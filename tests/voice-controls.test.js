@@ -91,3 +91,14 @@ test('everyday sentences map by rule, without the AI', () => {
   assert.equal(classifyControl('速度正常就好').speed, 1);
   assert.ok(isYes('對') && isYes('好的') && isYes('對啊') && !isYes('不要') && !isYes('對不起'));
 });
+
+import { aiModelSize, aiModelId } from '../src/local-ai-model.js';
+import { aiControlMode } from '../src/voice-panel.js';
+test('the Mac app can pick the AI model size and AI control', () => {
+  assert.equal(aiModelSize({}), '0.5B');
+  assert.equal(aiModelSize({ __yoga2AIModel: '1.5B' }), '1.5B');
+  assert.equal(aiModelSize({ location: { search: '?aimodel=3B' } }), '3B');
+  assert.equal(aiModelSize({ __yoga2AIModel: '70B' }), '0.5B');
+  assert.equal(aiModelId('1.5B', true), 'Qwen2.5-1.5B-Instruct-q4f16_1-MLC');
+  assert.ok(aiControlMode({ __yoga2AIControl: true }) && aiControlMode({ location: { search: '?voice=ai' } }) && !aiControlMode({}));
+});

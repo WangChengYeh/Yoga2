@@ -368,3 +368,16 @@ test('free speech: the AI picks a command, the app runs it; chat still gets an A
   assert.equal(h.state.speed,.25);assert.deepEqual(commands,['這速度我有點吃不消','今天天氣真好']);
  }finally{h.close();}
 });
+test('AI control mode: every sentence goes to the AI and its command runs at once, no fixed rules',async()=>{
+ const asked=[],commands=[];globalThis.__yoga2AIControl=true;
+ const ai={phase:'ready',ready:true,diagnostics:{},disable(){},cancelReply(){},
+  command:text=>{commands.push(text);return Promise.resolve({'我需要慢一點':'慢一點','慢一點':'一倍速'}[text]||null);},ask:text=>{asked.push(text);return Promise.resolve('聊天回答');}};
+ const h=harness(()=>ai);const say=async text=>{h.element('voice-input').value=text;h.element('voice-form').listeners.submit({preventDefault(){}});for(let i=0;i<3;i++)await new Promise(r=>setTimeout(r,0));};
+ try{
+  await say('我需要慢一點');assert.equal(h.state.speed,.5);assert.equal(h.element('voice-transcript').textContent,'我需要慢一點 → 慢一點');
+  // The fixed phrase does not decide: the AI's answer does.
+  await say('慢一點');assert.equal(h.state.speed,1);
+  await say('今天天氣真好');assert.deepEqual(asked,['今天天氣真好']);
+  assert.deepEqual(commands,['我需要慢一點','慢一點','今天天氣真好']);
+ }finally{delete globalThis.__yoga2AIControl;h.close();}
+});

@@ -8,11 +8,17 @@ import { respondToUtterance } from './voice-intents.js?v=0.11.2';
 import { classifyControl, runControl, isYes } from './voice-controls.js?v=0.11.2';
 import { createMouthMotion, mouthAmount } from './mouth.js?v=0.11.2';
 
+// The Mac app sets window.__yoga2AIControl; a browser can use ?voice=ai.
+export function aiControlMode(source=globalThis){
+  if(source.__yoga2AIControl===true)return true;
+  try{return new URLSearchParams(source.location?.search||'').get('voice')==='ai';}catch{return false;}
+}
 export function setupVoicePanel({ getState, dispatch, getPose, getHint=()=>null,getBudget=()=>({optionalLLM:true,cooldownScale:1}),publishHint=()=>false, getContext=()=>null, scheduler=null, onGPUCompletion=()=>{}, responseDeadlineMs=8000, onMemoryEvent=()=>{}, createAI=options=>new LocalCoachAI(options), onMediaState=()=>{},onRuntime=()=>{} }) {
   const $=(id)=>document.getElementById(id);
   const preference=contextPreference();$('ai-context-window').value=String(preference.value);
   $('ai-context-status').textContent=`已選擇 ${contextLabel(preference.value)}，等待載入。`;
   const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+  const aiControl=aiControlMode();
   let aiSuggestion=null,speaking=false, mouth, speechStart=0,answering=false,narrator,conversation=null,managedPlayback=false,hintSpeech,voicePhase='off',audioBlocked=false;
   const guidanceToggle=$('guidance-toggle'),guidanceStatus=$('guidance-status');
   const aiStatus=$('local-ai-status');
@@ -65,6 +71,15 @@ export function setupVoicePanel({ getState, dispatch, getPose, getHint=()=>null,
       answering=true;
       try{
         // A yes to the AI's "你是要「…」嗎？" within 15 s runs that command.
+        // AI control (the Mac app, or ?voice=ai): every sentence goes to the AI, no fixed rules.
+        if(aiControl){
+          if(!ai.ready||typeof ai.command!=='function'){startAI();return 'AI 還在準備，好了就可以用說的操作。';}
+          return ai.command(text).then(phrase=>{
+            const run=phrase?runRules(phrase):null;
+            if(run?.done){$('voice-transcript').textContent=`${text} → ${phrase}`;onRuntime('voice-ai-command',{phase:'run',code:phrase});return run.reply;}
+            return ai.ask(text,getState(),currentContext(),currentContext).then(reply=>reply||run?.reply||'好。');
+          });
+        }
         const suggested=aiSuggestion&&performance.now()<aiSuggestion.until?aiSuggestion.phrase:null;aiSuggestion=null;
         if(suggested&&isYes(text)){const confirmed=runRules(suggested);if(confirmed.done){$('voice-transcript').textContent=`${text} → ${suggested}`;onRuntime('voice-ai-command',{phase:'confirmed',code:suggested});return confirmed.reply;}}
         const ruled=runRules(text);

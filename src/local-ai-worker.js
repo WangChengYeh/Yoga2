@@ -1,7 +1,7 @@
 import { trackWebGPUCompletion } from './gpu-completion.js?v=0.11.2';
 import { trackWebGPU } from './gpu-memory-tracker.js?v=0.11.2';
 import { normalizeContextWindow } from './ai-context-settings.js?v=0.11.2';
-import { loadLocalModel, checkedShardResponse, LOCAL_AI_CONTEXT_WINDOW } from './local-ai-model.js?v=0.11.2';
+import { loadLocalModel, checkedShardResponse, LOCAL_AI_CONTEXT_WINDOW, aiModelId } from './local-ai-model.js?v=0.11.2';
 import { aiErrorDetail, aiErrorCode, cleanAIText } from './ai-diagnostics.js?v=0.11.2';
 const gpuCompletion=trackWebGPUCompletion({onEvent:event=>self.postMessage({type:'gpu-completion',event})});
 const gpuMemory=trackWebGPU({onEvent:event=>{sendMemory();self.postMessage({type:'gpu-event',event});}});
@@ -50,7 +50,7 @@ self.onmessage=async({data})=>{
    enter('sdk');
    const sdk=await import('https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.89/+esm');
    const contextWindow=normalizeContextWindow(data.contextWindow);
-   const modelId=`Qwen2.5-0.5B-Instruct-${adapter.features.has('shader-f16')?'q4f16_1':'q4f32_1'}-MLC`;
+   const modelId=aiModelId(data.size,adapter.features.has('shader-f16'));
    self.postMessage({type:'model-info',modelId,cacheBackend:'indexeddb',contextWindow});enter('model');
    sendMemory();engine=await loadLocalModel(sdk,{modelId,contextWindow,reset:Boolean(data.reset),progress:report=>self.postMessage({type:'progress',progress:report.progress,detail:cleanAIText(report.text||'')}),recovery:info=>{
     resource=null;enter('repair');self.postMessage({type:'recovery',info:{...info,reason:cleanAIText(info.reason)}});

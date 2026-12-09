@@ -1,5 +1,12 @@
 import { DEFAULT_CONTEXT_WINDOW, normalizeContextWindow } from './ai-context-settings.js?v=0.11.2';
 export const LOCAL_AI_CONTEXT_WINDOW=DEFAULT_CONTEXT_WINDOW;
+// Model size: phones use 0.5B; a computer (the Mac app) may ask for a larger one.
+export const AI_MODEL_SIZES=['0.5B','1.5B','3B'];
+export function aiModelSize(source=globalThis){
+ let asked=source.__yoga2AIModel;try{asked=new URLSearchParams(source.location?.search||'').get('aimodel')||asked;}catch{/* no location */}
+ return AI_MODEL_SIZES.includes(asked)?asked:'0.5B';
+}
+export const aiModelId=(size,half)=>`Qwen2.5-${AI_MODEL_SIZES.includes(size)?size:'0.5B'}-Instruct-${half?'q4f16_1':'q4f32_1'}-MLC`;
 // Only tensor/shard data errors qualify for cache repair; never retry OOM/GPU errors.
 export const invalidModelData=error=>/Tensor-cache record range .*exceeds shard size|AI_SHARD_SIZE_MISMATCH/i.test(String(error?.message||error));
 export function validateShardBytes(received,expected,url){
