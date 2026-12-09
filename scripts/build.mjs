@@ -24,7 +24,8 @@ await cp('node_modules/@mediapipe/tasks-vision/wasm', 'dist/vendor/mediapipe/was
 // LiteRT-LM.js (Gemma 4 in the browser): library + WebAssembly inside the build, so an app
 // downloads nothing but the model. Its one bare import (@litertjs/utils) points at the copy.
 await mkdir('dist/vendor/litert-lm/wasm', { recursive: true });
-for (const name of await readdir('node_modules/@litert-lm/core/dist', { recursive: true })) {
+for (const found of await readdir('node_modules/@litert-lm/core/dist', { recursive: true })) {
+  const name = found.replaceAll('\\', '/'); // Windows lists sub\\file
   if (!name.endsWith('.js') || name.split('/').includes('testing')) continue;
   const depth = name.split('/').length - 1, utils = `${depth ? '../'.repeat(depth) : './'}litertjs-utils.js`;
   const code = await readFile(`node_modules/@litert-lm/core/dist/${name}`, 'utf8');
