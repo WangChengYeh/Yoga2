@@ -46,7 +46,14 @@ MAC_ZIP=mac/build/Yoga2-$VERSION-mac-$MAC_MODEL.zip; cp "$MAC_ZIP" "$OUT/"
 if [ -x android/package.sh ]; then
   step "7. Android ($ANDROID_MODEL)"
   android/package.sh --model "$ANDROID_MODEL" --out "$OUT"
+  ADB=${ANDROID_HOME:-$HOME/Library/Android/sdk}/platform-tools/adb
+  if "$ADB" get-state >/dev/null 2>&1; then
+    android/test.sh "$OUT/Yoga2-$VERSION-android-$ANDROID_MODEL.apk"
+    cp test-results/android/self-test.json "$OUT/android-self-test.json"
+  else echo "No phone or emulator connected: Android checks not run."; fi
 fi
+# Windows is built and checked on GitHub's Windows machines when the tag is
+# pushed (.github/workflows/windows.yml), which adds its zip and MSIX to the release.
 
 step "Ready in $OUT"
 ls -lh "$OUT" | sed 1d

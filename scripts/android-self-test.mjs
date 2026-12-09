@@ -1,0 +1,52 @@
+// Checks the installed Android app through the WebView inspector (adb forward).
+//   node scripts/android-self-test.mjs <devtools port> <report.json>
+// Same checks as the Mac and Windows self-tests; on a device whose GPU cannot run
+// the AI it checks the clear message and that the fixed voice phrases still work.
+import { writeFileSync } from 'node:fs';
+const [port, output] = process.argv.slice(2);
+const started = Date.now(); const checks = [];
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const record = (name, ok, detail) => { checks.push({ name, status: ok == null ? 'skipped' : ok ? 'pass' : 'fail', detail: String(detail ?? ''), seconds: Math.round((Date.now() - started) / 1000) }); console.log(`${ok == null ? 'SKIP' : ok ? 'PASS' : 'FAIL'} ${name}: ${detail}`); };
+let target;
+for (let i = 0; i < 60 && !target; i++) { try { target = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find(t => t.type === 'page' && t.url.includes('appassets')); } catch {} if (!target) await sleep(1000); }
+if (!target) { record('inspector reachable', false, 'no page'); writeFileSync(output, JSON.stringify({ failed: 1, checks }, null, 2)); process.exit(1); }
+const ws = new WebSocket(target.webSocketDebuggerUrl); await new Promise(r => ws.addEventListener('open', r, { once: true }));
+let id = 0; const waiting = new Map();
+ws.addEventListener('message', e => { const m = JSON.parse(e.data); if (waiting.has(m.id)) { waiting.get(m.id)(m); waiting.delete(m.id); } });
+const js = async body => { const m = await new Promise(r => { const n = ++id; waiting.set(n, r); ws.send(JSON.stringify({ id: n, method: 'Runtime.evaluate', params: { expression: `(async()=>{${body}})()`, awaitPromise: true, returnByValue: true } })); }); return m.result?.result?.value ?? null; };
+const wait = async (body, seconds, progress) => { for (let s = 0; s < seconds; s++) { const v = await js(body).catch(() => null); if (v != null) return v; if (progress && s % 15 === 0) console.log(`  … ${s} s: ${await js(progress).catch(() => '')}`); await sleep(1000); } return null; };
+const speed = () => js(`return Number(document.querySelector('[data-speed][aria-pressed="true"]')?.dataset.speed)`);
+const say = text => js(`document.getElementById('voice-reply').textContent='';document.getElementById('voice-input').value=${JSON.stringify(text)};document.getElementById('voice-form').requestSubmit();return true`);
+
+const page = await wait(`return document.readyState==='complete'&&document.getElementById('play')?location.href:null`, 60);
+record('page loads from the app (offline)', page?.startsWith('https://appassets.androidplatform.net/'), page);
+const flags = await js(`return {control:window.__yoga2AIControl===true,model:window.__yoga2AIModel,app:window.__yoga2App,local:window.__yoga2LocalAI}`);
+record('AI control flags', flags?.control && flags?.app === 'android' && flags?.local === './ai/', JSON.stringify(flags));
+const shim = await js(`return window.webkitSpeechRecognition&&window.webkitSpeechRecognition.name`);
+record('speech recognition comes from Android', shim === 'AppSpeechRecognition', shim);
+const scene = await wait(`return document.getElementById('loading').hidden?document.getElementById('lesson-title').textContent:null`, 120);
+record('3D scene ready', scene != null, scene);
+const full = await js(`return document.body.classList.contains('practice-fullscreen')`);
+record('opens full screen', full, full);
+const camera = await wait(`const v=[...document.querySelectorAll('video')].find(v=>v.srcObject&&v.srcObject.getVideoTracks().some(t=>t.readyState==='live'));return v?v.videoWidth+'x'+v.videoHeight:null`, 30);
+record('camera on', camera != null, camera ?? 'no live camera');
+const aiFile = await js(`const r=await fetch('./ai/manifest.json');return r.ok?(await r.json()).size||'ok':'HTTP '+r.status`);
+record('AI model is inside the app', aiFile === flags?.model, aiFile);
+const gpu = await js(`if(!navigator.gpu)return 'no navigator.gpu';const a=await navigator.gpu.requestAdapter();return a?(a.features.has('shader-f16')?'adapter f16':'adapter'):'no adapter'`);
+record('WebGPU', gpu === 'adapter f16' ? true : null, gpu);
+if (gpu === 'adapter f16') {
+  const ready = await wait(`const t=document.getElementById('local-ai-status').textContent;return t.startsWith('AI 對話已開啟')?t:(/失敗|無法|錯誤/.test(t)?'ERROR '+t:null)`, 1500, `return document.getElementById('local-ai-status').textContent`);
+  record('local AI loads', ready && !ready.startsWith('ERROR'), ready);
+  if (ready && !ready.startsWith('ERROR')) for (const [text, want] of [['太快了我跟不上', .5], ['速度恢復正常', 1]]) {
+    await say(text); await wait(`return document.getElementById('voice-reply').textContent||null`, 90); await sleep(800);
+    const got = await speed(); record(`AI runs 「${text}」`, got === want, got);
+  }
+} else {
+  const told = await wait(`const t=document.getElementById('local-ai-status').textContent;return /\\[(GPU_NO_F16|GPU_ADAPTER_NULL|WEBGPU_UNAVAILABLE)\\]/.test(t)?t.split('\\n')[0]:null`, 60);
+  record('AI unavailable here: the app says so', told != null, told);
+  await say('慢一點'); await sleep(1500); const got = await speed();
+  record('fixed voice phrase still works (慢一點)', got === .5, got);
+}
+const failed = checks.filter(c => c.status === 'fail').length;
+writeFileSync(output, JSON.stringify({ app: 'android', aiModel: flags?.model, gpu, failed, seconds: Math.round((Date.now() - started) / 1000), checks }, null, 2));
+ws.close(); process.exit(failed ? 1 : 0);
