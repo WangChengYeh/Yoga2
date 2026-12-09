@@ -1,11 +1,11 @@
-import { trackWebGPUCompletion } from './gpu-completion.js?v=0.11.3';
-import { trackWebGPU } from './gpu-memory-tracker.js?v=0.11.3';
-import { normalizeContextWindow } from './ai-context-settings.js?v=0.11.3';
-import { loadLocalModel, checkedShardResponse, LOCAL_AI_CONTEXT_WINDOW, aiModelId } from './local-ai-model.js?v=0.11.3';
-import { aiErrorDetail, aiErrorCode, cleanAIText } from './ai-diagnostics.js?v=0.11.3';
-import { generationOptions } from './native-llm.js?v=0.11.3';
-import { webCandidates } from './llm-choice.js?v=0.11.3';
-import { loadLitert, litertGenerate } from './litert-web.js?v=0.11.3';
+import { trackWebGPUCompletion } from './gpu-completion.js?v=0.12.0';
+import { trackWebGPU } from './gpu-memory-tracker.js?v=0.12.0';
+import { normalizeContextWindow } from './ai-context-settings.js?v=0.12.0';
+import { loadLocalModel, checkedShardResponse, LOCAL_AI_CONTEXT_WINDOW, aiModelId } from './local-ai-model.js?v=0.12.0';
+import { aiErrorDetail, aiErrorCode, cleanAIText } from './ai-diagnostics.js?v=0.12.0';
+import { generationOptions } from './native-llm.js?v=0.12.0';
+import { webCandidates } from './llm-choice.js?v=0.12.0';
+import { loadLitert, litertGenerate } from './litert-web.js?v=0.12.0';
 const gpuCompletion=trackWebGPUCompletion({onEvent:event=>self.postMessage({type:'gpu-completion',event})});
 const gpuMemory=trackWebGPU({onEvent:event=>{sendMemory();self.postMessage({type:'gpu-event',event});}});
 function sendMemory(){gpuCompletion.flush();self.postMessage({type:'gpu-memory',snapshot:{at:new Date().toISOString(),stage,completion:gpuCompletion.snapshot,buffers:gpuMemory.snapshot,workerHeap:globalThis.performance?.memory?{usedBytes:performance.memory.usedJSHeapSize,totalBytes:performance.memory.totalJSHeapSize}:null}});}
@@ -57,15 +57,17 @@ self.onmessage=async({data})=>{
    litert=false;
    if(!data.local){
     const manifest=await globalThis.fetch(new URL('./llm-models.json',self.location.href)).then(r=>r.ok?r.json():{web:[]}).catch(()=>({web:[]}));
-    const first=webCandidates(manifest,{features:[...adapter.features],failed:data.webFailed||[]})[0];
+    const first=webCandidates(manifest,{features:[...adapter.features],failed:data.webFailed||[],local:data.localModels||[]})[0];
     if(!first){self.postMessage({type:'error',stage,code:adapter.features.has('shader-f16')?'GEMMA_FAILED_BEFORE':'GEMMA_NO_F16',error:aiErrorDetail(new Error(adapter.features.has('shader-f16')?'Gemma 4 failed in this browser before':'Gemma 4 needs WebGPU shader-f16'))});return;}
     {
      const contextWindow=normalizeContextWindow(data.contextWindow);
      self.postMessage({type:'model-info',modelId:first.id,cacheBackend:'cache-api',contextWindow,size:first.label});enter('model');
      try{
-      engine=await loadLitert(first,{contextWindow,progress:(progress,text)=>self.postMessage({type:'progress',progress,detail:cleanAIText(text||'')})});
+      engine=await loadLitert(first,{contextWindow,allowDownload:Boolean(data.allowDownload),progress:(progress,text)=>self.postMessage({type:'progress',progress,detail:cleanAIText(text||'')})});
       litert=true;resource=null;sendMemory();self.postMessage({type:'ready'});return;
      }catch(error){
+      try{await engine?.close?.();}catch{/* nothing loaded */}
+      if(error?.code==='MODEL_NEEDS_OK'){engine=null;self.postMessage({type:'error',stage,code:'MODEL_NEEDS_OK',bytes:error.bytes,error:aiErrorDetail(error)});return;}
       // Remembered by the page (localStorage), so the 2 GB model is not tried again on every visit.
       self.postMessage({type:'engine-failed',id:first.id,error:aiErrorDetail(error)});
       try{await engine?.close?.();}catch{/* nothing loaded */}engine=null;
