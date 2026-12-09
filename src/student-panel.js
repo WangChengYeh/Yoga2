@@ -1,12 +1,12 @@
-import {createPracticeMat,enableAvatarShadows} from './practice-stage.js?v=0.11.1';
+import {createPracticeMat,enableAvatarShadows} from './practice-stage.js?v=0.11.2';
 import { disposeAvatar } from './personal-avatar.js';
-import { createAvatarEnvelope } from './auto-framing.js?v=0.11.1';
-import { inspectHumanoidRig } from './humanoid-rig.js?v=0.11.1';
+import { createAvatarEnvelope } from './auto-framing.js?v=0.11.2';
+import { inspectHumanoidRig } from './humanoid-rig.js?v=0.11.2';
 import * as THREE from 'three';
-import { createStudentModel } from './student-model.js?v=0.11.1';
-import { createStudentRetarget } from './student-retarget.js?v=0.11.1';
-import { prepareStandingCoach } from './rig.js?v=0.11.1';
-import { createSkeletonLayer, createAvatarCameraPointSource, skeletonFresh } from './skeleton.js?v=0.11.1';
+import { createStudentModel } from './student-model.js?v=0.11.2';
+import { createStudentRetarget } from './student-retarget.js?v=0.11.2';
+import { prepareStandingCoach } from './rig.js?v=0.11.2';
+import { createSkeletonLayer, createAvatarCameraPointSource, skeletonFresh } from './skeleton.js?v=0.11.2';
 
 export function setupStudentPanel({document,onLayout=()=>{}}){
   const $=id=>document.getElementById(id);
@@ -34,6 +34,7 @@ export function setupStudentPanel({document,onLayout=()=>{}}){
     get snapshot(){return null;},
     get memoryStatus(){return {mode:'student-avatar',segmentation:false,retainedRGBABytes:0,retainedFrames:0,scope:'No retained portrait RGBA; excludes camera decoder and pose input bitmap.'};},
     get diagnostics(){return {mode:'student-avatar',asset:model?.userData.appearance==='user-photo'?(model.userData.asset||'personal-v1'):'student-v1',cameraActive:active,segmentation:false,assetFallback,retarget:retarget?.diagnostics||null,transform:group?{position:group.position.toArray(),scale:group.scale.toArray()}:null};},
+    setVisible(value){if(group&&group.visible!==value)group.visible=value;},
     get stagePosition(){return group?.position||null;},
     get framingEnvelope(){return envelope?.update()||null;},
     get bounds(){return null;},get calibration(){return retarget?.diagnostics.calibration||null;},get cropMinY(){return 0;},

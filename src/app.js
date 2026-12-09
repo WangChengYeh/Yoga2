@@ -1,35 +1,35 @@
-import {createPracticeMat} from './practice-stage.js?v=0.11.1';
-import {layoutAvatarPair,createPairSpacing} from './paired-stage.js?v=0.11.1';
-import { createPersonalAvatar, exportAvatarGLB } from './personal-avatar.js?v=0.11.1';
-import { setupAvatarPanel } from './avatar-panel.js?v=0.11.1';
-import { createAvatarEnvelope, createAutoFraming, observeStageInsets } from './auto-framing.js?v=0.11.1';
-import { setupHintDisplay } from './hint-display.js?v=0.11.1';
-import { trackWebGLCompletion } from './gpu-completion.js?v=0.11.1';
-import { TaskPerformance } from './task-performance.js?v=0.11.1';
-import { setupTaskPerformancePanel } from './task-performance-panel.js?v=0.11.1';
-import { performancePreferences } from './performance-policy.js?v=0.11.1';
-import { DualWorkload } from './workload-budget.js?v=0.11.1';
-import { WorkloadScheduler } from './workload-scheduler.js?v=0.11.1';
-import { setupMemoryDiagnostics } from './memory-diagnostics.js?v=0.11.1';
-import { webglMemory } from './webgl-memory.js?v=0.11.1';
-import { coachContext, HUMAN_JOINT_ORDER } from './coach-context.js?v=0.11.1';
-import { createActivityLog, trackActivityControls } from './activity-log.js?v=0.11.1';
-import { setupRuntimeLog } from './runtime-log.js?v=0.11.1';
-import { setupDefaultMedia } from './default-media.js?v=0.11.1';
-import { setupFullscreenTools } from './fullscreen-tools.js?v=0.11.1';
+import {createPracticeMat} from './practice-stage.js?v=0.11.2';
+import {layoutAvatarPair,createPairSpacing} from './paired-stage.js?v=0.11.2';
+import { createPersonalAvatar, exportAvatarGLB } from './personal-avatar.js?v=0.11.2';
+import { setupAvatarPanel } from './avatar-panel.js?v=0.11.2';
+import { createAvatarEnvelope, createAutoFraming, observeStageInsets } from './auto-framing.js?v=0.11.2';
+import { setupHintDisplay } from './hint-display.js?v=0.11.2';
+import { trackWebGLCompletion } from './gpu-completion.js?v=0.11.2';
+import { TaskPerformance } from './task-performance.js?v=0.11.2';
+import { setupTaskPerformancePanel } from './task-performance-panel.js?v=0.11.2';
+import { performancePreferences } from './performance-policy.js?v=0.11.2';
+import { DualWorkload } from './workload-budget.js?v=0.11.2';
+import { WorkloadScheduler } from './workload-scheduler.js?v=0.11.2';
+import { setupMemoryDiagnostics } from './memory-diagnostics.js?v=0.11.2';
+import { webglMemory } from './webgl-memory.js?v=0.11.2';
+import { coachContext, HUMAN_JOINT_ORDER } from './coach-context.js?v=0.11.2';
+import { createActivityLog, trackActivityControls } from './activity-log.js?v=0.11.2';
+import { setupRuntimeLog } from './runtime-log.js?v=0.11.2';
+import { setupDefaultMedia } from './default-media.js?v=0.11.2';
+import { setupFullscreenTools } from './fullscreen-tools.js?v=0.11.2';
 import html2canvas from 'html2canvas';
-import { captureReport, setupReportPanel } from './report-panel.js?v=0.11.1';
-import { createSkeletonLayer, createAvatarCameraPointSource } from './skeleton.js?v=0.11.1';
-import { practiceLayout } from './practice-layout.js?v=0.11.1';
-import { setupFullscreen } from './fullscreen.js?v=0.11.1';
-import { setupStudentPanel } from './student-panel.js?v=0.11.1';
+import { captureReport, setupReportPanel } from './report-panel.js?v=0.11.2';
+import { createSkeletonLayer, createAvatarCameraPointSource } from './skeleton.js?v=0.11.2';
+import { practiceLayout } from './practice-layout.js?v=0.11.2';
+import { setupFullscreen } from './fullscreen.js?v=0.11.2';
+import { setupStudentPanel } from './student-panel.js?v=0.11.2';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { LESSONS, COURSE, COURSE_DURATION, courseFrame, lessonStart, createPlayback, reducePlayback, formatTime } from './course.js?v=0.11.1';
-import { prepareStandingCoach } from './rig.js?v=0.11.1';
-import { setupPosePanel } from './pose-panel.js?v=0.11.1';
-import { setupVoicePanel } from './voice-panel.js?v=0.11.1';
+import { LESSONS, COURSE, COURSE_DURATION, courseFrame, lessonStart, createPlayback, reducePlayback, formatTime } from './course.js?v=0.11.2';
+import { prepareStandingCoach } from './rig.js?v=0.11.2';
+import { setupPosePanel } from './pose-panel.js?v=0.11.2';
+import { setupVoicePanel } from './voice-panel.js?v=0.11.2';
 
 const runtimeLog=setupRuntimeLog({win:window,doc:document});
 window.yogaAppStarted = true;
@@ -56,7 +56,9 @@ scheduler.setHidden(document.hidden);adaptive.setHidden(document.hidden);
 const memoryLog=setupMemoryDiagnostics({collect:()=>({taskPerformance:{...taskLog.memoryStatus,gpuCompletion:gpuCompletionState()},scheduler:{...scheduler.diagnostics,preferences:performancePreference.value,adaptive:adaptive.diagnostics},webllm:voicePanel?.memoryStatus||null,webgl:webglMemory(renderer,scene),camera:posePanel?.memoryStatus||null,human:humanPanel?.memoryStatus||null,personalAvatar:personalAvatar?.diagnostics||null}),requestWorker:()=>voicePanel?.requestMemory()});
 function gpuCompletionState(){return {render:renderCompletion?.diagnostics||{status:'initializing'},llm:voicePanel?.memoryStatus?.gpuCompletion||{status:'initializing'}};}
 function studentOnly(){return dualView && $('student-only').checked;}
-function currentLayout(){return practiceLayout({aspect:camera.aspect,paired:dualView&&!studentOnly(),fov:camera.fov});}
+// Camera on, coach alone: the 3D student is hidden but the camera still judges the pose.
+function coachOnly(){return dualView && $('coach-only').checked;}
+function currentLayout(){return practiceLayout({aspect:camera.aspect,paired:dualView&&!studentOnly()&&!coachOnly(),fov:camera.fov});}
 const lessonButtons = [];
 // Course picker: each course is its own page address, so a switch reloads cleanly.
 $('course-title').textContent = `${COURSE.name}的${LESSONS.length === 3 ? '三' : LESSONS.length}個動作`;
@@ -260,7 +262,7 @@ async function init() {
     scenePhase='shader-compile';
     renderer.compile(scene, camera);
     autoInsets?.dispose();autoInsets=observeStageInsets({document,viewport:$('viewport')});
-    autoFraming=createAutoFraming({fill:.97,camera,controls,getPoints:()=>[...(studentOnly()?[]:coachEnvelope?.update().points||[]),...(humanPanel.framingEnvelope?.points||[])],getSize:()=>autoInsets.size,getInsets:()=>autoInsets.value});
+    autoFraming=createAutoFraming({fill:.97,camera,controls,getPoints:()=>[...(studentOnly()?[]:coachEnvelope?.update().points||[]),...(coachOnly()?[]:humanPanel.framingEnvelope?.points||[])],getSize:()=>autoInsets.size,getInsets:()=>autoInsets.value});
     scenePhase='ready';runtimeLog.record('scene-ready');
     state.ready = true;
     $('loading').hidden = true;
@@ -297,8 +299,9 @@ function animate(now) {
   if(coachStage&&state.ready){
     const yaw=Math.atan2(camera.position.x-controls.target.x,camera.position.z-controls.target.z);
     const fit=currentLayout();
-    coachStage.visible=!studentOnly();
+    coachStage.visible=!studentOnly();humanPanel.setVisible(!coachOnly());
     if(studentOnly())fit.humanX=0;
+    else if(coachOnly())fit.coachX=0;
     else if($('auto-frame').checked&&humanPanel.stagePosition){const pairFitStarted=performance.now(),separation=pairSpacing.update({coachPoints:coachEnvelope.update().points,studentPoints:humanPanel.framingEnvelope.points,coachOrigin:coachStage.position,studentOrigin:humanPanel.stagePosition,yaw,now});fit.coachX=-separation/2;fit.humanX=separation/2;taskLog.record('framing.cpu',pairFitStarted,performance.now());}
     layoutAvatarPair({coachStage,studentPanel:humanPanel,yaw,fit});
   }
@@ -319,7 +322,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden && state.playing) dispatch({ type: 'pause' });
 });
 $('coach-skeleton-toggle').addEventListener('change',()=>{if(!$('coach-skeleton-toggle').checked){coachSkeleton?.dispose();coachSkeleton=null;}});
-$('student-only').addEventListener('change',()=>{pairSpacing.reset();resize(true);});
+for(const [id,other] of [['student-only','coach-only'],['coach-only','student-only']])$(id).addEventListener('change',()=>{if($(id).checked)$(other).checked=false;pairSpacing.reset();resize(true);});
 const fullscreenTools=setupFullscreenTools({document});
 const fullscreen=setupFullscreen({document,window,onChange:active=>{fullscreenTools.setActive(active);resize(true);}});
 humanPanel=setupStudentPanel({document,onLayout:enabled=>{dualView=enabled;if(coachStage)coachStage.position.x=enabled?-1:0;resize(true);}});
