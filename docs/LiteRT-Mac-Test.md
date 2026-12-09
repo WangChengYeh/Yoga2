@@ -14,6 +14,20 @@ Scripts: scripts/litert/ (prep.mjs dumps prompts, run.py runs, score.mjs scores 
 
 Qwen3-0.6B answers 「無」 to almost everything, on CPU and GPU alike, and with thinking on too.
 
+## The fixed part read once (scripts/litert/cached.py)
+
+The system text and examples (460 tokens) are the same for every command.
+Read them once into a session, then clone it per command and read only the sentence (~13 tokens).
+
+| Gemma 4 E2B | Every time | Read once | Reading the fixed part |
+|---|---|---|---|
+| CPU | 1.13 s | **0.36 s** | 1.74 s, once |
+| GPU | 0.55 s | 0.59 s | 0.07 s, once |
+
+Same 31/34 and the same answer for every sentence.
+On the CPU most of the time was reading the prompt, so this saves two thirds.
+On the GPU reading was already fast; the time left is producing the answer.
+
 ## qwen3-0.6B-int4 · gpu
 
 Right 7/34, wrong action 0, missed 27; median 0.43 s, load 3.2 s
