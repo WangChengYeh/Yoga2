@@ -19,7 +19,7 @@
 
 ## MediaPipe Tasks Vision and Pose Landmarker Lite
 
-- SDK: `@mediapipe/tasks-vision` 0.10.32, Apache-2.0; [upstream](https://github.com/google-ai-edge/mediapipe).
+- SDK: `@mediapipe/tasks-vision` 1.3.0, Apache-2.0; [upstream](https://github.com/google-ai-edge/mediapipe).
 - [Official Pose Landmarker documentation](https://ai.google.dev/edge/mediapipe/solutions/vision/pose_landmarker/web_js).
 - Model: Google Pose Landmarker Lite, float16, version 1, downloaded from `storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task`.
 - SHA-256: `59929e1d1ee95287735ddd833b19cf4ac46d29bc7afddbbf6753c459690d574a`.
