@@ -21,7 +21,8 @@
     asking (2.6 GB, Wi-Fi advised). A `.litertlm` put by hand in
     `Android/data/<package>/files/models/` (adb push) is used first.
   - Android is done (`NativeLLM.kt`, `llm-shim.js`; verified on a Pixel 4).
-    Mac, iPhone and Windows still carry their WebLLM model until they are ported.
+    Mac, iPhone and Windows carry **no model** either: until their native port they run
+    the web path above inside their web view (WebGPU), which downloads Gemma 4 on first use.
 - Measured 2026-12-10 ([LiteRT-Mac-Test.md](LiteRT-Mac-Test.md)), 34 sentences:
   Gemma 4 E2B right 31; Pixel 4 CPU 0.9 s a command, M1 CPU 0.4 s.
 
@@ -39,10 +40,10 @@ All three apps behave the same:
 | | Mac | Android | Windows |
 |---|---|---|---|
 | Code | `mac/` (Swift, WKWebView) | `android/` (Java + Kotlin, WebView) | `windows/` (C#, WebView2) |
-| AI | WebLLM 3B inside (to be ported) | Gemma 4 E2B, native, downloaded on first use | WebLLM 1.5B inside (to be ported) |
+| AI | Gemma 4 E2B, web path (WebGPU), downloaded on first use | Gemma 4 E2B, native, downloaded on first use | Gemma 4 E2B, web path (WebGPU), downloaded on first use |
 | Page served from | `http://127.0.0.1:47123` (in-app server) | `https://appassets.androidplatform.net` | `https://app.yoga2.local` |
-| Build | `mac/package.sh --model 3B` | `android/package.sh` | GitHub Actions `windows.yml` (`windows/package.ps1`) |
-| Output | `.zip` 1.4 GB (app 1.7 GB) | `.aab` 55 MB (Play), `.apk` 109 MB | `.zip` 1.0 GB, `.msix` 0.88 GB (Store) |
+| Build | `mac/package.sh` | `android/package.sh` | GitHub Actions `windows.yml` (`windows/package.ps1`) |
+| Output | `.zip` 31 MB (app 56 MB) | `.aab` 55 MB (Play), `.apk` 109 MB | `.zip` and `.msix`, no model inside |
 | Self-test | `mac/test.sh --packed` | `android/test.sh` (phone or emulator) | in the GitHub build (`--self-test`) |
 | Minimum system | macOS 14 | Android 12 | Windows 10 2004 (x64) |
 
@@ -58,9 +59,8 @@ Each self-test runs inside the app's own web view and writes a JSON report.
 | 3D scene ready | ✓ | ✓ | ✓ |
 | full screen | | ✓ | |
 | camera on | if allowed | ✓ | |
-| AI model inside the app | | ✓ | |
 | WebGPU | ✓ | ✓ | ✓ |
-| AI loads and runs a sentence | ✓ | f16 GPU | f16 GPU |
+| AI downloads, loads and runs a sentence | f16 GPU | ✓ (CPU) | f16 GPU |
 | no AI: says so, fixed phrase works | | ✓ | ✓ |
 
 The Android emulator and GitHub's Windows machines have no GPU that can run the

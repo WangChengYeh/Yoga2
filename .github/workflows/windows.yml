@@ -5,8 +5,6 @@ name: Windows app
 # and keeps the files as workflow artifacts. Started by hand or by a release tag.
 on:
   workflow_dispatch:
-    inputs:
-      model: { description: 'AI model packed in the app', default: '1.5B' }
   push:
     tags: ['v*']
     branches: [feature/mac-app]
@@ -27,13 +25,9 @@ jobs:
         with: { dotnet-version: '8.0.x' }
       - run: npm ci
       - run: npm run build
-      - uses: actions/cache@v4
-        with:
-          path: .cache/app-ai
-          key: app-ai-${{ inputs.model || '1.5B' }}-v1
       - name: Build, self-test and pack
         shell: pwsh
-        run: pwsh windows/package.ps1 -Model "${{ inputs.model || '1.5B' }}" -SelfTest
+        run: pwsh windows/package.ps1 -SelfTest
       - uses: actions/upload-artifact@v4
         with:
           name: yoga2-windows
