@@ -22,8 +22,8 @@ export function localAIMessages(text,state,history=[],context=null,contextWindow
 // No worker, library, weights, GPU request or storage access before enable().
 // Terminating the dedicated worker cancels downloads/inference and releases its GPU resources.
 export class LocalCoachAI {
-  constructor({native=nativeLLM(),responseDeadlineMs=8000,scheduler=null,onGPUCompletion=()=>{},onMemoryEvent=()=>{},gpu=globalThis.navigator?.gpu,createWorker=()=>{if(typeof Worker!=='function')throw Object.assign(new Error('Worker API is unavailable'),{code:'WORKER_UNAVAILABLE'});return new Worker(new URL('./local-ai-worker.js?v=0.11.3',import.meta.url),{type:'module'});},onState=()=>{},setTimer=(fn,ms)=>globalThis.setTimeout(fn,ms),clearTimer=id=>globalThis.clearTimeout(id)}={}) {
-    Object.assign(this,{native,scheduler,onGPUCompletion,onMemoryEvent,gpu,createWorker,onState,setTimer,clearTimer});
+  constructor({native=nativeLLM(),nativeManifest=null,responseDeadlineMs=8000,scheduler=null,onGPUCompletion=()=>{},onMemoryEvent=()=>{},gpu=globalThis.navigator?.gpu,createWorker=()=>{if(typeof Worker!=='function')throw Object.assign(new Error('Worker API is unavailable'),{code:'WORKER_UNAVAILABLE'});return new Worker(new URL('./local-ai-worker.js?v=0.11.3',import.meta.url),{type:'module'});},onState=()=>{},setTimer=(fn,ms)=>globalThis.setTimeout(fn,ms),clearTimer=id=>globalThis.clearTimeout(id)}={}) {
+    Object.assign(this,{native,nativeManifest,scheduler,onGPUCompletion,onMemoryEvent,gpu,createWorker,onState,setTimer,clearTimer});
     this.diagnostics={environment:aiEnvironment(),stage:'idle',events:[],context:{selected:DEFAULT_CONTEXT_WINDOW,loading:null,active:null,status:'off'}};this.phase='off';this.generation=0;this.serial=0;this.pending=null;this.worker=null;this.history=[];this.contextWindow=DEFAULT_CONTEXT_WINDOW;this.inferenceLeases=new Map();this.retireTimers=new Map();this.setResponseDeadline(responseDeadlineMs);
   }
   setResponseDeadline(ms){this.responseDeadlineMs=[3000,5000,8000,10000,15000,30000].includes(Number(ms))?Number(ms):8000;}
@@ -90,7 +90,7 @@ export class LocalCoachAI {
       }
       if(this.scheduler){this.record('scheduler-wait');this.emit('loading','等待其他運算完成，再載入 AI。');const controller=this.loadAbort=new AbortController();const release=await this.scheduler.acquire('ai-load',{signal:controller.signal});if(generation!==this.generation){release();return;}this.loadRelease=release;this.clearPending();this.timer=this.setTimer(()=>this.fail('LOAD_TIMEOUT',new Error('Model load exceeded 180000 ms')),180000);}
       this.record('worker');this.emit('loading',this.native?'正在啟動 app 內的本機 AI。':'GPU 檢查通過，正在啟動 AI 背景執行緒。');
-      const worker=this.native?createNativeWorker(this.native):this.createWorker();this.worker=worker;
+      const worker=this.native?createNativeWorker(this.native,this.nativeManifest?{manifest:this.nativeManifest}:{}):this.createWorker();this.worker=worker;
       const current=()=>generation===this.generation&&this.worker===worker;
       worker.onerror=event=>{if(current())this.fail('WORKER_RUNTIME_ERROR',{name:event?.error?.name||'WorkerError',message:event?.message||event?.error?.message||'瀏覽器未提供背景執行緒錯誤細節。',filename:event?.filename,lineno:event?.lineno,colno:event?.colno});};
       worker.onmessageerror=()=>{if(current())this.fail('WORKER_MESSAGE_ERROR',new Error('Worker message could not be decoded'));};
@@ -101,6 +101,7 @@ export class LocalCoachAI {
         if(data.type==='gpu-completion'){this.diagnostics.gpuCompletion=data.event?.status||null;try{this.onGPUCompletion(data.event);}catch{/* Optional telemetry cannot affect replies. */}}
         if(data.type==='gpu-event')this.memoryEvent(data.event?.type==='device-lost'&&data.event?.code==='destroyed'?'device-destroyed':'error',data.event?.type==='device-lost'?'GPU_DEVICE_LOST':data.event?.code==='GPUOutOfMemoryError'?'GPU_OUT_OF_MEMORY':data.event?.type==='device-error'?'GPU_DEVICE_ERROR':'GPU_ALLOCATION_FAILURE');
         if(data.type==='stage'){this.record(data.stage);if(this.phase==='loading')this.emit('loading',`正在${AI_STAGE_NAMES[data.stage]||data.stage}…`);}
+        if(data.type==='engine-failed'){this.diagnostics.webEngineFailure={id:data.id,error:data.error};try{const key='yoga2.llm.webFailed',list=JSON.parse(globalThis.localStorage?.getItem(key)||'[]');if(!list.includes(data.id))globalThis.localStorage?.setItem(key,JSON.stringify([...list,data.id]));}catch{/* storage off: it is tried again next time */}}
         if(data.type==='model-info')this.diagnostics.model={id:data.modelId,cacheBackend:data.cacheBackend,contextWindow:data.contextWindow,size:data.size||null};
         if(data.type==='shard-check'){this.diagnostics.shardsChecked=(this.diagnostics.shardsChecked||0)+1;this.diagnostics.downloadedShardBytes=(this.diagnostics.downloadedShardBytes||0)+(data.result?.received||0);this.diagnostics.lastShard=data.result;}
         if(data.type==='recovery'){this.diagnostics.recovery=data.info;this.diagnostics.failedResource=null;}
@@ -116,7 +117,8 @@ export class LocalCoachAI {
           this.emit('ready',`AI 對話已開啟 · 本機 ${this.modelLabel()}`);this.memoryEvent('inference-after');pending.resolve(text||null);
         }
       };
-      worker.postMessage({type:'load',size:aiModelSize(),...(localAIBase()?{local:localAIBase()}:{}),half,contextWindow:this.contextWindow,...(reset?{reset:true}:{})});
+      let webFailed=[];try{webFailed=JSON.parse(globalThis.localStorage?.getItem('yoga2.llm.webFailed')||'[]');}catch{/* none */}
+      worker.postMessage({type:'load',webFailed,size:aiModelSize(),...(localAIBase()?{local:localAIBase()}:{}),half,contextWindow:this.contextWindow,...(reset?{reset:true}:{})});
     }catch(error){if(generation===this.generation){if(error.name==='AbortError')this.disable();else this.fail(aiErrorCode(error,this.diagnostics.stage),error);}}
   }
   cancelReply(reason='cancelled'){
