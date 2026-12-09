@@ -12,3 +12,4 @@ test-results/
 
 !public/models/student-v1.glb
 .cache/
+mac/build/

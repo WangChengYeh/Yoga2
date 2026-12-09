@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleName</key><string>Yoga2</string>
+  <key>CFBundleDisplayName</key><string>Yoga2</string>
+  <key>CFBundleExecutable</key><string>Yoga2</string>
+  <key>CFBundleIdentifier</key><string>io.github.wangchengyeh.yoga2.mac</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleShortVersionString</key><string>VERSION</string>
+  <key>CFBundleVersion</key><string>1</string>
+  <key>CFBundleDevelopmentRegion</key><string>zh_TW</string>
+  <key>LSMinimumSystemVersion</key><string>14.0</string>
+  <key>LSApplicationCategoryType</key><string>public.app-category.healthcare-fitness</string>
+  <key>NSHighResolutionCapable</key><true/>
+  <key>NSCameraUsageDescription</key><string>Yoga2 用相機看你的姿勢、給提示；畫面只在這台 Mac 上處理。</string>
+  <key>NSMicrophoneUsageDescription</key><string>Yoga2 用麥克風聽你說話，讓你站在遠處用說的操作。</string>
+  <key>NSSpeechRecognitionUsageDescription</key><string>Yoga2 把你說的話轉成文字交給 AI 教練；可以的話在這台 Mac 上辨識。</string>
+</dict>
+</plist>

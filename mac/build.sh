@@ -1,0 +1,11 @@
+#!/bin/sh
+# Builds mac/build/Yoga2.app with the Command Line Tools (no Xcode project needed).
+set -e
+cd "$(dirname "$0")"
+VERSION=$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' ../package.json | head -1)
+APP=build/Yoga2.app
+rm -rf "$APP"; mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+swiftc -O -target "$(uname -m)-apple-macos14.0" -o "$APP/Contents/MacOS/Yoga2" Yoga2/main.swift Yoga2/SpeechBridge.swift
+sed "s/VERSION/$VERSION/" Info.plist > "$APP/Contents/Info.plist"
+codesign --force --sign - "$APP"
+echo "$APP ($VERSION)"
