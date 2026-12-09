@@ -159,3 +159,5 @@ body.practice-fullscreen #avatar-card{display:none}@media(max-width:520px){.avat
 
 .avatar-glb-import{padding:1rem;border:1px solid #b5c9bc;border-radius:1rem;margin:1rem 0;background:#eef3ec}.avatar-glb-import small{display:block;margin-top:.7rem}.avatar-glb-import textarea{display:block;width:100%;max-width:100%;box-sizing:border-box;font:inherit}.avatar-glb-import .avatar-file-pick{display:inline-block;max-width:100%;box-sizing:border-box}.avatar-glb-import h4{margin-top:0}
 .course-picker{display:flex;gap:6px;margin-bottom:12px}.course-picker a{flex:1;text-align:center;border:1px solid #d9e2d8;border-radius:10px;padding:9px 8px;font-size:14px;background:#fafcf9}.course-picker a[aria-current=page]{background:var(--green);border-color:var(--green);color:#fff;font-weight:600}.course-outline-heading strong{line-height:1.5}
+
+.human-controls label[hidden]{display:none}

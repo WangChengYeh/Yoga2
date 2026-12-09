@@ -12,15 +12,17 @@
 		A10000000000000000000003 /* SpeechBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000003 /* SpeechBridge.swift */; };
 		A1000000000000000000000A /* SelfTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000000A /* SelfTest.swift */; };
 		A1000000000000000000000B /* LocalServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000000B /* LocalServer.swift */; };
+		A1000000000000000000000C /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000000C /* Assets.xcassets */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
 		A20000000000000000000001 /* Yoga2App.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Yoga2App.swift; sourceTree = "<group>"; };
 		A20000000000000000000002 /* PracticeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PracticeView.swift; sourceTree = "<group>"; };
 		A20000000000000000000003 /* SpeechBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechBridge.swift; sourceTree = "<group>"; };
+		A20000000000000000000009 /* Yoga2.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Yoga2.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A2000000000000000000000A /* SelfTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SelfTest.swift; sourceTree = "<group>"; };
 		A2000000000000000000000B /* LocalServer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = LocalServer.swift; path = ../../mac/Yoga2/LocalServer.swift; sourceTree = "<group>"; };
-		A20000000000000000000009 /* Yoga2.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Yoga2.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A2000000000000000000000C /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -50,6 +52,7 @@
 				A20000000000000000000003 /* SpeechBridge.swift */,
 				A2000000000000000000000B /* LocalServer.swift */,
 				A2000000000000000000000A /* SelfTest.swift */,
+				A2000000000000000000000C /* Assets.xcassets */,
 			);
 			path = Yoga2;
 			sourceTree = "<group>";
@@ -116,6 +119,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A1000000000000000000000C /* Assets.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -171,18 +175,19 @@
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = 9TB3JTL899;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = Yoga2;
-				INFOPLIST_KEY_UIFileSharingEnabled = YES;
 				INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace = YES;
 				INFOPLIST_KEY_NSCameraUsageDescription = "練習時用相機看你的姿勢，畫面只在手機上處理。";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "用說的操作練習室，例如「暫停」「慢兩倍」。";
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "把你說的話轉成文字，用來操作練習室。";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIFileSharingEnabled = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
-				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				INFOPLIST_KEY_UIRequiresFullScreen = NO;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -200,18 +205,19 @@
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = 9TB3JTL899;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = Yoga2;
-				INFOPLIST_KEY_UIFileSharingEnabled = YES;
 				INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace = YES;
 				INFOPLIST_KEY_NSCameraUsageDescription = "練習時用相機看你的姿勢，畫面只在手機上處理。";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "用說的操作練習室，例如「暫停」「慢兩倍」。";
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "把你說的話轉成文字，用來操作練習室。";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIFileSharingEnabled = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
-				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				INFOPLIST_KEY_UIRequiresFullScreen = NO;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",

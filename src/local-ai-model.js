@@ -1,4 +1,4 @@
-import { DEFAULT_CONTEXT_WINDOW, normalizeContextWindow } from './ai-context-settings.js?v=0.12.1';
+import { DEFAULT_CONTEXT_WINDOW, normalizeContextWindow } from './ai-context-settings.js?v=0.12.2';
 export const LOCAL_AI_CONTEXT_WINDOW=DEFAULT_CONTEXT_WINDOW;
 // Model size: phones use 0.5B; a computer (the Mac app) may ask for a larger one.
 export const AI_MODEL_SIZES=['0.5B','1.5B','3B'];

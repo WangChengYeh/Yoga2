@@ -32,6 +32,18 @@ export async function cachedModel(entry, { progress = () => {}, caches = globalT
   return stored.blob();
 }
 
+// A model file the person chose (「從本機檔案載入」): it must be the web file of the manifest
+// (same size). It goes into the same cache as a download, so later visits read it from there
+// and never ask to download.
+export async function importModelFile(file, manifest, { caches = globalThis.caches, progress = () => {} } = {}) {
+  const entry = (manifest?.web || []).find(e => e.bytes === file?.size);
+  if (!entry) throw Object.assign(new Error(`model file ${file?.name || ''} (${file?.size || 0} bytes) is not ${(manifest?.web || []).map(e => e.file).join(', ')}`), { code: 'MODEL_FILE_WRONG' });
+  progress(0, `存入本機模型檔 ${file.name}…`);
+  const cache = await caches.open(CACHE);
+  await cache.put(entry.url, new Response(file, { headers: { 'content-type': 'application/octet-stream', 'content-length': String(entry.bytes) } }));
+  return entry;
+}
+
 // A model file from the app's models folder: read as it is, never copied to the cache.
 export async function localModel(entry, { progress = () => {}, fetch = globalThis.fetch } = {}) {
   progress(0, `讀取本機模型檔 ${entry.file}…`);

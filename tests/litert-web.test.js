@@ -91,3 +91,13 @@ test('Gemma 4 failing to load is remembered and leaves no AI (no WebLLM)', async
   assert.equal(sent.at(-1).type, 'error');
   assert.ok(!sent.some(m => m.type === 'ready'));
 });
+
+test('a chosen model file of the right size goes into the download cache; another file is refused', async () => {
+  const { importModelFile } = await import('../src/litert-web.js');
+  const stored = new Map();
+  const caches = { open: async () => ({ put: async (url, response) => stored.set(url, await response.blob()) }) };
+  const manifest = { web: [{ file: 'm-web.litertlm', url: 'https://x/m-web.litertlm', bytes: 5 }] };
+  const entry = await importModelFile(new File(['12345'], 'm-web.litertlm'), manifest, { caches });
+  assert.equal(entry.url, 'https://x/m-web.litertlm'); assert.equal(stored.get(entry.url).size, 5);
+  await assert.rejects(importModelFile(new File(['123'], 'other.bin'), manifest, { caches }), e => e.code === 'MODEL_FILE_WRONG');
+});

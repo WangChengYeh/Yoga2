@@ -23,7 +23,7 @@ else
   ID=$(codesign -dvv "$APP" 2>&1 | sed -n 's/^Authority=//p' | head -1)
   codesign -d --entitlements :- "$APP" > ios/build/entitlements.plist 2>/dev/null
   codesign --force --sign "$ID" --entitlements ios/build/entitlements.plist "$APP"
-  PHONE=$(xcrun devicectl list devices 2>/dev/null | awk '/connected/ && !/simulated/ {print $3; exit}')
+  PHONE=$(xcrun devicectl list devices 2>/dev/null | grep -E 'physical' | grep -oE '[0-9A-F]{8}-[0-9A-F]{16}' | head -1)
   [ -n "$PHONE" ] && xcrun devicectl device install app --device "$PHONE" "$APP" && echo "installed on $PHONE"
 fi
 echo "app $(du -sh "$APP" | cut -f1)  $APP"
