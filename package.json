@@ -1,6 +1,6 @@
 {
   "name": "yoga2-studio",
-  "version": "0.11.3",
+  "version": "0.12.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -8,11 +8,12 @@
     "build": "node scripts/build.mjs",
     "test": "node scripts/prepare-model.mjs && node --test tests/*.test.js",
     "check": "node scripts/check-syntax.mjs && npm test",
-    "qa:voice-ai": "node scripts/run-voice-ai-qa.mjs --models 0.5B,1.5B,3B",
+    "qa:voice-ai": "node scripts/run-voice-ai-qa.mjs",
     "test:settings-layout": "node scripts/check-settings-layout.mjs",
     "test:portrait": "node scripts/prepare-pose.mjs && node scripts/prepare-portrait.mjs && python3 scripts/analyze-portrait.py --image tests/fixtures/half-body-portrait.jpg --output test-results/portrait && node --test tests/portrait.integration.mjs"
   },
   "dependencies": {
+    "@litert-lm/core": "0.20.1",
     "@mediapipe/tasks-vision": "1.3.0",
     "html2canvas": "1.4.1",
     "three": "0.180.0"

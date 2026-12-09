@@ -1,16 +1,22 @@
 // Gemma 4 in the browser (LiteRT-LM.js, WebGPU). Used by the AI worker when llm-choice.js
-// webCandidates() puts it first; any failure falls back to WebLLM (Qwen 2.5).
-// The model file (~2 GB) is kept in the Cache API, so it downloads once.
+// webCandidates() finds a model this GPU can run; otherwise there is no AI.
+// The library is inside the build (dist/vendor/litert-lm, so apps load nothing else from the
+// network); the GitHub Pages site, which serves the sources, falls back to the same version on
+// the CDN. The model (~2 GB) is read from a file put in the app by hand, or downloaded once
+// into the Cache API.
+export const LITERT_VENDOR_URL = './vendor/litert-lm/';
 export const LITERT_SDK_URL = 'https://cdn.jsdelivr.net/npm/@litert-lm/core@0.20.1/+esm';
-// Its WebAssembly files (24-38 MB, chosen by the browser's features) load from the same package.
 export const LITERT_WASM_URL = 'https://cdn.jsdelivr.net/npm/@litert-lm/core@0.20.1/wasm/';
 const CACHE = 'yoga2-llm-v1';
 
 // The model as a disk-backed Blob: from the cache, or downloaded into it (size checked).
-export async function cachedModel(entry, { progress = () => {}, caches = globalThis.caches, fetch = globalThis.fetch } = {}) {
+// The download (~2 GB) starts only after the person allowed it (allowDownload); without it the
+// load stops with MODEL_NEEDS_OK and the page asks.
+export async function cachedModel(entry, { progress = () => {}, caches = globalThis.caches, fetch = globalThis.fetch, allowDownload = false } = {}) {
   const cache = await caches.open(CACHE);
   const hit = await cache.match(entry.url);
   if (hit) { const blob = await hit.blob(); if (blob.size === entry.bytes) return blob; await cache.delete(entry.url); }
+  if (!allowDownload) throw Object.assign(new Error(`model download needs the person's OK (${Math.round(entry.bytes / 1e8) / 10} GB)`), { code: 'MODEL_NEEDS_OK', bytes: entry.bytes });
   const response = await fetch(entry.url);
   if (!response.ok || !response.body) throw Object.assign(new Error(`model download: HTTP ${response.status}`), { code: 'MODEL_DOWNLOAD' });
   let received = 0, shown = 0;
@@ -26,13 +32,26 @@ export async function cachedModel(entry, { progress = () => {}, caches = globalT
   return stored.blob();
 }
 
-export async function loadLitert(entry, { contextWindow, progress = () => {}, sdk = null, caches, fetch } = {}) {
-  const lib = sdk || await import(/* @vite-ignore */ LITERT_SDK_URL);
-  // In a module worker the library evaluates its Emscripten script with eval, so the script cannot
-  // tell where it came from and would look for its .wasm next to the worker: point it at the package.
-  if (!sdk) globalThis.Module = { locateFile: name => LITERT_WASM_URL + name };
-  await lib.loadLiteRtLm?.(LITERT_WASM_URL);
-  const model = await cachedModel(entry, { progress, caches, fetch });
+// A model file from the app's models folder: read as it is, never copied to the cache.
+export async function localModel(entry, { progress = () => {}, fetch = globalThis.fetch } = {}) {
+  progress(0, `讀取本機模型檔 ${entry.file}…`);
+  const response = await fetch(entry.url);
+  if (!response.ok) throw Object.assign(new Error(`local model: HTTP ${response.status}`), { code: 'MODEL_DOWNLOAD' });
+  return response.blob();
+}
+
+export async function loadLitert(entry, { contextWindow, progress = () => {}, sdk = null, caches, fetch, base, allowDownload = false } = {}) {
+  let lib = sdk, wasm = LITERT_WASM_URL;
+  if (!lib) {
+    const vendor = new URL(LITERT_VENDOR_URL, base || globalThis.location?.href).href;
+    try { lib = await import(/* @vite-ignore */ `${vendor}index.js`); wasm = `${vendor}wasm/`; }
+    catch { lib = await import(/* @vite-ignore */ LITERT_SDK_URL); }
+    // In a module worker the library evaluates its Emscripten script with eval, so the script cannot
+    // tell where it came from and would look for its .wasm next to the worker: point it at the files.
+    globalThis.Module = { locateFile: name => wasm + name };
+  }
+  await lib.loadLiteRtLm?.(wasm);
+  const model = entry.local ? await localModel(entry, { progress, fetch }) : await cachedModel(entry, { progress, caches, fetch, allowDownload });
   progress(1, `載入 ${entry.label}…`);
   return lib.Engine.create({ model, maxNumTokens: contextWindow });
 }

@@ -1,13 +1,13 @@
-import { kvEstimate } from './memory-diagnostics.js?v=0.11.3';
-import { aiModelSize, localAIBase } from './local-ai-model.js?v=0.11.3';
-import { DEFAULT_CONTEXT_WINDOW, normalizeContextWindow } from './ai-context-settings.js?v=0.11.3';
-import { sensorText, sensorContext, modelSensorContext } from './coach-context.js?v=0.11.3';
-import { guidanceMessages } from './ai-guidance.js?v=0.11.3';
-import { aiEnvironment, aiErrorDetail, aiErrorCode, aiFailureMessage, AI_STAGE_NAMES } from './ai-diagnostics.js?v=0.11.3';
-import { courseFrame } from './course.js?v=0.11.3';
-import { GUIDANCE_TIPS } from './guidance.js?v=0.11.3';
-import { aiCommandMessages, aiCommandPhrase } from './voice-controls.js?v=0.11.3';
-import { nativeLLM, createNativeWorker } from './native-llm.js?v=0.11.3';
+import { kvEstimate } from './memory-diagnostics.js?v=0.12.0';
+import { aiModelSize, localAIBase } from './local-ai-model.js?v=0.12.0';
+import { DEFAULT_CONTEXT_WINDOW, normalizeContextWindow } from './ai-context-settings.js?v=0.12.0';
+import { sensorText, sensorContext, modelSensorContext } from './coach-context.js?v=0.12.0';
+import { guidanceMessages } from './ai-guidance.js?v=0.12.0';
+import { aiEnvironment, aiErrorDetail, aiErrorCode, aiFailureMessage, AI_STAGE_NAMES } from './ai-diagnostics.js?v=0.12.0';
+import { courseFrame } from './course.js?v=0.12.0';
+import { GUIDANCE_TIPS } from './guidance.js?v=0.12.0';
+import { aiCommandMessages, aiCommandPhrase } from './voice-controls.js?v=0.12.0';
+import { nativeLLM, createNativeWorker } from './native-llm.js?v=0.12.0';
 
 export function localAIMessages(text,state,history=[],context=null,contextWindow=DEFAULT_CONTEXT_WINDOW) {
   const frame=courseFrame(state.time);
@@ -22,7 +22,7 @@ export function localAIMessages(text,state,history=[],context=null,contextWindow
 // No worker, library, weights, GPU request or storage access before enable().
 // Terminating the dedicated worker cancels downloads/inference and releases its GPU resources.
 export class LocalCoachAI {
-  constructor({native=nativeLLM(),nativeManifest=null,responseDeadlineMs=8000,scheduler=null,onGPUCompletion=()=>{},onMemoryEvent=()=>{},gpu=globalThis.navigator?.gpu,createWorker=()=>{if(typeof Worker!=='function')throw Object.assign(new Error('Worker API is unavailable'),{code:'WORKER_UNAVAILABLE'});return new Worker(new URL('./local-ai-worker.js?v=0.11.3',import.meta.url),{type:'module'});},onState=()=>{},setTimer=(fn,ms)=>globalThis.setTimeout(fn,ms),clearTimer=id=>globalThis.clearTimeout(id)}={}) {
+  constructor({native=nativeLLM(),nativeManifest=null,responseDeadlineMs=8000,scheduler=null,onGPUCompletion=()=>{},onMemoryEvent=()=>{},gpu=globalThis.navigator?.gpu,createWorker=()=>{if(typeof Worker!=='function')throw Object.assign(new Error('Worker API is unavailable'),{code:'WORKER_UNAVAILABLE'});return new Worker(new URL('./local-ai-worker.js?v=0.12.0',import.meta.url),{type:'module'});},onState=()=>{},setTimer=(fn,ms)=>globalThis.setTimeout(fn,ms),clearTimer=id=>globalThis.clearTimeout(id)}={}) {
     Object.assign(this,{native,nativeManifest,scheduler,onGPUCompletion,onMemoryEvent,gpu,createWorker,onState,setTimer,clearTimer});
     this.diagnostics={environment:aiEnvironment(),stage:'idle',events:[],context:{selected:DEFAULT_CONTEXT_WINDOW,loading:null,active:null,status:'off'}};this.phase='off';this.generation=0;this.serial=0;this.pending=null;this.worker=null;this.history=[];this.contextWindow=DEFAULT_CONTEXT_WINDOW;this.inferenceLeases=new Map();this.retireTimers=new Map();this.setResponseDeadline(responseDeadlineMs);
   }
@@ -62,7 +62,9 @@ export class LocalCoachAI {
     });
     try{return await checked;}finally{this.clearTimer(timer);if(this.cancelGPU===cancel)this.cancelGPU=null;}
   }
-  async enable({reset=false,contextWindow=this.contextWindow}={}){
+  // allowDownload: the person clicked 「允許下載」 (remembered); until then the model is not downloaded.
+  async enable({reset=false,contextWindow=this.contextWindow,allowDownload=false}={}){
+    if(allowDownload)try{globalThis.localStorage?.setItem('yoga2.llm.allowDownload','1');}catch{/* private mode */}
     this.disable();this.contextWindow=normalizeContextWindow(contextWindow);const generation=this.generation;
     this.diagnostics={environment:aiEnvironment(),stage:'environment',events:[],context:{selected:this.contextWindow,loading:this.contextWindow,active:null,status:'loading'}};this.record('environment');this.memoryEvent('model-load-before');
     // In the apps the AI runs in native code (native-llm.js): no WebGPU check, no WebLLM worker.
@@ -118,7 +120,9 @@ export class LocalCoachAI {
         }
       };
       let webFailed=[];try{webFailed=JSON.parse(globalThis.localStorage?.getItem('yoga2.llm.webFailed')||'[]');}catch{/* none */}
-      worker.postMessage({type:'load',webFailed,size:aiModelSize(),...(localAIBase()?{local:localAIBase()}:{}),half,contextWindow:this.contextWindow,...(reset?{reset:true}:{})});
+      const localModels=(Array.isArray(globalThis.__yoga2LocalModels)?globalThis.__yoga2LocalModels:[]).flatMap(m=>{try{return [{file:String(m.file),url:new URL(m.url,globalThis.location?.href).href}];}catch{return [];}});
+      let allowed=false;try{allowed=globalThis.localStorage?.getItem('yoga2.llm.allowDownload')==='1';}catch{/* private mode */}
+      worker.postMessage({type:'load',webFailed,localModels,allowDownload:allowed,size:aiModelSize(),...(localAIBase()?{local:localAIBase()}:{}),half,contextWindow:this.contextWindow,...(reset?{reset:true}:{})});
     }catch(error){if(generation===this.generation){if(error.name==='AbortError')this.disable();else this.fail(aiErrorCode(error,this.diagnostics.stage),error);}}
   }
   cancelReply(reason='cancelled'){

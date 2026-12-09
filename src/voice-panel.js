@@ -1,12 +1,12 @@
-import { contextPreference, contextLabel } from './ai-context-settings.js?v=0.11.3';
-import { APP_VERSION } from './release.js?v=0.11.3';
-import { HintSpeechRouter, hintSpeechPreferences } from './hint-speech.js?v=0.11.3';
-import { LocalCoachAI } from './local-ai.js?v=0.11.3';
-import { CourseNarrator } from './guidance.js?v=0.11.3';
-import { VoiceSession } from './voice-session.js?v=0.11.3';
-import { respondToUtterance } from './voice-intents.js?v=0.11.3';
-import { classifyControl, runControl, isYes } from './voice-controls.js?v=0.11.3';
-import { createMouthMotion, mouthAmount } from './mouth.js?v=0.11.3';
+import { contextPreference, contextLabel } from './ai-context-settings.js?v=0.12.0';
+import { APP_VERSION } from './release.js?v=0.12.0';
+import { HintSpeechRouter, hintSpeechPreferences } from './hint-speech.js?v=0.12.0';
+import { LocalCoachAI } from './local-ai.js?v=0.12.0';
+import { CourseNarrator } from './guidance.js?v=0.12.0';
+import { VoiceSession } from './voice-session.js?v=0.12.0';
+import { respondToUtterance } from './voice-intents.js?v=0.12.0';
+import { classifyControl, runControl, isYes } from './voice-controls.js?v=0.12.0';
+import { createMouthMotion, mouthAmount } from './mouth.js?v=0.12.0';
 
 // The Mac app sets window.__yoga2AIControl; a browser can use ?voice=ai.
 export function aiControlMode(source=globalThis){
@@ -29,6 +29,8 @@ export function setupVoicePanel({ getState, dispatch, getPose, getHint=()=>null,
     const context=ai.diagnostics?.context,mode=contextLabel(preference.value);
     $('ai-context-status').textContent=context?.active?`已啟用 ${contextLabel(context.active)}`:`已選擇 ${mode} · ${phase==='error'?'載入失敗':phase==='off'?'尚未啟用':'準備中'}`;
     aiStatus.textContent=message;$('local-ai-retry').hidden=!['off','error'].includes(phase);
+    const needsOK=phase==='error'&&ai.diagnostics?.failure?.code==='MODEL_NEEDS_OK';
+    $('local-ai-retry').textContent=needsOK?'允許下載 AI 模型（2.0 GB）':'重試 AI 教練';$('local-ai-retry').dataset.allow=needsOK?'1':'';
     $('local-ai-details').hidden=phase!=='error';
     $('local-ai-redownload').hidden=phase!=='error'||!['model','repair'].includes(ai.diagnostics?.failure?.stage);
     if(phase==='error')$('local-ai-diagnostic').textContent=JSON.stringify(ai.diagnostics,null,2);
@@ -166,7 +168,8 @@ export function setupVoicePanel({ getState, dispatch, getPose, getHint=()=>null,
     if(document.hidden){ai.disable();return;}
     void ai.enable({contextWindow:preference.value});
   });
-  $('local-ai-retry').addEventListener('click',startAI);
+  // The model download starts only from this click (「允許下載 AI 模型」), never by itself.
+  $('local-ai-retry').addEventListener('click',()=>{if($('local-ai-retry').dataset.allow==='1'){cancelWelcome();hintSpeech?.invalidate();void ai.enable({contextWindow:preference.value,allowDownload:true});}else startAI();});
   function cancelWelcome(){
     ++welcomeSerial;const preparing=welcomePreparing;welcomePreparing=false;welcomeTextReady='';
     if(preparing)ai.cancelReply?.();

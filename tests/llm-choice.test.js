@@ -57,3 +57,15 @@ test('messages render in Gemma 4\'s chat format (same as LiteRT-LM renders them)
   assert.equal(gemma.prompt, '<|turn>user\nUUU2<turn|>\n<|turn>model\n');
   assert.equal(renderMessages(manifest.native[0].template, [{ role: 'user', content: 'a $& b' }]).prompt, '<|turn>user\na $& b<turn|>\n<|turn>model\n');
 });
+
+test('a web model file put in the app by hand comes before the download; other files are ignored', () => {
+  const f16 = ['shader-f16'];
+  const local = [{ file: 'gemma-4-E2B-it-web.litertlm', url: 'http://127.0.0.1:47123/local-models/gemma-4-E2B-it-web.litertlm' }, { file: GEMMA, url: 'x' }, { file: 'notes.txt', url: 'y' }];
+  const list = webCandidates(manifest, { features: f16, local });
+  assert.deepEqual(list.map(c => c.id), ['local:gemma-4-E2B-it-web.litertlm', 'gemma-4-e2b-web']);
+  assert.equal(list[0].local, true); assert.equal(list[0].url, local[0].url); assert.equal(list[0].bytes, manifest.web[0].bytes);
+  // A newer web build the list does not know is tried too; a local file that failed falls back to the download.
+  assert.deepEqual(webCandidates(manifest, { features: f16, local: [{ file: 'gemma-5-web.litertlm', url: 'z' }] }).map(c => c.id), ['local:gemma-5-web.litertlm', 'gemma-4-e2b-web']);
+  assert.deepEqual(webCandidates(manifest, { features: f16, local, failed: ['local:gemma-4-E2B-it-web.litertlm'] }).map(c => c.id), ['gemma-4-e2b-web']);
+  assert.deepEqual(webCandidates(manifest, { features: [], local }), []);
+});

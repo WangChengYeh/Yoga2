@@ -2,6 +2,21 @@ export function recognitionMessage(code) {
   return ({ 'not-allowed':'未取得麥克風權限，請在瀏覽器允許，或使用下方按鈕。', 'service-not-allowed':'瀏覽器未允許語音服務，請使用下方按鈕。', network:'語音服務連線失敗，請重試或使用下方按鈕。', 'audio-capture':'找不到可用麥克風，請確認其他 App 沒有占用。', 'language-not-supported':'這個瀏覽器暫不支援中文辨識，請使用下方按鈕。' })[code] || '語音聆聽已停止，請再按一次開啟，或使用下方按鈕。';
 }
 
+// Recognised "speech" that is only noise: hums and fillers (嗯嗯啊啊), one sound repeated
+// (的的的的), or no word at all. It is dropped before it can interrupt the coach or reach the AI.
+const FILLER = /^[嗯恩啊阿呃額喔哦噢欸誒唉哎哈呵嘿哼嘛呀耶吼齁咦嗚唔ㄜ]+$/u;
+export function isNoise(text) {
+  const t = String(text || '').normalize('NFKC').toLowerCase().replace(/[\s\p{P}\p{S}]/gu, '');
+  if (!t || !/[\p{L}\p{N}]/u.test(t)) return true;
+  if (FILLER.test(t)) return true;
+  const chars = [...t], kinds = new Set(chars).size;
+  if (chars.length >= 3 && kinds === 1) return true;
+  if (chars.length >= 6 && kinds <= 2) return true;
+  // Mostly fillers (嗯嗯啊對啊嗯): at least 4 sounds and under a third of them anything else.
+  if (chars.length >= 4 && chars.filter(c => !FILLER.test(c)).length * 3 < chars.length) return true;
+  return false;
+}
+
 export class VoiceSession {
   constructor({ Recognition, Utterance, synthesis, onText = () => '', onState = () => {}, onReply = () => {}, onSpeaking = () => {}, onSpeechError = () => {}, onInputStart = () => {}, onReplyEnd = () => {}, onInputCancel = () => {}, onAudioState = () => {}, onSpeechEnd = () => {}, onMicrophoneEvent = () => {}, onInterrupt = () => {}, setTimer = (fn, ms) => setTimeout(fn, ms), clearTimer = (id) => clearTimeout(id), audioEnabled = () => true, getActivation = () => globalThis.navigator?.userActivation, refreshRecognitionAfterSpeech = false }) {
     Object.assign(this,{ Recognition, Utterance, synthesis, onText, onState, onReply, onSpeaking, onSpeechError, onInputStart, onReplyEnd, onInputCancel, onAudioState, onSpeechEnd, onMicrophoneEvent, onInterrupt, setTimer, clearTimer, audioEnabled, getActivation, refreshRecognitionAfterSpeech });
@@ -165,6 +180,7 @@ export class VoiceSession {
     }catch{this.failListening('recognition-start-error','瀏覽器無法啟動聆聽，請再點一次；教練仍可發聲。');}
   }
   acceptText(text,{source='manual'}={}) {
+    if(source==='recognition'&&isNoise(text)){this.inputEvent('noise-ignored');return;}
     if(source!=='recognition')this.inputEvent('manual-input');
     this.cancelSpeech(undefined,{preserveInput:true});
     this.onInterrupt();

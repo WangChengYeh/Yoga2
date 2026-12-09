@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { VoiceSession } from '../src/voice-session.js';
+import { VoiceSession, isNoise } from '../src/voice-session.js';
 
 function harness(extra={}) {
   const instances=[],utterances=[],states=[],texts=[],replies=[],mouth=[],timers=new Map();let next=0,cancelled=0;
@@ -246,4 +246,14 @@ test('interruption never rotates the input connection and stopped late output ca
 test('reconnect failure stays visible and cancels automatic course resumption',()=>{
  let completed=0;const h=harness({refreshRecognitionAfterSpeech:true,onReplyEnd:()=>completed++});h.session.enable();h.instances[0].result('你好');h.utterances.at(-1).onstart();h.session.Recognition=class{start(){throw new Error('unavailable');}abort(){}};
  h.utterances.at(-1).onend();assert.equal(completed,0);assert.equal(h.states.at(-1).phase,'error');assert.equal(h.session.wanted,false);assert.equal(h.session.lastRecognitionError.code,'recognition-start-error');assert.equal(h.session.speaking,false);h.session.stop();
+});
+
+test('continuous noise (hums, one sound repeated) is dropped: it neither reaches the AI nor stops the coach', () => {
+  for (const t of ['嗯嗯嗯', '啊啊啊啊', '的的的的', '嗯啊嗯啊嗯啊', '……', '嗯嗯啊對啊嗯', '哈哈哈']) assert.equal(isNoise(t), true, t);
+  for (const t of ['好', '對', '暫停', '慢一點', '嗯，慢一點', '太快了我跟不上', 'ok']) assert.equal(isNoise(t), false, t);
+  const h = harness();
+  h.session.acceptText('嗯嗯嗯嗯', { source: 'recognition' }); assert.equal(h.texts.length, 0);
+  h.session.acceptText('慢一點', { source: 'recognition' }); assert.deepEqual(h.texts, ['慢一點']);
+  // Typed text is the person's own choice: never dropped.
+  h.session.acceptText('嗯嗯嗯嗯'); assert.equal(h.texts.length, 2);
 });

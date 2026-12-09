@@ -23,7 +23,7 @@ test('unsupported GPU and missing adapter fall back without creating a worker',a
   for(const options of [{supported:false},{adapter:false}]){const h=harness(options);await h.ai.enable();assert.equal(h.ai.phase,'error');assert.equal(h.workers.length,0);assert.equal(h.ai.enabled,false);}
 });
 test('enable loads only 0.5B worker, reports progress, and accepts course-only messages',async()=>{
- const h=harness();await h.ai.enable();const w=h.workers[0];assert.deepEqual(w.messages,[{type:'load',webFailed:[],size:'0.5B',half:true,contextWindow:1024}]);
+ const h=harness();await h.ai.enable();const w=h.workers[0];assert.deepEqual(w.messages,[{type:'load',webFailed:[],localModels:[],allowDownload:false,size:'0.5B',half:true,contextWindow:1024}]);
  w.onmessage({data:{type:'progress',progress:.5}});assert.match(h.states.at(-1).message,/50%/);h.ready();assert.equal(h.ai.ready,true);
  const promise=h.ai.ask('手臂應該放哪裡？',{time:20});const ask=w.messages.at(-1);assert.equal(h.ai.phase,'thinking');assert.equal(ask.messages.length,2);
  assert.match(ask.messages[1].content,/左右側伸展/);assert.doesNotMatch(JSON.stringify(ask),/rgba|landmarks|data:image/);

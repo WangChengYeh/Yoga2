@@ -1,5 +1,21 @@
 # 版本變更日誌
 
+## v0.12.0 · 本機 AI 只用 Gemma 4
+
+- **本機 AI 改成只用 Google Gemma 4 E2B**（34 句測試在 Mac 對 29–31 句，每句約 1 秒）；不能跑的裝置就不用 AI，基本語音指令照樣可以用。不再用 Qwen。
+- **網頁版**：用 LiteRT-LM.js 透過顯示卡（WebGPU，需支援 16 位元運算）跑 Gemma 4。
+- **模型要你按「允許下載 AI 模型（2.0 GB）」才下載**，只下載一次，存在瀏覽器裡。
+- **連續的雜音（嗯嗯啊啊、同一個聲音一直重複）不會交給 AI**，也不會打斷教練。
+- **AI 還在講上一句時說的指令不會再被丟掉**：新說的話會先打斷 AI 那一句，再照做。
+
+## App（測試中，尚未發布）
+
+- **App 裡不放 AI 模型**：安裝後第一次用才下載 Gemma 4（先問再下載）；其他東西（網頁、3D、姿勢模型、AI 程式庫）都在 App 裡。Mac App 從 1.7 GB 變成 177 MB。
+- **可以自己把模型檔放進 App 的 `models` 資料夾**，App 會直接用、不下載（資料夾位置見 docs/APPS.md）。
+- **Android**：原生跑 Gemma 4，先用 NPU（有這顆晶片專用的模型檔時），不行就用 CPU；Pixel 4 每句約 0.9 秒。
+- **Mac、Windows、iPhone**：先在 App 裡用網頁版的方式（WebGPU）跑 Gemma 4，之後改成原生。
+- 測試用本機模型檔（`--model-file`，預設 `.cache/models/`），不連網下載。
+
 ## v0.11.3 · 預設全螢幕、用說的操作
 
 - **預設全螢幕**：網頁一打開就是全螢幕畫面（瀏覽器在第一次點畫面時進入真正的全螢幕）。
@@ -9,15 +25,6 @@
 - AI 開著時，口語說法（例如「這速度我有點吃不消」）AI 會先問「你是要『慢一點』嗎？」，說「對」才照做。
 - AI 跑不動時（沒有 WebGPU、顯示晶片不支援 16 位元運算）會說清楚原因，基本語音指令照樣可以用。
 - 測試都在 GitHub：語音 AI 端對端測試（`npm run qa:voice-ai`，`tests/voice-ai/cases.json`）。
-
-## App（測試中，尚未發布）
-
-- **Mac App**（GitHub Release 下載 `Yoga2-X.Y.Z-mac-3B.zip`）：App 自帶網頁、3D 教練、姿勢模型和 AI 模型（Qwen2.5 3B），不用下載、沒有網路也能用。用 macOS 的語音辨識聽你說話。
-- **Android App**（`Yoga2-X.Y.Z-android-1.5B.apk` 直接安裝；`.aab` 給 Google Play）：一樣全部自帶（AI 1.5B），用 Android 的語音辨識。需要 Android 12 以上。
-- **Windows App**（`Yoga2-X.Y.Z-windows-1.5B.zip` 解壓就能用；`.msix` 給 Microsoft Store）：一樣全部自帶（AI 1.5B），用 Windows 的語音辨識。在 GitHub 的 Windows 電腦上建置和測試。
-- 裝置跑不動 AI（沒有 WebGPU，或顯示晶片不支援 16 位元運算）時，App 會說清楚，基本語音指令照樣可以用。
-- **全部交給 AI**（三個 App）：說的每一句都交給 AI，AI 選一個指令馬上執行，不是指令就用說的回答；只能做指令清單上的事。34 句實測 3B 對 30 句（docs/VOICE.md）。
-- 測試都在 GitHub：語音 AI 端對端測試（`npm run qa:voice-ai`，`tests/voice-ai/cases.json`），Mac App 離線自我測試（`mac/test.sh --packed`），Android 自我測試（`android/test.sh`），Windows 自我測試（GitHub Actions `windows.yml`）。說明在 docs/APPS.md。
 
 ## v0.11.2 · 開相機只顯示教練
 

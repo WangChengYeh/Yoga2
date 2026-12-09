@@ -2,23 +2,36 @@
 // in headless Chrome (WebGPU). Each sentence is typed into the voice box like a
 // recognised sentence; the test reads what the AI ran and what the app shows.
 //   npm run build
-//   node scripts/run-voice-ai-qa.mjs [--models 0.5B,1.5B,3B] [--only 3] [--out test-results/voice-ai]
-// The first run downloads each model (0.5B ~0.3 GB, 1.5B ~1 GB, 3B ~2 GB) into
-// .cache/voice-ai-chrome, which later runs reuse.
+//   node scripts/run-voice-ai-qa.mjs [--models web] [--only 3] [--out test-results/voice-ai]
+//        [--model-file path/to/gemma-4-E2B-it-web.litertlm | --download]
+// The model comes from a local file, as an app's hand-placed model does (window.__yoga2LocalModels):
+// --model-file, or .cache/models/<web file> when it is there. No network for the model then.
+// --download tests the real download instead (into .cache/voice-ai-chrome, reused later).
 import { createServer } from 'node:http';
-import { readFile, mkdir, writeFile } from 'node:fs/promises';
+import { readFile, mkdir, writeFile, stat } from 'node:fs/promises';
+import { createReadStream, existsSync } from 'node:fs';
 import { spawn } from 'node:child_process';
-import { extname, join, resolve } from 'node:path';
+import { basename, extname, join, resolve } from 'node:path';
 const argv = process.argv.slice(2), arg = (name, fallback) => { const i = argv.indexOf(name); return i >= 0 ? argv[i + 1] : fallback; };
 const chromePath = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.wasm': 'application/wasm', '.glb': 'model/gltf-binary', '.json': 'application/json', '.css': 'text/css', '.task': 'application/octet-stream' };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const models = arg('--models', '0.5B').split(','), root = arg('--out', 'test-results/voice-ai');
+const models = arg('--models', 'web').split(','), root = arg('--out', 'test-results/voice-ai');
 const { cases: all } = JSON.parse(await readFile('tests/voice-ai/cases.json', 'utf8'));
 const only = arg('--only') ? Number(arg('--only')) : null, cases = only ? all.slice(0, only) : all;
 
+const webFile = JSON.parse(await readFile('src/llm-models.json', 'utf8')).web[0].file;
+const modelFile = argv.includes('--download') ? null : resolve(arg('--model-file', join('.cache/models', webFile)));
+if (modelFile && !existsSync(modelFile)) { console.error(`No model file ${modelFile}: put it there, pass --model-file, or --download.`); process.exit(2); }
+const localModels = modelFile ? [{ file: basename(modelFile), url: `./local-models/${encodeURIComponent(basename(modelFile))}` }] : [];
+console.log(modelFile ? `Model from the local file ${modelFile}` : 'Model downloaded (--download)');
+
 const server = createServer(async (req, res) => {
-  const path = decodeURIComponent(new URL(req.url, 'http://x').pathname), file = join('dist', path.endsWith('/') ? `${path}index.html` : path);
+  const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+  if (modelFile && path === `/local-models/${basename(modelFile)}`) {
+    res.writeHead(200, { 'content-type': 'application/octet-stream', 'content-length': (await stat(modelFile)).size }); createReadStream(modelFile).pipe(res); return;
+  }
+  const file = join('dist', path.endsWith('/') ? `${path}index.html` : path);
   try { const data = await readFile(resolve(file)); res.writeHead(200, { 'content-type': types[extname(file)] || 'application/octet-stream', 'cache-control': 'no-store' }); res.end(data); }
   catch { res.writeHead(404); res.end(); }
 }).listen(0, '127.0.0.1');
@@ -60,6 +73,8 @@ async function runModel(size) {
     // Fresh code every run (stale cached modules break the page); the model cache in IndexedDB stays.
     await send('Runtime.enable'); await send('Page.enable'); await send('Network.enable'); await send('Network.setCacheDisabled', { cacheDisabled: true });
     await send('Emulation.setFocusEmulationEnabled', { enabled: true });
+    // --download stands in for the person's click on 「允許下載 AI 模型」.
+    await send('Page.addScriptToEvaluateOnNewDocument', { source: `window.__yoga2LocalModels=${JSON.stringify(localModels)};${modelFile ? '' : "localStorage.setItem('yoga2.llm.allowDownload','1');"}` });
     await send('Page.navigate', { url: `${base}?voice=ai&aimodel=${size}` });
     const started = Date.now(); let state;
     for (let i = 0; i < 1800; i++) { await sleep(1000); state = await value(READ_STATE); if (state?.ai.startsWith('AI 對話已開啟')) break; if (i % 30 === 0) console.log(`  ${size} loading ${Math.round((Date.now() - started) / 1000)} s: ${state?.ai}`); }

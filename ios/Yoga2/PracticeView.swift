@@ -5,6 +5,12 @@ import WebKit
 /// The packed app carries the web files and the AI model (web/ in the app); a build without them opens the site.
 let packedWeb = Bundle.main.resourceURL.map { $0.appendingPathComponent("web") }
     .flatMap { FileManager.default.fileExists(atPath: $0.appendingPathComponent("index.html").path) ? $0 : nil }
+/// A model file put here by hand (Files app → Yoga2 → models) is used before any download.
+let localModelFolder: URL = {
+    let folder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("models")
+    try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    return folder
+}()
 let packedModel: String? = packedWeb.flatMap { try? Data(contentsOf: $0.appendingPathComponent("ai/manifest.json")) }
     .flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }.flatMap { $0["size"] as? String }
 /// The address the app opens: http://127.0.0.1:<port>/ when packed. Pages outside it open in Safari.
@@ -24,7 +30,7 @@ struct PracticeView: UIViewRepresentable {
         // does not provide it, so the app supplies it from iOS speech recognition.
         // Before the page runs: AI control on, the packed model, speech recognition from iOS.
         let flags = "window.__yoga2AIControl=true;window.__yoga2AIModel='\(packedModel ?? "0.5B")';window.__yoga2App='ios';" + (packedModel != nil ? "window.__yoga2LocalAI='./ai/';" : "")
-        controller.addUserScript(WKUserScript(source: flags, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        controller.addUserScript(WKUserScript(source: flags + LocalServer.localModelsScript(in: localModelFolder), injectionTime: .atDocumentStart, forMainFrameOnly: true))
         controller.addUserScript(WKUserScript(source: SpeechBridge.pageScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         controller.add(context.coordinator.speech, name: SpeechBridge.handlerName)
 
@@ -39,7 +45,7 @@ struct PracticeView: UIViewRepresentable {
         let coordinator = context.coordinator
         if let web = packedWeb {
             // Offline: everything comes from inside the app.
-            let server = LocalServer(root: web); coordinator.server = server
+            let server = LocalServer(root: web, models: localModelFolder); coordinator.server = server
             server.start { url in
                 guard let url else { _ = webView.loadHTMLString("<meta charset=utf-8><body style='font:17px -apple-system;padding:40px'>無法啟動 App 內的網頁伺服器。</body>", baseURL: nil); return }
                 practiceURL = url; coordinator.open(webView)

@@ -25,6 +25,14 @@ func selfTestReport(_ name: String) -> URL {
 let packedWeb = Bundle.main.resourceURL.map { $0.appendingPathComponent("web") }.flatMap { FileManager.default.fileExists(atPath: $0.appendingPathComponent("index.html").path) ? $0 : nil }
 let packedModel: String? = packedWeb.flatMap { try? Data(contentsOf: $0.appendingPathComponent("ai/manifest.json")) }
     .flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }.flatMap { $0["size"] as? String }
+/// A model file put here by hand is used before any download (Gemma 4 E2B web file:
+/// gemma-4-E2B-it-web.litertlm). Sandboxed, this is
+/// ~/Library/Containers/io.github.wangchengyeh.yoga2.mac/Data/Library/Application Support/models/
+let localModelFolder: URL = {
+    let folder = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("models")
+    try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    return folder
+}()
 let requestedURL = argument("--url") ?? defaultsDomain.string(forKey: "url")
 var siteURL = URL(string: requestedURL ?? "https://wangchengyeh.github.io/Yoga2/")!
 let modelSetting = (requestedURL == nil ? packedModel : nil) ?? argument("--ai-model") ?? defaultsDomain.string(forKey: "aiModel") ?? ""
@@ -40,11 +48,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
         let config = WKWebViewConfiguration()
         config.mediaTypesRequiringUserActionForPlayback = []
         config.preferences.isElementFullscreenEnabled = true
+        // A self-test often runs with the window hidden or the screen locked: WebKit must not pause the page.
+        if selfTestOutput != nil { config.preferences.inactiveSchedulingPolicy = .none }
         let content = config.userContentController
         // Before the page runs: AI control on, model size, and speech recognition from macOS.
         let local = requestedURL == nil && packedWeb != nil && packedModel != nil
         let flags = "window.__yoga2AIControl=true;window.__yoga2AIModel='\(aiModel)';window.__yoga2App='mac';" + (local ? "window.__yoga2LocalAI='./ai/';" : "")
-        content.addUserScript(WKUserScript(source: flags, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        content.addUserScript(WKUserScript(source: flags + LocalServer.localModelsScript(in: localModelFolder), injectionTime: .atDocumentStart, forMainFrameOnly: true))
         content.addUserScript(WKUserScript(source: SpeechBridge.pageScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         content.add(speech, name: SpeechBridge.handlerName)
 
@@ -68,7 +78,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
         buildMenu()
         if requestedURL == nil, let web = packedWeb {
             // Offline: everything comes from inside the app.
-            let server = LocalServer(root: web); self.server = server
+            let server = LocalServer(root: web, models: localModelFolder); self.server = server
             server.start { [weak self] url in
                 guard let self, let url else { return self?.showError("無法啟動 App 內的網頁伺服器（127.0.0.1:47123–47126 都被占用）。") ?? () }
                 siteURL = url; self.open()
@@ -79,18 +89,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
     private func open() {
         if let output = selfTestOutput {
             // No permission prompts in a self-test: it reports what macOS has allowed.
-            // --offline: WebKit blocks every load that is not from the app itself (or the AI download).
-            let go = { self.webView.load(URLRequest(url: siteURL)); SelfTest(webView: self.webView, output: selfTestReport(output)).start() }
-            guard arguments.contains("--offline") else { return go() }
-            // WebKit content rules allow no "a|b" in a pattern, so each allowed source is its own rule.
-            // Allowed besides the app: the AI model download (Hugging Face) and the LiteRT-LM library.
-            let allowed = [#"^http://127\\.0\\.0\\.1:"#, "^blob:", "^data:", #"^https://huggingface\\.co/"#, #"^https://[a-z0-9.-]*\\.hf\\.co/"#, #"^https://cdn\\.jsdelivr\\.net/npm/@litert-lm/"#]
-            let rules = #"[{"trigger":{"url-filter":".*"},"action":{"type":"block"}}"# + allowed.map { #",{"trigger":{"url-filter":""# + $0 + #""},"action":{"type":"ignore-previous-rules"}}"# }.joined() + "]"
-            WKContentRuleListStore.default().compileContentRuleList(forIdentifier: "yoga2-offline", encodedContentRuleList: rules) { list, error in
-                if let list { self.webView.configuration.userContentController.add(list) } else { print("FAIL offline rules: \(error.map { "\($0)" } ?? "?")"); exit(2) }
-                print("Offline: only the app (http://127.0.0.1) and the AI download allowed")
-                go()
-            }
+            // Whether anything came from outside the app is checked by the self-test itself
+            // ("every file from inside the app"); WebKit content rules hung the page here.
+            _ = output
+            webView.load(URLRequest(url: siteURL)); SelfTest(webView: webView, output: selfTestReport(output)).start()
         } else {
             AVCaptureDevice.requestAccess(for: .video) { _ in
                 DispatchQueue.main.async { self.webView.load(URLRequest(url: siteURL)) }

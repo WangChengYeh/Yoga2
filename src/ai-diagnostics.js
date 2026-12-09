@@ -1,8 +1,9 @@
-import { APP_VERSION } from './release.js?v=0.11.3';
+import { APP_VERSION } from './release.js?v=0.12.0';
 export const AI_STAGE_NAMES={idle:'尚未啟動',environment:'瀏覽器環境',adapter:'取得 GPU',worker:'啟動背景執行緒',workerGpu:'背景 GPU 檢查（最多 10 秒）',sdk:'下載 AI 程式',model:'下載／載入模型',repair:'清除此模型快取並重新下載（只重試一次）',ready:'模型就緒',inference:'產生回答'};
 const descriptions={
  INSECURE_CONTEXT:'頁面不是安全環境，瀏覽器可能不開放 WebGPU。請用 HTTPS 開啟正式網站。',
  WEBGPU_UNAVAILABLE:'瀏覽器沒有提供 navigator.gpu，無法執行 WebLLM。',
+ MODEL_NEEDS_OK:'本機 AI 需要先下載 Gemma 4 模型（約 2.0 GB，建議用 Wi-Fi，只下載一次）。按「允許下載 AI 模型」才會開始；基本語音指令現在就能用。',
  GEMMA_NO_F16:'本機 AI（Gemma 4）需要顯示晶片支援 WebGPU 的 16 位元運算（shader-f16），這個瀏覽器或裝置沒有，所以不使用 AI；基本語音指令仍可使用。',
  GEMMA_FAILED_BEFORE:'本機 AI（Gemma 4）之前在這個瀏覽器載入失敗，不再自動重試；基本語音指令仍可使用。',
  GPU_NO_F16:'App 內建的是 16 位元（f16）模型，這台裝置的顯示晶片不支援 WebGPU 的 shader-f16，AI 無法在這台裝置上執行；基本語音指令仍可使用。',
@@ -51,5 +52,7 @@ export function aiEnvironment(nav=globalThis.navigator,win=globalThis.window) {
  return {version:APP_VERSION,userAgent:nav?.userAgent||'unavailable',secureContext:globalThis.isSecureContext??null,webgpu:Boolean(nav?.gpu),worker:typeof globalThis.Worker==='function',online:nav?.onLine??null,deviceMemoryGB:nav?.deviceMemory??null,screen:win?{width:win.innerWidth,height:win.innerHeight,dpr:win.devicePixelRatio}:null};
 }
 export function aiFailureMessage(failure) {
+ // Not a failure: the page is waiting for the person to allow the model download.
+ if(failure.code==='MODEL_NEEDS_OK')return descriptions.MODEL_NEEDS_OK;
  return `AI 啟動／執行失敗 [${failure.code}]\n失敗階段：${AI_STAGE_NAMES[failure.stage]||failure.stage}\n${descriptions[failure.code]||'未分類錯誤，請查看診斷。'}\n原始錯誤：${failure.error?.name||'Error'}: ${failure.error?.message||'未提供'}${failure.resource?`\n最近失敗資源：${failure.resource.url}（HTTP ${failure.resource.status??'無回應'}）`:''}\n基本指令仍可使用。`;
 }
