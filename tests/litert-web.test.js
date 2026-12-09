@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { runInNewContext } from 'node:vm';
-import { cachedModel, litertGenerate } from '../src/litert-web.js';
+import { cachedModel, litertGenerate, loadLitert } from '../src/litert-web.js';
 import { webCandidates } from '../src/llm-choice.js';
 import { generationOptions } from '../src/native-llm.js';
 import { aiErrorDetail, aiErrorCode, cleanAIText } from '../src/ai-diagnostics.js';
@@ -20,18 +20,29 @@ function fakeCaches() {
   }) };
 }
 
-test('the web model downloads once into the cache, then comes from it', async () => {
+test('the web model downloads only after the person allowed it, once into the cache, then comes from it', async () => {
   const caches = fakeCaches(); let fetches = 0;
   const fetch = async () => { fetches++; return new Response(new Uint8Array(10)); };
-  assert.equal((await cachedModel(entry, { caches, fetch })).size, 10);
+  await assert.rejects(cachedModel(entry, { caches, fetch }), e => e.code === 'MODEL_NEEDS_OK');
+  assert.equal(fetches, 0);
+  assert.equal((await cachedModel(entry, { caches, fetch, allowDownload: true })).size, 10);
   assert.equal((await cachedModel(entry, { caches, fetch })).size, 10);
   assert.equal(fetches, 1);
 });
 
 test('a short download is not kept', async () => {
   const caches = fakeCaches();
-  await assert.rejects(cachedModel(entry, { caches, fetch: async () => new Response(new Uint8Array(4)) }), /4 of 10 bytes/);
+  await assert.rejects(cachedModel(entry, { caches, allowDownload: true, fetch: async () => new Response(new Uint8Array(4)) }), /4 of 10 bytes/);
   assert.equal(caches.store.size, 0);
+});
+
+test('a model file from the app is read as it is: no download, nothing put in the cache', async () => {
+  const caches = fakeCaches(), asked = [];
+  const sdk = { loadLiteRtLm: async () => {}, Engine: { create: async ({ model }) => ({ size: model.size }) } };
+  const fetch = async url => { asked.push(url); return new Response(new Uint8Array(7)); };
+  const engine = await loadLitert({ ...entry, local: true, url: 'http://127.0.0.1:47123/local-models/gemma-4-E2B-it-web.litertlm' }, { sdk, caches, fetch, contextWindow: 1024 });
+  assert.equal(engine.size, 7); assert.deepEqual(asked, ['http://127.0.0.1:47123/local-models/gemma-4-E2B-it-web.litertlm']); assert.equal(caches.store.size, 0);
+  await assert.rejects(loadLitert({ ...entry, local: true, url: 'http://127.0.0.1/none' }, { sdk, caches, fetch: async () => new Response('', { status: 404 }) }), /local model: HTTP 404/);
 });
 
 test('a request becomes a conversation: system text and examples first, the last message sent', async () => {

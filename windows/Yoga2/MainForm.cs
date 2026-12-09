@@ -52,6 +52,21 @@ public sealed class MainForm : Form
         await web.EnsureCoreWebView2Async(env);
         var core = web.CoreWebView2;
         core.SetVirtualHostNameToFolderMapping(Host, root, CoreWebView2HostResourceAccessKind.Allow);
+        // A model file put in %LOCALAPPDATA%\Yoga2\models by hand is used before any download:
+        // the page gets the list (window.__yoga2LocalModels) and reads it from /local-models/<name>.
+        string models = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Yoga2", "models");
+        Directory.CreateDirectory(models);
+        core.AddWebResourceRequestedFilter($"https://{Host}/local-models/*", CoreWebView2WebResourceContext.All);
+        core.WebResourceRequested += (_, e) =>
+        {
+            string name = Uri.UnescapeDataString(new Uri(e.Request.Uri).AbsolutePath.Substring("/local-models/".Length));
+            string file = Path.Combine(models, Path.GetFileName(name));
+            e.Response = File.Exists(file) && name == Path.GetFileName(name)
+                ? core.Environment.CreateWebResourceResponse(File.OpenRead(file), 200, "OK", $"Content-Type: application/octet-stream\r\nContent-Length: {new FileInfo(file).Length}")
+                : core.Environment.CreateWebResourceResponse(null, 404, "Not Found", "");
+        };
+        string localModels = JsonSerializer.Serialize(Directory.GetFiles(models, "*.litertlm").Select(Path.GetFileName).OrderBy(n => n)
+            .Select(n => new { file = n, url = "./local-models/" + Uri.EscapeDataString(n!) }));
         core.Settings.IsGeneralAutofillEnabled = false;
         core.Settings.IsPasswordAutosaveEnabled = false;
         core.PermissionRequested += (_, e) =>
@@ -67,7 +82,7 @@ public sealed class MainForm : Form
         core.WebMessageReceived += (_, e) => speech.Receive(e.TryGetWebMessageAsString());
         string flags = $"window.__yoga2AIControl=true;window.__yoga2AIModel='{model}';{(packed ? "window.__yoga2LocalAI='./ai/';" : "")}window.__yoga2App='windows';" +
                        "window.Yoga2SpeechNative={post:s=>window.chrome.webview.postMessage(s)};";
-        await core.AddScriptToExecuteOnDocumentCreatedAsync(flags + EmbeddedText("speech-shim.js"));
+        await core.AddScriptToExecuteOnDocumentCreatedAsync(flags + $"window.__yoga2LocalModels={localModels};" + EmbeddedText("speech-shim.js"));
 
         int i = Array.IndexOf(args, "--self-test");
         if (i >= 0 && i + 1 < args.Length) _ = new SelfTest(core, args[i + 1], model, this).RunAsync();

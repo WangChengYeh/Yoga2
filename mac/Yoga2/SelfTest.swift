@@ -40,7 +40,7 @@ final class SelfTest {
     }
 
     @MainActor private func js(_ code: String) async -> Any? {
-        try? await webView.callAsyncJavaScript(code, arguments: [:], in: nil, contentWorld: .page)
+        return try? await webView.callAsyncJavaScript(code, arguments: [:], in: nil, contentWorld: .page)
     }
 
     /// Polls `code` (returns a value or null) once a second until it is non-null or time runs out.

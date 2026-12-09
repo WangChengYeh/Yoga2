@@ -5,14 +5,23 @@
 # view. The app runs sandboxed, as in the store. Report:
 # test-results/mac/self-test.json. Exit 1 if a check fails.
 #   npm run build && mac/test.sh [--live] [--ai-model 0.5B]
-#   mac/package.sh && mac/test.sh --packed
+#   mac/package.sh && mac/test.sh --packed [--model-file path/to/gemma-4-E2B-it-web.litertlm]
+# The AI model is a local file put in the app's models folder (default .cache/models/), as a
+# person can do by hand, so the test downloads nothing.
 set -e
 cd "$(dirname "$0")/.."
-MODEL=0.5B; URL=; PACKED=
-while [ $# -gt 0 ]; do case "$1" in --live) URL=https://wangchengyeh.github.io/Yoga2/ ;; --packed) PACKED=1 ;; --ai-model) MODEL=$2; shift ;; esac; shift; done
+MODEL=0.5B; URL=; PACKED=; MODEL_FILE=.cache/models/gemma-4-E2B-it-web.litertlm
+while [ $# -gt 0 ]; do case "$1" in --live) URL=https://wangchengyeh.github.io/Yoga2/ ;; --packed) PACKED=1 ;; --ai-model) MODEL=$2; shift ;; --model-file) MODEL_FILE=$2; shift ;; esac; shift; done
 [ -n "$PACKED" ] || ./mac/build.sh >/dev/null
 mkdir -p test-results/mac
 CONTAINER="$HOME/Library/Containers/io.github.wangchengyeh.yoga2.mac/Data/Library/Application Support"
+# Each run starts like a fresh install: no page storage left from an earlier run (it keeps a
+# remembered AI failure, which would skip the AI).
+rm -rf "$HOME/Library/Containers/io.github.wangchengyeh.yoga2.mac/Data/Library/WebKit/WebsiteData"
+# The model file goes in by hard link (same disk: no 2 GB copy; the sandboxed app can read it).
+mkdir -p "$CONTAINER/models"; rm -f "$CONTAINER"/models/*.litertlm
+if [ -f "$MODEL_FILE" ]; then ln -f "$MODEL_FILE" "$CONTAINER/models/" 2>/dev/null || cp "$MODEL_FILE" "$CONTAINER/models/"; echo "AI model from the local file $MODEL_FILE"
+else echo "No model file $MODEL_FILE: the AI check will fail offline (pass --model-file)"; fi
 CRASHES="$HOME/Library/Logs/DiagnosticReports"
 # Opened through LaunchServices (open -W), so macOS treats Yoga2 itself, not the
 # shell, as the app using camera, microphone and speech. Progress goes to

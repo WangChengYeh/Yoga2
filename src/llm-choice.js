@@ -38,9 +38,17 @@ export function nativeCandidates(manifest, { soc = '', ramMB = 0, freeBytes = In
 
 // The page in a browser (no app): Gemma 4 through LiteRT-LM.js needs WebGPU with 16-bit math.
 // Without it, or once it has failed in this browser, the list is empty: no AI.
-export function webCandidates(manifest, { features = [], failed = [] } = {}) {
-  const have = new Set(features), bad = new Set(failed);
-  return (manifest.web || []).filter(entry => !bad.has(entry.id) && (entry.needs || []).every(feature => have.has(feature)));
+// local: model files put in the app's models folder by hand, [{file, url}]. A web model file
+// there is used first, read from the app instead of downloaded (and not copied to the cache).
+export function webCandidates(manifest, { features = [], failed = [], local = [] } = {}) {
+  const have = new Set(features), bad = new Set(failed), web = manifest.web || [];
+  const fromApp = (local || []).filter(item => /\.litertlm$/i.test(item?.file || '')).flatMap(item => {
+    const known = web.find(entry => entry.file === item.file);
+    if (known) return [{ ...known, id: `local:${item.file}`, url: item.url, local: true }];
+    // A web file the list does not know (a newer build): tried with the same needs.
+    return /web/i.test(item.file) ? [{ id: `local:${item.file}`, label: item.file.replace(/\.litertlm$/i, ''), engine: 'litert-lm', needs: ['shader-f16'], file: item.file, url: item.url, local: true }] : [];
+  });
+  return [...fromApp, ...web].filter(entry => !bad.has(entry.id) && (entry.needs || []).every(feature => have.has(feature)));
 }
 
 // The chat messages the page builds, in one model's own chat format.

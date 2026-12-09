@@ -6,13 +6,26 @@ import Network
 /// AI library keeps its model copy per origin, so it is copied only once.
 final class LocalServer {
     let root: URL
+    /// Folder of model files put in by hand, served at /local-models/<name> (see localModels).
+    let models: URL?
     private var listener: NWListener?
     private let queue = DispatchQueue(label: "yoga2.local-server")
     private static let types = ["html": "text/html; charset=utf-8", "js": "text/javascript", "mjs": "text/javascript", "json": "application/json",
                                 "css": "text/css", "wasm": "application/wasm", "glb": "model/gltf-binary", "png": "image/png", "svg": "image/svg+xml",
                                 "txt": "text/plain; charset=utf-8", "md": "text/plain; charset=utf-8", "ico": "image/x-icon"]
 
-    init(root: URL) { self.root = root.standardizedFileURL }
+    init(root: URL, models: URL? = nil) { self.root = root.standardizedFileURL; self.models = models?.standardizedFileURL }
+
+    /// The .litertlm files in the models folder, for the page (window.__yoga2LocalModels).
+    static func localModels(in folder: URL?) -> [[String: String]] {
+        guard let folder, let names = try? FileManager.default.contentsOfDirectory(atPath: folder.path) else { return [] }
+        return names.filter { $0.hasSuffix(".litertlm") }.sorted().map { ["file": $0, "url": "./local-models/" + ($0.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? $0)] }
+    }
+
+    static func localModelsScript(in folder: URL?) -> String {
+        let data = (try? JSONSerialization.data(withJSONObject: localModels(in: folder))) ?? Data("[]".utf8)
+        return "window.__yoga2LocalModels=" + String(decoding: data, as: UTF8.self) + ";"
+    }
 
     /// Starts on the first free port from `ports`; calls back with the base URL or nil.
     func start(ports: [UInt16] = [47123, 47124, 47125, 47126], ready: @escaping (URL?) -> Void) {
@@ -50,7 +63,8 @@ final class LocalServer {
         }
     }
 
-    /// Answers one GET or HEAD request, then closes the connection.
+    /// Answers one GET or HEAD request, then closes the connection. Files are sent in
+    /// 4 MB pieces, so a 2 GB model is never held in memory at once.
     private func respond(_ connection: NWConnection, head: String) {
         let parts = head.split(separator: "\r\n").first?.split(separator: " ") ?? []
         let method = parts.first.map(String.init) ?? ""
@@ -58,15 +72,29 @@ final class LocalServer {
         if let query = path.firstIndex(where: { $0 == "?" || $0 == "#" }) { path = String(path[..<query]) }
         path = path.removingPercentEncoding ?? path
         if path.hasSuffix("/") { path += "index.html" }
-        let file = root.appendingPathComponent(String(path.drop(while: { $0 == "/" }))).standardizedFileURL
-        var status = "200 OK", body = Data(), type = "application/octet-stream"
+        var base = root, relative = String(path.drop(while: { $0 == "/" }))
+        if let models, relative.hasPrefix("local-models/") { base = models; relative = String(relative.dropFirst("local-models/".count)) }
+        let file = base.appendingPathComponent(relative).standardizedFileURL
+        var status = "200 OK", size: UInt64 = 0, type = "application/octet-stream", handle: FileHandle?
         if !["GET", "HEAD"].contains(method) { status = "405 Method Not Allowed" }
-        else if !file.path.hasPrefix(root.path + "/") { status = "403 Forbidden" }
-        else if let data = try? Data(contentsOf: file, options: .mappedIfSafe) { body = data; type = Self.types[file.pathExtension.lowercased()] ?? type }
-        else { status = "404 Not Found" }
-        let header = "HTTP/1.1 \(status)\r\nContent-Type: \(type)\r\nContent-Length: \(body.count)\r\nCache-Control: no-cache\r\nConnection: close\r\n\r\n"
-        var reply = Data(header.utf8)
-        if method == "GET" { reply.append(body) }
-        connection.send(content: reply, completion: .contentProcessed { _ in connection.cancel() })
+        else if !file.path.hasPrefix(base.path + "/") { status = "403 Forbidden" }
+        else if let attributes = try? FileManager.default.attributesOfItem(atPath: file.path), attributes[.type] as? FileAttributeType == .typeRegular,
+                let opened = try? FileHandle(forReadingFrom: file) {
+            handle = opened; size = (attributes[.size] as? NSNumber)?.uint64Value ?? 0; type = Self.types[file.pathExtension.lowercased()] ?? type
+        } else { status = "404 Not Found" }
+        let header = "HTTP/1.1 \(status)\r\nContent-Type: \(type)\r\nContent-Length: \(size)\r\nCache-Control: no-cache\r\nConnection: close\r\n\r\n"
+        connection.send(content: Data(header.utf8), completion: .contentProcessed { [weak self] error in
+            guard method == "GET", error == nil, let handle, let self else { try? handle?.close(); return connection.cancel() }
+            self.sendBody(connection, handle)
+        })
+    }
+
+    private func sendBody(_ connection: NWConnection, _ handle: FileHandle) {
+        let piece = (try? handle.read(upToCount: 4 << 20)) ?? nil
+        guard let piece, !piece.isEmpty else { try? handle.close(); return connection.send(content: nil, isComplete: true, completion: .contentProcessed { _ in connection.cancel() }) }
+        connection.send(content: piece, completion: .contentProcessed { [weak self] error in
+            if error != nil { try? handle.close(); return connection.cancel() }
+            self?.queue.async { self?.sendBody(connection, handle) }
+        })
     }
 }
