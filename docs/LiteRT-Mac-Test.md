@@ -191,3 +191,20 @@ Right 31/34, wrong action 2, missed 1; median 1.13 s, load 2.7 s
 | 謝謝你 | (chat) | (answer) | 1.11 | ✓ |
 | 這個動作對腰好嗎 | (chat) | (answer) | 1.12 | ✓ |
 | 我想換另一堂課 | 基本課程二 | 基本課程一 | 1.18 | ✗ wrong |
+
+## Pixel 4 (scripts/litert/android-bench)
+
+2026-12-10, Pixel 4 (Snapdragon 855, Adreno 640, 6 GB, Android 13), litertlm-android 0.20.1,
+Gemma 4 E2B (2.59 GB) pushed with adb into the app's own folder, nothing else running.
+The test app reads the same rendered prompt as the Mac runs.
+
+| Pixel 4 | Every time | Fixed part read once | Right | Load model | Read fixed part |
+|---|---|---|---|---|---|
+| CPU | 3.04 s | **0.92 s** | 31/34 | 9.6 s | 2.9 s, once |
+| GPU (OpenCL) | 2.08 s | 3.77 s | 30/34 | 15.2 s | 1.6 s, once |
+
+- CPU, fixed part read once, is the fastest and gives the same answers as the Mac.
+  The old WebLLM 0.5B in the WebView took 25-38 s.
+- The GPU with a cloned session gets slower (0.9 s, 1.8 s, then ~3.8 s each); every-time on the GPU stays 2 s.
+  The GPU also called 「仙人掌手臂要注意什麼」 a command (看側面).
+- Not measured yet: with the camera, pose and 3D running at the same time; memory pressure with the app open.

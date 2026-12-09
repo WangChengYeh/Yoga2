@@ -1,0 +1,11 @@
+plugins { id 'com.android.application' }
+android {
+  namespace 'dev.yoga2.llmbench'
+  compileSdk 36
+  defaultConfig { applicationId 'dev.yoga2.llmbench'; minSdk 31; targetSdk 36; versionCode 1; versionName '1' }
+  buildTypes { release { minifyEnabled false; signingConfig signingConfigs.debug } }
+  packaging { jniLibs { useLegacyPackaging true } }
+}
+dependencies {
+  implementation 'com.google.ai.edge.litertlm:litertlm-android:0.20.1'
+}
