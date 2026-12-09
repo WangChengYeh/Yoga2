@@ -20,7 +20,9 @@ final class SpeechBridge {
     private SpeechRecognizer recognizer;
     private int sessionId;
     private String lastText = "";
-    private boolean finished = true, heard;
+    private boolean finished = true, heard, onDevice;
+    /** The phone's on-device recognizer may not know the language (Pixel 4: zh-TW "Locale not supported"): then use the normal one. */
+    private boolean onDeviceUnsupported, packRequested;
 
     SpeechBridge(MainActivity activity, WebView webView) { this.activity = activity; this.webView = webView; }
 
@@ -42,7 +44,8 @@ final class SpeechBridge {
         sessionId = id; lastText = ""; finished = false; heard = false;
         if (!activity.hasMicrophone()) { activity.askMicrophone(); fail("not-allowed"); return; }
         if (!SpeechRecognizer.isRecognitionAvailable(activity)) { fail("service-not-allowed"); return; }
-        recognizer = SpeechRecognizer.isOnDeviceRecognitionAvailable(activity) ? SpeechRecognizer.createOnDeviceSpeechRecognizer(activity) : SpeechRecognizer.createSpeechRecognizer(activity);
+        onDevice = !onDeviceUnsupported && SpeechRecognizer.isOnDeviceRecognitionAvailable(activity);
+        recognizer = onDevice ? SpeechRecognizer.createOnDeviceSpeechRecognizer(activity) : SpeechRecognizer.createSpeechRecognizer(activity);
         recognizer.setRecognitionListener(new RecognitionListener() {
             public void onReadyForSpeech(Bundle params) { emit("start", null); emit("audiostart", null); }
             public void onBeginningOfSpeech() { if (!heard) { heard = true; emit("speechstart", null); } }
@@ -50,9 +53,12 @@ final class SpeechBridge {
             public void onBufferReceived(byte[] buffer) { }
             public void onEndOfSpeech() { }
             public void onError(int error) {
+                if (onDevice && !heard && lastText.isEmpty() && (error == SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED || error == SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE)) {
+                    onDeviceUnsupported = true; main.post(() -> { if (!finished && sessionId == id) start(id, lang); }); return;
+                }
                 boolean silent = error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT;
                 if (silent && !lastText.isEmpty()) finish(true, null);
-                else finish(false, silent ? "no-speech" : error == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS ? "not-allowed" : error == SpeechRecognizer.ERROR_AUDIO ? "audio-capture" : "network");
+                else finish(false, silent ? "no-speech" : error == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS ? "not-allowed" : error == SpeechRecognizer.ERROR_AUDIO ? "audio-capture" : error == SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED || error == SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE ? "language-not-supported" : "network");
             }
             public void onResults(Bundle results) { String text = best(results); if (text != null) lastText = text; finish(true, null); }
             public void onPartialResults(Bundle partial) { String text = best(partial); if (text != null && !text.equals(lastText)) { lastText = text; result(text, false); } }
@@ -62,7 +68,13 @@ final class SpeechBridge {
         intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
         intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, lang);
         intent.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
-        intent.putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true);
+        // Offline only while the phone has this language; otherwise the normal (online) Google
+        // recognizer, and ask the phone to fetch the offline language pack for later.
+        intent.putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, !onDeviceUnsupported);
+        if (onDeviceUnsupported && !packRequested && android.os.Build.VERSION.SDK_INT >= 33) {
+            packRequested = true;
+            try { SpeechRecognizer helper = SpeechRecognizer.createOnDeviceSpeechRecognizer(activity); helper.triggerModelDownload(intent); helper.destroy(); } catch (Exception ignored) { }
+        }
         recognizer.startListening(intent);
     }
 

@@ -47,6 +47,19 @@ if (ready && !ready.startsWith('ERROR')) for (const [text, want] of [['太快了
   await say('慢一點'); await sleep(1500); const got = await speed();
   record('fixed voice phrase still works (慢一點)', got === .5, got);
 }
+// The microphone end to end: the phone says 「慢一點」 out loud (an utterance of its own, not the
+// coach's, so the echo filter does not drop it) and the page's listening must hear it.
+{
+  await js(`document.querySelector('[data-speed="1"]')?.click();document.getElementById('voice-transcript').textContent='';return true`);
+  const on = await js(`const b=document.getElementById('voice-toggle');if(b.getAttribute('aria-pressed')!=='true')b.click();return b.getAttribute('aria-pressed')`);
+  await sleep(2500); let heard = null;
+  for (let i = 0; i < 3 && heard == null; i++) {
+    await js(`speechSynthesis.cancel();const u=new SpeechSynthesisUtterance('慢一點');u.lang='zh-TW';u.volume=1;speechSynthesis.speak(u);return true`);
+    heard = await wait(`const t=document.getElementById('voice-transcript').textContent;return /慢/.test(t)?t:null`, 8);
+  }
+  const got = heard ? await wait(`const v=Number(document.querySelector('[data-speed][aria-pressed="true"]')?.dataset.speed);return v===.5?v:null`, 15) ?? await speed() : await speed();
+  record('microphone hears 「慢一點」 (phone speaker → its own microphone)', heard ? got === .5 : null, heard ? `${heard}; speed ${got}` : `listening ${on}; not heard: ${await js(`return document.getElementById('voice-status').textContent`)}`);
+}
 const failed = checks.filter(c => c.status === 'fail').length;
 writeFileSync(output, JSON.stringify({ app: 'android', ai: ready, failed, seconds: Math.round((Date.now() - started) / 1000), checks }, null, 2));
 ws.close(); process.exit(failed ? 1 : 0);
