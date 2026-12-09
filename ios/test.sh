@@ -23,5 +23,5 @@ for i in $(seq 1 2400); do
 done
 mkdir -p test-results/ios; cp "$DATA"/self-test* test-results/ios/ 2>/dev/null || true
 [ -f test-results/ios/self-test.json ] || { echo "FAIL: no report"; exit 1; }
-FAILED=$(sed -n 's/.*"failed" : \([0-9]*\).*/\1/p' test-results/ios/self-test.json)
+FAILED=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))[\"failed\"])" test-results/ios/self-test.json)
 echo "Report: test-results/ios/self-test.json ($FAILED failed)"; [ "$FAILED" = 0 ]

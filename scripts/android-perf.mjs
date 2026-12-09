@@ -17,7 +17,14 @@ const frames = () => js(`const P=WebGL2RenderingContext.prototype;if(!window.__d
  await new Promise(r=>setTimeout(r,6000));go=false;const s=(performance.now()-t0)/1000;return {screen:Math.round(screen/s),drawn:Math.round(drawn/s)}`);
 const report = { model: await js(`return window.__yoga2AIModel`), render: [], ai: [] };
 const status = () => js(`return document.getElementById('local-ai-status').textContent.split('\\n')[0]`);
-for (const fps of [10, 15, 20, 30, 60]) { await set('render-fps', fps); await sleep(1500); const r = await frames(); report.render.push({ cap: fps, ...r }); console.log(`3D 上限 ${fps}: 實際畫 ${r.drawn} 張／秒（螢幕 ${r.screen}）`); }
+const workload = () => js(`return document.getElementById('workload-status').textContent`);
+const setAuto = on => js(`const e=document.getElementById('auto-workload');if(e.checked!==${on}){e.checked=${on};e.dispatchEvent(new Event('change',{bubbles:true}));}return e.checked`);
+// With the automatic load control on (what people get), then off (what the phone can draw).
+for (const auto of [true, false]) {
+  await setAuto(auto);
+  for (const fps of [15, 30, 60]) { await set('render-fps', fps); await sleep(1500); const r = await frames(); const w = await workload(); report.render.push({ auto, cap: fps, ...r, workload: w }); console.log(`自動${auto ? '開' : '關'}・3D 上限 ${fps}: 實際畫 ${r.drawn} 張／秒（${w}）`); }
+}
+await setAuto(true); await set('render-fps', 30);
 console.log('AI:', await status());
 for (const fps of [30, 10]) {
   await set('render-fps', fps);

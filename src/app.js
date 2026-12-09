@@ -48,9 +48,12 @@ const pairSpacing=createPairSpacing();
 let renderer, camera, scene, controls, pose, lastFrame = 0, lastRender = 0,sceneTask=null,scenePhase='scheduler',sceneErrorInfo=null;
 const performancePreference=performancePreferences();
 const adaptive=new DualWorkload({onChange:d=>{runtimeLog.record('workload',{phase:'factor-change',code:`cpu-${d.cpuFactor}-gpu-${d.gpuFactor}`});posePanel?.updatePolicy();applyRenderQuality();updatePerformanceStatus();}});
-function renderProfile(){const p=performancePreference.value;return scheduler.profile({renderFPS:Math.max(5,p.renderFPS*Math.min(adaptive.cpuFactor,adaptive.gpuFactor)),renderCap:60,powerSaving:state.powerSaving});}
+// The automatic load control may slow the 3D, but not below 15 FPS (or the person's own lower setting):
+// on a Pixel 4 it went to 5–8 FPS after the AI ran, though the phone draws 60 FPS when the AI is idle.
+function effectiveRenderFPS(p){return Math.max(Math.min(15,p.renderFPS),p.renderFPS*Math.min(adaptive.cpuFactor,adaptive.gpuFactor));}
+function renderProfile(){const p=performancePreference.value;return scheduler.profile({renderFPS:effectiveRenderFPS(p),renderCap:60,powerSaving:state.powerSaving});}
 function applyRenderQuality(){if(renderer)renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,state.powerSaving?1:1.75)*adaptive.caps.pixelScale);}
-function updatePerformanceStatus(){const p=performancePreference.value;$('workload-status').textContent=`CPU factor ${adaptive.cpuFactor.toFixed(2)} · GPU factor ${adaptive.gpuFactor.toFixed(2)} · 3D 上限 ${Math.max(5,p.renderFPS*Math.min(adaptive.cpuFactor,adaptive.gpuFactor))} FPS · AI 等待 ${p.responseSeconds} 秒`;}
+function updatePerformanceStatus(){const p=performancePreference.value;$('workload-status').textContent=`CPU factor ${adaptive.cpuFactor.toFixed(2)} · GPU factor ${adaptive.gpuFactor.toFixed(2)} · 3D 上限 ${effectiveRenderFPS(p)} FPS · AI 等待 ${p.responseSeconds} 秒`;}
 const scheduler=new WorkloadScheduler({onEvent:e=>{if(e.kind!=='vision-frame')runtimeLog.record('scheduler',{phase:e.phase,source:e.kind});if(e.phase==='start'&&e.startedAt>e.queuedAt)taskLog.record(e.kind.startsWith('ai-')?'ai.wait':'vision.wait',e.queuedAt,e.startedAt);if(e.phase==='finish')taskLog.record(['ai-inference','ai-guidance'].includes(e.kind)?'ai.wall':e.kind==='ai-load'?'ai.load':e.kind==='vision-frame'?'vision.wall':'load.wall',e.startedAt,e.atMs);}});
 scheduler.setHidden(document.hidden);adaptive.setHidden(document.hidden);
 const memoryLog=setupMemoryDiagnostics({collect:()=>({taskPerformance:{...taskLog.memoryStatus,gpuCompletion:gpuCompletionState()},scheduler:{...scheduler.diagnostics,preferences:performancePreference.value,adaptive:adaptive.diagnostics},webllm:voicePanel?.memoryStatus||null,webgl:webglMemory(renderer,scene),camera:posePanel?.memoryStatus||null,human:humanPanel?.memoryStatus||null,personalAvatar:personalAvatar?.diagnostics||null}),requestWorker:()=>voicePanel?.requestMemory()});
@@ -284,10 +287,9 @@ function animate(now) {
     dispatch({ type: 'tick', delta });
   }
   const interval = 1000 / renderProfile().renderFPS;
-  // Screen refreshes come every ~16.7 ms with jitter: a strict "< interval" skipped every other refresh,
-  // so each setting drew half its frames (Pixel 4: cap 30 → 15). Allow a quarter-refresh of early arrival.
-  if (now - lastRender < interval - 4) return;
-  lastRender = Math.max(lastRender + interval, now - interval);
+  if (now - lastRender < interval) return;
+
+  lastRender = now-(now-lastRender)%interval;
   const cpuStarted=performance.now();
   if (pose) {
     const frame = courseFrame(state.time);
