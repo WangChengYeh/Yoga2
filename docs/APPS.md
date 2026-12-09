@@ -23,6 +23,23 @@
   - Android is done (`NativeLLM.kt`, `llm-shim.js`; verified on a Pixel 4).
     Mac, iPhone and Windows carry **no model** either: until their native port they run
     the web path above inside their web view (WebGPU), which downloads Gemma 4 on first use.
+- **Only the model is downloaded after install.** Everything else (page, 3D, pose model,
+  LiteRT-LM library and its WebAssembly, `dist/vendor/litert-lm`) is inside the app.
+- **A model file put in by hand is used first**, read in place, never downloaded:
+
+  | App | Folder | File |
+  |---|---|---|
+  | Android | `Android/data/io.github.wangchengyeh.yoga2/files/models/` (adb push) | `gemma-4-E2B-it.litertlm` (or a chip's NPU file) |
+  | Mac | `~/Library/Containers/io.github.wangchengyeh.yoga2.mac/Data/Library/Application Support/models/` | `gemma-4-E2B-it-web.litertlm` |
+  | Windows | `%LOCALAPPDATA%\Yoga2\models\` | `gemma-4-E2B-it-web.litertlm` |
+  | iPhone | Files app → Yoga2 → `models` | `gemma-4-E2B-it-web.litertlm` |
+
+  The app lists the folder for the page (`window.__yoga2LocalModels`) and serves the file at
+  `./local-models/<name>`; `webCandidates()` in `src/llm-choice.js` puts it before the download.
+- **Tests use a local model file, not the network.** Keep the files in `.cache/models/`
+  (gitignored): `node scripts/run-voice-ai-qa.mjs` and `mac/test.sh --packed` use
+  `.cache/models/gemma-4-E2B-it-web.litertlm` by default, or `--model-file <path>`. The Mac
+  self-test then runs fully offline. `run-voice-ai-qa.mjs --download` tests the real download.
 - Measured 2026-12-10 ([LiteRT-Mac-Test.md](LiteRT-Mac-Test.md)), 34 sentences:
   Gemma 4 E2B right 31; Pixel 4 CPU 0.9 s a command, M1 CPU 0.4 s.
 
@@ -43,7 +60,7 @@ All three apps behave the same:
 | AI | Gemma 4 E2B, web path (WebGPU), downloaded on first use | Gemma 4 E2B, native, downloaded on first use | Gemma 4 E2B, web path (WebGPU), downloaded on first use |
 | Page served from | `http://127.0.0.1:47123` (in-app server) | `https://appassets.androidplatform.net` | `https://app.yoga2.local` |
 | Build | `mac/package.sh` | `android/package.sh` | GitHub Actions `windows.yml` (`windows/package.ps1`) |
-| Output | `.zip` 31 MB (app 56 MB) | `.aab` 55 MB (Play), `.apk` 109 MB | `.zip` and `.msix`, no model inside |
+| Output | `.zip` 81 MB (app 177 MB, 123 MB of it LiteRT-LM) | `.aab` 55 MB (Play), `.apk` 109 MB | `.zip` and `.msix`, no model inside |
 | Self-test | `mac/test.sh --packed` | `android/test.sh` (phone or emulator) | in the GitHub build (`--self-test`) |
 | Minimum system | macOS 14 | Android 12 | Windows 10 2004 (x64) |
 

@@ -1,10 +1,13 @@
 #!/bin/sh
-# Release flow. Dry run by default: tests, builds and packs everything and stops
+# Release flow. Every update of the web site goes through it, with a new version number
+# (GitHub Pages publishes main; the version stamps every file so no stale code mixes in).
+# Dry run by default: tests, builds and packs everything and stops
 # before anything public. --publish then commits the version, tags, pushes and
 # creates the GitHub Release with the app files.
 #   scripts/release.sh 0.12.0              # everything except publishing
 #   scripts/release.sh 0.12.0 --publish    # same, then tag + push + GitHub Release
-# Options: --skip-qa (skip the voice-AI model test). No app carries an AI model: each
+# Options: --skip-qa (skip the voice-AI model test; it reads the model from
+# .cache/models/, no download). No app carries an AI model: each
 # downloads Gemma 4 E2B after install.
 # Stops at the first failure; nothing is published unless every step passed.
 set -e
