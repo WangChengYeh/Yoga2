@@ -65,6 +65,10 @@ sealed class SelfTest
             var told = await Wait("const t=document.getElementById('local-ai-status').textContent;return t.includes('GPU_NO_F16')?'told':null", 120);
             Record("no-f16 GPU: AI says it cannot run here", told.ValueKind == JsonValueKind.String, told);
             Record("local AI loads", null, "this machine's GPU has no shader-f16");
+            await Js("document.getElementById('voice-input').value='慢一點';document.getElementById('voice-form').requestSubmit();return true");
+            await Task.Delay(1500);
+            var slow = await Js("return Number(document.querySelector('[data-speed][aria-pressed=\"true\"]').dataset.speed)");
+            Record("fixed voice phrase still works (慢一點)", slow.ValueKind == JsonValueKind.Number && slow.GetDouble() == 0.5, slow);
         }
         else if (gpu.ToString() == "adapter f16")
         {
