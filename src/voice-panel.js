@@ -72,7 +72,8 @@ export function setupVoicePanel({ getState, dispatch, getPose, getHint=()=>null,
       try{
         // A yes to the AI's "你是要「…」嗎？" within 15 s runs that command.
         // AI control (the Mac app, or ?voice=ai): every sentence goes to the AI, no fixed rules.
-        if(aiControl){
+        // If the AI cannot run here (no WebGPU), the fixed phrases below keep voice working.
+        if(aiControl&&ai.phase!=='error'){
           if(!ai.ready||typeof ai.command!=='function'){startAI();return 'AI 還在準備，好了就可以用說的操作。';}
           return ai.command(text).then(phrase=>{
             const run=phrase?runRules(phrase):null;

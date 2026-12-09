@@ -31,8 +31,12 @@ final class SelfTest {
 
     /// Polls `code` (returns a value or null) once a second until it is non-null or time runs out.
     @MainActor private func wait(_ code: String, seconds: Int) async -> Any? {
-        for _ in 0..<seconds {
+        for second in 0..<seconds {
             if let value = await js(code), !(value is NSNull) { return value }
+            // Long waits (the AI) show where they are, every 15 s.
+            if seconds > 300, second % 15 == 0, let status = await js("return document.getElementById('local-ai-status').textContent") as? String {
+                print("  … \(second) s: \(status)"); fflush(stdout)
+            }
             try? await Task.sleep(nanoseconds: 1_000_000_000)
         }
         return nil

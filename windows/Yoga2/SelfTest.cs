@@ -56,9 +56,17 @@ sealed class SelfTest
         Record("speech recognition comes from Windows", shim.ToString() == "AppSpeechRecognition", shim);
         var scene = await Wait("return document.getElementById('loading').hidden?document.getElementById('lesson-title').textContent:null", 120);
         Record("3D scene ready", scene.ValueKind == JsonValueKind.String, scene);
-        var gpu = await Js("if(!navigator.gpu)return 'no navigator.gpu';const a=await navigator.gpu.requestAdapter();return a?'adapter':'no adapter'");
-        Record("WebGPU", gpu.ToString() == "adapter", gpu);
+        var gpu = await Js("if(!navigator.gpu)return 'no navigator.gpu';const a=await navigator.gpu.requestAdapter();return a?(a.features.has('shader-f16')?'adapter f16':'adapter'):'no adapter'");
+        Record("WebGPU", gpu.ToString().StartsWith("adapter"), gpu);
         if (gpu.ToString() == "adapter")
+        {
+            // A GPU without 16-bit math (GitHub's software GPU) cannot run the packed model:
+            // the app must say so and keep the fixed voice phrases working.
+            var told = await Wait("const t=document.getElementById('local-ai-status').textContent;return t.includes('GPU_NO_F16')?'told':null", 120);
+            Record("no-f16 GPU: AI says it cannot run here", told.ValueKind == JsonValueKind.String, told);
+            Record("local AI loads", null, "this machine's GPU has no shader-f16");
+        }
+        else if (gpu.ToString() == "adapter f16")
         {
             var ready = await Wait("const t=document.getElementById('local-ai-status').textContent;return t.startsWith('AI 對話已開啟')?t:(/失敗|無法|錯誤/.test(t)?'ERROR '+t:null)", 1800);
             Record("local AI loads", ready.ValueKind == JsonValueKind.String && !ready.ToString().StartsWith("ERROR"), ready);

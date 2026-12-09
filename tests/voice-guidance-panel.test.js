@@ -381,3 +381,13 @@ test('AI control mode: every sentence goes to the AI and its command runs at onc
   assert.deepEqual(commands,['我需要慢一點','慢一點','今天天氣真好']);
  }finally{delete globalThis.__yoga2AIControl;h.close();}
 });
+test('AI control mode falls back to the fixed phrases when the AI cannot run on this device',async()=>{
+ globalThis.__yoga2AIControl=true;let commands=0;
+ const ai={phase:'error',ready:false,diagnostics:{},disable(){},cancelReply(){},enable(){},command:()=>{commands++;return Promise.resolve(null);}};
+ const h=harness(()=>ai);
+ try{
+  h.state.speed=1;h.element('voice-input').value='慢一點';h.element('voice-form').listeners.submit({preventDefault(){}});
+  await new Promise(r=>setTimeout(r,0));
+  assert.equal(h.state.speed,.5);assert.equal(commands,0);
+ }finally{delete globalThis.__yoga2AIControl;h.close();}
+});

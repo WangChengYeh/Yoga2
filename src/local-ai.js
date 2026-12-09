@@ -68,6 +68,8 @@ export class LocalCoachAI {
       const adapter=await this.checkAdapter();
       if(generation!==this.generation)return;
       if(!adapter){this.fail('GPU_ADAPTER_NULL',new Error('navigator.gpu.requestAdapter() returned null'),'adapter');return;}
+      // The apps carry only the f16 model; without shader-f16 there is nothing to load.
+      if(localAIBase()&&!adapter.features?.has?.('shader-f16')){this.fail('GPU_NO_F16',new Error('adapter has no shader-f16'),'adapter');return;}
       this.diagnostics.gpu={features:Array.from(adapter.features||[]),limits:{maxBufferSize:adapter.limits?.maxBufferSize??null,maxStorageBufferBindingSize:adapter.limits?.maxStorageBufferBindingSize??null}};
       if(this.scheduler){this.record('scheduler-wait');this.emit('loading','等待其他運算完成，再載入 AI。');const controller=this.loadAbort=new AbortController();const release=await this.scheduler.acquire('ai-load',{signal:controller.signal});if(generation!==this.generation){release();return;}this.loadRelease=release;this.clearPending();this.timer=this.setTimer(()=>this.fail('LOAD_TIMEOUT',new Error('Model load exceeded 180000 ms')),180000);}
       this.record('worker');this.emit('loading','GPU 檢查通過，正在啟動 AI 背景執行緒。');

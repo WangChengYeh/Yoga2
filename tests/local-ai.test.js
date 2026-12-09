@@ -281,3 +281,14 @@ test('queued automatic explanations expire before inference; explicit user quest
  const p=h.ai.explainHint({message:'留意手肘。'},{samples:4},{time:8});assert.equal(s.diagnostics.queued[0].kind,'ai-guidance');time=1100;release();assert.equal(await p,null);assert.equal(h.workers[0].messages.some(m=>m.type==='ask'),false);assert.equal(h.ai.ready,true);
  const answer=h.ai.ask('如何呼吸？',{time:8});await Promise.resolve();assert.equal(s.diagnostics.active.kind,'ai-inference');assert.equal(h.timers.has(8000),true);h.ai.disable();await answer;
 });
+test('apps carry only the f16 model: a GPU without shader-f16 says so and starts no worker',async()=>{
+ globalThis.__yoga2LocalAI='https://app.test/ai/';
+ try{
+  const h=harness();h.ai.gpu={async requestAdapter(){return {features:new Set()};}};await h.ai.enable();
+  assert.equal(h.ai.diagnostics.failure.code,'GPU_NO_F16');assert.equal(h.workers.length,0);assert.equal(h.ai.phase,'error');
+  assert.match(h.states.at(-1).message,/shader-f16/);assert.match(h.states.at(-1).message,/基本語音指令仍可使用/);
+  // On the web (no packed model) the f32 model is downloaded instead.
+  delete globalThis.__yoga2LocalAI;const web=harness();web.ai.gpu={async requestAdapter(){return {features:new Set()};}};await web.ai.enable();
+  assert.equal(web.workers.length,1);assert.equal(web.workers[0].messages[0].half,false);web.ai.disable();
+ }finally{delete globalThis.__yoga2LocalAI;}
+});
