@@ -8,9 +8,15 @@ import WebKit
 /// Settings (Terminal):
 ///   defaults write io.github.wangchengyeh.yoga2.mac aiModel 3B     # 0.5B, 1.5B (default) or 3B
 ///   defaults write io.github.wangchengyeh.yoga2.mac url http://127.0.0.1:8094/   # a local build
+///
+/// Self-test (mac/test.sh): Yoga2 --self-test result.json [--url URL] [--ai-model 0.5B]
 let defaultsDomain = UserDefaults.standard
-let siteURL = URL(string: defaultsDomain.string(forKey: "url") ?? "https://wangchengyeh.github.io/Yoga2/")!
-let aiModel = ["0.5B", "1.5B", "3B"].contains(defaultsDomain.string(forKey: "aiModel") ?? "") ? defaultsDomain.string(forKey: "aiModel")! : "1.5B"
+let arguments = CommandLine.arguments
+func argument(_ name: String) -> String? { arguments.firstIndex(of: name).flatMap { $0 + 1 < arguments.count ? arguments[$0 + 1] : nil } }
+let selfTestOutput = argument("--self-test")
+let siteURL = URL(string: argument("--url") ?? defaultsDomain.string(forKey: "url") ?? "https://wangchengyeh.github.io/Yoga2/")!
+let modelSetting = argument("--ai-model") ?? defaultsDomain.string(forKey: "aiModel") ?? ""
+let aiModel = ["0.5B", "1.5B", "3B"].contains(modelSetting) ? modelSetting : "1.5B"
 
 final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigationDelegate {
     var window: NSWindow!
@@ -44,8 +50,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
         window.center()
         window.makeKeyAndOrderFront(nil)
         buildMenu()
-        AVCaptureDevice.requestAccess(for: .video) { _ in
-            DispatchQueue.main.async { self.webView.load(URLRequest(url: siteURL)) }
+        if let output = selfTestOutput {
+            // No permission prompts in a self-test: it reports what macOS has allowed.
+            webView.load(URLRequest(url: siteURL))
+            SelfTest(webView: webView, output: URL(fileURLWithPath: output)).start()
+        } else {
+            AVCaptureDevice.requestAccess(for: .video) { _ in
+                DispatchQueue.main.async { self.webView.load(URLRequest(url: siteURL)) }
+            }
         }
         NSApp.activate(ignoringOtherApps: true)
     }

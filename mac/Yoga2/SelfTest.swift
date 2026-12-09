@@ -1,0 +1,84 @@
+import AppKit
+import AVFoundation
+import Speech
+import WebKit
+
+/// Checks the app end to end inside its own WebKit view and writes a JSON report:
+/// the page and 3D scene load, the app flags and speech bridge are in place,
+/// WebGPU works, the local AI loads and a spoken sentence changes the app.
+/// Camera, microphone and speech recognition are reported as macOS allows them
+/// (a self-test never asks), and exercised when already allowed.
+final class SelfTest {
+    let webView: WKWebView
+    let output: URL
+    private var checks: [[String: Any]] = []
+    private let started = Date()
+
+    init(webView: WKWebView, output: URL) { self.webView = webView; self.output = output }
+
+    func start() { Task { @MainActor in await run() } }
+
+    @MainActor private func record(_ name: String, _ ok: Bool?, _ detail: Any = "") {
+        checks.append(["name": name, "status": ok == nil ? "skipped" : ok! ? "pass" : "fail", "detail": detail,
+                       "seconds": Int(Date().timeIntervalSince(started))])
+        print("\(ok == nil ? "SKIP" : ok! ? "PASS" : "FAIL") \(name): \(detail)")
+    }
+
+    @MainActor private func js(_ code: String) async -> Any? {
+        try? await webView.callAsyncJavaScript(code, arguments: [:], in: nil, contentWorld: .page)
+    }
+
+    /// Polls `code` (returns a value or null) once a second until it is non-null or time runs out.
+    @MainActor private func wait(_ code: String, seconds: Int) async -> Any? {
+        for _ in 0..<seconds {
+            if let value = await js(code), !(value is NSNull) { return value }
+            try? await Task.sleep(nanoseconds: 1_000_000_000)
+        }
+        return nil
+    }
+
+    @MainActor private func run() async {
+        let loaded = await wait("return document.readyState === 'complete' && document.getElementById('play') ? location.href : null", seconds: 60)
+        record("page loads", loaded != nil, loaded ?? "timeout")
+        let flags = await js("return {control: window.__yoga2AIControl === true, model: window.__yoga2AIModel || null, app: window.__yoga2App || null}") as? [String: Any]
+        record("AI control flags", flags?["control"] as? Bool == true && flags?["model"] as? String == aiModel, flags ?? [:])
+        let shim = await js("return window.webkitSpeechRecognition && window.webkitSpeechRecognition.name") as? String
+        record("speech recognition comes from macOS", shim == "AppSpeechRecognition", shim ?? "missing")
+        let scene = await wait("return document.getElementById('loading').hidden ? document.getElementById('lesson-title').textContent : null", seconds: 90)
+        let loadingDetail = scene == nil ? await js("return document.getElementById('loading-detail').textContent") : nil
+        record("3D scene ready", scene != nil, scene ?? loadingDetail ?? "timeout")
+        let gpu = await js("if (!navigator.gpu) return 'no navigator.gpu'; const a = await navigator.gpu.requestAdapter(); return a ? 'adapter, shader-f16 ' + a.features.has('shader-f16') : 'no adapter'") as? String
+        record("WebGPU", gpu?.hasPrefix("adapter") == true, gpu ?? "error")
+        let speechSynthesis = await js("return typeof speechSynthesis !== 'undefined' && speechSynthesis.getVoices().filter(v => /zh/i.test(v.lang)).map(v => v.lang).slice(0, 3).join(',')") as? String
+        record("speech output (Chinese voice)", speechSynthesis.map { !$0.isEmpty }, speechSynthesis ?? "none")
+
+        // The local AI: load, then one sentence must change the app.
+        let ready = await wait("const t = document.getElementById('local-ai-status').textContent; return t.startsWith('AI 對話已開啟') ? t : (/失敗|無法|錯誤/.test(t) ? 'ERROR ' + t : null)", seconds: 1200) as? String
+        record("local AI loads", ready.map { !$0.hasPrefix("ERROR") }, ready ?? "timeout")
+        if let ready, !ready.hasPrefix("ERROR") {
+            for (text, speed) in [("太快了我跟不上", 0.5), ("速度恢復正常", 1.0)] {
+                _ = await js("document.getElementById('voice-reply').textContent=''; document.getElementById('voice-input').value=\(String(reflecting: text)); document.getElementById('voice-form').requestSubmit(); return true")
+                let reply = await wait("const r = document.getElementById('voice-reply').textContent; return r ? r : null", seconds: 60)
+                try? await Task.sleep(nanoseconds: 800_000_000)
+                let shown = await js("return {speed: Number(document.querySelector('[data-speed][aria-pressed=\"true\"]').dataset.speed), transcript: document.getElementById('voice-transcript').textContent}") as? [String: Any]
+                record("AI runs 「\(text)」", (shown?["speed"] as? Double) == speed, ["reply": reply ?? "none", "app": shown ?? [:]])
+            }
+        }
+
+        // Camera: only when macOS already allows it.
+        let camera = AVCaptureDevice.authorizationStatus(for: .video)
+        if camera == .authorized {
+            let video = await js("try { const s = await navigator.mediaDevices.getUserMedia({video: true}); const n = s.getVideoTracks().length; s.getTracks().forEach(t => t.stop()); return 'video tracks ' + n; } catch (e) { return 'ERROR ' + e.name; }") as? String
+            record("camera in the page", video?.hasPrefix("video") == true, video ?? "error")
+        } else { record("camera in the page", nil, "macOS camera permission: \(camera.rawValue) (0 not asked, 2 denied, 3 allowed)") }
+        let microphone = AVCaptureDevice.authorizationStatus(for: .audio), speech = SFSpeechRecognizer.authorizationStatus()
+        let recognizer = SFSpeechRecognizer(locale: Locale(identifier: "zh-TW"))
+        record("zh-TW speech recognizer", recognizer?.isAvailable == true, ["onDevice": recognizer?.supportsOnDeviceRecognition ?? false, "microphone": microphone.rawValue, "speechPermission": speech.rawValue])
+
+        let failed = checks.filter { $0["status"] as? String == "fail" }.count
+        let report: [String: Any] = ["url": siteURL.absoluteString, "aiModel": aiModel, "macOS": ProcessInfo.processInfo.operatingSystemVersionString,
+                                     "seconds": Int(Date().timeIntervalSince(started)), "failed": failed, "checks": checks]
+        if let data = try? JSONSerialization.data(withJSONObject: report, options: [.prettyPrinted, .sortedKeys]) { try? data.write(to: output) }
+        exit(failed == 0 ? 0 : 1)
+    }
+}
