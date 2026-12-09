@@ -3,6 +3,7 @@ import { trackWebGPU } from './gpu-memory-tracker.js?v=0.11.3';
 import { normalizeContextWindow } from './ai-context-settings.js?v=0.11.3';
 import { loadLocalModel, checkedShardResponse, LOCAL_AI_CONTEXT_WINDOW, aiModelId } from './local-ai-model.js?v=0.11.3';
 import { aiErrorDetail, aiErrorCode, cleanAIText } from './ai-diagnostics.js?v=0.11.3';
+import { generationOptions } from './native-llm.js?v=0.11.3';
 const gpuCompletion=trackWebGPUCompletion({onEvent:event=>self.postMessage({type:'gpu-completion',event})});
 const gpuMemory=trackWebGPU({onEvent:event=>{sendMemory();self.postMessage({type:'gpu-event',event});}});
 function sendMemory(){gpuCompletion.flush();self.postMessage({type:'gpu-memory',snapshot:{at:new Date().toISOString(),stage,completion:gpuCompletion.snapshot,buffers:gpuMemory.snapshot,workerHeap:globalThis.performance?.memory?{usedBytes:performance.memory.usedJSHeapSize,totalBytes:performance.memory.totalJSHeapSize}:null}});}
@@ -63,7 +64,7 @@ self.onmessage=async({data})=>{
     if(cancelledInference.delete(data.id)){self.postMessage({type:'inference-done',id:data.id});return;}
     activeInference=data.id;let finished=false;sendMemory();
     try{
-     const result=await engine.chat.completions.create({messages:data.messages,max_tokens:data.kind==='command'?12:data.kind==='guidance'?64:160,temperature:data.kind==='command'?0:.3,stream:false});
+     const result=await engine.chat.completions.create({messages:data.messages,max_tokens:generationOptions(data.kind).maxTokens,temperature:generationOptions(data.kind).temperature,stream:false});
      sendMemory();self.postMessage({type:'inference-done',id:data.id});finished=true;if(!cancelledInference.has(data.id))self.postMessage({type:'reply',id:data.id,text:result.choices[0]?.message?.content||'',usage:result.usage?{promptTokens:result.usage.prompt_tokens??null,completionTokens:result.usage.completion_tokens??null,totalTokens:result.usage.total_tokens??null}:null});
     }catch(error){
      if(!cancelledInference.has(data.id))throw error;

@@ -1,0 +1,96 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { nativeLLM, createNativeWorker, generationOptions } from '../src/native-llm.js';
+import { LocalCoachAI } from '../src/local-ai.js';
+
+const tick = () => new Promise(r => setTimeout(r, 0));
+
+// A fake app: records calls, answers after `gate` resolves.
+function fakeApp({ load = async () => ({ modelId: 'Qwen3-0.6B-litertlm', size: '0.6B', backend: 'gpu', contextWindow: 1024 }), reply = '放慢速度' } = {}) {
+  const calls = [];
+  return {
+    calls,
+    load: async (opts, onProgress) => { calls.push(['load', opts]); onProgress?.(0.5, '一半'); return load(opts); },
+    generate: async req => { calls.push(['generate', req]); if (reply instanceof Error) throw reply; return { text: typeof reply === 'function' ? reply(req) : reply, usage: { promptTokens: 300, completionTokens: 4, totalTokens: 304 } }; },
+    cancel: id => calls.push(['cancel', id]),
+  };
+}
+
+function coach(app) {
+  const states = [];
+  const ai = new LocalCoachAI({ native: app, gpu: null, onState: s => states.push(s) });
+  return { ai, states };
+}
+
+test('nativeLLM finds the bridge only when load and generate exist', () => {
+  assert.equal(nativeLLM({}), null);
+  assert.equal(nativeLLM({ __yoga2NativeLLM: { load() {} } }), null);
+  const bridge = { load() {}, generate() {} };
+  assert.equal(nativeLLM({ __yoga2NativeLLM: bridge }), bridge);
+});
+
+test('generation limits match the WebLLM worker', () => {
+  assert.deepEqual(generationOptions('command'), { maxTokens: 12, temperature: 0 });
+  assert.deepEqual(generationOptions('guidance'), { maxTokens: 64, temperature: .3 });
+  assert.deepEqual(generationOptions('reply'), { maxTokens: 160, temperature: .3 });
+});
+
+test('the coach loads the native AI without WebGPU and shows the model the app chose', async () => {
+  const app = fakeApp();
+  const { ai, states } = coach(app);
+  await ai.enable();
+  await tick(); await tick();
+  assert.equal(ai.phase, 'ready');
+  assert.match(states.at(-1).message, /本機 0\.6B/);
+  assert.equal(ai.diagnostics.model.id, 'Qwen3-0.6B-litertlm');
+  assert.equal(ai.diagnostics.model.cacheBackend, 'native:gpu');
+  assert.ok(states.some(s => /50%/.test(s.message)), 'progress from the app is shown');
+});
+
+test('a voice command goes to the app with command limits and comes back as a phrase', async () => {
+  const app = fakeApp({ reply: '放慢速度' });
+  const { ai } = coach(app);
+  await ai.enable(); await tick(); await tick();
+  const answer = await ai.command('太快了我跟不上');
+  const [, req] = app.calls.find(c => c[0] === 'generate');
+  assert.equal(req.kind, 'command');
+  assert.equal(req.maxTokens, 12);
+  assert.equal(req.temperature, 0);
+  assert.ok(req.messages.some(m => m.role === 'system'));
+  assert.ok(answer === null || typeof answer === 'string');
+  assert.equal(ai.diagnostics.usage.promptTokens, 300);
+});
+
+test('an app that cannot load the model fails with a NATIVE_LLM_ code and keeps fixed phrases', async () => {
+  const app = fakeApp({ load: async () => { throw Object.assign(new Error('model file missing'), { code: 'MODEL_MISSING' }); } });
+  const { ai } = coach(app);
+  await ai.enable(); await tick(); await tick();
+  assert.equal(ai.diagnostics.failure.code, 'NATIVE_LLM_MODEL_MISSING');
+  assert.notEqual(ai.phase, 'ready');
+});
+
+test('a failed generation is reported, and a cancel reaches the app', async () => {
+  const worker = createNativeWorker(fakeApp({ reply: new Error('out of memory') }));
+  const seen = [];
+  worker.onmessage = ({ data }) => seen.push(data);
+  worker.postMessage({ type: 'ask', id: 7, kind: 'reply', messages: [] });
+  await tick(); await tick();
+  assert.deepEqual(seen.filter(m => m.type !== 'stage').map(m => m.type), ['inference-done', 'error']);
+  assert.equal(seen.at(-1).code, 'NATIVE_LLM_GENERATE_FAILED');
+
+  const app = fakeApp();
+  const w2 = createNativeWorker(app);
+  w2.postMessage({ type: 'cancel-reply', id: 9 });
+  await tick();
+  assert.deepEqual(app.calls, [['cancel', 9]]);
+});
+
+test('a stopped native worker sends nothing more', async () => {
+  const worker = createNativeWorker(fakeApp());
+  const seen = [];
+  worker.onmessage = ({ data }) => seen.push(data);
+  worker.postMessage({ type: 'load', contextWindow: 1024 });
+  worker.terminate();
+  await tick(); await tick();
+  assert.deepEqual(seen, []);
+});

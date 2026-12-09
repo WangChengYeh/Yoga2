@@ -14,6 +14,10 @@ All three apps behave the same:
 - **Every sentence goes to the AI** (`window.__yoga2AIControl`). The AI picks one
   app command from `AI_COMMANDS` (`src/voice-controls.js`) and the app runs it
   at once, or the AI answers.
+- **Native AI (in progress):** an app that runs the AI in native code (LiteRT-LM)
+  gives the page `window.__yoga2NativeLLM`; the page then skips WebGPU and WebLLM.
+  The contract (load, generate, cancel) is at the top of `src/native-llm.js`.
+  No app provides it yet.
 - If the AI cannot run on the device (no WebGPU, or a GPU without 16-bit math:
   `GPU_NO_F16`), the app says so and the fixed voice phrases keep working.
 
