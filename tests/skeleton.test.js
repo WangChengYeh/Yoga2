@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { aiSkeleton, AI_EDGES, skeletonFresh, createSkeletonLayer, createCoachSkeletonSource, COACH_JOINTS, COACH_EDGES } from '../src/skeleton.js';
+import { aiSkeleton, AI_EDGES, skeletonFresh, createSkeletonLayer, createAvatarCameraPointSource } from '../src/skeleton.js';
 import { loadCharacter } from './helpers/character.js';
 import { prepareStandingCoach } from '../src/rig.js';
 const points=()=>Array.from({length:33},(_,i)=>({x:.25+(i%3)*.2,y:.1+(i%5)*.15,z:0,visibility:.99,presence:.99}));
@@ -51,23 +51,22 @@ test('zero-length bones and missing points are skipped; clearing and disposal re
   let released=0;for(const r of [layer.bones.geometry,layer.joints.geometry,layer.bones.material])r.addEventListener('dispose',()=>released++);
   layer.dispose();layer.dispose();assert.equal(released,3);assert.equal(parent.children.length,0);
 });
-test('real Luna rig provides all major joints and follows standing/reach/side/open animations in the same parent space',async()=>{
-  const model=await loadCharacter(),stage=new THREE.Group();stage.add(model);const pose=prepareStandingCoach(model),source=createCoachSkeletonSource(model,stage);
-  pose(0);let r=source();assert.equal(r.edges.length,COACH_EDGES.length);assert.equal(r.points.filter(Boolean).length,COACH_JOINTS.length);
-  const feet=[r.points[16].slice(),r.points[20].slice()];
+test('real Luna rig gives the 17 camera points and follows standing/reach/side/open animations in the same parent space',async()=>{
+  const model=await loadCharacter(),stage=new THREE.Group();stage.add(model);const pose=prepareStandingCoach(model),source=createAvatarCameraPointSource(model,stage);
+  pose(0);let r=source();assert.equal(r.edges.length,AI_EDGES.length);assert.equal(r.points.filter(Boolean).length,new Set(AI_EDGES.flat()).size);
+  const feet=[r.points[27].slice(),r.points[28].slice()];
   for(const [movement,time] of [['reach',8],['side',10],['side',22],['open',10]]){
-    pose(time,movement);r=source();assert.ok(r.points.flat().every(Number.isFinite));
-    for(let i=0;i<3;i++){near(r.points[16][i],feet[0][i]);near(r.points[20][i],feet[1][i]);}
-    if(movement==='reach'){assert.ok(r.points[9][1]>r.points[5][1]);assert.ok(r.points[13][1]>r.points[5][1]);}
+    pose(time,movement);r=source();assert.ok(r.points.filter(Boolean).flat().every(Number.isFinite));
+    for(let i=0;i<3;i++){near(r.points[27][i],feet[0][i]);near(r.points[28][i],feet[1][i]);}
+    if(movement==='reach'){assert.ok(r.points[15][1]>r.points[0][1]);assert.ok(r.points[16][1]>r.points[0][1]);}
   }
-  pose(8,'reach');const before=source().points.map(p=>p.slice());stage.position.set(-1,0,.5);stage.updateMatrixWorld(true);const after=source();
-  for(let i=0;i<before.length;i++)for(let k=0;k<3;k++)near(before[i][k],after.points[i][k]);
+  pose(8,'reach');const before=source().points.map(p=>p&&p.slice());stage.position.set(-1,0,.5);stage.updateMatrixWorld(true);const after=source();
+  for(let i=0;i<before.length;i++)if(before[i])for(let k=0;k<3;k++)near(before[i][k],after.points[i][k]);
 });
-test('an unsupported coach rig returns only available edges rather than origin placeholders',()=>{
+test('an unsupported rig returns only available points rather than origin placeholders',()=>{
   const model=new THREE.Group(),hips=new THREE.Bone();hips.name='Hips';model.add(hips);
-  const source=createCoachSkeletonSource(model,model),r=source();assert.equal(r.edges.length,0);assert.equal(r.points.filter(Boolean).length,1);
+  const r=createAvatarCameraPointSource(model,model)();assert.equal(r.edges.length,0);assert.equal(r.points.filter(Boolean).length,0);
 });
-
 
 test('AI bones and round joints keep coach-sized thickness across camera crop sizes',()=>{
   for(const [width,height] of [[.4,.6],[1.4,2.2],[3,4]]){
@@ -85,7 +84,19 @@ test('AI bones and round joints keep coach-sized thickness across camera crop si
   }
 });
 test('LLM coach snapshot uses the actual Luna rig while its skeleton overlay is absent',async()=>{
- const {coachContext}=await import('../src/coach-context.js');const model=await loadCharacter(),stage=new THREE.Group();stage.add(model);const pose=prepareStandingCoach(model),source=createCoachSkeletonSource(model,stage);
- const snapshot=time=>{pose(time,'reach');stage.updateWorldMatrix(true,true);return coachContext(source(),{now:100,names:COACH_JOINTS,lesson:'reach',time,ready:true});};
- const standing=snapshot(0),raised=snapshot(7);assert.equal(raised.joints.length,22);assert.equal(raised.order[9],'LeftHand');assert.notDeepEqual(standing.joints[9],raised.joints[9]);assert.ok(raised.joints[9][1]>raised.joints[5][1]);assert.equal(stage.children.length,1,'no skeleton render layer is needed');
+ const {coachContext}=await import('../src/coach-context.js');const model=await loadCharacter(),stage=new THREE.Group();stage.add(model);const pose=prepareStandingCoach(model),source=createAvatarCameraPointSource(model,stage),{HUMAN_JOINT_ORDER}=await import('../src/coach-context.js');
+ const snapshot=time=>{pose(time,'reach');stage.updateWorldMatrix(true,true);return coachContext(source(),{now:100,names:HUMAN_JOINT_ORDER,lesson:'reach',time,ready:true});};
+ const standing=snapshot(0),raised=snapshot(7);assert.equal(raised.joints.length,33);assert.deepEqual(raised.order,HUMAN_JOINT_ORDER);assert.equal(raised.order[15],'leftWrist');assert.notDeepEqual(standing.joints[15],raised.joints[15]);assert.ok(raised.joints[15][1]>raised.joints[0][1]);assert.ok(raised.edges.every(e=>e.every(v=>v<33)));assert.equal(stage.children.length,1,'no skeleton render layer is needed');
+});
+test('the avatar is drawn with the camera skeleton: the same 17 points and lines, following its pose',async()=>{
+  const model=await loadCharacter(),stage=new THREE.Group();stage.add(model);const pose=prepareStandingCoach(model);pose(0);
+  const source=createAvatarCameraPointSource(model,stage),camera=aiSkeleton([points()]);
+  let r=source();const drawn=r=>r.points.map((p,i)=>p?i:null).filter(i=>i!==null);
+  assert.deepEqual(drawn(r),drawn(camera));assert.deepEqual(r.edges,AI_EDGES);
+  for(let k=0;k<3;k++)near(r.points[33][k],(r.points[11][k]+r.points[12][k])/2);
+  assert.ok(r.points[0][1]>r.points[33][1],'nose above the shoulders');
+  for(const [heel,ankle,toe] of [[29,27,31],[30,28,32]])assert.ok(r.points[heel][1]<r.points[ankle][1]&&Math.abs(r.points[heel][1]-r.points[toe][1])<.05,'heel on the floor under the ankle');
+  const nose=r.points[0].slice();pose(8,'reach');r=source();
+  assert.ok(r.points[15][1]>r.points[0][1]&&r.points[16][1]>r.points[0][1],'raised wrists above the nose');assert.ok(r.points.flat().filter(v=>v!==null).every(Number.isFinite));
+  assert.ok(Math.hypot(...r.points[0].map((v,k)=>v-nose[k]))<.5,'nose stays on the head');
 });
