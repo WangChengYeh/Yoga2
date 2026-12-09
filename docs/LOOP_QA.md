@@ -67,9 +67,14 @@ node scripts/run-loop-qa.mjs --cases tests/loop-qa/cases.json
 | chatgpt-avatar-001-course2 | course2 | 16/16 · 20/20 · 20/20 | — | 0/131 | 0.9% (worst R ankle 1.6%) | 18.4° | 12.7° | 5.2° |
 | gemini-avatar-001-course2 | course2 | 16/16 · 20/20 · 20/20 | — | 0/131 | 0.8% (worst R ankle 1.8%) | 18.3° | 12.1° | 2.4° |
 | luna-course2-realtime-1x | course2 | 113/120 · 136/150 · 143/150 | — | 0/963 | 1.1% (worst L heel 2%) | 20.4° | 10.8° | 4.7° |
+| luna-course2-yaw15 | course2 | 16/16 · 20/20 · 20/20 | — | 0/131 | 1.1% (worst L heel 2.3%) | 19.8° | 10° | 3.8° |
+| luna-course2-far | course2 | 16/16 · 20/20 · 20/20 | — | 0/131 | 0.7% (worst L heel 1.3%) | 19.6° | 10.3° | 4.8° |
+| luna-course2-landscape | course2 | 16/16 · 20/20 · 20/20 | — | 0/131 | 1.1% (worst L heel 1.9%) | 19.7° | 10.7° | 3.9° |
+| luna-course2-oldphone | course2 | 60/64 · 72/80 · 76/80 | — | 0/515 | 1.1% (worst L heel 2.2%) | 19.6° | 10.8° | 4.6° |
 
 - 四個 avatar（兩個 CC0、兩個本機私人 avatar）、鏡頭斜 15°、拉遠、橫拍：停留時全部判對，教練沒有被糾正。
 - 照真的時間 1× 播放：少掉的都是每次停留開頭約 0.45 秒的「確認中」。
+- 舊手機（luna-course2-oldphone）：相機每秒只有 8 張、畫面 360×480，一樣全部判對，少掉的也只是「確認中」。
 - 判斷：仙人掌看兩邊手肘接近直角（差 30° 內）；單手上舉看舉起的手夠高（目標 166°，高於約 126° 就算）、另一手放下；星星式看兩腳踝距離至少是肩寬的 1.3 倍（教練約 2 倍，雙腳併攏約 0.8 倍）。
 
 綠線：MediaPipe 找到的點；橘點：從 avatar 骨頭算出的同一套點。由左到右：仙人掌、舉左手、舉右手、星星式。

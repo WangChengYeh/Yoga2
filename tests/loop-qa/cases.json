@@ -159,6 +159,16 @@
       "course": "basic2",
       "w": 640,
       "h": 480
+    },
+    {
+      "name": "luna-course2-oldphone",
+      "group": "course2",
+      "coach": "public/models/luna-v1.glb",
+      "course": "basic2",
+      "speed": 1,
+      "fps": 8,
+      "w": 360,
+      "h": 480
     }
   ]
 }
