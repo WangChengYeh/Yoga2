@@ -52,5 +52,5 @@ export function respondToUtterance(text, { state, pose = null, now = 0 }) {
     if (!pose.valid || !Number.isFinite(pose.updatedAt) || now - pose.updatedAt > 2500 || now < pose.updatedAt) return reply('目前還沒有穩定的姿勢觀察，請讓全身完整入鏡。我無法保證姿勢正確。');
     return reply(`${pose.message}這只是鏡頭中的有限觀察，不代表整個動作正確。`);
   }
-  return reply('我沒聽懂這句。可以說慢一點、再一次、暫停、繼續，或問現在做什麼、還有多久。');
+  return reply('我沒聽懂這句。可以說慢一點、再一次、暫停、繼續，或問現在做什麼、還有多久；說「你會什麼」可以聽全部語音指令。');
 }

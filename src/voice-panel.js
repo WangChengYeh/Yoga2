@@ -5,6 +5,7 @@ import { LocalCoachAI } from './local-ai.js?v=0.11.1';
 import { CourseNarrator } from './guidance.js?v=0.11.1';
 import { VoiceSession } from './voice-session.js?v=0.11.1';
 import { respondToUtterance } from './voice-intents.js?v=0.11.1';
+import { classifyControl, runControl } from './voice-controls.js?v=0.11.1';
 import { createMouthMotion, mouthAmount } from './mouth.js?v=0.11.1';
 
 export function setupVoicePanel({ getState, dispatch, getPose, getHint=()=>null,getBudget=()=>({optionalLLM:true,cooldownScale:1}),publishHint=()=>false, getContext=()=>null, scheduler=null, onGPUCompletion=()=>{}, responseDeadlineMs=8000, onMemoryEvent=()=>{}, createAI=options=>new LocalCoachAI(options), onMediaState=()=>{},onRuntime=()=>{} }) {
@@ -64,6 +65,13 @@ export function setupVoicePanel({ getState, dispatch, getPose, getHint=()=>null,
       answering=true;
       try{const response=respondToUtterance(text,{state:getState(),pose:conversation?.pose||getPose(),now:performance.now()});
       if(response.intent==='pause'&&conversation)conversation.resume=false;
+      // Anything on screen used while practising can also be said (voice-controls.js).
+      const command=response.intent==='unknown'?classifyControl(text):null;
+      if(command){
+        if(command.op==='restart'&&conversation)conversation.resume=true;
+        return runControl(command,{document,getState,dispatch:action=>{conversationDispatch(action);if(action.type==='restart')conversationDispatch({type:'pause'});},
+          listenOff:()=>{welcomeEngaged=true;session.disableListening();}})||'好。';
+      }
       if(response.action){
         if(['play','repeat','restart'].includes(response.action.type)){
           if(conversation)conversation.resume=true;
