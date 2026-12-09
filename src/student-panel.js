@@ -34,6 +34,7 @@ export function setupStudentPanel({document,onLayout=()=>{}}){
     get snapshot(){return null;},
     get memoryStatus(){return {mode:'student-avatar',segmentation:false,retainedRGBABytes:0,retainedFrames:0,scope:'No retained portrait RGBA; excludes camera decoder and pose input bitmap.'};},
     get diagnostics(){return {mode:'student-avatar',asset:model?.userData.appearance==='user-photo'?(model.userData.asset||'personal-v1'):'student-v1',cameraActive:active,segmentation:false,assetFallback,retarget:retarget?.diagnostics||null,transform:group?{position:group.position.toArray(),scale:group.scale.toArray()}:null};},
+    setVisible(value){if(group&&group.visible!==value)group.visible=value;},
     get stagePosition(){return group?.position||null;},
     get framingEnvelope(){return envelope?.update()||null;},
     get bounds(){return null;},get calibration(){return retarget?.diagnostics.calibration||null;},get cropMinY(){return 0;},
