@@ -98,3 +98,13 @@ test('timing: a slow frame does not lose elapsed time and formatted countdown ne
   assert.equal(formatTime(.1), '00:01');
   assert.equal(formatTime(-1), '00:00');
 });
+test('slow motion: 慢 2× and 慢 4× run the course at half and quarter speed; other speeds are refused', () => {
+  let state = reducePlayback(createPlayback(), { type: 'restart' });
+  state = reducePlayback(state, { type: 'speed', speed: .25 });
+  state = reducePlayback(state, { type: 'tick', delta: 8 });
+  assert.equal(state.speed, .25); assert.equal(state.time, 2);
+  state = reducePlayback(state, { type: 'speed', speed: .5 });
+  state = reducePlayback(state, { type: 'tick', delta: 8 });
+  assert.equal(state.time, 6);
+  for (const speed of [2, .3, 0, -1]) assert.equal(reducePlayback(state, { type: 'speed', speed }).speed, .5);
+});

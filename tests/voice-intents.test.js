@@ -4,9 +4,9 @@ import { classifyUtterance, respondToUtterance } from '../src/voice-intents.js';
 import { reducePlayback } from '../src/course.js';
 const state = (extra={}) => ({ready:true,time:25,playing:true,speed:1,...extra});
 const respond = (text,current=state(),extra={}) => respondToUtterance(text,{state:current,now:1000,...extra});
-test('slow: step through 1.5x, 1x, 0.5x and stop at minimum speed', () => {
+test('slow: step through 1.5x, 1x, 慢 2x, 慢 4x and stop at minimum speed', () => {
   let current=state({speed:1.5});
-  for(const expected of [1,.5]){const value=respond('慢一點',current);current=reducePlayback(current,value.action);assert.equal(current.speed,expected);}
+  for(const expected of [1,.5,.25]){const value=respond('慢一點',current);current=reducePlayback(current,value.action);assert.equal(current.speed,expected);}
   assert.equal(respond('慢一點',current).action,null);
 });
 test('repeat: restart current movement, preserving speed; at course end restart whole course', () => {

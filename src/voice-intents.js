@@ -30,8 +30,9 @@ export function respondToUtterance(text, { state, pose = null, now = 0 }) {
   if (['slow','repeat','pause','resume'].includes(intent) && !state.ready) return reply('教練還沒載入完成，請稍候；也可以重新整理頁面。');
   if (intent === 'hello') return reply('嗨，我在這裡。今天想輕鬆伸展，還是先聊聊怎麼練？準備好可以說開始。');
   if (intent === 'slow') {
-    const speed = state.speed > 1 ? 1 : .5;
-    return state.speed <= .5 ? reply('目前已是最慢的零點五倍速。') : reply(`好，已調整為${speed === 1 ? '一' : '零點五'}倍速。`, { type:'speed', speed });
+    // One step slower each time: 1.5× → 1× → 慢 2× (0.5) → 慢 4× (0.25).
+    const speed = state.speed > 1 ? 1 : state.speed > .5 ? .5 : .25, said = { 1: '一倍速', .5: '慢動作兩倍，零點五倍速', .25: '慢動作四倍，零點二五倍速' };
+    return state.speed <= .25 ? reply('目前已是最慢的慢動作四倍。') : reply(`好，已調整為${said[speed]}。`, { type:'speed', speed });
   }
   if (intent === 'pause') return state.playing ? reply('好，我等你。準備好再叫我繼續。', { type:'pause' }) : reply('好，不急，我等你。準備好再叫我繼續。');
   if (intent === 'resume') {
