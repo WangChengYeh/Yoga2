@@ -3,6 +3,7 @@ import { LESSONS, COURSE_DURATION, courseFrame } from './course.js?v=0.11.3';
 
 const phrases = {
   slow: ['慢一點','慢一点','放慢','放慢一點','放慢一点','慢點','慢点','速度慢一點','速度慢一点'],
+  normal: ['正常速度','恢復正常','恢复正常','原速','一倍速','恢復速度','恢复速度','速度恢復正常','速度恢复正常','正常播放','速度正常'],
   repeat: ['再一次','再來一次','再来一次','重播','重做一次'],
   pause: ['暫停','暂停','先暫停','先暂停','停一下','等一下','先等等'],
   resume: ['繼續','继续','繼續播放','继续播放','開始','开始','開始帶練','开始带练','準備好了','准备好了','我準備好了','我准备好了'],
@@ -15,6 +16,7 @@ const phrases = {
   pose: ['我的姿勢如何','我的姿势如何','我做得對嗎','我做得对吗','我的動作對嗎','我的动作对吗','你有看到我嗎','你有看到我吗'],
 };
 const LOOSE = [
+  ['normal', /恢復正常|恢复正常|正常速度|速度正常|原本的速度|原速/],
   ['slow', /太快|跟不上|慢慢來|慢慢来|慢一些|慢點|慢点|放慢/],
   ['pause', /休息|喝水|喝口水|好累|累了|等我一下|等等我|不舒服|會痛|会痛|好痛|有點痛|有点痛|上廁所|上厕所/],
   ['repeat', /沒看清楚|没看清楚|沒看懂|没看懂|再示範|再示范|再看一次|再做一遍/],
@@ -34,13 +36,14 @@ export function classifyUtterance(text) {
 export function respondToUtterance(text, { state, pose = null, now = 0 }) {
   const intent = classifyUtterance(text), frame = courseFrame(state.time);
   const reply = (message, action = null) => ({ intent, reply: message, action });
-  if (['slow','repeat','pause','resume'].includes(intent) && !state.ready) return reply('教練還沒載入完成，請稍候；也可以重新整理頁面。');
+  if (['slow','normal','repeat','pause','resume'].includes(intent) && !state.ready) return reply('教練還沒載入完成，請稍候；也可以重新整理頁面。');
   if (intent === 'hello') return reply('嗨，我在這裡。今天想輕鬆伸展，還是先聊聊怎麼練？準備好可以說開始。');
   if (intent === 'slow') {
     // One step slower each time: 1.5× → 1× → 慢 2× (0.5) → 慢 4× (0.25).
     const speed = state.speed > 1 ? 1 : state.speed > .5 ? .5 : .25, said = { 1: '一倍速', .5: '慢動作兩倍，零點五倍速', .25: '慢動作四倍，零點二五倍速' };
     return state.speed <= .25 ? reply('目前已是最慢的慢動作四倍。') : reply(`好，已調整為${said[speed]}。`, { type:'speed', speed });
   }
+  if (intent === 'normal') return state.speed === 1 ? reply('現在就是正常速度。') : reply('好，恢復一倍速。', { type:'speed', speed: 1 });
   if (intent === 'pause') return state.playing ? reply('好，我等你。準備好再叫我繼續。', { type:'pause' }) : reply('好，不急，我等你。準備好再叫我繼續。');
   if (intent === 'resume') {
     if (frame.complete) return reply('這段課程已完成。想重新練習，可以說再一次。');

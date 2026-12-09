@@ -1,0 +1,54 @@
+// Which local AI to run: the order lives here, the apps only carry it out.
+// Gemma 4 E2B only (src/llm-models.json); where it cannot run there is no AI, and the
+// fixed voice phrases still work. In the apps: the NPU file made for this chip, then the CPU.
+// A model file put in the app's model folder by hand (adb push) comes before everything else.
+
+// Device facts come from the app (bridge.probe):
+//   soc        Android Build.SOC_MODEL ('' elsewhere)
+//   ramMB      total memory
+//   freeBytes  free space in the model folder
+//   present    file names already in the model folder
+//   failed     'file|backend' pairs that failed (or crashed the app) on this app version
+//   remembered {file, backend} that worked last time on this app version
+export function nativeCandidates(manifest, { soc = '', ramMB = 0, freeBytes = Infinity, present = [], failed = [], remembered = null } = {}) {
+  const have = new Set(present), bad = new Set(failed), known = new Set(), list = [];
+  for (const model of manifest.native || []) {
+    for (const file of model.files || []) known.add(file.file);
+    if (ramMB && ramMB < (model.minRamMB || 0)) continue;
+    for (const file of model.files || []) {
+      if (file.soc && !file.soc.includes(soc)) continue;
+      const here = have.has(file.file);
+      // A file that is not here must be downloaded: skip it when it cannot fit (10% spare).
+      if (!here && freeBytes < file.bytes * 1.1) continue;
+      for (const backend of file.backends || []) {
+        if (bad.has(`${file.file}|${backend}`)) continue;
+        list.push({ model: model.id, label: model.label, template: model.template, file: file.file, url: file.url, bytes: file.bytes, sha256: file.sha256, backend, present: here });
+      }
+    }
+  }
+  // Unknown .litertlm files put in the folder by hand: run with the file's own chat template.
+  const own = [...have].filter(name => name.endsWith('.litertlm') && !known.has(name)).sort()
+    .flatMap(name => ['cpu'].filter(backend => !bad.has(`${name}|${backend}`))
+      .map(backend => ({ model: name.replace(/\.litertlm$/, ''), label: name.replace(/\.litertlm$/, ''), template: null, file: name, url: null, bytes: null, sha256: null, backend, present: true })));
+  const ordered = [...own, ...list.filter(c => c.present), ...list.filter(c => !c.present)];
+  const last = remembered && ordered.findIndex(c => c.file === remembered.file && c.backend === remembered.backend);
+  if (last > 0) ordered.unshift(...ordered.splice(last, 1));
+  return ordered;
+}
+
+// The page in a browser (no app): Gemma 4 through LiteRT-LM.js needs WebGPU with 16-bit math.
+// Without it, or once it has failed in this browser, the list is empty: no AI.
+export function webCandidates(manifest, { features = [], failed = [] } = {}) {
+  const have = new Set(features), bad = new Set(failed);
+  return (manifest.web || []).filter(entry => !bad.has(entry.id) && (entry.needs || []).every(feature => have.has(feature)));
+}
+
+// The chat messages the page builds, in one model's own chat format.
+// prefix: everything before the last message (the same for every command, so the app can keep it read);
+// prompt: the last message plus the start of the model's answer.
+export function renderMessages(template, messages) {
+  const turn = m => (template[m.role === 'assistant' ? 'assistant' : m.role === 'system' ? 'system' : 'user'] || '{}').replace('{}', () => String(m.content ?? ''));
+  const all = Array.isArray(messages) ? messages : [];
+  const last = all.length ? all[all.length - 1] : { role: 'user', content: '' };
+  return { prefix: all.slice(0, -1).map(turn).join(''), prompt: turn(last) + (template.generation || '') };
+}

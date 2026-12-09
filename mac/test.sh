@@ -18,21 +18,21 @@ CRASHES="$HOME/Library/Logs/DiagnosticReports"
 # shell, as the app using camera, microphone and speech. Progress goes to
 # test-results/mac/self-test.log; a WebKit GPU process crash stops the test.
 run_app() {
-  REPORT="$CONTAINER/self-test.json"; LOG=test-results/mac/self-test.log
-  rm -f "$REPORT" test-results/mac/self-test.json "$LOG"; : > "$LOG"
+  REPORT="$CONTAINER/self-test.json"; LOG="$CONTAINER/self-test.log"
+  rm -f "$REPORT" "$LOG" "$CONTAINER"/self-test-*.png test-results/mac/self-test.json test-results/mac/self-test-*.png
   BEFORE=$(ls "$CRASHES" 2>/dev/null | grep -c '^com.apple.WebKit.GPU' || true)
-  open -n -W --stdout "$PWD/$LOG" --stderr /dev/null mac/build/Yoga2.app --args "$@" &
+  open -n -W mac/build/Yoga2.app --args "$@" &
   OPENER=$!; SHOWN=0; CRASHED=
   while kill -0 $OPENER 2>/dev/null; do
     sleep 2
-    LINES=$(wc -l < "$LOG"); [ "$LINES" -gt "$SHOWN" ] && { sed -n "$((SHOWN+1)),${LINES}p" "$LOG"; SHOWN=$LINES; }
+    LINES=$( [ -f "$LOG" ] && wc -l < "$LOG" || echo 0); [ "$LINES" -gt "$SHOWN" ] && { sed -n "$((SHOWN+1)),${LINES}p" "$LOG"; SHOWN=$LINES; }
     NOW=$(ls "$CRASHES" 2>/dev/null | grep -c '^com.apple.WebKit.GPU' || true)
     if [ "$NOW" -gt "$BEFORE" ]; then CRASHED=1; echo "FAIL: WebKit's GPU process crashed (report in $CRASHES)"; pkill -f "Yoga2.app/Contents/MacOS/Yoga2 --self-test" || true; break; fi
   done
   wait $OPENER 2>/dev/null || true
   [ -z "$CRASHED" ] || return 1
   [ -f "$REPORT" ] || { echo "FAIL: no report"; return 1; }
-  cp "$REPORT" test-results/mac/self-test.json
+  cp "$REPORT" test-results/mac/self-test.json; cp "$CONTAINER"/self-test-*.png test-results/mac/ 2>/dev/null || true
   node -e 'const r=require(process.argv[1]);console.log("Report:");for(const c of r.checks)console.log(c.status.toUpperCase().padEnd(5),c.name,typeof c.detail==="string"?c.detail:JSON.stringify(c.detail));console.log(`${r.failed} failed, ${r.seconds} s, offline ${r.offline}, AI ${r.aiModel}`);process.exit(r.failed?1:0)' "$PWD/test-results/mac/self-test.json"
 }
 if [ -n "$PACKED" ]; then

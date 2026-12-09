@@ -3,10 +3,13 @@ import { trackWebGPU } from './gpu-memory-tracker.js?v=0.11.3';
 import { normalizeContextWindow } from './ai-context-settings.js?v=0.11.3';
 import { loadLocalModel, checkedShardResponse, LOCAL_AI_CONTEXT_WINDOW, aiModelId } from './local-ai-model.js?v=0.11.3';
 import { aiErrorDetail, aiErrorCode, cleanAIText } from './ai-diagnostics.js?v=0.11.3';
+import { generationOptions } from './native-llm.js?v=0.11.3';
+import { webCandidates } from './llm-choice.js?v=0.11.3';
+import { loadLitert, litertGenerate } from './litert-web.js?v=0.11.3';
 const gpuCompletion=trackWebGPUCompletion({onEvent:event=>self.postMessage({type:'gpu-completion',event})});
 const gpuMemory=trackWebGPU({onEvent:event=>{sendMemory();self.postMessage({type:'gpu-event',event});}});
 function sendMemory(){gpuCompletion.flush();self.postMessage({type:'gpu-memory',snapshot:{at:new Date().toISOString(),stage,completion:gpuCompletion.snapshot,buffers:gpuMemory.snapshot,workerHeap:globalThis.performance?.memory?{usedBytes:performance.memory.usedJSHeapSize,totalBytes:performance.memory.totalJSHeapSize}:null}});}
-let engine,stage='worker',resource=null;const shardSizes=new Map();
+let engine,litert=false,stage='worker',resource=null;const shardSizes=new Map();
 // WebLLM has one engine: serialize generations so an interrupted old turn cannot overlap a new one.
 let inferenceQueue=Promise.resolve(),activeInference=null;
 const cancelledInference=new Set();
@@ -48,6 +51,28 @@ self.onmessage=async({data})=>{
    finally{globalThis.clearTimeout(timer);}
    if(!adapter){self.postMessage({type:'error',stage,code:'WORKER_GPU_ADAPTER_NULL',error:aiErrorDetail(new Error('Worker requestAdapter() returned null'))});return;}
    enter('sdk');
+   // In a browser (no model carried by an app): Gemma 4 through LiteRT-LM.js when the GPU has
+   // 16-bit math and it has not failed here before (llm-choice.js); otherwise there is no AI.
+   // WebLLM below stays only for apps that still carry their own model (data.local).
+   litert=false;
+   if(!data.local){
+    const manifest=await globalThis.fetch(new URL('./llm-models.json',self.location.href)).then(r=>r.ok?r.json():{web:[]}).catch(()=>({web:[]}));
+    const first=webCandidates(manifest,{features:[...adapter.features],failed:data.webFailed||[]})[0];
+    if(!first){self.postMessage({type:'error',stage,code:adapter.features.has('shader-f16')?'GEMMA_FAILED_BEFORE':'GEMMA_NO_F16',error:aiErrorDetail(new Error(adapter.features.has('shader-f16')?'Gemma 4 failed in this browser before':'Gemma 4 needs WebGPU shader-f16'))});return;}
+    {
+     const contextWindow=normalizeContextWindow(data.contextWindow);
+     self.postMessage({type:'model-info',modelId:first.id,cacheBackend:'cache-api',contextWindow,size:first.label});enter('model');
+     try{
+      engine=await loadLitert(first,{contextWindow,progress:(progress,text)=>self.postMessage({type:'progress',progress,detail:cleanAIText(text||'')})});
+      litert=true;resource=null;sendMemory();self.postMessage({type:'ready'});return;
+     }catch(error){
+      // Remembered by the page (localStorage), so the 2 GB model is not tried again on every visit.
+      self.postMessage({type:'engine-failed',id:first.id,error:aiErrorDetail(error)});
+      try{await engine?.close?.();}catch{/* nothing loaded */}engine=null;
+      self.postMessage({type:'error',stage,code:aiErrorCode(error,stage,resource),error:aiErrorDetail(error),resource});return;
+     }
+    }
+   }
    // The Mac app carries the library and the model (data.local); the web downloads them.
    const sdk=data.local?await import(`${data.local}web-llm/index.js`):await import('https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.89/+esm');
    const contextWindow=normalizeContextWindow(data.contextWindow);
@@ -63,7 +88,12 @@ self.onmessage=async({data})=>{
     if(cancelledInference.delete(data.id)){self.postMessage({type:'inference-done',id:data.id});return;}
     activeInference=data.id;let finished=false;sendMemory();
     try{
-     const result=await engine.chat.completions.create({messages:data.messages,max_tokens:data.kind==='command'?12:data.kind==='guidance'?64:160,temperature:data.kind==='command'?0:.3,stream:false});
+     if(litert){
+      const text=await litertGenerate(engine,data.messages,generationOptions(data.kind));
+      sendMemory();self.postMessage({type:'inference-done',id:data.id});finished=true;if(!cancelledInference.has(data.id))self.postMessage({type:'reply',id:data.id,text,usage:null});
+      return;
+     }
+     const result=await engine.chat.completions.create({messages:data.messages,max_tokens:generationOptions(data.kind).maxTokens,temperature:generationOptions(data.kind).temperature,stream:false});
      sendMemory();self.postMessage({type:'inference-done',id:data.id});finished=true;if(!cancelledInference.has(data.id))self.postMessage({type:'reply',id:data.id,text:result.choices[0]?.message?.content||'',usage:result.usage?{promptTokens:result.usage.prompt_tokens??null,completionTokens:result.usage.completion_tokens??null,totalTokens:result.usage.total_tokens??null}:null});
     }catch(error){
      if(!cancelledInference.has(data.id))throw error;

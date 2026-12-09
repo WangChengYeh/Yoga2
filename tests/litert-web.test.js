@@ -1,0 +1,82 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { runInNewContext } from 'node:vm';
+import { cachedModel, litertGenerate } from '../src/litert-web.js';
+import { webCandidates } from '../src/llm-choice.js';
+import { generationOptions } from '../src/native-llm.js';
+import { aiErrorDetail, aiErrorCode, cleanAIText } from '../src/ai-diagnostics.js';
+import { normalizeContextWindow } from '../src/ai-context-settings.js';
+
+const manifest = JSON.parse(await readFile(new URL('../src/llm-models.json', import.meta.url), 'utf8'));
+const entry = { ...manifest.web[0], bytes: 10, url: 'https://hf.test/gemma-web.litertlm' };
+
+function fakeCaches() {
+  const store = new Map();
+  return { store, open: async () => ({
+    match: async url => store.has(url) ? new Response(store.get(url)) : undefined,
+    put: async (url, response) => { store.set(url, new Uint8Array(await response.arrayBuffer())); },
+    delete: async url => store.delete(url),
+  }) };
+}
+
+test('the web model downloads once into the cache, then comes from it', async () => {
+  const caches = fakeCaches(); let fetches = 0;
+  const fetch = async () => { fetches++; return new Response(new Uint8Array(10)); };
+  assert.equal((await cachedModel(entry, { caches, fetch })).size, 10);
+  assert.equal((await cachedModel(entry, { caches, fetch })).size, 10);
+  assert.equal(fetches, 1);
+});
+
+test('a short download is not kept', async () => {
+  const caches = fakeCaches();
+  await assert.rejects(cachedModel(entry, { caches, fetch: async () => new Response(new Uint8Array(4)) }), /4 of 10 bytes/);
+  assert.equal(caches.store.size, 0);
+});
+
+test('a request becomes a conversation: system text and examples first, the last message sent', async () => {
+  const seen = {};
+  const engine = { createConversation: async config => { seen.config = config; return { sendMessage: async m => { seen.sent = m; return { content: [{ type: 'text', text: '慢一點' }] }; }, delete: async () => { seen.closed = true; } }; } };
+  const text = await litertGenerate(engine, [{ role: 'system', content: 'S' }, { role: 'user', content: 'U1' }, { role: 'assistant', content: 'A1' }, { role: 'user', content: '太快了' }], generationOptions('command'));
+  assert.equal(text, '慢一點');
+  assert.deepEqual(seen.config.preface.messages.map(m => m.role), ['system', 'user', 'assistant']);
+  assert.deepEqual(seen.sent, { role: 'user', content: '太快了' });
+  assert.equal(seen.config.sessionConfig.maxOutputTokens, 12);
+  assert.equal(seen.config.sessionConfig.samplerParams.k, 1);
+  assert.equal(seen.closed, true);
+});
+
+// The AI worker in a browser: Gemma 4 or no AI (no WebLLM fallback).
+async function worker({ f16 = true, load = async () => ({}), failed = [] } = {}) {
+  const source = (await readFile(new URL('../src/local-ai-worker.js', import.meta.url), 'utf8')).replace(/^import .*;\n/gm, '');
+  const sent = [], self = { postMessage: m => sent.push(m), location: { href: 'https://site.test/local-ai-worker.js' } };
+  runInNewContext(source, { self, URL, setTimeout, clearTimeout, navigator: { gpu: { requestAdapter: async () => ({ features: new Set(f16 ? ['shader-f16'] : []) }) } },
+    fetch: async () => new Response(JSON.stringify(manifest)), webCandidates, loadLitert: load, litertGenerate: async () => '慢一點',
+    aiErrorDetail, aiErrorCode, cleanAIText, normalizeContextWindow, generationOptions, trackWebGPU: () => ({ snapshot: null }), trackWebGPUCompletion: () => ({ flush() {}, snapshot: null }) });
+  await self.onmessage({ data: { type: 'load', contextWindow: 1024, webFailed: failed } });
+  return { self, sent };
+}
+
+test('browser with 16-bit WebGPU: Gemma 4 loads and answers', async () => {
+  const { self, sent } = await worker();
+  assert.equal(sent.find(m => m.type === 'model-info').size, 'Gemma 4 E2B');
+  assert.equal(sent.at(-1).type, 'ready');
+  await self.onmessage({ data: { type: 'ask', id: 3, kind: 'command', messages: [{ role: 'user', content: '太快了' }] } });
+  assert.equal(sent.find(m => m.type === 'reply').text, '慢一點');
+});
+
+test('browser without 16-bit WebGPU, or where Gemma 4 failed before: no AI, nothing downloaded', async () => {
+  let loads = 0;
+  const a = await worker({ f16: false, load: async () => { loads++; } });
+  assert.equal(a.sent.at(-1).code, 'GEMMA_NO_F16');
+  const b = await worker({ failed: ['gemma-4-e2b-web'], load: async () => { loads++; } });
+  assert.equal(b.sent.at(-1).code, 'GEMMA_FAILED_BEFORE');
+  assert.equal(loads, 0);
+});
+
+test('Gemma 4 failing to load is remembered and leaves no AI (no WebLLM)', async () => {
+  const { sent } = await worker({ load: async () => { throw new Error('Failed to allocate GPU buffer'); } });
+  assert.equal(sent.find(m => m.type === 'engine-failed').id, 'gemma-4-e2b-web');
+  assert.equal(sent.at(-1).type, 'error');
+  assert.ok(!sent.some(m => m.type === 'ready'));
+});

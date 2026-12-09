@@ -1,0 +1,68 @@
+{
+ "about": "Local AI: Gemma 4 E2B only; where it cannot run there is no AI (the fixed voice phrases still work). Apps (native LiteRT-LM) try each file's backends in order: the NPU file made for this chip (soc = Android Build.SOC_MODEL), then the CPU. The page in a browser uses the web file through LiteRT-LM.js on WebGPU. The template renders the page's chat messages for the model. Order logic: src/llm-choice.js.",
+ "native": [
+  {
+   "id": "gemma-4-e2b",
+   "label": "Gemma 4 E2B",
+   "minRamMB": 5000,
+   "template": {
+    "system": "<|turn>system\n{}<turn|>\n",
+    "user": "<|turn>user\n{}<turn|>\n",
+    "assistant": "<|turn>model\n{}<turn|>\n",
+    "generation": "<|turn>model\n"
+   },
+   "files": [
+    {
+     "file": "gemma-4-E2B-it_Google_Tensor_G5.litertlm",
+     "url": "https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/resolve/2e12bfd869b2962984f97a1f2a26807316d534cc/gemma-4-E2B-it_Google_Tensor_G5.litertlm",
+     "bytes": 3206299658,
+     "sha256": "72d056066f34362adcecf6b76995de67ad899f6f33dfe9079593c1acd2984191",
+     "backends": [
+      "npu"
+     ],
+     "soc": [
+      "Tensor G5"
+     ]
+    },
+    {
+     "file": "gemma-4-E2B-it_Google_Tensor_G6.litertlm",
+     "url": "https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/resolve/2e12bfd869b2962984f97a1f2a26807316d534cc/gemma-4-E2B-it_Google_Tensor_G6.litertlm",
+     "bytes": 3453960202,
+     "sha256": "d6cbe8d625f4965a8c32565f65ae774d19598d0d967a4c2101a7e04988daaf58",
+     "backends": [
+      "npu"
+     ],
+     "soc": [
+      "Tensor G6"
+     ]
+    },
+    {
+     "file": "gemma-4-E2B-it.litertlm",
+     "url": "https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/resolve/2e12bfd869b2962984f97a1f2a26807316d534cc/gemma-4-E2B-it.litertlm",
+     "bytes": 2588147712,
+     "sha256": "181938105e0eefd105961417e8da75903eacda102c4fce9ce90f50b97139a63c",
+     "backends": [
+      "cpu"
+     ]
+    }
+   ]
+  }
+ ],
+ "web": [
+  {
+   "id": "gemma-4-e2b-web",
+   "label": "Gemma 4 E2B",
+   "engine": "litert-lm",
+   "needs": [
+    "shader-f16"
+   ],
+   "file": "gemma-4-E2B-it-web.litertlm",
+   "url": "https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/resolve/2e12bfd869b2962984f97a1f2a26807316d534cc/gemma-4-E2B-it-web.litertlm",
+   "bytes": 2008432640,
+   "sha256": "3a08e8d94e23b814ae5414469c370c503813949acb8ceaa17e4ebf8a35af35b5",
+   "backends": [
+    "webgpu"
+   ]
+  }
+ ]
+}

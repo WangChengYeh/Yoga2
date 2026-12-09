@@ -24,16 +24,17 @@ import java.io.InputStream;
 import java.util.Collections;
 
 /**
- * Yoga2 for Android: the page, 3D coach, pose model and AI model all come from
- * the app (assets/web, the AI from the install-time asset pack), served on the
- * secure origin https://appassets.androidplatform.net. Full screen, camera and
- * voice on; every sentence goes to the AI (window.__yoga2AIControl).
+ * Yoga2 for Android: the page, 3D coach and pose model come from the app (assets/web),
+ * served on the secure origin https://appassets.androidplatform.net. The local AI runs
+ * in native code (NativeLLM, LiteRT-LM); its model is downloaded on first use (or put in
+ * the model folder by hand). Full screen, camera and voice on; every sentence goes to the
+ * AI (window.__yoga2AIControl).
  */
 public class MainActivity extends Activity {
     static final String ORIGIN = "https://appassets.androidplatform.net";
-    static final String AI_MODEL = "1.5B";
     private WebView webView;
     private SpeechBridge speech;
+    private NativeLLM llm;
     private PermissionRequest pendingMedia;
 
     @Override protected void onCreate(Bundle saved) {
@@ -79,9 +80,11 @@ public class MainActivity extends Activity {
 
         speech = new SpeechBridge(this, webView);
         webView.addJavascriptInterface(speech, "Yoga2SpeechNative");
-        String flags = "window.__yoga2AIControl=true;window.__yoga2AIModel='" + AI_MODEL + "';window.__yoga2LocalAI='./ai/';window.__yoga2App='android';";
+        llm = new NativeLLM(this, webView);
+        webView.addJavascriptInterface(llm, "Yoga2LLMNative");
+        String flags = "window.__yoga2AIControl=true;window.__yoga2App='android';";
         if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
-            WebViewCompat.addDocumentStartJavaScript(webView, flags + asset("speech-shim.js"), Collections.singleton(ORIGIN));
+            WebViewCompat.addDocumentStartJavaScript(webView, flags + asset("speech-shim.js") + asset("llm-shim.js"), Collections.singleton(ORIGIN));
         }
         if (!hasCamera() || !hasMicrophone()) requestPermissions(new String[]{Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO}, 2);
         webView.loadUrl(ORIGIN + "/" + (getIntent().getStringExtra("query") == null ? "" : getIntent().getStringExtra("query")));
@@ -111,5 +114,5 @@ public class MainActivity extends Activity {
     @Override public void onBackPressed() { if (webView.canGoBack()) webView.goBack(); else super.onBackPressed(); }
     @Override protected void onPause() { super.onPause(); webView.onPause(); }
     @Override protected void onResume() { super.onResume(); webView.onResume(); }
-    @Override protected void onDestroy() { speech.release(); webView.destroy(); super.onDestroy(); }
+    @Override protected void onDestroy() { speech.release(); llm.release(); webView.destroy(); super.onDestroy(); }
 }

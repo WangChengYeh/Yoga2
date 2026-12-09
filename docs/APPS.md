@@ -1,8 +1,29 @@
 # Yoga2 apps: Mac, Android, Windows
 
-Each app carries everything: the Yoga2 page, the 3D coach, the pose model, the
-WebLLM library and the AI model. It needs no download and works offline. Only
-the web version downloads the AI model (the first time).
+## The local AI: Gemma 4 E2B only (2026-12-10)
+
+- **One model, Gemma 4 E2B** (Google, Apache 2.0). Where it cannot run there is
+  **no AI**; the fixed voice phrases keep working. No Qwen, no smaller backup model.
+- The order of what to try is in one place: `src/llm-choice.js`, with the model
+  files (address, size, checksum, chat format) in `src/llm-models.json`.
+- **Web** (browser, `github.io`): Gemma 4 through LiteRT-LM.js (`@litert-lm/core`
+  0.20.1) on WebGPU, `src/litert-web.js`. It needs WebGPU with 16-bit math
+  (`shader-f16`); without it the page says so (`GEMMA_NO_F16`). The 2 GB model
+  downloads once into the browser's Cache API. A load failure is remembered
+  (`localStorage yoga2.llm.webFailed`) so it is not downloaded again
+  (`GEMMA_FAILED_BEFORE`).
+- **Apps** (being ported, web first): the AI runs in native code (LiteRT-LM) and
+  gives the page `window.__yoga2NativeLLM` (contract at the top of
+  `src/native-llm.js`). Order: **Gemma 4 on the NPU** (only with the NPU file made
+  for this chip, e.g. Tensor G5/G6), **then Gemma 4 on the CPU**. On the CPU the
+  fixed part of the command prompt is read once and kept.
+  - The app installs without the model, then downloads it on first use, after
+    asking (2.6 GB, Wi-Fi advised). A `.litertlm` put by hand in
+    `Android/data/<package>/files/models/` (adb push) is used first.
+  - Android is done (`NativeLLM.kt`, `llm-shim.js`; verified on a Pixel 4).
+    Mac, iPhone and Windows still carry their WebLLM model until they are ported.
+- Measured 2026-12-10 ([LiteRT-Mac-Test.md](LiteRT-Mac-Test.md)), 34 sentences:
+  Gemma 4 E2B right 31; Pixel 4 CPU 0.9 s a command, M1 CPU 0.4 s.
 
 All three apps behave the same:
 
@@ -14,23 +35,16 @@ All three apps behave the same:
 - **Every sentence goes to the AI** (`window.__yoga2AIControl`). The AI picks one
   app command from `AI_COMMANDS` (`src/voice-controls.js`) and the app runs it
   at once, or the AI answers.
-- If the AI cannot run on the device (no WebGPU, or a GPU without 16-bit math:
-  `GPU_NO_F16`), the app says so and the fixed voice phrases keep working.
 
 | | Mac | Android | Windows |
 |---|---|---|---|
-| Code | `mac/` (Swift, WKWebView) | `android/` (Java, WebView) | `windows/` (C#, WebView2) |
-| AI model inside | 3B | 1.5B | 1.5B |
+| Code | `mac/` (Swift, WKWebView) | `android/` (Java + Kotlin, WebView) | `windows/` (C#, WebView2) |
+| AI | WebLLM 3B inside (to be ported) | Gemma 4 E2B, native, downloaded on first use | WebLLM 1.5B inside (to be ported) |
 | Page served from | `http://127.0.0.1:47123` (in-app server) | `https://appassets.androidplatform.net` | `https://app.yoga2.local` |
-| Build | `mac/package.sh --model 3B` | `android/package.sh --model 1.5B` | GitHub Actions `windows.yml` (`windows/package.ps1`) |
-| Output | `.zip` 1.4 GB (app 1.7 GB) | `.aab` 759 MB (Play), `.apk` 908 MB | `.zip` 1.0 GB, `.msix` 0.88 GB (Store) |
+| Build | `mac/package.sh --model 3B` | `android/package.sh` | GitHub Actions `windows.yml` (`windows/package.ps1`) |
+| Output | `.zip` 1.4 GB (app 1.7 GB) | `.aab` 55 MB (Play), `.apk` 109 MB | `.zip` 1.0 GB, `.msix` 0.88 GB (Store) |
 | Self-test | `mac/test.sh --packed` | `android/test.sh` (phone or emulator) | in the GitHub build (`--self-test`) |
 | Minimum system | macOS 14 | Android 12 | Windows 10 2004 (x64) |
-
-Why these model sizes: Google Play lets install-time asset packs total 1 GB, so
-Android carries 1.5B (0.88 GB) in the `aipack` install-time pack. Windows uses
-the same size. Mac carries 3B, the most accurate (30 of 34 test sentences right,
-see [VOICE.md](VOICE.md)).
 
 ## Self-tests
 

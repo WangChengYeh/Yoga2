@@ -1,3 +1,0 @@
-// The AI model (assets/web/ai/), delivered with the app at install time (Play limit 1 GB).
-plugins { id 'com.android.asset-pack' }
-assetPack { packName = 'aipack'; dynamicDelivery { deliveryType = 'install-time' } }

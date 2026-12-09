@@ -5,6 +5,7 @@ import { trackWebGPU } from '../src/gpu-memory-tracker.js';
 import { normalizeContextWindow } from '../src/ai-context-settings.js';
 import {loadLocalModel,checkedShardResponse,LOCAL_AI_CONTEXT_WINDOW,aiModelId} from '../src/local-ai-model.js';
 import { aiErrorDetail, aiErrorCode, cleanAIText, aiFailureMessage } from '../src/ai-diagnostics.js';
+import { generationOptions } from '../src/native-llm.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {LocalCoachAI,localAIMessages} from '../src/local-ai.js';
@@ -22,7 +23,7 @@ test('unsupported GPU and missing adapter fall back without creating a worker',a
   for(const options of [{supported:false},{adapter:false}]){const h=harness(options);await h.ai.enable();assert.equal(h.ai.phase,'error');assert.equal(h.workers.length,0);assert.equal(h.ai.enabled,false);}
 });
 test('enable loads only 0.5B worker, reports progress, and accepts course-only messages',async()=>{
- const h=harness();await h.ai.enable();const w=h.workers[0];assert.deepEqual(w.messages,[{type:'load',size:'0.5B',half:true,contextWindow:1024}]);
+ const h=harness();await h.ai.enable();const w=h.workers[0];assert.deepEqual(w.messages,[{type:'load',webFailed:[],size:'0.5B',half:true,contextWindow:1024}]);
  w.onmessage({data:{type:'progress',progress:.5}});assert.match(h.states.at(-1).message,/50%/);h.ready();assert.equal(h.ai.ready,true);
  const promise=h.ai.ask('手臂應該放哪裡？',{time:20});const ask=w.messages.at(-1);assert.equal(h.ai.phase,'thinking');assert.equal(ask.messages.length,2);
  assert.match(ask.messages[1].content,/左右側伸展/);assert.doesNotMatch(JSON.stringify(ask),/rgba|landmarks|data:image/);
@@ -60,7 +61,7 @@ test('production worker initializes supported SDK/model then returns bounded tex
   const messages=[],reloads=[],requests=[];let fail=false;
   class Engine{constructor(options){this.options=options;this.chat={completions:{create:async request=>{requests.push(request);if(fail)throw Error('GPU lost');return {choices:[{message:{content:'自然呼吸。'}}]};}}};}async reload(...args){reloads.push(args);this.options.initProgressCallback({progress:1});}}
   const self={postMessage:m=>messages.push(m)};
-  runInNewContext(source.replace(/^import .*;\n/gm,'').replace("import('https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.89/+esm')",'loadSDK()'),{self,setTimeout,clearTimeout,navigator:{gpu:{requestAdapter:async()=>({features:new Set(half?['shader-f16']:[])})}},aiErrorDetail,aiErrorCode,cleanAIText,loadLocalModel,checkedShardResponse,LOCAL_AI_CONTEXT_WINDOW,aiModelId,normalizeContextWindow,trackWebGPU,trackWebGPUCompletion,loadSDK:async()=>({MLCEngine:Engine})});
+  runInNewContext(source.replace(/^import .*;\n/gm,'').replace('if(!data.local){','if(false){').replace("import('https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.89/+esm')",'loadSDK()'),{self,setTimeout,clearTimeout,navigator:{gpu:{requestAdapter:async()=>({features:new Set(half?['shader-f16']:[])})}},aiErrorDetail,aiErrorCode,cleanAIText,loadLocalModel,checkedShardResponse,LOCAL_AI_CONTEXT_WINDOW,aiModelId,normalizeContextWindow,trackWebGPU,trackWebGPUCompletion,generationOptions,loadSDK:async()=>({MLCEngine:Engine})});
   await self.onmessage({data:{type:'load',half,contextWindow}});assert.match(reloads[0][0],half?/q4f16_1/:/q4f32_1/);assert.equal(reloads[0][1].context_window_size,contextWindow);assert.equal(messages.find(m=>m.type==='model-info').contextWindow,contextWindow);assert.equal(messages.at(-1).type,'ready');
   await self.onmessage({data:{type:'ask',id:8,messages:localAIMessages('肩膀怎麼放？',{time:0})}});
   assert.equal(messages.at(-1).id,8);assert.equal(messages.at(-1).text,'自然呼吸。');assert.equal(requests[0].max_tokens,160);assert.equal(requests[0].stream,false);
@@ -99,12 +100,12 @@ test('load timeout covers GPU check itself, preserves last stage and prevents la
 
 test('worker separately diagnoses GPU availability, SDK import failure and model allocation failure',async()=>{
  const {readFile}=await import('node:fs/promises');const {runInNewContext}=await import('node:vm');
- const source=(await readFile(new URL('../src/local-ai-worker.js',import.meta.url),'utf8')).replace(/^import .*;\n/gm,'').replace("import('https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.89/+esm')",'loadSDK()');
+ const source=(await readFile(new URL('../src/local-ai-worker.js',import.meta.url),'utf8')).replace(/^import .*;\n/gm,'').replace('if(!data.local){','if(false){').replace("import('https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.89/+esm')",'loadSDK()');
  for(const scenario of ['no-api','null-adapter','sdk','memory','download']){
   const sent=[],self={postMessage:m=>sent.push(m)};
   const navigator=scenario==='no-api'?{}:{gpu:{requestAdapter:async()=>scenario==='null-adapter'?null:{features:new Set(['shader-f16'])}}};
   class Engine{constructor(){ }async reload(){if(scenario==='download'){await globalFetch('https://models.test/weights.bin?token=secret');throw Error('Failed download HTTP 403');}throw Object.assign(new Error('Failed to allocate GPU buffer'),{name:'GPUOutOfMemoryError'});}}
-  let globalFetch;const context={self,navigator,URL,setTimeout,clearTimeout,aiErrorDetail,aiErrorCode,cleanAIText,loadLocalModel,checkedShardResponse,LOCAL_AI_CONTEXT_WINDOW,aiModelId,normalizeContextWindow,trackWebGPU,trackWebGPUCompletion,loadSDK:async()=>{if(scenario==='sdk')throw new TypeError('Failed to fetch dynamically imported module');return {MLCEngine:Engine};},fetch:async()=>({ok:false,status:403})};
+  let globalFetch;const context={self,navigator,URL,setTimeout,clearTimeout,aiErrorDetail,aiErrorCode,cleanAIText,loadLocalModel,checkedShardResponse,LOCAL_AI_CONTEXT_WINDOW,aiModelId,normalizeContextWindow,trackWebGPU,trackWebGPUCompletion,generationOptions,loadSDK:async()=>{if(scenario==='sdk')throw new TypeError('Failed to fetch dynamically imported module');return {MLCEngine:Engine};},fetch:async()=>({ok:false,status:403})};
   runInNewContext(source,context);globalFetch=context.fetch;
   await self.onmessage({data:{type:'load',half:true}});const error=sent.at(-1);
   assert.equal(error.type,'error');assert.equal(error.code,({'no-api':'WORKER_GPU_UNAVAILABLE','null-adapter':'WORKER_GPU_ADAPTER_NULL',sdk:'SDK_LOAD_ERROR',memory:'GPU_MEMORY_ERROR',download:'RESOURCE_LOAD_ERROR'})[scenario]);
@@ -167,7 +168,7 @@ test('worker serializes overlapping inference and ignores cancelled replies',asy
  const {readFile}=await import('node:fs/promises');
  const {runInNewContext}=await import('node:vm');
  const source=(await readFile(new URL('../src/local-ai-worker.js',import.meta.url),'utf8'))
-   .replace(/^import .*;\n/gm,'')
+   .replace(/^import .*;\n/gm,'').replace('if(!data.local){','if(false){')
    .replace("import('https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.89/+esm')",'loadSDK()');
  const sent=[],requests=[];let resolveFirst,active=0,peak=0,interrupts=0;
  class Engine{
@@ -176,7 +177,7 @@ test('worker serializes overlapping inference and ignores cancelled replies',asy
   interruptGenerate(){interrupts++;}
  }
  const self={postMessage:m=>sent.push(m)};
- runInNewContext(source,{self,URL,setTimeout,clearTimeout,navigator:{gpu:{requestAdapter:async()=>({features:new Set(['shader-f16'])})}},aiErrorDetail,aiErrorCode,cleanAIText,loadLocalModel,checkedShardResponse,LOCAL_AI_CONTEXT_WINDOW,aiModelId,normalizeContextWindow,trackWebGPU,trackWebGPUCompletion,loadSDK:async()=>({MLCEngine:Engine})});
+ runInNewContext(source,{self,URL,setTimeout,clearTimeout,navigator:{gpu:{requestAdapter:async()=>({features:new Set(['shader-f16'])})}},aiErrorDetail,aiErrorCode,cleanAIText,loadLocalModel,checkedShardResponse,LOCAL_AI_CONTEXT_WINDOW,aiModelId,normalizeContextWindow,trackWebGPU,trackWebGPUCompletion,generationOptions,loadSDK:async()=>({MLCEngine:Engine})});
  await self.onmessage({data:{type:'load'}});
  const first=self.onmessage({data:{type:'ask',id:1,kind:'guidance',messages:[]}});
  await Promise.resolve();await Promise.resolve();
@@ -192,7 +193,7 @@ test('worker skips a queued request cancelled before it starts',async()=>{
  const {readFile}=await import('node:fs/promises');
  const {runInNewContext}=await import('node:vm');
  const source=(await readFile(new URL('../src/local-ai-worker.js',import.meta.url),'utf8'))
-   .replace(/^import .*;\n/gm,'')
+   .replace(/^import .*;\n/gm,'').replace('if(!data.local){','if(false){')
    .replace("import('https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.89/+esm')",'loadSDK()');
  const sent=[];let release,calls=0;
  class Engine{
@@ -201,7 +202,7 @@ test('worker skips a queued request cancelled before it starts',async()=>{
   interruptGenerate(){}
  }
  const self={postMessage:m=>sent.push(m)};
- runInNewContext(source,{self,URL,setTimeout,clearTimeout,navigator:{gpu:{requestAdapter:async()=>({features:new Set(['shader-f16'])})}},aiErrorDetail,aiErrorCode,cleanAIText,loadLocalModel,checkedShardResponse,LOCAL_AI_CONTEXT_WINDOW,aiModelId,normalizeContextWindow,trackWebGPU,trackWebGPUCompletion,loadSDK:async()=>({MLCEngine:Engine})});
+ runInNewContext(source,{self,URL,setTimeout,clearTimeout,navigator:{gpu:{requestAdapter:async()=>({features:new Set(['shader-f16'])})}},aiErrorDetail,aiErrorCode,cleanAIText,loadLocalModel,checkedShardResponse,LOCAL_AI_CONTEXT_WINDOW,aiModelId,normalizeContextWindow,trackWebGPU,trackWebGPUCompletion,generationOptions,loadSDK:async()=>({MLCEngine:Engine})});
  await self.onmessage({data:{type:'load'}});
  const first=self.onmessage({data:{type:'ask',id:1,messages:[]}});
  await Promise.resolve();await Promise.resolve();
@@ -258,10 +259,10 @@ test('response deadline includes queue wait, cancels unsent job and preserves wo
  const scheduler=new WorkloadScheduler(),h=harness({scheduler});await h.ai.enable();h.ready();const release=await scheduler.acquire('vision-frame');const p=h.ai.ask('hello',{time:0});assert.equal(scheduler.diagnostics.queued.length,1);h.timers.get(8000)();assert.equal(await p,null);await Promise.resolve();assert.equal(h.ai.diagnostics.response.outcome,'deadline');assert.equal(scheduler.diagnostics.queued.length,0);assert.equal(h.workers[0].messages.filter(m=>m.type==='ask'||m.type==='cancel-reply').length,0);assert.equal(h.ai.ready,true);release();h.ai.disable();assert.equal(h.timers.size,0);
 });
 test('deadline resolves fallback but holds active lane until native completion acknowledgement',async()=>{
- const scheduler=new WorkloadScheduler(),h=harness({scheduler});await h.ai.enable();h.ready();const p=h.ai.ask('hello',{time:0});await Promise.resolve();const w=h.workers[0],id=w.messages.at(-1).id;h.timers.get(8000)();assert.equal(await p,null);assert.equal(scheduler.diagnostics.active.kind,'ai-inference');assert.equal(h.timers.has(5000),true);let admitted=false;const next=scheduler.acquire('vision-frame').then(r=>{admitted=true;return r;});await Promise.resolve();assert.equal(admitted,false);w.onmessage({data:{type:'reply',id,text:'late'}});assert.equal(h.ai.diagnostics.response.outcome,'deadline');w.onmessage({data:{type:'inference-done',id}});const release=await next;assert.equal(h.timers.has(5000),false);release();h.ai.disable();
+ const scheduler=new WorkloadScheduler(),h=harness({scheduler});await h.ai.enable();h.ready();const p=h.ai.ask('hello',{time:0});await Promise.resolve();const w=h.workers[0],id=w.messages.at(-1).id;h.timers.get(8000)();assert.equal(await p,null);assert.equal(scheduler.diagnostics.active.kind,'ai-inference');assert.equal(h.timers.has(45000),true);let admitted=false;const next=scheduler.acquire('vision-frame').then(r=>{admitted=true;return r;});await Promise.resolve();assert.equal(admitted,false);w.onmessage({data:{type:'reply',id,text:'late'}});assert.equal(h.ai.diagnostics.response.outcome,'deadline');w.onmessage({data:{type:'inference-done',id}});const release=await next;assert.equal(h.timers.has(45000),false);release();h.ai.disable();
 });
 test('native cancellation that never acknowledges terminates worker before releasing lane',async()=>{
- const scheduler=new WorkloadScheduler(),h=harness({scheduler,responseDeadlineMs:3000});await h.ai.enable();h.ready();const p=h.ai.ask('hello',{time:0});await Promise.resolve();h.timers.get(3000)();await p;assert.equal(scheduler.diagnostics.active.kind,'ai-inference');h.timers.get(5000)();assert.equal(h.workers[0].terminated,true);assert.equal(scheduler.diagnostics.active,null);assert.equal(h.ai.diagnostics.failure.code,'INFERENCE_CANCEL_TIMEOUT');assert.equal(h.timers.size,0);
+ const scheduler=new WorkloadScheduler(),h=harness({scheduler,responseDeadlineMs:3000});await h.ai.enable();h.ready();const p=h.ai.ask('hello',{time:0});await Promise.resolve();h.timers.get(3000)();await p;assert.equal(scheduler.diagnostics.active.kind,'ai-inference');h.timers.get(45000)();assert.equal(h.workers[0].terminated,true);assert.equal(scheduler.diagnostics.active,null);assert.equal(h.ai.diagnostics.failure.code,'INFERENCE_CANCEL_TIMEOUT');assert.equal(h.timers.size,0);
 });
 test('successful replies clear deadline, use fresh context after admission, and future limits are configurable',async()=>{
  const scheduler=new WorkloadScheduler(),h=harness({scheduler});await h.ai.enable();h.ready();const release=await scheduler.acquire('vision-frame');let refreshed=0;const p=h.ai.ask('hello',{time:0},null,()=>{refreshed++;return null;});h.ai.setResponseDeadline(15000);assert.equal(h.timers.has(8000),true);assert.equal(refreshed,0);release();await Promise.resolve();assert.equal(refreshed,1);const w=h.workers[0],id=w.messages.at(-1).id;w.onmessage({data:{type:'inference-done',id}});w.onmessage({data:{type:'reply',id,text:'hello'}});assert.equal(await p,'hello');assert.equal(h.timers.size,0);const next=h.ai.ask('next',{time:0});assert.equal(h.timers.has(15000),true);h.ai.disable();await next;assert.equal(h.timers.size,0);
@@ -291,4 +292,16 @@ test('apps carry only the f16 model: a GPU without shader-f16 says so and starts
   delete globalThis.__yoga2LocalAI;const web=harness();web.ai.gpu={async requestAdapter(){return {features:new Set()};}};await web.ai.enable();
   assert.equal(web.workers.length,1);assert.equal(web.workers[0].messages[0].half,false);web.ai.disable();
  }finally{delete globalThis.__yoga2LocalAI;}
+});
+test('apps with the f32 model build run it on a GPU without shader-f16',async()=>{
+ globalThis.__yoga2LocalAI='https://app.test/ai/';const realFetch=globalThis.fetch;
+ globalThis.fetch=async url=>({ok:true,json:async()=>({modelId:'Qwen2.5-1.5B-Instruct-q4f32_1-MLC'})});
+ try{
+  const h=harness();h.ai.gpu={async requestAdapter(){return {features:new Set()};}};await h.ai.enable();
+  assert.equal(h.workers.length,1);assert.equal(h.workers[0].messages[0].half,false);h.ai.disable();
+  const f16=harness();await f16.ai.enable();assert.equal(f16.workers[0].messages[0].half,false,'packed f32 is used even when f16 works');f16.ai.disable();
+ }finally{globalThis.fetch=realFetch;delete globalThis.__yoga2LocalAI;}
+});
+test('a cancel gets the full 45 s generation limit to settle (prefill on a slow phone cannot be interrupted)',async()=>{
+ const h=harness();await h.ai.enable();h.ready();assert.equal(h.ai.cancelDeadlineMs(),45000);h.ai.disable();
 });

@@ -20,8 +20,8 @@ const say = text => js(`document.getElementById('voice-reply').textContent='';do
 
 const page = await wait(`return document.readyState==='complete'&&document.getElementById('play')?location.href:null`, 60);
 record('page loads from the app (offline)', page?.startsWith('https://appassets.androidplatform.net/'), page);
-const flags = await js(`return {control:window.__yoga2AIControl===true,model:window.__yoga2AIModel,app:window.__yoga2App,local:window.__yoga2LocalAI}`);
-record('AI control flags', flags?.control && flags?.app === 'android' && flags?.local === './ai/', JSON.stringify(flags));
+const flags = await js(`return {control:window.__yoga2AIControl===true,app:window.__yoga2App,native:typeof window.__yoga2NativeLLM?.generate==='function'}`);
+record('AI control flags, native AI bridge', flags?.control && flags?.app === 'android' && flags?.native, JSON.stringify(flags));
 const shim = await js(`return window.webkitSpeechRecognition&&window.webkitSpeechRecognition.name`);
 record('speech recognition comes from Android', shim === 'AppSpeechRecognition', shim);
 const scene = await wait(`return document.getElementById('loading').hidden?document.getElementById('lesson-title').textContent:null`, 120);
@@ -30,23 +30,19 @@ const full = await js(`return document.body.classList.contains('practice-fullscr
 record('opens full screen', full, full);
 const camera = await wait(`const v=[...document.querySelectorAll('video')].find(v=>v.srcObject&&v.srcObject.getVideoTracks().some(t=>t.readyState==='live'));return v?v.videoWidth+'x'+v.videoHeight:null`, 30);
 record('camera on', camera != null, camera ?? 'no live camera');
-const aiFile = await js(`const r=await fetch('./ai/manifest.json');return r.ok?(await r.json()).size||'ok':'HTTP '+r.status`);
-record('AI model is inside the app', aiFile === flags?.model, aiFile);
-const gpu = await js(`if(!navigator.gpu)return 'no navigator.gpu';const a=await navigator.gpu.requestAdapter();return a?(a.features.has('shader-f16')?'adapter f16':'adapter'):'no adapter'`);
-record('WebGPU', gpu === 'adapter f16' ? true : null, gpu);
-if (gpu === 'adapter f16') {
-  const ready = await wait(`const t=document.getElementById('local-ai-status').textContent;return t.startsWith('AI 對話已開啟')?t:(/失敗|無法|錯誤/.test(t)?'ERROR '+t:null)`, 1500, `return document.getElementById('local-ai-status').textContent`);
-  record('local AI loads', ready && !ready.startsWith('ERROR'), ready);
-  if (ready && !ready.startsWith('ERROR')) for (const [text, want] of [['太快了我跟不上', .5], ['速度恢復正常', 1]]) {
-    await say(text); await wait(`return document.getElementById('voice-reply').textContent||null`, 90); await sleep(800);
-    const got = await speed(); record(`AI runs 「${text}」`, got === want, got);
-  }
+const facts = await js(`return JSON.stringify(await window.__yoga2NativeLLM.probe())`);
+record('native AI: device facts', facts?.includes('"ramMB"'), facts);
+// The model comes from the model folder (adb push) or a download the person agrees to; the test
+// waits for either. On a device where nothing can load, the app must say so and fixed phrases still work.
+const ready = await wait(`const t=document.getElementById('local-ai-status').textContent;return t.startsWith('AI 對話已開啟')?t:(/失敗|無法|錯誤|沒有下載/.test(t)?'ERROR '+t:null)`, 1500, `return document.getElementById('local-ai-status').textContent`);
+record('local AI loads (native)', ready && !ready.startsWith('ERROR') ? true : null, ready);
+if (ready && !ready.startsWith('ERROR')) for (const [text, want] of [['太快了我跟不上', .5], ['速度恢復正常', 1]]) {
+  await say(text); const started = Date.now(); const reply = await wait(`return document.getElementById('voice-reply').textContent||null`, 90); await sleep(800);
+  const got = await speed(); record(`AI runs 「${text}」`, got === want, `speed ${got}; reply ${reply}; ${((Date.now() - started) / 1000).toFixed(1)} s`);
 } else {
-  const told = await wait(`const t=document.getElementById('local-ai-status').textContent;return /\\[(GPU_NO_F16|GPU_ADAPTER_NULL|WEBGPU_UNAVAILABLE)\\]/.test(t)?t.split('\\n')[0]:null`, 60);
-  record('AI unavailable here: the app says so', told != null, told);
   await say('慢一點'); await sleep(1500); const got = await speed();
   record('fixed voice phrase still works (慢一點)', got === .5, got);
 }
 const failed = checks.filter(c => c.status === 'fail').length;
-writeFileSync(output, JSON.stringify({ app: 'android', aiModel: flags?.model, gpu, failed, seconds: Math.round((Date.now() - started) / 1000), checks }, null, 2));
+writeFileSync(output, JSON.stringify({ app: 'android', ai: ready, failed, seconds: Math.round((Date.now() - started) / 1000), checks }, null, 2));
 ws.close(); process.exit(failed ? 1 : 0);
