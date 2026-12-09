@@ -349,3 +349,22 @@ test('low GPU budget preserves deterministic correction and user question routin
   h.panel.refreshHints();assert.equal(h.panel.diagnostics.kind,'correction');assert.equal(h.panel.diagnostics.hintSpeech.policy.cooldownMs,80000);assert.equal(asks,0);ask(h,'如何呼吸？');await new Promise(r=>setImmediate(r));assert.equal(asks,1);assert.equal(h.spoken.at(-1).text,'保持自然呼吸。');
  }finally{h.close();}
 });
+test('free speech: the AI picks a command, the app runs it; chat still gets an AI answer',async()=>{
+ const asked=[],commands=[];const ai={phase:'ready',ready:true,diagnostics:{},disable(){},cancelReply(){},
+  command:text=>{commands.push(text);return Promise.resolve(text.includes('吃不消')?'慢一點':null);},ask:text=>{asked.push(text);return Promise.resolve('聊天回答');}};
+ const h=harness(()=>ai);try{
+  h.state.speed=1;h.element('voice-input').value='這速度我有點吃不消';h.element('voice-form').listeners.submit({preventDefault(){}});
+  await new Promise(r=>setTimeout(r,0));await new Promise(r=>setTimeout(r,0));
+  assert.equal(h.state.speed,1);assert.match(h.spoken.at(-1).text,/你是要「慢一點」嗎/);assert.deepEqual(asked,[]);
+  h.element('voice-input').value='對';h.element('voice-form').listeners.submit({preventDefault(){}});
+  assert.equal(h.state.speed,.5);assert.match(h.spoken.at(-1).text,/慢動作兩倍/);assert.equal(h.element('voice-transcript').textContent,'對 → 慢一點');
+  h.element('voice-input').value='今天天氣真好';h.element('voice-form').listeners.submit({preventDefault(){}});
+  await new Promise(r=>setTimeout(r,0));await new Promise(r=>setTimeout(r,0));
+  assert.deepEqual(asked,['今天天氣真好']);assert.equal(h.state.speed,.5);
+  // A yes long after, or to nothing, does nothing.
+  h.element('voice-input').value='對';h.element('voice-form').listeners.submit({preventDefault(){}});assert.equal(h.state.speed,.5);
+  // Fixed phrases never wait for the AI.
+  h.element('voice-input').value='慢一點';h.element('voice-form').listeners.submit({preventDefault(){}});
+  assert.equal(h.state.speed,.25);assert.deepEqual(commands,['這速度我有點吃不消','今天天氣真好']);
+ }finally{h.close();}
+});

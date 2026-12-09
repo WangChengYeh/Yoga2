@@ -64,3 +64,30 @@ test('course commands: speed, restart, lessons, courses, views, listening', () =
   assert.equal(h.run('你會什麼'), HELP_TEXT);
   const waiting = harness({ ready: false }); assert.match(waiting.run('慢兩倍'), /還沒載入/);
 });
+
+import { AI_COMMANDS, aiCommandMessages, aiCommandPhrase } from '../src/voice-controls.js';
+test('every AI command code runs through the same spoken rules', () => {
+  for (const [code, phrase] of AI_COMMANDS) {
+    assert.ok(classifyUtterance(phrase) !== 'unknown' || classifyControl(phrase), `${code} → ${phrase}`);
+    assert.equal(aiCommandPhrase(code), phrase);
+  }
+  const prompt = aiCommandMessages('太快了我跟不上');
+  assert.match(prompt[0].content, /慢一點：/); assert.match(prompt[0].content, /「無」/); assert.equal(prompt.at(-1).content, '太快了我跟不上');
+});
+test('the AI answer is used only when it is one known code', () => {
+  assert.equal(aiCommandPhrase(' slower\n'), '慢一點');
+  assert.equal(aiCommandPhrase('暫停：暫停（休息）'), '暫停');
+  assert.equal(aiCommandPhrase('「全螢幕」'), '全螢幕');
+  assert.equal(aiCommandPhrase('無'), null);
+  assert.equal(aiCommandPhrase('再次'), null);
+  assert.equal(aiCommandPhrase('delete_everything'), null);
+  assert.equal(aiCommandPhrase(''), null);
+});
+
+import { isYes } from '../src/voice-controls.js';
+test('everyday sentences map by rule, without the AI', () => {
+  for (const [text, intent] of [['太快了我跟不上', 'slow'], ['我累了想休息一下', 'pause'], ['我膝蓋有點痛', 'pause'], ['剛剛那個沒看清楚', 'repeat']]) assert.equal(classifyUtterance(text), intent, text);
+  for (const [text, op] of [['動作可以快一點嗎', 'speed'], ['速度正常就好', 'speed'], ['這個動作我不想做', 'lesson'], ['畫面太小了', 'toggle'], ['教練先不要講話', 'click']]) assert.equal(classifyControl(text)?.op, op, text);
+  assert.equal(classifyControl('速度正常就好').speed, 1);
+  assert.ok(isYes('對') && isYes('好的') && isYes('對啊') && !isYes('不要') && !isYes('對不起'));
+});

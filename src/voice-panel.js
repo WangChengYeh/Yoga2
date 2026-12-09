@@ -5,7 +5,7 @@ import { LocalCoachAI } from './local-ai.js?v=0.11.1';
 import { CourseNarrator } from './guidance.js?v=0.11.1';
 import { VoiceSession } from './voice-session.js?v=0.11.1';
 import { respondToUtterance } from './voice-intents.js?v=0.11.1';
-import { classifyControl, runControl } from './voice-controls.js?v=0.11.1';
+import { classifyControl, runControl, isYes } from './voice-controls.js?v=0.11.1';
 import { createMouthMotion, mouthAmount } from './mouth.js?v=0.11.1';
 
 export function setupVoicePanel({ getState, dispatch, getPose, getHint=()=>null,getBudget=()=>({optionalLLM:true,cooldownScale:1}),publishHint=()=>false, getContext=()=>null, scheduler=null, onGPUCompletion=()=>{}, responseDeadlineMs=8000, onMemoryEvent=()=>{}, createAI=options=>new LocalCoachAI(options), onMediaState=()=>{},onRuntime=()=>{} }) {
@@ -13,7 +13,7 @@ export function setupVoicePanel({ getState, dispatch, getPose, getHint=()=>null,
   const preference=contextPreference();$('ai-context-window').value=String(preference.value);
   $('ai-context-status').textContent=`已選擇 ${contextLabel(preference.value)}，等待載入。`;
   const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
-  let speaking=false, mouth, speechStart=0,answering=false,narrator,conversation=null,managedPlayback=false,hintSpeech,voicePhase='off',audioBlocked=false;
+  let aiSuggestion=null,speaking=false, mouth, speechStart=0,answering=false,narrator,conversation=null,managedPlayback=false,hintSpeech,voicePhase='off',audioBlocked=false;
   const guidanceToggle=$('guidance-toggle'),guidanceStatus=$('guidance-status');
   const aiStatus=$('local-ai-status');
   let welcomeAttempted=false,welcomeDelivered=false,welcomeCompleted=false,welcomeEngaged=false,welcomePreparing=false,welcomeSerial=0,welcomeTextReady='';
@@ -63,26 +63,27 @@ export function setupVoicePanel({ getState, dispatch, getPose, getHint=()=>null,
     onText:(text)=>{
       $('voice-transcript').textContent=text;
       answering=true;
-      try{const response=respondToUtterance(text,{state:getState(),pose:conversation?.pose||getPose(),now:performance.now()});
-      if(response.intent==='pause'&&conversation)conversation.resume=false;
-      // Anything on screen used while practising can also be said (voice-controls.js).
-      const command=response.intent==='unknown'?classifyControl(text):null;
-      if(command){
-        if(command.op==='restart'&&conversation)conversation.resume=true;
-        return runControl(command,{document,getState,dispatch:action=>{conversationDispatch(action);if(action.type==='restart')conversationDispatch({type:'pause'});},
-          listenOff:()=>{welcomeEngaged=true;session.disableListening();}})||'好。';
-      }
-      if(response.action){
-        if(['play','repeat','restart'].includes(response.action.type)){
-          if(conversation)conversation.resume=true;
-          if(response.action.type!=='play'){conversationDispatch(response.action);conversationDispatch({type:'pause'});}
-        }else conversationDispatch(response.action);
-      }
-      if(['unknown','how','tips','hello','pose'].includes(response.intent)&&ai.ready&&typeof ai.ask==='function'){
-        return ai.ask(text,getState(),currentContext(),currentContext).then(reply=>reply||response.reply);
-      }
-      if(response.intent==='unknown'&&!ai.ready)return ['off','error'].includes(ai.phase)?'我在這裡。目前可以陪你練習這三個動作，也可以問我動作要領；完整對話暫時還沒準備好。':'我還在準備，先慢慢來。你可以先問今天的動作，準備好時再說開始。';
-      return response.reply;}finally{answering=false;}
+      try{
+        // A yes to the AI's "你是要「…」嗎？" within 15 s runs that command.
+        const suggested=aiSuggestion&&performance.now()<aiSuggestion.until?aiSuggestion.phrase:null;aiSuggestion=null;
+        if(suggested&&isYes(text)){const confirmed=runRules(suggested);if(confirmed.done){$('voice-transcript').textContent=`${text} → ${suggested}`;onRuntime('voice-ai-command',{phase:'confirmed',code:suggested});return confirmed.reply;}}
+        const ruled=runRules(text);
+        if(ruled.done)return ruled.reply;
+        if(!ai.ready||typeof ai.ask!=='function'){
+          if(ruled.intent==='unknown')return ['off','error'].includes(ai.phase)?'我在這裡。目前可以陪你練習這三個動作，也可以問我動作要領；完整對話暫時還沒準備好。':'我還在準備，先慢慢來。你可以先問今天的動作，準備好時再說開始。';
+          return ruled.reply;
+        }
+        const ask=()=>ai.ask(text,getState(),currentContext(),currentContext).then(reply=>reply||ruled.reply);
+        if(ruled.intent!=='unknown'||typeof ai.command!=='function'||String(text).length>40||isYes(text))return ask();
+        // The AI may map free speech to one app command. The phone-sized model is
+        // often wrong, so it asks first; a yes runs the command through the same rules.
+        return ai.command(text).then(phrase=>{
+          if(!phrase)return ask();
+          aiSuggestion={phrase,until:performance.now()+15000};onRuntime('voice-ai-command',{phase:'suggested',code:phrase});
+          $('voice-transcript').textContent=`${text} → ${phrase}？`;
+          return `你是要「${phrase}」嗎？說「對」就照做。`;
+        });
+      }finally{answering=false;}
     },
     onReply:(text,kind)=>{$('voice-reply').textContent=text;if(kind==='guidance'||kind==='correction')guidanceStatus.textContent=`${guidanceSource==='AI'?'AI 教練 · ':''}${text}`;},
     onSpeechError:kind=>{if(kind==='correction')hintSpeech?.speechEnded(true);if(kind==='guidance'){narrator?.suspend();guidanceStatus.textContent='先保留帶練文字；點「重試聲音」重播這句。';}},
@@ -96,6 +97,25 @@ export function setupVoicePanel({ getState, dispatch, getPose, getHint=()=>null,
     },
     onSpeaking:(value)=>{if(value&&session.speechKind==='correction')hintSpeech?.speechStarted();if(value&&session.speechKind==='welcome')welcomeDelivered=true;speaking=value;speechStart=performance.now()/1000;if(!value)mouth?.setAmount(0);},
   });
+  // Fixed phrases and on-screen controls. done=false: the AI coach should answer.
+  function runRules(text){
+    const response=respondToUtterance(text,{state:getState(),pose:conversation?.pose||getPose(),now:performance.now()});
+    if(response.intent==='pause'&&conversation)conversation.resume=false;
+    // Anything on screen used while practising can also be said (voice-controls.js).
+    const command=response.intent==='unknown'?classifyControl(text):null;
+    if(command){
+      if(command.op==='restart'&&conversation)conversation.resume=true;
+      return {done:true,reply:runControl(command,{document,getState,dispatch:action=>{conversationDispatch(action);if(action.type==='restart')conversationDispatch({type:'pause'});},
+        listenOff:()=>{welcomeEngaged=true;session.disableListening();}})||'好。'};
+    }
+    if(response.action){
+      if(['play','repeat','restart'].includes(response.action.type)){
+        if(conversation)conversation.resume=true;
+        if(response.action.type!=='play'){conversationDispatch(response.action);conversationDispatch({type:'pause'});}
+      }else conversationDispatch(response.action);
+    }
+    return {done:!['unknown','how','tips','hello','pose'].includes(response.intent),intent:response.intent,reply:response.reply};
+  }
   function audioDiagnostic(){return {version:APP_VERSION,userAgent:window.navigator?.userAgent||globalThis.navigator?.userAgent||'unavailable',lastAudioError:session.lastAudioError||null,lastRecognitionError:session.lastRecognitionError||null,microphone:session.microphoneDiagnostics,blocked:audioBlocked,needsGesture:Boolean(session.audioNeedsGesture),engine:session.lastAudioSnapshot||null,events:session.audioEvents||[]};}
   $('audio-copy').addEventListener('click',async()=>{
     const text=JSON.stringify(audioDiagnostic(),null,2);$('audio-diagnostic').textContent=text;

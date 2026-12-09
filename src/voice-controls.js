@@ -62,6 +62,14 @@ export function classifyControl(raw) {
   const course = text.match(/^(?:切換到|切换到|換到|换到|改成|上|開始|开始|去|到|選|选)?(?:基本)?課程([一二12])$|^(?:切換到|切换到|換到|换到|改成|上|開始|开始|去|到|選|选)?(?:基本)?课程([一二12])$/);
   if (course) return { op: 'course', id: COURSES[ORDINAL[course[1] || course[2]]]?.id };
   for (const [index, lesson] of LESSONS.entries()) if (whole(text, `(?:跳到|做|練|练|去|到)?${lesson.name}`)) return { op: 'lesson', index };
+  // Everyday ways of saying a command, anywhere in a short sentence.
+  if (text.length <= 20) {
+    if (/太慢|快一點|快一点|快點|快点/.test(text)) return { op: 'speed', speed: 1.5, label: '一點五倍速' };
+    if (/速度正常|正常速度|原本的速度|原來的速度|原来的速度/.test(text)) return { op: 'speed', speed: 1, label: '一倍速' };
+    if (/不想做|跳過|跳过|換下一個|换下一个/.test(text)) return { op: 'lesson', step: 1 };
+    if (/畫面太小|画面太小|看不清楚畫面|看不清楚画面|放大畫面|放大画面/.test(text)) return { op: 'toggle', id: 'fullscreen-toggle', kind: 'pressed', value: true, label: '全螢幕' };
+    if (/不要講話|不要讲话|不要說話|不要说话|別講了|别讲了|太吵/.test(text)) return { op: 'click', id: 'voice-stop', reply: '好，先安靜，帶練語音已關閉。' };
+  }
   return null;
 }
 
@@ -113,3 +121,56 @@ export function runControl(command, { document: doc, dispatch, getState, navigat
   }
   return null;
 }
+
+// For the AI coach: when the fixed phrases above do not match, the local model
+// may turn free speech ("太快了我跟不上") into one of these codes. Each code is
+// run as its plain phrase through the same rules, so the AI can only do what a
+// spoken command can do. Codes are plain words a 0.5B model copies reliably.
+export const AI_COMMANDS = Object.freeze([
+  ['slower', '慢一點', '放慢速度（太快、跟不上、慢慢來）'],
+  ['faster', '快一點', '加快速度（太慢、快一點）'],
+  ['normal', '一倍速', '恢復正常速度'],
+  ['pause', '暫停', '暫停（休息、等一下、累了、喝水）'],
+  ['resume', '繼續', '繼續或開始帶練（好了、可以了、來吧）'],
+  ['repeat', '再一次', '這個動作再做一次（沒看清楚、再來）'],
+  ['restart', '從頭開始', '整堂課從頭開始'],
+  ['next', '跳到下一個', '跳到下一個動作（跳過、這個不做）'],
+  ['previous', '上一個動作', '回到上一個動作'],
+  ['camera_on', '打開相機', '打開相機（看我、幫我看姿勢）'],
+  ['camera_off', '關閉相機', '關閉相機'],
+  ['fullscreen', '全螢幕', '畫面放大、全螢幕'],
+  ['exit_fullscreen', '離開全螢幕', '離開全螢幕、畫面縮小'],
+  ['view_front', '看正面', '從正面看教練'],
+  ['view_side', '看側面', '從側面看教練'],
+  ['view_back', '看背面', '從背面看教練'],
+  ['coach_skeleton_on', '打開教練骨架', '顯示教練的骨架線'],
+  ['coach_skeleton_off', '關閉教練骨架', '不顯示教練的骨架線'],
+  ['student_only', '只看學員', '只看自己、教練不要出現'],
+  ['show_coach', '顯示教練', '教練和學員都顯示'],
+  ['quiet', '停止語音', '教練不要說話、安靜'],
+  ['calibrate', '校正站姿', '重新校正站的位置'],
+  ['course_1', '基本課程一', '換到基本課程一'],
+  ['course_2', '基本課程二', '換到基本課程二'],
+  ['help', '你會什麼', '問可以說哪些指令'],
+]);
+const AI_PHRASE = Object.fromEntries(AI_COMMANDS.map(([code, phrase]) => [code, phrase]));
+const SHOTS = [['太快了', '慢一點'], ['我想喝水', '暫停'], ['再做一次', '再一次'], ['這個好難不想做', '跳到下一個'], ['你好嗎', '無'], ['手臂要舉多高', '無']];
+// Measured on Qwen2.5 0.5B (docs/VOICE.md): about half of free sentences map
+// right, and a few map wrong, so the app asks before doing what the AI picked.
+export function aiCommandMessages(text) {
+  return [
+    { role: 'system', content: `判斷使用者是不是要操作瑜伽 app。是的話，從清單選一個指令原文輸出；不是（聊天、提問、說身體感受）就輸出「無」。只輸出指令原文或「無」。\n清單：\n${AI_COMMANDS.map(([, phrase, meaning]) => `${phrase}：${meaning}`).join('\n')}` },
+    ...SHOTS.flatMap(([said, answer]) => [{ role: 'user', content: said }, { role: 'assistant', content: answer }]),
+    { role: 'user', content: String(text).slice(0, 60) },
+  ];
+}
+// The model's answer → the phrase to run, or null for 無 or anything unclear.
+export function aiCommandPhrase(output) {
+  const answer = String(output || '').trim().replace(/^[「"']|[」"'。.！!]$/g, '');
+  const code = answer.toLowerCase().match(/^[a-z_0-9]+$/)?.[0];
+  if (code) return AI_PHRASE[code] || null;
+  const hits = AI_COMMANDS.map(([, phrase]) => phrase).filter((phrase) => answer.startsWith(phrase));
+  return hits.sort((a, b) => b.length - a.length)[0] || null;
+}
+// Short yes / no answers to "你是要「…」嗎？".
+export const isYes = (text) => /^(?:對|对|是|是的|好|好的|要|沒錯|没错|對的|对的|嗯|恩|ok|yes)(?:啊|呀|喔|哦|吧)?$/.test(normalize(text));

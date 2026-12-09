@@ -62,7 +62,7 @@ self.onmessage=async({data})=>{
     if(cancelledInference.delete(data.id)){self.postMessage({type:'inference-done',id:data.id});return;}
     activeInference=data.id;let finished=false;sendMemory();
     try{
-     const result=await engine.chat.completions.create({messages:data.messages,max_tokens:data.kind==='guidance'?64:160,temperature:.3,stream:false});
+     const result=await engine.chat.completions.create({messages:data.messages,max_tokens:data.kind==='command'?12:data.kind==='guidance'?64:160,temperature:data.kind==='command'?0:.3,stream:false});
      sendMemory();self.postMessage({type:'inference-done',id:data.id});finished=true;if(!cancelledInference.has(data.id))self.postMessage({type:'reply',id:data.id,text:result.choices[0]?.message?.content||'',usage:result.usage?{promptTokens:result.usage.prompt_tokens??null,completionTokens:result.usage.completion_tokens??null,totalTokens:result.usage.total_tokens??null}:null});
     }catch(error){
      if(!cancelledInference.has(data.id))throw error;

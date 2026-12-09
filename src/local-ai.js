@@ -5,6 +5,7 @@ import { guidanceMessages } from './ai-guidance.js?v=0.11.1';
 import { aiEnvironment, aiErrorDetail, aiErrorCode, aiFailureMessage, AI_STAGE_NAMES } from './ai-diagnostics.js?v=0.11.1';
 import { courseFrame } from './course.js?v=0.11.1';
 import { GUIDANCE_TIPS } from './guidance.js?v=0.11.1';
+import { aiCommandMessages, aiCommandPhrase } from './voice-controls.js?v=0.11.1';
 
 export function localAIMessages(text,state,history=[],context=null,contextWindow=DEFAULT_CONTEXT_WINDOW) {
   const frame=courseFrame(state.time);
@@ -99,7 +100,7 @@ export class LocalCoachAI {
     }catch(error){if(generation===this.generation){if(error.name==='AbortError')this.disable();else this.fail(aiErrorCode(error,this.diagnostics.stage),error);}}
   }
   cancelReply(reason='cancelled'){
-    if(this.pending?.kind!=='reply')return;
+    if(!['reply','command'].includes(this.pending?.kind))return;
     const pending=this.pending;this.clearPending();this.pending=null;pending.queueAbort?.abort();this.diagnostics.response={...this.diagnostics.response,outcome:reason,elapsedMs:Date.now()-pending.startedAt};this.retire(pending);pending.resolve(null);
     if(pending.sent)try{this.worker?.postMessage({type:'cancel-reply',id:pending.id});}catch{/* stale worker */}
     this.emit('ready','AI 對話已開啟 · 手機本機 0.5B');
@@ -121,6 +122,8 @@ export class LocalCoachAI {
       return reply;
     });
   }
+  // Free speech → one app command phrase (or null). Not added to the chat history.
+  command(text){this.cancelGuidance();return this.request(aiCommandMessages(text),'command').then(aiCommandPhrase);}
   explainHint(hint,stats,state,context=null,refreshContext=null){
     const build=c=>[{role:'system',content:'你是瑜伽教練 Luna。只用一句繁體中文說明既有影像觀察，最多 48 字。不新增動作、左右方向、角度數字，不宣稱姿勢正確或提供醫療建議。'}, {role:'user',content:`課程：${courseFrame(state.time).lesson.name}。已有提示：${String(hint.message).slice(0,120)}。合併觀察：${JSON.stringify(stats)}。請溫和說明這個觀察，不要更改動作。\n${sensorText(c,this.contextWindow)}`}];
     return this.request(build(context),'guidance',context,refreshContext,build);
