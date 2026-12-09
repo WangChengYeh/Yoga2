@@ -1,27 +1,43 @@
 #!/bin/sh
-# Mac app self-test: builds the app, opens it on the local build (or --live for
-# the public site) and checks page, 3D scene, speech bridge, WebGPU, local AI
-# and voice control inside the app's own WebKit view. Report:
+# Mac app self-test: opens the app on the local build (or --live for the public
+# site, or --packed for the offline app as released) and checks page, 3D scene,
+# speech bridge, WebGPU, local AI and voice control inside the app's own WebKit
+# view. The app runs sandboxed, as in the store. Report:
 # test-results/mac/self-test.json. Exit 1 if a check fails.
 #   npm run build && mac/test.sh [--live] [--ai-model 0.5B]
-#   mac/package.sh && mac/test.sh --packed   (the offline app as released)
+#   mac/package.sh && mac/test.sh --packed
 set -e
 cd "$(dirname "$0")/.."
 MODEL=0.5B; URL=; PACKED=
 while [ $# -gt 0 ]; do case "$1" in --live) URL=https://wangchengyeh.github.io/Yoga2/ ;; --packed) PACKED=1 ;; --ai-model) MODEL=$2; shift ;; esac; shift; done
 [ -n "$PACKED" ] || ./mac/build.sh >/dev/null
 mkdir -p test-results/mac
+CONTAINER="$HOME/Library/Containers/io.github.wangchengyeh.yoga2.mac/Data/Library/Application Support"
+CRASHES="$HOME/Library/Logs/DiagnosticReports"
 # Opened through LaunchServices (open -W), so macOS treats Yoga2 itself, not the
-# shell, as the app using camera, microphone and speech. Result read from the report.
+# shell, as the app using camera, microphone and speech. Progress goes to
+# test-results/mac/self-test.log; a WebKit GPU process crash stops the test.
 run_app() {
-  rm -f test-results/mac/self-test.json
-  open -n -W mac/build/Yoga2.app --args "$@"
-  [ -f test-results/mac/self-test.json ] || { echo "FAIL: no report"; return 1; }
-  node -e 'const r=require(process.argv[1]);for(const c of r.checks)console.log(c.status.toUpperCase().padEnd(5),c.name,typeof c.detail==="string"?c.detail:JSON.stringify(c.detail));console.log(`${r.failed} failed, ${r.seconds} s, offline ${r.offline}, AI ${r.aiModel}`);process.exit(r.failed?1:0)' "$PWD/test-results/mac/self-test.json"
+  REPORT="$CONTAINER/self-test.json"; LOG=test-results/mac/self-test.log
+  rm -f "$REPORT" test-results/mac/self-test.json "$LOG"; : > "$LOG"
+  BEFORE=$(ls "$CRASHES" 2>/dev/null | grep -c '^com.apple.WebKit.GPU' || true)
+  open -n -W --stdout "$PWD/$LOG" --stderr /dev/null mac/build/Yoga2.app --args "$@" &
+  OPENER=$!; SHOWN=0; CRASHED=
+  while kill -0 $OPENER 2>/dev/null; do
+    sleep 2
+    LINES=$(wc -l < "$LOG"); [ "$LINES" -gt "$SHOWN" ] && { sed -n "$((SHOWN+1)),${LINES}p" "$LOG"; SHOWN=$LINES; }
+    NOW=$(ls "$CRASHES" 2>/dev/null | grep -c '^com.apple.WebKit.GPU' || true)
+    if [ "$NOW" -gt "$BEFORE" ]; then CRASHED=1; echo "FAIL: WebKit's GPU process crashed (report in $CRASHES)"; pkill -f "Yoga2.app/Contents/MacOS/Yoga2 --self-test" || true; break; fi
+  done
+  wait $OPENER 2>/dev/null || true
+  [ -z "$CRASHED" ] || return 1
+  [ -f "$REPORT" ] || { echo "FAIL: no report"; return 1; }
+  cp "$REPORT" test-results/mac/self-test.json
+  node -e 'const r=require(process.argv[1]);console.log("Report:");for(const c of r.checks)console.log(c.status.toUpperCase().padEnd(5),c.name,typeof c.detail==="string"?c.detail:JSON.stringify(c.detail));console.log(`${r.failed} failed, ${r.seconds} s, offline ${r.offline}, AI ${r.aiModel}`);process.exit(r.failed?1:0)' "$PWD/test-results/mac/self-test.json"
 }
 if [ -n "$PACKED" ]; then
   echo "Self-test of the packed app (offline files inside the app)"
-  run_app --self-test "$PWD/test-results/mac/self-test.json" --offline; exit $?
+  run_app --self-test self-test.json --offline; exit $?
 fi
 if [ -z "$URL" ]; then
   PORT_FILE=$(mktemp); node -e '
@@ -34,4 +50,4 @@ if [ -z "$URL" ]; then
   URL="http://127.0.0.1:$(cat "$PORT_FILE")/"
 fi
 echo "Self-test on $URL with AI $MODEL"
-run_app --self-test "$PWD/test-results/mac/self-test.json" --url "$URL" --ai-model "$MODEL"; exit $?
+run_app --self-test self-test.json --url "$URL" --ai-model "$MODEL"; exit $?

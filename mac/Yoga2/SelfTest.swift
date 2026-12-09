@@ -80,6 +80,10 @@ final class SelfTest {
         let recognizer = SFSpeechRecognizer(locale: Locale(identifier: "zh-TW"))
         record("zh-TW speech recognizer", recognizer?.isAvailable == true, ["onDevice": recognizer?.supportsOnDeviceRecognition ?? false, "microphone": microphone.rawValue, "speechPermission": speech.rawValue])
 
+        // WebGL shares WebKit's GPU process with WebGPU: the coach must still be drawing at the end.
+        let scene3D = await js("const c = [...document.querySelectorAll('canvas')].map(c => c.getContext('webgl2') || c.getContext('webgl')).find(Boolean); return c ? (c.isContextLost() ? 'lost' : 'drawing') : 'no canvas'") as? String
+        record("3D coach still drawing at the end", scene3D == "drawing", scene3D ?? "error")
+
         let failed = checks.filter { $0["status"] as? String == "fail" }.count
         let report: [String: Any] = ["offline": arguments.contains("--offline"), "url": siteURL.absoluteString, "aiModel": aiModel, "macOS": ProcessInfo.processInfo.operatingSystemVersionString,
                                      "seconds": Int(Date().timeIntervalSince(started)), "failed": failed, "checks": checks]

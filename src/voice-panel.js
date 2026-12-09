@@ -74,7 +74,11 @@ export function setupVoicePanel({ getState, dispatch, getPose, getHint=()=>null,
         // AI control (the Mac app, or ?voice=ai): every sentence goes to the AI, no fixed rules.
         // If the AI cannot run here (no WebGPU), the fixed phrases below keep voice working.
         if(aiControl&&ai.phase!=='error'){
-          if(!ai.ready||typeof ai.command!=='function'){startAI();return 'AI 還在準備，好了就可以用說的操作。';}
+          if(!ai.ready||typeof ai.command!=='function'){
+            // Until the AI is ready (or while it recovers), the fixed phrases still work.
+            const ruled=runRules(text);if(ruled.done)return ruled.reply;
+            startAI();return 'AI 還在準備，好了就可以用說的操作。';
+          }
           return ai.command(text).then(phrase=>{
             const run=phrase?runRules(phrase):null;
             if(run?.done){$('voice-transcript').textContent=`${text} → ${phrase}`;onRuntime('voice-ai-command',{phase:'run',code:phrase});return run.reply;}

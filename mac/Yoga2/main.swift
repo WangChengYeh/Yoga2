@@ -14,6 +14,13 @@ let defaultsDomain = UserDefaults.standard
 let arguments = CommandLine.arguments
 func argument(_ name: String) -> String? { arguments.firstIndex(of: name).flatMap { $0 + 1 < arguments.count ? arguments[$0 + 1] : nil } }
 let selfTestOutput = argument("--self-test")
+/// The app runs in the App Sandbox, so the report goes to the app's own container
+/// (~/Library/Containers/<bundle id>/Data/Library/Application Support/<name>); mac/test.sh copies it out.
+func selfTestReport(_ name: String) -> URL {
+    let folder = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+    try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    return folder.appendingPathComponent((name as NSString).lastPathComponent)
+}
 /// The packed app carries the web files and AI model (Resources/web); a dev build opens the site.
 let packedWeb = Bundle.main.resourceURL.map { $0.appendingPathComponent("web") }.flatMap { FileManager.default.fileExists(atPath: $0.appendingPathComponent("index.html").path) ? $0 : nil }
 let packedModel: String? = packedWeb.flatMap { try? Data(contentsOf: $0.appendingPathComponent("ai/manifest.json")) }
@@ -73,7 +80,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
         if let output = selfTestOutput {
             // No permission prompts in a self-test: it reports what macOS has allowed.
             // --offline: WebKit blocks every load that is not from the app itself.
-            let go = { self.webView.load(URLRequest(url: siteURL)); SelfTest(webView: self.webView, output: URL(fileURLWithPath: output)).start() }
+            let go = { self.webView.load(URLRequest(url: siteURL)); SelfTest(webView: self.webView, output: selfTestReport(output)).start() }
             guard arguments.contains("--offline") else { return go() }
             let rules = #"[{"trigger":{"url-filter":".*"},"action":{"type":"block"}},{"trigger":{"url-filter":"^http://127\\.0\\.0\\.1:"},"action":{"type":"ignore-previous-rules"}}]"#
             WKContentRuleListStore.default().compileContentRuleList(forIdentifier: "yoga2-offline", encodedContentRuleList: rules) { list, error in

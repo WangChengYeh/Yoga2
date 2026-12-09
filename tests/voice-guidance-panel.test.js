@@ -391,3 +391,14 @@ test('AI control mode falls back to the fixed phrases when the AI cannot run on 
   assert.equal(h.state.speed,.5);assert.equal(commands,0);
  }finally{delete globalThis.__yoga2AIControl;h.close();}
 });
+test('AI control mode while the AI is still loading: fixed phrases work, other sentences wait',async()=>{
+ globalThis.__yoga2AIControl=true;let commands=0;
+ const ai={phase:'loading',ready:false,diagnostics:{},disable(){},cancelReply(){},enable(){},command:()=>{commands++;return Promise.resolve(null);}};
+ const h=harness(()=>ai);
+ try{
+  h.state.speed=1;h.element('voice-input').value='慢一點';h.element('voice-form').listeners.submit({preventDefault(){}});
+  await new Promise(r=>setTimeout(r,0));assert.equal(h.state.speed,.5);
+  h.element('voice-input').value='我想要舒服一點';h.element('voice-form').listeners.submit({preventDefault(){}});
+  await new Promise(r=>setTimeout(r,0));assert.match(h.spoken.at(-1).text,/AI 還在準備/);assert.equal(commands,0);
+ }finally{delete globalThis.__yoga2AIControl;h.close();}
+});
