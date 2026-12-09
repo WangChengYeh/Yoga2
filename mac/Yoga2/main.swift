@@ -79,13 +79,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
     private func open() {
         if let output = selfTestOutput {
             // No permission prompts in a self-test: it reports what macOS has allowed.
-            // --offline: WebKit blocks every load that is not from the app itself.
+            // --offline: WebKit blocks every load that is not from the app itself (or the AI download).
             let go = { self.webView.load(URLRequest(url: siteURL)); SelfTest(webView: self.webView, output: selfTestReport(output)).start() }
             guard arguments.contains("--offline") else { return go() }
-            let rules = #"[{"trigger":{"url-filter":".*"},"action":{"type":"block"}},{"trigger":{"url-filter":"^http://127\\.0\\.0\\.1:"},"action":{"type":"ignore-previous-rules"}},{"trigger":{"url-filter":"^(blob|data):"},"action":{"type":"ignore-previous-rules"}}]"#
+            // WebKit content rules allow no "a|b" in a pattern, so each allowed source is its own rule.
+            // Allowed besides the app: the AI model download (Hugging Face) and the LiteRT-LM library.
+            let allowed = [#"^http://127\\.0\\.0\\.1:"#, "^blob:", "^data:", #"^https://huggingface\\.co/"#, #"^https://[a-z0-9.-]*\\.hf\\.co/"#, #"^https://cdn\\.jsdelivr\\.net/npm/@litert-lm/"#]
+            let rules = #"[{"trigger":{"url-filter":".*"},"action":{"type":"block"}}"# + allowed.map { #",{"trigger":{"url-filter":""# + $0 + #""},"action":{"type":"ignore-previous-rules"}}"# }.joined() + "]"
             WKContentRuleListStore.default().compileContentRuleList(forIdentifier: "yoga2-offline", encodedContentRuleList: rules) { list, error in
                 if let list { self.webView.configuration.userContentController.add(list) } else { print("FAIL offline rules: \(error.map { "\($0)" } ?? "?")"); exit(2) }
-                print("Offline: only http://127.0.0.1 loads allowed")
+                print("Offline: only the app (http://127.0.0.1) and the AI download allowed")
                 go()
             }
         } else {
