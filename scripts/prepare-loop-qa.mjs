@@ -42,7 +42,8 @@ const dir=(model,[a,b])=>{const p=bone(model,a),c=bone(model,b);if(!p||!c)return
   const inv=model.matrixWorld.clone().invert(),x=p.getWorldPosition(new THREE.Vector3()).applyMatrix4(inv),y=c.getWorldPosition(new THREE.Vector3()).applyMatrix4(inv);return y.sub(x).normalize();};
 const project=p=>{const v=new THREE.Vector3(...p).project(camera);return [(v.x+1)/2,(1-v.y)/2];};
 const round=v=>Math.round(v*10)/10,samples=[],shots=[];let clock=1000;
-const holdTimes={reach:8,side:10,open:10};
+// Pictures at the start of each lesson and in the middle of each hold.
+const shotTimes=lesson=>[0,...lesson.holds.map(([a,b])=>Math.round((a+b)/2))];
 // Without speed: independent samples every \`step\` course seconds, the student
 // settles fully before it is compared. With speed (1, .5, .25): a phone camera
 // at \`fps\` while the course plays at that speed; the student is updated at 30 Hz
@@ -69,7 +70,7 @@ for(const [lesson,t] of frames){
     if(accepted){if(speed===null)for(let k=1;k<=40;k++)retarget.update(now+k*25);
       const e={};for(const pair of BONES){const a=dir(coach,pair),b=dir(student,pair);if(a&&b)e[pair[0]]=round(THREE.MathUtils.radToDeg(a.angleTo(b)));}sample.boneErrDeg=e;}
     samples.push(sample);
-    const shotKey=[holdTimes[lesson.id],lesson.id==='side'?22:null,0].find(x=>x!==null&&Math.abs(t-x)<=(speed===null?1e-6:speed/fps/2+1e-9));
+    const shotKey=shotTimes(lesson).find(x=>Math.abs(t-x)<=(speed===null?.25+1e-6:speed/fps/2+1e-9));
     if(shotKey!==undefined&&!shotDone.has(lesson.id+shotKey)){shotDone.add(lesson.id+shotKey);
       const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.drawImage(renderer.domElement,0,0);
       if(lm){g.lineWidth=3;g.strokeStyle='#18c29c';for(const [a,b] of AI_EDGES){if(a>32||b>32)continue;g.beginPath();g.moveTo(lm[a].x*W,lm[a].y*H);g.lineTo(lm[b].x*W,lm[b].y*H);g.stroke();}}

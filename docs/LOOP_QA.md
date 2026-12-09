@@ -56,6 +56,32 @@ node scripts/run-loop-qa.mjs --cases tests/loop-qa/cases.json
 - 學員跟教練的骨頭差（手臂約 22°～28°）三種速度一樣：差在 MediaPipe 推估的前後深度，不是跟不上。放慢不會讓學員 avatar 更像教練。
 - 這個測試直接設定課程時間；畫面上的「慢 2×、慢 4×」按鈕和語音「慢一點」由單元測試檢查。
 
+## 基本課程二（仙人掌手臂、左右單手上舉、星星式，v0.11.0）
+
+`?course=basic2`。三個動作都是站姿、正面、手腳離開身體，用小模型（lite）。停留時間：仙人掌 8 秒、單手上舉左右各 5 秒、星星式 10 秒。
+
+| case | group | held poses matched (each lesson in order) | hints on the coach | frames without one person | avatar point vs MediaPipe (% of height) | student arms vs coach | student legs vs coach | student spine vs coach |
+|---|---|---|---|---|---|---|---|---|
+| luna-course2 | course2 | 16/16 · 20/20 · 20/20 | — | 0/131 | 1.1% (worst L heel 2%) | 20.1° | 10.8° | 4.8° |
+| student-v1-course2 | course2 | 16/16 · 20/20 · 20/20 | — | 0/131 | 1.5% (worst nose 2.5%) | 22.1° | 12.3° | 8.1° |
+| chatgpt-avatar-001-course2 | course2 | 16/16 · 20/20 · 20/20 | — | 0/131 | 0.9% (worst R ankle 1.6%) | 18.4° | 12.7° | 5.2° |
+| gemini-avatar-001-course2 | course2 | 16/16 · 20/20 · 20/20 | — | 0/131 | 0.8% (worst R ankle 1.8%) | 18.3° | 12.1° | 2.4° |
+| luna-course2-realtime-1x | course2 | 113/120 · 136/150 · 143/150 | — | 0/963 | 1.1% (worst L heel 2%) | 20.4° | 10.8° | 4.7° |
+
+- 四個 avatar（兩個 CC0、兩個本機私人 avatar）、鏡頭斜 15°、拉遠、橫拍：停留時全部判對，教練沒有被糾正。
+- 照真的時間 1× 播放：少掉的都是每次停留開頭約 0.45 秒的「確認中」。
+- 判斷：仙人掌看兩邊手肘接近直角（差 30° 內）；單手上舉看舉起的手夠高（目標 166°，高於約 126° 就算）、另一手放下；星星式看兩腳踝距離至少是肩寬的 1.3 倍（教練約 2 倍，雙腳併攏約 0.8 倍）。
+
+綠線：MediaPipe 找到的點；橘點：從 avatar 骨頭算出的同一套點。由左到右：仙人掌、舉左手、舉右手、星星式。
+
+Luna（CC0）
+
+![Luna 基本課程二](images/loop-qa/luna-course2.jpg)
+
+student-v1（CC0）
+
+![student-v1 基本課程二](images/loop-qa/student-v1-course2.jpg)
+
 ## 看到的
 
 1. **兩套點對得上。** avatar 骨頭算出的 17 點和 MediaPipe 的點平均差 0.7%～1.3% 的畫面高度，最差的是腳跟、腳踝、鼻子（約 2%）。用 MediaPipe 的點當兩邊共同的骨架可行。

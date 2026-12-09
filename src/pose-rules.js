@@ -1,3 +1,4 @@
+import { ALL_LESSONS } from './course.js?v=0.11.0';
 // Conservative, image-space observations only. These are prototype thresholds,
 // not a clinical assessment or a verdict that a yoga pose is safe/correct.
 export const REQUIRED_POINTS = [0, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28, 31, 32];
@@ -9,11 +10,8 @@ const midpoint = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
 export function feedbackWindow(frame) {
   if (frame.complete) return 'complete';
   const { id } = frame.lesson, t = frame.localTime;
-  if (id === 'reach' && t >= 6 && t < 10) return 'reach-hold';
-  if (id === 'side' && t >= 8 && t < 12) return 'side-right';
-  if (id === 'side' && t >= 20 && t < 24) return 'side-left';
-  if (id === 'open' && t >= 6 && t < 14) return 'open-hold';
-  return `${id}-transition`;
+  const hold = (ALL_LESSONS[id]?.holds || []).find(([start, end]) => t >= start && t < end);
+  return hold ? hold[2] : `${id}-transition`;
 }
 export const feedbackKey = (frame, playing) => `${feedbackWindow(frame)}:${Boolean(playing)}`;
 export const isFreshResult = (data, currentKey, now) => data?.context?.key === currentKey && Number.isFinite(data.capturedAt) && now >= data.capturedAt && now - data.capturedAt <= 1500;
@@ -50,6 +48,7 @@ export function observePose(poses, frame, { playing = false, aspect = 1, brightn
     if (degrees * expected >= 6) return result('side-seen', `目前觀察到上半身向你的${expected === 1 ? '右' : '左'}側傾斜。`, 'observed', true);
     return result('side-direction', `教練目前向她的${expected === 1 ? '右' : '左'}側伸展；請留意身體左右，而非畫面左右。`, 'hint', true);
   }
+  if (window !== 'open-hold') return result('positioned', '主要關節已入鏡。', 'info', true);
   const level = [15, 16].every((index) => Math.abs(points[index].y - shoulder.y) < torso * .3);
   const spread = Math.abs(points[15].x - points[16].x) * ratio > width * 1.5;
   return level && spread

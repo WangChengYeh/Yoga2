@@ -1,35 +1,35 @@
-import {createPracticeMat} from './practice-stage.js?v=0.10.0';
-import {layoutAvatarPair,createPairSpacing} from './paired-stage.js?v=0.10.0';
-import { createPersonalAvatar, exportAvatarGLB } from './personal-avatar.js?v=0.10.0';
-import { setupAvatarPanel } from './avatar-panel.js?v=0.10.0';
-import { createAvatarEnvelope, createAutoFraming, observeStageInsets } from './auto-framing.js?v=0.10.0';
-import { setupHintDisplay } from './hint-display.js?v=0.10.0';
-import { trackWebGLCompletion } from './gpu-completion.js?v=0.10.0';
-import { TaskPerformance } from './task-performance.js?v=0.10.0';
-import { setupTaskPerformancePanel } from './task-performance-panel.js?v=0.10.0';
-import { performancePreferences } from './performance-policy.js?v=0.10.0';
-import { DualWorkload } from './workload-budget.js?v=0.10.0';
-import { WorkloadScheduler } from './workload-scheduler.js?v=0.10.0';
-import { setupMemoryDiagnostics } from './memory-diagnostics.js?v=0.10.0';
-import { webglMemory } from './webgl-memory.js?v=0.10.0';
-import { coachContext, HUMAN_JOINT_ORDER } from './coach-context.js?v=0.10.0';
-import { createActivityLog, trackActivityControls } from './activity-log.js?v=0.10.0';
-import { setupRuntimeLog } from './runtime-log.js?v=0.10.0';
-import { setupDefaultMedia } from './default-media.js?v=0.10.0';
-import { setupFullscreenTools } from './fullscreen-tools.js?v=0.10.0';
+import {createPracticeMat} from './practice-stage.js?v=0.11.0';
+import {layoutAvatarPair,createPairSpacing} from './paired-stage.js?v=0.11.0';
+import { createPersonalAvatar, exportAvatarGLB } from './personal-avatar.js?v=0.11.0';
+import { setupAvatarPanel } from './avatar-panel.js?v=0.11.0';
+import { createAvatarEnvelope, createAutoFraming, observeStageInsets } from './auto-framing.js?v=0.11.0';
+import { setupHintDisplay } from './hint-display.js?v=0.11.0';
+import { trackWebGLCompletion } from './gpu-completion.js?v=0.11.0';
+import { TaskPerformance } from './task-performance.js?v=0.11.0';
+import { setupTaskPerformancePanel } from './task-performance-panel.js?v=0.11.0';
+import { performancePreferences } from './performance-policy.js?v=0.11.0';
+import { DualWorkload } from './workload-budget.js?v=0.11.0';
+import { WorkloadScheduler } from './workload-scheduler.js?v=0.11.0';
+import { setupMemoryDiagnostics } from './memory-diagnostics.js?v=0.11.0';
+import { webglMemory } from './webgl-memory.js?v=0.11.0';
+import { coachContext, HUMAN_JOINT_ORDER } from './coach-context.js?v=0.11.0';
+import { createActivityLog, trackActivityControls } from './activity-log.js?v=0.11.0';
+import { setupRuntimeLog } from './runtime-log.js?v=0.11.0';
+import { setupDefaultMedia } from './default-media.js?v=0.11.0';
+import { setupFullscreenTools } from './fullscreen-tools.js?v=0.11.0';
 import html2canvas from 'html2canvas';
-import { captureReport, setupReportPanel } from './report-panel.js?v=0.10.0';
-import { createSkeletonLayer, createAvatarCameraPointSource } from './skeleton.js?v=0.10.0';
-import { practiceLayout } from './practice-layout.js?v=0.10.0';
-import { setupFullscreen } from './fullscreen.js?v=0.10.0';
-import { setupStudentPanel } from './student-panel.js?v=0.10.0';
+import { captureReport, setupReportPanel } from './report-panel.js?v=0.11.0';
+import { createSkeletonLayer, createAvatarCameraPointSource } from './skeleton.js?v=0.11.0';
+import { practiceLayout } from './practice-layout.js?v=0.11.0';
+import { setupFullscreen } from './fullscreen.js?v=0.11.0';
+import { setupStudentPanel } from './student-panel.js?v=0.11.0';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { LESSONS, COURSE_DURATION, courseFrame, lessonStart, createPlayback, reducePlayback, formatTime } from './course.js?v=0.10.0';
-import { prepareStandingCoach } from './rig.js?v=0.10.0';
-import { setupPosePanel } from './pose-panel.js?v=0.10.0';
-import { setupVoicePanel } from './voice-panel.js?v=0.10.0';
+import { LESSONS, COURSE, COURSE_DURATION, courseFrame, lessonStart, createPlayback, reducePlayback, formatTime } from './course.js?v=0.11.0';
+import { prepareStandingCoach } from './rig.js?v=0.11.0';
+import { setupPosePanel } from './pose-panel.js?v=0.11.0';
+import { setupVoicePanel } from './voice-panel.js?v=0.11.0';
 
 const runtimeLog=setupRuntimeLog({win:window,doc:document});
 window.yogaAppStarted = true;
@@ -58,6 +58,13 @@ function gpuCompletionState(){return {render:renderCompletion?.diagnostics||{sta
 function studentOnly(){return dualView && $('student-only').checked;}
 function currentLayout(){return practiceLayout({aspect:camera.aspect,paired:dualView&&!studentOnly(),fov:camera.fov});}
 const lessonButtons = [];
+// Course picker: each course is its own page address, so a switch reloads cleanly.
+$('course-title').textContent = `${COURSE.name}的${LESSONS.length === 3 ? '三' : LESSONS.length}個動作`;
+$('course-length').textContent = `1× 約 ${Math.floor(COURSE_DURATION / 60) ? `${Math.floor(COURSE_DURATION / 60)} 分 ` : ''}${COURSE_DURATION % 60} 秒`;
+for (const link of document.querySelectorAll('#course-picker a')) {
+  const id = new URL(link.href, location.href).searchParams.get('course');
+  if (id === COURSE.id) link.setAttribute('aria-current', 'page'); else link.removeAttribute('aria-current');
+}
 for (const [index, lesson] of LESSONS.entries()) {
   const button = document.createElement('button');
   button.type = 'button'; button.disabled = true; button.dataset.lessonIndex=String(index);
@@ -127,7 +134,7 @@ function syncTime() {
   const initial = state.time === 0 && !state.playing;
   $('phase-label').textContent = frame.complete ? '今天的練習完成了' : initial ? '站立準備' : frame.label;
   $('phase-cue').textContent = frame.complete ? '三個動作已完成，教練回到站姿。可以重播再看一次。' : initial ? '教練已正面站好，按開始進入三個動作的帶練。' : frame.cue;
-  $('next-lesson').textContent = frame.complete ? '完成 · 3 / 3' : frame.index < LESSONS.length - 1 ? `下一個：${LESSONS[frame.index + 1].name}` : '最後一個動作，慢慢收回。';
+  $('next-lesson').textContent = frame.complete ? `完成 · ${LESSONS.length} / ${LESSONS.length}` : frame.index < LESSONS.length - 1 ? `下一個：${LESSONS[frame.index + 1].name}` : '最後一個動作，慢慢收回。';
   posePanel?.contextChanged();hintDisplay?.refresh();
 }
 $('auto-frame')?.addEventListener('change',()=>{if(!$('auto-frame').checked)camera?.clearViewOffset();pairSpacing.reset();autoInsets?.refresh();autoFraming?.reset();});

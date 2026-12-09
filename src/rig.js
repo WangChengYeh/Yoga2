@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { motionAt } from './course.js?v=0.10.0';
+import { motionAt } from './course.js?v=0.11.0';
 
 // Normalize the actual asset's forward direction before framing it. A camera
 // on +Z must see the face even when an imported GLB uses another forward axis.
@@ -45,8 +45,11 @@ export function makeStretchPose(model, {boneMap={}}={}) {
   const arms = ['Left', 'Right'].map((side, i) => {
     const arm = find(`${side}Arm`), forearm = find(`${side}ForeArm`), hand = find(`${side}Hand`);
     if (!arm || !forearm || !hand) throw new Error('Model is missing the required arm bones');
-    return { arm, forearm, hand, sign: i === 0 ? 1 : -1 };
+    return { arm, forearm, hand, sign: i === 0 ? 1 : -1, key: i === 0 ? 'left' : 'right' };
   });
+  // Legs are optional for the older lessons (arms only) but needed for star pose.
+  const legs = ['Left', 'Right'].map((side, i) => ({ upLeg: find(`${side}UpLeg`), foot: find(`${side}Foot`), sign: i === 0 ? 1 : -1 })).filter((leg) => leg.upLeg && leg.foot);
+  const hips = find('Hips'), hipsRest = hips?.position.clone();
   const origin = new THREE.Vector3(), end = new THREE.Vector3();
   const currentDir = new THREE.Vector3(), worldQ = new THREE.Quaternion();
   const parentQ = new THREE.Quaternion(), correction = new THREE.Quaternion();
@@ -65,7 +68,37 @@ export function makeStretchPose(model, {boneMap={}}={}) {
   return (time, movement = 'reach') => {
     for (const [bone, q] of rest) bone.quaternion.copy(q);
     model.updateMatrixWorld(true);
-    const { armAngle: angle, lean, depth } = motionAt(movement, time);
+    if (hips) hips.position.copy(hipsRest);
+    model.updateMatrixWorld(true);
+    const motion = motionAt(movement, time), { lean, depth } = motion, spread = motion.legSpread || 0;
+    if (spread > 0 && legs.length === 2) {
+      // Swing each leg out in the frontal plane, then lower the hips so the
+      // feet stay on the floor.
+      let drop = 0;
+      for (const { upLeg, foot, sign } of legs) {
+        upLeg.getWorldPosition(origin); foot.getWorldPosition(end);
+        drop = Math.max(drop, origin.y - end.y);
+        upLeg.getWorldQuaternion(worldQ);
+        correction.setFromAxisAngle(bendAxis, sign * spread);
+        worldQ.premultiply(correction);
+        upLeg.parent.getWorldQuaternion(parentQ).invert();
+        upLeg.quaternion.copy(parentQ.multiply(worldQ)).normalize();
+        upLeg.updateWorldMatrix(false, true);
+        // Turn the foot back so the sole stays flat on the floor.
+        foot.getWorldQuaternion(worldQ);
+        correction.setFromAxisAngle(bendAxis, -sign * spread);
+        worldQ.premultiply(correction);
+        foot.parent.getWorldQuaternion(parentQ).invert();
+        foot.quaternion.copy(parentQ.multiply(worldQ)).normalize();
+        foot.updateWorldMatrix(false, true);
+      }
+      if (hips?.parent) {
+        hips.getWorldPosition(origin);
+        origin.y -= drop * (1 - Math.cos(spread));
+        hips.position.copy(hips.parent.worldToLocal(origin));
+        hips.updateWorldMatrix(false, true);
+      }
+    }
     for (const bone of spine) {
       bone.getWorldQuaternion(worldQ);
       correction.setFromAxisAngle(bendAxis, lean / spine.length);
@@ -74,9 +107,11 @@ export function makeStretchPose(model, {boneMap={}}={}) {
       bone.quaternion.copy(parentQ.multiply(worldQ)).normalize();
       bone.updateWorldMatrix(false, true);
     }
-    for (const { arm, forearm, hand, sign } of arms) {
-      target.set(sign * Math.sin(angle), -Math.cos(angle), depth).normalize().applyAxisAngle(bendAxis, lean);
+    for (const { arm, forearm, hand, sign, key } of arms) {
+      const side = motion[key] || { arm: motion.armAngle, forearm: motion.armAngle };
+      target.set(sign * Math.sin(side.arm), -Math.cos(side.arm), depth).normalize().applyAxisAngle(bendAxis, lean);
       aim(arm, forearm, target);
+      target.set(sign * Math.sin(side.forearm), -Math.cos(side.forearm), depth).normalize().applyAxisAngle(bendAxis, lean);
       aim(forearm, hand, target);
     }
   };
