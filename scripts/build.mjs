@@ -1,4 +1,4 @@
-import { cp, mkdir, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 await rm('dist', { recursive: true, force: true });
 await mkdir('dist/vendor/three', { recursive: true });
 await cp('src', 'dist', { recursive: true });
@@ -21,6 +21,19 @@ await cp('node_modules/three/LICENSE', 'dist/vendor/THREE-LICENSE.txt');
 await mkdir('dist/vendor/mediapipe', { recursive: true });
 await cp('node_modules/@mediapipe/tasks-vision/vision_bundle.mjs', 'dist/vendor/mediapipe/vision_bundle.mjs');
 await cp('node_modules/@mediapipe/tasks-vision/wasm', 'dist/vendor/mediapipe/wasm', { recursive: true });
+// LiteRT-LM.js (Gemma 4 in the browser): library + WebAssembly inside the build, so an app
+// downloads nothing but the model. Its one bare import (@litertjs/utils) points at the copy.
+await mkdir('dist/vendor/litert-lm/wasm', { recursive: true });
+for (const name of await readdir('node_modules/@litert-lm/core/dist', { recursive: true })) {
+  if (!name.endsWith('.js') || name.split('/').includes('testing')) continue;
+  const depth = name.split('/').length - 1, utils = `${depth ? '../'.repeat(depth) : './'}litertjs-utils.js`;
+  const code = await readFile(`node_modules/@litert-lm/core/dist/${name}`, 'utf8');
+  await mkdir(`dist/vendor/litert-lm/${name}`.replace(/\/[^/]+$/, ''), { recursive: true });
+  await writeFile(`dist/vendor/litert-lm/${name}`, code.replaceAll(/(['"])@litertjs\/utils\1/g, `'${utils}'`));
+}
+await cp('node_modules/@litertjs/utils/dist/index.js', 'dist/vendor/litert-lm/litertjs-utils.js');
+await cp('node_modules/@litert-lm/core/wasm', 'dist/vendor/litert-lm/wasm', { recursive: true });
+await writeFile('dist/vendor/litert-lm/LICENSE.txt', '@litert-lm/core 0.20.1 and @litertjs/utils (Google LLC): Apache License 2.0, https://www.apache.org/licenses/LICENSE-2.0\n');
 await mkdir('dist/docs', { recursive: true });
 await cp('docs/GLB_IMPORT.md', 'dist/docs/GLB_IMPORT.md');
 await cp('THIRD_PARTY_ASSETS.md', 'dist/THIRD_PARTY_ASSETS.md');
