@@ -26,7 +26,10 @@ export class LocalCoachAI {
     this.diagnostics={environment:aiEnvironment(),stage:'idle',events:[],context:{selected:DEFAULT_CONTEXT_WINDOW,loading:null,active:null,status:'off'}};this.phase='off';this.generation=0;this.serial=0;this.pending=null;this.worker=null;this.history=[];this.contextWindow=DEFAULT_CONTEXT_WINDOW;this.inferenceLeases=new Map();this.retireTimers=new Map();this.setResponseDeadline(responseDeadlineMs);
   }
   setResponseDeadline(ms){this.responseDeadlineMs=[3000,5000,8000,10000,15000,30000].includes(Number(ms))?Number(ms):8000;}
-  retire(pending){if(!pending.sent||pending.nativeDone)return;this.retireTimers.set(pending.id,this.setTimer(()=>{this.fail('INFERENCE_CANCEL_TIMEOUT',new Error('Cancelled inference did not settle within 5000 ms'));},5000));}
+  // A cancel stops at the next decode step, but reading a long prompt (prefill) cannot be interrupted, and a
+  // slow phone (Pixel 4: Adreno 640) needs many seconds for it: allow the same 45 s as a whole generation.
+  cancelDeadlineMs(){return 45000;}
+  retire(pending){if(!pending.sent||pending.nativeDone)return;const ms=this.cancelDeadlineMs();this.retireTimers.set(pending.id,this.setTimer(()=>{this.fail('INFERENCE_CANCEL_TIMEOUT',new Error(`Cancelled inference did not settle within ${ms} ms`));},ms));}
   selectContextWindow(value){this.contextWindow=normalizeContextWindow(value);this.diagnostics.context.selected=this.contextWindow;}
   memoryEvent(phase,code){try{this.onMemoryEvent({phase,code});}catch{/* diagnostics cannot affect inference */}}
   requestMemory(){try{this.worker?.postMessage({type:'memory-snapshot'});}catch{/* Worker may be terminating. */}}
@@ -69,7 +72,15 @@ export class LocalCoachAI {
       if(generation!==this.generation)return;
       if(!adapter){this.fail('GPU_ADAPTER_NULL',new Error('navigator.gpu.requestAdapter() returned null'),'adapter');return;}
       // The apps carry only the f16 model; without shader-f16 there is nothing to load.
-      if(localAIBase()&&!adapter.features?.has?.('shader-f16')){this.fail('GPU_NO_F16',new Error('adapter has no shader-f16'),'adapter');return;}
+      // The apps carry one model build (manifest.json says which): f16 needs shader-f16, f32 runs on any GPU.
+      let half=Boolean(adapter.features?.has?.('shader-f16'));
+      if(localAIBase()){
+        const packed=await fetch(`${localAIBase()}manifest.json`).then(r=>r.ok?r.json():null).catch(()=>null);
+        const packedHalf=!packed||!String(packed.modelId||'').includes('q4f32');
+        if(generation!==this.generation)return;
+        if(packedHalf&&!half){this.fail('GPU_NO_F16',new Error('adapter has no shader-f16'),'adapter');return;}
+        half=packedHalf;
+      }
       this.diagnostics.gpu={features:Array.from(adapter.features||[]),limits:{maxBufferSize:adapter.limits?.maxBufferSize??null,maxStorageBufferBindingSize:adapter.limits?.maxStorageBufferBindingSize??null}};
       if(this.scheduler){this.record('scheduler-wait');this.emit('loading','等待其他運算完成，再載入 AI。');const controller=this.loadAbort=new AbortController();const release=await this.scheduler.acquire('ai-load',{signal:controller.signal});if(generation!==this.generation){release();return;}this.loadRelease=release;this.clearPending();this.timer=this.setTimer(()=>this.fail('LOAD_TIMEOUT',new Error('Model load exceeded 180000 ms')),180000);}
       this.record('worker');this.emit('loading','GPU 檢查通過，正在啟動 AI 背景執行緒。');
@@ -99,7 +110,7 @@ export class LocalCoachAI {
           this.emit('ready',`AI 對話已開啟 · 本機 ${aiModelSize()}`);this.memoryEvent('inference-after');pending.resolve(text||null);
         }
       };
-      worker.postMessage({type:'load',size:aiModelSize(),...(localAIBase()?{local:localAIBase()}:{}),half:adapter.features.has('shader-f16'),contextWindow:this.contextWindow,...(reset?{reset:true}:{})});
+      worker.postMessage({type:'load',size:aiModelSize(),...(localAIBase()?{local:localAIBase()}:{}),half,contextWindow:this.contextWindow,...(reset?{reset:true}:{})});
     }catch(error){if(generation===this.generation){if(error.name==='AbortError')this.disable();else this.fail(aiErrorCode(error,this.diagnostics.stage),error);}}
   }
   cancelReply(reason='cancelled'){

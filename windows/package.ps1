@@ -7,8 +7,8 @@ param([string]$Model = "1.5B", [string]$Out = "windows/out", [switch]$SelfTest)
 $ErrorActionPreference = "Stop"
 Set-Location (Join-Path $PSScriptRoot "..")
 $version = (Get-Content package.json | ConvertFrom-Json).version
-$id = "Qwen2.5-$Model-Instruct-q4f16_1-MLC"
-node scripts/prepare-app-ai.mjs --model $Model | Select-Object -Last 1
+$id = "Qwen2.5-$Model-Instruct-q4f32_1-MLC"   # f32: runs on every WebGPU GPU
+node scripts/prepare-app-ai.mjs --model $Model --half f32 | Select-Object -Last 1
 # A fresh output folder named for this build (never an existing one).
 $Out = Join-Path $Out "v$version-$Model"
 New-Item -ItemType Directory -Force $Out | Out-Null

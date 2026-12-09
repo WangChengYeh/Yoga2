@@ -258,10 +258,10 @@ test('response deadline includes queue wait, cancels unsent job and preserves wo
  const scheduler=new WorkloadScheduler(),h=harness({scheduler});await h.ai.enable();h.ready();const release=await scheduler.acquire('vision-frame');const p=h.ai.ask('hello',{time:0});assert.equal(scheduler.diagnostics.queued.length,1);h.timers.get(8000)();assert.equal(await p,null);await Promise.resolve();assert.equal(h.ai.diagnostics.response.outcome,'deadline');assert.equal(scheduler.diagnostics.queued.length,0);assert.equal(h.workers[0].messages.filter(m=>m.type==='ask'||m.type==='cancel-reply').length,0);assert.equal(h.ai.ready,true);release();h.ai.disable();assert.equal(h.timers.size,0);
 });
 test('deadline resolves fallback but holds active lane until native completion acknowledgement',async()=>{
- const scheduler=new WorkloadScheduler(),h=harness({scheduler});await h.ai.enable();h.ready();const p=h.ai.ask('hello',{time:0});await Promise.resolve();const w=h.workers[0],id=w.messages.at(-1).id;h.timers.get(8000)();assert.equal(await p,null);assert.equal(scheduler.diagnostics.active.kind,'ai-inference');assert.equal(h.timers.has(5000),true);let admitted=false;const next=scheduler.acquire('vision-frame').then(r=>{admitted=true;return r;});await Promise.resolve();assert.equal(admitted,false);w.onmessage({data:{type:'reply',id,text:'late'}});assert.equal(h.ai.diagnostics.response.outcome,'deadline');w.onmessage({data:{type:'inference-done',id}});const release=await next;assert.equal(h.timers.has(5000),false);release();h.ai.disable();
+ const scheduler=new WorkloadScheduler(),h=harness({scheduler});await h.ai.enable();h.ready();const p=h.ai.ask('hello',{time:0});await Promise.resolve();const w=h.workers[0],id=w.messages.at(-1).id;h.timers.get(8000)();assert.equal(await p,null);assert.equal(scheduler.diagnostics.active.kind,'ai-inference');assert.equal(h.timers.has(45000),true);let admitted=false;const next=scheduler.acquire('vision-frame').then(r=>{admitted=true;return r;});await Promise.resolve();assert.equal(admitted,false);w.onmessage({data:{type:'reply',id,text:'late'}});assert.equal(h.ai.diagnostics.response.outcome,'deadline');w.onmessage({data:{type:'inference-done',id}});const release=await next;assert.equal(h.timers.has(45000),false);release();h.ai.disable();
 });
 test('native cancellation that never acknowledges terminates worker before releasing lane',async()=>{
- const scheduler=new WorkloadScheduler(),h=harness({scheduler,responseDeadlineMs:3000});await h.ai.enable();h.ready();const p=h.ai.ask('hello',{time:0});await Promise.resolve();h.timers.get(3000)();await p;assert.equal(scheduler.diagnostics.active.kind,'ai-inference');h.timers.get(5000)();assert.equal(h.workers[0].terminated,true);assert.equal(scheduler.diagnostics.active,null);assert.equal(h.ai.diagnostics.failure.code,'INFERENCE_CANCEL_TIMEOUT');assert.equal(h.timers.size,0);
+ const scheduler=new WorkloadScheduler(),h=harness({scheduler,responseDeadlineMs:3000});await h.ai.enable();h.ready();const p=h.ai.ask('hello',{time:0});await Promise.resolve();h.timers.get(3000)();await p;assert.equal(scheduler.diagnostics.active.kind,'ai-inference');h.timers.get(45000)();assert.equal(h.workers[0].terminated,true);assert.equal(scheduler.diagnostics.active,null);assert.equal(h.ai.diagnostics.failure.code,'INFERENCE_CANCEL_TIMEOUT');assert.equal(h.timers.size,0);
 });
 test('successful replies clear deadline, use fresh context after admission, and future limits are configurable',async()=>{
  const scheduler=new WorkloadScheduler(),h=harness({scheduler});await h.ai.enable();h.ready();const release=await scheduler.acquire('vision-frame');let refreshed=0;const p=h.ai.ask('hello',{time:0},null,()=>{refreshed++;return null;});h.ai.setResponseDeadline(15000);assert.equal(h.timers.has(8000),true);assert.equal(refreshed,0);release();await Promise.resolve();assert.equal(refreshed,1);const w=h.workers[0],id=w.messages.at(-1).id;w.onmessage({data:{type:'inference-done',id}});w.onmessage({data:{type:'reply',id,text:'hello'}});assert.equal(await p,'hello');assert.equal(h.timers.size,0);const next=h.ai.ask('next',{time:0});assert.equal(h.timers.has(15000),true);h.ai.disable();await next;assert.equal(h.timers.size,0);
@@ -291,4 +291,16 @@ test('apps carry only the f16 model: a GPU without shader-f16 says so and starts
   delete globalThis.__yoga2LocalAI;const web=harness();web.ai.gpu={async requestAdapter(){return {features:new Set()};}};await web.ai.enable();
   assert.equal(web.workers.length,1);assert.equal(web.workers[0].messages[0].half,false);web.ai.disable();
  }finally{delete globalThis.__yoga2LocalAI;}
+});
+test('apps with the f32 model build run it on a GPU without shader-f16',async()=>{
+ globalThis.__yoga2LocalAI='https://app.test/ai/';const realFetch=globalThis.fetch;
+ globalThis.fetch=async url=>({ok:true,json:async()=>({modelId:'Qwen2.5-1.5B-Instruct-q4f32_1-MLC'})});
+ try{
+  const h=harness();h.ai.gpu={async requestAdapter(){return {features:new Set()};}};await h.ai.enable();
+  assert.equal(h.workers.length,1);assert.equal(h.workers[0].messages[0].half,false);h.ai.disable();
+  const f16=harness();await f16.ai.enable();assert.equal(f16.workers[0].messages[0].half,false,'packed f32 is used even when f16 works');f16.ai.disable();
+ }finally{globalThis.fetch=realFetch;delete globalThis.__yoga2LocalAI;}
+});
+test('a cancel gets the full 45 s generation limit to settle (prefill on a slow phone cannot be interrupted)',async()=>{
+ const h=harness();await h.ai.enable();h.ready();assert.equal(h.ai.cancelDeadlineMs(),45000);h.ai.disable();
 });

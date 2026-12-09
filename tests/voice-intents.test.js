@@ -54,3 +54,8 @@ test('natural arrival phrases greet without starting; ready is explicit consent 
  assert.equal(respond('準備好了',paused).action.type,'play');assert.equal(respond('等一下',paused).action,null);
  assert.equal(respond('我還沒準備好了',paused).action,null);assert.equal(respond('不要開始',paused).action,null);
 });
+test('「速度恢復正常」 goes back to 1× without the AI',()=>{
+ for(const text of ['速度恢復正常','恢復正常速度','正常速度','原速'])assert.equal(classifyUtterance(text),'normal',text);
+ const r=respondToUtterance('速度恢復正常',{state:{ready:true,speed:.25,playing:true,time:0}});assert.deepEqual(r.action,{type:'speed',speed:1});
+ assert.equal(respondToUtterance('正常速度',{state:{ready:true,speed:1,playing:true,time:0}}).action,null);
+});

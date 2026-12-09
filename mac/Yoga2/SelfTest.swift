@@ -21,8 +21,22 @@ final class SelfTest {
     @MainActor private func record(_ name: String, _ ok: Bool?, _ detail: Any = "") {
         checks.append(["name": name, "status": ok == nil ? "skipped" : ok! ? "pass" : "fail", "detail": detail,
                        "seconds": Int(Date().timeIntervalSince(started))])
-        print("\(ok == nil ? "SKIP" : ok! ? "PASS" : "FAIL") \(name): \(detail)")
-        fflush(stdout)
+        log("\(ok == nil ? "SKIP" : ok! ? "PASS" : "FAIL") \(name): \(detail)")
+    }
+
+    /// Progress lines, also in self-test.log next to the report (mac/test.sh shows it live).
+    private func log(_ line: String) {
+        print(line); fflush(stdout)
+        let file = output.deletingPathExtension().appendingPathExtension("log")
+        if let handle = try? FileHandle(forWritingTo: file) { handle.seekToEndOfFile(); handle.write((line + "\n").data(using: .utf8)!); try? handle.close() }
+        else { try? (line + "\n").write(to: file, atomically: true, encoding: .utf8) }
+    }
+
+    /// What the app shows, as a PNG next to the report.
+    @MainActor private func snapshot(_ name: String) async {
+        guard let image = try? await webView.takeSnapshot(configuration: nil),
+              let tiff = image.tiffRepresentation, let png = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:]) else { return }
+        try? png.write(to: output.deletingLastPathComponent().appendingPathComponent("\(name).png"))
     }
 
     @MainActor private func js(_ code: String) async -> Any? {
@@ -35,7 +49,7 @@ final class SelfTest {
             if let value = await js(code), !(value is NSNull) { return value }
             // Long waits (the AI) show where they are, every 15 s.
             if seconds > 300, second % 15 == 0, let status = await js("return document.getElementById('local-ai-status').textContent") as? String {
-                print("  … \(second) s: \(status)"); fflush(stdout)
+                log("  … \(second) s: \(status)")
             }
             try? await Task.sleep(nanoseconds: 1_000_000_000)
         }
@@ -52,6 +66,14 @@ final class SelfTest {
         let scene = await wait("return document.getElementById('loading').hidden ? document.getElementById('lesson-title').textContent : null", seconds: 90)
         let loadingDetail = scene == nil ? await js("return document.getElementById('loading-detail').textContent") : nil
         record("3D scene ready", scene != nil, scene ?? loadingDetail ?? "timeout")
+        try? await Task.sleep(nanoseconds: 3_000_000_000)
+        await snapshot("self-test-scene")
+        // Every file must come from the app itself; list what failed or came from elsewhere.
+        let resources = await js("const e = performance.getEntriesByType('resource'); return {count: e.length, outside: e.filter(r => !r.name.startsWith(location.origin)).map(r => r.name).slice(0, 5), failed: e.filter(r => r.responseStatus >= 400).map(r => r.name + ' ' + r.responseStatus).slice(0, 5)}") as? [String: Any]
+        let outside = resources?["outside"] as? [Any] ?? [], failedFiles = resources?["failed"] as? [Any] ?? []
+        record("every file from inside the app", resources != nil && outside.isEmpty && failedFiles.isEmpty, resources ?? [:])
+        let textures = await js("const c = [...document.querySelectorAll('canvas')]; return c.map(x => x.width + 'x' + x.height).join(',')") as? String
+        record("3D canvas size", textures.map { !$0.isEmpty }, textures ?? "none")
         let gpu = await js("if (!navigator.gpu) return 'no navigator.gpu'; const a = await navigator.gpu.requestAdapter(); return a ? 'adapter, shader-f16 ' + a.features.has('shader-f16') : 'no adapter'") as? String
         record("WebGPU", gpu?.hasPrefix("adapter") == true, gpu ?? "error")
         let speechSynthesis = await js("return typeof speechSynthesis !== 'undefined' && speechSynthesis.getVoices().filter(v => /zh/i.test(v.lang)).map(v => v.lang).slice(0, 3).join(',')") as? String
@@ -84,6 +106,7 @@ final class SelfTest {
         let scene3D = await js("const c = [...document.querySelectorAll('canvas')].map(c => c.getContext('webgl2') || c.getContext('webgl')).find(Boolean); return c ? (c.isContextLost() ? 'lost' : 'drawing') : 'no canvas'") as? String
         record("3D coach still drawing at the end", scene3D == "drawing", scene3D ?? "error")
 
+        await snapshot("self-test-end")
         let failed = checks.filter { $0["status"] as? String == "fail" }.count
         let report: [String: Any] = ["offline": arguments.contains("--offline"), "url": siteURL.absoluteString, "aiModel": aiModel, "macOS": ProcessInfo.processInfo.operatingSystemVersionString,
                                      "seconds": Int(Date().timeIntervalSince(started)), "failed": failed, "checks": checks]

@@ -284,9 +284,10 @@ function animate(now) {
     dispatch({ type: 'tick', delta });
   }
   const interval = 1000 / renderProfile().renderFPS;
-  if (now - lastRender < interval) return;
-
-  lastRender = now-(now-lastRender)%interval;
+  // Screen refreshes come every ~16.7 ms with jitter: a strict "< interval" skipped every other refresh,
+  // so each setting drew half its frames (Pixel 4: cap 30 → 15). Allow a quarter-refresh of early arrival.
+  if (now - lastRender < interval - 4) return;
+  lastRender = Math.max(lastRender + interval, now - interval);
   const cpuStarted=performance.now();
   if (pose) {
     const frame = courseFrame(state.time);

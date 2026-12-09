@@ -9,12 +9,13 @@ set -e
 cd "$(dirname "$0")/.."
 MODEL=1.5B; OUT=android/build/out
 while [ $# -gt 0 ]; do case "$1" in --model) MODEL=$2; shift ;; --out) OUT=$2; shift ;; esac; shift; done
-ID="Qwen2.5-$MODEL-Instruct-q4f16_1-MLC"
+# f32 build: runs on every WebGPU phone GPU (many, like the Pixel 4, have no 16-bit math).
+ID="Qwen2.5-$MODEL-Instruct-q4f32_1-MLC"
 VERSION=$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' package.json | head -1)
 export JAVA_HOME=${YOGA2_JAVA_HOME:-/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home}; export PATH="$JAVA_HOME/bin:$PATH"
 export ANDROID_HOME=${ANDROID_HOME:-$HOME/Library/Android/sdk}
-node scripts/prepare-app-ai.mjs --model "$MODEL" >/dev/null
-[ -d dist ] || npm run build >/dev/null
+node scripts/prepare-app-ai.mjs --model "$MODEL" --half f32 >/dev/null
+npm run build >/dev/null; git checkout -q public/models/student-v1.glb 2>/dev/null || true
 WEB=android/app/src/main/assets/web; AI=android/aipack/src/main/assets/web/ai
 rm -rf "$WEB" "$AI"; mkdir -p "$WEB" "$AI"
 cp -R dist/. "$WEB/"

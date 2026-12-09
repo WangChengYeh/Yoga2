@@ -1,0 +1,113 @@
+import AVFoundation
+import SwiftUI
+import WebKit
+
+/// The packed app carries the web files and the AI model (web/ in the app); a build without them opens the site.
+let packedWeb = Bundle.main.resourceURL.map { $0.appendingPathComponent("web") }
+    .flatMap { FileManager.default.fileExists(atPath: $0.appendingPathComponent("index.html").path) ? $0 : nil }
+let packedModel: String? = packedWeb.flatMap { try? Data(contentsOf: $0.appendingPathComponent("ai/manifest.json")) }
+    .flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }.flatMap { $0["size"] as? String }
+/// The address the app opens: http://127.0.0.1:<port>/ when packed. Pages outside it open in Safari.
+var practiceURL = URL(string: "https://wangchengyeh.github.io/Yoga2/")!
+/// Self-test (ios/test.sh): launch arguments --self-test <name>; the report goes to the app's Documents folder.
+let selfTestName: String? = CommandLine.arguments.firstIndex(of: "--self-test").flatMap { $0 + 1 < CommandLine.arguments.count ? CommandLine.arguments[$0 + 1] : nil }
+
+struct PracticeView: UIViewRepresentable {
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
+    func makeUIView(context: Context) -> WKWebView {
+        let configuration = WKWebViewConfiguration()
+        configuration.allowsInlineMediaPlayback = true
+        configuration.mediaTypesRequiringUserActionForPlayback = []
+        let controller = configuration.userContentController
+        // The page uses the Web Speech API for listening; WebKit inside an app
+        // does not provide it, so the app supplies it from iOS speech recognition.
+        // Before the page runs: AI control on, the packed model, speech recognition from iOS.
+        let flags = "window.__yoga2AIControl=true;window.__yoga2AIModel='\(packedModel ?? "0.5B")';window.__yoga2App='ios';" + (packedModel != nil ? "window.__yoga2LocalAI='./ai/';" : "")
+        controller.addUserScript(WKUserScript(source: flags, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        controller.addUserScript(WKUserScript(source: SpeechBridge.pageScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        controller.add(context.coordinator.speech, name: SpeechBridge.handlerName)
+
+        let webView = WKWebView(frame: .zero, configuration: configuration)
+        webView.uiDelegate = context.coordinator
+        webView.navigationDelegate = context.coordinator
+        webView.allowsBackForwardNavigationGestures = false
+        webView.scrollView.contentInsetAdjustmentBehavior = .automatic
+        if #available(iOS 16.4, *) { webView.isInspectable = true }
+        context.coordinator.speech.webView = webView
+        Coordinator.configureAudio()
+        let coordinator = context.coordinator
+        if let web = packedWeb {
+            // Offline: everything comes from inside the app.
+            let server = LocalServer(root: web); coordinator.server = server
+            server.start { url in
+                guard let url else { _ = webView.loadHTMLString("<meta charset=utf-8><body style='font:17px -apple-system;padding:40px'>無法啟動 App 內的網頁伺服器。</body>", baseURL: nil); return }
+                practiceURL = url; coordinator.open(webView)
+            }
+        } else { coordinator.open(webView) }
+        return webView
+    }
+
+    func updateUIView(_ webView: WKWebView, context: Context) {}
+
+    final class Coordinator: NSObject, WKUIDelegate, WKNavigationDelegate {
+        let speech = SpeechBridge()
+        var server: LocalServer?
+
+        func open(_ webView: WKWebView) {
+            webView.load(URLRequest(url: practiceURL))
+            if let name = selfTestName {
+                let folder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+                SelfTest(webView: webView, output: folder.appendingPathComponent(name)).start()
+            }
+        }
+
+        /// Recording (speech recognition) and the coach's voice at the same time, through the speaker.
+        static func configureAudio() {
+            let session = AVAudioSession.sharedInstance()
+            try? session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .allowBluetoothA2DP, .mixWithOthers])
+            try? session.setActive(true)
+        }
+
+        // Camera and microphone for the practice site only; iOS still asks the person once.
+        func webView(_ webView: WKWebView, requestMediaCapturePermissionFor origin: WKSecurityOrigin,
+                     initiatedByFrame frame: WKFrameInfo, type: WKMediaCaptureType,
+                     decisionHandler: @escaping (WKPermissionDecision) -> Void) {
+            decisionHandler(origin.host == practiceURL.host && origin.port == (practiceURL.port ?? 0) ? .grant : .deny)
+        }
+
+        func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
+                     decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+            guard let url = action.request.url else { return decisionHandler(.cancel) }
+            if (url.host == practiceURL.host && url.port == practiceURL.port) || url.scheme == "about" || url.scheme == "blob" || url.scheme == "data" {
+                return decisionHandler(.allow)
+            }
+            if action.navigationType == .linkActivated { UIApplication.shared.open(url) }
+            decisionHandler(.cancel)
+        }
+
+        // Links that open a new window (target=_blank) go to Safari.
+        func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
+                     for action: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
+            if let url = action.request.url { UIApplication.shared.open(url) }
+            return nil
+        }
+
+        func webView(_ webView: WKWebView, runJavaScriptAlertPanelWithMessage message: String,
+                     initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping () -> Void) {
+            let alert = UIAlertController(title: nil, message: message, preferredStyle: .alert)
+            alert.addAction(UIAlertAction(title: "好", style: .default) { _ in completionHandler() })
+            webView.window?.rootViewController?.present(alert, animated: true)
+        }
+
+        func webView(_ webView: WKWebView, runJavaScriptConfirmPanelWithMessage message: String,
+                     initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping (Bool) -> Void) {
+            let alert = UIAlertController(title: nil, message: message, preferredStyle: .alert)
+            alert.addAction(UIAlertAction(title: "取消", style: .cancel) { _ in completionHandler(false) })
+            alert.addAction(UIAlertAction(title: "好", style: .default) { _ in completionHandler(true) })
+            webView.window?.rootViewController?.present(alert, animated: true)
+        }
+
+        func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { webView.reload() }
+    }
+}

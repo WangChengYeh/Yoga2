@@ -33,13 +33,13 @@ record('camera on', camera != null, camera ?? 'no live camera');
 const aiFile = await js(`const r=await fetch('./ai/manifest.json');return r.ok?(await r.json()).size||'ok':'HTTP '+r.status`);
 record('AI model is inside the app', aiFile === flags?.model, aiFile);
 const gpu = await js(`if(!navigator.gpu)return 'no navigator.gpu';const a=await navigator.gpu.requestAdapter();return a?(a.features.has('shader-f16')?'adapter f16':'adapter'):'no adapter'`);
-record('WebGPU', gpu === 'adapter f16' ? true : null, gpu);
-if (gpu === 'adapter f16') {
+record('WebGPU', gpu?.startsWith('adapter') ? true : null, gpu);
+if (gpu?.startsWith('adapter')) {
   const ready = await wait(`const t=document.getElementById('local-ai-status').textContent;return t.startsWith('AI 對話已開啟')?t:(/失敗|無法|錯誤/.test(t)?'ERROR '+t:null)`, 1500, `return document.getElementById('local-ai-status').textContent`);
   record('local AI loads', ready && !ready.startsWith('ERROR'), ready);
   if (ready && !ready.startsWith('ERROR')) for (const [text, want] of [['太快了我跟不上', .5], ['速度恢復正常', 1]]) {
-    await say(text); await wait(`return document.getElementById('voice-reply').textContent||null`, 90); await sleep(800);
-    const got = await speed(); record(`AI runs 「${text}」`, got === want, got);
+    await say(text); const reply = await wait(`return document.getElementById('voice-reply').textContent||null`, 90); await sleep(800);
+    const got = await speed(); record(`AI runs 「${text}」`, got === want, `speed ${got}; reply ${reply}`);
   }
 } else {
   const told = await wait(`const t=document.getElementById('local-ai-status').textContent;return /\\[(GPU_NO_F16|GPU_ADAPTER_NULL|WEBGPU_UNAVAILABLE)\\]/.test(t)?t.split('\\n')[0]:null`, 60);

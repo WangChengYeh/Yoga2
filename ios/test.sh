@@ -1,0 +1,27 @@
+#!/bin/sh
+# Installs the packed app on an iPhone simulator and runs the app's own checks.
+#   ios/test.sh [simulator name]      (default: iPhone 15 Pro)
+# Report: test-results/ios/self-test.json (+ self-test-scene.png, self-test-end.png)
+set -e
+cd "$(dirname "$0")/.."
+NAME=${1:-iPhone 15 Pro}
+APP=ios/build/Build/Products/Release-iphonesimulator/Yoga2.app
+UDID=$(xcrun simctl list devices available | grep -F "$NAME (" | head -1 | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')
+xcrun simctl boot "$UDID" 2>/dev/null || true
+xcrun simctl bootstatus "$UDID" -b >/dev/null
+xcrun simctl install "$UDID" "$APP"
+DATA=$(xcrun simctl get_app_container "$UDID" io.github.wangchengyeh.yoga2 data)/Documents
+rm -f "$DATA"/self-test*
+xcrun simctl terminate "$UDID" io.github.wangchengyeh.yoga2 2>/dev/null || true
+xcrun simctl launch "$UDID" io.github.wangchengyeh.yoga2 --self-test self-test.json >/dev/null
+echo "Running on $NAME ($UDID)"
+# The app exits when the report is written; show the checks as they come.
+for i in $(seq 1 2400); do
+  [ -f "$DATA/self-test.log" ] && { tail -n +$((${SHOWN:-0}+1)) "$DATA/self-test.log"; SHOWN=$(wc -l < "$DATA/self-test.log"); }
+  [ -f "$DATA/self-test.json" ] && break
+  sleep 1
+done
+mkdir -p test-results/ios; cp "$DATA"/self-test* test-results/ios/ 2>/dev/null || true
+[ -f test-results/ios/self-test.json ] || { echo "FAIL: no report"; exit 1; }
+FAILED=$(sed -n 's/.*"failed" : \([0-9]*\).*/\1/p' test-results/ios/self-test.json)
+echo "Report: test-results/ios/self-test.json ($FAILED failed)"; [ "$FAILED" = 0 ]
