@@ -1,6 +1,8 @@
 // CSS fills the viewport on iPhone/webviews without Element Fullscreen support.
 // Native fullscreen is requested directly from the button's user gesture.
-export function setupFullscreen({document,window,onChange=()=>{}}) {
+// startActive: open in fullscreen (the standard mode). The page fills the screen
+// at once; a browser allows real fullscreen only after a tap, so the first tap asks.
+export function setupFullscreen({document,window,onChange=()=>{},startActive=false,nativeOnFirstTap=startActive}) {
   const studio=document.querySelector('.studio'),button=document.getElementById('fullscreen-toggle');
   let active=false,ownedNative=false,scroll={x:0,y:0},focusBefore;
   const exitNative=()=>{
@@ -33,5 +35,12 @@ export function setupFullscreen({document,window,onChange=()=>{}}) {
   });
   document.addEventListener('keydown',event=>{if(active&&event.key==='Escape')exit();});
   window.addEventListener('pagehide',exit);
+  if(startActive){
+    setActive(true);
+    if(nativeOnFirstTap&&studio.requestFullscreen){
+      const first=()=>{document.removeEventListener('pointerdown',first,true);if(active&&document.fullscreenElement!==studio){try{Promise.resolve(studio.requestFullscreen()).catch(()=>{});}catch{/* Viewport fullscreen stays. */}}};
+      document.addEventListener('pointerdown',first,true);
+    }
+  }
   return {get active(){return active;},exit};
 }

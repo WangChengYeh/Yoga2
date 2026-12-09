@@ -4,12 +4,25 @@
 # and voice control inside the app's own WebKit view. Report:
 # test-results/mac/self-test.json. Exit 1 if a check fails.
 #   npm run build && mac/test.sh [--live] [--ai-model 0.5B]
+#   mac/package.sh && mac/test.sh --packed   (the offline app as released)
 set -e
 cd "$(dirname "$0")/.."
-MODEL=0.5B; URL=
-while [ $# -gt 0 ]; do case "$1" in --live) URL=https://wangchengyeh.github.io/Yoga2/ ;; --ai-model) MODEL=$2; shift ;; esac; shift; done
-./mac/build.sh >/dev/null
+MODEL=0.5B; URL=; PACKED=
+while [ $# -gt 0 ]; do case "$1" in --live) URL=https://wangchengyeh.github.io/Yoga2/ ;; --packed) PACKED=1 ;; --ai-model) MODEL=$2; shift ;; esac; shift; done
+[ -n "$PACKED" ] || ./mac/build.sh >/dev/null
 mkdir -p test-results/mac
+# Opened through LaunchServices (open -W), so macOS treats Yoga2 itself, not the
+# shell, as the app using camera, microphone and speech. Result read from the report.
+run_app() {
+  rm -f test-results/mac/self-test.json
+  open -n -W mac/build/Yoga2.app --args "$@"
+  [ -f test-results/mac/self-test.json ] || { echo "FAIL: no report"; return 1; }
+  node -e 'const r=require(process.argv[1]);for(const c of r.checks)console.log(c.status.toUpperCase().padEnd(5),c.name,typeof c.detail==="string"?c.detail:JSON.stringify(c.detail));console.log(`${r.failed} failed, ${r.seconds} s, offline ${r.offline}, AI ${r.aiModel}`);process.exit(r.failed?1:0)' "$PWD/test-results/mac/self-test.json"
+}
+if [ -n "$PACKED" ]; then
+  echo "Self-test of the packed app (offline files inside the app)"
+  run_app --self-test "$PWD/test-results/mac/self-test.json" --offline; exit $?
+fi
 if [ -z "$URL" ]; then
   PORT_FILE=$(mktemp); node -e '
     const {createServer}=require("node:http"),{readFile}=require("node:fs/promises"),{join,extname}=require("node:path");
@@ -21,7 +34,4 @@ if [ -z "$URL" ]; then
   URL="http://127.0.0.1:$(cat "$PORT_FILE")/"
 fi
 echo "Self-test on $URL with AI $MODEL"
-STATUS=0
-mac/build/Yoga2.app/Contents/MacOS/Yoga2 --self-test "$PWD/test-results/mac/self-test.json" --url "$URL" --ai-model "$MODEL" || STATUS=$?
-echo "Report: test-results/mac/self-test.json"
-exit $STATUS
+run_app --self-test "$PWD/test-results/mac/self-test.json" --url "$URL" --ai-model "$MODEL"; exit $?

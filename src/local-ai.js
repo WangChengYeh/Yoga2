@@ -1,5 +1,5 @@
 import { kvEstimate } from './memory-diagnostics.js?v=0.11.2';
-import { aiModelSize } from './local-ai-model.js?v=0.11.2';
+import { aiModelSize, localAIBase } from './local-ai-model.js?v=0.11.2';
 import { DEFAULT_CONTEXT_WINDOW, normalizeContextWindow } from './ai-context-settings.js?v=0.11.2';
 import { sensorText, sensorContext, modelSensorContext } from './coach-context.js?v=0.11.2';
 import { guidanceMessages } from './ai-guidance.js?v=0.11.2';
@@ -97,7 +97,7 @@ export class LocalCoachAI {
           this.emit('ready',`AI 對話已開啟 · 本機 ${aiModelSize()}`);this.memoryEvent('inference-after');pending.resolve(text||null);
         }
       };
-      worker.postMessage({type:'load',size:aiModelSize(),half:adapter.features.has('shader-f16'),contextWindow:this.contextWindow,...(reset?{reset:true}:{})});
+      worker.postMessage({type:'load',size:aiModelSize(),...(localAIBase()?{local:localAIBase()}:{}),half:adapter.features.has('shader-f16'),contextWindow:this.contextWindow,...(reset?{reset:true}:{})});
     }catch(error){if(generation===this.generation){if(error.name==='AbortError')this.disable();else this.fail(aiErrorCode(error,this.diagnostics.stage),error);}}
   }
   cancelReply(reason='cancelled'){

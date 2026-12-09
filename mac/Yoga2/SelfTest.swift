@@ -76,7 +76,7 @@ final class SelfTest {
         record("zh-TW speech recognizer", recognizer?.isAvailable == true, ["onDevice": recognizer?.supportsOnDeviceRecognition ?? false, "microphone": microphone.rawValue, "speechPermission": speech.rawValue])
 
         let failed = checks.filter { $0["status"] as? String == "fail" }.count
-        let report: [String: Any] = ["url": siteURL.absoluteString, "aiModel": aiModel, "macOS": ProcessInfo.processInfo.operatingSystemVersionString,
+        let report: [String: Any] = ["offline": arguments.contains("--offline"), "url": siteURL.absoluteString, "aiModel": aiModel, "macOS": ProcessInfo.processInfo.operatingSystemVersionString,
                                      "seconds": Int(Date().timeIntervalSince(started)), "failed": failed, "checks": checks]
         if let data = try? JSONSerialization.data(withJSONObject: report, options: [.prettyPrinted, .sortedKeys]) { try? data.write(to: output) }
         exit(failed == 0 ? 0 : 1)

@@ -14,14 +14,20 @@ let defaultsDomain = UserDefaults.standard
 let arguments = CommandLine.arguments
 func argument(_ name: String) -> String? { arguments.firstIndex(of: name).flatMap { $0 + 1 < arguments.count ? arguments[$0 + 1] : nil } }
 let selfTestOutput = argument("--self-test")
-let siteURL = URL(string: argument("--url") ?? defaultsDomain.string(forKey: "url") ?? "https://wangchengyeh.github.io/Yoga2/")!
-let modelSetting = argument("--ai-model") ?? defaultsDomain.string(forKey: "aiModel") ?? ""
+/// The packed app carries the web files and AI model (Resources/web); a dev build opens the site.
+let packedWeb = Bundle.main.resourceURL.map { $0.appendingPathComponent("web") }.flatMap { FileManager.default.fileExists(atPath: $0.appendingPathComponent("index.html").path) ? $0 : nil }
+let packedModel: String? = packedWeb.flatMap { try? Data(contentsOf: $0.appendingPathComponent("ai/manifest.json")) }
+    .flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }.flatMap { $0["size"] as? String }
+let requestedURL = argument("--url") ?? defaultsDomain.string(forKey: "url")
+var siteURL = URL(string: requestedURL ?? "https://wangchengyeh.github.io/Yoga2/")!
+let modelSetting = (requestedURL == nil ? packedModel : nil) ?? argument("--ai-model") ?? defaultsDomain.string(forKey: "aiModel") ?? ""
 let aiModel = ["0.5B", "1.5B", "3B"].contains(modelSetting) ? modelSetting : "1.5B"
 
 final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigationDelegate {
     var window: NSWindow!
     var webView: WKWebView!
     let speech = SpeechBridge()
+    var server: LocalServer?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let config = WKWebViewConfiguration()
@@ -29,7 +35,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
         config.preferences.isElementFullscreenEnabled = true
         let content = config.userContentController
         // Before the page runs: AI control on, model size, and speech recognition from macOS.
-        let flags = "window.__yoga2AIControl=true;window.__yoga2AIModel='\(aiModel)';window.__yoga2App='mac';"
+        let local = requestedURL == nil && packedWeb != nil && packedModel != nil
+        let flags = "window.__yoga2AIControl=true;window.__yoga2AIModel='\(aiModel)';window.__yoga2App='mac';" + (local ? "window.__yoga2LocalAI='./ai/';" : "")
         content.addUserScript(WKUserScript(source: flags, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         content.addUserScript(WKUserScript(source: SpeechBridge.pageScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         content.add(speech, name: SpeechBridge.handlerName)
@@ -49,11 +56,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
         window.collectionBehavior.insert(.fullScreenPrimary)
         window.center()
         window.makeKeyAndOrderFront(nil)
+        // Standard mode: the app opens in full screen (the page opens in its fullscreen view too).
+        if selfTestOutput == nil { window.toggleFullScreen(nil) }
         buildMenu()
+        if requestedURL == nil, let web = packedWeb {
+            // Offline: everything comes from inside the app.
+            let server = LocalServer(root: web); self.server = server
+            server.start { [weak self] url in
+                guard let self, let url else { return self?.showError("無法啟動 App 內的網頁伺服器（127.0.0.1:47123–47126 都被占用）。") ?? () }
+                siteURL = url; self.open()
+            }
+        } else { open() }
+    }
+
+    private func open() {
         if let output = selfTestOutput {
             // No permission prompts in a self-test: it reports what macOS has allowed.
-            webView.load(URLRequest(url: siteURL))
-            SelfTest(webView: webView, output: URL(fileURLWithPath: output)).start()
+            // --offline: WebKit blocks every load that is not from the app itself.
+            let go = { self.webView.load(URLRequest(url: siteURL)); SelfTest(webView: self.webView, output: URL(fileURLWithPath: output)).start() }
+            guard arguments.contains("--offline") else { return go() }
+            let rules = #"[{"trigger":{"url-filter":".*"},"action":{"type":"block"}},{"trigger":{"url-filter":"^http://127\\.0\\.0\\.1:"},"action":{"type":"ignore-previous-rules"}}]"#
+            WKContentRuleListStore.default().compileContentRuleList(forIdentifier: "yoga2-offline", encodedContentRuleList: rules) { list, error in
+                if let list { self.webView.configuration.userContentController.add(list) } else { print("FAIL offline rules: \(error.map { "\($0)" } ?? "?")"); exit(2) }
+                print("Offline: only http://127.0.0.1 loads allowed")
+                go()
+            }
         } else {
             AVCaptureDevice.requestAccess(for: .video) { _ in
                 DispatchQueue.main.async { self.webView.load(URLRequest(url: siteURL)) }
@@ -62,13 +89,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
         NSApp.activate(ignoringOtherApps: true)
     }
 
+    private func showError(_ text: String) {
+        webView.loadHTMLString("<meta charset=utf-8><body style='font:16px -apple-system;padding:40px'>\(text)</body>", baseURL: nil)
+    }
+
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
 
     /// Camera and microphone for the Yoga2 page only.
     func webView(_ webView: WKWebView, requestMediaCapturePermissionFor origin: WKSecurityOrigin,
                  initiatedByFrame frame: WKFrameInfo, type: WKMediaCaptureType,
                  decisionHandler: @escaping (WKPermissionDecision) -> Void) {
-        decisionHandler(origin.host == siteURL.host ? .grant : .deny)
+        // A self-test never makes macOS ask: it uses camera and microphone only if already allowed.
+        let allowed = selfTestOutput == nil || [AVMediaType.video, .audio].allSatisfy { kind in
+            (type == .camera && kind == .audio) || (type == .microphone && kind == .video) || AVCaptureDevice.authorizationStatus(for: kind) == .authorized }
+        decisionHandler(origin.host == siteURL.host && allowed ? .grant : .deny)
     }
 
     /// Links to other sites open in the browser.

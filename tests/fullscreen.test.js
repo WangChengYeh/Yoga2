@@ -35,3 +35,14 @@ test('background exit and a late native entry cannot leave an unwanted fullscree
   h.click();h.windowEvents.pagehide();assert.equal(h.api.active,false);
   h.document.fullscreenElement=h.studio;resolve();await Promise.resolve();assert.equal(exits,1);assert.equal(h.classes.size,0);
 });
+test('standard mode: opens in fullscreen; the first tap asks the browser for real fullscreen once',()=>{
+  let requests=0;const listeners={};
+  const button={textContent:'全螢幕',attrs:{},addEventListener(){},setAttribute(k,v){this.attrs[k]=v;}},studio={attrs:{},setAttribute(k,v){this.attrs[k]=v;},requestFullscreen:()=>{requests++;return Promise.resolve();}};
+  const classes=new Set(),document={body:{classList:{toggle(k,v){if(v)classes.add(k);else classes.delete(k);}}},querySelector:()=>studio,getElementById:()=>button,
+    addEventListener:(name,fn)=>{listeners[name]=fn;},removeEventListener:(name,fn)=>{if(listeners[name]===fn)delete listeners[name];}};
+  const api=setupFullscreen({document,window:{scrollX:0,scrollY:0,scrollTo(){},addEventListener(){}},startActive:true});
+  assert.equal(api.active,true);assert.ok(classes.has('practice-fullscreen'));assert.equal(button.textContent,'退出全螢幕');assert.equal(requests,0);
+  listeners.pointerdown();assert.equal(requests,1);assert.equal(listeners.pointerdown,undefined);
+  const app=setupFullscreen({document,window:{scrollX:0,scrollY:0,scrollTo(){},addEventListener(){}},startActive:true,nativeOnFirstTap:false});
+  assert.equal(app.active,true);assert.equal(listeners.pointerdown,undefined);
+});

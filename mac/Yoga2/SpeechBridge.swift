@@ -43,6 +43,10 @@ final class SpeechBridge: NSObject, WKScriptMessageHandler {
     }
 
     private func authorize(_ done: @escaping (String?) -> Void) {
+        // A self-test never makes macOS ask.
+        if selfTestOutput != nil && (SFSpeechRecognizer.authorizationStatus() != .authorized || AVCaptureDevice.authorizationStatus(for: .audio) != .authorized) {
+            return DispatchQueue.main.async { done("not-allowed") }
+        }
         SFSpeechRecognizer.requestAuthorization { status in
             guard status == .authorized else { return DispatchQueue.main.async { done("not-allowed") } }
             AVCaptureDevice.requestAccess(for: .audio) { granted in DispatchQueue.main.async { done(granted ? nil : "not-allowed") } }

@@ -48,11 +48,12 @@ self.onmessage=async({data})=>{
    finally{globalThis.clearTimeout(timer);}
    if(!adapter){self.postMessage({type:'error',stage,code:'WORKER_GPU_ADAPTER_NULL',error:aiErrorDetail(new Error('Worker requestAdapter() returned null'))});return;}
    enter('sdk');
-   const sdk=await import('https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.89/+esm');
+   // The Mac app carries the library and the model (data.local); the web downloads them.
+   const sdk=data.local?await import(`${data.local}web-llm/index.js`):await import('https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.89/+esm');
    const contextWindow=normalizeContextWindow(data.contextWindow);
    const modelId=aiModelId(data.size,adapter.features.has('shader-f16'));
    self.postMessage({type:'model-info',modelId,cacheBackend:'indexeddb',contextWindow});enter('model');
-   sendMemory();engine=await loadLocalModel(sdk,{modelId,contextWindow,reset:Boolean(data.reset),progress:report=>self.postMessage({type:'progress',progress:report.progress,detail:cleanAIText(report.text||'')}),recovery:info=>{
+   sendMemory();engine=await loadLocalModel(sdk,{modelId,local:data.local||null,contextWindow,reset:Boolean(data.reset),progress:report=>self.postMessage({type:'progress',progress:report.progress,detail:cleanAIText(report.text||'')}),recovery:info=>{
     resource=null;enter('repair');self.postMessage({type:'recovery',info:{...info,reason:cleanAIText(info.reason)}});
    }});
    sendMemory();self.postMessage({type:'ready'});

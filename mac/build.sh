@@ -5,7 +5,7 @@ cd "$(dirname "$0")"
 VERSION=$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' ../package.json | head -1)
 APP=build/Yoga2.app
 rm -rf "$APP"; mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-swiftc -O -target "$(uname -m)-apple-macos14.0" -o "$APP/Contents/MacOS/Yoga2" Yoga2/main.swift Yoga2/SpeechBridge.swift Yoga2/SelfTest.swift
+swiftc -O -target "$(uname -m)-apple-macos14.0" -o "$APP/Contents/MacOS/Yoga2" Yoga2/main.swift Yoga2/SpeechBridge.swift Yoga2/SelfTest.swift Yoga2/LocalServer.swift
 sed "s/VERSION/$VERSION/" Info.plist > "$APP/Contents/Info.plist"
 codesign --force --sign - "$APP"
 echo "$APP ($VERSION)"

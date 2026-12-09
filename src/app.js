@@ -324,7 +324,7 @@ document.addEventListener('visibilitychange', () => {
 $('coach-skeleton-toggle').addEventListener('change',()=>{if(!$('coach-skeleton-toggle').checked){coachSkeleton?.dispose();coachSkeleton=null;}});
 for(const [id,other] of [['student-only','coach-only'],['coach-only','student-only']])$(id).addEventListener('change',()=>{if($(id).checked)$(other).checked=false;pairSpacing.reset();resize(true);});
 const fullscreenTools=setupFullscreenTools({document});
-const fullscreen=setupFullscreen({document,window,onChange:active=>{fullscreenTools.setActive(active);resize(true);}});
+const fullscreen=setupFullscreen({document,window,startActive:true,nativeOnFirstTap:!window.__yoga2App,onChange:active=>{fullscreenTools.setActive(active);resize(true);}});
 humanPanel=setupStudentPanel({document,onLayout:enabled=>{dualView=enabled;if(coachStage)coachStage.position.x=enabled?-1:0;resize(true);}});
 personalAvatar=setupAvatarPanel({document,window,human:humanPanel,build:profile=>scheduler.run('avatar-build',()=>createPersonalAvatar(profile)),exportGLB:profile=>scheduler.run('avatar-build',()=>exportAvatarGLB(profile)),onPreview:()=>document.querySelector('.studio').scrollIntoView({behavior:'smooth',block:'center'}),pause:()=>dispatch({type:'pause'})});
 $('avatar-open').addEventListener('click',()=>{fullscreen.exit();$('avatar-editor').open=true;$('avatar-card').scrollIntoView({behavior:'smooth',block:'start'});});
