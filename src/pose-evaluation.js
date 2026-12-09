@@ -1,5 +1,5 @@
-import { motionAt } from './course.js?v=0.10.0';
-import { observePose, feedbackWindow, feedbackKey, REQUIRED_POINTS } from './pose-rules.js?v=0.10.0';
+import { motionAt, ALL_LESSONS } from './course.js?v=0.11.1';
+import { observePose, feedbackWindow, feedbackKey, REQUIRED_POINTS } from './pose-rules.js?v=0.11.1';
 
 // Deterministic frontal image-plane comparison against the same course motion
 // parameters that drive Luna. No rendered avatar, WebLLM or world-depth claims.
@@ -13,17 +13,23 @@ function angle(u,v) {
   return length>1e-8 ? Math.acos(Math.max(-1,Math.min(1,(u[0]*v[0]+u[1]*v[1])/length)))*deg : null;
 }
 export const jointAngle2D = (a,b,c,aspect=1) => angle(vector(b,a,aspect),vector(b,c,aspect));
+// Feet apart, as ankle distance over shoulder distance in the image. Standing
+// with feet together is about 0.6; the star-pose coach measures about 2.
+export const STAR_FEET_MIN = 1.3;
 export function coursePoseTarget(frame) {
-  const phase=feedbackWindow(frame),motion=motionAt(frame.lesson.id,frame.localTime);
-  return {lesson:frame.lesson.id,phase,armElevation:round(motion.armAngle*deg),elbow:180,
-    torsoLean:round(motion.lean*deg),symmetry:0,coordinates:'frontal-image-2d',depthEvaluated:false};
+  const phase=feedbackWindow(frame),motion=motionAt(frame.lesson.id,frame.localTime),d=v=>round(v*deg);
+  return {lesson:frame.lesson.id,phase,armElevation:d(motion.armAngle),
+    leftArmElevation:d(motion.left.arm),rightArmElevation:d(motion.right.arm),
+    leftElbow:round(180-Math.abs(motion.left.forearm-motion.left.arm)*deg),rightElbow:round(180-Math.abs(motion.right.forearm-motion.right.arm)*deg),
+    elbow:180,torsoLean:d(motion.lean),symmetry:round(Math.abs(motion.left.arm-motion.right.arm)*deg),
+    feetWidth:motion.legSpread>0?STAR_FEET_MIN:null,coordinates:'frontal-image-2d',depthEvaluated:false};
 }
 const unknown = (code,message,now) => ({schema:1,source:'original-mediapipe',status:'unknown',code,message,kind:'setup',valid:false,confidence:0,capturedAt:null,evaluatedAt:now,expiresAt:null,target:null,metrics:null,hints:[]});
 export function evaluatePose(data,frame,{now,playing=false,aspect=1,activeCodes=new Set()}={}) {
   if(!Number.isFinite(now)||!Number.isFinite(data?.capturedAt)||data.capturedAt>now||now-data.capturedAt>POSE_TTL_MS)
     return unknown('stale','相機關節資料已過期，等待新的觀察。',now);
   if(!Number.isFinite(aspect)||aspect<=0)return unknown('invalid-aspect','相機尺寸尚未就緒，暫停動作判斷。',now);
-  if(!frame?.lesson||!Number.isFinite(frame.localTime)||!['reach','side','open'].includes(frame.lesson.id))
+  if(!frame?.lesson||!Number.isFinite(frame.localTime)||!ALL_LESSONS[frame.lesson.id])
     return unknown('invalid-target','課程目標尚未就緒。',now);
   // Shared conservative framing/person/confidence gates; do not depend on its
   // old movement heuristics. All required joints must be visible, even for arms.
@@ -39,6 +45,7 @@ export function evaluatePose(data,frame,{now,playing=false,aspect=1,activeCodes=
     leftKnee:jointAngle2D(points[23],points[25],points[27],aspect),
     rightKnee:jointAngle2D(points[24],points[26],points[28],aspect),
     torsoLean:Math.atan2((shoulder.x-hip.x)*aspect*rightSign,hip.y-shoulder.y)*deg,
+    feetWidth:Math.abs(points[27].x-points[28].x)/Math.max(1e-6,Math.abs(points[11].x-points[12].x)),
   };
   if(Object.values(metrics).some(v=>v===null||!Number.isFinite(v)))return unknown('degenerate','部分骨段無法量測，暫停動作判斷。',now);
   metrics.armAsymmetry=Math.abs(metrics.leftArmElevation-metrics.rightArmElevation);
@@ -54,13 +61,18 @@ export function evaluatePose(data,frame,{now,playing=false,aspect=1,activeCodes=
       ttlMs:Math.max(0,base.expiresAt-now),expiresAt:base.expiresAt,message});
   };
   for(const side of ['left','right']){
-    const label=side==='left'?'左':'右',elevation=metrics[side+'ArmElevation'],elbow=metrics[side+'Elbow'];
-    add(`${side}-elbow-bent`,`${side}Elbow`,elbow,180,180-elbow,35,25,`畫面中${label}肘較彎；可在舒適範圍內伸展。`);
-    add(`${side}-arm-elevation`,`${side}Shoulder`,elevation,target.armElevation,Math.abs(elevation-target.armElevation),25,18,`留意你的${label}上臂高度，跟隨教練並維持舒適幅度。`);
+    const label=side==='left'?'左':'右',elevation=metrics[side+'ArmElevation'],elbow=metrics[side+'Elbow'],wantElbow=target[side+'Elbow'],wantArm=target[side+'ArmElevation'];
+    if(wantElbow>=170)add(`${side}-elbow-bent`,`${side}Elbow`,elbow,180,180-elbow,35,25,`畫面中${label}肘較彎；可在舒適範圍內伸展。`);
+    else add(`${side}-elbow-angle`,`${side}Elbow`,elbow,wantElbow,Math.abs(elbow-wantElbow),30,22,`留意你的${label}手肘，彎成直角、前臂朝上。`);
+    // One arm overhead (alternate): high enough counts; reaching higher is not a mistake.
+    const oneUp=wantArm>120&&target.symmetry>60;
+    add(`${side}-arm-elevation`,`${side}Shoulder`,elevation,wantArm,oneUp?Math.max(0,wantArm-elevation):Math.abs(elevation-wantArm),oneUp?40:25,oneUp?32:18,
+      oneUp?`舉起你自己的${label}手，往上延伸。`:wantArm<45&&target.symmetry>60?`${label}手輕鬆放在身側。`:`留意你的${label}上臂高度，跟隨教練並維持舒適幅度。`);
   }
-  add('arm-asymmetry','shoulders',metrics.armAsymmetry,0,metrics.armAsymmetry,25,18,'畫面中雙臂高度有落差，請留意左右手。');
+  if(target.symmetry<=60)add('arm-asymmetry','shoulders',metrics.armAsymmetry,target.symmetry,Math.abs(metrics.armAsymmetry-target.symmetry),25,18,'畫面中雙臂高度有落差，請留意左右手。');
   add('torso-direction','torso',metrics.torsoLean,target.torsoLean,Math.abs(metrics.torsoLean-target.torsoLean),12,8,
     target.phase.startsWith('side-')?`目前目標是向你的${target.torsoLean>0?'右':'左'}側輕輕伸展。`:'畫面中身體有側傾，請留意回到舒適站姿。');
+  if(target.feetWidth)add('feet-width','ankles',metrics.feetWidth,target.feetWidth,target.feetWidth-metrics.feetWidth,0,-.15,'雙腳再往兩側打開一些，踩穩地面。');
   const first=hints[0];
   return {...base,status:first?'correction':'matched',valid:true,code:first?.code||`${frame.lesson.id}-matched`,kind:first?'hint':'observed',
     message:first?.message||(frame.lesson.id==='open'?'影像平面的展臂接近課程目標；無法確認向後開胸。':'影像平面的動作接近課程目標，維持自然呼吸。'),hints};

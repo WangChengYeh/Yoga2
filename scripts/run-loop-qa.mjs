@@ -11,7 +11,6 @@ const chromePath = process.env.CHROME || '/Applications/Google Chrome.app/Conten
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.wasm': 'application/wasm', '.glb': 'model/gltf-binary', '.json': 'application/json' };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const exists = path => access(path).then(() => true, () => false);
-const LESSONS = ['reach', 'side', 'open'];
 const mean = list => list.length ? Math.round(list.reduce((a, b) => a + b, 0) / list.length * 10) / 10 : null;
 
 function resolveAvatar(value) {
@@ -33,7 +32,7 @@ async function runCase(c, out) {
   await new Promise(r => server.once('listening', r));
   const query = new URLSearchParams();
   if (coach) query.set('coach', './qa-coach.glb'); if (student) query.set('student', './qa-student.glb'); if (model) query.set('model', './qa-pose.task');
-  for (const key of ['yaw', 'dist', 'camh', 'w', 'h', 'step', 'speed', 'fps']) if (c[key] !== undefined) query.set(key, String(c[key]));
+  for (const key of ['course', 'yaw', 'dist', 'camh', 'w', 'h', 'step', 'speed', 'fps']) if (c[key] !== undefined) query.set(key, String(c[key]));
   const debug = 9400 + Math.floor(Math.random() * 400);
   const chrome = spawn(chromePath, ['--headless=new', `--user-data-dir=${resolve(out)}/.chrome`, '--use-angle=swiftshader', '--enable-unsafe-swiftshader', `--remote-debugging-port=${debug}`, 'about:blank'], { stdio: 'ignore' });
   try {
@@ -55,9 +54,10 @@ async function runCase(c, out) {
   } finally { chrome.kill(); server.close(); }
 }
 
+const lessonsOf = result => [...new Set(result.samples.map(r => r.lesson))];
 function summarize(result) {
   const rows = result.samples, s = {};
-  for (const lesson of LESSONS) {
+  for (const lesson of lessonsOf(result)) {
     const held = rows.filter(r => r.lesson === lesson && !r.phase.endsWith('transition'));
     s[lesson] = { held: held.length, matched: held.filter(r => r.status === 'matched').length, hints: [...new Set(held.flatMap(r => r.hints))], unknown: held.filter(r => r.status === 'unknown').map(r => r.code) };
   }
@@ -74,7 +74,7 @@ function summarize(result) {
 
 const NAMES = { 0: 'nose', 11: 'L shoulder', 12: 'R shoulder', 13: 'L elbow', 14: 'R elbow', 15: 'L wrist', 16: 'R wrist', 23: 'L hip', 24: 'R hip', 25: 'L knee', 26: 'R knee', 27: 'L ankle', 28: 'R ankle', 29: 'L heel', 30: 'R heel', 31: 'L toe', 32: 'R toe' };
 const casesFile = arg('--cases');
-const cases = casesFile ? JSON.parse(await readFile(casesFile, 'utf8')).cases : [{ name: 'single', coach: arg('--coach'), student: arg('--student'), model: arg('--model'), yaw: arg('--yaw'), dist: arg('--dist'), camh: arg('--camh'), w: arg('--w'), h: arg('--h'), speed: arg('--speed'), fps: arg('--fps') }];
+const cases = casesFile ? JSON.parse(await readFile(casesFile, 'utf8')).cases : [{ name: 'single', coach: arg('--coach'), student: arg('--student'), model: arg('--model'), yaw: arg('--yaw'), dist: arg('--dist'), camh: arg('--camh'), w: arg('--w'), h: arg('--h'), speed: arg('--speed'), fps: arg('--fps'), course: arg('--course') }];
 const only = arg('--only')?.split(','), root = arg('--out', 'test-results/loop-qa'), lines = [];
 for (const c of cases) {
   if (only && !only.includes(c.name)) continue;
@@ -82,11 +82,11 @@ for (const c of cases) {
   const started = Date.now(); process.stdout.write(`${c.name} … `);
   const { result, skipped } = await runCase(c, casesFile ? join(root, c.name) : root);
   if (skipped) { console.log(`skipped (${skipped})`); lines.push(`| ${c.name} | ${c.group || ''} | skipped: ${skipped} |||||||`); continue; }
-  const s = summarize(result), held = LESSONS.map(l => `${s[l].matched}/${s[l].held}`).join(' · ');
-  const hints = LESSONS.map(l => s[l].hints.length ? `${l}: ${s[l].hints.join(', ')}` : '').filter(Boolean).join('; ') || '—';
+  const s = summarize(result), lessons = lessonsOf(result), held = lessons.map(l => `${s[l].matched}/${s[l].held}`).join(' · ');
+  const hints = lessons.map(l => s[l].hints.length ? `${l}: ${s[l].hints.join(', ')}` : '').filter(Boolean).join('; ') || '—';
   console.log(`${Math.round((Date.now() - started) / 1000)} s · held matched ${held} · hints ${hints} · points ${s.pointErr}% · arms ${s.armErr}° · legs ${s.legErr}°`);
   lines.push(`| ${c.name} | ${c.group || ''} | ${held} | ${hints} | ${s.lostFrames}/${s.frames} | ${s.pointErr}% (worst ${NAMES[s.pointWorst?.[0]] || s.pointWorst?.[0]} ${s.pointWorst?.[1]}%) | ${s.armErr}° | ${s.legErr}° | ${s.spineErr}° |`);
 }
-const table = ['| case | group | held poses matched (reach · side · open) | hints on the coach | frames without one person | avatar point vs MediaPipe (% of height) | student arms vs coach | student legs vs coach | student spine vs coach |', '|---|---|---|---|---|---|---|---|---|', ...lines].join('\n');
+const table = ['| case | group | held poses matched (each lesson in order) | hints on the coach | frames without one person | avatar point vs MediaPipe (% of height) | student arms vs coach | student legs vs coach | student spine vs coach |', '|---|---|---|---|---|---|---|---|---|', ...lines].join('\n');
 if (casesFile) { await mkdir(root, { recursive: true }); await writeFile(join(root, 'SUMMARY.md'), table + '\n'); }
 console.log('\n' + table);

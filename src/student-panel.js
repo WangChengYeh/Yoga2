@@ -1,12 +1,12 @@
-import {createPracticeMat,enableAvatarShadows} from './practice-stage.js?v=0.10.0';
+import {createPracticeMat,enableAvatarShadows} from './practice-stage.js?v=0.11.1';
 import { disposeAvatar } from './personal-avatar.js';
-import { createAvatarEnvelope } from './auto-framing.js?v=0.10.0';
-import { inspectHumanoidRig } from './humanoid-rig.js?v=0.10.0';
+import { createAvatarEnvelope } from './auto-framing.js?v=0.11.1';
+import { inspectHumanoidRig } from './humanoid-rig.js?v=0.11.1';
 import * as THREE from 'three';
-import { createStudentModel } from './student-model.js?v=0.10.0';
-import { createStudentRetarget } from './student-retarget.js?v=0.10.0';
-import { prepareStandingCoach } from './rig.js?v=0.10.0';
-import { createSkeletonLayer, createAvatarCameraPointSource, skeletonFresh } from './skeleton.js?v=0.10.0';
+import { createStudentModel } from './student-model.js?v=0.11.1';
+import { createStudentRetarget } from './student-retarget.js?v=0.11.1';
+import { prepareStandingCoach } from './rig.js?v=0.11.1';
+import { createSkeletonLayer, createAvatarCameraPointSource, skeletonFresh } from './skeleton.js?v=0.11.1';
 
 export function setupStudentPanel({document,onLayout=()=>{}}){
   const $=id=>document.getElementById(id);

@@ -1,5 +1,5 @@
 {
-  "about": "Closed-loop cases: an avatar plays the course, real MediaPipe reads each rendered frame, production evaluatePose judges it and a student avatar follows it. Run with scripts/run-loop-qa.mjs --cases tests/loop-qa/cases.json. coach/student: a path in the repo, or local:NAME for a GLB given by the environment variable YOGA_LOOP_<NAME> (not in the repo; skipped when unset). model: lite (shipped), full or heavy (scripts/prepare-pose-models.mjs). yaw: camera turned around the coach, degrees. dist: camera distance, 1 = whole body with raised arms in frame. camh: camera height as a fraction of body height (default: middle of the frame). w/h: frame size. speed: play the course in real time at this speed (1, 0.5 = 慢 2×, 0.25 = 慢 4×) with a phone camera at fps (default 15); the student is updated at 30 Hz and judged by PoseEvaluationEngine as in the app. Without speed: independent samples every 0.5 course seconds.",
+  "about": "Closed-loop cases: an avatar plays the course, real MediaPipe reads each rendered frame, production evaluatePose judges it and a student avatar follows it. Run with scripts/run-loop-qa.mjs --cases tests/loop-qa/cases.json. coach/student: a path in the repo, or local:NAME for a GLB given by the environment variable YOGA_LOOP_<NAME> (not in the repo; skipped when unset). model: lite (shipped), full or heavy (scripts/prepare-pose-models.mjs). yaw: camera turned around the coach, degrees. dist: camera distance, 1 = whole body with raised arms in frame. camh: camera height as a fraction of body height (default: middle of the frame). w/h: frame size. speed: play the course in real time at this speed (1, 0.5 = 慢 2×, 0.25 = 慢 4×) with a phone camera at fps (default 15); the student is updated at 30 Hz and judged by PoseEvaluationEngine as in the app. Without speed: independent samples every 0.5 course seconds. course: basic (default) or basic2.",
   "cases": [
     {
       "name": "luna",
@@ -104,6 +104,71 @@
       "coach": "local:CHATGPT_AVATAR_001",
       "private": true,
       "speed": 0.25
+    },
+    {
+      "name": "luna-course2",
+      "group": "course2",
+      "coach": "public/models/luna-v1.glb",
+      "course": "basic2"
+    },
+    {
+      "name": "student-v1-course2",
+      "group": "course2",
+      "coach": "public/models/student-v1.glb",
+      "course": "basic2"
+    },
+    {
+      "name": "chatgpt-avatar-001-course2",
+      "group": "course2",
+      "coach": "local:CHATGPT_AVATAR_001",
+      "course": "basic2",
+      "private": true
+    },
+    {
+      "name": "gemini-avatar-001-course2",
+      "group": "course2",
+      "coach": "local:GEMINI_AVATAR_001",
+      "course": "basic2",
+      "private": true
+    },
+    {
+      "name": "luna-course2-realtime-1x",
+      "group": "course2",
+      "coach": "public/models/luna-v1.glb",
+      "course": "basic2",
+      "speed": 1
+    },
+    {
+      "name": "luna-course2-yaw15",
+      "group": "course2",
+      "coach": "public/models/luna-v1.glb",
+      "course": "basic2",
+      "yaw": 15
+    },
+    {
+      "name": "luna-course2-far",
+      "group": "course2",
+      "coach": "public/models/luna-v1.glb",
+      "course": "basic2",
+      "dist": 1.6
+    },
+    {
+      "name": "luna-course2-landscape",
+      "group": "course2",
+      "coach": "public/models/luna-v1.glb",
+      "course": "basic2",
+      "w": 640,
+      "h": 480
+    },
+    {
+      "name": "luna-course2-oldphone",
+      "group": "course2",
+      "coach": "public/models/luna-v1.glb",
+      "course": "basic2",
+      "speed": 1,
+      "fps": 8,
+      "w": 360,
+      "h": 480
     }
   ]
 }
