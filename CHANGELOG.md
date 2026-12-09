@@ -6,6 +6,7 @@
 
 - AI 說明改成現在的樣子：Gemma 4 E2B、要按允許才下載 2.0 GB、跑不動時不用 AI。
 - 「只顯示教練」「僅顯示學員」兩個勾選真的隱藏（之前 CSS 蓋過 hidden）。
+- Android App 有聲音了：Android 的 WebView 沒有語音輸出，改用 Android 的 TextToSpeech（中文 zh-TW）；自我測試加「播出一句話」。
 
 ## v0.12.1（2026-12-10）
 

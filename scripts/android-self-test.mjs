@@ -24,6 +24,10 @@ const flags = await js(`return {control:window.__yoga2AIControl===true,app:windo
 record('AI control flags, native AI bridge', flags?.control && flags?.app === 'android' && flags?.native, JSON.stringify(flags));
 const shim = await js(`return window.webkitSpeechRecognition&&window.webkitSpeechRecognition.name`);
 record('speech recognition comes from Android', shim === 'AppSpeechRecognition', shim);
+const voice = await wait(`const v=window.speechSynthesis?.getVoices?.()||[];const zh=v.filter(x=>/^(zh|cmn|yue)/i.test(x.lang));return zh.length?zh.slice(0,3).map(x=>x.lang+' '+x.name).join(', '):null`, 20);
+record('speech output (Chinese voice, Android TextToSpeech)', voice != null, voice || 'none');
+const spoke = await js(`return await new Promise(done=>{const u=new SpeechSynthesisUtterance('你好');u.lang='zh-TW';const t=setTimeout(()=>done('timeout'),8000);u.onend=()=>{clearTimeout(t);done('ended')};u.onerror=e=>{clearTimeout(t);done('error '+e.error)};speechSynthesis.speak(u);})`);
+record('speech output plays a sentence', spoke === 'ended', spoke);
 const scene = await wait(`return document.getElementById('loading').hidden?document.getElementById('lesson-title').textContent:null`, 120);
 record('3D scene ready', scene != null, scene);
 const full = await js(`return document.body.classList.contains('practice-fullscreen')`);
