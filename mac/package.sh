@@ -19,7 +19,7 @@ cp -R dist/. "$WEB/"
 mkdir -p "$WEB/ai"
 cp -R ".cache/app-ai/$ID/web-llm" ".cache/app-ai/$ID/lib" ".cache/app-ai/$ID/models" "$WEB/ai/"
 cp ".cache/app-ai/$ID/manifest.json" "$WEB/ai/manifest.json"
-codesign --force --deep --sign - mac/build/Yoga2.app
+codesign --force --sign - --entitlements mac/Yoga2.entitlements mac/build/Yoga2.app
 ZIP="mac/build/Yoga2-$VERSION-mac-$MODEL.zip"
 rm -f "$ZIP"; ditto -c -k --keepParent mac/build/Yoga2.app "$ZIP"
 echo "app $(du -sh mac/build/Yoga2.app | cut -f1)  zip $(du -h "$ZIP" | cut -f1)  $ZIP"

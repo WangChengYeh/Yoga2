@@ -13,6 +13,10 @@
   <key>LSMinimumSystemVersion</key><string>14.0</string>
   <key>LSApplicationCategoryType</key><string>public.app-category.healthcare-fitness</string>
   <key>NSHighResolutionCapable</key><true/>
+  <key>CFBundleIconFile</key><string>Yoga2</string>
+  <key>NSHumanReadableCopyright</key><string>© 2026 Yoga2</string>
+  <key>ITSAppUsesNonExemptEncryption</key><false/>
+  <key>LSArchitecturePriority</key><array><string>arm64</string></array>
   <key>NSCameraUsageDescription</key><string>Yoga2 用相機看你的姿勢、給提示；畫面只在這台 Mac 上處理。</string>
   <key>NSMicrophoneUsageDescription</key><string>Yoga2 用麥克風聽你說話，讓你站在遠處用說的操作。</string>
   <key>NSSpeechRecognitionUsageDescription</key><string>Yoga2 把你說的話轉成文字交給 AI 教練；可以的話在這台 Mac 上辨識。</string>

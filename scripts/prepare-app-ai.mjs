@@ -24,7 +24,7 @@ async function download(url, path, expected) {
 const sdkDir = join(out, 'web-llm'); await mkdir(sdkDir, { recursive: true });
 if (await exists(join(sdkDir, 'index.js')) <= 0) {
   const tmp = resolve('.cache/app-ai/npm'); await mkdir(tmp, { recursive: true });
-  const tgz = execFileSync('npm', ['pack', `@mlc-ai/web-llm@${SDK}`, '--silent', '--pack-destination', tmp], { encoding: 'utf8' }).trim().split('\n').pop();
+  const tgz = execFileSync('npm', ['pack', `@mlc-ai/web-llm@${SDK}`, '--silent', '--pack-destination', tmp], { encoding: 'utf8', shell: process.platform === 'win32' }).trim().split('\n').pop();
   execFileSync('tar', ['xzf', join(tmp, tgz), '-C', tmp]);
   await writeFile(join(sdkDir, 'index.js'), await readFile(join(tmp, 'package/lib/index.js')));
   await writeFile(join(sdkDir, 'LICENSE'), await readFile(join(tmp, 'package/LICENSE')));
