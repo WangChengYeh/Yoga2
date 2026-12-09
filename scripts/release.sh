@@ -4,14 +4,15 @@
 # creates the GitHub Release with the app files.
 #   scripts/release.sh 0.12.0              # everything except publishing
 #   scripts/release.sh 0.12.0 --publish    # same, then tag + push + GitHub Release
-# Options: --skip-qa (skip the voice-AI model test), --mac-model 3B, --android-model 1.5B
+# Options: --skip-qa (skip the voice-AI model test). No app carries an AI model: each
+# downloads Gemma 4 E2B after install.
 # Stops at the first failure; nothing is published unless every step passed.
 set -e
 cd "$(dirname "$0")/.."
 VERSION=$1; shift || true
 [ -n "$VERSION" ] || { echo "usage: scripts/release.sh X.Y.Z [--publish] [--skip-qa]"; exit 2; }
-PUBLISH=; QA=1; MAC_MODEL=3B; ANDROID_MODEL=1.5B
-while [ $# -gt 0 ]; do case "$1" in --publish) PUBLISH=1 ;; --skip-qa) QA= ;; --mac-model) MAC_MODEL=$2; shift ;; --android-model) ANDROID_MODEL=$2; shift ;; esac; shift; done
+PUBLISH=; QA=1
+while [ $# -gt 0 ]; do case "$1" in --publish) PUBLISH=1 ;; --skip-qa) QA= ;; esac; shift; done
 OUT=release/v$VERSION; mkdir -p "$OUT"
 step() { echo; echo "== $*"; }
 
@@ -33,22 +34,22 @@ git checkout -q public/models/student-v1.glb 2>/dev/null || true
 
 if [ -n "$QA" ]; then
   step "5. Voice AI test (real app, real models)"
-  node scripts/run-voice-ai-qa.mjs --models "0.5B,1.5B,3B" --out "$OUT/voice-ai" | tail -6
+  node scripts/run-voice-ai-qa.mjs --models web --out "$OUT/voice-ai" | tail -6
   cp "$OUT/voice-ai/SUMMARY.md" docs/voice-ai-results.md
 fi
 
-step "6. Mac app ($MAC_MODEL, offline) and its self-test"
-mac/package.sh --model "$MAC_MODEL" | tail -1
+step "6. Mac app and its self-test"
+mac/package.sh | tail -1
 mac/test.sh --packed
 cp test-results/mac/self-test.json "$OUT/mac-self-test.json"
-MAC_ZIP=mac/build/Yoga2-$VERSION-mac-$MAC_MODEL.zip; cp "$MAC_ZIP" "$OUT/"
+MAC_ZIP=mac/build/Yoga2-$VERSION-mac.zip; cp "$MAC_ZIP" "$OUT/"
 
 if [ -x android/package.sh ]; then
-  step "7. Android ($ANDROID_MODEL)"
-  android/package.sh --model "$ANDROID_MODEL" --out "$OUT"
+  step "7. Android"
+  android/package.sh --out "$OUT"
   ADB=${ANDROID_HOME:-$HOME/Library/Android/sdk}/platform-tools/adb
   if "$ADB" get-state >/dev/null 2>&1; then
-    android/test.sh "$OUT/Yoga2-$VERSION-android-$ANDROID_MODEL.apk"
+    android/test.sh "$OUT/Yoga2-$VERSION-android.apk"
     cp test-results/android/self-test.json "$OUT/android-self-test.json"
   else echo "No phone or emulator connected: Android checks not run."; fi
 fi

@@ -62,7 +62,7 @@ sealed class SelfTest
         {
             // A GPU without 16-bit math (GitHub's software GPU) cannot run the packed model:
             // the app must say so and keep the fixed voice phrases working.
-            var told = await Wait("const t=document.getElementById('local-ai-status').textContent;return t.includes('GPU_NO_F16')?'told':null", 120);
+            var told = await Wait("const t=document.getElementById('local-ai-status').textContent;return /GPU_NO_F16|GEMMA_NO_F16/.test(t)?'told':null", 120);
             Record("no-f16 GPU: AI says it cannot run here", told.ValueKind == JsonValueKind.String, told);
             Record("local AI loads", null, "this machine's GPU has no shader-f16");
             await Js("document.getElementById('voice-input').value='慢一點';document.getElementById('voice-form').requestSubmit();return true");

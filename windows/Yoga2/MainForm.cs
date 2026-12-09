@@ -45,6 +45,8 @@ public sealed class MainForm : Form
     {
         string root = Path.Combine(AppContext.BaseDirectory, "web");
         string model = ReadModel(root);
+        // An app packed without a model (the default now) downloads Gemma 4 through the page.
+        bool packed = File.Exists(Path.Combine(root, "ai", "manifest.json"));
         var env = await CoreWebView2Environment.CreateAsync(null, Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Yoga2", "WebView2"),
             new CoreWebView2EnvironmentOptions("--enable-unsafe-webgpu --autoplay-policy=no-user-gesture-required"));
         await web.EnsureCoreWebView2Async(env);
@@ -63,7 +65,7 @@ public sealed class MainForm : Form
 
         speech = new SpeechBridge(core, this);
         core.WebMessageReceived += (_, e) => speech.Receive(e.TryGetWebMessageAsString());
-        string flags = $"window.__yoga2AIControl=true;window.__yoga2AIModel='{model}';window.__yoga2LocalAI='./ai/';window.__yoga2App='windows';" +
+        string flags = $"window.__yoga2AIControl=true;window.__yoga2AIModel='{model}';{(packed ? "window.__yoga2LocalAI='./ai/';" : "")}window.__yoga2App='windows';" +
                        "window.Yoga2SpeechNative={post:s=>window.chrome.webview.postMessage(s)};";
         await core.AddScriptToExecuteOnDocumentCreatedAsync(flags + EmbeddedText("speech-shim.js"));
 
