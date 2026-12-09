@@ -1,6 +1,8 @@
 #!/bin/sh
 # Builds mac/build/Yoga2.app with the Command Line Tools (no Xcode project needed).
 set -e
+# Xcode selected but its license not accepted yet: use the Command Line Tools.
+if ! xcrun --find swiftc >/dev/null 2>&1 && [ -d /Library/Developer/CommandLineTools ]; then export DEVELOPER_DIR=/Library/Developer/CommandLineTools; fi
 cd "$(dirname "$0")"
 VERSION=$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' ../package.json | head -1)
 APP=build/Yoga2.app

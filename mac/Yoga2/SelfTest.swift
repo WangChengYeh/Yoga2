@@ -22,6 +22,7 @@ final class SelfTest {
         checks.append(["name": name, "status": ok == nil ? "skipped" : ok! ? "pass" : "fail", "detail": detail,
                        "seconds": Int(Date().timeIntervalSince(started))])
         print("\(ok == nil ? "SKIP" : ok! ? "PASS" : "FAIL") \(name): \(detail)")
+        fflush(stdout)
     }
 
     @MainActor private func js(_ code: String) async -> Any? {

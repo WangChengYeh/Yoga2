@@ -70,7 +70,9 @@ async function runModel(size) {
       await send('Runtime.evaluate', { expression: `document.getElementById('voice-input').value=${JSON.stringify(c.text)};document.getElementById('voice-form').requestSubmit();` });
       const t0 = Date.now(); let after;
       for (let i = 0; i < 240; i++) { await sleep(250); after = await value(READ_STATE); if (after?.reply && !after.reply.startsWith('AI 還在準備')) break; if (c.last && !after) break; }
-      await sleep(600); after = c.last ? null : await value(READ_STATE) || after;
+      // Some changes take a moment (the camera starting): wait up to 5 s for the expected state.
+      const matches = st => Object.entries(c.state || {}).every(([k, v]) => st?.[k] === v);
+      if (!c.last) for (let i = 0; i < 20; i++) { await sleep(250); const st = await value(READ_STATE); if (st) after = st; if (matches(after)) break; }
       const ran = (after?.transcript || '').split(' → ')[1] || null;
       const navigated = c.last ? await value('location.search') : null;
       const decided = c.last ? (navigated?.includes('course=basic2') ? c.expect : null) : ran;

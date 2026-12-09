@@ -1,0 +1,31 @@
+plugins { id 'com.android.application' }
+def pkg = new groovy.json.JsonSlurper().parse(file('../../package.json'))
+def parts = pkg.version.tokenize('.')*.toInteger()
+android {
+  namespace 'io.github.wangchengyeh.yoga2'
+  compileSdk 36
+  defaultConfig {
+    applicationId 'io.github.wangchengyeh.yoga2'
+    minSdk 31            // Android 12: WebGPU in WebView needs a recent system
+    targetSdk 36
+    versionCode parts[0] * 10000 + parts[1] * 100 + parts[2]
+    versionName pkg.version
+  }
+  // Upload key from the environment (never in the repo); debug key otherwise.
+  signingConfigs {
+    release {
+      if (System.getenv('YOGA2_KEYSTORE')) {
+        storeFile file(System.getenv('YOGA2_KEYSTORE')); storePassword System.getenv('YOGA2_KEYSTORE_PASSWORD')
+        keyAlias System.getenv('YOGA2_KEY_ALIAS'); keyPassword System.getenv('YOGA2_KEY_PASSWORD')
+      }
+    }
+  }
+  buildTypes {
+    release { minifyEnabled false; signingConfig System.getenv('YOGA2_KEYSTORE') ? signingConfigs.release : signingConfigs.debug }
+  }
+  assetPacks = [':aipack']
+  // Model shards, programs and 3D files are stored uncompressed and streamed as they are.
+  androidResources { noCompress += ['bin', 'wasm', 'glb', 'task', 'tflite', 'json', 'js', 'mjs'] }
+  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+dependencies { implementation 'androidx.webkit:webkit:1.18.0' }

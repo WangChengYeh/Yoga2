@@ -13,3 +13,11 @@ test-results/
 !public/models/student-v1.glb
 .cache/
 mac/build/
+release/
+android/build/
+android/.gradle/
+android/app/build/
+android/aipack/build/
+android/app/src/main/assets/web/
+android/aipack/src/main/assets/
+android/local.properties
