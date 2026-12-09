@@ -40,6 +40,6 @@ java -jar "$BT" build-apks --bundle="$AAB" --output="$OUT/universal.apks" --mode
 unzip -p "$OUT/universal.apks" universal.apk > "$OUT/Yoga2-$VERSION-android.apk"; rm -f "$OUT/universal.apks"
 ls -lh "$OUT"/Yoga2-$VERSION-android.* | awk '{print $5, $9}'
 # Which key signed the AAB (Google Play refuses the debug key).
-SIGNER=$(keytool -printcert -jarfile "$AAB" 2>/dev/null | sed -n 's/^Owner: //p' | head -1)
+SIGNER=$(keytool -J-Duser.language=en -printcert -jarfile "$AAB" 2>/dev/null | sed -n 's/^Owner: //p' | head -1)
 echo "AAB signed by: ${SIGNER:-unsigned}"
 case "$SIGNER" in *"Android Debug"*) echo "  debug key: direct install only, not for Google Play (pass --keystore)" ;; esac
