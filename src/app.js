@@ -12,14 +12,14 @@ import { DualWorkload } from './workload-budget.js?v=0.10.0';
 import { WorkloadScheduler } from './workload-scheduler.js?v=0.10.0';
 import { setupMemoryDiagnostics } from './memory-diagnostics.js?v=0.10.0';
 import { webglMemory } from './webgl-memory.js?v=0.10.0';
-import { coachContext } from './coach-context.js?v=0.10.0';
+import { coachContext, HUMAN_JOINT_ORDER } from './coach-context.js?v=0.10.0';
 import { createActivityLog, trackActivityControls } from './activity-log.js?v=0.10.0';
 import { setupRuntimeLog } from './runtime-log.js?v=0.10.0';
 import { setupDefaultMedia } from './default-media.js?v=0.10.0';
 import { setupFullscreenTools } from './fullscreen-tools.js?v=0.10.0';
 import html2canvas from 'html2canvas';
 import { captureReport, setupReportPanel } from './report-panel.js?v=0.10.0';
-import { createSkeletonLayer, createCoachSkeletonSource, COACH_JOINTS } from './skeleton.js?v=0.10.0';
+import { createSkeletonLayer, createAvatarCameraPointSource } from './skeleton.js?v=0.10.0';
 import { practiceLayout } from './practice-layout.js?v=0.10.0';
 import { setupFullscreen } from './fullscreen.js?v=0.10.0';
 import { setupStudentPanel } from './student-panel.js?v=0.10.0';
@@ -238,7 +238,7 @@ async function init() {
     });
     coachStage.add(model);
     pose = prepareStandingCoach(model);coachEnvelope=createAvatarEnvelope(model);memoryLog.mark('model-load-after',{module:'webgl'});
-    coachSkeletonSource=createCoachSkeletonSource(model,coachStage);
+    coachSkeletonSource=createAvatarCameraPointSource(model,coachStage);
     const studentURL=document.documentElement.dataset.studentUrl||'./models/student-v1.glb';
     scenePhase='student-download';
     const studentResponse=await fetch(studentURL,{signal:controller.signal});
@@ -326,7 +326,7 @@ function getCoachContext(){
   const now=performance.now(),frame=courseFrame(state.time);
   if(state.ready&&pose)pose(frame.localTime,frame.lesson.id);
   coachStage?.updateWorldMatrix(true,true);
-  return {capturedAtMs:now,human:posePanel?.aiContext,coach:coachContext(state.ready&&coachSkeletonSource?coachSkeletonSource():null,{now,names:COACH_JOINTS,lesson:frame.lesson.id,time:state.time,ready:state.ready})};
+  return {capturedAtMs:now,human:posePanel?.aiContext,coach:coachContext(state.ready&&coachSkeletonSource?coachSkeletonSource():null,{now,names:HUMAN_JOINT_ORDER,lesson:frame.lesson.id,time:state.time,ready:state.ready})};
 }
 voicePanel = setupVoicePanel({getBudget:()=>({...adaptive.caps,optionalLLM:adaptive.caps.optionalLLM&&!(renderCompletion?.diagnostics.pending>=2)}),getHint:()=>posePanel?.displayHint,publishHint:(hint,token)=>posePanel?.publishHint(hint,token),scheduler,onGPUCompletion:event=>{if(event?.clock!=='epoch-ms')return;for(const s of (event.samples||[]).slice(0,64)){const start=s.startMs-performance.timeOrigin,end=s.completedMs-performance.timeOrigin,submitted=s.submittedMs-performance.timeOrigin;adaptive.recordGPU({submittedMs:submitted,completedMs:end});taskLog.record('ai.gpu',start,end,{submittedMs:submitted,source:'webgpu-queue'});}},responseDeadlineMs:performancePreference.value.responseSeconds*1000,onMemoryEvent:({phase,code})=>{if(['LLM_RESPONSE_DEADLINE','GPU_MEMORY_ERROR','GPU_DEVICE_LOST'].includes(code))adaptive.pressure('gpu',code);memoryLog.mark(phase==='error'?'error':'boundary',{module:'webllm',phase,code});},getContext:getCoachContext, onMediaState:()=>defaultMedia?.refresh(),onRuntime:recordActivity, getState: () => state, dispatch, getPose: () => posePanel?.summary });
 setupReportPanel({onEvent:(type,data)=>{runtimeLog.record(type,data);memoryLog.mark(type.includes('error')?'error':'boundary',{module:'report',phase:type});},endpoint:document.documentElement.dataset.reportUrl||'https://yoga2-studio-wcy.workspace-540288.chatgpt.site',capture:(id,options)=>captureReport({id,...options,memory:()=>{memoryLog.mark('boundary',{module:'report',phase:'capture-ready'});return memoryLog.diagnostics;},stage:document.querySelector('.studio'),human:humanPanel,render:()=>{if(renderer&&scene&&camera){renderer.render(scene,camera);return renderer.domElement;}return null;},screenshot:html2canvas,diagnostics:()=>({sceneStartup:{phase:scenePhase,error:sceneErrorInfo},taskPerformance:{...taskLog.exportTimeline(),gpuCompletion:gpuCompletionState()},scheduler:{...scheduler.diagnostics,preferences:performancePreference.value,adaptive:adaptive.diagnostics},runtime:runtimeLog.diagnostics,activity:activityLog.diagnostics,hintDisplay:hintDisplay?.diagnostics,autoFraming:$('auto-frame')?.checked?autoFraming?.diagnostics:{enabled:false},voice:voicePanel.diagnostics,camera:posePanel.diagnostics,human:humanPanel.diagnostics,personalAvatar:personalAvatar?.diagnostics,course:{...state,lesson:courseFrame(state.time).lesson.id},skeleton:{ai:$('ai-skeleton-toggle').checked,coach:$('coach-skeleton-toggle').checked},models:{coach:'luna-v1',student:humanPanel.diagnostics.asset,pose:'pose_landmarker_lite/float16/1',segmentation:'disabled-default',mediapipe:'0.10.32'},errors:[$('loading').hidden?null:$('loading-title').textContent,$('camera-feedback').textContent].filter(Boolean)})})});
