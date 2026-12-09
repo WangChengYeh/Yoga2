@@ -1,4 +1,4 @@
-import { aiSkeleton, skeletonFresh } from './skeleton.js?v=0.12.0';
+import { aiSkeleton, skeletonFresh } from './skeleton.js?v=0.12.1';
 
 // Raw image observations, independent of full-body lesson validation/retarget.
 // CSS mirrors both the video and canvas once; draw in original image coordinates.
