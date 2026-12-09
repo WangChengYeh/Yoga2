@@ -88,13 +88,13 @@ export class LocalCoachAI {
         if(data.type==='resource-error')this.diagnostics.failedResource=data.resource;
         if(data.type==='progress'&&data.detail)this.diagnostics.lastProgress=data.detail;
         if(data.type==='progress'&&this.phase==='loading')this.emit('loading',`正在下載／載入本機 AI：${Math.round(Math.max(0,Math.min(1,Number(data.progress)||0))*100)}%`);
-        if(data.type==='ready'){this.loadRelease?.();this.loadRelease=null;this.loadAbort=null;this.diagnostics.context={selected:this.contextWindow,loading:null,active:this.diagnostics.model?.contextWindow||null,status:'ready'};this.record('ready');this.clearPending();this.emit('ready','AI 對話已開啟 · 手機本機 0.5B');this.memoryEvent('model-load-after');}
+        if(data.type==='ready'){this.loadRelease?.();this.loadRelease=null;this.loadAbort=null;this.diagnostics.context={selected:this.contextWindow,loading:null,active:this.diagnostics.model?.contextWindow||null,status:'ready'};this.record('ready');this.clearPending();this.emit('ready',`AI 對話已開啟 · 本機 ${aiModelSize()}`);this.memoryEvent('model-load-after');}
         if(data.type==='error'){if(data.id&&data.id!==this.pending?.id)return;if(data.resource)this.diagnostics.failedResource=data.resource;this.fail(data.code||aiErrorCode(data.error,data.stage),data.error,data.stage||this.diagnostics.stage);return;}
         if(data.type==='reply'&&this.pending?.id===data.id){
           const pending=this.pending;this.clearPending();this.pending=null;this.diagnostics.response={...this.diagnostics.response,outcome:'reply',elapsedMs:Date.now()-pending.startedAt};
           this.diagnostics.usage=data.usage||null;
           const text=String(data.text||'').trim().slice(0,240);
-          this.emit('ready','AI 對話已開啟 · 手機本機 0.5B');this.memoryEvent('inference-after');pending.resolve(text||null);
+          this.emit('ready',`AI 對話已開啟 · 本機 ${aiModelSize()}`);this.memoryEvent('inference-after');pending.resolve(text||null);
         }
       };
       worker.postMessage({type:'load',size:aiModelSize(),half:adapter.features.has('shader-f16'),contextWindow:this.contextWindow,...(reset?{reset:true}:{})});
@@ -104,13 +104,13 @@ export class LocalCoachAI {
     if(!['reply','command'].includes(this.pending?.kind))return;
     const pending=this.pending;this.clearPending();this.pending=null;pending.queueAbort?.abort();this.diagnostics.response={...this.diagnostics.response,outcome:reason,elapsedMs:Date.now()-pending.startedAt};this.retire(pending);pending.resolve(null);
     if(pending.sent)try{this.worker?.postMessage({type:'cancel-reply',id:pending.id});}catch{/* stale worker */}
-    this.emit('ready','AI 對話已開啟 · 手機本機 0.5B');
+    this.emit('ready',`AI 對話已開啟 · 本機 ${aiModelSize()}`);
   }
   cancelGuidance(reason='cancelled'){
     if(this.pending?.kind!=='guidance')return;
     const pending=this.pending;this.clearPending();this.pending=null;pending.queueAbort?.abort();this.diagnostics.response={...this.diagnostics.response,outcome:reason,elapsedMs:Date.now()-pending.startedAt};this.retire(pending);pending.resolve(null);
     if(pending.sent)try{this.worker?.postMessage({type:'cancel-guidance',id:pending.id});}catch{/* stale worker */}
-    this.emit('ready','AI 對話已開啟 · 手機本機 0.5B');
+    this.emit('ready',`AI 對話已開啟 · 本機 ${aiModelSize()}`);
   }
   greet(state,context=null,refreshContext=null){
     this.cancelGuidance();
