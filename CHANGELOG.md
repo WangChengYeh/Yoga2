@@ -1,16 +1,22 @@
 # 版本變更日誌
 
-## v0.12.0 · Mac App、全螢幕、語音操作
+## v0.11.3 · 預設全螢幕、用說的操作
 
-- **Mac App**（GitHub Release 下載 `Yoga2-0.12.0-mac-3B.zip`）：App 自帶網頁、3D 教練、姿勢模型和 AI 模型（Qwen2.5 3B），不用下載、沒有網路也能用。用 macOS 的語音辨識聽你說話。
-- **Android App**（`Yoga2-0.12.0-android-1.5B.apk` 直接安裝；`.aab` 給 Google Play）：一樣全部自帶（AI 1.5B），用 Android 的語音辨識。需要 Android 12 以上。
-- **Windows App**（`Yoga2-0.12.0-windows-1.5B.zip` 解壓就能用；`.msix` 給 Microsoft Store）：一樣全部自帶（AI 1.5B），用 Windows 的語音辨識。在 GitHub 的 Windows 電腦上建置和測試。
-- 裝置跑不動 AI（沒有 WebGPU，或顯示晶片不支援 16 位元運算）時，App 會說清楚，基本語音指令照樣可以用。
-- **全部交給 AI**（三個 App）：說的每一句都交給 AI，AI 選一個指令馬上執行，不是指令就用說的回答；只能做指令清單上的事。34 句實測 3B 對 30 句（docs/VOICE.md）。
-- **預設全螢幕**：網頁和 App 一打開就是全螢幕畫面（瀏覽器在第一次點畫面時進入真正的全螢幕）。
+- **預設全螢幕**：網頁一打開就是全螢幕畫面（瀏覽器在第一次點畫面時進入真正的全螢幕）。
 - 相機和語音一打開就啟用（第一次會請你允許）。
 - 練習時會用到的每個控制都可以用說的：相機、全螢幕、省電模式、AI／教練骨架、帶練語音、語音回覆、只看學員、自動取景、除錯畫面、校正站姿、重設學員姿勢、視角（正面／側面／背面／重設）、速度（一倍速、慢兩倍、慢四倍、快一點）、從頭開始、跳到下一個／上一個／第幾個動作、換課程、停止語音、關閉聆聽、重試聲音、重試 AI 教練、檢查更新。說「你會什麼」會念出指令。
 - 只有整句是指令才會執行（「相機看得到我嗎」不會關相機）。傳送資料、選檔案、刪除、同意條款仍只能用點的。
+- AI 開著時，口語說法（例如「這速度我有點吃不消」）AI 會先問「你是要『慢一點』嗎？」，說「對」才照做。
+- AI 跑不動時（沒有 WebGPU、顯示晶片不支援 16 位元運算）會說清楚原因，基本語音指令照樣可以用。
+- 測試都在 GitHub：語音 AI 端對端測試（`npm run qa:voice-ai`，`tests/voice-ai/cases.json`）。
+
+## App（測試中，尚未發布）
+
+- **Mac App**（GitHub Release 下載 `Yoga2-X.Y.Z-mac-3B.zip`）：App 自帶網頁、3D 教練、姿勢模型和 AI 模型（Qwen2.5 3B），不用下載、沒有網路也能用。用 macOS 的語音辨識聽你說話。
+- **Android App**（`Yoga2-X.Y.Z-android-1.5B.apk` 直接安裝；`.aab` 給 Google Play）：一樣全部自帶（AI 1.5B），用 Android 的語音辨識。需要 Android 12 以上。
+- **Windows App**（`Yoga2-X.Y.Z-windows-1.5B.zip` 解壓就能用；`.msix` 給 Microsoft Store）：一樣全部自帶（AI 1.5B），用 Windows 的語音辨識。在 GitHub 的 Windows 電腦上建置和測試。
+- 裝置跑不動 AI（沒有 WebGPU，或顯示晶片不支援 16 位元運算）時，App 會說清楚，基本語音指令照樣可以用。
+- **全部交給 AI**（三個 App）：說的每一句都交給 AI，AI 選一個指令馬上執行，不是指令就用說的回答；只能做指令清單上的事。34 句實測 3B 對 30 句（docs/VOICE.md）。
 - 測試都在 GitHub：語音 AI 端對端測試（`npm run qa:voice-ai`，`tests/voice-ai/cases.json`），Mac App 離線自我測試（`mac/test.sh --packed`），Android 自我測試（`android/test.sh`），Windows 自我測試（GitHub Actions `windows.yml`）。說明在 docs/APPS.md。
 
 ## v0.11.2 · 開相機只顯示教練
