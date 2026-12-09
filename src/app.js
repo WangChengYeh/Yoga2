@@ -1,35 +1,36 @@
-import {createPracticeMat} from './practice-stage.js?v=0.12.0';
-import {layoutAvatarPair,createPairSpacing} from './paired-stage.js?v=0.12.0';
-import { createPersonalAvatar, exportAvatarGLB } from './personal-avatar.js?v=0.12.0';
-import { setupAvatarPanel } from './avatar-panel.js?v=0.12.0';
-import { createAvatarEnvelope, createAutoFraming, observeStageInsets } from './auto-framing.js?v=0.12.0';
-import { setupHintDisplay } from './hint-display.js?v=0.12.0';
-import { trackWebGLCompletion } from './gpu-completion.js?v=0.12.0';
-import { TaskPerformance } from './task-performance.js?v=0.12.0';
-import { setupTaskPerformancePanel } from './task-performance-panel.js?v=0.12.0';
-import { performancePreferences } from './performance-policy.js?v=0.12.0';
-import { DualWorkload } from './workload-budget.js?v=0.12.0';
-import { WorkloadScheduler } from './workload-scheduler.js?v=0.12.0';
-import { setupMemoryDiagnostics } from './memory-diagnostics.js?v=0.12.0';
-import { webglMemory } from './webgl-memory.js?v=0.12.0';
-import { coachContext, HUMAN_JOINT_ORDER } from './coach-context.js?v=0.12.0';
-import { createActivityLog, trackActivityControls } from './activity-log.js?v=0.12.0';
-import { setupRuntimeLog } from './runtime-log.js?v=0.12.0';
-import { setupDefaultMedia } from './default-media.js?v=0.12.0';
-import { setupFullscreenTools } from './fullscreen-tools.js?v=0.12.0';
+import {createPracticeMat} from './practice-stage.js?v=0.12.1';
+import { loadSavedCoach, setupCoachPanel } from './coach-glb.js?v=0.12.1';
+import {layoutAvatarPair,createPairSpacing} from './paired-stage.js?v=0.12.1';
+import { createPersonalAvatar, exportAvatarGLB } from './personal-avatar.js?v=0.12.1';
+import { setupAvatarPanel } from './avatar-panel.js?v=0.12.1';
+import { createAvatarEnvelope, createAutoFraming, observeStageInsets } from './auto-framing.js?v=0.12.1';
+import { setupHintDisplay } from './hint-display.js?v=0.12.1';
+import { trackWebGLCompletion } from './gpu-completion.js?v=0.12.1';
+import { TaskPerformance } from './task-performance.js?v=0.12.1';
+import { setupTaskPerformancePanel } from './task-performance-panel.js?v=0.12.1';
+import { performancePreferences } from './performance-policy.js?v=0.12.1';
+import { DualWorkload } from './workload-budget.js?v=0.12.1';
+import { WorkloadScheduler } from './workload-scheduler.js?v=0.12.1';
+import { setupMemoryDiagnostics } from './memory-diagnostics.js?v=0.12.1';
+import { webglMemory } from './webgl-memory.js?v=0.12.1';
+import { coachContext, HUMAN_JOINT_ORDER } from './coach-context.js?v=0.12.1';
+import { createActivityLog, trackActivityControls } from './activity-log.js?v=0.12.1';
+import { setupRuntimeLog } from './runtime-log.js?v=0.12.1';
+import { setupDefaultMedia } from './default-media.js?v=0.12.1';
+import { setupFullscreenTools } from './fullscreen-tools.js?v=0.12.1';
 import html2canvas from 'html2canvas';
-import { captureReport, setupReportPanel } from './report-panel.js?v=0.12.0';
-import { createSkeletonLayer, createAvatarCameraPointSource } from './skeleton.js?v=0.12.0';
-import { practiceLayout } from './practice-layout.js?v=0.12.0';
-import { setupFullscreen } from './fullscreen.js?v=0.12.0';
-import { setupStudentPanel } from './student-panel.js?v=0.12.0';
+import { captureReport, setupReportPanel } from './report-panel.js?v=0.12.1';
+import { createSkeletonLayer, createAvatarCameraPointSource } from './skeleton.js?v=0.12.1';
+import { practiceLayout } from './practice-layout.js?v=0.12.1';
+import { setupFullscreen } from './fullscreen.js?v=0.12.1';
+import { setupStudentPanel } from './student-panel.js?v=0.12.1';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { LESSONS, COURSE, COURSE_DURATION, courseFrame, lessonStart, createPlayback, reducePlayback, formatTime } from './course.js?v=0.12.0';
-import { prepareStandingCoach } from './rig.js?v=0.12.0';
-import { setupPosePanel } from './pose-panel.js?v=0.12.0';
-import { setupVoicePanel } from './voice-panel.js?v=0.12.0';
+import { LESSONS, COURSE, COURSE_DURATION, courseFrame, lessonStart, createPlayback, reducePlayback, formatTime } from './course.js?v=0.12.1';
+import { prepareStandingCoach } from './rig.js?v=0.12.1';
+import { setupPosePanel } from './pose-panel.js?v=0.12.1';
+import { setupVoicePanel } from './voice-panel.js?v=0.12.1';
 
 const runtimeLog=setupRuntimeLog({win:window,doc:document});
 window.yogaAppStarted = true;
@@ -58,9 +59,10 @@ const scheduler=new WorkloadScheduler({onEvent:e=>{if(e.kind!=='vision-frame')ru
 scheduler.setHidden(document.hidden);adaptive.setHidden(document.hidden);
 const memoryLog=setupMemoryDiagnostics({collect:()=>({taskPerformance:{...taskLog.memoryStatus,gpuCompletion:gpuCompletionState()},scheduler:{...scheduler.diagnostics,preferences:performancePreference.value,adaptive:adaptive.diagnostics},webllm:voicePanel?.memoryStatus||null,webgl:webglMemory(renderer,scene),camera:posePanel?.memoryStatus||null,human:humanPanel?.memoryStatus||null,personalAvatar:personalAvatar?.diagnostics||null}),requestWorker:()=>voicePanel?.requestMemory()});
 function gpuCompletionState(){return {render:renderCompletion?.diagnostics||{status:'initializing'},llm:voicePanel?.memoryStatus?.gpuCompletion||{status:'initializing'}};}
-function studentOnly(){return dualView && $('student-only').checked;}
+// Only the coach is shown: the student avatar is no longer part of the page.
+function studentOnly(){return false;}
 // Camera on, coach alone: the 3D student is hidden but the camera still judges the pose.
-function coachOnly(){return dualView && $('coach-only').checked;}
+function coachOnly(){return true;}
 function currentLayout(){return practiceLayout({aspect:camera.aspect,paired:dualView&&!studentOnly()&&!coachOnly(),fov:camera.fov});}
 const lessonButtons = [];
 // Course picker: each course is its own page address, so a switch reloads cleanly.
@@ -237,14 +239,20 @@ async function init() {
   let response;
   try {
     scenePhase='model-download';
-    const modelURL = document.documentElement.dataset.modelUrl || './models/luna-v1.glb';
-    response = await fetch(modelURL, { signal: controller.signal });
-    if (!response.ok) throw new Error(`Model HTTP ${response.status}`);
-    const data = await response.arrayBuffer();
-    $('loading-detail').textContent = '角色已下載，正在準備材質與骨架。';
-    scenePhase='model-decode';
-    const gltf = await new GLTFLoader().parseAsync(data, new URL('.', new URL(modelURL, location.href)).href);
-    const model = gltf.scene;
+    // 換教練: a GLB saved in this browser replaces Luna; if it cannot load, Luna it is.
+    let model = null, coachName = null;
+    try { const saved = await loadSavedCoach(); if (saved) { model = saved.model; coachName = saved.name; } }
+    catch (error) { runtimeLog.record('coach-glb-error', { message: String(error?.message || error).slice(0, 120) }); }
+    setupCoachPanel({ document, current: coachName });
+    if (!model) {
+      const modelURL = document.documentElement.dataset.modelUrl || './models/luna-v1.glb';
+      response = await fetch(modelURL, { signal: controller.signal });
+      if (!response.ok) throw new Error(`Model HTTP ${response.status}`);
+      const data = await response.arrayBuffer();
+      $('loading-detail').textContent = '角色已下載，正在準備材質與骨架。';
+      scenePhase='model-decode';
+      model = (await new GLTFLoader().parseAsync(data, new URL('.', new URL(modelURL, location.href)).href)).scene;
+    }
     model.traverse((o) => {
       if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; }
     });
@@ -272,7 +280,6 @@ async function init() {
     for (const id of ['play', 'restart', 'seek', 'stage-play']) $(id).disabled = false;
     lessonButtons.forEach((button) => { button.disabled = false; });
     syncPlayback(); syncTime();
-    void personalAvatar?.restore();
     console.info(`Yoga2: model ready in ${((performance.now() - started) / 1000).toFixed(2)}s`);
   } finally { clearTimeout(timeout); }
 }
