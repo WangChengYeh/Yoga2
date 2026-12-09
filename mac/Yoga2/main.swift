@@ -14,10 +14,12 @@ let defaultsDomain = UserDefaults.standard
 let arguments = CommandLine.arguments
 func argument(_ name: String) -> String? { arguments.firstIndex(of: name).flatMap { $0 + 1 < arguments.count ? arguments[$0 + 1] : nil } }
 let selfTestOutput = argument("--self-test")
-/// The app runs in the App Sandbox, so the report goes to the app's own container
-/// (~/Library/Containers/<bundle id>/Data/Library/Application Support/<name>); mac/test.sh copies it out.
+/// The report goes to ~/Downloads/Yoga2-self-test/ (the sandbox allows Downloads), so mac/test.sh
+/// never reads the app's container: macOS would ask the person each time to let it read another
+/// app's data.
 func selfTestReport(_ name: String) -> URL {
-    let folder = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+    let home = getpwuid(getuid()).map { URL(fileURLWithPath: String(cString: $0.pointee.pw_dir)) } ?? URL(fileURLWithPath: NSHomeDirectory())
+    let folder = home.appendingPathComponent("Downloads/Yoga2-self-test")
     try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     return folder.appendingPathComponent((name as NSString).lastPathComponent)
 }
@@ -33,6 +35,13 @@ let localModelFolder: URL = {
     try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     return folder
 }()
+/// Self-test: the model file the test serves itself (--model-url), instead of the models folder.
+let testModelURL = selfTestOutput != nil ? argument("--model-url") : nil
+func localModelsScript() -> String {
+    guard let url = testModelURL else { return LocalServer.localModelsScript(in: localModelFolder) }
+    let data = (try? JSONSerialization.data(withJSONObject: [["file": (url as NSString).lastPathComponent, "url": url]])) ?? Data("[]".utf8)
+    return "window.__yoga2LocalModels=" + String(decoding: data, as: UTF8.self) + ";"
+}
 let requestedURL = argument("--url") ?? defaultsDomain.string(forKey: "url")
 var siteURL = URL(string: requestedURL ?? "https://wangchengyeh.github.io/Yoga2/")!
 let modelSetting = (requestedURL == nil ? packedModel : nil) ?? argument("--ai-model") ?? defaultsDomain.string(forKey: "aiModel") ?? ""
@@ -54,7 +63,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
         // Before the page runs: AI control on, model size, and speech recognition from macOS.
         let local = requestedURL == nil && packedWeb != nil && packedModel != nil
         let flags = "window.__yoga2AIControl=true;window.__yoga2AIModel='\(aiModel)';window.__yoga2App='mac';" + (local ? "window.__yoga2LocalAI='./ai/';" : "")
-        content.addUserScript(WKUserScript(source: flags + LocalServer.localModelsScript(in: localModelFolder), injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        content.addUserScript(WKUserScript(source: flags + localModelsScript(), injectionTime: .atDocumentStart, forMainFrameOnly: true))
         content.addUserScript(WKUserScript(source: SpeechBridge.pageScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         content.add(speech, name: SpeechBridge.handlerName)
 
@@ -91,8 +100,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
             // No permission prompts in a self-test: it reports what macOS has allowed.
             // Whether anything came from outside the app is checked by the self-test itself
             // ("every file from inside the app"); WebKit content rules hung the page here.
-            _ = output
-            webView.load(URLRequest(url: siteURL)); SelfTest(webView: webView, output: selfTestReport(output)).start()
+            // Starts like a fresh install: the app clears its own page storage (a remembered AI
+            // failure would skip the AI), so the test script never touches the app's container.
+            let store = WKWebsiteDataStore.default()
+            store.removeData(ofTypes: WKWebsiteDataStore.allWebsiteDataTypes(), modifiedSince: .distantPast) {
+                self.webView.load(URLRequest(url: siteURL)); SelfTest(webView: self.webView, output: selfTestReport(output)).start()
+            }
         } else {
             AVCaptureDevice.requestAccess(for: .video) { _ in
                 DispatchQueue.main.async { self.webView.load(URLRequest(url: siteURL)) }
