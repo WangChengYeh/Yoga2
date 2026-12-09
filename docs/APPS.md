@@ -113,8 +113,8 @@ the person's own machine.
 
 1. An upload key: `keytool -genkeypair -v -keystore yoga2-upload.jks -alias
    upload -keyalg RSA -keysize 2048 -validity 10000`. Keep it outside the repo.
-2. `YOGA2_KEYSTORE=… YOGA2_KEYSTORE_PASSWORD=… YOGA2_KEY_ALIAS=upload
-   YOGA2_KEY_PASSWORD=… android/package.sh` → upload the `.aab`.
+2. `android/package.sh --keystore ~/Documents/Claude/keys/yoga2-upload.jks`: it asks the
+   password without showing it and prints which key signed the `.aab` → upload the `.aab`.
 3. Play App Signing on; the data safety form says camera and microphone stay on
    the device and nothing is collected.
 
