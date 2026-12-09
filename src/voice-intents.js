@@ -1,5 +1,5 @@
-import { GUIDANCE_TIPS } from './guidance.js?v=0.11.2';
-import { LESSONS, COURSE_DURATION, courseFrame } from './course.js?v=0.11.2';
+import { GUIDANCE_TIPS } from './guidance.js?v=0.11.3';
+import { LESSONS, COURSE_DURATION, courseFrame } from './course.js?v=0.11.3';
 
 const phrases = {
   slow: ['慢一點','慢一点','放慢','放慢一點','放慢一点','慢點','慢点','速度慢一點','速度慢一点'],
@@ -14,6 +14,11 @@ const phrases = {
   tips: ['要領','重點','說重點','说重点','關鍵要領','关键要领','動作要領','动作要领','動作重點','动作重点','關鍵詞','关键词','怎麼呼吸','怎么呼吸'],
   pose: ['我的姿勢如何','我的姿势如何','我做得對嗎','我做得对吗','我的動作對嗎','我的动作对吗','你有看到我嗎','你有看到我吗'],
 };
+const LOOSE = [
+  ['slow', /太快|跟不上|慢慢來|慢慢来|慢一些|慢點|慢点|放慢/],
+  ['pause', /休息|喝水|喝口水|好累|累了|等我一下|等等我|不舒服|會痛|会痛|好痛|有點痛|有点痛|上廁所|上厕所/],
+  ['repeat', /沒看清楚|没看清楚|沒看懂|没看懂|再示範|再示范|再看一次|再做一遍/],
+];
 export function classifyUtterance(text) {
   let normalized = String(text || '').normalize('NFKC').toLowerCase().replace(/[\s，。！？、,.!?：:；;]/g, '');
   if (normalized.length > 80) return 'unknown';
@@ -21,6 +26,8 @@ export function classifyUtterance(text) {
   for (const [intent, values] of Object.entries(phrases)) if (values.includes(normalized)) return intent;
   normalized = normalized.replace(/(?:一下|好嗎|好吗|可以嗎|可以吗|嗎|吗)$/, '');
   for (const [intent, values] of Object.entries(phrases)) if (values.includes(normalized)) return intent;
+  // Everyday ways of saying the same thing, anywhere in a short sentence.
+  if (normalized.length <= 20) for (const [intent, pattern] of LOOSE) if (pattern.test(normalized)) return intent;
   return 'unknown';
 }
 
@@ -52,5 +59,5 @@ export function respondToUtterance(text, { state, pose = null, now = 0 }) {
     if (!pose.valid || !Number.isFinite(pose.updatedAt) || now - pose.updatedAt > 2500 || now < pose.updatedAt) return reply('目前還沒有穩定的姿勢觀察，請讓全身完整入鏡。我無法保證姿勢正確。');
     return reply(`${pose.message}這只是鏡頭中的有限觀察，不代表整個動作正確。`);
   }
-  return reply('我沒聽懂這句。可以說慢一點、再一次、暫停、繼續，或問現在做什麼、還有多久。');
+  return reply('我沒聽懂這句。可以說慢一點、再一次、暫停、繼續，或問現在做什麼、還有多久；說「你會什麼」可以聽全部語音指令。');
 }

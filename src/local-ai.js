@@ -1,10 +1,12 @@
-import { kvEstimate } from './memory-diagnostics.js?v=0.11.2';
-import { DEFAULT_CONTEXT_WINDOW, normalizeContextWindow } from './ai-context-settings.js?v=0.11.2';
-import { sensorText, sensorContext, modelSensorContext } from './coach-context.js?v=0.11.2';
-import { guidanceMessages } from './ai-guidance.js?v=0.11.2';
-import { aiEnvironment, aiErrorDetail, aiErrorCode, aiFailureMessage, AI_STAGE_NAMES } from './ai-diagnostics.js?v=0.11.2';
-import { courseFrame } from './course.js?v=0.11.2';
-import { GUIDANCE_TIPS } from './guidance.js?v=0.11.2';
+import { kvEstimate } from './memory-diagnostics.js?v=0.11.3';
+import { aiModelSize, localAIBase } from './local-ai-model.js?v=0.11.3';
+import { DEFAULT_CONTEXT_WINDOW, normalizeContextWindow } from './ai-context-settings.js?v=0.11.3';
+import { sensorText, sensorContext, modelSensorContext } from './coach-context.js?v=0.11.3';
+import { guidanceMessages } from './ai-guidance.js?v=0.11.3';
+import { aiEnvironment, aiErrorDetail, aiErrorCode, aiFailureMessage, AI_STAGE_NAMES } from './ai-diagnostics.js?v=0.11.3';
+import { courseFrame } from './course.js?v=0.11.3';
+import { GUIDANCE_TIPS } from './guidance.js?v=0.11.3';
+import { aiCommandMessages, aiCommandPhrase } from './voice-controls.js?v=0.11.3';
 
 export function localAIMessages(text,state,history=[],context=null,contextWindow=DEFAULT_CONTEXT_WINDOW) {
   const frame=courseFrame(state.time);
@@ -19,7 +21,7 @@ export function localAIMessages(text,state,history=[],context=null,contextWindow
 // No worker, library, weights, GPU request or storage access before enable().
 // Terminating the dedicated worker cancels downloads/inference and releases its GPU resources.
 export class LocalCoachAI {
-  constructor({responseDeadlineMs=8000,scheduler=null,onGPUCompletion=()=>{},onMemoryEvent=()=>{},gpu=globalThis.navigator?.gpu,createWorker=()=>{if(typeof Worker!=='function')throw Object.assign(new Error('Worker API is unavailable'),{code:'WORKER_UNAVAILABLE'});return new Worker(new URL('./local-ai-worker.js?v=0.11.2',import.meta.url),{type:'module'});},onState=()=>{},setTimer=(fn,ms)=>globalThis.setTimeout(fn,ms),clearTimer=id=>globalThis.clearTimeout(id)}={}) {
+  constructor({responseDeadlineMs=8000,scheduler=null,onGPUCompletion=()=>{},onMemoryEvent=()=>{},gpu=globalThis.navigator?.gpu,createWorker=()=>{if(typeof Worker!=='function')throw Object.assign(new Error('Worker API is unavailable'),{code:'WORKER_UNAVAILABLE'});return new Worker(new URL('./local-ai-worker.js?v=0.11.3',import.meta.url),{type:'module'});},onState=()=>{},setTimer=(fn,ms)=>globalThis.setTimeout(fn,ms),clearTimer=id=>globalThis.clearTimeout(id)}={}) {
     Object.assign(this,{scheduler,onGPUCompletion,onMemoryEvent,gpu,createWorker,onState,setTimer,clearTimer});
     this.diagnostics={environment:aiEnvironment(),stage:'idle',events:[],context:{selected:DEFAULT_CONTEXT_WINDOW,loading:null,active:null,status:'off'}};this.phase='off';this.generation=0;this.serial=0;this.pending=null;this.worker=null;this.history=[];this.contextWindow=DEFAULT_CONTEXT_WINDOW;this.inferenceLeases=new Map();this.retireTimers=new Map();this.setResponseDeadline(responseDeadlineMs);
   }
@@ -66,6 +68,8 @@ export class LocalCoachAI {
       const adapter=await this.checkAdapter();
       if(generation!==this.generation)return;
       if(!adapter){this.fail('GPU_ADAPTER_NULL',new Error('navigator.gpu.requestAdapter() returned null'),'adapter');return;}
+      // The apps carry only the f16 model; without shader-f16 there is nothing to load.
+      if(localAIBase()&&!adapter.features?.has?.('shader-f16')){this.fail('GPU_NO_F16',new Error('adapter has no shader-f16'),'adapter');return;}
       this.diagnostics.gpu={features:Array.from(adapter.features||[]),limits:{maxBufferSize:adapter.limits?.maxBufferSize??null,maxStorageBufferBindingSize:adapter.limits?.maxStorageBufferBindingSize??null}};
       if(this.scheduler){this.record('scheduler-wait');this.emit('loading','等待其他運算完成，再載入 AI。');const controller=this.loadAbort=new AbortController();const release=await this.scheduler.acquire('ai-load',{signal:controller.signal});if(generation!==this.generation){release();return;}this.loadRelease=release;this.clearPending();this.timer=this.setTimer(()=>this.fail('LOAD_TIMEOUT',new Error('Model load exceeded 180000 ms')),180000);}
       this.record('worker');this.emit('loading','GPU 檢查通過，正在啟動 AI 背景執行緒。');
@@ -86,29 +90,29 @@ export class LocalCoachAI {
         if(data.type==='resource-error')this.diagnostics.failedResource=data.resource;
         if(data.type==='progress'&&data.detail)this.diagnostics.lastProgress=data.detail;
         if(data.type==='progress'&&this.phase==='loading')this.emit('loading',`正在下載／載入本機 AI：${Math.round(Math.max(0,Math.min(1,Number(data.progress)||0))*100)}%`);
-        if(data.type==='ready'){this.loadRelease?.();this.loadRelease=null;this.loadAbort=null;this.diagnostics.context={selected:this.contextWindow,loading:null,active:this.diagnostics.model?.contextWindow||null,status:'ready'};this.record('ready');this.clearPending();this.emit('ready','AI 對話已開啟 · 手機本機 0.5B');this.memoryEvent('model-load-after');}
+        if(data.type==='ready'){this.loadRelease?.();this.loadRelease=null;this.loadAbort=null;this.diagnostics.context={selected:this.contextWindow,loading:null,active:this.diagnostics.model?.contextWindow||null,status:'ready'};this.record('ready');this.clearPending();this.emit('ready',`AI 對話已開啟 · 本機 ${aiModelSize()}`);this.memoryEvent('model-load-after');}
         if(data.type==='error'){if(data.id&&data.id!==this.pending?.id)return;if(data.resource)this.diagnostics.failedResource=data.resource;this.fail(data.code||aiErrorCode(data.error,data.stage),data.error,data.stage||this.diagnostics.stage);return;}
         if(data.type==='reply'&&this.pending?.id===data.id){
           const pending=this.pending;this.clearPending();this.pending=null;this.diagnostics.response={...this.diagnostics.response,outcome:'reply',elapsedMs:Date.now()-pending.startedAt};
           this.diagnostics.usage=data.usage||null;
           const text=String(data.text||'').trim().slice(0,240);
-          this.emit('ready','AI 對話已開啟 · 手機本機 0.5B');this.memoryEvent('inference-after');pending.resolve(text||null);
+          this.emit('ready',`AI 對話已開啟 · 本機 ${aiModelSize()}`);this.memoryEvent('inference-after');pending.resolve(text||null);
         }
       };
-      worker.postMessage({type:'load',half:adapter.features.has('shader-f16'),contextWindow:this.contextWindow,...(reset?{reset:true}:{})});
+      worker.postMessage({type:'load',size:aiModelSize(),...(localAIBase()?{local:localAIBase()}:{}),half:adapter.features.has('shader-f16'),contextWindow:this.contextWindow,...(reset?{reset:true}:{})});
     }catch(error){if(generation===this.generation){if(error.name==='AbortError')this.disable();else this.fail(aiErrorCode(error,this.diagnostics.stage),error);}}
   }
   cancelReply(reason='cancelled'){
-    if(this.pending?.kind!=='reply')return;
+    if(!['reply','command'].includes(this.pending?.kind))return;
     const pending=this.pending;this.clearPending();this.pending=null;pending.queueAbort?.abort();this.diagnostics.response={...this.diagnostics.response,outcome:reason,elapsedMs:Date.now()-pending.startedAt};this.retire(pending);pending.resolve(null);
     if(pending.sent)try{this.worker?.postMessage({type:'cancel-reply',id:pending.id});}catch{/* stale worker */}
-    this.emit('ready','AI 對話已開啟 · 手機本機 0.5B');
+    this.emit('ready',`AI 對話已開啟 · 本機 ${aiModelSize()}`);
   }
   cancelGuidance(reason='cancelled'){
     if(this.pending?.kind!=='guidance')return;
     const pending=this.pending;this.clearPending();this.pending=null;pending.queueAbort?.abort();this.diagnostics.response={...this.diagnostics.response,outcome:reason,elapsedMs:Date.now()-pending.startedAt};this.retire(pending);pending.resolve(null);
     if(pending.sent)try{this.worker?.postMessage({type:'cancel-guidance',id:pending.id});}catch{/* stale worker */}
-    this.emit('ready','AI 對話已開啟 · 手機本機 0.5B');
+    this.emit('ready',`AI 對話已開啟 · 本機 ${aiModelSize()}`);
   }
   greet(state,context=null,refreshContext=null){
     this.cancelGuidance();
@@ -121,6 +125,8 @@ export class LocalCoachAI {
       return reply;
     });
   }
+  // Free speech → one app command phrase (or null). Not added to the chat history.
+  command(text){this.cancelGuidance();return this.request(aiCommandMessages(text),'command').then(aiCommandPhrase);}
   explainHint(hint,stats,state,context=null,refreshContext=null){
     const build=c=>[{role:'system',content:'你是瑜伽教練 Luna。只用一句繁體中文說明既有影像觀察，最多 48 字。不新增動作、左右方向、角度數字，不宣稱姿勢正確或提供醫療建議。'}, {role:'user',content:`課程：${courseFrame(state.time).lesson.name}。已有提示：${String(hint.message).slice(0,120)}。合併觀察：${JSON.stringify(stats)}。請溫和說明這個觀察，不要更改動作。\n${sensorText(c,this.contextWindow)}`}];
     return this.request(build(context),'guidance',context,refreshContext,build);

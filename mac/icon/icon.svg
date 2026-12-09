@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- The page's top-left logo: green leaf outline on the page background. macOS grid: 824 px rounded square. -->
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="#FAFBF9"/>
+  <rect x="101" y="101" width="822" height="822" rx="184" fill="none" stroke="#DFE6DF" stroke-width="2"/>
+  <g transform="translate(172 180) scale(17)" fill="none" stroke="#1D5145" stroke-width="1.7" stroke-linejoin="round">
+    <path d="M20 31C7 31 5 21 7 15c8 0 13 6 13 16Zm0 0c13 0 15-10 13-16-8 0-13 6-13 16Z"/>
+    <path d="M20 28c-8-7-8-13 0-20 8 7 8 13 0 20Z"/>
+  </g>
+</svg>

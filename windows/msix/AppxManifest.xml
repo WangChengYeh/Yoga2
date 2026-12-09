@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Identity Name and Publisher must be replaced with the values Partner Center gives
+     when the app name is reserved (Product identity page). -->
+<Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+         xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+         xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+         IgnorableNamespaces="uap rescap">
+  <Identity Name="Yoga2.Yoga2" Publisher="CN=Yoga2" Version="VERSION" ProcessorArchitecture="x64" />
+  <Properties>
+    <DisplayName>Yoga2</DisplayName>
+    <PublisherDisplayName>Yoga2</PublisherDisplayName>
+    <Logo>Assets\StoreLogo.png</Logo>
+  </Properties>
+  <Dependencies><TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19041.0" MaxVersionTested="10.0.26100.0" /></Dependencies>
+  <Resources><Resource Language="zh-TW" /><Resource Language="en-US" /></Resources>
+  <Applications>
+    <Application Id="Yoga2" Executable="Yoga2.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements DisplayName="Yoga2" Description="3D 瑜伽練習，相機看姿勢、用說的操作，AI 在本機。"
+          BackgroundColor="#FAFBF9" Square150x150Logo="Assets\Square150x150Logo.png" Square44x44Logo="Assets\Square44x44Logo.png" />
+    </Application>
+  </Applications>
+  <Capabilities>
+    <rescap:Capability Name="runFullTrust" />
+    <DeviceCapability Name="webcam" />
+    <DeviceCapability Name="microphone" />
+  </Capabilities>
+</Package>

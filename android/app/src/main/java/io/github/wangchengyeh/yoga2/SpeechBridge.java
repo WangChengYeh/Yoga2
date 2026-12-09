@@ -1,0 +1,102 @@
+package io.github.wangchengyeh.yoga2;
+
+import android.content.Intent;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.speech.RecognitionListener;
+import android.speech.RecognizerIntent;
+import android.speech.SpeechRecognizer;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebView;
+import org.json.JSONObject;
+import java.util.ArrayList;
+
+/** Supplies webkitSpeechRecognition to the page from Android speech recognition (one page session = one recognizer run). */
+final class SpeechBridge {
+    private final MainActivity activity;
+    private final WebView webView;
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private SpeechRecognizer recognizer;
+    private int sessionId;
+    private String lastText = "";
+    private boolean finished = true, heard;
+
+    SpeechBridge(MainActivity activity, WebView webView) { this.activity = activity; this.webView = webView; }
+
+    @JavascriptInterface
+    public void post(String json) {
+        main.post(() -> {
+            try {
+                JSONObject body = new JSONObject(json);
+                String cmd = body.optString("cmd"); int id = body.optInt("id");
+                if ("start".equals(cmd)) start(id, body.optString("lang", "zh-TW"));
+                else if ("stop".equals(cmd) && id == sessionId && recognizer != null) recognizer.stopListening();
+                else if ("abort".equals(cmd) && id == sessionId) finish(false, "aborted");
+            } catch (Exception ignored) { }
+        });
+    }
+
+    private void start(int id, String lang) {
+        teardown();
+        sessionId = id; lastText = ""; finished = false; heard = false;
+        if (!activity.hasMicrophone()) { activity.askMicrophone(); fail("not-allowed"); return; }
+        if (!SpeechRecognizer.isRecognitionAvailable(activity)) { fail("service-not-allowed"); return; }
+        recognizer = SpeechRecognizer.isOnDeviceRecognitionAvailable(activity) ? SpeechRecognizer.createOnDeviceSpeechRecognizer(activity) : SpeechRecognizer.createSpeechRecognizer(activity);
+        recognizer.setRecognitionListener(new RecognitionListener() {
+            public void onReadyForSpeech(Bundle params) { emit("start", null); emit("audiostart", null); }
+            public void onBeginningOfSpeech() { if (!heard) { heard = true; emit("speechstart", null); } }
+            public void onRmsChanged(float rms) { }
+            public void onBufferReceived(byte[] buffer) { }
+            public void onEndOfSpeech() { }
+            public void onError(int error) {
+                boolean silent = error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT;
+                if (silent && !lastText.isEmpty()) finish(true, null);
+                else finish(false, silent ? "no-speech" : error == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS ? "not-allowed" : error == SpeechRecognizer.ERROR_AUDIO ? "audio-capture" : "network");
+            }
+            public void onResults(Bundle results) { String text = best(results); if (text != null) lastText = text; finish(true, null); }
+            public void onPartialResults(Bundle partial) { String text = best(partial); if (text != null && !text.equals(lastText)) { lastText = text; result(text, false); } }
+            public void onEvent(int type, Bundle params) { }
+        });
+        Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+        intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+        intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, lang);
+        intent.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
+        intent.putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true);
+        recognizer.startListening(intent);
+    }
+
+    private static String best(Bundle bundle) {
+        ArrayList<String> list = bundle == null ? null : bundle.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+        return list == null || list.isEmpty() || list.get(0).isEmpty() ? null : list.get(0);
+    }
+
+    private void finish(boolean deliver, String error) {
+        if (finished) return;
+        finished = true;
+        if (deliver && !lastText.isEmpty()) result(lastText, true);
+        teardown();
+        if (error != null) emit("error", error); else if (lastText.isEmpty()) emit("error", "no-speech");
+        emit("audioend", null); emit("end", null);
+    }
+
+    private void fail(String code) { finished = true; teardown(); emit("error", code); emit("end", null); }
+
+    private void teardown() { if (recognizer != null) { recognizer.destroy(); recognizer = null; } }
+
+    void release() { finished = true; teardown(); }
+
+    private void result(String text, boolean isFinal) {
+        try { JSONObject o = new JSONObject(); o.put("transcript", text); o.put("isFinal", isFinal); o.put("confidence", 0.9); send("result", o); } catch (Exception ignored) { }
+    }
+
+    private void emit(String type, String error) {
+        try { JSONObject o = new JSONObject(); if (error != null) o.put("error", error); send(type, o); } catch (Exception ignored) { }
+    }
+
+    private void send(String type, JSONObject payload) throws Exception {
+        payload.put("type", type); payload.put("id", sessionId);
+        String js = "window.__yoga2Speech && window.__yoga2Speech.receive(" + payload + ")";
+        main.post(() -> webView.evaluateJavascript(js, null));
+    }
+}
