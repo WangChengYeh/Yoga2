@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { aiSkeleton, AI_EDGES, skeletonFresh, createSkeletonLayer, createCoachSkeletonSource, COACH_JOINTS, COACH_EDGES } from '../src/skeleton.js';
+import { aiSkeleton, AI_EDGES, skeletonFresh, createSkeletonLayer, createCoachSkeletonSource, createAvatarCameraPointSource, COACH_JOINTS, COACH_EDGES } from '../src/skeleton.js';
 import { loadCharacter } from './helpers/character.js';
 import { prepareStandingCoach } from '../src/rig.js';
 const points=()=>Array.from({length:33},(_,i)=>({x:.25+(i%3)*.2,y:.1+(i%5)*.15,z:0,visibility:.99,presence:.99}));
@@ -88,4 +88,16 @@ test('LLM coach snapshot uses the actual Luna rig while its skeleton overlay is 
  const {coachContext}=await import('../src/coach-context.js');const model=await loadCharacter(),stage=new THREE.Group();stage.add(model);const pose=prepareStandingCoach(model),source=createCoachSkeletonSource(model,stage);
  const snapshot=time=>{pose(time,'reach');stage.updateWorldMatrix(true,true);return coachContext(source(),{now:100,names:COACH_JOINTS,lesson:'reach',time,ready:true});};
  const standing=snapshot(0),raised=snapshot(7);assert.equal(raised.joints.length,22);assert.equal(raised.order[9],'LeftHand');assert.notDeepEqual(standing.joints[9],raised.joints[9]);assert.ok(raised.joints[9][1]>raised.joints[5][1]);assert.equal(stage.children.length,1,'no skeleton render layer is needed');
+});
+test('the avatar is drawn with the camera skeleton: the same 17 points and lines, following its pose',async()=>{
+  const model=await loadCharacter(),stage=new THREE.Group();stage.add(model);const pose=prepareStandingCoach(model);pose(0);
+  const source=createAvatarCameraPointSource(model,stage),camera=aiSkeleton([points()]);
+  let r=source();const drawn=r=>r.points.map((p,i)=>p?i:null).filter(i=>i!==null);
+  assert.deepEqual(drawn(r),drawn(camera));assert.deepEqual(r.edges,AI_EDGES);
+  for(let k=0;k<3;k++)near(r.points[33][k],(r.points[11][k]+r.points[12][k])/2);
+  assert.ok(r.points[0][1]>r.points[33][1],'nose above the shoulders');
+  for(const [heel,ankle,toe] of [[29,27,31],[30,28,32]])assert.ok(r.points[heel][1]<r.points[ankle][1]&&Math.abs(r.points[heel][1]-r.points[toe][1])<.05,'heel on the floor under the ankle');
+  const nose=r.points[0].slice();pose(8,'reach');r=source();
+  assert.ok(r.points[15][1]>r.points[0][1]&&r.points[16][1]>r.points[0][1],'raised wrists above the nose');assert.ok(r.points.flat().filter(v=>v!==null).every(Number.isFinite));
+  assert.ok(Math.hypot(...r.points[0].map((v,k)=>v-nose[k]))<.5,'nose stays on the head');
 });

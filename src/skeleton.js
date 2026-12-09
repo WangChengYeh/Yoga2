@@ -66,3 +66,33 @@ export function createCoachSkeletonSource(model,parent,{boneMap={}}={}) {
     return {points,edges:COACH_EDGES.filter(([a,b])=>points[a]&&points[b])};
   };
 }
+
+// The avatar drawn with the camera's own 17 points and AI_EDGES, so both
+// skeletons on the practice screen have the same points and lines. Points come
+// from bone positions; nose and heels have no bone and are fixed offsets taken
+// in the standing pose, carried in the Head/Foot bone so they follow it.
+// Index 11 is the avatar's own LeftArm (anatomical side, like MediaPipe).
+const CAMERA_POINTS=[[11,'LeftArm'],[12,'RightArm'],[13,'LeftForeArm'],[14,'RightForeArm'],[15,'LeftHand'],[16,'RightHand'],[23,'LeftUpLeg'],[24,'RightUpLeg'],[25,'LeftLeg'],[26,'RightLeg'],[27,'LeftFoot'],[28,'RightFoot'],[31,'LeftToeBase'],[32,'RightToeBase']];
+export function createAvatarCameraPointSource(model,parent,{boneMap={}}={}) {
+  const all=[];model.traverse(o=>{if(o.isBone)all.push(o);});
+  const find=name=>{const value=boneMap[name]??name;return typeof value==='string'?all.find(b=>b.name===value)||all.find(b=>b.name.endsWith(value)):all.includes(value)?value:null;};
+  const world=name=>find(name)?.getWorldPosition(new THREE.Vector3());
+  model.updateWorldMatrix(true,true);
+  const left=world('LeftArm'),right=world('RightArm'),up=new THREE.Vector3(0,1,0),extra=[];
+  const forward=left&&right?new THREE.Vector3().crossVectors(left.clone().sub(right),up).normalize():null,width=left&&right?left.distanceTo(right):0;
+  const head=find('Head');
+  if(head&&forward&&width>1e-6){const nose=head.getWorldPosition(new THREE.Vector3()).addScaledVector(up,.26*width).addScaledVector(forward,.3*width);extra.push([0,head,head.worldToLocal(nose)]);}
+  for(const [i,foot,toe] of [[29,'LeftFoot','LeftToeBase'],[30,'RightFoot','RightToeBase']]){
+    const bone=find(foot),ankle=world(foot),tip=world(toe);if(!bone||!ankle||!tip||!forward)continue;
+    const length=Math.hypot(tip.x-ankle.x,tip.z-ankle.z),heel=new THREE.Vector3(ankle.x,tip.y,ankle.z).addScaledVector(forward,-.25*length);
+    extra.push([i,bone,bone.worldToLocal(heel)]);
+  }
+  const bones=CAMERA_POINTS.map(([i,name])=>[i,find(name)]).filter(([,b])=>b),point=new THREE.Vector3();
+  return ()=>{
+    const points=Array(34).fill(null);
+    for(const [i,bone] of bones){bone.getWorldPosition(point);parent.worldToLocal(point);points[i]=[point.x,point.y,point.z];}
+    for(const [i,bone,local] of extra){bone.updateWorldMatrix(true,false);point.copy(local);bone.localToWorld(point);parent.worldToLocal(point);points[i]=[point.x,point.y,point.z];}
+    if(points[11]&&points[12])points[33]=points[11].map((v,k)=>(v+points[12][k])/2);
+    return {points,edges:AI_EDGES.filter(([a,b])=>points[a]&&points[b])};
+  };
+}

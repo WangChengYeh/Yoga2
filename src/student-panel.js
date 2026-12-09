@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { createStudentModel } from './student-model.js?v=0.10.0';
 import { createStudentRetarget } from './student-retarget.js?v=0.10.0';
 import { prepareStandingCoach } from './rig.js?v=0.10.0';
-import { createSkeletonLayer, createCoachSkeletonSource, skeletonFresh } from './skeleton.js?v=0.10.0';
+import { createSkeletonLayer, createAvatarCameraPointSource, skeletonFresh } from './skeleton.js?v=0.10.0';
 
 export function setupStudentPanel({document,onLayout=()=>{}}){
   const $=id=>document.getElementById(id);
@@ -28,7 +28,7 @@ export function setupStudentPanel({document,onLayout=()=>{}}){
   const panel={
     attach(scene,asset,{boneMap={}}={}){dispose();assetFallback=null;
       if(asset){const checked=inspectHumanoidRig(asset,{boneMap});if(!checked.diagnostics.compatible){assetFallback=checked.diagnostics;release(asset);asset=null;boneMap={};}}
-      group=new THREE.Group();group.name='Yoga2StudentStage';scene.add(group);model=asset||createStudentModel();group.add(model);prepareStandingCoach(model,{boneMap});enableAvatarShadows(model);group.add(createPracticeMat());retarget=createStudentRetarget(model,{boneMap});envelope=createAvatarEnvelope(model);source=createCoachSkeletonSource(model,group,{boneMap});skeleton=createSkeletonLayer({parent:group,color:0x087c71,radius:.009,name:'Yoga2RetargetedSkeleton'});for(const id of ['human-x','human-scale','human-align'])$(id).disabled=false;status(assetFallback?'模型骨架不相容，已使用預設學員。':'學員已就位；開啟相機以骨架驅動動作。');calibrationStatus();onLayout(true);},
+      group=new THREE.Group();group.name='Yoga2StudentStage';scene.add(group);model=asset||createStudentModel();group.add(model);prepareStandingCoach(model,{boneMap});enableAvatarShadows(model);group.add(createPracticeMat());retarget=createStudentRetarget(model,{boneMap});envelope=createAvatarEnvelope(model);source=createAvatarCameraPointSource(model,group,{boneMap});skeleton=createSkeletonLayer({parent:group,color:0x087c71,radius:.009,name:'Yoga2RetargetedSkeleton'});for(const id of ['human-x','human-scale','human-align'])$(id).disabled=false;status(assetFallback?'模型骨架不相容，已使用預設學員。':'學員已就位；開啟相機以骨架驅動動作。');calibrationStatus();onLayout(true);},
     replaceAvatar(asset){if(!group?.parent)return false;const scene=group.parent;panel.attach(scene,asset);return true;},
     get context(){return {segment:false,humanToken:token};},
     get snapshot(){return null;},
