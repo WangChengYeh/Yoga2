@@ -11,12 +11,12 @@ const script = `import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {prepareStandingCoach} from './rig.js';
 import {LESSONS} from './course.js';
-import {evaluatePose} from './pose-evaluation.js';
+import {evaluatePose,PoseEvaluationEngine} from './pose-evaluation.js';
 import {feedbackWindow} from './pose-rules.js';
 import {createStudentRetarget} from './student-retarget.js';
 import {createAvatarCameraPointSource,AI_EDGES} from './skeleton.js';
 const q=new URLSearchParams(location.search),W=Number(q.get('w')||480),H=Number(q.get('h')||640),step=Number(q.get('step')||.5);
-const yaw=Number(q.get('yaw')||0),dist=Number(q.get('dist')||1),camHeight=q.get('camh'),poseModel=q.get('model')||'./models/pose_landmarker_lite.task';
+const speed=q.get('speed')===null?null:Number(q.get('speed')),fps=Number(q.get('fps')||15),yaw=Number(q.get('yaw')||0),dist=Number(q.get('dist')||1),camHeight=q.get('camh'),poseModel=q.get('model')||'./models/pose_landmarker_lite.task';
 const coachURL=q.get('coach')||'./models/luna-v1.glb',studentURL=q.get('student')||coachURL;
 const status=t=>document.getElementById('status').textContent=t;
 const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});renderer.setPixelRatio(1);renderer.setSize(W,H);
@@ -43,29 +43,42 @@ const dir=(model,[a,b])=>{const p=bone(model,a),c=bone(model,b);if(!p||!c)return
 const project=p=>{const v=new THREE.Vector3(...p).project(camera);return [(v.x+1)/2,(1-v.y)/2];};
 const round=v=>Math.round(v*10)/10,samples=[],shots=[];let clock=1000;
 const holdTimes={reach:8,side:10,open:10};
-for(const lesson of LESSONS){
-  for(let t=0;t<=lesson.duration+1e-6;t+=step){
-    pose(t,lesson.id);coach.updateMatrixWorld(true);renderer.render(scene,camera);clock+=500;status(lesson.id+' '+t);
+// Without speed: independent samples every \`step\` course seconds, the student
+// settles fully before it is compared. With speed (1, .5, .25): a phone camera
+// at \`fps\` while the course plays at that speed; the student is updated at 30 Hz
+// in real time and judged by PoseEvaluationEngine, as in the app.
+const frames=[];
+if(speed===null){for(const lesson of LESSONS)for(let t=0;t<=lesson.duration+1e-6;t+=step)frames.push([lesson,t]);}
+else{let start=0;for(const lesson of LESSONS){const n=Math.floor(lesson.duration/speed*fps);for(let k=0;k<=n;k++)frames.push([lesson,Math.min(lesson.duration,k/fps*speed)]);start+=lesson.duration;}}
+const engine=new PoseEvaluationEngine(),frameMs=speed===null?500:1000/fps,shotDone=new Set();let lastUpdate=null;
+for(const [lesson,t] of frames){
+  {
+    pose(t,lesson.id);coach.updateMatrixWorld(true);renderer.render(scene,camera);clock+=frameMs;status(lesson.id+' '+t.toFixed(2));
     const result=detector.detectForVideo(renderer.domElement,clock),now=clock;
     const data={landmarks:result.landmarks,worldLandmarks:result.worldLandmarks,capturedAt:now,mirrored:false};
     const frame={lesson,localTime:t,complete:false};
-    const ev=evaluatePose(data,frame,{now,playing:true,aspect:W/H});
+    const ev=speed===null?evaluatePose(data,frame,{now,playing:true,aspect:W/H}):engine.update(data,frame,{now,playing:true,aspect:W/H});
     const sample={lesson:lesson.id,t:round(t),phase:feedbackWindow(frame),people:result.landmarks.length,status:ev.status,code:ev.code,hints:ev.hints.map(h=>h.code),
       metrics:ev.metrics,target:ev.target&&{armElevation:ev.target.armElevation,torsoLean:ev.target.torsoLean}};
     const lm=result.landmarks[0],cp=coachPoints().points;
     if(lm){const err={};for(const i of new Set(AI_EDGES.flat().filter(i=>i<33))){if(!cp[i])continue;const [x,y]=project(cp[i]);err[i]=round(Math.hypot((x-lm[i].x)*W/H,y-lm[i].y)*100);}sample.pointErrPct=err;}
-    if(retarget.accept({...data,context:null},now)){for(let k=1;k<=40;k++)retarget.update(now+k*25);
+    // The app redraws at 30 Hz with the last camera frame, then a new frame arrives.
+    if(speed!==null&&lastUpdate!==null)for(let u=lastUpdate+1000/30;u<now-1e-6;u+=1000/30){retarget.update(u);lastUpdate=u;}
+    const accepted=retarget.accept({...data,context:null},now);
+    if(speed!==null){retarget.update(now);lastUpdate=now;}
+    if(accepted){if(speed===null)for(let k=1;k<=40;k++)retarget.update(now+k*25);
       const e={};for(const pair of BONES){const a=dir(coach,pair),b=dir(student,pair);if(a&&b)e[pair[0]]=round(THREE.MathUtils.radToDeg(a.angleTo(b)));}sample.boneErrDeg=e;}
     samples.push(sample);
-    if(Math.abs(t-holdTimes[lesson.id])<1e-6||(lesson.id==='side'&&Math.abs(t-22)<1e-6)||t===0){
+    const shotKey=[holdTimes[lesson.id],lesson.id==='side'?22:null,0].find(x=>x!==null&&Math.abs(t-x)<=(speed===null?1e-6:speed/fps/2+1e-9));
+    if(shotKey!==undefined&&!shotDone.has(lesson.id+shotKey)){shotDone.add(lesson.id+shotKey);
       const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.drawImage(renderer.domElement,0,0);
       if(lm){g.lineWidth=3;g.strokeStyle='#18c29c';for(const [a,b] of AI_EDGES){if(a>32||b>32)continue;g.beginPath();g.moveTo(lm[a].x*W,lm[a].y*H);g.lineTo(lm[b].x*W,lm[b].y*H);g.stroke();}}
       g.fillStyle='#d9480f';for(const i of new Set(AI_EDGES.flat())){if(!cp[i])continue;const [x,y]=project(cp[i]);g.fillRect(x*W-3,y*H-3,6,6);}
-      shots.push({name:lesson.id+'_'+t,url:c.toDataURL('image/png')});
+      shots.push({name:lesson.id+'_'+shotKey,url:c.toDataURL('image/png')});
     }
   }
 }
-window.__loop={coachURL,studentURL,size:[W,H],step,yaw,dist,camHeight,poseModel,samples,shots};status('done');
+window.__loop={coachURL,studentURL,size:[W,H],step,speed,fps,yaw,dist,camHeight,poseModel,samples,shots};status('done');
 `;
 await writeFile('dist/loop-qa.html', html);
 await writeFile('dist/loop-qa.js', script);

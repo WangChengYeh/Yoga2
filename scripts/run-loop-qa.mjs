@@ -33,7 +33,7 @@ async function runCase(c, out) {
   await new Promise(r => server.once('listening', r));
   const query = new URLSearchParams();
   if (coach) query.set('coach', './qa-coach.glb'); if (student) query.set('student', './qa-student.glb'); if (model) query.set('model', './qa-pose.task');
-  for (const key of ['yaw', 'dist', 'camh', 'w', 'h', 'step']) if (c[key] !== undefined) query.set(key, String(c[key]));
+  for (const key of ['yaw', 'dist', 'camh', 'w', 'h', 'step', 'speed', 'fps']) if (c[key] !== undefined) query.set(key, String(c[key]));
   const debug = 9400 + Math.floor(Math.random() * 400);
   const chrome = spawn(chromePath, ['--headless=new', `--user-data-dir=${resolve(out)}/.chrome`, '--use-angle=swiftshader', '--enable-unsafe-swiftshader', `--remote-debugging-port=${debug}`, 'about:blank'], { stdio: 'ignore' });
   try {
@@ -74,7 +74,7 @@ function summarize(result) {
 
 const NAMES = { 0: 'nose', 11: 'L shoulder', 12: 'R shoulder', 13: 'L elbow', 14: 'R elbow', 15: 'L wrist', 16: 'R wrist', 23: 'L hip', 24: 'R hip', 25: 'L knee', 26: 'R knee', 27: 'L ankle', 28: 'R ankle', 29: 'L heel', 30: 'R heel', 31: 'L toe', 32: 'R toe' };
 const casesFile = arg('--cases');
-const cases = casesFile ? JSON.parse(await readFile(casesFile, 'utf8')).cases : [{ name: 'single', coach: arg('--coach'), student: arg('--student'), model: arg('--model'), yaw: arg('--yaw'), dist: arg('--dist'), camh: arg('--camh'), w: arg('--w'), h: arg('--h') }];
+const cases = casesFile ? JSON.parse(await readFile(casesFile, 'utf8')).cases : [{ name: 'single', coach: arg('--coach'), student: arg('--student'), model: arg('--model'), yaw: arg('--yaw'), dist: arg('--dist'), camh: arg('--camh'), w: arg('--w'), h: arg('--h'), speed: arg('--speed'), fps: arg('--fps') }];
 const only = arg('--only')?.split(','), root = arg('--out', 'test-results/loop-qa'), lines = [];
 for (const c of cases) {
   if (only && !only.includes(c.name)) continue;

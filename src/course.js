@@ -58,6 +58,8 @@ export function courseFrame(time) {
   }
 }
 
+// 1× normal, 慢 2× = half speed, 慢 4× = quarter speed (slow motion), 1.5× faster.
+export const SPEEDS = Object.freeze([0.25, 0.5, 1, 1.5]);
 export const createPlayback = () => ({ time: 0, playing: false, speed: 1 });
 export function reducePlayback(state, action) {
   switch (action.type) {
@@ -70,7 +72,7 @@ export function reducePlayback(state, action) {
       const time = clamp(action.time, COURSE_DURATION);
       return { ...state, time, playing: action.pause || time === COURSE_DURATION ? false : state.playing };
     }
-    case 'speed': return [0.5, 1, 1.5].includes(action.speed) ? { ...state, speed: action.speed } : state;
+    case 'speed': return SPEEDS.includes(action.speed) ? { ...state, speed: action.speed } : state;
     case 'tick': {
       if (!state.playing || !Number.isFinite(action.delta) || action.delta <= 0) return state;
       const time = clamp(state.time + action.delta * state.speed, COURSE_DURATION);

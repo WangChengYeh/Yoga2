@@ -38,6 +38,24 @@ node scripts/run-loop-qa.mjs --cases tests/loop-qa/cases.json
 | luna-far | camera | 8/8 · 16/16 · 16/16 | — | 0/139 | 0.7% (worst L heel 1.4%) | 28.9° | 8.8° | 5.5° |
 | luna-landscape | camera | 8/8 · 8/16 · 16/16 | side: arm-asymmetry | 0/139 | 1.2% (worst L heel 2.1%) | 30.4° | 9.5° | 4.9° |
 
+## 慢動作（1×、慢 2×、慢 4×，2026-12-09）
+
+課程照真的時間播放，手機相機每秒 15 張，學員 avatar 每秒更新 30 次，用 app 裡的 `PoseEvaluationEngine` 判斷（要連續 3 張、0.45 秒一樣才算數）。
+
+| case | group | held poses matched (reach · side · open) | hints on the coach | frames without one person | avatar point vs MediaPipe (% of height) | student arms vs coach | student legs vs coach | student spine vs coach |
+|---|---|---|---|---|---|---|---|---|
+| luna-realtime-1x | speed | 53/60 · 53/120 · 113/120 | side: arm-asymmetry | 0/1023 | 1.3% (worst R shoulder 2.1%) | 28° | 10° | 5.7° |
+| luna-realtime-slow2x | speed | 113/120 · 113/240 · 233/240 | side: arm-asymmetry | 0/2043 | 1.3% (worst R shoulder 2.1%) | 28° | 10° | 5.7° |
+| luna-realtime-slow4x | speed | 233/240 · 233/480 · 473/480 | side: arm-asymmetry | 0/4083 | 1.3% (worst R shoulder 2.1%) | 28° | 10° | 5.7° |
+| chatgpt-avatar-001-realtime-1x | speed | 53/60 · 53/120 · 113/120 | side: arm-asymmetry | 0/1023 | 1% (worst R ankle 1.8%) | 21.9° | 13.5° | 4.8° |
+| chatgpt-avatar-001-realtime-slow2x | speed | 113/120 · 113/240 · 233/240 | side: arm-asymmetry | 0/2043 | 1% (worst R ankle 1.8%) | 21.9° | 13.5° | 4.7° |
+| chatgpt-avatar-001-realtime-slow4x | speed | 233/240 · 233/480 · 473/480 | side: arm-asymmetry | 0/4083 | 1% (worst R ankle 1.8%) | 21.9° | 13.5° | 4.8° |
+
+- 速度只改變停留時「確認中」佔的比例：每次停留開頭固定約 7 張（0.45 秒）還在確認，1× 佔上舉停留的 12%，慢 2× 佔 6%，慢 4× 佔 3%。
+- 側伸停留教練自己被糾正（兩手高度差），三種速度都一樣，跟速度無關。
+- 學員跟教練的骨頭差（手臂約 22°～28°）三種速度一樣：差在 MediaPipe 推估的前後深度，不是跟不上。放慢不會讓學員 avatar 更像教練。
+- 這個測試直接設定課程時間；畫面上的「慢 2×、慢 4×」按鈕和語音「慢一點」由單元測試檢查。
+
 ## 看到的
 
 1. **兩套點對得上。** avatar 骨頭算出的 17 點和 MediaPipe 的點平均差 0.7%～1.3% 的畫面高度，最差的是腳跟、腳踝、鼻子（約 2%）。用 MediaPipe 的點當兩邊共同的骨架可行。
