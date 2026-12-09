@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
   <uses-permission android:name="android.permission.CAMERA" />
+  <uses-permission android:name="android.permission.INTERNET" />
   <uses-permission android:name="android.permission.RECORD_AUDIO" />
   <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
   <uses-feature android:name="android.hardware.camera.front" android:required="false" />
@@ -8,6 +9,9 @@
   <queries><intent><action android:name="android.speech.RecognitionService" /></intent></queries>
   <application android:label="Yoga2" android:icon="@mipmap/ic_launcher" android:theme="@style/Yoga2Theme"
       android:hardwareAccelerated="true" android:largeHeap="true" android:allowBackup="false" android:dataExtractionRules="@xml/data_rules">
+    <!-- LiteRT-LM on the GPU -->
+    <uses-native-library android:name="libvndksupport.so" android:required="false" />
+    <uses-native-library android:name="libOpenCL.so" android:required="false" />
     <activity android:name=".MainActivity" android:exported="true" android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize|uiMode"
         android:screenOrientation="unspecified" android:launchMode="singleTask">
       <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
