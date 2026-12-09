@@ -133,6 +133,15 @@ test('GPU checking is bounded to ten seconds and cannot create late workers afte
  h.ai.gpu.requestAdapter=async()=>({features:new Set()});await h.ai.enable();assert.equal(h.workers.length,1);h.ai.disable();
 });
 
+test('a spoken command replaces a greeting still being written instead of being dropped',async()=>{
+ const h=harness();await h.ai.enable();h.ready();const w=h.workers[0];
+ const greeting=h.ai.ask('你好',{time:0});const first=w.messages.at(-1);assert.equal(first.kind,'reply');
+ const command=h.ai.command('太快了我跟不上');const second=w.messages.at(-1);
+ assert.equal(await greeting,null);assert.equal(w.messages.at(-2).type,'cancel-reply');assert.equal(second.kind,'command');
+ w.onmessage({data:{type:'reply',id:first.id,text:'您好'}});w.onmessage({data:{type:'inference-done',id:first.id}});
+ w.onmessage({data:{type:'reply',id:second.id,text:'慢一點'}});assert.equal(await command,'慢一點');h.ai.disable();
+});
+
 test('user question preempts AI guidance, stale completion/error cannot steal the newer reply',async()=>{
  const {guidanceAt}=await import('../src/guidance.js');const h=harness();await h.ai.enable();h.ready();const w=h.workers[0];
  const guidance=h.ai.guide(guidanceAt(0),{time:0});const first=w.messages.at(-1);assert.equal(first.kind,'guidance');
