@@ -23,7 +23,7 @@ test('unsupported GPU and missing adapter fall back without creating a worker',a
   for(const options of [{supported:false},{adapter:false}]){const h=harness(options);await h.ai.enable();assert.equal(h.ai.phase,'error');assert.equal(h.workers.length,0);assert.equal(h.ai.enabled,false);}
 });
 test('enable loads only 0.5B worker, reports progress, and accepts course-only messages',async()=>{
- const h=harness();await h.ai.enable();const w=h.workers[0];assert.deepEqual(w.messages,[{type:'load',size:'0.5B',half:true,contextWindow:1024}]);
+ const h=harness();await h.ai.enable();const w=h.workers[0];assert.deepEqual(w.messages,[{type:'load',webFailed:[],size:'0.5B',half:true,contextWindow:1024}]);
  w.onmessage({data:{type:'progress',progress:.5}});assert.match(h.states.at(-1).message,/50%/);h.ready();assert.equal(h.ai.ready,true);
  const promise=h.ai.ask('手臂應該放哪裡？',{time:20});const ask=w.messages.at(-1);assert.equal(h.ai.phase,'thinking');assert.equal(ask.messages.length,2);
  assert.match(ask.messages[1].content,/左右側伸展/);assert.doesNotMatch(JSON.stringify(ask),/rgba|landmarks|data:image/);
@@ -61,7 +61,7 @@ test('production worker initializes supported SDK/model then returns bounded tex
   const messages=[],reloads=[],requests=[];let fail=false;
   class Engine{constructor(options){this.options=options;this.chat={completions:{create:async request=>{requests.push(request);if(fail)throw Error('GPU lost');return {choices:[{message:{content:'自然呼吸。'}}]};}}};}async reload(...args){reloads.push(args);this.options.initProgressCallback({progress:1});}}
   const self={postMessage:m=>messages.push(m)};
-  runInNewContext(source.replace(/^import .*;\n/gm,'').replace("import('https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.89/+esm')",'loadSDK()'),{self,setTimeout,clearTimeout,navigator:{gpu:{requestAdapter:async()=>({features:new Set(half?['shader-f16']:[])})}},aiErrorDetail,aiErrorCode,cleanAIText,loadLocalModel,checkedShardResponse,LOCAL_AI_CONTEXT_WINDOW,aiModelId,normalizeContextWindow,trackWebGPU,trackWebGPUCompletion,generationOptions,loadSDK:async()=>({MLCEngine:Engine})});
+  runInNewContext(source.replace(/^import .*;\n/gm,'').replace('if(!data.local){','if(false){').replace("import('https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.89/+esm')",'loadSDK()'),{self,setTimeout,clearTimeout,navigator:{gpu:{requestAdapter:async()=>({features:new Set(half?['shader-f16']:[])})}},aiErrorDetail,aiErrorCode,cleanAIText,loadLocalModel,checkedShardResponse,LOCAL_AI_CONTEXT_WINDOW,aiModelId,normalizeContextWindow,trackWebGPU,trackWebGPUCompletion,generationOptions,loadSDK:async()=>({MLCEngine:Engine})});
   await self.onmessage({data:{type:'load',half,contextWindow}});assert.match(reloads[0][0],half?/q4f16_1/:/q4f32_1/);assert.equal(reloads[0][1].context_window_size,contextWindow);assert.equal(messages.find(m=>m.type==='model-info').contextWindow,contextWindow);assert.equal(messages.at(-1).type,'ready');
   await self.onmessage({data:{type:'ask',id:8,messages:localAIMessages('肩膀怎麼放？',{time:0})}});
   assert.equal(messages.at(-1).id,8);assert.equal(messages.at(-1).text,'自然呼吸。');assert.equal(requests[0].max_tokens,160);assert.equal(requests[0].stream,false);
@@ -100,7 +100,7 @@ test('load timeout covers GPU check itself, preserves last stage and prevents la
 
 test('worker separately diagnoses GPU availability, SDK import failure and model allocation failure',async()=>{
  const {readFile}=await import('node:fs/promises');const {runInNewContext}=await import('node:vm');
- const source=(await readFile(new URL('../src/local-ai-worker.js',import.meta.url),'utf8')).replace(/^import .*;\n/gm,'').replace("import('https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.89/+esm')",'loadSDK()');
+ const source=(await readFile(new URL('../src/local-ai-worker.js',import.meta.url),'utf8')).replace(/^import .*;\n/gm,'').replace('if(!data.local){','if(false){').replace("import('https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.89/+esm')",'loadSDK()');
  for(const scenario of ['no-api','null-adapter','sdk','memory','download']){
   const sent=[],self={postMessage:m=>sent.push(m)};
   const navigator=scenario==='no-api'?{}:{gpu:{requestAdapter:async()=>scenario==='null-adapter'?null:{features:new Set(['shader-f16'])}}};
@@ -168,7 +168,7 @@ test('worker serializes overlapping inference and ignores cancelled replies',asy
  const {readFile}=await import('node:fs/promises');
  const {runInNewContext}=await import('node:vm');
  const source=(await readFile(new URL('../src/local-ai-worker.js',import.meta.url),'utf8'))
-   .replace(/^import .*;\n/gm,'')
+   .replace(/^import .*;\n/gm,'').replace('if(!data.local){','if(false){')
    .replace("import('https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.89/+esm')",'loadSDK()');
  const sent=[],requests=[];let resolveFirst,active=0,peak=0,interrupts=0;
  class Engine{
@@ -193,7 +193,7 @@ test('worker skips a queued request cancelled before it starts',async()=>{
  const {readFile}=await import('node:fs/promises');
  const {runInNewContext}=await import('node:vm');
  const source=(await readFile(new URL('../src/local-ai-worker.js',import.meta.url),'utf8'))
-   .replace(/^import .*;\n/gm,'')
+   .replace(/^import .*;\n/gm,'').replace('if(!data.local){','if(false){')
    .replace("import('https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.89/+esm')",'loadSDK()');
  const sent=[];let release,calls=0;
  class Engine{
