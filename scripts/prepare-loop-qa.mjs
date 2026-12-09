@@ -15,7 +15,8 @@ import {evaluatePose} from './pose-evaluation.js';
 import {feedbackWindow} from './pose-rules.js';
 import {createStudentRetarget} from './student-retarget.js';
 import {createAvatarCameraPointSource,AI_EDGES} from './skeleton.js';
-const q=new URLSearchParams(location.search),W=480,H=640,step=Number(q.get('step')||.5);
+const q=new URLSearchParams(location.search),W=Number(q.get('w')||480),H=Number(q.get('h')||640),step=Number(q.get('step')||.5);
+const yaw=Number(q.get('yaw')||0),dist=Number(q.get('dist')||1),camHeight=q.get('camh'),poseModel=q.get('model')||'./models/pose_landmarker_lite.task';
 const coachURL=q.get('coach')||'./models/luna-v1.glb',studentURL=q.get('student')||coachURL;
 const status=t=>document.getElementById('status').textContent=t;
 const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});renderer.setPixelRatio(1);renderer.setSize(W,H);
@@ -29,10 +30,11 @@ const studentScene=new THREE.Scene();prepareStandingCoach(student);studentScene.
 const retarget=createStudentRetarget(student,{mirror:false});
 const box=new THREE.Box3().setFromObject(coach,true),height=box.max.y-box.min.y;
 const camera=new THREE.PerspectiveCamera(45,W/H,.05,50),reach=height*1.32;
-camera.position.set(0,reach*.5,(reach*.5+.1)/Math.tan(THREE.MathUtils.degToRad(22.5))+.3);camera.lookAt(0,reach*.5,0);
+const fit=Math.max(reach*.5+.1,(reach*.5+.1)*H/W*.75),far=(fit/Math.tan(THREE.MathUtils.degToRad(22.5))+.3)*dist,eye=camHeight===null?reach*.5:Number(camHeight)*height;
+camera.position.set(Math.sin(THREE.MathUtils.degToRad(yaw))*far,eye,Math.cos(THREE.MathUtils.degToRad(yaw))*far);camera.lookAt(0,reach*.5,0);
 const coachPoints=createAvatarCameraPointSource(coach,scene);
 const sdk='./vendor/mediapipe/',{FilesetResolver,PoseLandmarker}=await import(sdk+'vision_bundle.mjs');
-const detector=await PoseLandmarker.createFromOptions(await FilesetResolver.forVisionTasks(sdk+'wasm'),{baseOptions:{modelAssetPath:'./models/pose_landmarker_lite.task',delegate:'CPU'},
+const detector=await PoseLandmarker.createFromOptions(await FilesetResolver.forVisionTasks(sdk+'wasm'),{baseOptions:{modelAssetPath:poseModel,delegate:'CPU'},
   runningMode:'VIDEO',numPoses:2,minPoseDetectionConfidence:.6,minPosePresenceConfidence:.6,minTrackingConfidence:.6,outputSegmentationMasks:false});
 const BONES=[['LeftArm','LeftForeArm'],['LeftForeArm','LeftHand'],['RightArm','RightForeArm'],['RightForeArm','RightHand'],['LeftUpLeg','LeftLeg'],['LeftLeg','LeftFoot'],['RightUpLeg','RightLeg'],['RightLeg','RightFoot'],['Spine','Neck']];
 const bone=(model,name)=>{let b=null;model.traverse(o=>{if(!b&&o.isBone&&(o.name===name||o.name.endsWith(name)))b=o;});return b;};
@@ -63,7 +65,7 @@ for(const lesson of LESSONS){
     }
   }
 }
-window.__loop={coachURL,studentURL,size:[W,H],step,samples,shots};status('done');
+window.__loop={coachURL,studentURL,size:[W,H],step,yaw,dist,camHeight,poseModel,samples,shots};status('done');
 `;
 await writeFile('dist/loop-qa.html', html);
 await writeFile('dist/loop-qa.js', script);

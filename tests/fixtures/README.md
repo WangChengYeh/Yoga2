@@ -16,7 +16,7 @@ python -m pip install -r tests/requirements-portrait.txt
 npm run test:portrait
 ```
 
-The native adapter uses MediaPipe Python 0.10.21; the website uses Tasks Vision 0.10.32. Model weights are identical and verified. This checks the models and production JS integration, and does not substitute for WebAssembly/Safari rendering, live camera or performance testing.
+The native adapter uses MediaPipe Python 0.10.21; the website uses Tasks Vision 1.3.0. Model weights are identical and verified. This checks the models and production JS integration, and does not substitute for WebAssembly/Safari rendering, live camera or performance testing.
 
 Generated confidence masks, frame bytes and landmarks go to ignored `test-results/portrait/` and are regenerated on every run. The photo is not modified.
 

@@ -1,0 +1,16 @@
+{
+  "about": "Closed-loop cases: an avatar plays the course, real MediaPipe reads each rendered frame, production evaluatePose judges it and a student avatar follows it. Run with scripts/run-loop-qa.mjs --cases tests/loop-qa/cases.json. coach/student: a path in the repo, or local:NAME for a GLB given by the environment variable YOGA_LOOP_<NAME> (not in the repo; skipped when unset). model: lite (shipped), full or heavy (scripts/prepare-pose-models.mjs). yaw: camera turned around the coach, degrees. dist: camera distance, 1 = whole body with raised arms in frame. camh: camera height as a fraction of body height (default: middle of the frame). w/h: frame size.",
+  "cases": [
+    { "name": "luna", "group": "avatar", "coach": "public/models/luna-v1.glb" },
+    { "name": "student-v1", "group": "avatar", "coach": "public/models/student-v1.glb" },
+    { "name": "chatgpt-avatar-001", "group": "avatar", "coach": "local:CHATGPT_AVATAR_001", "private": true },
+    { "name": "gemini-avatar-001", "group": "avatar", "coach": "local:GEMINI_AVATAR_001", "private": true },
+    { "name": "luna-full", "group": "model", "coach": "public/models/luna-v1.glb", "model": "full" },
+    { "name": "luna-heavy", "group": "model", "coach": "public/models/luna-v1.glb", "model": "heavy" },
+    { "name": "luna-yaw15", "group": "camera", "coach": "public/models/luna-v1.glb", "yaw": 15 },
+    { "name": "luna-yaw30", "group": "camera", "coach": "public/models/luna-v1.glb", "yaw": 30 },
+    { "name": "luna-floor", "group": "camera", "coach": "public/models/luna-v1.glb", "camh": 0.25 },
+    { "name": "luna-far", "group": "camera", "coach": "public/models/luna-v1.glb", "dist": 1.6 },
+    { "name": "luna-landscape", "group": "camera", "coach": "public/models/luna-v1.glb", "w": 640, "h": 480 }
+  ]
+}

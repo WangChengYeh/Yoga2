@@ -1,0 +1,58 @@
+# 閉環檢查（avatar → 相機畫面 → MediaPipe → 判斷）
+
+不需要真人與相機。avatar 跑完三段課程（站姿上舉、左右側伸、展臂開胸），每 0.5 秒畫一張畫面，交給真的 MediaPipe Pose Landmarker，再用正式的 `evaluatePose` 判斷、`createStudentRetarget` 帶動學員 avatar。avatar 就是教練，所以理想結果是：停留姿勢全部判成「接近目標」、學員和教練骨頭方向一樣。
+
+## 怎麼跑
+
+```bash
+npm run build
+node scripts/prepare-loop-qa.mjs
+node scripts/prepare-pose-models.mjs   # full、heavy 兩組才需要
+node scripts/run-loop-qa.mjs --cases tests/loop-qa/cases.json
+```
+
+- case 在 [`tests/loop-qa/cases.json`](../tests/loop-qa/cases.json)：avatar、姿勢模型（lite／full／heavy）、鏡頭角度、高度、距離、橫拍。
+- 結果在 `test-results/loop-qa/`：每個 case 的 `result.json`（每個時間點的判斷、量到的角度、點距、骨頭差）和停留姿勢的圖，總表 `SUMMARY.md`。
+- `local:NAME` 的 case 用本機的 GLB（環境變數 `YOGA_LOOP_<NAME>`），不在 repo 裡；沒設就跳過。這些 avatar 的貼圖來自真人照片，不上傳 GLB 和圖，只記數字。
+- 只跑一個：`--only luna`；自己的 GLB：`--coach path.glb`。
+
+## 結果（Tasks Vision 1.3.0，2026-12-09）
+
+每個 case 139 個時間點。欄位：
+- **停留姿勢判對**：教練停留時被判「接近目標」的次數／停留的次數。
+- **教練被糾正**：教練自己被說的毛病（應該沒有）。
+- **avatar 點 vs MediaPipe 點**：avatar 骨頭算出的 17 點和 MediaPipe 找到的點，平均差多少（佔畫面高度 %）。
+- **學員 vs 教練**：學員 avatar 跟著 MediaPipe 動以後，手臂、腿、脊椎骨頭方向和教練差幾度。
+
+| case | group | held poses matched (reach · side · open) | hints on the coach | frames without one person | avatar point vs MediaPipe (% of height) | student arms vs coach | student legs vs coach | student spine vs coach |
+|---|---|---|---|---|---|---|---|---|
+| luna | avatar | 8/8 · 8/16 · 16/16 | side: arm-asymmetry | 0/139 | 1.3% (worst L heel 2.1%) | 27.6° | 10° | 5.7° |
+| student-v1 | avatar | 8/8 · 8/16 · 16/16 | side: left-arm-elevation | 0/139 | 1.3% (worst nose 2.6%) | 24.6° | 11.7° | 6.9° |
+| chatgpt-avatar-001 | avatar | 8/8 · 8/16 · 16/16 | side: arm-asymmetry | 0/139 | 1% (worst R ankle 1.7%) | 21.8° | 13.5° | 4.8° |
+| gemini-avatar-001 | avatar | 8/8 · 16/16 · 16/16 | — | 0/139 | 0.9% (worst R ankle 1.9%) | 25.1° | 12.3° | 3.3° |
+| luna-full | model | 8/8 · 8/16 · 16/16 | side: arm-asymmetry | 0/139 | 1.1% (worst L toe 1.9%) | 25.8° | 9.9° | 9.2° |
+| luna-heavy | model | 8/8 · 8/16 · 16/16 | side: arm-asymmetry | 0/139 | 1% (worst R heel 1.6%) | 21.6° | 11.2° | 5.3° |
+| luna-yaw15 | camera | 8/8 · 8/16 · 16/16 | side: arm-asymmetry, torso-direction | 0/139 | 1.3% (worst R shoulder 2.2%) | 26.4° | 9.6° | 5° |
+| luna-yaw30 | camera | 8/8 · 8/16 · 0/16 | side: arm-asymmetry, torso-direction; open: right-arm-elevation, arm-asymmetry | 0/139 | 1.3% (worst R shoulder 2.4%) | 23.8° | 9.7° | 4.5° |
+| luna-floor | camera | 8/8 · 8/16 · 16/16 | side: right-arm-elevation, arm-asymmetry | 0/139 | 1.2% (worst L heel 2.4%) | 31.7° | 7.2° | 3.7° |
+| luna-far | camera | 8/8 · 16/16 · 16/16 | — | 0/139 | 0.7% (worst L heel 1.4%) | 28.9° | 8.8° | 5.5° |
+| luna-landscape | camera | 8/8 · 8/16 · 16/16 | side: arm-asymmetry | 0/139 | 1.2% (worst L heel 2.1%) | 30.4° | 9.5° | 4.9° |
+
+## 看到的
+
+1. **兩套點對得上。** avatar 骨頭算出的 17 點和 MediaPipe 的點平均差 0.7%～1.3% 的畫面高度，最差的是腳跟、腳踝、鼻子（約 2%）。用 MediaPipe 的點當兩邊共同的骨架可行。
+2. **側伸停留，教練自己被糾正**（大部分 case 16 次有 8 次）：判斷用手寫的固定目標（身體斜 16°、兩手一樣高），但教練做出來身體只斜 7～8°，側伸時兩手本來就不一樣高。只有 Gemini avatar 和「鏡頭拉遠」兩組沒被糾正，是剛好落在門檻內。
+3. **鏡頭斜 30° 時，展臂全部判錯**（0/16）：判斷只看畫面平面，人沒正對手機就量不準。
+4. **學員跟著動差很多**：手臂平均 22°～32°、腿 7°～14°，連站著不動也有。換 full／heavy 模型只改善一點（手臂 27.6° → 25.8° → 21.6°），MediaPipe 推估的前後深度不準是主因之一。
+
+## 圖
+
+綠線：MediaPipe 找到的點；橘點：從 avatar 骨頭算出的同一套點。由左到右：站姿、上舉停留、右側伸、左側伸、展臂。
+
+Luna（CC0）
+
+![Luna](images/loop-qa/luna.jpg)
+
+student-v1（CC0）
+
+![student-v1](images/loop-qa/student-v1.jpg)
