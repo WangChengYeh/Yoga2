@@ -1,4 +1,4 @@
-import {createPracticeMat} from './practice-stage.js?v=0.12.2';
+import { createPracticeScene, loadCoachModel, prepareCoachMeshes } from './practice-scene.js?v=0.12.2';
 import { loadSavedCoach, setupCoachPanel } from './coach-glb.js?v=0.12.2';
 import { createAvatarEnvelope, createAutoFraming, observeStageInsets } from './auto-framing.js?v=0.12.2';
 import { setupHintDisplay } from './hint-display.js?v=0.12.2';
@@ -20,11 +20,6 @@ import { captureReport, setupReportPanel } from './report-panel.js?v=0.12.2';
 import { createSkeletonLayer, createAvatarCameraPointSource } from './skeleton.js?v=0.12.2';
 import { practiceLayout } from './practice-layout.js?v=0.12.2';
 import { setupFullscreen } from './fullscreen.js?v=0.12.2';
-import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { setupStageLighting } from './stage-lighting.js?v=0.12.2';
 import { LESSONS, COURSE, COURSE_DURATION, courseFrame, lessonStart, createPlayback, reducePlayback, formatTime } from './course.js?v=0.12.2';
 import { prepareStandingCoach } from './rig.js?v=0.12.2';
 import { setupPosePanel } from './pose-panel.js?v=0.12.2';
@@ -189,7 +184,7 @@ function resize(resetCamera = false) {
 async function init() {
   scenePhase='webgl-context';sceneErrorInfo=null;runtimeLog.record('scene-start',{phase:scenePhase});
   memoryLog.mark('model-load-before',{module:'webgl'});
-  renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' });
+  ({ renderer, scene, coachStage, camera, controls } = createPracticeScene({ lowPower: Boolean(state.powerSaving), onUserOrbit: () => document.querySelectorAll('[data-view]').forEach((b) => b.setAttribute('aria-pressed', 'false')) }));
   renderCompletion=trackWebGLCompletion(renderer.getContext(),{onComplete:s=>{adaptive.recordGPU(s);taskLog.record('render.gpu',s.startMs,s.completedMs,{submittedMs:s.submittedMs,source:s.source});}});
   scenePhase='scene-setup';
   applyRenderQuality();
@@ -198,17 +193,6 @@ async function init() {
     event.preventDefault();runtimeLog.record('webgl-context-lost',voicePanel?.contextState);memoryLog.mark('error',{module:'webgl',code:'context-lost'});
     showError('3D 畫面已暫停', '裝置暫時無法繼續顯示 3D。請重新載入後再試。');
   });
-  scene = new THREE.Scene();
-  coachStage=new THREE.Group();scene.add(coachStage);
-  camera = new THREE.PerspectiveCamera(35, 1, 0.1, 40);
-  controls = new OrbitControls(camera, renderer.domElement);
-  controls.enableDamping = true; controls.dampingFactor = 0.09;
-  controls.enablePan = false;
-  controls.minPolarAngle = Math.PI * .24;
-  controls.maxPolarAngle = Math.PI * .58;
-  controls.addEventListener('start', () => {document.querySelectorAll('[data-view]').forEach((b) => b.setAttribute('aria-pressed', 'false'));});
-  setupStageLighting(THREE, { renderer, scene, RoomEnvironment, lowPower: Boolean(state.powerSaving) });
-  coachStage.add(createPracticeMat());
   resize(true);
   new ResizeObserver(() => resize(true)).observe($('viewport'));
   animate(0);
@@ -216,7 +200,6 @@ async function init() {
   const started = performance.now();
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 45000);
-  let response;
   try {
     scenePhase='model-download';
     // 換教練: a GLB saved in this browser replaces Luna; if it cannot load, Luna it is.
@@ -225,17 +208,8 @@ async function init() {
     catch (error) { runtimeLog.record('coach-glb-error', { message: String(error?.message || error).slice(0, 120) }); }
     setupCoachPanel({ document, current: coachName });
     if (!model) {
-      const modelURL = document.documentElement.dataset.modelUrl || './models/luna-v1.glb';
-      response = await fetch(modelURL, { signal: controller.signal });
-      if (!response.ok) throw new Error(`Model HTTP ${response.status}`);
-      const data = await response.arrayBuffer();
-      $('loading-detail').textContent = '角色已下載，正在準備材質與骨架。';
-      scenePhase='model-decode';
-      model = (await new GLTFLoader().parseAsync(data, new URL('.', new URL(modelURL, location.href)).href)).scene;
-    }
-    model.traverse((o) => {
-      if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; }
-    });
+      model = await loadCoachModel(document.documentElement.dataset.modelUrl || './models/luna-v1.glb', { signal: controller.signal, onDownloaded: () => { $('loading-detail').textContent = '角色已下載，正在準備材質與骨架。'; scenePhase = 'model-decode'; } });
+    } else prepareCoachMeshes(model);
     coachStage.add(model);
     pose = prepareStandingCoach(model);coachEnvelope=createAvatarEnvelope(model);memoryLog.mark('model-load-after',{module:'webgl'});
     coachSkeletonSource=createAvatarCameraPointSource(model,coachStage);
