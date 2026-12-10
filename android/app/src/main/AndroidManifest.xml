@@ -6,7 +6,12 @@
   <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
   <uses-feature android:name="android.hardware.camera.front" android:required="false" />
   <uses-feature android:name="android.hardware.microphone" android:required="false" />
-  <queries><intent><action android:name="android.speech.RecognitionService" /></intent></queries>
+  <!-- Android 11+ hides other apps: without these the app cannot reach the speech recognizer or the
+       text-to-speech engine (a phone whose engine is not Google, e.g. OnePlus ColorOS, had no voice). -->
+  <queries>
+    <intent><action android:name="android.speech.RecognitionService" /></intent>
+    <intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>
+  </queries>
   <application android:label="Yoga2" android:icon="@mipmap/ic_launcher" android:theme="@style/Yoga2Theme"
       android:hardwareAccelerated="true" android:largeHeap="true" android:allowBackup="false" android:dataExtractionRules="@xml/data_rules">
     <!-- LiteRT-LM on the GPU -->
