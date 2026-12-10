@@ -23,7 +23,9 @@ export function setupVoicePanel({ getState, dispatch, getPose, getHint=()=>null,
   const preference=contextPreference();for(const option of $('ai-context-window').options||[])if(Number(option.value)===DEFAULT_CONTEXT_WINDOW)option.textContent+=' · 預設';$('ai-context-window').value=String(preference.value);
   $('ai-context-status').textContent=`已選擇 ${contextLabel(preference.value)}，等待載入。`;
   const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
-  const aiControl=aiControlMode();let slowAI=false;
+  const aiControl=aiControlMode();
+  // Remembered on this device: a slow AI stays slow, so the next visit skips the command check from the first sentence.
+  let slowAI=false;try{slowAI=globalThis.localStorage?.getItem('yoga2.slowAI')==='1';}catch{/* optional */}
   let aiSuggestion=null,speaking=false, mouth, speechStart=0,answering=false,narrator,conversation=null,managedPlayback=false,hintSpeech,voicePhase='off',audioBlocked=false;
   const guidanceToggle=$('guidance-toggle'),guidanceStatus=$('guidance-status');
   const aiStatus=$('local-ai-status');
@@ -114,10 +116,12 @@ export function setupVoicePanel({ getState, dispatch, getPose, getHint=()=>null,
           }
           // A device where the AI answers slower than the reply limit (Pixel 4: 25–38 s) hears the fixed phrases
           // first, at once; the AI then takes only the sentences they do not know.
-          if(slowAI){const ruled=runRules(text);if(ruled.done)return ruled.reply;}
+          // There the AI's command check (~11 s on a phone's CPU) is skipped: sentences the phrases do not know
+          // go straight to the answer, about half the wait (the person: slow is fine, but faster is better).
+          if(slowAI){const ruled=runRules(text);if(ruled.done)return ruled.reply;return ai.ask(text,getState(),currentContext(),currentContext).then(reply=>reply||AI_TOO_SLOW);}
           const asked=performance.now();
           return ai.command(text).then(phrase=>{
-            if(performance.now()-asked>SLOW_COMMAND_MS&&!slowAI){slowAI=true;onRuntime('voice-ai-command',{phase:'slow-device',code:String(Math.round(performance.now()-asked))});}
+            if(performance.now()-asked>SLOW_COMMAND_MS&&!slowAI){slowAI=true;try{globalThis.localStorage?.setItem('yoga2.slowAI','1');}catch{/* optional */}onRuntime('voice-ai-command',{phase:'slow-device',code:String(Math.round(performance.now()-asked))});}
             const run=phrase?runPhrase(phrase):null;
             if(run?.done){$('voice-transcript').textContent=`${text} → ${phrase}`;$('voice-transcript').dataset.source='ai';onRuntime('voice-ai-command',{phase:'run',code:phrase});return run.reply;}
             return ai.ask(text,getState(),currentContext(),currentContext).then(reply=>reply||run?.reply||AI_TOO_SLOW);

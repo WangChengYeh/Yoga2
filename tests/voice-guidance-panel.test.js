@@ -429,14 +429,17 @@ test('AI control mode while the AI is still loading: fixed phrases work, other s
   await new Promise(r=>setTimeout(r,0));assert.match(h.spoken.at(-1).text,/AI 還在準備/);assert.equal(commands,0);
  }finally{delete globalThis.__yoga2AIControl;h.close();}
 });
-test('AI control mode on a slow device: once the AI took longer than the reply limit, fixed phrases answer first',async()=>{
+test('AI control mode on a slow device: once the AI took longer than 8 s, fixed phrases answer first and the command check is skipped',async()=>{
  const commands=[];globalThis.__yoga2AIControl=true;const realNow=performance.now;let clock=0;performance.now=()=>clock;
  const ai={phase:'ready',ready:true,diagnostics:{},disable(){},cancelReply(){},
-  command:text=>{commands.push(text);clock+=20000;return Promise.resolve(null);},ask:()=>Promise.resolve('聊天回答')};
+  command:text=>{commands.push(text);clock+=20000;return Promise.resolve(null);},ask:text=>{asked.push(text);return Promise.resolve('聊天回答');}};const asked=[];
+ const store=new Map();const oldStorage=globalThis.localStorage;globalThis.localStorage={getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,String(v))};
  const h=harness(()=>ai);const say=async text=>{h.element('voice-input').value=text;h.element('voice-form').listeners.submit({preventDefault(){}});for(let i=0;i<3;i++)await new Promise(r=>setTimeout(r,0));};
  try{
   await say('今天天氣真好');assert.deepEqual(commands,['今天天氣真好'],'a fast-enough start: every sentence to the AI');
   await say('慢一點');assert.equal(h.state.speed,.5,'the AI took 20 s: the fixed phrase now runs at once');assert.deepEqual(commands,['今天天氣真好']);
-  await say('今天心情不錯');assert.deepEqual(commands,['今天天氣真好','今天心情不錯'],'sentences the phrases do not know still go to the AI');
- }finally{performance.now=realNow;delete globalThis.__yoga2AIControl;h.close();}
+  await say('今天心情不錯');assert.deepEqual(commands,['今天天氣真好'],'no second command check on a slow device');assert.equal(asked.at(-1),'今天心情不錯','sentences the phrases do not know go straight to the answer');
+  assert.equal(store.get('yoga2.slowAI'),'1','remembered for the next visit');
+  const again=harness(()=>ai);try{again.element('voice-input').value='你好嗎';again.element('voice-form').listeners.submit({preventDefault(){}});for(let i=0;i<3;i++)await new Promise(r=>setTimeout(r,0));assert.deepEqual(commands,['今天天氣真好'],'next visit: no command check from the first sentence');}finally{again.close();}
+ }finally{performance.now=realNow;delete globalThis.__yoga2AIControl;h.close();if(oldStorage)globalThis.localStorage=oldStorage;else delete globalThis.localStorage;}
 });
