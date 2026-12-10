@@ -12,6 +12,7 @@
 | [語音操作](VOICE.md) | 固定說法、交給 AI 的句子、為什麼先問再做 |
 | [語音 AI 實測](voice-ai-results.md) | 34 句測試句的最新結果（發布時更新） |
 | [LiteRT-LM 在 Mac／Pixel 4 的實測](LiteRT-Mac-Test.md) | 選 Gemma 4 E2B 的量測依據 |
+| [課程與動作](../src/courses/README.md) | 一個動作一個檔、一個課程一個檔；怎麼加新的 |
 | [換教練 GLB](GLB_IMPORT.md) | 自備教練模型的交件與匯入規格 |
 | [姿勢評估](POSE_EVALUATION.md) | 角度／課程目標與信心限制 |
 | [共用提示狀態](HINT_STATE.md) | 優先級、TTL、去重與語音分流 |

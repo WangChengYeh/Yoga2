@@ -20,7 +20,7 @@ import { captureReport, setupReportPanel } from './report-panel.js?v=0.12.2';
 import { createSkeletonLayer, createAvatarCameraPointSource } from './skeleton.js?v=0.12.2';
 import { practiceLayout } from './practice-layout.js?v=0.12.2';
 import { setupFullscreen } from './fullscreen.js?v=0.12.2';
-import { LESSONS, COURSE, COURSE_DURATION, courseFrame, lessonStart, createPlayback, reducePlayback, formatTime } from './course.js?v=0.12.2';
+import { COURSES, LESSONS, COURSE, COURSE_DURATION, courseFrame, lessonStart, createPlayback, reducePlayback, formatTime } from './course.js?v=0.12.2';
 import { prepareStandingCoach } from './rig.js?v=0.12.2';
 import { setupPosePanel } from './pose-panel.js?v=0.12.2';
 import { setupVoicePanel } from './voice-panel.js?v=0.12.2';
@@ -55,12 +55,14 @@ function gpuCompletionState(){return {render:renderCompletion?.diagnostics||{sta
 function currentLayout(){return practiceLayout({aspect:camera.aspect,fov:camera.fov});}
 const lessonButtons = [];
 // Course picker: each course is its own page address, so a switch reloads cleanly.
-$('course-title').textContent = `${COURSE.name}的${LESSONS.length === 3 ? '三' : LESSONS.length}個動作`;
+$('course-title').textContent = `${COURSE.name}的${'一二三四五六七八九十'[LESSONS.length - 1] || LESSONS.length}個動作`;
 $('course-length').textContent = `1× 約 ${Math.floor(COURSE_DURATION / 60) ? `${Math.floor(COURSE_DURATION / 60)} 分 ` : ''}${COURSE_DURATION % 60} 秒`;
-for (const link of document.querySelectorAll('#course-picker a')) {
-  const id = new URL(link.href, location.href).searchParams.get('course');
-  if (id === COURSE.id) link.setAttribute('aria-current', 'page'); else link.removeAttribute('aria-current');
-}
+// One link per course in src/courses/; each course is its own page address.
+$('course-picker').replaceChildren(...COURSES.map((course) => {
+  const link = document.createElement('a'); link.href = `?course=${encodeURIComponent(course.id)}`; link.textContent = course.name;
+  if (course.id === COURSE.id) link.setAttribute('aria-current', 'page');
+  return link;
+}));
 for (const [index, lesson] of LESSONS.entries()) {
   const button = document.createElement('button');
   button.type = 'button'; button.disabled = true; button.dataset.lessonIndex=String(index);

@@ -28,7 +28,10 @@ const speeds = [
   [.25, '慢四倍|慢4倍|慢動作四倍|慢动作四倍|慢動作4倍|慢动作4倍|最慢|零點二五倍|零点二五倍|0.25倍', '慢動作四倍'],
   [1.5, '一點五倍|一点五倍|1.5倍|快一點|快一点|加快|快一些', '一點五倍速'],
 ];
-const ORDINAL = { '一': 0, '1': 0, '二': 1, '兩': 1, '两': 1, '2': 1, '三': 2, '3': 2 };
+// 一…十 or 1…10 → index 0…9 (courses and their lessons grow; see src/courses/).
+const NUMERAL = { '一': 1, '二': 2, '兩': 2, '两': 2, '三': 3, '四': 4, '五': 5, '六': 6, '七': 7, '八': 8, '九': 9, '十': 10 };
+const ordinalIndex = word => (NUMERAL[word] ?? Number(word)) - 1;
+const ORDINAL_WORD = '[一二兩两三四五六七八九十]|10|[1-9]';
 const normalize = text => String(text || '').normalize('NFKC').toLowerCase().replace(/[\s，。！？、,!?：:；;「」]/g, '')
   .replace(/^(?:教練|教练|老師|老师|luna)/, '').replace(/^(?:請你|请你|麻煩你|麻烦你|請|请|幫我|帮我|可以|我要|我想|要)/, '')
   .replace(/(?:一下|好嗎|好吗|可以嗎|可以吗|嗎|吗|吧|謝謝|谢谢)$/, '');
@@ -51,10 +54,12 @@ export function classifyControl(raw) {
   if (whole(text, '從頭開始|从头开始|從頭重播|从头重播|重新開始|重新开始|從頭來|从头来|重頭開始|重头开始')) return { op: 'restart' };
   if (whole(text, '跳到下一個|跳到下一个|跳到下一個動作|跳到下一个动作|換下一個|换下一个|換下一個動作|换下一个动作|下一個動作開始|下一个动作开始|跳過這個動作|跳过这个动作|跳過|跳过')) return { op: 'lesson', step: 1 };
   if (whole(text, '上一個|上一个|上一個動作|上一个动作|回到上一個|回到上一个|回到上一個動作|回到上一个动作|跳到上一個|跳到上一个')) return { op: 'lesson', step: -1 };
-  const ordinal = text.match(/^(?:跳到|做|練|练|去|到)?第([一二兩两三123])個?(?:動作|动作)$/);
-  if (ordinal) return { op: 'lesson', index: ORDINAL[ordinal[1]] };
-  const course = text.match(/^(?:切換到|切换到|換到|换到|改成|上|開始|开始|去|到|選|选)?(?:基本)?課程([一二12])$|^(?:切換到|切换到|換到|换到|改成|上|開始|开始|去|到|選|选)?(?:基本)?课程([一二12])$/);
-  if (course) return { op: 'course', id: COURSES[ORDINAL[course[1] || course[2]]]?.id };
+  const ordinal = text.match(new RegExp(`^(?:跳到|做|練|练|去|到)?第(${ORDINAL_WORD})個?(?:動作|动作)$`));
+  if (ordinal) return { op: 'lesson', index: ordinalIndex(ordinal[1]) };
+  const GO = '(?:切換到|切换到|換到|换到|改成|上|開始|开始|去|到|選|选)?';
+  for (const target of COURSES) if (whole(text, `${GO}${normalize(target.name)}`)) return { op: 'course', id: target.id };
+  const course = text.match(new RegExp(`^${GO}(?:基本)?(?:課程|课程)(${ORDINAL_WORD})$`));
+  if (course) return { op: 'course', id: COURSES[ordinalIndex(course[1])]?.id };
   for (const [index, lesson] of LESSONS.entries()) if (whole(text, `(?:跳到|做|練|练|去|到)?${lesson.name}`)) return { op: 'lesson', index };
   // Everyday ways of saying a command, anywhere in a short sentence.
   if (text.length <= 20) {
@@ -140,8 +145,7 @@ export const AI_COMMANDS = Object.freeze([
   ['coach_skeleton_on', '打開教練骨架', '顯示教練的骨架線'],
   ['coach_skeleton_off', '關閉教練骨架', '不顯示教練的骨架線'],
   ['quiet', '停止語音', '教練不要說話、安靜'],
-  ['course_1', '基本課程一', '換到基本課程一'],
-  ['course_2', '基本課程二', '換到基本課程二'],
+  ...COURSES.map((course, index) => [`course_${index + 1}`, course.name, `換到${course.name}`]),
   ['help', '你會什麼', '問可以說哪些指令'],
 ]);
 const AI_PHRASE = Object.fromEntries(AI_COMMANDS.map(([code, phrase]) => [code, phrase]));

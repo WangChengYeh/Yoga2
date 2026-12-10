@@ -75,7 +75,7 @@ export function evaluatePose(data,frame,{now,playing=false,aspect=1,activeCodes=
   if(target.feetWidth)add('feet-width','ankles',metrics.feetWidth,target.feetWidth,target.feetWidth-metrics.feetWidth,0,-.15,'雙腳再往兩側打開一些，踩穩地面。');
   const first=hints[0];
   return {...base,status:first?'correction':'matched',valid:true,code:first?.code||`${frame.lesson.id}-matched`,kind:first?'hint':'observed',
-    message:first?.message||(frame.lesson.id==='open'?'影像平面的展臂接近課程目標；無法確認向後開胸。':'影像平面的動作接近課程目標，維持自然呼吸。'),hints};
+    message:first?.message||ALL_LESSONS[frame.lesson.id]?.matchedMessage||'影像平面的動作接近課程目標，維持自然呼吸。',hints};
 }
 
 // Require independent samples, not render frames. No old correction/praise is

@@ -1,6 +1,7 @@
 import { sensorText } from './coach-context.js?v=0.12.2';
 import { GUIDANCE, guidanceAt } from './guidance.js?v=0.12.2';
-import { LESSONS, COURSE_DURATION, courseFrame, lessonStart } from './course.js?v=0.12.2';
+import { ALL_LESSONS, LESSONS, COURSE_DURATION, courseFrame, lessonStart } from './course.js?v=0.12.2';
+import { ACTIONS } from './courses/kit.js?v=0.12.2';
 const cues=LESSONS.flatMap((lesson,index)=>GUIDANCE[lesson.id].map(([time])=>guidanceAt(lessonStart(index)+time))).concat(guidanceAt(COURSE_DURATION));
 export const nextGuidance=time=>cues.find(cue=>cue.at>time);
 export function guidanceMessages(cue,state,context=null,contextWindow=4096){
@@ -8,29 +9,22 @@ export function guidanceMessages(cue,state,context=null,contextWindow=4096){
  return [{role:'system',content:'你是瑜伽教練 Luna。只輸出一句繁體中文帶練口令，最多 24 個中文字，不要解釋、引號、清單或自我介紹。保留提供的核心口令意思，不得換動作、提前換邊或新增方向。附有當下感知及骨架；預備口令的目標階段可能在未來，不得把當下骨架當成未來真人動作。不宣稱姿勢正確，不提供醫療建議。'},
  {role:'user',content:`動作：${frame.lesson.name}。階段：${frame.complete?'完成休息':frame.label}。核心口令：${cue.text}。請用溫柔自然的一句話帶練。\n${sensorText(context,contextWindow)}`}];
 }
-const required={
- 'reach:0':/上舉|舉高|抬高|舉起|往上/,'reach:6':/呼吸/,'reach:10':/放下|放回|收回/,
- 'side:0':/上舉|舉高|抬高|舉起|往上/,'side:4':/側彎|側伸|側身|彎身/,'side:8':/呼吸/,'side:12':/中間|回正|直立/,'side:16':/換邊|另一側|另外一側/,'side:20':/呼吸|憋氣/,'side:24':/中間|回正|直立/,'side:28':/放下|放回|收回/,
- 'open:0':/打開|展臂|展開|開胸/,'open:6':/打開|展臂|展開|胸口/,'open:10':/呼吸|聳肩/,'open:14':/收手|收回|放回|放下/,
- 'cactus:0':/手肘|仙人掌|肩膀高/,'cactus:5':/手肘|直角|前臂/,'cactus:9':/呼吸|聳肩|放鬆/,'cactus:13':/放下|放回|收回|伸直/,
- 'alternate:0':/左手/,'alternate:4':/左手|延伸|呼吸/,'alternate:9':/放下|放回|收回/,'alternate:13':/右手/,'alternate:17':/右手|延伸|站直/,'alternate:22':/放下|放回|收回/,
- 'star:0':/星星|雙腳|打開/,'star:5':/踩穩|延伸|雙腳/,'star:10':/呼吸|憋氣/,'star:15':/放下|收回|收腳/,'complete':/完成|休息|放鬆/,
-};
+// What an AI rewrite of a spoken cue must say, may move and must not say: from the
+// lesson files (guidance[i][2]); the closing cue is the same for every course.
+const COMPLETE={need:/完成|休息|放鬆/,allow:[]};
+function cueCheck(key){
+ if(key==='complete')return COMPLETE;
+ const [id,time]=String(key).split(':');
+ return ALL_LESSONS[id]?.guidance.find(([at])=>String(at)===time)?.[2]||null;
+}
 export function validGuidance(text,cue){
  const value=String(text||'').trim();
- if(value.length<4||value.length>48||/[{}<>`\n]|作為|诊断|診斷|治療|治愈|疼痛|你做得|姿勢正確/.test(value)||!required[cue.key]?.test(value))return null;
- // Only the switch-side phase may introduce switching sides. Do not contradict raise/lower phases.
- if(cue.key!=='side:16'&&/換邊|另一側|另外一側/.test(value))return null;
- if(['reach:0','side:0','cactus:0','alternate:0','alternate:13','star:0'].includes(cue.key)&&/放下|收回|側彎/.test(value))return null;
- if(['alternate:0','alternate:4','alternate:9'].includes(cue.key)&&/右手/.test(value))return null;
- if(['alternate:13','alternate:17','alternate:22'].includes(cue.key)&&/左手/.test(value))return null;
- if(['reach:10','side:28','open:14','cactus:13','alternate:9','alternate:22','star:15'].includes(cue.key)&&/上舉|舉高|抬高/.test(value))return null;
- const actions={raise:/上舉|舉高|抬高|舉起/,lower:/放下|收手|收回|放回/,side:/側彎|側伸|側身|彎身/,center:/回正|回到中間|回到站姿/,open:/展臂|打開|開胸|展開/};
- const allowed={ 'reach:0':['raise'],'reach:6':[],'reach:10':['lower','center'],'side:0':['raise'],'side:4':['side'],'side:8':[],'side:12':['center'],'side:16':['side'],'side:20':[],'side:24':['center'],'side:28':['lower','center'],'open:0':['open'],'open:6':['open'],'open:10':[],'open:14':['lower','center'],
-  'cactus:0':['raise','open'],'cactus:5':[],'cactus:9':[],'cactus:13':['lower'],
-  'alternate:0':['raise'],'alternate:4':[],'alternate:9':['lower'],'alternate:13':['raise'],'alternate:17':[],'alternate:22':['lower'],
-  'star:0':['raise','open'],'star:5':['open'],'star:10':[],'star:15':['lower','center'],complete:[] }[cue.key]||[];
- if(Object.entries(actions).some(([name,pattern])=>pattern.test(value)&&!allowed.includes(name)))return null;
+ const check=cueCheck(cue.key);
+ if(value.length<4||value.length>48||/[{}<>`\n]|作為|诊断|診斷|治療|治愈|疼痛|你做得|姿勢正確/.test(value)||!check?.need.test(value))return null;
+ // Only a switch-side cue may introduce switching sides. Do not contradict raise/lower phases.
+ if(!check.switchSide&&/換邊|另一側|另外一側/.test(value))return null;
+ if(check.ban?.test(value))return null;
+ if(Object.entries(ACTIONS).some(([name,pattern])=>pattern.test(value)&&!check.allow.includes(name)))return null;
  if(/下蹲|蹲下|跳躍|弓箭步|躺下|跪下|扭轉|後仰|屏息|憋住/.test(value))return null;
  return value;
 }
