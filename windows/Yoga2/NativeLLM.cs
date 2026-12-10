@@ -134,7 +134,7 @@ sealed class NativeLLM
                     Check(Lrt.litert_lm_engine_settings_set_cache_dir(settings, Path.GetTempPath()));
                     Check(Lrt.litert_lm_engine_create(settings, out engine));
                 }
-                finally { Lrt.litert_lm_engine_settings_delete(settings); }
+                finally { if (settings != IntPtr.Zero) Lrt.litert_lm_engine_settings_delete(settings); }
                 state = State(); state.Remove("trying"); state["remembered"] = key; Save(state);
                 Reply(id, new JsonObject { ["file"] = name, ["backend"] = backend, ["contextWindow"] = contextWindow });
                 return;
@@ -248,10 +248,14 @@ sealed class NativeLLM
         }
         finally
         {
-            lock (gate) { activeId = -1; activeConversation = IntPtr.Zero; }
-            Lrt.litert_lm_json_response_delete(response); Lrt.litert_lm_conversation_optional_args_delete(args);
-            Lrt.litert_lm_conversation_delete(conversation); Lrt.litert_lm_conversation_config_delete(config);
-            Lrt.litert_lm_session_config_delete(session); Lrt.litert_lm_sampler_params_delete(sampler);
+            lock (gate) { activeId = -1; activeConversation = IntPtr.Zero; cancelled.Remove(id); }
+            // Only what was made: a step that failed leaves the later handles empty.
+            if (response != IntPtr.Zero) Lrt.litert_lm_json_response_delete(response);
+            if (args != IntPtr.Zero) Lrt.litert_lm_conversation_optional_args_delete(args);
+            if (conversation != IntPtr.Zero) Lrt.litert_lm_conversation_delete(conversation);
+            if (config != IntPtr.Zero) Lrt.litert_lm_conversation_config_delete(config);
+            if (session != IntPtr.Zero) Lrt.litert_lm_session_config_delete(session);
+            if (sampler != IntPtr.Zero) Lrt.litert_lm_sampler_params_delete(sampler);
         }
         return Task.CompletedTask;
     }

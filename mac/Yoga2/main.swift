@@ -8,7 +8,7 @@ import WebKit
 /// Settings (Terminal):
 ///   defaults write io.github.wangchengyeh.yoga2.mac url http://127.0.0.1:8094/   # a local build
 ///
-/// Self-test (mac/test.sh): Yoga2 --self-test result.json [--url URL] [--model-url URL]
+/// Self-test (mac/test.sh): Yoga2 --self-test result.json [--url URL] [--offline]
 let defaultsDomain = UserDefaults.standard
 let arguments = CommandLine.arguments
 func argument(_ name: String) -> String? { arguments.firstIndex(of: name).flatMap { $0 + 1 < arguments.count ? arguments[$0 + 1] : nil } }
@@ -32,13 +32,7 @@ let localModelFolder: URL = {
     try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     return folder
 }()
-/// Self-test: the model file the test serves itself (--model-url), instead of the models folder.
-let testModelURL = selfTestOutput != nil ? argument("--model-url") : nil
-func localModelsScript() -> String {
-    guard let url = testModelURL else { return LocalServer.localModelsScript(in: localModelFolder) }
-    let data = (try? JSONSerialization.data(withJSONObject: [["file": (url as NSString).lastPathComponent, "url": url]])) ?? Data("[]".utf8)
-    return "window.__yoga2LocalModels=" + String(decoding: data, as: UTF8.self) + ";"
-}
+func localModelsScript() -> String { LocalServer.localModelsScript(in: localModelFolder) }
 let requestedURL = argument("--url") ?? defaultsDomain.string(forKey: "url")
 var siteURL = URL(string: requestedURL ?? "https://wangchengyeh.github.io/Yoga2/")!
 
