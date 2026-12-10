@@ -76,6 +76,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
         window.collectionBehavior.insert(.fullScreenPrimary)
         window.center()
         window.makeKeyAndOrderFront(nil)
+        // The page starts the 3D scene only while it is visible (document.hidden): in a self-test
+        // the window floats above other apps' windows, so another app cannot cover it and stall it.
+        if selfTestOutput != nil { window.level = .floating }
         // Standard mode: the app opens in full screen (the page opens in its fullscreen view too).
         if selfTestOutput == nil { window.toggleFullScreen(nil) }
         buildMenu()
