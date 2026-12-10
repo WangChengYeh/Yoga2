@@ -76,9 +76,17 @@ export class VoiceSession {
     const value=String(text).replace(/[^\p{L}\p{N}]/gu,'').toLowerCase(),spoken=this.echoText;
     // Text-only echo filtering is conservative: do not discard a distinct short command.
     const command=/^(暫停|停|停止|等一下|繼續|再一次|慢一點)$/.test(value);
-    return Boolean(value&&spoken&&(value===spoken||!command&&value.length>=2&&(spoken.includes(value)||value.includes(spoken))));
+    if(!value||!spoken)return false;
+    if(value===spoken||!command&&value.length>=2&&(spoken.includes(value)||value.includes(spoken)))return true;
+    // A microphone next to the speaker hears the coach a little wrong (a wrong or simplified
+    // character): four or more characters, nearly all of them the coach's own, are the coach.
+    if(command||value.length<4)return false;
+    const own=new Set(spoken);let same=0;for(const ch of value)if(own.has(ch))same++;
+    return same/value.length>=.8;
   }
   interruptForInput(){
+    // Remember what the coach was saying: if the sound turns out to be nothing, it is said again.
+    if(this.utterance&&this.speechKind)this.resumable={text:this.utterance.text,kind:this.speechKind};
     if(this.utterance||this.speechKind==='reply'){
       this.cancelSpeech(undefined,{preserveInput:true});this.onInterrupt();
     }
@@ -163,7 +171,14 @@ export class VoiceSession {
       for(let index=event.resultIndex||0;index<results.length;index++){
         const result=results[index],alternative=result?.[0],text=String(alternative?.transcript||'').trim();
         if(!text||finals.has(index))continue;
-        if(this.isEcho(text)){this.inputEvent('echo-result',{native:true,final:Boolean(result.isFinal)});if(result.isFinal)finals.add(index);continue;}
+        // The coach's own voice, a cough, a dog: not the person. It does not cut the coach off, and
+        // if a half-heard word already did, the practice goes on and the cut sentence is said again.
+        const echo=this.isEcho(text),noise=!echo&&isNoise(text);
+        if(echo||noise){
+          this.inputEvent(echo?'echo-result':'noise-result',{native:true,final:Boolean(result.isFinal)});
+          if(result.isFinal){finals.add(index);this.resumeAfterNothing();}
+          continue;
+        }
         if(alternative.confidence>0&&alternative.confidence<.55){
           if(result.isFinal){finals.add(index);if(!this.utterance&&!this.speechKind){this.interruptForInput();this.speak('我沒有聽清楚，請再說一次。');}}
           continue;
@@ -179,8 +194,15 @@ export class VoiceSession {
       recognition.start();
     }catch{this.failListening('recognition-start-error','瀏覽器無法啟動聆聽，請再點一次；教練仍可發聲。');}
   }
+  resumeAfterNothing(){
+    const cut=this.resumable;this.resumable=null;
+    if(!this.inputActive||this.utterance||this.speechKind)return;
+    this.finishInput('noise');
+    if(cut)this.speak(cut.text,{kind:cut.kind});
+  }
   acceptText(text,{source='manual'}={}) {
-    if(source==='recognition'&&isNoise(text)){this.inputEvent('noise-ignored');return;}
+    if(source==='recognition'&&isNoise(text)){this.inputEvent('noise-ignored');this.resumeAfterNothing();return;}
+    this.resumable=null;
     if(source!=='recognition')this.inputEvent('manual-input');
     this.cancelSpeech(undefined,{preserveInput:true});
     this.onInterrupt();
