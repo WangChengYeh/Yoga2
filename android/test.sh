@@ -20,7 +20,11 @@ run() { # $1: report name, $2: --ez noSystemAI true|false
   "$ADB" shell am force-stop $PKG
   "$ADB" shell am start -n $PKG/.MainActivity --ez selftest true --ez noSystemAI $2 >/dev/null
   sleep 3
-  PID=$("$ADB" shell pidof $PKG | tr -d '\r')
+  # pidof can list two processes (a phone keeps an old one a moment): take the one with a page to inspect.
+  PID=""; for i in 1 2 3 4 5; do
+    for p in $("$ADB" shell pidof $PKG | tr -d '\r'); do "$ADB" shell cat /proc/net/unix | grep -q "webview_devtools_remote_$p\$" && PID=$p; done
+    [ -n "$PID" ] && break; sleep 2
+  done
   "$ADB" forward tcp:9333 localabstract:webview_devtools_remote_$PID >/dev/null
   node scripts/android-self-test.mjs 9333 "$PWD/test-results/android/$1.json"; C=$?
   "$ADB" forward --remove tcp:9333 || true
