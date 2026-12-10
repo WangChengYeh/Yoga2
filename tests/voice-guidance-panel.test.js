@@ -6,7 +6,7 @@ function harness(createAI,getPose=()=>null,getContext=()=>null,onRuntime=()=>{},
  const oldDocument=globalThis.document,oldWindow=globalThis.window,elements=new Map(),spoken=[],primers=[],events={};let microphones=0,cancelled=0;const recognitions=[];
  const element=id=>{if(!elements.has(id))elements.set(id,{id,checked:['guidance-toggle','voice-output'].includes(id),dataset:{},value:'',listeners:{},textContent:'',addEventListener(type,fn){this.listeners[type]=fn;},setAttribute(){}});return elements.get(id);};
  globalThis.document={hidden:false,getElementById:element,querySelectorAll:()=>[],addEventListener:(type,fn)=>events[type]=fn};
- globalThis.window={SpeechRecognition:class{constructor(){microphones++;recognitions.push(this);}start(){this.onstart?.();}abort(){}},SpeechSynthesisUtterance:class{constructor(text){this.text=text;}},speechSynthesis:{getVoices:()=>[{lang:'zh-TW',localService:true}],speak:u=>(u.volume===0?primers:spoken).push(u),cancel:()=>cancelled++},addEventListener:(type,fn)=>events[type]=fn};
+ globalThis.window={SpeechRecognition:class{constructor(){microphones++;recognitions.push(this);}start(){this.onstart?.();}abort(){}},SpeechSynthesisUtterance:class{constructor(text){this.text=text;}},speechSynthesis:{getVoices:()=>[{lang:'zh-TW',localService:true}],speak:u=>(u.volume===0?primers:spoken).push(u),cancel:()=>cancelled++},addEventListener:(type,fn)=>events[type]=fn,...(extra.window||{})};
  const state={ready:true,time:0,playing:false,speed:1};let panel;
  const dispatch=action=>{Object.assign(state,reducePlayback(state,action));panel.playbackChanged(action);};
  panel=setupVoicePanel({getState:()=>state,dispatch,getPose,getContext,onRuntime,...extra,...(createAI?{createAI}:{})});
@@ -179,6 +179,17 @@ test('blocked arrival speech retries audibly on a gesture without requiring cour
   h.panel.primeAudio();assert.equal(h.spoken.length,2);assert.equal(h.primers.length,0);const greeting=h.spoken.at(-1);greeting.onstart();greeting.onend();
   assert.equal(h.panel.mediaStatus.outputBlocked,false);assert.equal(h.state.playing,false);assert.equal(h.microphones,2);
  }finally{h.close();}
+});
+test('Android app speech (own TextToSpeech) greets on open without a tap; the web page still waits for one',async()=>{
+ const original=Object.getOwnPropertyDescriptor(globalThis,'navigator');Object.defineProperty(globalThis,'navigator',{configurable:true,value:{userActivation:{isActive:false,hasBeenActive:false}}});
+ try{
+  for(const [app,spoken] of [[true,1],[false,0]]){
+   const h=harness(()=>({phase:'ready',ready:true,disable(){}}),undefined,undefined,undefined,app?{window:{__yoga2Tts:{receive(){}}}}:{});try{
+    h.panel.enableListening();h.panel.welcome();await new Promise(r=>setImmediate(r));
+    assert.equal(h.spoken.length,spoken);assert.equal(h.panel.mediaStatus.outputBlocked,!app);
+   }finally{h.close();}
+  }
+ }finally{if(original)Object.defineProperty(globalThis,'navigator',original);else delete globalThis.navigator;}
 });
 test('a person can interrupt welcome; a late welcome event cannot start practice or greet again',async()=>{
  const h=harness(()=>({phase:'ready',ready:true,disable(){}}));try{
