@@ -85,6 +85,7 @@ windows/package.sh        # 在 Mac 上建 Windows 版，約 40 秒
 ```
 
 - .NET 8 在 Mac 上編譯 Windows 程式（專案設了 `EnableWindowsTargeting`）。
+- 只出 x64 版：LiteRT-LM v0.20.1 只有 Windows x64 的 `litert-lm.dll`。Windows 11 ARM64 的電腦用內建的 x64 模擬跑（沒實測，AI 會比較慢）；Windows 10 ARM64 跑不了。等 LiteRT-LM 出 Windows ARM64 版再加。
 - 微軟的 makeappx 只能在 Windows 上跑，所以 MSIX 由 `windows/msix_pack.py` 照它的格式打包。打包完會逐塊核對 AppxBlockMap.xml：
   ```sh
   python3 windows/msix_pack.py --verify windows/out/vX.Y.Z/Yoga2-X.Y.Z-windows.msix
