@@ -1,8 +1,9 @@
 name: Windows app
 
 # Builds the Windows app (portable zip + MSIX for the Microsoft Store), runs its
-# self-test as far as a GitHub machine allows (no GPU: the AI checks are skipped),
-# and keeps the files as workflow artifacts. Started by hand or by a release tag.
+# self-test (the native AI on this machine's CPU, with the model put in the models folder;
+# GitHub's machines have no usable GPU), and keeps the files as workflow artifacts.
+# Started by hand or by a release tag.
 on:
   workflow_dispatch:
   push:
@@ -25,6 +26,13 @@ jobs:
         with: { dotnet-version: '8.0.x' }
       - run: npm ci
       - run: npm run build
+      - name: Native AI model for the self-test (the app's models folder)
+        shell: pwsh
+        run: |
+          $m = node -e "const f=require('./src/llm-models.json').native[0].files.find(f=>f.file==='gemma-4-E2B-it.litertlm');console.log(JSON.stringify(f))" | ConvertFrom-Json
+          $dir = "$env:LOCALAPPDATA/Yoga2/models"; New-Item -ItemType Directory -Force $dir | Out-Null
+          Invoke-WebRequest -Uri $m.url -OutFile "$dir/$($m.file)"
+          if ((Get-FileHash "$dir/$($m.file)" -Algorithm SHA256).Hash -ne $m.sha256.ToUpper()) { throw "model checksum mismatch" }
       - name: Build, self-test and pack
         shell: pwsh
         run: pwsh windows/package.ps1 -SelfTest

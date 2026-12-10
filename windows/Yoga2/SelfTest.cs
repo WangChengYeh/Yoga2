@@ -56,34 +56,33 @@ sealed class SelfTest
         Record("speech recognition comes from Windows", shim.ToString() == "AppSpeechRecognition", shim);
         var scene = await Wait("return document.getElementById('loading').hidden?document.getElementById('lesson-title').textContent:null", 120);
         Record("3D scene ready", scene.ValueKind == JsonValueKind.String, scene);
+        var bridge = await Js("return typeof window.__yoga2NativeLLM");
+        Record("AI runs natively in the app (LiteRT-LM)", bridge.ToString() == "object", bridge);
         var gpu = await Js("if(!navigator.gpu)return 'no navigator.gpu';const a=await navigator.gpu.requestAdapter();return a?(a.features.has('shader-f16')?'adapter f16':'adapter'):'no adapter'");
-        Record("WebGPU", gpu.ToString().StartsWith("adapter"), gpu);
-        if (gpu.ToString() == "adapter")
-        {
-            // A GPU without 16-bit math (GitHub's software GPU) cannot run Gemma 4:
-            // the app must say so and keep the fixed voice phrases working.
-            var told = await Wait("const t=document.getElementById('local-ai-status').textContent;return /GEMMA_NO_F16/.test(t)?'told':null", 120);
-            Record("no-f16 GPU: AI says it cannot run here", told.ValueKind == JsonValueKind.String, told);
-            Record("local AI loads", null, "this machine's GPU has no shader-f16");
-            await Js("document.getElementById('voice-input').value='慢一點';document.getElementById('voice-form').requestSubmit();return true");
-            await Task.Delay(1500);
-            var slow = await Js("return Number(document.querySelector('[data-speed][aria-pressed=\"true\"]').dataset.speed)");
-            Record("fixed voice phrase still works (慢一點)", slow.ValueKind == JsonValueKind.Number && slow.GetDouble() == 0.5, slow);
-        }
-        else if (gpu.ToString() == "adapter f16")
+        Record("WebGPU (not needed by the AI)", gpu.ToString().StartsWith("adapter") ? true : null, gpu);
+        // The self-test never downloads: the AI runs when a model was put in the models folder
+        // (GitHub Actions puts gemma-4-E2B-it.litertlm there and runs it on the CPU).
+        if (Directory.GetFiles(MainForm.ModelFolder, "*.litertlm").Length > 0)
         {
             var ready = await Wait("const t=document.getElementById('local-ai-status').textContent;return t.startsWith('AI 對話已開啟')?t:(/失敗|無法|錯誤/.test(t)?'ERROR '+t:null)", 1800);
             Record("local AI loads", ready.ValueKind == JsonValueKind.String && !ready.ToString().StartsWith("ERROR"), ready);
             if (ready.ValueKind == JsonValueKind.String && !ready.ToString().StartsWith("ERROR"))
             {
                 await Js("document.getElementById('voice-reply').textContent='';document.getElementById('voice-input').value='太快了我跟不上';document.getElementById('voice-form').requestSubmit();return true");
-                await Wait("return document.getElementById('voice-reply').textContent||null", 90);
+                var reply = await Wait("return document.getElementById('voice-reply').textContent||null", 180);
                 await Task.Delay(800);
                 var speed = await Js("return Number(document.querySelector('[data-speed][aria-pressed=\"true\"]').dataset.speed)");
-                Record("AI runs 「太快了我跟不上」", speed.ValueKind == JsonValueKind.Number && speed.GetDouble() == 0.5, speed);
+                Record("AI runs 「太快了我跟不上」", speed.ValueKind == JsonValueKind.Number && speed.GetDouble() == 0.5, $"{speed} {reply}");
             }
         }
-        else Record("local AI loads", null, "no WebGPU on this machine");
+        else
+        {
+            Record("local AI loads", null, "no model in " + MainForm.ModelFolder + " (the self-test does not download)");
+            await Js("document.getElementById('voice-input').value='慢一點';document.getElementById('voice-form').requestSubmit();return true");
+            await Task.Delay(1500);
+            var slow = await Js("return Number(document.querySelector('[data-speed][aria-pressed=\"true\"]').dataset.speed)");
+            Record("fixed voice phrase still works (慢一點)", slow.ValueKind == JsonValueKind.Number && slow.GetDouble() == 0.5, slow);
+        }
         int failed = checks.FindAll(c => (string?)c["status"] == "fail").Count;
         File.WriteAllText(output, JsonSerializer.Serialize(new Dictionary<string, object?> { ["failed"] = failed, ["seconds"] = (int)(DateTime.UtcNow - started).TotalSeconds, ["checks"] = checks }, new JsonSerializerOptions { WriteIndented = true }));
         Environment.Exit(failed == 0 ? 0 : 1);

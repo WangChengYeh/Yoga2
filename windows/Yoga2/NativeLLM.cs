@@ -1,0 +1,331 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Net.Http;
+using System.Runtime.InteropServices;
+using System.Security.Cryptography;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Windows.Forms;
+using Microsoft.Web.WebView2.Core;
+
+namespace Yoga2;
+
+/// The local AI in native code (Google's LiteRT-LM C library, litert-lm.dll), for the page's
+/// window.__yoga2NativeLLM (android/app/src/main/assets/llm-shim.js, the same file as Android).
+/// The twins are NativeLLM.kt (Android) and NativeLLM.swift (Mac, iPhone).
+/// The page decides the order to try (src/llm-choice.js); this class carries it out: the model
+/// folder (%LOCALAPPDATA%\Yoga2\models), the download (only with the person's OK), loading with a
+/// crash guard, and answering. A .litertlm put in the folder by hand is used without downloading.
+sealed class NativeLLM
+{
+    readonly CoreWebView2 core;
+    readonly Control owner;
+    readonly string folder;
+    readonly string stateFile;
+    readonly string version = Application.ProductVersion;
+    readonly SemaphoreSlim queue = new(1, 1); // one job at a time, like the Android worker thread
+    readonly object gate = new();
+    readonly HashSet<int> cancelled = new();
+    IntPtr engine;
+    int activeId = -1;
+    IntPtr activeConversation;
+    /// A self-test never downloads.
+    public bool NeverDownload { get; set; }
+
+    public NativeLLM(CoreWebView2 core, Control owner, string folder)
+    {
+        this.core = core; this.owner = owner; this.folder = folder;
+        stateFile = Path.Combine(folder, "..", "llm-state.json");
+        // A load that killed the app last time: the marker is still there, so never try that again.
+        var state = State();
+        if (state["trying"] is JsonValue trying) { Failed(state).Add((string)trying!); state.Remove("trying"); Save(state); }
+    }
+
+    /// llm-shim.js after a `post` that goes to this app (prefixed so it is not a speech message).
+    public static string PageScript(string shim) => "window.Yoga2LLMNative={post:s=>window.chrome.webview.postMessage('llm:'+s)};" + shim;
+
+    /// A self-test starts like a fresh install.
+    public void ForgetFailures() => Save(new JsonObject());
+
+    public void Receive(string json)
+    {
+        JsonNode msg;
+        try { msg = JsonNode.Parse(json)!; } catch { return; }
+        int id = (int?)msg["id"] ?? 0;
+        switch ((string?)msg["cmd"])
+        {
+            case "probe": Reply(id, Probe()); break;
+            case "load": _ = Run(() => Load(id, msg)); break;
+            case "generate": _ = Run(() => Generate(id, msg)); break;
+            case "cancel": Cancel((int?)msg["target"] ?? -1); break;
+        }
+    }
+
+    async Task Run(Func<Task> job)
+    {
+        await queue.WaitAsync();
+        try { await Task.Run(job); } finally { queue.Release(); }
+    }
+
+    // ---- remembered state: failures (file|backend|version), the winner, the crash marker ----
+    JsonObject State()
+    {
+        try { return JsonNode.Parse(File.ReadAllText(stateFile)) as JsonObject ?? new JsonObject(); } catch { return new JsonObject(); }
+    }
+    void Save(JsonObject state)
+    {
+        using var stream = new FileStream(stateFile, FileMode.Create, FileAccess.Write, FileShare.None);
+        var bytes = System.Text.Encoding.UTF8.GetBytes(state.ToJsonString());
+        stream.Write(bytes); stream.Flush(true); // on disk if the load kills the app
+    }
+    static JsonArray Failed(JsonObject state) => state["failed"] as JsonArray ?? (JsonArray)(state["failed"] = new JsonArray());
+
+    // ---- device facts for llm-choice.js ----
+    JsonObject Probe()
+    {
+        var state = State();
+        var failed = new JsonArray(Failed(state).Select(n => (string?)n).Where(k => k != null && k.EndsWith("|" + version))
+            .Select(k => (JsonNode)JsonValue.Create(k![..k.LastIndexOf('|')])!).ToArray());
+        JsonNode? remembered = null;
+        if ((string?)state["remembered"] is string r && r.Split('|') is { Length: 3 } p && p[2] == version)
+            remembered = new JsonObject { ["file"] = p[0], ["backend"] = p[1] };
+        long free = 0;
+        try { free = new DriveInfo(Path.GetPathRoot(Path.GetFullPath(folder))!).AvailableFreeSpace; } catch { }
+        return new JsonObject
+        {
+            ["soc"] = "", ["platform"] = "windows", ["backends"] = new JsonArray("gpu", "cpu"),
+            ["ramMB"] = GC.GetGCMemoryInfo().TotalAvailableMemoryBytes / 1048576, ["freeBytes"] = free,
+            ["present"] = new JsonArray(Directory.GetFiles(folder, "*.litertlm").Select(Path.GetFileName).OrderBy(n => n).Select(n => (JsonNode)JsonValue.Create(n)!).ToArray()),
+            ["failed"] = failed, ["remembered"] = remembered,
+        };
+    }
+
+    // ---- load: try the candidates in the page's order ----
+    async Task Load(int id, JsonNode msg)
+    {
+        CloseEngine();
+        var candidates = msg["candidates"] as JsonArray ?? new JsonArray();
+        int contextWindow = Math.Clamp((int?)msg["contextWindow"] ?? 2048, 1024, 4096);
+        var errors = new List<string>();
+        foreach (var c in candidates)
+        {
+            string? name = (string?)c?["file"], backend = (string?)c?["backend"];
+            if (c == null || name == null || backend == null || name != Path.GetFileName(name)) continue;
+            string label = (string?)c["label"] ?? name, file = Path.Combine(folder, name);
+            if (!File.Exists(file))
+            {
+                var (result, why) = await Download(id, c, file);
+                if (result == "declined") { Fail(id, "DOWNLOAD_DECLINED", "沒有下載 AI 模型；固定的語音指令仍可使用。"); return; }
+                if (result != "done") { errors.Add($"{name}: download failed ({why})"); continue; }
+            }
+            Progress(id, 1, $"載入 {label}（{backend.ToUpperInvariant()}）…");
+            string key = $"{name}|{backend}|{version}";
+            var state = State(); state["trying"] = key; Save(state);
+            try
+            {
+                Check(Lrt.litert_lm_engine_settings_create(file, backend, null, null, out var settings));
+                try
+                {
+                    Check(Lrt.litert_lm_engine_settings_set_max_num_tokens(settings, contextWindow));
+                    Check(Lrt.litert_lm_engine_settings_set_cache_dir(settings, Path.GetTempPath()));
+                    Check(Lrt.litert_lm_engine_create(settings, out engine));
+                }
+                finally { Lrt.litert_lm_engine_settings_delete(settings); }
+                state = State(); state.Remove("trying"); state["remembered"] = key; Save(state);
+                Reply(id, new JsonObject { ["file"] = name, ["backend"] = backend, ["contextWindow"] = contextWindow });
+                return;
+            }
+            catch (Exception e)
+            {
+                engine = IntPtr.Zero;
+                state = State(); state.Remove("trying"); Failed(state).Add(key); Save(state);
+                errors.Add($"{name} on {backend}: {e.Message}");
+            }
+        }
+        Fail(id, "LOAD_FAILED", Truncate(errors.Count == 0 ? "no candidates" : string.Join("; ", errors), 400));
+    }
+
+    // ---- download (with the person's OK; resumable; size and sha256 checked) ----
+    async Task<(string, string)> Download(int id, JsonNode c, string file)
+    {
+        string? url = (string?)c["url"]; long bytes = (long?)c["bytes"] ?? 0; string label = (string?)c["label"] ?? Path.GetFileName(file);
+        if (url == null || !url.StartsWith("https://")) return ("failed", "no url");
+        if (NeverDownload || !Ask(label, bytes)) return ("declined", "");
+        string part = file + ".part";
+        try
+        {
+            using var http = new HttpClient { Timeout = Timeout.InfiniteTimeSpan };
+            for (int tries = 0; Size(part) < bytes && tries < 5; tries++)
+            {
+                try
+                {
+                    var request = new HttpRequestMessage(HttpMethod.Get, url);
+                    long have = Size(part);
+                    if (have > 0) request.Headers.Range = new System.Net.Http.Headers.RangeHeaderValue(have, null);
+                    using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead);
+                    bool resumed = response.StatusCode == System.Net.HttpStatusCode.PartialContent;
+                    if (!resumed && !response.IsSuccessStatusCode) throw new IOException($"HTTP {(int)response.StatusCode}");
+                    using var input = await response.Content.ReadAsStreamAsync();
+                    using var output = new FileStream(part, resumed ? FileMode.Append : FileMode.Create, FileAccess.Write);
+                    var buffer = new byte[1 << 20]; long done = resumed ? have : 0, shown = done; int n;
+                    while ((n = await input.ReadAsync(buffer)) > 0)
+                    {
+                        await output.WriteAsync(buffer.AsMemory(0, n)); done += n;
+                        if (done - shown > 20_000_000) { shown = done; Progress(id, (double)done / bytes, $"下載 {label}：{done / 1_000_000} / {bytes / 1_000_000} MB"); }
+                    }
+                }
+                catch (HttpRequestException) { }
+                catch (IOException) when (Size(part) < bytes) { }
+            }
+            if (Size(part) != bytes) throw new IOException($"size {Size(part)} != {bytes}");
+            Progress(id, 1, "檢查下載的檔案…");
+            if ((string?)c["sha256"] is string sha && sha.Length > 0)
+            {
+                using var stream = File.OpenRead(part);
+                if (!Convert.ToHexString(SHA256.HashData(stream)).Equals(sha, StringComparison.OrdinalIgnoreCase)) { stream.Close(); File.Delete(part); throw new IOException("checksum mismatch"); }
+            }
+            File.Move(part, file);
+            return ("done", "");
+        }
+        catch (Exception e) { return ("failed", e.Message); }
+    }
+
+    static long Size(string path) => File.Exists(path) ? new FileInfo(path).Length : 0;
+
+    bool Ask(string label, long bytes) => (bool)owner.Invoke(new Func<bool>(() =>
+        MessageBox.Show(owner, $"{label}，約 {bytes / 1e9:0.0} GB。下載一次後可以離線使用。建議連 Wi-Fi。", "下載本機 AI 模型",
+            MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes));
+
+    // ---- generate: the page's messages as a conversation with the model file's own chat template ----
+    Task Generate(int id, JsonNode msg)
+    {
+        if (engine == IntPtr.Zero) { Fail(id, "NOT_LOADED", "AI is not loaded"); return Task.CompletedTask; }
+        lock (gate) if (cancelled.Remove(id)) { Reply(id, new JsonObject { ["text"] = "" }); return Task.CompletedTask; }
+        int maxTokens = (int?)msg["maxTokens"] ?? 160;
+        float temperature = (float?)msg["temperature"] ?? 0.3f;
+        var messages = msg["messages"] as JsonArray ?? new JsonArray();
+        string? system = null; var history = new JsonArray(); string last = "";
+        for (int i = 0; i < messages.Count; i++)
+        {
+            string text = (string?)messages[i]?["content"] ?? "", role = (string?)messages[i]?["role"] ?? "user";
+            if (i == messages.Count - 1) last = text;
+            else if (role == "system") system = Turn("system", text).ToJsonString();
+            else history.Add(Turn(role == "assistant" ? "assistant" : "user", text));
+        }
+        IntPtr sampler = IntPtr.Zero, session = IntPtr.Zero, config = IntPtr.Zero, conversation = IntPtr.Zero, args = IntPtr.Zero, response = IntPtr.Zero;
+        try
+        {
+            Check(Lrt.litert_lm_sampler_params_create(temperature <= 0 ? 3 /* greedy */ : 2 /* top-p */, out sampler));
+            if (temperature > 0)
+            {
+                Check(Lrt.litert_lm_sampler_params_set_top_k(sampler, 40));
+                Check(Lrt.litert_lm_sampler_params_set_top_p(sampler, 0.95f));
+                Check(Lrt.litert_lm_sampler_params_set_temperature(sampler, temperature));
+            }
+            Check(Lrt.litert_lm_session_config_create(out session));
+            Check(Lrt.litert_lm_session_config_set_sampler_params(session, sampler));
+            Check(Lrt.litert_lm_conversation_config_create(out config));
+            Check(Lrt.litert_lm_conversation_config_set_session_config(config, session));
+            if (system != null) Check(Lrt.litert_lm_conversation_config_set_system_message(config, system));
+            if (history.Count > 0) Check(Lrt.litert_lm_conversation_config_set_messages(config, history.ToJsonString()));
+            Check(Lrt.litert_lm_conversation_create(engine, config, out conversation));
+            Check(Lrt.litert_lm_conversation_optional_args_create(out args));
+            Check(Lrt.litert_lm_conversation_optional_args_set_max_output_tokens(args, maxTokens));
+            lock (gate) { activeId = id; activeConversation = conversation; }
+            Check(Lrt.litert_lm_conversation_send_message(conversation, Turn("user", last).ToJsonString(), null, args, out response));
+            Check(Lrt.litert_lm_json_response_get_string(response, out var json));
+            lock (gate) if (cancelled.Remove(id)) { Reply(id, new JsonObject { ["text"] = "" }); return Task.CompletedTask; }
+            Reply(id, new JsonObject { ["text"] = Text(Marshal.PtrToStringUTF8(json) ?? "").Trim() });
+        }
+        catch (Exception e)
+        {
+            lock (gate) if (cancelled.Remove(id)) { Reply(id, new JsonObject { ["text"] = "" }); return Task.CompletedTask; }
+            Fail(id, "GENERATE_FAILED", e.Message);
+        }
+        finally
+        {
+            lock (gate) { activeId = -1; activeConversation = IntPtr.Zero; }
+            Lrt.litert_lm_json_response_delete(response); Lrt.litert_lm_conversation_optional_args_delete(args);
+            Lrt.litert_lm_conversation_delete(conversation); Lrt.litert_lm_conversation_config_delete(config);
+            Lrt.litert_lm_session_config_delete(session); Lrt.litert_lm_sampler_params_delete(sampler);
+        }
+        return Task.CompletedTask;
+    }
+
+    static JsonObject Turn(string role, string text) => new() { ["role"] = role, ["content"] = new JsonArray(new JsonObject { ["type"] = "text", ["text"] = text }) };
+
+    /// The answer's text parts: {"role":"assistant","content":[{"type":"text","text":"…"}]}.
+    static string Text(string json)
+    {
+        var content = JsonNode.Parse(json)?["content"];
+        if (content is JsonValue single) return (string?)single ?? "";
+        return string.Concat((content as JsonArray ?? new JsonArray()).Where(p => (string?)p?["type"] == "text").Select(p => (string?)p?["text"] ?? ""));
+    }
+
+    void Cancel(int target)
+    {
+        lock (gate)
+        {
+            cancelled.Add(target);
+            if (activeId == target && activeConversation != IntPtr.Zero) Lrt.litert_lm_conversation_cancel_process(activeConversation);
+        }
+    }
+
+    void CloseEngine() { if (engine != IntPtr.Zero) { Lrt.litert_lm_engine_delete(engine); engine = IntPtr.Zero; } }
+
+    static void Check(int status)
+    {
+        if (status != 0) throw new InvalidOperationException($"LiteRT-LM status {status}: {Marshal.PtrToStringUTF8(Lrt.litert_lm_get_last_error_message()) ?? ""}");
+    }
+    static string Truncate(string s, int n) => s.Length <= n ? s : s[..n];
+
+    // ---- messages to the page ----
+    void Reply(int id, JsonNode data) => Send(new JsonObject { ["id"] = id, ["type"] = "result", ["data"] = data });
+    void Fail(int id, string code, string message) => Send(new JsonObject { ["id"] = id, ["type"] = "error", ["code"] = code, ["message"] = message });
+    void Progress(int id, double fraction, string text) => Send(new JsonObject { ["id"] = id, ["type"] = "progress", ["progress"] = fraction, ["text"] = text });
+    void Send(JsonObject message)
+    {
+        // The message as a quoted JSON string, as Android sends it.
+        string js = "window.__yoga2LLM&&window.__yoga2LLM.receive(" + JsonSerializer.Serialize(message.ToJsonString()) + ")";
+        owner.BeginInvoke(() => _ = core.ExecuteScriptAsync(js));
+    }
+}
+
+/// The LiteRT-LM C API (include/engine.h, conversation.h, error_reporter.h of litert_lm_c_api).
+static class Lrt
+{
+    const string Dll = "litert-lm";
+    [DllImport(Dll)] public static extern int litert_lm_engine_settings_create([MarshalAs(UnmanagedType.LPUTF8Str)] string modelPath, [MarshalAs(UnmanagedType.LPUTF8Str)] string backend, [MarshalAs(UnmanagedType.LPUTF8Str)] string? vision, [MarshalAs(UnmanagedType.LPUTF8Str)] string? audio, out IntPtr settings);
+    [DllImport(Dll)] public static extern int litert_lm_engine_settings_set_max_num_tokens(IntPtr settings, int maxNumTokens);
+    [DllImport(Dll)] public static extern int litert_lm_engine_settings_set_cache_dir(IntPtr settings, [MarshalAs(UnmanagedType.LPUTF8Str)] string dir);
+    [DllImport(Dll)] public static extern void litert_lm_engine_settings_delete(IntPtr settings);
+    [DllImport(Dll)] public static extern int litert_lm_engine_create(IntPtr settings, out IntPtr engine);
+    [DllImport(Dll)] public static extern void litert_lm_engine_delete(IntPtr engine);
+    [DllImport(Dll)] public static extern int litert_lm_sampler_params_create(int type, out IntPtr parameters);
+    [DllImport(Dll)] public static extern int litert_lm_sampler_params_set_top_k(IntPtr parameters, int topK);
+    [DllImport(Dll)] public static extern int litert_lm_sampler_params_set_top_p(IntPtr parameters, float topP);
+    [DllImport(Dll)] public static extern int litert_lm_sampler_params_set_temperature(IntPtr parameters, float temperature);
+    [DllImport(Dll)] public static extern void litert_lm_sampler_params_delete(IntPtr parameters);
+    [DllImport(Dll)] public static extern int litert_lm_session_config_create(out IntPtr config);
+    [DllImport(Dll)] public static extern int litert_lm_session_config_set_sampler_params(IntPtr config, IntPtr parameters);
+    [DllImport(Dll)] public static extern void litert_lm_session_config_delete(IntPtr config);
+    [DllImport(Dll)] public static extern int litert_lm_conversation_config_create(out IntPtr config);
+    [DllImport(Dll)] public static extern int litert_lm_conversation_config_set_session_config(IntPtr config, IntPtr session);
+    [DllImport(Dll)] public static extern int litert_lm_conversation_config_set_system_message(IntPtr config, [MarshalAs(UnmanagedType.LPUTF8Str)] string json);
+    [DllImport(Dll)] public static extern int litert_lm_conversation_config_set_messages(IntPtr config, [MarshalAs(UnmanagedType.LPUTF8Str)] string json);
+    [DllImport(Dll)] public static extern void litert_lm_conversation_config_delete(IntPtr config);
+    [DllImport(Dll)] public static extern int litert_lm_conversation_create(IntPtr engine, IntPtr config, out IntPtr conversation);
+    [DllImport(Dll)] public static extern void litert_lm_conversation_delete(IntPtr conversation);
+    [DllImport(Dll)] public static extern int litert_lm_conversation_optional_args_create(out IntPtr args);
+    [DllImport(Dll)] public static extern int litert_lm_conversation_optional_args_set_max_output_tokens(IntPtr args, int maxOutputTokens);
+    [DllImport(Dll)] public static extern void litert_lm_conversation_optional_args_delete(IntPtr args);
+    [DllImport(Dll)] public static extern int litert_lm_conversation_send_message(IntPtr conversation, [MarshalAs(UnmanagedType.LPUTF8Str)] string messageJson, [MarshalAs(UnmanagedType.LPUTF8Str)] string? extraContext, IntPtr args, out IntPtr response);
+    [DllImport(Dll)] public static extern int litert_lm_json_response_get_string(IntPtr response, out IntPtr json);
+    [DllImport(Dll)] public static extern void litert_lm_json_response_delete(IntPtr response);
+    [DllImport(Dll)] public static extern int litert_lm_conversation_cancel_process(IntPtr conversation);
+    [DllImport(Dll)] public static extern IntPtr litert_lm_get_last_error_message();
+}
