@@ -15,7 +15,7 @@ npm run test:pose-photo       # 真的照片跑 MediaPipe 骨架（需要 Python
 
 `test:coach-render` 用全新的瀏覽器設定檔（上次存的教練 GLB 不會換掉 Luna），等 3D 準備好，再數畫面上半中間「不是背景」的像素。教練藏起來時是 0，會失敗。也檢查沒有要求已移除的學員模型。
 
-Windows 版在打標籤時由 GitHub 的 Windows 電腦打包並跑自我測試；那台電腦沒有能跑 AI 的 GPU，所以只驗「AI 不能跑時有說」。
+Windows 版可以在 Mac 上用 `windows/package.sh` 建置；打標籤時由 GitHub 的 Windows 電腦打包並跑自我測試，那台電腦沒有能用的 GPU，AI 用 CPU 跑一句。
 
 ## 只能在本機跑（要真的裝置或模型檔）
 
@@ -26,7 +26,7 @@ Windows 版在打標籤時由 GitHub 的 Windows 電腦打包並跑自我測試�
 | `npm run qa:voice-ai` | 34 句語音指令經過真的 Gemma 4（`.cache/models/` 的模型檔），結果寫到 [voice-ai-results.md](voice-ai-results.md) |
 | `node scripts/run-loop-qa.mjs` | 教練跑完課程，畫面交給真的 MediaPipe，正式的姿勢判斷讀結果（[LOOP_QA.md](LOOP_QA.md)） |
 
-iPhone 目前沒有自動自我測試；`.ipa` 只能裝在登記過的手機上手動試。
+iPhone：`ios/test.sh` 在模擬器跑自我測試；`.ipa` 只能裝在登記過的手機上。各 App 的建置和測試指令見 [BUILD-TEST.md](BUILD-TEST.md)。
 
 ## 單元測試對照（`tests/`）
 

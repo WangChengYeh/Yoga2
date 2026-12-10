@@ -1,0 +1,124 @@
+# App 建置與測試
+
+四個 App（Android、iPhone、Mac、Windows）都可以在一台 Mac 上建置。這份文件列出每個 App 要先裝什麼、用哪個指令建置、怎麼測試，以及哪幾步要人動手。
+
+每個 App 都把網頁版（`dist/`）包在裡面。AI 用 Google 的 LiteRT-LM 在本機執行（Gemma 4 E2B），App 裡沒有模型檔：第一次用 AI 時，App 先問過才下載（2.6 GB）。
+
+## 先做一次：網頁版
+
+每個 App 的打包程式都會自己跑 `npm run build`。只想先檢查網頁版時：
+
+```sh
+npm ci
+npm run check     # 語法檢查和單元測試，約 2 秒
+npm run build     # 做出 dist/
+```
+
+## 要先裝的東西
+
+| 用在哪 | 要裝的 | 怎麼裝 |
+|---|---|---|
+| 全部 | Node 22 | Homebrew `node@22` |
+| Android | JDK 17、Android SDK | Homebrew `openjdk@17`；Android Studio 裝 SDK（`~/Library/Android/sdk`） |
+| iPhone、Mac | Xcode | App Store |
+| iPhone、Mac | LiteRT-LM 的 Apple 版函式庫 | 不用手動裝：打包程式第一次會下載到 `.cache/litertlm/`，並核對檢查碼 |
+| Windows | .NET 8 SDK | `curl -sSL https://dot.net/v1/dotnet-install.sh \| bash -s -- --channel 8.0`（裝到 `~/.dotnet`） |
+| Windows（試開） | Wine 11.23、WebView2 | 只用來在 Mac 上開開看，見下面「Windows」一節 |
+
+## 一覽
+
+| App | 建置 | 測試 | 產出 |
+|---|---|---|---|
+| Android | `android/package.sh` | `android/test.sh`（手機或模擬器） | `android/build/out/Yoga2-X.Y.Z-android.apk` 和 `.aab` |
+| iPhone | `ios/package.sh` | `ios/test.sh`（模擬器） | 模擬器版；`--device` 時多一個 `ios/build/Yoga2-X.Y.Z-iphone.ipa` |
+| Mac | `mac/package.sh` | `mac/test.sh --packed` | `mac/build/Yoga2.app` 和 `Yoga2-X.Y.Z-mac.zip` |
+| Windows | `windows/package.sh` | GitHub Actions `windows.yml`（真的 Windows） | `windows/out/vX.Y.Z/Yoga2-X.Y.Z-windows.zip` 和 `.msix` |
+
+每個自我測試都在 App 自己的網頁畫面裡跑，結果寫進 `test-results/<app>/self-test.json`。有一項失敗，指令就回傳 1。
+
+## Android
+
+```sh
+android/package.sh                                   # 用除錯金鑰簽名：可以直接安裝，Google Play 不收
+android/package.sh --keystore path/to/yoga2-upload.jks   # 用上傳金鑰簽名，給 Google Play
+android/test.sh                                      # 安裝最新的 APK，跑自我測試
+```
+
+- 測試前要先接手機，或開模擬器：
+  ```sh
+  ~/Library/Android/sdk/emulator/emulator -avd yoga2-test
+  ```
+- 自我測試檢查：頁面、3D 場景、手機的語音辨識和語音輸出、本機 AI（用 CPU 跑一句話）。模擬器沒有能跑 AI 的 GPU，所以 AI 走 CPU。
+- 量手機效能（3D 每秒幾格、AI 回答要幾秒）：`scripts/android-perf.mjs`，用法見 [APPS.md](APPS.md)。
+- **要人動手**：用上傳金鑰簽名時要輸入金鑰密碼，這一步由人自己輸入。
+
+## iPhone
+
+```sh
+ios/package.sh                                   # 模擬器版
+ios/test.sh                                      # 在模擬器（預設 iPhone 15 Pro）跑自我測試
+ios/package.sh --device --team 9TB3JTL899        # 真的 iPhone：簽名、用 USB 裝到手機
+```
+
+- 自我測試檢查：頁面、iOS 語音辨識、3D 場景、網頁的每個檔案都來自 App 本身、中文語音、本機 AI 載入並跑兩句話。
+- `.ipa` 用人的 Personal Team 簽名，只能裝在登記過的 iPhone 上。
+- **要人動手**：
+  - 簽名時，鑰匙圈可能跳出要 Mac 密碼的視窗，請人輸入。
+  - 裝到真機前，iPhone 要接上 USB 並解鎖，第一次還要在手機上按「信任這部電腦」。
+
+## Mac
+
+```sh
+mac/package.sh            # 建好 App、放進網頁版、打包 zip
+mac/test.sh --packed      # 用打包好的 App 跑自我測試（和發布出去的一樣）
+```
+
+- AI 模型從 `.cache/models/` 給 App，測試不用下載，macOS 也不會跳出詢問視窗。
+- 自我測試檢查：頁面、macOS 語音辨識、3D 場景、每個檔案都來自 App 本身、WebGPU、中文語音、本機 AI（Metal GPU）跑兩句話、測完 3D 教練還在畫。
+- App 在沙盒裡跑，和上架時一樣。測試視窗會浮在最上層，免得被別的視窗蓋住，3D 場景就卡住。
+- 正式簽名和公證：`mac/sign.sh`。要 Apple Developer 帳號，憑證在這台 Mac 的鑰匙圈裡。
+
+## Windows
+
+```sh
+windows/package.sh        # 在 Mac 上建 Windows 版，約 40 秒
+```
+
+- .NET 8 在 Mac 上編譯 Windows 程式（專案設了 `EnableWindowsTargeting`）。
+- 微軟的 makeappx 只能在 Windows 上跑，所以 MSIX 由 `windows/msix_pack.py` 照它的格式打包。打包完會逐塊核對 AppxBlockMap.xml：
+  ```sh
+  python3 windows/msix_pack.py --verify windows/out/vX.Y.Z/Yoga2-X.Y.Z-windows.msix
+  ```
+- GitHub 的 Windows 建置每次也用 `msix_pack.py` 打一份，再讓 makeappx 拆開，確認兩邊一致。
+- **自我測試要真的 Windows**：推上 GitHub 後跑 `windows.yml`（手動執行，或打 `v*` 標籤時自動跑），也可以在 Windows 上跑 `pwsh windows/package.ps1 -SelfTest`。
+  - 自我測試檢查：頁面、Windows 語音辨識、3D 場景、本機 AI 載入並跑一句話。
+  - GitHub 的電腦沒有能用的顯示卡，所以那裡 AI 用 CPU 跑。要測 GPU，得用一台有顯示卡的真 Windows 電腦。
+
+### 在 Mac 上用 Wine 開開看
+
+可以用 Wine 在 Mac 上開 Windows 版，但只能測到一半。
+
+- 用的是 Gcenx 的 Wine 測試版 11.23，放在 `~/Documents/Claude/wine-test/`。macOS 27 上，正式版 11.0 一開就卡住。
+- 那個資料夾裡已經裝好微軟的 WebView2，模型也已經放進 Wine 的 models 資料夾。
+- 頁面、AI 設定、語音辨識三項會通過，接著卡在 3D 場景（WebGL），所以測不到 AI。
+
+```sh
+cd ~/Documents/Claude/wine-test
+W="$PWD/devel/Wine Devel.app/Contents/Resources/wine/bin"
+WINEPREFIX=$PWD/prefix WINEDEBUG=-all PATH="$W:$PATH" wine <Yoga2 資料夾>/Yoga2.exe --self-test 'Z:\…\report.json'
+```
+
+## 發布
+
+發布流程見 [APPS.md](APPS.md) 的 Release 一節。
+
+1. `scripts/release.sh X.Y.Z --bump` 開一個改版本號的 PR。
+2. 人同意後合併。
+3. 在 main 上跑：
+   ```sh
+   scripts/release.sh X.Y.Z --publish [--android-files DIR] [--team TEAMID]
+   ```
+
+`--publish` 會先跑單元測試、建網頁版，接著打標籤、建 GitHub Release，然後依序建好每個 App 並上傳。上傳後再跑較慢的檢查（Mac 自我測試、Android 手機或模擬器、語音 AI 的 34 句），結果寫進發布說明。標籤推上 GitHub 後，Windows 版由 GitHub 的 Windows 電腦建置、自我測試，自己上傳。
+
+Android 檔案只有用上傳金鑰簽名的才會上傳。
