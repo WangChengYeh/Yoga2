@@ -86,12 +86,15 @@ Android and Windows needs a real phone or PC.
 
 ## Release
 
-`scripts/release.sh X.Y.Z` runs the unit tests, builds the web version, runs
-the voice-AI model test, packs and tests the Mac app and the Android app
-(tested if a phone or emulator is connected). It is a dry run unless
-`--publish` is given; then it tags, pushes and creates the GitHub Release with
-the files. The tag starts the Windows build on GitHub, which adds the Windows
-zip and MSIX to the same release.
+`scripts/release.sh X.Y.Z --publish --android-files android/build/out --team 9TB3JTL899` releases at once:
+after the unit tests and the web build it tags, pushes and creates the GitHub Release,
+then builds each app and uploads its files to that release as soon as they are ready.
+The Mac self-test, the Android phone test (if a phone is connected) and the voice-AI test
+run after the upload; their results are added to the release notes. The tag starts the
+Windows build on GitHub, which adds its zip and MSIX itself. Android files are uploaded
+only when signed with the Google Play upload key (`--android-files` with files the person
+built, or `--keystore`, which asks the password). `--team` adds the iPhone test build (`.ipa`, signed with the person's Personal Team: it
+installs only on their registered iPhones). Without `--publish` it is a dry run.
 
 ## Store submission: what each store needs
 
