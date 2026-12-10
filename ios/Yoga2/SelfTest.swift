@@ -88,6 +88,10 @@ final class SelfTest {
         // The voice list fills in a moment after the page loads: wait for it, as the Android test does.
         let speechSynthesis = await wait("if (typeof speechSynthesis === 'undefined') return 'none'; const zh = speechSynthesis.getVoices().filter(v => /zh/i.test(v.lang)).map(v => v.lang); return zh.length ? zh.slice(0, 3).join(',') : null", seconds: 15) as? String
         record("speech output (Chinese voice)", speechSynthesis.map { $0 != "none" } ?? false, speechSynthesis ?? "no Chinese voice in 15 s")
+        // The coach's voice plays through the app's audio engine (echo cancel on a device), not WebKit's.
+        record("coach's voice through the app (echo cancel)", await js("return Boolean(window.__yoga2Tts)") as? Bool == true, await js("return speechSynthesis.constructor === Object ? 'app' : 'webkit'") ?? "error")
+        let played = await js("return await new Promise(r => { const u = new SpeechSynthesisUtterance('你好'); u.lang = 'zh-TW'; let s = false; u.onstart = () => s = true; u.onend = () => r(s ? 'ended' : 'ended without start'); u.onerror = e => r('error ' + e.error); speechSynthesis.speak(u); setTimeout(() => r('no end in 10 s, ' + (s ? 'started' : 'never started') + ', speaking ' + speechSynthesis.speaking), 10000); })") as? String
+        record("speech output plays a sentence", played == "ended", played ?? "error")
 
         // The system's own AI (Apple Intelligence): used first when it is there; only reported, since many devices have none.
         let system = SystemLLM.status()
