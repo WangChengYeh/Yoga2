@@ -44,7 +44,9 @@ record("phone's own AI (Gemini Nano)", system?.available ? true : null, JSON.str
 const ready = await wait(`const t=document.getElementById('local-ai-status').textContent;return t.startsWith('AI 對話已開啟')?t:(/失敗|無法|錯誤|沒有下載/.test(t)?'ERROR '+t:null)`, 1500, `return document.getElementById('local-ai-status').textContent`);
 record('local AI loads (native)', ready && !ready.startsWith('ERROR') ? true : null, ready);
 if (ready && !ready.startsWith('ERROR')) for (const [text, want] of [['太快了我跟不上', .5], ['速度恢復正常', 1]]) {
-  await say(text); const started = Date.now(); const reply = await wait(`return document.getElementById('voice-reply').textContent||null`, 90); await sleep(800);
+  // Clear the last reply (the welcome) first, so the answer read is the one to this sentence.
+  await js(`document.getElementById('voice-reply').textContent='';return true`);
+  await say(text); const started = Date.now(); const reply = await wait(`const t=document.getElementById('voice-reply').textContent;return t&&!/思考|準備/.test(t)?t:null`, 90); await sleep(1500);
   const got = await speed(); record(`AI runs 「${text}」`, got === want, `speed ${got}; reply ${reply}; ${((Date.now() - started) / 1000).toFixed(1)} s`);
 } else {
   await say('慢一點'); await sleep(1500); const got = await speed();
