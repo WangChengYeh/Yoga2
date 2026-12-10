@@ -17,6 +17,8 @@ android/.gradle/
 android/app/build/
 android/aipack/build/
 android/app/src/main/assets/web/
+android/app/src/main/assets/asr/
+android/app/libs/
 android/aipack/src/main/assets/
 android/local.properties
 windows/out/

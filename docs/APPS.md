@@ -91,6 +91,14 @@ All four apps behave the same:
   page script (`android/app/src/main/assets/speech-shim.js`, also used by
   Windows; `mac/Yoga2/SpeechBridge.swift` on Mac) gives the page a
   `webkitSpeechRecognition` backed by the system.
+  - Android phones with **no recognition service at all** (Chinese ROMs without Google, e.g. OnePlus
+    ColorOS) use the app's own recognizer instead (`LocalSpeech.java`): sherpa-onnx 2.0.4
+    (Apache-2.0) with the streaming Chinese model `zipformer-small-ctc-zh-int8-2025-04-01`
+    (26 MB, in `assets/asr/`). Its text is Simplified Chinese and is turned into Traditional
+    (ICU `Hans-Hant`). `android/package.sh` fetches the library and model into `.cache` (checked
+    by sha256); they are not in git. The APK grows about 52 MB. On the Mac, Meijia's voice read
+    the 49 test sentences: 41 came out right; it missed words such as 鏡頭 (「盡頭」), 仙人掌,
+    繞一圈 and 舞蹈, and heard 墊子 as 電子 (the mishearing list already fixes that one).
 - **Every sentence goes to the AI** (`window.__yoga2AIControl`). The AI picks one
   app command from `AI_COMMANDS` (`src/voice-controls.js`) and the app runs it
   at once, or the AI answers.
