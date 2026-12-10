@@ -39,6 +39,57 @@
 
 不交給 AI：超過 40 字的話、單獨一個「對」。換課程、回報問題、選檔案、刪除等仍需要原文或點按。
 
+## 回音：麥克風聽到教練自己的聲音
+
+教練從喇叭說話時，旁邊的麥克風也在聽。教練說「好，繼續帶練」「準備好開始了嗎」，可能被當成練習的人說的「繼續」「開始」。網頁只用文字比對擋回音（`src/voice-session.js` 的 `isEcho`）：聽到的字和教練剛說的幾乎一樣才丟掉，而且故意不丟「繼續」「暫停」「慢一點」這類短指令，免得真的說了卻被當成回音。所以教練的聲音要在進到辨識之前就去掉，也就是手機的回音消除（喇叭放什麼，就從麥克風收到的聲音扣掉）。
+
+### 各平台現況（2026-12-11）
+
+| 平台 | 麥克風 | 教練的聲音 | 回音消除 |
+|---|---|---|---|
+| Android，有 Google 語音辨識 | 原本由辨識服務自己開（語音辨識模式，沒有回音消除）。改成 App 用通話模式錄、開 `AcousticEchoCanceler`，再經 `EXTRA_AUDIO_SOURCE`（Android 13+）交給辨識服務；服務不接受就退回原本做法 | Android TextToSpeech（`TtsBridge.java`） | 已寫，**沒有在手機上試過**（手邊的 OnePlus 沒有 Google 辨識） |
+| Android，沒有 Google 語音辨識（中國版 ROM，如 OnePlus ColorOS） | App 內建的辨識（`LocalSpeech.java`，sherpa-onnx）自己錄音。改成通話模式 + `AcousticEchoCanceler`，不行就退回語音辨識模式 | 同上 | 已開，**只擋掉一部分**（見下面實測） |
+| iPhone | `SpeechBridge.swift` 的 `AVAudioEngine` | 原本是 WebKit 的 speechSynthesis，不在 App 的音訊引擎裡，iOS 只會把它調小、不會扣掉。改成 `tts-shim.js` → `AVSpeechSynthesizer.write` → 同一個 `AVAudioEngine` 播放，輸入端開 voice processing | 已寫（PR 86），模擬器沒有回音消除，**還沒在真的 iPhone 上試過** |
+| 網頁（瀏覽器） | 瀏覽器的 `webkitSpeechRecognition` | 瀏覽器的 speechSynthesis | 網頁沒辦法設定，只有文字過濾 |
+
+App 現在用哪一種麥克風：Android 在頁面上 `Yoga2SpeechNative.microphone()` 回答 `echo-cancel`（通話模式且回音消除開著）、`call-mode`（通話模式，沒有回音消除）、`recognizer` / `recognition`（原本的做法）；`microphoneNote()` 記最近幾件事（ColorOS 不顯示 App 自己的 log）。
+
+### 怎麼確認的（OnePlus PJZ110，Android 15）
+
+- 手機硬體有回音消除：`dumpsys media.audio_policy` 列出 `record_4ch_aec` 和喇叭的參考訊號 `echo_reference_mic`。
+- 原本 Yoga2 聽的時候，`AudioRecord Clients` 是 `Source: AUDIO_SOURCE_VOICE_RECOGNITION`，沒有掛回音消除。
+- 改過以後是 `Source: AUDIO_SOURCE_VOICE_COMMUNICATION`，`microphone()` 是 `echo-cancel`。
+
+### 實測（OnePlus，App 內建辨識）
+
+手機自己的喇叭說「慢一點」3 次：
+
+| | 結果 |
+|---|---|
+| 原本（沒有回音消除） | 每次都清楚聽到「慢一點」，速度真的變慢（自測 `microphone hears 「慢一點」` 通過） |
+| 開了回音消除 | 一次都沒聽成「慢一點」；2 次聽到走樣的字（「這一點就」被 AI 判成「上一個動作」並執行，「好你調這八」沒有執行），1 次什麼都沒聽到 |
+
+真人對著手機說話（同一個測試版）：
+
+| 聽到的字 | 誰說的 | 結果 |
+|---|---|---|
+| 萬一點 | 人說「慢一點」 | 對：慢一點 |
+| 在暫停 | 人說「暫停」 | 對：暫停 |
+| 好一條長、您好、也、夫妻也比皮牌萬一點 | 教練回話的回音 | 沒有執行 |
+| 好不及、以調整為慢季 | 教練說「已調整為慢動作…」的回音 | **錯：各執行一次「慢一點」**，速度從 0.5 倍降到 0.25 倍 |
+
+結論：回音消除沒有讓人的聲音變得聽不清楚，但教練的聲音還是有一部分漏進來，變成走樣的字；文字過濾認不出來，AI 又把它判成指令。
+
+### 還能怎麼做
+
+- **加強回音消除**：讓手機整個進入通話狀態（`AudioManager.MODE_IN_COMMUNICATION`），跟講電話時一樣，通常比只用通話麥克風強。教練的音量和聲音走向可能會變，要實測。
+- **教練說話時不聽**：教練說話時只接「暫停」「停」這種短指令，其他話不交給 AI。回音就不會觸發指令；代價是教練說話時，人說的其他話會被忽略。
+- 兩個可以一起做：先加強回音消除，不夠再加「說話時不聽」。
+
+### 自測
+
+`android/test.sh` 的 `scripts/android-self-test.mjs`：手機喇叭說 3 次「慢一點」。`microphone()` 是 `echo-cancel` 時，聽到「慢一點」算失敗（`echo cancel: the phone does not hear its own speaker`）；不是的時候，照舊要聽得到（`microphone hears 「慢一點」`）。iPhone 的 `SelfTest.swift` 檢查教練的聲音由 App 播放、一句能完整播完；回音本身要真的 iPhone 才能測。
+
 ## 娛樂模式：叫教練走路、轉身、跳舞
 
 右上「娛樂模式」按鈕，或說「打開娛樂模式」，或做完一節課（⋯ 選單「做完一節自動進入娛樂模式並跳舞」，預設開），教練就離開瑜伽墊，在草地地圖上走動；說「離開娛樂模式」或再按一次按鈕，教練回到墊子、課程照舊。只有在娛樂模式裡，說話才會移動教練；練習時的 AI 和指令不變。

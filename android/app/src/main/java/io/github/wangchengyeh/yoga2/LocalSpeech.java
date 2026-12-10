@@ -6,6 +6,7 @@ import android.icu.text.Transliterator;
 import android.media.AudioFormat;
 import android.media.AudioRecord;
 import android.media.MediaRecorder;
+import android.media.audiofx.AcousticEchoCanceler;
 import com.k2fsa.sherpa.onnx.OnlineModelConfig;
 import com.k2fsa.sherpa.onnx.OnlineRecognizer;
 import com.k2fsa.sherpa.onnx.OnlineRecognizerConfig;
@@ -57,7 +58,18 @@ final class LocalSpeech {
             try {
                 OnlineRecognizer r = recognizer(context);
                 int min = AudioRecord.getMinBufferSize(RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT);
-                record = new AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, Math.max(min, RATE / 5));
+                // Call mode with the echo canceller: the speaker plays the coach next to the microphone,
+                // and without it the coach's own 「繼續」 was heard as the person's command.
+                record = new AudioRecord(MediaRecorder.AudioSource.VOICE_COMMUNICATION, RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, Math.max(min, RATE / 5));
+                if (record.getState() == AudioRecord.STATE_INITIALIZED) {
+                    canceller = AcousticEchoCanceler.isAvailable() ? AcousticEchoCanceler.create(record.getAudioSessionId()) : null;
+                    if (canceller != null) canceller.setEnabled(true);
+                    mode = canceller != null && canceller.getEnabled() ? "echo-cancel" : "call-mode";
+                } else {
+                    record.release();
+                    record = new AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, Math.max(min, RATE / 5));
+                    mode = "recognition";
+                }
                 if (record.getState() != AudioRecord.STATE_INITIALIZED) { listener.onError("audio-capture"); return; }
                 stream = r.createStream("");
                 record.startRecording();
@@ -84,12 +96,17 @@ final class LocalSpeech {
                 listener.onError("audio-capture");
             } finally {
                 running = false;
+                if (canceller != null) { canceller.release(); canceller = null; }
                 if (record != null) { try { record.stop(); } catch (Exception ignored) { } record.release(); }
                 if (stream != null) stream.release();
             }
         }, "yoga2-local-speech");
         thread.start();
     }
+
+    private AcousticEchoCanceler canceller;
+    /** How the microphone was opened last: "echo-cancel", "call-mode" (no canceller) or "recognition". */
+    static volatile String mode = "recognition";
 
     /** Stop listening: whatever was heard is delivered as the final text. */
     void stop() { running = false; }
