@@ -8,7 +8,7 @@ import { CameraSession } from './camera-session.js?v=0.12.2';
 import { createPoseEngine } from './pose-engine.js?v=0.12.2';
 import { feedbackKey, isFreshResult } from './pose-rules.js?v=0.12.2';
 
-export function setupPosePanel({ scheduler=null,onHintChange=()=>{},createSession=options=>new CameraSession(options),onEvaluationTiming=()=>{},now=()=>performance.now(),setTimer=(fn,ms)=>setTimeout(fn,ms),clearTimer=id=>clearTimeout(id),getCaps=()=>({camera:60,analysis:15,maxSide:512}),onTiming=()=>{},onSourceFrame=()=>{},getFrame, isPlaying, isPowerSaving, human, onMediaState=()=>{},onRuntime=()=>{},onObservation=()=>{},onMemoryEvent=()=>{} }) {
+export function setupPosePanel({ scheduler=null,onHintChange=()=>{},createSession=options=>new CameraSession(options),onEvaluationTiming=()=>{},now=()=>performance.now(),setTimer=(fn,ms)=>setTimeout(fn,ms),clearTimer=id=>clearTimeout(id),getCaps=()=>({camera:60,analysis:15,maxSide:512}),onTiming=()=>{},onSourceFrame=()=>{},getFrame, isPlaying, isPowerSaving, onMediaState=()=>{},onRuntime=()=>{},onObservation=()=>{} }) {
   const $ = (id) => document.getElementById(id);
   const preference=cameraPreferences();$('camera-fps').value=String(preference.value.cameraFPS);$('analysis-fps').value=String(preference.value.analysisFPS);
   const video = $('camera-video'), overlay = $('camera-overlay'), preview = $('camera-preview');
@@ -32,15 +32,14 @@ export function setupPosePanel({ scheduler=null,onHintChange=()=>{},createSessio
   const config = document.documentElement.dataset;
   const sdkRoot = config.visionRoot || new URL('./vendor/mediapipe/', location.href).href;
   const modelUrl = config.poseModelUrl || new URL('./models/pose_landmarker_lite.task', location.href).href;
-  const segmentationModelUrl=config.segmentationModelUrl || new URL('./models/selfie_multiclass_256x256.tflite',location.href).href;
-  const effective=()=>{const caps=getCaps(),f=caps.cpuFactor??1,camera=Math.min(preference.value.cameraFPS*f,caps.camera);return {camera:CAMERA_FPS.filter(v=>v<=camera).at(-1)||5,analysis:Math.min(preference.value.analysisFPS*f,caps.analysis),maxSide:caps.maxSide};};
+  const effective=()=>{const caps=getCaps(),f=caps.cpuFactor??1,camera=Math.min(preference.value.cameraFPS*f,caps.camera);return {camera:CAMERA_FPS.filter(v=>v<=camera).at(-1)||5,analysis:Math.min(preference.value.analysisFPS*f,caps.analysis)};};
   const updatePolicy=()=>{void session.setFPS(effective().camera);fpsStatus();};
   function fpsStatus(){const f=session.fpsDiagnostics;const text=`相機選擇 ${preference.value.cameraFPS} FPS，生效上限 ${f.requested} FPS，協商 ${f.negotiated??'未知'} FPS；辨識上限 ${effective().analysis} FPS。${f.status==='failed'?'設定失敗，維持原串流。':f.status==='unsupported'?'此瀏覽器不支援即時調整，重新開相機才套用。':''}`;$('camera-fps-status').textContent=text;}
   const session = createSession({scheduler,onTiming,onSourceFrame,requestedFPS:effective().camera,onFPS:fps=>{fpsStatus();onRuntime('camera-fps',{phase:fps.status,requestedFPS:fps.requested,negotiatedFPS:fps.negotiated,analysisFPS:preference.value.analysisFPS,code:fps.error||'none'});},
     video, mediaDevices: navigator.mediaDevices, secure: window.isSecureContext,
-    createEngine: signal => createPoseEngine({ moduleUrl: `${sdkRoot}vision_bundle.mjs`, wasmRoot: `${sdkRoot}wasm`, modelUrl, segmentationModelUrl },{onMemoryEvent,signal}),
+    createEngine: signal => createPoseEngine({ moduleUrl: `${sdkRoot}vision_bundle.mjs`, wasmRoot: `${sdkRoot}wasm`, modelUrl },{signal}),
     minInterval: () => Math.max(isPowerSaving()?350:0,1000/Math.min(effective().camera,effective().analysis)),
-    getContext: () => ({ key: getKey(), frame: getFrame(), playing: isPlaying(), ...human?.context,maxSide:effective().maxSide }),
+    getContext: () => ({ key: getKey(), frame: getFrame(), playing: isPlaying() }),
     measureLight: () => {
       if (!lightContext) return null;
       try {
@@ -53,7 +52,6 @@ export function setupPosePanel({ scheduler=null,onHintChange=()=>{},createSessio
     onState: ({ phase, message, preview: showPreview }) => {
       onRuntime('camera',{phase});fpsStatus();
       const running = ['requesting', 'loading', 'active'].includes(phase);
-      human?.cameraState(phase === 'active');
       $('camera-toggle').textContent = running ? '關閉相機' : phase === 'error' ? '重試開啟相機' : '開啟相機';
       $('camera-toggle').setAttribute('aria-pressed', running);
       $('camera-status').textContent = phase === 'active' ? '本機觀察中' : phase === 'requesting' ? '等待相機權限' : phase === 'loading' ? '準備辨識中' : phase === 'error' ? '暫時無法啟用' : '相機未開啟';
@@ -63,9 +61,8 @@ export function setupPosePanel({ scheduler=null,onHintChange=()=>{},createSessio
       onMediaState();
       document.querySelector('.studio').classList.toggle('camera-on', showPreview);
     },
-    onStale: () => {latestObservation=null;onRuntime('camera-stale',{phase:session.engine?.diagnostics?.stage||'unknown'}); human?.stale(); clear(); resetEvaluation(); feedback('相機畫面未及時更新，暫停動作判斷。', 'setup'); },
+    onStale: () => {latestObservation=null;onRuntime('camera-stale',{phase:session.engine?.diagnostics?.stage||'unknown'}); clear(); resetEvaluation(); feedback('相機畫面未及時更新，暫停動作判斷。', 'setup'); },
     onResult: (data, now) => {
-      human?.accept({...data,aspect:video.videoWidth/video.videoHeight},now);
       if (video.videoWidth && video.videoHeight) {
         previewLayout.update();
         overlay.width = video.videoWidth; overlay.height = video.videoHeight;

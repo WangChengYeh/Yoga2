@@ -22,9 +22,6 @@ test('explicit heap values and KV scenarios stay separate and do not invent unsu
 test('critical event ring stays bounded, diagnostic snapshots are isolated, and stop cannot append',()=>{
  const h=harness();for(let i=0;i<220;i++)h.log.mark('boundary',{module:'ai',phase:'inference-before'});const d=h.log.diagnostics;assert.equal(d.events.length,180);d.events.length=0;assert.equal(h.log.diagnostics.events.length,180);h.log.dispose();const count=h.log.diagnostics.events.length;h.log.mark('error');assert.equal(h.log.diagnostics.events.length,count);
 });
-test('MediaPipe portrait model boundaries emit once per load and do not trace every video frame',async()=>{
- const {portraitMemoryObserver}=await import('../src/pose-engine.js');const events=[],observe=portraitMemoryObserver(e=>events.push(e));observe('portrait-loading');observe('pose-inference',{portraitLoaded:true});for(let i=0;i<50;i++){observe('pose-inference');observe('portrait-inference');observe('idle');}assert.deepEqual(events.map(e=>e.phase),['portrait-load-before','portrait-load-after']);observe('portrait-loading');observe('pose-inference',{portraitLoaded:false});assert.equal(events.at(-1).code,'PORTRAIT_LOAD_FAILED');
-});
 
 test('snapshots from before the rename (AI under webllm) still summarize', () => {
  const h=harness(null,'webllm');h.log.mark('boundary',{module:'ai',phase:'inference-before'});

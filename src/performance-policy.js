@@ -9,7 +9,7 @@ export function performancePreferences(getStorage=()=>window.localStorage){
 // Duration/queue/presentation proxies; browsers do not expose hardware GPU utilization.
 export class AdaptiveWorkload {
  constructor({now=()=>performance.now(),onChange=()=>{}}={}){Object.assign(this,{now,onChange});this.level=0;this.enabled=true;this.bad=0;this.good=0;this.changed=-Infinity;this.lastPressure=-Infinity;this.reason='initial';this.samples=0;}
- get caps(){return [{render:60,camera:60,analysis:15,maxSide:512},{render:20,camera:15,analysis:2,maxSide:384},{render:15,camera:10,analysis:1,maxSide:256}][this.level];}
+ get caps(){return [{render:60,camera:60,analysis:15},{render:20,camera:15,analysis:2},{render:15,camera:10,analysis:1}][this.level];}
  setEnabled(enabled){this.enabled=Boolean(enabled);if(!this.enabled)this.change(0,'automatic-disabled');this.bad=this.good=0;}
  change(level,reason){if(level===this.level)return;this.level=level;this.reason=reason;this.changed=this.now();this.bad=this.good=0;this.onChange(this.diagnostics);}
  observe({durationMs=0,waitMs=0,renderRatio=0,deadline=false}={}){

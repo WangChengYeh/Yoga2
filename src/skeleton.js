@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-// AI joints are projected onto the same mirrored 3D plane as the live cutout.
+// AI joints are projected onto a mirrored 3D plane facing the camera.
 // This is an image-aligned observation, not a precise 3D body reconstruction.
 export const AI_EDGES=[[0,33],[11,33],[12,33],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[27,29],[29,31],[27,31],[24,26],[26,28],[28,30],[30,32],[28,32]];
 export const usableJoint=p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&p.x>=0&&p.x<=1&&p.y>=0&&p.y<=1&&Number.isFinite(p.visibility)&&p.visibility>=.65&&(p.presence===undefined||Number.isFinite(p.presence)&&p.presence>=.6);

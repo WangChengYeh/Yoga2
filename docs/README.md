@@ -27,7 +27,7 @@
 | [問題處理日誌](logs/ISSUES.md) | 使用者症狀、證據、修正與尚未確認原因 |
 | [驗證執行日誌](logs/VALIDATION.md) | 各版本實際檢查結果與限制 |
 | [回報後端](../debug-server/README.md) | GitHub App 設定、權限與服務限制 |
-| [真實人像測試](../tests/fixtures/README.md) | 測試照片、模型與重製方式 |
+| [真實照片骨架測試](../tests/fixtures/README.md) | 測試照片、模型與重製方式 |
 | [素材與授權](../THIRD_PARTY_ASSETS.md) | 角色、AI 模型與第三方資源來源 |
 
 ## 歷史（archive/）

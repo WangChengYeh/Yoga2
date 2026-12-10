@@ -66,7 +66,7 @@ export class CameraSession {
     this.watchdog = watchdog;
     try {
       const brightness = this.measureLight();
-      const result = await this.engine.detect(this.video, stamp, { segment:Boolean(context.segment),maxSide:context.maxSide });
+      const result = await this.engine.detect(this.video, stamp);
       if (token !== this.epoch || this.phase !== 'active') return;
       const finished = this.now();
       this.onTiming({durationMs:finished-stamp,waitMs:this.lastScheduleWaitMs||0,timings:result.timings||{},accepted:finished-stamp<=1500});this.lastInferenceMs=finished-stamp;
