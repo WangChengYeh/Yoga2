@@ -4,6 +4,7 @@ import {readFileSync,writeFileSync,mkdirSync,mkdtempSync,rmSync} from 'node:fs';
 import {resolve,join} from 'node:path';import {pathToFileURL} from 'node:url';import {tmpdir} from 'node:os';import {execFileSync} from 'node:child_process';import assert from 'node:assert/strict';
 let chrome=process.env.CHROMIUM_BIN;
 if(!chrome)for(const candidate of ['google-chrome','google-chrome-stable','chromium','chromium-browser'])try{chrome=execFileSync('which',[candidate],{encoding:'utf8'}).trim();break;}catch{/* Next executable. */}
+if(!chrome&&process.platform==='darwin')chrome='/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 if(!chrome)throw Error('Set CHROMIUM_BIN to an installed Chromium/Chrome executable.');
 const out=resolve('test-results/settings-layout');mkdirSync(out,{recursive:true});
 const production=readFileSync('src/index.html','utf8').replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'').replace(/href="\.\/style\.css[^\"]*"/,`href="${pathToFileURL(resolve('src/style.css'))}"`);
