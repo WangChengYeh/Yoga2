@@ -167,3 +167,4 @@ body.practice-fullscreen .pose-digits{top:max(12px,env(safe-area-inset-top))}
 /* 娛樂模式: the coach walks the map; the course score is not shown. */
 html[data-play-mode="on"] .pose-digits{display:none}
 #play-mode[aria-pressed="true"]{background:#2f5d4a;color:#fff}
+.practice-settings-content>.menu-toggle{flex:0 0 100%;display:flex;gap:8px;align-items:center;font-size:14px;color:#2f4a3f}

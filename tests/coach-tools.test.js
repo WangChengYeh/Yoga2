@@ -9,7 +9,7 @@ test('the tools are in MCP shape: name, description, JSON-schema input', () => {
     assert.match(tool.name, /^[a-z_]+$/); assert.ok(tool.description.length > 4);
     assert.equal(tool.inputSchema.type, 'object'); assert.ok(tool.inputSchema.properties);
   }
-  assert.deepEqual(COACH_TOOLS.map(t => t.name), ['walk', 'turn', 'face', 'jump', 'dance', 'back_to_mat', 'stop']);
+  assert.deepEqual(COACH_TOOLS.map(t => t.name), ['walk', 'turn', 'face', 'jump', 'dance', 'camera', 'back_to_mat', 'stop']);
 });
 
 test('arguments are checked and clamped', () => {
@@ -30,8 +30,9 @@ test('fixed phrases: walk, turn, face, jump, dance, back, stop', () => {
     ['向左轉九十度', ['turn left 90']], ['往右轉', ['turn right 90']], ['向右轉半圈', ['turn right 180']], ['轉一圈', ['turn right 360']], ['旋轉', ['turn right 360']],
     ['向前走兩公尺', ['walk forward 200']], ['往後走五十公分', ['walk backward 50']], ['向東走三步', ['walk east 180']], ['往北走', ['walk north 100']],
     ['教練向左走30公分', ['walk left 30']], ['後退', ['walk backward 100']], ['面向西邊', ['face west']],
-    ['跳三下', ['jump 3']], ['跳舞', ['dance happy 10']], ['回到瑜伽墊', ['back_to_mat']], ['停下來', ['stop']],
+    ['轉過去背對我', ['face north']], ['面對我', ['face south']], ['轉身', ['turn right 180']], ['靠我近一點', ['camera closer']], ['再近一點', ['camera closer']], ['鏡頭拉遠一點', ['camera farther']], ['從側面看', ['camera side']], ['跳三下', ['jump 3']], ['跳舞', ['dance happy 10']], ['回到瑜伽墊', ['back_to_mat']], ['可以迴到電子上了', ['back_to_mat']], ['從側麵看', ['camera side']], ['停下來', ['stop']],
     ['向前走一公尺然後向左轉九十度', ['walk forward 100', 'turn left 90']],
+    ['向左轉 90度 ，然後往前走兩公呎。', ['turn left 90', 'walk forward 200']],
   ];
   for (const [text, want] of cases) assert.deepEqual(short(parseMovement(text)), want, text);
   for (const text of ['慢一點', '今天天氣真好', '手臂要舉多高', '向左轉的動作要注意什麼呢我想知道']) assert.equal(parseMovement(text), null, text);
@@ -42,6 +43,7 @@ test('the AI answer: short lines, at most 3 steps, unclear parts dropped', () =>
   assert.deepEqual(short(parseToolLines('turn right 360; jump 3')), ['turn right 360', 'jump 3']);
   assert.deepEqual(short(parseToolLines('walk east 300；dance spin 8\nback_to_mat; stop')), ['walk east 300', 'dance spin 8', 'back_to_mat']);
   assert.deepEqual(short(parseToolLines('「turn left 45」')), ['turn left 45']);
+  assert.deepEqual(short(parseToolLines('camera closer')), ['camera closer']);
   assert.deepEqual(parseToolLines('無'), []);
   assert.deepEqual(parseToolLines('walk up 10'), []);
   assert.equal(parseToolLines('jump 1; jump 1; jump 1; jump 1').length, MAX_STEPS);

@@ -22,6 +22,8 @@ export const COACH_TOOLS = Object.freeze([
     inputSchema: { type: 'object', properties: { times: { type: 'integer', minimum: LIMITS.times[0], maximum: LIMITS.times[1] } }, required: ['times'] } },
   { name: 'dance', description: '教練跳舞幾秒：happy 輕快、arms 揮手臂、spin 邊轉邊跳。',
     inputSchema: { type: 'object', properties: { style: { type: 'string', enum: DANCES }, seconds: { type: 'integer', minimum: LIMITS.seconds[0], maximum: LIMITS.seconds[1] } }, required: ['style', 'seconds'] } },
+  { name: 'camera', description: '移動鏡頭：closer 拉近、farther 拉遠（每次約三成），front／side／back 從教練的正面、側面、背面看。',
+    inputSchema: { type: 'object', properties: { action: { type: 'string', enum: ['closer', 'farther', 'front', 'side', 'back'] } }, required: ['action'] } },
   { name: 'back_to_mat', description: '教練走回瑜伽墊，面向鏡頭。', inputSchema: { type: 'object', properties: {} } },
   { name: 'stop', description: '教練停下來站好（取消還沒做完的動作）。', inputSchema: { type: 'object', properties: {} } },
 ]);
@@ -52,6 +54,7 @@ export function describeTool({ name, arguments: a }) {
     case 'face': return `${SAY_DIR[a.direction].replace('向', '面向')}`;
     case 'jump': return `跳 ${a.times} 下`;
     case 'dance': return `跳 ${a.seconds} 秒${SAY_DANCE[a.style]}`;
+    case 'camera': return { closer: '鏡頭拉近', farther: '鏡頭拉遠', front: '從正面看', side: '從側面看', back: '從背面看' }[a.action];
     case 'back_to_mat': return '走回瑜伽墊';
     case 'stop': return '停下來';
     default: return name;
@@ -67,19 +70,20 @@ const LINE_HELP = [
   'face north|south|east|west：轉向地圖方向',
   'jump 次數',
   'dance happy|arms|spin 秒數',
+  'camera closer|farther|front|side|back：鏡頭拉近、拉遠，或從教練正面、側面、背面看',
   'back_to_mat：回到瑜伽墊',
   'stop：停下來',
 ];
 const TOOL_SHOTS = [
   ['往前走兩步', 'walk forward 120'], ['向左轉九十度', 'turn left 90'], ['走到東邊三公尺的地方', 'walk east 300'],
   ['轉一圈然後跳三下', 'turn right 360; jump 3'], ['跳一段舞給我看', 'dance happy 10'], ['回來墊子這邊', 'back_to_mat'],
-  ['你今天好嗎', '無'], ['手要舉多高', '無'],
+  ['轉過來看著我', 'face south'], ['靠我近一點', 'camera closer'], ['鏡頭退後一些', 'camera farther'], ['你今天好嗎', '無'], ['手要舉多高', '無'],
 ];
 export function toolMessages(text) {
   return [
-    { role: 'system', content: `你控制 3D 教練在地圖上走動。把使用者的話換成指令，每行一個步驟，最多 ${MAX_STEPS} 步，用分號隔開；一步約 60 公分，一公尺 100 公分。不是要教練移動或做動作就輸出「無」。只輸出指令或「無」。\n指令：\n${LINE_HELP.join('\n')}` },
+    { role: 'system', content: `你控制 3D 教練在地圖上走動。把使用者的話換成指令，每行一個步驟，最多 ${MAX_STEPS} 步，用分號隔開；一步約 60 公分，一公尺 100 公分。使用者在南邊看著教練：面對我＝face south，背對我＝face north。不是要教練移動或做動作就輸出「無」。只輸出指令或「無」。\n指令：\n${LINE_HELP.join('\n')}` },
     ...TOOL_SHOTS.flatMap(([said, answer]) => [{ role: 'user', content: said }, { role: 'assistant', content: answer }]),
-    { role: 'user', content: String(text).slice(0, 80) },
+    { role: 'user', content: HEARD.reduce((t, [from, to]) => t.replace(from, to), String(text)).slice(0, 80) },
   ];
 }
 // The model's answer → checked steps ([] for 無 or anything unclear).
@@ -95,6 +99,7 @@ export function parseToolLines(output) {
     else if (name === 'face') step = checkTool('face', { direction: word });
     else if (name === 'jump') step = checkTool('jump', { times: nums[0] ?? 1 });
     else if (name === 'dance') step = checkTool('dance', { style: DANCES.includes(word) ? word : 'happy', seconds: nums[0] ?? 10 });
+    else if (name === 'camera') step = checkTool('camera', { action: word });
     else if (name === 'back_to_mat' || name === 'stop') step = checkTool(name, {});
     if (step) steps.push(step);
     if (steps.length >= MAX_STEPS) break;
@@ -123,13 +128,15 @@ export function chineseNumber(text) {
 }
 const NUM = '[0-9.零〇一二兩两三四五六七八九十百千半]+';
 const DIR_WORD = { 前: 'forward', 前面: 'forward', 後: 'backward', 后: 'backward', 後面: 'backward', 后面: 'backward', 左: 'left', 左邊: 'left', 左边: 'left', 右: 'right', 右邊: 'right', 右边: 'right', 東: 'east', 东: 'east', 西: 'west', 南: 'south', 北: 'north' };
-const clean = text => String(text || '').normalize('NFKC').replace(/[\s，。！？、,!?「」]/g, '').replace(/^(?:教練|教练|luna|請你|请你|請|请|幫我|帮我)+/i, '').replace(/(?:一下|好嗎|好吗|吧|喔|哦)$/, '');
+// Words the speech recognizer often mishears (heard on a Mac: 「迴到電子上」 for 「回到墊子上」, 「側麵」, 「公呎」).
+const HEARD = [[/迴/g, '回'], [/(?:電子|电子|店子|殿子)/g, '墊子'], [/麵/g, '面'], [/舞道|舞到/g, '舞蹈']];
+const clean = text => HEARD.reduce((t, [from, to]) => t.replace(from, to), String(text || '').normalize('NFKC')).replace(/[\s，。！？、,!?「」]/g, '').replace(/^(?:教練|教练|luna|請你|请你|請|请|幫我|帮我)+/i, '').replace(/(?:一下|好嗎|好吗|吧|喔|哦)$/, '');
 function distanceCm(amount, unit) {
   const n = chineseNumber(amount);
   if (n == null) return 100;
   if (/公分|厘米|cm/i.test(unit || '')) return n;
   if (/步/.test(unit || '')) return n * 60;
-  return n * 100; // 公尺、米、m, or no unit: metres
+  return n * 100; // 公尺、公呎、米、m, or no unit: metres
 }
 // Returns checked steps, or null when the words are not a movement.
 export function parseMovement(raw) {
@@ -138,7 +145,7 @@ export function parseMovement(raw) {
   const steps = [];
   for (const part of text.split(/然後|然后|再|接著|接着|之後|之后/).filter(Boolean)) {
     let m, step = null;
-    if ((m = part.match(new RegExp(`^(?:向|往|朝)(前面|後面|后面|左邊|左边|右邊|右边|前|後|后|左|右|東|东|西|南|北)(?:走|移動|移动|跑|退|走過去|走过去)(?:(${NUM})(公分|厘米|cm|公尺|米|m|步))?$`, 'i'))))
+    if ((m = part.match(new RegExp(`^(?:向|往|朝)(前面|後面|后面|左邊|左边|右邊|右边|前|後|后|左|右|東|东|西|南|北)(?:走|移動|移动|跑|退|走過去|走过去)(?:(${NUM})(公分|厘米|cm|公尺|公呎|米|m|步))?$`, 'i'))))
       step = checkTool('walk', { direction: DIR_WORD[m[1]], distance_cm: m[2] ? distanceCm(m[2], m[3]) : 100 });
     else if ((m = part.match(/^(?:後退|后退|退後|退后)$/))) step = checkTool('walk', { direction: 'backward', distance_cm: 100 });
     else if ((m = part.match(new RegExp(`^(?:向|往)?(左|右)(?:轉|转)(?:(${NUM})(度|圈))?$`)))) {
@@ -150,9 +157,17 @@ export function parseMovement(raw) {
       step = checkTool('turn', { direction: 'right', degrees: m[2] || !m[1] ? (n ?? 1) * 360 : n });
     }
     else if ((m = part.match(/^(?:面向|面朝|轉向|转向|朝向)(東|东|西|南|北)(?:邊|边|方)?$/))) step = checkTool('face', { direction: DIR_WORD[m[1]] });
+    // The person watches from the south (the first camera): facing them is south, the back to them north.
+    else if (/^(?:轉過來|转过来)?(?:面對|面对|面向|看著|看着)(?:我|鏡頭|镜头)$|^轉過來$|^转过来$/.test(part)) step = checkTool('face', { direction: 'south' });
+    else if (/^(?:轉過去|转过去|轉過身|转过身)?(?:背對|背对)(?:我|鏡頭|镜头)$/.test(part)) step = checkTool('face', { direction: 'north' });
+    else if (/^(?:轉身|转身|轉過去|转过去|轉過身|转过身|向後轉|向后转)$/.test(part)) step = checkTool('turn', { direction: 'right', degrees: 180 });
     else if ((m = part.match(new RegExp(`^跳(?:(${NUM})(?:下|次))?$`)))) step = checkTool('jump', { times: m[1] ? chineseNumber(m[1]) : 1 });
     else if (/^(?:跳舞|跳個舞|跳个舞|跳支舞|跳一段舞|來跳舞|来跳舞)$/.test(part)) step = checkTool('dance', { style: 'happy', seconds: 10 });
-    else if (/^(?:回到?瑜伽墊|回到?墊子|回去墊子|回來|回来|回到原位|回原位)$/.test(part)) step = checkTool('back_to_mat', {});
+    else if (/^(?:可以)?(?:回到?|回去|走回)(?:瑜伽墊|墊子|垫子)(?:上|那邊|那边)?(?:了|吧|去)?$|^(?:回來|回来|回到原位|回原位)$/.test(part)) step = checkTool('back_to_mat', {});
+    // The camera: 「靠我近一點」「再近一點」「鏡頭拉遠」「從側面看」.
+    else if (/^(?:鏡頭|镜头|畫面|画面)?(?:靠我|靠)?(?:近|拉近|靠近|放大)(?:一點|一点|一些|點|点)?$|^(?:鏡頭|镜头)(?:拉近|靠近|近一點|近一点)$/.test(part)) step = checkTool('camera', { action: 'closer' });
+    else if (/^(?:鏡頭|镜头|畫面|画面)?(?:離我|离我)?(?:遠|远|拉遠|拉远|縮小|缩小)(?:一點|一点|一些|點|点)?$|^(?:鏡頭|镜头)(?:拉遠|拉远|退後|退后)(?:一點|一点|一些)?$/.test(part)) step = checkTool('camera', { action: 'farther' });
+    else if ((m = part.match(/^(?:從|从)?(正面|側面|侧面|背面|後面|后面)(?:看)?$/))) step = checkTool('camera', { action: /正/.test(m[1]) ? 'front' : /側|侧/.test(m[1]) ? 'side' : 'back' });
     else if (/^(?:停|停下來|停下来|停止|站好|不要動|不要动)$/.test(part)) step = checkTool('stop', {});
     if (!step) return null;
     steps.push(step);

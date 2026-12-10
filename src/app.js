@@ -245,6 +245,12 @@ function animate(now) {
   lastFrame = now;
   if (state.ready && state.playing && !playMode?.active()) {
     dispatch({ type: 'tick', delta });
+    // A finished session: into 娛樂模式 with a short dance (can be turned off in the ⋯ menu).
+    if (state.time >= COURSE_DURATION && !state.playing && $('play-after-course')?.checked && playMode) {
+      playMode.setMode(true); playMode.run([{ name: 'dance', arguments: { style: 'happy', seconds: 10 } }]);
+      runtimeLog.record('play-mode', { phase: 'after-course' });
+      voicePanel?.say('這一節做完了，辛苦了！我們來跳個舞。接下來可以叫我走路、轉身、跳舞，或說「離開娛樂模式」。');
+    }
   }
   const interval = 1000 / renderProfile().renderFPS;
   if (now - lastRender < interval) return;

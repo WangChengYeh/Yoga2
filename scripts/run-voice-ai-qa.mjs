@@ -15,6 +15,7 @@ import { readFile, mkdir, writeFile, stat } from 'node:fs/promises';
 import { createReadStream, existsSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { basename, extname, join, resolve } from 'node:path';
+import { systemTool, SYSTEM_BRIDGE } from './voice-harness.mjs';
 const argv = process.argv.slice(2), arg = (name, fallback) => { const i = argv.indexOf(name); return i >= 0 ? argv[i + 1] : fallback; };
 const chromePath = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.wasm': 'application/wasm', '.glb': 'model/gltf-binary', '.json': 'application/json', '.css': 'text/css', '.task': 'application/octet-stream' };
@@ -30,27 +31,6 @@ const modelFile = !models.includes('web') || argv.includes('--download') ? null 
 if (modelFile && !existsSync(modelFile)) { console.error(`No model file ${modelFile}: put it there, pass --model-file, or --download.`); process.exit(2); }
 const localModels = modelFile ? [{ file: basename(modelFile), url: `./local-models/${encodeURIComponent(basename(modelFile))}` }] : [];
 if (models.includes('web')) console.log(modelFile ? `Model from the local file ${modelFile}` : 'Model downloaded (--download)');
-
-// The system AI: a helper process that answers one JSON line at a time (scripts/system-llm-tool.swift).
-async function systemTool() {
-  const exe = resolve('.cache/system-llm-tool');
-  await mkdir('.cache', { recursive: true });
-  await new Promise((done, fail) => spawn('swiftc', ['-parse-as-library', '-o', exe, 'mac/Yoga2/SystemLLM.swift', 'scripts/system-llm-tool.swift'], { stdio: 'inherit' })
-    .on('exit', code => code ? fail(new Error(`swiftc exit ${code}`)) : done()));
-  const child = spawn(exe, [], { stdio: ['pipe', 'pipe', 'inherit'] }), queue = [];
-  let buffer = '';
-  child.stdout.on('data', chunk => { buffer += chunk; let i; while ((i = buffer.indexOf('\n')) >= 0) { const line = buffer.slice(0, i); buffer = buffer.slice(i + 1); queue.shift()?.(JSON.parse(line)); } });
-  const ask = request => new Promise(done => { queue.push(done); child.stdin.write(JSON.stringify(request) + '\n'); });
-  return { ask, stop: () => child.kill() };
-}
-// The apps' bridge, with generate() going to the helper through a Chrome binding.
-const SYSTEM_BRIDGE = status => `(() => { const waiting = new Map(); let next = 0;
-  window.__systemReply = (id, answer) => { const w = waiting.get(id); waiting.delete(id); if (!w) return; answer.error ? w.reject({ code: 'GENERATE_FAILED', message: answer.error }) : w.resolve({ text: answer.text }); };
-  window.__yoga2NativeLLM = {
-    probe: async () => ({ soc: '', ramMB: 16000, freeBytes: 0, present: [], failed: [], remembered: null, backends: [], system: ${JSON.stringify(status)} }),
-    load: async ({ contextWindow, candidates }) => { const c = candidates.find(x => x.backend === 'system'); if (!c) throw { code: 'LOAD_FAILED', message: 'no system candidate' }; return { file: 'system', backend: 'system', contextWindow }; },
-    generate: request => new Promise((resolve, reject) => { const id = ++next; waiting.set(id, { resolve, reject }); window.__systemAsk(JSON.stringify({ id, messages: request.messages, maxTokens: request.maxTokens, temperature: request.temperature })); }),
-    cancel() {} }; })();`;
 
 const server = createServer(async (req, res) => {
   const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
@@ -95,7 +75,7 @@ async function runModel(size) {
   const chrome = spawn(chromePath, ['--headless=new', `--user-data-dir=${resolve('.cache/voice-ai-chrome')}`, '--enable-unsafe-webgpu', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream',
     '--autoplay-policy=no-user-gesture-required', '--window-size=1280,900', `--remote-debugging-port=${debug}`, 'about:blank'], { stdio: 'ignore' });
   try {
-    let tabs = []; for (let i = 0; i < 80 && !tabs.length; i++) { try { tabs = (await (await fetch(`http://127.0.0.1:${debug}/json`)).json()).filter(t => t.type === 'page'); } catch { /* starting */ } await sleep(250); }
+    let tabs = []; for (let i = 0; i < 240 && !tabs.length; i++) { try { tabs = (await (await fetch(`http://127.0.0.1:${debug}/json`)).json()).filter(t => t.type === 'page' && !t.url.startsWith('chrome://')); } catch { /* starting */ } await sleep(250); }
     const ws = new WebSocket(tabs[0].webSocketDebuggerUrl); await new Promise(r => ws.onopen = r);
     let id = 0; const waiting = new Map(), errors = [];
     ws.onmessage = e => { const m = JSON.parse(e.data);

@@ -73,7 +73,7 @@ export function setupVoicePanel({ getState, dispatch, getPose, getHint=()=>null,
     onReplyEnd:finishConversation,
     onInputCancel:()=>{conversation=null;},
     onText:(text)=>{
-      $('voice-transcript').textContent=text;
+      $('voice-transcript').textContent=text;$('voice-transcript').dataset.source='';
       answering=true;
       try{
         // 娛樂模式 first: entering or leaving it, and moving the coach (fixed phrases, then the AI's tools).
@@ -110,7 +110,7 @@ export function setupVoicePanel({ getState, dispatch, getPose, getHint=()=>null,
           return ai.command(text).then(phrase=>{
             if(performance.now()-asked>responseDeadlineMs&&!slowAI){slowAI=true;onRuntime('voice-ai-command',{phase:'slow-device',code:String(Math.round(performance.now()-asked))});}
             const run=phrase?runRules(phrase):null;
-            if(run?.done){$('voice-transcript').textContent=`${text} → ${phrase}`;onRuntime('voice-ai-command',{phase:'run',code:phrase});return run.reply;}
+            if(run?.done){$('voice-transcript').textContent=`${text} → ${phrase}`;$('voice-transcript').dataset.source='ai';onRuntime('voice-ai-command',{phase:'run',code:phrase});return run.reply;}
             return ai.ask(text,getState(),currentContext(),currentContext).then(reply=>reply||run?.reply||'好。');
           });
         }
@@ -136,15 +136,16 @@ export function setupVoicePanel({ getState, dispatch, getPose, getHint=()=>null,
   // 娛樂模式 (coach-tools.js): only there can the coach be moved; the course AI is unchanged.
   function playText(text){
     if(!play)return null;
-    if(/^(?:打開|开启|開啟|打开|進入|进入|開|开)?(?:娛樂模式|娱乐模式)$/.test(String(text).replace(/[\s，。！？]/g,'')))return play.setMode(true);
-    if(/^(?:關閉|关闭|關掉|关掉|離開|离开|退出)(?:娛樂模式|娱乐模式)$|^回到練習$|^回到练习$/.test(String(text).replace(/[\s，。！？]/g,'')))return play.setMode(false);
+    const said=String(text).replace(/[\s，。！？]/g,''),shown=(what,source)=>{$('voice-transcript').textContent=`${text} → ${what}`;$('voice-transcript').dataset.source=source;};
+    if(/^(?:打開|开启|開啟|打开|進入|进入|開|开)?(?:娛樂模式|娱乐模式)$/.test(said)){shown('進入娛樂模式','rule');return play.setMode(true);}
+    if(/^(?:關閉|关闭|關掉|关掉|離開|离开|退出)(?:娛樂模式|娱乐模式)$|^回到練習$|^回到练习$/.test(said)){shown('離開娛樂模式','rule');return play.setMode(false);}
     if(!play.active())return null;
     const steps=parseMovement(text);
-    if(steps){$('voice-transcript').textContent=`${text} → ${steps.map(describeTool).join('；')}`;onRuntime('voice-play',{phase:'rule',code:steps.map(s=>s.name).join('+')});return play.run(steps);}
+    if(steps){shown(steps.map(describeTool).join('；'),'rule');onRuntime('voice-play',{phase:'rule',code:steps.map(s=>s.name).join('+')});return play.run(steps);}
     if(ai.ready&&typeof ai.tools==='function'&&ai.phase!=='error'&&String(text).length<=60)
       return ai.tools(text).then(found=>{
         if(!found?.length)return handleText(text);
-        $('voice-transcript').textContent=`${text} → ${found.map(describeTool).join('；')}`;onRuntime('voice-play',{phase:'ai',code:found.map(s=>s.name).join('+')});
+        shown(found.map(describeTool).join('；'),'ai');onRuntime('voice-play',{phase:'ai',code:found.map(s=>s.name).join('+')});
         return play.run(found);
       });
     return null;
@@ -240,6 +241,8 @@ export function setupVoicePanel({ getState, dispatch, getPose, getHint=()=>null,
   window.addEventListener('pageshow',event=>{if(event.persisted&&!document.hidden)startAI();});
   window.addEventListener('pagehide',()=>{cancelWelcome();narrator.suspend();session.stop();hintSpeech.stop();ai.disable();});
   return {
+    // The coach says something on her own (娛樂模式 after a finished session); shown and spoken like a reply.
+    say(text){if(!text)return;$('voice-reply').textContent=text;session.speak(text,{kind:'reply'});},
     refreshHints(){hintSpeech.tick();},
     setResponseDeadline:ms=>ai.setResponseDeadline?.(ms),
     prepareAudio(){session.primeAudio();},

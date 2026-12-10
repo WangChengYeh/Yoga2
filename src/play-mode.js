@@ -17,18 +17,42 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, l
   const keyBase = lights?.key ? lights.key.position.clone() : null;
   if (lights?.key) scene.add(lights.key.target);
   const last = new THREE.Vector3(), now = new THREE.Vector3();
-  let active = false, savedBackground = null;
+  let active = false, savedBackground = null, savedLimits = null, startView = null;
+  // headY: the camera aims higher (towards the face) the closer it comes, so a close view keeps her head.
+  const CAMERA = { min: 1.2, max: 14, step: .7, headY: 1.42 };
+  // The camera tool: closer / farther along the line to the coach, or to her front / side / back.
+  function moveCamera(action) {
+    const offset = camera.position.clone().sub(controls.target);
+    let distance = offset.length();
+    if (action === 'closer' || action === 'farther') distance = Math.max(CAMERA.min, Math.min(CAMERA.max, action === 'closer' ? distance * CAMERA.step : distance / CAMERA.step));
+    else {
+      const angle = coach.state.heading + { front: 0, side: Math.PI / 2, back: Math.PI }[action];
+      const flat = Math.hypot(offset.x, offset.z) || 1;
+      offset.set(Math.sin(angle) * flat, offset.y, Math.cos(angle) * flat);
+    }
+    if (startView) {
+      const near = Math.max(0, Math.min(1, (startView.distance - distance) / (startView.distance - CAMERA.min)));
+      const y = startView.y + (CAMERA.headY - startView.y) * near, lift = y - controls.target.y;
+      controls.target.y = y; camera.position.y += lift;
+    }
+    camera.position.copy(controls.target).add(offset.setLength(distance)); controls.update();
+  }
 
   function setMode(on) {
     on = Boolean(on);
     if (on === active) return on ? '已經在娛樂模式了，可以叫我走路、轉身、跳或跳舞。' : '';
     active = on;
     coach.reset();
+    // The stage goes back to the mat first, so the mat keeps its place when it is attached back.
+    coachStage.position.set(0, 0, 0); coachStage.rotation.y = 0; coachStage.updateMatrixWorld(true);
     if (mat) (on ? scene : coachStage).attach(mat); // the mat stays where it is while the coach walks
     world.visible = on;
     if (on) { savedBackground = scene.background; scene.background = new THREE.Color(SKY); } else scene.background = savedBackground;
     coachStage.position.set(0, 0, 0); coachStage.rotation.y = 0; last.set(0, 0, 0);
     if (lights?.key && keyBase) { lights.key.position.copy(keyBase); lights.key.target.position.set(0, 0, 0); }
+    // Closer and farther than the practice view allows while playing; back to the practice limits after.
+    if (on) { savedLimits = { min: controls.minDistance, max: controls.maxDistance }; controls.minDistance = CAMERA.min; controls.maxDistance = CAMERA.max; startView = { distance: camera.position.distanceTo(controls.target), y: controls.target.y }; }
+    else if (savedLimits) { controls.minDistance = savedLimits.min; controls.maxDistance = savedLimits.max; }
     button?.setAttribute('aria-pressed', String(on));
     if (button) button.textContent = on ? '離開娛樂模式' : '娛樂模式';
     document.documentElement.dataset.playMode = on ? 'on' : 'off';
@@ -38,7 +62,8 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, l
   }
   function run(steps) {
     if (!active || !steps?.length) return null;
-    coach.run(steps);
+    for (const step of steps) if (step.name === 'camera') moveCamera(step.arguments.action);
+    coach.run(steps.filter(step => step.name !== 'camera'));
     return `好，${steps.map(describeTool).join('，再')}。`;
   }
   button?.addEventListener('click', () => setMode(!active));
@@ -57,7 +82,8 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, l
 
   // The tools on the page, MCP-shaped: list() → [{name, description, inputSchema}], call(name, args).
   const api = {
-    list: () => [PLAY_TOOL, ...COACH_TOOLS].map(t => ({ ...t })),
+    // Only set_play_mode until 娛樂模式 is on; then every coach tool.
+    list: () => (active ? [PLAY_TOOL, ...COACH_TOOLS] : [PLAY_TOOL]).map(t => ({ ...t })),
     call(name, args = {}) {
       if (name === 'set_play_mode') return { ok: true, text: setMode(args?.on !== false) };
       if (!active) return { ok: false, error: '請先打開娛樂模式（set_play_mode）。' };
@@ -65,7 +91,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, l
       if (!step) return { ok: false, error: `看不懂的工具或參數：${name}` };
       return { ok: true, text: run([step]), arguments: step.arguments };
     },
-    get state() { return { active, ...coach.state }; },
+    get state() { return { active, ...coach.state, cameraDistance: camera.position.distanceTo(controls.target) }; },
   };
   return { setMode, run, update, active: () => active, api, get state() { return api.state; } };
 }

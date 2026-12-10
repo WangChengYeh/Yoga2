@@ -67,7 +67,7 @@ export function makeStretchPose(model, {boneMap={}}={}) {
   // Directions are in the coach's own space (facing +Z), turned by the stage's rotation, so the
   // same pose works when 娛樂模式 turns the coach around (the stage is the model's parent).
   const facing = new THREE.Quaternion();
-  const bendAxis = new THREE.Vector3(0, 0, 1), swingAxis = new THREE.Vector3(1, 0, 0);
+  const bendAxis = new THREE.Vector3(0, 0, 1), bendWorld = new THREE.Vector3(), swingWorld = new THREE.Vector3();
   const own = v => v.applyQuaternion(facing);
   // motion: an explicit pose for 娛樂模式 (play-motion.js) instead of a lesson's;
   // legSwing {left, right}: each leg forward (+) or back (−) in radians; bounce: metres up.
@@ -79,7 +79,9 @@ export function makeStretchPose(model, {boneMap={}}={}) {
     if (model.parent) model.parent.getWorldQuaternion(facing); else facing.identity();
     motion ||= motionAt(movement, time);
     const { lean = 0, depth = 0 } = motion, spread = motion.legSpread || 0;
-    const bend = own(bendAxis.set(0, 0, 1)), swing = own(swingAxis.set(1, 0, 0));
+    // bendAxis stays the coach's own (arm targets are built in her space, then turned once by own());
+    // bend / swing are the same axes in the world, for bones turned directly.
+    const bend = own(bendWorld.set(0, 0, 1)), swing = own(swingWorld.set(1, 0, 0));
     if (spread > 0 && legs.length === 2) {
       // Swing each leg out in the frontal plane, then lower the hips so the
       // feet stay on the floor.
