@@ -2,6 +2,10 @@
 
 
 
+## v0.14.1（2026-12-10）
+
+- Android：手機的語音引擎不是 Google 的（例如 OnePlus 的 ColorOS）時，App 沒有聲音。Android 11 以後 App 要先宣告才看得到語音引擎，之前只宣告了語音辨識。OnePlus PJZ110（Android 15）上試過：修正前 0 個聲音，修正後 268 個、一句話唸完。
+
 ## v0.14.0（2026-12-10）
 
 - iPhone、Mac 有 Apple Intelligence（iOS／macOS 26 以上、已開啟）時，AI 直接用系統內建的模型，不用下載 2.6 GB 的 Gemma 4；沒有時照舊用 Gemma 4。34 句語音指令在這台 Mac 上對 30 句、沒有做錯動作，一句約 1.5 秒。iPhone 模擬器（iOS 27.2）上 Apple 內建 AI 也能載入使用；自我測試的兩句對一句（「太快了我跟不上」只回「好。」沒調速度），同一台模擬器用 Gemma 4 兩句都對。
