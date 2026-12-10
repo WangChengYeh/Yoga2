@@ -19,6 +19,7 @@ final class TtsBridge implements TextToSpeech.OnInitListener {
     private final Handler main = new Handler(Looper.getMainLooper());
     private final TextToSpeech tts;
     private volatile boolean ready;
+    static volatile boolean callUsage;
 
     TtsBridge(Context context, WebView webView) { this.webView = webView; tts = new TextToSpeech(context, this); }
 
@@ -57,6 +58,9 @@ final class TtsBridge implements TextToSpeech.OnInitListener {
             try { for (Voice v : tts.getVoices()) if (v.getName().equals(voiceName)) chosen = v; } catch (Exception ignored) { }
             if (chosen != null) tts.setVoice(chosen); else tts.setLanguage(Locale.forLanguageTag(lang == null || lang.isEmpty() ? "zh-TW" : lang));
             tts.setSpeechRate(rate > 0 ? rate : 1f); tts.setPitch(pitch > 0 ? pitch : 1f);
+            tts.setAudioAttributes(new android.media.AudioAttributes.Builder()
+                .setUsage(callUsage ? android.media.AudioAttributes.USAGE_VOICE_COMMUNICATION : android.media.AudioAttributes.USAGE_ASSISTANT)
+                .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SPEECH).build());
             Bundle params = new Bundle(); params.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, Math.max(0f, Math.min(1f, volume)));
             if (tts.speak(text, TextToSpeech.QUEUE_ADD, params, id) != TextToSpeech.SUCCESS) send(id, "error", "synthesis-failed");
         });

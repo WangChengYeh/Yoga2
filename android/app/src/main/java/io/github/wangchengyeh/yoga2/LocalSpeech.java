@@ -60,9 +60,9 @@ final class LocalSpeech {
                 int min = AudioRecord.getMinBufferSize(RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT);
                 // Call mode with the echo canceller: the speaker plays the coach next to the microphone,
                 // and without it the coach's own 「繼續」 was heard as the person's command.
-                record = new AudioRecord(MediaRecorder.AudioSource.VOICE_COMMUNICATION, RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, Math.max(min, RATE / 5));
+                record = new AudioRecord(Experiment.source == 0 ? MediaRecorder.AudioSource.VOICE_RECOGNITION : MediaRecorder.AudioSource.VOICE_COMMUNICATION, RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, Math.max(min, RATE / 5));
                 if (record.getState() == AudioRecord.STATE_INITIALIZED) {
-                    canceller = AcousticEchoCanceler.isAvailable() ? AcousticEchoCanceler.create(record.getAudioSessionId()) : null;
+                    canceller = Experiment.source == 0 ? null : AcousticEchoCanceler.isAvailable() ? AcousticEchoCanceler.create(record.getAudioSessionId()) : null;
                     if (canceller != null) canceller.setEnabled(true);
                     mode = canceller != null && canceller.getEnabled() ? "echo-cancel" : "call-mode";
                 } else {

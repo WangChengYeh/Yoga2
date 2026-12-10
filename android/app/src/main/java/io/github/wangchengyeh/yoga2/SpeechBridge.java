@@ -48,6 +48,25 @@ final class SpeechBridge {
     private boolean ownMic, ready;
 
     /** How the microphone is opened now: "echo-cancel" (the app records, canceller on), "call-mode" (no canceller), "recognizer" (the recognizer's own). */
+    /** Experiment: "src=0|1 mode=normal|call tts=media|call". */
+    @JavascriptInterface public String echoSetup(String setup) {
+        android.media.AudioManager am = (android.media.AudioManager) activity.getSystemService(android.content.Context.AUDIO_SERVICE);
+        for (String part : setup.split(" ")) {
+            String[] kv = part.split("=");
+            if (kv.length != 2) continue;
+            if (kv[0].equals("src")) Experiment.source = Integer.parseInt(kv[1]);
+            if (kv[0].equals("mode")) {
+                if (kv[1].equals("call")) {
+                    am.setMode(android.media.AudioManager.MODE_IN_COMMUNICATION);
+                    for (android.media.AudioDeviceInfo d : am.getAvailableCommunicationDevices())
+                        if (d.getType() == android.media.AudioDeviceInfo.TYPE_BUILTIN_SPEAKER) am.setCommunicationDevice(d);
+                } else { am.clearCommunicationDevice(); am.setMode(android.media.AudioManager.MODE_NORMAL); }
+            }
+            if (kv[0].equals("tts")) TtsBridge.callUsage = kv[1].equals("call");
+        }
+        return "src=" + Experiment.source + " mode=" + am.getMode() + " tts=" + (TtsBridge.callUsage ? "call" : "media") + " device=" + (am.getCommunicationDevice() == null ? "-" : am.getCommunicationDevice().getType());
+    }
+
     @JavascriptInterface public String microphone() { return usedLocal ? LocalSpeech.mode : mode; }
     private boolean usedLocal;
     /** What happened last with the microphone (for the self-test; ColorOS hides an app's own log). */
