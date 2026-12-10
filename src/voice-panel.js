@@ -1,12 +1,12 @@
-import { contextPreference, contextLabel } from './ai-context-settings.js?v=0.13.0';
-import { APP_VERSION } from './release.js?v=0.13.0';
-import { HintSpeechRouter, hintSpeechPreferences } from './hint-speech.js?v=0.13.0';
-import { LocalCoachAI, clearWebFailures } from './local-ai.js?v=0.13.0';
-import { CourseNarrator } from './guidance.js?v=0.13.0';
-import { VoiceSession } from './voice-session.js?v=0.13.0';
-import { respondToUtterance } from './voice-intents.js?v=0.13.0';
-import { classifyControl, runControl, isYes } from './voice-controls.js?v=0.13.0';
-import { createMouthMotion, mouthAmount } from './mouth.js?v=0.13.0';
+import { contextPreference, contextLabel } from './ai-context-settings.js?v=0.13.1';
+import { APP_VERSION } from './release.js?v=0.13.1';
+import { HintSpeechRouter, hintSpeechPreferences } from './hint-speech.js?v=0.13.1';
+import { LocalCoachAI, clearWebFailures } from './local-ai.js?v=0.13.1';
+import { CourseNarrator } from './guidance.js?v=0.13.1';
+import { VoiceSession } from './voice-session.js?v=0.13.1';
+import { respondToUtterance } from './voice-intents.js?v=0.13.1';
+import { classifyControl, runControl, isYes } from './voice-controls.js?v=0.13.1';
+import { createMouthMotion, mouthAmount } from './mouth.js?v=0.13.1';
 
 // The Mac app sets window.__yoga2AIControl; a browser can use ?voice=ai.
 export function aiControlMode(source=globalThis){
