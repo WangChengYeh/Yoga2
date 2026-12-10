@@ -15,7 +15,7 @@ npm run test:pose-photo       # 真的照片跑 MediaPipe 骨架（需要 Python
 
 `test:coach-render` 用全新的瀏覽器設定檔（上次存的教練 GLB 不會換掉 Luna），等 3D 準備好，再數畫面上半中間「不是背景」的像素。教練藏起來時是 0，會失敗。也檢查沒有要求已移除的學員模型。
 
-Windows 版可以在 Mac 上用 `windows/package.sh` 建置；打標籤時由 GitHub 的 Windows 電腦打包並跑自我測試，那台電腦沒有能用的 GPU，AI 用 CPU 跑一句。
+Windows 版可以在 Mac 上用 `windows/package.sh` 建置；在真的 Windows 上自我測試要手動執行 GitHub Actions `windows.yml`（那台電腦沒有能用的 GPU，AI 用 CPU 跑一句）。
 
 ## 只能在本機跑（要真的裝置或模型檔）
 

@@ -32,7 +32,7 @@ npm run build     # 做出 dist/
 | Android | `android/package.sh` | `android/test.sh`（手機或模擬器） | `android/build/out/Yoga2-X.Y.Z-android.apk` 和 `.aab` |
 | iPhone | `ios/package.sh` | `ios/test.sh`（模擬器） | 模擬器版；`--device` 時多一個 `ios/build/Yoga2-X.Y.Z-iphone.ipa` |
 | Mac | `mac/package.sh` | `mac/test.sh --packed` | `mac/build/Yoga2.app` 和 `Yoga2-X.Y.Z-mac.zip` |
-| Windows | `windows/package.sh` | GitHub Actions `windows.yml`（真的 Windows） | `windows/out/vX.Y.Z/Yoga2-X.Y.Z-windows.zip` 和 `.msix` |
+| Windows | `windows/package.sh` | GitHub Actions `windows.yml`（手動執行，真的 Windows） | `windows/out/vX.Y.Z/Yoga2-X.Y.Z-windows.zip` 和 `.msix` |
 
 每個自我測試都在 App 自己的網頁畫面裡跑，結果寫進 `test-results/<app>/self-test.json`。有一項失敗，指令就回傳 1。
 
@@ -90,8 +90,8 @@ windows/package.sh        # 在 Mac 上建 Windows 版，約 40 秒
   ```sh
   python3 windows/msix_pack.py --verify windows/out/vX.Y.Z/Yoga2-X.Y.Z-windows.msix
   ```
-- GitHub 的 Windows 建置每次也用 `msix_pack.py` 打一份，再讓 makeappx 拆開，確認兩邊一致。
-- **自我測試要真的 Windows**：推上 GitHub 後跑 `windows.yml`（手動執行，或打 `v*` 標籤時自動跑），也可以在 Windows 上跑 `pwsh windows/package.ps1 -SelfTest`。
+- 發布用的 Windows 檔案只在這台 Mac 上建置，GitHub 不建置也不上傳。
+- **自我測試要真的 Windows**：推上 GitHub 後手動執行 `windows.yml`，它只測試、不上傳到 Release（也會讓 makeappx 拆開 `msix_pack.py` 打的包，確認一致）。也可以在 Windows 上跑 `pwsh windows/package.ps1 -SelfTest`。
   - 自我測試檢查：頁面、Windows 語音辨識、3D 場景、本機 AI 載入並跑一句話。
   - GitHub 的電腦沒有能用的顯示卡，所以那裡 AI 用 CPU 跑。要測 GPU，得用一台有顯示卡的真 Windows 電腦。
 
@@ -120,6 +120,6 @@ WINEPREFIX=$PWD/prefix WINEDEBUG=-all PATH="$W:$PATH" wine <Yoga2 資料夾>/Yog
    scripts/release.sh X.Y.Z --publish [--android-files DIR] [--team TEAMID]
    ```
 
-`--publish` 會先跑單元測試、建網頁版，接著打標籤、建 GitHub Release，然後依序建好每個 App 並上傳。上傳後再跑較慢的檢查（Mac 自我測試、Android 手機或模擬器、語音 AI 的 34 句），結果寫進發布說明。標籤推上 GitHub 後，Windows 版由 GitHub 的 Windows 電腦建置、自我測試，自己上傳。
+`--publish` 會先跑單元測試、建網頁版，接著打標籤、建 GitHub Release，然後依序建好每個 App 並上傳。上傳後再跑較慢的檢查（Mac 自我測試、Android 手機或模擬器、語音 AI 的 34 句），結果寫進發布說明。Windows 版也在 Mac 上建置並上傳，GitHub 不參與發布。
 
 Android 檔案只有用上傳金鑰簽名的才會上傳。
