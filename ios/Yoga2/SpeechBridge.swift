@@ -96,13 +96,36 @@ final class SpeechBridge: NSObject, WKScriptMessageHandler {
         prepareEngine()
         let input = engine.inputNode
         input.removeTap(onBus: 0)
+        tapCount.reset()
+        let counter = tapCount
         input.installTap(onBus: 0, bufferSize: 1024, format: input.outputFormat(forBus: 0)) { [weak request] buffer, _ in
-            request?.append(buffer)
+            counter.add(); request?.append(buffer)
         }
         tapped = true; listening = true
+        idleStop?.invalidate(); idleStop = nil
         if !engine.isRunning { engine.prepare(); try engine.start() }
+        note("listening, vp \(voiceProcessing), coach talking \(speakingID != nil)")
         emit("start"); emit("audiostart")
         let id = sessionID
+        // After the engine was stopped and started again the microphone sometimes gives no sound at all
+        // (iPhone 13, voice processing on): nothing was heard until the app was reopened. Check, and start it again.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
+            guard let self, self.sessionID == id, !self.finished, self.tapCount.value == 0 else { return }
+            self.note("no sound from the microphone: engine started again")
+            self.engine.stop(); self.engine.reset()
+            let input = self.engine.inputNode
+            input.removeTap(onBus: 0)
+            let counter = self.tapCount
+            input.installTap(onBus: 0, bufferSize: 1024, format: input.outputFormat(forBus: 0)) { [weak self] buffer, _ in counter.add(); self?.request?.append(buffer) }
+            if let format = self.playerFormat { self.playerFormat = nil; self.connectPlayer(format) }
+            self.engine.prepare(); try? self.engine.start()
+        }
+        // Nothing recognised for a while: end the session so the page starts a fresh one.
+        silence = Timer.scheduledTimer(withTimeInterval: 12, repeats: false) { [weak self] _ in
+            guard let self, self.sessionID == id, !self.finished, !self.heardSpeech else { return }
+            self.note("nothing heard in 12 s (\(self.tapCount.value) sound buffers)")
+            self.finish(final: false, error: "no-speech")
+        }
         task = recognizer.recognitionTask(with: request) { [weak self] result, error in
             DispatchQueue.main.async {
                 guard let self, self.sessionID == id, !self.finished else { return }
@@ -167,16 +190,19 @@ final class SpeechBridge: NSObject, WKScriptMessageHandler {
     private func prepareEngine() {
         if !playerAttached { engine.attach(player); playerAttached = true }
         guard !voiceProcessing, microphoneAllowed else { return }
+        // Turning it on stops the engine and drops what the coach is saying: wait until the coach is quiet.
+        if speakingID != nil { note("voice processing waits: the coach is talking"); return }
         let wasPlaying = engine.isRunning
         if wasPlaying { engine.stop() }
         do {
             try engine.inputNode.setVoiceProcessingEnabled(true)
             voiceProcessing = true
+            note("voice processing on")
             // Only what plays through this engine is cancelled; keep any other sound at its level.
             if #available(iOS 17.0, *) {
                 engine.inputNode.voiceProcessingOtherAudioDuckingConfiguration = AVAudioVoiceProcessingOtherAudioDuckingConfiguration(enableAdvancedDucking: false, duckingLevel: .min)
             }
-        } catch { NSLog("Yoga2 voice processing: \(error)") }
+        } catch { note("voice processing failed: \(error)") }
         if let format = playerFormat { playerFormat = nil; connectPlayer(format) }
         if wasPlaying { engine.prepare(); try? engine.start(); if speakingID != nil { player.play() } }
     }
@@ -186,12 +212,26 @@ final class SpeechBridge: NSObject, WKScriptMessageHandler {
         engine.disconnectNodeOutput(player)
         engine.connect(player, to: engine.mainMixerNode, format: format)
         playerFormat = format
+        note("player connected \(Int(format.sampleRate)) Hz")
     }
 
     /// Nothing to hear and nothing to say: stop the engine (and the microphone light).
+    /// Not at once: the page listens again right after a sentence, and stopping and starting the
+    /// engine each time is what left the microphone silent.
     private func stopWhenIdle() {
-        if !listening && speakingID == nil && queue.isEmpty && engine.isRunning { player.stop(); engine.stop() }
+        idleStop?.invalidate()
+        idleStop = Timer.scheduledTimer(withTimeInterval: 6, repeats: false) { [weak self] _ in
+            guard let self else { return }
+            if !self.listening && self.speakingID == nil && self.queue.isEmpty && self.engine.isRunning { self.player.stop(); self.engine.stop(); self.note("engine stopped (idle)") }
+        }
     }
+    private var idleStop: Timer?
+    private let tapCount = Counter()
+    /// Counts microphone buffers from the audio thread.
+    final class Counter { private var n = 0; private let lock = NSLock()
+        func add() { lock.lock(); n += 1; lock.unlock() }
+        func reset() { lock.lock(); n = 0; lock.unlock() }
+        var value: Int { lock.lock(); defer { lock.unlock() }; return n } }
 
     // MARK: The coach's voice (tts-shim.js)
 
@@ -225,6 +265,8 @@ final class SpeechBridge: NSObject, WKScriptMessageHandler {
         guard speakingID == nil, !queue.isEmpty else { return }
         let (id, utterance, volume) = queue.removeFirst()
         speakingID = id; buffersPlaying = 0; synthesisDone = false
+        let session = AVAudioSession.sharedInstance()
+        note("speak \(id) \(utterance.speechString.count) chars, engine running \(engine.isRunning), listening \(listening), vp \(voiceProcessing), route \(session.currentRoute.outputs.map { $0.portType.rawValue }), volume \(session.outputVolume)")
         let generation = speakGeneration
         var started = false
         prepareEngine()
@@ -236,7 +278,7 @@ final class SpeechBridge: NSObject, WKScriptMessageHandler {
                 guard let self, generation == self.speakGeneration, self.speakingID == id else { return }
                 guard let copy, copy.frameLength > 0 else { self.synthesisDone = true; return self.finishSpeaking(id) }
                 self.connectPlayer(copy.format)
-                if !self.engine.isRunning { self.engine.prepare(); do { try self.engine.start() } catch { return self.speechFailed(id) } }
+                if !self.engine.isRunning { self.engine.prepare(); do { try self.engine.start(); self.note("engine started for speech") } catch { self.note("engine start failed: \(error)"); return self.speechFailed(id) } }
                 self.buffersPlaying += 1; self.buffersScheduled += 1
                 self.player.scheduleBuffer(copy) { [weak self] in
                     DispatchQueue.main.async {
@@ -248,7 +290,7 @@ final class SpeechBridge: NSObject, WKScriptMessageHandler {
                     }
                 }
                 if !self.player.isPlaying { self.player.play() }
-                if !started { started = true; self.sendSpeech(id, "start") }
+                if !started { started = true; self.note("first sound \(id)"); self.sendSpeech(id, "start") }
             }
         }
     }
@@ -264,6 +306,7 @@ final class SpeechBridge: NSObject, WKScriptMessageHandler {
     private func finishSpeaking(_ id: String) {
         guard speakingID == id, synthesisDone, buffersPlaying == 0 else { return }
         speakingID = nil
+        note("spoken \(id), \(buffersScheduled) buffers")
         sendSpeech(id, "end")
         if queue.isEmpty { stopWhenIdle() } else { speakNext() }
     }
@@ -312,7 +355,17 @@ final class SpeechBridge: NSObject, WKScriptMessageHandler {
         """ + shim
     }
 
+    /// A short trace in Documents/voice-log.txt (the last 200 lines), to see on a real iPhone what the audio did.
+    private var notes: [String] = []
+    private func note(_ text: String) {
+        let f = DateFormatter(); f.dateFormat = "HH:mm:ss.SSS"
+        notes.append("\(f.string(from: Date())) \(text)"); if notes.count > 200 { notes.removeFirst(notes.count - 200) }
+        let file = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("voice-log.txt")
+        try? notes.joined(separator: "\n").write(to: file, atomically: true, encoding: .utf8)
+    }
+
     private func result(_ text: String, final: Bool) {
+        if final { note("heard: \(text) (\(tapCount.value) sound buffers)") }
         emit("result", ["transcript": text, "isFinal": final, "confidence": 0.9])
     }
 
