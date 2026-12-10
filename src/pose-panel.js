@@ -7,6 +7,7 @@ import { humanObservation, humanContext } from './coach-context.js?v=0.13.0';
 import { CameraSession } from './camera-session.js?v=0.13.0';
 import { createPoseEngine } from './pose-engine.js?v=0.13.0';
 import { feedbackKey, isFreshResult } from './pose-rules.js?v=0.13.0';
+import { poseScores, ScoreDisplay } from './pose-score.js?v=0.13.0';
 
 export function setupPosePanel({ scheduler=null,onHintChange=()=>{},createSession=options=>new CameraSession(options),onEvaluationTiming=()=>{},now=()=>performance.now(),setTimer=(fn,ms)=>setTimeout(fn,ms),clearTimer=id=>clearTimeout(id),getCaps=()=>({camera:60,analysis:15,maxSide:512}),onTiming=()=>{},onSourceFrame=()=>{},getFrame, isPlaying, isPowerSaving, onMediaState=()=>{},onRuntime=()=>{},onObservation=()=>{} }) {
   const $ = (id) => document.getElementById(id);
@@ -18,6 +19,13 @@ export function setupPosePanel({ scheduler=null,onHintChange=()=>{},createSessio
   const lightContext = lightCanvas.getContext('2d', { willReadFrequently: true });
   const evaluator = new PoseEvaluationEngine();
   const hints=new HintManager({now});
+  const scoreDisplay=new ScoreDisplay();let latestScores=null;
+  function showScores(scores){
+    const box=$('pose-digits');if(!box)return;
+    if(!scores){scoreDisplay.reset();latestScores=null;box.hidden=true;return;}
+    latestScores=scores;const shown=scoreDisplay.update(scores);box.hidden=false;
+    for(const key of ['inFrame','match']){const el=$(key==='inFrame'?'pose-digit-frame':'pose-digit-match'),v=shown[key];const text=v===null?'–':String(v);if(el.textContent!==text)el.textContent=text;el.dataset.level=v===null?'none':v>=7?'good':v>=4?'mid':'low';}
+  }
   let evaluationTimer=null;
   function resetEvaluation(){clearTimer(evaluationTimer);evaluationTimer=null;evaluator.reset();hints.reset();latestObservation=null;}
   let key = null,latestObservation=null;
@@ -56,18 +64,20 @@ export function setupPosePanel({ scheduler=null,onHintChange=()=>{},createSessio
       $('camera-toggle').setAttribute('aria-pressed', running);
       $('camera-status').textContent = phase === 'active' ? '本機觀察中' : phase === 'requesting' ? '等待相機權限' : phase === 'loading' ? '準備辨識中' : phase === 'error' ? '暫時無法啟用' : '相機未開啟';
       preview.hidden = !showPreview;
-      if (phase !== 'active') { latestObservation=null; clear(); resetEvaluation(); key = null; }
+      if (phase !== 'active') { latestObservation=null; clear(); resetEvaluation(); key = null; showScores(null); }
       feedback(message, phase === 'error' ? 'setup' : 'info');
       onMediaState();
       document.querySelector('.studio').classList.toggle('camera-on', showPreview);
     },
-    onStale: () => {latestObservation=null;onRuntime('camera-stale',{phase:session.engine?.diagnostics?.stage||'unknown'}); clear(); resetEvaluation(); feedback('相機畫面未及時更新，暫停動作判斷。', 'setup'); },
+    onStale: () => {latestObservation=null;showScores(null);onRuntime('camera-stale',{phase:session.engine?.diagnostics?.stage||'unknown'}); clear(); resetEvaluation(); feedback('相機畫面未及時更新，暫停動作判斷。', 'setup'); },
     onResult: (data, now) => {
       if (video.videoWidth && video.videoHeight) {
         previewLayout.update();
         overlay.width = video.videoWidth; overlay.height = video.videoHeight;
       }
       debugOverlay.update(data,now);
+      const people=data.landmarks||[];
+      showScores(people.length===1?poseScores(people[0],data.context?.frame,video.videoWidth/video.videoHeight||1):{inFrame:0,match:null,parts:{}});
       if (!isFreshResult(data, getKey(), now)) { resetEvaluation(); feedback('等待目前課程的新關節資料。'); return; }
       const started=performance.now();
       const stable=evaluator.update(data,data.context.frame,{now,playing:data.context.playing,aspect:video.videoWidth/video.videoHeight});
@@ -77,7 +87,7 @@ export function setupPosePanel({ scheduler=null,onHintChange=()=>{},createSessio
       if(stable.expiresAt!==null)evaluationTimer=setTimer(()=>{resetEvaluation();feedback('相機關節資料已過期，等待新的觀察。','setup');},Math.max(0,stable.expiresAt-now));
       const display=hints.acceptEvaluation(stable,{scope:getKey()});
       const shown=display?{...stable,code:display.code,message:display.message,kind:display.kind}:stable;
-      latestObservation=humanObservation(data,observation,shown);
+      latestObservation=humanObservation(data,observation,shown,latestScores);
       onObservation(data,observation,shown);
       feedback(shown.message,shown.kind);
     },
@@ -102,7 +112,8 @@ export function setupPosePanel({ scheduler=null,onHintChange=()=>{},createSessio
     publishHint(hint,token){const accepted=hints.publish(hint,token);if(accepted)onHintChange();return accepted;},
     get displayHint(){return hints.snapshot()||(summary.kind==='setup'?{id:'camera-state',code:'camera-state',source:'camera',kind:'setup',message:summary.message,timestamp:summary.updatedAt,expiresAt:Infinity,context:{scope:getKey(),generation:0}}:null);},
     get active() { return session.phase === 'active'; },
-    get diagnostics(){return {settings:preference.value,effective:effective(),processingFPSCap:Math.min(effective().camera,effective().analysis),phase:session.phase,mode:session.engine?.mode||null,pipeline:session.diagnostics,summary:{...summary},evaluation:evaluator.snapshot(now()),hints:hints.diagnostics,video:{width:video.videoWidth,height:video.videoHeight,readyState:video.readyState}};},
+    get scores(){return latestScores?{...latestScores}:null;},
+    get diagnostics(){return {scores:latestScores,settings:preference.value,effective:effective(),processingFPSCap:Math.min(effective().camera,effective().analysis),phase:session.phase,mode:session.engine?.mode||null,pipeline:session.diagnostics,summary:{...summary},evaluation:evaluator.snapshot(now()),hints:hints.diagnostics,video:{width:video.videoWidth,height:video.videoHeight,readyState:video.readyState}};},
     get summary() { return { ...summary,valid:summary.valid&&evaluator.snapshot(now()).valid, active: session.phase === 'active' }; },
     contextChanged() {
       const next = getKey();

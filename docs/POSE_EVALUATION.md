@@ -2,6 +2,24 @@
 
 M1 was accepted by the project owner on 2026-11-22 and #6 is closed. This document records the v0.9.27 evaluation contract. In v0.9.28, M2 software #7/#9 is implemented and manual/device validation moves to #11 without blocking later work; M3 shared Hint state is in progress.
 
+## The two numbers on screen (v0.13.1)
+
+`src/pose-score.js` gives the learner, and the AI, two numbers from 0 to 9, shown big in
+the top-left corner while the camera is on:
+
+- **在鏡頭 (inFrame)**: the share of the 15 joints the pose check needs (`REQUIRED_POINTS`)
+  that are seen (in the image, visibility and presence like `usableJoint`), times 9.
+- **像教練 (match)**: how close each measure is to the course target at this moment
+  (`coursePoseTarget`): each upper arm's elevation and each elbow (full score to 0 over
+  60°; a straight-arm target allows 15° of bend; one arm overhead only counts being lower),
+  torso lean (0 over 30°) and, in the star pose, feet width. The mean of the measures it can
+  see, times 9. Without both upper arms it is unknown, shown as 「–」.
+
+Unlike the hints, the numbers do not wait for the full-body gate, so a learner who is half
+in view sees a low first number at once. A number on screen changes only after the new value
+holds for three samples (`ScoreDisplay`). The AI gets both as `human.scores`
+(`src/coach-context.js`), explained in the sensor text.
+
 ## Data and boundaries
 
 `src/pose-evaluation.js` consumes original MediaPipe landmarks, capture time, brightness, image aspect ratio and a course frame/play state. `coursePoseTarget` reads `motionAt`, the same authored movement parameters used by Luna. There is no Three.js, avatar render, LLM or TTS dependency. Inputs remain labelled anatomical left/right whether the image is mirrored. Avatar display mirroring does not change the course target.
