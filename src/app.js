@@ -27,6 +27,8 @@ import { setupStudentPanel } from './student-panel.js?v=0.12.2';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { setupStageLighting } from './stage-lighting.js?v=0.12.2';
 import { LESSONS, COURSE, COURSE_DURATION, courseFrame, lessonStart, createPlayback, reducePlayback, formatTime } from './course.js?v=0.12.2';
 import { prepareStandingCoach } from './rig.js?v=0.12.2';
 import { setupPosePanel } from './pose-panel.js?v=0.12.2';
@@ -200,11 +202,6 @@ async function init() {
   renderCompletion=trackWebGLCompletion(renderer.getContext(),{onComplete:s=>{adaptive.recordGPU(s);taskLog.record('render.gpu',s.startMs,s.completedMs,{submittedMs:s.submittedMs,source:s.source});}});
   scenePhase='scene-setup';
   applyRenderQuality();
-  renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.1;
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   $('viewport').appendChild(renderer.domElement);
   renderer.domElement.addEventListener('webglcontextlost', (event) => {
     event.preventDefault();runtimeLog.record('webgl-context-lost',voicePanel?.contextState);memoryLog.mark('error',{module:'webgl',code:'context-lost'});
@@ -219,16 +216,8 @@ async function init() {
   controls.minPolarAngle = Math.PI * .24;
   controls.maxPolarAngle = Math.PI * .58;
   controls.addEventListener('start', () => {document.querySelectorAll('[data-view]').forEach((b) => b.setAttribute('aria-pressed', 'false'));});
-  scene.add(new THREE.HemisphereLight(0xf7fff2, 0x8d9a85, 2.5));
-  const key = new THREE.DirectionalLight(0xfff6e9, 3.3);
-  key.position.set(-3, 5, 5); key.castShadow = true;
-  key.shadow.mapSize.set(1024, 1024);
-  Object.assign(key.shadow.camera, { left: -3.5, right: 3.5, top: 4, bottom: -3.5, near: .1, far: 15 });
-  key.shadow.normalBias = .035; scene.add(key);
-  const fill = new THREE.DirectionalLight(0xe2f2ff, 1.6); fill.position.set(3, 3, -2); scene.add(fill);
+  setupStageLighting(THREE, { renderer, scene, RoomEnvironment, lowPower: Boolean(state.powerSaving) });
   coachStage.add(createPracticeMat());
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(50, 50), new THREE.ShadowMaterial({ opacity: .13 }));
-  floor.rotation.x = -Math.PI / 2; floor.position.y = -.008; floor.receiveShadow = true; scene.add(floor);
   resize(true);
   new ResizeObserver(() => resize(true)).observe($('viewport'));
   animate(0);
