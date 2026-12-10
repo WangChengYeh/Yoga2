@@ -28,13 +28,18 @@ test('sensor allowlist bounds numeric data and strips pixels, transcript and arb
  const result=sensorContext(c);assert.equal(result.human.joints.length,33);assert.doesNotMatch(JSON.stringify(result),/private|rgba|transcript|secret/);
  c.human.fresh=false;assert.deepEqual(sensorContext(c).human.joints,[]);
 });
-test('4K compresses only conversation history while 16K carries six exchanges; both keep full sensor snapshot',()=>{
+test('4K keeps three exchanges cut to 96 characters while 16K carries six; both keep full sensor snapshot',()=>{
  const history=Array.from({length:12},(_,i)=>({role:i%2?'assistant':'user',content:'x'.repeat(512)}));
  const small=localAIMessages('問題',state,history,context(),4096),large=localAIMessages('問題',state,history,context(),16384);
- assert.equal(small.length,4);assert.equal(large.length,14);assert.equal(small[1].content.length,96);assert.equal(large[1].content.length,512);assert.equal(small.at(-1).content,large.at(-1).content);
+ assert.equal(small.length,8);assert.equal(large.length,14);assert.equal(small[1].content.length,96);assert.equal(large[1].content.length,512);assert.equal(small.at(-1).content,large.at(-1).content);
 });
 test('1K uses bounded camera and skeleton summaries while preserving unknowns and source snapshots',()=>{
  const c=context(),full=JSON.stringify(c),messages=localAIMessages('a'.repeat(300),state,Array.from({length:12},()=>({role:'user',content:'x'.repeat(500)})),c,1024);
  assert.equal(messages.length,4);assert.equal(messages[1].content.length,24);assert.equal(messages.at(-1).content.split('使用者問題：')[1].length,80);assert.match(messages.at(-1).content,/skeleton-summary/);assert.match(messages.at(-1).content,/reach-seen/);assert.doesNotMatch(messages.at(-1).content,/Hips|400,200,-100,900/);assert.equal(JSON.stringify(c),full);
  c.human.fresh=false;c.human.observation={code:'unavailable-or-stale',valid:false};assert.match(localAIMessages('怎麼樣',state,[],c,1024).at(-1).content,/"handsAboveHead":\[null,null\]/);
+});
+test('chat memory: 2K keeps the last round, 4K the last three, 16K six', () => {
+  const history = Array.from({ length: 12 }, (_, i) => ({ role: i % 2 ? 'assistant' : 'user', content: `第${i}句` }));
+  const past = size => localAIMessages('嗨', state, history, null, size).filter(m => m.role !== 'system').length - 1;
+  assert.equal(past(2048), 2); assert.equal(past(4096), 6); assert.equal(past(16384), 12);
 });

@@ -5,8 +5,11 @@ import * as THREE from 'three';
 import { LIMITS } from './coach-tools.js?v=0.14.2';
 
 // Fixed places (metres; x east, z south), so the map looks the same every time.
-const TREES = [[-6, -9], [7, -12], [-12, 4], [11, 6], [-4, 13], [15, -3], [-16, -14], [4, 18], [-19, 10], [18, 15], [0, -20], [20, -18]];
-const STONES = [[2.5, -4], [-3, 3.5], [5, 5], [-6, -2], [8, -6], [-9, 8], [3, 10], [-2, -12]];
+// Nothing stands right behind the coach as the camera first sees her (north of the mat):
+// that view stays open (behindClear). The 北 sign stands off to the side for the same reason.
+export const behindClear = (x, z) => !(z < 0 && Math.abs(x) < 3 + .35 * -z);
+export const TREES = [[-11, -9], [12, -12], [-12, 4], [11, 6], [-4, 13], [15, -3], [-16, -14], [4, 18], [-19, 10], [18, 15], [20, -18]];
+export const STONES = [[5, -3], [-3, 3.5], [5, 5], [-6, -2], [8, -6], [-9, 8], [3, 10], [-9, -13]];
 
 function signTexture(text) {
   const canvas = globalThis.document?.createElement('canvas');
@@ -41,7 +44,7 @@ export function createPlayWorld({ lowPower = false } = {}) {
   for (const [x, z] of STONES) { const s = new THREE.Mesh(stone, rock); s.position.set(x, .12, z); s.scale.set(1, .5, 1); s.castShadow = !lowPower; s.receiveShadow = true; world.add(s); }
   // Compass signs at the map's edge, facing the mat.
   const post = new THREE.CylinderGeometry(.06, .06, 1.6, 6), board = new THREE.PlaneGeometry(1.1, 1.1);
-  for (const [text, x, z] of [['北', 0, -LIMITS.mapHalfM], ['南', 0, LIMITS.mapHalfM], ['東', LIMITS.mapHalfM, 0], ['西', -LIMITS.mapHalfM, 0]]) {
+  for (const [text, x, z] of [['北', -14, -LIMITS.mapHalfM], ['南', 0, LIMITS.mapHalfM], ['東', LIMITS.mapHalfM, 0], ['西', -LIMITS.mapHalfM, 0]]) {
     const sign = new THREE.Group(); sign.name = `Yoga2Sign${text}`; sign.position.set(x, 0, z); sign.lookAt(0, 0, 0);
     const p = new THREE.Mesh(post, bark); p.position.y = .8;
     const map = signTexture(text);
