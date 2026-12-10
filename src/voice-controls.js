@@ -1,4 +1,4 @@
-import { COURSES, COURSE, LESSONS, lessonStart, courseFrame } from './course.js?v=0.12.3';
+import { COURSES, COURSE, LESSONS, lessonStart, courseFrame } from './course.js?v=0.12.4';
 
 // Every control used while practising can be said instead of tapped. Matching
 // is on the whole utterance after polite words are removed, so a sentence that
