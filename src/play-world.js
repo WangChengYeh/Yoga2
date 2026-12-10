@@ -2,7 +2,7 @@
 // shows, and the four compass signs (北 into the screen at first). Cheap on purpose: shared
 // geometries and materials, no textures but the four small sign labels.
 import * as THREE from 'three';
-import { LIMITS } from './coach-tools.js?v=0.14.1';
+import { LIMITS } from './coach-tools.js?v=0.14.2';
 
 // Fixed places (metres; x east, z south), so the map looks the same every time.
 const TREES = [[-6, -9], [7, -12], [-12, 4], [11, 6], [-4, 13], [15, -3], [-16, -14], [4, 18], [-19, 10], [18, 15], [0, -20], [20, -18]];
