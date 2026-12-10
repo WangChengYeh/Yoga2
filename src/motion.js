@@ -13,6 +13,3 @@ export function armAngleAt(time) {
   const amount = t < 6 ? ease(t / 6) : t < 10 ? 1 : 1 - ease((t - 10) / 6);
   return 0.12 + amount * (Math.PI - 0.36);
 }
-export function advance(time, delta, speed) {
-  return Math.min(DURATION, Math.max(0, time + Math.max(0, delta) * speed));
-}

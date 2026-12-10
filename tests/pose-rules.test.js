@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { observePose, FeedbackFilter, feedbackWindow, feedbackKey, REQUIRED_POINTS, isFreshResult } from '../src/pose-rules.js';
+import { observePose, feedbackWindow, feedbackKey, REQUIRED_POINTS, isFreshResult } from '../src/pose-rules.js';
 import { courseFrame } from '../src/course.js';
 
 function body() {
@@ -80,22 +80,6 @@ test('transitions, paused playback and course completion never judge a yoga move
   assert.equal(feedbackWindow(courseFrame(26)), 'side-right');
   assert.equal(feedbackWindow(courseFrame(38)), 'side-left');
   assert.notEqual(feedbackKey(courseFrame(8), true), feedbackKey(courseFrame(8), false));
-});
-test('stability filter: three agreeing samples over 450 ms; one bad frame clears old praise', () => {
-  const filter = new FeedbackFilter(), seen = check(up(), 8), key = 'reach-hold:true';
-  assert.equal(filter.update(seen, key, 0).code, 'stabilizing');
-  assert.equal(filter.update(seen, key, 230).code, 'stabilizing');
-  assert.equal(filter.update(seen, key, 460).code, 'reach-seen');
-  assert.equal(filter.update({ code:'uncertain', message:'uncertain', valid:false }, key, 500).code, 'uncertain');
-  assert.equal(filter.update(seen, key, 550).code, 'stabilizing');
-});
-test('filter resets at movement changes and long gaps; alternating detections do not chatter', () => {
-  const filter = new FeedbackFilter(), seen = check(up(),8), hint = check(body(),8);
-  for (let i = 0; i < 10; i++) assert.equal(filter.update(i%2 ? seen : hint,'reach',i*200).code,'stabilizing');
-  filter.reset(); filter.update(seen,'reach',0); filter.update(seen,'reach',230);
-  assert.equal(filter.update(seen,'reach',460).code,'reach-seen');
-  assert.equal(filter.update(seen,'side',600).code,'stabilizing');
-  assert.equal(filter.update(seen,'side',2000).code,'stabilizing');
 });
 
 test('course 2 holds: cactus, one hand at a time, and star each have their own camera hints', async () => {

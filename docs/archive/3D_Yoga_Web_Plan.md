@@ -2,7 +2,7 @@
 
 > 歷史規劃：以下里程碑編號屬舊版。v0.9.24 起以 [PRODUCT_ROADMAP.md](PRODUCT_ROADMAP.md) 的雙 Avatar M1–M5 為準；預設真人去背已由男性學員 Avatar 取代。
 
-更新：2026-11-21（台灣時間）。目前開發版本 v0.9.14；M1～M7 已實作，M8 前後端流程已實作但專用 App 安裝與匿名送出待驗收。測試通過與手機驗收分開追蹤，見 [TESTING](docs/TESTING.md)。
+更新：2026-11-21（台灣時間）。目前開發版本 v0.9.14；M1～M7 已實作，M8 前後端流程已實作但專用 App 安裝與匿名送出待驗收。測試通過與手機驗收分開追蹤，見 [TESTING](../TESTING.md)。
 
 ## 產品目標
 
@@ -46,7 +46,7 @@
 | v0.9.13 | 依真實包修正首次聲音啟用與收播通道，補相機管線診斷 | 301 項 Node 測試；保留 crash／相機根因未定的界線 |
 | v0.9.14 | 麥克風事件與回音計數、乾淨場景截圖 | 308 項 Node 測試；原生事件不等於音量量測 |
 
-每項對應測試見 [測試對照](docs/TESTING.md)，逐版改動見 [CHANGELOG](CHANGELOG.md)。早期動態構圖、教練半身裁切、手動啟用與 AI 預設關閉屬歷史行為，已由後續需求取代。
+每項對應測試見 [測試對照](../TESTING.md)，逐版改動見 [CHANGELOG](../../CHANGELOG.md)。早期動態構圖、教練半身裁切、手動啟用與 AI 預設關閉屬歷史行為，已由後續需求取代。
 
 ## 客製角色流程
 
@@ -60,17 +60,17 @@
 
 ## v0.9.21 效能排程
 
-已加入 3D（預設 30 FPS）、相機（20 FPS）、辨識（上限 3 FPS）與 LLM 完整回覆等待（8 秒）的獨立設定；忙碌自動降規、穩定逐級恢復，狀態附進除錯包。AI／相機重任務依序執行，3D 另限速。規則、限制與診斷欄位見 [排程與效能](docs/PERFORMANCE.md)。
+已加入 3D（預設 30 FPS）、相機（20 FPS）、辨識（上限 3 FPS）與 LLM 完整回覆等待（8 秒）的獨立設定；忙碌自動降規、穩定逐級恢復，狀態附進除錯包。AI／相機重任務依序執行，3D 另限速。規則、限制與診斷欄位見 [排程與效能](../PERFORMANCE.md)。
 
 原 v0.9.21 真人臉部校準延後，未標示完成。下一步以真實手機 ZIP 對照 FPS／推論耗時與 device lost；1K 三十分鐘穩定性尚待實測。
 
 ## v0.9.22 線上 task loading
 
-以主要 task 起訖及 CPU／GPU 分類估算負載，CPU 平行時間重疊累加、LLM 全歸 GPU、GPU task 重疊去重。網頁可看最近 1／5／15／30 分鐘的趨勢、FPS、主要任務與基準比較，再逐項調整 FPS；資料隨除錯包匯出。定義與限制見 [task 監測](docs/TASK_PERFORMANCE.md)。
+以主要 task 起訖及 CPU／GPU 分類估算負載，CPU 平行時間重疊累加、LLM 全歸 GPU、GPU task 重疊去重。網頁可看最近 1／5／15／30 分鐘的趨勢、FPS、主要任務與基準比較，再逐項調整 FPS；資料隨除錯包匯出。定義與限制見 [task 監測](../TASK_PERFORMANCE.md)。
 
 ## v0.9.23 GPU 完成通知
 
-GPU loading 改採收到完成通知為結束：3D fence、LLM queue checkpoints；提交／完成／延遲及未知／失敗／pending 進線上面板與 ZIP，不用 API 返回冒充 GPU 完成。CPU 平行累加維持原規則。詳見 [task 監測](docs/TASK_PERFORMANCE.md)。
+GPU loading 改採收到完成通知為結束：3D fence、LLM queue checkpoints；提交／完成／延遲及未知／失敗／pending 進線上面板與 ZIP，不用 API 返回冒充 GPU 完成。CPU 平行累加維持原規則。詳見 [task 監測](../TASK_PERFORMANCE.md)。
 
 ## 下一輪優先事項
 

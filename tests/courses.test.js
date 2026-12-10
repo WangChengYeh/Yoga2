@@ -2,9 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync } from 'node:fs';
 import { COURSES, ALL_LESSONS } from '../src/courses/index.js';
-import { ACTIONS } from '../src/courses/kit.js';
 import { classifyControl, AI_COMMANDS } from '../src/voice-controls.js';
-import { validGuidance } from '../src/ai-guidance.js';
 
 test('every lesson file in src/courses/lessons/ is listed, and every listed lesson has a file', () => {
   const files = readdirSync(new URL('../src/courses/lessons/', import.meta.url)).filter((f) => f.endsWith('.js')).map((f) => f.replace(/\.js$/, '')).sort();
@@ -17,12 +15,7 @@ test('each lesson: holds and spoken cues inside its length, in order, with a wor
     const times = lesson.guidance.map(([t]) => t);
     assert.equal(times[0], 0, lesson.id); assert.deepEqual([...times].sort((a, b) => a - b), times, lesson.id);
     assert.ok(times.at(-1) < lesson.duration, lesson.id);
-    for (const [time, text, check] of lesson.guidance) {
-      assert.ok(text.length <= 20, `${lesson.id}:${time} cue too long`);
-      assert.ok(check.need instanceof RegExp && check.allow.every((a) => ACTIONS[a]), `${lesson.id}:${time}`);
-      // An AI rewrite that says what the cue needs is looked up for this exact cue.
-      assert.equal(validGuidance('隨便說說好嗎', { key: `${lesson.id}:${time}` }), null);
-    }
+    for (const [time, text] of lesson.guidance) assert.ok(text.length <= 20, `${lesson.id}:${time} cue too long`);
     for (const t of [0, lesson.duration / 2, lesson.duration]) {
       const m = lesson.motion(t);
       for (const v of [m.armAngle, m.lean, m.depth, m.legSpread, m.left.arm, m.right.forearm]) assert.ok(Number.isFinite(v), `${lesson.id} motion at ${t}`);

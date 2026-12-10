@@ -11,6 +11,8 @@
 - 移除舊的 WebLLM／Qwen 路徑（瀏覽器只用 Gemma 4，App 用原生 AI）；記憶體報告拿掉用 Qwen 架構算的 KV 估計。Mac App 不再設定模型大小。
 - 移除用不到的相機去背：16 MB 的 selfie_multiclass 模型不再下載、不再放進 App；拿掉去背、遮罩、影格複製的程式與測試，相機只跑骨架。`test:portrait` 改成 `test:pose-photo`，只留真實照片跑骨架那兩項。
 - 清掉舊雙人版面（`paired`）、三支沒人用的 QA 腳本、效能面板的學員／去背項目、沒用到的 CSS；修好 `docs/logs/VALIDATION.md` 的壞連結。
+- 拿掉早就不用的「AI 改寫課程口令」（v0.9.29 起口令直接用本機語音唸）：刪 `ai-guidance.js`、`local-ai` 的 `guide()`；課程口令只要寫 `[秒, 口令]`，不用再寫每句的 `need`／`allow`／`ban` 檢查。
+- 拿掉被取代的 `AdaptiveWorkload`、`FeedbackFilter`、`enableAvatarShadows`、`motion.advance`；`docs/APPS.md` 補上 `android-perf.mjs` 用法；姿勢評估 QA 頁標題跟著版號；修好 `docs/archive/` 的 9 個壞連結。
 - 發布流程：版號改動走 PR（`scripts/release.sh X.Y.Z --bump`），合併後 `--publish` 只推標籤，不再直接推 main。
 - 3D 場景建立與教練載入從 app.js 拆到 practice-scene.js（有測試）。
 - 相機在停留時看什麼也搬進動作檔（`observe`）；基本課程二的三個動作第一次有自己的相機提示：仙人掌手臂看手肘高度和前臂朝上、左右單手上舉看是不是舉對那隻手、星星式看雙腳打開和雙臂斜上舉。
