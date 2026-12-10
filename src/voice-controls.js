@@ -1,3 +1,4 @@
+import { COACH_BACKGROUND } from './coach-background.js?v=0.14.2';
 import { COURSES, COURSE, LESSONS, lessonStart, courseFrame } from './course.js?v=0.14.2';
 
 // Every control used while practising can be said instead of tapped. Matching
@@ -154,7 +155,7 @@ const SHOTS = [['太快了', '慢一點'], ['我想喝水', '暫停'], ['再做�
 // before doing what the AI picked.
 export function aiCommandMessages(text) {
   return [
-    { role: 'system', content: `判斷使用者是不是要操作瑜伽 app。是的話，從清單選一個指令原文輸出；不是（聊天、提問、說身體感受）就輸出「無」。只輸出指令原文或「無」。\n清單：\n${AI_COMMANDS.map(([, phrase, meaning]) => `${phrase}：${meaning}`).join('\n')}` },
+    { role: 'system', content: `${COACH_BACKGROUND}\n判斷使用者是不是要操作瑜伽 app。是的話，從清單選一個指令原文輸出；不是（聊天、提問、說身體感受）就輸出「無」。只輸出指令原文或「無」。\n清單：\n${AI_COMMANDS.map(([, phrase, meaning]) => `${phrase}：${meaning}`).join('\n')}` },
     ...SHOTS.flatMap(([said, answer]) => [{ role: 'user', content: said }, { role: 'assistant', content: answer }]),
     { role: 'user', content: String(text).slice(0, 60) },
   ];
