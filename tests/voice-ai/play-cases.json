@@ -1,0 +1,140 @@
+{
+ "about": "娛樂模式 sentences (run-voice-ai-qa.mjs --play). setup.play: the coach starts on the mat in 娛樂模式. expect: what the coach does (coach-tools.js describeTool, steps joined by ；), a list when several answers are right, or null for chat. The fixed phrases take the simple ones first; the AI gets the rest.",
+ "cases": [
+  {
+   "text": "向左轉九十度",
+   "expect": "向我的左邊轉 90 度",
+   "setup": {
+    "play": true
+   }
+  },
+  {
+   "text": "往前走兩公尺",
+   "expect": "向前走 2 公尺",
+   "setup": {
+    "play": true
+   }
+  },
+  {
+   "text": "跳三下",
+   "expect": "跳 3 下",
+   "setup": {
+    "play": true
+   }
+  },
+  {
+   "text": "向前走一公尺然後向右轉四十五度",
+   "expect": "向前走 1 公尺；向我的右邊轉 45 度",
+   "setup": {
+    "play": true
+   }
+  },
+  {
+   "text": "你可以往東邊走個三公尺嗎",
+   "expect": "向東走 3 公尺",
+   "setup": {
+    "play": true
+   }
+  },
+  {
+   "text": "把背轉向我這邊",
+   "expect": [
+    "向我的左邊轉 180 度",
+    "向我的右邊轉 180 度",
+    "面向北"
+   ],
+   "setup": {
+    "play": true
+   }
+  },
+  {
+   "text": "轉過去背對我",
+   "expect": "面向北",
+   "setup": {
+    "play": true
+   }
+  },
+  {
+   "text": "往你的右手邊走五十公分",
+   "expect": "向我的右邊走 50 公分",
+   "setup": {
+    "play": true
+   }
+  },
+  {
+   "text": "朝我這邊走過來一點",
+   "expect": [
+    "向南走 1 公尺",
+    "向南走 100 公分",
+    "向南走 60 公分",
+    "向南走 50 公分"
+   ],
+   "setup": {
+    "play": true
+   }
+  },
+  {
+   "text": "原地繞一圈給我看",
+   "expect": [
+    "向我的右邊轉 360 度",
+    "向我的左邊轉 360 度"
+   ],
+   "setup": {
+    "play": true
+   }
+  },
+  {
+   "text": "來段舞蹈吧",
+   "expect": [
+    "跳 5 秒輕快的舞",
+    "跳 8 秒輕快的舞",
+    "跳 10 秒輕快的舞",
+    "跳 15 秒輕快的舞",
+    "跳 20 秒輕快的舞",
+    "跳 5 秒揮手臂的舞",
+    "跳 8 秒揮手臂的舞",
+    "跳 10 秒揮手臂的舞",
+    "跳 15 秒揮手臂的舞",
+    "跳 20 秒揮手臂的舞",
+    "跳 5 秒轉圈的舞",
+    "跳 8 秒轉圈的舞",
+    "跳 10 秒轉圈的舞",
+    "跳 15 秒轉圈的舞",
+    "跳 20 秒轉圈的舞"
+   ],
+   "setup": {
+    "play": true
+   }
+  },
+  {
+   "text": "可以回到墊子上了",
+   "expect": "走回瑜伽墊",
+   "setup": {
+    "play": true
+   }
+  },
+  {
+   "text": "往北走兩百公分再跳一下",
+   "expect": [
+    "向北走 2 公尺；跳 1 下"
+   ],
+   "setup": {
+    "play": true
+   }
+  },
+  {
+   "text": "你今天心情好嗎",
+   "expect": null,
+   "setup": {
+    "play": true
+   }
+  },
+  {
+   "text": "這個動作要注意什麼",
+   "expect": null,
+   "setup": {
+    "play": true
+   }
+  }
+ ]
+}

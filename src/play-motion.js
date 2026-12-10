@@ -1,0 +1,123 @@
+// 娛樂模式: where the coach is on the map and how her body moves, frame by frame.
+// No three.js here: update(dt) returns the stage position/heading and a pose for rig.js
+// (motion = {armAngle, left, right, lean, depth, legSwing, bounce}).
+//
+// Map: x to the east, z to the south (towards the first camera), metres; the mat is at 0,0.
+// heading 0 = facing south (the camera); the coach's left is then the east (+x).
+// Turning left raises the heading; forward = (sin heading, cos heading).
+import { LIMITS } from './coach-tools.js?v=0.13.2';
+
+export const SPEED = Object.freeze({ walk: .9, turn: Math.PI, stride: .6, jump: .7 });
+const COMPASS = Object.freeze({ south: 0, east: Math.PI / 2, north: Math.PI, west: -Math.PI / 2 });
+const TAU = Math.PI * 2;
+const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+const clampMap = v => Math.max(-LIMITS.mapHalfM, Math.min(LIMITS.mapHalfM, v));
+const REST = Object.freeze({ armAngle: .12, lean: 0, depth: 0 });
+
+export function createPlayCoach() {
+  const me = { x: 0, z: 0, heading: 0, y: 0, queue: [], current: null, gait: 0, clock: 0 };
+
+  // Tool calls (coach-tools.js checkTool) → small actions on the queue.
+  function plan(step) {
+    const a = step.arguments || {};
+    switch (step.name) {
+      case 'walk': {
+        const cm = a.distance_cm / 100;
+        if (a.direction === 'forward') return [{ type: 'walk', metres: cm }];
+        if (a.direction === 'backward') return [{ type: 'walk', metres: cm, back: true }];
+        if (a.direction === 'left' || a.direction === 'right') return [{ type: 'turn', by: (a.direction === 'left' ? 1 : -1) * Math.PI / 2 }, { type: 'walk', metres: cm }];
+        return [{ type: 'turn', to: COMPASS[a.direction] }, { type: 'walk', metres: cm }];
+      }
+      case 'turn': return [{ type: 'turn', by: (a.direction === 'left' ? 1 : -1) * a.degrees * Math.PI / 180 }];
+      case 'face': return [{ type: 'turn', to: COMPASS[a.direction] }];
+      case 'jump': return [{ type: 'jump', times: a.times }];
+      case 'dance': return [{ type: 'dance', style: a.style, seconds: a.seconds }];
+      case 'back_to_mat': return [{ type: 'home' }];
+      default: return [];
+    }
+  }
+
+  // Starts an action: turns get their target angle, walks their end point (kept on the map).
+  function begin(action) {
+    if (action.type === 'turn') {
+      const target = action.to != null ? me.heading + wrap(action.to - me.heading) : me.heading + action.by;
+      return { ...action, from: me.heading, target, t: 0, duration: Math.abs(target - me.heading) / SPEED.turn };
+    }
+    if (action.type === 'walk') {
+      const dir = action.back ? -1 : 1;
+      const tx = clampMap(me.x + dir * Math.sin(me.heading) * action.metres), tz = clampMap(me.z + dir * Math.cos(me.heading) * action.metres);
+      const metres = Math.hypot(tx - me.x, tz - me.z);
+      return { ...action, fromX: me.x, fromZ: me.z, tx, tz, t: 0, duration: metres / SPEED.walk };
+    }
+    if (action.type === 'home') {
+      // Face the mat, walk there, then face the camera again.
+      const metres = Math.hypot(me.x, me.z);
+      const steps = metres > .05 ? [{ type: 'turn', to: Math.atan2(-me.x, -me.z) }, { type: 'walk', metres }] : [];
+      me.queue.unshift(...steps, { type: 'turn', to: 0 });
+      return null;
+    }
+    if (action.type === 'jump') return { ...action, t: 0, duration: action.times * SPEED.jump };
+    if (action.type === 'dance') return { ...action, t: 0, duration: action.seconds, startHeading: me.heading };
+    return null;
+  }
+
+  function motionFor(action, dt) {
+    if (!action) return { ...REST };
+    const p = action.duration > 0 ? Math.min(1, action.t / action.duration) : 1;
+    if (action.type === 'turn') {
+      me.heading = action.from + (action.target - action.from) * p;
+      me.gait += dt * 8; // small steps on the spot while turning
+      const s = Math.sin(me.gait) * .12;
+      return { ...REST, legSwing: { left: s, right: -s } };
+    }
+    if (action.type === 'walk') {
+      me.x = action.fromX + (action.tx - action.fromX) * p; me.z = action.fromZ + (action.tz - action.fromZ) * p;
+      // One leg swing per stride: the feet keep pace with the ground.
+      me.gait += dt * SPEED.walk / SPEED.stride * Math.PI * (action.back ? -1 : 1);
+      const s = Math.sin(me.gait);
+      return { armAngle: .14, lean: 0, depth: 0, left: { arm: .14, forearm: .2, depth: -.35 * s }, right: { arm: .14, forearm: .2, depth: .35 * s },
+        legSwing: { left: .38 * s, right: -.38 * s }, bounce: .02 * Math.abs(Math.cos(me.gait)) };
+    }
+    if (action.type === 'jump') {
+      const k = (action.t % SPEED.jump) / SPEED.jump;
+      me.y = Math.max(0, Math.sin(Math.PI * k)) * .32;
+      const arms = .3 + 2.2 * Math.sin(Math.PI * k);
+      return { armAngle: arms, lean: 0, depth: 0, legSwing: { left: .12 * Math.sin(Math.PI * k), right: .12 * Math.sin(Math.PI * k) } };
+    }
+    if (action.type === 'dance') {
+      const t = action.t, beat = Math.sin(TAU * 1.6 * t), half = Math.sin(TAU * .8 * t);
+      if (action.style === 'spin') me.heading = action.startHeading + t * Math.PI;
+      me.y = 0;
+      if (action.style === 'arms') return { armAngle: 2.5, lean: .12 * half, depth: 0, left: { arm: 2.5 + .45 * beat, forearm: 2.8 + .35 * beat }, right: { arm: 2.5 - .45 * beat, forearm: 2.8 - .35 * beat }, bounce: .03 * Math.abs(beat) };
+      return { armAngle: 1, lean: .18 * half, depth: 0, left: { arm: 1.3 + .9 * beat, forearm: 1.6 + 1 * beat, depth: .2 }, right: { arm: 1.3 - .9 * beat, forearm: 1.6 - 1 * beat, depth: .2 },
+        legSwing: { left: .18 * Math.max(0, beat), right: .18 * Math.max(0, -beat) }, bounce: .04 * Math.abs(beat) };
+    }
+    return { ...REST };
+  }
+
+  return {
+    get state() { return { x: me.x, z: me.z, heading: wrap(me.heading), y: me.y, busy: Boolean(me.current || me.queue.length), doing: me.current?.type || null }; },
+    /** Adds checked tool calls; stop clears everything first. */
+    run(steps) {
+      for (const step of steps) {
+        if (step.name === 'stop') { me.queue = []; me.current = null; me.y = 0; continue; }
+        me.queue.push(...plan(step));
+      }
+    },
+    /** Back on the mat at once, facing the camera (leaving 娛樂模式). */
+    reset() { Object.assign(me, { x: 0, z: 0, heading: 0, y: 0, queue: [], current: null, gait: 0 }); },
+    /** Advances dt seconds; returns the pose for rig.js. */
+    update(dt) {
+      let left = Math.max(0, Math.min(.25, dt)), motion = null;
+      do {
+        while (!me.current && me.queue.length) me.current = begin(me.queue.shift());
+        if (!me.current) { me.y = 0; return motion || { ...REST }; }
+        const used = Math.min(left, Math.max(0, me.current.duration - me.current.t));
+        me.current.t += used; left -= used;
+        motion = motionFor(me.current, used || dt);
+        if (me.current.t >= me.current.duration) { if (me.current.type === 'turn') me.heading = me.current.target; me.current = null; me.y = 0; }
+      } while (left > 1e-6 && (me.current || me.queue.length));
+      return motion;
+    },
+  };
+}

@@ -164,3 +164,7 @@ body.practice-fullscreen .studio:has(.camera-debug-visible:not([hidden])):not(:h
 .pose-digit span[data-level=good]{color:#1d6b45}.pose-digit span[data-level=mid]{color:#9a6a12}.pose-digit span[data-level=low]{color:#b03a2e}
 body.practice-fullscreen .pose-digits{top:max(12px,env(safe-area-inset-top))}
 @media(max-width:760px){.pose-digit{min-width:52px}.pose-digit span{font-size:44px}}
+/* 娛樂模式: the coach walks the map; the course score is not shown. */
+html[data-play-mode="on"] .pose-digits{display:none}
+#play-mode[aria-pressed="true"]{background:#2f5d4a;color:#fff}
+.practice-settings-content>.menu-toggle{flex:0 0 100%;display:flex;gap:8px;align-items:center;font-size:14px;color:#2f4a3f}

@@ -15,12 +15,15 @@ import { readFile, mkdir, writeFile, stat } from 'node:fs/promises';
 import { createReadStream, existsSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { basename, extname, join, resolve } from 'node:path';
+import { systemTool, SYSTEM_BRIDGE } from './voice-harness.mjs';
 const argv = process.argv.slice(2), arg = (name, fallback) => { const i = argv.indexOf(name); return i >= 0 ? argv[i + 1] : fallback; };
 const chromePath = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.wasm': 'application/wasm', '.glb': 'model/gltf-binary', '.json': 'application/json', '.css': 'text/css', '.task': 'application/octet-stream' };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const models = arg('--models', 'web').split(','), root = arg('--out', 'test-results/voice-ai');
-const { cases: all } = JSON.parse(await readFile('tests/voice-ai/cases.json', 'utf8'));
+// --play: the 娛樂模式 sentences (tests/voice-ai/play-cases.json): the AI turns them into the coach's tools.
+const casesFile = process.argv.includes('--play') ? 'tests/voice-ai/play-cases.json' : 'tests/voice-ai/cases.json';
+const { cases: all } = JSON.parse(await readFile(casesFile, 'utf8'));
 const only = arg('--only') ? Number(arg('--only')) : null, cases = only ? all.slice(0, only) : all;
 
 const webFile = JSON.parse(await readFile('src/llm-models.json', 'utf8')).web[0].file;
@@ -28,27 +31,6 @@ const modelFile = !models.includes('web') || argv.includes('--download') ? null 
 if (modelFile && !existsSync(modelFile)) { console.error(`No model file ${modelFile}: put it there, pass --model-file, or --download.`); process.exit(2); }
 const localModels = modelFile ? [{ file: basename(modelFile), url: `./local-models/${encodeURIComponent(basename(modelFile))}` }] : [];
 if (models.includes('web')) console.log(modelFile ? `Model from the local file ${modelFile}` : 'Model downloaded (--download)');
-
-// The system AI: a helper process that answers one JSON line at a time (scripts/system-llm-tool.swift).
-async function systemTool() {
-  const exe = resolve('.cache/system-llm-tool');
-  await mkdir('.cache', { recursive: true });
-  await new Promise((done, fail) => spawn('swiftc', ['-parse-as-library', '-o', exe, 'mac/Yoga2/SystemLLM.swift', 'scripts/system-llm-tool.swift'], { stdio: 'inherit' })
-    .on('exit', code => code ? fail(new Error(`swiftc exit ${code}`)) : done()));
-  const child = spawn(exe, [], { stdio: ['pipe', 'pipe', 'inherit'] }), queue = [];
-  let buffer = '';
-  child.stdout.on('data', chunk => { buffer += chunk; let i; while ((i = buffer.indexOf('\n')) >= 0) { const line = buffer.slice(0, i); buffer = buffer.slice(i + 1); queue.shift()?.(JSON.parse(line)); } });
-  const ask = request => new Promise(done => { queue.push(done); child.stdin.write(JSON.stringify(request) + '\n'); });
-  return { ask, stop: () => child.kill() };
-}
-// The apps' bridge, with generate() going to the helper through a Chrome binding.
-const SYSTEM_BRIDGE = status => `(() => { const waiting = new Map(); let next = 0;
-  window.__systemReply = (id, answer) => { const w = waiting.get(id); waiting.delete(id); if (!w) return; answer.error ? w.reject({ code: 'GENERATE_FAILED', message: answer.error }) : w.resolve({ text: answer.text }); };
-  window.__yoga2NativeLLM = {
-    probe: async () => ({ soc: '', ramMB: 16000, freeBytes: 0, present: [], failed: [], remembered: null, backends: [], system: ${JSON.stringify(status)} }),
-    load: async ({ contextWindow, candidates }) => { const c = candidates.find(x => x.backend === 'system'); if (!c) throw { code: 'LOAD_FAILED', message: 'no system candidate' }; return { file: 'system', backend: 'system', contextWindow }; },
-    generate: request => new Promise((resolve, reject) => { const id = ++next; waiting.set(id, { resolve, reject }); window.__systemAsk(JSON.stringify({ id, messages: request.messages, maxTokens: request.maxTokens, temperature: request.temperature })); }),
-    cancel() {} }; })();`;
 
 const server = createServer(async (req, res) => {
   const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
@@ -81,6 +63,8 @@ const RESET = setup => `(async () => { const $ = id => document.getElementById(i
   if (Boolean(s.camera) !== cameraOn()) { $('camera-toggle').click(); for (let i = 0; i < 40 && Boolean(s.camera) !== cameraOn(); i++) await wait(250); }
   if (s.lesson === 2) { document.querySelectorAll('#lesson-list button')[1]?.click(); await wait(150); if ($('play-label').textContent === '暫停課程') $('play').click(); }
   if (s.playing) $('play').click();
+  // 娛樂模式 cases start with the coach on the mat in that mode; every other case outside it.
+  const tools = window.__yoga2Tools; tools?.call('set_play_mode', { on: false }); if (s.play) tools?.call('set_play_mode', { on: true });
   await wait(300); $('voice-transcript').textContent = ''; $('voice-reply').textContent = ''; return true; })()`;
 
 async function runModel(size) {
@@ -91,7 +75,7 @@ async function runModel(size) {
   const chrome = spawn(chromePath, ['--headless=new', `--user-data-dir=${resolve('.cache/voice-ai-chrome')}`, '--enable-unsafe-webgpu', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream',
     '--autoplay-policy=no-user-gesture-required', '--window-size=1280,900', `--remote-debugging-port=${debug}`, 'about:blank'], { stdio: 'ignore' });
   try {
-    let tabs = []; for (let i = 0; i < 80 && !tabs.length; i++) { try { tabs = (await (await fetch(`http://127.0.0.1:${debug}/json`)).json()).filter(t => t.type === 'page'); } catch { /* starting */ } await sleep(250); }
+    let tabs = []; for (let i = 0; i < 240 && !tabs.length; i++) { try { tabs = (await (await fetch(`http://127.0.0.1:${debug}/json`)).json()).filter(t => t.type === 'page' && !t.url.startsWith('chrome://')); } catch { /* starting */ } await sleep(250); }
     const ws = new WebSocket(tabs[0].webSocketDebuggerUrl); await new Promise(r => ws.onopen = r);
     let id = 0; const waiting = new Map(), errors = [];
     ws.onmessage = e => { const m = JSON.parse(e.data);
@@ -120,9 +104,11 @@ async function runModel(size) {
       if (!c.last) for (let i = 0; i < 20; i++) { await sleep(250); const st = await value(READ_STATE); if (st) after = st; if (matches(after)) break; }
       const ran = (after?.transcript || '').split(' → ')[1] || null;
       const navigated = c.last ? await value('location.search') : null;
-      const decided = c.last ? (navigated?.includes('course=basic2') ? c.expect : null) : ran;
+      // expect may list several right answers (「轉過去背對我」: turning left or right 180).
+      const expected = Array.isArray(c.expect) ? (c.expect.includes(ran) ? ran : c.expect[0]) : c.expect;
+      const decided = c.last ? (navigated?.includes('course=basic2') ? expected : null) : ran;
       const stateOk = Object.entries(c.state || {}).every(([k, v]) => after?.[k] === v);
-      rows.push({ text: c.text, expect: c.expect, ran: decided, ok: decided === c.expect && stateOk, stateOk, wrongAction: Boolean(decided && decided !== c.expect), reply: after?.reply?.slice(0, 80) || null, ms: Date.now() - t0,
+      rows.push({ text: c.text, expect: c.expect, ran: decided, ok: decided === expected && stateOk, stateOk, wrongAction: Boolean(decided && decided !== expected), reply: after?.reply?.slice(0, 80) || null, ms: Date.now() - t0,
         state: after && Object.fromEntries(Object.keys(c.state || {}).map(k => [k, after[k]])) });
       console.log(`  ${size} ${rows.at(-1).ok ? 'ok ' : 'BAD'} ${c.text} → ${decided ?? '(answer)'}${stateOk ? '' : ' state ' + JSON.stringify(rows.at(-1).state)}`);
     }
@@ -141,7 +127,7 @@ for (const size of models) {
   try {
     const r = await runModel(size);
     lines.push(`| ${size} | ${r.right}/${r.cases} | ${r.wrongActions} | ${r.missed} | ${(r.medianMs / 1000).toFixed(1)} s | ${r.loadSeconds} s |`);
-    details.push('', `## ${size}`, '', '| Sentence | Expected | AI ran | OK |', '|---|---|---|---|', ...r.rows.map(x => `| ${x.text} | ${x.expect ?? '(answer)'} | ${x.ran ?? '(answer)'} | ${x.ok ? '✓' : x.wrongAction ? '✗ wrong' : '✗'} |`));
+    details.push('', `## ${size}`, '', '| Sentence | Expected | AI ran | OK |', '|---|---|---|---|', ...r.rows.map(x => `| ${x.text} | ${x.expect == null ? '(answer)' : [x.expect].flat().join(' / ')} | ${x.ran ?? '(answer)'} | ${x.ok ? '✓' : x.wrongAction ? '✗ wrong' : '✗'} |`));
     if (r.errors.length) details.push('', 'Page errors:', ...r.errors.map(e => `- ${e}`));
   } catch (error) { lines.push(`| ${size} | failed: ${error.message} | | | | |`); }
 }

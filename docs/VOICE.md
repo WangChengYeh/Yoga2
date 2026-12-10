@@ -38,3 +38,35 @@
 只靠 AI 時，18 句只對 6～10 句，還會做錯事（「速度正常就好」→ 慢一點、「太快了」→ 快一點）。所以常見說法用固定規則，AI 只補剩下的，而且先問再做。
 
 不交給 AI：超過 40 字的話、單獨一個「對」。換課程、回報問題、選檔案、刪除等仍需要原文或點按。
+
+## 娛樂模式：叫教練走路、轉身、跳舞
+
+右上「娛樂模式」按鈕，或說「打開娛樂模式」，或做完一節課（⋯ 選單「做完一節自動進入娛樂模式並跳舞」，預設開），教練就離開瑜伽墊，在草地地圖上走動；說「離開娛樂模式」或再按一次按鈕，教練回到墊子、課程照舊。只有在娛樂模式裡，說話才會移動教練；練習時的 AI 和指令不變。
+
+教練能做的事是一組工具（`src/coach-tools.js`，MCP 的格式：`name`、`description`、`inputSchema`）：
+
+| 工具 | 參數 | 範圍 |
+|---|---|---|
+| `walk` | `direction`：forward／backward／left／right（教練自己的方向），north／south／east／west（地圖方向）；`distance_cm` | 10～2000 公分 |
+| `turn` | `direction`：left／right；`degrees` | 5～1080 度 |
+| `face` | `direction`：north／south／east／west | |
+| `jump` | `times` | 1～10 |
+| `dance` | `style`：happy／arms／spin；`seconds` | 2～30 秒 |
+| `camera` | `action`：closer／farther（每次約三成）、front／side／back（從教練的正面、側面、背面看） | 1.2～14 公尺 |
+| `back_to_mat`、`stop` | 無 | |
+| `set_play_mode` | `on` | 只在 `window.__yoga2Tools` |
+
+一句話怎麼變成動作：
+
+1. 固定說法先接（不用 AI）：「向左轉九十度」「往前走兩公尺」「向東走三步」（一步算 60 公分）「轉半圈」「跳三下」「跳舞」「回到瑜伽墊」「停下來」，鏡頭「靠我近一點」「再近一點」「拉遠一點」「從側面看」，用「然後／再」接起來最多三步。中文數字（九十、一百二十、兩）和阿拉伯數字都可以，沒說距離算 1 公尺、沒說角度算 90 度。
+2. 其他說法交給 AI：AI 回一行指令（`walk east 300; jump 2`，最多三步、32 個 token、溫度 0），程式檢查每個參數、超出範圍就夾回去；看不懂或回「無」就當聊天。
+3. 教練照順序做：走路時兩腳交替擺動、步伐和速度配合（每秒 0.9 公尺），轉身每秒 180 度，跳一下 0.7 秒；地圖邊界外走不出去。
+
+方向：教練一開始面向鏡頭，所以「教練的左邊」是畫面的右邊；「北」在畫面裡面，地圖四邊有「北南東西」的牌子。
+
+頁面上的其他 AI 也可以用同一組工具：`window.__yoga2Tools.list()` 列出工具（娛樂模式關著時只有 `set_play_mode`，打開後才有教練的工具），`window.__yoga2Tools.call('walk', {direction: 'east', distance_cm: 300})` 執行，`window.__yoga2Tools.state` 是教練的位置（公尺）和朝向。
+
+測試：
+
+- `node scripts/run-voice-ai-qa.mjs --play --models system,web`：句子在 `tests/voice-ai/play-cases.json`，看 AI 換成的指令對不對。
+- `node scripts/run-e2e-video.mjs`：從聲音到動作一次跑完並錄成 mp4（`test-results/e2e/yoga2-e2e.mp4`）。Mac 用 `say` 唸出句子，Mac 的語音辨識（SpeechAnalyzer，免授權、在本機）聽成文字，再交給 App 的語音框；AI 是 Apple 內建 AI。先做完整節瑜伽（中間說兩句調速度），課程結束自動進入娛樂模式跳舞，再說走路、轉身、鏡頭、跳舞、回墊子、離開。每一步檢查教練最後的位置、朝向、鏡頭距離，結果在 `result.json`、`SUMMARY.md`。
