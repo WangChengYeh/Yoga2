@@ -80,11 +80,40 @@ App 現在用哪一種麥克風：Android 在頁面上 `Yoga2SpeechNative.microp
 
 結論：回音消除沒有讓人的聲音變得聽不清楚，但教練的聲音還是有一部分漏進來，變成走樣的字；文字過濾認不出來，AI 又把它判成指令。
 
-### 還能怎麼做
+### 研究：中國版手機要怎麼消回音（2026-12-11，OnePlus PJZ110）
 
-- **加強回音消除**：讓手機整個進入通話狀態（`AudioManager.MODE_IN_COMMUNICATION`），跟講電話時一樣，通常比只用通話麥克風強。教練的音量和聲音走向可能會變，要實測。
-- **教練說話時不聽**：教練說話時只接「暫停」「停」這種短指令，其他話不交給 AI。回音就不會觸發指令；代價是教練說話時，人說的其他話會被忽略。
-- 兩個可以一起做：先加強回音消除，不夠再加「說話時不聽」。
+中國版 ROM 沒有 Google 辨識，App 自己錄音、自己辨識，所以錄音怎麼開完全由 App 決定。Android 的回音消除掛在「通話」這條路上：規格要求 `VOICE_COMMUNICATION` 錄音要有回音消除，但它拿來當參考的喇叭訊號、開多強，各家 ROM 不同，要實測。把五種設定做成可以切換的測試版（分支 `exp/echo-setups`，`Yoga2SpeechNative.echoSetup(...)`，不發布），每種都讓手機喇叭念 3 句教練的話，看麥克風聽到什麼：
+
+| | 麥克風 | 手機狀態 | 教練的聲音 | 3 句裡聽到幾句 | 誤觸指令 |
+|---|---|---|---|---|---|
+| 1 | 語音辨識（最早的做法） | 一般 | 媒體 | 3 句，幾乎一字不差 | 3 次（一倍速、繼續、繼續） |
+| 2 | 通話 + `AcousticEchoCanceler`（現在 main） | 一般 | 媒體 | 3 句，字走樣（「好繼劇概練雙手…」） | 2 次 |
+| 3 | 通話 + `AcousticEchoCanceler` | **通話狀態**（`MODE_IN_COMMUNICATION`，`setCommunicationDevice` 選喇叭） | 媒體 | **0 句** | 0 次 |
+| 4 | 同 3 | 通話狀態 | 當成通話聲音（`USAGE_VOICE_COMMUNICATION`） | 0 句 | 0 次 |
+| 5 | 同 2 | 一般 | 當成通話聲音 | 0 句 | 0 次 |
+
+- 第 3 種：教練的聲音照舊走媒體音量、從喇叭出來（`dumpsys` 確認是 `AUDIO_DEVICE_OUT_SPEAKER`），麥克風完全沒聽到教練。
+- 第 4、5 種：教練改走通話音量。這支手機喇叭的通話音量是 2/9，教練可能變得很小聲；「沒聽到」可能只是太小聲，不能算回音消除的功勞。所以選第 3 種。
+
+外面的聲音還聽不聽得到（Mac 喇叭放「慢一點」，再趁教練說話時放「暫停」，當成人聲）：
+
+| | 單獨說「慢一點」 | 教練說話時說「暫停」 |
+|---|---|---|
+| 第 2 種 | 聽到（「次意點」） | 只聽到教練的回音，還誤觸「慢一點」 |
+| 第 3 種 | 聽到（「那一點」） | 聽到外面的聲音（「正體」），教練的話一個字都沒有 |
+
+Mac 的合成語音、音量又小，兩種設定都聽錯字，這是聲音來源的問題；真人說話在第 2 種是聽對的（見上面實測）。**第 3 種還沒有真人試過。**
+
+通話狀態的代價（要一起處理）：
+
+- 音量鍵在通話狀態下調的是通話音量，不是教練的音量；要試 `setVolumeControlStream`，不行就在畫面上給音量。
+- 其他 App 的音樂會被當成通話處理（變小、音質變差）；藍牙耳機會切到通話音質。
+- 只在聽的時候進通話狀態，停止聆聽、切到背景、關 App 時一定要退回一般狀態（`clearCommunicationDevice`、`MODE_NORMAL`）。
+- 各家 ROM 不同：小米、vivo、華為要各自實測；`Yoga2SpeechNative.microphone()` 和自測的「手機聽不到自己的喇叭」就是用來驗這個。
+
+回音消除不夠的手機，再加**教練說話時不聽**：只接「暫停」「停」這種短指令，其他話不交給 AI。
+
+參考：[Android 音訊前處理規格（VOICE_COMMUNICATION 要有回音消除）](https://source.android.com/docs/core/audio/implement-pre-processing)、[AcousticEchoCanceler 沒有作用的討論（要 MODE_IN_COMMUNICATION，各機型不一）](https://kiwix.lema.org/stackoverflow.com_en_all_2023-11/questions/34676339/android-acousticechocanceler-not-working)、[Deepgram：先用手機自己的回音消除，太強會吃掉人聲](https://developers.deepgram.com/guides/deep-dives/audio-preprocessing-barge-in)。
 
 ### 自測
 
