@@ -1,4 +1,4 @@
-import { contextPreference, contextLabel } from './ai-context-settings.js?v=0.14.2';
+import { contextPreference, contextLabel, DEFAULT_CONTEXT_WINDOW } from './ai-context-settings.js?v=0.14.2';
 import { APP_VERSION } from './release.js?v=0.14.2';
 import { HintSpeechRouter, hintSpeechPreferences } from './hint-speech.js?v=0.14.2';
 import { LocalCoachAI, clearWebFailures } from './local-ai.js?v=0.14.2';
@@ -16,7 +16,7 @@ export function aiControlMode(source=globalThis){
 }
 export function setupVoicePanel({ getState, dispatch, getPose, getHint=()=>null,getBudget=()=>({optionalLLM:true,cooldownScale:1}),publishHint=()=>false, getContext=()=>null, scheduler=null, onGPUCompletion=()=>{}, responseDeadlineMs=8000, onMemoryEvent=()=>{}, createAI=options=>new LocalCoachAI(options), onMediaState=()=>{},onRuntime=()=>{}, play=null }) {
   const $=(id)=>document.getElementById(id);
-  const preference=contextPreference();$('ai-context-window').value=String(preference.value);
+  const preference=contextPreference();for(const option of $('ai-context-window').options||[])if(Number(option.value)===DEFAULT_CONTEXT_WINDOW)option.textContent+=' · 預設';$('ai-context-window').value=String(preference.value);
   $('ai-context-status').textContent=`已選擇 ${contextLabel(preference.value)}，等待載入。`;
   const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
   const aiControl=aiControlMode();let slowAI=false;

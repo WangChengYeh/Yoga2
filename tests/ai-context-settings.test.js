@@ -13,10 +13,12 @@ test('upgrading resets old 4K or 16K preferences to the new 1K default, then rem
  const data=new Map([['yoga2.ai.context-window.v1','16384']]),storage={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)};
  const p=contextPreference(()=>storage);assert.equal(p.value,1024);p.set(4096);assert.equal(contextPreference(()=>storage).value,4096);p.set(1024);assert.equal(contextPreference(()=>storage).value,1024);
 });
-test('the apps start at 4K, the web page at 1K', async () => {
-  globalThis.window = { __yoga2App: 'mac' };
-  const app = await import('../src/ai-context-settings.js?app');
-  assert.equal(app.DEFAULT_CONTEXT_WINDOW, 4096); assert.equal(app.contextPreference(() => null).value, 4096);
+test('phones start at 2K, laptops at 4K, the web page at 1K', async () => {
+  for (const [app, size] of [['ios', 2048], ['android', 2048], ['mac', 4096], ['windows', 4096]]) {
+    globalThis.window = { __yoga2App: app };
+    const m = await import(`../src/ai-context-settings.js?${app}`);
+    assert.equal(m.DEFAULT_CONTEXT_WINDOW, size, app); assert.equal(m.contextPreference(() => null).value, size, app);
+  }
   delete globalThis.window;
   const web = await import('../src/ai-context-settings.js?web');
   assert.equal(web.DEFAULT_CONTEXT_WINDOW, 1024);

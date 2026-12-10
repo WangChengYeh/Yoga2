@@ -1,6 +1,7 @@
-// The apps (Mac, iPhone, Android, Windows) start at 4K; the plain web page at 1K.
-export const DEFAULT_CONTEXT_WINDOW=globalThis.window?.__yoga2App?4096:1024;
-export const CONTEXT_WINDOWS=[1024,4096,16384];
+// Phones (iPhone, Android) start at 2K, laptops (Mac, Windows) at 4K, the plain web page at 1K.
+const APP=globalThis.window?.__yoga2App;
+export const DEFAULT_CONTEXT_WINDOW=APP==='ios'||APP==='android'?2048:APP?4096:1024;
+export const CONTEXT_WINDOWS=[1024,2048,4096,16384];
 export const normalizeContextWindow=value=>CONTEXT_WINDOWS.includes(Number(value))?Number(value):DEFAULT_CONTEXT_WINDOW;
 const KEY='yoga2.ai.context-window.v2';
 export function contextPreference(getStorage=()=>window.localStorage){
