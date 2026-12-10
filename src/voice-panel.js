@@ -6,6 +6,7 @@ import { CourseNarrator } from './guidance.js?v=0.13.2';
 import { VoiceSession } from './voice-session.js?v=0.13.2';
 import { respondToUtterance } from './voice-intents.js?v=0.13.2';
 import { classifyControl, runControl, isYes } from './voice-controls.js?v=0.13.2';
+import { parseMovement, describeTool } from './coach-tools.js?v=0.13.2';
 import { createMouthMotion, mouthAmount } from './mouth.js?v=0.13.2';
 
 // The Mac app sets window.__yoga2AIControl; a browser can use ?voice=ai.
@@ -13,7 +14,7 @@ export function aiControlMode(source=globalThis){
   if(source.__yoga2AIControl===true)return true;
   try{return new URLSearchParams(source.location?.search||'').get('voice')==='ai';}catch{return false;}
 }
-export function setupVoicePanel({ getState, dispatch, getPose, getHint=()=>null,getBudget=()=>({optionalLLM:true,cooldownScale:1}),publishHint=()=>false, getContext=()=>null, scheduler=null, onGPUCompletion=()=>{}, responseDeadlineMs=8000, onMemoryEvent=()=>{}, createAI=options=>new LocalCoachAI(options), onMediaState=()=>{},onRuntime=()=>{} }) {
+export function setupVoicePanel({ getState, dispatch, getPose, getHint=()=>null,getBudget=()=>({optionalLLM:true,cooldownScale:1}),publishHint=()=>false, getContext=()=>null, scheduler=null, onGPUCompletion=()=>{}, responseDeadlineMs=8000, onMemoryEvent=()=>{}, createAI=options=>new LocalCoachAI(options), onMediaState=()=>{},onRuntime=()=>{}, play=null }) {
   const $=(id)=>document.getElementById(id);
   const preference=contextPreference();$('ai-context-window').value=String(preference.value);
   $('ai-context-status').textContent=`已選擇 ${contextLabel(preference.value)}，等待載入。`;
@@ -75,6 +76,24 @@ export function setupVoicePanel({ getState, dispatch, getPose, getHint=()=>null,
       $('voice-transcript').textContent=text;
       answering=true;
       try{
+        // 娛樂模式 first: entering or leaving it, and moving the coach (fixed phrases, then the AI's tools).
+        const played=playText(text);
+        return played??handleText(text);
+      }finally{answering=false;}
+    },
+    onReply:(text,kind)=>{$('voice-reply').textContent=text;if(kind==='guidance'||kind==='correction')guidanceStatus.textContent=`${guidanceSource==='AI'?'AI 教練 · ':''}${text}`;},
+    onSpeechError:kind=>{if(kind==='correction')hintSpeech?.speechEnded(true);if(kind==='guidance'){narrator?.suspend();guidanceStatus.textContent='先保留帶練文字；點「重試聲音」重播這句。';}},
+    onState:({phase,message,active,inputCode})=>{
+      if(phase!==voicePhase||inputCode)onRuntime('voice',{phase,code:inputCode||'none'});voicePhase=phase;
+      if(inputCode){$('voice-input-error').hidden=false;$('voice-input-error').textContent=`語音輸入暫停 [${inputCode}]：${message}`;}else if(phase==='listening')$('voice-input-error').hidden=true;
+      $('voice-toggle').textContent=active?'關閉聆聽':'開啟聆聽';
+      $('voice-toggle').setAttribute('aria-pressed',active);
+      $('voice-status').textContent=message;
+      $('voice-card').dataset.phase=phase;onMediaState();
+    },
+    onSpeaking:(value)=>{if(value&&session.speechKind==='correction')hintSpeech?.speechStarted();if(value&&session.speechKind==='welcome')welcomeDelivered=true;speaking=value;speechStart=performance.now()/1000;if(!value)mouth?.setAmount(0);},
+  });
+  function handleText(text){
         // A yes to the AI's "你是要「…」嗎？" within 15 s runs that command.
         // AI control (the Mac app, or ?voice=ai): every sentence goes to the AI, no fixed rules.
         // If the AI cannot run here (no WebGPU), the fixed phrases below keep voice working.
@@ -113,20 +132,23 @@ export function setupVoicePanel({ getState, dispatch, getPose, getHint=()=>null,
           $('voice-transcript').textContent=`${text} → ${phrase}？`;
           return `你是要「${phrase}」嗎？說「對」就照做。`;
         });
-      }finally{answering=false;}
-    },
-    onReply:(text,kind)=>{$('voice-reply').textContent=text;if(kind==='guidance'||kind==='correction')guidanceStatus.textContent=`${guidanceSource==='AI'?'AI 教練 · ':''}${text}`;},
-    onSpeechError:kind=>{if(kind==='correction')hintSpeech?.speechEnded(true);if(kind==='guidance'){narrator?.suspend();guidanceStatus.textContent='先保留帶練文字；點「重試聲音」重播這句。';}},
-    onState:({phase,message,active,inputCode})=>{
-      if(phase!==voicePhase||inputCode)onRuntime('voice',{phase,code:inputCode||'none'});voicePhase=phase;
-      if(inputCode){$('voice-input-error').hidden=false;$('voice-input-error').textContent=`語音輸入暫停 [${inputCode}]：${message}`;}else if(phase==='listening')$('voice-input-error').hidden=true;
-      $('voice-toggle').textContent=active?'關閉聆聽':'開啟聆聽';
-      $('voice-toggle').setAttribute('aria-pressed',active);
-      $('voice-status').textContent=message;
-      $('voice-card').dataset.phase=phase;onMediaState();
-    },
-    onSpeaking:(value)=>{if(value&&session.speechKind==='correction')hintSpeech?.speechStarted();if(value&&session.speechKind==='welcome')welcomeDelivered=true;speaking=value;speechStart=performance.now()/1000;if(!value)mouth?.setAmount(0);},
-  });
+  }
+  // 娛樂模式 (coach-tools.js): only there can the coach be moved; the course AI is unchanged.
+  function playText(text){
+    if(!play)return null;
+    if(/^(?:打開|开启|開啟|打开|進入|进入|開|开)?(?:娛樂模式|娱乐模式)$/.test(String(text).replace(/[\s，。！？]/g,'')))return play.setMode(true);
+    if(/^(?:關閉|关闭|關掉|关掉|離開|离开|退出)(?:娛樂模式|娱乐模式)$|^回到練習$|^回到练习$/.test(String(text).replace(/[\s，。！？]/g,'')))return play.setMode(false);
+    if(!play.active())return null;
+    const steps=parseMovement(text);
+    if(steps){$('voice-transcript').textContent=`${text} → ${steps.map(describeTool).join('；')}`;onRuntime('voice-play',{phase:'rule',code:steps.map(s=>s.name).join('+')});return play.run(steps);}
+    if(ai.ready&&typeof ai.tools==='function'&&ai.phase!=='error'&&String(text).length<=60)
+      return ai.tools(text).then(found=>{
+        if(!found?.length)return handleText(text);
+        $('voice-transcript').textContent=`${text} → ${found.map(describeTool).join('；')}`;onRuntime('voice-play',{phase:'ai',code:found.map(s=>s.name).join('+')});
+        return play.run(found);
+      });
+    return null;
+  }
   // Fixed phrases and on-screen controls. done=false: the AI coach should answer.
   function runRules(text){
     const response=respondToUtterance(text,{state:getState(),pose:conversation?.pose||getPose(),now:performance.now()});

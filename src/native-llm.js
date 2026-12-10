@@ -17,7 +17,8 @@
 import { nativeCandidates, renderMessages } from './llm-choice.js?v=0.13.2';
 
 export function generationOptions(kind){
-  return {maxTokens:kind==='command'?12:kind==='guidance'?64:160,temperature:kind==='command'?0:.3};
+  // tools (娛樂模式): up to three short lines such as "walk forward 120; turn left 90".
+  return {maxTokens:kind==='command'?12:kind==='tools'?32:kind==='guidance'?64:160,temperature:['command','tools'].includes(kind)?0:.3};
 }
 
 export function nativeLLM(win=globalThis){

@@ -20,7 +20,9 @@ const chromePath = process.env.CHROME || '/Applications/Google Chrome.app/Conten
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.wasm': 'application/wasm', '.glb': 'model/gltf-binary', '.json': 'application/json', '.css': 'text/css', '.task': 'application/octet-stream' };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const models = arg('--models', 'web').split(','), root = arg('--out', 'test-results/voice-ai');
-const { cases: all } = JSON.parse(await readFile('tests/voice-ai/cases.json', 'utf8'));
+// --play: the 娛樂模式 sentences (tests/voice-ai/play-cases.json): the AI turns them into the coach's tools.
+const casesFile = process.argv.includes('--play') ? 'tests/voice-ai/play-cases.json' : 'tests/voice-ai/cases.json';
+const { cases: all } = JSON.parse(await readFile(casesFile, 'utf8'));
 const only = arg('--only') ? Number(arg('--only')) : null, cases = only ? all.slice(0, only) : all;
 
 const webFile = JSON.parse(await readFile('src/llm-models.json', 'utf8')).web[0].file;
@@ -81,6 +83,8 @@ const RESET = setup => `(async () => { const $ = id => document.getElementById(i
   if (Boolean(s.camera) !== cameraOn()) { $('camera-toggle').click(); for (let i = 0; i < 40 && Boolean(s.camera) !== cameraOn(); i++) await wait(250); }
   if (s.lesson === 2) { document.querySelectorAll('#lesson-list button')[1]?.click(); await wait(150); if ($('play-label').textContent === '暫停課程') $('play').click(); }
   if (s.playing) $('play').click();
+  // 娛樂模式 cases start with the coach on the mat in that mode; every other case outside it.
+  const tools = window.__yoga2Tools; tools?.call('set_play_mode', { on: false }); if (s.play) tools?.call('set_play_mode', { on: true });
   await wait(300); $('voice-transcript').textContent = ''; $('voice-reply').textContent = ''; return true; })()`;
 
 async function runModel(size) {
@@ -120,9 +124,11 @@ async function runModel(size) {
       if (!c.last) for (let i = 0; i < 20; i++) { await sleep(250); const st = await value(READ_STATE); if (st) after = st; if (matches(after)) break; }
       const ran = (after?.transcript || '').split(' → ')[1] || null;
       const navigated = c.last ? await value('location.search') : null;
-      const decided = c.last ? (navigated?.includes('course=basic2') ? c.expect : null) : ran;
+      // expect may list several right answers (「轉過去背對我」: turning left or right 180).
+      const expected = Array.isArray(c.expect) ? (c.expect.includes(ran) ? ran : c.expect[0]) : c.expect;
+      const decided = c.last ? (navigated?.includes('course=basic2') ? expected : null) : ran;
       const stateOk = Object.entries(c.state || {}).every(([k, v]) => after?.[k] === v);
-      rows.push({ text: c.text, expect: c.expect, ran: decided, ok: decided === c.expect && stateOk, stateOk, wrongAction: Boolean(decided && decided !== c.expect), reply: after?.reply?.slice(0, 80) || null, ms: Date.now() - t0,
+      rows.push({ text: c.text, expect: c.expect, ran: decided, ok: decided === expected && stateOk, stateOk, wrongAction: Boolean(decided && decided !== expected), reply: after?.reply?.slice(0, 80) || null, ms: Date.now() - t0,
         state: after && Object.fromEntries(Object.keys(c.state || {}).map(k => [k, after[k]])) });
       console.log(`  ${size} ${rows.at(-1).ok ? 'ok ' : 'BAD'} ${c.text} → ${decided ?? '(answer)'}${stateOk ? '' : ' state ' + JSON.stringify(rows.at(-1).state)}`);
     }
@@ -141,7 +147,7 @@ for (const size of models) {
   try {
     const r = await runModel(size);
     lines.push(`| ${size} | ${r.right}/${r.cases} | ${r.wrongActions} | ${r.missed} | ${(r.medianMs / 1000).toFixed(1)} s | ${r.loadSeconds} s |`);
-    details.push('', `## ${size}`, '', '| Sentence | Expected | AI ran | OK |', '|---|---|---|---|', ...r.rows.map(x => `| ${x.text} | ${x.expect ?? '(answer)'} | ${x.ran ?? '(answer)'} | ${x.ok ? '✓' : x.wrongAction ? '✗ wrong' : '✗'} |`));
+    details.push('', `## ${size}`, '', '| Sentence | Expected | AI ran | OK |', '|---|---|---|---|', ...r.rows.map(x => `| ${x.text} | ${x.expect == null ? '(answer)' : [x.expect].flat().join(' / ')} | ${x.ran ?? '(answer)'} | ${x.ok ? '✓' : x.wrongAction ? '✗ wrong' : '✗'} |`));
     if (r.errors.length) details.push('', 'Page errors:', ...r.errors.map(e => `- ${e}`));
   } catch (error) { lines.push(`| ${size} | failed: ${error.message} | | | | |`); }
 }

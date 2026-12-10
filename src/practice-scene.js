@@ -23,9 +23,9 @@ export function createPracticeScene({ lowPower = false, onUserOrbit = () => {} }
   controls.minPolarAngle = ORBIT.minPolar;
   controls.maxPolarAngle = ORBIT.maxPolar;
   controls.addEventListener('start', onUserOrbit);
-  setupStageLighting(THREE, { renderer, scene, RoomEnvironment, lowPower });
+  const lights = setupStageLighting(THREE, { renderer, scene, RoomEnvironment, lowPower });
   coachStage.add(createPracticeMat());
-  return { renderer, scene, coachStage, camera, controls };
+  return { renderer, scene, coachStage, camera, controls, lights };
 }
 
 // Downloads and decodes a coach GLB; every mesh casts and receives shadows and is

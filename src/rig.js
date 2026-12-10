@@ -64,13 +64,22 @@ export function makeStretchPose(model, {boneMap={}}={}) {
     bone.updateWorldMatrix(false, true);
   }
   const target = new THREE.Vector3();
-  const bendAxis = new THREE.Vector3(0, 0, 1);
-  return (time, movement = 'reach') => {
+  // Directions are in the coach's own space (facing +Z), turned by the stage's rotation, so the
+  // same pose works when 娛樂模式 turns the coach around (the stage is the model's parent).
+  const facing = new THREE.Quaternion();
+  const bendAxis = new THREE.Vector3(0, 0, 1), swingAxis = new THREE.Vector3(1, 0, 0);
+  const own = v => v.applyQuaternion(facing);
+  // motion: an explicit pose for 娛樂模式 (play-motion.js) instead of a lesson's;
+  // legSwing {left, right}: each leg forward (+) or back (−) in radians; bounce: metres up.
+  return (time, movement = 'reach', motion = null) => {
     for (const [bone, q] of rest) bone.quaternion.copy(q);
     model.updateMatrixWorld(true);
     if (hips) hips.position.copy(hipsRest);
     model.updateMatrixWorld(true);
-    const motion = motionAt(movement, time), { lean, depth } = motion, spread = motion.legSpread || 0;
+    if (model.parent) model.parent.getWorldQuaternion(facing); else facing.identity();
+    motion ||= motionAt(movement, time);
+    const { lean = 0, depth = 0 } = motion, spread = motion.legSpread || 0;
+    const bend = own(bendAxis.set(0, 0, 1)), swing = own(swingAxis.set(1, 0, 0));
     if (spread > 0 && legs.length === 2) {
       // Swing each leg out in the frontal plane, then lower the hips so the
       // feet stay on the floor.
@@ -79,14 +88,14 @@ export function makeStretchPose(model, {boneMap={}}={}) {
         upLeg.getWorldPosition(origin); foot.getWorldPosition(end);
         drop = Math.max(drop, origin.y - end.y);
         upLeg.getWorldQuaternion(worldQ);
-        correction.setFromAxisAngle(bendAxis, sign * spread);
+        correction.setFromAxisAngle(bend, sign * spread);
         worldQ.premultiply(correction);
         upLeg.parent.getWorldQuaternion(parentQ).invert();
         upLeg.quaternion.copy(parentQ.multiply(worldQ)).normalize();
         upLeg.updateWorldMatrix(false, true);
         // Turn the foot back so the sole stays flat on the floor.
         foot.getWorldQuaternion(worldQ);
-        correction.setFromAxisAngle(bendAxis, -sign * spread);
+        correction.setFromAxisAngle(bend, -sign * spread);
         worldQ.premultiply(correction);
         foot.parent.getWorldQuaternion(parentQ).invert();
         foot.quaternion.copy(parentQ.multiply(worldQ)).normalize();
@@ -99,9 +108,32 @@ export function makeStretchPose(model, {boneMap={}}={}) {
         hips.updateWorldMatrix(false, true);
       }
     }
+    // Walking and dancing: each leg swings forward or back about the hips (feet stay roughly level).
+    if (motion.legSwing && legs.length === 2) {
+      for (const { upLeg, foot, sign } of legs) {
+        const angle = motion.legSwing[sign > 0 ? 'left' : 'right'] || 0;
+        if (!angle) continue;
+        upLeg.getWorldQuaternion(worldQ);
+        correction.setFromAxisAngle(swing, -angle);
+        worldQ.premultiply(correction);
+        upLeg.parent.getWorldQuaternion(parentQ).invert();
+        upLeg.quaternion.copy(parentQ.multiply(worldQ)).normalize();
+        upLeg.updateWorldMatrix(false, true);
+        foot.getWorldQuaternion(worldQ);
+        correction.setFromAxisAngle(swing, angle);
+        worldQ.premultiply(correction);
+        foot.parent.getWorldQuaternion(parentQ).invert();
+        foot.quaternion.copy(parentQ.multiply(worldQ)).normalize();
+        foot.updateWorldMatrix(false, true);
+      }
+    }
+    if (motion.bounce && hips?.parent) {
+      hips.getWorldPosition(origin); origin.y += motion.bounce;
+      hips.position.copy(hips.parent.worldToLocal(origin)); hips.updateWorldMatrix(false, true);
+    }
     for (const bone of spine) {
       bone.getWorldQuaternion(worldQ);
-      correction.setFromAxisAngle(bendAxis, lean / spine.length);
+      correction.setFromAxisAngle(bend, lean / spine.length);
       worldQ.premultiply(correction);
       bone.parent.getWorldQuaternion(parentQ).invert();
       bone.quaternion.copy(parentQ.multiply(worldQ)).normalize();
@@ -109,10 +141,11 @@ export function makeStretchPose(model, {boneMap={}}={}) {
     }
     for (const { arm, forearm, hand, sign, key } of arms) {
       const side = motion[key] || { arm: motion.armAngle, forearm: motion.armAngle };
-      target.set(sign * Math.sin(side.arm), -Math.cos(side.arm), depth).normalize().applyAxisAngle(bendAxis, lean);
-      aim(arm, forearm, target);
-      target.set(sign * Math.sin(side.forearm), -Math.cos(side.forearm), depth).normalize().applyAxisAngle(bendAxis, lean);
-      aim(forearm, hand, target);
+      const reach = side.depth ?? depth;
+      target.set(sign * Math.sin(side.arm), -Math.cos(side.arm), reach).normalize().applyAxisAngle(bendAxis, lean);
+      aim(arm, forearm, own(target));
+      target.set(sign * Math.sin(side.forearm), -Math.cos(side.forearm), side.forearmDepth ?? reach).normalize().applyAxisAngle(bendAxis, lean);
+      aim(forearm, hand, own(target));
     }
   };
 }
