@@ -24,11 +24,14 @@ android {
     release { minifyEnabled false; signingConfig System.getenv('YOGA2_KEYSTORE') ? signingConfigs.release : signingConfigs.debug }
   }
   // Model shards, programs and 3D files are stored uncompressed and streamed as they are.
-  androidResources { noCompress += ['bin', 'wasm', 'glb', 'task', 'tflite', 'json', 'js', 'mjs'] }
+  androidResources { noCompress += ['bin', 'wasm', 'glb', 'task', 'tflite', 'json', 'js', 'mjs', 'onnx'] }
+  // sherpa-onnx (speech recognition, LocalSpeech.java): phones only, so its emulator/32-bit copies stay out.
+  packaging { jniLibs { excludes += ['lib/x86/**', 'lib/x86_64/libsherpa-onnx-jni.so', 'lib/armeabi-v7a/libsherpa-onnx-jni.so'] } }
   compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
 dependencies {
   implementation 'androidx.webkit:webkit:1.18.0'
   implementation 'com.google.ai.edge.litertlm:litertlm-android:0.20.1'  // the local AI (NativeLLM.kt)
   implementation 'com.google.mlkit:genai-prompt:1.0.0'  // the phone's own AI, Gemini Nano (NativeLLM.kt)
+  implementation files('libs/sherpa-onnx.aar')  // speech recognition when the phone has none (android/package.sh fetches it)
 }

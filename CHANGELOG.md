@@ -4,6 +4,7 @@
 
 ## v0.14.1（2026-12-10）
 
+- Android：手機上完全沒有語音辨識（沒有 Google 的中國版手機，例如 OnePlus ColorOS）時，App 用自己內建的中文語音辨識（sherpa-onnx，小型串流模型 26 MB，不用網路），辨識出來的簡體字轉成繁體。App 大約大 52 MB。OnePlus PJZ110 上試過：Mac 喇叭念「太快了我跟不上」，手機聽成「對了我跟不上」（Mac 音量 19%）。
 - Android：手機的語音引擎不是 Google 的（例如 OnePlus 的 ColorOS）時，App 沒有聲音。Android 11 以後 App 要先宣告才看得到語音引擎，之前只宣告了語音辨識。OnePlus PJZ110（Android 15）上試過：修正前 0 個聲音，修正後 268 個、一句話唸完。
 
 ## v0.14.0（2026-12-10）

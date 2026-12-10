@@ -18,6 +18,8 @@ final class SpeechBridge {
     private final WebView webView;
     private final Handler main = new Handler(Looper.getMainLooper());
     private SpeechRecognizer recognizer;
+    /** The app's own recognizer, for phones that have no recognition service (LocalSpeech). */
+    private LocalSpeech local;
     private int sessionId;
     private String lastText = "";
     private boolean finished = true, heard, onDevice;
@@ -34,6 +36,7 @@ final class SpeechBridge {
                 String cmd = body.optString("cmd"); int id = body.optInt("id");
                 if ("start".equals(cmd)) start(id, body.optString("lang", "zh-TW"));
                 else if ("stop".equals(cmd) && id == sessionId && recognizer != null) recognizer.stopListening();
+                else if ("stop".equals(cmd) && id == sessionId && local != null) local.stop();
                 else if ("abort".equals(cmd) && id == sessionId) finish(false, "aborted");
             } catch (Exception ignored) { }
         });
@@ -43,7 +46,10 @@ final class SpeechBridge {
         teardown();
         sessionId = id; lastText = ""; finished = false; heard = false;
         if (!activity.hasMicrophone()) { activity.askMicrophone(); fail("not-allowed"); return; }
-        if (!SpeechRecognizer.isRecognitionAvailable(activity)) { fail("service-not-allowed"); return; }
+        if (!SpeechRecognizer.isRecognitionAvailable(activity)) {
+            if (LocalSpeech.available(activity)) startLocal(id); else fail("service-not-allowed");
+            return;
+        }
         onDevice = !onDeviceUnsupported && SpeechRecognizer.isOnDeviceRecognitionAvailable(activity);
         recognizer = onDevice ? SpeechRecognizer.createOnDeviceSpeechRecognizer(activity) : SpeechRecognizer.createSpeechRecognizer(activity);
         recognizer.setRecognitionListener(new RecognitionListener() {
@@ -78,6 +84,19 @@ final class SpeechBridge {
         recognizer.startListening(intent);
     }
 
+    /** No recognition service on this phone: the app's own model listens (same events as the system one). */
+    private void startLocal(int id) {
+        local = new LocalSpeech();
+        local.start(activity, new LocalSpeech.Listener() {
+            boolean mine() { return !finished && sessionId == id; }
+            public void onStart() { main.post(() -> { if (mine()) { emit("start", null); emit("audiostart", null); } }); }
+            public void onSpeech() { main.post(() -> { if (mine() && !heard) { heard = true; emit("speechstart", null); } }); }
+            public void onPartial(String text) { main.post(() -> { if (mine()) { lastText = text; result(text, false); } }); }
+            public void onFinal(String text) { main.post(() -> { if (mine()) { lastText = text; finish(true, null); } }); }
+            public void onError(String code) { main.post(() -> { if (mine()) finish(!lastText.isEmpty(), lastText.isEmpty() ? code : null); }); }
+        });
+    }
+
     private static String best(Bundle bundle) {
         ArrayList<String> list = bundle == null ? null : bundle.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
         return list == null || list.isEmpty() || list.get(0).isEmpty() ? null : list.get(0);
@@ -94,7 +113,10 @@ final class SpeechBridge {
 
     private void fail(String code) { finished = true; teardown(); emit("error", code); emit("end", null); }
 
-    private void teardown() { if (recognizer != null) { recognizer.destroy(); recognizer = null; } }
+    private void teardown() {
+        if (recognizer != null) { recognizer.destroy(); recognizer = null; }
+        if (local != null) { local.stop(); local = null; }
+    }
 
     void release() { finished = true; teardown(); }
 
