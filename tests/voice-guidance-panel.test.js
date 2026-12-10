@@ -221,6 +221,15 @@ test('AI is standard in the page; failures have retry and returning to foregroun
  }finally{h.close();}
 });
 
+test('in the apps listening comes back after switching away; off stays off, and the web page does not reopen it',()=>{
+ for(const [app,listen,after] of [[true,true,2],[true,false,0],[false,true,1]]){
+  const h=harness(undefined,undefined,undefined,undefined,app?{window:{__yoga2App:'android'}}:{});try{
+   if(listen)h.panel.enableListening();
+   globalThis.document.hidden=true;h.events.visibilitychange();globalThis.document.hidden=false;h.events.visibilitychange();
+   assert.equal(h.microphones,after,`app ${app} listening ${listen}`);assert.equal(h.panel.mediaStatus.active,app&&listen,`active app ${app}`);
+  }finally{h.close();}
+ }
+});
 test('download and activation must finish before AI generates its greeting; ready alone never starts practice',async()=>{
  let options,resolve,requests=0;const ai={phase:'off',get ready(){return this.phase==='ready';},enable(){this.phase='loading';options.onState({phase:'loading',message:'downloading'});},disable(){this.phase='off';},greet(){requests++;this.phase='thinking';return new Promise(r=>resolve=r);}};
  const h=harness(o=>{options=o;return ai;});try{

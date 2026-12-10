@@ -244,7 +244,9 @@ export function setupVoicePanel({ getState, dispatch, getPose, getHint=()=>null,
   $('voice-output').addEventListener('change',()=>{if(!$('voice-output').checked){session.cancelSpeech('reply');session.cancelSpeech('welcome');}else activateAudio();onMediaState();});
   for(const button of document.querySelectorAll('[data-voice-text]'))button.addEventListener('click',()=>session.acceptText(button.dataset.voiceText));
   $('voice-form').addEventListener('submit',(event)=>{event.preventDefault();const text=$('voice-input').value.trim();if(text)session.acceptText(text);});
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden){hintSpeech.start();startAI();return;}if(document.hidden){cancelWelcome();narrator.suspend();session.stop();hintSpeech.stop();ai.disable();}});
+  // In the apps, listening that was on comes back after switching away and back (the web page asks again).
+  let listenOnReturn=false;
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden){hintSpeech.start();startAI();if(listenOnReturn&&!session.wanted)session.enable();listenOnReturn=false;return;}if(document.hidden){listenOnReturn=Boolean(window.__yoga2App&&session.wanted);cancelWelcome();narrator.suspend();session.stop();hintSpeech.stop();ai.disable();}});
   window.addEventListener('pageshow',event=>{if(event.persisted&&!document.hidden)startAI();});
   window.addEventListener('pagehide',()=>{cancelWelcome();narrator.suspend();session.stop();hintSpeech.stop();ai.disable();});
   return {
