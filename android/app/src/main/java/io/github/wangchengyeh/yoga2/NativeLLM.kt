@@ -22,6 +22,21 @@ import com.google.ai.edge.litertlm.ResponseCallback
 import com.google.ai.edge.litertlm.SamplerConfig
 import com.google.ai.edge.litertlm.Session
 import com.google.ai.edge.litertlm.SessionConfig
+import com.google.mlkit.genai.common.DownloadStatus
+import com.google.mlkit.genai.common.FeatureStatus
+import com.google.mlkit.genai.common.GenAiException
+import com.google.mlkit.genai.prompt.Content
+import com.google.mlkit.genai.prompt.Generation
+import com.google.mlkit.genai.prompt.GenerativeModel
+import com.google.mlkit.genai.prompt.SystemInstruction
+import com.google.mlkit.genai.prompt.TextPart
+import com.google.mlkit.genai.prompt.content
+import com.google.mlkit.genai.prompt.GenerateContentRequest
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -42,6 +57,11 @@ import java.util.concurrent.atomic.AtomicBoolean
  *
  * Model folder: Android/data/<package>/files/models/. A .litertlm put there by hand
  * (adb push) is used without downloading.
+ *
+ * The phone's own AI: Gemini Nano through ML Kit GenAI (AICore), on the phones that have it
+ * (Pixel 9 and later, Galaxy S25 and later, …). It is the candidate {file: system, backend: system},
+ * which the page puts before Gemma 4 when the probe says the phone has it. The system keeps and
+ * updates its model; when it still has to fetch it, the app asks the person first.
  */
 class NativeLLM(private val activity: MainActivity, private val webView: WebView) {
   private val main = Handler(Looper.getMainLooper())
@@ -58,10 +78,33 @@ class NativeLLM(private val activity: MainActivity, private val webView: WebView
   @Volatile private var activeSession: Session? = null
   private val cancelled = HashSet<Int>()
 
+  // Gemini Nano: its status is read once in the background at start (checkStatus can take a moment).
+  private var nano: GenerativeModel? = null
+  @Volatile private var nanoJob: Job? = null
+  private val nanoChecked = CountDownLatch(1)
+  @Volatile private var nanoStatus: JSONObject = JSONObject().put("available", false).put("name", NANO_NAME).put("status", "checking")
+
   init {
     Engine.setNativeMinLogSeverity(LogSeverity.ERROR)
     // A load that killed the app last time: the marker is still there, so never try that again.
     prefs.getString("trying", null)?.let { markFailed(it); prefs.edit().remove("trying").apply() }
+    Thread({ nanoStatus = checkNano(); nanoChecked.countDown() }, "yoga2-nano-check").start()
+  }
+
+  @Synchronized private fun nanoModel(): GenerativeModel = nano ?: Generation.getClient().also { nano = it }
+
+  private fun checkNano(): JSONObject {
+    val facts = JSONObject().put("available", false).put("name", NANO_NAME)
+    return try {
+      when (runBlocking { withTimeout(10_000) { nanoModel().checkStatus() } }) {
+        FeatureStatus.AVAILABLE -> facts.put("available", true).put("status", "available")
+        FeatureStatus.DOWNLOADABLE -> facts.put("available", true).put("status", "downloadable")
+        FeatureStatus.DOWNLOADING -> facts.put("available", true).put("status", "downloading")
+        else -> facts.put("status", "unavailable").put("reason", "this phone has no Gemini Nano")
+      }
+    } catch (t: Throwable) {
+      facts.put("status", "unavailable").put("reason", (t.message ?: t.toString()).take(200))
+    }
   }
 
   @JavascriptInterface
@@ -86,6 +129,7 @@ class NativeLLM(private val activity: MainActivity, private val webView: WebView
     return JSONObject().put("soc", if (Build.VERSION.SDK_INT >= 31) Build.SOC_MODEL else "")
       .put("ramMB", mem.totalMem / (1024 * 1024)).put("freeBytes", StatFs(folder.path).availableBytes)
       .put("present", present).put("failed", failed).put("remembered", remembered ?: JSONObject.NULL)
+      .put("system", if (skipSystem) JSONObject.NULL else { nanoChecked.await(3, TimeUnit.SECONDS); nanoStatus })
   }
 
   private fun failedSet(): Set<String> = (prefs.getStringSet("failed", emptySet()) ?: emptySet())
@@ -105,6 +149,19 @@ class NativeLLM(private val activity: MainActivity, private val webView: WebView
     for (i in 0 until candidates.length()) {
       val c = candidates.getJSONObject(i)
       val name = c.getString("file"); val backendName = c.getString("backend")
+      if (backendName == "system") {
+        when (loadNano(id)) {
+          Download.DONE -> {
+            running = c
+            prefs.edit().putString("remembered", "system|system|$version").apply()
+            Log.i(TAG, "using Gemini Nano")
+            reply(id, JSONObject().put("file", "system").put("backend", "system").put("contextWindow", contextWindow)); return
+          }
+          Download.DECLINED -> { fail(id, "DOWNLOAD_DECLINED", "沒有下載手機內建 AI；固定的語音指令仍可使用。"); return }
+          // Not remembered as failed: the phone may get Gemini Nano with a system update.
+          Download.FAILED -> { errors += "Gemini Nano: ${nanoStatus.optString("status")} ${nanoStatus.optString("reason")}".trim(); continue }
+        }
+      }
       val file = File(folder, name)
       if (!file.exists()) {
         when (download(id, c, file)) {
@@ -125,7 +182,8 @@ class NativeLLM(private val activity: MainActivity, private val webView: WebView
         val e = Engine(EngineConfig(modelPath = file.path, backend = backend, maxNumTokens = contextWindow, cacheDir = activity.cacheDir.path))
         e.initialize()
         engine = e; running = c
-        prefs.edit().remove("trying").putString("remembered", "$name|$backendName|$version").apply()
+        // A pass that skips the system AI (self-test) must not make Gemma the app's choice.
+        prefs.edit().remove("trying").apply { if (!skipSystem) putString("remembered", "$name|$backendName|$version") }.apply()
         Log.i(TAG, "loaded $name on $backendName")
         reply(id, JSONObject().put("file", name).put("backend", backendName).put("contextWindow", contextWindow))
         return
@@ -140,6 +198,38 @@ class NativeLLM(private val activity: MainActivity, private val webView: WebView
   }
 
   private enum class Download { DONE, DECLINED, FAILED }
+
+  // Gemini Nano ready to answer: the system fetches it first when it has to (after the person's OK).
+  private fun loadNano(id: Int): Download {
+    if (skipSystem) return Download.FAILED
+    return try {
+      val model = nanoModel()
+      var status = runBlocking { withTimeout(10_000) { model.checkStatus() } }
+      if (status == FeatureStatus.DOWNLOADABLE && !askDownload(NANO_NAME, 0)) return Download.DECLINED
+      if (status == FeatureStatus.DOWNLOADABLE || status == FeatureStatus.DOWNLOADING) {
+        progress(id, 0.0, "系統正在下載 $NANO_NAME…")
+        runBlocking {
+          model.download().collect { s ->
+            when (s) {
+              is DownloadStatus.DownloadProgress -> progress(id, 0.5, "系統正在下載 $NANO_NAME：${s.totalBytesDownloaded / 1_000_000} MB")
+              is DownloadStatus.DownloadFailed -> throw s.e
+              else -> {}
+            }
+          }
+        }
+        status = runBlocking { model.checkStatus() }
+      }
+      if (status != FeatureStatus.AVAILABLE) return Download.FAILED
+      progress(id, 1.0, "載入 $NANO_NAME…")
+      runBlocking { model.warmup() }
+      nanoStatus = JSONObject(nanoStatus.toString()).put("status", "available")
+      Download.DONE
+    } catch (t: Throwable) {
+      Log.w(TAG, "Gemini Nano not usable", t)
+      nanoStatus = JSONObject(nanoStatus.toString()).put("reason", (t.message ?: t.toString()).take(200))
+      Download.FAILED
+    }
+  }
 
   private fun download(id: Int, c: JSONObject, file: File): Download {
     val url = c.optString("url").takeIf { it.startsWith("https://") } ?: return Download.FAILED
@@ -181,7 +271,8 @@ class NativeLLM(private val activity: MainActivity, private val webView: WebView
     main.post {
       AlertDialog.Builder(activity)
         .setTitle("下載本機 AI 模型")
-        .setMessage("$label，約 ${"%.1f".format(bytes / 1e9)} GB。下載一次後可以離線使用。建議連 Wi-Fi。")
+        .setMessage(if (bytes > 0) "$label，約 ${"%.1f".format(bytes / 1e9)} GB。下載一次後可以離線使用。建議連 Wi-Fi。"
+          else "$label 由手機系統下載和更新，下載一次後可以離線使用。建議連 Wi-Fi。")
         .setPositiveButton("下載") { _, _ -> answer.set(true); done.countDown() }
         .setNegativeButton("先不要") { _, _ -> done.countDown() }
         .setOnCancelListener { done.countDown() }
@@ -199,6 +290,7 @@ class NativeLLM(private val activity: MainActivity, private val webView: WebView
 
   // ---- generate ----
   private fun generate(id: Int, msg: JSONObject) {
+    if (running?.optString("backend") == "system") return generateNano(id, msg)
     val e = engine ?: return fail(id, "NOT_LOADED", "AI is not loaded")
     synchronized(cancelled) { if (cancelled.remove(id)) return reply(id, JSONObject().put("text", "")) }
     val maxTokens = msg.optInt("maxTokens", 160)
@@ -263,8 +355,52 @@ class NativeLLM(private val activity: MainActivity, private val webView: WebView
     }
   }
 
+  // Gemini Nano: the page's system text as the system instruction, earlier turns as the conversation.
+  private fun generateNano(id: Int, msg: JSONObject) {
+    synchronized(cancelled) { if (cancelled.remove(id)) return reply(id, JSONObject().put("text", "")) }
+    val messages = msg.getJSONArray("messages")
+    var system: String? = null; val turns = ArrayList<Content>()
+    for (i in 0 until messages.length()) {
+      val m = messages.getJSONObject(i); val text = m.optString("content")
+      when (m.optString("role")) {
+        "system" -> system = text
+        "assistant" -> turns += content(Content.Role.MODEL) { addPart(TextPart(text)) }
+        else -> turns += content(Content.Role.USER) { addPart(TextPart(text)) }
+      }
+    }
+    val temperature = msg.optDouble("temperature", 0.3).coerceIn(0.0, 1.0).toFloat()
+    val maxTokens = msg.optInt("maxTokens", 160)
+    val request = GenerateContentRequest.Builder(turns).apply {
+      this.temperature = temperature
+      topK = if (temperature <= 0f) 1 else 40
+      maxOutputTokens = maxTokens
+      if (!system.isNullOrEmpty()) systemInstruction = SystemInstruction(system!!)
+    }.build()
+    activeId = id
+    try {
+      val text = runBlocking {
+        val answer = async {
+          try { nanoModel().generateContent(request) }
+          catch (e: GenAiException) {
+            // Busy: wait as long as the system says (at most 2 s) and try once more.
+            if (e.errorCode != GenAiException.ErrorCode.BUSY) throw e
+            delay(e.retryDelay.toMillis().coerceIn(300, 2000)); nanoModel().generateContent(request)
+          }
+        }
+        nanoJob = answer
+        answer.await().candidates.firstOrNull()?.text.orEmpty().trim()
+      }
+      if (synchronized(cancelled) { cancelled.remove(id) }) reply(id, JSONObject().put("text", ""))
+      else reply(id, JSONObject().put("text", text))
+    } catch (t: Throwable) {
+      if (synchronized(cancelled) { cancelled.remove(id) }) reply(id, JSONObject().put("text", ""))
+      else fail(id, "GENERATE_FAILED", t.message ?: t.toString())
+    } finally { activeId = -1; nanoJob = null }
+  }
+
   private fun cancel(target: Int) {
     synchronized(cancelled) { cancelled += target }
+    if (activeId == target) nanoJob?.cancel()
     if (activeId == target) try { activeSession?.cancelProcess() } catch (_: Throwable) {}
   }
 
@@ -282,7 +418,12 @@ class NativeLLM(private val activity: MainActivity, private val webView: WebView
     engine?.close(); engine = null; running = null
   }
 
-  fun release() { worker.execute { closeEngine() }; worker.shutdown() }
+  fun release() { worker.execute { closeEngine(); nano?.close(); nano = null }; worker.shutdown() }
 
-  companion object { const val TAG = "Yoga2LLM" }
+  companion object {
+    const val TAG = "Yoga2LLM"
+    const val NANO_NAME = "Gemini Nano（手機內建 AI）"
+    /** A self-test pass that must run Gemma 4 even on a phone with Gemini Nano. */
+    @Volatile var skipSystem = false
+  }
 }

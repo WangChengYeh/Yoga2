@@ -1,8 +1,10 @@
 # Yoga2 for Mac
 
-A Mac app that carries the Yoga2 page, the 3D coach and the pose model. The AI
-(Gemma 4 E2B, about 2 GB) is not inside: the app downloads it on first use, or uses
-a `.litertlm` file put in its models folder (see `main.swift`). It then runs offline.
+A Mac app that carries the Yoga2 page, the 3D coach and the pose model. The AI is
+macOS's own Apple Intelligence when it is turned on (macOS 26+, nothing to download,
+`SystemLLM.swift`); otherwise Gemma 4 E2B (2.6 GB), which is not inside: the app downloads
+it on first use, or uses a `.litertlm` file put in its models folder (see `main.swift`).
+It then runs offline.
 
 ## What it does
 
@@ -54,7 +56,8 @@ The self-test (`SelfTest.swift`) runs inside the app's own WebKit view and write
 | 3D scene ready | the coach is loaded |
 | WebGPU (not needed by the AI) | only reported: the AI runs natively (LiteRT-LM, Metal) |
 | speech output | a Chinese voice (waits up to 15 s for the voice list) |
-| local AI loads | the AI is ready |
+| Apple Intelligence (system AI) | only reported: whether macOS's own AI is there (macOS 26+, turned on) |
+| local AI loads | the AI is ready: Apple Intelligence when it is on, else Gemma 4 (the second pass, `--no-system-ai`, always Gemma 4) |
 | AI runs a sentence | 「太快了我跟不上」 → slower, 「速度恢復正常」 → 1× |
 | camera in the page | only when macOS already allows the camera |
 | zh-TW speech recognizer | available, on-device |

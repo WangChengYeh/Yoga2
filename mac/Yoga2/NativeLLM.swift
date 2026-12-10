@@ -16,12 +16,16 @@ import AppKit
 /// folder, the download (only with the person's OK), loading with a crash guard, and answering.
 /// Model folder: localModelFolder (iPhone: Files → Yoga2 → models). A .litertlm put there by hand is
 /// used without downloading.
+/// The system's own AI (Apple Intelligence, SystemLLM.swift) is the candidate {file: system, backend: system};
+/// the page puts it before Gemma 4 when the probe says it is there.
 final class NativeLLM: NSObject, WKScriptMessageHandler {
     static let handlerName = "yoga2LLM"
     private let log = Logger(subsystem: "io.github.wangchengyeh.yoga2", category: "llm")
     weak var webView: WKWebView?
     /// A self-test never downloads (the Mac self-test links the model into the folder).
     static var neverDownload = false
+    /// A self-test pass that must run Gemma 4 even where Apple Intelligence is on.
+    static var skipSystem = false
 
     /// llm-shim.js after a `post` that goes to this handler (Android gives the page Yoga2LLMNative itself).
     static var pageScript: String {
@@ -35,6 +39,7 @@ final class NativeLLM: NSObject, WKScriptMessageHandler {
     private var engine: Engine?
     private var running: [String: Any]?
     private var active: (id: Int, conversation: Conversation)?
+    private var systemTask: (id: Int, task: Task<String, Error>)?
     private var cancelled = Set<Int>()
     private let lock = NSLock()
     /// One job at a time, like the Android worker thread.
@@ -79,6 +84,7 @@ final class NativeLLM: NSObject, WKScriptMessageHandler {
             "soc": "", "platform": "apple", "backends": ["gpu", "cpu"],
             "ramMB": Int(ProcessInfo.processInfo.physicalMemory / 1_048_576), "freeBytes": free,
             "present": present, "failed": Array(failedSet()), "remembered": NSNull(),
+            "system": NativeLLM.skipSystem ? NSNull() : SystemLLM.status(),
         ]
         if let parts = defaults.string(forKey: "llm.remembered")?.components(separatedBy: "|"), parts.count == 3, parts[2] == version {
             facts["remembered"] = ["file": parts[0], "backend": parts[1]]
@@ -104,6 +110,24 @@ final class NativeLLM: NSObject, WKScriptMessageHandler {
         for c in candidates {
             guard let name = c["file"] as? String, let backendName = c["backend"] as? String else { continue }
             let label = c["label"] as? String ?? name
+            if backendName == "system" {
+                // Not remembered as failed when it is off: the person may turn Apple Intelligence on later.
+                // Built in but still getting ready (the system downloads its own model): wait up to 2 minutes
+                // before Gemma 4, which would mean asking the person for a 2.6 GB download.
+                if !NativeLLM.skipSystem, SystemLLM.status()["status"] as? String == "notReady" {
+                    for second in 0..<120 where SystemLLM.status()["status"] as? String == "notReady" {
+                        if second % 5 == 0 { progress(id, Double(second) / 120, "系統正在準備 \(label)…") }
+                        try? await Task.sleep(nanoseconds: 1_000_000_000)
+                    }
+                }
+                guard !NativeLLM.skipSystem, SystemLLM.isAvailable else { errors.append("system AI: \(SystemLLM.status()["reason"] ?? "")"); continue }
+                progress(id, 1, "載入 \(label)…")
+                SystemLLM.prewarm()
+                running = c
+                defaults.set("system|system|\(version)", forKey: "llm.remembered")
+                log.notice("using the system AI")
+                return reply(id, ["file": "system", "backend": "system", "contextWindow": contextWindow])
+            }
             let file = folder.appendingPathComponent(name)
             if !FileManager.default.fileExists(atPath: file.path) {
                 switch await download(id, c, to: file) {
@@ -123,7 +147,8 @@ final class NativeLLM: NSObject, WKScriptMessageHandler {
                 engine = e; running = c
                 log.notice("loaded \(name, privacy: .public) on \(backendName, privacy: .public)")
                 defaults.removeObject(forKey: "llm.trying")
-                defaults.set("\(name)|\(backendName)|\(version)", forKey: "llm.remembered")
+                // A pass that skips the system AI (self-test) must not make Gemma the app's choice.
+                if !NativeLLM.skipSystem { defaults.set("\(name)|\(backendName)|\(version)", forKey: "llm.remembered") }
                 return reply(id, ["file": name, "backend": backendName, "contextWindow": contextWindow])
             } catch {
                 defaults.removeObject(forKey: "llm.trying")
@@ -222,6 +247,7 @@ final class NativeLLM: NSObject, WKScriptMessageHandler {
     // The Swift API has no raw-text session, so the page's messages go in as a conversation with the
     // model file's own chat template (the page's prefix/prompt are for the Android raw session).
     private func generate(_ id: Int, _ msg: [String: Any]) async {
+        if running?["backend"] as? String == "system" { return await generateSystem(id, msg) }
         guard let engine else { return fail(id, "NOT_LOADED", "AI is not loaded") }
         if lock.withLock({ cancelled.remove(id) != nil }) { return reply(id, ["text": ""]) }
         let maxTokens = msg["maxTokens"] as? Int ?? 160
@@ -248,7 +274,26 @@ final class NativeLLM: NSObject, WKScriptMessageHandler {
         }
     }
 
+    private func generateSystem(_ id: Int, _ msg: [String: Any]) async {
+        if lock.withLock({ cancelled.remove(id) != nil }) { return reply(id, ["text": ""]) }
+        let messages = msg["messages"] as? [[String: Any]] ?? []
+        let maxTokens = msg["maxTokens"] as? Int ?? 160, temperature = (msg["temperature"] as? NSNumber)?.doubleValue ?? 0.3
+        let task = Task { try await SystemLLM.respond(messages, maxTokens: maxTokens, temperature: temperature) }
+        lock.withLock { systemTask = (id, task) }
+        defer { lock.withLock { systemTask = nil } }
+        do {
+            let text = try await task.value
+            if lock.withLock({ cancelled.remove(id) != nil }) { return reply(id, ["text": ""]) }
+            reply(id, ["text": text])
+        } catch {
+            if lock.withLock({ cancelled.remove(id) != nil }) { return reply(id, ["text": ""]) }
+            // Apple's guardrails and refusals land here too: the page treats it as no answer.
+            fail(id, "GENERATE_FAILED", "\(error)")
+        }
+    }
+
     private func cancel(_ target: Int) {
+        lock.withLock { if systemTask?.id == target { systemTask?.task.cancel() } }
         let conversation: Conversation? = lock.withLock { cancelled.insert(target); return active?.id == target ? active?.conversation : nil }
         try? conversation?.cancel()
     }

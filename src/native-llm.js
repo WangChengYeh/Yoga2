@@ -51,7 +51,8 @@ export function createNativeWorker(bridge,{manifest=loadManifest}={}){
         if(!candidates.length)throw Object.assign(new Error('No model fits this device (memory or free space).'),{code:'NO_MODEL'});
         const info=await bridge.load({contextWindow:data.contextWindow,candidates},(progress,text='')=>send({type:'progress',progress,detail:String(text).slice(0,200)}));
         running=candidates.find(c=>c.file===info?.file&&c.backend===info?.backend)||candidates.find(c=>c.file===info?.file)||null;
-        const label=running?`${running.label} · ${String(info?.backend||running.backend).toUpperCase()}`:(info?.size||null);
+        // The system's own AI shows only its name (「Apple 內建 AI」); Gemma shows where it runs (· GPU).
+        const label=running?(running.backend==='system'?running.label:`${running.label} · ${String(info?.backend||running.backend).toUpperCase()}`):(info?.size||null);
         send({type:'model-info',modelId:running?.model||info?.modelId||'native',cacheBackend:`native:${info?.backend||'unknown'}`,contextWindow:info?.contextWindow||data.contextWindow,size:label});
         send({type:'ready'});
       }catch(error){send({type:'error',stage:'model',code:nativeCode(error,'NATIVE_LLM_LOAD_FAILED'),error:nativeDetail(error)});}

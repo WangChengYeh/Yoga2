@@ -1,8 +1,29 @@
 # Yoga2 apps: Mac, iPhone, Android, Windows
 
-## The local AI: Gemma 4 E2B only (2026-12-10)
+## The local AI: the system's own AI, then Gemma 4 E2B (2026-12-10)
 
-- **One model, Gemma 4 E2B** (Google, Apache 2.0). Where it cannot run there is
+- **The system's own AI first**, where the device has one: nothing to download.
+  - Mac and iPhone: **Apple Intelligence** (Foundation Models, macOS / iOS 26 and later, Apple
+    Intelligence turned on, Traditional Chinese supported), `mac/Yoga2/SystemLLM.swift`, shared
+    by both apps. The framework is weak-linked, so the apps still start on older systems
+    (checked on the iOS 17.5 simulator: it falls back to Gemma 4).
+  - Android: **Gemini Nano** through ML Kit GenAI (`com.google.mlkit:genai-prompt` 1.0.0, AICore),
+    on the phones that have it (Pixel 9 and later, Galaxy S25 and later, …), in `NativeLLM.kt`. When
+    the system still has to fetch the model, the app asks first, then the system downloads it.
+  - The probe reports it (`system: {available, name, status, reason}`); `nativeCandidates()` puts
+    the candidate `{file: 'system', backend: 'system'}` after a file put in by hand and before Gemma 4.
+    When it is off or missing, the next candidate (Gemma 4) is tried; it is not remembered as failed,
+    so turning Apple Intelligence on later is enough.
+  - Rule (the person, 2026-12-10): **built in → used at once; only an extra download is asked.**
+    Apple's model still getting ready (`notReady`): the app waits up to 2 minutes for it before Gemma 4
+    (which would ask for 2.6 GB). Gemini Nano the system has to fetch (`DOWNLOADABLE`): asked first.
+  - Context window: Apple Intelligence 4,096 tokens (measured, `contextSize`; 600 Chinese characters
+    are about 500 tokens); Gemini Nano about 4,000 (`getTokenLimit()`, per Google's page). The page asks
+    for 2,048 (`DEFAULT_CONTEXT_WINDOW`), so both fit.
+  - Measured 2026-12-10, the 34 voice sentences on this Mac ([voice-ai-results.md](voice-ai-results.md)):
+    Apple Intelligence right 30, no wrong action, 1.5 s a reply; Gemma 4 (web) right 29, one wrong action.
+    Gemini Nano is not measured: neither the Pixel 4 nor the emulator has it.
+- **Then Gemma 4 E2B** (Google, Apache 2.0). Where neither can run there is
   **no AI**; the fixed voice phrases keep working. No Qwen, no smaller backup model.
 - The order of what to try is in one place: `src/llm-choice.js`, with the model
   files (address, size, checksum, chat format) in `src/llm-models.json`.
@@ -50,6 +71,11 @@
 
   The app lists the folder for the page (`window.__yoga2LocalModels`) and serves the file at
   `./local-models/<name>`; `webCandidates()` in `src/llm-choice.js` puts it before the download.
+- **Self-tests run both AIs** where the system has one: first the app's own choice (Apple
+  Intelligence / Gemini Nano), then Gemma 4 with the system AI turned off (`--no-system-ai` on the
+  Mac and iPhone, intent extra `noSystemAI` on Android). `run-voice-ai-qa.mjs --models system` runs
+  the 34 sentences through this Mac's Apple Intelligence with the apps' own code
+  (`scripts/system-llm-tool.swift` + `SystemLLM.swift`).
 - **Tests use a local model file, not the network.** Keep the files in `.cache/models/`
   (gitignored): `node scripts/run-voice-ai-qa.mjs` (the web page) uses
   `.cache/models/gemma-4-E2B-it-web.litertlm`; `mac/test.sh --packed` links the native
@@ -72,7 +98,7 @@ All four apps behave the same:
 | | Mac | Android | Windows |
 |---|---|---|---|
 | Code | `mac/` (Swift, WKWebView) | `android/` (Java + Kotlin, WebView) | `windows/` (C#, WebView2) |
-| AI | Gemma 4 E2B, native (Metal GPU), downloaded on first use | Gemma 4 E2B, native, downloaded on first use | Gemma 4 E2B, native (LiteRT-LM C library), downloaded on first use |
+| AI | Apple Intelligence when on (macOS 26+), else Gemma 4 E2B, native (Metal GPU), downloaded on first use | Gemini Nano on phones that have it, else Gemma 4 E2B, native, downloaded on first use | Gemma 4 E2B, native (LiteRT-LM C library), downloaded on first use |
 | Page served from | `http://127.0.0.1:47123` (in-app server) | `https://appassets.androidplatform.net` | `https://app.yoga2.local` |
 | Build | `mac/package.sh` | `android/package.sh` | `windows/package.sh` on the Mac (.NET 8 SDK; MSIX by `windows/msix_pack.py`) |
 | Output | `.zip` 81 MB (app 177 MB, 123 MB of it LiteRT-LM) | `.aab` 55 MB (Play), `.apk` 109 MB | `.zip` and `.msix`, no model inside |

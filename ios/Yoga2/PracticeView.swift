@@ -67,6 +67,7 @@ struct PracticeView: UIViewRepresentable {
             webView.load(URLRequest(url: practiceURL))
             if let name = selfTestName {
                 NativeLLM.neverDownload = true; NativeLLM.forgetFailures() // starts like a fresh install
+                NativeLLM.skipSystem = CommandLine.arguments.contains("--no-system-ai") // the Gemma 4 pass
                 let folder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
                 SelfTest(webView: webView, output: folder.appendingPathComponent(name)).start()
             }

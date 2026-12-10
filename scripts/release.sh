@@ -130,7 +130,7 @@ fi
 
 if [ -n "$QA" ]; then
   step "8. Voice AI test (real app, real models)"
-  if node scripts/run-voice-ai-qa.mjs --models web --out "$OUT/voice-ai" | tail -6; then
+  if node scripts/run-voice-ai-qa.mjs --models web,system --out "$OUT/voice-ai" | tail -7; then
     cp "$OUT/voice-ai/SUMMARY.md" docs/voice-ai-results.md
     note "語音 AI：$(grep -m1 '^| web' "$OUT/voice-ai/SUMMARY.md" | cut -d'|' -f3 | tr -d ' ') 句對"
   else FAILED="$FAILED voice-ai"; fi

@@ -59,6 +59,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
         content.addUserScript(WKUserScript(source: NativeLLM.pageScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         content.add(llm, name: NativeLLM.handlerName)
         NativeLLM.neverDownload = selfTestOutput != nil
+        // --no-system-ai: run Gemma 4 even where Apple Intelligence is on (the self-test's second pass).
+        NativeLLM.skipSystem = arguments.contains("--no-system-ai")
 
         webView = WKWebView(frame: .zero, configuration: config)
         webView.uiDelegate = self

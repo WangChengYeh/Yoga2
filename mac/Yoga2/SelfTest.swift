@@ -83,9 +83,14 @@ final class SelfTest {
         let speechSynthesis = await wait("if (typeof speechSynthesis === 'undefined') return 'none'; const zh = speechSynthesis.getVoices().filter(v => /zh/i.test(v.lang)).map(v => v.lang); return zh.length ? zh.slice(0, 3).join(',') : null", seconds: 15) as? String
         record("speech output (Chinese voice)", speechSynthesis.map { $0 != "none" } ?? false, speechSynthesis ?? "no Chinese voice in 15 s")
 
+        // The system's own AI (Apple Intelligence): used first when it is there; only reported, since many devices have none.
+        let system = SystemLLM.status()
+        record("Apple Intelligence (system AI)", system["available"] as? Bool == true ? true : nil, system)
         // The local AI: load, then one sentence must change the app.
         let ready = await wait("const t = document.getElementById('local-ai-status').textContent; return t.startsWith('AI 對話已開啟') ? t : (/失敗|無法|錯誤/.test(t) ? 'ERROR ' + t : null)", seconds: 1200) as? String
         record("local AI loads", ready.map { !$0.hasPrefix("ERROR") }, ready ?? "timeout")
+        // Which AI answered: Apple Intelligence (「Apple 內建 AI」) or Gemma 4, from the status line.
+        let aiModel = ready.map { $0.contains("Gemma") ? "gemma-4-E2B" : "system" } ?? "none"
         if let ready, !ready.hasPrefix("ERROR") {
             for (text, speed) in [("太快了我跟不上", 0.5), ("速度恢復正常", 1.0)] {
                 _ = await js("document.getElementById('voice-reply').textContent=''; document.getElementById('voice-input').value=\(String(reflecting: text)); document.getElementById('voice-form').requestSubmit(); return true")
@@ -112,7 +117,7 @@ final class SelfTest {
 
         await snapshot("self-test-end")
         let failed = checks.filter { $0["status"] as? String == "fail" }.count
-        let report: [String: Any] = ["offline": arguments.contains("--offline"), "url": siteURL.absoluteString, "aiModel": "gemma-4-E2B", "macOS": ProcessInfo.processInfo.operatingSystemVersionString,
+        let report: [String: Any] = ["offline": arguments.contains("--offline"), "url": siteURL.absoluteString, "aiModel": aiModel, "macOS": ProcessInfo.processInfo.operatingSystemVersionString,
                                      "seconds": Int(Date().timeIntervalSince(started)), "failed": failed, "checks": checks]
         if let data = try? JSONSerialization.data(withJSONObject: report, options: [.prettyPrinted, .sortedKeys]) { try? data.write(to: output) }
         exit(failed == 0 ? 0 : 1)

@@ -5,14 +5,13 @@
 - **全部交給 AI**（Mac app，或網址加 `?voice=ai`）：每一句都交給 AI，不用固定規則。AI 從指令清單（`AI_COMMANDS`）選一個就**馬上執行**，不是指令就用說的回答。AI 只能做清單上的事。
 - **網頁（手機）**：小模型常判斷錯，所以先用固定規則，AI 只補剩下的，而且先問再做（下面說明）。
 
-## 全部交給 AI：三個模型實測
+## 全部交給 AI：實測
 
-`npm run build && npm run qa:voice-ai`（`scripts/run-voice-ai-qa.mjs`）：真的 App（`?voice=ai`）、真的本機 AI，在 headless Chrome（WebGPU）裡一句一句輸入 `tests/voice-ai/cases.json` 的 34 句，看 AI 執行了什麼、App 畫面有沒有跟著變（速度、播放、視角、動作、相機、骨架、語音）。每句之前用 App 自己的按鈕回到同一個起點。結果在 [voice-ai-results.md](voice-ai-results.md)。
+`npm run build && npm run qa:voice-ai`（`scripts/run-voice-ai-qa.mjs`）：真的 App（`?voice=ai`）、真的本機 AI，在 headless Chrome 裡一句一句輸入 `tests/voice-ai/cases.json` 的 34 句，看 AI 執行了什麼、App 畫面有沒有跟著變（速度、播放、視角、動作、相機、骨架、語音）。每句之前用 App 自己的按鈕回到同一個起點。`--models web` 是 Gemma 4（WebGPU）；`--models system` 是這台 Mac 的 Apple Intelligence，走 App 的原生 AI 介面、用 App 自己的 `SystemLLM.swift`。結果在 [voice-ai-results.md](voice-ai-results.md)。
 
-RESULTS_TABLE
+2026-12-10：Apple Intelligence 對 30 句、沒有做錯事、一句約 1.5 秒；Gemma 4 對 29 句、做錯 1 句、一句約 1.3 秒。所以 App 有系統內建 AI 時先用它。
 
 - 「做錯事」：執行了別的指令。「漏掉」：該做的事沒做，改成用說的回答。
-- Mac app 帶 3B：最準，做錯事最少；回答慢一點（約 4 秒）。
 
 ## 網頁：固定說法先接
 

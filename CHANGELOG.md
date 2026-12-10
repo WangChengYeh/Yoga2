@@ -2,6 +2,12 @@
 
 
 
+## 下一版（還沒發布）
+
+- iPhone、Mac 有 Apple Intelligence（iOS／macOS 26 以上、已開啟）時，AI 直接用系統內建的模型，不用下載 2.6 GB 的 Gemma 4；沒有時照舊用 Gemma 4。34 句語音指令在這台 Mac 上對 30 句、沒有做錯動作，一句約 1.5 秒。
+- Android 手機有 Gemini Nano（Pixel 9 以後、Galaxy S25 以後等）時，AI 用手機內建的 Gemini Nano；系統還沒下載模型時先問過再下載。沒有時照舊用 Gemma 4。
+- 自我測試在有系統 AI 的機器上跑兩次：系統 AI 一次、Gemma 4 一次。
+
 ## v0.13.2（2026-12-10）
 
 - 「在鏡頭」改成看身體入鏡到哪裡：頭和兩肩的半身是 5（原本只有 2～3）。

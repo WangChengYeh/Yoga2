@@ -30,4 +30,5 @@ android {
 dependencies {
   implementation 'androidx.webkit:webkit:1.18.0'
   implementation 'com.google.ai.edge.litertlm:litertlm-android:0.20.1'  // the local AI (NativeLLM.kt)
+  implementation 'com.google.mlkit:genai-prompt:1.0.0'  // the phone's own AI, Gemini Nano (NativeLLM.kt)
 }

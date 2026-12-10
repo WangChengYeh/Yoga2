@@ -83,6 +83,8 @@ public class MainActivity extends Activity {
         webView.addJavascriptInterface(speech, "Yoga2SpeechNative");
         tts = new TtsBridge(this, webView);
         webView.addJavascriptInterface(tts, "Yoga2TtsNative");
+        // The self-test's Gemma 4 pass (scripts/android-self-test.mjs): skip the phone's own AI.
+        NativeLLM.Companion.setSkipSystem(getIntent().getBooleanExtra("noSystemAI", false));
         llm = new NativeLLM(this, webView);
         webView.addJavascriptInterface(llm, "Yoga2LLMNative");
         String flags = "window.__yoga2AIControl=true;window.__yoga2App='android';";

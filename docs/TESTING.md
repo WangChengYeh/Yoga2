@@ -6,7 +6,7 @@ v0.13.1。以前的測試表與各版數量在 [archive/TESTING-history.md](arch
 
 ```sh
 npm ci
-npm run check                 # 語法檢查 + Node 單元測試（463 項，約 2 秒）
+npm run check                 # 語法檢查 + Node 單元測試（464 項，約 2 秒）
 npm run build                 # 靜態網站 dist/；index.html 必須和 src 同步
 npm run test:settings-layout  # Chromium：全螢幕設定選單 6 種版面
 npm run test:coach-render     # Chrome：第一次開網站，教練有畫出來（截圖留在 CI）
@@ -21,9 +21,9 @@ Windows 版可以在 Mac 上用 `windows/package.sh` 建置；在真的 Windows 
 
 | 指令 | 驗什麼 |
 |---|---|
-| `mac/test.sh [--packed]` | Mac App 在自己的 WebKit 裡：頁面、macOS 語音辨識、3D、中文語音、原生本機 AI（Metal GPU）跑兩句；WebGPU 只回報 |
+| `mac/test.sh [--packed] [--ai system\|gemma]` | Mac App 在自己的 WebKit 裡：頁面、macOS 語音辨識、3D、中文語音、本機 AI 跑兩句；有 Apple Intelligence 時跑兩次（Apple 內建 AI 一次、Gemma 4 一次）；WebGPU 只回報 |
 | `node scripts/android-self-test.mjs` | 接上的 Android 手機：語音輸出（TextToSpeech）、麥克風聽到手機自己說的「慢一點」、原生 AI |
-| `npm run qa:voice-ai` | 34 句語音指令經過真的 Gemma 4（`.cache/models/` 的模型檔），結果寫到 [voice-ai-results.md](voice-ai-results.md) |
+| `npm run qa:voice-ai` | 34 句語音指令經過真的 Gemma 4（`.cache/models/` 的模型檔），結果寫到 [voice-ai-results.md](voice-ai-results.md)；加 `-- --models web,system` 也跑這台 Mac 的 Apple Intelligence（用 App 自己的 `SystemLLM.swift`，經 `scripts/system-llm-tool.swift`） |
 | `node scripts/run-loop-qa.mjs` | 教練跑完課程，畫面交給真的 MediaPipe，正式的姿勢判斷讀結果（[LOOP_QA.md](LOOP_QA.md)） |
 
 iPhone：`ios/test.sh` 在模擬器跑自我測試；`.ipa` 只能裝在登記過的手機上。各 App 的建置和測試指令見 [BUILD-TEST.md](BUILD-TEST.md)。
