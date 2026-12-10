@@ -9,7 +9,7 @@ test('the tools are in MCP shape: name, description, JSON-schema input', () => {
     assert.match(tool.name, /^[a-z_]+$/); assert.ok(tool.description.length > 4);
     assert.equal(tool.inputSchema.type, 'object'); assert.ok(tool.inputSchema.properties);
   }
-  assert.deepEqual(COACH_TOOLS.map(t => t.name), ['walk', 'turn', 'face', 'jump', 'dance', 'camera', 'back_to_mat', 'stop']);
+  assert.deepEqual(COACH_TOOLS.map(t => t.name), ['walk', 'turn', 'face', 'jump', 'dance', 'camera', 'back_to_mat', 'stop', 'back_to_practice']);
 });
 
 test('arguments are checked and clamped', () => {
@@ -54,4 +54,8 @@ test('what the coach says back names her own left and right', () => {
   assert.equal(replyFor(parseMovement('向前走兩公尺然後跳三下')), '好，向前走 2 公尺，再跳 3 下。');
   const messages = toolMessages('往前走');
   assert.equal(messages.at(-1).content, '往前走'); assert.match(messages[0].content, /walk 方向 公分/);
+});
+test('the AI can end 娛樂模式: back_to_practice', () => {
+  assert.deepEqual(short(parseToolLines('back_to_practice')), ['back_to_practice']);
+  assert.match(toolMessages('好了我們回去練習')[0].content, /back_to_practice/);
 });

@@ -26,6 +26,7 @@ export const COACH_TOOLS = Object.freeze([
     inputSchema: { type: 'object', properties: { action: { type: 'string', enum: ['closer', 'farther', 'front', 'side', 'back'] } }, required: ['action'] } },
   { name: 'back_to_mat', description: '教練走回瑜伽墊，面向鏡頭。', inputSchema: { type: 'object', properties: {} } },
   { name: 'stop', description: '教練停下來站好（取消還沒做完的動作）。', inputSchema: { type: 'object', properties: {} } },
+  { name: 'back_to_practice', description: '離開娛樂模式，回到瑜伽練習。', inputSchema: { type: 'object', properties: {} } },
 ]);
 const TOOL = Object.fromEntries(COACH_TOOLS.map(t => [t.name, t]));
 const clampInt = (value, [min, max]) => { const n = Math.round(Number(value)); return Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : null; };
@@ -57,6 +58,7 @@ export function describeTool({ name, arguments: a }) {
     case 'camera': return { closer: '鏡頭拉近', farther: '鏡頭拉遠', front: '從正面看', side: '從側面看', back: '從背面看' }[a.action];
     case 'back_to_mat': return '走回瑜伽墊';
     case 'stop': return '停下來';
+    case 'back_to_practice': return '回到練習';
     default: return name;
   }
 }
@@ -72,11 +74,12 @@ const LINE_HELP = [
   'dance happy|arms|spin|strikeout|hit|homerun 秒數（strikeout 三振、hit 安打、homerun 全壘打：棒球應援舞）',
   'camera closer|farther|front|side|back：鏡頭拉近、拉遠，或從教練正面、側面、背面看',
   'back_to_mat：回到瑜伽墊',
+  'back_to_practice：休息夠了、要回去練瑜伽（離開娛樂模式）',
   'stop：停下來',
 ];
 const TOOL_SHOTS = [
   ['往前走兩步', 'walk forward 120'], ['向左轉九十度', 'turn left 90'], ['走到東邊三公尺的地方', 'walk east 300'],
-  ['轉一圈然後跳三下', 'turn right 360; jump 3'], ['跳一段舞給我看', 'dance happy 10'], ['回來墊子這邊', 'back_to_mat'], ['三振！', 'dance strikeout 8'], ['全壘打了', 'dance homerun 10'],
+  ['轉一圈然後跳三下', 'turn right 360; jump 3'], ['跳一段舞給我看', 'dance happy 10'], ['回來墊子這邊', 'back_to_mat'], ['好了我們繼續上課吧', 'back_to_practice'], ['三振！', 'dance strikeout 8'], ['全壘打了', 'dance homerun 10'],
   ['轉過來看著我', 'face south'], ['靠我近一點', 'camera closer'], ['鏡頭退後一些', 'camera farther'], ['你今天好嗎', '無'], ['手要舉多高', '無'],
 ];
 export function toolMessages(text) {
@@ -100,7 +103,7 @@ export function parseToolLines(output) {
     else if (name === 'jump') step = checkTool('jump', { times: nums[0] ?? 1 });
     else if (name === 'dance') step = checkTool('dance', { style: DANCES.includes(word) ? word : 'happy', seconds: nums[0] ?? 10 });
     else if (name === 'camera') step = checkTool('camera', { action: word });
-    else if (name === 'back_to_mat' || name === 'stop') step = checkTool(name, {});
+    else if (name === 'back_to_mat' || name === 'stop' || name === 'back_to_practice') step = checkTool(name, {});
     if (step) steps.push(step);
     if (steps.length >= MAX_STEPS) break;
   }

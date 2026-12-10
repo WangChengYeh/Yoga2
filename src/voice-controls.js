@@ -145,6 +145,7 @@ export const AI_COMMANDS = Object.freeze([
   ['coach_skeleton_on', '打開教練骨架', '顯示教練的骨架線'],
   ['coach_skeleton_off', '關閉教練骨架', '不顯示教練的骨架線'],
   ['quiet', '停止語音', '教練不要說話、安靜'],
+  ['play_on', '娛樂模式', '進入娛樂模式（中場休息、給個娛樂、想玩一下、輕鬆一下）'],
   ...COURSES.map((course, index) => [`course_${index + 1}`, course.name, `換到${course.name}`]),
   ['help', '你會什麼', '問可以說哪些指令'],
 ]);
