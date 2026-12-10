@@ -60,6 +60,9 @@ export function setupVoicePanel({ getState, dispatch, getPose, getHint=()=>null,
   }
   const session=new VoiceSession({
     Recognition,refreshRecognitionAfterSpeech:true,Utterance:window.SpeechSynthesisUtterance,synthesis:window.speechSynthesis,
+    // Android speaks through the app's own TextToSpeech (tts-shim.js), which needs no tap on the page:
+    // waiting for one left the coach silent after the app was opened again.
+    ...(window.__yoga2Tts?{getActivation:()=>({isActive:true,hasBeenActive:true})}:{}),
     audioEnabled:kind=>['guidance','correction'].includes(kind)?guidanceToggle.checked:$('voice-output').checked,
     onAudioState:({blocked,message,needsGesture=false,code})=>{
       onRuntime('speech',{phase:needsGesture?'awaiting-gesture':blocked?'error':'started',code:code||'none'});
