@@ -86,8 +86,11 @@ Android and Windows needs a real phone or PC.
 
 ## Release
 
-`scripts/release.sh X.Y.Z --publish --android-files android/build/out --team 9TB3JTL899` releases at once:
-after the unit tests and the web build it tags, pushes and creates the GitHub Release,
+First `scripts/release.sh X.Y.Z --bump` puts the new version (package.json, the `?v=`
+stamps, version.json) on branch `release/vX.Y.Z` and opens a pull request; the script
+never pushes main. After that PR is merged (the person's OK),
+`scripts/release.sh X.Y.Z --publish --android-files android/build/out --team 9TB3JTL899` on
+main releases at once: after the unit tests and the web build it tags and creates the GitHub Release,
 then builds each app and uploads its files to that release as soon as they are ready.
 The Mac self-test, the Android phone test (if a phone is connected) and the voice-AI test
 run after the upload; their results are added to the release notes. The tag starts the
