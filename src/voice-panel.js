@@ -72,7 +72,7 @@ export function setupVoicePanel({ getState, dispatch, getPose, getHint=()=>null,
     onInputStart:beginConversation,
     onReplyEnd:finishConversation,
     onInputCancel:()=>{conversation=null;},
-    onText:(text)=>{
+    onText:(text)=>{hintSpeech?.allowAgain?.();
       $('voice-transcript').textContent=text;$('voice-transcript').dataset.source='';
       answering=true;
       try{
