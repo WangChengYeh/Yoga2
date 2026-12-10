@@ -36,6 +36,9 @@ const camera = await wait(`const v=[...document.querySelectorAll('video')].find(
 record('camera on', camera != null, camera ?? 'no live camera');
 const facts = await js(`return JSON.stringify(await window.__yoga2NativeLLM.probe())`);
 record('native AI: device facts', facts?.includes('"ramMB"'), facts);
+// The phone's own AI (Gemini Nano, ML Kit): used first when the phone has it; only reported, since most phones do not.
+const system = (() => { try { return JSON.parse(facts).system; } catch { return null; } })();
+record("phone's own AI (Gemini Nano)", system?.available ? true : null, JSON.stringify(system));
 // The model comes from the model folder (adb push) or a download the person agrees to; the test
 // waits for either. On a device where nothing can load, the app must say so and fixed phrases still work.
 const ready = await wait(`const t=document.getElementById('local-ai-status').textContent;return t.startsWith('AI 對話已開啟')?t:(/失敗|無法|錯誤|沒有下載/.test(t)?'ERROR '+t:null)`, 1500, `return document.getElementById('local-ai-status').textContent`);

@@ -84,3 +84,17 @@ test('a web model file put in the app by hand comes before the download; other f
   assert.deepEqual(webCandidates(manifest, { features: f16, local, failed: ['local:gemma-4-E2B-it-web.litertlm'] }).map(c => c.id), ['gemma-4-e2b-web']);
   assert.deepEqual(webCandidates(manifest, { features: [], local }), []);
 });
+
+test('the system AI (Apple Intelligence, Gemini Nano) comes before Gemma, after a file put in by hand', () => {
+  const apple = { ramMB: 8000, backends: ['gpu', 'cpu'], system: { available: true, name: 'Apple 內建 AI' } };
+  const list = nativeCandidates(manifest, apple);
+  assert.deepEqual(pairs(list), ['system:system', 'gemma-4-e2b:gpu', 'gemma-4-e2b:cpu']);
+  assert.equal(list[0].label, 'Apple 內建 AI'); assert.equal(list[0].file, 'system'); assert.equal(list[0].present, true);
+  assert.deepEqual(pairs(nativeCandidates(manifest, { ...apple, system: { available: false, status: 'off' } })), ['gemma-4-e2b:gpu', 'gemma-4-e2b:cpu']);
+  assert.deepEqual(pairs(nativeCandidates(manifest, { ...apple, failed: ['system|system'] })), ['gemma-4-e2b:gpu', 'gemma-4-e2b:cpu']);
+  assert.equal(nativeCandidates(manifest, { ...apple, present: ['my-model.litertlm'] })[0].file, 'my-model.litertlm');
+  // Gemma worked last time: it stays first until it fails.
+  assert.equal(nativeCandidates(manifest, { ...apple, remembered: { file: GEMMA, backend: 'gpu' } })[0].backend, 'gpu');
+  // Too little memory for Gemma: the system AI still runs.
+  assert.deepEqual(pairs(nativeCandidates(manifest, { ...apple, ramMB: 4000 })), ['system:system']);
+});

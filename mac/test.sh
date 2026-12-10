@@ -6,12 +6,14 @@
 # test-results/mac/self-test.json. Exit 1 if a check fails.
 #   npm run build && mac/test.sh [--live] [--model-file FILE]
 #   mac/package.sh && mac/test.sh --packed [--model-file path/to/gemma-4-E2B-it.litertlm]
+# Two passes when the Mac has Apple Intelligence: first the app's own choice (Apple's AI), then
+# --no-system-ai so Gemma 4 runs too. --ai system or --ai gemma runs one pass.
 # The AI model is a local file (default .cache/models/gemma-4-E2B-it.litertlm), linked into the
 # app's models folder, so the test downloads nothing.
 set -e
 cd "$(dirname "$0")/.."
-URL=; PACKED=; NATIVE_MODEL=.cache/models/gemma-4-E2B-it.litertlm
-while [ $# -gt 0 ]; do case "$1" in --live) URL=https://wangchengyeh.github.io/Yoga2/ ;; --packed) PACKED=1 ;; --model-file) NATIVE_MODEL=$2; shift ;; esac; shift; done
+URL=; PACKED=; AI=both; NATIVE_MODEL=.cache/models/gemma-4-E2B-it.litertlm
+while [ $# -gt 0 ]; do case "$1" in --live) URL=https://wangchengyeh.github.io/Yoga2/ ;; --packed) PACKED=1 ;; --model-file) NATIVE_MODEL=$2; shift ;; --ai) AI=$2; shift ;; esac; shift; done
 [ -n "$PACKED" ] || ./mac/build.sh >/dev/null
 mkdir -p test-results/mac
 # The app clears its own page storage in a self-test and writes its report to
@@ -53,10 +55,18 @@ run_app() {
   cp "$REPORT" test-results/mac/self-test.json; cp "$OUT"/self-test-*.png test-results/mac/ 2>/dev/null || true
   node -e 'const r=require(process.argv[1]);console.log("Report:");for(const c of r.checks)console.log(c.status.toUpperCase().padEnd(5),c.name,typeof c.detail==="string"?c.detail:JSON.stringify(c.detail));console.log(`${r.failed} failed, ${r.seconds} s, offline ${r.offline}, AI ${r.aiModel}`);process.exit(r.failed?1:0)' "$PWD/test-results/mac/self-test.json"
 }
-if [ -n "$PACKED" ]; then
-  echo "Self-test of the packed app (offline files inside the app)"
-  run_app --self-test self-test.json --offline; exit $?
+if [ -n "$PACKED" ]; then echo "Self-test of the packed app (offline files inside the app)"; WHERE=--offline
+else [ -n "$URL" ] || URL=$BASE; echo "Self-test on $URL"; WHERE="--url $URL"; fi
+FAILED=0
+if [ "$AI" != gemma ]; then
+  echo "== AI: the app's own choice (Apple Intelligence when it is on)"
+  run_app --self-test self-test.json $WHERE || FAILED=1
+  cp test-results/mac/self-test.json test-results/mac/self-test-system.json 2>/dev/null || true
+  # Apple Intelligence off on this Mac: that pass already ran Gemma 4.
+  grep -q '"aiModel" : "system"' test-results/mac/self-test.json 2>/dev/null || AI=system
 fi
-[ -n "$URL" ] || URL=$BASE
-echo "Self-test on $URL"
-run_app --self-test self-test.json --url "$URL"; exit $?
+if [ "$AI" != system ]; then
+  echo "== AI: Gemma 4 (--no-system-ai)"
+  run_app --self-test self-test.json $WHERE --no-system-ai || FAILED=1
+fi
+exit $FAILED

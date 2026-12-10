@@ -1,7 +1,9 @@
 // Which local AI to run: the order lives here, the apps only carry it out.
 // Gemma 4 E2B only (src/llm-models.json); where it cannot run there is no AI, and the
 // fixed voice phrases still work. In the apps: the NPU file made for this chip, then the CPU.
-// A model file put in the app's model folder by hand (adb push) comes before everything else.
+// A model file put in the app's model folder by hand (adb push) comes before everything else;
+// then the phone's or Mac's own AI when it has one (Apple Intelligence, Android Gemini Nano):
+// nothing to download, so it goes before Gemma 4.
 
 // Device facts come from the app (bridge.probe):
 //   soc        Android Build.SOC_MODEL ('' elsewhere)
@@ -10,9 +12,10 @@
 //   present    file names already in the model folder
 //   failed     'file|backend' pairs that failed (or crashed the app) on this app version
 //   remembered {file, backend} that worked last time on this app version
+//   system     the system's own AI: {available, name, status, reason} (null: the app has none)
 // backends: what this app can run, from its probe (the Mac and iPhone apps: gpu, cpu). An app that
 // does not say (the Android app) runs the NPU and the CPU, never the GPU.
-export function nativeCandidates(manifest, { soc = '', ramMB = 0, freeBytes = Infinity, present = [], failed = [], remembered = null, backends = ['npu', 'cpu'] } = {}) {
+export function nativeCandidates(manifest, { soc = '', ramMB = 0, freeBytes = Infinity, present = [], failed = [], remembered = null, backends = ['npu', 'cpu'], system = null } = {}) {
   // The web files (for LiteRT-LM.js) are known too: one put in the same folder is not a native model.
   const have = new Set(present), bad = new Set(failed), can = new Set(backends), known = new Set((manifest.web || []).map(e => e.file)), list = [];
   for (const model of manifest.native || []) {
@@ -33,7 +36,10 @@ export function nativeCandidates(manifest, { soc = '', ramMB = 0, freeBytes = In
   const own = [...have].filter(name => name.endsWith('.litertlm') && !known.has(name)).sort()
     .flatMap(name => ['cpu'].filter(backend => can.has(backend) && !bad.has(`${name}|${backend}`))
       .map(backend => ({ model: name.replace(/\.litertlm$/, ''), label: name.replace(/\.litertlm$/, ''), template: null, file: name, url: null, bytes: null, sha256: null, backend, present: true })));
-  const ordered = [...own, ...list.filter(c => c.present), ...list.filter(c => !c.present)];
+  // The system's own AI: candidate file and backend are both 'system'.
+  const builtIn = system?.available && !bad.has('system|system')
+    ? [{ model: 'system', label: String(system.name || '系統內建 AI'), template: null, file: 'system', url: null, bytes: null, sha256: null, backend: 'system', present: true }] : [];
+  const ordered = [...own, ...builtIn, ...list.filter(c => c.present), ...list.filter(c => !c.present)];
   const last = remembered && ordered.findIndex(c => c.file === remembered.file && c.backend === remembered.backend);
   if (last > 0) ordered.unshift(...ordered.splice(last, 1));
   return ordered;

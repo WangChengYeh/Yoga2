@@ -4,6 +4,9 @@
 //   npm run build
 //   node scripts/run-voice-ai-qa.mjs [--models web] [--only 3] [--out test-results/voice-ai]
 //        [--model-file path/to/gemma-4-E2B-it-web.litertlm | --download]
+// --models system: the Mac's own AI (Apple Intelligence, mac/Yoga2/SystemLLM.swift, the code the
+// Mac and iPhone apps run) behind the apps' bridge (window.__yoga2NativeLLM), instead of the web file.
+// --models web,system runs both.
 // The model comes from a local file, as an app's hand-placed model does (window.__yoga2LocalModels):
 // --model-file, or .cache/models/<web file> when it is there. No network for the model then.
 // --download tests the real download instead (into .cache/voice-ai-chrome, reused later).
@@ -21,10 +24,31 @@ const { cases: all } = JSON.parse(await readFile('tests/voice-ai/cases.json', 'u
 const only = arg('--only') ? Number(arg('--only')) : null, cases = only ? all.slice(0, only) : all;
 
 const webFile = JSON.parse(await readFile('src/llm-models.json', 'utf8')).web[0].file;
-const modelFile = argv.includes('--download') ? null : resolve(arg('--model-file', join('.cache/models', webFile)));
+const modelFile = !models.includes('web') || argv.includes('--download') ? null : resolve(arg('--model-file', join('.cache/models', webFile)));
 if (modelFile && !existsSync(modelFile)) { console.error(`No model file ${modelFile}: put it there, pass --model-file, or --download.`); process.exit(2); }
 const localModels = modelFile ? [{ file: basename(modelFile), url: `./local-models/${encodeURIComponent(basename(modelFile))}` }] : [];
-console.log(modelFile ? `Model from the local file ${modelFile}` : 'Model downloaded (--download)');
+if (models.includes('web')) console.log(modelFile ? `Model from the local file ${modelFile}` : 'Model downloaded (--download)');
+
+// The system AI: a helper process that answers one JSON line at a time (scripts/system-llm-tool.swift).
+async function systemTool() {
+  const exe = resolve('.cache/system-llm-tool');
+  await mkdir('.cache', { recursive: true });
+  await new Promise((done, fail) => spawn('swiftc', ['-parse-as-library', '-o', exe, 'mac/Yoga2/SystemLLM.swift', 'scripts/system-llm-tool.swift'], { stdio: 'inherit' })
+    .on('exit', code => code ? fail(new Error(`swiftc exit ${code}`)) : done()));
+  const child = spawn(exe, [], { stdio: ['pipe', 'pipe', 'inherit'] }), queue = [];
+  let buffer = '';
+  child.stdout.on('data', chunk => { buffer += chunk; let i; while ((i = buffer.indexOf('\n')) >= 0) { const line = buffer.slice(0, i); buffer = buffer.slice(i + 1); queue.shift()?.(JSON.parse(line)); } });
+  const ask = request => new Promise(done => { queue.push(done); child.stdin.write(JSON.stringify(request) + '\n'); });
+  return { ask, stop: () => child.kill() };
+}
+// The apps' bridge, with generate() going to the helper through a Chrome binding.
+const SYSTEM_BRIDGE = status => `(() => { const waiting = new Map(); let next = 0;
+  window.__systemReply = (id, answer) => { const w = waiting.get(id); waiting.delete(id); if (!w) return; answer.error ? w.reject({ code: 'GENERATE_FAILED', message: answer.error }) : w.resolve({ text: answer.text }); };
+  window.__yoga2NativeLLM = {
+    probe: async () => ({ soc: '', ramMB: 16000, freeBytes: 0, present: [], failed: [], remembered: null, backends: [], system: ${JSON.stringify(status)} }),
+    load: async ({ contextWindow, candidates }) => { const c = candidates.find(x => x.backend === 'system'); if (!c) throw { code: 'LOAD_FAILED', message: 'no system candidate' }; return { file: 'system', backend: 'system', contextWindow }; },
+    generate: request => new Promise((resolve, reject) => { const id = ++next; waiting.set(id, { resolve, reject }); window.__systemAsk(JSON.stringify({ id, messages: request.messages, maxTokens: request.maxTokens, temperature: request.temperature })); }),
+    cancel() {} }; })();`;
 
 const server = createServer(async (req, res) => {
   const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
@@ -60,6 +84,9 @@ const RESET = setup => `(async () => { const $ = id => document.getElementById(i
   await wait(300); $('voice-transcript').textContent = ''; $('voice-reply').textContent = ''; return true; })()`;
 
 async function runModel(size) {
+  const tool = size === 'system' ? await systemTool() : null;
+  const status = tool ? await tool.ask({ cmd: 'status' }) : null;
+  if (tool && !status.available) { tool.stop(); throw new Error(`system AI not available: ${status.status} ${status.reason}`); }
   const debug = 9500 + Math.floor(Math.random() * 400), out = join(root, size);
   const chrome = spawn(chromePath, ['--headless=new', `--user-data-dir=${resolve('.cache/voice-ai-chrome')}`, '--enable-unsafe-webgpu', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream',
     '--autoplay-policy=no-user-gesture-required', '--window-size=1280,900', `--remote-debugging-port=${debug}`, 'about:blank'], { stdio: 'ignore' });
@@ -67,13 +94,16 @@ async function runModel(size) {
     let tabs = []; for (let i = 0; i < 80 && !tabs.length; i++) { try { tabs = (await (await fetch(`http://127.0.0.1:${debug}/json`)).json()).filter(t => t.type === 'page'); } catch { /* starting */ } await sleep(250); }
     const ws = new WebSocket(tabs[0].webSocketDebuggerUrl); await new Promise(r => ws.onopen = r);
     let id = 0; const waiting = new Map(), errors = [];
-    ws.onmessage = e => { const m = JSON.parse(e.data); if (m.id && waiting.has(m.id)) { waiting.get(m.id)(m); waiting.delete(m.id); } if (m.method === 'Runtime.exceptionThrown') errors.push(m.params.exceptionDetails.exception?.description?.slice(0, 300) || m.params.exceptionDetails.text); };
+    ws.onmessage = e => { const m = JSON.parse(e.data);
+      if (m.method === 'Runtime.bindingCalled' && m.params.name === '__systemAsk') { const q = JSON.parse(m.params.payload);
+        tool.ask(q).then(a => send('Runtime.evaluate', { expression: `window.__systemReply(${q.id}, ${JSON.stringify(a)})` })); } if (m.id && waiting.has(m.id)) { waiting.get(m.id)(m); waiting.delete(m.id); } if (m.method === 'Runtime.exceptionThrown') errors.push(m.params.exceptionDetails.exception?.description?.slice(0, 300) || m.params.exceptionDetails.text); };
     const send = (method, params = {}) => new Promise(r => { const i = ++id; waiting.set(i, r); ws.send(JSON.stringify({ id: i, method, params })); });
     const value = async expression => (await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true })).result?.result?.value;
     // Fresh code every run (stale cached modules break the page); the model cache in IndexedDB stays.
     await send('Runtime.enable'); await send('Page.enable'); await send('Network.enable'); await send('Network.setCacheDisabled', { cacheDisabled: true });
     await send('Emulation.setFocusEmulationEnabled', { enabled: true });
     // --download stands in for the person's click on 「允許下載 AI 模型」.
+    if (tool) { await send('Runtime.addBinding', { name: '__systemAsk' }); await send('Page.addScriptToEvaluateOnNewDocument', { source: SYSTEM_BRIDGE(status) }); }
     await send('Page.addScriptToEvaluateOnNewDocument', { source: `window.__yoga2LocalModels=${JSON.stringify(localModels)};${modelFile ? '' : "localStorage.setItem('yoga2.llm.allowDownload','1');"}` });
     await send('Page.navigate', { url: `${base}?voice=ai&aimodel=${size}` });
     const started = Date.now(); let state;
@@ -101,10 +131,10 @@ async function runModel(size) {
       missed: rows.filter(r => r.expect && !r.ran).length, medianMs: rows.map(r => r.ms).sort((a, b) => a - b)[rows.length >> 1], errors, rows };
     await mkdir(out, { recursive: true }); await writeFile(join(out, 'result.json'), JSON.stringify(result, null, 1));
     return result;
-  } finally { chrome.kill(); }
+  } finally { chrome.kill(); tool?.stop(); }
 }
 
-const lines = ['# Voice AI control', '', `${cases.length} sentences, real app (?voice=ai), headless Chrome WebGPU, ${new Date().toISOString().slice(0, 10)}.`, '',
+const lines = ['# Voice AI control', '', `${cases.length} sentences, real app (?voice=ai), headless Chrome, ${new Date().toISOString().slice(0, 10)}. web: Gemma 4 E2B on WebGPU; system: the Mac's own AI (Apple Intelligence) through the apps' bridge.`, '',
   '| Model | Right | Wrong action | Missed (answered instead) | Median reply | First load |', '|---|---|---|---|---|---|'];
 const details = [];
 for (const size of models) {
