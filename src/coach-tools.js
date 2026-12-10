@@ -10,7 +10,7 @@ import { COACH_BACKGROUND } from './coach-background.js?v=0.14.2';
 
 export const LIMITS = Object.freeze({ distanceCm: [10, 2000], degrees: [5, 1080], times: [1, 10], seconds: [2, 30], mapHalfM: 24 });
 export const DIRECTIONS = Object.freeze(['forward', 'backward', 'left', 'right', 'north', 'south', 'east', 'west']);
-export const DANCES = Object.freeze(['happy', 'arms', 'spin']);
+export const DANCES = Object.freeze(['happy', 'arms', 'spin', 'strikeout', 'hit', 'homerun']);
 
 export const COACH_TOOLS = Object.freeze([
   { name: 'walk', description: '教練走路：方向和距離（公分）。left/right/forward/backward 是教練自己的方向；north/south/east/west 是地圖的方向。',
@@ -21,12 +21,13 @@ export const COACH_TOOLS = Object.freeze([
     inputSchema: { type: 'object', properties: { direction: { type: 'string', enum: ['north', 'south', 'east', 'west'] } }, required: ['direction'] } },
   { name: 'jump', description: '教練原地跳幾下。',
     inputSchema: { type: 'object', properties: { times: { type: 'integer', minimum: LIMITS.times[0], maximum: LIMITS.times[1] } }, required: ['times'] } },
-  { name: 'dance', description: '教練跳舞幾秒：happy 輕快、arms 揮手臂、spin 邊轉邊跳。',
+  { name: 'dance', description: '教練跳舞幾秒：happy 輕快、arms 揮手臂、spin 邊轉邊跳；棒球應援舞：strikeout 三振舞、hit 安打舞、homerun 全壘打舞。',
     inputSchema: { type: 'object', properties: { style: { type: 'string', enum: DANCES }, seconds: { type: 'integer', minimum: LIMITS.seconds[0], maximum: LIMITS.seconds[1] } }, required: ['style', 'seconds'] } },
   { name: 'camera', description: '移動鏡頭：closer 拉近、farther 拉遠（每次約三成），front／side／back 從教練的正面、側面、背面看。',
     inputSchema: { type: 'object', properties: { action: { type: 'string', enum: ['closer', 'farther', 'front', 'side', 'back'] } }, required: ['action'] } },
   { name: 'back_to_mat', description: '教練走回瑜伽墊，面向鏡頭。', inputSchema: { type: 'object', properties: {} } },
   { name: 'stop', description: '教練停下來站好（取消還沒做完的動作）。', inputSchema: { type: 'object', properties: {} } },
+  { name: 'back_to_practice', description: '離開娛樂模式，回到瑜伽練習。', inputSchema: { type: 'object', properties: {} } },
 ]);
 const TOOL = Object.fromEntries(COACH_TOOLS.map(t => [t.name, t]));
 const clampInt = (value, [min, max]) => { const n = Math.round(Number(value)); return Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : null; };
@@ -46,7 +47,7 @@ export function checkTool(name, args = {}) {
 
 // ---- what the coach says back ----
 const SAY_DIR = { forward: '向前', backward: '向後', left: '向我的左邊', right: '向我的右邊', north: '向北', south: '向南', east: '向東', west: '向西' };
-const SAY_DANCE = { happy: '輕快的舞', arms: '揮手臂的舞', spin: '轉圈的舞' };
+const SAY_DANCE = { happy: '輕快的舞', arms: '揮手臂的舞', spin: '轉圈的舞', strikeout: '三振舞', hit: '安打舞', homerun: '全壘打舞' };
 const sayDistance = cm => cm >= 100 && cm % 100 === 0 ? `${cm / 100} 公尺` : `${cm} 公分`;
 export function describeTool({ name, arguments: a }) {
   switch (name) {
@@ -58,6 +59,7 @@ export function describeTool({ name, arguments: a }) {
     case 'camera': return { closer: '鏡頭拉近', farther: '鏡頭拉遠', front: '從正面看', side: '從側面看', back: '從背面看' }[a.action];
     case 'back_to_mat': return '走回瑜伽墊';
     case 'stop': return '停下來';
+    case 'back_to_practice': return '回到練習';
     default: return name;
   }
 }
@@ -70,14 +72,15 @@ const LINE_HELP = [
   'turn left|right 度數：原地轉身（半圈 180，一圈 360）',
   'face north|south|east|west：轉向地圖方向',
   'jump 次數',
-  'dance happy|arms|spin 秒數',
+  'dance happy|arms|spin|strikeout|hit|homerun 秒數（strikeout 三振、hit 安打、homerun 全壘打：棒球應援舞）',
   'camera closer|farther|front|side|back：鏡頭拉近、拉遠，或從教練正面、側面、背面看',
   'back_to_mat：回到瑜伽墊',
+  'back_to_practice：休息夠了、要回去練瑜伽（離開娛樂模式）',
   'stop：停下來',
 ];
 const TOOL_SHOTS = [
   ['往前走兩步', 'walk forward 120'], ['向左轉九十度', 'turn left 90'], ['走到東邊三公尺的地方', 'walk east 300'],
-  ['轉一圈然後跳三下', 'turn right 360; jump 3'], ['跳一段舞給我看', 'dance happy 10'], ['回來墊子這邊', 'back_to_mat'],
+  ['轉一圈然後跳三下', 'turn right 360; jump 3'], ['跳一段舞給我看', 'dance happy 10'], ['回來墊子這邊', 'back_to_mat'], ['好了我們繼續上課吧', 'back_to_practice'], ['三振！', 'dance strikeout 8'], ['全壘打了', 'dance homerun 10'],
   ['轉過來看著我', 'face south'], ['靠我近一點', 'camera closer'], ['鏡頭退後一些', 'camera farther'], ['你今天好嗎', '無'], ['手要舉多高', '無'],
 ];
 export function toolMessages(text) {
@@ -101,7 +104,7 @@ export function parseToolLines(output) {
     else if (name === 'jump') step = checkTool('jump', { times: nums[0] ?? 1 });
     else if (name === 'dance') step = checkTool('dance', { style: DANCES.includes(word) ? word : 'happy', seconds: nums[0] ?? 10 });
     else if (name === 'camera') step = checkTool('camera', { action: word });
-    else if (name === 'back_to_mat' || name === 'stop') step = checkTool(name, {});
+    else if (name === 'back_to_mat' || name === 'stop' || name === 'back_to_practice') step = checkTool(name, {});
     if (step) steps.push(step);
     if (steps.length >= MAX_STEPS) break;
   }
@@ -166,6 +169,8 @@ export function parseMovement(raw) {
     else if (/^(?:轉過去|转过去|轉過身|转过身)?(?:背對|背对)(?:我|鏡頭|镜头)$/.test(part)) step = checkTool('face', { direction: 'north' });
     else if (/^(?:轉身|转身|轉過去|转过去|轉過身|转过身|向後轉|向后转)$/.test(part)) step = checkTool('turn', { direction: 'right', degrees: 180 });
     else if ((m = part.match(new RegExp(`^跳(?:(${NUM})(?:下|次))?$`)))) step = checkTool('jump', { times: m[1] ? chineseNumber(m[1]) : 1 });
+    // Baseball cheers: 「三振」「安打」「全壘打」 (with or without 舞) are the cheer dances.
+    else if (/三振|安打|全壘打|全垒打|全打/.test(part) && part.length <= 12 && !/不|別|别|停/.test(part)) step = checkTool('dance', { style: /三振/.test(part) ? 'strikeout' : /安打/.test(part) ? 'hit' : 'homerun', seconds: /三振/.test(part) ? 8 : 10 });
     // Any short sentence about dancing (「跳舞」「來段舞蹈吧」「跳支舞給我看」), unless it says not to.
     else if (/舞/.test(part) && part.length <= 10 && !/不|別|别|停/.test(part)) step = checkTool('dance', { style: /轉|转|圈/.test(part) ? 'spin' : /手/.test(part) ? 'arms' : 'happy', seconds: 10 });
     else if (/^(?:可以)?(?:回到?|回去|走回)(?:瑜伽墊|墊子|垫子)(?:上|那邊|那边)?(?:了|吧|去)?$|^(?:回來|回来|回到原位|回原位)$/.test(part)) step = checkTool('back_to_mat', {});

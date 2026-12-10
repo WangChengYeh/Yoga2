@@ -109,13 +109,13 @@ export function setupVoicePanel({ getState, dispatch, getPose, getHint=()=>null,
           const asked=performance.now();
           return ai.command(text).then(phrase=>{
             if(performance.now()-asked>responseDeadlineMs&&!slowAI){slowAI=true;onRuntime('voice-ai-command',{phase:'slow-device',code:String(Math.round(performance.now()-asked))});}
-            const run=phrase?runRules(phrase):null;
+            const run=phrase?runPhrase(phrase):null;
             if(run?.done){$('voice-transcript').textContent=`${text} → ${phrase}`;$('voice-transcript').dataset.source='ai';onRuntime('voice-ai-command',{phase:'run',code:phrase});return run.reply;}
             return ai.ask(text,getState(),currentContext(),currentContext).then(reply=>reply||run?.reply||'好。');
           });
         }
         const suggested=aiSuggestion&&performance.now()<aiSuggestion.until?aiSuggestion.phrase:null;aiSuggestion=null;
-        if(suggested&&isYes(text)){const confirmed=runRules(suggested);if(confirmed.done){$('voice-transcript').textContent=`${text} → ${suggested}`;onRuntime('voice-ai-command',{phase:'confirmed',code:suggested});return confirmed.reply;}}
+        if(suggested&&isYes(text)){const confirmed=runPhrase(suggested);if(confirmed.done){$('voice-transcript').textContent=`${text} → ${suggested}`;onRuntime('voice-ai-command',{phase:'confirmed',code:suggested});return confirmed.reply;}}
         const ruled=runRules(text);
         if(ruled.done)return ruled.reply;
         if(!ai.ready||typeof ai.ask!=='function'){
@@ -146,11 +146,14 @@ export function setupVoicePanel({ getState, dispatch, getPose, getHint=()=>null,
       return ai.tools(text).then(found=>{
         // Not a movement: in 娛樂模式 the coach only chats (a course command here would surprise).
         if(!found?.length)return ai.ask(text,getState(),currentContext(),currentContext).then(reply=>reply||'我在這裡。可以叫我走路、轉身、跳舞，或說「離開娛樂模式」。');
+        if(found.some(s=>s.name==='back_to_practice')){shown('離開娛樂模式','ai');return play.setMode(false);}
         shown(found.map(describeTool).join('；'),'ai');onRuntime('voice-play',{phase:'ai',code:found.map(s=>s.name).join('+')});
         return play.run(found);
       });
     return null;
   }
+  // A phrase the AI picked: 娛樂模式 first (entering it), then the fixed phrases.
+  function runPhrase(phrase){const played=playText(phrase);return played!=null?{done:true,reply:played}:runRules(phrase);}
   // Fixed phrases and on-screen controls. done=false: the AI coach should answer.
   function runRules(text){
     const response=respondToUtterance(text,{state:getState(),pose:conversation?.pose||getPose(),now:performance.now()});

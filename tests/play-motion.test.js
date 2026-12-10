@@ -37,3 +37,19 @@ test('dance moves the arms over time', () => {
   const a = run(coach, .3), b = run(coach, .3);
   assert.notEqual(a.left.arm, b.left.arm);
 });
+test('baseball cheer dances: 三振 pumps one hand at a time, 安打 claps then hands up, 全壘打 hops and turns once', () => {
+  assert.deepEqual(parseMovement('三振').map(s => s.arguments.style), ['strikeout']);
+  assert.deepEqual(parseMovement('安打舞').map(s => s.arguments.style), ['hit']);
+  assert.deepEqual(parseMovement('全壘打了').map(s => s.arguments.style), ['homerun']);
+  assert.equal(parseMovement('不要三振'), null);
+  let coach = createPlayCoach(); coach.run(parseMovement('三振'));
+  const a = run(coach, .125), b = run(coach, .25);
+  assert.ok(a.left.arm > a.right.arm && b.right.arm > b.left.arm, 'hands take turns');
+  coach = createPlayCoach(); coach.run(parseMovement('安打'));
+  const clap = run(coach, .2), up = run(coach, .45);
+  assert.ok(clap.left.depth > 1 && up.left.arm > 2, 'clap in front, then hands up');
+  coach = createPlayCoach(); coach.run(parseMovement('全壘打'));
+  let turned = 0, high = 0;
+  for (let t = 0; t < 10; t += 1 / 30) { const m = coach.update(1 / 30); high = Math.max(high, coach.state.y); if (Math.abs(coach.state.heading) > 1) turned++; assert.ok(m); }
+  assert.ok(high > .1 && turned > 0, 'hops and turns'); close(coach.state.heading, 0); assert.equal(coach.state.busy, false);
+});
