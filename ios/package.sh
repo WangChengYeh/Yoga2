@@ -1,14 +1,15 @@
 #!/bin/sh
 # Packs the iPhone app: the web files inside Yoga2.app (web/). No AI model inside: the app
 # downloads Gemma 4 E2B after install, on first use, where WebGPU allows it.
-#   ios/package.sh [--device [--team TEAMID]]
+#   ios/package.sh [--device [--team TEAMID] [--no-install]]
 # Simulator build by default; --device builds for a real iPhone, signed with the Xcode team
 # (TEAMID, e.g. a free Personal Team), and installs it on the iPhone plugged in by USB.
-# Output: ios/build/Build/Products/<config>-iphone*/Yoga2.app
+# Output: ios/build/Build/Products/<config>-iphone*/Yoga2.app; with --device also
+# ios/build/Yoga2-X.Y.Z-iphone.ipa (installs only on the team's registered iPhones).
 set -e
 cd "$(dirname "$0")/.."
-SDK=iphonesimulator; TEAM=
-while [ $# -gt 0 ]; do case "$1" in --device) SDK=iphoneos ;; --team) shift; TEAM=$1 ;; esac; shift; done
+SDK=iphonesimulator; TEAM=; INSTALL=1
+while [ $# -gt 0 ]; do case "$1" in --device) SDK=iphoneos ;; --team) shift; TEAM=$1 ;; --no-install) INSTALL= ;; esac; shift; done
 npm run build >/dev/null
 git checkout -q public/models/student-v1.glb 2>/dev/null || true
 if [ $SDK = iphonesimulator ]; then DEST='generic/platform=iOS Simulator'; SIGN=CODE_SIGNING_ALLOWED=NO; else DEST='generic/platform=iOS'; SIGN="-allowProvisioningUpdates ${TEAM:+DEVELOPMENT_TEAM=$TEAM}"; fi
@@ -23,6 +24,10 @@ else
   ID=$(codesign -dvv "$APP" 2>&1 | sed -n 's/^Authority=//p' | head -1)
   codesign -d --entitlements :- "$APP" > ios/build/entitlements.plist 2>/dev/null
   codesign --force --sign "$ID" --entitlements ios/build/entitlements.plist "$APP"
+  VERSION=$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' package.json | head -1)
+  rm -rf ios/build/ipa; mkdir -p ios/build/ipa/Payload; cp -R "$APP" ios/build/ipa/Payload/
+  (cd ios/build/ipa && rm -f ../Yoga2-$VERSION-iphone.ipa && zip -qry ../Yoga2-$VERSION-iphone.ipa Payload); echo "ipa ios/build/Yoga2-$VERSION-iphone.ipa"
+  [ -n "$INSTALL" ] || { echo "app $(du -sh "$APP" | cut -f1)  $APP"; exit 0; }
   PHONE=$(xcrun devicectl list devices 2>/dev/null | grep -E 'physical' | grep -oE '[0-9A-F]{8}-[0-9A-F]{16}' | head -1)
   [ -n "$PHONE" ] && xcrun devicectl device install app --device "$PHONE" "$APP" && echo "installed on $PHONE"
 fi

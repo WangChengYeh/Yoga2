@@ -14,6 +14,8 @@
 #   --android-files DIR  Android files already signed with the Google Play upload key
 #                        (DIR/Yoga2-X.Y.Z-android.apk and .aab, e.g. android/build/out)
 #   --keystore FILE      build Android now with the upload key (asks its password)
+#   --team TEAMID        Xcode team for the iPhone test build (.ipa; installs only on that
+#                        team's registered iPhones); without it no iPhone file
 #   --skip-qa            skip the voice-AI model test (it reads .cache/models/, no download)
 # Without either Android option the Android files carry the debug key and are not uploaded.
 # No app carries an AI model: each downloads Gemma 4 E2B after install.
@@ -22,10 +24,10 @@ cd "$(dirname "$0")/.."
 export JAVA_HOME=${YOGA2_JAVA_HOME:-/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home}; export PATH="$JAVA_HOME/bin:$PATH"
 VERSION=$1; shift || true
 [ -n "$VERSION" ] || { echo "usage: scripts/release.sh X.Y.Z [--publish] [--android-files DIR | --keystore FILE] [--skip-qa]"; exit 2; }
-PUBLISH=; QA=1; KEYSTORE=; ANDROID_FILES=
+PUBLISH=; QA=1; KEYSTORE=; ANDROID_FILES=; TEAM=
 while [ $# -gt 0 ]; do case "$1" in
   --publish) PUBLISH=1 ;; --skip-qa) QA= ;;
-  --keystore) KEYSTORE=$2; shift ;; --android-files) ANDROID_FILES=$2; shift ;;
+  --keystore) KEYSTORE=$2; shift ;; --android-files) ANDROID_FILES=$2; shift ;; --team) TEAM=$2; shift ;;
 esac; shift; done
 OUT=release/v$VERSION; mkdir -p "$OUT"
 TAG=v$VERSION; NOTES=$OUT/notes.md; FAILED=
@@ -74,6 +76,14 @@ if mac/package.sh > "$OUT/mac-build.log" 2>&1; then tail -1 "$OUT/mac-build.log"
   if mac/test.sh --packed; then cp test-results/mac/self-test.json "$OUT/mac-self-test.json"; note "Mac App 自我測試：通過"
   else FAILED="$FAILED mac-test"; note "Mac App 自我測試：有失敗，檢查中"; fi
 else FAILED="$FAILED mac-build"; note "Mac App：建置失敗，稍後補上"; fi
+
+step "6b. iPhone test build"
+if [ -n "$TEAM" ]; then
+  if ios/package.sh --device --team "$TEAM" --no-install > "$OUT/ios-build.log" 2>&1; then
+    cp "ios/build/Yoga2-$VERSION-iphone.ipa" "$OUT/"; upload "$OUT/Yoga2-$VERSION-iphone.ipa"
+    note "iPhone 測試版（.ipa）：只能裝在已登記的 iPhone"
+  else FAILED="$FAILED ios-build"; note "iPhone：建置失敗，稍後補上"; fi
+else echo "No --team: no iPhone file."; fi
 
 step "7. Android"
 ADB=${ANDROID_HOME:-$HOME/Library/Android/sdk}/platform-tools/adb
