@@ -1,7 +1,7 @@
 import {reducePlayback} from '../src/course.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {setupVoicePanel} from '../src/voice-panel.js';
+import {setupVoicePanel,AI_TOO_SLOW} from '../src/voice-panel.js';
 function harness(createAI,getPose=()=>null,getContext=()=>null,onRuntime=()=>{},extra={}){
  const oldDocument=globalThis.document,oldWindow=globalThis.window,elements=new Map(),spoken=[],primers=[],events={};let microphones=0,cancelled=0;const recognitions=[];
  const element=id=>{if(!elements.has(id))elements.set(id,{id,checked:['guidance-toggle','voice-output'].includes(id),dataset:{},value:'',listeners:{},textContent:'',addEventListener(type,fn){this.listeners[type]=fn;},setAttribute(){}});return elements.get(id);};
@@ -229,6 +229,13 @@ test('in the apps listening comes back after switching away; off stays off, and 
    assert.equal(h.microphones,after,`app ${app} listening ${listen}`);assert.equal(h.panel.mediaStatus.active,app&&listen,`active app ${app}`);
   }finally{h.close();}
  }
+});
+test('AI control: an answer that does not come in time says so instead of 「好。」',async()=>{
+ const ai={phase:'ready',ready:true,enable(){},disable(){},cancelReply(){},command:async()=>null,ask:async()=>null};
+ globalThis.__yoga2AIControl=true;const h=harness(()=>ai);try{
+  ask(h,'聽得到我聲音嗎');for(let i=0;i<5;i++)await new Promise(r=>setImmediate(r));
+  assert.equal(h.element('voice-reply').textContent,AI_TOO_SLOW);
+ }finally{h.close();delete globalThis.__yoga2AIControl;}
 });
 test('download and activation must finish before AI generates its greeting; ready alone never starts practice',async()=>{
  let options,resolve,requests=0;const ai={phase:'off',get ready(){return this.phase==='ready';},enable(){this.phase='loading';options.onState({phase:'loading',message:'downloading'});},disable(){this.phase='off';},greet(){requests++;this.phase='thinking';return new Promise(r=>resolve=r);}};
