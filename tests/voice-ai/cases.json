@@ -34,6 +34,10 @@
     { "text": "我做得對嗎", "expect": null },
     { "text": "謝謝你", "expect": null },
     { "text": "這個動作對腰好嗎", "expect": null },
+    { "text": "聽得到我聲音嗎", "expect": null },
+    { "text": "聽得到我的聲音嗎", "expect": null },
+    { "text": "你聽得到我說話嗎", "expect": null },
+    { "text": "有聽到我說話嗎", "expect": null },
     { "text": "我想換另一堂課", "expect": "基本課程二", "last": true }
   ]
 }
