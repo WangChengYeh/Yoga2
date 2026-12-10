@@ -274,3 +274,12 @@ test('worker skips a queued request cancelled before it starts',async()=>{
  assert.equal(calls,1);
  assert.deepEqual(sent.filter(m=>m.type==='reply').map(m=>m.id),[1]);
 });
+
+test('a web Gemma failure is kept per app version, and the retry button clears it', async () => {
+  const { webFailures, clearWebFailures } = await import('../src/local-ai.js');
+  const { APP_VERSION } = await import('../src/release.js');
+  const data = new Map(), storage = { getItem: k => data.get(k) ?? null, setItem: (k, v) => data.set(k, v), removeItem: k => data.delete(k) };
+  data.set('yoga2.llm.webFailed', JSON.stringify(['gemma-old', 'gemma@0.0.1', `gemma@${APP_VERSION}`]));
+  assert.deepEqual(webFailures(storage), ['gemma'], 'an older version failure, or one without a version, is tried again');
+  clearWebFailures(storage); assert.deepEqual(webFailures(storage), []);
+});

@@ -5,6 +5,12 @@ import { courseFrame } from './course.js?v=0.12.3';
 import { GUIDANCE_TIPS } from './guidance.js?v=0.12.3';
 import { aiCommandMessages, aiCommandPhrase } from './voice-controls.js?v=0.12.3';
 import { nativeLLM, createNativeWorker } from './native-llm.js?v=0.12.3';
+import { APP_VERSION } from './release.js?v=0.12.3';
+// Gemma failures in this browser, as 'model@version': a new version tries once more,
+// and the person's 「重試 AI 教練」 clears them.
+const FAILED_KEY='yoga2.llm.webFailed';
+export function webFailures(storage=globalThis.localStorage){try{return JSON.parse(storage?.getItem(FAILED_KEY)||'[]').filter(e=>typeof e==='string'&&e.endsWith(`@${APP_VERSION}`)).map(e=>e.slice(0,-APP_VERSION.length-1));}catch{return [];}}
+export function clearWebFailures(storage=globalThis.localStorage){try{storage?.removeItem(FAILED_KEY);}catch{/* storage off */}}
 
 export function localAIMessages(text,state,history=[],context=null,contextWindow=DEFAULT_CONTEXT_WINDOW) {
   const frame=courseFrame(state.time);
@@ -89,7 +95,7 @@ export class LocalCoachAI {
         if(data.type==='gpu-completion'){this.diagnostics.gpuCompletion=data.event?.status||null;try{this.onGPUCompletion(data.event);}catch{/* Optional telemetry cannot affect replies. */}}
         if(data.type==='gpu-event')this.memoryEvent(data.event?.type==='device-lost'&&data.event?.code==='destroyed'?'device-destroyed':'error',data.event?.type==='device-lost'?'GPU_DEVICE_LOST':data.event?.code==='GPUOutOfMemoryError'?'GPU_OUT_OF_MEMORY':data.event?.type==='device-error'?'GPU_DEVICE_ERROR':'GPU_ALLOCATION_FAILURE');
         if(data.type==='stage'){this.record(data.stage);if(this.phase==='loading')this.emit('loading',`正在${AI_STAGE_NAMES[data.stage]||data.stage}…`);}
-        if(data.type==='engine-failed'){this.diagnostics.webEngineFailure={id:data.id,error:data.error};try{const key='yoga2.llm.webFailed',list=JSON.parse(globalThis.localStorage?.getItem(key)||'[]');if(!list.includes(data.id))globalThis.localStorage?.setItem(key,JSON.stringify([...list,data.id]));}catch{/* storage off: it is tried again next time */}}
+        if(data.type==='engine-failed'){this.diagnostics.webEngineFailure={id:data.id,error:data.error};try{const entry=`${data.id}@${APP_VERSION}`,list=JSON.parse(globalThis.localStorage?.getItem(FAILED_KEY)||'[]').filter(e=>typeof e==='string'&&e.endsWith(`@${APP_VERSION}`));if(!list.includes(entry))globalThis.localStorage?.setItem(FAILED_KEY,JSON.stringify([...list,entry]));}catch{/* storage off: it is tried again next time */}}
         if(data.type==='model-info')this.diagnostics.model={id:data.modelId,cacheBackend:data.cacheBackend,contextWindow:data.contextWindow,size:data.size||null};
         if(data.type==='resource-error')this.diagnostics.failedResource=data.resource;
         if(data.type==='progress'&&data.detail)this.diagnostics.lastProgress=data.detail;
@@ -103,7 +109,7 @@ export class LocalCoachAI {
           this.emit('ready',`AI 對話已開啟 · 本機 ${this.modelLabel()}`);this.memoryEvent('inference-after');pending.resolve(text||null);
         }
       };
-      let webFailed=[];try{webFailed=JSON.parse(globalThis.localStorage?.getItem('yoga2.llm.webFailed')||'[]');}catch{/* none */}
+      const webFailed=webFailures();
       const localModels=(Array.isArray(globalThis.__yoga2LocalModels)?globalThis.__yoga2LocalModels:[]).flatMap(m=>{try{return [{file:String(m.file),url:new URL(m.url,globalThis.location?.href).href}];}catch{return [];}});
       let allowed=false;try{allowed=globalThis.localStorage?.getItem('yoga2.llm.allowDownload')==='1';}catch{/* private mode */}
       worker.postMessage({type:'load',webFailed,localModels,allowDownload:allowed,...(modelFile?{modelFile}:{}),contextWindow:this.contextWindow,...(reset?{reset:true}:{})});
