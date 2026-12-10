@@ -22,7 +22,7 @@ test('unsupported GPU and missing adapter fall back without creating a worker',a
   for(const options of [{supported:false},{adapter:false}]){const h=harness(options);await h.ai.enable();assert.equal(h.ai.phase,'error');assert.equal(h.workers.length,0);assert.equal(h.ai.enabled,false);}
 });
 test('enable starts one worker, reports progress, and accepts course-only messages',async()=>{
- const h=harness();await h.ai.enable();const w=h.workers[0];assert.deepEqual(w.messages,[{type:'load',webFailed:[],localModels:[],allowDownload:false,contextWindow:1024}]);
+ const h=harness();await h.ai.enable();const w=h.workers[0];assert.deepEqual(w.messages,[{type:'load',webFailed:[],localModels:[],allowDownload:false,contextWindow:2048}]);
  w.onmessage({data:{type:'progress',progress:.5}});assert.match(h.states.at(-1).message,/50%/);h.ready();assert.equal(h.ai.ready,true);
  const promise=h.ai.ask('手臂應該放哪裡？',{time:20});const ask=w.messages.at(-1);assert.equal(h.ai.phase,'thinking');assert.equal(ask.messages.length,2);
  assert.match(ask.messages[1].content,/左右側伸展/);assert.doesNotMatch(JSON.stringify(ask),/rgba|landmarks|data:image/);
@@ -174,7 +174,7 @@ test('failed context load records error and does not claim the selected window i
  const h=harness();await h.ai.enable({contextWindow:16384});h.workers[0].onmessage({data:{type:'error',code:'GPU_MEMORY_ERROR',stage:'model',error:{message:'allocation failed'}}});assert.equal(h.ai.diagnostics.context.status,'error');assert.equal(h.ai.diagnostics.context.selected,16384);assert.equal(h.ai.diagnostics.context.active,null);assert.equal(h.ai.diagnostics.context.loading,null);
 });
 test('1K worker receives summary but debug report retains full source bones separately',async()=>{
- const h=harness();await h.ai.enable();h.ready();const w=h.workers[0],c={human:{fresh:true,joints:Array.from({length:33},()=>[400,200,0,900]),observation:{code:'reach-seen',valid:true}},coach:{ready:true,order:['Hips'],joints:[[0,1000,0]]}};
+ const h=harness();await h.ai.enable({contextWindow:1024});h.ready();const w=h.workers[0],c={human:{fresh:true,joints:Array.from({length:33},()=>[400,200,0,900]),observation:{code:'reach-seen',valid:true}},coach:{ready:true,order:['Hips'],joints:[[0,1000,0]]}};
  const pending=h.ai.ask('姿勢如何',{time:0},c),request=w.messages.at(-1);assert.match(JSON.stringify(request.messages),/skeleton-summary/);assert.doesNotMatch(JSON.stringify(request.messages),/Hips/);assert.equal(h.ai.diagnostics.sensors.representation,'skeleton-summary');assert.equal(h.ai.diagnostics.sourceSensors.human.joints.length,33);w.onmessage({data:{type:'reply',id:request.id,text:'請保持舒適幅度。'}});await pending;h.ai.disable();
 });
 test('memory task hooks bracket model and inference, retain GPU samples, and observe cleanup without altering replies',async()=>{
