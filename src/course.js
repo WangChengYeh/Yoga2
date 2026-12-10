@@ -1,4 +1,4 @@
-import { ALL_LESSONS, COURSES } from './courses/index.js?v=0.13.2';
+import { ALL_LESSONS, COURSES } from './courses/index.js?v=0.14.0';
 
 // Lessons and courses live in src/courses/ (one file each). Every lesson is standing,
 // facing the phone, with arms and legs apart from the body, so the small (lite) Pose
