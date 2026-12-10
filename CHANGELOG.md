@@ -2,6 +2,10 @@
 
 
 
+## v0.13.1（未發布）
+
+- Windows App 改成只在 Mac 上建置（`windows/package.sh`），`scripts/release.sh` 建好就上傳；GitHub 的 Windows 工作只在手動執行時跑自我測試，不再在打標籤時建置、上傳。
+
 ## v0.13.0（2026-12-10）
 
 - Mac 和 iPhone App 的 AI 改成原生：用 Google 的 LiteRT-LM（Swift，GPU／Metal），不再走網頁的 WebGPU。Mac 上載入約 3 秒、一句話 1～2 秒、一個語音指令 0.2～0.3 秒。模型改用原生檔 `gemma-4-E2B-it.litertlm`（2.6 GB），第一次用時問過才下載；放進 models 資料夾的檔案會先用。iPhone 的模型不會進 iCloud 備份。

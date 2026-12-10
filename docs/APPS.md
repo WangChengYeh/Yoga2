@@ -73,7 +73,7 @@ All three apps behave the same:
 | Code | `mac/` (Swift, WKWebView) | `android/` (Java + Kotlin, WebView) | `windows/` (C#, WebView2) |
 | AI | Gemma 4 E2B, native (Metal GPU), downloaded on first use | Gemma 4 E2B, native, downloaded on first use | Gemma 4 E2B, native (LiteRT-LM C library), downloaded on first use |
 | Page served from | `http://127.0.0.1:47123` (in-app server) | `https://appassets.androidplatform.net` | `https://app.yoga2.local` |
-| Build | `mac/package.sh` | `android/package.sh` | `windows/package.sh` on a Mac (.NET 8 SDK; MSIX by `windows/msix_pack.py`), or GitHub Actions `windows.yml` (`windows/package.ps1`) |
+| Build | `mac/package.sh` | `android/package.sh` | `windows/package.sh` on the Mac (.NET 8 SDK; MSIX by `windows/msix_pack.py`) |
 | Output | `.zip` 81 MB (app 177 MB, 123 MB of it LiteRT-LM) | `.aab` 55 MB (Play), `.apk` 109 MB | `.zip` and `.msix`, no model inside |
 | Self-test | `mac/test.sh --packed` | `android/test.sh` (phone or emulator) | in the GitHub build (`--self-test`) |
 | Minimum system | macOS 14 | Android 12 | Windows 10 2004 (x64) |
@@ -103,8 +103,9 @@ Android and Windows needs a real phone or PC.
 `windows/package.sh` builds the same zip and MSIX on a Mac: .NET 8 builds the Windows app
 (`EnableWindowsTargeting`), and since makeappx only runs on Windows, `windows/msix_pack.py`
 packs the MSIX the way makeappx does and checks every block against AppxBlockMap.xml
-(`--verify`). The GitHub build also packs the same folder with `msix_pack.py` and has
-makeappx unpack it, so the two stay the same. Install the SDK once:
+(`--verify`). Releases use only this Mac build. The GitHub workflow `windows.yml` is started by hand
+to run the self-test on a real Windows machine (it also has makeappx unpack an
+`msix_pack.py` package, so the two stay the same); it uploads nothing to a release. Install the SDK once:
 `curl -sSL https://dot.net/v1/dotnet-install.sh | bash -s -- --channel 8.0` (goes to `~/.dotnet`).
 
 The self-test needs Windows. Under Wine (Gcenx `wine-devel` 11.23 on macOS 27; the stable
@@ -134,8 +135,8 @@ never pushes main. After that PR is merged (the person's OK),
 main releases at once: after the unit tests and the web build it tags and creates the GitHub Release,
 then builds each app and uploads its files to that release as soon as they are ready.
 The Mac self-test, the Android phone test (if a phone is connected) and the voice-AI test
-run after the upload; their results are added to the release notes. The tag starts the
-Windows build on GitHub, which adds its zip and MSIX itself. Android files are uploaded
+run after the upload; their results are added to the release notes. Every app is built on
+the Mac, Windows too (`windows/package.sh`); GitHub builds nothing for a release. Android files are uploaded
 only when signed with the Google Play upload key (`--android-files` with files the person
 built, or `--keystore`, which asks the password). `--team` adds the iPhone test build (`.ipa`, signed with the person's Personal Team: it
 installs only on their registered iPhones). Without `--publish` it is a dry run.

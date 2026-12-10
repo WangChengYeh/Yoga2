@@ -5,8 +5,8 @@
 # --publish releases at once: after the unit tests and the web build it tags, pushes and
 # creates the GitHub Release, then builds each app and uploads its files to that release
 # as soon as they are ready; the slower checks (Mac self-test, Android on a phone, voice-AI
-# test) run after the upload and their results are added to the release notes. Windows is
-# built on GitHub when the tag arrives and uploads itself (.github/workflows/windows.yml).
+# test) run after the upload and their results are added to the release notes. Every app is
+# built here, Windows too (windows/package.sh, .NET 8 SDK); GitHub builds nothing for a release.
 # Without --publish: the same builds and checks, nothing public.
 # The version change goes through a pull request like any other change; main is never
 # pushed by this script:
@@ -85,7 +85,7 @@ if [ -n "$PUBLISH" ]; then
   git tag -a "$TAG" -m "$TAG"
   git push -q origin "$TAG"
   gh release create "$TAG" --title "Yoga2 $TAG" --notes-file "$NOTES"
-  echo "Released: $(gh release view "$TAG" --json url -q .url) (Windows builds on GitHub and adds itself)"
+  echo "Released: $(gh release view "$TAG" --json url -q .url)"
 fi
 
 step "6. Mac app"
@@ -94,6 +94,13 @@ if mac/package.sh > "$OUT/mac-build.log" 2>&1; then tail -1 "$OUT/mac-build.log"
   if mac/test.sh --packed; then cp test-results/mac/self-test.json "$OUT/mac-self-test.json"; note "Mac App 自我測試：通過"
   else FAILED="$FAILED mac-test"; note "Mac App 自我測試：有失敗，檢查中"; fi
 else FAILED="$FAILED mac-build"; note "Mac App：建置失敗，稍後補上"; fi
+
+step "6a. Windows app (built here)"
+if windows/package.sh "$OUT/windows" > "$OUT/windows-build.log" 2>&1; then tail -2 "$OUT/windows-build.log"
+  cp "$OUT/windows/v$VERSION/Yoga2-$VERSION-windows.zip" "$OUT/windows/v$VERSION/Yoga2-$VERSION-windows.msix" "$OUT/"
+  upload "$OUT/Yoga2-$VERSION-windows.zip" "$OUT/Yoga2-$VERSION-windows.msix"
+  note "Windows（x64）：在 Mac 上建置；自我測試要在 Windows 上跑"
+else FAILED="$FAILED windows-build"; note "Windows：建置失敗，稍後補上"; fi
 
 step "6b. iPhone test build"
 if [ -n "$TEAM" ]; then
