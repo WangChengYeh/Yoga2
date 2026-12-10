@@ -91,6 +91,8 @@ test('the system AI (Apple Intelligence, Gemini Nano) comes before Gemma, after 
   assert.deepEqual(pairs(list), ['system:system', 'gemma-4-e2b:gpu', 'gemma-4-e2b:cpu']);
   assert.equal(list[0].label, 'Apple 內建 AI'); assert.equal(list[0].file, 'system'); assert.equal(list[0].present, true);
   assert.deepEqual(pairs(nativeCandidates(manifest, { ...apple, system: { available: false, status: 'off' } })), ['gemma-4-e2b:gpu', 'gemma-4-e2b:cpu']);
+  // Still getting ready: tried first, so the app waits for it instead of asking to download Gemma.
+  assert.deepEqual(pairs(nativeCandidates(manifest, { ...apple, system: { available: false, status: 'notReady' } })), ['system:system', 'gemma-4-e2b:gpu', 'gemma-4-e2b:cpu']);
   assert.deepEqual(pairs(nativeCandidates(manifest, { ...apple, failed: ['system|system'] })), ['gemma-4-e2b:gpu', 'gemma-4-e2b:cpu']);
   assert.equal(nativeCandidates(manifest, { ...apple, present: ['my-model.litertlm'] })[0].file, 'my-model.litertlm');
   // Gemma worked last time (the system AI was not ready then): the system AI still comes first.

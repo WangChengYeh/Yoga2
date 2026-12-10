@@ -14,6 +14,12 @@
     the candidate `{file: 'system', backend: 'system'}` after a file put in by hand and before Gemma 4.
     When it is off or missing, the next candidate (Gemma 4) is tried; it is not remembered as failed,
     so turning Apple Intelligence on later is enough.
+  - Rule (the person, 2026-12-10): **built in → used at once; only an extra download is asked.**
+    Apple's model still getting ready (`notReady`): the app waits up to 2 minutes for it before Gemma 4
+    (which would ask for 2.6 GB). Gemini Nano the system has to fetch (`DOWNLOADABLE`): asked first.
+  - Context window: Apple Intelligence 4,096 tokens (measured, `contextSize`; 600 Chinese characters
+    are about 500 tokens); Gemini Nano about 4,000 (`getTokenLimit()`, per Google's page). The page asks
+    for 2,048 (`DEFAULT_CONTEXT_WINDOW`), so both fit.
   - Measured 2026-12-10, the 34 voice sentences on this Mac ([voice-ai-results.md](voice-ai-results.md)):
     Apple Intelligence right 30, no wrong action, 1.5 s a reply; Gemma 4 (web) right 29, one wrong action.
     Gemini Nano is not measured: neither the Pixel 4 nor the emulator has it.

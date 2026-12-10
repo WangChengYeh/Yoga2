@@ -112,6 +112,14 @@ final class NativeLLM: NSObject, WKScriptMessageHandler {
             let label = c["label"] as? String ?? name
             if backendName == "system" {
                 // Not remembered as failed when it is off: the person may turn Apple Intelligence on later.
+                // Built in but still getting ready (the system downloads its own model): wait up to 2 minutes
+                // before Gemma 4, which would mean asking the person for a 2.6 GB download.
+                if !NativeLLM.skipSystem, SystemLLM.status()["status"] as? String == "notReady" {
+                    for second in 0..<120 where SystemLLM.status()["status"] as? String == "notReady" {
+                        if second % 5 == 0 { progress(id, Double(second) / 120, "系統正在準備 \(label)…") }
+                        try? await Task.sleep(nanoseconds: 1_000_000_000)
+                    }
+                }
                 guard !NativeLLM.skipSystem, SystemLLM.isAvailable else { errors.append("system AI: \(SystemLLM.status()["reason"] ?? "")"); continue }
                 progress(id, 1, "載入 \(label)…")
                 SystemLLM.prewarm()

@@ -36,8 +36,9 @@ export function nativeCandidates(manifest, { soc = '', ramMB = 0, freeBytes = In
   const own = [...have].filter(name => name.endsWith('.litertlm') && !known.has(name)).sort()
     .flatMap(name => ['cpu'].filter(backend => can.has(backend) && !bad.has(`${name}|${backend}`))
       .map(backend => ({ model: name.replace(/\.litertlm$/, ''), label: name.replace(/\.litertlm$/, ''), template: null, file: name, url: null, bytes: null, sha256: null, backend, present: true })));
-  // The system's own AI: candidate file and backend are both 'system'.
-  const builtIn = system?.available && !bad.has('system|system')
+  // The system's own AI: candidate file and backend are both 'system'. One the system is still
+  // getting ready (Apple: notReady) is tried too: the app waits for it before offering a download.
+  const builtIn = (system?.available || system?.status === 'notReady') && !bad.has('system|system')
     ? [{ model: 'system', label: String(system.name || '系統內建 AI'), template: null, file: 'system', url: null, bytes: null, sha256: null, backend: 'system', present: true }] : [];
   // What worked last time goes first within its own group: a remembered Gemma never moves ahead of
   // the system AI (it may have been used only while the system AI was still getting ready).
