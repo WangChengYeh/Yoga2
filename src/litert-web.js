@@ -69,7 +69,7 @@ export async function loadLitert(entry, { contextWindow, progress = () => {}, sd
 }
 
 // One request: the page's messages become the conversation's opening (system text and
-// examples) and the last one is sent. Same limits as the WebLLM worker.
+// examples) and the last one is sent. Limits come from generationOptions (native-llm.js), the same on every engine.
 export async function litertGenerate(engine, messages, { maxTokens, temperature }) {
   const all = (messages || []).map(m => ({ role: m.role === 'assistant' ? 'assistant' : m.role === 'system' ? 'system' : 'user', content: String(m.content ?? '') }));
   const last = all.pop() || { role: 'user', content: '' };

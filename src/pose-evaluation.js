@@ -2,7 +2,7 @@ import { motionAt, ALL_LESSONS } from './course.js?v=0.12.2';
 import { observePose, feedbackWindow, feedbackKey, REQUIRED_POINTS } from './pose-rules.js?v=0.12.2';
 
 // Deterministic frontal image-plane comparison against the same course motion
-// parameters that drive Luna. No rendered avatar, WebLLM or world-depth claims.
+// parameters that drive Luna. No rendered avatar, AI model or world-depth claims.
 export const POSE_TTL_MS = 1500;
 const deg = 180 / Math.PI;
 const round = n => Math.round(n * 10) / 10;

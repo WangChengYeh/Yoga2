@@ -91,25 +91,8 @@ test('everyday sentences map by rule, without the AI', () => {
   assert.ok(isYes('對') && isYes('好的') && isYes('對啊') && !isYes('不要') && !isYes('對不起'));
 });
 
-import { aiModelSize, aiModelId } from '../src/local-ai-model.js';
 import { aiControlMode } from '../src/voice-panel.js';
-test('the Mac app can pick the AI model size and AI control', () => {
-  assert.equal(aiModelSize({}), '0.5B');
-  assert.equal(aiModelSize({ __yoga2AIModel: '1.5B' }), '1.5B');
-  assert.equal(aiModelSize({ location: { search: '?aimodel=3B' } }), '3B');
-  assert.equal(aiModelSize({ __yoga2AIModel: '70B' }), '0.5B');
-  assert.equal(aiModelId('1.5B', true), 'Qwen2.5-1.5B-Instruct-q4f16_1-MLC');
+test('the apps can turn on AI control', () => {
   assert.ok(aiControlMode({ __yoga2AIControl: true }) && aiControlMode({ location: { search: '?voice=ai' } }) && !aiControlMode({}));
 });
 
-import { localAIBase, localModelList } from '../src/local-ai-model.js';
-test('the Mac app loads the AI library and model from the app, not the internet', () => {
-  assert.equal(localAIBase({}), null);
-  assert.equal(localAIBase({ __yoga2LocalAI: './ai', location: { href: 'http://127.0.0.1:47123/index.html' } }), 'http://127.0.0.1:47123/ai/');
-  const list = [{ model_id: 'Qwen2.5-1.5B-Instruct-q4f16_1-MLC', model: 'https://huggingface.co/mlc-ai/x', model_lib: 'https://raw.githubusercontent.com/a/b/Qwen2-1.5B-Instruct-q4f16_1_cs1k-webgpu.wasm', overrides: { context_window_size: 4096 } }, { model_id: 'other', model: 'https://x' }];
-  const local = localModelList(list, 'Qwen2.5-1.5B-Instruct-q4f16_1-MLC', 'http://127.0.0.1:47123/ai/');
-  assert.equal(local[0].model, 'http://127.0.0.1:47123/ai/models/Qwen2.5-1.5B-Instruct-q4f16_1-MLC/');
-  assert.equal(local[0].model_lib, 'http://127.0.0.1:47123/ai/lib/Qwen2-1.5B-Instruct-q4f16_1_cs1k-webgpu.wasm');
-  assert.deepEqual(local[0].overrides, { context_window_size: 4096 }); assert.equal(local[1].model, 'https://x');
-  assert.equal(localModelList(list, 'x', null), list);
-});

@@ -119,7 +119,7 @@ export function runControl(command, { document: doc, dispatch, getState, navigat
 // For the AI coach: when the fixed phrases above do not match, the local model
 // may turn free speech ("太快了我跟不上") into one of these codes. Each code is
 // run as its plain phrase through the same rules, so the AI can only do what a
-// spoken command can do. Codes are plain words a 0.5B model copies reliably.
+// spoken command can do. Codes are plain words a small model copies reliably.
 export const AI_COMMANDS = Object.freeze([
   ['slower', '慢一點', '放慢速度（太快、跟不上、慢慢來）'],
   ['faster', '快一點', '加快速度（太慢、快一點）'],
@@ -146,8 +146,8 @@ export const AI_COMMANDS = Object.freeze([
 ]);
 const AI_PHRASE = Object.fromEntries(AI_COMMANDS.map(([code, phrase]) => [code, phrase]));
 const SHOTS = [['太快了', '慢一點'], ['我想喝水', '暫停'], ['再做一次', '再一次'], ['這個好難不想做', '跳到下一個'], ['你好嗎', '無'], ['手臂要舉多高', '無']];
-// Measured on Qwen2.5 0.5B (docs/VOICE.md): about half of free sentences map
-// right, and a few map wrong, so the app asks before doing what the AI picked.
+// A small model maps some free sentences wrong (docs/VOICE.md), so the app asks
+// before doing what the AI picked.
 export function aiCommandMessages(text) {
   return [
     { role: 'system', content: `判斷使用者是不是要操作瑜伽 app。是的話，從清單選一個指令原文輸出；不是（聊天、提問、說身體感受）就輸出「無」。只輸出指令原文或「無」。\n清單：\n${AI_COMMANDS.map(([, phrase, meaning]) => `${phrase}：${meaning}`).join('\n')}` },
