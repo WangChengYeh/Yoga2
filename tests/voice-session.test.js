@@ -257,3 +257,16 @@ test('continuous noise (hums, one sound repeated) is dropped: it neither reaches
   // Typed text is the person's own choice: never dropped.
   h.session.acceptText('嗯嗯嗯嗯'); assert.equal(h.texts.length, 2);
 });
+test('noise and the coach\'s own voice heard a little wrong do not cut the coach off',()=>{
+  for(const heard of ['嗯','汪汪汪','雙手慢慢向上身展','双手慢慢向上伸展']){
+    const h=harness();h.session.enable();const r=h.instances[0];
+    h.session.speak('雙手慢慢向上伸展，肩膀放鬆，保持呼吸。',{kind:'guidance'});const cue=h.utterances.at(-1);cue.onstart();
+    r.result(heard,.9,false);r.result(heard);assert.equal(h.session.utterance,cue,heard);assert.equal(h.texts.length,0,heard);h.session.stop();
+  }
+});
+test('a half-heard word that turns out to be noise: the cut sentence is said again',()=>{
+  const h=harness();h.session.enable();const r=h.instances[0];
+  h.session.speak('雙手慢慢向上伸展，肩膀放鬆。',{kind:'guidance'});h.utterances.at(-1).onstart();
+  r.result('我',.9,false);assert.equal(h.session.utterance,null);
+  r.result('嗯嗯嗯');assert.equal(h.texts.length,0);assert.equal(h.utterances.at(-1).text,'雙手慢慢向上伸展，肩膀放鬆。');assert.equal(h.utterances.length,2);h.session.stop();
+});
