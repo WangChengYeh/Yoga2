@@ -10,7 +10,7 @@
 | [App 文件](APPS.md) | Android、Mac、Windows、iPhone 的打包、自我測試、上架與發布流程 |
 | [App 建置與測試](BUILD-TEST.md) | 四個 App 在一台 Mac 上怎麼建置、測試，哪些步驟要人動手 |
 | [Mac App](MAC_APP.md) | Mac 版做什麼、怎麼建置與測試 |
-| [語音操作](VOICE.md) | 固定說法、交給 AI 的句子、為什麼先問再做 |
+| [語音操作](VOICE.md) | 固定說法、交給 AI 的句子、為什麼先問再做、教練聲音的回音 |
 | [語音 AI 實測](voice-ai-results.md) | 34 句測試句的最新結果（發布時更新） |
 | [LiteRT-LM 在 Mac／Pixel 4 的實測](LiteRT-Mac-Test.md) | 選 Gemma 4 E2B 的量測依據 |
 | [課程與動作](../src/courses/README.md) | 一個動作一個檔、一個課程一個檔；怎麼加新的 |
