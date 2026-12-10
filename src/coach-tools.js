@@ -81,7 +81,7 @@ const TOOL_SHOTS = [
 ];
 export function toolMessages(text) {
   return [
-    { role: 'system', content: `你控制 3D 教練在地圖上走動。把使用者的話換成指令，每行一個步驟，最多 ${MAX_STEPS} 步，用分號隔開；一步約 60 公分，一公尺 100 公分。使用者在南邊看著教練：面對我＝face south，背對我＝face north。不是要教練移動或做動作就輸出「無」。只輸出指令或「無」。\n指令：\n${LINE_HELP.join('\n')}` },
+    { role: 'system', content: `你控制 3D 教練在地圖上走動。把使用者的話換成指令，每行一個步驟，最多 ${MAX_STEPS} 步，用分號隔開；一步約 60 公分，一公尺 100 公分。使用者在南邊看著教練：面對我＝face south，背對我＝face north，朝我走過來＝walk south，離我遠一點＝walk north。教練的左手邊＝left，右手邊＝right（不是東西）。不是要教練移動或做動作就輸出「無」。只輸出指令或「無」。\n指令：\n${LINE_HELP.join('\n')}` },
     ...TOOL_SHOTS.flatMap(([said, answer]) => [{ role: 'user', content: said }, { role: 'assistant', content: answer }]),
     { role: 'user', content: HEARD.reduce((t, [from, to]) => t.replace(from, to), String(text)).slice(0, 80) },
   ];
@@ -127,7 +127,7 @@ export function chineseNumber(text) {
   return seen ? total + current : null;
 }
 const NUM = '[0-9.零〇一二兩两三四五六七八九十百千半]+';
-const DIR_WORD = { 前: 'forward', 前面: 'forward', 後: 'backward', 后: 'backward', 後面: 'backward', 后面: 'backward', 左: 'left', 左邊: 'left', 左边: 'left', 右: 'right', 右邊: 'right', 右边: 'right', 東: 'east', 东: 'east', 西: 'west', 南: 'south', 北: 'north' };
+const DIR_WORD = { 左手邊: 'left', 左手边: 'left', 左手: 'left', 右手邊: 'right', 右手边: 'right', 右手: 'right', 東邊: 'east', 东边: 'east', 西邊: 'west', 西边: 'west', 南邊: 'south', 南边: 'south', 北邊: 'north', 北边: 'north', 前: 'forward', 前面: 'forward', 後: 'backward', 后: 'backward', 後面: 'backward', 后面: 'backward', 左: 'left', 左邊: 'left', 左边: 'left', 右: 'right', 右邊: 'right', 右边: 'right', 東: 'east', 东: 'east', 西: 'west', 南: 'south', 北: 'north' };
 // Words the speech recognizer often mishears (heard on a Mac: 「迴到電子上」 for 「回到墊子上」, 「側麵」, 「公呎」).
 const HEARD = [[/迴/g, '回'], [/(?:電子|电子|店子|殿子)/g, '墊子'], [/麵/g, '面'], [/舞道|舞到/g, '舞蹈']];
 const clean = text => HEARD.reduce((t, [from, to]) => t.replace(from, to), String(text || '').normalize('NFKC')).replace(/[\s，。！？、,!?「」]/g, '').replace(/^(?:教練|教练|luna|請你|请你|請|请|幫我|帮我)+/i, '').replace(/(?:一下|好嗎|好吗|吧|喔|哦)$/, '');
@@ -145,8 +145,11 @@ export function parseMovement(raw) {
   const steps = [];
   for (const part of text.split(/然後|然后|再|接著|接着|之後|之后/).filter(Boolean)) {
     let m, step = null;
-    if ((m = part.match(new RegExp(`^(?:向|往|朝)(前面|後面|后面|左邊|左边|右邊|右边|前|後|后|左|右|東|东|西|南|北)(?:走|移動|移动|跑|退|走過去|走过去)(?:(${NUM})(公分|厘米|cm|公尺|公呎|米|m|步))?$`, 'i'))))
+    if ((m = part.match(new RegExp(`^(?:向|往|朝)(?:你的|妳的|你|妳)?(前面|後面|后面|左手邊|左手边|右手邊|右手边|左手|右手|左邊|左边|右邊|右边|前|後|后|左|右|東邊|东边|西邊|西边|南邊|南边|北邊|北边|東|东|西|南|北)(?:走|移動|移动|跑|退|走過去|走过去)(?:(${NUM})(公分|厘米|cm|公尺|公呎|米|m|步))?$`, 'i'))))
       step = checkTool('walk', { direction: DIR_WORD[m[1]], distance_cm: m[2] ? distanceCm(m[2], m[3]) : 100 });
+    // Towards the person (who watches from the south): 「朝我這邊走過來」「過來一點」.
+    else if ((m = part.match(new RegExp(`^(?:朝我|向我|往我)?(?:這邊|这边|這裡|这里)?(?:走過來|走过来|過來|过来|靠過來|靠过来)(?:(${NUM})(公分|厘米|cm|公尺|公呎|米|m|步))?(?:一點|一点|一些)?$`))))
+      step = checkTool('walk', { direction: 'south', distance_cm: m[1] ? distanceCm(m[1], m[2]) : 100 });
     else if ((m = part.match(/^(?:後退|后退|退後|退后)$/))) step = checkTool('walk', { direction: 'backward', distance_cm: 100 });
     else if ((m = part.match(new RegExp(`^(?:向|往)?(左|右)(?:轉|转)(?:(${NUM})(度|圈))?$`)))) {
       const n = m[2] ? chineseNumber(m[2]) : null;
@@ -162,7 +165,8 @@ export function parseMovement(raw) {
     else if (/^(?:轉過去|转过去|轉過身|转过身)?(?:背對|背对)(?:我|鏡頭|镜头)$/.test(part)) step = checkTool('face', { direction: 'north' });
     else if (/^(?:轉身|转身|轉過去|转过去|轉過身|转过身|向後轉|向后转)$/.test(part)) step = checkTool('turn', { direction: 'right', degrees: 180 });
     else if ((m = part.match(new RegExp(`^跳(?:(${NUM})(?:下|次))?$`)))) step = checkTool('jump', { times: m[1] ? chineseNumber(m[1]) : 1 });
-    else if (/^(?:跳舞|跳個舞|跳个舞|跳支舞|跳一段舞|來跳舞|来跳舞)$/.test(part)) step = checkTool('dance', { style: 'happy', seconds: 10 });
+    // Any short sentence about dancing (「跳舞」「來段舞蹈吧」「跳支舞給我看」), unless it says not to.
+    else if (/舞/.test(part) && part.length <= 10 && !/不|別|别|停/.test(part)) step = checkTool('dance', { style: /轉|转|圈/.test(part) ? 'spin' : /手/.test(part) ? 'arms' : 'happy', seconds: 10 });
     else if (/^(?:可以)?(?:回到?|回去|走回)(?:瑜伽墊|墊子|垫子)(?:上|那邊|那边)?(?:了|吧|去)?$|^(?:回來|回来|回到原位|回原位)$/.test(part)) step = checkTool('back_to_mat', {});
     // The camera: 「靠我近一點」「再近一點」「鏡頭拉遠」「從側面看」.
     else if (/^(?:鏡頭|镜头|畫面|画面)?(?:靠我|靠)?(?:近|拉近|靠近|放大)(?:一點|一点|一些|點|点)?$|^(?:鏡頭|镜头)(?:拉近|靠近|近一點|近一点)$/.test(part)) step = checkTool('camera', { action: 'closer' });

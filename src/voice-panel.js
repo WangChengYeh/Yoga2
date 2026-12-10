@@ -144,7 +144,8 @@ export function setupVoicePanel({ getState, dispatch, getPose, getHint=()=>null,
     if(steps){shown(steps.map(describeTool).join('；'),'rule');onRuntime('voice-play',{phase:'rule',code:steps.map(s=>s.name).join('+')});return play.run(steps);}
     if(ai.ready&&typeof ai.tools==='function'&&ai.phase!=='error'&&String(text).length<=60)
       return ai.tools(text).then(found=>{
-        if(!found?.length)return handleText(text);
+        // Not a movement: in 娛樂模式 the coach only chats (a course command here would surprise).
+        if(!found?.length)return ai.ask(text,getState(),currentContext(),currentContext).then(reply=>reply||'我在這裡。可以叫我走路、轉身、跳舞，或說「離開娛樂模式」。');
         shown(found.map(describeTool).join('；'),'ai');onRuntime('voice-play',{phase:'ai',code:found.map(s=>s.name).join('+')});
         return play.run(found);
       });
