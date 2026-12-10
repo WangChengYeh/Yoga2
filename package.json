@@ -10,6 +10,7 @@
     "check": "node scripts/check-syntax.mjs && npm test",
     "qa:voice-ai": "node scripts/run-voice-ai-qa.mjs",
     "test:settings-layout": "node scripts/check-settings-layout.mjs",
+    "test:coach-render": "node scripts/check-coach-render.mjs",
     "test:portrait": "node scripts/prepare-pose.mjs && node scripts/prepare-portrait.mjs && python3 scripts/analyze-portrait.py --image tests/fixtures/half-body-portrait.jpg --output test-results/portrait && node --test tests/portrait.integration.mjs"
   },
   "dependencies": {
