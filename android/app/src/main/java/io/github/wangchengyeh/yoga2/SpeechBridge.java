@@ -55,7 +55,12 @@ final class SpeechBridge {
     private volatile String note = "";
     private volatile String mode = "recognizer";
 
-    SpeechBridge(MainActivity activity, WebView webView) { this.activity = activity; this.webView = webView; }
+    private final CallAudio call;
+    SpeechBridge(MainActivity activity, WebView webView) { this.activity = activity; this.webView = webView; call = new CallAudio(activity); }
+    /** The app left the front: give the phone its own sound back. */
+    void pause() { call.leaveNow(); }
+    /** "call" while the phone is in call mode for listening (the coach's voice then plays as call audio). */
+    @JavascriptInterface public String audioMode() { return call.active() ? "call" : "normal"; }
 
     @JavascriptInterface
     public void post(String json) {
@@ -117,6 +122,7 @@ final class SpeechBridge {
         }
         ready = false;
         ownMic = android.os.Build.VERSION.SDK_INT >= 33 && !ownMicRefused && openMicrophone();
+        if (ownMic) call.enter();
         if (ownMic) {
             intent.putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE, pipe[0]);
             intent.putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_CHANNEL_COUNT, 1);
@@ -167,6 +173,7 @@ final class SpeechBridge {
     /** No recognition service on this phone: the app's own model listens (same events as the system one). */
     private void startLocal(int id) {
         usedLocal = true;
+        call.enter(); // before the microphone opens
         local = new LocalSpeech();
         local.start(activity, new LocalSpeech.Listener() {
             boolean mine() { return !finished && sessionId == id; }
@@ -186,13 +193,16 @@ final class SpeechBridge {
     private void finish(boolean deliver, String error) {
         if (finished) return;
         finished = true;
+        // The page listens again right after a sentence (and after it stops to let the coach talk):
+        // call mode is left only when nothing has listened for a moment.
+        call.leaveSoon();
         if (deliver && !lastText.isEmpty()) result(lastText, true);
         teardown();
         if (error != null) emit("error", error); else if (lastText.isEmpty()) emit("error", "no-speech");
         emit("audioend", null); emit("end", null);
     }
 
-    private void fail(String code) { finished = true; teardown(); emit("error", code); emit("end", null); }
+    private void fail(String code) { finished = true; call.leaveSoon(); teardown(); emit("error", code); emit("end", null); }
 
     private void teardown() {
         if (recognizer != null) { recognizer.destroy(); recognizer = null; }
@@ -200,7 +210,7 @@ final class SpeechBridge {
         if (local != null) { local.stop(); local = null; }
     }
 
-    void release() { finished = true; teardown(); }
+    void release() { finished = true; call.leaveNow(); teardown(); }
 
     private void result(String text, boolean isFinal) {
         try { JSONObject o = new JSONObject(); o.put("transcript", text); o.put("isFinal", isFinal); o.put("confidence", 0.9); send("result", o); } catch (Exception ignored) { }
