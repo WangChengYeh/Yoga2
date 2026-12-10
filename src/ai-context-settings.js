@@ -1,4 +1,5 @@
-export const DEFAULT_CONTEXT_WINDOW=1024;
+// The apps (Mac, iPhone, Android, Windows) start at 4K; the plain web page at 1K.
+export const DEFAULT_CONTEXT_WINDOW=globalThis.window?.__yoga2App?4096:1024;
 export const CONTEXT_WINDOWS=[1024,4096,16384];
 export const normalizeContextWindow=value=>CONTEXT_WINDOWS.includes(Number(value))?Number(value):DEFAULT_CONTEXT_WINDOW;
 const KEY='yoga2.ai.context-window.v2';
