@@ -14,6 +14,17 @@ export default lesson({
     if (t < 13) return { label: '仙人掌停留', cue: '肩膀放鬆往下，手肘保持在肩膀高度，自然呼吸。' };
     return { label: '慢慢放下', cue: '手肘伸直，雙臂回到身側。' };
   },
+  // What the camera checks in a hold (pose-rules.js gives the measured body:
+  // points are MediaPipe landmarks; 15/16 are the person's own left/right wrist).
+  // Elbows near shoulder height and wrists above the elbows.
+  observe(hold, { points, shoulder, torso, seen, hint }) {
+    const elbows = [13, 14].every((i) => Math.abs(points[i].y - shoulder.y) < torso * .3);
+    const forearmsUp = points[15].y < points[13].y - torso * .2 && points[16].y < points[14].y - torso * .2;
+    if (!elbows) return hint('cactus-elbows', '請觀察手肘是否抬到接近肩膀高度。');
+    return forearmsUp
+      ? seen('cactus-seen', '目前觀察到手肘接近肩膀高度，前臂朝上。')
+      : hint('cactus-forearms', '手肘到肩膀高度了；前臂可以慢慢朝上。');
+  },
   tip: '上臂抬到肩膀高度，手肘彎成直角、前臂朝上，像仙人掌。肩膀放鬆往下，不要聳肩。',
   guidance: [
     [0, '仙人掌手臂，手肘抬到肩膀高。', { need: /手肘|仙人掌|肩膀高/, allow: ['raise', 'open'], ban: NO_LOWER }],

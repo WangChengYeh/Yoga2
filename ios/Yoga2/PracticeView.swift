@@ -11,8 +11,6 @@ let localModelFolder: URL = {
     try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     return folder
 }()
-let packedModel: String? = packedWeb.flatMap { try? Data(contentsOf: $0.appendingPathComponent("ai/manifest.json")) }
-    .flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }.flatMap { $0["size"] as? String }
 /// The address the app opens: http://127.0.0.1:<port>/ when packed. Pages outside it open in Safari.
 var practiceURL = URL(string: "https://wangchengyeh.github.io/Yoga2/")!
 /// Self-test (ios/test.sh): launch arguments --self-test <name>; the report goes to the app's Documents folder.
@@ -28,8 +26,8 @@ struct PracticeView: UIViewRepresentable {
         let controller = configuration.userContentController
         // The page uses the Web Speech API for listening; WebKit inside an app
         // does not provide it, so the app supplies it from iOS speech recognition.
-        // Before the page runs: AI control on, the packed model, speech recognition from iOS.
-        let flags = "window.__yoga2AIControl=true;window.__yoga2AIModel='\(packedModel ?? "0.5B")';window.__yoga2App='ios';" + (packedModel != nil ? "window.__yoga2LocalAI='./ai/';" : "")
+        // Before the page runs: AI control on, the local model list, speech recognition from iOS.
+        let flags = "window.__yoga2AIControl=true;window.__yoga2App='ios';"
         controller.addUserScript(WKUserScript(source: flags + LocalServer.localModelsScript(in: localModelFolder), injectionTime: .atDocumentStart, forMainFrameOnly: true))
         controller.addUserScript(WKUserScript(source: SpeechBridge.pageScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         controller.add(context.coordinator.speech, name: SpeechBridge.handlerName)

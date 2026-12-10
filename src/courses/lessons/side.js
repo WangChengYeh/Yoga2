@@ -24,6 +24,19 @@ export default lesson({
     if (t < 28) return { label: '回到中間', cue: '上半身回正，準備放下雙臂。' };
     return { label: '回到站姿', cue: '雙臂慢慢回到身側。' };
   },
+  // What the camera checks in a hold (pose-rules.js gives the measured body:
+  // points are MediaPipe landmarks; 15/16 are the person's own left/right wrist).
+  observe(hold, b) {
+    if (!b.handsUp) return b.hint('side-hands', '先觀察雙手是否在頭部上方，再跟隨側伸展。');
+    // Anatomical right is inferred from labelled shoulders. Mirroring the
+    // preview or the input does not swap the expected anatomical direction.
+    const { points, shoulder, hip, torso, ratio } = b, rightSign = Math.sign(points[12].x - points[11].x);
+    const degrees = Math.atan2((shoulder.x - hip.x) * ratio * rightSign, torso) * 180 / Math.PI;
+    const expected = hold === 'side-right' ? 1 : -1, side = expected === 1 ? '右' : '左';
+    if (Math.abs(degrees) > 30) return b.hint('side-range', '畫面中的側傾幅度較大，先回到較小、舒適的幅度。');
+    if (degrees * expected >= 6) return b.seen('side-seen', `目前觀察到上半身向你的${side}側傾斜。`);
+    return b.hint('side-direction', `教練目前向她的${side}側伸展；請留意身體左右，而非畫面左右。`);
+  },
   tip: '先站穩，雙臂上舉，再跟教練輕輕側彎。胸口朝前，不要往前倒，也不要憋氣；回到中間後再換邊。',
   guidance: [
     [0, '左右側伸展，雙手舉高。', { need: /上舉|舉高|抬高|舉起|往上/, allow: ['raise'], ban: NO_LOWER }],

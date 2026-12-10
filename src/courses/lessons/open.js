@@ -15,6 +15,15 @@ export default lesson({
   },
   // The camera sees only the image plane: it cannot confirm the chest opening backward.
   matchedMessage: '影像平面的展臂接近課程目標；無法確認向後開胸。',
+  // What the camera checks in a hold (pose-rules.js gives the measured body:
+  // points are MediaPipe landmarks; 15/16 are the person's own left/right wrist).
+  observe(hold, { points, shoulder, torso, ratio, width, seen, hint }) {
+    const level = [15, 16].every((i) => Math.abs(points[i].y - shoulder.y) < torso * .3);
+    const spread = Math.abs(points[15].x - points[16].x) * ratio > width * 1.5;
+    return level && spread
+      ? seen('open-seen', '目前觀察到雙臂展開，雙手接近肩膀高度；鏡頭無法確認向後開胸。')
+      : hint('open-level', '請觀察雙臂是否展開、雙手是否接近肩膀高度。');
+  },
   tip: '雙臂向兩側打開，肩膀放鬆。胸口輕輕舒展，不要聳肩或勉強向後拉。',
   guidance: [
     [0, '展臂開胸，向兩側打開。', { need: /打開|展臂|展開|開胸/, allow: ['open'] }],
