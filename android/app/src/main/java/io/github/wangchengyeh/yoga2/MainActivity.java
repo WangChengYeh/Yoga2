@@ -34,6 +34,7 @@ public class MainActivity extends Activity {
     static final String ORIGIN = "https://appassets.androidplatform.net";
     private WebView webView;
     private SpeechBridge speech;
+    private TtsBridge tts;
     private NativeLLM llm;
     private PermissionRequest pendingMedia;
 
@@ -80,11 +81,13 @@ public class MainActivity extends Activity {
 
         speech = new SpeechBridge(this, webView);
         webView.addJavascriptInterface(speech, "Yoga2SpeechNative");
+        tts = new TtsBridge(this, webView);
+        webView.addJavascriptInterface(tts, "Yoga2TtsNative");
         llm = new NativeLLM(this, webView);
         webView.addJavascriptInterface(llm, "Yoga2LLMNative");
         String flags = "window.__yoga2AIControl=true;window.__yoga2App='android';";
         if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
-            WebViewCompat.addDocumentStartJavaScript(webView, flags + asset("speech-shim.js") + asset("llm-shim.js"), Collections.singleton(ORIGIN));
+            WebViewCompat.addDocumentStartJavaScript(webView, flags + asset("speech-shim.js") + asset("tts-shim.js") + asset("llm-shim.js"), Collections.singleton(ORIGIN));
         }
         if (!hasCamera() || !hasMicrophone()) requestPermissions(new String[]{Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO}, 2);
         webView.loadUrl(ORIGIN + "/" + (getIntent().getStringExtra("query") == null ? "" : getIntent().getStringExtra("query")));
@@ -114,5 +117,5 @@ public class MainActivity extends Activity {
     @Override public void onBackPressed() { if (webView.canGoBack()) webView.goBack(); else super.onBackPressed(); }
     @Override protected void onPause() { super.onPause(); webView.onPause(); }
     @Override protected void onResume() { super.onResume(); webView.onResume(); }
-    @Override protected void onDestroy() { speech.release(); llm.release(); webView.destroy(); super.onDestroy(); }
+    @Override protected void onDestroy() { speech.release(); tts.release(); llm.release(); webView.destroy(); super.onDestroy(); }
 }

@@ -1,12 +1,12 @@
-import { contextPreference, contextLabel } from './ai-context-settings.js?v=0.12.1';
-import { APP_VERSION } from './release.js?v=0.12.1';
-import { HintSpeechRouter, hintSpeechPreferences } from './hint-speech.js?v=0.12.1';
-import { LocalCoachAI } from './local-ai.js?v=0.12.1';
-import { CourseNarrator } from './guidance.js?v=0.12.1';
-import { VoiceSession } from './voice-session.js?v=0.12.1';
-import { respondToUtterance } from './voice-intents.js?v=0.12.1';
-import { classifyControl, runControl, isYes } from './voice-controls.js?v=0.12.1';
-import { createMouthMotion, mouthAmount } from './mouth.js?v=0.12.1';
+import { contextPreference, contextLabel } from './ai-context-settings.js?v=0.12.2';
+import { APP_VERSION } from './release.js?v=0.12.2';
+import { HintSpeechRouter, hintSpeechPreferences } from './hint-speech.js?v=0.12.2';
+import { LocalCoachAI } from './local-ai.js?v=0.12.2';
+import { CourseNarrator } from './guidance.js?v=0.12.2';
+import { VoiceSession } from './voice-session.js?v=0.12.2';
+import { respondToUtterance } from './voice-intents.js?v=0.12.2';
+import { classifyControl, runControl, isYes } from './voice-controls.js?v=0.12.2';
+import { createMouthMotion, mouthAmount } from './mouth.js?v=0.12.2';
 
 // The Mac app sets window.__yoga2AIControl; a browser can use ?voice=ai.
 export function aiControlMode(source=globalThis){
@@ -30,6 +30,7 @@ export function setupVoicePanel({ getState, dispatch, getPose, getHint=()=>null,
     $('ai-context-status').textContent=context?.active?`已啟用 ${contextLabel(context.active)}`:`已選擇 ${mode} · ${phase==='error'?'載入失敗':phase==='off'?'尚未啟用':'準備中'}`;
     aiStatus.textContent=message;$('local-ai-retry').hidden=!['off','error'].includes(phase);
     const needsOK=phase==='error'&&ai.diagnostics?.failure?.code==='MODEL_NEEDS_OK';
+    $('local-ai-file-pick').hidden=Boolean(ai.native)||!['off','error'].includes(phase);
     $('local-ai-retry').textContent=needsOK?'允許下載 AI 模型（2.0 GB）':'重試 AI 教練';$('local-ai-retry').dataset.allow=needsOK?'1':'';
     $('local-ai-details').hidden=phase!=='error';
     $('local-ai-redownload').hidden=phase!=='error'||!['model','repair'].includes(ai.diagnostics?.failure?.stage);
@@ -37,6 +38,8 @@ export function setupVoicePanel({ getState, dispatch, getPose, getHint=()=>null,
     if(phase==='ready')queueMicrotask(()=>welcome());
     onMediaState();
   }});
+  // 「從本機檔案載入模型」: a model file already on this device, used instead of the download.
+  $('local-ai-file').addEventListener('change',()=>{const file=$('local-ai-file').files?.[0];$('local-ai-file').value='';if(!file)return;cancelWelcome();hintSpeech?.invalidate();void ai.enable({contextWindow:preference.value,modelFile:file});});
   $('local-ai-redownload').addEventListener('click',()=>{hintSpeech?.invalidate();session.cancelSpeech();void ai.enable({reset:true,contextWindow:preference.value});});
   $('local-ai-copy').addEventListener('click',async()=>{
     const text=JSON.stringify(ai.diagnostics,null,2);$('local-ai-diagnostic').textContent=text;

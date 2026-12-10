@@ -1,9 +1,11 @@
-import { APP_VERSION } from './release.js?v=0.12.1';
+import { APP_VERSION } from './release.js?v=0.12.2';
 export const AI_STAGE_NAMES={idle:'尚未啟動',environment:'瀏覽器環境',adapter:'取得 GPU',worker:'啟動背景執行緒',workerGpu:'背景 GPU 檢查（最多 10 秒）',sdk:'下載 AI 程式',model:'下載／載入模型',repair:'清除此模型快取並重新下載（只重試一次）',ready:'模型就緒',inference:'產生回答'};
 const descriptions={
  INSECURE_CONTEXT:'頁面不是安全環境，瀏覽器可能不開放 WebGPU。請用 HTTPS 開啟正式網站。',
  WEBGPU_UNAVAILABLE:'瀏覽器沒有提供 navigator.gpu，無法執行 WebLLM。',
- MODEL_NEEDS_OK:'本機 AI 需要先下載 Gemma 4 模型（約 2.0 GB，建議用 Wi-Fi，只下載一次）。按「允許下載 AI 模型」才會開始；基本語音指令現在就能用。',
+ MODEL_NEEDS_OK:'本機 AI 需要先下載 Gemma 4 模型（約 2.0 GB，建議用 Wi-Fi，只下載一次）。按「允許下載 AI 模型」才會開始；已經有模型檔可以按「從本機檔案載入」。基本語音指令現在就能用。',
+ MODEL_FILE_WRONG:'這個檔案不是 AI 模型檔：請選 gemma-4-E2B-it-web.litertlm（2,008,432,640 bytes）。',
+ MODEL_FILE_SAVE:'模型檔存不進這個瀏覽器（空間可能不夠）。',
  GEMMA_NO_F16:'本機 AI（Gemma 4）需要顯示晶片支援 WebGPU 的 16 位元運算（shader-f16），這個瀏覽器或裝置沒有，所以不使用 AI；基本語音指令仍可使用。',
  GEMMA_FAILED_BEFORE:'本機 AI（Gemma 4）之前在這個瀏覽器載入失敗，不再自動重試；基本語音指令仍可使用。',
  GPU_NO_F16:'App 內建的是 16 位元（f16）模型，這台裝置的顯示晶片不支援 WebGPU 的 shader-f16，AI 無法在這台裝置上執行；基本語音指令仍可使用。',
