@@ -29,7 +29,7 @@ step "2. Version $VERSION"
 npm version "$VERSION" --no-git-tag-version --allow-same-version >/dev/null
 
 step "3. Unit tests"
-npm test 2>&1 | tail -3 | tee "$OUT/unit-tests.txt"
+npm test 2>&1 | grep -E "^# (tests|pass|fail)" | tee "$OUT/unit-tests.txt"
 grep -q "^# fail 0" "$OUT/unit-tests.txt"
 
 step "4. Web build"
