@@ -1,0 +1,122 @@
+# 多平台架構：網頁與四個 App 的語音、AI、3D
+
+更新日期：2026-12-11。這份文件說明現在怎麼做、哪裡不一致、建議怎麼收斂。細節在 [APPS.md](APPS.md)、[VOICE.md](VOICE.md)。
+
+## 一句話
+
+**一份網頁做所有畫面和邏輯，每個平台只補「網頁做不到或做不好」的三樣東西：聽、說、想。** 3D 和相機姿勢全部留在網頁裡。
+
+```
+┌──────────────────────── 網頁（src/，一份程式）────────────────────────┐
+│ 課程、教練 3D（three.js + luna-v1.glb）、相機姿勢（MediaPipe）、      │
+│ 語音流程（voice-session.js）、指令（voice-intents / AI_COMMANDS）、   │
+│ AI 的選擇順序（llm-choice.js）、提示、評分、回報                      │
+└───────┬───────────────────┬───────────────────┬──────────────────────┘
+        │ 聽                 │ 說                 │ 想
+        │ webkitSpeech-      │ speechSynthesis    │ window.__yoga2NativeLLM
+        │ Recognition        │                    │ (probe / load / generate / cancel)
+┌───────┴───────────────────┴───────────────────┴──────────────────────┐
+│ 殼：Mac（WKWebView）、iPhone（WKWebView）、Android（WebView）、        │
+│ Windows（WebView2）、或瀏覽器本身                                      │
+└───────────────────────────────────────────────────────────────────────┘
+```
+
+殼把原生功能做成**跟瀏覽器一樣的介面**塞進網頁（shim），網頁不知道自己在哪個平台，只看介面在不在。
+
+## 現況：每個平台的每一樣是誰做的
+
+| | 聽（語音轉文字） | 說（教練的聲音） | 想（AI） | 3D 教練 | 相機姿勢 |
+|---|---|---|---|---|---|
+| 瀏覽器 | 瀏覽器的 `webkitSpeechRecognition` | 瀏覽器的 `speechSynthesis` | Gemma 4，LiteRT-LM.js，WebGPU（要 `shader-f16`） | 網頁 | 網頁 |
+| Mac | `SFSpeechRecognizer`（`mac/Yoga2/SpeechBridge.swift`） | WebKit 的 `speechSynthesis` | Apple 內建 AI → Gemma 4（GPU → CPU），`NativeLLM.swift` | 網頁 | 網頁 |
+| iPhone | `SFSpeechRecognizer`（`ios/Yoga2/SpeechBridge.swift`） | App 播放：`tts-shim.js` → `AVSpeechSynthesizer` → 和麥克風同一個 `AVAudioEngine`（回音消除） | 同 Mac（共用 `NativeLLM.swift`、`SystemLLM.swift`） | 網頁 | 網頁 |
+| Android | 有 Google 辨識：`SpeechRecognizer`；沒有（中國版）：App 內建 sherpa-onnx（`LocalSpeech.java`） | `tts-shim.js` → Android `TextToSpeech`（WebView 沒有 `speechSynthesis`） | Gemini Nano → Gemma 4（NPU → GPU → CPU），`NativeLLM.kt` | 網頁 | 網頁 |
+| Windows | `Windows.Media.SpeechRecognition`（`SpeechBridge.cs`） | WebView2 的 `speechSynthesis` | Gemma 4（GPU → CPU），`NativeLLM.cs`（LiteRT-LM C 函式庫） | 網頁 | 網頁 |
+
+共用的部分：
+
+- **3D**：three.js 0.180、`WebGLRenderer`、一個 `luna-v1.glb`（2 MB）。五個平台完全一樣，沒有原生 3D。
+- **相機姿勢**：MediaPipe `pose_landmarker_lite`（6 MB），在網頁裡跑。
+- **AI 的選擇順序**：只寫在 `src/llm-choice.js`（內建 AI → NPU → GPU → CPU，已下載的先於要下載的），模型清單在 `src/llm-models.json`。殼只回答「我有什麼」（probe）和照清單試。
+- **AI 引擎**：四個 App 都是 Google 的 LiteRT-LM（Kotlin、Swift、C），同一個 `.litertlm` 檔；網頁用 LiteRT-LM.js。
+
+## 為什麼這樣分
+
+| 東西 | 放哪裡 | 理由（量過的） |
+|---|---|---|
+| 畫面、課程、3D、姿勢 | 網頁 | 一份程式五個平台；three.js 和 MediaPipe 在 WebView 裡夠快，改一次全部生效 |
+| AI | 原生 | WebView 的 WebGPU 不可靠：Pixel 4 沒有 `shader-f16`，一句指令要 25–38 秒；原生可以用 NPU／GPU（OnePlus：CPU 11.3 秒 → GPU 1.8 秒），也才用得到系統內建 AI |
+| 聽 | 原生 | WKWebView、Android WebView、WebView2 都沒有可用的 `webkitSpeechRecognition` |
+| 說 | 看平台 | Android WebView 沒有 `speechSynthesis`，一定要原生；iPhone 為了回音消除改成原生；Mac、Windows 還在用 WebView 的 |
+
+## 不一致的地方（現在的問題）
+
+1. **「說」有三種做法**：WebView 自己說（Mac、Windows、瀏覽器）、Android `TextToSpeech`、iPhone `AVAudioEngine`。同一句話在各平台的開始／結束事件時間不同，回音行為也不同。
+2. **回音消除各做各的**：iPhone 靠同一個音訊引擎；Android 靠通話麥克風，實測還要「通話狀態」才乾淨（[VOICE.md](VOICE.md)）；Mac、Windows、瀏覽器只有文字過濾。
+3. **「聽」的橋有四份**（Swift ×2、Java、C#），事件順序靠各自模仿瀏覽器；Mac 和 iPhone 的 `SpeechBridge.swift` 是兩個檔，不像 `NativeLLM.swift` 共用。
+4. **shim 放的地方不同**：Android 是獨立的 `.js` 檔（`assets/*.js`），Apple 把 JS 寫在 Swift 字串裡，iPhone 的說話又借用 Android 的 `tts-shim.js`。
+5. **辨識品質差很多**：系統辨識（Apple、Google、Windows）準；App 內建的 sherpa-onnx 小模型把「慢一點」聽成「萬一點」，靠 AI 補回來。
+6. **自測四份**（`SelfTest.swift` ×2、`android-self-test.mjs`、`SelfTest.cs`），檢查項目不完全一樣。
+
+## 建議
+
+依「效果大、風險小」排：
+
+### 1. 把三條橋寫成明確的合約，shim 收成一份（建議先做）
+
+- 在 `src/` 放三個共用 shim：`speech-shim.js`、`tts-shim.js`、`llm-shim.js`，所有殼都注入同一份；殼只實作很小的原生端（`post(json)` 進、`receive(json)` 出）。現在 Android 已經是這樣，Apple 和 Windows 跟上。
+- 每條橋一份合約測試（`tests/`，用假的原生端）：事件順序、取消、錯誤碼。現在只有 AI 那條有（`native-llm.test.js`）。
+- 每條橋都有 `probe()`：回答能力（例如聽：`{engine, onDevice, echoCancel}`；說：`{voices, throughApp}`），自測和除錯資料直接讀它。Android 的 `microphone()` 就是這個的雛形。
+
+### 2. 「說」全部改成 App 播放
+
+- Mac 和 iPhone 共用一個 `SpeechBridge.swift`（iPhone 的做法搬到 Mac：`AVSpeechSynthesizer.write` → `AVAudioEngine`，macOS 也有 voice processing）。
+- Windows：`Windows.Media.SpeechSynthesis` + 和辨識同一個音訊圖（`AudioGraph`），或先維持現狀。
+- 好處：回音消除才有參考訊號；「教練正在說」的時間點各平台一致；之後要換更好的聲音（本機 TTS 模型）只改一處。
+
+### 3. 回音：每個平台一個確定的做法，加一個共用的保險
+
+| 平台 | 做法 |
+|---|---|
+| iPhone、Mac | 同一個 `AVAudioEngine` + voice processing |
+| Android | 通話麥克風 + `AcousticEchoCanceler` + 聆聽時 `MODE_IN_COMMUNICATION`（OnePlus 實測教練 0 句漏進來） |
+| Windows、瀏覽器 | 做不到硬體回音消除 |
+| 全部（保險） | 網頁端：教練說話時只接「暫停／停」這類短指令，其他不交給 AI（`voice-session.js`，一處改全部生效） |
+
+### 4. 「聽」：系統辨識優先，內建模型當後備並升級
+
+- 順序和 AI 一樣寫在一處：系統辨識（裝置上）→ 系統辨識（連線）→ App 內建模型。
+- 內建模型（sherpa-onnx）只有 Android 有。中國版手機只能靠它，值得換大一點的串流模型並加熱詞（指令清單）；同一套也可以給沒有語音辨識的 Windows／Linux 用。
+- Mac 和 iPhone 的 `SpeechBridge.swift` 合成一個檔（和第 2 點一起做）。
+
+### 5. AI：維持現在的架構
+
+現在的做法已經是對的：順序在網頁、引擎在原生、同一個模型檔、系統內建 AI 優先。只補：
+
+- Windows 加系統內建 AI（Copilot+ PC 的 Phi Silica，Windows App SDK），和 Apple／Gemini Nano 同一個位置。
+- 瀏覽器加 Chrome 內建 AI（Prompt API，Gemini Nano）當第一順位，不用下載 2 GB。
+- 兩個都是「內建就直接用」，符合現有規則。
+
+### 6. 3D：留在網頁，不做原生
+
+- 五個平台同一份 three.js，沒有平台差異的問題回報，沒有理由搬。
+- 值得做的只有：`WebGPURenderer` 等 three.js 穩定後當選項（WebGL 留作後備）；GLB 用 meshopt／KTX2 壓縮（現在 2 MB，已經夠小，優先度低）。
+- AI 用原生 GPU、3D 用 WebView 的 GPU，兩邊會搶：AI 載入時 3D 降幀已經有（[PERFORMANCE.md](PERFORMANCE.md)），維持。
+
+### 7. 自測收成一份腳本
+
+- 檢查邏輯搬到網頁裡的一個模組（`src/self-test.js`），殼只負責啟動它、把結果寫成檔案。四份自測變成一份加四個很薄的啟動器，檢查項目自然一致。
+
+## 建議的順序
+
+1. 網頁端的回音保險（第 3 點最後一列）：一處改、五個平台生效，最快解決誤觸。
+2. Android 通話狀態（已量過有效）。
+3. shim 和合約測試收成一份（第 1 點），順便合併 Apple 的 `SpeechBridge.swift`、Mac 的說話改走 App（第 2 點）。
+4. 自測收成一份（第 7 點）。
+5. 內建模型升級、Windows／Chrome 內建 AI（第 4、5 點）。
+
+## 不建議的
+
+- **整個改成原生 App 或 Flutter／React Native**：畫面、3D、姿勢要重寫五次或換一套引擎，現在的問題都在三條橋上，不在畫面。
+- **AI 搬回網頁**：WebView 的 WebGPU 在手機上不可靠，量過了。
+- **每個平台各自決定 AI 或辨識的順序**：順序留在網頁的一個檔，殼只回答能力。

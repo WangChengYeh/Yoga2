@@ -36,8 +36,9 @@
 - **Apps**: the AI runs in native code (LiteRT-LM) and gives the page
   `window.__yoga2NativeLLM` (contract at the top of `src/native-llm.js`). The app's probe
   says which backends it runs (`backends`); the order is the file's in `llm-models.json`:
-  - Android (no `backends` in its probe: NPU and CPU): **Gemma 4 on the NPU** (only with the
-    NPU file made for this chip, e.g. Tensor G5/G6), **then on the CPU**. On the CPU the
+  - Android (`backends: npu, gpu, cpu`): **Gemma 4 on the NPU** (only with the
+    NPU file made for this chip, e.g. Tensor G5/G6), **then on the GPU, then on the CPU**
+    (OnePlus, Snapdragon 8 Elite: a reply 11.3 s on the CPU, 1.8 s on the GPU). On the CPU the
     fixed part of the command prompt is read once and kept.
   - Mac and iPhone (`backends: gpu, cpu`): **Gemma 4 on the GPU (Metal), then the CPU**,
     one shared file `mac/Yoga2/NativeLLM.swift` with LiteRT-LM's Swift API.

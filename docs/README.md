@@ -7,6 +7,7 @@
 | 文件 | 查閱用途 |
 | --- | --- |
 | [使用與開發入口](../README.md) | 現行版本、操作、建置與發布 |
+| [多平台架構](ARCHITECTURE.md) | 網頁和四個 App 的語音、AI、3D 各由誰做，哪裡不一致，建議怎麼收斂 |
 | [App 文件](APPS.md) | Android、Mac、Windows、iPhone 的打包、自我測試、上架與發布流程 |
 | [App 建置與測試](BUILD-TEST.md) | 四個 App 在一台 Mac 上怎麼建置、測試，哪些步驟要人動手 |
 | [Mac App](MAC_APP.md) | Mac 版做什麼、怎麼建置與測試 |
