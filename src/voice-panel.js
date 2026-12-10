@@ -4,7 +4,7 @@ import { HintSpeechRouter, hintSpeechPreferences } from './hint-speech.js?v=0.14
 import { LocalCoachAI, clearWebFailures } from './local-ai.js?v=0.14.3';
 import { CourseNarrator } from './guidance.js?v=0.14.3';
 import { VoiceSession } from './voice-session.js?v=0.14.3';
-import { respondToUtterance } from './voice-intents.js?v=0.14.3';
+import { respondToUtterance, classifyUtterance } from './voice-intents.js?v=0.14.3';
 import { classifyControl, runControl, isYes } from './voice-controls.js?v=0.14.3';
 import { parseMovement, describeTool } from './coach-tools.js?v=0.14.3';
 import { createMouthMotion, mouthAmount } from './mouth.js?v=0.14.3';
@@ -63,6 +63,8 @@ export function setupVoicePanel({ getState, dispatch, getPose, getHint=()=>null,
     if(resume&&!document.hidden&&getState().ready)conversationDispatch({type:'play'});
   }
   const session=new VoiceSession({
+    // While the AI answers, only a fixed command (暫停, 慢一點, 下一個動作…) cuts in; other talk waits.
+    holdWhileThinking:text=>!classifyControl(text)&&['unknown','hello'].includes(classifyUtterance(text)),
     Recognition,refreshRecognitionAfterSpeech:true,Utterance:window.SpeechSynthesisUtterance,synthesis:window.speechSynthesis,
     // Android speaks through the app's own TextToSpeech (tts-shim.js), which needs no tap on the page:
     // waiting for one left the coach silent after the app was opened again.

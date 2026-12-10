@@ -18,8 +18,8 @@ export function isNoise(text) {
 }
 
 export class VoiceSession {
-  constructor({ Recognition, Utterance, synthesis, onText = () => '', onState = () => {}, onReply = () => {}, onSpeaking = () => {}, onSpeechError = () => {}, onInputStart = () => {}, onReplyEnd = () => {}, onInputCancel = () => {}, onAudioState = () => {}, onSpeechEnd = () => {}, onMicrophoneEvent = () => {}, onInterrupt = () => {}, setTimer = (fn, ms) => setTimeout(fn, ms), clearTimer = (id) => clearTimeout(id), audioEnabled = () => true, getActivation = () => globalThis.navigator?.userActivation, refreshRecognitionAfterSpeech = false }) {
-    Object.assign(this,{ Recognition, Utterance, synthesis, onText, onState, onReply, onSpeaking, onSpeechError, onInputStart, onReplyEnd, onInputCancel, onAudioState, onSpeechEnd, onMicrophoneEvent, onInterrupt, setTimer, clearTimer, audioEnabled, getActivation, refreshRecognitionAfterSpeech });
+  constructor({ Recognition, Utterance, synthesis, onText = () => '', onState = () => {}, onReply = () => {}, onSpeaking = () => {}, onSpeechError = () => {}, onInputStart = () => {}, onReplyEnd = () => {}, onInputCancel = () => {}, onAudioState = () => {}, onSpeechEnd = () => {}, onMicrophoneEvent = () => {}, onInterrupt = () => {}, holdWhileThinking = () => false, setTimer = (fn, ms) => setTimeout(fn, ms), clearTimer = (id) => clearTimeout(id), audioEnabled = () => true, getActivation = () => globalThis.navigator?.userActivation, refreshRecognitionAfterSpeech = false }) {
+    Object.assign(this,{ Recognition, Utterance, synthesis, onText, onState, onReply, onSpeaking, onSpeechError, onInputStart, onReplyEnd, onInputCancel, onAudioState, onSpeechEnd, onMicrophoneEvent, onInterrupt, holdWhileThinking, setTimer, clearTimer, audioEnabled, getActivation, refreshRecognitionAfterSpeech });
     this.wanted = false; this.epoch = 0; this.recognition = null; this.utterance = null; this.speaking = false; this.emptyTurns = 0;
     this.timers = new Set();this.inputHistory=[];this.inputLastEvents={};this.inputPhase='off';this.inputObserved={audioActive:null,soundActive:null,speechActive:null};this.inputCounts={starts:0,audioStarts:0,soundStarts:0,speechStarts:0,resultEvents:0,acceptedFinals:0,echoResults:0,manualInputs:0,noMatches:0,errors:0,reconnects:0};
   }
@@ -157,7 +157,7 @@ export class VoiceSession {
       this.emit('waiting','仍在聆聽，隨時可以說話。');this.scheduleListen();
     };
     recognition.onstart=()=>{if(current()){this.inputEvent('started',{native:true});if(this.lastRecognitionError)this.lastRecognitionError={...this.lastRecognitionError,recoveredAt:new Date().toISOString()};if(this.listenTimer)this.cancelTimer(this.listenTimer);this.listenTimer=null;this.emit('listening','正在聽，請說一句指令或課程問題。');}};
-    recognition.onspeechstart=()=>{if(!current())return;this.inputEvent('speech-start',{native:true});if(!this.utterance&&!this.echoText)this.interruptForInput();};
+    recognition.onspeechstart=()=>{if(!current())return;this.inputEvent('speech-start',{native:true});if(!this.utterance&&!this.echoText&&!this.thinking)this.interruptForInput();};
     for(const [handler,type] of Object.entries({onaudiostart:'audio-start',onaudioend:'audio-end',onsoundstart:'sound-start',onsoundend:'sound-end',onspeechend:'speech-end',onnomatch:'no-match'}))recognition[handler]=()=>{if(current())this.inputEvent(type,{native:true});};
     recognition.onend=()=>empty(true);
     recognition.onerror=(event)=>{
@@ -200,8 +200,13 @@ export class VoiceSession {
     this.finishInput('noise');
     if(cut)this.speak(cut.text,{kind:cut.kind});
   }
+  /** Waiting for the AI's answer to the last sentence (nothing said yet). */
+  get thinking(){return this.awaiting!=null&&this.awaiting===this.turn&&this.speechKind==='reply'&&!this.utterance;}
   acceptText(text,{source='manual'}={}) {
     if(source==='recognition'&&isNoise(text)){this.inputEvent('noise-ignored');this.resumeAfterNothing();return;}
+    // The AI is still answering the last sentence (a phone takes ~20 s): talking again does not restart it,
+    // only a fixed command (暫停, 慢一點…) does; otherwise it was cancelled each time and never answered.
+    if(this.thinking&&this.holdWhileThinking(String(text))){this.inputEvent('held-while-thinking');this.emit('thinking','還在想上一句，請稍等。');return;}
     this.resumable=null;
     if(source!=='recognition')this.inputEvent('manual-input');
     this.cancelSpeech(undefined,{preserveInput:true});
@@ -212,10 +217,11 @@ export class VoiceSession {
     try{reply=this.onText(String(text).slice(0,300));}
     catch{reply='暫時無法處理這句話，請使用觸控操作。';}
     if(reply&&typeof reply.then==='function'){
-      this.speechKind='reply';this.emit('thinking','正在準備 AI 回覆，仍可說話打斷。');this.listen();
+      this.speechKind='reply';this.awaiting=turn;this.emit('thinking','正在準備 AI 回覆，說「暫停」可以打斷。');this.listen();
+      const done=()=>{if(this.awaiting===turn)this.awaiting=null;};
       Promise.resolve(reply).then(text=>{
-        if(this.epoch===epoch&&this.turn===turn)this.speak(text||'AI 暫時無法回覆，請使用基本指令。');
-      },()=>{if(this.epoch===epoch&&this.turn===turn)this.speak('AI 暫時無法回覆，請使用基本指令。');});
+        done();if(this.epoch===epoch&&this.turn===turn)this.speak(text||'AI 暫時無法回覆，請使用基本指令。');
+      },()=>{done();if(this.epoch===epoch&&this.turn===turn)this.speak('AI 暫時無法回覆，請使用基本指令。');});
     }else this.speak(reply);
   }
   cancelSpeech(kind,{preserveInput=false}={}) {
