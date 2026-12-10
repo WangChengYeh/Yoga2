@@ -49,7 +49,7 @@ test('the coach loads the native AI without WebGPU and shows the model the app c
   assert.equal(ai.diagnostics.model.id, 'gemma-4-e2b');
   assert.equal(ai.diagnostics.model.cacheBackend, 'native:cpu');
   const [, opts] = app.calls.find(c => c[0] === 'load');
-  assert.deepEqual(opts.candidates.map(c => `${c.model}:${c.backend}`), ['gemma-4-e2b:cpu']);
+  assert.deepEqual(opts.candidates.map(c => `${c.model}:${c.backend}`), ['gemma-4-e2b:gpu', 'gemma-4-e2b:cpu'], 'the app is offered the GPU first');
   assert.ok(states.some(s => /50%/.test(s.message)), 'progress from the app is shown');
 });
 

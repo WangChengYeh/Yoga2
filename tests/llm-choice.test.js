@@ -16,13 +16,13 @@ test('Gemma 4 E2B only; every file has a download address, size and checksum', (
   }
 });
 
-test('a phone without an NPU file for its chip (Pixel 4): Gemma 4 on the CPU', () => {
-  assert.deepEqual(pairs(nativeCandidates(manifest, { soc: 'SM8150', ramMB: 5600 })), ['gemma-4-e2b:cpu']);
+test('a phone without an NPU file for its chip (Pixel 4): Gemma 4 on the GPU, then the CPU', () => {
+  assert.deepEqual(pairs(nativeCandidates(manifest, { soc: 'SM8150', ramMB: 5600 })), ['gemma-4-e2b:gpu', 'gemma-4-e2b:cpu']);
 });
 
-test('a phone with a Tensor G5: the NPU file first, then the CPU', () => {
+test('a phone with a Tensor G5: the NPU file first, then the GPU, then the CPU', () => {
   const list = nativeCandidates(manifest, { soc: 'Tensor G5', ramMB: 12000 });
-  assert.deepEqual(pairs(list), ['gemma-4-e2b:npu', 'gemma-4-e2b:cpu']);
+  assert.deepEqual(pairs(list), ['gemma-4-e2b:npu', 'gemma-4-e2b:gpu', 'gemma-4-e2b:cpu']);
   assert.equal(list[0].file, G5);
 });
 
@@ -43,24 +43,26 @@ test('the Android app (backends npu, gpu, cpu): the chip\'s NPU file, then Gemma
   assert.deepEqual(pairs(nativeCandidates(manifest, { ...android, failed: [`${GEMMA}|gpu`] })), ['gemma-4-e2b:cpu'], 'a GPU that failed is not tried again');
 });
 
-test('an app that does not list its backends never gets the GPU', () => {
-  assert.ok(!nativeCandidates(manifest, { soc: 'Tensor G5', ramMB: 12000 }).some(c => c.backend === 'gpu'));
+test('every app tries NPU, then GPU, then CPU; an app that does not list its backends gets all three', () => {
+  assert.deepEqual(pairs(nativeCandidates(manifest, { soc: 'Tensor G5', ramMB: 12000 })), ['gemma-4-e2b:npu', 'gemma-4-e2b:gpu', 'gemma-4-e2b:cpu']);
+  const here = nativeCandidates(manifest, { soc: 'Tensor G5', ramMB: 12000, present: [GEMMA] });
+  assert.deepEqual(pairs(here), ['gemma-4-e2b:gpu', 'gemma-4-e2b:cpu', 'gemma-4-e2b:npu'], 'a file already here comes before a download');
 });
 
 test('no Gemma 4 possible means no AI: too little memory, no space, or it failed', () => {
   assert.deepEqual(nativeCandidates(manifest, { ramMB: 4000 }), []);
   assert.deepEqual(nativeCandidates(manifest, { ramMB: 8000, freeBytes: 2e9 }), []);
-  assert.deepEqual(nativeCandidates(manifest, { ramMB: 8000, failed: [`${GEMMA}|cpu`] }), []);
-  assert.deepEqual(pairs(nativeCandidates(manifest, { ramMB: 8000, freeBytes: 1e8, present: [GEMMA] })), ['gemma-4-e2b:cpu']);
+  assert.deepEqual(nativeCandidates(manifest, { ramMB: 8000, failed: [`${GEMMA}|gpu`, `${GEMMA}|cpu`] }), []);
+  assert.deepEqual(pairs(nativeCandidates(manifest, { ramMB: 8000, freeBytes: 1e8, present: [GEMMA] })), ['gemma-4-e2b:gpu', 'gemma-4-e2b:cpu']);
 });
 
 test('the remembered winner comes first', () => {
-  assert.deepEqual(pairs(nativeCandidates(manifest, { soc: 'Tensor G5', ramMB: 12000, remembered: { file: GEMMA, backend: 'cpu' } })), ['gemma-4-e2b:cpu', 'gemma-4-e2b:npu']);
+  assert.deepEqual(pairs(nativeCandidates(manifest, { soc: 'Tensor G5', ramMB: 12000, remembered: { file: GEMMA, backend: 'cpu' } })), ['gemma-4-e2b:cpu', 'gemma-4-e2b:npu', 'gemma-4-e2b:gpu']);
 });
 
-test('a model file put in by hand runs first, on the CPU, with its own chat template', () => {
+test('a model file put in by hand runs first, on the GPU then the CPU, with its own chat template', () => {
   const list = nativeCandidates(manifest, { ramMB: 8000, present: ['my-test.litertlm', 'notes.txt'] });
-  assert.deepEqual(pairs(list), ['my-test:cpu', 'gemma-4-e2b:cpu']);
+  assert.deepEqual(pairs(list), ['my-test:gpu', 'my-test:cpu', 'gemma-4-e2b:gpu', 'gemma-4-e2b:cpu']);
   assert.equal(list[0].template, null); assert.equal(list[0].url, null);
 });
 
