@@ -15,7 +15,7 @@ const set = (sel, v) => js(`const e=document.getElementById(${JSON.stringify(sel
 const frames = () => js(`const P=WebGL2RenderingContext.prototype;if(!window.__drawHook){window.__drawHook={drew:false};for(const k of ['drawElements','drawArrays','drawElementsInstanced','drawArraysInstanced']){const o=P[k];P[k]=function(...a){window.__drawHook.drew=true;return o.apply(this,a);};}}
  let screen=0,drawn=0,go=true,t0=performance.now();const f=()=>{screen++;if(window.__drawHook.drew)drawn++;window.__drawHook.drew=false;if(go)requestAnimationFrame(f)};requestAnimationFrame(f);
  await new Promise(r=>setTimeout(r,6000));go=false;const s=(performance.now()-t0)/1000;return {screen:Math.round(screen/s),drawn:Math.round(drawn/s)}`);
-const report = { model: await js(`return window.__yoga2AIModel`), render: [], ai: [] };
+const report = { app: await js(`return window.__yoga2App || null`), aiStatus: null, render: [], ai: [] };
 const status = () => js(`return document.getElementById('local-ai-status').textContent.split('\\n')[0]`);
 const workload = () => js(`return document.getElementById('workload-status').textContent`);
 const setAuto = on => js(`const e=document.getElementById('auto-workload');if(e.checked!==${on}){e.checked=${on};e.dispatchEvent(new Event('change',{bubbles:true}));}return e.checked`);
@@ -25,7 +25,7 @@ for (const auto of [true, false]) {
   for (const fps of [15, 30, 60]) { await set('render-fps', fps); await sleep(1500); const r = await frames(); const w = await workload(); report.render.push({ auto, cap: fps, ...r, workload: w }); console.log(`自動${auto ? '開' : '關'}・3D 上限 ${fps}: 實際畫 ${r.drawn} 張／秒（${w}）`); }
 }
 await setAuto(true); await set('render-fps', 30);
-console.log('AI:', await status());
+report.aiStatus = await status(); console.log('AI:', report.aiStatus);
 for (const fps of [30, 10]) {
   await set('render-fps', fps);
   for (const text of ['太快了我跟不上', '速度恢復正常']) {

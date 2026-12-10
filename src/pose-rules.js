@@ -2,7 +2,6 @@ import { ALL_LESSONS } from './course.js?v=0.12.2';
 // Conservative, image-space observations only. These are prototype thresholds,
 // not a clinical assessment or a verdict that a yoga pose is safe/correct.
 export const REQUIRED_POINTS = [0, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28, 31, 32];
-export const CONNECTIONS = [[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[27,31],[24,26],[26,28],[28,32]];
 const result = (code, message, kind = 'info', valid = false) => ({ code, message, kind, valid });
 export const visible = (point) => point && Number.isFinite(point.x) && Number.isFinite(point.y) && Number.isFinite(point.visibility) && point.visibility >= .65 && (point.presence === undefined || (Number.isFinite(point.presence) && point.presence >= .6));
 const midpoint = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });

@@ -36,7 +36,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * The local AI in native code (LiteRT-LM), for the page's window.__yoga2NativeLLM (llm-shim.js).
- * The page decides the order to try (src/llm-choice.js: Gemma 4, then Qwen 2.5; NPU, GPU, CPU);
+ * The page decides the order to try (src/llm-choice.js: Gemma 4, the NPU file made for this chip, then the CPU);
  * this class carries it out: the model folder, downloads (only with the person's OK),
  * loading with a crash guard, and answering.
  *

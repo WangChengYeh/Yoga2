@@ -33,7 +33,7 @@ test('nativeLLM finds the bridge only when load and generate exist', () => {
   assert.equal(nativeLLM({ __yoga2NativeLLM: bridge }), bridge);
 });
 
-test('generation limits match the WebLLM worker', () => {
+test('generation limits per kind of request: commands short and exact, guidance and replies longer', () => {
   assert.deepEqual(generationOptions('command'), { maxTokens: 12, temperature: 0 });
   assert.deepEqual(generationOptions('guidance'), { maxTokens: 64, temperature: .3 });
   assert.deepEqual(generationOptions('reply'), { maxTokens: 160, temperature: .3 });

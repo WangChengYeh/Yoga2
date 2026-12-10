@@ -5,7 +5,7 @@ import {createAvatarEnvelope,createAutoFraming,safeStageInsets} from '../src/aut
 import {prepareStandingCoach} from '../src/rig.js';
 import {loadCharacter} from './helpers/character.js';
 function exactInside(model,box){let n=0;const p=new THREE.Vector3();model.traverse(m=>{if(!m.isMesh)return;for(let i=0;i<m.geometry.attributes.position.count;i++){m.getVertexPosition(i,p).applyMatrix4(m.matrixWorld);assert.ok(p.x>=box.min.x-1e-5&&p.x<=box.max.x+1e-5&&p.y>=box.min.y-1e-5&&p.y<=box.max.y+1e-5&&p.z>=box.min.z-1e-5&&p.z<=box.max.z+1e-5,`vertex ${i} outside envelope`);n++;}});assert.ok(n>100);}
-test('cached skin envelopes contain every actual Luna/student vertex across course motion, scale and yaw',async()=>{
+test('cached skin envelopes contain every actual Luna vertex across course motion, scale and yaw',async()=>{
  for(const model of [await loadCharacter()]){
   const pose=prepareStandingCoach(model),env=createAvatarEnvelope(model);model.scale.multiplyScalar(1.3);model.position.x=1.1;model.rotation.y=.5;
   for(const [t,motion] of [[0,'reach'],[8,'reach'],[10,'side'],[22,'side'],[10,'open']]){pose(t,motion);const {box,points}=env.update();exactInside(model,box);assert.ok(points.length<=22*8*8);}
