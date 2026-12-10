@@ -26,7 +26,7 @@ test('half body (head and both shoulders) is 5; more of the body counts up to 9'
  assert.equal(poseScores(only([0,11,12,23,24,25,26]),courseFrame(8)).inFrame,7);
  assert.equal(poseScores(only([0,11,12,23,24,25,26,27,28]),courseFrame(8)).inFrame,8);
  assert.equal(digit(.5),5);
- assert.deepEqual(poseScores(null,courseFrame(8)),{inFrame:0,match:null,parts:{}});
+ assert.deepEqual(poseScores(null,courseFrame(8)),{inFrame:0,match:null,parts:{},missing:['全身'],worst:null});
 });
 test('the shown numbers change only after holding for three samples',()=>{
  const d=new ScoreDisplay(3);
@@ -44,4 +44,21 @@ test('the AI gets the two numbers with what they mean',()=>{
  assert.deepEqual(sensorContext({human:{...obs,fresh:false}}).human.scores,{inFrame:null,match:null});
  assert.match(sensorText({human:{...obs,fresh:true}}),/inFrame.*match/);
  assert.deepEqual(humanObservation(data,{},{},{inFrame:12,match:-1}).scores,{inFrame:null,match:null});
+});
+
+test('a low number says why: joints out of frame, and the part least like the coach with what to change',()=>{
+ const only=ids=>poseSample(8).landmarks[0].map((p,i)=>ids.includes(i)?p:{...p,visibility:.1});
+ const half=poseScores(only([0,11,12,13,14,15,16,23,24]),courseFrame(8),.75);
+ assert.equal(half.inFrame,6);assert.deepEqual(half.missing,['左膝','右膝','左腳踝','右腳踝','左腳尖','右腳尖']);
+ assert.deepEqual(score(8).missing,[],'all seen: nothing listed');assert.equal(score(8).worst,null,'a high match: nothing listed');
+ const low=score(8,{armOffset:-1.2});assert.ok(low.match<=6,`match ${low.match}`);
+ assert.equal(low.worst.advice,'雙手臂再舉高一點','both arms equally low: one advice');
+ assert.equal(score(8,{elbowBend:1.6}).worst.advice,'雙手肘再伸直一點');
+ const data=poseSample(8);data.context={frame:courseFrame(8)};
+ const obs=humanObservation(data,{code:'x',valid:true},{code:'x',valid:true},{...half,match:3,worst:low.worst});
+ assert.deepEqual(obs.scores.notInFrame,half.missing);assert.match(obs.scores.leastLikeCoach,/舉高/);
+ const ctx=sensorContext({capturedAtMs:1,human:{...obs,fresh:true,camera:'active'}});
+ assert.deepEqual(ctx.human.scores.notInFrame,half.missing,'kept for the AI');assert.match(ctx.human.scores.leastLikeCoach,/舉高/);
+ assert.match(sensorText({human:{...obs,fresh:true}}),/notInFrame.*leastLikeCoach/);
+ assert.equal(humanObservation(data,{},{},{inFrame:9,match:9,missing:[],worst:null}).scores.notInFrame,undefined);
 });
