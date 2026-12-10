@@ -1,6 +1,7 @@
 package io.github.wangchengyeh.yoga2;
 
 import android.content.Context;
+import android.media.AudioAttributes;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -19,6 +20,7 @@ final class TtsBridge implements TextToSpeech.OnInitListener {
     private final Handler main = new Handler(Looper.getMainLooper());
     private final TextToSpeech tts;
     private volatile boolean ready;
+    private boolean asCall;
 
     TtsBridge(Context context, WebView webView) { this.webView = webView; tts = new TextToSpeech(context, this); }
 
@@ -57,6 +59,11 @@ final class TtsBridge implements TextToSpeech.OnInitListener {
             try { for (Voice v : tts.getVoices()) if (v.getName().equals(voiceName)) chosen = v; } catch (Exception ignored) { }
             if (chosen != null) tts.setVoice(chosen); else tts.setLanguage(Locale.forLanguageTag(lang == null || lang.isEmpty() ? "zh-TW" : lang));
             tts.setSpeechRate(rate > 0 ? rate : 1f); tts.setPitch(pitch > 0 ? pitch : 1f);
+            // In call mode (CallAudio) the coach plays as call audio, the sound the phone's echo canceller removes.
+            if (CallAudio.on != asCall) {
+                asCall = CallAudio.on;
+                tts.setAudioAttributes(new AudioAttributes.Builder().setUsage(asCall ? AudioAttributes.USAGE_VOICE_COMMUNICATION : AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build());
+            }
             Bundle params = new Bundle(); params.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, Math.max(0f, Math.min(1f, volume)));
             if (tts.speak(text, TextToSpeech.QUEUE_ADD, params, id) != TextToSpeech.SUCCESS) send(id, "error", "synthesis-failed");
         });

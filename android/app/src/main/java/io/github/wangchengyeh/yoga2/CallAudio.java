@@ -1,0 +1,83 @@
+package io.github.wangchengyeh.yoga2;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.media.AudioDeviceInfo;
+import android.media.AudioManager;
+import android.os.Handler;
+import android.os.Looper;
+
+/**
+ * Call mode while the app listens. A phone cancels its own speaker from the microphone fully only
+ * in a call: with the call microphone alone, the coach's voice still leaked in garbled and ran
+ * commands (OnePlus: 3 of 3 sentences heard; in call mode with the coach played as call audio: 0).
+ * So while listening the phone is put in MODE_IN_COMMUNICATION on the speaker and the coach's voice
+ * plays as call audio (TtsBridge). The volume keys then change the call volume, which is the
+ * coach's volume here: the app keeps its own level for it and puts the phone's back on leaving.
+ */
+final class CallAudio {
+    private static final String PREFS = "yoga2.audio", KEY = "coachCallVolume";
+    private final Context context;
+    private final AudioManager audio;
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private final Runnable leave = this::leaveNow;
+    private final Runnable level = this::setCoachLevel;
+    private void setCoachLevel() {
+        if (!active || phoneVolume >= 0) return;
+        try {
+            int max = audio.getStreamMaxVolume(AudioManager.STREAM_VOICE_CALL);
+            phoneVolume = audio.getStreamVolume(AudioManager.STREAM_VOICE_CALL);
+            // The coach's level: what the person last set here; the first time, as loud as the media
+            // volume is, and not under two thirds (a phone's call volume on the speaker is often low).
+            int media = Math.round(max * (float) audio.getStreamVolume(AudioManager.STREAM_MUSIC) / Math.max(1, audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)));
+            int coach = prefs().getInt(KEY, Math.max(media, Math.round(max * 2 / 3f)));
+            audio.setStreamVolume(AudioManager.STREAM_VOICE_CALL, Math.max(1, Math.min(max, coach)), 0);
+        } catch (Exception ignored) { }
+    }
+    private boolean active;
+    private int phoneVolume = -1;
+    /** True while the coach's voice must play as call audio. */
+    static volatile boolean on;
+
+    CallAudio(Context context) { this.context = context.getApplicationContext(); audio = (AudioManager) context.getSystemService(Context.AUDIO_SERVICE); }
+
+    /** Listening starts (or goes on): enter call mode, or stay in it. */
+    void enter() {
+        main.removeCallbacks(leave);
+        if (active) return;
+        try {
+            audio.setMode(AudioManager.MODE_IN_COMMUNICATION);
+            // Out loud unless something is plugged in or paired: only replace the earpiece.
+            AudioDeviceInfo now = audio.getCommunicationDevice();
+            if (now == null || now.getType() == AudioDeviceInfo.TYPE_BUILTIN_EARPIECE)
+                for (AudioDeviceInfo d : audio.getAvailableCommunicationDevices())
+                    if (d.getType() == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER) { audio.setCommunicationDevice(d); break; }
+            // The call volume is kept per output: set the coach's level once the speaker is the output.
+            main.postDelayed(level, 500);
+            active = true; on = true;
+        } catch (Exception e) { leaveNow(); }
+    }
+
+    /** A sentence ended: the page usually listens again at once, so wait a moment before leaving. */
+    void leaveSoon() { main.removeCallbacks(leave); main.postDelayed(leave, 4000); }
+
+    /** Listening is over (off, in the background, closed): the phone gets its own sound back. */
+    void leaveNow() {
+        main.removeCallbacks(leave); main.removeCallbacks(level);
+        on = false;
+        if (!active) return;
+        active = false;
+        try {
+            if (phoneVolume >= 0) {
+                prefs().edit().putInt(KEY, audio.getStreamVolume(AudioManager.STREAM_VOICE_CALL)).apply();
+                audio.setStreamVolume(AudioManager.STREAM_VOICE_CALL, phoneVolume, 0);
+            }
+            audio.clearCommunicationDevice();
+            audio.setMode(AudioManager.MODE_NORMAL);
+        } catch (Exception ignored) { }
+        phoneVolume = -1;
+    }
+
+    boolean active() { return active; }
+    private SharedPreferences prefs() { return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE); }
+}

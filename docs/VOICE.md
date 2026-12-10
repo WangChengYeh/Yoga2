@@ -48,7 +48,7 @@
 | 平台 | 麥克風 | 教練的聲音 | 回音消除 |
 |---|---|---|---|
 | Android，有 Google 語音辨識 | 原本由辨識服務自己開（語音辨識模式，沒有回音消除）。改成 App 用通話模式錄、開 `AcousticEchoCanceler`，再經 `EXTRA_AUDIO_SOURCE`（Android 13+）交給辨識服務；服務不接受就退回原本做法 | Android TextToSpeech（`TtsBridge.java`） | 已寫，**沒有在手機上試過**（手邊的 OnePlus 沒有 Google 辨識） |
-| Android，沒有 Google 語音辨識（中國版 ROM，如 OnePlus ColorOS） | App 內建的辨識（`LocalSpeech.java`，sherpa-onnx）自己錄音。改成通話模式 + `AcousticEchoCanceler`，不行就退回語音辨識模式 | 同上 | 已開，**只擋掉一部分**（見下面實測） |
+| Android，沒有 Google 語音辨識（中國版 ROM，如 OnePlus ColorOS） | App 內建的辨識（`LocalSpeech.java`，sherpa-onnx）自己錄音：通話麥克風 + `AcousticEchoCanceler`，聆聽時手機進通話狀態（`CallAudio.java`） | 聆聽時當成通話聲音播放 | 只有通話麥克風時擋掉一部分；加上通話狀態後 OnePlus 實測教練 0 句漏進來（見下面研究） |
 | iPhone | `SpeechBridge.swift` 的 `AVAudioEngine` | 原本是 WebKit 的 speechSynthesis，不在 App 的音訊引擎裡，iOS 只會把它調小、不會扣掉。改成 `tts-shim.js` → `AVSpeechSynthesizer.write` → 同一個 `AVAudioEngine` 播放，輸入端開 voice processing | 已寫（PR 86），模擬器沒有回音消除，**還沒在真的 iPhone 上試過** |
 | 網頁（瀏覽器） | 瀏覽器的 `webkitSpeechRecognition` | 瀏覽器的 speechSynthesis | 網頁沒辦法設定，只有文字過濾 |
 
@@ -80,11 +80,48 @@ App 現在用哪一種麥克風：Android 在頁面上 `Yoga2SpeechNative.microp
 
 結論：回音消除沒有讓人的聲音變得聽不清楚，但教練的聲音還是有一部分漏進來，變成走樣的字；文字過濾認不出來，AI 又把它判成指令。
 
-### 還能怎麼做
+### 研究：中國版手機要怎麼消回音（2026-12-11，OnePlus PJZ110）
 
-- **加強回音消除**：讓手機整個進入通話狀態（`AudioManager.MODE_IN_COMMUNICATION`），跟講電話時一樣，通常比只用通話麥克風強。教練的音量和聲音走向可能會變，要實測。
-- **教練說話時不聽**：教練說話時只接「暫停」「停」這種短指令，其他話不交給 AI。回音就不會觸發指令；代價是教練說話時，人說的其他話會被忽略。
-- 兩個可以一起做：先加強回音消除，不夠再加「說話時不聽」。
+中國版 ROM 沒有 Google 辨識，App 自己錄音、自己辨識，所以錄音怎麼開完全由 App 決定。Android 的回音消除掛在「通話」這條路上：規格要求 `VOICE_COMMUNICATION` 錄音要有回音消除，但它拿來當參考的喇叭訊號、開多強，各家 ROM 不同，要實測。把五種設定做成可以切換的測試版（分支 `exp/echo-setups`，`Yoga2SpeechNative.echoSetup(...)`，不發布），每種都讓手機喇叭念 3 句教練的話，看麥克風聽到什麼：
+
+| | 麥克風 | 手機狀態 | 教練的聲音 | 3 句裡聽到幾句 | 誤觸指令 |
+|---|---|---|---|---|---|
+| 1 | 語音辨識（最早的做法） | 一般 | 媒體 | 3 句，幾乎一字不差 | 3 次（一倍速、繼續、繼續） |
+| 2 | 通話 + `AcousticEchoCanceler`（現在 main） | 一般 | 媒體 | 3 句，字走樣（「好繼劇概練雙手…」） | 2 次 |
+| 3 | 通話 + `AcousticEchoCanceler` | **通話狀態**（`MODE_IN_COMMUNICATION`，`setCommunicationDevice` 選喇叭） | 媒體 | **0 句** | 0 次 |
+| 4 | 同 3 | 通話狀態 | 當成通話聲音（`USAGE_VOICE_COMMUNICATION`） | 0 句 | 0 次 |
+| 5 | 同 2 | 一般 | 當成通話聲音 | 0 句 | 0 次 |
+
+- **更正（同一天，真人試過）**：第 3 種在通話狀態下，手機把媒體聲音壓得很小，人說「很小聲」；「0 句」有一部分只是因為小聲，不能用。
+- 第 4 種把教練當成通話聲音，音量跟著通話音量。這支手機喇叭的通話音量原本是 2/9；開到 9/9 再量：教練 0 句漏進來，人說夠大聲；Mac 放的「慢一點」聽成「萬一點」→ 慢一點，教練說話時放的「暫停」聽成「問停」→ 暫停。**選第 4 種。**
+- 第 5 種（一般狀態 + 通話聲音）沒有再量音量，不用。
+
+外面的聲音還聽不聽得到（Mac 喇叭放「慢一點」，再趁教練說話時放「暫停」，當成人聲）：
+
+| | 單獨說「慢一點」 | 教練說話時說「暫停」 |
+|---|---|---|
+| 第 2 種 | 聽到（「次意點」） | 只聽到教練的回音，還誤觸「慢一點」 |
+| 第 3 種 | 聽到（「那一點」） | 聽到外面的聲音（「正體」），教練的話一個字都沒有 |
+
+Mac 的合成語音、音量又小，兩種設定都聽錯字，這是聲音來源的問題；真人說話在第 2 種是聽對的（見上面實測）。做進 App 以後真人試（OnePlus）：「慢一點」聽對、只執行一次（之前教練的回音會多執行兩次）；教練的話 0 句漏進來；音量鍵調得到教練的音量。**教練說話時插話的「暫停」只聽到後半個字「挺」，沒有暫停**（回音消除會壓掉剛開口的一瞬間），還沒修。
+
+做進 App 的樣子（`CallAudio.java`）：
+
+- 開始聆聽就進通話狀態（`MODE_IN_COMMUNICATION`，聽筒換成喇叭；接了耳機或藍牙就不動），教練的聲音改成通話聲音（`TtsBridge.java`）。
+- 一句聽完，網頁馬上會再聽，所以 4 秒內沒有再聽才退出；切到背景、關 App 馬上退出，手機回到一般狀態。
+- 通話狀態下音量鍵調的是通話音量，在這裡就是教練的音量。App 自己記一個「教練音量」（第一次：和媒體音量同比例，至少 2/3），進去時設上、離開時把手機原本的通話音量放回去。
+- `Yoga2SpeechNative.audioMode()` 回答 `call` / `normal`。
+- 做進去以後在 OnePlus 再量：教練 3 句 0 句漏進來；離開 App 後通話音量回到 2、手機回到一般狀態。
+
+通話狀態的代價：
+
+- 其他 App 的音樂會被當成通話處理（變小、音質變差）；藍牙耳機會切到通話音質。
+- 各家 ROM 不同：小米、vivo、華為要各自實測；`Yoga2SpeechNative.microphone()`、`audioMode()` 和自測的「手機聽不到自己的喇叭」就是用來驗這個。
+- 有 Google 辨識的手機走同一套（App 錄音再交給辨識服務），還沒有在手機上試過。
+
+回音消除不夠的手機，再加**教練說話時不聽**：只接「暫停」「停」這種短指令，其他話不交給 AI。
+
+參考：[Android 音訊前處理規格（VOICE_COMMUNICATION 要有回音消除）](https://source.android.com/docs/core/audio/implement-pre-processing)、[AcousticEchoCanceler 沒有作用的討論（要 MODE_IN_COMMUNICATION，各機型不一）](https://kiwix.lema.org/stackoverflow.com_en_all_2023-11/questions/34676339/android-acousticechocanceler-not-working)、[Deepgram：先用手機自己的回音消除，太強會吃掉人聲](https://developers.deepgram.com/guides/deep-dives/audio-preprocessing-barge-in)。
 
 ### 自測
 
