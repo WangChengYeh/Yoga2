@@ -5,9 +5,13 @@
 ## v0.12.2（2026-12-10）
 
 - AI 說明改成現在的樣子：Gemma 4 E2B、要按允許才下載 2.0 GB、跑不動時不用 AI。
+- AI 區塊加「從本機檔案載入模型」：選一個 .litertlm 檔，不用下載。
 - 「只顯示教練」「僅顯示學員」兩個勾選真的隱藏（之前 CSS 蓋過 hidden）。
 - Android App 有聲音了：Android 的 WebView 沒有語音輸出，改用 Android 的 TextToSpeech（中文 zh-TW）；自我測試加「播出一句話」。
 - Android App 麥克風聽得到了：手機的離線辨識沒有中文（台灣）語言包（Pixel 4），就改用 Google 一般的語音辨識（要網路），並請手機下載離線語言包；自我測試加「手機說「慢一點」，自己的麥克風聽到並變慢」。
+- iPhone App 有圖示；版本號跟著 package.json（之前停在 0.11.3）。
+- Android 打包 `--keystore`：用 Google Play 上傳金鑰簽名，密碼不顯示，印出簽名者。
+- Mac 自我測試不再碰 App 的資料夾，不會一直要人按允許。
 
 ## v0.12.1（2026-12-10）
 

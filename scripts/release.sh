@@ -6,7 +6,8 @@
 # creates the GitHub Release with the app files.
 #   scripts/release.sh 0.12.0              # everything except publishing
 #   scripts/release.sh 0.12.0 --publish    # same, then tag + push + GitHub Release
-# Options: --skip-qa (skip the voice-AI model test; it reads the model from
+# Options: --keystore path/to/yoga2-upload.jks (Android signed with the Google Play upload
+# key; asks its password, so the person runs it), --skip-qa (skip the voice-AI model test; it reads the model from
 # .cache/models/, no download). No app carries an AI model: each
 # downloads Gemma 4 E2B after install.
 # Stops at the first failure; nothing is published unless every step passed.
@@ -14,8 +15,8 @@ set -e
 cd "$(dirname "$0")/.."
 VERSION=$1; shift || true
 [ -n "$VERSION" ] || { echo "usage: scripts/release.sh X.Y.Z [--publish] [--skip-qa]"; exit 2; }
-PUBLISH=; QA=1
-while [ $# -gt 0 ]; do case "$1" in --publish) PUBLISH=1 ;; --skip-qa) QA= ;; esac; shift; done
+PUBLISH=; QA=1; KEYSTORE=
+while [ $# -gt 0 ]; do case "$1" in --publish) PUBLISH=1 ;; --skip-qa) QA= ;; --keystore) KEYSTORE=$2; shift ;; esac; shift; done
 OUT=release/v$VERSION; mkdir -p "$OUT"
 step() { echo; echo "== $*"; }
 
@@ -28,7 +29,7 @@ step "2. Version $VERSION"
 npm version "$VERSION" --no-git-tag-version --allow-same-version >/dev/null
 
 step "3. Unit tests"
-npm test 2>&1 | tail -3 | tee "$OUT/unit-tests.txt"
+npm test 2>&1 | grep -E "^# (tests|pass|fail)" | tee "$OUT/unit-tests.txt"
 grep -q "^# fail 0" "$OUT/unit-tests.txt"
 
 step "4. Web build"
@@ -49,7 +50,8 @@ MAC_ZIP=mac/build/Yoga2-$VERSION-mac.zip; cp "$MAC_ZIP" "$OUT/"
 
 if [ -x android/package.sh ]; then
   step "7. Android"
-  android/package.sh --out "$OUT"
+  android/package.sh --out "$OUT" ${KEYSTORE:+--keystore "$KEYSTORE"}
+  [ -n "$PUBLISH" ] && [ -z "$KEYSTORE" ] && { echo "Publishing needs --keystore: the Android files would carry the debug key."; exit 1; }
   ADB=${ANDROID_HOME:-$HOME/Library/Android/sdk}/platform-tools/adb
   if "$ADB" get-state >/dev/null 2>&1; then
     android/test.sh "$OUT/Yoga2-$VERSION-android.apk"
