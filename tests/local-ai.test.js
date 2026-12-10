@@ -166,9 +166,9 @@ test('16K conversation keeps six bounded exchanges without retaining old sensor 
 test('switching context terminates old worker and records selected/loading/active accurately, ignoring late ready',async()=>{
  const h=harness();await h.ai.enable({contextWindow:16384});const first=h.workers.at(-1),late=first.onmessage;
  assert.deepEqual(h.ai.diagnostics.context,{selected:16384,loading:16384,active:null,status:'loading'});assert.equal(first.messages[0].contextWindow,16384);
- first.onmessage({data:{type:'model-info',modelId:'qwen',contextWindow:16384}});h.ready();assert.equal(h.ai.diagnostics.context.active,16384);
+ first.onmessage({data:{type:'model-info',modelId:'gemma-4-e2b',contextWindow:16384}});h.ready();assert.equal(h.ai.diagnostics.context.active,16384);
  const pending=h.ai.ask('舊問題',{time:0});await h.ai.enable({contextWindow:4096});assert.equal(await pending,null);assert.equal(first.terminated,true);late({data:{type:'ready'}});assert.equal(h.ai.phase,'loading');assert.equal(h.ai.diagnostics.context.active,null);
- const second=h.workers.at(-1);second.onmessage({data:{type:'model-info',modelId:'qwen',contextWindow:4096}});h.ready();assert.equal(h.ai.diagnostics.context.active,4096);h.ai.disable();assert.equal(h.ai.diagnostics.context.active,null);assert.equal(h.ai.diagnostics.context.selected,4096);
+ const second=h.workers.at(-1);second.onmessage({data:{type:'model-info',modelId:'gemma-4-e2b',contextWindow:4096}});h.ready();assert.equal(h.ai.diagnostics.context.active,4096);h.ai.disable();assert.equal(h.ai.diagnostics.context.active,null);assert.equal(h.ai.diagnostics.context.selected,4096);
 });
 test('failed context load records error and does not claim the selected window is active',async()=>{
  const h=harness();await h.ai.enable({contextWindow:16384});h.workers[0].onmessage({data:{type:'error',code:'GPU_MEMORY_ERROR',stage:'model',error:{message:'allocation failed'}}});assert.equal(h.ai.diagnostics.context.status,'error');assert.equal(h.ai.diagnostics.context.selected,16384);assert.equal(h.ai.diagnostics.context.active,null);assert.equal(h.ai.diagnostics.context.loading,null);
@@ -178,7 +178,7 @@ test('1K worker receives summary but debug report retains full source bones sepa
  const pending=h.ai.ask('姿勢如何',{time:0},c),request=w.messages.at(-1);assert.match(JSON.stringify(request.messages),/skeleton-summary/);assert.doesNotMatch(JSON.stringify(request.messages),/Hips/);assert.equal(h.ai.diagnostics.sensors.representation,'skeleton-summary');assert.equal(h.ai.diagnostics.sourceSensors.human.joints.length,33);w.onmessage({data:{type:'reply',id:request.id,text:'請保持舒適幅度。'}});await pending;h.ai.disable();
 });
 test('memory task hooks bracket model and inference, retain GPU samples, and observe cleanup without altering replies',async()=>{
- const h=harness(),events=[];h.ai.onMemoryEvent=e=>events.push({...e,state:h.ai.memoryStatus});await h.ai.enable();const w=h.workers[0];w.onmessage({data:{type:'model-info',modelId:'qwen',contextWindow:1024}});h.ready();assert.equal(events.find(e=>e.phase==='model-load-after').state.phase,'ready');
+ const h=harness(),events=[];h.ai.onMemoryEvent=e=>events.push({...e,state:h.ai.memoryStatus});await h.ai.enable();const w=h.workers[0];w.onmessage({data:{type:'model-info',modelId:'gemma-4-e2b',contextWindow:1024}});h.ready();assert.equal(events.find(e=>e.phase==='model-load-after').state.phase,'ready');
  w.onmessage({data:{type:'gpu-memory',snapshot:{at:new Date().toISOString(),buffers:{outstandingDeclaredBytes:1234}}}});const p=h.ai.ask('你好',{time:0}),id=w.messages.at(-1).id;assert.equal(events.at(-1).phase,'inference-before');w.onmessage({data:{type:'reply',id,text:'你好',usage:{totalTokens:200}}});assert.equal(await p,'你好');assert.equal(events.at(-1).phase,'inference-after');assert.equal(h.ai.memoryStatus.gpu.buffers.outstandingDeclaredBytes,1234);assert.equal(h.ai.memoryStatus.usage.totalTokens,200);h.ai.requestMemory();assert.equal(w.messages.at(-1).type,'memory-snapshot');h.ai.disable();assert.equal(events.at(-1).phase,'worker-stop-after');assert.equal(events.at(-1).state.context.active,null);
 });
 

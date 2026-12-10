@@ -13,7 +13,7 @@
 | 模組 | 已取得 | 限制 |
 | --- | --- | --- |
 | JavaScript | 支援 performance.memory 時的 used／total／limit | JS heap 不是系統或 GPU 記憶體；Safari 不支援則 available=false、數值 null |
-| 本機 AI（快照欄位名仍為 `webllm`） | 模型、階段、選擇／載入／啟用 window、可用 usage tokens | 不是權重常駐 GPU 大小 |
+| 本機 AI（快照欄位 `ai`；v0.12.3 以前的報告叫 `webllm`） | 模型、階段、選擇／載入／啟用 window、可用 usage tokens | 不是權重常駐 GPU 大小 |
 | WebGPU | worker 內可攔截的 createBuffer／destroy 次數、未 destroy 的宣告 size、峰值、配置拋錯、device lost／uncaptured error 類別 | 不含 texture、driver、其他 worker、回收延遲；未 destroy 的宣告容量不是實體存活量。prototype 不可寫則 supported=false |
 | WebGL | renderer.info 資源數、JS 幾何／材質／陰影資源、drawing buffer 尺寸、容量估算 | 圖片以 RGBA8+mipmap 估算；typed texture 依背後資料大小；depth/MSAA/driver 與不可見 render targets 不全可得。不呼叫 readPixels 或同步 GPU 查詢 |
 | MediaPipe | 階段、推論耗時／在途狀態、去背載入、觀察到的去背模型 bytes、處理 canvas 尺寸 | 內部 WASM allocator 與完整常駐模型記憶體沒有公開讀取，記 null |

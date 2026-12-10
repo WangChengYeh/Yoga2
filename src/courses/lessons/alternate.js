@@ -20,6 +20,16 @@ export default lesson({
     if (t < 22) return { label: '右手停留', cue: '右手往上延伸，身體保持直立。' };
     return { label: '放下右手', cue: '右手慢慢放回身側。' };
   },
+  // What the camera checks in a hold (pose-rules.js gives the measured body:
+  // points are MediaPipe landmarks; 15/16 are the person's own left/right wrist).
+  // Only the named hand above the head; the other stays below the shoulders.
+  observe(hold, { points, shoulder, torso, seen, hint }) {
+    const left = hold === 'alternate-left', up = left ? 15 : 16, down = left ? 16 : 15, side = left ? '左' : '右';
+    if (points[down].y < shoulder.y) return hint('alternate-other', `這段只舉${side}手，另一隻手放在身側。`);
+    return points[up].y < points[0].y - torso * .05
+      ? seen('alternate-seen', `目前觀察到你的${side}手高於頭部。`)
+      : hint('alternate-hand', `請舉起你自己的${side}手；留意身體左右，而非畫面左右。`);
+  },
   tip: '一次只舉一隻手，舉你自己的左手或右手，另一手輕鬆放在身側。身體站直，不要往旁邊倒。',
   guidance: [
     [0, '舉起你的左手，右手放鬆。', { need: /左手/, allow: ['raise'], ban: both(NO_LOWER, NO_RIGHT) }],

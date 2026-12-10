@@ -97,3 +97,22 @@ test('filter resets at movement changes and long gaps; alternating detections do
   assert.equal(filter.update(seen,'side',600).code,'stabilizing');
   assert.equal(filter.update(seen,'side',2000).code,'stabilizing');
 });
+
+test('course 2 holds: cactus, one hand at a time, and star each have their own camera hints', async () => {
+  const { ALL_LESSONS } = await import('../src/course.js');
+  const at = (id, localTime, points) => observePose([points], { lesson: ALL_LESSONS[id], localTime, complete: false }, { playing: true, aspect: .75 }).code;
+  const cactus = body(); cactus[13].y = cactus[14].y = .32; cactus[15].y = cactus[16].y = .15;
+  assert.equal(at('cactus', 8, cactus), 'cactus-seen');
+  assert.equal(at('cactus', 8, body()), 'cactus-elbows');
+  cactus[15].y = cactus[16].y = .32; assert.equal(at('cactus', 8, cactus), 'cactus-forearms');
+  const left = body(); left[15].y = .07;
+  assert.equal(at('alternate', 6, left), 'alternate-seen');
+  assert.equal(at('alternate', 19, left), 'alternate-other', 'the left hand up while the right is asked');
+  assert.equal(at('alternate', 6, body()), 'alternate-hand');
+  const right = body(); right[16].y = .07; assert.equal(at('alternate', 19, right), 'alternate-seen');
+  const star = body(); star[15].x = .8; star[16].x = .2; star[15].y = star[16].y = .2;
+  assert.equal(at('star', 10, star), 'star-feet');
+  star[27].x = star[31].x = .7; star[28].x = star[32].x = .3; assert.equal(at('star', 10, star), 'star-seen');
+  star[15].y = star[16].y = .5; assert.equal(at('star', 10, star), 'star-arms');
+  assert.equal(at('star', 2, star), 'transition');
+});

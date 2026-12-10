@@ -13,11 +13,11 @@ namespace Yoga2;
 /// Writes a JSON report and exits 0 (all pass) or 1.
 sealed class SelfTest
 {
-    readonly CoreWebView2 core; readonly string output; readonly string model; readonly Form form;
+    readonly CoreWebView2 core; readonly string output; readonly Form form;
     readonly List<Dictionary<string, object?>> checks = new();
     readonly DateTime started = DateTime.UtcNow;
 
-    public SelfTest(CoreWebView2 core, string output, string model, Form form) { this.core = core; this.output = output; this.model = model; this.form = form; }
+    public SelfTest(CoreWebView2 core, string output, Form form) { this.core = core; this.output = output; this.form = form; }
 
     async Task<JsonElement> Js(string body)
     {
@@ -50,7 +50,7 @@ sealed class SelfTest
         await Task.Delay(1000);
         var page = await Wait("return document.readyState==='complete'&&document.getElementById('play')?location.href:null", 60);
         Record("page loads", page.ValueKind == JsonValueKind.String, page);
-        var flags = await Js($"return window.__yoga2AIControl===true&&window.__yoga2AIModel==='{model}'&&window.__yoga2App==='windows'");
+        var flags = await Js("return window.__yoga2AIControl===true&&window.__yoga2App==='windows'");
         Record("AI control flags", flags.ValueKind == JsonValueKind.True, flags);
         var shim = await Js("return window.webkitSpeechRecognition&&window.webkitSpeechRecognition.name");
         Record("speech recognition comes from Windows", shim.ToString() == "AppSpeechRecognition", shim);
@@ -60,9 +60,9 @@ sealed class SelfTest
         Record("WebGPU", gpu.ToString().StartsWith("adapter"), gpu);
         if (gpu.ToString() == "adapter")
         {
-            // A GPU without 16-bit math (GitHub's software GPU) cannot run the packed model:
+            // A GPU without 16-bit math (GitHub's software GPU) cannot run Gemma 4:
             // the app must say so and keep the fixed voice phrases working.
-            var told = await Wait("const t=document.getElementById('local-ai-status').textContent;return /GPU_NO_F16|GEMMA_NO_F16/.test(t)?'told':null", 120);
+            var told = await Wait("const t=document.getElementById('local-ai-status').textContent;return /GEMMA_NO_F16/.test(t)?'told':null", 120);
             Record("no-f16 GPU: AI says it cannot run here", told.ValueKind == JsonValueKind.String, told);
             Record("local AI loads", null, "this machine's GPU has no shader-f16");
             await Js("document.getElementById('voice-input').value='慢一點';document.getElementById('voice-form').requestSubmit();return true");
@@ -85,7 +85,7 @@ sealed class SelfTest
         }
         else Record("local AI loads", null, "no WebGPU on this machine");
         int failed = checks.FindAll(c => (string?)c["status"] == "fail").Count;
-        File.WriteAllText(output, JsonSerializer.Serialize(new Dictionary<string, object?> { ["aiModel"] = model, ["failed"] = failed, ["seconds"] = (int)(DateTime.UtcNow - started).TotalSeconds, ["checks"] = checks }, new JsonSerializerOptions { WriteIndented = true }));
+        File.WriteAllText(output, JsonSerializer.Serialize(new Dictionary<string, object?> { ["failed"] = failed, ["seconds"] = (int)(DateTime.UtcNow - started).TotalSeconds, ["checks"] = checks }, new JsonSerializerOptions { WriteIndented = true }));
         Environment.Exit(failed == 0 ? 0 : 1);
     }
 }
