@@ -34,7 +34,13 @@ AAB="$OUT/Yoga2-$VERSION-android.aab"; cp android/app/build/outputs/bundle/relea
 BT=.cache/bundletool.jar
 [ -f "$BT" ] || curl -sL -o "$BT" https://github.com/google/bundletool/releases/download/1.18.1/bundletool-all-1.18.1.jar
 SIGN=""
-[ -n "$YOGA2_KEYSTORE" ] && SIGN="--ks=$YOGA2_KEYSTORE --ks-pass=env:YOGA2_KEYSTORE_PASSWORD --ks-key-alias=$YOGA2_KEY_ALIAS --key-pass=env:YOGA2_KEY_PASSWORD"
+# bundletool takes passwords only as pass: or file:; a private temporary file keeps them off
+# the command line (ps) and is removed when the script ends.
+if [ -n "$YOGA2_KEYSTORE" ]; then
+  PW=$(mktemp -d); chmod 700 "$PW"; trap 'rm -rf "$PW"' EXIT
+  (umask 077; printf '%s' "$YOGA2_KEYSTORE_PASSWORD" > "$PW/ks"; printf '%s' "$YOGA2_KEY_PASSWORD" > "$PW/key")
+  SIGN="--ks=$YOGA2_KEYSTORE --ks-pass=file:$PW/ks --ks-key-alias=$YOGA2_KEY_ALIAS --key-pass=file:$PW/key"
+fi
 rm -f "$OUT/universal.apks"
 java -jar "$BT" build-apks --bundle="$AAB" --output="$OUT/universal.apks" --mode=universal $SIGN >/dev/null
 unzip -p "$OUT/universal.apks" universal.apk > "$OUT/Yoga2-$VERSION-android.apk"; rm -f "$OUT/universal.apks"
