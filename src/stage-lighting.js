@@ -4,11 +4,11 @@
 // against the background) and a soft contact shadow under the feet.
 // Low-power devices keep the same lights with a smaller shadow map.
 export const STAGE_LIGHTS = {
-  exposure: 1.0,
-  environmentIntensity: .4,
+  exposure: 1.06,
+  environmentIntensity: .45,
   hemisphere: { sky: 0xfdfbf5, ground: 0x8b8578, intensity: .55 },
-  key: { color: 0xfff1df, intensity: 3.2, position: [-1.6, 5.2, 3.2], shadowMap: 2048, lowShadowMap: 1024 },
-  fill: { color: 0xdbe9ff, intensity: .6, position: [3.2, 2.0, 2.6] },
+  key: { color: 0xfff1df, intensity: 3.4, position: [-1.4, 4.6, 3.8], shadowMap: 2048, lowShadowMap: 1024 },
+  fill: { color: 0xdbe9ff, intensity: .9, position: [3.0, 1.8, 3.0] },
   rim: { color: 0xfff8ee, intensity: 3.0, position: [1.2, 3.2, -4.0] },
   floorShadow: .22,
 };
