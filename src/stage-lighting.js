@@ -1,0 +1,47 @@
+// Studio lighting for the coach: an image-based environment (soft room light that every
+// PBR material picks up, so skin and clothes shade as 3D surfaces), three-point lights
+// (warm key with the shadow, cool fill, rim light from behind that outlines the body
+// against the background) and a soft contact shadow under the feet.
+// Low-power devices keep the same lights with a smaller shadow map.
+export const STAGE_LIGHTS = {
+  exposure: 1.0,
+  environmentIntensity: .4,
+  hemisphere: { sky: 0xfdfbf5, ground: 0x8b8578, intensity: .55 },
+  key: { color: 0xfff1df, intensity: 3.2, position: [-1.6, 5.2, 3.2], shadowMap: 2048, lowShadowMap: 1024 },
+  fill: { color: 0xdbe9ff, intensity: .6, position: [3.2, 2.0, 2.6] },
+  rim: { color: 0xfff8ee, intensity: 3.0, position: [1.2, 3.2, -4.0] },
+  floorShadow: .22,
+};
+
+/** Adds the lights to scene (and returns them); RoomEnvironment is three's addon class. */
+export function setupStageLighting(THREE, { renderer, scene, RoomEnvironment = null, lowPower = false, config = STAGE_LIGHTS } = {}) {
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = config.exposure;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  let environment = null;
+  if (RoomEnvironment && THREE.PMREMGenerator) {
+    try {
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      environment = pmrem.fromScene(new RoomEnvironment(), .04).texture;
+      pmrem.dispose();
+      scene.environment = environment;
+      scene.environmentIntensity = config.environmentIntensity;
+    } catch { environment = null; }
+  }
+  const h = config.hemisphere;
+  const hemisphere = new THREE.HemisphereLight(h.sky, h.ground, environment ? h.intensity : h.intensity * 3);
+  const key = new THREE.DirectionalLight(config.key.color, config.key.intensity);
+  key.position.set(...config.key.position); key.castShadow = true;
+  const size = lowPower ? config.key.lowShadowMap : config.key.shadowMap;
+  key.shadow.mapSize.set(size, size);
+  Object.assign(key.shadow.camera, { left: -2.5, right: 2.5, top: 3, bottom: -2.5, near: .5, far: 14 });
+  key.shadow.radius = 4; key.shadow.normalBias = .03; key.shadow.bias = -.0004;
+  const fill = new THREE.DirectionalLight(config.fill.color, config.fill.intensity); fill.position.set(...config.fill.position);
+  const rim = new THREE.DirectionalLight(config.rim.color, config.rim.intensity); rim.position.set(...config.rim.position);
+  for (const light of [hemisphere, key, fill, rim]) scene.add(light);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(50, 50), new THREE.ShadowMaterial({ opacity: config.floorShadow }));
+  floor.rotation.x = -Math.PI / 2; floor.position.y = -.008; floor.receiveShadow = true; scene.add(floor);
+  return { hemisphere, key, fill, rim, floor, environment };
+}
