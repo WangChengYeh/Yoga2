@@ -1,0 +1,267 @@
+import CryptoKit
+import Foundation
+import LiteRTLM
+import OSLog
+import WebKit
+#if os(iOS)
+import UIKit
+#else
+import AppKit
+#endif
+
+/// The local AI in native code (LiteRT-LM, Metal GPU), for the page's window.__yoga2NativeLLM
+/// (android/app/src/main/assets/llm-shim.js, the same file the Android app uses). Shared by the
+/// Mac and iPhone apps; the Android twin is NativeLLM.kt.
+/// The page decides the order to try (src/llm-choice.js); this class carries it out: the model
+/// folder, the download (only with the person's OK), loading with a crash guard, and answering.
+/// Model folder: localModelFolder (iPhone: Files → Yoga2 → models). A .litertlm put there by hand is
+/// used without downloading.
+final class NativeLLM: NSObject, WKScriptMessageHandler {
+    static let handlerName = "yoga2LLM"
+    private let log = Logger(subsystem: "io.github.wangchengyeh.yoga2", category: "llm")
+    weak var webView: WKWebView?
+    /// A self-test never downloads (the Mac self-test links the model into the folder).
+    static var neverDownload = false
+
+    /// llm-shim.js after a `post` that goes to this handler (Android gives the page Yoga2LLMNative itself).
+    static var pageScript: String {
+        let shim = Bundle.main.url(forResource: "llm-shim", withExtension: "js").flatMap { try? String(contentsOf: $0, encoding: .utf8) } ?? ""
+        return "window.Yoga2LLMNative={post:s=>window.webkit.messageHandlers.\(handlerName).postMessage(s)};\n" + shim
+    }
+
+    private let folder: URL
+    private let defaults = UserDefaults.standard
+    private let version = (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "") + "." + (Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "")
+    private var engine: Engine?
+    private var running: [String: Any]?
+    private var active: (id: Int, conversation: Conversation)?
+    private var cancelled = Set<Int>()
+    private let lock = NSLock()
+    /// One job at a time, like the Android worker thread.
+    private var queue: Task<Void, Never>?
+
+    /// A self-test starts like a fresh install: no remembered failures, winner or crash marker.
+    static func forgetFailures() {
+        for key in ["llm.failed", "llm.trying", "llm.remembered"] { UserDefaults.standard.removeObject(forKey: key) }
+    }
+
+    init(folder: URL) {
+        self.folder = folder
+        super.init()
+        // A load that killed the app last time: the marker is still there, so never try that again.
+        if let key = defaults.string(forKey: "llm.trying") { markFailed(key); defaults.removeObject(forKey: "llm.trying") }
+    }
+
+    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard let text = message.body as? String, let data = text.data(using: .utf8),
+              let msg = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return }
+        let id = msg["id"] as? Int ?? 0
+        log.notice("page → \(msg["cmd"] as? String ?? "?", privacy: .public) \(id)")
+        switch msg["cmd"] as? String {
+        case "probe": reply(id, probe())
+        case "load": enqueue { await self.load(id, msg) }
+        case "generate": enqueue { await self.generate(id, msg) }
+        case "cancel": cancel(msg["target"] as? Int ?? -1)
+        default: break
+        }
+    }
+
+    private func enqueue(_ job: @escaping () async -> Void) {
+        let previous = queue
+        queue = Task { await previous?.value; await job() }
+    }
+
+    // ---- device facts for llm-choice.js ----
+    private func probe() -> [String: Any] {
+        let present = ((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []).filter { $0.hasSuffix(".litertlm") }.sorted()
+        let free = (try? folder.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]).volumeAvailableCapacityForImportantUsage).flatMap { $0 } ?? 0
+        var facts: [String: Any] = [
+            "soc": "", "platform": "apple", "backends": ["gpu", "cpu"],
+            "ramMB": Int(ProcessInfo.processInfo.physicalMemory / 1_048_576), "freeBytes": free,
+            "present": present, "failed": Array(failedSet()), "remembered": NSNull(),
+        ]
+        if let parts = defaults.string(forKey: "llm.remembered")?.components(separatedBy: "|"), parts.count == 3, parts[2] == version {
+            facts["remembered"] = ["file": parts[0], "backend": parts[1]]
+        }
+        return facts
+    }
+
+    private func failedSet() -> Set<String> {
+        Set((defaults.stringArray(forKey: "llm.failed") ?? []).filter { $0.hasSuffix("|\(version)") }.map { String($0[..<$0.lastIndex(of: "|")!]) })
+    }
+
+    private func markFailed(_ key: String) {
+        // key is file|backend|version; failures are forgotten when the app is updated.
+        defaults.set(Array(Set(defaults.stringArray(forKey: "llm.failed") ?? []).union([key])), forKey: "llm.failed")
+    }
+
+    // ---- load: try the candidates in the page's order ----
+    private func load(_ id: Int, _ msg: [String: Any]) async {
+        engine = nil; running = nil
+        let candidates = msg["candidates"] as? [[String: Any]] ?? []
+        let contextWindow = min(max(msg["contextWindow"] as? Int ?? 2048, 1024), 4096)
+        var errors: [String] = []
+        for c in candidates {
+            guard let name = c["file"] as? String, let backendName = c["backend"] as? String else { continue }
+            let label = c["label"] as? String ?? name
+            let file = folder.appendingPathComponent(name)
+            if !FileManager.default.fileExists(atPath: file.path) {
+                switch await download(id, c, to: file) {
+                case .done: break
+                case .declined: return fail(id, "DOWNLOAD_DECLINED", "沒有下載 AI 模型；固定的語音指令仍可使用。")
+                case .failed(let why): errors.append("\(name): download failed (\(why))"); continue
+                }
+            }
+            progress(id, 1, "載入 \(label)（\(backendName.uppercased())）…")
+            log.notice("loading \(name, privacy: .public) on \(backendName, privacy: .public)")
+            let key = "\(name)|\(backendName)|\(version)"
+            defaults.set(key, forKey: "llm.trying"); defaults.synchronize() // on disk if the load kills the app
+            do {
+                let config = try EngineConfig(modelPath: file.path, backend: backendName == "gpu" ? .gpu : .cpu(), maxNumTokens: contextWindow, cacheDir: NSTemporaryDirectory())
+                let e = Engine(engineConfig: config)
+                try await e.initialize()
+                engine = e; running = c
+                log.notice("loaded \(name, privacy: .public) on \(backendName, privacy: .public)")
+                defaults.removeObject(forKey: "llm.trying")
+                defaults.set("\(name)|\(backendName)|\(version)", forKey: "llm.remembered")
+                return reply(id, ["file": name, "backend": backendName, "contextWindow": contextWindow])
+            } catch {
+                defaults.removeObject(forKey: "llm.trying")
+                markFailed(key)
+                errors.append("\(name) on \(backendName): \(error)")
+                log.error("load failed: \(name, privacy: .public) on \(backendName, privacy: .public): \(String(describing: error), privacy: .public)")
+            }
+        }
+        fail(id, "LOAD_FAILED", String((errors.isEmpty ? "no candidates" : errors.joined(separator: "; ")).prefix(400)))
+    }
+
+    // ---- download (with the person's OK; resumable; size and sha256 checked) ----
+    private enum Download { case done, declined, failed(String) }
+
+    private func download(_ id: Int, _ c: [String: Any], to file: URL) async -> Download {
+        guard let urlText = c["url"] as? String, urlText.hasPrefix("https://"), let url = URL(string: urlText) else { return .failed("no url") }
+        let bytes = (c["bytes"] as? NSNumber)?.int64Value ?? 0
+        let label = c["label"] as? String ?? file.lastPathComponent
+        guard await askDownload(label, bytes) else { return .declined }
+        let part = file.appendingPathExtension("part")
+        do {
+            if !FileManager.default.fileExists(atPath: part.path) { FileManager.default.createFile(atPath: part.path, contents: nil) }
+            excludeFromBackup(part)
+            var tries = 0
+            while size(part) < bytes, tries < 5 {
+                tries += 1
+                var request = URLRequest(url: url, timeoutInterval: 60)
+                let have = size(part)
+                if have > 0 { request.setValue("bytes=\(have)-", forHTTPHeaderField: "Range") }
+                let (stream, response) = try await URLSession.shared.bytes(for: request)
+                let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+                guard status == 200 || status == 206 else { throw NSError(domain: "HTTP", code: status) }
+                let out = try FileHandle(forWritingTo: part)
+                if status == 206 { try out.seekToEnd() } else { try out.truncate(atOffset: 0) }
+                var buffer = Data(); buffer.reserveCapacity(1 << 20)
+                var done = status == 206 ? have : 0, shown = done
+                do {
+                    for try await byte in stream {
+                        buffer.append(byte)
+                        if buffer.count >= 1 << 20 {
+                            try out.write(contentsOf: buffer); done += Int64(buffer.count); buffer.removeAll(keepingCapacity: true)
+                            if done - shown > 20_000_000 { shown = done; progress(id, Double(done) / Double(bytes), "下載 \(label)：\(done / 1_000_000) / \(bytes / 1_000_000) MB") }
+                        }
+                    }
+                    try out.write(contentsOf: buffer)
+                } catch { try? out.write(contentsOf: buffer); try? out.close(); continue }
+                try out.close()
+            }
+            guard size(part) == bytes else { throw NSError(domain: "size \(size(part)) != \(bytes)", code: 0) }
+            progress(id, 1, "檢查下載的檔案…")
+            if let sha = c["sha256"] as? String, !sha.isEmpty, try sha256(part) != sha {
+                try? FileManager.default.removeItem(at: part); throw NSError(domain: "checksum mismatch", code: 0)
+            }
+            try FileManager.default.moveItem(at: part, to: file)
+            excludeFromBackup(file)
+            return .done
+        } catch { return .failed("\(error)") }
+    }
+
+    private func size(_ url: URL) -> Int64 { ((try? FileManager.default.attributesOfItem(atPath: url.path)[.size]) as? NSNumber)?.int64Value ?? 0 }
+
+    private func excludeFromBackup(_ url: URL) {
+        var url = url; var values = URLResourceValues(); values.isExcludedFromBackup = true
+        try? url.setResourceValues(values)
+    }
+
+    private func sha256(_ url: URL) throws -> String {
+        let handle = try FileHandle(forReadingFrom: url); defer { try? handle.close() }
+        var hash = SHA256()
+        while let chunk = try handle.read(upToCount: 1 << 22), !chunk.isEmpty { hash.update(data: chunk) }
+        return hash.finalize().map { String(format: "%02x", $0) }.joined()
+    }
+
+    @MainActor private func askDownload(_ label: String, _ bytes: Int64) async -> Bool {
+        let title = "下載本機 AI 模型"
+        let text = "\(label)，約 \(String(format: "%.1f", Double(bytes) / 1e9)) GB。下載一次後可以離線使用。建議連 Wi-Fi。"
+        if NativeLLM.neverDownload { return false }
+        #if os(iOS)
+        return await withCheckedContinuation { done in
+            let alert = UIAlertController(title: title, message: text, preferredStyle: .alert)
+            alert.addAction(UIAlertAction(title: "先不要", style: .cancel) { _ in done.resume(returning: false) })
+            alert.addAction(UIAlertAction(title: "下載", style: .default) { _ in done.resume(returning: true) })
+            var top = webView?.window?.rootViewController
+            while let shown = top?.presentedViewController { top = shown }
+            guard let top else { return done.resume(returning: false) }
+            top.present(alert, animated: true)
+        }
+        #else
+        let alert = NSAlert(); alert.messageText = title; alert.informativeText = text
+        alert.addButton(withTitle: "下載"); alert.addButton(withTitle: "先不要")
+        return alert.runModal() == .alertFirstButtonReturn
+        #endif
+    }
+
+    // ---- generate ----
+    // The Swift API has no raw-text session, so the page's messages go in as a conversation with the
+    // model file's own chat template (the page's prefix/prompt are for the Android raw session).
+    private func generate(_ id: Int, _ msg: [String: Any]) async {
+        guard let engine else { return fail(id, "NOT_LOADED", "AI is not loaded") }
+        if lock.withLock({ cancelled.remove(id) != nil }) { return reply(id, ["text": ""]) }
+        let maxTokens = msg["maxTokens"] as? Int ?? 160
+        let temperature = (msg["temperature"] as? NSNumber)?.floatValue ?? 0.3
+        let messages = msg["messages"] as? [[String: Any]] ?? []
+        var system: Message?, history: [Message] = [], last = ""
+        for (i, m) in messages.enumerated() {
+            let text = m["content"] as? String ?? "", role = m["role"] as? String
+            if i == messages.count - 1 { last = text }
+            else if role == "system" { system = Message(text, role: .system) }
+            else { history.append(Message(text, role: role == "assistant" ? .model : .user)) }
+        }
+        do {
+            let sampler = temperature <= 0 ? try SamplerConfig(topK: 1, topP: 1, temperature: 0) : try SamplerConfig(topK: 40, topP: 0.95, temperature: temperature)
+            let conversation = try await engine.createConversation(with: ConversationConfig(systemMessage: system, initialMessages: history, samplerConfig: sampler))
+            lock.withLock { active = (id, conversation) }
+            defer { lock.withLock { active = nil } }
+            let answer = try await conversation.sendMessage(Message(last), maxOutputTokens: maxTokens)
+            if lock.withLock({ cancelled.remove(id) != nil }) { return reply(id, ["text": ""]) }
+            reply(id, ["text": answer.toString.trimmingCharacters(in: .whitespacesAndNewlines)])
+        } catch {
+            if lock.withLock({ cancelled.remove(id) != nil }) { return reply(id, ["text": ""]) }
+            fail(id, "GENERATE_FAILED", "\(error)")
+        }
+    }
+
+    private func cancel(_ target: Int) {
+        let conversation: Conversation? = lock.withLock { cancelled.insert(target); return active?.id == target ? active?.conversation : nil }
+        try? conversation?.cancel()
+    }
+
+    // ---- messages to the page ----
+    private func reply(_ id: Int, _ data: [String: Any]) { send(["id": id, "type": "result", "data": data]) }
+    private func fail(_ id: Int, _ code: String, _ message: String) { send(["id": id, "type": "error", "code": code, "message": message]) }
+    private func progress(_ id: Int, _ fraction: Double, _ text: String) { send(["id": id, "type": "progress", "progress": fraction, "text": text]) }
+    private func send(_ message: [String: Any]) {
+        guard let json = try? JSONSerialization.data(withJSONObject: message), let text = String(data: json, encoding: .utf8),
+              let quoted = try? JSONSerialization.data(withJSONObject: [text]), var arg = String(data: quoted, encoding: .utf8) else { return }
+        arg = String(arg.dropFirst().dropLast()) // the JSON string literal of the message, as Android sends it
+        let js = "window.__yoga2LLM&&window.__yoga2LLM.receive(\(arg))"
+        DispatchQueue.main.async { self.webView?.evaluateJavaScript(js) }
+    }
+}

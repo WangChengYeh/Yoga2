@@ -18,6 +18,9 @@ final class SpeechBridge: NSObject, WKScriptMessageHandler {
     private var heardSpeech = false
     private var lastText = ""
     private var finished = false
+    /// Only touch the input node after a tap was installed: asking for it with no microphone
+    /// session can hang in Core Audio (seen in a self-test without microphone permission).
+    private var tapped = false
     /// Seconds without new words that end a sentence.
     private let pause: TimeInterval = 1.1
 
@@ -67,6 +70,7 @@ final class SpeechBridge: NSObject, WKScriptMessageHandler {
         input.installTap(onBus: 0, bufferSize: 1024, format: input.outputFormat(forBus: 0)) { [weak request] buffer, _ in
             request?.append(buffer)
         }
+        tapped = true
         engine.prepare()
         try engine.start()
         emit("start"); emit("audiostart")
@@ -108,7 +112,7 @@ final class SpeechBridge: NSObject, WKScriptMessageHandler {
     private func teardown() {
         silence?.invalidate(); silence = nil
         if engine.isRunning { engine.stop() }
-        engine.inputNode.removeTap(onBus: 0)
+        if tapped { engine.inputNode.removeTap(onBus: 0); tapped = false }
         request?.endAudio(); request = nil
         task?.cancel(); task = nil
     }

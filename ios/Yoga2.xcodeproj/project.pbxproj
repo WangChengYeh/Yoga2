@@ -13,6 +13,9 @@
 		A1000000000000000000000A /* SelfTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000000A /* SelfTest.swift */; };
 		A1000000000000000000000B /* LocalServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000000B /* LocalServer.swift */; };
 		A1000000000000000000000C /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000000C /* Assets.xcassets */; };
+		A1000000000000000000000D /* NativeLLM.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000000D /* NativeLLM.swift */; };
+		A1000000000000000000000E /* llm-shim.js in Resources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000000E /* llm-shim.js */; };
+		A1000000000000000000000F /* LiteRTLM in Frameworks */ = {isa = PBXBuildFile; productRef = AA0000000000000000000002 /* LiteRTLM */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -23,6 +26,8 @@
 		A2000000000000000000000A /* SelfTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SelfTest.swift; sourceTree = "<group>"; };
 		A2000000000000000000000B /* LocalServer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = LocalServer.swift; path = ../../mac/Yoga2/LocalServer.swift; sourceTree = "<group>"; };
 		A2000000000000000000000C /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		A2000000000000000000000D /* NativeLLM.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = NativeLLM.swift; path = ../../mac/Yoga2/NativeLLM.swift; sourceTree = "<group>"; };
+		A2000000000000000000000E /* llm-shim.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; name = "llm-shim.js"; path = "../../android/app/src/main/assets/llm-shim.js"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -30,6 +35,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A1000000000000000000000F /* LiteRTLM in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -51,6 +57,8 @@
 				A20000000000000000000002 /* PracticeView.swift */,
 				A20000000000000000000003 /* SpeechBridge.swift */,
 				A2000000000000000000000B /* LocalServer.swift */,
+				A2000000000000000000000D /* NativeLLM.swift */,
+				A2000000000000000000000E /* llm-shim.js */,
 				A2000000000000000000000A /* SelfTest.swift */,
 				A2000000000000000000000C /* Assets.xcassets */,
 			);
@@ -81,6 +89,9 @@
 			dependencies = (
 			);
 			name = Yoga2;
+			packageProductDependencies = (
+				AA0000000000000000000002 /* LiteRTLM */,
+			);
 			productName = Yoga2;
 			productReference = A20000000000000000000009 /* Yoga2.app */;
 			productType = "com.apple.product-type.application";
@@ -105,6 +116,9 @@
 				Base,
 			);
 			mainGroup = A40000000000000000000001;
+			packageReferences = (
+				AA0000000000000000000001 /* XCLocalSwiftPackageReference "LiteRTLM" */,
+			);
 			productRefGroup = A40000000000000000000003 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
@@ -120,6 +134,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				A1000000000000000000000C /* Assets.xcassets in Resources */,
+				A1000000000000000000000E /* llm-shim.js in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -135,6 +150,7 @@
 				A10000000000000000000003 /* SpeechBridge.swift in Sources */,
 				A1000000000000000000000B /* LocalServer.swift in Sources */,
 				A1000000000000000000000A /* SelfTest.swift in Sources */,
+				A1000000000000000000000D /* NativeLLM.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -150,6 +166,7 @@
 				ENABLE_TESTABILITY = YES;
 				GCC_OPTIMIZATION_LEVEL = 0;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				"EXCLUDED_ARCHS[sdk=iphonesimulator*]" = x86_64;
 				ONLY_ACTIVE_ARCH = YES;
 				SDKROOT = iphoneos;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
@@ -164,6 +181,7 @@
 				CLANG_ENABLE_MODULES = YES;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				"EXCLUDED_ARCHS[sdk=iphonesimulator*]" = x86_64;
 				SDKROOT = iphoneos;
 				SWIFT_COMPILATION_MODE = wholemodule;
 				VALIDATE_PRODUCT = YES;
@@ -252,6 +270,21 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		AA0000000000000000000001 /* XCLocalSwiftPackageReference "LiteRTLM" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = LiteRTLM;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		AA0000000000000000000002 /* LiteRTLM */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = AA0000000000000000000001 /* XCLocalSwiftPackageReference "LiteRTLM" */;
+			productName = LiteRTLM;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = A80000000000000000000001 /* Project object */;
 }

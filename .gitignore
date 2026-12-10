@@ -26,3 +26,5 @@ ios/build/
 xcuserdata/
 .claude/launch.json
 __pycache__/
+ios/LiteRTLM/CLiteRTLM.xcframework/
+ios/LiteRTLM/Sources/

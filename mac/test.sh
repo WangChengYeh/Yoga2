@@ -19,6 +19,11 @@ mkdir -p test-results/mac
 # storage in a self-test, writes its report to ~/Downloads/Yoga2-self-test/, and reads the model
 # file from this script's server (--model-url).
 OUT="$HOME/Downloads/Yoga2-self-test"
+# The native AI (NativeLLM.swift) reads its model from the app's models folder: link it there.
+NATIVE_MODEL=.cache/models/gemma-4-E2B-it.litertlm
+MODELS="$HOME/Library/Containers/io.github.wangchengyeh.yoga2.mac/Data/Library/Application Support/models"
+if [ -f "$NATIVE_MODEL" ]; then mkdir -p "$MODELS"; [ -f "$MODELS/$(basename "$NATIVE_MODEL")" ] || ln "$NATIVE_MODEL" "$MODELS/" 2>/dev/null || cp "$NATIVE_MODEL" "$MODELS/"; echo "Native AI model in the app's folder: $(basename "$NATIVE_MODEL")"
+else echo "No native model $NATIVE_MODEL: the native AI check will fail (it is not downloaded in a self-test)"; fi
 [ -f "$MODEL_FILE" ] && echo "AI model from the local file $MODEL_FILE" || echo "No model file $MODEL_FILE: the AI check will fail offline (pass --model-file)"
 PORT_FILE=$(mktemp); node -e '
   const {createServer}=require("node:http"),{readFile,stat}=require("node:fs/promises"),{createReadStream}=require("node:fs"),{join,extname,basename}=require("node:path");

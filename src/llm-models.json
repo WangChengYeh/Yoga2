@@ -1,5 +1,5 @@
 {
- "about": "Local AI: Gemma 4 E2B only; where it cannot run there is no AI (the fixed voice phrases still work). Apps (native LiteRT-LM) try each file's backends in order: the NPU file made for this chip (soc = Android Build.SOC_MODEL), then the CPU. The page in a browser uses the web file through LiteRT-LM.js on WebGPU. The template renders the page's chat messages for the model. Order logic: src/llm-choice.js.",
+ "about": "Local AI: Gemma 4 E2B only; where it cannot run there is no AI (the fixed voice phrases still work). Apps (native LiteRT-LM) try each file's backends in order, those the app can run: Android the NPU file made for this chip (soc = Android Build.SOC_MODEL), then the CPU; the Mac and iPhone apps the GPU (Metal), then the CPU. The page in a browser uses the web file through LiteRT-LM.js on WebGPU. The template renders the page's chat messages for the model. Order logic: src/llm-choice.js.",
  "native": [
   {
    "id": "gemma-4-e2b",
@@ -42,6 +42,7 @@
      "bytes": 2588147712,
      "sha256": "181938105e0eefd105961417e8da75903eacda102c4fce9ce90f50b97139a63c",
      "backends": [
+      "gpu",
       "cpu"
      ]
     }

@@ -12,17 +12,28 @@
   downloads once into the browser's Cache API. A load failure is remembered
   (`localStorage yoga2.llm.webFailed`) so it is not downloaded again
   (`GEMMA_FAILED_BEFORE`).
-- **Apps** (being ported, web first): the AI runs in native code (LiteRT-LM) and
-  gives the page `window.__yoga2NativeLLM` (contract at the top of
-  `src/native-llm.js`). Order: **Gemma 4 on the NPU** (only with the NPU file made
-  for this chip, e.g. Tensor G5/G6), **then Gemma 4 on the CPU**. On the CPU the
-  fixed part of the command prompt is read once and kept.
+- **Apps**: the AI runs in native code (LiteRT-LM) and gives the page
+  `window.__yoga2NativeLLM` (contract at the top of `src/native-llm.js`). The app's probe
+  says which backends it runs (`backends`); the order is the file's in `llm-models.json`:
+  - Android (no `backends` in its probe: NPU and CPU): **Gemma 4 on the NPU** (only with the
+    NPU file made for this chip, e.g. Tensor G5/G6), **then on the CPU**. On the CPU the
+    fixed part of the command prompt is read once and kept.
+  - Mac and iPhone (`backends: gpu, cpu`): **Gemma 4 on the GPU (Metal), then the CPU**,
+    one shared file `mac/Yoga2/NativeLLM.swift` with LiteRT-LM's Swift API.
+    `scripts/litertlm-apple.sh` downloads Google's prebuilt library (v0.20.1, checksum
+    checked) into `.cache/litertlm/`; `mac/build.sh` puts the Mac library in
+    `Contents/Frameworks`, the iPhone app links it from the local package `ios/LiteRTLM`.
+    The Swift API has no raw-text session: the page's messages go in as a conversation
+    with the model file's own chat template. The model is kept out of iCloud backup.
   - The app installs without the model, then downloads it on first use, after
     asking (2.6 GB, Wi-Fi advised). A `.litertlm` put by hand in
     `Android/data/<package>/files/models/` (adb push) is used first.
-  - Android is done (`NativeLLM.kt`, `llm-shim.js`; verified on a Pixel 4).
-    Mac, iPhone and Windows carry **no model** either: until their native port they run
-    the web path above inside their web view (WebGPU), which downloads Gemma 4 on first use.
+  - Android is done (`NativeLLM.kt`, `llm-shim.js`; verified on a Pixel 4). Mac is done
+    (Apple M-series: load about 3 s, a sentence 1–2 s, a command 0.2–0.3 s). iPhone runs
+    the same code (built and checked in the simulator; on a real iPhone not yet).
+    Windows still runs the web path above inside its web view (WebGPU) until its port.
+  - A load that kills the app is remembered (a marker written before loading) and that
+    file and backend are not tried again until the app is updated.
 - **Only the model is downloaded after install.** Everything else (page, 3D, pose model,
   LiteRT-LM library and its WebAssembly, `dist/vendor/litert-lm`) is inside the app.
 - **A model file put in by hand is used first**, read in place, never downloaded:
@@ -30,9 +41,9 @@
   | App | Folder | File |
   |---|---|---|
   | Android | `Android/data/io.github.wangchengyeh.yoga2/files/models/` (adb push) | `gemma-4-E2B-it.litertlm` (or a chip's NPU file) |
-  | Mac | `~/Library/Containers/io.github.wangchengyeh.yoga2.mac/Data/Library/Application Support/models/` | `gemma-4-E2B-it-web.litertlm` |
+  | Mac | `~/Library/Containers/io.github.wangchengyeh.yoga2.mac/Data/Library/Application Support/models/` | `gemma-4-E2B-it.litertlm` |
   | Windows | `%LOCALAPPDATA%\Yoga2\models\` | `gemma-4-E2B-it-web.litertlm` |
-  | iPhone | Files app → Yoga2 → `models` | `gemma-4-E2B-it-web.litertlm` |
+  | iPhone | Files app → Yoga2 → `models` | `gemma-4-E2B-it.litertlm` |
 
   The app lists the folder for the page (`window.__yoga2LocalModels`) and serves the file at
   `./local-models/<name>`; `webCandidates()` in `src/llm-choice.js` puts it before the download.
@@ -57,7 +68,7 @@ All three apps behave the same:
 | | Mac | Android | Windows |
 |---|---|---|---|
 | Code | `mac/` (Swift, WKWebView) | `android/` (Java + Kotlin, WebView) | `windows/` (C#, WebView2) |
-| AI | Gemma 4 E2B, web path (WebGPU), downloaded on first use | Gemma 4 E2B, native, downloaded on first use | Gemma 4 E2B, web path (WebGPU), downloaded on first use |
+| AI | Gemma 4 E2B, native (Metal GPU), downloaded on first use | Gemma 4 E2B, native, downloaded on first use | Gemma 4 E2B, web path (WebGPU), downloaded on first use |
 | Page served from | `http://127.0.0.1:47123` (in-app server) | `https://appassets.androidplatform.net` | `https://app.yoga2.local` |
 | Build | `mac/package.sh` | `android/package.sh` | GitHub Actions `windows.yml` (`windows/package.ps1`) |
 | Output | `.zip` 81 MB (app 177 MB, 123 MB of it LiteRT-LM) | `.aab` 55 MB (Play), `.apk` 109 MB | `.zip` and `.msix`, no model inside |
