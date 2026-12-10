@@ -68,6 +68,13 @@ final class SelfTest {
         let scene = await wait("return document.getElementById('loading').hidden ? document.getElementById('lesson-title').textContent : null", seconds: 90)
         let loadingDetail = scene == nil ? await js("return document.getElementById('loading-detail').textContent") : nil
         record("3D scene ready", scene != nil, scene ?? loadingDetail ?? "timeout")
+        // Camera pose (MediaPipe): the person's skeleton on the camera picture comes from this.
+        var pose = await wait("const d = window.__yoga2Camera && window.__yoga2Camera(); if (!d) return null; return d.phase === 'active' || d.phase === 'error' || d.phase === 'idle' ? JSON.stringify({phase: d.phase, mode: d.mode, error: d.pipeline && d.pipeline.lastError, summary: d.summary && d.summary.message}) : null", seconds: 60) as? String
+        if pose == nil { pose = await js("const d = window.__yoga2Camera && window.__yoga2Camera(); return d ? JSON.stringify({phase: d.phase, mode: d.mode, pipeline: d.pipeline}) : 'no camera panel'") as? String }
+        record("camera pose engine (MediaPipe)", pose?.contains("\"phase\":\"active\"") == true ? true : nil, pose ?? "timeout")
+        // The skeleton must sit above the video: WebKit on iPhone once drew the playing video over it.
+        let stack = await js("const v = document.getElementById('camera-video'), c = document.getElementById('camera-overlay'); if (!v || !c) return null; if (!document.getElementById('camera-debug').checked) return 'debug view off'; return JSON.stringify({video: getComputedStyle(v).zIndex, skeleton: getComputedStyle(c).zIndex})") as? String
+        record("skeleton drawn above the camera picture", stack == "debug view off" ? nil : stack?.contains("\"skeleton\":\"1\"") == true, stack ?? "no camera overlay")
         try? await Task.sleep(nanoseconds: 3_000_000_000)
         await snapshot("self-test-scene")
         // Every file must come from the app itself; list what failed or came from elsewhere.

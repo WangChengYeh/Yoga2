@@ -167,35 +167,27 @@ final class NativeLLM: NSObject, WKScriptMessageHandler {
         guard let urlText = c["url"] as? String, urlText.hasPrefix("https://"), let url = URL(string: urlText) else { return .failed("no url") }
         let bytes = (c["bytes"] as? NSNumber)?.int64Value ?? 0
         let label = c["label"] as? String ?? file.lastPathComponent
-        guard await askDownload(label, bytes) else { return .declined }
         let part = file.appendingPathExtension("part")
+        // Asked once: after the person's OK the download carries on by itself, also after the app is closed and opened again.
+        if NativeLLM.neverDownload, size(part) < bytes { return .declined }
+        if defaults.string(forKey: "llm.downloadOK") != urlText {
+            guard await askDownload(label, bytes) else { return .declined }
+            defaults.set(urlText, forKey: "llm.downloadOK")
+        }
         do {
             if !FileManager.default.fileExists(atPath: part.path) { FileManager.default.createFile(atPath: part.path, contents: nil) }
             excludeFromBackup(part)
-            var tries = 0
+            var tries = 0, shown: Int64 = 0
             while size(part) < bytes, tries < 5 {
                 tries += 1
-                var request = URLRequest(url: url, timeoutInterval: 60)
-                let have = size(part)
-                if have > 0 { request.setValue("bytes=\(have)-", forHTTPHeaderField: "Range") }
-                let (stream, response) = try await URLSession.shared.bytes(for: request)
-                let status = (response as? HTTPURLResponse)?.statusCode ?? 0
-                guard status == 200 || status == 206 else { throw NSError(domain: "HTTP", code: status) }
-                let out = try FileHandle(forWritingTo: part)
-                if status == 206 { try out.seekToEnd() } else { try out.truncate(atOffset: 0) }
-                var buffer = Data(); buffer.reserveCapacity(1 << 20)
-                var done = status == 206 ? have : 0, shown = done
-                do {
-                    for try await byte in stream {
-                        buffer.append(byte)
-                        if buffer.count >= 1 << 20 {
-                            try out.write(contentsOf: buffer); done += Int64(buffer.count); buffer.removeAll(keepingCapacity: true)
-                            if done - shown > 20_000_000 { shown = done; progress(id, Double(done) / Double(bytes), "下載 \(label)：\(done / 1_000_000) / \(bytes / 1_000_000) MB") }
-                        }
-                    }
-                    try out.write(contentsOf: buffer)
-                } catch { try? out.write(contentsOf: buffer); try? out.close(); continue }
-                try out.close()
+                if let error = await ModelDownload.shared.fetch(url, into: part, progress: { [weak self] done in
+                    guard done - shown > 20_000_000 else { return }
+                    shown = done
+                    self?.progress(id, Double(done) / Double(bytes), "下載 \(label)：\(done / 1_000_000) / \(bytes / 1_000_000) MB（離開 App 也會繼續下載）")
+                }) {
+                    log.error("download try \(tries): \(String(describing: error), privacy: .public)")
+                    try? await Task.sleep(nanoseconds: 3_000_000_000)
+                }
             }
             guard size(part) == bytes else { throw NSError(domain: "size \(size(part)) != \(bytes)", code: 0) }
             progress(id, 1, "檢查下載的檔案…")
@@ -308,5 +300,103 @@ final class NativeLLM: NSObject, WKScriptMessageHandler {
         arg = String(arg.dropFirst().dropLast()) // the JSON string literal of the message, as Android sends it
         let js = "window.__yoga2LLM&&window.__yoga2LLM.receive(\(arg))"
         DispatchQueue.main.async { self.webView?.evaluateJavaScript(js) }
+    }
+}
+
+/// The model download. On iPhone it is a background download: it keeps going when the person
+/// leaves the app or locks the phone, and a download the system finished while the app was closed
+/// is added to the .part file the next time the app opens. Each piece is a Range request appended
+/// to the .part file, so nothing already downloaded is fetched again.
+final class ModelDownload: NSObject, URLSessionDownloadDelegate {
+    static let shared = ModelDownload()
+    static let identifier = "io.github.wangchengyeh.yoga2.model"
+    /// iOS hands this over when it wakes the app for a finished background download.
+    static var backgroundDone: (() -> Void)?
+    private var session: URLSession!
+    private let lock = NSLock()
+    private var waiters: [String: CheckedContinuation<Error?, Never>] = [:]
+    private var watchers: [String: (Int64) -> Void] = [:]
+    private var starts: [Int: Int64] = [:]
+    private var failures: [Int: Error] = [:]
+
+    override init() {
+        super.init()
+        #if os(iOS)
+        let config = URLSessionConfiguration.background(withIdentifier: ModelDownload.identifier)
+        config.sessionSendsLaunchEvents = true
+        config.isDiscretionary = false
+        #else
+        let config = URLSessionConfiguration.default
+        #endif
+        config.timeoutIntervalForRequest = 120
+        config.timeoutIntervalForResource = 7 * 24 * 3600
+        session = URLSession(configuration: config, delegate: self, delegateQueue: nil)
+    }
+
+    private static func size(_ url: URL) -> Int64 { ((try? FileManager.default.attributesOfItem(atPath: url.path)[.size]) as? NSNumber)?.int64Value ?? 0 }
+    private static func resumeFile(_ part: URL) -> URL { part.appendingPathExtension("resume") }
+
+    /// Downloads the rest of url onto part. Returns nil when that piece arrived, or the error.
+    func fetch(_ url: URL, into part: URL, progress: @escaping (Int64) -> Void) async -> Error? {
+        let key = part.path
+        let running = await session.allTasks.first { $0.taskDescription == key && $0.state == .running }
+        return await withCheckedContinuation { done in
+            lock.lock(); waiters[key] = done; watchers[key] = progress; lock.unlock()
+            if running != nil { return } // already going (started before the app was closed): wait for it
+            let have = ModelDownload.size(part)
+            let task: URLSessionDownloadTask
+            if let data = try? Data(contentsOf: ModelDownload.resumeFile(part)) {
+                try? FileManager.default.removeItem(at: ModelDownload.resumeFile(part))
+                task = session.downloadTask(withResumeData: data)
+            } else {
+                var request = URLRequest(url: url)
+                if have > 0 { request.setValue("bytes=\(have)-", forHTTPHeaderField: "Range") }
+                task = session.downloadTask(with: request)
+            }
+            task.taskDescription = key
+            lock.lock(); starts[task.taskIdentifier] = have; lock.unlock()
+            task.resume()
+        }
+    }
+
+    func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didWriteData _: Int64, totalBytesWritten: Int64, totalBytesExpectedToWrite _: Int64) {
+        guard let key = downloadTask.taskDescription else { return }
+        lock.lock(); let watch = watchers[key]; let start = starts[downloadTask.taskIdentifier] ?? ModelDownload.size(URL(fileURLWithPath: key)); lock.unlock()
+        watch?(start + totalBytesWritten)
+    }
+
+    func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didFinishDownloadingTo location: URL) {
+        // The file at location is gone when this returns: add it to the .part file now.
+        guard let key = downloadTask.taskDescription else { return }
+        let part = URL(fileURLWithPath: key)
+        do {
+            let status = (downloadTask.response as? HTTPURLResponse)?.statusCode ?? 0
+            guard status == 200 || status == 206 else { throw NSError(domain: "HTTP", code: status) }
+            let out = try FileHandle(forWritingTo: part)
+            defer { try? out.close() }
+            if status == 206 { try out.seekToEnd() } else { try out.truncate(atOffset: 0) }
+            let input = try FileHandle(forReadingFrom: location)
+            defer { try? input.close() }
+            while let chunk = try input.read(upToCount: 1 << 22), !chunk.isEmpty { try out.write(contentsOf: chunk) }
+        } catch {
+            lock.lock(); failures[downloadTask.taskIdentifier] = error; lock.unlock()
+        }
+    }
+
+    func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
+        guard let key = task.taskDescription else { return }
+        if let data = (error as NSError?)?.userInfo[NSURLSessionDownloadTaskResumeData] as? Data {
+            try? data.write(to: ModelDownload.resumeFile(URL(fileURLWithPath: key)))
+        }
+        lock.lock()
+        let result = error ?? failures[task.taskIdentifier]
+        failures[task.taskIdentifier] = nil; starts[task.taskIdentifier] = nil
+        let waiter = waiters.removeValue(forKey: key); watchers[key] = nil
+        lock.unlock()
+        waiter?.resume(returning: result)
+    }
+
+    func urlSessionDidFinishEvents(forBackgroundURLSession session: URLSession) {
+        DispatchQueue.main.async { ModelDownload.backgroundDone?(); ModelDownload.backgroundDone = nil }
     }
 }
