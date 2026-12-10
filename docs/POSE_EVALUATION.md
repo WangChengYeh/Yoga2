@@ -7,8 +7,11 @@ M1 was accepted by the project owner on 2026-11-22 and #6 is closed. This docume
 `src/pose-score.js` gives the learner, and the AI, two numbers from 0 to 9, shown big in
 the top-left corner while the camera is on:
 
-- **在鏡頭 (inFrame)**: the share of the 15 joints the pose check needs (`REQUIRED_POINTS`)
-  that are seen (in the image, visibility and presence like `usableJoint`), times 9.
+- **在鏡頭 (inFrame)**: how far down the body the camera sees (a joint counts when
+  `usableJoint` accepts it). Head and both shoulders, the usual phone selfie, is **5**; both
+  hips 6, both knees 7, both ankles 8, and 9 only when all 15 joints the pose check needs
+  (`REQUIRED_POINTS`, arms and feet too) are seen. Less than half: nose or one shoulder 2,
+  two of the three 3, none 0.
 - **像教練 (match)**: how close each measure is to the course target at this moment
   (`coursePoseTarget`): each upper arm's elevation and each elbow (full score to 0 over
   60°; a straight-arm target allows 15° of bend; one arm overhead only counts being lower),

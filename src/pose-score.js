@@ -3,7 +3,10 @@ import { REQUIRED_POINTS } from './pose-rules.js?v=0.13.1';
 import { usableJoint } from './skeleton.js?v=0.13.1';
 
 // Two 0–9 numbers for the learner and the AI:
-//   inFrame: how much of the body the camera sees (the 15 joints the pose check needs).
+//   inFrame: how far down the body the camera sees. Head and both shoulders (half body,
+//            the usual phone selfie) is 5; then hips 6, knees 7, ankles 8, and 9 for every
+//            joint the pose check needs (REQUIRED_POINTS: arms and feet too). Less than half:
+//            1 to 4 by how many of nose and shoulders are seen.
 //   match:   how close the learner's arms, elbows, torso and feet are to the coach's
 //            pose at this moment of the course (image-plane angles, as pose-evaluation.js).
 // match is null when the joints a measure needs are not seen.
@@ -13,11 +16,20 @@ const vec=(a,b,aspect)=>[(b.x-a.x)*aspect,b.y-a.y];
 function angle(u,v){const l=Math.hypot(...u)*Math.hypot(...v);return l>1e-8?Math.acos(Math.max(-1,Math.min(1,(u[0]*v[0]+u[1]*v[1])/l)))*deg:null;}
 const part=(error,full)=>Math.max(0,1-error/full);
 export const digit=v=>Math.max(0,Math.min(9,Math.round(v*9)));
+// The steps below half body: nose, left shoulder, right shoulder.
+export function inFrameDigit(seen){
+  const top=[0,11,12].filter(seen).length;
+  if(top<3)return top===0?0:top+1;
+  if(REQUIRED_POINTS.every(seen))return 9;
+  let level=5;
+  for(const pair of [[23,24],[25,26],[27,28]]){if(pair.every(seen))level++;else break;}
+  return Math.min(level,8);
+}
 
 export function poseScores(points,frame,aspect=1){
   if(!Array.isArray(points))return {inFrame:0,match:null,parts:{}};
   const seen=i=>usableJoint(points[i]);
-  const inFrame=digit(REQUIRED_POINTS.filter(seen).length/REQUIRED_POINTS.length);
+  const inFrame=inFrameDigit(seen);
   if(!frame?.lesson||!Number.isFinite(frame.localTime))return {inFrame,match:null,parts:{}};
   let target;try{target=coursePoseTarget(frame);}catch{return {inFrame,match:null,parts:{}};}
   const parts={};
