@@ -82,7 +82,7 @@ const TOOL_SHOTS = [
 ];
 export function toolMessages(text) {
   return [
-    { role: 'system', content: `${COACH_BACKGROUND}\n現在是娛樂模式：你控制 3D 教練在地圖上走動。把使用者的話換成指令，每行一個步驟，最多 ${MAX_STEPS} 步，用分號隔開；一步約 60 公分，一公尺 100 公分。使用者在南邊看著教練：面對我＝face south，背對我＝face north，朝我走過來＝walk south，離我遠一點＝walk north。教練的左手邊＝left，右手邊＝right（不是東西）。不是要教練移動或做動作就輸出「無」。只輸出指令或「無」。\n指令：\n${LINE_HELP.join('\n')}` },
+    { role: 'system', content: `${COACH_BACKGROUND}\n現在是中場休息時間，給個娛樂。你控制 3D 教練在地圖上走動。把使用者的話換成指令，每行一個步驟，最多 ${MAX_STEPS} 步，用分號隔開；一步約 60 公分，一公尺 100 公分。使用者在南邊看著教練：面對我＝face south，背對我＝face north，朝我走過來＝walk south，離我遠一點＝walk north。教練的左手邊＝left，右手邊＝right（不是東西）。不是要教練移動或做動作就輸出「無」。只輸出指令或「無」。\n指令：\n${LINE_HELP.join('\n')}` },
     ...TOOL_SHOTS.flatMap(([said, answer]) => [{ role: 'user', content: said }, { role: 'assistant', content: answer }]),
     { role: 'user', content: HEARD.reduce((t, [from, to]) => t.replace(from, to), String(text)).slice(0, 80) },
   ];
