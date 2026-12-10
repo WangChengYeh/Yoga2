@@ -88,6 +88,30 @@ export function createPlayCoach() {
       const t = action.t, beat = Math.sin(TAU * 1.6 * t), half = Math.sin(TAU * .8 * t);
       if (action.style === 'spin') me.heading = action.startHeading + t * Math.PI;
       me.y = 0;
+      // Baseball cheer dances (棒球啦啦隊應援), moves of the kind cheerleaders use, not any team's routine.
+      if (action.style === 'strikeout') {
+        // 三振舞: deadpan; each hand in turn pumps a thumbs-up from the shoulder, hips sway on the beat.
+        const pump = Math.sin(TAU * 2 * t), l = Math.max(0, pump), r = Math.max(0, -pump);
+        return { armAngle: 1, lean: .08 * half, depth: 0, left: { arm: .3 + .5 * l, forearm: 2.9 - .2 * l, depth: .5 + .5 * l, forearmDepth: .8 }, right: { arm: .3 + .5 * r, forearm: 2.9 - .2 * r, depth: .5 + .5 * r, forearmDepth: .8 },
+          legSwing: { left: .1 * l, right: .1 * r }, bounce: .025 * Math.abs(pump) };
+      }
+      if (action.style === 'hit') {
+        // 安打: two claps in front, then both fists up in a V, a little hop.
+        const k = (t * 1.2) % 1, clap = k < .5, c = Math.abs(Math.sin(TAU * 2 * k));
+        if (clap) return { armAngle: 1, lean: 0, depth: 0, left: { arm: .45 - .2 * c, forearm: .5 - .4 * c, depth: 2, forearmDepth: 2.5 }, right: { arm: .45 - .2 * c, forearm: .5 - .4 * c, depth: 2, forearmDepth: 2.5 }, bounce: .02 * c };
+        const up = Math.sin(Math.PI * (k - .5) * 2);
+        me.y = .12 * up;
+        return { armAngle: 2.6, lean: 0, depth: 0, left: { arm: 2.3 + .4 * up, forearm: 2.5 + .4 * up }, right: { arm: 2.3 + .4 * up, forearm: 2.5 + .4 * up }, legSwing: { left: .1 * up, right: .1 * up } };
+      }
+      if (action.style === 'homerun') {
+        // 全壘打: pom-poms shaken high, hops, and one full turn in the middle of the dance.
+        const shake = Math.sin(TAU * 4 * t), hop = Math.max(0, Math.sin(TAU * 1.2 * t));
+        const turn = Math.min(1, Math.max(0, (t - action.duration * .4) / 1.5));
+        me.heading = action.startHeading + turn * TAU;
+        me.y = .2 * hop;
+        return { armAngle: 2.7, lean: .1 * half, depth: 0, left: { arm: 2.5 + .3 * half, forearm: 2.8 + .3 * shake }, right: { arm: 2.5 - .3 * half, forearm: 2.8 - .3 * shake },
+          legSwing: { left: .15 * hop, right: .15 * hop }, bounce: .02 * Math.abs(shake) };
+      }
       if (action.style === 'arms') return { armAngle: 2.5, lean: .12 * half, depth: 0, left: { arm: 2.5 + .45 * beat, forearm: 2.8 + .35 * beat }, right: { arm: 2.5 - .45 * beat, forearm: 2.8 - .35 * beat }, bounce: .03 * Math.abs(beat) };
       return { armAngle: 1, lean: .18 * half, depth: 0, left: { arm: 1.3 + .9 * beat, forearm: 1.6 + 1 * beat, depth: .2 }, right: { arm: 1.3 - .9 * beat, forearm: 1.6 - 1 * beat, depth: .2 },
         legSwing: { left: .18 * Math.max(0, beat), right: .18 * Math.max(0, -beat) }, bounce: .04 * Math.abs(beat) };

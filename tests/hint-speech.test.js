@@ -17,7 +17,7 @@ test('render/display polling never counts as independent sensor observations',()
 test('delayed explanation uses a fresh TTL and the speech interval while correction remains current',async()=>{
  const h=harness();for(const t of [0,1000,2000,3000])h.sample(t);h.requests[0].resolve('影像中的手肘角度與參考值有差距，請維持舒適幅度。');await new Promise(r=>setImmediate(r));
  assert.equal(h.published.length,1);assert.equal(h.published[0].h.expiresAt,4500);assert.equal(h.router.diagnostics.pendingSpeech,true);assert.equal(h.spoken.length,1);
- h.router.speechEnded();for(let t=4000;t<=15000;t+=1000)h.sample(t);assert.equal(h.spoken.length,2);assert.equal(h.router.diagnostics.pendingSpeech,false);assert.equal(h.requests.length,1);
+ h.router.speechEnded();for(let t=4000;t<=31000;t+=1000)h.sample(t);assert.equal(h.spoken.length,2);assert.equal(h.router.diagnostics.pendingSpeech,false);assert.equal(h.requests.length,1);
 });
 test('changed/expired/paused hints cancel output, invalidate replies and retain a single flight',async()=>{
  const h=harness({intervalMs:1000,cooldownMs:20000});for(const t of [0,1000,2000,3000])h.sample(t);const stale=h.requests[0];
@@ -35,4 +35,13 @@ test('automatic explanation validation and preferences reject unsafe/new movemen
  for(const text of ['姿勢正確，繼續。','換邊並向後仰。','下蹲十次。','左手上舉。','轉成 90 度。','abc'])assert.equal(validHintExplanation(text),null);
  assert.ok(validHintExplanation('影像角度有差距，請維持舒適幅度。'));
  let saved;const p=hintSpeechPreferences(()=>({getItem:()=>null,setItem:(_,v)=>saved=v}));assert.equal(p.value.intervalMs,15000);p.set({intervalMs:10000,cooldownMs:60000});assert.match(saved,/60000/);p.set({intervalMs:1});assert.equal(p.value.intervalMs,15000);
+});
+test('the same correction: said, said again after 30 s, then not again until the pose changes or the person speaks',()=>{
+ const h=harness({intervalMs:10000,cooldownMs:20000});h.router.canExplain=()=>false;
+ const run=(from,to,id)=>{for(let t=from;t<=to;t+=500){h.sample(t,id,Math.floor(t/2000));h.router.speechEnded();}};
+ run(0,29000);assert.equal(h.spoken.length,1);
+ run(29500,31000);assert.equal(h.spoken.length,2);
+ run(31500,120000);assert.equal(h.spoken.length,2);
+ h.router.allowAgain();run(120500,121000);assert.equal(h.spoken.length,3);
+ run(121500,160000,'other');run(181000,182000);assert.equal(h.spoken.at(-1),'手肘可在舒適範圍內伸展。');
 });

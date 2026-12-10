@@ -87,6 +87,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, l
     call(name, args = {}) {
       if (name === 'set_play_mode') return { ok: true, text: setMode(args?.on !== false) };
       if (!active) return { ok: false, error: '請先打開娛樂模式（set_play_mode）。' };
+      if (name === 'back_to_practice') return { ok: true, text: setMode(false) };
       const step = checkTool(name, args);
       if (!step) return { ok: false, error: `看不懂的工具或參數：${name}` };
       return { ok: true, text: run([step]), arguments: step.arguments };

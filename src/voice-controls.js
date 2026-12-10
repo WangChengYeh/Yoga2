@@ -1,3 +1,4 @@
+import { COACH_BACKGROUND } from './coach-background.js?v=0.14.2';
 import { COURSES, COURSE, LESSONS, lessonStart, courseFrame } from './course.js?v=0.14.2';
 
 // Every control used while practising can be said instead of tapped. Matching
@@ -145,16 +146,17 @@ export const AI_COMMANDS = Object.freeze([
   ['coach_skeleton_on', '打開教練骨架', '顯示教練的骨架線'],
   ['coach_skeleton_off', '關閉教練骨架', '不顯示教練的骨架線'],
   ['quiet', '停止語音', '教練不要說話、安靜'],
+  ['play_on', '娛樂模式', '進入娛樂模式（中場休息、給個娛樂、想玩一下、輕鬆一下）'],
   ...COURSES.map((course, index) => [`course_${index + 1}`, course.name, `換到${course.name}`]),
   ['help', '你會什麼', '問可以說哪些指令'],
 ]);
 const AI_PHRASE = Object.fromEntries(AI_COMMANDS.map(([code, phrase]) => [code, phrase]));
-const SHOTS = [['太快了', '慢一點'], ['我想喝水', '暫停'], ['再做一次', '再一次'], ['這個好難不想做', '跳到下一個'], ['你好嗎', '無'], ['手臂要舉多高', '無']];
+const SHOTS = [['太快了', '慢一點'], ['我想喝水', '暫停'], ['再做一次', '再一次'], ['這個好難不想做', '跳到下一個'], ['你好嗎', '無'], ['手臂要舉多高', '無'], ['你聽得到嗎', '無'], ['看得到我嗎', '無']];
 // A small model maps some free sentences wrong (docs/VOICE.md), so the app asks
 // before doing what the AI picked.
 export function aiCommandMessages(text) {
   return [
-    { role: 'system', content: `判斷使用者是不是要操作瑜伽 app。是的話，從清單選一個指令原文輸出；不是（聊天、提問、說身體感受）就輸出「無」。只輸出指令原文或「無」。\n清單：\n${AI_COMMANDS.map(([, phrase, meaning]) => `${phrase}：${meaning}`).join('\n')}` },
+    { role: 'system', content: `${COACH_BACKGROUND}\n判斷使用者是不是要操作瑜伽 app。是的話，從清單選一個指令原文輸出；不是（聊天、提問、說身體感受）就輸出「無」。只輸出指令原文或「無」。\n清單：\n${AI_COMMANDS.map(([, phrase, meaning]) => `${phrase}：${meaning}`).join('\n')}` },
     ...SHOTS.flatMap(([said, answer]) => [{ role: 'user', content: said }, { role: 'assistant', content: answer }]),
     { role: 'user', content: String(text).slice(0, 60) },
   ];
