@@ -9,7 +9,12 @@ APK=${1:-$(ls -t android/build/out/*.apk | head -1)}
 PKG=io.github.wangchengyeh.yoga2
 "$ADB" wait-for-device
 echo "Installing $APK"; "$ADB" install -r "$APK" | tail -1
-"$ADB" shell pm grant $PKG android.permission.CAMERA; "$ADB" shell pm grant $PKG android.permission.RECORD_AUDIO
+# Some phones (ColorOS) refuse pm grant over USB; that is fine when the person already allowed them.
+for P in CAMERA RECORD_AUDIO; do
+  "$ADB" shell pm grant $PKG android.permission.$P 2>/dev/null ||
+    "$ADB" shell dumpsys package $PKG | grep -q "android.permission.$P: granted=true" ||
+    { echo "Allow the camera and microphone for Yoga2 on the phone, then run this again."; exit 1; }
+done
 mkdir -p test-results/android
 run() { # $1: report name, $2: --ez noSystemAI true|false
   "$ADB" shell am force-stop $PKG
