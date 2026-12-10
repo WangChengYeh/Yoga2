@@ -140,7 +140,7 @@ v0.9.15 使用者包顯示：手動關閉／開啟辨識後各有一組有效辨
 
 模型 `context_window_size=16384`（16K），診斷 model.contextWindow 可查；輸出上限仍為回答 160／口令 64 tokens。最近六輪問答只留記憶體，各使用者最多 300 字元、回答最多 512 字元，清背景／停用會清空。16K 是整體上下文上限，不代表每次送滿或有無限記憶；本版仍保留 45 秒生成逾時。增加 KV 配置與實際輸入長度可能增加 RAM、GPU 與等待時間，沒有宣稱手機穩定性已驗收。
 
-支援上限來源：[MLC 官方 Qwen2.5-0.5B q4f16 設定](https://huggingface.co/mlc-ai/Qwen2.5-0.5B-Instruct-q4f16_1-MLC/blob/main/mlc-chat-config.json)，`context_window_size=32768`；採用 16384。
+瀏覽器的 Gemma 4 以 LiteRT-LM.js 的 `maxNumTokens` 設定此上限（`src/litert-web.js`）。
 
 ### v0.9.18 · 4K／16K 對照
 

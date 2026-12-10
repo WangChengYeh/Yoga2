@@ -8,8 +8,12 @@
 # test) run after the upload and their results are added to the release notes. Windows is
 # built on GitHub when the tag arrives and uploads itself (.github/workflows/windows.yml).
 # Without --publish: the same builds and checks, nothing public.
+# The version change goes through a pull request like any other change; main is never
+# pushed by this script:
+#   scripts/release.sh 0.12.0 --bump           # branch release/v0.12.0 + PR with the new version
+#   (merge that PR: it needs the person's OK)
 #   scripts/release.sh 0.12.0                  # dry run
-#   scripts/release.sh 0.12.0 --publish        # release now, apps follow
+#   scripts/release.sh 0.12.0 --publish        # on the merged main: tag, release now, apps follow
 # Options:
 #   --android-files DIR  Android files already signed with the Google Play upload key
 #                        (DIR/Yoga2-X.Y.Z-android.apk and .aab, e.g. android/build/out)
@@ -23,10 +27,10 @@ set -e
 cd "$(dirname "$0")/.."
 export JAVA_HOME=${YOGA2_JAVA_HOME:-/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home}; export PATH="$JAVA_HOME/bin:$PATH"
 VERSION=$1; shift || true
-[ -n "$VERSION" ] || { echo "usage: scripts/release.sh X.Y.Z [--publish] [--android-files DIR | --keystore FILE] [--skip-qa]"; exit 2; }
-PUBLISH=; QA=1; KEYSTORE=; ANDROID_FILES=; TEAM=
+[ -n "$VERSION" ] || { echo "usage: scripts/release.sh X.Y.Z [--bump | --publish] [--android-files DIR | --keystore FILE] [--team TEAMID] [--skip-qa]"; exit 2; }
+PUBLISH=; BUMP=; QA=1; KEYSTORE=; ANDROID_FILES=; TEAM=
 while [ $# -gt 0 ]; do case "$1" in
-  --publish) PUBLISH=1 ;; --skip-qa) QA= ;;
+  --publish) PUBLISH=1 ;; --bump) BUMP=1 ;; --skip-qa) QA= ;;
   --keystore) KEYSTORE=$2; shift ;; --android-files) ANDROID_FILES=$2; shift ;; --team) TEAM=$2; shift ;;
 esac; shift; done
 OUT=release/v$VERSION; mkdir -p "$OUT"
@@ -38,17 +42,34 @@ upload() { if [ -n "$PUBLISH" ]; then gh release upload "$TAG" "$@" --clobber &&
 note() { echo "- $*" >> "$NOTES"; [ -z "$PUBLISH" ] || gh release edit "$TAG" --notes-file "$NOTES" >/dev/null; }
 signer() { keytool -J-Duser.language=en -printcert -jarfile "$1" 2>/dev/null | sed -n 's/^Owner: //p' | head -1; }
 
+if [ -n "$BUMP" ]; then
+  step "Version $VERSION as a pull request"
+  [ -z "$(git status --porcelain -- src tests scripts package.json CHANGELOG.md)" ] || { git status --short; echo "Commit or stash first."; exit 1; }
+  grep -q "^## v$VERSION" CHANGELOG.md || { echo "CHANGELOG.md has no '## v$VERSION' section."; exit 1; }
+  git fetch -q origin main && git checkout -q -b "release/v$VERSION" origin/main
+  npm version "$VERSION" --no-git-tag-version --allow-same-version >/dev/null
+  node scripts/prepare-release.mjs && node scripts/sync-pages.mjs
+  git add package.json package-lock.json version.json index.html src
+  git commit -qm "Version $VERSION"
+  git push -qu origin "release/v$VERSION"
+  gh pr create --base main --title "Version $VERSION" --body "Sets the version to $VERSION (package.json, the ?v= stamps, version.json, index.html). After merge: \`scripts/release.sh $VERSION --publish\` on main."
+  exit 0
+fi
+
 step "1. Clean tree on main"
 [ -z "$(git status --porcelain -- src tests scripts mac android windows package.json CHANGELOG.md)" ] || { git status --short; echo "Commit or stash first."; exit 1; }
-[ -n "$PUBLISH" ] && [ "$(git branch --show-current)" != main ] && { echo "Publish from main."; exit 1; }
+if [ -n "$PUBLISH" ]; then
+  [ "$(git branch --show-current)" = main ] || { echo "Publish from main."; exit 1; }
+  git fetch -q origin main; [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ] || { echo "main is not origin/main: git pull first."; exit 1; }
+  [ "$(node -p "require('./package.json').version")" = "$VERSION" ] || { echo "main is not at $VERSION yet: scripts/release.sh $VERSION --bump, then merge that PR."; exit 1; }
+fi
 grep -q "^## v$VERSION" CHANGELOG.md || { echo "CHANGELOG.md has no '## v$VERSION' section."; exit 1; }
 if [ -n "$ANDROID_FILES" ]; then
   for f in apk aab; do [ -f "$ANDROID_FILES/Yoga2-$VERSION-android.$f" ] || { echo "No $ANDROID_FILES/Yoga2-$VERSION-android.$f"; exit 1; }; done
   case "$(signer "$ANDROID_FILES/Yoga2-$VERSION-android.aab")" in *"Android Debug"*|"") echo "$ANDROID_FILES holds debug-signed Android files."; exit 1 ;; esac
 fi
 
-step "2. Version $VERSION"
-npm version "$VERSION" --no-git-tag-version --allow-same-version >/dev/null
+if [ -z "$PUBLISH" ]; then step "2. Version $VERSION (dry run, not committed)"; npm version "$VERSION" --no-git-tag-version --allow-same-version >/dev/null; fi
 
 step "3. Unit tests"
 npm test 2>&1 | grep -E "^# (tests|pass|fail)" | tee "$OUT/unit-tests.txt"
@@ -56,16 +77,13 @@ grep -q "^# fail 0" "$OUT/unit-tests.txt"
 
 step "4. Web build"
 npm run build >/dev/null
-git checkout -q public/models/student-v1.glb 2>/dev/null || true
 
 awk "/^## v$VERSION/{f=1;next} /^## v/{f=0} f" CHANGELOG.md > "$NOTES"
 printf '\n### 檔案與檢查（陸續補上）\n- 單元測試：%s\n' "$(tr '\n' ' ' < "$OUT/unit-tests.txt")" >> "$NOTES"
 if [ -n "$PUBLISH" ]; then
   step "5. Publish $TAG now (apps follow)"
-  git add package.json package-lock.json 2>/dev/null || true
-  git commit -qm "$TAG" || true
   git tag -a "$TAG" -m "$TAG"
-  git push -q origin main "$TAG"
+  git push -q origin "$TAG"
   gh release create "$TAG" --title "Yoga2 $TAG" --notes-file "$NOTES"
   echo "Released: $(gh release view "$TAG" --json url -q .url) (Windows builds on GitHub and adds itself)"
 fi

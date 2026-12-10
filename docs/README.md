@@ -1,38 +1,42 @@
 # 專案文件索引
 
-更新日期：2026-11-22（台灣時間）。現行行為以根目錄 README 與原始碼為準；歷史紀錄保留當時的結果，不自動轉為新版驗收。
+更新日期：2026-12-10。現行行為以根目錄 README 與原始碼為準。已不使用的功能與舊規劃放在 [archive/](archive/)，只供查歷史。
+
+## 現在的系統
 
 | 文件 | 查閱用途 |
 | --- | --- |
-| [使用與開發入口](../README.md) | 現行版本、操作、預設值、建置與程式索引 |
-| [產品路線圖](PRODUCT_ROADMAP.md) | 雙 Avatar M1–M5 順序、分工與退出條件 |
-| [骨架映射與站姿校正](RETARGETING.md) | 22 骨架契約、方向推估、校正與 fallback |
-| [個人化 Avatar](PERSONAL_AVATAR.md) | 照片裁切、預覽、IndexedDB 與 GLB／隱私 |
+| [使用與開發入口](../README.md) | 現行版本、操作、建置與發布 |
+| [App 文件](APPS.md) | Android、Mac、Windows、iPhone 的打包、自我測試、上架與發布流程 |
+| [Mac App](MAC_APP.md) | Mac 版做什麼、怎麼建置與測試 |
+| [語音操作](VOICE.md) | 固定說法、交給 AI 的句子、為什麼先問再做 |
+| [語音 AI 實測](voice-ai-results.md) | 34 句測試句的最新結果（發布時更新） |
+| [LiteRT-LM 在 Mac／Pixel 4 的實測](LiteRT-Mac-Test.md) | 選 Gemma 4 E2B 的量測依據 |
+| [課程與動作](../src/courses/README.md) | 一個動作一個檔、一個課程一個檔；怎麼加新的 |
+| [換教練 GLB](GLB_IMPORT.md) | 自備教練模型的交件與匯入規格 |
+| [姿勢評估](POSE_EVALUATION.md) | 角度／課程目標與信心限制 |
+| [共用提示狀態](HINT_STATE.md) | 優先級、TTL、去重與語音分流 |
 | [自動取景](AUTO_FRAMING.md) | 動態鏡頭、模型邊界與操作空間 |
-| [共用提示狀態](HINT_STATE.md) | M3 優先級、TTL、去重與語音分流介面 |
-| [姿勢評估](POSE_EVALUATION.md) | M2 角度／課程目標與信心限制 |
-| [雙 Avatar M1](DUAL_AVATAR.md) | 實作、來源與授權、測試、離線圖與待實機驗收 |
-| [歷史里程碑規劃](../3D_Yoga_Web_Plan.md) | 舊版需求與 M1–M8 記錄 |
+| [測試與驗收](TESTING.md) | 每次推送跑什麼、只能本機跑什麼、測試檔對照 |
+| [閉環檢查](LOOP_QA.md) | 不用真人與相機：教練畫面交給 MediaPipe 判斷 |
+| [排程與效能](PERFORMANCE.md) | 預設 FPS、自動降規、AI 期限與診斷欄位 |
+| [CPU／GPU task 監測](TASK_PERFORMANCE.md) | loading 定義、基準與時間線 |
+| [記憶體診斷](MEMORY_DIAGNOSTICS.md) | 取得程度、快照、ZIP 與前次摘要 |
+| [除錯指南](DEBUGGING.md) | 本機 ZIP、錯誤碼、日誌內容與公開資料界線 |
 | [版本變更日誌](../CHANGELOG.md) | 逐版設計、修正與行為變化 |
-| [測試與驗收](TESTING.md) | 可重現指令、測試對照、最新結果及手機清單 |
-| [CPU／GPU task 監測](TASK_PERFORMANCE.md) | loading 定義、CPU 平行累加、LLM 歸類、基準與時間線 |
-| [排程與效能](PERFORMANCE.md) | 預設 FPS、可調選項、自動降規、LLM 期限與診斷欄位 |
-| [除錯指南](DEBUGGING.md) | 本機 ZIP、crash 線索、錯誤碼、日誌內容與公開資料界線 |
 | [問題處理日誌](logs/ISSUES.md) | 使用者症狀、證據、修正與尚未確認原因 |
-| [驗證執行日誌](logs/VALIDATION.md) | 各版本實際檢查結果、證據與限制 |
-| [回報後端](../debug-server/README.md) | GitHub App 設定、權限、復原與服務限制 |
+| [驗證執行日誌](logs/VALIDATION.md) | 各版本實際檢查結果與限制 |
+| [回報後端](../debug-server/README.md) | GitHub App 設定、權限與服務限制 |
 | [真實人像測試](../tests/fixtures/README.md) | 測試照片、模型與重製方式 |
-| [素材與授權](../THIRD_PARTY_ASSETS.md) | 角色與第三方資源來源 |
-| [歷史開發筆記](archive/development-notes.md) | 整理前的詳細測試表與舊版離線圖片 |
+| [素材與授權](../THIRD_PARTY_ASSETS.md) | 角色、AI 模型與第三方資源來源 |
+
+## 歷史（archive/）
+
+學員 Avatar、雙 Avatar、個人化 Avatar 與骨架映射在 v0.12.3 移除；它們的文件、舊路線圖、改善規劃、M1–M8 規劃與舊測試表都在 [archive/](archive/)：
+[DUAL_AVATAR](archive/DUAL_AVATAR.md)、[PERSONAL_AVATAR](archive/PERSONAL_AVATAR.md)、[RETARGETING](archive/RETARGETING.md)、[PRODUCT_ROADMAP](archive/PRODUCT_ROADMAP.md)、[IMPROVEMENT_PLAN](archive/IMPROVEMENT_PLAN.md)、[3D_Yoga_Web_Plan](archive/3D_Yoga_Web_Plan.md)、[TESTING-history](archive/TESTING-history.md)、[development-notes](archive/development-notes.md)。
 
 ## 日誌維護方式
 
-- 功能與行為變更寫入 CHANGELOG；問題調查寫入 ISSUES；實際執行結果寫入 VALIDATION，避免三份各自複製整段敘述。
-- 記錄日期、版本、症狀或指令、可觀察證據與結論；沒有證據時明記「待確認」。發布與本機測試分開記錄。
-- 不提交原始執行 log、權杖、私鑰、一次性 code、個人帳號或完整問答。測試輸出、推論產物與本機環境保留在已忽略的路徑。
-- 發布後更新驗證日誌的 CI／Pages 結果；手機體驗需另外記錄裝置、瀏覽器、權限及重現步驟，不能用模擬測試代替。
-
-- [記憶體診斷：取得程度、快照、ZIP 與前次摘要](MEMORY_DIAGNOSTICS.md)
-- [修訂改善規劃：v0.9.20–v0.9.23 與待驗收門檻](IMPROVEMENT_PLAN.md)
-
-- [自備 GLB 學員匯入與交件規格](GLB_IMPORT.md)
+- 功能與行為變更寫入 CHANGELOG；問題調查寫入 ISSUES；實際執行結果寫入 VALIDATION，三份不互相複製整段敘述。
+- 記錄日期、版本、症狀或指令、可觀察證據與結論；沒有證據時寫「待確認」。
+- 不提交原始執行 log、權杖、私鑰、個人帳號或完整問答。

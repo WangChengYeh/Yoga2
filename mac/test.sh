@@ -4,14 +4,14 @@
 # speech bridge, WebGPU, local AI and voice control inside the app's own WebKit
 # view. The app runs sandboxed, as in the store. Report:
 # test-results/mac/self-test.json. Exit 1 if a check fails.
-#   npm run build && mac/test.sh [--live] [--ai-model 0.5B]
+#   npm run build && mac/test.sh [--live] [--model-file FILE]
 #   mac/package.sh && mac/test.sh --packed [--model-file path/to/gemma-4-E2B-it-web.litertlm]
 # The AI model is a local file (default .cache/models/), served to the app by this script, so the
 # test downloads nothing and macOS asks nothing.
 set -e
 cd "$(dirname "$0")/.."
-MODEL=0.5B; URL=; PACKED=; MODEL_FILE=.cache/models/gemma-4-E2B-it-web.litertlm
-while [ $# -gt 0 ]; do case "$1" in --live) URL=https://wangchengyeh.github.io/Yoga2/ ;; --packed) PACKED=1 ;; --ai-model) MODEL=$2; shift ;; --model-file) MODEL_FILE=$2; shift ;; esac; shift; done
+URL=; PACKED=; MODEL_FILE=.cache/models/gemma-4-E2B-it-web.litertlm
+while [ $# -gt 0 ]; do case "$1" in --live) URL=https://wangchengyeh.github.io/Yoga2/ ;; --packed) PACKED=1 ;; --model-file) MODEL_FILE=$2; shift ;; esac; shift; done
 [ -n "$PACKED" ] || ./mac/build.sh >/dev/null
 mkdir -p test-results/mac
 # Nothing here reads or writes the app's container (~/Library/Containers/...): macOS would ask the
@@ -59,5 +59,5 @@ if [ -n "$PACKED" ]; then
   run_app --self-test self-test.json --offline --model-url "$MODEL_URL"; exit $?
 fi
 [ -n "$URL" ] || URL=$BASE
-echo "Self-test on $URL with AI $MODEL"
-run_app --self-test self-test.json --url "$URL" --ai-model "$MODEL" --model-url "$MODEL_URL"; exit $?
+echo "Self-test on $URL with AI model file $MODEL_FILE"
+run_app --self-test self-test.json --url "$URL" --model-url "$MODEL_URL"; exit $?

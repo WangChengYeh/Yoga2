@@ -39,7 +39,7 @@ Yoga2 is a **mobile-browser Personal AI Yoga Coach**: Luna demonstrates a target
 ## Existing repository baseline
 - v0.9.23 is the historical cutout baseline. v0.9.24 implements Luna + male student Avatar with minimal confidence-aware retarget; default segmentation/RGBA/CanvasTexture is removed from the active scene path. Personalization remains planned.
 - Existing README reports configurable FPS, task-performance timeline, GPU completion notification, local Qwen/WebLLM and browser TTS/STT. Actual iPhone 13 30-minute stability remains unverified in docs/IMPROVEMENT_PLAN.md.
-- [3D_Yoga_Web_Plan.md](../3D_Yoga_Web_Plan.md) is marked as historical and superseded by this roadmap.
+- [3D_Yoga_Web_Plan.md](3D_Yoga_Web_Plan.md) is marked as historical and superseded by this roadmap.
 
 ## Release gates
 Per owner direction on 2026-11-22, software implementation and human/device validation are tracked separately. Passing source checks, automated regressions, build and available browser QA allow release and development of the next milestone. Move manual captures, iPhone Safari, before/after device measurements and sustained-practice validation into #11; keep them explicitly unverified until evidence is supplied. They do not block implementation, release, or later milestones. A concrete known regression or failing automated check still blocks release. Never equate automated tests with device acceptance.
@@ -60,13 +60,13 @@ Per owner direction on 2026-11-22, software implementation and human/device vali
 - Structured hints include code, joint, severity, confidence, measurement/target/error, expiry and TTL. Three distinct samples over at least 450 ms, enter/exit hysteresis, immediate unknown/phase reset, and a 1.5-second expiry. Existing camera feedback presents the first confirmed hint; Hint Manager/LLM/TTS refactors remain M3.
 - Student retarget uses cached neutral model-space orientations and parent-relative local quaternions; repeated motion does not accumulate swing-derived twist. Prefixed names/model yaw and missing-bone diagnostics are covered.
 - This v0.9.27 entry records the initial scope. v0.9.28 completes the remaining M2 software work below; real capture/device validation is tracked separately in #11. Single-camera frontal 2D angles do not establish physical 3D accuracy or chest depth.
-- See [M2 evaluation contract and remaining work](POSE_EVALUATION.md).
+- See [M2 evaluation contract and remaining work](../POSE_EVALUATION.md).
 
 ## M2 software completion and M3 start — v0.9.28
 - M2: explicit 22-bone rig contract/mapping, hierarchy/skinning validation and default-Avatar fallback; repeatable five-sample world-landmark yaw calibration with timeout/fallback; pelvis/spine/neck/head/palm/foot reference planes, bounded twist/local rotation, angular-rate limit and confidence/degeneracy gates. Root translation and bone scales stay fixed.
 - #7 and #9 software scopes are implemented; their human/device checks continue under #11 without holding later development. Retarget is an estimate and no physical 3D accuracy claim is made.
 - M3 started: bounded shared Hint state, correction priority, stable text with independent values, TTL, scope/generation rejection for delayed suggestions, diagnostics and a speech-candidate interface. Existing camera feedback consumes it; full practice-screen presentation and speech cadence/LLM/TTS routing (#5/#4) continue next.
-- Contracts and limits: [retargeting](RETARGETING.md), [evaluation](POSE_EVALUATION.md), [shared Hint state](HINT_STATE.md).
+- Contracts and limits: [retargeting](RETARGETING.md), [evaluation](../POSE_EVALUATION.md), [shared Hint state](../HINT_STATE.md).
 
 ## M3 software completion — v0.9.29
 - #5: dedicated practice-screen Hint, independent 4 Hz refresh, stable text/separate numeric values, unknown/camera/error/pause states, capture-to-display and refresh latency diagnostics. Display does not wait for LLM/TTS.

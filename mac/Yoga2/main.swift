@@ -6,10 +6,9 @@ import WebKit
 /// speech recognition, and voice control by the AI (every sentence goes to it).
 ///
 /// Settings (Terminal):
-///   defaults write io.github.wangchengyeh.yoga2.mac aiModel 3B     # 0.5B, 1.5B (default) or 3B
 ///   defaults write io.github.wangchengyeh.yoga2.mac url http://127.0.0.1:8094/   # a local build
 ///
-/// Self-test (mac/test.sh): Yoga2 --self-test result.json [--url URL] [--ai-model 0.5B]
+/// Self-test (mac/test.sh): Yoga2 --self-test result.json [--url URL] [--model-url URL]
 let defaultsDomain = UserDefaults.standard
 let arguments = CommandLine.arguments
 func argument(_ name: String) -> String? { arguments.firstIndex(of: name).flatMap { $0 + 1 < arguments.count ? arguments[$0 + 1] : nil } }
@@ -23,10 +22,8 @@ func selfTestReport(_ name: String) -> URL {
     try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     return folder.appendingPathComponent((name as NSString).lastPathComponent)
 }
-/// The packed app carries the web files and AI model (Resources/web); a dev build opens the site.
+/// The packed app carries the web files (Resources/web); a dev build opens the site.
 let packedWeb = Bundle.main.resourceURL.map { $0.appendingPathComponent("web") }.flatMap { FileManager.default.fileExists(atPath: $0.appendingPathComponent("index.html").path) ? $0 : nil }
-let packedModel: String? = packedWeb.flatMap { try? Data(contentsOf: $0.appendingPathComponent("ai/manifest.json")) }
-    .flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }.flatMap { $0["size"] as? String }
 /// A model file put here by hand is used before any download (Gemma 4 E2B web file:
 /// gemma-4-E2B-it-web.litertlm). Sandboxed, this is
 /// ~/Library/Containers/io.github.wangchengyeh.yoga2.mac/Data/Library/Application Support/models/
@@ -44,8 +41,6 @@ func localModelsScript() -> String {
 }
 let requestedURL = argument("--url") ?? defaultsDomain.string(forKey: "url")
 var siteURL = URL(string: requestedURL ?? "https://wangchengyeh.github.io/Yoga2/")!
-let modelSetting = (requestedURL == nil ? packedModel : nil) ?? argument("--ai-model") ?? defaultsDomain.string(forKey: "aiModel") ?? ""
-let aiModel = ["0.5B", "1.5B", "3B"].contains(modelSetting) ? modelSetting : "1.5B"
 
 final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigationDelegate {
     var window: NSWindow!
@@ -60,9 +55,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
         // A self-test often runs with the window hidden or the screen locked: WebKit must not pause the page.
         if selfTestOutput != nil { config.preferences.inactiveSchedulingPolicy = .none }
         let content = config.userContentController
-        // Before the page runs: AI control on, model size, and speech recognition from macOS.
-        let local = requestedURL == nil && packedWeb != nil && packedModel != nil
-        let flags = "window.__yoga2AIControl=true;window.__yoga2AIModel='\(aiModel)';window.__yoga2App='mac';" + (local ? "window.__yoga2LocalAI='./ai/';" : "")
+        // Before the page runs: AI control on, the model files on this Mac, and speech recognition from macOS.
+        let flags = "window.__yoga2AIControl=true;window.__yoga2App='mac';"
         content.addUserScript(WKUserScript(source: flags + localModelsScript(), injectionTime: .atDocumentStart, forMainFrameOnly: true))
         content.addUserScript(WKUserScript(source: SpeechBridge.pageScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         content.add(speech, name: SpeechBridge.handlerName)

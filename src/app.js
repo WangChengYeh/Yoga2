@@ -1,8 +1,5 @@
-import {createPracticeMat} from './practice-stage.js?v=0.12.2';
+import { createPracticeScene, loadCoachModel, prepareCoachMeshes } from './practice-scene.js?v=0.12.2';
 import { loadSavedCoach, setupCoachPanel } from './coach-glb.js?v=0.12.2';
-import {layoutAvatarPair,createPairSpacing} from './paired-stage.js?v=0.12.2';
-import { createPersonalAvatar, exportAvatarGLB } from './personal-avatar.js?v=0.12.2';
-import { setupAvatarPanel } from './avatar-panel.js?v=0.12.2';
 import { createAvatarEnvelope, createAutoFraming, observeStageInsets } from './auto-framing.js?v=0.12.2';
 import { setupHintDisplay } from './hint-display.js?v=0.12.2';
 import { trackWebGLCompletion } from './gpu-completion.js?v=0.12.2';
@@ -23,13 +20,7 @@ import { captureReport, setupReportPanel } from './report-panel.js?v=0.12.2';
 import { createSkeletonLayer, createAvatarCameraPointSource } from './skeleton.js?v=0.12.2';
 import { practiceLayout } from './practice-layout.js?v=0.12.2';
 import { setupFullscreen } from './fullscreen.js?v=0.12.2';
-import { setupStudentPanel } from './student-panel.js?v=0.12.2';
-import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { setupStageLighting } from './stage-lighting.js?v=0.12.2';
-import { LESSONS, COURSE, COURSE_DURATION, courseFrame, lessonStart, createPlayback, reducePlayback, formatTime } from './course.js?v=0.12.2';
+import { COURSES, LESSONS, COURSE, COURSE_DURATION, courseFrame, lessonStart, createPlayback, reducePlayback, formatTime } from './course.js?v=0.12.2';
 import { prepareStandingCoach } from './rig.js?v=0.12.2';
 import { setupPosePanel } from './pose-panel.js?v=0.12.2';
 import { setupVoicePanel } from './voice-panel.js?v=0.12.2';
@@ -42,12 +33,11 @@ const activityLog=createActivityLog({getState:()=>state});
 trackActivityControls({doc:document,log:activityLog});
 const recordActivity=(type,data)=>{runtimeLog.record(type,data);activityLog.record(type,data);if(type==='camera'||type==='camera-fps'||type==='ai-context')memoryLog.mark(type==='camera'&&data?.phase==='error'?'error':'boundary',{module:type.startsWith('camera')?'camera':'webllm',phase:data?.phase,code:type==='camera'&&data?.phase==='error'?'CAMERA_PIPELINE_ERROR':undefined});};
 let activeLesson = -1;
-let posePanel,taskPanel,renderCompletion,hintDisplay,personalAvatar;
+let posePanel,taskPanel,renderCompletion,hintDisplay;
 const taskLog=new TaskPerformance({active:!document.hidden});
 let voicePanel,defaultMedia;
-let humanPanel, coachStage,coachEnvelope,autoFraming,autoInsets,dualView=false;
+let coachStage,coachEnvelope,autoFraming,autoInsets;
 let coachSkeleton,coachSkeletonSource;
-const pairSpacing=createPairSpacing();
 let renderer, camera, scene, controls, pose, lastFrame = 0, lastRender = 0,sceneTask=null,scenePhase='scheduler',sceneErrorInfo=null;
 const performancePreference=performancePreferences();
 const adaptive=new DualWorkload({onChange:d=>{runtimeLog.record('workload',{phase:'factor-change',code:`cpu-${d.cpuFactor}-gpu-${d.gpuFactor}`});posePanel?.updatePolicy();applyRenderQuality();updatePerformanceStatus();}});
@@ -59,21 +49,20 @@ function applyRenderQuality(){if(renderer)renderer.setPixelRatio(Math.min(window
 function updatePerformanceStatus(){const p=performancePreference.value;$('workload-status').textContent=`CPU factor ${adaptive.cpuFactor.toFixed(2)} · GPU factor ${adaptive.gpuFactor.toFixed(2)} · 3D 上限 ${effectiveRenderFPS(p)} FPS · AI 等待 ${p.responseSeconds} 秒`;}
 const scheduler=new WorkloadScheduler({onEvent:e=>{if(e.kind!=='vision-frame')runtimeLog.record('scheduler',{phase:e.phase,source:e.kind});if(e.phase==='start'&&e.startedAt>e.queuedAt)taskLog.record(e.kind.startsWith('ai-')?'ai.wait':'vision.wait',e.queuedAt,e.startedAt);if(e.phase==='finish')taskLog.record(['ai-inference','ai-guidance'].includes(e.kind)?'ai.wall':e.kind==='ai-load'?'ai.load':e.kind==='vision-frame'?'vision.wall':'load.wall',e.startedAt,e.atMs);}});
 scheduler.setHidden(document.hidden);adaptive.setHidden(document.hidden);
-const memoryLog=setupMemoryDiagnostics({collect:()=>({taskPerformance:{...taskLog.memoryStatus,gpuCompletion:gpuCompletionState()},scheduler:{...scheduler.diagnostics,preferences:performancePreference.value,adaptive:adaptive.diagnostics},webllm:voicePanel?.memoryStatus||null,webgl:webglMemory(renderer,scene),camera:posePanel?.memoryStatus||null,human:humanPanel?.memoryStatus||null,personalAvatar:personalAvatar?.diagnostics||null}),requestWorker:()=>voicePanel?.requestMemory()});
+const memoryLog=setupMemoryDiagnostics({collect:()=>({taskPerformance:{...taskLog.memoryStatus,gpuCompletion:gpuCompletionState()},scheduler:{...scheduler.diagnostics,preferences:performancePreference.value,adaptive:adaptive.diagnostics},webllm:voicePanel?.memoryStatus||null,webgl:webglMemory(renderer,scene),camera:posePanel?.memoryStatus||null}),requestWorker:()=>voicePanel?.requestMemory()});
 function gpuCompletionState(){return {render:renderCompletion?.diagnostics||{status:'initializing'},llm:voicePanel?.memoryStatus?.gpuCompletion||{status:'initializing'}};}
-// Only the coach is shown: the student avatar is no longer part of the page.
-function studentOnly(){return false;}
-// Camera on, coach alone: the 3D student is hidden but the camera still judges the pose.
-function coachOnly(){return true;}
-function currentLayout(){return practiceLayout({aspect:camera.aspect,paired:dualView&&!studentOnly()&&!coachOnly(),fov:camera.fov});}
+// Only the coach is shown; the camera judges the person's pose without drawing them.
+function currentLayout(){return practiceLayout({aspect:camera.aspect,fov:camera.fov});}
 const lessonButtons = [];
 // Course picker: each course is its own page address, so a switch reloads cleanly.
-$('course-title').textContent = `${COURSE.name}的${LESSONS.length === 3 ? '三' : LESSONS.length}個動作`;
+$('course-title').textContent = `${COURSE.name}的${'一二三四五六七八九十'[LESSONS.length - 1] || LESSONS.length}個動作`;
 $('course-length').textContent = `1× 約 ${Math.floor(COURSE_DURATION / 60) ? `${Math.floor(COURSE_DURATION / 60)} 分 ` : ''}${COURSE_DURATION % 60} 秒`;
-for (const link of document.querySelectorAll('#course-picker a')) {
-  const id = new URL(link.href, location.href).searchParams.get('course');
-  if (id === COURSE.id) link.setAttribute('aria-current', 'page'); else link.removeAttribute('aria-current');
-}
+// One link per course in src/courses/; each course is its own page address.
+$('course-picker').replaceChildren(...COURSES.map((course) => {
+  const link = document.createElement('a'); link.href = `?course=${encodeURIComponent(course.id)}`; link.textContent = course.name;
+  if (course.id === COURSE.id) link.setAttribute('aria-current', 'page');
+  return link;
+}));
 for (const [index, lesson] of LESSONS.entries()) {
   const button = document.createElement('button');
   button.type = 'button'; button.disabled = true; button.dataset.lessonIndex=String(index);
@@ -97,7 +86,6 @@ let framePending = false;
 function showError(title, detail, code='not-ready') {
   renderCompletion?.stop();scheduler.block('scene-error');posePanel?.stop();voicePanel?.stopAI();runtimeLog.record('scene-error',{code});memoryLog.mark('error',{module:'scene',code});
   voicePanel?.silence();
-  humanPanel?.unavailable();
   coachSkeleton?.dispose();coachSkeleton=null;
   state.playing = false;
   state.ready = false;
@@ -146,7 +134,7 @@ function syncTime() {
   $('next-lesson').textContent = frame.complete ? `完成 · ${LESSONS.length} / ${LESSONS.length}` : frame.index < LESSONS.length - 1 ? `下一個：${LESSONS[frame.index + 1].name}` : '最後一個動作，慢慢收回。';
   posePanel?.contextChanged();hintDisplay?.refresh();
 }
-$('auto-frame')?.addEventListener('change',()=>{if(!$('auto-frame').checked)camera?.clearViewOffset();pairSpacing.reset();autoInsets?.refresh();autoFraming?.reset();});
+$('auto-frame')?.addEventListener('change',()=>{if(!$('auto-frame').checked)camera?.clearViewOffset();autoInsets?.refresh();autoFraming?.reset();});
 $('stage-play').addEventListener('click',()=>{if(state.ready)dispatch({type:'toggle'});});
 $('play').addEventListener('click', () => { if (state.ready) dispatch({ type: 'toggle' }); });
 $('restart').addEventListener('click', () => { if (state.ready) dispatch({ type: 'restart' }); });
@@ -198,7 +186,7 @@ function resize(resetCamera = false) {
 async function init() {
   scenePhase='webgl-context';sceneErrorInfo=null;runtimeLog.record('scene-start',{phase:scenePhase});
   memoryLog.mark('model-load-before',{module:'webgl'});
-  renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' });
+  ({ renderer, scene, coachStage, camera, controls } = createPracticeScene({ lowPower: Boolean(state.powerSaving), onUserOrbit: () => document.querySelectorAll('[data-view]').forEach((b) => b.setAttribute('aria-pressed', 'false')) }));
   renderCompletion=trackWebGLCompletion(renderer.getContext(),{onComplete:s=>{adaptive.recordGPU(s);taskLog.record('render.gpu',s.startMs,s.completedMs,{submittedMs:s.submittedMs,source:s.source});}});
   scenePhase='scene-setup';
   applyRenderQuality();
@@ -207,17 +195,6 @@ async function init() {
     event.preventDefault();runtimeLog.record('webgl-context-lost',voicePanel?.contextState);memoryLog.mark('error',{module:'webgl',code:'context-lost'});
     showError('3D 畫面已暫停', '裝置暫時無法繼續顯示 3D。請重新載入後再試。');
   });
-  scene = new THREE.Scene();
-  coachStage=new THREE.Group();scene.add(coachStage);
-  camera = new THREE.PerspectiveCamera(35, 1, 0.1, 40);
-  controls = new OrbitControls(camera, renderer.domElement);
-  controls.enableDamping = true; controls.dampingFactor = 0.09;
-  controls.enablePan = false;
-  controls.minPolarAngle = Math.PI * .24;
-  controls.maxPolarAngle = Math.PI * .58;
-  controls.addEventListener('start', () => {document.querySelectorAll('[data-view]').forEach((b) => b.setAttribute('aria-pressed', 'false'));});
-  setupStageLighting(THREE, { renderer, scene, RoomEnvironment, lowPower: Boolean(state.powerSaving) });
-  coachStage.add(createPracticeMat());
   resize(true);
   new ResizeObserver(() => resize(true)).observe($('viewport'));
   animate(0);
@@ -225,7 +202,6 @@ async function init() {
   const started = performance.now();
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 45000);
-  let response;
   try {
     scenePhase='model-download';
     // 換教練: a GLB saved in this browser replaces Luna; if it cannot load, Luna it is.
@@ -234,35 +210,18 @@ async function init() {
     catch (error) { runtimeLog.record('coach-glb-error', { message: String(error?.message || error).slice(0, 120) }); }
     setupCoachPanel({ document, current: coachName });
     if (!model) {
-      const modelURL = document.documentElement.dataset.modelUrl || './models/luna-v1.glb';
-      response = await fetch(modelURL, { signal: controller.signal });
-      if (!response.ok) throw new Error(`Model HTTP ${response.status}`);
-      const data = await response.arrayBuffer();
-      $('loading-detail').textContent = '角色已下載，正在準備材質與骨架。';
-      scenePhase='model-decode';
-      model = (await new GLTFLoader().parseAsync(data, new URL('.', new URL(modelURL, location.href)).href)).scene;
-    }
-    model.traverse((o) => {
-      if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; }
-    });
+      model = await loadCoachModel(document.documentElement.dataset.modelUrl || './models/luna-v1.glb', { signal: controller.signal, onDownloaded: () => { $('loading-detail').textContent = '角色已下載，正在準備材質與骨架。'; scenePhase = 'model-decode'; } });
+    } else prepareCoachMeshes(model);
     coachStage.add(model);
     pose = prepareStandingCoach(model);coachEnvelope=createAvatarEnvelope(model);memoryLog.mark('model-load-after',{module:'webgl'});
     coachSkeletonSource=createAvatarCameraPointSource(model,coachStage);
-    const studentURL=document.documentElement.dataset.studentUrl||'./models/student-v1.glb';
-    scenePhase='student-download';
-    const studentResponse=await fetch(studentURL,{signal:controller.signal});
-    if(!studentResponse.ok)throw new Error(`Student model HTTP ${studentResponse.status}`);
-    const studentData=await studentResponse.arrayBuffer();
-    scenePhase='student-decode';
-    const student=await new GLTFLoader().parseAsync(studentData,new URL('.',new URL(studentURL,location.href)).href);
-    humanPanel.attach(scene,student.scene);
     voicePanel?.attachModel(model);
     state.time = 0; state.playing = false;
     setView('front');
     scenePhase='shader-compile';
     renderer.compile(scene, camera);
     autoInsets?.dispose();autoInsets=observeStageInsets({document,viewport:$('viewport')});
-    autoFraming=createAutoFraming({fill:.97,camera,controls,getPoints:()=>[...(studentOnly()?[]:coachEnvelope?.update().points||[]),...(coachOnly()?[]:humanPanel.framingEnvelope?.points||[])],getSize:()=>autoInsets.size,getInsets:()=>autoInsets.value});
+    autoFraming=createAutoFraming({fill:.97,camera,controls,getPoints:()=>coachEnvelope?.update().points||[],getSize:()=>autoInsets.size,getInsets:()=>autoInsets.value});
     scenePhase='ready';runtimeLog.record('scene-ready');
     state.ready = true;
     $('loading').hidden = true;
@@ -294,16 +253,8 @@ function animate(now) {
   }
   controls.update();
   voicePanel?.update(now);
-  const retargetStart=performance.now();humanPanel?.update(camera,now);taskLog.record('retarget.cpu',retargetStart,performance.now());
-  if(coachStage&&state.ready){
-    const yaw=Math.atan2(camera.position.x-controls.target.x,camera.position.z-controls.target.z);
-    const fit=currentLayout();
-    coachStage.visible=!studentOnly();humanPanel.setVisible(!coachOnly());
-    if(studentOnly())fit.humanX=0;
-    else if(coachOnly())fit.coachX=0;
-    else if($('auto-frame').checked&&humanPanel.stagePosition){const pairFitStarted=performance.now(),separation=pairSpacing.update({coachPoints:coachEnvelope.update().points,studentPoints:humanPanel.framingEnvelope.points,coachOrigin:coachStage.position,studentOrigin:humanPanel.stagePosition,yaw,now});fit.coachX=-separation/2;fit.humanX=separation/2;taskLog.record('framing.cpu',pairFitStarted,performance.now());}
-    layoutAvatarPair({coachStage,studentPanel:humanPanel,yaw,fit});
-  }
+  const retargetStart=performance.now();
+  if(coachStage&&state.ready){coachStage.position.set(0,0,0);coachStage.rotation.y=0;}
   if(state.ready&&coachSkeletonSource&&$('coach-skeleton-toggle').checked){
     coachSkeleton ||= createSkeletonLayer({parent:coachStage,color:0xb25813,name:'Yoga2CoachSkeleton'});
     coachSkeleton.update(coachSkeletonSource());
@@ -321,15 +272,9 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden && state.playing) dispatch({ type: 'pause' });
 });
 $('coach-skeleton-toggle').addEventListener('change',()=>{if(!$('coach-skeleton-toggle').checked){coachSkeleton?.dispose();coachSkeleton=null;}});
-for(const [id,other] of [['student-only','coach-only'],['coach-only','student-only']])$(id).addEventListener('change',()=>{if($(id).checked)$(other).checked=false;pairSpacing.reset();resize(true);});
 const fullscreenTools=setupFullscreenTools({document});
 const fullscreen=setupFullscreen({document,window,startActive:true,nativeOnFirstTap:!window.__yoga2App,onChange:active=>{fullscreenTools.setActive(active);resize(true);}});
-humanPanel=setupStudentPanel({document,onLayout:enabled=>{dualView=enabled;if(coachStage)coachStage.position.x=enabled?-1:0;resize(true);}});
-personalAvatar=setupAvatarPanel({document,window,human:humanPanel,build:profile=>scheduler.run('avatar-build',()=>createPersonalAvatar(profile)),exportGLB:profile=>scheduler.run('avatar-build',()=>exportAvatarGLB(profile)),onPreview:()=>document.querySelector('.studio').scrollIntoView({behavior:'smooth',block:'center'}),pause:()=>dispatch({type:'pause'})});
-$('avatar-open').addEventListener('click',()=>{fullscreen.exit();$('avatar-editor').open=true;$('avatar-card').scrollIntoView({behavior:'smooth',block:'start'});});
-// Keep the empty layer reusable when Safari restores this page from bfcache.
-window.addEventListener('pagehide',()=>humanPanel.cameraState(false));
-posePanel = setupPosePanel({scheduler,onHintChange:()=>{hintDisplay?.refresh();voicePanel?.refreshHints?.();},onEvaluationTiming:(start,end)=>taskLog.record('evaluation.cpu',start,end),getCaps:()=>adaptive.caps,onSourceFrame:()=>taskLog.point('camera.frame'),onTiming:d=>{if(d.durationMs>1000)adaptive.pressure('cpu','vision-latency');adaptive.recordCPU(['maskMs','portraitMs','poseMs','copyMs'].map(k=>d.timings?.[k]).filter(Number.isFinite).reduce((sum,ms)=>sum+Math.max(0,ms),0));if(d.accepted)taskLog.point('vision.frame');let end=performance.now();for(const [key,kind] of [['maskMs','mask.cpu'],['portraitMs','portrait.cpu'],['poseMs','pose.cpu'],['copyMs','copy.cpu']]){const ms=d.timings[key];if(Number.isFinite(ms)&&ms>=0){taskLog.record(kind,end-ms,end);end-=ms;}}},onMemoryEvent:({phase,code})=>memoryLog.mark(phase==='error'?'error':'boundary',{module:'mediapipe',phase,code}),onObservation:(data,observation,stable)=>activityLog.pose(data,observation,stable),onRuntime:recordActivity, human:humanPanel, onMediaState:()=>defaultMedia?.refresh(), getFrame: () => courseFrame(state.time), isPlaying: () => state.playing, isPowerSaving: () => state.powerSaving });
+posePanel = setupPosePanel({scheduler,onHintChange:()=>{hintDisplay?.refresh();voicePanel?.refreshHints?.();},onEvaluationTiming:(start,end)=>taskLog.record('evaluation.cpu',start,end),getCaps:()=>adaptive.caps,onSourceFrame:()=>taskLog.point('camera.frame'),onTiming:d=>{if(d.durationMs>1000)adaptive.pressure('cpu','vision-latency');adaptive.recordCPU(['maskMs','portraitMs','poseMs','copyMs'].map(k=>d.timings?.[k]).filter(Number.isFinite).reduce((sum,ms)=>sum+Math.max(0,ms),0));if(d.accepted)taskLog.point('vision.frame');let end=performance.now();for(const [key,kind] of [['maskMs','mask.cpu'],['portraitMs','portrait.cpu'],['poseMs','pose.cpu'],['copyMs','copy.cpu']]){const ms=d.timings[key];if(Number.isFinite(ms)&&ms>=0){taskLog.record(kind,end-ms,end);end-=ms;}}},onMemoryEvent:({phase,code})=>memoryLog.mark(phase==='error'?'error':'boundary',{module:'mediapipe',phase,code}),onObservation:(data,observation,stable)=>activityLog.pose(data,observation,stable),onRuntime:recordActivity,  onMediaState:()=>defaultMedia?.refresh(), getFrame: () => courseFrame(state.time), isPlaying: () => state.playing, isPowerSaving: () => state.powerSaving });
 hintDisplay=setupHintDisplay({document,getInterval:()=>adaptive.caps.hintMs,getHint:()=>posePanel.displayHint,getFrame:()=>courseFrame(state.time),isPlaying:()=>state.playing,isCameraActive:()=>posePanel.active,onEvent:(type,data)=>runtimeLog.record(type,data)});
 function getCoachContext(){
   const now=performance.now(),frame=courseFrame(state.time);
@@ -338,7 +283,7 @@ function getCoachContext(){
   return {capturedAtMs:now,human:posePanel?.aiContext,coach:coachContext(state.ready&&coachSkeletonSource?coachSkeletonSource():null,{now,names:HUMAN_JOINT_ORDER,lesson:frame.lesson.id,time:state.time,ready:state.ready})};
 }
 voicePanel = setupVoicePanel({getBudget:()=>({...adaptive.caps,optionalLLM:adaptive.caps.optionalLLM&&!(renderCompletion?.diagnostics.pending>=2)}),getHint:()=>posePanel?.displayHint,publishHint:(hint,token)=>posePanel?.publishHint(hint,token),scheduler,onGPUCompletion:event=>{if(event?.clock!=='epoch-ms')return;for(const s of (event.samples||[]).slice(0,64)){const start=s.startMs-performance.timeOrigin,end=s.completedMs-performance.timeOrigin,submitted=s.submittedMs-performance.timeOrigin;adaptive.recordGPU({submittedMs:submitted,completedMs:end});taskLog.record('ai.gpu',start,end,{submittedMs:submitted,source:'webgpu-queue'});}},responseDeadlineMs:performancePreference.value.responseSeconds*1000,onMemoryEvent:({phase,code})=>{if(['LLM_RESPONSE_DEADLINE','GPU_MEMORY_ERROR','GPU_DEVICE_LOST'].includes(code))adaptive.pressure('gpu',code);memoryLog.mark(phase==='error'?'error':'boundary',{module:'webllm',phase,code});},getContext:getCoachContext, onMediaState:()=>defaultMedia?.refresh(),onRuntime:recordActivity, getState: () => state, dispatch, getPose: () => posePanel?.summary });
-setupReportPanel({onEvent:(type,data)=>{runtimeLog.record(type,data);memoryLog.mark(type.includes('error')?'error':'boundary',{module:'report',phase:type});},endpoint:document.documentElement.dataset.reportUrl||'https://yoga2-studio-wcy.workspace-540288.chatgpt.site',capture:(id,options)=>captureReport({id,...options,memory:()=>{memoryLog.mark('boundary',{module:'report',phase:'capture-ready'});return memoryLog.diagnostics;},stage:document.querySelector('.studio'),human:humanPanel,render:()=>{if(renderer&&scene&&camera){renderer.render(scene,camera);return renderer.domElement;}return null;},screenshot:html2canvas,diagnostics:()=>({sceneStartup:{phase:scenePhase,error:sceneErrorInfo},taskPerformance:{...taskLog.exportTimeline(),gpuCompletion:gpuCompletionState()},scheduler:{...scheduler.diagnostics,preferences:performancePreference.value,adaptive:adaptive.diagnostics},runtime:runtimeLog.diagnostics,activity:activityLog.diagnostics,hintDisplay:hintDisplay?.diagnostics,autoFraming:$('auto-frame')?.checked?autoFraming?.diagnostics:{enabled:false},voice:voicePanel.diagnostics,camera:posePanel.diagnostics,human:humanPanel.diagnostics,personalAvatar:personalAvatar?.diagnostics,course:{...state,lesson:courseFrame(state.time).lesson.id},skeleton:{ai:$('ai-skeleton-toggle').checked,coach:$('coach-skeleton-toggle').checked},models:{coach:'luna-v1',student:humanPanel.diagnostics.asset,pose:'pose_landmarker_lite/float16/1',segmentation:'disabled-default',mediapipe:'0.10.32'},errors:[$('loading').hidden?null:$('loading-title').textContent,$('camera-feedback').textContent].filter(Boolean)})})});
+setupReportPanel({onEvent:(type,data)=>{runtimeLog.record(type,data);memoryLog.mark(type.includes('error')?'error':'boundary',{module:'report',phase:type});},endpoint:document.documentElement.dataset.reportUrl||'https://yoga2-studio-wcy.workspace-540288.chatgpt.site',capture:(id,options)=>captureReport({id,...options,memory:()=>{memoryLog.mark('boundary',{module:'report',phase:'capture-ready'});return memoryLog.diagnostics;},stage:document.querySelector('.studio'),render:()=>{if(renderer&&scene&&camera){renderer.render(scene,camera);return renderer.domElement;}return null;},screenshot:html2canvas,diagnostics:()=>({sceneStartup:{phase:scenePhase,error:sceneErrorInfo},taskPerformance:{...taskLog.exportTimeline(),gpuCompletion:gpuCompletionState()},scheduler:{...scheduler.diagnostics,preferences:performancePreference.value,adaptive:adaptive.diagnostics},runtime:runtimeLog.diagnostics,activity:activityLog.diagnostics,hintDisplay:hintDisplay?.diagnostics,autoFraming:$('auto-frame')?.checked?autoFraming?.diagnostics:{enabled:false},voice:voicePanel.diagnostics,camera:posePanel.diagnostics,course:{...state,lesson:courseFrame(state.time).lesson.id},skeleton:{coach:$('coach-skeleton-toggle').checked},models:{coach:'luna-v1',pose:'pose_landmarker_lite/float16/1',segmentation:'disabled-default',mediapipe:'0.10.32'},errors:[$('loading').hidden?null:$('loading-title').textContent,$('camera-feedback').textContent].filter(Boolean)})})});
 startScene();
 defaultMedia=setupDefaultMedia({document,camera:posePanel,voice:voicePanel,onError:()=>{ $('media-start-status').textContent='自動啟用未完成，請點擊啟用相機與語音。'; }});
 function startScene(){

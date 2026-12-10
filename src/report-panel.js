@@ -2,20 +2,21 @@ import { APP_VERSION } from './release.js?v=0.12.2';
 import { pairedFrame, viewportDiagnostics, reportFiles, trustedMessage } from './report-core.js?v=0.12.2';
 
 const toBlob=canvas=>new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error('截圖編碼失敗')),'image/png'));
-export async function captureReport({stage, human, render, diagnostics, screenshot, win=window, doc=document, id=crypto.randomUUID(),images=true,fallbackReason=null,memory=()=>null}) {
+export async function captureReport({stage, human, render, diagnostics, screenshot, win=window, doc=document, id=crypto.randomUUID(),images=true,camera=true,fallbackReason=null,memory=()=>null}) {
+  // camera:false (reports uploaded to the public Issue) never takes a camera picture.
   if(!images){
     const data={schema:1,id,version:APP_VERSION,createdAt:new Date().toISOString(),captureMode:'diagnostics-only',page:{origin:win.location.origin,path:win.location.pathname},userAgent:win.navigator.userAgent,viewport:viewportDiagnostics(win,doc,stage,null),...diagnostics(),missingCamera:true,missingScene:true,captureErrors:[fallbackReason==='image-capture-failed'?'Full image capture failed; diagnostic-only fallback without renderer or screenshot.':'Images omitted by user; no renderer or screenshot invoked.']};
     return {id,diagnostics:data,files:await reportFiles(data,null,null,memory())};
   }
-  const errors=[], stamp=performance.now(), snapshot=human?.snapshot, frame=pairedFrame(snapshot,stamp);
+  const errors=[], stamp=performance.now(), snapshot=camera?human?.snapshot:null, frame=pairedFrame(snapshot,stamp);
   // Everything up to screenshot()'s synchronous DOM clone uses one accepted
   // inference frame. Never draw a newer live video frame for the input image.
   let input, frozen;
   if(frame) {input=doc.createElement('canvas');input.width=frame.width;input.height=frame.height;const ctx=input.getContext('2d');const pixels=ctx.createImageData(frame.width,frame.height);pixels.data.set(snapshot.frame.rgba);ctx.putImageData(pixels,0,0);}
   let canvas;
   try{canvas=render();if(canvas){frozen=doc.createElement('canvas');frozen.width=canvas.width;frozen.height=canvas.height;frozen.getContext('2d').drawImage(canvas,0,0);}}catch(e){errors.push(`3D: ${e.message}`);}
-  if(!input){const video=doc.getElementById('camera-video');if(video?.srcObject&&video.readyState>=2&&video.videoWidth){input=doc.createElement('canvas');const ratio=Math.min(1,512/Math.max(video.videoWidth,video.videoHeight));input.width=Math.round(video.videoWidth*ratio);input.height=Math.round(video.videoHeight*ratio);input.getContext('2d').drawImage(video,0,0,input.width,input.height);}}
-  const data={schema:1,id,version:APP_VERSION,createdAt:new Date().toISOString(),captureMode:'full',captureTime:stamp,page:{origin:win.location.origin,path:win.location.pathname},userAgent:win.navigator.userAgent,viewport:viewportDiagnostics(win,doc,stage,canvas),frame,cameraSource:frame?'inference-frame':input?'live-fallback-unpaired':'missing',missingCamera:!input,...diagnostics(),captureErrors:errors};
+  if(!input&&camera){const video=doc.getElementById('camera-video');if(video?.srcObject&&video.readyState>=2&&video.videoWidth){input=doc.createElement('canvas');const ratio=Math.min(1,512/Math.max(video.videoWidth,video.videoHeight));input.width=Math.round(video.videoWidth*ratio);input.height=Math.round(video.videoHeight*ratio);input.getContext('2d').drawImage(video,0,0,input.width,input.height);}}
+  const data={schema:1,id,version:APP_VERSION,createdAt:new Date().toISOString(),captureMode:'full',captureTime:stamp,page:{origin:win.location.origin,path:win.location.pathname},userAgent:win.navigator.userAgent,viewport:viewportDiagnostics(win,doc,stage,canvas),frame,cameraSource:!camera?'omitted':frame?'inference-frame':input?'live-fallback-unpaired':'missing',missingCamera:!input,...diagnostics(),captureErrors:errors};
   let scene;
   try {
     const rect=stage.getBoundingClientRect();
@@ -24,6 +25,7 @@ export async function captureReport({stage, human, render, diagnostics, screensh
     // synchronous frozen raster instead of relying on preserveDrawingBuffer.
     scene=await screenshot(stage,{scale,backgroundColor:'#e6eee5',logging:false,allowTaint:false,useCORS:true,onclone:clone=>{
       for(const selector of ['#report-local-controls','#practice-settings']){const menu=clone.querySelector(selector);if(menu)menu.open=false;}
+      if(!camera)for(const selector of ['#camera-video','#camera-overlay']){const el=clone.querySelector(selector);if(el)el.style.setProperty('visibility','hidden','important');}
       const notice=clone.querySelector('.report-notice');if(notice){notice.hidden=true;notice.style.setProperty('display','none','important');}
       const target=clone.querySelector('#viewport canvas');if(target&&frozen){const replacement=clone.createElement('canvas');replacement.width=frozen.width;replacement.height=frozen.height;replacement.style.cssText=target.style.cssText;replacement.getContext('2d').drawImage(frozen,0,0);target.replaceWith(replacement);}}});
     data.screenshot={width:scene.width,height:scene.height,scope:'practice-stage-with-controls',omittedTransientUi:['download-menu','settings-menu','report-notice']};
@@ -41,7 +43,7 @@ export function setupReportPanel({capture,endpoint,win=window,doc=document,onEve
   const showNotice=()=>{if(notice)notice.dataset.active='true';if(dismiss)dismiss.hidden=false;};
   let report,popup,timer,started=0,busy=false,retryAt=0;
   const message=text=>{status.textContent=text;showNotice();};
-  const finish=()=>{busy=false;button.disabled=false;if(localURL)download.textContent=report?'下載同份回報':'重新擷取除錯包';button.textContent=report?'重試回報':'回報問題';clearInterval(timer);};
+  const finish=()=>{busy=false;button.disabled=false;if(localURL)download.textContent='重新擷取除錯包';button.textContent=report?'重試回報':'回報問題';clearInterval(timer);};
   const closeMenus=()=>{for(const id of ['report-local-controls','practice-settings']){const menu=doc.getElementById(id);if(menu)menu.open=false;}};
   const getCapture=(id,options)=>{
     if(capturing)return capturing;
@@ -53,7 +55,7 @@ export function setupReportPanel({capture,endpoint,win=window,doc=document,onEve
     try{
       message(images?'正在打包相機、場景與日誌；只儲存到本機，不會上傳。':'正在打包精簡日誌；不擷取圖片，也不會上傳。');
       let pack;onEvent('report-capture',{phase:images?'full':'logs'});
-      try{pack=images?(report||await getCapture(crypto.randomUUID(),{images:true})):await capture(crypto.randomUUID(),{images:false});}
+      try{pack=images?(await getCapture(crypto.randomUUID(),{images:true})):await capture(crypto.randomUUID(),{images:false});}
       catch(error){
         if(!images)throw error;
         onEvent('report-capture-error',{code:'full-capture-failed'});message('圖片擷取失敗，改打包精簡日誌…');pack=await getCapture(crypto.randomUUID(),{images:false,fallbackReason:'image-capture-failed'});
@@ -67,7 +69,7 @@ export function setupReportPanel({capture,endpoint,win=window,doc=document,onEve
       link.href=localURL;link.download=`yoga2-v${version}-${safeId}.zip`;link.hidden=false;link.textContent=`儲存 ZIP（${(zip.size/1024/1024).toFixed(2)} MB）`;
       message(`${pack.diagnostics.captureMode==='diagnostics-only'?'精簡日誌':'除錯包'}已備妥；若未自動下載，請點「儲存 ZIP」。檔案只在本機，需自行上傳分享。`);
       try{link.click();}catch{/* The persistent link permits a fresh trusted click on mobile. */}
-      download.textContent=report?'下載同份回報':'重新擷取除錯包';onEvent('report-download-ready',{phase:pack.diagnostics.captureMode==='diagnostics-only'?'logs':'full'});
+      download.textContent='重新擷取除錯包';onEvent('report-download-ready',{phase:pack.diagnostics.captureMode==='diagnostics-only'?'logs':'full'});
     }catch(error){onEvent('report-capture-error',{code:'capture-failed'});message(`無法建立下載包：${error.message}。可重試「下載精簡日誌」。`);}
     finally{localBusy=false;download.disabled=logs.disabled=false;}
   }
@@ -90,7 +92,7 @@ export function setupReportPanel({capture,endpoint,win=window,doc=document,onEve
     // Open during the visitor click, before any await (mobile popup rules).
     popup=win.open(`${endpoint}/?id=${encodeURIComponent(id)}`,'yoga-debug-report');
     if(!popup){message('瀏覽器阻擋回報視窗，請允許彈出式視窗後重試。');finish();return;}
-    try {message(report?'重試同一份回報…':'正在擷取畫面，準備匿名回報…');report ||= await getCapture(id,{images:true});if(disposed){finish();return;}button.textContent='回報處理中';
+    try {message(report?'重試同一份回報…':'正在擷取畫面，準備匿名回報…');report ||= await getCapture(id,{images:true,camera:false});if(disposed){finish();return;}button.textContent='回報處理中';
       // Popup repeats ready until it receives the package, including after sign-in.
       timer=setInterval(()=>{if(popup.closed||Date.now()-started>180000){message('回報尚未確認完成，可重試同一份回報。');finish();}},1000);
     }catch(e){message(`擷取失敗：${e.message}`);finish();}

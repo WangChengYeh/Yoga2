@@ -16,7 +16,7 @@ RESULTS_TABLE
 
 ## 網頁：固定說法先接
 
-學員說一句話，app 依序這樣處理：
+練習的人說一句話，app 依序這樣處理：
 
 1. **語音轉文字**：瀏覽器的語音辨識；iPhone app 用 iOS 語音辨識（`ios/Yoga2/SpeechBridge.swift`）。
 2. **固定說法**（`src/voice-intents.js`、`src/voice-controls.js`）：立刻執行，不用 AI、不用網路，舊手機也一樣。
@@ -29,7 +29,7 @@ RESULTS_TABLE
 
 ## 為什麼 AI 要先問
 
-手機上的 AI 是 Qwen2.5 0.5B（約 290 MB）。2026-12-09 在 Mac 的 Chrome（WebGPU）用同一個模型、同一段提示測 22 句：
+下表是 2026-12-09 當時的 AI（Qwen2.5 0.5B，已換成 Gemma 4 E2B）在 Mac 的 Chrome（WebGPU）測 22 句的結果；Gemma 4 E2B 的 34 句結果見 [voice-ai-results.md](voice-ai-results.md) 與 [LiteRT-Mac-Test.md](LiteRT-Mac-Test.md)：
 
 | | 句數 | 結果 |
 |---|---|---|

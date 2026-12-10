@@ -1,5 +1,5 @@
 // The apps run the AI in native code (LiteRT-LM) and give the page `window.__yoga2NativeLLM`.
-// This module makes that bridge look like the WebLLM worker, so LocalCoachAI drives both the same way.
+// This module makes that bridge look like the browser AI worker (local-ai-worker.js), so LocalCoachAI drives both the same way.
 //
 // Bridge contract (each app's page script implements it on top of its own native messaging):
 //   probe() -> Promise<{soc, ramMB, freeBytes, present, failed, remembered}>  (see llm-choice.js)
@@ -13,7 +13,7 @@
 //   cancel(id)  // stop generation `id` if it is running; the generate promise still settles
 // A rejected promise carries {code, message}; codes without the NATIVE_LLM_ prefix get it added.
 
-// The same limits the WebLLM worker uses, so answers have the same length on every engine.
+// The same limits the browser worker uses, so answers have the same length on every engine.
 import { nativeCandidates, renderMessages } from './llm-choice.js?v=0.12.2';
 
 export function generationOptions(kind){

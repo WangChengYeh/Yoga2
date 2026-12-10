@@ -40,6 +40,6 @@ Automated evidence uses synthetic source landmarks with known course targets and
 Still open:
 
 - #11: real three-motion captures, false-positive review, threshold adjustment and iPhone Safari practice acceptance; non-blocking.
-- #7 software is implemented in v0.9.28: see [retargeting](RETARGETING.md). Real motion quality continues under #11.
+- #7 software is implemented in v0.9.28: see [retargeting](archive/RETARGETING.md) (the student avatar, removed in v0.12.3). Real motion quality continues under #11.
 - #11: before/after device baselines and sustained practice. Owner M1 acceptance is not a new performance measurement.
 - M3 shared Hint state is implemented in v0.9.28; full display lifecycle and separate LLM/TTS routing continue under #5/#4.

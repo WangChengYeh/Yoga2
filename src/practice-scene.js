@@ -1,0 +1,47 @@
+// The 3D practice scene, without the page around it: renderer, camera, orbit
+// controls, studio lights, the mat, and loading the coach model. app.js wires
+// these to the course, the camera panel and the voice coach.
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { setupStageLighting } from './stage-lighting.js?v=0.12.2';
+import { createPracticeMat } from './practice-stage.js?v=0.12.2';
+
+// Orbit limits: the person can look around the coach but not from below the floor
+// or straight down from above.
+export const ORBIT = Object.freeze({ fov: 35, near: 0.1, far: 40, damping: 0.09, minPolar: Math.PI * .24, maxPolar: Math.PI * .58 });
+
+export function createPracticeScene({ lowPower = false, onUserOrbit = () => {} } = {}) {
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' });
+  const scene = new THREE.Scene();
+  const coachStage = new THREE.Group(); coachStage.name = 'Yoga2CoachStage'; scene.add(coachStage);
+  const camera = new THREE.PerspectiveCamera(ORBIT.fov, 1, ORBIT.near, ORBIT.far);
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true; controls.dampingFactor = ORBIT.damping;
+  controls.enablePan = false;
+  controls.minPolarAngle = ORBIT.minPolar;
+  controls.maxPolarAngle = ORBIT.maxPolar;
+  controls.addEventListener('start', onUserOrbit);
+  setupStageLighting(THREE, { renderer, scene, RoomEnvironment, lowPower });
+  coachStage.add(createPracticeMat());
+  return { renderer, scene, coachStage, camera, controls };
+}
+
+// Downloads and decodes a coach GLB; every mesh casts and receives shadows and is
+// never culled (skinned poses move vertices outside the rest-pose bounds).
+export async function loadCoachModel(url, { signal, fetch = globalThis.fetch, base = globalThis.location?.href, onDownloaded = () => {}, parse = null } = {}) {
+  const response = await fetch(url, { signal });
+  if (!response.ok) throw new Error(`Model HTTP ${response.status}`);
+  const data = await response.arrayBuffer();
+  onDownloaded();
+  const folder = new URL('.', new URL(url, base)).href;
+  const model = parse ? await parse(data, folder) : (await new GLTFLoader().parseAsync(data, folder)).scene;
+  prepareCoachMeshes(model);
+  return model;
+}
+
+export function prepareCoachMeshes(model) {
+  model.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; } });
+  return model;
+}

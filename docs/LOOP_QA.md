@@ -1,5 +1,7 @@
 # 閉環檢查（avatar → 相機畫面 → MediaPipe → 判斷）
 
+> 2026-12-10（v0.12.3）：學員 avatar 已移除，閉環檢查現在只量教練（MediaPipe 判斷、提示、點位誤差）。下方表格是之前的紀錄，所以還有學員欄位與 `--student`。
+
 不需要真人與相機。avatar 跑完三段課程（站姿上舉、左右側伸、展臂開胸），每 0.5 秒畫一張畫面，交給真的 MediaPipe Pose Landmarker，再用正式的 `evaluatePose` 判斷、`createStudentRetarget` 帶動學員 avatar。avatar 就是教練，所以理想結果是：停留姿勢全部判成「接近目標」、學員和教練骨頭方向一樣。
 
 ## 怎麼跑

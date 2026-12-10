@@ -45,15 +45,3 @@ test('reported chair case: replaying recorded semantic probabilities removes the
   assert.ok(total/count<.1);assert.ok(r.face,'the facial calibration reference must remain available');
 });
 
-
-test('changing only the arm silhouette cannot stretch or shift the actual human scene mesh',async()=>{
-  const {createHumanLayer}=await import('../src/human-scene.js');const THREE=await import('three');
-  const scene=new THREE.Scene(),canvas={width:0,height:0,getContext:()=>({createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),putImageData(){}})};
-  const layer=createHumanLayer({scene,createCanvas:()=>canvas});const c=calibrateFace({left:.3,right:.7,top:.2,bottom:.6});
-  const frame=bounds=>({width:4,height:6,rgba:new Uint8ClampedArray(96).fill(255),bounds});
-  layer.setLayout({x:1.1,z:0,yaw:0});layer.apply(frame({left:.3,right:.7,top:.2,bottom:1}),c);
-  const position=layer.mesh.position.clone(),scale=layer.mesh.scale.clone(),cropMinY=layer.cropMinY;
-  layer.apply(frame({left:0,right:1,top:0,bottom:1}),c);
-  assert.ok(layer.mesh.position.equals(position));assert.ok(layer.mesh.scale.equals(scale));assert.equal(layer.cropMinY,cropMinY);
-  assert.ok(Math.abs(layer.mesh.scale.x/layer.mesh.scale.y-4/6)<1e-9);layer.dispose();
-});

@@ -2,7 +2,6 @@ import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {inspectGLBBytes,validateGLBProfile} from './glb-file.js?v=0.12.2';
 import {inspectHumanoidRig} from './humanoid-rig.js?v=0.12.2';
-import {disposeAvatar} from './personal-avatar.js?v=0.12.2';
 export async function loadUploadedAvatar(profile){
  const valid=validateGLBProfile(profile),bytes=await valid.glb.arrayBuffer();inspectGLBBytes(bytes);
  const manager=new THREE.LoadingManager();manager.setURLModifier(url=>{if(!url.startsWith('blob:')&&!url.startsWith('data:'))throw new Error('GLB 不可讀取外部檔案。');return url;});
@@ -17,4 +16,9 @@ export async function loadUploadedAvatar(profile){
   if(!inspectHumanoidRig(model).diagnostics.compatible)throw new Error('骨架對照後名稱重複，請移除重複的標準骨骼名稱。');
   model.userData={...model.userData,appearance:'user-photo',asset:'uploaded-glb'};return model;
  }catch(error){if(model)disposeAvatar(model);throw error;}
+}
+
+// Frees a model's geometry, materials, skins and textures (a replaced or rejected coach).
+export function disposeAvatar(root){
+ if(!root)return;root.removeFromParent();const geometries=new Set(),materials=new Set(),skins=new Set(),textures=new Set();root.traverse(o=>{if(o.geometry)geometries.add(o.geometry);for(const m of o.material?(Array.isArray(o.material)?o.material:[o.material]):[]){materials.add(m);for(const v of Object.values(m))if(v?.isTexture)textures.add(v);}if(o.skeleton)skins.add(o.skeleton);});geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());textures.forEach(t=>{t.dispose();if(t.image?.getContext)t.image.width=t.image.height=0;else t.image?.close?.();});skins.forEach(s=>s.dispose());
 }

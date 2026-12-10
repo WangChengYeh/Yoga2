@@ -2,7 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { frameSize, composeCutout, calibratePerson, personPlacement, CutoutSession } from '../src/cutout-core.js';
 import { createFrameProcessor } from '../src/pose-frame.js';
-import { createHumanLayer } from '../src/human-scene.js';
 import * as THREE from 'three';
 
 const points=()=>Array.from({length:33},(_,i)=>({x:i===23?.4:i===24?.6:.5,y:i===0?.15:i===31||i===32?.9:.5,visibility:1}));
@@ -138,20 +137,6 @@ test('portrait segmentation still runs when the pose detector returns no body la
   const h=processorHarness();h.detector.detectForVideo=()=>({landmarks:[],close(){}});
   const r=await h.processor.detect(h.source,100,{segment:true});assert.deepEqual(r.landmarks,[]);assert.ok(r.segmentation);assert.equal(r.segmentationError,false);assert.equal(h.portraitInputs.length,1);h.processor.close();
 });
-test('scene uses a mirrored transparent plane, supports positioning/billboarding and releases GPU resources',()=>{
-  const scene=new THREE.Scene(),canvas={width:0,height:0,getContext:()=>({createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),putImageData:()=>{}})};
-  const layer=createHumanLayer({scene,createCanvas:()=>canvas});const frame=composeCutout(segmentation()),alignment=calibratePerson(points());
-  layer.apply(frame,alignment);const mesh=layer.mesh,map=mesh.material.map;
-  assert.ok(scene.children.includes(mesh));assert.equal(map.repeat.x,-1);assert.equal(map.offset.x,1);assert.equal(mesh.material.depthWrite,false);assert.equal(mesh.material.transparent,true);
-  assert.equal(mesh.material.toneMapped,false);const height=mesh.scale.y;
-  layer.setPlacement({x:1,scale:1.2});assert.equal(mesh.position.x,1);assert.ok(Math.abs(mesh.scale.y/height-1.2)<1e-10);
-  layer.update({position:new THREE.Vector3(4,2,3)});assert.ok(mesh.rotation.y>0);
-  let disposed=0;for(const resource of [mesh.geometry,mesh.material,map])resource.addEventListener('dispose',()=>disposed++);
-  layer.clear();assert.equal(disposed,3);assert.equal(scene.children.length,0);assert.equal(canvas.width,1);
-  layer.apply(frame,alignment);assert.equal(scene.children.length,1);layer.dispose();assert.equal(scene.children.length,0);
-  layer.apply(frame,alignment);assert.equal(scene.children.length,0);
-});
-
 test('regression: close-up/no feet can enter with portrait segmentation independently of pose feedback',()=>{
   for(const landmarks of [[],[points().map(p=>({...p,visibility:0}))]]) {
     const h=sessionHarness();h.start();const d=h.data();d.landmarks=landmarks;

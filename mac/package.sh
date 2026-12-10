@@ -7,7 +7,6 @@ set -e
 cd "$(dirname "$0")/.."
 VERSION=$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' package.json | head -1)
 npm run build >/dev/null
-git checkout -q public/models/student-v1.glb 2>/dev/null || true
 ./mac/build.sh >/dev/null
 WEB=mac/build/Yoga2.app/Contents/Resources/web
 rm -rf "$WEB"; mkdir -p "$WEB"
