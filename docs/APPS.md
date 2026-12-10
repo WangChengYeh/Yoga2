@@ -32,7 +32,7 @@
     (Apple M-series: load about 3 s, a sentence 1–2 s, a command 0.2–0.3 s). iPhone runs
     the same code (built and checked in the simulator; on a real iPhone not yet).
     Windows (`windows/Yoga2/NativeLLM.cs`) calls Google's LiteRT-LM C library
-    (`litert-lm.dll` from `litert_lm_c_api` 1.1.0, v0.20.1; `windows/package.ps1` downloads it,
+    (`litert-lm.dll` from `litert_lm_c_api` 1.1.0, v0.20.1; `windows/package.sh` and `windows/package.ps1` download it,
     checksum checked) through P/Invoke, GPU then CPU; GitHub Actions runs it on the CPU with
     the model put in the models folder (no GPU there).
   - A load that kills the app is remembered (a marker written before loading) and that
@@ -73,7 +73,7 @@ All three apps behave the same:
 | Code | `mac/` (Swift, WKWebView) | `android/` (Java + Kotlin, WebView) | `windows/` (C#, WebView2) |
 | AI | Gemma 4 E2B, native (Metal GPU), downloaded on first use | Gemma 4 E2B, native, downloaded on first use | Gemma 4 E2B, native (LiteRT-LM C library), downloaded on first use |
 | Page served from | `http://127.0.0.1:47123` (in-app server) | `https://appassets.androidplatform.net` | `https://app.yoga2.local` |
-| Build | `mac/package.sh` | `android/package.sh` | GitHub Actions `windows.yml` (`windows/package.ps1`) |
+| Build | `mac/package.sh` | `android/package.sh` | `windows/package.sh` on a Mac (.NET 8 SDK; MSIX by `windows/msix_pack.py`), or GitHub Actions `windows.yml` (`windows/package.ps1`) |
 | Output | `.zip` 81 MB (app 177 MB, 123 MB of it LiteRT-LM) | `.aab` 55 MB (Play), `.apk` 109 MB | `.zip` and `.msix`, no model inside |
 | Self-test | `mac/test.sh --packed` | `android/test.sh` (phone or emulator) | in the GitHub build (`--self-test`) |
 | Minimum system | macOS 14 | Android 12 | Windows 10 2004 (x64) |
@@ -97,6 +97,20 @@ Each self-test runs inside the app's own web view and writes a JSON report.
 The Android emulator and GitHub's Windows machines have no GPU that can run the
 AI, so there the test checks the "AI cannot run here" path. The AI itself on
 Android and Windows needs a real phone or PC.
+
+### Windows on a Mac
+
+`windows/package.sh` builds the same zip and MSIX on a Mac: .NET 8 builds the Windows app
+(`EnableWindowsTargeting`), and since makeappx only runs on Windows, `windows/msix_pack.py`
+packs the MSIX the way makeappx does and checks every block against AppxBlockMap.xml
+(`--verify`). The GitHub build also packs the same folder with `msix_pack.py` and has
+makeappx unpack it, so the two stay the same. Install the SDK once:
+`curl -sSL https://dot.net/v1/dotnet-install.sh | bash -s -- --channel 8.0` (goes to `~/.dotnet`).
+
+The self-test needs Windows. Under Wine (Gcenx `wine-devel` 11.23 on macOS 27; the stable
+11.0 hangs at start) with Microsoft's WebView2 runtime, the app opens its page and passes
+the page, AI-flags and speech checks, then stops at the 3D scene (WebGL), so the AI is not
+reached there.
 
 ### Measuring a phone (Android)
 

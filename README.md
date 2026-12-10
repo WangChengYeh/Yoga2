@@ -53,7 +53,7 @@
 |---|---|---|
 | Android | GitHub Release 的 `.apk`（直接安裝）；`.aab` 給 Google Play | Android 12 以上。AI 在手機上原生執行 |
 | Mac | GitHub Release 的 `Yoga2-X.Y.Z-mac.zip` | macOS 14 以上 |
-| Windows | GitHub Release 的 `.zip`（解壓就能用）；`.msix` 給 Microsoft Store | Windows 10 2004 以上（x64），在 GitHub 的 Windows 電腦上自動打包、自我測試 |
+| Windows | GitHub Release 的 `.zip`（解壓就能用）；`.msix` 給 Microsoft Store | Windows 10 2004 以上（x64）。在 Mac 上用 `windows/package.sh` 就能打包；在 GitHub 的 Windows 電腦上自動打包、自我測試 |
 | iPhone | 尚未上架；目前只有開發用的版本 | 程式在 `ios/` |
 
 - **App 裡不放 AI 模型**，安裝後第一次用時才下載（一樣要你按允許）。其他東西（畫面、3D 教練、姿勢模型、AI 程式庫）都在 App 裡。
@@ -96,7 +96,7 @@ npm run build      # 產生 dist/（App 和其他主機用）
   - Mac：`mac/package.sh`
   - iPhone：`ios/package.sh`
   - Android：`android/package.sh`
-  - Windows：GitHub Actions `windows.yml`
+  - Windows：Mac 上 `windows/package.sh`（要 .NET 8 SDK）；或 GitHub Actions `windows.yml`
 
 更多文件：
 
