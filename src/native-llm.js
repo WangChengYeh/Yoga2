@@ -14,7 +14,7 @@
 // A rejected promise carries {code, message}; codes without the NATIVE_LLM_ prefix get it added.
 
 // The same limits the browser worker uses, so answers have the same length on every engine.
-import { nativeCandidates, renderMessages } from './llm-choice.js?v=0.13.0';
+import { nativeCandidates, renderMessages } from './llm-choice.js?v=0.13.1';
 
 export function generationOptions(kind){
   return {maxTokens:kind==='command'?12:kind==='guidance'?64:160,temperature:kind==='command'?0:.3};
