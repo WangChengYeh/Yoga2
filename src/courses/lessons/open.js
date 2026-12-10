@@ -1,4 +1,4 @@
-import { lesson, ease, BASE, DOWN, symmetric, NO_RAISE } from '../kit.js?v=0.12.2';
+import { lesson, ease, BASE, DOWN, symmetric } from '../kit.js?v=0.12.2';
 
 export default lesson({
   id: 'open', name: '展臂開胸', english: 'Standing chest opening', duration: 20,
@@ -26,9 +26,9 @@ export default lesson({
   },
   tip: '雙臂向兩側打開，肩膀放鬆。胸口輕輕舒展，不要聳肩或勉強向後拉。',
   guidance: [
-    [0, '展臂開胸，向兩側打開。', { need: /打開|展臂|展開|開胸/, allow: ['open'] }],
-    [6, '肩膀放鬆，胸口輕輕打開。', { need: /打開|展臂|展開|胸口/, allow: ['open'] }],
-    [10, '自然呼吸，不要聳肩。', { need: /呼吸|聳肩/ }],
-    [14, '慢慢收手，回到身側。', { need: /收手|收回|放回|放下/, allow: ['lower', 'center'], ban: NO_RAISE }],
+    [0, '展臂開胸，向兩側打開。'],
+    [6, '肩膀放鬆，胸口輕輕打開。'],
+    [10, '自然呼吸，不要聳肩。'],
+    [14, '慢慢收手，回到身側。'],
   ],
 });

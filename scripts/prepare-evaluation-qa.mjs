@@ -1,7 +1,8 @@
 // Browser smoke test for the shipped ESM engine. Synthetic data only.
 import {readFile,writeFile} from 'node:fs/promises';
+const {version}=JSON.parse(await readFile('package.json','utf8'));
 const samples=(await readFile('tests/helpers/pose-samples.js','utf8')).replace(/^import .*\n/,'').replace('export function','function');
-await writeFile('dist/m2-evaluation-qa.html',`<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>M2 姿勢評估驗證</title><style>body{font:16px/1.7 system-ui;background:#eef4ef;color:#183e35;margin:32px}main{max-width:1000px;margin:auto}h1{font-size:28px}table{width:100%;border-collapse:collapse;background:white}td,th{padding:12px;text-align:left;border-bottom:1px solid #d2dfd5}#result{font-weight:600}p{max-width:800px}</style><main><h1>M2 姿勢評估 · v0.9.27</h1><p>使用合成骨架驗證實際發布模組；不代表手機或真人動作驗收。</p><p id="result">執行中</p><table><thead><tr><th>案例</th><th>狀態</th><th>主要提示／觀察</th><th>結果</th></tr></thead><tbody id="rows"></tbody></table></main><script type="module">
+await writeFile('dist/m2-evaluation-qa.html',`<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>M2 姿勢評估驗證</title><style>body{font:16px/1.7 system-ui;background:#eef4ef;color:#183e35;margin:32px}main{max-width:1000px;margin:auto}h1{font-size:28px}table{width:100%;border-collapse:collapse;background:white}td,th{padding:12px;text-align:left;border-bottom:1px solid #d2dfd5}#result{font-weight:600}p{max-width:800px}</style><main><h1>M2 姿勢評估 · v${version}</h1><p>使用合成骨架驗證實際發布模組；不代表手機或真人動作驗收。</p><p id="result">執行中</p><table><thead><tr><th>案例</th><th>狀態</th><th>主要提示／觀察</th><th>結果</th></tr></thead><tbody id="rows"></tbody></table></main><script type="module">
 import {courseFrame,motionAt} from './course.js';
 import {evaluatePose,PoseEvaluationEngine} from './pose-evaluation.js';
 ${samples}

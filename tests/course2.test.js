@@ -5,8 +5,7 @@ globalThis.location = { search: '?course=basic2', href: 'https://example.test/?c
 const { COURSE, COURSES, LESSONS, ALL_LESSONS, COURSE_DURATION, courseFrame, motionAt, cueAt } = await import('../src/course.js');
 const { evaluatePose, coursePoseTarget, STAR_FEET_MIN } = await import('../src/pose-evaluation.js');
 const { feedbackWindow } = await import('../src/pose-rules.js');
-const { GUIDANCE, GUIDANCE_TIPS, guidanceAt } = await import('../src/guidance.js');
-const { validGuidance } = await import('../src/ai-guidance.js');
+const { GUIDANCE, GUIDANCE_TIPS } = await import('../src/guidance.js');
 
 // A frontal camera sample of a person doing the course motion at `time`.
 function sample(time, { feet = null, arm = {}, aspect = .75 } = {}) {
@@ -91,15 +90,4 @@ test('mistakes get the right hint', () => {
   const together = judge(44 + 10, { feet: 0 });
   assert.equal(together.status, 'correction'); assert.ok(together.hints.some((h) => h.code === 'feet-width'));
   assert.match(together.hints.find((h) => h.code === 'feet-width').message, /雙腳/);
-});
-
-test('AI guidance keeps the right hand for each alternate phase', () => {
-  const cue = (time) => guidanceAt(time);
-  assert.equal(cue(18).key, 'alternate:0');
-  assert.equal(validGuidance('慢慢舉起你的左手，右手放鬆。', cue(18)), null);
-  assert.ok(validGuidance('慢慢舉起你的左手，往上延伸。', cue(18)));
-  assert.equal(validGuidance('換舉起你的左手。', cue(18 + 13)), null);
-  assert.ok(validGuidance('換舉起你的右手，慢慢往上。', cue(18 + 13)));
-  assert.ok(validGuidance('雙腳打開，雙手斜上舉。', cue(44)));
-  assert.equal(validGuidance('雙腳打開，往前跳躍。', cue(44)), null);
 });

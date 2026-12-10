@@ -1,4 +1,4 @@
-import { lesson, rise, BASE, DOWN, symmetric, NO_LOWER, NO_RAISE } from '../kit.js?v=0.12.2';
+import { lesson, rise, BASE, DOWN, symmetric } from '../kit.js?v=0.12.2';
 
 export default lesson({
   id: 'cactus', name: '仙人掌手臂', english: 'Cactus arms', duration: 18,
@@ -27,9 +27,9 @@ export default lesson({
   },
   tip: '上臂抬到肩膀高度，手肘彎成直角、前臂朝上，像仙人掌。肩膀放鬆往下，不要聳肩。',
   guidance: [
-    [0, '仙人掌手臂，手肘抬到肩膀高。', { need: /手肘|仙人掌|肩膀高/, allow: ['raise', 'open'], ban: NO_LOWER }],
-    [5, '手肘彎成直角，前臂朝上。', { need: /手肘|直角|前臂/ }],
-    [9, '肩膀放鬆，保持自然呼吸。', { need: /呼吸|聳肩|放鬆/ }],
-    [13, '手臂伸直，慢慢放下。', { need: /放下|放回|收回|伸直/, allow: ['lower'], ban: NO_RAISE }],
+    [0, '仙人掌手臂，手肘抬到肩膀高。'],
+    [5, '手肘彎成直角，前臂朝上。'],
+    [9, '肩膀放鬆，保持自然呼吸。'],
+    [13, '手臂伸直，慢慢放下。'],
   ],
 });

@@ -77,7 +77,7 @@ Per owner direction on 2026-11-22, software implementation and human/device vali
 ## M4 software implementation — v0.9.30
 - #10: independent CPU/GPU factors with manual ceilings, bounded adaptation and anti-oscillation. Render/retarget/framing, framebuffer pixels, camera/Pose/evaluation, repeated Hint values and optional LLM explanations follow explicit budgets. Course clock, commands and immediate invalid/semantic state remain authoritative.
 - Scheduler keys/TTL implement queued latest-wins and expiry; automatic explanation is below vision priority. Expired camera jobs retry with a fresh frame; active native inference never releases its lane before completion/termination acknowledgement.
-- Live factor diagnostics and baselines, GPU pending age, automated overload/recovery and a reproducible synthetic 30-minute replay are implemented. See [policy and evidence](PERFORMANCE.md).
+- Live factor diagnostics and baselines, GPU pending age, automated overload/recovery and a reproducible synthetic 30-minute replay are implemented. See [policy and evidence](../PERFORMANCE.md).
 - #10 software scope is complete. #11 stays open for actual iPhone/MacBook baselines, heat/memory, latency/precision and 30-minute stability. Synthetic tests are not device acceptance and do not close #11. Per owner direction these checks do not block M5 personalization, the next milestone.
 
 ## M5 first software release — v0.9.31

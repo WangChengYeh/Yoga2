@@ -19,7 +19,7 @@
 
 IndexedDB `yoga2.avatar.v1` / `profiles` / `current` 的 schema 2 只保存模板識別、參考手臂角與三張衍生 JPEG，不保存原圖、檔名、EXIF、關鍵點或 GLB 副本。只有明確保存才寫入；取消／撤回同意／離開會還原未確認預覽並釋放資源。正常網站素材下載與既有媒體功能照原規則，沒有新增照片上傳或雲端生成服務。GLB／場景截圖含個人外觀，使用者自行公開回報時會受原有公開上傳流程影響。
 
-模板來源與授權見 [Luna CC0 授權](../public/models/LUNA-LICENSE.txt)。照片及衍生外觀保留使用者原有權利，不隨模板取得 CC0。Three.js／GLTFExporter 沿用 MIT 依賴。v0.9.31 原創男性單張臉部貼圖方案保留相容讀取。
+模板來源與授權見 [Luna CC0 授權](../../public/models/LUNA-LICENSE.txt)。照片及衍生外觀保留使用者原有權利，不隨模板取得 CC0。Three.js／GLTFExporter 沿用 MIT 依賴。v0.9.31 原創男性單張臉部貼圖方案保留相容讀取。
 
 ## 證據與後續
 

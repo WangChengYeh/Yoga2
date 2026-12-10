@@ -1,8 +1,4 @@
-import { lesson, rise, BASE, DOWN, UP, NO_LOWER, NO_RAISE } from '../kit.js?v=0.12.2';
-
-// A left-hand cue never says the right hand, and the other way round.
-const NO_RIGHT = /右手/, NO_LEFT = /左手/;
-const both = (a, b) => new RegExp(`${a.source}|${b.source}`);
+import { lesson, rise, BASE, DOWN, UP } from '../kit.js?v=0.12.2';
 
 export default lesson({
   id: 'alternate', name: '左右單手上舉', english: 'Alternating arm raise', duration: 26,
@@ -32,11 +28,11 @@ export default lesson({
   },
   tip: '一次只舉一隻手，舉你自己的左手或右手，另一手輕鬆放在身側。身體站直，不要往旁邊倒。',
   guidance: [
-    [0, '舉起你的左手，右手放鬆。', { need: /左手/, allow: ['raise'], ban: both(NO_LOWER, NO_RIGHT) }],
-    [4, '左手往上延伸，自然呼吸。', { need: /左手|延伸|呼吸/, ban: NO_RIGHT }],
-    [9, '左手慢慢放下。', { need: /放下|放回|收回/, allow: ['lower'], ban: both(NO_RAISE, NO_RIGHT) }],
-    [13, '換舉起你的右手。', { need: /右手/, allow: ['raise'], ban: both(NO_LOWER, NO_LEFT) }],
-    [17, '右手往上延伸，身體站直。', { need: /右手|延伸|站直/, ban: NO_LEFT }],
-    [22, '右手慢慢放下。', { need: /放下|放回|收回/, allow: ['lower'], ban: both(NO_RAISE, NO_LEFT) }],
+    [0, '舉起你的左手，右手放鬆。'],
+    [4, '左手往上延伸，自然呼吸。'],
+    [9, '左手慢慢放下。'],
+    [13, '換舉起你的右手。'],
+    [17, '右手往上延伸，身體站直。'],
+    [22, '右手慢慢放下。'],
   ],
 });

@@ -36,7 +36,7 @@ iPhone 目前沒有自動自我測試；`.ipa` 只能裝在登記過的手機上
 | 課程 | `course`、`course2` |
 | 相機與姿勢 | `camera-session`、`camera-settings`、`camera-preview-layout`、`pose-core`、`pose-rules`、`pose-evaluation`、`pose-panel-evaluation`、`pose-debug`、`pose-worker`、`skeleton`、`coach-context` |
 | 語音 | `voice-controls`、`voice-intents`、`voice-session`、`voice-guidance-panel`、`hint-speech`、`hint-display`、`hint-manager`、`guidance`、`default-media` |
-| 本機 AI | `local-ai`、`native-llm`、`litert-web`、`llm-choice`、`ai-guidance`、`ai-context-settings` |
+| 本機 AI | `local-ai`、`native-llm`、`litert-web`、`llm-choice`、`ai-context-settings` |
 | 效能與診斷 | `workload-scheduler`、`workload-budget`、`performance-policy`、`task-performance`、`task-performance-panel`、`gpu-completion`、`gpu-memory-tracker`、`webgl-memory`、`memory-diagnostics`、`runtime-log`、`activity-log` |
 | 回報與更新 | `report`、`report-panel`、`github-app-report`、`update`、`fullscreen`、`fullscreen-tools` |
 

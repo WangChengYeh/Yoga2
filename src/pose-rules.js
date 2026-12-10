@@ -40,22 +40,3 @@ export function observePose(poses, frame, { playing = false, aspect = 1, brightn
     seen: (code, message) => result(code, message, 'observed', true), hint: (code, message) => result(code, message, 'hint', true) });
   return seen || result('positioned', '主要關節已入鏡。', 'info', true);
 }
-// Valid feedback must agree across >=3 samples and >=450 ms. Uncertain input
-// clears the previous observation immediately; stale feedback is never retained.
-export class FeedbackFilter {
-  reset() { this.key = null; this.code = null; this.count = 0; this.since = 0; this.last = -Infinity; this.shown = null; this.changed = -Infinity; }
-  constructor() { this.reset(); }
-  update(observation, key, now) {
-    if (this.key !== key || now - this.last > 1200 || now < this.last) { this.reset(); this.key = key; }
-    this.last = now;
-    if (!observation.valid) { this.code = null; this.count = 0; this.shown = null; return observation; }
-    if (this.code !== observation.code) { this.code = observation.code; this.count = 1; this.since = now; }
-    else this.count++;
-    if (this.count >= 3 && now - this.since >= 450 && (this.shown?.code === observation.code || now - this.changed >= 1000)) {
-      if (this.shown?.code !== observation.code) this.changed = now;
-      this.shown = observation;
-      return observation;
-    }
-    return result('stabilizing', '正在確認畫面是否穩定，暫停動作判斷。', 'info');
-  }
-}

@@ -118,7 +118,7 @@ npm run test:portrait
 - `npm run check`: **424/424 passed**, including new pose evaluation, camera panel lifecycle and neutral-reference retarget regression tests.
 - `npm run build`: passed. Root Pages entry synchronized and release URLs stamped v0.9.27.
 - Browser ESM smoke test: **12/12 passed**, using the built evaluation module with synthetic landmarks (three exercises/four holds, deviations, mirror, occlusion, temporal confirmation, correction clearing and expiry). Reproduce with `node scripts/prepare-evaluation-qa.mjs`, then open `/m2-evaluation-qa.html` in the preview browser.
-- Tests do not establish real three-motion accuracy, iPhone Safari acceptance or sustained performance. #7/#9 remain open; scope and remaining work are in [POSE_EVALUATION.md](POSE_EVALUATION.md).
+- Tests do not establish real three-motion accuracy, iPhone Safari acceptance or sustained performance. #7/#9 remain open; scope and remaining work are in [POSE_EVALUATION.md](../POSE_EVALUATION.md).
 
 ## v0.9.28 — Natural camera preview, M2 software completion and M3 start
 

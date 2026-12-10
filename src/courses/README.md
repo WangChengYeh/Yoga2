@@ -14,7 +14,7 @@
 | `motion(t)` | 教練在第 t 秒的姿勢：`armAngle`、`left`／`right`（`arm`、`forearm`）、`lean`、`depth`、`legSpread`（弧度；`kit.js` 有 `ease`、`rise`、`symmetric`、`BASE`） |
 | `cue(t)` | 畫面上第 t 秒的 `{label, cue}` |
 | `tip` | 問「怎麼做」時的回答 |
-| `guidance` | 說出來的帶練口令 `[秒, 口令, 檢查]`，第一句在 0 秒。檢查是 AI 改寫這句時的規則：`need` 必須提到、`allow` 可以叫人做的動作（`raise`、`lower`、`side`、`center`、`open`）、`ban` 不可以說、`switchSide` 可以說換邊 |
+| `guidance` | 說出來的帶練口令 `[秒, 口令]`，第一句在 0 秒，照原文用本機語音唸 |
 | `matchedMessage`（可省） | 姿勢接近時另外要說的話 |
 | `observe(hold, body)`（可省） | 停留時相機看什麼：`hold` 是 `holds` 的名稱，`body` 有關節點 `points`（MediaPipe 編號，15／16 是本人的左／右手腕）、`shoulder`、`hip`、`torso`、`width`、`handsUp`；回 `body.seen(代號, 話)` 或 `body.hint(代號, 話)`。沒有的話相機只檢查入鏡 |
 

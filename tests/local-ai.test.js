@@ -109,9 +109,9 @@ test('a spoken command replaces a greeting still being written instead of being 
  w.onmessage({data:{type:'reply',id:second.id,text:'慢一點'}});assert.equal(await command,'慢一點');h.ai.disable();
 });
 
-test('user question preempts AI guidance, stale completion/error cannot steal the newer reply',async()=>{
- const {guidanceAt}=await import('../src/guidance.js');const h=harness();await h.ai.enable();h.ready();const w=h.workers[0];
- const guidance=h.ai.guide(guidanceAt(0),{time:0});const first=w.messages.at(-1);assert.equal(first.kind,'guidance');
+test('user question preempts an AI hint explanation, stale completion/error cannot steal the newer reply',async()=>{
+ const h=harness();await h.ai.enable();h.ready();const w=h.workers[0];
+ const guidance=h.ai.explainHint({message:'留意手肘。'},{samples:4},{time:0});const first=w.messages.at(-1);assert.equal(first.kind,'guidance');
  const reply=h.ai.ask('手要怎麼放？',{time:0});const second=w.messages.at(-1);assert.equal(await guidance,null);assert.equal(w.messages.at(-2).type,'cancel-guidance');assert.equal(second.kind,'reply');
  w.onmessage({data:{type:'error',id:first.id,stage:'inference',error:{message:'cancelled'}}});assert.equal(h.ai.phase,'thinking');
  w.onmessage({data:{type:'reply',id:first.id,text:'舊口令'}});assert.equal(h.ai.phase,'thinking');
@@ -145,9 +145,9 @@ test('activated AI generates welcome through its model without recording synthet
  assert.equal(request.kind,'reply');assert.match(request.messages.at(-1).content,/主動.*打招呼/);assert.match(request.messages.at(-1).content,/等待回答/);
  w.onmessage({data:{type:'reply',id:request.id,text:'嗨，我是 Luna，想先聊聊嗎？'}});assert.equal(await greeting,'嗨，我是 Luna，想先聊聊嗎？');assert.deepEqual(h.ai.history,[]);h.ai.disable();
 });
-test('real AI transport includes sensors for greetings, answers and guidance and reports only consumed snapshot',async()=>{
+test('real AI transport includes sensors for greetings, answers and hint explanations and reports only consumed snapshot',async()=>{
  const h=harness();await h.ai.enable({contextWindow:4096});h.ready();const w=h.workers[0],context={capturedAtMs:200,human:{fresh:true,camera:'active',joints:[[100,200,0,900]],observation:{code:'reach-seen'}},coach:{ready:true,order:['Hips'],joints:[[0,1000,0]],edges:[]}};
- for(const start of [()=>h.ai.greet({time:0},context),()=>h.ai.ask('我的動作如何',{time:7},context),()=>h.ai.guide({at:6,text:'保持呼吸'}, {time:7},context)]){
+ for(const start of [()=>h.ai.greet({time:0},context),()=>h.ai.ask('我的動作如何',{time:7},context),()=>h.ai.explainHint({message:'留意手肘。'},{samples:4},{time:7},context)]){
   const response=start(),request=w.messages.at(-1);assert.equal(request.type,'ask');assert.match(JSON.stringify(request.messages),/reach-seen/);assert.match(JSON.stringify(request.messages),/Hips/);assert.match(JSON.stringify(request.messages),/100,200,0,900/);
   if(request.kind==='reply'){const snapshot=JSON.stringify(h.ai.diagnostics.sensors);await h.ai.ask('busy',{time:0},{human:{fresh:false}});assert.equal(JSON.stringify(h.ai.diagnostics.sensors),snapshot);}
   w.onmessage({data:{type:'reply',id:request.id,text:'保持自然呼吸。'}});await response;

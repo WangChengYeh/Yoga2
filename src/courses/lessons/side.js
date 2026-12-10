@@ -1,4 +1,4 @@
-import { lesson, ease, BASE, DOWN, symmetric, NO_LOWER, NO_RAISE } from '../kit.js?v=0.12.2';
+import { lesson, ease, BASE, DOWN, symmetric } from '../kit.js?v=0.12.2';
 
 export default lesson({
   id: 'side', name: '左右側伸展', english: 'Standing side stretch', duration: 32,
@@ -39,13 +39,13 @@ export default lesson({
   },
   tip: '先站穩，雙臂上舉，再跟教練輕輕側彎。胸口朝前，不要往前倒，也不要憋氣；回到中間後再換邊。',
   guidance: [
-    [0, '左右側伸展，雙手舉高。', { need: /上舉|舉高|抬高|舉起|往上/, allow: ['raise'], ban: NO_LOWER }],
-    [4, '跟教練側彎，雙腳穩住。', { need: /側彎|側伸|側身|彎身/, allow: ['side'] }],
-    [8, '腰側拉長，保持自然呼吸。', { need: /呼吸/ }],
-    [12, '慢慢回到中間。', { need: /中間|回正|直立/, allow: ['center'] }],
-    [16, '換邊，輕輕側彎。', { need: /換邊|另一側|另外一側/, allow: ['side'], switchSide: true }],
-    [20, '胸口朝前，不要憋氣。', { need: /呼吸|憋氣/ }],
-    [24, '慢慢回到中間。', { need: /中間|回正|直立/, allow: ['center'] }],
-    [28, '雙手放下，回到站姿。', { need: /放下|放回|收回/, allow: ['lower', 'center'], ban: NO_RAISE }],
+    [0, '左右側伸展，雙手舉高。'],
+    [4, '跟教練側彎，雙腳穩住。'],
+    [8, '腰側拉長，保持自然呼吸。'],
+    [12, '慢慢回到中間。'],
+    [16, '換邊，輕輕側彎。'],
+    [20, '胸口朝前，不要憋氣。'],
+    [24, '慢慢回到中間。'],
+    [28, '雙手放下，回到站姿。'],
   ],
 });

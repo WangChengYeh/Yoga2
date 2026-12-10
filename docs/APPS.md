@@ -84,6 +84,19 @@ The Android emulator and GitHub's Windows machines have no GPU that can run the
 AI, so there the test checks the "AI cannot run here" path. The AI itself on
 Android and Windows needs a real phone or PC.
 
+### Measuring a phone (Android)
+
+`scripts/android-perf.mjs` measures what a real phone can do: 3D frames per second at
+each 「3D FPS 上限」 and how long the AI takes to answer a voice command. The web view
+inspector is only on when the app starts in self-test mode, so start it the way
+`android/test.sh` does, then:
+
+```sh
+PID=$(adb shell pidof io.github.wangchengyeh.yoga2 | tr -d '\r')
+adb forward tcp:9333 localabstract:webview_devtools_remote_$PID
+node scripts/android-perf.mjs 9333 test-results/android/perf.json
+```
+
 ## Release
 
 First `scripts/release.sh X.Y.Z --bump` puts the new version (package.json, the `?v=`
