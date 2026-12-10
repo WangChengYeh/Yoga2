@@ -104,6 +104,17 @@ export function setupVoicePanel({ getState, dispatch, getPose, getHint=()=>null,
     },
     onSpeaking:(value)=>{if(value&&session.speechKind==='correction')hintSpeech?.speechStarted();if(value&&session.speechKind==='welcome')welcomeDelivered=true;speaking=value;speechStart=performance.now()/1000;if(!value)mouth?.setAmount(0);},
   });
+  // Runs after the answer: a sentence that was a command is carried out (the answer is already being said).
+  // A new sentence cancels this check (onInterrupt → ai.cancelReply), so it never delays the next answer.
+  function checkCommandAfterAnswer(text){
+    const asked=performance.now();
+    Promise.resolve(ai.command(text)).then(phrase=>{
+      if(performance.now()-asked>SLOW_COMMAND_MS&&!slowAI){slowAI=true;try{globalThis.localStorage?.setItem('yoga2.slowAI','1');}catch{/* optional */}onRuntime('voice-ai-command',{phase:'slow-device',code:String(Math.round(performance.now()-asked))});}
+      if(!phrase)return;
+      const run=runPhrase(phrase);
+      if(run?.done){$('voice-transcript').textContent=`${text} → ${phrase}`;$('voice-transcript').dataset.source='ai';onRuntime('voice-ai-command',{phase:'run',code:phrase});}
+    },()=>{});
+  }
   function handleText(text){
         // A yes to the AI's "你是要「…」嗎？" within 15 s runs that command.
         // AI control (the Mac app, or ?voice=ai): every sentence goes to the AI, no fixed rules.
@@ -114,17 +125,14 @@ export function setupVoicePanel({ getState, dispatch, getPose, getHint=()=>null,
             const ruled=runRules(text);if(ruled.done)return ruled.reply;
             startAI();return 'AI 還在準備，好了就可以用說的操作。';
           }
-          // A device where the AI answers slower than the reply limit (Pixel 4: 25–38 s) hears the fixed phrases
-          // first, at once; the AI then takes only the sentences they do not know.
-          // There the AI's command check (~11 s on a phone's CPU) is skipped: sentences the phrases do not know
-          // go straight to the answer, about half the wait (the person: slow is fine, but faster is better).
-          if(slowAI){const ruled=runRules(text);if(ruled.done)return ruled.reply;return ai.ask(text,getState(),currentContext(),currentContext).then(reply=>reply||AI_TOO_SLOW);}
-          const asked=performance.now();
-          return ai.command(text).then(phrase=>{
-            if(performance.now()-asked>SLOW_COMMAND_MS&&!slowAI){slowAI=true;try{globalThis.localStorage?.setItem('yoga2.slowAI','1');}catch{/* optional */}onRuntime('voice-ai-command',{phase:'slow-device',code:String(Math.round(performance.now()-asked))});}
-            const run=phrase?runPhrase(phrase):null;
-            if(run?.done){$('voice-transcript').textContent=`${text} → ${phrase}`;$('voice-transcript').dataset.source='ai';onRuntime('voice-ai-command',{phase:'run',code:phrase});return run.reply;}
-            return ai.ask(text,getState(),currentContext(),currentContext).then(reply=>reply||run?.reply||AI_TOO_SLOW);
+          // A device where the AI is slow (a command check over 8 s, remembered): fixed phrases (慢一點, 太快了,
+          // 暫停, 下一個動作…) run at once, with no AI.
+          if(slowAI){const ruled=runRules(text);if(ruled.done)return ruled.reply;}
+          // The person's order: the answer first, said as soon as it is ready; then, in the background, the
+          // check whether the sentence was a command (太快了我跟不上 → 慢一點), which runs it when it was.
+          return ai.ask(text,getState(),currentContext(),currentContext).then(reply=>{
+            checkCommandAfterAnswer(text);
+            return reply||AI_TOO_SLOW;
           });
         }
         const suggested=aiSuggestion&&performance.now()<aiSuggestion.until?aiSuggestion.phrase:null;aiSuggestion=null;
