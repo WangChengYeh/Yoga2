@@ -1,15 +1,22 @@
 package io.github.wangchengyeh.yoga2;
 
 import android.content.Intent;
+import android.media.AudioFormat;
+import android.media.AudioRecord;
+import android.media.MediaRecorder;
+import android.media.audiofx.AcousticEchoCanceler;
 import android.os.Bundle;
+import android.os.ParcelFileDescriptor;
 import android.os.Handler;
 import android.os.Looper;
 import android.speech.RecognitionListener;
+import android.util.Log;
 import android.speech.RecognizerIntent;
 import android.speech.SpeechRecognizer;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
 import org.json.JSONObject;
+import java.io.OutputStream;
 import java.util.ArrayList;
 
 /** Supplies webkitSpeechRecognition to the page from Android speech recognition (one page session = one recognizer run). */
@@ -25,6 +32,28 @@ final class SpeechBridge {
     private boolean finished = true, heard, onDevice;
     /** The phone's on-device recognizer may not know the language (Pixel 4: zh-TW "Locale not supported"): then use the normal one. */
     private boolean onDeviceUnsupported, packRequested;
+
+    // Echo cancel. The phone's recognizer opens the microphone for speech recognition, which has no
+    // echo cancel: it heard the coach's own 「繼續」 from the speaker as the person's command. On
+    // Android 13+ the app records instead, in call mode (VOICE_COMMUNICATION) with the echo canceller
+    // on, and hands the sound to the same recognizer through a pipe.
+    private static final int RATE = 16000;
+    private AudioRecord mic;
+    private AcousticEchoCanceler canceller;
+    private Thread pump;
+    private ParcelFileDescriptor[] pipe;
+    private volatile boolean pumping;
+    /** The recognizer would not take the app's sound: it opens the microphone itself from now on. */
+    private boolean ownMicRefused;
+    private boolean ownMic, ready;
+
+    /** How the microphone is opened now: "echo-cancel" (the app records, canceller on), "call-mode" (no canceller), "recognizer" (the recognizer's own). */
+    @JavascriptInterface public String microphone() { return usedLocal ? LocalSpeech.mode : mode; }
+    private boolean usedLocal;
+    /** What happened last with the microphone (for the self-test; ColorOS hides an app's own log). */
+    @JavascriptInterface public String microphoneNote() { return note; }
+    private volatile String note = "";
+    private volatile String mode = "recognizer";
 
     SpeechBridge(MainActivity activity, WebView webView) { this.activity = activity; this.webView = webView; }
 
@@ -53,14 +82,19 @@ final class SpeechBridge {
         onDevice = !onDeviceUnsupported && SpeechRecognizer.isOnDeviceRecognitionAvailable(activity);
         recognizer = onDevice ? SpeechRecognizer.createOnDeviceSpeechRecognizer(activity) : SpeechRecognizer.createSpeechRecognizer(activity);
         recognizer.setRecognitionListener(new RecognitionListener() {
-            public void onReadyForSpeech(Bundle params) { emit("start", null); emit("audiostart", null); }
+            public void onReadyForSpeech(Bundle params) { note("ready, microphone " + mode + ", on-device " + onDevice); ready = true; emit("start", null); emit("audiostart", null); }
             public void onBeginningOfSpeech() { if (!heard) { heard = true; emit("speechstart", null); } }
             public void onRmsChanged(float rms) { }
             public void onBufferReceived(byte[] buffer) { }
             public void onEndOfSpeech() { }
             public void onError(int error) {
+                note("recognizer error " + error + ", microphone " + mode + ", ready " + ready + ", on-device " + onDevice);
                 if (onDevice && !heard && lastText.isEmpty() && (error == SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED || error == SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE)) {
                     onDeviceUnsupported = true; main.post(() -> { if (!finished && sessionId == id) start(id, lang); }); return;
+                }
+                // The recognizer would not read the app's sound: once, listen again the old way.
+                if (ownMic && !ready && !heard && error != SpeechRecognizer.ERROR_NO_MATCH && error != SpeechRecognizer.ERROR_SPEECH_TIMEOUT && error != SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) {
+                    ownMicRefused = true; mode = "recognizer"; main.post(() -> { if (!finished && sessionId == id) start(id, lang); }); return;
                 }
                 boolean silent = error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT;
                 if (silent && !lastText.isEmpty()) finish(true, null);
@@ -81,11 +115,58 @@ final class SpeechBridge {
             packRequested = true;
             try { SpeechRecognizer helper = SpeechRecognizer.createOnDeviceSpeechRecognizer(activity); helper.triggerModelDownload(intent); helper.destroy(); } catch (Exception ignored) { }
         }
+        ready = false;
+        ownMic = android.os.Build.VERSION.SDK_INT >= 33 && !ownMicRefused && openMicrophone();
+        if (ownMic) {
+            intent.putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE, pipe[0]);
+            intent.putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_CHANNEL_COUNT, 1);
+            intent.putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_ENCODING, AudioFormat.ENCODING_PCM_16BIT);
+            intent.putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_SAMPLING_RATE, RATE);
+        }
         recognizer.startListening(intent);
+    }
+
+    /** Records in call mode with the echo canceller and pumps the sound into a pipe for the recognizer. */
+    private boolean openMicrophone() {
+        try {
+            int min = AudioRecord.getMinBufferSize(RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT);
+            AudioRecord record = new AudioRecord(MediaRecorder.AudioSource.VOICE_COMMUNICATION, RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, Math.max(min * 4, RATE));
+            if (record.getState() != AudioRecord.STATE_INITIALIZED) { note("call-mode recording not available"); record.release(); return false; }
+            if (AcousticEchoCanceler.isAvailable()) {
+                canceller = AcousticEchoCanceler.create(record.getAudioSessionId());
+                if (canceller != null) canceller.setEnabled(true);
+            }
+            pipe = ParcelFileDescriptor.createPipe();
+            mic = record; record.startRecording();
+            pumping = true;
+            final ParcelFileDescriptor writeEnd = pipe[1];
+            pump = new Thread(() -> {
+                byte[] buffer = new byte[RATE / 10 * 2]; // 100 ms
+                try (OutputStream out = new ParcelFileDescriptor.AutoCloseOutputStream(writeEnd)) {
+                    while (pumping) { int n = record.read(buffer, 0, buffer.length); if (n > 0) out.write(buffer, 0, n); else if (n < 0) break; }
+                } catch (Exception ignored) { } // the recognizer closed its end
+            }, "yoga2-mic");
+            pump.start();
+            mode = canceller != null && canceller.getEnabled() ? "echo-cancel" : "call-mode";
+            note("own microphone open: " + mode);
+            return true;
+        } catch (Exception e) { note("own microphone failed", e); closeMicrophone(); return false; }
+    }
+
+    private void note(String text) { String all = note.isEmpty() ? text : note + " | " + text; note = all.length() > 600 ? all.substring(all.length() - 600) : all; Log.i("Yoga2Mic", text); }
+    private void note(String text, Exception e) { note(text + ": " + e); }
+
+    private void closeMicrophone() {
+        pumping = false;
+        if (mic != null) { try { mic.stop(); } catch (Exception ignored) { } mic.release(); mic = null; }
+        if (canceller != null) { canceller.release(); canceller = null; }
+        if (pump != null) { try { pump.join(300); } catch (InterruptedException ignored) { } pump = null; }
+        if (pipe != null) { try { pipe[0].close(); } catch (Exception ignored) { } pipe = null; }
     }
 
     /** No recognition service on this phone: the app's own model listens (same events as the system one). */
     private void startLocal(int id) {
+        usedLocal = true;
         local = new LocalSpeech();
         local.start(activity, new LocalSpeech.Listener() {
             boolean mine() { return !finished && sessionId == id; }
@@ -115,6 +196,7 @@ final class SpeechBridge {
 
     private void teardown() {
         if (recognizer != null) { recognizer.destroy(); recognizer = null; }
+        closeMicrophone(); ownMic = false;
         if (local != null) { local.stop(); local = null; }
     }
 
