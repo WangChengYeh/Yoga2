@@ -31,6 +31,12 @@ struct PracticeView: UIViewRepresentable {
         controller.addUserScript(WKUserScript(source: flags + LocalServer.localModelsScript(in: localModelFolder), injectionTime: .atDocumentStart, forMainFrameOnly: true))
         controller.addUserScript(WKUserScript(source: SpeechBridge.pageScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         controller.add(context.coordinator.speech, name: SpeechBridge.handlerName)
+        // The coach's voice plays through the app (echo cancel); see SpeechBridge.
+        let tts = SpeechBridge.ttsPageScript
+        if !tts.isEmpty {
+            controller.addUserScript(WKUserScript(source: tts, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+            controller.add(context.coordinator.speech, name: SpeechBridge.ttsHandlerName)
+        }
         // The AI runs natively (LiteRT-LM on the GPU) behind window.__yoga2NativeLLM.
         controller.addUserScript(WKUserScript(source: NativeLLM.pageScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         controller.add(context.coordinator.llm, name: NativeLLM.handlerName)

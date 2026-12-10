@@ -5,8 +5,15 @@ import WebKit
 /// Supplies `webkitSpeechRecognition` to the page from iOS speech recognition.
 /// One page recognizer = one native session: start → partial results → after a
 /// short pause the sentence is final → end. The page starts a new one itself.
+///
+/// Also the coach's voice (`speechSynthesis`, through tts-shim.js): it plays on the same
+/// AVAudioEngine as the microphone, with iOS voice processing on, so the echo canceller hears
+/// what the speaker plays and takes it out of the microphone. WebKit's own speechSynthesis
+/// plays outside the engine, where iOS only turns it down; the microphone then heard the
+/// coach's 「繼續」「開始」 as the person's commands.
 final class SpeechBridge: NSObject, WKScriptMessageHandler {
     static let handlerName = "yoga2Speech"
+    static let ttsHandlerName = "yoga2Tts"
     weak var webView: WKWebView?
 
     private let engine = AVAudioEngine()
@@ -23,8 +30,25 @@ final class SpeechBridge: NSObject, WKScriptMessageHandler {
     private var finished = false
     /// Seconds without new words that end a sentence.
     private let pause: TimeInterval = 1.1
+    /// A recognition session is open (the tap is on the microphone).
+    private var listening = false
+
+    // The coach's voice.
+    private let player = AVAudioPlayerNode()
+    private let synthesizer = AVSpeechSynthesizer()
+    private var playerFormat: AVAudioFormat?
+    private var playerAttached = false
+    /// iOS voice processing (echo cancel) is on for the input node.
+    private(set) var voiceProcessing = false
+    private var queue: [(id: String, utterance: AVSpeechUtterance, volume: Float)] = []
+    private var speakingID: String?
+    private var speakGeneration = 0
+    private var buffersPlaying = 0
+    private var buffersScheduled = 0
+    private var synthesisDone = false
 
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+        if message.name == SpeechBridge.ttsHandlerName { return speech(message.body as? [String: Any] ?? [:]) }
         guard let body = message.body as? [String: Any], let command = body["cmd"] as? String else { return }
         let id = body["id"] as? Int ?? 0
         switch command {
@@ -69,13 +93,14 @@ final class SpeechBridge: NSObject, WKScriptMessageHandler {
         request.shouldReportPartialResults = true
         if recognizer.supportsOnDeviceRecognition { request.requiresOnDeviceRecognition = true }
         self.request = request
+        prepareEngine()
         let input = engine.inputNode
         input.removeTap(onBus: 0)
         input.installTap(onBus: 0, bufferSize: 1024, format: input.outputFormat(forBus: 0)) { [weak request] buffer, _ in
             request?.append(buffer)
         }
-        engine.prepare()
-        try engine.start()
+        tapped = true; listening = true
+        if !engine.isRunning { engine.prepare(); try engine.start() }
         emit("start"); emit("audiostart")
         let id = sessionID
         task = recognizer.recognitionTask(with: request) { [weak self] result, error in
@@ -114,12 +139,177 @@ final class SpeechBridge: NSObject, WKScriptMessageHandler {
 
     private func teardown() {
         silence?.invalidate(); silence = nil
-        if engine.isRunning { engine.stop() }
         if tapped { engine.inputNode.removeTap(onBus: 0); tapped = false }
+        listening = false
+        stopWhenIdle() // the coach may still be talking through the engine
         request?.endAudio(); request = nil
         task?.cancel(); task = nil
         // The coach's voice keeps playing through the speaker.
         try? AVAudioSession.sharedInstance().setActive(true)
+    }
+
+    // MARK: The engine
+
+    /// Echo cancel needs the microphone allowed and a real device: reading the input node
+    /// without either stalls the audio server (see `tapped`).
+    private var microphoneAllowed: Bool {
+        #if targetEnvironment(simulator)
+        return false
+        #else
+        if #available(iOS 17.0, *) { return AVAudioApplication.shared.recordPermission == .granted }
+        return AVAudioSession.sharedInstance().recordPermission == .granted
+        #endif
+    }
+
+    /// Attaches the coach's player and turns voice processing on once the microphone may be read.
+    /// Voice processing changes the formats, so it is turned on with the engine stopped and the
+    /// player connected again afterwards.
+    private func prepareEngine() {
+        if !playerAttached { engine.attach(player); playerAttached = true }
+        guard !voiceProcessing, microphoneAllowed else { return }
+        let wasPlaying = engine.isRunning
+        if wasPlaying { engine.stop() }
+        do {
+            try engine.inputNode.setVoiceProcessingEnabled(true)
+            voiceProcessing = true
+            // Only what plays through this engine is cancelled; keep any other sound at its level.
+            if #available(iOS 17.0, *) {
+                engine.inputNode.voiceProcessingOtherAudioDuckingConfiguration = AVAudioVoiceProcessingOtherAudioDuckingConfiguration(enableAdvancedDucking: false, duckingLevel: .min)
+            }
+        } catch { NSLog("Yoga2 voice processing: \(error)") }
+        if let format = playerFormat { playerFormat = nil; connectPlayer(format) }
+        if wasPlaying { engine.prepare(); try? engine.start(); if speakingID != nil { player.play() } }
+    }
+
+    private func connectPlayer(_ format: AVAudioFormat) {
+        guard playerFormat != format else { return }
+        engine.disconnectNodeOutput(player)
+        engine.connect(player, to: engine.mainMixerNode, format: format)
+        playerFormat = format
+    }
+
+    /// Nothing to hear and nothing to say: stop the engine (and the microphone light).
+    private func stopWhenIdle() {
+        if !listening && speakingID == nil && queue.isEmpty && engine.isRunning { player.stop(); engine.stop() }
+    }
+
+    // MARK: The coach's voice (tts-shim.js)
+
+    private func speech(_ body: [String: Any]) {
+        switch body["cmd"] as? String {
+        case "speak":
+            let id = body["id"] as? String ?? ""
+            let text = body["text"] as? String ?? ""
+            let utterance = AVSpeechUtterance(string: text)
+            let lang = (body["lang"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? "zh-TW"
+            let name = body["voice"] as? String ?? ""
+            let voices = AVSpeechSynthesisVoice.speechVoices()
+            utterance.voice = voices.first(where: { $0.name == name && $0.language == lang }) ?? voices.first(where: { $0.name == name }) ?? AVSpeechSynthesisVoice(language: lang)
+            // The web's rate 1 is iOS's default rate.
+            let rate = Float(body["rate"] as? Double ?? 1) * AVSpeechUtteranceDefaultSpeechRate
+            utterance.rate = min(max(rate, AVSpeechUtteranceMinimumSpeechRate), AVSpeechUtteranceMaximumSpeechRate)
+            utterance.pitchMultiplier = min(max(Float(body["pitch"] as? Double ?? 1), 0.5), 2)
+            queue.append((id, utterance, min(max(Float(body["volume"] as? Double ?? 1), 0), 1)))
+            speakNext()
+        case "cancel":
+            speakGeneration += 1
+            queue.removeAll(); speakingID = nil; buffersPlaying = 0
+            synthesizer.stopSpeaking(at: .immediate)
+            player.stop()
+            stopWhenIdle()
+        default: break
+        }
+    }
+
+    private func speakNext() {
+        guard speakingID == nil, !queue.isEmpty else { return }
+        let (id, utterance, volume) = queue.removeFirst()
+        speakingID = id; buffersPlaying = 0; synthesisDone = false
+        let generation = speakGeneration
+        var started = false
+        prepareEngine()
+        player.volume = volume
+        synthesizer.write(utterance) { [weak self] buffer in
+            guard let pcm = buffer as? AVAudioPCMBuffer else { return }
+            let copy = SpeechBridge.floatCopy(pcm)
+            DispatchQueue.main.async {
+                guard let self, generation == self.speakGeneration, self.speakingID == id else { return }
+                guard let copy, copy.frameLength > 0 else { self.synthesisDone = true; return self.finishSpeaking(id) }
+                self.connectPlayer(copy.format)
+                if !self.engine.isRunning { self.engine.prepare(); do { try self.engine.start() } catch { return self.speechFailed(id) } }
+                self.buffersPlaying += 1; self.buffersScheduled += 1
+                self.player.scheduleBuffer(copy) { [weak self] in
+                    DispatchQueue.main.async {
+                        guard let self, generation == self.speakGeneration else { return }
+                        self.buffersPlaying -= 1; self.finishSpeaking(id)
+                        // iOS sends no empty last buffer (the Mac does): all played and nothing new
+                        // for a moment means the synthesizer is done.
+                        if self.buffersPlaying == 0 { self.lastBufferCheck(id, generation) }
+                    }
+                }
+                if !self.player.isPlaying { self.player.play() }
+                if !started { started = true; self.sendSpeech(id, "start") }
+            }
+        }
+    }
+
+    private func lastBufferCheck(_ id: String, _ generation: Int) {
+        let count = buffersScheduled
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in
+            guard let self, generation == self.speakGeneration, self.speakingID == id, self.buffersScheduled == count, self.buffersPlaying == 0 else { return }
+            self.synthesisDone = true; self.finishSpeaking(id)
+        }
+    }
+
+    private func finishSpeaking(_ id: String) {
+        guard speakingID == id, synthesisDone, buffersPlaying == 0 else { return }
+        speakingID = nil
+        sendSpeech(id, "end")
+        if queue.isEmpty { stopWhenIdle() } else { speakNext() }
+    }
+
+    private func speechFailed(_ id: String) {
+        speakingID = nil; synthesizer.stopSpeaking(at: .immediate)
+        sendSpeech(id, "error", error: "synthesis-failed")
+        speakNext()
+    }
+
+    /// The synthesizer's buffers may be 16-bit; the player plays 32-bit float.
+    private static func floatCopy(_ buffer: AVAudioPCMBuffer) -> AVAudioPCMBuffer? {
+        if buffer.frameLength == 0 { return nil }
+        if buffer.format.commonFormat == .pcmFormatFloat32 && !buffer.format.isInterleaved { return buffer }
+        guard let format = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: buffer.format.sampleRate, channels: buffer.format.channelCount, interleaved: false),
+              let converter = AVAudioConverter(from: buffer.format, to: format),
+              let out = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: buffer.frameLength) else { return nil }
+        do { try converter.convert(to: out, from: buffer) } catch { return nil }
+        return out
+    }
+
+    private func sendSpeech(_ id: String, _ type: String, error: String? = nil) {
+        var payload: [String: Any] = ["type": type, "id": id]
+        if let error { payload["error"] = error }
+        guard let json = try? JSONSerialization.data(withJSONObject: payload), let text = String(data: json, encoding: .utf8) else { return }
+        webView?.evaluateJavaScript("window.__yoga2Tts && window.__yoga2Tts.receive(\(text))")
+    }
+
+    /// Page side of the coach's voice: `Yoga2TtsNative` for tts-shim.js (the same shim as Android).
+    static var ttsPageScript: String {
+        let voices = AVSpeechSynthesisVoice.speechVoices().map { ["name": $0.name, "lang": $0.language, "local": true] as [String: Any] }
+        let list = (try? JSONSerialization.data(withJSONObject: voices)).flatMap { String(data: $0, encoding: .utf8) } ?? "[]"
+        let shim = packedWeb.flatMap { try? String(contentsOf: $0.appendingPathComponent("tts-shim.js"), encoding: .utf8) } ?? ""
+        guard !shim.isEmpty else { return "" } // not packed (a build from Xcode): WebKit's own voice
+        return """
+        (() => {
+          const h = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.\(ttsHandlerName);
+          if (!h) return;
+          const list = \(list);
+          window.Yoga2TtsNative = {
+            voices: () => JSON.stringify(list),
+            speak: (id, text, lang, rate, pitch, volume, voice) => h.postMessage({ cmd: 'speak', id, text, lang, rate, pitch, volume, voice }),
+            cancel: () => h.postMessage({ cmd: 'cancel' }),
+          };
+        })();
+        """ + shim
     }
 
     private func result(_ text: String, final: Bool) {

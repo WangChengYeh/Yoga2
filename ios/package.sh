@@ -18,6 +18,8 @@ APP=ios/build/Build/Products/Release-$SDK/Yoga2.app
 WEB=$APP/web
 rm -rf "$WEB"; mkdir -p "$WEB"
 cp -R dist/. "$WEB/"
+# The coach's voice through the app (the same shim as Android): see SpeechBridge.swift.
+cp android/app/src/main/assets/tts-shim.js "$WEB/tts-shim.js"
 if [ $SDK = iphonesimulator ]; then codesign --force --sign - "$APP" 2>/dev/null || true
 else
   # web/ was added after signing: sign again with the same identity and profile.
