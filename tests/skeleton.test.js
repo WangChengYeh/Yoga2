@@ -6,7 +6,7 @@ import { loadCharacter } from './helpers/character.js';
 import { prepareStandingCoach } from '../src/rig.js';
 const points=()=>Array.from({length:33},(_,i)=>({x:.25+(i%3)*.2,y:.1+(i%5)*.15,z:0,visibility:.99,presence:.99}));
 const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-6,`${a} != ${b}`);
-test('AI projection mirrors once and flips video Y into the cutout plane, with a derived shoulder center',()=>{
+test('AI projection mirrors once and flips video Y into the skeleton plane, with a derived shoulder center',()=>{
   const p=points(),r=aiSkeleton([p]);assert.equal(r.edges.length,AI_EDGES.length);
   near(r.points[15][0],.5-p[15].x);near(r.points[15][1],.5-p[15].y);
   near(r.points[33][0],(.5-p[11].x+.5-p[12].x)/2);assert.equal(r.points[15][2],.012);

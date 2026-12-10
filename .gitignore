@@ -6,7 +6,6 @@ public/models/*.glb
 !public/models/luna-v1.glb
 public/models/*.task
 .openai/
-public/models/*.tflite
 test-results/
 .venv/
 
@@ -26,3 +25,4 @@ windows/Yoga2/obj/
 ios/build/
 xcuserdata/
 .claude/launch.json
+__pycache__/

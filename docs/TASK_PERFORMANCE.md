@@ -8,8 +8,8 @@
 
 | 分類 | task | 計時範圍 |
 | --- | --- | --- |
-| CPU 主緒 | 3D 動畫、構圖、人物更新 | 本幀更新開始到繪圖提交前 |
-| CPU 辨識 | 骨架、去背、影格複製、遮罩 | 各同步 CPU/WASM 呼叫區段，worker 回傳 duration |
+| CPU 主緒 | 3D 動畫、構圖 | 本幀更新開始到繪圖提交前 |
+| CPU 辨識 | 骨架 | 同步 CPU/WASM 呼叫區段，worker 回傳 duration |
 | CPU 主緒 | 效能面板更新 | 展開時表格／曲線更新耗時 |
 | GPU task | LLM GPU 完成通知 | queue 工作提交開始至 onSubmittedWorkDone 的 Promise 回呼，checkpoint 批次合併，包含載入與推論的可觀測 GPU 提交 |
 | GPU task | 3D GPU 完成通知 | render 呼叫開始至 fence 首次確認完成，最多約每 8 ms 輪詢；瀏覽器延遲可能更長 |

@@ -13,7 +13,7 @@ test('sustained healthy completion evidence recovers one step after 30 seconds; 
  for(let i=0;i<10;i++){h.b.recordGPU({submittedMs:i,completedMs:i+8});h.step({completion:{supported:true,pending:0}});}assert.equal(h.b.gpuFactor,1);
 });
 test('manual limits persist across automatic disable; invalid values normalize and rates preserve nonzero fallbacks',()=>{
- const h=harness();h.b.configure({cpuFactor:.25,gpuFactor:.5,auto:false});h.b.pressure('cpu','busy');assert.equal(h.b.cpuFactor,.25);assert.equal(h.b.gpuFactor,.5);assert.equal(h.b.caps.hintMs,1000);assert.equal(h.b.caps.optionalLLM,false);assert.equal(h.b.caps.maxSide,256);
+ const h=harness();h.b.configure({cpuFactor:.25,gpuFactor:.5,auto:false});h.b.pressure('cpu','busy');assert.equal(h.b.cpuFactor,.25);assert.equal(h.b.gpuFactor,.5);assert.equal(h.b.caps.hintMs,1000);assert.equal(h.b.caps.optionalLLM,false);
  h.b.configure({cpuFactor:NaN,gpuFactor:0});assert.equal(h.b.cpuFactor,1);assert.equal(h.b.gpuFactor,1);
 });
 test('completion latency, event-loop delay and JS heap pressure are explicit independent proxies',()=>{

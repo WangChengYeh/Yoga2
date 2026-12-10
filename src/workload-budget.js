@@ -28,6 +28,6 @@ export class DualWorkload {
  }
  get cpuFactor(){return Math.min(this.limits.cpu,this.cpu.scale);}
  get gpuFactor(){return Math.min(this.limits.gpu,this.gpu.scale);}
- get caps(){const cpu=this.cpuFactor,gpu=this.gpuFactor;return {cpuFactor:cpu,gpuFactor:gpu,render:60,camera:60,analysis:15,maxSide:cpu<=.25?256:cpu<=.75?384:512,hintMs:250/cpu,optionalLLM:cpu>=.5&&gpu>=.5,cooldownScale:1/gpu,pixelScale:Math.sqrt(gpu)};}
+ get caps(){const cpu=this.cpuFactor,gpu=this.gpuFactor;return {cpuFactor:cpu,gpuFactor:gpu,render:60,camera:60,analysis:15,hintMs:250/cpu,optionalLLM:cpu>=.5&&gpu>=.5,cooldownScale:1/gpu,pixelScale:Math.sqrt(gpu)};}
  get diagnostics(){return {enabled:this.auto,cpuFactor:this.cpuFactor,gpuFactor:this.gpuFactor,limits:{...this.limits},cpu:{...this.cpu},gpu:{...this.gpu},caps:this.caps,windows:this.windows,lastSample:this.lastSample||null,history:this.history.map(e=>({...e})),measurement:'CPU task elapsed sums, event-loop delay, JS heap ratio and GPU completion notification proxies; not hardware utilization, physical RAM or thermal measurement.'};}
 }

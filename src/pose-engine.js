@@ -1,10 +1,10 @@
 import { createFrameProcessor } from './pose-frame.js?v=0.12.2';
-import { createDetector, createPortraitSegmenter } from './pose-core.js?v=0.12.2';
+import { createDetector } from './pose-core.js?v=0.12.2';
 
-async function workerEngine(config,observe=()=>{},signal) {
+async function workerEngine(config,signal) {
   if(signal?.aborted)throw Object.assign(new Error('Cancelled'),{name:'AbortError'});
   const worker = new Worker(new URL('./pose-worker.js?v=0.12.2', import.meta.url));
-  let nextId = 0, closed = false, portraitRequested=false,stage='initializing',lastError=null,resources=null;
+  let nextId = 0, closed = false, stage='initializing',lastError=null,resources=null;
   const pending = new Map();
   const fail = () => {
     for (const entry of pending.values()) { clearTimeout(entry.timer); entry.reject(new Error('Pose worker unavailable')); }
@@ -13,7 +13,7 @@ async function workerEngine(config,observe=()=>{},signal) {
   worker.onerror = (event) => { event.preventDefault(); fail(); };
   worker.onmessage = ({ data }) => {
     if(closed)return;
-    if(data.type==='pose-stage'){stage=data.stage;if(data.resources)resources=data.resources;observe(stage,resources);return;}
+    if(data.type==='pose-stage'){stage=data.stage;if(data.resources)resources=data.resources;return;}
     const entry = pending.get(data.id); if (!entry) return;
     pending.delete(data.id); clearTimeout(entry.timer);if(data.resources)resources=data.resources;
     if (data.error) entry.reject(new Error(data.error)); else entry.resolve(data);
@@ -34,33 +34,27 @@ async function workerEngine(config,observe=()=>{},signal) {
   catch (error) { close(); throw error; }
   return {
     mode: 'worker', close,get diagnostics(){return {stage,lastError,pending:pending.size,resources};},
-    async detect(video, timestamp, options) {
+    async detect(video, timestamp) {
       let bitmap;stage='capture-frame';
       try{
         bitmap=await createImageBitmap(video);
         if(closed)throw new Error('Engine closed');
         stage='worker-inference';
-        const timeout=options?.segment&&!portraitRequested?90000:10000;
-        portraitRequested=Boolean(options?.segment);
-        return await send({type:'frame',bitmap,timestamp,options},[bitmap],timeout);
+        return await send({type:'frame',bitmap,timestamp},[bitmap]);
       }catch(error){lastError=error?.code||error?.name||'PoseError';if(!closed)stage='error';throw error;}
       finally{bitmap?.close();if(!closed&&stage!=='error')stage='idle';}
     },
   };
 }
 
-export function portraitMemoryObserver(notify=()=>{}){
- let loading=false;return (stage,resources)=>{try{if(stage==='portrait-loading'&&!loading){loading=true;notify({phase:'portrait-load-before'});}else if(stage==='closed')loading=false;else if(loading&&stage==='pose-inference'){loading=false;notify({phase:resources?.portraitLoaded?'portrait-load-after':'error',code:resources?.portraitLoaded?undefined:'PORTRAIT_LOAD_FAILED'});}}catch{/* Observation must not affect detection. */}};
-}
-export async function createPoseEngine(config,{onMemoryEvent=()=>{},signal}={}) {
-  const observe=portraitMemoryObserver(onMemoryEvent);
+export async function createPoseEngine(config,{signal}={}) {
   if (typeof Worker !== 'undefined' && typeof createImageBitmap === 'function' && typeof OffscreenCanvas !== 'undefined') {
-    try { return await workerEngine(config,observe,signal); }
+    try { return await workerEngine(config,signal); }
     catch { if(signal?.aborted)throw Object.assign(new Error('Cancelled'),{name:'AbortError'}); /* Fall back once for browsers without worker/WASM canvas support. */ }
   }
   if(signal?.aborted)throw Object.assign(new Error('Cancelled'),{name:'AbortError'});
   const detector = await createDetector(config);
   if(signal?.aborted){detector.close();throw Object.assign(new Error('Cancelled'),{name:'AbortError'});}
-  const processor=createFrameProcessor({detector,createCanvas:()=>document.createElement('canvas'),createSegmenter:()=>createPortraitSegmenter(config),onStage:stage=>observe(stage,processor?.diagnostics)});
+  const processor=createFrameProcessor({detector});
   return {mode:'main',detect:(...args)=>processor.detect(...args),close:()=>processor.close(),get diagnostics(){return processor.diagnostics;}};
 }

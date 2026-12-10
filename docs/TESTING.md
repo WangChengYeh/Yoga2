@@ -10,7 +10,7 @@ npm run check                 # 語法檢查 + Node 單元測試（499 項，約
 npm run build                 # 靜態網站 dist/；index.html 必須和 src 同步
 npm run test:settings-layout  # Chromium：全螢幕設定選單 6 種版面
 npm run test:coach-render     # Chrome：第一次開網站，教練有畫出來（截圖留在 CI）
-npm run test:portrait         # 真的 MediaPipe 人像與骨架（需要 Python 3.12）
+npm run test:pose-photo       # 真的照片跑 MediaPipe 骨架（需要 Python 3.12）
 ```
 
 `test:coach-render` 用全新的瀏覽器設定檔（上次存的教練 GLB 不會換掉 Luna），等 3D 準備好，再數畫面上半中間「不是背景」的像素。教練藏起來時是 0，會失敗。也檢查沒有要求已移除的學員模型。
@@ -34,7 +34,7 @@ iPhone 目前沒有自動自我測試；`.ipa` 只能裝在登記過的手機上
 |---|---|
 | 教練、動作、場景 | `character-asset`、`rig`、`motion`、`mouth`、`practice-scene`、`practice-stage`、`practice-layout`、`stage-lighting`、`auto-framing`、`coach-glb`、`glb-upload` |
 | 課程 | `course`、`course2` |
-| 相機與姿勢 | `camera-session`、`camera-settings`、`camera-preview-layout`、`pose-core`、`pose-rules`、`pose-evaluation`、`pose-panel-evaluation`、`pose-debug`、`cutout`、`portrait-mask`、`skeleton`、`coach-context` |
+| 相機與姿勢 | `camera-session`、`camera-settings`、`camera-preview-layout`、`pose-core`、`pose-rules`、`pose-evaluation`、`pose-panel-evaluation`、`pose-debug`、`pose-worker`、`skeleton`、`coach-context` |
 | 語音 | `voice-controls`、`voice-intents`、`voice-session`、`voice-guidance-panel`、`hint-speech`、`hint-display`、`hint-manager`、`guidance`、`default-media` |
 | 本機 AI | `local-ai`、`native-llm`、`litert-web`、`llm-choice`、`ai-guidance`、`ai-context-settings` |
 | 效能與診斷 | `workload-scheduler`、`workload-budget`、`performance-policy`、`task-performance`、`task-performance-panel`、`gpu-completion`、`gpu-memory-tracker`、`webgl-memory`、`memory-diagnostics`、`runtime-log`、`activity-log` |

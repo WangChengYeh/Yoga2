@@ -1,7 +1,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {TaskPerformance} from '../src/task-performance.js';
 const row=(s,k)=>s.tasks.find(t=>t.kind===k);
 test('CPU parallel spans double count while GPU overlap is unioned and queues stay separate',()=>{
- let now=0;const p=new TaskPerformance({now:()=>now});now=1000;p.record('pose.cpu',0,1000);p.record('portrait.cpu',0,1000);p.record('ai.gpu',0,1000);p.record('render.gpu',100,600);p.record('vision.wait',0,1000);
+ let now=0;const p=new TaskPerformance({now:()=>now});now=1000;p.record('pose.cpu',0,1000);p.record('evaluation.cpu',0,1000);p.record('ai.gpu',0,1000);p.record('render.gpu',100,600);p.record('vision.wait',0,1000);
  const s=p.summary(1000);assert.equal(s.loading.cpuPercent,200);assert.equal(s.loading.gpuPercent,100);assert.equal(s.loading.gpuMs,1000);assert.equal(row(s,'vision.wait').foregroundPercent,100);assert.equal(row(s,'ai.gpu').channel,'gpu-task');assert.equal(p.diagnostics.recentSpans.length,5);
 });
 test('background is excluded from denominator and task intervals; returning resumes observation',()=>{

@@ -16,15 +16,15 @@
 | 本機 AI（快照欄位 `ai`；v0.12.3 以前的報告叫 `webllm`） | 模型、階段、選擇／載入／啟用 window、可用 usage tokens | 不是權重常駐 GPU 大小 |
 | WebGPU | worker 內可攔截的 createBuffer／destroy 次數、未 destroy 的宣告 size、峰值、配置拋錯、device lost／uncaptured error 類別 | 不含 texture、driver、其他 worker、回收延遲；未 destroy 的宣告容量不是實體存活量。prototype 不可寫則 supported=false |
 | WebGL | renderer.info 資源數、JS 幾何／材質／陰影資源、drawing buffer 尺寸、容量估算 | 圖片以 RGBA8+mipmap 估算；typed texture 依背後資料大小；depth/MSAA/driver 與不可見 render targets 不全可得。不呼叫 readPixels 或同步 GPU 查詢 |
-| MediaPipe | 階段、推論耗時／在途狀態、去背載入、觀察到的去背模型 bytes、處理 canvas 尺寸 | 內部 WASM allocator 與完整常駐模型記憶體沒有公開讀取，記 null |
-| Camera | 解析度、協商 FPS、單一 RGBA 影格容量估算、已知保留 RGBA arrays 的 byteLength | 協商 FPS 不是實測來源 FPS；不知相機 decoder／OS 緩衝數量 |
+| MediaPipe | 階段、推論耗時／在途狀態 | 內部 WASM allocator 與完整常駐模型記憶體沒有公開讀取，記 null |
+| Camera | 解析度、協商 FPS、單一 RGBA 影格容量估算 | 協商 FPS 不是實測來源 FPS；不知相機 decoder／OS 緩衝數量 |
 | 系統 DRAM | available=false、bytes=null | 不以 GPU 單一 buffer 上限或手機規格推算目前可用 RAM |
 
 **上述資料互相重疊，不得相加為總 DRAM。**
 
 ## 關鍵任務與時間
 
-記錄本機 AI 模型載入前後、每次實際送出的推論前後、worker 終止前後、3D 模型載入前後、相機狀態與 MediaPipe 去背模型載入前後。錯誤記錄 JavaScript 類別、WebGL context lost、可觀察的 WebGPU 配置／device lost 以及 AI 失敗代碼；不保存錯誤原文、stack、問答、影像或骨架座標。
+記錄本機 AI 模型載入前後、每次實際送出的推論前後、worker 終止前後、3D 模型載入前後、相機狀態。錯誤記錄 JavaScript 類別、WebGL context lost、可觀察的 WebGPU 配置／device lost 以及 AI 失敗代碼；不保存錯誤原文、stack、問答、影像或骨架座標。
 
 WebGPU 統計在 worker 回報並於前景五秒採樣時要求更新。`gpu.at` 與 `gpuSnapshotAgeMs` 可辨識主頁看到的統計是否較舊。driver 或 OS 強制終止時可能沒有回報，不能假造最後快照。正常 device.destroy 的 lost reason=destroyed 以生命週期事件記錄，不判作 OOM。
 
