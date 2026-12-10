@@ -1,29 +1,49 @@
 #!/bin/sh
 # Release flow. Every update of the web site goes through it, with a new version number
 # (GitHub Pages publishes main; the version stamps every file so no stale code mixes in).
-# Dry run by default: tests, builds and packs everything and stops
-# before anything public. --publish then commits the version, tags, pushes and
-# creates the GitHub Release with the app files.
-#   scripts/release.sh 0.12.0              # everything except publishing
-#   scripts/release.sh 0.12.0 --publish    # same, then tag + push + GitHub Release
-# Options: --keystore path/to/yoga2-upload.jks (Android signed with the Google Play upload
-# key; asks its password, so the person runs it), --skip-qa (skip the voice-AI model test; it reads the model from
-# .cache/models/, no download). No app carries an AI model: each
-# downloads Gemma 4 E2B after install.
-# Stops at the first failure; nothing is published unless every step passed.
+#
+# --publish releases at once: after the unit tests and the web build it tags, pushes and
+# creates the GitHub Release, then builds each app and uploads its files to that release
+# as soon as they are ready; the slower checks (Mac self-test, Android on a phone, voice-AI
+# test) run after the upload and their results are added to the release notes. Windows is
+# built on GitHub when the tag arrives and uploads itself (.github/workflows/windows.yml).
+# Without --publish: the same builds and checks, nothing public.
+#   scripts/release.sh 0.12.0                  # dry run
+#   scripts/release.sh 0.12.0 --publish        # release now, apps follow
+# Options:
+#   --android-files DIR  Android files already signed with the Google Play upload key
+#                        (DIR/Yoga2-X.Y.Z-android.apk and .aab, e.g. android/build/out)
+#   --keystore FILE      build Android now with the upload key (asks its password)
+#   --skip-qa            skip the voice-AI model test (it reads .cache/models/, no download)
+# Without either Android option the Android files carry the debug key and are not uploaded.
+# No app carries an AI model: each downloads Gemma 4 E2B after install.
 set -e
 cd "$(dirname "$0")/.."
+export JAVA_HOME=${YOGA2_JAVA_HOME:-/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home}; export PATH="$JAVA_HOME/bin:$PATH"
 VERSION=$1; shift || true
-[ -n "$VERSION" ] || { echo "usage: scripts/release.sh X.Y.Z [--publish] [--skip-qa]"; exit 2; }
-PUBLISH=; QA=1; KEYSTORE=
-while [ $# -gt 0 ]; do case "$1" in --publish) PUBLISH=1 ;; --skip-qa) QA= ;; --keystore) KEYSTORE=$2; shift ;; esac; shift; done
+[ -n "$VERSION" ] || { echo "usage: scripts/release.sh X.Y.Z [--publish] [--android-files DIR | --keystore FILE] [--skip-qa]"; exit 2; }
+PUBLISH=; QA=1; KEYSTORE=; ANDROID_FILES=
+while [ $# -gt 0 ]; do case "$1" in
+  --publish) PUBLISH=1 ;; --skip-qa) QA= ;;
+  --keystore) KEYSTORE=$2; shift ;; --android-files) ANDROID_FILES=$2; shift ;;
+esac; shift; done
 OUT=release/v$VERSION; mkdir -p "$OUT"
+TAG=v$VERSION; NOTES=$OUT/notes.md; FAILED=
 step() { echo; echo "== $*"; }
+# Uploads files to the release (publish) or just lists them (dry run).
+upload() { if [ -n "$PUBLISH" ]; then gh release upload "$TAG" "$@" --clobber && echo "uploaded: $*"; else echo "ready: $*"; fi; }
+# Appends a line to the release notes and, when published, updates them on GitHub.
+note() { echo "- $*" >> "$NOTES"; [ -z "$PUBLISH" ] || gh release edit "$TAG" --notes-file "$NOTES" >/dev/null; }
+signer() { keytool -J-Duser.language=en -printcert -jarfile "$1" 2>/dev/null | sed -n 's/^Owner: //p' | head -1; }
 
 step "1. Clean tree on main"
 [ -z "$(git status --porcelain -- src tests scripts mac android windows package.json CHANGELOG.md)" ] || { git status --short; echo "Commit or stash first."; exit 1; }
 [ -n "$PUBLISH" ] && [ "$(git branch --show-current)" != main ] && { echo "Publish from main."; exit 1; }
 grep -q "^## v$VERSION" CHANGELOG.md || { echo "CHANGELOG.md has no '## v$VERSION' section."; exit 1; }
+if [ -n "$ANDROID_FILES" ]; then
+  for f in apk aab; do [ -f "$ANDROID_FILES/Yoga2-$VERSION-android.$f" ] || { echo "No $ANDROID_FILES/Yoga2-$VERSION-android.$f"; exit 1; }; done
+  case "$(signer "$ANDROID_FILES/Yoga2-$VERSION-android.aab")" in *"Android Debug"*|"") echo "$ANDROID_FILES holds debug-signed Android files."; exit 1 ;; esac
+fi
 
 step "2. Version $VERSION"
 npm version "$VERSION" --no-git-tag-version --allow-same-version >/dev/null
@@ -36,40 +56,52 @@ step "4. Web build"
 npm run build >/dev/null
 git checkout -q public/models/student-v1.glb 2>/dev/null || true
 
+awk "/^## v$VERSION/{f=1;next} /^## v/{f=0} f" CHANGELOG.md > "$NOTES"
+printf '\n### 檔案與檢查（陸續補上）\n- 單元測試：%s\n' "$(tr '\n' ' ' < "$OUT/unit-tests.txt")" >> "$NOTES"
+if [ -n "$PUBLISH" ]; then
+  step "5. Publish $TAG now (apps follow)"
+  git add package.json package-lock.json 2>/dev/null || true
+  git commit -qm "$TAG" || true
+  git tag -a "$TAG" -m "$TAG"
+  git push -q origin main "$TAG"
+  gh release create "$TAG" --title "Yoga2 $TAG" --notes-file "$NOTES"
+  echo "Released: $(gh release view "$TAG" --json url -q .url) (Windows builds on GitHub and adds itself)"
+fi
+
+step "6. Mac app"
+if mac/package.sh > "$OUT/mac-build.log" 2>&1; then tail -1 "$OUT/mac-build.log"
+  MAC_ZIP=mac/build/Yoga2-$VERSION-mac.zip; cp "$MAC_ZIP" "$OUT/"; upload "$OUT/Yoga2-$VERSION-mac.zip"
+  if mac/test.sh --packed; then cp test-results/mac/self-test.json "$OUT/mac-self-test.json"; note "Mac App 自我測試：通過"
+  else FAILED="$FAILED mac-test"; note "Mac App 自我測試：有失敗，檢查中"; fi
+else FAILED="$FAILED mac-build"; note "Mac App：建置失敗，稍後補上"; fi
+
+step "7. Android"
+ADB=${ANDROID_HOME:-$HOME/Library/Android/sdk}/platform-tools/adb
+if [ -n "$ANDROID_FILES" ]; then
+  cp "$ANDROID_FILES/Yoga2-$VERSION-android.apk" "$ANDROID_FILES/Yoga2-$VERSION-android.aab" "$OUT/"
+elif ! android/package.sh --out "$OUT" ${KEYSTORE:+--keystore "$KEYSTORE"}; then
+  FAILED="$FAILED android-build"
+fi
+if [ -f "$OUT/Yoga2-$VERSION-android.aab" ]; then
+  case "$(signer "$OUT/Yoga2-$VERSION-android.aab")" in
+    *"Android Debug"*|"") echo "Android files carry the debug key: not uploaded (use --android-files or --keystore)."; note "Android：還沒上傳（要用上傳金鑰簽名）" ;;
+    *) upload "$OUT/Yoga2-$VERSION-android.apk" "$OUT/Yoga2-$VERSION-android.aab"
+       if "$ADB" get-state >/dev/null 2>&1; then
+         if android/test.sh "$OUT/Yoga2-$VERSION-android.apk"; then cp test-results/android/self-test.json "$OUT/android-self-test.json"; note "Android 手機自我測試：通過"
+         else FAILED="$FAILED android-test"; note "Android 手機自我測試：有失敗，檢查中"; fi
+       else note "Android：沒有接手機，這次沒在手機上測"; fi ;;
+  esac
+fi
+
 if [ -n "$QA" ]; then
-  step "5. Voice AI test (real app, real models)"
-  node scripts/run-voice-ai-qa.mjs --models web --out "$OUT/voice-ai" | tail -6
-  cp "$OUT/voice-ai/SUMMARY.md" docs/voice-ai-results.md
+  step "8. Voice AI test (real app, real models)"
+  if node scripts/run-voice-ai-qa.mjs --models web --out "$OUT/voice-ai" | tail -6; then
+    cp "$OUT/voice-ai/SUMMARY.md" docs/voice-ai-results.md
+    note "語音 AI：$(grep -m1 '^| web' "$OUT/voice-ai/SUMMARY.md" | cut -d'|' -f3 | tr -d ' ') 句對"
+  else FAILED="$FAILED voice-ai"; fi
 fi
 
-step "6. Mac app and its self-test"
-mac/package.sh | tail -1
-mac/test.sh --packed
-cp test-results/mac/self-test.json "$OUT/mac-self-test.json"
-MAC_ZIP=mac/build/Yoga2-$VERSION-mac.zip; cp "$MAC_ZIP" "$OUT/"
-
-if [ -x android/package.sh ]; then
-  step "7. Android"
-  android/package.sh --out "$OUT" ${KEYSTORE:+--keystore "$KEYSTORE"}
-  [ -n "$PUBLISH" ] && [ -z "$KEYSTORE" ] && { echo "Publishing needs --keystore: the Android files would carry the debug key."; exit 1; }
-  ADB=${ANDROID_HOME:-$HOME/Library/Android/sdk}/platform-tools/adb
-  if "$ADB" get-state >/dev/null 2>&1; then
-    android/test.sh "$OUT/Yoga2-$VERSION-android.apk"
-    cp test-results/android/self-test.json "$OUT/android-self-test.json"
-  else echo "No phone or emulator connected: Android checks not run."; fi
-fi
-# Windows is built and checked on GitHub's Windows machines when the tag is
-# pushed (.github/workflows/windows.yml), which adds its zip and MSIX to the release.
-
-step "Ready in $OUT"
+step "Done: $OUT"
 ls -lh "$OUT" | sed 1d
-[ -n "$PUBLISH" ] || { echo; echo "Dry run: nothing published. Add --publish to tag, push and create the GitHub Release."; exit 0; }
-
-step "8. Publish v$VERSION"
-git add package.json package-lock.json index.html version.json src docs/voice-ai-results.md 2>/dev/null || true
-git commit -qm "v$VERSION" || true
-git tag -a "v$VERSION" -m "v$VERSION"
-git push -q origin main "v$VERSION"
-awk "/^## v$VERSION/{f=1;next} /^## v/{f=0} f" CHANGELOG.md > "$OUT/notes.md"
-gh release create "v$VERSION" --title "Yoga2 v$VERSION" --notes-file "$OUT/notes.md" $(ls "$OUT"/*.zip "$OUT"/*.apk "$OUT"/*.aab 2>/dev/null)
-echo "Released: $(gh release view "v$VERSION" --json url -q .url)"
+[ -n "$PUBLISH" ] || echo "Dry run: nothing published. Add --publish to release now."
+[ -z "$FAILED" ] || { echo "Failed:$FAILED"; exit 1; }
