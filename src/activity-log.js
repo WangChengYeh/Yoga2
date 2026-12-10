@@ -17,7 +17,7 @@ export function createActivityLog({now=()=>new Date().toISOString(),clock=()=>pe
  }
  return {record,course,pose,get diagnostics(){return {schema:1,sampleIntervalMs:1000,limits:{events:256,poses:120},storage:'memory-only',note:'Recent sampled image-space body joints, not video or a safety assessment. Missing joints are unknown. UTC timestamps and elapsedMs align with voice logs; camera-off/stale events mark gaps. Cleared on reload.',events:structuredClone(events),poses:structuredClone(poses)};}};
 }
-const CONTROLS=new Set(['camera-toggle','stage-play','play','restart','seek','quality','reset-view','ai-skeleton-toggle','coach-skeleton-toggle','voice-toggle','voice-output','voice-stop','media-start','coach-hello','audio-retry','local-ai-retry','local-ai-redownload','guidance-toggle','ai-context-window','render-fps','response-seconds','auto-workload','camera-fps','analysis-fps','fullscreen-toggle']);
+const CONTROLS=new Set(['camera-toggle','stage-play','play','restart','seek','quality','reset-view','coach-skeleton-toggle','voice-toggle','voice-output','voice-stop','media-start','coach-hello','audio-retry','local-ai-retry','local-ai-redownload','guidance-toggle','ai-context-window','render-fps','response-seconds','auto-workload','camera-fps','analysis-fps','fullscreen-toggle']);
 export function trackActivityControls({doc=document,log}){
  const handle=event=>{const el=event.target?.closest?.('button,input,select');if(!el||el.disabled)return;
   if(event.type==='click'&&el.tagName!=='BUTTON')return;if(event.type==='change'&&el.tagName==='BUTTON')return;

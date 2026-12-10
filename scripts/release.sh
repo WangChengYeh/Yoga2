@@ -56,7 +56,6 @@ grep -q "^# fail 0" "$OUT/unit-tests.txt"
 
 step "4. Web build"
 npm run build >/dev/null
-git checkout -q public/models/student-v1.glb 2>/dev/null || true
 
 awk "/^## v$VERSION/{f=1;next} /^## v/{f=0} f" CHANGELOG.md > "$NOTES"
 printf '\n### 檔案與檢查（陸續補上）\n- 單元測試：%s\n' "$(tr '\n' ' ' < "$OUT/unit-tests.txt")" >> "$NOTES"

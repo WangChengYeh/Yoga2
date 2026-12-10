@@ -33,10 +33,10 @@ test('local capture failure is retryable, duplicate clicks share one operation, 
 test('popup blocked online report does not prevent local download',async()=>{
  const h=harness({endpoint:'https://reports.example',popupBlocked:true});try{await h.click('report-problem');assert.match(h.node('report-status').textContent,/阻擋/);await h.click('report-download');assert.equal(h.created.length,1);}finally{h.panel.dispose();}
 });
-test('download reuses exact pending online report and remains available after service error',async()=>{
+test('download takes its own full capture (the online report has no camera image) and works after a service error',async()=>{
  const h=harness({endpoint:'https://reports.example'});try{
   await h.click('report-problem');const reportId=h.captures[0].id;await h.events.message({source:h.popup,origin:'https://reports.example',data:{id:reportId,type:'yoga-report-error',message:'not configured'}});
-  await h.click('report-download');assert.equal(h.captures.length,1);assert.match(h.node('report-local-link').download,new RegExp(reportId));assert.equal(h.node('report-download').textContent,'下載同份回報');
+  assert.equal(h.captures[0].options.camera,false);await h.click('report-download');assert.equal(h.captures.length,2);assert.doesNotMatch(h.node('report-local-link').download,new RegExp(reportId));
  }finally{h.panel.dispose();}
 });
 test('compact download never adopts an image capture already pending for online report',async()=>{
@@ -70,4 +70,13 @@ test('scene clone hides report progress and closes menus without hiding normal c
 });
 test('compact capture includes memory diagnostics in ZIP without camera or GPU access',async()=>{
  let read=0;const result=await captureReport({id,images:false,memory:()=>{read++;return {schema:1,samples:[{timeMs:123}]};},stage:{getBoundingClientRect:()=>({width:844,height:390})},human:{get snapshot(){throw Error('no images');}},render:()=>{throw Error('no render');},screenshot:()=>{throw Error('no screenshot');},diagnostics:()=>({}),doc:{body:{classList:{contains:()=>false}}},win:{screen:{},location:{},navigator:{}}});assert.equal(read,1);assert.match(await result.files.at(-1).blob.text(),/memory-diagnostics.json/);assert.doesNotMatch(await result.files.at(-1).blob.text(),/camera.png/);
+});
+test('online report (camera:false) never reads the camera frame or video and hides them in the screenshot',async()=>{
+ const video={style:{setProperty(k,v,p){this[k]=v;this.priority=p;}}},overlay={style:{setProperty(k,v){this[k]=v;}}};
+ const canvas={width:500,height:400,toBlob:fn=>fn(new Blob(['png']))};
+ const result=await captureReport({id,camera:false,stage:{getBoundingClientRect:()=>({width:500,height:400})},human:{get snapshot(){throw Error('must not read the camera');}},render:()=>null,diagnostics:()=>({}),doc:{getElementById:id=>{if(id==='camera-video')throw Error('must not read the video');return null;},createElement:()=>({}),body:{classList:{contains:()=>false}}},win:{screen:{},innerWidth:500,innerHeight:400,location:{},navigator:{}},screenshot:async(stage,options)=>{
+  options.onclone({querySelector:selector=>({'#camera-video':video,'#camera-overlay':overlay}[selector]||null)});return canvas;}});
+ assert.equal(video.style.visibility,'hidden');assert.equal(video.style.priority,'important');assert.equal(overlay.style.visibility,'hidden');
+ assert.equal(result.diagnostics.cameraSource,'omitted');assert.equal(result.diagnostics.missingCamera,true);
+ assert.doesNotMatch(await result.files.at(-1).blob.text(),/camera.png/);
 });

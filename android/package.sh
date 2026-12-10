@@ -23,7 +23,7 @@ fi
 VERSION=$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' package.json | head -1)
 export JAVA_HOME=${YOGA2_JAVA_HOME:-/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home}; export PATH="$JAVA_HOME/bin:$PATH"
 export ANDROID_HOME=${ANDROID_HOME:-$HOME/Library/Android/sdk}
-npm run build >/dev/null; git checkout -q public/models/student-v1.glb 2>/dev/null || true
+npm run build >/dev/null
 WEB=android/app/src/main/assets/web
 rm -rf "$WEB"; mkdir -p "$WEB"
 cp -R dist/. "$WEB/"

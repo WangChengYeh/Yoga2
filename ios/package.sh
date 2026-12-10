@@ -11,7 +11,6 @@ cd "$(dirname "$0")/.."
 SDK=iphonesimulator; TEAM=; INSTALL=1
 while [ $# -gt 0 ]; do case "$1" in --device) SDK=iphoneos ;; --team) shift; TEAM=$1 ;; --no-install) INSTALL= ;; esac; shift; done
 npm run build >/dev/null
-git checkout -q public/models/student-v1.glb 2>/dev/null || true
 if [ $SDK = iphonesimulator ]; then DEST='generic/platform=iOS Simulator'; SIGN=CODE_SIGNING_ALLOWED=NO; else DEST='generic/platform=iOS'; SIGN="-allowProvisioningUpdates ${TEAM:+DEVELOPMENT_TEAM=$TEAM}"; fi
 xcodebuild -quiet -project ios/Yoga2.xcodeproj -scheme Yoga2 -configuration Release -destination "$DEST" -derivedDataPath ios/build build $SIGN MARKETING_VERSION=$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' package.json | head -1) CURRENT_PROJECT_VERSION=$(date +%Y%m%d%H%M)
 APP=ios/build/Build/Products/Release-$SDK/Yoga2.app

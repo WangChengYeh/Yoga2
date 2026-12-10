@@ -22,6 +22,6 @@ test('course phase transitions and voice events share ordered timestamps and fin
 test('controls record selected lesson/speed/checkbox only, never text input',()=>{
  const handlers={},doc={addEventListener:(t,f)=>handlers[t]=f,removeEventListener:t=>delete handlers[t]},h=harness();const dispose=trackActivityControls({doc,log:h.log});
  const fire=(type,el)=>handlers[type]({type,target:{closest:()=>el}});
- fire('click',{tagName:'BUTTON',dataset:{lessonIndex:'2'}});fire('click',{tagName:'BUTTON',dataset:{speed:'0.5'}});fire('change',{tagName:'INPUT',id:'ai-skeleton-toggle',type:'checkbox',checked:false});fire('change',{tagName:'INPUT',id:'voice-question',value:'secret'});
- assert.deepEqual(h.log.diagnostics.events.map(e=>[e.control,e.value]),[['lesson','2'],['speed','0.5'],['ai-skeleton-toggle','false']]);dispose();assert.equal(Object.keys(handlers).length,0);
+ fire('click',{tagName:'BUTTON',dataset:{lessonIndex:'2'}});fire('click',{tagName:'BUTTON',dataset:{speed:'0.5'}});fire('change',{tagName:'INPUT',id:'coach-skeleton-toggle',type:'checkbox',checked:false});fire('change',{tagName:'INPUT',id:'voice-question',value:'secret'});
+ assert.deepEqual(h.log.diagnostics.events.map(e=>[e.control,e.value]),[['lesson','2'],['speed','0.5'],['coach-skeleton-toggle','false']]);dispose();assert.equal(Object.keys(handlers).length,0);
 });
