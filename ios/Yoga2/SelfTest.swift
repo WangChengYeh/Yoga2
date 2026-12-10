@@ -62,6 +62,8 @@ final class SelfTest {
         record("AI control flags", flags?["control"] as? Bool == true && flags?["app"] as? String == "ios", flags ?? [:])
         let shim = await js("return window.webkitSpeechRecognition && window.webkitSpeechRecognition.name") as? String
         record("speech recognition comes from iOS", shim == "AppSpeechRecognition", shim ?? "missing")
+        let bridge = await js("return {bridge: typeof window.__yoga2NativeLLM, post: typeof window.Yoga2LLMNative, receive: typeof window.__yoga2LLM}") as? [String: Any]
+        record("AI runs natively in the app (LiteRT-LM)", bridge?["bridge"] as? String == "object", bridge ?? [:])
         let scene = await wait("return document.getElementById('loading').hidden ? document.getElementById('lesson-title').textContent : null", seconds: 90)
         let loadingDetail = scene == nil ? await js("return document.getElementById('loading-detail').textContent") : nil
         record("3D scene ready", scene != nil, scene ?? loadingDetail ?? "timeout")

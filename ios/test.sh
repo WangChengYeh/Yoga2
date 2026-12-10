@@ -12,6 +12,9 @@ xcrun simctl bootstatus "$UDID" -b >/dev/null
 xcrun simctl install "$UDID" "$APP"
 DATA=$(xcrun simctl get_app_container "$UDID" io.github.wangchengyeh.yoga2 data)/Documents
 rm -f "$DATA"/self-test*
+# The native AI reads its model from the app's models folder (Files → Yoga2 → models): link it there.
+MODEL=.cache/models/gemma-4-E2B-it.litertlm
+if [ -f "$MODEL" ]; then mkdir -p "$DATA/models"; [ -f "$DATA/models/$(basename "$MODEL")" ] || ln "$MODEL" "$DATA/models/" 2>/dev/null || cp "$MODEL" "$DATA/models/"; fi
 xcrun simctl terminate "$UDID" io.github.wangchengyeh.yoga2 2>/dev/null || true
 xcrun simctl launch "$UDID" io.github.wangchengyeh.yoga2 --self-test self-test.json >/dev/null
 echo "Running on $NAME ($UDID)"

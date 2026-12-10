@@ -12,17 +12,31 @@
   downloads once into the browser's Cache API. A load failure is remembered
   (`localStorage yoga2.llm.webFailed`) so it is not downloaded again
   (`GEMMA_FAILED_BEFORE`).
-- **Apps** (being ported, web first): the AI runs in native code (LiteRT-LM) and
-  gives the page `window.__yoga2NativeLLM` (contract at the top of
-  `src/native-llm.js`). Order: **Gemma 4 on the NPU** (only with the NPU file made
-  for this chip, e.g. Tensor G5/G6), **then Gemma 4 on the CPU**. On the CPU the
-  fixed part of the command prompt is read once and kept.
+- **Apps**: the AI runs in native code (LiteRT-LM) and gives the page
+  `window.__yoga2NativeLLM` (contract at the top of `src/native-llm.js`). The app's probe
+  says which backends it runs (`backends`); the order is the file's in `llm-models.json`:
+  - Android (no `backends` in its probe: NPU and CPU): **Gemma 4 on the NPU** (only with the
+    NPU file made for this chip, e.g. Tensor G5/G6), **then on the CPU**. On the CPU the
+    fixed part of the command prompt is read once and kept.
+  - Mac and iPhone (`backends: gpu, cpu`): **Gemma 4 on the GPU (Metal), then the CPU**,
+    one shared file `mac/Yoga2/NativeLLM.swift` with LiteRT-LM's Swift API.
+    `scripts/litertlm-apple.sh` downloads Google's prebuilt library (v0.20.1, checksum
+    checked) into `.cache/litertlm/`; `mac/build.sh` puts the Mac library in
+    `Contents/Frameworks`, the iPhone app links it from the local package `ios/LiteRTLM`.
+    The Swift API has no raw-text session: the page's messages go in as a conversation
+    with the model file's own chat template. The model is kept out of iCloud backup.
   - The app installs without the model, then downloads it on first use, after
     asking (2.6 GB, Wi-Fi advised). A `.litertlm` put by hand in
     `Android/data/<package>/files/models/` (adb push) is used first.
-  - Android is done (`NativeLLM.kt`, `llm-shim.js`; verified on a Pixel 4).
-    Mac, iPhone and Windows carry **no model** either: until their native port they run
-    the web path above inside their web view (WebGPU), which downloads Gemma 4 on first use.
+  - Android is done (`NativeLLM.kt`, `llm-shim.js`; verified on a Pixel 4). Mac is done
+    (Apple M-series: load about 3 s, a sentence 1–2 s, a command 0.2–0.3 s). iPhone runs
+    the same code (built and checked in the simulator; on a real iPhone not yet).
+    Windows (`windows/Yoga2/NativeLLM.cs`) calls Google's LiteRT-LM C library
+    (`litert-lm.dll` from `litert_lm_c_api` 1.1.0, v0.20.1; `windows/package.sh` and `windows/package.ps1` download it,
+    checksum checked) through P/Invoke, GPU then CPU; GitHub Actions runs it on the CPU with
+    the model put in the models folder (no GPU there).
+  - A load that kills the app is remembered (a marker written before loading) and that
+    file and backend are not tried again until the app is updated.
 - **Only the model is downloaded after install.** Everything else (page, 3D, pose model,
   LiteRT-LM library and its WebAssembly, `dist/vendor/litert-lm`) is inside the app.
 - **A model file put in by hand is used first**, read in place, never downloaded:
@@ -30,9 +44,9 @@
   | App | Folder | File |
   |---|---|---|
   | Android | `Android/data/io.github.wangchengyeh.yoga2/files/models/` (adb push) | `gemma-4-E2B-it.litertlm` (or a chip's NPU file) |
-  | Mac | `~/Library/Containers/io.github.wangchengyeh.yoga2.mac/Data/Library/Application Support/models/` | `gemma-4-E2B-it-web.litertlm` |
-  | Windows | `%LOCALAPPDATA%\Yoga2\models\` | `gemma-4-E2B-it-web.litertlm` |
-  | iPhone | Files app → Yoga2 → `models` | `gemma-4-E2B-it-web.litertlm` |
+  | Mac | `~/Library/Containers/io.github.wangchengyeh.yoga2.mac/Data/Library/Application Support/models/` | `gemma-4-E2B-it.litertlm` |
+  | Windows | `%LOCALAPPDATA%\Yoga2\models\` | `gemma-4-E2B-it.litertlm` |
+  | iPhone | Files app → Yoga2 → `models` | `gemma-4-E2B-it.litertlm` |
 
   The app lists the folder for the page (`window.__yoga2LocalModels`) and serves the file at
   `./local-models/<name>`; `webCandidates()` in `src/llm-choice.js` puts it before the download.
@@ -57,9 +71,9 @@ All three apps behave the same:
 | | Mac | Android | Windows |
 |---|---|---|---|
 | Code | `mac/` (Swift, WKWebView) | `android/` (Java + Kotlin, WebView) | `windows/` (C#, WebView2) |
-| AI | Gemma 4 E2B, web path (WebGPU), downloaded on first use | Gemma 4 E2B, native, downloaded on first use | Gemma 4 E2B, web path (WebGPU), downloaded on first use |
+| AI | Gemma 4 E2B, native (Metal GPU), downloaded on first use | Gemma 4 E2B, native, downloaded on first use | Gemma 4 E2B, native (LiteRT-LM C library), downloaded on first use |
 | Page served from | `http://127.0.0.1:47123` (in-app server) | `https://appassets.androidplatform.net` | `https://app.yoga2.local` |
-| Build | `mac/package.sh` | `android/package.sh` | GitHub Actions `windows.yml` (`windows/package.ps1`) |
+| Build | `mac/package.sh` | `android/package.sh` | `windows/package.sh` on a Mac (.NET 8 SDK; MSIX by `windows/msix_pack.py`), or GitHub Actions `windows.yml` (`windows/package.ps1`) |
 | Output | `.zip` 81 MB (app 177 MB, 123 MB of it LiteRT-LM) | `.aab` 55 MB (Play), `.apk` 109 MB | `.zip` and `.msix`, no model inside |
 | Self-test | `mac/test.sh --packed` | `android/test.sh` (phone or emulator) | in the GitHub build (`--self-test`) |
 | Minimum system | macOS 14 | Android 12 | Windows 10 2004 (x64) |
@@ -83,6 +97,20 @@ Each self-test runs inside the app's own web view and writes a JSON report.
 The Android emulator and GitHub's Windows machines have no GPU that can run the
 AI, so there the test checks the "AI cannot run here" path. The AI itself on
 Android and Windows needs a real phone or PC.
+
+### Windows on a Mac
+
+`windows/package.sh` builds the same zip and MSIX on a Mac: .NET 8 builds the Windows app
+(`EnableWindowsTargeting`), and since makeappx only runs on Windows, `windows/msix_pack.py`
+packs the MSIX the way makeappx does and checks every block against AppxBlockMap.xml
+(`--verify`). The GitHub build also packs the same folder with `msix_pack.py` and has
+makeappx unpack it, so the two stay the same. Install the SDK once:
+`curl -sSL https://dot.net/v1/dotnet-install.sh | bash -s -- --channel 8.0` (goes to `~/.dotnet`).
+
+The self-test needs Windows. Under Wine (Gcenx `wine-devel` 11.23 on macOS 27; the stable
+11.0 hangs at start) with Microsoft's WebView2 runtime, the app opens its page and passes
+the page, AI-flags and speech checks, then stops at the 3D scene (WebGL), so the AI is not
+reached there.
 
 ### Measuring a phone (Android)
 

@@ -46,6 +46,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
     var window: NSWindow!
     var webView: WKWebView!
     let speech = SpeechBridge()
+    let llm = NativeLLM(folder: localModelFolder)
     var server: LocalServer?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -60,12 +61,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
         content.addUserScript(WKUserScript(source: flags + localModelsScript(), injectionTime: .atDocumentStart, forMainFrameOnly: true))
         content.addUserScript(WKUserScript(source: SpeechBridge.pageScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         content.add(speech, name: SpeechBridge.handlerName)
+        // The AI runs natively (LiteRT-LM on the GPU) behind window.__yoga2NativeLLM.
+        content.addUserScript(WKUserScript(source: NativeLLM.pageScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        content.add(llm, name: NativeLLM.handlerName)
+        NativeLLM.neverDownload = selfTestOutput != nil
 
         webView = WKWebView(frame: .zero, configuration: config)
         webView.uiDelegate = self
         webView.navigationDelegate = self
         webView.allowsBackForwardNavigationGestures = false
         speech.webView = webView
+        llm.webView = webView
 
         window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1280, height: 820),
                           styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
@@ -76,6 +82,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
         window.collectionBehavior.insert(.fullScreenPrimary)
         window.center()
         window.makeKeyAndOrderFront(nil)
+        // The page starts the 3D scene only while it is visible (document.hidden): in a self-test
+        // the window floats above other apps' windows, so another app cannot cover it and stall it.
+        if selfTestOutput != nil { window.level = .floating }
         // Standard mode: the app opens in full screen (the page opens in its fullscreen view too).
         if selfTestOutput == nil { window.toggleFullScreen(nil) }
         buildMenu()
@@ -96,6 +105,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
             // ("every file from inside the app"); WebKit content rules hung the page here.
             // Starts like a fresh install: the app clears its own page storage (a remembered AI
             // failure would skip the AI), so the test script never touches the app's container.
+            NativeLLM.forgetFailures()
             let store = WKWebsiteDataStore.default()
             store.removeData(ofTypes: WKWebsiteDataStore.allWebsiteDataTypes(), modifiedSince: .distantPast) {
                 self.webView.load(URLRequest(url: siteURL)); SelfTest(webView: self.webView, output: selfTestReport(output)).start()

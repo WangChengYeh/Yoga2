@@ -10,9 +10,9 @@ using Microsoft.Web.WebView2.WinForms;
 
 namespace Yoga2;
 
-/// Yoga2 for Windows: the page, 3D coach, pose model and AI model all come from
-/// the app folder (web\), served by WebView2 on the secure origin
-/// https://app.yoga2.local. Full screen, camera and voice on, every sentence to the AI.
+/// Yoga2 for Windows: the page, 3D coach and pose model come from the app folder (web\),
+/// served by WebView2 on the secure origin https://app.yoga2.local; the AI runs natively
+/// (NativeLLM.cs). Full screen, camera and voice on, every sentence to the AI.
 /// Self-test: Yoga2.exe --self-test report.json
 public sealed class MainForm : Form
 {
@@ -20,6 +20,9 @@ public sealed class MainForm : Form
     readonly WebView2 web = new() { Dock = DockStyle.Fill };
     readonly string[] args;
     SpeechBridge? speech;
+    NativeLLM? llm;
+    /// Model files: put there by hand, or downloaded by the native AI (NativeLLM.cs).
+    public static readonly string ModelFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Yoga2", "models");
 
     public MainForm(string[] args)
     {
@@ -51,7 +54,7 @@ public sealed class MainForm : Form
         core.SetVirtualHostNameToFolderMapping(Host, root, CoreWebView2HostResourceAccessKind.Allow);
         // A model file put in %LOCALAPPDATA%\Yoga2\models by hand is used before any download:
         // the page gets the list (window.__yoga2LocalModels) and reads it from /local-models/<name>.
-        string models = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Yoga2", "models");
+        string models = ModelFolder;
         Directory.CreateDirectory(models);
         core.AddWebResourceRequestedFilter($"https://{Host}/local-models/*", CoreWebView2WebResourceContext.All);
         core.WebResourceRequested += (_, e) =>
@@ -76,10 +79,19 @@ public sealed class MainForm : Form
         core.NavigationStarting += (_, e) => { if (new Uri(e.Uri).Host != Host) { e.Cancel = true; OpenOutside(e.Uri); } };
 
         speech = new SpeechBridge(core, this);
-        core.WebMessageReceived += (_, e) => speech.Receive(e.TryGetWebMessageAsString());
+        // The AI runs natively (LiteRT-LM, litert-lm.dll) behind window.__yoga2NativeLLM; its
+        // messages start with "llm:", the rest are speech recognition.
+        llm = new NativeLLM(core, this, models);
+        int test = Array.IndexOf(args, "--self-test");
+        if (test >= 0) { llm.NeverDownload = true; llm.ForgetFailures(); }
+        core.WebMessageReceived += (_, e) =>
+        {
+            string message = e.TryGetWebMessageAsString();
+            if (message.StartsWith("llm:")) llm.Receive(message[4..]); else speech.Receive(message);
+        };
         string flags = "window.__yoga2AIControl=true;window.__yoga2App='windows';" +
                        "window.Yoga2SpeechNative={post:s=>window.chrome.webview.postMessage(s)};";
-        await core.AddScriptToExecuteOnDocumentCreatedAsync(flags + $"window.__yoga2LocalModels={localModels};" + EmbeddedText("speech-shim.js"));
+        await core.AddScriptToExecuteOnDocumentCreatedAsync(flags + $"window.__yoga2LocalModels={localModels};" + EmbeddedText("speech-shim.js") + NativeLLM.PageScript(EmbeddedText("llm-shim.js")));
 
         int i = Array.IndexOf(args, "--self-test");
         if (i >= 0 && i + 1 < args.Length) _ = new SelfTest(core, args[i + 1], this).RunAsync();

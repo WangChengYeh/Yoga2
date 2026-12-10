@@ -26,6 +26,21 @@ test('a phone with a Tensor G5: the NPU file first, then the CPU', () => {
   assert.equal(list[0].file, G5);
 });
 
+test('the Mac and iPhone apps (backends gpu, cpu): Gemma 4 on the GPU, then the CPU; never an NPU file', () => {
+  const apple = { soc: '', ramMB: 6000, backends: ['gpu', 'cpu'] };
+  assert.deepEqual(pairs(nativeCandidates(manifest, apple)), ['gemma-4-e2b:gpu', 'gemma-4-e2b:cpu']);
+  assert.deepEqual(pairs(nativeCandidates(manifest, { ...apple, failed: [`${GEMMA}|gpu`] })), ['gemma-4-e2b:cpu']);
+});
+
+test('a web model file in the app folder is not tried as a native model', () => {
+  const web = manifest.web[0].file;
+  assert.ok(!nativeCandidates(manifest, { ramMB: 8000, present: [web], backends: ['gpu', 'cpu'] }).some(c => c.file === web));
+});
+
+test('an app that does not list its backends (Android) never gets the GPU', () => {
+  assert.ok(!nativeCandidates(manifest, { soc: 'Tensor G5', ramMB: 12000 }).some(c => c.backend === 'gpu'));
+});
+
 test('no Gemma 4 possible means no AI: too little memory, no space, or it failed', () => {
   assert.deepEqual(nativeCandidates(manifest, { ramMB: 4000 }), []);
   assert.deepEqual(nativeCandidates(manifest, { ramMB: 8000, freeBytes: 2e9 }), []);

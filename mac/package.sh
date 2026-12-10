@@ -1,6 +1,7 @@
 #!/bin/sh
 # Packs the Mac app: the web files inside Yoga2.app, then zips it for a GitHub Release.
-# No AI model inside: the app downloads Gemma 4 E2B (2 GB) after install, on first use.
+# The AI runs natively (LiteRT-LM, NativeLLM.swift); no model inside: the app downloads
+# Gemma 4 E2B (2.6 GB) on first use, with the person's OK.
 #   mac/package.sh
 # Output: mac/build/Yoga2.app and mac/build/Yoga2-<version>-mac.zip
 set -e

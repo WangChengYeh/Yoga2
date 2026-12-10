@@ -31,6 +31,9 @@ struct PracticeView: UIViewRepresentable {
         controller.addUserScript(WKUserScript(source: flags + LocalServer.localModelsScript(in: localModelFolder), injectionTime: .atDocumentStart, forMainFrameOnly: true))
         controller.addUserScript(WKUserScript(source: SpeechBridge.pageScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         controller.add(context.coordinator.speech, name: SpeechBridge.handlerName)
+        // The AI runs natively (LiteRT-LM on the GPU) behind window.__yoga2NativeLLM.
+        controller.addUserScript(WKUserScript(source: NativeLLM.pageScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        controller.add(context.coordinator.llm, name: NativeLLM.handlerName)
 
         let webView = WKWebView(frame: .zero, configuration: configuration)
         webView.uiDelegate = context.coordinator
@@ -39,6 +42,7 @@ struct PracticeView: UIViewRepresentable {
         webView.scrollView.contentInsetAdjustmentBehavior = .automatic
         if #available(iOS 16.4, *) { webView.isInspectable = true }
         context.coordinator.speech.webView = webView
+        context.coordinator.llm.webView = webView
         Coordinator.configureAudio()
         let coordinator = context.coordinator
         if let web = packedWeb {
@@ -56,11 +60,13 @@ struct PracticeView: UIViewRepresentable {
 
     final class Coordinator: NSObject, WKUIDelegate, WKNavigationDelegate {
         let speech = SpeechBridge()
+        let llm = NativeLLM(folder: localModelFolder)
         var server: LocalServer?
 
         func open(_ webView: WKWebView) {
             webView.load(URLRequest(url: practiceURL))
             if let name = selfTestName {
+                NativeLLM.neverDownload = true; NativeLLM.forgetFailures() // starts like a fresh install
                 let folder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
                 SelfTest(webView: webView, output: folder.appendingPathComponent(name)).start()
             }

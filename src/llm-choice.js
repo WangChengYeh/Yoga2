@@ -10,8 +10,11 @@
 //   present    file names already in the model folder
 //   failed     'file|backend' pairs that failed (or crashed the app) on this app version
 //   remembered {file, backend} that worked last time on this app version
-export function nativeCandidates(manifest, { soc = '', ramMB = 0, freeBytes = Infinity, present = [], failed = [], remembered = null } = {}) {
-  const have = new Set(present), bad = new Set(failed), known = new Set(), list = [];
+// backends: what this app can run, from its probe (the Mac and iPhone apps: gpu, cpu). An app that
+// does not say (the Android app) runs the NPU and the CPU, never the GPU.
+export function nativeCandidates(manifest, { soc = '', ramMB = 0, freeBytes = Infinity, present = [], failed = [], remembered = null, backends = ['npu', 'cpu'] } = {}) {
+  // The web files (for LiteRT-LM.js) are known too: one put in the same folder is not a native model.
+  const have = new Set(present), bad = new Set(failed), can = new Set(backends), known = new Set((manifest.web || []).map(e => e.file)), list = [];
   for (const model of manifest.native || []) {
     for (const file of model.files || []) known.add(file.file);
     if (ramMB && ramMB < (model.minRamMB || 0)) continue;
@@ -21,14 +24,14 @@ export function nativeCandidates(manifest, { soc = '', ramMB = 0, freeBytes = In
       // A file that is not here must be downloaded: skip it when it cannot fit (10% spare).
       if (!here && freeBytes < file.bytes * 1.1) continue;
       for (const backend of file.backends || []) {
-        if (bad.has(`${file.file}|${backend}`)) continue;
+        if (!can.has(backend) || bad.has(`${file.file}|${backend}`)) continue;
         list.push({ model: model.id, label: model.label, template: model.template, file: file.file, url: file.url, bytes: file.bytes, sha256: file.sha256, backend, present: here });
       }
     }
   }
   // Unknown .litertlm files put in the folder by hand: run with the file's own chat template.
   const own = [...have].filter(name => name.endsWith('.litertlm') && !known.has(name)).sort()
-    .flatMap(name => ['cpu'].filter(backend => !bad.has(`${name}|${backend}`))
+    .flatMap(name => ['cpu'].filter(backend => can.has(backend) && !bad.has(`${name}|${backend}`))
       .map(backend => ({ model: name.replace(/\.litertlm$/, ''), label: name.replace(/\.litertlm$/, ''), template: null, file: name, url: null, bytes: null, sha256: null, backend, present: true })));
   const ordered = [...own, ...list.filter(c => c.present), ...list.filter(c => !c.present)];
   const last = remembered && ordered.findIndex(c => c.file === remembered.file && c.backend === remembered.backend);

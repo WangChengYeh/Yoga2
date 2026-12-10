@@ -1,6 +1,6 @@
 #!/bin/sh
-# Packs the iPhone app: the web files inside Yoga2.app (web/). No AI model inside: the app
-# downloads Gemma 4 E2B after install, on first use, where WebGPU allows it.
+# Packs the iPhone app: the web files inside Yoga2.app (web/). The AI runs natively (LiteRT-LM,
+# NativeLLM.swift); no model inside: the app downloads Gemma 4 E2B (2.6 GB) on first use, with the person's OK.
 #   ios/package.sh [--device [--team TEAMID] [--no-install]]
 # Simulator build by default; --device builds for a real iPhone, signed with the Xcode team
 # (TEAMID, e.g. a free Personal Team), and installs it on the iPhone plugged in by USB.
@@ -11,6 +11,7 @@ cd "$(dirname "$0")/.."
 SDK=iphonesimulator; TEAM=; INSTALL=1
 while [ $# -gt 0 ]; do case "$1" in --device) SDK=iphoneos ;; --team) shift; TEAM=$1 ;; --no-install) INSTALL= ;; esac; shift; done
 npm run build >/dev/null
+scripts/litertlm-apple.sh >/dev/null # native AI: LiteRT-LM into the local package ios/LiteRTLM
 if [ $SDK = iphonesimulator ]; then DEST='generic/platform=iOS Simulator'; SIGN=CODE_SIGNING_ALLOWED=NO; else DEST='generic/platform=iOS'; SIGN="-allowProvisioningUpdates ${TEAM:+DEVELOPMENT_TEAM=$TEAM}"; fi
 xcodebuild -quiet -project ios/Yoga2.xcodeproj -scheme Yoga2 -configuration Release -destination "$DEST" -derivedDataPath ios/build build $SIGN MARKETING_VERSION=$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' package.json | head -1) CURRENT_PROJECT_VERSION=$(date +%Y%m%d%H%M)
 APP=ios/build/Build/Products/Release-$SDK/Yoga2.app
