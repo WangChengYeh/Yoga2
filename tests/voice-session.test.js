@@ -270,3 +270,14 @@ test('a half-heard word that turns out to be noise: the cut sentence is said aga
   r.result('我',.9,false);assert.equal(h.session.utterance,null);
   r.result('嗯嗯嗯');assert.equal(h.texts.length,0);assert.equal(h.utterances.at(-1).text,'雙手慢慢向上伸展，肩膀放鬆。');assert.equal(h.utterances.length,2);h.session.stop();
 });
+
+test('while the AI answers, talking again waits for that answer; a fixed command still cuts in',async()=>{
+ const spoken=[],asked=[];const resolvers=[];
+ const session=new VoiceSession({Recognition:class{start(){}abort(){}},onText:t=>{asked.push(t);return new Promise(r=>resolvers.push(r));},holdWhileThinking:t=>t!=='暫停',Utterance:class{constructor(text){this.text=text;}},synthesis:{cancel(){},speak:u=>spoken.push(u),getVoices:()=>[]}});
+ session.acceptText('聽得到我聲音嗎');assert.equal(session.thinking,true);
+ session.acceptText('聽得到嗎');assert.deepEqual(asked,['聽得到我聲音嗎'],'the repeat does not restart the AI');
+ resolvers[0]('聽得到喔');await Promise.resolve();await Promise.resolve();assert.equal(spoken.at(-1).text,'聽得到喔');
+ spoken.at(-1).onend?.();
+ session.acceptText('今天天氣');session.acceptText('暫停');assert.deepEqual(asked,['聽得到我聲音嗎','今天天氣','暫停'],'a fixed command cuts in');
+ session.stop();
+});

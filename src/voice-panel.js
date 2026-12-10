@@ -4,7 +4,7 @@ import { HintSpeechRouter, hintSpeechPreferences } from './hint-speech.js?v=0.14
 import { LocalCoachAI, clearWebFailures } from './local-ai.js?v=0.14.3';
 import { CourseNarrator } from './guidance.js?v=0.14.3';
 import { VoiceSession } from './voice-session.js?v=0.14.3';
-import { respondToUtterance } from './voice-intents.js?v=0.14.3';
+import { respondToUtterance, classifyUtterance } from './voice-intents.js?v=0.14.3';
 import { classifyControl, runControl, isYes } from './voice-controls.js?v=0.14.3';
 import { parseMovement, describeTool } from './coach-tools.js?v=0.14.3';
 import { createMouthMotion, mouthAmount } from './mouth.js?v=0.14.3';
@@ -14,7 +14,11 @@ export function aiControlMode(source=globalThis){
   if(source.__yoga2AIControl===true)return true;
   try{return new URLSearchParams(source.location?.search||'').get('voice')==='ai';}catch{return false;}
 }
-export function setupVoicePanel({ getState, dispatch, getPose, getHint=()=>null,getBudget=()=>({optionalLLM:true,cooldownScale:1}),publishHint=()=>false, getContext=()=>null, scheduler=null, onGPUCompletion=()=>{}, responseDeadlineMs=8000, onMemoryEvent=()=>{}, createAI=options=>new LocalCoachAI(options), onMediaState=()=>{},onRuntime=()=>{}, play=null }) {
+// A command slower than this marks a slow device: fixed phrases then answer first (the reply limit itself is 30 s).
+const SLOW_COMMAND_MS=8000;
+// Said when the AI found no command and its answer did not come in time (it used to say just 「好。」).
+export const AI_TOO_SLOW='我想得太久，沒來得及回答，請再說一次。';
+export function setupVoicePanel({ getState, dispatch, getPose, getHint=()=>null,getBudget=()=>({optionalLLM:true,cooldownScale:1}),publishHint=()=>false, getContext=()=>null, scheduler=null, onGPUCompletion=()=>{}, responseDeadlineMs=30000, onMemoryEvent=()=>{}, createAI=options=>new LocalCoachAI(options), onMediaState=()=>{},onRuntime=()=>{}, play=null }) {
   const $=(id)=>document.getElementById(id);
   const preference=contextPreference();for(const option of $('ai-context-window').options||[])if(Number(option.value)===DEFAULT_CONTEXT_WINDOW)option.textContent+=' · 預設';$('ai-context-window').value=String(preference.value);
   $('ai-context-status').textContent=`已選擇 ${contextLabel(preference.value)}，等待載入。`;
@@ -59,6 +63,8 @@ export function setupVoicePanel({ getState, dispatch, getPose, getHint=()=>null,
     if(resume&&!document.hidden&&getState().ready)conversationDispatch({type:'play'});
   }
   const session=new VoiceSession({
+    // While the AI answers, only a fixed command (暫停, 慢一點, 下一個動作…) cuts in; other talk waits.
+    holdWhileThinking:text=>!classifyControl(text)&&['unknown','hello'].includes(classifyUtterance(text)),
     Recognition,refreshRecognitionAfterSpeech:true,Utterance:window.SpeechSynthesisUtterance,synthesis:window.speechSynthesis,
     // Android speaks through the app's own TextToSpeech (tts-shim.js), which needs no tap on the page:
     // waiting for one left the coach silent after the app was opened again.
@@ -111,10 +117,10 @@ export function setupVoicePanel({ getState, dispatch, getPose, getHint=()=>null,
           if(slowAI){const ruled=runRules(text);if(ruled.done)return ruled.reply;}
           const asked=performance.now();
           return ai.command(text).then(phrase=>{
-            if(performance.now()-asked>responseDeadlineMs&&!slowAI){slowAI=true;onRuntime('voice-ai-command',{phase:'slow-device',code:String(Math.round(performance.now()-asked))});}
+            if(performance.now()-asked>SLOW_COMMAND_MS&&!slowAI){slowAI=true;onRuntime('voice-ai-command',{phase:'slow-device',code:String(Math.round(performance.now()-asked))});}
             const run=phrase?runPhrase(phrase):null;
             if(run?.done){$('voice-transcript').textContent=`${text} → ${phrase}`;$('voice-transcript').dataset.source='ai';onRuntime('voice-ai-command',{phase:'run',code:phrase});return run.reply;}
-            return ai.ask(text,getState(),currentContext(),currentContext).then(reply=>reply||run?.reply||'好。');
+            return ai.ask(text,getState(),currentContext(),currentContext).then(reply=>reply||run?.reply||AI_TOO_SLOW);
           });
         }
         const suggested=aiSuggestion&&performance.now()<aiSuggestion.until?aiSuggestion.phrase:null;aiSuggestion=null;
@@ -244,7 +250,9 @@ export function setupVoicePanel({ getState, dispatch, getPose, getHint=()=>null,
   $('voice-output').addEventListener('change',()=>{if(!$('voice-output').checked){session.cancelSpeech('reply');session.cancelSpeech('welcome');}else activateAudio();onMediaState();});
   for(const button of document.querySelectorAll('[data-voice-text]'))button.addEventListener('click',()=>session.acceptText(button.dataset.voiceText));
   $('voice-form').addEventListener('submit',(event)=>{event.preventDefault();const text=$('voice-input').value.trim();if(text)session.acceptText(text);});
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden){hintSpeech.start();startAI();return;}if(document.hidden){cancelWelcome();narrator.suspend();session.stop();hintSpeech.stop();ai.disable();}});
+  // In the apps, listening that was on comes back after switching away and back (the web page asks again).
+  let listenOnReturn=false;
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden){hintSpeech.start();startAI();if(listenOnReturn&&!session.wanted)session.enable();listenOnReturn=false;return;}if(document.hidden){listenOnReturn=Boolean(window.__yoga2App&&session.wanted);cancelWelcome();narrator.suspend();session.stop();hintSpeech.stop();ai.disable();}});
   window.addEventListener('pageshow',event=>{if(event.persisted&&!document.hidden)startAI();});
   window.addEventListener('pagehide',()=>{cancelWelcome();narrator.suspend();session.stop();hintSpeech.stop();ai.disable();});
   return {
