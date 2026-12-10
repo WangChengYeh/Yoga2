@@ -18,6 +18,15 @@ export class CameraSession {
     this.fpsStatus='next-start';this.fpsSerial=0;this.waitingSince=null;this.jobAbort=null;this.phase = 'idle';this.attempts=0;this.accepted=0;this.slow=0;this.inFlightSince=null;this.lastAcceptedAt=null;this.activeAt=null;this.lastError=null; this.epoch = 0; this.stream = null; this.engine = null; this.handle = null;
   }
   emit(phase, message) { this.phase = phase; this.onState({ phase, message, preview: Boolean(this.stream) }); }
+  // Some cameras (the Mac's built-in one in WebKit) refuse a frame-rate cap: retry with a wish, then with no frame rate.
+  async openCamera() {
+    const base = { facingMode: { ideal: 'user' }, width: { ideal: 480 }, height: { ideal: 640 } };
+    const tries = [{ ...base, frameRate: { ideal: this.requestedFPS, max: this.requestedFPS } }, { ...base, frameRate: { ideal: this.requestedFPS } }, base];
+    for (let i = 0; ; i++) {
+      try { return await this.mediaDevices.getUserMedia({ audio: false, video: tries[i] }); }
+      catch (error) { if (error?.name !== 'OverconstrainedError' || i === tries.length - 1) throw error; }
+    }
+  }
   async start() {
     if (['requesting', 'loading', 'active'].includes(this.phase)) return;
     const token = ++this.epoch;this.lastError=null;this.jobAbort=new AbortController();
@@ -25,7 +34,7 @@ export class CameraSession {
       if (!this.secure) throw Object.assign(new Error(), { name: 'SecurityError' });
       if (!this.mediaDevices?.getUserMedia) throw Object.assign(new Error(), { name: 'UnsupportedError' });
       this.emit('requesting', '請在瀏覽器允許相機；不需要麥克風。');
-      const stream = await this.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'user' }, width: { ideal: 480 }, height: { ideal: 640 }, frameRate: { ideal: this.requestedFPS, max: this.requestedFPS } } });
+      const stream = await this.openCamera();
       if (token !== this.epoch) { stopTracks(stream); return; }
       this.stream = stream; this.video.srcObject = stream;this.fpsStatus='negotiated';this.onFPS(this.fpsDiagnostics);
       for (const track of stream.getVideoTracks()) track.addEventListener?.('ended', () => { if (token === this.epoch) this.stop('相機連線已中斷，請重新開啟。'); }, { once: true });

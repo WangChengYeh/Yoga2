@@ -52,7 +52,7 @@ test('cancel while permission dialog is pending: late stream is immediately stop
 });
 test('cancel while model loads closes a late detector and never restarts analysis', async () => {
   const loading = deferred(); const h = harness({ createEngine:() => loading.promise });
-  const starting = h.session.start(); await Promise.resolve(); await Promise.resolve();
+  const starting = h.session.start(); for (let i = 0; i < 4; i++) await Promise.resolve();
   assert.equal(h.session.phase,'loading'); h.session.stop(); loading.resolve(h.engine); await starting;
   assert.equal(h.stopped,1); assert.equal(h.closed,1); assert.equal(h.frames.size,0);
 });
@@ -119,4 +119,10 @@ test('stopping while video play is pending cannot register a late telemetry obse
 test('expired queued pose work resumes with a new frame instead of silently stopping the camera',async()=>{
  let calls=0;const scheduler={run:async(k,f)=>f(),acquire:async()=>{if(!calls++)throw Object.assign(new Error(),{name:'AbortError',code:'WORK_EXPIRED'});return ()=>{};}};
  const h=harness({scheduler});await h.session.start();await h.frame();assert.equal(h.session.phase,'active');assert.equal(h.session.diagnostics.dropped,1);assert.equal(h.frames.size,1);await h.frame();assert.equal(h.results.length,1);assert.equal(h.session.phase,'active');h.session.stop();
+});
+test('a camera that refuses the frame-rate cap still opens (Mac built-in camera in WebKit)', async () => {
+  const asked = []; const h = harness();
+  h.session.mediaDevices = { getUserMedia: async (c) => { asked.push(c.video.frameRate); if (c.video.frameRate) throw Object.assign(new Error(), { name: 'OverconstrainedError' }); return h.stream; } };
+  await h.session.start(); assert.equal(h.session.phase, 'active'); assert.equal(asked.length, 3); assert.equal(asked[2], undefined);
+  assert.equal(asked[0].max, asked[0].ideal); assert.equal(asked[1].max, undefined); h.session.stop();
 });

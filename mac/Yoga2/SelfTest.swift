@@ -89,6 +89,20 @@ final class SelfTest {
         // The voice list fills in a moment after the page loads: wait for it, as the Android test does.
         let speechSynthesis = await wait("if (typeof speechSynthesis === 'undefined') return 'none'; const zh = speechSynthesis.getVoices().filter(v => /zh/i.test(v.lang)).map(v => v.lang); return zh.length ? zh.slice(0, 3).join(',') : null", seconds: 15) as? String
         record("speech output (Chinese voice)", speechSynthesis.map { $0 != "none" } ?? false, speechSynthesis ?? "no Chinese voice in 15 s")
+        // A long sentence spoken while the microphone listens, as in practice: does it play to the end,
+        // and what does the microphone hear meanwhile (the coach's own voice)?
+        let longSpeech = await js("""
+            const text = '現在吸氣，雙手慢慢向上伸展，肩膀放鬆，眼睛看前方，保持呼吸平穩，再慢慢吐氣把手放下來。';
+            const heard = []; const r = new webkitSpeechRecognition(); r.lang = 'zh-TW'; r.continuous = true; r.interimResults = true;
+            r.onresult = e => { for (let i = e.resultIndex; i < e.results.length; i++) heard.push((e.results[i].isFinal ? 'F:' : 'P:') + e.results[i][0].transcript); };
+            r.start(); await new Promise(ok => setTimeout(ok, 800));
+            const u = new SpeechSynthesisUtterance(text); u.lang = 'zh-TW'; const v = speechSynthesis.getVoices().find(v => v.lang === 'zh-TW'); if (v) u.voice = v;
+            const t0 = performance.now(); let started = null, boundary = 0;
+            const end = await new Promise(ok => { u.onstart = () => started = performance.now() - t0; u.onboundary = e => boundary = e.charIndex; u.onend = () => ok('end'); u.onerror = e => ok('error ' + e.error); setTimeout(() => ok('timeout'), 30000); speechSynthesis.speak(u); });
+            r.stop();
+            return JSON.stringify({end, seconds: Math.round(performance.now() - t0) / 1000, started, lastChar: boundary, length: text.length, heard: heard.slice(-6)});
+            """) as? String
+        record("long sentence plays to the end while listening", longSpeech?.contains("\"end\":\"end\"") == true, longSpeech ?? "error")
 
         // The system's own AI (Apple Intelligence): used first when it is there; only reported, since many devices have none.
         let system = SystemLLM.status()
