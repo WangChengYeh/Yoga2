@@ -15,10 +15,17 @@ test('lowered arms, bent elbows or leaning the wrong way lower the match number'
  assert.ok(score(8,{elbowBend:1}).match<good);
  assert.ok(score(26,{leanOffset:-.56}).match<score(26).match);
 });
-test('only the upper body in view: low in-frame number, no match without both upper arms',()=>{
- const points=poseSample(8).landmarks[0].map((p,i)=>[0,11,12].includes(i)?p:{...p,visibility:.1});
- const s=poseScores(points,courseFrame(8),.75);
- assert.equal(s.inFrame,digit(3/15));assert.equal(s.match,null);
+test('half body (head and both shoulders) is 5; more of the body counts up to 9',()=>{
+ const only=ids=>poseSample(8).landmarks[0].map((p,i)=>ids.includes(i)?p:{...p,visibility:.1});
+ const s=poseScores(only([0,11,12]),courseFrame(8),.75);
+ assert.equal(s.inFrame,5);assert.equal(s.match,null);
+ assert.equal(poseScores(only([0]),courseFrame(8)).inFrame,2);
+ assert.equal(poseScores(only([0,11]),courseFrame(8)).inFrame,3);
+ assert.equal(poseScores(only([11,12]),courseFrame(8)).inFrame,3);
+ assert.equal(poseScores(only([0,11,12,13,14,15,16,23,24]),courseFrame(8)).inFrame,6);
+ assert.equal(poseScores(only([0,11,12,23,24,25,26]),courseFrame(8)).inFrame,7);
+ assert.equal(poseScores(only([0,11,12,23,24,25,26,27,28]),courseFrame(8)).inFrame,8);
+ assert.equal(digit(.5),5);
  assert.deepEqual(poseScores(null,courseFrame(8)),{inFrame:0,match:null,parts:{}});
 });
 test('the shown numbers change only after holding for three samples',()=>{
