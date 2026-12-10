@@ -139,7 +139,8 @@ final class NativeLLM: NSObject, WKScriptMessageHandler {
                 engine = e; running = c
                 log.notice("loaded \(name, privacy: .public) on \(backendName, privacy: .public)")
                 defaults.removeObject(forKey: "llm.trying")
-                defaults.set("\(name)|\(backendName)|\(version)", forKey: "llm.remembered")
+                // A pass that skips the system AI (self-test) must not make Gemma the app's choice.
+                if !NativeLLM.skipSystem { defaults.set("\(name)|\(backendName)|\(version)", forKey: "llm.remembered") }
                 return reply(id, ["file": name, "backend": backendName, "contextWindow": contextWindow])
             } catch {
                 defaults.removeObject(forKey: "llm.trying")

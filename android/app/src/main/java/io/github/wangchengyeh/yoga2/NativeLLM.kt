@@ -91,7 +91,7 @@ class NativeLLM(private val activity: MainActivity, private val webView: WebView
     Thread({ nanoStatus = checkNano(); nanoChecked.countDown() }, "yoga2-nano-check").start()
   }
 
-  private fun nanoModel(): GenerativeModel = nano ?: Generation.getClient().also { nano = it }
+  @Synchronized private fun nanoModel(): GenerativeModel = nano ?: Generation.getClient().also { nano = it }
 
   private fun checkNano(): JSONObject {
     val facts = JSONObject().put("available", false).put("name", NANO_NAME)
@@ -182,7 +182,8 @@ class NativeLLM(private val activity: MainActivity, private val webView: WebView
         val e = Engine(EngineConfig(modelPath = file.path, backend = backend, maxNumTokens = contextWindow, cacheDir = activity.cacheDir.path))
         e.initialize()
         engine = e; running = c
-        prefs.edit().remove("trying").putString("remembered", "$name|$backendName|$version").apply()
+        // A pass that skips the system AI (self-test) must not make Gemma the app's choice.
+        prefs.edit().remove("trying").apply { if (!skipSystem) putString("remembered", "$name|$backendName|$version") }.apply()
         Log.i(TAG, "loaded $name on $backendName")
         reply(id, JSONObject().put("file", name).put("backend", backendName).put("contextWindow", contextWindow))
         return

@@ -39,10 +39,10 @@ export function nativeCandidates(manifest, { soc = '', ramMB = 0, freeBytes = In
   // The system's own AI: candidate file and backend are both 'system'.
   const builtIn = system?.available && !bad.has('system|system')
     ? [{ model: 'system', label: String(system.name || '系統內建 AI'), template: null, file: 'system', url: null, bytes: null, sha256: null, backend: 'system', present: true }] : [];
-  const ordered = [...own, ...builtIn, ...list.filter(c => c.present), ...list.filter(c => !c.present)];
-  const last = remembered && ordered.findIndex(c => c.file === remembered.file && c.backend === remembered.backend);
-  if (last > 0) ordered.unshift(...ordered.splice(last, 1));
-  return ordered;
+  // What worked last time goes first within its own group: a remembered Gemma never moves ahead of
+  // the system AI (it may have been used only while the system AI was still getting ready).
+  const first = group => { const at = remembered ? group.findIndex(c => c.file === remembered.file && c.backend === remembered.backend) : -1; if (at > 0) group.unshift(...group.splice(at, 1)); return group; };
+  return [...first(own), ...builtIn, ...first([...list.filter(c => c.present), ...list.filter(c => !c.present)])];
 }
 
 // The page in a browser (no app): Gemma 4 through LiteRT-LM.js needs WebGPU with 16-bit math.
