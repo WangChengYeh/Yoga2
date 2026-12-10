@@ -39,22 +39,8 @@
 - html2canvas 1.4.1, MIT license, pinned npm dependency. [Source](https://github.com/niklasvh/html2canvas).
 - Used locally in the browser to rasterize the practice stage and controls; no images are sent to this library's provider. Pages loads the pinned JavaScript from jsDelivr; the build bundles it. Only an explicit diagnostic report uploads captured images to GitHub.
 
-## Optional local dialogue AI (v0.9.0)
+## Local AI (v0.12)
 
-- WebLLM 0.2.89 (Apache-2.0), loaded on explicit opt-in from https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.89/+esm ; source/license: https://github.com/mlc-ai/web-llm .
-- Qwen2.5-0.5B-Instruct 4-bit MLC weights, from https://huggingface.co/mlc-ai/Qwen2.5-0.5B-Instruct-q4f16_1-MLC (or q4f32_1 fallback). Model license: Apache-2.0; upstream: https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct . Model libraries and weights are downloaded by WebLLM after opt-in.
+- Gemma 4 E2B (instruction-tuned), the `.litertlm` builds from https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm (exact files, sizes and SHA-256 in `src/llm-models.json`). Downloaded on the device after the person agrees; never in this repository or in an app package. Model license and use terms: as stated on that model card.
+- LiteRT-LM (Apache-2.0, https://github.com/google-ai-edge/LiteRT-LM): `@litert-lm/core` 0.20.1 in the browser (jsDelivr on Pages, bundled in the build) and `com.google.ai.edge.litertlm:litertlm-android` 0.20.1 in the Android app.
 
-## Original Yoga2 male student
-
-- `public/models/student-v1.glb`: original procedural male avatar; no external character geometry, textures or animations.
-- 22-bone Humanoid naming contract; actual GLB skinning with rigid segment weights; joint blending/twist remain M2 work.
-- CC0-1.0 asset declaration: `public/models/student-v1.LICENSE.txt`.
-- Reproduce with `node scripts/prepare-student.mjs`; source `src/student-model.js`.
-
-## Personal Avatar (v0.9.31)
-
-The parametric male body/head and skin construction are original Yoga2 geometry. Photo personalization uses the already bundled Three.js / GLTFExporter (MIT, vendor/THREE-LICENSE.txt). No Face Landmarker or third-party reconstruction model is bundled for this feature. User-provided face photos/textures retain their own rights; the geometry CC0 declaration is not a license grant for a user's appearance. Profiles stay local unless the user separately exports or shares an image/model/report.
-
-## Three-view Avatar (v0.9.32)
-
-New schema 2 avatars reuse the already bundled Luna CC0 geometry/rig (see public/models/LUNA-LICENSE.txt), with original Yoga2 three-view UV projection code and existing Three.js/GLTFExporter MIT runtime. Geometry is a fixed template, not a reconstructed scan. User-provided photos and derived textures retain their own rights; CC0 does not grant rights to personal appearance. Original and generated private test assets are excluded from this repository. Schema 1 keeps the prior original male template.

@@ -26,4 +26,4 @@
 
 M2 處理完整 bind pose、扭轉、骨盆/頭部、平滑權重和獨立姿勢評估。M3 改善 Hint/語音路由。M4 才整合 CPU/GPU factor；目前沿用既有 FPS 排程。原始 world landmarks 可有遮擋深度噪音，這是最小動作視覺化而非動作捕捉精度承諾。
 
-![四個動作的離線骨架變換檢查，非手機截圖](images/dual-avatar-m1.jpg)
+![四個動作的離線骨架變換檢查，非手機截圖](dual-avatar-m1.jpg)

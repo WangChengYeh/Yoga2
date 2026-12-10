@@ -10,7 +10,6 @@ public/models/*.tflite
 test-results/
 .venv/
 
-!public/models/student-v1.glb
 .cache/
 mac/build/
 release/
@@ -25,3 +24,5 @@ windows/out/
 windows/Yoga2/bin/
 windows/Yoga2/obj/
 ios/build/
+xcuserdata/
+.claude/launch.json

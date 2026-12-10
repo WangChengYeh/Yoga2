@@ -13,19 +13,18 @@
 | 模組 | 已取得 | 限制 |
 | --- | --- | --- |
 | JavaScript | 支援 performance.memory 時的 used／total／limit | JS heap 不是系統或 GPU 記憶體；Safari 不支援則 available=false、數值 null |
-| WebLLM | 模型、階段、選擇／載入／啟用 window、已收到的 shard bytes、可用 usage tokens | shard bytes 是已觀察到的資料傳輸量，非權重常駐 GPU 大小；快取載入時可能沒有 fetch bytes |
-| KV | 依 context 或 usage 的 FP16／FP32 dense KV 容量情境 | 假設 Qwen2.5-0.5B 的 24 層、2 KV heads、64 head dim；不是執行器實際配置 |
+| 本機 AI（快照欄位名仍為 `webllm`） | 模型、階段、選擇／載入／啟用 window、可用 usage tokens | 不是權重常駐 GPU 大小 |
 | WebGPU | worker 內可攔截的 createBuffer／destroy 次數、未 destroy 的宣告 size、峰值、配置拋錯、device lost／uncaptured error 類別 | 不含 texture、driver、其他 worker、回收延遲；未 destroy 的宣告容量不是實體存活量。prototype 不可寫則 supported=false |
 | WebGL | renderer.info 資源數、JS 幾何／材質／陰影資源、drawing buffer 尺寸、容量估算 | 圖片以 RGBA8+mipmap 估算；typed texture 依背後資料大小；depth/MSAA/driver 與不可見 render targets 不全可得。不呼叫 readPixels 或同步 GPU 查詢 |
 | MediaPipe | 階段、推論耗時／在途狀態、去背載入、觀察到的去背模型 bytes、處理 canvas 尺寸 | 內部 WASM allocator 與完整常駐模型記憶體沒有公開讀取，記 null |
 | Camera | 解析度、協商 FPS、單一 RGBA 影格容量估算、已知保留 RGBA arrays 的 byteLength | 協商 FPS 不是實測來源 FPS；不知相機 decoder／OS 緩衝數量 |
 | 系統 DRAM | available=false、bytes=null | 不以 GPU 單一 buffer 上限或手機規格推算目前可用 RAM |
 
-**上述資料互相重疊，不得相加為總 DRAM。** KV 假設來自 [官方 MLC 模型設定](https://huggingface.co/mlc-ai/Qwen2.5-0.5B-Instruct-q4f16_1-MLC/blob/main/mlc-chat-config.json)。
+**上述資料互相重疊，不得相加為總 DRAM。**
 
 ## 關鍵任務與時間
 
-記錄 WebLLM 模型載入前後、每次實際送出的推論前後、worker 終止前後、3D 模型載入前後、相機狀態與 MediaPipe 去背模型載入前後。錯誤記錄 JavaScript 類別、WebGL context lost、可觀察的 WebGPU 配置／device lost 以及 AI 失敗代碼；不保存錯誤原文、stack、問答、影像或骨架座標。
+記錄本機 AI 模型載入前後、每次實際送出的推論前後、worker 終止前後、3D 模型載入前後、相機狀態與 MediaPipe 去背模型載入前後。錯誤記錄 JavaScript 類別、WebGL context lost、可觀察的 WebGPU 配置／device lost 以及 AI 失敗代碼；不保存錯誤原文、stack、問答、影像或骨架座標。
 
 WebGPU 統計在 worker 回報並於前景五秒採樣時要求更新。`gpu.at` 與 `gpuSnapshotAgeMs` 可辨識主頁看到的統計是否較舊。driver 或 OS 強制終止時可能沒有回報，不能假造最後快照。正常 device.destroy 的 lost reason=destroyed 以生命週期事件記錄，不判作 OOM。
 

@@ -1,8 +1,8 @@
 # Yoga2 for Mac
 
-A Mac app that carries everything: the Yoga2 page, the 3D coach, the pose
-model, the WebLLM library and the AI model. It needs no download and works
-offline. The web version downloads the AI model the first time.
+A Mac app that carries the Yoga2 page, the 3D coach and the pose model. The AI
+(Gemma 4 E2B, about 2 GB) is not inside: the app downloads it on first use, or uses
+a `.litertlm` file put in its models folder (see `main.swift`). It then runs offline.
 
 ## What it does
 
@@ -16,32 +16,29 @@ offline. The web version downloads the AI model the first time.
   The commands the AI can use are listed in `AI_COMMANDS` (`src/voice-controls.js`);
   it can do nothing else.
 - The files are served from inside the app on `http://127.0.0.1:47123`
-  (`LocalServer.swift`). The port stays the same, so the AI copies its model into
-  its own cache only on the first launch.
+  (`LocalServer.swift`). The port stays the same, so the model the AI downloaded stays in
+  the page's cache across launches.
 
 ## Build
 
 ```sh
 mac/build.sh                    # app shell only (~200 KB), opens the public site
-mac/package.sh --model 3B       # offline app with the 3B model + zip for a release
+mac/package.sh                  # the app with the web files + zip for a release
 ```
 
-`mac/package.sh` runs `scripts/prepare-app-ai.mjs` (WebLLM library from npm, model
-weights from Hugging Face, WebGPU program from mlc-ai; sizes checked against the
-model's file list; kept in `.cache/app-ai`), `npm run build`, packs `dist/` and the
-AI into `Yoga2.app/Contents/Resources/web`, signs it ad hoc and zips it.
+`mac/package.sh` runs `npm run build`, packs `dist/` into
+`Yoga2.app/Contents/Resources/web`, signs it ad hoc and zips it.
 
 Settings for a shell-only build (Terminal):
 
 ```sh
-defaults write io.github.wangchengyeh.yoga2.mac aiModel 3B          # 0.5B, 1.5B or 3B
 defaults write io.github.wangchengyeh.yoga2.mac url http://127.0.0.1:8094/
 ```
 
 ## Test
 
 ```sh
-mac/package.sh --model 3B && mac/test.sh --packed     # the app as released, offline
+mac/package.sh && mac/test.sh --packed                 # the app as released, offline
 npm run build && mac/test.sh                          # shell build on the local build
 mac/test.sh --live                                    # shell build on the public site
 ```
@@ -52,7 +49,7 @@ The self-test (`SelfTest.swift`) runs inside the app's own WebKit view and write
 | Check | What passes |
 |---|---|
 | page loads | the page from inside the app (`127.0.0.1`) |
-| AI control flags | AI control on, the packed model size |
+| AI control flags | AI control on, the page knows it runs in the Mac app |
 | speech recognition comes from macOS | the page's `webkitSpeechRecognition` is the app's bridge |
 | 3D scene ready | the coach is loaded |
 | WebGPU | an adapter (the AI needs it) |

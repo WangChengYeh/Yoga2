@@ -4,7 +4,7 @@
 
 | 任務 | 基準 | Factor 與退讓方式 |
 | --- | --- | --- |
-| 3D 提交／骨架 retarget／自動取景 | 使用者 3D 上限，預設 30 FPS | 乘 min(CPU, GPU)，最低 5 FPS；每次只處理當前課程／最新學員姿勢，不補跑漏幀 |
+| 3D 提交／自動取景 | 使用者 3D 上限，預設 30 FPS | 乘 min(CPU, GPU)，最低 5 FPS；每次只處理當前課程，不補跑漏幀 |
 | 3D 畫素密度 | min(裝置 DPR, 1.75)，省電上限 1 | 再乘 sqrt(GPU factor)，以降低 framebuffer 畫素需求 |
 | 相機 | 使用者上限，預設 20 FPS | 乘 CPU factor，再向下選可協商的 5／10／15／20／24／30／60 FPS，最低 5 |
 | Pose／Evaluation | 使用者辨識上限，預設 3 FPS | 乘 CPU factor；逐幀以最新有效結果評估，不重播舊結果 |

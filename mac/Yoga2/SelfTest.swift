@@ -59,8 +59,8 @@ final class SelfTest {
     @MainActor private func run() async {
         let loaded = await wait("return document.readyState === 'complete' && document.getElementById('play') ? location.href : null", seconds: 60)
         record("page loads", loaded != nil, loaded ?? "timeout")
-        let flags = await js("return {control: window.__yoga2AIControl === true, model: window.__yoga2AIModel || null, app: window.__yoga2App || null}") as? [String: Any]
-        record("AI control flags", flags?["control"] as? Bool == true && flags?["model"] as? String == aiModel, flags ?? [:])
+        let flags = await js("return {control: window.__yoga2AIControl === true, app: window.__yoga2App || null}") as? [String: Any]
+        record("AI control flags", flags?["control"] as? Bool == true && flags?["app"] as? String == "mac", flags ?? [:])
         let shim = await js("return window.webkitSpeechRecognition && window.webkitSpeechRecognition.name") as? String
         record("speech recognition comes from macOS", shim == "AppSpeechRecognition", shim ?? "missing")
         let scene = await wait("return document.getElementById('loading').hidden ? document.getElementById('lesson-title').textContent : null", seconds: 90)
@@ -108,7 +108,7 @@ final class SelfTest {
 
         await snapshot("self-test-end")
         let failed = checks.filter { $0["status"] as? String == "fail" }.count
-        let report: [String: Any] = ["offline": arguments.contains("--offline"), "url": siteURL.absoluteString, "aiModel": aiModel, "macOS": ProcessInfo.processInfo.operatingSystemVersionString,
+        let report: [String: Any] = ["offline": arguments.contains("--offline"), "url": siteURL.absoluteString, "aiModel": "gemma-4-E2B", "macOS": ProcessInfo.processInfo.operatingSystemVersionString,
                                      "seconds": Int(Date().timeIntervalSince(started)), "failed": failed, "checks": checks]
         if let data = try? JSONSerialization.data(withJSONObject: report, options: [.prettyPrinted, .sortedKeys]) { try? data.write(to: output) }
         exit(failed == 0 ? 0 : 1)

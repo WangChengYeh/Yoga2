@@ -4,7 +4,7 @@
 
 # Yoga2 · 3D 瑜伽練習室
 
-手機網頁的 3D 女性教練原型。完整分期規劃見 [3D_Yoga_Web_Plan.md](../../3D_Yoga_Web_Plan.md)。
+手機網頁的 3D 女性教練原型。完整分期規劃見 [3D_Yoga_Web_Plan.md](3D_Yoga_Web_Plan.md)。
 
 ## 目前版本 v0.8.4（M8 匿名除錯回報）
 
@@ -260,8 +260,8 @@ M5 已換成白皙膚色、運動服的 Luna，M6 已加入即時去背影像。
 
 以下使用同一張真人測試照、正式去背／校準／固定構圖函式，以及網頁的實際 Luna 動作姿態，透過 Blender CPU 渲染。兩張圖採相同鏡頭與站位；真人為靜態照片，這些不是手機或網頁截圖。
 
-![站姿：匹配頭肩比例與半身範圍](../layout-standing-v071.png)
-![展臂：人物變寬但站位與鏡頭不變](../layout-open-v071.png)
+![站姿：匹配頭肩比例與半身範圍](layout-standing-v071.png)
+![展臂：人物變寬但站位與鏡頭不變](layout-open-v071.png)
 
 可重製：先 `npm run test:portrait`，再執行 `node scripts/prepare-layout-qa.mjs`、`blender -b -t 2 --python scripts/render-layout-qa.py`。輸出在 `test-results/`，需與手機上的實際渲染分別驗收。
 
