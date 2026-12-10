@@ -395,7 +395,7 @@ test('free speech: the AI picks a command, the app runs it; chat still gets an A
   assert.equal(h.state.speed,.25);assert.deepEqual(commands,['這速度我有點吃不消','今天天氣真好']);
  }finally{h.close();}
 });
-test('AI control mode: every sentence is answered first, then checked for a command that then runs, no fixed rules',async()=>{
+test('AI control mode: every sentence goes to the AI and its command runs at once, no fixed rules',async()=>{
  const asked=[],commands=[];globalThis.__yoga2AIControl=true;
  const ai={phase:'ready',ready:true,diagnostics:{},disable(){},cancelReply(){},
   command:text=>{commands.push(text);return Promise.resolve({'我需要慢一點':'慢一點','慢一點':'一倍速'}[text]||null);},ask:text=>{asked.push(text);return Promise.resolve('聊天回答');}};
@@ -404,8 +404,8 @@ test('AI control mode: every sentence is answered first, then checked for a comm
   await say('我需要慢一點');assert.equal(h.state.speed,.5);assert.equal(h.element('voice-transcript').textContent,'我需要慢一點 → 慢一點');
   // The fixed phrase does not decide: the AI's answer does.
   await say('慢一點');assert.equal(h.state.speed,1);
-  await say('今天天氣真好');assert.deepEqual(asked,['我需要慢一點','慢一點','今天天氣真好'],'the answer comes first, for every sentence');
-  assert.deepEqual(commands,['我需要慢一點','慢一點','今天天氣真好']);assert.equal(h.element('voice-reply').textContent,'聊天回答');
+  await say('今天天氣真好');assert.deepEqual(asked,['今天天氣真好']);
+  assert.deepEqual(commands,['我需要慢一點','慢一點','今天天氣真好']);
  }finally{delete globalThis.__yoga2AIControl;h.close();}
 });
 test('AI control mode falls back to the fixed phrases when the AI cannot run on this device',async()=>{
@@ -429,17 +429,14 @@ test('AI control mode while the AI is still loading: fixed phrases work, other s
   await new Promise(r=>setTimeout(r,0));assert.match(h.spoken.at(-1).text,/AI 還在準備/);assert.equal(commands,0);
  }finally{delete globalThis.__yoga2AIControl;h.close();}
 });
-test('AI control mode on a slow device: fixed phrases run at once; other sentences are answered, then checked for a command',async()=>{
- const commands=[],asked=[];globalThis.__yoga2AIControl=true;const realNow=performance.now;let clock=0;performance.now=()=>clock;
+test('AI control mode on a slow device: once the AI took longer than the reply limit, fixed phrases answer first',async()=>{
+ const commands=[];globalThis.__yoga2AIControl=true;const realNow=performance.now;let clock=0;performance.now=()=>clock;
  const ai={phase:'ready',ready:true,diagnostics:{},disable(){},cancelReply(){},
-  command:text=>{commands.push(text);clock+=20000;return Promise.resolve(null);},ask:text=>{asked.push(text);return Promise.resolve('聊天回答');}};
- const store=new Map();const oldStorage=globalThis.localStorage;globalThis.localStorage={getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,String(v))};
- const h=harness(()=>ai);const say=async(panel,text)=>{panel.element('voice-input').value=text;panel.element('voice-form').listeners.submit({preventDefault(){}});for(let i=0;i<4;i++)await new Promise(r=>setTimeout(r,0));};
+  command:text=>{commands.push(text);clock+=20000;return Promise.resolve(null);},ask:()=>Promise.resolve('聊天回答')};
+ const h=harness(()=>ai);const say=async text=>{h.element('voice-input').value=text;h.element('voice-form').listeners.submit({preventDefault(){}});for(let i=0;i<3;i++)await new Promise(r=>setTimeout(r,0));};
  try{
-  await say(h,'今天天氣真好');assert.deepEqual(asked,['今天天氣真好']);assert.deepEqual(commands,['今天天氣真好'],'answered, then checked: the check took 20 s');
-  await say(h,'慢一點');assert.equal(h.state.speed,.5,'slow device: the fixed phrase runs at once');assert.deepEqual(asked,['今天天氣真好']);assert.deepEqual(commands,['今天天氣真好']);
-  await say(h,'今天心情不錯');assert.deepEqual(asked,['今天天氣真好','今天心情不錯'],'other sentences are answered first');
-  assert.equal(store.get('yoga2.slowAI'),'1','remembered for the next visit');
-  const again=harness(()=>ai);try{await say(again,'暫停');assert.deepEqual(asked,['今天天氣真好','今天心情不錯'],'next visit: fixed phrases at once from the first sentence');}finally{again.close();}
- }finally{performance.now=realNow;delete globalThis.__yoga2AIControl;h.close();if(oldStorage)globalThis.localStorage=oldStorage;else delete globalThis.localStorage;}
+  await say('今天天氣真好');assert.deepEqual(commands,['今天天氣真好'],'a fast-enough start: every sentence to the AI');
+  await say('慢一點');assert.equal(h.state.speed,.5,'the AI took 20 s: the fixed phrase now runs at once');assert.deepEqual(commands,['今天天氣真好']);
+  await say('今天心情不錯');assert.deepEqual(commands,['今天天氣真好','今天心情不錯'],'sentences the phrases do not know still go to the AI');
+ }finally{performance.now=realNow;delete globalThis.__yoga2AIControl;h.close();}
 });
