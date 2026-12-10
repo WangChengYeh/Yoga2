@@ -33,5 +33,5 @@
 ## Local AI (v0.12)
 
 - Gemma 4 E2B (instruction-tuned), the `.litertlm` builds from https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm (exact files, sizes and SHA-256 in `src/llm-models.json`). Downloaded on the device after the person agrees; never in this repository or in an app package. Model license and use terms: as stated on that model card.
-- LiteRT-LM (Apache-2.0, https://github.com/google-ai-edge/LiteRT-LM): `@litert-lm/core` 0.20.1 in the browser (jsDelivr on Pages, bundled in the build) `com.google.ai.edge.litertlm:litertlm-android` 0.20.1 in the Android app, and the prebuilt `CLiteRTLM` library with its Swift API (v0.20.1) in the Mac and iPhone apps (downloaded by `scripts/litertlm-apple.sh`, not in git).
+- LiteRT-LM (Apache-2.0, https://github.com/google-ai-edge/LiteRT-LM): `@litert-lm/core` 0.20.1 in the browser (jsDelivr on Pages, bundled in the build) `com.google.ai.edge.litertlm:litertlm-android` 0.20.1 in the Android app, and the prebuilt `CLiteRTLM` library with its Swift API (v0.20.1) in the Mac and iPhone apps (downloaded by `scripts/litertlm-apple.sh`, not in git), and `litert-lm.dll` from `litert_lm_c_api` 1.1.0 (v0.20.1) in the Windows app (downloaded by `windows/package.ps1`).
 

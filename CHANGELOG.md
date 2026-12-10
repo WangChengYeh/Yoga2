@@ -5,6 +5,7 @@
 ## v0.13.0（未發布）
 
 - Mac 和 iPhone App 的 AI 改成原生：用 Google 的 LiteRT-LM（Swift，GPU／Metal），不再走網頁的 WebGPU。Mac 上載入約 3 秒、一句話 1～2 秒、一個語音指令 0.2～0.3 秒。模型改用原生檔 `gemma-4-E2B-it.litertlm`（2.6 GB），第一次用時問過才下載；放進 models 資料夾的檔案會先用。iPhone 的模型不會進 iCloud 備份。
+- Windows App 的 AI 也改成原生：用 Google 的 LiteRT-LM C 函式庫（`litert-lm.dll`），先試 GPU 再用 CPU；第一次用時問過才下載模型。GitHub 上的 Windows 自我測試會真的用 CPU 跑一次 AI。
 - 模型清單：Gemma 4 原生檔多了 GPU；App 自己說能跑哪些（Mac／iPhone：GPU、CPU），Android 不變（NPU、CPU）。
 - Mac 自我測試的視窗浮在最上層，不會被別的視窗蓋住而卡住 3D 場景。
 
