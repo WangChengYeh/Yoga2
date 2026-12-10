@@ -1,4 +1,4 @@
-# Yoga2 apps: Mac, Android, Windows
+# Yoga2 apps: Mac, iPhone, Android, Windows
 
 ## The local AI: Gemma 4 E2B only (2026-12-10)
 
@@ -51,13 +51,14 @@
   The app lists the folder for the page (`window.__yoga2LocalModels`) and serves the file at
   `./local-models/<name>`; `webCandidates()` in `src/llm-choice.js` puts it before the download.
 - **Tests use a local model file, not the network.** Keep the files in `.cache/models/`
-  (gitignored): `node scripts/run-voice-ai-qa.mjs` and `mac/test.sh --packed` use
-  `.cache/models/gemma-4-E2B-it-web.litertlm` by default, or `--model-file <path>`. The Mac
-  self-test then runs fully offline. `run-voice-ai-qa.mjs --download` tests the real download.
+  (gitignored): `node scripts/run-voice-ai-qa.mjs` (the web page) uses
+  `.cache/models/gemma-4-E2B-it-web.litertlm`; `mac/test.sh --packed` links the native
+  `.cache/models/gemma-4-E2B-it.litertlm` into the app's models folder (`--model-file <path>`
+  for another). The Mac self-test then runs fully offline. `run-voice-ai-qa.mjs --download` tests the real download.
 - Measured 2026-12-10 ([LiteRT-Mac-Test.md](LiteRT-Mac-Test.md)), 34 sentences:
   Gemma 4 E2B right 31; Pixel 4 CPU 0.9 s a command, M1 CPU 0.4 s.
 
-All three apps behave the same:
+All four apps behave the same:
 
 - Open in full screen. Camera and voice are on from the start.
 - Speech recognition comes from the system (macOS, Android, Windows). A small
@@ -82,21 +83,22 @@ All three apps behave the same:
 
 Each self-test runs inside the app's own web view and writes a JSON report.
 
-| Check | Mac | Android | Windows |
-|---|---|---|---|
-| page loads from the app (offline) | ✓ | ✓ | ✓ |
-| AI control flags | ✓ | ✓ | ✓ |
-| speech recognition from the system | ✓ | ✓ | ✓ |
-| 3D scene ready | ✓ | ✓ | ✓ |
-| full screen | | ✓ | |
-| camera on | if allowed | ✓ | |
-| WebGPU | ✓ | ✓ | ✓ |
-| AI downloads, loads and runs a sentence | f16 GPU | ✓ (CPU) | f16 GPU |
-| no AI: says so, fixed phrase works | | ✓ | ✓ |
+| Check | Mac | iPhone | Android | Windows |
+|---|---|---|---|---|
+| page loads from the app (offline) | ✓ | ✓ | ✓ | ✓ |
+| AI control flags, native AI bridge | ✓ | ✓ | ✓ | ✓ |
+| speech recognition from the system | ✓ | ✓ | ✓ | ✓ |
+| 3D scene ready | ✓ | ✓ | ✓ | ✓ |
+| Chinese voice for speech output | ✓ | ✓ | ✓ | |
+| full screen, camera on | if allowed | if allowed | ✓ | |
+| WebGPU (only reported: the AI is native) | ✓ | ✓ | | ✓ |
+| native AI loads and runs sentences | GPU (Metal) | GPU, then CPU | CPU (NPU on its chips) | GPU, then CPU |
+| no AI: says so, fixed phrase works | | | ✓ | ✓ |
 
-The Android emulator and GitHub's Windows machines have no GPU that can run the
-AI, so there the test checks the "AI cannot run here" path. The AI itself on
-Android and Windows needs a real phone or PC.
+The model is put in each app's models folder for the test, so nothing is downloaded. The
+Android emulator needs 8 GB of memory for the AI (`hw.ramSize`); with less it checks the
+"no model fits this device" path. GitHub's Windows machines have no usable GPU, so there the
+AI runs on the CPU. The AI on a GPU on Windows needs a real PC.
 
 ### Windows on a Mac
 

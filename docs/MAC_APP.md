@@ -52,8 +52,8 @@ The self-test (`SelfTest.swift`) runs inside the app's own WebKit view and write
 | AI control flags | AI control on, the page knows it runs in the Mac app |
 | speech recognition comes from macOS | the page's `webkitSpeechRecognition` is the app's bridge |
 | 3D scene ready | the coach is loaded |
-| WebGPU | an adapter (the AI needs it) |
-| speech output | a Chinese voice |
+| WebGPU (not needed by the AI) | only reported: the AI runs natively (LiteRT-LM, Metal) |
+| speech output | a Chinese voice (waits up to 15 s for the voice list) |
 | local AI loads | the AI is ready |
 | AI runs a sentence | 「太快了我跟不上」 → slower, 「速度恢復正常」 → 1× |
 | camera in the page | only when macOS already allows the camera |

@@ -44,11 +44,11 @@ android/package.sh --keystore path/to/yoga2-upload.jks   # 用上傳金鑰簽名
 android/test.sh                                      # 安裝最新的 APK，跑自我測試
 ```
 
-- 測試前要先接手機，或開模擬器：
+- 測試前要先接手機，或開模擬器（模擬器要 8 GB 記憶體才跑得動 AI：`~/.android/avd/yoga2-test.avd/config.ini` 的 `hw.ramSize=8192M`，模型用 `adb push` 放進 `/sdcard/Android/data/io.github.wangchengyeh.yoga2/files/models/`）：
   ```sh
   ~/Library/Android/sdk/emulator/emulator -avd yoga2-test
   ```
-- 自我測試檢查：頁面、3D 場景、手機的語音辨識和語音輸出、本機 AI（用 CPU 跑一句話）。模擬器沒有能跑 AI 的 GPU，所以 AI 走 CPU。
+- 自我測試檢查：頁面、3D 場景、手機的語音辨識和語音輸出、本機 AI（CPU）跑兩句話。2026-12-10 在 8 GB 模擬器上：一句 4.9 秒、一句 1.8 秒。
 - 量手機效能（3D 每秒幾格、AI 回答要幾秒）：`scripts/android-perf.mjs`，用法見 [APPS.md](APPS.md)。
 - **要人動手**：用上傳金鑰簽名時要輸入金鑰密碼，這一步由人自己輸入。
 
@@ -60,7 +60,7 @@ ios/test.sh                                      # 在模擬器（預設 iPhone 
 ios/package.sh --device --team 9TB3JTL899        # 真的 iPhone：簽名、用 USB 裝到手機
 ```
 
-- 自我測試檢查：頁面、iOS 語音辨識、3D 場景、網頁的每個檔案都來自 App 本身、中文語音、本機 AI 載入並跑兩句話。
+- 自我測試檢查：頁面、iOS 語音辨識、3D 場景、網頁的每個檔案都來自 App 本身、中文語音、本機 AI 載入並跑兩句話。WebGPU 只回報，AI 不用它。
 - `.ipa` 用人的 Personal Team 簽名，只能裝在登記過的 iPhone 上。
 - **要人動手**：
   - 簽名時，鑰匙圈可能跳出要 Mac 密碼的視窗，請人輸入。
@@ -73,8 +73,8 @@ mac/package.sh            # 建好 App、放進網頁版、打包 zip
 mac/test.sh --packed      # 用打包好的 App 跑自我測試（和發布出去的一樣）
 ```
 
-- AI 模型從 `.cache/models/` 給 App，測試不用下載，macOS 也不會跳出詢問視窗。
-- 自我測試檢查：頁面、macOS 語音辨識、3D 場景、每個檔案都來自 App 本身、WebGPU、中文語音、本機 AI（Metal GPU）跑兩句話、測完 3D 教練還在畫。
+- AI 模型 `.cache/models/gemma-4-E2B-it.litertlm` 會連結到 App 的 models 資料夾，測試不用下載（`--model-file` 可換別的檔）。
+- 自我測試檢查：頁面、macOS 語音辨識、3D 場景、每個檔案都來自 App 本身、中文語音（最多等 15 秒讓聲音清單載入）、本機 AI（Metal GPU）跑兩句話、測完 3D 教練還在畫。WebGPU 只回報，AI 不用它。
 - App 在沙盒裡跑，和上架時一樣。測試視窗會浮在最上層，免得被別的視窗蓋住，3D 場景就卡住。
 - 正式簽名和公證：`mac/sign.sh`。要 Apple Developer 帳號，憑證在這台 Mac 的鑰匙圈裡。
 

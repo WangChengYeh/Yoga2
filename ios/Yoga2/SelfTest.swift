@@ -5,7 +5,7 @@ import WebKit
 
 /// Checks the app end to end inside its own WebKit view and writes a JSON report:
 /// the page and 3D scene load, the app flags and speech bridge are in place,
-/// WebGPU works, the local AI loads and a spoken sentence changes the app.
+/// the native local AI loads and a spoken sentence changes the app (WebGPU only reported).
 /// Camera, microphone and speech recognition are reported as iOS allows them
 /// (a self-test never asks), and exercised when already allowed.
 final class SelfTest {
@@ -76,18 +76,15 @@ final class SelfTest {
         let textures = await js("const c = [...document.querySelectorAll('canvas')]; return c.map(x => x.width + 'x' + x.height).join(',')") as? String
         record("3D canvas size", textures.map { !$0.isEmpty }, textures ?? "none")
         let gpu = await js("if (!navigator.gpu) return 'no navigator.gpu'; const a = await navigator.gpu.requestAdapter(); return a ? 'adapter, shader-f16 ' + a.features.has('shader-f16') : 'no adapter'") as? String
-        #if targetEnvironment(simulator)
-        let simulator = true   // Apple's simulator has no WebGPU: the AI is checked on a real iPhone.
-        #else
-        let simulator = false
-        #endif
-        record("WebGPU", simulator && gpu?.hasPrefix("adapter") != true ? nil : gpu?.hasPrefix("adapter") == true, gpu ?? "error")
-        let speechSynthesis = await js("return typeof speechSynthesis !== 'undefined' && speechSynthesis.getVoices().filter(v => /zh/i.test(v.lang)).map(v => v.lang).slice(0, 3).join(',')") as? String
-        record("speech output (Chinese voice)", speechSynthesis.map { !$0.isEmpty }, speechSynthesis ?? "none")
+        // The AI runs natively (LiteRT-LM), so WebGPU is only reported (Apple's simulator has none).
+        record("WebGPU (not needed by the AI)", gpu?.hasPrefix("adapter") == true ? true : nil, gpu ?? "error")
+        // The voice list fills in a moment after the page loads: wait for it, as the Android test does.
+        let speechSynthesis = await wait("if (typeof speechSynthesis === 'undefined') return 'none'; const zh = speechSynthesis.getVoices().filter(v => /zh/i.test(v.lang)).map(v => v.lang); return zh.length ? zh.slice(0, 3).join(',') : null", seconds: 15) as? String
+        record("speech output (Chinese voice)", speechSynthesis.map { $0 != "none" } ?? false, speechSynthesis ?? "no Chinese voice in 15 s")
 
         // The local AI: load, then one sentence must change the app.
         let ready = await wait("const t = document.getElementById('local-ai-status').textContent; return t.startsWith('AI 對話已開啟') ? t : (/失敗|無法|錯誤/.test(t) ? 'ERROR ' + t : null)", seconds: 1200) as? String
-        record("local AI loads", simulator && ready?.contains("WEBGPU_UNAVAILABLE") == true ? nil : ready.map { !$0.hasPrefix("ERROR") }, ready ?? "timeout")
+        record("local AI loads", ready.map { !$0.hasPrefix("ERROR") }, ready ?? "timeout")
         if let ready, !ready.hasPrefix("ERROR") {
             for (text, speed) in [("太快了我跟不上", 0.5), ("速度恢復正常", 1.0)] {
                 _ = await js("document.getElementById('voice-reply').textContent=''; document.getElementById('voice-input').value=\(String(reflecting: text)); document.getElementById('voice-form').requestSubmit(); return true")

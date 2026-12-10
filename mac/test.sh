@@ -1,42 +1,36 @@
 #!/bin/sh
 # Mac app self-test: opens the app on the local build (or --live for the public
 # site, or --packed for the offline app as released) and checks page, 3D scene,
-# speech bridge, WebGPU, local AI and voice control inside the app's own WebKit
+# speech bridge, the native local AI and voice control inside the app's own WebKit
 # view. The app runs sandboxed, as in the store. Report:
 # test-results/mac/self-test.json. Exit 1 if a check fails.
 #   npm run build && mac/test.sh [--live] [--model-file FILE]
-#   mac/package.sh && mac/test.sh --packed [--model-file path/to/gemma-4-E2B-it-web.litertlm]
-# The AI model is a local file (default .cache/models/), served to the app by this script, so the
-# test downloads nothing and macOS asks nothing.
+#   mac/package.sh && mac/test.sh --packed [--model-file path/to/gemma-4-E2B-it.litertlm]
+# The AI model is a local file (default .cache/models/gemma-4-E2B-it.litertlm), linked into the
+# app's models folder, so the test downloads nothing.
 set -e
 cd "$(dirname "$0")/.."
-URL=; PACKED=; MODEL_FILE=.cache/models/gemma-4-E2B-it-web.litertlm
-while [ $# -gt 0 ]; do case "$1" in --live) URL=https://wangchengyeh.github.io/Yoga2/ ;; --packed) PACKED=1 ;; --model-file) MODEL_FILE=$2; shift ;; esac; shift; done
+URL=; PACKED=; NATIVE_MODEL=.cache/models/gemma-4-E2B-it.litertlm
+while [ $# -gt 0 ]; do case "$1" in --live) URL=https://wangchengyeh.github.io/Yoga2/ ;; --packed) PACKED=1 ;; --model-file) NATIVE_MODEL=$2; shift ;; esac; shift; done
 [ -n "$PACKED" ] || ./mac/build.sh >/dev/null
 mkdir -p test-results/mac
-# Nothing here reads or writes the app's container (~/Library/Containers/...): macOS would ask the
-# person every run to let this script access another app's data. The app clears its own page
-# storage in a self-test, writes its report to ~/Downloads/Yoga2-self-test/, and reads the model
-# file from this script's server (--model-url).
+# The app clears its own page storage in a self-test and writes its report to
+# ~/Downloads/Yoga2-self-test/. The only thing put in its container is the model file.
 OUT="$HOME/Downloads/Yoga2-self-test"
 # The native AI (NativeLLM.swift) reads its model from the app's models folder: link it there.
-NATIVE_MODEL=.cache/models/gemma-4-E2B-it.litertlm
 MODELS="$HOME/Library/Containers/io.github.wangchengyeh.yoga2.mac/Data/Library/Application Support/models"
 if [ -f "$NATIVE_MODEL" ]; then mkdir -p "$MODELS"; [ -f "$MODELS/$(basename "$NATIVE_MODEL")" ] || ln "$NATIVE_MODEL" "$MODELS/" 2>/dev/null || cp "$NATIVE_MODEL" "$MODELS/"; echo "Native AI model in the app's folder: $(basename "$NATIVE_MODEL")"
 else echo "No native model $NATIVE_MODEL: the native AI check will fail (it is not downloaded in a self-test)"; fi
-[ -f "$MODEL_FILE" ] && echo "AI model from the local file $MODEL_FILE" || echo "No model file $MODEL_FILE: the AI check will fail offline (pass --model-file)"
 PORT_FILE=$(mktemp); node -e '
   const {createServer}=require("node:http"),{readFile,stat}=require("node:fs/promises"),{createReadStream}=require("node:fs"),{join,extname,basename}=require("node:path");
-  const [portFile,model]=process.argv.slice(1);
+  const [portFile]=process.argv.slice(1);
   const types={".html":"text/html",".js":"text/javascript",".json":"application/json",".css":"text/css",".wasm":"application/wasm"};
   const s=createServer(async(q,r)=>{let p=decodeURIComponent(new URL(q.url,"http://x").pathname);
-    if(p==="/model/"+basename(model)){try{const st=await stat(model);r.writeHead(200,{"content-type":"application/octet-stream","content-length":st.size,"access-control-allow-origin":"*"});createReadStream(model).pipe(r);}catch{r.writeHead(404);r.end();}return;}
     if(p.endsWith("/"))p+="index.html";
-    try{const d=await readFile(join("dist",p));r.writeHead(200,{"content-type":types[extname(p)]||"application/octet-stream","cache-control":"no-store"});r.end(d);}catch{r.writeHead(404);r.end();}}).listen(0,"127.0.0.1",()=>require("node:fs").writeFileSync(portFile,String(s.address().port)));' "$PORT_FILE" "$MODEL_FILE" &
+    try{const d=await readFile(join("dist",p));r.writeHead(200,{"content-type":types[extname(p)]||"application/octet-stream","cache-control":"no-store"});r.end(d);}catch{r.writeHead(404);r.end();}}).listen(0,"127.0.0.1",()=>require("node:fs").writeFileSync(portFile,String(s.address().port)));' "$PORT_FILE" &
 SERVER=$!; trap 'kill $SERVER 2>/dev/null' EXIT
 for i in 1 2 3 4 5 6 7 8 9 10; do [ -s "$PORT_FILE" ] && break; sleep 0.3; done
 BASE="http://127.0.0.1:$(cat "$PORT_FILE")/"
-MODEL_URL="${BASE}model/$(basename "$MODEL_FILE")"
 CRASHES="$HOME/Library/Logs/DiagnosticReports"
 # Opened through LaunchServices (open -W), so macOS treats Yoga2 itself, not the
 # shell, as the app using camera, microphone and speech. Progress goes to
@@ -61,8 +55,8 @@ run_app() {
 }
 if [ -n "$PACKED" ]; then
   echo "Self-test of the packed app (offline files inside the app)"
-  run_app --self-test self-test.json --offline --model-url "$MODEL_URL"; exit $?
+  run_app --self-test self-test.json --offline; exit $?
 fi
 [ -n "$URL" ] || URL=$BASE
-echo "Self-test on $URL with AI model file $MODEL_FILE"
-run_app --self-test self-test.json --url "$URL" --model-url "$MODEL_URL"; exit $?
+echo "Self-test on $URL"
+run_app --self-test self-test.json --url "$URL"; exit $?
