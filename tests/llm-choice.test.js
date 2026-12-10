@@ -37,7 +37,13 @@ test('a web model file in the app folder is not tried as a native model', () => 
   assert.ok(!nativeCandidates(manifest, { ramMB: 8000, present: [web], backends: ['gpu', 'cpu'] }).some(c => c.file === web));
 });
 
-test('an app that does not list its backends (Android) never gets the GPU', () => {
+test('the Android app (backends npu, gpu, cpu): the chip\'s NPU file, then Gemma 4 on the GPU, then the CPU', () => {
+  const android = { soc: 'SM8750', ramMB: 15000, backends: ['npu', 'gpu', 'cpu'] };
+  assert.deepEqual(pairs(nativeCandidates(manifest, android)), ['gemma-4-e2b:gpu', 'gemma-4-e2b:cpu']);
+  assert.deepEqual(pairs(nativeCandidates(manifest, { ...android, failed: [`${GEMMA}|gpu`] })), ['gemma-4-e2b:cpu'], 'a GPU that failed is not tried again');
+});
+
+test('an app that does not list its backends never gets the GPU', () => {
   assert.ok(!nativeCandidates(manifest, { soc: 'Tensor G5', ramMB: 12000 }).some(c => c.backend === 'gpu'));
 });
 

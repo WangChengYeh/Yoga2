@@ -119,16 +119,22 @@ class NativeLLM(private val activity: MainActivity, private val webView: WebView
     }
   }
 
+  // "remembered2": the choice made before the GPU was offered (always the CPU) is not reused.
+  private val REMEMBERED = "remembered2"
+
   // ---- device facts for llm-choice.js ----
   private fun probe(): JSONObject {
     val mem = ActivityManager.MemoryInfo().also { (activity.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).getMemoryInfo(it) }
     val present = JSONArray().apply { folder.listFiles()?.filter { it.isFile && it.name.endsWith(".litertlm") }?.sortedBy { it.name }?.forEach { put(it.name) } }
     val failed = JSONArray().apply { failedSet().forEach { put(it) } }
-    val remembered = prefs.getString("remembered", null)?.split('|')?.takeIf { it.size == 3 && it[2] == version.toString() }
+    val remembered = prefs.getString(REMEMBERED, null)?.split('|')?.takeIf { it.size == 3 && it[2] == version.toString() }
       ?.let { JSONObject().put("file", it[0]).put("backend", it[1]) }
     return JSONObject().put("soc", if (Build.VERSION.SDK_INT >= 31) Build.SOC_MODEL else "")
       .put("ramMB", mem.totalMem / (1024 * 1024)).put("freeBytes", StatFs(folder.path).availableBytes)
       .put("present", present).put("failed", failed).put("remembered", remembered ?: JSONObject.NULL)
+      // The GPU first, then the CPU (and the NPU file made for the chip before both). On a Snapdragon 8 Elite
+      // the GPU answered in 1.8 s what the CPU took 11.3 s for. A GPU that fails is remembered as failed.
+      .put("backends", JSONArray().put("npu").put("gpu").put("cpu"))
       .put("system", if (skipSystem) JSONObject.NULL else { nanoChecked.await(3, TimeUnit.SECONDS); nanoStatus })
   }
 
@@ -153,7 +159,7 @@ class NativeLLM(private val activity: MainActivity, private val webView: WebView
         when (loadNano(id)) {
           Download.DONE -> {
             running = c
-            prefs.edit().putString("remembered", "system|system|$version").apply()
+            prefs.edit().putString(REMEMBERED, "system|system|$version").apply()
             Log.i(TAG, "using Gemini Nano")
             reply(id, JSONObject().put("file", "system").put("backend", "system").put("contextWindow", contextWindow)); return
           }
@@ -183,7 +189,7 @@ class NativeLLM(private val activity: MainActivity, private val webView: WebView
         e.initialize()
         engine = e; running = c
         // A pass that skips the system AI (self-test) must not make Gemma the app's choice.
-        prefs.edit().remove("trying").apply { if (!skipSystem) putString("remembered", "$name|$backendName|$version") }.apply()
+        prefs.edit().remove("trying").apply { if (!skipSystem) putString(REMEMBERED, "$name|$backendName|$version") }.apply()
         Log.i(TAG, "loaded $name on $backendName")
         reply(id, JSONObject().put("file", name).put("backend", backendName).put("contextWindow", contextWindow))
         return
