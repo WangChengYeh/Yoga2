@@ -150,7 +150,7 @@ export const AI_COMMANDS = Object.freeze([
   ['help', '你會什麼', '問可以說哪些指令'],
 ]);
 const AI_PHRASE = Object.fromEntries(AI_COMMANDS.map(([code, phrase]) => [code, phrase]));
-const SHOTS = [['太快了', '慢一點'], ['我想喝水', '暫停'], ['再做一次', '再一次'], ['這個好難不想做', '跳到下一個'], ['你好嗎', '無'], ['手臂要舉多高', '無']];
+const SHOTS = [['太快了', '慢一點'], ['我想喝水', '暫停'], ['再做一次', '再一次'], ['這個好難不想做', '跳到下一個'], ['你好嗎', '無'], ['手臂要舉多高', '無'], ['你聽得到嗎', '無'], ['看得到我嗎', '無']];
 // A small model maps some free sentences wrong (docs/VOICE.md), so the app asks
 // before doing what the AI picked.
 export function aiCommandMessages(text) {
