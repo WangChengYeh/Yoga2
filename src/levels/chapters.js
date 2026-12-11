@@ -1,5 +1,5 @@
 // The order of the levels, the one place to edit it. A chapter is one map (about 5–10 levels);
 // numbers, gate places and what opens next all come from this order.
 export const CHAPTERS = Object.freeze([
-  Object.freeze({ id: 'c1', name: '第一章', levels: Object.freeze(['house-1', 'beach-1', 'stadium-1', 'gym-1', 'street-1']) }),
+  Object.freeze({ id: 'c1', name: '第一章', levels: Object.freeze(['house-1', 'beach-1', 'stadium-1', 'gym-1', 'street-1', 'ring-1']) }),
 ]);

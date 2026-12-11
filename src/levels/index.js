@@ -32,6 +32,16 @@ export const LEVELS = Object.freeze([
     ]
   },
   {
+    "id": "ring-1",
+    "name": "擂台摔角",
+    "venue": "ring",
+    "show": "wrestle",
+    "lessons": [
+      "cactus",
+      "side"
+    ]
+  },
+  {
     "id": "stadium-1",
     "name": "運動場",
     "venue": "arena",
@@ -56,6 +66,7 @@ export const VENUES = Object.freeze({
   "arena": () => import('../venues/arena.js?v=0.14.5'),
   "gym": () => import('../venues/gym.js?v=0.14.5'),
   "house": () => import('../venues/house.js?v=0.14.5'),
+  "ring": () => import('../venues/ring.js?v=0.14.5'),
   "shore": () => import('../venues/shore.js?v=0.14.5'),
   "street": () => import('../venues/street.js?v=0.14.5'),
 });
@@ -64,5 +75,6 @@ export const SHOWS = Object.freeze({
   "beach": () => import('../shows/beach.js?v=0.14.5'),
   "fighter": () => import('../shows/fighter.js?v=0.14.5'),
   "house": () => import('../shows/house.js?v=0.14.5'),
+  "wrestle": () => import('../shows/wrestle.js?v=0.14.5'),
   "yoga": () => import('../shows/yoga.js?v=0.14.5'),
 });
