@@ -193,3 +193,11 @@ html[data-play-mode="on"] .pose-digits{display:none}
 .level-panel:is([data-phase="show"],[data-phase="to-mat"],[data-phase="lesson"]) .level-buttons button{padding:3px 10px;font-size:12px}
 .level-panel:is([data-phase="to-mat"],[data-phase="lesson"]){top:auto;bottom:10px}
 .level-panel span{white-space:pre-line}
+
+/* The course bar (站姿上舉伸展 · 開始帶練) and its hints belong to practice and a level's lesson only:
+   not on the town map, not at a door, in a show or on the result (the person, 2026-12-12:
+   「為什麼打鬥的時候帶練的選項！！世界地圖也是」). */
+html[data-play-mode="on"][data-level-phase="map"] :is(.stage-playback,.stage-hint),
+html:is([data-level-phase="enter"],[data-level-phase="show"],[data-level-phase="result"]) :is(.stage-playback,.stage-hint){display:none!important}
+html[data-play-mode="on"][data-level-phase="map"] .studio,
+html:is([data-level-phase="enter"],[data-level-phase="show"],[data-level-phase="result"]) .studio{--stage-footer:0px!important}
