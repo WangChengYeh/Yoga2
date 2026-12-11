@@ -14,7 +14,7 @@ import { createShowRig } from './show-rig.js?v=0.15.2';
 // Every level open from the start (the person's choice, docs/PLAY_LEVELS.md): false = one after another.
 // Beta (the person, 2026-12-11: 「Beta 版本，每個gate 都可以直接去，不卡gate dependency」): all open.
 export const ALL_OPEN = true;
-const FADE_MS = 350;
+const FADE_MS = 250;
 
 export function setupLevels({ document, scene, renderer = null, voice = { pause: () => false, resume() {} }, quality = () => 'normal', camera, controls, getCoach = () => null, playMode, course, getScores = () => null, storage = globalThis.localStorage, onRuntime = () => {}, onPhase = () => {}, say = () => {} }) {
   const order = levelOrder(LEVELS, CHAPTERS);
@@ -52,8 +52,25 @@ export function setupLevels({ document, scene, renderer = null, voice = { pause:
   function walkTo(id) {
     const place = id.chapter ? town?.door : town?.gates.find(g => g.id === id);
     if (!place || !playMode.go(routeTo(playMode.state, place.spot))) return false;
+    const target = !id.chapter && order.find(l => l.id === id);
+    if (target && open(target)) prepare(target);
     return true;
   }
+  // The venue and show of a level, loaded and built ahead (while she walks to its door), so the
+  // dark screen at the door is short. One at a time; one not taken is freed.
+  let prepared = null;
+  function prepare(here) {
+    if (prepared?.id === here.id) return prepared;
+    const old = prepared;
+    if (old) old.promise.then(got => { if (!old.taken) got.venue.dispose?.(); }, () => {});
+    const job = { id: here.id, taken: false };
+    job.promise = Promise.all([VENUES[here.venue](), here.show ? SHOWS[here.show]() : null])
+      .then(async ([venueModule, showModule]) => ({ venue: await venueModule.default.build({ THREE, renderer, quality: quality() }), show: showModule?.default || null }));
+    job.promise.catch(() => {});
+    prepared = job;
+    return job;
+  }
+  function take(here) { const job = prepare(here); prepared = null; job.taken = true; return job.promise; }
   // Each frame on the map: she stands at a door → in (or, closed, she says so once).
   function doors() {
     if (state.phase !== 'map' || !playMode.active() || !town) return;
@@ -66,6 +83,13 @@ export function setupLevels({ document, scene, renderer = null, voice = { pause:
     if (near.id) dispatch({ type: 'go', id: near.id });
     else { chapter = near.chapter; drawMap(); render(); }
   }
+  // How long entering a level takes, step by step (ms from the door; levels.enterTimes).
+  let enterTimes = null;
+  const mark = name => { if (enterTimes) enterTimes[name] = Math.round(performance.now() - enterTimes.t0); };
+  // One line in the run log per entry, so a phone's own numbers come back with its diagnostics.
+  const enterSummary = t => t && `${t.level} ${t.shown} ms: dark ${t.faded}, built ${t.built}, first frame ${t.compiled - t.built}, fade-in ${t.shown - t.compiled}`;
+  // The run log keeps short codes only (runtime-log.js): level:total:dark:built:frame:fadein, in ms.
+  function reportEnter() { const t = enterTimes; if (t) onRuntime('level-time', { phase: 'enter', code: [t.level, t.shown, t.faded, t.built, t.compiled - t.built, t.shown - t.compiled].join(':') }); }
   const wait = ms => new Promise(done => setTimeout(done, ms));
   async function fadeTo(dark) { fade?.classList.toggle('dark', dark); await wait(FADE_MS); }
 
@@ -103,13 +127,16 @@ export function setupLevels({ document, scene, renderer = null, voice = { pause:
       return;
     }
     if (state.phase === 'enter') {
-      await fadeTo(true); if (my !== token) return;
+      enterTimes = { level: here.id, t0: performance.now() };
+      const ready = take(here);
+      await fadeTo(true); if (my !== token) { ready.then(got => got.venue.dispose?.(), () => {}); return; }
+      mark('faded');
       leaveVenue();
       try {
-        const [venueModule, showModule] = await Promise.all([VENUES[here.venue](), here.show ? SHOWS[here.show]() : null]);
-        if (my !== token) return;
-        venue = await venueModule.default.build({ THREE, renderer, quality: quality() });
-        show = showModule?.default || null;
+        const got = await ready;
+        if (my !== token) { got.venue.dispose?.(); return; }
+        venue = got.venue; show = got.show;
+        mark('built');
       } catch (error) {
         onRuntime('level-error', { code: String(error?.message || error).slice(0, 120) });
         await fadeTo(false); dispatch({ type: 'map' }); return;
@@ -124,12 +151,19 @@ export function setupLevels({ document, scene, renderer = null, voice = { pause:
       // The coach starts at the venue's centre: play mode again, without the open map.
       mode(false); mode(true); playMode.setWorld(false); setBackground();
       progress = { ...progress, last: here.id }; saveProgress(progress, storage);
+      mark('placed');
+      // Draw the venue once while the screen is still dark: its first frame (shaders, textures)
+      // is the slow one, and the fade-in after it then runs smoothly.
+      try { renderer.render(scene, camera); } catch {}
+      mark('compiled');
       await fadeTo(false); if (my !== token) return;
+      mark('shown');
       dispatch({ type: 'entered' });
       return;
     }
     if (state.phase === 'show') {
-      if (show.build && await startShow(my)) return;
+      mark('show');
+      if (show.build && await startShow(my)) { mark('playing'); requestAnimationFrame(() => requestAnimationFrame(() => { mark('drawn'); reportEnter(); })); return; }
       // A dance show (or a ported one that could not start): the coach's own dance.
       playMode.run([{ name: 'dance', arguments: { style: show.dance || 'happy', seconds: show.seconds || 10 } }]);
       showUntil = performance.now() + (show.seconds || 10) * 1000;
@@ -304,6 +338,8 @@ export function setupLevels({ document, scene, renderer = null, voice = { pause:
       if (!playMode.active()) mode(true);
       this.command({ name: 'go_level', arguments: { number: 1 } });
       const showOk = await wait('show', 60000); step('show starts', showOk, state.phase);
+      // How long the screen is dark or fading at the door (measured, not judged).
+      step('entering takes', Number.isFinite(enterTimes?.shown), enterSummary(enterTimes) || 'not measured');
       step('the show drives the coach (rig)', showOk && Boolean(playing), show?.build ? 'ported show' : 'dance show');
       dispatch({ type: 'skip' });
       const lessonOk = await wait('lesson', 8000); step('lesson starts', lessonOk && course.playing(), state.phase);
@@ -336,6 +372,7 @@ export function setupLevels({ document, scene, renderer = null, voice = { pause:
       render();
     },
     inLevel: () => state.phase !== 'map',
+    get enterTimes() { return enterTimes && { ...enterTimes, t0: undefined }; },
     get state() { return { ...state, chapter, done: Object.keys(progress.done), levels: order.map(l => ({ id: l.id, number: l.number, name: l.name, chapter: l.chapter })) }; },
   };
 }
