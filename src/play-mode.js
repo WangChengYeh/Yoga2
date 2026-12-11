@@ -42,7 +42,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, l
 
   function setMode(on) {
     on = Boolean(on);
-    if (on === active) return on ? '已經在娛樂模式了，可以叫我走路、轉身、跳或跳舞。' : '';
+    if (on === active) return on ? '已經在外面的小鎮了，可以叫我走路、轉身、跳或跳舞。' : '';
     active = on;
     coach.reset();
     // The stage goes back to the mat first, so the mat keeps its place when it is attached back.
@@ -56,11 +56,12 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, l
     if (on) { savedLimits = { min: controls.minDistance, max: controls.maxDistance }; controls.minDistance = CAMERA.min; controls.maxDistance = CAMERA.max; startView = { distance: camera.position.distanceTo(controls.target), y: controls.target.y }; }
     else if (savedLimits) { controls.minDistance = savedLimits.min; controls.maxDistance = savedLimits.max; }
     button?.setAttribute('aria-pressed', String(on));
-    if (button) button.textContent = on ? '離開娛樂模式' : '娛樂模式';
+    if (button) button.textContent = on ? '進入瑜伽館' : '離開瑜伽館';
+    const place = document.getElementById('place-name'); if (place) place.textContent = on ? '小鎮' : '瑜伽館';
     document.documentElement.dataset.playMode = on ? 'on' : 'off';
     onRuntime('play-mode', { phase: on ? 'on' : 'off' });
     onChange(on);
-    return on ? '進入娛樂模式。可以說「向左轉九十度」「往前走兩公尺」「跳三下」「跳舞」「回到瑜伽墊」。' : '離開娛樂模式，回到練習。';
+    return on ? '離開瑜伽館，到外面的小鎮玩。可以說「向左轉九十度」「往前走兩公尺」「跳三下」「跳舞」「去第一關」「回瑜伽館」。' : '回到瑜伽館，繼續練習。';
   }
   // The levels' tools (go_level, next_level, back_to_map) go to play-levels.js (setLevelTool).
   let levelTool = null;
@@ -93,7 +94,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, l
     call(name, args = {}) {
       if (name === 'set_play_mode') return { ok: true, text: setMode(args?.on !== false) };
       if (LEVEL_TOOLS.includes(name)) { const step = checkTool(name, args); const text = step && levelTool ? levelTool(step) : null; return text != null ? { ok: true, text } : { ok: false, error: `現在不能用 ${name}` }; }
-      if (!active) return { ok: false, error: '請先打開娛樂模式（set_play_mode）。' };
+      if (!active) return { ok: false, error: '請先離開瑜伽館，到外面的小鎮（set_play_mode）。' };
       if (name === 'back_to_practice') return { ok: true, text: setMode(false) };
       const step = checkTool(name, args);
       if (!step) return { ok: false, error: `看不懂的工具或參數：${name}` };

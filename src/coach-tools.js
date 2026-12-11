@@ -27,7 +27,7 @@ export const COACH_TOOLS = Object.freeze([
     inputSchema: { type: 'object', properties: { action: { type: 'string', enum: ['closer', 'farther', 'front', 'side', 'back'] } }, required: ['action'] } },
   { name: 'back_to_mat', description: '教練走回瑜伽墊，面向鏡頭。', inputSchema: { type: 'object', properties: {} } },
   { name: 'stop', description: '教練停下來站好（取消還沒做完的動作）。', inputSchema: { type: 'object', properties: {} } },
-  { name: 'back_to_practice', description: '離開娛樂模式，回到瑜伽練習。', inputSchema: { type: 'object', properties: {} } },
+  { name: 'back_to_practice', description: '回到瑜伽館（離開娛樂模式），繼續瑜伽練習。', inputSchema: { type: 'object', properties: {} } },
   // The levels of 娛樂模式 (play-levels.js).
   { name: 'go_level', description: '去第幾關（娛樂模式的關卡；要已經打開的關）。', inputSchema: { type: 'object', properties: { number: { type: 'integer', minimum: 1, maximum: 999 } }, required: ['number'] } },
   { name: 'next_level', description: '去下一關（在地圖上：還沒過的第一關）。', inputSchema: { type: 'object', properties: {} } },
@@ -85,7 +85,7 @@ const LINE_HELP = [
   'dance happy|arms|spin|strikeout|hit|homerun 秒數（strikeout 三振、hit 安打、homerun 全壘打：棒球應援舞）',
   'camera closer|farther|front|side|back：鏡頭拉近、拉遠，或從教練正面、側面、背面看',
   'back_to_mat：回到瑜伽墊',
-  'back_to_practice：休息夠了、要回去練瑜伽（離開娛樂模式）',
+  'back_to_practice：休息夠了、要回去練瑜伽、回瑜伽館（離開娛樂模式）',
   'stop：停下來',
   'go_level 號碼：去第幾關；next_level：去下一關；back_to_map：回到關卡地圖',
 ];
