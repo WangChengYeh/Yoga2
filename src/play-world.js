@@ -26,8 +26,8 @@ function signTexture(text) {
 
 export function createPlayWorld({ lowPower = false } = {}) {
   const world = new THREE.Group(); world.name = 'Yoga2PlayWorld'; world.visible = false;
-  const size = LIMITS.mapHalfM * 2 + 12;
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(size, size), new THREE.MeshStandardMaterial({ color: 0x8fae78, roughness: 1 }));
+  // The grass runs far past the town, so the map view shows ground up to the top of the screen.
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshStandardMaterial({ color: 0x8fae78, roughness: 1 }));
   ground.rotation.x = -Math.PI / 2; ground.position.y = -.004; ground.receiveShadow = true; ground.name = 'Yoga2PlayGround'; world.add(ground);
   // The town's roads: the avenue from the mat north, the streets across it, a centre line on each.
   const road = new THREE.MeshStandardMaterial({ color: 0x6a6e73, roughness: .95 }), line = new THREE.MeshBasicMaterial({ color: 0xf1ead2 });

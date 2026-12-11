@@ -43,9 +43,10 @@ export function setupLevels({ document, scene, renderer = null, voice = { pause:
   function mapView() {
     if (!controls || !playMode.active()) return;
     const me = playMode.state;
-    // High enough that a portrait screen shows the buildings on both sides of the avenue.
+    // High and steep: a portrait screen shows the buildings on both sides of the avenue and only
+    // ground, no sky (the person: 「只要有地面」).
     controls.maxDistance = Math.max(controls.maxDistance, 40);
-    controls.target.set(me.x, 0, me.z - 9); camera.position.set(me.x, 26, me.z + 11); controls.update();
+    controls.target.set(me.x, 0, me.z - 8); camera.position.set(me.x, 27, me.z + 7); controls.update();
   }
   // She walks to the level's door (or the next chapter's); the door does the rest (update).
   function walkTo(id) {
@@ -228,7 +229,9 @@ export function setupLevels({ document, scene, renderer = null, voice = { pause:
   function render(scores) {
     if (!panel) return;
     const here = level(), title = $('level-title'), status = $('level-status'), buttons = $('level-buttons');
-    panel.hidden = state.phase === 'map' && !playMode.active();
+    // On the map only the town shows (the person, 2026-12-11: 「不需要上面的第一章關卡 list, 只要有地面」):
+    // tap a building or say 「第 N 關」.
+    panel.hidden = state.phase === 'map';
     panel.dataset.phase = state.phase;
     const button = (text, event, extra = {}) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = text; b.dataset.levelAction = event.type; Object.assign(b.dataset, extra); b.addEventListener('click', () => dispatch(event)); return b; };
     if (state.phase === 'map') {
