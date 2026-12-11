@@ -3,13 +3,15 @@
 // geometries and materials, no textures but the four small sign labels.
 import * as THREE from 'three';
 import { LIMITS } from './coach-tools.js?v=0.15.0';
+import { TOWN } from './level-layout.js?v=0.15.0';
 
 // Fixed places (metres; x east, z south), so the map looks the same every time.
-// Nothing stands right behind the coach as the camera first sees her (north of the mat):
-// that view stays open (behindClear). The 北 sign stands off to the side for the same reason.
+// Trees and stones stand right behind the coach as the camera first sees her (north of the
+// mat) nowhere (behindClear), and off the town's roads and lots (level-layout.js TOWN); the
+// town itself lies north, up the avenue, which stays open.
 export const behindClear = (x, z) => !(z < 0 && Math.abs(x) < 3 + .35 * -z);
-export const TREES = [[-11, -9], [12, -12], [-12, 4], [11, 6], [-4, 13], [15, -3], [-16, -14], [4, 18], [-19, 10], [18, 15], [20, -18]];
-export const STONES = [[5, -3], [-3, 3.5], [5, 5], [-6, -2], [8, -6], [-9, 8], [3, 10], [-9, -13]];
+export const TREES = [[-9, 6], [10, 5], [-15, 10], [16, 12], [-4, 13], [5, 17], [-20, 4], [21, 3], [-21, -5], [21, -12], [-21, -14], [21, -24]];
+export const STONES = [[5, 3], [-3, 3.5], [8, 7], [-7, 2], [-11, 9], [3, 10], [-18, -2], [18, -3]];
 
 function signTexture(text) {
   const canvas = globalThis.document?.createElement('canvas');
@@ -27,12 +29,17 @@ export function createPlayWorld({ lowPower = false } = {}) {
   const size = LIMITS.mapHalfM * 2 + 12;
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(size, size), new THREE.MeshStandardMaterial({ color: 0x8fae78, roughness: 1 }));
   ground.rotation.x = -Math.PI / 2; ground.position.y = -.004; ground.receiveShadow = true; ground.name = 'Yoga2PlayGround'; world.add(ground);
-  // Paths: a cross through the mat along north–south and east–west.
-  const pathMaterial = new THREE.MeshStandardMaterial({ color: 0xd9c9a3, roughness: 1 });
-  for (const [w, d] of [[1.2, size], [size, 1.2]]) {
-    const path = new THREE.Mesh(new THREE.PlaneGeometry(w, d), pathMaterial);
-    path.rotation.x = -Math.PI / 2; path.position.y = -.002; path.receiveShadow = true; world.add(path);
+  // The town's roads: the avenue from the mat north, the streets across it, a centre line on each.
+  const road = new THREE.MeshStandardMaterial({ color: 0x6a6e73, roughness: .95 }), line = new THREE.MeshBasicMaterial({ color: 0xf1ead2 });
+  const far = TOWN.streets.at(-1) - TOWN.road / 2, strip = (x, z, w, d, material, y) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), material); m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); m.receiveShadow = true; world.add(m);
+  };
+  strip(0, far / 2 + .3, TOWN.road, -far + .6, road, -.002);
+  for (const z of TOWN.streets) {
+    strip(0, z, TOWN.halfStreet * 2, TOWN.road, road, -.0018);
+    if (!lowPower) for (let x = -TOWN.halfStreet + 1; x < TOWN.halfStreet; x += 2.4) if (Math.abs(x) > TOWN.road) strip(x, z, 1.2, .12, line, -.001);
   }
+  if (!lowPower) for (let z = -1.5; z > far + 1; z -= 2.4) if (!TOWN.streets.some(s => Math.abs(z - s) < TOWN.road)) strip(0, z, .12, 1.2, line, -.001);
   const trunk = new THREE.CylinderGeometry(.12, .16, 1.4, 6), crown = new THREE.ConeGeometry(1, 2.4, lowPower ? 6 : 9);
   const bark = new THREE.MeshStandardMaterial({ color: 0x7a5a3c, roughness: 1 }), leaves = new THREE.MeshStandardMaterial({ color: 0x4f7d4c, roughness: .9 });
   for (const [x, z] of TREES) {
@@ -44,7 +51,7 @@ export function createPlayWorld({ lowPower = false } = {}) {
   for (const [x, z] of STONES) { const s = new THREE.Mesh(stone, rock); s.position.set(x, .12, z); s.scale.set(1, .5, 1); s.castShadow = !lowPower; s.receiveShadow = true; world.add(s); }
   // Compass signs at the map's edge, facing the mat.
   const post = new THREE.CylinderGeometry(.06, .06, 1.6, 6), board = new THREE.PlaneGeometry(1.1, 1.1);
-  for (const [text, x, z] of [['北', -14, -LIMITS.mapHalfM], ['南', 0, LIMITS.mapHalfM], ['東', LIMITS.mapHalfM, 0], ['西', -LIMITS.mapHalfM, 0]]) {
+  for (const [text, x, z] of [['北', -21, -22], ['南', 0, LIMITS.mapHalfM], ['東', LIMITS.mapHalfM, 0], ['西', -LIMITS.mapHalfM, 0]]) {
     const sign = new THREE.Group(); sign.name = `Yoga2Sign${text}`; sign.position.set(x, 0, z); sign.lookAt(0, 0, 0);
     const p = new THREE.Mesh(post, bark); p.position.y = .8;
     const map = signTexture(text);

@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { LEVELS, VENUES, SHOWS } from '../src/levels/index.js';
 import { CHAPTERS } from '../src/levels/chapters.js';
 import { ALL_LESSONS } from '../src/course.js';
-import { levelOrder, isOpen, currentChapter, gateSpots, chapterMap, GATES_PER_MAP } from '../src/level-layout.js';
+import { levelOrder, isOpen, currentChapter, gateSpots, chapterMap, routeTo, GATES_PER_MAP, TOWN } from '../src/level-layout.js';
 import { loadProgress, saveProgress, recordDone, PROGRESS_KEY } from '../src/level-progress.js';
 import { behindClear, TREES, STONES } from '../src/play-world.js';
 
@@ -50,13 +50,34 @@ test('100 levels: numbered in chapter order, each chapter on its own map with a 
     assert.equal(Boolean(map.door), chapter.id !== 'c10');
     const spots = [...map.gates.map(g => g.spot), ...(map.door ? [map.door.spot] : [])];
     for (const [i, a] of spots.entries()) {
-      assert.ok(behindClear(a.x, a.z), `gate ${i} stands behind the coach`);
-      assert.ok(Math.hypot(a.x, a.z) <= 24, 'inside the map');
-      for (const b of spots.slice(i + 1)) assert.ok(Math.hypot(a.x - b.x, a.z - b.z) > 2, 'gates apart');
-      for (const [x, z] of [...TREES, ...STONES]) assert.ok(Math.hypot(a.x - x, a.z - z) > 2.5, `gate ${i} on a tree or stone at ${x},${z}`);
+      // The door's spot is inside the map's limits (she could not reach it otherwise).
+      assert.ok(Math.abs(a.x) <= 24 && Math.abs(a.z) <= 24, `door ${i} outside the map`);
+      // Buildings keep the avenue (the view north from the mat) and each other clear.
+      const { w, d } = TOWN.building;
+      assert.ok(Math.abs(a.cx) - w / 2 >= TOWN.road / 2 + 1, `building ${i} on the avenue`);
+      for (const b of spots.slice(i + 1)) assert.ok(Math.abs(a.cx - b.cx) >= w + .5 || Math.abs(a.cz - b.cz) >= d + .5, `buildings ${i} overlap`);
+      for (const [x, z] of [...TREES, ...STONES]) assert.ok(Math.abs(a.cx - x) > w / 2 + 1 || Math.abs(a.cz - z) > d / 2 + 1, `building ${i} on a tree or stone at ${x},${z}`);
     }
   }
   assert.throws(() => gateSpots(GATES_PER_MAP + 1), /split it/);
+});
+
+// Distance from p to the segment a–b.
+const toSegment = (p, a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], l = dx * dx + dz * dz, t = l ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / l)) : 0; return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dz); };
+test('town: the way to each door runs on the roads and passes no other door', () => {
+  const spots = gateSpots(GATES_PER_MAP), onRoad = ([x, z]) => Math.abs(x) <= TOWN.road / 2 || TOWN.streets.some(s => Math.abs(z - s) <= TOWN.road / 2);
+  // From the mat, from another door, and from somewhere off the roads.
+  for (const from of [{ x: 0, z: 0 }, ...spots, { x: 9, z: 4 }]) for (const spot of spots) {
+    const path = [[from.x, from.z], ...routeTo(from, spot)];
+    assert.deepEqual(path.at(-1), [spot.x, spot.z], 'ends at the door');
+    for (const p of path.slice(1, -1)) assert.ok(onRoad(p), `turns off the road at ${p}`);
+    for (let k = 1; k < path.length; k++) for (const other of spots) {
+      if (other === spot || (other.x === from.x && other.z === from.z)) continue;
+      assert.ok(toSegment([other.x, other.z], path[k - 1], path[k]) > TOWN.reach + .2, `passes the door at ${other.x},${other.z}`);
+    }
+  }
+  // The mat is not at a door.
+  for (const spot of spots) assert.ok(Math.hypot(spot.x, spot.z) > 3);
 });
 
 test('100 levels: one after another opens; the map shows the chapter being played', () => {

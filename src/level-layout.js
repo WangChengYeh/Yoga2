@@ -27,24 +27,52 @@ export function currentChapter(order, done) {
   return (next || order.at(-1))?.chapter ?? null;
 }
 
-// Gate places on a chapter's map (metres; x east, z south): beside the paths, east first, then
-// south, then west (north stays open: the camera first looks that way). One more spot after the
-// last gate holds the door to the next chapter.
-export const GATE = Object.freeze({ first: 6, spacing: 4.5, last: 21, beside: 1.8 });
-// [dx, dz, side]: the arm's direction and which side of the path its gates stand on (chosen
-// so every gate is at least 2.5 m from the map's trees and stones; tests/levels.test.js checks).
-export const ARMS = Object.freeze([[1, 0, 1], [0, 1, 1], [-1, 0, -1]]);
-export const GATES_PER_MAP = ARMS.length * (Math.floor((GATE.last - GATE.first) / GATE.spacing) + 1);
+// The map is a small town (the person, 2026-12-11: 「地圖上是一個一個building, 有道路, 2D 排列,
+// 要移動到這個building 門口才能進去」): an avenue from the mat northwards (x = 0) and streets
+// across it; a building per level on a lot beside a street, its door on the street. Metres;
+// x east, z south; the camera first looks north, up the avenue.
+export const TOWN = Object.freeze({
+  road: 2.4,                        // road width
+  streets: Object.freeze([-7, -20]), // z of each street (east–west); the avenue joins them to the mat
+  halfStreet: 14,                   // streets run from x = -14 to 14
+  lots: Object.freeze([-10, -4.6, 4.6, 10]), // x of the buildings along a street
+  building: Object.freeze({ w: 4.4, d: 3.6, h: 3 }),
+  gap: .8,                          // between the road's edge and a building's front
+  stand: 1.7,                       // the door's spot (where she must stand): this far from the street's middle
+  reach: .8,                        // she is at a door within this distance of its spot
+});
+// The order lots fill: the two columns beside the avenue first (each row left to right, from the
+// mat northwards: the near street's south then north side, then the far street's), then the outer
+// columns the same way, so a chapter's first levels all show on an upright phone.
+// [street, side, lot]; side -1 = north of the street (its door faces the camera's first view).
+const ROWS = [[0, 1], [0, -1], [1, 1], [1, -1]];
+const SLOTS = Object.freeze([[1, 2], [0, 3]].flatMap(lots => ROWS.flatMap(([street, side]) => lots.map(lot => [street, side, lot]))));
+export const GATES_PER_MAP = SLOTS.length;
 export function gateSpots(count) {
   if (count > GATES_PER_MAP) throw new Error(`A map holds ${GATES_PER_MAP} gates; this chapter needs ${count}: split it`);
-  const perArm = GATES_PER_MAP / ARMS.length, spots = [];
+  const { road, building, gap, stand } = TOWN, spots = [];
   for (let i = 0; i < count; i++) {
-    const [dx, dz, side] = ARMS[Math.floor(i / perArm)], along = GATE.first + (i % perArm) * GATE.spacing;
-    // Beside the path; the gate faces the path.
-    const x = dx * along - dz * GATE.beside * side, z = dz * along + dx * GATE.beside * side;
-    spots.push(Object.freeze({ x, z, heading: Math.atan2(-(x - dx * along), -(z - dz * along)) }));
+    const [street, side, lot] = SLOTS[i], x = TOWN.lots[lot], sz = TOWN.streets[street];
+    // x, z: the door's spot on the street; cx, cz: the building's middle; heading: the way its front faces.
+    spots.push(Object.freeze({ x, z: sz + side * stand, cx: x, cz: sz + side * (road / 2 + gap + building.d / 2), heading: side < 0 ? 0 : Math.PI, street: sz }));
   }
   return Object.freeze(spots);
+}
+// The way along the roads from where she stands to a door's spot: [[x, z], …] (her own spot not included).
+export function routeTo(from, spot) {
+  const near = TOWN.road / 2 + .6, points = [];
+  const onStreet = TOWN.streets.find(z => Math.abs(from.z - z) < near && Math.abs(from.x) <= TOWN.halfStreet + near);
+  const onAvenue = Math.abs(from.x) < near && from.z < near && from.z > TOWN.streets.at(-1) - near;
+  // Off the street's middle (at a door): back to the middle first, so she does not cut past other doors.
+  if (onStreet != null && Math.abs(from.z - onStreet) > .3) points.push([from.x, onStreet]);
+  if (onStreet !== spot.street) {
+    // To the avenue first (along her street, or straight across), then up or down it.
+    if (!onAvenue) points.push([0, onStreet ?? from.z]);
+    points.push([0, spot.street]);
+  }
+  points.push([spot.x, spot.street], [spot.x, spot.z]);
+  let last = [from.x, from.z];
+  return points.filter(p => { const far = Math.hypot(p[0] - last[0], p[1] - last[1]) > .05; if (far) last = p; return far; });
 }
 
 // A chapter's map: its levels with gate places, open / done, and the door to the next chapter.
