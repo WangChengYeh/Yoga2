@@ -87,6 +87,15 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
     aheadKey = key; prefetch.ahead(two);
     for (const level of two) { VENUES[level.venue]?.().catch(() => {}); if (level.show) SHOWS[level.show]?.().catch(() => {}); }
   }
+  // One rule for every move (the person, 2026-12-12: 「所有的邏輯要一致，離開某一關，要到地圖，再去
+  // 另一關，去瑜伽館，也是先去地圖」): out of a level she first comes out on the map at its door,
+  // then walks to the next building's door (a level, or the 瑜伽館) and goes in there.
+  let afterMap = null;
+  function viaMap(id) {
+    if (state.phase === 'map') return walkTo(id);
+    afterMap = id; dispatch({ type: 'map' }); return true;
+  }
+  const hallId = () => order.find(l => l.kind === 'hall')?.id;
   function walkTo(id) {
     const place = id.chapter ? town?.door : town?.gates.find(g => g.id === id);
     if (!place || !playMode.go(routeTo(playMode.state, place.spot))) return false;
@@ -213,7 +222,10 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
   }
 
   function dispatch(event) {
-    // 第 1 關 is the yoga hall: going there is going back in (play mode off), not a level.
+    // From inside a level, another level (or 下一關) is reached through the map.
+    if (state.phase !== 'map' && event.type === 'go') return viaMap(event.id);
+    if (state.phase === 'result' && event.type === 'next') { const next = order[order.indexOf(level()) + 1]; if (next) return viaMap(next.id); }
+    // 第 1 關 is the yoga hall: at its door she goes back in (play mode off), not a level.
     if (event.type === 'go' && LEVELS.find(l => l.id === event.id)?.kind === 'hall') { if (playMode.active()) mode(false); return true; }
     const before = state;
     state = reduceLevel(state, event, { order, isOpenAt: open });
@@ -240,7 +252,8 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
         const door = before.level && town?.gates.find(g => g.id === before.level);
         if (door) playMode.place(door.spot.x, door.spot.street, door.spot.heading);
         mapView();
-        await fadeTo(false);
+        await fadeTo(false); if (my !== token) return;
+        if (afterMap) { const id = afterMap; afterMap = null; if (!walkTo(id)) dispatch({ type: 'go', id }); }
       }
       return;
     }
@@ -518,6 +531,14 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
   }
 
   drawMap(); render();
+  // 進入瑜伽館 (button, voice): she goes out to the map if she is in a level, walks to the 瑜伽館's
+  // door and goes in there; already at that door, straight in. Not when a level switches play mode itself.
+  playMode.setLeave?.(() => {
+    const id = hallId(), hall = town?.gates.find(g => g.id === id);
+    if (driving || !hall || (state.phase === 'map' && !playMode.active())) return null;
+    if (state.phase === 'map') { const me = playMode.state; if (Math.hypot(me.x - hall.spot.x, me.z - hall.spot.z) < TOWN.reach) return null; }
+    return viaMap(id) ? '好，走回瑜伽館。' : null;
+  });
   return {
     // A level tool or phrase (coach-tools.js): what the coach says back, or null when it does not
     // apply now (then the phrase means something else, e.g. 「再一次」 in the lesson repeats the movement).
@@ -526,17 +547,17 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
       const firstOpen = () => order.find((l, i) => l.kind !== 'hall' && open(i) && !progress.done[l.id]) || order.find((l, i) => l.kind !== 'hall' && open(i));
       const goTo = level => {
         if (!level) return null;
-        if (inLevel && at !== 'result') return `先說「回地圖」，再去第 ${level.number} 關。`;
         if (!open(order.indexOf(level))) return `第 ${level.number} 關還沒開，先完成第 ${level.number - 1} 關。`;
+        // In a level: out to the map first, then she walks to the building's door.
+        if (inLevel) { viaMap(level.id); return `好，先回地圖，再走去第 ${level.number} 關：${level.name}。`; }
         if (!playMode.active()) mode(true);
-        // From the result screen straight in; on the map she walks to the building's door first.
-        if (at === 'result' || !walkTo(level.id)) { dispatch({ type: 'go', id: level.id }); return `好，去第 ${level.number} 關：${level.name}。`; }
+        if (!walkTo(level.id)) { dispatch({ type: 'go', id: level.id }); return `好，去第 ${level.number} 關：${level.name}。`; }
         return `好，走去第 ${level.number} 關：${level.name}。`;
       };
       switch (step.name) {
         case 'go_level': { const level = order[step.arguments.number - 1]; return level ? goTo(level) : `沒有第 ${step.arguments.number} 關，現在有 ${order.length} 關。`; }
         case 'next_level':
-          if (at === 'result') { const next = order[order.indexOf(level()) + 1]; if (!next) return '這是最後一關了，可以說「回地圖」。'; dispatch({ type: 'next' }); return `好，去第 ${next.number} 關：${next.name}。`; }
+          if (at === 'result') { const next = order[order.indexOf(level()) + 1]; if (!next) return '這是最後一關了，可以說「回地圖」。'; dispatch({ type: 'next' }); return `好，先回地圖，再走去第 ${next.number} 關：${next.name}。`; }
           if (!inLevel) return goTo(firstOpen());
           return null;
         case 'back_to_map':
@@ -551,10 +572,10 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
     // The apps' self-tests (one check for every platform): level 1 from the map to its lesson and back.
     async selfTest() {
       const started = performance.now(), wait = async (phase, ms) => { const end = performance.now() + ms; while (state.phase !== phase && performance.now() < end) await new Promise(r => setTimeout(r, 100)); return state.phase === phase; };
-      const out = { level: order[0]?.id, steps: [] }, step = (name, ok, detail) => out.steps.push({ name, ok, ...(detail ? { detail } : {}) });
+      const first = order.find(l => l.kind !== 'hall'), out = { level: first?.id, steps: [] }, step = (name, ok, detail) => out.steps.push({ name, ok, ...(detail ? { detail } : {}) });
       if (state.phase !== 'map') { dispatch({ type: 'map' }); await wait('map', 5000); }
       if (!playMode.active()) mode(true);
-      this.command({ name: 'go_level', arguments: { number: 1 } });
+      this.command({ name: 'go_level', arguments: { number: first.number } });
       const showOk = await wait('show', 60000); step('show starts', showOk, state.phase);
       // How long the screen is dark or fading at the door (measured, not judged).
       step('entering takes', Number.isFinite(enterTimes?.shown), enterSummary(enterTimes) || 'not measured');
