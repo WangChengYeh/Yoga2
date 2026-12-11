@@ -57,13 +57,16 @@ export function setupLevels({ document, scene, renderer = null, voice = { pause:
   }
   // The venue and show of a level, loaded and built ahead (while she walks to its door), so the
   // dark screen at the door is short. One at a time; one not taken is freed.
-  let prepared = null;
+  let prepared = null, entering = null;
   function prepare(here) {
     if (prepared?.id === here.id) return prepared;
     const old = prepared;
     if (old) old.promise.then(got => { if (!old.taken) got.venue.dispose?.(); }, () => {});
     const job = { id: here.id, taken: false };
-    job.promise = Promise.all([VENUES[here.venue](), here.show ? SHOWS[here.show]() : null])
+    // Which code has arrived (shown at the door while waiting: an iPhone stopped before any file).
+    job.code = { venue: false, show: !here.show };
+    entering = job;
+    job.promise = Promise.all([VENUES[here.venue]().then(m => { job.code.venue = true; mark('venue-code'); return m; }), here.show ? SHOWS[here.show]().then(m => { job.code.show = true; mark('show-code'); return m; }) : null])
       .then(async ([venueModule, showModule]) => {
         const venue = await venueModule.default.build({ THREE, renderer, quality: quality() });
         // A frame between building and warming: two short pauses in the walk, not one long one.
@@ -384,10 +387,27 @@ export function setupLevels({ document, scene, renderer = null, voice = { pause:
   // Downloading (n / m files), then building (all files here, the phone busy making the venue).
   const loadingText = () => {
     const secs = enterTimes ? Math.round((performance.now() - enterTimes.t0) / 1000) : 0;
-    if (!loading.total) return `準備場地中… ${secs} 秒`;
+    if (!loading.total) {
+      // Still loading code: which part, and the last script file that arrived.
+      const c = entering?.code, last = (globalThis.performance?.getEntriesByType?.('resource') || []).filter(e => /\.m?js(\?|$)/.test(e.name)).pop();
+      const name = last ? last.name.split('?')[0].split('/').slice(-2).join('/') : '';
+      return `載入程式中… 場地${c?.venue ? '✓' : '…'} 表演${c?.show ? '✓' : '…'}（${secs} 秒）${name ? `\n最後到的：${name}` : ''}`;
+    }
     return loading.done < loading.total ? `下載場地中… ${loading.done} / ${loading.total}（${secs} 秒）` : `蓋場地中…（${secs} 秒）`;
   };
+  // While she teaches the panel sits bottom left, just above the hint and the course bar (whichever
+  // is showing), so it covers neither her face nor them.
+  let placed = 0;
+  function placePanel() {
+    if (!panel) return;
+    if (!['to-mat', 'lesson'].includes(state.phase)) { panel.style.bottom = ''; return; }
+    const box = panel.offsetParent?.getBoundingClientRect?.(); if (!box) return;
+    const tops = ['stage-hint', 'stage-playback'].map($).filter(e => e && !e.hidden && e.getClientRects().length).map(e => e.getBoundingClientRect().top);
+    const top = Math.min(box.bottom, ...tops);
+    panel.style.bottom = `${Math.max(10, Math.round(box.bottom - top + 8))}px`;
+  }
   function update() {
+    if (++placed % 20 === 0) placePanel();
     swingDoor(); settleStep(); unrollStep();
     if (waiting && state.phase === 'enter') { const st = $('level-status'), text = loadingText(); if (st && st.textContent !== text) st.textContent = text; }
     doors();
@@ -408,6 +428,7 @@ export function setupLevels({ document, scene, renderer = null, voice = { pause:
     // tap a building or say 「第 N 關」.
     panel.hidden = state.phase === 'map' || (state.phase === 'enter' && !waiting); // entering: the door, then dark
     panel.dataset.phase = state.phase;
+    placePanel();
     const button = (text, event, extra = {}) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = text; b.dataset.levelAction = event.type; Object.assign(b.dataset, extra); b.addEventListener('click', () => dispatch(event)); return b; };
     if (state.phase === 'map') {
       const map = chapterMap(order, chapter, progress.done, { all: ALL_OPEN });
