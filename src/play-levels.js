@@ -10,6 +10,7 @@ import { loadProgress, saveProgress, recordDone } from './level-progress.js?v=0.
 import { initialLevelState, reduceLevel } from './play-levels-state.js?v=0.15.4';
 import { createGates } from './level-gates.js?v=0.15.4';
 import { createShowRig } from './show-rig.js?v=0.15.4';
+import { loading } from './show-kit/loading.js?v=0.15.4';
 
 // Every level open from the start (the person's choice, docs/PLAY_LEVELS.md): false = one after another.
 // Beta (the person, 2026-12-11: 「Beta 版本，每個gate 都可以直接去，不卡gate dependency」): all open.
@@ -99,7 +100,7 @@ export function setupLevels({ document, scene, renderer = null, voice = { pause:
   // 等久一點 -> 門慢慢打開，5sec（這時候就在努力算）」): DOOR_MS when the work is slow; once the
   // work is done the door finishes within DOOR_FINISH_MS.
   const DOOR_MS = 5000, DOOR_FINISH_MS = 600, DOOR_OPEN = -1.4;
-  let opening = null;
+  let opening = null, waiting = false;
   // The camera turns to the door in CAM_MS: half the buildings face away from the map's camera.
   const CAM_MS = 900;
   function openDoor(hinge, spot) {
@@ -139,7 +140,8 @@ export function setupLevels({ document, scene, renderer = null, voice = { pause:
   }
   // How long entering a level takes, step by step (ms from the door; levels.enterTimes).
   let enterTimes = null;
-  const mark = name => { if (enterTimes) enterTimes[name] = Math.round(performance.now() - enterTimes.t0); };
+  // Each step also goes to the run log, so a report sent while stuck shows the last step reached.
+  const mark = name => { if (!enterTimes) return; enterTimes[name] = Math.round(performance.now() - enterTimes.t0); onRuntime('level-step', { code: `${enterTimes.level}:${name}:${enterTimes[name]}:${loading.done}/${loading.total}` }); };
   // One line in the run log per entry, so a phone's own numbers come back with its diagnostics.
   const enterSummary = t => t && `${t.level} ${t.shown} ms: ${t.opened != null ? `door open ${t.opened} (work done ${t.ready}), ` : ''}dark ${t.faded}, built ${t.built}, first frame ${t.compiled - t.built}, fade-in ${t.shown - t.compiled}`;
   // The run log keeps short codes only (runtime-log.js): level:total:work:door:dark:built:frame:fadein, ms
@@ -190,13 +192,24 @@ export function setupLevels({ document, scene, renderer = null, voice = { pause:
     }
     if (state.phase === 'enter') {
       enterTimes = { level: here.id, t0: performance.now() };
+      loading.done = loading.total = 0; waiting = false;
       // From the map: the building's door opens while the venue loads, builds and warms up
       // (the screen shows the town and the door the whole time); then a short fade.
       const hinge = before.phase === 'map' && playMode.active() ? gates.door(here.id) : null;
       const ready = take(here, { warm: Boolean(hinge) });
       if (hinge) {
         const door = openDoor(hinge, town?.gates.find(g => g.id === here.id)?.spot);
-        await ready.then(() => {}, () => {}); door.workDone(); mark('ready');
+        const settled = ready.then(() => {}, () => {});
+        // The door is open and the files are still coming (a slow phone network): say so, with how
+        // many have come and 回地圖, instead of a still picture (the person: 「到这里就卡住了」).
+        if (await Promise.race([settled.then(() => false), door.done.then(() => true)])) {
+          if (my !== token) return;
+          waiting = true; render(); mark('door-open-waiting');
+          await settled;
+          if (my !== token) { ready.then(got => got.venue.dispose?.(), () => {}); return; }
+          waiting = false; render();
+        }
+        door.workDone(); mark('ready');
         await door.done; if (my !== token) { ready.then(got => got.venue.dispose?.(), () => {}); return; }
         mark('opened');
       }
@@ -319,8 +332,15 @@ export function setupLevels({ document, scene, renderer = null, voice = { pause:
   }
 
   // Each frame (from app.js): the show's end, the lesson's end and its scores.
+  // Downloading (n / m files), then building (all files here, the phone busy making the venue).
+  const loadingText = () => {
+    const secs = enterTimes ? Math.round((performance.now() - enterTimes.t0) / 1000) : 0;
+    if (!loading.total) return `準備場地中… ${secs} 秒`;
+    return loading.done < loading.total ? `下載場地中… ${loading.done} / ${loading.total}（${secs} 秒）` : `蓋場地中…（${secs} 秒）`;
+  };
   function update() {
     swingDoor();
+    if (waiting && state.phase === 'enter') { const st = $('level-status'), text = loadingText(); if (st && st.textContent !== text) st.textContent = text; }
     doors();
     // The venue alive around the lesson too (crowd, boards), on its own clock.
     if (venue && !playing) { venue.update?.({ idle: performance.now() / 1000 }); if (venue.environment?.texture) scene.environmentIntensity = venue.environment.intensity; }
@@ -337,7 +357,7 @@ export function setupLevels({ document, scene, renderer = null, voice = { pause:
     const here = level(), title = $('level-title'), status = $('level-status'), buttons = $('level-buttons');
     // On the map only the town shows (the person, 2026-12-11: 「不需要上面的第一章關卡 list, 只要有地面」):
     // tap a building or say 「第 N 關」.
-    panel.hidden = state.phase === 'map' || state.phase === 'enter'; // entering: the door, then dark
+    panel.hidden = state.phase === 'map' || (state.phase === 'enter' && !waiting); // entering: the door, then dark
     panel.dataset.phase = state.phase;
     const button = (text, event, extra = {}) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = text; b.dataset.levelAction = event.type; Object.assign(b.dataset, extra); b.addEventListener('click', () => dispatch(event)); return b; };
     if (state.phase === 'map') {
@@ -353,6 +373,7 @@ export function setupLevels({ document, scene, renderer = null, voice = { pause:
     title.textContent = `第 ${here.number} 關 · ${here.name}`;
     const text = { enter: '進場中…', show: '教練表演中', 'to-mat': '走到瑜伽墊…', lesson: '上課中：跟著教練做', result: '過關！' }[state.phase];
     const fmt = v => (v == null ? '–' : v.toFixed(1));
+    if (state.phase === 'enter' && waiting) { status.textContent = loadingText(); buttons.replaceChildren(button('回地圖', { type: 'map' })); return; }
     status.textContent = state.phase === 'result' && scores ? `${text} 在鏡頭 ${fmt(scores.inFrame)} · 像教練 ${fmt(scores.match)}` : text;
     const list = [];
     if (state.phase === 'show') list.push(button('跳過', { type: 'skip' }));
