@@ -25,14 +25,18 @@ export function createGates() {
   const group = new THREE.Group(); group.name = 'Yoga2LevelGates';
   const sign = new THREE.PlaneGeometry(2.4, 1.2), pole = new THREE.CylinderGeometry(.05, .05, 1.2, 6);
   const mark = new THREE.RingGeometry(.5, .68, 28); mark.rotateX(-Math.PI / 2);
+  // The door that opens while the level loads: a dark doorway and a leaf on a hinge at its left.
+  const doorway = new THREE.PlaneGeometry(1.1, 1), leafShape = new THREE.PlaneGeometry(1.1, 1); leafShape.translate(.55, .5, 0); doorway.translate(0, .5, 0);
+  const dark = new THREE.MeshBasicMaterial({ color: 0x1a1410 });
+  const hinges = new Map();
   const poleMaterial = new THREE.MeshStandardMaterial({ color: 0x5a4a3a, roughness: .9 });
-  const shared = new Set([sign, pole, mark, poleMaterial]);
+  const shared = new Set([sign, pole, mark, poleMaterial, doorway, leafShape, dark]);
   // Frees every building's own geometry, materials and labels.
   function clear() {
     const free = new Set();
     group.traverse(o => { if (o.geometry && !shared.has(o.geometry)) free.add(o.geometry); for (const m of [o.material].flat()) if (m && !shared.has(m)) { free.add(m); if (m.map) free.add(m.map); } });
     for (const x of free) x.dispose();
-    group.clear();
+    group.clear(); hinges.clear();
   }
   // map: level-layout.js chapterMap(); each building's meshes carry userData.level (or .chapter).
   function show(map) {
@@ -55,6 +59,12 @@ export function createGates() {
       const p = new THREE.Mesh(pole, poleMaterial); p.position.y = .3; const board = new THREE.Mesh(sign, face); board.position.y = 1.2;
       top.add(p, board);
       house.add(front, top);
+      const dx = look.doorX || 0, dh = look.doorH || 2.1;
+      const hole = new THREE.Mesh(doorway, dark); hole.position.set(dx, 0, look.doorZ + .025); hole.scale.y = dh;
+      const hinge = new THREE.Group(); hinge.position.set(dx - .55, 0, look.doorZ + .04);
+      const leaf = new THREE.Mesh(leafShape, paint(0x7a5232, { side: THREE.DoubleSide })); leaf.scale.y = dh; hinge.add(leaf);
+      house.add(hole, hinge);
+      if (data.level) hinges.set(data.level, hinge);
       // Where she stands to go in: a ring on the street before the door.
       const ring = new THREE.Mesh(mark, new THREE.MeshBasicMaterial({ color: c.sign, transparent: true, opacity: .85, depthWrite: false })); ring.position.set(spot.x, .012, spot.z);
       const placed = new THREE.Group(); placed.add(house, ring);
@@ -71,5 +81,6 @@ export function createGates() {
     at.set(x, y); pick.setFromCamera(at, camera);
     return pick.intersectObjects(group.children, true)[0]?.object.userData ?? null;
   }
-  return { group, show, hit, dispose: () => { clear(); for (const x of shared) x.dispose(); } };
+  // The hinge of a level's door: rotation.y from 0 (shut) to about -1.4 (open towards the street).
+  return { group, show, hit, door: id => hinges.get(id) || null, dispose: () => { clear(); for (const x of shared) x.dispose(); } };
 }
