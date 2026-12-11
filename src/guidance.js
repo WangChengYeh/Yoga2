@@ -1,4 +1,4 @@
-import { ALL_LESSONS, COURSE_DURATION, courseFrame, lessonStart } from './course.js?v=0.15.0';
+import { ALL_LESSONS, COURSE_DURATION, courseFrame, lessonStart } from './course.js?v=0.15.1';
 
 // Spoken cues and tips come from each lesson file (src/courses/lessons/). Keep cues brief;
 // a newer phase replaces an older automatic cue. They describe the lesson, never claim the
