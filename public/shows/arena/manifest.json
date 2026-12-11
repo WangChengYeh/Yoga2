@@ -38,5 +38,15 @@
       }
     }
   ],
-  "smallBytes": 22744
+  "smallBytes": 22744,
+  "pack": {
+    "file": "arena.bin",
+    "bytes": 108053,
+    "sha256": "66ae2946109d2dca04288e695fa08ded1d1a8dfb77e8cf924e575d3505932874"
+  },
+  "packSmall": {
+    "file": "arena.s.bin",
+    "bytes": 23046,
+    "sha256": "734a2a3ff3a6bb91a93fb6166e52957b7890dbba23172b5260bb761a97052755"
+  }
 }

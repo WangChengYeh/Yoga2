@@ -11,5 +11,15 @@
       "source": "WangChengYeh/Avatar demo/make_audio.py @ fdd5300 wrestle(), synthesized, no recorded voice"
     }
   ],
-  "smallBytes": 367704
+  "smallBytes": 367704,
+  "pack": {
+    "file": "wrestle.bin",
+    "bytes": 367797,
+    "sha256": "984a92dfd0915958bc3fd91dc74b810c28e127e2697064032ba37715295a4993"
+  },
+  "packSmall": {
+    "file": "wrestle.s.bin",
+    "bytes": 367797,
+    "sha256": "984a92dfd0915958bc3fd91dc74b810c28e127e2697064032ba37715295a4993"
+  }
 }

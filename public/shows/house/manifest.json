@@ -1750,5 +1750,15 @@
       "source": "WangChengYeh/Avatar demo/make_audio.py @ fdd5300 house(), synthesized, no recorded voice"
     }
   ],
-  "smallBytes": 5406986
+  "smallBytes": 5406986,
+  "pack": {
+    "file": "house.bin",
+    "bytes": 8847220,
+    "sha256": "4ad20c0223ff04683b7d1d437a2282196fe80d8280928052a5ea3f220a058251"
+  },
+  "packSmall": {
+    "file": "house.s.bin",
+    "bytes": 5428949,
+    "sha256": "8aee09feccd58a859ca92ddf4464817a1f2eb7f75a4a016b7b255bf10a164dff"
+  }
 }

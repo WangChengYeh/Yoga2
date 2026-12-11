@@ -817,5 +817,15 @@
       "source": "Poly Haven wall_clock (CC0), shapes compressed (gltfpack -cc)"
     }
   ],
-  "smallBytes": 2772686
+  "smallBytes": 2772686,
+  "pack": {
+    "file": "gym.bin",
+    "bytes": 4660197,
+    "sha256": "5ee093ba323d33e6375041d3d0f310daa25e8646f18000f9de02e319b8cb7bef"
+  },
+  "packSmall": {
+    "file": "gym.s.bin",
+    "bytes": 2782348,
+    "sha256": "1d95fb2b3f67c1b629ba631e9b997e81712b1dfa3933cd90ca34a4cfe88ec809"
+  }
 }

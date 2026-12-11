@@ -11,5 +11,15 @@
       "source": "WangChengYeh/Avatar demo/make_audio.py @ fdd5300 yoga(), synthesized, no recorded voice"
     }
   ],
-  "smallBytes": 367204
+  "smallBytes": 367204,
+  "pack": {
+    "file": "yoga.bin",
+    "bytes": 367294,
+    "sha256": "6e615ef5fd2c0a29506a83d17c66e2670c2f38e8e3474671bb127a8a53d2b45a"
+  },
+  "packSmall": {
+    "file": "yoga.s.bin",
+    "bytes": 367294,
+    "sha256": "6e615ef5fd2c0a29506a83d17c66e2670c2f38e8e3474671bb127a8a53d2b45a"
+  }
 }
