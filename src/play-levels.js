@@ -12,7 +12,8 @@ import { createGates } from './level-gates.js?v=0.14.5';
 import { createShowRig } from './show-rig.js?v=0.14.5';
 
 // Every level open from the start (the person's choice, docs/PLAY_LEVELS.md): false = one after another.
-export const ALL_OPEN = false;
+// Beta (the person, 2026-12-11: 「Beta 版本，每個gate 都可以直接去，不卡gate dependency」): all open.
+export const ALL_OPEN = true;
 const FADE_MS = 350;
 
 export function setupLevels({ document, scene, renderer = null, voice = { pause: () => false, resume() {} }, quality = () => 'normal', camera, controls, getCoach = () => null, playMode, course, getScores = () => null, storage = globalThis.localStorage, onRuntime = () => {}, onPhase = () => {}, say = () => {} }) {
