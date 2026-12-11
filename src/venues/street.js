@@ -4,6 +4,7 @@
 // Ported from WangChengYeh/Avatar demo/fighter.js lines 36–45 @ fdd5300.
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { buildStreet, TEX, MODELS } from './street/build.js?v=0.15.20';
+import { disposeTree } from '../show-kit/dispose.js?v=0.15.20';
 
 export default {
   id: 'street', name: '夜市',
@@ -38,7 +39,7 @@ export default {
       environment: ENV,
       key,
       update({ t = null, idle = 0 } = {}) { swing(t ?? idle); },
-      dispose() { group.traverse(o => { o.geometry?.dispose?.(); const ms = Array.isArray(o.material) ? o.material : o.material ? [o.material] : []; for (const m of ms) { m.map?.dispose?.(); m.dispose?.(); } }); key.shadow.map?.dispose(); ENV.texture.dispose(); },
+      dispose() { disposeTree(group); key.shadow.map?.dispose(); ENV.texture.dispose(); },
     };
   },
 };
