@@ -11,11 +11,15 @@ const EVENTS = ['touchend', 'click', 'keydown'];
 export function setupSoundUnlock({ window: w = globalThis.window, onRuntime = () => {} } = {}) {
   const doc = w?.document;
   let player = null, speech = false, music = false;
+  // A soundtrack the phone refused (no tap yet since the page loaded: the person, 2026-12-12:
+  // 「夜市格鬥沒有聲音」, and nothing showed it): it starts on the next tap anywhere, at the show's
+  // own time (at()), or from the 開啟聲音 button (play-levels.js).
+  let blocked = null, plays = 0;
   const make = () => {
     if (!player && typeof w?.Audio === 'function') { player = new w.Audio(); player.preload = 'auto'; player.setAttribute?.('playsinline', ''); }
     return player;
   };
-  function unlock() {
+  function unlock({ silent = true } = {}) {
     // Not activated yet (navigator.userActivation, where the browser has it): wait for the next event.
     const activation = w?.navigator?.userActivation;
     if (activation && !activation.isActive) return;
@@ -23,7 +27,7 @@ export function setupSoundUnlock({ window: w = globalThis.window, onRuntime = ()
       try { const u = new w.SpeechSynthesisUtterance(' '); w.speechSynthesis.speak(u); speech = true; } catch {}
     }
     const a = make();
-    if (!music && a) {
+    if (silent && !music && a && !blocked) { // a refused soundtrack takes the tap itself (resume)
       a.src = SILENT_WAV;
       try {
         const p = a.play();
@@ -33,21 +37,43 @@ export function setupSoundUnlock({ window: w = globalThis.window, onRuntime = ()
     }
     done();
   }
+  let listening = false, told = false;
   function done() {
-    if (!speech || (!music && player)) return;
-    for (const e of EVENTS) doc?.removeEventListener(e, unlock, true);
-    onRuntime('sound', { phase: 'unlocked' });
+    if (!speech || (!music && player) || blocked) return;
+    if (listening) { for (const e of EVENTS) doc?.removeEventListener(e, onGesture, true); listening = false; }
+    if (!told) { told = true; onRuntime('sound', { phase: 'unlocked' }); }
   }
-  for (const e of EVENTS) doc?.addEventListener(e, unlock, true);
+  // Each tap, key or click until the sound is free: unlock, and start a soundtrack that was refused.
+  function onGesture() { if (blocked) { resume(); unlock({ silent: false }); } else unlock(); }
+  function listen() { if (listening || !doc) return; listening = true; for (const e of EVENTS) doc.addEventListener(e, onGesture, true); }
+  listen();
+  function resume() {
+    const b = blocked; if (!b) return false;
+    blocked = null;
+    try { b.a.currentTime = Math.max(0, b.at()); } catch {}
+    const p = b.a.play();
+    const ok = () => { music = true; onRuntime('sound', { phase: 'resumed' }); done(); };
+    if (p?.then) p.then(ok, error => { blocked = b; listen(); onRuntime('sound', { phase: 'blocked', code: error?.name || 'play' }); }); else ok();
+    return true;
+  }
   return {
     unlock,
     get unlocked() { return speech && (music || !player); },
-    // The shows' soundtrack plays on this one element (play-levels.js).
-    play(src) {
+    // The soundtrack is waiting for a tap.
+    get blocked() { return Boolean(blocked); },
+    resume,
+    // The shows' soundtrack plays on this one element (play-levels.js); at(): where the show is now, s.
+    play(src, { at = () => 0 } = {}) {
       const a = make(); if (!a) return null;
+      blocked = null; const mine = ++plays;
       a.src = src; a.currentTime = 0;
-      a.play()?.catch?.(error => onRuntime('sound', { phase: 'blocked', code: error?.name || 'play' }));
+      a.play()?.catch?.(error => {
+        onRuntime('sound', { phase: 'blocked', code: error?.name || 'play' });
+        if (mine === plays) { blocked = { a, at }; listen(); } // not a later show's
+      });
       return a;
     },
+    // The show ended: nothing waits for a tap any more.
+    stop() { blocked = null; plays++; },
   };
 }

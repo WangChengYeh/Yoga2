@@ -23,7 +23,7 @@ const FADE_MS = 250;
 export function setupLevels({ document, scene, renderer = null, sound = null, voice = { pause: () => false, resume() {} }, quality = () => 'normal', camera, controls, getCoach = () => null, playMode, course, getScores = () => null, storage = globalThis.localStorage, onRuntime = () => {}, onPhase = () => {}, say = () => {} }) {
   const order = levelOrder(LEVELS, CHAPTERS);
   let progress = loadProgress(storage), state = initialLevelState(), chapter = currentChapter(order, progress.done);
-  let venue = null, venueSky = null, show = null, showUntil = 0, samples = [], token = 0, driving = false;
+  let venue = null, venueSky = null, show = null, showUntil = 0, samples = [], token = 0, driving = false, soundBlocked = false;
   // A ported show playing (show-rig.js): it owns the coach and the camera each frame.
   let playing = null;
   // Play mode switched by the level itself (not by the person): playModeChanged ignores these.
@@ -404,7 +404,7 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
     // The show's soundtrack (public/shows/<id>/audio.m4a); listening pauses while it plays, so
     // the music and the coach's lines are not heard as commands (the 跳過 button stays).
     let audio = null;
-    if (show.assets?.audio && typeof Audio === 'function') { const src = `${document.documentElement.dataset.showsUrl || './shows/'}${show.id}/audio.m4a`; audio = sound ? sound.play(src) : new Audio(src); if (!sound) audio.play().catch(() => {}); }
+    if (show.assets?.audio && typeof Audio === 'function') { const src = `${document.documentElement.dataset.showsUrl || './shows/'}${show.id}/audio.m4a`; audio = sound ? sound.play(src, { at: () => (playing ? (performance.now() - playing.started) / 1000 : 0) }) : new Audio(src); if (!sound) audio.play().catch(() => {}); }
     const listening = voice.pause();
     playing = { rig, player, audio, listening, said: 0, started: performance.now(), camera: { position: camera.position.clone(), fov: camera.fov, near: camera.near, target: controls?.target.clone() }, controls: controls?.enabled };
     if (controls) controls.enabled = false;
@@ -416,6 +416,7 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
     if (!playing) return;
     const { rig, player, camera: was, controls: enabled, audio, listening } = playing;
     playing = null;
+    sound?.stop?.();
     if (audio) { audio.pause(); audio.removeAttribute('src'); audio.load?.(); }
     if (listening) voice.resume();
     player.dispose?.(); rig.end();
@@ -477,6 +478,7 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
     swingDoor(); settleStep(); unrollStep();
     downloadAhead();
     topLabel();
+    if (Boolean(sound?.blocked) !== soundBlocked) { soundBlocked = !soundBlocked; render(); }
     if (waiting && state.phase === 'enter') { const st = $('level-status'), text = loadingText(); if (st && st.textContent !== text) st.textContent = text; }
     doors();
     // The venue alive around the lesson too (crowd, boards), on its own clock.
@@ -515,6 +517,8 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
     status.textContent = state.phase === 'result' && scores ? `${text} 在鏡頭 ${fmt(scores.inFrame)} · 像教練 ${fmt(scores.match)}` : text;
     const list = [];
     if (state.phase === 'show') list.push(button('跳過', { type: 'skip' }));
+    // The phone refused the show's sound (no tap yet): a button that starts it (any tap does too).
+    if (state.phase === 'show' && sound?.blocked) { const b = document.createElement('button'); b.type = 'button'; b.textContent = '開啟聲音'; b.dataset.levelAction = 'sound'; b.addEventListener('click', () => { sound.resume(); render(); }); list.unshift(b); }
     if (state.phase === 'result') { if (order[order.indexOf(here) + 1]) list.push(button('下一關', { type: 'next' })); list.push(button('再一次', { type: 'again' })); }
     // 回地圖 is the button at the top right, not here (the person, 2026-12-12: 「左下不用回地圖，右上才是回地圖」).
     buttons.replaceChildren(...list);
