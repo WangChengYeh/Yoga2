@@ -3,7 +3,7 @@
 // Ported from WangChengYeh/Avatar demo/beach.js lines 34–51 and 165 @ fdd5300; `scene` is the
 // venue's group. The court: x across (net at x = 0), +z towards the camera.
 import * as THREE from 'three';
-import { buildShore, TEX, MODELS } from './shore/build.js?v=0.15.7';
+import { buildShore, TEX, MODELS } from './shore/build.js?v=0.15.8';
 
 export default {
   id: 'shore', name: '沙灘',
