@@ -19,8 +19,8 @@ export default {
     if (venue?.group) venue.group.position.set(0, 0, 0);
     const A = player('A'), B = player('B'), PL = { A, B };
     // She is the coach on her stage; her double is a copy of the coach model on a stage of its own.
-    // The practice mat rides on the coach's stage: it stays out of the match.
-    const mat = rig.stage.getObjectByName('Yoga2PracticeMat'), matShown = mat?.visible;
+    // The practice mat (on the coach's stage, or left in the world in play mode) stays out of the match.
+    const mat = world.getObjectByName('Yoga2PracticeMat'), matShown = mat?.visible;
     if (mat) mat.visible = false;
     A.g = rig.stage; A.B = rig.BONES;
     const twin = cloneSkinned(rig.model), stageB = new THREE.Group(); stageB.name = 'Yoga2ShowDouble'; stageB.add(twin); world.add(stageB);
