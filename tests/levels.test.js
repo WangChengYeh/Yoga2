@@ -23,6 +23,8 @@ test('every level: in one chapter once, its venue, show and lessons exist, the s
   for (const level of order) {
     assert.match(level.id, /^[a-z0-9]+(-[a-z0-9]+)*$/);
     assert.ok(level.name, level.id);
+    // The yoga hall (第 1 關) is only a building on the map: going there goes back into the hall.
+    if (level.kind === 'hall') { assert.equal(level.show, undefined); assert.equal(level.lessons.length, 0); continue; }
     assert.ok(VENUES[level.venue], `${level.id}: no venue ${level.venue}`);
     assert.ok(level.lessons.length > 0 && level.lessons.every(id => ALL_LESSONS[id]), `${level.id}: unknown lesson`);
     if (level.show) {
@@ -151,4 +153,15 @@ test('town on the sea: a seafront level stands in the first row, beside the aven
   assert.throws(() => gateSpots(6, Array(SEAFRONT + 1).fill('sea')), /on the sea/);
   // Without seafront levels the town is as before.
   assert.deepEqual(gateSpots(GATES_PER_MAP).map(s => [s.x, s.z]), gateSpots(GATES_PER_MAP, []).map(s => [s.x, s.z]));
+});
+
+test('第 1 關 is the yoga hall: always open, never blocks 第 2 關, has its own building', async () => {
+  const order = levelOrder(LEVELS, CHAPTERS);
+  assert.deepEqual([order[0].id, order[0].name, order[0].number], ['hall-1', '瑜伽館', 1]);
+  assert.equal(order[1].number, 2);
+  assert.ok(isOpen(order, {}, 0) && isOpen(order, {}, 1), 'hall and the level after it open with nothing done');
+  assert.equal(isOpen(order, {}, 2), false);
+  assert.equal(currentChapter(order, {}), order[1].chapter);
+  const { BUILDING_STYLES } = await import('../src/level-buildings.js');
+  assert.ok(BUILDING_STYLES.includes('hall'));
 });

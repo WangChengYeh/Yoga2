@@ -81,8 +81,8 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
   let aheadKey = '';
   function downloadAhead() {
     if (!playMode.active() || state.phase !== 'map') return;
-    const next = order.filter((l, i) => open(i) && !progress.done[l.id]);
-    const two = [...next, ...order.filter(l => !next.includes(l))].slice(0, 2), key = two.map(l => l.id).join(',');
+    const levels = order.filter(l => l.kind !== 'hall'), next = levels.filter(l => open(order.indexOf(l)) && !progress.done[l.id]);
+    const two = [...next, ...levels.filter(l => !next.includes(l))].slice(0, 2), key = two.map(l => l.id).join(',');
     if (key === aheadKey) return;
     aheadKey = key; prefetch.ahead(two);
     for (const level of two) { VENUES[level.venue]?.().catch(() => {}); if (level.show) SHOWS[level.show]?.().catch(() => {}); }
@@ -90,7 +90,7 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
   function walkTo(id) {
     const place = id.chapter ? town?.door : town?.gates.find(g => g.id === id);
     if (!place || !playMode.go(routeTo(playMode.state, place.spot))) return false;
-    if (!id.chapter) {
+    if (!id.chapter && LEVELS.find(l => l.id === id)?.kind !== 'hall') {
       const level = LEVELS.find(l => l.id === id);
       prefetch.start(level);
       // The level's code too (only imported, not run): its modules from the CDN were 18 s on a
@@ -213,6 +213,8 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
   }
 
   function dispatch(event) {
+    // 第 1 關 is the yoga hall: going there is going back in (play mode off), not a level.
+    if (event.type === 'go' && LEVELS.find(l => l.id === event.id)?.kind === 'hall') { if (playMode.active()) mode(false); return true; }
     const before = state;
     state = reduceLevel(state, event, { order, isOpenAt: open });
     if (state === before) return false;
@@ -521,7 +523,7 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
     // apply now (then the phrase means something else, e.g. 「再一次」 in the lesson repeats the movement).
     command(step) {
       const at = state.phase, inLevel = at !== 'map';
-      const firstOpen = () => order.find((l, i) => open(i) && !progress.done[l.id]) || order.find((l, i) => open(i));
+      const firstOpen = () => order.find((l, i) => l.kind !== 'hall' && open(i) && !progress.done[l.id]) || order.find((l, i) => l.kind !== 'hall' && open(i));
       const goTo = level => {
         if (!level) return null;
         if (inLevel && at !== 'result') return `先說「回地圖」，再去第 ${level.number} 關。`;
