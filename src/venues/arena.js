@@ -3,7 +3,7 @@
 // flashes, confetti. Ported from WangChengYeh/Avatar demo/athlete.js lines 25–104 @ fdd5300.
 // Contract (docs/PLAY_LEVELS.md): build({ THREE, renderer, quality }) → { group, mat, sky, fog,
 // update({ t, busy }), dispose }. quality 'low': fewer rows of stands, no moving shadows.
-import { buildArena } from './arena/stands.js?v=0.15.10';
+import { buildArena } from './arena/stands.js?v=0.15.11';
 
 export const MEET = 'AVATAR GYMNASTICS CHAMPIONSHIPS 2026', EVENT = 'FLOOR EXERCISE FINAL', ATHLETE = 'LUNA', SCORE = ['5.800', '8.533', '14.333'];
 

@@ -1,13 +1,13 @@
 // Every lesson and course of the app. To add one, put its file next to the others
 // and list it here (README.md in this folder says what a file holds).
-import reach from './lessons/reach.js?v=0.15.10';
-import side from './lessons/side.js?v=0.15.10';
-import open from './lessons/open.js?v=0.15.10';
-import cactus from './lessons/cactus.js?v=0.15.10';
-import alternate from './lessons/alternate.js?v=0.15.10';
-import star from './lessons/star.js?v=0.15.10';
-import basic from './basic.js?v=0.15.10';
-import basic2 from './basic2.js?v=0.15.10';
+import reach from './lessons/reach.js?v=0.15.11';
+import side from './lessons/side.js?v=0.15.11';
+import open from './lessons/open.js?v=0.15.11';
+import cactus from './lessons/cactus.js?v=0.15.11';
+import alternate from './lessons/alternate.js?v=0.15.11';
+import star from './lessons/star.js?v=0.15.11';
+import basic from './basic.js?v=0.15.11';
+import basic2 from './basic2.js?v=0.15.11';
 
 // The order here is the order on the page and in voice commands (課程一, 課程二, …).
 export const COURSES = Object.freeze([basic, basic2]);
