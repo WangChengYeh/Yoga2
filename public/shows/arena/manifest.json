@@ -1,0 +1,26 @@
+{
+  "id": "arena",
+  "kind": "venue",
+  "bundled": true,
+  "bytes": 107755,
+  "files": [
+    {
+      "file": "pool/tex/brushed_concrete_diff.jpg",
+      "bytes": 48518,
+      "sha256": "b1c09bf3cc97006739589953b0d3cb806b66db8359cd53cf91636651ec1cc943",
+      "source": "Poly Haven brushed_concrete (CC0), 512 px"
+    },
+    {
+      "file": "pool/tex/brushed_concrete_nor.jpg",
+      "bytes": 32707,
+      "sha256": "0839a6592cfe1d5972e701477cac3e8ad532d57e90032e18d8aa950770d407b1",
+      "source": "Poly Haven brushed_concrete (CC0), 512 px"
+    },
+    {
+      "file": "pool/tex/brushed_concrete_arm.jpg",
+      "bytes": 26530,
+      "sha256": "21d00f5e32ca95dcfa92df185a1d84bc6f54f5107c4dd491a87824a0edf0757f",
+      "source": "Poly Haven brushed_concrete (CC0), 512 px"
+    }
+  ]
+}

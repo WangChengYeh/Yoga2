@@ -26,6 +26,7 @@ import { setupPosePanel } from './pose-panel.js?v=0.14.5';
 import { setupVoicePanel } from './voice-panel.js?v=0.14.5';
 import { setupPlayMode } from './play-mode.js?v=0.14.5';
 import { setupLevels } from './play-levels.js?v=0.14.5';
+import { captureRest } from './show-rig.js?v=0.14.5';
 
 const runtimeLog=setupRuntimeLog({win:window,doc:document});
 window.yogaAppStarted = true;
@@ -40,7 +41,7 @@ const taskLog=new TaskPerformance({active:!document.hidden});
 let voicePanel,defaultMedia;
 let coachStage,coachEnvelope,autoFraming,autoInsets;
 let coachSkeleton,coachSkeletonSource;
-let lights, playMode, levels, lastPlay = 0;
+let lights, playMode, levels, coachRest, coachModel, lastPlay = 0;
 let renderer, camera, scene, controls, pose, lastFrame = 0, lastRender = 0,sceneTask=null,scenePhase='scheduler',sceneErrorInfo=null;
 const performancePreference=performancePreferences();
 const adaptive=new DualWorkload({onChange:d=>{runtimeLog.record('workload',{phase:'factor-change',code:`cpu-${d.cpuFactor}-gpu-${d.gpuFactor}`});posePanel?.updatePolicy();applyRenderQuality();updatePerformanceStatus();}});
@@ -203,7 +204,7 @@ async function init() {
     onChange: on => { if (on && state.playing) dispatch({ type: 'pause' }); if (!on) setView('front'); levels?.playModeChanged(on); } });
   window.__yoga2Tools = playMode.api;
   // 娛樂模式的關卡: a level teaches its own lessons through the same course engine.
-  levels = setupLevels({ document, scene, camera, playMode, getScores: () => posePanel?.latestScores, onRuntime: (type, data) => runtimeLog.record(type, data), say: text => voicePanel?.say(text),
+  levels = setupLevels({ document, scene, renderer, voice: { pause: () => { const on = Boolean(voicePanel?.mediaStatus?.active); if (on) voicePanel.silence(); return on; }, resume: () => voicePanel?.enableListening() }, quality: () => (state.powerSaving ? 'low' : 'normal'), camera, controls, getCoach: () => (coachModel ? { model: coachModel, stage: coachStage, rest: coachRest } : null), playMode, getScores: () => posePanel?.latestScores, onRuntime: (type, data) => runtimeLog.record(type, data), say: text => voicePanel?.say(text),
     course: {
       use: c => { dispatch({ type: 'pause' }); useCourse(c); renderCourse(); dispatch({ type: 'seek', time: 0, pause: true }); setView('front'); },
       leave: () => { dispatch({ type: 'pause' }); useCourse(null); renderCourse(); dispatch({ type: 'seek', time: 0, pause: true }); },
@@ -239,6 +240,7 @@ async function init() {
       model = await loadCoachModel(document.documentElement.dataset.modelUrl || './models/luna-v1.glb', { signal: controller.signal, onDownloaded: () => { $('loading-detail').textContent = '角色已下載，正在準備材質與骨架。'; scenePhase = 'model-decode'; } });
     } else prepareCoachMeshes(model);
     coachStage.add(model);
+    coachRest = captureRest(model); coachModel = model; // the show rig calibrates from the loaded pose (show-rig.js)
     pose = prepareStandingCoach(model);coachEnvelope=createAvatarEnvelope(model);memoryLog.mark('model-load-after',{module:'webgl'});
     coachSkeletonSource=createAvatarCameraPointSource(model,coachStage);
     voicePanel?.attachModel(model);
@@ -278,7 +280,10 @@ function animate(now) {
 
   lastRender = now-(now-lastRender)%interval;
   const cpuStarted=performance.now();
-  if (pose && playMode?.active()) {
+  if (levels?.drivesCoach()) {
+    // A level's show (show-rig.js): the show poses the coach and moves the camera.
+    lastPlay = 0; levels.frame();
+  } else if (pose && playMode?.active()) {
     // 娛樂模式: the coach's own walk / turn / jump / dance pose (play-motion.js) instead of the course.
     const dt = lastPlay ? Math.min(.25, (now - lastPlay) / 1000) : 0; lastPlay = now;
     pose(0, 'reach', playMode.update(dt));
@@ -318,7 +323,7 @@ window.__yoga2Camera = () => posePanel.diagnostics;
 hintDisplay=setupHintDisplay({document,getInterval:()=>adaptive.caps.hintMs,getHint:()=>posePanel.displayHint,getFrame:()=>courseFrame(state.time),isPlaying:()=>state.playing,isCameraActive:()=>posePanel.active,onEvent:(type,data)=>runtimeLog.record(type,data)});
 function getCoachContext(){
   const now=performance.now(),frame=courseFrame(state.time);
-  if(state.ready&&pose)pose(frame.localTime,frame.lesson.id);
+  if(state.ready&&pose&&!levels?.drivesCoach())pose(frame.localTime,frame.lesson.id);
   coachStage?.updateWorldMatrix(true,true);
   return {capturedAtMs:now,human:posePanel?.aiContext,coach:coachContext(state.ready&&coachSkeletonSource?coachSkeletonSource():null,{now,names:HUMAN_JOINT_ORDER,lesson:frame.lesson.id,time:state.time,ready:state.ready})};
 }
