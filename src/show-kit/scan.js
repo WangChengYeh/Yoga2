@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { loading, LOAD_MS } from './loading.js?v=0.15.4';
 
 // Yoga2: the packed assets' folder, from the page (GitHub Pages: ./public/shows/; apps: ./shows/).
 export const SHOWS_URL = globalThis.document?.documentElement?.dataset?.showsUrl || './shows/';
@@ -18,7 +19,9 @@ export async function load({ tex = [], models = [] }) {
   const jobs = [];
   for (const n of tex) { TEX[n] ||= {}; for (const k of ['diff', 'nor', 'arm']) jobs.push(quiet(tl.loadAsync(`${AT}tex/${n}_${k}.jpg`)).then((t) => { if (!t) return; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (k === 'diff') t.colorSpace = THREE.SRGBColorSpace; TEX[n][k] = t; })); }
   for (const n of models) jobs.push(quiet(gl.loadAsync(`${AT}model/${n}/${n}.gltf`)).then((g) => { if (g) { g.scene.updateMatrixWorld(true); MODEL[n] = g.scene; } }));
-  await Promise.all(jobs);
+  loading.total += jobs.length;
+  const counted = jobs.map(j => j.finally(() => { loading.done += 1; }));
+  let timer; await Promise.race([Promise.all(counted), new Promise(r => { timer = setTimeout(r, LOAD_MS); })]); clearTimeout(timer);
 }
 
 // 掃描的材質；rep：貼圖重複幾次 [u, v]
