@@ -65,10 +65,36 @@ export function setupLevels({ document, scene, renderer = null, voice = { pause:
     if (old) old.promise.then(got => { if (!old.taken) got.venue.dispose?.(); }, () => {});
     const job = { id: here.id, taken: false };
     job.promise = Promise.all([VENUES[here.venue](), here.show ? SHOWS[here.show]() : null])
-      .then(async ([venueModule, showModule]) => ({ venue: await venueModule.default.build({ THREE, renderer, quality: quality() }), show: showModule?.default || null }));
+      .then(async ([venueModule, showModule]) => {
+        const venue = await venueModule.default.build({ THREE, renderer, quality: quality() });
+        // A frame between building and warming: two short pauses in the walk, not one long one.
+        await new Promise(done => requestAnimationFrame(() => done()));
+        if (!job.taken) warm(venue);
+        return { venue, show: showModule?.default || null };
+      });
     job.promise.catch(() => {});
     prepared = job;
     return job;
+  }
+  // The venue's first frame is the slow one: its lights, fog and environment change every shader
+  // in the scene (the coach's too), and its textures go up to the GPU. Do that work now, on the
+  // map: put the venue in the scene for a moment, compile, upload, and take it out again.
+  function warm(venue) {
+    if (!renderer?.compile || state.phase !== 'map') return;
+    const before = { fog: scene.fog, environment: scene.environment };
+    try {
+      scene.add(venue.group);
+      if (venue.fog) scene.fog = venue.fog;
+      if (venue.environment?.texture) scene.environment = venue.environment.texture;
+      renderer.compile(scene, camera);
+      // One real draw into a single pixel of the screen (the next frame covers it): shadow maps,
+      // reflections and the environment's conversion are only made on a draw. Same target as the
+      // real frames, so the same shaders (a hidden render target would need a second set).
+      const viewport = renderer.getViewport(new THREE.Vector4()), scissor = renderer.getScissor(new THREE.Vector4()), scissorOn = renderer.getScissorTest();
+      try { renderer.setViewport(0, 0, 1, 1); renderer.setScissor(0, 0, 1, 1); renderer.setScissorTest(true); renderer.render(scene, camera); }
+      finally { renderer.setViewport(viewport); renderer.setScissor(scissor); renderer.setScissorTest(scissorOn); }
+      venue.group.traverse(o => { for (const m of [o.material].flat()) if (m) for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'alphaMap', 'aoMap']) if (m[k]?.isTexture) renderer.initTexture(m[k]); });
+    } catch {} finally { scene.remove(venue.group); scene.fog = before.fog; scene.environment = before.environment; }
   }
   function take(here) { const job = prepare(here); prepared = null; job.taken = true; return job.promise; }
   // Each frame on the map: she stands at a door → in (or, closed, she says so once).
