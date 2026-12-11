@@ -63,8 +63,10 @@ export function createPlayWorld({ lowPower = false } = {}) {
     const sign = new THREE.Group(); sign.name = `Yoga2Sign${text}`; sign.position.set(x, 0, z); sign.lookAt(0, 0, 0);
     const p = new THREE.Mesh(post, bark); p.position.y = .8;
     const map = signTexture(text);
-    const b = new THREE.Mesh(board, new THREE.MeshBasicMaterial(map ? { map, side: THREE.DoubleSide } : { color: 0xf6f1e4, side: THREE.DoubleSide })); b.position.y = 1.9;
-    sign.add(p, b); world.add(sign);
+    const face = new THREE.MeshBasicMaterial(map ? { map } : { color: 0xf6f1e4 });
+    const b = new THREE.Mesh(board, face); b.position.y = 1.9;
+    const back = new THREE.Mesh(board, face); back.position.set(0, 1.9, -.01); back.rotation.y = Math.PI;
+    sign.add(p, b, back); world.add(sign);
   }
   addDecor(world, { lowPower });
   return world;

@@ -52,12 +52,15 @@ export function createGates() {
       const look = buildingFor(venue, paint);
       house.add(look.group);
       const texture = label(lines, c.sign);
-      const face = new THREE.MeshBasicMaterial(texture ? { map: texture, side: THREE.DoubleSide } : { color: 0xf6f1e4, side: THREE.DoubleSide });
+      // One-sided: a double-sided board reads backwards from behind (the person's iPhone screenshot, 2026-12-12).
+      const face = new THREE.MeshBasicMaterial(texture ? { map: texture } : { color: 0xf6f1e4 });
       const front = new THREE.Mesh(sign, face); front.position.set(look.doorX || 0, look.sign, look.doorZ + .02); front.scale.setScalar(.6);
       // On the roof, facing south (the camera's first view) whichever way the house faces.
       const top = new THREE.Group(); top.position.y = look.top; top.rotation.y = -spot.heading;
       const p = new THREE.Mesh(pole, poleMaterial); p.position.y = .3; const board = new THREE.Mesh(sign, face); board.position.y = 1.2;
-      top.add(p, board);
+      // The same words on the back, the right way round from the sea side.
+      const back = new THREE.Mesh(sign, face); back.position.set(0, 1.2, -.01); back.rotation.y = Math.PI;
+      top.add(p, board, back);
       house.add(front, top);
       const dx = look.doorX || 0, dh = look.doorH || 2.1;
       const hole = new THREE.Mesh(doorway, dark); hole.position.set(dx, 0, look.doorZ + .025); hole.scale.y = dh;
