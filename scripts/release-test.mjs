@@ -203,9 +203,12 @@ try {
   const packs = requests.filter(p => p.startsWith('packs/')), pool = requests.filter(p => p.includes('/pool/'));
   check('no failed request', badResponses.length === 0, badResponses.slice(0, 8));
   const wantSuffix = desktop ? /\.bin$/ : /\.s\.bin$/;
-  check(`places come in packs (${desktop ? '.bin' : '.s.bin'})`, packs.length > 0 && packs.every(p => wantSuffix.test(p) && (desktop ? !/\.s\.bin$/.test(p) : true)), [...new Set(packs)]);
-  check('each pack downloaded once', packs.length === new Set(packs).size, packs.length - new Set(packs).size ? packs : undefined);
-  check('no loose pool files', pool.length === 0, pool.slice(0, 5));
+  // The apps have their files on the phone and read them one by one (level-prefetch.js): packs are the website's.
+  if (!attach) {
+    check(`places come in packs (${desktop ? '.bin' : '.s.bin'})`, packs.length > 0 && packs.every(p => wantSuffix.test(p) && (desktop ? !/\.s\.bin$/.test(p) : true)), [...new Set(packs)]);
+    check('each pack downloaded once', packs.length === new Set(packs).size, packs.length - new Set(packs).size ? packs : undefined);
+    check('no loose pool files', pool.length === 0, pool.slice(0, 5));
+  }
   check('no exception on the page', exceptions.length === 0, exceptions.slice(0, 5));
   ws.close();
 } catch (error) {
