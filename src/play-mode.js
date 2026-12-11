@@ -3,9 +3,9 @@
 // The course pauses; the practice AI is unchanged. The same tools are on the page as
 // window.__yoga2Tools (list / call), in the MCP tool shape, for any AI that drives the page.
 import * as THREE from 'three';
-import { COACH_TOOLS, LEVEL_TOOLS, checkTool, describeTool } from './coach-tools.js?v=0.15.11';
-import { createPlayCoach } from './play-motion.js?v=0.15.11';
-import { createPlayWorld } from './play-world.js?v=0.15.11';
+import { COACH_TOOLS, LEVEL_TOOLS, checkTool, describeTool } from './coach-tools.js?v=0.15.12';
+import { createPlayCoach } from './play-motion.js?v=0.15.12';
+import { createPlayWorld } from './play-world.js?v=0.15.12';
 
 const SKY = 0xcfe3ee;
 export const PLAY_TOOL = Object.freeze({ name: 'set_play_mode', description: '打開或關閉娛樂模式；只有打開時教練才會離開瑜伽墊走動。', inputSchema: { type: 'object', properties: { on: { type: 'boolean' } }, required: ['on'] } });

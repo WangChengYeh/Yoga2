@@ -3,7 +3,7 @@
 // street seen again down both side ends, a dusk sky with the moon, fog, the moonlight key light.
 // Ported from WangChengYeh/Avatar demo/fighter.js lines 36–45 @ fdd5300.
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { buildStreet, TEX, MODELS } from './street/build.js?v=0.15.11';
+import { buildStreet, TEX, MODELS } from './street/build.js?v=0.15.12';
 
 export default {
   id: 'street', name: '夜市',
