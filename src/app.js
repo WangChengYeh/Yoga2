@@ -273,7 +273,7 @@ function animate(now) {
     if (state.time >= COURSE_DURATION && !state.playing && $('play-after-course')?.checked && playMode && !levels?.inLevel()) {
       playMode.setMode(true); playMode.run([{ name: 'dance', arguments: { style: 'homerun', seconds: 10 } }]);
       runtimeLog.record('play-mode', { phase: 'after-course' });
-      voicePanel?.say('這一節做完了，辛苦了！我們來跳個舞。接下來可以叫我走路、轉身、跳舞，或說「離開娛樂模式」。');
+      voicePanel?.say('這一節做完了，辛苦了！我們來跳個舞。接下來可以叫我走路、轉身、跳舞，或說「回瑜伽館」。');
     }
   }
   const interval = 1000 / renderProfile().renderFPS;

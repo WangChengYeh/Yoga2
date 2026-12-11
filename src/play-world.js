@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { LIMITS } from './coach-tools.js?v=0.15.7';
 import { TOWN, SHORE_Z } from './level-layout.js?v=0.15.7';
+import { addDecor } from './play-decor.js?v=0.15.7';
 
 // Fixed places (metres; x east, z south), so the map looks the same every time.
 // Trees and stones stand right behind the coach as the camera first sees her (north of the
@@ -65,5 +66,6 @@ export function createPlayWorld({ lowPower = false } = {}) {
     const b = new THREE.Mesh(board, new THREE.MeshBasicMaterial(map ? { map, side: THREE.DoubleSide } : { color: 0xf6f1e4, side: THREE.DoubleSide })); b.position.y = 1.9;
     sign.add(p, b); world.add(sign);
   }
+  addDecor(world, { lowPower });
   return world;
 }
