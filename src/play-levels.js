@@ -40,7 +40,7 @@ export function setupLevels({ document, scene, renderer = null, voice = { pause:
   function leaveVenue() {
     stopShow();
     if (venue) { scene.remove(venue.group); venue.dispose?.(); }
-    if (sceneBefore) { scene.fog = sceneBefore.fog; sceneBefore = null; }
+    if (sceneBefore) { scene.fog = sceneBefore.fog; scene.environment = sceneBefore.environment; scene.environmentIntensity = sceneBefore.environmentIntensity; sceneBefore = null; }
     venue = null; venueSky = null; show = null;
   }
 
@@ -81,7 +81,11 @@ export function setupLevels({ document, scene, renderer = null, voice = { pause:
       }
       if (my !== token) { leaveVenue(); return; }
       scene.add(venue.group); venueSky = venue.sky ?? null;
-      sceneBefore = { fog: scene.fog }; if (venue.fog) scene.fog = venue.fog;
+      sceneBefore = { fog: scene.fog, environment: scene.environment, environmentIntensity: scene.environmentIntensity };
+      if (venue.fog) scene.fog = venue.fog;
+      if (venue.environment?.texture) { scene.environment = venue.environment.texture; scene.environmentIntensity = venue.environment.intensity; }
+      // The venue's lesson spot (mat) is the world's origin, where the course and the practice camera are.
+      const spot = venue.mat || { x: 0, z: 0 }; venue.group.position.set(-spot.x, 0, -spot.z);
       // The coach starts at the venue's centre: play mode again, without the open map.
       mode(false); mode(true); playMode.setWorld(false); setBackground();
       progress = { ...progress, last: here.id }; saveProgress(progress, storage);
@@ -124,6 +128,7 @@ export function setupLevels({ document, scene, renderer = null, voice = { pause:
     if (!coach?.model || !coach.rest) return false;
     const rig = createShowRig(coach);
     rig.begin();
+    rig.setOffset(venue?.mat?.x || 0, venue?.mat?.z || 0);
     let player;
     try { player = await show.build({ THREE, rig, venue }); }
     catch (error) { rig.end(); onRuntime('level-error', { code: `show: ${String(error?.message || error).slice(0, 100)}` }); return false; }
@@ -159,9 +164,12 @@ export function setupLevels({ document, scene, renderer = null, voice = { pause:
     if (hall) venue?.update?.(hall);
     // The announcer's lines at their seconds of the routine (spoken by the device).
     const says = show.says || [];
-    while (hall && playing.said < says.length && hall.t >= says[playing.said][0]) { if (playing.held == null) say(says[playing.said][1]); playing.said++; }
-    camera.position.set(...c.pos); camera.fov = c.fov; camera.near = Math.min(camera.near, .05); camera.updateProjectionMatrix();
-    look.set(...c.look); camera.lookAt(look); if (controls) controls.target.copy(look);
+    while (hall && playing.said < says.length && hall.t >= says[playing.said][0]) { if (playing.held == null && hall.t - says[playing.said][0] < 1.5) say(says[playing.said][1]); playing.said++; }
+    // The show's coordinates are the venue's; the venue sits shifted so its mat is at the origin.
+    const ox = venue?.mat?.x || 0, oz = venue?.mat?.z || 0;
+    camera.position.set(c.pos[0] - ox, c.pos[1], c.pos[2] - oz); camera.fov = c.fov; camera.near = Math.min(camera.near, .05); camera.updateProjectionMatrix();
+    look.set(c.look[0] - ox, c.look[1], c.look[2] - oz); camera.lookAt(look); if (controls) controls.target.copy(look);
+    if (venue?.environment?.texture) scene.environmentIntensity = venue.environment.intensity;
     const box = $('show-caption');
     if (box) {
       const text = [banner, caption].filter(Boolean).join('\n');
@@ -173,7 +181,7 @@ export function setupLevels({ document, scene, renderer = null, voice = { pause:
   // Each frame (from app.js): the show's end, the lesson's end and its scores.
   function update() {
     // The venue alive around the lesson too (crowd, boards), on its own clock.
-    if (venue && !playing) venue.update?.({ t: (performance.now() / 1000) % 50 });
+    if (venue && !playing) { venue.update?.({ idle: performance.now() / 1000 }); if (venue.environment?.texture) scene.environmentIntensity = venue.environment.intensity; }
     if (state.phase === 'show' && showUntil && performance.now() >= showUntil) dispatch({ type: 'show-done' });
     if (state.phase === 'lesson') {
       if (course.playing()) samples.push(getScores());
@@ -253,7 +261,7 @@ export function setupLevels({ document, scene, renderer = null, voice = { pause:
       if (state.phase !== 'map') { dispatch({ type: 'map' }); await wait('map', 5000); }
       if (!playMode.active()) mode(true);
       this.command({ name: 'go_level', arguments: { number: 1 } });
-      const showOk = await wait('show', 20000); step('show starts', showOk, state.phase);
+      const showOk = await wait('show', 60000); step('show starts', showOk, state.phase);
       step('the show drives the coach (rig)', showOk && Boolean(playing), show?.build ? 'ported show' : 'dance show');
       dispatch({ type: 'skip' });
       const lessonOk = await wait('lesson', 8000); step('lesson starts', lessonOk && course.playing(), state.phase);

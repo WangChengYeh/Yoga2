@@ -36,8 +36,10 @@ export function poseQuat(turns) {
 export function createShowRig({ model, stage, rest }) {
   const all = []; model.traverse(o => { if (o.isBone) all.push(o); });
   const find = name => all.find(b => b.name === name) || all.find(b => b.name.endsWith(name)) || null;
+  // Every bone by its plain name (a prefix such as mixamorig: dropped), as the demos name them.
   const BONES = {};
-  for (const name of new Set([...REST_AIMS.flatMap(([b, c]) => [b, c]), 'Spine1', 'Spine2', 'LeftHand', 'RightHand', 'LeftHandMiddle1', 'RightHandMiddle1'])) { const b = find(name); if (b) BONES[name] = b; }
+  for (const b of all) { const name = b.name.replace(/^.*[:|]/, ''); if (!BONES[name]) BONES[name] = b; }
+  for (const name of REST_AIMS.flatMap(([b, c]) => [b, c])) if (!BONES[name]) { const b = find(name); if (b) BONES[name] = b; }
   const REST = {}, W = {}, WINV = {}, HIPS0 = new THREE.Vector3();
   let saved = null, ready = false;
   const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), stageInv = new THREE.Quaternion();
@@ -69,10 +71,17 @@ export function createShowRig({ model, stage, rest }) {
   // Pose a→b at u, stand at (x, z), face yaw, flipped p, twisted tw (degrees): returns how high the
   // hips must go for the lowest point to touch the floor (Avatar's stand()).
   function stand(POSE_Q, a, b, u, x, z, yaw, p, tw) {
+    return apply(name => q2.copy(POSE_Q[a][name]).slerp(POSE_Q[b][name], u), x, z, yaw, p, tw);
+  }
+  // The general form: turn(name) gives each bone's turn (a quaternion, room axes); then stand at
+  // (x, z) facing yaw (degrees), flipped p, twisted tw. Returns the lift for floor contact.
+  let ox = 0, oz = 0;
+  function apply(turn, x, z, yaw, p = 0, tw = 0) {
     for (const name of Object.keys(BONES)) {
-      q2.copy(POSE_Q[a][name]).slerp(POSE_Q[b][name], u);
-      BONES[name].quaternion.copy(REST[name]).multiply(q1.copy(WINV[name]).multiply(q2).multiply(W[name]));
+      const q = turn(name);
+      BONES[name].quaternion.copy(REST[name]).multiply(q1.copy(WINV[name]).multiply(q).multiply(W[name]));
     }
+    x -= ox; z -= oz;
     stage.quaternion.copy(qy.setFromAxisAngle(VY, yaw * rad)).multiply(qp.setFromAxisAngle(VX, p * rad)).multiply(qt.setFromAxisAngle(VY, tw * rad));
     v1.copy(HIPS0).applyQuaternion(stage.quaternion); stage.position.set(x - v1.x, -v1.y, z - v1.z); stage.updateMatrixWorld(true);
     let low = Infinity;
@@ -84,7 +93,10 @@ export function createShowRig({ model, stage, rest }) {
   const where = (name, out = new THREE.Vector3()) => BONES[name]?.getWorldPosition(out) ?? out.set(0, 0, 0);
 
   return {
-    BONES, compile, stand, lift, where,
+    BONES, compile, stand, apply, lift, where,
+    // The venue's lesson spot is the world's origin: the show's own coordinates are shifted by it.
+    setOffset(x = 0, z = 0) { ox = x; oz = z; },
+    offset: () => ({ x: ox, z: oz }),
     // Before the show: remember the coach as she is, then calibrate.
     begin() {
       saved = { bones: all.map(b => b.quaternion.clone()), position: stage.position.clone(), quaternion: stage.quaternion.clone() };

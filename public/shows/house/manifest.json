@@ -1,0 +1,14 @@
+{
+  "id": "house",
+  "kind": "show",
+  "bundled": true,
+  "bytes": 377453,
+  "files": [
+    {
+      "file": "house/audio.m4a",
+      "bytes": 377453,
+      "sha256": "c37d173ef34f31248bd1d913ca3c6e4f36a4d3f05350cb6b11434a9f4a7c5340",
+      "source": "WangChengYeh/Avatar demo/make_audio.py @ fdd5300 house(), synthesized, no recorded voice"
+    }
+  ]
+}
