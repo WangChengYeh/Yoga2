@@ -18,7 +18,7 @@ import { levelPrefetch } from './level-prefetch.js?v=0.15.8';
 export const ALL_OPEN = true;
 const FADE_MS = 250;
 
-export function setupLevels({ document, scene, renderer = null, voice = { pause: () => false, resume() {} }, quality = () => 'normal', camera, controls, getCoach = () => null, playMode, course, getScores = () => null, storage = globalThis.localStorage, onRuntime = () => {}, onPhase = () => {}, say = () => {} }) {
+export function setupLevels({ document, scene, renderer = null, sound = null, voice = { pause: () => false, resume() {} }, quality = () => 'normal', camera, controls, getCoach = () => null, playMode, course, getScores = () => null, storage = globalThis.localStorage, onRuntime = () => {}, onPhase = () => {}, say = () => {} }) {
   const order = levelOrder(LEVELS, CHAPTERS);
   let progress = loadProgress(storage), state = initialLevelState(), chapter = currentChapter(order, progress.done);
   let venue = null, venueSky = null, show = null, showUntil = 0, samples = [], token = 0, driving = false;
@@ -345,7 +345,7 @@ export function setupLevels({ document, scene, renderer = null, voice = { pause:
     // The show's soundtrack (public/shows/<id>/audio.m4a); listening pauses while it plays, so
     // the music and the coach's lines are not heard as commands (the 跳過 button stays).
     let audio = null;
-    if (show.assets?.audio && typeof Audio === 'function') { audio = new Audio(`${document.documentElement.dataset.showsUrl || './shows/'}${show.id}/audio.m4a`); audio.play().catch(() => {}); }
+    if (show.assets?.audio && typeof Audio === 'function') { const src = `${document.documentElement.dataset.showsUrl || './shows/'}${show.id}/audio.m4a`; audio = sound ? sound.play(src) : new Audio(src); if (!sound) audio.play().catch(() => {}); }
     const listening = voice.pause();
     playing = { rig, player, audio, listening, said: 0, started: performance.now(), camera: { position: camera.position.clone(), fov: camera.fov, near: camera.near, target: controls?.target.clone() }, controls: controls?.enabled };
     if (controls) controls.enabled = false;
