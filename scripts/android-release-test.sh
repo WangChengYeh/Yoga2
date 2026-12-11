@@ -1,0 +1,21 @@
+#!/bin/sh
+# The release test (scripts/release-test.mjs) in the Android app installed on the phone: every
+# level walked, shown and taught inside the app's own page (the person, 2026-12-12: 「Run full test
+# Android version」). Phone over USB or Wi-Fi (scripts/android-wifi.sh); ANDROID_SERIAL picks one.
+#   scripts/android-release-test.sh
+set -e
+cd "$(dirname "$0")/.."
+ADB=${ANDROID_HOME:-$HOME/Library/Android/sdk}/platform-tools/adb
+PKG=io.github.wangchengyeh.yoga2
+"$ADB" shell am force-stop $PKG
+"$ADB" shell am start -n $PKG/.MainActivity --ez selftest true >/dev/null   # selftest: lets the page be inspected
+PID=""; for i in 1 2 3 4 5 6 7 8 9 10; do
+  sleep 2
+  for p in $("$ADB" shell pidof $PKG | tr -d '\r'); do "$ADB" shell cat /proc/net/unix | grep -q "webview_devtools_remote_$p\$" && PID=$p; done
+  [ -n "$PID" ] && break
+done
+[ -n "$PID" ] || { echo "The app's page did not come up for inspection."; exit 1; }
+"$ADB" forward tcp:9334 localabstract:webview_devtools_remote_$PID >/dev/null
+CODE=0; node scripts/release-test.mjs --attach=9334 || CODE=$?
+"$ADB" forward --remove tcp:9334 || true
+exit $CODE

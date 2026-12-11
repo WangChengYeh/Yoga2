@@ -492,6 +492,9 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
 
   // The panel over the stage: where we are and what can be pressed.
   function render(scores) {
+    // The top button follows every change of phase at once, not only on a drawn frame: an idle 3D
+    // loop left 回地圖 on the map after a level (release test, 2026-12-12).
+    topLabel();
     if (!panel) return;
     const here = level(), title = $('level-title'), status = $('level-status'), buttons = $('level-buttons');
     // On the map only the town shows (the person, 2026-12-11: 「不需要上面的第一章關卡 list, 只要有地面」):

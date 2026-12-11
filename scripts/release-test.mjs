@@ -16,6 +16,8 @@
 //
 //   node scripts/release-test.mjs              phone (390 × 844, touch)
 //   node scripts/release-test.mjs --desktop    desktop window (full-size pictures, .bin packs)
+//   node scripts/release-test.mjs --attach=9333 the installed app's own page instead (Android: adb forward
+//                                              tcp:9333 to the app's WebView, see scripts/android-release-test.sh)
 //   CHROMIUM_BIN=… to pick Chrome. Writes test-results/release/<device>/ (result.json, one picture
 //   per step) and exits 1 on any failure.
 import { createServer } from 'node:http';
@@ -27,13 +29,14 @@ import { LEVELS } from '../src/levels/index.js';
 import { CHAPTERS } from '../src/levels/chapters.js';
 import { levelOrder, chapterMap } from '../src/level-layout.js';
 
-const desktop = process.argv.includes('--desktop'), device = desktop ? 'desktop' : 'phone';
+const attach = Number(process.argv.find(a => a.startsWith('--attach='))?.slice(9)) || 0;
+const desktop = process.argv.includes('--desktop'), device = attach ? 'app' : desktop ? 'desktop' : 'phone';
 const root = resolve('.'), out = resolve('test-results/release', device);
 const port = 48100 + Math.floor(Math.random() * 50), debugPort = 9520 + Math.floor(Math.random() * 40);
 let chrome = process.env.CHROMIUM_BIN;
 if (!chrome) for (const c of ['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser']) try { chrome = execFileSync('which', [c], { encoding: 'utf8' }).trim(); break; } catch { /* next */ }
 if (!chrome && process.platform === 'darwin') chrome = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-if (!chrome) { console.error('Set CHROMIUM_BIN to an installed Chrome/Chromium.'); process.exit(2); }
+if (!chrome && !attach) { console.error('Set CHROMIUM_BIN to an installed Chrome/Chromium.'); process.exit(2); }
 
 const order = levelOrder(LEVELS, CHAPTERS), levels = order.filter(l => l.kind !== 'hall'), hall = order.find(l => l.kind === 'hall');
 const spots = new Map(chapterMap(order, order[0].chapter, {}, { all: true }).gates.map(g => [g.id, g.spot]));
@@ -41,23 +44,24 @@ const version = JSON.parse(await readFile(join(root, 'version.json'), 'utf8')).v
 
 // The Pages layout: the repo root as it is on main.
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.wasm': 'application/wasm', '.css': 'text/css', '.svg': 'image/svg+xml', '.glb': 'model/gltf-binary', '.png': 'image/png', '.jpg': 'image/jpeg', '.m4a': 'audio/mp4', '.bin': 'application/octet-stream', '.task': 'application/octet-stream' };
-const server = createServer(async (q, r) => {
+const server = attach ? null : createServer(async (q, r) => {
   let path = decodeURIComponent(new URL(q.url, 'http://x').pathname); if (path.endsWith('/')) path += 'index.html';
   if (path.includes('..')) { r.writeHead(400); r.end(); return; }
   try { const data = await readFile(join(root, path)); r.writeHead(200, { 'content-type': types[extname(path)] || 'application/octet-stream' }); r.end(data); }
   catch { r.writeHead(404); r.end(); }
-}).listen(port, '127.0.0.1');
+});
+server?.listen(port, '127.0.0.1');
 
 const checks = [], fail = [], requests = [], badResponses = [], exceptions = [];
 const check = (name, ok, detail) => { checks.push({ name, ok: Boolean(ok), ...(detail !== undefined ? { detail } : {}) }); if (!ok) fail.push(name); console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${detail !== undefined ? ` — ${typeof detail === 'string' ? detail : JSON.stringify(detail)}` : ''}`); };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const profile = await mkdtemp(join(tmpdir(), 'yoga2-release-test-'));
-const browser = spawn(chrome, ['--headless=new', `--user-data-dir=${profile}`, `--remote-debugging-port=${debugPort}`, '--no-first-run', '--no-sandbox', '--disable-dev-shm-usage',
+const browser = attach ? null : spawn(chrome, ['--headless=new', `--user-data-dir=${profile}`, `--remote-debugging-port=${debugPort}`, '--no-first-run', '--no-sandbox', '--disable-dev-shm-usage',
   '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required', '--mute-audio', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream',
   desktop ? '--window-size=1280,900' : '--window-size=390,844', 'about:blank'], { stdio: 'ignore' });
 let shotN = 0;
 try {
-  let target; for (let i = 0; i < 60 && !target; i++) { await sleep(500); try { target = (await (await fetch(`http://127.0.0.1:${debugPort}/json`)).json()).find(t => t.type === 'page'); } catch { /* starting */ } }
+  let target; for (let i = 0; i < 60 && !target; i++) { await sleep(500); try { target = (await (await fetch(`http://127.0.0.1:${attach || debugPort}/json`)).json()).find(t => t.type === 'page' && (!attach || /appassets|^file:|^https?:/.test(t.url))); } catch { /* starting */ } }
   if (!target) throw new Error('Chrome did not start');
   const ws = new WebSocket(target.webSocketDebuggerUrl); await new Promise((ok, no) => { ws.addEventListener('open', ok, { once: true }); ws.addEventListener('error', no, { once: true }); });
   let id = 0; const waiting = new Map();
@@ -78,10 +82,10 @@ try {
   const shot = async name => { const d = (await send('Page.captureScreenshot', { format: 'jpeg', quality: 70 })).result?.data; if (d) await writeFile(join(out, `${String(++shotN).padStart(2, '0')}-${name}.jpg`), Buffer.from(d, 'base64')); };
   await mkdir(out, { recursive: true });
   await send('Page.enable'); await send('Runtime.enable'); await send('Network.enable');
-  if (!desktop) { await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true }); await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 }); }
+  if (!desktop && !attach) { await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true }); await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 }); }
   // Every play() of a sound, and whether it started.
   await send('Page.addScriptToEvaluateOnNewDocument', { source: `window.__plays=[];{const p=HTMLMediaElement.prototype.play;HTMLMediaElement.prototype.play=function(){const s=String(this.src),r=p.call(this),e={src:s.slice(-60),state:'asked'};window.__plays.push(e);r?.then?.(()=>e.state='playing',x=>e.state=x?.name||'refused');return r;};}` });
-  await send('Page.navigate', { url: `http://127.0.0.1:${port}/` });
+  if (attach) await send('Page.reload', { ignoreCache: false }); else await send('Page.navigate', { url: `http://127.0.0.1:${port}/` });
 
   // Helpers inside the page.
   const H = `const L=window.__yoga2Levels,T=window.__yoga2Tools,sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -164,7 +168,7 @@ try {
 
   // 5. The levels' own self-test (the apps run the same one).
   const self = await page(`return await window.__yoga2Levels.selfTest();`, 300000);
-  check('the levels self-test', self?.ok, self?.steps?.map(s => `${s.ok ? '✓' : '✗'} ${s.name}`).join(', '));
+  check('the levels self-test', self?.ok, self?.steps?.map(s => `${s.ok ? '✓' : '✗'} ${s.name}${s.ok ? '' : ` (${String(s.detail ?? '').slice(0, 160)})`}`).join(', '));
 
   // 6. Files: nothing failed, each place came in one pack, no loose pool files.
   const packs = requests.filter(p => p.startsWith('packs/')), pool = requests.filter(p => p.includes('/pool/'));
@@ -178,7 +182,7 @@ try {
 } catch (error) {
   check('the test ran to the end', false, String(error?.message || error).slice(0, 300));
 } finally {
-  browser.kill(); server.close();
+  browser?.kill(); server?.close();
   await rm(profile, { recursive: true, force: true, maxRetries: 3, retryDelay: 200 }).catch(() => {});
 }
 const result = { device, version, ok: fail.length === 0, failed: fail, checks };
