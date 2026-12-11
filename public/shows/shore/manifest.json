@@ -920,5 +920,15 @@
       }
     }
   ],
-  "smallBytes": 2632958
+  "smallBytes": 2632958,
+  "pack": {
+    "file": "shore.bin",
+    "bytes": 4967339,
+    "sha256": "9444722771ebfff390e8809aa768ad0b9021b6d1ad5698c6e8207de41893f860"
+  },
+  "packSmall": {
+    "file": "shore.s.bin",
+    "bytes": 2643876,
+    "sha256": "afbd581d41f6245649d5e304afd4fb37595119d263a8ab7c8fb85666d7b711b4"
+  }
 }

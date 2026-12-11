@@ -12,6 +12,7 @@ import { createGates } from './level-gates.js?v=0.15.14';
 import { createShowRig } from './show-rig.js?v=0.15.14';
 import { loading } from './show-kit/loading.js?v=0.15.14';
 import { small, isPhone } from './show-kit/small.js?v=0.15.14';
+import { register } from './show-kit/packed.js?v=0.15.14';
 import { levelPrefetch } from './level-prefetch.js?v=0.15.14';
 
 // Every level open from the start (the person's choice, docs/PLAY_LEVELS.md): false = one after another.
@@ -55,7 +56,20 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
   // While she walks, the level's files come down (level-prefetch.js); nothing is built until the door.
   // A phone loads the phone-size pictures (show-kit/small.js), in the download ahead and the venue.
   small.on = isPhone(document.defaultView || globalThis);
-  const prefetch = levelPrefetch({ base: document.documentElement?.dataset?.showsUrl || './shows/', small: () => small.on });
+  // On the website each venue / show comes as one pack (data-packs-url, packs/; the apps read their
+  // own files one by one).
+  const prefetch = levelPrefetch({ base: document.documentElement?.dataset?.showsUrl || './shows/', packs: document.documentElement?.dataset?.packsUrl || null, small: () => small.on, register });
+  // On the map the next two levels she has not done download ahead (the person, 2026-12-12:
+  // 「進地圖就抓第一關，預抓兩關」), with their code; the one she walks to goes first.
+  let aheadKey = '';
+  function downloadAhead() {
+    if (!playMode.active() || state.phase !== 'map') return;
+    const next = order.filter((l, i) => open(i) && !progress.done[l.id]);
+    const two = [...next, ...order.filter(l => !next.includes(l))].slice(0, 2), key = two.map(l => l.id).join(',');
+    if (key === aheadKey) return;
+    aheadKey = key; prefetch.ahead(two);
+    for (const level of two) { VENUES[level.venue]?.().catch(() => {}); if (level.show) SHOWS[level.show]?.().catch(() => {}); }
+  }
   function walkTo(id) {
     const place = id.chapter ? town?.door : town?.gates.find(g => g.id === id);
     if (!place || !playMode.go(routeTo(playMode.state, place.spot))) return false;
@@ -406,7 +420,7 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
   const loadingText = () => {
     const secs = enterTimes ? Math.round((performance.now() - enterTimes.t0) / 1000) : 0;
     const pre = prefetch.state();
-    if (!loading.total && pre?.total && pre.got < pre.total) return `下載場地中… ${pre.got} / ${pre.total}（${secs} 秒）`;
+    if (!loading.total && pre && !pre.done) return `下載場地中… ${(pre.got / 1e6).toFixed(1)} / ${pre.total ? (pre.total / 1e6).toFixed(1) : '…'} MB（${secs} 秒）`;
     if (!loading.total) {
       // Still loading code: which part, and the last script file that arrived.
       const c = entering?.code, last = (globalThis.performance?.getEntriesByType?.('resource') || []).filter(e => /\.m?js(\?|$)/.test(e.name)).pop();
@@ -429,6 +443,7 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
   function update() {
     if (++placed % 20 === 0) placePanel();
     swingDoor(); settleStep(); unrollStep();
+    downloadAhead();
     if (waiting && state.phase === 'enter') { const st = $('level-status'), text = loadingText(); if (st && st.textContent !== text) st.textContent = text; }
     doors();
     // The venue alive around the lesson too (crowd, boards), on its own clock.

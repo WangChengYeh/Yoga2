@@ -1223,5 +1223,15 @@
       }
     }
   ],
-  "smallBytes": 2621493
+  "smallBytes": 2621493,
+  "pack": {
+    "file": "street.bin",
+    "bytes": 5271951,
+    "sha256": "8de71bde624989f495149988e2507fdef86decca4528380882dca5cc93b81c35"
+  },
+  "packSmall": {
+    "file": "street.s.bin",
+    "bytes": 2637109,
+    "sha256": "fc0f6e4a3d83b87f58ed792b80dd9ad5721f4d213bbfe5ec3ef4c9633565c759"
+  }
 }

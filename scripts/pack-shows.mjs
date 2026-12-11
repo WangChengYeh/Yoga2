@@ -111,4 +111,7 @@ await writeFile(`${OUT}/CREDITS.md`, `# 表演的素材\n\n場景的掃描來自
 // Phone-size copies of every picture (scripts/pack-small.mjs).
 const { packSmall } = await import('./pack-small.mjs');
 summary.push(...await packSmall(OUT));
+// One file per venue / show for the website (scripts/pack-bundles.mjs).
+const { packBundles } = await import('./pack-bundles.mjs');
+summary.push(...await packBundles(OUT));
 console.log(summary.join('\n'));

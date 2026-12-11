@@ -1,41 +1,106 @@
-// Download a level's scanned files while she walks to its door (the person, 2026-12-12: on 4G the
-// door waited 40 s for 第 1 關's files). Only the bytes come down here, into the browser's cache:
-// nothing is decoded or built on the map, so the walk stays smooth. At the door the venue's loader
-// asks for the same files and gets them from the cache.
-// The file lists are public/shows/<id>/manifest.json (scripts/pack-shows.mjs).
-// small(): a phone, which loads each picture's phone-size copy (the manifest's `small`), so that one
-// comes down instead.
-export function levelPrefetch({ base, fetch = globalThis.fetch?.bind(globalThis), parallel = 3, small = () => false } = {}) {
-  let run = null;
-  // Start on a level's venue and show; a walk to another level stops the old list first.
-  function start(level) {
-    const key = level ? `${level.venue}|${level.show || ''}` : '';
-    if (!fetch || !base || !level || run?.key === key) return run?.done;
-    stop();
-    const me = { key, stopped: false, got: 0, total: 0 };
-    run = me;
-    me.done = (async () => {
-      const ids = [...new Set([level.venue, level.show].filter(Boolean))], files = new Set();
-      for (const id of ids) {
-        try {
-          const r = await fetch(`${base}${id}/manifest.json`);
-          if (r.ok) for (const f of (await r.json()).files || []) if (f?.file) files.add(small() && f.small?.file ? f.small.file : f.file);
-        } catch {}
-        if (me.stopped) return me;
-      }
-      const queue = [...files]; me.total = queue.length;
-      const worker = async () => {
-        while (!me.stopped && queue.length) {
-          const file = queue.shift();
-          try { const r = await fetch(`${base}${file}`); if (r.ok) await r.arrayBuffer(); me.got += 1; } catch {}
-        }
-      };
-      await Promise.all(Array.from({ length: parallel }, worker));
-      return me;
-    })();
-    return me.done;
+// Download a level's files ahead (the person, 2026-12-12: 「預抓，進地圖就抓第一關，預抓兩關」「你要打包！」).
+// On the website each venue and show is one pack (packs/<id>.bin, phone: <id>.s.bin, written by
+// scripts/pack-bundles.mjs): one download instead of 180 small files. Its files are kept as blob:
+// URLs (show-kit/packed.js) that the venue's loaders read at the door. Without a pack (the apps,
+// whose files are on the device, or a pack that fails) the files come one by one into the
+// browser's cache, `parallel` at a time.
+// One download at a time, in order: start(level) puts that level first (the one she walks to),
+// ahead(levels) queues levels after it. A download pushed back by start() goes on later.
+// Progress is in bytes, from the manifests (public/shows/<id>/manifest.json).
+export function levelPrefetch({ base, packs = null, fetch = globalThis.fetch?.bind(globalThis), parallel = 20, small = () => false, register = () => {}, Blob = globalThis.Blob, URL = globalThis.URL } = {}) {
+  const jobs = new Map(), queue = [];
+  let running = null, current = [];
+  const idsOf = level => [...new Set([level?.venue, level?.show].filter(Boolean))];
+  function job(id) {
+    if (!jobs.has(id)) {
+      const j = { id, got: 0, total: 0, done: false, controller: null };
+      j.promise = new Promise(resolve => { j.resolve = resolve; });
+      jobs.set(id, j);
+    }
+    return jobs.get(id);
   }
-  // Stop asking for more (at the door the loader takes over; a file on its way still arrives).
-  function stop() { if (run) run.stopped = true; run = null; }
-  return { start, stop, state: () => run && { got: run.got, total: run.total } };
+  async function manifest(id, signal) {
+    const r = await fetch(`${base}${id}/manifest.json`, { signal });
+    return r.ok ? r.json() : null;
+  }
+  // The pack: read as it arrives (progress), then cut into its files.
+  async function viaPack(j, m, signal) {
+    const p = small() ? m.packSmall : m.pack;
+    if (!packs || !p?.file || !Blob || !URL?.createObjectURL) return false;
+    const r = await fetch(`${packs}${p.file}`, { signal });
+    if (!r.ok) return false;
+    j.total = p.bytes;
+    let buf;
+    if (r.body?.getReader) {
+      const reader = r.body.getReader(), parts = [];
+      for (;;) { const { done, value } = await reader.read(); if (done) break; parts.push(value); j.got += value.length; }
+      buf = new Uint8Array(j.got); let at = 0; for (const part of parts) { buf.set(part, at); at += part.length; }
+    } else { buf = new Uint8Array(await r.arrayBuffer()); j.got = buf.length; }
+    if (String.fromCharCode(...buf.subarray(0, 4)) !== 'YPK1') return false;
+    const len = new DataView(buf.buffer, buf.byteOffset + 4, 4).getUint32(0, true);
+    const head = JSON.parse(new TextDecoder().decode(buf.subarray(8, 8 + len))), from = 8 + len;
+    for (const f of head.files) register(`${base}${f.file}`, URL.createObjectURL(new Blob([buf.subarray(from + f.offset, from + f.offset + f.bytes)], { type: f.type })));
+    return true;
+  }
+  // No pack: each file into the browser's cache.
+  async function oneByOne(j, m, signal) {
+    const list = (m.files || []).filter(f => f?.file).map(f => small() && f.small?.file ? f.small : f);
+    j.total = list.reduce((s, f) => s + (f.bytes || 0), 0);
+    const left = [...list];
+    const worker = async () => {
+      while (!signal.aborted && left.length) {
+        const f = left.shift();
+        try { const r = await fetch(`${base}${f.file}`, { signal }); if (r.ok) await r.arrayBuffer(); } catch {}
+        j.got += f.bytes || 0;
+      }
+    };
+    await Promise.all(Array.from({ length: parallel }, worker));
+  }
+  async function pump() {
+    if (running) return;
+    while (queue.length) {
+      const j = queue.shift();
+      if (j.done) continue;
+      running = j; j.controller = new AbortController(); j.got = 0;
+      const { signal } = j.controller;
+      try {
+        const m = await manifest(j.id, signal);
+        if (m && !(await viaPack(j, m, signal).catch(e => { if (signal.aborted) throw e; return false; }))) await oneByOne(j, m, signal);
+        if (!signal.aborted) { j.done = true; j.resolve(j); }
+      } catch {
+        if (!signal.aborted) { j.done = true; j.resolve(j); }
+      }
+      running = null;
+    }
+  }
+  function enqueue(ids, first) {
+    const list = ids.map(job).filter(j => !j.done);
+    for (const j of list) { const i = queue.indexOf(j); if (i >= 0) queue.splice(i, 1); }
+    if (first) {
+      queue.unshift(...list.filter(j => j !== running));
+      // Another level downloading: stop it, it goes on after this one.
+      if (running && !list.includes(running)) { const was = running; was.controller.abort(); queue.splice(list.length, 0, was); }
+    } else queue.push(...list.filter(j => j !== running));
+    pump();
+  }
+  // The level she walks to: first. Resolves when its files are here (or failed: then the loaders
+  // ask for them themselves).
+  function start(level) {
+    if (!fetch || !base || !level) return undefined;
+    const ids = idsOf(level); current = ids;
+    enqueue(ids, true);
+    return Promise.all(ids.map(id => job(id).promise)).then(() => state());
+  }
+  // Levels to have ready (entering the map: the next two), after whatever is downloading.
+  function ahead(levels) {
+    if (!fetch || !base) return;
+    enqueue(levels.flatMap(idsOf), false);
+  }
+  // How far the level last asked for is: bytes here / bytes in all.
+  function state() {
+    const list = current.map(id => jobs.get(id)).filter(Boolean);
+    if (!list.length) return null;
+    return { got: list.reduce((s, j) => s + (j.done ? Math.max(j.got, j.total) : j.got), 0), total: list.reduce((s, j) => s + j.total, 0), done: list.every(j => j.done) };
+  }
+  return { start, ahead, state, stop() {} };
 }

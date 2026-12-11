@@ -11,5 +11,15 @@
       "source": "WangChengYeh/Avatar demo/make_audio.py @ fdd5300 athlete(), synthesized, no recorded voice"
     }
   ],
-  "smallBytes": 377976
+  "smallBytes": 377976,
+  "pack": {
+    "file": "athlete.bin",
+    "bytes": 378069,
+    "sha256": "938c915931e839bbf23c248e5a693f25bb3884bcf83eacfc880bcb661274421b"
+  },
+  "packSmall": {
+    "file": "athlete.s.bin",
+    "bytes": 378069,
+    "sha256": "938c915931e839bbf23c248e5a693f25bb3884bcf83eacfc880bcb661274421b"
+  }
 }
