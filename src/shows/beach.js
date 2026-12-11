@@ -6,7 +6,7 @@
 // During the show the venue sits at its own coordinates (the controller's offset is undone here).
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
-import { V3, Q, rad, clamp, smooth, mix, X, Y, Z, axis, SL, simOf, RALLY, CUT, END, POSE, blend, player, seg, es, rootAt, jumpAt, POINTS, CALL, CUTS, SECONDS, cutAt } from './beach/timeline.js?v=0.15.2';
+import { V3, Q, rad, clamp, smooth, mix, X, Y, Z, axis, SL, simOf, RALLY, CUT, END, POSE, blend, player, seg, es, rootAt, jumpAt, POINTS, CALL, CUTS, SECONDS, cutAt } from './beach/timeline.js?v=0.15.3';
 
 const hash = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); }, std = (o) => new THREE.MeshStandardMaterial({ roughness: .9, ...o });
 
