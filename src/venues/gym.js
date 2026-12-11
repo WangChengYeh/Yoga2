@@ -1,8 +1,8 @@
 // 健身房's venue: the gym of the Avatar yoga demo (venues/gym/build.js: rubber floor, a wooden deck
 // in the middle, brick and plaster walls, racks and weights, windows on trees, a mirror), with the
 // demo's overhead light. The lesson mat is on the deck, where the demo's teacher stands.
-import { buildGym, TEX, MODELS } from './gym/build.js?v=0.15.21';
-import { disposeTree } from '../show-kit/dispose.js?v=0.15.21';
+import { buildGym, TEX, MODELS } from './gym/build.js?v=0.15.22';
+import { disposeTree } from '../show-kit/dispose.js?v=0.15.22';
 
 export default {
   id: 'gym', name: '健身房',
