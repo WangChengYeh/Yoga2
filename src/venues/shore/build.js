@@ -4,7 +4,7 @@
 // 沙灘：掃描的沙、一片一片葉子的椰子樹、躺椅和傘、茅草屋、救生台、木棧橋、帆船、有起伏的島
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { load, mat, boxUV, scatter, grass, fbm, rnd } from '../../show-kit/scan.js?v=0.15.13';
+import { load, mat, boxUV, scatter, grass, fbm, rnd } from '../../show-kit/scan.js?v=0.15.14';
 const V3 = (...a) => new THREE.Vector3(...a);
 export const TEX = Object.freeze(['coast_sand_01', 'damp_beach_sand', 'palm_bark', 'wood_floor_deck', 'medieval_wood', 'rough_linen', 'rock_face_03', 'dark_wooden_planks']);
 export const MODELS = Object.freeze(['lifebuoy', 'namaqualand_boulder_03', 'boulder_01', 'wooden_picnic_table', 'lambis_shell', 'plastic_crate_01', 'shrub_02', 'ocean_buoy', 'boombox', 'wicker_basket_01', 'planter_box_01', 'wooden_bucket_02', 'shrub_sorrel_01']);
