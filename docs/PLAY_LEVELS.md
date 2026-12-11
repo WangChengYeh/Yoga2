@@ -189,7 +189,7 @@ export default {
 - 固定說法（`coach-tools.js` 的 `parseLevelPhrase`，在 `voice-panel.js` 的娛樂模式那一段先接）：「第 N 關」「下一關」「進去」「回地圖」「再一次」。「再一次」只有在過關畫面是「這一關再做一次」；上課時照舊是「再做一次這個動作」。表演時不聽，所以沒有「跳過」的語音，用按鈕。
 - AI 的工具（`coach-tools.js`）：`go_level {number}`、`next_level`、`back_to_map`，同一套檢查；`window.__yoga2Tools` 也能呼叫。都交給 `play-levels.js` 的 `command()`，不適用時回 null，讓那句話照原本的意思走。
 - 關卡門也可以用點的（`level-gates.js` 的 `hit`）；畫面上方的小面板也列出這一章的關卡，可以直接點。
-- 「逐關打開」是 `play-levels.js` 的 `ALL_OPEN`（`false`）。
+- 「逐關打開」是 `play-levels.js` 的 `ALL_OPEN`。Beta（v0.15.0）是 `true`：每一關都可以直接進去（人，2026-12-11：「Beta 版本，每個gate 都可以直接去，不卡gate dependency」）；改回 `false` 就一關接一關。
 
 ## 授權
 
