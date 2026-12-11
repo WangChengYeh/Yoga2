@@ -4,8 +4,8 @@ let processor;
 self.onmessage = async ({ data }) => {
   try {
     if (data.type === 'init') {
-      const { createDetector } = await import('./pose-core.js?v=0.15.16');
-      const { createFrameProcessor } = await import('./pose-frame.js?v=0.15.16');
+      const { createDetector } = await import('./pose-core.js?v=0.15.17');
+      const { createFrameProcessor } = await import('./pose-frame.js?v=0.15.17');
       processor = createFrameProcessor({detector:await createDetector(data.config),onStage:stage=>self.postMessage({type:'pose-stage',stage,resources:processor?.diagnostics})});
       self.postMessage({ id: data.id, ready: true });
     } else if (data.type === 'frame') {
