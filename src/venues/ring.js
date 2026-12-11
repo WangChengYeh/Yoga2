@@ -4,7 +4,7 @@
 // Ported from WangChengYeh/Avatar demo/wrestle.js lines 23–37 @ fdd5300 (scene → the venue's group).
 // update({ t, cheer, push, cam }): the crowd's clock and cheering, how far the near rope is pushed,
 // and where the camera is (the ropes between the camera and the ring are not drawn).
-import { buildArena } from './arena/stands.js?v=0.15.6';
+import { buildArena } from './arena/stands.js?v=0.15.7';
 
 export default {
   id: 'ring', name: '擂台',
