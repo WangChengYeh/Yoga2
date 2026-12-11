@@ -156,8 +156,9 @@ export default {
 ### 素材 `public/shows/<id>/`
 
 - 來源：這台 Mac 的 `~/Documents/Claude/assets/scene`（Poly Haven，CC0，260 MB）和 Avatar 的 `make_audio.py`。
-- `scripts/pack-shows.mjs <id>`：只拿這一場用到的；貼圖縮成 512（實測 40 張：剩原本的 7%）；模型的 `.bin` 照搬（之後超過預算再量化）；天空 `.hdr` 縮成 512；寫 `manifest.json`（檔名、大小、sha256、來源）。
+- `scripts/pack-shows.mjs <id>`：只拿這一場用到的；貼圖縮成 512（實測 40 張：剩原本的 7%）；模型的形狀用 gltfpack 壓縮（meshopt，量化；人 2026-12-12：4G 上第 1 關門口等 40 秒），48 個模型 40 MB → 14 MB，第 1 關場地 23 MB → 8.5 MB，四關壓縮前後同一畫面每點平均差 0.02～0.08（滿分 255）；頁面用 three 的 MeshoptDecoder 解；天空 `.hdr` 縮成 512；寫 `manifest.json`（檔名、大小、sha256、來源）。
 - 沒有素材也要能開（單色、少擺設），和 Avatar demo 一樣：CI 和別人 clone 下來不用先抓 260 MB。
+- 每個 id 一份 `manifest.json`（場地和表演同名時寫在同一份，例如 house）。她在地圖上走向某一關時，`src/level-prefetch.js` 照這一份先把檔案下載到瀏覽器的暫存（只下載，不解碼、不蓋），到門口場地的載入就從暫存拿；走去別關就停掉舊的。
 - `public/shows/` 進 repo（公開：只有 CC0 的掃描和程式合成的聲音，沒有人物）。
 
 ### App 大小的預算

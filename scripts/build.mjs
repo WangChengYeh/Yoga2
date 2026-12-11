@@ -20,6 +20,8 @@ await cp('node_modules/three/examples/jsm/loaders/GLTFLoader.js', 'dist/vendor/a
 await cp('node_modules/three/examples/jsm/controls/OrbitControls.js', 'dist/vendor/addons/controls/OrbitControls.js');
 await cp('node_modules/three/examples/jsm/utils/BufferGeometryUtils.js', 'dist/vendor/addons/utils/BufferGeometryUtils.js');
 await cp('node_modules/three/examples/jsm/utils/SkeletonUtils.js', 'dist/vendor/addons/utils/SkeletonUtils.js');
+await mkdir('dist/vendor/addons/libs', { recursive: true });
+await cp('node_modules/three/examples/jsm/libs/meshopt_decoder.module.js', 'dist/vendor/addons/libs/meshopt_decoder.module.js');
 await mkdir('dist/vendor/addons/objects', { recursive: true });
 await cp('node_modules/three/examples/jsm/objects/Reflector.js', 'dist/vendor/addons/objects/Reflector.js');
 await mkdir('dist/vendor/addons/geometries', { recursive: true });

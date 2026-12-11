@@ -2,7 +2,7 @@
   "id": "gym",
   "kind": "venue",
   "bundled": true,
-  "bytes": 12181101,
+  "bytes": 4650616,
   "files": [
     {
       "file": "pool/tex/rubber_tiles_diff.jpg",
@@ -132,15 +132,15 @@
     },
     {
       "file": "pool/model/hanging_industrial_lamp/hanging_industrial_lamp.bin",
-      "bytes": 344252,
-      "sha256": "12e8293535e816f1e8bebc94e95da092599909d3c1b9b6cc7384d90307db06ca",
-      "source": "Poly Haven hanging_industrial_lamp (CC0)"
+      "bytes": 80440,
+      "sha256": "edea77aeca8d0ddf2d9994ff6359527225951ba1920b67eb48d868884c42a464",
+      "source": "Poly Haven hanging_industrial_lamp (CC0), shapes compressed (gltfpack -cc)"
     },
     {
       "file": "pool/model/hanging_industrial_lamp/hanging_industrial_lamp.gltf",
-      "bytes": 5436,
-      "sha256": "97e31aac7c350bc40294e78f39f66d5aa998ac2703be1d09b5dab9ae7027876f",
-      "source": "Poly Haven hanging_industrial_lamp (CC0)"
+      "bytes": 4477,
+      "sha256": "721c1198a516b78ff20bd5811c491209edff4da0aa9f2240559861212578e6a4",
+      "source": "Poly Haven hanging_industrial_lamp (CC0), shapes compressed (gltfpack -cc)"
     },
     {
       "file": "pool/model/hanging_industrial_lamp/textures/hanging_industrial_lamp_arm_1k.jpg",
@@ -174,15 +174,15 @@
     },
     {
       "file": "pool/model/ceiling_fan/ceiling_fan.bin",
-      "bytes": 455032,
-      "sha256": "06ad4d0cfc71b92e3a8c3fb6540b58ad41c389bb7baae82f9fa21a9286040b28",
-      "source": "Poly Haven ceiling_fan (CC0)"
+      "bytes": 95216,
+      "sha256": "3f1156292bacfc2883ce18d6f8e420a2a52cdb7d5dee1fdcf6c8f8f8739922dc",
+      "source": "Poly Haven ceiling_fan (CC0), shapes compressed (gltfpack -cc)"
     },
     {
       "file": "pool/model/ceiling_fan/ceiling_fan.gltf",
-      "bytes": 4777,
-      "sha256": "be84d4ce1cbbbee21c5f588d5dfde41297f4ecbddedbb0f05e5cb01ddb8ede1b",
-      "source": "Poly Haven ceiling_fan (CC0)"
+      "bytes": 4128,
+      "sha256": "7d4496a09c9823a9a1eccc79f46c655c8e756e7ce23958a2ea8031ddbfe59669",
+      "source": "Poly Haven ceiling_fan (CC0), shapes compressed (gltfpack -cc)"
     },
     {
       "file": "pool/model/ceiling_fan/textures/ceiling_fan_arm_1k.jpg",
@@ -216,15 +216,15 @@
     },
     {
       "file": "pool/model/metal_trash_can/metal_trash_can.bin",
-      "bytes": 378288,
-      "sha256": "a9b9f526b655bef865933335f2cfc8c8f0bd1a35fda05b290a93e3061f2b6c8a",
-      "source": "Poly Haven metal_trash_can (CC0)"
+      "bytes": 89308,
+      "sha256": "f03fad1ad1b26ce8e6102892ed0f6c9ce01fa8297f9d44bbab11ac83121d4ca7",
+      "source": "Poly Haven metal_trash_can (CC0), shapes compressed (gltfpack -cc)"
     },
     {
       "file": "pool/model/metal_trash_can/metal_trash_can.gltf",
-      "bytes": 15481,
-      "sha256": "ccdc55ecfe43db2174c9257891e92551882a874564bb9a7908cafc5268b46c0c",
-      "source": "Poly Haven metal_trash_can (CC0)"
+      "bytes": 9824,
+      "sha256": "5a57e1f46607b1b20b87eb302c3ec00f88788739ba33132e720d779e98ab787b",
+      "source": "Poly Haven metal_trash_can (CC0), shapes compressed (gltfpack -cc)"
     },
     {
       "file": "pool/model/metal_trash_can/textures/metal_trash_can_arm_1k.jpg",
@@ -264,15 +264,15 @@
     },
     {
       "file": "pool/model/potted_plant_01/potted_plant_01.bin",
-      "bytes": 5345188,
-      "sha256": "a8dd1f7ce75f50dc25bbedc20809da02ee4193815c155b883a329925fa5548f7",
-      "source": "Poly Haven potted_plant_01 (CC0)"
+      "bytes": 1010368,
+      "sha256": "58fbef56b714a0a08ccac99c2a1a4d6fc08846f65f515f625096353a6ce83dfd",
+      "source": "Poly Haven potted_plant_01 (CC0), shapes compressed (gltfpack -cc)"
     },
     {
       "file": "pool/model/potted_plant_01/potted_plant_01.gltf",
-      "bytes": 7969,
-      "sha256": "23b30294407684b02f14800d6685bd8938da5d2111e17753ac8dd3c37d8c88a0",
-      "source": "Poly Haven potted_plant_01 (CC0)"
+      "bytes": 6019,
+      "sha256": "1c036f207bbbfe7fbde65ad2567cebc94198bb2ac6da2b47ce3a2bc41981faa1",
+      "source": "Poly Haven potted_plant_01 (CC0), shapes compressed (gltfpack -cc)"
     },
     {
       "file": "pool/model/potted_plant_01/textures/potted_plant_01_leaves_diff_1k.jpg",
@@ -312,15 +312,15 @@
     },
     {
       "file": "pool/model/potted_plant_02/potted_plant_02.bin",
-      "bytes": 1852244,
-      "sha256": "9c9812482c78a59789ed32fa842b4cbd9365e09c900c31ebb998e5efe627fe97",
-      "source": "Poly Haven potted_plant_02 (CC0)"
+      "bytes": 445280,
+      "sha256": "649fdd472c68dbf2554cffbf099994f5f785a6f1d8b2efa76b4ee2b3911b09a0",
+      "source": "Poly Haven potted_plant_02 (CC0), shapes compressed (gltfpack -cc)"
     },
     {
       "file": "pool/model/potted_plant_02/potted_plant_02.gltf",
-      "bytes": 6653,
-      "sha256": "c533dcce0d1aa4379eb7db04601a04983f8df2422b28578de922655a416e64a9",
-      "source": "Poly Haven potted_plant_02 (CC0)"
+      "bytes": 5370,
+      "sha256": "75071f6cc763dfa53436bebd86b8de9800cde1eac4610cd8b8a099298d9b52e3",
+      "source": "Poly Haven potted_plant_02 (CC0), shapes compressed (gltfpack -cc)"
     },
     {
       "file": "pool/model/potted_plant_02/textures/potted_plant_02_leaves_diff_1k.jpg",
@@ -360,15 +360,15 @@
     },
     {
       "file": "pool/model/potted_plant_04/potted_plant_04.bin",
-      "bytes": 241800,
-      "sha256": "158c1d27503d4845eb3573f00c01ae3f4f77f1d6ca8754c67bf1762745946f7f",
-      "source": "Poly Haven potted_plant_04 (CC0)"
+      "bytes": 56712,
+      "sha256": "2eca71213ff8d78a06652f537481c2f3e970809f1525db5b9d0e0953a86311ed",
+      "source": "Poly Haven potted_plant_04 (CC0), shapes compressed (gltfpack -cc)"
     },
     {
       "file": "pool/model/potted_plant_04/potted_plant_04.gltf",
-      "bytes": 7081,
-      "sha256": "b3a3bc3e97da75844999c4da07b7104b6c023f729a7c045979929b9504184339",
-      "source": "Poly Haven potted_plant_04 (CC0)"
+      "bytes": 5014,
+      "sha256": "ab331bd5f8c6a53f9badd54a33f4c85052a70c3bda800f2504fc7d3cce44a1ba",
+      "source": "Poly Haven potted_plant_04 (CC0), shapes compressed (gltfpack -cc)"
     },
     {
       "file": "pool/model/potted_plant_04/textures/potted_plant_04_arm_1k.jpg",
@@ -390,15 +390,15 @@
     },
     {
       "file": "pool/model/calathea_orbifolia_01/calathea_orbifolia_01.bin",
-      "bytes": 407968,
-      "sha256": "df1668bcb44914abac046217bbdae9867a3702198f7c374135f2b4456df8b038",
-      "source": "Poly Haven calathea_orbifolia_01 (CC0)"
+      "bytes": 99668,
+      "sha256": "97ce5080f92ee3c0743ad60583f439d2d18a8b0dbc57b2f3b29b9caffc6871ba",
+      "source": "Poly Haven calathea_orbifolia_01 (CC0), shapes compressed (gltfpack -cc)"
     },
     {
       "file": "pool/model/calathea_orbifolia_01/calathea_orbifolia_01.gltf",
-      "bytes": 9309,
-      "sha256": "399130c01bfff6b493f885652112c3c841c3814b024a3d3c87773e0c5ab4f156",
-      "source": "Poly Haven calathea_orbifolia_01 (CC0)"
+      "bytes": 6060,
+      "sha256": "87d69d1f1ec1b97c8f3ec43fc9dc2f62d58d55fb32bb35ec84e388fbb30e02d5",
+      "source": "Poly Haven calathea_orbifolia_01 (CC0), shapes compressed (gltfpack -cc)"
     },
     {
       "file": "pool/model/calathea_orbifolia_01/textures/calathea_orbifolia_01_arm_1k.jpg",
@@ -420,15 +420,15 @@
     },
     {
       "file": "pool/model/boombox/boombox.bin",
-      "bytes": 328752,
-      "sha256": "2579a18ff22b3c3466cd557ce3e4bbe517091bb7158172bdf9371ca993f9c49f",
-      "source": "Poly Haven boombox (CC0)"
+      "bytes": 70240,
+      "sha256": "1f8b08283119b0ea44dd61e58f4864d10d9702bcf5e1174a36ac93a402c2310e",
+      "source": "Poly Haven boombox (CC0), shapes compressed (gltfpack -cc)"
     },
     {
       "file": "pool/model/boombox/boombox.gltf",
-      "bytes": 4656,
-      "sha256": "8f5851b81d0d0b16fadf9ca89133b59ee48718ed8d9f8244b87e4d293755d2d3",
-      "source": "Poly Haven boombox (CC0)"
+      "bytes": 3898,
+      "sha256": "c0c71e99deedc72bfef8b5b1138c8e774ecfc8395785bacee2054d8f55872ab0",
+      "source": "Poly Haven boombox (CC0), shapes compressed (gltfpack -cc)"
     },
     {
       "file": "pool/model/boombox/textures/boombox_arm_1k.jpg",
@@ -486,15 +486,15 @@
     },
     {
       "file": "pool/model/wall_clock/wall_clock.bin",
-      "bytes": 132412,
-      "sha256": "61d9fe03e871508230160de546ef505f3f4405b1e82c167536945a483a8bb639",
-      "source": "Poly Haven wall_clock (CC0)"
+      "bytes": 27828,
+      "sha256": "d31bcbfe0e383745be25c6c8c3d706398e5518e172d416d3dba1031a2ef7514d",
+      "source": "Poly Haven wall_clock (CC0), shapes compressed (gltfpack -cc)"
     },
     {
       "file": "pool/model/wall_clock/wall_clock.gltf",
-      "bytes": 9008,
-      "sha256": "4e67385443e808bc709c054c1de5be1e83d4bf07eb0893884c301fec0bae8bc6",
-      "source": "Poly Haven wall_clock (CC0)"
+      "bytes": 5971,
+      "sha256": "d29e48fc284869c29afb2f23ef7c3ce82746dc125115147153448f4ea6f6ebfe",
+      "source": "Poly Haven wall_clock (CC0), shapes compressed (gltfpack -cc)"
     }
   ]
 }

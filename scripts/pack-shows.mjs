@@ -6,7 +6,7 @@
 //                                 AVATAR_REPO (default ~/Documents/Claude/Avatar) at AVATAR_REF (default origin/main)
 // Without these folders nothing is written and the venues run with plain colours, as in the demos.
 import { mkdir, readFile, writeFile, stat, rm, readdir, copyFile } from 'node:fs/promises';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync, copyFileSync, rmSync, mkdtempSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { homedir, tmpdir } from 'node:os';
@@ -34,7 +34,26 @@ async function texture(name) {
   if (files.length) credits.set(name, `https://polyhaven.com/a/${name}`);
   return files;
 }
-// A scanned model (Poly Haven glTF): the .gltf and .bin as they are, its textures at 512 px.
+// The model's shapes compressed with gltfpack (meshopt, quantized): the .bin is about a fifth of the
+// scan's, so a phone on 4G gets a venue several times sooner; nodes, materials and textures stay as
+// they were (the page decodes with three's MeshoptDecoder). Done once: a packed file is not packed again.
+function compress(dir, name) {
+  const file = `${dir}/${name}.gltf`, gltf = JSON.parse(readFileSync(file, 'utf8'));
+  if (gltf.extensionsUsed?.includes('EXT_meshopt_compression')) return;
+  const tmp = mkdtempSync(`${tmpdir()}/yoga2-gltfpack-`);
+  execFileSync('npx', ['--no-install', 'gltfpack', '-i', file, '-o', `${tmp}/${name}.gltf`, '-cc', '-kn', '-km', '-ke'], { stdio: 'inherit' });
+  const out = JSON.parse(readFileSync(`${tmp}/${name}.gltf`, 'utf8')), uris = new Map((gltf.images || []).map(i => [i.uri.split('/').pop(), i.uri]));
+  for (const image of out.images || []) image.uri = uris.get(image.uri.split('/').pop()) ?? image.uri;
+  // One buffer holds the packed bytes; meshopt adds an empty fallback buffer with no file.
+  const real = (out.buffers || []).filter(b => b.uri);
+  if (real.length !== 1) throw new Error(`${name}: gltfpack wrote ${real.length} files of shapes`);
+  const bin = real[0].uri; real[0].uri = `${name}.bin`;
+  for (const b of gltf.buffers || []) rmSync(`${dir}/${b.uri}`, { force: true });
+  copyFileSync(`${tmp}/${bin}`, `${dir}/${name}.bin`);
+  writeFileSync(file, JSON.stringify(out));
+  rmSync(tmp, { recursive: true, force: true });
+}
+// A scanned model (Poly Haven glTF): its shapes compressed (above), its textures at 512 px.
 async function model(name) {
   const from = `${SCENE}/model/${name}`, to = `${POOL}/model/${name}`, files = [];
   if (!existsSync(`${from}/${name}.gltf`)) return files;
@@ -52,8 +71,11 @@ async function model(name) {
     }
   };
   await walk(from);
+  compress(to, name);
+  // Entries after compressing: the .gltf and .bin now hold the packed shapes.
+  for (const f of files) Object.assign(f, await entry(`${OUT}/${f.file}`, /\.(gltf|bin)$/.test(f.file) ? `Poly Haven ${name} (CC0), shapes compressed (gltfpack -cc)` : f.source));
   credits.set(name, `https://polyhaven.com/a/${name}`);
-  return files;
+  return files.filter(f => existsSync(`${OUT}/${f.file}`));
 }
 async function sound(name, id) {
   const wav = `${tmpdir()}/yoga2-${name}.wav`, to = `${OUT}/${id}/audio.m4a`;
@@ -68,17 +90,22 @@ if (!existsSync(SCENE) || !existsSync(REPO)) { console.error(`Needs ${SCENE} and
 COMMIT = execFileSync('git', ['-C', REPO, 'rev-parse', '--short', REF]).toString().trim();
 await rm(DEMO, { recursive: true, force: true }); await mkdir(DEMO, { recursive: true });
 for (const f of ['make_audio.py', 'cuts.json']) await writeFile(`${DEMO}/${f}`, execFileSync('git', ['-C', REPO, 'show', `${REF}:demo/${f}`]));
-const summary = [];
+const summary = [], manifests = new Map();
 for (const [kind, list] of [['venue', VENUES], ['show', SHOWS]]) for (const [id, load] of Object.entries(list)) {
   const mod = (await load()).default, files = [];
   for (const name of mod.assets?.tex || []) files.push(...await texture(name));
   for (const name of mod.assets?.models || []) files.push(...await model(name));
   if (mod.assets?.audio) files.push(...await sound(mod.assets.audio, id));
   if (!files.length) continue;
+  // A venue and a show may share an id (house): one manifest lists both, for the page's download ahead.
+  const had = manifests.get(id);
+  manifests.set(id, had ? { kind: `${had.kind},${kind}`, files: [...had.files, ...files] } : { kind, files });
+  summary.push(`${kind} ${id}: ${files.length} files, ${(files.reduce((s, f) => s + f.bytes, 0) / 1e6).toFixed(2)} MB`);
+}
+for (const [id, { kind, files }] of manifests) {
   await mkdir(`${OUT}/${id}`, { recursive: true });
   const bytes = files.reduce((s, f) => s + f.bytes, 0);
   await writeFile(`${OUT}/${id}/manifest.json`, JSON.stringify({ id, kind, bundled: true, bytes, files }, null, 2) + '\n');
-  summary.push(`${kind} ${id}: ${files.length} files, ${(bytes / 1e6).toFixed(2)} MB`);
 }
 await writeFile(`${OUT}/CREDITS.md`, `# 表演的素材\n\n場景的掃描來自 [Poly Haven](https://polyhaven.com)，CC0（可以自由使用），縮成 512 px：\n\n${[...credits].map(([n, u]) => `- [${n}](${u})`).join('\n')}\n\n聲音：WangChengYeh/Avatar 的 demo/make_audio.py 用程式合成的音樂和音效，沒有錄下來的人聲（口白由裝置的語音現場念）。\n`);
 console.log(summary.join('\n'));

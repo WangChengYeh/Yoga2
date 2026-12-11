@@ -2,7 +2,7 @@
   "id": "shore",
   "kind": "venue",
   "bundled": true,
-  "bytes": 11995165,
+  "bytes": 4956517,
   "files": [
     {
       "file": "pool/tex/coast_sand_01_diff.jpg",
@@ -150,15 +150,15 @@
     },
     {
       "file": "pool/model/lifebuoy/lifebuoy.bin",
-      "bytes": 255280,
-      "sha256": "aa45c8d43ee11e12a4ab9f46bfb06d1baa6c687d61776ad9b06ea6b5664c0bc2",
-      "source": "Poly Haven lifebuoy (CC0)"
+      "bytes": 59380,
+      "sha256": "b9a0b0a46343df7685aa4893a2f71c42d17674b773de409f8af5122a481f870b",
+      "source": "Poly Haven lifebuoy (CC0), shapes compressed (gltfpack -cc)"
     },
     {
       "file": "pool/model/lifebuoy/lifebuoy.gltf",
-      "bytes": 2724,
-      "sha256": "d9c76a8f2471249f314b3efcffe0d3956ba2d3f0b8ba528cc0f2b861561580f3",
-      "source": "Poly Haven lifebuoy (CC0)"
+      "bytes": 2872,
+      "sha256": "958de8efa0d5a649e8a4e8734ec0207c36e11b46594f2f2beb8cadea69456e0a",
+      "source": "Poly Haven lifebuoy (CC0), shapes compressed (gltfpack -cc)"
     },
     {
       "file": "pool/model/lifebuoy/textures/lifebuoy_arm_1k.jpg",
@@ -180,15 +180,15 @@
     },
     {
       "file": "pool/model/namaqualand_boulder_03/namaqualand_boulder_03.bin",
-      "bytes": 1450268,
-      "sha256": "d24151021ed310fe3207f1b5964bff22b583e77d2617427a88b5dcbc0447a475",
-      "source": "Poly Haven namaqualand_boulder_03 (CC0)"
+      "bytes": 341616,
+      "sha256": "45dc4aaea17f6522fa4e856888b5f1c6062331a3909c5dcc635f78d134d0b85e",
+      "source": "Poly Haven namaqualand_boulder_03 (CC0), shapes compressed (gltfpack -cc)"
     },
     {
       "file": "pool/model/namaqualand_boulder_03/namaqualand_boulder_03.gltf",
-      "bytes": 2823,
-      "sha256": "14560936aaad68da0c0fc549b54c67bba4cd573dfe5b07f92835b9ca044a0092",
-      "source": "Poly Haven namaqualand_boulder_03 (CC0)"
+      "bytes": 2947,
+      "sha256": "9ac68281793a6e58322056f9036cb883abd4ba6c50897d47d55b820a124f81dd",
+      "source": "Poly Haven namaqualand_boulder_03 (CC0), shapes compressed (gltfpack -cc)"
     },
     {
       "file": "pool/model/namaqualand_boulder_03/textures/namaqualand_boulder_03_arm_1k.jpg",
@@ -210,15 +210,15 @@
     },
     {
       "file": "pool/model/boulder_01/boulder_01.bin",
-      "bytes": 2938808,
-      "sha256": "7f5b06503d62bd95bfe9c6b8a354a5cc8ff04a4d271a8cf87a3e3125db4232d7",
-      "source": "Poly Haven boulder_01 (CC0)"
+      "bytes": 380868,
+      "sha256": "93eb1ffcd7a1a003bcb4129cf41191458051afaac0923b54ec636b7e7e18dafd",
+      "source": "Poly Haven boulder_01 (CC0), shapes compressed (gltfpack -cc)"
     },
     {
       "file": "pool/model/boulder_01/boulder_01.gltf",
-      "bytes": 2773,
-      "sha256": "51487934db898b4c24072780a451e34eca5c02e3ada24a62bbc600bbc4019e92",
-      "source": "Poly Haven boulder_01 (CC0)"
+      "bytes": 2902,
+      "sha256": "f31bbd19aa4021f004e92a9d2b6dcd53b5e86733a9e0a9d09e6f9b5ecf9b88a6",
+      "source": "Poly Haven boulder_01 (CC0), shapes compressed (gltfpack -cc)"
     },
     {
       "file": "pool/model/boulder_01/textures/boulder_01_arm_1k.jpg",
@@ -276,27 +276,27 @@
     },
     {
       "file": "pool/model/wooden_picnic_table/wooden_picnic_table.bin",
-      "bytes": 279116,
-      "sha256": "1efd51c292843194fbd709452d56d06c9ddc770f43a013db57ca79bfc2731b01",
-      "source": "Poly Haven wooden_picnic_table (CC0)"
+      "bytes": 60592,
+      "sha256": "2ad1ba9ef279b96f80d5e38f923dbef5201c28f92e961cc69892d232b5600e2f",
+      "source": "Poly Haven wooden_picnic_table (CC0), shapes compressed (gltfpack -cc)"
     },
     {
       "file": "pool/model/wooden_picnic_table/wooden_picnic_table.gltf",
-      "bytes": 5099,
-      "sha256": "6b0dd9916fd87dba2e5baad06e20c0badf68bc68a5761a13854fa9a215c6bd50",
-      "source": "Poly Haven wooden_picnic_table (CC0)"
+      "bytes": 4425,
+      "sha256": "ae22516a30bdb267f94bc4288ca87d9738bc5a0a0f4c21642ae80b5d8cf2d617",
+      "source": "Poly Haven wooden_picnic_table (CC0), shapes compressed (gltfpack -cc)"
     },
     {
       "file": "pool/model/lambis_shell/lambis_shell.bin",
-      "bytes": 310540,
-      "sha256": "3129e3a175dbeba8375b21b8f5dec3b559a173f116dc4c402d79afd8751df7aa",
-      "source": "Poly Haven lambis_shell (CC0)"
+      "bytes": 75684,
+      "sha256": "b7f91e2897a7a23321d974c0f62defbbcd4905d8a1e225cddf56fb2ce8676c9c",
+      "source": "Poly Haven lambis_shell (CC0), shapes compressed (gltfpack -cc)"
     },
     {
       "file": "pool/model/lambis_shell/lambis_shell.gltf",
-      "bytes": 2772,
-      "sha256": "3fbfbe990b12f33af079671bc9ea9b1dd46b50f823692b72aa0d89fe850328e3",
-      "source": "Poly Haven lambis_shell (CC0)"
+      "bytes": 2917,
+      "sha256": "1b588b261f1a4e373afd6b75369f78673e0728680f3a82d3e70f19421b0a13fe",
+      "source": "Poly Haven lambis_shell (CC0), shapes compressed (gltfpack -cc)"
     },
     {
       "file": "pool/model/lambis_shell/textures/lambis_shell_arm_1k.jpg",
@@ -318,15 +318,15 @@
     },
     {
       "file": "pool/model/plastic_crate_01/plastic_crate_01.bin",
-      "bytes": 789920,
-      "sha256": "59b307238a27f304739aeef0b1c9622d1e4efb31a96d805d2cfc0c461f9bb06d",
-      "source": "Poly Haven plastic_crate_01 (CC0)"
+      "bytes": 163620,
+      "sha256": "9e7d896d3e3aa6154a40ce2bc8e0bf4178aa6241065e25025b346041c5dc9b5d",
+      "source": "Poly Haven plastic_crate_01 (CC0), shapes compressed (gltfpack -cc)"
     },
     {
       "file": "pool/model/plastic_crate_01/plastic_crate_01.gltf",
-      "bytes": 2793,
-      "sha256": "42556fc8e39e5834ebf474dff79d4c0524fd3074be6c86c0c6704a10be8b3756",
-      "source": "Poly Haven plastic_crate_01 (CC0)"
+      "bytes": 2942,
+      "sha256": "b065b1fb387cf57670d33abb6a3bd67909b5501818d575ddb298dfa091fcdd3a",
+      "source": "Poly Haven plastic_crate_01 (CC0), shapes compressed (gltfpack -cc)"
     },
     {
       "file": "pool/model/plastic_crate_01/textures/plastic_crate_01_arm_1k.jpg",
@@ -348,15 +348,15 @@
     },
     {
       "file": "pool/model/shrub_02/shrub_02.bin",
-      "bytes": 758692,
-      "sha256": "5c1b79da1cfdbac90599542ccd1f75ba433a3a4d356b1ea03655adb39b0e2c96",
-      "source": "Poly Haven shrub_02 (CC0)"
+      "bytes": 182080,
+      "sha256": "e261e5de2ac4c957782a79b87d1ef49b6188be11b2e9348288cb4d6fb567c5cf",
+      "source": "Poly Haven shrub_02 (CC0), shapes compressed (gltfpack -cc)"
     },
     {
       "file": "pool/model/shrub_02/shrub_02.gltf",
-      "bytes": 8083,
-      "sha256": "99de0a70fe88ad414615cc8d8e020617c8512e2abfe08b911b153a6fcc40d93e",
-      "source": "Poly Haven shrub_02 (CC0)"
+      "bytes": 5394,
+      "sha256": "9ea916b3eed84d59143ac80f28a8218bfd179b665ee2fc0ab4f1fa20e4b4ab42",
+      "source": "Poly Haven shrub_02 (CC0), shapes compressed (gltfpack -cc)"
     },
     {
       "file": "pool/model/shrub_02/textures/shrub_02_arm_1k.jpg",
@@ -378,15 +378,15 @@
     },
     {
       "file": "pool/model/ocean_buoy/ocean_buoy.bin",
-      "bytes": 426240,
-      "sha256": "b3c1f9c8170b9c538f8540f324e4b3707b842d37705dda2dfc95d0548b521e80",
-      "source": "Poly Haven ocean_buoy (CC0)"
+      "bytes": 92840,
+      "sha256": "c5ffe759ecee88f5f7a860614a032f30a9ce18c75fa69f915e1344c40207580a",
+      "source": "Poly Haven ocean_buoy (CC0), shapes compressed (gltfpack -cc)"
     },
     {
       "file": "pool/model/ocean_buoy/ocean_buoy.gltf",
-      "bytes": 3228,
-      "sha256": "7a6e3ba5b2258575464b2af622dbe63b89a74cb9885f8105cfc8fdf30c734d5c",
-      "source": "Poly Haven ocean_buoy (CC0)"
+      "bytes": 3248,
+      "sha256": "b7d53be907f0cf74f4f5bab40b61535bf28d462a80db5ad61ae4e93bd58e5129",
+      "source": "Poly Haven ocean_buoy (CC0), shapes compressed (gltfpack -cc)"
     },
     {
       "file": "pool/model/ocean_buoy/textures/ocean_buoy_arm_1k.jpg",
@@ -414,15 +414,15 @@
     },
     {
       "file": "pool/model/boombox/boombox.bin",
-      "bytes": 328752,
-      "sha256": "2579a18ff22b3c3466cd557ce3e4bbe517091bb7158172bdf9371ca993f9c49f",
-      "source": "Poly Haven boombox (CC0)"
+      "bytes": 70240,
+      "sha256": "1f8b08283119b0ea44dd61e58f4864d10d9702bcf5e1174a36ac93a402c2310e",
+      "source": "Poly Haven boombox (CC0), shapes compressed (gltfpack -cc)"
     },
     {
       "file": "pool/model/boombox/boombox.gltf",
-      "bytes": 4656,
-      "sha256": "8f5851b81d0d0b16fadf9ca89133b59ee48718ed8d9f8244b87e4d293755d2d3",
-      "source": "Poly Haven boombox (CC0)"
+      "bytes": 3898,
+      "sha256": "c0c71e99deedc72bfef8b5b1138c8e774ecfc8395785bacee2054d8f55872ab0",
+      "source": "Poly Haven boombox (CC0), shapes compressed (gltfpack -cc)"
     },
     {
       "file": "pool/model/boombox/textures/boombox_arm_1k.jpg",
@@ -474,27 +474,27 @@
     },
     {
       "file": "pool/model/wicker_basket_01/wicker_basket_01.bin",
-      "bytes": 624920,
-      "sha256": "8e96025ffcdc64a7e75d1aa980f2491b1219912a4554272cd1e192a966c399f8",
-      "source": "Poly Haven wicker_basket_01 (CC0)"
+      "bytes": 150396,
+      "sha256": "bc0b20278ebc25a19faa940f91d0acea185188f10ae935ec4248160a25a03271",
+      "source": "Poly Haven wicker_basket_01 (CC0), shapes compressed (gltfpack -cc)"
     },
     {
       "file": "pool/model/wicker_basket_01/wicker_basket_01.gltf",
-      "bytes": 2792,
-      "sha256": "9ad86c33f00f46a18c9bc8bfc28c0036090ee819f7270d0028ec408512c04094",
-      "source": "Poly Haven wicker_basket_01 (CC0)"
+      "bytes": 2934,
+      "sha256": "f20f8e1f5e6d66425ce5f11ae8685b2eb5c8de2940cc5ba7188ade135cedd224",
+      "source": "Poly Haven wicker_basket_01 (CC0), shapes compressed (gltfpack -cc)"
     },
     {
       "file": "pool/model/planter_box_01/planter_box_01.bin",
-      "bytes": 250580,
-      "sha256": "cc97bc9ee05a90c78e27ca575a83eba86955e863dea8a12826f6ff02c2c11db3",
-      "source": "Poly Haven planter_box_01 (CC0)"
+      "bytes": 60064,
+      "sha256": "6b3e7d441a7f7a7379e340d161a1322effce482cd28ad531d3b802d47592c4e9",
+      "source": "Poly Haven planter_box_01 (CC0), shapes compressed (gltfpack -cc)"
     },
     {
       "file": "pool/model/planter_box_01/planter_box_01.gltf",
-      "bytes": 2787,
-      "sha256": "15c7ff7396d872e5cad6743c796ff0f42e1f3f831fd334a26aa1fdbd11834a1f",
-      "source": "Poly Haven planter_box_01 (CC0)"
+      "bytes": 2921,
+      "sha256": "da1bf681d329de8e86fd5b8e3d2b9454920a4bfa9f44c1a405dc2e6e6656a79f",
+      "source": "Poly Haven planter_box_01 (CC0), shapes compressed (gltfpack -cc)"
     },
     {
       "file": "pool/model/planter_box_01/textures/planter_box_01_arm_1k.jpg",
@@ -534,27 +534,27 @@
     },
     {
       "file": "pool/model/wooden_bucket_02/wooden_bucket_02.bin",
-      "bytes": 227128,
-      "sha256": "d733864312ab54d3d7908b930e858acde4eabe332ea742e0d1d15097c09aab93",
-      "source": "Poly Haven wooden_bucket_02 (CC0)"
+      "bytes": 56244,
+      "sha256": "93d5f9dd534f42b3b92320dd99b6c6242fb741aec6c53d3028b97b7db00ca168",
+      "source": "Poly Haven wooden_bucket_02 (CC0), shapes compressed (gltfpack -cc)"
     },
     {
       "file": "pool/model/wooden_bucket_02/wooden_bucket_02.gltf",
-      "bytes": 5625,
-      "sha256": "9ced8ec4849e59e7135d1ab342dbb106adc8c927d2178b1643f1089f19d548b5",
-      "source": "Poly Haven wooden_bucket_02 (CC0)"
+      "bytes": 4441,
+      "sha256": "435002e102d2f7e004dd941c292fb17b5d46cb1d6e6d687ec240c4a4ba37a9cf",
+      "source": "Poly Haven wooden_bucket_02 (CC0), shapes compressed (gltfpack -cc)"
     },
     {
       "file": "pool/model/shrub_sorrel_01/shrub_sorrel_01.bin",
-      "bytes": 110936,
-      "sha256": "725f46bf6d330486bf22d4b897fa1d8ef01cdc77a72f1400a3939f86740b4e5d",
-      "source": "Poly Haven shrub_sorrel_01 (CC0)"
+      "bytes": 30120,
+      "sha256": "fe377d47b4866e6a6702b1e93247072fcd2b2031bed45f320ead266e7053d023",
+      "source": "Poly Haven shrub_sorrel_01 (CC0), shapes compressed (gltfpack -cc)"
     },
     {
       "file": "pool/model/shrub_sorrel_01/shrub_sorrel_01.gltf",
-      "bytes": 17428,
-      "sha256": "97e2c9b564610a1077de9e15de07acbf19f2e66619016aeebb7987e191ad3ce1",
-      "source": "Poly Haven shrub_sorrel_01 (CC0)"
+      "bytes": 10530,
+      "sha256": "b11a539d1b80a09f556286a374a291cba9f294074c9343b3f8371cb253ee2d95",
+      "source": "Poly Haven shrub_sorrel_01 (CC0), shapes compressed (gltfpack -cc)"
     },
     {
       "file": "pool/model/shrub_sorrel_01/textures/shrub_sorrel_01_arm_1k.jpg",
