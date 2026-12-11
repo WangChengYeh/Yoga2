@@ -42,7 +42,7 @@
 | 1 | 房子 | 看房 `house.js` | `open`、`side` | 75 MB（打包後 23 MB） | 做好 |
 | 2 | 沙灘 | 沙灘排球 `beach.js`、`shore.js` | `cactus`、`alternate` | 61 MB（打包後 12 MB） | 做好 |
 | 3 | 運動場 | 運動選手 `athlete.js`、`arena.js` | `star`、`reach` | 4 MB | **第一段：只做這一關**（素材最小），做到完整、人看過 |
-| 之後 | 健身房 | 瑜伽教練 `yoga_gym.js`、`gym3d.js` | 現有的六個動作裡選兩個 | 42 MB | 第二段 |
+| 4 | 健身房 | 瑜伽教練 `yoga_gym.js`、`gym3d.js` | `side`、`reach` | 42 MB（打包後 12 MB） | 做好 |
 | 之後 | 夜市 | 格鬥 `fighter.js`、`street.js` | 現有的六個動作裡選兩個 | 56 MB | 〃 |
 | 之後 | 擂台 | 女子摔角 `wrestle.js` | 現有的六個動作裡選兩個 | 0 | 〃 |
 | 之後 | 森林 | 精靈弓手 `archer.js`、`forest.js`、`bow.js` | 現有的六個動作裡選兩個 | 50 MB | 〃 |
@@ -225,6 +225,7 @@ export default {
 | 6 | 「沙灘排球」（兩個教練） | 同上 |
 | | **做好（2026-12-11）**：`venues/shore.js`＋`shore/build.js`（沙灘、海、球場和網、椰子樹、傘、救生台、傍晚的光）、`shows/beach.js`＋`beach/timeline.js`（她和分身打三球，反向運動學擺姿勢、球在手之間飛、沙子噴起、比分和喊聲、最後兩人走到鏡頭前）。分身是教練模型的複製（`SkeletonUtils.clone`），換教練不用改。結構補了：骨架交出 `model`、`stage` 給自己擺姿勢的表演；表演時練習墊藏起來。直向鏡頭往她那邊移，頭每 0.5 秒都在畫面裡。上課的墊子在網柱左邊 3 公尺（網柱的拉繩不在她身後）。素材 12 MB；Mac 瀏覽器進場約 5 秒、60 fps | |
 | 7～11 | 健身房、夜市、擂台、森林、雪山，一場一個 PR | 同上；碰到大小上限的那一場改成「進關卡時下載」或量化模型 |
+| | **健身房做好（2026-12-11）**：`venues/gym.js`＋`gym/build.js`（橡膠地板、中間木地板、磚牆、器材、窗外的樹、鏡子、頭頂的燈）、`shows/yoga.js`＋`yoga/timeline.js`（敬禮、側彎、前彎後彎、扭轉、戰士二、樹式、平衡、小跳；鏡頭慢慢左右擺、四段拉近到臉；老師的口令在裝置上念）。只加檔案、`chapters.js` 一行、`build.mjs` 多帶一個 three.js 的鏡子模組。直向頭每 0.5 秒都在畫面裡（拉近到臉時腳本來就不在）。素材 12 MB；Mac 瀏覽器進場約 6 秒、60 fps | |
 | 12 | 第 9 關：用已有的場地加一關不同的動作（驗證「一個場地很多關」） | 只加一個關卡檔 |
 | 13 | 文件改成現況（這份、[VOICE.md](VOICE.md)、README、`src/levels/README.md`）、CHANGELOG、發版 | 人說可以才發 |
 
