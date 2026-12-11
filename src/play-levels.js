@@ -56,14 +56,23 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
   function walkTo(id) {
     const place = id.chapter ? town?.door : town?.gates.find(g => g.id === id);
     if (!place || !playMode.go(routeTo(playMode.state, place.spot))) return false;
-    if (!id.chapter) prefetch.start(LEVELS.find(l => l.id === id));
+    if (!id.chapter) {
+      const level = LEVELS.find(l => l.id === id);
+      prefetch.start(level);
+      // The level's code too (only imported, not run): its modules from the CDN were 18 s on a
+      // phone on 4G when they started at the door, behind the files.
+      VENUES[level.venue]?.().catch(() => {}); if (level.show) SHOWS[level.show]?.().catch(() => {});
+    }
     return true;
   }
   // The venue and show of a level, loaded and built ahead (while she walks to its door), so the
   // dark screen at the door is short. One at a time; one not taken is freed.
   let prepared = null, entering = null;
   function prepare(here) {
-    prefetch.stop();
+    // The walk's download goes on (the same list is not started twice); the venue is built only
+    // when it is done, so the loader finds every file in the cache instead of asking for it a
+    // second time (iPhone, 4G: 152 requests for 62 files, the door 101 s).
+    const files = prefetch.start(here);
     if (prepared?.id === here.id) return prepared;
     const old = prepared;
     if (old) old.promise.then(got => { if (!old.taken) got.venue.dispose?.(); }, () => {});
@@ -73,6 +82,7 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
     entering = job;
     job.promise = Promise.all([VENUES[here.venue]().then(m => { job.code.venue = true; mark('venue-code'); return m; }), here.show ? SHOWS[here.show]().then(m => { job.code.show = true; mark('show-code'); return m; }) : null])
       .then(async ([venueModule, showModule]) => {
+        await files; mark('files');
         const venue = await venueModule.default.build({ THREE, renderer, quality: quality() });
         // A frame between building and warming: two short pauses in the walk, not one long one.
         await new Promise(done => requestAnimationFrame(() => done()));
@@ -392,6 +402,8 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
   // Downloading (n / m files), then building (all files here, the phone busy making the venue).
   const loadingText = () => {
     const secs = enterTimes ? Math.round((performance.now() - enterTimes.t0) / 1000) : 0;
+    const pre = prefetch.state();
+    if (!loading.total && pre?.total && pre.got < pre.total) return `下載場地中… ${pre.got} / ${pre.total}（${secs} 秒）`;
     if (!loading.total) {
       // Still loading code: which part, and the last script file that arrived.
       const c = entering?.code, last = (globalThis.performance?.getEntriesByType?.('resource') || []).filter(e => /\.m?js(\?|$)/.test(e.name)).pop();
