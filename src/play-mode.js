@@ -40,8 +40,12 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, l
     camera.position.copy(controls.target).add(offset.setLength(distance)); controls.update();
   }
 
+  // Leaving play mode by hand (button, voice) may be a walk instead (play-levels.js: she walks to
+  // the 瑜伽館's door first); the walk's reply, or null to switch at once.
+  let leave = null;
   function setMode(on) {
     on = Boolean(on);
+    if (!on && leave) { const text = leave(); if (text != null) return text; }
     if (on === active) return on ? '已經在外面的小鎮了，可以叫我走路、轉身、跳或跳舞。' : '';
     active = on;
     coach.reset();
@@ -108,5 +112,5 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, l
   const go = points => { if (active) coach.go(points); return active; };
   // Stands her at x, z at once (the camera is set by whoever calls this).
   const place = (x, z, heading = 0) => { if (!active) return false; coach.place(x, z, heading); coachStage.position.set(x, 0, z); coachStage.rotation.y = heading; last.set(x, 0, z); return true; };
-  return { setMode, run, go, place, update, setWorld, world, setLevelTool: fn => { levelTool = fn; }, active: () => active, api, get state() { return api.state; } };
+  return { setMode, run, go, place, update, setWorld, world, setLevelTool: fn => { levelTool = fn; }, setLeave: fn => { leave = fn; }, active: () => active, api, get state() { return api.state; } };
 }

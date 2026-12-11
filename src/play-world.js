@@ -30,17 +30,19 @@ export function createPlayWorld({ lowPower = false } = {}) {
   // The grass runs far past the town, so the map view shows ground up to the top of the screen.
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshStandardMaterial({ color: 0x8fae78, roughness: 1 }));
   ground.rotation.x = -Math.PI / 2; ground.position.y = -.004; ground.receiveShadow = true; ground.name = 'Yoga2PlayGround'; world.add(ground);
-  // The town's roads: the avenue from the mat north, the streets across it, a centre line on each.
-  const road = new THREE.MeshStandardMaterial({ color: 0x6a6e73, roughness: .95 }), line = new THREE.MeshBasicMaterial({ color: 0xf1ead2 });
+  // The town's ways are for walking (the person, 2026-12-12: 「地圖要是人走的，人行步道」): the avenue
+  // from the mat north and the streets across it are paved walkways, warm brick, no car lanes; a
+  // row of paving joints across them shows the walking.
+  const road = new THREE.MeshStandardMaterial({ color: 0xc9a487, roughness: 1 }), line = new THREE.MeshBasicMaterial({ color: 0xb48d70 });
   const far = TOWN.streets.at(-1) - TOWN.road / 2, strip = (x, z, w, d, material, y) => {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), material); m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); m.receiveShadow = true; world.add(m);
   };
   strip(0, far / 2 + .3, TOWN.road, -far + .6, road, -.002);
   for (const z of TOWN.streets) {
     strip(0, z, TOWN.halfStreet * 2, TOWN.road, road, -.0018);
-    if (!lowPower) for (let x = -TOWN.halfStreet + 1; x < TOWN.halfStreet; x += 2.4) if (Math.abs(x) > TOWN.road) strip(x, z, 1.2, .12, line, -.001);
+    if (!lowPower) for (let x = -TOWN.halfStreet + .6; x < TOWN.halfStreet; x += 1.2) if (Math.abs(x) > TOWN.road / 2 + .1) strip(x, z, .05, TOWN.road, line, -.001);
   }
-  if (!lowPower) for (let z = -1.5; z > far + 1; z -= 2.4) if (!TOWN.streets.some(s => Math.abs(z - s) < TOWN.road)) strip(0, z, .12, 1.2, line, -.001);
+  if (!lowPower) for (let z = -.9; z > far + .3; z -= 1.2) if (!TOWN.streets.some(s => Math.abs(z - s) < TOWN.road / 2 + .1)) strip(0, z, TOWN.road, .05, line, -.001);
   // The town is on the sea (the person, 2026-12-12): sand behind the seafront row, then the sea to the
   // horizon, north (up the screen on the map). Flat planes, no waves: cheap on every phone.
   const shore = SHORE_Z, sandDeep = 7;
