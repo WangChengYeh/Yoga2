@@ -94,6 +94,8 @@ export function createShowRig({ model, stage, rest }) {
 
   return {
     BONES, compile, stand, apply, lift, where,
+    // For shows that pose by their own rules (beach: reverse kinematics, a second player cloned from the model).
+    model, stage,
     // The venue's lesson spot is the world's origin: the show's own coordinates are shifted by it.
     setOffset(x = 0, z = 0) { ox = x; oz = z; },
     offset: () => ({ x: ox, z: oz }),

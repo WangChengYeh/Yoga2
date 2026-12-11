@@ -19,6 +19,7 @@ await mkdir('dist/vendor/addons/utils', { recursive: true });
 await cp('node_modules/three/examples/jsm/loaders/GLTFLoader.js', 'dist/vendor/addons/loaders/GLTFLoader.js');
 await cp('node_modules/three/examples/jsm/controls/OrbitControls.js', 'dist/vendor/addons/controls/OrbitControls.js');
 await cp('node_modules/three/examples/jsm/utils/BufferGeometryUtils.js', 'dist/vendor/addons/utils/BufferGeometryUtils.js');
+await cp('node_modules/three/examples/jsm/utils/SkeletonUtils.js', 'dist/vendor/addons/utils/SkeletonUtils.js');
 await mkdir('dist/vendor/addons/geometries', { recursive: true });
 await cp('node_modules/three/examples/jsm/geometries/RoundedBoxGeometry.js', 'dist/vendor/addons/geometries/RoundedBoxGeometry.js');
 await cp('node_modules/three/LICENSE', 'dist/vendor/THREE-LICENSE.txt');
