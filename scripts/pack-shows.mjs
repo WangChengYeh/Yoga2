@@ -107,7 +107,7 @@ for (const [id, { kind, files }] of manifests) {
   const bytes = files.reduce((s, f) => s + f.bytes, 0);
   await writeFile(`${OUT}/${id}/manifest.json`, JSON.stringify({ id, kind, bundled: true, bytes, files }, null, 2) + '\n');
 }
-await writeFile(`${OUT}/CREDITS.md`, `# 表演的素材\n\n場景的掃描來自 [Poly Haven](https://polyhaven.com)，CC0（可以自由使用），縮成 512 px：\n\n${[...credits].map(([n, u]) => `- [${n}](${u})`).join('\n')}\n\n聲音：WangChengYeh/Avatar 的 demo/make_audio.py 用程式合成的音樂和音效，沒有錄下來的人聲（口白由裝置的語音現場念）。\n`);
+await writeFile(`${OUT}/CREDITS.md`, `# 表演的素材\n\n場景的掃描來自 [Poly Haven](https://polyhaven.com)，CC0（可以自由使用），縮成 512 px（手機版 256 px）：\n\n${[...credits].map(([n, u]) => `- [${n}](${u})`).join('\n')}\n\n聲音：WangChengYeh/Avatar 的 demo/make_audio.py 用程式合成的音樂和音效，沒有錄下來的人聲（口白由裝置的語音現場念）。\n`);
 // Phone-size copies of every picture (scripts/pack-small.mjs).
 const { packSmall } = await import('./pack-small.mjs');
 summary.push(...await packSmall(OUT));

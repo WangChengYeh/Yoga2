@@ -75,7 +75,13 @@ src/play-levels.js        每個階段要做的事：載入場地、表演、換
 src/play-world.js         地圖：草地、小鎮的路、樹、石頭、方位牌
 public/shows/pool/        素材池：貼圖照名稱放（pool/tex/<名稱>_diff|nor|arm.jpg，和 Avatar 的 scan.js 一樣），各場共用、只存一份
 public/shows/<場地或表演id>/manifest.json   這一場用到池子裡的哪些檔、聲音、大小
-scripts/pack-shows.mjs    npm run pack-shows：從本機的素材做出 public/shows/（縮貼圖、聲音、manifest、CREDITS.md）
+scripts/pack-shows.mjs    npm run pack-shows：從本機的素材做出 public/shows/（縮貼圖、聲音、manifest、CREDITS.md），最後跑下面兩個
+scripts/pack-small.mjs    每張圖多存一份手機版 <名稱>.s.jpg（長邊 256 px），寫進 manifest 的 small
+scripts/pack-bundles.mjs  每個場地、表演打成一包：packs/<id>.bin（原圖）和 packs/<id>.s.bin（手機版圖），寫進 manifest 的 pack、packSmall
+packs/                    網站用的打包檔（GitHub Pages 才有；App 的 dist/ 不帶，App 直接讀自己的檔案）
+src/level-prefetch.js     先下載：一次一個，走去的那一關最先；網站下載打包檔，App 一個一個讀
+src/show-kit/small.js     手機（觸控、短邊小於 600 px）用手機版圖
+src/show-kit/packed.js    打包檔拆出來的檔案（blob: 網址），場地的載入從這裡拿
 scripts/show-audio.py     一場的聲音：Avatar 的 make_audio.py（取 origin/main 那個 commit 的檔），不錄人聲
 scripts/new-level.mjs     `npm run new-level <id>`：產生一關的空檔和測試
 ```
@@ -158,7 +164,10 @@ export default {
 - 來源：這台 Mac 的 `~/Documents/Claude/assets/scene`（Poly Haven，CC0，260 MB）和 Avatar 的 `make_audio.py`。
 - `scripts/pack-shows.mjs <id>`：只拿這一場用到的；貼圖縮成 512（實測 40 張：剩原本的 7%）；模型的形狀用 gltfpack 壓縮（meshopt，量化；人 2026-12-12：4G 上第 1 關門口等 40 秒），48 個模型 40 MB → 14 MB，第 1 關場地 23 MB → 8.5 MB，四關壓縮前後同一畫面每點平均差 0.02～0.08（滿分 255）；頁面用 three 的 MeshoptDecoder 解；天空 `.hdr` 縮成 512；寫 `manifest.json`（檔名、大小、sha256、來源）。
 - 沒有素材也要能開（單色、少擺設），和 Avatar demo 一樣：CI 和別人 clone 下來不用先抓 260 MB。
-- 每個 id 一份 `manifest.json`（場地和表演同名時寫在同一份，例如 house）。她在地圖上走向某一關時，`src/level-prefetch.js` 照這一份先把檔案下載到瀏覽器的暫存（只下載，不解碼、不蓋），到門口場地的載入就從暫存拿；走去別關就停掉舊的。
+- 每個 id 一份 `manifest.json`（場地和表演同名時寫在同一份，例如 house）：列出每個檔、大小、sha256，每張圖的手機版（`small`），和兩個打包檔（`pack`、`packSmall`）。
+- **手機版圖**（人，2026-12-12：「錯，圖像錯是程式bug!」：圖變小可以，圖錯才是 bug）：手機（觸控、短邊小於 600 px）的場地每張圖都用 256 px 的 `.s.jpg`，模型自己的貼圖也是（`scan.js` 的 `LoadingManager` 換網址）。電腦和平板用 512 px。第 1 關在手機上 8.8 MB → 5.4 MB。
+- **打包**（人，2026-12-12：「你要打包！」「不是傳180小檔！」）：網站上每個場地和表演是一個檔（`packs/<id>.bin`，手機 `packs/<id>.s.bin`），一次下載，拆成 blob: 網址放在 `show-kit/packed.js`，場地載入時從那裡拿，不再向網路要檔案。打包檔沒下載成功就再要一次（3 次），不改抓小檔案。原因：iPhone 13 用 4G 下載 180 個小檔案，只用到網路的 0.7 / 1.9 Mbit/s（第 1 關 42 秒）。格式：`YPK1`、表頭長度（uint32，little-endian）、表頭（JSON：每個檔的 file、offset、bytes、type）、各檔的內容。只有網站有打包檔（`sync-pages.mjs` 在 `index.html` 加 `data-packs-url="./packs/"`）；App 的檔案在裝置上，一個一個讀，一次 20 個。
+- **先下載**（人，2026-12-12：「預抓，進地圖就抓第一關，預抓兩關」）：一進地圖，還沒過的前兩關（和它們的程式）就在背景下載；她走向哪一關，那一關排第一，正在下載的別關先停、之後接著抓。一次只下載一關，進度用位元組算。
 - `public/shows/` 進 repo（公開：只有 CC0 的掃描和程式合成的聲音，沒有人物）。
 
 ### App 大小的預算
@@ -276,6 +285,6 @@ export default {
 - 走到門口：鏡頭在 0.9 秒內轉到門前，門開始打開；同時下載、蓋場地、在畫面外準備好（`warm`）。
 - 門最慢用 5 秒打開（`DOOR_MS`）；事情做完了，門就在 0.6 秒內開完（`DOOR_FINISH_MS`），不會讓人白等。
 - 門開完 → 0.25 秒變暗 → 場地出現。不是從門口進來的（例如直接選關），變暗的畫面中間有轉圈。
-- 門開完了檔案還沒下載完（手機用 4G，看房要下載約 23 MB）：上方出現「下載場地中… 已到 / 全部」和「回地圖」（人，2026-12-11，4G：「到这里就卡住了」）。檔案都到了變成「蓋場地中…（秒）」。沒有時間上限，檔案到齊才進場（人：「慢ok, 圖像不能錯」）。
+- 門開完了檔案還沒下載完（手機用 4G；第 1 關在手機上是一個 5.4 MB 的打包檔）：上方出現「下載場地中… 已到 / 全部 MB」和「回地圖」（人，2026-12-11，4G：「到这里就卡住了」）。檔案都到了變成「蓋場地中…（秒）」。沒有時間上限，檔案到齊才進場（人：「慢ok, 圖像不能錯」）。
 - 手機蓋場地時整個畫面會停一下，門可能頓一兩下；這時她站著不動，比走路時頓好得多。
 - 計時：`enterTimes` 多了 `ready`（事情做完）、`opened`（門開完）；執行紀錄 `level-time` 是 `關卡:總共:做完:門開完:變暗:蓋好:第一張:淡入`。

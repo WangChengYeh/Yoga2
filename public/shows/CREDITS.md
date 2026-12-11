@@ -1,6 +1,6 @@
 # 表演的素材
 
-場景的掃描來自 [Poly Haven](https://polyhaven.com)，CC0（可以自由使用），縮成 512 px：
+場景的掃描來自 [Poly Haven](https://polyhaven.com)，CC0（可以自由使用），縮成 512 px（手機版 256 px）：
 
 - [brushed_concrete](https://polyhaven.com/a/brushed_concrete)
 - [rubber_tiles](https://polyhaven.com/a/rubber_tiles)
