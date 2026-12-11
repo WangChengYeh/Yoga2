@@ -185,8 +185,10 @@ function resize(resetCamera = false) {
   if (!width || !height) return;
   renderer.setSize(width, height, false);
   camera.aspect = width / height;
-  // Frame raised hands as well as the full body, including on narrow phones.
-  if (resetCamera || !state.ready) {
+  // Frame raised hands as well as the full body, including on narrow phones. Not in the town or a
+  // level: the iPhone resizes the page as its address bar comes and goes, and this reset dropped the
+  // camera to the practice view at the mat while she walked (the person, 2026-12-12: 「走路畫面很破」).
+  if ((resetCamera || !state.ready) && !playMode?.active()) {
     const distance=currentLayout().distance;
     camera.position.set(0, currentLayout().targetY, distance);
     controls.target.set(0, currentLayout().targetY, 0);
