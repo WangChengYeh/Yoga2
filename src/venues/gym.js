@@ -2,6 +2,7 @@
 // in the middle, brick and plaster walls, racks and weights, windows on trees, a mirror), with the
 // demo's overhead light. The lesson mat is on the deck, where the demo's teacher stands.
 import { buildGym, TEX, MODELS } from './gym/build.js?v=0.15.20';
+import { disposeTree } from '../show-kit/dispose.js?v=0.15.20';
 
 export default {
   id: 'gym', name: '健身房',
@@ -20,7 +21,7 @@ export default {
       sky: 0x3a3d41, fog: null,
       environment: h.ENV,
       update() {},
-      dispose() { group.traverse(o => { o.geometry?.dispose?.(); o.renderTarget?.dispose?.(); o.dispose?.(); const ms = Array.isArray(o.material) ? o.material : o.material ? [o.material] : []; for (const m of ms) { m.map?.dispose?.(); m.dispose?.(); } }); sun.shadow.map?.dispose(); h.ENV.texture?.dispose?.(); },
+      dispose() { group.traverse(o => { o.renderTarget?.dispose?.(); if (o !== group) o.dispose?.(); }); disposeTree(group); sun.shadow.map?.dispose(); h.ENV.texture?.dispose?.(); },
     };
   },
 };
