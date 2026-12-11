@@ -11,6 +11,7 @@ import { initialLevelState, reduceLevel } from './play-levels-state.js?v=0.15.6'
 import { createGates } from './level-gates.js?v=0.15.6';
 import { createShowRig } from './show-rig.js?v=0.15.6';
 import { loading } from './show-kit/loading.js?v=0.15.6';
+import { levelPrefetch } from './level-prefetch.js?v=0.15.6';
 
 // Every level open from the start (the person's choice, docs/PLAY_LEVELS.md): false = one after another.
 // Beta (the person, 2026-12-11: 「Beta 版本，每個gate 都可以直接去，不卡gate dependency」): all open.
@@ -50,15 +51,19 @@ export function setupLevels({ document, scene, renderer = null, voice = { pause:
     controls.target.set(me.x, 0, me.z - 8); camera.position.set(me.x, 27, me.z + 7); controls.update();
   }
   // She walks to the level's door (or the next chapter's); the door does the rest (update).
+  // While she walks, the level's files come down (level-prefetch.js); nothing is built until the door.
+  const prefetch = levelPrefetch({ base: document.documentElement?.dataset?.showsUrl || './shows/' });
   function walkTo(id) {
     const place = id.chapter ? town?.door : town?.gates.find(g => g.id === id);
     if (!place || !playMode.go(routeTo(playMode.state, place.spot))) return false;
+    if (!id.chapter) prefetch.start(LEVELS.find(l => l.id === id));
     return true;
   }
   // The venue and show of a level, loaded and built ahead (while she walks to its door), so the
   // dark screen at the door is short. One at a time; one not taken is freed.
   let prepared = null, entering = null;
   function prepare(here) {
+    prefetch.stop();
     if (prepared?.id === here.id) return prepared;
     const old = prepared;
     if (old) old.promise.then(got => { if (!old.taken) got.venue.dispose?.(); }, () => {});
