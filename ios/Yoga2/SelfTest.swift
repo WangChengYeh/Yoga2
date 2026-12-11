@@ -119,6 +119,10 @@ final class SelfTest {
         let recognizer = SFSpeechRecognizer(locale: Locale(identifier: "zh-TW"))
         record("zh-TW speech recognizer", recognizer?.isAvailable == true, ["onDevice": recognizer?.supportsOnDeviceRecognition ?? false, "microphone": microphone.rawValue, "speechPermission": speech.rawValue])
 
+        // 娛樂模式的關卡: level 1 from the map to its lesson and back (the page's own check, the same on every app).
+        let level = await js("return window.__yoga2Levels ? await window.__yoga2Levels.selfTest() : null") as? [String: Any]
+        record("level 1: show, lesson, back to the map", level?["ok"] as? Bool ?? false, level ?? "no levels")
+
         // WebGL shares WebKit's GPU process with WebGPU: the coach must still be drawing at the end.
         let scene3D = await js("const c = [...document.querySelectorAll('canvas')].map(c => c.getContext('webgl2') || c.getContext('webgl')).find(Boolean); return c ? (c.isContextLost() ? 'lost' : 'drawing') : 'no canvas'") as? String
         record("3D coach still drawing at the end", scene3D == "drawing", scene3D ?? "error")

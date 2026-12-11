@@ -71,6 +71,9 @@ if (ready && !ready.startsWith('ERROR')) for (const [text, want] of [['太快了
   if (mic === 'echo-cancel') record('echo cancel: the phone does not hear its own speaker (「慢一點」 said 3 times)', !heard, heard ? `heard ${heard}; speed ${got}` : `not heard; microphone ${mic}`);
   else record('microphone hears 「慢一點」 (phone speaker → its own microphone)', heard ? got === .5 : null, heard ? `${heard}; speed ${got}` : `listening ${on}; not heard: ${await js(`return document.getElementById('voice-status').textContent`)}`);
 }
+// 娛樂模式的關卡: level 1 from the map to its lesson and back (the page's own check, the same on every app).
+{ const r = await js(`return window.__yoga2Levels ? await window.__yoga2Levels.selfTest() : null`);
+  record('level 1: show, lesson, back to the map', r ? r.ok : false, r ? `${r.steps.map(s => `${s.name} ${s.ok ? 'ok' : 'NO'}`).join('; ')}; ${r.ms} ms` : 'no levels'); }
 const failed = checks.filter(c => c.status === 'fail').length;
 writeFileSync(output, JSON.stringify({ app: 'android', ai: ready, failed, seconds: Math.round((Date.now() - started) / 1000), checks }, null, 2));
 ws.close(); process.exit(failed ? 1 : 0);

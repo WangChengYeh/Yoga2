@@ -218,6 +218,50 @@ export function setupLevels({ document, scene, renderer = null, voice = { pause:
 
   drawMap(); render();
   return {
+    // A level tool or phrase (coach-tools.js): what the coach says back, or null when it does not
+    // apply now (then the phrase means something else, e.g. 「再一次」 in the lesson repeats the movement).
+    command(step) {
+      const at = state.phase, inLevel = at !== 'map';
+      const firstOpen = () => order.find((l, i) => open(i) && !progress.done[l.id]) || order.find((l, i) => open(i));
+      const goTo = level => {
+        if (!level) return null;
+        if (inLevel && at !== 'result') return `先說「回地圖」，再去第 ${level.number} 關。`;
+        if (!open(order.indexOf(level))) return `第 ${level.number} 關還沒開，先完成第 ${level.number - 1} 關。`;
+        if (!playMode.active()) mode(true);
+        dispatch({ type: 'go', id: level.id });
+        return `好，去第 ${level.number} 關：${level.name}。`;
+      };
+      switch (step.name) {
+        case 'go_level': { const level = order[step.arguments.number - 1]; return level ? goTo(level) : `沒有第 ${step.arguments.number} 關，現在有 ${order.length} 關。`; }
+        case 'next_level':
+          if (at === 'result') { const next = order[order.indexOf(level()) + 1]; if (!next) return '這是最後一關了，可以說「回地圖」。'; dispatch({ type: 'next' }); return `好，去第 ${next.number} 關：${next.name}。`; }
+          if (!inLevel) return goTo(firstOpen());
+          return null;
+        case 'back_to_map':
+          if (!inLevel) { if (!playMode.active()) mode(true); render(); return playMode.active() ? '已經在關卡地圖了。' : null; }
+          dispatch({ type: 'map' }); return '好，回到關卡地圖。';
+        case 'again_level':
+          if (at !== 'result') return null;
+          dispatch({ type: 'again' }); return '好，這一關再做一次。';
+        default: return null;
+      }
+    },
+    // The apps' self-tests (one check for every platform): level 1 from the map to its lesson and back.
+    async selfTest() {
+      const started = performance.now(), wait = async (phase, ms) => { const end = performance.now() + ms; while (state.phase !== phase && performance.now() < end) await new Promise(r => setTimeout(r, 100)); return state.phase === phase; };
+      const out = { level: order[0]?.id, steps: [] }, step = (name, ok, detail) => out.steps.push({ name, ok, ...(detail ? { detail } : {}) });
+      if (state.phase !== 'map') { dispatch({ type: 'map' }); await wait('map', 5000); }
+      if (!playMode.active()) mode(true);
+      this.command({ name: 'go_level', arguments: { number: 1 } });
+      const showOk = await wait('show', 20000); step('show starts', showOk, state.phase);
+      step('the show drives the coach (rig)', showOk && Boolean(playing), show?.build ? 'ported show' : 'dance show');
+      dispatch({ type: 'skip' });
+      const lessonOk = await wait('lesson', 8000); step('lesson starts', lessonOk && course.playing(), state.phase);
+      dispatch({ type: 'map' });
+      step('back to the map', await wait('map', 8000), state.phase);
+      out.ok = out.steps.every(s => s.ok); out.ms = Math.round(performance.now() - started);
+      return out;
+    },
     dispatch, update, tap, render, frame,
     drivesCoach: () => Boolean(playing),
     // Tests and checks: hold the show at s seconds (null lets it run on).

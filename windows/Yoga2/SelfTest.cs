@@ -83,6 +83,9 @@ sealed class SelfTest
             var slow = await Js("return Number(document.querySelector('[data-speed][aria-pressed=\"true\"]').dataset.speed)");
             Record("fixed voice phrase still works (慢一點)", slow.ValueKind == JsonValueKind.Number && slow.GetDouble() == 0.5, slow);
         }
+        // 娛樂模式的關卡: level 1 from the map to its lesson and back (the page's own check, the same on every app).
+        var level = await Js("return window.__yoga2Levels ? await window.__yoga2Levels.selfTest() : null");
+        Record("level 1: show, lesson, back to the map", level.ValueKind == JsonValueKind.Object && level.GetProperty("ok").GetBoolean(), level);
         int failed = checks.FindAll(c => (string?)c["status"] == "fail").Count;
         File.WriteAllText(output, JsonSerializer.Serialize(new Dictionary<string, object?> { ["failed"] = failed, ["seconds"] = (int)(DateTime.UtcNow - started).TotalSeconds, ["checks"] = checks }, new JsonSerializerOptions { WriteIndented = true }));
         Environment.Exit(failed == 0 ? 0 : 1);
