@@ -171,7 +171,7 @@ try {
   await shot('hall-again');
 
   // 5. The levels' own self-test (the apps run the same one).
-  const self = await page(`return await window.__yoga2Levels.selfTest();`, 300000);
+  const self = await page(`return await window.__yoga2Levels.selfTest(${attach ? '' : '{showMs:180000}'});`, 300000);
   check('the levels self-test', self?.ok, self?.steps?.map(s => `${s.ok ? '✓' : '✗'} ${s.name}${s.ok ? '' : ` (${String(s.detail ?? '').slice(0, 160)})`}`).join(', '));
 
   // 6. Files: nothing failed, each place came in one pack, no loose pool files.
