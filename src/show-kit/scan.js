@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { loading } from './loading.js?v=0.15.9';
+import { loading } from './loading.js?v=0.15.10';
 
 // Yoga2: the packed assets' folder, from the page (GitHub Pages: ./public/shows/; apps: ./shows/).
 export const SHOWS_URL = globalThis.document?.documentElement?.dataset?.showsUrl || './shows/';
