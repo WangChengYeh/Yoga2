@@ -1,0 +1,82 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile, readdir, stat } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import * as THREE from 'three';
+import { createShowRig, captureRest, poseQuat } from '../src/show-rig.js';
+import { SHOWS, VENUES } from '../src/levels/index.js';
+import { SECONDS, CUTS, cutAt, KEYS, POSE, makeShots } from '../src/shows/athlete/timeline.js';
+
+// A small A-pose skeleton (arms 70° down, like Luna), facing +z, x her left.
+function skeleton() {
+  const root = new THREE.Group(), stage = new THREE.Group(); stage.add(root);
+  const bone = (name, parent, [x, y, z]) => { const b = new THREE.Bone(); b.name = name; b.position.set(x, y, z); (parent || root).add(b); return b; };
+  const hips = bone('Hips', null, [0, 1, 0]), spine = bone('Spine', hips, [0, .1, 0]), s1 = bone('Spine1', spine, [0, .1, 0]), s2 = bone('Spine2', s1, [0, .1, 0]);
+  const neck = bone('Neck', s2, [0, .2, 0]); bone('Head', neck, [0, .1, 0]);
+  const down = a => [Math.cos(a), -Math.sin(a), 0], a = THREE.MathUtils.degToRad(70);
+  for (const [side, sx] of [['Left', 1], ['Right', -1]]) {
+    const sh = bone(`${side}Shoulder`, s2, [sx * .05, .15, 0]), arm = bone(`${side}Arm`, sh, [sx * .1, 0, 0]);
+    const fa = bone(`${side}ForeArm`, arm, down(a).map((v, i) => (i === 0 ? sx * v : v) * .25)); bone(`${side}Hand`, fa, down(a).map((v, i) => (i === 0 ? sx * v : v) * .25));
+    const up = bone(`${side}UpLeg`, hips, [sx * .1, 0, 0]), leg = bone(`${side}Leg`, up, [0, -.45, 0]), foot = bone(`${side}Foot`, leg, [0, -.45, 0]); bone(`${side}ToeBase`, foot, [0, -.05, .12]);
+  }
+  return { root, stage };
+}
+const dir = (rig, a, b) => rig.where(b).sub(rig.where(a)).normalize();
+
+test('show rig: an A-pose coach is aimed into the Avatar T-pose, then a pose turns from there', () => {
+  const { root, stage } = skeleton(), rest = captureRest(root), rig = createShowRig({ model: root, stage, rest });
+  rig.begin();
+  const T = rig.compile({ t: {}, down: { LeftArm: [[[0, 0, 1], -75]] } });
+  rig.stand(T, 't', 't', 0, 0, 0, 0, 0, 0);
+  assert.ok(dir(rig, 'LeftArm', 'LeftForeArm').x > .99, 'T-pose: the left arm points to her left (+x)');
+  assert.ok(dir(rig, 'RightArm', 'RightForeArm').x < -.99, 'and the right arm to -x');
+  rig.stand(T, 'down', 'down', 0, 0, 0, 0, 0, 0);
+  const d = dir(rig, 'LeftArm', 'LeftForeArm');
+  assert.ok(Math.abs(d.x - Math.cos(75 * Math.PI / 180)) < .03 && Math.abs(d.y + Math.sin(75 * Math.PI / 180)) < .03, `arms(-75): ${d.toArray()}`);
+});
+
+test('show rig: stand puts the lowest point on the floor; end puts every bone and the stage back', () => {
+  const { root, stage } = skeleton(), rest = captureRest(root), rig = createShowRig({ model: root, stage, rest });
+  root.traverse(o => { if (o.name === 'LeftArm') o.quaternion.setFromAxisAngle(new THREE.Vector3(0, 0, 1), .3); });
+  const before = []; root.traverse(o => o.isBone && before.push(o.quaternion.clone()));
+  rig.begin();
+  const P = rig.compile({ a: {} });
+  const lift = rig.stand(P, 'a', 'a', 0, 2, -1, 90, 0, 0); rig.lift(lift);
+  const toe = rig.where('LeftToeBase');
+  assert.ok(Math.abs(toe.y - .02) < .03, `toe on the floor: ${toe.y}`);
+  assert.ok(Math.abs(rig.where('Hips').x - 2) < 1e-6 && Math.abs(rig.where('Hips').z + 1) < 1e-6, 'hips over (2, -1)');
+  rig.end();
+  const after = []; root.traverse(o => o.isBone && after.push(o.quaternion.clone()));
+  after.forEach((q, i) => assert.ok(q.angleTo(before[i]) < 1e-6, `bone ${i}: ${q.angleTo(before[i])}`));
+  assert.deepEqual([stage.position.toArray(), stage.quaternion.toArray()], [[0, 0, 0], [0, 0, 0, 1]]);
+});
+
+test('athlete show: 30 s from the routine cuts, keys in time order, every key a known pose', () => {
+  assert.equal(SECONDS, 30);
+  assert.equal(cutAt(0), 0); assert.equal(cutAt(4), 6); assert.equal(cutAt(29.99).toFixed(2), '59.99');
+  for (let i = 1; i < KEYS.length; i++) assert.ok(KEYS[i].t >= KEYS[i - 1].t, `key ${i} out of order`);
+  for (const k of KEYS) assert.ok(POSE[k.pose], k.pose);
+  assert.ok(CUTS.every(([a, b]) => b > a));
+  const shots = makeShots(new THREE.Vector3(0, 1.5, 0));
+  assert.ok(shots.length > 10 && shots.every(([t, f]) => Number.isFinite(t) && typeof f === 'function'));
+  assert.ok(poseQuat([[[0, 0, 1], 90]]).angleTo(new THREE.Quaternion()) > 1.5);
+});
+
+// The app may grow to at most twice its size (the person, 2026-12-11); the smallest app, the
+// iPhone's (69 MB in 0.14.5), sets the room for everything packed with it.
+const BUNDLED_BUDGET_BYTES = 69e6;
+test('packed show assets: every manifest file is there with its checksum, inside the size budget', async () => {
+  let total = 0;
+  const ids = (await readdir('public/shows', { withFileTypes: true })).filter(d => d.isDirectory() && d.name !== 'pool').map(d => d.name);
+  for (const id of ids) {
+    const m = JSON.parse(await readFile(`public/shows/${id}/manifest.json`, 'utf8'));
+    assert.ok(SHOWS[id] || VENUES[id], `manifest for unknown ${id}`);
+    for (const f of m.files) {
+      const bytes = await readFile(`public/shows/${f.file}`);
+      assert.equal(createHash('sha256').update(bytes).digest('hex'), f.sha256, f.file);
+      assert.equal((await stat(`public/shows/${f.file}`)).size, f.bytes);
+    }
+    if (m.bundled) total += m.bytes;
+  }
+  assert.ok(total < BUNDLED_BUDGET_BYTES, `${(total / 1e6).toFixed(1)} MB packed`);
+});

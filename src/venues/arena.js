@@ -9,6 +9,8 @@ export const MEET = 'AVATAR GYMNASTICS CHAMPIONSHIPS 2026', EVENT = 'FLOOR EXERC
 
 export default {
   id: 'arena', name: '運動場',
+  // Packed by scripts/pack-shows.mjs into public/shows/ (optional: plain colours without them).
+  assets: Object.freeze({ tex: Object.freeze(['brushed_concrete']) }),
   async build({ THREE, renderer, quality = 'normal' }) {
     const group = new THREE.Group(); group.name = 'Yoga2VenueArena';
     const low = quality === 'low';

@@ -204,7 +204,7 @@ async function init() {
     onChange: on => { if (on && state.playing) dispatch({ type: 'pause' }); if (!on) setView('front'); levels?.playModeChanged(on); } });
   window.__yoga2Tools = playMode.api;
   // 娛樂模式的關卡: a level teaches its own lessons through the same course engine.
-  levels = setupLevels({ document, scene, renderer, quality: () => (state.powerSaving ? 'low' : 'normal'), camera, controls, getCoach: () => (coachModel ? { model: coachModel, stage: coachStage, rest: coachRest } : null), playMode, getScores: () => posePanel?.latestScores, onRuntime: (type, data) => runtimeLog.record(type, data), say: text => voicePanel?.say(text),
+  levels = setupLevels({ document, scene, renderer, voice: { pause: () => { const on = Boolean(voicePanel?.mediaStatus?.active); if (on) voicePanel.silence(); return on; }, resume: () => voicePanel?.enableListening() }, quality: () => (state.powerSaving ? 'low' : 'normal'), camera, controls, getCoach: () => (coachModel ? { model: coachModel, stage: coachStage, rest: coachRest } : null), playMode, getScores: () => posePanel?.latestScores, onRuntime: (type, data) => runtimeLog.record(type, data), say: text => voicePanel?.say(text),
     course: {
       use: c => { dispatch({ type: 'pause' }); useCourse(c); renderCourse(); dispatch({ type: 'seek', time: 0, pause: true }); setView('front'); },
       leave: () => { dispatch({ type: 'pause' }); useCourse(null); renderCourse(); dispatch({ type: 'seek', time: 0, pause: true }); },

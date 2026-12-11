@@ -5,6 +5,10 @@ import { POSE, KEYS, CAPS, routine, makeShots, cutAt, SECONDS, MEET, EVENT, SCOR
 
 export default {
   id: 'athlete', venue: 'arena', name: '地板動作', seconds: SECONDS,
+  // Music and effects of the Avatar demo (public/shows/athlete/audio.m4a, scripts/pack-shows.mjs).
+  assets: Object.freeze({ audio: 'athlete' }),
+  // The announcer, spoken on the device at these routine seconds (the demo's recorded lines, in Chinese).
+  says: Object.freeze([[0.4, '現在進行地板項目：Luna。'], [57.3, '十四點三三三分！']]),
   async build({ THREE, rig }) {
     const POSE_Q = rig.compile(POSE);
     const ease = u => u * u * u * (u * (u * 6 - 15) + 10), soft = u => u * u * (3 - 2 * u);

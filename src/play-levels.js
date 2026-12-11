@@ -15,7 +15,7 @@ import { createShowRig } from './show-rig.js?v=0.14.5';
 export const ALL_OPEN = false;
 const FADE_MS = 350;
 
-export function setupLevels({ document, scene, renderer = null, quality = () => 'normal', camera, controls, getCoach = () => null, playMode, course, getScores = () => null, storage = globalThis.localStorage, onRuntime = () => {}, onPhase = () => {}, say = () => {} }) {
+export function setupLevels({ document, scene, renderer = null, voice = { pause: () => false, resume() {} }, quality = () => 'normal', camera, controls, getCoach = () => null, playMode, course, getScores = () => null, storage = globalThis.localStorage, onRuntime = () => {}, onPhase = () => {}, say = () => {} }) {
   const order = levelOrder(LEVELS, CHAPTERS);
   let progress = loadProgress(storage), state = initialLevelState(), chapter = currentChapter(order, progress.done);
   let venue = null, venueSky = null, show = null, showUntil = 0, samples = [], token = 0, driving = false;
@@ -128,7 +128,12 @@ export function setupLevels({ document, scene, renderer = null, quality = () => 
     try { player = await show.build({ THREE, rig, venue }); }
     catch (error) { rig.end(); onRuntime('level-error', { code: `show: ${String(error?.message || error).slice(0, 100)}` }); return false; }
     if (my !== token) { rig.end(); player.dispose?.(); return true; }
-    playing = { rig, player, started: performance.now(), camera: { position: camera.position.clone(), fov: camera.fov, near: camera.near, target: controls?.target.clone() }, controls: controls?.enabled };
+    // The show's soundtrack (public/shows/<id>/audio.m4a); listening pauses while it plays, so
+    // the music and the coach's lines are not heard as commands (the 跳過 button stays).
+    let audio = null;
+    if (show.assets?.audio && typeof Audio === 'function') { audio = new Audio(`./shows/${show.id}/audio.m4a`); audio.play().catch(() => {}); }
+    const listening = voice.pause();
+    playing = { rig, player, audio, listening, said: 0, started: performance.now(), camera: { position: camera.position.clone(), fov: camera.fov, near: camera.near, target: controls?.target.clone() }, controls: controls?.enabled };
     if (controls) controls.enabled = false;
     showUntil = performance.now() + show.seconds * 1000;
     onRuntime('show', { phase: 'start', code: show.id });
@@ -136,8 +141,10 @@ export function setupLevels({ document, scene, renderer = null, quality = () => 
   }
   function stopShow() {
     if (!playing) return;
-    const { rig, player, camera: was, controls: enabled } = playing;
+    const { rig, player, camera: was, controls: enabled, audio, listening } = playing;
     playing = null;
+    if (audio) { audio.pause(); audio.removeAttribute('src'); audio.load?.(); }
+    if (listening) voice.resume();
     player.dispose?.(); rig.end();
     camera.position.copy(was.position); camera.fov = was.fov; camera.near = was.near; camera.updateProjectionMatrix();
     if (controls) { if (was.target) controls.target.copy(was.target); controls.enabled = enabled; controls.update(); }
@@ -150,6 +157,9 @@ export function setupLevels({ document, scene, renderer = null, quality = () => 
     const s = playing.held ?? (performance.now() - playing.started) / 1000, aspect = camera.aspect || 1;
     const { camera: c, caption, banner, venue: hall } = playing.player.frame(s, aspect);
     if (hall) venue?.update?.(hall);
+    // The announcer's lines at their seconds of the routine (spoken by the device).
+    const says = show.says || [];
+    while (hall && playing.said < says.length && hall.t >= says[playing.said][0]) { if (playing.held == null) say(says[playing.said][1]); playing.said++; }
     camera.position.set(...c.pos); camera.fov = c.fov; camera.near = Math.min(camera.near, .05); camera.updateProjectionMatrix();
     look.set(...c.look); camera.lookAt(look); if (controls) controls.target.copy(look);
     const box = $('show-caption');
@@ -217,7 +227,7 @@ export function setupLevels({ document, scene, renderer = null, quality = () => 
       const at = name => { const p = playing.rig.where(name, new THREE.Vector3()).project(camera); return [+p.x.toFixed(3), +p.y.toFixed(3)]; };
       return { head: at('Head'), left: at('LeftFoot'), right: at('RightFoot'), hips: at('Hips') };
     },
-    holdShow(s) { if (!playing) return false; playing.held = s; if (s == null) { playing.started = performance.now(); showUntil = performance.now() + show.seconds * 1000; } else showUntil = Infinity; return true; },
+    holdShow(s) { if (!playing) return false; playing.held = s; if (playing.audio) { if (s == null) playing.audio.play().catch(() => {}); else { playing.audio.pause(); playing.audio.currentTime = s; } } if (s == null) { playing.started = performance.now(); showUntil = performance.now() + show.seconds * 1000; } else showUntil = Infinity; return true; },
     // Play mode turned on or off by hand (button, voice): the panel follows; leaving play mode inside a level ends it.
     playModeChanged(on) {
       if (driving) return;

@@ -1,6 +1,6 @@
 # 娛樂模式的關卡：一關一場表演、一堂課
 
-更新日期：2026-12-11。第一段步驟 1 做好了（骨架）；其餘是規劃。每做完一步，把「狀態」那一欄改掉，和現況不符的段落直接改。
+更新日期：2026-12-11。第一段步驟 1（骨架）、步驟 2（運動選手的表演和運動場，手機還沒量）做好了；其餘是規劃。每做完一步，把「狀態」那一欄改掉，和現況不符的段落直接改。
 
 ## 人要的
 
@@ -66,16 +66,16 @@ src/level-layout.js       純函式：號碼、分章、關卡門的位置、哪
 src/level-progress.js     進度（存在裝置上）
 src/level-gates.js        地圖上的關卡門（3D）和點擊
 src/play-levels-state.js  一關的六個階段（純的 reducer）
-src/venues/<id>.js        一個場地一個檔（場景、瑜伽墊的位置）
-src/shows/<id>.js         一場表演一個檔（在某個場地裡的時間表：動作、鏡頭、字卡、口白）
-src/show-kit/             場地和表演共用的程式（材質、觀眾、貼地、姿勢的寫法）
-src/show-player.js        播一場：時間、鏡頭、字卡、聲音、跳過
-src/show-rig.js           把 Avatar demo 的姿勢寫法套到 Yoga2 的教練骨架
+src/venues/<id>.js        一個場地一個檔（場景、瑜伽墊的位置）；大的部分放 src/venues/<id>/（例：arena/stands.js 看台和觀眾）
+src/shows/<id>.js         一場表演一個檔（在某個場地裡的時間表：動作、鏡頭、字卡、口白）；搬來的時間表放 src/shows/<id>/timeline.js
+src/show-kit/scan.js      場地共用的程式（Avatar 的 scan.js：掃描材質、方塊貼圖），沒有素材時用單色
+src/show-rig.js           把 Avatar demo 的姿勢寫法套到 Yoga2 的教練骨架（見下）
 src/play-levels.js        每個階段要做的事：載入場地、表演、換課程、過關、回地圖
 src/play-world.js         現有的地圖 ＋ 這一章的關卡門
-public/shows/pool/        素材池：貼圖、模型，照內容的雜湊命名，各場共用、只存一份
+public/shows/pool/        素材池：貼圖照名稱放（pool/tex/<名稱>_diff|nor|arm.jpg，和 Avatar 的 scan.js 一樣），各場共用、只存一份
 public/shows/<場地或表演id>/manifest.json   這一場用到池子裡的哪些檔、聲音、大小
-scripts/pack-shows.mjs    從本機的素材做出 public/shows/（縮貼圖、轉聲音、算大小）
+scripts/pack-shows.mjs    npm run pack-shows：從本機的素材做出 public/shows/（縮貼圖、聲音、manifest、CREDITS.md）
+scripts/show-audio.py     一場的聲音：Avatar 的 make_audio.py（取 origin/main 那個 commit 的檔），不錄人聲
 scripts/new-level.mjs     `npm run new-level <id>`：產生一關的空檔和測試
 ```
 
@@ -131,6 +131,8 @@ export default {
 
 場地 `src/venues/<id>.js` 的合約：`async build({ THREE, assets, quality }) → { group, mat: { x, z, heading }, update(t), dispose() }`。場地自己就能當上課的背景；表演只是在場地裡加一段時間表。
 
+- **做好的樣子（步驟 2）**：表演的 `build({ THREE, rig, venue })` 回傳 `{ frame(s, aspect) → { camera: { pos, look, fov }, caption, banner, venue: { t, busy, at } }, dispose }`；`play-levels.js` 每一格呼叫它（app.js 這時把教練和鏡頭交出去），字卡顯示在畫面下方，場地照 `venue` 更新觀眾、閃光、大螢幕、彩帶。表演的模組也寫 `assets`（要打包的貼圖、聲音）和 `says`（口白和秒數）。場地的合約多了 `fog`（離開時放回）和 `update()`。
+- **教練的骨架（量過）**：Avatar 的 GLB 靜止時是 T 字，Luna 是 A 字（手臂往下約 70°）。表演開始時 `show-rig.js` 先把教練瞄成 Avatar 的靜止方向（量出來的一張表，`AVATAR_REST`），再照 Avatar 的公式 `local = REST·W⁻¹·q·W` 擺姿勢；站的位置、面向、翻轉放在教練的舞台上；結束時每根骨頭和舞台都放回去（上課的姿勢不會管脖子、腳）。
 - **一個 renderer**：場景加進 Yoga2 的 `scene`，不開第二個 canvas。Avatar demo 的後製（`EffectComposer`、bloom、環境遮蔽）第一版不搬；`quality` 高的裝置之後再加。
 - **教練**：`show-rig.js` 把 Avatar 的 `POSE`（每根骨頭繞房間軸轉幾度）套到 Yoga2-Humanoid-1 的 22 個關節；手指骨有就用、沒有就略過；每一格貼地（Avatar 的 `footing.js` 的做法）。預設教練 Luna 先用；之後換 ChatGPT avatar 不用改表演的程式。
 - **只畫在這一場的服裝**（體操服、泳裝、摔角服是改材質畫上去的）：照 avatar 的貼圖位置畫，換了教練模型不一定對得上。第一版用教練原本的衣服，服裝等教練模型定了再做。
@@ -141,13 +143,14 @@ export default {
 
 - 每一場的鏡頭（`SHOTS`）是照 16:9 排的，要一場一場重排成 9:16：人站著佔畫面高度六到八成；會橫向移動的段落（體操的翻騰、排球）鏡頭跟著人、拉遠到人不出畫面；`shotAt(t, aspect)` 拿到實際的長寬比，橫放的平板和電腦用原本的鏡頭。
 - 字卡改放上下兩端，不壓到人。
-- `tests/show-shots.test.js`：每一場每 0.5 秒算一次，教練的頭和腳投影在畫面裡（直向和橫向各一次）。
+- 檢查：node 裡讀不了 GLB，所以這一項在瀏覽器做：`__yoga2Levels.holdShow(s)` 停在第 s 秒、`showProbe()` 回傳頭和腳在畫面上的位置。運動選手（直向）每 0.5 秒量一次：頭一直在畫面裡；腳只有在兩個刻意的頭部特寫時出畫面。
 
 ### 聲音
 
 - 音樂和音效：Avatar 的 `make_audio.py` 產生的 wav（程式合成），照 `cuts.json` 剪成 30 秒，轉成 AAC（約 96 kbps，一場約 0.4 MB），放 `public/shows/<id>/audio.m4a`。
 - 口白：不用 wav 裡 Mac 內建語音念的那一軌（見「授權」），改由裝置自己的語音照 `says` 念（走 App 現有的說話路線，回音消除照常）。`make_audio.py` 產生時關掉口白那一軌。
-- 表演時麥克風照開，但只接「跳過」「暫停」「回地圖」；音樂走和教練同一條聲音路線，回音消除才扣得掉（Android 的通話狀態下音樂會變成單聲道、音質較差：實測後決定表演時要不要先離開通話狀態、改成不聽）。
+- **表演時不聽**（和原本的規劃不同）：Android 的通話狀態會把音樂壓小（人說「很小聲」），iPhone 上網頁放的音樂不在回音消除的那條路上。所以表演開始時停止聆聽、留下「跳過」的按鈕，到瑜伽墊時再開。
+- 口白（「現在進行地板項目：Luna。」「十四點三三三分！」）由教練的聲音照秒數念。
 
 ### 素材 `public/shows/<id>/`
 
@@ -162,13 +165,14 @@ export default {
 
 | | 現在（0.14.5） | 上限 | 前三關後（估） | 九場全放（估） |
 |---|---|---|---|---|
+| 第一關實際打包（步驟 2） | | | 0.49 MB：3 張 512 px 貼圖 0.11 MB、30 秒聲音 0.38 MB（場地只用一種掃描材質，觀眾、看台都是程式畫的） | |
 | iPhone `.ipa` | 69 MB | 138 MB | 約 109 MB | 約 156 MB，**超過** |
 | Mac `.zip` | 76 MB | 152 MB | 約 116 MB | 約 163 MB，**超過** |
 | Android `.aab` | 112 MB | 224 MB | 約 152 MB | 約 199 MB |
 | Windows `.zip` | 150 MB | 300 MB | 約 190 MB | 約 237 MB |
 
 - 估法：貼圖 207 MB × 7% ≈ 15 MB；模型形狀 54 MB、天空 8 MB 照搬；聲音九場約 4 MB；程式不到 1 MB。前三關的素材壓縮前 140 MB，約佔 40 MB。這是估計，`pack-shows.mjs` 做出來以後把實際數字填回這張表。
-- `scripts/release.sh` 加一個檢查：`public/shows/` 的總大小超過預算就停。
+- `npm test`（`tests/shows.test.js`）檢查：每個 manifest 的檔案都在、sha256 對得上、跟 App 一起的總大小小於 69 MB（最小的 App 現在的大小，也就是可以再長的量）。
 - 第四場以後，iPhone 和 Mac 會碰到上限：到時候二選一，量化模型形狀，或這一場改成進關卡時才下載（像 AI 模型：先問、存在裝置上）。
 
 ### 效能
@@ -204,7 +208,7 @@ export default {
 |---|---|---|---|
 | 0 | 這份規劃給 `ae` 審（[PLAN REVIEW REQUEST]） | 通過（≥ 7.0） | **沒做到**：Yoga2 沒有設定 `ae`（`ask ae` 回 `unknown agent`；這台 Mac 只有另一個專案的 CCB 設定） |
 | 1 | 骨架，照 100 關的結構：`src/levels/`（一關 `stadium-1`、`chapters.js`、自動產生的 `index.js`、`new-level`）、`play-levels.js`、地圖上自動排的關卡門、在場地的墊子上課、過關和進度。場地先是空地、表演先用現有的舞代替 | 不用任何新素材就能從地圖走完一關；`levels.test.js`、狀態機的測試；用假資料測 100 關（產生、排門、分章、啟動時不載入場地） | 做好（瀏覽器裡走完：點地圖上的門 → 表演 → 跳過 → 上課 → 過關 → 回地圖，重新載入後進度還在；`npm test` 501 個通過）；手機還沒走 |
-| 2 | 場地 `arena`、表演 `athlete`（直向）、`show-player.js`、`show-rig.js`、`pack-shows.mjs` 和素材池 | OnePlus 和 iPhone 13 上 30 fps、教練不破圖、頭腳都在畫面裡；大小的實際數字填回表裡 | 還沒 |
+| 2 | 場地 `arena`、表演 `athlete`（直向）、`show-player.js`、`show-rig.js`、`pack-shows.mjs` 和素材池 | OnePlus 和 iPhone 13 上 30 fps、教練不破圖、頭腳都在畫面裡；大小的實際數字填回表裡 | 做好，**手機還沒量**：Mac 瀏覽器 60 fps、進場建場地約 3 秒、頭在畫面裡（見「直向」）、第一關素材 0.49 MB；表演後在運動場的墊子上上課。沒搬：體操服、慢動作特寫、後製、掃描的天空光 |
 | 3 | 這一關的語音和 AI 工具、結果畫面、四個 App 的自測加「走完第一關」 | 38 句語音測試不退步；自測通過 | 還沒 |
 | 4 | **人 review 這一關**：兩支手機上從地圖走到過關 | 人說可以；要改的改完再看一次 | 還沒 |
 
