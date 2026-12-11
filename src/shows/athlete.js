@@ -1,7 +1,7 @@
 // 運動場's show: the floor routine from the Avatar demo (timeline in athlete/timeline.js), on the
 // Yoga2 coach through show-rig.js. The contract (docs/PLAY_LEVELS.md): build({ THREE, rig }) →
 // { frame(s, aspect) → { camera, caption, banner }, dispose }.
-import { POSE, KEYS, CAPS, routine, makeShots, cutAt, SECONDS, MEET, EVENT, SCORE, TIMES } from './athlete/timeline.js?v=0.15.17';
+import { POSE, KEYS, CAPS, routine, makeShots, cutAt, SECONDS, MEET, EVENT, SCORE, TIMES } from './athlete/timeline.js?v=0.15.18';
 
 export default {
   id: 'athlete', venue: 'arena', name: '地板動作', seconds: SECONDS,
