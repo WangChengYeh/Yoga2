@@ -74,6 +74,9 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
     if (!topButton) return;
     const text = inLevel() ? '回地圖' : playMode.active() ? '進入瑜伽館' : '離開瑜伽館';
     if (topButton.textContent !== text) topButton.textContent = text;
+    // In the lesson play mode is off and the button would look greyed; inside a level it is the way out.
+    const pressed = String(inLevel() || playMode.active());
+    if (topButton.getAttribute('aria-pressed') !== pressed) topButton.setAttribute('aria-pressed', pressed);
   }
   let aheadKey = '';
   function downloadAhead() {
@@ -493,12 +496,12 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
     title.textContent = `第 ${here.number} 關 · ${here.name}`;
     const text = { enter: '進場中…', show: '教練表演中', 'to-mat': '走到瑜伽墊…', lesson: '上課中：跟著教練做', result: '過關！' }[state.phase];
     const fmt = v => (v == null ? '–' : v.toFixed(1));
-    if (state.phase === 'enter' && waiting) { status.textContent = loadingText(); buttons.replaceChildren(button('回地圖', { type: 'map' })); return; }
+    if (state.phase === 'enter' && waiting) { status.textContent = loadingText(); buttons.replaceChildren(); return; }
     status.textContent = state.phase === 'result' && scores ? `${text} 在鏡頭 ${fmt(scores.inFrame)} · 像教練 ${fmt(scores.match)}` : text;
     const list = [];
     if (state.phase === 'show') list.push(button('跳過', { type: 'skip' }));
     if (state.phase === 'result') { if (order[order.indexOf(here) + 1]) list.push(button('下一關', { type: 'next' })); list.push(button('再一次', { type: 'again' })); }
-    list.push(button('回地圖', { type: 'map' }));
+    // 回地圖 is the button at the top right, not here (the person, 2026-12-12: 「左下不用回地圖，右上才是回地圖」).
     buttons.replaceChildren(...list);
   }
 
