@@ -585,8 +585,15 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
         onRuntime('level', { phase: 'map', code: 'left' }); onPhase('map', null);
         if (on) { playMode.setWorld(true); drawMap(); } else scene.background = practiceBackground;
       }
-      // 娛樂模式 just turned on, on the map: the view over the town.
-      else if (on && state.phase === 'map') mapView();
+      // 娛樂模式 just turned on, on the map: she walks out of the yoga hall's door (第 1 關) onto
+      // the street in front of it, facing away from it (the person, 2026-12-12: 「離開瑜伽館的時候
+      // 就要從瑜伽館門口離開」), then the view over the town. Standing at that door counts as used,
+      // so she does not go straight back in.
+      else if (on && state.phase === 'map') {
+        const hall = town?.gates.find(g => g.kind === 'hall');
+        if (hall) { playMode.place(hall.spot.x, hall.spot.street, hall.spot.heading); atDoor = null; fresh = true; }
+        mapView();
+      }
       render();
     },
     inLevel: () => state.phase !== 'map',
