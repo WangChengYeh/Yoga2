@@ -3,6 +3,10 @@
 
 
 ## Unreleased
+- The coach no longer hunches in the shows: the rest pose they start from put her head 23° ahead of her neck; now 3°. Poses with the head more than 20° ahead of the chest: 128 → 25 of 165.
+- The map's walkways are paved: clay bricks drawn in the page, with stone curbs.
+- Android: the AI model prompt has 「從手機檔案」 to load a model file already on the phone (checked by size and checksum).
+- The Android release test is silent (every sound and spoken line muted in the test).
 
 - 穩定版發布測試（人：「create a stable release test, add test to cover full」「Web 進去，做動作，離開，進到地圖，每一關都要表演、後面的瑜伽、離開」）：`npm run test:release` 照人用的方式走完整個網頁：在瑜伽館帶練、離開到地圖、每一關走進去看完整場表演（有聲音）、上完後面的瑜伽課、到結果、再離開，最後走回瑜伽館。0.X.0 的版本（例如 0.16.0）發布前一定要過，`scripts/release.sh X.Y.0 --bump` 會先跑；0.X.Y 的小修不跑。
 

@@ -84,6 +84,10 @@ try {
   await send('Page.enable'); await send('Runtime.enable'); await send('Network.enable');
   if (!desktop && !attach) { await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true }); await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 }); }
   // Every play() of a sound, and whether it started.
+  // In an app (--attach) Chrome's --mute-audio does not reach the phone's speaker: the page plays
+  // every sound muted and the coach speaks at volume 0 (the person, 2026-12-12: 「Android test 要讓聲音小聲」).
+  if (attach) await send('Page.addScriptToEvaluateOnNewDocument', { source: `{const p=HTMLMediaElement.prototype.play;HTMLMediaElement.prototype.play=function(){this.muted=true;return p.call(this);};
+    const s=window.speechSynthesis;if(s){const o=s.speak.bind(s);s.speak=u=>{u.volume=0;return o(u);};}}` });
   await send('Page.addScriptToEvaluateOnNewDocument', { source: `window.__plays=[];{const p=HTMLMediaElement.prototype.play;HTMLMediaElement.prototype.play=function(){const s=String(this.src),r=p.call(this),e={src:s.slice(-60),state:'asked'};window.__plays.push(e);r?.then?.(()=>e.state='playing',x=>e.state=x?.name||'refused');return r;};}` });
   if (attach) await send('Page.reload', { ignoreCache: false }); else await send('Page.navigate', { url: `http://127.0.0.1:${port}/` });
 

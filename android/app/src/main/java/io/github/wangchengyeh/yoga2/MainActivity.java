@@ -103,6 +103,22 @@ public class MainActivity extends Activity {
     boolean hasMicrophone() { return checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED; }
     void askMicrophone() { if (!hasMicrophone()) requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 3); }
 
+    // The AI model picked from the phone's own files (NativeLLM.pickModel): Android's file picker,
+    // then the chosen file back to NativeLLM.
+    static final int PICK_MODEL = 41;
+    private java.util.function.Consumer<Uri> picked;
+    void pickFile(java.util.function.Consumer<Uri> then) {
+        picked = then;
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
+        try { startActivityForResult(i, PICK_MODEL); } catch (Exception e) { picked = null; then.accept(null); }
+    }
+    @Override protected void onActivityResult(int code, int result, Intent data) {
+        super.onActivityResult(code, result, data);
+        if (code != PICK_MODEL || picked == null) return;
+        java.util.function.Consumer<Uri> then = picked; picked = null;
+        then.accept(result == RESULT_OK && data != null ? data.getData() : null);
+    }
+
     @Override public void onRequestPermissionsResult(int code, String[] permissions, int[] results) {
         if (pendingMedia != null) {
             if (hasCamera() && hasMicrophone()) pendingMedia.grant(pendingMedia.getResources()); else pendingMedia.deny();

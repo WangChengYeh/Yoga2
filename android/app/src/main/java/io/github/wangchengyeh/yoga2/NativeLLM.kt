@@ -211,7 +211,7 @@ class NativeLLM(private val activity: MainActivity, private val webView: WebView
     return try {
       val model = nanoModel()
       var status = runBlocking { withTimeout(10_000) { model.checkStatus() } }
-      if (status == FeatureStatus.DOWNLOADABLE && !askDownload(NANO_NAME, 0)) return Download.DECLINED
+      if (status == FeatureStatus.DOWNLOADABLE && askDownload(NANO_NAME, 0) != Choice.DOWNLOAD) return Download.DECLINED
       if (status == FeatureStatus.DOWNLOADABLE || status == FeatureStatus.DOWNLOADING) {
         progress(id, 0.0, "系統正在下載 $NANO_NAME…")
         runBlocking {
@@ -240,7 +240,11 @@ class NativeLLM(private val activity: MainActivity, private val webView: WebView
   private fun download(id: Int, c: JSONObject, file: File): Download {
     val url = c.optString("url").takeIf { it.startsWith("https://") } ?: return Download.FAILED
     val bytes = c.optLong("bytes"); val sha = c.optString("sha256")
-    if (!askDownload(c.optString("label"), bytes)) return Download.DECLINED
+    when (askDownload(c.optString("label"), bytes)) {
+      Choice.NO -> return Download.DECLINED
+      Choice.LOCAL -> return fromPhone(id, c, file)
+      Choice.DOWNLOAD -> {}
+    }
     val part = File(folder, file.name + ".part")
     return try {
       var tries = 0
@@ -272,20 +276,56 @@ class NativeLLM(private val activity: MainActivity, private val webView: WebView
     }
   }
 
-  private fun askDownload(label: String, bytes: Long): Boolean {
-    val answer = AtomicBoolean(false); val done = CountDownLatch(1)
+  private enum class Choice { DOWNLOAD, LOCAL, NO }
+  // 下載, or 從手機檔案: a model file already on the phone, e.g. in Download (the person, 2026-12-12:
+  // 「Download Gemma into Android and then local file」).
+  private fun askDownload(label: String, bytes: Long): Choice {
+    val answer = java.util.concurrent.atomic.AtomicReference(Choice.NO); val done = CountDownLatch(1)
     main.post {
       AlertDialog.Builder(activity)
         .setTitle("下載本機 AI 模型")
-        .setMessage(if (bytes > 0) "$label，約 ${"%.1f".format(bytes / 1e9)} GB。下載一次後可以離線使用。建議連 Wi-Fi。"
+        .setMessage(if (bytes > 0) "$label，約 ${"%.1f".format(bytes / 1e9)} GB。下載一次後可以離線使用。建議連 Wi-Fi。已經有模型檔，按「從手機檔案」選它。"
           else "$label 由手機系統下載和更新，下載一次後可以離線使用。建議連 Wi-Fi。")
-        .setPositiveButton("下載") { _, _ -> answer.set(true); done.countDown() }
+        .setPositiveButton("下載") { _, _ -> answer.set(Choice.DOWNLOAD); done.countDown() }
         .setNegativeButton("先不要") { _, _ -> done.countDown() }
+        .apply { if (bytes > 0) setNeutralButton("從手機檔案") { _, _ -> answer.set(Choice.LOCAL); done.countDown() } }
         .setOnCancelListener { done.countDown() }
         .show()
     }
     done.await()
     return answer.get()
+  }
+
+  // The file the person picks is copied into the app's models folder, then checked like a download
+  // (same size and checksum as the manifest), so a wrong file is never loaded.
+  private fun fromPhone(id: Int, c: JSONObject, file: File): Download {
+    val bytes = c.optLong("bytes"); val sha = c.optString("sha256")
+    val chosen = java.util.concurrent.atomic.AtomicReference<android.net.Uri?>(null); val done = CountDownLatch(1)
+    main.post { activity.pickFile { uri -> chosen.set(uri); done.countDown() } }
+    done.await()
+    val uri = chosen.get() ?: return Download.DECLINED
+    val part = File(folder, file.name + ".part")
+    return try {
+      progress(id, 0.0, "複製 ${c.optString("label")}…")
+      activity.contentResolver.openInputStream(uri).use { input ->
+        requireNotNull(input) { "cannot open the file" }
+        FileOutputStream(part, false).use { out ->
+          val buf = ByteArray(1 shl 20); var copied = 0L; var last = 0L
+          while (true) {
+            val n = input.read(buf); if (n < 0) break
+            out.write(buf, 0, n); copied += n
+            if (copied - last > 50_000_000) { last = copied; progress(id, copied.toDouble() / bytes, "複製 ${c.optString("label")}：${copied / 1_000_000} / ${bytes / 1_000_000} MB") }
+          }
+        }
+      }
+      if (part.length() != bytes) { part.delete(); throw IllegalStateException("not this model: ${part.length()} bytes, want $bytes") }
+      progress(id, 1.0, "檢查檔案…")
+      if (sha.isNotEmpty() && sha256(part) != sha) { part.delete(); throw IllegalStateException("not this model: checksum differs") }
+      if (!part.renameTo(file)) throw IllegalStateException("rename failed")
+      Download.DONE
+    } catch (t: Throwable) {
+      Log.w(TAG, "copy from the phone failed", t); Download.FAILED
+    }
   }
 
   private fun sha256(file: File): String {
