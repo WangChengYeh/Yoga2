@@ -19,11 +19,13 @@ export function levelOrder(levels, chapters) {
 }
 
 // Open: the first level, and each one after a level that is done (or every level when all is set).
-export const isOpen = (order, done, index, { all = false } = {}) => all || index === 0 || Boolean(done?.[order[index - 1]?.id]);
+// The yoga hall (kind 'hall') is always open and never blocks the level after it.
+export const isHall = level => level?.kind === 'hall';
+export const isOpen = (order, done, index, { all = false } = {}) => all || index === 0 || isHall(order[index]) || isHall(order[index - 1]) || Boolean(done?.[order[index - 1]?.id]);
 
 // The chapter to show: the one with the first level not done yet (the last chapter when all are done).
 export function currentChapter(order, done) {
-  const next = order.find(level => !done?.[level.id]);
+  const next = order.find(level => !isHall(level) && !done?.[level.id]);
   return (next || order.at(-1))?.chapter ?? null;
 }
 
@@ -78,6 +80,9 @@ export function gateSpots(count, wants = []) {
     let can = free.filter(ok);
     // The sea level stays beside the avenue (on screen on an upright phone), even if that is a shorter walk.
     if (wants[k] === 'sea' && can.some(spot => Math.abs(spot.x) < TOWN.lots.at(-1))) can = can.filter(spot => Math.abs(spot.x) < TOWN.lots.at(-1));
+    // The yoga hall (第 1 關) stands nearest the mat: she comes out of it onto the map; the levels
+    // after it are laid out from the mat as before.
+    if (wants[k] === 'hall') { const near = can.reduce((best, spot) => (walkLength({ x: 0, z: 0 }, spot) < walkLength({ x: 0, z: 0 }, best) ? spot : best)); free.splice(free.indexOf(near), 1); out.push(near); continue; }
     let pick = can.find(spot => walkLength(from, spot) >= MIN_WALK);
     if (!pick) pick = can.reduce((best, spot) => (walkLength(from, spot) > walkLength(from, best) ? spot : best));
     free.splice(free.indexOf(pick), 1); out.push(pick); from = pick;
@@ -105,7 +110,7 @@ export function routeTo(from, spot) {
 export function chapterMap(order, chapterId, done, options) {
   const levels = order.filter(level => level.chapter === chapterId);
   const nextChapter = order.find(level => level.chapterIndex === (levels[0]?.chapterIndex ?? -1) + 1)?.chapter ?? null;
-  const spots = gateSpots(levels.length + (nextChapter ? 1 : 0), levels.map(level => (level.seafront ? 'sea' : null)));
+  const spots = gateSpots(levels.length + (nextChapter ? 1 : 0), levels.map(level => (level.seafront ? 'sea' : level.kind === 'hall' ? 'hall' : null)));
   return Object.freeze({
     chapter: chapterId,
     gates: Object.freeze(levels.map((level, i) => Object.freeze({ ...level, spot: spots[i], open: isOpen(order, done, order.indexOf(level), options), done: Boolean(done?.[level.id]) }))),

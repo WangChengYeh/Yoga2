@@ -61,11 +61,28 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
   const prefetch = levelPrefetch({ base: document.documentElement?.dataset?.showsUrl || './shows/', packs: document.documentElement?.dataset?.packsUrl || null, small: () => small.on, register });
   // On the map the next two levels she has not done download ahead (the person, 2026-12-12:
   // 「進地圖就抓第一關，預抓兩關」), with their code; the one she walks to goes first.
+  // The button at the top (play-mode.js: 離開瑜伽館 / 進入瑜伽館) says 回地圖 inside a level and takes
+  // her back to the map (the person, 2026-12-12: 「進到每一關，上方還是寫進入瑜伽館，應該是回地圖」).
+  const topButton = document.getElementById('play-mode');
+  // Every step of a level counts, the lesson too (there play mode is off: she teaches on the mat).
+  const inLevel = () => state.phase !== 'map';
+  document.addEventListener('click', e => {
+    if (!inLevel() || !e.target?.closest?.('#play-mode')) return;
+    e.stopPropagation(); e.preventDefault(); dispatch({ type: 'map' });
+  }, true);
+  function topLabel() {
+    if (!topButton) return;
+    const text = inLevel() ? '回地圖' : playMode.active() ? '進入瑜伽館' : '離開瑜伽館';
+    if (topButton.textContent !== text) topButton.textContent = text;
+    // In the lesson play mode is off and the button would look greyed; inside a level it is the way out.
+    const pressed = String(inLevel() || playMode.active());
+    if (topButton.getAttribute('aria-pressed') !== pressed) topButton.setAttribute('aria-pressed', pressed);
+  }
   let aheadKey = '';
   function downloadAhead() {
     if (!playMode.active() || state.phase !== 'map') return;
-    const next = order.filter((l, i) => open(i) && !progress.done[l.id]);
-    const two = [...next, ...order.filter(l => !next.includes(l))].slice(0, 2), key = two.map(l => l.id).join(',');
+    const levels = order.filter(l => l.kind !== 'hall'), next = levels.filter(l => open(order.indexOf(l)) && !progress.done[l.id]);
+    const two = [...next, ...levels.filter(l => !next.includes(l))].slice(0, 2), key = two.map(l => l.id).join(',');
     if (key === aheadKey) return;
     aheadKey = key; prefetch.ahead(two);
     for (const level of two) { VENUES[level.venue]?.().catch(() => {}); if (level.show) SHOWS[level.show]?.().catch(() => {}); }
@@ -73,7 +90,7 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
   function walkTo(id) {
     const place = id.chapter ? town?.door : town?.gates.find(g => g.id === id);
     if (!place || !playMode.go(routeTo(playMode.state, place.spot))) return false;
-    if (!id.chapter) {
+    if (!id.chapter && LEVELS.find(l => l.id === id)?.kind !== 'hall') {
       const level = LEVELS.find(l => l.id === id);
       prefetch.start(level);
       // The level's code too (only imported, not run): its modules from the CDN were 18 s on a
@@ -196,6 +213,8 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
   }
 
   function dispatch(event) {
+    // 第 1 關 is the yoga hall: going there is going back in (play mode off), not a level.
+    if (event.type === 'go' && LEVELS.find(l => l.id === event.id)?.kind === 'hall') { if (playMode.active()) mode(false); return true; }
     const before = state;
     state = reduceLevel(state, event, { order, isOpenAt: open });
     if (state === before) return false;
@@ -444,6 +463,7 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
     if (++placed % 20 === 0) placePanel();
     swingDoor(); settleStep(); unrollStep();
     downloadAhead();
+    topLabel();
     if (waiting && state.phase === 'enter') { const st = $('level-status'), text = loadingText(); if (st && st.textContent !== text) st.textContent = text; }
     doors();
     // The venue alive around the lesson too (crowd, boards), on its own clock.
@@ -478,12 +498,12 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
     title.textContent = `第 ${here.number} 關 · ${here.name}`;
     const text = { enter: '進場中…', show: '教練表演中', 'to-mat': '走到瑜伽墊…', lesson: '上課中：跟著教練做', result: '過關！' }[state.phase];
     const fmt = v => (v == null ? '–' : v.toFixed(1));
-    if (state.phase === 'enter' && waiting) { status.textContent = loadingText(); buttons.replaceChildren(button('回地圖', { type: 'map' })); return; }
+    if (state.phase === 'enter' && waiting) { status.textContent = loadingText(); buttons.replaceChildren(); return; }
     status.textContent = state.phase === 'result' && scores ? `${text} 在鏡頭 ${fmt(scores.inFrame)} · 像教練 ${fmt(scores.match)}` : text;
     const list = [];
     if (state.phase === 'show') list.push(button('跳過', { type: 'skip' }));
     if (state.phase === 'result') { if (order[order.indexOf(here) + 1]) list.push(button('下一關', { type: 'next' })); list.push(button('再一次', { type: 'again' })); }
-    list.push(button('回地圖', { type: 'map' }));
+    // 回地圖 is the button at the top right, not here (the person, 2026-12-12: 「左下不用回地圖，右上才是回地圖」).
     buttons.replaceChildren(...list);
   }
 
@@ -503,7 +523,7 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
     // apply now (then the phrase means something else, e.g. 「再一次」 in the lesson repeats the movement).
     command(step) {
       const at = state.phase, inLevel = at !== 'map';
-      const firstOpen = () => order.find((l, i) => open(i) && !progress.done[l.id]) || order.find((l, i) => open(i));
+      const firstOpen = () => order.find((l, i) => l.kind !== 'hall' && open(i) && !progress.done[l.id]) || order.find((l, i) => l.kind !== 'hall' && open(i));
       const goTo = level => {
         if (!level) return null;
         if (inLevel && at !== 'result') return `先說「回地圖」，再去第 ${level.number} 關。`;

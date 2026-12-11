@@ -15,6 +15,18 @@ const windowsOn = (paint, g, y, xs, z = D / 2 + .012) => { for (const x of xs) g
 
 // Each returns { group, sign: front sign height, top: roof board height }.
 const STYLES = {
+  // 瑜伽館 (第 1 關, the hall she practises in): a low cream studio under a wide green roof, a lotus
+  // over the door, a row of tall windows.
+  hall(paint) {
+    const g = new THREE.Group(), h = 2.6;
+    g.add(box(paint, 0xf3ede0, W - .5, h, D - .7, 0, h / 2, -.35));
+    const roof = new THREE.Mesh(new THREE.ConeGeometry(1, 1.1, 4), paint(0x2f6b4f)); roof.rotation.y = Math.PI / 4; roof.scale.set((W + .3) / Math.SQRT2, 1, (D - .1) / Math.SQRT2); roof.position.set(0, h + .55, -.35); roof.castShadow = true; g.add(roof);
+    windowsOn(paint, g, 1.5, [-1.5, -.9, .9, 1.5], D / 2 - .688);
+    g.add(pane(paint, 0xa7764a, 1.1, 2.1, 0, 1.05, D / 2 - .688));
+    for (let i = 0; i < 5; i++) { const petal = new THREE.Mesh(new THREE.SphereGeometry(.16, 8, 6), paint(0xf2a7b8)); petal.scale.set(.6, 1.2, .3); petal.position.set((i - 2) * .14, 2.45 + (2 - Math.abs(i - 2)) * .05, D / 2 - .66); petal.rotation.z = (i - 2) * -.35; g.add(petal); }
+    g.add(flat(paint, 0x8fb98a, W, .7, 0, .006, D / 2 - .35));
+    return { group: g, sign: 2.0, top: h + 1.4, doorZ: D / 2 - .7, doorH: 2.1 };
+  },
   // 看房: a two-storey house with a gable roof, a chimney, windows and a little garden fence.
   house(paint) {
     const g = new THREE.Group(), h = 3.4;

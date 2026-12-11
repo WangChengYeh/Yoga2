@@ -5,30 +5,39 @@
 // and looks like cloth there: not warm (skin and hair are hue 0–55°) and not white.
 const TOP = new Set(['Spine', 'Spine1', 'Spine2', 'LeftShoulder', 'RightShoulder']);
 const LEGS = new Set(['Hips', 'LeftUpLeg', 'RightUpLeg', 'LeftLeg', 'RightLeg']);
+const HEAD = new Set(['Head', 'Neck']);
 const rgb = hex => [((hex >> 16) & 255) / 255, ((hex >> 8) & 255) / 255, (hex & 255) / 255];
 
-/** Recolours a cloned model's clothes; returns a function that frees what it made. */
-export function dressTwin(THREE, model, { top = 0x2e8bd8, legs = 0x1f3f8f } = {}) {
+/**
+ * Recolours a cloned model's clothes, and makes her look like another person: her hair colour
+ * (`hair`, a colour) and her skin tone (`skin`, a factor per channel), so a show's second person
+ * is not Luna again (the person, 2026-12-12: 「兩個比賽的對手都是同一個人」). Returns a function
+ * that frees what it made.
+ */
+export function dressTwin(THREE, model, { top = 0x2e8bd8, legs = 0x1f3f8f, hair = null, skin = [1, 1, 1] } = {}) {
   const made = [];
   model.traverse(o => {
     if (!o.isSkinnedMesh || !o.geometry?.attributes.skinIndex) return;
     const g = o.geometry.clone(), index = g.attributes.skinIndex, weight = g.attributes.skinWeight, bones = o.skeleton.bones;
-    const region = new Float32Array(index.count * 2);
+    const region = new Float32Array(index.count * 3);
     for (let i = 0; i < index.count; i++) {
       let best = 0; for (let k = 1; k < 4; k++) if (weight.getComponent(i, k) > weight.getComponent(i, best)) best = k;
       const name = bones[index.getComponent(i, best)]?.name || '';
-      region[i * 2] = TOP.has(name) ? 1 : 0; region[i * 2 + 1] = LEGS.has(name) ? 1 : 0;
+      region[i * 3] = TOP.has(name) ? 1 : 0; region[i * 3 + 1] = LEGS.has(name) ? 1 : 0; region[i * 3 + 2] = HEAD.has(name) ? 1 : 0;
     }
-    g.setAttribute('clothRegion', new THREE.BufferAttribute(region, 2));
+    g.setAttribute('clothRegion', new THREE.BufferAttribute(region, 3));
     const m = (Array.isArray(o.material) ? o.material[0] : o.material).clone();
     m.onBeforeCompile = shader => {
       shader.uniforms.clothTop = { value: new THREE.Vector3(...rgb(top)) };
       shader.uniforms.clothLegs = { value: new THREE.Vector3(...rgb(legs)) };
+      shader.uniforms.hairColor = { value: new THREE.Vector3(...rgb(hair ?? 0)) };
+      shader.uniforms.hairOn = { value: hair == null ? 0 : 1 };
+      shader.uniforms.skinTone = { value: new THREE.Vector3(...skin) };
       shader.vertexShader = shader.vertexShader
-        .replace('#include <common>', '#include <common>\nattribute vec2 clothRegion;\nvarying vec2 vCloth;')
+        .replace('#include <common>', '#include <common>\nattribute vec3 clothRegion;\nvarying vec3 vCloth;')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvCloth = clothRegion;');
       shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', '#include <common>\nuniform vec3 clothTop;\nuniform vec3 clothLegs;\nvarying vec2 vCloth;')
+        .replace('#include <common>', '#include <common>\nuniform vec3 clothTop;\nuniform vec3 clothLegs;\nuniform vec3 hairColor;\nuniform float hairOn;\nuniform vec3 skinTone;\nvarying vec3 vCloth;')
         .replace('#include <map_fragment>', `#include <map_fragment>
         {
           vec3 s = pow(max(diffuseColor.rgb, vec3(0.0)), vec3(1.0 / 2.2));      // the texel as painted (sRGB)
@@ -44,11 +53,16 @@ export function dressTwin(THREE, model, { top = 0x2e8bd8, legs = 0x1f3f8f } = {}
           float lum = dot(s, vec3(0.299, 0.587, 0.114));
           vec3 topC = clothTop * clamp(lum / 0.55, 0.0, 1.5), legC = clothLegs * clamp(lum / 0.22, 0.0, 1.8);
           float onTop = cloth * step(0.5, vCloth.x), onLegs = cloth * step(0.5, vCloth.y);
-          vec3 painted = mix(mix(s, topC, onTop), legC, onLegs);
+          // Hair: on the head and neck, the warm texels that are deep and dark (auburn); skin there is
+          // light. Everything else warm is skin, toned by skinTone.
+          float hairy = step(0.5, vCloth.z) * warm * smoothstep(0.36, 0.46, sat) * (1.0 - smoothstep(0.5, 0.62, hi));
+          vec3 hairC = hairColor * clamp(lum / 0.28, 0.0, 1.7);
+          vec3 toned = mix(s, clamp(s * skinTone, 0.0, 1.0), warm * (1.0 - hairy));
+          vec3 painted = mix(mix(mix(toned, hairC, hairy * hairOn), topC, onTop), legC, onLegs);
           diffuseColor.rgb = pow(painted, vec3(2.2));
         }`);
     };
-    m.customProgramCacheKey = () => `twin-cloth2-${top}-${legs}`;
+    m.customProgramCacheKey = () => `twin-cloth3-${top}-${legs}-${hair}-${skin.join(',')}`;
     o.geometry = g; o.material = m; made.push(g, m);
   });
   return () => made.forEach(x => x.dispose());
