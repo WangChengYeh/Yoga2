@@ -1,0 +1,14 @@
+{
+  "id": "fighter",
+  "kind": "show",
+  "bundled": true,
+  "bytes": 373986,
+  "files": [
+    {
+      "file": "fighter/audio.m4a",
+      "bytes": 373986,
+      "sha256": "a706880d6ec49cb09e91c9495943b8aaab30a8c365bce2ddf22928f2bb16f4e7",
+      "source": "WangChengYeh/Avatar demo/make_audio.py @ fdd5300 fighter(), synthesized, no recorded voice"
+    }
+  ]
+}

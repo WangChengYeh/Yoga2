@@ -40,6 +40,16 @@ export const LEVELS = Object.freeze([
       "star",
       "reach"
     ]
+  },
+  {
+    "id": "street-1",
+    "name": "夜市格鬥",
+    "venue": "street",
+    "show": "fighter",
+    "lessons": [
+      "star",
+      "open"
+    ]
   }
 ].map(level => Object.freeze({ ...level, lessons: Object.freeze([...level.lessons]) })));
 export const VENUES = Object.freeze({
@@ -47,10 +57,12 @@ export const VENUES = Object.freeze({
   "gym": () => import('../venues/gym.js?v=0.14.5'),
   "house": () => import('../venues/house.js?v=0.14.5'),
   "shore": () => import('../venues/shore.js?v=0.14.5'),
+  "street": () => import('../venues/street.js?v=0.14.5'),
 });
 export const SHOWS = Object.freeze({
   "athlete": () => import('../shows/athlete.js?v=0.14.5'),
   "beach": () => import('../shows/beach.js?v=0.14.5'),
+  "fighter": () => import('../shows/fighter.js?v=0.14.5'),
   "house": () => import('../shows/house.js?v=0.14.5'),
   "yoga": () => import('../shows/yoga.js?v=0.14.5'),
 });
