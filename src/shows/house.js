@@ -3,7 +3,7 @@
 // from the Avatar demo house.js @ fdd5300). Her lines are spoken on the device and shown as subtitles.
 // Not ported: lip-sync (it repaints the coach's material) and the floor-plan overlay and mini-map.
 import * as THREE from 'three';
-import { L, R, arm, leg, POSE, KEYS, quat, ease, smooth, clamp, where, SHOTS, ROOMS, CUTS, SECONDS, cutAt, SAYS } from './house/timeline.js?v=0.15.12';
+import { L, R, arm, leg, POSE, KEYS, quat, ease, smooth, clamp, where, SHOTS, ROOMS, CUTS, SECONDS, cutAt, SAYS } from './house/timeline.js?v=0.15.13';
 
 export default {
   id: 'house', venue: 'house', name: '看房', seconds: SECONDS,
