@@ -49,11 +49,11 @@ test('with a pack: one download, its files kept as blob URLs under their own add
   assert.equal(got.done, true);
 });
 
-test('a pack that fails: the files come one by one', async () => {
+test('a pack that fails is asked for again, never the small files', async () => {
   const log = [];
   const manifests = { a: { files: [{ file: 'f1' }, { file: 'f2' }], pack: { file: 'a.bin', bytes: 9 } } };
   await levelPrefetch({ base: 'S/', packs: 'P/', fetch: fakeFetch(manifests, log), URL: { createObjectURL: () => 'blob:x' } }).start({ venue: 'a' });
-  assert.deepEqual(files(log), ['P/a.bin', 'S/f1', 'S/f2']);
+  assert.deepEqual(files(log), ['P/a.bin', 'P/a.bin', 'P/a.bin']);
 });
 
 test('the level she walks to goes first; the one it pushed back finishes after', async () => {

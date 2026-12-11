@@ -1,12 +1,13 @@
 // Download a level's files ahead (the person, 2026-12-12: 「預抓，進地圖就抓第一關，預抓兩關」「你要打包！」).
 // On the website each venue and show is one pack (packs/<id>.bin, phone: <id>.s.bin, written by
 // scripts/pack-bundles.mjs): one download instead of 180 small files. Its files are kept as blob:
-// URLs (show-kit/packed.js) that the venue's loaders read at the door. Without a pack (the apps,
-// whose files are on the device, or a pack that fails) the files come one by one into the
-// browser's cache, `parallel` at a time.
+// URLs (show-kit/packed.js) that the venue's loaders read at the door. A pack that fails is asked
+// for again (PACK_TRIES). Only without packs (the apps, whose files are on the device) the files
+// are read one by one, `parallel` at a time.
 // One download at a time, in order: start(level) puts that level first (the one she walks to),
 // ahead(levels) queues levels after it. A download pushed back by start() goes on later.
 // Progress is in bytes, from the manifests (public/shows/<id>/manifest.json).
+const PACK_TRIES = 3;
 export function levelPrefetch({ base, packs = null, fetch = globalThis.fetch?.bind(globalThis), parallel = 20, small = () => false, register = () => {}, Blob = globalThis.Blob, URL = globalThis.URL } = {}) {
   const jobs = new Map(), queue = [];
   let running = null, current = [];
@@ -65,7 +66,18 @@ export function levelPrefetch({ base, packs = null, fetch = globalThis.fetch?.bi
       const { signal } = j.controller;
       try {
         const m = await manifest(j.id, signal);
-        if (m && !(await viaPack(j, m, signal).catch(e => { if (signal.aborted) throw e; return false; }))) await oneByOne(j, m, signal);
+        // On the website always the pack, never the small files (the person: 「不是傳180小檔！打包」):
+        // a pack that fails is asked for again. One by one only where there is no pack (the apps,
+        // reading their own files).
+        const hasPack = Boolean(packs && (small() ? m?.packSmall : m?.pack)?.file);
+        let ok = false;
+        for (let tries = 0; m && hasPack && !ok && tries < PACK_TRIES; tries++) {
+          if (tries) await new Promise(r => setTimeout(r, 1000 * tries));
+          if (signal.aborted) throw new Error('aborted');
+          ok = await viaPack(j, m, signal).catch(e => { if (signal.aborted) throw e; return false; });
+          if (!ok) j.got = 0;
+        }
+        if (m && !hasPack) await oneByOne(j, m, signal);
         if (!signal.aborted) { j.done = true; j.resolve(j); }
       } catch {
         if (!signal.aborted) { j.done = true; j.resolve(j); }
