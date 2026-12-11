@@ -180,6 +180,7 @@ export default {
 - 目標：OnePlus（Snapdragon 8 Elite）和 iPhone 13 表演時 30 fps 以上；上課時和現在一樣。
 - 表演時相機姿勢（MediaPipe）和 AI 都停，GPU 全給畫面；回到上課再開。
 - 場景的量照 `quality` 分級：觀眾人數、影子、彩帶數量；用現有的自動降規（[PERFORMANCE.md](PERFORMANCE.md)）。
+- 運動場在省電模式（`quality: 'low'`）：看台 6 排（平常 14 排）、主燈不投影子、彩帶 300 片（平常 900）。Mac 瀏覽器量：進場建場地 0.8 秒（平常約 3 秒），表演 60 fps；看起來前排仍坐滿。
 - 省電模式或舊手機：不播場景，教練在地圖上跳一段現有的舞當表演，流程照走。
 
 ### 進度和語音
