@@ -148,10 +148,12 @@ export function setupLevels({ document, scene, renderer = null, voice = { pause:
         await fadeTo(true); if (my !== token) return;
         leaveVenue(); course.leave();
         mode(true); playMode.setWorld(true); drawMap();
-        // Out of a level: she comes out of its building's door, facing the street (the person,
-        // 2026-12-11: 「出gate 居然回到地圖原點，應該是離開building , 回到當初的入口」).
+        // Out of a level: she comes out of its building's door onto the street in front of it,
+        // facing away from the door (the person, 2026-12-11: 「出gate 居然回到地圖原點，應該是離開
+        // building , 回到當初的入口」). The street's middle, not the door's ring: a building facing
+        // north would hide her at its door from the camera.
         const door = before.level && town?.gates.find(g => g.id === before.level);
-        if (door) playMode.place(door.spot.x, door.spot.z, door.spot.heading);
+        if (door) playMode.place(door.spot.x, door.spot.street, door.spot.heading);
         mapView();
         await fadeTo(false);
       }

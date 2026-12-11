@@ -48,17 +48,32 @@ export const TOWN = Object.freeze({
 const ROWS = [[0, 1], [0, -1], [1, 1], [1, -1]];
 const SLOTS = Object.freeze([[1, 2], [0, 3]].flatMap(lots => ROWS.flatMap(([street, side]) => lots.map(lot => [street, side, lot]))));
 export const GATES_PER_MAP = SLOTS.length;
+// The order buildings are given out: from the slots (inner columns first), each next level takes
+// the first free one at least MIN_WALK metres of road from the one before (from the mat for the
+// first), so no two levels in a row stand side by side and there is time to walk (the person,
+// 2026-12-11: 「每個大門不要相鄰，這樣才有走的時間」). None far enough: the farthest.
+export const MIN_WALK = 20;
+const spotOf = ([street, side, lot]) => {
+  const { road, building, gap, stand } = TOWN, x = TOWN.lots[lot], sz = TOWN.streets[street];
+  // x, z: the door's spot on the street; cx, cz: the building's middle; heading: the way its front faces.
+  return Object.freeze({ x, z: sz + side * stand, cx: x, cz: sz + side * (road / 2 + gap + building.d / 2), heading: side < 0 ? 0 : Math.PI, street: sz });
+};
+export const walkLength = (from, spot) => { let at = [from.x, from.z], m = 0; for (const p of routeTo(from, spot)) { m += Math.hypot(p[0] - at[0], p[1] - at[1]); at = p; } return m; };
+const ORDER = (() => {
+  const free = SLOTS.map(spotOf), out = [];
+  let from = { x: 0, z: 0 };
+  while (free.length) {
+    let i = free.findIndex(spot => walkLength(from, spot) >= MIN_WALK);
+    if (i < 0) i = free.reduce((best, spot, k) => (walkLength(from, spot) > walkLength(from, free[best]) ? k : best), 0);
+    from = free.splice(i, 1)[0]; out.push(from);
+  }
+  return Object.freeze(out);
+})();
 export function gateSpots(count) {
   if (count > GATES_PER_MAP) throw new Error(`A map holds ${GATES_PER_MAP} gates; this chapter needs ${count}: split it`);
-  const { road, building, gap, stand } = TOWN, spots = [];
-  for (let i = 0; i < count; i++) {
-    const [street, side, lot] = SLOTS[i], x = TOWN.lots[lot], sz = TOWN.streets[street];
-    // x, z: the door's spot on the street; cx, cz: the building's middle; heading: the way its front faces.
-    spots.push(Object.freeze({ x, z: sz + side * stand, cx: x, cz: sz + side * (road / 2 + gap + building.d / 2), heading: side < 0 ? 0 : Math.PI, street: sz }));
-  }
-  return Object.freeze(spots);
+  return ORDER.slice(0, count);
 }
-// The way along the roads from where she stands to a door's spot: [[x, z], …] (her own spot not included).
+
 export function routeTo(from, spot) {
   const near = TOWN.road / 2 + .6, points = [];
   const onStreet = TOWN.streets.find(z => Math.abs(from.z - z) < near && Math.abs(from.x) <= TOWN.halfStreet + near);
