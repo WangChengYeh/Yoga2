@@ -498,6 +498,9 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
     // tap a building or say 「第 N 關」.
     panel.hidden = state.phase === 'map' || (state.phase === 'enter' && !waiting); // entering: the door, then dark
     panel.dataset.phase = state.phase;
+    // The page knows the level's step: the course bar and its hints hide on the map and in a level
+    // outside its lesson (style.css).
+    document.documentElement.dataset.levelPhase = state.phase;
     placePanel();
     const button = (text, event, extra = {}) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = text; b.dataset.levelAction = event.type; Object.assign(b.dataset, extra); b.addEventListener('click', () => dispatch(event)); return b; };
     if (state.phase === 'map') {
