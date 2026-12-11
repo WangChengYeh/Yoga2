@@ -5,7 +5,7 @@
 //   npm run pack-shows            SCENE_ASSETS (default ~/Documents/Claude/assets/scene),
 //                                 AVATAR_REPO (default ~/Documents/Claude/Avatar) at AVATAR_REF (default origin/main)
 // Without these folders nothing is written and the venues run with plain colours, as in the demos.
-import { mkdir, readFile, writeFile, stat, rm } from 'node:fs/promises';
+import { mkdir, readFile, writeFile, stat, rm, readdir, copyFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -34,6 +34,27 @@ async function texture(name) {
   if (files.length) credits.set(name, `https://polyhaven.com/a/${name}`);
   return files;
 }
+// A scanned model (Poly Haven glTF): the .gltf and .bin as they are, its textures at 512 px.
+async function model(name) {
+  const from = `${SCENE}/model/${name}`, to = `${POOL}/model/${name}`, files = [];
+  if (!existsSync(`${from}/${name}.gltf`)) return files;
+  const walk = async (dir, rel = '') => {
+    for (const f of await readdir(`${dir}${rel}`, { withFileTypes: true })) {
+      const r = `${rel}/${f.name}`;
+      if (f.isDirectory()) { await walk(dir, r); continue; }
+      const src = `${from}${r}`, dst = `${to}${r}`;
+      await mkdir(dst.replace(/\/[^/]+$/, ''), { recursive: true });
+      if (!existsSync(dst)) {
+        if (/\.(jpe?g|png)$/i.test(f.name)) execFileSync('python3', ['-c', 'import sys;from PIL import Image;i=Image.open(sys.argv[1]);w,h=i.size;k=min(1,512/max(w,h));i=i.resize((max(1,int(w*k)),max(1,int(h*k))),Image.LANCZOS);(i.convert("RGB").save(sys.argv[2],"JPEG",quality=82) if sys.argv[2].lower().endswith((".jpg",".jpeg")) else i.save(sys.argv[2]))', src, dst]);
+        else await copyFile(src, dst);
+      }
+      files.push(await entry(dst, `Poly Haven ${name} (CC0)${/\.(jpe?g|png)$/i.test(f.name) ? ', 512 px' : ''}`));
+    }
+  };
+  await walk(from);
+  credits.set(name, `https://polyhaven.com/a/${name}`);
+  return files;
+}
 async function sound(name, id) {
   const wav = `${tmpdir()}/yoga2-${name}.wav`, to = `${OUT}/${id}/audio.m4a`;
   await mkdir(`${OUT}/${id}`, { recursive: true });
@@ -51,6 +72,7 @@ const summary = [];
 for (const [kind, list] of [['venue', VENUES], ['show', SHOWS]]) for (const [id, load] of Object.entries(list)) {
   const mod = (await load()).default, files = [];
   for (const name of mod.assets?.tex || []) files.push(...await texture(name));
+  for (const name of mod.assets?.models || []) files.push(...await model(name));
   if (mod.assets?.audio) files.push(...await sound(mod.assets.audio, id));
   if (!files.length) continue;
   await mkdir(`${OUT}/${id}`, { recursive: true });

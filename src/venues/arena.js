@@ -89,7 +89,8 @@ export default {
     return {
       group, mat: Object.freeze({ x: 0, z: 0, heading: 0 }), sky: 0x05070d, fog: new THREE.Fog(0x05070d, 30, 80),
       // t: the routine's seconds (the 60 s timeline); busy: a big moment (more flashes, the crowd cheers); at: where the coach is.
-      update({ t = 0, busy = false, at = null } = {}) {
+      update({ t = null, idle = 0, busy = false, at = null } = {}) {
+        if (t == null) t = idle % 50; // around the lesson: the hall goes on, on its own clock
         if (at) { keyAt.copy(at); key.target.position.set(at.x, .9, at.z); key.position.set(at.x + 5, 17, at.z + 9); fill.target.position.set(at.x, .9, at.z); }
         for (const [i, tx] of ribbons.entries()) tx.offset.x = (t * .05 + i * .25) % 1;
         const r = rnd(1000 + Math.floor(t * 10)), pos = flashGeo.attributes.position;

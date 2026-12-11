@@ -2,6 +2,16 @@
 // add a file there (npm run new-level <id>) and run npm run levels.
 export const LEVELS = Object.freeze([
   {
+    "id": "house-1",
+    "name": "看房",
+    "venue": "house",
+    "show": "house",
+    "lessons": [
+      "open",
+      "side"
+    ]
+  },
+  {
     "id": "stadium-1",
     "name": "運動場",
     "venue": "arena",
@@ -14,7 +24,9 @@ export const LEVELS = Object.freeze([
 ].map(level => Object.freeze({ ...level, lessons: Object.freeze([...level.lessons]) })));
 export const VENUES = Object.freeze({
   "arena": () => import('../venues/arena.js?v=0.14.5'),
+  "house": () => import('../venues/house.js?v=0.14.5'),
 });
 export const SHOWS = Object.freeze({
   "athlete": () => import('../shows/athlete.js?v=0.14.5'),
+  "house": () => import('../shows/house.js?v=0.14.5'),
 });
