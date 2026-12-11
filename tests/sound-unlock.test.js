@@ -16,10 +16,10 @@ function fakeWindow({ blockMusic = false } = {}) {
 test('the first tap starts speech and the music player, then stops listening', async () => {
   const w = fakeWindow(), log = [], sound = setupSoundUnlock({ window: w, onRuntime: (t, d) => log.push(d.phase) });
   assert.equal(sound.unlocked, false);
-  assert.ok(w.listeners.has('pointerdown') && w.listeners.has('touchend'));
-  w.listeners.get('pointerdown')();
+  assert.ok(!w.listeners.has('pointerdown') && w.listeners.has('touchend') && w.listeners.has('click'));
+  w.listeners.get('touchend')();
   await new Promise(r => setTimeout(r, 0));
-  assert.equal(w.spoken.length, 1); assert.equal(w.spoken[0].volume, 0);
+  assert.equal(w.spoken.length, 1);
   assert.equal(w.played.length, 1);
   assert.equal(sound.unlocked, true);
   assert.equal(w.listeners.size, 0);
@@ -38,4 +38,14 @@ test('the show plays on that same player; a blocked play is logged, not thrown',
 test('no window (tests, workers): nothing breaks', () => {
   const sound = setupSoundUnlock({ window: undefined });
   assert.equal(sound.play('x'), null);
+});
+
+test('a touch event without the user activation does nothing; the next one with it unlocks', async () => {
+  const w = fakeWindow(); w.navigator = { userActivation: { isActive: false } };
+  const sound = setupSoundUnlock({ window: w });
+  w.listeners.get('touchend')(); await new Promise(r => setTimeout(r, 0));
+  assert.equal(w.spoken.length, 0); assert.equal(w.played.length, 0); assert.equal(sound.unlocked, false);
+  w.navigator.userActivation.isActive = true;
+  w.listeners.get('click')(); await new Promise(r => setTimeout(r, 0));
+  assert.equal(w.spoken.length, 1); assert.equal(sound.unlocked, true);
 });

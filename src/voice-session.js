@@ -52,6 +52,12 @@ export class VoiceSession {
     const snapshot={event,at:new Date().toISOString(),userActivation:activation?{active:Boolean(activation.isActive),hasBeenActive:Boolean(activation.hasBeenActive)}:null,requestedVoiceLanguage:utterance?.voice?.lang||null,language:utterance?.lang||null,paused:Boolean(this.synthesis?.paused),speaking:Boolean(this.synthesis?.speaking),pending:Boolean(this.synthesis?.pending),voiceCount:voices.length,voiceMode:this.systemVoice?'system-default':'preferred-local',recognitionAttached:Boolean(this.recognition),wanted:this.wanted,kind:this.speechKind||null,characters:String(utterance?.text||'').length};
     this.audioEvents=(this.audioEvents||[]).concat(snapshot).slice(-12);return snapshot;
   }
+  // A tap anywhere replays only a line the browser dropped for want of a tap (iPhone: no start within
+  // 10 s, or spoken before any tap); other failures wait for the 重試聲音 button.
+  retryDropped(){
+    if(!this.failedSpeech||(!this.audioNeedsGesture&&this.lastAudioSnapshot?.event!=='start-timeout'))return false;
+    return this.retryAudio();
+  }
   retryAudio(){
     if(this.utterance)return Boolean(this.failedSpeech);
     if(!this.failedSpeech||(this.inputActive&&!this.audioNeedsGesture)||!this.audioEnabled(this.failedSpeech.kind))return false;

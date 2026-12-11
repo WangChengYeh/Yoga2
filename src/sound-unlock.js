@@ -1,10 +1,12 @@
 // iPhone (WebKit) plays sound only once a tap has started it (the person, 2026-12-12: 「使用iPhone 跑一次，
 // 我都沒有聲音」; measured on iPhone 13, iOS 27.2: speechSynthesis.speak() outside a tap gives no start,
 // end or error, and Audio.play() rejects with NotAllowedError). On the first tap, key or click anywhere:
-// one silent utterance (after it, the coach's voice speaks at any time) and one silent play of the one
+// one empty utterance (after it, the coach's voice speaks at any time) and one silent play of the one
 // music player the shows reuse (an element once played in a tap may play later with a new src).
 const SILENT_WAV = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=';
-const EVENTS = ['pointerdown', 'touchend', 'click', 'keydown'];
+// Only the events that give the page a user activation on iPhone: touchend, click, keydown. pointerdown
+// comes at the start of a touch, before the activation: unlocking there did nothing and used up the try.
+const EVENTS = ['touchend', 'click', 'keydown'];
 
 export function setupSoundUnlock({ window: w = globalThis.window, onRuntime = () => {} } = {}) {
   const doc = w?.document;
@@ -14,8 +16,11 @@ export function setupSoundUnlock({ window: w = globalThis.window, onRuntime = ()
     return player;
   };
   function unlock() {
+    // Not activated yet (navigator.userActivation, where the browser has it): wait for the next event.
+    const activation = w?.navigator?.userActivation;
+    if (activation && !activation.isActive) return;
     if (!speech && w?.speechSynthesis && typeof w.SpeechSynthesisUtterance === 'function') {
-      try { const u = new w.SpeechSynthesisUtterance(' '); u.volume = 0; w.speechSynthesis.speak(u); speech = true; } catch {}
+      try { const u = new w.SpeechSynthesisUtterance(' '); w.speechSynthesis.speak(u); speech = true; } catch {}
     }
     const a = make();
     if (!music && a) {
