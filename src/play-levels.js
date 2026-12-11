@@ -61,6 +61,19 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
   const prefetch = levelPrefetch({ base: document.documentElement?.dataset?.showsUrl || './shows/', packs: document.documentElement?.dataset?.packsUrl || null, small: () => small.on, register });
   // On the map the next two levels she has not done download ahead (the person, 2026-12-12:
   // 「進地圖就抓第一關，預抓兩關」), with their code; the one she walks to goes first.
+  // The button at the top (play-mode.js: 離開瑜伽館 / 進入瑜伽館) says 回地圖 inside a level and takes
+  // her back to the map (the person, 2026-12-12: 「進到每一關，上方還是寫進入瑜伽館，應該是回地圖」).
+  const topButton = document.getElementById('play-mode');
+  const inLevel = () => playMode.active() && state.phase !== 'map';
+  document.addEventListener('click', e => {
+    if (!inLevel() || !e.target?.closest?.('#play-mode')) return;
+    e.stopPropagation(); e.preventDefault(); dispatch({ type: 'map' });
+  }, true);
+  function topLabel() {
+    if (!topButton) return;
+    const text = inLevel() ? '回地圖' : playMode.active() ? '進入瑜伽館' : '離開瑜伽館';
+    if (topButton.textContent !== text) topButton.textContent = text;
+  }
   let aheadKey = '';
   function downloadAhead() {
     if (!playMode.active() || state.phase !== 'map') return;
@@ -444,6 +457,7 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
     if (++placed % 20 === 0) placePanel();
     swingDoor(); settleStep(); unrollStep();
     downloadAhead();
+    topLabel();
     if (waiting && state.phase === 'enter') { const st = $('level-status'), text = loadingText(); if (st && st.textContent !== text) st.textContent = text; }
     doors();
     // The venue alive around the lesson too (crowd, boards), on its own clock.
