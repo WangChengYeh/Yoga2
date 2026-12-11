@@ -282,6 +282,14 @@ test('failed conversation audio retry replays actual answer with microphone reta
  }finally{h.close();}
 });
 
+test('iPhone: a line dropped without starting replays on the next tap anywhere',()=>{
+ const h=harness();try{
+  h.panel.enableListening();h.state.time=7;h.dispatch({type:'play'});ask(h,'關鍵要領');const answer=h.spoken.at(-1);answer.onerror({error:'start-timeout'});
+  const count=h.spoken.length;
+  h.panel.prepareAudio();assert.equal(h.spoken.length,count+1);assert.equal(h.spoken.at(-1).text,answer.text);
+ }finally{h.close();}
+});
+
 test('guidance failure remains replayable after narrator suspension; seeking discards stale instructions',()=>{
  const h=harness();try{
   h.panel.enableListening();h.dispatch({type:'play'});const cue=h.spoken.at(-1);cue.onerror({error:'synthesis-failed'});assert.equal(h.panel.mediaStatus.audioRetry,true);
