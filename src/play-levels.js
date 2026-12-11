@@ -254,8 +254,21 @@ export function setupLevels({ document, scene, renderer = null, voice = { pause:
       return;
     }
     if (state.phase === 'to-mat') {
+      // Where the show leaves her becomes the mat (the person, 2026-12-11: 「表演完的地方就要剛好有
+      // 瑜伽墊，就立刻做起瑜伽，要很自然的從表演轉換成瑜伽」): the venue moves so that spot is the
+      // origin, the camera glides from the show's last shot to the practice view, she turns to face
+      // it and the mat opens under her feet.
+      const end = playing ? standing(playing.rig) : null, stage = playing?.rig.stage;
+      const shot = playing ? { pos: camera.position.clone(), target: (controls?.target || look).clone(), fov: camera.fov } : null;
       showUntil = 0; stopShow();
       mode(false); setBackground();
+      if (end && venue) {
+        venue.group.position.x -= end.x; venue.group.position.z -= end.z; venue.group.updateMatrixWorld(true);
+        shot.pos.x -= end.x; shot.pos.z -= end.z; shot.target.x -= end.x; shot.target.z -= end.z;
+        settle = { start: performance.now(), shot, view: { pos: camera.position.clone(), target: controls ? controls.target.clone() : new THREE.Vector3(), fov: camera.fov }, stage, heading: end.heading };
+        settleStep();
+        unrollMat();
+      }
       course.use({ id: `level:${here.id}`, name: here.name, lessons: here.lessons });
       samples = [];
       dispatch({ type: 'at-mat' });
@@ -275,12 +288,47 @@ export function setupLevels({ document, scene, renderer = null, voice = { pause:
     }
   }
 
+  // Where she stands at the end of the show (hips over the ground) and which way she faces.
+  const L = new THREE.Vector3(), R = new THREE.Vector3(), H = new THREE.Vector3();
+  function standing(rig) {
+    rig.where('Hips', H); rig.where('LeftUpLeg', L); rig.where('RightUpLeg', R);
+    const rx = R.x - L.x, rz = R.z - L.z; // her right; forward is it turned a quarter to the left
+    return { x: H.x, z: H.z, heading: Math.hypot(rx, rz) > 1e-4 ? Math.atan2(rz, -rx) : 0 };
+  }
+  // The glide from the show's last shot to the practice view, and her turn to face it.
+  const SETTLE_MS = 1600, MAT_MS = 700;
+  let settle = null, unroll = null;
+  function settleStep() {
+    if (!settle) return;
+    const k = Math.min(1, (performance.now() - settle.start) / SETTLE_MS), e = k * k * (3 - 2 * k), { shot, view } = settle;
+    camera.position.lerpVectors(shot.pos, view.pos, e); camera.fov = shot.fov + (view.fov - shot.fov) * e; camera.updateProjectionMatrix();
+    look.lerpVectors(shot.target, view.target, e);
+    if (controls) { controls.target.copy(look); controls.update(); } else camera.lookAt(look);
+    if (settle.stage) { const turn = Math.min(1, k * 1.6), t = turn * turn * (3 - 2 * turn); settle.stage.rotation.y = wrapAngle(settle.heading) * (1 - t); settle.stage.updateMatrixWorld(true); }
+    if (k >= 1) settle = null;
+  }
+  const wrapAngle = a => Math.atan2(Math.sin(a), Math.cos(a));
+  // The mat is put away while a show plays and opens from under her feet when it ends.
+  const practiceMat = () => scene.getObjectByName('Yoga2PracticeMat');
+  function unrollMat() {
+    const mat = practiceMat(); if (!mat) return;
+    mat.visible = true; unroll = { mat, start: performance.now(), scale: mat.userData.levelScale ||= mat.scale.clone() };
+    unrollStep();
+  }
+  function unrollStep() {
+    if (!unroll) return;
+    const k = Math.min(1, (performance.now() - unroll.start) / MAT_MS), e = 1 - (1 - k) ** 3, { mat, scale } = unroll;
+    mat.scale.set(scale.x * Math.max(.02, e), scale.y, scale.z * Math.max(.02, e));
+    if (k >= 1) unroll = null;
+  }
+
   // A ported show: the rig takes the coach, the show the camera; caption over the stage.
   async function startShow(my) {
     const coach = getCoach();
     if (!coach?.model || !coach.rest) return false;
     const rig = createShowRig(coach);
     rig.begin();
+    const mat = practiceMat(); if (mat) mat.visible = false; // opens again where the show ends
     rig.setOffset(venue?.mat?.x || 0, venue?.mat?.z || 0);
     let player;
     try { player = await show.build({ THREE, rig, venue }); }
@@ -304,6 +352,7 @@ export function setupLevels({ document, scene, renderer = null, voice = { pause:
     if (audio) { audio.pause(); audio.removeAttribute('src'); audio.load?.(); }
     if (listening) voice.resume();
     player.dispose?.(); rig.end();
+    const mat = practiceMat(); if (mat) { mat.visible = true; if (mat.userData.levelScale) mat.scale.copy(mat.userData.levelScale); }
     camera.position.copy(was.position); camera.fov = was.fov; camera.near = was.near; camera.updateProjectionMatrix();
     if (controls) { if (was.target) controls.target.copy(was.target); controls.enabled = enabled; controls.update(); }
     const caption = $('show-caption'); if (caption) caption.hidden = true;
@@ -339,7 +388,7 @@ export function setupLevels({ document, scene, renderer = null, voice = { pause:
     return loading.done < loading.total ? `下載場地中… ${loading.done} / ${loading.total}（${secs} 秒）` : `蓋場地中…（${secs} 秒）`;
   };
   function update() {
-    swingDoor();
+    swingDoor(); settleStep(); unrollStep();
     if (waiting && state.phase === 'enter') { const st = $('level-status'), text = loadingText(); if (st && st.textContent !== text) st.textContent = text; }
     doors();
     // The venue alive around the lesson too (crowd, boards), on its own clock.
