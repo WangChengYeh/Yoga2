@@ -1,0 +1,14 @@
+{
+  "id": "wrestle",
+  "kind": "show",
+  "bundled": true,
+  "bytes": 367704,
+  "files": [
+    {
+      "file": "wrestle/audio.m4a",
+      "bytes": 367704,
+      "sha256": "c6f94b56476a2c5bc8effac99a38f5a2576f205e6b42ae0c30238ee5d3cf60cc",
+      "source": "WangChengYeh/Avatar demo/make_audio.py @ fdd5300 wrestle(), synthesized, no recorded voice"
+    }
+  ]
+}
