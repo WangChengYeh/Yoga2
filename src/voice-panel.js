@@ -147,9 +147,11 @@ export function setupVoicePanel({ getState, dispatch, getPose, getHint=()=>null,
     if(!play)return null;
     const said=String(text).replace(/[\s，。！？]/g,''),shown=(what,source)=>{$('voice-transcript').textContent=`${text} → ${what}`;$('voice-transcript').dataset.source=source;};
     if(/^(?:打開|开启|開啟|打开|進入|进入|開|开)?(?:娛樂模式|娱乐模式)$|^(?:離開|离开|出去|走出)(?:瑜伽館|瑜伽馆)$/.test(said)){shown('離開瑜伽館','rule');return play.setMode(true);}
-    if(/^(?:關閉|关闭|關掉|关掉|離開|离开|退出)(?:娛樂模式|娱乐模式)$|^回到練習$|^回到练习$|^(?:進入|进入|回|回到|進|进)(?:瑜伽館|瑜伽馆)$/.test(said)){shown('進入瑜伽館','rule');return play.setMode(false);}
+    if(/^(?:關閉|关闭|關掉|关掉|離開|离开|退出)(?:娛樂模式|娱乐模式)$|^回到練習$|^回到练习$|^(?:進入|进入|回|回到|進|进|去|到|走去|帶我去|带我去)(?:瑜伽館|瑜伽馆)$/.test(said)){shown('進入瑜伽館','rule');return play.setMode(false);}
     // The levels: 「第二關」「下一關」「回地圖」…; null when it does not apply here (then the other rules).
-    const level=parseLevelPhrase(said);
+    // 「離開」 alone in the 瑜伽館: out of its door, the same as 「離開瑜伽館」 (in a level it is 回地圖, below).
+    if(!play.active()&&/^(?:離開|离开|出去|走出去|出門|出门|我要離開|我要出去)(?:吧|了|啦)?$/.test(said)){shown('離開瑜伽館','rule');return play.setMode(true);}
+    const level=parseLevelPhrase(said,play.levels?.()||[]);
     if(level&&play.level){const done=play.level(level);if(done!=null){shown(describeTool(level),'rule');onRuntime('voice-play',{phase:'rule',code:level.name});return done;}}
     if(!play.active())return null;
     const steps=parseMovement(text);

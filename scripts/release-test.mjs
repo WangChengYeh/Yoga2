@@ -1,0 +1,223 @@
+// Release test: the whole web app, end to end, before every release (the person, 2026-12-12:
+// 「create a stable release test, add test to cover full」). The repo root served the way GitHub
+// Pages serves it (packs, public/shows, the stamped index.html), in a fresh headless Chrome sized
+// and touched like a phone (so the phone-size pictures and .s.bin packs are used).
+//
+// The walk, the way a person goes (the person: 「Web 進去，做動作，離開，進到地圖，每一關都要表演、
+// 後面的瑜伽、離開」), checked at each step:
+//   in the 瑜伽館: 開始帶練, the course runs → 離開瑜伽館 (out of its door onto the map) → every level
+//   in order: walk to its door, its whole show with its own sound (the coach driven, 回地圖 at the
+//   top, no course bar), then its yoga lesson to the end (the course bar), the result, and out:
+//   by 回地圖 at the top (out of its door) or by 下一關 (through the map) → 回瑜伽館 walks into the
+//   hall → the levels' own self-test. All along: no exception, no failed request, one pack per
+//   place and no loose pool files, the page's version is the release's.
+// Only for 0.X.0 releases (the person: 「0.16.0 這種0.X.0 版本才需要stable release test」);
+// scripts/release.sh --bump runs it then. About 15 minutes.
+//
+//   node scripts/release-test.mjs              phone (390 × 844, touch)
+//   node scripts/release-test.mjs --desktop    desktop window (full-size pictures, .bin packs)
+//   node scripts/release-test.mjs --attach=9333 the installed app's own page instead (Android: adb forward
+//                                              tcp:9333 to the app's WebView, see scripts/android-release-test.sh)
+//   CHROMIUM_BIN=… to pick Chrome. Writes test-results/release/<device>/ (result.json, one picture
+//   per step) and exits 1 on any failure.
+import { createServer } from 'node:http';
+import { readFile, writeFile, mkdir, mkdtemp, rm } from 'node:fs/promises';
+import { spawn, execFileSync } from 'node:child_process';
+import { extname, join, resolve } from 'node:path';
+import { tmpdir } from 'node:os';
+import { LEVELS } from '../src/levels/index.js';
+import { CHAPTERS } from '../src/levels/chapters.js';
+import { levelOrder, chapterMap } from '../src/level-layout.js';
+
+const attach = Number(process.argv.find(a => a.startsWith('--attach='))?.slice(9)) || 0;
+const desktop = process.argv.includes('--desktop'), device = attach ? 'app' : desktop ? 'desktop' : 'phone';
+const root = resolve('.'), out = resolve('test-results/release', device);
+const port = 48100 + Math.floor(Math.random() * 50), debugPort = 9520 + Math.floor(Math.random() * 40);
+let chrome = process.env.CHROMIUM_BIN;
+if (!chrome) for (const c of ['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser']) try { chrome = execFileSync('which', [c], { encoding: 'utf8' }).trim(); break; } catch { /* next */ }
+if (!chrome && process.platform === 'darwin') chrome = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+if (!chrome && !attach) { console.error('Set CHROMIUM_BIN to an installed Chrome/Chromium.'); process.exit(2); }
+
+const order = levelOrder(LEVELS, CHAPTERS), levels = order.filter(l => l.kind !== 'hall'), hall = order.find(l => l.kind === 'hall');
+const spots = new Map(chapterMap(order, order[0].chapter, {}, { all: true }).gates.map(g => [g.id, g.spot]));
+const version = JSON.parse(await readFile(join(root, 'version.json'), 'utf8')).version;
+
+// The Pages layout: the repo root as it is on main.
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.wasm': 'application/wasm', '.css': 'text/css', '.svg': 'image/svg+xml', '.glb': 'model/gltf-binary', '.png': 'image/png', '.jpg': 'image/jpeg', '.m4a': 'audio/mp4', '.bin': 'application/octet-stream', '.task': 'application/octet-stream' };
+const server = attach ? null : createServer(async (q, r) => {
+  let path = decodeURIComponent(new URL(q.url, 'http://x').pathname); if (path.endsWith('/')) path += 'index.html';
+  if (path.includes('..')) { r.writeHead(400); r.end(); return; }
+  try { const data = await readFile(join(root, path)); r.writeHead(200, { 'content-type': types[extname(path)] || 'application/octet-stream' }); r.end(data); }
+  catch { r.writeHead(404); r.end(); }
+});
+server?.listen(port, '127.0.0.1');
+
+const checks = [], fail = [], requests = [], badResponses = [], exceptions = [];
+const check = (name, ok, detail) => { checks.push({ name, ok: Boolean(ok), ...(detail !== undefined ? { detail } : {}) }); if (!ok) fail.push(name); console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${detail !== undefined ? ` — ${typeof detail === 'string' ? detail : JSON.stringify(detail)}` : ''}`); };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const profile = await mkdtemp(join(tmpdir(), 'yoga2-release-test-'));
+const browser = attach ? null : spawn(chrome, ['--headless=new', `--user-data-dir=${profile}`, `--remote-debugging-port=${debugPort}`, '--no-first-run', '--no-sandbox', '--disable-dev-shm-usage',
+  '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required', '--mute-audio', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream',
+  desktop ? '--window-size=1280,900' : '--window-size=390,844', 'about:blank'], { stdio: 'ignore' });
+let shotN = 0;
+try {
+  let target; for (let i = 0; i < 60 && !target; i++) { await sleep(500); try { target = (await (await fetch(`http://127.0.0.1:${attach || debugPort}/json`)).json()).find(t => t.type === 'page' && (!attach || /appassets|^file:|^https?:/.test(t.url))); } catch { /* starting */ } }
+  if (!target) throw new Error('Chrome did not start');
+  const ws = new WebSocket(target.webSocketDebuggerUrl); await new Promise((ok, no) => { ws.addEventListener('open', ok, { once: true }); ws.addEventListener('error', no, { once: true }); });
+  let id = 0; const waiting = new Map();
+  ws.addEventListener('message', e => {
+    const m = JSON.parse(e.data); if (m.id) waiting.get(m.id)?.(m);
+    if (m.method === 'Runtime.exceptionThrown') exceptions.push(m.params.exceptionDetails?.exception?.description?.split('\n')[0] || m.params.exceptionDetails?.text);
+    if (m.method === 'Network.requestWillBeSent') requests.push(new URL(m.params.request.url).pathname.replace(/^\//, ''));
+    if (m.method === 'Network.responseReceived' && m.params.response.status >= 400) badResponses.push(`${m.params.response.status} ${m.params.response.url}`);
+    if (m.method === 'Network.loadingFailed' && !m.params.canceled) badResponses.push(`failed ${m.params.errorText} ${m.params.requestId}`);
+  });
+  const send = (method, params = {}) => new Promise(ok => { const n = ++id; waiting.set(n, ok); ws.send(JSON.stringify({ id: n, method, params })); });
+  // Runs an async body in the page and returns its value (JSON-able).
+  const page = async (body, timeout = 240000) => {
+    const r = await send('Runtime.evaluate', { expression: `(async () => { ${body} })()`, awaitPromise: true, returnByValue: true, timeout });
+    if (r.result?.exceptionDetails) throw new Error(r.result.exceptionDetails.exception?.description || r.result.exceptionDetails.text);
+    return r.result?.result?.value;
+  };
+  const shot = async name => { const d = (await send('Page.captureScreenshot', { format: 'jpeg', quality: 70 })).result?.data; if (d) await writeFile(join(out, `${String(++shotN).padStart(2, '0')}-${name}.jpg`), Buffer.from(d, 'base64')); };
+  await mkdir(out, { recursive: true });
+  await send('Page.enable'); await send('Runtime.enable'); await send('Network.enable');
+  if (!desktop && !attach) { await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true }); await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 }); }
+  // Every play() of a sound, and whether it started.
+  // In an app (--attach) Chrome's --mute-audio does not reach the phone's speaker: the page plays
+  // every sound muted and the coach speaks at volume 0 (the person, 2026-12-12: 「Android test 要讓聲音小聲」).
+  if (attach) await send('Page.addScriptToEvaluateOnNewDocument', { source: `{const p=HTMLMediaElement.prototype.play;HTMLMediaElement.prototype.play=function(){this.muted=true;return p.call(this);};
+    const s=window.speechSynthesis;if(s){const o=s.speak.bind(s);s.speak=u=>{u.volume=0;return o(u);};}}` });
+  await send('Page.addScriptToEvaluateOnNewDocument', { source: `window.__plays=[];{const p=HTMLMediaElement.prototype.play;HTMLMediaElement.prototype.play=function(){const s=String(this.src),r=p.call(this),e={src:s.slice(-60),state:'asked'};window.__plays.push(e);r?.then?.(()=>e.state='playing',x=>e.state=x?.name||'refused');return r;};}` });
+  if (attach) await send('Page.reload', { ignoreCache: false }); else await send('Page.navigate', { url: `http://127.0.0.1:${port}/` });
+
+  // Helpers inside the page.
+  const H = `const L=window.__yoga2Levels,T=window.__yoga2Tools,sleep=ms=>new Promise(r=>setTimeout(r,ms));
+    const until=async(f,ms)=>{const end=performance.now()+ms;while(performance.now()<end){if(f())return true;await sleep(200);}return f();};
+    const shown=s=>{const e=document.querySelector(s);return !!e&&!e.hidden&&getComputedStyle(e).display!=='none';};
+    const bar=()=>shown('.stage-playback')||shown('.stage-hint');
+    const top=()=>document.getElementById('play-mode')?.textContent;
+    const panel=()=>[...document.querySelectorAll('#level-panel [data-level-action]')].map(b=>b.textContent);
+    const me=()=>({x:T.state.x,z:T.state.z});`;
+
+  // 1. The page comes up.
+  const up = await page(`for(let i=0;i<180&&!(window.__yoga2Tools&&window.__yoga2Levels);i++)await new Promise(r=>setTimeout(r,500)); await new Promise(r=>setTimeout(r,3000));
+    return {ready:!!(window.__yoga2Tools&&window.__yoga2Levels),version:document.getElementById('app-version')?.textContent,phone:matchMedia('(pointer:coarse)').matches};`);
+  check('the app starts', up?.ready);
+  if (!up?.ready) throw new Error('not ready');
+  check('the page is the release version', up.version === `v${version}`, `${up.version} / v${version}`);
+  await shot('practice');
+  // The AI (the person, 2026-12-12: 「why test not test with LLM model?」). In an app (--attach) the
+  // model on the phone loads and a few spoken sentences go through it; every level after runs with
+  // the model still loaded (the iPhone lost its 3D with the AI and a level together). The headless
+  // Chrome here draws with the CPU and has no WebGPU: the web AI is tested by run-voice-ai-qa.mjs.
+  if (attach) {
+    const ai = await page(`const $=id=>document.getElementById(id),t0=performance.now();
+      for(let i=0;i<600&&!($('local-ai-status')?.textContent||'').startsWith('AI 對話已開啟');i++)await new Promise(r=>setTimeout(r,500));
+      return {status:($('local-ai-status')?.textContent||'').slice(0,80),s:Math.round((performance.now()-t0)/1000)};`, 330000);
+    check('the AI loads on the phone', ai.status.startsWith('AI 對話已開啟'), `${ai.s} s: ${ai.status}`);
+    if (ai.status.startsWith('AI 對話已開啟')) {
+      for (const [text, expect, setup] of [['太快了我跟不上', '慢一點'], ['我累了想休息一下', '暫停', 'play'], ['好了我們繼續吧', '繼續'], ['我想從旁邊看教練', '看側面'], ['今天天氣真好', null]]) {
+        const r = await page(`const $=id=>document.getElementById(id),sleep=ms=>new Promise(r=>setTimeout(r,ms));
+          ${setup === 'play' ? "if($('play-label').textContent!=='暫停課程')$('play').click(); await sleep(500);" : ''}
+          $('voice-transcript').textContent='';$('voice-reply').textContent='';const t0=performance.now();
+          $('voice-input').value=${JSON.stringify(text)};$('voice-form').requestSubmit();
+          for(let i=0;i<240;i++){await sleep(250);const r=$('voice-reply').textContent;if(r&&!r.startsWith('AI 還在準備'))break;}
+          const ran=($('voice-transcript').textContent||'').split(' → ')[1]||null;
+          return {ran,reply:($('voice-reply').textContent||'').slice(0,60),ms:Math.round(performance.now()-t0)};`, 90000);
+        check(`AI: 「${text}」 → ${expect ?? '(answers)'}`, (r.ran || null) === expect, `${r.ran ?? '(answer)'} in ${(r.ms / 1000).toFixed(1)} s: ${r.reply}`);
+      }
+      // Back to where the walk starts: paused, normal speed, the front.
+      await page(`const $=id=>document.getElementById(id); if($('play-label').textContent==='暫停課程')$('play').click();
+        document.querySelector('[data-speed="1"]')?.click(); document.querySelector('[data-view="front"]')?.click(); await new Promise(r=>setTimeout(r,500));`);
+    }
+  }
+  const practice = await page(`${H} return {top:top(),play:document.documentElement.dataset.playMode||'off',phase:L.state.phase,levels:L.state.levels.map(l=>l.number+' '+l.name)};`);
+  check('practice: top button 離開瑜伽館', practice.top === '離開瑜伽館', practice.top);
+  check('levels numbered, 第 1 關 is the 瑜伽館', practice.levels[0] === `1 ${hall?.name}` && practice.levels.length === order.length, practice.levels);
+  // 做動作: the course in the hall runs (its clock moves), then pauses.
+  const course = await page(`${H} const clock=()=>document.getElementById('stage-lesson')?.textContent||''; const before=clock();
+    document.getElementById('play').click(); await sleep(8000); const during=clock(), label=document.getElementById('play-label')?.textContent;
+    document.getElementById('play').click(); await sleep(500);
+    return {before,during,label,after:document.getElementById('play-label')?.textContent};`);
+  check('in the hall: 開始帶練 runs the course', course.before !== course.during && course.label === '暫停課程', course);
+
+  // 2. Out of the hall: she comes out of its door onto the map.
+  const out1 = await page(`${H} document.getElementById('play-mode').click(); await until(()=>document.documentElement.dataset.playMode==='on',8000); await sleep(1500);
+    return {play:document.documentElement.dataset.playMode,top:top(),bar:bar(),me:me(),phase:L.state.phase};`);
+  const hs = spots.get(hall.id);
+  check('離開瑜伽館: on the map', out1.play === 'on' && out1.phase === 'map');
+  check('離開瑜伽館: she stands at the 瑜伽館 door', Math.hypot(out1.me.x - hs.x, out1.me.z - hs.street) < 1.5, out1.me);
+  check('map: top button 進入瑜伽館, no course bar', out1.top === '進入瑜伽館' && !out1.bar, out1);
+  await shot('map');
+
+  // 3. Every level: walk there, the whole show, the yoga after it, out.
+  for (const [i, level] of levels.entries()) {
+    const tag = `第 ${level.number} 關 ${level.name}`, byNext = i > 0 && i % 2 === 0; // every other one by 下一關 from the last result
+    const go = await page(`${H} const seen=[]; const t0=performance.now();
+      const r = ${byNext} ? (document.querySelector('#level-panel [data-level-action="next"]')?.click(), {text:'下一關'}) : await T.call('go_level',{number:${level.number}});
+      const ok=await until(()=>{const p=L.state.phase+':'+(L.state.level||''); if(seen.at(-1)!==p)seen.push(p); return L.state.phase==='show'&&L.state.level==='${level.id}';},180000);
+      await sleep(4000);
+      const want='${level.show || ''}', plays=window.__plays.filter(p=>want&&p.src.includes('/'+want+'/'));
+      return {ok,said:r.text,seen,secs:Math.round((performance.now()-t0)/100)/10,top:top(),bar:bar(),panel:panel(),driven:L.drivesCoach(),plays};`);
+    check(`${tag}: walk in, the show starts (${byNext ? '下一關 from the last level' : 'from the map'})`, go.ok, `${go.secs} s, ${go.seen.join(' > ')}`);
+    if (!go.ok) { await shot(`${level.id}-stuck`); break; }
+    if (i > 0) check(`${tag}: came through the map`, go.seen.some(p => p.startsWith('map')), go.seen);
+    check(`${tag}: top 回地圖, no course bar, 跳過 in the panel`, go.top === '回地圖' && !go.bar && go.panel.includes('跳過'), { top: go.top, bar: go.bar, panel: go.panel });
+    check(`${tag}: the show drives the coach`, go.driven);
+    if (level.show) check(`${tag}: its sound plays`, go.plays.some(p => p.state === 'playing'), go.plays);
+    await shot(`${level.id}-show`);
+    // The whole show, then her yoga lesson to its end.
+    const yoga = await page(`${H} const t0=performance.now(); const showOk=await until(()=>L.state.phase!=='show',150000); const showSecs=Math.round((performance.now()-t0)/1000);
+      const inLesson=await until(()=>L.state.phase==='lesson',30000); await sleep(3000);
+      const lesson={top:top(),panel:panel(),barShown:shown('.stage-playback'),fullscreen:document.body.classList.contains('practice-fullscreen'),name:document.getElementById('stage-lesson')?.textContent};
+      const done=await until(()=>L.state.phase==='result',240000); await sleep(1500);
+      return {showOk,showSecs,inLesson,lesson,done,result:{top:top(),panel:panel(),bar:bar(),status:document.getElementById('level-status')?.textContent}};`, 480000);
+    check(`${tag}: the show plays to its end (${yoga.showSecs} s)`, yoga.showOk);
+    check(`${tag}: then her yoga lesson, with the course bar`, yoga.inLesson && yoga.lesson.top === '回地圖' && yoga.lesson.panel.length === 0 && yoga.lesson.barShown === yoga.lesson.fullscreen, yoga.lesson);
+    await shot(`${level.id}-yoga`);
+    check(`${tag}: the lesson ends in the result (下一關 / 再一次, no course bar)`, yoga.done && yoga.result.panel.includes('再一次') && (levels[i + 1] ? yoga.result.panel.includes('下一關') : true) && !yoga.result.bar, yoga.result);
+    await shot(`${level.id}-result`);
+    const next = levels[i + 1];
+    if (!next || !(i % 2 === 1)) {
+      // Out by the top button: she comes out of this level's door onto the map.
+      const back = await page(`${H} document.getElementById('play-mode').click(); const ok=await until(()=>L.state.phase==='map'&&!document.getElementById('level-fade')?.classList.contains('dark'),20000); await sleep(1200);
+        return {ok,me:me(),top:top(),bar:bar()};`);
+      const s = spots.get(level.id);
+      check(`${tag}: 回地圖 → out of its door`, back.ok && Math.hypot(back.me.x - s.x, back.me.z - s.street) < 1.5 && back.top === '進入瑜伽館' && !back.bar, back);
+    }
+  }
+
+  // 4. Back into the hall: out of the level, across the map, in at the 瑜伽館 door.
+  const home = await page(`${H} const seen=[]; const r=await T.call('back_to_practice',{});
+    const ok=await until(()=>{const p=L.state.phase+'/'+(document.documentElement.dataset.playMode||'off'); if(seen.at(-1)!==p)seen.push(p); return document.documentElement.dataset.playMode==='off';},60000); await sleep(1500);
+    return {ok,said:r.text,seen,top:top()};`);
+  check('回瑜伽館: walks back into the hall', home.ok && home.top === '離開瑜伽館', home);
+  await shot('hall-again');
+
+  // 5. The levels' own self-test (the apps run the same one).
+  const self = await page(`return await window.__yoga2Levels.selfTest(${attach ? '' : '{showMs:180000}'});`, 300000);
+  check('the levels self-test', self?.ok, self?.steps?.map(s => `${s.ok ? '✓' : '✗'} ${s.name}${s.ok ? '' : ` (${String(s.detail ?? '').slice(0, 160)})`}`).join(', '));
+
+  // 6. Files: nothing failed, each place came in one pack, no loose pool files.
+  const packs = requests.filter(p => p.startsWith('packs/')), pool = requests.filter(p => p.includes('/pool/'));
+  check('no failed request', badResponses.length === 0, badResponses.slice(0, 8));
+  const wantSuffix = desktop ? /\.bin$/ : /\.s\.bin$/;
+  // The apps have their files on the phone and read them one by one (level-prefetch.js): packs are the website's.
+  if (!attach) {
+    check(`places come in packs (${desktop ? '.bin' : '.s.bin'})`, packs.length > 0 && packs.every(p => wantSuffix.test(p) && (desktop ? !/\.s\.bin$/.test(p) : true)), [...new Set(packs)]);
+    check('each pack downloaded once', packs.length === new Set(packs).size, packs.length - new Set(packs).size ? packs : undefined);
+    check('no loose pool files', pool.length === 0, pool.slice(0, 5));
+  }
+  check('no exception on the page', exceptions.length === 0, exceptions.slice(0, 5));
+  ws.close();
+} catch (error) {
+  check('the test ran to the end', false, String(error?.message || error).slice(0, 300));
+} finally {
+  browser?.kill(); server?.close();
+  await rm(profile, { recursive: true, force: true, maxRetries: 3, retryDelay: 200 }).catch(() => {});
+}
+const result = { device, version, ok: fail.length === 0, failed: fail, checks };
+await mkdir(out, { recursive: true }); await writeFile(join(out, 'result.json'), JSON.stringify(result, null, 2) + '\n');
+console.log(`\nrelease test (${device}, v${version}): ${result.ok ? 'passed' : `FAILED ${fail.length}`} — ${checks.length} checks; pictures in ${out}`);
+process.exit(result.ok ? 0 : 1);
