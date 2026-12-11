@@ -43,6 +43,9 @@ record("phone's own AI (Gemini Nano)", system?.available ? true : null, JSON.str
 // waits for either. On a device where nothing can load, the app must say so and fixed phrases still work.
 const ready = await wait(`const t=document.getElementById('local-ai-status').textContent;return t.startsWith('AI 對話已開啟')?t:(/失敗|無法|錯誤|沒有下載/.test(t)?'ERROR '+t:null)`, 1500, `return document.getElementById('local-ai-status').textContent`);
 record('local AI loads (native)', ready && !ready.startsWith('ERROR') ? true : null, ready);
+// The coach's AI-made welcome first: a sentence typed while the AI still writes it is held
+// (「還在想上一句」), and the test then read the welcome as its answer.
+if (ready && !ready.startsWith('ERROR')) { await wait(`const t=document.getElementById('voice-reply').textContent;return t&&!/思考|準備/.test(t)?t:null`, 60); await sleep(1500); }
 if (ready && !ready.startsWith('ERROR')) for (const [text, want] of [['太快了我跟不上', .5], ['速度恢復正常', 1]]) {
   // Clear the last reply (the welcome) first, so the answer read is the one to this sentence.
   await js(`document.getElementById('voice-reply').textContent='';return true`);
