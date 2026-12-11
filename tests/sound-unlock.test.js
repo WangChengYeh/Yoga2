@@ -49,3 +49,21 @@ test('a touch event without the user activation does nothing; the next one with 
   w.listeners.get('click')(); await new Promise(r => setTimeout(r, 0));
   assert.equal(w.spoken.length, 1); assert.equal(sound.unlocked, true);
 });
+test('a refused show sound starts on the next tap, at the show\'s own time (「夜市格鬥沒有聲音」)', async () => {
+  let block = true;
+  const w = fakeWindow(), log = [], sound = setupSoundUnlock({ window: w, onRuntime: (t, d) => log.push(d.phase) });
+  w.Audio.prototype.play = function () { w.played.push(this.src); return block ? Promise.reject(Object.assign(new Error('no'), { name: 'NotAllowedError' })) : Promise.resolve(); };
+  let now = 7.5;
+  const a = sound.play('./public/shows/fighter/audio.m4a', { at: () => now });
+  await new Promise(r => setTimeout(r, 0));
+  assert.equal(sound.blocked, true);
+  assert.ok(w.listeners.has('touchend'), 'waiting for a tap');
+  block = false; w.listeners.get('touchend')(); await new Promise(r => setTimeout(r, 0));
+  assert.equal(sound.blocked, false);
+  assert.equal(a.currentTime, 7.5);
+  assert.equal(w.played.at(-1), './public/shows/fighter/audio.m4a');
+  assert.ok(log.includes('resumed'));
+  // The show ended before a tap: nothing is started later.
+  block = true; sound.play('./public/shows/gym/audio.m4a'); await new Promise(r => setTimeout(r, 0));
+  assert.equal(sound.blocked, true); sound.stop(); assert.equal(sound.blocked, false);
+});
