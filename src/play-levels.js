@@ -140,7 +140,8 @@ export function setupLevels({ document, scene, renderer = null, voice = { pause:
   }
   // How long entering a level takes, step by step (ms from the door; levels.enterTimes).
   let enterTimes = null;
-  const mark = name => { if (enterTimes) enterTimes[name] = Math.round(performance.now() - enterTimes.t0); };
+  // Each step also goes to the run log, so a report sent while stuck shows the last step reached.
+  const mark = name => { if (!enterTimes) return; enterTimes[name] = Math.round(performance.now() - enterTimes.t0); onRuntime('level-step', { code: `${enterTimes.level}:${name}:${enterTimes[name]}:${loading.done}/${loading.total}` }); };
   // One line in the run log per entry, so a phone's own numbers come back with its diagnostics.
   const enterSummary = t => t && `${t.level} ${t.shown} ms: ${t.opened != null ? `door open ${t.opened} (work done ${t.ready}), ` : ''}dark ${t.faded}, built ${t.built}, first frame ${t.compiled - t.built}, fade-in ${t.shown - t.compiled}`;
   // The run log keeps short codes only (runtime-log.js): level:total:work:door:dark:built:frame:fadein, ms
@@ -203,7 +204,7 @@ export function setupLevels({ document, scene, renderer = null, voice = { pause:
         // many have come and 回地圖, instead of a still picture (the person: 「到这里就卡住了」).
         if (await Promise.race([settled.then(() => false), door.done.then(() => true)])) {
           if (my !== token) return;
-          waiting = true; render();
+          waiting = true; render(); mark('door-open-waiting');
           await settled;
           if (my !== token) { ready.then(got => got.venue.dispose?.(), () => {}); return; }
           waiting = false; render();
