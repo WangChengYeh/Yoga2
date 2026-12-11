@@ -131,7 +131,7 @@ export function setupLevels({ document, scene, renderer = null, voice = { pause:
     // The show's soundtrack (public/shows/<id>/audio.m4a); listening pauses while it plays, so
     // the music and the coach's lines are not heard as commands (the 跳過 button stays).
     let audio = null;
-    if (show.assets?.audio && typeof Audio === 'function') { audio = new Audio(`./shows/${show.id}/audio.m4a`); audio.play().catch(() => {}); }
+    if (show.assets?.audio && typeof Audio === 'function') { audio = new Audio(`${document.documentElement.dataset.showsUrl || './shows/'}${show.id}/audio.m4a`); audio.play().catch(() => {}); }
     const listening = voice.pause();
     playing = { rig, player, audio, listening, said: 0, started: performance.now(), camera: { position: camera.position.clone(), fov: camera.fov, near: camera.near, target: controls?.target.clone() }, controls: controls?.enabled };
     if (controls) controls.enabled = false;

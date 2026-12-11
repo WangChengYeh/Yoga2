@@ -3,7 +3,9 @@
 // file is missing the material is a plain colour, as in the demos.
 import * as THREE from 'three';
 // Yoga2: the packed assets' folder (public/shows/pool/ → shows/pool/ in the built page).
-export let AT = './shows/pool/';
+// The page says where the shows' files are (GitHub Pages serves the repo root: ./public/shows/).
+export const SHOWS_URL = globalThis.document?.documentElement?.dataset?.showsUrl || './shows/';
+export let AT = `${SHOWS_URL}pool/`;
 export const setAssetBase = base => { AT = base; };
 const tl = new THREE.TextureLoader(), quiet = p => p.catch(() => null), TEX = {};
 export const rnd = (seed) => { let s = seed * 9301 + 49297; return () => { s = (s * 16807 + 11) % 2147483647; return s / 2147483647; }; };
