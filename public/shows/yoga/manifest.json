@@ -1,0 +1,14 @@
+{
+  "id": "yoga",
+  "kind": "show",
+  "bundled": true,
+  "bytes": 367204,
+  "files": [
+    {
+      "file": "yoga/audio.m4a",
+      "bytes": 367204,
+      "sha256": "1a27c4cfad7ec506d36395f4a6990226956dfde327c14d62716097656e41228a",
+      "source": "WangChengYeh/Avatar demo/make_audio.py @ fdd5300 yoga(), synthesized, no recorded voice"
+    }
+  ]
+}
