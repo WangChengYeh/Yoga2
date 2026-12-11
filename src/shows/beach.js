@@ -6,8 +6,8 @@
 // During the show the venue sits at its own coordinates (the controller's offset is undone here).
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
-import { dressTwin } from '../show-kit/twin.js?v=0.15.9';
-import { V3, Q, rad, clamp, smooth, mix, X, Y, Z, axis, SL, simOf, RALLY, CUT, END, POSE, blend, player, seg, es, rootAt, jumpAt, POINTS, CALL, CUTS, SECONDS, cutAt } from './beach/timeline.js?v=0.15.9';
+import { dressTwin } from '../show-kit/twin.js?v=0.15.10';
+import { V3, Q, rad, clamp, smooth, mix, X, Y, Z, axis, SL, simOf, RALLY, CUT, END, POSE, blend, player, seg, es, rootAt, jumpAt, POINTS, CALL, CUTS, SECONDS, cutAt } from './beach/timeline.js?v=0.15.10';
 
 const hash = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); }, std = (o) => new THREE.MeshStandardMaterial({ roughness: .9, ...o });
 
