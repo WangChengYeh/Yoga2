@@ -3,7 +3,9 @@
 // nothing is decoded or built on the map, so the walk stays smooth. At the door the venue's loader
 // asks for the same files and gets them from the cache.
 // The file lists are public/shows/<id>/manifest.json (scripts/pack-shows.mjs).
-export function levelPrefetch({ base, fetch = globalThis.fetch?.bind(globalThis), parallel = 3 } = {}) {
+// small(): a phone, which loads each picture's phone-size copy (the manifest's `small`), so that one
+// comes down instead.
+export function levelPrefetch({ base, fetch = globalThis.fetch?.bind(globalThis), parallel = 3, small = () => false } = {}) {
   let run = null;
   // Start on a level's venue and show; a walk to another level stops the old list first.
   function start(level) {
@@ -17,7 +19,7 @@ export function levelPrefetch({ base, fetch = globalThis.fetch?.bind(globalThis)
       for (const id of ids) {
         try {
           const r = await fetch(`${base}${id}/manifest.json`);
-          if (r.ok) for (const f of (await r.json()).files || []) if (f?.file) files.add(f.file);
+          if (r.ok) for (const f of (await r.json()).files || []) if (f?.file) files.add(small() && f.small?.file ? f.small.file : f.file);
         } catch {}
         if (me.stopped) return me;
       }
