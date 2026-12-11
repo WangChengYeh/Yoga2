@@ -120,3 +120,9 @@ test('progress: by level id, versioned; broken or old data starts empty and noth
 test('starting the app reads only the index: venues and shows are loaders, not loaded', () => {
   for (const load of [...Object.values(VENUES), ...Object.values(SHOWS)]) assert.equal(typeof load, 'function');
 });
+
+test('town: every venue in the levels has its own building shape', async () => {
+  const { BUILDING_STYLES } = await import('../src/level-buildings.js');
+  const { LEVELS } = await import('../src/levels/index.js');
+  for (const level of LEVELS) assert.ok(BUILDING_STYLES.includes(level.venue), `${level.id}: no building for venue ${level.venue}`);
+});
