@@ -14,7 +14,7 @@
 // A rejected promise carries {code, message}; codes without the NATIVE_LLM_ prefix get it added.
 
 // The same limits the browser worker uses, so answers have the same length on every engine.
-import { nativeCandidates, renderMessages } from './llm-choice.js?v=0.15.11';
+import { nativeCandidates, renderMessages } from './llm-choice.js?v=0.15.12';
 
 export function generationOptions(kind){
   // tools (娛樂模式): up to three short lines such as "walk forward 120; turn left 90".
