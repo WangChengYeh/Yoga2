@@ -74,8 +74,9 @@ const SHOTS = [[0, (s) => ({ pos: [-7 + 1.6 * s, 4.6 - .9 * s, 8.5 - .9 * s], lo
         poseAt(t);
         const c = cameraAt(t);
         let fov = c.fov;
-        // Upright screens: the opening crane looks at the two; a wider lens keeps both in (capped).
-        if (aspect < 1) { if (c.i === 0) c.look = [(A_.HIP.x + B_.HIP.x) / 2, .9, 0]; const h = 2 * Math.atan(Math.tan(fov * Math.PI / 360) * 16 / 9); fov = Math.min(80, 2 * Math.atan(Math.tan(h / 2) * .75 / aspect) * 180 / Math.PI); }
+        // Upright screens: the opening crane looks at the two, the other shots lean a little towards her;
+        // a wider lens keeps both in (capped).
+        if (aspect < 1) { c.look = c.i === 0 ? [(A_.HIP.x + B_.HIP.x) / 2, .9, 0] : [mix(c.look[0], A_.HIP.x, .25), c.look[1], mix(c.look[2], A_.HIP.z, .25)]; const h = 2 * Math.atan(Math.tan(fov * Math.PI / 360) * 16 / 9); fov = Math.min(80, 2 * Math.atan(Math.tan(h / 2) * .75 / aspect) * 180 / Math.PI); }
         // The demo's overlay as words.
         let caption = '', banner = '';
         if (t < 1.9) { banner = '女子摔角冠軍賽'; caption = `${HERO}  對  ${FOE}`; }
