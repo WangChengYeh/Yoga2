@@ -4,7 +4,7 @@
 // every time; shared geometries, one draw per kind (InstancedMesh), no textures. Low power: the
 // sidewalks, the trees and the beach only.
 import * as THREE from 'three';
-import { TOWN, SHORE_Z } from './level-layout.js?v=0.15.13';
+import { TOWN, SHORE_Z } from './level-layout.js?v=0.15.14';
 
 const SIDE = .7;                                   // sidewalk width
 const sideMid = TOWN.road / 2 + SIDE / 2;          // its middle, from the road's middle
