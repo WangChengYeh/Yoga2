@@ -5,12 +5,21 @@
 import * as THREE from 'three';
 import { COACH_TOOLS, LEVEL_TOOLS, checkTool, describeTool } from './coach-tools.js?v=0.15.4';
 import { createPlayCoach } from './play-motion.js?v=0.15.4';
+import { createCheerMusic, CHEERS } from './cheer-music.js?v=0.15.4';
 import { createPlayWorld } from './play-world.js?v=0.15.4';
 
 const SKY = 0xcfe3ee;
 export const PLAY_TOOL = Object.freeze({ name: 'set_play_mode', description: '打開或關閉娛樂模式；只有打開時教練才會離開瑜伽墊走動。', inputSchema: { type: 'object', properties: { on: { type: 'boolean' } }, required: ['on'] } });
 export function setupPlayMode({ document, scene, coachStage, camera, controls, lights, lowPower = false, onChange = () => {}, onRuntime = () => {} }) {
   const coach = createPlayCoach();
+  // The baseball cheer dances have their own music (cheer-music.js), from her first step to her last.
+  const cheer = createCheerMusic(); let cheering = null;
+  function cheerFollows(dance) {
+    const id = dance && CHEERS[dance.style] ? dance.id : null;
+    if (id === cheering) return;
+    cheering = id;
+    if (id == null) cheer.stop(); else cheer.start(dance.style, dance.seconds, { from: dance.t });
+  }
   const world = createPlayWorld({ lowPower }); scene.add(world);
   const mat = coachStage.getObjectByName('Yoga2PracticeMat');
   const button = document.getElementById('play-mode');
@@ -44,7 +53,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, l
     on = Boolean(on);
     if (on === active) return on ? '已經在娛樂模式了，可以叫我走路、轉身、跳或跳舞。' : '';
     active = on;
-    coach.reset();
+    coach.reset(); cheerFollows(null);
     // The stage goes back to the mat first, so the mat keeps its place when it is attached back.
     coachStage.position.set(0, 0, 0); coachStage.rotation.y = 0; coachStage.updateMatrixWorld(true);
     if (mat) (on ? scene : coachStage).attach(mat); // the mat stays where it is while the coach walks
@@ -78,6 +87,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, l
   function update(dt) {
     if (!active) return null;
     const motion = coach.update(dt), s = coach.state;
+    cheerFollows(s.dance);
     coachStage.position.set(s.x, s.y, s.z); coachStage.rotation.y = s.heading;
     now.set(s.x, 0, s.z);
     const moved = now.clone().sub(last);
@@ -99,7 +109,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, l
       if (!step) return { ok: false, error: `看不懂的工具或參數：${name}` };
       return { ok: true, text: run([step]), arguments: step.arguments };
     },
-    get state() { return { active, ...coach.state, cameraDistance: camera.position.distanceTo(controls.target) }; },
+    get state() { return { active, ...coach.state, cheer: cheer.playing, cameraDistance: camera.position.distanceTo(controls.target) }; },
   };
   // The open map shown or hidden while playing; shown again, its sky comes back too.
   const setWorld = shown => { worldShown = Boolean(shown); world.visible = active && worldShown; if (active && worldShown) scene.background = new THREE.Color(SKY); };

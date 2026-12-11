@@ -135,3 +135,17 @@ test('town: no two levels in a row stand side by side; each next door is a real 
     from = spot;
   }
 });
+
+test('cheer music: each baseball cheer dance has music on its own beat, and none past its end', async () => {
+  const { cheerScore, CHEERS } = await import('../src/cheer-music.js');
+  for (const style of Object.keys(CHEERS)) {
+    const score = cheerScore(style, 8);
+    assert.ok(score.length > 10, `${style}: ${score.length} notes`);
+    assert.ok(score.every(n => n.at >= 0 && n.at < 8), `${style} stays inside the dance`);
+    assert.ok(score.some(n => n.kind !== 'brass' && n.kind !== 'tuba'), `${style} has a beat`);
+  }
+  assert.equal(cheerScore('happy', 8).length, 0);
+  assert.equal(cheerScore('homerun', 0).length, 0);
+  // 全壘打: a crash when she turns (40 % into the dance).
+  assert.ok(cheerScore('homerun', 10).some(n => n.kind === 'crash' && Math.abs(n.at - 4) < 1e-9));
+});
