@@ -3,7 +3,7 @@
 // board on the roof (read from the start view too), the state (done / open / closed) on the signs
 // and the ring on the street where she must stand to go in, and a building for the next chapter.
 import * as THREE from 'three';
-import { buildingFor } from './level-buildings.js?v=0.15.14';
+import { buildingFor } from './level-buildings.js?v=0.15.15';
 
 // The state shows on the signs and the ring; a closed level's building is grey.
 const COLOR = Object.freeze({ done: { sign: 0x3f8f5a }, open: { sign: 0xd8a23a }, closed: { sign: 0x8c8c8c } });

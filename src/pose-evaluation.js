@@ -1,5 +1,5 @@
-import { motionAt, ALL_LESSONS } from './course.js?v=0.15.14';
-import { observePose, feedbackWindow, feedbackKey, REQUIRED_POINTS } from './pose-rules.js?v=0.15.14';
+import { motionAt, ALL_LESSONS } from './course.js?v=0.15.15';
+import { observePose, feedbackWindow, feedbackKey, REQUIRED_POINTS } from './pose-rules.js?v=0.15.15';
 
 // Deterministic frontal image-plane comparison against the same course motion
 // parameters that drive Luna. No rendered avatar, AI model or world-depth claims.
