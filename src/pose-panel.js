@@ -106,6 +106,8 @@ export function setupPosePanel({ scheduler=null,onHintChange=()=>{},createSessio
     updatePolicy,
     start:()=>session.start(),
     stop:()=>session.stop(),
+    /** The last 在鏡頭 / 像教練 numbers shown (null without a person in view). */
+    get latestScores(){return latestScores;},
     get mediaStatus(){return {phase:session.phase,open:Boolean(session.stream)};},
     get memoryStatus(){const settings=session.stream?.getVideoTracks?.()[0]?.getSettings?.()||{};return {settings:preference.value,effective:effective(),processingFPSCap:Math.min(effective().camera,effective().analysis),fps:session.fpsDiagnostics,phase:session.phase,video:{width:video.videoWidth,height:video.videoHeight,negotiatedFPS:settings.frameRate??null,oneRGBAFrameBytesEstimate:video.videoWidth*video.videoHeight*4,decoderBuffersBytes:null},pipeline:session.diagnostics};},
     get aiContext(){return humanContext(latestObservation,{now:performance.now(),phase:session.phase,lesson:getFrame().lesson.id,videoWidth:video.videoWidth,videoHeight:video.videoHeight});},

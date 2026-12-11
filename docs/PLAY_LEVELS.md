@@ -1,6 +1,6 @@
-# 娛樂模式的關卡：一關一場表演、一堂課（規劃，還沒實作）
+# 娛樂模式的關卡：一關一場表演、一堂課
 
-更新日期：2026-12-11。這是執行前的規劃；實作後每一步把「狀態」那一欄改成做完的版本，和現況不符的段落直接改掉。
+更新日期：2026-12-11。第一段步驟 1 做好了（骨架）；其餘是規劃。每做完一步，把「狀態」那一欄改掉，和現況不符的段落直接改。
 
 ## 人要的
 
@@ -58,15 +58,20 @@
 原則照 [ARCHITECTURE.md](ARCHITECTURE.md)：全部在網頁裡，五個平台同一份；一個 renderer、一個教練。
 
 ```
-src/levels/<id>.js        一關一個檔（資料：哪個場地、哪場表演、教哪些動作）
+src/levels/<id>.js        一關一個檔（資料：哪個場地、哪場表演、教哪些動作）；這個資料夾只放關卡
 src/levels/chapters.js    章：每一章有哪幾關、照什麼順序（唯一要手動排順序的地方）
-src/levels/index.js       自動產生（scripts/build-levels-index.mjs），不手改
+src/levels/index.js       自動產生（scripts/build-levels-index.mjs，npm run levels；build 前也會跑），不手改
+src/levels/README.md      加一關的步驟
+src/level-layout.js       純函式：號碼、分章、關卡門的位置、哪一關開了
+src/level-progress.js     進度（存在裝置上）
+src/level-gates.js        地圖上的關卡門（3D）和點擊
+src/play-levels-state.js  一關的六個階段（純的 reducer）
 src/venues/<id>.js        一個場地一個檔（場景、瑜伽墊的位置）
 src/shows/<id>.js         一場表演一個檔（在某個場地裡的時間表：動作、鏡頭、字卡、口白）
 src/show-kit/             場地和表演共用的程式（材質、觀眾、貼地、姿勢的寫法）
 src/show-player.js        播一場：時間、鏡頭、字卡、聲音、跳過
 src/show-rig.js           把 Avatar demo 的姿勢寫法套到 Yoga2 的教練骨架
-src/play-levels.js        關卡的狀態機（上表的六個階段）、進度
+src/play-levels.js        每個階段要做的事：載入場地、表演、換課程、過關、回地圖
 src/play-world.js         現有的地圖 ＋ 這一章的關卡門
 public/shows/pool/        素材池：貼圖、模型，照內容的雜湊命名，各場共用、只存一份
 public/shows/<場地或表演id>/manifest.json   這一場用到池子裡的哪些檔、聲音、大小
@@ -122,6 +127,8 @@ export default {
 };
 ```
 
+步驟 1 的表演是「舞蹈表演」：`{ id, venue, dance, seconds }`，教練在場地中央跳一段現有的舞（`src/shows/athlete.js` 現在就是這種）；步驟 2 換成上面的合約。
+
 場地 `src/venues/<id>.js` 的合約：`async build({ THREE, assets, quality }) → { group, mat: { x, z, heading }, update(t), dispose() }`。場地自己就能當上課的背景；表演只是在場地裡加一段時間表。
 
 - **一個 renderer**：場景加進 Yoga2 的 `scene`，不開第二個 canvas。Avatar demo 的後製（`EffectComposer`、bloom、環境遮蔽）第一版不搬；`quality` 高的裝置之後再加。
@@ -175,7 +182,8 @@ export default {
 
 - 進度存在這台裝置：`localStorage yoga2.levels.v1` = `{ done: {關卡id: {at, inFrame, match}}, last }`。
 - 固定說法（`voice-intents.js`）：「下一關」「第 N 關」「進去」「跳過」「再一次」「回地圖」；AI 的工具（`coach-tools.js`）加 `go_level {number}`、`skip_show`、`back_to_map`，同一套檢查。
-- 關卡門也可以用點的。
+- 關卡門也可以用點的（`level-gates.js` 的 `hit`）；畫面上方的小面板也列出這一章的關卡，可以直接點。
+- 「逐關打開」是 `play-levels.js` 的 `ALL_OPEN`（`false`）。
 
 ## 授權
 
@@ -194,8 +202,8 @@ export default {
 
 | # | 做什麼 | 做完的樣子 | 狀態 |
 |---|---|---|---|
-| 0 | 這份規劃給 `ae` 審（[PLAN REVIEW REQUEST]） | 通過（≥ 7.0） | 還沒 |
-| 1 | 骨架，照 100 關的結構：`src/levels/`（一關 `stadium-1`、`chapters.js`、自動產生的 `index.js`、`new-level`）、`play-levels.js`、地圖上自動排的關卡門、在場地的墊子上課、過關和進度。場地先是空地、表演先用現有的舞代替 | 不用任何新素材就能從地圖走完一關；`levels.test.js`、狀態機的測試；用假資料測 100 關（產生、排門、分章、啟動時不載入場地） | 還沒 |
+| 0 | 這份規劃給 `ae` 審（[PLAN REVIEW REQUEST]） | 通過（≥ 7.0） | **沒做到**：Yoga2 沒有設定 `ae`（`ask ae` 回 `unknown agent`；這台 Mac 只有另一個專案的 CCB 設定） |
+| 1 | 骨架，照 100 關的結構：`src/levels/`（一關 `stadium-1`、`chapters.js`、自動產生的 `index.js`、`new-level`）、`play-levels.js`、地圖上自動排的關卡門、在場地的墊子上課、過關和進度。場地先是空地、表演先用現有的舞代替 | 不用任何新素材就能從地圖走完一關；`levels.test.js`、狀態機的測試；用假資料測 100 關（產生、排門、分章、啟動時不載入場地） | 做好（瀏覽器裡走完：點地圖上的門 → 表演 → 跳過 → 上課 → 過關 → 回地圖，重新載入後進度還在；`npm test` 501 個通過）；手機還沒走 |
 | 2 | 場地 `arena`、表演 `athlete`（直向）、`show-player.js`、`show-rig.js`、`pack-shows.mjs` 和素材池 | OnePlus 和 iPhone 13 上 30 fps、教練不破圖、頭腳都在畫面裡；大小的實際數字填回表裡 | 還沒 |
 | 3 | 這一關的語音和 AI 工具、結果畫面、四個 App 的自測加「走完第一關」 | 38 句語音測試不退步；自測通過 | 還沒 |
 | 4 | **人 review 這一關**：兩支手機上從地圖走到過關 | 人說可以；要改的改完再看一次 | 還沒 |

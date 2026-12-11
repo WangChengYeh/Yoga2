@@ -1,0 +1,21 @@
+# 關卡
+
+一關一個檔（這個資料夾），順序只寫在 `chapters.js`。設計見 [docs/PLAY_LEVELS.md](../../docs/PLAY_LEVELS.md)。
+
+## 加一關
+
+    npm run new-level beach-1 shore beach     # id、場地、表演（不表演就不寫）
+
+會產生 `src/levels/beach-1.js`、加到最後一章的最後面、重寫 `index.js`。再改檔裡的 `name` 和 `lessons`（`src/courses/lessons/` 的 id），然後 `npm test`。
+
+| 欄位 | 內容 |
+|---|---|
+| `id` | 英文小寫和 `-`，進度照它存，改了就是另一關 |
+| `name` | 地圖上和語音說的名稱 |
+| `venue` | `src/venues/<id>.js` |
+| `show` | `src/shows/<id>.js`，表演的 `venue` 要和關卡的相同；`null`：不表演，直接上課 |
+| `lessons` | 這一關教的動作 |
+
+關卡檔裡不寫號碼、不寫位置：號碼、地圖上的關卡門、做完哪一關才打開，都從 `chapters.js` 的順序算（`src/level-layout.js`）。一章一張地圖，最多 `GATES_PER_MAP` 關，超過就分成兩章。
+
+`index.js` 是產生的（`npm run levels`），不要手改；`npm test` 會檢查它和資料夾一致。
