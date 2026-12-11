@@ -185,7 +185,8 @@ export default {
 ### 進度和語音
 
 - 進度存在這台裝置：`localStorage yoga2.levels.v1` = `{ done: {關卡id: {at, inFrame, match}}, last }`。
-- 固定說法（`voice-intents.js`）：「下一關」「第 N 關」「進去」「跳過」「再一次」「回地圖」；AI 的工具（`coach-tools.js`）加 `go_level {number}`、`skip_show`、`back_to_map`，同一套檢查。
+- 固定說法（`coach-tools.js` 的 `parseLevelPhrase`，在 `voice-panel.js` 的娛樂模式那一段先接）：「第 N 關」「下一關」「進去」「回地圖」「再一次」。「再一次」只有在過關畫面是「這一關再做一次」；上課時照舊是「再做一次這個動作」。表演時不聽，所以沒有「跳過」的語音，用按鈕。
+- AI 的工具（`coach-tools.js`）：`go_level {number}`、`next_level`、`back_to_map`，同一套檢查；`window.__yoga2Tools` 也能呼叫。都交給 `play-levels.js` 的 `command()`，不適用時回 null，讓那句話照原本的意思走。
 - 關卡門也可以用點的（`level-gates.js` 的 `hit`）；畫面上方的小面板也列出這一章的關卡，可以直接點。
 - 「逐關打開」是 `play-levels.js` 的 `ALL_OPEN`（`false`）。
 
@@ -209,7 +210,7 @@ export default {
 | 0 | 這份規劃給 `ae` 審（[PLAN REVIEW REQUEST]） | 通過（≥ 7.0） | **沒做到**：Yoga2 沒有設定 `ae`（`ask ae` 回 `unknown agent`；這台 Mac 只有另一個專案的 CCB 設定） |
 | 1 | 骨架，照 100 關的結構：`src/levels/`（一關 `stadium-1`、`chapters.js`、自動產生的 `index.js`、`new-level`）、`play-levels.js`、地圖上自動排的關卡門、在場地的墊子上課、過關和進度。場地先是空地、表演先用現有的舞代替 | 不用任何新素材就能從地圖走完一關；`levels.test.js`、狀態機的測試；用假資料測 100 關（產生、排門、分章、啟動時不載入場地） | 做好（瀏覽器裡走完：點地圖上的門 → 表演 → 跳過 → 上課 → 過關 → 回地圖，重新載入後進度還在；`npm test` 501 個通過）；手機還沒走 |
 | 2 | 場地 `arena`、表演 `athlete`（直向）、`show-player.js`、`show-rig.js`、`pack-shows.mjs` 和素材池 | OnePlus 和 iPhone 13 上 30 fps、教練不破圖、頭腳都在畫面裡；大小的實際數字填回表裡 | 做好，**手機還沒量**：Mac 瀏覽器 60 fps、進場建場地約 3 秒、頭在畫面裡（見「直向」）、第一關素材 0.49 MB；表演後在運動場的墊子上上課。沒搬：體操服、慢動作特寫、後製、掃描的天空光 |
-| 3 | 這一關的語音和 AI 工具、結果畫面、四個 App 的自測加「走完第一關」 | 38 句語音測試不退步；自測通過 | 還沒 |
+| 3 | 這一關的語音和 AI 工具、結果畫面、四個 App 的自測加「走完第一關」 | 38 句語音測試不退步；自測通過 | 做好：語音在瀏覽器試過（第一關、第二關「沒有第 2 關」、回地圖、過關後的下一關／再一次、上課時的再一次仍是重做動作）；自測的檢查寫在網頁裡一份（`__yoga2Levels.selfTest()`），四個 App 各呼叫一次：Mac App（離線包）0 失敗、iPhone 模擬器 0 失敗；Android 和 Windows 要接手機／在 Windows 跑 |
 | 4 | **人 review 這一關**：兩支手機上從地圖走到過關 | 人說可以；要改的改完再看一次 | 還沒 |
 
 第一段做完可以先發一版（人說才發）。

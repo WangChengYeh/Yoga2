@@ -9,7 +9,7 @@ test('the tools are in MCP shape: name, description, JSON-schema input', () => {
     assert.match(tool.name, /^[a-z_]+$/); assert.ok(tool.description.length > 4);
     assert.equal(tool.inputSchema.type, 'object'); assert.ok(tool.inputSchema.properties);
   }
-  assert.deepEqual(COACH_TOOLS.map(t => t.name), ['walk', 'turn', 'face', 'jump', 'dance', 'camera', 'back_to_mat', 'stop', 'back_to_practice']);
+  assert.deepEqual(COACH_TOOLS.map(t => t.name), ['walk', 'turn', 'face', 'jump', 'dance', 'camera', 'back_to_mat', 'stop', 'back_to_practice', 'go_level', 'next_level', 'back_to_map']);
 });
 
 test('arguments are checked and clamped', () => {
@@ -58,4 +58,16 @@ test('what the coach says back names her own left and right', () => {
 test('the AI can end 娛樂模式: back_to_practice', () => {
   assert.deepEqual(short(parseToolLines('back_to_practice')), ['back_to_practice']);
   assert.match(toolMessages('好了我們回去練習')[0].content, /back_to_practice/);
+});
+
+test('the levels: fixed phrases and the AI lines for 第 N 關, 下一關, 回地圖, 再一次', async () => {
+  const { parseLevelPhrase, parseToolLines } = await import('../src/coach-tools.js');
+  const name = t => { const s = parseLevelPhrase(t); return s && [s.name, s.arguments.number ?? null]; };
+  assert.deepEqual(name('第二關'), ['go_level', 2]); assert.deepEqual(name('去第 3 关'), ['go_level', 3]); assert.deepEqual(name('玩第十二關吧'), ['go_level', 12]);
+  assert.deepEqual(name('下一關'), ['next_level', null]); assert.deepEqual(name('進去'), ['next_level', null]);
+  assert.deepEqual(name('回地圖'), ['back_to_map', null]); assert.deepEqual(name('回到关卡地图'), ['back_to_map', null]);
+  assert.deepEqual(name('再一次'), ['again_level', null]);
+  for (const other of ['往前走兩公尺', '跳舞', '第二個動作', '下一個動作', '暫停']) assert.equal(parseLevelPhrase(other), null, other);
+  assert.deepEqual(parseToolLines('go_level 2').map(s => [s.name, s.arguments]), [['go_level', { number: 2 }]]);
+  assert.deepEqual(parseToolLines('next_level; back_to_map').map(s => s.name), ['next_level', 'back_to_map']);
 });

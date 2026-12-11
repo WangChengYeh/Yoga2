@@ -28,7 +28,13 @@ export const COACH_TOOLS = Object.freeze([
   { name: 'back_to_mat', description: '教練走回瑜伽墊，面向鏡頭。', inputSchema: { type: 'object', properties: {} } },
   { name: 'stop', description: '教練停下來站好（取消還沒做完的動作）。', inputSchema: { type: 'object', properties: {} } },
   { name: 'back_to_practice', description: '離開娛樂模式，回到瑜伽練習。', inputSchema: { type: 'object', properties: {} } },
+  // The levels of 娛樂模式 (play-levels.js).
+  { name: 'go_level', description: '去第幾關（娛樂模式的關卡；要已經打開的關）。', inputSchema: { type: 'object', properties: { number: { type: 'integer', minimum: 1, maximum: 999 } }, required: ['number'] } },
+  { name: 'next_level', description: '去下一關（在地圖上：還沒過的第一關）。', inputSchema: { type: 'object', properties: {} } },
+  { name: 'back_to_map', description: '離開這一關，回到關卡地圖。', inputSchema: { type: 'object', properties: {} } },
 ]);
+// Tools the levels take (play-levels.js command()); the rest move the coach or the camera.
+export const LEVEL_TOOLS = Object.freeze(['go_level', 'next_level', 'back_to_map', 'again_level']);
 const TOOL = Object.fromEntries(COACH_TOOLS.map(t => [t.name, t]));
 const clampInt = (value, [min, max]) => { const n = Math.round(Number(value)); return Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : null; };
 
@@ -60,6 +66,10 @@ export function describeTool({ name, arguments: a }) {
     case 'back_to_mat': return '走回瑜伽墊';
     case 'stop': return '停下來';
     case 'back_to_practice': return '回到練習';
+    case 'go_level': return `去第 ${a.number} 關`;
+    case 'next_level': return '去下一關';
+    case 'back_to_map': return '回到關卡地圖';
+    case 'again_level': return '這一關再做一次';
     default: return name;
   }
 }
@@ -77,11 +87,12 @@ const LINE_HELP = [
   'back_to_mat：回到瑜伽墊',
   'back_to_practice：休息夠了、要回去練瑜伽（離開娛樂模式）',
   'stop：停下來',
+  'go_level 號碼：去第幾關；next_level：去下一關；back_to_map：回到關卡地圖',
 ];
 const TOOL_SHOTS = [
   ['往前走兩步', 'walk forward 120'], ['向左轉九十度', 'turn left 90'], ['走到東邊三公尺的地方', 'walk east 300'],
   ['轉一圈然後跳三下', 'turn right 360; jump 3'], ['跳一段舞給我看', 'dance happy 10'], ['回來墊子這邊', 'back_to_mat'], ['好了我們繼續上課吧', 'back_to_practice'], ['三振！', 'dance strikeout 8'], ['全壘打了', 'dance homerun 10'],
-  ['轉過來看著我', 'face south'], ['靠我近一點', 'camera closer'], ['鏡頭退後一些', 'camera farther'], ['你今天好嗎', '無'], ['手要舉多高', '無'],
+  ['轉過來看著我', 'face south'], ['靠我近一點', 'camera closer'], ['鏡頭退後一些', 'camera farther'], ['我想玩第二關', 'go_level 2'], ['帶我去下一關', 'next_level'], ['不玩這關了回地圖', 'back_to_map'], ['你今天好嗎', '無'], ['手要舉多高', '無'],
 ];
 export function toolMessages(text) {
   return [
@@ -104,11 +115,25 @@ export function parseToolLines(output) {
     else if (name === 'jump') step = checkTool('jump', { times: nums[0] ?? 1 });
     else if (name === 'dance') step = checkTool('dance', { style: DANCES.includes(word) ? word : 'happy', seconds: nums[0] ?? 10 });
     else if (name === 'camera') step = checkTool('camera', { action: word });
-    else if (name === 'back_to_mat' || name === 'stop' || name === 'back_to_practice') step = checkTool(name, {});
+    else if (name === 'back_to_mat' || name === 'stop' || name === 'back_to_practice' || name === 'next_level' || name === 'back_to_map') step = checkTool(name, {});
+    else if (name === 'go_level') step = checkTool('go_level', { number: nums[0] });
     if (step) steps.push(step);
     if (steps.length >= MAX_STEPS) break;
   }
   return steps;
+}
+
+// ---- the levels' fixed phrases: 「第二關」「下一關」「回地圖」「再一次」「進去」 → one step, or null ----
+// 「再一次」 is the level's only after a level is done (in the lesson it repeats the movement).
+export function parseLevelPhrase(raw) {
+  const said = String(raw || '').replace(/[\s，。！？!?、]/g, '').replace(/关/g, '關').replace(/图/g, '圖');
+  let m;
+  if ((m = said.match(new RegExp(`^(?:去|到|玩|進|进|開始|开始)?第(${NUM})關(?:吧|好了)?$`)))) { const n = chineseNumber(m[1]); return Number.isInteger(n) && n >= 1 ? checkTool('go_level', { number: n }) : null; }
+  if (/^(?:去|到|玩|進入|进入)?下一關(?:吧)?$/.test(said)) return checkTool('next_level', {});
+  if (/^(?:回|回到|回去|返回)(?:關卡)?地圖(?:吧)?$/.test(said)) return checkTool('back_to_map', {});
+  if (/^(?:這關|这关|這一關)?(?:再一次|再來一次|再来一次|重來|重来)$/.test(said)) return { name: 'again_level', arguments: {} };
+  if (/^(?:進去|进去|進入關卡|进入关卡|開始關卡|开始关卡)$/.test(said)) return checkTool('next_level', {});
+  return null;
 }
 
 // ---- fixed phrases (no AI needed): 「向左轉九十度」「往前走兩公尺」「跳三下」「跳舞」「回到墊子」 ----

@@ -3,7 +3,7 @@
 // The course pauses; the practice AI is unchanged. The same tools are on the page as
 // window.__yoga2Tools (list / call), in the MCP tool shape, for any AI that drives the page.
 import * as THREE from 'three';
-import { COACH_TOOLS, checkTool, describeTool } from './coach-tools.js?v=0.14.5';
+import { COACH_TOOLS, LEVEL_TOOLS, checkTool, describeTool } from './coach-tools.js?v=0.14.5';
 import { createPlayCoach } from './play-motion.js?v=0.14.5';
 import { createPlayWorld } from './play-world.js?v=0.14.5';
 
@@ -62,7 +62,11 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, l
     onChange(on);
     return on ? '進入娛樂模式。可以說「向左轉九十度」「往前走兩公尺」「跳三下」「跳舞」「回到瑜伽墊」。' : '離開娛樂模式，回到練習。';
   }
+  // The levels' tools (go_level, next_level, back_to_map) go to play-levels.js (setLevelTool).
+  let levelTool = null;
   function run(steps) {
+    const level = steps?.find(step => LEVEL_TOOLS.includes(step.name));
+    if (level) return levelTool ? levelTool(level) : null;
     if (!active || !steps?.length) return null;
     for (const step of steps) if (step.name === 'camera') moveCamera(step.arguments.action);
     coach.run(steps.filter(step => step.name !== 'camera'));
@@ -88,6 +92,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, l
     list: () => (active ? [PLAY_TOOL, ...COACH_TOOLS] : [PLAY_TOOL]).map(t => ({ ...t })),
     call(name, args = {}) {
       if (name === 'set_play_mode') return { ok: true, text: setMode(args?.on !== false) };
+      if (LEVEL_TOOLS.includes(name)) { const step = checkTool(name, args); const text = step && levelTool ? levelTool(step) : null; return text != null ? { ok: true, text } : { ok: false, error: `現在不能用 ${name}` }; }
       if (!active) return { ok: false, error: '請先打開娛樂模式（set_play_mode）。' };
       if (name === 'back_to_practice') return { ok: true, text: setMode(false) };
       const step = checkTool(name, args);
@@ -98,5 +103,5 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, l
   };
   // The open map shown or hidden while playing; shown again, its sky comes back too.
   const setWorld = shown => { worldShown = Boolean(shown); world.visible = active && worldShown; if (active && worldShown) scene.background = new THREE.Color(SKY); };
-  return { setMode, run, update, setWorld, world, active: () => active, api, get state() { return api.state; } };
+  return { setMode, run, update, setWorld, world, setLevelTool: fn => { levelTool = fn; }, active: () => active, api, get state() { return api.state; } };
 }
