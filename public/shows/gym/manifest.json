@@ -8,127 +8,232 @@
       "file": "pool/tex/rubber_tiles_diff.jpg",
       "bytes": 10654,
       "sha256": "98c231e2f99375656b6605e6b29002fec4326307433620a44e3bfcd7245ee739",
-      "source": "Poly Haven rubber_tiles (CC0), 512 px"
+      "source": "Poly Haven rubber_tiles (CC0), 512 px",
+      "small": {
+        "file": "pool/tex/rubber_tiles_diff.s.jpg",
+        "bytes": 3502,
+        "sha256": "8b467528e5199a7424c89310a8e8003b4e5d88ed59f582e6387e09642b042b40"
+      }
     },
     {
       "file": "pool/tex/rubber_tiles_nor.jpg",
       "bytes": 17178,
       "sha256": "ef93efb1022309441bd950663a2657a78c83484fe1da9ac10739efcd6b686740",
-      "source": "Poly Haven rubber_tiles (CC0), 512 px"
+      "source": "Poly Haven rubber_tiles (CC0), 512 px",
+      "small": {
+        "file": "pool/tex/rubber_tiles_nor.s.jpg",
+        "bytes": 5745,
+        "sha256": "3c888fc427903276bade0b8c698b7f15e583c8d52e536aa9d3c21eb1b6b458a4"
+      }
     },
     {
       "file": "pool/tex/rubber_tiles_arm.jpg",
       "bytes": 22920,
       "sha256": "1c2b1bb5ad38ff945ac0f10e1584eb1b15b0cc1579a05b1120d0edd0af1836c3",
-      "source": "Poly Haven rubber_tiles (CC0), 512 px"
+      "source": "Poly Haven rubber_tiles (CC0), 512 px",
+      "small": {
+        "file": "pool/tex/rubber_tiles_arm.s.jpg",
+        "bytes": 6546,
+        "sha256": "003ca30a8acb987a2df20569b180948c7ca037451b884a6f2f7c0be3f6beebb4"
+      }
     },
     {
       "file": "pool/tex/wood_floor_diff.jpg",
       "bytes": 37544,
       "sha256": "8e8583052d3e8d82be88f6c0bb4360eb192104e5d37b00ee86fbf4774fda909c",
-      "source": "Poly Haven wood_floor (CC0), 512 px"
+      "source": "Poly Haven wood_floor (CC0), 512 px",
+      "small": {
+        "file": "pool/tex/wood_floor_diff.s.jpg",
+        "bytes": 8847,
+        "sha256": "08a741364beb48d2bd4fca45bbeeeff7a4252faf67877c2353d984d5c3a0fc38"
+      }
     },
     {
       "file": "pool/tex/wood_floor_nor.jpg",
       "bytes": 6759,
       "sha256": "f250eb522cb8f43d386f9f7ed6dea22e08ed045bdc8a2afd16c127c14cefde0a",
-      "source": "Poly Haven wood_floor (CC0), 512 px"
+      "source": "Poly Haven wood_floor (CC0), 512 px",
+      "small": {
+        "file": "pool/tex/wood_floor_nor.s.jpg",
+        "bytes": 1965,
+        "sha256": "df1df66399eda67f1132c57aed61d5bda25a3e018a32960e5d58c5d4b97f99f3"
+      }
     },
     {
       "file": "pool/tex/wood_floor_arm.jpg",
       "bytes": 12434,
       "sha256": "54a504da79ddc19d16928b7570a4262af4c37d5aaceec9a4cbb279de4d8780fb",
-      "source": "Poly Haven wood_floor (CC0), 512 px"
+      "source": "Poly Haven wood_floor (CC0), 512 px",
+      "small": {
+        "file": "pool/tex/wood_floor_arm.s.jpg",
+        "bytes": 3837,
+        "sha256": "4c3fc878132f2005674935024a2b9be86b9bbeaabb7cbd362d46ef53304941af"
+      }
     },
     {
       "file": "pool/tex/factory_brick_diff.jpg",
       "bytes": 67951,
       "sha256": "6aba84993a6a7be7db97a07eb0b0ff2f56cae3583ec42429094ca05ae56e556f",
-      "source": "Poly Haven factory_brick (CC0), 512 px"
+      "source": "Poly Haven factory_brick (CC0), 512 px",
+      "small": {
+        "file": "pool/tex/factory_brick_diff.s.jpg",
+        "bytes": 17984,
+        "sha256": "94768460e1f1bb81aac686d5dfc4b444079ffe6ae5cbe355f142713912031d70"
+      }
     },
     {
       "file": "pool/tex/factory_brick_nor.jpg",
       "bytes": 57451,
       "sha256": "c2623b40d843b4d87c13d419d3172c56ae8b998c6da6a81c9846f4f7c82b7a3e",
-      "source": "Poly Haven factory_brick (CC0), 512 px"
+      "source": "Poly Haven factory_brick (CC0), 512 px",
+      "small": {
+        "file": "pool/tex/factory_brick_nor.s.jpg",
+        "bytes": 15650,
+        "sha256": "b4ce1fcfd2f1e0e85f5d7b378c800cff179a660890dd087f355fc6375e1682ab"
+      }
     },
     {
       "file": "pool/tex/factory_brick_arm.jpg",
       "bytes": 68284,
       "sha256": "4f1064b9a45f9602e63c5a641325b0f6aa3ae5cdb1c9e8b98a7c6c00d04bc175",
-      "source": "Poly Haven factory_brick (CC0), 512 px"
+      "source": "Poly Haven factory_brick (CC0), 512 px",
+      "small": {
+        "file": "pool/tex/factory_brick_arm.s.jpg",
+        "bytes": 17742,
+        "sha256": "3b0811fb40770e10f66a8226005c231c569493b1529928ba832856489e0f411d"
+      }
     },
     {
       "file": "pool/tex/white_plaster_02_diff.jpg",
       "bytes": 45711,
       "sha256": "a9f707b8abf841c920837993905352e9ca9a68a68fe688011dc34347d6f74cd4",
-      "source": "Poly Haven white_plaster_02 (CC0), 512 px"
+      "source": "Poly Haven white_plaster_02 (CC0), 512 px",
+      "small": {
+        "file": "pool/tex/white_plaster_02_diff.s.jpg",
+        "bytes": 8916,
+        "sha256": "fce86c36080196efdbe45f6713959b58ca405a8f1955b1bf6d8c64f83e301bc2"
+      }
     },
     {
       "file": "pool/tex/white_plaster_02_nor.jpg",
       "bytes": 24712,
       "sha256": "ce7bdf8b8bcc4a513519429518b84a8af597ad316c0ced3ef502e222752266b4",
-      "source": "Poly Haven white_plaster_02 (CC0), 512 px"
+      "source": "Poly Haven white_plaster_02 (CC0), 512 px",
+      "small": {
+        "file": "pool/tex/white_plaster_02_nor.s.jpg",
+        "bytes": 3809,
+        "sha256": "f7ecbeac53026e0e46ad42b83562c38220e8a11189004a62902f85902465026f"
+      }
     },
     {
       "file": "pool/tex/white_plaster_02_arm.jpg",
       "bytes": 37831,
       "sha256": "55aae839c97a74e2a6dbeae66e07aafefd34fe243101389036d64dab8c407eae",
-      "source": "Poly Haven white_plaster_02 (CC0), 512 px"
+      "source": "Poly Haven white_plaster_02 (CC0), 512 px",
+      "small": {
+        "file": "pool/tex/white_plaster_02_arm.s.jpg",
+        "bytes": 8502,
+        "sha256": "78b5b84b9f7565009c55adc0b214586a9e51b24b81d331ee4bf21e601f0c1aae"
+      }
     },
     {
       "file": "pool/tex/brushed_concrete_diff.jpg",
       "bytes": 48518,
       "sha256": "b1c09bf3cc97006739589953b0d3cb806b66db8359cd53cf91636651ec1cc943",
-      "source": "Poly Haven brushed_concrete (CC0), 512 px"
+      "source": "Poly Haven brushed_concrete (CC0), 512 px",
+      "small": {
+        "file": "pool/tex/brushed_concrete_diff.s.jpg",
+        "bytes": 10717,
+        "sha256": "3e36172a47361a2ed2389a69fa3b972a742b316ebbd350a36bb41cd15f296484"
+      }
     },
     {
       "file": "pool/tex/brushed_concrete_nor.jpg",
       "bytes": 32707,
       "sha256": "0839a6592cfe1d5972e701477cac3e8ad532d57e90032e18d8aa950770d407b1",
-      "source": "Poly Haven brushed_concrete (CC0), 512 px"
+      "source": "Poly Haven brushed_concrete (CC0), 512 px",
+      "small": {
+        "file": "pool/tex/brushed_concrete_nor.s.jpg",
+        "bytes": 5979,
+        "sha256": "39088dea3d3703cb2384e76388cf26c53c96e9973e7433439d67aca3567c442d"
+      }
     },
     {
       "file": "pool/tex/brushed_concrete_arm.jpg",
       "bytes": 26530,
       "sha256": "21d00f5e32ca95dcfa92df185a1d84bc6f54f5107c4dd491a87824a0edf0757f",
-      "source": "Poly Haven brushed_concrete (CC0), 512 px"
+      "source": "Poly Haven brushed_concrete (CC0), 512 px",
+      "small": {
+        "file": "pool/tex/brushed_concrete_arm.s.jpg",
+        "bytes": 6048,
+        "sha256": "cefbbb8a995c737c2558326fe8f3ca0f3faa26db7c66651646c5f7bbe6c07cf8"
+      }
     },
     {
       "file": "pool/tex/bark_brown_02_diff.jpg",
       "bytes": 82309,
       "sha256": "0459f3f80442358a71a3ba5566afa34f4a34134ddf788464ad31b87d7231342b",
-      "source": "Poly Haven bark_brown_02 (CC0), 512 px"
+      "source": "Poly Haven bark_brown_02 (CC0), 512 px",
+      "small": {
+        "file": "pool/tex/bark_brown_02_diff.s.jpg",
+        "bytes": 20572,
+        "sha256": "637cebee80d6cef101ea3aa5822c92cc979cdff49daad18dca43ab3a5e1b1959"
+      }
     },
     {
       "file": "pool/tex/bark_brown_02_nor.jpg",
       "bytes": 90845,
       "sha256": "9c592dbdab0a28c1aa4dfeb9525b1a5f9ea45a5c41af2d7f37518d8f4c06eeb4",
-      "source": "Poly Haven bark_brown_02 (CC0), 512 px"
+      "source": "Poly Haven bark_brown_02 (CC0), 512 px",
+      "small": {
+        "file": "pool/tex/bark_brown_02_nor.s.jpg",
+        "bytes": 21530,
+        "sha256": "b849358fe50a12f43825c9d833a51027de2492eaae245f50659bb42068fc8c66"
+      }
     },
     {
       "file": "pool/tex/bark_brown_02_arm.jpg",
       "bytes": 58661,
       "sha256": "843506a9e94c38329a35638b98270a05f1468e9465d1035012ac422b971fb519",
-      "source": "Poly Haven bark_brown_02 (CC0), 512 px"
+      "source": "Poly Haven bark_brown_02 (CC0), 512 px",
+      "small": {
+        "file": "pool/tex/bark_brown_02_arm.s.jpg",
+        "bytes": 15773,
+        "sha256": "794d97a7e4d0b718b8d594f24f054d8bdf6d309196fc3dad02bb30f71eff422e"
+      }
     },
     {
       "file": "pool/tex/red_brick_03_diff.jpg",
       "bytes": 65148,
       "sha256": "5158bd65cef72b1651be22db4897ea51ebf8f3f9bf529d467f78a900f707f3cc",
-      "source": "Poly Haven red_brick_03 (CC0), 512 px"
+      "source": "Poly Haven red_brick_03 (CC0), 512 px",
+      "small": {
+        "file": "pool/tex/red_brick_03_diff.s.jpg",
+        "bytes": 17228,
+        "sha256": "82996ef3f86f01d20e394e47a785f9053b219a8e7cff31d6b8f276709020c2ec"
+      }
     },
     {
       "file": "pool/tex/red_brick_03_nor.jpg",
       "bytes": 53695,
       "sha256": "be7b2ee89c1da2bf85c1763cdbe64eca4b56e705a13acb125a99a7ba31b6e4b9",
-      "source": "Poly Haven red_brick_03 (CC0), 512 px"
+      "source": "Poly Haven red_brick_03 (CC0), 512 px",
+      "small": {
+        "file": "pool/tex/red_brick_03_nor.s.jpg",
+        "bytes": 13833,
+        "sha256": "5153e164a7408a6f3fb32b508a44117e81b995312350b478b5680bd390768526"
+      }
     },
     {
       "file": "pool/tex/red_brick_03_arm.jpg",
       "bytes": 40402,
       "sha256": "bbcbe8be6b39ff8e51d3b1e39fa2f869c1f3690310a4cd669a3c0ff29a16f3e1",
-      "source": "Poly Haven red_brick_03 (CC0), 512 px"
+      "source": "Poly Haven red_brick_03 (CC0), 512 px",
+      "small": {
+        "file": "pool/tex/red_brick_03_arm.s.jpg",
+        "bytes": 12817,
+        "sha256": "7682ae3630ccdd119a47b404fae031cdb012cb0e0e55f2491167dd0be77712b8"
+      }
     },
     {
       "file": "pool/model/hanging_industrial_lamp/hanging_industrial_lamp.bin",
@@ -146,31 +251,56 @@
       "file": "pool/model/hanging_industrial_lamp/textures/hanging_industrial_lamp_arm_1k.jpg",
       "bytes": 61755,
       "sha256": "766d6b673a9f07135978dce30284e021c2e7a3715b7983cbee8e91ff704641a4",
-      "source": "Poly Haven hanging_industrial_lamp (CC0), 512 px"
+      "source": "Poly Haven hanging_industrial_lamp (CC0), 512 px",
+      "small": {
+        "file": "pool/model/hanging_industrial_lamp/textures/hanging_industrial_lamp_arm_1k.s.jpg",
+        "bytes": 19208,
+        "sha256": "5b2d83bdb6aeb6a67a0a1c0827d644b7ce8f6380ec174be50efbaa9dc4fd929d"
+      }
     },
     {
       "file": "pool/model/hanging_industrial_lamp/textures/hanging_industrial_lamp_diff_1k.jpg",
       "bytes": 47421,
       "sha256": "54347ad799d0511c49eff756a3e1f6888dc18bf0fe4021ac1111640a6af75acd",
-      "source": "Poly Haven hanging_industrial_lamp (CC0), 512 px"
+      "source": "Poly Haven hanging_industrial_lamp (CC0), 512 px",
+      "small": {
+        "file": "pool/model/hanging_industrial_lamp/textures/hanging_industrial_lamp_diff_1k.s.jpg",
+        "bytes": 14377,
+        "sha256": "70e00f709e3b36dde10290ac1a7dd4bbd7c77bf9678d55a35ba99886e819d2c0"
+      }
     },
     {
       "file": "pool/model/hanging_industrial_lamp/textures/hanging_industrial_lamp_emissive_1k.jpg",
       "bytes": 7639,
       "sha256": "be96048b7f980f25f9a6c53956fd84cb568912c913c787b18fd88203e063f03f",
-      "source": "Poly Haven hanging_industrial_lamp (CC0), 512 px"
+      "source": "Poly Haven hanging_industrial_lamp (CC0), 512 px",
+      "small": {
+        "file": "pool/model/hanging_industrial_lamp/textures/hanging_industrial_lamp_emissive_1k.s.jpg",
+        "bytes": 3076,
+        "sha256": "8cf785095b8f18827224b009515fec81ffd7c5f0b048d1c3dca4fae0c52092fa"
+      }
     },
     {
       "file": "pool/model/hanging_industrial_lamp/textures/hanging_industrial_lamp_glass_nor_gl_1k.jpg",
       "bytes": 19716,
       "sha256": "2ebec586caaa75d62d729e8eba2afdaa2c1d92e6475248e246c36a52a972d82b",
-      "source": "Poly Haven hanging_industrial_lamp (CC0), 512 px"
+      "source": "Poly Haven hanging_industrial_lamp (CC0), 512 px",
+      "small": {
+        "file": "pool/model/hanging_industrial_lamp/textures/hanging_industrial_lamp_glass_nor_gl_1k.s.jpg",
+        "bytes": 5823,
+        "sha256": "1ae00d37e1a9105165926c3bd877e11758ebce842cc2d9c8029e5ab039b20569"
+      }
     },
     {
       "file": "pool/model/hanging_industrial_lamp/textures/hanging_industrial_lamp_nor_gl_1k.jpg",
       "bytes": 46586,
       "sha256": "348a155725fc9ef346fb5891a9be319e99edb1037c37d093eb69ad53748ba0c1",
-      "source": "Poly Haven hanging_industrial_lamp (CC0), 512 px"
+      "source": "Poly Haven hanging_industrial_lamp (CC0), 512 px",
+      "small": {
+        "file": "pool/model/hanging_industrial_lamp/textures/hanging_industrial_lamp_nor_gl_1k.s.jpg",
+        "bytes": 13700,
+        "sha256": "f34c9ea89f449eb32062cb0eb7984d349d5dd35c8f6eacb27fba629a7702f450"
+      }
     },
     {
       "file": "pool/model/ceiling_fan/ceiling_fan.bin",
@@ -188,31 +318,56 @@
       "file": "pool/model/ceiling_fan/textures/ceiling_fan_arm_1k.jpg",
       "bytes": 50743,
       "sha256": "87e89cab772cb3910decfe18e5408599244cd32564a909c5e6ed68b50af8fc2e",
-      "source": "Poly Haven ceiling_fan (CC0), 512 px"
+      "source": "Poly Haven ceiling_fan (CC0), 512 px",
+      "small": {
+        "file": "pool/model/ceiling_fan/textures/ceiling_fan_arm_1k.s.jpg",
+        "bytes": 17599,
+        "sha256": "79da415abb04e69df19df6b946ec0ea7ace7708fa7b142a8cdae9182df02b3ed"
+      }
     },
     {
       "file": "pool/model/ceiling_fan/textures/ceiling_fan_diff_1k.jpg",
       "bytes": 31886,
       "sha256": "69adb10b49a79f0d3b6a923f990534d896be421f42fe6a620092c5848ad4cbbe",
-      "source": "Poly Haven ceiling_fan (CC0), 512 px"
+      "source": "Poly Haven ceiling_fan (CC0), 512 px",
+      "small": {
+        "file": "pool/model/ceiling_fan/textures/ceiling_fan_diff_1k.s.jpg",
+        "bytes": 11328,
+        "sha256": "2d873226b681897607b2e3023fee5bb6e172e47fd1934d1442415691b9b25018"
+      }
     },
     {
       "file": "pool/model/ceiling_fan/textures/ceiling_fan_emissive_1k.jpg",
       "bytes": 7336,
       "sha256": "231b12708a95116cc42c947ceafada48fdf92e2906f1f9d8e921ebca38c698dd",
-      "source": "Poly Haven ceiling_fan (CC0), 512 px"
+      "source": "Poly Haven ceiling_fan (CC0), 512 px",
+      "small": {
+        "file": "pool/model/ceiling_fan/textures/ceiling_fan_emissive_1k.s.jpg",
+        "bytes": 2657,
+        "sha256": "b20dd6856b679f12993408b469f8e42e01b63abac8bdbdfc2a8306c3690973c8"
+      }
     },
     {
       "file": "pool/model/ceiling_fan/textures/ceiling_fan_nor_gl_1k.jpg",
       "bytes": 35134,
       "sha256": "749fe62b7dca45b35fa2b9dc36130880870bb20c0dd44a390d2511822e553d70",
-      "source": "Poly Haven ceiling_fan (CC0), 512 px"
+      "source": "Poly Haven ceiling_fan (CC0), 512 px",
+      "small": {
+        "file": "pool/model/ceiling_fan/textures/ceiling_fan_nor_gl_1k.s.jpg",
+        "bytes": 11914,
+        "sha256": "4ef96864f8e94a69d396b46cf0f2d9c11917ddd3f41b500533473aa244249aad"
+      }
     },
     {
       "file": "pool/model/ceiling_fan/textures/ceiling_fan_spec_1k.jpg",
       "bytes": 6432,
       "sha256": "8295b2d026d4129f3c18ff0c852cff54a044f4af451ef76c5aefa014413fdc90",
-      "source": "Poly Haven ceiling_fan (CC0), 512 px"
+      "source": "Poly Haven ceiling_fan (CC0), 512 px",
+      "small": {
+        "file": "pool/model/ceiling_fan/textures/ceiling_fan_spec_1k.s.jpg",
+        "bytes": 2330,
+        "sha256": "a8a10c2bc5bce86f2d0e0e5a0d5cb93717d1893bda483a849fc22893144f3d14"
+      }
     },
     {
       "file": "pool/model/metal_trash_can/metal_trash_can.bin",
@@ -230,37 +385,67 @@
       "file": "pool/model/metal_trash_can/textures/metal_trash_can_arm_1k.jpg",
       "bytes": 47210,
       "sha256": "eba6add2d4b87c1110cbfd227ddf9230c7ad2c5d5321478a5321488e740b7125",
-      "source": "Poly Haven metal_trash_can (CC0), 512 px"
+      "source": "Poly Haven metal_trash_can (CC0), 512 px",
+      "small": {
+        "file": "pool/model/metal_trash_can/textures/metal_trash_can_arm_1k.s.jpg",
+        "bytes": 13976,
+        "sha256": "50af3de9cafcdc64086c5157202dbd5bcd6c3313835fe2bdb77d2c9972b417aa"
+      }
     },
     {
       "file": "pool/model/metal_trash_can/textures/metal_trash_can_diff_1k.jpg",
       "bytes": 39987,
       "sha256": "40d518a976ff78842ea1f3ea101a8b11a348423919aad62ac66a3df66a650d13",
-      "source": "Poly Haven metal_trash_can (CC0), 512 px"
+      "source": "Poly Haven metal_trash_can (CC0), 512 px",
+      "small": {
+        "file": "pool/model/metal_trash_can/textures/metal_trash_can_diff_1k.s.jpg",
+        "bytes": 12246,
+        "sha256": "ed495d03a79f8fe19b526b185cb7140d5936b37d412d57ae693d3f898cd79c42"
+      }
     },
     {
       "file": "pool/model/metal_trash_can/textures/metal_trash_can_nor_gl_1k.jpg",
       "bytes": 64317,
       "sha256": "92787a9e6f59ecccc25af9c549392e7bfa92da80ff12224e1b746fec75dbed26",
-      "source": "Poly Haven metal_trash_can (CC0), 512 px"
+      "source": "Poly Haven metal_trash_can (CC0), 512 px",
+      "small": {
+        "file": "pool/model/metal_trash_can/textures/metal_trash_can_nor_gl_1k.s.jpg",
+        "bytes": 19173,
+        "sha256": "e973119fe6c4072d1fa96fb5f8cb2f55d42f5650395f010132bdfc4ab141605a"
+      }
     },
     {
       "file": "pool/model/metal_trash_can/textures/metal_trash_can_rust_arm_1k.jpg",
       "bytes": 40979,
       "sha256": "26ee0dbf8a70c62be37b1b3350977af74dafd909e010eff3f80c7c650486bfde",
-      "source": "Poly Haven metal_trash_can (CC0), 512 px"
+      "source": "Poly Haven metal_trash_can (CC0), 512 px",
+      "small": {
+        "file": "pool/model/metal_trash_can/textures/metal_trash_can_rust_arm_1k.s.jpg",
+        "bytes": 12340,
+        "sha256": "f42d0b09697c652bf899957daae40f5fd197204f2a97c101e2dca5ae1bd44422"
+      }
     },
     {
       "file": "pool/model/metal_trash_can/textures/metal_trash_can_rust_diff_1k.jpg",
       "bytes": 62202,
       "sha256": "b7b0e776d7ef1164009bbf3ad384765799106f777ed18ddbe8097c549cc38a86",
-      "source": "Poly Haven metal_trash_can (CC0), 512 px"
+      "source": "Poly Haven metal_trash_can (CC0), 512 px",
+      "small": {
+        "file": "pool/model/metal_trash_can/textures/metal_trash_can_rust_diff_1k.s.jpg",
+        "bytes": 18249,
+        "sha256": "3754e979f872ba6f7b7efbe815c8702c6e1fabff80f4bceea8b46c429712feab"
+      }
     },
     {
       "file": "pool/model/metal_trash_can/textures/metal_trash_can_rust_nor_gl_1k.jpg",
       "bytes": 79162,
       "sha256": "3a0071095cb037e9c44c41f2f3119e2d8e15e771d3370e6ee15c2742e50e813e",
-      "source": "Poly Haven metal_trash_can (CC0), 512 px"
+      "source": "Poly Haven metal_trash_can (CC0), 512 px",
+      "small": {
+        "file": "pool/model/metal_trash_can/textures/metal_trash_can_rust_nor_gl_1k.s.jpg",
+        "bytes": 21506,
+        "sha256": "62c479c5c23b8a4cc47c7476724ed477eade83df4b6591230a95f74a9d76ed57"
+      }
     },
     {
       "file": "pool/model/potted_plant_01/potted_plant_01.bin",
@@ -278,37 +463,67 @@
       "file": "pool/model/potted_plant_01/textures/potted_plant_01_leaves_diff_1k.jpg",
       "bytes": 38221,
       "sha256": "b9bc6a8dd4560c63d8696b77466d98ba34b0bf1819cb72cf67d35f754f3aa7ce",
-      "source": "Poly Haven potted_plant_01 (CC0), 512 px"
+      "source": "Poly Haven potted_plant_01 (CC0), 512 px",
+      "small": {
+        "file": "pool/model/potted_plant_01/textures/potted_plant_01_leaves_diff_1k.s.jpg",
+        "bytes": 13833,
+        "sha256": "f1988615c910d6e494030d6a3379dac00f2a48e977b6da30b57b60be693fd396"
+      }
     },
     {
       "file": "pool/model/potted_plant_01/textures/potted_plant_01_leaves_nor_gl_1k.jpg",
       "bytes": 46166,
       "sha256": "a6e729e171bd5724b96f9619e63ac1c125f4744257a88299937bba674b0da5fc",
-      "source": "Poly Haven potted_plant_01 (CC0), 512 px"
+      "source": "Poly Haven potted_plant_01 (CC0), 512 px",
+      "small": {
+        "file": "pool/model/potted_plant_01/textures/potted_plant_01_leaves_nor_gl_1k.s.jpg",
+        "bytes": 14222,
+        "sha256": "42287b02575d329db894231e299354f02baf45e378a6d4b46aff4fb11f23a0ad"
+      }
     },
     {
       "file": "pool/model/potted_plant_01/textures/potted_plant_01_leaves_rough_1k.jpg",
       "bytes": 26696,
       "sha256": "70fcf77632a285b961ab59303143dc451aab29531c6c9a602fdf4e7c313e10b9",
-      "source": "Poly Haven potted_plant_01 (CC0), 512 px"
+      "source": "Poly Haven potted_plant_01 (CC0), 512 px",
+      "small": {
+        "file": "pool/model/potted_plant_01/textures/potted_plant_01_leaves_rough_1k.s.jpg",
+        "bytes": 8230,
+        "sha256": "5ddadfe3b0c76011fd438226f0939bac8ae2c6582732096d6088734f26696ffc"
+      }
     },
     {
       "file": "pool/model/potted_plant_01/textures/potted_plant_01_pot_diff_1k.jpg",
       "bytes": 49942,
       "sha256": "31c3683b1820299e1a5b8d7d8631a21d41c79cc857c11eb616fa321557875b78",
-      "source": "Poly Haven potted_plant_01 (CC0), 512 px"
+      "source": "Poly Haven potted_plant_01 (CC0), 512 px",
+      "small": {
+        "file": "pool/model/potted_plant_01/textures/potted_plant_01_pot_diff_1k.s.jpg",
+        "bytes": 13815,
+        "sha256": "941d383d0f101521d7358213002be167081f778fa14d51ea6dde2882e8041440"
+      }
     },
     {
       "file": "pool/model/potted_plant_01/textures/potted_plant_01_pot_nor_gl_1k.jpg",
       "bytes": 42509,
       "sha256": "f407c6a6388bec3ec86a332e501bb7a7ab95112722cabd65cd18f3d9e1ba9610",
-      "source": "Poly Haven potted_plant_01 (CC0), 512 px"
+      "source": "Poly Haven potted_plant_01 (CC0), 512 px",
+      "small": {
+        "file": "pool/model/potted_plant_01/textures/potted_plant_01_pot_nor_gl_1k.s.jpg",
+        "bytes": 11076,
+        "sha256": "3b2fe069335856d29d296f79bacc66099cc1bc9e42b7405c29fdac495feec5cf"
+      }
     },
     {
       "file": "pool/model/potted_plant_01/textures/potted_plant_01_pot_rough_1k.jpg",
       "bytes": 44648,
       "sha256": "d1bacf7dff0a59a314b52fc65ff2d8365168b28d7b1e437b6968007dbb7845ce",
-      "source": "Poly Haven potted_plant_01 (CC0), 512 px"
+      "source": "Poly Haven potted_plant_01 (CC0), 512 px",
+      "small": {
+        "file": "pool/model/potted_plant_01/textures/potted_plant_01_pot_rough_1k.s.jpg",
+        "bytes": 12374,
+        "sha256": "9481d880b859f1629a001d256930291e5bc816a289b92ae5bd5f5b5e9de6d93f"
+      }
     },
     {
       "file": "pool/model/potted_plant_02/potted_plant_02.bin",
@@ -326,37 +541,67 @@
       "file": "pool/model/potted_plant_02/textures/potted_plant_02_leaves_diff_1k.jpg",
       "bytes": 47557,
       "sha256": "464f6a4f790283136a261abd15be799fb2389f452a361f6f6200af417857269b",
-      "source": "Poly Haven potted_plant_02 (CC0), 512 px"
+      "source": "Poly Haven potted_plant_02 (CC0), 512 px",
+      "small": {
+        "file": "pool/model/potted_plant_02/textures/potted_plant_02_leaves_diff_1k.s.jpg",
+        "bytes": 16116,
+        "sha256": "90aa63467af4bdce0d2f86069e82811252a67c1ea6066c430a5d792ead13a553"
+      }
     },
     {
       "file": "pool/model/potted_plant_02/textures/potted_plant_02_leaves_nor_gl_1k.jpg",
       "bytes": 37589,
       "sha256": "8c723fed967b69fea77da7c1da4494423ff67c3642896f0ac8d0ec15cf686fcf",
-      "source": "Poly Haven potted_plant_02 (CC0), 512 px"
+      "source": "Poly Haven potted_plant_02 (CC0), 512 px",
+      "small": {
+        "file": "pool/model/potted_plant_02/textures/potted_plant_02_leaves_nor_gl_1k.s.jpg",
+        "bytes": 12591,
+        "sha256": "d07da27c9c094da96b2c153cfbd19d1c6a7837ad493803e481bf4a64b10224cf"
+      }
     },
     {
       "file": "pool/model/potted_plant_02/textures/potted_plant_02_leaves_rough_1k.jpg",
       "bytes": 21318,
       "sha256": "d3443b519a8d9f9bee8877ee1362324c5388c67da2c26ccea5feb94c657e3af7",
-      "source": "Poly Haven potted_plant_02 (CC0), 512 px"
+      "source": "Poly Haven potted_plant_02 (CC0), 512 px",
+      "small": {
+        "file": "pool/model/potted_plant_02/textures/potted_plant_02_leaves_rough_1k.s.jpg",
+        "bytes": 6222,
+        "sha256": "39cb7825f796194478ad9c3896c38f44e078d158f2a74022d0685c461af64664"
+      }
     },
     {
       "file": "pool/model/potted_plant_02/textures/potted_plant_02_pot_diff_1k.jpg",
       "bytes": 37067,
       "sha256": "2cfd2bdcbda03cafe5e246095d36ec56d5a05e6a3099415a1cd963a604c42adf",
-      "source": "Poly Haven potted_plant_02 (CC0), 512 px"
+      "source": "Poly Haven potted_plant_02 (CC0), 512 px",
+      "small": {
+        "file": "pool/model/potted_plant_02/textures/potted_plant_02_pot_diff_1k.s.jpg",
+        "bytes": 10421,
+        "sha256": "edc32d1d5c8974ff98e5717e9d2a07a37744d4e18955b43397e5fb9ee80bb096"
+      }
     },
     {
       "file": "pool/model/potted_plant_02/textures/potted_plant_02_pot_nor_gl_1k.jpg",
       "bytes": 21915,
       "sha256": "e75c139c97a976b402bc7a32f3bbf7bac78dea15a75d625e47873b496f1f815e",
-      "source": "Poly Haven potted_plant_02 (CC0), 512 px"
+      "source": "Poly Haven potted_plant_02 (CC0), 512 px",
+      "small": {
+        "file": "pool/model/potted_plant_02/textures/potted_plant_02_pot_nor_gl_1k.s.jpg",
+        "bytes": 5839,
+        "sha256": "2f7290746c89a963c17f19c692bf5febc8d4c15aefc12a36b42eae2836b8ed2b"
+      }
     },
     {
       "file": "pool/model/potted_plant_02/textures/potted_plant_02_pot_rough_1k.jpg",
       "bytes": 30121,
       "sha256": "fe85630dbb4151d42f18096cb75d8dd9dfb7c3f172d06aa4e34d4533cd99ea67",
-      "source": "Poly Haven potted_plant_02 (CC0), 512 px"
+      "source": "Poly Haven potted_plant_02 (CC0), 512 px",
+      "small": {
+        "file": "pool/model/potted_plant_02/textures/potted_plant_02_pot_rough_1k.s.jpg",
+        "bytes": 8915,
+        "sha256": "5d51798a9c2775f8e9f9d0930e1b99d1b73c6092100a1b9f07120a30df9e3145"
+      }
     },
     {
       "file": "pool/model/potted_plant_04/potted_plant_04.bin",
@@ -374,19 +619,34 @@
       "file": "pool/model/potted_plant_04/textures/potted_plant_04_arm_1k.jpg",
       "bytes": 35848,
       "sha256": "4acd9ff208cf776a8257c6d40e79b50eaee9abc20698ecdd6acf055011cf0156",
-      "source": "Poly Haven potted_plant_04 (CC0), 512 px"
+      "source": "Poly Haven potted_plant_04 (CC0), 512 px",
+      "small": {
+        "file": "pool/model/potted_plant_04/textures/potted_plant_04_arm_1k.s.jpg",
+        "bytes": 11529,
+        "sha256": "74191cbc7eb041f0e0f25943efbd3edd72c34854f8a01d3d5583f8f2aa40caaa"
+      }
     },
     {
       "file": "pool/model/potted_plant_04/textures/potted_plant_04_diff_1k.jpg",
       "bytes": 50759,
       "sha256": "15cc7568129ddceb00d8d1c49e5beb02463d42e48758f38f2d4dbb7974553c77",
-      "source": "Poly Haven potted_plant_04 (CC0), 512 px"
+      "source": "Poly Haven potted_plant_04 (CC0), 512 px",
+      "small": {
+        "file": "pool/model/potted_plant_04/textures/potted_plant_04_diff_1k.s.jpg",
+        "bytes": 15208,
+        "sha256": "baa7311c7c9f01e178c98b0af83a8215d3536ef2257cc94755b5e3767a72c15f"
+      }
     },
     {
       "file": "pool/model/potted_plant_04/textures/potted_plant_04_nor_gl_1k.jpg",
       "bytes": 65529,
       "sha256": "89f7df741a8b6b124053efc87bd6196ffeb50fb84197bc0e3e902911f347f771",
-      "source": "Poly Haven potted_plant_04 (CC0), 512 px"
+      "source": "Poly Haven potted_plant_04 (CC0), 512 px",
+      "small": {
+        "file": "pool/model/potted_plant_04/textures/potted_plant_04_nor_gl_1k.s.jpg",
+        "bytes": 17179,
+        "sha256": "55a7727274434f78614bb8966ab202c678ba5b53164a62e6a480dbf2279b3880"
+      }
     },
     {
       "file": "pool/model/calathea_orbifolia_01/calathea_orbifolia_01.bin",
@@ -404,19 +664,34 @@
       "file": "pool/model/calathea_orbifolia_01/textures/calathea_orbifolia_01_arm_1k.jpg",
       "bytes": 27758,
       "sha256": "73d078cae502d4518b7039fcb21957da836a75f02a428959805e4c595dee2ce3",
-      "source": "Poly Haven calathea_orbifolia_01 (CC0), 512 px"
+      "source": "Poly Haven calathea_orbifolia_01 (CC0), 512 px",
+      "small": {
+        "file": "pool/model/calathea_orbifolia_01/textures/calathea_orbifolia_01_arm_1k.s.jpg",
+        "bytes": 8858,
+        "sha256": "74ca50caeb5e962ae146ca27d101d0f6b3e0e8f404d59466f2d727cb39d18d34"
+      }
     },
     {
       "file": "pool/model/calathea_orbifolia_01/textures/calathea_orbifolia_01_diff_1k.jpg",
       "bytes": 34850,
       "sha256": "0d625f076fcd51b9c63ccf1e1eedcd57c28bad25cce867c64fa72d5a1b48b98d",
-      "source": "Poly Haven calathea_orbifolia_01 (CC0), 512 px"
+      "source": "Poly Haven calathea_orbifolia_01 (CC0), 512 px",
+      "small": {
+        "file": "pool/model/calathea_orbifolia_01/textures/calathea_orbifolia_01_diff_1k.s.jpg",
+        "bytes": 11394,
+        "sha256": "d0dc571a1860316389d33539887bb038d6afe35cce6e4c3215d64b8da0965b1f"
+      }
     },
     {
       "file": "pool/model/calathea_orbifolia_01/textures/calathea_orbifolia_01_nor_gl_1k.jpg",
       "bytes": 38085,
       "sha256": "9c48db7e099634378863ee428586b7a66b835eb19652ab72c15d10f20a7e3d32",
-      "source": "Poly Haven calathea_orbifolia_01 (CC0), 512 px"
+      "source": "Poly Haven calathea_orbifolia_01 (CC0), 512 px",
+      "small": {
+        "file": "pool/model/calathea_orbifolia_01/textures/calathea_orbifolia_01_nor_gl_1k.s.jpg",
+        "bytes": 11592,
+        "sha256": "9774bd920aff747c37357bc2cf7cdaeee1a1e0e97bd51229a6d15549b9f0a247"
+      }
     },
     {
       "file": "pool/model/boombox/boombox.bin",
@@ -434,55 +709,100 @@
       "file": "pool/model/boombox/textures/boombox_arm_1k.jpg",
       "bytes": 49384,
       "sha256": "bf3b3558c703bbab2b64d02d70046b74950f9a528604453d990b9b56fc5ab81a",
-      "source": "Poly Haven boombox (CC0), 512 px"
+      "source": "Poly Haven boombox (CC0), 512 px",
+      "small": {
+        "file": "pool/model/boombox/textures/boombox_arm_1k.s.jpg",
+        "bytes": 16635,
+        "sha256": "4a907431b5688e6e2dc54c3f8b76298f4d783fe19faa9129928e75697bc7346f"
+      }
     },
     {
       "file": "pool/model/boombox/textures/boombox_diff_1k.jpg",
       "bytes": 43270,
       "sha256": "268d98b23dd2c1b276b0544bbd20a96188fa51f19e062c3c8c151c36e3b48ed0",
-      "source": "Poly Haven boombox (CC0), 512 px"
+      "source": "Poly Haven boombox (CC0), 512 px",
+      "small": {
+        "file": "pool/model/boombox/textures/boombox_diff_1k.s.jpg",
+        "bytes": 13582,
+        "sha256": "9ecba9ca51473f7d005493b23962ba67dc52fe096715ae63f1c470f11ae19d33"
+      }
     },
     {
       "file": "pool/model/boombox/textures/boombox_nor_gl_1k.jpg",
       "bytes": 28162,
       "sha256": "2ca51823437f9196640b41fc0f9e967ea28b84aba26429a693fd2ff43b5bf5f8",
-      "source": "Poly Haven boombox (CC0), 512 px"
+      "source": "Poly Haven boombox (CC0), 512 px",
+      "small": {
+        "file": "pool/model/boombox/textures/boombox_nor_gl_1k.s.jpg",
+        "bytes": 7692,
+        "sha256": "759fe0d4b10e7e13e4741ca7225adeab7631d4075dc7be371b2836a6be5e0a70"
+      }
     },
     {
       "file": "pool/model/boombox/textures/boombox_speakers_arm_1k.jpg",
       "bytes": 59123,
       "sha256": "4564a5ffccc2c58eb61a5448ad1c511cf22cb3e97a38c2041df7dd8371e0a911",
-      "source": "Poly Haven boombox (CC0), 512 px"
+      "source": "Poly Haven boombox (CC0), 512 px",
+      "small": {
+        "file": "pool/model/boombox/textures/boombox_speakers_arm_1k.s.jpg",
+        "bytes": 13953,
+        "sha256": "f277fa3630b5535e02b9b5fc462dee542823feaf14997054dce601fb734cb3d2"
+      }
     },
     {
       "file": "pool/model/boombox/textures/boombox_speakers_diff_1k.jpg",
       "bytes": 70756,
       "sha256": "ca885f2f074059cd03fb7975815663b8f201ea5bde782296dc3615efcb59fa5d",
-      "source": "Poly Haven boombox (CC0), 512 px"
+      "source": "Poly Haven boombox (CC0), 512 px",
+      "small": {
+        "file": "pool/model/boombox/textures/boombox_speakers_diff_1k.s.jpg",
+        "bytes": 19341,
+        "sha256": "a04f3895150864271cc144879b66993d321d26ea3ecdbed3633bb716a9ee8115"
+      }
     },
     {
       "file": "pool/model/wall_clock/textures/wall_clock_arm_1k.jpg",
       "bytes": 37009,
       "sha256": "3cf6de338c072cb18fe855519ad1d8f7d989ca7f3b1b33fdbd28e2b91d472dca",
-      "source": "Poly Haven wall_clock (CC0), 512 px"
+      "source": "Poly Haven wall_clock (CC0), 512 px",
+      "small": {
+        "file": "pool/model/wall_clock/textures/wall_clock_arm_1k.s.jpg",
+        "bytes": 12277,
+        "sha256": "85da6eb43ecc90801fb6914613d83f917c0e84efe9751570dea95cd571ccba0b"
+      }
     },
     {
       "file": "pool/model/wall_clock/textures/wall_clock_diff_1k.jpg",
       "bytes": 34290,
       "sha256": "3e1271b748390c4cb65a7db566704df5be443823dbcdef565123dd76c2a6aa65",
-      "source": "Poly Haven wall_clock (CC0), 512 px"
+      "source": "Poly Haven wall_clock (CC0), 512 px",
+      "small": {
+        "file": "pool/model/wall_clock/textures/wall_clock_diff_1k.s.jpg",
+        "bytes": 12109,
+        "sha256": "95e8befb1b074964ffa1d906f8496140eb907b6a9a7995509532970e67ce175d"
+      }
     },
     {
       "file": "pool/model/wall_clock/textures/wall_clock_glass_arm_1k.jpg",
       "bytes": 24627,
       "sha256": "c5035f8ceef3d1cacb5f6464f2364a4a422308e8129a663fc012191435720029",
-      "source": "Poly Haven wall_clock (CC0), 512 px"
+      "source": "Poly Haven wall_clock (CC0), 512 px",
+      "small": {
+        "file": "pool/model/wall_clock/textures/wall_clock_glass_arm_1k.s.jpg",
+        "bytes": 6837,
+        "sha256": "1d6ec6dec8e8649e3db920e899f3449470b1f6726ef2db47c173c77628706f0b"
+      }
     },
     {
       "file": "pool/model/wall_clock/textures/wall_clock_nor_gl_1k.jpg",
       "bytes": 24847,
       "sha256": "31920a0dd85c7867e8e5358522546b92bf6293487d624992a41c9cfb671ea7e3",
-      "source": "Poly Haven wall_clock (CC0), 512 px"
+      "source": "Poly Haven wall_clock (CC0), 512 px",
+      "small": {
+        "file": "pool/model/wall_clock/textures/wall_clock_nor_gl_1k.s.jpg",
+        "bytes": 7981,
+        "sha256": "755bcb1c94e8c2f9218add001e8cc831f5b0669c094e307da674443f7ac7abf2"
+      }
     },
     {
       "file": "pool/model/wall_clock/wall_clock.bin",
@@ -496,5 +816,6 @@
       "sha256": "d29e48fc284869c29afb2f23ef7c3ce82746dc125115147153448f4ea6f6ebfe",
       "source": "Poly Haven wall_clock (CC0), shapes compressed (gltfpack -cc)"
     }
-  ]
+  ],
+  "smallBytes": 2772686
 }

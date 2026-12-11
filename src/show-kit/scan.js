@@ -8,10 +8,13 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { loading } from './loading.js?v=0.15.13';
+import { smallUrl } from './small.js?v=0.15.13';
 
 // Yoga2: the packed assets' folder, from the page (GitHub Pages: ./public/shows/; apps: ./shows/).
 export const SHOWS_URL = globalThis.document?.documentElement?.dataset?.showsUrl || './shows/';
-const AT = `${SHOWS_URL}pool/`, tl = new THREE.TextureLoader(), gl = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), kept = {};
+// On a phone every picture comes from its phone-size copy (small.js); the models' own pictures too.
+const AT = `${SHOWS_URL}pool/`, manager = new THREE.LoadingManager(), tl = new THREE.TextureLoader(manager), gl = new GLTFLoader(manager).setMeshoptDecoder(MeshoptDecoder), kept = {};
+manager.setURLModifier(smallUrl);
 const quiet = (p) => p.catch(() => null), TEX = {}, MODEL = {};
 export const rnd = (seed) => { let s = seed * 9301 + 49297; return () => { s = (s * 16807 + 11) % 2147483647; return s / 2147483647; }; };
 

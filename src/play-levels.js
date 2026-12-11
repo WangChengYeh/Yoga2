@@ -11,6 +11,7 @@ import { initialLevelState, reduceLevel } from './play-levels-state.js?v=0.15.13
 import { createGates } from './level-gates.js?v=0.15.13';
 import { createShowRig } from './show-rig.js?v=0.15.13';
 import { loading } from './show-kit/loading.js?v=0.15.13';
+import { small, isPhone } from './show-kit/small.js?v=0.15.13';
 import { levelPrefetch } from './level-prefetch.js?v=0.15.13';
 
 // Every level open from the start (the person's choice, docs/PLAY_LEVELS.md): false = one after another.
@@ -52,7 +53,9 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
   }
   // She walks to the level's door (or the next chapter's); the door does the rest (update).
   // While she walks, the level's files come down (level-prefetch.js); nothing is built until the door.
-  const prefetch = levelPrefetch({ base: document.documentElement?.dataset?.showsUrl || './shows/' });
+  // A phone loads the phone-size pictures (show-kit/small.js), in the download ahead and the venue.
+  small.on = isPhone(document.defaultView || globalThis);
+  const prefetch = levelPrefetch({ base: document.documentElement?.dataset?.showsUrl || './shows/', small: () => small.on });
   function walkTo(id) {
     const place = id.chapter ? town?.door : town?.gates.find(g => g.id === id);
     if (!place || !playMode.go(routeTo(playMode.state, place.spot))) return false;

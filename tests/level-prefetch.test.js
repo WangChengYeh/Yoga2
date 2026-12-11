@@ -56,3 +56,10 @@ test('every level with scanned files has a manifest listing them', () => {
   const house = JSON.parse(readFileSync('public/shows/house/manifest.json', 'utf8'));
   assert.ok(house.files.some(f => f.file.startsWith('pool/')) && house.files.some(f => f.file === 'house/audio.m4a'));
 });
+
+test('a phone downloads the phone-size copy of each picture', async () => {
+  const log = [], manifests = { house: { files: [{ file: 'pool/tex/a.jpg', small: { file: 'pool/tex/a.s.jpg' } }, { file: 'pool/model/m/m.bin' }] } };
+  const p = levelPrefetch({ base: 'S/', fetch: fakeFetch(manifests, log), small: () => true });
+  await p.start({ venue: 'house', show: 'house' });
+  assert.deepEqual(log.filter(u => !u.endsWith('manifest.json')).sort(), ['S/pool/model/m/m.bin', 'S/pool/tex/a.s.jpg']);
+});

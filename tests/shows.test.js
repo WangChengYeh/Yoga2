@@ -75,6 +75,14 @@ test('packed show assets: every manifest file is there with its checksum, inside
       const bytes = await readFile(`public/shows/${f.file}`);
       assert.equal(createHash('sha256').update(bytes).digest('hex'), f.sha256, f.file);
       assert.equal((await stat(`public/shows/${f.file}`)).size, f.bytes);
+      // Every picture has its phone-size copy (scripts/pack-small.mjs), checked the same way.
+      if (/\.jpe?g$/i.test(f.file)) {
+        assert.equal(f.small?.file, f.file.replace(/\.jpe?g$/i, '.s.jpg'), `${f.file}: no phone-size copy`);
+        const sb = await readFile(`public/shows/${f.small.file}`);
+        assert.equal(createHash('sha256').update(sb).digest('hex'), f.small.sha256, f.small.file);
+        assert.equal(sb.length, f.small.bytes);
+        assert.ok(f.small.bytes < f.bytes, `${f.small.file} not smaller`);
+      }
     }
     if (m.bundled) total += m.bytes;
   }
