@@ -7,6 +7,7 @@
 - 地圖的步道有鋪面了（人：「街道面太素了，可以rendering?」）：網頁自己畫的磚頭，深淺不一，兩邊有石頭路緣，路口斷開。
 - Android：下載 AI 模型的視窗多了「從手機檔案」，可以選手機裡已經有的模型檔（例如在「下載」資料夾），複製進 App 後檢查大小和校驗碼，不對就不用（人：「Download Gemma into Android and then local file」）。
 - Android 發布測試不出聲：測試裡所有聲音和教練說話都靜音（人：「Android test 要讓聲音小聲」）。
+- 發布測試也測 AI（人：「why test not test with LLM model?」）：在 App 裡等手機上的模型載入，說五句話給 AI（「太快了我跟不上」要變慢一點、「我累了想休息一下」要暫停……），之後每一關都在模型載入的狀態下走完。
 - 發布測試的電腦 Chrome 用 CPU 畫圖，進一關要 30–90 秒，所以關卡自我測試在那裡等表演開始最多 180 秒；手機上還是 60 秒。
 
 - 穩定版發布測試（人：「create a stable release test, add test to cover full」「Web 進去，做動作，離開，進到地圖，每一關都要表演、後面的瑜伽、離開」）：`npm run test:release` 照人用的方式走完整個網頁：在瑜伽館帶練、離開到地圖、每一關走進去看完整場表演（有聲音）、上完後面的瑜伽課、到結果、再離開，最後走回瑜伽館。0.X.0 的版本（例如 0.16.0）發布前一定要過，`scripts/release.sh X.Y.0 --bump` 會先跑；0.X.Y 的小修不跑。

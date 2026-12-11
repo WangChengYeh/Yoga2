@@ -107,6 +107,31 @@ try {
   if (!up?.ready) throw new Error('not ready');
   check('the page is the release version', up.version === `v${version}`, `${up.version} / v${version}`);
   await shot('practice');
+  // The AI (the person, 2026-12-12: 「why test not test with LLM model?」). In an app (--attach) the
+  // model on the phone loads and a few spoken sentences go through it; every level after runs with
+  // the model still loaded (the iPhone lost its 3D with the AI and a level together). The headless
+  // Chrome here draws with the CPU and has no WebGPU: the web AI is tested by run-voice-ai-qa.mjs.
+  if (attach) {
+    const ai = await page(`const $=id=>document.getElementById(id),t0=performance.now();
+      for(let i=0;i<600&&!($('local-ai-status')?.textContent||'').startsWith('AI 對話已開啟');i++)await new Promise(r=>setTimeout(r,500));
+      return {status:($('local-ai-status')?.textContent||'').slice(0,80),s:Math.round((performance.now()-t0)/1000)};`, 330000);
+    check('the AI loads on the phone', ai.status.startsWith('AI 對話已開啟'), `${ai.s} s: ${ai.status}`);
+    if (ai.status.startsWith('AI 對話已開啟')) {
+      for (const [text, expect, setup] of [['太快了我跟不上', '慢一點'], ['我累了想休息一下', '暫停', 'play'], ['好了我們繼續吧', '繼續'], ['我想從旁邊看教練', '看側面'], ['今天天氣真好', null]]) {
+        const r = await page(`const $=id=>document.getElementById(id),sleep=ms=>new Promise(r=>setTimeout(r,ms));
+          ${setup === 'play' ? "if($('play-label').textContent!=='暫停課程')$('play').click(); await sleep(500);" : ''}
+          $('voice-transcript').textContent='';$('voice-reply').textContent='';const t0=performance.now();
+          $('voice-input').value=${JSON.stringify(text)};$('voice-form').requestSubmit();
+          for(let i=0;i<240;i++){await sleep(250);const r=$('voice-reply').textContent;if(r&&!r.startsWith('AI 還在準備'))break;}
+          const ran=($('voice-transcript').textContent||'').split(' → ')[1]||null;
+          return {ran,reply:($('voice-reply').textContent||'').slice(0,60),ms:Math.round(performance.now()-t0)};`, 90000);
+        check(`AI: 「${text}」 → ${expect ?? '(answers)'}`, (r.ran || null) === expect, `${r.ran ?? '(answer)'} in ${(r.ms / 1000).toFixed(1)} s: ${r.reply}`);
+      }
+      // Back to where the walk starts: paused, normal speed, the front.
+      await page(`const $=id=>document.getElementById(id); if($('play-label').textContent==='暫停課程')$('play').click();
+        document.querySelector('[data-speed="1"]')?.click(); document.querySelector('[data-view="front"]')?.click(); await new Promise(r=>setTimeout(r,500));`);
+    }
+  }
   const practice = await page(`${H} return {top:top(),play:document.documentElement.dataset.playMode||'off',phase:L.state.phase,levels:L.state.levels.map(l=>l.number+' '+l.name)};`);
   check('practice: top button 離開瑜伽館', practice.top === '離開瑜伽館', practice.top);
   check('levels numbered, 第 1 關 is the 瑜伽館', practice.levels[0] === `1 ${hall?.name}` && practice.levels.length === order.length, practice.levels);
