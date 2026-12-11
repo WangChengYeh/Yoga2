@@ -141,6 +141,8 @@ export function createPlayCoach() {
         x = px; z = pz;
       }
     },
+    /** Standing at once at x, z facing heading (back at a building's door after its level). */
+    place(x, z, heading = 0) { Object.assign(me, { x, z, heading, y: 0, queue: [], current: null, gait: 0 }); },
     /** Back on the mat at once, facing the camera (leaving 娛樂模式). */
     reset() { Object.assign(me, { x: 0, z: 0, heading: 0, y: 0, queue: [], current: null, gait: 0 }); },
     /** Advances dt seconds; returns the pose for rig.js. */

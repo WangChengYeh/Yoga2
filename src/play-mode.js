@@ -105,5 +105,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, l
   const setWorld = shown => { worldShown = Boolean(shown); world.visible = active && worldShown; if (active && worldShown) scene.background = new THREE.Color(SKY); };
   // Walks her along the points (the town's roads) at once, instead of what she was doing.
   const go = points => { if (active) coach.go(points); return active; };
-  return { setMode, run, go, update, setWorld, world, setLevelTool: fn => { levelTool = fn; }, active: () => active, api, get state() { return api.state; } };
+  // Stands her at x, z at once (the camera is set by whoever calls this).
+  const place = (x, z, heading = 0) => { if (!active) return false; coach.place(x, z, heading); coachStage.position.set(x, 0, z); coachStage.rotation.y = heading; last.set(x, 0, z); return true; };
+  return { setMode, run, go, place, update, setWorld, world, setLevelTool: fn => { levelTool = fn; }, active: () => active, api, get state() { return api.state; } };
 }
