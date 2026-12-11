@@ -126,3 +126,12 @@ test('town: every venue in the levels has its own building shape', async () => {
   const { LEVELS } = await import('../src/levels/index.js');
   for (const level of LEVELS) assert.ok(BUILDING_STYLES.includes(level.venue), `${level.id}: no building for venue ${level.venue}`);
 });
+
+test('town: no two levels in a row stand side by side; each next door is a real walk away', async () => {
+  const { gateSpots, walkLength, MIN_WALK, GATES_PER_MAP } = await import('../src/level-layout.js');
+  let from = { x: 0, z: 0 };
+  for (const [i, spot] of gateSpots(GATES_PER_MAP).entries()) {
+    assert.ok(walkLength(from, spot) >= MIN_WALK, `level ${i + 1}: ${walkLength(from, spot).toFixed(1)} m from the one before`);
+    from = spot;
+  }
+});

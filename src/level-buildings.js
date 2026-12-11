@@ -28,7 +28,7 @@ const STYLES = {
     g.add(pane(paint, 0x6b4a32, 1, 2, 0, 1, D / 2 - .588));
     for (const x of [-W / 2 + .1, W / 2 - .1]) g.add(box(paint, 0xffffff, .06, .5, .55, x, .25, D / 2 - .3));
     g.add(flat(paint, 0x7fae6a, W, .6, 0, .006, D / 2 - .3));
-    return { group: g, sign: 2.0, top: h + 1.6, doorZ: D / 2 - .6 };
+    return { group: g, sign: 2.0, top: h + 1.6, doorZ: D / 2 - .6, doorH: 2 };
   },
   // 沙灘排球: a thatched beach hut on sand, an umbrella and a net beside it.
   shore(paint) {
@@ -41,7 +41,7 @@ const STYLES = {
     const umbrella = new THREE.Mesh(new THREE.ConeGeometry(1, .45, 10), paint(0xe85d5d)); umbrella.position.set(1.5, 2.2, .9); umbrella.castShadow = true; g.add(umbrella);
     for (const z of [-1.4, .1]) g.add(box(paint, 0xdddddd, .06, 1.3, .06, 1.6, .65, z));
     g.add(pane(paint, 0xffffff, 1.5, .5, 1.6, 1.05, -.65, { opacity: .55 }).rotateY(Math.PI / 2));
-    return { group: g, sign: 2.6, top: h + 1.5, doorZ: 1.2, doorX: -.7 };
+    return { group: g, sign: 2.6, top: h + 1.5, doorZ: 1.2, doorX: -.7, doorH: 1.9 };
   },
   // 運動場: a small oval stadium: stands around a green field, four floodlights.
   arena(paint) {
@@ -55,7 +55,7 @@ const STYLES = {
       g.add(box(paint, 0xfff6c8, .5, .3, .1, x, 3.05, z, { emissive: 0xfff2b0 }));
     }
     g.add(pane(paint, 0x3c3c3c, 1.1, 1.3, 0, .65, D / 2 - .05));
-    return { group: g, sign: 1.95, top: 3.6, doorZ: D / 2 - .06 };
+    return { group: g, sign: 1.95, top: 3.6, doorZ: D / 2 - .06, doorH: 1.3 };
   },
   // 健身房: a modern gym: dark frame, a glass front, a flat roof with a dumbbell on top.
   gym(paint) {
@@ -89,7 +89,7 @@ const STYLES = {
     const band = new THREE.Mesh(new THREE.TorusGeometry(r, .07, 6, 20), paint(0xf2c14e)); band.rotation.x = Math.PI / 2; band.scale.set(W / (2 * r), (D - .3) / (2 * r), 1); band.position.y = h; g.add(band);
     for (const x of [-1.3, 1.3]) { const s = new THREE.Mesh(new THREE.ConeGeometry(.18, .5, 8), paint(0xfff6c8, { emissive: 0xfff0a0 })); s.position.set(x, h + 1.2, .2); s.rotation.z = x > 0 ? .5 : -.5; g.add(s); }
     g.add(pane(paint, 0x2b2035, 1.1, 1.6, 0, .8, (D - .3) / 2 + .02));
-    return { group: g, sign: 2.0, top: h + 1.6, doorZ: (D - .3) / 2 + .02 };
+    return { group: g, sign: 2.0, top: h + 1.6, doorZ: (D - .3) / 2 + .02, doorH: 1.6 };
   },
 };
 

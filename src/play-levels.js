@@ -52,8 +52,6 @@ export function setupLevels({ document, scene, renderer = null, voice = { pause:
   function walkTo(id) {
     const place = id.chapter ? town?.door : town?.gates.find(g => g.id === id);
     if (!place || !playMode.go(routeTo(playMode.state, place.spot))) return false;
-    const target = !id.chapter && order.find(l => l.id === id);
-    if (target && open(target)) prepare(target);
     return true;
   }
   // The venue and show of a level, loaded and built ahead (while she walks to its door), so the
@@ -69,7 +67,7 @@ export function setupLevels({ document, scene, renderer = null, voice = { pause:
         const venue = await venueModule.default.build({ THREE, renderer, quality: quality() });
         // A frame between building and warming: two short pauses in the walk, not one long one.
         await new Promise(done => requestAnimationFrame(() => done()));
-        if (!job.taken) warm(venue);
+        if (job.warm) warm(venue);
         return { venue, show: showModule?.default || null };
       });
     job.promise.catch(() => {});
@@ -80,7 +78,7 @@ export function setupLevels({ document, scene, renderer = null, voice = { pause:
   // in the scene (the coach's too), and its textures go up to the GPU. Do that work now, on the
   // map: put the venue in the scene for a moment, compile, upload, and take it out again.
   function warm(venue) {
-    if (!renderer?.compile || state.phase !== 'map') return;
+    if (!renderer?.compile) return;
     const before = { fog: scene.fog, environment: scene.environment };
     try {
       scene.add(venue.group);
@@ -96,7 +94,37 @@ export function setupLevels({ document, scene, renderer = null, voice = { pause:
       venue.group.traverse(o => { for (const m of [o.material].flat()) if (m) for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'alphaMap', 'aoMap']) if (m[k]?.isTexture) renderer.initTexture(m[k]); });
     } catch {} finally { scene.remove(venue.group); scene.fog = before.fog; scene.environment = before.environment; }
   }
-  function take(here) { const job = prepare(here); prepared = null; job.taken = true; return job.promise; }
+  function take(here, { warm = false } = {}) { const job = prepare(here); job.warm = warm; prepared = null; job.taken = true; return job.promise; }
+  // The door opening at the building while its level loads (the person, 2026-12-11: 「走路順，門口
+  // 等久一點 -> 門慢慢打開，5sec（這時候就在努力算）」): DOOR_MS when the work is slow; once the
+  // work is done the door finishes within DOOR_FINISH_MS.
+  const DOOR_MS = 5000, DOOR_FINISH_MS = 600, DOOR_OPEN = -1.4;
+  let opening = null;
+  // The camera turns to the door in CAM_MS: half the buildings face away from the map's camera.
+  const CAM_MS = 900;
+  function openDoor(hinge, spot) {
+    let resolve; const done = new Promise(r => { resolve = r; });
+    let cam = null;
+    if (spot && camera && controls) {
+      const fx = Math.sin(spot.heading), fz = Math.cos(spot.heading);
+      const toX = spot.x + fx * 5.5 + fz * 1.6, toZ = spot.z + fz * 5.5 - fx * 1.6;
+      cam = { p0: camera.position.clone(), t0: controls.target.clone(), p1: new camera.position.constructor(toX, 3.2, toZ), t1: new camera.position.constructor((spot.x + spot.cx) / 2, 1.3, (spot.z + spot.cz) / 2) };
+    }
+    opening = { hinge, cam, start: performance.now(), workDone: null, at: 0, resolve };
+    return { done, workDone: () => { if (opening) { opening.workDone = performance.now(); opening.from = opening.at; } } };
+  }
+  function swingDoor() {
+    if (!opening) return;
+    const now = performance.now(), o = opening;
+    let p = Math.min(1, (now - o.start) / DOOR_MS);
+    if (o.workDone != null) p = Math.max(p, o.from + (1 - o.from) * Math.min(1, (now - o.workDone) / DOOR_FINISH_MS));
+    o.at = p; o.hinge.rotation.y = DOOR_OPEN * (1 - (1 - p) * (1 - p));
+    if (o.cam) {
+      const c = Math.min(1, (now - o.start) / CAM_MS), e = c * c * (3 - 2 * c);
+      camera.position.lerpVectors(o.cam.p0, o.cam.p1, e); controls.target.lerpVectors(o.cam.t0, o.cam.t1, e); controls.update();
+    }
+    if (p >= 1) { opening = null; o.resolve(); }
+  }
   // Each frame on the map: she stands at a door → in (or, closed, she says so once).
   function doors() {
     if (state.phase !== 'map' || !playMode.active() || !town) return;
@@ -113,9 +141,10 @@ export function setupLevels({ document, scene, renderer = null, voice = { pause:
   let enterTimes = null;
   const mark = name => { if (enterTimes) enterTimes[name] = Math.round(performance.now() - enterTimes.t0); };
   // One line in the run log per entry, so a phone's own numbers come back with its diagnostics.
-  const enterSummary = t => t && `${t.level} ${t.shown} ms: dark ${t.faded}, built ${t.built}, first frame ${t.compiled - t.built}, fade-in ${t.shown - t.compiled}`;
-  // The run log keeps short codes only (runtime-log.js): level:total:dark:built:frame:fadein, in ms.
-  function reportEnter() { const t = enterTimes; if (t) onRuntime('level-time', { phase: 'enter', code: [t.level, t.shown, t.faded, t.built, t.compiled - t.built, t.shown - t.compiled].join(':') }); }
+  const enterSummary = t => t && `${t.level} ${t.shown} ms: ${t.opened != null ? `door open ${t.opened} (work done ${t.ready}), ` : ''}dark ${t.faded}, built ${t.built}, first frame ${t.compiled - t.built}, fade-in ${t.shown - t.compiled}`;
+  // The run log keeps short codes only (runtime-log.js): level:total:work:door:dark:built:frame:fadein, ms
+  // (work and door are 0 when she did not come in by a door).
+  function reportEnter() { const t = enterTimes; if (t) onRuntime('level-time', { phase: 'enter', code: [t.level, t.shown, t.ready ?? 0, t.opened ?? 0, t.faded, t.built, t.compiled - t.built, t.shown - t.compiled].join(':') }); }
   const wait = ms => new Promise(done => setTimeout(done, ms));
   async function fadeTo(dark) { fade?.classList.toggle('dark', dark); await wait(FADE_MS); }
 
@@ -147,14 +176,30 @@ export function setupLevels({ document, scene, renderer = null, voice = { pause:
       if (before.phase !== 'map') {
         await fadeTo(true); if (my !== token) return;
         leaveVenue(); course.leave();
-        mode(true); playMode.setWorld(true); drawMap(); mapView();
+        mode(true); playMode.setWorld(true); drawMap();
+        // Out of a level: she comes out of its building's door onto the street in front of it,
+        // facing away from the door (the person, 2026-12-11: 「出gate 居然回到地圖原點，應該是離開
+        // building , 回到當初的入口」). The street's middle, not the door's ring: a building facing
+        // north would hide her at its door from the camera.
+        const door = before.level && town?.gates.find(g => g.id === before.level);
+        if (door) playMode.place(door.spot.x, door.spot.street, door.spot.heading);
+        mapView();
         await fadeTo(false);
       }
       return;
     }
     if (state.phase === 'enter') {
       enterTimes = { level: here.id, t0: performance.now() };
-      const ready = take(here);
+      // From the map: the building's door opens while the venue loads, builds and warms up
+      // (the screen shows the town and the door the whole time); then a short fade.
+      const hinge = before.phase === 'map' && playMode.active() ? gates.door(here.id) : null;
+      const ready = take(here, { warm: Boolean(hinge) });
+      if (hinge) {
+        const door = openDoor(hinge, town?.gates.find(g => g.id === here.id)?.spot);
+        await ready.then(() => {}, () => {}); door.workDone(); mark('ready');
+        await door.done; if (my !== token) { ready.then(got => got.venue.dispose?.(), () => {}); return; }
+        mark('opened');
+      }
       await fadeTo(true); if (my !== token) { ready.then(got => got.venue.dispose?.(), () => {}); return; }
       mark('faded');
       leaveVenue();
@@ -275,6 +320,7 @@ export function setupLevels({ document, scene, renderer = null, voice = { pause:
 
   // Each frame (from app.js): the show's end, the lesson's end and its scores.
   function update() {
+    swingDoor();
     doors();
     // The venue alive around the lesson too (crowd, boards), on its own clock.
     if (venue && !playing) { venue.update?.({ idle: performance.now() / 1000 }); if (venue.environment?.texture) scene.environmentIntensity = venue.environment.intensity; }
@@ -291,7 +337,7 @@ export function setupLevels({ document, scene, renderer = null, voice = { pause:
     const here = level(), title = $('level-title'), status = $('level-status'), buttons = $('level-buttons');
     // On the map only the town shows (the person, 2026-12-11: 「不需要上面的第一章關卡 list, 只要有地面」):
     // tap a building or say 「第 N 關」.
-    panel.hidden = state.phase === 'map';
+    panel.hidden = state.phase === 'map' || state.phase === 'enter'; // entering: the door, then dark
     panel.dataset.phase = state.phase;
     const button = (text, event, extra = {}) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = text; b.dataset.levelAction = event.type; Object.assign(b.dataset, extra); b.addEventListener('click', () => dispatch(event)); return b; };
     if (state.phase === 'map') {
