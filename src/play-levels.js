@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { LEVELS, VENUES, SHOWS } from './levels/index.js?v=0.15.0';
 import { CHAPTERS } from './levels/chapters.js?v=0.15.0';
-import { levelOrder, isOpen, currentChapter, chapterMap } from './level-layout.js?v=0.15.0';
+import { levelOrder, isOpen, currentChapter, chapterMap, routeTo, TOWN } from './level-layout.js?v=0.15.0';
 import { loadProgress, saveProgress, recordDone } from './level-progress.js?v=0.15.0';
 import { initialLevelState, reduceLevel } from './play-levels-state.js?v=0.15.0';
 import { createGates } from './level-gates.js?v=0.15.0';
@@ -31,7 +31,40 @@ export function setupLevels({ document, scene, renderer = null, voice = { pause:
   const level = () => order.find(l => l.id === state.level) || null;
   const open = index => isOpen(order, progress.done, index, { all: ALL_OPEN });
 
-  function drawMap() { gates.show(chapterMap(order, chapter, progress.done, { all: ALL_OPEN })); }
+  // The town on the map: a building per level; she goes in only when she stands at its door
+  // (walked there by a tap, a button, 「第幾關」, or step by step by voice).
+  let town = null, atDoor = null;
+  // A fresh map counts the door she may still stand at as already used (back from a level that
+  // was left while it loaded): she goes in again only after stepping away.
+  let fresh = true;
+  function drawMap() { town = chapterMap(order, chapter, progress.done, { all: ALL_OPEN }); gates.show(town); atDoor = null; fresh = true; }
+  // On the map the camera stands high behind her, looking up the avenue, so the town shows as
+  // streets and blocks (it follows her as she walks, play-mode.js).
+  function mapView() {
+    if (!controls || !playMode.active()) return;
+    const me = playMode.state;
+    // High enough that a portrait screen shows the buildings on both sides of the avenue.
+    controls.maxDistance = Math.max(controls.maxDistance, 40);
+    controls.target.set(me.x, 0, me.z - 9); camera.position.set(me.x, 26, me.z + 11); controls.update();
+  }
+  // She walks to the level's door (or the next chapter's); the door does the rest (update).
+  function walkTo(id) {
+    const place = id.chapter ? town?.door : town?.gates.find(g => g.id === id);
+    if (!place || !playMode.go(routeTo(playMode.state, place.spot))) return false;
+    return true;
+  }
+  // Each frame on the map: she stands at a door → in (or, closed, she says so once).
+  function doors() {
+    if (state.phase !== 'map' || !playMode.active() || !town) return;
+    const me = playMode.state, near = [...town.gates, ...(town.door ? [town.door] : [])].find(p => Math.hypot(me.x - p.spot.x, me.z - p.spot.z) < TOWN.reach) || null;
+    if (fresh) { fresh = false; atDoor = near; return; }
+    if (near === atDoor) return;
+    atDoor = near;
+    if (!near) return;
+    if (!near.open) { say(near.id ? `第 ${near.number} 關還沒開，先完成前一關。` : '下一章還沒開。'); return; }
+    if (near.id) dispatch({ type: 'go', id: near.id });
+    else { chapter = near.chapter; drawMap(); render(); }
+  }
   const wait = ms => new Promise(done => setTimeout(done, ms));
   async function fadeTo(dark) { fade?.classList.toggle('dark', dark); await wait(FADE_MS); }
 
@@ -63,7 +96,7 @@ export function setupLevels({ document, scene, renderer = null, voice = { pause:
       if (before.phase !== 'map') {
         await fadeTo(true); if (my !== token) return;
         leaveVenue(); course.leave();
-        mode(true); playMode.setWorld(true); drawMap();
+        mode(true); playMode.setWorld(true); drawMap(); mapView();
         await fadeTo(false);
       }
       return;
@@ -181,6 +214,7 @@ export function setupLevels({ document, scene, renderer = null, voice = { pause:
 
   // Each frame (from app.js): the show's end, the lesson's end and its scores.
   function update() {
+    doors();
     // The venue alive around the lesson too (crowd, boards), on its own clock.
     if (venue && !playing) { venue.update?.({ idle: performance.now() / 1000 }); if (venue.environment?.texture) scene.environmentIntensity = venue.environment.intensity; }
     if (state.phase === 'show' && showUntil && performance.now() >= showUntil) dispatch({ type: 'show-done' });
@@ -200,8 +234,11 @@ export function setupLevels({ document, scene, renderer = null, voice = { pause:
     if (state.phase === 'map') {
       const map = chapterMap(order, chapter, progress.done, { all: ALL_OPEN });
       title.textContent = `${order.find(l => l.chapter === chapter)?.chapterName || ''} · 關卡`;
-      status.textContent = '走到關卡門前點一下，或點下面的關卡。';
-      buttons.replaceChildren(...map.gates.map(g => { const b = button(`${g.number} ${g.name}${g.done ? ' ✓' : ''}`, { type: 'go', id: g.id }, { level: g.id }); b.disabled = !g.open; return b; }));
+      status.textContent = '點一棟樓，教練走到門口就進去。';
+      buttons.replaceChildren(...map.gates.map(g => {
+        const b = document.createElement('button'); b.type = 'button'; b.textContent = `${g.number} ${g.name}${g.done ? ' ✓' : ''}`; b.dataset.levelAction = 'walk'; b.dataset.level = g.id; b.disabled = !g.open;
+        b.addEventListener('click', () => { if (!playMode.active()) mode(true); walkTo(g.id); }); return b;
+      }));
       return;
     }
     title.textContent = `第 ${here.number} 關 · ${here.name}`;
@@ -220,8 +257,8 @@ export function setupLevels({ document, scene, renderer = null, voice = { pause:
     if (state.phase !== 'map' || !playMode.active()) return false;
     const hit = gates.hit(x, y, camera);
     if (!hit) return false;
-    if (hit.level) { if (!hit.open) say('這一關還沒開，先完成前一關。'); else dispatch({ type: 'go', id: hit.level }); return true; }
-    if (hit.chapter && hit.open) { chapter = hit.chapter; drawMap(); render(); return true; }
+    if (hit.level) { if (!hit.open) say('這一關還沒開，先完成前一關。'); else walkTo(hit.level); return true; }
+    if (hit.chapter) { if (hit.open) walkTo({ chapter: hit.chapter }); return true; }
     return false;
   }
 
@@ -237,8 +274,9 @@ export function setupLevels({ document, scene, renderer = null, voice = { pause:
         if (inLevel && at !== 'result') return `先說「回地圖」，再去第 ${level.number} 關。`;
         if (!open(order.indexOf(level))) return `第 ${level.number} 關還沒開，先完成第 ${level.number - 1} 關。`;
         if (!playMode.active()) mode(true);
-        dispatch({ type: 'go', id: level.id });
-        return `好，去第 ${level.number} 關：${level.name}。`;
+        // From the result screen straight in; on the map she walks to the building's door first.
+        if (at === 'result' || !walkTo(level.id)) { dispatch({ type: 'go', id: level.id }); return `好，去第 ${level.number} 關：${level.name}。`; }
+        return `好，走去第 ${level.number} 關：${level.name}。`;
       };
       switch (step.name) {
         case 'go_level': { const level = order[step.arguments.number - 1]; return level ? goTo(level) : `沒有第 ${step.arguments.number} 關，現在有 ${order.length} 關。`; }
@@ -290,6 +328,8 @@ export function setupLevels({ document, scene, renderer = null, voice = { pause:
         onRuntime('level', { phase: 'map', code: 'left' }); onPhase('map', null);
         if (on) { playMode.setWorld(true); drawMap(); } else scene.background = practiceBackground;
       }
+      // 娛樂模式 just turned on, on the map: the view over the town.
+      else if (on && state.phase === 'map') mapView();
       render();
     },
     inLevel: () => state.phase !== 'map',

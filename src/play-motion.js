@@ -7,7 +7,7 @@
 // Turning left raises the heading; forward = (sin heading, cos heading).
 import { LIMITS } from './coach-tools.js?v=0.15.0';
 
-export const SPEED = Object.freeze({ walk: .9, turn: Math.PI, stride: .6, jump: .7 });
+export const SPEED = Object.freeze({ walk: .9, turn: Math.PI, stride: .6, jump: .7, town: 2.8 });
 const COMPASS = Object.freeze({ south: 0, east: Math.PI / 2, north: Math.PI, west: -Math.PI / 2 });
 const TAU = Math.PI * 2;
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -47,7 +47,7 @@ export function createPlayCoach() {
       const dir = action.back ? -1 : 1;
       const tx = clampMap(me.x + dir * Math.sin(me.heading) * action.metres), tz = clampMap(me.z + dir * Math.cos(me.heading) * action.metres);
       const metres = Math.hypot(tx - me.x, tz - me.z);
-      return { ...action, fromX: me.x, fromZ: me.z, tx, tz, t: 0, duration: metres / SPEED.walk };
+      return { ...action, fromX: me.x, fromZ: me.z, tx, tz, t: 0, duration: metres / (action.speed || SPEED.walk) };
     }
     if (action.type === 'home') {
       // Face the mat, walk there, then face the camera again.
@@ -73,10 +73,12 @@ export function createPlayCoach() {
     if (action.type === 'walk') {
       me.x = action.fromX + (action.tx - action.fromX) * p; me.z = action.fromZ + (action.tz - action.fromZ) * p;
       // One leg swing per stride: the feet keep pace with the ground.
-      me.gait += dt * SPEED.walk / SPEED.stride * Math.PI * (action.back ? -1 : 1);
-      const s = Math.sin(me.gait);
-      return { armAngle: .14, lean: 0, depth: 0, left: { arm: .14, forearm: .2, depth: -.35 * s }, right: { arm: .14, forearm: .2, depth: .35 * s },
-        legSwing: { left: .38 * s, right: -.38 * s }, bounce: .02 * Math.abs(Math.cos(me.gait)) };
+      // Faster (the town's brisk walk): longer strides, more swing, a little lean.
+      const speed = action.speed || SPEED.walk, k = Math.min(1, (speed - SPEED.walk) / (SPEED.town - SPEED.walk) || 0), stride = SPEED.stride * (1 + .8 * k);
+      me.gait += dt * speed / stride * Math.PI * (action.back ? -1 : 1);
+      const s = Math.sin(me.gait), arm = .35 + .25 * k, leg = .38 + .17 * k;
+      return { armAngle: .14, lean: .06 * k, depth: 0, left: { arm: .14, forearm: .2 + .5 * k, depth: -arm * s }, right: { arm: .14, forearm: .2 + .5 * k, depth: arm * s },
+        legSwing: { left: leg * s, right: -leg * s }, bounce: (.02 + .03 * k) * Math.abs(Math.cos(me.gait)) };
     }
     if (action.type === 'jump') {
       const k = (action.t % SPEED.jump) / SPEED.jump;
@@ -126,6 +128,17 @@ export function createPlayCoach() {
       for (const step of steps) {
         if (step.name === 'stop') { me.queue = []; me.current = null; me.y = 0; continue; }
         me.queue.push(...plan(step));
+      }
+    },
+    /** Walks through the points ([[x, z], …]) at speed (m/s), instead of whatever she was doing. */
+    go(points, speed = SPEED.town) {
+      me.queue = []; me.current = null; me.y = 0;
+      let x = me.x, z = me.z;
+      for (const [px, pz] of points) {
+        const metres = Math.hypot(px - x, pz - z);
+        if (metres < .05) continue;
+        me.queue.push({ type: 'turn', to: Math.atan2(px - x, pz - z) }, { type: 'walk', metres, speed });
+        x = px; z = pz;
       }
     },
     /** Back on the mat at once, facing the camera (leaving 娛樂模式). */

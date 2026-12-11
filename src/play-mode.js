@@ -103,5 +103,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, l
   };
   // The open map shown or hidden while playing; shown again, its sky comes back too.
   const setWorld = shown => { worldShown = Boolean(shown); world.visible = active && worldShown; if (active && worldShown) scene.background = new THREE.Color(SKY); };
-  return { setMode, run, update, setWorld, world, setLevelTool: fn => { levelTool = fn; }, active: () => active, api, get state() { return api.state; } };
+  // Walks her along the points (the town's roads) at once, instead of what she was doing.
+  const go = points => { if (active) coach.go(points); return active; };
+  return { setMode, run, go, update, setWorld, world, setLevelTool: fn => { levelTool = fn; }, active: () => active, api, get state() { return api.state; } };
 }
