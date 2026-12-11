@@ -32,7 +32,7 @@ export default {
     if (mat) mat.visible = false;
     // NOVA: a copy of the coach model (already in the T-pose the rig calibrated), on a stage of its own.
     const twin = cloneSkinned(rig.model), stageB = new THREE.Group(); stageB.name = 'Yoga2ShowFoe'; stageB.add(twin); world.add(stageB);
-    const undress = dressTwin(THREE, twin, { top: 0x8e44d6, legs: 0x26262e }); // NOVA: purple top, black tights
+    const undress = dressTwin(THREE, twin, { top: 0x8e44d6, legs: 0x1fa39a }); // NOVA: purple top, teal tights (Luna: pink, dark grey)
     twin.traverse(o => { if (o.isSkinnedMesh) { o.frustumCulled = false; o.castShadow = true; } });
     const rigB = createShowRig({ model: twin, stage: stageB, rest: captureRest(twin) }); rigB.begin();
     const actor = (R, keys, foe) => {
