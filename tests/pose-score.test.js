@@ -28,6 +28,19 @@ test('half body (head and both shoulders) is 5; more of the body counts up to 9'
  assert.equal(digit(.5),5);
  assert.deepEqual(poseScores(null,courseFrame(8)),{inFrame:0,match:null,parts:{},missing:['全身'],worst:null});
 });
+test('half body with both arms in view (phone held close) still gets a match number',()=>{
+ const half=(time,settings)=>poseSample(time,settings).landmarks[0].map((p,i)=>[0,11,12,13,14,15,16].includes(i)?p:{...p,visibility:.1});
+ for(const time of [8,26,38]){
+  const s=poseScores(half(time,{}),courseFrame(time),.75);
+  assert.equal(s.inFrame,5,`t=${time}`);
+  assert.ok(s.match>=8,`t=${time} copying the coach: ${s.match}`);
+  assert.equal(s.parts.torso,undefined);assert.equal(s.parts.feet,undefined);
+ }
+ assert.ok(poseScores(half(8,{armOffset:-.7}),courseFrame(8),.75).match<poseScores(half(8,{}),courseFrame(8),.75).match);
+ // Tilting the phone a little turns the shoulders and the arms together: about the same number.
+ const tilt=(pts,a)=>pts.map(p=>({...p,x:.5+(p.x-.5)*Math.cos(a)-(p.y-.5)*Math.sin(a)/.75,y:.5+(p.x-.5)*Math.sin(a)*.75+(p.y-.5)*Math.cos(a)}));
+ assert.ok(Math.abs(poseScores(tilt(half(8,{}),.15),courseFrame(8),.75).match-poseScores(half(8,{}),courseFrame(8),.75).match)<=1);
+});
 test('the shown numbers change only after holding for three samples',()=>{
  const d=new ScoreDisplay(3);
  assert.deepEqual(d.update({inFrame:9,match:5}),{inFrame:9,match:5});

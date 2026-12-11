@@ -9,7 +9,8 @@ import { usableJoint } from './skeleton.js?v=0.15.6';
 //            1 to 4 by how many of nose and shoulders are seen.
 //   match:   how close the learner's arms, elbows, torso and feet are to the coach's
 //            pose at this moment of the course (image-plane angles, as pose-evaluation.js).
-// match is null when the joints a measure needs are not seen.
+// match is null when the joints a measure needs are not seen (both shoulders and both elbows; the
+// hips too only for the torso and feet).
 const deg=180/Math.PI;
 const mid=(a,b)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2});
 const vec=(a,b,aspect)=>[(b.x-a.x)*aspect,b.y-a.y];
@@ -39,12 +40,18 @@ export function poseScores(points,frame,aspect=1){
   let target;try{target=coursePoseTarget(frame);}catch{return {inFrame,match:null,parts:{},missing:inFrame<9?missingJoints(seen):[],worst:null};}
   const parts={},advice={};
   const all=(...ids)=>ids.every(seen);
-  if(all(11,12,23,24)){
-    const shoulder=mid(points[11],points[12]),hip=mid(points[23],points[24]),down=vec(shoulder,hip,aspect);
-    const rightSign=Math.sign(points[12].x-points[11].x)||1;
-    const lean=Math.atan2((shoulder.x-hip.x)*aspect*rightSign,hip.y-shoulder.y)*deg;
-    parts.torso=part(Math.abs(lean-target.torsoLean),30);
-    advice.torso=Math.abs(target.torsoLean)<5?'上身打直':Math.abs(lean)<Math.abs(target.torsoLean)?'上身再多傾一點':'上身少傾一點';
+  const hips=all(23,24);
+  if(all(11,12)){
+    // Down the body: shoulders to hips. Half body (the phone held close, 在鏡頭 5, no hips in view):
+    // square to the shoulder line, pointing down the picture, so the arms still get a number.
+    let down;
+    if(hips){
+      const shoulder=mid(points[11],points[12]),hip=mid(points[23],points[24]);down=vec(shoulder,hip,aspect);
+      const rightSign=Math.sign(points[12].x-points[11].x)||1;
+      const lean=Math.atan2((shoulder.x-hip.x)*aspect*rightSign,hip.y-shoulder.y)*deg;
+      parts.torso=part(Math.abs(lean-target.torsoLean),30);
+      advice.torso=Math.abs(target.torsoLean)<5?'上身打直':Math.abs(lean)<Math.abs(target.torsoLean)?'上身再多傾一點':'上身少傾一點';
+    }else{const [x,y]=vec(points[11],points[12],aspect);down=x>=0?[-y,x]:[y,-x];if(down[1]<0)down=[-down[0],-down[1]];}
     for(const [side,s,e] of [['left',11,13],['right',12,14]]){
       if(!seen(e))continue;
       const elevation=angle(down,vec(points[s],points[e],aspect)),want=target[side+'ArmElevation'];
@@ -54,7 +61,7 @@ export function poseScores(points,frame,aspect=1){
       parts[side+'Arm']=part(oneUp?Math.max(0,want-elevation):Math.abs(elevation-want),60);
       advice[side+'Arm']=`${side==='left'?'左':'右'}手臂${elevation<want?'再舉高一點':'放低一點'}`;
     }
-    if(target.feetWidth&&all(27,28)){
+    if(hips&&target.feetWidth&&all(27,28)){
       const width=Math.abs(points[27].x-points[28].x)/Math.max(1e-6,Math.abs(points[11].x-points[12].x));
       parts.feet=part(Math.max(0,target.feetWidth-width),target.feetWidth);
       advice.feet='雙腳再張開一點';
