@@ -3,10 +3,11 @@
 
 
 ## Unreleased
-- The coach no longer hunches in the shows: the rest pose they start from put her head 23° ahead of her neck; now 3°. Poses with the head more than 20° ahead of the chest: 128 → 25 of 165.
-- The map's walkways are paved: clay bricks drawn in the page, with stone curbs.
-- Android: the AI model prompt has 「從手機檔案」 to load a model file already on the phone (checked by size and checksum).
-- The Android release test is silent (every sound and spoken line muted in the test).
+- 教練在表演裡不再駝背（人：「人不能駝背」「很多動作都有駝背」）：所有表演開始用的站姿，把頭放在脖子前面 23°，現在是 3°。165 個站著的動作裡，頭比胸口前傾超過 20° 的從 128 個變成 25 個（剩下的是前彎、抱膝這種本來就低頭的動作）。
+- 地圖的步道有鋪面了（人：「街道面太素了，可以rendering?」）：網頁自己畫的磚頭，深淺不一，兩邊有石頭路緣，路口斷開。
+- Android：下載 AI 模型的視窗多了「從手機檔案」，可以選手機裡已經有的模型檔（例如在「下載」資料夾），複製進 App 後檢查大小和校驗碼，不對就不用（人：「Download Gemma into Android and then local file」）。
+- Android 發布測試不出聲：測試裡所有聲音和教練說話都靜音（人：「Android test 要讓聲音小聲」）。
+- 發布測試的電腦 Chrome 用 CPU 畫圖，進一關要 30–90 秒，所以關卡自我測試在那裡等表演開始最多 180 秒；手機上還是 60 秒。
 
 - 穩定版發布測試（人：「create a stable release test, add test to cover full」「Web 進去，做動作，離開，進到地圖，每一關都要表演、後面的瑜伽、離開」）：`npm run test:release` 照人用的方式走完整個網頁：在瑜伽館帶練、離開到地圖、每一關走進去看完整場表演（有聲音）、上完後面的瑜伽課、到結果、再離開，最後走回瑜伽館。0.X.0 的版本（例如 0.16.0）發布前一定要過，`scripts/release.sh X.Y.0 --bump` 會先跑；0.X.Y 的小修不跑。
 
