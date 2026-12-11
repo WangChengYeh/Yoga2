@@ -3,7 +3,7 @@
 // geometries and materials, no textures but the four small sign labels.
 import * as THREE from 'three';
 import { LIMITS } from './coach-tools.js?v=0.15.6';
-import { TOWN } from './level-layout.js?v=0.15.6';
+import { TOWN, SHORE_Z } from './level-layout.js?v=0.15.6';
 
 // Fixed places (metres; x east, z south), so the map looks the same every time.
 // Trees and stones stand right behind the coach as the camera first sees her (north of the
@@ -40,6 +40,13 @@ export function createPlayWorld({ lowPower = false } = {}) {
     if (!lowPower) for (let x = -TOWN.halfStreet + 1; x < TOWN.halfStreet; x += 2.4) if (Math.abs(x) > TOWN.road) strip(x, z, 1.2, .12, line, -.001);
   }
   if (!lowPower) for (let z = -1.5; z > far + 1; z -= 2.4) if (!TOWN.streets.some(s => Math.abs(z - s) < TOWN.road)) strip(0, z, .12, 1.2, line, -.001);
+  // The town is on the sea (the person, 2026-12-12): sand behind the seafront row, then the sea to the
+  // horizon, north (up the screen on the map). Flat planes, no waves: cheap on every phone.
+  const shore = SHORE_Z, sandDeep = 7;
+  strip(0, shore - sandDeep / 2, 400, sandDeep, new THREE.MeshStandardMaterial({ color: 0xe8d6a8, roughness: 1 }), -.0026);
+  strip(0, shore - sandDeep - 100, 400, 200, new THREE.MeshStandardMaterial({ color: 0x3f8fb0, roughness: .35, metalness: .05 }), -.0024);
+  strip(0, shore - sandDeep - .25, 400, .5, new THREE.MeshBasicMaterial({ color: 0xf4f7f6 }), -.0022);
+  if (!lowPower) strip(0, shore - sandDeep - 1.4, 400, .25, new THREE.MeshBasicMaterial({ color: 0xcfe6ea }), -.0022);
   const trunk = new THREE.CylinderGeometry(.12, .16, 1.4, 6), crown = new THREE.ConeGeometry(1, 2.4, lowPower ? 6 : 9);
   const bark = new THREE.MeshStandardMaterial({ color: 0x7a5a3c, roughness: 1 }), leaves = new THREE.MeshStandardMaterial({ color: 0x4f7d4c, roughness: .9 });
   for (const [x, z] of TREES) {
