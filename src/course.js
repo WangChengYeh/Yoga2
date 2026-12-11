@@ -6,9 +6,21 @@ import { ALL_LESSONS, COURSES } from './courses/index.js?v=0.14.5';
 export { ALL_LESSONS, COURSES };
 // The course is chosen by the page address (?course=basic2); changing it reloads the page.
 const requested = typeof globalThis.location?.search === 'string' ? new URLSearchParams(globalThis.location.search).get('course') : null;
-export const COURSE = COURSES.find((course) => course.id === requested) || COURSES[0];
-export const LESSONS = Object.freeze(COURSE.lessons.map((id) => ALL_LESSONS[id]));
-export const COURSE_DURATION = LESSONS.reduce((sum, lesson) => sum + lesson.duration, 0);
+const PAGE_COURSE = COURSES.find((course) => course.id === requested) || COURSES[0];
+// The course in use. A level of 娛樂模式 swaps in its own lessons for a while (useCourse) and
+// puts the page's course back after; importers read these live, so they follow the swap.
+export let COURSE = PAGE_COURSE;
+export let LESSONS = Object.freeze(COURSE.lessons.map((id) => ALL_LESSONS[id]));
+export let COURSE_DURATION = LESSONS.reduce((sum, lesson) => sum + lesson.duration, 0);
+// course: { id, name, lessons: [lesson id] } (not in COURSES, so not offered by voice); null: the page's course.
+export function useCourse(course = null) {
+  const next = course || PAGE_COURSE;
+  for (const id of next.lessons) if (!ALL_LESSONS[id]) throw new Error(`Unknown movement: ${id}`);
+  COURSE = next;
+  LESSONS = Object.freeze(next.lessons.map((id) => ALL_LESSONS[id]));
+  COURSE_DURATION = LESSONS.reduce((sum, lesson) => sum + lesson.duration, 0);
+  return COURSE;
+}
 export const lessonStart = (index) => LESSONS.slice(0, index).reduce((sum, lesson) => sum + lesson.duration, 0);
 const clamp = (time, duration) => Math.max(0, Math.min(duration, Number.isFinite(time) ? time : 0));
 

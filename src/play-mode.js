@@ -18,6 +18,8 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, l
   if (lights?.key) scene.add(lights.key.target);
   const last = new THREE.Vector3(), now = new THREE.Vector3();
   let active = false, savedBackground = null, savedLimits = null, startView = null;
+  // A level's venue hides the open map while the coach still moves (play-levels.js).
+  let worldShown = true;
   // headY: the camera aims higher (towards the face) the closer it comes, so a close view keeps her head.
   const CAMERA = { min: 1.2, max: 14, step: .7, headY: 1.42 };
   // The camera tool: closer / farther along the line to the coach, or to her front / side / back.
@@ -46,7 +48,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, l
     // The stage goes back to the mat first, so the mat keeps its place when it is attached back.
     coachStage.position.set(0, 0, 0); coachStage.rotation.y = 0; coachStage.updateMatrixWorld(true);
     if (mat) (on ? scene : coachStage).attach(mat); // the mat stays where it is while the coach walks
-    world.visible = on;
+    world.visible = on && worldShown;
     if (on) { savedBackground = scene.background; scene.background = new THREE.Color(SKY); } else scene.background = savedBackground;
     coachStage.position.set(0, 0, 0); coachStage.rotation.y = 0; last.set(0, 0, 0);
     if (lights?.key && keyBase) { lights.key.position.copy(keyBase); lights.key.target.position.set(0, 0, 0); }
@@ -94,5 +96,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, l
     },
     get state() { return { active, ...coach.state, cameraDistance: camera.position.distanceTo(controls.target) }; },
   };
-  return { setMode, run, update, active: () => active, api, get state() { return api.state; } };
+  // The open map shown or hidden while playing; shown again, its sky comes back too.
+  const setWorld = shown => { worldShown = Boolean(shown); world.visible = active && worldShown; if (active && worldShown) scene.background = new THREE.Color(SKY); };
+  return { setMode, run, update, setWorld, world, active: () => active, api, get state() { return api.state; } };
 }

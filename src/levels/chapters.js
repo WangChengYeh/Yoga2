@@ -1,0 +1,5 @@
+// The order of the levels, the one place to edit it. A chapter is one map (about 5–10 levels);
+// numbers, gate places and what opens next all come from this order.
+export const CHAPTERS = Object.freeze([
+  Object.freeze({ id: 'c1', name: '第一章', levels: Object.freeze(['stadium-1']) }),
+]);

@@ -1,0 +1,101 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readdir } from 'node:fs/promises';
+import { execFileSync } from 'node:child_process';
+import { LEVELS, VENUES, SHOWS } from '../src/levels/index.js';
+import { CHAPTERS } from '../src/levels/chapters.js';
+import { ALL_LESSONS } from '../src/course.js';
+import { levelOrder, isOpen, currentChapter, gateSpots, chapterMap, GATES_PER_MAP } from '../src/level-layout.js';
+import { loadProgress, saveProgress, recordDone, PROGRESS_KEY } from '../src/level-progress.js';
+import { behindClear, TREES, STONES } from '../src/play-world.js';
+
+test('index.js matches the level, venue and show files (npm run levels after adding one)', async () => {
+  execFileSync(process.execPath, ['scripts/build-levels-index.mjs', '--check']);
+  const files = async dir => (await readdir(dir)).filter(f => f.endsWith('.js') && !['index.js', 'chapters.js'].includes(f)).map(f => f.slice(0, -3)).sort();
+  assert.deepEqual(LEVELS.map(l => l.id).sort(), await files('src/levels'));
+  assert.deepEqual(Object.keys(VENUES).sort(), await files('src/venues'));
+  assert.deepEqual(Object.keys(SHOWS).sort(), await files('src/shows'));
+});
+
+test('every level: in one chapter once, its venue, show and lessons exist, the show is in its venue', async () => {
+  const order = levelOrder(LEVELS, CHAPTERS);
+  assert.equal(order.length, LEVELS.length);
+  for (const level of order) {
+    assert.match(level.id, /^[a-z0-9]+(-[a-z0-9]+)*$/);
+    assert.ok(level.name, level.id);
+    assert.ok(VENUES[level.venue], `${level.id}: no venue ${level.venue}`);
+    assert.ok(level.lessons.length > 0 && level.lessons.every(id => ALL_LESSONS[id]), `${level.id}: unknown lesson`);
+    if (level.show) {
+      assert.ok(SHOWS[level.show], `${level.id}: no show ${level.show}`);
+      const show = (await SHOWS[level.show]()).default;
+      assert.equal(show.venue, level.venue, `${level.id}: show ${level.show} is for ${show.venue}`);
+    }
+    const venue = (await VENUES[level.venue]()).default;
+    assert.equal(typeof venue.build, 'function');
+  }
+  for (const chapter of CHAPTERS) assert.ok(chapter.levels.length <= GATES_PER_MAP - 1, `${chapter.id}: too many levels for one map`);
+});
+
+// 100 made-up levels in 10 chapters: numbers, gates, chapters and what opens all come from the order.
+const fake = Array.from({ length: 100 }, (_, i) => ({ id: `level-${i + 1}`, name: `第${i + 1}`, venue: 'arena', show: null, lessons: ['reach'] }));
+const fakeChapters = Array.from({ length: 10 }, (_, c) => ({ id: `c${c + 1}`, name: `第${c + 1}章`, levels: fake.slice(c * 10, c * 10 + 10).map(l => l.id) }));
+
+test('100 levels: numbered in chapter order, each chapter on its own map with a door to the next', () => {
+  const order = levelOrder([...fake].reverse(), fakeChapters);
+  assert.deepEqual(order.map(l => l.number), Array.from({ length: 100 }, (_, i) => i + 1));
+  assert.equal(order[57].id, 'level-58'); assert.equal(order[57].chapter, 'c6'); assert.equal(order[57].indexInChapter, 7);
+  for (const chapter of fakeChapters) {
+    const map = chapterMap(order, chapter.id, {});
+    assert.equal(map.gates.length, 10);
+    assert.equal(Boolean(map.door), chapter.id !== 'c10');
+    const spots = [...map.gates.map(g => g.spot), ...(map.door ? [map.door.spot] : [])];
+    for (const [i, a] of spots.entries()) {
+      assert.ok(behindClear(a.x, a.z), `gate ${i} stands behind the coach`);
+      assert.ok(Math.hypot(a.x, a.z) <= 24, 'inside the map');
+      for (const b of spots.slice(i + 1)) assert.ok(Math.hypot(a.x - b.x, a.z - b.z) > 2, 'gates apart');
+      for (const [x, z] of [...TREES, ...STONES]) assert.ok(Math.hypot(a.x - x, a.z - z) > 2.5, `gate ${i} on a tree or stone at ${x},${z}`);
+    }
+  }
+  assert.throws(() => gateSpots(GATES_PER_MAP + 1), /split it/);
+});
+
+test('100 levels: one after another opens; the map shows the chapter being played', () => {
+  const order = levelOrder(fake, fakeChapters), done = {};
+  assert.equal(isOpen(order, done, 0), true);
+  assert.equal(isOpen(order, done, 1), false);
+  assert.equal(isOpen(order, done, 1, { all: true }), true);
+  for (let i = 0; i < 23; i++) done[order[i].id] = { at: 'x' };
+  assert.equal(isOpen(order, done, 23), true);
+  assert.equal(isOpen(order, done, 24), false);
+  assert.equal(currentChapter(order, done), 'c3');
+  const map = chapterMap(order, 'c3', done);
+  assert.deepEqual(map.gates.map(g => [g.done, g.open]).slice(2, 5), [[true, true], [false, true], [false, false]]);
+  assert.equal(map.door.open, false);
+  for (const l of order) done[l.id] = { at: 'x' };
+  assert.equal(currentChapter(order, done), 'c10');
+});
+
+test('levels with a mistake in the order are refused', () => {
+  assert.throws(() => levelOrder(fake.slice(0, 2), [{ id: 'c', name: 'c', levels: ['level-1', 'nope'] }]), /unknown level/);
+  assert.throws(() => levelOrder(fake.slice(0, 2), [{ id: 'c', name: 'c', levels: ['level-1', 'level-1'] }]), /more than one place/);
+  assert.throws(() => levelOrder(fake.slice(0, 2), [{ id: 'c', name: 'c', levels: ['level-1'] }]), /in no chapter/);
+  assert.throws(() => levelOrder([fake[0], fake[0]], [{ id: 'c', name: 'c', levels: ['level-1'] }]), /share an id/);
+});
+
+test('progress: by level id, versioned; broken or old data starts empty and nothing throws', () => {
+  const store = new Map(), storage = { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) };
+  assert.deepEqual(loadProgress(storage), { version: 1, done: {}, last: null });
+  const p = recordDone(loadProgress(storage), 'stadium-1', { inFrame: 7.26, match: null }, '2026-12-11T00:00:00Z');
+  saveProgress(p, storage);
+  assert.deepEqual(loadProgress(storage), { version: 1, done: { 'stadium-1': { at: '2026-12-11T00:00:00Z', inFrame: 7.3, match: null } }, last: 'stadium-1' });
+  store.set(PROGRESS_KEY, '{not json'); assert.deepEqual(loadProgress(storage).done, {});
+  store.set(PROGRESS_KEY, JSON.stringify({ version: 0, done: { a: 1 } })); assert.deepEqual(loadProgress(storage).done, {});
+  saveProgress(p, { setItem() { throw new Error('full'); } });
+  // A level removed from the game: its progress stays and does not break the map.
+  const order = levelOrder(LEVELS, CHAPTERS);
+  assert.doesNotThrow(() => chapterMap(order, order[0].chapter, { gone: { at: 'x' } }));
+});
+
+test('starting the app reads only the index: venues and shows are loaders, not loaded', () => {
+  for (const load of [...Object.values(VENUES), ...Object.values(SHOWS)]) assert.equal(typeof load, 'function');
+});

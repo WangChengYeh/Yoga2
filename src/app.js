@@ -20,11 +20,12 @@ import { captureReport, setupReportPanel } from './report-panel.js?v=0.14.5';
 import { createSkeletonLayer, createAvatarCameraPointSource } from './skeleton.js?v=0.14.5';
 import { practiceLayout } from './practice-layout.js?v=0.14.5';
 import { setupFullscreen } from './fullscreen.js?v=0.14.5';
-import { COURSES, LESSONS, COURSE, COURSE_DURATION, courseFrame, lessonStart, createPlayback, reducePlayback, formatTime } from './course.js?v=0.14.5';
+import { COURSES, LESSONS, COURSE, COURSE_DURATION, courseFrame, lessonStart, createPlayback, reducePlayback, formatTime, useCourse } from './course.js?v=0.14.5';
 import { prepareStandingCoach } from './rig.js?v=0.14.5';
 import { setupPosePanel } from './pose-panel.js?v=0.14.5';
 import { setupVoicePanel } from './voice-panel.js?v=0.14.5';
 import { setupPlayMode } from './play-mode.js?v=0.14.5';
+import { setupLevels } from './play-levels.js?v=0.14.5';
 
 const runtimeLog=setupRuntimeLog({win:window,doc:document});
 window.yogaAppStarted = true;
@@ -39,7 +40,7 @@ const taskLog=new TaskPerformance({active:!document.hidden});
 let voicePanel,defaultMedia;
 let coachStage,coachEnvelope,autoFraming,autoInsets;
 let coachSkeleton,coachSkeletonSource;
-let lights, playMode, lastPlay = 0;
+let lights, playMode, levels, lastPlay = 0;
 let renderer, camera, scene, controls, pose, lastFrame = 0, lastRender = 0,sceneTask=null,scenePhase='scheduler',sceneErrorInfo=null;
 const performancePreference=performancePreferences();
 const adaptive=new DualWorkload({onChange:d=>{runtimeLog.record('workload',{phase:'factor-change',code:`cpu-${d.cpuFactor}-gpu-${d.gpuFactor}`});posePanel?.updatePolicy();applyRenderQuality();updatePerformanceStatus();}});
@@ -56,6 +57,9 @@ function gpuCompletionState(){return {render:renderCompletion?.diagnostics||{sta
 // Only the coach is shown; the camera judges the person's pose without drawing them.
 function currentLayout(){return practiceLayout({aspect:camera.aspect,fov:camera.fov});}
 const lessonButtons = [];
+// The course's title, lesson list and length; again when a level of 娛樂模式 swaps its lessons in.
+function renderCourse(){
+lessonButtons.length = 0; $('lesson-list').replaceChildren(); activeLesson = -1;
 // Course picker: each course is its own page address, so a switch reloads cleanly.
 $('course-title').textContent = `${COURSE.name}的${'一二三四五六七八九十'[LESSONS.length - 1] || LESSONS.length}個動作`;
 $('course-length').textContent = `1× 約 ${Math.floor(COURSE_DURATION / 60) ? `${Math.floor(COURSE_DURATION / 60)} 分 ` : ''}${COURSE_DURATION % 60} 秒`;
@@ -71,10 +75,13 @@ for (const [index, lesson] of LESSONS.entries()) {
   button.innerHTML = `<span class="lesson-number">${index + 1}</span><span class="lesson-item-name">${lesson.name}</span><span class="lesson-length">${formatTime(lesson.duration)}</span>`;
   button.setAttribute('aria-label', `選擇${lesson.name}`);
   button.addEventListener('click', () => dispatch({ type: 'seek', time: lessonStart(index), pause: true }));
+  button.disabled = !state.ready;
   $('lesson-list').appendChild(button); lessonButtons.push(button);
 }
 $('seek').max = COURSE_DURATION;
 $('course-total').textContent = formatTime(COURSE_DURATION);
+}
+renderCourse();
 function dispatch(action) {
   Object.assign(state, reducePlayback(state, action));
   if(action.type!=='tick')recordActivity('course',{phase:action.type,lesson:courseFrame(state.time).lesson.id});
@@ -193,8 +200,22 @@ async function init() {
   scenePhase='scene-setup';
   applyRenderQuality();
   playMode = setupPlayMode({ document, scene, coachStage, camera, controls, lights, lowPower: Boolean(state.powerSaving), onRuntime: (type, data) => runtimeLog.record(type, data),
-    onChange: on => { if (on && state.playing) dispatch({ type: 'pause' }); if (!on) setView('front'); } });
+    onChange: on => { if (on && state.playing) dispatch({ type: 'pause' }); if (!on) setView('front'); levels?.playModeChanged(on); } });
   window.__yoga2Tools = playMode.api;
+  // 娛樂模式的關卡: a level teaches its own lessons through the same course engine.
+  levels = setupLevels({ document, scene, camera, playMode, getScores: () => posePanel?.latestScores, onRuntime: (type, data) => runtimeLog.record(type, data), say: text => voicePanel?.say(text),
+    course: {
+      use: c => { dispatch({ type: 'pause' }); useCourse(c); renderCourse(); dispatch({ type: 'seek', time: 0, pause: true }); setView('front'); },
+      leave: () => { dispatch({ type: 'pause' }); useCourse(null); renderCourse(); dispatch({ type: 'seek', time: 0, pause: true }); },
+      start: () => dispatch({ type: 'restart' }),
+      playing: () => state.playing,
+      complete: () => state.time >= COURSE_DURATION && !state.playing,
+    } });
+  window.__yoga2Levels = levels;
+  renderer.domElement.addEventListener('click', event => {
+    const r = renderer.domElement.getBoundingClientRect();
+    levels?.tap(((event.clientX - r.left) / r.width) * 2 - 1, -((event.clientY - r.top) / r.height) * 2 + 1);
+  });
   $('viewport').appendChild(renderer.domElement);
   renderer.domElement.addEventListener('webglcontextlost', (event) => {
     event.preventDefault();runtimeLog.record('webgl-context-lost',voicePanel?.contextState);memoryLog.mark('error',{module:'webgl',code:'context-lost'});
@@ -246,7 +267,7 @@ function animate(now) {
   if (state.ready && state.playing && !playMode?.active()) {
     dispatch({ type: 'tick', delta });
     // A finished session: into 娛樂模式 with a short dance (can be turned off in the ⋯ menu).
-    if (state.time >= COURSE_DURATION && !state.playing && $('play-after-course')?.checked && playMode) {
+    if (state.time >= COURSE_DURATION && !state.playing && $('play-after-course')?.checked && playMode && !levels?.inLevel()) {
       playMode.setMode(true); playMode.run([{ name: 'dance', arguments: { style: 'homerun', seconds: 10 } }]);
       runtimeLog.record('play-mode', { phase: 'after-course' });
       voicePanel?.say('這一節做完了，辛苦了！我們來跳個舞。接下來可以叫我走路、轉身、跳舞，或說「離開娛樂模式」。');
@@ -267,6 +288,7 @@ function animate(now) {
   activityLog.course(frame);
     pose(frame.localTime, frame.lesson.id);
   }
+  levels?.update();
   controls.update();
   voicePanel?.update(now);
   const sceneStart=performance.now();

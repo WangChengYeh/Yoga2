@@ -4,14 +4,16 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "prebuild": "node scripts/prepare-release.mjs && node scripts/sync-pages.mjs && node scripts/prepare-model.mjs && node scripts/prepare-pose.mjs",
+    "prebuild": "node scripts/build-levels-index.mjs && node scripts/prepare-release.mjs && node scripts/sync-pages.mjs && node scripts/prepare-model.mjs && node scripts/prepare-pose.mjs",
     "build": "node scripts/build.mjs",
     "test": "node scripts/prepare-model.mjs && node --test tests/*.test.js",
     "check": "node scripts/check-syntax.mjs && npm test",
     "qa:voice-ai": "node scripts/run-voice-ai-qa.mjs",
     "test:settings-layout": "node scripts/check-settings-layout.mjs",
     "test:coach-render": "node scripts/check-coach-render.mjs",
-    "test:pose-photo": "node scripts/prepare-pose.mjs && python3 scripts/analyze-pose-photo.py --image tests/fixtures/half-body-portrait.jpg --output test-results/pose-photo && node --test tests/pose-photo.integration.mjs"
+    "test:pose-photo": "node scripts/prepare-pose.mjs && python3 scripts/analyze-pose-photo.py --image tests/fixtures/half-body-portrait.jpg --output test-results/pose-photo && node --test tests/pose-photo.integration.mjs",
+    "levels": "node scripts/build-levels-index.mjs",
+    "new-level": "node scripts/new-level.mjs"
   },
   "dependencies": {
     "@litert-lm/core": "0.20.1",
