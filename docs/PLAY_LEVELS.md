@@ -9,6 +9,10 @@
 > https://github.com/WangChengYeh/Avatar demo 的部分一場一場。
 >
 > App 變大不超過一倍就繼續；新的手機跑得動；改成直向的畫面；教練的模型以後上 ChatGPT avatar。
+>
+> 剛開始先把一關做好，一關整個 review 過後，再擴張成 9 關；檔案結構要非常可擴充，擴充成 20 關、100 關都可以。
+
+所以分兩段：**第一段只做一關（運動場），做到完整，人看過說可以；第二段才加其他關。** 第一段的結構就照 100 關來設計，第二段只是加檔案。
 
 ## 一關的流程
 
@@ -33,12 +37,12 @@
 
 表演來自 Avatar repo 的 `demo/`（three.js，九場；程式在公開 repo，GLB、聲音、影片不在）。地圖上的順序照人說的：房間 → 沙灘 → 運動場。
 
-| 關 | 場地 | 表演（Avatar demo） | 教的動作（現有的） | 場景素材（壓縮前） | 做的順序 |
+| 關 | 場地 | 表演（Avatar demo） | 教的動作（現有的） | 場景素材（壓縮前） | 什麼時候做 |
 |---|---|---|---|---|---|
-| 1 | 房子 | 看房 `house.js` | `open`、`side` | 75 MB | 第二 |
-| 2 | 沙灘 | 沙灘排球 `beach.js`、`shore.js` | `cactus`、`alternate` | 61 MB | 第三 |
-| 3 | 運動場 | 運動選手 `athlete.js`、`arena.js` | `star`、`reach` | 4 MB | **第一**（素材最小，先把整條路走通） |
-| 之後 | 健身房 | 瑜伽教練 `yoga_gym.js`、`gym3d.js` | 新動作 | 42 MB | 三關做完再排 |
+| 1 | 房子 | 看房 `house.js` | `open`、`side` | 75 MB | 第二段 |
+| 2 | 沙灘 | 沙灘排球 `beach.js`、`shore.js` | `cactus`、`alternate` | 61 MB | 第二段 |
+| 3 | 運動場 | 運動選手 `athlete.js`、`arena.js` | `star`、`reach` | 4 MB | **第一段：只做這一關**（素材最小），做到完整、人看過 |
+| 之後 | 健身房 | 瑜伽教練 `yoga_gym.js`、`gym3d.js` | 新動作 | 42 MB | 第二段 |
 | 之後 | 夜市 | 格鬥 `fighter.js`、`street.js` | 新動作 | 56 MB | 〃 |
 | 之後 | 擂台 | 女子摔角 `wrestle.js` | 新動作 | 0 | 〃 |
 | 之後 | 森林 | 精靈弓手 `archer.js`、`forest.js`、`bow.js` | 新動作 | 50 MB | 〃 |
@@ -52,29 +56,52 @@
 原則照 [ARCHITECTURE.md](ARCHITECTURE.md)：全部在網頁裡，五個平台同一份；一個 renderer、一個教練。
 
 ```
-src/levels/            一關一個檔（資料）＋ index.js           ← 像 src/courses/
-src/shows/             一場一個檔（從 Avatar demo 搬來）＋共用的 kit
-src/show-player.js     播一場：時間、鏡頭、字卡、聲音、跳過
-src/show-rig.js        把 Avatar demo 的姿勢寫法套到 Yoga2 的教練骨架
-src/play-levels.js     關卡的狀態機（上表的六個階段）、進度
-src/play-world.js      現有的地圖 ＋ 關卡門
-public/shows/<id>/     這一場的素材：貼圖、模型、聲音、manifest.json
-scripts/pack-shows.mjs 從本機的素材做出 public/shows/（縮貼圖、轉聲音、算大小）
+src/levels/<id>.js        一關一個檔（資料：哪個場地、哪場表演、教哪些動作）
+src/levels/chapters.js    章：每一章有哪幾關、照什麼順序（唯一要手動排順序的地方）
+src/levels/index.js       自動產生（scripts/build-levels-index.mjs），不手改
+src/venues/<id>.js        一個場地一個檔（場景、瑜伽墊的位置）
+src/shows/<id>.js         一場表演一個檔（在某個場地裡的時間表：動作、鏡頭、字卡、口白）
+src/show-kit/             場地和表演共用的程式（材質、觀眾、貼地、姿勢的寫法）
+src/show-player.js        播一場：時間、鏡頭、字卡、聲音、跳過
+src/show-rig.js           把 Avatar demo 的姿勢寫法套到 Yoga2 的教練骨架
+src/play-levels.js        關卡的狀態機（上表的六個階段）、進度
+src/play-world.js         現有的地圖 ＋ 這一章的關卡門
+public/shows/pool/        素材池：貼圖、模型，照內容的雜湊命名，各場共用、只存一份
+public/shows/<場地或表演id>/manifest.json   這一場用到池子裡的哪些檔、聲音、大小
+scripts/pack-shows.mjs    從本機的素材做出 public/shows/（縮貼圖、轉聲音、算大小）
+scripts/new-level.mjs     `npm run new-level <id>`：產生一關的空檔和測試
 ```
+
+### 為什麼這樣分：到 100 關也只是加檔案
+
+| 會變多的東西 | 做法 |
+|---|---|
+| 關卡 | **關卡、場地、表演分開**。100 關不會有 100 個場地：一關只寫「在哪個場地、播哪場表演（可以沒有）、教哪些動作」。同一個場地可以有很多關（運動場第 1 課、第 2 課……），同一場表演也可以給好幾關用 |
+| 順序和號碼 | 關卡檔裡**不寫號碼、不寫座標**。順序只寫在 `chapters.js`；號碼、關卡門的位置、「做完哪一關才打開」都從順序算出來。中間插一關不用改別的檔 |
+| 地圖 | 一張地圖放不下 100 道門：**一章一張地圖**（一章約 5～10 關），關卡門沿著路自動排；最後一道門後面是往下一章的門。第一段只有一章、一關 |
+| 啟動時間 | 啟動時只讀很小的 `index.js`（id、名稱、屬於哪一章）。場地、表演的程式和素材**進那一關才載入**（`import()`），離開就釋放 |
+| App 大小 | 素材放共用的池子，同一張貼圖只存一份。每一場的 `manifest.json` 寫明要哪些檔；每一場標成「跟 App 一起」或「進關卡時下載」。大小預算只算「跟 App 一起」的 |
+| 進度 | 照關卡 id 存（不照號碼），資料有版本號；關卡改名或刪掉，舊的進度留著不會壞 |
+| 人工 | `npm run new-level <id>` 產生空檔；`npm test` 檢查每一關（見下）。加一關的步驟寫在 `src/levels/README.md`，像 `src/courses/README.md` |
 
 ### 關卡資料 `src/levels/<id>.js`
 
 ```js
+// src/levels/stadium-1.js
 export default Object.freeze({
-  id: 'stadium', number: 3, name: '運動場',
-  show: 'athlete',                       // src/shows/athlete.js
+  id: 'stadium-1', name: '運動場',
+  venue: 'arena',                        // src/venues/arena.js
+  show: 'athlete',                       // src/shows/athlete.js；null：不表演，直接上課
   lessons: Object.freeze(['star', 'reach']),
-  gate: Object.freeze([0, -18]),         // 地圖上關卡門的位置（公尺）
-  needs: 'beach',                        // 做完哪一關才打開；null：一開始就開
 });
+
+// src/levels/chapters.js
+export const CHAPTERS = Object.freeze([
+  { id: 'c1', name: '第一章', levels: ['stadium-1'] },   // 第二段：['house-1', 'beach-1', 'stadium-1', …]
+]);
 ```
 
-`tests/levels.test.js` 檢查：每個檔都有列在 `index.js`、`show` 和 `lessons` 都存在、號碼連續、`needs` 沒有繞圈、每一關用說的選得到。
+`tests/levels.test.js` 檢查全部關卡（不管幾關）：`index.js` 和資料夾一致（忘了重新產生會失敗）、每一關都在某一章裡而且只出現一次、`venue`／`show`／`lessons` 都存在、表演的場地和關卡的場地相同、每一場的 manifest 裡的檔都在池子裡、id 不重複、每一關用說的選得到（「第 N 關」「下一關」）。
 
 ### 一場表演 `src/shows/<id>.js`（合約）
 
@@ -82,18 +109,18 @@ Avatar 的 demo 是獨立的網頁（自己的 renderer、16:9、一開頁就跑
 
 ```js
 export default {
-  id: 'athlete', seconds: 30,            // 播出的長度（Avatar 的時間表 60 秒，照 cuts 接成 30 秒）
+  id: 'athlete', venue: 'arena', seconds: 30,   // 播出的長度（Avatar 的時間表 60 秒，照 cuts 接成 30 秒）
   source: 'WangChengYeh/Avatar demo/athlete.js @ <commit>',
-  async build({ THREE, assets, quality }) // 建場景；assets.texture(name)、assets.model(name)、assets.audio()
-    → { group,                            // 加進 scene 的場景
-        mat: { x, z, heading },           // 瑜伽墊在場地裡的位置
-        poseAt(t) → { bones, root },      // 第 t 秒教練每根骨頭的角度和位置
+  async build({ THREE, venue, assets, quality })   // venue：已經建好的場地（src/venues/arena.js 給 group、mat、觀眾等）
+    → { poseAt(t) → { bones, root },      // 第 t 秒教練每根骨頭的角度和位置
         shotAt(t, aspect) → { position, target, fov },   // 直向的鏡頭
         captionsAt(t) → [{ text, place }],
         says: [[t, '口白']],              // 由裝置的語音念
         update(t), dispose() }
 };
 ```
+
+場地 `src/venues/<id>.js` 的合約：`async build({ THREE, assets, quality }) → { group, mat: { x, z, heading }, update(t), dispose() }`。場地自己就能當上課的背景；表演只是在場地裡加一段時間表。
 
 - **一個 renderer**：場景加進 Yoga2 的 `scene`，不開第二個 canvas。Avatar demo 的後製（`EffectComposer`、bloom、環境遮蔽）第一版不搬；`quality` 高的裝置之後再加。
 - **教練**：`show-rig.js` 把 Avatar 的 `POSE`（每根骨頭繞房間軸轉幾度）套到 Yoga2-Humanoid-1 的 22 個關節；手指骨有就用、沒有就略過；每一格貼地（Avatar 的 `footing.js` 的做法）。預設教練 Luna 先用；之後換 ChatGPT avatar 不用改表演的程式。
@@ -161,22 +188,35 @@ export default {
 
 ## 步驟（一步一個 PR）
 
+### 第一段：一關做到完整（運動場）
+
 | # | 做什麼 | 做完的樣子 | 狀態 |
 |---|---|---|---|
 | 0 | 這份規劃給 `ae` 審（[PLAN REVIEW REQUEST]） | 通過（≥ 7.0） | 還沒 |
-| 1 | 骨架：`src/levels/`、`play-levels.js`、地圖上的關卡門、在場地的墊子上課、過關和進度。表演先用現有的舞代替 | 不用任何新素材就能從地圖走完一關；`levels.test.js`、狀態機的測試；手機上走一遍 | 還沒 |
-| 2 | `show-player.js`、`show-rig.js`、第一場「運動選手」（直向）、`pack-shows.mjs` | OnePlus 和 iPhone 13 上 30 fps、教練不破圖、頭腳都在畫面裡；大小的實際數字填回表裡 | 還沒 |
-| 3 | 「看房」 | 同上；口白由裝置念、嘴不動也可以 | 還沒 |
-| 4 | 「沙灘排球」（兩個教練） | 同上 | 還沒 |
-| 5 | 語音和 AI 的工具、結果畫面、各平台自測加一項「走完第一關」 | 38 句語音測試不退步；四個 App 的自測通過 | 還沒 |
-| 6 | 文件改成現況（這份、[VOICE.md](VOICE.md)、README）、CHANGELOG、發 0.15.0 | 人說可以才發 | 還沒 |
-| 之後 | 其餘五場，一場一個 PR；碰到大小上限時先決定量化或按關下載 | | |
+| 1 | 骨架，照 100 關的結構：`src/levels/`（一關 `stadium-1`、`chapters.js`、自動產生的 `index.js`、`new-level`）、`play-levels.js`、地圖上自動排的關卡門、在場地的墊子上課、過關和進度。場地先是空地、表演先用現有的舞代替 | 不用任何新素材就能從地圖走完一關；`levels.test.js`、狀態機的測試；用假資料測 100 關（產生、排門、分章、啟動時不載入場地） | 還沒 |
+| 2 | 場地 `arena`、表演 `athlete`（直向）、`show-player.js`、`show-rig.js`、`pack-shows.mjs` 和素材池 | OnePlus 和 iPhone 13 上 30 fps、教練不破圖、頭腳都在畫面裡；大小的實際數字填回表裡 | 還沒 |
+| 3 | 這一關的語音和 AI 工具、結果畫面、四個 App 的自測加「走完第一關」 | 38 句語音測試不退步；自測通過 | 還沒 |
+| 4 | **人 review 這一關**：兩支手機上從地圖走到過關 | 人說可以；要改的改完再看一次 | 還沒 |
+
+第一段做完可以先發一版（人說才發）。
+
+### 第二段：擴張成 9 關（第一段 review 過才開始）
+
+| # | 做什麼 | 做完的樣子 |
+|---|---|---|
+| 5 | 「看房」：場地 `house`、表演 `house`、關卡 `house-1` | 只加檔案和 `chapters.js` 的一行，不改第一段的程式；改到了就表示結構不夠，先修結構 |
+| 6 | 「沙灘排球」（兩個教練） | 同上 |
+| 7～11 | 健身房、夜市、擂台、森林、雪山，一場一個 PR | 同上；碰到大小上限的那一場改成「進關卡時下載」或量化模型 |
+| 12 | 第 9 關：用已有的場地加一關不同的動作（驗證「一個場地很多關」） | 只加一個關卡檔 |
+| 13 | 文件改成現況（這份、[VOICE.md](VOICE.md)、README、`src/levels/README.md`）、CHANGELOG、發版 | 人說可以才發 |
+
+九場表演裡 KTV 不放（見「授權」），所以九關是八個場地加一關重用場地。
 
 每一步：`npm test` 全過；要改 App 殼的（應該沒有）才動原生程式；合併和發布都要人說。
 
 ## 測試
 
-- 單元：關卡資料、狀態機（每個階段的進出、跳過、回地圖、沒相機）、`show-rig`（九個量過的瑜伽姿勢套到 Luna：關節位置和 Avatar 的差在容許內）、鏡頭（頭腳在畫面裡）、素材的 manifest（檔案都在、大小在預算內）。
+- 單元：關卡資料（含用假資料產生 100 關：排門、分章、號碼、解鎖順序、啟動時只讀 index）、狀態機（每個階段的進出、跳過、回地圖、沒相機）、`show-rig`（九個量過的瑜伽姿勢套到 Luna：關節位置和 Avatar 的差在容許內）、鏡頭（頭腳在畫面裡）、素材的 manifest（檔案都在、大小在預算內）。
 - 閉環（[LOOP_QA.md](LOOP_QA.md)）：上課階段照現有的做法，場景換了以後 MediaPipe 還認得出教練。
 - 手機：OnePlus、iPhone 13 各走一遍第一關，記 fps、溫度降規有沒有發生、聲音和動作有沒有對上。
 - 自測：四個 App 的自測加「進第一關 → 跳過表演 → 上課開始」。
@@ -196,5 +236,5 @@ export default {
 
 1. 教練模型公開：ChatGPT avatar 的 GLB 要不要跟 App 一起公開發布（規則現在是不放）。
 2. 第四場以後超過大小上限時：量化模型，還是按關下載。
-3. 關卡要不要逐關解鎖（這份先寫成逐關：`needs`）；要全部一開始就開，把 `needs` 都設成 `null`。
+3. 關卡要不要逐關解鎖（這份先寫成逐關，照 `chapters.js` 的順序）；要全部一開始就開，是 `play-levels.js` 裡的一個設定。
 4. 之後五場各教什麼新動作（現有的六個動作前三關用完了）。
