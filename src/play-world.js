@@ -2,8 +2,8 @@
 // shows, and the four compass signs (北 into the screen at first). Cheap on purpose: shared
 // geometries and materials, no textures but the four small sign labels.
 import * as THREE from 'three';
-import { LIMITS } from './coach-tools.js?v=0.15.5';
-import { TOWN } from './level-layout.js?v=0.15.5';
+import { LIMITS } from './coach-tools.js?v=0.15.6';
+import { TOWN } from './level-layout.js?v=0.15.6';
 
 // Fixed places (metres; x east, z south), so the map looks the same every time.
 // Trees and stones stand right behind the coach as the camera first sees her (north of the
