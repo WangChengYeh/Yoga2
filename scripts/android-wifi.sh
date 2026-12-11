@@ -16,5 +16,7 @@ if [ -z "$found" ]; then
   echo "No phone offers wireless debugging on this network: turn on Wireless debugging on the phone (same Wi-Fi as this Mac)." >&2
   exit 1
 fi
+# A phone that turned Wireless debugging off and on again leaves its old port behind, offline.
+"$ADB" devices | awk '$2=="offline" {print $1}' | while read -r gone; do "$ADB" disconnect "$gone" >/dev/null 2>&1 || true; done
 for address in $found; do "$ADB" connect "$address"; done
 "$ADB" devices -l
