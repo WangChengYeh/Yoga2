@@ -135,3 +135,20 @@ test('town: no two levels in a row stand side by side; each next door is a real 
     from = spot;
   }
 });
+
+test('town on the sea: a seafront level stands in the first row, beside the avenue, the sand just behind it', async () => {
+  const { SHORE_Z, SEAFRONT } = await import('../src/level-layout.js');
+  const { LEVELS } = await import('../src/levels/index.js');
+  const order = levelOrder(LEVELS, CHAPTERS);
+  for (const chapter of CHAPTERS) for (const gate of chapterMap(order, chapter.id, {}).gates) {
+    if (!gate.seafront) continue;
+    assert.ok(gate.spot.sea && gate.spot.heading === 0, `${gate.id}: not on the sea`);
+    assert.ok(Math.abs(gate.spot.x) < TOWN.lots.at(-1), `${gate.id}: off the avenue`);
+    assert.ok(gate.spot.cz - TOWN.building.d / 2 > SHORE_Z && gate.spot.cz - TOWN.building.d / 2 - SHORE_Z < 1, `${gate.id}: the sand is not right behind it`);
+  }
+  assert.ok(order.some(level => level.seafront), 'the beach level wants the sea');
+  for (const [x, z] of [...TREES, ...STONES]) assert.ok(z > SHORE_Z, `tree or stone in the sand or sea at ${x},${z}`);
+  assert.throws(() => gateSpots(6, Array(SEAFRONT + 1).fill('sea')), /on the sea/);
+  // Without seafront levels the town is as before.
+  assert.deepEqual(gateSpots(GATES_PER_MAP).map(s => [s.x, s.z]), gateSpots(GATES_PER_MAP, []).map(s => [s.x, s.z]));
+});

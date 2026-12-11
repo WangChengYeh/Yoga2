@@ -6,6 +6,7 @@ export const LEVELS = Object.freeze([
     "name": "沙灘排球",
     "venue": "shore",
     "show": "beach",
+    "seafront": true,
     "lessons": [
       "cactus",
       "alternate"
