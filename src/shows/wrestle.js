@@ -7,6 +7,7 @@
 // Not ported: the ring gear (suits, boots), the ambient occlusion pass, the screen flashes.
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
+import { dressTwin } from '../show-kit/twin.js?v=0.15.5';
 import { createShowRig, captureRest } from '../show-rig.js?v=0.15.5';
 import { POSE, KA, KB, E, HITS, FALLS, HARD, HOLDS, moment, LAG, CALLS, POST, SECONDS, HERO, FOE, ease } from './wrestle/timeline.js?v=0.15.5';
 
@@ -26,6 +27,7 @@ export default {
     if (mat) mat.visible = false;
     // NOVA: a copy of the coach model (in the T-pose the rig calibrated), with a rig of its own.
     const twin = cloneSkinned(rig.model), stageB = new THREE.Group(); stageB.name = 'Yoga2ShowFoe'; stageB.add(twin); world.add(stageB);
+    const undress = dressTwin(THREE, twin, { top: 0xe0a020, legs: 0x7a1f2b }); // the foe: gold top, maroon tights
     twin.traverse(o => { if (o.isSkinnedMesh) { o.frustumCulled = false; o.castShadow = true; } });
     const rigB = createShowRig({ model: twin, stage: stageB, rest: captureRest(twin) }); rigB.begin();
     const actor = (R, keys) => ({ rig: R, keys, BONES: R.BONES, PQ: R.compile(POSE), HIP: V(), HEAD: V(), yaw: 0 });
@@ -91,7 +93,7 @@ const SHOTS = [[0, (s) => ({ pos: [-7 + 1.6 * s, 4.6 - .9 * s, 8.5 - .9 * s], lo
       },
       probe: () => ({ foe: B_.HEAD.clone() }),
       dispose() {
-        world.remove(stageB, belt, bits);
+        undress(); world.remove(stageB, belt, bits);
         belt.traverse(o => { o.geometry?.dispose?.(); o.material?.dispose?.(); }); bits.geometry.dispose(); bits.material.dispose();
         const o = rig.offset?.() || { x: 0, z: 0 }; rig.setOffset(venue?.mat?.x || o.x, venue?.mat?.z || o.z);
         if (mat) mat.visible = matShown;
