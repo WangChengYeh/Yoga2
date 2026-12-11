@@ -331,7 +331,12 @@ export function setupLevels({ document, scene, renderer = null, voice = { pause:
   }
 
   // Each frame (from app.js): the show's end, the lesson's end and its scores.
-  const loadingText = () => (loading.total ? `下載場地中… ${Math.min(loading.done, loading.total)} / ${loading.total}` : '準備場地中…');
+  // Downloading (n / m files), then building (all files here, the phone busy making the venue).
+  const loadingText = () => {
+    const secs = enterTimes ? Math.round((performance.now() - enterTimes.t0) / 1000) : 0;
+    if (!loading.total) return `準備場地中… ${secs} 秒`;
+    return loading.done < loading.total ? `下載場地中… ${loading.done} / ${loading.total}（${secs} 秒）` : `蓋場地中…（${secs} 秒）`;
+  };
   function update() {
     swingDoor();
     if (waiting && state.phase === 'enter') { const st = $('level-status'), text = loadingText(); if (st && st.textContent !== text) st.textContent = text; }
