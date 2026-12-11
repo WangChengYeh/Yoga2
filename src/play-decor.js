@@ -1,5 +1,5 @@
 // The town's small things (the person, 2026-12-12: 「地圖頁面畫的很陽春，可以豐富點」): sidewalks,
-// street lamps, crosswalks, flower beds, round trees among the pines, and on the sea side palms,
+// street lamps, flower beds, round trees among the pines, and on the sea side palms,
 // umbrellas, a pier and boats. All fixed places (metres; x east, z south) so the map is the same
 // every time; shared geometries, one draw per kind (InstancedMesh), no textures. Low power: the
 // sidewalks, the trees and the beach only.
@@ -49,9 +49,7 @@ export function addDecor(world, { lowPower = false } = {}) {
   for (const z of TOWN.streets) for (const side of [-1, 1]) for (const [a, b] of [[-TOWN.halfStreet, -(TOWN.road / 2 + SIDE)], [TOWN.road / 2 + SIDE, TOWN.halfStreet]])
     flat((a + b) / 2, z + side * sideMid, b - a, SIDE, walk, -.0017);
   if (!lowPower) {
-    // Crosswalks on the avenue just south of each street.
-    const white = new THREE.MeshBasicMaterial({ color: 0xf6f2e6 });
-    for (const z of TOWN.streets) for (let x = -.9; x <= .91; x += .45) flat(x, z + TOWN.road / 2 + .55, .26, .9, white, -.0012);
+    // No crosswalks: the ways are walkways, no cars (the person: 「地圖要是人走的，人行步道」).
     // Street lamps: a dark pole and a warm globe.
     const pole = instanced(new THREE.CylinderGeometry(.05, .07, 2.6, 6), new THREE.MeshStandardMaterial({ color: 0x3b4246, roughness: .6, metalness: .4 }), LAMPS, ([x, z], p) => p.set(x, 1.3, z));
     const globe = instanced(new THREE.SphereGeometry(.17, 10, 8), new THREE.MeshStandardMaterial({ color: 0xfff3cf, emissive: 0xffd98a, emissiveIntensity: .6 }), LAMPS, ([x, z], p) => p.set(x, 2.7, z));
