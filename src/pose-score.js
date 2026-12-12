@@ -1,5 +1,6 @@
 import { coursePoseTarget, jointAngle2D } from './pose-evaluation.js?v=0.16.0';
 import { REQUIRED_POINTS } from './pose-rules.js?v=0.16.0';
+import { bodyMetrics, bodyChecks } from './pose-body.js?v=0.16.0';
 import { usableJoint } from './skeleton.js?v=0.16.0';
 
 // Two 0–9 numbers for the learner and the AI:
@@ -32,7 +33,8 @@ export function inFrameDigit(seen){
 const JOINT_NAMES={0:'頭',11:'左肩',12:'右肩',13:'左手肘',14:'右手肘',15:'左手腕',16:'右手腕',23:'左髖',24:'右髖',25:'左膝',26:'右膝',27:'左腳踝',28:'右腳踝',31:'左腳尖',32:'右腳尖'};
 export const LOW_MATCH=6;
 export function missingJoints(seen){return [...new Set(REQUIRED_POINTS.filter(i=>!seen(i)).map(i=>JOINT_NAMES[i]).filter(Boolean))];}
-export function poseScores(points,frame,aspect=1){
+// world: the camera's 3D joints (worldLandmarks), for folds, squats, twists and lunges (pose-body.js).
+export function poseScores(points,frame,aspect=1,world=null){
   if(!Array.isArray(points))return {inFrame:0,match:null,parts:{},missing:['全身'],worst:null};
   const seen=i=>usableJoint(points[i]);
   const inFrame=inFrameDigit(seen);
@@ -40,12 +42,14 @@ export function poseScores(points,frame,aspect=1){
   let target;try{target=coursePoseTarget(frame);}catch{return {inFrame,match:null,parts:{},missing:inFrame<9?missingJoints(seen):[],worst:null};}
   const parts={},advice={};
   const all=(...ids)=>ids.every(seen);
+  for(const [code,,,,error,,,message] of bodyChecks(target.body,bodyMetrics(world))){parts[code]=part(error,60);advice[code]=message.split('，')[0];}
+  const arms=target.body.armsInPicture;
   const hips=all(23,24);
   if(all(11,12)){
     // Down the body: shoulders to hips. Half body (the phone held close, 在鏡頭 5, no hips in view):
     // square to the shoulder line, pointing down the picture, so the arms still get a number.
     let down;
-    if(hips){
+    if(hips&&target.body.fold===null&&target.body.knee===null){
       const shoulder=mid(points[11],points[12]),hip=mid(points[23],points[24]);down=vec(shoulder,hip,aspect);
       const rightSign=Math.sign(points[12].x-points[11].x)||1;
       const lean=Math.atan2((shoulder.x-hip.x)*aspect*rightSign,hip.y-shoulder.y)*deg;
@@ -53,7 +57,7 @@ export function poseScores(points,frame,aspect=1){
       advice.torso=Math.abs(target.torsoLean)<5?'上身打直':Math.abs(lean)<Math.abs(target.torsoLean)?'上身再多傾一點':'上身少傾一點';
     }else{const [x,y]=vec(points[11],points[12],aspect);down=x>=0?[-y,x]:[y,-x];if(down[1]<0)down=[-down[0],-down[1]];}
     for(const [side,s,e] of [['left',11,13],['right',12,14]]){
-      if(!seen(e))continue;
+      if(!arms||!seen(e))continue;
       const elevation=angle(down,vec(points[s],points[e],aspect)),want=target[side+'ArmElevation'];
       if(elevation===null)continue;
       // One arm overhead (alternate): higher than the coach is not a mistake.
@@ -68,13 +72,15 @@ export function poseScores(points,frame,aspect=1){
     }
   }
   for(const [side,a,b,c] of [['left',11,13,15],['right',12,14,16]]){
-    if(!all(a,b,c))continue;
+    if(!arms||!all(a,b,c))continue;
     const elbow=jointAngle2D(points[a],points[b],points[c],aspect),want=target[side+'Elbow'];
     if(Number.isFinite(elbow)){parts[side+'Elbow']=part(want>=170?Math.max(0,180-elbow-15):Math.abs(elbow-want),60);advice[side+'Elbow']=`${side==='left'?'左':'右'}手肘${want>=170||elbow<want?'再伸直一點':'再彎一點'}`;}
   }
   const values=Object.values(parts);
   // The arms carry the course; without both upper arms there is no fair match number.
-  const match=parts.leftArm!==undefined&&parts.rightArm!==undefined?digit(values.reduce((s,v)=>s+v,0)/values.length):null;
+  // When the pose bends or turns, the 3D body measures carry it instead.
+  const ready=arms?parts.leftArm!==undefined&&parts.rightArm!==undefined:bodyChecks(target.body,bodyMetrics(world)).length>0;
+  const match=ready?digit(values.reduce((s,v)=>s+v,0)/values.length):null;
   // Both sides about as far off the same way: one advice for both (雙手臂…).
   const both=key=>{const m=key.match(/^(left|right)(Arm|Elbow)$/);if(!m)return advice[key];const other=(m[1]==='left'?'right':'left')+m[2];
     return parts[other]!==undefined&&Math.abs(parts[other]-parts[key])<.1&&advice[other]?.slice(1)===advice[key].slice(1)?'雙'+advice[key].slice(1):advice[key];};

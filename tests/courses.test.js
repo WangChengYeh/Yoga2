@@ -1,12 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync } from 'node:fs';
-import { COURSES, ALL_LESSONS } from '../src/courses/index.js';
+import { COURSES, ALL_LESSONS, PACKS } from '../src/courses/index.js';
 import { classifyControl, AI_COMMANDS } from '../src/voice-controls.js';
 
-test('every lesson file in src/courses/lessons/ is listed, and every listed lesson has a file', () => {
+test('every lesson file in src/courses/lessons/ is listed, and every code lesson has a file (pack lessons come from packs/)', () => {
   const files = readdirSync(new URL('../src/courses/lessons/', import.meta.url)).filter((f) => f.endsWith('.js')).map((f) => f.replace(/\.js$/, '')).sort();
-  assert.deepEqual(Object.keys(ALL_LESSONS).sort(), files);
+  const fromPacks = new Set(PACKS.flatMap((p) => p.lessons.map((l) => l.id)));
+  assert.deepEqual(Object.keys(ALL_LESSONS).filter((id) => !fromPacks.has(id)).sort(), files);
 });
 
 test('each lesson: holds and spoken cues inside its length, in order, with a working pose and checks', () => {

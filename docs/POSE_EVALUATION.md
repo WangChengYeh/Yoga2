@@ -23,6 +23,28 @@ in view sees a low first number at once. A number on screen changes only after t
 holds for three samples (`ScoreDisplay`). The AI gets both as `human.scores`
 (`src/coach-context.js`), explained in the sensor text.
 
+## Folds, squats, twists and lunges (course packs)
+
+Course packs (src/courses/README.md 課程包) add standing poses that a flat front picture cannot measure. `src/pose-body.js` measures them from the camera's 3D joints (MediaPipe `worldLandmarks`). The targets come from the same pose numbers the coach follows (`motion`), so a coach writes no camera rules.
+
+| Pose number | Measured (3D) | Hint when short of the target |
+|---|---|---|
+| `fold` | angle between the torso (hips→shoulders) and the legs (ankles→hips) | `fold-more`, more than 25° short |
+| `knee`, `shin` (squat) | both knee angles, average; target 180 − (knee + shin) | `squat-deeper`, more than 35° straighter |
+| `lunge` | the front knee angle; target 180 − the front thigh angle (as `src/rig.js`) | `left-knee-bend` / `right-knee-bend`, more than 30° straighter |
+| `twist` | the shoulder line's turn minus the hip line's, + to the person's left | `twist-direction`, more than 30° short or the other way |
+
+- Only "not far enough" is said, never "go deeper than you are".
+- While the body bends forward, turns, or the hands point at the camera, the flat-picture arm, elbow, side-bend and arm-symmetry checks rest, and the 0–9 match uses these measures instead.
+- The framing gate does not ask a bent person to face the phone because their torso looks short (`bent`), and a turned person is judged by hip width (`turned`).
+- Without 3D joints, these checks rest.
+- Tests (`tests/pose-body.test.js`) use the coach as the camera:
+  - The coach's own pose at each hold gets no body hint.
+  - The coach standing straight gets the hint.
+  - A twist the other way is told which way to turn.
+- Measured on the coach, the values match the targets within about 10°.
+- Not yet checked: real people on a real phone.
+
 ## Data and boundaries
 
 `src/pose-evaluation.js` consumes original MediaPipe landmarks, capture time, brightness, image aspect ratio and a course frame/play state. `coursePoseTarget` reads `motionAt`, the same authored movement parameters used by Luna. There is no Three.js, avatar render, LLM or TTS dependency. Inputs remain labelled anatomical left/right whether the image is mirrored. Avatar display mirroring does not change the course target.

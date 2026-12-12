@@ -48,7 +48,7 @@ export function makeStretchPose(model, {boneMap={}}={}) {
     return { arm, forearm, hand, sign: i === 0 ? 1 : -1, key: i === 0 ? 'left' : 'right' };
   });
   // Legs are optional for the older lessons (arms only) but needed for star pose.
-  const legs = ['Left', 'Right'].map((side, i) => ({ upLeg: find(`${side}UpLeg`), foot: find(`${side}Foot`), sign: i === 0 ? 1 : -1 })).filter((leg) => leg.upLeg && leg.foot);
+  const legs = ['Left', 'Right'].map((side, i) => ({ upLeg: find(`${side}UpLeg`), leg: find(`${side}Leg`), foot: find(`${side}Foot`), sign: i === 0 ? 1 : -1, key: i === 0 ? 'left' : 'right' })).filter((leg) => leg.upLeg && leg.foot);
   const hips = find('Hips'), hipsRest = hips?.position.clone();
   const origin = new THREE.Vector3(), end = new THREE.Vector3();
   const currentDir = new THREE.Vector3(), worldQ = new THREE.Quaternion();
@@ -63,6 +63,18 @@ export function makeStretchPose(model, {boneMap={}}={}) {
     bone.quaternion.copy(parentQ.multiply(worldQ)).normalize();
     bone.updateWorldMatrix(false, true);
   }
+  // Turns a bone about a world axis, keeping its children attached.
+  function turn(bone, axis, angle) {
+    if (!bone || !angle) return;
+    bone.getWorldQuaternion(worldQ);
+    correction.setFromAxisAngle(axis, angle);
+    worldQ.premultiply(correction);
+    bone.parent.getWorldQuaternion(parentQ).invert();
+    bone.quaternion.copy(parentQ.multiply(worldQ)).normalize();
+    bone.updateWorldMatrix(false, true);
+  }
+  const restFeet = legs.map(() => ({ at: new THREE.Vector3(), q: new THREE.Quaternion() })), nowFoot = new THREE.Vector3();
+  const upWorld = new THREE.Vector3(), upAxis = new THREE.Vector3(0, 1, 0);
   const target = new THREE.Vector3();
   // Directions are in the coach's own space (facing +Z), turned by the stage's rotation, so the
   // same pose works when 娛樂模式 turns the coach around (the stage is the model's parent).
@@ -81,7 +93,29 @@ export function makeStretchPose(model, {boneMap={}}={}) {
     const { lean = 0, depth = 0 } = motion, spread = motion.legSpread || 0;
     // bendAxis stays the coach's own (arm targets are built in her space, then turned once by own());
     // bend / swing are the same axes in the world, for bones turned directly.
-    const bend = own(bendWorld.set(0, 0, 1)), swing = own(swingWorld.set(1, 0, 0));
+    const bend = own(bendWorld.set(0, 0, 1)), swing = own(swingWorld.set(1, 0, 0)), up = own(upWorld.set(0, 1, 0));
+    // Standing-pose lessons from Yoga 1 (fold, twist, knee, lunge). Every field is optional;
+    // without them the pose below is the same as before.
+    const { fold = 0, twist = 0, knee = 0, lunge = null } = motion, grounded = (fold || knee || lunge?.stride) && legs.length === 2;
+    if (grounded) legs.forEach(({ foot }, i) => { foot.getWorldPosition(restFeet[i].at); foot.getWorldQuaternion(restFeet[i].q); });
+    // fold: a hip hinge. The pelvis tips forward with a straight back (「人不能駝背」), the legs stay upright.
+    // The legs lean a little forward from the hips, so the hips go back over the heels.
+    if (fold && hips && legs.length === 2) { turn(hips, swing, fold); for (const { upLeg } of legs) turn(upLeg, swing, -fold * 1.1); }
+    // knee: a squat. Thighs forward by knee, shins back by shin (default about half), feet flat.
+    if (knee && legs.length === 2) for (const { upLeg, leg } of legs) { turn(upLeg, swing, -knee); turn(leg, swing, knee + (motion.shin ?? knee * .45)); }
+    // lunge {front: 'left'|'right', stride, wide}: warrior 1 (legs front and back) or, wide, warrior 2
+    // (legs apart to the sides). The back leg goes out straight by stride; the front thigh goes out
+    // just far enough that, with its shin upright, both feet reach the floor.
+    if (lunge?.stride && legs.length === 2 && legs.every((l) => l.leg)) {
+      const span = (a, b) => { a.getWorldPosition(origin); b.getWorldPosition(end); return origin.distanceTo(end); };
+      const thigh = span(legs[0].upLeg, legs[0].leg), shinLength = span(legs[0].leg, legs[0].foot);
+      const thighAngle = Math.acos(Math.max(-1, Math.min(1, ((thigh + shinLength) * Math.cos(lunge.stride) - shinLength) / thigh)));
+      for (const { upLeg, leg, sign, key } of legs) {
+        const front = key === lunge.front, angle = front ? thighAngle : lunge.stride;
+        if (lunge.wide) { turn(upLeg, bend, sign * angle); if (front) turn(leg, bend, -sign * angle); }
+        else { turn(upLeg, swing, front ? -angle : angle); if (front) turn(leg, swing, angle); }
+      }
+    }
     if (spread > 0 && legs.length === 2) {
       // Swing each leg out in the frontal plane, then lower the hips so the
       // feet stay on the floor.
@@ -129,6 +163,15 @@ export function makeStretchPose(model, {boneMap={}}={}) {
         foot.updateWorldMatrix(false, true);
       }
     }
+    if (grounded) {
+      // Feet flat as at rest, then move the hips so the lower foot is on the floor and the feet's
+      // midpoint stays where it was (the coach does not slide or float).
+      legs.forEach(({ foot }, i) => { foot.parent.getWorldQuaternion(parentQ).invert(); foot.quaternion.copy(parentQ.multiply(worldQ.copy(restFeet[i].q))).normalize(); foot.updateWorldMatrix(false, true); });
+      const moved = new THREE.Vector3(); let lowNow = Infinity, lowRest = Infinity;
+      legs.forEach(({ foot }, i) => { foot.getWorldPosition(nowFoot); moved.add(nowFoot).sub(restFeet[i].at); lowNow = Math.min(lowNow, nowFoot.y); lowRest = Math.min(lowRest, restFeet[i].at.y); });
+      moved.multiplyScalar(1 / legs.length); moved.y = lowNow - lowRest;
+      if (hips?.parent) { hips.getWorldPosition(origin); origin.sub(moved); hips.position.copy(hips.parent.worldToLocal(origin)); hips.updateWorldMatrix(false, true); }
+    }
     if (motion.bounce && hips?.parent) {
       hips.getWorldPosition(origin); origin.y += motion.bounce;
       hips.position.copy(hips.parent.worldToLocal(origin)); hips.updateWorldMatrix(false, true);
@@ -141,12 +184,14 @@ export function makeStretchPose(model, {boneMap={}}={}) {
       bone.quaternion.copy(parentQ.multiply(worldQ)).normalize();
       bone.updateWorldMatrix(false, true);
     }
+    // twist: the spine turns about the vertical, the pelvis stays (+ = to her left).
+    if (twist) for (const bone of spine) turn(bone, up, twist / spine.length);
     for (const { arm, forearm, hand, sign, key } of arms) {
       const side = motion[key] || { arm: motion.armAngle, forearm: motion.armAngle };
       const reach = side.depth ?? depth;
-      target.set(sign * Math.sin(side.arm), -Math.cos(side.arm), reach).normalize().applyAxisAngle(bendAxis, lean);
+      target.set(sign * Math.sin(side.arm), -Math.cos(side.arm), reach).normalize().applyAxisAngle(bendAxis, lean).applyAxisAngle(upAxis, twist);
       aim(arm, forearm, own(target));
-      target.set(sign * Math.sin(side.forearm), -Math.cos(side.forearm), side.forearmDepth ?? reach).normalize().applyAxisAngle(bendAxis, lean);
+      target.set(sign * Math.sin(side.forearm), -Math.cos(side.forearm), side.forearmDepth ?? reach).normalize().applyAxisAngle(bendAxis, lean).applyAxisAngle(upAxis, twist);
       aim(forearm, hand, own(target));
     }
   };

@@ -16,3 +16,39 @@ export function lesson(fields) {
   return Object.freeze({ ...fields, holds: Object.freeze(fields.holds.map(Object.freeze)),
     guidance: Object.freeze(fields.guidance.map(([time, text]) => Object.freeze([time, text]))) });
 }
+
+// Lessons written as text (course packs, pack.js): a list of steps [state, seconds, pose, shown
+// cue, spoken cue]. pose is a name in POSES or a pose object (or [first, then] for two in one
+// step); the coach eases to it during the step. HOLD steps are the holds.
+// Every pose names the same fields (arm depth too), so easing between two poses is a plain mix.
+export const arms = (arm, depth = BASE.depth, forearm = arm, forearmDepth = depth) => ({ armAngle: arm, left: { arm, forearm, depth, forearmDepth }, right: { arm, forearm, depth, forearmDepth } });
+export const stand = { ...BASE, ...arms(DOWN), fold: 0, twist: 0, knee: 0, shin: 0, lunge: { front: 'right', stride: 0, wide: 0 } };
+// Named poses any pack can use; a pack names its own in "poses" (pack.js).
+export const POSES = Object.freeze({ stand });
+const mix = (a, b, k) => typeof a === 'number' ? a + (b - a) * k : typeof a === 'object' && a ? Object.fromEntries(Object.keys(a).map((key) => [key, mix(a[key], b[key], k)])) : k < .5 ? a : b;
+const LABELS = { SETUP: '準備', MOVEMENT: '進入動作', HOLD: '停留', TRANSITION: '回到站姿' };
+export function flowLesson({ steps, ...fields }) {
+  let at = 0;
+  const timed = steps.map(([state, seconds, pose, shown, spoken]) => { const step = { state, start: at, end: at + seconds, targets: [].concat(pose).map((p) => typeof p === 'string' ? POSES[p] : p), shown, spoken }; at += seconds; return step; });
+  timed.forEach((step, i) => { if (step.targets.some((p) => !p)) throw new Error(`Lesson ${fields.id}: unknown pose in step ${i + 1}`); });
+  const poseAt = (t) => {
+    let from = stand;
+    for (const step of timed) {
+      const length = step.end - step.start, part = length / step.targets.length;
+      for (const [n, to] of step.targets.entries()) {
+        const start = step.start + n * part, quick = step.state === 'SETUP' || step.state === 'HOLD';
+        if (t < start + part) return mix(from, to, ease((t - start) / (quick ? Math.min(2, part) : part)));
+        from = to;
+      }
+    }
+    return from;
+  };
+  const stepAt = (t) => timed.find((s) => t < s.end) || timed.at(-1);
+  return lesson({
+    ...fields, duration: at,
+    holds: timed.flatMap((s, i) => s.state === 'HOLD' ? [[s.start, s.end, `${fields.id}-${i + 1}`]] : []),
+    motion: poseAt,
+    cue(t) { const s = stepAt(t); return { label: t >= at ? '回到站姿' : LABELS[s.state], cue: s.shown }; },
+    guidance: timed.map((s) => [s.start, s.spoken]),
+  });
+}
