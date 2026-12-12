@@ -180,7 +180,9 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, l
       if (!step) return { ok: false, error: `看不懂的工具或參數：${name}` };
       return { ok: true, text: run([step]), arguments: step.arguments };
     },
-    get state() { return { active, ...coach.state, cheer: cheer.playing, cameraDistance: camera.position.distanceTo(controls.target), shot: manual ? 'person' : want?.kind || null, view: { camera: camera.position.toArray().map(v => +v.toFixed(2)), target: controls.target.toArray().map(v => +v.toFixed(2)) } }; },
+    get state() { return { active, ...coach.state, cheer: cheer.playing, cameraDistance: camera.position.distanceTo(controls.target), shot: manual ? 'person' : want?.kind || null }; },
+    // Checks: where the camera is and what it looks at (not in state: state is read every frame).
+    cameraView: () => ({ camera: camera.position.toArray().map(v => +v.toFixed(2)), target: controls.target.toArray().map(v => +v.toFixed(2)) }),
   };
   // The open map shown or hidden while playing; shown again, its sky comes back too.
   const setWorld = shown => { worldShown = Boolean(shown); world.visible = active && worldShown; if (active && worldShown) scene.background = new THREE.Color(SKY); };
