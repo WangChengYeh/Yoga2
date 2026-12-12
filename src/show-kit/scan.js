@@ -7,9 +7,9 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { loading } from './loading.js?v=0.16.0';
-import { smallUrl } from './small.js?v=0.16.0';
-import { fromPack } from './packed.js?v=0.16.0';
+import { loading } from './loading.js?v=0.16.1';
+import { smallUrl } from './small.js?v=0.16.1';
+import { fromPack } from './packed.js?v=0.16.1';
 
 // Yoga2: the packed assets' folder, from the page (GitHub Pages: ./public/shows/; apps: ./shows/).
 export const SHOWS_URL = globalThis.document?.documentElement?.dataset?.showsUrl || './shows/';
