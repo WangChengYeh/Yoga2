@@ -16,6 +16,9 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, l
   const coach = createPlayCoach();
   // The baseball cheer dances have their own music (cheer-music.js), from her first step to her last.
   const cheer = createCheerMusic(); let cheering = null;
+  // Each tap, key or click until the cheer music's clock runs (iPhone wakes it only inside one).
+  const WAKE = ['touchend', 'click', 'keydown'], wake = () => { if (cheer.prime()) for (const e of WAKE) document?.removeEventListener?.(e, wake, true); };
+  for (const e of WAKE) document?.addEventListener?.(e, wake, true);
   function cheerFollows(dance) {
     const id = dance && CHEERS[dance.style] ? dance.id : null;
     if (id === cheering) return;

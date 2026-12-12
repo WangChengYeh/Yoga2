@@ -1,0 +1,25 @@
+{
+  "id": "workout",
+  "kind": "show",
+  "bundled": true,
+  "bytes": 373596,
+  "files": [
+    {
+      "file": "workout/audio.m4a",
+      "bytes": 373596,
+      "sha256": "052e21b89633737390057ba36dcac836b2904ccc34a2acd54e40bb0825fd4f79",
+      "source": "scripts/show-audio-workout.py, synthesized, no recorded music or voice"
+    }
+  ],
+  "smallBytes": 373596,
+  "pack": {
+    "file": "workout.bin",
+    "bytes": 373689,
+    "sha256": "e58791ae4d381badc50ba5331014c32bb4f6a3777f1e303f207efd341f77cf50"
+  },
+  "packSmall": {
+    "file": "workout.s.bin",
+    "bytes": 373689,
+    "sha256": "e58791ae4d381badc50ba5331014c32bb4f6a3777f1e303f207efd341f77cf50"
+  }
+}

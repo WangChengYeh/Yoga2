@@ -2,24 +2,24 @@
   "id": "beach",
   "kind": "show",
   "bundled": true,
-  "bytes": 371747,
+  "bytes": 372048,
   "files": [
     {
       "file": "beach/audio.m4a",
-      "bytes": 371747,
-      "sha256": "2295141d5b7c76e046e8977aac3bdc9801d6baa16641097948d88e8bde11e39a",
+      "bytes": 372048,
+      "sha256": "6da5d7691007a2fea5b46b17ffec573a80beb94b3e7c9a2d73bb01c0f61e7934",
       "source": "WangChengYeh/Avatar demo/make_audio.py @ fdd5300 beach(), synthesized, no recorded voice"
     }
   ],
-  "smallBytes": 371747,
+  "smallBytes": 372048,
   "pack": {
     "file": "beach.bin",
-    "bytes": 371838,
-    "sha256": "91f09fa3b04f4aaddef15b6ce37e45cf089c4e53a67a628e8dc775002535add2"
+    "bytes": 372139,
+    "sha256": "fef34c1b8cf096a3c10fde8992694516d607ceb960994bff0fdc139a82755aab"
   },
   "packSmall": {
     "file": "beach.s.bin",
-    "bytes": 371838,
-    "sha256": "91f09fa3b04f4aaddef15b6ce37e45cf089c4e53a67a628e8dc775002535add2"
+    "bytes": 372139,
+    "sha256": "fef34c1b8cf096a3c10fde8992694516d607ceb960994bff0fdc139a82755aab"
   }
 }

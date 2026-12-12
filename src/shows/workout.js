@@ -75,6 +75,9 @@ const clamp = u => Math.min(1, Math.max(0, u));
 
 export default {
   id: 'workout', venue: 'gym', name: '健身房器材', seconds: SECONDS,
+  // The soundtrack (issue 218: every show has sound): scripts/show-audio-workout.py, a workout beat, a
+  // whistle at each exercise, the bar, the kettlebell, the box and the ball at their KEYS.
+  assets: Object.freeze({ audio: 'workout' }),
   says: Object.freeze(PARTS.map(p => [p.from + .2, p.say])),
   async build({ THREE, rig }) {
     const PQ = rig.compile(POSE), world = rig.stage.parent;

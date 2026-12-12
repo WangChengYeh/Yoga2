@@ -2,24 +2,24 @@
   "id": "athlete",
   "kind": "show",
   "bundled": true,
-  "bytes": 377976,
+  "bytes": 372434,
   "files": [
     {
       "file": "athlete/audio.m4a",
-      "bytes": 377976,
-      "sha256": "ba30df16a77ab49d12a3921721a3177f30c69aa81f156e6e773734ecc99b73ed",
+      "bytes": 372434,
+      "sha256": "08a6661fdaebc817154f6c8131db387b493740afcf1437e032450e862234a5f3",
       "source": "WangChengYeh/Avatar demo/make_audio.py @ fdd5300 athlete(), synthesized, no recorded voice"
     }
   ],
-  "smallBytes": 377976,
+  "smallBytes": 372434,
   "pack": {
     "file": "athlete.bin",
-    "bytes": 378069,
-    "sha256": "938c915931e839bbf23c248e5a693f25bb3884bcf83eacfc880bcb661274421b"
+    "bytes": 372527,
+    "sha256": "b268ca749de091b1dc3c24a0fba35587086acb32f501906b1bbcd5a0eacc9c77"
   },
   "packSmall": {
     "file": "athlete.s.bin",
-    "bytes": 378069,
-    "sha256": "938c915931e839bbf23c248e5a693f25bb3884bcf83eacfc880bcb661274421b"
+    "bytes": 372527,
+    "sha256": "b268ca749de091b1dc3c24a0fba35587086acb32f501906b1bbcd5a0eacc9c77"
   }
 }
