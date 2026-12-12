@@ -10,6 +10,7 @@
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { dressTwin } from '../show-kit/twin.js?v=0.16.3';
+import { headUp, restInverse } from '../show-kit/head-up.js?v=0.16.3';
 import { createShowRig, captureRest } from '../show-rig.js?v=0.16.3';
 import { POSE, KEYS, FOEKEYS, HITS, CALLS, FALLS, timeline, KO, hpA, hp, combo, LAG, moment, calm, DUEL, warp, STOPS, SECONDS, HERO, FOE } from './fighter/timeline.js?v=0.16.3';
 
@@ -36,8 +37,8 @@ export default {
     twin.traverse(o => { if (o.isSkinnedMesh) { o.frustumCulled = false; o.castShadow = true; } });
     const rigB = createShowRig({ model: twin, stage: stageB, rest: captureRest(twin) }); rigB.begin();
     const actor = (R, keys, foe) => {
-      const a = { rig: R, keys, foe, BONES: R.BONES, PQ: R.compile(POSE), WINV: {}, HIP: V(), HEAD: V() };
-      R.stage.updateMatrixWorld(true); for (const [n, b] of Object.entries(R.BONES)) a.WINV[n] = b.getWorldQuaternion(Q()).invert();
+      const a = { rig: R, keys, foe, BONES: R.BONES, PQ: R.compile(POSE), WINV: null, HIP: V(), HEAD: V() };
+      R.stage.updateMatrixWorld(true); a.WINV = restInverse(R.BONES);
       return a;
     };
     const A_ = actor(rig, KEYS, false), B_ = actor(rigB, FOEKEYS, true);
@@ -53,19 +54,6 @@ export default {
       a.rig.lift(from + (to - from) * k - H);
       headUp(a);
       a.rig.where('Hips', a.HIP); a.rig.where('Head', a.HEAD); a.HEAD.y += 0.07;
-    }
-    // Head up, eyes on the other (the person, 2026-12-12: 「格鬥時的頭好像駝背」): the poses bend the
-    // spine forward and the head went with it, drooping. While the chest is fairly upright, most of
-    // the head's forward tip is taken back at the neck; a head thrown back (a hit) stays as it is,
-    // and so does a body bent double, flying or down.
-    const UP = new THREE.Vector3(0, 1, 0), FWD = new THREE.Vector3(0, 0, 1), turned = n => n.getWorldQuaternion(Q());
-    function headUp(a) {
-      const now = name => turned(a.BONES[name]).multiply(a.WINV[name]);
-      if (UP.clone().applyQuaternion(now('Spine2')).y < 0.6) return;
-      const up = UP.clone().applyQuaternion(now('Head')), ahead = FWD.clone().applyQuaternion(now('Hips')); ahead.y = 0;
-      if (ahead.lengthSq() < 1e-6) return; ahead.normalize();
-      const tip = up.dot(ahead) - 0.05; if (tip <= 0) return;
-      spin(a.BONES.Neck, Q().setFromUnitVectors(up, up.clone().addScaledVector(ahead, -0.85 * tip).normalize()));
     }
 const PART = { head: ['Head', 0.04, 0.10], chest: ['Spine1', 0.05, 0.13], leg: ['LeftLeg', 0.02, 0.06], top: ['Head', 0.2, 0.02], guard: ['LeftForeArm', 0.02, 0.06] };
 function where(h) { const to = h.by === 'A' ? B_ : A_, by = h.by === 'A' ? A_ : B_, [bone, up, out] = PART[h.part], p = to.BONES[bone].getWorldPosition(V()); p.y += up; p.x += out * Math.sign(by.HIP.x - to.HIP.x || -1); return p; }

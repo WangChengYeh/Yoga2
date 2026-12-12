@@ -633,7 +633,13 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
     showProbe() {
       if (!playing) return null;
       const at = name => { const p = playing.rig.where(name, new THREE.Vector3()).project(camera); return [+p.x.toFixed(3), +p.y.toFixed(3)]; };
-      return { head: at('Head'), left: at('LeftFoot'), right: at('RightFoot'), hips: at('Hips') };
+      // Her posture in degrees (「人不能駝背」): back = how far the upper back bends from the lower
+      // back (0 is one straight line), lean = the back from upright.
+      const w = name => playing.rig.where(name, new THREE.Vector3()), [hips, spine, chest, neck] = ['Hips', 'Spine', 'Spine1', 'Neck'].map(w);
+      const deg = (a, b) => Math.round(THREE.MathUtils.radToDeg(a.angleTo(b)));
+      const low = chest.clone().sub(spine), high = neck.clone().sub(chest);
+      const posture = { back: deg(low, high), lean: deg(neck.clone().sub(hips), new THREE.Vector3(0, 1, 0)) };
+      return { head: at('Head'), left: at('LeftFoot'), right: at('RightFoot'), hips: at('Hips'), posture };
     },
     holdShow(s) { if (!playing) return false; playing.held = s; if (playing.audio) { if (s == null) playing.audio.play().catch(() => {}); else { playing.audio.pause(); playing.audio.currentTime = s; } } if (s == null) { playing.started = performance.now(); showUntil = performance.now() + show.seconds * 1000; } else showUntil = Infinity; return true; },
     // Play mode turned on or off by hand (button, voice): the panel follows; leaving play mode inside a level ends it.

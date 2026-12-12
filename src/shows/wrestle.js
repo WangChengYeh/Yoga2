@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { dressTwin } from '../show-kit/twin.js?v=0.16.3';
+import { headUp, restInverse } from '../show-kit/head-up.js?v=0.16.3';
 import { createShowRig, captureRest } from '../show-rig.js?v=0.16.3';
 import { POSE, KA, KB, E, HITS, FALLS, HARD, HOLDS, moment, LAG, CALLS, POST, SECONDS, HERO, FOE, ease } from './wrestle/timeline.js?v=0.16.3';
 
@@ -30,7 +31,7 @@ export default {
     const undress = dressTwin(THREE, twin, { top: 0xe0a020, legs: 0x7a1f2b, hair: 0xe3c27a, skin: [1.0, 0.93, 0.9] }); // the foe: blonde, fair; gold top, maroon tights
     twin.traverse(o => { if (o.isSkinnedMesh) { o.frustumCulled = false; o.castShadow = true; } });
     const rigB = createShowRig({ model: twin, stage: stageB, rest: captureRest(twin) }); rigB.begin();
-    const actor = (R, keys) => ({ rig: R, keys, BONES: R.BONES, PQ: R.compile(POSE), HIP: V(), HEAD: V(), yaw: 0 });
+    const actor = (R, keys) => { R.stage.updateMatrixWorld(true); return { rig: R, keys, BONES: R.BONES, PQ: R.compile(POSE), WINV: restInverse(R.BONES), HIP: V(), HEAD: V(), yaw: 0 }; };
     const A_ = actor(rig, KA), B_ = actor(rigB, KB);
     // Avatar applyAt(c, t): each bone at its own lag; hips at (x, z), facing yaw, at the scripted height off the feet.
     const qt = Q(), hipsNow = V();
@@ -42,6 +43,7 @@ export default {
       c.rig.where('Hips', hipsNow); const H = hipsNow.y, stand = H + up;
       const k = P.hip && N.hip ? (P.hip > N.hip ? lin * lin : 1 - (1 - lin) ** 2) : N.hip && N.hip < stand ? lin * lin : lin;
       c.rig.lift(mix(P.hip ?? stand, N.hip ?? stand, k) - H);
+      headUp(c);
       c.rig.where('Hips', c.HIP); c.rig.where('Head', c.HEAD); c.HEAD.y += .05;
     }
 const spin = (x, q) => { const pq = x.parent.getWorldQuaternion(Q()); x.quaternion.premultiply(pq.clone().invert().multiply(q).multiply(pq)); x.updateMatrixWorld(true); };
