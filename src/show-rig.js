@@ -18,12 +18,13 @@ export const AVATAR_REST = Object.freeze([
   // hunched look in many moves (the person, 2026-12-12: 「人不能駝背」「很多動作都有駝背」).
   // Her neck stays upright, about 3° forward as in a natural stance; the shows' moves add to it.
   ['Neck', 'Head', [-0.011, 0.999, 0.052]],
-  ['LeftShoulder', 'LeftArm', [0.89, -0.455, 0.036]],
+  // The collarbone, legs and feet stay Luna's own (the person, 2026-12-12: 「人的T 骨架跑掉了」).
+  // The Avatar's collarbone points 27° down (measured [0.89, -0.455, 0.036]); Luna's is level, so
+  // aiming hers there dropped her shoulder joints 9 cm and the arms came out of her armpits. Its
+  // legs hang straight down and its foot bone points 17° down; Luna stands with her legs a little
+  // apart and her foot bone 48° down (flat on the floor), as in the lessons.
   ['LeftArm', 'LeftForeArm', [0.998, -0.015, 0.064]],
   ['LeftForeArm', 'LeftHand', [0.991, 0.008, 0.136]],
-  ['LeftUpLeg', 'LeftLeg', [0.018, -1, -0.017]],
-  ['LeftLeg', 'LeftFoot', [0.013, -1, -0.017]],
-  ['LeftFoot', 'LeftToeBase', [-0.007, -0.292, 0.956]],
 ]);
 const mirror = name => name.replace(/^Left/, 'Right');
 export const REST_AIMS = Object.freeze(AVATAR_REST.flatMap(([b, c, d]) => b.startsWith('Left') ? [[b, c, d], [mirror(b), mirror(c), [-d[0], d[1], d[2]]]] : [[b, c, d]]));
