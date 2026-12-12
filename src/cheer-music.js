@@ -61,9 +61,8 @@ export function createCheerMusic({ AudioContextImpl = globalThis.AudioContext ||
   function context() {
     if (!AudioContextImpl) return null;
     if (!ctx) {
-      // iPhone mutes Web Audio when the ring/silent switch is on, unlike the shows' <audio>: play it
-      // as media (Safari 16.4+) so the dances sound like the shows do (issue 227).
-      try { if (globalThis.navigator?.audioSession) globalThis.navigator.audioSession.type = 'playback'; } catch { /* older browsers */ }
+      // Not navigator.audioSession.type = 'playback' (it would make the silent switch not mute this):
+      // on iPhone it is the whole page's audio, and 'playback' stops the microphone.
       ctx = new AudioContextImpl();
       const squash = ctx.createDynamicsCompressor(); squash.connect(ctx.destination);
       master = ctx.createGain(); master.gain.value = volume; master.connect(squash);
