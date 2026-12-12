@@ -19,6 +19,8 @@ export function setupFullscreenTools({document}) {
   const find=key=>key.startsWith('.')?document.querySelector(key):document.getElementById(key);
   const home=element=>{const marker=document.createComment('fullscreen-control');element.parentNode.insertBefore(marker,element);return {element,marker};};
   const exitButton=document.getElementById('fullscreen-toggle');
+  // The version (tap to update) was the only thing left outside full screen (issue 216).
+  const version=document.querySelector('.version-tools'),versionHome=version?.parentNode?home(version):null;
   const exitHome=exitButton?.parentNode?home(exitButton):null;
   const groups=GROUPS.map(([title,keys])=>{
     const members=keys.map(find).filter(element=>element?.parentNode).map(home);
@@ -33,9 +35,11 @@ export function setupFullscreenTools({document}) {
   return {setActive(active){
     menu.open=false;
     if(active){
+      if(versionHome)panel.appendChild(versionHome.element);
       if(exitHome)panel.appendChild(exitHome.element);
       for(const {group,body,members} of groups){group.open=false;for(const {element} of members)body.appendChild(element);panel.appendChild(group);}
     }else{
+      if(versionHome)back(versionHome);
       if(exitHome)back(exitHome);
       for(const {group,members} of groups){for(const member of members)back(member);group.parentNode?.removeChild(group);}
     }

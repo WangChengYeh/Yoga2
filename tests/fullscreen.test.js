@@ -46,3 +46,18 @@ test('standard mode: opens in fullscreen; the first tap asks the browser for rea
   const app=setupFullscreen({document,window:{scrollX:0,scrollY:0,scrollTo(){},addEventListener(){}},startActive:true,nativeOnFirstTap:false});
   assert.equal(app.active,true);assert.equal(listeners.pointerdown,undefined);
 });
+test('full screen is the one mode: the button only toggles the browser bars, Escape never leaves full screen', () => {
+  const listeners={};let requests=0,exits=0;
+  const button={textContent:'',attrs:{},addEventListener:(n,fn)=>{listeners.click=fn;},setAttribute(k,v){this.attrs[k]=v;}};
+  const studio={attrs:{},setAttribute(k,v){this.attrs[k]=v;},requestFullscreen:()=>{requests++;return Promise.resolve();}};
+  const classes=new Set(),document={body:{classList:{toggle(k,v){if(v)classes.add(k);else classes.delete(k);}}},querySelector:()=>studio,getElementById:()=>button,
+    addEventListener:(n,fn)=>{(listeners[n]||=[]).push(fn);},removeEventListener(){},exitFullscreen:()=>{exits++;return Promise.resolve();}};
+  const api=setupFullscreen({document,window:{scrollX:0,scrollY:0,scrollTo(){},addEventListener(){}},startActive:true,only:true,nativeOnFirstTap:false});
+  assert.equal(api.active,true);assert.ok(classes.has('practice-fullscreen'));assert.equal(button.hidden,false);assert.equal(button.textContent,'全螢幕');
+  listeners.click();assert.equal(requests,1);
+  document.fullscreenElement=studio;listeners.fullscreenchange.forEach(fn=>fn());assert.equal(button.textContent,'退出全螢幕');
+  listeners.click();assert.equal(exits,1);
+  document.fullscreenElement=null;listeners.fullscreenchange.forEach(fn=>fn());assert.equal(button.textContent,'全螢幕');assert.ok(classes.has('practice-fullscreen'));
+  const app=setupFullscreen({document,window:{scrollX:0,scrollY:0,scrollTo(){},addEventListener(){}},startActive:true,only:true,native:false});
+  assert.equal(app.active,true);assert.equal(button.hidden,true);
+});
