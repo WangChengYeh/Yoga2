@@ -67,7 +67,8 @@ test('side skin: torso bends to both sides, hands follow it, feet remain planted
   pose(22, 'side'); const leftHead = skinCenter(model, 'Head');
   assert.ok(rightHead.x < initialHead.x - .07, 'visible head leans to coach right');
   assert.ok(leftHead.x > initialHead.x + .07, 'visible head leans to coach left');
-  assert.ok(Math.abs((rightHead.x - initialHead.x) + (leftHead.x - initialHead.x)) < .001, 'both sides are symmetric');
+  // The model itself is a little uneven (about 0.5% of the sway), so symmetric means within 1% of it.
+  assert.ok(Math.abs((rightHead.x - initialHead.x) + (leftHead.x - initialHead.x)) < .01 * Math.abs(rightHead.x - initialHead.x), 'both sides are symmetric');
   for (const time of [0, 4, 8, 12, 16, 20, 24, 28, 32]) {
     pose(time, 'side');
     for (const [index, part] of ['LeftFoot', 'RightFoot'].entries()) assert.ok(skinCenter(model, part).distanceTo(feet[index]) < 1e-5);

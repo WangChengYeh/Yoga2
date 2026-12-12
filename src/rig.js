@@ -176,9 +176,12 @@ export function makeStretchPose(model, {boneMap={}}={}) {
       hips.getWorldPosition(origin); origin.y += motion.bounce;
       hips.position.copy(hips.parent.worldToLocal(origin)); hips.updateWorldMatrix(false, true);
     }
-    for (const bone of spine) {
+    // A side bend comes from the waist (the person, 2026-12-12: 「研究一下这符合人体工学吗」): the lowest
+    // spine bone takes half of lean, the next a third, the top a sixth, so the trunk visibly tilts
+    // instead of only the chest.
+    for (const [i, bone] of spine.entries()) {
       bone.getWorldQuaternion(worldQ);
-      correction.setFromAxisAngle(bend, lean / spine.length);
+      correction.setFromAxisAngle(bend, lean * (spine.length === 3 ? [3, 2, 1][i] / 6 : 1 / spine.length));
       worldQ.premultiply(correction);
       bone.parent.getWorldQuaternion(parentQ).invert();
       bone.quaternion.copy(parentQ.multiply(worldQ)).normalize();
