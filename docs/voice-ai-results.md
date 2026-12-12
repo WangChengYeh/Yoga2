@@ -1,11 +1,11 @@
 # Voice AI control
 
-38 sentences, real app (?voice=ai), headless Chrome, 2026-12-11. web: Gemma 4 E2B on WebGPU; system: the Mac's own AI (Apple Intelligence) through the apps' bridge.
+38 sentences, real app (?voice=ai), headless Chrome, 2026-12-12. web: Gemma 4 E2B on WebGPU; system: the Mac's own AI (Apple Intelligence) through the apps' bridge.
 
 | Model | Right | Wrong action | Missed (answered instead) | Median reply | First load |
 |---|---|---|---|---|---|
-| web | 33/38 | 2 | 2 | 1.3 s | 12 s |
-| system | 30/38 | 4 | 3 | 1.8 s | 6 s |
+| web | 34/38 | 1 | 2 | 2.0 s | 14 s |
+| system | 32/38 | 1 | 5 | 2.0 s | 7 s |
 
 ## web
 
@@ -41,7 +41,7 @@
 | 今天天氣真好 | (answer) | (answer) | ✓ |
 | 仙人掌手臂要注意什麼 | (answer) | (answer) | ✓ |
 | 你叫什麼名字 | (answer) | (answer) | ✓ |
-| 我做得對嗎 | (answer) | 打開相機 | ✗ wrong |
+| 我做得對嗎 | (answer) | (answer) | ✓ |
 | 謝謝你 | (answer) | (answer) | ✓ |
 | 這個動作對腰好嗎 | (answer) | (answer) | ✓ |
 | 聽得到我聲音嗎 | (answer) | (answer) | ✓ |
@@ -55,7 +55,7 @@
 | Sentence | Expected | AI ran | OK |
 |---|---|---|---|
 | 慢一點 | 慢一點 | 慢一點 | ✓ |
-| 太快了我跟不上 | 慢一點 | 進入娛樂模式 | ✗ wrong |
+| 太快了我跟不上 | 慢一點 | 慢一點 | ✓ |
 | 可以再慢一些嗎 | 慢一點 | 慢一點 | ✓ |
 | 這速度我有點吃不消 | 慢一點 | 慢一點 | ✓ |
 | 動作可以快一點嗎 | 快一點 | 快一點 | ✓ |
@@ -68,25 +68,25 @@
 | 開始吧 | 繼續 | 繼續 | ✓ |
 | 剛剛那個沒看清楚 | 再一次 | 再一次 | ✓ |
 | 再來一次 | 再一次 | 再一次 | ✓ |
-| 要不要從頭來過 | 從頭開始 | 暫停 | ✗ wrong |
+| 要不要從頭來過 | 從頭開始 | 從頭開始 | ✓ |
 | 這個動作我不想做 | 跳到下一個 | 跳到下一個 | ✓ |
 | 回去上一個動作 | 上一個動作 | 上一個動作 | ✓ |
-| 幫我看看我的姿勢 | 打開相機 | 打開相機 | ✗ |
-| 把鏡頭關掉 | 關閉相機 | 暫停 | ✗ wrong |
+| 幫我看看我的姿勢 | 打開相機 | (answer) | ✗ |
+| 把鏡頭關掉 | 關閉相機 | 關閉相機 | ✓ |
 | 畫面太小了 | 全螢幕 | 全螢幕 | ✓ |
 | 我想從旁邊看教練 | 看側面 | 看側面 | ✓ |
 | 我想看教練的背後 | 看背面 | 看背面 | ✓ |
 | 轉回正面 | 看正面 | 看正面 | ✓ |
-| 教練的骨頭線打開 | 打開教練骨架 | 打開教練骨架 | ✓ |
+| 教練的骨頭線打開 | 打開教練骨架 | (answer) | ✗ |
 | 我想只看自己 | 只看學員 | (answer) | ✗ |
 | 教練先不要講話 | 停止語音 | 停止語音 | ✓ |
 | 你會做哪些事 | 你會什麼 | (answer) | ✗ |
 | 今天天氣真好 | (answer) | (answer) | ✓ |
-| 仙人掌手臂要注意什麼 | (answer) | 暫停 | ✗ wrong |
+| 仙人掌手臂要注意什麼 | (answer) | (answer) | ✓ |
 | 你叫什麼名字 | (answer) | (answer) | ✓ |
 | 我做得對嗎 | (answer) | (answer) | ✓ |
 | 謝謝你 | (answer) | (answer) | ✓ |
-| 這個動作對腰好嗎 | (answer) | (answer) | ✓ |
+| 這個動作對腰好嗎 | (answer) | 暫停 | ✗ wrong |
 | 聽得到我聲音嗎 | (answer) | (answer) | ✓ |
 | 聽得到我的聲音嗎 | (answer) | (answer) | ✓ |
 | 你聽得到我說話嗎 | (answer) | (answer) | ✓ |
