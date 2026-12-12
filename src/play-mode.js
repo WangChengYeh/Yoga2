@@ -19,11 +19,43 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, l
   // Each tap, key or click until the cheer music's clock runs (iPhone wakes it only inside one).
   const WAKE = ['touchend', 'click', 'keydown'], wake = () => { if (cheer.prime()) for (const e of WAKE) document?.removeEventListener?.(e, wake, true); };
   for (const e of WAKE) document?.addEventListener?.(e, wake, true);
+  // The timeline (issue 227): what was asked, what she says, does, what the camera shows and what
+  // sound plays, one event each, for the debug bundle (diagnostics.play.timeline) and the report.
+  const clock = () => (globalThis.performance?.now?.() ?? Date.now()) / 1000;
+  const timeline = []; let speaking = false;
+  function mark(event, extra = {}) {
+    const s = coach.state;
+    timeline.push({ at: +clock().toFixed(2), event, doing: s.doing, dance: s.dance?.style || null, shot: manual ? 'person' : want?.kind || null, music: cheer.playing, speaking, ...extra });
+    if (timeline.length > 80) timeline.splice(0, timeline.length - 80);
+  }
+  let dancePart = null, cheerStart = 0;
   function cheerFollows(dance) {
     const id = dance && CHEERS[dance.style] ? dance.id : null;
+    if (dance && CHEERS[dance.style] && dance.style === 'homerun') {
+      const part = dance.t >= dance.seconds * CHEERS.homerun.turnAt ? 'turn' : 'hops';
+      if (part !== dancePart && part === 'turn') mark('homerun-turn', { sound: 'crash' });
+      dancePart = part;
+    } else dancePart = null;
     if (id === cheering) return;
+    if (cheering != null) mark('dance-end');
     cheering = id;
-    if (id == null) cheer.stop(); else cheer.start(dance.style, dance.seconds, { from: dance.t });
+    if (id == null) { cheer.stop(); mark('music-stop'); }
+    else { cheerStart = clock() - dance.t; const ok = cheer.start(dance.style, dance.seconds, { from: dance.t }); mark('dance-start', { style: dance.style, seconds: dance.seconds, musicStarted: ok, audio: cheer.state }); }
+  }
+  // A dance asked by voice waits for her spoken answer to end: dancing while she talks looks wrong
+  // (the person, issue 227). If no speech starts within 1.5 s (voice off), or it runs past 8 s, she goes.
+  let held = null;
+  function release(reason) {
+    if (!held) return;
+    const steps = held.steps; held = null;
+    mark('go', { reason });
+    coach.run(steps);
+  }
+  function speech(on) {
+    if (on === speaking) return;
+    speaking = on; mark(on ? 'speech-start' : 'speech-end');
+    if (held && on) held.deadline = clock() + 8;
+    if (held && !on) release('speech-ended');
   }
   const world = createPlayWorld({ lowPower }); scene.add(world);
   const mat = coachStage.getObjectByName('Yoga2PracticeMat');
@@ -119,7 +151,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, l
     if (!on && leave) { const text = leave(); if (text != null) return text; }
     if (on === active) return on ? '已經在外面的小鎮了，可以叫我走路、轉身、跳或跳舞。' : '';
     active = on;
-    coach.reset(); cheerFollows(null);
+    held = null; coach.reset(); cheerFollows(null);
     manual = false; want = null; glide = null;
     // The stage goes back to the mat first, so the mat keeps its place when it is attached back.
     coachStage.position.set(0, 0, 0); coachStage.rotation.y = 0; coachStage.updateMatrixWorld(true);
@@ -146,14 +178,24 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, l
   }
   // The levels' tools (go_level, next_level, back_to_map) go to play-levels.js (setLevelTool).
   let levelTool = null;
-  function run(steps) {
+  function run(steps, { afterSpeech = false, said = null } = {}) {
     const level = steps?.find(step => LEVEL_TOOLS.includes(step.name));
     if (level) return levelTool ? levelTool(level) : null;
     if (!active || !steps?.length) return null;
     for (const step of steps) if (step.name === 'camera') { manual = true; glide = null; moveCamera(step.arguments.action); }
     const shot = shotForSteps(steps);
     if (shot) aim(shot);
-    coach.run(steps.filter(step => step.name !== 'camera'));
+    const moves = steps.filter(step => step.name !== 'camera');
+    mark('command', { said, steps: steps.map(describeTool) });
+    // A new dance replaces the one she is dancing, at once (music too): not after it (issue 227).
+    if (moves.some(step => step.name === 'dance') && coach.state.doing === 'dance') { coach.run([{ name: 'stop' }]); cheerFollows(null); }
+    if (afterSpeech && moves.some(step => step.name === 'dance')) {
+      release('next-command'); held = { steps: moves, deadline: clock() + 1.5 };
+      mark('wait-speech');
+      const style = moves.find(step => step.name === 'dance')?.arguments?.style;
+      // The answer is short, so she starts soon: 「好，全壘打舞！」
+      if (CHEERS[style]) return `好，${{ homerun: '全壘打舞', hit: '安打舞', strikeout: '三振舞' }[style]}！`;
+    } else { release('next-command'); coach.run(moves); }
     return `好，${steps.map(describeTool).join('，再')}。`;
   }
   button?.addEventListener('click', () => setMode(!active));
@@ -161,6 +203,12 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, l
   // Each frame while active: move the stage, keep the camera and the shadow with the coach.
   function update(dt) {
     if (!active) return null;
+    if (held && clock() > held.deadline) release(speaking ? 'speech-too-long' : 'no-speech');
+    // A cheer dance keeps time with its music (the audio clock), not with the frames: slow frames
+    // (a busy phone, a hidden page) made her fall seconds behind the music.
+    const d = coach.state.dance;
+    if (cheering != null && d?.id === cheering) dt = Math.max(dt, Math.min(d.seconds - d.t, clock() - cheerStart - d.t));
+    for (; dt > .25; dt -= .25) coach.update(.25); // the coach takes at most 0.25 s a step
     const motion = coach.update(dt), s = coach.state;
     cheerFollows(s.dance);
     coachStage.position.set(s.x, s.y, s.z); coachStage.rotation.y = s.heading;
@@ -185,7 +233,8 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, l
       if (!step) return { ok: false, error: `看不懂的工具或參數：${name}` };
       return { ok: true, text: run([step]), arguments: step.arguments };
     },
-    get state() { return { active, ...coach.state, cheer: cheer.playing, cameraDistance: camera.position.distanceTo(controls.target), shot: manual ? 'person' : want?.kind || null }; },
+    get timeline() { return timeline.map(e => ({ ...e })); },
+    get state() { return { active, waiting: Boolean(held), ...coach.state, cheer: cheer.playing, cameraDistance: camera.position.distanceTo(controls.target), shot: manual ? 'person' : want?.kind || null }; },
     // Checks: where the camera is and what it looks at (not in state: state is read every frame).
     cameraView: () => ({ camera: camera.position.toArray().map(v => +v.toFixed(2)), target: controls.target.toArray().map(v => +v.toFixed(2)) }),
   };
@@ -195,7 +244,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, l
   const go = points => { if (active) { coach.go(points); aim('street'); } return active; };
   // Stands her at x, z at once (the camera is set by whoever calls this).
   const place = (x, z, heading = 0) => { if (!active) return false; coach.place(x, z, heading); coachStage.position.set(x, 0, z); coachStage.rotation.y = heading; last.set(x, 0, z); return true; };
-  return { setMode, run, go, place, update, setWorld, world, setLevelTool: fn => { levelTool = fn; }, setLeave: fn => { leave = fn; }, active: () => active,
+  return { setMode, run, speech, get timeline() { return timeline.map(e => ({ ...e })); }, go, place, update, setWorld, world, setLevelTool: fn => { levelTool = fn; }, setLeave: fn => { leave = fn; }, active: () => active,
     // The camera (issue 206): aim at a shot; hold the director while something else moves the camera
     // (a door opening); the bird's-eye view (「俯瞰街景」) is the map's; directing: the program has it.
     // 相機遠近 changed (issue 222): the program's shot again at the new distance; a view the person
