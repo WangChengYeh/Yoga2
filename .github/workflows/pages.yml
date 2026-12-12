@@ -39,6 +39,15 @@ jobs:
           name: coach-render
           path: test-results/coach-render/
           if-no-files-found: ignore
+      - name: Luna in every lesson pose (pose sheet for review)
+        run: npm run test:pose-sheet
+      - name: Keep the pose sheet
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pose-sheet
+          path: test-results/pose-sheet/
+          if-no-files-found: ignore
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'

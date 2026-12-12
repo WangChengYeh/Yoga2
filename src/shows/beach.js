@@ -6,7 +6,7 @@
 // During the show the venue sits at its own coordinates (the controller's offset is undone here).
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
-import { dressTwin } from '../show-kit/twin.js?v=0.16.3';
+import { dressTwin, TWINS } from '../show-kit/twin.js?v=0.16.3';
 import { V3, Q, rad, clamp, smooth, mix, X, Y, Z, axis, SL, simOf, RALLY, CUT, END, POSE, blend, player, seg, es, rootAt, jumpAt, POINTS, CALL, CUTS, SECONDS, cutAt } from './beach/timeline.js?v=0.16.3';
 
 const hash = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); }, std = (o) => new THREE.MeshStandardMaterial({ roughness: .9, ...o });
@@ -25,7 +25,7 @@ export default {
     if (mat) mat.visible = false;
     A.g = rig.stage; A.B = rig.BONES;
     const twin = cloneSkinned(rig.model), stageB = new THREE.Group(); stageB.name = 'Yoga2ShowDouble'; stageB.add(twin); world.add(stageB);
-    const undress = dressTwin(THREE, twin, { top: 0x2e8bd8, legs: 0x1f3f8f }); // teammate: sky-blue top, navy shorts
+    const undress = dressTwin(THREE, twin, TWINS.beach);
     twin.traverse(o => { if (o.isSkinnedMesh) o.frustumCulled = false; });
     B.g = stageB; B.B = {}; twin.traverse(o => { if (o.isBone) { const n = o.name.replace(/^.*[:|]/, ''); B.B[n] ??= o; } });
     // The rest pose (the rig's calibrated T-pose, stage at the origin): each bone's local and world turn and place.
