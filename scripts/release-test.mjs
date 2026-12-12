@@ -119,7 +119,7 @@ try {
     if (ai.status.startsWith('AI 對話已開啟')) {
       for (const [text, expect, setup] of [['太快了我跟不上', '慢一點'], ['我累了想休息一下', '暫停', 'play'], ['好了我們繼續吧', '繼續'], ['我想從旁邊看教練', '看側面'], ['今天天氣真好', null]]) {
         const r = await page(`const $=id=>document.getElementById(id),sleep=ms=>new Promise(r=>setTimeout(r,ms));
-          ${setup === 'play' ? "if($('play-label').textContent!=='暫停課程')$('play').click(); await sleep(500);" : ''}
+          ${setup === 'play' ? "if($('play-label').textContent!=='暫停課程')$('play').click(); for(let i=0;i<40&&$('play-label').textContent!=='暫停課程';i++)await sleep(250); await sleep(500);" : ''}
           $('voice-transcript').textContent='';$('voice-reply').textContent='';const t0=performance.now();
           $('voice-input').value=${JSON.stringify(text)};$('voice-form').requestSubmit();
           for(let i=0;i<240;i++){await sleep(250);const r=$('voice-reply').textContent;if(r&&!r.startsWith('AI 還在準備'))break;}
