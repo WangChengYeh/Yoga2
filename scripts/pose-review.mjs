@@ -3,7 +3,7 @@
 // 2026-12-12: 「所有的姿勢，網路尋找相似的，不同方向要確認站姿正確，model 要拍照比對」).
 // Each row also shows the lesson's reference checks (src/courses/references.js, the course pack's
 // checks; src/pose-measure.js measures). docs/POSE_REVIEW.md compares each pose with its references.
-//   npm run build && npm run test:pose-review   (ONLY=y1-squat,side for some lessons; CHROMIUM_BIN to pick Chrome)
+//   npm run build && npm run test:pose-review   (ONLY=y1-squat,side for some lessons; ZOOM=3 for bigger pictures; CHROMIUM_BIN to pick Chrome)
 // Writes test-results/pose-sheet/all-<lesson>.png and all-measures.json.
 import { createServer } from 'node:http';
 import { readFile, writeFile, mkdir, mkdtemp, rm } from 'node:fs/promises';
@@ -36,7 +36,7 @@ const model = await loadCoachModel('./models/luna-v2.glb'); coachStage.add(model
 const stand = prepareStandingCoach(model);
 const C = await import('./course.js${V}');
 
-const W2 = 240, H2 = 330;
+const K = ${Number(process.env.ZOOM) || 1}, W2 = 240 * K, H2 = 330 * K;
 renderer.setSize(W2, H2);
 const { measurePose, MEASURES } = await import('./pose-measure.js${V}');
 const only = ${JSON.stringify(process.env.ONLY || '')};

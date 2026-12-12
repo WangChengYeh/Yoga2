@@ -138,6 +138,22 @@ base,base_node=target('luna_basecolor',BASE,True)
 nearest_colour(base)
 detail,detail_node=target('luna_normal',DETAIL,False)
 bpy.ops.object.bake(type='NORMAL',normal_space='TANGENT')
+# Hands: the normal bake's rays from one finger hit the next, which left dark blotches on the
+# fingers (the person, 2026-12-12: 「手指髒髒的」). The hands keep their mesh's own smooth shading.
+def flat_hands(image,grow=4):
+ S=image.size[0];groups={g.index for g in low.vertex_groups if g.name in ('LeftHand','RightHand')}
+ onhand=np.array([sum(x.weight for x in v.groups if x.group in groups)>.5 for v in low.data.vertices])
+ _,ltri,luv=world_mesh(low);mask=np.zeros((S,S),bool)
+ for t in np.nonzero(onhand[ltri].any(1))[0]:
+  u=luv[t]*S;x0,y0=np.floor(u.min(0)).astype(int);x1,y1=np.ceil(u.max(0)).astype(int)
+  xs,ys=np.meshgrid(np.arange(max(x0-1,0),min(x1+1,S)),np.arange(max(y0-1,0),min(y1+1,S)))
+  if xs.size==0:continue
+  inside=(bary(np.stack([xs.ravel()+.5,ys.ravel()+.5],-1),u[0],u[1],u[2])>=-.05).all(-1)
+  mask[ys.ravel()[inside],xs.ravel()[inside]]=True
+ for _ in range(grow):mask|=np.roll(mask,1,0)|np.roll(mask,-1,0)|np.roll(mask,1,1)|np.roll(mask,-1,1)
+ px=np.empty(S*S*4,np.float32);image.pixels.foreach_get(px);px=px.reshape(S,S,4);px[mask,:3]=(.5,.5,1.);image.pixels.foreach_set(px.ravel());image.update()
+ print('LUNA_FLAT_HANDS',int(mask.sum()))
+flat_hands(detail)
 rough,rough_node=target('luna_roughness',ROUGH,False)
 bpy.ops.object.bake(type='ROUGHNESS')
 # Final material: baked colour, normal detail and a matte roughness.

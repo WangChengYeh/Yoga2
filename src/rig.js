@@ -33,6 +33,40 @@ export function prepareStandingCoach(model, {boneMap={}}={}) {
   return pose;
 }
 
+// The belly is skinned partly to the thighs, so lifting a thigh (squat, fold) pulled it in: the
+// waist got a third thinner from front to back (the person, 2026-12-12: 「看一下腹部為什麼這麼細」).
+// Vertices in front of the pelvis and above the hip joints move their thigh weight to the pelvis
+// (easing in from the sides over BELLY_FRONT, or the flanks tear where the front ends),
+// easing in over BELLY_RAMP (metres above the joints): none at the joints, so the groin
+// still bends with the leg, all of it 25 cm up.
+// Once per mesh, at rest, before any pose.
+const BELLY_RAMP = [0, .25], BELLY_FRONT = [-.02, .08];
+function keepBellyOnPelvis(model, hips, upLegs) {
+  model.updateMatrixWorld(true);
+  const joint = upLegs[0].getWorldPosition(new THREE.Vector3()).y, front = hips.getWorldPosition(new THREE.Vector3()).z, v = new THREE.Vector3();
+  model.traverse((mesh) => {
+    if (!mesh.isSkinnedMesh || mesh.geometry.userData.bellyOnPelvis) return;
+    const bones = mesh.skeleton.bones, pelvis = bones.indexOf(hips), legs = upLegs.map((b) => bones.indexOf(b));
+    if (pelvis < 0 || legs.some((i) => i < 0)) return;
+    const { position, skinIndex, skinWeight } = mesh.geometry.attributes;
+    for (let i = 0; i < position.count; i++) {
+      mesh.getVertexPosition(i, v).applyMatrix4(mesh.matrixWorld);
+      const r = Math.min(1, Math.max(0, (v.y - joint - BELLY_RAMP[0]) / (BELLY_RAMP[1] - BELLY_RAMP[0]))), f = Math.min(1, Math.max(0, (v.z - front - BELLY_FRONT[0]) / (BELLY_FRONT[1] - BELLY_FRONT[0]))), k = r * r * (3 - 2 * r) * f * f * (3 - 2 * f); if (k <= 0) continue;
+      let moved = 0, slot = -1, least = 0;
+      for (let s = 0; s < 4; s++) {
+        const bone = skinIndex.getComponent(i, s), w = skinWeight.getComponent(i, s);
+        if (legs.includes(bone) && w) { moved += w * k; skinWeight.setComponent(i, s, w * (1 - k)); }
+        if (bone === pelvis && w) slot = s;
+        if (skinWeight.getComponent(i, s) < skinWeight.getComponent(i, least)) least = s;
+      }
+      if (!moved) continue;
+      if (slot < 0) { slot = least; moved += skinWeight.getComponent(i, slot); skinIndex.setComponent(i, slot, pelvis); skinWeight.setComponent(i, slot, 0); }
+      skinWeight.setComponent(i, slot, skinWeight.getComponent(i, slot) + moved);
+    }
+    skinIndex.needsUpdate = skinWeight.needsUpdate = true; mesh.geometry.userData.bellyOnPelvis = true;
+  });
+}
+
 // Set bone world directions using bind-pose orientations so twisting is preserved.
 // The GLB's embedded SambaDance clip is deliberately not used.
 export function makeStretchPose(model, {boneMap={}}={}) {
@@ -50,6 +84,7 @@ export function makeStretchPose(model, {boneMap={}}={}) {
   // Legs are optional for the older lessons (arms only) but needed for star pose.
   const legs = ['Left', 'Right'].map((side, i) => ({ upLeg: find(`${side}UpLeg`), leg: find(`${side}Leg`), foot: find(`${side}Foot`), toe: find(`${side}ToeBase`), sign: i === 0 ? 1 : -1, key: i === 0 ? 'left' : 'right' })).filter((leg) => leg.upLeg && leg.foot);
   const hips = find('Hips'), hipsRest = hips?.position.clone(), neck = find('Neck'), head = find('Head');
+  if (hips && legs.length === 2) keepBellyOnPelvis(model, hips, legs.map((l) => l.upLeg));
   const origin = new THREE.Vector3(), end = new THREE.Vector3();
   const currentDir = new THREE.Vector3(), worldQ = new THREE.Quaternion();
   const parentQ = new THREE.Quaternion(), correction = new THREE.Quaternion();
