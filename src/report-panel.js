@@ -36,7 +36,18 @@ export async function captureReport({stage, human, render, diagnostics, screensh
   data.missingCamera=!cameraBlob;data.missingScene=!sceneBlob;
   return {id,diagnostics:data,files:await reportFiles(data,cameraBlob,sceneBlob,memory())};
 }
-export function setupReportPanel({capture,endpoint,win=window,doc=document,onEvent=()=>{}}) {
+// The report server's address changes each time its Quick Tunnel starts (issue 251, the person chose
+// it): report-server/tunnel.py writes the new one to report-url.json on the branch report-url, and
+// 回報問題 reads it there when no address is set. A new address needs no new version.
+export const REPORT_URL_FILE='https://api.github.com/repos/WangChengYeh/Yoga2/contents/report-url.json?ref=report-url';
+export async function publishedEndpoint(win,file=REPORT_URL_FILE){
+  try{
+    const r=await win.fetch(file,{cache:'no-store'});if(!r.ok)return '';
+    const j=await r.json(),data=JSON.parse(decodeURIComponent(escape(win.atob(String(j.content||'').replace(/\s/g,'')))));
+    const u=new URL(data.url);return u.protocol==='https:'?u.origin:'';
+  }catch{return '';}
+}
+export function setupReportPanel({capture,endpoint,addressFile=REPORT_URL_FILE,win=window,doc=document,onEvent=()=>{}}) {
   const download=doc.getElementById('report-download'),logs=doc.getElementById('report-logs'),link=doc.getElementById('report-local-link');
   let localFile=null,localURL=null,capturing=null,capturingId=null,localBusy=false,disposed=false;
   const button=doc.getElementById('report-problem'),status=doc.getElementById('report-status'),notice=status.closest('.report-notice'),dismiss=doc.getElementById('report-dismiss');
@@ -111,14 +122,16 @@ export function setupReportPanel({capture,endpoint,win=window,doc=document,onEve
     if(busy||disposed)return;
     at=button;
     if(Date.now()<retryAt){message(`回報服務要求稍候，請在 ${Math.ceil((retryAt-Date.now())/1000)} 秒後重試。`);return;}
-    if(!endpoint){message('回報服務尚未設定。請按「精簡日誌（不含圖片）」下載，再自己附到 GitHub issue。');return;}
+    let target=endpoint;
+    if(!target&&addressFile){message('正在找回報服務…');target=await publishedEndpoint(win,addressFile);}
+    if(!target){message('回報服務現在沒有開。請按「精簡日誌（不含圖片）」下載，再自己附到 GitHub issue。');return;}
     busy=true;button.disabled=true;button.textContent='回報處理中';
     try{
       message(report?'重試同一份回報…':'正在打包診斷資料（不含任何圖片）…');
       report ||= await capture(crypto.randomUUID(),{images:false});if(disposed){finish();return;}
       const zip=report.files.find(file=>file.name==='report.zip')?.blob;if(!zip)throw new Error('回報缺少 ZIP');
       message('正在傳送回報…');onEvent('report-send',{phase:'start'});
-      const response=await win.fetch(`${endpoint.replace(/\/$/,'')}/api/report`,{method:'POST',headers:{'Content-Type':'application/zip','X-Report-Id':report.id},body:zip});
+      const response=await win.fetch(`${target.replace(/\/$/,'')}/api/report`,{method:'POST',headers:{'Content-Type':'application/zip','X-Report-Id':report.id},body:zip});
       const result=await response.json().catch(()=>({}));
       if(response.status===429)retryAt=Date.now()+600000;
       if(!response.ok)throw new Error(result.error||`HTTP ${response.status}`);

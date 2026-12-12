@@ -4,13 +4,13 @@ import {setupReportPanel,captureReport} from '../src/report-panel.js';
 import {reportFiles} from '../src/report-core.js';
 const id='1d490f3a-22e3-4e7a-b40b-62b45c14a539';
 async function pack(id,images=true){const diagnostics={schema:1,id,version:'0.9.12',captureMode:images?'full':'diagnostics-only',voice:{lastAudioError:'start-timeout'}};return {id,diagnostics,files:await reportFiles(diagnostics,images?new Blob(['camera']):null,images?new Blob(['scene']):null)};}
-function harness({endpoint='',capture=pack,popupBlocked=false,fetch=async()=>({ok:true,status:200,json:async()=>({url:'https://github.com/WangChengYeh/Yoga2/issues/300'})})}={}){
+function harness({addressFile='',endpoint='',capture=pack,popupBlocked=false,fetch=async()=>({ok:true,status:200,json:async()=>({url:'https://github.com/WangChengYeh/Yoga2/issues/300'})})}={}){
  const nodes=new Map(),notice={dataset:{}},events={},created=[],revoked=[],calls=[];let opened=0;
  const node=id=>{if(!nodes.has(id))nodes.set(id,{id,hidden:false,disabled:false,listeners:{},clicks:0,textContent:'',closest:()=>notice,addEventListener(t,f){this.listeners[t]=f;},click(){this.clicks++;},append(n){this.child=n;},removeAttribute(n){delete this[n];}});return nodes.get(id);};
  const popup={closed:false,postMessage(data){calls.push(data);}},win={URL:{createObjectURL:b=>{created.push(b);return 'blob:test-'+created.length;},revokeObjectURL:u=>revoked.push(u)},open(){opened++;return popupBlocked?null:popup;},addEventListener:(t,f)=>events[t]=f,removeEventListener:t=>delete events[t],fetch};
  const doc={getElementById:node,createElement:()=>({})};const captures=[];
- const panel=setupReportPanel({win,doc,endpoint,capture:async(id,options)=>{captures.push({id,options});return capture(id,options?.images!==false);}});
- return {node,events,created,revoked,captures,popup,panel,click:async id=>node(id).listeners.click(),get opened(){return opened;}};
+ const panel=setupReportPanel({win,doc,endpoint,addressFile,capture:async(id,options)=>{captures.push({id,options});return capture(id,options?.images!==false);}});
+ return {win,node,events,created,revoked,captures,popup,panel,click:async id=>node(id).listeners.click(),get opened(){return opened;}};
 }
 test('local full ZIP download needs no backend or popup, retains a mobile fallback link and revokes URLs on replacement/dispose',async()=>{
  const h=harness();try{
@@ -46,7 +46,7 @@ test('a server error keeps the same report for retry, and local download still w
  }finally{h.panel.dispose();}
 });
 test('without a report server it says to download the compact log, and a non-GitHub link is refused',async()=>{
- const none=harness();try{await none.click('report-problem');assert.match(none.node('report-status').textContent,/尚未設定.*精簡日誌/);assert.equal(none.captures.length,0);}finally{none.panel.dispose();}
+ const none=harness();try{await none.click('report-problem');assert.match(none.node('report-status').textContent,/沒有開.*精簡日誌/);assert.equal(none.captures.length,0);}finally{none.panel.dispose();}
  const bad=harness({endpoint:'https://reports.example',fetch:async()=>({ok:true,status:200,json:async()=>({url:'https://evil.example/x'})})});try{await bad.click('report-problem');assert.match(bad.node('report-status').textContent,/沒有回傳 issue 連結/);}finally{bad.panel.dispose();}
 });
 test('diagnostic-only capture includes runtime and voice evidence without touching camera, renderer or screenshot',async()=>{
@@ -84,4 +84,14 @@ test('online report (camera:false) never reads the camera frame or video and hid
  assert.equal(video.style.visibility,'hidden');assert.equal(video.style.priority,'important');assert.equal(overlay.style.visibility,'hidden');
  assert.equal(result.diagnostics.cameraSource,'omitted');assert.equal(result.diagnostics.missingCamera,true);
  assert.doesNotMatch(await result.files.at(-1).blob.text(),/camera.png/);
+});
+
+test('no address set: 回報問題 reads the server address the tunnel published, and sends there (issue 251)',async()=>{
+ const asked=[],file='https://api.github.test/report-url.json';
+ const content=Buffer.from(JSON.stringify({url:'https://abc-def.trycloudflare.com',at:'2026-12-13T00:00:00Z'})).toString('base64');
+ const fetch=async url=>{asked.push(url);if(url===file)return {ok:true,status:200,json:async()=>({content})};return {ok:true,status:200,json:async()=>({url:'https://github.com/WangChengYeh/Yoga2/issues/302'})};};
+ const h=harness({addressFile:file,fetch});h.win.atob=s=>Buffer.from(s,'base64').toString('binary');
+ try{await h.click('report-problem');assert.deepEqual(asked,[file,'https://abc-def.trycloudflare.com/api/report']);}finally{h.panel.dispose();}
+ const off=harness({addressFile:file,fetch:async()=>({ok:false,status:404,json:async()=>({})})});
+ try{await off.click('report-problem');assert.match(off.node('report-status').textContent,/沒有開/);assert.equal(off.captures.length,0);}finally{off.panel.dispose();}
 });

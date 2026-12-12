@@ -43,13 +43,22 @@ npm run test:report-server
 
 ## 手機怎麼連到這台電腦上的伺服器（issue 251）
 
-網站是 https。瀏覽器不讓 https 的網頁連到 http 的區域網路位址（例如 `http://192.168.x.x:8790`），會擋成 Mixed Content，iPhone Safari 也一樣。Chrome 連 `127.0.0.1` 也要先跳出允許視窗。所以只在區域網路上開 http 伺服器，手機用不到。伺服器要有 HTTPS 網址，三種做法：
+網站是 https。瀏覽器不讓 https 的網頁連到 http 的區域網路位址（Mixed Content），所以伺服器要有 HTTPS 網址。人選了 Cloudflare Quick Tunnel（2026-12-13）：免費、不用帳號，但每次啟動網址都會變。
 
-| 做法 | 誰連得到 | 要人做的事 |
-|---|---|---|
-| Tailscale：`tailscale serve 8790` | 只有你自己的裝置（Mac、iPhone 都裝 Tailscale、登入同一個帳號） | 兩台都裝 Tailscale App 並登入 |
-| Cloudflare Tunnel：`cloudflared tunnel --url http://127.0.0.1:8790` | 任何人有網址都連得到（有次數限制） | 安裝 cloudflared；Mac 要開著 |
-| 自簽憑證：伺服器用 `--cert`、`--key`（還沒做） | 同一個 Wi-Fi | iPhone 安裝並信任憑證 |
+```sh
+brew install cloudflared
+python3 report-server/tunnel.py
+```
 
-拿到 HTTPS 網址後，寫進 `index.html` 的 `data-report-url`，或在手機用 `?report=<網址>` 打開網站一次。
+`tunnel.py` 會做這些事：
+1. 啟動回報伺服器。
+2. 開 Quick Tunnel，確認新網址連得到。
+3. 把網址寫到分支 `report-url` 的 `report-url.json`。
 
+網頁和 App 按「回報問題」時，會先讀這個檔案，所以網址換了，不用發新版。cloudflared 停了會自己重開，並寫上新網址。
+
+Mac 要開著、`tunnel.py` 要在跑，「回報問題」才能用；沒在跑時，頁面會請人下載精簡日誌。紀錄在 `~/Documents/Claude/runs/report-tunnel.log`。
+
+另外兩種做法：Tailscale（`tailscale serve 8790`，只有自己的裝置連得到，Mac 和 iPhone 都要裝 App），或自簽憑證（iPhone 要信任憑證）。
+
+固定網址也可以寫進 `index.html` 的 `data-report-url`，或用 `?report=<網址>` 打開一次；有設定時，就不讀 `report-url.json`。
