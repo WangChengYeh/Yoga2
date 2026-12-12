@@ -7,7 +7,7 @@
 // material is the building's own, freed with it (level-gates.js).
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { TOWN } from './level-layout.js?v=0.16.11';
+import { TOWN } from './level-layout.js?v=0.16.12';
 
 const { w: W, d: D } = TOWN.building;
 const box = (paint, color, sx, sy, sz, x, y, z, options) => { const m = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), paint(color, options)); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; return m; };

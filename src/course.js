@@ -1,5 +1,5 @@
-import { ALL_LESSONS as BUILT_IN_LESSONS, COURSES as BUILT_IN_COURSES, PACKS as BUILT_IN_PACKS } from './courses/index.js?v=0.16.11';
-import { readPack, savedPacks } from './courses/pack.js?v=0.16.11';
+import { ALL_LESSONS as BUILT_IN_LESSONS, COURSES as BUILT_IN_COURSES, PACKS as BUILT_IN_PACKS } from './courses/index.js?v=0.16.12';
+import { readPack, savedPacks } from './courses/pack.js?v=0.16.12';
 
 // Lessons and courses live in src/courses/. Every lesson is standing, facing the phone, so the
 // small (lite) Pose Landmarker on an old phone sees every joint.
