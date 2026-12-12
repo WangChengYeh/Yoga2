@@ -499,7 +499,7 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
     playing = null;
     sound?.stop?.();
     if (audio) { audio.pause(); audio.removeAttribute('src'); audio.load?.(); }
-    if (listening) voice.resume();
+    voice.resume(listening); // always: it lets go of the microphone hold (issue 219); the wish decides
     player.dispose?.(); rig.end();
     const mat = practiceMat(); if (mat) { mat.visible = true; if (mat.userData.levelScale) mat.scale.copy(mat.userData.levelScale); }
     camera.position.copy(was.position); camera.fov = was.fov; camera.near = was.near; camera.updateProjectionMatrix();
