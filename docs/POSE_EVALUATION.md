@@ -16,7 +16,8 @@ the top-left corner while the camera is on:
   (`coursePoseTarget`): each upper arm's elevation and each elbow (full score to 0 over
   60°; a straight-arm target allows 15° of bend; one arm overhead only counts being lower),
   torso lean (0 over 30°) and, in the star pose, feet width. The mean of the measures it can
-  see, times 9. Without both upper arms it is unknown, shown as 「–」.
+  see, times 9. It always has a number (the person, 2026-12-12: 「像教練的值不能是 - 要有值」): an arm or
+  elbow out of the picture counts 0 (its hint: 「左手臂要在鏡頭裡」), no person in view is 0.
 
 Unlike the hints, the numbers do not wait for the full-body gate, so a learner who is half
 in view sees a low first number at once. A number on screen changes only after the new value

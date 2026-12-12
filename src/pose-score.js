@@ -10,8 +10,8 @@ import { usableJoint } from './skeleton.js?v=0.16.1';
 //            1 to 4 by how many of nose and shoulders are seen.
 //   match:   how close the learner's arms, elbows, torso and feet are to the coach's
 //            pose at this moment of the course (image-plane angles, as pose-evaluation.js).
-// match is null when the joints a measure needs are not seen (both shoulders and both elbows; the
-// hips too only for the torso and feet).
+// match always has a number (the person, 2026-12-12: 「像教練的值不能是 - 要有值」): a part whose
+// joints are not seen counts 0 (an arm out of the picture is not like the coach), no person is 0.
 const deg=180/Math.PI;
 const mid=(a,b)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2});
 const vec=(a,b,aspect)=>[(b.x-a.x)*aspect,b.y-a.y];
@@ -35,11 +35,11 @@ export const LOW_MATCH=6;
 export function missingJoints(seen){return [...new Set(REQUIRED_POINTS.filter(i=>!seen(i)).map(i=>JOINT_NAMES[i]).filter(Boolean))];}
 // world: the camera's 3D joints (worldLandmarks), for folds, squats, twists and lunges (pose-body.js).
 export function poseScores(points,frame,aspect=1,world=null){
-  if(!Array.isArray(points))return {inFrame:0,match:null,parts:{},missing:['全身'],worst:null};
+  if(!Array.isArray(points))return {inFrame:0,match:0,parts:{},missing:['全身'],worst:null};
   const seen=i=>usableJoint(points[i]);
   const inFrame=inFrameDigit(seen);
-  if(!frame?.lesson||!Number.isFinite(frame.localTime))return {inFrame,match:null,parts:{},missing:inFrame<9?missingJoints(seen):[],worst:null};
-  let target;try{target=coursePoseTarget(frame);}catch{return {inFrame,match:null,parts:{},missing:inFrame<9?missingJoints(seen):[],worst:null};}
+  if(!frame?.lesson||!Number.isFinite(frame.localTime))return {inFrame,match:0,parts:{},missing:inFrame<9?missingJoints(seen):[],worst:null};
+  let target;try{target=coursePoseTarget(frame);}catch{return {inFrame,match:0,parts:{},missing:inFrame<9?missingJoints(seen):[],worst:null};}
   const parts={},advice={};
   const all=(...ids)=>ids.every(seen);
   for(const [code,,,,error,,,message] of bodyChecks(target.body,bodyMetrics(world))){parts[code]=part(error,60);advice[code]=message.split('，')[0];}
@@ -76,15 +76,17 @@ export function poseScores(points,frame,aspect=1,world=null){
     const elbow=jointAngle2D(points[a],points[b],points[c],aspect),want=target[side+'Elbow'];
     if(Number.isFinite(elbow)){parts[side+'Elbow']=part(want>=170?Math.max(0,180-elbow-15):Math.abs(elbow-want),60);advice[side+'Elbow']=`${side==='left'?'左':'右'}手肘${want>=170||elbow<want?'再伸直一點':'再彎一點'}`;}
   }
+  // Unseen arms and elbows count 0, with what to do about it.
+  if(arms)for(const [side,name] of [['left','左'],['right','右']])for(const [key,what] of [['Arm','手臂'],['Elbow','手肘']])
+    if(parts[side+key]===undefined){parts[side+key]=0;advice[side+key]=`${name}${what}要在鏡頭裡`;}
   const values=Object.values(parts);
   // The arms carry the course; without both upper arms there is no fair match number.
   // When the pose bends or turns, the 3D body measures carry it instead.
-  const ready=arms?parts.leftArm!==undefined&&parts.rightArm!==undefined:bodyChecks(target.body,bodyMetrics(world)).length>0;
-  const match=ready?digit(values.reduce((s,v)=>s+v,0)/values.length):null;
+  const match=values.length?digit(values.reduce((s,v)=>s+v,0)/values.length):0;
   // Both sides about as far off the same way: one advice for both (雙手臂…).
   const both=key=>{const m=key.match(/^(left|right)(Arm|Elbow)$/);if(!m)return advice[key];const other=(m[1]==='left'?'right':'left')+m[2];
     return parts[other]!==undefined&&Math.abs(parts[other]-parts[key])<.1&&advice[other]?.slice(1)===advice[key].slice(1)?'雙'+advice[key].slice(1):advice[key];};
-  const low=match!==null&&match<=LOW_MATCH?Object.entries(parts).sort((a,b)=>a[1]-b[1])[0]:null;
+  const low=values.length&&match<=LOW_MATCH?Object.entries(parts).sort((a,b)=>a[1]-b[1])[0]:null;
   return {inFrame,match,parts:Object.fromEntries(Object.entries(parts).map(([k,v])=>[k,Math.round(v*100)/100])),
     missing:inFrame<9?missingJoints(seen):[],worst:low?{part:low[0],advice:both(low[0])}:null};
 }
