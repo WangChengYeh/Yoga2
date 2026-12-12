@@ -63,6 +63,19 @@ export function motionAt(id, time) {
   if (!lesson) throw new Error(`Unknown movement: ${id}`);
   return lesson.motion(clamp(time, lesson.duration));
 }
+// How far the coach turns to her side for a pose (radians). A fold, a squat or a front-back lunge
+// is depth, and from the front it looks like standing (the person, 2026-12-12: 「就我们 default 的 JSON
+// 档就出问题了啊」, the coach seen from the front in 站姿前彎): she turns up to 55° so its shape shows,
+// by how deep the pose is, and back as she comes up. Arms, side bends, twists and the wide lunge read
+// from the front and keep her facing it. The camera check compares joint angles, not the picture,
+// so it does not change.
+const DEG = Math.PI / 180;
+export const SIDE_TURN = 55 * DEG;
+export function coachTurn(motion) {
+  const lunge = motion?.lunge && !motion.lunge.wide ? (motion.lunge.stride || 0) / (30 * DEG) : 0;
+  const depth = Math.max((motion?.fold || 0) / (45 * DEG), (motion?.knee || 0) / (45 * DEG), lunge);
+  return SIDE_TURN * Math.max(0, Math.min(1, depth));
+}
 export function cueAt(id, time) { return ALL_LESSONS[id].cue(time); }
 
 export function courseFrame(time) {
