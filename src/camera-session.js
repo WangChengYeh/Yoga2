@@ -10,6 +10,7 @@ export function cameraMessage(error) {
   };
   return messages[error?.name] || '姿勢觀察無法啟動或已中斷，請重試；一般帶練仍可使用。';
 }
+const isPhoneCamera = (label) => /iphone|ipad|continuity|接續互通|連續互通/i.test(label || '');
 const stopTracks = (stream) => stream?.getTracks().forEach((track) => track.stop());
 
 export class CameraSession {
@@ -22,10 +23,24 @@ export class CameraSession {
   async openCamera() {
     const base = { facingMode: { ideal: 'user' }, width: { ideal: 480 }, height: { ideal: 640 } };
     const tries = [{ ...base, frameRate: { ideal: this.requestedFPS, max: this.requestedFPS } }, { ...base, frameRate: { ideal: this.requestedFPS } }, base];
+    let stream;
     for (let i = 0; ; i++) {
-      try { return await this.mediaDevices.getUserMedia({ audio: false, video: tries[i] }); }
+      try { stream = await this.mediaDevices.getUserMedia({ audio: false, video: tries[i] }); break; }
       catch (error) { if (error?.name !== 'OverconstrainedError' || i === tries.length - 1) throw error; }
     }
+    return isPhoneCamera(stream.getVideoTracks?.()[0]?.label) ? this.ownCamera(stream, tries) : stream;
+  }
+  // A Mac may hand over the iPhone nearby (Continuity Camera): use the computer's own camera
+  // when it has one (the person: 「Mac 的相機選項不應該有我的iPhone」).
+  async ownCamera(stream, tries) {
+    if (!this.mediaDevices.enumerateDevices) return stream;
+    const own = (await this.mediaDevices.enumerateDevices().catch(() => [])).find((d) => d.kind === 'videoinput' && d.deviceId && !isPhoneCamera(d.label));
+    if (!own) return stream;
+    for (const video of tries) {
+      try { const next = await this.mediaDevices.getUserMedia({ audio: false, video: { ...video, facingMode: undefined, deviceId: { exact: own.deviceId } } }); stopTracks(stream); return next; }
+      catch (error) { if (error?.name !== 'OverconstrainedError') break; }
+    }
+    return stream;
   }
   async start() {
     if (['requesting', 'loading', 'active'].includes(this.phase)) return;
