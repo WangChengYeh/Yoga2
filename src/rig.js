@@ -64,6 +64,7 @@ export function makeStretchPose(model, {boneMap={}}={}) {
     bone.updateWorldMatrix(false, true);
   }
   // Turns a bone about a world axis, keeping its children attached.
+  const KNEE_OUT = .22;
   function turn(bone, axis, angle) {
     if (!bone || !angle) return;
     bone.getWorldQuaternion(worldQ);
@@ -101,8 +102,12 @@ export function makeStretchPose(model, {boneMap={}}={}) {
     // fold: a hip hinge. The pelvis tips forward with a straight back (「人不能駝背」), the legs stay upright.
     // The legs lean a little forward from the hips, so the hips go back over the heels.
     if (fold && hips && legs.length === 2) { turn(hips, swing, fold); for (const { upLeg } of legs) turn(upLeg, swing, -fold * 1.1); }
+    // The thighs then turn out a little about the vertical (KNEE_OUT of knee), so each knee is over its foot.
     // knee: a squat. Thighs forward by knee, shins back by shin (default about half), feet flat.
-    if (knee && legs.length === 2) for (const { upLeg, leg } of legs) { turn(upLeg, swing, -knee); turn(leg, swing, knee + (motion.shin ?? knee * .45)); }
+    // Part of legs apart (legSpread) goes out first, so the knees bend along the line from the hip to the foot
+    // and track over the toes. Spreading after the bend left the feet out and the knees in (the
+    // person, 2026-12-12: 「不同方向要確認站姿正確」; 「膝蓋順腳尖方向、不內夾」).
+    if (knee && legs.length === 2) for (const { upLeg, leg, sign } of legs) { if (spread) turn(upLeg, bend, sign * spread * .4); turn(upLeg, swing, -knee); turn(leg, swing, knee + (motion.shin ?? knee * .45)); turn(upLeg, up, sign * knee * KNEE_OUT); }
     // lunge {front: 'left'|'right', stride, wide}: warrior 1 (legs front and back) or, wide, warrior 2
     // (legs apart to the sides). The back leg goes out straight by stride; the front thigh goes out
     // just far enough that, with its shin upright, both feet reach the floor.
@@ -116,7 +121,7 @@ export function makeStretchPose(model, {boneMap={}}={}) {
         else { turn(upLeg, swing, front ? -angle : angle); if (front) turn(leg, swing, angle); }
       }
     }
-    if (spread > 0 && legs.length === 2) {
+    if (spread > 0 && !knee && legs.length === 2) {
       // Swing each leg out in the frontal plane, then lower the hips so the
       // feet stay on the floor.
       let drop = 0;

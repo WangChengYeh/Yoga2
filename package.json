@@ -12,6 +12,7 @@
     "test:settings-layout": "node scripts/check-settings-layout.mjs",
     "test:coach-render": "node scripts/check-coach-render.mjs",
     "test:pose-sheet": "node scripts/pose-sheet.mjs",
+    "test:pose-review": "node scripts/pose-review.mjs",
     "test:pose-photo": "node scripts/prepare-pose.mjs && python3 scripts/analyze-pose-photo.py --image tests/fixtures/half-body-portrait.jpg --output test-results/pose-photo && node --test tests/pose-photo.integration.mjs",
     "levels": "node scripts/build-levels-index.mjs",
     "new-level": "node scripts/new-level.mjs",
