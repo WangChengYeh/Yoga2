@@ -5,7 +5,12 @@
 import { POSE, KEYS, CLOSE, CUES, CUTS, SECONDS, cutAt } from './yoga/timeline.js?v=0.16.4';
 
 const ease = u => u * u * u * (u * (u * 6 - 15) + 10);
-const cueAt = t => { let c = CUES[0][1]; for (const [at, text] of CUES) if (t >= at) c = text; return c; };
+// The caption is the last cue said in the same played piece: a cue from a part that was cut
+// out never stays on screen (the person, 2026-12-12: T 字站姿 under 「吸氣，後彎」).
+const cueAt = t => {
+  const [from] = CUTS.find(([a, b]) => t >= a && t < b) || [t];
+  let c = ''; for (const [at, text] of CUES) if (at >= from && at <= t) c = text; return c;
+};
 const SWAY = .5, DIST = 4.0;
 
 export default {
@@ -34,7 +39,7 @@ export default {
         if (aspect < 1) fov = Math.min(65, fov * (1.5 - .2 * z));
         return {
           camera: { pos: [Math.sin(az) * dist, h, Math.cos(az) * dist], look: [head.x * z, 1.0 + (head.y - 1.0) * z, head.z * z], fov },
-          caption: cueAt(t), banner: cueAt(t).includes(name) ? '' : name, venue: { t },
+          caption: cueAt(t), banner: cueAt(t) && cueAt(t).includes(name) ? '' : name, venue: { t },
         };
       },
       dispose() {},
