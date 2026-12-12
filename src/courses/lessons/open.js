@@ -1,7 +1,9 @@
 import { lesson, ease, BASE, DOWN, symmetric } from '../kit.js?v=0.16.5';
+import { sourced } from '../references.js?v=0.16.5';
 
 export default lesson({
   id: 'open', name: '展臂開胸', english: 'Standing chest opening', duration: 20,
+  ...sourced('open'),
   description: '雙臂向兩側展開，輕輕向後舒展，再放回身側。',
   holds: [[6, 14, 'open-hold']],
   motion(t) {

@@ -1,7 +1,9 @@
 import { lesson, ease, BASE, DOWN, symmetric } from '../kit.js?v=0.16.5';
+import { sourced } from '../references.js?v=0.16.5';
 
 export default lesson({
   id: 'side', name: '左右側伸展', english: 'Standing side stretch', duration: 32,
+  ...sourced('side'),
   description: '雙臂上舉，依序向兩側輕輕伸展，再回到站姿。',
   holds: [[8, 12, 'side-right'], [20, 24, 'side-left']],
   motion(t) {

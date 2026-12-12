@@ -6,7 +6,9 @@ export default {
     "format": "不要改：yoga2-course-pack/1",
     "id": "課程包的 id：小寫英文、數字、-。上傳 id 一樣的會取代它。",
     "poses": "自己的姿勢，名字: { … }。角度都是「度」。from：從哪個姿勢開始改（不寫就是站好 stand）。fold 從髖部前彎 0–100（背打直）；twist 轉身 -70–70（正數往教練的左邊）；knee 深蹲大腿 0–100、shin 小腿 0–60；lean 側彎 -35–35；legs 每條腿往外 0–35；arms 兩手從垂下抬起的角度 0–180（90 平舉、166 高舉過頭）；forward 手往前多少 -1–3（0 在身體兩側，2.5 幾乎正前方）；forearm、forearmForward 前臂（不寫就跟手臂一樣，打直）；left、right 只改一邊 { arm, forearm, forward, forearmForward }；lunge 弓步 { front: left 或 right（前腳）, stride 0–45 度, wide: true 是戰士二式（左右），false 是戰士一式（前後）}。超出範圍的數字會被拉回範圍內。",
-    "lessons": "動作。id、name（20 字內）、english、description、tip（要領）、steps。",
+    "lessons": "動作。id、name（20 字內）、english、description、tip（要領）、steps、references（這個動作參考哪些，寫 references 裡的 key）、checks（照參考量教練的姿勢）。",
+    "references": "這些動作參考的網頁、影片、文章或書：key: { title 標題, url（https:// 開頭）, kind（article 文章、video 影片、pdf、book 書、course 課程、teacher 老師）}。",
+    "checks": "每個 check：measure 量什麼、min／max 範圍、say 參考怎麼說、ref 出自哪個 reference。教練停留時量，超出範圍表示我們的動作和參考不合。measure 可以用：kneeBend 膝蓋彎幾度、straightKnee 較直的膝蓋、hipBend 髖彎幾度、trunkForward 上身前傾（負的是後仰）、trunkSide 上身側傾、armRaise 手臂抬幾度（90 平舉）、armRaiseLow 較低的手臂、elbowBend 手肘彎、armGap 兩臂夾角、feetWidth 兩腳寬是肩寬幾倍、kneePastToe 膝蓋過腳尖幾公分、kneeInside 膝蓋比腳踝靠內幾公分、pelvisTurn 骨盆轉幾度、twist 胸口比骨盆多轉幾度。",
     "steps": "每一步：state 是 SETUP（準備）、MOVEMENT（進入動作）、HOLD（停留）、TRANSITION（回到站姿）其中一個；seconds 1–120；pose 是姿勢名字、{ … }、或 [先, 再] 兩個；show 畫面上的字（120 字內）；say 唸出來的短句（20 字內，不寫就唸 show，太長會被拒）。教練在這一步裡慢慢到那個姿勢。",
     "courses": "課程：id、name（不能和別的課程同名，語音要分得出來）、lessons 列出動作的 id，照順序做。",
     "可以用的姿勢名字": "stand（站好）和這個檔 poses 裡的。",
@@ -71,6 +73,63 @@ export default {
       }
     }
   },
+  "references": {
+    "cc-mountain": {
+      "title": "Cleveland Clinic：Mountain Pose",
+      "url": "https://health.clevelandclinic.org/mountain-pose",
+      "kind": "article"
+    },
+    "pdf-training": {
+      "title": "運動訓練重點整理（人提供的 PDF）",
+      "url": "https://github.com/WangChengYeh/Yoga2/blob/main/docs/references/exercise-analysis.pdf",
+      "kind": "pdf"
+    },
+    "yj-upward-salute": {
+      "title": "Yoga Journal：Upward Salute",
+      "url": "https://www.yogajournal.com/poses/upward-salute/",
+      "kind": "article"
+    },
+    "yj-forward-bend": {
+      "title": "Yoga Journal：Standing Forward Bend",
+      "url": "https://www.yogajournal.com/poses/standing-forward-bend-2",
+      "kind": "article"
+    },
+    "yi-forward-bend": {
+      "title": "Yoga International：Standing Forward Bend",
+      "url": "https://yogainternational.com/article/view/standing-forward-bend",
+      "kind": "article"
+    },
+    "peloton-twists": {
+      "title": "Peloton：Yoga twists",
+      "url": "https://www.onepeloton.com/blog/yoga-twists",
+      "kind": "article"
+    },
+    "cc-squat": {
+      "title": "Cleveland Clinic：Proper squat form",
+      "url": "https://health.clevelandclinic.org/proper-squat-form",
+      "kind": "article"
+    },
+    "sweat-squat": {
+      "title": "Sweat：How to do a squat properly",
+      "url": "https://sweat.com/blogs/fitness/squats",
+      "kind": "article"
+    },
+    "liforme-warrior-1": {
+      "title": "Liforme：How to Do Warrior I",
+      "url": "https://liforme.com/blogs/blog/how-to-do-warrior-one",
+      "kind": "article"
+    },
+    "yi-warrior-1": {
+      "title": "Yoga International：Five Things You Might Not Know About Warrior I",
+      "url": "https://yogainternational.com/article/view/five-things-you-might-not-know-about-warrior-i",
+      "kind": "article"
+    },
+    "yi-warrior-2": {
+      "title": "Yoga International：The Five Most Common Alignment Mistakes in Warrior II",
+      "url": "https://yogainternational.com/article/view/the-five-most-common-alignment-mistakes-in-warrior-ii",
+      "kind": "article"
+    }
+  },
   "lessons": [
     {
       "id": "mountain",
@@ -107,6 +166,33 @@ export default {
           "pose": "stand",
           "show": "吐氣，雙手慢慢放下，準備進入下一個動作。",
           "say": "吐氣，雙手放下。"
+        }
+      ],
+      "references": [
+        "cc-mountain",
+        "pdf-training"
+      ],
+      "checks": [
+        {
+          "measure": "feetWidth",
+          "min": 0.5,
+          "max": 1.3,
+          "say": "雙腳約與髖同寬",
+          "ref": "cc-mountain"
+        },
+        {
+          "measure": "trunkForward",
+          "min": -5,
+          "max": 5,
+          "say": "上身直立，不往前倒也不拱腰後仰",
+          "ref": "cc-mountain"
+        },
+        {
+          "measure": "armRaise",
+          "min": 70,
+          "max": 110,
+          "say": "手臂平舉到肩膀高度",
+          "ref": "pdf-training"
         }
       ]
     },
@@ -152,6 +238,32 @@ export default {
           "pose": "stand",
           "show": "維持穩定站姿，準備銜接下一個動作。",
           "say": "維持站姿，準備銜接。"
+        }
+      ],
+      "references": [
+        "yj-upward-salute",
+        "cc-mountain"
+      ],
+      "checks": [
+        {
+          "measure": "armRaise",
+          "min": 150,
+          "say": "雙手舉過頭",
+          "ref": "yj-upward-salute"
+        },
+        {
+          "measure": "trunkForward",
+          "min": -5,
+          "max": 5,
+          "say": "上身直立，不往前倒也不拱腰後仰",
+          "ref": "yj-upward-salute"
+        },
+        {
+          "measure": "feetWidth",
+          "min": 0.5,
+          "max": 1.3,
+          "say": "雙腳約與髖同寬",
+          "ref": "cc-mountain"
         }
       ]
     },
@@ -219,6 +331,32 @@ export default {
           "show": "回到中間，肩膀放鬆，感覺大腿後側和背部的伸展。",
           "say": "回到中間，肩膀放鬆。"
         }
+      ],
+      "references": [
+        "yj-forward-bend",
+        "yi-forward-bend",
+        "pdf-training"
+      ],
+      "checks": [
+        {
+          "measure": "hipBend",
+          "min": 40,
+          "say": "從髖關節往前彎，不只是彎背",
+          "ref": "pdf-training"
+        },
+        {
+          "measure": "kneeBend",
+          "max": 25,
+          "say": "膝蓋可以微彎，不鎖死也不深蹲",
+          "ref": "yi-forward-bend"
+        },
+        {
+          "measure": "feetWidth",
+          "min": 0.5,
+          "max": 1.3,
+          "say": "雙腳與髖同寬",
+          "ref": "yj-forward-bend"
+        }
       ]
     },
     {
@@ -284,6 +422,32 @@ export default {
           "pose": "stand",
           "show": "回到站姿，感覺大腿後側和背部的放鬆感。深呼吸兩口，感受剛才的效果。",
           "say": "回到站姿，深呼吸。"
+        }
+      ],
+      "references": [
+        "yj-forward-bend",
+        "yi-forward-bend",
+        "pdf-training"
+      ],
+      "checks": [
+        {
+          "measure": "hipBend",
+          "min": 80,
+          "say": "從髖關節往前彎，不只是彎背",
+          "ref": "pdf-training"
+        },
+        {
+          "measure": "kneeBend",
+          "max": 25,
+          "say": "膝蓋可以微彎，不鎖死也不深蹲",
+          "ref": "yi-forward-bend"
+        },
+        {
+          "measure": "feetWidth",
+          "min": 0.5,
+          "max": 1.3,
+          "say": "雙腳與髖同寬",
+          "ref": "yj-forward-bend"
         }
       ]
     },
@@ -351,6 +515,32 @@ export default {
           "show": "回到站姿，閉上眼睛感受身體現在的狀態。全身是否比剛才輕了一點點？",
           "say": "回到站姿，感受身體。"
         }
+      ],
+      "references": [
+        "yj-forward-bend",
+        "yi-forward-bend",
+        "pdf-training"
+      ],
+      "checks": [
+        {
+          "measure": "hipBend",
+          "min": 80,
+          "say": "從髖關節往前彎，不只是彎背",
+          "ref": "pdf-training"
+        },
+        {
+          "measure": "kneeBend",
+          "max": 25,
+          "say": "膝蓋可以微彎，不鎖死也不深蹲",
+          "ref": "yi-forward-bend"
+        },
+        {
+          "measure": "feetWidth",
+          "min": 0.5,
+          "max": 1.3,
+          "say": "雙腳與髖同寬",
+          "ref": "yj-forward-bend"
+        }
       ]
     },
     {
@@ -410,6 +600,32 @@ export default {
           "show": "回到中立站姿，感受背側線條被完整伸展。",
           "say": "回到中立站姿。"
         }
+      ],
+      "references": [
+        "yj-forward-bend",
+        "yi-forward-bend",
+        "pdf-training"
+      ],
+      "checks": [
+        {
+          "measure": "hipBend",
+          "min": 80,
+          "say": "從髖關節往前彎，不只是彎背",
+          "ref": "pdf-training"
+        },
+        {
+          "measure": "kneeBend",
+          "max": 25,
+          "say": "膝蓋可以微彎，不鎖死也不深蹲",
+          "ref": "yi-forward-bend"
+        },
+        {
+          "measure": "feetWidth",
+          "min": 0.5,
+          "max": 1.3,
+          "say": "雙腳與髖同寬",
+          "ref": "yj-forward-bend"
+        }
       ]
     },
     {
@@ -447,6 +663,30 @@ export default {
           "pose": "stand",
           "show": "慢慢回到中間。",
           "say": "慢慢回到中間。"
+        }
+      ],
+      "references": [
+        "peloton-twists"
+      ],
+      "checks": [
+        {
+          "measure": "pelvisTurn",
+          "max": 10,
+          "say": "骨盆朝前",
+          "ref": "peloton-twists"
+        },
+        {
+          "measure": "twist",
+          "min": 30,
+          "say": "從胸椎轉身",
+          "ref": "peloton-twists"
+        },
+        {
+          "measure": "trunkForward",
+          "min": -5,
+          "max": 10,
+          "say": "脊椎拉長，不往前駝",
+          "ref": "peloton-twists"
         }
       ]
     },
@@ -514,6 +754,30 @@ export default {
           "show": "慢慢回到正中。全身放鬆，感受脊椎兩側都得到了伸展。",
           "say": "慢慢回正，全身放鬆。"
         }
+      ],
+      "references": [
+        "peloton-twists"
+      ],
+      "checks": [
+        {
+          "measure": "pelvisTurn",
+          "max": 10,
+          "say": "骨盆朝前",
+          "ref": "peloton-twists"
+        },
+        {
+          "measure": "twist",
+          "min": 30,
+          "say": "從胸椎轉身",
+          "ref": "peloton-twists"
+        },
+        {
+          "measure": "trunkForward",
+          "min": -5,
+          "max": 10,
+          "say": "脊椎拉長，不往前駝",
+          "ref": "peloton-twists"
+        }
       ]
     },
     {
@@ -573,6 +837,30 @@ export default {
           "show": "控制速度回正，感受左右兩側都被充分喚醒。",
           "say": "控制速度回正。"
         }
+      ],
+      "references": [
+        "peloton-twists"
+      ],
+      "checks": [
+        {
+          "measure": "pelvisTurn",
+          "max": 10,
+          "say": "骨盆朝前",
+          "ref": "peloton-twists"
+        },
+        {
+          "measure": "twist",
+          "min": 30,
+          "say": "從胸椎轉身",
+          "ref": "peloton-twists"
+        },
+        {
+          "measure": "trunkForward",
+          "min": -5,
+          "max": 10,
+          "say": "脊椎拉長，不往前駝",
+          "ref": "peloton-twists"
+        }
       ]
     },
     {
@@ -610,6 +898,40 @@ export default {
           "pose": "stand",
           "show": "慢慢站起來。",
           "say": "慢慢站起來。"
+        }
+      ],
+      "references": [
+        "pdf-training",
+        "cc-squat",
+        "sweat-squat"
+      ],
+      "checks": [
+        {
+          "measure": "kneeInside",
+          "max": 4,
+          "say": "膝蓋順腳尖方向、不內夾",
+          "ref": "pdf-training"
+        },
+        {
+          "measure": "kneeBend",
+          "min": 70,
+          "max": 110,
+          "say": "大腿接近和地面平行",
+          "ref": "sweat-squat"
+        },
+        {
+          "measure": "trunkForward",
+          "min": 10,
+          "max": 45,
+          "say": "臀往後坐，胸口抬起，背打直",
+          "ref": "cc-squat"
+        },
+        {
+          "measure": "feetWidth",
+          "min": 0.9,
+          "max": 1.6,
+          "say": "雙腳約與肩同寬",
+          "ref": "cc-squat"
         }
       ]
     },
@@ -684,6 +1006,40 @@ export default {
           "show": "最後一次起身，吐氣，用力把身體推回站立。",
           "say": "最後一次起身。"
         }
+      ],
+      "references": [
+        "pdf-training",
+        "cc-squat",
+        "sweat-squat"
+      ],
+      "checks": [
+        {
+          "measure": "kneeInside",
+          "max": 4,
+          "say": "膝蓋順腳尖方向、不內夾",
+          "ref": "pdf-training"
+        },
+        {
+          "measure": "kneeBend",
+          "min": 70,
+          "max": 110,
+          "say": "大腿接近和地面平行",
+          "ref": "sweat-squat"
+        },
+        {
+          "measure": "trunkForward",
+          "min": 10,
+          "max": 45,
+          "say": "臀往後坐，胸口抬起，背打直",
+          "ref": "cc-squat"
+        },
+        {
+          "measure": "feetWidth",
+          "min": 0.9,
+          "max": 1.6,
+          "say": "雙腳約與肩同寬",
+          "ref": "cc-squat"
+        }
       ]
     },
     {
@@ -732,6 +1088,40 @@ export default {
           "show": "第二次下降，維持同樣控制與力量輸出，再慢慢起身。",
           "say": "第二次下降，再起身。"
         }
+      ],
+      "references": [
+        "pdf-training",
+        "cc-squat",
+        "sweat-squat"
+      ],
+      "checks": [
+        {
+          "measure": "kneeInside",
+          "max": 4,
+          "say": "膝蓋順腳尖方向、不內夾",
+          "ref": "pdf-training"
+        },
+        {
+          "measure": "kneeBend",
+          "min": 70,
+          "max": 110,
+          "say": "大腿接近和地面平行",
+          "ref": "sweat-squat"
+        },
+        {
+          "measure": "trunkForward",
+          "min": 10,
+          "max": 45,
+          "say": "臀往後坐，胸口抬起，背打直",
+          "ref": "cc-squat"
+        },
+        {
+          "measure": "feetWidth",
+          "min": 0.9,
+          "max": 1.6,
+          "say": "雙腳約與肩同寬",
+          "ref": "cc-squat"
+        }
       ]
     },
     {
@@ -770,6 +1160,44 @@ export default {
           "show": "吸氣伸直前膝，手臂放下，回到中立站姿。",
           "say": "伸直前膝，手臂放下。"
         }
+      ],
+      "references": [
+        "liforme-warrior-1",
+        "yi-warrior-1",
+        "pdf-training"
+      ],
+      "checks": [
+        {
+          "measure": "kneePastToe",
+          "max": 3,
+          "say": "前膝在腳踝上方，不超過腳尖",
+          "ref": "liforme-warrior-1"
+        },
+        {
+          "measure": "kneeBend",
+          "min": 45,
+          "say": "前膝彎曲（參考約 90 度，初學可淺一點）",
+          "ref": "liforme-warrior-1"
+        },
+        {
+          "measure": "straightKnee",
+          "max": 15,
+          "say": "後腿伸直",
+          "ref": "liforme-warrior-1"
+        },
+        {
+          "measure": "pelvisTurn",
+          "max": 15,
+          "say": "骨盆朝前，後腳那側可以稍微打開",
+          "ref": "yi-warrior-1"
+        },
+        {
+          "measure": "trunkForward",
+          "min": -5,
+          "max": 10,
+          "say": "軀幹直立",
+          "ref": "pdf-training"
+        }
       ]
     },
     {
@@ -807,6 +1235,49 @@ export default {
           "pose": "stand",
           "show": "吸氣伸直前膝，雙手放下，回到站姿準備換邊。",
           "say": "伸直前膝，雙手放下。"
+        }
+      ],
+      "references": [
+        "yi-warrior-2"
+      ],
+      "checks": [
+        {
+          "measure": "kneePastToe",
+          "max": 3,
+          "say": "前膝在腳踝上方，不超過腳尖",
+          "ref": "yi-warrior-2"
+        },
+        {
+          "measure": "kneeInside",
+          "max": 4,
+          "say": "前膝對著腳尖，不往內倒",
+          "ref": "yi-warrior-2"
+        },
+        {
+          "measure": "kneeBend",
+          "min": 45,
+          "say": "前膝彎曲（參考大腿接近水平，初學可淺一點）",
+          "ref": "yi-warrior-2"
+        },
+        {
+          "measure": "armRaise",
+          "min": 80,
+          "max": 100,
+          "say": "手臂和地面平行",
+          "ref": "yi-warrior-2"
+        },
+        {
+          "measure": "trunkForward",
+          "min": -5,
+          "max": 5,
+          "say": "上身直立，不往前倒也不拱腰後仰",
+          "ref": "yi-warrior-2"
+        },
+        {
+          "measure": "trunkSide",
+          "max": 5,
+          "say": "肩膀在髖部正上方",
+          "ref": "yi-warrior-2"
         }
       ]
     }

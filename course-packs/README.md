@@ -4,6 +4,7 @@ Yoga2 瑜伽館的課程可以用一個 JSON 文字檔寫。改好以後，到�
 
 - `yoga1-standing.json`：現在內建的課程包，是瑜伽一的 14 個站姿動作、5 個課程。拿它當範本。瑜伽館的「下載範本」「複製範本」也是這個檔。
 - 檔案開頭的「說明」寫了每一欄的意思和數字範圍。
+- `references`：動作參考的網頁、影片、文章、書（`title`、`url`、`kind`）。每個動作的 `references` 列出它用了哪些，`checks` 寫照參考該量到的範圍，例如深蹲「膝蓋順腳尖方向、不內夾」是 `{"measure": "kneeInside", "max": 4, "say": "膝蓋順腳尖方向、不內夾", "ref": "pdf-training"}`。不寫也能上傳；寫了就要寫對（網址要 https://，ref 要在這個動作的 references 裡）。
 
 ## 用 AI 改
 

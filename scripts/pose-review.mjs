@@ -1,7 +1,8 @@
 // Pose review: Luna in the middle of every hold of every lesson, from the phone's view, the front,
 // front-left, side and back, with the joint angles measured from her skeleton (the person,
 // 2026-12-12: 「所有的姿勢，網路尋找相似的，不同方向要確認站姿正確，model 要拍照比對」).
-// docs/POSE_REVIEW.md compares each pose with published alignment cues.
+// Each row also shows the lesson's reference checks (src/courses/references.js, the course pack's
+// checks; src/pose-measure.js measures). docs/POSE_REVIEW.md compares each pose with its references.
 //   npm run build && npm run test:pose-review   (ONLY=y1-squat,side for some lessons; CHROMIUM_BIN to pick Chrome)
 // Writes test-results/pose-sheet/all-<lesson>.png and all-measures.json.
 import { createServer } from 'node:http';
@@ -37,53 +38,24 @@ const C = await import('./course.js${V}');
 
 const W2 = 240, H2 = 330;
 renderer.setSize(W2, H2);
-const B = n => model.getObjectByName(n);
-const P = n => B(n).getWorldPosition(new THREE.Vector3());
-const deg = r => Math.round(r * 57.2958);
-const angle = (u, v) => deg(u.angleTo(v));
-stand(0, 'reach'); model.updateMatrixWorld(true);
-const restFoot = Math.min(P('LeftFoot').y, P('RightFoot').y);
-function measure() {
-  model.updateMatrixWorld(true);
-  const m = {};
-  const knee = s => 180 - angle(P(s + 'UpLeg').sub(P(s + 'Leg')), P(s + 'Foot').sub(P(s + 'Leg')));
-  m.knee = knee('Left') + '/' + knee('Right');
-  const trunk = P('Neck').sub(P('Hips'));
-  m.trunkFwd = deg(Math.atan2(trunk.z, trunk.y)); m.trunkSide = deg(Math.atan2(trunk.x, Math.hypot(trunk.y, trunk.z)));
-  const hip = s => angle(trunk, P(s + 'Leg').sub(P(s + 'UpLeg')).negate());
-  m.hip = (180 - hip('Left')) + '/' + (180 - hip('Right'));
-  const down = new THREE.Vector3(0, -1, 0);
-  const ua = s => P(s + 'ForeArm').sub(P(s + 'Arm'));
-  m.arm = angle(ua('Left'), down) + '/' + angle(ua('Right'), down);
-  const fa = s => P(s + 'Hand').sub(P(s + 'ForeArm'));
-  m.elbow = (180 - angle(ua('Left').negate(), fa('Left'))) + '/' + (180 - angle(ua('Right').negate(), fa('Right')));
-  m.armGap = angle(ua('Left'), ua('Right'));
-  const sh = Math.abs(P('LeftArm').x - P('RightArm').x);
-  m.feet = (Math.hypot(P('LeftFoot').x - P('RightFoot').x, P('LeftFoot').z - P('RightFoot').z) / sh).toFixed(1);
-  const kt = s => Math.round((P(s + 'Leg').z - P(s + 'ToeBase').z) * 100);
-  m.kneeToe = kt('Left') + '/' + kt('Right');
-  const kx = s => Math.round((P(s + 'Leg').x - P(s + 'Foot').x) * 100);
-  m.kneeIn = kx('Left') + '/' + kx('Right');
-  const lift = s => Math.round((P(s + 'Foot').y - restFoot) * 100);
-  m.heel = lift('Left') + '/' + lift('Right');
-  const yaw = (a, b) => { const v = P(a).sub(P(b)); return deg(Math.atan2(-v.z, v.x)); };
-  m.pelvisYaw = yaw('LeftUpLeg', 'RightUpLeg'); m.chestYaw = yaw('LeftArm', 'RightArm');
-  const hd = P('Head').sub(P('Neck')); m.headFwd = deg(Math.atan2(hd.z, hd.y)) - m.trunkFwd; m.headSide = deg(Math.atan2(hd.x, Math.hypot(hd.y, hd.z))) - m.trunkSide;
-  return m;
-}
+const { measurePose, MEASURES } = await import('./pose-measure.js${V}');
 const only = ${JSON.stringify(process.env.ONLY || '')};
 const sheets = [], all = {};
 const views = [['手機', null], ['正面', [0, .05, 1]], ['斜前', [1, .1, 1]], ['側面', [1, .05, 0]], ['背面', [0, .05, -1]]];
 for (const [id, l] of Object.entries(ALL_LESSONS)) {
   if (only && !only.split(',').includes(id)) continue;
-  const times = l.holds.map(h => [(h[0] + h[1]) / 2, h[2]]);
+  const times = l.checkAt.map(t => [t, l.holds.find(h => t >= h[0] && t <= h[1])?.[2] || String(t)]);
   const sheet = document.createElement('canvas'); sheet.width = W2 * views.length; sheet.height = (H2 + 52) * times.length;
   const g = sheet.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, sheet.width, sheet.height);
   times.forEach(([t, hold], row) => {
-    stand(t, id); coachStage.rotation.y = 0; const m = measure(); all[hold] = { id, name: l.name, t, ...m };
+    stand(t, id); coachStage.rotation.y = 0; const m = measurePose(model);
+    const checks = l.checks.map(c => { const v = m[c.measure], ok = (c.min === undefined || v >= c.min) && (c.max === undefined || v <= c.max); return { ...c, value: v, ok }; });
+    all[hold] = { id, name: l.name, t, ...m, checks };
     const top = row * (H2 + 52);
     g.fillStyle = '#123'; g.font = '17px sans-serif'; g.fillText(l.name + ' ' + t + ' 秒', 6, top + 20);
-    g.font = '12px sans-serif'; g.fillText('膝' + m.knee + ' 髖' + m.hip + ' 軀前' + m.trunkFwd + ' 軀側' + m.trunkSide + ' 臂' + m.arm + ' 肘' + m.elbow + ' 臂距' + m.armGap + ' 腳寬' + m.feet + '肩 膝過趾' + m.kneeToe + ' 膝內' + m.kneeIn + ' 跟' + m.heel + ' 骨盆' + m.pelvisYaw + ' 胸' + m.chestYaw, 6, top + 42);
+    g.font = '12px sans-serif'; const bad = checks.filter(c => !c.ok);
+    g.fillStyle = bad.length ? '#b00' : '#060';
+    g.fillText((bad.length ? '✗ ' + bad.map(c => c.say + '（' + c.measure + ' ' + c.value + '）').join('；') : '✓ 參考檢查都通過：' + checks.map(c => c.say).join('、')).slice(0, 150), 6, top + 42);
     scene.updateMatrixWorld(true);
     const box = new THREE.Box3().setFromObject(model, true), c = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3());
     views.forEach(([vl, d], col) => {
