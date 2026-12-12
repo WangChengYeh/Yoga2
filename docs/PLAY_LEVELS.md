@@ -98,6 +98,10 @@ scripts/new-level.mjs     `npm run new-level <id>`：產生一關的空檔和測
 | 進度 | 照關卡 id 存（不照號碼），資料有版本號；關卡改名或刪掉，舊的進度留著不會壞 |
 | 人工 | `npm run new-level <id>` 產生空檔；`npm test` 檢查每一關（見下）。加一關的步驟寫在 `src/levels/README.md`，像 `src/courses/README.md` |
 
+### 每一關教的課程
+
+表演完上的課照課程包（JSON）的課程順序：第 2 關上第一堂（山式課程）、第 3 關第二堂（前彎課程）……，最後一堂之後從第一堂再來（`src/level-course.js`；人，2026-12-12：「每個表演過後對應一個課程，json 第一堂是山式，第二是前彎，對應就是第二關第三關」）。關卡檔不寫課程。
+
 ### 關卡資料 `src/levels/<id>.js`
 
 ```js
@@ -106,7 +110,6 @@ export default Object.freeze({
   id: 'stadium-1', name: '運動場',
   venue: 'arena',                        // src/venues/arena.js
   show: 'athlete',                       // src/shows/athlete.js；null：不表演，直接上課
-  lessons: Object.freeze(['star', 'reach']),
 });
 
 // src/levels/chapters.js
@@ -115,7 +118,7 @@ export const CHAPTERS = Object.freeze([
 ]);
 ```
 
-`tests/levels.test.js` 檢查全部關卡（不管幾關）：`index.js` 和資料夾一致（忘了重新產生會失敗）、每一關都在某一章裡而且只出現一次、`venue`／`show`／`lessons` 都存在、表演的場地和關卡的場地相同、每一場的 manifest 裡的檔都在池子裡、id 不重複、每一關用說的選得到（「第 N 關」「下一關」）。
+`tests/levels.test.js` 檢查全部關卡（不管幾關）：`index.js` 和資料夾一致（忘了重新產生會失敗）、每一關都在某一章裡而且只出現一次、`venue`／`show` 都存在、每一關都有課程（照課程包的順序）、表演的場地和關卡的場地相同、每一場的 manifest 裡的檔都在池子裡、id 不重複、每一關用說的選得到（「第 N 關」「下一關」）。
 
 ### 一場表演 `src/shows/<id>.js`（合約）
 

@@ -4,5 +4,4 @@ export default Object.freeze({
   venue: 'shore',
   show: 'beach',
   seafront: true,  // its building stands in the first row on the sea
-  lessons: Object.freeze(['cactus', 'alternate']),
 });

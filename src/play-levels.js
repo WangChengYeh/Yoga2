@@ -14,6 +14,7 @@ import { loading } from './show-kit/loading.js?v=0.16.6';
 import { small, isPhone } from './show-kit/small.js?v=0.16.6';
 import { register } from './show-kit/packed.js?v=0.16.6';
 import { levelPrefetch } from './level-prefetch.js?v=0.16.6';
+import { levelCourse } from './level-course.js?v=0.16.6';
 
 // Every level open from the start (the person's choice, docs/PLAY_LEVELS.md): false = one after another.
 // Beta (the person, 2026-12-11: 「Beta 版本，每個gate 都可以直接去，不卡gate dependency」): all open.
@@ -362,7 +363,9 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
         settleStep();
         unrollMat();
       }
-      course.use({ id: `level:${here.id}`, name: here.name, lessons: here.lessons });
+      // The course pack's courses in order: 第 2 關 its first course, 第 3 關 the second… (level-course.js).
+      const taught = levelCourse(here.number);
+      course.use({ id: `level:${here.id}`, name: taught ? `${here.name}・${taught.name}` : here.name, lessons: taught?.lessons || [] });
       samples = [];
       dispatch({ type: 'at-mat' });
       return;

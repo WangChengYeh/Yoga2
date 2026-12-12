@@ -5,5 +5,4 @@ export default Object.freeze({
   id: 'hall-1', name: '瑜伽館',
   kind: 'hall',
   venue: 'hall',
-  lessons: Object.freeze([]),
 });

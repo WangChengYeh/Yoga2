@@ -4,5 +4,4 @@ export default Object.freeze({
   id: 'stadium-1', name: '運動場',
   venue: 'arena',
   show: 'athlete',
-  lessons: Object.freeze(['star', 'reach']),
 });
