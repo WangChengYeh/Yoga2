@@ -6,7 +6,7 @@ import { loadCharacter } from './helpers/character.js';
 
 test('Luna asset: bundled checksum, mobile size, triangle budget and provenance are fixed',()=>{
   const meta=JSON.parse(readFileSync('public/models/luna-source.json','utf8'));
-  const bytes=readFileSync('public/models/luna-v1.glb');
+  const bytes=readFileSync('public/models/luna-v2.glb');
   assert.equal(createHash('sha256').update(bytes).digest('hex'),meta.output_sha256);
   assert.equal(bytes.length,meta.output_bytes);assert.ok(bytes.length<2500000);
   const json=JSON.parse(bytes.subarray(20,20+bytes.readUInt32LE(12)).toString());
