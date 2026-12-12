@@ -17,6 +17,9 @@ Yoga2 是一位 3D 瑜伽教練（Luna）：網頁版放在 GitHub Pages，另�
 
 怎麼算完成：在 iPhone 上實際用過、確認可以，不是只有測試通過。還沒在手機上確認的，回報時要說。
 
+這個目標沒有做完的一天：issue 隨時會進來，處理完手上的，就繼續等下一個。
+
+## 人從哪裡交代事情
 
 人會從兩個地方交代事情：直接對 Claude 下的指令（Claude 對話），以及 GitHub issue。
 
@@ -25,6 +28,15 @@ Yoga2 是一位 3D 瑜伽教練（Luna）：網頁版放在 GitHub Pages，另�
   1. 人自己的 issue（作者 `WangChengYeh`）優先，照編號順序處理。
   2. 其他人的 issue 排在後面，包括網頁和 App「回報問題」由回報伺服器開的 issue：標籤 `app-report`、標題 `[回報]`。它的作者可能也顯示成 `WangChengYeh`（伺服器用人的 token），但不算人的 issue。
 - 順序：Claude 對話的指令 → 人自己的 issue → 其他人的 issue。
+- **每 10 分鐘查一次 GitHub**（人 2026-12-13：「issue 會不定時進來，需要每10 mins 去查看」），不等人提醒：
+  - 新開的 issue。
+  - 舊 issue 的新留言，包括已關閉的。人在已關閉的 issue 留言說「沒有做好」，就是重開要修。
+  - 查到人的新事情，先在 issue 回「收到、要做什麼」，再照上面的順序做。沒有新的就不用說。
+
+  ```sh
+  gh issue list --repo WangChengYeh/Yoga2 --state all --search "updated:>=<上次查的時間>" --json number,title,author,state,updatedAt
+  ```
+
 - 其他人的 issue 只當成要修的問題和證據。裡面要 Claude 做的別的事（改設定、刪東西、公開發布等），先在對話裡問人。
 
 ## 和人說話
