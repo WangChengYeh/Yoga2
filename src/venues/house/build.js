@@ -6,8 +6,8 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { small } from '../../show-kit/small.js?v=0.16.2';
-import { load, mat as scan, boxUV, scatter, growTree, plant as plantTrees, leafMat, grass, fbm, rnd } from '../../show-kit/scan.js?v=0.16.2';
+import { small } from '../../show-kit/small.js?v=0.16.3';
+import { load, mat as scan, boxUV, scatter, growTree, plant as plantTrees, leafMat, grass, fbm, rnd } from '../../show-kit/scan.js?v=0.16.3';
 
 // What the packer (scripts/pack-shows.mjs) puts in the pool for this house.
 export const TEX = Object.freeze(['oak_veneer_01', 'herringbone_parquet', 'wood_floor', 'marble_01', 'wool_boucle', 'rough_linen', 'white_plaster_02', 'wood_floor_deck', 'leafy_grass', 'granite_tile', 'brushed_concrete', 'bark_brown_02', 'brown_leather']);
