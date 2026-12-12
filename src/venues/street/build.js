@@ -3,7 +3,7 @@
 // 格鬥的老街：七間店面，真的瓦、斗拱、雕花的門窗、欄杆、燈籠、攤子；遠處有塔
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { load, mat, boxUV, scatter, rnd, put } from '../../show-kit/scan.js?v=0.16.1';
+import { load, mat, boxUV, scatter, rnd, put } from '../../show-kit/scan.js?v=0.16.2';
 const V3 = (...a) => new THREE.Vector3(...a);
 export const TEX = Object.freeze(['stone_tiles_02', 'dark_wooden_planks', 'medieval_wood', 'grey_roof_tiles', 'lacquered_cherry_wood', 'granite_tile', 'mossy_cobblestone', 'red_brick_03']);
 export const MODELS = Object.freeze(['wooden_barrels_01', 'wooden_crate_01', 'wicker_basket_01', 'wooden_stool_01', 'chinese_tea_table', 'chinese_stool', 'tea_set_01', 'ceramic_vase_01', 'antique_ceramic_vase_01', 'katana_stand_01', 'chinese_console_table', 'chinese_cabinet', 'chinese_armchair', 'chinese_screen_panels', 'wooden_lantern_01', 'potted_plant_04', 'wooden_bucket_02', 'food_pomegranate_01', 'food_lime_01']);
