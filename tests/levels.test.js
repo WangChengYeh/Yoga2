@@ -165,3 +165,14 @@ test('第 1 關 is the yoga hall: always open, never blocks 第 2 關, has its o
   const { BUILDING_STYLES } = await import('../src/level-buildings.js');
   assert.ok(BUILDING_STYLES.includes('hall'));
 });
+
+test('town: each building has a real roof yet stays a handful of draw calls', async () => {
+  const THREE = await import('three');
+  const { buildingFor, BUILDING_STYLES } = await import('../src/level-buildings.js');
+  for (const venue of BUILDING_STYLES) {
+    let meshes = 0, tris = 0;
+    buildingFor(venue, (color, o = {}) => new THREE.MeshStandardMaterial({ color, ...o })).group.traverse(o => { if (!o.isMesh) return; meshes++; const g = o.geometry; tris += (g.index ? g.index.count : g.attributes.position.count) / 3; });
+    assert.ok(meshes <= 25, `${venue}: ${meshes} meshes`);
+    assert.ok(tris > 400 && tris < 6000, `${venue}: ${Math.round(tris)} triangles`);
+  }
+});
