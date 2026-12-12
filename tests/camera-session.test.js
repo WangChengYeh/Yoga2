@@ -126,3 +126,18 @@ test('a camera that refuses the frame-rate cap still opens (Mac built-in camera 
   await h.session.start(); assert.equal(h.session.phase, 'active'); assert.equal(asked.length, 3); assert.equal(asked[2], undefined);
   assert.equal(asked[0].max, asked[0].ideal); assert.equal(asked[1].max, undefined); h.session.stop();
 });
+
+test('a Mac uses its own camera, not the iPhone handed over nearby', async () => {
+  const track = (label) => ({ label, stop() { this.stopped = true; } });
+  const phoneTrack = track('iPhone 13 Pro Max 的相機'), ownTrack = track('FaceTime HD 相機');
+  const asked = [];
+  const mediaDevices = {
+    getUserMedia: async (c) => { asked.push(c.video.deviceId?.exact || null); const t = c.video.deviceId ? ownTrack : phoneTrack; return { getVideoTracks: () => [t], getTracks: () => [t] }; },
+    enumerateDevices: async () => [{ kind: 'videoinput', deviceId: 'phone', label: 'iPhone 13 Pro Max 的相機' }, { kind: 'videoinput', deviceId: 'own', label: 'FaceTime HD 相機' }],
+  };
+  const session = new CameraSession({ mediaDevices, video: {}, createEngine: async () => ({}) });
+  const stream = await session.openCamera();
+  assert.equal(stream.getVideoTracks()[0], ownTrack);
+  assert.deepEqual(asked, [null, 'own']);
+  assert.equal(phoneTrack.stopped, true);
+});
