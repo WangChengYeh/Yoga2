@@ -159,3 +159,17 @@ test('the older lessons are posed exactly as before the Yoga 1 fields', async ()
   pose(8, 'side', { ...ALL_LESSONS.side.motion(8), fold: 0, twist: 0, knee: 0, lunge: null }); 
   assert.deepEqual(snap(), before);
 });
+
+// The person, 2026-12-12 「不同方向要確認站姿正確」 with a training sheet: 深蹲「膝蓋順腳尖方向、不內夾」.
+// From the front each squatting knee is over its own ankle, not inside it.
+test('squat: knees over the feet, not caving in', async () => {
+  const model = await loadCharacter(); const pose = prepareStandingCoach(model);
+  const at = (name) => { let b; model.traverse((o) => { if (o.isBone && o.name.endsWith(name) && !b) b = o; }); return b.getWorldPosition(new THREE.Vector3()); };
+  for (const id of ['y1-squat', 'y1-squat-strength', 'y1-power-squat']) {
+    pose(13, id); model.updateMatrixWorld(true);
+    for (const side of ['Left', 'Right']) {
+      const knee = at(`${side}Leg`), ankle = at(`${side}Foot`), out = side === 'Left' ? 1 : -1;
+      assert.ok((knee.x - ankle.x) * out > -.04, `${id} ${side} knee is ${((ankle.x - knee.x) * out * 100).toFixed(1)} cm inside the ankle`);
+    }
+  }
+});

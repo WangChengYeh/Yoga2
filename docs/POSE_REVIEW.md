@@ -1,0 +1,54 @@
+# 教練姿勢檢查（2026-12-12）
+
+人：「所有的姿勢，網路尋找相似的，不同方向要確認站姿正確，model 要拍照比對」。
+
+每一課每個停留的中間，Luna 從手機畫面、正面、斜前、側面、背面各拍一張，並從骨架量角度：
+
+```
+npm run build && npm run test:pose-review        # 全部課程
+ONLY=y1-squat,side npm run test:pose-review     # 只拍幾課
+```
+
+輸出在 `test-results/pose-sheet/all-<課程>.png`，角度在 `all-measures.json`。
+
+參考資料：[references/exercise-analysis.pdf](references/exercise-analysis.pdf)（運動訓練重點整理，人提供），以及下表連到的網頁。網頁照片只拿來對照，不放進 repo。
+
+## 量的是什麼
+
+| 欄位 | 意思 |
+|---|---|
+| 膝 | 膝蓋彎的角度（0 = 伸直），左/右 |
+| 髖 | 大腿和上身的夾角（180 = 站直） |
+| 軀前／軀側 | 髖到頸往前、往旁邊傾的角度 |
+| 臂 | 上臂和往下方向的夾角（90 = 平舉，180 = 正上方） |
+| 臂距 | 兩隻上臂之間的角度 |
+| 腳寬 | 兩腳踝的距離是兩肩關節距離的幾倍 |
+| 膝過趾 | 膝蓋比腳尖前面幾公分 |
+| 膝內 | 正面看膝蓋比腳踝靠內（左腳負、右腳正為靠內）幾公分 |
+| 骨盆／胸 | 骨盆、胸口轉向的角度 |
+
+## 結果
+
+| 姿勢 | 參考要點 | 量到的 | 判定 |
+|---|---|---|---|
+| 站姿上舉伸展、晨光山式 | 雙手上舉，可成 V 字；肩膀放鬆；腳與髖同寬（[Yoga Journal](https://www.yogajournal.com/poses/upward-salute/)、[YogaUOnline](https://yogauonline.com/?p=11881)） | 臂 158–166°，兩臂夾 27°；膝微彎 9° | 正確 |
+| 左右側伸展 | 雙手在頭上、從腰側彎、骨盆不動 | 上身側傾 15–16°，兩臂平行（夾 2°），骨盆不轉 | 正確（PR 200 已修） |
+| 展臂開胸、山式暖身 | 手臂在肩膀高度，不要拱腰撐開胸口（[Fitwill](https://fitwill.app/exercise/9682/standing-hands-behind-chest-stretch/)） | 臂 90°，上身不後仰（軀前 1°） | 正確 |
+| 仙人掌手臂 | 上臂平舉、手肘 90°（[CommonSpirit](https://www.commonspirit.org/conditions-treatments/goalpost-stretch)） | 臂 90°、肘 90° | 正確 |
+| 左右單手上舉 | 單手上舉，身體不歪 | 臂 166°，軀側 1° | 正確 |
+| 星星式 | 雙腳打開、腳尖微外，身體直立，手臂展開（[WorkoutLabs](https://workoutlabs.com/yoga-poses-guide/five-pointed-star-utthita-tadasana)） | 腳寬 1.9 倍肩寬，手臂斜上 135° | 正確（手臂斜上是 X 形的變化；腳比網頁說的 3–4 呎窄，適合初學） |
+| 站姿前彎 | 從髖關節前傾、膝蓋可微彎（[Yoga International](https://yogainternational.com/article/view/standing-forward-bend)、PDF 腳筋拉伸「從髖關節前傾、不弓背」） | 髖彎 60°、上身前傾 52°、膝 9° | 正確 |
+| 深度前彎、前彎柔軟度、晚間放鬆前彎 | 上身往下垂到腿前、髖在腳踝上方（[Yoga Journal](https://www.yogajournal.com/poses/standing-forward-bend-2)） | 上身只到水平（90°），髖比腳踝後 10 公分 | 安全，但不算「深度」：上身沒有往下垂 |
+| 站姿扭轉、左右扭轉 | 骨盆朝前，從胸椎轉，頭跟著脊椎（[Peloton](https://www.onepeloton.com/blog/yoga-twists)） | 骨盆 -2°，胸 44–48° | 正確 |
+| 深蹲（三課） | 膝蓋順腳尖、不內夾，背打直，臀往後，腳跟踩地（PDF；[Cleveland Clinic](https://health.clevelandclinic.org/proper-squat-form)、[Sweat](https://sweat.com/blogs/fitness/squats)） | 改前：膝蓋比腳踝靠內 6–7 公分；改後 0–1 公分。膝 96°、上身前傾 27°、腳跟 0 | **已修**（膝蓋過腳尖 13 公分，網頁說深蹲時正常） |
+| 戰士一式 | 前膝在腳踝上方、後腳約 45°、後腳跟踩地、骨盆朝前（[Liforme](https://liforme.com/blogs/blog/how-to-do-warrior-one)、[Yoga International](https://yogainternational.com/article/view/five-things-you-might-not-know-about-warrior-i)） | 前膝 55°、不過腳尖、骨盆 -2°、後腳跟 0 | 正確，但前膝彎得淺（參考約 90°） |
+| 戰士二式 | 前膝在腳踝上方、大腿接近水平，上身直立，手臂與地面平行，看前手（[Yoga International](https://yogainternational.com/article/view/the-five-most-common-alignment-mistakes-in-warrior-ii)） | 前膝 53°、膝在腳踝上方、軀前 1°、臂 90°、頭轉向前手 | 正確，但前膝彎得淺 |
+
+## 修了什麼
+
+- 深蹲膝蓋內夾：`src/rig.js` 以前先彎膝、再把腿往兩側張開；大腿已經朝前，張開只把腳往外推，膝蓋留在裡面。現在先張開一部分，再彎膝，最後大腿往外轉一點（`KNEE_OUT`），膝蓋在腳的正上方。`tests/rig.test.js`「squat: knees over the feet」量三課深蹲。
+
+## 還沒改，等人決定
+
+- 深度前彎三課，上身只到水平。
+- 戰士一、二式，前膝只彎 53–55°。
