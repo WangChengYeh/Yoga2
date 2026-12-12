@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {setupDefaultMedia} from '../src/default-media.js';
+import {mediaWishStore} from '../src/media-wish.js';
 function harness({hidden=false,cameraError=false,voiceError=false,voiceHooks={}}={}){
  const nodes=new Map(),events={},calls=[],errors=[];let cameraState={phase:'idle',open:false},voiceState={phase:'off',active:false};
  const node=id=>{if(!nodes.has(id))nodes.set(id,{hidden:false,listeners:{},addEventListener(type,fn){this.listeners[type]=fn;}});return nodes.get(id);};
@@ -23,11 +24,11 @@ test('blocked camera does not prevent starting voice; errors keep click-to-enabl
  const h=harness({cameraError:true,voiceError:true});await Promise.resolve();assert.deepEqual(h.calls,['camera','voice']);assert.equal(h.errors.length,2);assert.equal(h.node('media-startup').hidden,false);
  h.click();assert.deepEqual(h.calls,['camera','voice','camera','voice']);await Promise.resolve();h.controller.dispose();
 });
-test('initial hidden page waits until first foreground; later background returns do not restart inputs',()=>{
+test('initial hidden page waits until first foreground; back from the background the wish reopens them (issue 219)',()=>{
  const h=harness({hidden:true});assert.equal(h.calls.length,0);assert.equal(h.controller.attempted,false);
  h.document.hidden=false;h.events.visibilitychange();assert.deepEqual(h.calls,['camera','voice']);
- h.document.hidden=true;h.setCamera({phase:'idle',open:false});h.setVoice({phase:'off',active:false});h.events.visibilitychange();h.document.hidden=false;h.events.visibilitychange();assert.equal(h.calls.length,2);
- h.controller.dispose();h.click();assert.equal(h.calls.length,2);
+ h.document.hidden=true;h.setCamera({phase:'idle',open:false});h.setVoice({phase:'off',active:false});h.events.visibilitychange();h.document.hidden=false;h.events.visibilitychange();assert.deepEqual(h.calls,['camera','voice','camera','voice']);
+ h.controller.dispose();h.click();assert.equal(h.calls.length,4);
 });
 
 
@@ -65,4 +66,20 @@ test('audio retry control only retries output and never restarts camera, recogni
 
 test('first-interaction greeting is shown as activation, not an automatic playback failure',()=>{
  const h=harness();h.setVoice({phase:'awaiting-gesture',active:true,outputBlocked:true,needsGesture:true,activationWelcome:true,audioRetry:true,welcomePending:true});h.controller.refresh();assert.equal(h.node('audio-retry').textContent,'和 Luna 打招呼');assert.equal(h.node('audio-retry').hidden,false);h.controller.dispose();
+});
+test('issue 219: the person turning the camera off turns both off and keeps them off; refused permission turns the wish off',()=>{
+ const data=new Map(),storage={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)};
+ const nodes=new Map(),events={},calls=[];let cam={phase:'active',open:true},mic={phase:'listening',active:true,wanted:true};
+ const node=id=>{if(!nodes.has(id))nodes.set(id,{hidden:false,listeners:{},addEventListener(type,fn){this.listeners[type]=fn;}});return nodes.get(id);};
+ const document={hidden:false,getElementById:node,addEventListener:(type,fn)=>events[type]=fn};
+ const camera={get mediaStatus(){return cam;},start(){calls.push('camera');cam={phase:'requesting',open:false};return new Promise(()=>{});},stop(){calls.push('camera-stop');cam={phase:'idle',open:false};}};
+ const voice={get mediaStatus(){return mic;},enableListening(){calls.push('voice');mic={phase:'starting',active:false,wanted:true};},disableListening(){calls.push('voice-stop');mic={phase:'off',active:false,wanted:false};}};
+ const wishStore=mediaWishStore(()=>storage);
+ const c=setupDefaultMedia({document,camera,voice,wishStore,setInterval:()=>null});
+ assert.deepEqual(calls,[]);
+ node('camera-toggle').listeners.click();camera.stop();c.check();assert.equal(c.wish,false);assert.ok(calls.includes('voice-stop'));
+ events.visibilitychange();assert.ok(!calls.includes('camera'),'off stays off');
+ node('media-start').listeners.click({type:'click'});assert.equal(c.wish,true);assert.deepEqual(calls.slice(-2),['camera','voice']);
+ cam={phase:'error',open:false,error:'NotAllowedError'};c.check();assert.equal(c.wish,false,'refused: the wish becomes off');
+ c.dispose();
 });

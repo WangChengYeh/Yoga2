@@ -62,6 +62,7 @@ export function setupVoicePanel({ getState, dispatch, getPose, getHint=()=>null,
     const resume=conversation?.resume;conversation=null;
     if(resume&&!document.hidden&&getState().ready)conversationDispatch({type:'play'});
   }
+  let micDenied=false; // set by onState below, which may run while the session is made
   const session=new VoiceSession({
     // While the AI answers, only a fixed command (暫停, 慢一點, 下一個動作…) cuts in; other talk waits.
     holdWhileThinking:text=>!classifyControl(text)&&['unknown','hello'].includes(classifyUtterance(text)),
@@ -93,6 +94,8 @@ export function setupVoicePanel({ getState, dispatch, getPose, getHint=()=>null,
     onReply:(text,kind)=>{$('voice-reply').textContent=text;if(kind==='guidance'||kind==='correction')guidanceStatus.textContent=`${guidanceSource==='AI'?'AI 教練 · ':''}${text}`;},
     onSpeechError:kind=>{if(kind==='correction')hintSpeech?.speechEnded(true);if(kind==='guidance'){narrator?.suspend();guidanceStatus.textContent='先保留帶練文字；點「重試聲音」重播這句。';}},
     onState:({phase,message,active,inputCode})=>{
+      // Refused microphone (issue 219: the wish turns off); a new start clears it.
+      if(inputCode==='not-allowed'||inputCode==='service-not-allowed')micDenied=true;else if(phase==='starting'||phase==='listening')micDenied=false;
       if(phase!==voicePhase||inputCode)onRuntime('voice',{phase,code:inputCode||'none'});voicePhase=phase;
       if(inputCode){$('voice-input-error').hidden=false;$('voice-input-error').textContent=`語音輸入暫停 [${inputCode}]：${message}`;}else if(phase==='listening')$('voice-input-error').hidden=true;
       $('voice-toggle').textContent=active?'關閉聆聽':'開啟聆聽';
@@ -273,7 +276,8 @@ export function setupVoicePanel({ getState, dispatch, getPose, getHint=()=>null,
     welcome,
     enableAI:startAI,
     enableListening(){if(!session.wanted)session.enable();},
-    get mediaStatus(){return {phase:voicePhase,active:session.wanted&&voicePhase!=='starting',outputBlocked:audioBlocked,needsGesture:Boolean(session.audioNeedsGesture),activationWelcome:session.failedSpeech?.kind==='welcome',welcomePending:welcomeEligible()&&Boolean(ai.ready||welcomePreparing||welcomeTextReady),welcoming:session.speechKind==='welcome'&&speaking,welcomePreparing,audioRetry:Boolean(session.failedSpeech)&&session.audioEnabled(session.failedSpeech.kind)&&(!session.inputActive||session.audioNeedsGesture)};},
+    disableListening(){if(session.wanted)session.disableListening();},
+    get mediaStatus(){return {phase:voicePhase,active:session.wanted&&voicePhase!=='starting',wanted:session.wanted,denied:micDenied,outputBlocked:audioBlocked,needsGesture:Boolean(session.audioNeedsGesture),activationWelcome:session.failedSpeech?.kind==='welcome',welcomePending:welcomeEligible()&&Boolean(ai.ready||welcomePreparing||welcomeTextReady),welcoming:session.speechKind==='welcome'&&speaking,welcomePreparing,audioRetry:Boolean(session.failedSpeech)&&session.audioEnabled(session.failedSpeech.kind)&&(!session.inputActive||session.audioNeedsGesture)};},
     playbackChanged(action){
       if(!managedPlayback&&!answering&&['pause','toggle','play','seek','restart','repeat'].includes(action.type)){
         if(getState().playing){welcomeEngaged=true;cancelWelcome();}
