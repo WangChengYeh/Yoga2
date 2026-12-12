@@ -88,3 +88,17 @@ test('packed show assets: every manifest file is there with its checksum, inside
   }
   assert.ok(total < BUNDLED_BUDGET_BYTES, `${(total / 1e6).toFixed(1)} MB packed`);
 });
+
+test('yoga show: a caption never comes from a part of the class that was cut out', async () => {
+  const yoga = (await import('../src/shows/yoga.js')).default, Y = await import('../src/shows/yoga/timeline.js');
+  const { root, stage } = skeleton(), rig = createShowRig({ model: root, stage, rest: captureRest(root) });
+  rig.begin(); const player = await yoga.build({ THREE, rig });
+  for (let s = 0; s < Y.SECONDS; s += .05) {
+    const { caption, banner } = player.frame(s, 9 / 19), t = Y.cutAt(s), [from] = Y.CUTS.find(([a, b]) => t >= a && t < b);
+    if (caption) assert.ok(Y.CUES.some(([at, text]) => text === caption && at >= from && at <= t), `${s.toFixed(2)} s: 「${caption}」`);
+    assert.ok(caption || banner, `${s.toFixed(2)} s: nothing on screen`);
+  }
+  // The person's case: just after the cut bends she is in T, and 「吸氣，後彎」 is not shown (only the pose name).
+  const at = Y.CUTS.slice(0, 2).reduce((n, [a, b]) => n + b - a, 0) + .05;
+  const f = player.frame(at, 9 / 19); assert.equal(f.caption, ''); assert.ok(f.banner);
+});
