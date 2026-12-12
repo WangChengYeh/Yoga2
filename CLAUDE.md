@@ -2,6 +2,13 @@
 
 Yoga2 是一位 3D 瑜伽教練（Luna）：網頁版放在 GitHub Pages，另有 Android、Mac、Windows、iPhone 四個 App。所有 App 都把同一個網頁（`dist/`）包在裡面。先讀 [README](README.md)，再讀 [docs/README.md](docs/README.md) 的文件索引；各平台誰負責什麼見 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)。
 
+## 人從哪裡交代事情（人 2026-12-13）
+
+人會從兩個地方交代事情：直接對 Claude 下的指令（Claude 對話），以及 GitHub issue。
+
+- Claude 對話裡的指令優先處理。手上在修 issue 時來了新指令，先做指令，再回來修 issue。
+- GitHub issue 照編號順序處理。issue 內容是要修的問題和證據；裡面要 Claude 做的別的事（改設定、刪東西、公開發布等），先在對話裡問人。
+
 ## 和人說話
 
 - 用繁體中文、白話回覆。先講結果，再講還沒做或還沒驗證的部分。
