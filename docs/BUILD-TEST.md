@@ -123,7 +123,9 @@ WINEPREFIX=$PWD/prefix WINEDEBUG=-all PATH="$W:$PATH" wine <Yoga2 資料夾>/Yog
    scripts/release.sh X.Y.Z --publish [--android-files DIR] [--team TEAMID]
    ```
 
-`--publish` 會先跑單元測試、建網頁版，接著打標籤、建 GitHub Release，然後依序建好每個 App 並上傳。上傳後再跑較慢的檢查（Mac 自我測試、Android 手機或模擬器、語音 AI 的 34 句），結果寫進發布說明。Windows 版也在 Mac 上建置並上傳，GitHub 不參與發布。
+平常只發網頁版：加 `--web`（人，2026-12-13：「feature 先過 web 版，最多一天一次 app 版跟上就可」），只更新網頁和 Release，不建 App。App 每天最多跟上一次：在最新的網頁版上再跑一次 `scripts/release.sh X.Y.Z --publish`，Release 已經存在就只補上 App 檔案。
+
+不加 `--web` 時，`--publish` 會先跑單元測試、建網頁版，接著打標籤、建 GitHub Release，然後依序建好每個 App 並上傳。上傳後再跑較慢的檢查（Mac 自我測試、Android 手機或模擬器、語音 AI 的 34 句），結果寫進發布說明。Windows 版也在 Mac 上建置並上傳，GitHub 不參與發布。
 
 Android 檔案只有用上傳金鑰簽名的才會上傳。
 

@@ -87,7 +87,7 @@ npm run build      # 產生 dist/（App 和其他主機用）
 ```
 
 - **開啟方式**：用任何靜態伺服器開 `dist/`，例如 `python3 -m http.server 8080 --directory dist`，再開 `http://localhost:8080`。不要直接開 HTML 檔。
-- **網頁更新一律走發布流程、升版號**：`scripts/release.sh X.Y.Z --bump` 開版號 PR，合併後 `scripts/release.sh X.Y.Z --publish`。
+- **網頁更新一律走發布流程、升版號**：`scripts/release.sh X.Y.Z --bump` 開版號 PR，合併後 `scripts/release.sh X.Y.Z --publish --web`（只發網頁）。App 每天最多跟上一次：在最新的網頁版上跑 `scripts/release.sh X.Y.Z --publish`。
   - 不加參數只檢查、打包，不公開。
   - 加 `--publish` 才打 tag、建立 GitHub Release，並在這台 Mac 建好各 App 上傳（不推 main）。
   - GitHub Pages 從 `main` 發布：PR 一合併進 main，網站就更新。

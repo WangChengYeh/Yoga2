@@ -8,6 +8,10 @@ Yoga2 是一位 3D 瑜伽教練（Luna）：網頁版放在 GitHub Pages，另�
 - 需要人動手的事要馬上講，並寫清楚是哪一步、要按什麼。例如：簽名、輸入上傳金鑰密碼、解鎖手機、按「允許」。
 - 有沒有在手機上驗證要照實講。只在模擬器或 Mac 上試過，就說「還沒在手機上試」。
 
+## 先做網頁版（人 2026-12-13）
+
+網頁版不用安裝，最容易確認功能。新功能和修正都先在網頁版做完、確認過，App 再跟上。App 每天最多更新一次，用當時最新的網頁版。
+
 ## 改程式
 
 - 從 `origin/main` 開分支，經 PR 合併；不要直接推 `main`。
@@ -37,7 +41,8 @@ Yoga2 是一位 3D 瑜伽教練（Luna）：網頁版放在 GitHub Pages，另�
 
 ## 發版
 
-- 人要發版時馬上發，不用等每個 App 都好；App 檔案好了再補傳到同一個 Release。
+- 人要發版時馬上發。平常只發網頁版：`scripts/release.sh X.Y.Z --publish --web`，不建任何 App。
+- App 每天最多跟上一次：在最新的網頁版上再跑一次 `scripts/release.sh X.Y.Z --publish`。Release 已經存在，它只建 App、補上檔案。當天已經有 App 跟上，就等隔天。
 - 步驟：
   1. 換版號：`scripts/release.sh X.Y.Z --bump`，或手動改 `package.json`、`package-lock.json`，再跑 `node scripts/prepare-release.mjs`；根目錄 `index.html` 的 `?v=` 和版號按鈕要另外改。
   2. 用 PR 合併。
@@ -48,7 +53,7 @@ Yoga2 是一位 3D 瑜伽教練（Luna）：網頁版放在 GitHub Pages，另�
      scripts/release.sh X.Y.Z --publish
      ```
 
-     它會打 tag、建 Release、更新網頁，再依序建置並上傳 Mac、Windows 的 App。
+     它會打 tag、建 Release、更新網頁；沒加 `--web` 的話，接著建置並上傳 Mac、Windows 的 App。
 - Android 要用人的 Google Play 上傳金鑰簽名（`--keystore <檔案>`，會問密碼）；沒有金鑰就不上傳 Android 檔案，並告訴人。
 - 每個平台怎麼建置、測試，哪幾步要人動手，見 [docs/BUILD-TEST.md](docs/BUILD-TEST.md)。
 
