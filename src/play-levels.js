@@ -265,7 +265,8 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
     if (state.phase !== 'map' && event.type === 'go') return viaMap(event.id);
     if (state.phase === 'result' && event.type === 'next') { const next = order[order.indexOf(level()) + 1]; if (next) return viaMap(next.id); }
     // 第 1 關 is the yoga hall: at its door she goes back in (play mode off), not a level.
-    if (event.type === 'go' && LEVELS.find(l => l.id === event.id)?.kind === 'hall') { if (playMode.active()) mode(false); return true; }
+    // In the hall the lesson goes on by itself (issue 210), no 「繼續」 to press.
+    if (event.type === 'go' && LEVELS.find(l => l.id === event.id)?.kind === 'hall') { if (playMode.active()) { mode(false); course.resume?.(); } return true; }
     const before = state;
     state = reduceLevel(state, event, { order, isOpenAt: open });
     if (state === before) return false;
@@ -693,8 +694,10 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
     },
     holdShow(s) { if (!playing) return false; playing.held = s; if (playing.audio) { if (s == null) playing.audio.play().catch(() => {}); else { playing.audio.pause(); playing.audio.currentTime = s; } } if (s == null) { playing.started = performance.now(); showUntil = performance.now() + show.seconds * 1000; } else showUntil = Infinity; return true; },
     // Play mode turned on or off by hand (button, voice): the panel follows; leaving play mode inside a level ends it.
+    // Returns true for the person's own switch, false when a level switched it (app.js: the hall's
+    // lesson starts by itself only after the person's).
     playModeChanged(on) {
-      if (driving) return;
+      if (driving) return false;
       // The person left play mode in a level, or turned it on during the lesson: the level ends.
       if (state.phase !== 'map' && (!on || state.phase === 'lesson')) {
         token++; showUntil = 0; leaveVenue(); course.leave(); state = initialLevelState(); fade?.classList.remove('dark');
@@ -711,6 +714,7 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
         mapView();
       }
       render();
+      return true;
     },
     inLevel: () => state.phase !== 'map',
     get enterTimes() { return enterTimes && { ...enterTimes, t0: undefined }; },
