@@ -11,7 +11,7 @@ test('three course targets match the course motion, with anatomical mirrored sid
   const result=evaluate(time,{mirror});assert.equal(result.status,'matched',`${time} mirror=${mirror}`);assert.equal(result.hints.length,0);assert.equal(result.source,'original-mediapipe');
   assert.ok(Math.abs(result.metrics.leftArmElevation-result.target.armElevation)<.2);assert.equal(result.target.depthEvaluated,false);
  }
- assert.equal(coursePoseTarget(courseFrame(26)).torsoLean,16);assert.equal(coursePoseTarget(courseFrame(38)).torsoLean,-16);
+ assert.equal(coursePoseTarget(courseFrame(26)).torsoLean,28.6);assert.equal(coursePoseTarget(courseFrame(38)).torsoLean,-28.6);
  assert.match(evaluate(58).message,/無法確認/);
 });
 test('angles compensate camera aspect; zero-length bones never produce a verdict',()=>{

@@ -6,14 +6,19 @@ export default lesson({
   holds: [[8, 12, 'side-right'], [20, 24, 'side-left']],
   motion(t) {
     const raised = t < 4 ? ease(t / 4) : t < 28 ? 1 : 1 - ease((t - 28) / 4);
+    // A standing side bend (the person, 2026-12-12: 「研究一下这符合人体工学吗」): the arms stay almost
+    // parallel over the head, about 1° out each, and the bend is the trunk's, from the waist, with the arms
+    // carried along its line. Before, a wide V (21° out each) swung over a 16° bend: one arm went straight
+    // up, the other stuck out, and the trunk looked straight. 29° of lean leaves the trunk about 16° (hips to neck); more pulls the waist mesh past the 6 cm check.
+    const L = .5;
     let lean = 0;
-    if (t >= 4 && t < 8) lean = .28 * ease((t - 4) / 4);
-    else if (t < 12 && t >= 8) lean = .28;
-    else if (t < 16 && t >= 12) lean = .28 * (1 - ease((t - 12) / 4));
-    else if (t < 20 && t >= 16) lean = -.28 * ease((t - 16) / 4);
-    else if (t < 24 && t >= 20) lean = -.28;
-    else if (t < 28 && t >= 24) lean = -.28 * (1 - ease((t - 24) / 4));
-    const a = DOWN + (Math.PI - .36) * raised;
+    if (t >= 4 && t < 8) lean = L * ease((t - 4) / 4);
+    else if (t < 12 && t >= 8) lean = L;
+    else if (t < 16 && t >= 12) lean = L * (1 - ease((t - 12) / 4));
+    else if (t < 20 && t >= 16) lean = -L * ease((t - 16) / 4);
+    else if (t < 24 && t >= 20) lean = -L;
+    else if (t < 28 && t >= 24) lean = -L * (1 - ease((t - 24) / 4));
+    const a = DOWN + (Math.PI - .14) * raised;
     return { ...BASE, armAngle: a, lean: lean || 0, ...symmetric(a) };
   },
   cue(t) {
