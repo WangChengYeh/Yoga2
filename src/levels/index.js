@@ -12,7 +12,7 @@ export const LEVELS = Object.freeze([
     "id": "gym-1",
     "name": "健身房",
     "venue": "gym",
-    "show": "yoga"
+    "show": "workout"
   },
   {
     "id": "hall-1",
@@ -58,6 +58,7 @@ export const SHOWS = Object.freeze({
   "beach": () => import('../shows/beach.js?v=0.16.7'),
   "fighter": () => import('../shows/fighter.js?v=0.16.7'),
   "house": () => import('../shows/house.js?v=0.16.7'),
+  "workout": () => import('../shows/workout.js?v=0.16.7'),
   "wrestle": () => import('../shows/wrestle.js?v=0.16.7'),
   "yoga": () => import('../shows/yoga.js?v=0.16.7'),
 });
