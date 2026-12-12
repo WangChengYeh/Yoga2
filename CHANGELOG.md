@@ -4,6 +4,7 @@
 
 ## Unreleased
 
+- Luna's armpits with the arms up (star pose): the top's side edge no longer stands out like a fin, and the small dark marks are gone.
 - 摔角時頭不再往下垂（人：「這駝背是正常？」「姿勢怪怪」）：角力時上身往前傾，頭跟著往下低、下巴收著，看起來像駝背。之前修格鬥時加的「上身還算直就把頭拉回來、看著對手」現在摔角也用，Luna 和 Roxy 都一樣；被摔、彎腰、倒地時不動。
 ## v0.16.3（2026-12-12）
 
