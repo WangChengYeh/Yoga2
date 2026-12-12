@@ -12,11 +12,30 @@ const CACHE = 'yoga2-llm-v1';
 // The model as a disk-backed Blob: from the cache, or downloaded into it (size checked).
 // The download (~2 GB) starts only after the person allowed it (allowDownload); without it the
 // load stops with MODEL_NEEDS_OK and the page asks.
-export async function cachedModel(entry, { progress = () => {}, caches = globalThis.caches, fetch = globalThis.fetch, allowDownload = false } = {}) {
+// The browser may clear a site's storage when space runs low (or, in Safari, after days without
+// a visit) unless the site asked to keep it: asked each time the model is stored or found.
+// Returns 'persisted', 'denied' or 'unsupported'.
+export async function keepStorage(storage = globalThis.navigator?.storage) {
+  try {
+    if (!storage?.persist) return 'unsupported';
+    if (await storage.persisted?.()) return 'persisted';
+    return (await storage.persist()) ? 'persisted' : 'denied';
+  } catch { return 'unsupported'; }
+}
+
+// note(): what happened to the stored model (for the diagnostics): miss, hit, rejected (wrong
+// size, deleted), downloading, downloaded; with whether the storage is kept.
+export async function cachedModel(entry, { progress = () => {}, caches = globalThis.caches, fetch = globalThis.fetch, allowDownload = false, storage = globalThis.navigator?.storage, note = () => {} } = {}) {
   const cache = await caches.open(CACHE);
   const hit = await cache.match(entry.url);
-  if (hit) { const blob = await hit.blob(); if (blob.size === entry.bytes) return blob; await cache.delete(entry.url); }
+  if (hit) {
+    const blob = await hit.blob();
+    if (blob.size === entry.bytes) { note({ cache: 'hit', bytes: blob.size, storage: await keepStorage(storage) }); return blob; }
+    note({ cache: 'rejected', bytes: blob.size, wanted: entry.bytes });
+    await cache.delete(entry.url);
+  } else note({ cache: 'miss' });
   if (!allowDownload) throw Object.assign(new Error(`model download needs the person's OK (${Math.round(entry.bytes / 1e8) / 10} GB)`), { code: 'MODEL_NEEDS_OK', bytes: entry.bytes });
+  note({ cache: 'downloading', wanted: entry.bytes });
   const response = await fetch(entry.url);
   if (!response.ok || !response.body) throw Object.assign(new Error(`model download: HTTP ${response.status}`), { code: 'MODEL_DOWNLOAD' });
   let received = 0, shown = 0;
@@ -29,18 +48,20 @@ export async function cachedModel(entry, { progress = () => {}, caches = globalT
   await cache.put(entry.url, new Response(counted, { headers: { 'content-type': 'application/octet-stream', 'content-length': String(entry.bytes) } }));
   if (received !== entry.bytes) { await cache.delete(entry.url); throw Object.assign(new Error(`model download: ${received} of ${entry.bytes} bytes`), { code: 'MODEL_DOWNLOAD' }); }
   const stored = await cache.match(entry.url);
+  note({ cache: 'downloaded', bytes: received, storage: await keepStorage(storage) });
   return stored.blob();
 }
 
 // A model file the person chose (「從本機檔案載入」): it must be the web file of the manifest
 // (same size). It goes into the same cache as a download, so later visits read it from there
 // and never ask to download.
-export async function importModelFile(file, manifest, { caches = globalThis.caches, progress = () => {} } = {}) {
+export async function importModelFile(file, manifest, { caches = globalThis.caches, progress = () => {}, storage = globalThis.navigator?.storage } = {}) {
   const entry = (manifest?.web || []).find(e => e.bytes === file?.size);
   if (!entry) throw Object.assign(new Error(`model file ${file?.name || ''} (${file?.size || 0} bytes) is not ${(manifest?.web || []).map(e => e.file).join(', ')}`), { code: 'MODEL_FILE_WRONG' });
   progress(0, `存入本機模型檔 ${file.name}…`);
   const cache = await caches.open(CACHE);
   await cache.put(entry.url, new Response(file, { headers: { 'content-type': 'application/octet-stream', 'content-length': String(entry.bytes) } }));
+  await keepStorage(storage);
   return entry;
 }
 
@@ -52,7 +73,7 @@ export async function localModel(entry, { progress = () => {}, fetch = globalThi
   return response.blob();
 }
 
-export async function loadLitert(entry, { contextWindow, progress = () => {}, sdk = null, caches, fetch, base, allowDownload = false } = {}) {
+export async function loadLitert(entry, { contextWindow, progress = () => {}, sdk = null, caches, fetch, base, allowDownload = false, note } = {}) {
   let lib = sdk, wasm = LITERT_WASM_URL;
   if (!lib) {
     const vendor = new URL(LITERT_VENDOR_URL, base || globalThis.location?.href).href;
@@ -63,7 +84,7 @@ export async function loadLitert(entry, { contextWindow, progress = () => {}, sd
     globalThis.Module = { locateFile: name => wasm + name };
   }
   await lib.loadLiteRtLm?.(wasm);
-  const model = entry.local ? await localModel(entry, { progress, fetch }) : await cachedModel(entry, { progress, caches, fetch, allowDownload });
+  const model = entry.local ? await localModel(entry, { progress, fetch }) : await cachedModel(entry, { progress, caches, fetch, allowDownload, note });
   progress(1, `載入 ${entry.label}…`);
   return lib.Engine.create({ model, maxNumTokens: contextWindow });
 }

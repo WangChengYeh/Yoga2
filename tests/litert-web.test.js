@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { runInNewContext } from 'node:vm';
-import { cachedModel, litertGenerate, loadLitert } from '../src/litert-web.js';
+import { cachedModel, keepStorage, litertGenerate, loadLitert } from '../src/litert-web.js';
 import { webCandidates } from '../src/llm-choice.js';
 import { generationOptions } from '../src/native-llm.js';
 import { aiErrorDetail, aiErrorCode, cleanAIText } from '../src/ai-diagnostics.js';
@@ -100,4 +100,24 @@ test('a chosen model file of the right size goes into the download cache; anothe
   const entry = await importModelFile(new File(['12345'], 'm-web.litertlm'), manifest, { caches });
   assert.equal(entry.url, 'https://x/m-web.litertlm'); assert.equal(stored.get(entry.url).size, 5);
   await assert.rejects(importModelFile(new File(['123'], 'other.bin'), manifest, { caches }), e => e.code === 'MODEL_FILE_WRONG');
+});
+
+test('the stored model asks the browser to keep the site storage, and says what it found', async () => {
+  const caches = fakeCaches(), notes = []; let asked = 0;
+  const storage = { persisted: async () => false, persist: async () => { asked++; return true; } };
+  const fetch = async () => new Response(new Uint8Array(10));
+  await assert.rejects(cachedModel(entry, { caches, fetch, storage, note: n => notes.push(n) }), e => e.code === 'MODEL_NEEDS_OK');
+  await cachedModel(entry, { caches, fetch, storage, allowDownload: true, note: n => notes.push(n) });
+  await cachedModel(entry, { caches, fetch, storage, note: n => notes.push(n) });
+  assert.deepEqual(notes.map(n => n.cache), ['miss', 'miss', 'downloading', 'downloaded', 'hit']);
+  assert.equal(notes.at(-1).storage, 'persisted'); assert.equal(asked, 2);
+  caches.store.set(entry.url, new Uint8Array(3)); notes.length = 0;
+  await assert.rejects(cachedModel(entry, { caches, fetch, storage, note: n => notes.push(n) }), e => e.code === 'MODEL_NEEDS_OK');
+  assert.deepEqual(notes[0], { cache: 'rejected', bytes: 3, wanted: 10 });
+});
+
+test('keepStorage: already kept, refused, or no storage API', async () => {
+  assert.equal(await keepStorage({ persisted: async () => true, persist: async () => { throw new Error('not asked'); } }), 'persisted');
+  assert.equal(await keepStorage({ persisted: async () => false, persist: async () => false }), 'denied');
+  assert.equal(await keepStorage(undefined), 'unsupported');
 });
