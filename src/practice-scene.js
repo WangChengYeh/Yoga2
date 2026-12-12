@@ -6,6 +6,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { setupStageLighting } from './stage-lighting.js?v=0.16.0';
+import { trackWebGL } from './webgl-bytes.js?v=0.16.0';
 import { createPracticeMat } from './practice-stage.js?v=0.16.0';
 
 // Orbit limits: the person can look around the coach but not from below the floor
@@ -14,6 +15,8 @@ export const ORBIT = Object.freeze({ fov: 35, near: 0.1, far: 40, damping: 0.09,
 
 export function createPracticeScene({ lowPower = false, onUserOrbit = () => {} } = {}) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' });
+  // Counted from the first texture on, for the debug pack (webgl-bytes.js).
+  const gpuBytes = trackWebGL(renderer.getContext());
   const scene = new THREE.Scene();
   const coachStage = new THREE.Group(); coachStage.name = 'Yoga2CoachStage'; scene.add(coachStage);
   const camera = new THREE.PerspectiveCamera(ORBIT.fov, 1, ORBIT.near, ORBIT.far);
@@ -25,7 +28,7 @@ export function createPracticeScene({ lowPower = false, onUserOrbit = () => {} }
   controls.addEventListener('start', onUserOrbit);
   const lights = setupStageLighting(THREE, { renderer, scene, RoomEnvironment, lowPower });
   coachStage.add(createPracticeMat());
-  return { renderer, scene, coachStage, camera, controls, lights };
+  return { renderer, scene, coachStage, camera, controls, lights, gpuBytes };
 }
 
 // Downloads and decodes a coach GLB; every mesh casts and receives shadows and is
