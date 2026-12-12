@@ -1,5 +1,5 @@
-import { lesson, ease, BASE, DOWN } from '../kit.js?v=0.16.7';
-import { sourced } from '../references.js?v=0.16.7';
+import { lesson, ease, BASE, DOWN } from '../kit.js?v=0.16.8';
+import { sourced } from '../references.js?v=0.16.8';
 
 // 訓練重點 PDF 單槓組「手臂旋轉」: 控制速度不要甩、肩胛穩定不聳肩. Arms out at shoulder height,
 // circles from small to large, forward then back (about 15 s each way, the PDF's 每側 15–30 秒).
