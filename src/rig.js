@@ -49,7 +49,7 @@ export function makeStretchPose(model, {boneMap={}}={}) {
   });
   // Legs are optional for the older lessons (arms only) but needed for star pose.
   const legs = ['Left', 'Right'].map((side, i) => ({ upLeg: find(`${side}UpLeg`), leg: find(`${side}Leg`), foot: find(`${side}Foot`), sign: i === 0 ? 1 : -1, key: i === 0 ? 'left' : 'right' })).filter((leg) => leg.upLeg && leg.foot);
-  const hips = find('Hips'), hipsRest = hips?.position.clone();
+  const hips = find('Hips'), hipsRest = hips?.position.clone(), neck = find('Neck'), head = find('Head');
   const origin = new THREE.Vector3(), end = new THREE.Vector3();
   const currentDir = new THREE.Vector3(), worldQ = new THREE.Quaternion();
   const parentQ = new THREE.Quaternion(), correction = new THREE.Quaternion();
@@ -193,6 +193,11 @@ export function makeStretchPose(model, {boneMap={}}={}) {
       aim(arm, forearm, own(target));
       target.set(sign * Math.sin(side.forearm), -Math.cos(side.forearm), side.forearmDepth ?? reach).normalize().applyAxisAngle(bendAxis, lean).applyAxisAngle(upAxis, twist);
       aim(forearm, hand, own(target));
+    }
+    // Warrior 2 looks out over the front hand (the pose sheet, 2026-12-12: she faced the camera).
+    if (lunge?.stride && lunge.wide && neck && head) {
+      const look = (lunge.front === 'left' ? 1 : -1) * 1.15 * Math.min(1, lunge.stride / .5);
+      turn(neck, up, look * .45); turn(head, up, look * .55);
     }
   };
 }

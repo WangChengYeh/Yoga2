@@ -107,7 +107,12 @@ def nearest_colour(image):
   xs,ys=np.meshgrid(np.arange(max(x0,0),min(x1,S)),np.arange(max(y0,0),min(y1,S)))
   if xs.size==0:continue
   p=np.stack([xs.ravel()+.5,ys.ravel()+.5],-1);w=bary(p,u[0],u[1],u[2]);inside=(w>=-.02).all(-1)
-  if not inside.any():continue
+  if not inside.any():
+   # A sliver smaller than a texel: no texel centre falls inside, and if its
+   # piece sits far from the others its texels stayed black (dark marks in the
+   # armpit). Colour the texels under its corners and centre instead.
+   p=np.vstack([u,u.mean(0)[None]]);xs=np.clip(np.floor(p[:,0]).astype(int),0,S-1);ys=np.clip(np.floor(p[:,1]).astype(int),0,S-1)
+   w=np.vstack([np.eye(3),np.full((1,3),1/3)]);inside=np.ones(4,bool)
   texel.append(ys.ravel()[inside]*S+xs.ravel()[inside]);where.append(w[inside]@lco[ltri[t]])
  texel=np.concatenate(texel);where=np.concatenate(where)
  face=np.empty(len(where),np.int64);hit=np.empty((len(where),3))
@@ -193,6 +198,11 @@ def heat_weights(groups,centre_z,below,above):
  bpy.data.objects.remove(copy,do_unlink=True)
  print('LUNA_HEAT',groups[0],done)
 heat_weights(['Hips','LeftUpLeg','RightUpLeg','Spine'],joint('LeftUpLeg').z,.22,.12)
+# The armpit with the arms up (the person, 2026-12-12: 「腋下 破圖」): the source's
+# weights move the top's side edge and the skin under it apart, so the edge
+# stands out like a fin. Bone-heat weights in the band from the chest to the
+# shoulders keep cloth and skin that lie together moving together.
+heat_weights(['Spine2','Spine1','LeftShoulder','LeftArm','RightShoulder','RightArm'],joint('LeftArm').z,.24,.05)
 for side in ['Left','Right']:
  smooth_region(['Spine2','Spine1',f'{side}Shoulder',f'{side}Arm'],joint(f'{side}Arm'),.11)
 select(low)
