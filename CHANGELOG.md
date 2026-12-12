@@ -4,6 +4,7 @@
 
 ## Unreleased
 
+- `npm run twin -- --top … --legs … [--hair …] [--skin …]` tries a new second person's colours: draws her from four sides and runs the strict recolour check.
 - Second people in the shows (beach teammate, NOVA, the wrestling foe): the whole top takes the new colour, with no grey patches or straps left; the pose sheet draws them too and fails when the recolouring is wrong.
 - Luna pose checks: a test fails when any lesson pose tears her mesh (an edge drawn out more than 6 cm), and `npm run test:pose-sheet` draws every lesson pose from four sides for review (also kept by CI).
 - Warrior 2: Luna looks out over her front hand.

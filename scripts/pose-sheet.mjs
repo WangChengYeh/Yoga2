@@ -13,6 +13,16 @@ import { extname, join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import assert from 'node:assert/strict';
 
+// Try a new second person's colours without touching the code (the person, 2026-12-12: 「一套script 不同的顏色上其他人」):
+//   npm run twin -- --top '#ff8800' --legs '#222222' [--hair '#f0d080'] [--skin 0.9,0.8,0.7]
+// draws only that person (standing and star, four sides) to test-results/pose-sheet/twin-try.png and runs
+// the same strict check. Good colours then go into TWINS in src/show-kit/twin.js.
+const arg = name => { const i = process.argv.indexOf('--' + name); return i > 0 ? process.argv[i + 1] : undefined; };
+const hex = (name, v) => { if (v === undefined) return undefined; assert.match(v, /^#?[0-9a-f]{6}$/i, `--${name} wants a colour like #ff8800`); return parseInt(v.replace('#', ''), 16); };
+const skinArg = arg('skin'), TRY = ['top', 'legs', 'hair', 'skin'].some(k => arg(k) !== undefined) ? Object.fromEntries(Object.entries({
+  top: hex('top', arg('top')), legs: hex('legs', arg('legs')), hair: hex('hair', arg('hair')),
+  skin: skinArg === undefined ? undefined : skinArg.split(',').map(Number) }).filter(([, v]) => v !== undefined)) : null;
+if (TRY?.skin) assert.ok(TRY.skin.length === 3 && TRY.skin.every(x => x >= 0 && x <= 1.5), '--skin wants three factors like 0.9,0.8,0.7');
 const root = resolve('dist'), out = resolve('test-results/pose-sheet'), port = 48010 + Math.floor(Math.random() * 8), debugPort = 9500 + Math.floor(Math.random() * 30);
 let chrome = process.env.CHROMIUM_BIN;
 if (!chrome) for (const c of ['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser']) try { chrome = execFileSync('which', [c], { encoding: 'utf8' }).trim(); break; } catch { /* next */ }
@@ -37,9 +47,10 @@ const { renderer, scene, coachStage, camera } = createPracticeScene({});
 renderer.setPixelRatio(1); renderer.setSize(W, H);
 const model = await loadCoachModel('./models/luna-v2.glb'); coachStage.add(model);
 const pose = prepareStandingCoach(model);
-const list = poseFrames(ALL_LESSONS);
+const TRY = ${JSON.stringify(TRY)};
+const list = TRY ? [] : poseFrames(ALL_LESSONS);
 const views = [['正面', [0, .05, 1], 1], ['左前 45°', [.7, .05, .7], 1], ['側面', [1, .05, 0], 1], ['胸口、腋下', [0, .02, 1], 2.6]];
-const sheet = document.createElement('canvas'); sheet.width = W * views.length; sheet.height = (H + 34) * list.length;
+const sheet = document.createElement('canvas'); sheet.width = W * views.length; sheet.height = Math.max(1, (H + 34) * list.length);
 const g = sheet.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, sheet.width, sheet.height);
 list.forEach((f, row) => {
   pose(f.time, f.id); model.updateMatrixWorld(true);
@@ -99,7 +110,8 @@ for (let i = 0; i < S * S; i++) {
 // Each second person in a standing pose and arms out, as she is in her show.
 coachStage.remove(model);
 const twinFrames = [['y1-mountain', 11], ['star', 10]];
-const people = [['沙灘隊友', 'beach'], ['NOVA', 'nova'], ['摔角對手', 'foe']];
+const people = TRY ? [['試色 ' + Object.entries(TRY).map(([k, v]) => k + ' ' + (Array.isArray(v) ? v.join(',') : '#' + v.toString(16).padStart(6, '0'))).join('、'), 'try']] : [['沙灘隊友', 'beach'], ['NOVA', 'nova'], ['摔角對手', 'foe']];
+if (TRY) TWINS.try = TRY;
 const twinViews = [['正面', [0, .05, 1], 1], ['背面', [0, .05, -1], 1], ['側面', [1, .05, 0], 1], ['胸口、腋下', [0, .02, 1], 2.6]];
 const extra = document.createElement('canvas'); extra.width = sheet.width; extra.height = (H + 34) * people.length * twinFrames.length;
 const e = extra.getContext('2d'); e.fillStyle = '#fff'; e.fillRect(0, 0, extra.width, extra.height);
@@ -154,9 +166,9 @@ try {
 assert.deepEqual(errors, [], 'the page threw');
 assert.ok(result, 'the pose sheet was not drawn');
 await mkdir(out, { recursive: true });
-await writeFile(join(out, 'poses.png'), Buffer.from(result.png.split(',')[1], 'base64'));
-await writeFile(join(out, 'twins.png'), Buffer.from(result.twins.split(',')[1], 'base64'));
-console.log(`pose sheet — ${result.poses} poses: ${join(out, 'poses.png')}; second people: ${join(out, 'twins.png')}`);
+if (!TRY) await writeFile(join(out, 'poses.png'), Buffer.from(result.png.split(',')[1], 'base64'));
+await writeFile(join(out, TRY ? 'twin-try.png' : 'twins.png'), Buffer.from(result.twins.split(',')[1], 'base64'));
+console.log(TRY ? `try ${JSON.stringify(TRY)}: ${join(out, 'twin-try.png')}` : `pose sheet — ${result.poses} poses: ${join(out, 'poses.png')}; second people: ${join(out, 'twins.png')}`);
 // The second person's clothes, strictly (the person, 2026-12-12: 第二人的衣服換色要嚴格驗證).
 const k = result.check, share = (a, b) => (b ? a / b : 0), pct = x => (100 * x).toFixed(3) + '%';
 const checks = [

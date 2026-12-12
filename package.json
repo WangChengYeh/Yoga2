@@ -16,7 +16,8 @@
     "levels": "node scripts/build-levels-index.mjs",
     "new-level": "node scripts/new-level.mjs",
     "pack-shows": "node scripts/pack-shows.mjs",
-    "test:release": "node scripts/release-test.mjs"
+    "test:release": "node scripts/release-test.mjs",
+    "twin": "node scripts/pose-sheet.mjs"
   },
   "dependencies": {
     "@litert-lm/core": "0.20.1",
