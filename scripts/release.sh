@@ -22,16 +22,20 @@
 #   --team TEAMID        Xcode team for the iPhone test build (.ipa; installs only on that
 #                        team's registered iPhones); without it no iPhone file
 #   --skip-qa            skip the voice-AI model test (it reads .cache/models/, no download)
+#   --web                web only: publish the site and the Release, build no app. Features
+#                        are checked on the web first; the apps catch up at most once a day by
+#                        running --publish again on the newest web release (it finds the
+#                        Release already there and only adds the app files).
 # Without either Android option the Android files carry the debug key and are not uploaded.
 # No app carries an AI model: each downloads Gemma 4 E2B after install.
 set -e
 cd "$(dirname "$0")/.."
 export JAVA_HOME=${YOGA2_JAVA_HOME:-/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home}; export PATH="$JAVA_HOME/bin:$PATH"
 VERSION=$1; shift || true
-[ -n "$VERSION" ] || { echo "usage: scripts/release.sh X.Y.Z [--bump | --publish] [--android-files DIR | --keystore FILE] [--team TEAMID] [--skip-qa]"; exit 2; }
-PUBLISH=; BUMP=; QA=1; KEYSTORE=; ANDROID_FILES=; TEAM=
+[ -n "$VERSION" ] || { echo "usage: scripts/release.sh X.Y.Z [--bump | --publish] [--web] [--android-files DIR | --keystore FILE] [--team TEAMID] [--skip-qa]"; exit 2; }
+PUBLISH=; BUMP=; QA=1; KEYSTORE=; ANDROID_FILES=; TEAM=; WEB=
 while [ $# -gt 0 ]; do case "$1" in
-  --publish) PUBLISH=1 ;; --bump) BUMP=1 ;; --skip-qa) QA= ;;
+  --publish) PUBLISH=1 ;; --bump) BUMP=1 ;; --skip-qa) QA= ;; --web) WEB=1 ;;
   --keystore) KEYSTORE=$2; shift ;; --android-files) ANDROID_FILES=$2; shift ;; --team) TEAM=$2; shift ;;
 esac; shift; done
 OUT=release/v$VERSION; mkdir -p "$OUT"
@@ -91,11 +95,16 @@ awk "/^## v$VERSION/{f=1;next} /^## v/{f=0} f" CHANGELOG.md > "$NOTES"
 printf '\n### 檔案與檢查（陸續補上）\n- 單元測試：%s\n' "$(tr '\n' ' ' < "$OUT/unit-tests.txt")" >> "$NOTES"
 if [ -n "$PUBLISH" ]; then
   step "5. Publish $TAG now (apps follow)"
-  git tag -a "$TAG" -m "$TAG"
-  git push -q origin "$TAG"
-  gh release create "$TAG" --title "Yoga2 $TAG" --notes-file "$NOTES"
+  if gh release view "$TAG" >/dev/null 2>&1; then echo "$TAG is already released: adding the app files to it"
+  else
+    git tag -a "$TAG" -m "$TAG"
+    git push -q origin "$TAG"
+    if [ -n "$WEB" ]; then printf '\n- App：這一版只更新網頁；App 每天最多跟上一次（用最新的網頁版）。\n' >> "$NOTES"; fi
+    gh release create "$TAG" --title "Yoga2 $TAG" --notes-file "$NOTES"
+  fi
   echo "Released: $(gh release view "$TAG" --json url -q .url)"
 fi
+if [ -n "$WEB" ]; then step "Done (web only): apps catch up later with: scripts/release.sh $VERSION --publish"; exit 0; fi
 
 step "6. Mac app"
 if mac/package.sh > "$OUT/mac-build.log" 2>&1; then tail -1 "$OUT/mac-build.log"
