@@ -1,5 +1,5 @@
-import { lesson, ease, BASE, DOWN } from '../kit.js?v=0.16.7';
-import { sourced } from '../references.js?v=0.16.7';
+import { lesson, ease, BASE, DOWN } from '../kit.js?v=0.16.8';
+import { sourced } from '../references.js?v=0.16.8';
 
 // 訓練重點 PDF 直立組「雙手彈力繩轉動」: 手肘固定在身側、只轉前臂. Without a band: elbows bent
 // 90° by the sides, forearms swing out and back in, slowly (6 times in 30 s).

@@ -1,5 +1,5 @@
-import { lesson, ease, BASE, DOWN } from '../kit.js?v=0.16.7';
-import { sourced } from '../references.js?v=0.16.7';
+import { lesson, ease, BASE, DOWN } from '../kit.js?v=0.16.8';
+import { sourced } from '../references.js?v=0.16.8';
 
 // 訓練重點 PDF 直立組「手後背接觸」: 一手從上一手從下、不要硬拉、慢慢靠近. Each side held 15 s.
 const IN = 5, HOLD = 15, OUT = 4, SIDE = IN + HOLD + OUT;
