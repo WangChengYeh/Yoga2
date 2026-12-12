@@ -57,7 +57,7 @@ export function cheerScore(style, seconds) {
 
 /** Plays cheers; start(style, seconds) → stops what was playing first. */
 export function createCheerMusic({ AudioContextImpl = globalThis.AudioContext || globalThis.webkitAudioContext, volume = .32 } = {}) {
-  let ctx = null, master = null, playing = null, noise = null;
+  let ctx = null, master = null, playing = null, noise = null, muted = false;
   function context() {
     if (!AudioContextImpl) return null;
     if (!ctx) {
@@ -65,7 +65,7 @@ export function createCheerMusic({ AudioContextImpl = globalThis.AudioContext ||
       // on iPhone it is the whole page's audio, and 'playback' stops the microphone.
       ctx = new AudioContextImpl();
       const squash = ctx.createDynamicsCompressor(); squash.connect(ctx.destination);
-      master = ctx.createGain(); master.gain.value = volume; master.connect(squash);
+      master = ctx.createGain(); master.gain.value = muted ? 0 : volume; master.connect(squash);
       noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
       const data = noise.getChannelData(0); for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
     }
@@ -107,6 +107,7 @@ export function createCheerMusic({ AudioContextImpl = globalThis.AudioContext ||
   }
   function start(style, seconds, { from = 0 } = {}) {
     stop();
+    if (muted) return false;
     const score = cheerScore(style, seconds).filter(n => n.at >= from);
     if (!score.length || !context()) return false;
     const out = ctx.createGain(); out.connect(master);
@@ -118,5 +119,8 @@ export function createCheerMusic({ AudioContextImpl = globalThis.AudioContext ||
   // A tap: make and wake the audio clock inside it (issue 227). iPhone starts an AudioContext only in a
   // tap; a dance started by voice made it outside one, and the cheer music stayed silent.
   function prime() { const c = context(); return Boolean(c && c.state === 'running'); }
-  return { start, stop, prime, get state() { return ctx?.state || 'none'; }, get playing() { return playing?.style || null; } };
+  // The sound wish (media-wish.js): off silences at once; resume() wakes a clock the system suspended.
+  function setMuted(on) { muted = Boolean(on); if (muted) stop(); if (master && ctx) master.gain.setValueAtTime(muted ? 0 : volume, ctx.currentTime); }
+  function resume() { if (ctx && ctx.state !== 'running' && ctx.state !== 'closed') return ctx.resume().catch(() => {}); return null; }
+  return { start, stop, prime, setMuted, resume, get muted() { return muted; }, get state() { return ctx?.state || 'none'; }, get playing() { return playing?.style || null; } };
 }

@@ -18,7 +18,7 @@ export function aiControlMode(source=globalThis){
 const SLOW_COMMAND_MS=8000;
 // Said when the AI found no command and its answer did not come in time (it used to say just 「好。」).
 export const AI_TOO_SLOW='我想得太久，沒來得及回答，請再說一次。';
-export function setupVoicePanel({ getState, dispatch, getPose, getHint=()=>null,getBudget=()=>({optionalLLM:true,cooldownScale:1}),publishHint=()=>false, getContext=()=>null, scheduler=null, onGPUCompletion=()=>{}, responseDeadlineMs=30000, onMemoryEvent=()=>{}, failureLog=null, createAI=options=>new LocalCoachAI(options), onMediaState=()=>{},onRuntime=()=>{}, play=null }) {
+export function setupVoicePanel({ soundWanted=()=>true, getState, dispatch, getPose, getHint=()=>null,getBudget=()=>({optionalLLM:true,cooldownScale:1}),publishHint=()=>false, getContext=()=>null, scheduler=null, onGPUCompletion=()=>{}, responseDeadlineMs=30000, onMemoryEvent=()=>{}, failureLog=null, createAI=options=>new LocalCoachAI(options), onMediaState=()=>{},onRuntime=()=>{}, play=null }) {
   const $=(id)=>document.getElementById(id);
   const preference=contextPreference();for(const option of $('ai-context-window').options||[])if(Number(option.value)===DEFAULT_CONTEXT_WINDOW)option.textContent+=' · 預設';$('ai-context-window').value=String(preference.value);
   $('ai-context-status').textContent=`已選擇 ${contextLabel(preference.value)}，等待載入。`;
@@ -71,7 +71,7 @@ export function setupVoicePanel({ getState, dispatch, getPose, getHint=()=>null,
     // Android speaks through the app's own TextToSpeech (tts-shim.js), which needs no tap on the page:
     // waiting for one left the coach silent after the app was opened again.
     ...(window.__yoga2Tts?{getActivation:()=>({isActive:true,hasBeenActive:true})}:{}),
-    audioEnabled:kind=>['guidance','correction'].includes(kind)?guidanceToggle.checked:$('voice-output').checked,
+    audioEnabled:kind=>soundWanted()&&(['guidance','correction'].includes(kind)?guidanceToggle.checked:$('voice-output').checked),
     onAudioState:({blocked,message,needsGesture=false,code})=>{
       onRuntime('speech',{phase:needsGesture?'awaiting-gesture':blocked?'error':'started',code:code||'none'});
       audioBlocked=blocked;$('voice-audio-status').hidden=!blocked;$('voice-audio-status').textContent=message;
