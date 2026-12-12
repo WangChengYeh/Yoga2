@@ -34,7 +34,7 @@ AI 載入或較高優先的推論排隊／執行時，3D 仍最高 15 FPS；省�
 
 自動解釋使用 `ai-guidance` 低優先通道與一秒排隊 TTL。使用者問題保持 `ai-inference` 及既有回覆期限；M3 Hint 的 scope／generation／capture TTL 規則繼續淘汰遲到內容。診斷列出 drop 次數、起訖及有界歷史。課程牆鐘時間、使用者命令、錯誤與追蹤未知狀態不進可丟棄工作佇列。
 
-已送出的 AI 取消／逾時後，仍等待 worker `inference-done` 才釋放通道；五秒未結束會先終止 worker。背景取消排隊、關相機、釋放 AI；前景不自行重開相機／麥克風。致命場景錯誤仍封鎖新工作。
+已送出的 AI 取消／逾時後，仍等待 worker `inference-done` 才釋放通道；五秒未結束會先終止 worker。背景取消排隊、關相機、釋放 AI；回到前景時，人要開（issue 219，src/media-wish.js）就自動重開相機和麥克風。致命場景錯誤仍封鎖新工作。
 
 ## 診斷、基準與未驗證項目
 

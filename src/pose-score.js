@@ -95,17 +95,20 @@ export function poseScores(points,frame,aspect=1,world=null){
     missing:inFrame<9?missingJoints(seen):[],worst:low?{part:low[0],advice:both(low[0])}:null};
 }
 
-// Holds the last numbers steady for the eye: a number changes only after it has
-// been the same for `hold` samples in a row (about a third of a second at 10 FPS).
+// Holds the last numbers steady for the eye without lagging behind her (issue 220: the numbers
+// were seconds behind). A jump of 2 or more shows at once; a change of 1 (two neighbouring digits
+// the pose sits between) shows after `hold` samples in a row near it. Before, every change waited
+// for the exact same number `hold` times in a row: while she moved it never came, and the number
+// stayed frozen until she stood still (3 samples = 1 s at the default 3 FPS, more when busy).
 export class ScoreDisplay{
-  constructor(hold=3){this.hold=hold;this.reset();}
-  reset(){this.shown={inFrame:null,match:null};this.pending={inFrame:null,match:null};this.count={inFrame:0,match:0};}
+  constructor(hold=2){this.hold=hold;this.reset();}
+  reset(){this.shown={inFrame:null,match:null};this.count={inFrame:0,match:0};}
   update(scores){
     for(const key of ['inFrame','match']){
-      const value=scores?.[key]??null;
-      if(value===this.shown[key]){this.count[key]=0;continue;}
-      if(value===this.pending[key])this.count[key]++;else{this.pending[key]=value;this.count[key]=1;}
-      if(this.count[key]>=this.hold||this.shown[key]===null){this.shown[key]=value;this.count[key]=0;}
+      const value=scores?.[key]??null,shown=this.shown[key];
+      if(value===shown){this.count[key]=0;continue;}
+      if(shown===null||value===null||Math.abs(value-shown)>=2){this.shown[key]=value;this.count[key]=0;continue;}
+      if(++this.count[key]>=this.hold){this.shown[key]=value;this.count[key]=0;}
     }
     return {...this.shown};
   }
