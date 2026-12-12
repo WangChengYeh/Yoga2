@@ -219,3 +219,16 @@ html:is([data-level-phase="enter"],[data-level-phase="show"],[data-level-phase="
 /* Full screen: the debug-pack / report notice sits at the top left, under the buttons, so it never
    covers the coach's hint line at the bottom (the person's iPhone, 2026-12-12). */
 body.practice-fullscreen .report-notice{top:calc(max(12px,env(safe-area-inset-top)) + 64px);bottom:auto}
+/* 右下角的「課程」: the button and the courses with their lessons above it. */
+.stage-course{position:relative;min-width:0;display:flex}
+.stage-playback .stage-course>button{display:flex;align-items:center;gap:8px;min-width:0;background:#eef4ec;color:var(--ink,#1d2b24);border:1px solid #cfdcca;border-radius:10px;padding:9px 12px;font-size:14px;text-align:left}
+.stage-course>button b{color:var(--green);font-weight:700;white-space:nowrap}.stage-course>button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.stage-course>button i{font-style:normal;opacity:.6}
+.stage-course-panel{position:absolute;right:0;bottom:calc(100% + 10px);width:min(330px,calc(100vw - 24px));max-height:min(62vh,520px);overflow:auto;background:#fffffff7;border:1px solid #d2dfcd;border-radius:14px;padding:6px;box-shadow:0 10px 30px #1d2b2424}
+.stage-course-panel[hidden]{display:none}
+.stage-course-panel details{border-radius:10px}.stage-course-panel details+details{margin-top:2px}
+.stage-course-panel summary{cursor:pointer;padding:10px 10px;font-weight:700;border-radius:10px;list-style-position:inside}
+.stage-course-panel details[data-current] summary{color:var(--green)}
+.stage-playback .stage-course-panel button{display:grid;grid-template-columns:26px 1fr auto;align-items:center;gap:8px;width:100%;background:none;color:inherit;border-radius:9px;padding:10px 10px;text-align:left;font-size:14px;white-space:normal}
+.stage-playback .stage-course-panel button:hover,.stage-playback .stage-course-panel button:focus-visible{background:#eef4ec}
+.stage-course-panel .lesson-number{color:var(--green);font-weight:700}.stage-course-panel .lesson-length{opacity:.65;font-variant-numeric:tabular-nums}
+@media(orientation:portrait) and (max-width:760px){.stage-course-panel{left:0;right:auto}}

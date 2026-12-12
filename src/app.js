@@ -21,7 +21,7 @@ import { captureReport, setupReportPanel } from './report-panel.js?v=0.16.2';
 import { createSkeletonLayer, createAvatarCameraPointSource } from './skeleton.js?v=0.16.2';
 import { practiceLayout } from './practice-layout.js?v=0.16.2';
 import { setupFullscreen } from './fullscreen.js?v=0.16.2';
-import { COURSES, LESSONS, COURSE, COURSE_DURATION, courseFrame, lessonStart, createPlayback, reducePlayback, formatTime, useCourse } from './course.js?v=0.16.2';
+import { COURSES, LESSONS, COURSE, ALL_LESSONS, COURSE_DURATION, courseFrame, lessonStart, createPlayback, reducePlayback, formatTime, useCourse } from './course.js?v=0.16.2';
 import { prepareStandingCoach } from './rig.js?v=0.16.2';
 import { setupPosePanel } from './pose-panel.js?v=0.16.2';
 import { setupVoicePanel } from './voice-panel.js?v=0.16.2';
@@ -87,7 +87,35 @@ for (const [index, lesson] of LESSONS.entries()) {
 }
 $('seek').max = COURSE_DURATION;
 $('course-total').textContent = formatTime(COURSE_DURATION);
+renderStageCourse();
 }
+// 右下角的「課程」(the person, 2026-12-12: 「右下角改成課程，課程的按鈕會展開課堂，選擇。所以可以語音也可以觸控」):
+// the button opens every course with its lessons. A lesson of this course jumps there; a lesson of
+// another course opens that course's page at that lesson (?course=…&lesson=…), as 換到… does by voice.
+function renderStageCourse(){
+  const panel = $('stage-course-panel'), inCourses = COURSES.some(c => c.id === COURSE.id);
+  const groups = (inCourses ? COURSES : [COURSE]).map((course) => {
+    const here = course.id === COURSE.id, lessons = here ? LESSONS : course.lessons.map(id => ALL_LESSONS[id]).filter(Boolean);
+    const group = document.createElement('details'); group.open = here; if (here) group.dataset.current = '';
+    const title = document.createElement('summary'); title.textContent = course.name; group.appendChild(title);
+    lessons.forEach((lesson, index) => {
+      const button = document.createElement('button'); button.type = 'button'; button.dataset.course = course.id; button.dataset.lessonIndex = String(index);
+      button.innerHTML = `<span class="lesson-number">${index + 1}</span><span class="lesson-item-name">${lesson.name}</span><span class="lesson-length">${formatTime(lesson.duration)}</span>`;
+      button.addEventListener('click', () => {
+        if (!here) { location.href = `?course=${encodeURIComponent(course.id)}&lesson=${index + 1}`; return; }
+        if (!state.ready) return;
+        dispatch({ type: 'seek', time: lessonStart(index), pause: true }); showStageCourse(false);
+      });
+      group.appendChild(button);
+    });
+    return group;
+  });
+  panel.replaceChildren(...groups);
+}
+function showStageCourse(open){ $('stage-course-panel').hidden = !open; $('stage-course').setAttribute('aria-expanded', String(open)); }
+$('stage-course').addEventListener('click', () => showStageCourse($('stage-course-panel').hidden));
+document.addEventListener('pointerdown', (event) => { if (!$('stage-course-panel').hidden && !event.target.closest?.('.stage-course')) showStageCourse(false); });
+document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && !$('stage-course-panel').hidden) showStageCourse(false); });
 renderCourse();
 function dispatch(action) {
   Object.assign(state, reducePlayback(state, action));
@@ -264,6 +292,7 @@ async function init() {
     $('loading').hidden = true;
     for (const id of ['play', 'restart', 'seek', 'stage-play']) $(id).disabled = false;
     lessonButtons.forEach((button) => { button.disabled = false; });
+    { const n = Number(new URLSearchParams(location.search).get('lesson')); if (Number.isInteger(n) && n >= 1 && n <= LESSONS.length) dispatch({ type: 'seek', time: lessonStart(n - 1), pause: true }); }
     syncPlayback(); syncTime();
     console.info(`Yoga2: model ready in ${((performance.now() - started) / 1000).toFixed(2)}s`);
   } finally { clearTimeout(timeout); }
