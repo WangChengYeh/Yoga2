@@ -1,0 +1,254 @@
+#!/usr/bin/env python3
+"""Yoga2 report server (issue 251): receives 「回報問題」 from the web site and the apps and
+files it as a GitHub issue in WangChengYeh/Yoga2.
+
+The app POSTs the image-free debug bundle (report.zip: diagnostics.json and
+memory-diagnostics.json; no camera or screen picture, issue 250) to /api/report.
+The server keeps the zip on its own branch debug-reports/<id>, writes the failures and
+the AI / camera state into the issue body, and answers with the issue URL.
+
+    GITHUB_TOKEN=... python3 report-server/server.py --port 8790
+    (without GITHUB_TOKEN it uses `gh auth token`)
+
+Standard library only. It must be reachable over HTTPS from phones: put it behind a
+tunnel or reverse proxy and set that URL in index.html (data-report-url), or open the site
+once with ?report=<url>. See report-server/README.md.
+"""
+import argparse, base64, io, json, os, re, subprocess, sys, threading, time, urllib.error, urllib.request, zipfile
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+REPO = 'WangChengYeh/Yoga2'
+LABEL = 'app-report'
+MAX_BYTES = 8 * 1024 * 1024
+ALLOWED = {'diagnostics.json', 'memory-diagnostics.json'}
+ID_RE = re.compile(r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$')
+PER_IP_HOUR, PER_DAY = 10, 60
+
+
+class ReportError(Exception):
+    def __init__(self, status, message):
+        super().__init__(message)
+        self.status = status
+
+
+def token():
+    value = os.environ.get('GITHUB_TOKEN')
+    if value:
+        return value
+    try:
+        return subprocess.run(['gh', 'auth', 'token'], capture_output=True, text=True, check=True).stdout.strip()
+    except Exception as error:  # noqa: BLE001
+        raise SystemExit(f'No GITHUB_TOKEN and `gh auth token` failed: {error}')
+
+
+class GitHub:
+    def __init__(self, auth, api='https://api.github.com'):
+        self.auth, self.api = auth, api
+
+    def call(self, path, method='GET', body=None):
+        request = urllib.request.Request(f'{self.api}/repos/{REPO}/{path}', method=method,
+                                         data=None if body is None else json.dumps(body).encode(),
+                                         headers={'Authorization': f'Bearer {self.auth}', 'Accept': 'application/vnd.github+json',
+                                                  'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'yoga2-report-server'})
+        try:
+            with urllib.request.urlopen(request, timeout=30) as response:
+                return json.loads(response.read() or b'null')
+        except urllib.error.HTTPError as error:
+            raise ReportError(502, f'GitHub {method} {path}: HTTP {error.code}') from error
+
+    def find_issue(self, marker):
+        found = self.call(f'issues?state=all&labels={LABEL}&per_page=100&sort=created&direction=desc') or []
+        return next((i for i in found if marker in (i.get('body') or '')), None)
+
+    def store(self, report_id, files):
+        parent = self.call('branches/main')['commit']['sha']
+        tree = [{'path': name, 'mode': '100644', 'type': 'blob',
+                 'sha': self.call('git/blobs', 'POST', {'content': base64.b64encode(data).decode(), 'encoding': 'base64'})['sha']}
+                for name, data in files.items()]
+        tree_sha = self.call('git/trees', 'POST', {'tree': tree})['sha']
+        commit = self.call('git/commits', 'POST', {'message': f'Yoga2 report {report_id}', 'tree': tree_sha, 'parents': [parent]})['sha']
+        branch = f'debug-reports/{report_id}'
+        try:
+            self.call('git/refs', 'POST', {'ref': f'refs/heads/{branch}', 'sha': commit})
+        except ReportError:
+            commit = self.call(f'git/ref/heads/{branch}')['object']['sha']
+        return commit
+
+    def create_issue(self, title, body):
+        return self.call('issues', 'POST', {'title': title, 'body': body, 'labels': [LABEL]})
+
+
+def read_bundle(data):
+    """Returns {name: bytes} of the zip; refuses pictures and anything unexpected (issue 250)."""
+    if len(data) > MAX_BYTES:
+        raise ReportError(413, 'report too large')
+    try:
+        archive = zipfile.ZipFile(io.BytesIO(data))
+        names = archive.namelist()
+    except zipfile.BadZipFile as error:
+        raise ReportError(400, 'not a zip') from error
+    extra = [n for n in names if n not in ALLOWED]
+    if extra:
+        raise ReportError(400, f'only diagnostics are accepted, not {", ".join(extra)[:120]}')
+    if 'diagnostics.json' not in names:
+        raise ReportError(400, 'diagnostics.json missing')
+    files = {n: archive.read(n) for n in names}
+    if sum(len(v) for v in files.values()) > 4 * MAX_BYTES:
+        raise ReportError(413, 'report too large')
+    try:
+        json.loads(files['diagnostics.json'])
+    except ValueError as error:
+        raise ReportError(400, 'diagnostics.json is not JSON') from error
+    return files
+
+
+def summary(diagnostics):
+    """The part a fix needs first: failures in full, then AI / camera / scene (scripts/read-report.mjs)."""
+    d = diagnostics
+    lines = [f"Version: v{d.get('version')}  Created: {d.get('createdAt')}", f"Device: {d.get('userAgent')}"]
+    failures = (d.get('failures') or {}).get('failures') or []
+    lines.append(f'Failures kept: {len(failures)}')
+    for f in failures[-12:]:
+        err = f.get('error') or {}
+        lines.append(f"- {f.get('at')} v{f.get('version')} [{f.get('module')}] {f.get('code')} stage={f.get('stage')}")
+        if err:
+            lines.append(f"  {err.get('name')}: {err.get('message')}")
+            if err.get('stack'):
+                lines.extend('  ' + s for s in str(err['stack']).splitlines()[:5])
+        if f.get('context'):
+            lines.append('  context: ' + json.dumps(f['context'], ensure_ascii=False)[:1200])
+    voice = d.get('voice') or {}
+    ai = voice.get('localAIDiagnostics') or {}
+    lines.append('AI: ' + json.dumps({'phase': voice.get('localAI'), 'stage': ai.get('stage'), 'failure': ai.get('failure'),
+                                      'firstFailure': ai.get('firstFailure'), 'modelStore': ai.get('modelStore')}, ensure_ascii=False)[:2000])
+    lines.append('Camera: ' + json.dumps({'phase': (d.get('camera') or {}).get('phase')}, ensure_ascii=False))
+    lines.append('Scene: ' + json.dumps(d.get('sceneStartup'), ensure_ascii=False))
+    if d.get('errors'):
+        lines.append('On screen: ' + ' | '.join(map(str, d['errors'])))
+    return '\n'.join(lines)[:50000]
+
+
+def issue_body(report_id, diagnostics, commit, note, names=('diagnostics.json',)):
+    raw = f'https://github.com/{REPO}/blob/{commit}'
+    view = (diagnostics.get('viewport') or {}).get('window') or {}
+    text = [f'<!-- yoga2-report:{report_id} -->',
+            '由網頁或 App 的「回報問題」送出（report-server，issue 251）。只有診斷資料，沒有任何照片或螢幕截圖。',
+            f"回報 ID：`{report_id}`；版本：`v{diagnostics.get('version')}`；視窗：{view.get('width')} × {view.get('height')}",
+            '']
+    if note:
+        text += ['### 使用者說明', note[:2000].replace('<', '&lt;'), '']
+    text += ['### 失敗與狀態', '```text', summary(diagnostics), '```', '',
+             '檔案：' + '、'.join(f'[{n}]({raw}/{n})' for n in [*sorted(names), 'report.zip']),
+             '', '看包：`node scripts/read-report.mjs <zip>`']
+    return '\n'.join(text)
+
+
+class Limits:
+    def __init__(self):
+        self.lock, self.by_ip, self.day = threading.Lock(), {}, (time.strftime('%Y-%m-%d'), 0)
+
+    def take(self, ip, now=None):
+        now = now or time.time()
+        with self.lock:
+            day = time.strftime('%Y-%m-%d', time.gmtime(now))
+            if self.day[0] != day:
+                self.day = (day, 0)
+            recent = [t for t in self.by_ip.get(ip, []) if now - t < 3600]
+            if len(recent) >= PER_IP_HOUR or self.day[1] >= PER_DAY:
+                raise ReportError(429, 'too many reports, try again later')
+            self.by_ip[ip] = recent + [now]
+            self.day = (day, self.day[1] + 1)
+
+
+class Reports:
+    """Files one report; the same report ID never makes two issues."""
+
+    def __init__(self, github, limits=None):
+        self.github, self.limits, self.lock, self.done = github, limits or Limits(), threading.Lock(), {}
+
+    def file(self, report_id, data, ip='?', note=''):
+        if not ID_RE.match(report_id or ''):
+            raise ReportError(400, 'bad report id')
+        files = read_bundle(data)
+        with self.lock:
+            if report_id in self.done:
+                return {'url': self.done[report_id], 'reused': True}
+            marker = f'yoga2-report:{report_id}'
+            existing = self.github.find_issue(marker)
+            if existing:
+                self.done[report_id] = existing['html_url']
+                return {'url': existing['html_url'], 'reused': True}
+            self.limits.take(ip)
+            diagnostics = json.loads(files['diagnostics.json'])
+            commit = self.github.store(report_id, {**files, 'report.zip': data})
+            version = re.sub(r'[^0-9.]', '', str(diagnostics.get('version')))[:12]
+            issue = self.github.create_issue(f'[回報] v{version} {report_id[:8]}', issue_body(report_id, diagnostics, commit, note, tuple(files)))
+            url = issue.get('html_url', '')
+            if not re.match(rf'^https://github\.com/{REPO}/issues/\d+$', url):
+                raise ReportError(502, 'issue not confirmed')
+            self.done[report_id] = url
+            return {'url': url, 'reused': False}
+
+
+def handler(reports):
+    class Handler(BaseHTTPRequestHandler):
+        def cors(self):
+            self.send_header('Access-Control-Allow-Origin', '*')
+            self.send_header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
+            self.send_header('Access-Control-Allow-Headers', 'Content-Type, X-Report-Id, X-Report-Note')
+            self.send_header('Access-Control-Max-Age', '600')
+
+        def reply(self, status, payload):
+            body = json.dumps(payload, ensure_ascii=False).encode()
+            self.send_response(status)
+            self.cors()
+            self.send_header('Content-Type', 'application/json; charset=utf-8')
+            self.send_header('Content-Length', str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def do_OPTIONS(self):  # noqa: N802
+            self.send_response(204)
+            self.cors()
+            self.end_headers()
+
+        def do_GET(self):  # noqa: N802
+            if self.path.split('?')[0] in ('/api/status', '/'):
+                return self.reply(200, {'ready': True, 'repo': REPO})
+            self.reply(404, {'error': 'not found'})
+
+        def do_POST(self):  # noqa: N802
+            if self.path.split('?')[0] != '/api/report':
+                return self.reply(404, {'error': 'not found'})
+            try:
+                length = int(self.headers.get('Content-Length') or 0)
+                if length <= 0 or length > MAX_BYTES:
+                    raise ReportError(413 if length else 411, 'report too large' if length else 'length required')
+                data = self.rfile.read(length)
+                ip = self.headers.get('X-Forwarded-For', self.client_address[0]).split(',')[0].strip()
+                note = urllib.request.unquote(self.headers.get('X-Report-Note') or '')
+                self.reply(200, reports.file(self.headers.get('X-Report-Id', ''), data, ip, note))
+            except ReportError as error:
+                self.reply(error.status, {'error': str(error)})
+            except Exception as error:  # noqa: BLE001
+                print('report failed:', repr(error), file=sys.stderr)
+                self.reply(500, {'error': 'server error'})
+
+        def log_message(self, fmt, *args):
+            sys.stderr.write('%s %s\n' % (self.log_date_time_string(), fmt % args))
+
+    return Handler
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.split('\n')[0])
+    parser.add_argument('--host', default='127.0.0.1')
+    parser.add_argument('--port', type=int, default=8790)
+    args = parser.parse_args()
+    server = ThreadingHTTPServer((args.host, args.port), handler(Reports(GitHub(token()))))
+    print(f'Yoga2 report server on http://{args.host}:{args.port} -> {REPO}', flush=True)
+    server.serve_forever()
+
+
+if __name__ == '__main__':
+    main()

@@ -56,3 +56,11 @@ test('capture reports rendering/screenshot failures without inventing camera or 
 test('memory time series is a separate ZIP entry without changing the deployed upload form contract',async()=>{
  const memory={schema:1,samples:[{timeMs:5000,jsHeap:{available:false}}]},files=await reportFiles({schema:1,id,version:'0.9.20'},null,null,memory);assert.deepEqual(files.map(f=>f.name),['diagnostics.json','report.zip']);const bytes=await files.at(-1).blob.arrayBuffer();const text=new TextDecoder().decode(bytes);assert.match(text,/memory-diagnostics.json/);assert.match(text,/"timeMs": 5000/);assert.doesNotMatch(await files[0].blob.text(),/jsHeap/);
 });
+import {reportEndpoint} from '../src/report-core.js';
+test('report server address: ?report= is remembered, off forgets it, only https or this computer',()=>{
+ const values=new Map(),storage={getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,v),removeItem:k=>values.delete(k)};
+ assert.equal(reportEndpoint({storage}),'');assert.equal(reportEndpoint({storage,fallback:'https://a.example/'}),'https://a.example');
+ assert.equal(reportEndpoint({storage,search:'?report=https://r.example'}),'https://r.example');assert.equal(reportEndpoint({storage}),'https://r.example');
+ assert.equal(reportEndpoint({storage,search:'?report=http://evil.example'}),'https://r.example');assert.equal(reportEndpoint({storage,search:'?report=http://localhost:8790'}),'http://localhost:8790');
+ assert.equal(reportEndpoint({storage,search:'?report=off',fallback:''}),'');
+});

@@ -14,7 +14,7 @@
 
 看包：`node scripts/read-report.mjs <除錯包.zip 或資料夾>` 先印出所有失敗，再印 AI／相機／場景狀態。修 issue 時先看 `failures`，不夠修就是紀錄缺了，先補紀錄。
 
-「完整除錯包（含圖片）」有 `camera.png`（相機畫面），不要放公開的 GitHub issue；公開的 issue 附「精簡日誌（不含圖片）」或按「回報問題」，裡面一樣有 `failures`，夠修。
+「完整除錯包（含圖片）」有 `camera.png`（相機畫面），不要放公開的 GitHub issue。公開的 issue 附「精簡日誌（不含圖片）」，或按「回報問題」：它只送診斷資料（沒有任何照片或截圖，issue 250）到回報伺服器（[report-server/](../report-server/README.md)，issue 251），由伺服器開 issue。要附螢幕畫面時，人自己下載「螢幕照」再加到 issue。
 
 ## 本機 AI
 

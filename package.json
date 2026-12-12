@@ -18,7 +18,8 @@
     "new-level": "node scripts/new-level.mjs",
     "pack-shows": "node scripts/pack-shows.mjs",
     "test:release": "node scripts/release-test.mjs",
-    "twin": "node scripts/pose-sheet.mjs"
+    "twin": "node scripts/pose-sheet.mjs",
+    "test:report-server": "python3 -m unittest report-server/test_server.py"
   },
   "dependencies": {
     "@litert-lm/core": "0.20.1",

@@ -1,5 +1,5 @@
 import { APP_VERSION } from './release.js?v=0.16.13';
-import { pairedFrame, viewportDiagnostics, reportFiles, trustedMessage } from './report-core.js?v=0.16.13';
+import { pairedFrame, viewportDiagnostics, reportFiles } from './report-core.js?v=0.16.13';
 import { nativeSaver, saveFile, savedMessage } from './save-file.js?v=0.16.13';
 
 const toBlob=canvas=>new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error('截圖編碼失敗')),'image/png'));
@@ -42,9 +42,9 @@ export function setupReportPanel({capture,endpoint,win=window,doc=document,onEve
   const button=doc.getElementById('report-problem'),status=doc.getElementById('report-status'),notice=status.closest('.report-notice'),dismiss=doc.getElementById('report-dismiss');
   dismiss?.addEventListener('click',()=>{if(notice)notice.dataset.active='false';dismiss.hidden=true;});
   const showNotice=()=>{if(notice)notice.dataset.active='true';if(dismiss)dismiss.hidden=false;};
-  let report,popup,timer,started=0,busy=false,retryAt=0;
+  let report,busy=false,retryAt=0;
   const message=text=>{status.textContent=text;showNotice();};
-  const finish=()=>{busy=false;button.disabled=false;if(localURL)download.textContent='重新擷取除錯包';button.textContent=report?'重試回報':'回報問題';clearInterval(timer);};
+  const finish=()=>{busy=false;button.disabled=false;if(localURL)download.textContent='重新擷取除錯包';button.textContent=report?'重試回報':'回報問題';};
   const closeMenus=()=>{for(const id of ['report-local-controls','practice-settings']){const menu=doc.getElementById(id);if(menu)menu.open=false;}};
   const getCapture=(id,options)=>{
     if(capturing)return capturing;
@@ -100,28 +100,27 @@ export function setupReportPanel({capture,endpoint,win=window,doc=document,onEve
   }
   shot?.addEventListener('click',saveShot);
   download.addEventListener('click',()=>saveLocal(true));logs.addEventListener('click',()=>saveLocal(false));
-  const receive=async event=>{
-    if(!report||!trustedMessage(event,popup,new URL(endpoint).origin,report.id))return;
-    if(event.data.type==='yoga-report-ready') {popup.postMessage({type:'yoga-report-package',...report},new URL(endpoint).origin);message('正在傳送這份回報…');}
-    if(event.data.type==='yoga-report-success'&&/^https:\/\/github\.com\/WangChengYeh\/Yoga2\/issues\/\d+$/.test(event.data.url)){
-      showNotice();status.textContent='回報成功 ';const a=doc.createElement('a');a.href=event.data.url;a.textContent='開啟 GitHub Issue';a.target='_blank';a.rel='noopener';status.append(a);report=null;finish();
-    }
-    if(event.data.type==='yoga-report-error'){retryAt=Date.now()+Math.min(3600000,Math.max(0,Number(event.data.retryAfterMs)||0));message(`尚未確認完成：${String(event.data.message).slice(0,240)}。可按重試回報。`);finish();}
-  };
-  win.addEventListener('message',receive);
+  // 回報問題 (issues 250, 251): only the diagnostics (no camera or screen picture) go straight to the
+  // report server (report-server/server.py), which files the GitHub issue. A screen picture, when
+  // needed, the person downloads (螢幕照) and adds to the issue by hand.
   button.addEventListener('click',async()=>{
     if(busy||disposed)return;
-    if(Date.now()<retryAt){message(`GitHub 要求稍候，請在 ${Math.ceil((retryAt-Date.now())/1000)} 秒後重試。`);return;}
-    if(!endpoint){message('回報服務尚未設定，請更新版本後再試。');return;}
-    closeMenus();busy=true;button.disabled=true;started=Date.now();
-    const id=report?.id||capturingId||crypto.randomUUID();
-    // Open during the visitor click, before any await (mobile popup rules).
-    popup=win.open(`${endpoint}/?id=${encodeURIComponent(id)}`,'yoga-debug-report');
-    if(!popup){message('瀏覽器阻擋回報視窗，請允許彈出式視窗後重試。');finish();return;}
-    try {message(report?'重試同一份回報…':'正在擷取畫面，準備匿名回報…');report ||= await getCapture(id,{images:true,camera:false});if(disposed){finish();return;}button.textContent='回報處理中';
-      // Popup repeats ready until it receives the package, including after sign-in.
-      timer=setInterval(()=>{if(popup.closed||Date.now()-started>180000){message('回報尚未確認完成，可重試同一份回報。');finish();}},1000);
-    }catch(e){message(`擷取失敗：${e.message}`);finish();}
+    if(Date.now()<retryAt){message(`回報服務要求稍候，請在 ${Math.ceil((retryAt-Date.now())/1000)} 秒後重試。`);return;}
+    if(!endpoint){message('回報服務尚未設定。請按「精簡日誌（不含圖片）」下載，再自己附到 GitHub issue。');return;}
+    closeMenus();busy=true;button.disabled=true;button.textContent='回報處理中';
+    try{
+      message(report?'重試同一份回報…':'正在打包診斷資料（不含任何圖片）…');
+      report ||= await capture(crypto.randomUUID(),{images:false});if(disposed){finish();return;}
+      const zip=report.files.find(file=>file.name==='report.zip')?.blob;if(!zip)throw new Error('回報缺少 ZIP');
+      message('正在傳送回報…');onEvent('report-send',{phase:'start'});
+      const response=await win.fetch(`${endpoint.replace(/\/$/,'')}/api/report`,{method:'POST',headers:{'Content-Type':'application/zip','X-Report-Id':report.id},body:zip});
+      const result=await response.json().catch(()=>({}));
+      if(response.status===429)retryAt=Date.now()+600000;
+      if(!response.ok)throw new Error(result.error||`HTTP ${response.status}`);
+      if(!/^https:\/\/github\.com\/WangChengYeh\/Yoga2\/issues\/\d+$/.test(result.url||''))throw new Error('回報服務沒有回傳 issue 連結');
+      showNotice();status.textContent='回報成功 ';const a=doc.createElement('a');a.href=result.url;a.textContent='開啟 GitHub Issue';a.target='_blank';a.rel='noopener';status.append(a);
+      onEvent('report-send',{phase:'done'});report=null;finish();
+    }catch(error){onEvent('report-send-error',{code:'send-failed'});message(`回報尚未完成：${String(error?.message||error).slice(0,200)}。可按重試回報，或下載精簡日誌自己附到 issue。`);finish();}
   });
-  return {dispose(){disposed=true;win.removeEventListener('message',receive);clearInterval(timer);if(localURL)win.URL.revokeObjectURL(localURL);localURL=null;link.hidden=true;link.removeAttribute?.('href');}};
+  return {dispose(){disposed=true;if(localURL)win.URL.revokeObjectURL(localURL);localURL=null;link.hidden=true;link.removeAttribute?.('href');}};
 }
