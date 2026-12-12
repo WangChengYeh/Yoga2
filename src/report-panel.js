@@ -41,9 +41,13 @@ export function setupReportPanel({capture,endpoint,win=window,doc=document,onEve
   let localFile=null,localURL=null,capturing=null,capturingId=null,localBusy=false,disposed=false;
   const button=doc.getElementById('report-problem'),status=doc.getElementById('report-status'),notice=status.closest('.report-notice'),dismiss=doc.getElementById('report-dismiss');
   dismiss?.addEventListener('click',()=>{if(notice)notice.dataset.active='false';dismiss.hidden=true;});
-  const showNotice=()=>{if(notice)notice.dataset.active='true';if(dismiss)dismiss.hidden=false;};
+  // No window to close (issue 250, the person: 「畫面要乾淨，不要隨時跑出一個視窗要人點，盡可能使用原有的介面，
+  // 要給link 就在原位置給」): the message and its link go right under the button that was pressed,
+  // inside its own menu, which stays open.
+  let at=null;
+  const showNotice=()=>{if(!notice)return;if(at&&notice.previousElementSibling!==at)at.after?.(notice);notice.classList?.add('in-place');notice.dataset.active='true';if(dismiss)dismiss.hidden=true;};
   let report,busy=false,retryAt=0;
-  const message=text=>{status.textContent=text;showNotice();};
+  const message=(text,from)=>{if(from)at=from;status.textContent=text;showNotice();};
   const finish=()=>{busy=false;button.disabled=false;if(localURL)download.textContent='重新擷取除錯包';button.textContent=report?'重試回報':'回報問題';};
   const closeMenus=()=>{for(const id of ['report-local-controls','practice-settings']){const menu=doc.getElementById(id);if(menu)menu.open=false;}};
   const getCapture=(id,options)=>{
@@ -52,7 +56,7 @@ export function setupReportPanel({capture,endpoint,win=window,doc=document,onEve
   };
   async function saveLocal(images){
     if(localBusy||disposed)return;
-    closeMenus();localBusy=true;download.disabled=logs.disabled=true;
+    localBusy=true;download.disabled=logs.disabled=true;at=images?download:logs;
     try{
       message(images?'正在打包相機、場景與日誌；只儲存到本機，不會上傳。':'正在打包精簡日誌；不擷取圖片，也不會上傳。');
       let pack;onEvent('report-capture',{phase:images?'full':'logs'});
@@ -81,7 +85,7 @@ export function setupReportPanel({capture,endpoint,win=window,doc=document,onEve
   const shot=doc.getElementById('screen-shot');
   async function saveShot(){
     if(localBusy||disposed)return;
-    closeMenus();localBusy=true;download.disabled=logs.disabled=true;if(shot)shot.disabled=true;
+    localBusy=true;download.disabled=logs.disabled=true;if(shot)shot.disabled=true;at=shot||at;
     try{
       message('正在擷取螢幕照；只存在本機，不會上傳。');onEvent('report-capture',{phase:'screenshot'});
       const pack=await getCapture(crypto.randomUUID(),{images:true});
@@ -105,9 +109,10 @@ export function setupReportPanel({capture,endpoint,win=window,doc=document,onEve
   // needed, the person downloads (螢幕照) and adds to the issue by hand.
   button.addEventListener('click',async()=>{
     if(busy||disposed)return;
+    at=button;
     if(Date.now()<retryAt){message(`回報服務要求稍候，請在 ${Math.ceil((retryAt-Date.now())/1000)} 秒後重試。`);return;}
     if(!endpoint){message('回報服務尚未設定。請按「精簡日誌（不含圖片）」下載，再自己附到 GitHub issue。');return;}
-    closeMenus();busy=true;button.disabled=true;button.textContent='回報處理中';
+    busy=true;button.disabled=true;button.textContent='回報處理中';
     try{
       message(report?'重試同一份回報…':'正在打包診斷資料（不含任何圖片）…');
       report ||= await capture(crypto.randomUUID(),{images:false});if(disposed){finish();return;}
