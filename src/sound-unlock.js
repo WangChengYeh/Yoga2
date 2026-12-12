@@ -56,8 +56,12 @@ export function setupSoundUnlock({ window: w = globalThis.window, onRuntime = ()
     if (p?.then) p.then(ok, error => { blocked = b; listen(); onRuntime('sound', { phase: 'blocked', code: error?.name || 'play' }); }); else ok();
     return true;
   }
+  let muted = false;
   return {
     unlock,
+    // The sound wish (media-wish.js): the shows' music player muted or not.
+    setMuted(on) { muted = Boolean(on); const a = make(); if (a) a.muted = muted; },
+    get muted() { return muted; },
     get unlocked() { return speech && (music || !player); },
     // The soundtrack is waiting for a tap.
     get blocked() { return Boolean(blocked); },
@@ -66,7 +70,7 @@ export function setupSoundUnlock({ window: w = globalThis.window, onRuntime = ()
     play(src, { at = () => 0 } = {}) {
       const a = make(); if (!a) return null;
       blocked = null; const mine = ++plays;
-      a.src = src; a.currentTime = 0;
+      a.src = src; a.currentTime = 0; a.muted = muted;
       a.play()?.catch?.(error => {
         onRuntime('sound', { phase: 'blocked', code: error?.name || 'play' });
         if (mine === plays) { blocked = { a, at }; listen(); } // not a later show's

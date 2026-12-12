@@ -13,15 +13,15 @@
 /* Landscape practice: both people stay inside one wide, unobstructed scene. */
 .practice-column .studio{height:auto;min-height:0;aspect-ratio:16/10}
 .studio-actions{display:flex;gap:8px;align-items:center;pointer-events:auto}
-#camera-toggle{border:1px solid #91ad91;background:#edf5e9;color:#244f40;padding:9px 13px;border-radius:20px;font-size:13px;white-space:nowrap}
-#camera-toggle[aria-pressed=true]{background:#1d5145;color:white}
+#camera-toggle,#sound-toggle{border:1px solid #91ad91;background:#edf5e9;color:#244f40;padding:9px 13px;border-radius:20px;font-size:13px;white-space:nowrap}
+#camera-toggle[aria-pressed=true],#sound-toggle[aria-pressed=true]{background:#1d5145;color:white}
 .camera-source{position:fixed;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none;clip-path:inset(50%);top:0;left:0}
 .camera-source video,.camera-source canvas{width:1px;height:1px}
 .practice-column .studio .coach-tag{bottom:67px}.practice-column .studio .gesture-hint{bottom:28px}
 @media(max-width:760px){
   .practice-column .studio{height:auto;min-height:0;aspect-ratio:4/3}
   .studio-top{top:12px;left:12px;right:12px;gap:6px}.studio-top .pill{font-size:10px;padding:8px 9px}.studio-actions{gap:5px}
-  #quality,#camera-toggle{font-size:11px;padding:8px 9px}.practice-column .studio .coach-tag{left:13px;bottom:60px}
+  #quality,#camera-toggle,#sound-toggle{font-size:11px;padding:8px 9px}.practice-column .studio .coach-tag{left:13px;bottom:60px}
   .practice-column .studio .coach-avatar{width:26px;height:26px;font-size:18px}.practice-column .studio .coach-tag strong{font-size:13px}.practice-column .studio .coach-tag div>span{font-size:10px}
   .practice-column .studio .gesture-hint{display:none}.practice-column .studio .view-tools{left:12px;bottom:12px}.view-tools button{padding:7px 11px;font-size:12px}
 }
@@ -31,7 +31,7 @@
   .workspace{grid-template-columns:minmax(0,1fr) minmax(230px,32%);gap:12px;align-items:start}
   .practice-column .studio{height:calc(100svh - 112px);min-height:240px;aspect-ratio:auto;border-radius:16px}
   .lesson{max-height:calc(100svh - 112px);overflow:auto;padding:17px;border-radius:16px}.lesson h2{font-size:24px;margin:14px 0 6px}.lesson-description{display:none}.lesson-meta{margin:12px 0}.lesson-heading .eyebrow{display:none}.cue-card{min-height:0;padding:10px}.cue-card p{font-size:12px}.remaining-row{font-size:11px;gap:5px;margin-top:12px}.remaining-row b{margin-left:2px}
-  .studio-top{top:12px;left:12px;right:12px}.studio-top .pill{font-size:10px;padding:8px 9px}.studio-actions{gap:5px}#quality,#camera-toggle{font-size:11px;padding:8px 9px}
+  .studio-top{top:12px;left:12px;right:12px}.studio-top .pill{font-size:10px;padding:8px 9px}.studio-actions{gap:5px}#quality,#camera-toggle,#sound-toggle{font-size:11px;padding:8px 9px}
   .practice-column .studio .coach-tag{left:13px;bottom:54px}.practice-column .studio .coach-avatar{width:25px;height:25px;font-size:17px}.practice-column .studio .coach-tag strong{font-size:12px}.practice-column .studio .coach-tag div>span{font-size:10px}
   .practice-column .studio .view-tools{left:12px;bottom:12px}.view-tools button{padding:6px 10px;font-size:11px}.practice-column .studio .gesture-hint{display:none}.studio-watermark{font-size:70px}
 }
