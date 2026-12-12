@@ -10,6 +10,11 @@ export function disposeTree(root) {
     o.geometry?.dispose?.();
     for (const m of [o.material].flat()) if (m) materials.add(m);
     o.skeleton?.boneTexture?.dispose?.();
+    // A repeated object's per-copy positions (grass, trees, chairs): only the mesh's own dispose frees
+    // them, not its geometry's; 看房 left 2 MB of them each visit (2026-12-12).
+    if (o.isInstancedMesh) o.dispose();
+    // A light's shadow map: 看房's sun kept its 4096² map on the card after the level (2026-12-12).
+    if (o.isLight) o.shadow?.dispose?.();
   });
   for (const m of materials) {
     for (const v of Object.values(m)) if (v?.isTexture) textures.add(v);
