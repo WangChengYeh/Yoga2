@@ -10,8 +10,9 @@ import { usableJoint } from './skeleton.js?v=0.16.1';
 //            1 to 4 by how many of nose and shoulders are seen.
 //   match:   how close the learner's arms, elbows, torso and feet are to the coach's
 //            pose at this moment of the course (image-plane angles, as pose-evaluation.js).
-// match always has a number (the person, 2026-12-12: 「像教練的值不能是 - 要有值」): a part whose
-// joints are not seen counts 0 (an arm out of the picture is not like the coach), no person is 0.
+// match always has a number (the person, 2026-12-12: 「像教練的值不能是 - 要有值」) and compares only
+// what is in the picture: what is not seen is 在鏡頭's business (「沒看到的部分算'在鏡頭', 這裡算的是
+// 有在鏡頭的比對狀況」). Head and shoulders only: the shoulder line against the coach's lean. No person: 0.
 const deg=180/Math.PI;
 const mid=(a,b)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2});
 const vec=(a,b,aspect)=>[(b.x-a.x)*aspect,b.y-a.y];
@@ -76,9 +77,12 @@ export function poseScores(points,frame,aspect=1,world=null){
     const elbow=jointAngle2D(points[a],points[b],points[c],aspect),want=target[side+'Elbow'];
     if(Number.isFinite(elbow)){parts[side+'Elbow']=part(want>=170?Math.max(0,180-elbow-15):Math.abs(elbow-want),60);advice[side+'Elbow']=`${side==='left'?'左':'右'}手肘${want>=170||elbow<want?'再伸直一點':'再彎一點'}`;}
   }
-  // Unseen arms and elbows count 0, with what to do about it.
-  if(arms)for(const [side,name] of [['left','左'],['right','右']])for(const [key,what] of [['Arm','手臂'],['Elbow','手肘']])
-    if(parts[side+key]===undefined){parts[side+key]=0;advice[side+key]=`${name}${what}要在鏡頭裡`;}
+  // Only the shoulders in view (the phone held close): the shoulder line, tilted like the coach's lean.
+  if(!Object.keys(parts).length&&all(11,12)){
+    const rightSign=Math.sign(points[12].x-points[11].x)||1;
+    const tilt=Math.atan2((points[11].y-points[12].y)*rightSign,Math.abs(points[12].x-points[11].x)*aspect)*deg;
+    parts.shoulders=part(Math.abs(tilt-target.torsoLean),30);advice.shoulders=Math.abs(target.torsoLean)<5?'肩膀放平':'肩膀跟著教練傾斜';
+  }
   const values=Object.values(parts);
   // The arms carry the course; without both upper arms there is no fair match number.
   // When the pose bends or turns, the 3D body measures carry it instead.
