@@ -1,6 +1,7 @@
 import { createPracticeScene, loadCoachModel, prepareCoachMeshes } from './practice-scene.js?v=0.16.10';
 import { loadSavedCoach, setupCoachPanel } from './coach-glb.js?v=0.16.10';
 import { createAvatarEnvelope, createAutoFraming, observeStageInsets } from './auto-framing.js?v=0.16.10';
+import { cameraZoom } from './camera-settings.js?v=0.16.10';
 import { setupHintDisplay } from './hint-display.js?v=0.16.10';
 import { trackWebGLCompletion } from './gpu-completion.js?v=0.16.10';
 import { TaskPerformance } from './task-performance.js?v=0.16.10';
@@ -204,6 +205,9 @@ function setView(view) {
 }
 document.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => setView(b.dataset.view)));
 $('reset-view').addEventListener('click', () => { resize(true); setView('front'); });
+// 相機遠近 changed (issue 222): the practice view at the new distance (auto-framing reads it every
+// frame), and in the town or a show the program's shot again.
+document.addEventListener('yoga2-camera-zoom', () => { if (playMode?.active()) playMode.rezoom?.(); else if (!$('auto-frame')?.checked) resize(true); });
 $('quality').addEventListener('click', () => {
   state.powerSaving = !state.powerSaving;
   $('quality').setAttribute('aria-pressed', state.powerSaving);
@@ -223,7 +227,7 @@ function resize(resetCamera = false) {
   // level: the iPhone resizes the page as its address bar comes and goes, and this reset dropped the
   // camera to the practice view at the mat while she walked (the person, 2026-12-12: 「走路畫面很破」).
   if ((resetCamera || !state.ready) && !playMode?.active()) {
-    const distance=currentLayout().distance;
+    const distance=currentLayout().distance*cameraZoom(); // 相機遠近 (issue 222)
     camera.position.set(0, currentLayout().targetY, distance);
     controls.target.set(0, currentLayout().targetY, 0);
     controls.minDistance = distance * 0.7;
@@ -297,7 +301,7 @@ async function init() {
     scenePhase='shader-compile';
     renderer.compile(scene, camera);
     autoInsets?.dispose();autoInsets=observeStageInsets({document,viewport:$('viewport')});
-    autoFraming=createAutoFraming({fill:.97,camera,controls,getPoints:()=>coachEnvelope?.update().points||[],getSize:()=>autoInsets.size,getInsets:()=>autoInsets.value});
+    autoFraming=createAutoFraming({fill:.97,getZoom:cameraZoom,camera,controls,getPoints:()=>coachEnvelope?.update().points||[],getSize:()=>autoInsets.size,getInsets:()=>autoInsets.value});
     scenePhase='ready';runtimeLog.record('scene-ready');
     state.ready = true;
     $('loading').hidden = true;

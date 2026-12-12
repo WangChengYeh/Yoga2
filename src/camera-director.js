@@ -17,11 +17,25 @@ export const BODY = 1.75, CLOSE_FILL = .75;
 // kept as it is; below it her head and feet stay on the screen.
 export const SHOW_MIN_SPAN = 2 * .5, SHOW_MAX_SPAN = 2 * .85, SHOW_MIN_DISTANCE = 2.2;
 
-// The close shot for her heading (0 faces the first camera, +z) and the camera's vertical field (deg).
-export function closeShot(heading = 0, fov = 35) {
+// 相機遠近 (issue 222, camera-settings.js): a shot moved for the person's zoom. The camera stays on
+// its line to the point it looks at, zoom times as far. Closer than 1x the point it looks at rises
+// towards her face (headY), all the way at 0.25x, so coming close shows her face, not her belly.
+export function zoomShot(pos, target, zoom = 1, headY = null) {
+  if (!(zoom > 0) || zoom === 1) return { pos: [...pos], target: [...target] };
+  const t = zoom < 1 && headY != null ? Math.min(1, (1 - zoom) / .75) : 0;
+  const look = [target[0], target[1] + (t ? (headY - target[1]) * t : 0), target[2]];
+  return { pos: pos.map((v, i) => look[i] + (v - target[i]) * zoom), target: look };
+}
+// Her face's height (m) in the close shot's frame.
+export const FACE_Y = BODY * .93;
+
+// The close shot for her heading (0 faces the first camera, +z), the camera's vertical field (deg)
+// and the person's zoom.
+export function closeShot(heading = 0, fov = 35, zoom = 1) {
   const half = Math.tan((fov * Math.PI) / 360), d = (BODY / 2 / CLOSE_FILL) / half;
   const fx = Math.sin(heading), fz = Math.cos(heading);
-  return { pos: [fx * d, 1.3, fz * d], target: [0, BODY * .52, 0], distance: d };
+  const shot = zoomShot([fx * d, 1.3, fz * d], [0, BODY * .52, 0], zoom, FACE_Y);
+  return { ...shot, distance: d * zoom };
 }
 
 // Where to try the close shot, in turn, when something stands between the camera and her (a house
@@ -48,8 +62,9 @@ export function onShot(now, want, tol = .25) {
 // camera may be for her full height (BODY, standing) to fill SHOW_MIN_SPAN of the screen, or null
 // when it is that close already. By distance, not by how tall she looks: crouched, lying or in the
 // air she looks short and the camera would chase her.
-export function showDistance(distance, fov = 35) {
+// The person's zoom moves that limit with it (2x: twice as far), so the show keeps their distance.
+export function showDistance(distance, fov = 35, zoom = 1) {
   if (!(distance > 0) || !(fov > 0)) return null;
-  const far = Math.max(SHOW_MIN_DISTANCE, BODY / ((SHOW_MIN_SPAN / 2) * 2 * Math.tan((fov * Math.PI) / 360)));
+  const far = (zoom > 0 ? zoom : 1) * Math.max(SHOW_MIN_DISTANCE, BODY / ((SHOW_MIN_SPAN / 2) * 2 * Math.tan((fov * Math.PI) / 360)));
   return distance > far + 1e-3 ? far : null;
 }

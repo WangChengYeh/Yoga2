@@ -54,13 +54,15 @@ export function observeStageInsets({document,viewport,Observer=globalThis.Resize
  const observer=Observer?new Observer(refresh):null;observer?.observe(viewport);overlays.forEach(e=>observer?.observe(e));document.addEventListener?.('scroll',refresh,{capture:true,passive:true});refresh();
  return {refresh,get value(){return {...current};},get size(){return {...size};},dispose(){observer?.disconnect();document.removeEventListener?.('scroll',refresh,true);}};
 }
-export function createAutoFraming({camera,controls,getPoints,getSize,getInsets=()=>({left:0,right:0,top:0,bottom:0}),fill=.92}){
+// getZoom: 相機遠近 (issue 222). 1 is this framing; 2 and 4 stand that much farther back; below 1 the
+// camera comes closer and looks higher, at 0.25 at her face (the top of her envelope).
+export function createAutoFraming({camera,controls,getPoints,getSize,getInsets=()=>({left:0,right:0,top:0,bottom:0}),fill=.92,getZoom=()=>1}){
  let initialized=false,last=null,frames=0,lastDistance=null,lastRequired=null,lastCount=0;
  const box=new THREE.Box3(),back=new THREE.Vector3(),right=new THREE.Vector3(),up=new THREE.Vector3(),offset=new THREE.Vector3();
  return {reset(){initialized=false;last=null;},update(now){
   const points=getPoints().filter(p=>Number.isFinite(p.x)&&Number.isFinite(p.y)&&Number.isFinite(p.z)),size=getSize();if(!points.length||!(size.width>0&&size.height>0))return false;
   if(camera.aspect!==size.width/size.height){camera.aspect=size.width/size.height;camera.updateProjectionMatrix();}
-  box.makeEmpty();points.forEach(p=>box.expandByPoint(p));const desired=box.getCenter(new THREE.Vector3()),dt=last===null?0:Math.max(0,Math.min(.1,(now-last)/1000));last=now;
+  box.makeEmpty();points.forEach(p=>box.expandByPoint(p));const zoom=getZoom()>0?getZoom():1,center=box.getCenter(new THREE.Vector3()),desired=center.clone();if(zoom<1)desired.y=Math.max(center.y,box.max.y-(box.max.y-box.min.y)*zoom/2);const dt=last===null?0:Math.max(0,Math.min(.1,(now-last)/1000));last=now;
   const target=initialized?controls.target.clone().lerp(desired,1-Math.exp(-dt*4)):desired;
   back.subVectors(camera.position,controls.target);if(back.lengthSq()<1e-8)back.set(0,0,1);back.normalize();right.crossVectors(camera.up,back).normalize();up.crossVectors(back,right).normalize();
   const insets=getInsets(),fov=camera.getEffectiveFOV?.()||camera.fov,tanY=Math.tan(fov*Math.PI/360),tanX=tanY*camera.aspect;
@@ -70,7 +72,8 @@ export function createAutoFraming({camera,controls,getPoints,getSize,getInsets=(
   camera.setViewOffset(size.width,size.height,(rightInset-left)/2,(bottom-top)/2,size.width,size.height);
   const fx=Math.max(.08,fill*(1-(left+rightInset)/size.width)),fy=Math.max(.08,fill*(1-(top+bottom)/size.height));
   let required=camera.near*2;
-  for(const p of points){offset.subVectors(p,target);const z=offset.dot(back);required=Math.max(required,z+Math.abs(offset.dot(right))/(tanX*fx),z+Math.abs(offset.dot(up))/(tanY*fy),z+camera.near*2);}
+  const frameOn=zoom===1?target:center;for(const p of points){offset.subVectors(p,frameOn);const z=offset.dot(back);required=Math.max(required,z+Math.abs(offset.dot(right))/(tanX*fx),z+Math.abs(offset.dot(up))/(tanY*fy),z+camera.near*2);}
+  if(zoom!==1)required=Math.max(camera.near*2,required*zoom);
   const current=camera.position.distanceTo(controls.target),distance=!initialized||required>current?required:current+(required-current)*(1-Math.exp(-dt*3));
   controls.target.copy(target);camera.position.copy(target).addScaledVector(back,distance);camera.lookAt(target);const far=distance+box.getSize(new THREE.Vector3()).length()+2;if(far>camera.far){camera.far=far;camera.updateProjectionMatrix();}camera.updateMatrixWorld(true);initialized=true;frames++;lastDistance=distance;lastRequired=required;lastCount=points.length;
   return true;

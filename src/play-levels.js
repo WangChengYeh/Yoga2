@@ -15,7 +15,8 @@ import { small, isPhone } from './show-kit/small.js?v=0.16.10';
 import { register } from './show-kit/packed.js?v=0.16.10';
 import { levelPrefetch } from './level-prefetch.js?v=0.16.10';
 import { levelCourse } from './level-course.js?v=0.16.10';
-import { showDistance, SHOW_MAX_SPAN } from './camera-director.js?v=0.16.10';
+import { showDistance, zoomShot, SHOW_MAX_SPAN } from './camera-director.js?v=0.16.10';
+import { cameraZoom } from './camera-settings.js?v=0.16.10';
 
 // Every level open from the start (the person's choice, docs/PLAY_LEVELS.md): false = one after another.
 // Beta (the person, 2026-12-11: 「Beta 版本，每個gate 都可以直接去，不卡gate dependency」): all open.
@@ -517,8 +518,12 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
     while (hall && playing.said < says.length && hall.t >= says[playing.said][0]) { if (playing.held == null && hall.t - says[playing.said][0] < 1.5) say(says[playing.said][1]); playing.said++; }
     // The show's coordinates are the venue's; the venue sits shifted so its mat is at the origin.
     const ox = venue?.mat?.x || 0, oz = venue?.mat?.z || 0;
-    camera.position.set(c.pos[0] - ox, c.pos[1], c.pos[2] - oz); camera.fov = c.fov; camera.near = Math.min(camera.near, .05); camera.updateProjectionMatrix();
-    look.set(c.look[0] - ox, c.look[1], c.look[2] - oz); camera.lookAt(look);
+    // 相機遠近 (issue 222): the show's camera on its own line, zoom times as far; closer than 1x it
+    // looks up towards her face.
+    const zoom = cameraZoom(), head = zoom < 1 ? (playing.rig.where('Head', B[0]), B[0].y + .08) : null; // Head bone: the base of the head
+    const z = zoomShot([c.pos[0] - ox, c.pos[1], c.pos[2] - oz], [c.look[0] - ox, c.look[1], c.look[2] - oz], zoom, head);
+    camera.position.set(...z.pos); camera.fov = c.fov; camera.near = Math.min(camera.near, .05); camera.updateProjectionMatrix();
+    look.set(...z.target); camera.lookAt(look);
     keepBig();
     if (controls) controls.target.copy(look);
     if (venue?.environment?.texture) scene.environmentIntensity = venue.environment.intensity;
@@ -541,11 +546,11 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
     camera.updateMatrixWorld(true);
     const ndc = () => [head, left, right].map(v => { P.copy(v).project(camera); return [P.x, P.y]; });
     let pts = ndc();
-    const d = showDistance(camera.position.distanceTo(hips), camera.fov);
+    const zoom = cameraZoom(), d = showDistance(camera.position.distanceTo(hips), camera.fov, zoom);
     // The point it looks at moves with it (the same view direction: the orbit's lookAt each frame keeps it).
     if (d != null) { P.subVectors(camera.position, hips).setLength(d).add(hips); look.add(P).sub(camera.position); camera.position.copy(P); camera.updateMatrixWorld(true); pts = ndc(); }
     const tall = Math.max(...pts.map(p => p[1])) - Math.min(...pts.map(p => p[1]));
-    if (tall <= SHOW_MAX_SPAN && pts.some(([x, y]) => Math.abs(x) > .95 || Math.abs(y) > .95)) {
+    if (zoom >= 1 && tall <= SHOW_MAX_SPAN && pts.some(([x, y]) => Math.abs(x) > .95 || Math.abs(y) > .95)) {
       look.set(hips.x, (head.y + Math.min(left.y, right.y)) / 2, hips.z); camera.lookAt(look); camera.updateMatrixWorld(true);
     }
     if (playing) playing.fit = { span: +(Math.max(...pts.map(p => p[1])) - Math.min(...pts.map(p => p[1]))).toFixed(2), moved: d != null };
