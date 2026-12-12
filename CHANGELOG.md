@@ -10,6 +10,7 @@
 - Luna pose checks: a test fails when any lesson pose tears her mesh (an edge drawn out more than 6 cm), and `npm run test:pose-sheet` draws every lesson pose from four sides for review (also kept by CI).
 - Warrior 2: Luna looks out over her front hand.
 - Luna's armpits with the arms up (star pose): the top's side edge no longer stands out like a fin, and the small dark marks are gone.
+- 摔角的角力改成從髖部往前傾（人：「真正摔角的角力是從髖部往前傾，背打直、胸口挺起來、頭抬起」）：準備和角力這三個姿勢，彎的地方從下背移到髖部，胸口往上挺，腳的位置不變；Luna 和 Roxy 一樣。
 - 摔角時頭不再往下垂（人：「這駝背是正常？」「姿勢怪怪」）：角力時上身往前傾，頭跟著往下低、下巴收著，看起來像駝背。之前修格鬥時加的「上身還算直就把頭拉回來、看著對手」現在摔角也用，Luna 和 Roxy 都一樣；被摔、彎腰、倒地時不動。
 ## v0.16.3（2026-12-12）
 

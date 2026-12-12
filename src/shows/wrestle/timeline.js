@@ -11,8 +11,11 @@ const leg = (s, fwd, knee, o = {}) => { const g = s === L ? 1 : -1; return { [s 
 const arms = (...a) => ({ ...arm(L, ...a), ...arm(R, ...a) }), legs = (...a) => ({ ...leg(L, ...a), ...leg(R, ...a) }), STAND = { ...leg(L, 40, 52, { out: 9 }), ...leg(R, -20, 18, { out: 12, foot: -12 }) };
 const POSE = {
   hype: { ...legs(2, 4, { out: 10 }), ...arms(98, 12, 8, 40), Spine2: [[X, -8]], open: 1 }, hypeB: { ...legs(2, 4, { out: 11 }), ...arms(8, 10, 118, 0), Spine2: [[X, -6]] },
-  ready: { ...STAND, Spine: [[X, 20]], ...arms(-22, 62, 60), Neck: [[X, -12]], open: 1 }, ready2: { ...leg(L, 34, 56, { out: 9 }), ...leg(R, -4, 44, { out: 12, foot: -20 }), Spine: [[X, 22]], ...arms(-14, 66, 66), Neck: [[X, -14]], open: 1 },
-  lock: { ...leg(L, 52, 58, { out: 8 }), ...leg(R, -36, 14, { out: 10, foot: -14 }), Hips: [[X, 12]], Spine: [[X, 16]], ...arms(10, 82, 42), Neck: [[X, -10]], open: 1 },
+  // Lean from the hips, back straight, chest up, head up (the person, 2026-12-12: 「姿勢怪怪」 → 「真正摔角的
+  // 角力是從髖部往前傾，背打直、胸口挺起來、頭抬起」): the forward bend is at the hips, not the lower back;
+  // each thigh turns forward as much as the hips so the feet stay where they were.
+  ready: { ...leg(L, 54, 52, { out: 9 }), ...leg(R, -6, 18, { out: 12, foot: -12 }), Hips: [[X, 14]], Spine: [[X, 6]], Spine2: [[X, -6]], ...arms(-22, 62, 60), Neck: [[X, -12]], open: 1 }, ready2: { ...leg(L, 50, 56, { out: 9 }), ...leg(R, 12, 44, { out: 12, foot: -20 }), Hips: [[X, 16]], Spine: [[X, 6]], Spine2: [[X, -6]], ...arms(-14, 66, 66), Neck: [[X, -14]], open: 1 },
+  lock: { ...leg(L, 66, 58, { out: 8 }), ...leg(R, -22, 14, { out: 10, foot: -14 }), Hips: [[X, 26]], Spine: [[X, 2]], Spine2: [[X, -8]], ...arms(10, 82, 42), Neck: [[X, -10]], open: 1 },
   whip: { ...STAND, Spine: [[X, 8]], Spine1: [[Y, -34]], Spine2: [[Y, -20]], ...arm(R, 0, 100, 8), ...arm(L, -30, -10, 60), open: 1 },
   runL: { Hips: [[X, 12]], ...leg(L, 62, 70), ...leg(R, -30, 40, { foot: 20 }), ...arm(L, -62, -40, 80), ...arm(R, -58, 50, 85), Neck: [[X, -10]] }, runR: { Hips: [[X, 12]], ...leg(R, 62, 70), ...leg(L, -30, 40, { foot: 20 }), ...arm(R, -62, -40, 80), ...arm(L, -58, 50, 85), Neck: [[X, -10]] },
   ropes: { Hips: [[X, -14]], Spine: [[X, -14]], ...leg(L, 34, 26, { out: 8 }), ...leg(R, 12, 22, { out: 10 }), ...arms(-6, -24, 14), open: 1 },
