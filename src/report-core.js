@@ -35,3 +35,13 @@ export async function reportFiles(diagnostics, camera, scene,memory=null) {
   return [...entries,{name:'report.zip',blob:zip}];
 }
 export function trustedMessage(event, source, origin, id) {return event.source===source&&event.origin===origin&&event.data?.id===id;}
+// Where 「回報問題」 sends (report-server/server.py, issue 251): ?report=<https url> on the page
+// address is remembered in this browser (?report=off forgets it); otherwise index.html's
+// data-report-url. Only https, or http on this computer for testing.
+export function reportEndpoint({search='',fallback='',storage=globalThis.localStorage}={}){
+  const KEY='yoga2.reportUrl',ok=url=>{try{const u=new URL(url);return u.protocol==='https:'||(u.protocol==='http:'&&['localhost','127.0.0.1'].includes(u.hostname));}catch{return false;}};
+  const asked=new URLSearchParams(search).get('report');
+  try{if(asked==='off')storage?.removeItem(KEY);else if(asked&&ok(asked))storage?.setItem(KEY,asked);}catch{/* storage off */}
+  let saved=null;try{saved=storage?.getItem(KEY);}catch{/* storage off */}
+  return [asked,saved,fallback].find(u=>u&&u!=='off'&&ok(u))?.replace(/\/$/,'')||'';
+}
