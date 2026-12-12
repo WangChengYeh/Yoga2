@@ -8,7 +8,7 @@
 
 ```
 ┌──────────────────────── 網頁（src/，一份程式）────────────────────────┐
-│ 課程（課程包，文字檔）、教練 3D（three.js + luna-v1.glb）、           │
+│ 課程（課程包，文字檔）、教練 3D（three.js + luna-v2.glb）、           │
 │ 相機姿勢（MediaPipe，2D 點 + 3D 關節）、小鎮與關卡（表演、場地）、    │
 │ 語音流程（voice-session.js）、指令（voice-intents / voice-controls / │
 │ AI_COMMANDS）、AI 的選擇順序（llm-choice.js）、提示、評分、回報、截圖 │
@@ -38,7 +38,7 @@
 
 共用的部分：
 
-- **3D**：three.js 0.180、`WebGLRenderer`、一個 `luna-v1.glb`（2 MB）。五個平台完全一樣，沒有原生 3D。
+- **3D**：three.js 0.180、`WebGLRenderer`、一個 `luna-v2.glb`（2 MB）。五個平台完全一樣，沒有原生 3D。
 - **相機姿勢**：MediaPipe `pose_landmarker_lite`（6 MB），在網頁裡跑。前彎、深蹲、轉身、弓步用它的 3D 關節（`worldLandmarks`）量角度（[POSE_EVALUATION.md](POSE_EVALUATION.md)）。
 - **課程**：瑜伽館的課程是課程包（`yoga2-course-pack/1`，JSON 文字檔），內建的在 `src/courses/packs/`，上傳的存在本機，五個平台一樣（[src/courses/README.md](../src/courses/README.md)）。
 - **小鎮與關卡**：地圖、場地、表演都是 three.js，在網頁裡（[PLAY_LEVELS.md](PLAY_LEVELS.md)）。手機用小一號的圖。

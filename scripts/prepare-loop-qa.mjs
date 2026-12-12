@@ -16,7 +16,7 @@ import {feedbackWindow} from './pose-rules.js';
 import {createAvatarCameraPointSource,AI_EDGES} from './skeleton.js';
 const q=new URLSearchParams(location.search),W=Number(q.get('w')||480),H=Number(q.get('h')||640),step=Number(q.get('step')||.5);
 const speed=q.get('speed')===null?null:Number(q.get('speed')),fps=Number(q.get('fps')||15),yaw=Number(q.get('yaw')||0),dist=Number(q.get('dist')||1),camHeight=q.get('camh'),poseModel=q.get('model')||'./models/pose_landmarker_lite.task';
-const coachURL=q.get('coach')||'./models/luna-v1.glb';
+const coachURL=q.get('coach')||'./models/luna-v2.glb';
 const status=t=>document.getElementById('status').textContent=t;
 const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});renderer.setPixelRatio(1);renderer.setSize(W,H);
 renderer.outputColorSpace=THREE.SRGBColorSpace;document.body.appendChild(renderer.domElement);

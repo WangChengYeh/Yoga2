@@ -5,8 +5,8 @@
 - Source: [Woman Base Mesh](https://grab3d.com/models/characters/woman-base-character/), Grab3D, CC0-1.0.
 - [Rigged original GLB](https://grab3d.com/dl/woman-base-character-rigged/woman-base-character-rigged.glb); source license and AI-assisted creation disclosure preserved in `public/models/LUNA-LICENSE.txt`.
 - Origin: AI-assisted base and textures, cleaned and rigged by Grab3D; adapted for Yoga2.
-- Bundled derivative: `public/models/luna-v1.glb`, 1,963,528 bytes, 36,000 triangles, base color textures up to 1024px, other textures up to 512px.
-- Modifications: mesh simplification, canonical joint names, consolidated head weights, jawOpen morph, resized textures, reduced metallic glare, removed unused animation.
+- Bundled derivative: `public/models/luna-v2.glb`, about 2.2 MB, 38,000 triangles, base color texture 2048px, normal texture 1024px, roughness texture 512px (exact bytes and SHA-256 in `public/models/luna-source.json`).
+- Modifications: mesh simplification on a welded surface, a new texture layout with colour, normal and roughness baked from the full source, canonical joint names, consolidated head weights, bone-heat weights around the hips, smoothed shoulder weights, jawOpen morph, reduced metallic glare, removed unused animation.
 - Source/output SHA-256 and reproducible Blender command: `public/models/luna-source.json`; build recipe: `scripts/build-coach.py`.
 - Both GitHub Pages and self-contained builds serve the derivative from this site. The former temporary Michelle asset is no longer loaded or distributed by this version.
 - Yoga2 procedural movements have not been reviewed as professional yoga instruction.

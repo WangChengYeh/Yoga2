@@ -4,7 +4,7 @@
     {
       "name": "luna",
       "group": "avatar",
-      "coach": "public/models/luna-v1.glb"
+      "coach": "public/models/luna-v2.glb"
     },
     {
       "name": "chatgpt-avatar-001",
@@ -21,62 +21,62 @@
     {
       "name": "luna-full",
       "group": "model",
-      "coach": "public/models/luna-v1.glb",
+      "coach": "public/models/luna-v2.glb",
       "model": "full"
     },
     {
       "name": "luna-heavy",
       "group": "model",
-      "coach": "public/models/luna-v1.glb",
+      "coach": "public/models/luna-v2.glb",
       "model": "heavy"
     },
     {
       "name": "luna-yaw15",
       "group": "camera",
-      "coach": "public/models/luna-v1.glb",
+      "coach": "public/models/luna-v2.glb",
       "yaw": 15
     },
     {
       "name": "luna-yaw30",
       "group": "camera",
-      "coach": "public/models/luna-v1.glb",
+      "coach": "public/models/luna-v2.glb",
       "yaw": 30
     },
     {
       "name": "luna-floor",
       "group": "camera",
-      "coach": "public/models/luna-v1.glb",
+      "coach": "public/models/luna-v2.glb",
       "camh": 0.25
     },
     {
       "name": "luna-far",
       "group": "camera",
-      "coach": "public/models/luna-v1.glb",
+      "coach": "public/models/luna-v2.glb",
       "dist": 1.6
     },
     {
       "name": "luna-landscape",
       "group": "camera",
-      "coach": "public/models/luna-v1.glb",
+      "coach": "public/models/luna-v2.glb",
       "w": 640,
       "h": 480
     },
     {
       "name": "luna-realtime-1x",
       "group": "speed",
-      "coach": "public/models/luna-v1.glb",
+      "coach": "public/models/luna-v2.glb",
       "speed": 1
     },
     {
       "name": "luna-realtime-slow2x",
       "group": "speed",
-      "coach": "public/models/luna-v1.glb",
+      "coach": "public/models/luna-v2.glb",
       "speed": 0.5
     },
     {
       "name": "luna-realtime-slow4x",
       "group": "speed",
-      "coach": "public/models/luna-v1.glb",
+      "coach": "public/models/luna-v2.glb",
       "speed": 0.25
     },
     {
@@ -103,7 +103,7 @@
     {
       "name": "luna-course2",
       "group": "course2",
-      "coach": "public/models/luna-v1.glb",
+      "coach": "public/models/luna-v2.glb",
       "course": "basic2"
     },
     {
@@ -123,28 +123,28 @@
     {
       "name": "luna-course2-realtime-1x",
       "group": "course2",
-      "coach": "public/models/luna-v1.glb",
+      "coach": "public/models/luna-v2.glb",
       "course": "basic2",
       "speed": 1
     },
     {
       "name": "luna-course2-yaw15",
       "group": "course2",
-      "coach": "public/models/luna-v1.glb",
+      "coach": "public/models/luna-v2.glb",
       "course": "basic2",
       "yaw": 15
     },
     {
       "name": "luna-course2-far",
       "group": "course2",
-      "coach": "public/models/luna-v1.glb",
+      "coach": "public/models/luna-v2.glb",
       "course": "basic2",
       "dist": 1.6
     },
     {
       "name": "luna-course2-landscape",
       "group": "course2",
-      "coach": "public/models/luna-v1.glb",
+      "coach": "public/models/luna-v2.glb",
       "course": "basic2",
       "w": 640,
       "h": 480
@@ -152,7 +152,7 @@
     {
       "name": "luna-course2-oldphone",
       "group": "course2",
-      "coach": "public/models/luna-v1.glb",
+      "coach": "public/models/luna-v2.glb",
       "course": "basic2",
       "speed": 1,
       "fps": 8,
