@@ -48,7 +48,7 @@ export function makeStretchPose(model, {boneMap={}}={}) {
     return { arm, forearm, hand, sign: i === 0 ? 1 : -1, key: i === 0 ? 'left' : 'right' };
   });
   // Legs are optional for the older lessons (arms only) but needed for star pose.
-  const legs = ['Left', 'Right'].map((side, i) => ({ upLeg: find(`${side}UpLeg`), leg: find(`${side}Leg`), foot: find(`${side}Foot`), sign: i === 0 ? 1 : -1, key: i === 0 ? 'left' : 'right' })).filter((leg) => leg.upLeg && leg.foot);
+  const legs = ['Left', 'Right'].map((side, i) => ({ upLeg: find(`${side}UpLeg`), leg: find(`${side}Leg`), foot: find(`${side}Foot`), toe: find(`${side}ToeBase`), sign: i === 0 ? 1 : -1, key: i === 0 ? 'left' : 'right' })).filter((leg) => leg.upLeg && leg.foot);
   const hips = find('Hips'), hipsRest = hips?.position.clone(), neck = find('Neck'), head = find('Head');
   const origin = new THREE.Vector3(), end = new THREE.Vector3();
   const currentDir = new THREE.Vector3(), worldQ = new THREE.Quaternion();
@@ -64,7 +64,7 @@ export function makeStretchPose(model, {boneMap={}}={}) {
     bone.updateWorldMatrix(false, true);
   }
   // Turns a bone about a world axis, keeping its children attached.
-  const KNEE_OUT = .22;
+  const KNEE_OUT = .22, BACK_HEEL = .4;
   function turn(bone, axis, angle) {
     if (!bone || !angle) return;
     bone.getWorldQuaternion(worldQ);
@@ -111,14 +111,23 @@ export function makeStretchPose(model, {boneMap={}}={}) {
     // lunge {front: 'left'|'right', stride, wide}: warrior 1 (legs front and back) or, wide, warrior 2
     // (legs apart to the sides). The back leg goes out straight by stride; the front thigh goes out
     // just far enough that, with its shin upright, both feet reach the floor.
+    // back (front-back lunges only): the back knee bends toward the floor and the back heel lifts,
+    // toes on the floor (the training sheet's 向前馬步「後膝朝地、軀幹直立」, 2026-12-12).
+    let backFoot = null;
     if (lunge?.stride && legs.length === 2 && legs.every((l) => l.leg)) {
       const span = (a, b) => { a.getWorldPosition(origin); b.getWorldPosition(end); return origin.distanceTo(end); };
       const thigh = span(legs[0].upLeg, legs[0].leg), shinLength = span(legs[0].leg, legs[0].foot);
-      const thighAngle = Math.acos(Math.max(-1, Math.min(1, ((thigh + shinLength) * Math.cos(lunge.stride) - shinLength) / thigh)));
-      for (const { upLeg, leg, sign, key } of legs) {
+      const back = lunge.wide ? 0 : lunge.back || 0, lift = back * BACK_HEEL;
+      // Both feet on the floor: the front ankle (shin upright) lower than the back ankle by as much
+      // as lifting the back heel lowers the ball of the foot.
+      let raise = 0;
+      if (lift && legs[0].toe) { legs[0].toe.getWorldPosition(end); legs[0].foot.getWorldPosition(origin); end.sub(origin); raise = end.y - end.clone().applyAxisAngle(swing, lift).y; }
+      const reach = thigh * Math.cos(lunge.stride) + shinLength * Math.cos(lunge.stride + back) + raise;
+      const thighAngle = Math.acos(Math.max(-1, Math.min(1, (reach - shinLength) / thigh)));
+      for (const { upLeg, leg, foot, sign, key } of legs) {
         const front = key === lunge.front, angle = front ? thighAngle : lunge.stride;
         if (lunge.wide) { turn(upLeg, bend, sign * angle); if (front) turn(leg, bend, -sign * angle); }
-        else { turn(upLeg, swing, front ? -angle : angle); if (front) turn(leg, swing, angle); }
+        else { turn(upLeg, swing, front ? -angle : angle); turn(leg, swing, front ? angle : back); if (!front && back) backFoot = { foot, lift }; }
       }
     }
     if (spread > 0 && !knee && legs.length === 2) {
@@ -172,6 +181,7 @@ export function makeStretchPose(model, {boneMap={}}={}) {
       // Feet flat as at rest, then move the hips so the lower foot is on the floor and the feet's
       // midpoint stays where it was (the coach does not slide or float).
       legs.forEach(({ foot }, i) => { foot.parent.getWorldQuaternion(parentQ).invert(); foot.quaternion.copy(parentQ.multiply(worldQ.copy(restFeet[i].q))).normalize(); foot.updateWorldMatrix(false, true); });
+      if (backFoot) turn(backFoot.foot, swing, backFoot.lift);
       const moved = new THREE.Vector3(); let lowNow = Infinity, lowRest = Infinity;
       legs.forEach(({ foot }, i) => { foot.getWorldPosition(nowFoot); moved.add(nowFoot).sub(restFeet[i].at); lowNow = Math.min(lowNow, nowFoot.y); lowRest = Math.min(lowRest, restFeet[i].at.y); });
       moved.multiplyScalar(1 / legs.length); moved.y = lowNow - lowRest;

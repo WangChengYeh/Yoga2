@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- 照人給的訓練 PDF 做（人：「PDF 是有審查過的…照著他的做」）：新的「訓練重點課程」五個站姿動作——手臂旋轉、前臂外轉、向前馬步（後膝往地面彎，教練新學的）、手後背接觸、兩腿水平拉筋，停留照 PDF 每側 15–30 秒，每個都有參考來源和姿勢檢查；每個動作的要領都加上「有疼痛就馬上停。」課程包的弓步多了 `back`（後膝往地面彎）。
+
 ## v0.16.6（2026-12-12）
 
 - 每個動作都列出參考來源（人：「每一個動作…引用的來源…都需要把它列成 reference…根據這些 reference 去 check 我們的知識有沒有正確」）：課程包 JSON 多了 `references`（標題、網址、種類）和每個動作的 `references`、`checks`；內建動作在 `src/courses/references.js`。`checks` 照參考量教練在每個停留的姿勢（`src/pose-measure.js`），`tests/pose-references.test.js` 量到不合就失敗。人給的訓練 PDF 和現在課程的對照寫在 docs/PDF_COMPARE.md。

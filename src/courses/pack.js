@@ -45,7 +45,7 @@ function readPose(spec, named, what) {
   if (spec.lunge !== undefined) {
     const l = spec.lunge;
     if (!l || !['left', 'right'].includes(l.front)) fail(`${what} lunge：front 要是 left 或 right。`);
-    pose.lunge = { front: l.front, stride: angle(l.stride ?? 30, 0, 45, `${what} lunge.stride`), wide: l.wide ? 1 : 0 };
+    pose.lunge = { front: l.front, stride: angle(l.stride ?? 30, 0, 45, `${what} lunge.stride`), wide: l.wide ? 1 : 0, back: l.wide ? 0 : angle(l.back ?? 0, 0, 90, `${what} lunge.back`) };
   }
   return Object.freeze(pose);
 }
