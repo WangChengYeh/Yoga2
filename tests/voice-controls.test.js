@@ -46,6 +46,11 @@ test('toggles go to the asked state and say so; a second ask is a no-op', () => 
   h.page.elements['audio-retry'].hidden = true; assert.match(h.run('重試聲音'), /沒有出現/);
 });
 
+test('a lesson asked for while paused starts at once (issue 210: no 「繼續」 to press)', () => {
+  const h = harness({ time: 0, playing: false });
+  assert.match(h.run('左右側伸展'), /左右側伸展/); assert.equal(h.state.time, lessonStart(1)); assert.equal(h.state.playing, true);
+});
+
 test('course commands: speed, restart, lessons, courses, views, listening', () => {
   const h = harness({ time: 20, playing: true });
   h.run('慢四倍'); assert.equal(h.state.speed, .25);

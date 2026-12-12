@@ -64,6 +64,9 @@ function currentLayout(){return practiceLayout({aspect:camera.aspect,fov:camera.
 // How many lessons the course in use has, in words (兩個, 三個, …; a pack may have more than ten).
 const countWord = () => LESSONS.length === 2 ? '兩' : '一二三四五六七八九十'[LESSONS.length - 1] || String(LESSONS.length);
 const lessonButtons = [];
+// The coach leads on her own (issue 210: 「學員選完課程，就開始，不應該還被'繼續' 卡住」): a chosen
+// lesson or course starts at once.
+function startLesson(index) { dispatch({ type: 'seek', time: lessonStart(index) }); dispatch({ type: 'play' }); }
 // The course's title, lesson list and length; again when a level of 娛樂模式 swaps its lessons in.
 function renderCourse(){
 lessonButtons.length = 0; $('lesson-list').replaceChildren(); activeLesson = -1;
@@ -81,7 +84,7 @@ for (const [index, lesson] of LESSONS.entries()) {
   button.type = 'button'; button.disabled = true; button.dataset.lessonIndex=String(index);
   button.innerHTML = `<span class="lesson-number">${index + 1}</span><span class="lesson-item-name">${lesson.name}</span><span class="lesson-length">${formatTime(lesson.duration)}</span>`;
   button.setAttribute('aria-label', `選擇${lesson.name}`);
-  button.addEventListener('click', () => dispatch({ type: 'seek', time: lessonStart(index), pause: true }));
+  button.addEventListener('click', () => startLesson(index));
   button.disabled = !state.ready;
   $('lesson-list').appendChild(button); lessonButtons.push(button);
 }
@@ -104,7 +107,7 @@ function renderStageCourse(){
       button.addEventListener('click', () => {
         if (!here) { location.href = `?course=${encodeURIComponent(course.id)}&lesson=${index + 1}`; return; }
         if (!state.ready) return;
-        dispatch({ type: 'seek', time: lessonStart(index), pause: true }); showStageCourse(false);
+        startLesson(index); showStageCourse(false);
       });
       group.appendChild(button);
     });
@@ -237,7 +240,8 @@ async function init() {
   scenePhase='scene-setup';
   applyRenderQuality();
   playMode = setupPlayMode({ document, scene, coachStage, camera, controls, lights, lowPower: Boolean(state.powerSaving), onRuntime: (type, data) => runtimeLog.record(type, data),
-    onChange: on => { if (on && state.playing) dispatch({ type: 'pause' }); if (!on) setView('front'); levels?.playModeChanged(on); } });
+    // Back in the hall from the town (「回到瑜伽館，繼續練習」) the lesson goes on by itself.
+    onChange: on => { if (on && state.playing) dispatch({ type: 'pause' }); if (!on) setView('front'); const own = levels ? levels.playModeChanged(on) : true; if (!on && own) dispatch({ type: 'play' }); } });
   window.__yoga2Tools = playMode.api;
   // 娛樂模式的關卡: a level teaches its own lessons through the same course engine.
   levels = setupLevels({ document, scene, renderer, sound, voice: { pause: () => { const on = Boolean(voicePanel?.mediaStatus?.active); if (on) voicePanel.silence(); return on; }, resume: () => voicePanel?.enableListening() }, quality: () => (state.powerSaving ? 'low' : 'normal'), camera, controls, getCoach: () => (coachModel ? { model: coachModel, stage: coachStage, rest: coachRest } : null), playMode, getScores: () => posePanel?.latestScores, onRuntime: (type, data) => runtimeLog.record(type, data), say: text => voicePanel?.say(text),
@@ -245,6 +249,7 @@ async function init() {
       use: c => { dispatch({ type: 'pause' }); useCourse(c); renderCourse(); dispatch({ type: 'seek', time: 0, pause: true }); setView('front'); },
       leave: () => { dispatch({ type: 'pause' }); useCourse(null); renderCourse(); dispatch({ type: 'seek', time: 0, pause: true }); },
       start: () => dispatch({ type: 'restart' }),
+      resume: () => dispatch({ type: 'play' }),
       playing: () => state.playing,
       complete: () => state.time >= COURSE_DURATION && !state.playing,
     } });
@@ -292,7 +297,9 @@ async function init() {
     $('loading').hidden = true;
     for (const id of ['play', 'restart', 'seek', 'stage-play']) $(id).disabled = false;
     lessonButtons.forEach((button) => { button.disabled = false; });
-    { const n = Number(new URLSearchParams(location.search).get('lesson')); if (Number.isInteger(n) && n >= 1 && n <= LESSONS.length) dispatch({ type: 'seek', time: lessonStart(n - 1), pause: true }); }
+    // A course or lesson chosen on another page (its own address): it starts as soon as she is ready.
+    { const q = new URLSearchParams(location.search), n = Number(q.get('lesson'));
+      if (Number.isInteger(n) && n >= 1 && n <= LESSONS.length) startLesson(n - 1); else if (q.has('course')) dispatch({ type: 'play' }); }
     syncPlayback(); syncTime();
     console.info(`Yoga2: model ready in ${((performance.now() - started) / 1000).toFixed(2)}s`);
   } finally { clearTimeout(timeout); }

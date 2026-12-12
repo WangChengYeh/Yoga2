@@ -110,7 +110,8 @@ export function runControl(command, { document: doc, dispatch, getState, navigat
     const now = courseFrame(state.time), index = command.index ?? (now.complete && command.step < 0 ? LESSONS.length - 1 : now.index + command.step);
     if (index < 0) return '這已經是第一個動作。';
     if (index >= LESSONS.length) return '這是最後一個動作了。';
-    dispatch({ type: 'seek', time: lessonStart(index), pause: !state.playing });
+    // A lesson asked for by name starts at once (issue 210).
+    dispatch({ type: 'seek', time: lessonStart(index) }); dispatch({ type: 'play' });
     return `好，${LESSONS[index].name}。`;
   }
   if (command.op === 'course') {
