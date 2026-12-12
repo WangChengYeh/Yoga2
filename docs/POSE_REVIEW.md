@@ -9,23 +9,30 @@ npm run build && npm run test:pose-review        # 全部課程
 ONLY=y1-squat,side npm run test:pose-review     # 只拍幾課
 ```
 
-輸出在 `test-results/pose-sheet/all-<課程>.png`，角度在 `all-measures.json`。
+輸出在 `test-results/pose-sheet/all-<課程>.png`，角度在 `all-measures.json`。每一列也寫這個動作的參考檢查：綠色 ✓ 都通過，紅色 ✗ 寫出哪一條不合。
 
 參考資料：[references/exercise-analysis.pdf](references/exercise-analysis.pdf)（運動訓練重點整理，人提供），以及下表連到的網頁。網頁照片只拿來對照，不放進 repo。
 
 ## 量的是什麼
 
-| 欄位 | 意思 |
+`src/pose-measure.js` 的 `MEASURES`，動作的 checks 用這些名字：
+
+| measure | 意思 |
 |---|---|
-| 膝 | 膝蓋彎的角度（0 = 伸直），左/右 |
-| 髖 | 大腿和上身的夾角（180 = 站直） |
-| 軀前／軀側 | 髖到頸往前、往旁邊傾的角度 |
-| 臂 | 上臂和往下方向的夾角（90 = 平舉，180 = 正上方） |
-| 臂距 | 兩隻上臂之間的角度 |
-| 腳寬 | 兩腳踝的距離是兩肩關節距離的幾倍 |
-| 膝過趾 | 膝蓋比腳尖前面幾公分 |
-| 膝內 | 正面看膝蓋比腳踝靠內（左腳負、右腳正為靠內）幾公分 |
-| 骨盆／胸 | 骨盆、胸口轉向的角度 |
+| kneeBend／straightKnee | 彎得較多／較直的膝蓋彎幾度（0 是伸直） |
+| hipBend | 髖關節彎幾度（0 是站直） |
+| trunkForward／trunkSide | 上身往前（負的是後仰）／往旁邊傾幾度 |
+| armRaise／armRaiseLow | 較高／較低的手臂從垂下抬起幾度（90 平舉） |
+| elbowBend、armGap | 手肘彎幾度；兩隻上臂夾幾度 |
+| feetWidth | 兩腳踝距離是兩肩關節距離的幾倍 |
+| kneePastToe、kneeInside | 彎的膝蓋比腳尖前面幾公分；正面看比腳踝靠內幾公分 |
+| pelvisTurn、twist | 骨盆轉幾度；胸口比骨盆多轉幾度 |
+
+## 每個動作的參考和檢查
+
+每個動作都列出參考（`references`）和照參考量的檢查（`checks`）：內建的 6 個在 `src/courses/references.js`，課程包的 14 個在 JSON 裡（格式見 [course-packs/README.md](../course-packs/README.md)）。`tests/pose-references.test.js` 把教練擺到每個停留，量到的不在參考範圍內就失敗，並寫出哪一課、哪一句、出自哪個參考。把深蹲改回舊的樣子，這個測試會說：「深蹲 13 秒：『膝蓋順腳尖方向、不內夾』（運動訓練重點整理）要最多 4 公分，量到 kneeInside = 5」。
+
+量不到的（呼吸、肩胛、腳尖勾起、力量從哪裡來）只寫在參考和口令裡，靠人看。
 
 ## 結果
 

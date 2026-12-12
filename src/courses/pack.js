@@ -4,6 +4,7 @@
 // checked here, numbers are kept in safe ranges, and nothing in it runs as code.
 // The format is in src/courses/README.md (課程包).
 import { flowLesson, POSES, stand, arms } from './kit.js?v=0.16.5';
+import { MEASURES } from '../pose-measure.js?v=0.16.5';
 
 export const PACK_FORMAT = 'yoga2-course-pack/1';
 export const PACK_MAX_BYTES = 200 * 1024;
@@ -49,6 +50,41 @@ function readPose(spec, named, what) {
   return Object.freeze(pose);
 }
 
+// Sources (the person, 2026-12-12: 「每一個動作…引用的來源…都需要把它列成 reference」): the pack lists
+// them once, references: { key: { title, url, kind } }; a lesson names the ones it follows and may add
+// checks [{ measure, min, max, say, ref }] that the coach's pose is measured against.
+const KINDS = ['article', 'video', 'pdf', 'book', 'course', 'teacher'];
+function readReferences(list) {
+  if (list === undefined) return {};
+  if (!list || typeof list !== 'object' || Array.isArray(list) || Object.keys(list).length > 100) fail('references：要寫成 { key: { title, url, kind } }，最多 100 個。');
+  const out = {};
+  for (const [key, r] of Object.entries(list)) {
+    const what = `reference「${key}」`; id(key, what);
+    if (!r || typeof r !== 'object') fail(`${what}：要寫成 { title, url, kind }。`);
+    const url = text(r.url, 300, `${what} url`);
+    if (!/^https:\/\/[^\s]+$/.test(url)) fail(`${what}：url 要是 https:// 開頭的網址。`);
+    if (!KINDS.includes(r.kind)) fail(`${what}：kind 要是 ${KINDS.join('、')} 其中一個。`);
+    out[key] = Object.freeze({ key, title: text(r.title, 100, `${what} title`), url, kind: r.kind });
+  }
+  return out;
+}
+function readChecks(l, refs, where) {
+  const keys = l.references ?? [];
+  if (!Array.isArray(keys) || keys.length > 20) fail(`${where} references：要列出 0 到 20 個 reference 的 key。`);
+  const references = keys.map((k) => refs[k] || fail(`${where}：references 裡的「${k}」不在課程包的 references 裡。`));
+  const list = l.checks ?? [];
+  if (!Array.isArray(list) || list.length > 20) fail(`${where} checks：最多 20 個。`);
+  const checks = list.map((c, n) => {
+    const at = `${where} 第 ${n + 1} 個 check`;
+    if (!c || !Object.hasOwn(MEASURES, c.measure)) fail(`${at}：measure 要是 ${Object.keys(MEASURES).join('、')} 其中一個。`);
+    for (const k of ['min', 'max']) if (c[k] !== undefined && !Number.isFinite(c[k])) fail(`${at}：${k} 要是數字。`);
+    if (c.min === undefined && c.max === undefined) fail(`${at}：要有 min 或 max。`);
+    if (!keys.includes(c.ref)) fail(`${at}：ref 要是這個動作 references 裡的一個。`);
+    return { measure: c.measure, ...(c.min !== undefined && { min: c.min }), ...(c.max !== undefined && { max: c.max }), say: text(c.say, 60, `${at} say`), ref: c.ref };
+  });
+  return { references, checks };
+}
+
 // Checks a pack (text or parsed) and builds its lessons and courses. Ids become "<pack>-<id>".
 // taken: names and ids already used (built-in courses, other packs), so voice commands stay clear.
 export function readPack(input, { taken = { ids: new Set(), names: new Set() } } = {}) {
@@ -66,6 +102,7 @@ export function readPack(input, { taken = { ids: new Set(), names: new Set() } }
   const poses = pack.poses ?? {};
   if (typeof poses !== 'object' || Array.isArray(poses) || Object.keys(poses).length > 60) fail('poses：要寫成 { 名字: { … } }，最多 60 個。');
   for (const [name, spec] of Object.entries(poses)) { id(name, `姿勢「${name}」`); own[name] = readPose(spec, named, `姿勢「${name}」`); }
+  const refs = readReferences(pack.references);
   const lessons = pack.lessons.map((l, i) => {
     const where = `第 ${i + 1} 個動作`, lessonId = id(l?.id, where);
     if (!Array.isArray(l.steps) || !l.steps.length || l.steps.length > 60) fail(`${where}（${lessonId}）：steps 要有 1 到 60 步。`);
@@ -78,7 +115,8 @@ export function readPack(input, { taken = { ids: new Set(), names: new Set() } }
       return [s.state, s.seconds, pose.length === 1 ? pose[0] : pose, text(s.show, 120, `${at} show`), text(s.say ?? s.show, 20, `${at} say`)];
     });
     return flowLesson({ id: `${packId}-${lessonId}`, name: text(l.name, 20, `${where} name`), english: typeof l.english === 'string' ? l.english.slice(0, 60) : '',
-      description: text(l.description ?? l.name, 80, `${where} description`), tip: text(l.tip ?? l.description ?? l.name, 200, `${where} tip`), steps });
+      description: text(l.description ?? l.name, 80, `${where} description`), tip: text(l.tip ?? l.description ?? l.name, 200, `${where} tip`), steps,
+      ...readChecks(l, refs, `${where}（${lessonId}）`) });
   });
   const byId = new Map(lessons.map((l) => [l.id.slice(packId.length + 1), l.id]));
   if (byId.size !== lessons.length) fail('lessons：有兩個動作用了同一個 id。');

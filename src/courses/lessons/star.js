@@ -1,7 +1,9 @@
 import { lesson, rise, BASE, DOWN, symmetric } from '../kit.js?v=0.16.5';
+import { sourced } from '../references.js?v=0.16.5';
 
 export default lesson({
   id: 'star', name: '星星式', english: 'Star pose', duration: 20,
+  ...sourced('star'),
   description: '雙腳向兩側打開，雙臂斜上舉成 V 字，像一顆星星，停留後收回。',
   holds: [[5, 15, 'star-hold']],
   motion(t) {

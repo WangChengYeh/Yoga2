@@ -1,7 +1,9 @@
 import { lesson, rise, BASE, DOWN, UP } from '../kit.js?v=0.16.5';
+import { sourced } from '../references.js?v=0.16.5';
 
 export default lesson({
   id: 'alternate', name: '左右單手上舉', english: 'Alternating arm raise', duration: 26,
+  ...sourced('alternate'),
   description: '先舉起左手，停留後放下；再換右手。另一手輕鬆放在身側。',
   holds: [[4, 9, 'alternate-left'], [17, 22, 'alternate-right']],
   motion(t) {

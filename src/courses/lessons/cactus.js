@@ -1,7 +1,9 @@
 import { lesson, rise, BASE, DOWN, symmetric } from '../kit.js?v=0.16.5';
+import { sourced } from '../references.js?v=0.16.5';
 
 export default lesson({
   id: 'cactus', name: '仙人掌手臂', english: 'Cactus arms', duration: 18,
+  ...sourced('cactus'),
   description: '雙臂打開到肩膀高度，手肘彎成直角、前臂朝上，停留後放下。',
   holds: [[5, 13, 'cactus-hold']],
   // Upper arms to shoulder height while the elbows bend; forearms end pointing up.

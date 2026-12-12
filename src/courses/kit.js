@@ -13,7 +13,11 @@ export function lesson(fields) {
   for (const key of ['id', 'name', 'english', 'duration', 'description', 'holds', 'motion', 'cue', 'tip', 'guidance'])
     if (fields[key] === undefined) throw new Error(`Lesson ${fields.id || '?'} has no ${key}`);
   if (!fields.guidance.length || fields.guidance[0][0] !== 0) throw new Error(`Lesson ${fields.id}: the first spoken cue must be at 0 s`);
-  return Object.freeze({ ...fields, holds: Object.freeze(fields.holds.map(Object.freeze)),
+  // checkAt: when the coach is measured against the lesson's checks (src/pose-measure.js); by
+  // default the middle of every hold.
+  const checkAt = fields.checkAt ?? fields.holds.map(([start, end]) => (start + end) / 2);
+  return Object.freeze({ ...fields, checkAt: Object.freeze(checkAt), references: Object.freeze((fields.references || []).map(Object.freeze)),
+    checks: Object.freeze((fields.checks || []).map(Object.freeze)), holds: Object.freeze(fields.holds.map(Object.freeze)),
     guidance: Object.freeze(fields.guidance.map(([time, text]) => Object.freeze([time, text]))) });
 }
 
@@ -44,8 +48,10 @@ export function flowLesson({ steps, ...fields }) {
     return from;
   };
   const stepAt = (t) => timed.find((s) => t < s.end) || timed.at(-1);
+  // Checks are measured in the middle of each hold that is not plain standing.
+  const checkAt = timed.filter((s) => s.state === 'HOLD' && !s.targets.every((p) => p === stand)).map((s) => (s.start + s.end) / 2);
   return lesson({
-    ...fields, duration: at,
+    ...fields, duration: at, checkAt,
     holds: timed.flatMap((s, i) => s.state === 'HOLD' ? [[s.start, s.end, `${fields.id}-${i + 1}`]] : []),
     motion: poseAt,
     cue(t) { const s = stepAt(t); return { label: t >= at ? '回到站姿' : LABELS[s.state], cue: s.shown }; },
