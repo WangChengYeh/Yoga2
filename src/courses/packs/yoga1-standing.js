@@ -9,7 +9,8 @@ export default {
     "lessons": "動作。id、name（20 字內）、english、description、tip（要領）、steps。",
     "steps": "每一步：state 是 SETUP（準備）、MOVEMENT（進入動作）、HOLD（停留）、TRANSITION（回到站姿）其中一個；seconds 1–120；pose 是姿勢名字、{ … }、或 [先, 再] 兩個；show 畫面上的字（120 字內）；say 唸出來的短句（20 字內，不寫就唸 show，太長會被拒）。教練在這一步裡慢慢到那個姿勢。",
     "courses": "課程：id、name（不能和別的課程同名，語音要分得出來）、lessons 列出動作的 id，照順序做。",
-    "可以用的姿勢名字": "stand（站好）和這個檔 poses 裡的。"
+    "可以用的姿勢名字": "stand（站好）和這個檔 poses 裡的。",
+    "相機": "相機照著每一步的姿勢自動判斷，不用另外寫：手臂高度和手肘、側彎、雙腳打開，以及前彎（fold）、深蹲（knee）、轉身（twist）、弓步前膝（lunge）。只會提醒「還不夠」，不會叫人做得更深。"
   },
   "format": "yoga2-course-pack/1",
   "id": "y1",

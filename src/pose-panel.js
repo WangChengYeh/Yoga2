@@ -77,7 +77,7 @@ export function setupPosePanel({ scheduler=null,onHintChange=()=>{},createSessio
       }
       debugOverlay.update(data,now);
       const people=data.landmarks||[];
-      showScores(people.length===1?poseScores(people[0],data.context?.frame,video.videoWidth/video.videoHeight||1):{inFrame:0,match:null,parts:{}});
+      showScores(people.length===1?poseScores(people[0],data.context?.frame,video.videoWidth/video.videoHeight||1,data.worldLandmarks?.[0]):{inFrame:0,match:null,parts:{}});
       if (!isFreshResult(data, getKey(), now)) { resetEvaluation(); feedback('等待目前課程的新關節資料。'); return; }
       const started=performance.now();
       const stable=evaluator.update(data,data.context.frame,{now,playing:data.context.playing,aspect:video.videoWidth/video.videoHeight});

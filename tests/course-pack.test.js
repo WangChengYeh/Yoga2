@@ -75,3 +75,8 @@ test('numbers out of range are brought back into range, and nothing in a pack ru
   assert.equal(sneaky.name, '<img src=x onerror=alert(1)>', 'kept as text; the page shows it with textContent');
   assert.throws(() => readPack(one({ poses: { up: { arms: '90; alert(1)' } } })), /數字/);
 });
+
+test('course-packs/yoga1-standing.json (the file on GitHub) is the built-in pack, word for word', async () => {
+  const { readFileSync } = await import('node:fs');
+  assert.deepEqual(JSON.parse(readFileSync(new URL('../course-packs/yoga1-standing.json', import.meta.url), 'utf8')), template());
+});
