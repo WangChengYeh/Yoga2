@@ -18,7 +18,9 @@ test('lowered arms, bent elbows or leaning the wrong way lower the match number'
 test('half body (head and both shoulders) is 5; more of the body counts up to 9',()=>{
  const only=ids=>poseSample(8).landmarks[0].map((p,i)=>ids.includes(i)?p:{...p,visibility:.1});
  const s=poseScores(only([0,11,12]),courseFrame(8),.75);
- assert.equal(s.inFrame,5);assert.equal(s.match,null);
+ assert.equal(s.inFrame,5);assert.equal(s.match,9,'像教練 compares only what is seen: level shoulders like the coach');
+ const tilted=poseScores(only([0,11,12]).map((p,i)=>i===11?{...p,y:p.y-.12}:p),courseFrame(8),.75);assert.ok(tilted.match<9,'a tilted shoulder line is less like the coach');
+ const one=poseScores(only([0,11,12,13,15,23,24]),courseFrame(8),.75);assert.ok(one.match>=7,'one arm seen like the coach: high, the unseen arm is not counted');
  assert.equal(poseScores(only([0]),courseFrame(8)).inFrame,2);
  assert.equal(poseScores(only([0,11]),courseFrame(8)).inFrame,3);
  assert.equal(poseScores(only([11,12]),courseFrame(8)).inFrame,3);
@@ -26,7 +28,7 @@ test('half body (head and both shoulders) is 5; more of the body counts up to 9'
  assert.equal(poseScores(only([0,11,12,23,24,25,26]),courseFrame(8)).inFrame,7);
  assert.equal(poseScores(only([0,11,12,23,24,25,26,27,28]),courseFrame(8)).inFrame,8);
  assert.equal(digit(.5),5);
- assert.deepEqual(poseScores(null,courseFrame(8)),{inFrame:0,match:null,parts:{},missing:['全身'],worst:null});
+ assert.deepEqual(poseScores(null,courseFrame(8)),{inFrame:0,match:0,parts:{},missing:['全身'],worst:null});
 });
 test('half body with both arms in view (phone held close) still gets a match number',()=>{
  const half=(time,settings)=>poseSample(time,settings).landmarks[0].map((p,i)=>[0,11,12,13,14,15,16].includes(i)?p:{...p,visibility:.1});
