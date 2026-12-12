@@ -4,8 +4,9 @@
 // side, and a close look at the chest and armpits (from behind when bent forward).
 // tests/pose-stretch.test.js measures the same poses for tears.
 //   npm run build && npm run test:pose-sheet   (CHROMIUM_BIN to pick Chrome)
-// Writes test-results/pose-sheet/poses.png (one row per pose, read top to bottom) and twins.png
-// (each show's second person, a recoloured copy), and fails when the recolouring is wrong.
+// Writes test-results/pose-sheet/poses.png (Luna, one row per pose, read top to bottom) and
+// poses-beach.png, poses-nova.png, poses-foe.png (each show's second person, a recoloured copy, in
+// the same poses), and fails when the recolouring is wrong.
 import { createServer } from 'node:http';
 import { readFile, writeFile, mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { spawn, execFileSync } from 'node:child_process';
@@ -15,7 +16,7 @@ import assert from 'node:assert/strict';
 
 // Try a new second person's colours without touching the code (the person, 2026-12-12: 「一套script 不同的顏色上其他人」):
 //   npm run twin -- --top '#ff8800' --legs '#222222' [--hair '#f0d080'] [--skin 0.9,0.8,0.7]
-// draws only that person (standing and star, four sides) to test-results/pose-sheet/twin-try.png and runs
+// draws only that person in every lesson pose to test-results/pose-sheet/twin-try.png and runs
 // the same strict check. Good colours then go into TWINS in src/show-kit/twin.js.
 const arg = name => { const i = process.argv.indexOf('--' + name); return i > 0 ? process.argv[i + 1] : undefined; };
 const hex = (name, v) => { if (v === undefined) return undefined; assert.match(v, /^#?[0-9a-f]{6}$/i, `--${name} wants a colour like #ff8800`); return parseInt(v.replace('#', ''), 16); };
@@ -48,26 +49,31 @@ renderer.setPixelRatio(1); renderer.setSize(W, H);
 const model = await loadCoachModel('./models/luna-v2.glb'); coachStage.add(model);
 const pose = prepareStandingCoach(model);
 const TRY = ${JSON.stringify(TRY)};
-const list = TRY ? [] : poseFrames(ALL_LESSONS);
+const list = poseFrames(ALL_LESSONS);
 const views = [['正面', [0, .05, 1], 1], ['左前 45°', [.7, .05, .7], 1], ['側面', [1, .05, 0], 1], ['胸口、腋下', [0, .02, 1], 2.6]];
-const sheet = document.createElement('canvas'); sheet.width = W * views.length; sheet.height = Math.max(1, (H + 34) * list.length);
-const g = sheet.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, sheet.width, sheet.height);
-list.forEach((f, row) => {
-  pose(f.time, f.id); model.updateMatrixWorld(true);
-  const chest = new THREE.Vector3(); model.getObjectByName('Spine2')?.getWorldPosition(chest);
-  const box = new THREE.Box3().setFromObject(model, true), c = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3());
-  const top = row * (H + 34); g.fillStyle = '#123'; g.font = '20px sans-serif'; g.fillText(f.name + '　' + f.id + '　' + f.time + ' 秒', 8, top + 24);
-  // Bent forward, a close look at the chest shows only hair: look from behind instead.
-  const upright = new THREE.Vector3(0, 1, 0).applyQuaternion(model.getObjectByName('Spine2').getWorldQuaternion(new THREE.Quaternion())).y > .6;
-  const shown = upright ? views : [...views.slice(0, 3), ['背面', [0, .05, -1], 1]];
-  shown.forEach(([label, d, zoom], col) => {
-    const focus = zoom > 1 ? new THREE.Vector3(0, chest.y, 0) : c;
-    const dist = Math.max(size.x, size.y) * 1.9 / zoom, dir = new THREE.Vector3(...d).normalize();
-    camera.aspect = W / H; camera.near = .02; camera.updateProjectionMatrix();
-    camera.position.copy(focus).addScaledVector(dir, dist); camera.lookAt(focus); renderer.render(scene, camera);
-    g.drawImage(renderer.domElement, col * W, top + 34); g.fillStyle = '#555'; g.font = '15px sans-serif'; g.fillText(label, col * W + 8, top + 34 + H - 10);
+// One sheet per person: every lesson pose, a row each.
+function drawSheet(who, pose, label) {
+  const sheet = document.createElement('canvas'); sheet.width = W * views.length; sheet.height = (H + 34) * list.length;
+  const g = sheet.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, sheet.width, sheet.height);
+  list.forEach((f, row) => {
+    pose(f.time, f.id); who.updateMatrixWorld(true);
+    const chest = new THREE.Vector3(); who.getObjectByName('Spine2')?.getWorldPosition(chest);
+    const box = new THREE.Box3().setFromObject(who, true), c = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3());
+    const top = row * (H + 34); g.fillStyle = '#123'; g.font = '20px sans-serif'; g.fillText((label ? label + '　' : '') + f.name + '　' + f.id + '　' + f.time + ' 秒', 8, top + 24);
+    // Bent forward, a close look at the chest shows only hair: look from behind instead.
+    const upright = new THREE.Vector3(0, 1, 0).applyQuaternion(who.getObjectByName('Spine2').getWorldQuaternion(new THREE.Quaternion())).y > .6;
+    const shown = upright ? views : [...views.slice(0, 3), ['背面', [0, .05, -1], 1]];
+    shown.forEach(([vl, d, zoom], col) => {
+      const focus = zoom > 1 ? new THREE.Vector3(0, chest.y, 0) : c;
+      const dist = Math.max(size.x, size.y) * 1.9 / zoom, dir = new THREE.Vector3(...d).normalize();
+      camera.aspect = W / H; camera.near = .02; camera.updateProjectionMatrix();
+      camera.position.copy(focus).addScaledVector(dir, dist); camera.lookAt(focus); renderer.render(scene, camera);
+      g.drawImage(renderer.domElement, col * W, top + 34); g.fillStyle = '#555'; g.font = '15px sans-serif'; g.fillText(vl, col * W + 8, top + 34 + H - 10);
+    });
   });
-});
+  return sheet.toDataURL('image/png');
+}
+const sheets = TRY ? [] : [{ file: 'poses.png', png: drawSheet(model, pose, '') }];
 // The second person of a show (a recoloured copy): check every texel of the texture the way the
 // shader paints it, against what the texel plainly is: grey/black cloth (low saturation) on the
 // top or the shorts, warm saturated skin, dark saturated hair on the head.
@@ -107,34 +113,17 @@ for (let i = 0; i < S * S; i++) {
   if (m & 4 && !near(x, y, 1 | 32)) { n.legsGrey++; if (m & 16) n.legsGreyPainted++; }
   if (m & 8 && !near(x, y, 2)) { n.face++; if (m & 16) n.faceHair++; }
 }
-// Each second person in a standing pose and arms out, as she is in her show.
+// Each second person of a show in every lesson pose too (the person, 2026-12-12: 「每個人的姿勢圖都給出來」).
 coachStage.remove(model);
-const twinFrames = [['y1-mountain', 11], ['star', 10]];
-const people = TRY ? [['試色 ' + Object.entries(TRY).map(([k, v]) => k + ' ' + (Array.isArray(v) ? v.join(',') : '#' + v.toString(16).padStart(6, '0'))).join('、'), 'try']] : [['沙灘隊友', 'beach'], ['NOVA', 'nova'], ['摔角對手', 'foe']];
+const people = TRY ? [['試色 ' + Object.entries(TRY).map(([k, v]) => k + ' ' + (Array.isArray(v) ? v.join(',') : '#' + v.toString(16).padStart(6, '0'))).join('、'), 'try', 'twin-try.png']]
+  : [['沙灘隊友', 'beach', 'poses-beach.png'], ['NOVA', 'nova', 'poses-nova.png'], ['摔角對手', 'foe', 'poses-foe.png']];
 if (TRY) TWINS.try = TRY;
-const twinViews = [['正面', [0, .05, 1], 1], ['背面', [0, .05, -1], 1], ['側面', [1, .05, 0], 1], ['胸口、腋下', [0, .02, 1], 2.6]];
-const extra = document.createElement('canvas'); extra.width = sheet.width; extra.height = (H + 34) * people.length * twinFrames.length;
-const e = extra.getContext('2d'); e.fillStyle = '#fff'; e.fillRect(0, 0, extra.width, extra.height);
-let row = 0;
-for (const [label, key] of people) {
+for (const [label, key, file] of people) {
   const twin = cloneSkinned(model); dressTwin(THREE, twin, TWINS[key]); coachStage.add(twin);
-  const tpose = prepareStandingCoach(twin);
-  for (const [id, time] of twinFrames) {
-    tpose(time, id); twin.updateMatrixWorld(true);
-    const chest = new THREE.Vector3(); twin.getObjectByName('Spine2')?.getWorldPosition(chest);
-    const box = new THREE.Box3().setFromObject(twin, true), c = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3());
-    const top = row * (H + 34); e.fillStyle = '#123'; e.font = '20px sans-serif'; e.fillText(label + '　' + ALL_LESSONS[id].name + '　' + id, 8, top + 24);
-    twinViews.forEach(([vl, dv, zoom], col) => {
-      const focus = zoom > 1 ? new THREE.Vector3(0, chest.y, 0) : c, dist = Math.max(size.x, size.y) * 1.9 / zoom, dir = new THREE.Vector3(...dv).normalize();
-      camera.aspect = W / H; camera.near = .02; camera.updateProjectionMatrix();
-      camera.position.copy(focus).addScaledVector(dir, dist); camera.lookAt(focus); renderer.render(scene, camera);
-      e.drawImage(renderer.domElement, col * W, top + 34); e.fillStyle = '#555'; e.font = '15px sans-serif'; e.fillText(vl, col * W + 8, top + 34 + H - 10);
-    });
-    row++;
-  }
+  sheets.push({ file, png: drawSheet(twin, prepareStandingCoach(twin), label) });
   coachStage.remove(twin);
 }
-window.result = { poses: list.length, png: sheet.toDataURL('image/png'), twins: extra.toDataURL('image/png'), check: n };
+window.result = { poses: list.length, sheets, check: n };
 </script>`;
 
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.glb': 'model/gltf-binary', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.hdr': 'application/octet-stream' };
@@ -166,9 +155,8 @@ try {
 assert.deepEqual(errors, [], 'the page threw');
 assert.ok(result, 'the pose sheet was not drawn');
 await mkdir(out, { recursive: true });
-if (!TRY) await writeFile(join(out, 'poses.png'), Buffer.from(result.png.split(',')[1], 'base64'));
-await writeFile(join(out, TRY ? 'twin-try.png' : 'twins.png'), Buffer.from(result.twins.split(',')[1], 'base64'));
-console.log(TRY ? `try ${JSON.stringify(TRY)}: ${join(out, 'twin-try.png')}` : `pose sheet — ${result.poses} poses: ${join(out, 'poses.png')}; second people: ${join(out, 'twins.png')}`);
+for (const { file, png } of result.sheets) await writeFile(join(out, file), Buffer.from(png.split(',')[1], 'base64'));
+console.log(`pose sheets — ${result.poses} poses each: ${result.sheets.map(s => join(out, s.file)).join(', ')}`);
 // The second person's clothes, strictly (the person, 2026-12-12: 第二人的衣服換色要嚴格驗證).
 const k = result.check, share = (a, b) => (b ? a / b : 0), pct = x => (100 * x).toFixed(3) + '%';
 const checks = [
