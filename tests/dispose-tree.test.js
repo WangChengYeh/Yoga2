@@ -26,3 +26,25 @@ test('every venue frees with disposeTree, none frees only m.map', () => {
     assert.ok(!/m\.map\?\.dispose/.test(s), `${f} does not free only m.map`);
   }
 });
+
+// 看房 on a phone (2026-12-12): its sun's shadow map and its grass and trees' per-copy positions
+// stayed on the graphics card after the level.
+test('disposeTree frees shadow maps and repeated objects', () => {
+  const events = [];
+  const root = new THREE.Group(), sun = new THREE.DirectionalLight();
+  sun.shadow.map = new THREE.WebGLRenderTarget(4, 4); sun.shadow.map.addEventListener('dispose', () => events.push('shadow'));
+  const grass = new THREE.InstancedMesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial(), 3);
+  grass.addEventListener('dispose', () => events.push('copies'));
+  root.add(sun, grass);
+  disposeTree(root);
+  assert.deepEqual(events.sort(), ['copies', 'shadow']);
+});
+
+// A venue's sky light (PMREM) is a render target: freeing only its .texture frees nothing in three.js.
+test('venues free their sky light by its render target', () => {
+  for (const f of ['house.js', 'gym.js', 'street.js']) {
+    const src = readFileSync(new URL(`../src/venues/${f}`, import.meta.url), 'utf8');
+    assert.match(src, /ENV\.target\??\.dispose\(\)/, f);
+    assert.doesNotMatch(src, /ENV\.texture\??\.dispose/, f);
+  }
+});

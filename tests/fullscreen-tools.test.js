@@ -15,11 +15,11 @@ test('fullscreen: 退出全螢幕 heads the ⋯ menu, the controls sit in groups
  const h=harness();h.nodes.bones.value='user-settings';h.tools.setActive(true);
  const groups=h.panel.childNodes.filter(n=>n.className==='menu-group');
  assert.equal(h.panel.childNodes[0],h.nodes['fullscreen-toggle']);
- assert.deepEqual(groups.map(g=>g.childNodes[0].textContent),['教練與畫面','課程','相機','語音與 AI','效能','回報問題']);
+ assert.deepEqual(groups.map(g=>g.childNodes[0].textContent),['教練與畫面','課程','相機','語音與 AI','效能','螢幕照與回報']);
  assert.ok(groups.every(g=>g.open===false));
  const inGroup=id=>groups.find(g=>g.childNodes[1].childNodes.includes(h.nodes[id]))?.childNodes[0].textContent;
  assert.deepEqual(['views','bones','coach-card','pack-card','media-startup','camera-options','guidance-control','local-ai-options','quality','performance-options','task-performance','report-problem','report-local-controls'].map(inGroup),
-  ['教練與畫面','教練與畫面','教練與畫面','課程','相機','相機','語音與 AI','語音與 AI','效能','效能','效能','回報問題','回報問題']);
+  ['教練與畫面','教練與畫面','教練與畫面','課程','相機','相機','語音與 AI','語音與 AI','效能','效能','效能','螢幕照與回報','螢幕照與回報']);
  for(const id of ['report-download','report-logs'])assert.equal(h.nodes[id].parentNode,h.nodes['report-local-controls']);
  assert.equal(h.nodes['camera-toggle'].parentNode,h.actions);assert.equal(h.menu.open,false);assert.equal(h.nodes.bones.value,'user-settings');
  h.nodes.bones.value='changed-while-fullscreen';h.tools.setActive(false);assert.equal(h.nodes['guidance-control'].parentNode,h.voiceOptions);assert.equal(h.nodes['local-ai-options'].parentNode,h.voiceOptions);assert.equal(h.nodes.bones.parentNode,h.studio);assert.equal(h.nodes['coach-card'].parentNode.id,'practice-column');assert.equal(h.nodes.bones.value,'changed-while-fullscreen');assert.deepEqual(h.actions.childNodes.filter(n=>n.id!=='marker').map(n=>n.id),['fullscreen-toggle','camera-toggle','report-local-controls','report-problem','quality','practice-settings']);

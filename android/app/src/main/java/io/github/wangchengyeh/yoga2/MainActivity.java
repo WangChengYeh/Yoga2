@@ -87,6 +87,8 @@ public class MainActivity extends Activity {
         NativeLLM.Companion.setSkipSystem(getIntent().getBooleanExtra("noSystemAI", false));
         llm = new NativeLLM(this, webView);
         webView.addJavascriptInterface(llm, "Yoga2LLMNative");
+        // Files the page saves (debug pack, course pack) go to the phone's 下載 folder.
+        webView.addJavascriptInterface(new FileBridge(this), "Yoga2FileNative");
         String flags = "window.__yoga2AIControl=true;window.__yoga2App='android';";
         if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
             WebViewCompat.addDocumentStartJavaScript(webView, flags + asset("speech-shim.js") + asset("tts-shim.js") + asset("llm-shim.js"), Collections.singleton(ORIGIN));

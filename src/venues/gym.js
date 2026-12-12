@@ -21,7 +21,7 @@ export default {
       sky: 0x3a3d41, fog: null,
       environment: h.ENV,
       update() {},
-      dispose() { group.traverse(o => { o.renderTarget?.dispose?.(); if (o !== group) o.dispose?.(); }); disposeTree(group); sun.shadow.map?.dispose(); h.ENV.texture?.dispose?.(); },
+      dispose() { group.traverse(o => { o.renderTarget?.dispose?.(); if (o !== group) o.dispose?.(); }); disposeTree(group); sun.shadow.map?.dispose(); h.ENV.target?.dispose(); }, // the target, not its .texture: three.js frees nothing for a render target's texture alone, so each visit left a 768×1024 sky map on the card (2026-12-12)
     };
   },
 };

@@ -10,7 +10,7 @@ function fakePage() {
   const make = (id, extra = {}) => ({ id, disabled: false, hidden: false, checked: false, attrs: { 'aria-pressed': 'false' },
     getAttribute(name) { return this.attrs[name]; }, click() { clicks.push(id); if ('aria-pressed' in this.attrs) this.attrs['aria-pressed'] = String(this.attrs['aria-pressed'] !== 'true'); },
     dispatchEvent(event) { changes.push([id, event.type, this.checked]); }, ...extra });
-  const elements = Object.fromEntries(['camera-toggle', 'fullscreen-toggle', 'quality', 'coach-skeleton-toggle', 'guidance-toggle', 'voice-output', 'auto-frame', 'camera-debug', 'reset-view', 'audio-retry', 'local-ai-retry', 'app-version', 'voice-stop'].map(id => [id, make(id)]));
+  const elements = Object.fromEntries(['camera-toggle', 'fullscreen-toggle', 'quality', 'coach-skeleton-toggle', 'guidance-toggle', 'voice-output', 'auto-frame', 'camera-debug', 'screen-shot', 'reset-view', 'audio-retry', 'local-ai-retry', 'app-version', 'voice-stop'].map(id => [id, make(id)]));
   const viewButtons = Object.fromEntries(['front', 'side', 'back'].map(v => [v, make(`view-${v}`)]));
   return { clicks, changes, elements, document: { getElementById: id => elements[id] || null, querySelector: selector => viewButtons[selector.match(/data-view="(\w+)"/)?.[1]] || null } };
 }
@@ -97,3 +97,11 @@ test('the apps can turn on AI control', () => {
   assert.ok(aiControlMode({ __yoga2AIControl: true }) && aiControlMode({ location: { search: '?voice=ai' } }) && !aiControlMode({}));
 });
 
+test('截圖 by voice presses 螢幕照 (the person, 2026-12-12: 「可以語音擷取一張螢幕照」)', () => {
+  for (const text of ['截圖', '幫我截圖', '拍一張螢幕照', '擷取螢幕', '螢幕截圖', '教練截個圖']) {
+    const h = harness();
+    assert.equal(h.run(text), '好，擷取一張螢幕照。', text);
+    assert.deepEqual(h.page.clicks, ['screen-shot'], text);
+  }
+  for (const text of ['截圖要怎麼存', '我昨天截圖了']) assert.equal(classifyControl(text), null, text);
+});

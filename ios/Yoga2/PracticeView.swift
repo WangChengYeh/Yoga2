@@ -40,6 +40,8 @@ struct PracticeView: UIViewRepresentable {
         // The AI runs natively (LiteRT-LM on the GPU) behind window.__yoga2NativeLLM.
         controller.addUserScript(WKUserScript(source: NativeLLM.pageScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         controller.add(context.coordinator.llm, name: NativeLLM.handlerName)
+        // Files the page saves (debug pack, course pack): WebKit in an app cannot download them.
+        controller.add(context.coordinator.files, name: SaveFileBridge.handlerName)
 
         let webView = WKWebView(frame: .zero, configuration: configuration)
         webView.uiDelegate = context.coordinator
@@ -49,6 +51,7 @@ struct PracticeView: UIViewRepresentable {
         if #available(iOS 16.4, *) { webView.isInspectable = true }
         context.coordinator.speech.webView = webView
         context.coordinator.llm.webView = webView
+        context.coordinator.files.webView = webView
         Coordinator.configureAudio()
         let coordinator = context.coordinator
         if let web = packedWeb {
@@ -67,6 +70,7 @@ struct PracticeView: UIViewRepresentable {
     final class Coordinator: NSObject, WKUIDelegate, WKNavigationDelegate {
         let speech = SpeechBridge()
         let llm = NativeLLM(folder: localModelFolder)
+        let files = SaveFileBridge()
         var server: LocalServer?
 
         func open(_ webView: WKWebView) {
@@ -126,5 +130,36 @@ struct PracticeView: UIViewRepresentable {
         }
 
         func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { webView.reload() }
+    }
+}
+
+/// A file the page saves (src/save-file.js: the debug pack ZIP, a course pack): WebKit in an app has
+/// no downloads (the person, 2026-12-12: 「ZIP 無法下載」), so the page sends it here and the share
+/// sheet opens: 儲存到「檔案」, AirDrop, mail…
+final class SaveFileBridge: NSObject, WKScriptMessageHandler {
+    static let handlerName = "yoga2SaveFile"
+    weak var webView: WKWebView?
+
+    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard let body = message.body as? [String: Any], let name = body["name"] as? String,
+              let text = body["data"] as? String, let data = Data(base64Encoded: text) else { return }
+        let safe = name.replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: ":", with: "_")
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("save", isDirectory: true)
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let file = folder.appendingPathComponent(safe.isEmpty ? "yoga2-file" : safe)
+        guard (try? data.write(to: file, options: .atomic)) != nil else { return }
+        DispatchQueue.main.async { [weak self] in self?.share(file) }
+    }
+
+    private func share(_ file: URL) {
+        guard let webView, var top = webView.window?.rootViewController else { return }
+        while let next = top.presentedViewController { top = next }
+        let sheet = UIActivityViewController(activityItems: [file], applicationActivities: nil)
+        if let popover = sheet.popoverPresentationController {   // iPad: point at the middle of the page
+            popover.sourceView = webView
+            popover.sourceRect = CGRect(x: webView.bounds.midX, y: webView.bounds.midY, width: 1, height: 1)
+            popover.permittedArrowDirections = []
+        }
+        top.present(sheet, animated: true)
     }
 }

@@ -1,21 +1,22 @@
 # 多平台架構：網頁與四個 App 的語音、AI、3D
 
-更新日期：2026-12-11。這份文件說明現在怎麼做、哪裡不一致、建議怎麼收斂。細節在 [APPS.md](APPS.md)、[VOICE.md](VOICE.md)。
+更新日期：2026-12-12。這份文件說明現在怎麼做、哪裡不一致、建議怎麼收斂。細節在 [APPS.md](APPS.md)、[VOICE.md](VOICE.md)。
 
 ## 一句話
 
-**一份網頁做所有畫面和邏輯，每個平台只補「網頁做不到或做不好」的三樣東西：聽、說、想。** 3D 和相機姿勢全部留在網頁裡。
+**一份網頁做所有畫面和邏輯，每個平台只補「網頁做不到或做不好」的四樣東西：聽、說、想、存檔。** 3D、相機姿勢、小鎮和關卡全部留在網頁裡。
 
 ```
 ┌──────────────────────── 網頁（src/，一份程式）────────────────────────┐
-│ 課程、教練 3D（three.js + luna-v1.glb）、相機姿勢（MediaPipe）、      │
-│ 語音流程（voice-session.js）、指令（voice-intents / AI_COMMANDS）、   │
-│ AI 的選擇順序（llm-choice.js）、提示、評分、回報                      │
-└───────┬───────────────────┬───────────────────┬──────────────────────┘
-        │ 聽                 │ 說                 │ 想
-        │ webkitSpeech-      │ speechSynthesis    │ window.__yoga2NativeLLM
-        │ Recognition        │                    │ (probe / load / generate / cancel)
-┌───────┴───────────────────┴───────────────────┴──────────────────────┐
+│ 課程（課程包，文字檔）、教練 3D（three.js + luna-v1.glb）、           │
+│ 相機姿勢（MediaPipe，2D 點 + 3D 關節）、小鎮與關卡（表演、場地）、    │
+│ 語音流程（voice-session.js）、指令（voice-intents / voice-controls / │
+│ AI_COMMANDS）、AI 的選擇順序（llm-choice.js）、提示、評分、回報、截圖 │
+└──────┬──────────────┬──────────────┬──────────────────┬──────────────┘
+       │ 聽            │ 說            │ 想                │ 存檔
+       │ webkitSpeech- │ speech-       │ window.           │ save-file.js →
+       │ Recognition   │ Synthesis     │ __yoga2NativeLLM  │ App 的存檔橋
+┌──────┴──────────────┴──────────────┴──────────────────┴──────────────┐
 │ 殼：Mac（WKWebView）、iPhone（WKWebView）、Android（WebView）、        │
 │ Windows（WebView2）、或瀏覽器本身                                      │
 └───────────────────────────────────────────────────────────────────────┘
@@ -25,18 +26,22 @@
 
 ## 現況：每個平台的每一樣是誰做的
 
-| | 聽（語音轉文字） | 說（教練的聲音） | 想（AI） | 3D 教練 | 相機姿勢 |
+| | 聽（語音轉文字） | 說（教練的聲音） | 想（AI） | 存檔（除錯包、螢幕照、課程包） | 3D、相機姿勢 |
 |---|---|---|---|---|---|
-| 瀏覽器 | 瀏覽器的 `webkitSpeechRecognition` | 瀏覽器的 `speechSynthesis` | Gemma 4，LiteRT-LM.js，WebGPU（要 `shader-f16`） | 網頁 | 網頁 |
-| Mac | `SFSpeechRecognizer`（`mac/Yoga2/SpeechBridge.swift`） | WebKit 的 `speechSynthesis` | Apple 內建 AI → Gemma 4（GPU → CPU），`NativeLLM.swift` | 網頁 | 網頁 |
-| iPhone | `SFSpeechRecognizer`（`ios/Yoga2/SpeechBridge.swift`） | App 播放：`tts-shim.js` → `AVSpeechSynthesizer` → 和麥克風同一個 `AVAudioEngine`（回音消除） | 同 Mac（共用 `NativeLLM.swift`、`SystemLLM.swift`） | 網頁 | 網頁 |
-| Android | 有 Google 辨識：`SpeechRecognizer`；沒有（中國版）：App 內建 sherpa-onnx（`LocalSpeech.java`） | `tts-shim.js` → Android `TextToSpeech`（WebView 沒有 `speechSynthesis`） | Gemini Nano → Gemma 4（NPU → GPU → CPU），`NativeLLM.kt` | 網頁 | 網頁 |
-| Windows | `Windows.Media.SpeechRecognition`（`SpeechBridge.cs`） | WebView2 的 `speechSynthesis` | Gemma 4（GPU → CPU），`NativeLLM.cs`（LiteRT-LM C 函式庫） | 網頁 | 網頁 |
+| 瀏覽器 | 瀏覽器的 `webkitSpeechRecognition` | 瀏覽器的 `speechSynthesis` | Gemma 4，LiteRT-LM.js，WebGPU（要 `shader-f16`） | 連結下載 | 網頁 |
+| Mac | `SFSpeechRecognizer`（`mac/Yoga2/SpeechBridge.swift`） | WebKit 的 `speechSynthesis` | Apple 內建 AI → Gemma 4（GPU → CPU），`NativeLLM.swift` | `WKDownload` → 「下載」資料夾（`main.swift`） | 網頁 |
+| iPhone | `SFSpeechRecognizer`（`ios/Yoga2/SpeechBridge.swift`） | App 播放：`tts-shim.js` → `AVSpeechSynthesizer` → 和麥克風同一個 `AVAudioEngine`（回音消除） | 同 Mac（共用 `NativeLLM.swift`、`SystemLLM.swift`） | 分享選單（`SaveFileBridge`，`PracticeView.swift`） | 網頁 |
+| Android | 有 Google 辨識：`SpeechRecognizer`；沒有（中國版）：App 內建 sherpa-onnx（`LocalSpeech.java`） | `tts-shim.js` → Android `TextToSpeech`（WebView 沒有 `speechSynthesis`） | Gemini Nano → Gemma 4（NPU → GPU → CPU），`NativeLLM.kt` | 手機的「下載」（`FileBridge.java`，MediaStore） | 網頁 |
+| Windows | `Windows.Media.SpeechRecognition`（`SpeechBridge.cs`） | WebView2 的 `speechSynthesis` | Gemma 4（GPU → CPU），`NativeLLM.cs`（LiteRT-LM C 函式庫） | WebView2 自己的下載 | 網頁 |
+
+網頁從哪裡來：瀏覽器用 GitHub Pages；App 裡的網頁跟著 App 一起裝，離線也能開，由 App 自己供應：iPhone、Mac 是 App 內的小伺服器（`LocalServer`，`http://127.0.0.1:<port>/`），Android 是 `WebViewAssetLoader`（`https://appassets.androidplatform.net`），Windows 是 WebView2 的虛擬主機（`https://app.yoga2.local`）。小鎮和關卡的場地、表演檔案很大，進關卡前才下載（[PLAY_LEVELS.md](PLAY_LEVELS.md)）。
 
 共用的部分：
 
 - **3D**：three.js 0.180、`WebGLRenderer`、一個 `luna-v1.glb`（2 MB）。五個平台完全一樣，沒有原生 3D。
-- **相機姿勢**：MediaPipe `pose_landmarker_lite`（6 MB），在網頁裡跑。
+- **相機姿勢**：MediaPipe `pose_landmarker_lite`（6 MB），在網頁裡跑。前彎、深蹲、轉身、弓步用它的 3D 關節（`worldLandmarks`）量角度（[POSE_EVALUATION.md](POSE_EVALUATION.md)）。
+- **課程**：瑜伽館的課程是課程包（`yoga2-course-pack/1`，JSON 文字檔），內建的在 `src/courses/packs/`，上傳的存在本機，五個平台一樣（[src/courses/README.md](../src/courses/README.md)）。
+- **小鎮與關卡**：地圖、場地、表演都是 three.js，在網頁裡（[PLAY_LEVELS.md](PLAY_LEVELS.md)）。手機用小一號的圖。
 - **AI 的選擇順序**：只寫在 `src/llm-choice.js`（內建 AI → NPU → GPU → CPU，已下載的先於要下載的），模型清單在 `src/llm-models.json`。殼只回答「我有什麼」（probe）和照清單試。
 - **內建的直接用，要下載才問**（人，2026-12-10：「如果内建的就直接使用，如果要额外下载才要问」）：系統自己的 AI（Apple Intelligence、Gemini Nano 已就緒）直接用，不跳問題；只有要另外下載的（Gemma 4 約 2.6 GB、Gemini Nano 還要下載）才問人。Apple 的模型還在準備時等它，不改問 Gemma。新加的 AI 來源也照這條。
 - **AI 引擎**：四個 App 都是 Google 的 LiteRT-LM（Kotlin、Swift、C），同一個 `.litertlm` 檔；網頁用 LiteRT-LM.js。
@@ -49,15 +54,16 @@
 | AI | 原生 | WebView 的 WebGPU 不可靠：Pixel 4 沒有 `shader-f16`，一句指令要 25–38 秒；原生可以用 NPU／GPU（OnePlus：CPU 11.3 秒 → GPU 1.8 秒），也才用得到系統內建 AI |
 | 聽 | 原生 | WKWebView、Android WebView、WebView2 都沒有可用的 `webkitSpeechRecognition` |
 | 說 | 看平台 | Android WebView 沒有 `speechSynthesis`，一定要原生；iPhone 為了回音消除改成原生；Mac、Windows 還在用 WebView 的 |
+| 存檔 | 原生 | iPhone、Android 的 WebView 不能下載檔案（人，2026-12-12：「ZIP 無法下載」）；網頁一律呼叫 `src/save-file.js`，有 App 的存檔橋就交給 App |
 
 ## 不一致的地方（現在的問題）
 
 1. **「說」有三種做法**：WebView 自己說（Mac、Windows、瀏覽器）、Android `TextToSpeech`、iPhone `AVAudioEngine`。同一句話在各平台的開始／結束事件時間不同，回音行為也不同。
-2. **回音消除各做各的**：iPhone 靠同一個音訊引擎；Android 靠通話麥克風，實測還要「通話狀態」才乾淨（[VOICE.md](VOICE.md)）；Mac、Windows、瀏覽器只有文字過濾。
+2. **回音消除各做各的**：iPhone 靠同一個音訊引擎；Android 聆聽時進「通話狀態」（`CallAudio.java`，[VOICE.md](VOICE.md)）；Mac、Windows、瀏覽器只有文字過濾。
 3. **「聽」的橋有四份**（Swift ×2、Java、C#），事件順序靠各自模仿瀏覽器；Mac 和 iPhone 的 `SpeechBridge.swift` 是兩個檔，不像 `NativeLLM.swift` 共用。
-4. **shim 放的地方不同**：Android 是獨立的 `.js` 檔（`assets/*.js`），Apple 把 JS 寫在 Swift 字串裡，iPhone 的說話又借用 Android 的 `tts-shim.js`。
+4. **shim 放的地方不同**：Android 是獨立的 `.js` 檔（`assets/*.js`），Apple 把 JS 寫在 Swift 字串裡，iPhone 的說話又借用 Android 的 `tts-shim.js`。存檔橋沒有 shim：網頁直接看 `webkit.messageHandlers.yoga2SaveFile`（iPhone）或 `Yoga2FileNative`（Android）在不在。
 5. **辨識品質差很多**：系統辨識（Apple、Google、Windows）準；App 內建的 sherpa-onnx 小模型把「慢一點」聽成「萬一點」，靠 AI 補回來。
-6. **自測四份**（`SelfTest.swift` ×2、`android-self-test.mjs`、`SelfTest.cs`），檢查項目不完全一樣。
+6. **自測四份**（`SelfTest.swift` ×2、`android-self-test.mjs`、`SelfTest.cs`），檢查項目不完全一樣。發布測試（`scripts/release-test.mjs`）已經可以在 Android App 裡跑（`scripts/android-release-test.sh`，USB 或 Wi-Fi），iPhone、Mac、Windows 還不行。
 
 ## 建議
 
@@ -111,9 +117,9 @@
 ## 建議的順序
 
 1. 網頁端的回音保險（第 3 點最後一列）：一處改、五個平台生效，最快解決誤觸。
-2. Android 通話狀態（已量過有效）。
+2. ~~Android 通話狀態~~：已做（`CallAudio.java`）。
 3. shim 和合約測試收成一份（第 1 點），順便合併 Apple 的 `SpeechBridge.swift`、Mac 的說話改走 App（第 2 點）。
-4. 自測收成一份（第 7 點）。
+4. 自測收成一份（第 7 點）：發布測試已經能在 Android App 裡跑，下一步讓 iPhone、Mac、Windows 也用同一份。
 5. 內建模型升級、Windows／Chrome 內建 AI（第 4、5 點）。
 
 ## 不建議的

@@ -29,7 +29,7 @@ export default {
       sky: null, fog: null,
       environment: h.ENV,
       update({ t = null, idle = 0 } = {}) { if (t != null) light(t); else { if (h.sky.uniforms.k.value || h.roof.position.y) light(0); h.water.uniforms.t.value = idle % 60; } },
-      dispose() { disposeTree(group); h.ENV.texture?.dispose?.(); },
+      dispose() { disposeTree(group); h.ENV.target?.dispose(); }, // the target, not its .texture: three.js frees nothing for a render target's texture alone, so each visit left a 768×1024 sky map on the card (2026-12-12)
     };
   },
 };
