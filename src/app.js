@@ -2,6 +2,7 @@ import { createPracticeScene, loadCoachModel, prepareCoachMeshes } from './pract
 import { loadSavedCoach, setupCoachPanel } from './coach-glb.js?v=0.16.14';
 import { createAvatarEnvelope, createAutoFraming, observeStageInsets } from './auto-framing.js?v=0.16.14';
 import { cameraZoom } from './camera-settings.js?v=0.16.14';
+import { setupCameraGestures } from './camera-gestures.js?v=0.16.14';
 import { setupHintDisplay } from './hint-display.js?v=0.16.14';
 import { trackWebGLCompletion } from './gpu-completion.js?v=0.16.14';
 import { TaskPerformance } from './task-performance.js?v=0.16.14';
@@ -51,6 +52,7 @@ let voicePanel,defaultMedia;
 let coachStage,coachEnvelope,autoFraming,autoInsets;
 let coachSkeleton,coachSkeletonSource;
 let lights, playMode, levels, coachRest, coachModel, lastPlay = 0, turn = 0;
+let cameraGestures=null;
 let renderer, gpuBytes, camera, scene, controls, pose, lastFrame = 0, lastRender = 0,sceneTask=null,scenePhase='scheduler',sceneErrorInfo=null;
 const performancePreference=performancePreferences();
 const adaptive=new DualWorkload({onChange:d=>{runtimeLog.record('workload',{phase:'factor-change',code:`cpu-${d.cpuFactor}-gpu-${d.gpuFactor}`});posePanel?.updatePolicy();applyRenderQuality();updatePerformanceStatus();}});
@@ -305,7 +307,8 @@ async function init() {
     scenePhase='shader-compile';
     renderer.compile(scene, camera);
     autoInsets?.dispose();autoInsets=observeStageInsets({document,viewport:$('viewport')});
-    autoFraming=createAutoFraming({fill:.97,getZoom:cameraZoom,camera,controls,getPoints:()=>coachEnvelope?.update().points||[],getSize:()=>autoInsets.size,getInsets:()=>autoInsets.value});
+    cameraGestures?.dispose();cameraGestures=setupCameraGestures(renderer.domElement,{enabled:()=>Boolean($('auto-frame')?.checked&&!playMode?.active()),onReset:()=>{setView('front');autoFraming?.reset();}});
+    autoFraming=createAutoFraming({fill:.97,getZoom:()=>cameraZoom()*(cameraGestures?.zoom||1),camera,controls,getPoints:()=>coachEnvelope?.update().points||[],getSize:()=>autoInsets.size,getInsets:()=>autoInsets.value});
     scenePhase='ready';runtimeLog.record('scene-ready');
     state.ready = true;
     $('loading').hidden = true;
