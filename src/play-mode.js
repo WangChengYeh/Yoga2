@@ -7,6 +7,7 @@ import { COACH_TOOLS, LEVEL_TOOLS, checkTool, describeTool } from './coach-tools
 import { createPlayCoach } from './play-motion.js?v=0.16.6';
 import { createCheerMusic, CHEERS } from './cheer-music.js?v=0.16.6';
 import { createPlayWorld } from './play-world.js?v=0.16.6';
+import { STREET, CLOSE_TURNS, closeShot, shotForSteps, onShot } from './camera-director.js?v=0.16.6';
 
 const SKY = 0xcfe3ee;
 export const PLAY_TOOL = Object.freeze({ name: 'set_play_mode', description: '打開或關閉娛樂模式；只有打開時教練才會離開瑜伽墊走動。', inputSchema: { type: 'object', properties: { on: { type: 'boolean' } }, required: ['on'] } });
@@ -34,6 +35,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, l
   const MAP_FAR = 400; let savedFar = null;
   // The camera tool: closer / farther along the line to the coach, or to her front / side / back.
   function moveCamera(action) {
+    if (action === 'overview') return overviewHook?.();
     const offset = camera.position.clone().sub(controls.target);
     let distance = offset.length();
     if (action === 'closer' || action === 'farther') distance = Math.max(CAMERA.min, Math.min(CAMERA.max, action === 'closer' ? distance * CAMERA.step : distance / CAMERA.step));
@@ -50,6 +52,60 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, l
     camera.position.copy(controls.target).add(offset.setLength(distance)); controls.update();
   }
 
+  // The camera is the program's unless the person moves it (issue 206, camera-director.js): each
+  // command picks a shot (street: following her on the map; close: she performs) and the camera
+  // glides there; every frame it checks the camera is still on that shot and glides back if not
+  // (a door left half-turned, a level left). A pinch or drag, or a camera command, is the person's:
+  // then the camera stays where they put it until the next command or the next place.
+  const GLIDE_MS = 700;
+  let manual = false, want = null, glide = null, hold = () => false, overviewHook = null;
+  const feet = () => { const s = coach.state; return [s.x, 0, s.z]; };
+  function offsets() {
+    const [x, y, z] = feet();
+    return { pos: [camera.position.x - x, camera.position.y - y, camera.position.z - z], target: [controls.target.x - x, controls.target.y - y, controls.target.z - z] };
+  }
+  function put(o) {
+    const [x, y, z] = feet();
+    controls.target.set(x + o.target[0], y + o.target[1], z + o.target[2]);
+    camera.position.set(x + o.pos[0], y + o.pos[1], z + o.pos[2]);
+    const d = camera.position.distanceTo(controls.target);
+    if (controls.maxDistance < d) controls.maxDistance = d + 1;
+    camera.lookAt(controls.target); controls.update();
+  }
+  // The close shot with nothing of the town between the camera and her (the first clear one of
+  // CLOSE_TURNS); in a level the town is hidden and the venue is built around her spot.
+  const ray = new THREE.Raycaster(), from = new THREE.Vector3(), to = new THREE.Vector3();
+  function clearClose() {
+    const h = coach.state.heading, [x, , z] = feet();
+    if (!world.visible) return closeShot(h, camera.fov);
+    for (const turn of CLOSE_TURNS) {
+      const shot = closeShot(h + turn, camera.fov);
+      from.set(x, 1.2, z); to.set(x + shot.pos[0], shot.pos[1], z + shot.pos[2]);
+      const length = from.distanceTo(to); ray.set(from, to.sub(from).normalize()); ray.far = length + .4;
+      if (!ray.intersectObject(world, true).length) return shot;
+    }
+    return closeShot(h, camera.fov);
+  }
+  // kind: 'street' | 'close' | 'keep'; now: jump there (a new place) instead of gliding.
+  function aim(kind, { now = false } = {}) {
+    if (!active) return false;
+    manual = false;
+    if (kind === 'keep' || !kind) return true;
+    want = kind === 'street' ? { pos: [...STREET.pos], target: [...STREET.target] } : clearClose();
+    want.kind = kind;
+    glide = now ? null : { from: offsets(), start: performance.now() };
+    if (now) put(want);
+    return true;
+  }
+  function direct() {
+    if (!active || manual || !want || hold()) return;
+    if (!glide) { if (onShot(offsets(), want)) return; glide = { from: offsets(), start: performance.now() }; }
+    const k = Math.min(1, (performance.now() - glide.start) / GLIDE_MS), e = k * k * (3 - 2 * k), mix = (a, b) => a.map((v, i) => v + (b[i] - v) * e);
+    put({ pos: mix(glide.from.pos, want.pos), target: mix(glide.from.target, want.target) });
+    if (k >= 1) glide = null;
+  }
+  controls.addEventListener?.('start', () => { if (active) { manual = true; glide = null; } });
+
   // Leaving play mode by hand (button, voice) may be a walk instead (play-levels.js: she walks to
   // the 瑜伽館's door first); the walk's reply, or null to switch at once.
   let leave = null;
@@ -59,6 +115,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, l
     if (on === active) return on ? '已經在外面的小鎮了，可以叫我走路、轉身、跳或跳舞。' : '';
     active = on;
     coach.reset(); cheerFollows(null);
+    manual = false; want = null; glide = null;
     // The stage goes back to the mat first, so the mat keeps its place when it is attached back.
     coachStage.position.set(0, 0, 0); coachStage.rotation.y = 0; coachStage.updateMatrixWorld(true);
     if (mat) (on ? scene : coachStage).attach(mat); // the mat stays where it is while the coach walks
@@ -88,7 +145,9 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, l
     const level = steps?.find(step => LEVEL_TOOLS.includes(step.name));
     if (level) return levelTool ? levelTool(level) : null;
     if (!active || !steps?.length) return null;
-    for (const step of steps) if (step.name === 'camera') moveCamera(step.arguments.action);
+    for (const step of steps) if (step.name === 'camera') { manual = true; glide = null; moveCamera(step.arguments.action); }
+    const shot = shotForSteps(steps);
+    if (shot) aim(shot);
     coach.run(steps.filter(step => step.name !== 'camera'));
     return `好，${steps.map(describeTool).join('，再')}。`;
   }
@@ -104,6 +163,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, l
     const moved = now.clone().sub(last);
     if (moved.lengthSq() > 0) { camera.position.add(moved); controls.target.add(moved); last.copy(now); }
     if (lights?.key && keyBase) { lights.key.position.copy(keyBase).add(now); lights.key.target.position.copy(now); }
+    direct();
     return motion;
   }
 
@@ -120,13 +180,16 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, l
       if (!step) return { ok: false, error: `看不懂的工具或參數：${name}` };
       return { ok: true, text: run([step]), arguments: step.arguments };
     },
-    get state() { return { active, ...coach.state, cheer: cheer.playing, cameraDistance: camera.position.distanceTo(controls.target) }; },
+    get state() { return { active, ...coach.state, cheer: cheer.playing, cameraDistance: camera.position.distanceTo(controls.target), shot: manual ? 'person' : want?.kind || null, view: { camera: camera.position.toArray().map(v => +v.toFixed(2)), target: controls.target.toArray().map(v => +v.toFixed(2)) } }; },
   };
   // The open map shown or hidden while playing; shown again, its sky comes back too.
   const setWorld = shown => { worldShown = Boolean(shown); world.visible = active && worldShown; if (active && worldShown) scene.background = new THREE.Color(SKY); };
   // Walks her along the points (the town's roads) at once, instead of what she was doing.
-  const go = points => { if (active) coach.go(points); return active; };
+  const go = points => { if (active) { coach.go(points); aim('street'); } return active; };
   // Stands her at x, z at once (the camera is set by whoever calls this).
   const place = (x, z, heading = 0) => { if (!active) return false; coach.place(x, z, heading); coachStage.position.set(x, 0, z); coachStage.rotation.y = heading; last.set(x, 0, z); return true; };
-  return { setMode, run, go, place, update, setWorld, world, setLevelTool: fn => { levelTool = fn; }, setLeave: fn => { leave = fn; }, active: () => active, api, get state() { return api.state; } };
+  return { setMode, run, go, place, update, setWorld, world, setLevelTool: fn => { levelTool = fn; }, setLeave: fn => { leave = fn; }, active: () => active,
+    // The camera (issue 206): aim at a shot; hold the director while something else moves the camera
+    // (a door opening); the bird's-eye view (「俯瞰街景」) is the map's; directing: the program has it.
+    aim, setHold: fn => { hold = fn; }, setOverview: fn => { overviewHook = fn; }, directing: () => Boolean(active && !manual && want), api, get state() { return api.state; } };
 }

@@ -1,0 +1,42 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { STREET, BODY, CLOSE_FILL, closeShot, shotForSteps, onShot, showDistance, SHOW_MIN_SPAN, SHOW_MAX_SPAN, SHOW_MIN_DISTANCE } from '../src/camera-director.js';
+
+const step = (name, args = {}) => ({ name, arguments: args });
+
+test('each command picks a shot; camera commands are the person\'s (issue 206)', () => {
+  assert.equal(shotForSteps([step('walk', { direction: 'north', distance_cm: 100 })]), 'street');
+  assert.equal(shotForSteps([step('back_to_mat')]), 'street');
+  for (const name of ['dance', 'jump', 'turn', 'face']) assert.equal(shotForSteps([step(name)]), 'close');
+  assert.equal(shotForSteps([step('turn'), step('walk')]), 'street');
+  assert.equal(shotForSteps([step('camera', { action: 'closer' })]), null);
+  assert.equal(shotForSteps([step('camera', { action: 'overview' }), step('dance')]), null);
+  assert.equal(shotForSteps([step('stop')]), 'keep');
+});
+
+test('the close shot: in front of her, her whole body about 3/4 of the screen', () => {
+  const fov = 35, shot = closeShot(0, fov);
+  assert.ok(shot.pos[2] > 0 && Math.abs(shot.pos[0]) < 1e-9, 'heading 0 faces +z, the camera in front');
+  const shown = 2 * shot.distance * Math.tan((fov * Math.PI) / 360);
+  assert.ok(Math.abs(BODY / shown - CLOSE_FILL) < 1e-9);
+  assert.ok(shot.distance > 2.5 && shot.distance < 5, `${shot.distance} m`);
+  const side = closeShot(Math.PI / 2, fov);
+  assert.ok(side.pos[0] > 0 && Math.abs(side.pos[2]) < 1e-9, 'turned a quarter, the camera follows her front');
+});
+
+test('the street shot is the map view the person chose, and on-shot allows a little drift', () => {
+  assert.deepEqual([...STREET.pos], [0, 27, 7]); assert.deepEqual([...STREET.target], [0, 0, -8]);
+  assert.ok(onShot({ pos: [0.1, 27, 7], target: [0, 0, -8] }, STREET));
+  assert.ok(!onShot({ pos: [5, 3.2, 1], target: [0, 1.3, 0] }, STREET), 'a door view left behind is off the shot');
+});
+
+test('a show: the camera comes no farther than where she stands half the screen high; close-ups stay', () => {
+  const fov = 35, far = BODY / (SHOW_MIN_SPAN * Math.tan((fov * Math.PI) / 360));
+  assert.ok(Math.abs(showDistance(12, fov) - far) < 1e-9);
+  assert.ok(far > 5 && far < 6, `${far} m`);
+  assert.equal(showDistance(far - .5, fov), null, 'close enough already');
+  assert.equal(showDistance(1.5, fov), null, 'a close-up on her face is the show\'s own');
+  assert.ok(showDistance(30, 90) >= SHOW_MIN_DISTANCE);
+  assert.ok(SHOW_MAX_SPAN > SHOW_MIN_SPAN && SHOW_MAX_SPAN < 2);
+  assert.equal(showDistance(0, fov), null); assert.equal(showDistance(5, 0), null);
+});
