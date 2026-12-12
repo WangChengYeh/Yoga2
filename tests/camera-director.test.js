@@ -40,3 +40,21 @@ test('a show: the camera comes no farther than where she stands half the screen 
   assert.ok(SHOW_MAX_SPAN > SHOW_MIN_SPAN && SHOW_MAX_SPAN < 2);
   assert.equal(showDistance(0, fov), null); assert.equal(showDistance(5, 0), null);
 });
+
+test('相機遠近 (issue 222): the shots move with the person\'s zoom', async () => {
+  const { zoomShot, FACE_Y } = await import('../src/camera-director.js');
+  const fov = 35, one = closeShot(0, fov), far = closeShot(0, fov, 2), near = closeShot(0, fov, .25);
+  assert.ok(Math.abs(far.distance - 2 * one.distance) < 1e-9);
+  assert.ok(Math.abs(Math.hypot(...far.pos.map((v, i) => v - far.target[i])) - 2 * Math.hypot(...one.pos.map((v, i) => v - one.target[i]))) < 1e-9, '2x: twice as far on the same line');
+  assert.ok(Math.abs(near.target[1] - FACE_Y) < 1e-9, '0.25x looks at her face');
+  assert.ok(near.distance < 1.2, '0.25x comes closer than the town camera\'s usual nearest');
+  const same = zoomShot([1, 2, 3], [0, 1, 0], 1, 1.6);
+  assert.deepEqual(same, { pos: [1, 2, 3], target: [0, 1, 0] });
+  const street = zoomShot(STREET.pos, STREET.target, 4);
+  assert.deepEqual(street.target, [...STREET.target], 'farther: the point it looks at stays');
+  // A show's limit moves with the zoom, so 2x is not pulled back in every frame.
+  const limit = showDistance(100, fov);
+  assert.equal(showDistance(2 * limit, fov, 2), null);
+  assert.ok(Math.abs(showDistance(100, fov, 2) - 2 * limit) < 1e-9);
+  assert.ok(Math.abs(showDistance(100, fov, .5) - limit / 2) < 1e-9);
+});

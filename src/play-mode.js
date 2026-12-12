@@ -7,7 +7,8 @@ import { COACH_TOOLS, LEVEL_TOOLS, checkTool, describeTool } from './coach-tools
 import { createPlayCoach } from './play-motion.js?v=0.16.10';
 import { createCheerMusic, CHEERS } from './cheer-music.js?v=0.16.10';
 import { createPlayWorld } from './play-world.js?v=0.16.10';
-import { STREET, CLOSE_TURNS, closeShot, shotForSteps, onShot } from './camera-director.js?v=0.16.10';
+import { STREET, CLOSE_TURNS, closeShot, zoomShot, shotForSteps, onShot } from './camera-director.js?v=0.16.10';
+import { cameraZoom } from './camera-settings.js?v=0.16.10';
 
 const SKY = 0xcfe3ee;
 export const PLAY_TOOL = Object.freeze({ name: 'set_play_mode', description: '打開或關閉娛樂模式；只有打開時教練才會離開瑜伽墊走動。', inputSchema: { type: 'object', properties: { on: { type: 'boolean' } }, required: ['on'] } });
@@ -70,6 +71,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, l
     camera.position.set(x + o.pos[0], y + o.pos[1], z + o.pos[2]);
     const d = camera.position.distanceTo(controls.target);
     if (controls.maxDistance < d) controls.maxDistance = d + 1;
+    if (controls.minDistance > d) controls.minDistance = Math.max(.05, d - .1); // 0.25x comes closer than CAMERA.min
     camera.lookAt(controls.target); controls.update();
   }
   // The close shot with nothing of the town between the camera and her (the first clear one of
@@ -77,21 +79,21 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, l
   const ray = new THREE.Raycaster(), from = new THREE.Vector3(), to = new THREE.Vector3();
   function clearClose() {
     const h = coach.state.heading, [x, , z] = feet();
-    if (!world.visible) return closeShot(h, camera.fov);
+    if (!world.visible) return closeShot(h, camera.fov, cameraZoom());
     for (const turn of CLOSE_TURNS) {
-      const shot = closeShot(h + turn, camera.fov);
+      const shot = closeShot(h + turn, camera.fov, cameraZoom());
       from.set(x, 1.2, z); to.set(x + shot.pos[0], shot.pos[1], z + shot.pos[2]);
       const length = from.distanceTo(to); ray.set(from, to.sub(from).normalize()); ray.far = length + .4;
       if (!ray.intersectObject(world, true).length) return shot;
     }
-    return closeShot(h, camera.fov);
+    return closeShot(h, camera.fov, cameraZoom());
   }
   // kind: 'street' | 'close' | 'keep'; now: jump there (a new place) instead of gliding.
   function aim(kind, { now = false } = {}) {
     if (!active) return false;
     manual = false;
     if (kind === 'keep' || !kind) return true;
-    want = kind === 'street' ? { pos: [...STREET.pos], target: [...STREET.target] } : clearClose();
+    want = kind === 'street' ? zoomShot(STREET.pos, STREET.target, Math.max(1, cameraZoom())) /* the street view looks up the avenue past her: only farther, never closer (0.5x put it on a roof) */ : clearClose();
     want.kind = kind;
     glide = now ? null : { from: offsets(), start: performance.now() };
     if (now) put(want);
@@ -193,5 +195,8 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, l
   return { setMode, run, go, place, update, setWorld, world, setLevelTool: fn => { levelTool = fn; }, setLeave: fn => { leave = fn; }, active: () => active,
     // The camera (issue 206): aim at a shot; hold the director while something else moves the camera
     // (a door opening); the bird's-eye view (「俯瞰街景」) is the map's; directing: the program has it.
+    // 相機遠近 changed (issue 222): the program's shot again at the new distance; a view the person
+    // set by hand stays theirs.
+    rezoom: () => { if (active && !manual && want?.kind) aim(want.kind); },
     aim, setHold: fn => { hold = fn; }, setOverview: fn => { overviewHook = fn; }, directing: () => Boolean(active && !manual && want), api, get state() { return api.state; } };
 }

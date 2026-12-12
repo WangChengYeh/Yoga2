@@ -42,3 +42,8 @@ test('asymmetric toolbar/playback insets use available height and keep pixels in
  const h=harness({fill:.97}),width=1536,height=710,top=86,bottom=138;h.setSize({width,height});h.setInsets({left:0,right:0,top,bottom});h.setPoints(body(2.7,1.85));h.fit.update(0);
  const projected=body(2.7,1.85).map(p=>p.project(h.camera)),ys=projected.map(p=>(1-p.y)*height/2);assert.ok(Math.min(...ys)>top&&Math.max(...ys)<height-bottom);assert.ok(Math.max(...ys)-Math.min(...ys)>(height-top-bottom)*.83);assert.equal(h.camera.view.offsetY,(bottom-top)/2);
 });
+test('相機遠近 (issue 222): 2x stands twice as far; 0.25x comes close and looks at the top of her',()=>{
+ let zoom=1;const h=harness({getZoom:()=>zoom});h.setPoints(body(.6,1.74));h.fit.update(0);const one=h.fit.diagnostics.distance,centerY=h.controls.target.y;
+ zoom=2;const h2=harness({getZoom:()=>zoom});h2.setPoints(body(.6,1.74));h2.fit.update(0);assert.ok(Math.abs(h2.fit.diagnostics.distance-2*one)<1e-6);
+ zoom=.25;const h3=harness({getZoom:()=>zoom});h3.setPoints(body(.6,1.74));h3.fit.update(0);assert.ok(Math.abs(h3.fit.diagnostics.distance-one/4)<1e-6);assert.ok(h3.controls.target.y>centerY+.5,'looks up at her face');
+});
