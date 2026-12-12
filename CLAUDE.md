@@ -2,7 +2,21 @@
 
 Yoga2 是一位 3D 瑜伽教練（Luna）：網頁版放在 GitHub Pages，另有 Android、Mac、Windows、iPhone 四個 App。所有 App 都把同一個網頁（`dist/`）包在裡面。先讀 [README](README.md)，再讀 [docs/README.md](docs/README.md) 的文件索引；各平台誰負責什麼見 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)。
 
-## 人從哪裡交代事情（人 2026-12-13）
+## 目標
+
+手機打開網頁就能跟 Luna 練瑜伽，不用安裝。
+
+- 她示範的姿勢漂亮、正確。
+- 相機看得懂人的姿勢，提示及時。
+- 用說的就能操作，AI 在手機本機跑。
+- 出問題時，一個除錯包就能找到原因、修好。
+- 人的需求（Claude 對話的指令、人的 issue）要快速反應（人 2026-12-13）：
+  - 收到就先回一句「收到、要做什麼」，再動手。
+  - 能修的當天修好，發網頁版。
+  - 修不了或卡住，馬上說卡在哪裡、需要人做什麼，不要等。
+
+怎麼算完成：在 iPhone 上實際用過、確認可以，不是只有測試通過。還沒在手機上確認的，回報時要說。
+
 
 人會從兩個地方交代事情：直接對 Claude 下的指令（Claude 對話），以及 GitHub issue。
 
