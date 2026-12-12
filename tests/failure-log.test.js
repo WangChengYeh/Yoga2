@@ -59,7 +59,7 @@ test('a download that breaks off says how many bytes arrived',async()=>{
  const entry={url:'https://x.test/m.bin',bytes:10,label:'m'},notes=[];
  const caches={open:async()=>({match:async()=>undefined,delete:async()=>{},put:async(_,response)=>{await response.arrayBuffer();}})};
  let pulls=0;const body=new ReadableStream({pull(c){if(pulls++===0)c.enqueue(new Uint8Array(6));else c.error(new TypeError('Load failed'));}});
- await assert.rejects(cachedModel(entry,{caches,allowDownload:true,note:n=>notes.push(n),fetch:async()=>new Response(body)}),/Load failed \(6 of 10 bytes received\)/);
+ await assert.rejects(cachedModel(entry,{caches,allowDownload:true,retries:0,note:n=>notes.push(n),fetch:async()=>new Response(body)}),/Load failed \(6 of 10 bytes received\)/);
  assert.deepEqual(notes.at(-1),{cache:'download-failed',wanted:10,received:6,status:200,error:'TypeError: Load failed'});
 });
 
