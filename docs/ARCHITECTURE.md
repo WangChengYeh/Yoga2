@@ -38,6 +38,7 @@
 - **3D**：three.js 0.180、`WebGLRenderer`、一個 `luna-v1.glb`（2 MB）。五個平台完全一樣，沒有原生 3D。
 - **相機姿勢**：MediaPipe `pose_landmarker_lite`（6 MB），在網頁裡跑。
 - **AI 的選擇順序**：只寫在 `src/llm-choice.js`（內建 AI → NPU → GPU → CPU，已下載的先於要下載的），模型清單在 `src/llm-models.json`。殼只回答「我有什麼」（probe）和照清單試。
+- **內建的直接用，要下載才問**（人，2026-12-10：「如果内建的就直接使用，如果要额外下载才要问」）：系統自己的 AI（Apple Intelligence、Gemini Nano 已就緒）直接用，不跳問題；只有要另外下載的（Gemma 4 約 2.6 GB、Gemini Nano 還要下載）才問人。Apple 的模型還在準備時等它，不改問 Gemma。新加的 AI 來源也照這條。
 - **AI 引擎**：四個 App 都是 Google 的 LiteRT-LM（Kotlin、Swift、C），同一個 `.litertlm` 檔；網頁用 LiteRT-LM.js。
 
 ## 為什麼這樣分
