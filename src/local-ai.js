@@ -105,6 +105,8 @@ export class LocalCoachAI {
         if(data.type==='model-store'){this.diagnostics.modelStore={...data,type:undefined};globalThis.yoga2ModelDownloading=data.cache==='downloading';}
         if(data.type==='resource-error')this.diagnostics.failedResource=data.resource;
         if(data.type==='progress'&&data.detail)this.diagnostics.lastProgress=data.detail;
+        // A 2 GB download takes longer than the load's 3 minutes: the limit counts from the last progress (issue 213).
+        if(data.type==='progress'&&this.phase==='loading'&&this.timer){this.clearTimer(this.timer);this.timer=this.setTimer(()=>{if(current())this.fail('LOAD_TIMEOUT',new Error('No load progress for 180000 ms'));},180000);}
         if(data.type==='progress'&&this.phase==='loading')this.emit('loading',`正在下載／載入本機 AI：${Math.round(Math.max(0,Math.min(1,Number(data.progress)||0))*100)}%`);
         if(data.type==='ready'||data.type==='error')globalThis.yoga2ModelDownloading=false;
         if(data.type==='ready'){this.loadRelease?.();this.loadRelease=null;this.loadAbort=null;this.diagnostics.context={selected:this.contextWindow,loading:null,active:this.diagnostics.model?.contextWindow||null,status:'ready'};this.record('ready');this.clearPending();this.emit('ready',`AI 對話已開啟 · 本機 ${this.modelLabel()}`);this.memoryEvent('model-load-after');}

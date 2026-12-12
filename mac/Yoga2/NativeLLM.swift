@@ -78,7 +78,8 @@ final class NativeLLM: NSObject, WKScriptMessageHandler {
 
     // ---- device facts for llm-choice.js ----
     private func probe() -> [String: Any] {
-        let present = ((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []).filter { $0.hasSuffix(".litertlm") }.sorted()
+        // A model part-way down counts as here: its space is already taken (issue 213).
+        let present = Array(Set(((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []).map { $0.hasSuffix(".part") ? String($0.dropLast(5)) : $0 }.filter { $0.hasSuffix(".litertlm") })).sorted()
         let free = (try? folder.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]).volumeAvailableCapacityForImportantUsage).flatMap { $0 } ?? 0
         var facts: [String: Any] = [
             "soc": "", "platform": "apple", "backends": ["gpu", "cpu"],

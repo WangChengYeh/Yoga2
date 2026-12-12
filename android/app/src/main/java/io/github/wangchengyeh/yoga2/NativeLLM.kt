@@ -2,6 +2,8 @@ package io.github.wangchengyeh.yoga2
 
 import android.app.ActivityManager
 import android.app.AlertDialog
+import android.app.DownloadManager
+import android.net.Uri
 import android.content.Context
 import android.os.Build
 import android.os.Handler
@@ -41,8 +43,6 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.io.FileOutputStream
-import java.net.HttpURLConnection
-import java.net.URL
 import java.security.MessageDigest
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
@@ -125,7 +125,13 @@ class NativeLLM(private val activity: MainActivity, private val webView: WebView
   // ---- device facts for llm-choice.js ----
   private fun probe(): JSONObject {
     val mem = ActivityManager.MemoryInfo().also { (activity.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).getMemoryInfo(it) }
-    val present = JSONArray().apply { folder.listFiles()?.filter { it.isFile && it.name.endsWith(".litertlm") }?.sortedBy { it.name }?.forEach { put(it.name) } }
+    // A model still coming down (or down but not yet checked) counts as here: its space is already
+    // taken, so the free-space rule would otherwise rule it out when the app is opened again (issue 213).
+    val present = JSONArray().apply {
+      (folder.listFiles()?.filter { it.isFile }?.map { it.name.removeSuffix(".part") }.orEmpty()
+        + prefs.all.keys.filter { it.startsWith("download.") }.map { it.removePrefix("download.") })
+        .filter { it.endsWith(".litertlm") }.distinct().sorted().forEach { put(it) }
+    }
     val failed = JSONArray().apply { failedSet().forEach { put(it) } }
     val remembered = prefs.getString(REMEMBERED, null)?.split('|')?.takeIf { it.size == 3 && it[2] == version.toString() }
       ?.let { JSONObject().put("file", it[0]).put("backend", it[1]) }
@@ -237,36 +243,45 @@ class NativeLLM(private val activity: MainActivity, private val webView: WebView
     }
   }
 
+  // The model comes down through the phone's own download service (DownloadManager), so it goes on
+  // while the app is in the background or closed (issue 213: 「即使app/web 被丟到背景，download 2G
+  // LLM 不應該被中斷？至少app 要可以」); the phone shows its progress in the notifications. Asked
+  // once: a download already started (the app was closed meanwhile) is waited for, not asked again.
   private fun download(id: Int, c: JSONObject, file: File): Download {
     val url = c.optString("url").takeIf { it.startsWith("https://") } ?: return Download.FAILED
-    val bytes = c.optLong("bytes"); val sha = c.optString("sha256")
-    when (askDownload(c.optString("label"), bytes)) {
-      Choice.NO -> return Download.DECLINED
-      Choice.LOCAL -> return fromPhone(id, c, file)
-      Choice.DOWNLOAD -> {}
-    }
+    val bytes = c.optLong("bytes"); val sha = c.optString("sha256"); val label = c.optString("label")
     val part = File(folder, file.name + ".part")
-    return try {
-      var tries = 0
-      while (part.length() < bytes && tries++ < 5) {
-        val conn = URL(url).openConnection() as HttpURLConnection
-        conn.connectTimeout = 20000; conn.readTimeout = 60000; conn.instanceFollowRedirects = true
-        if (part.length() > 0) conn.setRequestProperty("Range", "bytes=${part.length()}-")
-        val resumed = conn.responseCode == 206
-        if (conn.responseCode != 200 && !resumed) throw IllegalStateException("HTTP ${conn.responseCode}")
-        conn.inputStream.use { input ->
-          FileOutputStream(part, resumed).use { out ->
-            val buf = ByteArray(1 shl 20); var last = 0L
-            while (true) {
-              val n = input.read(buf); if (n < 0) break
-              out.write(buf, 0, n)
-              val done = part.length()
-              if (done - last > 20_000_000) { last = done; progress(id, done.toDouble() / bytes, "下載 ${c.optString("label")}：${done / 1_000_000} / ${bytes / 1_000_000} MB") }
-            }
-          }
-        }
+    val dm = activity.getSystemService(DownloadManager::class.java) ?: return Download.FAILED
+    val key = "download.${file.name}"
+    var job = prefs.getLong(key, -1L)
+    if (job >= 0 && state(dm, job)?.first?.let { it == DownloadManager.STATUS_FAILED } != false) { dm.remove(job); job = -1L; prefs.edit().remove(key).apply() }
+    if (job < 0 && part.length() != bytes) {
+      when (askDownload(label, bytes)) {
+        Choice.NO -> return Download.DECLINED
+        Choice.LOCAL -> return fromPhone(id, c, file)
+        Choice.DOWNLOAD -> {}
       }
-      if (part.length() != bytes) throw IllegalStateException("size ${part.length()} != $bytes")
+      part.delete()
+      val request = DownloadManager.Request(Uri.parse(url))
+        .setTitle("Yoga2：下載 AI 模型")
+        .setDescription(label)
+        .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+        .setDestinationInExternalFilesDir(activity, null, "models/${part.name}")
+        .setAllowedOverMetered(true)
+        .setAllowedOverRoaming(false)
+      job = dm.enqueue(request); prefs.edit().putLong(key, job).apply()
+    }
+    return try {
+      var last = -1L
+      while (job >= 0) {
+        val (status, done) = state(dm, job) ?: throw IllegalStateException("download $job is gone")
+        if (status == DownloadManager.STATUS_SUCCESSFUL) break
+        if (status == DownloadManager.STATUS_FAILED) { dm.remove(job); prefs.edit().remove(key).apply(); throw IllegalStateException("download failed") }
+        if (done - last >= 20_000_000 || last < 0) { last = done; progress(id, if (bytes > 0) done.toDouble() / bytes else 0.0, "下載 $label：${done / 1_000_000} / ${bytes / 1_000_000} MB（放到背景也會繼續）") }
+        Thread.sleep(1000)
+      }
+      prefs.edit().remove(key).apply()
+      if (part.length() != bytes) { part.delete(); throw IllegalStateException("size ${part.length()} != $bytes") }
       progress(id, 1.0, "檢查下載的檔案…")
       if (sha.isNotEmpty() && sha256(part) != sha) { part.delete(); throw IllegalStateException("checksum mismatch") }
       if (!part.renameTo(file)) throw IllegalStateException("rename failed")
@@ -275,6 +290,13 @@ class NativeLLM(private val activity: MainActivity, private val webView: WebView
       Log.w(TAG, "download failed", t); Download.FAILED
     }
   }
+
+  // A download's status and the bytes it has so far, or null when the phone no longer knows it.
+  private fun state(dm: DownloadManager, job: Long): Pair<Int, Long>? =
+    dm.query(DownloadManager.Query().setFilterById(job))?.use { row ->
+      if (!row.moveToFirst()) null
+      else row.getInt(row.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS)) to row.getLong(row.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR))
+    }
 
   private enum class Choice { DOWNLOAD, LOCAL, NO }
   // 下載, or 從手機檔案: a model file already on the phone, e.g. in Download (the person, 2026-12-12:

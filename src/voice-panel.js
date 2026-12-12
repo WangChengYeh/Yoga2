@@ -259,7 +259,7 @@ export function setupVoicePanel({ getState, dispatch, getPose, getHint=()=>null,
   $('voice-form').addEventListener('submit',(event)=>{event.preventDefault();const text=$('voice-input').value.trim();if(text)session.acceptText(text);});
   // In the apps, listening that was on comes back after switching away and back (the web page asks again).
   let listenOnReturn=false;
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden){hintSpeech.start();startAI();if(listenOnReturn&&!session.wanted)session.enable();listenOnReturn=false;return;}if(document.hidden){listenOnReturn=Boolean(window.__yoga2App&&session.wanted);cancelWelcome();narrator.suspend();session.stop();hintSpeech.stop();ai.disable();}});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden){hintSpeech.start();startAI();if(listenOnReturn&&!session.wanted)session.enable();listenOnReturn=false;return;}if(document.hidden){listenOnReturn=Boolean(window.__yoga2App&&session.wanted);cancelWelcome();narrator.suspend();session.stop();hintSpeech.stop();/* Downloading or loading goes on in the background (issue 213); a ready model is released. */if(ai.phase!=='loading')ai.disable();}});
   window.addEventListener('pageshow',event=>{if(event.persisted&&!document.hidden)startAI();});
   window.addEventListener('pagehide',()=>{cancelWelcome();narrator.suspend();session.stop();hintSpeech.stop();ai.disable();});
   return {
