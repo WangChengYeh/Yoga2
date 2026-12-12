@@ -34,6 +34,13 @@ export default Object.freeze({ id: 'basic3', name: '基本課程三', lessons: O
 
 `npm test` 的 `tests/courses.test.js` 會檢查：每個檔都有列、時段在動作長度內、口令照順序、姿勢算得出數字、每個課程用說的選得到。
 
-## 瑜伽一的課程
+## 課程包（文字寫的課程，可以上傳取代）
 
-`y1-*.js` 是從瑜伽一（github.com/WangChengYeh/Yoga，`app/src/main/assets/flows/`）搬來的站姿課程（人，2026-12-12：「瑜伽館的課程內容…瑜伽一…翻過來變成好幾個課程在瑜伽二」「就先站著的」）。一個 flow 一個檔，用 `kit.js` 的 `flowLesson`：每一步 `[狀態, 秒數, 姿勢, 畫面上的話, 說的話]`，姿勢是 `POSES` 裡的名字，教練在那一步裡慢慢到那個姿勢；`HOLD` 是停留。畫面上的話照瑜伽一的原文（只把坐著、躺著的說法改成站著），說的話是 20 字內的短句。地上的（橋式、下犬式、嬰兒式、鴿式）還沒搬。
+人，2026-12-12：「要做成可以擴充的…做一個擴充包，然後上傳上去，然後瑜伽教練就會照做」「真的教練…拿著這個 file…用 AI 去做修改，修改完之後就上載上來」。
+
+- 一個課程包是一個 JSON 檔：`format`（`yoga2-course-pack/1`）、`id`、`name`、`poses`（自己的姿勢，角度用度）、`lessons`（每個動作的 `steps`：`state`、`seconds`、`pose`、`show` 畫面上的字、`say` 唸的話 20 字內）、`courses`。檔案開頭的 `說明` 寫了每一欄的意思和範圍，給教練和 AI 看；程式不讀它（不認得的欄位都略過）。
+- 內建的課程包在 `packs/`（現在一個：`yoga1-standing.js`，瑜伽一的 14 個站姿動作、5 個課程，來自 github.com/WangChengYeh/Yoga 的 `app/src/main/assets/flows/`），列在 `index.js` 的 `BUILT_IN_PACKS`。
+- 瑜伽館的「課程包」卡片：下載或複製範本、上傳檔案或貼上文字、移除。上傳的存在這個瀏覽器（localStorage），頁面一開就讀（`course.js` 的 `mergePacks`），所以語音、提示、課程選單都看得到。和內建同一個 `id` 會取代內建的，「還原內建的」把它拿掉。讀不了的會略過並寫在卡片上，不會讓頁面打不開。
+- `pack.js` 只把它當資料：每一欄都檢查，數字拉回教練做得到的範圍，不跑裡面的任何東西；文字只用 textContent 放進頁面。動作 id 變成 `<課程包 id>-<動作 id>`，課程也一樣（例如 `?course=y1-warrior`）。
+- 要寫新的內建姿勢，放在課程包的 `poses`；要新的身體動作（rig 不會的），才要改 `src/rig.js` 和 `pack.js`。
+- 地上的瑜伽一動作（橋式、下犬式、嬰兒式、鴿式）還沒搬。

@@ -16,7 +16,7 @@
     <div class="version-tools"><button id="app-version" class="version-button" type="button" aria-label="檢查並載入最新版本">v0.16.0</button><span id="update-status" role="status" aria-live="polite">點版號更新</span></div>
   </header>
   <main>
-    <section class="intro"><div><p class="eyebrow">A LITTLE SPACE FOR YOURSELF</p><h1>慢下來，<em>回到自己。</em></h1></div><p class="intro-note">三個站姿動作，串起一段小練習。<br>跟著教練，用自己的節奏慢慢來。</p></section>
+    <section class="intro"><div><p class="eyebrow">A LITTLE SPACE FOR YOURSELF</p><h1>慢下來，<em>回到自己。</em></h1></div><p class="intro-note">站姿動作串起一段小練習。<br>跟著教練，用自己的節奏慢慢來。</p></section>
     <div id="media-startup" class="media-startup"><span id="media-start-status" role="status" aria-live="polite">預設啟用相機、語音輸入與語音輸出；請允許瀏覽器權限。</span><button id="media-start" type="button">啟用相機與語音</button></div>
     <div class="workspace">
       <div class="practice-column"><section class="studio" aria-label="3D 教練互動畫面">
@@ -47,6 +47,13 @@
         <p class="eyebrow">COACH</p><h3>換教練的 3D 模型（GLB）</h3><p>選一個自己的 GLB 當教練，取代 Luna。模型要有人形骨架（規格見 docs/GLB_IMPORT.md）；先檢查，通過才換上，並保存在這個瀏覽器，下次自動使用。檔案不會上傳。</p>
         <div class="avatar-actions"><label class="avatar-file-pick">選擇教練 GLB<input id="coach-glb" type="file" accept=".glb,model/gltf-binary"></label><button id="coach-reset" type="button" hidden>還原預設教練 Luna</button></div>
         <p id="coach-glb-status" role="status" aria-live="polite">目前教練：Luna（預設）。</p>
+      </section>
+      <section id="pack-card" class="avatar-card" aria-label="課程包">
+        <p class="eyebrow">COURSE PACKS</p><h3>課程包：自己寫課程</h3><p>課程是一個文字檔（JSON）：每個動作有幾步、每步幾秒、教練做什麼姿勢、畫面上的字和唸出來的話。下載範本，自己改或請 AI 改（範本開頭的「說明」寫了每一欄的意思），再上傳，教練就照著做。和範本同一個 id 會取代它；換一個 id 就是多一組課程。檔案只存在這個瀏覽器，不會上傳。</p>
+        <div class="avatar-actions"><label class="avatar-file-pick">上傳課程包<input id="pack-file" type="file" accept=".json,application/json,text/plain"></label><button id="pack-template" type="button">下載範本</button><button id="pack-copy" type="button">複製範本</button></div>
+        <details id="pack-paste"><summary>或貼上課程包的文字</summary><textarea id="pack-text" rows="6" spellcheck="false" aria-label="課程包的文字"></textarea><div class="avatar-actions"><button id="pack-apply" type="button">套用貼上的課程包</button></div></details>
+        <p id="pack-status" role="status" aria-live="polite"></p>
+        <ul id="pack-list" class="pack-list"></ul>
       </section>
       <section id="voice-card" class="voice-card" aria-label="教練語音互動">
         <div class="voice-heading"><div><span class="eyebrow">TALK TO YOUR COACH</span><h3>說一句，教練陪你練。</h3></div><button id="voice-toggle" type="button" aria-pressed="false">開啟聆聽</button></div>

@@ -15,6 +15,7 @@ import { createActivityLog, trackActivityControls } from './activity-log.js?v=0.
 import { setupRuntimeLog } from './runtime-log.js?v=0.16.0';
 import { setupDefaultMedia } from './default-media.js?v=0.16.0';
 import { setupFullscreenTools } from './fullscreen-tools.js?v=0.16.0';
+import { setupPackPanel } from './pack-panel.js?v=0.16.0';
 import html2canvas from 'html2canvas';
 import { captureReport, setupReportPanel } from './report-panel.js?v=0.16.0';
 import { createSkeletonLayer, createAvatarCameraPointSource } from './skeleton.js?v=0.16.0';
@@ -60,14 +61,14 @@ const memoryLog=setupMemoryDiagnostics({collect:()=>({taskPerformance:{...taskLo
 function gpuCompletionState(){return {render:renderCompletion?.diagnostics||{status:'initializing'},llm:voicePanel?.memoryStatus?.gpuCompletion||{status:'initializing'}};}
 // Only the coach is shown; the camera judges the person's pose without drawing them.
 function currentLayout(){return practiceLayout({aspect:camera.aspect,fov:camera.fov});}
+// How many lessons the course in use has, in words (兩個, 三個, …; a pack may have more than ten).
+const countWord = () => LESSONS.length === 2 ? '兩' : '一二三四五六七八九十'[LESSONS.length - 1] || String(LESSONS.length);
 const lessonButtons = [];
 // The course's title, lesson list and length; again when a level of 娛樂模式 swaps its lessons in.
 function renderCourse(){
 lessonButtons.length = 0; $('lesson-list').replaceChildren(); activeLesson = -1;
 // Course picker: each course is its own page address, so a switch reloads cleanly.
-// How many lessons, in words (the courses have two to four; 基本課程 three).
-const COUNT_WORD = '一二三四五六七八九十'[LESSONS.length - 1] || String(LESSONS.length);
-$('course-title').textContent = `${COURSE.name}的${COUNT_WORD}個動作`;
+$('course-title').textContent = `${COURSE.name}的${countWord()}個動作`;
 $('course-length').textContent = `1× 約 ${Math.floor(COURSE_DURATION / 60) ? `${Math.floor(COURSE_DURATION / 60)} 分 ` : ''}${COURSE_DURATION % 60} 秒`;
 // One link per course in src/courses/; each course is its own page address.
 $('course-picker').replaceChildren(...COURSES.map((course) => {
@@ -145,7 +146,7 @@ function syncTime() {
   });
   const initial = state.time === 0 && !state.playing;
   $('phase-label').textContent = frame.complete ? '今天的練習完成了' : initial ? '站立準備' : frame.label;
-  $('phase-cue').textContent = frame.complete ? `${COUNT_WORD}個動作已完成，教練回到站姿。可以重播再看一次。` : initial ? `教練已正面站好，按開始進入${COUNT_WORD}個動作的帶練。` : frame.cue;
+  $('phase-cue').textContent = frame.complete ? `${countWord()}個動作已完成，教練回到站姿。可以重播再看一次。` : initial ? `教練已正面站好，按開始進入${countWord()}個動作的帶練。` : frame.cue;
   $('next-lesson').textContent = frame.complete ? `完成 · ${LESSONS.length} / ${LESSONS.length}` : frame.index < LESSONS.length - 1 ? `下一個：${LESSONS[frame.index + 1].name}` : '最後一個動作，慢慢收回。';
   posePanel?.contextChanged();hintDisplay?.refresh();
 }
@@ -323,6 +324,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden && state.playing) dispatch({ type: 'pause' });
 });
 $('coach-skeleton-toggle').addEventListener('change',()=>{if(!$('coach-skeleton-toggle').checked){coachSkeleton?.dispose();coachSkeleton=null;}});
+setupPackPanel();
 const fullscreenTools=setupFullscreenTools({document});
 const fullscreen=setupFullscreen({document,window,startActive:true,nativeOnFirstTap:!window.__yoga2App,onChange:active=>{fullscreenTools.setActive(active);resize(true);}});
 posePanel = setupPosePanel({scheduler,onHintChange:()=>{hintDisplay?.refresh();voicePanel?.refreshHints?.();},onEvaluationTiming:(start,end)=>taskLog.record('evaluation.cpu',start,end),getCaps:()=>adaptive.caps,onSourceFrame:()=>taskLog.point('camera.frame'),onTiming:d=>{if(d.durationMs>1000)adaptive.pressure('cpu','vision-latency');adaptive.recordCPU(Math.max(0,Number(d.timings?.poseMs)||0));if(d.accepted)taskLog.point('vision.frame');let end=performance.now();for(const [key,kind] of [['maskMs','mask.cpu'],['portraitMs','portrait.cpu'],['poseMs','pose.cpu'],['copyMs','copy.cpu']]){const ms=d.timings[key];if(Number.isFinite(ms)&&ms>=0){taskLog.record(kind,end-ms,end);end-=ms;}}},onObservation:(data,observation,stable)=>activityLog.pose(data,observation,stable),onRuntime:recordActivity,  onMediaState:()=>defaultMedia?.refresh(), getFrame: () => courseFrame(state.time), isPlaying: () => state.playing, isPowerSaving: () => state.powerSaving });

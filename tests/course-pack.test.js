@@ -1,0 +1,77 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readPack, keepPack, dropPack, savedPacks, PackError } from '../src/courses/pack.js';
+import { BUILT_IN_PACKS, COURSES } from '../src/courses/index.js';
+import { mergePacks } from '../src/course.js';
+
+// The person, 2026-12-12: a coach takes the file, changes it (with an AI), uploads it, and the coach
+// in the app does what it says.
+const template = () => structuredClone(BUILT_IN_PACKS[0]);
+const one = (fields = {}) => ({ format: 'yoga2-course-pack/1', id: 'mine', name: '我的課', poses: { up: { arms: 160 } },
+  lessons: [{ id: 'reach', name: '上舉', steps: [{ state: 'SETUP', seconds: 3, pose: 'stand', show: '站好', say: '站好' }, { state: 'HOLD', seconds: 6, pose: 'up', show: '雙手上舉，停留', say: '停留' }] }],
+  courses: [{ id: 'c1', name: '我的上舉課', lessons: ['reach'] }], ...fields });
+const memory = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)) }; };
+
+test('the template (built-in pack) reads, its file is plain JSON, and unknown keys like 說明 are ignored', () => {
+  const text = JSON.stringify(template());
+  const pack = readPack(text);
+  assert.equal(pack.courses.length, 5); assert.equal(pack.lessons.length, 14);
+  assert.ok(template()['說明']);
+  assert.deepEqual(readPack({ ...one(), notes: 'anything', lessons: [{ ...one().lessons[0], extra: 1 }] }).courses[0].lessons, ['mine-reach']);
+});
+
+test('a lesson from a pack: steps become timing, holds, cues, short spoken lines, and the poses it names', () => {
+  const [lesson] = readPack(one()).lessons;
+  assert.equal(lesson.id, 'mine-reach'); assert.equal(lesson.duration, 9);
+  assert.deepEqual(lesson.holds.map((h) => h.slice(0, 2)), [[3, 9]]);
+  assert.deepEqual(lesson.guidance, [[0, '站好'], [3, '停留']]);
+  assert.equal(lesson.cue(5).cue, '雙手上舉，停留'); assert.equal(lesson.cue(5).label, '停留');
+  assert.ok(Math.abs(lesson.motion(8).armAngle - 160 * Math.PI / 180) < 1e-9);
+  assert.ok(lesson.motion(0).armAngle < .2);
+});
+
+test('an edited copy of the built-in pack (same id) replaces it; removing it brings the built-in back', () => {
+  const edited = template();
+  edited.courses[0].name = '早安山式'; edited.lessons[0].steps[0].seconds = 9; edited.poses.tall.arms = 40;
+  const merged = mergePacks([JSON.stringify(edited)]);
+  assert.equal(merged.errors.length, 0);
+  assert.equal(merged.courses.length, COURSES.length);
+  assert.ok(merged.courses.some((c) => c.name === '早安山式') && !merged.courses.some((c) => c.name === '山式課程'));
+  assert.equal(merged.lessons['y1-mountain'].duration, COURSES && readPack(template()).lessons[0].duration + 9 - template().lessons[0].steps[0].seconds);
+  const entry = merged.packs.find((p) => p.id === 'y1');
+  assert.equal(entry.builtIn, true); assert.equal(entry.uploaded, true);
+  const storage = memory(); keepPack(JSON.stringify(edited), 'y1', storage); assert.equal(savedPacks(storage).length, 1);
+  keepPack(JSON.stringify(edited), 'y1', storage); assert.equal(savedPacks(storage).length, 1, 'a new upload with the same id replaces the saved one');
+  dropPack('y1', storage); assert.equal(savedPacks(storage).length, 0);
+  assert.ok(mergePacks(savedPacks(storage)).courses.some((c) => c.name === '山式課程'));
+});
+
+test('a pack with a new id adds its courses after the others', () => {
+  const merged = mergePacks([JSON.stringify(one())]);
+  assert.equal(merged.courses.length, COURSES.length + 1);
+  assert.deepEqual(merged.courses.at(-1), { id: 'mine-c1', name: '我的上舉課', pack: 'mine', lessons: ['mine-reach'] });
+  assert.ok(merged.lessons['mine-reach'] && merged.lessons['y1-mountain'] && merged.lessons.reach);
+});
+
+test('mistakes are told in plain words, and a bad saved pack is skipped, not fatal', () => {
+  const bad = (pack, pattern) => assert.throws(() => readPack(typeof pack === 'string' ? pack : JSON.stringify(pack)), (e) => e instanceof PackError && pattern.test(e.message));
+  bad('{ not json', /JSON/);
+  bad({ ...one(), format: 'x' }, /format/);
+  bad(one({ lessons: [{ ...one().lessons[0], steps: [{ state: 'HOLD', seconds: 3, pose: 'flying', show: '飛' }] }] }), /沒有叫「flying」的姿勢/);
+  bad(one({ lessons: [{ ...one().lessons[0], steps: [{ state: 'HOLD', seconds: 3, show: '這一句太長了，教練唸出來的話要在二十個字以內才行喔' }] }] }), /say：最多 20 個字/);
+  bad(one({ lessons: [{ ...one().lessons[0], steps: [{ state: 'REST', seconds: 3, show: '休息' }] }] }), /state/);
+  bad(one({ courses: [{ id: 'c1', name: '我的課', lessons: ['nope'] }] }), /沒有叫「nope」的動作/);
+  bad(one({ id: 'Bad Id' }), /小寫英文/);
+  const clash = mergePacks([JSON.stringify(one({ courses: [{ id: 'c1', name: '基本課程一', lessons: ['reach'] }] })), '{ broken', JSON.stringify(one({ id: 'ok' }))]);
+  assert.equal(clash.errors.length, 2); assert.match(clash.errors[0].message, /名字已經有課程用了/);
+  assert.ok(clash.courses.some((c) => c.id === 'ok-c1'), 'the good pack after two bad ones still loads');
+});
+
+test('numbers out of range are brought back into range, and nothing in a pack runs as code', () => {
+  const [lesson] = readPack(one({ poses: { up: { arms: 999, fold: -40, twist: 500 } } })).lessons;
+  const m = lesson.motion(8);
+  assert.ok(Math.abs(m.armAngle - Math.PI) < 1e-9); assert.equal(m.fold, 0); assert.ok(Math.abs(m.twist - 70 * Math.PI / 180) < 1e-9);
+  const sneaky = readPack(one({ name: '<img src=x onerror=alert(1)>', lessons: [{ ...one().lessons[0], name: '<b>x</b>' }] }));
+  assert.equal(sneaky.name, '<img src=x onerror=alert(1)>', 'kept as text; the page shows it with textContent');
+  assert.throws(() => readPack(one({ poses: { up: { arms: '90; alert(1)' } } })), /數字/);
+});
