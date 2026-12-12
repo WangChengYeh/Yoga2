@@ -65,7 +65,9 @@ const lessonButtons = [];
 function renderCourse(){
 lessonButtons.length = 0; $('lesson-list').replaceChildren(); activeLesson = -1;
 // Course picker: each course is its own page address, so a switch reloads cleanly.
-$('course-title').textContent = `${COURSE.name}的${'一二三四五六七八九十'[LESSONS.length - 1] || LESSONS.length}個動作`;
+// How many lessons, in words (the courses have two to four; 基本課程 three).
+const COUNT_WORD = '一二三四五六七八九十'[LESSONS.length - 1] || String(LESSONS.length);
+$('course-title').textContent = `${COURSE.name}的${COUNT_WORD}個動作`;
 $('course-length').textContent = `1× 約 ${Math.floor(COURSE_DURATION / 60) ? `${Math.floor(COURSE_DURATION / 60)} 分 ` : ''}${COURSE_DURATION % 60} 秒`;
 // One link per course in src/courses/; each course is its own page address.
 $('course-picker').replaceChildren(...COURSES.map((course) => {
@@ -143,7 +145,7 @@ function syncTime() {
   });
   const initial = state.time === 0 && !state.playing;
   $('phase-label').textContent = frame.complete ? '今天的練習完成了' : initial ? '站立準備' : frame.label;
-  $('phase-cue').textContent = frame.complete ? '三個動作已完成，教練回到站姿。可以重播再看一次。' : initial ? '教練已正面站好，按開始進入三個動作的帶練。' : frame.cue;
+  $('phase-cue').textContent = frame.complete ? `${COUNT_WORD}個動作已完成，教練回到站姿。可以重播再看一次。` : initial ? `教練已正面站好，按開始進入${COUNT_WORD}個動作的帶練。` : frame.cue;
   $('next-lesson').textContent = frame.complete ? `完成 · ${LESSONS.length} / ${LESSONS.length}` : frame.index < LESSONS.length - 1 ? `下一個：${LESSONS[frame.index + 1].name}` : '最後一個動作，慢慢收回。';
   posePanel?.contextChanged();hintDisplay?.refresh();
 }
