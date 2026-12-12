@@ -1,6 +1,7 @@
 import { APP_VERSION } from './release.js?v=0.16.12';
 const KEY='yoga2.runtime.v1',LIMIT=32;
 // Persist only allowlisted breadcrumbs, never error messages, stack, transcripts or images.
+// The full error text of a failure is kept by failure-log.js (the bundle's `failures`).
 const token=value=>typeof value==='string'&&/^[a-zA-Z0-9_.:-]{1,80}$/.test(value)?value:'unknown';
 function entry(type,data,at){
  const out={at,type:token(type)};

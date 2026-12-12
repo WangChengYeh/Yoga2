@@ -18,7 +18,7 @@ export function aiControlMode(source=globalThis){
 const SLOW_COMMAND_MS=8000;
 // Said when the AI found no command and its answer did not come in time (it used to say just 「好。」).
 export const AI_TOO_SLOW='我想得太久，沒來得及回答，請再說一次。';
-export function setupVoicePanel({ getState, dispatch, getPose, getHint=()=>null,getBudget=()=>({optionalLLM:true,cooldownScale:1}),publishHint=()=>false, getContext=()=>null, scheduler=null, onGPUCompletion=()=>{}, responseDeadlineMs=30000, onMemoryEvent=()=>{}, createAI=options=>new LocalCoachAI(options), onMediaState=()=>{},onRuntime=()=>{}, play=null }) {
+export function setupVoicePanel({ getState, dispatch, getPose, getHint=()=>null,getBudget=()=>({optionalLLM:true,cooldownScale:1}),publishHint=()=>false, getContext=()=>null, scheduler=null, onGPUCompletion=()=>{}, responseDeadlineMs=30000, onMemoryEvent=()=>{}, failureLog=null, createAI=options=>new LocalCoachAI(options), onMediaState=()=>{},onRuntime=()=>{}, play=null }) {
   const $=(id)=>document.getElementById(id);
   const preference=contextPreference();for(const option of $('ai-context-window').options||[])if(Number(option.value)===DEFAULT_CONTEXT_WINDOW)option.textContent+=' · 預設';$('ai-context-window').value=String(preference.value);
   $('ai-context-status').textContent=`已選擇 ${contextLabel(preference.value)}，等待載入。`;
@@ -29,7 +29,7 @@ export function setupVoicePanel({ getState, dispatch, getPose, getHint=()=>null,
   const aiStatus=$('local-ai-status');
   let welcomeAttempted=false,welcomeDelivered=false,welcomeCompleted=false,welcomeEngaged=false,welcomePreparing=false,welcomeSerial=0,welcomeTextReady='';
   const welcomeText='嗨，我是 Luna。今天想先聊聊，還是一起伸展？不用急，我會陪你慢慢來。';
-  const ai=createAI({scheduler,onGPUCompletion,responseDeadlineMs,onMemoryEvent,onState:({phase,message})=>{
+  const ai=createAI({scheduler,onGPUCompletion,responseDeadlineMs,onMemoryEvent,failureLog,onState:({phase,message})=>{
     onRuntime('ai',{selected:preference.value,loading:ai.diagnostics?.context?.loading,active:ai.diagnostics?.context?.active,phase,code:phase==='error'?ai.diagnostics?.failure?.code:'none',source:ai.diagnostics?.stage||phase});
     const context=ai.diagnostics?.context,mode=contextLabel(preference.value);
     $('ai-context-status').textContent=context?.active?`已啟用 ${contextLabel(context.active)}`:`已選擇 ${mode} · ${phase==='error'?'載入失敗':phase==='off'?'尚未啟用':'準備中'}`;
@@ -64,6 +64,7 @@ export function setupVoicePanel({ getState, dispatch, getPose, getHint=()=>null,
   }
   let micDenied=false; // set by onState below, which may run while the session is made
   const session=new VoiceSession({
+    onFailure:(module,code,data)=>failureLog?.record(module,code,data),
     // While the AI answers, only a fixed command (暫停, 慢一點, 下一個動作…) cuts in; other talk waits.
     holdWhileThinking:text=>!classifyControl(text)&&['unknown','hello'].includes(classifyUtterance(text)),
     Recognition,refreshRecognitionAfterSpeech:true,Utterance:window.SpeechSynthesisUtterance,synthesis:window.speechSynthesis,

@@ -13,6 +13,14 @@ import { APP_VERSION } from './release.js?v=0.16.12';
 const FAILED_KEY='yoga2.llm.webFailed';
 export function webFailures(storage=globalThis.localStorage){try{return JSON.parse(storage?.getItem(FAILED_KEY)||'[]').filter(e=>typeof e==='string'&&e.endsWith(`@${APP_VERSION}`)).map(e=>e.slice(0,-APP_VERSION.length-1));}catch{return [];}}
 export function clearWebFailures(storage=globalThis.localStorage){try{storage?.removeItem(FAILED_KEY);}catch{/* storage off */}}
+// Why Gemma failed here (the full first failure): kept after 「重試 AI 教練」 too, so a later
+// GEMMA_FAILED_BEFORE bundle still says what went wrong the first time.
+const FIRST_FAILURE_KEY='yoga2.llm.webFailedDetail';
+// A cut-off download (network drop, page reload or close: Safari says 「Load failed」) is not
+// Gemma failing in this browser: it is tried again next time (bundle d4d9960d, 0.16.12: the page
+// reloaded mid-load and AI stayed off for good).
+export function transientFailure(error){return error?.name==='AbortError'||/\bLoad failed\b|Failed to fetch|NetworkError|network (?:connection|error)|The (?:network )?connection was lost|aborted|model download: HTTP 5\d\d/i.test(String(error?.message||''));}
+export function firstWebFailure(storage=globalThis.localStorage){try{const v=JSON.parse(storage?.getItem(FIRST_FAILURE_KEY)||'null');return v&&typeof v==='object'?v:null;}catch{return null;}}
 
 export function localAIMessages(text,state,history=[],context=null,contextWindow=DEFAULT_CONTEXT_WINDOW) {
   const frame=courseFrame(state.time);
@@ -27,8 +35,8 @@ export function localAIMessages(text,state,history=[],context=null,contextWindow
 // No worker, library, weights, GPU request or storage access before enable().
 // Terminating the dedicated worker cancels downloads/inference and releases its GPU resources.
 export class LocalCoachAI {
-  constructor({native=nativeLLM(),nativeManifest=null,responseDeadlineMs=30000,scheduler=null,onGPUCompletion=()=>{},onMemoryEvent=()=>{},gpu=globalThis.navigator?.gpu,createWorker=()=>{if(typeof Worker!=='function')throw Object.assign(new Error('Worker API is unavailable'),{code:'WORKER_UNAVAILABLE'});return new Worker(new URL('./local-ai-worker.js?v=0.16.12',import.meta.url),{type:'module'});},onState=()=>{},setTimer=(fn,ms)=>globalThis.setTimeout(fn,ms),clearTimer=id=>globalThis.clearTimeout(id)}={}) {
-    Object.assign(this,{native,nativeManifest,scheduler,onGPUCompletion,onMemoryEvent,gpu,createWorker,onState,setTimer,clearTimer});
+  constructor({native=nativeLLM(),nativeManifest=null,responseDeadlineMs=30000,scheduler=null,onGPUCompletion=()=>{},onMemoryEvent=()=>{},failureLog=null,gpu=globalThis.navigator?.gpu,createWorker=()=>{if(typeof Worker!=='function')throw Object.assign(new Error('Worker API is unavailable'),{code:'WORKER_UNAVAILABLE'});return new Worker(new URL('./local-ai-worker.js?v=0.16.12',import.meta.url),{type:'module'});},onState=()=>{},setTimer=(fn,ms)=>globalThis.setTimeout(fn,ms),clearTimer=id=>globalThis.clearTimeout(id)}={}) {
+    Object.assign(this,{native,nativeManifest,scheduler,onGPUCompletion,onMemoryEvent,failureLog,gpu,createWorker,onState,setTimer,clearTimer});
     this.diagnostics={environment:aiEnvironment(),stage:'idle',events:[],context:{selected:DEFAULT_CONTEXT_WINDOW,loading:null,active:null,status:'off'}};this.phase='off';this.generation=0;this.serial=0;this.pending=null;this.worker=null;this.history=[];this.contextWindow=DEFAULT_CONTEXT_WINDOW;this.inferenceLeases=new Map();this.retireTimers=new Map();this.setResponseDeadline(responseDeadlineMs);
   }
   setResponseDeadline(ms){this.responseDeadlineMs=[3000,5000,8000,10000,15000,30000].includes(Number(ms))?Number(ms):30000;}
@@ -40,7 +48,7 @@ export class LocalCoachAI {
   selectContextWindow(value){this.contextWindow=normalizeContextWindow(value);this.diagnostics.context.selected=this.contextWindow;}
   memoryEvent(phase,code){try{this.onMemoryEvent({phase,code});}catch{/* diagnostics cannot affect inference */}}
   requestMemory(){try{this.worker?.postMessage({type:'memory-snapshot'});}catch{/* Worker may be terminating. */}}
-  get memoryStatus(){const d=this.diagnostics;return {phase:this.phase,stage:d.stage,context:{...d.context},modelId:d.model?.id||null,downloadedShardBytes:d.downloadedShardBytes||0,gpu:d.gpuMemory||null,gpuSnapshotAgeMs:d.gpuMemory?.at?Math.max(0,Date.now()-Date.parse(d.gpuMemory.at)):null,usage:d.usage||null,gpuCompletion:d.gpuCompletion||null,responseDeadlineMs:this.responseDeadlineMs,response:d.response||null,failureCode:d.failure?.code||null};}
+  get memoryStatus(){const d=this.diagnostics;return {phase:this.phase,stage:d.stage,context:{...d.context},modelId:d.model?.id||null,downloadedShardBytes:d.modelStore?.received??d.modelStore?.bytes??0,gpu:d.gpuMemory||null,gpuSnapshotAgeMs:d.gpuMemory?.at?Math.max(0,Date.now()-Date.parse(d.gpuMemory.at)):null,usage:d.usage||null,gpuCompletion:d.gpuCompletion||null,responseDeadlineMs:this.responseDeadlineMs,response:d.response||null,failureCode:d.failure?.code||null};}
   get ready(){return this.phase==='ready';}
   get enabled(){return this.phase!=='off'&&this.phase!=='error';}
   emit(phase,message){this.phase=phase;this.onState({phase,message});}
@@ -51,13 +59,21 @@ export class LocalCoachAI {
     if(hadWorker&&this.diagnostics.gpuCompletion)this.diagnostics.gpuCompletion={...this.diagnostics.gpuCompletion,status:'worker-stopped',pending:0};
     this.loadRelease?.();this.loadRelease=null;for(const release of this.inferenceLeases.values())release();this.inferenceLeases.clear();for(const timer of this.retireTimers.values())this.clearTimer(timer);this.retireTimers.clear();
     if(this.diagnostics.context)this.diagnostics.context={...this.diagnostics.context,loading:null,active:null,status:'off'};
+    this.logDone();
     this.emit('off',message);if(hadWorker)this.memoryEvent('worker-stop-after');
   }
-  record(stage,extra={}){this.diagnostics.stage=stage;Object.assign(this.diagnostics,extra);this.diagnostics.events.push({stage,at:new Date().toISOString()});this.diagnostics.events=this.diagnostics.events.slice(-16);}
+  record(stage,extra={}){this.diagnostics.stage=stage;Object.assign(this.diagnostics,extra);this.diagnostics.events.push({stage,at:new Date().toISOString()});this.diagnostics.events=this.diagnostics.events.slice(-16);if(this.phase==='loading'||stage==='environment')this.checkpoint();}
+  // What is being loaded and how far it got: kept with every failure, and as a checkpoint while
+  // loading so a page killed mid-load still leaves evidence (failure-log.js).
+  failureContext(){const d=this.diagnostics;return {model:d.model||null,modelStore:d.modelStore||null,lastProgress:d.lastProgress||null,failedResource:d.failedResource||null,webEngineFailure:d.webEngineFailure||null,firstFailure:d.firstFailure||null,context:d.context||null,gpu:d.gpu||null,events:d.events||[],online:globalThis.navigator?.onLine??null,native:Boolean(this.native)};}
+  checkpoint(){try{const d=this.diagnostics;this.failureLog?.checkpoint('ai',{stage:d.stage,model:d.model?.id||null,modelStore:d.modelStore||null,lastProgress:d.lastProgress||null,context:d.context?.loading??null});}catch{/* diagnostics cannot affect loading */}}
+  logDone(){try{this.failureLog?.done('ai');}catch{/* diagnostics cannot affect loading */}}
   fail(code,error,stage=this.diagnostics.stage){
     globalThis.yoga2ModelDownloading=false;
     const failure={code,stage,error:aiErrorDetail(error),resource:this.diagnostics.failedResource||null};
-    this.diagnostics.failure=failure;this.record(stage);this.memoryEvent('error',code);this.disable();this.diagnostics.context.status='error';this.emit('error',aiFailureMessage(failure));
+    if(code==='GEMMA_FAILED_BEFORE'){this.diagnostics.firstFailure=firstWebFailure();failure.firstFailure=this.diagnostics.firstFailure;}
+    this.diagnostics.failure=failure;
+    if(code!=='MODEL_NEEDS_OK')try{this.failureLog?.record('ai',code,{stage,error:failure.error,context:this.failureContext()});}catch{/* diagnostics cannot affect the app */}this.record(stage);this.memoryEvent('error',code);this.disable();this.diagnostics.context.status='error';this.emit('error',aiFailureMessage(failure));
   }
   async checkAdapter(){
     let timer,cancel;
@@ -98,18 +114,18 @@ export class LocalCoachAI {
         if(data.type==='gpu-completion'){this.diagnostics.gpuCompletion=data.event?.status||null;try{this.onGPUCompletion(data.event);}catch{/* Optional telemetry cannot affect replies. */}}
         if(data.type==='gpu-event')this.memoryEvent(data.event?.type==='device-lost'&&data.event?.code==='destroyed'?'device-destroyed':'error',data.event?.type==='device-lost'?'GPU_DEVICE_LOST':data.event?.code==='GPUOutOfMemoryError'?'GPU_OUT_OF_MEMORY':data.event?.type==='device-error'?'GPU_DEVICE_ERROR':'GPU_ALLOCATION_FAILURE');
         if(data.type==='stage'){this.record(data.stage);if(this.phase==='loading')this.emit('loading',`正在${AI_STAGE_NAMES[data.stage]||data.stage}…`);}
-        if(data.type==='engine-failed'){this.diagnostics.webEngineFailure={id:data.id,error:data.error};try{const entry=`${data.id}@${APP_VERSION}`,list=JSON.parse(globalThis.localStorage?.getItem(FAILED_KEY)||'[]').filter(e=>typeof e==='string'&&e.endsWith(`@${APP_VERSION}`));if(!list.includes(entry))globalThis.localStorage?.setItem(FAILED_KEY,JSON.stringify([...list,entry]));}catch{/* storage off: it is tried again next time */}}
+        if(data.type==='engine-failed'){this.diagnostics.webEngineFailure={id:data.id,error:data.error,transient:transientFailure(data.error)};if(!this.diagnostics.webEngineFailure.transient)try{const entry=`${data.id}@${APP_VERSION}`,list=JSON.parse(globalThis.localStorage?.getItem(FAILED_KEY)||'[]').filter(e=>typeof e==='string'&&e.endsWith(`@${APP_VERSION}`));if(!list.includes(entry))globalThis.localStorage?.setItem(FAILED_KEY,JSON.stringify([...list,entry]));globalThis.localStorage?.setItem(FIRST_FAILURE_KEY,JSON.stringify({at:new Date().toISOString(),version:APP_VERSION,id:data.id,stage:this.diagnostics.stage,error:data.error,modelStore:this.diagnostics.modelStore||null,lastProgress:this.diagnostics.lastProgress||null,failedResource:this.diagnostics.failedResource||null,gpu:this.diagnostics.gpu||null,online:globalThis.navigator?.onLine??null}));}catch{/* storage off: it is tried again next time */}}
         if(data.type==='model-info')this.diagnostics.model={id:data.modelId,cacheBackend:data.cacheBackend,contextWindow:data.contextWindow,size:data.size||null};
         // The stored model (litert-web.js note): kept in the diagnostics; while it downloads the version
         // button waits (an update reloads the page and would stop the 2 GB download).
         if(data.type==='model-store'){this.diagnostics.modelStore={...data,type:undefined};globalThis.yoga2ModelDownloading=data.cache==='downloading';}
         if(data.type==='resource-error')this.diagnostics.failedResource=data.resource;
-        if(data.type==='progress'&&data.detail)this.diagnostics.lastProgress=data.detail;
+        if(data.type==='progress'&&data.detail){this.diagnostics.lastProgress=data.detail;this.checkpoint();}
         // A 2 GB download takes longer than the load's 3 minutes: the limit counts from the last progress (issue 213).
         if(data.type==='progress'&&this.phase==='loading'&&this.timer){this.clearTimer(this.timer);this.timer=this.setTimer(()=>{if(current())this.fail('LOAD_TIMEOUT',new Error('No load progress for 180000 ms'));},180000);}
         if(data.type==='progress'&&this.phase==='loading')this.emit('loading',`正在下載／載入本機 AI：${Math.round(Math.max(0,Math.min(1,Number(data.progress)||0))*100)}%`);
         if(data.type==='ready'||data.type==='error')globalThis.yoga2ModelDownloading=false;
-        if(data.type==='ready'){this.loadRelease?.();this.loadRelease=null;this.loadAbort=null;this.diagnostics.context={selected:this.contextWindow,loading:null,active:this.diagnostics.model?.contextWindow||null,status:'ready'};this.record('ready');this.clearPending();this.emit('ready',`AI 對話已開啟 · 本機 ${this.modelLabel()}`);this.memoryEvent('model-load-after');}
+        if(data.type==='ready'){this.loadRelease?.();this.loadRelease=null;this.loadAbort=null;this.diagnostics.context={selected:this.contextWindow,loading:null,active:this.diagnostics.model?.contextWindow||null,status:'ready'};this.record('ready');this.logDone();this.clearPending();this.emit('ready',`AI 對話已開啟 · 本機 ${this.modelLabel()}`);this.memoryEvent('model-load-after');}
         if(data.type==='error'){if(data.id&&data.id!==this.pending?.id)return;if(data.resource)this.diagnostics.failedResource=data.resource;this.fail(data.code||aiErrorCode(data.error,data.stage),data.error,data.stage||this.diagnostics.stage);return;}
         if(data.type==='reply'&&this.pending?.id===data.id){
           const pending=this.pending;this.clearPending();this.pending=null;this.diagnostics.response={...this.diagnostics.response,outcome:'reply',elapsedMs:Date.now()-pending.startedAt};

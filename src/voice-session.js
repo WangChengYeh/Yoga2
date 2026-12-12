@@ -18,7 +18,8 @@ export function isNoise(text) {
 }
 
 export class VoiceSession {
-  constructor({ Recognition, Utterance, synthesis, onText = () => '', onState = () => {}, onReply = () => {}, onSpeaking = () => {}, onSpeechError = () => {}, onInputStart = () => {}, onReplyEnd = () => {}, onInputCancel = () => {}, onAudioState = () => {}, onSpeechEnd = () => {}, onMicrophoneEvent = () => {}, onInterrupt = () => {}, holdWhileThinking = () => false, setTimer = (fn, ms) => setTimeout(fn, ms), clearTimer = (id) => clearTimeout(id), audioEnabled = () => true, getActivation = () => globalThis.navigator?.userActivation, refreshRecognitionAfterSpeech = false }) {
+  constructor({ Recognition, Utterance, synthesis, onText = () => '', onState = () => {}, onReply = () => {}, onSpeaking = () => {}, onSpeechError = () => {}, onInputStart = () => {}, onReplyEnd = () => {}, onInputCancel = () => {}, onAudioState = () => {}, onSpeechEnd = () => {}, onMicrophoneEvent = () => {}, onInterrupt = () => {}, holdWhileThinking = () => false, setTimer = (fn, ms) => setTimeout(fn, ms), clearTimer = (id) => clearTimeout(id), audioEnabled = () => true, getActivation = () => globalThis.navigator?.userActivation, refreshRecognitionAfterSpeech = false, onFailure = () => {} }) {
+    this.onFailure=onFailure;
     Object.assign(this,{ Recognition, Utterance, synthesis, onText, onState, onReply, onSpeaking, onSpeechError, onInputStart, onReplyEnd, onInputCancel, onAudioState, onSpeechEnd, onMicrophoneEvent, onInterrupt, holdWhileThinking, setTimer, clearTimer, audioEnabled, getActivation, refreshRecognitionAfterSpeech });
     this.wanted = false; this.epoch = 0; this.recognition = null; this.utterance = null; this.speaking = false; this.emptyTurns = 0;
     this.timers = new Set();this.inputHistory=[];this.inputLastEvents={};this.inputPhase='off';this.inputObserved={audioActive:null,soundActive:null,speechActive:null};this.inputCounts={starts:0,audioStarts:0,soundStarts:0,speechStarts:0,resultEvents:0,acceptedFinals:0,echoResults:0,manualInputs:0,noMatches:0,errors:0,reconnects:0};
@@ -121,7 +122,7 @@ export class VoiceSession {
   }
   failListening(code,message,native=false){
     this.lastRecognitionError={code,at:new Date().toISOString()};
-    this.disableListening(false);this.inputEvent('error',{native,code});this.onState({phase:'error',message,active:false,inputCode:code});
+    this.disableListening(false);this.inputEvent('error',{native,code});try{this.onFailure('voice',code,{stage:'recognition',context:{native,microphone:this.microphoneDiagnostics}});}catch{/* diagnostics only */}this.onState({phase:'error',message,active:false,inputCode:code});
   }
   stop(announce=true) {
     ++this.epoch;this.wanted=false;this.cancelInput();
@@ -271,7 +272,7 @@ export class VoiceSession {
       this.lastAudioSnapshot=this.audioSnapshot(code,utterance);
       const failed={text:String(text),kind:failedKind,rate};
       this.cancelSpeech(failedKind);this.failedSpeech=failed;const message=this.audioFailure(code);
-      this.onSpeechError(failedKind,{code,message});this.emit('error',message);
+      this.onSpeechError(failedKind,{code,message});try{this.onFailure('speech',code,{stage:'speak',context:{audio:this.lastAudioSnapshot,rate}});}catch{/* diagnostics only */}this.emit('error',message);
     };
     let watchdog=this.timer(()=>fail('start-timeout'),10000);this.speechTimer=watchdog;
     utterance.onstart=()=>{
