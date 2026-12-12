@@ -10,7 +10,7 @@ const GROUPS = [
   ['相機', ['media-startup', 'camera-options', 'camera-debug-control']],
   ['語音與 AI', ['guidance-control', 'hint-speech-options', 'local-ai-options']],
   ['效能', ['quality', 'performance-options', 'task-performance']],
-  ['回報問題', ['menu-report-consent', 'report-problem', 'report-local-controls']],
+  ['螢幕照與回報', ['menu-report-consent', 'report-problem', 'report-local-controls']],
 ];
 
 export function setupFullscreenTools({document}) {

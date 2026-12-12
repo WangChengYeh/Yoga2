@@ -38,7 +38,7 @@ export async function captureReport({stage, human, render, diagnostics, screensh
 }
 export function setupReportPanel({capture,endpoint,win=window,doc=document,onEvent=()=>{}}) {
   const download=doc.getElementById('report-download'),logs=doc.getElementById('report-logs'),link=doc.getElementById('report-local-link');
-  let localZip=null,localURL=null,capturing=null,capturingId=null,localBusy=false,disposed=false;
+  let localFile=null,localURL=null,capturing=null,capturingId=null,localBusy=false,disposed=false;
   const button=doc.getElementById('report-problem'),status=doc.getElementById('report-status'),notice=status.closest('.report-notice'),dismiss=doc.getElementById('report-dismiss');
   dismiss?.addEventListener('click',()=>{if(notice)notice.dataset.active='false';dismiss.hidden=true;});
   const showNotice=()=>{if(notice)notice.dataset.active='true';if(dismiss)dismiss.hidden=false;};
@@ -64,7 +64,7 @@ export function setupReportPanel({capture,endpoint,win=window,doc=document,onEve
       if(disposed)return;
       const zip=pack.files.find(file=>file.name==='report.zip')?.blob;
       if(!zip)throw new Error('除錯包缺少 ZIP');
-      localZip=zip;const next=win.URL.createObjectURL(zip);if(localURL)win.URL.revokeObjectURL(localURL);localURL=next;
+      localFile=zip;const next=win.URL.createObjectURL(zip);if(localURL)win.URL.revokeObjectURL(localURL);localURL=next;
       const version=/^\d+\.\d+\.\d+$/.test(pack.diagnostics.version)?pack.diagnostics.version:APP_VERSION;
       const safeId=String(pack.id).replace(/[^a-zA-Z0-9-]/g,'').slice(0,64)||'local';
       link.href=localURL;link.download=`yoga2-v${version}-${safeId}.zip`;link.hidden=false;link.textContent=`儲存 ZIP（${(zip.size/1024/1024).toFixed(2)} MB）`;
@@ -75,7 +75,30 @@ export function setupReportPanel({capture,endpoint,win=window,doc=document,onEve
     finally{localBusy=false;download.disabled=logs.disabled=false;}
   }
   // In the iPhone and Android apps a link cannot download: the app saves the ZIP (save-file.js).
-  link.addEventListener('click',async event=>{if(!localZip||!nativeSaver(win))return;event.preventDefault();const name=link.download;try{message(savedMessage(await saveFile(localZip,name,{win,doc}),name));}catch{message(savedMessage('',name));}});
+  link.addEventListener('click',async event=>{if(!localFile||!nativeSaver(win))return;event.preventDefault();const name=link.download;try{message(savedMessage(await saveFile(localFile,name,{win,doc}),name));}catch{message(savedMessage('',name));}});
+  // 螢幕照: only the picture of the screen, as its own PNG (the person, 2026-12-12: 「可以語音擷取一張
+  // 螢幕照，這張照也可以獨立下載」). Voice: 「截圖」「拍一張螢幕照」 press this button (voice-controls.js).
+  const shot=doc.getElementById('screen-shot');
+  async function saveShot(){
+    if(localBusy||disposed)return;
+    closeMenus();localBusy=true;download.disabled=logs.disabled=true;if(shot)shot.disabled=true;
+    try{
+      message('正在擷取螢幕照；只存在本機，不會上傳。');onEvent('report-capture',{phase:'screenshot'});
+      const pack=await getCapture(crypto.randomUUID(),{images:true});
+      if(disposed)return;
+      const png=pack.files.find(file=>file.name==='scene.png')?.blob;
+      if(!png)throw new Error('畫面擷取失敗');
+      const now=new Date(),pad=n=>String(n).padStart(2,'0');
+      const name=`yoga2-螢幕照-${now.getFullYear()}${pad(now.getMonth()+1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}.png`;
+      localFile=png;const next=win.URL.createObjectURL(png);if(localURL)win.URL.revokeObjectURL(localURL);localURL=next;
+      link.href=localURL;link.download=name;link.hidden=false;link.textContent=`儲存螢幕照（${Math.max(1,Math.round(png.size/1024))} KB）`;
+      message('螢幕照已備妥；若未自動下載，請點「儲存螢幕照」。');
+      try{link.click();}catch{/* The link stays for a fresh tap. */}
+      onEvent('report-download-ready',{phase:'screenshot'});
+    }catch(error){onEvent('report-capture-error',{code:'screenshot-failed'});message(`無法擷取螢幕照：${error.message}。請再試一次。`);}
+    finally{localBusy=false;download.disabled=logs.disabled=false;if(shot)shot.disabled=false;}
+  }
+  shot?.addEventListener('click',saveShot);
   download.addEventListener('click',()=>saveLocal(true));logs.addEventListener('click',()=>saveLocal(false));
   const receive=async event=>{
     if(!report||!trustedMessage(event,popup,new URL(endpoint).origin,report.id))return;
