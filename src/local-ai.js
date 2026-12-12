@@ -55,6 +55,7 @@ export class LocalCoachAI {
   }
   record(stage,extra={}){this.diagnostics.stage=stage;Object.assign(this.diagnostics,extra);this.diagnostics.events.push({stage,at:new Date().toISOString()});this.diagnostics.events=this.diagnostics.events.slice(-16);}
   fail(code,error,stage=this.diagnostics.stage){
+    globalThis.yoga2ModelDownloading=false;
     const failure={code,stage,error:aiErrorDetail(error),resource:this.diagnostics.failedResource||null};
     this.diagnostics.failure=failure;this.record(stage);this.memoryEvent('error',code);this.disable();this.diagnostics.context.status='error';this.emit('error',aiFailureMessage(failure));
   }
@@ -99,9 +100,13 @@ export class LocalCoachAI {
         if(data.type==='stage'){this.record(data.stage);if(this.phase==='loading')this.emit('loading',`正在${AI_STAGE_NAMES[data.stage]||data.stage}…`);}
         if(data.type==='engine-failed'){this.diagnostics.webEngineFailure={id:data.id,error:data.error};try{const entry=`${data.id}@${APP_VERSION}`,list=JSON.parse(globalThis.localStorage?.getItem(FAILED_KEY)||'[]').filter(e=>typeof e==='string'&&e.endsWith(`@${APP_VERSION}`));if(!list.includes(entry))globalThis.localStorage?.setItem(FAILED_KEY,JSON.stringify([...list,entry]));}catch{/* storage off: it is tried again next time */}}
         if(data.type==='model-info')this.diagnostics.model={id:data.modelId,cacheBackend:data.cacheBackend,contextWindow:data.contextWindow,size:data.size||null};
+        // The stored model (litert-web.js note): kept in the diagnostics; while it downloads the version
+        // button waits (an update reloads the page and would stop the 2 GB download).
+        if(data.type==='model-store'){this.diagnostics.modelStore={...data,type:undefined};globalThis.yoga2ModelDownloading=data.cache==='downloading';}
         if(data.type==='resource-error')this.diagnostics.failedResource=data.resource;
         if(data.type==='progress'&&data.detail)this.diagnostics.lastProgress=data.detail;
         if(data.type==='progress'&&this.phase==='loading')this.emit('loading',`正在下載／載入本機 AI：${Math.round(Math.max(0,Math.min(1,Number(data.progress)||0))*100)}%`);
+        if(data.type==='ready'||data.type==='error')globalThis.yoga2ModelDownloading=false;
         if(data.type==='ready'){this.loadRelease?.();this.loadRelease=null;this.loadAbort=null;this.diagnostics.context={selected:this.contextWindow,loading:null,active:this.diagnostics.model?.contextWindow||null,status:'ready'};this.record('ready');this.clearPending();this.emit('ready',`AI 對話已開啟 · 本機 ${this.modelLabel()}`);this.memoryEvent('model-load-after');}
         if(data.type==='error'){if(data.id&&data.id!==this.pending?.id)return;if(data.resource)this.diagnostics.failedResource=data.resource;this.fail(data.code||aiErrorCode(data.error,data.stage),data.error,data.stage||this.diagnostics.stage);return;}
         if(data.type==='reply'&&this.pending?.id===data.id){

@@ -3,13 +3,13 @@ import assert from 'node:assert/strict';
 import { parseRelease, updateURL, setupUpdater } from '../src/update.js';
 import { APP_VERSION } from '../src/release.js';
 
-function harness(fetch) {
+function harness(fetch, busy=()=>false) {
   let click;
   const button={textContent:'',disabled:false,addEventListener:(type,handler)=>{click=handler;}};
   const status={textContent:''},replaced=[];
   const document={getElementById:(id)=>id==='app-version'?button:status};
   const location={href:'https://wangchengyeh.github.io/Yoga2/?existing=1',replace:(url)=>replaced.push(url)};
-  setupUpdater({document,location,fetch,now:()=>12345});
+  setupUpdater({document,location,fetch,now:()=>12345,busy});
   return {button,status,replaced,click:()=>click()};
 }
 test('version: installed build is displayed without fetching or reloading on startup',()=>{
@@ -35,4 +35,9 @@ test('double clicks cannot launch duplicate update requests',async()=>{
 test('release metadata cannot inject navigation URLs',()=>{
   for(const version of ['',null,'https://other.example','0.5','v0.5.0','0.5.0?other'])assert.throws(()=>parseRelease({version}));
   assert.throws(()=>updateURL('https://wangchengyeh.github.io/Yoga2/','javascript:bad',1));
+});
+test('while the local AI model downloads, the version button waits instead of reloading',async()=>{
+  let calls=0,downloading=true;const h=harness(async()=>{calls++;return {ok:true,json:async()=>({version:'9.9.9'})};},()=>downloading);
+  await h.click();assert.equal(calls,0);assert.equal(h.replaced.length,0);assert.match(h.status.textContent,/正在下載/);assert.equal(h.button.disabled,false);
+  downloading=false;await h.click();assert.equal(h.replaced.length,1);
 });

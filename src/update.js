@@ -10,12 +10,15 @@ export function updateURL(current, version, nonce) {
   url.searchParams.set('refresh',String(nonce));
   return url.href;
 }
-export function setupUpdater({ document, location, fetch, now=()=>Date.now() }) {
+// busy(): the local AI model is downloading; reloading now would stop it, so the update waits.
+export function setupUpdater({ document, location, fetch, now=()=>Date.now(), busy=()=>Boolean(globalThis.yoga2ModelDownloading) }) {
   const button=document.getElementById('app-version'),status=document.getElementById('update-status');
   button.textContent=`v${APP_VERSION}`;
   let updating=false;
   button.addEventListener('click',async()=>{
-    if(updating)return;updating=true;button.disabled=true;status.textContent='正在檢查最新版…';
+    if(updating)return;
+    if(busy()){status.textContent='本機 AI 模型正在下載，現在更新會中斷下載；下載完再點版號。';return;}
+    updating=true;button.disabled=true;status.textContent='正在檢查最新版…';
     const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
     try{
       const manifest=new URL('./version.json',location.href);manifest.searchParams.set('check',String(now()));
