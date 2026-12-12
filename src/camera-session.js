@@ -44,7 +44,7 @@ export class CameraSession {
   }
   async start() {
     if (['requesting', 'loading', 'active'].includes(this.phase)) return;
-    const token = ++this.epoch;this.lastError=null;this.jobAbort=new AbortController();
+    const token = ++this.epoch;this.lastError=null;this.lastFailure=null;this.jobAbort=new AbortController();
     try {
       if (!this.secure) throw Object.assign(new Error(), { name: 'SecurityError' });
       if (!this.mediaDevices?.getUserMedia) throw Object.assign(new Error(), { name: 'UnsupportedError' });
@@ -64,7 +64,7 @@ export class CameraSession {
       this.schedule(token);
     } catch (error) {
       if (token !== this.epoch) return;
-      this.lastError=error?.code||error?.name||'CameraError';this.stop(); this.emit('error', cameraMessage(error));
+      this.lastError=error?.code||error?.name||'CameraError';this.lastFailure={stage:'start',error};this.stop(); this.emit('error', cameraMessage(error));
     }
   }
   observeSourceFrames(token){if(token!==this.epoch||!this.stream||!this.video.requestVideoFrameCallback)return;try{this.videoFrameHandle=this.video.requestVideoFrameCallback(()=>{if(token!==this.epoch||!this.stream)return;try{this.onSourceFrame();}catch{/* Optional telemetry. */}this.observeSourceFrames(token);});}catch{/* Unsupported frame callbacks cannot stop the camera. */}}
@@ -76,7 +76,7 @@ export class CameraSession {
     const controller=this.jobAbort;this.waitingSince=now;let release;
     const waitTimer=this.setTimer(()=>{if(token===this.epoch&&this.phase==='active'){this.stale=true;this.onStale();}},1500);
     try{release=await this.scheduler.acquire('vision-frame',{signal:controller.signal,key:'latest-pose',ttlMs:1000});this.clearTimer(waitTimer);if(token===this.epoch){this.lastScheduleWaitMs=this.now()-this.waitingSince;this.waitingSince=null;}if(token===this.epoch&&this.phase==='active')await this.processFrame(token);}
-    catch(error){if(token===this.epoch&&this.phase==='active'){if(error.name==='AbortError'){if(error.code==='WORK_EXPIRED'||error.code==='WORK_REPLACED'){this.dropped=(this.dropped||0)+1;this.nextAt=this.now()+this.minInterval();this.schedule(token);}return;}this.lastError=error.name;this.stop();this.emit('error',cameraMessage(error));}}
+    catch(error){if(token===this.epoch&&this.phase==='active'){if(error.name==='AbortError'){if(error.code==='WORK_EXPIRED'||error.code==='WORK_REPLACED'){this.dropped=(this.dropped||0)+1;this.nextAt=this.now()+this.minInterval();this.schedule(token);}return;}this.lastError=error.name;this.lastFailure={stage:'frame',error};this.stop();this.emit('error',cameraMessage(error));}}
     finally{this.clearTimer(waitTimer);if(token===this.epoch)this.waitingSince=null;release?.();}
   }
   async processFrame(token) {
@@ -102,7 +102,7 @@ export class CameraSession {
       this.schedule(token);
     } catch (error) {
       if (token !== this.epoch) return;
-      this.lastError=error?.code||error?.name||'CameraError';this.stop(); this.emit('error', cameraMessage(error));
+      this.lastError=error?.code||error?.name||'CameraError';this.lastFailure={stage:'inference',error};this.stop(); this.emit('error', cameraMessage(error));
     } finally {if(token===this.epoch)this.inFlightSince=null; this.clearTimer(watchdog); if (this.watchdog === watchdog) this.watchdog = null; }
   }
   get diagnostics(){

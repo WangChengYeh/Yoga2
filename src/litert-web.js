@@ -35,18 +35,27 @@ export async function cachedModel(entry, { progress = () => {}, caches = globalT
     await cache.delete(entry.url);
   } else note({ cache: 'miss' });
   if (!allowDownload) throw Object.assign(new Error(`model download needs the person's OK (${Math.round(entry.bytes / 1e8) / 10} GB)`), { code: 'MODEL_NEEDS_OK', bytes: entry.bytes });
-  note({ cache: 'downloading', wanted: entry.bytes });
-  const response = await fetch(entry.url);
-  if (!response.ok || !response.body) throw Object.assign(new Error(`model download: HTTP ${response.status}`), { code: 'MODEL_DOWNLOAD' });
-  let received = 0, shown = 0;
-  const counted = response.body.pipeThrough(new TransformStream({
-    transform(chunk, controller) {
-      received += chunk.byteLength; controller.enqueue(chunk);
-      if (received - shown > 20e6) { shown = received; progress(received / entry.bytes, `下載 ${entry.label}：${Math.round(received / 1e6)} / ${Math.round(entry.bytes / 1e6)} MB`); }
-    },
-  }));
-  await cache.put(entry.url, new Response(counted, { headers: { 'content-type': 'application/octet-stream', 'content-length': String(entry.bytes) } }));
-  if (received !== entry.bytes) { await cache.delete(entry.url); throw Object.assign(new Error(`model download: ${received} of ${entry.bytes} bytes`), { code: 'MODEL_DOWNLOAD' }); }
+  note({ cache: 'downloading', wanted: entry.bytes, received: 0 });
+  // How far it got is kept with every failure (network drop, storage full): the debug bundle
+  // must say it (docs/DEBUGGING.md「失敗紀錄」).
+  let received = 0, shown = 0, status = null;
+  try {
+    const response = await fetch(entry.url);
+    status = response.status;
+    if (!response.ok || !response.body) throw Object.assign(new Error(`model download: HTTP ${response.status}`), { code: 'MODEL_DOWNLOAD' });
+    const counted = response.body.pipeThrough(new TransformStream({
+      transform(chunk, controller) {
+        received += chunk.byteLength; controller.enqueue(chunk);
+        if (received - shown > 20e6) { shown = received; note({ cache: 'downloading', wanted: entry.bytes, received }); progress(received / entry.bytes, `下載 ${entry.label}：${Math.round(received / 1e6)} / ${Math.round(entry.bytes / 1e6)} MB`); }
+      },
+    }));
+    await cache.put(entry.url, new Response(counted, { headers: { 'content-type': 'application/octet-stream', 'content-length': String(entry.bytes) } }));
+    if (received !== entry.bytes) { await cache.delete(entry.url); throw Object.assign(new Error(`model download: ${received} of ${entry.bytes} bytes`), { code: 'MODEL_DOWNLOAD' }); }
+  } catch (error) {
+    note({ cache: 'download-failed', wanted: entry.bytes, received, status, error: `${error?.name || 'Error'}: ${error?.message || error}` });
+    if (error && typeof error === 'object' && !/ bytes received\)$/.test(String(error.message))) try { error.message = `${error.message} (${received} of ${entry.bytes} bytes received)`; } catch { /* read-only message */ }
+    throw error;
+  }
   const stored = await cache.match(entry.url);
   note({ cache: 'downloaded', bytes: received, storage: await keepStorage(storage) });
   return stored.blob();

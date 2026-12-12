@@ -9,7 +9,7 @@ import { createPoseEngine } from './pose-engine.js?v=0.16.12';
 import { feedbackKey, isFreshResult } from './pose-rules.js?v=0.16.12';
 import { poseScores, ScoreDisplay } from './pose-score.js?v=0.16.12';
 
-export function setupPosePanel({ scheduler=null,onHintChange=()=>{},createSession=options=>new CameraSession(options),onEvaluationTiming=()=>{},now=()=>performance.now(),setTimer=(fn,ms)=>setTimeout(fn,ms),clearTimer=id=>clearTimeout(id),getCaps=()=>({camera:60,analysis:15,maxSide:512}),onTiming=()=>{},onSourceFrame=()=>{},getFrame, isPlaying, isPowerSaving, onMediaState=()=>{},onRuntime=()=>{},onObservation=()=>{} }) {
+export function setupPosePanel({ scheduler=null,onHintChange=()=>{},createSession=options=>new CameraSession(options),onEvaluationTiming=()=>{},now=()=>performance.now(),setTimer=(fn,ms)=>setTimeout(fn,ms),clearTimer=id=>clearTimeout(id),getCaps=()=>({camera:60,analysis:15,maxSide:512}),onTiming=()=>{},onSourceFrame=()=>{},getFrame, isPlaying, isPowerSaving, onMediaState=()=>{},onRuntime=()=>{},onObservation=()=>{},onFailure=()=>{} }) {
   const $ = (id) => document.getElementById(id);
   const preference=cameraPreferences();$('camera-fps').value=String(preference.value.cameraFPS);$('analysis-fps').value=String(preference.value.analysisFPS);if($('camera-zoom'))$('camera-zoom').value=String(preference.value.zoom);
   const video = $('camera-video'), overlay = $('camera-overlay'), preview = $('camera-preview');
@@ -59,6 +59,7 @@ export function setupPosePanel({ scheduler=null,onHintChange=()=>{},createSessio
     },
     onState: ({ phase, message, preview: showPreview }) => {
       onRuntime('camera',{phase});fpsStatus();
+      if(phase==='error')try{onFailure('camera',session.lastError||'CameraError',{stage:session.lastFailure?.stage||null,error:session.lastFailure?.error||null,context:{message,pipeline:session.diagnostics??null,secure:window.isSecureContext}});}catch{/* diagnostics only */}
       const running = ['requesting', 'loading', 'active'].includes(phase);
       $('camera-toggle').textContent = running ? '關閉相機' : phase === 'error' ? '重試開啟相機' : '開啟相機';
       $('camera-toggle').setAttribute('aria-pressed', running);

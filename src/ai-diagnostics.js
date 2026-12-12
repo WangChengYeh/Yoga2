@@ -55,5 +55,5 @@ export function aiEnvironment(nav=globalThis.navigator,win=globalThis.window) {
 export function aiFailureMessage(failure) {
  // Not a failure: the page is waiting for the person to allow the model download.
  if(failure.code==='MODEL_NEEDS_OK')return descriptions.MODEL_NEEDS_OK;
- return `AI 啟動／執行失敗 [${failure.code}]\n失敗階段：${AI_STAGE_NAMES[failure.stage]||failure.stage}\n${descriptions[failure.code]||'未分類錯誤，請查看診斷。'}\n原始錯誤：${failure.error?.name||'Error'}: ${failure.error?.message||'未提供'}${failure.resource?`\n最近失敗資源：${failure.resource.url}（HTTP ${failure.resource.status??'無回應'}）`:''}\n基本指令仍可使用。`;
+ return `AI 啟動／執行失敗 [${failure.code}]\n失敗階段：${AI_STAGE_NAMES[failure.stage]||failure.stage}\n${descriptions[failure.code]||'未分類錯誤，請查看診斷。'}\n原始錯誤：${failure.error?.name||'Error'}: ${failure.error?.message||'未提供'}${failure.firstFailure?`\n第一次失敗（${failure.firstFailure.version||'?'}，${failure.firstFailure.at||'?'}）：${failure.firstFailure.error?.name||'Error'}: ${failure.firstFailure.error?.message||'未提供'}`:''}${failure.resource?`\n最近失敗資源：${failure.resource.url}（HTTP ${failure.resource.status??'無回應'}）`:''}\n基本指令仍可使用。`;
 }

@@ -2,6 +2,20 @@
 
 先記錄網站版號、裝置與瀏覽器、橫直向／全螢幕、權限、操作順序，再保存畫面上的完整錯誤。不要只記「AI 不能用」或把所有載入失敗歸為記憶體不足。
 
+## 失敗紀錄（v0.16.13 起）：一個除錯包就要能修
+
+除錯包 `diagnostics.json` 最上面的 `failures` 是每一次失敗的完整紀錄，重新開頁面也留著（`localStorage` 的 `yoga2.failures.v1`，最新 12 筆）。每筆有：時間、版號、模組（ai／camera／voice／speech／scene／webgl／js）、代碼、階段、原始錯誤（名稱、訊息、stack、位置），以及當時的狀況（`context`）。AI 的 `context` 包含模型 id、下載到幾 bytes（`modelStore.received`／`wanted`）、最後一次進度、失敗資源、GPU 能力、最近的階段。
+
+- 正在載入時頁面被關掉或殺掉（iOS 不給錯誤）：下次開啟時記一筆 `INTERRUPTED`，附上當時的階段和下載到幾 bytes。
+- `GEMMA_FAILED_BEFORE`：`firstFailure` 是第一次失敗的完整原因（`yoga2.llm.webFailedDetail`，「重試 AI 教練」也不刪）。
+- 斷線、重新整理或關頁面造成的下載中斷（Safari「Load failed」、AbortError、HTTP 5xx）不算 Gemma 在這個瀏覽器失敗，下次會再試。
+- 錯誤文字經 `cleanAIText` 處理：網址去掉 query、去掉 token。語音辨識到的話、問題與回答不記。
+- `runtime-log.js` 仍然只記短代碼；完整錯誤只在 `failures`。
+
+看包：`node scripts/read-report.mjs <除錯包.zip 或資料夾>` 先印出所有失敗，再印 AI／相機／場景狀態。修 issue 時先看 `failures`，不夠修就是紀錄缺了，先補紀錄。
+
+「完整除錯包（含圖片）」有 `camera.png`（相機畫面），不要放公開的 GitHub issue；公開的 issue 附「精簡日誌（不含圖片）」或按「回報問題」，裡面一樣有 `failures`，夠修。
+
 ## 本機 AI
 
 在 AI 選項展開／複製診斷。內容包含版本、瀏覽器能力、GPU 限制、失敗階段、錯誤碼、原始名稱／訊息、資源路徑及最近階段事件（上限 16 筆）；實際欄位依失敗時已取得資訊而異。
