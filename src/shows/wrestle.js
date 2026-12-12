@@ -7,10 +7,10 @@
 // Not ported: the ring gear (suits, boots), the ambient occlusion pass, the screen flashes.
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
-import { dressTwin, TWINS } from '../show-kit/twin.js?v=0.16.9';
-import { headUp, restInverse } from '../show-kit/head-up.js?v=0.16.9';
-import { createShowRig, captureRest } from '../show-rig.js?v=0.16.9';
-import { POSE, KA, KB, E, HITS, FALLS, HARD, HOLDS, moment, LAG, CALLS, POST, SECONDS, HERO, FOE, ease } from './wrestle/timeline.js?v=0.16.9';
+import { dressTwin, TWINS } from '../show-kit/twin.js?v=0.16.10';
+import { headUp, restInverse } from '../show-kit/head-up.js?v=0.16.10';
+import { createShowRig, captureRest } from '../show-rig.js?v=0.16.10';
+import { POSE, KA, KB, E, HITS, FALLS, HARD, HOLDS, moment, LAG, CALLS, POST, SECONDS, HERO, FOE, ease } from './wrestle/timeline.js?v=0.16.10';
 
 const V = (...a) => new THREE.Vector3(...a), Q = () => new THREE.Quaternion(), clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), mix = (a, b, u) => a + (b - a) * u, rad = THREE.MathUtils.degToRad;
 const std = (o) => new THREE.MeshStandardMaterial({ roughness: .7, ...o });
