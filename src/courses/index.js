@@ -1,16 +1,16 @@
 // Every built-in lesson and course of the app. Code lessons: put the file in lessons/ and list it
 // here. Course packs (text, packs/, README.md 課程包): list the pack in BUILT_IN_PACKS; a pack a
 // person uploads with the same id replaces it (course.js).
-import reach from './lessons/reach.js?v=0.16.0';
-import side from './lessons/side.js?v=0.16.0';
-import open from './lessons/open.js?v=0.16.0';
-import cactus from './lessons/cactus.js?v=0.16.0';
-import alternate from './lessons/alternate.js?v=0.16.0';
-import star from './lessons/star.js?v=0.16.0';
-import basic from './basic.js?v=0.16.0';
-import basic2 from './basic2.js?v=0.16.0';
-import yoga1Standing from './packs/yoga1-standing.js?v=0.16.0';
-import { readPack } from './pack.js?v=0.16.0';
+import reach from './lessons/reach.js?v=0.16.1';
+import side from './lessons/side.js?v=0.16.1';
+import open from './lessons/open.js?v=0.16.1';
+import cactus from './lessons/cactus.js?v=0.16.1';
+import alternate from './lessons/alternate.js?v=0.16.1';
+import star from './lessons/star.js?v=0.16.1';
+import basic from './basic.js?v=0.16.1';
+import basic2 from './basic2.js?v=0.16.1';
+import yoga1Standing from './packs/yoga1-standing.js?v=0.16.1';
+import { readPack } from './pack.js?v=0.16.1';
 
 export const BUILT_IN_PACKS = Object.freeze([yoga1Standing]);
 // The packs as read: { id, name, lessons, courses } (course.js swaps in uploaded ones).

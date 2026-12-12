@@ -3,7 +3,7 @@
 // 「真的教練…拿著這個 file…用 AI 去做修改，修改完之後就上載上來」). A pack is only data: it is
 // checked here, numbers are kept in safe ranges, and nothing in it runs as code.
 // The format is in src/courses/README.md (課程包).
-import { flowLesson, POSES, stand, arms } from './kit.js?v=0.16.0';
+import { flowLesson, POSES, stand, arms } from './kit.js?v=0.16.1';
 
 export const PACK_FORMAT = 'yoga2-course-pack/1';
 export const PACK_MAX_BYTES = 200 * 1024;
