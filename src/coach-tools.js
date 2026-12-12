@@ -23,8 +23,8 @@ export const COACH_TOOLS = Object.freeze([
     inputSchema: { type: 'object', properties: { times: { type: 'integer', minimum: LIMITS.times[0], maximum: LIMITS.times[1] } }, required: ['times'] } },
   { name: 'dance', description: '教練跳舞幾秒：happy 輕快、arms 揮手臂、spin 邊轉邊跳；棒球應援舞：strikeout 三振舞、hit 安打舞、homerun 全壘打舞。',
     inputSchema: { type: 'object', properties: { style: { type: 'string', enum: DANCES }, seconds: { type: 'integer', minimum: LIMITS.seconds[0], maximum: LIMITS.seconds[1] } }, required: ['style', 'seconds'] } },
-  { name: 'camera', description: '移動鏡頭：closer 拉近、farther 拉遠（每次約三成），front／side／back 從教練的正面、側面、背面看。',
-    inputSchema: { type: 'object', properties: { action: { type: 'string', enum: ['closer', 'farther', 'front', 'side', 'back'] } }, required: ['action'] } },
+  { name: 'camera', description: '移動鏡頭：closer 拉近、farther 拉遠（每次約三成），front／side／back 從教練的正面、側面、背面看，overview 俯瞰整個小鎮（只在地圖上）。',
+    inputSchema: { type: 'object', properties: { action: { type: 'string', enum: ['closer', 'farther', 'front', 'side', 'back', 'overview'] } }, required: ['action'] } },
   { name: 'back_to_mat', description: '教練走回瑜伽墊，面向鏡頭。', inputSchema: { type: 'object', properties: {} } },
   { name: 'stop', description: '教練停下來站好（取消還沒做完的動作）。', inputSchema: { type: 'object', properties: {} } },
   { name: 'back_to_practice', description: '回到瑜伽館（離開娛樂模式），繼續瑜伽練習。', inputSchema: { type: 'object', properties: {} } },
@@ -62,7 +62,7 @@ export function describeTool({ name, arguments: a }) {
     case 'face': return `${SAY_DIR[a.direction].replace('向', '面向')}`;
     case 'jump': return `跳 ${a.times} 下`;
     case 'dance': return `跳 ${a.seconds} 秒${SAY_DANCE[a.style]}`;
-    case 'camera': return { closer: '鏡頭拉近', farther: '鏡頭拉遠', front: '從正面看', side: '從側面看', back: '從背面看' }[a.action];
+    case 'camera': return { closer: '鏡頭拉近', farther: '鏡頭拉遠', front: '從正面看', side: '從側面看', back: '從背面看', overview: '俯瞰街景' }[a.action];
     case 'back_to_mat': return '走回瑜伽墊';
     case 'stop': return '停下來';
     case 'back_to_practice': return '回到練習';
@@ -83,7 +83,7 @@ const LINE_HELP = [
   'face north|south|east|west：轉向地圖方向',
   'jump 次數',
   'dance happy|arms|spin|strikeout|hit|homerun 秒數（strikeout 三振、hit 安打、homerun 全壘打：棒球應援舞）',
-  'camera closer|farther|front|side|back：鏡頭拉近、拉遠，或從教練正面、側面、背面看',
+  'camera closer|farther|front|side|back|overview：鏡頭拉近、拉遠，從教練正面、側面、背面看，或俯瞰整個小鎮',
   'back_to_mat：回到瑜伽墊',
   'back_to_practice：休息夠了、要回去練瑜伽、回瑜伽館（離開娛樂模式）',
   'stop：停下來',
@@ -92,7 +92,7 @@ const LINE_HELP = [
 const TOOL_SHOTS = [
   ['往前走兩步', 'walk forward 120'], ['向左轉九十度', 'turn left 90'], ['走到東邊三公尺的地方', 'walk east 300'],
   ['轉一圈然後跳三下', 'turn right 360; jump 3'], ['跳一段舞給我看', 'dance happy 10'], ['回來墊子這邊', 'back_to_mat'], ['好了我們繼續上課吧', 'back_to_practice'], ['三振！', 'dance strikeout 8'], ['全壘打了', 'dance homerun 10'],
-  ['轉過來看著我', 'face south'], ['靠我近一點', 'camera closer'], ['鏡頭退後一些', 'camera farther'], ['我想玩第二關', 'go_level 2'], ['帶我去下一關', 'next_level'], ['不玩這關了回地圖', 'back_to_map'], ['你今天好嗎', '無'], ['手要舉多高', '無'],
+  ['轉過來看著我', 'face south'], ['靠我近一點', 'camera closer'], ['鏡頭退後一些', 'camera farther'], ['俯瞰街景', 'camera overview'], ['我想玩第二關', 'go_level 2'], ['帶我去下一關', 'next_level'], ['不玩這關了回地圖', 'back_to_map'], ['你今天好嗎', '無'], ['手要舉多高', '無'],
 ];
 export function toolMessages(text) {
   return [
@@ -212,6 +212,8 @@ export function parseMovement(raw) {
     // The camera: 「靠我近一點」「再近一點」「鏡頭拉遠」「從側面看」.
     else if (/^(?:鏡頭|镜头|畫面|画面)?(?:靠我|靠)?(?:近|拉近|靠近|放大)(?:一點|一点|一些|點|点)?$|^(?:鏡頭|镜头)(?:拉近|靠近|近一點|近一点)$/.test(part)) step = checkTool('camera', { action: 'closer' });
     else if (/^(?:鏡頭|镜头|畫面|画面)?(?:離我|离我)?(?:遠|远|拉遠|拉远|縮小|缩小)(?:一點|一点|一些|點|点)?$|^(?:鏡頭|镜头)(?:拉遠|拉远|退後|退后)(?:一點|一点|一些)?$/.test(part)) step = checkTool('camera', { action: 'farther' });
+    // The bird's-eye view of the town, only when asked (issue 206: 「人説俯瞰街景，才 zoom out」).
+    else if (/^(?:(?:我要|我想|讓我|让我)?(?:看)?(?:俯瞰|鳥瞰|鸟瞰)(?:一下)?(?:街景|小鎮|小镇|全景|整個小鎮|整个小镇|地圖|地图)?|(?:看|看看|看一下)?(?:全景|街景|整個小鎮|整个小镇)(?:圖|图)?)$/.test(part)) step = checkTool('camera', { action: 'overview' });
     else if ((m = part.match(/^(?:從|从)?(正面|側面|侧面|背面|後面|后面)(?:看)?$/))) step = checkTool('camera', { action: /正/.test(m[1]) ? 'front' : /側|侧/.test(m[1]) ? 'side' : 'back' });
     else if (/^(?:停|停下來|停下来|停止|站好|不要動|不要动)$/.test(part)) step = checkTool('stop', {});
     if (!step) return null;

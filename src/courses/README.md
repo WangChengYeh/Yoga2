@@ -11,7 +11,7 @@
 | `id`、`name`、`english`、`description` | 名稱與說明（`name` 也是語音指令「跳到星星式」） |
 | `duration` | 秒數 |
 | `holds` | 會判斷姿勢的時段 `[開始, 結束, 名稱]`，其他時間是銜接 |
-| `motion(t)` | 教練在第 t 秒的姿勢：`armAngle`、`left`／`right`（`arm`、`forearm`）、`lean`、`depth`、`legSpread`（弧度；`kit.js` 有 `ease`、`rise`、`symmetric`、`BASE`）。站姿新加的（都可以不寫）：`fold` 從髖部前彎、背打直；`twist` 脊椎轉（正數往她的左）；`knee`、`shin` 深蹲的大腿、小腿；`lunge {front, stride, wide}` 戰士一式（前後）或戰士二式（`wide`，左右），前膝彎到兩腳都踩地。有這些時雙腳留在墊子上 |
+| `motion(t)` | 教練在第 t 秒的姿勢：`armAngle`、`left`／`right`（`arm`、`forearm`）、`lean`、`depth`、`legSpread`（弧度；`kit.js` 有 `ease`、`rise`、`symmetric`、`BASE`）。站姿新加的（都可以不寫）：`fold` 從髖部前彎、背打直；`twist` 脊椎轉（正數往她的左）；`knee`、`shin` 深蹲的大腿、小腿；`lunge {front, stride, wide, back}` 戰士一式（前後）或戰士二式（`wide`，左右），前膝彎到兩腳都踩地；`back` 是前後弓步的後膝往地面彎、後腳跟抬起（向前馬步）。有這些時雙腳留在墊子上 |
 | `cue(t)` | 畫面上第 t 秒的 `{label, cue}` |
 | `tip` | 問「怎麼做」時的回答 |
 | `guidance` | 說出來的帶練口令 `[秒, 口令]`，第一句在 0 秒，照原文用本機語音唸 |
@@ -21,6 +21,8 @@
 再到 `index.js` 加一行 import，放進 `ALL_LESSONS` 那串。
 
 每個動作都要站著、面向手機、手腳離開身體，舊手機上小的姿勢模型才看得到每個關節。相機只說「觀察到」或給提示，不說姿勢正確或安全；入鏡、光線、正面這些共用的檢查在 `src/pose-rules.js`。
+
+「訓練重點課程」（`training.js`）是人給的訓練 PDF 裡還沒有的站姿動作：手臂旋轉、前臂外轉、向前馬步、手後背接觸、兩腿水平拉筋（docs/PDF_COMPARE.md）。
 
 ## 加一個課程
 

@@ -26,7 +26,7 @@ export function lesson(fields) {
 // step); the coach eases to it during the step. HOLD steps are the holds.
 // Every pose names the same fields (arm depth too), so easing between two poses is a plain mix.
 export const arms = (arm, depth = BASE.depth, forearm = arm, forearmDepth = depth) => ({ armAngle: arm, left: { arm, forearm, depth, forearmDepth }, right: { arm, forearm, depth, forearmDepth } });
-export const stand = { ...BASE, ...arms(DOWN), fold: 0, twist: 0, knee: 0, shin: 0, lunge: { front: 'right', stride: 0, wide: 0 } };
+export const stand = { ...BASE, ...arms(DOWN), fold: 0, twist: 0, knee: 0, shin: 0, lunge: { front: 'right', stride: 0, wide: 0, back: 0 } };
 // Named poses any pack can use; a pack names its own in "poses" (pack.js).
 export const POSES = Object.freeze({ stand });
 const mix = (a, b, k) => typeof a === 'number' ? a + (b - a) * k : typeof a === 'object' && a ? Object.fromEntries(Object.keys(a).map((key) => [key, mix(a[key], b[key], k)])) : k < .5 ? a : b;

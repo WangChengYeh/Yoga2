@@ -14,6 +14,8 @@ import { loading } from './show-kit/loading.js?v=0.16.6';
 import { small, isPhone } from './show-kit/small.js?v=0.16.6';
 import { register } from './show-kit/packed.js?v=0.16.6';
 import { levelPrefetch } from './level-prefetch.js?v=0.16.6';
+import { levelCourse } from './level-course.js?v=0.16.6';
+import { showDistance, SHOW_MAX_SPAN } from './camera-director.js?v=0.16.6';
 
 // Every level open from the start (the person's choice, docs/PLAY_LEVELS.md): false = one after another.
 // Beta (the person, 2026-12-11: 「Beta 版本，每個gate 都可以直接去，不卡gate dependency」): all open.
@@ -58,6 +60,9 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
   function overview() {
     if (levelPolar === null) { levelPolar = controls.minPolarAngle; levelNear = camera.near; }
     const onMap = state.phase === 'map' && !opening;
+    // The program has the camera (issue 206, play-mode.js): no bird's-eye view unless asked.
+    // (The street view looks down steeper than the practice room allows: the map's lower limit.)
+    if (playMode.directing?.()) { over = false; const polar = onMap ? Math.min(levelPolar, .1) : levelPolar; if (controls.minPolarAngle !== polar) controls.minPolarAngle = polar; nearPlane(levelNear); return; }
     if (!onMap) { over = false; if (controls.minPolarAngle !== levelPolar) controls.minPolarAngle = levelPolar; nearPlane(levelNear); return; }
     const off = camera.position.clone().sub(controls.target), d = off.length(), k = Math.max(0, Math.min(1, (d - NEAR_VIEW) / (MAP_ZOOM_OUT - NEAR_VIEW)));
     controls.minPolarAngle = Math.min(levelPolar, .1);
@@ -76,8 +81,16 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
     // High and steep: a portrait screen shows the buildings on both sides of the avenue and only
     // ground, no sky (the person: 「只要有地面」).
     controls.maxDistance = MAP_ZOOM_OUT;
-    controls.target.set(me.x, 0, me.z - 8); camera.position.set(me.x, 27, me.z + 7); controls.update();
+    if (!playMode.aim?.('street', { now: true })) { controls.target.set(me.x, 0, me.z - 8); camera.position.set(me.x, 27, me.z + 7); controls.update(); }
   }
+  // 「俯瞰街景」 (camera overview): the bird's-eye view of the whole town, only on the map. The
+  // camera goes out to the farthest distance; overview() turns it into the view from above.
+  playMode.setOverview?.(() => {
+    if (state.phase !== 'map' || !playMode.active()) return false;
+    const off = camera.position.clone().sub(controls.target);
+    camera.position.copy(controls.target).add(off.setLength(MAP_ZOOM_OUT)); controls.update();
+    return true;
+  });
   // She walks to the level's door (or the next chapter's); the door does the rest (update).
   // While she walks, the level's files come down (level-prefetch.js); nothing is built until the door.
   // A phone loads the phone-size pictures (show-kit/small.js), in the download ahead and the venue.
@@ -327,6 +340,10 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
       const spot = venue.mat || { x: 0, z: 0 }; venue.group.position.set(-spot.x, 0, -spot.z);
       // The coach starts at the venue's centre: play mode again, without the open map.
       mode(false); mode(true); playMode.setWorld(false); setBackground();
+      // A new place, a new camera (issue 206: 「離開一個場域，相機位置要重設」): close in front of
+      // her at the venue's centre, not where the door left it in the town. A show takes it from here;
+      // after the show the glide to the mat ends here too.
+      playMode.aim?.('close', { now: true });
       progress = { ...progress, last: here.id }; saveProgress(progress, storage);
       mark('placed');
       // Draw the venue once while the screen is still dark: its first frame (shaders, textures)
@@ -362,7 +379,9 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
         settleStep();
         unrollMat();
       }
-      course.use({ id: `level:${here.id}`, name: here.name, lessons: here.lessons });
+      // The course pack's courses in order: 第 2 關 its first course, 第 3 關 the second… (level-course.js).
+      const taught = levelCourse(here.number);
+      course.use({ id: `level:${here.id}`, name: taught ? `${here.name}・${taught.name}` : here.name, lessons: taught?.lessons || [] });
       samples = [];
       dispatch({ type: 'at-mat' });
       return;
@@ -374,6 +393,7 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
       progress = recordDone(progress, here.id, scores); saveProgress(progress, storage);
       chapter = currentChapter(order, progress.done);
       mode(true); playMode.setWorld(false); setBackground();
+      playMode.aim?.('close', { now: true });
       playMode.run([{ name: 'jump', arguments: { times: 2 } }]);
       render(scores);
       const next = order[order.indexOf(here) + 1];
@@ -433,14 +453,20 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
     if (show.assets?.audio && typeof Audio === 'function') { const src = `${document.documentElement.dataset.showsUrl || './shows/'}${show.id}/audio.m4a`; audio = sound ? sound.play(src, { at: () => (playing ? (performance.now() - playing.started) / 1000 : 0) }) : new Audio(src); if (!sound) audio.play().catch(() => {}); }
     const listening = voice.pause();
     playing = { rig, player, audio, listening, said: 0, started: performance.now(), camera: { position: camera.position.clone(), fov: camera.fov, near: camera.near, target: controls?.target.clone() }, controls: controls?.enabled };
-    if (controls) controls.enabled = false;
+    if (controls) {
+      controls.enabled = false;
+      // The show's camera is its own: the orbit's limits (angle, distance) would push it off her.
+      playing.limits = { minPolarAngle: controls.minPolarAngle, maxPolarAngle: controls.maxPolarAngle, minDistance: controls.minDistance, maxDistance: controls.maxDistance };
+      Object.assign(controls, { minPolarAngle: 0, maxPolarAngle: Math.PI, minDistance: 0, maxDistance: Infinity });
+    }
     showUntil = performance.now() + show.seconds * 1000;
     onRuntime('show', { phase: 'start', code: show.id });
     return true;
   }
   function stopShow() {
     if (!playing) return;
-    const { rig, player, camera: was, controls: enabled, audio, listening } = playing;
+    const { rig, player, camera: was, controls: enabled, audio, listening, limits } = playing;
+    if (controls && limits) Object.assign(controls, limits);
     playing = null;
     sound?.stop?.();
     if (audio) { audio.pause(); audio.removeAttribute('src'); audio.load?.(); }
@@ -464,7 +490,9 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
     // The show's coordinates are the venue's; the venue sits shifted so its mat is at the origin.
     const ox = venue?.mat?.x || 0, oz = venue?.mat?.z || 0;
     camera.position.set(c.pos[0] - ox, c.pos[1], c.pos[2] - oz); camera.fov = c.fov; camera.near = Math.min(camera.near, .05); camera.updateProjectionMatrix();
-    look.set(c.look[0] - ox, c.look[1], c.look[2] - oz); camera.lookAt(look); if (controls) controls.target.copy(look);
+    look.set(c.look[0] - ox, c.look[1], c.look[2] - oz); camera.lookAt(look);
+    keepBig();
+    if (controls) controls.target.copy(look);
     if (venue?.environment?.texture) scene.environmentIntensity = venue.environment.intensity;
     const box = $('show-caption');
     if (box) {
@@ -474,6 +502,26 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
     return true;
   }
 
+  // The show's own camera, checked every frame (issue 206: 「舞蹈表演，相機鏡頭要夠近」「所有的動作都要
+  // check 相機的位置」): the camera is close enough for her, standing, to fill half the screen's
+  // height (it comes closer along its line to her, so she stays where the show put her on the
+  // screen), and unless the show is on a close-up of her face, her head and feet are on the screen.
+  const B = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()], P = new THREE.Vector3();
+  function keepBig() {
+    const [head, left, right, hips] = B;
+    playing.rig.where('Head', head); playing.rig.where('LeftFoot', left); playing.rig.where('RightFoot', right); playing.rig.where('Hips', hips);
+    camera.updateMatrixWorld(true);
+    const ndc = () => [head, left, right].map(v => { P.copy(v).project(camera); return [P.x, P.y]; });
+    let pts = ndc();
+    const d = showDistance(camera.position.distanceTo(hips), camera.fov);
+    // The point it looks at moves with it (the same view direction: the orbit's lookAt each frame keeps it).
+    if (d != null) { P.subVectors(camera.position, hips).setLength(d).add(hips); look.add(P).sub(camera.position); camera.position.copy(P); camera.updateMatrixWorld(true); pts = ndc(); }
+    const tall = Math.max(...pts.map(p => p[1])) - Math.min(...pts.map(p => p[1]));
+    if (tall <= SHOW_MAX_SPAN && pts.some(([x, y]) => Math.abs(x) > .95 || Math.abs(y) > .95)) {
+      look.set(hips.x, (head.y + Math.min(left.y, right.y)) / 2, hips.z); camera.lookAt(look); camera.updateMatrixWorld(true);
+    }
+    if (playing) playing.fit = { span: +(Math.max(...pts.map(p => p[1])) - Math.min(...pts.map(p => p[1]))).toFixed(2), moved: d != null };
+  }
   // Each frame (from app.js): the show's end, the lesson's end and its scores.
   // Downloading (n / m files), then building (all files here, the phone busy making the venue).
   const loadingText = () => {
@@ -502,7 +550,7 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
   function update() {
     if (++placed % 20 === 0) placePanel();
     swingDoor(); settleStep(); unrollStep();
-    if (controls && playMode.active()) { const most = state.phase === 'map' ? MAP_ZOOM_OUT : LEVEL_ZOOM_OUT; if (controls.maxDistance !== most) controls.maxDistance = most; overview(); }
+    if (controls && playMode.active() && !playing) { const most = state.phase === 'map' ? MAP_ZOOM_OUT : LEVEL_ZOOM_OUT; if (controls.maxDistance !== most) controls.maxDistance = most; overview(); }
     downloadAhead();
     topLabel();
     if (Boolean(sound?.blocked) !== soundBlocked) { soundBlocked = !soundBlocked; render(); }
@@ -568,6 +616,8 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
   }
 
   drawMap(); render();
+  // While a door opens, a show plays or the camera glides to the mat, those move the camera.
+  playMode.setHold?.(() => Boolean(opening || playing || settle));
   // 進入瑜伽館 (button, voice): she goes out to the map if she is in a level, walks to the 瑜伽館's
   // door and goes in there; already at that door, straight in. Not when a level switches play mode itself.
   playMode.setLeave?.(() => {
@@ -639,7 +689,7 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
       const deg = (a, b) => Math.round(THREE.MathUtils.radToDeg(a.angleTo(b)));
       const low = chest.clone().sub(spine), high = neck.clone().sub(chest);
       const posture = { back: deg(low, high), lean: deg(neck.clone().sub(hips), new THREE.Vector3(0, 1, 0)) };
-      return { head: at('Head'), left: at('LeftFoot'), right: at('RightFoot'), hips: at('Hips'), posture };
+      return { head: at('Head'), left: at('LeftFoot'), right: at('RightFoot'), hips: at('Hips'), posture, fit: playing.fit || null };
     },
     holdShow(s) { if (!playing) return false; playing.held = s; if (playing.audio) { if (s == null) playing.audio.play().catch(() => {}); else { playing.audio.pause(); playing.audio.currentTime = s; } } if (s == null) { playing.started = performance.now(); showUntil = performance.now() + show.seconds * 1000; } else showUntil = Infinity; return true; },
     // Play mode turned on or off by hand (button, voice): the panel follows; leaving play mode inside a level ends it.

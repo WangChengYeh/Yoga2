@@ -85,6 +85,41 @@ export const REFERENCES = Object.freeze({
     "title": "Yoga International：The Five Most Common Alignment Mistakes in Warrior II",
     "url": "https://yogainternational.com/article/view/the-five-most-common-alignment-mistakes-in-warrior-ii",
     "kind": "article"
+  },
+  "cs-arm-circles": {
+    "title": "CommonSpirit：Arm circles",
+    "url": "https://www.commonspirit.org/conditions-treatments/arm-circles",
+    "kind": "article"
+  },
+  "umm-external-rotation": {
+    "title": "UMM Health：Standing External Rotation (Strength)",
+    "url": "https://www.ummhealth.org/health-library/standing-external-rotation-strength",
+    "kind": "article"
+  },
+  "liforme-low-lunge": {
+    "title": "Liforme：How to do Low Crescent Lunge Pose",
+    "url": "https://liforme.com/blogs/blog/low-crescent-lunge-pose",
+    "kind": "article"
+  },
+  "ncsu-standing": {
+    "title": "NC State Yoga：Standing poses",
+    "url": "https://yoga.dasa.ncsu.edu/asana/standing-poses/",
+    "kind": "article"
+  },
+  "yj-cow-face": {
+    "title": "Yoga Journal：Cow Face Pose",
+    "url": "https://www.yogajournal.com/poses/cow-face-pose/",
+    "kind": "article"
+  },
+  "liforme-wide-fold": {
+    "title": "Liforme：Wide-Legged Standing Forward Bend",
+    "url": "https://liforme.com/blogs/blog/wide-legged-standing-forward-bend-prasarita-padottanasana",
+    "kind": "article"
+  },
+  "yuo-wide-fold": {
+    "title": "YogaUOnline：Wide-Legged Standing Forward Bend Pose",
+    "url": "https://yogauonline.com/yoga-poses/wide-legged-standing-forward-bend-pose/",
+    "kind": "article"
   }
 });
 
@@ -253,6 +288,156 @@ const LESSONS = {
         "max": 20,
         "say": "雙腿伸直",
         "ref": "wl-star"
+      }
+    ]
+  },
+  "arm-circles": {
+    "references": [
+      "pdf-training",
+      "cs-arm-circles"
+    ],
+    "checks": [
+      {
+        "measure": "armRaise",
+        "min": 60,
+        "max": 125,
+        "say": "手臂在肩膀高度附近畫圈",
+        "ref": "cs-arm-circles"
+      },
+      {
+        "measure": "trunkForward",
+        "min": -5,
+        "max": 5,
+        "say": "只有手臂動，身體站穩",
+        "ref": "pdf-training"
+      },
+      {
+        "measure": "trunkSide",
+        "max": 5,
+        "say": "身體不歪",
+        "ref": "pdf-training"
+      }
+    ]
+  },
+  "forearm-turn": {
+    "references": [
+      "pdf-training",
+      "umm-external-rotation"
+    ],
+    "checks": [
+      {
+        "measure": "armRaise",
+        "max": 30,
+        "say": "手肘固定在身側",
+        "ref": "pdf-training"
+      },
+      {
+        "measure": "elbowBend",
+        "min": 70,
+        "max": 110,
+        "say": "手肘彎 90 度",
+        "ref": "umm-external-rotation"
+      }
+    ]
+  },
+  "lunge": {
+    "references": [
+      "pdf-training",
+      "liforme-low-lunge",
+      "ncsu-standing"
+    ],
+    "checks": [
+      {
+        "measure": "kneePastToe",
+        "max": 5,
+        "say": "前膝不超過腳尖太多",
+        "ref": "pdf-training"
+      },
+      {
+        "measure": "kneeBend",
+        "min": 70,
+        "max": 110,
+        "say": "前膝彎到約 90 度、在腳踝上方",
+        "ref": "ncsu-standing"
+      },
+      {
+        "measure": "straightKnee",
+        "min": 40,
+        "say": "後膝往地面彎",
+        "ref": "pdf-training"
+      },
+      {
+        "measure": "trunkForward",
+        "min": -5,
+        "max": 10,
+        "say": "軀幹直立",
+        "ref": "pdf-training"
+      }
+    ]
+  },
+  "reach-behind": {
+    "references": [
+      "pdf-training",
+      "yj-cow-face"
+    ],
+    "checks": [
+      {
+        "measure": "armRaise",
+        "min": 140,
+        "say": "一手從上",
+        "ref": "pdf-training"
+      },
+      {
+        "measure": "armRaiseLow",
+        "max": 45,
+        "say": "一手從下",
+        "ref": "pdf-training"
+      },
+      {
+        "measure": "elbowBend",
+        "min": 90,
+        "say": "手肘彎、手到背後",
+        "ref": "yj-cow-face"
+      },
+      {
+        "measure": "trunkSide",
+        "max": 6,
+        "say": "身體站直",
+        "ref": "yj-cow-face"
+      }
+    ]
+  },
+  "wide-fold": {
+    "references": [
+      "pdf-training",
+      "liforme-wide-fold",
+      "yuo-wide-fold"
+    ],
+    "checks": [
+      {
+        "measure": "feetWidth",
+        "min": 1.6,
+        "say": "雙腳打開",
+        "ref": "liforme-wide-fold"
+      },
+      {
+        "measure": "hipBend",
+        "min": 50,
+        "say": "從髖關節前傾",
+        "ref": "pdf-training"
+      },
+      {
+        "measure": "kneeBend",
+        "max": 25,
+        "say": "腿伸直",
+        "ref": "yuo-wide-fold"
+      },
+      {
+        "measure": "trunkForward",
+        "min": 45,
+        "max": 100,
+        "say": "背打直往前傾，不用摸到地",
+        "ref": "liforme-wide-fold"
       }
     ]
   }

@@ -4,7 +4,8 @@ import { readdir } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
 import { LEVELS, VENUES, SHOWS } from '../src/levels/index.js';
 import { CHAPTERS } from '../src/levels/chapters.js';
-import { ALL_LESSONS } from '../src/course.js';
+import { levelCourse } from '../src/level-course.js';
+import { ALL_LESSONS, PACK_LIST } from '../src/course.js';
 import { levelOrder, isOpen, currentChapter, gateSpots, chapterMap, routeTo, GATES_PER_MAP, TOWN } from '../src/level-layout.js';
 import { loadProgress, saveProgress, recordDone, PROGRESS_KEY } from '../src/level-progress.js';
 import { behindClear, TREES, STONES } from '../src/play-world.js';
@@ -17,16 +18,16 @@ test('index.js matches the level, venue and show files (npm run levels after add
   assert.deepEqual(Object.keys(SHOWS).sort(), await files('src/shows'));
 });
 
-test('every level: in one chapter once, its venue, show and lessons exist, the show is in its venue', async () => {
+test('every level: in one chapter once, its venue and show exist, the show is in its venue', async () => {
   const order = levelOrder(LEVELS, CHAPTERS);
   assert.equal(order.length, LEVELS.length);
   for (const level of order) {
     assert.match(level.id, /^[a-z0-9]+(-[a-z0-9]+)*$/);
     assert.ok(level.name, level.id);
     // The yoga hall (第 1 關) is only a building on the map: going there goes back into the hall.
-    if (level.kind === 'hall') { assert.equal(level.show, undefined); assert.equal(level.lessons.length, 0); continue; }
+    if (level.kind === 'hall') { assert.equal(level.show, undefined); assert.equal(levelCourse(level.number), null); continue; }
     assert.ok(VENUES[level.venue], `${level.id}: no venue ${level.venue}`);
-    assert.ok(level.lessons.length > 0 && level.lessons.every(id => ALL_LESSONS[id]), `${level.id}: unknown lesson`);
+    const taught = levelCourse(level.number); assert.ok(taught && taught.lessons.every(id => ALL_LESSONS[id]), `${level.id}: no course`);
     if (level.show) {
       assert.ok(SHOWS[level.show], `${level.id}: no show ${level.show}`);
       const show = (await SHOWS[level.show]()).default;
@@ -39,7 +40,7 @@ test('every level: in one chapter once, its venue, show and lessons exist, the s
 });
 
 // 100 made-up levels in 10 chapters: numbers, gates, chapters and what opens all come from the order.
-const fake = Array.from({ length: 100 }, (_, i) => ({ id: `level-${i + 1}`, name: `第${i + 1}`, venue: 'arena', show: null, lessons: ['reach'] }));
+const fake = Array.from({ length: 100 }, (_, i) => ({ id: `level-${i + 1}`, name: `第${i + 1}`, venue: 'arena', show: null, }));
 const fakeChapters = Array.from({ length: 10 }, (_, c) => ({ id: `c${c + 1}`, name: `第${c + 1}章`, levels: fake.slice(c * 10, c * 10 + 10).map(l => l.id) }));
 
 test('100 levels: numbered in chapter order, each chapter on its own map with a door to the next', () => {
@@ -189,4 +190,16 @@ test('town: each building has a real roof yet stays a handful of draw calls', as
     assert.ok(meshes <= 25, `${venue}: ${meshes} meshes`);
     assert.ok(tris > 400 && tris < 6000, `${venue}: ${Math.round(tris)} triangles`);
   }
+});
+
+// The person, 2026-12-12: 「每個表演過後對應一個課程，json 第一堂是山式，第二是前彎，對應就是第二關第三關」.
+test('levels teach the course pack in order: 第 2 關 its first course, 第 3 關 the second…', () => {
+  const pack = PACK_LIST[0].courseIds, order = levelOrder(LEVELS, CHAPTERS);
+  assert.equal(levelCourse(1), null);
+  assert.equal(levelCourse(2).name, '山式課程'); assert.equal(levelCourse(3).name, '前彎課程');
+  for (const level of order.filter(l => l.number >= 2)) assert.equal(levelCourse(level.number).id, pack[(level.number - 2) % pack.length], level.id);
+  assert.equal(levelCourse(2 + pack.length).id, pack[0], 'after the last course the pack starts again');
+  // An uploaded pack in its place: its courses, in its order.
+  const courses = [{ id: 'a', name: 'A', lessons: ['reach'] }, { id: 'b', name: 'B', lessons: ['side'] }];
+  assert.equal(levelCourse(3, { courses, packs: [{ courseIds: ['b', 'a'] }] }).name, 'A');
 });

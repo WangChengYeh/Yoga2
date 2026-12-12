@@ -33,6 +33,40 @@ export function prepareStandingCoach(model, {boneMap={}}={}) {
   return pose;
 }
 
+// The belly is skinned partly to the thighs, so lifting a thigh (squat, fold) pulled it in: the
+// waist got a third thinner from front to back (the person, 2026-12-12: 「看一下腹部為什麼這麼細」).
+// Vertices in front of the pelvis and above the hip joints move their thigh weight to the pelvis
+// (easing in from the sides over BELLY_FRONT, or the flanks tear where the front ends),
+// easing in over BELLY_RAMP (metres above the joints): none at the joints, so the groin
+// still bends with the leg, all of it 25 cm up.
+// Once per mesh, at rest, before any pose.
+const BELLY_RAMP = [0, .25], BELLY_FRONT = [-.02, .08];
+function keepBellyOnPelvis(model, hips, upLegs) {
+  model.updateMatrixWorld(true);
+  const joint = upLegs[0].getWorldPosition(new THREE.Vector3()).y, front = hips.getWorldPosition(new THREE.Vector3()).z, v = new THREE.Vector3();
+  model.traverse((mesh) => {
+    if (!mesh.isSkinnedMesh || mesh.geometry.userData.bellyOnPelvis) return;
+    const bones = mesh.skeleton.bones, pelvis = bones.indexOf(hips), legs = upLegs.map((b) => bones.indexOf(b));
+    if (pelvis < 0 || legs.some((i) => i < 0)) return;
+    const { position, skinIndex, skinWeight } = mesh.geometry.attributes;
+    for (let i = 0; i < position.count; i++) {
+      mesh.getVertexPosition(i, v).applyMatrix4(mesh.matrixWorld);
+      const r = Math.min(1, Math.max(0, (v.y - joint - BELLY_RAMP[0]) / (BELLY_RAMP[1] - BELLY_RAMP[0]))), f = Math.min(1, Math.max(0, (v.z - front - BELLY_FRONT[0]) / (BELLY_FRONT[1] - BELLY_FRONT[0]))), k = r * r * (3 - 2 * r) * f * f * (3 - 2 * f); if (k <= 0) continue;
+      let moved = 0, slot = -1, least = 0;
+      for (let s = 0; s < 4; s++) {
+        const bone = skinIndex.getComponent(i, s), w = skinWeight.getComponent(i, s);
+        if (legs.includes(bone) && w) { moved += w * k; skinWeight.setComponent(i, s, w * (1 - k)); }
+        if (bone === pelvis && w) slot = s;
+        if (skinWeight.getComponent(i, s) < skinWeight.getComponent(i, least)) least = s;
+      }
+      if (!moved) continue;
+      if (slot < 0) { slot = least; moved += skinWeight.getComponent(i, slot); skinIndex.setComponent(i, slot, pelvis); skinWeight.setComponent(i, slot, 0); }
+      skinWeight.setComponent(i, slot, skinWeight.getComponent(i, slot) + moved);
+    }
+    skinIndex.needsUpdate = skinWeight.needsUpdate = true; mesh.geometry.userData.bellyOnPelvis = true;
+  });
+}
+
 // Set bone world directions using bind-pose orientations so twisting is preserved.
 // The GLB's embedded SambaDance clip is deliberately not used.
 export function makeStretchPose(model, {boneMap={}}={}) {
@@ -48,8 +82,9 @@ export function makeStretchPose(model, {boneMap={}}={}) {
     return { arm, forearm, hand, sign: i === 0 ? 1 : -1, key: i === 0 ? 'left' : 'right' };
   });
   // Legs are optional for the older lessons (arms only) but needed for star pose.
-  const legs = ['Left', 'Right'].map((side, i) => ({ upLeg: find(`${side}UpLeg`), leg: find(`${side}Leg`), foot: find(`${side}Foot`), sign: i === 0 ? 1 : -1, key: i === 0 ? 'left' : 'right' })).filter((leg) => leg.upLeg && leg.foot);
+  const legs = ['Left', 'Right'].map((side, i) => ({ upLeg: find(`${side}UpLeg`), leg: find(`${side}Leg`), foot: find(`${side}Foot`), toe: find(`${side}ToeBase`), sign: i === 0 ? 1 : -1, key: i === 0 ? 'left' : 'right' })).filter((leg) => leg.upLeg && leg.foot);
   const hips = find('Hips'), hipsRest = hips?.position.clone(), neck = find('Neck'), head = find('Head');
+  if (hips && legs.length === 2) keepBellyOnPelvis(model, hips, legs.map((l) => l.upLeg));
   const origin = new THREE.Vector3(), end = new THREE.Vector3();
   const currentDir = new THREE.Vector3(), worldQ = new THREE.Quaternion();
   const parentQ = new THREE.Quaternion(), correction = new THREE.Quaternion();
@@ -64,7 +99,7 @@ export function makeStretchPose(model, {boneMap={}}={}) {
     bone.updateWorldMatrix(false, true);
   }
   // Turns a bone about a world axis, keeping its children attached.
-  const KNEE_OUT = .22;
+  const KNEE_OUT = .22, BACK_HEEL = .4;
   function turn(bone, axis, angle) {
     if (!bone || !angle) return;
     bone.getWorldQuaternion(worldQ);
@@ -111,14 +146,23 @@ export function makeStretchPose(model, {boneMap={}}={}) {
     // lunge {front: 'left'|'right', stride, wide}: warrior 1 (legs front and back) or, wide, warrior 2
     // (legs apart to the sides). The back leg goes out straight by stride; the front thigh goes out
     // just far enough that, with its shin upright, both feet reach the floor.
+    // back (front-back lunges only): the back knee bends toward the floor and the back heel lifts,
+    // toes on the floor (the training sheet's 向前馬步「後膝朝地、軀幹直立」, 2026-12-12).
+    let backFoot = null;
     if (lunge?.stride && legs.length === 2 && legs.every((l) => l.leg)) {
       const span = (a, b) => { a.getWorldPosition(origin); b.getWorldPosition(end); return origin.distanceTo(end); };
       const thigh = span(legs[0].upLeg, legs[0].leg), shinLength = span(legs[0].leg, legs[0].foot);
-      const thighAngle = Math.acos(Math.max(-1, Math.min(1, ((thigh + shinLength) * Math.cos(lunge.stride) - shinLength) / thigh)));
-      for (const { upLeg, leg, sign, key } of legs) {
+      const back = lunge.wide ? 0 : lunge.back || 0, lift = back * BACK_HEEL;
+      // Both feet on the floor: the front ankle (shin upright) lower than the back ankle by as much
+      // as lifting the back heel lowers the ball of the foot.
+      let raise = 0;
+      if (lift && legs[0].toe) { legs[0].toe.getWorldPosition(end); legs[0].foot.getWorldPosition(origin); end.sub(origin); raise = end.y - end.clone().applyAxisAngle(swing, lift).y; }
+      const reach = thigh * Math.cos(lunge.stride) + shinLength * Math.cos(lunge.stride + back) + raise;
+      const thighAngle = Math.acos(Math.max(-1, Math.min(1, (reach - shinLength) / thigh)));
+      for (const { upLeg, leg, foot, sign, key } of legs) {
         const front = key === lunge.front, angle = front ? thighAngle : lunge.stride;
         if (lunge.wide) { turn(upLeg, bend, sign * angle); if (front) turn(leg, bend, -sign * angle); }
-        else { turn(upLeg, swing, front ? -angle : angle); if (front) turn(leg, swing, angle); }
+        else { turn(upLeg, swing, front ? -angle : angle); turn(leg, swing, front ? angle : back); if (!front && back) backFoot = { foot, lift }; }
       }
     }
     if (spread > 0 && !knee && legs.length === 2) {
@@ -172,6 +216,7 @@ export function makeStretchPose(model, {boneMap={}}={}) {
       // Feet flat as at rest, then move the hips so the lower foot is on the floor and the feet's
       // midpoint stays where it was (the coach does not slide or float).
       legs.forEach(({ foot }, i) => { foot.parent.getWorldQuaternion(parentQ).invert(); foot.quaternion.copy(parentQ.multiply(worldQ.copy(restFeet[i].q))).normalize(); foot.updateWorldMatrix(false, true); });
+      if (backFoot) turn(backFoot.foot, swing, backFoot.lift);
       const moved = new THREE.Vector3(); let lowNow = Infinity, lowRest = Infinity;
       legs.forEach(({ foot }, i) => { foot.getWorldPosition(nowFoot); moved.add(nowFoot).sub(restFeet[i].at); lowNow = Math.min(lowNow, nowFoot.y); lowRest = Math.min(lowRest, restFeet[i].at.y); });
       moved.multiplyScalar(1 / legs.length); moved.y = lowNow - lowRest;

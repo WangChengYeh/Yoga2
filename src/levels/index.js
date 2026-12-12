@@ -6,70 +6,45 @@ export const LEVELS = Object.freeze([
     "name": "沙灘排球",
     "venue": "shore",
     "show": "beach",
-    "seafront": true,
-    "lessons": [
-      "cactus",
-      "alternate"
-    ]
+    "seafront": true
   },
   {
     "id": "gym-1",
     "name": "健身房",
     "venue": "gym",
-    "show": "yoga",
-    "lessons": [
-      "side",
-      "reach"
-    ]
+    "show": "yoga"
   },
   {
     "id": "hall-1",
     "name": "瑜伽館",
     "kind": "hall",
-    "venue": "hall",
-    "lessons": []
+    "venue": "hall"
   },
   {
     "id": "house-1",
     "name": "看房",
     "venue": "house",
-    "show": "house",
-    "lessons": [
-      "open",
-      "side"
-    ]
+    "show": "house"
   },
   {
     "id": "ring-1",
     "name": "擂台摔角",
     "venue": "ring",
-    "show": "wrestle",
-    "lessons": [
-      "cactus",
-      "side"
-    ]
+    "show": "wrestle"
   },
   {
     "id": "stadium-1",
     "name": "運動場",
     "venue": "arena",
-    "show": "athlete",
-    "lessons": [
-      "star",
-      "reach"
-    ]
+    "show": "athlete"
   },
   {
     "id": "street-1",
     "name": "夜市格鬥",
     "venue": "street",
-    "show": "fighter",
-    "lessons": [
-      "star",
-      "open"
-    ]
+    "show": "fighter"
   }
-].map(level => Object.freeze({ ...level, lessons: Object.freeze([...level.lessons]) })));
+].map(level => Object.freeze(level)));
 export const VENUES = Object.freeze({
   "arena": () => import('../venues/arena.js?v=0.16.6'),
   "gym": () => import('../venues/gym.js?v=0.16.6'),

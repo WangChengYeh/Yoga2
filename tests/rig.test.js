@@ -173,3 +173,40 @@ test('squat: knees over the feet, not caving in', async () => {
     }
   }
 });
+
+// The training sheet's 向前馬步 (2026-12-12): the back knee bends toward the floor and the back heel
+// lifts, with the ball of the back foot still on the floor, level with the front foot's.
+test('forward lunge: back knee toward the floor, both feet on the floor', async () => {
+  const model = await loadCharacter(); const pose = prepareStandingCoach(model);
+  const at = (name) => { let b; model.traverse((o) => { if (o.isBone && o.name.endsWith(name) && !b) b = o; }); return b.getWorldPosition(new THREE.Vector3()); };
+  pose(0, 'lunge'); model.updateMatrixWorld(true); const floor = at('LeftToeBase').y, hip = at('Hips').y;
+  for (const [time, front, back] of [[15, 'Right', 'Left'], [45, 'Left', 'Right']]) {
+    pose(time, 'lunge'); model.updateMatrixWorld(true);
+    const frontToe = at(`${front}ToeBase`).y, backToe = at(`${back}ToeBase`).y;
+    assert.ok(Math.abs(frontToe - floor) < .02, `${front} (front) foot ${((frontToe - floor) * 100).toFixed(1)} cm off the floor`);
+    assert.ok(Math.abs(backToe - floor) < .03, `${back} (back) toes ${((backToe - floor) * 100).toFixed(1)} cm off the floor`);
+    assert.ok(at(`${back}Foot`).y > floor + .04, 'back heel lifts');
+    assert.ok(at(`${back}Leg`).y < at(`${front}Leg`).y, 'back knee lower than the front knee');
+    assert.ok(at('Hips').y < hip - .2, 'hips go down');
+  }
+});
+
+// The belly was skinned partly to the thighs: in the strength squat the lower waist lost a third of
+// its front-to-back depth (17.8 → 11.8 cm; the person, 2026-12-12: 「看一下腹部為什麼這麼細」).
+test('squat and folds: the waist keeps its depth', async () => {
+  const model = await loadCharacter(); const pose = prepareStandingCoach(model);
+  let body; model.traverse((o) => { if (o.isSkinnedMesh) body = o; });
+  const y = (name) => { let b; model.traverse((o) => { if (o.isBone && o.name.endsWith(name) && !b) b = o; }); return b.getWorldPosition(new THREE.Vector3()).y; };
+  pose(0); model.updateMatrixWorld(true);
+  const v = new THREE.Vector3(), hips = y('Hips'), chest = y('Spine1'), level = hips + (chest - hips) * .25, near = [null, null];
+  for (let i = 0; i < body.geometry.attributes.position.count; i++) {
+    body.getVertexPosition(i, v).applyMatrix4(body.matrixWorld); if (Math.abs(v.x) > .03 || v.y < hips || v.y > chest) continue;
+    const side = v.z > 0 ? 0 : 1; if (near[side] === null || Math.abs(v.y - level) < near[side][1]) near[side] = [i, Math.abs(v.y - level)];
+  }
+  const depth = () => { model.updateMatrixWorld(true); const [a, b] = near.map(([i]) => body.getVertexPosition(i, new THREE.Vector3()).applyMatrix4(body.matrixWorld)); return a.distanceTo(b); };
+  const standing = depth();
+  for (const [id, time] of [['y1-power-squat', 12], ['y1-deep-fold', 21.5], ['lunge', 15]]) {
+    pose(time, id); const now = depth();
+    assert.ok(now > standing * .85, `${id}: waist ${(now * 100).toFixed(1)} cm deep, standing ${(standing * 100).toFixed(1)} cm`);
+  }
+});
