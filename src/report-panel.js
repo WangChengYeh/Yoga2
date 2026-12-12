@@ -1,5 +1,6 @@
 import { APP_VERSION } from './release.js?v=0.16.0';
 import { pairedFrame, viewportDiagnostics, reportFiles, trustedMessage } from './report-core.js?v=0.16.0';
+import { nativeSaver, saveFile, savedMessage } from './save-file.js?v=0.16.0';
 
 const toBlob=canvas=>new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error('截圖編碼失敗')),'image/png'));
 export async function captureReport({stage, human, render, diagnostics, screenshot, win=window, doc=document, id=crypto.randomUUID(),images=true,camera=true,fallbackReason=null,memory=()=>null}) {
@@ -37,7 +38,7 @@ export async function captureReport({stage, human, render, diagnostics, screensh
 }
 export function setupReportPanel({capture,endpoint,win=window,doc=document,onEvent=()=>{}}) {
   const download=doc.getElementById('report-download'),logs=doc.getElementById('report-logs'),link=doc.getElementById('report-local-link');
-  let localURL=null,capturing=null,capturingId=null,localBusy=false,disposed=false;
+  let localZip=null,localURL=null,capturing=null,capturingId=null,localBusy=false,disposed=false;
   const button=doc.getElementById('report-problem'),status=doc.getElementById('report-status'),notice=status.closest('.report-notice'),dismiss=doc.getElementById('report-dismiss');
   dismiss?.addEventListener('click',()=>{if(notice)notice.dataset.active='false';dismiss.hidden=true;});
   const showNotice=()=>{if(notice)notice.dataset.active='true';if(dismiss)dismiss.hidden=false;};
@@ -63,7 +64,7 @@ export function setupReportPanel({capture,endpoint,win=window,doc=document,onEve
       if(disposed)return;
       const zip=pack.files.find(file=>file.name==='report.zip')?.blob;
       if(!zip)throw new Error('除錯包缺少 ZIP');
-      const next=win.URL.createObjectURL(zip);if(localURL)win.URL.revokeObjectURL(localURL);localURL=next;
+      localZip=zip;const next=win.URL.createObjectURL(zip);if(localURL)win.URL.revokeObjectURL(localURL);localURL=next;
       const version=/^\d+\.\d+\.\d+$/.test(pack.diagnostics.version)?pack.diagnostics.version:APP_VERSION;
       const safeId=String(pack.id).replace(/[^a-zA-Z0-9-]/g,'').slice(0,64)||'local';
       link.href=localURL;link.download=`yoga2-v${version}-${safeId}.zip`;link.hidden=false;link.textContent=`儲存 ZIP（${(zip.size/1024/1024).toFixed(2)} MB）`;
@@ -73,6 +74,8 @@ export function setupReportPanel({capture,endpoint,win=window,doc=document,onEve
     }catch(error){onEvent('report-capture-error',{code:'capture-failed'});message(`無法建立下載包：${error.message}。可重試「下載精簡日誌」。`);}
     finally{localBusy=false;download.disabled=logs.disabled=false;}
   }
+  // In the iPhone and Android apps a link cannot download: the app saves the ZIP (save-file.js).
+  link.addEventListener('click',async event=>{if(!localZip||!nativeSaver(win))return;event.preventDefault();const name=link.download;try{message(savedMessage(await saveFile(localZip,name,{win,doc}),name));}catch{message(savedMessage('',name));}});
   download.addEventListener('click',()=>saveLocal(true));logs.addEventListener('click',()=>saveLocal(false));
   const receive=async event=>{
     if(!report||!trustedMessage(event,popup,new URL(endpoint).origin,report.id))return;

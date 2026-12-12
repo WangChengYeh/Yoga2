@@ -216,3 +216,6 @@ html:is([data-level-phase="enter"],[data-level-phase="show"],[data-level-phase="
 .menu-group-body>.task-performance{background:#fff}
 .menu-group-body>.menu-toggle{display:flex;gap:8px;align-items:center;font-size:14px;color:#2f4a3f}
 .menu-group-body>.menu-report-consent{font-size:13px;line-height:1.6;color:#526d61}
+/* Full screen: the debug-pack / report notice sits at the top left, under the buttons, so it never
+   covers the coach's hint line at the bottom (the person's iPhone, 2026-12-12). */
+body.practice-fullscreen .report-notice{top:calc(max(12px,env(safe-area-inset-top)) + 64px);bottom:auto}

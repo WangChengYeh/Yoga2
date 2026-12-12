@@ -4,6 +4,7 @@
 // textContent.
 import { PACK_LIST, PACK_ERRORS, checkPack } from './course.js?v=0.16.0';
 import { BUILT_IN_PACKS } from './courses/index.js?v=0.16.0';
+import { saveFile, savedMessage } from './save-file.js?v=0.16.0';
 import { savedPacks, keepPack, dropPack, PACK_MAX_BYTES } from './courses/pack.js?v=0.16.0';
 
 export const packText = (id) => savedPacks().find((t) => { try { return JSON.parse(t).id === id; } catch { return false; } })
@@ -23,10 +24,11 @@ export function setupPackPanel({ doc = document, win = window, reload = (course)
       return true;
     } catch (error) { say(`沒有加入：${error.message}`); return false; }
   }
-  function save(name, text) {
-    const url = win.URL.createObjectURL(new win.Blob([text], { type: 'application/json' }));
-    const a = doc.createElement('a'); a.href = url; a.download = name; doc.body.append(a); a.click(); a.remove();
-    win.setTimeout(() => win.URL.revokeObjectURL(url), 30000);
+  // The apps save through save-file.js (share sheet on iPhone, 下載 on Android).
+  async function save(name, text, what) {
+    let result = '';
+    try { result = await saveFile(new win.Blob([text], { type: 'application/json' }), name, { win, doc }); } catch { /* reported below */ }
+    say(result === 'download' ? `已下載${what}。` : savedMessage(result, name));
   }
   async function copy(text, what) {
     try { await win.navigator.clipboard.writeText(text); say(`已複製${what}，可以貼給 AI 或貼到文字檔。`); }
@@ -39,7 +41,7 @@ export function setupPackPanel({ doc = document, win = window, reload = (course)
     add(await file.text());
   });
   $('pack-apply').addEventListener('click', () => { const text = $('pack-text').value.trim(); if (text) add(text); else say('框裡還沒有文字。'); });
-  $('pack-template').addEventListener('click', () => { save('yoga2-course-pack.json', template()); say('已下載範本。若沒有出現下載（App 裡可能不行），請按「複製範本」。'); });
+  $('pack-template').addEventListener('click', () => save('yoga2-course-pack.json', template(), '範本'));
   $('pack-copy').addEventListener('click', () => copy(template(), '範本'));
   const list = $('pack-list');
   list.replaceChildren(...PACK_LIST.map((pack) => {
@@ -48,7 +50,7 @@ export function setupPackPanel({ doc = document, win = window, reload = (course)
     note.textContent = `${pack.uploaded ? (pack.builtIn ? '你上傳的版本，取代內建的' : '你上傳的') : '內建'}：${pack.courses.join('、')}`;
     actions.className = 'avatar-actions';
     const button = (label, act) => { const b = doc.createElement('button'); b.type = 'button'; b.textContent = label; b.addEventListener('click', act); actions.append(b); };
-    button('下載', () => save(`yoga2-course-pack-${pack.id}.json`, packText(pack.id)));
+    button('下載', () => save(`yoga2-course-pack-${pack.id}.json`, packText(pack.id), `「${pack.name}」`));
     if (pack.uploaded) button(pack.builtIn ? '還原內建的' : '移除', () => { dropPack(pack.id); say(`已${pack.builtIn ? '還原' : '移除'}「${pack.name}」。重新載入中…`); reload(null); });
     li.append(title, note, actions);
     return li;
