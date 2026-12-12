@@ -176,7 +176,7 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
         const venue = await venueModule.default.build({ THREE, renderer, quality: quality() });
         // A frame between building and warming: two short pauses in the walk, not one long one.
         await new Promise(done => requestAnimationFrame(() => done()));
-        if (job.warm) warm(venue);
+        if (job.warm) await warm(venue);
         return { venue, show: showModule?.default || null };
       });
     job.promise.catch(() => {});
@@ -186,14 +186,23 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
   // The venue's first frame is the slow one: its lights, fog and environment change every shader
   // in the scene (the coach's too), and its textures go up to the GPU. Do that work now, on the
   // map: put the venue in the scene for a moment, compile, upload, and take it out again.
-  function warm(venue) {
+  // iOS 27 links shaders about ten times slower than iOS 17: one blocking compile of the venue and
+  // the coach under its lights took Safari past its limit and the 3D was dropped. The links start
+  // here and run in the background (KHR_parallel_shader_compile); the venue leaves the scene while
+  // they finish, and the one-pixel draw below comes after.
+  async function warm(venue) {
     if (!renderer?.compile) return;
     const before = { fog: scene.fog, environment: scene.environment };
+    const stage = () => { scene.add(venue.group); if (venue.fog) scene.fog = venue.fog; if (venue.environment?.texture) scene.environment = venue.environment.texture; };
+    const unstage = () => { scene.remove(venue.group); scene.fog = before.fog; scene.environment = before.environment; };
+    if (renderer.properties) {
+      let materials = null;
+      try { stage(); materials = renderer.compile(scene, camera); } catch {} finally { unstage(); }
+      await linked(materials);
+    }
     try {
-      scene.add(venue.group);
-      if (venue.fog) scene.fog = venue.fog;
-      if (venue.environment?.texture) scene.environment = venue.environment.texture;
-      renderer.compile(scene, camera);
+      stage();
+      if (!renderer.properties) renderer.compile(scene, camera);
       // One real draw into a single pixel of the screen (the next frame covers it): shadow maps,
       // reflections and the environment's conversion are only made on a draw. Same target as the
       // real frames, so the same shaders (a hidden render target would need a second set).
@@ -201,7 +210,17 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
       try { renderer.setViewport(0, 0, 1, 1); renderer.setScissor(0, 0, 1, 1); renderer.setScissorTest(true); renderer.render(scene, camera); }
       finally { renderer.setViewport(viewport); renderer.setScissor(scissor); renderer.setScissorTest(scissorOn); }
       venue.group.traverse(o => { for (const m of [o.material].flat()) if (m) for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'alphaMap', 'aoMap']) if (m[k]?.isTexture) renderer.initTexture(m[k]); });
-    } catch {} finally { scene.remove(venue.group); scene.fog = before.fog; scene.environment = before.environment; }
+    } catch {} finally { unstage(); }
+  }
+  function linked(materials, limit = 60000) {
+    const waiting = new Set(materials || []), started = performance.now();
+    return new Promise(done => {
+      const check = () => {
+        for (const m of waiting) { let ready = true; try { ready = renderer.properties.get(m)?.currentProgram?.isReady?.() ?? true; } catch {} if (ready) waiting.delete(m); }
+        if (!waiting.size || performance.now() - started > limit) done(); else setTimeout(check, 30);
+      };
+      check();
+    });
   }
   function take(here, { warm = false } = {}) { const job = prepare(here); job.warm = warm; prepared = null; job.taken = true; return job.promise; }
   // The door opening at the building while its level loads (the person, 2026-12-11: 「走路順，門口
