@@ -1,4 +1,4 @@
-// 擂台's show: the women's wrestling title match of the Avatar wrestle demo, she (A) against NOVA (B),
+// 擂台's show: the women's wrestling title match of the Avatar wrestle demo, she (A) against ROXY (B),
 // timeline only; the posing, holds and camera are in shows/wrestle.js. Ported from WangChengYeh/Avatar
 // demo/wrestle.js @ fdd5300, lines 40–98 (poses, the scripted match, hits, falls, holds), 121–122
 // (moments, the body's lag) and 156 (moves called). x, z on the ring, yaw (90 is +x), hip height when off the feet.
@@ -67,5 +67,5 @@ const HOLDS = [[2.95, 4.35, 'A', 'RightHand', 'LeftArm'], [2.95, 4.35, 'A', 'Lef
 function moment(K, t) { let i = 0; while (i < K.length - 2 && t >= K[i + 1][0]) i++; const p = K[i], q = K[i + 1], lin = clamp((t - p[0]) / Math.max(1e-6, q[0] - p[0])); return [p, q, lin, q[2].snap ? fast(lin) : /^run/.test(q[1]) ? lin : ease(lin)]; }
 const LAG = (n) => /Head|Neck/.test(n) ? .045 : /Hand/.test(n) ? .03 : /ForeArm/.test(n) ? .02 : 0;
 const CALLS = [[3.1, '角力'], [E.lariat, '金臂勾'], [E.drop, '飛身雙腳踢'], [E.slam - .6, '抱摔'], [E.plex - .8, '後翻摔'], [22.7, '飛身壓制']];
-export const SECONDS = 30, HERO = 'LUNA', FOE = 'NOVA';
+export const SECONDS = 30, HERO = 'LUNA', FOE = 'ROXY';   // not NOVA: the night-market fighter is NOVA (the person: 「兩個比賽的對手都是同一個人」)
 export { POSE, KA, KB, E, HITS, FALLS, HARD, HOLDS, moment, LAG, CALLS, POST, TOP, ease };

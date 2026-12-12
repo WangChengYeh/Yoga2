@@ -1,4 +1,4 @@
-import { lesson, rise, BASE, DOWN, UP } from '../kit.js?v=0.15.4';
+import { lesson, rise, BASE, DOWN, UP } from '../kit.js?v=0.16.2';
 
 export default lesson({
   id: 'alternate', name: '左右單手上舉', english: 'Alternating arm raise', duration: 26,

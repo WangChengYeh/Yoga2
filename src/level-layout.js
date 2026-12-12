@@ -19,11 +19,13 @@ export function levelOrder(levels, chapters) {
 }
 
 // Open: the first level, and each one after a level that is done (or every level when all is set).
-export const isOpen = (order, done, index, { all = false } = {}) => all || index === 0 || Boolean(done?.[order[index - 1]?.id]);
+// The yoga hall (kind 'hall') is always open and never blocks the level after it.
+export const isHall = level => level?.kind === 'hall';
+export const isOpen = (order, done, index, { all = false } = {}) => all || index === 0 || isHall(order[index]) || isHall(order[index - 1]) || Boolean(done?.[order[index - 1]?.id]);
 
 // The chapter to show: the one with the first level not done yet (the last chapter when all are done).
 export function currentChapter(order, done) {
-  const next = order.find(level => !done?.[level.id]);
+  const next = order.find(level => !isHall(level) && !done?.[level.id]);
   return (next || order.at(-1))?.chapter ?? null;
 }
 
@@ -56,22 +58,36 @@ export const MIN_WALK = 20;
 const spotOf = ([street, side, lot]) => {
   const { road, building, gap, stand } = TOWN, x = TOWN.lots[lot], sz = TOWN.streets[street];
   // x, z: the door's spot on the street; cx, cz: the building's middle; heading: the way its front faces.
-  return Object.freeze({ x, z: sz + side * stand, cx: x, cz: sz + side * (road / 2 + gap + building.d / 2), heading: side < 0 ? 0 : Math.PI, street: sz });
+  // sea: the first row on the sea (north of the far street; the sea lies behind it, play-world.js).
+  return Object.freeze({ x, z: sz + side * stand, cx: x, cz: sz + side * (road / 2 + gap + building.d / 2), heading: side < 0 ? 0 : Math.PI, street: sz, sea: street === TOWN.streets.length - 1 && side < 0 });
 };
+// Where the sand begins: just behind the seafront buildings (the person, 2026-12-12: 「地图改成在海边，
+// 沙滩排球馆在海边的第一排」).
+export const SHORE_Z = TOWN.streets.at(-1) - TOWN.road / 2 - TOWN.gap - TOWN.building.d - .4;
 export const walkLength = (from, spot) => { let at = [from.x, from.z], m = 0; for (const p of routeTo(from, spot)) { m += Math.hypot(p[0] - at[0], p[1] - at[1]); at = p; } return m; };
-const ORDER = (() => {
-  const free = SLOTS.map(spotOf), out = [];
+const SPOTS = Object.freeze(SLOTS.map(spotOf));
+export const SEAFRONT = SPOTS.filter(spot => spot.sea).length;
+// wants[i] === 'sea': level i stands in the first row on the sea (level data: seafront: true).
+export function gateSpots(count, wants = []) {
+  if (count > GATES_PER_MAP) throw new Error(`A map holds ${GATES_PER_MAP} gates; this chapter needs ${count}: split it`);
+  if (wants.filter(w => w === 'sea').length > SEAFRONT) throw new Error(`Only ${SEAFRONT} buildings stand on the sea`);
+  const free = [...SPOTS], out = [];
   let from = { x: 0, z: 0 };
-  while (free.length) {
-    let i = free.findIndex(spot => walkLength(from, spot) >= MIN_WALK);
-    if (i < 0) i = free.reduce((best, spot, k) => (walkLength(from, spot) > walkLength(from, free[best]) ? k : best), 0);
-    from = free.splice(i, 1)[0]; out.push(from);
+  for (let k = 0; k < count; k++) {
+    // A level that wants the sea takes a seafront lot; the others leave enough of them for the sea levels still to come.
+    const seaLeft = wants.slice(k + 1).filter(w => w === 'sea').length;
+    const ok = spot => wants[k] === 'sea' ? spot.sea : !spot.sea || free.filter(f => f.sea).length > seaLeft;
+    let can = free.filter(ok);
+    // The sea level stays beside the avenue (on screen on an upright phone), even if that is a shorter walk.
+    if (wants[k] === 'sea' && can.some(spot => Math.abs(spot.x) < TOWN.lots.at(-1))) can = can.filter(spot => Math.abs(spot.x) < TOWN.lots.at(-1));
+    // The yoga hall (第 1 關) stands nearest the mat: she comes out of it onto the map; the levels
+    // after it are laid out from the mat as before.
+    if (wants[k] === 'hall') { const near = can.reduce((best, spot) => (walkLength({ x: 0, z: 0 }, spot) < walkLength({ x: 0, z: 0 }, best) ? spot : best)); free.splice(free.indexOf(near), 1); out.push(near); continue; }
+    let pick = can.find(spot => walkLength(from, spot) >= MIN_WALK);
+    if (!pick) pick = can.reduce((best, spot) => (walkLength(from, spot) > walkLength(from, best) ? spot : best));
+    free.splice(free.indexOf(pick), 1); out.push(pick); from = pick;
   }
   return Object.freeze(out);
-})();
-export function gateSpots(count) {
-  if (count > GATES_PER_MAP) throw new Error(`A map holds ${GATES_PER_MAP} gates; this chapter needs ${count}: split it`);
-  return ORDER.slice(0, count);
 }
 
 export function routeTo(from, spot) {
@@ -94,7 +110,7 @@ export function routeTo(from, spot) {
 export function chapterMap(order, chapterId, done, options) {
   const levels = order.filter(level => level.chapter === chapterId);
   const nextChapter = order.find(level => level.chapterIndex === (levels[0]?.chapterIndex ?? -1) + 1)?.chapter ?? null;
-  const spots = gateSpots(levels.length + (nextChapter ? 1 : 0));
+  const spots = gateSpots(levels.length + (nextChapter ? 1 : 0), levels.map(level => (level.seafront ? 'sea' : level.kind === 'hall' ? 'hall' : null)));
   return Object.freeze({
     chapter: chapterId,
     gates: Object.freeze(levels.map((level, i) => Object.freeze({ ...level, spot: spots[i], open: isOpen(order, done, order.indexOf(level), options), done: Boolean(done?.[level.id]) }))),

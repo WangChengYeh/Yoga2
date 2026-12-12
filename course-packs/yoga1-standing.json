@@ -1,0 +1,851 @@
+{
+  "說明": {
+    "這是什麼": "Yoga2 的課程包。改這個檔（自己改或請 AI 改），再到瑜伽館的「課程包」上傳，教練就照著做。id 一樣的課程包會取代舊的；「還原」回到原本的。",
+    "format": "不要改：yoga2-course-pack/1",
+    "id": "課程包的 id：小寫英文、數字、-。上傳 id 一樣的會取代它。",
+    "poses": "自己的姿勢，名字: { … }。角度都是「度」。from：從哪個姿勢開始改（不寫就是站好 stand）。fold 從髖部前彎 0–100（背打直）；twist 轉身 -70–70（正數往教練的左邊）；knee 深蹲大腿 0–100、shin 小腿 0–60；lean 側彎 -35–35；legs 每條腿往外 0–35；arms 兩手從垂下抬起的角度 0–180（90 平舉、166 高舉過頭）；forward 手往前多少 -1–3（0 在身體兩側，2.5 幾乎正前方）；forearm、forearmForward 前臂（不寫就跟手臂一樣，打直）；left、right 只改一邊 { arm, forearm, forward, forearmForward }；lunge 弓步 { front: left 或 right（前腳）, stride 0–45 度, wide: true 是戰士二式（左右），false 是戰士一式（前後）}。超出範圍的數字會被拉回範圍內。",
+    "lessons": "動作。id、name（20 字內）、english、description、tip（要領）、steps。",
+    "steps": "每一步：state 是 SETUP（準備）、MOVEMENT（進入動作）、HOLD（停留）、TRANSITION（回到站姿）其中一個；seconds 1–120；pose 是姿勢名字、{ … }、或 [先, 再] 兩個；show 畫面上的字（120 字內）；say 唸出來的短句（20 字內，不寫就唸 show，太長會被拒）。教練在這一步裡慢慢到那個姿勢。",
+    "courses": "課程：id、name（不能和別的課程同名，語音要分得出來）、lessons 列出動作的 id，照順序做。",
+    "可以用的姿勢名字": "stand（站好）和這個檔 poses 裡的。",
+    "相機": "相機照著每一步的姿勢自動判斷，不用另外寫：手臂高度和手肘、側彎、雙腳打開，以及前彎（fold）、深蹲（knee）、轉身（twist）、弓步前膝（lunge）。只會提醒「還不夠」，不會叫人做得更深。"
+  },
+  "format": "yoga2-course-pack/1",
+  "id": "y1",
+  "name": "瑜伽一 站姿課程",
+  "about": "從瑜伽一（github.com/WangChengYeh/Yoga）搬來的站姿動作。",
+  "poses": {
+    "tall": {
+      "arms": 11.5,
+      "forward": -0.05
+    },
+    "fold-half": {
+      "fold": 51.6
+    },
+    "fold-deep": {
+      "fold": 88.8,
+      "arms": 2.9
+    },
+    "twist-left": {
+      "twist": 45.8,
+      "arms": 31.5,
+      "forward": 0.9,
+      "forearm": 83.1,
+      "forearmForward": 2.2
+    },
+    "twist-right": {
+      "from": "twist-left",
+      "twist": -45.8
+    },
+    "squat": {
+      "legs": 6.9,
+      "knee": 60.2,
+      "shin": 28.6,
+      "fold": 25.8,
+      "arms": 8.6,
+      "forward": 2.5
+    },
+    "warrior-1": {
+      "arms": 166.2,
+      "lunge": {
+        "front": "right",
+        "stride": 31.5,
+        "wide": false
+      }
+    },
+    "warrior-2": {
+      "arms": 90,
+      "lunge": {
+        "front": "right",
+        "stride": 34.4,
+        "wide": true
+      }
+    }
+  },
+  "lessons": [
+    {
+      "id": "mountain",
+      "name": "山式暖身",
+      "english": "Mountain warm-up",
+      "description": "站穩，把脊椎往上延伸，肩膀放鬆。",
+      "tip": "重量平均放在雙腳，肩膀往下放鬆，膝蓋保持微微彈性，慢慢吸氣吐氣。",
+      "from": "01_mountain_warmup.flow.json",
+      "steps": [
+        {
+          "state": "SETUP",
+          "seconds": 3,
+          "pose": "stand",
+          "show": "雙腳穩穩踩地，站到墊子的中央。",
+          "say": "山式暖身，雙腳踩穩。"
+        },
+        {
+          "state": "MOVEMENT",
+          "seconds": 4,
+          "pose": "tall",
+          "show": "吸氣，把脊椎慢慢往上延伸，肩膀放鬆。",
+          "say": "吸氣，脊椎往上延伸。"
+        },
+        {
+          "state": "HOLD",
+          "seconds": 8,
+          "pose": "tall",
+          "show": "保持站姿，感覺頭頂往上，腳掌穩定往下。",
+          "say": "頭頂往上，腳掌往下。"
+        },
+        {
+          "state": "TRANSITION",
+          "seconds": 3,
+          "pose": "stand",
+          "show": "維持呼吸，準備進入下一個動作。",
+          "say": "保持呼吸，準備下一個。"
+        }
+      ]
+    },
+    {
+      "id": "morning-sun",
+      "name": "晨光山式",
+      "english": "Morning sun",
+      "description": "早晨的山式，脊椎向上、胸口打開。",
+      "tip": "早晨的山式，脊椎向上、胸口打開。",
+      "from": "11_morning_sun.flow.json",
+      "steps": [
+        {
+          "state": "SETUP",
+          "seconds": 3,
+          "pose": "stand",
+          "show": "站到墊子中央，雙腳穩穩踩地，讓早晨的呼吸慢慢展開。",
+          "say": "晨光山式，站到中央。"
+        },
+        {
+          "state": "MOVEMENT",
+          "seconds": 4,
+          "pose": "tall",
+          "show": "吸氣，脊椎向上延伸，胸口打開，肩膀放鬆。",
+          "say": "吸氣，胸口打開。"
+        },
+        {
+          "state": "HOLD",
+          "seconds": 12,
+          "pose": "tall",
+          "show": "保持山式，感受身體被晨光喚醒，呼吸穩定流動。",
+          "say": "保持山式，穩定呼吸。"
+        },
+        {
+          "state": "MOVEMENT",
+          "seconds": 4,
+          "pose": "tall",
+          "show": "再一次吐氣，把肩頸放鬆，脊椎持續向上拉長。",
+          "say": "吐氣，肩頸放鬆。"
+        },
+        {
+          "state": "TRANSITION",
+          "seconds": 3,
+          "pose": "stand",
+          "show": "維持穩定站姿，準備銜接下一個動作。",
+          "say": "維持站姿，準備銜接。"
+        }
+      ]
+    },
+    {
+      "id": "fold",
+      "name": "站姿前彎",
+      "english": "Standing forward fold",
+      "description": "從髖部慢慢前彎，背保持長，再慢慢起身。",
+      "tip": "先把雙腿打開，膝蓋伸長。如果膝蓋彎曲，先不要急著前彎。；先不要低頭壓下去，胸口打開，讓背變長。；你現在有點用背彎，先停一下，背打直，再從髖部往前。；如果膝蓋彎了，先減少前傾深度，把腿重新伸長。；不需要再壓更深，先穩住呼吸，讓背和大腿慢慢放鬆。；如果感覺拉扯太強，身體退回一點，保持安全伸展。；不要突然抬頭或快速起身，慢慢",
+      "from": "02_forward_fold_main.flow.json",
+      "steps": [
+        {
+          "state": "SETUP",
+          "seconds": 4,
+          "pose": "stand",
+          "show": "站穩，雙腳打開，膝蓋伸直但不要鎖死。",
+          "say": "站穩，雙腳打開。"
+        },
+        {
+          "state": "SETUP",
+          "seconds": 3,
+          "pose": "tall",
+          "show": "吸氣，把背拉長，胸口打開，雙手可以放在地板或腿上支撐。",
+          "say": "吸氣，把背拉長。"
+        },
+        {
+          "state": "MOVEMENT",
+          "seconds": 5,
+          "pose": "fold-half",
+          "show": "吐氣，從髖部慢慢往前傾，不是用脖子或上背硬壓。",
+          "say": "吐氣，從髖部前傾。"
+        },
+        {
+          "state": "MOVEMENT",
+          "seconds": 5,
+          "pose": "fold-half",
+          "show": "維持膝蓋伸長，身體只到舒服的位置，雙手往前或扶住腿都可以。",
+          "say": "膝蓋伸長，到舒服就好。"
+        },
+        {
+          "state": "HOLD",
+          "seconds": 8,
+          "pose": "fold-half",
+          "show": "停在這裡，肩膀放鬆，呼吸保持穩定，不要憋氣。",
+          "say": "停在這裡，不要憋氣。"
+        },
+        {
+          "state": "HOLD",
+          "seconds": 8,
+          "pose": "fold-half",
+          "show": "再維持一下。吸氣感覺背拉長，吐氣讓身體自然沉一點點。",
+          "say": "吸氣背長，吐氣放鬆。"
+        },
+        {
+          "state": "TRANSITION",
+          "seconds": 5,
+          "pose": "stand",
+          "show": "準備回來。吸氣，雙手支撐，從髖部帶動身體慢慢起來。",
+          "say": "慢慢從髖部起身。"
+        },
+        {
+          "state": "HOLD",
+          "seconds": 3,
+          "pose": "stand",
+          "show": "回到中間，肩膀放鬆，感覺大腿後側和背部的伸展。",
+          "say": "回到中間，肩膀放鬆。"
+        }
+      ]
+    },
+    {
+      "id": "fold-flex",
+      "name": "前彎柔軟度",
+      "english": "Forward fold for flexibility",
+      "description": "背部平直地從髖部折疊，停留讓大腿後側伸展。",
+      "tip": "先把重心放到腳掌中央，膝蓋微微放鬆，不要鎖死。；先打開胸口，再把背拉長。不要聳肩。；現在有點用背往下彎，先停住，把腰背打直，再從髖部前傾。；膝蓋稍微彎了，試著再伸直一點，讓拉伸在大腿後側，不是膝蓋後方。；感覺太緊就退回一點，保持呼吸平穩，讓身體自然放鬆。；不需要追求深度，維持呼吸比壓更深重要。；不要突然直起來，慢慢從腰",
+      "from": "06_forward_fold_flexibility.flow.json",
+      "steps": [
+        {
+          "state": "SETUP",
+          "seconds": 5,
+          "pose": "stand",
+          "show": "站直，雙腳打開約一肩寬，膝蓋保持伸長不要鎖死，感覺腳掌穩穩踩地。",
+          "say": "站直，雙腳一肩寬。"
+        },
+        {
+          "state": "SETUP",
+          "seconds": 4,
+          "pose": "tall",
+          "show": "吸氣，把脊椎往上拉長，胸口打開，肩膀放鬆往下沉。",
+          "say": "吸氣，脊椎拉長。"
+        },
+        {
+          "state": "MOVEMENT",
+          "seconds": 6,
+          "pose": "fold-half",
+          "show": "吐氣，從髖部開始折疊，保持背部平直，雙手輕輕往下延伸。",
+          "say": "吐氣，從髖部折疊。"
+        },
+        {
+          "state": "MOVEMENT",
+          "seconds": 5,
+          "pose": "fold-deep",
+          "show": "繼續前傾，雙手碰到地板或支撐在腿上都可以，大腿後側感覺到拉伸就對了。",
+          "say": "繼續前傾，手往下。"
+        },
+        {
+          "state": "HOLD",
+          "seconds": 10,
+          "pose": "fold-deep",
+          "show": "停在這裡。完全放鬆頭頸，讓上半身的重量自然往下，不要用力壓。",
+          "say": "停住，頭頸放鬆。"
+        },
+        {
+          "state": "HOLD",
+          "seconds": 10,
+          "pose": "fold-deep",
+          "show": "再深一點點。每次吐氣讓身體更放鬆，感受大腿後側和下背的伸展。",
+          "say": "每次吐氣更放鬆。"
+        },
+        {
+          "state": "TRANSITION",
+          "seconds": 5,
+          "pose": "stand",
+          "show": "準備起身。吸氣，雙手支撐，從腹部核心帶動，慢慢一節一節把背捲起來。",
+          "say": "吸氣，慢慢起身。"
+        },
+        {
+          "state": "HOLD",
+          "seconds": 4,
+          "pose": "stand",
+          "show": "回到站姿，感覺大腿後側和背部的放鬆感。深呼吸兩口，感受剛才的效果。",
+          "say": "回到站姿，深呼吸。"
+        }
+      ]
+    },
+    {
+      "id": "evening",
+      "name": "晚間放鬆前彎",
+      "english": "Evening cool-down fold",
+      "description": "很慢的前彎，讓身體放鬆下來。",
+      "tip": "把注意力帶到呼吸上，讓身體慢慢靜下來。；不用硬撐背，讓呼吸自然帶動脊椎延伸。；放慢速度，這不是測試你的柔軟度，是讓身體放鬆。；不需要到最深的地方，找到今天舒服的範圍就停下來。；如果覺得太緊，稍微彎一下膝蓋，讓背部放鬆比較重要。；呼吸是你的工具，吸氣空間延伸，吐氣重量釋放。；不要快速起身，頭暈是起太快造成的，慢慢來。；如",
+      "from": "10_evening_cooldown.flow.json",
+      "steps": [
+        {
+          "state": "SETUP",
+          "seconds": 5,
+          "pose": "stand",
+          "show": "站穩，閉上眼睛感受一下身體的狀態。深吸一口氣，吐氣，讓肩膀完全放下來。",
+          "say": "站穩，肩膀放下來。"
+        },
+        {
+          "state": "SETUP",
+          "seconds": 5,
+          "pose": "tall",
+          "show": "吸氣，背拉長，讓身體準備好往前折疊。肩膀自然放鬆，不要刻意用力。",
+          "say": "吸氣，背拉長。"
+        },
+        {
+          "state": "MOVEMENT",
+          "seconds": 7,
+          "pose": "fold-half",
+          "show": "吐氣，非常緩慢地從髖部往前傾，讓上半身的重量自然帶著你下去，不需要用力。",
+          "say": "吐氣，非常慢地前傾。"
+        },
+        {
+          "state": "MOVEMENT",
+          "seconds": 5,
+          "pose": "fold-deep",
+          "show": "讓身體慢慢沉下去到舒適的位置，雙手輕輕擺動或扶在腿上都可以。",
+          "say": "沉到舒服的位置。"
+        },
+        {
+          "state": "HOLD",
+          "seconds": 12,
+          "pose": "fold-deep",
+          "show": "完全放鬆在這裡。讓頭、頸、肩膀都沉下去，感受一整天的疲勞慢慢釋放。",
+          "say": "頭頸肩都放鬆。"
+        },
+        {
+          "state": "HOLD",
+          "seconds": 12,
+          "pose": "fold-deep",
+          "show": "繼續放鬆。每次吐氣讓身體更柔軟一些，不用追求，就讓地心引力帶著你。",
+          "say": "吐氣，讓身體更柔軟。"
+        },
+        {
+          "state": "TRANSITION",
+          "seconds": 6,
+          "pose": "stand",
+          "show": "非常慢地起身，先彎膝蓋，雙手扶腿，讓背部一節一節捲起來，最後才抬頭。",
+          "say": "非常慢地起身。"
+        },
+        {
+          "state": "HOLD",
+          "seconds": 6,
+          "pose": "stand",
+          "show": "回到站姿，閉上眼睛感受身體現在的狀態。全身是否比剛才輕了一點點？",
+          "say": "回到站姿，感受身體。"
+        }
+      ]
+    },
+    {
+      "id": "deep-fold",
+      "name": "深度前彎",
+      "english": "Deep forward fold",
+      "description": "從髖部前折到深處停留，再用核心慢慢起身。",
+      "tip": "從髖部前折到深處停留，再用核心慢慢起身。",
+      "from": "12_deep_fold_practice.flow.json",
+      "steps": [
+        {
+          "state": "SETUP",
+          "seconds": 3,
+          "pose": "stand",
+          "show": "站穩，雙腳與髖同寬，先把重心平均放在雙腳。",
+          "say": "站穩，雙腳與髖同寬。"
+        },
+        {
+          "state": "SETUP",
+          "seconds": 3,
+          "pose": "tall",
+          "show": "吸氣拉長脊椎，維持胸口開展，準備從髖部折疊。",
+          "say": "吸氣，拉長脊椎。"
+        },
+        {
+          "state": "MOVEMENT",
+          "seconds": 4,
+          "pose": "fold-half",
+          "show": "吐氣，從髖部前折，保持背部延伸，不急著下壓。",
+          "say": "吐氣，從髖部前折。"
+        },
+        {
+          "state": "MOVEMENT",
+          "seconds": 4,
+          "pose": "fold-deep",
+          "show": "持續控制下行，讓大腿後側逐步打開，維持穩定呼吸。",
+          "say": "控制下行，穩定呼吸。"
+        },
+        {
+          "state": "HOLD",
+          "seconds": 15,
+          "pose": "fold-deep",
+          "show": "停留在前彎深處，頭頸放鬆，每次吐氣讓身體再柔軟一點。",
+          "say": "停在深處，頭頸放鬆。"
+        },
+        {
+          "state": "MOVEMENT",
+          "seconds": 4,
+          "pose": "stand",
+          "show": "吸氣啟動核心，慢慢回到站姿，避免快速起身。",
+          "say": "吸氣，慢慢回到站姿。"
+        },
+        {
+          "state": "TRANSITION",
+          "seconds": 3,
+          "pose": "stand",
+          "show": "回到中立站姿，感受背側線條被完整伸展。",
+          "say": "回到中立站姿。"
+        }
+      ]
+    },
+    {
+      "id": "twist",
+      "name": "站姿扭轉",
+      "english": "Standing twist",
+      "description": "從脊椎帶動，慢慢扭轉再回到中間。",
+      "tip": "從脊椎帶動，慢慢扭轉再回到中間。",
+      "from": "03_twist_cooldown.flow.json",
+      "steps": [
+        {
+          "state": "SETUP",
+          "seconds": 4,
+          "pose": "stand",
+          "show": "站穩，身體回到正中間。",
+          "say": "站穩，回到正中間。"
+        },
+        {
+          "state": "MOVEMENT",
+          "seconds": 5,
+          "pose": "twist-right",
+          "show": "慢慢開始扭轉，從脊椎帶動。",
+          "say": "慢慢從脊椎扭轉。"
+        },
+        {
+          "state": "HOLD",
+          "seconds": 8,
+          "pose": "twist-right",
+          "show": "維持扭轉，保持呼吸。",
+          "say": "維持扭轉，保持呼吸。"
+        },
+        {
+          "state": "TRANSITION",
+          "seconds": 4,
+          "pose": "stand",
+          "show": "慢慢回到中間。",
+          "say": "慢慢回到中間。"
+        }
+      ]
+    },
+    {
+      "id": "twist-both",
+      "name": "左右扭轉",
+      "english": "Twist both sides",
+      "description": "先向右、再向左扭轉，力量來自核心。",
+      "tip": "先讓身體完全回到正中，確認兩邊肩膀一樣高。；轉動的力量來自核心，不是用肩膀硬拉。；如果背部彎了，先把脊椎拉直，再保持扭轉。；不要快速轉回來，慢慢讓扭轉消退。；讓身體完全放鬆回到中心。；換到左邊，力量同樣來自核心不是肩膀。；保持脊椎直立，不要讓腰往前彎。；慢慢轉回，不要急。",
+      "from": "07_twist_bilateral.flow.json",
+      "steps": [
+        {
+          "state": "SETUP",
+          "seconds": 4,
+          "pose": "stand",
+          "show": "站穩，脊椎回到正中，肩膀放鬆，準備開始側邊扭轉。",
+          "say": "站穩，脊椎回正中。"
+        },
+        {
+          "state": "MOVEMENT",
+          "seconds": 5,
+          "pose": "twist-right",
+          "show": "吸氣，脊椎往上拉長。吐氣，從肚臍開始往右轉，肩膀跟著帶動。",
+          "say": "吐氣，從肚臍往右轉。"
+        },
+        {
+          "state": "HOLD",
+          "seconds": 8,
+          "pose": "twist-right",
+          "show": "維持向右扭轉，每次吸氣脊椎往上長，吐氣再多轉一點點。",
+          "say": "維持右轉，吐氣多一點。"
+        },
+        {
+          "state": "TRANSITION",
+          "seconds": 4,
+          "pose": "stand",
+          "show": "慢慢把身體帶回正中間，讓脊椎回到中立位置，放鬆一下。",
+          "say": "慢慢回到正中間。"
+        },
+        {
+          "state": "SETUP",
+          "seconds": 3,
+          "pose": "stand",
+          "show": "回到正中間，感受一下兩邊的差異，準備換左邊。",
+          "say": "回正中，準備換左邊。"
+        },
+        {
+          "state": "MOVEMENT",
+          "seconds": 5,
+          "pose": "twist-left",
+          "show": "吸氣，脊椎往上拉長。吐氣，從肚臍開始往左轉，肩膀跟著帶動。",
+          "say": "吐氣，從肚臍往左轉。"
+        },
+        {
+          "state": "HOLD",
+          "seconds": 8,
+          "pose": "twist-left",
+          "show": "維持向左扭轉，呼吸均勻，感受脊椎的旋轉。",
+          "say": "維持左轉，呼吸均勻。"
+        },
+        {
+          "state": "TRANSITION",
+          "seconds": 4,
+          "pose": "stand",
+          "show": "慢慢回到正中。全身放鬆，感受脊椎兩側都得到了伸展。",
+          "say": "慢慢回正，全身放鬆。"
+        }
+      ]
+    },
+    {
+      "id": "twist-deep",
+      "name": "進階左右扭轉",
+      "english": "Twist both sides, deeper",
+      "description": "先向左、再向右扭轉，停留更久，旋轉集中在胸椎。",
+      "tip": "先向左、再向右扭轉，停留更久，旋轉集中在胸椎。",
+      "from": "13_bilateral_twist_advanced.flow.json",
+      "steps": [
+        {
+          "state": "SETUP",
+          "seconds": 3,
+          "pose": "stand",
+          "show": "先建立穩定基底，骨盆與脊椎回到正中。",
+          "say": "骨盆與脊椎回正中。"
+        },
+        {
+          "state": "MOVEMENT",
+          "seconds": 4,
+          "pose": "twist-left",
+          "show": "吸氣拉長，吐氣向左開始扭轉，動作從核心發動。",
+          "say": "吐氣，向左開始扭轉。"
+        },
+        {
+          "state": "HOLD",
+          "seconds": 12,
+          "pose": "twist-left",
+          "show": "維持左側扭轉，吸氣延伸、吐氣加深，保持肩頸放鬆。",
+          "say": "維持左轉，肩頸放鬆。"
+        },
+        {
+          "state": "MOVEMENT",
+          "seconds": 4,
+          "pose": "stand",
+          "show": "慢慢回到正中間，讓脊椎中立。",
+          "say": "慢慢回到正中間。"
+        },
+        {
+          "state": "MOVEMENT",
+          "seconds": 4,
+          "pose": "twist-right",
+          "show": "再次吸氣拉長，吐氣向右開始扭轉，維持下盤穩定。",
+          "say": "吐氣，向右開始扭轉。"
+        },
+        {
+          "state": "HOLD",
+          "seconds": 12,
+          "pose": "twist-right",
+          "show": "維持右側扭轉，呼吸均勻，把旋轉集中在胸椎。",
+          "say": "維持右轉，呼吸均勻。"
+        },
+        {
+          "state": "TRANSITION",
+          "seconds": 3,
+          "pose": "stand",
+          "show": "控制速度回正，感受左右兩側都被充分喚醒。",
+          "say": "控制速度回正。"
+        }
+      ]
+    },
+    {
+      "id": "squat",
+      "name": "深蹲",
+      "english": "Squat",
+      "description": "站穩，慢慢下蹲，停留，再站起來。",
+      "tip": "站穩，慢慢下蹲，停留，再站起來。",
+      "from": "04_squat.flow.json",
+      "steps": [
+        {
+          "state": "SETUP",
+          "seconds": 4,
+          "pose": "stand",
+          "show": "站穩，雙腳與肩同寬。",
+          "say": "站穩，雙腳與肩同寬。"
+        },
+        {
+          "state": "MOVEMENT",
+          "seconds": 5,
+          "pose": "squat",
+          "show": "慢慢下蹲。",
+          "say": "慢慢下蹲。"
+        },
+        {
+          "state": "HOLD",
+          "seconds": 8,
+          "pose": "squat",
+          "show": "維持深蹲。",
+          "say": "維持深蹲。"
+        },
+        {
+          "state": "TRANSITION",
+          "seconds": 4,
+          "pose": "stand",
+          "show": "慢慢站起來。",
+          "say": "慢慢站起來。"
+        }
+      ]
+    },
+    {
+      "id": "squat-strength",
+      "name": "深蹲肌力",
+      "english": "Squat for strength",
+      "description": "兩次深蹲：臀部往後坐，膝蓋對齊腳尖，背部打直。",
+      "tip": "雙腳再打開一點，讓膝蓋對齊腳尖的方向。；膝蓋不要往內夾，讓膝蓋對齊腳趾方向。；如果膝蓋往內塌，把膝蓋往外推，和腳趾同方向。；上半身不要往前倒太多，保持胸口朝前。；起身時不要讓膝蓋往內夾，用臀部力量帶動起身。；站穩，讓腿部放鬆一下。；下蹲時背部保持平直，不要讓腰往前彎。；如果腳跟抬起，代表需要更開的腳距或腳跟後面墊高一點",
+      "from": "08_squat_strength.flow.json",
+      "steps": [
+        {
+          "state": "SETUP",
+          "seconds": 5,
+          "pose": "stand",
+          "show": "站穩，雙腳打開略比肩寬，腳尖稍微朝外，核心收緊，背部打直。",
+          "say": "雙腳略比肩寬，背打直。"
+        },
+        {
+          "state": "MOVEMENT",
+          "seconds": 5,
+          "pose": "squat",
+          "show": "吸氣，臀部往後坐，膝蓋朝腳尖方向推，上半身略往前傾保持平衡。",
+          "say": "吸氣，臀部往後坐。"
+        },
+        {
+          "state": "HOLD",
+          "seconds": 10,
+          "pose": "squat",
+          "show": "維持深蹲，感覺大腿前側和臀部的用力。呼吸平穩，核心收緊，不要坐垮。",
+          "say": "維持深蹲，核心收緊。"
+        },
+        {
+          "state": "HOLD",
+          "seconds": 8,
+          "pose": "squat",
+          "show": "再撐一下，深呼吸幫助肌肉放鬆，保持臀部和大腿都在用力。",
+          "say": "再撐一下，深呼吸。"
+        },
+        {
+          "state": "TRANSITION",
+          "seconds": 4,
+          "pose": "stand",
+          "show": "吐氣，用大腿和臀部的力量把身體推回站立，膝蓋慢慢伸直。",
+          "say": "吐氣，推回站立。"
+        },
+        {
+          "state": "SETUP",
+          "seconds": 3,
+          "pose": "stand",
+          "show": "站回來，感受大腿和臀部的疲勞感。這是進步的訊號。深呼吸一口。",
+          "say": "站回來，深呼吸一口。"
+        },
+        {
+          "state": "MOVEMENT",
+          "seconds": 5,
+          "pose": "squat",
+          "show": "再來一次。吸氣，臀部後坐，控制好速度，慢慢下蹲。",
+          "say": "再來一次，慢慢下蹲。"
+        },
+        {
+          "state": "HOLD",
+          "seconds": 10,
+          "pose": "squat",
+          "show": "再次維持深蹲。這次試著讓臀部更低，但保持背部直立。",
+          "say": "再次維持，背部直立。"
+        },
+        {
+          "state": "TRANSITION",
+          "seconds": 4,
+          "pose": "stand",
+          "show": "最後一次起身，吐氣，用力把身體推回站立。",
+          "say": "最後一次起身。"
+        }
+      ]
+    },
+    {
+      "id": "power-squat",
+      "name": "力量深蹲",
+      "english": "Power squat",
+      "description": "控制下降、停留、推地起身，再下降一次。",
+      "tip": "控制下降、停留、推地起身，再下降一次。",
+      "from": "14_power_squat.flow.json",
+      "steps": [
+        {
+          "state": "SETUP",
+          "seconds": 3,
+          "pose": "stand",
+          "show": "站穩，雙腳略寬於髖，核心收緊，準備輸出力量。",
+          "say": "站穩，核心收緊。"
+        },
+        {
+          "state": "MOVEMENT",
+          "seconds": 4,
+          "pose": "squat",
+          "show": "吸氣臀部向後坐，控制下降速度，膝蓋對齊腳尖方向。",
+          "say": "吸氣，臀部向後坐。"
+        },
+        {
+          "state": "HOLD",
+          "seconds": 10,
+          "pose": "squat",
+          "show": "維持深蹲位置，穩定呼吸，感受大腿與臀部持續出力。",
+          "say": "維持深蹲，穩定呼吸。"
+        },
+        {
+          "state": "MOVEMENT",
+          "seconds": 4,
+          "pose": "stand",
+          "show": "吐氣推地起身，保持軀幹穩定回到高位。",
+          "say": "吐氣，推地起身。"
+        },
+        {
+          "state": "TRANSITION",
+          "seconds": 3,
+          "pose": [
+            "squat",
+            "stand"
+          ],
+          "show": "第二次下降，維持同樣控制與力量輸出，再慢慢起身。",
+          "say": "第二次下降，再起身。"
+        }
+      ]
+    },
+    {
+      "id": "warrior-1",
+      "name": "戰士一式",
+      "english": "Warrior I",
+      "description": "雙腳前後站，前膝彎曲，雙手向上延伸。",
+      "tip": "前膝對齊腳尖方向，後腳腳跟踩穩地面。；避免聳肩與腰椎過度壓迫，核心微收。；前膝不要內夾，後腿膝蓋保持伸直。；重心平均回到雙腳，放鬆肩頸。",
+      "from": "16_warrior_1.flow.json",
+      "steps": [
+        {
+          "state": "SETUP",
+          "seconds": 3,
+          "pose": "stand",
+          "show": "雙腳前後站穩，前腳朝前、後腳微外開，骨盆朝向前方。",
+          "say": "雙腳前後站穩。"
+        },
+        {
+          "state": "MOVEMENT",
+          "seconds": 4,
+          "pose": "warrior-1",
+          "show": "吸氣時雙手向上延伸，吐氣彎曲前膝，進入戰士一式。",
+          "say": "雙手上舉，彎曲前膝。"
+        },
+        {
+          "state": "HOLD",
+          "seconds": 8,
+          "pose": "warrior-1",
+          "show": "保持胸口向前提起，後腿持續發力，穩定呼吸。",
+          "say": "胸口提起，穩定呼吸。"
+        },
+        {
+          "state": "TRANSITION",
+          "seconds": 3,
+          "pose": "stand",
+          "show": "吸氣伸直前膝，手臂放下，回到中立站姿。",
+          "say": "伸直前膝，手臂放下。"
+        }
+      ]
+    },
+    {
+      "id": "warrior-2",
+      "name": "戰士二式",
+      "english": "Warrior II",
+      "description": "雙腳打開一大步，前膝彎曲，雙手平舉成一直線。",
+      "tip": "雙腳外側壓穩地板，骨盆不要前後傾斜過大。；前膝保持在腳踝上方，不要超過腳尖。；肩膀遠離耳朵，後腿持續踩穩。；回正時保持核心穩定，避免身體晃動。",
+      "from": "17_warrior_2.flow.json",
+      "steps": [
+        {
+          "state": "SETUP",
+          "seconds": 3,
+          "pose": "stand",
+          "show": "雙腳打開一大步，前腳朝前、後腳外開，軀幹保持直立。",
+          "say": "雙腳打開一大步。"
+        },
+        {
+          "state": "MOVEMENT",
+          "seconds": 4,
+          "pose": "warrior-2",
+          "show": "彎曲前膝至小腿垂直地面，雙手平舉展開成一直線。",
+          "say": "彎曲前膝，雙手平舉。"
+        },
+        {
+          "state": "HOLD",
+          "seconds": 8,
+          "pose": "warrior-2",
+          "show": "眼睛看向前手指尖，胸口打開，持續穩定呼吸。",
+          "say": "看向前手，胸口打開。"
+        },
+        {
+          "state": "TRANSITION",
+          "seconds": 3,
+          "pose": "stand",
+          "show": "吸氣伸直前膝，雙手放下，回到站姿準備換邊。",
+          "say": "伸直前膝，雙手放下。"
+        }
+      ]
+    }
+  ],
+  "courses": [
+    {
+      "id": "mountain",
+      "name": "山式課程",
+      "lessons": [
+        "mountain",
+        "morning-sun"
+      ]
+    },
+    {
+      "id": "fold",
+      "name": "前彎課程",
+      "lessons": [
+        "fold",
+        "fold-flex",
+        "evening",
+        "deep-fold"
+      ]
+    },
+    {
+      "id": "twist",
+      "name": "扭轉課程",
+      "lessons": [
+        "twist",
+        "twist-both",
+        "twist-deep"
+      ]
+    },
+    {
+      "id": "squat",
+      "name": "深蹲課程",
+      "lessons": [
+        "squat",
+        "squat-strength",
+        "power-squat"
+      ]
+    },
+    {
+      "id": "warrior",
+      "name": "戰士課程",
+      "lessons": [
+        "warrior-1",
+        "warrior-2"
+      ]
+    }
+  ]
+}

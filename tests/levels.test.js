@@ -23,6 +23,8 @@ test('every level: in one chapter once, its venue, show and lessons exist, the s
   for (const level of order) {
     assert.match(level.id, /^[a-z0-9]+(-[a-z0-9]+)*$/);
     assert.ok(level.name, level.id);
+    // The yoga hall (第 1 關) is only a building on the map: going there goes back into the hall.
+    if (level.kind === 'hall') { assert.equal(level.show, undefined); assert.equal(level.lessons.length, 0); continue; }
     assert.ok(VENUES[level.venue], `${level.id}: no venue ${level.venue}`);
     assert.ok(level.lessons.length > 0 && level.lessons.every(id => ALL_LESSONS[id]), `${level.id}: unknown lesson`);
     if (level.show) {
@@ -148,4 +150,43 @@ test('cheer music: each baseball cheer dance has music on its own beat, and none
   assert.equal(cheerScore('homerun', 0).length, 0);
   // 全壘打: a crash when she turns (40 % into the dance).
   assert.ok(cheerScore('homerun', 10).some(n => n.kind === 'crash' && Math.abs(n.at - 4) < 1e-9));
+});
+
+test('town on the sea: a seafront level stands in the first row, beside the avenue, the sand just behind it', async () => {
+  const { SHORE_Z, SEAFRONT } = await import('../src/level-layout.js');
+  const { LEVELS } = await import('../src/levels/index.js');
+  const order = levelOrder(LEVELS, CHAPTERS);
+  for (const chapter of CHAPTERS) for (const gate of chapterMap(order, chapter.id, {}).gates) {
+    if (!gate.seafront) continue;
+    assert.ok(gate.spot.sea && gate.spot.heading === 0, `${gate.id}: not on the sea`);
+    assert.ok(Math.abs(gate.spot.x) < TOWN.lots.at(-1), `${gate.id}: off the avenue`);
+    assert.ok(gate.spot.cz - TOWN.building.d / 2 > SHORE_Z && gate.spot.cz - TOWN.building.d / 2 - SHORE_Z < 1, `${gate.id}: the sand is not right behind it`);
+  }
+  assert.ok(order.some(level => level.seafront), 'the beach level wants the sea');
+  for (const [x, z] of [...TREES, ...STONES]) assert.ok(z > SHORE_Z, `tree or stone in the sand or sea at ${x},${z}`);
+  assert.throws(() => gateSpots(6, Array(SEAFRONT + 1).fill('sea')), /on the sea/);
+  // Without seafront levels the town is as before.
+  assert.deepEqual(gateSpots(GATES_PER_MAP).map(s => [s.x, s.z]), gateSpots(GATES_PER_MAP, []).map(s => [s.x, s.z]));
+});
+
+test('第 1 關 is the yoga hall: always open, never blocks 第 2 關, has its own building', async () => {
+  const order = levelOrder(LEVELS, CHAPTERS);
+  assert.deepEqual([order[0].id, order[0].name, order[0].number], ['hall-1', '瑜伽館', 1]);
+  assert.equal(order[1].number, 2);
+  assert.ok(isOpen(order, {}, 0) && isOpen(order, {}, 1), 'hall and the level after it open with nothing done');
+  assert.equal(isOpen(order, {}, 2), false);
+  assert.equal(currentChapter(order, {}), order[1].chapter);
+  const { BUILDING_STYLES } = await import('../src/level-buildings.js');
+  assert.ok(BUILDING_STYLES.includes('hall'));
+});
+
+test('town: each building has a real roof yet stays a handful of draw calls', async () => {
+  const THREE = await import('three');
+  const { buildingFor, BUILDING_STYLES } = await import('../src/level-buildings.js');
+  for (const venue of BUILDING_STYLES) {
+    let meshes = 0, tris = 0;
+    buildingFor(venue, (color, o = {}) => new THREE.MeshStandardMaterial({ color, ...o })).group.traverse(o => { if (!o.isMesh) return; meshes++; const g = o.geometry; tris += (g.index ? g.index.count : g.attributes.position.count) / 3; });
+    assert.ok(meshes <= 25, `${venue}: ${meshes} meshes`);
+    assert.ok(tris > 400 && tris < 6000, `${venue}: ${Math.round(tris)} triangles`);
+  }
 });

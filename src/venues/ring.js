@@ -4,7 +4,8 @@
 // Ported from WangChengYeh/Avatar demo/wrestle.js lines 23–37 @ fdd5300 (scene → the venue's group).
 // update({ t, cheer, push, cam }): the crowd's clock and cheering, how far the near rope is pushed,
 // and where the camera is (the ropes between the camera and the ring are not drawn).
-import { buildArena } from './arena/stands.js?v=0.15.4';
+import { buildArena } from './arena/stands.js?v=0.16.2';
+import { disposeTree } from '../show-kit/dispose.js?v=0.16.2';
 
 export default {
   id: 'ring', name: '擂台',
@@ -41,7 +42,7 @@ function ropeAt(push) { for (const r of ropes) { const p = r.s === 1 ? push : 0;
         CROWD.t.value = t ?? idle % 50; CROWD.cheer.value = cheer;
         ropeAt(push); clearView(cam || [0, 1.5, 4]);
       },
-      dispose() { group.traverse(o => { o.geometry?.dispose?.(); const ms = Array.isArray(o.material) ? o.material : o.material ? [o.material] : []; for (const m of ms) { m.map?.dispose?.(); m.dispose?.(); } }); key.shadow.map?.dispose(); },
+      dispose() { disposeTree(group); key.shadow.map?.dispose(); },
     };
   },
 };

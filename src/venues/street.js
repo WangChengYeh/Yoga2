@@ -3,7 +3,8 @@
 // street seen again down both side ends, a dusk sky with the moon, fog, the moonlight key light.
 // Ported from WangChengYeh/Avatar demo/fighter.js lines 36–45 @ fdd5300.
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { buildStreet, TEX, MODELS } from './street/build.js?v=0.15.4';
+import { buildStreet, TEX, MODELS } from './street/build.js?v=0.16.2';
+import { disposeTree } from '../show-kit/dispose.js?v=0.16.2';
 
 export default {
   id: 'street', name: '夜市',
@@ -28,7 +29,7 @@ export default {
     // The background steps back: glowing things dimmer, sprites fainter (the demo's own pass).
     group.traverse((o) => { if (!o.material || o === dome || o === moon) return; for (const m of [o.material].flat()) { if (m.dimmed) continue; m.dimmed = true; if (o.isSprite) { m.fog = false; m.opacity *= 0.3; } else if (m.isMeshBasicMaterial) m.color.multiplyScalar(0.55); } });
     // The scanned night sky lit the demo's materials; a neutral room light stands in for it.
-    const pm = new THREE.PMREMGenerator(renderer), ENV = { texture: pm.fromScene(new RoomEnvironment(), 0.04).texture, intensity: .35 }; pm.dispose();
+    const pm = new THREE.PMREMGenerator(renderer), target = pm.fromScene(new RoomEnvironment(), 0.04), ENV = { target, texture: target.texture, intensity: .35 }; pm.dispose();
     const swing = (t) => { for (const [k, l] of lanterns.entries()) l.rotation.z = 0.06 * Math.sin(t * 1.4 + k); };
     return {
       group,
@@ -38,7 +39,7 @@ export default {
       environment: ENV,
       key,
       update({ t = null, idle = 0 } = {}) { swing(t ?? idle); },
-      dispose() { group.traverse(o => { o.geometry?.dispose?.(); const ms = Array.isArray(o.material) ? o.material : o.material ? [o.material] : []; for (const m of ms) { m.map?.dispose?.(); m.dispose?.(); } }); key.shadow.map?.dispose(); ENV.texture.dispose(); },
+      dispose() { disposeTree(group); key.shadow.map?.dispose(); ENV.target.dispose(); }, // the target, not its .texture: three.js frees nothing for a render target's texture alone, so each visit left a 768×1024 sky map on the card (2026-12-12)
     };
   },
 };

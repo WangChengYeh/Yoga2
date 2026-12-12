@@ -1,6 +1,7 @@
 // 看房's venue: the house with its garden and pool (venues/house/build.js, from the Avatar demo).
 // The lesson mat is on the garden path in front of the house, facing away from it.
-import { buildHouse, TEX, MODELS } from './house/build.js?v=0.15.4';
+import { buildHouse, TEX, MODELS } from './house/build.js?v=0.16.2';
+import { disposeTree } from '../show-kit/dispose.js?v=0.16.2';
 
 export default {
   id: 'house', name: '房子',
@@ -28,7 +29,7 @@ export default {
       sky: null, fog: null,
       environment: h.ENV,
       update({ t = null, idle = 0 } = {}) { if (t != null) light(t); else { if (h.sky.uniforms.k.value || h.roof.position.y) light(0); h.water.uniforms.t.value = idle % 60; } },
-      dispose() { group.traverse(o => { o.geometry?.dispose?.(); const ms = Array.isArray(o.material) ? o.material : o.material ? [o.material] : []; for (const m of ms) { m.map?.dispose?.(); m.dispose?.(); } }); h.ENV.texture?.dispose?.(); },
+      dispose() { disposeTree(group); h.ENV.target?.dispose(); }, // the target, not its .texture: three.js frees nothing for a render target's texture alone, so each visit left a 768×1024 sky map on the card (2026-12-12)
     };
   },
 };

@@ -1,4 +1,4 @@
-import { ALL_LESSONS } from './course.js?v=0.15.4';
+import { ALL_LESSONS } from './course.js?v=0.16.2';
 // Conservative, image-space observations only. These are prototype thresholds,
 // not a clinical assessment or a verdict that a yoga pose is safe/correct.
 export const REQUIRED_POINTS = [0, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28, 31, 32];
@@ -15,7 +15,10 @@ export function feedbackWindow(frame) {
 export const feedbackKey = (frame, playing) => `${feedbackWindow(frame)}:${Boolean(playing)}`;
 export const isFreshResult = (data, currentKey, now) => data?.context?.key === currentKey && Number.isFinite(data.capturedAt) && now >= data.capturedAt && now - data.capturedAt <= 1500;
 
-export function observePose(poses, frame, { playing = false, aspect = 1, brightness = null } = {}) {
+// bent: the pose bends forward (fold, squat): from the front the torso looks short, so only the
+// width says whether the person faces the phone. turned (twist): the shoulders look narrow, so the
+// hips' width is used.
+export function observePose(poses, frame, { playing = false, aspect = 1, brightness = null, bent = false, turned = false } = {}) {
   if (Number.isFinite(brightness) && brightness < 32) return result('dark', '畫面偏暗，請增加光線，暫停動作判斷。', 'setup');
   if (!poses?.length) return result('missing', '還沒看清楚你，請讓頭、雙手與雙腳完整入鏡。', 'setup');
   if (poses.length !== 1) return result('multiple', '畫面中請只留一位練習者，暫停動作判斷。', 'setup');
@@ -26,7 +29,8 @@ export function observePose(poses, frame, { playing = false, aspect = 1, brightn
   const torso = hip.y - shoulder.y;
   const ratio = Number.isFinite(aspect) && aspect > 0 ? aspect : 1;
   const width = Math.abs(points[11].x - points[12].x) * ratio;
-  if (torso < .06 || width < torso * .4) return result('front', '請正面面向手機、保持手機直立，暫停動作判斷。', 'setup');
+  const facing = turned ? Math.abs(points[23].x - points[24].x) * ratio * 2 : width;
+  if (bent ? facing < .04 : torso < .06 || facing < torso * .4) return result('front', '請正面面向手機、保持手機直立，暫停動作判斷。', 'setup');
   const ys = REQUIRED_POINTS.map((index) => points[index].y);
   if (Math.max(...ys) - Math.min(...ys) < .35) return result('small', '你在畫面中有點小，請稍微靠近，並保持全身入鏡。', 'setup');
   if (!playing || frame.complete) return result('positioned', '主要關節已入鏡。按開始／繼續後，在動作停留時提供觀察。', 'info', true);

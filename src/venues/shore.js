@@ -3,7 +3,8 @@
 // Ported from WangChengYeh/Avatar demo/beach.js lines 34–51 and 165 @ fdd5300; `scene` is the
 // venue's group. The court: x across (net at x = 0), +z towards the camera.
 import * as THREE from 'three';
-import { buildShore, TEX, MODELS } from './shore/build.js?v=0.15.4';
+import { buildShore, TEX, MODELS } from './shore/build.js?v=0.16.2';
+import { disposeTree } from '../show-kit/dispose.js?v=0.16.2';
 
 export default {
   id: 'shore', name: '沙灘',
@@ -45,7 +46,7 @@ const gulls = [0, 1, 2, 3, 4].map(() => { const g = new THREE.BufferGeometry(); 
         U.t.value = t;
         gulls.forEach((m, i) => { const a = U.t.value * .12 + i * 1.5, x = 22 * Math.cos(a) + 3 * i, y = 9 + 1.5 * i + Math.sin(a * 3), z = -32 + 8 * Math.sin(a), f = Math.sin(U.t.value * 6 + i * 2) * .35, dx = -Math.sin(a), q = m.geometry.attributes.position; [[0, 0, .25], [0, 0, -.25], [1.1, f, 0], [0, 0, .25], [0, 0, -.25], [-1.1, f, 0]].forEach(([u, v, w], k) => q.setXYZ(k, x + u * .5 + w * dx, y + v, z + u * .85)); q.needsUpdate = true; });
       },
-      dispose() { scene.traverse(o => { o.geometry?.dispose?.(); const ms = Array.isArray(o.material) ? o.material : o.material ? [o.material] : []; for (const m of ms) { m.map?.dispose?.(); m.dispose?.(); } }); },
+      dispose() { disposeTree(scene); },
     };
   },
 };

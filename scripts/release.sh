@@ -11,6 +11,7 @@
 # The version change goes through a pull request like any other change; main is never
 # pushed by this script:
 #   scripts/release.sh 0.12.0 --bump           # branch release/v0.12.0 + PR with the new version
+#                                              # (X.Y.0 runs the stable release test first)
 #   (merge that PR: it needs the person's OK)
 #   scripts/release.sh 0.12.0                  # dry run
 #   scripts/release.sh 0.12.0 --publish        # on the merged main: tag, release now, apps follow
@@ -49,6 +50,14 @@ if [ -n "$BUMP" ]; then
   git fetch -q origin main && git checkout -q -b "release/v$VERSION" origin/main
   npm version "$VERSION" --no-git-tag-version --allow-same-version >/dev/null
   node scripts/prepare-release.mjs && node scripts/sync-pages.mjs
+  # A 0.X.0 release (a new minor version) must pass the stable release test first: the whole web
+  # app as a person uses it, every level (scripts/release-test.mjs, about 15 minutes). Patch
+  # releases (0.X.Y, Y > 0) skip it (the person, 2026-12-12: 「0.16.0 這種0.X.0 版本才需要stable
+  # release test」).
+  case "$VERSION" in *.*.0)
+    step "Stable release test (v$VERSION is a minor release)"
+    node scripts/release-test.mjs || { git checkout -q -- . ; git checkout -q - ; git branch -qD "release/v$VERSION"; echo "Release test failed: no version PR. Pictures and result in test-results/release/."; exit 1; } ;;
+  esac
   git add package.json package-lock.json version.json index.html src
   git commit -qm "Version $VERSION"
   git push -qu origin "release/v$VERSION"

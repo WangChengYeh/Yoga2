@@ -9,8 +9,9 @@
 // During the show the street sits at its own coordinates (the controller's offset is undone here).
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
-import { createShowRig, captureRest } from '../show-rig.js?v=0.15.4';
-import { POSE, KEYS, FOEKEYS, HITS, CALLS, FALLS, timeline, KO, hpA, hp, combo, LAG, moment, calm, DUEL, warp, STOPS, SECONDS, HERO, FOE } from './fighter/timeline.js?v=0.15.4';
+import { dressTwin } from '../show-kit/twin.js?v=0.16.2';
+import { createShowRig, captureRest } from '../show-rig.js?v=0.16.2';
+import { POSE, KEYS, FOEKEYS, HITS, CALLS, FALLS, timeline, KO, hpA, hp, combo, LAG, moment, calm, DUEL, warp, STOPS, SECONDS, HERO, FOE } from './fighter/timeline.js?v=0.16.2';
 
 function rnd(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
 function tex(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
@@ -31,6 +32,7 @@ export default {
     if (mat) mat.visible = false;
     // NOVA: a copy of the coach model (already in the T-pose the rig calibrated), on a stage of its own.
     const twin = cloneSkinned(rig.model), stageB = new THREE.Group(); stageB.name = 'Yoga2ShowFoe'; stageB.add(twin); world.add(stageB);
+    const undress = dressTwin(THREE, twin, { top: 0x8e44d6, legs: 0x1fa39a, hair: 0x15110f, skin: [0.78, 0.64, 0.52] }); // NOVA: black hair, tanned; purple top, teal tights
     twin.traverse(o => { if (o.isSkinnedMesh) { o.frustumCulled = false; o.castShadow = true; } });
     const rigB = createShowRig({ model: twin, stage: stageB, rest: captureRest(twin) }); rigB.begin();
     const actor = (R, keys, foe) => {
@@ -49,7 +51,21 @@ export default {
       a.rig.where('Hips', hipsNow); const H = hipsNow.y, stand = H + up, from = A.hip ?? stand, to = B.hip ?? stand;
       const k = A.hip && B.hip ? (A.hip > B.hip ? lin * lin : lin) : B.hip ? (B.hip < stand ? lin * lin : 1 - (1 - lin) ** 2) : A.hip ? lin * lin : lin;
       a.rig.lift(from + (to - from) * k - H);
+      headUp(a);
       a.rig.where('Hips', a.HIP); a.rig.where('Head', a.HEAD); a.HEAD.y += 0.07;
+    }
+    // Head up, eyes on the other (the person, 2026-12-12: 「格鬥時的頭好像駝背」): the poses bend the
+    // spine forward and the head went with it, drooping. While the chest is fairly upright, most of
+    // the head's forward tip is taken back at the neck; a head thrown back (a hit) stays as it is,
+    // and so does a body bent double, flying or down.
+    const UP = new THREE.Vector3(0, 1, 0), FWD = new THREE.Vector3(0, 0, 1), turned = n => n.getWorldQuaternion(Q());
+    function headUp(a) {
+      const now = name => turned(a.BONES[name]).multiply(a.WINV[name]);
+      if (UP.clone().applyQuaternion(now('Spine2')).y < 0.6) return;
+      const up = UP.clone().applyQuaternion(now('Head')), ahead = FWD.clone().applyQuaternion(now('Hips')); ahead.y = 0;
+      if (ahead.lengthSq() < 1e-6) return; ahead.normalize();
+      const tip = up.dot(ahead) - 0.05; if (tip <= 0) return;
+      spin(a.BONES.Neck, Q().setFromUnitVectors(up, up.clone().addScaledVector(ahead, -0.85 * tip).normalize()));
     }
 const PART = { head: ['Head', 0.04, 0.10], chest: ['Spine1', 0.05, 0.13], leg: ['LeftLeg', 0.02, 0.06], top: ['Head', 0.2, 0.02], guard: ['LeftForeArm', 0.02, 0.06] };
 function where(h) { const to = h.by === 'A' ? B_ : A_, by = h.by === 'A' ? A_ : B_, [bone, up, out] = PART[h.part], p = to.BONES[bone].getWorldPosition(V()); p.y += up; p.x += out * Math.sign(by.HIP.x - to.HIP.x || -1); return p; }
@@ -156,7 +172,7 @@ const SHOTS = [
       },
       probe: () => ({ foe: B_.HEAD.clone() }),
       dispose() {
-        world.remove(stageB, rimL, rimR, flash, drops, ...sparks, ...puffs, shock, streak, aura);
+        undress(); world.remove(stageB, rimL, rimR, flash, drops, ...sparks, ...puffs, shock, streak, aura);
         for (const t of [spark, puff, soft, ringTex, airTex]) t.dispose();
         for (const s of [...sparks, ...puffs, shock, streak, aura]) s.material.dispose();
         dropGeo.dispose(); drops.material.dispose();

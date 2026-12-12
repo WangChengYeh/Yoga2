@@ -3,10 +3,10 @@
 // The course pauses; the practice AI is unchanged. The same tools are on the page as
 // window.__yoga2Tools (list / call), in the MCP tool shape, for any AI that drives the page.
 import * as THREE from 'three';
-import { COACH_TOOLS, LEVEL_TOOLS, checkTool, describeTool } from './coach-tools.js?v=0.15.4';
-import { createPlayCoach } from './play-motion.js?v=0.15.4';
-import { createCheerMusic, CHEERS } from './cheer-music.js?v=0.15.4';
-import { createPlayWorld } from './play-world.js?v=0.15.4';
+import { COACH_TOOLS, LEVEL_TOOLS, checkTool, describeTool } from './coach-tools.js?v=0.16.2';
+import { createPlayCoach } from './play-motion.js?v=0.16.2';
+import { createCheerMusic, CHEERS } from './cheer-music.js?v=0.16.2';
+import { createPlayWorld } from './play-world.js?v=0.16.2';
 
 const SKY = 0xcfe3ee;
 export const PLAY_TOOL = Object.freeze({ name: 'set_play_mode', description: '打開或關閉娛樂模式；只有打開時教練才會離開瑜伽墊走動。', inputSchema: { type: 'object', properties: { on: { type: 'boolean' } }, required: ['on'] } });
@@ -31,6 +31,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, l
   let worldShown = true;
   // headY: the camera aims higher (towards the face) the closer it comes, so a close view keeps her head.
   const CAMERA = { min: 1.2, max: 14, step: .7, headY: 1.42 };
+  const MAP_FAR = 400; let savedFar = null;
   // The camera tool: closer / farther along the line to the coach, or to her front / side / back.
   function moveCamera(action) {
     const offset = camera.position.clone().sub(controls.target);
@@ -49,9 +50,13 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, l
     camera.position.copy(controls.target).add(offset.setLength(distance)); controls.update();
   }
 
+  // Leaving play mode by hand (button, voice) may be a walk instead (play-levels.js: she walks to
+  // the 瑜伽館's door first); the walk's reply, or null to switch at once.
+  let leave = null;
   function setMode(on) {
     on = Boolean(on);
-    if (on === active) return on ? '已經在娛樂模式了，可以叫我走路、轉身、跳或跳舞。' : '';
+    if (!on && leave) { const text = leave(); if (text != null) return text; }
+    if (on === active) return on ? '已經在外面的小鎮了，可以叫我走路、轉身、跳或跳舞。' : '';
     active = on;
     coach.reset(); cheerFollows(null);
     // The stage goes back to the mat first, so the mat keeps its place when it is attached back.
@@ -62,14 +67,20 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, l
     coachStage.position.set(0, 0, 0); coachStage.rotation.y = 0; last.set(0, 0, 0);
     if (lights?.key && keyBase) { lights.key.position.copy(keyBase); lights.key.target.position.set(0, 0, 0); }
     // Closer and farther than the practice view allows while playing; back to the practice limits after.
+    // The practice room draws only 40 m ahead (practice-scene.js ORBIT.far); the town reaches past
+    // 100 m. With the practice far plane a low view cut the far houses and the grass away, leaving
+    // a piece of roof floating at 第 2 關 (the person, 2026-12-12: 「看起來3d 多一個東西在第二關」).
+    if (on) { savedFar = camera.far; camera.far = Math.max(camera.far, MAP_FAR); camera.updateProjectionMatrix(); }
+    else if (savedFar != null) { camera.far = savedFar; savedFar = null; camera.updateProjectionMatrix(); }
     if (on) { savedLimits = { min: controls.minDistance, max: controls.maxDistance }; controls.minDistance = CAMERA.min; controls.maxDistance = CAMERA.max; startView = { distance: camera.position.distanceTo(controls.target), y: controls.target.y }; }
     else if (savedLimits) { controls.minDistance = savedLimits.min; controls.maxDistance = savedLimits.max; }
     button?.setAttribute('aria-pressed', String(on));
-    if (button) button.textContent = on ? '離開娛樂模式' : '娛樂模式';
+    if (button) button.textContent = on ? '進入瑜伽館' : '離開瑜伽館';
+    const place = document.getElementById('place-name'); if (place) place.textContent = on ? '小鎮' : '瑜伽館';
     document.documentElement.dataset.playMode = on ? 'on' : 'off';
     onRuntime('play-mode', { phase: on ? 'on' : 'off' });
     onChange(on);
-    return on ? '進入娛樂模式。可以說「向左轉九十度」「往前走兩公尺」「跳三下」「跳舞」「回到瑜伽墊」。' : '離開娛樂模式，回到練習。';
+    return on ? '離開瑜伽館，到外面的小鎮玩。可以說「向左轉九十度」「往前走兩公尺」「跳三下」「跳舞」「去第一關」「回瑜伽館」。' : '回到瑜伽館，繼續練習。';
   }
   // The levels' tools (go_level, next_level, back_to_map) go to play-levels.js (setLevelTool).
   let levelTool = null;
@@ -103,7 +114,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, l
     call(name, args = {}) {
       if (name === 'set_play_mode') return { ok: true, text: setMode(args?.on !== false) };
       if (LEVEL_TOOLS.includes(name)) { const step = checkTool(name, args); const text = step && levelTool ? levelTool(step) : null; return text != null ? { ok: true, text } : { ok: false, error: `現在不能用 ${name}` }; }
-      if (!active) return { ok: false, error: '請先打開娛樂模式（set_play_mode）。' };
+      if (!active) return { ok: false, error: '請先離開瑜伽館，到外面的小鎮（set_play_mode）。' };
       if (name === 'back_to_practice') return { ok: true, text: setMode(false) };
       const step = checkTool(name, args);
       if (!step) return { ok: false, error: `看不懂的工具或參數：${name}` };
@@ -117,5 +128,5 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, l
   const go = points => { if (active) coach.go(points); return active; };
   // Stands her at x, z at once (the camera is set by whoever calls this).
   const place = (x, z, heading = 0) => { if (!active) return false; coach.place(x, z, heading); coachStage.position.set(x, 0, z); coachStage.rotation.y = heading; last.set(x, 0, z); return true; };
-  return { setMode, run, go, place, update, setWorld, world, setLevelTool: fn => { levelTool = fn; }, active: () => active, api, get state() { return api.state; } };
+  return { setMode, run, go, place, update, setWorld, world, setLevelTool: fn => { levelTool = fn; }, setLeave: fn => { leave = fn; }, active: () => active, api, get state() { return api.state; } };
 }

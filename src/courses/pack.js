@@ -1,0 +1,108 @@
+// Course packs: courses written as text (JSON), so a coach can make or change them without code
+// (the person, 2026-12-12: 「要做成可以擴充的…做一個擴充包，然後上傳上去，然後瑜伽教練就會照做」
+// 「真的教練…拿著這個 file…用 AI 去做修改，修改完之後就上載上來」). A pack is only data: it is
+// checked here, numbers are kept in safe ranges, and nothing in it runs as code.
+// The format is in src/courses/README.md (課程包).
+import { flowLesson, POSES, stand, arms } from './kit.js?v=0.16.2';
+
+export const PACK_FORMAT = 'yoga2-course-pack/1';
+export const PACK_MAX_BYTES = 200 * 1024;
+const STATES = ['SETUP', 'MOVEMENT', 'HOLD', 'TRANSITION'];
+export class PackError extends Error {}
+const fail = (message) => { throw new PackError(message); };
+const text = (value, max, what) => { if (typeof value !== 'string' || !value.trim()) fail(`${what}：要有文字。`); if (value.length > max) fail(`${what}：最多 ${max} 個字。`); return value.trim(); };
+const id = (value, what) => { if (typeof value !== 'string' || !/^[a-z0-9][a-z0-9-]{0,39}$/.test(value)) fail(`${what}：id 只能用小寫英文、數字和 -（例如 warrior-1）。`); return value; };
+const deg = Math.PI / 180;
+// Degrees in, radians out, inside the range the coach can show.
+const angle = (value, low, high, what) => { if (value === undefined) return undefined; if (!Number.isFinite(value)) fail(`${what}：要是數字（度）。`); return Math.max(low, Math.min(high, value)) * deg; };
+const amount = (value, low, high, what) => { if (value === undefined) return undefined; if (!Number.isFinite(value)) fail(`${what}：要是數字。`); return Math.max(low, Math.min(high, value)); };
+
+// A pose written in a pack, in degrees: { from, fold, twist, knee, shin, lean, legs, arms, forward,
+// left: {arm, forearm, forward, forearmForward}, right: {…}, lunge: {front, stride, wide} }.
+function readPose(spec, named, what) {
+  if (!spec || typeof spec !== 'object' || Array.isArray(spec)) fail(`${what}：姿勢要寫成 { … }。`);
+  const base = spec.from === undefined ? stand : named(spec.from, what);
+  const pose = structuredClone(base);
+  const set = (key, value) => { if (value !== undefined) pose[key] = value; };
+  set('fold', angle(spec.fold, 0, 100, `${what} fold`)); set('twist', angle(spec.twist, -70, 70, `${what} twist`));
+  set('knee', angle(spec.knee, 0, 100, `${what} knee`)); set('shin', angle(spec.shin, 0, 60, `${what} shin`));
+  set('lean', angle(spec.lean, -35, 35, `${what} lean`)); set('legSpread', angle(spec.legs, 0, 35, `${what} legs`));
+  if (spec.arms !== undefined || spec.forward !== undefined) {
+    const a = angle(spec.arms ?? (pose.armAngle / deg), 0, 180, `${what} arms`), f = amount(spec.forward, -1, 3, `${what} forward`) ?? pose.left.depth;
+    Object.assign(pose, arms(a, f));
+  }
+  if (spec.forearm !== undefined || spec.forearmForward !== undefined) for (const side of ['left', 'right']) {
+    const now = pose[side];
+    pose[side] = { ...now, forearm: angle(spec.forearm, 0, 180, `${what} forearm`) ?? now.forearm, forearmDepth: amount(spec.forearmForward, -1, 3, `${what} forearmForward`) ?? now.forearmDepth };
+  }
+  for (const side of ['left', 'right']) if (spec[side] !== undefined) {
+    const s = spec[side], now = pose[side];
+    if (!s || typeof s !== 'object') fail(`${what} ${side}：要寫成 { arm, forearm }。`);
+    pose[side] = { arm: angle(s.arm, 0, 180, `${what} ${side}.arm`) ?? now.arm, forearm: angle(s.forearm ?? s.arm, 0, 180, `${what} ${side}.forearm`) ?? now.forearm,
+      depth: amount(s.forward, -1, 3, `${what} ${side}.forward`) ?? now.depth, forearmDepth: amount(s.forearmForward ?? s.forward, -1, 3, `${what} ${side}.forearmForward`) ?? now.forearmDepth };
+  }
+  if (spec.lunge !== undefined) {
+    const l = spec.lunge;
+    if (!l || !['left', 'right'].includes(l.front)) fail(`${what} lunge：front 要是 left 或 right。`);
+    pose.lunge = { front: l.front, stride: angle(l.stride ?? 30, 0, 45, `${what} lunge.stride`), wide: l.wide ? 1 : 0 };
+  }
+  return Object.freeze(pose);
+}
+
+// Checks a pack (text or parsed) and builds its lessons and courses. Ids become "<pack>-<id>".
+// taken: names and ids already used (built-in courses, other packs), so voice commands stay clear.
+export function readPack(input, { taken = { ids: new Set(), names: new Set() } } = {}) {
+  let pack = input;
+  if (typeof input === 'string') {
+    if (new TextEncoder().encode(input).length > PACK_MAX_BYTES) fail('課程包太大：最多 200 KB。');
+    try { pack = JSON.parse(input); } catch { fail('這不是課程包：檔案要是 JSON 格式。'); }
+  }
+  if (!pack || typeof pack !== 'object' || pack.format !== PACK_FORMAT) fail(`這不是課程包：format 要是 "${PACK_FORMAT}"。`);
+  const packId = id(pack.id, '課程包'), packName = text(pack.name, 40, '課程包名稱');
+  if (!Array.isArray(pack.lessons) || !pack.lessons.length || pack.lessons.length > 60) fail('lessons：要有 1 到 60 個動作。');
+  if (!Array.isArray(pack.courses) || !pack.courses.length || pack.courses.length > 20) fail('courses：要有 1 到 20 個課程。');
+  const own = {};
+  const named = (name, what) => { if (typeof name !== 'string') fail(`${what}：姿勢要寫名字或 { … }。`); const p = own[name] || POSES[name]; if (!p) fail(`${what}：沒有叫「${name}」的姿勢。可以用的：${[...Object.keys(POSES), ...Object.keys(own)].join('、')}。`); return p; };
+  const poses = pack.poses ?? {};
+  if (typeof poses !== 'object' || Array.isArray(poses) || Object.keys(poses).length > 60) fail('poses：要寫成 { 名字: { … } }，最多 60 個。');
+  for (const [name, spec] of Object.entries(poses)) { id(name, `姿勢「${name}」`); own[name] = readPose(spec, named, `姿勢「${name}」`); }
+  const lessons = pack.lessons.map((l, i) => {
+    const where = `第 ${i + 1} 個動作`, lessonId = id(l?.id, where);
+    if (!Array.isArray(l.steps) || !l.steps.length || l.steps.length > 60) fail(`${where}（${lessonId}）：steps 要有 1 到 60 步。`);
+    const steps = l.steps.map((s, n) => {
+      const at = `${lessonId} 第 ${n + 1} 步`;
+      if (!STATES.includes(s?.state)) fail(`${at}：state 要是 ${STATES.join('、')} 其中一個。`);
+      if (!Number.isFinite(s.seconds) || s.seconds < 1 || s.seconds > 120) fail(`${at}：seconds 要是 1 到 120 秒。`);
+      const pose = [].concat(s.pose ?? 'stand').map((p) => typeof p === 'string' ? named(p, at) : readPose(p, named, at));
+      if (pose.length > 2) fail(`${at}：pose 最多兩個。`);
+      return [s.state, s.seconds, pose.length === 1 ? pose[0] : pose, text(s.show, 120, `${at} show`), text(s.say ?? s.show, 20, `${at} say`)];
+    });
+    return flowLesson({ id: `${packId}-${lessonId}`, name: text(l.name, 20, `${where} name`), english: typeof l.english === 'string' ? l.english.slice(0, 60) : '',
+      description: text(l.description ?? l.name, 80, `${where} description`), tip: text(l.tip ?? l.description ?? l.name, 200, `${where} tip`), steps });
+  });
+  const byId = new Map(lessons.map((l) => [l.id.slice(packId.length + 1), l.id]));
+  if (byId.size !== lessons.length) fail('lessons：有兩個動作用了同一個 id。');
+  const courses = pack.courses.map((c, i) => {
+    const where = `第 ${i + 1} 個課程`, courseId = `${packId}-${id(c?.id, where)}`, name = text(c.name, 20, `${where} name`);
+    if (!Array.isArray(c.lessons) || !c.lessons.length) fail(`${where}（${name}）：lessons 要列出動作的 id。`);
+    if (taken.ids.has(courseId)) fail(`${where}：id「${courseId}」已經有了，換一個。`);
+    if (taken.names.has(name)) fail(`${where}：「${name}」這個名字已經有課程用了，換一個（語音要分得出來）。`);
+    return Object.freeze({ id: courseId, name, pack: packId, lessons: Object.freeze(c.lessons.map((l) => byId.get(l) || fail(`${where}（${name}）：沒有叫「${l}」的動作。`))) });
+  });
+  if (new Set(courses.map((c) => c.name)).size !== courses.length) fail('courses：有兩個課程同名。');
+  return { id: packId, name: packName, lessons, courses };
+}
+
+// Packs a person added are kept in this browser (localStorage, read when the page starts, so the
+// courses are there before anything else; changing them reloads the page like changing course).
+const KEY = 'yoga2.coursePacks';
+export function savedPacks(storage = globalThis.localStorage) {
+  try { const list = JSON.parse(storage?.getItem(KEY) || '[]'); return Array.isArray(list) ? list.filter((p) => typeof p === 'string') : []; } catch { return []; }
+}
+export function keepPack(textOfPack, packId, storage = globalThis.localStorage) {
+  const list = savedPacks(storage).filter((t) => { try { return JSON.parse(t).id !== packId; } catch { return false; } });
+  storage.setItem(KEY, JSON.stringify([...list, textOfPack]));
+}
+export function dropPack(packId, storage = globalThis.localStorage) {
+  storage.setItem(KEY, JSON.stringify(savedPacks(storage).filter((t) => { try { return JSON.parse(t).id !== packId; } catch { return false; } })));
+}

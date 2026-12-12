@@ -68,6 +68,13 @@ test('the levels: fixed phrases and the AI lines for 第 N 關, 下一關, 回�
   assert.deepEqual(name('回地圖'), ['back_to_map', null]); assert.deepEqual(name('回到关卡地图'), ['back_to_map', null]);
   assert.deepEqual(name('再一次'), ['again_level', null]);
   for (const other of ['往前走兩公尺', '跳舞', '第二個動作', '下一個動作', '暫停']) assert.equal(parseLevelPhrase(other), null, other);
+  // By name (「用語音到哪館」), and 「離開」 alone.
+  const levels = [{ number: 1, name: '瑜伽館' }, { number: 2, name: '看房' }, { number: 3, name: '沙灘排球' }, { number: 5, name: '健身房' }, { number: 6, name: '夜市格鬥' }, { number: 7, name: '擂台摔角' }];
+  const byName = t => { const s = parseLevelPhrase(t, levels); return s && [s.name, s.arguments.number ?? null]; };
+  assert.deepEqual(byName('去健身房'), ['go_level', 5]); assert.deepEqual(byName('到看房'), ['go_level', 2]); assert.deepEqual(byName('帶我去沙灘'), ['go_level', 3]);
+  assert.deepEqual(byName('我想去擂台'), ['go_level', 7]); assert.deepEqual(byName('去夜市吧'), ['go_level', 6]); assert.deepEqual(byName('去健身館'), ['go_level', 5]);
+  assert.deepEqual(byName('離開'), ['back_to_map', null]); assert.deepEqual(byName('出去吧'), ['back_to_map', null]);
+  assert.equal(byName('去瑜伽館'), null); assert.equal(byName('去火星'), null); assert.deepEqual(byName('去第 3 關'), ['go_level', 3]);
   assert.deepEqual(parseToolLines('go_level 2').map(s => [s.name, s.arguments]), [['go_level', { number: 2 }]]);
   assert.deepEqual(parseToolLines('next_level; back_to_map').map(s => s.name), ['next_level', 'back_to_map']);
 });

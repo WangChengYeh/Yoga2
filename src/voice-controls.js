@@ -1,5 +1,5 @@
-import { COACH_BACKGROUND } from './coach-background.js?v=0.15.4';
-import { COURSES, COURSE, LESSONS, lessonStart, courseFrame } from './course.js?v=0.15.4';
+import { COACH_BACKGROUND } from './coach-background.js?v=0.16.2';
+import { COURSES, COURSE, LESSONS, lessonStart, courseFrame } from './course.js?v=0.16.2';
 
 // Every control used while practising can be said instead of tapped. Matching
 // is on the whole utterance after polite words are removed, so a sentence that
@@ -20,6 +20,7 @@ const buttons = [
   { id: 'reset-view', say: '重設視角|重设视角|視角重設|视角重设|回到預設視角|回到预设视角', reply: '好，視角已重設。' },
   { id: 'audio-retry', say: '重試聲音|重试声音|再播一次聲音|再播一次声音', reply: '好，重試聲音。' },
   { id: 'local-ai-retry', say: '重試ai教練|重试ai教练|重新啟動ai教練|重新启动ai教练', reply: '好，重新啟動 AI 教練。' },
+  { id: 'screen-shot', say: '截圖|截图|截個圖|截个图|截一張圖|截一张图|螢幕截圖|屏幕截图|螢幕照|屏幕照|拍螢幕照|拍屏幕照|拍一張螢幕照|拍一张屏幕照|擷取螢幕|撷取屏幕|擷取一張螢幕照|撷取一张屏幕照|拍下畫面|拍下画面|拍下現在的畫面|拍下现在的画面', reply: '好，擷取一張螢幕照。' },
   { id: 'app-version', say: '檢查更新|检查更新|更新版本|載入最新版本|载入最新版本', reply: '好，檢查並載入最新版本。' },
 ];
 const views = { front: '正面|前面', side: '側面|侧面|旁邊|旁边', back: '背面|後面|后面|背後|背后' };
@@ -73,7 +74,7 @@ export function classifyControl(raw) {
   return null;
 }
 
-export const HELP_TEXT = '可以說：開始、暫停、繼續、再一次、從頭開始、下一個動作、上一個動作、第二個動作、基本課程二、慢兩倍、慢四倍、一倍速、快一點、看正面、看側面、看背面、打開相機、關閉相機、全螢幕、離開全螢幕、打開教練骨架、停止語音、關閉聆聽。';
+export const HELP_TEXT = '可以說：開始、暫停、繼續、再一次、從頭開始、下一個動作、上一個動作、第二個動作、基本課程二、慢兩倍、慢四倍、一倍速、快一點、看正面、看側面、看背面、打開相機、關閉相機、全螢幕、離開全螢幕、打開教練骨架、停止語音、關閉聆聽、截圖。';
 
 // Carries out a command against the page. Returns the sentence to say back.
 export function runControl(command, { document: doc, dispatch, getState, navigate = url => globalThis.location.assign(url), listenOff = () => {} }) {
@@ -145,8 +146,9 @@ export const AI_COMMANDS = Object.freeze([
   ['view_back', '看背面', '從背面看教練'],
   ['coach_skeleton_on', '打開教練骨架', '顯示教練的骨架線'],
   ['coach_skeleton_off', '關閉教練骨架', '不顯示教練的骨架線'],
+  ['screenshot', '截圖', '擷取一張螢幕照（截圖、拍下現在的畫面、存這個畫面）'],
   ['quiet', '停止語音', '教練不要說話、安靜'],
-  ['play_on', '娛樂模式', '進入娛樂模式（中場休息、給個娛樂、想玩一下、輕鬆一下）'],
+  ['play_on', '離開瑜伽館', '離開瑜伽館、到外面的小鎮玩（娛樂模式；中場休息、給個娛樂、想玩一下、輕鬆一下）'],
   ...COURSES.map((course, index) => [`course_${index + 1}`, course.name, `換到${course.name}`]),
   ['help', '你會什麼', '問可以說哪些指令'],
 ]);

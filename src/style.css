@@ -152,6 +152,7 @@ body.practice-fullscreen .studio:has(.camera-debug-visible:not([hidden])):not(:h
 
 .avatar-card{background:#fffaf3;border:1px solid #d8dfcf;border-radius:20px;padding:24px;color:var(--green);margin-top:16px}.avatar-card h3{margin:4px 0 12px}.avatar-card p,.avatar-card small{line-height:1.7}.avatar-actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.avatar-actions button,.avatar-actions a{font:inherit;border:1px solid #b8cabc;border-radius:10px;padding:9px 12px;background:white;color:var(--green)}.avatar-actions button:disabled{opacity:.45}.avatar-card input[type=file]{max-width:100%;display:block;margin:8px 0}
 @media(max-width:520px){.avatar-card{padding:16px}}
+#pack-text{width:100%;box-sizing:border-box;font:13px/1.5 ui-monospace,monospace;border:1px solid #b8cabc;border-radius:10px;padding:8px;margin-top:8px}.pack-list{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:8px}.pack-list li{border:1px solid #d8dfcf;border-radius:12px;padding:10px 12px;background:white}.pack-list small{display:block;color:#5b6f66}.pack-list .avatar-actions{margin:6px 0 0}
 
 .avatar-preview-banner{position:fixed;z-index:40;bottom:16px;left:50%;transform:translateX(-50%);max-width:90vw;border:1px solid #adc5b5;background:#fffdf7;color:var(--green);border-radius:24px;padding:12px 18px;box-shadow:0 4px 18px #173d3622;font:inherit}
 
@@ -183,3 +184,51 @@ html[data-play-mode="on"] .pose-digits{display:none}
 /* The town map: one row of levels under the title (scrolls sideways), so the town shows below. */
 .level-buttons{flex-basis:100%}.level-panel[data-phase="map"] .level-buttons{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;scrollbar-width:none}.level-panel[data-phase="map"] .level-buttons button{flex:none;padding:4px 10px;font-size:12px}
 .show-caption{position:absolute;z-index:12;left:50%;bottom:150px;transform:translateX(-50%);max-width:80vw;padding:5px 12px;border-left:4px solid #ffd166;border-radius:5px;background:#081226c8;color:#fff;font:600 12px/1.4 "PingFang TC","Helvetica Neue",sans-serif;white-space:pre-line;text-align:left;pointer-events:none}.show-caption[hidden]{display:none}
+/* While she performs or teaches, the level panel is a small box in a corner, never over her face (the
+   person, 2026-12-11: 「頭被擋了」): top left during the show (its captions are at the bottom), bottom left
+   while she teaches (only the floor and the mat's corner are there). */
+.level-panel:is([data-phase="show"],[data-phase="to-mat"],[data-phase="lesson"]){left:8px;transform:none;flex-direction:column;align-items:flex-start;max-width:46vw;padding:5px 8px;row-gap:3px;background:#ffffffcc;text-align:left}
+.level-panel:is([data-phase="show"],[data-phase="to-mat"],[data-phase="lesson"]) strong{font-size:12px;white-space:normal}
+.level-panel:is([data-phase="show"],[data-phase="to-mat"],[data-phase="lesson"]) span{display:none}
+.level-panel:is([data-phase="show"],[data-phase="to-mat"],[data-phase="lesson"]) .level-buttons{flex-basis:auto;justify-content:flex-start}
+.level-panel:is([data-phase="show"],[data-phase="to-mat"],[data-phase="lesson"]) .level-buttons button{padding:3px 10px;font-size:12px}
+.level-panel:is([data-phase="to-mat"],[data-phase="lesson"]){top:auto;bottom:10px}
+.level-panel span{white-space:pre-line}
+
+/* The course bar (站姿上舉伸展 · 開始帶練) and its hints belong to practice and a level's lesson only:
+   not on the town map, not at a door, in a show or on the result (the person, 2026-12-12:
+   「為什麼打鬥的時候帶練的選項！！世界地圖也是」). */
+html[data-play-mode="on"][data-level-phase="map"] :is(.stage-playback,.stage-hint),
+html:is([data-level-phase="enter"],[data-level-phase="show"],[data-level-phase="result"]) :is(.stage-playback,.stage-hint){display:none!important}
+html[data-play-mode="on"][data-level-phase="map"] .studio,
+html:is([data-level-phase="enter"],[data-level-phase="show"],[data-level-phase="result"]) .studio{--stage-footer:0px!important}
+
+/* Full screen: the ⋯ menu is 退出全螢幕, then groups that open on a tap (like 效能監測). */
+.practice-settings-content>#fullscreen-toggle{flex:0 0 100%;order:-10;font-size:14px;padding:10px 13px}
+.menu-group{flex:0 0 100%;min-width:0;padding:12px;border:1px solid #cad9cd;border-radius:12px;background:#f8faf7;color:#23483e}
+.menu-group>summary{display:flex;align-items:center;gap:8px;min-height:24px;font-size:14px;font-weight:600;line-height:1.5;cursor:pointer;list-style:none}
+.menu-group>summary::-webkit-details-marker{display:none}
+.menu-group>summary::after{content:"";margin-left:auto;flex:0 0 7px;width:7px;height:7px;border-right:1.5px solid #688176;border-bottom:1.5px solid #688176;transform:rotate(45deg);margin-right:3px;margin-bottom:4px}
+.menu-group[open]>summary::after{transform:rotate(225deg);margin-top:5px;margin-bottom:0}
+.menu-group-body{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;margin-top:12px}
+.menu-group-body>*{flex:0 0 100%;min-width:0;max-width:100%;margin:0}
+.menu-group-body>:is(button,.text-button){flex:0 0 auto}
+.menu-group-body>.task-performance{background:#fff}
+.menu-group-body>.menu-toggle{display:flex;gap:8px;align-items:center;font-size:14px;color:#2f4a3f}
+.menu-group-body>.menu-report-consent{font-size:13px;line-height:1.6;color:#526d61}
+/* Full screen: the debug-pack / report notice sits at the top left, under the buttons, so it never
+   covers the coach's hint line at the bottom (the person's iPhone, 2026-12-12). */
+body.practice-fullscreen .report-notice{top:calc(max(12px,env(safe-area-inset-top)) + 64px);bottom:auto}
+/* 右下角的「課程」: the button and the courses with their lessons above it. */
+.stage-course{position:relative;min-width:0;display:flex}
+.stage-playback .stage-course>button{display:flex;align-items:center;gap:8px;min-width:0;background:#eef4ec;color:var(--ink,#1d2b24);border:1px solid #cfdcca;border-radius:10px;padding:9px 12px;font-size:14px;text-align:left}
+.stage-course>button b{color:var(--green);font-weight:700;white-space:nowrap}.stage-course>button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.stage-course>button i{font-style:normal;opacity:.6}
+.stage-course-panel{position:absolute;right:0;bottom:calc(100% + 10px);width:min(330px,calc(100vw - 24px));max-height:min(62vh,520px);overflow:auto;background:#fffffff7;border:1px solid #d2dfcd;border-radius:14px;padding:6px;box-shadow:0 10px 30px #1d2b2424}
+.stage-course-panel[hidden]{display:none}
+.stage-course-panel details{border-radius:10px}.stage-course-panel details+details{margin-top:2px}
+.stage-course-panel summary{cursor:pointer;padding:10px 10px;font-weight:700;border-radius:10px;list-style-position:inside}
+.stage-course-panel details[data-current] summary{color:var(--green)}
+.stage-playback .stage-course-panel button{display:grid;grid-template-columns:26px 1fr auto;align-items:center;gap:8px;width:100%;background:none;color:inherit;border-radius:9px;padding:10px 10px;text-align:left;font-size:14px;white-space:normal}
+.stage-playback .stage-course-panel button:hover,.stage-playback .stage-course-panel button:focus-visible{background:#eef4ec}
+.stage-course-panel .lesson-number{color:var(--green);font-weight:700}.stage-course-panel .lesson-length{opacity:.65;font-variant-numeric:tabular-nums}
+@media(orientation:portrait) and (max-width:760px){.stage-course-panel{left:0;right:auto}}

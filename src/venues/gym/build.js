@@ -8,7 +8,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 import { Reflector } from 'three/addons/objects/Reflector.js';
-import { load, mat, boxUV, scatter, put as place, growTree, plant, leafMat } from '../../show-kit/scan.js?v=0.15.4';
+import { load, mat, boxUV, scatter, put as place, growTree, plant, leafMat } from '../../show-kit/scan.js?v=0.16.2';
 
 export const ROOM = { x: 6.4, back: -5.2, front: 7.2, top: 4.3 };
 let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;      // 每次都一樣的亂數：每一格畫面的場景都相同
@@ -27,7 +27,11 @@ const M = {
 async function outside(renderer) { const s = new THREE.Scene(), W = 2048, H = 330, c = new THREE.PerspectiveCamera(20, W / H, .1, 200); s.background = new THREE.Color(0xbfe0f5); s.add(new THREE.HemisphereLight(0xdcefff, 0x6a7a4a, 2.2)); const sun = new THREE.DirectionalLight(0xfff0d0, 3.4); sun.position.set(6, 10, 8); s.add(sun);
   const trees = [1, 2, 3].map((k) => growTree(k, { h: 7, girth: .2, cards: 900, size: .8, depth: 3, crown: .3 })), at = []; for (let i = 0; i < 16; i++) at.push([-27 + i * 3.6 + rnd(), -3.6, -20 - 9 * rnd(), .8 + .4 * rnd(), rnd() * 6]); plant(s, trees, at, mat('bark_brown_02', { rep: [1, 2], plain: 0x5a4532 }), leafMat('leaf', 95), {});
   const b = new THREE.Mesh(boxUV(new THREE.BoxGeometry(80, 14, 4), 3), mat('red_brick_03', { plain: 0x9a5a48, color: new THREE.Color(1.2, 1.1, 1.05) })); b.position.set(0, -5, -48); s.add(b); for (let i = 0; i < 26; i++) { const w = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.9, .1), new THREE.MeshStandardMaterial({ color: 0x44586a, roughness: .2 })); w.position.set(-38 + i * 3, -.2, -45.9); s.add(w); }
-  c.position.set(0, .4, 6); const rt = new THREE.WebGLRenderTarget(W, H, { samples: 4, colorSpace: THREE.SRGBColorSpace }), tm = renderer.toneMapping; renderer.toneMapping = THREE.NoToneMapping; renderer.setRenderTarget(rt); renderer.render(s, c); renderer.setRenderTarget(null); renderer.toneMapping = tm; return rt.texture; }
+  c.position.set(0, .4, 6); const rt = new THREE.WebGLRenderTarget(W, H, { samples: 4, colorSpace: THREE.SRGBColorSpace }), tm = renderer.toneMapping; renderer.toneMapping = THREE.NoToneMapping; renderer.setRenderTarget(rt); renderer.render(s, c); renderer.setRenderTarget(null); renderer.toneMapping = tm;
+  // Freeing the picture frees its render target (three.js frees nothing for a target's texture alone), and
+  // the little street scene goes at once: both stayed on the graphics card after 第 5 關 (2026-12-12).
+  rt.texture.addEventListener('dispose', () => rt.dispose()); s.traverse(o => { o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); });
+  return rt.texture; }
 
 export const TEX = Object.freeze(['rubber_tiles', 'wood_floor', 'factory_brick', 'white_plaster_02', 'brushed_concrete', 'bark_brown_02', 'red_brick_03']);
 export const MODELS = Object.freeze(['hanging_industrial_lamp', 'ceiling_fan', 'metal_trash_can', 'potted_plant_01', 'potted_plant_02', 'potted_plant_04', 'calathea_orbifolia_01', 'boombox', 'wall_clock']);
@@ -170,7 +174,7 @@ export async function buildGym(scene, renderer, { low = false } = {}) {
   for (const x of [-3.5, 0, 3.5]) { const s = put(new THREE.PlaneGeometry(2.1, 1.9), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, map: tex(256, 256, (g, w, h) => { g.fillStyle = '#000'; g.fillRect(0, 0, w, h); g.filter = 'blur(7px)'; g.fillStyle = '#2c2820'; for (const a of [18, 134]) for (const [b, c] of [[18, 80], [110, 126]]) g.fillRect(a, b, 104, c); }) }), x + .5, .004, zb + 2.4, gym, false); s.rotation.x = -Math.PI / 2; s.receiveShadow = false; }
 
   // ---- 光：天花板的燈、窗光、四周的反射
-  const pm = new THREE.PMREMGenerator(renderer), ENV = { texture: pm.fromScene(new RoomEnvironment(), 0.04).texture, intensity: 0.45 }; pm.dispose();
+  const pm = new THREE.PMREMGenerator(renderer), target = pm.fromScene(new RoomEnvironment(), 0.04), ENV = { target, texture: target.texture, intensity: 0.45 }; pm.dispose();
   scene.add(new THREE.HemisphereLight(0xfdf8ee, 0x5a5048, 1.1)); 
   for (const x of [-3.5, 0, 3.5]) { const w = new THREE.PointLight(0xd8ebff, 5, 5, 1.6); w.position.set(x, 2.5, ROOM.back + 0.7); scene.add(w); }
   return { gym, ENV };

@@ -10,5 +10,16 @@
       "sha256": "a706880d6ec49cb09e91c9495943b8aaab30a8c365bce2ddf22928f2bb16f4e7",
       "source": "WangChengYeh/Avatar demo/make_audio.py @ fdd5300 fighter(), synthesized, no recorded voice"
     }
-  ]
+  ],
+  "smallBytes": 373986,
+  "pack": {
+    "file": "fighter.bin",
+    "bytes": 374079,
+    "sha256": "4cae7063d3eff3cef21fac82abf32f7c3c39ba870fd61f5b5fade51f2b3b6635"
+  },
+  "packSmall": {
+    "file": "fighter.s.bin",
+    "bytes": 374079,
+    "sha256": "4cae7063d3eff3cef21fac82abf32f7c3c39ba870fd61f5b5fade51f2b3b6635"
+  }
 }

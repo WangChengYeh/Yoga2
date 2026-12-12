@@ -44,6 +44,7 @@ android/package.sh --keystore path/to/yoga2-upload.jks   # 用上傳金鑰簽名
 android/test.sh                                      # 安裝最新的 APK，跑自我測試
 ```
 
+- 手機不用一直插 USB：用 Wi-Fi 接（Android 11 以上）。第一次在手機「開發人員選項 → 無線偵錯」打開、按「使用配對碼配對裝置」，跑 `scripts/android-wifi.sh pair <IP:配對埠> <配對碼>`；之後手機和電腦在同一個 Wi-Fi、無線偵錯開著，跑 `scripts/android-wifi.sh` 就會自己找到手機接上。
 - 測試前要先接手機，或開模擬器（模擬器要 8 GB 記憶體才跑得動 AI：`~/.android/avd/yoga2-test.avd/config.ini` 的 `hw.ramSize=8192M`，模型用 `adb push` 放進 `/sdcard/Android/data/io.github.wangchengyeh.yoga2/files/models/`）：
   ```sh
   ~/Library/Android/sdk/emulator/emulator -avd yoga2-test
@@ -115,7 +116,7 @@ WINEPREFIX=$PWD/prefix WINEDEBUG=-all PATH="$W:$PATH" wine <Yoga2 資料夾>/Yog
 
 發布流程見 [APPS.md](APPS.md) 的 Release 一節。
 
-1. `scripts/release.sh X.Y.Z --bump` 開一個改版本號的 PR。
+1. `scripts/release.sh X.Y.Z --bump` 開一個改版本號的 PR。X.Y.0（新的小版本，例如 0.16.0）會先跑**穩定版發布測試**（見下面），沒過就不開 PR；X.Y.Z（Z > 0）不跑（人，2026-12-12：「0.16.0 這種0.X.0 版本才需要stable release test」）。
 2. 人同意後合併。
 3. 在 main 上跑：
    ```sh
@@ -125,3 +126,18 @@ WINEPREFIX=$PWD/prefix WINEDEBUG=-all PATH="$W:$PATH" wine <Yoga2 資料夾>/Yog
 `--publish` 會先跑單元測試、建網頁版，接著打標籤、建 GitHub Release，然後依序建好每個 App 並上傳。上傳後再跑較慢的檢查（Mac 自我測試、Android 手機或模擬器、語音 AI 的 34 句），結果寫進發布說明。Windows 版也在 Mac 上建置並上傳，GitHub 不參與發布。
 
 Android 檔案只有用上傳金鑰簽名的才會上傳。
+
+## 穩定版發布測試（0.X.0）
+
+`npm run test:release`（`scripts/release-test.mjs`，約 15 分鐘；`--desktop` 用電腦視窗）。照人用的方式走一遍整個網頁（人，2026-12-12：「Web 進去，做動作，離開，進到地圖，每一關都要表演、後面的瑜伽、離開」）：
+
+1. 打開網頁（照 GitHub Pages 的樣子：打包檔、`public/shows`），像手機的大小和觸控，版本要是要發的那一版。
+2. 只在 App 裡（`--attach`，見 `scripts/android-release-test.sh`）：等手機上的 AI 模型載入（從 App 資料夾裡的模型檔，不下載），說五句話給它，檢查做的事（「太快了我跟不上」→ 慢一點、「我累了想休息一下」→ 暫停、「好了我們繼續吧」→ 繼續、「我想從旁邊看教練」→ 看側面、「今天天氣真好」→ 只回話）；之後每一關都在模型載入的狀態下走。電腦 Chrome 用 CPU 畫圖、沒有 WebGPU，網頁的 AI 由 `node scripts/run-voice-ai-qa.mjs`（38 句，讀 `.cache/models/` 的模型檔）測。
+2. 在瑜伽館按「開始帶練」，課程在跑（時間在走），再暫停。
+3. 「離開瑜伽館」：從瑜伽館門口出來到地圖，上方是「進入瑜伽館」，沒有帶練條。
+4. 每一關照順序：走到門口進去 → 整場表演放完，有它自己的聲音、教練被帶動、上方「回地圖」、沒有帶練條 → 接著的瑜伽課上到完（有帶練條）→ 結果（下一關 / 再一次）→ 離開：一半按上方「回地圖」（從這一關門口出來），一半按「下一關」（一定經過地圖）。
+5. 「回瑜伽館」：從關卡出來，走到瑜伽館門口進去。
+6. 關卡自己的自我測試（App 也跑同一個）。
+7. 全程：沒有例外、沒有失敗的下載；網頁每個場地只下載一個打包檔、沒有零散的素材檔（App 的檔案在手機裡，一個一個讀，不檢查打包）。
+
+結果和每一步的畫面在 `test-results/release/<phone|desktop>/`。

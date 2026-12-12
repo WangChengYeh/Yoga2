@@ -98,7 +98,9 @@ origin 區分 browser-event、recognition-result（結果衍生判斷）與 cont
 
 ## 本機下載與 crash 線索（v0.9.12）
 
-一般畫面「下載除錯包」，全螢幕從「⋯」開啟，選完整除錯包或精簡日誌。成功準備後自動嘗試下載，並保留可由使用者點擊的「儲存 ZIP」連結；應用程式只能確認 ZIP 已備妥，無法確認手機已寫進檔案 App。換新包或 dispose 會回收舊 Blob URL，不自動上傳。線上回報服務未設定、被擋或限流不影響本機下載；已有待送回報時可下載相同 report ID 與快照。
+一般畫面「下載除錯包」，全螢幕從「⋯」→「螢幕照與回報」開啟，選完整除錯包或精簡日誌。成功準備後自動嘗試下載，並保留可由使用者點擊的「儲存 ZIP」連結；應用程式只能確認 ZIP 已備妥，無法確認手機已寫進檔案 App。換新包或 dispose 會回收舊 Blob URL，不自動上傳。線上回報服務未設定、被擋或限流不影響本機下載；已有待送回報時可下載相同 report ID 與快照。
+
+App 裡的網頁不能下載檔案（人，2026-12-12：「ZIP 無法下載」），所以 `src/save-file.js` 把 ZIP 交給 App：iPhone 開分享選單（選「儲存到檔案」，`SaveFileBridge` in `ios/Yoga2/PracticeView.swift`），Android 存到手機的「下載」（`FileBridge.java`），Mac App 存到「下載」資料夾。課程包的下載也走同一條路。全螢幕時提示放在左上角按鈕下面，不蓋住教練那一行字。
 
 完整包可能含照片；精簡包只含 diagnostics.json／report.zip，不讀人體影像、不呼叫 render／screenshot。完整版擷取拋出錯誤時嘗試降級；若瀏覽器整個程序被終止，JS catch 無法完成打包，需重開後選精簡日誌。
 
@@ -149,6 +151,8 @@ AI 對話教練設定新增上下文選項：4K（4096，預設）與 16K（1638
 切換先暫停帶練、取消舊口令／回覆，終止舊 AI worker 並以新值載入，清空問答記憶；不更動相機與麥克風原本狀態。舊 worker 的延遲 ready／reply 不會恢復舊模式或課程。4K prompt 僅帶上一輪各 96 字元的精簡歷史，16K 最多六輪；兩種模式都帶完整當下可用的真人與教練骨架，不以較小上下文刪骨架。沒有暗中降級或因 GPU 上限值推算可用記憶體。
 
 `voice.contextPreference` 記錄選擇值與儲存是否成功；`voice.localAIDiagnostics.context` 分開記錄 `selected`、`loading`、`active` 與 `status`。只有收到對應 worker 的 ready，且它回報 model.contextWindow 後，active 才會有值。選擇 16K 但仍在載入／失敗時，active 仍是 null。關閉／背景釋放也清除 active。
+
+3D 的圖形記憶體看 `gpuBytes`（`src/webgl-bytes.js`）：交給 WebGL 的每張貼圖（含 mip 層）、緩衝、renderbuffer（含反鋸齒）的實際大小，加總、最高點和時間、最大的六個（種類、寬高、MB）；每 5 秒一筆。`webgl` 那一段只走場景，看不到影子、天空光的 render target 和已經離開場景卻沒釋放的東西。重新載入後，上一次的 `gpuBytes`、`gpuPeakBytes` 留在 previous 的摘要裡：iPhone 掉 3D 後重載再下載除錯包，就看得到掉之前用了多少。
 
 操作時間線及持久化 runtime 的 ai／ai-context 事件包含當時 selected／loading／active；webgl-context-lost 額外帶當時上下文值，方便確認掉圖發生在何種模式。前一工作階段可保留這些值；這些不是 RAM 用量量測。上一份 v0.9.17 包的 WebGL context 遺失與非正常結束只能提示資源壓力，不能單憑此確認 OOM。
 

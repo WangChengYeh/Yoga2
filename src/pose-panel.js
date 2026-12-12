@@ -1,13 +1,13 @@
-import { setupCameraPreviewLayout } from './camera-preview-layout.js?v=0.15.4';
-import { HintManager } from './hint-manager.js?v=0.15.4';
-import { PoseEvaluationEngine } from './pose-evaluation.js?v=0.15.4';
-import { createPoseDebugOverlay } from './pose-debug.js?v=0.15.4';
-import { CAMERA_FPS, cameraPreferences } from './camera-settings.js?v=0.15.4';
-import { humanObservation, humanContext } from './coach-context.js?v=0.15.4';
-import { CameraSession } from './camera-session.js?v=0.15.4';
-import { createPoseEngine } from './pose-engine.js?v=0.15.4';
-import { feedbackKey, isFreshResult } from './pose-rules.js?v=0.15.4';
-import { poseScores, ScoreDisplay } from './pose-score.js?v=0.15.4';
+import { setupCameraPreviewLayout } from './camera-preview-layout.js?v=0.16.2';
+import { HintManager } from './hint-manager.js?v=0.16.2';
+import { PoseEvaluationEngine } from './pose-evaluation.js?v=0.16.2';
+import { createPoseDebugOverlay } from './pose-debug.js?v=0.16.2';
+import { CAMERA_FPS, cameraPreferences } from './camera-settings.js?v=0.16.2';
+import { humanObservation, humanContext } from './coach-context.js?v=0.16.2';
+import { CameraSession } from './camera-session.js?v=0.16.2';
+import { createPoseEngine } from './pose-engine.js?v=0.16.2';
+import { feedbackKey, isFreshResult } from './pose-rules.js?v=0.16.2';
+import { poseScores, ScoreDisplay } from './pose-score.js?v=0.16.2';
 
 export function setupPosePanel({ scheduler=null,onHintChange=()=>{},createSession=options=>new CameraSession(options),onEvaluationTiming=()=>{},now=()=>performance.now(),setTimer=(fn,ms)=>setTimeout(fn,ms),clearTimer=id=>clearTimeout(id),getCaps=()=>({camera:60,analysis:15,maxSide:512}),onTiming=()=>{},onSourceFrame=()=>{},getFrame, isPlaying, isPowerSaving, onMediaState=()=>{},onRuntime=()=>{},onObservation=()=>{} }) {
   const $ = (id) => document.getElementById(id);
@@ -77,7 +77,7 @@ export function setupPosePanel({ scheduler=null,onHintChange=()=>{},createSessio
       }
       debugOverlay.update(data,now);
       const people=data.landmarks||[];
-      showScores(people.length===1?poseScores(people[0],data.context?.frame,video.videoWidth/video.videoHeight||1):{inFrame:0,match:null,parts:{}});
+      showScores(people.length===1?poseScores(people[0],data.context?.frame,video.videoWidth/video.videoHeight||1,data.worldLandmarks?.[0]):{inFrame:0,match:0,parts:{}});
       if (!isFreshResult(data, getKey(), now)) { resetEvaluation(); feedback('等待目前課程的新關節資料。'); return; }
       const started=performance.now();
       const stable=evaluator.update(data,data.context.frame,{now,playing:data.context.playing,aspect:video.videoWidth/video.videoHeight});

@@ -31,7 +31,7 @@ test('基本課程二 is chosen by ?course=basic2 and holds three standing lesso
   assert.equal(COURSE.id, 'basic2');
   assert.deepEqual(LESSONS.map((lesson) => lesson.id), ['cactus', 'alternate', 'star']);
   assert.equal(COURSE_DURATION, 64);
-  assert.deepEqual(COURSES.map((course) => course.id), ['basic', 'basic2']);
+  assert.deepEqual(COURSES.map((course) => course.id).slice(0, 2), ['basic', 'basic2']);
   assert.equal(courseFrame(20).lesson.id, 'alternate');
   assert.equal(courseFrame(64).complete, true);
 });

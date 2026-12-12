@@ -1,13 +1,13 @@
-import { contextPreference, contextLabel, DEFAULT_CONTEXT_WINDOW } from './ai-context-settings.js?v=0.15.4';
-import { APP_VERSION } from './release.js?v=0.15.4';
-import { HintSpeechRouter, hintSpeechPreferences } from './hint-speech.js?v=0.15.4';
-import { LocalCoachAI, clearWebFailures } from './local-ai.js?v=0.15.4';
-import { CourseNarrator } from './guidance.js?v=0.15.4';
-import { VoiceSession } from './voice-session.js?v=0.15.4';
-import { respondToUtterance, classifyUtterance } from './voice-intents.js?v=0.15.4';
-import { classifyControl, runControl, isYes } from './voice-controls.js?v=0.15.4';
-import { parseMovement, parseLevelPhrase, describeTool, LEVEL_TOOLS } from './coach-tools.js?v=0.15.4';
-import { createMouthMotion, mouthAmount } from './mouth.js?v=0.15.4';
+import { contextPreference, contextLabel, DEFAULT_CONTEXT_WINDOW } from './ai-context-settings.js?v=0.16.2';
+import { APP_VERSION } from './release.js?v=0.16.2';
+import { HintSpeechRouter, hintSpeechPreferences } from './hint-speech.js?v=0.16.2';
+import { LocalCoachAI, clearWebFailures } from './local-ai.js?v=0.16.2';
+import { CourseNarrator } from './guidance.js?v=0.16.2';
+import { VoiceSession } from './voice-session.js?v=0.16.2';
+import { respondToUtterance, classifyUtterance } from './voice-intents.js?v=0.16.2';
+import { classifyControl, runControl, isYes } from './voice-controls.js?v=0.16.2';
+import { parseMovement, parseLevelPhrase, describeTool, LEVEL_TOOLS } from './coach-tools.js?v=0.16.2';
+import { createMouthMotion, mouthAmount } from './mouth.js?v=0.16.2';
 
 // The Mac app sets window.__yoga2AIControl; a browser can use ?voice=ai.
 export function aiControlMode(source=globalThis){
@@ -146,10 +146,12 @@ export function setupVoicePanel({ getState, dispatch, getPose, getHint=()=>null,
   function playText(text){
     if(!play)return null;
     const said=String(text).replace(/[\s，。！？]/g,''),shown=(what,source)=>{$('voice-transcript').textContent=`${text} → ${what}`;$('voice-transcript').dataset.source=source;};
-    if(/^(?:打開|开启|開啟|打开|進入|进入|開|开)?(?:娛樂模式|娱乐模式)$/.test(said)){shown('進入娛樂模式','rule');return play.setMode(true);}
-    if(/^(?:關閉|关闭|關掉|关掉|離開|离开|退出)(?:娛樂模式|娱乐模式)$|^回到練習$|^回到练习$/.test(said)){shown('離開娛樂模式','rule');return play.setMode(false);}
+    if(/^(?:打開|开启|開啟|打开|進入|进入|開|开)?(?:娛樂模式|娱乐模式)$|^(?:離開|离开|出去|走出)(?:瑜伽館|瑜伽馆)$/.test(said)){shown('離開瑜伽館','rule');return play.setMode(true);}
+    if(/^(?:關閉|关闭|關掉|关掉|離開|离开|退出)(?:娛樂模式|娱乐模式)$|^回到練習$|^回到练习$|^(?:進入|进入|回|回到|進|进|去|到|走去|帶我去|带我去)(?:瑜伽館|瑜伽馆)$/.test(said)){shown('進入瑜伽館','rule');return play.setMode(false);}
     // The levels: 「第二關」「下一關」「回地圖」…; null when it does not apply here (then the other rules).
-    const level=parseLevelPhrase(said);
+    // 「離開」 alone in the 瑜伽館: out of its door, the same as 「離開瑜伽館」 (in a level it is 回地圖, below).
+    if(!play.active()&&/^(?:離開|离开|出去|走出去|出門|出门|我要離開|我要出去)(?:吧|了|啦)?$/.test(said)){shown('離開瑜伽館','rule');return play.setMode(true);}
+    const level=parseLevelPhrase(said,play.levels?.()||[]);
     if(level&&play.level){const done=play.level(level);if(done!=null){shown(describeTool(level),'rule');onRuntime('voice-play',{phase:'rule',code:level.name});return done;}}
     if(!play.active())return null;
     const steps=parseMovement(text);
@@ -157,8 +159,8 @@ export function setupVoicePanel({ getState, dispatch, getPose, getHint=()=>null,
     if(ai.ready&&typeof ai.tools==='function'&&ai.phase!=='error'&&String(text).length<=60)
       return ai.tools(text).then(found=>{
         // Not a movement: in 娛樂模式 the coach only chats (a course command here would surprise).
-        if(!found?.length)return ai.ask(text,getState(),currentContext(),currentContext).then(reply=>reply||'我在這裡。可以叫我走路、轉身、跳舞，或說「離開娛樂模式」。');
-        if(found.some(s=>s.name==='back_to_practice')){shown('離開娛樂模式','ai');return play.setMode(false);}
+        if(!found?.length)return ai.ask(text,getState(),currentContext(),currentContext).then(reply=>reply||'我在這裡。可以叫我走路、轉身、跳舞，或說「回瑜伽館」。');
+        if(found.some(s=>s.name==='back_to_practice')){shown('進入瑜伽館','ai');return play.setMode(false);}
         const lv=found.find(s=>LEVEL_TOOLS.includes(s.name));
         if(lv&&play.level){const done=play.level(lv);if(done!=null){shown(describeTool(lv),'ai');return done;}}
         shown(found.map(describeTool).join('；'),'ai');onRuntime('voice-play',{phase:'ai',code:found.map(s=>s.name).join('+')});
@@ -265,7 +267,8 @@ export function setupVoicePanel({ getState, dispatch, getPose, getHint=()=>null,
     say(text){if(!text)return;$('voice-reply').textContent=text;session.speak(text,{kind:'reply'});},
     refreshHints(){hintSpeech.tick();},
     setResponseDeadline:ms=>ai.setResponseDeadline?.(ms),
-    prepareAudio(){session.primeAudio();},
+    // Any tap: a line that could not play (iPhone drops speech outside a tap) plays now, inside the tap.
+    prepareAudio(){if(!session.retryDropped())session.primeAudio();},
     primeAudio:activateAudio,
     welcome,
     enableAI:startAI,

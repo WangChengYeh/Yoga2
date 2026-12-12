@@ -1,6 +1,6 @@
 {
   "name": "yoga2-studio",
-  "version": "0.15.4",
+  "version": "0.16.2",
   "private": true,
   "type": "module",
   "scripts": {
@@ -14,12 +14,16 @@
     "test:pose-photo": "node scripts/prepare-pose.mjs && python3 scripts/analyze-pose-photo.py --image tests/fixtures/half-body-portrait.jpg --output test-results/pose-photo && node --test tests/pose-photo.integration.mjs",
     "levels": "node scripts/build-levels-index.mjs",
     "new-level": "node scripts/new-level.mjs",
-    "pack-shows": "node scripts/pack-shows.mjs"
+    "pack-shows": "node scripts/pack-shows.mjs",
+    "test:release": "node scripts/release-test.mjs"
   },
   "dependencies": {
     "@litert-lm/core": "0.20.1",
     "@mediapipe/tasks-vision": "1.3.0",
     "html2canvas": "1.4.1",
     "three": "0.180.0"
+  },
+  "devDependencies": {
+    "gltfpack": "^1.3.0"
   }
 }

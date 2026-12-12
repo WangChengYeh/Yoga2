@@ -1,5 +1,6 @@
-import { motionAt, ALL_LESSONS } from './course.js?v=0.15.4';
-import { observePose, feedbackWindow, feedbackKey, REQUIRED_POINTS } from './pose-rules.js?v=0.15.4';
+import { motionAt, ALL_LESSONS } from './course.js?v=0.16.2';
+import { observePose, feedbackWindow, feedbackKey, REQUIRED_POINTS } from './pose-rules.js?v=0.16.2';
+import { bodyTarget, bodyMetrics, bodyChecks } from './pose-body.js?v=0.16.2';
 
 // Deterministic frontal image-plane comparison against the same course motion
 // parameters that drive Luna. No rendered avatar, AI model or world-depth claims.
@@ -22,7 +23,8 @@ export function coursePoseTarget(frame) {
     leftArmElevation:d(motion.left.arm),rightArmElevation:d(motion.right.arm),
     leftElbow:round(180-Math.abs(motion.left.forearm-motion.left.arm)*deg),rightElbow:round(180-Math.abs(motion.right.forearm-motion.right.arm)*deg),
     elbow:180,torsoLean:d(motion.lean),symmetry:round(Math.abs(motion.left.arm-motion.right.arm)*deg),
-    feetWidth:motion.legSpread>0?STAR_FEET_MIN:null,coordinates:'frontal-image-2d',depthEvaluated:false};
+    feetWidth:motion.legSpread>0&&!(motion.knee>.2)?STAR_FEET_MIN:motion.lunge?.wide&&motion.lunge.stride>.1?STAR_FEET_MIN:null,
+    body:bodyTarget(motion),coordinates:'frontal-image-2d',depthEvaluated:false};
 }
 const unknown = (code,message,now) => ({schema:1,source:'original-mediapipe',status:'unknown',code,message,kind:'setup',valid:false,confidence:0,capturedAt:null,evaluatedAt:now,expiresAt:null,target:null,metrics:null,hints:[]});
 export function evaluatePose(data,frame,{now,playing=false,aspect=1,activeCodes=new Set()}={}) {
@@ -33,7 +35,8 @@ export function evaluatePose(data,frame,{now,playing=false,aspect=1,activeCodes=
     return unknown('invalid-target','課程目標尚未就緒。',now);
   // Shared conservative framing/person/confidence gates; do not depend on its
   // old movement heuristics. All required joints must be visible, even for arms.
-  const gate=observePose(data.landmarks,frame,{playing:false,aspect,brightness:data.brightness});
+  const target=coursePoseTarget(frame);
+  const gate=observePose(data.landmarks,frame,{playing:false,aspect,brightness:data.brightness,bent:target.body.fold!==null||target.body.knee!==null,turned:target.body.twist!==null});
   if(!gate.valid)return {...unknown(gate.code,gate.message,now),capturedAt:data.capturedAt};
   const points=data.landmarks[0],shoulder=midpoint(points[11],points[12]),hip=midpoint(points[23],points[24]);
   const down=vector(shoulder,hip,aspect),rightSign=Math.sign(points[12].x-points[11].x);
@@ -50,7 +53,9 @@ export function evaluatePose(data,frame,{now,playing=false,aspect=1,activeCodes=
   if(Object.values(metrics).some(v=>v===null||!Number.isFinite(v)))return unknown('degenerate','部分骨段無法量測，暫停動作判斷。',now);
   metrics.armAsymmetry=Math.abs(metrics.leftArmElevation-metrics.rightArmElevation);
   const confidence=Math.min(...REQUIRED_POINTS.map(i=>Math.min(points[i].visibility,points[i].presence??1)));
-  const target=coursePoseTarget(frame),base={schema:1,source:'original-mediapipe',inputMirrored:Boolean(data.mirrored),confidence:Math.min(1,confidence),capturedAt:data.capturedAt,evaluatedAt:now,
+  const body=bodyMetrics(data.worldLandmarks?.[0]);
+  if(body)for(const [k,v] of Object.entries(body))if(Number.isFinite(v))metrics[k]=v;
+  const base={schema:1,source:'original-mediapipe',inputMirrored:Boolean(data.mirrored),confidence:Math.min(1,confidence),capturedAt:data.capturedAt,evaluatedAt:now,
     expiresAt:data.capturedAt+POSE_TTL_MS,target,metrics:Object.fromEntries(Object.entries(metrics).map(([k,v])=>[k,round(v)])),hints:[]};
   if(!playing||frame.complete)return {...base,status:'paused',code:'positioned',message:gate.message,kind:'info',valid:false};
   if(target.phase.endsWith('transition'))return {...base,status:'transition',code:'transition',message:'動作銜接中，停留時再比較。',kind:'info',valid:false};
@@ -60,7 +65,10 @@ export function evaluatePose(data,frame,{now,playing=false,aspect=1,activeCodes=
     if(error>tolerance)hints.push({code,joint,severity:'correction',confidence,measured:round(measured),target:expected,error:round(error),tolerance,
       ttlMs:Math.max(0,base.expiresAt-now),expiresAt:base.expiresAt,message});
   };
-  for(const side of ['left','right']){
+  // Folds, squats, twists and lunges: measured in 3D (pose-body.js); the flat-picture arm checks
+  // rest while the body bends or turns.
+  for(const check of bodyChecks(target.body,body))add(...check);
+  if(target.body.armsInPicture)for(const side of ['left','right']){
     const label=side==='left'?'左':'右',elevation=metrics[side+'ArmElevation'],elbow=metrics[side+'Elbow'],wantElbow=target[side+'Elbow'],wantArm=target[side+'ArmElevation'];
     if(wantElbow>=170)add(`${side}-elbow-bent`,`${side}Elbow`,elbow,180,180-elbow,35,25,`畫面中${label}肘較彎；可在舒適範圍內伸展。`);
     else add(`${side}-elbow-angle`,`${side}Elbow`,elbow,wantElbow,Math.abs(elbow-wantElbow),30,22,`留意你的${label}手肘，彎成直角、前臂朝上。`);
@@ -69,8 +77,8 @@ export function evaluatePose(data,frame,{now,playing=false,aspect=1,activeCodes=
     add(`${side}-arm-elevation`,`${side}Shoulder`,elevation,wantArm,oneUp?Math.max(0,wantArm-elevation):Math.abs(elevation-wantArm),oneUp?40:25,oneUp?32:18,
       oneUp?`舉起你自己的${label}手，往上延伸。`:wantArm<45&&target.symmetry>60?`${label}手輕鬆放在身側。`:`留意你的${label}上臂高度，跟隨教練並維持舒適幅度。`);
   }
-  if(target.symmetry<=60)add('arm-asymmetry','shoulders',metrics.armAsymmetry,target.symmetry,Math.abs(metrics.armAsymmetry-target.symmetry),25,18,'畫面中雙臂高度有落差，請留意左右手。');
-  add('torso-direction','torso',metrics.torsoLean,target.torsoLean,Math.abs(metrics.torsoLean-target.torsoLean),12,8,
+  if(target.body.armsInPicture&&target.symmetry<=60)add('arm-asymmetry','shoulders',metrics.armAsymmetry,target.symmetry,Math.abs(metrics.armAsymmetry-target.symmetry),25,18,'畫面中雙臂高度有落差，請留意左右手。');
+  if(target.body.fold===null&&target.body.knee===null)add('torso-direction','torso',metrics.torsoLean,target.torsoLean,Math.abs(metrics.torsoLean-target.torsoLean),12,8,
     target.phase.startsWith('side-')?`目前目標是向你的${target.torsoLean>0?'右':'左'}側輕輕伸展。`:'畫面中身體有側傾，請留意回到舒適站姿。');
   if(target.feetWidth)add('feet-width','ankles',metrics.feetWidth,target.feetWidth,target.feetWidth-metrics.feetWidth,0,-.15,'雙腳再往兩側打開一些，踩穩地面。');
   const first=hints[0];

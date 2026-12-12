@@ -1,0 +1,116 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { packOne } from '../scripts/pack-bundles.mjs';
+import { levelPrefetch } from '../src/level-prefetch.js';
+import { LEVELS } from '../src/levels/index.js';
+
+const fakeFetch = (manifests, log, { gate, packs = {} } = {}) => async (url, opts = {}) => {
+  log.push(url);
+  if (gate) await gate();
+  if (opts.signal?.aborted) throw new Error('aborted');
+  const id = url.match(/\/([^/]+)\/manifest\.json$/)?.[1];
+  if (id) return manifests[id] ? { ok: true, json: async () => manifests[id] } : { ok: false };
+  const pack = url.match(/^P\/(.+)$/)?.[1];
+  if (pack) return packs[pack] ? { ok: true, arrayBuffer: async () => packs[pack].buffer.slice(packs[pack].byteOffset, packs[pack].byteOffset + packs[pack].byteLength) } : { ok: false };
+  return { ok: true, arrayBuffer: async () => new ArrayBuffer(1) };
+};
+const files = log => log.filter(u => !u.endsWith('manifest.json')).sort();
+
+test('no pack: every file of the venue and the show, each once', async () => {
+  const log = [], manifests = { shore: { files: [{ file: 'pool/tex/a.jpg', bytes: 5 }, { file: 'pool/model/m/m.bin', bytes: 7 }] }, beach: { files: [{ file: 'beach/audio.m4a', bytes: 3 }, { file: 'pool/tex/a.jpg', bytes: 5 }] } };
+  const p = levelPrefetch({ base: 'S/', fetch: fakeFetch(manifests, log) });
+  const got = await p.start({ venue: 'shore', show: 'beach' });
+  assert.deepEqual(files(log), ['S/beach/audio.m4a', 'S/pool/model/m/m.bin', 'S/pool/tex/a.jpg', 'S/pool/tex/a.jpg']);
+  assert.deepEqual([got.got, got.total, got.done], [20, 20, true]);
+});
+
+test('a venue and show with one id read one manifest', async () => {
+  const log = [];
+  const p = levelPrefetch({ base: 'S/', fetch: fakeFetch({ house: { files: [{ file: 'x' }] } }, log) });
+  await p.start({ venue: 'house', show: 'house' });
+  assert.deepEqual(log, ['S/house/manifest.json', 'S/x']);
+});
+
+test('with a pack: one download, its files kept as blob URLs under their own address', async () => {
+  const log = [], kept = new Map();
+  const pack = await packOne('public/shows', ['pool/tex/oak_veneer_01_diff.s.jpg', 'house/audio.m4a']);
+  const manifests = { house: { files: [{ file: 'pool/tex/oak_veneer_01_diff.jpg' }, { file: 'house/audio.m4a' }], pack: { file: 'house.bin', bytes: 1 }, packSmall: { file: 'house.s.bin', bytes: pack.length } } };
+  let n = 0; const URLs = { createObjectURL: b => { kept.set(`blob:${++n}`, b); return `blob:${n}`; } };
+  const reg = new Map();
+  const p = levelPrefetch({ base: 'S/', packs: 'P/', small: () => true, fetch: fakeFetch(manifests, log, { packs: { 'house.s.bin': pack } }), register: (u, b) => reg.set(u, b), URL: URLs });
+  const got = await p.start({ venue: 'house', show: 'house' });
+  assert.deepEqual(files(log), ['P/house.s.bin']);
+  assert.deepEqual([...reg.keys()], ['S/pool/tex/oak_veneer_01_diff.s.jpg', 'S/house/audio.m4a']);
+  const audio = kept.get(reg.get('S/house/audio.m4a'));
+  assert.equal(audio.type, 'audio/mp4');
+  assert.deepEqual(Buffer.from(await audio.arrayBuffer()), readFileSync('public/shows/house/audio.m4a'));
+  assert.equal(got.done, true);
+});
+
+test('a pack that fails is asked for again, never the small files', async () => {
+  const log = [];
+  const manifests = { a: { files: [{ file: 'f1' }, { file: 'f2' }], pack: { file: 'a.bin', bytes: 9 } } };
+  await levelPrefetch({ base: 'S/', packs: 'P/', fetch: fakeFetch(manifests, log), URL: { createObjectURL: () => 'blob:x' } }).start({ venue: 'a' });
+  assert.deepEqual(files(log), ['P/a.bin', 'P/a.bin', 'P/a.bin']);
+});
+
+test('the level she walks to goes first; the one it pushed back finishes after', async () => {
+  const log = [], many = Array.from({ length: 30 }, (_, i) => ({ file: `a${i}` }));
+  const p = levelPrefetch({ base: 'S/', parallel: 1, fetch: fakeFetch({ a: { files: many }, b: { files: [{ file: 'g' }] } }, log, { gate: () => new Promise(r => setTimeout(r, 1)) }) });
+  p.ahead([{ venue: 'a' }]);
+  await new Promise(r => setTimeout(r, 8));
+  await p.start({ venue: 'b' });
+  const g = log.indexOf('S/g'), aBefore = log.slice(0, g).filter(u => /^S\/a\d/.test(u)).length;
+  assert.ok(aBefore > 0 && aBefore < 30, `a was stopped for b after ${aBefore} files`);
+  await p.start({ venue: 'a' });
+  assert.ok(log.includes('S/a29'));
+});
+
+test('ahead: levels download one after another, each once', async () => {
+  const log = [];
+  const p = levelPrefetch({ base: 'S/', fetch: fakeFetch({ a: { files: [{ file: 'x' }] }, b: { files: [{ file: 'y' }] } }, log) });
+  p.ahead([{ venue: 'a' }, { venue: 'b' }]); p.ahead([{ venue: 'a' }, { venue: 'b' }]);
+  await p.start({ venue: 'b' }); await p.start({ venue: 'a' });
+  assert.deepEqual(files(log), ['S/x', 'S/y']);
+});
+
+test('no manifest, no fetch, no base: nothing happens and nothing throws', async () => {
+  const log = [];
+  assert.equal((await levelPrefetch({ base: 'S/', fetch: fakeFetch({}, log) }).start({ venue: 'gone' })).got, 0);
+  assert.equal(levelPrefetch({ base: '', fetch: fakeFetch({}, log) }).start({ venue: 'a' }), undefined);
+});
+
+test('every level with scanned files has a manifest listing them', () => {
+  for (const level of LEVELS) for (const id of [level.venue, level.show].filter(Boolean)) {
+    const file = `public/shows/${id}/manifest.json`;
+    if (!existsSync(file)) continue;
+    const m = JSON.parse(readFileSync(file, 'utf8'));
+    for (const f of m.files) assert.ok(existsSync(`public/shows/${f.file}`), `${id}: ${f.file}`);
+  }
+  // Level 1's venue and show share the id house: the manifest keeps both.
+  const house = JSON.parse(readFileSync('public/shows/house/manifest.json', 'utf8'));
+  assert.ok(house.files.some(f => f.file.startsWith('pool/')) && house.files.some(f => f.file === 'house/audio.m4a'));
+});
+
+
+test('a phone downloads the phone-size copy of each picture', async () => {
+  const log = [], manifests = { house: { files: [{ file: 'pool/tex/a.jpg', small: { file: 'pool/tex/a.s.jpg' } }, { file: 'pool/model/m/m.bin' }] } };
+  const p = levelPrefetch({ base: 'S/', fetch: fakeFetch(manifests, log), small: () => true });
+  await p.start({ venue: 'house', show: 'house' });
+  assert.deepEqual(files(log), ['S/pool/model/m/m.bin', 'S/pool/tex/a.s.jpg']);
+});
+
+test('every manifest has its two packs, and each pack holds exactly its files', async () => {
+  for (const id of readdirSync('public/shows').filter(d => existsSync(`public/shows/${d}/manifest.json`))) {
+    const m = JSON.parse(readFileSync(`public/shows/${id}/manifest.json`, 'utf8'));
+    for (const [key, pick] of [['pack', f => f.file], ['packSmall', f => f.small?.file || f.file]]) {
+      const buf = readFileSync(`packs/${m[key].file}`);
+      assert.equal(createHash('sha256').update(buf).digest('hex'), m[key].sha256, `${id} ${key}`);
+      assert.equal(buf.subarray(0, 4).toString(), 'YPK1');
+      const head = JSON.parse(buf.subarray(8, 8 + buf.readUInt32LE(4)).toString());
+      assert.deepEqual(head.files.map(f => f.file), m.files.map(pick), `${id} ${key}`);
+    }
+  }
+});

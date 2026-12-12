@@ -6,10 +6,17 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { loading } from './loading.js?v=0.16.2';
+import { smallUrl } from './small.js?v=0.16.2';
+import { fromPack } from './packed.js?v=0.16.2';
 
 // Yoga2: the packed assets' folder, from the page (GitHub Pages: ./public/shows/; apps: ./shows/).
 export const SHOWS_URL = globalThis.document?.documentElement?.dataset?.showsUrl || './shows/';
-const AT = `${SHOWS_URL}pool/`, tl = new THREE.TextureLoader(), gl = new GLTFLoader(), kept = {};
+// On a phone every picture comes from its phone-size copy (small.js); the models' own pictures too.
+const AT = `${SHOWS_URL}pool/`, manager = new THREE.LoadingManager(), tl = new THREE.TextureLoader(manager), gl = new GLTFLoader(manager).setMeshoptDecoder(MeshoptDecoder), kept = {};
+// A file that came in the level's pack is read from it (packed.js), the rest from the network.
+manager.setURLModifier(url => fromPack(smallUrl(url)));
 const quiet = (p) => p.catch(() => null), TEX = {}, MODEL = {};
 export const rnd = (seed) => { let s = seed * 9301 + 49297; return () => { s = (s * 16807 + 11) % 2147483647; return s / 2147483647; }; };
 
@@ -18,7 +25,8 @@ export async function load({ tex = [], models = [] }) {
   const jobs = [];
   for (const n of tex) { TEX[n] ||= {}; for (const k of ['diff', 'nor', 'arm']) jobs.push(quiet(tl.loadAsync(`${AT}tex/${n}_${k}.jpg`)).then((t) => { if (!t) return; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (k === 'diff') t.colorSpace = THREE.SRGBColorSpace; TEX[n][k] = t; })); }
   for (const n of models) jobs.push(quiet(gl.loadAsync(`${AT}model/${n}/${n}.gltf`)).then((g) => { if (g) { g.scene.updateMatrixWorld(true); MODEL[n] = g.scene; } }));
-  await Promise.all(jobs);
+  loading.total += jobs.length;
+  await Promise.all(jobs.map(j => j.finally(() => { loading.done += 1; })));
 }
 
 // 掃描的材質；rep：貼圖重複幾次 [u, v]
@@ -33,11 +41,22 @@ export function boxUV(geo, m = 1) { const g = geo.index ? geo.toNonIndexed() : g
   for (let i = 0; i < p.count; i++) { const ax = Math.abs(n.getX(i)), ay = Math.abs(n.getY(i)), az = Math.abs(n.getZ(i)); const [u, v] = ay >= ax && ay >= az ? [p.getX(i), p.getZ(i)] : ax >= az ? [p.getZ(i), p.getY(i)] : [p.getX(i), p.getY(i)]; uv[2 * i] = u / m; uv[2 * i + 1] = v / m; }
   g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); return g; }
 
+// The packed shapes are small integers (gltfpack quantizes them): back to plain numbers before they
+// are moved into place, or the move would clip them.
+function float(g) {
+  for (const [k, a] of Object.entries(g.attributes)) {
+    if (a.array instanceof Float32Array && !a.normalized && !a.isInterleavedBufferAttribute) continue;
+    const n = a.count, s = a.itemSize, out = new Float32Array(n * s), get = ['getX', 'getY', 'getZ', 'getW'];
+    for (let i = 0; i < n; i++) for (let j = 0; j < s; j++) out[i * s + j] = a[get[j]](i);
+    g.setAttribute(k, new THREE.BufferAttribute(out, s));
+  }
+  return g;
+}
 // 一個掃描的模型裡每一塊的幾何：放在地上、中心對齊；pick：只要第幾個（一組裡有好幾個的時候）
 function parts(name, pick) {
   const root = MODEL[name]; if (!root) return []; let tops = root.children.length === 1 && root.children[0].children.length > 1 && !root.children[0].isMesh ? root.children[0].children : root.children;
   const src = pick == null ? [root] : [tops[pick % tops.length]], got = [], box = new THREE.Box3();
-  for (const r of src) r.traverse((m) => { if (m.isMesh) { const g = m.geometry.clone().applyMatrix4(m.matrixWorld); g.computeBoundingBox(); box.union(g.boundingBox); got.push([g, m.material]); } });
+  for (const r of src) r.traverse((m) => { if (m.isMesh) { const g = float(m.geometry.clone()).applyMatrix4(m.matrixWorld); g.computeBoundingBox(); box.union(g.boundingBox); got.push([g, m.material]); } });
   const c = box.getCenter(new THREE.Vector3()); for (const [g] of got) g.translate(-c.x, -box.min.y, -c.z); got.size = box.getSize(new THREE.Vector3()); return got;
 }
 // 散放：at 是 [x, y, z, 大小, 轉幾度, 斜] 的表。height：把模型縮放到這個高度（公尺）

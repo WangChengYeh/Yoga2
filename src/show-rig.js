@@ -13,7 +13,11 @@ export const AVATAR_REST = Object.freeze([
   ['Hips', 'Spine', [-0.003, 0.999, -0.036]],
   ['Spine', 'Spine1', [0.013, 0.989, -0.146]],
   ['Spine2', 'Neck', [0.011, 0.997, -0.08]],
-  ['Neck', 'Head', [-0.011, 0.917, 0.399]],
+  // Measured [-0.011, 0.917, 0.399]: the Avatar's head sits 23° ahead of its neck. Luna's neck is
+  // upright (under 1°), so aiming her into that rest pushed her head forward in every show, a
+  // hunched look in many moves (the person, 2026-12-12: 「人不能駝背」「很多動作都有駝背」).
+  // Her neck stays upright, about 3° forward as in a natural stance; the shows' moves add to it.
+  ['Neck', 'Head', [-0.011, 0.999, 0.052]],
   ['LeftShoulder', 'LeftArm', [0.89, -0.455, 0.036]],
   ['LeftArm', 'LeftForeArm', [0.998, -0.015, 0.064]],
   ['LeftForeArm', 'LeftHand', [0.991, 0.008, 0.136]],

@@ -8,19 +8,45 @@
       "file": "pool/tex/brushed_concrete_diff.jpg",
       "bytes": 48518,
       "sha256": "b1c09bf3cc97006739589953b0d3cb806b66db8359cd53cf91636651ec1cc943",
-      "source": "Poly Haven brushed_concrete (CC0), 512 px"
+      "source": "Poly Haven brushed_concrete (CC0), 512 px",
+      "small": {
+        "file": "pool/tex/brushed_concrete_diff.s.jpg",
+        "bytes": 10717,
+        "sha256": "3e36172a47361a2ed2389a69fa3b972a742b316ebbd350a36bb41cd15f296484"
+      }
     },
     {
       "file": "pool/tex/brushed_concrete_nor.jpg",
       "bytes": 32707,
       "sha256": "0839a6592cfe1d5972e701477cac3e8ad532d57e90032e18d8aa950770d407b1",
-      "source": "Poly Haven brushed_concrete (CC0), 512 px"
+      "source": "Poly Haven brushed_concrete (CC0), 512 px",
+      "small": {
+        "file": "pool/tex/brushed_concrete_nor.s.jpg",
+        "bytes": 5979,
+        "sha256": "39088dea3d3703cb2384e76388cf26c53c96e9973e7433439d67aca3567c442d"
+      }
     },
     {
       "file": "pool/tex/brushed_concrete_arm.jpg",
       "bytes": 26530,
       "sha256": "21d00f5e32ca95dcfa92df185a1d84bc6f54f5107c4dd491a87824a0edf0757f",
-      "source": "Poly Haven brushed_concrete (CC0), 512 px"
+      "source": "Poly Haven brushed_concrete (CC0), 512 px",
+      "small": {
+        "file": "pool/tex/brushed_concrete_arm.s.jpg",
+        "bytes": 6048,
+        "sha256": "cefbbb8a995c737c2558326fe8f3ca0f3faa26db7c66651646c5f7bbe6c07cf8"
+      }
     }
-  ]
+  ],
+  "smallBytes": 22744,
+  "pack": {
+    "file": "arena.bin",
+    "bytes": 108053,
+    "sha256": "66ae2946109d2dca04288e695fa08ded1d1a8dfb77e8cf924e575d3505932874"
+  },
+  "packSmall": {
+    "file": "arena.s.bin",
+    "bytes": 23046,
+    "sha256": "734a2a3ff3a6bb91a93fb6166e52957b7890dbba23172b5260bb761a97052755"
+  }
 }

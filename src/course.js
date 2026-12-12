@@ -1,9 +1,42 @@
-import { ALL_LESSONS, COURSES } from './courses/index.js?v=0.15.4';
+import { ALL_LESSONS as BUILT_IN_LESSONS, COURSES as BUILT_IN_COURSES, PACKS as BUILT_IN_PACKS } from './courses/index.js?v=0.16.2';
+import { readPack, savedPacks } from './courses/pack.js?v=0.16.2';
 
-// Lessons and courses live in src/courses/ (one file each). Every lesson is standing,
-// facing the phone, with arms and legs apart from the body, so the small (lite) Pose
-// Landmarker on an old phone sees every joint.
-export { ALL_LESSONS, COURSES };
+// Lessons and courses live in src/courses/. Every lesson is standing, facing the phone, so the
+// small (lite) Pose Landmarker on an old phone sees every joint.
+// Course packs a person uploaded (kept in this browser) are added here, before anything reads the
+// courses; one with a built-in pack's id replaces that pack. A pack that no longer reads is
+// skipped and listed in PACK_ERRORS, so one bad file never stops the page.
+export function mergePacks(texts, { courses = BUILT_IN_COURSES, lessons = BUILT_IN_LESSONS, packs = BUILT_IN_PACKS } = {}) {
+  let allCourses = [...courses], allLessons = { ...lessons };
+  const list = packs.map((p) => ({ id: p.id, name: p.name, builtIn: true, uploaded: false, courses: p.courses.map((c) => c.name), courseIds: p.courses.map((c) => c.id) })), errors = [];
+  for (const text of texts) {
+    try {
+      const packId = JSON.parse(text)?.id, old = allCourses.filter((c) => c.pack === packId);
+      const keep = allCourses.filter((c) => c.pack !== packId);
+      const pack = readPack(text, { taken: { ids: new Set(keep.map((c) => c.id)), names: new Set(keep.map((c) => c.name)) } });
+      const oldLessons = new Set(list.find((p) => p.id === pack.id)?.lessonIds || packs.find((p) => p.id === pack.id)?.lessons.map((l) => l.id) || []);
+      for (const id of oldLessons) delete allLessons[id];
+      for (const c of old) for (const id of c.lessons) if (id.startsWith(`${pack.id}-`)) delete allLessons[id];
+      for (const l of pack.lessons) allLessons[l.id] = l;
+      allCourses = [...keep, ...pack.courses];
+      const entry = { id: pack.id, name: pack.name, builtIn: packs.some((p) => p.id === pack.id), uploaded: true, courses: pack.courses.map((c) => c.name), courseIds: pack.courses.map((c) => c.id), lessonIds: pack.lessons.map((l) => l.id) };
+      const at = list.findIndex((p) => p.id === pack.id);
+      if (at >= 0) list[at] = entry; else list.push(entry);
+    } catch (error) {
+      let id = null; try { id = JSON.parse(text)?.id ?? null; } catch {}
+      errors.push({ id, message: error.message });
+    }
+  }
+  return { courses: Object.freeze(allCourses), lessons: Object.freeze(allLessons), packs: list.map(({ lessonIds, ...p }) => Object.freeze(p)), errors };
+}
+const merged = mergePacks(savedPacks());
+export const COURSES = merged.courses, ALL_LESSONS = merged.lessons, PACK_LIST = merged.packs, PACK_ERRORS = merged.errors;
+// Checks an uploaded pack against the courses in use (as mergePacks will on the next load).
+export function checkPack(text) {
+  const result = mergePacks([...savedPacks(), text]);
+  if (result.errors.length > merged.errors.length) throw new Error(result.errors.at(-1).message);
+  return result.packs.find((p) => p.id === JSON.parse(text).id);
+}
 // The course is chosen by the page address (?course=basic2); changing it reloads the page.
 const requested = typeof globalThis.location?.search === 'string' ? new URLSearchParams(globalThis.location.search).get('course') : null;
 const PAGE_COURSE = COURSES.find((course) => course.id === requested) || COURSES[0];

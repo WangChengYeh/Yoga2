@@ -116,3 +116,45 @@ test('replay and scrubbing return to the same standing skin without drift', asyn
     assert.ok(skinCenter(model, part).distanceTo(before[index]) < 1e-5, 'replay returns skin to the original standing pose');
   }
 });
+
+test('Yoga 1 standing lessons: feet stay on the mat, back stays straight, each pose shows', async () => {
+  const { ALL_LESSONS } = await import('../src/courses/index.js');
+  const model = await loadCharacter(); const pose = prepareStandingCoach(model);
+  const restFeet = ['Left', 'Right'].map((side) => position(model, `${side}Foot`));
+  const restHips = position(model, 'Hips'), restHead = position(model, 'Head');
+  const mid = restFeet[0].clone().add(restFeet[1]).multiplyScalar(.5);
+  for (const lesson of Object.values(ALL_LESSONS).filter((l) => l.id.startsWith('y1-'))) {
+    for (let t = 0; t <= lesson.duration; t += .5) {
+      pose(t, lesson.id, lesson.motion(t));
+      const feet = ['Left', 'Right'].map((side) => position(model, `${side}Foot`));
+      const low = Math.min(feet[0].y, feet[1].y), now = feet[0].clone().add(feet[1]).multiplyScalar(.5);
+      assert.ok(Math.abs(low - Math.min(restFeet[0].y, restFeet[1].y)) < .01, `${lesson.id} ${t}s: a foot stays on the mat`);
+      assert.ok(Math.hypot(now.x - mid.x, now.z - mid.z) < .03, `${lesson.id} ${t}s: the coach does not slide`);
+      const box = new THREE.Box3().setFromObject(model, true);
+      assert.ok(box.min.y > -.03, `${lesson.id} ${t}s: nothing below the mat`);
+      // 「人不能駝背」: the three spine bones stay in one line, the bend is at the hips.
+      const s = ['Spine', 'Spine1', 'Spine2', 'Neck'].map((b) => position(model, b));
+      const a = s[1].clone().sub(s[0]).normalize(), b = s[3].clone().sub(s[1]).normalize();
+      assert.ok(a.angleTo(b) < .35, `${lesson.id} ${t}s: the back is not rounded`);
+    }
+  }
+  const at = (id, t) => { pose(t, id, ALL_LESSONS[id].motion(t)); return { hips: position(model, 'Hips'), head: position(model, 'Head') }; };
+  const [hold] = ALL_LESSONS['y1-squat'].holds, squat = at('y1-squat', (hold[0] + hold[1]) / 2);
+  assert.ok(restHips.y - squat.hips.y > .15, 'squat: the hips go down');
+  const [fh] = ALL_LESSONS['y1-fold-flex'].holds, fold = at('y1-fold-flex', (fh[0] + fh[1]) / 2);
+  assert.ok(fold.head.z - restHead.z > .3 && restHead.y - fold.head.y > .4, 'fold: the head goes forward and down');
+  const [wh] = ALL_LESSONS['y1-warrior-2'].holds; at('y1-warrior-2', (wh[0] + wh[1]) / 2);
+  assert.ok(Math.abs(position(model, 'LeftFoot').x - position(model, 'RightFoot').x) > .7, 'warrior 2: the feet are wide apart');
+  const [th] = ALL_LESSONS['y1-twist'].holds; at('y1-twist', (th[0] + th[1]) / 2);
+  const shoulders = position(model, 'LeftArm').sub(position(model, 'RightArm'));
+  assert.ok(Math.abs(shoulders.z) > .1, 'twist: the shoulders turn');
+});
+
+test('the older lessons are posed exactly as before the Yoga 1 fields', async () => {
+  const model = await loadCharacter(); const pose = prepareStandingCoach(model);
+  const snap = () => ['Head', 'LeftHand', 'RightHand', 'LeftFoot', 'RightFoot', 'Hips'].map((b) => position(model, b).toArray()).flat();
+  pose(8, 'side'); const before = snap();
+  const { ALL_LESSONS } = await import('../src/courses/index.js');
+  pose(8, 'side', { ...ALL_LESSONS.side.motion(8), fold: 0, twist: 0, knee: 0, lunge: null }); 
+  assert.deepEqual(snap(), before);
+});

@@ -10,5 +10,16 @@
       "sha256": "2295141d5b7c76e046e8977aac3bdc9801d6baa16641097948d88e8bde11e39a",
       "source": "WangChengYeh/Avatar demo/make_audio.py @ fdd5300 beach(), synthesized, no recorded voice"
     }
-  ]
+  ],
+  "smallBytes": 371747,
+  "pack": {
+    "file": "beach.bin",
+    "bytes": 371838,
+    "sha256": "91f09fa3b04f4aaddef15b6ce37e45cf089c4e53a67a628e8dc775002535add2"
+  },
+  "packSmall": {
+    "file": "beach.s.bin",
+    "bytes": 371838,
+    "sha256": "91f09fa3b04f4aaddef15b6ce37e45cf089c4e53a67a628e8dc775002535add2"
+  }
 }

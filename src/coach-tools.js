@@ -6,7 +6,7 @@
 // Directions: forward / backward / left / right are the coach's own (the coach faces the camera
 // at first, so the coach's left is the screen's right); north / south / east / west are the map's
 // (north is into the screen at first, a sign 「北」 shows it).
-import { COACH_BACKGROUND } from './coach-background.js?v=0.15.4';
+import { COACH_BACKGROUND } from './coach-background.js?v=0.16.2';
 
 export const LIMITS = Object.freeze({ distanceCm: [10, 2000], degrees: [5, 1080], times: [1, 10], seconds: [2, 30], mapHalfM: 24 });
 export const DIRECTIONS = Object.freeze(['forward', 'backward', 'left', 'right', 'north', 'south', 'east', 'west']);
@@ -27,7 +27,7 @@ export const COACH_TOOLS = Object.freeze([
     inputSchema: { type: 'object', properties: { action: { type: 'string', enum: ['closer', 'farther', 'front', 'side', 'back'] } }, required: ['action'] } },
   { name: 'back_to_mat', description: '教練走回瑜伽墊，面向鏡頭。', inputSchema: { type: 'object', properties: {} } },
   { name: 'stop', description: '教練停下來站好（取消還沒做完的動作）。', inputSchema: { type: 'object', properties: {} } },
-  { name: 'back_to_practice', description: '離開娛樂模式，回到瑜伽練習。', inputSchema: { type: 'object', properties: {} } },
+  { name: 'back_to_practice', description: '回到瑜伽館（離開娛樂模式），繼續瑜伽練習。', inputSchema: { type: 'object', properties: {} } },
   // The levels of 娛樂模式 (play-levels.js).
   { name: 'go_level', description: '去第幾關（娛樂模式的關卡；要已經打開的關）。', inputSchema: { type: 'object', properties: { number: { type: 'integer', minimum: 1, maximum: 999 } }, required: ['number'] } },
   { name: 'next_level', description: '去下一關（在地圖上：還沒過的第一關）。', inputSchema: { type: 'object', properties: {} } },
@@ -85,7 +85,7 @@ const LINE_HELP = [
   'dance happy|arms|spin|strikeout|hit|homerun 秒數（strikeout 三振、hit 安打、homerun 全壘打：棒球應援舞）',
   'camera closer|farther|front|side|back：鏡頭拉近、拉遠，或從教練正面、側面、背面看',
   'back_to_mat：回到瑜伽墊',
-  'back_to_practice：休息夠了、要回去練瑜伽（離開娛樂模式）',
+  'back_to_practice：休息夠了、要回去練瑜伽、回瑜伽館（離開娛樂模式）',
   'stop：停下來',
   'go_level 號碼：去第幾關；next_level：去下一關；back_to_map：回到關卡地圖',
 ];
@@ -125,9 +125,19 @@ export function parseToolLines(output) {
 
 // ---- the levels' fixed phrases: 「第二關」「下一關」「回地圖」「再一次」「進去」 → one step, or null ----
 // 「再一次」 is the level's only after a level is done (in the lesson it repeats the movement).
-export function parseLevelPhrase(raw) {
+// levels: [{number, name}] (play-levels.js state.levels) for going by name: 「去健身房」「到運動場」「帶我去看房」.
+// A level is also called by part of its name or its place (the person, 2026-12-12: 「用語音到哪館」).
+const LEVEL_WORDS = { 沙灘排球: ['沙灘', '排球', '海邊', '沙滩'], 擂台摔角: ['擂台', '摔角', '摔跤', '摔角館'], 夜市格鬥: ['夜市', '格鬥', '格斗', '打架'], 運動場: ['运动场', '操場', '体操', '體操'], 健身房: ['健身'], 看房: ['房子', '那間房子', '那棟房子'] };
+export function parseLevelPhrase(raw, levels = []) {
   const said = String(raw || '').replace(/[\s，。！？!?、]/g, '').replace(/关/g, '關').replace(/图/g, '圖');
   let m;
+  // 「離開」「出去」 alone: out of where she is (the hall: onto the map; a level: back to the map).
+  if (/^(?:離開|离开|出去|走出去|出門|出门|我要離開|我要出去)(?:吧|了|啦)?$/.test(said)) return checkTool('back_to_map', {});
+  if ((m = said.match(/^(?:去|到|玩|進|进|進入|进入|走去|走到|帶我去|带我去|我要去|我想去)(.+?)(?:館|馆|那關|那一關|吧|玩)*$/))) {
+    const want = m[1].replace(/(?:館|馆)$/, '');
+    const level = levels.find(l => l.name && (l.name === want || l.name.replace(/館$/, '') === want || (LEVEL_WORDS[l.name] || []).includes(want)));
+    if (level && !/瑜伽/.test(level.name)) return checkTool('go_level', { number: level.number });
+  }
   if ((m = said.match(new RegExp(`^(?:去|到|玩|進|进|開始|开始)?第(${NUM})關(?:吧|好了)?$`)))) { const n = chineseNumber(m[1]); return Number.isInteger(n) && n >= 1 ? checkTool('go_level', { number: n }) : null; }
   if (/^(?:去|到|玩|進入|进入)?下一關(?:吧)?$/.test(said)) return checkTool('next_level', {});
   if (/^(?:回|回到|回去|返回)(?:關卡)?地圖(?:吧)?$/.test(said)) return checkTool('back_to_map', {});
