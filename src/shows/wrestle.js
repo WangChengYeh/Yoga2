@@ -7,7 +7,7 @@
 // Not ported: the ring gear (suits, boots), the ambient occlusion pass, the screen flashes.
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
-import { dressTwin } from '../show-kit/twin.js?v=0.16.3';
+import { dressTwin, TWINS } from '../show-kit/twin.js?v=0.16.3';
 import { headUp, restInverse } from '../show-kit/head-up.js?v=0.16.3';
 import { createShowRig, captureRest } from '../show-rig.js?v=0.16.3';
 import { POSE, KA, KB, E, HITS, FALLS, HARD, HOLDS, moment, LAG, CALLS, POST, SECONDS, HERO, FOE, ease } from './wrestle/timeline.js?v=0.16.3';
@@ -28,7 +28,7 @@ export default {
     if (mat) mat.visible = false;
     // ROXY: a copy of the coach model (in the T-pose the rig calibrated), with a rig of its own.
     const twin = cloneSkinned(rig.model), stageB = new THREE.Group(); stageB.name = 'Yoga2ShowFoe'; stageB.add(twin); world.add(stageB);
-    const undress = dressTwin(THREE, twin, { top: 0xe0a020, legs: 0x7a1f2b, hair: 0xe3c27a, skin: [1.0, 0.93, 0.9] }); // the foe: blonde, fair; gold top, maroon tights
+    const undress = dressTwin(THREE, twin, TWINS.foe);
     twin.traverse(o => { if (o.isSkinnedMesh) { o.frustumCulled = false; o.castShadow = true; } });
     const rigB = createShowRig({ model: twin, stage: stageB, rest: captureRest(twin) }); rigB.begin();
     const actor = (R, keys) => { R.stage.updateMatrixWorld(true); return { rig: R, keys, BONES: R.BONES, PQ: R.compile(POSE), WINV: restInverse(R.BONES), HIP: V(), HEAD: V(), yaw: 0 }; };

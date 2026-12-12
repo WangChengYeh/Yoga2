@@ -9,7 +9,7 @@
 // During the show the street sits at its own coordinates (the controller's offset is undone here).
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
-import { dressTwin } from '../show-kit/twin.js?v=0.16.3';
+import { dressTwin, TWINS } from '../show-kit/twin.js?v=0.16.3';
 import { headUp, restInverse } from '../show-kit/head-up.js?v=0.16.3';
 import { createShowRig, captureRest } from '../show-rig.js?v=0.16.3';
 import { POSE, KEYS, FOEKEYS, HITS, CALLS, FALLS, timeline, KO, hpA, hp, combo, LAG, moment, calm, DUEL, warp, STOPS, SECONDS, HERO, FOE } from './fighter/timeline.js?v=0.16.3';
@@ -33,7 +33,7 @@ export default {
     if (mat) mat.visible = false;
     // NOVA: a copy of the coach model (already in the T-pose the rig calibrated), on a stage of its own.
     const twin = cloneSkinned(rig.model), stageB = new THREE.Group(); stageB.name = 'Yoga2ShowFoe'; stageB.add(twin); world.add(stageB);
-    const undress = dressTwin(THREE, twin, { top: 0x8e44d6, legs: 0x1fa39a, hair: 0x15110f, skin: [0.78, 0.64, 0.52] }); // NOVA: black hair, tanned; purple top, teal tights
+    const undress = dressTwin(THREE, twin, TWINS.nova);
     twin.traverse(o => { if (o.isSkinnedMesh) { o.frustumCulled = false; o.castShadow = true; } });
     const rigB = createShowRig({ model: twin, stage: stageB, rest: captureRest(twin) }); rigB.begin();
     const actor = (R, keys, foe) => {

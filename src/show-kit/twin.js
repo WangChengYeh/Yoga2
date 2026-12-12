@@ -3,10 +3,46 @@
 // Luna's clothes are painted in her one texture, among skin and hair, so a texel is recoloured when
 // it is on the body (chest and shoulders: top; hips and legs: bottoms, by the bone that moves it)
 // and looks like cloth there: not warm (skin and hair are hue 0–55°) and not white.
-const TOP = new Set(['Spine', 'Spine1', 'Spine2', 'LeftShoulder', 'RightShoulder']);
+// The upper arms carry the top's straps; their skin stays (it is warm).
+const TOP = new Set(['Spine', 'Spine1', 'Spine2', 'LeftShoulder', 'RightShoulder', 'LeftArm', 'RightArm']);
 const LEGS = new Set(['Hips', 'LeftUpLeg', 'RightUpLeg', 'LeftLeg', 'RightLeg']);
 const HEAD = new Set(['Head', 'Neck']);
+
+// The one rule, as numbers, for the shader and for the check (scripts/pose-sheet.mjs): skin and
+// hair are warm (hue under 0.14–0.17 turns) and saturated; Luna's grey top is saturation 0.09–0.17
+// and her skin 0.29 or more, so the saturation edge sits between (it was 0.08–0.14, which left the
+// grey top in patches, half recoloured).
+export const LIMITS = { hue: [0.015, 0.14, 0.17], sat: [0.2, 0.27], white: [0.82, 0.9], hairSat: [0.36, 0.46], hairHi: [0.5, 0.62] };
+// The second person of each show (the person, 2026-12-11/12: other clothes, another person).
+export const TWINS = {
+  beach: { top: 0x2e8bd8, legs: 0x1f3f8f },                                                        // teammate: sky-blue top, navy shorts
+  nova: { top: 0x8e44d6, legs: 0x1fa39a, hair: 0x15110f, skin: [0.78, 0.64, 0.52] },              // NOVA: black hair, tanned; purple top, teal tights
+  foe: { top: 0xe0a020, legs: 0x7a1f2b, hair: 0xe3c27a, skin: [1.0, 0.93, 0.9] },                  // the foe: blonde, fair; gold top, maroon tights
+};
+const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+/** What the shader does to one painted texel (sRGB 0–1) in a region ([top, legs, head], 0 or 1): how much becomes top, legs, hair colour. */
+export function paintTexel(r, g, b, [onTop, onLegs, onHead]) {
+  const hi = Math.max(r, g, b), lo = Math.min(r, g, b), c = hi - lo, sat = hi > 0 ? c / hi : 0;
+  let h = 0; if (c > 1e-4) { h = hi === r ? (((g - b) / c) % 6 + 6) % 6 : hi === g ? (b - r) / c + 2 : (r - g) / c + 4; h /= 6; }
+  const L = LIMITS, warm = smooth(0, L.hue[0], h) * (1 - smooth(L.hue[1], L.hue[2], h)) * smooth(L.sat[0], L.sat[1], sat);
+  const cloth = (1 - warm) * (1 - smooth(L.white[0], L.white[1], hi));
+  const hair = (onHead >= .5 ? 1 : 0) * warm * smooth(L.hairSat[0], L.hairSat[1], sat) * (1 - smooth(L.hairHi[0], L.hairHi[1], hi));
+  return { top: onTop >= .5 ? cloth : 0, legs: onTop < .5 && onLegs >= .5 ? cloth : 0, hair, warm };
+}
+const f = x => x.toFixed(4);
 const rgb = hex => [((hex >> 16) & 255) / 255, ((hex >> 8) & 255) / 255, (hex & 255) / 255];
+
+/** Per vertex [top, legs, head], 0 or 1, by the bone that moves it most. */
+export function twinRegions(mesh) {
+  const index = mesh.geometry.attributes.skinIndex, weight = mesh.geometry.attributes.skinWeight, bones = mesh.skeleton.bones;
+  const region = new Float32Array(index.count * 3);
+  for (let i = 0; i < index.count; i++) {
+    let best = 0; for (let k = 1; k < 4; k++) if (weight.getComponent(i, k) > weight.getComponent(i, best)) best = k;
+    const name = bones[index.getComponent(i, best)]?.name || '';
+    region[i * 3] = TOP.has(name) ? 1 : 0; region[i * 3 + 1] = LEGS.has(name) ? 1 : 0; region[i * 3 + 2] = HEAD.has(name) ? 1 : 0;
+  }
+  return region;
+}
 
 /**
  * Recolours a cloned model's clothes, and makes her look like another person: her hair colour
@@ -18,14 +54,8 @@ export function dressTwin(THREE, model, { top = 0x2e8bd8, legs = 0x1f3f8f, hair 
   const made = [];
   model.traverse(o => {
     if (!o.isSkinnedMesh || !o.geometry?.attributes.skinIndex) return;
-    const g = o.geometry.clone(), index = g.attributes.skinIndex, weight = g.attributes.skinWeight, bones = o.skeleton.bones;
-    const region = new Float32Array(index.count * 3);
-    for (let i = 0; i < index.count; i++) {
-      let best = 0; for (let k = 1; k < 4; k++) if (weight.getComponent(i, k) > weight.getComponent(i, best)) best = k;
-      const name = bones[index.getComponent(i, best)]?.name || '';
-      region[i * 3] = TOP.has(name) ? 1 : 0; region[i * 3 + 1] = LEGS.has(name) ? 1 : 0; region[i * 3 + 2] = HEAD.has(name) ? 1 : 0;
-    }
-    g.setAttribute('clothRegion', new THREE.BufferAttribute(region, 3));
+    const g = o.geometry.clone();
+    g.setAttribute('clothRegion', new THREE.BufferAttribute(twinRegions(o), 3));
     const m = (Array.isArray(o.material) ? o.material[0] : o.material).clone();
     m.onBeforeCompile = shader => {
       shader.uniforms.clothTop = { value: new THREE.Vector3(...rgb(top)) };
@@ -48,21 +78,21 @@ export function dressTwin(THREE, model, { top = 0x2e8bd8, legs = 0x1f3f8f, hair 
           // 「夜市格鬥兩人衣服一樣」).
           float c = hi - lo, h = 0.0;
           if (c > 1e-4) { h = hi == s.r ? mod((s.g - s.b) / c, 6.0) : hi == s.g ? (s.b - s.r) / c + 2.0 : (s.r - s.g) / c + 4.0; h /= 6.0; }
-          float warm = smoothstep(0.0, 0.015, h) * (1.0 - smoothstep(0.14, 0.17, h)) * smoothstep(0.08, 0.14, sat);
-          float cloth = (1.0 - warm) * (1.0 - smoothstep(0.82, 0.9, hi));
+          float warm = smoothstep(0.0, ${f(LIMITS.hue[0])}, h) * (1.0 - smoothstep(${f(LIMITS.hue[1])}, ${f(LIMITS.hue[2])}, h)) * smoothstep(${f(LIMITS.sat[0])}, ${f(LIMITS.sat[1])}, sat);
+          float cloth = (1.0 - warm) * (1.0 - smoothstep(${f(LIMITS.white[0])}, ${f(LIMITS.white[1])}, hi));
           float lum = dot(s, vec3(0.299, 0.587, 0.114));
           vec3 topC = clothTop * clamp(lum / 0.55, 0.0, 1.5), legC = clothLegs * clamp(lum / 0.22, 0.0, 1.8);
-          float onTop = cloth * step(0.5, vCloth.x), onLegs = cloth * step(0.5, vCloth.y);
+          float onTop = cloth * step(0.5, vCloth.x), onLegs = cloth * (1.0 - step(0.5, vCloth.x)) * step(0.5, vCloth.y);
           // Hair: on the head and neck, the warm texels that are deep and dark (auburn); skin there is
           // light. Everything else warm is skin, toned by skinTone.
-          float hairy = step(0.5, vCloth.z) * warm * smoothstep(0.36, 0.46, sat) * (1.0 - smoothstep(0.5, 0.62, hi));
+          float hairy = step(0.5, vCloth.z) * warm * smoothstep(${f(LIMITS.hairSat[0])}, ${f(LIMITS.hairSat[1])}, sat) * (1.0 - smoothstep(${f(LIMITS.hairHi[0])}, ${f(LIMITS.hairHi[1])}, hi));
           vec3 hairC = hairColor * clamp(lum / 0.28, 0.0, 1.7);
           vec3 toned = mix(s, clamp(s * skinTone, 0.0, 1.0), warm * (1.0 - hairy));
           vec3 painted = mix(mix(mix(toned, hairC, hairy * hairOn), topC, onTop), legC, onLegs);
           diffuseColor.rgb = pow(painted, vec3(2.2));
         }`);
     };
-    m.customProgramCacheKey = () => `twin-cloth3-${top}-${legs}-${hair}-${skin.join(',')}`;
+    m.customProgramCacheKey = () => `twin-cloth4-${top}-${legs}-${hair}-${skin.join(',')}`;
     o.geometry = g; o.material = m; made.push(g, m);
   });
   return () => made.forEach(x => x.dispose());

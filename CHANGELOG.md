@@ -4,6 +4,7 @@
 
 ## Unreleased
 
+- Second people in the shows (beach teammate, NOVA, the wrestling foe): the whole top takes the new colour, with no grey patches or straps left; the pose sheet draws them too and fails when the recolouring is wrong.
 - Luna pose checks: a test fails when any lesson pose tears her mesh (an edge drawn out more than 6 cm), and `npm run test:pose-sheet` draws every lesson pose from four sides for review (also kept by CI).
 - Warrior 2: Luna looks out over her front hand.
 - Luna's armpits with the arms up (star pose): the top's side edge no longer stands out like a fin, and the small dark marks are gone.
