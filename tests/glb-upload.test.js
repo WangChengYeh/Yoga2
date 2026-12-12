@@ -18,4 +18,4 @@ test('GLB rejects corrupt, external, compressed and over-budget models before lo
  assert.throws(()=>validateGLBProfile({schema:3,glb:new Blob([new Uint8Array(MAX_GLB_BYTES+1)])}),/30 MB/);
  assert.throws(()=>validateGLBProfile({schema:3,glb:new Blob([new Uint8Array(40)]),boneMap:{Hips:3}}),/對照/);
 });
-test('bundled textured GLB passes embedded image and mesh budgets',()=>{const data=readFileSync('public/models/luna-v1.glb');const info=inspectGLBBytes(data.buffer.slice(data.byteOffset,data.byteOffset+data.byteLength));assert.ok(info.vertices>0);});
+test('bundled textured GLB passes embedded image and mesh budgets',()=>{const data=readFileSync('public/models/luna-v2.glb');const info=inspectGLBBytes(data.buffer.slice(data.byteOffset,data.byteOffset+data.byteLength));assert.ok(info.vertices>0);});

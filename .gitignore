@@ -3,7 +3,7 @@ dist/
 .DS_Store
 *.log
 public/models/*.glb
-!public/models/luna-v1.glb
+!public/models/luna-v2.glb
 public/models/*.task
 .openai/
 test-results/

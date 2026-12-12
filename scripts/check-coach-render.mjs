@@ -55,7 +55,7 @@ await writeFile(join(out, 'result.json'), JSON.stringify(result, null, 2) + '\n'
 console.log(JSON.stringify(result));
 assert.equal(result.ready, true, 'the 3D scene never became ready');
 assert.deepEqual(result.errors, [], 'the page threw');
-assert.ok(result.requested.includes('/models/luna-v1.glb'), 'Luna was not loaded');
+assert.ok(result.requested.includes('/models/luna-v2.glb'), 'Luna was not loaded');
 assert.ok(!result.requested.some(p => /student/.test(p)), 'a student model was requested');
 assert.ok(result.coverage > 0.06, `too few coach pixels (${result.coverage}): the coach is not drawn`);
 console.log('coach render — passed');
