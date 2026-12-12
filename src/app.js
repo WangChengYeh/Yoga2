@@ -366,7 +366,7 @@ document.addEventListener('visibilitychange', () => {
 $('coach-skeleton-toggle').addEventListener('change',()=>{if(!$('coach-skeleton-toggle').checked){coachSkeleton?.dispose();coachSkeleton=null;}});
 setupPackPanel();
 const fullscreenTools=setupFullscreenTools({document});
-const fullscreen=setupFullscreen({document,window,startActive:true,nativeOnFirstTap:!window.__yoga2App,onChange:active=>{fullscreenTools.setActive(active);resize(true);}});
+const fullscreen=setupFullscreen({document,window,startActive:true,only:true,native:!window.__yoga2App,nativeOnFirstTap:!window.__yoga2App,onChange:active=>{fullscreenTools.setActive(active);resize(true);}});
 posePanel = setupPosePanel({scheduler,onHintChange:()=>{hintDisplay?.refresh();voicePanel?.refreshHints?.();},onEvaluationTiming:(start,end)=>taskLog.record('evaluation.cpu',start,end),getCaps:()=>adaptive.caps,onSourceFrame:()=>taskLog.point('camera.frame'),onTiming:d=>{if(d.durationMs>1000)adaptive.pressure('cpu','vision-latency');adaptive.recordCPU(Math.max(0,Number(d.timings?.poseMs)||0));if(d.accepted)taskLog.point('vision.frame');let end=performance.now();for(const [key,kind] of [['maskMs','mask.cpu'],['portraitMs','portrait.cpu'],['poseMs','pose.cpu'],['copyMs','copy.cpu']]){const ms=d.timings[key];if(Number.isFinite(ms)&&ms>=0){taskLog.record(kind,end-ms,end);end-=ms;}}},onObservation:(data,observation,stable)=>activityLog.pose(data,observation,stable),onRuntime:recordActivity,  onMediaState:()=>defaultMedia?.refresh(), getFrame: () => courseFrame(state.time), isPlaying: () => state.playing, isPowerSaving: () => state.powerSaving });
 // The apps' self-tests read the camera and pose state from here (nothing is sent anywhere).
 window.__yoga2Camera = () => posePanel.diagnostics;

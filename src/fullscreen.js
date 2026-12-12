@@ -2,7 +2,10 @@
 // Native fullscreen is requested directly from the button's user gesture.
 // startActive: open in fullscreen (the standard mode). The page fills the screen
 // at once; a browser allows real fullscreen only after a tap, so the first tap asks.
-export function setupFullscreen({document,window,onChange=()=>{},startActive=false,nativeOnFirstTap=startActive}) {
+// only: full screen is the one mode (issue 216: 「我已經不用非全螢幕…把非全螢幕的資訊…都帶入全螢幕」). The page
+// always fills the screen; the button only hides the browser's own bars (real fullscreen) and is
+// hidden where there are none to hide (the apps, iPhone Safari).
+export function setupFullscreen({document,window,onChange=()=>{},startActive=false,nativeOnFirstTap=startActive,only=false,native=true}) {
   const studio=document.querySelector('.studio'),button=document.getElementById('fullscreen-toggle');
   let active=false,ownedNative=false,scroll={x:0,y:0},focusBefore;
   const exitNative=()=>{
@@ -27,6 +30,15 @@ export function setupFullscreen({document,window,onChange=()=>{},startActive=fal
       try {Promise.resolve(studio.requestFullscreen()).then(()=>{if(!active)exitNative();}).catch(()=>{/* Keep viewport fullscreen. */});}
       catch{/* Keep viewport fullscreen. */}
     }
+  }
+  if(only){
+    const label=()=>{const on=document.fullscreenElement===studio;button.textContent=on?'退出全螢幕':'全螢幕';button.setAttribute('aria-pressed',String(on));};
+    button.hidden=!native||!studio.requestFullscreen;
+    setActive(true);label();
+    button.addEventListener('click',()=>{if(document.fullscreenElement===studio)exitNative();else{try{Promise.resolve(studio.requestFullscreen()).catch(()=>{});}catch{/* The page already fills the screen. */}}});
+    document.addEventListener('fullscreenchange',label);
+    window.addEventListener('pagehide',exitNative);
+    return {get active(){return true;},exit:exitNative};
   }
   button.addEventListener('click',()=>active?exit():enter());
   document.addEventListener('fullscreenchange',()=>{
