@@ -1,5 +1,5 @@
-import { lesson, ease, BASE, DOWN, symmetric } from '../kit.js?v=0.16.11';
-import { sourced } from '../references.js?v=0.16.11';
+import { lesson, ease, BASE, DOWN, symmetric } from '../kit.js?v=0.16.12';
+import { sourced } from '../references.js?v=0.16.12';
 
 // 訓練重點 PDF 直立組「兩腿水平拉筋」: 背打直、從髖關節前傾、不弓背. Feet wide, hinge from the hips
 // with a flat back, held 20 s.
