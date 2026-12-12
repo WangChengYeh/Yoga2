@@ -4,14 +4,15 @@
 
 ## Unreleased
 
-- The pose sheet now draws each show's second person (beach teammate, NOVA, the wrestling foe) in every lesson pose too, one sheet each.
-- `npm run twin -- --top … --legs … [--hair …] [--skin …]` tries a new second person's colours: draws her from four sides and runs the strict recolour check.
-- Second people in the shows (beach teammate, NOVA, the wrestling foe): the whole top takes the new colour, with no grey patches or straps left; the pose sheet draws them too and fails when the recolouring is wrong.
-- Luna pose checks: a test fails when any lesson pose tears her mesh (an edge drawn out more than 6 cm), and `npm run test:pose-sheet` draws every lesson pose from four sides for review (also kept by CI).
-- Warrior 2: Luna looks out over her front hand.
-- Luna's armpits with the arms up (star pose): the top's side edge no longer stands out like a fin, and the small dark marks are gone.
+## v0.16.4（2026-12-12）
+
+- 腋下不再破圖（人：「破圖」）：星星式舉手時，上衣側邊不再像鰭一樣翹出來，小黑點也沒了。
+- 戰士二式：Luna 的眼睛看著前面那隻手。
 - 摔角的角力改成從髖部往前傾（人：「真正摔角的角力是從髖部往前傾，背打直、胸口挺起來、頭抬起」）：準備和角力這三個姿勢，彎的地方從下背移到髖部，胸口往上挺，腳的位置不變；Luna 和 Roxy 一樣。
-- 摔角時頭不再往下垂（人：「這駝背是正常？」「姿勢怪怪」）：角力時上身往前傾，頭跟著往下低、下巴收著，看起來像駝背。之前修格鬥時加的「上身還算直就把頭拉回來、看著對手」現在摔角也用，Luna 和 Roxy 都一樣；被摔、彎腰、倒地時不動。
+- 摔角時頭不再往下垂（人：「這駝背是正常？」「姿勢怪怪」）：上身還算直時頭拉回來、看著對手；被摔、彎腰、倒地時不動。
+- 關卡裡的第二個人（沙灘隊友、NOVA、摔角對手）整件上衣都換成新顏色，不再留灰色斑塊和肩帶（人：「不同的衣服需要驗證嗎？」→ A）。
+- 姿勢的檢查（人：「Luna 要擺出各種瑜伽姿勢都要漂亮」「把測試flow 也建出來」）：任何一課的姿勢把網格拉開超過 6 公分，測試就失敗；`npm run test:pose-sheet` 畫出 Luna 和三個第二人的 32 個姿勢圖（CI 也留著），並嚴格檢查換色。
+- 試色指令 `npm run twin -- --top … --legs … [--hair …] [--skin …]`：畫出新顏色的第二人，跑同樣的檢查（人：「一套script 不同的顏色上其他人」）。
 ## v0.16.3（2026-12-12）
 
 - 棒球加油舞有背景音樂（人：「全壘打舞，安打舞，還有三振舞。那個是不是要放一點音樂在背後啊？」）：全壘打、安打、三振三支舞各有自己的節拍音樂，在 App 裡用 Web Audio 現場產生，不用任何音樂檔；舞跳完、換舞或離開娛樂模式就在 0.15 秒內淡出。
