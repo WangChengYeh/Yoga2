@@ -4,8 +4,8 @@
 
 | Model | Right | Wrong action | Missed (answered instead) | Median reply | First load |
 |---|---|---|---|---|---|
-| web | 34/38 | 1 | 2 | 2.0 s | 14 s |
-| system | 32/38 | 1 | 5 | 2.0 s | 7 s |
+| web | 34/38 | 1 | 2 | 1.8 s | 10 s |
+| system | 32/38 | 1 | 5 | 2.5 s | 7 s |
 
 ## web
 
