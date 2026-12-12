@@ -197,6 +197,8 @@ def handler(reports):
             self.send_header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
             self.send_header('Access-Control-Allow-Headers', 'Content-Type, X-Report-Id, X-Report-Note')
             self.send_header('Access-Control-Max-Age', '600')
+            # Chrome asks before a public https page reaches this computer (Private Network Access).
+            self.send_header('Access-Control-Allow-Private-Network', 'true')
 
         def reply(self, status, payload):
             body = json.dumps(payload, ensure_ascii=False).encode()

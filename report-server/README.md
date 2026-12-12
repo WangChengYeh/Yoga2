@@ -40,3 +40,16 @@ GITHUB_TOKEN=<token> python3 report-server/server.py # 或指定 token（要能�
 ```sh
 npm run test:report-server
 ```
+
+## 手機怎麼連到這台電腦上的伺服器（issue 251）
+
+網站是 https。瀏覽器不讓 https 的網頁連到 http 的區域網路位址（例如 `http://192.168.x.x:8790`），會擋成 Mixed Content，iPhone Safari 也一樣。Chrome 連 `127.0.0.1` 也要先跳出允許視窗。所以只在區域網路上開 http 伺服器，手機用不到。伺服器要有 HTTPS 網址，三種做法：
+
+| 做法 | 誰連得到 | 要人做的事 |
+|---|---|---|
+| Tailscale：`tailscale serve 8790` | 只有你自己的裝置（Mac、iPhone 都裝 Tailscale、登入同一個帳號） | 兩台都裝 Tailscale App 並登入 |
+| Cloudflare Tunnel：`cloudflared tunnel --url http://127.0.0.1:8790` | 任何人有網址都連得到（有次數限制） | 安裝 cloudflared；Mac 要開著 |
+| 自簽憑證：伺服器用 `--cert`、`--key`（還沒做） | 同一個 Wi-Fi | iPhone 安裝並信任憑證 |
+
+拿到 HTTPS 網址後，寫進 `index.html` 的 `data-report-url`，或在手機用 `?report=<網址>` 打開網站一次。
+
