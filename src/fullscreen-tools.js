@@ -1,17 +1,43 @@
 // Move the original controls (and their listeners/state), never duplicate them.
+// Full screen (the standard mode): the ⋯ menu holds 退出全螢幕 at the top, then the controls in
+// groups that open on a tap, like 效能監測 (the person, 2026-12-12: 「把退出全螢幕放進 ⋯ 內，另外 ⋯
+// 就是一群一群，有點它才展開，跟效能監測一樣」).
+const GROUPS = [
+  ['教練與畫面', ['.view-tools', '.skeleton-controls', 'auto-frame-control', 'coach-card']],
+  // 換教練 (pick a GLB) and 課程包 sit below the 3D view, out of reach in full screen, where the
+  // page does not scroll (the person, 2026-12-12: 「upload GLB from local file 不見了」).
+  ['課程', ['menu-course-toggle', 'pack-card']],
+  ['相機', ['media-startup', 'camera-options', 'camera-debug-control']],
+  ['語音與 AI', ['guidance-control', 'hint-speech-options', 'local-ai-options']],
+  ['效能', ['quality', 'performance-options', 'task-performance']],
+  ['回報問題', ['menu-report-consent', 'report-problem', 'report-local-controls']],
+];
+
 export function setupFullscreenTools({document}) {
   const menu=document.getElementById('practice-settings'),panel=document.getElementById('practice-settings-content');
   if(!menu||!panel)return {setActive(){}};
-  const elements=[document.getElementById('auto-frame-control'),document.getElementById('hint-speech-options'),document.getElementById('camera-debug-control'),document.getElementById('media-startup'),document.getElementById('local-ai-options'),document.getElementById('camera-options'),document.getElementById('performance-options'),document.getElementById('task-performance'),document.getElementById('guidance-control'),document.getElementById('quality'),document.getElementById('report-problem'),document.getElementById('report-local-controls'),document.querySelector('.skeleton-controls'),document.querySelector('.view-tools'),
-    // 換教練 (pick a GLB): below the 3D view, out of reach in full screen, where the page does not
-    // scroll (the person, 2026-12-12: 「upload GLB from local file 不見了」).
-    document.getElementById('coach-card'),
-    // 課程包 (upload / download course packs): also below the view, so it moves too.
-    document.getElementById('pack-card')].filter(Boolean);
-  const homes=elements.map(element=>{const marker=document.createComment('fullscreen-control');element.parentNode.insertBefore(marker,element);return {element,marker};});
+  const find=key=>key.startsWith('.')?document.querySelector(key):document.getElementById(key);
+  const home=element=>{const marker=document.createComment('fullscreen-control');element.parentNode.insertBefore(marker,element);return {element,marker};};
+  const exitButton=document.getElementById('fullscreen-toggle');
+  const exitHome=exitButton?.parentNode?home(exitButton):null;
+  const groups=GROUPS.map(([title,keys])=>{
+    const members=keys.map(find).filter(element=>element?.parentNode).map(home);
+    if(!members.length)return null;
+    const group=document.createElement('details'),summary=document.createElement('summary'),body=document.createElement('div');
+    group.className='menu-group';summary.textContent=title;body.className='menu-group-body';
+    group.appendChild(summary);group.appendChild(body);
+    return {group,body,members};
+  }).filter(Boolean);
   panel.addEventListener('click',event=>{const button=event.target.closest?.('button');if(button&&(button.id==='report-problem'||button.id==='report-download'||button.id==='report-logs'||button.hasAttribute('data-view')||button.id==='reset-view'))menu.open=false;},{capture:true});
+  const back=({element,marker})=>marker.parentNode.insertBefore(element,marker.nextSibling);
   return {setActive(active){
     menu.open=false;
-    for(const {element,marker} of homes){if(active)panel.appendChild(element);else marker.parentNode.insertBefore(element,marker.nextSibling);}
+    if(active){
+      if(exitHome)panel.appendChild(exitHome.element);
+      for(const {group,body,members} of groups){group.open=false;for(const {element} of members)body.appendChild(element);panel.appendChild(group);}
+    }else{
+      if(exitHome)back(exitHome);
+      for(const {group,members} of groups){for(const member of members)back(member);group.parentNode?.removeChild(group);}
+    }
   }};
 }

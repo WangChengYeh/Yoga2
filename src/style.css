@@ -202,3 +202,17 @@ html[data-play-mode="on"][data-level-phase="map"] :is(.stage-playback,.stage-hin
 html:is([data-level-phase="enter"],[data-level-phase="show"],[data-level-phase="result"]) :is(.stage-playback,.stage-hint){display:none!important}
 html[data-play-mode="on"][data-level-phase="map"] .studio,
 html:is([data-level-phase="enter"],[data-level-phase="show"],[data-level-phase="result"]) .studio{--stage-footer:0px!important}
+
+/* Full screen: the ⋯ menu is 退出全螢幕, then groups that open on a tap (like 效能監測). */
+.practice-settings-content>#fullscreen-toggle{flex:0 0 100%;order:-10;font-size:14px;padding:10px 13px}
+.menu-group{flex:0 0 100%;min-width:0;padding:12px;border:1px solid #cad9cd;border-radius:12px;background:#f8faf7;color:#23483e}
+.menu-group>summary{display:flex;align-items:center;gap:8px;min-height:24px;font-size:14px;font-weight:600;line-height:1.5;cursor:pointer;list-style:none}
+.menu-group>summary::-webkit-details-marker{display:none}
+.menu-group>summary::after{content:"";margin-left:auto;flex:0 0 7px;width:7px;height:7px;border-right:1.5px solid #688176;border-bottom:1.5px solid #688176;transform:rotate(45deg);margin-right:3px;margin-bottom:4px}
+.menu-group[open]>summary::after{transform:rotate(225deg);margin-top:5px;margin-bottom:0}
+.menu-group-body{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;margin-top:12px}
+.menu-group-body>*{flex:0 0 100%;min-width:0;max-width:100%;margin:0}
+.menu-group-body>:is(button,.text-button){flex:0 0 auto}
+.menu-group-body>.task-performance{background:#fff}
+.menu-group-body>.menu-toggle{display:flex;gap:8px;align-items:center;font-size:14px;color:#2f4a3f}
+.menu-group-body>.menu-report-consent{font-size:13px;line-height:1.6;color:#526d61}
