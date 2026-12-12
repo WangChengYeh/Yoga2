@@ -25,7 +25,14 @@ export async function keepStorage(storage = globalThis.navigator?.storage) {
 
 // note(): what happened to the stored model (for the diagnostics): miss, hit, rejected (wrong
 // size, deleted), downloading, downloaded; with whether the storage is kept.
-export async function cachedModel(entry, { progress = () => {}, caches = globalThis.caches, fetch = globalThis.fetch, allowDownload = false, storage = globalThis.navigator?.storage, note = () => {} } = {}) {
+// The 2 GB model comes in pieces (issue 266): on iPhone the one-request download broke at random
+// points (191 MB, 357 MB, 1642 MB…) and the page was killed at 1990 of 2008 MB as the cache wrote the
+// whole file; every try began again at 0. Now each 32 MB piece (an HTTP Range request) goes into
+// the cache as it arrives, a broken piece is tried again, and the next visit goes on from the
+// pieces already stored. The model is the pieces put together (a Blob of the stored Blobs).
+export const PART_BYTES = 32 * 2 ** 20;
+const partKey = (url, i) => `${url}${url.includes('?') ? '&' : '?'}yoga2-part=${i}`;
+export async function cachedModel(entry, { progress = () => {}, caches = globalThis.caches, fetch = globalThis.fetch, allowDownload = false, storage = globalThis.navigator?.storage, note = () => {}, partBytes = PART_BYTES, retries = 3, wait = ms => new Promise(r => setTimeout(r, ms)) } = {}) {
   const cache = await caches.open(CACHE);
   const hit = await cache.match(entry.url);
   if (hit) {
@@ -33,32 +40,56 @@ export async function cachedModel(entry, { progress = () => {}, caches = globalT
     if (blob.size === entry.bytes) { note({ cache: 'hit', bytes: blob.size, storage: await keepStorage(storage) }); return blob; }
     note({ cache: 'rejected', bytes: blob.size, wanted: entry.bytes });
     await cache.delete(entry.url);
-  } else note({ cache: 'miss' });
+  }
+  const count = Math.max(1, Math.ceil(entry.bytes / partBytes)), size = i => Math.min(partBytes, entry.bytes - i * partBytes);
+  const parts = new Array(count).fill(null);
+  let have = 0;
+  for (let i = 0; i < count; i++) {
+    const stored = await cache.match(partKey(entry.url, i));
+    if (!stored) continue;
+    const blob = await stored.blob();
+    if (blob.size === size(i)) { parts[i] = blob; have += blob.size; } else await cache.delete(partKey(entry.url, i));
+  }
+  if (have === entry.bytes) { note({ cache: 'hit', bytes: have, parts: count, storage: await keepStorage(storage) }); return new Blob(parts); }
+  note(have ? { cache: 'resuming', wanted: entry.bytes, received: have } : { cache: 'miss' });
   if (!allowDownload) throw Object.assign(new Error(`model download needs the person's OK (${Math.round(entry.bytes / 1e8) / 10} GB)`), { code: 'MODEL_NEEDS_OK', bytes: entry.bytes });
-  note({ cache: 'downloading', wanted: entry.bytes, received: 0 });
+  note({ cache: 'downloading', wanted: entry.bytes, received: have });
   // How far it got is kept with every failure (network drop, storage full): the debug bundle
   // must say it (docs/DEBUGGING.md「失敗紀錄」).
-  let received = 0, shown = 0, status = null;
-  try {
-    const response = await fetch(entry.url);
+  let received = have, shown = have, status = null, retried = 0;
+  const show = () => { if (received - shown > 20e6) { shown = received; note({ cache: 'downloading', wanted: entry.bytes, received, retried }); progress(received / entry.bytes, `下載 ${entry.label}：${Math.round(received / 1e6)} / ${Math.round(entry.bytes / 1e6)} MB`); } };
+  async function piece(i) {
+    const from = i * partBytes, to = from + size(i) - 1;
+    const response = await fetch(entry.url, count > 1 ? { headers: { Range: `bytes=${from}-${to}` } } : undefined);
     status = response.status;
-    if (!response.ok || !response.body) throw Object.assign(new Error(`model download: HTTP ${response.status}`), { code: 'MODEL_DOWNLOAD' });
-    const counted = response.body.pipeThrough(new TransformStream({
-      transform(chunk, controller) {
-        received += chunk.byteLength; controller.enqueue(chunk);
-        if (received - shown > 20e6) { shown = received; note({ cache: 'downloading', wanted: entry.bytes, received }); progress(received / entry.bytes, `下載 ${entry.label}：${Math.round(received / 1e6)} / ${Math.round(entry.bytes / 1e6)} MB`); }
-      },
-    }));
-    await cache.put(entry.url, new Response(counted, { headers: { 'content-type': 'application/octet-stream', 'content-length': String(entry.bytes) } }));
-    if (received !== entry.bytes) { await cache.delete(entry.url); throw Object.assign(new Error(`model download: ${received} of ${entry.bytes} bytes`), { code: 'MODEL_DOWNLOAD' }); }
+    if (!(response.ok || response.status === 206) || !response.body) throw Object.assign(new Error(`model download: HTTP ${response.status}`), { code: 'MODEL_DOWNLOAD', final: response.status >= 400 && response.status < 500 });
+    if (count > 1 && response.status !== 206) throw Object.assign(new Error(`model download: the server sent HTTP ${response.status}, not the piece asked for`), { code: 'MODEL_DOWNLOAD', final: true });
+    const reader = response.body.getReader(), chunks = []; let got = 0;
+    received = have; // a piece tried again starts over; received says how far this try came
+    for (;;) { const { done, value } = await reader.read(); if (done) break; chunks.push(value); got += value.byteLength; received += value.byteLength; show(); }
+    if (got !== size(i)) { throw Object.assign(new Error(`model download: ${have + got} of ${entry.bytes} bytes`), { code: 'MODEL_DOWNLOAD', final: count === 1 }); }
+    await cache.put(partKey(entry.url, i), new Response(new Blob(chunks), { headers: { 'content-type': 'application/octet-stream', 'content-length': String(got) } }));
+    parts[i] = await (await cache.match(partKey(entry.url, i))).blob();
+    have += got;
+  }
+  try {
+    for (let i = 0; i < count; i++) {
+      if (parts[i]) continue;
+      for (let attempt = 0; ; attempt++) {
+        try { await piece(i); break; } catch (error) {
+          if (error?.final || attempt >= retries) throw error;
+          retried++; note({ cache: 'retrying', wanted: entry.bytes, received, retried, error: `${error?.name || 'Error'}: ${error?.message || error}` });
+          await wait(2000 * (attempt + 1));
+        }
+      }
+    }
   } catch (error) {
-    note({ cache: 'download-failed', wanted: entry.bytes, received, status, error: `${error?.name || 'Error'}: ${error?.message || error}` });
+    note({ cache: 'download-failed', wanted: entry.bytes, received, status, error: `${error?.name || 'Error'}: ${error?.message || error}`, ...(retried ? { retried } : {}) });
     if (error && typeof error === 'object' && !/ bytes received\)$/.test(String(error.message))) try { error.message = `${error.message} (${received} of ${entry.bytes} bytes received)`; } catch { /* read-only message */ }
     throw error;
   }
-  const stored = await cache.match(entry.url);
   note({ cache: 'downloaded', bytes: received, storage: await keepStorage(storage) });
-  return stored.blob();
+  return new Blob(parts);
 }
 
 // A model file the person chose (「從本機檔案載入」): it must be the web file of the manifest

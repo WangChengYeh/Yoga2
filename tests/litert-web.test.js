@@ -111,7 +111,7 @@ test('the stored model asks the browser to keep the site storage, and says what 
   await cachedModel(entry, { caches, fetch, storage, note: n => notes.push(n) });
   assert.deepEqual(notes.map(n => n.cache), ['miss', 'miss', 'downloading', 'downloaded', 'hit']);
   assert.equal(notes.at(-1).storage, 'persisted'); assert.equal(asked, 2);
-  caches.store.set(entry.url, new Uint8Array(3)); notes.length = 0;
+  caches.store.clear(); caches.store.set(entry.url, new Uint8Array(3)); notes.length = 0;
   await assert.rejects(cachedModel(entry, { caches, fetch, storage, note: n => notes.push(n) }), e => e.code === 'MODEL_NEEDS_OK');
   assert.deepEqual(notes[0], { cache: 'rejected', bytes: 3, wanted: 10 });
 });
@@ -120,4 +120,31 @@ test('keepStorage: already kept, refused, or no storage API', async () => {
   assert.equal(await keepStorage({ persisted: async () => true, persist: async () => { throw new Error('not asked'); } }), 'persisted');
   assert.equal(await keepStorage({ persisted: async () => false, persist: async () => false }), 'denied');
   assert.equal(await keepStorage(undefined), 'unsupported');
+});
+
+// Issue 266: on iPhone the one-request download broke at random points and began again at 0.
+function rangeServer(bytes, { breakAt = new Map() } = {}) {
+  const calls = [];
+  const fetch = async (url, init) => {
+    const [from, to] = init.headers.Range.match(/bytes=(\d+)-(\d+)/).slice(1).map(Number); calls.push(from);
+    const data = new Uint8Array(to - from + 1).map((_, k) => (from + k) % 251);
+    const cut = breakAt.get(from); if (cut) { breakAt.set(from, cut - 1); let sent = false; return new Response(new ReadableStream({ pull(c) { if (!sent) { sent = true; c.enqueue(data.slice(0, 2)); } else c.error(new TypeError('Load failed')); } }), { status: 206 }); }
+    return new Response(data, { status: 206 });
+  };
+  return { fetch, calls };
+}
+test('the model comes in stored pieces: a broken piece is tried again; a new visit goes on from what is stored', async () => {
+  const big = { ...entry, bytes: 25 }, caches = fakeCaches(), notes = [];
+  const a = rangeServer(25, { breakAt: new Map([[10, 1]]) });
+  const blob = await cachedModel(big, { caches, fetch: a.fetch, allowDownload: true, partBytes: 10, wait: async () => {}, note: n => notes.push(n) });
+  assert.equal(blob.size, 25); assert.deepEqual([...new Uint8Array(await blob.arrayBuffer())], [...Array(25).keys()].map(k => k % 251));
+  assert.deepEqual(a.calls, [0, 10, 10, 20]); assert.ok(notes.some(n => n.cache === 'retrying'));
+  // Next visit: everything from the cache, no network.
+  const b = rangeServer(25); assert.equal((await cachedModel(big, { caches, fetch: b.fetch, partBytes: 10 })).size, 25); assert.equal(b.calls.length, 0);
+  // Cut off for good after the first piece: the next try starts at the second piece.
+  const c2 = fakeCaches(), cut = rangeServer(25, { breakAt: new Map([[10, 9]]) });
+  await assert.rejects(cachedModel(big, { caches: c2, fetch: cut.fetch, allowDownload: true, partBytes: 10, retries: 1, wait: async () => {} }), /Load failed \(12 of 25 bytes received\)/);
+  const d = rangeServer(25), resumed = [];
+  assert.equal((await cachedModel(big, { caches: c2, fetch: d.fetch, allowDownload: true, partBytes: 10, note: n => resumed.push(n) })).size, 25);
+  assert.deepEqual(d.calls, [10, 20]); assert.deepEqual(resumed[0], { cache: 'resuming', wanted: 25, received: 10 });
 });
