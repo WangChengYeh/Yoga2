@@ -68,8 +68,16 @@ sealed class SelfTest
             Record("local AI loads", ready.ValueKind == JsonValueKind.String && !ready.ToString().StartsWith("ERROR"), ready);
             if (ready.ValueKind == JsonValueKind.String && !ready.ToString().StartsWith("ERROR"))
             {
+                // Experiment: a first sentence warms the model up; the timed one is the second.
+                var t0 = DateTime.Now;
+                await Js("document.getElementById('voice-reply').textContent='';document.getElementById('voice-input').value='你好';document.getElementById('voice-form').requestSubmit();return true");
+                var warm = await Wait("return document.getElementById('voice-reply').textContent||null", 180);
+                Record("AI warm-up 你好 (experiment)", null, $"{(DateTime.Now - t0).TotalSeconds:F0} s {warm}");
+                await Task.Delay(3000);
+                var t1 = DateTime.Now;
                 await Js("document.getElementById('voice-reply').textContent='';document.getElementById('voice-input').value='太快了我跟不上';document.getElementById('voice-form').requestSubmit();return true");
                 var reply = await Wait("return document.getElementById('voice-reply').textContent||null", 180);
+                Record("AI second sentence time (experiment)", null, $"{(DateTime.Now - t1).TotalSeconds:F0} s");
                 await Task.Delay(800);
                 var speed = await Js("return Number(document.querySelector('[data-speed][aria-pressed=\"true\"]').dataset.speed)");
                 Record("AI runs 「太快了我跟不上」", speed.ValueKind == JsonValueKind.Number && speed.GetDouble() == 0.5, $"{speed} {reply}");
