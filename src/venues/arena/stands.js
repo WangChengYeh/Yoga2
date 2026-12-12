@@ -3,7 +3,7 @@
 // 體操賽的場館：坐滿人的看台（每個人有頭、頭髮、手、衣服，會動）、桁架和燈、比賽台、裁判、攝影、器材、各國的旗
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { load, mat, boxUV, light, rnd } from '../../show-kit/scan.js?v=0.16.10';
+import { load, mat, boxUV, light, rnd } from '../../show-kit/scan.js?v=0.16.11';
 const V3 = (...a) => new THREE.Vector3(...a);
 const bone = (a, b, ra, rb) => { const A = V3(...a), B = V3(...b), L = A.distanceTo(B), g = new THREE.CapsuleGeometry(1, L, 3, 8), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i), k = Math.max(0, Math.min(1, y / L + .5)), r = ra + (rb - ra) * k, cap = y > L / 2 ? y - L / 2 : y < -L / 2 ? y + L / 2 : 0; p.setXYZ(i, p.getX(i) * r, (cap ? Math.sign(y) * L / 2 + cap * r : y), p.getZ(i) * r); } g.computeVertexNormals(); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), B.clone().sub(A).normalize())); const c = A.add(B).multiplyScalar(.5); return g.translate(c.x, c.y, c.z); };
 const ball = (x, y, z, r, sx = 1, sy = 1, sz = 1, w = 12, h = 9) => new THREE.SphereGeometry(r, w, h).scale(sx, sy, sz).translate(x, y, z);
