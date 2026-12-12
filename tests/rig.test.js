@@ -210,3 +210,22 @@ test('squat and folds: the waist keeps its depth', async () => {
     assert.ok(now > standing * .85, `${id}: waist ${(now * 100).toFixed(1)} cm deep, standing ${(standing * 100).toFixed(1)} cm`);
   }
 });
+
+test('issue 217: an arm raised high shares the raise with the collarbone; the hand stays where it was', async () => {
+  const { shareShoulder, poseQuat } = await import('../src/show-rig.js');
+  const THREE = await import('three');
+  const X = [1, 0, 0], Z = [0, 0, 1];
+  const salute = { LeftArm: [[X, 0], [Z, 55], [X, 0]], RightArm: [[X, 0], [Z, -55], [X, 0]] };
+  const s = shareShoulder(salute);
+  assert.deepEqual(s.LeftShoulder, [[Z, 20]]); assert.deepEqual(s.RightShoulder, [[Z, -20]]);
+  assert.deepEqual(s.LeftArm[1], [Z, 35]); assert.deepEqual(s.RightArm[1], [Z, -35]);
+  // Same arm direction: collarbone turn then arm turn = the old arm turn alone.
+  const dir = q => new THREE.Vector3(1, 0, 0).applyQuaternion(q);
+  const before = dir(poseQuat(salute.LeftArm)), after = dir(poseQuat(s.LeftShoulder).multiply(poseQuat(s.LeftArm)));
+  assert.ok(before.distanceTo(after) < 1e-9);
+  // Left alone: arms at or below the free raise, poses that turn the collarbone, raises followed by another turn.
+  const low = { LeftArm: [[Z, 10]] }; assert.equal(shareShoulder(low), low);
+  const own = { LeftShoulder: [[Z, 28]], LeftArm: [[X, -50], [Z, 60]] }; assert.equal(shareShoulder(own), own);
+  const fwd = { LeftArm: [[Z, 60], [X, -30]] }; assert.equal(shareShoulder(fwd), fwd);
+  assert.equal(shareShoulder({ LeftArm: [[Z, 175]] }).LeftShoulder[0][1], 30, 'at most 30°');
+});

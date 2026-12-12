@@ -30,6 +30,32 @@ const mirror = name => name.replace(/^Left/, 'Right');
 export const REST_AIMS = Object.freeze(AVATAR_REST.flatMap(([b, c, d]) => b.startsWith('Left') ? [[b, c, d], [mirror(b), mirror(c), [-d[0], d[1], d[2]]]] : [[b, c, d]]));
 
 // Turns [[axis, degrees], …] → one quaternion (Avatar's poseQuat).
+// Arms raised high (issue 217, the person: 「手臂快斷了，中間是很粗的肩膀，被壓細了」): the upper arm alone
+// turned 145° from hanging (the athlete's salute, 55° over the shoulder line) and the skin between
+// the shoulder and the arm folded thin. A real shoulder lifts the collarbone as the arm goes up; the
+// rest pose's arm points along the shoulder line, so the part of the raise past RAISE_FREE degrees is
+// shared: SHARE of it turns the collarbone (LeftShoulder / RightShoulder), the rest stays on the arm.
+// Only when the raise (about Z, + up on the left, − on the right) is the arm's outermost turn: then
+// the collarbone's turn followed by the smaller arm turn puts the hand exactly where it was. Poses
+// that move the collarbone themselves (athlete over()) are left as they are.
+export const RAISE_FREE = 15, SHARE = .5, SHARE_MAX = 30;
+export function shareShoulder(pose) {
+  let out = pose;
+  for (const [side, g] of [['Left', 1], ['Right', -1]]) {
+    const arm = pose?.[side + 'Arm'];
+    if (!Array.isArray(arm) || pose[side + 'Shoulder']) continue;
+    const turns = arm.filter(([, deg]) => deg), last = turns.at(-1);
+    if (!last || !(last[0][0] === 0 && last[0][1] === 0 && last[0][2] === 1)) continue;
+    const raise = g * last[1], share = Math.min(SHARE_MAX, (raise - RAISE_FREE) * SHARE);
+    if (!(share > 0)) continue;
+    const i = arm.lastIndexOf(last);
+    if (out === pose) out = { ...pose };
+    out[side + 'Arm'] = arm.map((t, j) => (j === i ? [t[0], t[1] - g * share] : t));
+    out[side + 'Shoulder'] = [[last[0], g * share]];
+  }
+  return out;
+}
+
 export function poseQuat(turns) {
   const q = new THREE.Quaternion(), step = new THREE.Quaternion(), axis = new THREE.Vector3();
   for (const [ax, deg] of turns || []) q.premultiply(step.setFromAxisAngle(axis.set(ax[0], ax[1], ax[2]), THREE.MathUtils.degToRad(deg)));
@@ -68,8 +94,9 @@ export function createShowRig({ model, stage, rest }) {
     ready = true;
   }
 
-  // Pose tables → per-bone quaternions (Avatar's POSE_Q).
-  const compile = poses => Object.fromEntries(Object.entries(poses).map(([k, p]) => [k, Object.fromEntries(Object.keys(BONES).map(b => [b, poseQuat(p[b])]))]));
+  // Pose tables → per-bone quaternions (Avatar's POSE_Q). Arms raised high share the raise with the
+  // collarbone first (shareShoulder, issue 217).
+  const compile = poses => Object.fromEntries(Object.entries(poses).map(([k, p]) => { p = shareShoulder(p); return [k, Object.fromEntries(Object.keys(BONES).map(b => [b, poseQuat(p[b])]))]; }));
   const FEET = ['LeftFoot', 'RightFoot', 'LeftToeBase', 'RightToeBase'];
   const TOUCH = { LeftHand: .03, RightHand: .03, LeftHandMiddle1: .025, RightHandMiddle1: .025, LeftLeg: .055, RightLeg: .055, LeftForeArm: .04, RightForeArm: .04, Hips: .13, Spine2: .12, Head: .12 };
   const qy = new THREE.Quaternion(), qp = new THREE.Quaternion(), qt = new THREE.Quaternion(), VX = new THREE.Vector3(1, 0, 0), VY = new THREE.Vector3(0, 1, 0), rad = Math.PI / 180;
