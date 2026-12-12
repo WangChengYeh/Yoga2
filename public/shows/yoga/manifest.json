@@ -2,24 +2,24 @@
   "id": "yoga",
   "kind": "show",
   "bundled": true,
-  "bytes": 367204,
+  "bytes": 367260,
   "files": [
     {
       "file": "yoga/audio.m4a",
-      "bytes": 367204,
-      "sha256": "1a27c4cfad7ec506d36395f4a6990226956dfde327c14d62716097656e41228a",
+      "bytes": 367260,
+      "sha256": "5fe16d6e50db85456272b39b83e945ac06e6dab134fc8b3280e745ed005cf0cd",
       "source": "WangChengYeh/Avatar demo/make_audio.py @ fdd5300 yoga(), synthesized, no recorded voice"
     }
   ],
-  "smallBytes": 367204,
+  "smallBytes": 367260,
   "pack": {
     "file": "yoga.bin",
-    "bytes": 367294,
-    "sha256": "6e615ef5fd2c0a29506a83d17c66e2670c2f38e8e3474671bb127a8a53d2b45a"
+    "bytes": 367350,
+    "sha256": "68f5f8ef35ed02d85ed8317f1f771fb8646728ceaaa5f9c10dee2b214432916b"
   },
   "packSmall": {
     "file": "yoga.s.bin",
-    "bytes": 367294,
-    "sha256": "6e615ef5fd2c0a29506a83d17c66e2670c2f38e8e3474671bb127a8a53d2b45a"
+    "bytes": 367350,
+    "sha256": "68f5f8ef35ed02d85ed8317f1f771fb8646728ceaaa5f9c10dee2b214432916b"
   }
 }

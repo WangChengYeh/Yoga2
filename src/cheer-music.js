@@ -61,6 +61,9 @@ export function createCheerMusic({ AudioContextImpl = globalThis.AudioContext ||
   function context() {
     if (!AudioContextImpl) return null;
     if (!ctx) {
+      // iPhone mutes Web Audio when the ring/silent switch is on, unlike the shows' <audio>: play it
+      // as media (Safari 16.4+) so the dances sound like the shows do (issue 227).
+      try { if (globalThis.navigator?.audioSession) globalThis.navigator.audioSession.type = 'playback'; } catch { /* older browsers */ }
       ctx = new AudioContextImpl();
       const squash = ctx.createDynamicsCompressor(); squash.connect(ctx.destination);
       master = ctx.createGain(); master.gain.value = volume; master.connect(squash);
@@ -113,5 +116,8 @@ export function createCheerMusic({ AudioContextImpl = globalThis.AudioContext ||
     playing = { style, out, sources };
     return true;
   }
-  return { start, stop, get playing() { return playing?.style || null; } };
+  // A tap: make and wake the audio clock inside it (issue 227). iPhone starts an AudioContext only in a
+  // tap; a dance started by voice made it outside one, and the cheer music stayed silent.
+  function prime() { const c = context(); return Boolean(c && c.state === 'running'); }
+  return { start, stop, prime, get state() { return ctx?.state || 'none'; }, get playing() { return playing?.style || null; } };
 }

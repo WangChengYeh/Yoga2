@@ -80,10 +80,12 @@ async function model(name) {
 async function sound(name, id) {
   const wav = `${tmpdir()}/yoga2-${name}.wav`, to = `${OUT}/${id}/audio.m4a`;
   await mkdir(`${OUT}/${id}`, { recursive: true });
-  execFileSync('python3', ['scripts/show-audio.py', DEMO, name, wav], { stdio: 'inherit' });
+  // Yoga2's own soundtracks (the gym show) are made here; the others come from the Avatar demo.
+  const own = existsSync(`scripts/show-audio-${name}.py`);
+  execFileSync('python3', own ? [`scripts/show-audio-${name}.py`, wav] : ['scripts/show-audio.py', DEMO, name, wav], { stdio: 'inherit' });
   execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', wav, '-c:a', 'aac', '-b:a', '96k', to]);
   await rm(wav, { force: true });
-  return [await entry(to, `WangChengYeh/Avatar demo/make_audio.py @ ${COMMIT} ${name}(), synthesized, no recorded voice`)];
+  return [await entry(to, own ? `scripts/show-audio-${name}.py, synthesized, no recorded music or voice` : `WangChengYeh/Avatar demo/make_audio.py @ ${COMMIT} ${name}(), synthesized, no recorded voice`)];
 }
 
 if (!existsSync(SCENE) || !existsSync(REPO)) { console.error(`Needs ${SCENE} and ${REPO}: nothing written.`); process.exit(1); }
@@ -111,6 +113,9 @@ await writeFile(`${OUT}/CREDITS.md`, `# 表演的素材\n\n場景的掃描來自
 // Phone-size copies of every picture (scripts/pack-small.mjs).
 const { packSmall } = await import('./pack-small.mjs');
 summary.push(...await packSmall(OUT));
+// Every soundtrack as loud as the others on a phone speaker (issue 218, scripts/check-shows.mjs;
+// it repacks after).
+execFileSync('node', ['scripts/check-shows.mjs', '--fix'], { stdio: 'inherit' });
 // One file per venue / show for the website (scripts/pack-bundles.mjs).
 const { packBundles } = await import('./pack-bundles.mjs');
 summary.push(...await packBundles(OUT));
