@@ -4,7 +4,7 @@
 
 - 網頁版：<https://wangchengyeh.github.io/Yoga2/>（手機、電腦都可以，右上角有版號）
 - App：Android、Mac、Windows、iPhone（測試中，見下方「App」）
-- 目前版本：**v0.12.2**（[版本變更日誌](CHANGELOG.md)）
+- 目前版本：網頁右上角的版號，或 [Releases](https://github.com/WangChengYeh/Yoga2/releases)（[版本變更日誌](CHANGELOG.md)）
 
 ![Luna](docs/luna-preview.png)
 

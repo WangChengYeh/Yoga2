@@ -1,0 +1,62 @@
+# Yoga2：給 Claude 的工作規矩
+
+Yoga2 是一位 3D 瑜伽教練（Luna）：網頁版放在 GitHub Pages，另有 Android、Mac、Windows、iPhone 四個 App。所有 App 都把同一個網頁（`dist/`）包在裡面。先讀 [README](README.md)，再讀 [docs/README.md](docs/README.md) 的文件索引；各平台誰負責什麼見 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)。
+
+## 和人說話
+
+- 用繁體中文、白話回覆。先講結果，再講還沒做或還沒驗證的部分。
+- 需要人動手的事要馬上講，並寫清楚是哪一步、要按什麼。例如：簽名、輸入上傳金鑰密碼、解鎖手機、按「允許」。
+- 有沒有在手機上驗證要照實講。只在模擬器或 Mac 上試過，就說「還沒在手機上試」。
+
+## 改程式
+
+- 從 `origin/main` 開分支，經 PR 合併；不要直接推 `main`。
+- 原始碼在 `src/`，網頁直接載入，不必建置。`?v=X.Y.Z` 版號由 `scripts/prepare-release.mjs` 一次蓋上，不要手改。
+- 每次改動都要跑 `npm run check`，內容是語法檢查加單元測試。
+- 畫面看得到的改動，要在瀏覽器實際打開看過，截圖為證。
+- 每個測試跑什麼見 [docs/TESTING.md](docs/TESTING.md)。
+- 文件只寫現在的做法。不用了的內容移到 `docs/archive/`，或直接刪掉；行為改了，同一個 PR 就要改文件。
+- 圖像錯（缺圖、換錯圖）是程式 bug。為了手機縮小貼圖或模型可以。
+
+## Issue
+
+- 人說「解完 issue、merge、tag」（2026-12-12）的意思是：修好就合併，然後發版。在 issue 裡直接回覆修了什麼、哪一版有。
+- **一個除錯包就要能修。** issue 附的除錯包（完整除錯包、精簡日誌或「回報問題」）先用下面的指令看。它會先列出 `failures`：每一次失敗的原始錯誤、階段、當時狀況，重新開頁面也會留著，由 `src/failure-log.js` 記錄。
+
+  ```sh
+  node scripts/read-report.mjs <zip 或資料夾>
+  ```
+
+- 除錯包說不出原因時，缺的紀錄就算一個 bug：修問題的同時，把缺的紀錄補上（錯誤訊息、stack、階段、下載了多少 bytes、當時狀況）。細節見 [docs/DEBUGGING.md](docs/DEBUGGING.md)「失敗紀錄」。
+- 證據和結論寫進 [docs/logs/ISSUES.md](docs/logs/ISSUES.md)。
+
+## 隱私
+
+- 相機照片（`camera.png`）、個人照片、雲端硬碟連結都不放進 repo、issue 或 PR。公開的 issue 只附「精簡日誌（不含圖片）」。
+- `src/runtime-log.js` 只記短代碼；完整錯誤只記在 `failures`。兩邊都去掉網址的 query 和 token，也不記辨識到的話、問題和回答。
+
+## 發版
+
+- 人要發版時馬上發，不用等每個 App 都好；App 檔案好了再補傳到同一個 Release。
+- 步驟：
+  1. 換版號：`scripts/release.sh X.Y.Z --bump`，或手動改 `package.json`、`package-lock.json`，再跑 `node scripts/prepare-release.mjs`；根目錄 `index.html` 的 `?v=` 和版號按鈕要另外改。
+  2. 用 PR 合併。
+  3. `CHANGELOG.md` 要先有 `## vX.Y.Z（日期）` 一節，寫給人看的白話。
+  4. 在乾淨、已更新的 `main` 上執行：
+
+     ```sh
+     scripts/release.sh X.Y.Z --publish
+     ```
+
+     它會打 tag、建 Release、更新網頁，再依序建置並上傳 Mac、Windows 的 App。
+- Android 要用人的 Google Play 上傳金鑰簽名（`--keystore <檔案>`，會問密碼）；沒有金鑰就不上傳 Android 檔案，並告訴人。
+- 每個平台怎麼建置、測試，哪幾步要人動手，見 [docs/BUILD-TEST.md](docs/BUILD-TEST.md)。
+
+## AI
+
+- 只用 Gemma 4 E2B；跑不動就不用 AI，固定的語音指令照樣可以用。不用 Qwen。
+- 網頁：在 WebGPU 上用 LiteRT-LM.js，而且要支援 shader-f16。
+- App：用原生的 LiteRT-LM，依序試 NPU、再試 CPU。
+- 裝置內建的 AI（Apple Intelligence、Gemini Nano）直接用，不問人。要額外下載的（Gemma 4 約 2 GB）才問。
+- App 裡不放模型。人放進 App 的 `models` 資料夾的模型檔優先使用。
+- 換模型前先跑語音測試句比較，結果寫在 [docs/voice-ai-results.md](docs/voice-ai-results.md)。
