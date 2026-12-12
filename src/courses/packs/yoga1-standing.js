@@ -21,6 +21,13 @@ export default {
       "arms": 11.5,
       "forward": -0.05
     },
+    "arms-wide": {
+      "arms": 90
+    },
+    "reach-up": {
+      "arms": 166,
+      "forward": 0.3
+    },
     "fold-half": {
       "fold": 51.6
     },
@@ -69,7 +76,7 @@ export default {
       "id": "mountain",
       "name": "山式暖身",
       "english": "Mountain warm-up",
-      "description": "站穩，把脊椎往上延伸，肩膀放鬆。",
+      "description": "站穩，雙手平舉，把脊椎往上延伸，肩膀放鬆。",
       "tip": "重量平均放在雙腳，肩膀往下放鬆，膝蓋保持微微彈性，慢慢吸氣吐氣。",
       "from": "01_mountain_warmup.flow.json",
       "steps": [
@@ -83,23 +90,23 @@ export default {
         {
           "state": "MOVEMENT",
           "seconds": 4,
-          "pose": "tall",
-          "show": "吸氣，把脊椎慢慢往上延伸，肩膀放鬆。",
-          "say": "吸氣，脊椎往上延伸。"
+          "pose": "arms-wide",
+          "show": "吸氣，雙手從身體兩側平舉，把脊椎慢慢往上延伸，肩膀放鬆。",
+          "say": "吸氣，雙手平舉。"
         },
         {
           "state": "HOLD",
           "seconds": 8,
-          "pose": "tall",
-          "show": "保持站姿，感覺頭頂往上，腳掌穩定往下。",
+          "pose": "arms-wide",
+          "show": "保持平舉，感覺頭頂往上，腳掌穩定往下。",
           "say": "頭頂往上，腳掌往下。"
         },
         {
           "state": "TRANSITION",
           "seconds": 3,
           "pose": "stand",
-          "show": "維持呼吸，準備進入下一個動作。",
-          "say": "保持呼吸，準備下一個。"
+          "show": "吐氣，雙手慢慢放下，準備進入下一個動作。",
+          "say": "吐氣，雙手放下。"
         }
       ]
     },
@@ -107,8 +114,8 @@ export default {
       "id": "morning-sun",
       "name": "晨光山式",
       "english": "Morning sun",
-      "description": "早晨的山式，脊椎向上、胸口打開。",
-      "tip": "早晨的山式，脊椎向上、胸口打開。",
+      "description": "早晨的山式，雙手上舉過頭，脊椎向上、胸口打開。",
+      "tip": "雙手往上舉時肩膀放鬆往下，不要聳肩；脊椎向上、胸口打開。",
       "from": "11_morning_sun.flow.json",
       "steps": [
         {
@@ -121,23 +128,23 @@ export default {
         {
           "state": "MOVEMENT",
           "seconds": 4,
-          "pose": "tall",
-          "show": "吸氣，脊椎向上延伸，胸口打開，肩膀放鬆。",
-          "say": "吸氣，胸口打開。"
+          "pose": "reach-up",
+          "show": "吸氣，雙手從兩側往上舉過頭，脊椎向上延伸，胸口打開。",
+          "say": "吸氣，雙手上舉。"
         },
         {
           "state": "HOLD",
           "seconds": 12,
-          "pose": "tall",
-          "show": "保持山式，感受身體被晨光喚醒，呼吸穩定流動。",
+          "pose": "reach-up",
+          "show": "保持雙手上舉，感受身體被晨光喚醒，呼吸穩定流動。",
           "say": "保持山式，穩定呼吸。"
         },
         {
           "state": "MOVEMENT",
           "seconds": 4,
-          "pose": "tall",
-          "show": "再一次吐氣，把肩頸放鬆，脊椎持續向上拉長。",
-          "say": "吐氣，肩頸放鬆。"
+          "pose": "arms-wide",
+          "show": "吐氣，雙手從兩側慢慢放下，肩頸放鬆，脊椎持續向上拉長。",
+          "say": "吐氣，雙手放下。"
         },
         {
           "state": "TRANSITION",

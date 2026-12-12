@@ -80,3 +80,21 @@ test('course-packs/yoga1-standing.json (the file on GitHub) is the built-in pack
   const { readFileSync } = await import('node:fs');
   assert.deepEqual(JSON.parse(readFileSync(new URL('../course-packs/yoga1-standing.json', import.meta.url), 'utf8')), template());
 });
+
+// The person, 2026-12-12: 「就我们 default 的 JSON 档就出问题了啊」: in 晨光山式 the coach stood still, and
+// a fold seen from the front looked like standing. Every held pose of the built-in pack has to show.
+test('every held pose of the built-in pack can be seen: arms, twist or side bend from the front, or the coach turns', async () => {
+  const { coachTurn, SIDE_TURN } = await import('../src/course.js');
+  const pack = readPack(template()), standing = pack.lessons[0].motion(0), deg = Math.PI / 180;
+  const written = Object.fromEntries(template().lessons.map((l) => [`y1-${l.id}`, l.steps]));
+  for (const lesson of pack.lessons) for (const [start, end, name] of lesson.holds) {
+    if (written[lesson.id][Number(name.split('-').at(-1)) - 1].pose === 'stand') continue; // a hold on standing, at the end
+    const m = lesson.motion((start + end) / 2);
+    const arms = Math.max(Math.abs(m.left.arm - standing.left.arm), Math.abs(m.right.arm - standing.right.arm));
+    const front = arms > 30 * deg || Math.abs(m.twist || 0) > 20 * deg || Math.abs(m.lean || 0) > 10 * deg || (m.lunge?.wide && m.lunge.stride > 10 * deg);
+    assert.ok(front || coachTurn(m) > SIDE_TURN / 2, `${lesson.id} (${name}) looks like standing from the front`);
+  }
+  assert.equal(coachTurn(standing), 0);
+  assert.equal(coachTurn({ fold: 50 * deg }), SIDE_TURN);
+  assert.equal(coachTurn({ lunge: { front: 'left', stride: 30 * deg, wide: 1 } }), 0);
+});

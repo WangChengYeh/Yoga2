@@ -21,7 +21,7 @@ import { captureReport, setupReportPanel } from './report-panel.js?v=0.16.5';
 import { createSkeletonLayer, createAvatarCameraPointSource } from './skeleton.js?v=0.16.5';
 import { practiceLayout } from './practice-layout.js?v=0.16.5';
 import { setupFullscreen } from './fullscreen.js?v=0.16.5';
-import { COURSES, LESSONS, COURSE, ALL_LESSONS, COURSE_DURATION, courseFrame, lessonStart, createPlayback, reducePlayback, formatTime, useCourse } from './course.js?v=0.16.5';
+import { COURSES, LESSONS, COURSE, ALL_LESSONS, COURSE_DURATION, courseFrame, lessonStart, createPlayback, reducePlayback, formatTime, useCourse, motionAt, coachTurn } from './course.js?v=0.16.5';
 import { prepareStandingCoach } from './rig.js?v=0.16.5';
 import { setupPosePanel } from './pose-panel.js?v=0.16.5';
 import { setupVoicePanel } from './voice-panel.js?v=0.16.5';
@@ -45,7 +45,7 @@ const taskLog=new TaskPerformance({active:!document.hidden});
 let voicePanel,defaultMedia;
 let coachStage,coachEnvelope,autoFraming,autoInsets;
 let coachSkeleton,coachSkeletonSource;
-let lights, playMode, levels, coachRest, coachModel, lastPlay = 0;
+let lights, playMode, levels, coachRest, coachModel, lastPlay = 0, turn = 0;
 let renderer, gpuBytes, camera, scene, controls, pose, lastFrame = 0, lastRender = 0,sceneTask=null,scenePhase='scheduler',sceneErrorInfo=null;
 const performancePreference=performancePreferences();
 const adaptive=new DualWorkload({onChange:d=>{runtimeLog.record('workload',{phase:'factor-change',code:`cpu-${d.cpuFactor}-gpu-${d.gpuFactor}`});posePanel?.updatePolicy();applyRenderQuality();updatePerformanceStatus();}});
@@ -329,13 +329,17 @@ function animate(now) {
     lastPlay = 0;
     const frame = courseFrame(state.time);
   activityLog.course(frame);
+    // The coach turns to her side for folds, squats and front-back lunges (course.js coachTurn);
+    // set before posing, since the pose reads her stage's facing.
+    turn = coachTurn(motionAt(frame.lesson.id, frame.localTime));
+    if (coachStage && !playMode?.active()) coachStage.rotation.y = turn;
     pose(frame.localTime, frame.lesson.id);
   }
   levels?.update();
   controls.update();
   voicePanel?.update(now);
   const sceneStart=performance.now();
-  if(coachStage&&state.ready&&!playMode?.active()){coachStage.position.set(0,0,0);coachStage.rotation.y=0;}
+  if(coachStage&&state.ready&&!playMode?.active()){coachStage.position.set(0,0,0);coachStage.rotation.y=levels?.drivesCoach()?0:turn;}
   if(state.ready&&coachSkeletonSource&&$('coach-skeleton-toggle').checked){
     coachSkeleton ||= createSkeletonLayer({parent:coachStage,color:0xb25813,name:'Yoga2CoachSkeleton'});
     coachSkeleton.update(coachSkeletonSource());
