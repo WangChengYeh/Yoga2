@@ -102,3 +102,19 @@ test('yoga show: a caption never comes from a part of the class that was cut out
   const at = Y.CUTS.slice(0, 2).reduce((n, [a, b]) => n + b - a, 0) + .05;
   const f = player.frame(at, 9 / 19); assert.equal(f.caption, ''); assert.ok(f.banner);
 });
+
+test('workout show (issue 207): the gym\'s own equipment, keys in order, a caption every frame, props removed after', async () => {
+  const W = await import('../src/shows/workout.js'), show = W.default;
+  assert.equal((await import('../src/levels/gym-1.js')).default.show, 'workout');
+  for (let i = 1; i < W.KEYS.length; i++) assert.ok(W.KEYS[i].t > W.KEYS[i - 1].t, `key ${i} out of order`);
+  for (const K of W.KEYS) assert.ok(W.POSE[K.pose], `unknown pose ${K.pose}`);
+  assert.deepEqual(W.PARTS.map(p => p.caption).slice(0, 4), ['引體向上', '壺鈴擺盪', '跳箱 90 公分', '藥球砸地']);
+  const { root, stage } = skeleton(), world = new THREE.Group(); world.add(stage);
+  const rig = createShowRig({ model: root, stage, rest: captureRest(root) });
+  rig.begin(); const player = await show.build({ THREE, rig });
+  const added = world.children.length;
+  assert.ok(added > 1, 'the kettlebell and the ball are in the room');
+  for (let s = 0; s < show.seconds; s += .1) { const f = player.frame(s, 9 / 19); assert.ok(f.caption, `${s.toFixed(1)} s: no caption`); assert.ok(f.camera.pos.every(Number.isFinite)); }
+  player.dispose(); rig.end();
+  assert.equal(world.children.length, 1, 'props left in the room');
+});

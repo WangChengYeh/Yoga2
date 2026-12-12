@@ -1,0 +1,164 @@
+// 健身房's show: she uses the gym's own equipment (the person, issue 207: 「表演就是要有特色、這裡的特色
+// 不是瑜伽、可以看看場景裡有什麼設備，使用它，表演之後再瑜伽沒問題」). Pull-ups on the bar of the
+// rack by the back wall, kettlebell swings on the deck, jumps onto the wooden box by the left wall,
+// medicine-ball slams, and a flex to the camera; the yoga lesson follows on the mat. Where each
+// thing stands is venues/gym/build.js (the show's coordinates are the gym's: the mat is the origin).
+// Poses turn each bone about the room's axes in a T-pose, as the other shows (show-rig.js).
+const X = [1, 0, 0], Y = [0, 1, 0], Z = [0, 0, 1];
+// The bar: the front bar of the pull-up rack (build.js: group(0, back + .55), posts at z 0 and .95,
+// bar at y 2.72), between the posts at x .6 and 1.75. The box: two wooden boxes 0.9 m high at
+// (-4.75, -0.1), turned .35 rad.
+export const BAR = Object.freeze({ x: 1.175, y: 2.72, z: -5.2 + .55 + .95 });
+export const BOX = Object.freeze({ x: -4.75, z: -.1, turn: .35, top: .9 });
+const FRONT = [Math.sin(BOX.turn), Math.cos(BOX.turn)], FROM = [BOX.x + FRONT[0] * 1.05, BOX.z + FRONT[1] * 1.05];
+const BOX_YAW = Math.atan2(-FRONT[0], -FRONT[1]) * 180 / Math.PI;
+const SWING = [0, -.6], SLAM = [0, .3];
+
+const POSE = {
+  stand: { LeftArm: [[Z, -75]], RightArm: [[Z, 75]] },
+  reach: { LeftArm: [[Z, 65]], RightArm: [[Z, -65]], LeftUpLeg: [[X, -25]], RightUpLeg: [[X, -25]], LeftLeg: [[X, 45]], RightLeg: [[X, 45]], Spine: [[X, 8]] },
+  // Hanging from the bar, a wide grip, legs together and a little bent.
+  hang: { LeftArm: [[Z, 65]], RightArm: [[Z, -65]], LeftUpLeg: [[X, -12]], RightUpLeg: [[X, -12]], LeftLeg: [[X, 30]], RightLeg: [[X, 30]], LeftFoot: [[X, 25]], RightFoot: [[X, 25]] },
+  // Chin over the bar: elbows down and out, forearms up.
+  pull: { LeftArm: [[Z, -30]], RightArm: [[Z, 30]], LeftForeArm: [[Z, 115]], RightForeArm: [[Z, -115]], LeftUpLeg: [[X, -25]], RightUpLeg: [[X, -25]], LeftLeg: [[X, 55]], RightLeg: [[X, 55]], LeftFoot: [[X, 25]], RightFoot: [[X, 25]], Neck: [[X, -10]] },
+  // Kettlebell: the hinge (hips back, the bell between her thighs) and the top (arms level, standing tall).
+  hinge: { Spine: [[X, 35]], Spine1: [[X, 10]], Spine2: [[X, 5]], Neck: [[X, -30]], LeftUpLeg: [[X, -22]], RightUpLeg: [[X, -22]], LeftLeg: [[X, 28]], RightLeg: [[X, 28]],
+           LeftArm: [[Y, -100], [X, 60]], RightArm: [[Y, 100], [X, 60]] },
+  swing: { Spine: [[X, -4]], LeftArm: [[Y, -100]], RightArm: [[Y, 100]] },
+  // Box jumps: loaded, tucked in the air, arms up on the box.
+  crouch: { LeftUpLeg: [[X, -48]], RightUpLeg: [[X, -48]], LeftLeg: [[X, 82]], RightLeg: [[X, 82]], Spine: [[X, 16]], LeftArm: [[Z, -62], [X, 25]], RightArm: [[Z, 62], [X, 25]] },
+  tuck: { LeftUpLeg: [[X, -85]], RightUpLeg: [[X, -85]], LeftLeg: [[X, 100]], RightLeg: [[X, 100]], Spine: [[X, 10]], LeftArm: [[Y, -85], [X, -30]], RightArm: [[Y, 85], [X, -30]] },
+  victory: { LeftArm: [[Z, 60]], RightArm: [[Z, -60]], Neck: [[X, -8]] },
+  // Medicine ball: overhead (the ball between her hands), and the slam to the floor in front of her feet.
+  over: { Spine: [[X, -6]], LeftArm: [[Y, -90], [X, -80]], RightArm: [[Y, 90], [X, -80]] },
+  slam: { LeftUpLeg: [[X, -60]], RightUpLeg: [[X, -60]], LeftLeg: [[X, 80]], RightLeg: [[X, 80]], Spine: [[X, 35]], Spine1: [[X, 15]], Neck: [[X, -25]], LeftArm: [[Y, -90], [X, 20]], RightArm: [[Y, 90], [X, 20]] },
+  flex: { LeftArm: [[Z, 8]], RightArm: [[Z, -8]], LeftForeArm: [[Z, 105]], RightForeArm: [[Z, -105]], Spine: [[X, -3]] },
+};
+// Raising the arm over 45° is shared with the collarbone, as in the yoga show (「手臂舉直，肩膀有凹洞」).
+for (const p of Object.values(POSE)) for (const [side, up] of [['Left', 1], ['Right', -1]]) {
+  const t = p[side + 'Arm'];
+  if (!t || t.length !== 1 || t[0][0] !== Z || p[side + 'Shoulder']) continue;
+  const a = up * t[0][1], share = Math.min(30, Math.max(0, (a - 45) * 0.75));
+  if (share > 0) { p[side + 'Shoulder'] = [[Z, up * share]]; p[side + 'Arm'] = [[Z, up * (a - share)]]; }
+}
+
+// [seconds, pose, where: 'bar' hangs from the bar, a number stands on a floor that high; x, z, yaw; fly: in the air].
+const k = (t, pose, on, [x, z], yaw = 0, fly = false) => Object.freeze({ t, pose, on, x, z, yaw, fly });
+const UNDER = [BAR.x, BAR.z];
+const KEYS = Object.freeze([
+  k(0, 'stand', 0, UNDER), k(.7, 'reach', 0, UNDER), k(1.05, 'hang', 'bar', UNDER), k(1.6, 'hang', 'bar', UNDER),
+  k(2.4, 'pull', 'bar', UNDER), k(3.2, 'hang', 'bar', UNDER), k(4, 'pull', 'bar', UNDER), k(4.8, 'hang', 'bar', UNDER), k(5.6, 'pull', 'bar', UNDER), k(6.3, 'pull', 'bar', UNDER), k(7, 'hang', 'bar', UNDER),
+  k(7.35, 'reach', 0, UNDER), k(8.2, 'stand', 0, UNDER),
+  k(8.5, 'hinge', 0, SWING), k(9.3, 'swing', 0, SWING), k(10.05, 'hinge', 0, SWING), k(10.8, 'swing', 0, SWING), k(11.55, 'hinge', 0, SWING), k(12.3, 'swing', 0, SWING),
+  k(13.05, 'hinge', 0, SWING), k(13.8, 'swing', 0, SWING), k(14.55, 'hinge', 0, SWING), k(15.2, 'swing', 0, SWING),
+  k(15.5, 'stand', 0, FROM, BOX_YAW), k(16.1, 'crouch', 0, FROM, BOX_YAW), k(16.45, 'tuck', 0, [(FROM[0] + BOX.x) / 2, (FROM[1] + BOX.z) / 2], BOX_YAW, true), k(16.8, 'crouch', BOX.top, [BOX.x, BOX.z], BOX_YAW, true),
+  k(17.5, 'victory', BOX.top, [BOX.x, BOX.z], BOX_YAW), k(18.2, 'stand', BOX.top, [BOX.x, BOX.z], BOX_YAW), k(18.55, 'crouch', BOX.top, [BOX.x, BOX.z], BOX_YAW),
+  k(19, 'crouch', 0, FROM, BOX_YAW, true), k(19.6, 'stand', 0, FROM, BOX_YAW), k(20.1, 'crouch', 0, FROM, BOX_YAW),
+  k(20.45, 'tuck', 0, [(FROM[0] + BOX.x) / 2, (FROM[1] + BOX.z) / 2], BOX_YAW, true), k(20.8, 'crouch', BOX.top, [BOX.x, BOX.z], BOX_YAW, true), k(21.5, 'victory', BOX.top, [BOX.x, BOX.z], BOX_YAW), k(22.3, 'victory', BOX.top, [BOX.x, BOX.z], BOX_YAW),
+  k(22.5, 'over', 0, SLAM), k(23.1, 'over', 0, SLAM), k(23.4, 'slam', 0, SLAM), k(23.8, 'slam', 0, SLAM), k(24.5, 'over', 0, SLAM), k(24.8, 'over', 0, SLAM), k(25.1, 'slam', 0, SLAM), k(25.5, 'slam', 0, SLAM),
+  k(26.2, 'over', 0, SLAM), k(26.5, 'over', 0, SLAM), k(26.8, 'slam', 0, SLAM), k(27.3, 'slam', 0, SLAM), k(27.75, 'stand', 0, SLAM), k(28.4, 'flex', 0, SLAM), k(30, 'flex', 0, SLAM),
+]);
+export const SECONDS = 30;
+// The parts, each with its own camera (a cut between them), caption and the line said at its start.
+export const PARTS = Object.freeze([
+  { from: 0, caption: '引體向上', say: '引體向上，三下', cam: { pos: [BAR.x + 1.3, 1.85, BAR.z + 3.5], look: [BAR.x, 1.85, BAR.z] } },
+  { from: 8.5, caption: '壺鈴擺盪', say: '壺鈴擺盪，用臀部發力', cam: { pos: [2.5, 1.25, 1.6], look: [0, .9, SWING[1]] } },
+  { from: 15.5, caption: '跳箱 90 公分', say: '跳箱，九十公分', cam: { pos: [(FROM[0] + BOX.x) / 2 + FRONT[1] * 4.6, 1.8, (FROM[1] + BOX.z) / 2 - FRONT[0] * 4.6], look: [(FROM[0] + BOX.x) / 2, 1.2, (FROM[1] + BOX.z) / 2], follow: true } },
+  { from: 22.5, caption: '藥球砸地', say: '藥球，用力砸下去', cam: { pos: [1, 1.3, SLAM[1] + 3.6], look: [0, .95, SLAM[1]] } },
+  { from: 27.75, caption: '練完了，接下來做瑜伽', say: '練完了，接下來做瑜伽放鬆', cam: { pos: [.4, 1.35, SLAM[1] + 3], look: [0, 1.1, SLAM[1]] } },
+]);
+export const partAt = t => PARTS.reduce((p, q) => (t >= q.from ? q : p), PARTS[0]);
+export { POSE, KEYS };
+
+const ease = u => u * u * u * (u * (u * 6 - 15) + 10);
+const clamp = u => Math.min(1, Math.max(0, u));
+
+export default {
+  id: 'workout', venue: 'gym', name: '健身房器材', seconds: SECONDS,
+  says: Object.freeze(PARTS.map(p => [p.from + .2, p.say])),
+  async build({ THREE, rig }) {
+    const PQ = rig.compile(POSE), world = rig.stage.parent;
+    const v = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), hips = new THREE.Vector3();
+    const hand = (side, out) => rig.where(rig.BONES[`${side}HandMiddle1`] ? `${side}HandMiddle1` : `${side}Hand`, out);
+    const grip = out => hand('Left', out).add(hand('Right', v)).multiplyScalar(.5);
+    // The things she uses that she carries: a kettlebell and a medicine ball (the gym's own stand on
+    // their racks by the wall).
+    const iron = new THREE.MeshStandardMaterial({ color: 0x2a2d31, roughness: .55, metalness: .5 });
+    const bell = new THREE.Group();
+    bell.add(new THREE.Mesh(new THREE.SphereGeometry(.11, 24, 16), iron));
+    const handle = new THREE.Mesh(new THREE.TorusGeometry(.065, .014, 10, 24, Math.PI), iron); handle.position.y = .09; bell.add(handle);
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(.16, 28, 20), new THREE.MeshStandardMaterial({ color: 0xc8352e, roughness: .8 }));
+    const seam = new THREE.Mesh(new THREE.TorusGeometry(.161, .006, 8, 40), new THREE.MeshStandardMaterial({ color: 0x222222 })); ball.add(seam);
+    for (const o of [bell, ball]) { o.traverse(m => { m.castShadow = true; }); o.visible = false; world?.add(o); }
+    const ballRest = new THREE.Vector3();
+
+    // The height for one key's pose standing on its floor (take-offs and landings of the jumps).
+    const at = K => rig.stand(PQ, K.pose, K.pose, 0, K.x, K.z, K.yaw) + (K.on === 'bar' ? 0 : K.on);
+    const FLIGHTS = [];
+    for (let i = 1; i < KEYS.length; i++) {
+      if (!KEYS[i].fly) continue;
+      let j = i; while (j + 1 < KEYS.length && KEYS[j + 1].fly) j++;
+      FLIGHTS.push([KEYS[i - 1].t, KEYS[j].t, at(KEYS[i - 1]), at(KEYS[j])]); i = j;
+    }
+    // On the bar: how far she must go up (and forward) for her hands to hold it.
+    const toBar = () => { grip(a); return [BAR.y - a.y + .01, BAR.z - a.z]; };
+
+    function applyAt(t) {
+      let i = 0; while (i < KEYS.length - 2 && t >= KEYS[i + 1].t) i++;
+      const A = KEYS[i], B = KEYS[i + 1], lin = clamp((t - A.t) / Math.max(1e-6, B.t - A.t)), u = ease(lin);
+      // A cut to the next station: no gliding across the room.
+      const jump = Math.hypot(B.x - A.x, B.z - A.z) > 2;
+      const w = jump ? (lin >= 1 ? 1 : 0) : B.fly ? lin : u, mix = key => A[key] + (B[key] - A[key]) * w;
+      let y = rig.stand(PQ, A.pose, jump ? A.pose : B.pose, jump ? 0 : u, mix('x'), mix('z'), mix('yaw'));
+      const floor = typeof A.on === 'number' && typeof B.on === 'number' ? A.on + (B.on - A.on) * w : typeof A.on === 'number' ? A.on : B.on === 'bar' ? 0 : B.on;
+      const f = FLIGHTS.find(F => t >= F[0] && t < F[1]);
+      if (f) { const T = f[1] - f[0], s = (t - f[0]) / T; y = Math.max(y + floor, f[2] + (f[3] - f[2]) * s + 4.905 * T * T * s * (1 - s)); }
+      else y += floor;
+      const hangA = A.on === 'bar', hangB = B.on === 'bar';
+      if (hangA || hangB) {
+        const [up, ahead] = toBar(), h = hangA && hangB ? 1 : hangB ? u : 1 - u;
+        y = y + (up - y) * h; rig.stage.position.z += ahead * h;
+      }
+      rig.lift(y);
+      return A;
+    }
+
+    return {
+      frame(s, aspect) {
+        const t = Math.min(s, SECONDS - 1e-3), key = applyAt(t), part = partAt(t);
+        rig.where('Hips', hips);
+        // The kettlebell hangs from her hands along her forearms; the ball sits between her hands,
+        // on the floor once it is slammed down and after the last slam.
+        bell.visible = t >= 8.5 && t < 15.5;
+        if (bell.visible) {
+          grip(a); rig.where('LeftForeArm', b).add(rig.where('RightForeArm', v)).multiplyScalar(.5);
+          const down = a.clone().sub(b).normalize();
+          bell.position.copy(a).addScaledVector(down, .13); bell.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), down);
+        }
+        ball.visible = t >= 22.5;
+        if (ball.visible) {
+          // Slammed: it leaves her hands and reaches the floor before they do; picked up again from there.
+          if (key.t < 27.3) {
+            grip(a); a.y -= .02;
+            const next = KEYS[KEYS.indexOf(key) + 1], u = clamp((t - key.t) / Math.max(1e-6, next.t - key.t));
+            const floor = new THREE.Vector3(a.x, .16, a.z + .12);
+            if (key.pose === 'slam' && next.pose === 'slam') a.copy(floor);
+            else if (next.pose === 'slam') a.lerp(floor, u * u);
+            else if (key.pose === 'slam') a.copy(floor.lerp(a, ease(u)));
+            if (a.y < .16) a.y = .16; ballRest.copy(a);
+          }
+          ball.position.copy(ballRest); ball.rotation.x = t * 3;
+        }
+        // Each station its own shot, drifting a little; upright phones a wider lens.
+        // The box jump's shot rises with her onto the box.
+        const c = part.cam, d = Math.sin(t * .4) * .15, look = c.follow ? [(c.look[0] + hips.x) / 2, Math.max(c.look[1], hips.y + .2), (c.look[2] + hips.z) / 2] : c.look;
+        let fov = 40; if (aspect < 1) fov = Math.min(60, fov * 1.35);
+        return {
+          camera: { pos: [c.pos[0] + d, c.pos[1] + (look[1] - c.look[1]), c.pos[2]], look, fov },
+          caption: part.caption, banner: t < 2.5 ? '健身房 · 器材挑戰' : '', venue: { t },
+        };
+      },
+      dispose() { for (const o of [bell, ball]) { world?.remove(o); o.traverse(m => { m.geometry?.dispose(); m.material?.dispose(); }); } },
+    };
+  },
+};

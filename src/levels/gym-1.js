@@ -2,5 +2,5 @@
 export default Object.freeze({
   id: 'gym-1', name: '健身房',
   venue: 'gym',
-  show: 'yoga',
+  show: 'workout',
 });
