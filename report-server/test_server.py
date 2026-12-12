@@ -1,5 +1,5 @@
 """python3 -m unittest report-server/test_server.py (npm run test:report-server)"""
-import io, json, os, sys, threading, unittest, urllib.request, zipfile
+import base64, io, json, os, sys, threading, unittest, urllib.request, zipfile
 from http.server import ThreadingHTTPServer
 sys.path.insert(0, os.path.dirname(__file__))
 import server  # noqa: E402
@@ -88,3 +88,21 @@ class ServerTest(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class TunnelTest(unittest.TestCase):
+    def test_publish_writes_one_file_on_its_own_branch(self):
+        import tunnel
+        calls = []
+
+        class Fake:
+            def call(self, path, method='GET', body=None):
+                calls.append((path, method, body))
+                if path.startswith('git/refs/heads/'):
+                    raise tunnel.ReportError(502, 'no branch yet')
+                return {'sha': f'sha{len(calls)}'}
+        tunnel.publish(Fake(), 'https://abc-def.trycloudflare.com', now='2026-12-13T00:00:00Z')
+        blob = next(b for p, m, b in calls if p == 'git/blobs')
+        self.assertEqual(json.loads(base64.b64decode(blob['content'])), {'url': 'https://abc-def.trycloudflare.com', 'at': '2026-12-13T00:00:00Z'})
+        self.assertEqual(next(b for p, m, b in calls if p == 'git/commits')['parents'], [])
+        self.assertEqual(calls[-1], ('git/refs', 'POST', {'ref': 'refs/heads/report-url', 'sha': 'sha3'}))
