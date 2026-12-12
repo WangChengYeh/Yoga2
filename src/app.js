@@ -281,6 +281,12 @@ async function init() {
     if (!model) {
       model = await loadCoachModel(document.documentElement.dataset.modelUrl || './models/luna-v2.glb', { signal: controller.signal, onDownloaded: () => { $('loading-detail').textContent = '角色已下載，正在準備材質與骨架。'; scenePhase = 'model-decode'; } });
     } else prepareCoachMeshes(model);
+    // iOS 27 compiles her shader about ten times slower than iOS 17 (16-19 s on the simulator).
+    // Compiled in one blocking call, Safari gives up and drops the 3D ("3D 畫面已暫停"); the
+    // iPhone sat on 「正在準備你的練習空間」. Compile it in the background first
+    // (KHR_parallel_shader_compile), with the stage's lights, and only then add her.
+    scenePhase='shader-compile';
+    if (renderer.compileAsync) await renderer.compileAsync(model, camera, scene).catch(error => runtimeLog.record('shader-compile-async', { message: String(error?.message || error).slice(0, 120) }));
     coachStage.add(model);
     coachRest = captureRest(model); coachModel = model; // the show rig calibrates from the loaded pose (show-rig.js)
     pose = prepareStandingCoach(model);coachEnvelope=createAvatarEnvelope(model);memoryLog.mark('model-load-after',{module:'webgl'});

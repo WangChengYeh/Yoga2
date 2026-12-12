@@ -2,6 +2,10 @@
 
 
 
+## Unreleased
+
+- iPhone（iOS 27）卡在「正在準備你的練習空間」：iOS 27 編譯 3D 著色器比 iOS 17 慢約十倍，Luna 的材質在模擬器上要 16–19 秒；一次擋住整頁去編，Safari 就放棄 3D（「3D 畫面已暫停」）。改成先在背景編譯（KHR_parallel_shader_compile），編好才把 Luna 放上舞台；進關卡建築前的預熱也一樣不再擋住畫面。
+
 ## v0.16.9（2026-12-12）
 
 - Mac 不用 iPhone 當相機：Mac 把旁邊的 iPhone（接續互通相機）交給網頁時，改用 Mac 自己的相機（你說：「Mac 的相機選項不應該有我的iPhone」）。沒有別的相機時才用 iPhone。
