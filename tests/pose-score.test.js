@@ -43,12 +43,17 @@ test('half body with both arms in view (phone held close) still gets a match num
  const tilt=(pts,a)=>pts.map(p=>({...p,x:.5+(p.x-.5)*Math.cos(a)-(p.y-.5)*Math.sin(a)/.75,y:.5+(p.x-.5)*Math.sin(a)*.75+(p.y-.5)*Math.cos(a)}));
  assert.ok(Math.abs(poseScores(tilt(half(8,{}),.15),courseFrame(8),.75).match-poseScores(half(8,{}),courseFrame(8),.75).match)<=1);
 });
-test('the shown numbers change only after holding for three samples',()=>{
- const d=new ScoreDisplay(3);
+test('issue 220: a jump shows at once; a one-step wobble waits two samples; moving never freezes the number',()=>{
+ const d=new ScoreDisplay();
  assert.deepEqual(d.update({inFrame:9,match:5}),{inFrame:9,match:5});
- assert.equal(d.update({inFrame:9,match:2}).match,5);
- assert.equal(d.update({inFrame:9,match:2}).match,5);
- assert.equal(d.update({inFrame:9,match:2}).match,2);
+ assert.equal(d.update({inFrame:9,match:2}).match,2,'a jump of 3 shows at once');
+ assert.equal(d.update({inFrame:9,match:3}).match,2,'one step: wait');
+ assert.equal(d.update({inFrame:9,match:3}).match,3,'one step, twice: shown');
+ assert.equal(d.update({inFrame:9,match:4}).match,3);
+ assert.equal(d.update({inFrame:9,match:3}).match,3,'a wobble back resets nothing shown');
+ // Moving steadily up: every sample is different; the number follows within two samples.
+ const e=new ScoreDisplay();e.update({inFrame:9,match:1});const seen=[3,4,5,6,7,8].map(m=>e.update({inFrame:9,match:m}).match);
+ assert.ok(seen.every((v,i)=>[3,4,5,6,7,8][i]-v<=1),String(seen));
 });
 test('the AI gets the two numbers with what they mean',()=>{
  const data=poseSample(8);data.context={frame:courseFrame(8)};
