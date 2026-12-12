@@ -1,6 +1,6 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 
-test('issue 227: a tap wakes the cheer music; it plays as media on iPhone', async () => {
+test('issue 227: a tap wakes the cheer music; the page audio session is left alone (the microphone)', async () => {
   const { createCheerMusic } = await import('../src/cheer-music.js');
   let resumed = 0;
   class Ctx { constructor() { this.state = 'suspended'; this.sampleRate = 8000; this.destination = {}; this.currentTime = 0; }
@@ -12,6 +12,6 @@ test('issue 227: a tap wakes the cheer music; it plays as media on iPhone', asyn
   try {
     const m = createCheerMusic({ AudioContextImpl: Ctx });
     assert.equal(m.state, 'none');
-    assert.equal(m.prime(), true); assert.equal(resumed, 1); assert.equal(session.type, 'playback');
+    assert.equal(m.prime(), true); assert.equal(resumed, 1); assert.equal(session.type, 'auto');
   } finally { Object.defineProperty(globalThis, 'navigator', { value: nav, configurable: true }); }
 });

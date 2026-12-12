@@ -15,14 +15,18 @@ export function setupDefaultMedia({document,camera,voice,onError=()=>{},wishStor
   button.textContent='啟用相機與語音';
  }
  function prime(event){if(event?.target?.closest?.('#media-start, #coach-hello, #audio-retry, #voice-toggle, #voice-stop, #voice-output, #guidance-toggle, #stage-play, #play, #restart, [data-voice-text], #voice-form'))return;if(disposed||document.hidden)return;try{if(event)voice.prepareAudio?.();else voice.primeAudio?.();}catch(error){onError(error);}}
- let holdMic=false,cameraTried=0;
+ let holdMic=false,cameraTried=0,micTried=0,tappedAt=-Infinity;
+ // A refusal counts only right after the person's own tap (TAP_MS): iPhone refuses a start outside a
+ // tap with the same NotAllowedError / not-allowed as a real refusal; that must not turn the wish off.
+ const TAP_MS=20000,afterTap=()=>Date.now()-tappedAt<TAP_MS;
  const state=()=>{const c=camera.mediaStatus,v=voice.mediaStatus;return {
   camera:{open:Boolean(c.open),
    // Failed for another reason (busy elsewhere, NotReadableError): tried again, but not more than every 15 s.
-   busy:['requesting','loading'].includes(c.phase)||(c.phase==='error'&&Date.now()-cameraTried<15000),
-   denied:['NotAllowedError','SecurityError','PermissionDeniedError'].includes(c.error),
+   busy:['requesting','loading'].includes(c.phase)||(c.phase==='error'&&Date.now()-cameraTried<15000)||(c.phase==='error'&&!afterTap()&&['NotAllowedError','SecurityError','PermissionDeniedError'].includes(c.error)),
+   denied:afterTap()&&cameraTried>=tappedAt&&['NotAllowedError','SecurityError','PermissionDeniedError'].includes(c.error),
    unsupported:Boolean(c.unsupported)||['NotFoundError','OverconstrainedError'].includes(c.error)},
-  mic:{open:Boolean(v.active),busy:v.phase==='starting',denied:Boolean(v.denied),unsupported:v.phase==='unsupported'}};};
+  // Refused outside a tap: tried again on the next tap (prime below), not every few seconds.
+  mic:{open:Boolean(v.active),busy:v.phase==='starting'||(Boolean(v.denied)&&!afterTap())||(Date.now()-micTried<15000&&v.phase==='error'),denied:afterTap()&&micTried>=tappedAt&&Boolean(v.denied),unsupported:v.phase==='unsupported'}};};
  // Does what the wish asks now. Both starts run in the caller's stack (a tap's, when there is
  // one) for browsers that need it; the camera's models are not awaited before the microphone.
  function check(){
@@ -32,7 +36,7 @@ export function setupDefaultMedia({document,camera,voice,onError=()=>{},wishStor
     if(action==='wish-off')wishStore.set(false);
     else if(action==='camera-start'){cameraTried=Date.now();Promise.resolve(camera.start()).catch(onError);}
     else if(action==='camera-stop')camera.stop?.();
-    else if(action==='mic-start')voice.enableListening();
+    else if(action==='mic-start'){micTried=Date.now();voice.enableListening();}
     else if(action==='mic-stop')voice.disableListening?.();
    }catch(error){onError(error);}
   }
@@ -41,7 +45,7 @@ export function setupDefaultMedia({document,camera,voice,onError=()=>{},wishStor
  function start(event){
   if(disposed||document.hidden)return;
   const first=!attempted;attempted=true;
-  if(event){wishStore.set(true);cameraTried=0;} // the person's tap tries again at once
+  if(event){wishStore.set(true);cameraTried=0;micTried=0;tappedAt=Date.now();} // the person's tap tries again at once
   check();
   if(event)prime();
   if(first){
@@ -51,10 +55,19 @@ export function setupDefaultMedia({document,camera,voice,onError=()=>{},wishStor
  }
  // The person's own camera or microphone button: what it turns to is the wish for both (taken
  // before the button's own handler runs; the other one follows right after).
- const toggled=(id,isOn)=>document.getElementById(id)?.addEventListener('click',()=>{if(disposed)return;wishStore.set(!isOn());queueMicrotask(check);},{capture:true});
+ const toggled=(id,isOn)=>document.getElementById(id)?.addEventListener('click',()=>{if(disposed)return;const on=!isOn();wishStore.set(on);if(on){tappedAt=Date.now();cameraTried=micTried=tappedAt;}queueMicrotask(check);},{capture:true}); // their own handler starts it, inside this tap
  toggled('camera-toggle',()=>{const c=camera.mediaStatus;return Boolean(c.open)||['requesting','loading','active'].includes(c.phase);});
  toggled('voice-toggle',()=>Boolean(voice.mediaStatus.wanted??voice.mediaStatus.active));
- document.addEventListener('click',prime,{capture:true});
+ document.addEventListener('click',event=>{prime(event);retryInTap(event);},{capture:true});
+ // Any tap: what the wish wants but is closed is started inside the tap, where iPhone allows it (a
+ // start outside a tap was refused, or the system closed it). A refusal here is the person's own.
+ let lastTapTry=0;
+ function retryInTap(event){
+  if(disposed||document.hidden||!wishStore.value||Date.now()-lastTapTry<3000)return;
+  if(event?.target?.closest?.('#camera-toggle, #voice-toggle, #media-start'))return; // their own handlers
+  const st=state();if((st.camera.open||st.camera.unsupported)&&(st.mic.open||st.mic.unsupported||holdMic))return;
+  lastTapTry=Date.now();tappedAt=lastTapTry;cameraTried=0;micTried=0;check();
+ }
  button.addEventListener('click',start);
  hello.addEventListener('click',start);
  audioRetry.addEventListener('click',()=>{if(!disposed&&!document.hidden)voice.primeAudio?.();refresh();});

@@ -83,3 +83,19 @@ test('issue 219: the person turning the camera off turns both off and keeps them
  cam={phase:'error',open:false,error:'NotAllowedError'};c.check();assert.equal(c.wish,false,'refused: the wish becomes off');
  c.dispose();
 });
+test('issue 219 on iPhone: a refusal outside a tap keeps the wish on; the next tap tries again',()=>{
+ const data=new Map(),storage={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)};
+ const nodes=new Map(),events={},calls=[];let cam={phase:'idle',open:false},mic={phase:'off',active:false,wanted:false};
+ const node=id=>{if(!nodes.has(id))nodes.set(id,{hidden:false,listeners:{},addEventListener(type,fn){this.listeners[type]=fn;}});return nodes.get(id);};
+ const document={hidden:false,getElementById:node,addEventListener:(type,fn)=>events[type]=fn};
+ const camera={get mediaStatus(){return cam;},start(){calls.push('camera');cam={phase:'error',open:false,error:'NotAllowedError'};return Promise.resolve();},stop(){cam={phase:'idle',open:false};}};
+ const voice={get mediaStatus(){return mic;},enableListening(){calls.push('voice');mic={phase:'error',active:false,wanted:false,denied:true};},disableListening(){calls.push('voice-stop');}};
+ const c=setupDefaultMedia({document,camera,voice,wishStore:mediaWishStore(()=>storage),setInterval:()=>null});
+ assert.deepEqual(calls,['camera','voice'],'the page load tries once');
+ events.visibilitychange();c.check();assert.equal(c.wish,true,'refused outside a tap: the wish stays');
+ assert.deepEqual(calls,['camera','voice'],'and it waits for a tap instead of trying every few seconds');
+ events.click({target:{closest:()=>null}});
+ assert.deepEqual(calls,['camera','voice','camera','voice'],'a tap anywhere tries again inside the tap');
+ c.check();assert.equal(c.wish,false,'refused inside a tap: that is the person\'s answer');
+ c.dispose();
+});
