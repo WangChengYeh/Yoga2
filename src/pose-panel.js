@@ -1,13 +1,13 @@
-import { setupCameraPreviewLayout } from './camera-preview-layout.js?v=0.16.9';
-import { HintManager } from './hint-manager.js?v=0.16.9';
-import { PoseEvaluationEngine } from './pose-evaluation.js?v=0.16.9';
-import { createPoseDebugOverlay } from './pose-debug.js?v=0.16.9';
-import { CAMERA_FPS, cameraPreferences } from './camera-settings.js?v=0.16.9';
-import { humanObservation, humanContext } from './coach-context.js?v=0.16.9';
-import { CameraSession } from './camera-session.js?v=0.16.9';
-import { createPoseEngine } from './pose-engine.js?v=0.16.9';
-import { feedbackKey, isFreshResult } from './pose-rules.js?v=0.16.9';
-import { poseScores, ScoreDisplay } from './pose-score.js?v=0.16.9';
+import { setupCameraPreviewLayout } from './camera-preview-layout.js?v=0.16.10';
+import { HintManager } from './hint-manager.js?v=0.16.10';
+import { PoseEvaluationEngine } from './pose-evaluation.js?v=0.16.10';
+import { createPoseDebugOverlay } from './pose-debug.js?v=0.16.10';
+import { CAMERA_FPS, cameraPreferences } from './camera-settings.js?v=0.16.10';
+import { humanObservation, humanContext } from './coach-context.js?v=0.16.10';
+import { CameraSession } from './camera-session.js?v=0.16.10';
+import { createPoseEngine } from './pose-engine.js?v=0.16.10';
+import { feedbackKey, isFreshResult } from './pose-rules.js?v=0.16.10';
+import { poseScores, ScoreDisplay } from './pose-score.js?v=0.16.10';
 
 export function setupPosePanel({ scheduler=null,onHintChange=()=>{},createSession=options=>new CameraSession(options),onEvaluationTiming=()=>{},now=()=>performance.now(),setTimer=(fn,ms)=>setTimeout(fn,ms),clearTimer=id=>clearTimeout(id),getCaps=()=>({camera:60,analysis:15,maxSide:512}),onTiming=()=>{},onSourceFrame=()=>{},getFrame, isPlaying, isPowerSaving, onMediaState=()=>{},onRuntime=()=>{},onObservation=()=>{} }) {
   const $ = (id) => document.getElementById(id);

@@ -1,5 +1,5 @@
-import { lesson, ease, BASE, DOWN, symmetric } from '../kit.js?v=0.16.9';
-import { sourced } from '../references.js?v=0.16.9';
+import { lesson, ease, BASE, DOWN, symmetric } from '../kit.js?v=0.16.10';
+import { sourced } from '../references.js?v=0.16.10';
 
 // 訓練重點 PDF 直立組「向前馬步」: 前膝不超過腳尖太多、後膝朝地、軀幹直立. Right foot forward, then
 // left; each side held 20 s (the PDF's 每側 15–30 秒).
