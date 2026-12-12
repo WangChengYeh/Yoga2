@@ -10,20 +10,42 @@ const COLOR = Object.freeze({ done: { sign: 0x3f8f5a }, open: { sign: 0xd8a23a }
 function label(lines, color) {
   const canvas = globalThis.document?.createElement('canvas');
   if (!canvas?.getContext) return null;
-  canvas.width = 256; canvas.height = 128;
+  // Twice the pixels it had and the name bold and as big as fits (issue 208: 「門口的名字不清楚」).
+  canvas.width = 512; canvas.height = 256;
   const g = canvas.getContext('2d');
-  g.fillStyle = '#f6f1e4'; g.fillRect(0, 0, 256, 128);
-  g.fillStyle = `#${color.toString(16).padStart(6, '0')}`; g.fillRect(0, 0, 256, 14);
-  g.fillStyle = '#23302a'; g.textAlign = 'center';
-  g.font = 'bold 52px sans-serif'; g.fillText(lines[0], 128, 70);
-  g.font = '30px sans-serif'; g.fillText(lines[1] || '', 128, 112);
+  g.fillStyle = '#f6f1e4'; g.fillRect(0, 0, 512, 256);
+  g.fillStyle = `#${color.toString(16).padStart(6, '0')}`; g.fillRect(0, 0, 512, 26);
+  g.fillStyle = '#23302a'; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+  g.font = 'bold 96px sans-serif'; g.fillText(lines[0], 256, 132);
+  const name = lines[1] || '';
+  let size = 72; g.font = `bold ${size}px sans-serif`;
+  while (size > 40 && g.measureText(name).width > 480) { size -= 4; g.font = `bold ${size}px sans-serif`; }
+  g.fillText(name, 256, 224);
   const texture = new THREE.CanvasTexture(canvas); texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
   return texture;
 }
 
 // Inside each venue, as seen through its open door: back wall, floor, one thing on the floor.
 const ROOM = Object.freeze({ hall: ['#f3e3c3', '#c89a64', '#3f8f7a'], house: ['#f1dcbc', '#a87850', '#7a8fb0'], shore: ['#bfe3f0', '#e9d7a6', '#e85d5d'], arena: ['#d4ecf6', '#5fa35a', '#ffffff'], gym: ['#d8dde4', '#4a4f58', '#2a6fd0'], street: ['#f0b070', '#6a5a50', '#d63a2f'], ring: ['#d9c8ef', '#3a2f4a', '#f2c14e'] });
 const shade = (hex, k) => { const n = parseInt(hex.slice(1), 16), c = v => Math.round(v * k); return `rgb(${c(n >> 16)},${c((n >> 8) & 255)},${c(n & 255)})`; };
+
+// The door sign's place: its foot just over the lintel, its face in front of every part of the
+// house it would stand behind.
+const SIGN_SCALE = .7, SIGN_W = 2.4 * SIGN_SCALE, SIGN_H = 1.2 * SIGN_SCALE;
+export function signSpot(look) {
+  const x = look.doorX || 0, y = (look.doorH || 2.1) + .24 + SIGN_H / 2;
+  let z = look.doorZ + .12;
+  const box = new THREE.Box3();
+  look.group.updateMatrixWorld(true);
+  look.group.traverse(o => {
+    if (!o.isMesh) return;
+    box.setFromObject(o);
+    const overlaps = box.max.y > y - SIGN_H / 2 && box.min.y < y + SIGN_H / 2 && box.max.x > x - SIGN_W / 2 && box.min.x < x + SIGN_W / 2;
+    if (overlaps && box.max.z + .04 > z) z = box.max.z + .04;
+  });
+  return new THREE.Vector3(x, y, z);
+}
 
 export function createGates() {
   const group = new THREE.Group(); group.name = 'Yoga2LevelGates';
@@ -86,10 +108,15 @@ export function createGates() {
       const texture = label(lines, c.sign);
       // One-sided: a double-sided board reads backwards from behind (the person's iPhone screenshot, 2026-12-12).
       const face = new THREE.MeshBasicMaterial(texture ? { map: texture } : { color: 0xf6f1e4 });
-      const front = new THREE.Mesh(sign, face); front.position.set(look.doorX || 0, look.sign, look.doorZ + .02); front.scale.setScalar(.6);
+      // Just over the door's frame and in front of whatever of the house is at that height (eaves,
+      // a thatched roof): the name was hidden behind them (issue 208, the person's iPhone screenshot).
+      const front = new THREE.Mesh(sign, face); front.scale.setScalar(SIGN_SCALE);
+      front.position.copy(signSpot(look)); 
       // On the roof, facing south (the camera's first view) whichever way the house faces.
-      const top = new THREE.Group(); top.position.y = look.top; top.rotation.y = -spot.heading;
-      const p = new THREE.Mesh(pole, poleMaterial); p.position.y = .3; const board = new THREE.Mesh(sign, face); board.position.y = 1.2;
+      // Its foot over the house's highest point (the beach hut's flag ran through the name).
+      const top = new THREE.Group(); top.position.y = Math.max(look.top, new THREE.Box3().setFromObject(look.group).max.y - .5); top.rotation.y = -spot.heading;
+      // The pole stops under the board and stands behind it: it ran up through the name (issue 208).
+      const p = new THREE.Mesh(pole, poleMaterial); p.position.set(0, 0, -.06); const board = new THREE.Mesh(sign, face); board.position.y = 1.2;
       // The same words on the back, the right way round from the sea side.
       const back = new THREE.Mesh(sign, face); back.position.set(0, 1.2, -.01); back.rotation.y = Math.PI;
       top.add(p, board, back);
