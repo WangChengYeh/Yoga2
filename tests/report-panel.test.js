@@ -59,8 +59,8 @@ test('disposing during online capture prevents late timers and leaves local cont
  await h.click('report-download');assert.equal(h.created.length,0);assert.equal(h.node('report-problem').disabled,false);
 });
 
-test('downloads close the nested menu before any capture; the ZIP link stays usable afterwards',async()=>{
- let h;h=harness({capture:(id,images)=>{assert.equal(h.node('report-local-controls').open,false);assert.equal(h.node('practice-settings').open,false);return pack(id,images);}});try{
+test('downloads keep the menu open: message and ZIP link in place, no window to close (issue 250)',async()=>{
+ let h;h=harness({capture:(id,images)=>{assert.equal(h.node('report-local-controls').open,true);return pack(id,images);}});try{
   h.node('report-local-controls').open=true;h.node('practice-settings').open=true;await h.click('report-download');assert.equal(h.node('report-local-link').hidden,false);assert.equal(h.node('report-local-link').clicks,1);
  }finally{h.panel.dispose();}
 });

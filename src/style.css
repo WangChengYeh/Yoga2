@@ -232,3 +232,7 @@ body.practice-fullscreen .report-notice{top:calc(max(12px,env(safe-area-inset-to
 .stage-playback .stage-course-panel button:hover,.stage-playback .stage-course-panel button:focus-visible{background:#eef4ec}
 .stage-course-panel .lesson-number{color:var(--green);font-weight:700}.stage-course-panel .lesson-length{opacity:.65;font-variant-numeric:tabular-nums}
 @media(orientation:portrait) and (max-width:760px){.stage-course-panel{left:0;right:auto}}
+
+/* Issue 250: the report message and link sit under the pressed button, in its menu (report-panel.js). */
+.report-notice.in-place,body.practice-fullscreen .report-notice.in-place{position:static;display:block!important;max-width:none;margin:.2rem 0 .4rem;padding:0;background:none;font-size:.8rem;z-index:auto}
+.report-notice.in-place a{display:inline-block;margin-left:.4rem}
