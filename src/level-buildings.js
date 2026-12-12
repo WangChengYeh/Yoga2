@@ -58,15 +58,15 @@ const STYLES = {
     const k = roof(paint), green = { tile: 0x2f6b4f, ridge: 0x1d4634, eave: 0xe8dcc4 };
     hip(k, { a: (W + .3) / 2, b: (D - .1) / 2, y0: h, y1: h + .5, k: .58, z: -.35, rows: 3, ...green });
     k.add(0x5a4030, B(W * .58 - .1, .32, (D - .1) * .58 - .1, 0, h + .66, -.35));
-    for (let i = -3; i <= 3; i++) k.add(0xf6e9c8, B(.22, .16, .02, i * .34, h + .66, -.35 + (D - .1) * .29 - .04));
+    for (let i = -3; i <= 3; i++) if (Math.abs(i) > 1) k.add(0xf6e9c8, B(.22, .16, .02, i * .34, h + .66, -.35 + (D - .1) * .29 - .04));
     hip(k, { a: (W + .3) * .34, b: (D - .1) * .34, y0: h + .82, y1: h + 1.45, z: -.35, rows: 3, ...green });
     k.add(0xd8a540, new THREE.SphereGeometry(.1, 10, 8).scale(1, 1.5, 1).translate(0, h + 1.55, -.35), new THREE.CylinderGeometry(.03, .05, .2, 8).translate(0, h + 1.42, -.35));
     k.into(g);
     windowsOn(paint, g, 1.5, [-1.5, -.9, .9, 1.5], D / 2 - .688);
-    g.add(pane(paint, 0xa7764a, 1.1, 2.1, 0, 1.05, D / 2 - .688));
-    for (let i = 0; i < 5; i++) { const petal = new THREE.Mesh(new THREE.SphereGeometry(.16, 8, 6), paint(0xf2a7b8)); petal.scale.set(.6, 1.2, .3); petal.position.set((i - 2) * .14, 2.45 + (2 - Math.abs(i - 2)) * .05, D / 2 - .66); petal.rotation.z = (i - 2) * -.35; g.add(petal); }
+    // The lotus sits on the clerestory band between the two roofs (the sign is over the door now).
+    for (let i = 0; i < 5; i++) { const petal = new THREE.Mesh(new THREE.SphereGeometry(.16, 8, 6), paint(0xf2a7b8)); petal.scale.set(.6, 1.2, .3); petal.position.set((i - 2) * .14, h + .62 + (2 - Math.abs(i - 2)) * .05, -.35 + (D - .1) * .29 - .02); petal.rotation.z = (i - 2) * -.35; g.add(petal); }
     g.add(flat(paint, 0x8fb98a, W, .7, 0, .006, D / 2 - .35));
-    return { group: g, sign: 2.0, top: h + 1.75, doorZ: D / 2 - .7, doorH: 2.1 };
+    return { group: g, sign: 2.36, top: h + 1.75, doorZ: D / 2 - .7, doorH: 1.75 };
   },
   // 看房: a two-storey house with a gable roof, a chimney, windows and a little garden fence.
   house(paint) {
@@ -93,10 +93,9 @@ const STYLES = {
     k.add(0x8a5a44, B(.42, 1.2, .42, 1.3, h + 1.05, -.9)); k.add(0x5a3a2c, B(.52, .1, .52, 1.3, h + 1.7, -.9), B(.16, .2, .16, 1.22, h + 1.85, -.9), B(.16, .2, .16, 1.4, h + 1.85, -.9));
     k.into(g);
     windowsOn(paint, g, 2.55, [-1.3, 1.3], D / 2 - .58); windowsOn(paint, g, 1.2, [-1.3, 1.3], D / 2 - .58);
-    g.add(pane(paint, 0x6b4a32, 1, 2, 0, 1, D / 2 - .588));
     for (const x of [-W / 2 + .1, W / 2 - .1]) g.add(box(paint, 0xffffff, .06, .5, .55, x, .25, D / 2 - .3));
     g.add(flat(paint, 0x7fae6a, W, .6, 0, .006, D / 2 - .3));
-    return { group: g, sign: 2.0, top: h + 1.7, doorZ: D / 2 - .6, doorH: 2 };
+    return { group: g, sign: 2.62, top: h + 1.7, doorZ: D / 2 - .6, doorH: 2 };
   },
   // 沙灘排球: a thatched beach hut on sand, an umbrella and a net beside it.
   shore(paint) {

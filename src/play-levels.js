@@ -44,12 +44,38 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
   function drawMap() { town = chapterMap(order, chapter, progress.done, { all: ALL_OPEN }); gates.show(town); atDoor = null; fresh = true; }
   // On the map the camera stands high behind her, looking up the avenue, so the town shows as
   // streets and blocks (it follows her as she walks, play-mode.js).
+  const MAP_ZOOM_OUT = 120, LEVEL_ZOOM_OUT = 40;
+  // Pinching out on the map reaches the whole town, even on an upright phone (the person, 2026-12-12:
+  // 「Zoom out 看不到全景圖」): the camera's 35° field is only about 16° wide there, and the town is
+  // about 32 m across, so 120 m. Inside a level the old 40 m (beyond that is past the venue).
+  // Farther than the usual map view, the camera also rises and looks down on the middle of the town,
+  // so a pinch out ends in a bird's-eye view of every building, not more field in front of her.
+  const TOWN_MIDDLE = new THREE.Vector3(0, 0, (TOWN.streets[0] + TOWN.streets.at(-1)) / 2), NEAR_VIEW = 32;
+  let levelPolar = null, levelNear = null, over = false;
+  // From far away the 0.1 m near plane leaves too little depth precision: the sea and the road strips
+  // flicker in bands. The near plane moves out with the distance, back when she is close again.
+  const nearPlane = n => { if (Math.abs(camera.near - n) > 1e-3) { camera.near = n; camera.updateProjectionMatrix(); } };
+  function overview() {
+    if (levelPolar === null) { levelPolar = controls.minPolarAngle; levelNear = camera.near; }
+    const onMap = state.phase === 'map' && !opening;
+    if (!onMap) { over = false; if (controls.minPolarAngle !== levelPolar) controls.minPolarAngle = levelPolar; nearPlane(levelNear); return; }
+    const off = camera.position.clone().sub(controls.target), d = off.length(), k = Math.max(0, Math.min(1, (d - NEAR_VIEW) / (MAP_ZOOM_OUT - NEAR_VIEW)));
+    controls.minPolarAngle = Math.min(levelPolar, .1);
+    nearPlane(Math.max(levelNear, d * .25 * k));
+    // Back in from the bird's-eye view (one pinch may jump past the near end): behind her again.
+    if (k <= 0 && !over) return;
+    over = k > 0;
+    const me = playMode.state, polar = levelPolar + (.3 - levelPolar) * k, azimuth = Math.atan2(off.x, off.z);
+    controls.target.set(me.x, 0, me.z - 8).lerp(TOWN_MIDDLE, k);
+    camera.position.copy(controls.target).add(new THREE.Vector3().setFromSphericalCoords(d, polar, azimuth));
+    camera.lookAt(controls.target);
+  }
   function mapView() {
     if (!controls || !playMode.active()) return;
     const me = playMode.state;
     // High and steep: a portrait screen shows the buildings on both sides of the avenue and only
     // ground, no sky (the person: 「只要有地面」).
-    controls.maxDistance = Math.max(controls.maxDistance, 40);
+    controls.maxDistance = MAP_ZOOM_OUT;
     controls.target.set(me.x, 0, me.z - 8); camera.position.set(me.x, 27, me.z + 7); controls.update();
   }
   // She walks to the level's door (or the next chapter's); the door does the rest (update).
@@ -476,6 +502,7 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
   function update() {
     if (++placed % 20 === 0) placePanel();
     swingDoor(); settleStep(); unrollStep();
+    if (controls && playMode.active()) { const most = state.phase === 'map' ? MAP_ZOOM_OUT : LEVEL_ZOOM_OUT; if (controls.maxDistance !== most) controls.maxDistance = most; overview(); }
     downloadAhead();
     topLabel();
     if (Boolean(sound?.blocked) !== soundBlocked) { soundBlocked = !soundBlocked; render(); }
