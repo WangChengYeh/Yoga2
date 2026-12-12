@@ -548,7 +548,10 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
     let pts = ndc();
     const zoom = cameraZoom(), d = showDistance(camera.position.distanceTo(hips), camera.fov, zoom);
     // The point it looks at moves with it (the same view direction: the orbit's lookAt each frame keeps it).
-    if (d != null) { P.subVectors(camera.position, hips).setLength(d).add(hips); look.add(P).sub(camera.position); camera.position.copy(P); camera.updateMatrixWorld(true); pts = ndc(); }
+    // Below 1x (issue 222) the camera already looks at her face: it comes in along that line instead,
+    // so the face stays in the middle (along the line to her hips it slid down to her chest).
+    if (d != null && zoom < 1) { P.subVectors(camera.position, look).setLength(d).add(look); camera.position.copy(P); camera.lookAt(look); camera.updateMatrixWorld(true); pts = ndc(); }
+    else if (d != null) { P.subVectors(camera.position, hips).setLength(d).add(hips); look.add(P).sub(camera.position); camera.position.copy(P); camera.updateMatrixWorld(true); pts = ndc(); }
     const tall = Math.max(...pts.map(p => p[1])) - Math.min(...pts.map(p => p[1]));
     if (zoom >= 1 && tall <= SHOW_MAX_SPAN && pts.some(([x, y]) => Math.abs(x) > .95 || Math.abs(y) > .95)) {
       look.set(hips.x, (head.y + Math.min(left.y, right.y)) / 2, hips.z); camera.lookAt(look); camera.updateMatrixWorld(true);
