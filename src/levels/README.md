@@ -17,6 +17,6 @@
 | `lessons` | 這一關教的動作 |
 | `seafront` | 可不寫；`true`：地圖上這一關的樓在海邊第一排（大路旁邊），例如沙灘排球 |
 
-關卡檔裡不寫號碼、不寫位置：號碼、地圖上的關卡門、做完哪一關才打開，都從 `chapters.js` 的順序算（`src/level-layout.js`）。一章一張地圖，最多 `GATES_PER_MAP` 關，超過就分成兩章。
+關卡檔裡不寫號碼、不寫位置：號碼、地圖上的樓（下一關離上一關至少 20 公尺）、做完哪一關才打開，都從 `chapters.js` 的順序算（`src/level-layout.js`）。一章一張地圖，最多 `GATES_PER_MAP` 關，超過就分成兩章。
 
 `index.js` 是產生的（`npm run levels`），不要手改；`npm test` 會檢查它和資料夾一致。

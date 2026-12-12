@@ -38,6 +38,7 @@ export function createPlayCoach() {
   }
 
   // Starts an action: turns get their target angle, walks their end point (kept on the map).
+  let dances = 0; // each dance begun gets its own id (the cheer music follows it, play-mode.js)
   function begin(action) {
     if (action.type === 'turn') {
       const target = action.to != null ? me.heading + wrap(action.to - me.heading) : me.heading + action.by;
@@ -57,7 +58,7 @@ export function createPlayCoach() {
       return null;
     }
     if (action.type === 'jump') return { ...action, t: 0, duration: action.times * SPEED.jump };
-    if (action.type === 'dance') return { ...action, t: 0, duration: action.seconds, startHeading: me.heading };
+    if (action.type === 'dance') return { ...action, t: 0, duration: action.seconds, startHeading: me.heading, id: ++dances };
     return null;
   }
 
@@ -122,7 +123,7 @@ export function createPlayCoach() {
   }
 
   return {
-    get state() { return { x: me.x, z: me.z, heading: wrap(me.heading), y: me.y, busy: Boolean(me.current || me.queue.length), doing: me.current?.type || null }; },
+    get state() { const c = me.current; return { x: me.x, z: me.z, heading: wrap(me.heading), y: me.y, busy: Boolean(c || me.queue.length), doing: c?.type || null, dance: c?.type === 'dance' ? { id: c.id, style: c.style, t: c.t, seconds: c.duration } : null }; },
     /** Adds checked tool calls; stop clears everything first. */
     run(steps) {
       for (const step of steps) {
