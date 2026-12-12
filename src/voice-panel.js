@@ -104,7 +104,7 @@ export function setupVoicePanel({ getState, dispatch, getPose, getHint=()=>null,
       $('voice-status').textContent=message;
       $('voice-card').dataset.phase=phase;onMediaState();
     },
-    onSpeaking:(value)=>{if(value&&session.speechKind==='correction')hintSpeech?.speechStarted();if(value&&session.speechKind==='welcome')welcomeDelivered=true;speaking=value;speechStart=performance.now()/1000;if(!value)mouth?.setAmount(0);},
+    onSpeaking:(value)=>{play?.speech?.(value);if(value&&session.speechKind==='correction')hintSpeech?.speechStarted();if(value&&session.speechKind==='welcome')welcomeDelivered=true;speaking=value;speechStart=performance.now()/1000;if(!value)mouth?.setAmount(0);},
   });
   function handleText(text){
         // A yes to the AI's "你是要「…」嗎？" within 15 s runs that command.
@@ -159,7 +159,7 @@ export function setupVoicePanel({ getState, dispatch, getPose, getHint=()=>null,
     if(level&&play.level){const done=play.level(level);if(done!=null){shown(describeTool(level),'rule');onRuntime('voice-play',{phase:'rule',code:level.name});return done;}}
     if(!play.active())return null;
     const steps=parseMovement(text);
-    if(steps){shown(steps.map(describeTool).join('；'),'rule');onRuntime('voice-play',{phase:'rule',code:steps.map(s=>s.name).join('+')});return play.run(steps);}
+    if(steps){shown(steps.map(describeTool).join('；'),'rule');onRuntime('voice-play',{phase:'rule',code:steps.map(s=>s.name).join('+')});return play.run(steps,text);}
     if(ai.ready&&typeof ai.tools==='function'&&ai.phase!=='error'&&String(text).length<=60)
       return ai.tools(text).then(found=>{
         // Not a movement: in 娛樂模式 the coach only chats (a course command here would surprise).
@@ -168,7 +168,7 @@ export function setupVoicePanel({ getState, dispatch, getPose, getHint=()=>null,
         const lv=found.find(s=>LEVEL_TOOLS.includes(s.name));
         if(lv&&play.level){const done=play.level(lv);if(done!=null){shown(describeTool(lv),'ai');return done;}}
         shown(found.map(describeTool).join('；'),'ai');onRuntime('voice-play',{phase:'ai',code:found.map(s=>s.name).join('+')});
-        return play.run(found);
+        return play.run(found,text);
       });
     return null;
   }

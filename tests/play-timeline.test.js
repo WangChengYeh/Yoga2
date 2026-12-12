@@ -1,0 +1,50 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import { setupPlayMode } from '../src/play-mode.js';
+import { checkTool } from '../src/coach-tools.js';
+
+// Issue 227: a cheer dance asked by voice waits until her answer ends; every step is on the timeline.
+function world(){
+ let now=0;globalThis.performance={now:()=>now};
+ const document={getElementById:()=>null,addEventListener(){},removeEventListener(){},documentElement:{dataset:{}}};
+ const controls={target:new THREE.Vector3(),update(){},addEventListener(){},minDistance:1,maxDistance:10,minPolarAngle:0,maxPolarAngle:Math.PI};
+ const camera=new THREE.PerspectiveCamera();camera.position.set(0,1.4,4);
+ const play=setupPlayMode({document,scene:new THREE.Scene(),coachStage:new THREE.Group(),camera,controls});
+ play.setMode(true);
+ const tick=(s)=>{for(let i=0;i<s*20;i++){now+=50;play.update(.05);}};
+ return {play,tick};
+}
+test('voice: she answers first, then dances; the timeline says what happened in order',()=>{
+ const {play,tick}=world();
+ const reply=play.run([checkTool('dance',{style:'homerun',seconds:6})],{afterSpeech:true,said:'全壘打'});
+ assert.equal(reply,'好，全壘打舞！');
+ play.speech(true);tick(1);
+ assert.equal(play.state.doing,null,'no dancing while she talks');assert.equal(play.state.waiting,true);
+ play.speech(false);tick(.2);
+ assert.equal(play.state.doing,'dance');
+ tick(7);
+ const events=play.timeline.map(e=>e.event);
+ assert.deepEqual(events.filter(e=>e!=='music-stop'),['command','wait-speech','speech-start','speech-end','go','dance-start','homerun-turn','dance-end']);
+ const go=play.timeline.find(e=>e.event==='go');assert.equal(go.reason,'speech-ended');
+ const start=play.timeline.find(e=>e.event==='dance-start');assert.equal(start.speaking,false);assert.equal(start.shot,'close');
+});
+test('no speech (voice off): she goes after 1.5 s; the tool API and buttons do not wait',()=>{
+ const {play,tick}=world();
+ play.run([checkTool('dance',{style:'hit',seconds:3})],{afterSpeech:true});
+ tick(1);assert.equal(play.state.doing,null);tick(1);assert.equal(play.state.doing,'dance');
+ assert.equal(play.timeline.find(e=>e.event==='go').reason,'no-speech');
+ const b=world();b.play.run([checkTool('dance',{style:'hit',seconds:3})]);b.tick(.1);assert.equal(b.play.state.doing,'dance');
+});
+test('a new dance stops the one she is dancing (music too) before she answers; slow frames do not slow the dance',()=>{
+ const {play,tick}=world();
+ play.run([checkTool('dance',{style:'homerun',seconds:10})]);tick(1);
+ play.run([checkTool('dance',{style:'hit',seconds:4})],{afterSpeech:true});
+ assert.equal(play.state.doing,null,'the home-run dance stopped at once');
+ tick(2);assert.equal(play.state.dance?.style,'hit');
+ // Frames 1 s apart (update dt capped at 0.25 s by the app): the dance still ends on time.
+ globalThis.performance.now=(n=>()=>n)(globalThis.performance.now());
+ const s=play.timeline.find(e=>e.event==='dance-start'&&e.style==='hit').at;let t=s*1000+600;
+ globalThis.performance.now=()=>t;for(let i=0;i<5;i++){t+=1000;play.update(.25);}
+ assert.equal(play.state.doing,null,'4 s dance done after 5 s of slow frames');
+});
