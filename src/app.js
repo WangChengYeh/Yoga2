@@ -142,7 +142,8 @@ document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && 
 renderCourse();
 function dispatch(action) {
   Object.assign(state, reducePlayback(state, action));
-  if(action.type!=='tick')recordActivity('course',{phase:action.type,lesson:courseFrame(state.time).lesson.id});
+  // Who stopped it (issue 420): the action's own source, and whether the page was in the background.
+  if(action.type!=='tick')recordActivity('course',{phase:action.type,lesson:courseFrame(state.time).lesson.id,...(action.by?{by:action.by}:{}),...(document.hidden?{hidden:true}:{})});
   if(action.type==='speed')document.querySelectorAll('[data-speed]').forEach((button)=>button.setAttribute('aria-pressed',Number(button.dataset.speed)===state.speed));
   if (state.ready) { syncPlayback(); syncTime(); }
   voicePanel?.playbackChanged(action);
