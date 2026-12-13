@@ -1,6 +1,6 @@
-import { lesson, BASE, symmetric } from '../kit.js?v=0.17.22';
-import { sourced } from '../references.js?v=0.17.22';
-import { armAngleAt, phaseAt } from '../../motion.js?v=0.17.22';
+import { lesson, BASE, symmetric } from '../kit.js?v=0.17.23';
+import { sourced } from '../references.js?v=0.17.23';
+import { armAngleAt, phaseAt } from '../../motion.js?v=0.17.23';
 
 export default lesson({
   id: 'reach', name: '站姿上舉伸展', english: 'Standing arm stretch', duration: 16,
