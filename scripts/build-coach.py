@@ -14,6 +14,7 @@ args=sys.argv[sys.argv.index('--')+1:]
 source,output=args[:2]
 TRIANGLES=38000            # tests/character-asset.test.js allows 40,000
 BASE,DETAIL,ROUGH=2048,1024,512
+NORMAL_STRENGTH=.35        # the glTF normalTexture.scale (issue 341)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=os.path.abspath(source))
 scene=bpy.context.scene
@@ -159,6 +160,10 @@ bpy.ops.object.bake(type='ROUGHNESS')
 # Final material: baked colour, normal detail and a matte roughness.
 links.new(base_node.outputs['Color'],bsdf.inputs['Base Color'])
 nm=nodes.new('ShaderNodeNormalMap');links.new(detail_node.outputs['Color'],nm.inputs['Color']);links.new(nm.outputs['Normal'],bsdf.inputs['Normal'])
+# Weak normal detail (issue 341, 「醜被放大」 → 「重畫貼圖」): at the hems the bake caught the source's rolled
+# edges at a slant, which lit up as black specks (back of the top, the neckline) and a frayed light rim
+# close up. The colour has none of it; at 0.35 the specks are gone and the fabric still has its weave.
+nm.inputs['Strength'].default_value=NORMAL_STRENGTH
 links.new(rough_node.outputs['Color'],bsdf.inputs['Roughness'])
 bsdf.inputs['Metallic'].default_value=0
 for image in [base,detail,rough]:image.file_format='JPEG';image.pack()

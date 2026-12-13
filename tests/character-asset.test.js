@@ -20,3 +20,10 @@ test('Luna rig uses the existing course joint contract and has a real mouth targ
   for(const name of ['Hips','Spine','Spine1','Spine2','Head','LeftArm','RightArm','LeftForeArm','RightForeArm','LeftHand','RightHand','LeftFoot','RightFoot'])assert.ok(names.includes(name),`missing ${name}`);
   assert.equal(mouth,true);
 });
+
+test('issue 341: the coach\'s normal detail is weak (the hem bake lit up as black specks and a frayed rim)', () => {
+  const b = readFileSync('public/models/luna-v2.glb'), n = b.readUInt32LE(12), j = JSON.parse(b.subarray(20, 20 + n).toString());
+  const scale = j.materials[0].normalTexture.scale;
+  assert.ok(scale > 0.2 && scale <= 0.4, `normalTexture.scale ${scale}`);
+  assert.match(readFileSync('scripts/build-coach.py', 'utf8'), /NORMAL_STRENGTH=\.35/);
+});
