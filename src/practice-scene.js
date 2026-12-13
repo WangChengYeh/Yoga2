@@ -48,8 +48,15 @@ export async function loadCoachModel(url, { signal, fetch = globalThis.fetch, ba
   return model;
 }
 
+// The skin's detail (normal map) a little stronger than the GLB's .35, and a soft sheen (roughness × .7),
+// as in the person's render; more detail than .45 shows blotches.
+export const COACH_NORMAL_SCALE = .45, COACH_ROUGHNESS = .7;
 export function prepareCoachMeshes(model) {
-  model.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; } });
+  model.traverse((o) => {
+    if (!o.isMesh) return;
+    o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false;
+    for (const m of [o.material].flat()) { if (m?.normalMap && m.normalScale) m.normalScale.set(COACH_NORMAL_SCALE, COACH_NORMAL_SCALE); if (m?.roughnessMap) m.roughness = COACH_ROUGHNESS; }
+  });
   return model;
 }
 

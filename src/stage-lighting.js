@@ -3,12 +3,15 @@
 // (warm key with the shadow, cool fill, rim light from behind that outlines the body
 // against the background) and a soft contact shadow under the feet.
 // Low-power devices keep the same lights with a smaller shadow map.
+// Matched to the person's render of Luna (2026-12-13: 「render 很好，怎麼到瑜伽場就沒render」): neutral tone
+// mapping keeps the skin warm (ACES greyed it), less flat fill so the body has shape, a stronger key.
 export const STAGE_LIGHTS = {
-  exposure: 1.06,
-  environmentIntensity: .45,
-  hemisphere: { sky: 0xfdfbf5, ground: 0x8b8578, intensity: .55 },
-  key: { color: 0xfff1df, intensity: 3.4, position: [-1.4, 4.6, 3.8], shadowMap: 2048, lowShadowMap: 1024 },
-  fill: { color: 0xdbe9ff, intensity: .9, position: [3.0, 1.8, 3.0] },
+  toneMapping: 'NeutralToneMapping',
+  exposure: .97,
+  environmentIntensity: .35,
+  hemisphere: { sky: 0xfdfbf5, ground: 0x8b8578, intensity: .2 },
+  key: { color: 0xfff5ec, intensity: 4.6, position: [-1.4, 4.6, 3.8], shadowMap: 2048, lowShadowMap: 1024 },
+  fill: { color: 0xdbe9ff, intensity: .5, position: [3.0, 1.8, 3.0] },
   rim: { color: 0xfff8ee, intensity: 3.0, position: [1.2, 3.2, -4.0] },
   floorShadow: .22,
 };
@@ -16,7 +19,7 @@ export const STAGE_LIGHTS = {
 /** Adds the lights to scene (and returns them); RoomEnvironment is three's addon class. */
 export function setupStageLighting(THREE, { renderer, scene, RoomEnvironment = null, lowPower = false, config = STAGE_LIGHTS } = {}) {
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMapping = THREE[config.toneMapping] ?? THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = config.exposure;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
