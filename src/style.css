@@ -242,3 +242,8 @@ body.practice-fullscreen .report-notice{top:calc(max(12px,env(safe-area-inset-to
 /* Issue 336 (iPhone: typing the report line zoomed the page to 1.05x and left it shifted up 383 px,
    so the top buttons needed a scroll): iPhone zooms into a text box under 16px; at 16px it does not. */
 input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea,select{font-size:max(16px,1em)}
+
+/* Issue 343: scrolling the … menu stays in the menu. */
+.practice-settings-content{overscroll-behavior:contain;touch-action:pan-y}
+/* Issue 348: the required line, marked when 回報問題 was pressed without it. */
+.report-note.needs-note{border-color:#c0392b;box-shadow:0 0 0 2px #c0392b33}

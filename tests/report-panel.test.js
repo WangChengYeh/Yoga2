@@ -6,7 +6,7 @@ const id='1d490f3a-22e3-4e7a-b40b-62b45c14a539';
 async function pack(id,images=true,options={}){const diagnostics={schema:1,id,version:'0.9.12',captureMode:images?'full':'diagnostics-only',voice:{lastAudioError:'start-timeout'}};return {id,diagnostics,files:await reportFiles(diagnostics,images&&options.camera!==false?new Blob(['camera']):null,images?new Blob(['scene']):null)};}
 function harness({note='教練不見了',addressFile='',endpoint='',capture=pack,popupBlocked=false,fetch=async()=>({ok:true,status:200,json:async()=>({url:'https://github.com/WangChengYeh/Yoga2/issues/300'})})}={}){
  const nodes=new Map(),notice={dataset:{}},events={},created=[],revoked=[],calls=[];let opened=0;
- const node=id=>{if(!nodes.has(id))nodes.set(id,{id,hidden:false,disabled:false,listeners:{},clicks:0,textContent:'',closest:()=>notice,addEventListener(t,f){this.listeners[t]=f;},click(){this.clicks++;},append(n){this.child=n;},removeAttribute(n){delete this[n];}});return nodes.get(id);};
+ const node=id=>{if(!nodes.has(id))nodes.set(id,{id,hidden:false,disabled:false,listeners:{},clicks:0,textContent:'',closest:()=>notice,addEventListener(t,f){this.listeners[t]=f;},click(){this.clicks++;},append(n){this.child=n;},removeAttribute(n){delete this[n];},setAttribute(n,v){this[n]=String(v);}});return nodes.get(id);};
  const popup={closed:false,postMessage(data){calls.push(data);}},win={URL:{createObjectURL:b=>{created.push(b);return 'blob:test-'+created.length;},revokeObjectURL:u=>revoked.push(u)},open(){opened++;return popupBlocked?null:popup;},addEventListener:(t,f)=>events[t]=f,removeEventListener:t=>delete events[t],fetch};
  const doc={getElementById:node,createElement:()=>({})};const captures=[];
  node('report-note').value=note;
@@ -103,7 +103,7 @@ test('issue 297: 回報問題 asks for one line first, and sends it as the issue
   const sent = [];
   const fetch = async (url, init) => { sent.push(init); return { ok: true, status: 200, json: async () => ({ url: 'https://github.com/WangChengYeh/Yoga2/issues/303' }) }; };
   const empty = harness({ note: '  ', endpoint: 'https://reports.example', fetch });
-  try { await empty.click('report-problem'); assert.equal(sent.length, 0, 'nothing sent without a line'); assert.match(empty.node('report-status').textContent, /打一行說明/); } finally { empty.panel.dispose(); }
+  try { await empty.click('report-problem'); assert.equal(sent.length, 0, 'nothing sent without a line'); assert.match(empty.node('report-status').textContent, /還沒送出：回報一定要有一行說明/, 'issue 348: says it was not sent and why'); assert.equal(empty.node('report-note')['aria-invalid'] ?? empty.node('report-note').attrs?.['aria-invalid'], 'true', 'issue 348: the box is marked'); } finally { empty.panel.dispose(); }
   const h = harness({ note: '教練  跑到畫面\n外面', endpoint: 'https://reports.example', fetch });
   try {
     await h.click('report-problem');

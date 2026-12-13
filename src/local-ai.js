@@ -11,7 +11,11 @@ import { APP_VERSION } from './release.js?v=0.16.36';
 // Gemma failures in this browser, as 'model@version': a new version tries once more,
 // and the person's 「重試 AI 教練」 clears them.
 const FAILED_KEY='yoga2.llm.webFailed';
-export function webFailures(storage=globalThis.localStorage){try{return JSON.parse(storage?.getItem(FAILED_KEY)||'[]').filter(e=>typeof e==='string'&&e.endsWith(`@${APP_VERSION}`)).map(e=>e.slice(0,-APP_VERSION.length-1));}catch{return [];}}
+// A load the phone killed is kept as 'model@killed' for every later version (issue 347: each new version
+// tried the 2 GB model again and the iPhone killed the page again, 「系統崩潰」); only 「重試 AI 教練」 clears it.
+const KILLED='killed';
+const kept=e=>typeof e==='string'&&(e.endsWith(`@${APP_VERSION}`)||e.endsWith(`@${KILLED}`));
+export function webFailures(storage=globalThis.localStorage){try{return [...new Set(JSON.parse(storage?.getItem(FAILED_KEY)||'[]').filter(kept).map(e=>e.slice(0,e.lastIndexOf('@'))))];}catch{return [];}}
 export function clearWebFailures(storage=globalThis.localStorage){try{storage?.removeItem(FAILED_KEY);}catch{/* storage off */}}
 // Why Gemma failed here (the full first failure): kept after 「重試 AI 教練」 too, so a later
 // GEMMA_FAILED_BEFORE bundle still says what went wrong the first time.
@@ -30,7 +34,7 @@ export function rememberKilledLoad(failureLog,storage=globalThis.localStorage){
   const loading=c?.step?['model-read','engine-create'].includes(c.step)&&['hit','downloaded'].includes(c.modelStore?.cache):['hit','downloaded'].includes(c?.modelStore?.cache);
   if(!kill||kill.stage!=='model'||!c?.model||!loading||storage?.getItem(KILL_SEEN_KEY)===kill.at)return false;
   storage?.setItem(KILL_SEEN_KEY,kill.at);
-  const entry=`${c.model}@${APP_VERSION}`,list=JSON.parse(storage?.getItem(FAILED_KEY)||'[]').filter(e=>typeof e==='string'&&e.endsWith(`@${APP_VERSION}`));
+  const entry=`${c.model}@${KILLED}`,list=JSON.parse(storage?.getItem(FAILED_KEY)||'[]').filter(kept);
   if(!list.includes(entry))storage?.setItem(FAILED_KEY,JSON.stringify([...list,entry]));
   storage?.setItem(FIRST_FAILURE_KEY,JSON.stringify({at:kill.at,version:c.version||kill.version,id:c.model,stage:'model',step:c.step||null,error:{name:'Interrupted',message:`The page was killed while loading ${c.model} (step ${c.step||'unknown'}${c.engineRead?`, ${Math.round(c.engineRead.read/1e6)} of ${Math.round(c.engineRead.total/1e6)} MB copied in ${Math.round(c.engineRead.ms/1000)} s`:''}); on iPhone this is most likely running out of memory`},engineRead:c.engineRead||null,modelStore:c.modelStore||null,lastProgress:c.lastProgress||null}));
   return true;}catch{return false;}
