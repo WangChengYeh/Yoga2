@@ -1,10 +1,10 @@
-import { trackWebGPUCompletion } from './gpu-completion.js?v=0.16.30';
-import { trackWebGPU } from './gpu-memory-tracker.js?v=0.16.30';
-import { normalizeContextWindow } from './ai-context-settings.js?v=0.16.30';
-import { aiErrorDetail, aiErrorCode, cleanAIText } from './ai-diagnostics.js?v=0.16.30';
-import { generationOptions } from './native-llm.js?v=0.16.30';
-import { webCandidates } from './llm-choice.js?v=0.16.30';
-import { loadLitert, litertGenerate, importModelFile, corruptModel, forgetModel } from './litert-web.js?v=0.16.30';
+import { trackWebGPUCompletion } from './gpu-completion.js?v=0.16.31';
+import { trackWebGPU } from './gpu-memory-tracker.js?v=0.16.31';
+import { normalizeContextWindow } from './ai-context-settings.js?v=0.16.31';
+import { aiErrorDetail, aiErrorCode, cleanAIText } from './ai-diagnostics.js?v=0.16.31';
+import { generationOptions } from './native-llm.js?v=0.16.31';
+import { webCandidates } from './llm-choice.js?v=0.16.31';
+import { loadLitert, litertGenerate, importModelFile, corruptModel, forgetModel } from './litert-web.js?v=0.16.31';
 const gpuCompletion=trackWebGPUCompletion({onEvent:event=>self.postMessage({type:'gpu-completion',event})});
 const gpuMemory=trackWebGPU({onEvent:event=>{sendMemory();self.postMessage({type:'gpu-event',event});}});
 function sendMemory(){gpuCompletion.flush();self.postMessage({type:'gpu-memory',snapshot:{at:new Date().toISOString(),stage,completion:gpuCompletion.snapshot,buffers:gpuMemory.snapshot,workerHeap:globalThis.performance?.memory?{usedBytes:performance.memory.usedJSHeapSize,totalBytes:performance.memory.totalJSHeapSize}:null}});}
