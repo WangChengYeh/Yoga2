@@ -3,12 +3,12 @@
 // The course pauses; the practice AI is unchanged. The same tools are on the page as
 // window.__yoga2Tools (list / call), in the MCP tool shape, for any AI that drives the page.
 import * as THREE from 'three';
-import { COACH_TOOLS, LEVEL_TOOLS, checkTool, describeTool } from './coach-tools.js?v=0.16.39';
-import { createPlayCoach } from './play-motion.js?v=0.16.39';
-import { createCheerMusic, CHEERS } from './cheer-music.js?v=0.16.39';
-import { createPlayWorld } from './play-world.js?v=0.16.39';
-import { STREET, CLOSE_TURNS, closeShot, zoomShot, shotForSteps, onShot } from './camera-director.js?v=0.16.39';
-import { cameraZoom } from './camera-settings.js?v=0.16.39';
+import { COACH_TOOLS, LEVEL_TOOLS, checkTool, describeTool } from './coach-tools.js?v=0.16.40';
+import { createPlayCoach } from './play-motion.js?v=0.16.40';
+import { createCheerMusic, CHEERS } from './cheer-music.js?v=0.16.40';
+import { createPlayWorld } from './play-world.js?v=0.16.40';
+import { STREET, CLOSE_TURNS, closeShot, zoomShot, shotForSteps, onShot } from './camera-director.js?v=0.16.40';
+import { cameraZoom } from './camera-settings.js?v=0.16.40';
 
 const SKY = 0xcfe3ee;
 export const PLAY_TOOL = Object.freeze({ name: 'set_play_mode', description: '打開或關閉娛樂模式；只有打開時教練才會離開瑜伽墊走動。', inputSchema: { type: 'object', properties: { on: { type: 'boolean' } }, required: ['on'] } });
