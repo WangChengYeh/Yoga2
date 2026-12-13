@@ -7,7 +7,7 @@ import { COACH_TOOLS, LEVEL_TOOLS, checkTool, describeTool } from './coach-tools
 import { createPlayCoach } from './play-motion.js?v=0.17.15';
 import { createCheerMusic, CHEERS } from './cheer-music.js?v=0.17.15';
 import { createPlayWorld } from './play-world.js?v=0.17.15';
-import { STREET, CLOSE_TURNS, closeShot, zoomShot, shotForSteps, onShot } from './camera-director.js?v=0.17.15';
+import { STREET, CLOSE_TURNS, PLAY_FOV, closeShot, zoomShot, shotForSteps, onShot } from './camera-director.js?v=0.17.15';
 import { cameraZoom } from './camera-settings.js?v=0.17.15';
 
 const SKY = 0xcfe3ee;
@@ -68,7 +68,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, l
   let worldShown = true;
   // headY: the camera aims higher (towards the face) the closer it comes, so a close view keeps her head.
   const CAMERA = { min: 1.2, max: 14, step: .7, headY: 1.42 };
-  const MAP_FAR = 400; let savedFar = null;
+  const MAP_FAR = 400; let savedFar = null, savedFov = null;
   // The camera tool: closer / farther along the line to the coach, or to her front / side / back.
   function moveCamera(action) {
     if (action === 'overview') return overviewHook?.();
@@ -232,8 +232,9 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, l
     // The practice room draws only 40 m ahead (practice-scene.js ORBIT.far); the town reaches past
     // 100 m. With the practice far plane a low view cut the far houses and the grass away, leaving
     // a piece of roof floating at 第 2 關 (the person, 2026-12-12: 「看起來3d 多一個東西在第二關」).
-    if (on) { savedFar = camera.far; camera.far = Math.max(camera.far, MAP_FAR); camera.updateProjectionMatrix(); }
-    else if (savedFar != null) { camera.far = savedFar; savedFar = null; camera.updateProjectionMatrix(); }
+    // The town keeps its 35° lens; the yoga room's is longer (issue 457) and comes back after.
+    if (on) { savedFar = camera.far; savedFov = camera.fov; camera.far = Math.max(camera.far, MAP_FAR); camera.fov = PLAY_FOV; camera.updateProjectionMatrix(); }
+    else if (savedFar != null) { camera.far = savedFar; savedFar = null; if (savedFov != null) camera.fov = savedFov; savedFov = null; camera.updateProjectionMatrix(); }
     if (on) { savedLimits = { min: controls.minDistance, max: controls.maxDistance }; controls.minDistance = CAMERA.min; controls.maxDistance = CAMERA.max; startView = { distance: camera.position.distanceTo(controls.target), y: controls.target.y }; }
     else if (savedLimits) { controls.minDistance = savedLimits.min; controls.maxDistance = savedLimits.max; }
     button?.setAttribute('aria-pressed', String(on));

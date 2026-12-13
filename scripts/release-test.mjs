@@ -309,6 +309,11 @@ try {
   // scene, and no venue's fog changes her. The picture itself is compared by npm run test:luna-front.
   const i454 = await page(`return window.__yoga2CoachLook?.() || [];`);
   check('issue 454: the coach is shaded as the Blender Studio picture, untouched by venue fog', i454.length > 0 && i454.every(m => m.studio && m.fog === false && !m.normalMap), i454);
+  // Issue 457 (「Yoga vs 原始圖」): the yoga room's long lens sees her face nearly straight on, as her
+  // straight-on picture; the old 35° lens stood 3 m away at her middle and saw it 13° from below.
+  const i457 = await page(`await new Promise(r=>setTimeout(r,500)); const c=window.__yoga2Framing?.()?.camera; return c?{...c,playMode:document.documentElement.dataset.playMode||'off',faceBelowDeg:+(Math.atan2(1.6-c.y,c.flat)*180/Math.PI).toFixed(1)}:null;`);
+  // And level: back from the town the map's limit (at least 11° above the ground) left the front view 11° from above.
+  check('issue 457: the yoga room lens sees her face under 5° from below, level (long lens, not 35°)', i457 && (i457.playMode === 'on' || (i457.fov <= 15 && i457.faceBelowDeg < 5 && Math.abs(i457.heightDeg) <= 2)), i457);
   // Issue 227: the cheer dance runs with its music and ends on time (the clock, not the frames).
   const i227 = await page(`${H} const n=window.__plays.length; await T.call('dance',{style:'homerun',seconds:6}); await sleep(2000); const mid=Boolean(T.state.cheer); await sleep(7000);
     const tl=T.timeline.map(e=>({e:e.event,t:e.at??e.t}));const s=tl.findIndex(e=>e.e==='dance-start'),d=tl.findIndex(e=>e.e==='dance-end');

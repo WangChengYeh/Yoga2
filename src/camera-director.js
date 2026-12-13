@@ -33,6 +33,9 @@ export const FACE_Y = BODY * .93;
 
 // The close shot for her heading (0 faces the first camera, +z), the camera's vertical field (deg)
 // and the person's zoom.
+// The town's lens. The yoga room uses a longer one (practice-scene.js ORBIT.fov, issue 457).
+export const PLAY_FOV = 35;
+
 export function closeShot(heading = 0, fov = 35, zoom = 1) {
   const half = Math.tan((fov * Math.PI) / 360), d = (BODY / 2 / CLOSE_FILL) / half;
   const fx = Math.sin(heading), fz = Math.cos(heading);

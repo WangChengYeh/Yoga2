@@ -11,7 +11,7 @@ export const STAGE_LIGHTS = {
   exposure: .9,
   environmentIntensity: .3,
   hemisphere: { sky: 0xfdfbf5, ground: 0x8b8578, intensity: .1 },
-  key: { color: 0xfff8f2, intensity: 5, position: [-.6, 5, 3.2], shadowMap: 2048, lowShadowMap: 1024 },
+  key: { color: 0xfff8f2, intensity: 5, position: [-.6, 5, 1.5], shadowMap: 2048, lowShadowMap: 1024 },   // high: her shadow stays near her feet, not a figure across the floor behind (issue 457)
   fill: { color: 0xdbe9ff, intensity: .15, position: [3.0, 1.8, 3.0] },
   rim: { color: 0xfff8ee, intensity: 3.0, position: [1.2, 3.2, -4.0] },
   floorShadow: .22,
