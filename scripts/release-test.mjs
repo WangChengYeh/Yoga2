@@ -196,6 +196,7 @@ try {
   const i488 = await page(`${H} const f=${backFlaps.toString()}; const glb=await (await fetch('public/models/luna-v2.glb')).arrayBuffer();
     return await f(glb, async d=>{const bm=await createImageBitmap(new Blob([d],{type:'image/jpeg'})); const c=new OffscreenCanvas(bm.width,bm.height), x=c.getContext('2d'); x.drawImage(bm,0,0); return {width:bm.width,height:bm.height,data:x.getImageData(0,0,bm.width,bm.height).data};});`);
   check('issue 488: no flaps of the top on the back\'s sides', i488 && i488.points > 200 && i488.topShare < .15, i488);
+  check('the top\'s hem is level and under the bust\'s fold (front and back within 5 mm, at 1.073 m or lower)', i488 && i488.hemFront < 1.073 && i488.hemBack < 1.073 && Math.abs(i488.hemFront - i488.hemBack) < .005, i488);
   // Issue 219: no 重試聲音 button on screen; saying 重試聲音 still works.
   const i219 = await page(`${H} const $=id=>document.getElementById(id); $('voice-reply').textContent='';
     $('voice-input').value='重試聲音'; $('voice-form').requestSubmit(); await until(()=>$('voice-reply').textContent,8000);
