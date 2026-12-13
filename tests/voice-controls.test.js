@@ -128,3 +128,12 @@ test('issue 297: 回報問題 by voice: the line said with it, or asked for and 
   assert.equal(classifyControl('回報問題'.padEnd(4)).op, 'report-ask');
   assert.equal(classifyControl('教練不見了', Date.now() + 60000), null);
 });
+
+test('issue 380: 回報問題 and the line after it are commands, never sentences for the AI', async () => {
+  const src = (await import('node:fs')).readFileSync(new URL('../src/voice-panel.js', import.meta.url), 'utf8');
+  const ai = src.indexOf('return ai.command(text)'), guard = src.indexOf("if(reportPending()||/^(?:report|report-ask|report-cancel)$/");
+  assert.ok(guard > 0 && guard < ai, 'the report guard runs before the AI command');
+  const { classifyControl } = await import('../src/voice-controls.js');
+  assert.equal(classifyControl('回報問題').op, 'report-ask');
+  assert.equal(classifyControl('回報問題，教練不見了').op, 'report');
+});

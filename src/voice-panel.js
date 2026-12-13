@@ -119,6 +119,9 @@ export function setupVoicePanel({ soundWanted=()=>true, getState, dispatch, getP
           // A device where the AI answers slower than the reply limit (Pixel 4: 25–38 s) hears the fixed phrases
           // first, at once; the AI then takes only the sentences they do not know.
           if(slowAI){const ruled=runRules(text);if(ruled.done){ruleShown(text,ruled);return ruled.reply;}}
+          // 回報問題 and the line after it are never the AI's (Android app test, issue 380: the AI answered
+          // 「回報問題」 with the lesson's tips and never asked what happened).
+          if(reportPending()||/^(?:report|report-ask|report-cancel)$/.test(classifyControl(text)?.op||'')){const ruled=runRules(text);if(ruled.done)return ruled.reply;}
           const asked=performance.now();
           return ai.command(text).then(phrase=>{
             if(performance.now()-asked>SLOW_COMMAND_MS&&!slowAI){slowAI=true;onRuntime('voice-ai-command',{phase:'slow-device',code:String(Math.round(performance.now()-asked))});}
@@ -294,6 +297,7 @@ export function setupVoicePanel({ soundWanted=()=>true, getState, dispatch, getP
     silence(){cancelWelcome();narrator.suspend();hintSpeech.stop();session.stop(false);onMediaState();},
     requestMemory:()=>ai.requestMemory?.(),
     stopAI(){cancelWelcome();hintSpeech?.invalidate();ai.disable();},
+    startAI(){startAI();},
     get memoryStatus(){return ai.memoryStatus||null;},
     get contextState(){return {selected:preference.value,loading:ai.diagnostics?.context?.loading??null,active:ai.diagnostics?.context?.active??null,status:ai.diagnostics?.context?.status||ai.phase};},
     get diagnostics(){return {welcomeDelivered,welcomeCompleted,welcomePreparing,welcomeEngaged,conversationPaused:Boolean(conversation),resumeAfterReply:Boolean(conversation?.resume),localAI:ai.phase,contextPreference:{selected:preference.value,persistent:preference.persistent},localAIDiagnostics:ai.diagnostics||null,lastAudioError:session.lastAudioError||null,lastRecognitionError:session.lastRecognitionError||null,microphone:session.microphoneDiagnostics,audioNeedsGesture:Boolean(session.audioNeedsGesture),audioBlocked,audioEngine:session.lastAudioSnapshot||null,audioEvents:session.audioEvents||[],audioRetryAvailable:Boolean(session.failedSpeech),guidanceSource,guidanceEnabled:guidanceToggle.checked,hintSpeech:hintSpeech.diagnostics,lastCue:narrator.lastKey,speaking,kind:session.speechKind||null,listening:session.wanted,recognitionAttached:Boolean(session.recognition),bargeInMode:'transcript-echo-filter',status:$('voice-status').textContent,guidanceStatus:guidanceStatus.textContent};},

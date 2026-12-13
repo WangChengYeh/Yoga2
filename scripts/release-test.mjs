@@ -112,7 +112,7 @@ try {
   check('the page is the release version', up.version === `v${version}`, `${up.version} / v${version}`);
   await shot('practice');
   // A browser on a phone (Android Chrome): the first tap hides the browser's bars (「也不是全螢幕」, 2026-12-13).
-  if (attach && (await page(`return /^https?:/.test(location.href);`))) {
+  if (attach && (await page(`return /^https?:/.test(location.href) && !window.__yoga2App;`))) { // an app has no browser bars (issue 380)
     const w = await page(`return {x:innerWidth/2,y:innerHeight/2};`);
     await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: w.x, y: w.y }] }); await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     const fs = await page(`for(let i=0;i<20&&!document.fullscreenElement;i++)await new Promise(r=>setTimeout(r,100)); return {native:Boolean(document.fullscreenElement),h:innerHeight,screen:screen.height};`);

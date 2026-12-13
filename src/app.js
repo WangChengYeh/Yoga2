@@ -57,6 +57,15 @@ let cameraGestures=null,soundWish=null;
 // iPhone/iPad web page (not an app): the AI and the 3D share about 1.5 GB (issue 372).
 const IOS_WEB=!window.__yoga2App&&(/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1));
 let contextLostTimer=null;
+// iPhone web: building the town while the AI loads got the page killed (issue 377: AI loading at 05:09:28,
+// the map at 05:09:32, the page gone by 05:09:36; the AI then stayed off as a killed load). Entering the
+// town stops a load still under way; back in the hall it starts again.
+let aiHeldForTown=false;
+function aiAroundTown(on){
+  if(!IOS_WEB||!voicePanel)return;
+  if(on&&voicePanel.contextState.status==='loading'){aiHeldForTown=true;voicePanel.stopAI();runtimeLog.record('ai-held',{reason:'town'});}
+  else if(!on&&aiHeldForTown){aiHeldForTown=false;runtimeLog.record('ai-held',{reason:'hall'});voicePanel.startAI();}
+}
 let renderer, gpuBytes, camera, scene, controls, pose, lastFrame = 0, lastRender = 0,sceneTask=null,scenePhase='scheduler',sceneErrorInfo=null;
 const performancePreference=performancePreferences();
 const adaptive=new DualWorkload({onChange:d=>{runtimeLog.record('workload',{phase:'factor-change',code:`cpu-${d.cpuFactor}-gpu-${d.gpuFactor}`});posePanel?.updatePolicy();applyRenderQuality();updatePerformanceStatus();}});
@@ -261,7 +270,7 @@ async function init() {
   applyRenderQuality();
   playMode = setupPlayMode({ document, scene, coachStage, camera, controls, lights, lowPower: Boolean(state.powerSaving), onRuntime: (type, data) => runtimeLog.record(type, data),
     // Back in the hall from the town (「回到瑜伽館，繼續練習」) the lesson goes on by itself.
-    onChange: on => { if (on && state.playing) dispatch({ type: 'pause' }); if (!on) setView('front'); const own = levels ? levels.playModeChanged(on) : true; if (!on && own) dispatch({ type: 'play' }); } });
+    onChange: on => { aiAroundTown(on); if (on && state.playing) dispatch({ type: 'pause' }); if (!on) setView('front'); const own = levels ? levels.playModeChanged(on) : true; if (!on && own) dispatch({ type: 'play' }); } });
   window.__yoga2Tools = playMode.api;
   if (soundWish && !soundWish.value) playMode.cheer.setMuted(true); // the sound wish is off (issue 219)
   // 娛樂模式的關卡: a level teaches its own lessons through the same course engine.
