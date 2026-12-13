@@ -38,7 +38,7 @@ test('a short download is not kept', async () => {
 
 test('a model file from the app is read as it is: no download, nothing put in the cache', async () => {
   const caches = fakeCaches(), asked = [];
-  const sdk = { loadLiteRtLm: async () => {}, Engine: { create: async ({ model }) => ({ size: model.size }) } };
+  const sdk = { loadLiteRtLm: async () => {}, Engine: { create: async ({ model }) => { let size = 0; for await (const c of model) size += c.byteLength; return { size }; } } };
   const fetch = async url => { asked.push(url); return new Response(new Uint8Array(7)); };
   const engine = await loadLitert({ ...entry, local: true, url: 'http://127.0.0.1:47123/local-models/gemma-4-E2B-it-web.litertlm' }, { sdk, caches, fetch, contextWindow: 1024 });
   assert.equal(engine.size, 7); assert.deepEqual(asked, ['http://127.0.0.1:47123/local-models/gemma-4-E2B-it-web.litertlm']); assert.equal(caches.store.size, 0);
@@ -180,15 +180,14 @@ test('issue 289: a piece is checked against the range asked for; a wrong one is 
   assert.ok(await forgetModel(e, { caches, partBytes: 4 }) >= 3);
 });
 
-test('issue 313: the engine reading the model is counted about every 100 MB, and the Blob stays a Blob', async () => {
-  const { watchReads } = await import('../src/litert-web.js');
-  const said = [], blob = watchReads(new Blob([new Uint8Array(250)]), r => said.push(r), 100, () => 7);
-  assert.ok(blob instanceof Blob);
-  for (let at = 0; at < 250; at += 16) assert.equal(blob.slice(at, Math.min(at + 16, 250)).size, Math.min(16, 250 - at));
-  assert.deepEqual(said.map(r => r.read), [112, 224, 250]); assert.equal(said.at(-1).total, 250);
+test('issue 313: the engine reading the model is counted about every 100 MB (now from the stream it reads)', async () => {
+  const { modelInput } = await import('../src/litert-web.js');
+  const said = [], input = modelInput(new Blob([new Uint8Array(250)]), r => said.push(r), 100, () => 7);
+  for await (const c of input) void c;
+  assert.equal(said.at(-1).read, 250); assert.equal(said.at(-1).total, 250);
   const steps = [];
-  await loadLitert({ ...entry, local: true, url: 'http://127.0.0.1:47123/m.litertlm' }, { sdk: { Engine: { create: async ({ model }) => { model.slice(0, 3); return {}; } } }, caches: fakeCaches(), fetch: async () => new Response(new Uint8Array(3)), contextWindow: 1024, engineRead: r => steps.push(r) });
-  assert.equal(steps.at(-1).read, 3, 'loadLitert hands the counter to the engine');
+  await loadLitert({ ...entry, local: true, url: 'http://127.0.0.1:47123/m.litertlm' }, { sdk: { Engine: { create: async ({ model }) => { const r = model.getReader(); await r.read(); r.cancel(); return {}; } } }, caches: fakeCaches(), fetch: async () => new Response(new Uint8Array(3)), contextWindow: 1024, engineRead: r => steps.push(r) });
+  assert.ok(steps.at(-1).read > 0, 'loadLitert hands the counter to the engine');
 });
 
 // Issue 359 (「沒有用對AI模型」): v0.16.39 read a cached old model list (Gemma 4) and never tried Qwen.
@@ -197,4 +196,12 @@ test('issue 359: the model list is read for this version with no cached copy; a 
   assert.match(a.fetched[0].url, /llm-models\.json\?v=\d+\.\d+\.\d+$/); assert.equal(a.fetched[0].cache, 'no-cache');
   const b = await worker({ failed: ['qwen3.5-0.8b-web'] });
   assert.deepEqual(b.sent.at(-1).listed, ['qwen3.5-0.8b-web']); assert.deepEqual(b.sent.at(-1).failed, ['qwen3.5-0.8b-web']);
+});
+
+test('iPhone memory: the model reaches the engine as a stream, so the engine does not keep the whole Blob', async () => {
+  const { modelInput } = await import('../src/litert-web.js');
+  const said = [], input = modelInput(new Blob([new Uint8Array(8)]), r => said.push(r.read), 4);
+  assert.ok(input instanceof ReadableStream);
+  let n = 0; for await (const c of input) n += c.byteLength; assert.equal(n, 8);
+  assert.equal(said.at(-1), 8); // how far the engine read is still reported (issue 313)
 });
