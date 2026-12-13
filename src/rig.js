@@ -109,6 +109,64 @@ export function makeStretchPose(model, {boneMap={}}={}) {
     bone.quaternion.copy(parentQ.multiply(worldQ)).normalize();
     bone.updateWorldMatrix(false, true);
   }
+  // Each hand's length and palm, in the hand bone's own frame, from the skin at rest (issue 426, the
+  // person's picture: arms overhead, wrists straight, palms facing each other). The hand bone has no
+  // child to aim at, so the skin says where the fingers point (its longest axis) and where the palm faces
+  // (its flattest axis, turned toward the body as it is at rest).
+  model.updateMatrixWorld(true);
+  const handFrames = new Map(), vtx = new THREE.Vector3();
+  for (const { hand, sign } of arms) {
+    const pts = [];
+    model.traverse(o => {
+      if (!o.isSkinnedMesh || !o.skeleton) return;
+      const k = o.skeleton.bones.indexOf(hand); if (k < 0) return;
+      const si = o.geometry.attributes.skinIndex, sw = o.geometry.attributes.skinWeight;
+      for (let i = 0; i < si.count; i++) for (let c = 0; c < 4; c++) if (si.getComponent(i, c) === k && sw.getComponent(i, c) > .5) { o.getVertexPosition(i, vtx); pts.push(vtx.clone().applyMatrix4(o.matrixWorld)); break; }
+    });
+    if (pts.length < 20) continue;
+    const joint = hand.getWorldPosition(new THREE.Vector3()), mean = pts.reduce((a, q) => a.add(q), new THREE.Vector3()).divideScalar(pts.length);
+    const C = [[0,0,0],[0,0,0],[0,0,0]];
+    for (const q of pts) { const d = [q.x - mean.x, q.y - mean.y, q.z - mean.z]; for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) C[r][c] += d[r] * d[c]; }
+    const mul = v => new THREE.Vector3(C[0][0]*v.x+C[0][1]*v.y+C[0][2]*v.z, C[1][0]*v.x+C[1][1]*v.y+C[1][2]*v.z, C[2][0]*v.x+C[2][1]*v.y+C[2][2]*v.z);
+    const power = (v, off) => { for (let n = 0; n < 60; n++) { v = mul(v); if (off) v.addScaledVector(off, -v.dot(off)); v.normalize(); } return v; };
+    const length = power(mean.clone().sub(joint).normalize());
+    if (length.dot(mean.clone().sub(joint)) < 0) length.negate();
+    const width = power(new THREE.Vector3(.3, .5, .8).normalize(), length), palm = length.clone().cross(width).normalize();
+    if (palm.x * sign > 0) palm.negate();
+    const inv = hand.getWorldQuaternion(new THREE.Quaternion()).invert();
+    handFrames.set(hand, { length: length.applyQuaternion(inv), palm: palm.applyQuaternion(inv) });
+  }
+  const handQ = new THREE.Quaternion(), twistQ = new THREE.Quaternion(), fingers = new THREE.Vector3(), palmNow = new THREE.Vector3(), palmWant = new THREE.Vector3(), forearmDir = new THREE.Vector3();
+  // Straightens the wrist (fingers along the forearm) and turns the palm toward the midline, by amount k.
+  function straightHand(forearm, hand, sign, k) {
+    const f = handFrames.get(hand); if (!f || k <= 0) return;
+    forearm.getWorldPosition(origin); hand.getWorldPosition(end); forearmDir.subVectors(end, origin).normalize();
+    // The palm's turn is shared by the upper arm (half), the forearm (a quarter) and the wrist, as a body
+    // shares it, so no one joint's skin twists.
+    for (const [bone, share] of [[forearm.parent, .5], [forearm, .25], [null, 0]]) {
+      hand.getWorldQuaternion(worldQ);
+      fingers.copy(f.length).applyQuaternion(worldQ);
+      handQ.setFromUnitVectors(fingers, forearmDir);
+      palmNow.copy(f.palm).applyQuaternion(worldQ).applyQuaternion(handQ); palmNow.addScaledVector(forearmDir, -palmNow.dot(forearmDir)).normalize();
+      palmWant.set(-sign, 0, 0); own(palmWant); palmWant.addScaledVector(forearmDir, -palmWant.dot(forearmDir)).normalize();
+      if (!share) break;
+      const angle = Math.atan2(palmNow.clone().cross(palmWant).dot(forearmDir), palmNow.dot(palmWant));
+      turn(bone, forearmDir, angle * share * k);
+    }
+    hand.getWorldQuaternion(worldQ);
+    fingers.copy(f.length).applyQuaternion(worldQ);
+    handQ.setFromUnitVectors(fingers, forearmDir);
+    palmNow.copy(f.palm).applyQuaternion(worldQ).applyQuaternion(handQ);
+    palmWant.set(-sign, 0, 0); own(palmWant); palmWant.addScaledVector(forearmDir, -palmWant.dot(forearmDir)).normalize();
+    palmNow.addScaledVector(forearmDir, -palmNow.dot(forearmDir)).normalize();
+    twistQ.setFromUnitVectors(palmNow, palmWant);
+    handQ.premultiply(twistQ);
+    correction.identity().slerp(handQ, k);
+    worldQ.premultiply(correction);
+    hand.parent.getWorldQuaternion(parentQ).invert();
+    hand.quaternion.copy(parentQ.multiply(worldQ)).normalize();
+    hand.updateWorldMatrix(false, true);
+  }
   const restFeet = legs.map(() => ({ at: new THREE.Vector3(), q: new THREE.Quaternion() })), nowFoot = new THREE.Vector3();
   const upWorld = new THREE.Vector3(), upAxis = new THREE.Vector3(0, 1, 0);
   const target = new THREE.Vector3();
@@ -250,6 +308,7 @@ export function makeStretchPose(model, {boneMap={}}={}) {
       aim(arm, forearm, own(target));
       target.set(sign * Math.sin(side.forearm), -Math.cos(side.forearm), side.forearmDepth ?? reach).normalize().applyAxisAngle(bendAxis, lean).applyAxisAngle(upAxis, twist);
       aim(forearm, hand, own(target));
+      straightHand(forearm, hand, sign, Math.max(0, Math.min(1, (side.arm - Math.PI / 2) / (Math.PI / 2))));
     }
     // Warrior 2 looks out over the front hand (the pose sheet, 2026-12-12: she faced the camera).
     if (lunge?.stride && lunge.wide && neck && head) {
