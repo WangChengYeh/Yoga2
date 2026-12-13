@@ -9,7 +9,9 @@
 // - The bird's-eye view of the town only when asked (「俯瞰街景」, or the person's pinch).
 // Offsets are from her feet: pos is the camera, target the point it looks at.
 
-export const STREET = Object.freeze({ pos: Object.freeze([0, 27, 7]), target: Object.freeze([0, 0, -8]) });
+// The street view looks at her (issue 305): when the person touches the screen the camera is theirs
+// as it is, and turning or pinching goes around her, with no move by the program.
+export const STREET = Object.freeze({ pos: Object.freeze([0, 28, 15]), target: Object.freeze([0, 1, 0]) });
 // Her height (m) and how much of the screen's height she fills in the close shot.
 export const BODY = 1.75, CLOSE_FILL = .75;
 // A show's coach: standing, at least half the screen's height (NDC span of 2 is all of it).

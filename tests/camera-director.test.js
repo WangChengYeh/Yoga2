@@ -25,8 +25,8 @@ test('the close shot: in front of her, her whole body about 3/4 of the screen', 
 });
 
 test('the street shot is the map view the person chose, and on-shot allows a little drift', () => {
-  assert.deepEqual([...STREET.pos], [0, 27, 7]); assert.deepEqual([...STREET.target], [0, 0, -8]);
-  assert.ok(onShot({ pos: [0.1, 27, 7], target: [0, 0, -8] }, STREET));
+  assert.deepEqual([...STREET.pos], [0, 28, 15]); assert.deepEqual([...STREET.target], [0, 1, 0], 'the street view looks at her (issue 305)');
+  assert.ok(onShot({ pos: [0.1, 28, 15], target: [0, 1, 0] }, STREET));
   assert.ok(!onShot({ pos: [5, 3.2, 1], target: [0, 1.3, 0] }, STREET), 'a door view left behind is off the shot');
 });
 
