@@ -283,3 +283,16 @@ test('a web Gemma failure is kept per app version, and the retry button clears i
   assert.deepEqual(webFailures(storage), ['gemma'], 'an older version failure, or one without a version, is tried again');
   clearWebFailures(storage); assert.deepEqual(webFailures(storage), []);
 });
+
+test('v0.17.0: on the iPhone web page the AI is not loaded, it says to use the app', async () => {
+  const saved = globalThis.window; let asked = false;
+  globalThis.window = { navigator: { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 27_2 like Mac OS X) AppleWebKit/605.1.15 Safari/604.1', maxTouchPoints: 5 } };
+  try {
+    const h = harness(); h.ai.gpu.requestAdapter = async () => { asked = true; return null; };
+    await h.ai.enable();
+    assert.equal(h.ai.diagnostics.failure.code, 'IOS_USE_APP'); assert.equal(asked, false, 'no WebGPU, no download');
+    assert.match(h.states.at(-1).message, /App/);
+    globalThis.window.__yoga2App = true; const app = harness(); await app.ai.enable();
+    assert.notEqual(app.ai.diagnostics.failure?.code, 'IOS_USE_APP');
+  } finally { if (saved === undefined) delete globalThis.window; else globalThis.window = saved; }
+});
