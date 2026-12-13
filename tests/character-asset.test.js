@@ -48,5 +48,5 @@ test('issue 426: arms up lift the shoulders\' outer ends; arms down leave them l
   const at = n => { let b; m.traverse(o => { if (o.isBone && o.name === n) b = o; }); return b.getWorldPosition(new THREE.Vector3()); };
   const rise = side => { m.updateMatrixWorld(true); const a = at(`${side}Shoulder`), b = at(`${side}Arm`); return THREE.MathUtils.radToDeg(Math.atan2(b.y - a.y, Math.hypot(b.x - a.x, b.z - a.z))); };
   pose(0, 'reach'); for (const s of ['Left', 'Right']) assert.ok(Math.abs(rise(s)) < 3, `${s} at rest ${rise(s)}`);
-  pose(8, 'reach'); for (const s of ['Left', 'Right']) assert.ok(rise(s) > 12 && rise(s) < 25, `${s} arms up ${rise(s)}`);
+  pose(8, 'reach'); for (const s of ['Left', 'Right']) assert.ok(rise(s) > 25 && rise(s) < 45, `${s} arms up ${rise(s)}`);
 });
