@@ -15,5 +15,8 @@ export function slimness(model) {
   for (let i = 0; i < body.geometry.attributes.position.count; i++) { body.getVertexPosition(i, p); p.applyMatrix4(body.matrixWorld); pts.push(p.clone()); }
   const width = (f, keep) => { let a = Infinity, b = -Infinity; for (const q of pts) if (Math.abs(q.y - lo - f * h) < 0.007 * h && keep(q)) { a = Math.min(a, q.x); b = Math.max(b, q.x); } return (b - a) / h; };
   let hips = 0; for (let f = 0.44; f <= 0.5; f += 0.01) hips = Math.max(hips, width(f, q => Math.abs(q.x) < 0.2 * h));
-  return { hips: +hips.toFixed(4), calf: +width(0.18, q => q.x > 0 && q.x < 0.2 * h).toFixed(4) };
+  // back: how far the upper back (72-78 % of her height) stands behind the small of the back (60-63 %), near the
+  // middle. The person, 2026-12-14, on a side view: 「背部太厚」.
+  const rear = (f0, f1) => { let z = Infinity; for (const q of pts) if (q.y > lo + f0 * h && q.y < lo + f1 * h && Math.abs(q.x) < 0.03 * h) z = Math.min(z, q.z); return z; };
+  return { hips: +hips.toFixed(4), calf: +width(0.18, q => q.x > 0 && q.x < 0.2 * h).toFixed(4), back: +((rear(0.6, 0.63) - rear(0.72, 0.78)) / h).toFixed(4) };
 }
