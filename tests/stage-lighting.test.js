@@ -54,3 +54,10 @@ test('coach look (the person\'s render, 2026-12-13): glossy shorts, satin top, e
   assert.match(shader.fragmentShader, /lookCloth/); assert.match(shader.fragmentShader, /roughnessFactor = mix\(roughnessFactor, want/);
   assert.equal(applyCoachLook(m), m, 'applied once');
 });
+
+test('the studio background stays light (the person, 2026-12-13: 「背景不要深色」)', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const css = await readFile(new URL('../src/style.css', import.meta.url), 'utf8');
+  const rule = css.match(/\.studio\{[^}]*\}/)[0], colours = [...rule.matchAll(/#([0-9a-f]{6})/gi)].map(m => parseInt(m[1], 16));
+  for (const c of colours) assert.ok(((c >> 16) + ((c >> 8) & 255) + (c & 255)) / 3 > 180, rule);
+});
