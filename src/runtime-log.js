@@ -1,4 +1,4 @@
-import { APP_VERSION } from './release.js?v=0.17.16';
+import { APP_VERSION } from './release.js?v=0.17.17';
 const KEY='yoga2.runtime.v1',LIMIT=32;
 // Persist only allowlisted breadcrumbs, never error messages, stack, transcripts or images.
 // The full error text of a failure is kept by failure-log.js (the bundle's `failures`).
