@@ -32,7 +32,7 @@ export function rememberKilledLoad(failureLog,storage=globalThis.localStorage){
   storage?.setItem(KILL_SEEN_KEY,kill.at);
   const entry=`${c.model}@${APP_VERSION}`,list=JSON.parse(storage?.getItem(FAILED_KEY)||'[]').filter(e=>typeof e==='string'&&e.endsWith(`@${APP_VERSION}`));
   if(!list.includes(entry))storage?.setItem(FAILED_KEY,JSON.stringify([...list,entry]));
-  storage?.setItem(FIRST_FAILURE_KEY,JSON.stringify({at:kill.at,version:c.version||kill.version,id:c.model,stage:'model',step:c.step||null,error:{name:'Interrupted',message:`The page was killed while loading ${c.model} (step ${c.step||'unknown'}); on iPhone this is most likely running out of memory`},modelStore:c.modelStore||null,lastProgress:c.lastProgress||null}));
+  storage?.setItem(FIRST_FAILURE_KEY,JSON.stringify({at:kill.at,version:c.version||kill.version,id:c.model,stage:'model',step:c.step||null,error:{name:'Interrupted',message:`The page was killed while loading ${c.model} (step ${c.step||'unknown'}${c.engineRead?`, ${Math.round(c.engineRead.read/1e6)} of ${Math.round(c.engineRead.total/1e6)} MB copied in ${Math.round(c.engineRead.ms/1000)} s`:''}); on iPhone this is most likely running out of memory`},engineRead:c.engineRead||null,modelStore:c.modelStore||null,lastProgress:c.lastProgress||null}));
   return true;}catch{return false;}
 }
 export function firstWebFailure(storage=globalThis.localStorage){try{const v=JSON.parse(storage?.getItem(FIRST_FAILURE_KEY)||'null');return v&&typeof v==='object'?v:null;}catch{return null;}}
@@ -81,7 +81,7 @@ export class LocalCoachAI {
   // What is being loaded and how far it got: kept with every failure, and as a checkpoint while
   // loading so a page killed mid-load still leaves evidence (failure-log.js).
   failureContext(){const d=this.diagnostics;return {model:d.model||null,modelStore:d.modelStore||null,lastProgress:d.lastProgress||null,failedResource:d.failedResource||null,webEngineFailure:d.webEngineFailure||null,firstFailure:d.firstFailure||null,context:d.context||null,gpu:d.gpu||null,events:d.events||[],online:globalThis.navigator?.onLine??null,native:Boolean(this.native)};}
-  checkpoint(){try{const d=this.diagnostics;this.failureLog?.checkpoint('ai',{stage:d.stage,model:d.model?.id||null,step:d.modelStep||null,modelStore:d.modelStore||null,lastProgress:d.lastProgress||null,context:d.context?.loading??null});}catch{/* diagnostics cannot affect loading */}}
+  checkpoint(){try{const d=this.diagnostics;this.failureLog?.checkpoint('ai',{stage:d.stage,model:d.model?.id||null,step:d.modelStep||null,engineRead:d.engineRead||null,modelStore:d.modelStore||null,lastProgress:d.lastProgress||null,context:d.context?.loading??null});}catch{/* diagnostics cannot affect loading */}}
   logDone(){try{this.failureLog?.done('ai');}catch{/* diagnostics cannot affect loading */}}
   fail(code,error,stage=this.diagnostics.stage){
     globalThis.yoga2ModelDownloading=false;
@@ -133,7 +133,7 @@ export class LocalCoachAI {
         if(data.type==='model-info')this.diagnostics.model={id:data.modelId,cacheBackend:data.cacheBackend,contextWindow:data.contextWindow,size:data.size||null};
         // The stored model (litert-web.js note): kept in the diagnostics; while it downloads the version
         // button waits (an update reloads the page and would stop the 2 GB download).
-        if(data.type==='model-step'){this.diagnostics.modelStep=data.step;this.checkpoint();}
+        if(data.type==='model-step'){this.diagnostics.modelStep=data.step;this.diagnostics.engineRead=data.read||null;this.checkpoint();}
         if(data.type==='model-store'){this.diagnostics.modelStore={...data,type:undefined};globalThis.yoga2ModelDownloading=data.cache==='downloading';}
         if(data.type==='resource-error')this.diagnostics.failedResource=data.resource;
         if(data.type==='progress'&&data.detail){this.diagnostics.lastProgress=data.detail;this.checkpoint();}

@@ -55,7 +55,7 @@ self.onmessage=async({data})=>{
    const contextWindow=normalizeContextWindow(data.contextWindow);
    self.postMessage({type:'model-info',modelId:first.id,cacheBackend:'cache-api',contextWindow,size:first.label});enter('model');
    try{
-    engine=await loadLitert(first,{contextWindow,allowDownload:Boolean(data.allowDownload),note:info=>self.postMessage({type:'model-store',...info}),step:name=>self.postMessage({type:'model-step',step:name}),progress:(progress,text)=>self.postMessage({type:'progress',progress,detail:cleanAIText(text||'')})});
+    engine=await loadLitert(first,{contextWindow,allowDownload:Boolean(data.allowDownload),note:info=>self.postMessage({type:'model-store',...info}),step:name=>self.postMessage({type:'model-step',step:name}),engineRead:read=>self.postMessage({type:'model-step',step:'engine-create',read}),progress:(progress,text)=>self.postMessage({type:'progress',progress,detail:cleanAIText(text||'')})});
     resource=null;sendMemory();self.postMessage({type:'ready'});
    }catch(error){
     try{await engine?.close?.();}catch{/* nothing loaded */}engine=null;
