@@ -7,7 +7,7 @@ set -e
 cd "$(dirname "$0")/.."
 ADB=${ANDROID_HOME:-$HOME/Library/Android/sdk}/platform-tools/adb
 PKG=io.github.wangchengyeh.yoga2
-"$ADB" shell am force-stop $PKG
+"$ADB" shell am force-stop $PKG; "$ADB" shell am force-stop org.chromium.chrome 2>/dev/null   # its tabs' graphics memory (issue 381)
 "$ADB" shell am start -n $PKG/.MainActivity --ez selftest true >/dev/null   # selftest: lets the page be inspected
 PID=""; for i in 1 2 3 4 5 6 7 8 9 10; do
   sleep 2

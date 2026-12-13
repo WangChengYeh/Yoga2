@@ -31,10 +31,17 @@ fi
 node -e "const h=require('http'),f=require('fs'),p=require('path'),t={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.json':'application/json','.css':'text/css','.wasm':'application/wasm','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.m4a':'audio/mp4','.mp3':'audio/mpeg','.mp3':'audio/mpeg','.glb':'model/gltf-binary','.svg':'image/svg+xml'};h.createServer((q,r)=>{let u=decodeURIComponent(new URL(q.url,'http://x').pathname);if(u.endsWith('/'))u+='index.html';if(u.includes('..')){r.writeHead(400);return r.end();}f.readFile(p.join('dist',u),(e,d)=>{if(e){r.writeHead(404);return r.end();}r.writeHead(200,{'content-type':t[p.extname(u)]||'application/octet-stream','cache-control':'no-store'});r.end(d);});}).listen($PORT,'127.0.0.1')" & SERVER=$!
 trap 'kill $SERVER 2>/dev/null; "$ADB" forward --remove tcp:$DEVTOOLS 2>/dev/null; "$ADB" reverse --remove tcp:$PORT 2>/dev/null; true' EXIT
 "$ADB" reverse tcp:$PORT tcp:$PORT >/dev/null
-"$ADB" shell am start -n $PKG/com.google.android.apps.chrome.Main -a android.intent.action.VIEW -d "http://127.0.0.1:$PORT/?t=$(date +%s)" >/dev/null
+# A clean browser each run (issue 381): every run's tab stayed open with its 3D and AI, until ColorOS
+# killed Chromium for using over 4 GB of graphics memory (Athena: leak_type=GPU_LIMIT). The app, which
+# holds its own AI, is stopped too. Neither deletes anything: the AI model stays in the browser's storage.
+"$ADB" shell am force-stop $PKG; "$ADB" shell am force-stop io.github.wangchengyeh.yoga2 2>/dev/null
+STAMP=$(date +%s)
+"$ADB" shell am start -n $PKG/com.google.android.apps.chrome.Main -a android.intent.action.VIEW -d "http://127.0.0.1:$PORT/?t=$STAMP" >/dev/null
 OK=""; for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do
   sleep 2; "$ADB" forward tcp:$DEVTOOLS localabstract:chrome_devtools_remote >/dev/null 2>&1 || continue
   curl -s "http://127.0.0.1:$DEVTOOLS/json" | grep -q "127.0.0.1:$PORT" && { OK=1; break; }
 done
 [ -n "$OK" ] || { echo "Chromium did not open the page for inspection." >&2; exit 1; }
+# Close the tabs Chromium brought back from earlier runs: only this run's page stays.
+for id in $(curl -s "http://127.0.0.1:$DEVTOOLS/json" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{for(const t of JSON.parse(s))if(t.type==='page'&&!t.url.includes('t=$STAMP'))console.log(t.id)})"); do curl -s "http://127.0.0.1:$DEVTOOLS/json/close/$id" >/dev/null; done
 node scripts/release-test.mjs --attach=$DEVTOOLS "$@"
