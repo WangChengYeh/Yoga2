@@ -1,5 +1,5 @@
 import { COACH_BACKGROUND } from './coach-background.js?v=0.16.48';
-import { DEFAULT_CONTEXT_WINDOW, normalizeContextWindow } from './ai-context-settings.js?v=0.16.48';
+import { DEFAULT_CONTEXT_WINDOW, normalizeContextWindow, iosWeb } from './ai-context-settings.js?v=0.16.48';
 import { sensorText, sensorContext, modelSensorContext } from './coach-context.js?v=0.16.48';
 import { aiEnvironment, aiErrorDetail, aiErrorCode, aiFailureMessage, AI_STAGE_NAMES } from './ai-diagnostics.js?v=0.16.48';
 import { courseFrame } from './course.js?v=0.16.48';
@@ -109,6 +109,9 @@ export class LocalCoachAI {
     this.disable();this.contextWindow=normalizeContextWindow(contextWindow);const generation=this.generation;
     this.diagnostics={environment:aiEnvironment(),stage:'environment',events:[],context:{selected:this.contextWindow,loading:this.contextWindow,active:null,status:'loading'}};this.record('environment');this.memoryEvent('model-load-before');
     // In the apps the AI runs in native code (native-llm.js): no WebGPU check, no browser worker.
+    // iPhone: the AI runs in the app only (v0.17.0). In Safari the page with the AI loaded sat at 1.46–1.70 GB
+    // and iOS closed it at ~1.7 GB; the AI's first answer crashed Safari's GPU process (2026-12-13, iPhone 13 Pro Max).
+    if(!this.native&&iosWeb(globalThis.window||globalThis)){this.fail('IOS_USE_APP',new Error('iPhone web: the AI runs in the Yoga2 app'),'environment');return;}
     if(!this.native&&!this.gpu){this.fail(globalThis.isSecureContext===false?'INSECURE_CONTEXT':'WEBGPU_UNAVAILABLE',new Error('navigator.gpu is unavailable'),'environment');return;}
     this.emit('loading',this.native?'正在載入 app 內的本機 AI。':'正在檢查 WebGPU（最多 10 秒，尚未下載模型）。');
     this.timer=this.setTimer(()=>{if(generation===this.generation)this.fail('LOAD_TIMEOUT',new Error('Initialization exceeded 180000 ms'));},180000);
