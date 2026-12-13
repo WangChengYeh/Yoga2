@@ -176,6 +176,21 @@ try {
     finally{ window.fetch=real; document.getElementById('report-dismiss')?.click(); }`);
   check('issue 297: 回報問題 asks for a one-line description first', i250.asked, i250);
   check('issue 250: 回報問題 says what happened right under the button', i250.inPlace && i250.afterButton && i250.shown, i250);
+  // Issue 297 (second ask): 回報問題 sends one picture of the screen at the press, drawn without the
+  // camera image (the camera is on here, a fake device), and no camera.png. The server is stubbed.
+  const i297 = await page(`${H} const real=window.fetch; let body=null;
+    window.fetch=async(u,o)=>{u=String(u); if(/report-url/.test(u))return new Response(JSON.stringify({content:btoa(JSON.stringify({url:'https://reports.test'}))}));
+      if(u.startsWith('https://reports.test/'))return (body=new Uint8Array(await o.body.arrayBuffer()), new Response(JSON.stringify({url:'https://github.com/WangChengYeh/Yoga2/issues/1'})));
+      return real(u,o);};
+    try{ const cameraOn=Boolean(document.getElementById('camera-video')?.srcObject); document.getElementById('report-note').value='full test 297';
+      document.getElementById('report-problem').click(); await until(()=>body||/回報成功|尚未完成/.test(document.getElementById('report-status').textContent),30000);
+      let bin=''; for(const b of body||[])bin+=String.fromCharCode(b); return {cameraOn,zip:btoa(bin),status:document.getElementById('report-status').textContent.slice(0,30)}; }
+    finally{ window.fetch=real; document.getElementById('report-dismiss')?.click(); }`);
+  {
+    const zip = Buffer.from(i297.zip || '', 'base64'), at = zip.indexOf(Buffer.from('scene.png')), png = at < 0 ? null : zip.subarray(zip.indexOf(Buffer.from([0x89, 0x50, 0x4e, 0x47]), at), zip.indexOf(Buffer.from('IEND'), at) + 8);
+    if (png) await writeFile(join(out, 'issue-297-report-scene.png'), png);
+    check('issue 297: 回報問題 sends the screen picture without the camera (scene.png, no camera.png)', i297.cameraOn && Boolean(png?.length) && !zip.includes(Buffer.from('camera.png')), { cameraOn: i297.cameraOn, scene: png?.length || 0, camera: zip.includes(Buffer.from('camera.png')), status: i297.status });
+  }
 
   // 2. Out of the hall: she comes out of its door onto the map.
   const out1 = await page(`${H} document.getElementById('play-mode').click(); await until(()=>document.documentElement.dataset.playMode==='on',8000); await sleep(1500);

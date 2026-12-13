@@ -7,14 +7,17 @@ import server  # noqa: E402
 RID = '1d490f3a-22e3-4e7a-b40b-62b45c14a539'
 
 
-def bundle(names=('diagnostics.json', 'memory-diagnostics.json'), diagnostics=None):
+PNG_BYTES = b'\x89PNG\r\n\x1a\n' + b'scene'
+
+
+def bundle(names=('diagnostics.json', 'memory-diagnostics.json'), diagnostics=None, scene=PNG_BYTES):
     out = io.BytesIO()
     with zipfile.ZipFile(out, 'w') as z:
         for n in names:
             z.writestr(n, json.dumps(diagnostics or {'version': '0.16.14', 'userAgent': 'iPhone', 'failures': {'failures': [
                 {'at': '2026-12-13T00:00:00Z', 'version': '0.16.13', 'module': 'ai', 'code': 'MODEL_LOAD_ERROR', 'stage': 'model',
                  'error': {'name': 'TypeError', 'message': 'Load failed (812 of 2008 bytes received)'}, 'context': {'modelStore': {'received': 812}}}]}})
-                       if n.endswith('.json') else b'png')
+                       if n.endswith('.json') else scene if n == 'scene.png' else b'png')
     return out.getvalue()
 
 
@@ -45,18 +48,27 @@ class ServerTest(unittest.TestCase):
         self.assertIn('MODEL_LOAD_ERROR', body)
         self.assertIn('Load failed (812 of 2008 bytes received)', body)
         self.assertIn('AI 下載不動', body)
-        self.assertIn('沒有任何照片', body)
+        self.assertNotIn('螢幕照（按下那一刻', body, 'no picture sent, none shown')
         self.assertEqual(gh.stored[0][1], ['diagnostics.json', 'memory-diagnostics.json', 'report.zip'])
         self.assertEqual(reports.file(RID, bundle())['reused'], True)
         self.assertEqual(len(gh.issues), 1)
 
     def test_refuses_pictures_bad_ids_and_junk(self):
         reports = server.Reports(FakeGitHub())
-        for data, rid, words in [(bundle(('diagnostics.json', 'camera.png')), RID, 'camera.png'), (bundle(('diagnostics.json', 'scene.png')), RID, 'scene.png'),
+        for data, rid, words in [(bundle(('diagnostics.json', 'camera.png')), RID, 'camera.png'), (bundle(('diagnostics.json', 'scene.png'), scene=b'notpng'), RID, 'not a PNG'),
                                  (bundle(), 'x', 'bad report id'), (b'nope', RID, 'not a zip'), (bundle(('memory-diagnostics.json',)), RID, 'missing')]:
             with self.assertRaises(server.ReportError) as caught:
                 reports.file(rid, data)
             self.assertIn(words, str(caught.exception))
+
+    def test_issue_297_the_screen_picture_without_camera_is_kept_and_shown(self):
+        gh = FakeGitHub()
+        server.Reports(gh).file(RID, bundle(('diagnostics.json', 'scene.png')), '1.2.3.4', '人跑掉了')
+        self.assertEqual(gh.stored[0][1], ['diagnostics.json', 'report.zip', 'scene.png'])
+        self.assertIn(f'raw.githubusercontent.com/{server.REPO}/{"a" * 40}/scene.png', gh.issues[0]['body'])
+        self.assertIn('不含相機畫面', gh.issues[0]['body'])
+        with self.assertRaises(server.ReportError):
+            server.Reports(FakeGitHub()).file(RID, bundle(('diagnostics.json', 'scene.png'), scene=server.PNG + b'x' * server.MAX_SCENE))
 
     def test_rate_limit(self):
         limits = server.Limits()

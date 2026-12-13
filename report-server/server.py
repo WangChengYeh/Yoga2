@@ -20,7 +20,10 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 REPO = 'WangChengYeh/Yoga2'
 LABEL = 'app-report'
 MAX_BYTES = 8 * 1024 * 1024
-ALLOWED = {'diagnostics.json', 'memory-diagnostics.json'}
+ALLOWED = {'diagnostics.json', 'memory-diagnostics.json', 'scene.png'}
+# scene.png: the screen at the press, drawn without the camera image (issue 297). camera.png never.
+MAX_SCENE = 3 * 1024 * 1024
+PNG = b'\x89PNG\r\n\x1a\n'
 ID_RE = re.compile(r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$')
 PER_IP_HOUR, PER_DAY = 10, 60
 
@@ -79,7 +82,7 @@ class GitHub:
 
 
 def read_bundle(data):
-    """Returns {name: bytes} of the zip; refuses pictures and anything unexpected (issue 250)."""
+    """Returns {name: bytes} of the zip; refuses the camera picture and anything unexpected (issues 250, 297)."""
     if len(data) > MAX_BYTES:
         raise ReportError(413, 'report too large')
     try:
@@ -93,6 +96,9 @@ def read_bundle(data):
     if 'diagnostics.json' not in names:
         raise ReportError(400, 'diagnostics.json missing')
     files = {n: archive.read(n) for n in names}
+    scene = files.get('scene.png')
+    if scene is not None and (not scene.startswith(PNG) or len(scene) > MAX_SCENE):
+        raise ReportError(400, 'scene.png is not a PNG under 3 MB')
     if sum(len(v) for v in files.values()) > 4 * MAX_BYTES:
         raise ReportError(413, 'report too large')
     try:
@@ -139,11 +145,13 @@ def issue_body(report_id, diagnostics, commit, note, names=('diagnostics.json',)
     raw = f'https://github.com/{REPO}/blob/{commit}'
     view = (diagnostics.get('viewport') or {}).get('window') or {}
     text = [f'<!-- yoga2-report:{report_id} -->',
-            '由網頁或 App 的「回報問題」送出（report-server，issue 251）。只有診斷資料，沒有任何照片或螢幕截圖。',
+            '由網頁或 App 的「回報問題」送出（report-server，issues 251、297）。診斷資料和按下那一刻的螢幕照（不含相機畫面）。',
             f"回報 ID：`{report_id}`；版本：`v{diagnostics.get('version')}`；視窗：{view.get('width')} × {view.get('height')}",
             '']
     if note:
         text += ['### 使用者說明', note[:2000].replace('<', '&lt;'), '']
+    if 'scene.png' in names:
+        text += ['### 螢幕照（按下那一刻，不含相機畫面）', f'<img src="https://raw.githubusercontent.com/{REPO}/{commit}/scene.png" width="320">', '']
     text += ['### 失敗與狀態', '```text', summary(diagnostics), '```', '',
              '檔案：' + '、'.join(f'[{n}]({raw}/{n})' for n in [*sorted(names), 'report.zip']),
              '', '看包：`node scripts/read-report.mjs <zip>`']
