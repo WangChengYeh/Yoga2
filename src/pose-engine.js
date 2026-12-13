@@ -1,9 +1,9 @@
-import { createFrameProcessor } from './pose-frame.js?v=0.16.40';
-import { createDetector } from './pose-core.js?v=0.16.40';
+import { createFrameProcessor } from './pose-frame.js?v=0.16.41';
+import { createDetector } from './pose-core.js?v=0.16.41';
 
 async function workerEngine(config,signal) {
   if(signal?.aborted)throw Object.assign(new Error('Cancelled'),{name:'AbortError'});
-  const worker = new Worker(new URL('./pose-worker.js?v=0.16.40', import.meta.url));
+  const worker = new Worker(new URL('./pose-worker.js?v=0.16.41', import.meta.url));
   let nextId = 0, closed = false, stage='initializing',lastError=null,resources=null;
   const pending = new Map();
   const fail = () => {
