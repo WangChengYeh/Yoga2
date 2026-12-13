@@ -4,7 +4,8 @@ import { COURSES, COURSE, LESSONS, lessonStart, courseFrame } from './course.js?
 // Every control used while practising can be said instead of tapped. Matching
 // is on the whole utterance after polite words are removed, so a sentence that
 // only mentions a control ("相機看得到我嗎") is not a command. Things that send
-// data, pick files, delete or need consent stay tap-only on purpose.
+// data, pick files, delete or need consent stay tap-only on purpose, except 回報問題
+// (issue 297, the person: 「有語音，用語音給」 the one-line description).
 const ON = '(?:打開|開啟|開|打开|开启|开|顯示|显示|啟用|启用)', OFF = '(?:關閉|關掉|關|关闭|关掉|关|隱藏|隐藏|停用|不要|取消)';
 const toggles = [
   { id: 'camera-toggle', names: '相機|相机|鏡頭|镜头|攝影機|摄影机', label: '相機', kind: 'pressed' },
@@ -39,9 +40,21 @@ const normalize = text => String(text || '').normalize('NFKC').toLowerCase().rep
   .replace(/(?:一下|好嗎|好吗|可以嗎|可以吗|嗎|吗|吧|謝謝|谢谢)$/, '');
 const whole = (text, alternatives) => new RegExp(`^(?:${alternatives})$`).test(text);
 
+// 回報問題 by voice (issue 297): 「回報問題，相機跑掉了」 sends with that line; 「回報問題」 alone asks
+// 「發生什麼事？」 and the next sentence (within 30 s) is the line.
+const REPORT = '回報問題|回报问题|回報|回报';
+let reportAskedAt = 0;
+export const reportPending = (now = Date.now()) => Boolean(reportAskedAt && now - reportAskedAt < 30000);
+const reportLine = raw => String(raw || '').replace(new RegExp(`^[\\s\\S]*?(?:${REPORT})[\\s，,。：:、]*`), '').trim().slice(0, 80);
+
 // Returns null when the words are not a control command.
-export function classifyControl(raw) {
+export function classifyControl(raw, now = Date.now()) {
   const text = normalize(raw);
+  if (reportPending(now) && text) {
+    return /^(?:算了|不用了|取消|不要了)$/.test(text) ? { op: 'report-cancel' } : { op: 'report', note: String(raw).trim().slice(0, 80) };
+  }
+  const report = text.match(new RegExp(`^(?:${REPORT})(.*)$`));
+  if (report) return report[1] ? { op: 'report', note: reportLine(raw) } : { op: 'report-ask' };
   if (!text || text.length > 30) return null;
   if (whole(text, '你會什麼|你会什么|可以說什麼|可以说什么|有哪些指令|語音指令|语音指令|有什麼指令|有什么指令|怎麼用語音|怎么用语音|說明|说明')) return { op: 'help' };
   for (const t of toggles) {
@@ -74,7 +87,7 @@ export function classifyControl(raw) {
   return null;
 }
 
-export const HELP_TEXT = '可以說：開始、暫停、繼續、再一次、從頭開始、下一個動作、上一個動作、第二個動作、基本課程二、慢兩倍、慢四倍、一倍速、快一點、看正面、看側面、看背面、打開相機、關閉相機、全螢幕、離開全螢幕、打開教練骨架、停止語音、關閉聆聽、截圖。';
+export const HELP_TEXT = '可以說：開始、暫停、繼續、再一次、從頭開始、下一個動作、上一個動作、第二個動作、基本課程二、慢兩倍、慢四倍、一倍速、快一點、看正面、看側面、看背面、打開相機、關閉相機、全螢幕、離開全螢幕、打開教練骨架、停止語音、關閉聆聽、截圖、回報問題＋發生什麼事。';
 
 // Carries out a command against the page. Returns the sentence to say back.
 export function runControl(command, { document: doc, dispatch, getState, navigate = url => globalThis.location.assign(url), listenOff = () => {} }) {
@@ -96,6 +109,15 @@ export function runControl(command, { document: doc, dispatch, getState, navigat
     if (!control || control.disabled || control.hidden && command.id !== 'audio-retry') return '這個功能現在沒有出現，暫時不能用。';
     control.click();
     return command.reply;
+  }
+  if (command.op === 'report-ask') { if (!$('report-problem')) return '這個功能現在沒有出現，暫時不能用。'; reportAskedAt = Date.now(); return '發生什麼事？請說一句，我會當成回報的說明。'; }
+  if (command.op === 'report-cancel') { reportAskedAt = 0; return '好，不回報了。'; }
+  if (command.op === 'report') {
+    reportAskedAt = 0;
+    const note = $('report-note'), send = $('report-problem');
+    if (!note || !send || send.disabled) return '回報現在不能用，請稍後再試。';
+    note.value = command.note; send.click();
+    return `好，回報：「${command.note}」。拍下這一刻的畫面送出。`;
   }
   if (command.op === 'listen-off') { listenOff(); return '好，先不聽了。要再用語音，請點開啟聆聽。'; }
   if (command.op === 'view') {

@@ -5,7 +5,7 @@ import { LocalCoachAI, clearWebFailures } from './local-ai.js?v=0.16.32';
 import { CourseNarrator } from './guidance.js?v=0.16.32';
 import { VoiceSession } from './voice-session.js?v=0.16.32';
 import { respondToUtterance, classifyUtterance } from './voice-intents.js?v=0.16.32';
-import { classifyControl, runControl, isYes } from './voice-controls.js?v=0.16.32';
+import { classifyControl, runControl, isYes, reportPending } from './voice-controls.js?v=0.16.32';
 import { parseMovement, parseLevelPhrase, describeTool, LEVEL_TOOLS } from './coach-tools.js?v=0.16.32';
 import { createMouthMotion, mouthAmount } from './mouth.js?v=0.16.32';
 
@@ -179,7 +179,8 @@ export function setupVoicePanel({ soundWanted=()=>true, getState, dispatch, getP
     const response=respondToUtterance(text,{state:getState(),pose:conversation?.pose||getPose(),now:performance.now()});
     if(response.intent==='pause'&&conversation)conversation.resume=false;
     // Anything on screen used while practising can also be said (voice-controls.js).
-    const command=response.intent==='unknown'?classifyControl(text):null;
+    // After 「發生什麼事？」 the next sentence is the report's line, whatever it is about (issue 297).
+    const command=response.intent==='unknown'||reportPending()?classifyControl(text):null;
     if(command){
       if(command.op==='restart'&&conversation)conversation.resume=true;
       return {done:true,reply:runControl(command,{document,getState,dispatch:action=>{conversationDispatch(action);if(action.type==='restart')conversationDispatch({type:'pause'});},

@@ -194,6 +194,16 @@ try {
     if (png) await writeFile(join(out, 'issue-297-report-scene.png'), png);
     check('issue 297: 回報問題 sends the screen picture without the camera (scene.png, no camera.png)', i297.cameraOn && Boolean(png?.length) && !zip.includes(Buffer.from('camera.png')), { cameraOn: i297.cameraOn, scene: png?.length || 0, camera: zip.includes(Buffer.from('camera.png')), status: i297.status });
   }
+  // Issue 297 (third ask): the line can be said: 「回報問題」, then the next sentence.
+  const i297v = await page(`${H} const $=id=>document.getElementById(id), real=window.fetch; let note=null;
+    window.fetch=async(u,o)=>{u=String(u); if(/report-url/.test(u))return new Response(JSON.stringify({content:btoa(JSON.stringify({url:'https://reports.test'}))}));
+      if(u.startsWith('https://reports.test/'))return (note=decodeURIComponent(o.headers['X-Report-Note']||''), new Response(JSON.stringify({url:'https://github.com/WangChengYeh/Yoga2/issues/1'})));
+      return real(u,o);};
+    try{ const say=async t=>{$('voice-reply').textContent='';$('voice-input').value=t;$('voice-form').requestSubmit();await until(()=>$('voice-reply').textContent,8000);return $('voice-reply').textContent;};
+      const asked=await say('回報問題'); const done=await say('教練不見了'); await until(()=>note!==null,30000);
+      return {asked:asked.slice(0,30),done:done.slice(0,30),note}; }
+    finally{ window.fetch=real; $('report-dismiss')?.click(); }`);
+  check('issue 297: 回報問題 by voice asks what happened and sends the next sentence as the line', /發生什麼事/.test(i297v.asked) && i297v.note === '教練不見了', i297v);
 
   // 2. Out of the hall: she comes out of its door onto the map.
   const out1 = await page(`${H} document.getElementById('play-mode').click(); await until(()=>document.documentElement.dataset.playMode==='on',8000); await sleep(1500);
@@ -204,7 +214,8 @@ try {
   check('map: top button 進入瑜伽館, no course bar', out1.top === '進入瑜伽館' && !out1.bar, out1);
   await shot('map');
   // Issue 241: after she walks off, the person's drag turns the camera around her.
-  await page(`${H} await T.call('walk',{direction:'right',distance_cm:400}); await sleep(6000);`);
+  // Wait until she has stopped and the street shot has settled: the camera follows her while she walks.
+  await page(`${H} await T.call('walk',{direction:'right',distance_cm:400}); await sleep(1000); await until(()=>!T.state.doing&&!T.state.busy,20000); await sleep(1500);`);
   const touch = (type, x, y) => send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
   const before = await page(`${H} const v=T.cameraView(); return {target:v.target,distance:+T.state.cameraDistance.toFixed(2)};`);
   await touch('touchStart', 200, 600); for (let k = 1; k <= 6; k++) await touch('touchMove', 200 + k * 12, 600 + k * 3); await touch('touchEnd');

@@ -10,7 +10,7 @@ function fakePage() {
   const make = (id, extra = {}) => ({ id, disabled: false, hidden: false, checked: false, attrs: { 'aria-pressed': 'false' },
     getAttribute(name) { return this.attrs[name]; }, click() { clicks.push(id); if ('aria-pressed' in this.attrs) this.attrs['aria-pressed'] = String(this.attrs['aria-pressed'] !== 'true'); },
     dispatchEvent(event) { changes.push([id, event.type, this.checked]); }, ...extra });
-  const elements = Object.fromEntries(['camera-toggle', 'fullscreen-toggle', 'quality', 'coach-skeleton-toggle', 'guidance-toggle', 'voice-output', 'auto-frame', 'camera-debug', 'screen-shot', 'reset-view', 'audio-retry', 'local-ai-retry', 'app-version', 'voice-stop'].map(id => [id, make(id)]));
+  const elements = Object.fromEntries(['camera-toggle', 'fullscreen-toggle', 'quality', 'coach-skeleton-toggle', 'guidance-toggle', 'voice-output', 'auto-frame', 'camera-debug', 'screen-shot', 'reset-view', 'audio-retry', 'local-ai-retry', 'app-version', 'voice-stop', 'report-problem', 'report-note'].map(id => [id, make(id)]));
   const viewButtons = Object.fromEntries(['front', 'side', 'back'].map(v => [v, make(`view-${v}`)]));
   return { clicks, changes, elements, document: { getElementById: id => elements[id] || null, querySelector: selector => viewButtons[selector.match(/data-view="(\w+)"/)?.[1]] || null } };
 }
@@ -114,4 +114,17 @@ test('issue 219: saying 重試聲音 still works with no button on screen', () =
   const h = harness(); h.page.elements['audio-retry'].hidden = true;
   assert.equal(h.run('重試聲音'), '好，重試聲音。'); assert.deepEqual(h.page.clicks, ['audio-retry']);
   h.page.elements['local-ai-retry'].hidden = true; assert.match(h.run('重試AI教練'), /沒有出現/);
+});
+
+test('issue 297: 回報問題 by voice: the line said with it, or asked for and the next sentence', () => {
+  const h = harness();
+  assert.match(h.run('回報問題，相機跑掉了'), /相機跑掉了/);
+  assert.equal(h.page.elements['report-note'].value, '相機跑掉了'); assert.deepEqual(h.page.clicks, ['report-problem']);
+  assert.match(h.run('回報問題'), /發生什麼事/);
+  assert.match(h.run('教練不見了'), /教練不見了/, 'any next sentence is the line');
+  assert.equal(h.page.elements['report-note'].value, '教練不見了'); assert.equal(h.page.clicks.length, 2);
+  h.run('回報'); assert.match(h.run('算了'), /不回報/); assert.equal(h.page.clicks.length, 2);
+  assert.equal(classifyControl('教練不見了'), null, 'without the question it is not a command');
+  assert.equal(classifyControl('回報問題'.padEnd(4)).op, 'report-ask');
+  assert.equal(classifyControl('教練不見了', Date.now() + 60000), null);
 });
