@@ -2,7 +2,7 @@ import { wristNotches } from './wrist.js';
 import { bellyDepth } from './belly.js';
 import { slimness } from './slim.js';
 import { earSpread } from './ears.js';
-import { armBumps, elbowBlend, armSection, armCorners } from './arms.js';
+import { armBumps, elbowBlend, jointBlend, armSection, armCorners } from './arms.js';
 import { faceNormalRoughness } from './face-light.js';
 
 // "The coach's GLB is OK": every rule a coach model must meet before it is released, measured on the model's own
@@ -22,6 +22,8 @@ export function coachOk(model) {
   add('calf', 'calf: one leg\'s width at 18 % of her height, share of her height', s.calf, '< 0.053', s.calf < 0.053);
   add('back', 'upper back behind the small of the back, share of her height', s.back, '< 0.015', s.back < 0.015);
   add('ears', 'ears: width over the ears / width of the face in front', ear, '< 1.13', ear < 1.13);
+  const knee = jointBlend(model, 'UpLeg', 'Leg', 'Foot');
+  for (const k of ['Left', 'Right']) add(`knee-${k}`, `${k} knee: shin's share of the skin 2 cm before / past the joint`, `${knee[k].before} / ${knee[k].after}`, 'past > 0.7, the two sum to 1 ± 0.1', knee[k].after > 0.7 && Math.abs(knee[k].before + knee[k].after - 1) < 0.1);
   for (const k of ['Left', 'Right']) {
     add(`arm-round-${k}`, `${k} upper arm: section, front-to-back / up-and-down`, c[k].ratio, '0.87 – 1.15', c[k].ratio > 0.87 && c[k].ratio < 1.15);
     add(`arm-corners-${k}`, `${k} upper arm: outline's furthest / nearest distance from the section's middle (no corners)`, k4[k], '< 1.3', k4[k] < 1.3);

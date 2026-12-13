@@ -6,8 +6,8 @@
   "source_page": "",
   "source_url": "",
   "source_sha256": "",
-  "output_sha256": "9803c077e741b8627c3e1e6fbd635ef64c3a3f4ce9001e85d97768d0319f2074",
-  "output_bytes": 7874396,
+  "output_sha256": "d6ea6c35888b447ad1599ddffd4435d43bc98df69dfc7f944d3f94c9470cd13d",
+  "output_bytes": 7874828,
   "triangles": 115248,
   "base_texture_max_size": 4096,
   "other_texture_max_size": 4096,
@@ -43,8 +43,10 @@
     "the arms round, no corners (the person, 2026-12-14: 「手臂就是太方的，有角」): with thickness and depth equal the section was still a lozenge, its outline 3.2 cm from the middle one way and 4.5 cm another. Every point is now scaled along its own direction to one radius, three passes; furthest / nearest 1.34 and 1.65 -> 1.14 and 1.20; girth 25.3 and 24.0 cm (glb_edit.py --round-arms 1.0 --arm-trim 1.08 --forearm 0.88)",
     "the upper back's change kept off the shoulders (found 2026-12-14 under a side light): since v0.17.35 it reached 16 to 24 cm out from the middle, and with the arms down the skin behind the armpit came through the back as two bright slivers; now in full to 9 cm and out to nothing at 17 cm (glb_edit.py --back-out .09). The back is as thin on the middle line (1.1 % of her height)",
     "the fold under the bust smoothed a little before the clothes are painted (glb_edit.py --relax 12); it still shows under a side light (docs/COACH_GLB_OK.md, known defects)",
-    "the face less like a doll's (the person, 2026-12-14: 「變公仔臉是不可以的」): the cheeks out by up to 2 mm (they were 4), the chin raised 1.5 mm (it was 4), the 臥蠶 and the lips' rose at 0.6 of what they were; the jaw, the ears and the eyes as before. With the creases gone (the normals, above) the face is smooth under a light (glb_edit.py --cheeks 2.0 --chin 1.5 --pretty 0.6)"
+    "the face less like a doll's (the person, 2026-12-14: 「變公仔臉是不可以的」): the cheeks out by up to 2 mm (they were 4), the chin raised 1.5 mm (it was 4), the 臥蠶 and the lips' rose at 0.6 of what they were; the jaw, the ears and the eyes as before. With the creases gone (the normals, above) the face is smooth under a light (glb_edit.py --cheeks 2.0 --chin 1.5 --pretty 0.6)",
+    "the skeleton gone over again (the person, 2026-12-14: 「把骨架再順一次」), after the day's changes to the body: measured, the bones sit where the release had them in the limbs (the thighs' middle 0.7 cm further in than the release's, the upper arms' 0.3 cm lower); what was uneven was how the skin goes from one bone to the next at the hinges. Knees: the shin's share of the skin was 0.21 two cm before the joint and only 0.53 two cm past it (late, so a bent knee kept a point); now even over 5 cm either side (0.2 / 0.8). Wrists: the hand's share was 0.18 / 0.82 on the left and 0.08 / 0.90 on the right; now the same on both, even over 3 cm either side (glb_edit.py --knees 0.05 --wrist-blend 0.03)",
+    "no fold under the bust (seen under a light since the bust was first changed): each body point took its move from the nearest template points on its own, and where the surface folds back under the bust neighbours took moves from far-apart places, which made a sharp diagonal fold. Now every such move (bust, firmness, belly, limbs) is evened over the body's own surface, 12 passes, before it is applied (glb_edit.py --even 12); the smoothing of the surface itself (--relax) is no longer used. The crotch's raise 5.5 cm (was 5) to keep its height above 45 %"
   ],
-  "build": "python tools/coach-glb/glb_edit.py avatar_001_rigged_lit.glb luna.glb --lock model_lock.json --cup 0.73 --firm 0.8 --firm-targets '{\"breast/breast-trans-up\":1.0}' --relax 12 --eyes 1.3 --top --shorts 0.70 --neat --hem 0.02 --top-colour #f08a96 --shorts-colour #ffd84d --wrists --face --cheeks 2.0 --belly 0.2 --young 1 --chin 1.5 --pretty 0.6 --crotch 0.05 --back 40 --back-out .09 --round-arms 1.0 --arm-trim 1.08 --arms 0.045 --forearm 0.88 --elbows 0.045",
+  "build": "python tools/coach-glb/glb_edit.py avatar_001_rigged_lit.glb luna.glb --lock model_lock.json --even 12 --cup 0.73 --firm 0.8 --firm-targets '{\"breast/breast-trans-up\":1.0}' --eyes 1.3 --top --shorts 0.70 --neat --hem 0.02 --top-colour #f08a96 --shorts-colour #ffd84d --wrists --face --cheeks 2.0 --belly 0.2 --young 1 --chin 1.5 --pretty 0.6 --crotch 0.055 --back 40 --back-out .09 --round-arms 1.0 --arm-trim 1.08 --arms 0.045 --forearm 0.88 --elbows 0.045 --knees 0.05 --wrist-blend 0.03",
   "origin": "AI-assisted base and textures, cleaned and rigged by Grab3D; adapted for Yoga2."
 }
