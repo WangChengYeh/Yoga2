@@ -78,11 +78,11 @@ def prim(g, material):
     return next(p for p in g.j['meshes'][0]['primitives'] if p.get('material') == m)
 
 
-def bust(g, lock, cup, cm, work):
-    return reshape(g, lock, cm, work, 'cup', sliders=dict(cupsize=cup))
+def bust(g, lock, cup, cm, work, even=0):
+    return reshape(g, lock, cm, work, 'cup', sliders=dict(cupsize=cup), even=even)
 
 
-def reshape(g, lock, cm, work, name, sliders=None, targets=None, side=1.0, reach=None, limbs=False):
+def reshape(g, lock, cm, work, name, sliders=None, targets=None, side=1.0, reach=None, limbs=False, even=0):
     """carry the change the model's sliders/targets make on the template over to the GLB's body. The template is
     built twice, as locked and with the change; each body point takes the move of the nearest changed template points.
     side: how much of the sideways (x) part of the move to keep"""
@@ -106,6 +106,18 @@ def reshape(g, lock, cm, work, name, sliders=None, targets=None, side=1.0, reach
         k = np.array([1, 1, .3]); d, i = cKDTree((V0 + shift) * k).query(P * k, k=6)
     w = 1 / np.maximum(d, 1e-4); w /= w.sum(1, keepdims=True)
     move = (D[i] * w[..., None]).sum(1) * np.clip(1 - (d.min(1) - .015) / .02, 0, 1)[:, None]
+    if even:
+        # the moves evened over the body's own surface: each point's move is drawn toward the mean of its neighbours'.
+        # Each point took its move from the nearest template points on its own; where the body's surface folds back
+        # under the bust, neighbours took moves from far-apart places and the surface turned over (a dark fold under
+        # each breast under a light).
+        I = g.acc(p['indices']).astype(int).reshape(-1, 3)
+        key = np.round(P / 1e-5).astype(np.int64); _, wid, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); inv = inv.ravel()
+        T = inv[I]; E = np.vstack([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]); E = np.unique(np.vstack([E, E[:, ::-1]]), axis=0)
+        deg = np.maximum(np.bincount(E[:, 0], minlength=len(wid)), 1)[:, None]; M = np.zeros((len(wid), 3)); np.add.at(M, inv, move); M /= np.bincount(inv, minlength=len(wid))[:, None]
+        for _ in range(even):
+            S = np.zeros_like(M); np.add.at(S, E[:, 0], M[E[:, 1]]); M = M + .5 * (S / deg - M)
+        move = M[inv]
     g.set_acc(p['attributes']['POSITION'], P + move)
     return float(np.abs(move).max()), float(np.linalg.norm(shift))
 
@@ -729,7 +741,7 @@ def smooth_arms(g, sigma=.045, slab=.006, nb=24, ends=(.11, .05), fade=.25, fore
     return most, prof
 
 
-def elbow_weights(g, half=.045):
+def elbow_weights(g, half=.045, joints=(('Arm', 'ForeArm', 'Hand'),)):
     """the elbows bend rounder (the person, 2026-12-14, on the forearm-turn pose: 「要有彎曲的看」): how much of each
     point near the elbow follows the forearm went from 0 to 1 over 4 cm on the upper arm's side but only 2 cm on
     the forearm's, so the bent elbow kept a corner on the outside. Now it eases evenly over `half` m either side of
@@ -740,10 +752,12 @@ def elbow_weights(g, half=.045):
     names = [g.j['nodes'][i]['name'] for i in sk['joints']]; J = lambda n: np.linalg.inv(IB[names.index(n)])[:3, 3]
     ja, wa = p['attributes']['JOINTS_0'], p['attributes']['WEIGHTS_0']; Jn = g.acc(ja).astype(int); W = g.acc(wa).astype(float); n = 0
     for side in ('Left', 'Right'):
-        a, e, h = J(side + 'Arm'), J(side + 'ForeArm'), J(side + 'Hand'); bis = (e - a) / np.linalg.norm(e - a) + (h - e) / np.linalg.norm(h - e); bis /= np.linalg.norm(bis)
-        ia, ie = names.index(side + 'Arm'), names.index(side + 'ForeArm'); x = (P - e) @ bis
+      for up, mid_, down in joints:        # any hinge: (bone above, bone below, the next one down, for the hinge's own plane)
+        a, e, h = J(side + up), J(side + mid_), J(side + down); bis = (e - a) / np.linalg.norm(e - a) + (h - e) / np.linalg.norm(h - e); bis /= np.linalg.norm(bis)
+        ia, ie = names.index(side + up), names.index(side + mid_); x = (P - e) @ bis
         tot = ((Jn == ia) | (Jn == ie)) * W; T = tot.sum(1)
-        for v in np.flatnonzero((T > .5) & (np.abs(x) < half + .03)):
+        near = np.linalg.norm(P - e, axis=1) < .16
+        for v in np.flatnonzero((T > .5) & (np.abs(x) < half + .03) & near):
             f = float(step(np.array([x[v]]), -half, half)[0]); want = {ia: (1 - f) * T[v], ie: f * T[v]}
             keep = [(Jn[v, c], W[v, c]) for c in range(4) if Jn[v, c] not in (ia, ie) and W[v, c] > 0]
             new = sorted(keep + [kv for kv in want.items() if kv[1] > 1e-4], key=lambda kv: -kv[1])[:4]
@@ -1116,6 +1130,7 @@ if __name__ == '__main__':
     ap = argparse.ArgumentParser(); ap.add_argument('glb'); ap.add_argument('out'); ap.add_argument('--lock')
     ap.add_argument('--cup', type=float); ap.add_argument('--eyes', type=float); ap.add_argument('--height', type=float, default=165.0)
     ap.add_argument('--shorts', type=float, help='shorts: the legs below this height (m) become skin'); ap.add_argument('--top', action='store_true'); ap.add_argument('--wrists', action='store_true')
+    ap.add_argument('--even', type=int, default=0, help="the bust's moves evened over the surface this many passes (no fold under the bust)")
     ap.add_argument('--firm', type=float, help='the bust firmer, not sagging: the firmness slider (locked 0.5)'); ap.add_argument('--firm-targets', help='JSON of breast targets to lay over it')
     ap.add_argument('--belly', type=float, help='2026-12-14 「腹部那邊要瘦一點」: the waist slider set to this (locked 1.0) and the tummy flattened as much')
     ap.add_argument('--top-colour', help="the top's colour, #rrggbb"); ap.add_argument('--top-was', help="the top's colour in the file being changed, if not the lock's")
@@ -1127,6 +1142,7 @@ if __name__ == '__main__':
     ap.add_argument('--shorts-colour', help="the shorts' colour, #rrggbb")
     ap.add_argument('--round-arms', type=float, help="the arms' sections made round: the share of the way (0.85)")
     ap.add_argument('--arms', type=float, help="the arms' outlines smoothed along the arm over this many metres (0.045)")
+    ap.add_argument('--knees', type=float, help='the knees bend rounder: as --elbows'); ap.add_argument('--wrist-blend', type=float, help='the wrists turn evenly: as --elbows, forearm to hand')
     ap.add_argument('--elbows', type=float, help='the elbows bend rounder: the half width (m) over which a point goes from the upper arm to the forearm')
     ap.add_argument('--relax', type=int, help='the fold under the bust smoothed: how many passes')
     ap.add_argument('--bangs', type=float, help='thin bangs on the forehead: 1 = the usual amount')
@@ -1137,18 +1153,18 @@ if __name__ == '__main__':
     ap.add_argument('--face', action='store_true', help='2026-12-14: softer folds and lines, brighter eyes, pinker skin with a sheen, fuller cheeks')
     a = ap.parse_args(); g = Glb(a.glb); work = os.path.splitext(a.out)[0] + '_work'; os.makedirs(work, exist_ok=True)
     if a.cup is not None:
-        print('bust: largest move %.1f mm, template lined up by %.1f mm' % tuple(1000 * x for x in bust(g, json.load(open(a.lock)), a.cup, a.height, work)))
+        print('bust: largest move %.1f mm, template lined up by %.1f mm' % tuple(1000 * x for x in bust(g, json.load(open(a.lock)), a.cup, a.height, work, even=a.even)))
     if a.firm is not None:
         # 胸型要挺不要下垂 (the person, 2026-12-14): the model's firmness slider (locked 0.5) and its own breast targets,
         # from the bust as it stands after --cup
         lk = copy.deepcopy(json.load(open(a.lock))); (lk.get('model_lock', lk))['sliders']['cupsize'] = a.cup if a.cup is not None else (lk.get('model_lock', lk))['sliders']['cupsize']
-        print('bust firmer: largest move %.1f mm' % (1000 * reshape(g, lk, a.height, work, 'firm', sliders={'firmness': a.firm}, targets=json.loads(a.firm_targets) if a.firm_targets else None)[0]))
+        print('bust firmer: largest move %.1f mm' % (1000 * reshape(g, lk, a.height, work, 'firm', sliders={'firmness': a.firm}, targets=json.loads(a.firm_targets) if a.firm_targets else None, even=a.even)[0]))
     if a.belly is not None:
         print('belly: largest move %.1f mm, template lined up by %.1f mm' % tuple(1000 * x for x in reshape(
             g, json.load(open(a.lock)), a.height, work, 'belly', targets={'torso/measure-waist-circ-incr': a.belly,
-            'stomach/stomach-pregnant-decr': round(1 - a.belly, 3)}, reach=.12)))
+            'stomach/stomach-pregnant-decr': round(1 - a.belly, 3)}, reach=.12, even=a.even)))
     if a.young:
-        print('young body: largest move %.1f mm' % (1000 * reshape(g, json.load(open(a.lock)), a.height, work, 'young', targets=young_targets(json.load(open(a.lock)), a.young), limbs=True)[0]))
+        print('young body: largest move %.1f mm' % (1000 * reshape(g, json.load(open(a.lock)), a.height, work, 'young', targets=young_targets(json.load(open(a.lock)), a.young), limbs=True, even=a.even)[0]))
     if a.relax:       # before the clothes are painted, so the top's hem is drawn level on the smoothed surface
         print('the fold under the bust smoothed: largest move %.1f mm' % (1000 * relax(g, ('Body',), under_bust, a.relax)))      # plain smoothing (no push back out) was tried at 25 passes: it caved the bust's lower half in
     if a.crotch:      # before the clothes are painted, so the shorts' hem stays level
@@ -1183,4 +1199,8 @@ if __name__ == '__main__':
         m_, pr = smooth_arms(g, a.arms, forearm=a.forearm); print('arms smoothed: largest move %.1f mm; mean radius along the left arm, cm, before:' % (1000 * m_), np.round(100 * pr['Left'][0][::5], 1).tolist(), 'after:', np.round(100 * pr['Left'][1][::5], 1).tolist())
     if a.elbows:
         print('elbows: the bones\' shares set anew at %d points' % elbow_weights(g, a.elbows))
+    if a.knees:
+        print('knees: the bones\' shares set anew at %d points' % elbow_weights(g, a.knees, joints=(('UpLeg', 'Leg', 'Foot'),)))
+    if a.wrist_blend:
+        print('wrists: the bones\' shares set anew at %d points' % elbow_weights(g, a.wrist_blend, joints=(('ForeArm', 'Hand', 'HandMiddle1'),)))
     g.save(a.out); print(a.out)
