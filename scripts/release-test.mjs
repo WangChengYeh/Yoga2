@@ -16,6 +16,7 @@
 //
 //   node scripts/release-test.mjs              phone (390 × 844, touch)
 //   node scripts/release-test.mjs --desktop    desktop window (full-size pictures, .bin packs)
+//   node scripts/release-test.mjs --issues     only up to the issue checks (a few minutes), for a new issue case
 //   node scripts/release-test.mjs --attach=9333 the installed app's own page instead (Android: adb forward
 //                                              tcp:9333 to the app's WebView, see scripts/android-release-test.sh)
 //   CHROMIUM_BIN=… to pick Chrome. Writes test-results/release/<device>/ (result.json, one picture
@@ -30,6 +31,7 @@ import { CHAPTERS } from '../src/levels/chapters.js';
 import { levelOrder, chapterMap } from '../src/level-layout.js';
 
 const attach = Number(process.argv.find(a => a.startsWith('--attach='))?.slice(9)) || 0;
+const issuesOnly = process.argv.includes('--issues');
 const desktop = process.argv.includes('--desktop'), device = attach ? 'app' : desktop ? 'desktop' : 'phone';
 const root = resolve('.'), out = resolve('test-results/release', device);
 const port = 48100 + Math.floor(Math.random() * 50), debugPort = 9520 + Math.floor(Math.random() * 40);
@@ -142,6 +144,18 @@ try {
     return {before,during,label,after:document.getElementById('play-label')?.textContent};`);
   check('in the hall: 開始帶練 runs the course', course.before !== course.during && course.label === '暫停課程', course);
 
+  // Issues: every fixed issue adds its case here, done the way a person does it (CLAUDE.md 「改程式」).
+  // Issue 219: no 重試聲音 button on screen; saying 重試聲音 still works.
+  const i219 = await page(`${H} const $=id=>document.getElementById(id); $('voice-reply').textContent='';
+    $('voice-input').value='重試聲音'; $('voice-form').requestSubmit(); await until(()=>$('voice-reply').textContent,8000);
+    return {button:shown('#audio-retry'),reply:$('voice-reply').textContent.slice(0,40)};`);
+  check('issue 219: no 重試聲音 button; the voice command still works', !i219.button && !/沒有出現/.test(i219.reply), i219);
+  // Issue 285: the coach skeleton's shoulders on the shoulder top, the neck above them (an arc).
+  const i285 = await page(`${H} const t=document.getElementById('coach-skeleton-toggle'); t.checked=true; t.dispatchEvent(new Event('change')); await sleep(800);
+    const s=window.__yoga2CoachSkeleton?.(); t.checked=false; t.dispatchEvent(new Event('change'));
+    return s&&{l:s.points[11][1]-s.arms.left[1],r:s.points[12][1]-s.arms.right[1],neck:s.points[33][1]-Math.max(s.points[11][1],s.points[12][1])};`);
+  check('issue 285: coach skeleton shoulders above the arm joints, neck above the shoulders', i285 && i285.l > .03 && i285.r > .03 && i285.neck > .02, i285);
+
   // 2. Out of the hall: she comes out of its door onto the map.
   const out1 = await page(`${H} document.getElementById('play-mode').click(); await until(()=>document.documentElement.dataset.playMode==='on',8000); await sleep(1500);
     return {play:document.documentElement.dataset.playMode,top:top(),bar:bar(),me:me(),phase:L.state.phase};`);
@@ -150,7 +164,17 @@ try {
   check('離開瑜伽館: she stands at the 瑜伽館 door', Math.hypot(out1.me.x - hs.x, out1.me.z - hs.street) < 1.5, out1.me);
   check('map: top button 進入瑜伽館, no course bar', out1.top === '進入瑜伽館' && !out1.bar, out1);
   await shot('map');
+  // Issue 241: after she walks off, the person's drag turns the camera around her.
+  await page(`${H} await T.call('walk',{direction:'right',distance_cm:400}); await sleep(6000);`);
+  const touch = (type, x, y) => send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+  await touch('touchStart', 200, 600); for (let k = 1; k <= 6; k++) await touch('touchMove', 200 + k * 12, 600 + k * 3); await touch('touchEnd');
+  const i241 = await page(`${H} await sleep(500); const v=T.cameraView(); return {me:me(),target:v.target,shot:T.state.shot};`);
+  check('issue 241: a drag after she walks pivots the camera on her', Math.hypot(i241.target[0] - i241.me.x, i241.target[2] - i241.me.z) < .3, i241);
+  await shot('issue-241-drag');
+  // Issue 251 (iPhone killing the page while the 2 GB model loads) cannot happen in this Chrome: tests/killed-load.test.js.
 
+  walk: {
+  if (issuesOnly) break walk;
   // 3. Every level: walk there, the whole show, the yoga after it, out.
   for (const [i, level] of levels.entries()) {
     const tag = `第 ${level.number} 關 ${level.name}`, byNext = i > 0 && i % 2 === 0; // every other one by 下一關 from the last result
@@ -199,6 +223,7 @@ try {
   const self = await page(`return await window.__yoga2Levels.selfTest(${attach ? '' : '{showMs:180000}'});`, 300000);
   check('the levels self-test', self?.ok, self?.steps?.map(s => `${s.ok ? '✓' : '✗'} ${s.name}${s.ok ? '' : ` (${String(s.detail ?? '').slice(0, 160)})`}`).join(', '));
 
+  }
   // 6. Files: nothing failed, each place came in one pack, no loose pool files.
   const packs = requests.filter(p => p.startsWith('packs/')), pool = requests.filter(p => p.includes('/pool/'));
   check('no failed request', badResponses.length === 0, badResponses.slice(0, 8));

@@ -303,6 +303,7 @@ async function init() {
     coachRest = captureRest(model); coachModel = model; // the show rig calibrates from the loaded pose (show-rig.js)
     pose = prepareStandingCoach(model);coachEnvelope=createAvatarEnvelope(model);memoryLog.mark('model-load-after',{module:'webgl'});
     coachSkeletonSource=createAvatarCameraPointSource(model,coachStage);
+    window.__yoga2CoachSkeleton=()=>coachSkeletonSource?{...coachSkeletonSource(),arms:coachSkeletonSource.armJoints()}:null; // full test (issue 285)
     voicePanel?.attachModel(model);
     state.time = 0; state.playing = false;
     setView('front');
