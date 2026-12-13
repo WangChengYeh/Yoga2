@@ -308,7 +308,9 @@ try {
   // Issue 454 (「人物要美美的，標準如下，全場景都要遵守」): Luna is shaded as the Blender Studio picture in every
   // scene, and no venue's fog changes her. The picture itself is compared by npm run test:luna-front.
   const i454 = await page(`return window.__yoga2CoachLook?.() || [];`);
-  check('issue 454: the coach is shaded as the Blender Studio picture, untouched by venue fog', i454.length > 0 && i454.every(m => m.studio && m.fog === false && !m.normalMap), i454);
+  // Every material of her GLB carries the coach's look (Studio for the old Luna, her own lit colours for an Avatar GLB,
+  // 0.17.18: 「燈光太暗，要調」), untouched by venue fog.
+  check('issue 454: every coach material has the coach look (Studio or baked-lit), untouched by venue fog', i454.length > 0 && i454.every(m => m.look && m.fog === false && !m.normalMap), i454);
   // Issue 457 (「Yoga vs 原始圖」): the yoga room's long lens sees her face nearly straight on, as her
   // straight-on picture; the old 35° lens stood 3 m away at her middle and saw it 13° from below.
   const i457 = await page(`await new Promise(r=>setTimeout(r,500)); const c=window.__yoga2Framing?.()?.camera; return c?{...c,playMode:document.documentElement.dataset.playMode||'off',faceBelowDeg:+(Math.atan2(1.6-c.y,c.flat)*180/Math.PI).toFixed(1)}:null;`);
