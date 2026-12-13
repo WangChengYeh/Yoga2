@@ -19,3 +19,9 @@ test('wheel zooms; double tap resets; nothing happens when the page says no (sho
  assert.equal(resets,1);assert.equal(g.zoom,1);
  on=false;el.l.wheel({deltaY:-200,preventDefault(){}});assert.equal(g.zoom,1);
 });
+test('issue 305: a pinch or wheel says the person is taking the camera, with the zoom before the change',()=>{
+ const el=element(),seen=[],g=setupCameraGestures(el,{now:()=>0,onGesture:z=>seen.push(z)});
+ el.l.wheel({deltaY:100,preventDefault(){}});assert.deepEqual(seen,[1]);
+ el.l.pointerdown({pointerId:1,pointerType:'touch',clientX:100,clientY:300});el.l.pointerdown({pointerId:2,pointerType:'touch',clientX:200,clientY:300});
+ el.l.pointermove({pointerId:2,clientX:300,clientY:300});assert.equal(seen.length,2);assert.equal(seen[1],seen[0]*Math.exp(.15));
+});

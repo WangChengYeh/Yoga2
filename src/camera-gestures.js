@@ -4,7 +4,8 @@
 // mouse wheel too. Double tap: back to the start (front, normal distance).
 // The zoom multiplies the 「3D 相機遠近」 setting for this visit only.
 export const GESTURE_ZOOM = Object.freeze({ min: 0.25, max: 4 });
-export function setupCameraGestures(element, { enabled = () => true, onReset = () => {}, now = () => performance.now() } = {}) {
+// onGesture(zoomBefore): a pinch or wheel is about to change the zoom (the person takes the camera, issue 305).
+export function setupCameraGestures(element, { enabled = () => true, onReset = () => {}, onGesture = () => {}, now = () => performance.now() } = {}) {
   let zoom = 1, lastTap = -Infinity;
   const pointers = new Map();
   const clamp = v => Math.min(GESTURE_ZOOM.max, Math.max(GESTURE_ZOOM.min, v));
@@ -22,10 +23,10 @@ export function setupCameraGestures(element, { enabled = () => true, onReset = (
   const move = e => {
     if (!pointers.has(e.pointerId)) return;
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (pointers.size === 2 && pinch && enabled()) { const d = spread(); if (d > 10) { zoom = clamp(zoom * pinch / d); pinch = d; } }
+    if (pointers.size === 2 && pinch && enabled()) { const d = spread(); if (d > 10) { onGesture(zoom); zoom = clamp(zoom * pinch / d); pinch = d; } }
   };
   const up = e => { pointers.delete(e.pointerId); if (pointers.size < 2) pinch = null; };
-  const wheel = e => { if (!enabled()) return; e.preventDefault?.(); zoom = clamp(zoom * Math.exp(e.deltaY * 0.0015)); };
+  const wheel = e => { if (!enabled()) return; e.preventDefault?.(); onGesture(zoom); zoom = clamp(zoom * Math.exp(e.deltaY * 0.0015)); };
   element.addEventListener('pointerdown', down);
   element.addEventListener('pointermove', move);
   for (const t of ['pointerup', 'pointercancel', 'pointerleave']) element.addEventListener(t, up);
