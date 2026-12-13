@@ -24,7 +24,7 @@ test('voice: she answers first, then dances; the timeline says what happened in 
  play.speech(false);tick(.2);
  assert.equal(play.state.doing,'dance');
  tick(7);
- const events=play.timeline.map(e=>e.event);
+ const events=play.timeline.map(e=>e.event).filter(e=>!e.startsWith('camera-'));
  assert.deepEqual(events.filter(e=>e!=='music-stop'),['command','wait-speech','speech-start','speech-end','go','dance-start','homerun-turn','dance-end']);
  const go=play.timeline.find(e=>e.event==='go');assert.equal(go.reason,'speech-ended');
  const start=play.timeline.find(e=>e.event==='dance-start');assert.equal(start.speaking,false);assert.equal(start.shot,'close');

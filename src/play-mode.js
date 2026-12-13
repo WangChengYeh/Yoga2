@@ -25,7 +25,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, l
   const timeline = []; let speaking = false;
   function mark(event, extra = {}) {
     const s = coach.state;
-    timeline.push({ at: +clock().toFixed(2), event, doing: s.doing, dance: s.dance?.style || null, shot: manual ? 'person' : want?.kind || null, music: cheer.playing, speaking, ...extra });
+    timeline.push({ at: +clock().toFixed(2), time: new Date().toISOString(), event, doing: s.doing, dance: s.dance?.style || null, shot: manual ? 'person' : want?.kind || null, music: cheer.playing, speaking, ...extra });
     if (timeline.length > 80) timeline.splice(0, timeline.length - 80);
   }
   let dancePart = null, cheerStart = 0;
@@ -72,7 +72,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, l
   // The camera tool: closer / farther along the line to the coach, or to her front / side / back.
   function moveCamera(action) {
     if (action === 'overview') return overviewHook?.();
-    pivotOnCoach(); // closer / farther / a side are about her, not the point the street shot aims at
+    pivotOnCoach('command'); // closer / farther / a side are about her, not the point the street shot aims at
     const offset = camera.position.clone().sub(controls.target);
     let distance = offset.length();
     if (action === 'closer' || action === 'farther') distance = Math.max(CAMERA.min, Math.min(CAMERA.max, action === 'closer' ? distance * CAMERA.step : distance / CAMERA.step));
@@ -131,6 +131,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, l
     if (kind === 'keep' || !kind) return true;
     want = kind === 'street' ? zoomShot(STREET.pos, STREET.target, Math.max(1, cameraZoom())) /* the street view looks up the avenue past her: only farther, never closer (0.5x put it on a roof) */ : clearClose();
     want.kind = kind;
+    mark('camera-shot', { kind, now });
     glide = now ? null : { from: offsets(), start: performance.now() };
     if (now) put(want);
     return true;
@@ -146,13 +147,25 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, l
   // avenue, so a drag swung the camera around that far point and she slid off the screen): the
   // pivot moves onto her chest first, the camera stays where it is and turns to face her.
   const PIVOT_Y = 1;
-  function pivotOnCoach() {
+  // From farther than CAMERA.max it also comes close (issue 305, 「相機移動，人跑掉了」: the street shot
+  // is 44 m away, so after the pivot she stood in the middle of the screen, too small to see).
+  function pivotOnCoach(reason = 'touch') {
     const [x, , z] = feet();
+    const before = controls.target.clone();
     controls.target.set(x, PIVOT_Y, z);
+    const offset = camera.position.clone().sub(controls.target), from = offset.length();
+    if (from > CAMERA.max) {
+      // From the high street shot: in front of her at a person's view, 8 m away, 25° above her
+      // (straight from above she was a dot), on the side the camera was.
+      const flat = Math.hypot(offset.x, offset.z), h = flat > 1e-3 ? [offset.x / flat, offset.z / flat] : [Math.sin(coach.state.heading), Math.cos(coach.state.heading)];
+      const near = 8, up = 25 * Math.PI / 180;
+      camera.position.set(x + h[0] * near * Math.cos(up), PIVOT_Y + near * Math.sin(up), z + h[1] * near * Math.cos(up));
+    }
     const d = camera.position.distanceTo(controls.target);
-    if (controls.maxDistance < d) controls.maxDistance = d + 1;
+    controls.maxDistance = Math.max(CAMERA.max, d + .01);
     if (controls.minDistance > d) controls.minDistance = Math.max(.05, d - .1);
     camera.lookAt(controls.target); controls.update();
+    mark('camera-person', { reason, from: +from.toFixed(1), to: +d.toFixed(1), pivotMoved: +before.distanceTo(controls.target).toFixed(1) });
   }
   controls.addEventListener?.('start', () => { if (active) { manual = true; glide = null; pivotOnCoach(); } });
 
