@@ -1,0 +1,15 @@
+{
+  "note": "How long each step of the full test may take, in seconds since the previous check (issue 338: 「Event 圖要做出來，check 時間是不是符合預期」). First match wins. {show} is the show length the check's name gives, e.g. (30 s). scripts/test-timeline.py marks a step over its budget.",
+  "run": 2400,
+  "steps": [
+    { "match": "^the app starts$", "max": 20, "why": "page open to first check" },
+    { "match": "^the AI loads on the phone$", "max": 90, "why": "model already in the browser; a first download may take longer" },
+    { "match": "^AI: ", "max": 8, "why": "one spoken sentence to its action or answer" },
+    { "match": "walk in, the show starts", "max": 35, "why": "from the map to the show's first frame" },
+    { "match": "the show plays to its end", "max": "{show}+15", "why": "the show's own length" },
+    { "match": "in the hall: 開始帶練 runs the course", "max": 45, "why": "the course starts and runs" },
+    { "match": "yoga|lesson|課程", "max": 120, "why": "a lesson to its end" },
+    { "match": "self-test", "max": 120, "why": "the levels' own checks" },
+    { "match": ".", "max": 60, "why": "any other step" }
+  ]
+}
