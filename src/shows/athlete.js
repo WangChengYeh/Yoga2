@@ -5,7 +5,7 @@ import { POSE, KEYS, CAPS, routine, makeShots, cutAt, SECONDS, MEET, EVENT, SCOR
 
 export default {
   id: 'athlete', venue: 'arena', name: '地板動作', seconds: SECONDS,
-  // Music and effects of the Avatar demo (public/shows/athlete/audio.m4a, scripts/pack-shows.mjs).
+  // Music and effects of the Avatar demo (public/shows/athlete/audio.mp3, scripts/pack-shows.mjs).
   assets: Object.freeze({ audio: 'athlete' }),
   // The announcer, spoken on the device at these routine seconds (the demo's recorded lines, in Chinese).
   says: Object.freeze([[0.4, '現在進行地板項目：Luna。'], [57.3, '十四點三三三分！']]),

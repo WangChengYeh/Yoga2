@@ -2,7 +2,7 @@
   "id": "house",
   "kind": "venue,show",
   "bundled": true,
-  "bytes": 8825422,
+  "bytes": 8869049,
   "files": [
     {
       "file": "pool/tex/oak_veneer_01_diff.jpg",
@@ -1744,21 +1744,21 @@
       }
     },
     {
-      "file": "house/audio.m4a",
-      "bytes": 377453,
-      "sha256": "c37d173ef34f31248bd1d913ca3c6e4f36a4d3f05350cb6b11434a9f4a7c5340",
-      "source": "WangChengYeh/Avatar demo/make_audio.py @ fdd5300 house(), synthesized, no recorded voice"
+      "file": "house/audio.mp3",
+      "bytes": 421080,
+      "sha256": "5e2922f0a0f56e14f5abafcf630bca3cdd1e9ddc2a12d707d8a1560f9c9074e4",
+      "source": "WangChengYeh/Avatar demo/make_audio.py @ fdd5300 house(), synthesized, no recorded voice; MP3 112 kbps (plays in every browser: open-source Chromium has no AAC)"
     }
   ],
-  "smallBytes": 5406986,
+  "smallBytes": 5450613,
   "pack": {
     "file": "house.bin",
-    "bytes": 8847220,
-    "sha256": "4ad20c0223ff04683b7d1d437a2282196fe80d8280928052a5ea3f220a058251"
+    "bytes": 8890848,
+    "sha256": "72b7391eacee1346b3be28aa88380d14fdb0c14276ed81e5bd50de751654ffa4"
   },
   "packSmall": {
     "file": "house.s.bin",
-    "bytes": 5428949,
-    "sha256": "8aee09feccd58a859ca92ddf4464817a1f2eb7f75a4a016b7b255bf10a164dff"
+    "bytes": 5472577,
+    "sha256": "2d7086bf2933baeae735bb7b2ba91f67bf572825ad5c4b59421a1097d751a3a0"
   }
 }

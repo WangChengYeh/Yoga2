@@ -19,10 +19,10 @@ const fakeFetch = (manifests, log, { gate, packs = {} } = {}) => async (url, opt
 const files = log => log.filter(u => !u.endsWith('manifest.json')).sort();
 
 test('no pack: every file of the venue and the show, each once', async () => {
-  const log = [], manifests = { shore: { files: [{ file: 'pool/tex/a.jpg', bytes: 5 }, { file: 'pool/model/m/m.bin', bytes: 7 }] }, beach: { files: [{ file: 'beach/audio.m4a', bytes: 3 }, { file: 'pool/tex/a.jpg', bytes: 5 }] } };
+  const log = [], manifests = { shore: { files: [{ file: 'pool/tex/a.jpg', bytes: 5 }, { file: 'pool/model/m/m.bin', bytes: 7 }] }, beach: { files: [{ file: 'beach/audio.mp3', bytes: 3 }, { file: 'pool/tex/a.jpg', bytes: 5 }] } };
   const p = levelPrefetch({ base: 'S/', fetch: fakeFetch(manifests, log) });
   const got = await p.start({ venue: 'shore', show: 'beach' });
-  assert.deepEqual(files(log), ['S/beach/audio.m4a', 'S/pool/model/m/m.bin', 'S/pool/tex/a.jpg', 'S/pool/tex/a.jpg']);
+  assert.deepEqual(files(log), ['S/beach/audio.mp3', 'S/pool/model/m/m.bin', 'S/pool/tex/a.jpg', 'S/pool/tex/a.jpg']);
   assert.deepEqual([got.got, got.total, got.done], [20, 20, true]);
 });
 
@@ -35,17 +35,17 @@ test('a venue and show with one id read one manifest', async () => {
 
 test('with a pack: one download, its files kept as blob URLs under their own address', async () => {
   const log = [], kept = new Map();
-  const pack = await packOne('public/shows', ['pool/tex/oak_veneer_01_diff.s.jpg', 'house/audio.m4a']);
-  const manifests = { house: { files: [{ file: 'pool/tex/oak_veneer_01_diff.jpg' }, { file: 'house/audio.m4a' }], pack: { file: 'house.bin', bytes: 1 }, packSmall: { file: 'house.s.bin', bytes: pack.length } } };
+  const pack = await packOne('public/shows', ['pool/tex/oak_veneer_01_diff.s.jpg', 'house/audio.mp3']);
+  const manifests = { house: { files: [{ file: 'pool/tex/oak_veneer_01_diff.jpg' }, { file: 'house/audio.mp3' }], pack: { file: 'house.bin', bytes: 1 }, packSmall: { file: 'house.s.bin', bytes: pack.length } } };
   let n = 0; const URLs = { createObjectURL: b => { kept.set(`blob:${++n}`, b); return `blob:${n}`; } };
   const reg = new Map();
   const p = levelPrefetch({ base: 'S/', packs: 'P/', small: () => true, fetch: fakeFetch(manifests, log, { packs: { 'house.s.bin': pack } }), register: (u, b) => reg.set(u, b), URL: URLs });
   const got = await p.start({ venue: 'house', show: 'house' });
   assert.deepEqual(files(log), ['P/house.s.bin']);
-  assert.deepEqual([...reg.keys()], ['S/pool/tex/oak_veneer_01_diff.s.jpg', 'S/house/audio.m4a']);
-  const audio = kept.get(reg.get('S/house/audio.m4a'));
-  assert.equal(audio.type, 'audio/mp4');
-  assert.deepEqual(Buffer.from(await audio.arrayBuffer()), readFileSync('public/shows/house/audio.m4a'));
+  assert.deepEqual([...reg.keys()], ['S/pool/tex/oak_veneer_01_diff.s.jpg', 'S/house/audio.mp3']);
+  const audio = kept.get(reg.get('S/house/audio.mp3'));
+  assert.equal(audio.type, 'audio/mpeg');
+  assert.deepEqual(Buffer.from(await audio.arrayBuffer()), readFileSync('public/shows/house/audio.mp3'));
   assert.equal(got.done, true);
 });
 
@@ -91,7 +91,7 @@ test('every level with scanned files has a manifest listing them', () => {
   }
   // Level 1's venue and show share the id house: the manifest keeps both.
   const house = JSON.parse(readFileSync('public/shows/house/manifest.json', 'utf8'));
-  assert.ok(house.files.some(f => f.file.startsWith('pool/')) && house.files.some(f => f.file === 'house/audio.m4a'));
+  assert.ok(house.files.some(f => f.file.startsWith('pool/')) && house.files.some(f => f.file === 'house/audio.mp3'));
 });
 
 
@@ -112,5 +112,16 @@ test('every manifest has its two packs, and each pack holds exactly its files', 
       const head = JSON.parse(buf.subarray(8, 8 + buf.readUInt32LE(4)).toString());
       assert.deepEqual(head.files.map(f => f.file), m.files.map(pick), `${id} ${key}`);
     }
+  }
+});
+// 2026-12-13 「沒聲音不對，立刻改」: the open-source Chromium (Android test phone) has no AAC; every show's music is MP3.
+test('every show soundtrack is MP3 (plays in every browser), listed in its manifest and pack', async () => {
+  const { readdirSync, existsSync, readFileSync } = await import('node:fs');
+  for (const id of readdirSync('public/shows')) {
+    const m = existsSync(`public/shows/${id}/manifest.json`) ? JSON.parse(readFileSync(`public/shows/${id}/manifest.json`, 'utf8')) : null;
+    if (!m) continue;
+    assert.ok(!m.files.some(f => /\.m4a$/.test(f.file)), `${id}: no AAC`);
+    const audio = m.files.find(f => /\/audio\.mp3$/.test(f.file));
+    if (audio) assert.ok(existsSync(`public/shows/${audio.file}`), `${id}: ${audio.file}`);
   }
 });

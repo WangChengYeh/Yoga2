@@ -13,7 +13,7 @@ import { existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 
 export const MAGIC = 'YPK1';
-const TYPES = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', gltf: 'model/gltf+json', bin: 'application/octet-stream', m4a: 'audio/mp4' };
+const TYPES = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', gltf: 'model/gltf+json', bin: 'application/octet-stream', m4a: 'audio/mp4', mp3: 'audio/mpeg' };
 export const typeOf = file => TYPES[file.split('.').pop().toLowerCase()] || 'application/octet-stream';
 
 export async function packOne(root, list) {

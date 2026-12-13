@@ -113,12 +113,12 @@ export function setupVoicePanel({ soundWanted=()=>true, getState, dispatch, getP
         if(aiControl&&ai.phase!=='error'){
           if(!ai.ready||typeof ai.command!=='function'){
             // Until the AI is ready (or while it recovers), the fixed phrases still work.
-            const ruled=runRules(text);if(ruled.done)return ruled.reply;
+            const ruled=runRules(text);if(ruled.done){ruleShown(text,ruled);return ruled.reply;}
             startAI();return 'AI 還在準備，好了就可以用說的操作。';
           }
           // A device where the AI answers slower than the reply limit (Pixel 4: 25–38 s) hears the fixed phrases
           // first, at once; the AI then takes only the sentences they do not know.
-          if(slowAI){const ruled=runRules(text);if(ruled.done)return ruled.reply;}
+          if(slowAI){const ruled=runRules(text);if(ruled.done){ruleShown(text,ruled);return ruled.reply;}}
           const asked=performance.now();
           return ai.command(text).then(phrase=>{
             if(performance.now()-asked>SLOW_COMMAND_MS&&!slowAI){slowAI=true;onRuntime('voice-ai-command',{phase:'slow-device',code:String(Math.round(performance.now()-asked))});}
@@ -173,6 +173,10 @@ export function setupVoicePanel({ soundWanted=()=>true, getState, dispatch, getP
     return null;
   }
   // A phrase the AI picked: 娛樂模式 first (entering it), then the fixed phrases.
+  // A fixed phrase that ran shows what it did, the same as an AI command (Android web test, 2026-12-13: on a
+  // slow AI the rules take 「太快了我跟不上」 and the screen showed no 「→ 慢一點」).
+  const RULE_SAID={slow:'慢一點',normal:'正常速度',pause:'暫停',resume:'繼續',repeat:'重來'};
+  function ruleShown(text,ruled){const what=RULE_SAID[ruled.intent];if(what){$('voice-transcript').textContent=`${text} → ${what}`;$('voice-transcript').dataset.source='rule';}}
   function runPhrase(phrase){const played=playText(phrase);return played!=null?{done:true,reply:played}:runRules(phrase);}
   // Fixed phrases and on-screen controls. done=false: the AI coach should answer.
   function runRules(text){
