@@ -4,7 +4,7 @@ import { normalizeContextWindow } from './ai-context-settings.js?v=0.16.25';
 import { aiErrorDetail, aiErrorCode, cleanAIText } from './ai-diagnostics.js?v=0.16.25';
 import { generationOptions } from './native-llm.js?v=0.16.25';
 import { webCandidates } from './llm-choice.js?v=0.16.25';
-import { loadLitert, litertGenerate, importModelFile } from './litert-web.js?v=0.16.25';
+import { loadLitert, litertGenerate, importModelFile, corruptModel, forgetModel } from './litert-web.js?v=0.16.25';
 const gpuCompletion=trackWebGPUCompletion({onEvent:event=>self.postMessage({type:'gpu-completion',event})});
 const gpuMemory=trackWebGPU({onEvent:event=>{sendMemory();self.postMessage({type:'gpu-event',event});}});
 function sendMemory(){gpuCompletion.flush();self.postMessage({type:'gpu-memory',snapshot:{at:new Date().toISOString(),stage,completion:gpuCompletion.snapshot,buffers:gpuMemory.snapshot,workerHeap:globalThis.performance?.memory?{usedBytes:performance.memory.usedJSHeapSize,totalBytes:performance.memory.totalJSHeapSize}:null}});}
@@ -61,7 +61,9 @@ self.onmessage=async({data})=>{
     try{await engine?.close?.();}catch{/* nothing loaded */}engine=null;
     if(error?.code==='MODEL_NEEDS_OK'){self.postMessage({type:'error',stage,code:'MODEL_NEEDS_OK',bytes:error.bytes,error:aiErrorDetail(error)});return;}
     // Remembered by the page (localStorage), so the 2 GB model is not tried again on every visit.
-    self.postMessage({type:'engine-failed',id:first.id,error:aiErrorDetail(error)});
+    const corrupt=!first.local&&corruptModel(error);
+    if(corrupt){let removed=0;try{removed=await forgetModel(first);}catch{/* storage off */}self.postMessage({type:'model-store',cache:'corrupt-removed',removed,error:aiErrorDetail(error).message});}
+    self.postMessage({type:'engine-failed',id:first.id,corrupt,error:aiErrorDetail(error)});
     self.postMessage({type:'error',stage,code:aiErrorCode(error,stage,resource),error:aiErrorDetail(error),resource});
    }
   }else if(data.type==='ask'&&engine){

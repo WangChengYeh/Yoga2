@@ -217,7 +217,7 @@ async function litertWorker({adapter={features:new Set(['shader-f16'])},gpu=true
  const source=(await readFile(new URL('../src/local-ai-worker.js',import.meta.url),'utf8')).replace(/^import .*;\n/gm,'');
  const sent=[],loads=[],self={postMessage:m=>sent.push(m),location:{href:'https://app.test/local-ai-worker.js'}};
  const context={self,URL,setTimeout,clearTimeout,navigator:gpu?{gpu:{requestAdapter:async()=>adapter}}:{},aiErrorDetail,aiErrorCode,cleanAIText,normalizeContextWindow,trackWebGPU,trackWebGPUCompletion,generationOptions,
-  webCandidates:()=>candidates,importModelFile:async()=>{},
+  webCandidates:()=>candidates,importModelFile:async()=>{},corruptModel:()=>false,forgetModel:async()=>0,
   loadLitert:async(entry,options)=>{loads.push([entry,options]);return load?load(context.fetch):engine;},
   litertGenerate:(e,messages,options)=>e.generate(messages,options),
   fetch:fetch||(async()=>({ok:true,json:async()=>({web:[]})}))};
