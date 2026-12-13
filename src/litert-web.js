@@ -56,14 +56,23 @@ export async function cachedModel(entry, { progress = () => {}, caches = globalT
   note({ cache: 'downloading', wanted: entry.bytes, received: have });
   // How far it got is kept with every failure (network drop, storage full): the debug bundle
   // must say it (docs/DEBUGGING.md「失敗紀錄」).
-  let received = have, shown = have, status = null, retried = 0;
+  let received = have, shown = have, status = null, retried = 0, rangeChecked = 0, rangeUnseen = 0;
   const show = () => { if (received - shown > 20e6) { shown = received; note({ cache: 'downloading', wanted: entry.bytes, received, retried }); progress(received / entry.bytes, `下載 ${entry.label}：${Math.round(received / 1e6)} / ${Math.round(entry.bytes / 1e6)} MB`); } };
   async function piece(i) {
     const from = i * partBytes, to = from + size(i) - 1;
-    const response = await fetch(entry.url, count > 1 ? { headers: { Range: `bytes=${from}-${to}` } } : undefined);
+    // Not through the browser's HTTP cache (issue 289: a model stored whole in size but wrong inside;
+    // a cached Range answer is one way pieces can come back as other bytes).
+    const response = await fetch(entry.url, count > 1 ? { headers: { Range: `bytes=${from}-${to}` }, cache: 'no-store' } : { cache: 'no-store' });
     status = response.status;
     if (!(response.ok || response.status === 206) || !response.body) throw Object.assign(new Error(`model download: HTTP ${response.status}`), { code: 'MODEL_DOWNLOAD', final: response.status >= 400 && response.status < 500 });
     if (count > 1 && response.status !== 206) throw Object.assign(new Error(`model download: the server sent HTTP ${response.status}, not the piece asked for`), { code: 'MODEL_DOWNLOAD', final: true });
+    // The piece must be the one asked for, when the server lets the page read Content-Range.
+    const range = count > 1 ? response.headers?.get?.('content-range') : null;
+    if (range) {
+      const m = /^bytes (\d+)-(\d+)\/(\d+|\*)$/.exec(range.trim());
+      if (!m || +m[1] !== from || +m[2] !== to || (m[3] !== '*' && +m[3] !== entry.bytes)) throw Object.assign(new Error(`model download: piece ${i} asked bytes ${from}-${to}/${entry.bytes}, got ${range}`), { code: 'MODEL_DOWNLOAD' });
+      rangeChecked++;
+    } else if (count > 1) rangeUnseen++;
     const reader = response.body.getReader(), chunks = []; let got = 0;
     received = have; // a piece tried again starts over; received says how far this try came
     for (;;) { const { done, value } = await reader.read(); if (done) break; chunks.push(value); got += value.byteLength; received += value.byteLength; show(); }
@@ -88,8 +97,18 @@ export async function cachedModel(entry, { progress = () => {}, caches = globalT
     if (error && typeof error === 'object' && !/ bytes received\)$/.test(String(error.message))) try { error.message = `${error.message} (${received} of ${entry.bytes} bytes received)`; } catch { /* read-only message */ }
     throw error;
   }
-  note({ cache: 'downloaded', bytes: received, storage: await keepStorage(storage) });
+  note({ cache: 'downloaded', bytes: received, ranges: { checked: rangeChecked, unseen: rangeUnseen }, storage: await keepStorage(storage) });
   return new Blob(parts);
+}
+
+// A stored model that loads wrong (issue 289: 「Tensor size does not match」 on a full-size cache hit)
+// is a broken file, not Gemma failing here: it is deleted and downloaded again next time.
+export const corruptModel = error => /Tensor size does not match|does not match the expected|flatbuffer|not a valid (?:model|litert)|invalid (?:model|magic|header)|unexpected end of (?:file|data)|bad magic/i.test(String(error?.message || error || ''));
+export async function forgetModel(entry, { caches = globalThis.caches, partBytes = PART_BYTES } = {}) {
+  const cache = await caches.open(CACHE); let removed = 0;
+  if (await cache.delete(entry.url)) removed++;
+  for (let i = 0; i < Math.max(1, Math.ceil(entry.bytes / partBytes)); i++) if (await cache.delete(partKey(entry.url, i))) removed++;
+  return removed;
 }
 
 // A model file the person chose (「從本機檔案載入」): it must be the web file of the manifest

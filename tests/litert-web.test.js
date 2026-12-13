@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { runInNewContext } from 'node:vm';
-import { cachedModel, keepStorage, litertGenerate, loadLitert } from '../src/litert-web.js';
+import { cachedModel, keepStorage, litertGenerate, loadLitert, corruptModel, forgetModel, PART_BYTES } from '../src/litert-web.js';
 import { webCandidates } from '../src/llm-choice.js';
 import { generationOptions } from '../src/native-llm.js';
 import { aiErrorDetail, aiErrorCode, cleanAIText } from '../src/ai-diagnostics.js';
@@ -58,11 +58,11 @@ test('a request becomes a conversation: system text and examples first, the last
 });
 
 // The AI worker in a browser: Gemma 4 or no AI (no WebLLM fallback).
-async function worker({ f16 = true, load = async () => ({}), failed = [] } = {}) {
+async function worker({ f16 = true, load = async () => ({}), failed = [], forget = async () => 0 } = {}) {
   const source = (await readFile(new URL('../src/local-ai-worker.js', import.meta.url), 'utf8')).replace(/^import .*;\n/gm, '');
   const sent = [], self = { postMessage: m => sent.push(m), location: { href: 'https://site.test/local-ai-worker.js' } };
   runInNewContext(source, { self, URL, setTimeout, clearTimeout, navigator: { gpu: { requestAdapter: async () => ({ features: new Set(f16 ? ['shader-f16'] : []) }) } },
-    fetch: async () => new Response(JSON.stringify(manifest)), webCandidates, loadLitert: load, litertGenerate: async () => '慢一點',
+    fetch: async () => new Response(JSON.stringify(manifest)), webCandidates, loadLitert: load, corruptModel, forgetModel: forget, litertGenerate: async () => '慢一點',
     aiErrorDetail, aiErrorCode, cleanAIText, normalizeContextWindow, generationOptions, trackWebGPU: () => ({ snapshot: null }), trackWebGPUCompletion: () => ({ flush() {}, snapshot: null }) });
   await self.onmessage({ data: { type: 'load', contextWindow: 1024, webFailed: failed } });
   return { self, sent };
@@ -154,4 +154,28 @@ test('issue 251: each load step is reported before it runs, so a killed page say
   const sdk = { loadLiteRtLm: async () => { steps.push('(sdk)'); }, Engine: { create: async () => { steps.push('(engine)'); return {}; } } };
   await loadLitert({ ...entry, local: true, url: 'http://127.0.0.1:47123/m.litertlm' }, { sdk, caches, fetch: async () => new Response(new Uint8Array(3)), contextWindow: 1024, step: s => steps.push(s) });
   assert.deepEqual(steps, ['sdk-import', 'sdk-init', '(sdk)', 'model-read', 'engine-create', '(engine)']);
+});
+
+test('issue 289: a stored model that loads wrong is removed and not counted as Gemma failing', async () => {
+  let forgot = 0;
+  const { sent } = await worker({ load: async () => { throw new Error('Tensor size does not match: transformer.layer_7.attn.attn_vec_einsum.w.sum_i'); }, forget: async () => { forgot++; return 61; } });
+  assert.equal(forgot, 1);
+  assert.equal(sent.find(m => m.type === 'model-store' && m.cache === 'corrupt-removed').removed, 61);
+  assert.equal(sent.find(m => m.type === 'engine-failed').corrupt, true);
+  assert.equal(corruptModel(new Error('Failed to allocate GPU buffer')), false);
+});
+
+test('issue 289: a piece is checked against the range asked for; a wrong one is fetched again', async () => {
+  const bytes = 10, e = { ...entry, url: 'https://hf.test/m.litertlm', bytes }, caches = fakeCaches(); let wrong = 1; const asked = [];
+  const fetch = async (url, init) => {
+    asked.push(init); const [, a, b] = /bytes=(\d+)-(\d+)/.exec(init.headers.Range).map(Number);
+    const shift = wrong-- > 0 ? 1 : 0; // the first answer is the wrong bytes
+    return new Response(new Uint8Array(b - a + 1).fill(a + shift), { status: 206, headers: { 'content-range': `bytes ${a + shift}-${b + shift}/${bytes}` } });
+  };
+  const notes = [], blob = await cachedModel(e, { caches, fetch, allowDownload: true, partBytes: 4, wait: async () => {}, note: n => notes.push(n) });
+  assert.equal(blob.size, bytes); assert.deepEqual([...new Uint8Array(await blob.arrayBuffer())].slice(0, 5), [0, 0, 0, 0, 4]);
+  assert.ok(asked.every(i => i.cache === 'no-store'), 'not through the HTTP cache');
+  assert.match(notes.find(n => n.cache === 'retrying').error, /asked bytes 0-3\/10, got bytes 1-4\/10/);
+  assert.deepEqual(notes.at(-1).ranges, { checked: 3, unseen: 0 });
+  assert.ok(await forgetModel(e, { caches, partBytes: 4 }) >= 3);
 });

@@ -53,10 +53,10 @@ def short(text, n=46):
 
 def events(d):
     out = []
-    def add(at, lane, label, detail=''):
+    def add(at, lane, label, detail='', keep=False):
         t = when(at)
         if t:
-            out.append({'t': t, 'lane': lane, 'label': short(label), 'detail': short(detail, 64)})
+            out.append({'t': t, 'lane': lane, 'label': short(label), 'detail': short(detail, 64), 'keep': keep or lane in ('failure', 'killed')})
     for f in (d.get('failures') or {}).get('failures', []):
         err = f.get('error') or {}
         lane = 'killed' if f.get('code') == 'INTERRUPTED' else 'failure'
@@ -65,7 +65,7 @@ def events(d):
         if lane == 'killed' and ctx.get('at'):  # the last step before the kill
             store = ctx.get('modelStore') or {}
             add(ctx['at'], 'ai', f"最後一步：{ctx.get('stage')}" + (f" · {ctx['step']}" if ctx.get('step') else ''),
-                f"模型 {store.get('cache', '')} {round((store.get('bytes') or store.get('received') or 0) / 1e6)} MB" if store else '')
+                f"模型 {store.get('cache', '')} {round((store.get('bytes') or store.get('received') or 0) / 1e6)} MB" if store else '', keep=True)
     for m, step in ((d.get('failures') or {}).get('inflight') or {}).items():
         add(step.get('at'), 'killed', f'{m} 進行中（沒有結束）', f"stage {step.get('stage')}")
     ai = (d.get('voice') or {}).get('localAIDiagnostics') or {}
@@ -151,7 +151,7 @@ def main():
         sys.exit(f'no diagnostics.json in {a.bundle}')
     rows = events(d)
     if len(rows) > a.last:
-        keep = set(range(len(rows) - a.last, len(rows))) | {i for i, r in enumerate(rows) if r['lane'] in ('failure', 'killed')}
+        keep = set(range(len(rows) - a.last, len(rows))) | {i for i, r in enumerate(rows) if r['keep']}
         rows = [r for i, r in enumerate(rows) if i in keep]
     title = a.title or f"事件圖 · v{d.get('version', '?')} · {len(rows)} 件"
     draw(rows, title, a.out)
