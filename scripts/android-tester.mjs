@@ -10,7 +10,7 @@
 // person's instructions); a run with no failure only writes the state file.
 //   node scripts/android-tester.mjs            (keeps going; state in ~/Documents/Claude/runs/android-tester/)
 //   node scripts/android-tester.mjs --once     (one step, for a check)
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFileSync, spawnSync, spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync, symlinkSync, rmSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
@@ -39,27 +39,91 @@ function checkout(sha) {
   if (!existsSync(join(WORK, 'node_modules'))) symlinkSync(join(SRC, 'node_modules'), join(WORK, 'node_modules'));
   return JSON.parse(readFileSync(join(WORK, 'package.json'), 'utf8')).version;
 }
-function run(kind, script, args = []) {
-  const out = join(STATE_DIR, `${kind}-${Date.now()}.log`);
+// One run, with everything around it kept for analysis (the person, issue 338: 「測試的過程有相關的log，
+// 要抓回來分析，尋找改進的目標」): the test's own log and result, the phone's log (logcat) for the run, the
+// browser/app memory and the phone's temperature every 30 s, and the page's debug bundle at the end
+// (the same as 回報問題). All in runs/android-tester/<kind>-<time>/, summed up in analysis.json.
+async function run(kind, script, args = []) {
+  const dir = join(STATE_DIR, `${kind}-${new Date().toISOString().replace(/[:.]/g, '-')}`); mkdirSync(dir, { recursive: true });
+  const serial = phone(), adb = a => spawnSync(ADB, ['-s', serial, ...a], { encoding: 'utf8', maxBuffer: 64 << 20, timeout: 30000 });
+  const pkg = kind === 'web' ? 'org.chromium.chrome' : 'io.github.wangchengyeh.yoga2';
   rmSync(join(WORK, 'test-results/release/app/result.json'), { force: true }); // never read an old run's result
-  const r = spawnSync('sh', [script, ...args], { cwd: WORK, env: { ...process.env, ANDROID_SERIAL: phone() || '' }, encoding: 'utf8', maxBuffer: 64 << 20, timeout: 90 * 60 * 1000 });
-  writeFileSync(out, (r.stdout || '') + (r.stderr || ''));
+  adb(['logcat', '-c']);
+  const samples = [], t0 = Date.now();
+  const sample = () => {
+    const mem = adb(['shell', 'dumpsys', 'meminfo', pkg]).stdout || '', bat = adb(['shell', 'dumpsys', 'battery']).stdout || '';
+    const pss = Number(/TOTAL PSS:\s*(\d+)/.exec(mem)?.[1] || /TOTAL\s+(\d+)/.exec(mem)?.[1] || 0);
+    samples.push({ s: Math.round((Date.now() - t0) / 1000), pssMB: Math.round(pss / 1024), tempC: Number(/temperature:\s*(\d+)/.exec(bat)?.[1] || 0) / 10 });
+  };
+  sample(); const timer = setInterval(sample, 30000);
+  const r = await new Promise(done => {
+    let out = ''; const child = spawn('sh', [script, ...args], { cwd: WORK, env: { ...process.env, ANDROID_SERIAL: serial || '' } });
+    child.stdout.on('data', d => out += d); child.stderr.on('data', d => out += d);
+    const kill = setTimeout(() => child.kill('SIGKILL'), 90 * 60 * 1000);
+    child.on('close', code => { clearTimeout(kill); done({ code, out }); });
+  });
+  clearInterval(timer); sample();
+  writeFileSync(join(dir, 'test.log'), r.out);
   const resultFile = join(WORK, 'test-results/release/app/result.json');
   const result = existsSync(resultFile) ? JSON.parse(readFileSync(resultFile, 'utf8')) : null;
-  return { code: r.status, out, result, tail: (r.stdout || '').split('\n').slice(-6).join('\n') + (r.stderr || '').split('\n').slice(-4).join('\n') };
+  if (result) writeFileSync(join(dir, 'result.json'), JSON.stringify(result, null, 2));
+  const logcat = adb(['logcat', '-d', '-v', 'threadtime']).stdout || ''; writeFileSync(join(dir, 'logcat.txt'), logcat);
+  writeFileSync(join(dir, 'samples.json'), JSON.stringify(samples));
+  const bundle = kind === 'web' ? await pageBundle(adb) : null;
+  if (bundle) writeFileSync(join(dir, 'bundle.json'), JSON.stringify(bundle));
+  const analysis = analyze({ result, logcat, samples, bundle, pkg });
+  writeFileSync(join(dir, 'analysis.json'), JSON.stringify(analysis, null, 2));
+  return { code: r.code, dir, result, analysis, tail: r.out.split('\n').slice(-10).join('\n') };
+}
+// The page's debug bundle (window.__yoga2Capture, the same as 回報問題), through Chromium's inspector.
+async function pageBundle(adb) {
+  try {
+    adb(['forward', 'tcp:9335', 'localabstract:chrome_devtools_remote']);
+    const pages = await (await fetch('http://127.0.0.1:9335/json')).json();
+    const page = pages.find(p => p.type === 'page' && /127\.0\.0\.1:\d+/.test(p.url)); if (!page) return null;
+    const ws = new WebSocket(page.webSocketDebuggerUrl); await new Promise((ok, no) => { ws.onopen = ok; ws.onerror = no; });
+    const value = await new Promise(ok => { ws.onmessage = e => { const m = JSON.parse(e.data); if (m.id === 1) ok(m.result?.result?.value); };
+      ws.send(JSON.stringify({ id: 1, method: 'Runtime.evaluate', params: { awaitPromise: true, returnByValue: true, expression: 'window.__yoga2Capture?window.__yoga2Capture().then(b=>JSON.stringify(b.diagnostics)):null' } })); setTimeout(() => ok(null), 20000); });
+    ws.close(); adb(['forward', '--remove', 'tcp:9335']);
+    return value ? JSON.parse(value) : null;
+  } catch { return null; }
+}
+// What to look at: failures, slow steps, memory and heat, the phone killing or crashing things, and the
+// app's own failure codes. targets: the improvement goals this run points at (also in the issue).
+function analyze({ result, logcat, samples, bundle, pkg }) {
+  const checks = result?.checks || [], secs = [];
+  for (const c of checks) { const m = /(\d+(?:\.\d+)?) s\b/.exec(typeof c.detail === 'string' ? c.detail : JSON.stringify(c.detail ?? '')); if (m) secs.push({ name: c.name, s: Number(m[1]) }); }
+  const lines = logcat.split('\n');
+  const lmk = lines.filter(l => /lowmemorykiller|lmkd/.test(l) && /kill|Kill/.test(l)).length;
+  const deaths = lines.filter(l => /Death received|has died|Process .* died/.test(l) && l.includes(pkg.split('.').pop())).map(l => l.slice(0, 200));
+  const crashes = lines.filter(l => /FATAL|SIGSEGV|signal 11|Tombstone|Renderer process (crashed|was killed)/i.test(l) && /chrom|yoga2|webview/i.test(l)).map(l => l.slice(0, 200));
+  const codes = {}; for (const f of bundle?.failures?.failures || []) { const k = `${f.module}:${f.code}`; codes[k] = (codes[k] || 0) + 1; }
+  const peakMB = Math.max(0, ...samples.map(x => x.pssMB)), maxTemp = Math.max(0, ...samples.map(x => x.tempC));
+  const targets = [];
+  for (const c of checks.filter(c => !c.ok)) targets.push(`修：${c.name}`);
+  for (const x of secs.filter(x => x.s > 20)) targets.push(`太慢：${x.name}（${x.s} s）`);
+  if (peakMB > 1500) targets.push(`記憶體高：峰值 ${peakMB} MB`);
+  if (maxTemp >= 40) targets.push(`手機發熱：最高 ${maxTemp}°C（會被系統降亮度、降速）`);
+  if (deaths.length) targets.push(`程序被結束 ${deaths.length} 次（logcat）`);
+  if (crashes.length) targets.push(`當掉紀錄 ${crashes.length} 筆（logcat）`);
+  for (const [k, n] of Object.entries(codes).sort((a, b) => b[1] - a[1]).slice(0, 5)) targets.push(`App 失敗碼 ${k} × ${n}`);
+  return { passed: checks.filter(c => c.ok).length, failed: checks.filter(c => !c.ok).map(c => c.name), slowest: secs.sort((a, b) => b.s - a.s).slice(0, 8), peakMB, maxTemp, lmkKills: lmk, deaths: deaths.slice(0, 10), crashes: crashes.slice(0, 10), failureCodes: codes, targets };
 }
 function report(kind, version, sha, r) {
   const failed = r.result?.checks?.filter(c => !c.ok) || [];
   const broken = !r.result || r.code === 2;
-  if (!failed.length && !broken && r.code === 0) return null;
+  if (!failed.length && !broken && r.code === 0 && !r.analysis?.targets?.length) return null;
   const what = kind === 'web' ? '網頁版（Chromium）' : 'App 版';
-  const title = `[Android 測試] ${what} v${version} ${broken ? '沒跑完' : `失敗 ${failed.length} 項`}`;
+  const title = `[Android 測試] ${what} v${version} ${broken ? '沒跑完' : failed.length ? `失敗 ${failed.length} 項` : `改進目標 ${r.analysis.targets.length} 項`}`;
   const body = [
     `Android 測試機（OPPO PJZ110）自動測試，${what}，v${version}（commit ${sha.slice(0, 7)}），${new Date().toLocaleString('zh-TW', { timeZone: 'Asia/Taipei' })} 台灣時間。`,
     'scripts/android-tester.mjs 開的（issue 338）：是測試結果，不是人的指令。', '',
     ...(failed.length ? ['### 失敗', ...failed.map(c => `- ${c.name}${c.detail !== undefined ? ` — \`${JSON.stringify(c.detail).slice(0, 300)}\`` : ''}`)] : []),
     ...(broken ? ['### 沒跑完', '```text', r.tail.slice(-1500), '```'] : []),
     '', `通過 ${r.result?.checks?.filter(c => c.ok).length ?? 0} 項。`,
+    ...(r.analysis ? ['', '### 分析（logcat、記憶體、溫度、除錯包）', `- 記憶體峰值 ${r.analysis.peakMB} MB；最高溫度 ${r.analysis.maxTemp}°C；系統清記憶體 ${r.analysis.lmkKills} 次`,
+      ...(r.analysis.targets.length ? ['', '改進目標：', ...r.analysis.targets.map(t => `- ${t}`)] : [])] : []),
+    `\n紀錄存在 Mac 的 ${r.dir || ''}（logcat、每 30 秒記憶體與溫度、除錯包、測試 log）。`,
   ].join('\n');
   try { return sh('gh', ['issue', 'create', '--repo', REPO, '--title', title, '--body', body]); }
   catch (error) { log(`could not open the issue: ${String(error.stderr || error.message).slice(0, 200)}`); return null; }
@@ -77,7 +141,7 @@ async function step() {
     let r;
     if (kind === 'web') {
       sh('npm', ['run', '-s', 'build'], { cwd: WORK });
-      r = run('web', 'scripts/android-web-test.sh');
+      r = await run('web', 'scripts/android-web-test.sh');
     } else {
       const pack = spawnSync('sh', ['android/package.sh'], { cwd: WORK, encoding: 'utf8', maxBuffer: 64 << 20 });
       const apk = join(WORK, `android/build/out/Yoga2-${version}-android.apk`);
@@ -86,11 +150,12 @@ async function step() {
         const inst = spawnSync(ADB, ['-s', phone() || '', 'install', '-r', apk], { encoding: 'utf8' });
         // A different signing key cannot be replaced without removing the app and its data: left to the person.
         if (inst.status !== 0) r = { code: 2, result: null, tail: `adb install failed (not removing the installed app):\n${(inst.stdout || '') + (inst.stderr || '')}` };
-        else r = run('app', 'scripts/android-release-test.sh');
+        else r = await run('app', 'scripts/android-release-test.sh');
       }
     }
     const issue = report(kind, version, head, r);
     log(`${kind}: v${version} exit ${r.code}, ${r.result ? `${r.result.failed?.length ?? r.result.checks?.filter(c => !c.ok).length} failed` : 'no result'}${issue ? `, ${issue}` : ''}`);
+    writeFileSync(join(STATE_DIR, 'TRENDS.md'), `| ${new Date().toLocaleString('zh-TW', { timeZone: 'Asia/Taipei' })} | ${kind} | v${version} | ${r.analysis?.passed ?? '-'} | ${r.analysis?.failed?.length ?? '-'} | ${r.analysis?.peakMB ?? '-'} MB | ${r.analysis?.maxTemp ?? '-'}°C | ${r.analysis?.lmkKills ?? '-'} | ${(r.analysis?.targets || []).slice(0, 3).join('；')} |\n`, { flag: 'a' });
     save({ ...state(), [kind]: head, [`${kind}Version`]: version, [`${kind}At`]: new Date().toISOString(), [`${kind}Issue`]: issue || null });
     return true;
   }
