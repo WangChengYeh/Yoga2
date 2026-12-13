@@ -6,8 +6,8 @@
   "source_page": "",
   "source_url": "",
   "source_sha256": "",
-  "output_sha256": "e04aeea72a1e5db9f9f738f0fa81c25fbb35e2cc8163f84dd81ed6eb88b68f02",
-  "output_bytes": 7613744,
+  "output_sha256": "42cd698e73f085dd3fa4e725d6752458d1bea952ae2554867d973d05497959ba",
+  "output_bytes": 7614004,
   "triangles": 115248,
   "base_texture_max_size": 4096,
   "other_texture_max_size": 4096,
@@ -21,8 +21,9 @@
     "the right wrist's outline set to the left's, mirrored, on the thumb half (scale field blurred, tapered over 15 cm of forearm), then smoothed: the release's right forearm flared out on the thumb side and dropped into a notch before the hand; the left wrist never had it (the person, 2026-12-14: 「手腕不正常」, a circled picture, then 「不是很順」)",
     "both wrists smoothed all the way round (outline radius by angle smoothed along the arm, every point scaled to it): the left wrist kept a step on the back and the thumb side (the person, 2026-12-14, issue 491: 「這隻手也歪歪的」); tests/wrist-outline.test.js measures it",
     "face (the person, 2026-12-14: 減少法令紋、眼下細紋、臉頰更飽滿、皮膚細緻有光澤、眼神明亮、臉型青春圓潤、保留五官、氣色粉嫩): on the head texture, the smile lines and the fine lines under the eyes softened (the detail between 0.35 and 4 mm taken out, finer grain kept), under the eyes lifted toward the cheeks' brightness, a light pink on the skin and the cheeks, the eyes a little brighter; the head's roughness 1.0 -> 0.55 for a light sheen; each cheek pushed out by up to 2.5 mm; the eyes, nose and mouth not moved (glb_edit.py --face)",
-    "the top's back is the release's racerback again: the fill of the top's sides under the arms now tapers to nothing toward the back (it had painted square flaps of the top beside the straps; issue 488 「衣服很奇怪」); tests/back-top.test.js and the release test measure it"
+    "the top's back is the release's racerback again: the fill of the top's sides under the arms now tapers to nothing toward the back (it had painted square flaps of the top beside the straps; issue 488 「衣服很奇怪」); tests/back-top.test.js and the release test measure it",
+    "the belly slimmer (the person, 2026-12-14, on a side view: 「有點胖，胸部ok, 腹部那邊要瘦一點」): the model's waist slider 1.0 -> 0.2 and its tummy flattened (stomach-pregnant-decr 0.8), the change carried from the template to the body: front to back at the waist 13.1 % -> 10.3 % of her height (about 2.8 cm off the front, 1.8 cm off the small of the back), the bust not touched (glb_edit.py --belly 0.2); tests/belly.test.js measures it"
   ],
-  "build": "python glb_edit.py avatar_001_rigged_lit.glb luna.glb --lock model_lock.json --cup 0.73 --eyes 1.3 --top --shorts 0.62 --wrists",
+  "build": "python glb_edit.py avatar_001_rigged_lit.glb luna.glb --lock model_lock.json --cup 0.73 --eyes 1.3 --top --shorts 0.62 --wrists --face --belly 0.2",
   "origin": "AI-assisted base and textures, cleaned and rigged by Grab3D; adapted for Yoga2."
 }
