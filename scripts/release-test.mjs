@@ -35,6 +35,7 @@ import { bellyDepth } from '../tests/helpers/belly.js';
 import { slimness } from '../tests/helpers/slim.js';
 import { earSpread } from '../tests/helpers/ears.js';
 import { armBumps, elbowBlend, armSection } from '../tests/helpers/arms.js';
+import { coachOk } from '../tests/helpers/coach-ok.js';
 import { backFlaps } from '../tests/helpers/back-top.js';
 
 const TEST_VOLUME = 0.15; // the app test's sound level on the phone (0–1)
@@ -199,6 +200,8 @@ try {
   const elbow = elbowBlend(shape); check('the elbows bend round: an even hand-over across the joint', ['Left', 'Right'].every(k => elbow[k].after < .88 && Math.abs(elbow[k].before + elbow[k].after - 1) < .08), elbow);
   // The person, 2026-12-14: 「手臂不是圓形」: the upper arm's section, front to back over up and down, near 1.
   const sect = armSection(shape); check('the upper arms are round in section (0.87 to 1.15)', ['Left', 'Right'].every(k => sect[k].ratio < 1.15 && sect[k].ratio > .87), sect);
+  // The coach's GLB is OK (docs/COACH_GLB_OK.md): every rule the mesh can answer, in one list.
+  const notOk = coachOk(shape).filter(r => !r.ok); check('the coach\'s GLB is OK (docs/COACH_GLB_OK.md)', notOk.length === 0, notOk);
   // Issue 488: the top is a racerback (「衣服很奇怪」): no flaps of it on the back's sides, measured on the GLB the
   // page serves, its texture decoded by the browser.
   const i488 = await page(`${H} const f=${backFlaps.toString()}; const glb=await (await fetch('public/models/luna-v2.glb')).arrayBuffer();

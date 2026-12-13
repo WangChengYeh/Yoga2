@@ -6,8 +6,8 @@
   "source_page": "",
   "source_url": "",
   "source_sha256": "",
-  "output_sha256": "c4ad98bb32ed55c85c13b89ea96da41e8e86043f2ae73bcae414e514746f5652",
-  "output_bytes": 7623064,
+  "output_sha256": "cbaead8618cf2b0de667cb13d061425fa0d9977c4ba19253444c19fb58bdbf18",
+  "output_bytes": 7665396,
   "triangles": 115248,
   "base_texture_max_size": 4096,
   "other_texture_max_size": 4096,
@@ -31,8 +31,10 @@
     "the upper back thinner again (the person, 2026-12-14, on a side view standing: 「背部薄一點會不會更漂亮」): drawn forward by up to 4 cm (was 2.5), in full out to 16 cm from the middle so the back of the shoulders comes with it (was 13 cm); the upper back now stands 1.8 cm behind the small of the back (1.1 % of her height) (glb_edit.py --back 40 --back-out .16)",
     "the arms even from shoulder to wrist (the person, 2026-12-14: 「手的形狀不順，特別是做動作的時候」): the upper arm had been slimmed and the forearm not, so the forearm's outline stood at 0.94 of the upper arm's (0.82 before the slimming) and the arm stepped out at the elbow. Around the upper arm's and the forearm's bones the outline is smoothed along the arm (4.5 cm), starting past the armpit, and the forearm is slimmed by a tenth, easing in from above the elbow and out to nothing at the wrist: forearm 0.84 and 0.80 of the upper arm (glb_edit.py --arms 0.045); tests/arms.test.js measures it",
     "the elbows bend rounder (the person, 2026-12-14, on the forearm-turn pose: 「要有彎曲的看」): near the elbow, how much of each point follows the forearm went from 0 to 1 over 4 cm on the upper arm's side but 2 cm on the forearm's, and the bent elbow kept a corner on the outside; now it eases evenly over 4.5 cm either side of the joint (forearm's share 2 cm past the joint 0.94 -> 0.80). Only the skin's shares between the two bones change, not the shape at rest (glb_edit.py --elbows 0.045); tests/arms.test.js measures it",
-    "the arms round in section (the person, 2026-12-14, on a side view with the arm hanging: 「手臂不是圓形」): the upper arm was 6.5 cm thick but 8.4 to 9.5 cm deep (1.29 and 1.43), a flat slab from the side. In 1 cm slices along each arm's bones the section's half thickness and half depth, about the section's own middle, go 0.85 of the way to one radius (0.88 of their mean, the same for both arms), eased in from 6 to 20 cm past the shoulder joint and off before the wrist; done before the arms' smoothing. Now 6.9 by 7.2 and 7.0 by 7.5 cm (1.04, 1.07) (glb_edit.py --round-arms 0.85); tests/arms.test.js measures it"
+    "the arms round in section (the person, 2026-12-14, on a side view with the arm hanging: 「手臂不是圓形」): the upper arm was 6.5 cm thick but 8.4 to 9.5 cm deep (1.29 and 1.43), a flat slab from the side. In 1 cm slices along each arm's bones the section's half thickness and half depth, about the section's own middle, go 0.85 of the way to one radius (0.88 of their mean, the same for both arms), eased in from 6 to 20 cm past the shoulder joint and off before the wrist; done before the arms' smoothing. Now 6.9 by 7.2 and 7.0 by 7.5 cm (1.04, 1.07) (glb_edit.py --round-arms 0.85); tests/arms.test.js measures it",
+    "the top in coral pink #f08a96 (the person, 2026-12-14: 「衣服顏色是不是太暗」, picked A of four previews): the top was a greyed dark rose; its fabric's light and shade kept (glb_edit.py --top-colour). tests/helpers/back-top.js now reads the top's colour off the chest, so its checks hold for any colour",
+    "the arms a little fuller (the person, 2026-12-14: 「會不會太細了？」): the round upper arm's girth had come to 22.1 and 22.8 cm; now 23.4 and 24.0 cm (the round radius 0.95 of the mean instead of 0.88, the forearm slimmed to 0.93 instead of 0.90) (glb_edit.py --arm-trim 0.95 --forearm 0.93); docs/COACH_GLB_OK.md holds the girth between 23 and 26.5 cm"
   ],
-  "build": "python glb_edit.py avatar_001_rigged_lit.glb luna.glb --lock model_lock.json --cup 0.73 --eyes 1.3 --top --shorts 0.62 --neat --hem 0.02 --wrists --face --cheeks 4.0 --belly 0.2 --young 1 --chin 4.0 --pretty 1 --back 40 --back-out .16 --round-arms 0.85 --arms 0.045 --elbows 0.045",
+  "build": "python tools/coach-glb/glb_edit.py avatar_001_rigged_lit.glb luna.glb --lock model_lock.json --cup 0.73 --eyes 1.3 --top --shorts 0.62 --neat --hem 0.02 --top-colour #f08a96 --wrists --face --cheeks 4.0 --belly 0.2 --young 1 --chin 4.0 --pretty 1 --back 40 --back-out .16 --round-arms 0.85 --arm-trim 0.95 --arms 0.045 --forearm 0.93 --elbows 0.045",
   "origin": "AI-assisted base and textures, cleaned and rigged by Grab3D; adapted for Yoga2."
 }
