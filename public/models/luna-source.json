@@ -6,8 +6,8 @@
   "source_page": "",
   "source_url": "",
   "source_sha256": "",
-  "output_sha256": "0ce4068888b86a2305465aa159986e389e072f10e2ffba144486af38b866f96b",
-  "output_bytes": 7590708,
+  "output_sha256": "dd981300259d17aafed4729a1707ee046dca0201f9033553bc2ce88fdf6fead5",
+  "output_bytes": 7621648,
   "triangles": 115248,
   "base_texture_max_size": 4096,
   "other_texture_max_size": 4096,
@@ -19,7 +19,8 @@
     "the top evened on the body (3D neighbours), not across the texture's pieces: jagged patches gone (the person, 2026-12-14: 「衣服打光會怪怪的」)",
     "the top's sides under the arms painted as fabric (the photos' hanging arms had left skin there); the shorts' crotch shadow evened (the person, 2026-12-14: 「另外衣服要修」)",
     "the right wrist's outline set to the left's, mirrored, on the thumb half (scale field blurred, tapered over 15 cm of forearm), then smoothed: the release's right forearm flared out on the thumb side and dropped into a notch before the hand; the left wrist never had it (the person, 2026-12-14: 「手腕不正常」, a circled picture, then 「不是很順」)",
-    "both wrists smoothed all the way round (outline radius by angle smoothed along the arm, every point scaled to it): the left wrist kept a step on the back and the thumb side (the person, 2026-12-14, issue 491: 「這隻手也歪歪的」); tests/wrist-outline.test.js measures it"
+    "both wrists smoothed all the way round (outline radius by angle smoothed along the arm, every point scaled to it): the left wrist kept a step on the back and the thumb side (the person, 2026-12-14, issue 491: 「這隻手也歪歪的」); tests/wrist-outline.test.js measures it",
+    "face (the person, 2026-12-14: 減少法令紋、眼下細紋、臉頰更飽滿、皮膚細緻有光澤、眼神明亮、臉型青春圓潤、保留五官、氣色粉嫩): on the head texture, the smile lines and the fine lines under the eyes softened (the detail between 0.35 and 4 mm taken out, finer grain kept), under the eyes lifted toward the cheeks' brightness, a light pink on the skin and the cheeks, the eyes a little brighter; the head's roughness 1.0 -> 0.55 for a light sheen; each cheek pushed out by up to 2.5 mm; the eyes, nose and mouth not moved (glb_edit.py --face)"
   ],
   "build": "python glb_edit.py avatar_001_rigged_lit.glb luna.glb --lock model_lock.json --cup 0.73 --eyes 1.3 --top --shorts 0.62 --wrists",
   "origin": "AI-assisted base and textures, cleaned and rigged by Grab3D; adapted for Yoga2."
