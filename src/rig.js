@@ -138,6 +138,9 @@ export function makeStretchPose(model, {boneMap={}}={}) {
   }
   const handQ = new THREE.Quaternion(), twistQ = new THREE.Quaternion(), fingers = new THREE.Vector3(), palmNow = new THREE.Vector3(), palmWant = new THREE.Vector3(), forearmDir = new THREE.Vector3();
   // Straightens the wrist (fingers along the forearm) and turns the palm toward the midline, by amount k.
+  // The palm faces the midline or away from it, whichever is the smaller turn: seen from the front both are
+  // the hand's edge, and a model at rest in a T (palms down) would need half a turn, which twisted her upper
+  // arms thick and kinked the elbows (the person, 2026-12-14: 「手臂伸高的姿勢,手臂很怪」).
   function straightHand(forearm, hand, sign, k) {
     const f = handFrames.get(hand); if (!f || k <= 0) return;
     forearm.getWorldPosition(origin); hand.getWorldPosition(end); forearmDir.subVectors(end, origin).normalize();
@@ -149,6 +152,7 @@ export function makeStretchPose(model, {boneMap={}}={}) {
       handQ.setFromUnitVectors(fingers, forearmDir);
       palmNow.copy(f.palm).applyQuaternion(worldQ).applyQuaternion(handQ); palmNow.addScaledVector(forearmDir, -palmNow.dot(forearmDir)).normalize();
       palmWant.set(-sign, 0, 0); own(palmWant); palmWant.addScaledVector(forearmDir, -palmWant.dot(forearmDir)).normalize();
+      if (palmNow.dot(palmWant) < 0) palmWant.negate();
       if (!share) break;
       const angle = Math.atan2(palmNow.clone().cross(palmWant).dot(forearmDir), palmNow.dot(palmWant));
       turn(bone, forearmDir, angle * share * k);
@@ -159,6 +163,7 @@ export function makeStretchPose(model, {boneMap={}}={}) {
     palmNow.copy(f.palm).applyQuaternion(worldQ).applyQuaternion(handQ);
     palmWant.set(-sign, 0, 0); own(palmWant); palmWant.addScaledVector(forearmDir, -palmWant.dot(forearmDir)).normalize();
     palmNow.addScaledVector(forearmDir, -palmNow.dot(forearmDir)).normalize();
+    if (palmNow.dot(palmWant) < 0) palmWant.negate();
     twistQ.setFromUnitVectors(palmNow, palmWant);
     handQ.premultiply(twistQ);
     correction.identity().slerp(handQ, k);
