@@ -18,7 +18,7 @@ export function setupSoundUnlock({ window: w = globalThis.window, onRuntime = ()
   // Web Audio (the person, 2026-12-13, on 夜市格鬥 with 聲音：開 and a 開啟聲音 button anyway: 「聲音都已經開啟，
   // 表演就直接有聲音」): an AudioContext started inside a tap keeps running, so a show's soundtrack plays
   // through it whenever the show starts, tap or not. The music element below is the fallback.
-  let ctx = null, last = null; const gains = new Set();
+  let ctx = null, last = null, tapped = false; const gains = new Set();
   const context = () => {
     const C = w?.AudioContext || w?.webkitAudioContext;
     if (!ctx && typeof C === 'function') { try { ctx = new C(); } catch { ctx = null; } }
@@ -55,7 +55,7 @@ export function setupSoundUnlock({ window: w = globalThis.window, onRuntime = ()
     if (!told) { told = true; onRuntime('sound', { phase: 'unlocked' }); }
   }
   // Each tap, key or click until the sound is free: unlock, and start a soundtrack that was refused.
-  function onGesture() { if (blocked) { resume(); unlock({ silent: false }); } else unlock(); }
+  function onGesture() { tapped = true; if (blocked) { resume(); unlock({ silent: false }); } else unlock(); }
   function listen() { if (listening || !doc) return; listening = true; for (const e of EVENTS) doc.addEventListener(e, onGesture, true); }
   listen();
   function resume() {
@@ -89,6 +89,8 @@ export function setupSoundUnlock({ window: w = globalThis.window, onRuntime = ()
     get last() { return last; },
     // running: the shows' music plays with no tap (Web Audio); otherwise the music player, which a phone may refuse.
     get context() { return ctx?.state || 'none'; },
+    // The person has tapped, clicked or pressed a key since the page loaded (navigator.userActivation where the browser has it).
+    get tapped() { const a = w?.navigator?.userActivation; return a ? Boolean(a.hasBeenActive) : tapped; },
   };
   // A soundtrack on the running AudioContext. It answers what the shows ask of a player (play, pause,
   // currentTime, removeAttribute/load to end it). Decoding takes a moment: it starts at the show's time then.

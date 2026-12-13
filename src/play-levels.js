@@ -23,6 +23,10 @@ import { cameraZoom } from './camera-settings.js?v=0.16.35';
 export const ALL_OPEN = true;
 const FADE_MS = 250;
 
+// A show with sound waits for a tap when there has been none since the page loaded (issue 337): the
+// phone plays no sound before one. Web Audio already running, or any tap before, and it starts at once.
+export const showNeedsTap = ({ audio, tapped, context }) => Boolean(audio && !tapped && context !== 'running');
+
 export function setupLevels({ document, scene, renderer = null, sound = null, voice = { pause: () => false, resume() {} }, quality = () => 'normal', camera, controls, getCoach = () => null, playMode, course, getScores = () => null, storage = globalThis.localStorage, onRuntime = () => {}, onPhase = () => {}, say = () => {} }) {
   const order = levelOrder(LEVELS, CHAPTERS);
   let progress = loadProgress(storage), state = initialLevelState(), chapter = currentChapter(order, progress.done);
@@ -479,7 +483,12 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
     // The show's soundtrack (public/shows/<id>/audio.m4a); listening pauses while it plays, so
     // the music and the coach's lines are not heard as commands (the 跳過 button stays).
     let audio = null;
-    if (show.assets?.audio && typeof Audio === 'function') { const src = `${document.documentElement.dataset.showsUrl || './shows/'}${show.id}/audio.m4a`; audio = sound ? sound.play(src, { at: () => (playing ? (performance.now() - playing.started) / 1000 : 0) }) : new Audio(src); if (!sound) audio.play().catch(() => {}); }
+    const src = show.assets?.audio && typeof Audio === 'function' ? `${document.documentElement.dataset.showsUrl || './shows/'}${show.id}/audio.m4a` : null;
+    const startAudio = () => { if (!src) return null; const a = sound ? sound.play(src, { at: () => (playing ? (performance.now() - playing.started) / 1000 : 0) }) : new Audio(src); if (!sound) a.play().catch(() => {}); return a; };
+    // No tap yet since the page loaded (the person, issue 337: 「表演時點螢幕前沒有聲音」): the phone would
+    // play the show silent. It waits at its first frame for 點一下開始表演; the tap starts it with sound.
+    const waitTap = showNeedsTap({ audio: Boolean(src && sound), tapped: sound?.tapped, context: sound?.context });
+    if (!waitTap) audio = startAudio();
     const listening = voice.pause();
     playing = { rig, player, audio, listening, said: 0, started: performance.now(), camera: { position: camera.position.clone(), fov: camera.fov, near: camera.near, target: controls?.target.clone() }, controls: controls?.enabled };
     if (controls) {
@@ -489,13 +498,28 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
       Object.assign(controls, { minPolarAngle: 0, maxPolarAngle: Math.PI, minDistance: 0, maxDistance: Infinity });
     }
     showUntil = performance.now() + show.seconds * 1000;
+    if (waitTap) { playing.held = 0; playing.waitTap = startAudio; showUntil = Infinity; listenForTap(); onRuntime('show', { phase: 'wait-tap', code: show.id }); render(); }
     onRuntime('show', { phase: 'start', code: show.id });
     return true;
   }
+  // The tap that starts a waiting show (anywhere on the page, or its button): from the start, with its sound.
+  function beginShow() {
+    if (!playing?.waitTap) return false;
+    const start = playing.waitTap; playing.waitTap = null; stopListening();
+    playing.held = null; playing.started = performance.now(); playing.said = 0; showUntil = performance.now() + show.seconds * 1000;
+    playing.audio = start();
+    onRuntime('show', { phase: 'tapped', code: show.id }); render();
+    return true;
+  }
+  const tapEvents = ['touchend', 'click', 'keydown'];
+  const onTap = () => { beginShow(); };
+  function listenForTap() { for (const e of tapEvents) document.addEventListener(e, onTap); }
+  function stopListening() { for (const e of tapEvents) document.removeEventListener(e, onTap); }
   function stopShow() {
     if (!playing) return;
     const { rig, player, camera: was, controls: enabled, audio, listening, limits } = playing;
     if (controls && limits) Object.assign(controls, limits);
+    if (playing.waitTap) stopListening();
     playing = null;
     sound?.stop?.();
     if (audio) { audio.pause(); audio.removeAttribute('src'); audio.load?.(); }
@@ -637,7 +661,8 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
     const list = [];
     if (state.phase === 'show') list.push(button('跳過', { type: 'skip' }));
     // The phone refused the show's sound (no tap yet): a button that starts it (any tap does too).
-    if (state.phase === 'show' && sound?.blocked) { const b = document.createElement('button'); b.type = 'button'; b.textContent = '開啟聲音'; b.dataset.levelAction = 'sound'; b.addEventListener('click', () => { sound.resume(); render(); }); list.unshift(b); }
+    if (state.phase === 'show' && playing?.waitTap) { const b = document.createElement('button'); b.type = 'button'; b.textContent = '點一下開始表演'; b.dataset.levelAction = 'begin'; b.addEventListener('click', () => beginShow()); list.unshift(b); }
+    else if (state.phase === 'show' && sound?.blocked) { const b = document.createElement('button'); b.type = 'button'; b.textContent = '開啟聲音'; b.dataset.levelAction = 'sound'; b.addEventListener('click', () => { sound.resume(); render(); }); list.unshift(b); }
     if (state.phase === 'result') { if (order[order.indexOf(here) + 1]) list.push(button('下一關', { type: 'next' })); list.push(button('再一次', { type: 'again' })); }
     // 回地圖 is the button at the top right, not here (the person, 2026-12-12: 「左下不用回地圖，右上才是回地圖」).
     buttons.replaceChildren(...list);
@@ -694,6 +719,9 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
         default: return null;
       }
     },
+    showNeedsTap,
+    // Whether the show on screen waits for 點一下開始表演 (issue 337).
+    get showWaitsForTap() { return Boolean(playing?.waitTap); },
     // The apps' self-tests (one check for every platform): level 1 from the map to its lesson and back.
     // showMs: how long the show may take to start (a phone: 60 s; the release test's Chrome draws
     // with the CPU, where entering a level takes up to 90 s).

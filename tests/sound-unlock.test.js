@@ -96,3 +96,9 @@ test('without a running AudioContext the show falls back to the music player (an
   sound.play('./shows/gym/audio.m4a'); await new Promise(r => setTimeout(r, 0));
   assert.equal(sound.blocked, true);
 });
+test('issue 337: tapped says whether the person has tapped since the page loaded', () => {
+  const w = fakeWindow(), sound = setupSoundUnlock({ window: w });
+  assert.equal(sound.tapped, false); w.listeners.get('click')(); assert.equal(sound.tapped, true);
+  const w2 = fakeWindow(); w2.navigator = { userActivation: { isActive: false, hasBeenActive: true } };
+  assert.equal(setupSoundUnlock({ window: w2 }).tapped, true, 'the browser knows best');
+});
