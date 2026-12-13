@@ -27,12 +27,30 @@ test('low power: smaller shadow map; no environment → brighter sky light inste
 });
 
 test('the coach is lit like the person\'s render: neutral tone mapping, little flat fill, skin detail at .45 (2026-12-13)', async () => {
-  const { prepareCoachMeshes, COACH_NORMAL_SCALE, COACH_ROUGHNESS } = await import('../src/practice-scene.js');
+  const { prepareCoachMeshes, COACH_NORMAL_SCALE } = await import('../src/practice-scene.js');
   assert.equal(STAGE_LIGHTS.toneMapping, 'NeutralToneMapping');
   assert.ok(STAGE_LIGHTS.hemisphere.intensity <= .25 && STAGE_LIGHTS.environmentIntensity <= .4, 'flat light washes the body out');
   assert.ok(STAGE_LIGHTS.key.intensity / (STAGE_LIGHTS.fill.intensity + STAGE_LIGHTS.hemisphere.intensity) >= 6, 'key must dominate so the body has shape');
   const root = new THREE.Group(), material = new THREE.MeshStandardMaterial({ normalMap: new THREE.Texture() });
   material.normalScale.set(.35, .35); root.add(new THREE.Mesh(new THREE.BoxGeometry(), material));
   prepareCoachMeshes(root);
-  assert.equal(material.normalScale.x, COACH_NORMAL_SCALE); assert.equal(COACH_NORMAL_SCALE, .45); assert.equal(COACH_ROUGHNESS, .7);
+  assert.equal(material.normalScale.x, COACH_NORMAL_SCALE); assert.equal(COACH_NORMAL_SCALE, .45);
+});
+
+test('coach look (the person\'s render, 2026-12-13): glossy shorts, satin top, even skin with a sheen; hair is not glossed as shorts', async () => {
+  const { lookTexel, applyCoachLook } = await import('../src/coach-look.js');
+  const { prepareCoachMeshes } = await import('../src/practice-scene.js');
+  const skin = lookTexel(.93, .72, .6), pink = lookTexel(.95, .62, .58), shorts = lookTexel(.13, .13, .14), top = lookTexel(.62, .58, .57), hair = lookTexel(.36, .2, .12);
+  assert.ok(skin.warm > .9 && skin.cloth < .1 && Math.abs(skin.roughness - .51) < .03, JSON.stringify(skin));
+  const spread = (a, b) => Math.abs(a.color[1] / a.color[0] - b.color[1] / b.color[0]);
+  assert.ok(spread(skin, pink) < Math.abs(.72 / .93 - .62 / .95) * .6, 'pink blotches are evened toward the skin tone');
+  assert.ok(shorts.cloth > .9 && shorts.dark > .9 && shorts.roughness < .4 && shorts.color[0] > .25, JSON.stringify(shorts));
+  assert.ok(top.cloth > .9 && top.dark < .1 && Math.abs(top.roughness - .575) < .03, JSON.stringify(top));
+  assert.ok(hair.cloth < .1 && hair.roughness > .4, 'hair is warm: skin sheen, not the shorts\' gloss');
+  const root = new THREE.Group(), m = new THREE.MeshStandardMaterial({ name: 'Luna' }); root.add(new THREE.Mesh(new THREE.BoxGeometry(), m));
+  prepareCoachMeshes(root);
+  const shader = { fragmentShader: new THREE.MeshStandardMaterial().onBeforeCompile && THREE.ShaderLib.standard.fragmentShader, vertexShader: '', uniforms: {} };
+  m.onBeforeCompile(shader);
+  assert.match(shader.fragmentShader, /lookCloth/); assert.match(shader.fragmentShader, /roughnessFactor = mix\(roughnessFactor, want/);
+  assert.equal(applyCoachLook(m), m, 'applied once');
 });

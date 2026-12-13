@@ -3,15 +3,16 @@
 // (warm key with the shadow, cool fill, rim light from behind that outlines the body
 // against the background) and a soft contact shadow under the feet.
 // Low-power devices keep the same lights with a smaller shadow map.
-// Matched to the person's render of Luna (2026-12-13: 「render 很好，怎麼到瑜伽場就沒render」): neutral tone
-// mapping keeps the skin warm (ACES greyed it), less flat fill so the body has shape, a stronger key.
+// Matched to the person's render of Luna (2026-12-13: 「做出像這樣的圖」): dark grey studio, light mostly
+// from one key above the front, so the sides of the body fall into shadow; little flat fill.
+// Colours were measured against that picture (thigh, belly, shorts within ~15 of it).
 export const STAGE_LIGHTS = {
   toneMapping: 'NeutralToneMapping',
-  exposure: .97,
-  environmentIntensity: .35,
-  hemisphere: { sky: 0xfdfbf5, ground: 0x8b8578, intensity: .2 },
-  key: { color: 0xfff5ec, intensity: 4.6, position: [-1.4, 4.6, 3.8], shadowMap: 2048, lowShadowMap: 1024 },
-  fill: { color: 0xdbe9ff, intensity: .5, position: [3.0, 1.8, 3.0] },
+  exposure: .9,
+  environmentIntensity: .3,
+  hemisphere: { sky: 0xfdfbf5, ground: 0x8b8578, intensity: .1 },
+  key: { color: 0xfff8f2, intensity: 5, position: [-.6, 5, 3.2], shadowMap: 2048, lowShadowMap: 1024 },
+  fill: { color: 0xdbe9ff, intensity: .15, position: [3.0, 1.8, 3.0] },
   rim: { color: 0xfff8ee, intensity: 3.0, position: [1.2, 3.2, -4.0] },
   floorShadow: .22,
 };

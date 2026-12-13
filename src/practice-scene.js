@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { applyCoachLook } from './coach-look.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { setupStageLighting } from './stage-lighting.js?v=0.17.10';
 import { trackWebGL } from './webgl-bytes.js?v=0.17.10';
@@ -48,14 +49,14 @@ export async function loadCoachModel(url, { signal, fetch = globalThis.fetch, ba
   return model;
 }
 
-// The skin's detail (normal map) a little stronger than the GLB's .35, and a soft sheen (roughness × .7),
-// as in the person's render; more detail than .45 shows blotches.
-export const COACH_NORMAL_SCALE = .45, COACH_ROUGHNESS = .7;
+// The skin's detail (normal map) a little stronger than the GLB's .35; more shows blotches. The
+// colours and shine of skin and clothes: coach-look.js.
+export const COACH_NORMAL_SCALE = .45;
 export function prepareCoachMeshes(model) {
   model.traverse((o) => {
     if (!o.isMesh) return;
     o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false;
-    for (const m of [o.material].flat()) { if (m?.normalMap && m.normalScale) m.normalScale.set(COACH_NORMAL_SCALE, COACH_NORMAL_SCALE); if (m?.roughnessMap) m.roughness = COACH_ROUGHNESS; }
+    for (const m of [o.material].flat()) { if (m?.normalMap && m.normalScale) m.normalScale.set(COACH_NORMAL_SCALE, COACH_NORMAL_SCALE); if (m?.name === 'Luna') applyCoachLook(m); }
   });
   return model;
 }
