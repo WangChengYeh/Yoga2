@@ -61,3 +61,20 @@ test('full screen is the one mode: the button only toggles the browser bars, Esc
   const app=setupFullscreen({document,window:{scrollX:0,scrollY:0,scrollTo(){},addEventListener(){}},startActive:true,only:true,native:false});
   assert.equal(app.active,true);assert.equal(button.hidden,true);
 });
+// The person on Android Chrome, 2026-12-13: 「也不是全螢幕」: the browser's bars stayed (the 全螢幕 button is in the … menu).
+test('full screen only: the first tap anywhere also hides the browser bars; not in the apps', () => {
+  const make = native => {
+    const docEvents = {}; let requests = 0;
+    const button = { attrs: {}, addEventListener() {}, setAttribute(k, v) { this.attrs[k] = v; } };
+    const studio = { attrs: {}, setAttribute(k, v) { this.attrs[k] = v; }, requestFullscreen: () => { requests++; return Promise.resolve(); } };
+    const document = { body: { classList: { toggle() {} } }, querySelector: () => studio, getElementById: () => button,
+      addEventListener: (n, fn) => { (docEvents[n] ||= []).push(fn); }, removeEventListener: (n, fn) => { docEvents[n] = (docEvents[n] || []).filter(f => f !== fn); } };
+    setupFullscreen({ document, window: { addEventListener() {} }, startActive: true, only: true, native, nativeOnFirstTap: native });
+    return { docEvents, get requests() { return requests; } };
+  };
+  const web = make(true);
+  assert.ok(!web.docEvents.pointerdown, 'pointerdown comes before the activation');
+  web.docEvents.touchend[0](); assert.equal(web.requests, 1);
+  assert.equal(web.docEvents.touchend.length + web.docEvents.click.length, 0, 'asked once');
+  const app = make(false); assert.ok(!app.docEvents.touchend);
+});

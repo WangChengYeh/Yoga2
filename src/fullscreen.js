@@ -38,6 +38,14 @@ export function setupFullscreen({document,window,onChange=()=>{},startActive=fal
     button.addEventListener('click',()=>{if(document.fullscreenElement===studio)exitNative();else{try{Promise.resolve(studio.requestFullscreen()).catch(()=>{});}catch{/* The page already fills the screen. */}}});
     document.addEventListener('fullscreenchange',label);
     window.addEventListener('pagehide',exitNative);
+    // The browser's bars go on the first tap too (the person on Android Chrome, 2026-12-13: 「也不是全螢幕」;
+    // the 全螢幕 button sits in the … menu). Only events that give the page a user activation (touchend,
+    // click, keydown: pointerdown comes too early, sound-unlock.js). Leaving it with the button stays left.
+    if(native&&nativeOnFirstTap&&studio.requestFullscreen){
+      const events=['touchend','click','keydown'];
+      const first=()=>{for(const e of events)document.removeEventListener(e,first,true);if(document.fullscreenElement!==studio){try{Promise.resolve(studio.requestFullscreen()).catch(()=>{});}catch{/* the page fills the screen anyway */}}};
+      for(const e of events)document.addEventListener(e,first,true);
+    }
     return {get active(){return true;},exit:exitNative};
   }
   button.addEventListener('click',()=>active?exit():enter());

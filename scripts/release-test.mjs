@@ -109,12 +109,22 @@ try {
   if (!up?.ready) throw new Error('not ready');
   check('the page is the release version', up.version === `v${version}`, `${up.version} / v${version}`);
   await shot('practice');
+  // A browser on a phone (Android Chrome): the first tap hides the browser's bars (「也不是全螢幕」, 2026-12-13).
+  if (attach && (await page(`return /^https?:/.test(location.href);`))) {
+    const w = await page(`return {x:innerWidth/2,y:innerHeight/2};`);
+    await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: w.x, y: w.y }] }); await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    const fs = await page(`for(let i=0;i<20&&!document.fullscreenElement;i++)await new Promise(r=>setTimeout(r,100)); return {native:Boolean(document.fullscreenElement),h:innerHeight,screen:screen.height};`);
+    check('phone browser: the first tap goes full screen (no browser bars)', fs.native, fs);
+  }
   // The AI (the person, 2026-12-12: 「why test not test with LLM model?」). In an app (--attach) the
   // model on the phone loads and a few spoken sentences go through it; every level after runs with
   // the model still loaded (the iPhone lost its 3D with the AI and a level together). The headless
   // Chrome here draws with the CPU and has no WebGPU: the web AI is tested by run-voice-ai-qa.mjs.
   if (attach) {
+    // The web (Android Chrome) asks before downloading the model: the test says yes, like the person would.
     const ai = await page(`const $=id=>document.getElementById(id),t0=performance.now();
+      for(let i=0;i<20&&$('local-ai-retry')?.dataset.allow!=='1'&&!($('local-ai-status')?.textContent||'').startsWith('AI 對話已開啟');i++)await new Promise(r=>setTimeout(r,500));
+      if($('local-ai-retry')?.dataset.allow==='1')$('local-ai-retry').click();
       for(let i=0;i<600&&!($('local-ai-status')?.textContent||'').startsWith('AI 對話已開啟');i++)await new Promise(r=>setTimeout(r,500));
       return {status:($('local-ai-status')?.textContent||'').slice(0,80),s:Math.round((performance.now()-t0)/1000)};`, 330000);
     check('the AI loads on the phone', ai.status.startsWith('AI 對話已開啟'), `${ai.s} s: ${ai.status}`);
