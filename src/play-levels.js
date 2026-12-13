@@ -748,7 +748,10 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
         const el = renderer.domElement, held = playing.held, frames = n => new Promise(r => { const f = () => (--n > 0 ? requestAnimationFrame(f) : r()); requestAnimationFrame(f); });
         this.holdShow(playing.held ?? (performance.now() - playing.started) / 1000); await frames(3);
         const before = camera.position.clone(), p = (type, x) => el.dispatchEvent(new PointerEvent(type, { pointerId: 77, pointerType: 'touch', isPrimary: true, clientX: x, clientY: 400, bubbles: true }));
-        p('pointerdown', 100); for (let x = 120; x <= 220; x += 20) p('pointermove', x); p('pointerup', 220); await frames(3);
+        p('pointerdown', 100); for (let x = 120; x <= 220; x += 20) p('pointermove', x); p('pointerup', 220);
+        // Up to a second for the camera to get there: three frames were too few on a busy phone (issue 429: turn
+        // recorded, camera not yet moved).
+        for (let n = 0; n < 60 && camera.position.distanceTo(before) <= .2; n++) await frames(1);
         const adj = showGestures?.adjust || null, moved = +camera.position.distanceTo(before).toFixed(2);
         step('issue 332: a drag turns the show camera', Boolean(adj && Math.abs(adj.turnDeg) > 10 && moved > .2), { adjust: adj, moved });
         showGestures?.reset(); if (playing) playing.held = held; if (held == null) this.holdShow(null);
