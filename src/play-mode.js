@@ -72,6 +72,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, l
   // The camera tool: closer / farther along the line to the coach, or to her front / side / back.
   function moveCamera(action) {
     if (action === 'overview') return overviewHook?.();
+    pivotOnCoach(); // closer / farther / a side are about her, not the point the street shot aims at
     const offset = camera.position.clone().sub(controls.target);
     let distance = offset.length();
     if (action === 'closer' || action === 'farther') distance = Math.max(CAMERA.min, Math.min(CAMERA.max, action === 'closer' ? distance * CAMERA.step : distance / CAMERA.step));
@@ -141,7 +142,19 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, l
     put({ pos: mix(glide.from.pos, want.pos), target: mix(glide.from.target, want.target) });
     if (k >= 1) glide = null;
   }
-  controls.addEventListener?.('start', () => { if (active) { manual = true; glide = null; } });
+  // The person's drag or pinch turns and zooms around her (issue 241: the street shot aims up the
+  // avenue, so a drag swung the camera around that far point and she slid off the screen): the
+  // pivot moves onto her chest first, the camera stays where it is and turns to face her.
+  const PIVOT_Y = 1;
+  function pivotOnCoach() {
+    const [x, , z] = feet();
+    controls.target.set(x, PIVOT_Y, z);
+    const d = camera.position.distanceTo(controls.target);
+    if (controls.maxDistance < d) controls.maxDistance = d + 1;
+    if (controls.minDistance > d) controls.minDistance = Math.max(.05, d - .1);
+    camera.lookAt(controls.target); controls.update();
+  }
+  controls.addEventListener?.('start', () => { if (active) { manual = true; glide = null; pivotOnCoach(); } });
 
   // Leaving play mode by hand (button, voice) may be a walk instead (play-levels.js: she walks to
   // the 瑜伽館's door first); the walk's reply, or null to switch at once.
