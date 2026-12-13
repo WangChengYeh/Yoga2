@@ -200,6 +200,12 @@ for (const button of document.querySelectorAll('[data-speed]')) {
     document.querySelectorAll('[data-speed]').forEach((b) => b.setAttribute('aria-pressed', b === button));
   });
 }
+// In the hall the person's swipe or pinch takes the camera from auto-framing (issue 305).
+function hallTakeOver(zoom) {
+  if (!autoFraming || autoFraming.person || playMode?.active() || !$('auto-frame')?.checked) return;
+  autoFraming.takeOver(zoom === undefined ? undefined : cameraZoom() * zoom);
+  runtimeLog.record('camera-person', { place: 'hall', ...autoFraming.diagnostics.camera });
+}
 function setView(view) {
   if (!camera || !controls) return;
   const distance = camera.position.distanceTo(controls.target);
@@ -246,7 +252,7 @@ function resize(resetCamera = false) {
 async function init() {
   scenePhase='webgl-context';sceneErrorInfo=null;runtimeLog.record('scene-start',{phase:scenePhase});
   memoryLog.mark('model-load-before',{module:'webgl'});
-  ({ renderer, scene, coachStage, camera, controls, lights, gpuBytes } = createPracticeScene({ lowPower: Boolean(state.powerSaving), onUserOrbit: () => document.querySelectorAll('[data-view]').forEach((b) => b.setAttribute('aria-pressed', 'false')) }));
+  ({ renderer, scene, coachStage, camera, controls, lights, gpuBytes } = createPracticeScene({ lowPower: Boolean(state.powerSaving), onUserOrbit: () => { document.querySelectorAll('[data-view]').forEach((b) => b.setAttribute('aria-pressed', 'false')); hallTakeOver(); } }));
   renderCompletion=trackWebGLCompletion(renderer.getContext(),{onComplete:s=>{adaptive.recordGPU(s);taskLog.record('render.gpu',s.startMs,s.completedMs,{submittedMs:s.submittedMs,source:s.source});}});
   scenePhase='scene-setup';
   applyRenderQuality();
@@ -310,7 +316,7 @@ async function init() {
     scenePhase='shader-compile';
     renderer.compile(scene, camera);
     autoInsets?.dispose();autoInsets=observeStageInsets({document,viewport:$('viewport')});
-    cameraGestures?.dispose();cameraGestures=setupCameraGestures(renderer.domElement,{enabled:()=>Boolean($('auto-frame')?.checked&&!playMode?.active()),onReset:()=>{setView('front');autoFraming?.reset();}});
+    cameraGestures?.dispose();cameraGestures=setupCameraGestures(renderer.domElement,{enabled:()=>Boolean($('auto-frame')?.checked&&!playMode?.active()),onReset:()=>{setView('front');autoFraming?.reset();runtimeLog.record('camera-program',{place:'hall',reason:'double-tap'});},onGesture:zoom=>hallTakeOver(zoom)});
     autoFraming=createAutoFraming({fill:.97,getZoom:()=>cameraZoom()*(cameraGestures?.zoom||1),camera,controls,getPoints:()=>coachEnvelope?.update().points||[],getSize:()=>autoInsets.size,getInsets:()=>autoInsets.value});
     scenePhase='ready';runtimeLog.record('scene-ready');
     state.ready = true;
@@ -390,7 +396,7 @@ const fullscreen=setupFullscreen({document,window,startActive:true,only:true,nat
 posePanel = setupPosePanel({scheduler,onFailure:(module,code,data)=>failureLog.record(module,code,data),onHintChange:()=>{hintDisplay?.refresh();voicePanel?.refreshHints?.();},onEvaluationTiming:(start,end)=>taskLog.record('evaluation.cpu',start,end),getCaps:()=>adaptive.caps,onSourceFrame:()=>taskLog.point('camera.frame'),onTiming:d=>{if(d.durationMs>1000)adaptive.pressure('cpu','vision-latency');adaptive.recordCPU(Math.max(0,Number(d.timings?.poseMs)||0));if(d.accepted)taskLog.point('vision.frame');let end=performance.now();for(const [key,kind] of [['maskMs','mask.cpu'],['portraitMs','portrait.cpu'],['poseMs','pose.cpu'],['copyMs','copy.cpu']]){const ms=d.timings[key];if(Number.isFinite(ms)&&ms>=0){taskLog.record(kind,end-ms,end);end-=ms;}}},onObservation:(data,observation,stable)=>activityLog.pose(data,observation,stable),onRuntime:recordActivity,  onMediaState:()=>defaultMedia?.refresh(), getFrame: () => courseFrame(state.time), isPlaying: () => state.playing, isPowerSaving: () => state.powerSaving });
 // The apps' self-tests read the camera and pose state from here (nothing is sent anywhere).
 window.__yoga2Camera = () => posePanel.diagnostics;
-window.__yoga2Gestures = () => cameraGestures?.zoom ?? null; // full test (issue 241)
+window.__yoga2Gestures = () => cameraGestures?.zoom ?? null; window.__yoga2Framing = () => autoFraming?.diagnostics ?? null; // full test (issue 241)
 hintDisplay=setupHintDisplay({document,getInterval:()=>adaptive.caps.hintMs,getHint:()=>posePanel.displayHint,getFrame:()=>courseFrame(state.time),isPlaying:()=>state.playing,isCameraActive:()=>posePanel.active,onEvent:(type,data)=>runtimeLog.record(type,data)});
 function getCoachContext(){
   const now=performance.now(),frame=courseFrame(state.time);

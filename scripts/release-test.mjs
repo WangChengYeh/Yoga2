@@ -163,10 +163,13 @@ try {
   const box = await page(`const r=document.querySelector('canvas').getBoundingClientRect(); return {x:r.left+r.width/2,y:r.top+r.height/2};`);
   await send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: box.x, y: box.y, deltaX: 0, deltaY: -300 });
   const zoomed = await page(`await new Promise(r=>setTimeout(r,300)); return window.__yoga2Gestures?.();`);
+  const heldBy = await page(`return window.__yoga2Framing?.()?.by;`);
   // The two taps are sent together, not one round trip at a time: a busy page made them more than 300 ms apart.
   await Promise.all([0, 1].flatMap(() => [send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: box.x, y: box.y }] }), send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })]));
   const reset = await page(`await new Promise(r=>setTimeout(r,300)); return window.__yoga2Gestures?.();`);
+  const backTo = await page(`return window.__yoga2Framing?.()?.by;`);
   check('issue 241: zoom the coach in the hall, double tap puts it back', zoomed != null && zoomed !== 1 && reset === 1, { zoomed, reset });
+  check('issue 305: in the hall the zoom takes the camera from auto-framing; double tap gives it back', heldBy === 'person' && backTo === 'program', { heldBy, backTo });
   // Issues 250 / 251: 回報問題's notice shows under the pressed button (here with the report service unreachable, so nothing is posted).
   const i250 = await page(`${H} const real=window.fetch; window.fetch=(u,o)=>/report-url|trycloudflare|\\/report/.test(String(u))?Promise.reject(new TypeError('offline (test)')):real(u,o);
     try{ const b=document.getElementById('report-problem'), note=document.getElementById('report-note');

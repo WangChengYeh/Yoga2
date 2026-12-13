@@ -47,3 +47,12 @@ test('相機遠近 (issue 222): 2x stands twice as far; 0.25x comes close and lo
  zoom=2;const h2=harness({getZoom:()=>zoom});h2.setPoints(body(.6,1.74));h2.fit.update(0);assert.ok(Math.abs(h2.fit.diagnostics.distance-2*one)<1e-6);
  zoom=.25;const h3=harness({getZoom:()=>zoom});h3.setPoints(body(.6,1.74));h3.fit.update(0);assert.ok(Math.abs(h3.fit.diagnostics.distance-one/4)<1e-6);assert.ok(h3.controls.target.y>centerY+.5,'looks up at her face');
 });
+test('issue 305 (hall): the person takes the camera: their angles and distance stay as she moves; a pinch changes the distance; reset gives it back',()=>{
+ let zoom=1;const h=harness({getZoom:()=>zoom});h.setPoints(body(2.6,1.74));h.fit.update(0);
+ h.camera.position.copy(h.controls.target).add(new THREE.Vector3(3,1,3)); // the person's swipe: to her side, a little up
+ h.fit.takeOver(zoom);const set=h.fit.diagnostics.camera;assert.equal(h.fit.diagnostics.by,'person');assert.equal(set.horizontalDeg,45);
+ h.setPoints(body(4.1,2.25));for(let t=33;t<3000;t+=33)h.fit.update(t); // arms out: auto-framing would pull back; held, it does not
+ const now=h.fit.diagnostics.camera;assert.equal(now.horizontalDeg,set.horizontalDeg);assert.equal(now.heightDeg,set.heightDeg);assert.ok(Math.abs(now.distance-set.distance)<.01,'distance kept');
+ zoom=2;h.fit.update(3100);assert.ok(Math.abs(h.fit.diagnostics.camera.distance-2*set.distance)<.01,'pinch: twice as far');
+ h.fit.reset();h.fit.update(3200);assert.equal(h.fit.diagnostics.by,'program');
+});
