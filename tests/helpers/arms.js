@@ -68,3 +68,29 @@ export function elbowBlend(model) {
   }
   return out;
 }
+
+// How round the upper arm is in section (the person, 2026-12-14, on a side view: 「手臂不是圓形」: it was 6 cm thick
+// and 9 to 10 cm deep, a slab from the side). 16 to 24 cm down the upper arm's bone from the shoulder joint: the
+// arm's extent front to back over its extent up and down (at rest, arms out). 1 is round.
+export function armSection(model) {
+  model.updateMatrixWorld(true);
+  const bone = n => { let b; model.traverse(o => { if (o.isBone && o.name === n) b = o; }); return b; };
+  const out = {};
+  for (const side of ['Left', 'Right']) {
+    const V = THREE.Vector3, a = bone(side + 'Arm').getWorldPosition(new V()), e = bone(side + 'ForeArm').getWorldPosition(new V());
+    const ax = e.clone().sub(a).normalize(), up = new V(0, 1, 0), u = up.clone().addScaledVector(ax, -up.dot(ax)).normalize(), v = new V().crossVectors(ax, u);
+    const mine = new Set(['Arm', 'ForeArm'].map(n => side + n)), lim = [Infinity, -Infinity, Infinity, -Infinity];
+    model.traverse(o => {
+      if (!o.isSkinnedMesh) return;
+      const g = o.geometry, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, p = new V();
+      for (let i = 0; i < g.attributes.position.count; i++) {
+        let w = 0; for (let c = 0; c < 4; c++) if (mine.has(o.skeleton.bones[si.getComponent(i, c)].name)) w += sw.getComponent(i, c);
+        if (w < 0.5) continue;
+        o.getVertexPosition(i, p); p.applyMatrix4(o.matrixWorld).sub(a); const s = p.dot(ax); if (s < 0.16 || s > 0.24) continue;
+        const x = p.dot(u), y = p.dot(v); lim[0] = Math.min(lim[0], x); lim[1] = Math.max(lim[1], x); lim[2] = Math.min(lim[2], y); lim[3] = Math.max(lim[3], y);
+      }
+    });
+    out[side] = { ratio: +((lim[3] - lim[2]) / (lim[1] - lim[0])).toFixed(2), thick_cm: +((lim[1] - lim[0]) * 100).toFixed(1), deep_cm: +((lim[3] - lim[2]) * 100).toFixed(1) };
+  }
+  return out;
+}
