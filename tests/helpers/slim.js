@@ -21,5 +21,8 @@ export function slimness(model) {
   // bust: how high its most forward point is, as a share of her height (one side, 2-9 % of her height out from the
   // middle, between 63 % and 80 % of her height). The person, 2026-12-14: 「胸型要挺不要下垂」.
   let apex = null; for (const q of pts) if (q.x > 0.02 * h && q.x < 0.09 * h && q.y > lo + 0.63 * h && q.y < lo + 0.8 * h && (!apex || q.z > apex.z)) apex = q;
-  return { bust: +((apex.y - lo) / h).toFixed(4), hips: +hips.toFixed(4), calf: +width(0.18, q => q.x > 0 && q.x < 0.2 * h).toFixed(4), back: +((rear(0.6, 0.63) - rear(0.72, 0.78)) / h).toFixed(4) };
+  // crotch: the lowest point of the body on its middle line (within 0.7 % of her height either side), as a share
+  // of her height. The person, 2026-12-14: 「她腰到胯下怎麼那麼長？」: a low crotch is a long trunk on short legs.
+  let cr = Infinity; for (const q of pts) if (Math.abs(q.x) < 0.007 * h) cr = Math.min(cr, q.y);
+  return { crotch: +((cr - lo) / h).toFixed(4), bust: +((apex.y - lo) / h).toFixed(4), hips: +hips.toFixed(4), calf: +width(0.18, q => q.x > 0 && q.x < 0.2 * h).toFixed(4), back: +((rear(0.6, 0.63) - rear(0.72, 0.78)) / h).toFixed(4) };
 }
