@@ -1,4 +1,4 @@
-import { soundActions, mediaWishStore, SOUND_KEY } from './media-wish.js?v=0.16.26';
+import { soundActions, mediaWishStore, SOUND_KEY } from './media-wish.js?v=0.16.27';
 // The sound output wish (issue 219, media-wish.js soundActions): the 「聲音」 button in the top bar,
 // saved. Checked now, on each return to the front, each tap (iPhone resumes sound only in one) and
 // every few seconds. outputs: { silence(on), cheerState(), cheerResume() }.
