@@ -68,7 +68,8 @@ def events(d):
         if lane == 'killed' and ctx.get('at'):  # the last step before the kill
             store = ctx.get('modelStore') or {}
             add(ctx['at'], 'ai', f"最後一步：{ctx.get('stage')}" + (f" · {ctx['step']}" if ctx.get('step') else ''),
-                f"模型 {store.get('cache', '')} {round((store.get('bytes') or store.get('received') or 0) / 1e6)} MB" if store else '', keep=True)
+                (f"模型 {store.get('cache', '')} {round((store.get('bytes') or store.get('received') or 0) / 1e6)} MB" if store else '')
+                + (f"；引擎讀了 {round(ctx['engineRead']['read'] / 1e6)}/{round(ctx['engineRead']['total'] / 1e6)} MB（{round(ctx['engineRead']['ms'] / 1000)} 秒）" if isinstance(ctx.get('engineRead'), dict) else ''), keep=True)
     for m, step in ((d.get('failures') or {}).get('inflight') or {}).items():
         add(step.get('at'), 'killed', f'{m} 進行中（沒有結束）', f"stage {step.get('stage')}")
     ai = (d.get('voice') or {}).get('localAIDiagnostics') or {}
