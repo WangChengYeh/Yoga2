@@ -6,17 +6,17 @@
   "source_page": "",
   "source_url": "",
   "source_sha256": "",
-  "output_sha256": "2597c215504f78cbc8a810f1536657db1295679026c9c906dc541f26c15ea029",
+  "output_sha256": "a9ed652abcaa388187e135047722ed6979c0faa8f1c18e737b6166e24a61f2ee",
   "output_bytes": 7568084,
   "triangles": 115248,
   "base_texture_max_size": 4096,
   "other_texture_max_size": 4096,
   "modifications": [
     "eyes 30% larger in the face texture, lashes moved with them",
-    "bust slider 0.6 (the person, 2026-12-14: 「胸部當時降太低，改成0.6」) applied to the release mesh; the top's old bust shading removed",
+    "bust slider 0.73, about 400 ml a side (the person, 2026-12-14: 「胸部約400毫升」); the top's old bust shading removed",
     "leggings cut to shorts (legs below 0.62 m painted as skin)",
     "no mobile reduction: the person, 2026-12-13 「沒有限制」「不要改臉」"
   ],
-  "build": "python glb_edit.py avatar_001_rigged_lit.glb luna.glb --lock model_lock.json --cup 0.6 --eyes 1.3 --top --shorts 0.62",
+  "build": "python glb_edit.py avatar_001_rigged_lit.glb luna.glb --lock model_lock.json --cup 0.73 --eyes 1.3 --top --shorts 0.62",
   "origin": "AI-assisted base and textures, cleaned and rigged by Grab3D; adapted for Yoga2."
 }
