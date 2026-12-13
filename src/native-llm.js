@@ -14,7 +14,7 @@
 // A rejected promise carries {code, message}; codes without the NATIVE_LLM_ prefix get it added.
 
 // The same limits the browser worker uses, so answers have the same length on every engine.
-import { nativeCandidates, renderMessages } from './llm-choice.js?v=0.16.47';
+import { nativeCandidates, renderMessages } from './llm-choice.js?v=0.16.48';
 
 export function generationOptions(kind){
   // tools (娛樂模式): up to three short lines such as "walk forward 120; turn left 90".
@@ -33,7 +33,7 @@ const nativeCode=(error,fallback)=>{
 const nativeDetail=error=>({name:error?.name||'NativeLLMError',message:String(error?.message||error||'The app did not give a reason.').slice(0,400)});
 
 // A Worker-shaped object: postMessage in, onmessage out, with the worker's message types.
-const loadManifest=()=>fetch(new URL('./llm-models.json?v=0.16.47',import.meta.url),{cache:'no-cache'}).then(r=>{if(!r.ok)throw Object.assign(new Error(`llm-models.json: HTTP ${r.status}`),{code:'MANIFEST'});return r.json();});
+const loadManifest=()=>fetch(new URL('./llm-models.json?v=0.16.48',import.meta.url),{cache:'no-cache'}).then(r=>{if(!r.ok)throw Object.assign(new Error(`llm-models.json: HTTP ${r.status}`),{code:'MANIFEST'});return r.json();});
 export function createNativeWorker(bridge,{manifest=loadManifest}={}){
   let stopped=false,running=null;
   const worker={onmessage:null,onerror:null,onmessageerror:null,
