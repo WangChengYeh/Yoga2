@@ -2,6 +2,12 @@
 
 
 
+## v0.17.45（2026-12-14）
+
+- Android 上架品質（人：「yoga Android App Store release quality」）：清單和量法在 `docs/STORE_ANDROID.md`，商店素材在 `store/android/`（名稱 YOGA AVATAR WORLD · 3D Virtual Yoga Experience）。
+- Android App 小了：拿掉用不到的網頁版 AI 檔（125 MB），只出 64 位元。Google Play 下載大小 124 MB → 86 MB。
+- Android 修正：只允許相機、拒絕麥克風時，相機照樣能用（原本拒絕任一個，兩個都不能用）。
+
 ## v0.17.44（2026-12-14）
 
 - 骨架再順一遍（你說「把骨架再順一次」）：量過之後，骨頭在肢體裡的位置跟原始模型幾乎一樣；不順的是關節兩側皮膚跟著骨頭的過渡。膝蓋：原本過了關節才慢慢跟著小腿，彎起來有尖角，現在兩側平均過渡。手腕：左右原本不一樣，現在一樣。

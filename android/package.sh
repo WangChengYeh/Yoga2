@@ -41,6 +41,9 @@ mv "$ASR"/*/model.int8.onnx "$ASR"/*/tokens.txt "$ASR"/; rmdir "$ASR"/*/
 WEB=android/app/src/main/assets/web
 rm -rf "$WEB"; mkdir -p "$WEB"
 cp -RL dist/. "$WEB/"   # -L: a linked file (a model kept in a cache) goes in as the file
+# The AI runs in native code here (NativeLLM.kt), so the browser's copy of LiteRT-LM (four .wasm files, 125 MB)
+# is never loaded: left out, the app is that much smaller to download and to keep.
+rm -rf "$WEB/vendor/litert-lm/wasm"
 (cd android && ./gradlew -q bundleRelease)
 mkdir -p "$OUT"
 AAB="$OUT/Yoga2-$VERSION-android.aab"; cp android/app/build/outputs/bundle/release/app-release.aab "$AAB"

@@ -36,7 +36,7 @@ public class MainActivity extends Activity {
     private SpeechBridge speech;
     private TtsBridge tts;
     private NativeLLM llm;
-    private PermissionRequest pendingMedia;
+    private final java.util.List<PermissionRequest> pendingMedia = new java.util.ArrayList<>();   // the page's requests waiting for the person's answer
 
     @Override protected void onCreate(Bundle saved) {
         super.onCreate(saved);
@@ -74,8 +74,16 @@ public class MainActivity extends Activity {
         webView.setWebChromeClient(new WebChromeClient() {
             @Override public void onPermissionRequest(PermissionRequest request) {
                 if (!ORIGIN.equals(request.getOrigin().getScheme() + "://" + request.getOrigin().getHost())) { request.deny(); return; }
-                if (hasCamera() && hasMicrophone()) request.grant(request.getResources());
-                else { pendingMedia = request; requestPermissions(new String[]{Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO}, 1); }
+                // Each asked for on its own: a person who allows the camera and not the microphone keeps the camera
+                // (before, either one refused took both away).
+                java.util.List<String> need = new java.util.ArrayList<>();
+                for (String r : request.getResources()) {
+                    if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(r) && !hasCamera()) need.add(Manifest.permission.CAMERA);
+                    if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(r) && !hasMicrophone()) need.add(Manifest.permission.RECORD_AUDIO);
+                }
+                if (need.isEmpty()) { answer(request); return; }
+                pendingMedia.add(request);
+                requestPermissions(need.toArray(new String[0]), 1);
             }
         });
 
@@ -101,6 +109,16 @@ public class MainActivity extends Activity {
         try (InputStream in = getAssets().open(name)) { return new String(in.readAllBytes(), "UTF-8"); } catch (Exception e) { return ""; }
     }
 
+    /** The page gets what the person allowed: the camera, the microphone, both, or neither. */
+    private void answer(PermissionRequest request) {
+        java.util.List<String> ok = new java.util.ArrayList<>();
+        for (String r : request.getResources()) {
+            if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(r) && hasCamera()) ok.add(r);
+            if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(r) && hasMicrophone()) ok.add(r);
+        }
+        try { if (ok.isEmpty()) request.deny(); else request.grant(ok.toArray(new String[0])); } catch (RuntimeException gone) { /* the page left meanwhile */ }
+    }
+
     boolean hasCamera() { return checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED; }
     boolean hasMicrophone() { return checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED; }
     void askMicrophone() { if (!hasMicrophone()) requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 3); }
@@ -122,10 +140,8 @@ public class MainActivity extends Activity {
     }
 
     @Override public void onRequestPermissionsResult(int code, String[] permissions, int[] results) {
-        if (pendingMedia != null) {
-            if (hasCamera() && hasMicrophone()) pendingMedia.grant(pendingMedia.getResources()); else pendingMedia.deny();
-            pendingMedia = null;
-        }
+        java.util.List<PermissionRequest> waiting = new java.util.ArrayList<>(pendingMedia); pendingMedia.clear();
+        for (PermissionRequest request : waiting) answer(request);
     }
 
     private void immersive() {
