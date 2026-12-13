@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { applyCoachLook, lookForCoach } from './coach-look.js';
+import { applyCoachLook, lookForCoach } from './coach-look.js?v=0.17.18';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { setupStageLighting } from './stage-lighting.js?v=0.17.18';
 import { trackWebGL } from './webgl-bytes.js?v=0.17.18';
