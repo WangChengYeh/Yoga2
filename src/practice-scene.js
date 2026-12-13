@@ -53,12 +53,13 @@ export async function loadCoachModel(url, { signal, fetch = globalThis.fetch, ba
   return model;
 }
 
-// Luna is shaded as Blender's Workbench Studio render (coach-look.js).
+// The coach is shaded as Blender's Workbench Studio render (coach-look.js): every material of the coach's GLB
+// (luna-v2 has one, 'Luna'; an Avatar GLB has Body, Head, Lashes, LashesBrows).
 export function prepareCoachMeshes(model) {
   model.traverse((o) => {
     if (!o.isMesh) return;
     o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false;
-    for (const m of [o.material].flat()) if (m?.name === 'Luna') applyCoachLook(m);
+    for (const m of [o.material].flat()) if (m) applyCoachLook(m);
   });
   return model;
 }
