@@ -73,6 +73,12 @@ Yoga2 是一位 3D 瑜伽教練（Luna）：網頁版放在 GitHub Pages，另�
   node scripts/read-report.mjs <zip 或資料夾>
   ```
 
+- **每個 issue 都附事件圖**（人 2026-12-13：「每個issue 可以有event 事件圖？」）。有除錯包就用程式畫：失敗、被關掉的頁面、AI 階段、語音、人按的、課程、小鎮，照時間排成一張直的圖。回覆時放在 issue 裡，說明哪一步出事。
+
+  ```sh
+  python3 scripts/event-chart.py <zip 或資料夾> -o docs/logs/img/issue-N-events.png --title "issue N 事件圖"
+  ```
+
 - 除錯包說不出原因時，缺的紀錄就算一個 bug：修問題的同時，把缺的紀錄補上（錯誤訊息、stack、階段、下載了多少 bytes、當時狀況）。細節見 [docs/DEBUGGING.md](docs/DEBUGGING.md)「失敗紀錄」。
 - 證據和結論寫進 [docs/logs/ISSUES.md](docs/logs/ISSUES.md)。
 

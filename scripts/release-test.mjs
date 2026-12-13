@@ -155,6 +155,24 @@ try {
     const s=window.__yoga2CoachSkeleton?.(); t.checked=false; t.dispatchEvent(new Event('change'));
     return s&&{l:s.points[11][1]-s.arms.left[1],r:s.points[12][1]-s.arms.right[1],neck:s.points[33][1]-Math.max(s.points[11][1],s.points[12][1])};`);
   check('issue 285: coach skeleton shoulders above the arm joints, neck above the shoulders', i285 && i285.l > .03 && i285.r > .03 && i285.neck > .02, i285);
+  // Issue 219: the 聲音 button is the person's: off, remembered, back on.
+  const i219b = await page(`${H} const b=document.getElementById('sound-toggle'); const st=()=>({pressed:b.getAttribute('aria-pressed'),text:b.textContent.trim(),kept:localStorage.getItem('yoga2.sound.wish.v1')});
+    const before=st(); b.click(); await sleep(300); const off=st(); b.click(); await sleep(300); return {before,off,on:st()};`);
+  check('issue 219: 聲音 button turns sound off (remembered) and back on', i219b.before.pressed === 'true' && i219b.off.pressed === 'false' && i219b.off.kept === 'off' && i219b.on.pressed === 'true', i219b);
+  // Issue 241 (in the hall): the wheel / pinch zooms the coach view, a double tap puts it back.
+  const box = await page(`const r=document.querySelector('canvas').getBoundingClientRect(); return {x:r.left+r.width/2,y:r.top+r.height/2};`);
+  await send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: box.x, y: box.y, deltaX: 0, deltaY: -300 });
+  const zoomed = await page(`await new Promise(r=>setTimeout(r,300)); return window.__yoga2Gestures?.();`);
+  // The two taps are sent together, not one round trip at a time: a busy page made them more than 300 ms apart.
+  await Promise.all([0, 1].flatMap(() => [send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: box.x, y: box.y }] }), send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })]));
+  const reset = await page(`await new Promise(r=>setTimeout(r,300)); return window.__yoga2Gestures?.();`);
+  check('issue 241: zoom the coach in the hall, double tap puts it back', zoomed != null && zoomed !== 1 && reset === 1, { zoomed, reset });
+  // Issues 250 / 251: 回報問題's notice shows under the pressed button (here with the report service unreachable, so nothing is posted).
+  const i250 = await page(`${H} const real=window.fetch; window.fetch=(u,o)=>/report-url|trycloudflare|\\/report/.test(String(u))?Promise.reject(new TypeError('offline (test)')):real(u,o);
+    try{ const b=document.getElementById('report-problem'); b.click(); const n=document.querySelector('.report-notice'); await until(()=>n.classList.contains('in-place')&&/沒有開|失敗|不能/.test(document.getElementById('report-status').textContent),20000);
+      return {inPlace:n.classList.contains('in-place'),afterButton:n.previousElementSibling===b,shown:shown('.report-notice'),status:document.getElementById('report-status').textContent.slice(0,40)}; }
+    finally{ window.fetch=real; document.getElementById('report-dismiss')?.click(); }`);
+  check('issue 250: 回報問題 says what happened right under the button', i250.inPlace && i250.afterButton && i250.shown, i250);
 
   // 2. Out of the hall: she comes out of its door onto the map.
   const out1 = await page(`${H} document.getElementById('play-mode').click(); await until(()=>document.documentElement.dataset.playMode==='on',8000); await sleep(1500);
@@ -171,7 +189,13 @@ try {
   const i241 = await page(`${H} await sleep(500); const v=T.cameraView(); return {me:me(),target:v.target,shot:T.state.shot};`);
   check('issue 241: a drag after she walks pivots the camera on her', Math.hypot(i241.target[0] - i241.me.x, i241.target[2] - i241.me.z) < .3, i241);
   await shot('issue-241-drag');
-  // Issue 251 (iPhone killing the page while the 2 GB model loads) cannot happen in this Chrome: tests/killed-load.test.js.
+  // Issue 227: the cheer dance runs with its music and ends on time (the clock, not the frames).
+  const i227 = await page(`${H} const n=window.__plays.length; await T.call('dance',{style:'homerun',seconds:6}); await sleep(2000); const mid=Boolean(T.state.cheer); await sleep(7000);
+    const tl=T.timeline.map(e=>({e:e.event,t:e.at??e.t}));const s=tl.findIndex(e=>e.e==='dance-start'),d=tl.findIndex(e=>e.e==='dance-end');
+    return {events:tl.slice(-8).map(e=>e.e),started:s>=0,ended:d>s,music:mid};`);
+  check('issue 227: the cheer dance starts with its music and ends', i227.started && i227.ended && i227.music, i227);
+  // Issue 251 (iPhone killing the page while the 2 GB model loads) and 266 (the model download
+  // resuming) cannot happen in this Chrome (no WebGPU, no 2 GB download): tests/killed-load.test.js, tests/litert-web.test.js.
 
   walk: {
   if (issuesOnly) break walk;
