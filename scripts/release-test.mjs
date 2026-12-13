@@ -29,6 +29,8 @@ import { tmpdir } from 'node:os';
 import { LEVELS } from '../src/levels/index.js';
 import { CHAPTERS } from '../src/levels/chapters.js';
 import { levelOrder, chapterMap } from '../src/level-layout.js';
+import { loadCharacter } from '../tests/helpers/character.js';
+import { wristNotches } from '../tests/helpers/wrist.js';
 
 const TEST_VOLUME = 0.15; // the app test's sound level on the phone (0–1)
 const attach = Number(process.argv.find(a => a.startsWith('--attach='))?.slice(9)) || 0;
@@ -175,6 +177,10 @@ try {
   check('in the hall: 開始帶練 runs the course', course.before !== course.during && course.label === '暫停課程', course);
 
   // Issues: every fixed issue adds its case here, done the way a person does it (CLAUDE.md 「改程式」).
+  // Issues 483, 491: the coach's wrists have no notch or step (「手腕不正常」「不是很順」「這隻手也歪歪的」), measured
+  // on the model the page serves: how far any slice of either wrist's outline sits in from its neighbours 2 cm away.
+  const wrist = wristNotches(await loadCharacter(join(root, 'public/models/luna-v2.glb')));
+  check('issues 483, 491: neither wrist\'s outline dips more than 4 mm', wrist.Left.mm < 4 && wrist.Right.mm < 4, wrist);
   // Issue 219: no 重試聲音 button on screen; saying 重試聲音 still works.
   const i219 = await page(`${H} const $=id=>document.getElementById(id); $('voice-reply').textContent='';
     $('voice-input').value='重試聲音'; $('voice-form').requestSubmit(); await until(()=>$('voice-reply').textContent,8000);
