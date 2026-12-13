@@ -64,3 +64,14 @@ test('the studio background stays light (the person, 2026-12-13: 「背景不要
   const rule = css.match(/\.studio\{[^}]*\}/)[0], colours = [...rule.matchAll(/#([0-9a-f]{6})/gi)].map(m => parseInt(m[1], 16));
   for (const c of colours) assert.ok(((c >> 16) + ((c >> 8) & 255) + (c & 255)) / 3 > 180, rule);
 });
+
+test('the chosen Luna picture and the programs that make and check it are in the repo (2026-12-13)', async () => {
+  const { readFile, stat } = await import('node:fs/promises');
+  const u = p => new URL('../' + p, import.meta.url);
+  assert.ok((await stat(u('docs/images/luna-front-studio.jpg'))).size > 20000);
+  const py = await readFile(u('scripts/render-luna-front.py'), 'utf8');
+  for (const s of ["'BLENDER_WORKBENCH'", "light = 'STUDIO'", "color_type = 'TEXTURE'", "'ORTHO'"]) assert.ok(py.includes(s), s);
+  const pkg = JSON.parse(await readFile(u('package.json'), 'utf8'));
+  assert.equal(pkg.scripts['test:luna-front'], 'node scripts/compare-luna-front.mjs');
+  assert.match(await readFile(u('docs/LUNA_FRONT_RENDER.md'), 'utf8'), /render-luna-front\.py/);
+});
