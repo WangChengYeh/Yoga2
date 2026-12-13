@@ -130,7 +130,7 @@ export function setupVoicePanel({ soundWanted=()=>true, getState, dispatch, getP
         const suggested=aiSuggestion&&performance.now()<aiSuggestion.until?aiSuggestion.phrase:null;aiSuggestion=null;
         if(suggested&&isYes(text)){const confirmed=runPhrase(suggested);if(confirmed.done){$('voice-transcript').textContent=`${text} → ${suggested}`;onRuntime('voice-ai-command',{phase:'confirmed',code:suggested});return confirmed.reply;}}
         const ruled=runRules(text);
-        if(ruled.done)return ruled.reply;
+        if(ruled.done){ruleShown(text,ruled);return ruled.reply;} // the web page too shows 「→ 慢一點」 (issue 376)
         if(!ai.ready||typeof ai.ask!=='function'){
           if(ruled.intent==='unknown')return ['off','error'].includes(ai.phase)?'我在這裡。目前可以陪你練習這三個動作，也可以問我動作要領；完整對話暫時還沒準備好。':'我還在準備，先慢慢來。你可以先問今天的動作，準備好時再說開始。';
           return ruled.reply;
@@ -176,7 +176,7 @@ export function setupVoicePanel({ soundWanted=()=>true, getState, dispatch, getP
   // A fixed phrase that ran shows what it did, the same as an AI command (Android web test, 2026-12-13: on a
   // slow AI the rules take 「太快了我跟不上」 and the screen showed no 「→ 慢一點」).
   const RULE_SAID={slow:'慢一點',normal:'正常速度',pause:'暫停',resume:'繼續',repeat:'重來'};
-  function ruleShown(text,ruled){const what=RULE_SAID[ruled.intent];if(what){$('voice-transcript').textContent=`${text} → ${what}`;$('voice-transcript').dataset.source='rule';}}
+  function ruleShown(text,ruled){const what=ruled.said||RULE_SAID[ruled.intent];if(what){$('voice-transcript').textContent=`${text} → ${what}`;$('voice-transcript').dataset.source='rule';}}
   function runPhrase(phrase){const played=playText(phrase);return played!=null?{done:true,reply:played}:runRules(phrase);}
   // Fixed phrases and on-screen controls. done=false: the AI coach should answer.
   function runRules(text){
@@ -188,7 +188,7 @@ export function setupVoicePanel({ soundWanted=()=>true, getState, dispatch, getP
     if(command){
       if(command.op==='restart'&&conversation)conversation.resume=true;
       return {done:true,reply:runControl(command,{document,getState,dispatch:action=>{conversationDispatch(action);if(action.type==='restart')conversationDispatch({type:'pause'});},
-        listenOff:()=>{welcomeEngaged=true;session.disableListening();}})||'好。'};
+        listenOff:()=>{welcomeEngaged=true;session.disableListening();}})||'好。',said:command.op==='view'?`看${{front:'正面',side:'側面',back:'背面'}[command.view]}`:null};
     }
     if(response.action){
       if(['play','repeat','restart'].includes(response.action.type)){

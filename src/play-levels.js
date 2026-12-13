@@ -784,6 +784,6 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
     },
     inLevel: () => state.phase !== 'map',
     get enterTimes() { return enterTimes && { ...enterTimes, t0: undefined }; },
-    get state() { return { ...state, chapter, done: Object.keys(progress.done), levels: order.map(l => ({ id: l.id, number: l.number, name: l.name, chapter: l.chapter })) }; },
+    get state() { return { ...state, chapter, showSeconds: playing || state.phase === 'show' ? show?.seconds ?? null : null, done: Object.keys(progress.done), levels: order.map(l => ({ id: l.id, number: l.number, name: l.name, chapter: l.chapter })) }; },
   };
 }

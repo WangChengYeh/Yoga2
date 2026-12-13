@@ -123,7 +123,7 @@ function analyze({ result, logcat, samples, bundle, pkg }) {
   const peakMB = Math.max(0, ...samples.map(x => x.pssMB)), maxTemp = Math.max(0, ...samples.map(x => x.tempC));
   const targets = [];
   for (const c of checks.filter(c => !c.ok)) targets.push(`修：${c.name}`);
-  for (const x of secs.filter(x => x.s > 20)) targets.push(`太慢：${x.name}（${x.s} s）`);
+  // Slow steps: scripts/test-budgets.json, read by scripts/test-timeline.py (run() adds them).
   if (peakMB > 1500) targets.push(`記憶體高：峰值 ${peakMB} MB`);
   if (maxTemp >= 40) targets.push(`手機發熱：最高 ${maxTemp}°C（會被系統降亮度、降速）`);
   if (deaths.length) targets.push(`程序被結束 ${deaths.length} 次（logcat）`);

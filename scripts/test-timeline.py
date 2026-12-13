@@ -41,7 +41,7 @@ def budget_for(name, budgets):
         if re.search(rule['match'], name):
             limit = rule['max']
             if isinstance(limit, str):
-                show = re.search(r'\((\d+(?:\.\d+)?) s\)', name)
+                show = re.search(r'\((?:show )?(\d+(?:\.\d+)?) s\)', name)
                 limit = eval(limit.replace('{show}', show.group(1) if show else '30'), {}, {})  # "{show}+15": numbers only
             return float(limit), rule.get('why', '')
     return None, ''
