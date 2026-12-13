@@ -26,3 +26,9 @@ test('a kill during download or another stage does not turn the model off', () =
   assert.equal(rememberKilledLoad(log({ ...kill, context: { ...kill.context, model: null } }), s), false);
   assert.deepEqual(webFailures(s), []);
 });
+
+test('issue 313: a kill during engine-create says how much of the model the engine had copied', () => {
+  const s = store(), read = { read: 1300e6, total: 2008432640, ms: 8000 };
+  assert.equal(rememberKilledLoad(log({ ...kill, at: '2026-12-13T01:22:22.095Z', context: { ...kill.context, engineRead: read } }), s), true);
+  const first = firstWebFailure(s); assert.deepEqual(first.engineRead, read); assert.match(first.error.message, /1300 of 2008 MB copied in 8 s/);
+});

@@ -217,6 +217,7 @@ try {
   // Issue 251 (iPhone killing the page while the 2 GB model loads) and 266 (the model download
   // resuming) cannot happen in this Chrome (no WebGPU, no 2 GB download): tests/killed-load.test.js, tests/litert-web.test.js.
   // Issue 289 (a stored model broken inside, a piece answered with other bytes) neither: tests/litert-web.test.js.
+  // Issue 313 (the iPhone kills the page while the engine copies the model) neither: tests/killed-load.test.js, tests/litert-web.test.js.
 
   walk: {
   if (issuesOnly) break walk;

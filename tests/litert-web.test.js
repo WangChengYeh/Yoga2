@@ -179,3 +179,14 @@ test('issue 289: a piece is checked against the range asked for; a wrong one is 
   assert.deepEqual(notes.at(-1).ranges, { checked: 3, unseen: 0 });
   assert.ok(await forgetModel(e, { caches, partBytes: 4 }) >= 3);
 });
+
+test('issue 313: the engine reading the model is counted about every 100 MB, and the Blob stays a Blob', async () => {
+  const { watchReads } = await import('../src/litert-web.js');
+  const said = [], blob = watchReads(new Blob([new Uint8Array(250)]), r => said.push(r), 100, () => 7);
+  assert.ok(blob instanceof Blob);
+  for (let at = 0; at < 250; at += 16) assert.equal(blob.slice(at, Math.min(at + 16, 250)).size, Math.min(16, 250 - at));
+  assert.deepEqual(said.map(r => r.read), [112, 224, 250]); assert.equal(said.at(-1).total, 250);
+  const steps = [];
+  await loadLitert({ ...entry, local: true, url: 'http://127.0.0.1:47123/m.litertlm' }, { sdk: { Engine: { create: async ({ model }) => { model.slice(0, 3); return {}; } } }, caches: fakeCaches(), fetch: async () => new Response(new Uint8Array(3)), contextWindow: 1024, engineRead: r => steps.push(r) });
+  assert.equal(steps.at(-1).read, 3, 'loadLitert hands the counter to the engine');
+});

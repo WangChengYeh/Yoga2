@@ -134,7 +134,7 @@ export async function localModel(entry, { progress = () => {}, fetch = globalThi
 
 // step(): which part of the load is running, kept in the bundle's in-flight record, so a page iOS
 // kills mid-load still says where (issue 251: killed at stage model after a cache hit).
-export async function loadLitert(entry, { contextWindow, progress = () => {}, sdk = null, caches, fetch, base, allowDownload = false, note, step = () => {} } = {}) {
+export async function loadLitert(entry, { contextWindow, progress = () => {}, sdk = null, caches, fetch, base, allowDownload = false, note, step = () => {}, engineRead = () => {} } = {}) {
   let lib = sdk, wasm = LITERT_WASM_URL;
   step('sdk-import');
   if (!lib) {
@@ -151,7 +151,21 @@ export async function loadLitert(entry, { contextWindow, progress = () => {}, sd
   const model = entry.local ? await localModel(entry, { progress, fetch }) : await cachedModel(entry, { progress, caches, fetch, allowDownload, note });
   progress(1, `載入 ${entry.label}…`);
   step('engine-create');
+  if (model instanceof Blob) watchReads(model, engineRead);
   return lib.Engine.create({ model, maxNumTokens: contextWindow });
+}
+
+// How far the engine has copied the model into its memory (issue 313: on iPhone the page is killed
+// during engine-create, with no error). The library reads the Blob in pieces with slice(); this one
+// Blob counts them and says so about every 100 MB, so a killed load still shows how far it got.
+export function watchReads(blob, report, every = 100e6, now = () => Date.now()) {
+  const slice = blob.slice, total = blob.size, start = now(); let read = 0, said = 0;
+  blob.slice = function (...args) {
+    const part = slice.apply(this, args); read += part.size;
+    if (read - said >= every || read >= total) { said = read; try { report({ read, total, ms: now() - start }); } catch { /* recording must not stop the load */ } }
+    return part;
+  };
+  return blob;
 }
 
 // One request: the page's messages become the conversation's opening (system text and
