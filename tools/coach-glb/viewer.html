@@ -8,7 +8,10 @@ import { prepareStandingCoach } from './rig.js';
 const W=900,H=900; const r=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true}); r.setSize(W,H); document.body.appendChild(r.domElement);
 const sc=new THREE.Scene(); sc.background=new THREE.Color(0xdde4e0);
 const g=await new GLTFLoader().loadAsync(new URLSearchParams(location.search).get('glb')||'./models/luna-v2.glb'); const m=g.scene; sc.add(m);
-m.traverse(o=>{if(o.material){const t=o.material.transparent;o.material=new THREE.MeshBasicMaterial({map:o.material.map, transparent:t, opacity:o.material.opacity, depthWrite:!t})}});
+// ?lit=1: her own materials under a key light from the side, to see the shape (corners, facets); default: flat colour, to see the texture
+const lit=new URLSearchParams(location.search).get('lit');
+if(lit){sc.add(new THREE.HemisphereLight(0xffffff,0x999999,1.2));const dl=new THREE.DirectionalLight(0xffffff,2.2);dl.position.set(2,2.5,1.5);sc.add(dl);m.traverse(o=>{if(o.material&&o.material.emissive){o.material.emissiveIntensity=0;o.material.color.setScalar(1)}});}
+else m.traverse(o=>{if(o.material){const t=o.material.transparent;o.material=new THREE.MeshBasicMaterial({map:o.material.map, transparent:t, opacity:o.material.opacity, depthWrite:!t})}});
 const rest=new Map(); m.traverse(o=>{if(o.isBone)rest.set(o,o.quaternion.clone())}); const pose=prepareStandingCoach(m);
 const cam=new THREE.PerspectiveCamera(25,1,.01,20); window.cam=cam; window.__m=m;
 window.render=()=>{m.updateMatrixWorld(true);r.render(sc,cam);return r.domElement.toDataURL('image/jpeg',.92)};

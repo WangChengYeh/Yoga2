@@ -56,6 +56,23 @@ class Glb:
                               + struct.pack('<II', len(out), 0x004E4942) + bytes(out))
 
 
+def geo_normals(P, I):
+    """each vertex's normal from the triangles round it (points at the same place count as one)"""
+    key = np.round(P / 1e-5).astype(np.int64); _, wid, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); inv = inv.ravel()
+    Q = P[wid]; T = inv[I]; fn = np.cross(Q[T[:, 1]] - Q[T[:, 0]], Q[T[:, 2]] - Q[T[:, 0]]); G = np.zeros_like(Q)
+    for k in range(3): np.add.at(G, T[:, k], fn)
+    return (G / np.maximum(np.linalg.norm(G, axis=1, keepdims=True), 1e-12))[inv]
+
+
+def carry(N, P, I, new, hit):
+    """the normals of the moved points: the release's own normal, turned as the surface turned there. The release's
+    normals are smoother than its triangles (they hide the mesh's small dents); a normal worked out from the moved
+    triangles alone threw that away and lit every dent: dark creases round the mouth and jaw under a side light
+    (found 2026-12-14, in every coach since v0.17.28)."""
+    out = N[hit] + new[hit] - geo_normals(P, I)[hit]
+    return out / np.maximum(np.linalg.norm(out, axis=1, keepdims=True), 1e-12)
+
+
 def prim(g, material):
     m = next(i for i, x in enumerate(g.j['materials']) if x['name'] == material)
     return next(p for p in g.j['meshes'][0]['primitives'] if p.get('material') == m)
@@ -603,13 +620,15 @@ def smooth_wrists(g, s0=-.12, s1=.05, nb=36, slab=.004, sigma_s=3.5, sigma_t=1.0
     g.set_acc(p['attributes']['POSITION'], P + D[inv]); return float(most)
 
 
-def round_arms(g, much=.85, trim=.88, slab=.01, ease=(.06, .20), end=.05):
-    """the arms round in section (the person, 2026-12-14, on a side view: 「手臂不是圓形」): the upper arm was 6 cm
-    thick but 9 to 10 cm deep, a flat slab seen from the side once the arm hangs. In 1 cm slices along each bone the
-    section's half thickness (up-down at rest) and half depth (front-back) are measured about the section's own
-    middle; both go the share `much` of the way to one radius, the mean of the two times `trim`, and every point
-    is scaled to it in each direction. Eased in from 6 to 20 cm past the shoulder joint, off before the wrist."""
-    from scipy.ndimage import gaussian_filter1d
+def round_arms(g, much=.85, trim=.95, slab=.01, ease=(.06, .20), end=.05, nb=24):
+    """the arms round in section (the person, 2026-12-14, on a side view: 「手臂不是圓形」, then 「手臂就是太方的，有角」):
+    the upper arm was 6 cm thick but 9 to 10 cm deep, and once those two were made equal the section was still a
+    lozenge: its outline stood 3.2 cm from the middle one way and 4.5 cm another (1.4 times), with corners.
+    In 1 cm slices along each arm's bones, about the section's own middle, the outline's distance R(angle) is
+    measured in 24 directions; every point is scaled along its own direction by (one radius) / R(angle), the share
+    `much` of the way. The one radius is `trim` times the mean of R round the section, the same for both arms.
+    Eased in from 6 to 20 cm past the shoulder joint, off before the wrist."""
+    from scipy.ndimage import gaussian_filter, gaussian_filter1d, map_coordinates
     p = prim(g, 'Body'); P = g.acc(p['attributes']['POSITION']).astype(float)
     sk = g.j['skins'][0]; IB = g.acc(sk['inverseBindMatrices']).reshape(-1, 4, 4).transpose(0, 2, 1)
     names = [g.j['nodes'][i]['name'] for i in sk['joints']]; J = lambda n: np.linalg.inv(IB[names.index(n)])[:3, 3]
@@ -618,31 +637,42 @@ def round_arms(g, much=.85, trim=.88, slab=.01, ease=(.06, .20), end=.05):
     for side in ('Left', 'Right'):
         a, e, h = J(side + 'Arm'), J(side + 'ForeArm'), J(side + 'Hand'); L1, L2 = np.linalg.norm(e - a), np.linalg.norm(h - e)
         ax1, ax2 = (e - a) / L1, (h - e) / L2; bis = ax1 + ax2; bis /= np.linalg.norm(bis)
-        ids = [names.index(side + n) for n in ('Arm', 'ForeArm', 'Hand')]; mine = (np.isin(Jn, ids) * W).sum(1) > .5
+        ids = [names.index(side + n) for n in ('Arm', 'ForeArm', 'Hand')]; share = (np.isin(Jn, ids) * W).sum(1); mine = share > .5
         fore = (P - e) @ bis > 0; o = np.where(fore[:, None], e, a); ax = np.where(fore[:, None], ax2, ax1)
         r = P - o; along = (r * ax).sum(1); s_ = np.where(fore, L1 + along, along); perp = r - along[:, None] * ax
         up = np.array([0, 1.0, 0]); u = up - (ax @ up)[:, None] * ax; u /= np.linalg.norm(u, axis=1, keepdims=True); v = np.cross(ax, u)
-        pu, pv = (perp * u).sum(1), (perp * v).sum(1); ns = int((L1 + L2 - end) / slab); si = (s_ / slab).astype(int); ok = mine & (si >= 0) & (si < ns)
+        pu, pv = (perp * u).sum(1), (perp * v).sum(1); ns = int((L1 + L2 - end) / slab); si = (s_ / slab).astype(int); ok = mine & (si >= 0) & (si < ns); wide = (share > .15) & (si >= 0) & (si < ns)
         lo = np.full((ns, 2), np.inf); hi = np.full((ns, 2), -np.inf)
         for c, q in enumerate((pu, pv)): np.minimum.at(lo[:, c], si[ok], q[ok]); np.maximum.at(hi[:, c], si[ok], q[ok])
         good = np.isfinite(lo[:, 0]) & (hi[:, 0] - lo[:, 0] > .02); k = np.arange(ns)
         fill = lambda y: gaussian_filter1d(np.interp(k, k[good], y[good]), 1.5, mode='nearest')
-        both[side] = dict(o=o, ax=ax, u=u, v=v, along=along, s_=s_, pu=pu, pv=pv, ok=ok, ns=ns, L=L1 + L2, cu=fill((lo[:, 0] + hi[:, 0]) / 2), cv=fill((lo[:, 1] + hi[:, 1]) / 2),
-                          hu=fill((hi[:, 0] - lo[:, 0]) / 2), hv=fill((hi[:, 1] - lo[:, 1]) / 2))
-    n = min(b['ns'] for b in both.values()); rt = trim * sum((b['hu'][:n] + b['hv'][:n]) / 2 for b in both.values()) / 2     # one radius for both arms
+        cu, cv = fill((lo[:, 0] + hi[:, 0]) / 2), fill((lo[:, 1] + hi[:, 1]) / 2)
+        t = np.clip(s_ / slab - .5, 0, ns - 1); du, dv = pu - np.interp(t, k, cu), pv - np.interp(t, k, cv)
+        R = np.hypot(du, dv); th = np.arctan2(dv, du); tb = (th + np.pi) / (2 * np.pi) * nb
+        M = np.full((ns, nb), np.nan); np.fmax.at(M, (si[ok], tb[ok].astype(int) % nb), R[ok])
+        for i_ in range(ns):
+            row = M[i_]; gd = ~np.isnan(row)
+            if gd.sum() >= 4: xs = np.arange(3 * nb) - nb; M[i_] = np.interp(np.arange(nb), xs[np.tile(gd, 3)], np.tile(row, 3)[np.tile(gd, 3)])
+            else: M[i_] = np.nan
+        for c in range(nb):
+            col = M[:, c]; gd = ~np.isnan(col); M[:, c] = np.interp(k, k[gd], col[gd])
+        Ms = gaussian_filter(np.tile(M, (1, 3)), (1.5, 1.2), mode='nearest')      # the outline, its measuring grain off
+        both[side] = dict(o=o, ax=ax, u=u, v=v, along=along, s_=s_, du=du, dv=dv, R=R, tb=tb, t=t, ok=wide, soft=step(share, .15, .7), ns=ns, L=L1 + L2, cu=cu, cv=cv, M=Ms, mean=Ms[:, nb:2 * nb].mean(1))
+    n = min(b['ns'] for b in both.values()); rt = trim * sum(b['mean'][:n] for b in both.values()) / 2     # one radius for both arms
     for side, b in both.items():
         k = np.arange(n); x = (k + .5) * slab; w = much * step(x, *ease) * step(-x, -(b['L'] - end), -(b['L'] - end - .06))
-        hu, hv, cu, cv, ok = b['hu'][:n], b['hv'][:n], b['cu'][:n], b['cv'][:n], b['ok'] & (b['s_'] < n * slab)
-        fu, fv = 1 + w * (rt / hu - 1), 1 + w * (rt / hv - 1); t = np.clip(b['s_'][ok] / slab - .5, 0, n - 1); at = lambda y: np.interp(t, k, y)
-        nu, nv = at(cu) + (b['pu'][ok] - at(cu)) * at(fu), at(cv) + (b['pv'][ok] - at(cv)) * at(fv)
+        ok = b['ok'] & (b['s_'] < n * slab); t = np.clip(b['t'][ok], 0, n - 1)
+        Rhere = map_coordinates(b['M'][:n], [t, b['tb'][ok] - .5 + nb], order=1, mode='nearest')
+        f = 1 + np.interp(t, k, w) * b['soft'][ok] * (np.interp(t, k, rt) / np.maximum(Rhere, 1e-4) - 1)
+        nu, nv = np.interp(t, k, b['cu'][:n]) + b['du'][ok] * f, np.interp(t, k, b['cv'][:n]) + b['dv'][ok] * f
         X[ok] = b['o'][ok] + b['along'][ok, None] * b['ax'][ok] + nu[:, None] * b['u'][ok] + nv[:, None] * b['v'][ok]
-        m = int(.2 / slab); rep[side] = (round(float(hv[m] / hu[m]), 2), round(float(hv[m] * fv[m] / (hu[m] * fu[m])), 2), round(200 * float(hu[m] * fu[m]), 1))
+        m = int(.18 / slab); row = b['M'][m, nb:2 * nb]; rep[side] = (round(float(row.max() / row.min()), 2), round(200 * float(rt[m]), 1))
     key = np.round(P / 1e-5).astype(np.int64); _, wid, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); inv = inv.ravel()
     D = np.zeros((inv.max() + 1, 3)); np.add.at(D, inv, X - P); D /= np.bincount(inv)[:, None]; X = P + D[inv]
     I = g.acc(p['indices']).astype(int).reshape(-1, 3); N = g.acc(p['attributes']['NORMAL']).astype(float)
     Xw = X[wid]; T = inv[I]; fn = np.cross(Xw[T[:, 1]] - Xw[T[:, 0]], Xw[T[:, 2]] - Xw[T[:, 0]]); NN = np.zeros_like(Xw)
     for c in range(3): np.add.at(NN, T[:, c], fn)
-    NN /= np.maximum(np.linalg.norm(NN, axis=1, keepdims=True), 1e-12); hit = np.linalg.norm(X - P, axis=1) > 5e-5; N[hit] = NN[inv][hit]
+    NN /= np.maximum(np.linalg.norm(NN, axis=1, keepdims=True), 1e-12); hit = np.linalg.norm(X - P, axis=1) > 5e-5; N[hit] = carry(N, P, I, NN[inv], hit)
     g.set_acc(p['attributes']['POSITION'], X); g.set_acc(p['attributes']['NORMAL'], N.astype(np.float32))
     return rep
 
@@ -685,8 +715,8 @@ def smooth_arms(g, sigma=.045, slab=.006, nb=24, ends=(.11, .05), fade=.25, fore
         S = S * gaussian_filter(thin, 2.0, mode='nearest')[:, None]
         # the change starts past the armpit (11 cm out from the shoulder joint): there the skin is partly the trunk's,
         # and scaling it about the arm's bone left a crease, or ribs where the bones' shares differ point to point
-        ok = (share > .5) & (si >= 0) & (si < ns)
-        sc = map_coordinates(S, [(s_[ok] - s0) / slab, tb[ok] - .5 + nb], order=1, mode='nearest')
+        ok = (share > .15) & (si >= 0) & (si < ns)
+        sc = 1 + (map_coordinates(S, [(s_[ok] - s0) / slab, tb[ok] - .5 + nb], order=1, mode='nearest') - 1) * step(share[ok], .15, .7)
         X[ok] = o[ok] + along[ok, None] * ax[ok] + perp[ok] * sc[:, None]; most = max(most, float((R[ok] * np.abs(sc - 1)).max()))
         prof[side] = (M.mean(1), (M * S[:, nb:2 * nb]).mean(1))
     key = np.round(P / 1e-5).astype(np.int64); _, wid, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); inv = inv.ravel()
@@ -694,7 +724,7 @@ def smooth_arms(g, sigma=.045, slab=.006, nb=24, ends=(.11, .05), fade=.25, fore
     I = g.acc(p['indices']).astype(int).reshape(-1, 3); N = g.acc(p['attributes']['NORMAL']).astype(float)
     Xw = X[wid]; T = inv[I]; fn = np.cross(Xw[T[:, 1]] - Xw[T[:, 0]], Xw[T[:, 2]] - Xw[T[:, 0]]); NN = np.zeros_like(Xw)
     for k in range(3): np.add.at(NN, T[:, k], fn)
-    NN /= np.maximum(np.linalg.norm(NN, axis=1, keepdims=True), 1e-12); hit = np.linalg.norm(X - P, axis=1) > 5e-5; N[hit] = NN[inv][hit]
+    NN /= np.maximum(np.linalg.norm(NN, axis=1, keepdims=True), 1e-12); hit = np.linalg.norm(X - P, axis=1) > 5e-5; N[hit] = carry(N, P, I, NN[inv], hit)
     g.set_acc(p['attributes']['POSITION'], X); g.set_acc(p['attributes']['NORMAL'], N.astype(np.float32))
     return most, prof
 
@@ -937,12 +967,12 @@ def ears(g, keep=.5):
     key = np.round(P / 1e-5).astype(np.int64); _, wid, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); inv = inv.ravel()
     Xw = X[wid]; T = inv[I]; fn = np.cross(Xw[T[:, 1]] - Xw[T[:, 0]], Xw[T[:, 2]] - Xw[T[:, 0]]); NN = np.zeros_like(Xw)
     for k in range(3): np.add.at(NN, T[:, k], fn)
-    NN /= np.maximum(np.linalg.norm(NN, axis=1, keepdims=True), 1e-12); hit = np.abs(X[:, 0] - P[:, 0]) > 5e-5; N2 = N.copy(); N2[hit] = NN[inv][hit]
+    NN /= np.maximum(np.linalg.norm(NN, axis=1, keepdims=True), 1e-12); hit = np.abs(X[:, 0] - P[:, 0]) > 5e-5; N2 = N.copy(); N2[hit] = carry(N, P, I, NN[inv], hit)
     g.set_acc(p['attributes']['POSITION'], X); g.set_acc(p['attributes']['NORMAL'], N2.astype(np.float32))
     return most
 
 
-def relax(g, parts, weight, iters=30, lam=.5, mu=-.53):
+def relax(g, parts, weight, iters=30, lam=.5, mu=-.53, plain=False):
     """smooth the surface where `weight(points)` is above 0 (the person, 2026-12-14: 「側面、45度也要好看」): each point
     moves toward the middle of its neighbours and back out a little less (Taubin: creases and notches go, the
     volume stays). Points of the given parts at the same place are one point, so a seam between parts stays closed."""
@@ -958,13 +988,16 @@ def relax(g, parts, weight, iters=30, lam=.5, mu=-.53):
     rim = np.zeros(len(X), bool); rim[u[c == 1].ravel()] = True; near = np.zeros(len(X), bool); near[E[rim[E[:, 1]], 0]] = True
     w[near] *= .5; w[rim] = 0
     for _ in range(iters):
-        for f in (lam, mu):
+        for f in ((lam,) if plain else (lam, mu)):       # plain: no push back out, for a surface folded over itself
             S = np.zeros_like(X); np.add.at(S, E[:, 0], X[E[:, 1]]); X = X + f * w * (S / np.maximum(deg, 1) - X)
     fn = np.cross(X[T[:, 1]] - X[T[:, 0]], X[T[:, 2]] - X[T[:, 0]]); NN = np.zeros_like(X)
     for k in range(3): np.add.at(NN, T[:, k], fn)
     NN /= np.maximum(np.linalg.norm(NN, axis=1, keepdims=True), 1e-12); moved = np.linalg.norm(X - X0, axis=1)
+    f0 = np.cross(X0[T[:, 1]] - X0[T[:, 0]], X0[T[:, 2]] - X0[T[:, 0]]); NN0 = np.zeros_like(X0)
+    for k in range(3): np.add.at(NN0, T[:, k], f0)
+    NN0 /= np.maximum(np.linalg.norm(NN0, axis=1, keepdims=True), 1e-12)
     for p, a, b in zip(prims, off[:-1], off[1:]):
-        N = g.acc(p['attributes']['NORMAL']).astype(float); hit = moved[inv[a:b]] > 2e-5; N[hit] = NN[inv[a:b]][hit]
+        N = g.acc(p['attributes']['NORMAL']).astype(float); hit = moved[inv[a:b]] > 2e-5; N[hit] = N[hit] + NN[inv[a:b]][hit] - NN0[inv[a:b]][hit]; N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-12)
         g.set_acc(p['attributes']['POSITION'], X[inv[a:b]]); g.set_acc(p['attributes']['NORMAL'], N.astype(np.float32))
     return float(moved.max())
 
@@ -994,7 +1027,7 @@ def crotch(g, lift=.045, half=.04):
     key = np.round(P / 1e-5).astype(np.int64); _, wid, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); inv = inv.ravel()
     Xw = X[wid]; T = inv[I]; fn = np.cross(Xw[T[:, 1]] - Xw[T[:, 0]], Xw[T[:, 2]] - Xw[T[:, 0]]); NN = np.zeros_like(Xw)
     for k in range(3): np.add.at(NN, T[:, k], fn)
-    NN /= np.maximum(np.linalg.norm(NN, axis=1, keepdims=True), 1e-12); hit = w > 1e-4; N2 = N.copy(); N2[hit] = NN[inv][hit]
+    NN /= np.maximum(np.linalg.norm(NN, axis=1, keepdims=True), 1e-12); hit = w > 1e-4; N2 = N.copy(); N2[hit] = carry(N, P, I, NN[inv], hit)
     g.set_acc(p['attributes']['POSITION'], X); g.set_acc(p['attributes']['NORMAL'], N2.astype(np.float32))
     return float(y0), float(X[np.abs(X[:, 0]) < .012, 1].min())
 
@@ -1014,7 +1047,7 @@ def thin_back(g, mm=25.0, mid=-.03, out=(.13, .21)):
     key = np.round(P / 1e-5).astype(np.int64); _, wid, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); inv = inv.ravel()
     Xw = X[wid]; T = inv[I]; fn = np.cross(Xw[T[:, 1]] - Xw[T[:, 0]], Xw[T[:, 2]] - Xw[T[:, 0]]); NN = np.zeros_like(Xw)
     for k in range(3): np.add.at(NN, T[:, k], fn)
-    NN /= np.maximum(np.linalg.norm(NN, axis=1, keepdims=True), 1e-12); hit = np.abs(X[:, 2] - P[:, 2]) > 5e-5; N2 = N.copy(); N2[hit] = NN[inv][hit]
+    NN /= np.maximum(np.linalg.norm(NN, axis=1, keepdims=True), 1e-12); hit = np.abs(X[:, 2] - P[:, 2]) > 5e-5; N2 = N.copy(); N2[hit] = carry(N, P, I, NN[inv], hit)
     g.set_acc(p['attributes']['POSITION'], X); g.set_acc(p['attributes']['NORMAL'], N2.astype(np.float32))
     return float((X[:, 2] - P[:, 2]).max())
 
@@ -1044,7 +1077,7 @@ def cheeks(g, mm=2.5):
         T = inv[I]; v0, v1, v2 = X[T[:, 0]], X[T[:, 1]], X[T[:, 2]]; fn = np.cross(v1 - v0, v2 - v0); NN = np.zeros_like(X)
         for k in range(3): np.add.at(NN, T[:, k], fn)
         NN /= np.maximum(np.linalg.norm(NN, axis=1, keepdims=True), 1e-12)
-        hit = d[inv] > 1e-3; N2 = N.copy(); N2[hit] = NN[inv][hit]
+        hit = d[inv] > 1e-3; N2 = N.copy(); N2[hit] = carry(N, P, I, NN[inv], hit)
         g.set_acc(p['attributes']['POSITION'], X[inv]); g.set_acc(p['attributes']['NORMAL'], N2.astype(np.float32))
     return float(mm * d.max())
 
@@ -1074,7 +1107,7 @@ def jaw(g, mm=4.0, chin=2.0):
         key = np.round(P / 1e-5).astype(np.int64); _, wid, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); inv = inv.ravel()
         Xw = X[wid]; T = inv[I]; fn = np.cross(Xw[T[:, 1]] - Xw[T[:, 0]], Xw[T[:, 2]] - Xw[T[:, 0]]); NN = np.zeros_like(Xw)
         for k in range(3): np.add.at(NN, T[:, k], fn)
-        NN /= np.maximum(np.linalg.norm(NN, axis=1, keepdims=True), 1e-12); N2 = N.copy(); N2[hit] = NN[inv][hit]
+        NN /= np.maximum(np.linalg.norm(NN, axis=1, keepdims=True), 1e-12); N2 = N.copy(); N2[hit] = carry(N, P, I, NN[inv], hit)
         g.set_acc(p['attributes']['POSITION'], X); g.set_acc(p['attributes']['NORMAL'], N2.astype(np.float32)); most = max(most, float(np.abs(D).max()))
     return most
 
@@ -1090,12 +1123,12 @@ if __name__ == '__main__':
     ap.add_argument('--crotch', type=float, help='the crotch raised by this many metres')
     ap.add_argument('--back-out', type=float, default=.13, help='how far out from the middle (m) the back is drawn forward in full')
     ap.add_argument('--back', type=float, help='the upper back drawn forward by up to this many mm')
-    ap.add_argument('--arm-trim', type=float, default=.88, help="the round arm's radius as a share of the mean of its half thickness and half depth"); ap.add_argument('--forearm', type=float, default=.9, help='the forearm slimmed to this share')
+    ap.add_argument('--arm-trim', type=float, default=.95, help="the round arm's radius as a share of the mean of its half thickness and half depth"); ap.add_argument('--forearm', type=float, default=.9, help='the forearm slimmed to this share')
     ap.add_argument('--shorts-colour', help="the shorts' colour, #rrggbb")
     ap.add_argument('--round-arms', type=float, help="the arms' sections made round: the share of the way (0.85)")
     ap.add_argument('--arms', type=float, help="the arms' outlines smoothed along the arm over this many metres (0.045)")
     ap.add_argument('--elbows', type=float, help='the elbows bend rounder: the half width (m) over which a point goes from the upper arm to the forearm')
-    ap.add_argument('--relax', action='store_true', help='the notch under the chin and the fold under the bust smoothed')
+    ap.add_argument('--relax', type=int, help='the fold under the bust smoothed: how many passes')
     ap.add_argument('--bangs', type=float, help='thin bangs on the forehead: 1 = the usual amount')
     ap.add_argument('--cheeks', type=float, default=2.5); ap.add_argument('--chin', type=float, default=2.0)
     ap.add_argument('--pretty', type=float, help='2026-12-14 「目標就是年輕漂亮」: 臥蠶, pinker lips, the ears held closer to the head; 1 = the usual amount')
@@ -1116,6 +1149,8 @@ if __name__ == '__main__':
             'stomach/stomach-pregnant-decr': round(1 - a.belly, 3)}, reach=.12)))
     if a.young:
         print('young body: largest move %.1f mm' % (1000 * reshape(g, json.load(open(a.lock)), a.height, work, 'young', targets=young_targets(json.load(open(a.lock)), a.young), limbs=True)[0]))
+    if a.relax:       # before the clothes are painted, so the top's hem is drawn level on the smoothed surface
+        print('the fold under the bust smoothed: largest move %.1f mm' % (1000 * relax(g, ('Body',), under_bust, a.relax)))      # plain smoothing (no push back out) was tried at 25 passes: it caved the bust's lower half in
     if a.crotch:      # before the clothes are painted, so the shorts' hem stays level
         print('crotch raised: from %.3f m to %.3f m' % crotch(g, a.crotch))
     if a.eyes:
@@ -1143,11 +1178,9 @@ if __name__ == '__main__':
     if a.back:
         print('upper back forward by up to %.1f mm' % (1000 * thin_back(g, a.back, out=(a.back_out, a.back_out + .08))))
     if a.round_arms:
-        print('arms round in section: depth over thickness 20 cm down the arm before, after, and the thickness now (cm):', round_arms(g, a.round_arms, trim=a.arm_trim))
+        print('arms round in section: 18 cm down the arm, the outline\'s furthest / nearest distance from the middle before, and the diameter now (cm):', [round_arms(g, a.round_arms, trim=a.arm_trim if k == 0 else 1.0) for k in range(3)])   # three passes: each measures the outline anew
     if a.arms:
         m_, pr = smooth_arms(g, a.arms, forearm=a.forearm); print('arms smoothed: largest move %.1f mm; mean radius along the left arm, cm, before:' % (1000 * m_), np.round(100 * pr['Left'][0][::5], 1).tolist(), 'after:', np.round(100 * pr['Left'][1][::5], 1).tolist())
     if a.elbows:
         print('elbows: the bones\' shares set anew at %d points' % elbow_weights(g, a.elbows))
-    if a.relax:
-        print('smoothed: under the chin by up to %.1f mm, under the bust by up to %.1f mm' % (1000 * relax(g, ('Head', 'Body'), under_chin, 40), 1000 * relax(g, ('Body',), under_bust, 6)))
     g.save(a.out); print(a.out)
