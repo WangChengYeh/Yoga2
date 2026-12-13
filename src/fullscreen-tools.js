@@ -30,7 +30,7 @@ export function setupFullscreenTools({document}) {
     group.appendChild(summary);group.appendChild(body);
     return {group,body,members};
   }).filter(Boolean);
-  panel.addEventListener('click',event=>{const button=event.target.closest?.('button');if(button&&(button.id==='report-problem'||button.id==='report-download'||button.id==='report-logs'||button.hasAttribute('data-view')||button.id==='reset-view'))menu.open=false;},{capture:true});
+  panel.addEventListener('click',event=>{const button=event.target.closest?.('button');if(button&&(button.id==='report-problem'||button.id==='report-download'||button.hasAttribute('data-view')||button.id==='reset-view'))menu.open=false;},{capture:true});
   const back=({element,marker})=>marker.parentNode.insertBefore(element,marker.nextSibling);
   return {setActive(active){
     menu.open=false;

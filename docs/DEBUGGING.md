@@ -14,7 +14,7 @@
 
 看包：`node scripts/read-report.mjs <除錯包.zip 或資料夾>` 先印出所有失敗，再印 AI／相機／場景狀態。修 issue 時先看 `failures`，不夠修就是紀錄缺了，先補紀錄。
 
-「完整除錯包（含圖片）」有 `camera.png`（相機畫面），不要放公開的 GitHub issue。公開的 issue 附「精簡日誌（不含圖片）」，或按「回報問題」：它只送診斷資料（沒有任何照片或截圖，issue 250）到回報伺服器（[report-server/](../report-server/README.md)，issue 251），由伺服器開 issue。要附螢幕畫面時，人自己下載「螢幕照」再加到 issue。
+「回報問題」和「下載除錯包」是同一份包（issue 297）：診斷資料加上按下那一刻的螢幕照 `scene.png`，螢幕照畫的時候藏掉相機畫面與相機骨架，包裡沒有 `camera.png`。回報問題把它送到回報伺服器（[report-server/](../report-server/README.md)，issue 251），伺服器拒收 `camera.png`，開 issue 並在內文顯示螢幕照。「展示用螢幕照」是另一個按鈕，只存本機，跟回報分開。
 
 ## 本機 AI
 
@@ -112,11 +112,11 @@ origin 區分 browser-event、recognition-result（結果衍生判斷）與 cont
 
 ## 本機下載與 crash 線索（v0.9.12）
 
-一般畫面「下載除錯包」，全螢幕從「⋯」→「螢幕照與回報」開啟，選完整除錯包或精簡日誌。成功準備後自動嘗試下載，並保留可由使用者點擊的「儲存 ZIP」連結；應用程式只能確認 ZIP 已備妥，無法確認手機已寫進檔案 App。換新包或 dispose 會回收舊 Blob URL，不自動上傳。線上回報服務未設定、被擋或限流不影響本機下載；已有待送回報時可下載相同 report ID 與快照。
+一般畫面「下載除錯包」，全螢幕從「⋯」→「螢幕照與回報」開啟，選「下載除錯包」或「展示用螢幕照」。成功準備後自動嘗試下載，並保留可由使用者點擊的「儲存 ZIP」連結；應用程式只能確認 ZIP 已備妥，無法確認手機已寫進檔案 App。換新包或 dispose 會回收舊 Blob URL，不自動上傳。線上回報服務未設定、被擋或限流不影響本機下載。
 
 App 裡的網頁不能下載檔案（人，2026-12-12：「ZIP 無法下載」），所以 `src/save-file.js` 把 ZIP 交給 App：iPhone 開分享選單（選「儲存到檔案」，`SaveFileBridge` in `ios/Yoga2/PracticeView.swift`），Android 存到手機的「下載」（`FileBridge.java`），Mac App 存到「下載」資料夾。課程包的下載也走同一條路。全螢幕時提示放在左上角按鈕下面，不蓋住教練那一行字。
 
-完整包可能含照片；精簡包只含 diagnostics.json／report.zip，不讀人體影像、不呼叫 render／screenshot。完整版擷取拋出錯誤時嘗試降級；若瀏覽器整個程序被終止，JS catch 無法完成打包，需重開後選精簡日誌。
+螢幕照拍不成（html2canvas 拋錯）時，包裡只有診斷資料，原因寫在 captureErrors；若瀏覽器整個程序被終止，JS catch 無法完成打包，需重開後再按一次。
 
 `runtime` 包含目前與前一次最多各 32 筆事件，近期紀錄存於本機 localStorage；只留 allowlist 的階段、錯誤名稱／類別、來源檔名、行列與時間。全域 error／unhandledrejection 只記錄結構化線索，記憶體相關字串僅標為 hint，不代表已證實記憶體不足。不留原始訊息、stack、對話或影像；載入進度去重，避免頻繁同步寫入。儲存被拒／損壞不阻擋網站，診斷標明 persistence。
 

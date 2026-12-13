@@ -48,7 +48,7 @@ export async function publishedEndpoint(win,file=REPORT_URL_FILE){
   }catch{return '';}
 }
 export function setupReportPanel({capture,endpoint,addressFile=REPORT_URL_FILE,win=window,doc=document,onEvent=()=>{}}) {
-  const download=doc.getElementById('report-download'),logs=doc.getElementById('report-logs'),link=doc.getElementById('report-local-link');
+  const download=doc.getElementById('report-download'),link=doc.getElementById('report-local-link');
   let localFile=null,localURL=null,capturing=null,capturingId=null,localBusy=false,disposed=false;
   const button=doc.getElementById('report-problem'),noteBox=doc.getElementById('report-note'),status=doc.getElementById('report-status'),notice=status.closest('.report-notice'),dismiss=doc.getElementById('report-dismiss');
   dismiss?.addEventListener('click',()=>{if(notice)notice.dataset.active='false';dismiss.hidden=true;});
@@ -65,17 +65,21 @@ export function setupReportPanel({capture,endpoint,addressFile=REPORT_URL_FILE,w
     if(capturing)return capturing;
     capturingId=id;capturing=Promise.resolve().then(()=>capture(id,options)).finally(()=>{capturing=null;capturingId=null;});return capturing;
   };
-  async function saveLocal(images){
+  // One bundle, the same for 回報問題 and 下載除錯包 (issue 297, the person: 「回報問題要包含螢幕照，只有當下的
+  // 螢幕照，而且螢幕照是關閉相機下獲得的」「下載除錯包也是一樣的，改成一個選項」): the diagnostics and one
+  // picture of the screen at the press, drawn without the camera image. If the picture fails, the
+  // diagnostics still go, with the reason in captureErrors.
+  async function reportPack(){
+    try{return await capture(crypto.randomUUID(),{images:true,camera:false});}
+    catch{onEvent('report-capture-error',{code:'screen-capture-failed'});return capture(crypto.randomUUID(),{images:false,fallbackReason:'image-capture-failed'});}
+  }
+  async function saveLocal(){
     if(localBusy||disposed)return;
-    localBusy=true;download.disabled=logs.disabled=true;at=images?download:logs;
+    localBusy=true;download.disabled=true;at=download;
     try{
-      message(images?'正在打包相機、場景與日誌；只儲存到本機，不會上傳。':'正在打包精簡日誌；不擷取圖片，也不會上傳。');
-      let pack;onEvent('report-capture',{phase:images?'full':'logs'});
-      try{pack=images?(await getCapture(crypto.randomUUID(),{images:true})):await capture(crypto.randomUUID(),{images:false});}
-      catch(error){
-        if(!images)throw error;
-        onEvent('report-capture-error',{code:'full-capture-failed'});message('圖片擷取失敗，改打包精簡日誌…');pack=await getCapture(crypto.randomUUID(),{images:false,fallbackReason:'image-capture-failed'});
-      }
+      message('正在打包除錯包（日誌和這一刻的螢幕照，不含相機畫面）；只存在本機。');
+      onEvent('report-capture',{phase:'bundle'});
+      const pack=await reportPack();
       if(disposed)return;
       const zip=pack.files.find(file=>file.name==='report.zip')?.blob;
       if(!zip)throw new Error('除錯包缺少 ZIP');
@@ -83,11 +87,11 @@ export function setupReportPanel({capture,endpoint,addressFile=REPORT_URL_FILE,w
       const version=/^\d+\.\d+\.\d+$/.test(pack.diagnostics.version)?pack.diagnostics.version:APP_VERSION;
       const safeId=String(pack.id).replace(/[^a-zA-Z0-9-]/g,'').slice(0,64)||'local';
       link.href=localURL;link.download=`yoga2-v${version}-${safeId}.zip`;link.hidden=false;link.textContent=`儲存 ZIP（${(zip.size/1024/1024).toFixed(2)} MB）`;
-      message(`${pack.diagnostics.captureMode==='diagnostics-only'?'精簡日誌':'除錯包'}已備妥；若未自動下載，請點「儲存 ZIP」。檔案只在本機，需自行上傳分享。`);
+      message(`除錯包已備妥${pack.diagnostics.captureMode==='diagnostics-only'?'（螢幕照沒拍成，只有日誌）':''}；若未自動下載，請點「儲存 ZIP」。檔案只在本機。`);
       try{link.click();}catch{/* The persistent link permits a fresh trusted click on mobile. */}
-      download.textContent='重新擷取除錯包';onEvent('report-download-ready',{phase:pack.diagnostics.captureMode==='diagnostics-only'?'logs':'full'});
-    }catch(error){onEvent('report-capture-error',{code:'capture-failed'});message(`無法建立下載包：${error.message}。可重試「下載精簡日誌」。`);}
-    finally{localBusy=false;download.disabled=logs.disabled=false;}
+      download.textContent='重新擷取除錯包';onEvent('report-download-ready',{phase:pack.diagnostics.captureMode==='diagnostics-only'?'logs':'bundle'});
+    }catch(error){onEvent('report-capture-error',{code:'capture-failed'});message(`無法建立除錯包：${error.message}。請再試一次。`);}
+    finally{localBusy=false;download.disabled=false;}
   }
   // In the iPhone and Android apps a link cannot download: the app saves the ZIP (save-file.js).
   link.addEventListener('click',async event=>{if(!localFile||!nativeSaver(win))return;event.preventDefault();const name=link.download;try{message(savedMessage(await saveFile(localFile,name,{win,doc}),name));}catch{message(savedMessage('',name));}});
@@ -96,9 +100,10 @@ export function setupReportPanel({capture,endpoint,addressFile=REPORT_URL_FILE,w
   const shot=doc.getElementById('screen-shot');
   async function saveShot(){
     if(localBusy||disposed)return;
-    localBusy=true;download.disabled=logs.disabled=true;if(shot)shot.disabled=true;at=shot||at;
+    localBusy=true;download.disabled=true;if(shot)shot.disabled=true;at=shot||at;
     try{
       message('正在擷取螢幕照；只存在本機，不會上傳。');onEvent('report-capture',{phase:'screenshot'});
+      // The display picture is its own capture (issue 297: 展示用的螢幕截圖要分開設計), never the report's.
       const pack=await getCapture(crypto.randomUUID(),{images:true});
       if(disposed)return;
       const png=pack.files.find(file=>file.name==='scene.png')?.blob;
@@ -111,14 +116,13 @@ export function setupReportPanel({capture,endpoint,addressFile=REPORT_URL_FILE,w
       try{link.click();}catch{/* The link stays for a fresh tap. */}
       onEvent('report-download-ready',{phase:'screenshot'});
     }catch(error){onEvent('report-capture-error',{code:'screenshot-failed'});message(`無法擷取螢幕照：${error.message}。請再試一次。`);}
-    finally{localBusy=false;download.disabled=logs.disabled=false;if(shot)shot.disabled=false;}
+    finally{localBusy=false;download.disabled=false;if(shot)shot.disabled=false;}
   }
   shot?.addEventListener('click',saveShot);
   noteBox?.addEventListener('keydown',event=>{if(event.key==='Enter'&&!event.isComposing){event.preventDefault?.();button.click();}});
-  download.addEventListener('click',()=>saveLocal(true));logs.addEventListener('click',()=>saveLocal(false));
-  // 回報問題 (issues 250, 251): only the diagnostics (no camera or screen picture) go straight to the
-  // report server (report-server/server.py), which files the GitHub issue. A screen picture, when
-  // needed, the person downloads (螢幕照) and adds to the issue by hand.
+  download.addEventListener('click',()=>saveLocal());
+  // 回報問題 (issues 250, 251, 297): the bundle (diagnostics + one camera-off screen picture) goes
+  // straight to the report server (report-server/server.py), which files the GitHub issue.
   button.addEventListener('click',async()=>{
     if(busy||disposed)return;
     at=button;
@@ -126,13 +130,15 @@ export function setupReportPanel({capture,endpoint,addressFile=REPORT_URL_FILE,w
     // One line from the person first (issue 297, 「只有打包沒有主題」): it becomes the issue's title.
     const note=String(noteBox?.value||'').replace(/\s+/g,' ').trim().slice(0,80);
     if(noteBox&&!note){message('請先在上面打一行說明（發生什麼事），再按回報問題。');noteBox.focus?.();return;}
-    let target=endpoint;
-    if(!target&&addressFile){message('正在找回報服務…');target=await publishedEndpoint(win,addressFile);}
-    if(!target){message('回報服務現在沒有開。請按「精簡日誌（不含圖片）」下載，再自己附到 GitHub issue。');return;}
     busy=true;button.disabled=true;button.textContent='回報處理中';
     try{
-      message(report?'重試同一份回報…':'正在打包診斷資料（不含任何圖片）…');
-      report ||= await capture(crypto.randomUUID(),{images:false});if(disposed){finish();return;}
+      // The picture is of the moment of the press: taken first, before finding the server. A retry
+      // sends the same bundle.
+      message(report?'重試同一份回報…':'正在拍這一刻的螢幕照（不含相機畫面）並打包…');
+      report ||= await reportPack();if(disposed){finish();return;}
+      let target=endpoint;
+      if(!target&&addressFile){message('正在找回報服務…');target=await publishedEndpoint(win,addressFile);}
+      if(!target){message('回報服務現在沒有開。請按「下載除錯包」，再自己附到 GitHub issue。');finish();return;}
       const zip=report.files.find(file=>file.name==='report.zip')?.blob;if(!zip)throw new Error('回報缺少 ZIP');
       message('正在傳送回報…');onEvent('report-send',{phase:'start'});
       const response=await win.fetch(`${target.replace(/\/$/,'')}/api/report`,{method:'POST',headers:{'Content-Type':'application/zip','X-Report-Id':report.id,...(note?{'X-Report-Note':encodeURIComponent(note)}:{})},body:zip});
@@ -142,7 +148,7 @@ export function setupReportPanel({capture,endpoint,addressFile=REPORT_URL_FILE,w
       if(!/^https:\/\/github\.com\/WangChengYeh\/Yoga2\/issues\/\d+$/.test(result.url||''))throw new Error('回報服務沒有回傳 issue 連結');
       showNotice();status.textContent='回報成功 ';const a=doc.createElement('a');a.href=result.url;a.textContent='開啟 GitHub Issue';a.target='_blank';a.rel='noopener';status.append(a);
       onEvent('report-send',{phase:'done'});report=null;if(noteBox)noteBox.value='';finish();
-    }catch(error){onEvent('report-send-error',{code:'send-failed'});message(`回報尚未完成：${String(error?.message||error).slice(0,200)}。可按重試回報，或下載精簡日誌自己附到 issue。`);finish();}
+    }catch(error){onEvent('report-send-error',{code:'send-failed'});message(`回報尚未完成：${String(error?.message||error).slice(0,200)}。可按重試回報，或按「下載除錯包」自己附到 issue。`);finish();}
   });
   return {dispose(){disposed=true;if(localURL)win.URL.revokeObjectURL(localURL);localURL=null;link.hidden=true;link.removeAttribute?.('href');}};
 }
