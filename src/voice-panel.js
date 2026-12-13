@@ -17,6 +17,8 @@ export function aiControlMode(source=globalThis){
 // A command slower than this marks a slow device: fixed phrases then answer first (the reply limit itself is 30 s).
 const SLOW_COMMAND_MS=8000;
 // Said when the AI found no command and its answer did not come in time (it used to say just 「好。」).
+// Sentences that never go to the AI, also when the AI controls the app (issues 376, 391).
+export function isFixedPhrase(text){return ['slow','pause','resume'].includes(classifyUtterance(text))||classifyControl(text)?.op==='view';}
 export const AI_TOO_SLOW='我想得太久，沒來得及回答，請再說一次。';
 export function setupVoicePanel({ soundWanted=()=>true, getState, dispatch, getPose, getHint=()=>null,getBudget=()=>({optionalLLM:true,cooldownScale:1}),publishHint=()=>false, getContext=()=>null, scheduler=null, onGPUCompletion=()=>{}, responseDeadlineMs=30000, onMemoryEvent=()=>{}, failureLog=null, createAI=options=>new LocalCoachAI(options), onMediaState=()=>{},onRuntime=()=>{}, play=null }) {
   const $=(id)=>document.getElementById(id);
@@ -122,6 +124,9 @@ export function setupVoicePanel({ soundWanted=()=>true, getState, dispatch, getP
           // 回報問題 and the line after it are never the AI's (Android app test, issue 380: the AI answered
           // 「回報問題」 with the lesson's tips and never asked what happened).
           if(reportPending()||/^(?:report|report-ask|report-cancel)$/.test(classifyControl(text)?.op||'')){const ruled=runRules(text);if(ruled.done)return ruled.reply;}
+          // Slow down, pause, go on, and a view are fixed phrases in the app too (Android app test, issue 391: on the
+          // map the AI took 「我累了想休息一下」 for 進入瑜伽館 and 「太快了我跟不上」 for 停下來).
+          if(isFixedPhrase(text)){const ruled=runRules(text);if(ruled.done){ruleShown(text,ruled);return ruled.reply;}}
           const asked=performance.now();
           return ai.command(text).then(phrase=>{
             if(performance.now()-asked>SLOW_COMMAND_MS&&!slowAI){slowAI=true;onRuntime('voice-ai-command',{phase:'slow-device',code:String(Math.round(performance.now()-asked))});}

@@ -71,3 +71,9 @@ test('issue 376: sentences the Android test sent to the AI are fixed phrases now
   assert.deepEqual(classifyControl('我想從旁邊看教練'), { op: 'view', view: 'side' });
   assert.equal(classifyControl('今天天氣真好'), null);
 });
+
+test('issue 391: slow / pause / go on / a view are fixed phrases even when the AI controls the app', async () => {
+  const { isFixedPhrase } = await import('../src/voice-panel.js');
+  for (const t of ['太快了我跟不上', '我累了想休息一下', '好了我們繼續吧', '我想從旁邊看教練']) assert.ok(isFixedPhrase(t), t);
+  for (const t of ['今天天氣真好', '進入瑜伽館']) assert.ok(!isFixedPhrase(t), t);
+});
