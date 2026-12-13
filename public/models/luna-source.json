@@ -6,7 +6,7 @@
   "source_page": "",
   "source_url": "",
   "source_sha256": "",
-  "output_sha256": "74808f293d0c5cabc41e73914a170bb30160fa81c13bb1ff48da3c7fca9144b6",
+  "output_sha256": "e3f30f33d97f13daf86792e87284d2a8a68bc483a900ee3d27ace679b060bb59",
   "output_bytes": 7623064,
   "triangles": 115248,
   "base_texture_max_size": 4096,
@@ -26,8 +26,9 @@
     "younger, about 20 (the person's goal, 2026-12-14: 「把她變成20歲」, 「教練有點老、身材也不好」; an adult): the body's calves, thighs, hips and upper arms slimmer and the belly toned, by the model's own targets carried from the template to the body limb by limb (lower leg width 1.0 -> 0.3, upper leg width 0.52 -> 0.15 and fat 0.59 -> 0.15, hip width 0.51 -> 0.25, upper arm fat -0.7, stomach tone 0.5): hips 23.6 % -> 20.5 % of her height, a calf 5.8 % -> 4.9 %; the jaw's corners and sides drawn in by up to 4 mm and the chin raised 2 mm, eyes, nose and mouth not moved (glb_edit.py --young 1); tests/slim.test.js measures the body",
     "the top's edges smooth and its creases off (the person, 2026-12-14: 「衣服在肩膀的一環不順，幫忙順一下」): where the top is, is smoothed over the body's surface (9 mm) and cut again, so the armholes round the shoulders, the neckline and the hem lose their wiggles; the folds under the bust are evened (glb_edit.py --neat)",
     "young and pretty (the person, 2026-12-14: 「之前是要保留，現在做瑜伽是漂亮就好，目標就是年輕漂亮」, 「1到4跟耳朵給一版」): 臥蠶, a thin soft band of light under each lower lid with a faint shade below; the lips a little more rose with a small light on the lower lip; the cheeks out by up to 4 mm (was 2.5); the chin raised 4 mm (was 2) so the lower face is shorter; the ears held closer to the head, what stood out past the side of the face drawn in by up to 8 mm (「正面的耳朵不夠漂亮」) (glb_edit.py --cheeks 4 --chin 4 --pretty 1); tests/ears.test.js measures the ears. No bangs: 「瑜伽還有姿勢，瀏海難處理」",
-    "the top's hem level and 2 cm lower (the person, 2026-12-14: 「側面、45度也要好看」): the hem ran along the fold under the bust, and from 45 degrees it showed as a flap and a wavy line; now it is one level line on the ribs, front, sides and back (front 1.076 -> 1.067 m, back 1.085 -> 1.069 m) (glb_edit.py --neat --hem 0.02); tests/back-top.test.js and the release test measure it. Tried and not kept: smoothing the surface under the bust (it bent the hem) and under the chin (no visible change)"
+    "the top's hem level and 2 cm lower (the person, 2026-12-14: 「側面、45度也要好看」): the hem ran along the fold under the bust, and from 45 degrees it showed as a flap and a wavy line; now it is one level line on the ribs, front, sides and back (front 1.076 -> 1.067 m, back 1.085 -> 1.069 m) (glb_edit.py --neat --hem 0.02); tests/back-top.test.js and the release test measure it. Tried and not kept: smoothing the surface under the bust (it bent the hem) and under the chin (no visible change)",
+    "the upper back thinner from the side (the person, 2026-12-14, on a side view of the open-arms pose: 「背部太厚」): behind the shoulders' line the body is drawn forward in proportion to how far back a point is, by up to 2.5 cm at the shoulder blades, to nothing at the waist, the neck and the arms; the upper back stood 5.8 cm behind the small of the back (3.5 % of her height), now 3.3 cm (2.0 %) (glb_edit.py --back 25); tests/slim.test.js measures it"
   ],
-  "build": "python glb_edit.py avatar_001_rigged_lit.glb luna.glb --lock model_lock.json --cup 0.73 --eyes 1.3 --top --shorts 0.62 --neat --hem 0.02 --wrists --face --cheeks 4.0 --belly 0.2 --young 1 --chin 4.0 --pretty 1",
+  "build": "python glb_edit.py avatar_001_rigged_lit.glb luna.glb --lock model_lock.json --cup 0.73 --eyes 1.3 --top --shorts 0.62 --neat --hem 0.02 --wrists --face --cheeks 4.0 --belly 0.2 --young 1 --chin 4.0 --pretty 1 --back 25",
   "origin": "AI-assisted base and textures, cleaned and rigged by Grab3D; adapted for Yoga2."
 }
