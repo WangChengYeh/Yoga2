@@ -113,8 +113,11 @@ export async function localModel(entry, { progress = () => {}, fetch = globalThi
   return response.blob();
 }
 
-export async function loadLitert(entry, { contextWindow, progress = () => {}, sdk = null, caches, fetch, base, allowDownload = false, note } = {}) {
+// step(): which part of the load is running, kept in the bundle's in-flight record, so a page iOS
+// kills mid-load still says where (issue 251: killed at stage model after a cache hit).
+export async function loadLitert(entry, { contextWindow, progress = () => {}, sdk = null, caches, fetch, base, allowDownload = false, note, step = () => {} } = {}) {
   let lib = sdk, wasm = LITERT_WASM_URL;
+  step('sdk-import');
   if (!lib) {
     const vendor = new URL(LITERT_VENDOR_URL, base || globalThis.location?.href).href;
     try { lib = await import(/* @vite-ignore */ `${vendor}index.js`); wasm = `${vendor}wasm/`; }
@@ -123,9 +126,12 @@ export async function loadLitert(entry, { contextWindow, progress = () => {}, sd
     // tell where it came from and would look for its .wasm next to the worker: point it at the files.
     globalThis.Module = { locateFile: name => wasm + name };
   }
+  step('sdk-init');
   await lib.loadLiteRtLm?.(wasm);
+  step('model-read');
   const model = entry.local ? await localModel(entry, { progress, fetch }) : await cachedModel(entry, { progress, caches, fetch, allowDownload, note });
   progress(1, `載入 ${entry.label}…`);
+  step('engine-create');
   return lib.Engine.create({ model, maxNumTokens: contextWindow });
 }
 

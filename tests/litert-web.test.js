@@ -148,3 +148,10 @@ test('the model comes in stored pieces: a broken piece is tried again; a new vis
   assert.equal((await cachedModel(big, { caches: c2, fetch: d.fetch, allowDownload: true, partBytes: 10, note: n => resumed.push(n) })).size, 25);
   assert.deepEqual(d.calls, [10, 20]); assert.deepEqual(resumed[0], { cache: 'resuming', wanted: 25, received: 10 });
 });
+
+test('issue 251: each load step is reported before it runs, so a killed page says where', async () => {
+  const steps = [], caches = fakeCaches();
+  const sdk = { loadLiteRtLm: async () => { steps.push('(sdk)'); }, Engine: { create: async () => { steps.push('(engine)'); return {}; } } };
+  await loadLitert({ ...entry, local: true, url: 'http://127.0.0.1:47123/m.litertlm' }, { sdk, caches, fetch: async () => new Response(new Uint8Array(3)), contextWindow: 1024, step: s => steps.push(s) });
+  assert.deepEqual(steps, ['sdk-import', 'sdk-init', '(sdk)', 'model-read', 'engine-create', '(engine)']);
+});
