@@ -32,3 +32,10 @@ test('issue 313: a kill during engine-create says how much of the model the engi
   assert.equal(rememberKilledLoad(log({ ...kill, at: '2026-12-13T01:22:22.095Z', context: { ...kill.context, engineRead: read } }), s), true);
   const first = firstWebFailure(s); assert.deepEqual(first.engineRead, read); assert.match(first.error.message, /1300 of 2008 MB copied in 8 s/);
 });
+// Issue 347 (「系統崩潰」): after a new version the iPhone tried the 2 GB model again and the page was killed again.
+test('issue 347: a killed load is remembered for later versions too; only 重試 AI 教練 clears it', () => {
+  const store = new Map(), s = { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: k => store.delete(k) };
+  store.set('yoga2.llm.webFailed', JSON.stringify(['gemma-4-e2b-web@killed', 'other-web@0.0.1']));
+  assert.deepEqual(webFailures(s), ['gemma-4-e2b-web'], 'the kill from an older version still counts; other old failures do not');
+  clearWebFailures(s); assert.deepEqual(webFailures(s), []);
+});

@@ -316,7 +316,7 @@ async function init() {
     scenePhase='shader-compile';
     renderer.compile(scene, camera);
     autoInsets?.dispose();autoInsets=observeStageInsets({document,viewport:$('viewport')});
-    cameraGestures?.dispose();cameraGestures=setupCameraGestures(renderer.domElement,{enabled:()=>Boolean($('auto-frame')?.checked&&!playMode?.active()),onReset:()=>{setView('front');autoFraming?.reset();runtimeLog.record('camera-program',{place:'hall',reason:'double-tap'});},onGesture:zoom=>hallTakeOver(zoom)});
+    cameraGestures?.dispose();cameraGestures=setupCameraGestures(renderer.domElement,{enabled:()=>Boolean($('auto-frame')?.checked&&!playMode?.active()&&!$('practice-settings')?.open),onReset:()=>{setView('front');autoFraming?.reset();runtimeLog.record('camera-program',{place:'hall',reason:'double-tap'});},onGesture:zoom=>hallTakeOver(zoom)});
     autoFraming=createAutoFraming({fill:.97,getZoom:()=>Math.max(1,cameraZoom()*(cameraGestures?.zoom||1)) /* never closer than her whole body (issue 341) */,camera,controls,getPoints:()=>coachEnvelope?.update().points||[],getSize:()=>autoInsets.size,getInsets:()=>autoInsets.value});
     scenePhase='ready';runtimeLog.record('scene-ready');
     state.ready = true;
@@ -436,3 +436,23 @@ taskPanel=setupTaskPerformancePanel({log:taskLog,getSettings:()=>({preferences:p
 window.addEventListener('pagehide',()=>{renderCompletion?.suspend();taskPanel.stop();});
 
 window.addEventListener('pageshow',()=>taskPanel?.start());
+
+// Issue 343 (「選項在scrolling動，後面的教練也在動」): while the … menu is open the lesson pauses and the 3D
+// takes no touch; closing it resumes the lesson if it was playing.
+{
+  const menu = $('practice-settings'); let resume = false, wasEnabled = null, isOpen = false;
+  menu?.addEventListener('toggle', () => {
+    if (Boolean(menu.open) === isOpen) return; // toggle events can come late, after it changed back
+    isOpen = Boolean(menu.open);
+    if (isOpen) {
+      resume = Boolean(state.playing); if (resume) dispatch({ type: 'pause' });
+      if (controls) { wasEnabled = controls.enabled; controls.enabled = false; }
+      runtimeLog.record('menu', { phase: 'open', paused: resume });
+    } else {
+      if (controls && wasEnabled != null) controls.enabled = wasEnabled; wasEnabled = null;
+      if (resume) dispatch({ type: 'play' }); resume = false;
+      runtimeLog.record('menu', { phase: 'close' });
+    }
+  });
+  window.__yoga2MenuOpen = () => Boolean(menu?.open);
+}

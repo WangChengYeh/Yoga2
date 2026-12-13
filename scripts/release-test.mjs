@@ -177,11 +177,12 @@ try {
   // Issues 250 / 251: 回報問題's notice shows under the pressed button (here with the report service unreachable, so nothing is posted).
   const i250 = await page(`${H} const real=window.fetch; window.fetch=(u,o)=>/report-url|trycloudflare|\\/report/.test(String(u))?Promise.reject(new TypeError('offline (test)')):real(u,o);
     try{ const b=document.getElementById('report-problem'), note=document.getElementById('report-note');
-      note.value=''; b.click(); await sleep(300); const asked=/打一行說明/.test(document.getElementById('report-status').textContent);
+      note.value=''; b.click(); await sleep(300); const asked=/一行說明/.test(document.getElementById('report-status').textContent), required=note.required&&note.getAttribute('aria-invalid')==='true'&&/還沒送出/.test(document.getElementById('report-status').textContent)&&shown('.report-notice');
       note.value='full test 回報（不會送出）'; b.click(); const n=document.querySelector('.report-notice'); await until(()=>n.classList.contains('in-place')&&/沒有開|失敗|不能/.test(document.getElementById('report-status').textContent),20000);
-      return {asked,inPlace:n.classList.contains('in-place'),afterButton:n.previousElementSibling===b,shown:shown('.report-notice'),status:document.getElementById('report-status').textContent.slice(0,40)}; }
+      return {asked,required,inPlace:n.classList.contains('in-place'),afterButton:n.previousElementSibling===b,shown:shown('.report-notice'),status:document.getElementById('report-status').textContent.slice(0,40)}; }
     finally{ window.fetch=real; document.getElementById('report-dismiss')?.click(); }`);
   check('issue 297: 回報問題 asks for a one-line description first', i250.asked, i250);
+  check('issue 348: without the line nothing is sent; the box is marked and the reminder stays in view', i250.required, i250);
   check('issue 250: 回報問題 says what happened right under the button', i250.inPlace && i250.afterButton && i250.shown, i250);
   // Issue 297 (second ask): 回報問題 sends one picture of the screen at the press, drawn without the
   // camera image (the camera is on here, a fake device), and no camera.png. The server is stubbed.
@@ -239,6 +240,17 @@ try {
   // after a tap (this page has had them) it starts at once.
   const i337 = await page(`${H} return {noTap:L.showNeedsTap({audio:true,tapped:false,context:'none'}),tapped:L.showNeedsTap({audio:true,tapped:true,context:'none'}),waiting:L.showWaitsForTap};`);
   check('issue 337: a show waits for the first tap only when there has been none', i337.noTap === true && i337.tapped === false && i337.waiting === false, i337);
+  // Issue 343: while the … menu is open the lesson pauses and the 3D takes no touch; closing resumes it.
+  const i343 = await page(`${H} const m=document.getElementById('practice-settings'); document.getElementById('play').click(); await sleep(800);
+    const before=document.getElementById('play-label')?.textContent; m.open=true; await sleep(400); const open=document.getElementById('play-label')?.textContent;
+    m.open=false; await sleep(400); const closed=document.getElementById('play-label')?.textContent; document.getElementById('play').click(); await sleep(300);
+    return {before,open,closed};`);
+  check('issue 343: opening the … menu pauses the lesson, closing it resumes', i343.before === '暫停課程' && i343.open !== '暫停課程' && i343.closed === '暫停課程', i343);
+  // Issue 347 (「系統崩潰」): a load the phone killed stays remembered after a new version, so the 2 GB model
+  // is not tried again by itself (each update crashed the iPhone page once).
+  const i347 = await page(`const k='yoga2.llm.webFailed', was=localStorage.getItem(k); localStorage.setItem(k,JSON.stringify(['gemma-4-e2b-web@killed','x@0.0.1']));
+    try{ const app=document.querySelector('script[src*="app.js"]').src, v=app.split('v=')[1]; const m=await import(new URL('local-ai.js?v='+v,app).href); return m.webFailures(); } finally { if(was==null)localStorage.removeItem(k); else localStorage.setItem(k,was); }`);
+  check('issue 347: a killed AI load is remembered across versions', JSON.stringify(i347) === '["gemma-4-e2b-web"]', i347);
   // Issue 227: the cheer dance runs with its music and ends on time (the clock, not the frames).
   const i227 = await page(`${H} const n=window.__plays.length; await T.call('dance',{style:'homerun',seconds:6}); await sleep(2000); const mid=Boolean(T.state.cheer); await sleep(7000);
     const tl=T.timeline.map(e=>({e:e.event,t:e.at??e.t}));const s=tl.findIndex(e=>e.e==='dance-start'),d=tl.findIndex(e=>e.e==='dance-end');

@@ -129,7 +129,10 @@ export function setupReportPanel({capture,endpoint,addressFile=REPORT_URL_FILE,w
     if(Date.now()<retryAt){message(`回報服務要求稍候，請在 ${Math.ceil((retryAt-Date.now())/1000)} 秒後重試。`);return;}
     // One line from the person first (issue 297, 「只有打包沒有主題」): it becomes the issue's title.
     const note=String(noteBox?.value||'').replace(/\s+/g,' ').trim().slice(0,80);
-    if(noteBox&&!note){message('請先在上面打一行說明（發生什麼事），再按回報問題。');noteBox.focus?.();return;}
+    // Required (issue 348, the person: 「回報整個會消失，所以要確認是一定要說明，如果沒有說明會怎樣那要提醒」): without a
+    // line nothing is sent and nothing closes; the box is marked and the reminder says why, right under it.
+    if(noteBox&&!note){noteBox.setAttribute?.('aria-invalid','true');noteBox.classList?.add('needs-note');message('還沒送出：回報一定要有一行說明。請在上面的框寫發生什麼事，再按回報問題。');onEvent('report-needs-note',{});return;}
+    noteBox?.removeAttribute?.('aria-invalid');noteBox?.classList?.remove('needs-note');
     busy=true;button.disabled=true;button.textContent='回報處理中';
     try{
       // The picture is of the moment of the press: taken first, before finding the server. A retry
