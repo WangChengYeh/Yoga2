@@ -9,7 +9,10 @@ and the play timeline. Repeats in a row fold into one line (×N); a gap over 30 
   python3 scripts/event-chart.py <bundle.zip|folder> -o chart.png [--last 90] [--title 'issue 251']
 """
 import argparse, json, os, sys, zipfile
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
+
+# Times in Taiwan time (the person, 2026-12-13: 「時間要用Taiwan 時間」).
+TAIWAN = timezone(timedelta(hours=8), '台灣')
 from PIL import Image, ImageDraw, ImageFont
 
 LANES = {  # source → (label, colour)
@@ -128,7 +131,7 @@ def draw(rows, title, out):
             secs = int((r['t'] - prev['end']).total_seconds())
             g.text((axis + 18, y + 4), f'⋯ 過了 {secs // 60} 分 {secs % 60} 秒 ⋯', fill=(150, 150, 150), font=small); y += 34
         name, colour = LANES[r['lane']]
-        g.text((20, y + 8), r['t'].astimezone(timezone.utc).strftime('%H:%M:%S'), fill=(90, 90, 90), font=mid)
+        g.text((20, y + 8), r['t'].astimezone(TAIWAN).strftime('%H:%M:%S'), fill=(90, 90, 90), font=mid)
         rad = 9 if r['lane'] in ('failure', 'killed') else 7
         g.ellipse((axis - rad, y + 20 - rad, axis + rad, y + 20 + rad), fill=colour)
         label = r['label'] + (f"  ×{r['n']}" if r['n'] > 1 else '')
@@ -136,7 +139,7 @@ def draw(rows, title, out):
         if r['detail']:
             g.text((axis + 20, y + 26), r['detail'], fill=(120, 120, 120), font=small)
         y += ROW; prev = r
-    g.text((20, H - 50), '時間是 UTC。由 scripts/event-chart.py 從除錯包畫出。', fill=(140, 140, 140), font=small)
+    g.text((20, H - 50), '時間是台灣時間（UTC+8）。由 scripts/event-chart.py 從除錯包畫出。', fill=(140, 140, 140), font=small)
     img.save(out)
 
 
