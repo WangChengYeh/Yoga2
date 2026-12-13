@@ -129,7 +129,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, l
     if (!active) return false;
     manual = false;
     if (kind === 'keep' || !kind) return true;
-    want = kind === 'street' ? zoomShot(STREET.pos, STREET.target, Math.max(1, cameraZoom())) /* the street view looks up the avenue past her: only farther, never closer (0.5x put it on a roof) */ : clearClose();
+    want = kind === 'street' ? zoomShot(STREET.pos, STREET.target, Math.max(1, cameraZoom())) /* only farther, never closer (0.5x put it on a roof) */ : clearClose();
     want.kind = kind;
     mark('camera-shot', { kind, now });
     glide = now ? null : { from: offsets(), start: performance.now() };
@@ -143,13 +143,10 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, l
     put({ pos: mix(glide.from.pos, want.pos), target: mix(glide.from.target, want.target) });
     if (k >= 1) glide = null;
   }
-  // The person's drag or pinch turns and zooms around her (issue 241: the street shot aims up the
-  // avenue, so a drag swung the camera around that far point and she slid off the screen): the
-  // pivot moves onto her chest first, the camera stays where it is and turns to face her.
+  // A camera command (「近一點」「左邊」…) is about her: the pivot moves onto her chest first, and from
+  // farther than CAMERA.max the camera comes close (issue 305). A touch does none of this (below).
   const PIVOT_Y = 1;
-  // From farther than CAMERA.max it also comes close (issue 305, 「相機移動，人跑掉了」: the street shot
-  // is 44 m away, so after the pivot she stood in the middle of the screen, too small to see).
-  function pivotOnCoach(reason = 'touch') {
+  function pivotOnCoach(reason = 'command') {
     const [x, , z] = feet();
     const before = controls.target.clone();
     controls.target.set(x, PIVOT_Y, z);
@@ -167,7 +164,9 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, l
     camera.lookAt(controls.target); controls.update();
     mark('camera-person', { reason, from: +from.toFixed(1), to: +d.toFixed(1), pivotMoved: +before.distanceTo(controls.target).toFixed(1) });
   }
-  controls.addEventListener?.('start', () => { if (active) { manual = true; glide = null; pivotOnCoach(); } });
+  // The person's touch (issue 305, 「人碰螢幕，表示人要控制，就照人操作，程式就不應該調相機，等到有新事件，
+  // 才改程式控」): the camera is theirs from here; nothing moves it until the next event (aim()).
+  controls.addEventListener?.('start', () => { if (active && !manual) { manual = true; glide = null; mark('camera-person', { reason: 'touch' }); } });
 
   // Leaving play mode by hand (button, voice) may be a walk instead (play-levels.js: she walks to
   // the 瑜伽館's door first); the walk's reply, or null to switch at once.
