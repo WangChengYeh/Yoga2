@@ -292,7 +292,9 @@ try {
   const i376 = await page(`const $=id=>document.getElementById(id),sleep=ms=>new Promise(r=>setTimeout(r,ms)),out={};
     for(const t of ['太快了我跟不上','我累了想休息一下','好了我們繼續吧','我想從旁邊看教練']){$('voice-transcript').textContent='';$('voice-reply').textContent='';$('voice-input').value=t;$('voice-form').requestSubmit();
       for(let i=0;i<20&&!$('voice-reply').textContent;i++)await sleep(100); out[t]=($('voice-transcript').textContent||'').split(' → ')[1]||null;}
-    if($('play-label')?.textContent==='暫停課程')$('play').click(); return out;`);
+    // Back to normal speed and the front: 「太快了我跟不上」 left the course at half speed, and the 3-minute
+    // level-3 lesson then took 6 minutes and missed its wait (Mac full test v0.17.0; Android v0.16.45).
+    if($('play-label')?.textContent==='暫停課程')$('play').click(); document.querySelector('[data-speed="1"]')?.click(); document.querySelector('[data-view="front"]')?.click(); await sleep(300); return out;`);
   check('issue 376: 太快了我跟不上 / 我累了想休息一下 / 好了我們繼續吧 / 我想從旁邊看教練 run as fixed phrases', i376['太快了我跟不上'] === '慢一點' && i376['我累了想休息一下'] === '暫停' && i376['好了我們繼續吧'] === '繼續' && i376['我想從旁邊看教練'] === '看側面', i376);
   // Issue 227: the cheer dance runs with its music and ends on time (the clock, not the frames).
   const i227 = await page(`${H} const n=window.__plays.length; await T.call('dance',{style:'homerun',seconds:6}); await sleep(2000); const mid=Boolean(T.state.cheer); await sleep(7000);
