@@ -116,6 +116,21 @@ export function makeStretchPose(model, {boneMap={}}={}) {
   model.updateMatrixWorld(true);
   const handFrames = new Map(), vtx = new THREE.Vector3();
   for (const { hand, sign } of arms) {
+    // A hand with finger bones: the fingers point from the wrist to the middle knuckle, the palm's width runs
+    // from the little finger's knuckle to the index finger's. The skin's shape below guessed it on a hand
+    // whose palm is about as wide as it is long, and bent the wrists back (the person, 2026-12-14: 「手掌要直」).
+    const knuckle = n => hand.children.find(b => b.isBone && b.name.endsWith(n));
+    const middle = knuckle('HandMiddle1'), index = knuckle('HandIndex1'), pinky = knuckle('HandPinky1');
+    if (middle && index && pinky) {
+      const joint = hand.getWorldPosition(new THREE.Vector3()), length = middle.getWorldPosition(new THREE.Vector3()).sub(joint).normalize();
+      const width = index.getWorldPosition(new THREE.Vector3()).sub(pinky.getWorldPosition(new THREE.Vector3()));
+      width.addScaledVector(length, -width.dot(length)).normalize();
+      const palm = length.clone().cross(width).normalize();
+      if (palm.x * sign > 0) palm.negate();
+      const inv = hand.getWorldQuaternion(new THREE.Quaternion()).invert();
+      handFrames.set(hand, { length: length.applyQuaternion(inv), palm: palm.applyQuaternion(inv) });
+      continue;
+    }
     const pts = [];
     model.traverse(o => {
       if (!o.isSkinnedMesh || !o.skeleton) return;
@@ -137,12 +152,12 @@ export function makeStretchPose(model, {boneMap={}}={}) {
     handFrames.set(hand, { length: length.applyQuaternion(inv), palm: palm.applyQuaternion(inv) });
   }
   const handQ = new THREE.Quaternion(), twistQ = new THREE.Quaternion(), fingers = new THREE.Vector3(), palmNow = new THREE.Vector3(), palmWant = new THREE.Vector3(), forearmDir = new THREE.Vector3();
-  // Straightens the wrist (fingers along the forearm) and turns the palm toward the midline, by amount k.
+  // Straightens the wrist (fingers along the forearm), in every pose, and turns the palm toward the midline by amount k.
   // The palm faces the midline or away from it, whichever is the smaller turn: seen from the front both are
   // the hand's edge, and a model at rest in a T (palms down) would need half a turn, which twisted her upper
   // arms thick and kinked the elbows (the person, 2026-12-14: 「手臂伸高的姿勢,手臂很怪」).
   function straightHand(forearm, hand, sign, k) {
-    const f = handFrames.get(hand); if (!f || k <= 0) return;
+    const f = handFrames.get(hand); if (!f) return;
     forearm.getWorldPosition(origin); hand.getWorldPosition(end); forearmDir.subVectors(end, origin).normalize();
     // The palm's turn is shared by the upper arm (half), the forearm (a quarter) and the wrist, as a body
     // shares it, so no one joint's skin twists.
@@ -165,8 +180,8 @@ export function makeStretchPose(model, {boneMap={}}={}) {
     palmNow.addScaledVector(forearmDir, -palmNow.dot(forearmDir)).normalize();
     if (palmNow.dot(palmWant) < 0) palmWant.negate();
     twistQ.setFromUnitVectors(palmNow, palmWant);
-    handQ.premultiply(twistQ);
-    correction.identity().slerp(handQ, k);
+    handQ.premultiply(correction.identity().slerp(twistQ, k));
+    correction.copy(handQ);
     worldQ.premultiply(correction);
     hand.parent.getWorldQuaternion(parentQ).invert();
     hand.quaternion.copy(parentQ.multiply(worldQ)).normalize();
