@@ -93,10 +93,14 @@ test('the avatar is drawn with the camera skeleton: the same 17 points and lines
   const source=createAvatarCameraPointSource(model,stage),camera=aiSkeleton([points()]);
   let r=source();const drawn=r=>r.points.map((p,i)=>p?i:null).filter(i=>i!==null);
   assert.deepEqual(drawn(r),drawn(camera));assert.deepEqual(r.edges,AI_EDGES);
-  for(let k=0;k<3;k++)near(r.points[33][k],(r.points[11][k]+r.points[12][k])/2);
+  near(r.points[33][0],(r.points[11][0]+r.points[12][0])/2);
+  assert.ok(r.points[33][1]>Math.max(r.points[11][1],r.points[12][1])+.02,'issue 285: neck base above the shoulders, an arc not a T');
+  const joint=name=>{let b;model.traverse(o=>{if(o.isBone&&o.name===name)b=o;});return stage.worldToLocal(b.getWorldPosition(new THREE.Vector3()));};
+  assert.ok(r.points[11][1]>joint('LeftArm').y+.03&&r.points[12][1]>joint('RightArm').y+.03,'issue 285: shoulders on the shoulder top, not at the arm joint');
   assert.ok(r.points[0][1]>r.points[33][1],'nose above the shoulders');
   for(const [heel,ankle,toe] of [[29,27,31],[30,28,32]])assert.ok(r.points[heel][1]<r.points[ankle][1]&&Math.abs(r.points[heel][1]-r.points[toe][1])<.05,'heel on the floor under the ankle');
   const nose=r.points[0].slice();pose(8,'reach');r=source();
   assert.ok(r.points[15][1]>r.points[0][1]&&r.points[16][1]>r.points[0][1],'raised wrists above the nose');assert.ok(r.points.flat().filter(v=>v!==null).every(Number.isFinite));
   assert.ok(Math.hypot(...r.points[0].map((v,k)=>v-nose[k]))<.5,'nose stays on the head');
+  assert.ok(r.points[11][1]<r.points[0][1]&&r.points[12][1]<r.points[0][1]&&r.points[11][1]>joint('LeftArm').y+.03&&r.points[12][1]>joint('RightArm').y+.03,'arms up: shoulders stay above the arm joints, below the nose');
 });

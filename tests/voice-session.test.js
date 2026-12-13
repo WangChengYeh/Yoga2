@@ -286,3 +286,11 @@ test('issue 219: a failed line is tried again by itself once, with no button to 
  const n=h.utterances.length;h.run(1500);assert.equal(h.utterances.length,n+1);assert.equal(h.utterances.at(-1).text,'換往後畫圈');
  h.utterances.at(-1).onerror({error:'synthesis-failed'});h.run(1500);assert.equal(h.utterances.length,n+1,"only once by itself");h.session.stop();
 });
+test('issue 219: an old failed line is let go, but the first greeting waits for the first tap',()=>{
+ const real=Date.now;try{
+  const h=harness();h.session.speak('換往後畫圈',{kind:'guidance'});h.utterances.at(-1).onerror({error:'not-allowed'});
+  const n=h.utterances.length;Date.now=()=>real()+21000;assert.equal(h.session.retryDropped(),false);assert.equal(h.utterances.length,n);h.session.stop();
+  Date.now=real;const w=harness();w.session.speak('嗨，我是 Luna',{kind:'welcome'});w.utterances.at(-1).onerror({error:'not-allowed'});
+  Date.now=()=>real()+60000;assert.equal(w.session.retryDropped(),true);assert.equal(w.utterances.at(-1).text,'嗨，我是 Luna');w.session.stop();
+ }finally{Date.now=real;}
+});

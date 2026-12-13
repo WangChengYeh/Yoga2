@@ -92,7 +92,8 @@ export function runControl(command, { document: doc, dispatch, getState, navigat
   }
   if (command.op === 'click') {
     const control = $(command.id);
-    if (!control || control.disabled || control.hidden) return '這個功能現在沒有出現，暫時不能用。';
+    // 重試聲音 has no button on screen any more (issue 219); the hidden button stays as the voice hook.
+    if (!control || control.disabled || control.hidden && command.id !== 'audio-retry') return '這個功能現在沒有出現，暫時不能用。';
     control.click();
     return command.reply;
   }
