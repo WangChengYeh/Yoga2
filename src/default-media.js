@@ -1,4 +1,4 @@
-import { mediaActions, mediaWishStore } from './media-wish.js?v=0.17.40';
+import { mediaActions, mediaWishStore } from './media-wish.js?v=0.17.41';
 // Camera and microphone follow the person's wish (issue 219, media-wish.js): one wish for both,
 // saved; checked now, on every return to the front, and every few seconds. The person's camera or
 // microphone button sets the wish for both. Refused permission turns the wish off.
