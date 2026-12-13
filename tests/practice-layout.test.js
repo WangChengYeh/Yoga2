@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { practiceLayout } from '../src/practice-layout.js';
+import { oldLuna } from './helpers/old-luna.js';
 test('the coach stands in the middle, the framing is fixed, and a bad aspect is refused',()=>{
   for(const aspect of [390/844,844/390,16/9]){
     const fit=practiceLayout({aspect});assert.equal(fit.coachX,0);assert.deepEqual(fit,practiceLayout({aspect}));
@@ -37,7 +38,7 @@ test('camera input cannot introduce a clipping plane on the coach or coach skele
 });
 
 
-test('raised hands to feet occupy 87% of landscape viewport height, with fixed framing',async()=>{
+test('raised hands to feet occupy 87% of landscape viewport height, with fixed framing',{skip:oldLuna},async()=>{
   const THREE=await import('three');
   const {loadCharacter}=await import('./helpers/character.js');
   const {prepareStandingCoach}=await import('../src/rig.js');

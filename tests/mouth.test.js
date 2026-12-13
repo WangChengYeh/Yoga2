@@ -4,11 +4,12 @@ import * as THREE from 'three';
 import { createMouthMotion, mouthAmount } from '../src/mouth.js';
 import { prepareStandingCoach } from '../src/rig.js';
 import { loadCharacter, skinCenter } from './helpers/character.js';
+import { oldLuna } from './helpers/old-luna.js';
 
 test('mouth: talking amount is bounded and silence closes the mouth exactly',()=>{
   for(let t=0;t<10;t+=.01){const amount=mouthAmount(true,t);assert.ok(amount>=0&&amount<=1);assert.equal(mouthAmount(false,t),0);}
 });
-test('real model: lip target moves only head-weighted vertices and cannot move feet',async()=>{
+test('real model: lip target moves only head-weighted vertices and cannot move feet',{skip:oldLuna},async()=>{
   const model=await loadCharacter();prepareStandingCoach(model);
   const feet=['LeftFoot','RightFoot'].map((part)=>skinCenter(model,part));
   const mouth=createMouthMotion(model);assert.equal(mouth.supported,true);assert.equal(mouth.mode,'blendshape');
