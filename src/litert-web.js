@@ -151,21 +151,19 @@ export async function loadLitert(entry, { contextWindow, progress = () => {}, sd
   const model = entry.local ? await localModel(entry, { progress, fetch }) : await cachedModel(entry, { progress, caches, fetch, allowDownload, note });
   progress(1, `載入 ${entry.label}…`);
   step('engine-create');
-  if (model instanceof Blob) watchReads(model, engineRead);
-  return lib.Engine.create({ model, maxNumTokens: contextWindow });
+  return lib.Engine.create({ model: model instanceof Blob ? modelInput(model, engineRead) : model, maxNumTokens: contextWindow });
 }
 
-// How far the engine has copied the model into its memory (issue 313: on iPhone the page is killed
-// during engine-create, with no error). The library reads the Blob in pieces with slice(); this one
-// Blob counts them and says so about every 100 MB, so a killed load still shows how far it got.
-export function watchReads(blob, report, every = 100e6, now = () => Date.now()) {
-  const slice = blob.slice, total = blob.size, start = now(); let read = 0, said = 0;
-  blob.slice = function (...args) {
-    const part = slice.apply(this, args); read += part.size;
+// The model goes to the engine as a stream, not as the Blob: the engine keeps what it was given for as long
+// as it lives, and the Blob kept the whole model in the page's memory next to the copy on the GPU (iPhone,
+// 2026-12-13: the page at 1.46–1.70 GB with the 0.49 GB model loaded, killed at ~1.7 GB). A stream is read
+// once and let go. It still says how far the engine has read (issue 313), about every 100 MB.
+export function modelInput(blob, report = () => {}, every = 100e6, now = () => Date.now()) {
+  const total = blob.size, start = now(); let read = 0, said = 0;
+  return blob.stream().pipeThrough(new TransformStream({ transform(chunk, out) {
+    read += chunk.byteLength; out.enqueue(chunk);
     if (read - said >= every || read >= total) { said = read; try { report({ read, total, ms: now() - start }); } catch { /* recording must not stop the load */ } }
-    return part;
-  };
-  return blob;
+  } }));
 }
 
 // One request: the page's messages become the conversation's opening (system text and
