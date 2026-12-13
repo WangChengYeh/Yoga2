@@ -45,13 +45,14 @@ self.onmessage=async({data})=>{
    enter('sdk');
    // Gemma 4 when the GPU has 16-bit math and it has not failed here before (llm-choice.js);
    // otherwise there is no AI in the browser.
-   const manifest=await globalThis.fetch(new URL('./llm-models.json',self.location.href)).then(r=>r.ok?r.json():{web:[]}).catch(()=>({web:[]}));
+   // With the version and no cached copy (issue 359: v0.16.39 got the old list, still Gemma 4, and never tried Qwen).
+   const manifest=await globalThis.fetch(new URL('./llm-models.json?v=0.16.39',self.location.href),{cache:'no-cache'}).then(r=>r.ok?r.json():{web:[]}).catch(()=>({web:[]}));
    if(data.modelFile){
     try{await importModelFile(data.modelFile,manifest,{progress:(progress,text)=>self.postMessage({type:'progress',progress,detail:cleanAIText(text||'')})});}
     catch(error){self.postMessage({type:'error',stage,code:error?.code==='MODEL_FILE_WRONG'?'MODEL_FILE_WRONG':'MODEL_FILE_SAVE',error:aiErrorDetail(error)});return;}
    }
    const first=webCandidates(manifest,{features:[...adapter.features],failed:data.webFailed||[],local:data.localModels||[]})[0];
-   if(!first){self.postMessage({type:'error',stage,code:adapter.features.has('shader-f16')?'GEMMA_FAILED_BEFORE':'GEMMA_NO_F16',error:aiErrorDetail(new Error(adapter.features.has('shader-f16')?'Gemma 4 failed in this browser before':'Gemma 4 needs WebGPU shader-f16'))});return;}
+   if(!first){const listed=(manifest.web||[]).map(m=>m.id);self.postMessage({type:'error',stage,listed,failed:data.webFailed||[],code:adapter.features.has('shader-f16')?'GEMMA_FAILED_BEFORE':'GEMMA_NO_F16',error:aiErrorDetail(new Error(adapter.features.has('shader-f16')?'Gemma 4 failed in this browser before':'Gemma 4 needs WebGPU shader-f16'))});return;}
    const contextWindow=normalizeContextWindow(data.contextWindow);
    self.postMessage({type:'model-info',modelId:first.id,cacheBackend:'cache-api',contextWindow,size:first.label});enter('model');
    try{

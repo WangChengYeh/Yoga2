@@ -257,6 +257,9 @@ try {
   // Issue 328: the web AI is Qwen3.5 0.8B (487 MB): the 2 GB Gemma 4 got the iPhone page killed.
   const i328 = await page(`const app=document.querySelector('script[src*="app.js"]').src; const m=await (await fetch(new URL('llm-models.json',app))).json(); return m.web.map(e=>({id:e.id,mb:Math.round(e.bytes/1e6)}));`);
   check('issue 328: the web AI model is Qwen3.5 0.8B, under 600 MB', i328[0]?.id === 'qwen3.5-0.8b-web' && i328[0].mb < 600, i328);
+  // Issue 359 (「沒有用對AI模型」): the AI reads the model list of its own version, never a cached old one.
+  const i359 = await page(`const app=document.querySelector('script[src*="app.js"]').src, v=app.split('v=')[1]; const w=await (await fetch(new URL('local-ai-worker.js?v='+v,app))).text(); return {v,versioned:w.includes('llm-models.json?v='+v),noCache:/cache:'no-cache'/.test(w)};`);
+  check('issue 359: the AI reads the model list of this version, not a cached copy', i359.versioned && i359.noCache, i359);
   // Issue 227: the cheer dance runs with its music and ends on time (the clock, not the frames).
   const i227 = await page(`${H} const n=window.__plays.length; await T.call('dance',{style:'homerun',seconds:6}); await sleep(2000); const mid=Boolean(T.state.cheer); await sleep(7000);
     const tl=T.timeline.map(e=>({e:e.event,t:e.at??e.t}));const s=tl.findIndex(e=>e.e==='dance-start'),d=tl.findIndex(e=>e.e==='dance-end');

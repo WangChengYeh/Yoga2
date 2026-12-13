@@ -60,12 +60,12 @@ test('a request becomes a conversation: system text and examples first, the last
 // The AI worker in a browser: Gemma 4 or no AI (no WebLLM fallback).
 async function worker({ f16 = true, load = async () => ({}), failed = [], forget = async () => 0 } = {}) {
   const source = (await readFile(new URL('../src/local-ai-worker.js', import.meta.url), 'utf8')).replace(/^import .*;\n/gm, '');
-  const sent = [], self = { postMessage: m => sent.push(m), location: { href: 'https://site.test/local-ai-worker.js' } };
+  const sent = [], fetched = [], self = { postMessage: m => sent.push(m), location: { href: 'https://site.test/local-ai-worker.js' } };
   runInNewContext(source, { self, URL, setTimeout, clearTimeout, navigator: { gpu: { requestAdapter: async () => ({ features: new Set(f16 ? ['shader-f16'] : []) }) } },
-    fetch: async () => new Response(JSON.stringify(manifest)), webCandidates, loadLitert: load, corruptModel, forgetModel: forget, litertGenerate: async () => '慢一點',
+    fetch: async (url, init) => { fetched.push({ url: String(url), cache: init?.cache }); return new Response(JSON.stringify(manifest)); }, webCandidates, loadLitert: load, corruptModel, forgetModel: forget, litertGenerate: async () => '慢一點',
     aiErrorDetail, aiErrorCode, cleanAIText, normalizeContextWindow, generationOptions, trackWebGPU: () => ({ snapshot: null }), trackWebGPUCompletion: () => ({ flush() {}, snapshot: null }) });
   await self.onmessage({ data: { type: 'load', contextWindow: 1024, webFailed: failed } });
-  return { self, sent };
+  return { self, sent, fetched };
 }
 
 test('browser with 16-bit WebGPU: Gemma 4 loads and answers', async () => {
@@ -189,4 +189,12 @@ test('issue 313: the engine reading the model is counted about every 100 MB, and
   const steps = [];
   await loadLitert({ ...entry, local: true, url: 'http://127.0.0.1:47123/m.litertlm' }, { sdk: { Engine: { create: async ({ model }) => { model.slice(0, 3); return {}; } } }, caches: fakeCaches(), fetch: async () => new Response(new Uint8Array(3)), contextWindow: 1024, engineRead: r => steps.push(r) });
   assert.equal(steps.at(-1).read, 3, 'loadLitert hands the counter to the engine');
+});
+
+// Issue 359 (「沒有用對AI模型」): v0.16.39 read a cached old model list (Gemma 4) and never tried Qwen.
+test('issue 359: the model list is read for this version with no cached copy; a refusal records what it held', async () => {
+  const a = await worker();
+  assert.match(a.fetched[0].url, /llm-models\.json\?v=\d+\.\d+\.\d+$/); assert.equal(a.fetched[0].cache, 'no-cache');
+  const b = await worker({ failed: ['qwen3.5-0.8b-web'] });
+  assert.deepEqual(b.sent.at(-1).listed, ['qwen3.5-0.8b-web']); assert.deepEqual(b.sent.at(-1).failed, ['qwen3.5-0.8b-web']);
 });
