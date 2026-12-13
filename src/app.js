@@ -39,7 +39,7 @@ const runtimeLog=setupRuntimeLog({win:window,doc:document});
 // Full failures (message, stack, stage, context), kept across reloads: the debug bundle's `failures`.
 const failureLog=setupFailureLog({win:window});
 // iPhone: the first tap starts speech and the show music player (sound-unlock.js).
-const sound=setupSoundUnlock({window,onRuntime:(type,data)=>runtimeLog.record(type,data)});
+const sound=setupSoundUnlock({window,onRuntime:(type,data)=>runtimeLog.record(type,data)}); window.__yoga2Sound=()=>sound.last; window.__yoga2SoundContext=()=>sound.context;
 window.yogaAppStarted = true;
 const $ = (id) => document.getElementById(id);
 const state = { ...createPlayback(), ready: false, powerSaving: false };

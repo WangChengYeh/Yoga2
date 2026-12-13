@@ -224,6 +224,10 @@ try {
   check('issue 305: the touch hands the camera over as it is (same pivot and distance, shot person), the program does not move it', i241.shot === 'person' && Math.hypot(i241.target[0] - before.target[0], i241.target[2] - before.target[2]) < .05 && Math.abs(i241.distance - before.distance) < .05, { before, after: i241 });
   check('issue 305: the camera is recorded as her horizontal angle, height angle and distance', Number.isFinite(i241.camera?.horizontalDeg) && Number.isFinite(i241.camera?.heightDeg) && i241.camera?.distance > 0, i241.camera);
   await shot('issue-241-drag');
+  // 2026-12-13 (the person on 夜市格鬥: 「聲音都已經開啟，表演就直接有聲音」): after the person's taps (above)
+  // the sound runs on Web Audio, so a show's music needs no tap and no 開啟聲音 button.
+  const soundCtx = await page(`return window.__yoga2SoundContext?.();`);
+  check('show sound: after a tap the music runs on Web Audio (no 開啟聲音 needed)', soundCtx === 'running', soundCtx);
   // Issue 227: the cheer dance runs with its music and ends on time (the clock, not the frames).
   const i227 = await page(`${H} const n=window.__plays.length; await T.call('dance',{style:'homerun',seconds:6}); await sleep(2000); const mid=Boolean(T.state.cheer); await sleep(7000);
     const tl=T.timeline.map(e=>({e:e.event,t:e.at??e.t}));const s=tl.findIndex(e=>e.e==='dance-start'),d=tl.findIndex(e=>e.e==='dance-end');
@@ -243,7 +247,7 @@ try {
       const r = ${byNext} ? (document.querySelector('#level-panel [data-level-action="next"]')?.click(), {text:'下一關'}) : await T.call('go_level',{number:${level.number}});
       const ok=await until(()=>{const p=L.state.phase+':'+(L.state.level||''); if(seen.at(-1)!==p)seen.push(p); return L.state.phase==='show'&&L.state.level==='${level.id}';},180000);
       await sleep(4000);
-      const want='${level.show || ''}', plays=window.__plays.filter(p=>want&&p.src.includes('/'+want+'/'));
+      const want='${level.show || ''}', wa=window.__yoga2Sound?.(), plays=window.__plays.filter(p=>want&&p.src.includes('/'+want+'/')).concat(wa&&want&&wa.src.includes('/'+want+'/')?[{src:wa.src.slice(-60),state:'playing',via:'webaudio'}]:[]);
       return {ok,said:r.text,seen,secs:Math.round((performance.now()-t0)/100)/10,top:top(),bar:bar(),panel:panel(),driven:L.drivesCoach(),plays};`);
     check(`${tag}: walk in, the show starts (${byNext ? '下一關 from the last level' : 'from the map'})`, go.ok, `${go.secs} s, ${go.seen.join(' > ')}`);
     if (!go.ok) { await shot(`${level.id}-stuck`); break; }

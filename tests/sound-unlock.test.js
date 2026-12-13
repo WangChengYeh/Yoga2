@@ -67,3 +67,32 @@ test('a refused show sound starts on the next tap, at the show\'s own time (「�
   block = true; sound.play('./public/shows/gym/audio.m4a'); await new Promise(r => setTimeout(r, 0));
   assert.equal(sound.blocked, true); sound.stop(); assert.equal(sound.blocked, false);
 });
+
+// The person, 2026-12-13 (夜市格鬥, 聲音：開, and a 開啟聲音 button anyway): 「聲音都已經開啟，表演就直接有聲音」.
+test('after the first tap a show plays through Web Audio, with no tap and no 開啟聲音 button', async () => {
+  const w = fakeWindow({ blockMusic: true }), log = [], started = [], gains = [];
+  w.fetch = async src => ({ ok: true, arrayBuffer: async () => new ArrayBuffer(8), src });
+  w.AudioContext = class {
+    constructor() { this.state = 'suspended'; this.currentTime = 0; this.destination = {}; }
+    resume() { this.state = 'running'; return Promise.resolve(); }
+    createBuffer() { return {}; }
+    createBufferSource() { return { connect() {}, start: (when, offset) => started.push(offset ?? 0), stop() {} }; }
+    createGain() { const g = { gain: { value: 1 }, connect() {}, disconnect() {} }; gains.push(g); return g; }
+    decodeAudioData() { return Promise.resolve({ duration: 30 }); }
+  };
+  const sound = setupSoundUnlock({ window: w, onRuntime: (t, d) => log.push(d.phase) });
+  w.listeners.get('touchend')(); await new Promise(r => setTimeout(r, 0));
+  const a = sound.play('./shows/night-market/audio.m4a', { at: () => 2 });
+  await new Promise(r => setTimeout(r, 0));
+  assert.equal(sound.blocked, false, 'nothing waits for a tap');
+  assert.deepEqual(started, [0, 2], 'the unlock blip, then the soundtrack at the show\'s own time');
+  assert.ok(log.includes('webaudio'));
+  sound.setMuted(true); assert.equal(gains.at(-1).gain.value, 0, '聲音：關 mutes it');
+  a.pause(); a.currentTime = 5; a.play(); assert.equal(started.at(-1), 5, 'held and resumed at a time (holdShow)');
+  a.removeAttribute('src'); a.load();
+});
+test('without a running AudioContext the show falls back to the music player (and its 開啟聲音)', async () => {
+  const w = fakeWindow({ blockMusic: true }), sound = setupSoundUnlock({ window: w });
+  sound.play('./shows/gym/audio.m4a'); await new Promise(r => setTimeout(r, 0));
+  assert.equal(sound.blocked, true);
+});
