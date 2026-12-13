@@ -157,7 +157,7 @@ export default {
 
 ### 聲音
 
-- 音樂和音效：Avatar 的 `make_audio.py` 產生的 wav（程式合成），照 `cuts.json` 剪成 30 秒，轉成 AAC（約 96 kbps，一場約 0.4 MB），放 `public/shows/<id>/audio.m4a`。
+- 音樂和音效：Avatar 的 `make_audio.py` 產生的 wav（程式合成），照 `cuts.json` 剪成 30 秒，轉成 MP3（112 kbps，每個瀏覽器都能播；開源 Chromium 不支援 AAC，一場約 0.4 MB），放 `public/shows/<id>/audio.m4a`。
 - 口白：不用 wav 裡 Mac 內建語音念的那一軌（見「授權」），改由裝置自己的語音照 `says` 念（走 App 現有的說話路線，回音消除照常）。`make_audio.py` 產生時關掉口白那一軌。
 - **表演時不聽**（和原本的規劃不同）：Android 的通話狀態會把音樂壓小（人說「很小聲」），iPhone 上網頁放的音樂不在回音消除的那條路上。所以表演開始時停止聆聽、留下「跳過」的按鈕，到瑜伽墊時再開。
 - 口白（「現在進行地板項目：Luna。」「十四點三三三分！」）由教練的聲音照秒數念。

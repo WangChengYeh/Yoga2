@@ -78,12 +78,12 @@ async function model(name) {
   return files.filter(f => existsSync(`${OUT}/${f.file}`));
 }
 async function sound(name, id) {
-  const wav = `${tmpdir()}/yoga2-${name}.wav`, to = `${OUT}/${id}/audio.m4a`;
+  const wav = `${tmpdir()}/yoga2-${name}.wav`, to = `${OUT}/${id}/audio.mp3`;
   await mkdir(`${OUT}/${id}`, { recursive: true });
   // Yoga2's own soundtracks (the gym show) are made here; the others come from the Avatar demo.
   const own = existsSync(`scripts/show-audio-${name}.py`);
   execFileSync('python3', own ? [`scripts/show-audio-${name}.py`, wav] : ['scripts/show-audio.py', DEMO, name, wav], { stdio: 'inherit' });
-  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', wav, '-c:a', 'aac', '-b:a', '96k', to]);
+  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', wav, '-c:a', 'libmp3lame', '-b:a', '112k', '-ar', '44100', to]);
   await rm(wav, { force: true });
   return [await entry(to, own ? `scripts/show-audio-${name}.py, synthesized, no recorded music or voice` : `WangChengYeh/Avatar demo/make_audio.py @ ${COMMIT} ${name}(), synthesized, no recorded voice`)];
 }

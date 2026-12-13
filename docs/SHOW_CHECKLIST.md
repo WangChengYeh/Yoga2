@@ -10,7 +10,7 @@ issue 227：「全壘打舞／三振舞／安打舞要有音樂；訂規格的�
 
 每一場都要符合下面四點。`node scripts/check-shows.mjs` 會檢查這四點，有一場不合格就失敗：
 
-1. **有配樂**：`public/shows/<id>/audio.m4a`，`src/shows/<id>.js` 寫 `assets.audio`。
+1. **有配樂**：`public/shows/<id>/audio.mp3`，`src/shows/<id>.js` 寫 `assets.audio`。
 2. **長度一樣**：30 秒，誤差 ±0.5 秒。
 3. **手機上聽起來一樣大聲**：手機喇叭幾乎放不出 300 Hz 以下的聲音，所以只量 300 Hz 以上的音量，要在 −17±1.5 LUFS。
 4. **不破音**：最大音量 ≤ −1 dB。

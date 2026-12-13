@@ -2,24 +2,24 @@
   "id": "fighter",
   "kind": "show",
   "bundled": true,
-  "bytes": 376236,
+  "bytes": 421080,
   "files": [
     {
-      "file": "fighter/audio.m4a",
-      "bytes": 376236,
-      "sha256": "7a0b05f0958eabd037d5d985128a0f913e182ecfdcf1e9e14d0ee141334679e2",
-      "source": "WangChengYeh/Avatar demo/make_audio.py @ fdd5300 fighter(), synthesized, no recorded voice"
+      "file": "fighter/audio.mp3",
+      "bytes": 421080,
+      "sha256": "fa3cb123ac518593656cf69e6ac595c69d2913b2cfa5667582883eb132aa0d15",
+      "source": "WangChengYeh/Avatar demo/make_audio.py @ fdd5300 fighter(), synthesized, no recorded voice; MP3 112 kbps (plays in every browser: open-source Chromium has no AAC)"
     }
   ],
-  "smallBytes": 376236,
+  "smallBytes": 421080,
   "pack": {
     "file": "fighter.bin",
-    "bytes": 376329,
-    "sha256": "cdd4e57fbfaba6bb247e01e8786e2733aef745f906d8bced46613c25950eff52"
+    "bytes": 421174,
+    "sha256": "d7fc6c007fa18c7f7b56530f8cefa3f681799fb25bccd7dace6917d3f310af5c"
   },
   "packSmall": {
     "file": "fighter.s.bin",
-    "bytes": 376329,
-    "sha256": "cdd4e57fbfaba6bb247e01e8786e2733aef745f906d8bced46613c25950eff52"
+    "bytes": 421174,
+    "sha256": "d7fc6c007fa18c7f7b56530f8cefa3f681799fb25bccd7dace6917d3f310af5c"
   }
 }

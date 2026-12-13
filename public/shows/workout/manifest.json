@@ -2,24 +2,24 @@
   "id": "workout",
   "kind": "show",
   "bundled": true,
-  "bytes": 373596,
+  "bytes": 421080,
   "files": [
     {
-      "file": "workout/audio.m4a",
-      "bytes": 373596,
-      "sha256": "052e21b89633737390057ba36dcac836b2904ccc34a2acd54e40bb0825fd4f79",
-      "source": "scripts/show-audio-workout.py, synthesized, no recorded music or voice"
+      "file": "workout/audio.mp3",
+      "bytes": 421080,
+      "sha256": "1242d9a638b98831c76632f692c19299120ec5349f634de1648c3e6ccb914510",
+      "source": "scripts/show-audio-workout.py, synthesized, no recorded music or voice; MP3 112 kbps (plays in every browser: open-source Chromium has no AAC)"
     }
   ],
-  "smallBytes": 373596,
+  "smallBytes": 421080,
   "pack": {
     "file": "workout.bin",
-    "bytes": 373689,
-    "sha256": "e58791ae4d381badc50ba5331014c32bb4f6a3777f1e303f207efd341f77cf50"
+    "bytes": 421174,
+    "sha256": "d70d6c84c7c1dc6a8cc244f7eeb31743ce96faef6a4842fc59109f945ec32474"
   },
   "packSmall": {
     "file": "workout.s.bin",
-    "bytes": 373689,
-    "sha256": "e58791ae4d381badc50ba5331014c32bb4f6a3777f1e303f207efd341f77cf50"
+    "bytes": 421174,
+    "sha256": "d70d6c84c7c1dc6a8cc244f7eeb31743ce96faef6a4842fc59109f945ec32474"
   }
 }

@@ -1,5 +1,5 @@
 // Every show's checklist (issue 218, the person: 「摔角場地異常安靜…所有的表演都要check list」).
-// For each show with a soundtrack (public/shows/<id>/audio.m4a):
+// For each show with a soundtrack (public/shows/<id>/audio.mp3):
 //   - the file is there and lasts as long as the show (30 s, ±0.5 s);
 //   - it is as loud as the others on a phone speaker: loudness measured above 300 Hz (a phone's
 //     speaker plays almost nothing below it), TARGET ±TOLERANCE LUFS. The wrestling ring was 8.6 dB
@@ -34,7 +34,7 @@ export const verdict = m => [
 ];
 
 async function level(file, m) {
-  const tmp = `${tmpdir()}/yoga2-level-${process.pid}.m4a`;
+  const tmp = `${tmpdir()}/yoga2-level-${process.pid}.mp3`;
   let gain = TARGET - m.phone;
   for (let i = 0; i < 3; i++) {
     execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', file, '-af', `volume=${gain.toFixed(2)}dB,alimiter=limit=${10 ** ((PEAK - 3) / 20)}:level=false:attack=3:release=60`, '-c:a', 'aac', '-b:a', '96k', tmp]);
@@ -58,11 +58,11 @@ async function rewriteManifest(id) {
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const fix = process.argv.includes('--fix');
-  const ids = (await readdir(ROOT)).filter(id => existsSync(`${ROOT}/${id}/audio.m4a`)).sort();
+  const ids = (await readdir(ROOT)).filter(id => existsSync(`${ROOT}/${id}/audio.mp3`)).sort();
   let bad = 0;
   console.log(`表演聲音檢查（目標：手機喇叭 ${TARGET}±${TOLERANCE} LUFS，最大 ${PEAK} dB，${SECONDS} 秒）`);
   for (const id of ids) {
-    const file = `${ROOT}/${id}/audio.m4a`;
+    const file = `${ROOT}/${id}/audio.mp3`;
     let m = measure(file), problems = verdict(m);
     if (fix && problems.length && !problems.some(p => p.startsWith('長度'))) {
       const before = m.phone;

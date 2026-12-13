@@ -2,24 +2,24 @@
   "id": "wrestle",
   "kind": "show",
   "bundled": true,
-  "bytes": 373051,
+  "bytes": 421080,
   "files": [
     {
-      "file": "wrestle/audio.m4a",
-      "bytes": 373051,
-      "sha256": "61e05239b07c8a1c62cd59d4b8f5dcb5af0d7cb3c06ffffe084fa69c8bf3b79d",
-      "source": "WangChengYeh/Avatar demo/make_audio.py @ fdd5300 wrestle(), synthesized, no recorded voice"
+      "file": "wrestle/audio.mp3",
+      "bytes": 421080,
+      "sha256": "72616e2b356575e4c800a3b0c6dc214af133734cc02b6a3ce8cd6a41b3939351",
+      "source": "WangChengYeh/Avatar demo/make_audio.py @ fdd5300 wrestle(), synthesized, no recorded voice; MP3 112 kbps (plays in every browser: open-source Chromium has no AAC)"
     }
   ],
-  "smallBytes": 373051,
+  "smallBytes": 421080,
   "pack": {
     "file": "wrestle.bin",
-    "bytes": 373144,
-    "sha256": "d9c7c6e9cd7d6dd9835ad657c1c087009ffe264e86cb1bdd39972cbb0d4513a5"
+    "bytes": 421174,
+    "sha256": "229d04e48aa4107c60d016e3e5550d6d30a1fce2b8db7a5fd31d25fe4d12e7ff"
   },
   "packSmall": {
     "file": "wrestle.s.bin",
-    "bytes": 373144,
-    "sha256": "d9c7c6e9cd7d6dd9835ad657c1c087009ffe264e86cb1bdd39972cbb0d4513a5"
+    "bytes": 421174,
+    "sha256": "229d04e48aa4107c60d016e3e5550d6d30a1fce2b8db7a5fd31d25fe4d12e7ff"
   }
 }

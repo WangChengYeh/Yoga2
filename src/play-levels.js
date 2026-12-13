@@ -480,10 +480,11 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
     try { player = await show.build({ THREE, rig, venue }); }
     catch (error) { rig.end(); onRuntime('level-error', { code: `show: ${String(error?.message || error).slice(0, 100)}` }); return false; }
     if (my !== token) { rig.end(); player.dispose?.(); return true; }
-    // The show's soundtrack (public/shows/<id>/audio.m4a); listening pauses while it plays, so
+    // The show's soundtrack (public/shows/<id>/audio.mp3: MP3 plays in every browser; the open-source Chromium
+    // on the Android test phone has no AAC, so the .m4a played nothing there, 2026-12-13 「沒聲音不對，立刻改」); listening pauses while it plays, so
     // the music and the coach's lines are not heard as commands (the 跳過 button stays).
     let audio = null;
-    const src = show.assets?.audio && typeof Audio === 'function' ? `${document.documentElement.dataset.showsUrl || './shows/'}${show.id}/audio.m4a` : null;
+    const src = show.assets?.audio && typeof Audio === 'function' ? `${document.documentElement.dataset.showsUrl || './shows/'}${show.id}/audio.mp3` : null;
     const startAudio = () => { if (!src) return null; const a = sound ? sound.play(src, { at: () => (playing ? (performance.now() - playing.started) / 1000 : 0) }) : new Audio(src); if (!sound) a.play().catch(() => {}); return a; };
     // No tap yet since the page loaded (the person, issue 337: 「表演時點螢幕前沒有聲音」): the phone would
     // play the show silent. It waits at its first frame for 點一下開始表演; the tap starts it with sound.

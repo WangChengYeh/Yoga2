@@ -45,7 +45,7 @@ const spots = new Map(chapterMap(order, order[0].chapter, {}, { all: true }).gat
 const version = JSON.parse(await readFile(join(root, 'version.json'), 'utf8')).version;
 
 // The Pages layout: the repo root as it is on main.
-const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.wasm': 'application/wasm', '.css': 'text/css', '.svg': 'image/svg+xml', '.glb': 'model/gltf-binary', '.png': 'image/png', '.jpg': 'image/jpeg', '.m4a': 'audio/mp4', '.bin': 'application/octet-stream', '.task': 'application/octet-stream' };
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.wasm': 'application/wasm', '.css': 'text/css', '.svg': 'image/svg+xml', '.glb': 'model/gltf-binary', '.png': 'image/png', '.jpg': 'image/jpeg', '.m4a': 'audio/mp4', '.mp3': 'audio/mpeg', '.bin': 'application/octet-stream', '.task': 'application/octet-stream' };
 const server = attach ? null : createServer(async (q, r) => {
   let path = decodeURIComponent(new URL(q.url, 'http://x').pathname); if (path.endsWith('/')) path += 'index.html';
   if (path.includes('..')) { r.writeHead(400); r.end(); return; }
