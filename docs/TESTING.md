@@ -1,5 +1,7 @@
 # 測試與驗收
 
+整體的測試計畫（測什麼、在哪台裝置、什麼時候）：[TEST-PLAN.md](TEST-PLAN.md)。
+
 v0.13.1。以前的測試表與各版數量在 [archive/TESTING-history.md](archive/TESTING-history.md)；執行紀錄見 [VALIDATION](logs/VALIDATION.md)。
 
 ## 每次推送（GitHub 自動跑，`.github/workflows/pages.yml`）
