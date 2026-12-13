@@ -102,3 +102,36 @@ test('issue 337: tapped says whether the person has tapped since the page loaded
   const w2 = fakeWindow(); w2.navigator = { userActivation: { isActive: false, hasBeenActive: true } };
   assert.equal(setupSoundUnlock({ window: w2 }).tapped, true, 'the browser knows best');
 });
+// Issue 337, the person: 「放完音樂為什麼要關閉？下次進來又要再點」: iPhone pauses the AudioContext (microphone,
+// another sound); once it has run, it is started again by itself, and a show asked for meanwhile waits for it.
+test('issue 337: once the sound ran, a paused AudioContext is started again and the next show needs no tap', async () => {
+  const w = fakeWindow({ blockMusic: true }), started = [], resumes = [], win = new Map(), tick = () => new Promise(r => setTimeout(r, 0));
+  w.addEventListener = (e, f) => win.set(e, f);
+  w.fetch = async () => ({ ok: true, arrayBuffer: async () => new ArrayBuffer(8) });
+  let canRun = true, ctx = null;
+  w.AudioContext = class {
+    constructor() { ctx = this; this.state = 'suspended'; this.currentTime = 0; this.destination = {}; this.on = []; }
+    addEventListener(e, f) { this.on.push(f); }
+    set(state) { this.state = state; for (const f of this.on) f(); }
+    resume() { resumes.push(this.state); if (canRun) this.set('running'); return Promise.resolve(); }
+    createBuffer() { return {}; }
+    createBufferSource() { return { connect() {}, start: (when, offset) => started.push(offset ?? 0), stop() {} }; }
+    createGain() { return { gain: { value: 1 }, connect() {}, disconnect() {} }; }
+    decodeAudioData() { return Promise.resolve({ duration: 30 }); }
+  };
+  const sound = setupSoundUnlock({ window: w });
+  w.listeners.get('touchend')(); await tick();
+  sound.play('./shows/a.m4a'); await tick(); sound.stop();
+  assert.equal(sound.ran, true);
+  // After the show the microphone takes over: iPhone interrupts the context; it is asked to run again at once.
+  canRun = false; const asked = resumes.length; ctx.set('interrupted');
+  assert.ok(resumes.length > asked, 'started again by itself');
+  // The next show, while it still cannot run: no tap wait, it waits for the context and starts at the show's time.
+  let now = 4; const n = started.length;
+  sound.play('./shows/b.m4a', { at: () => now }); await tick();
+  assert.equal(started.length, n, 'not playing into a paused context');
+  assert.equal(sound.blocked, true, 'the 開啟聲音 button shows while it waits');
+  now = 6; canRun = true; win.get('touchend')(); await tick();
+  assert.equal(started.at(-1), 6, 'a tap anywhere starts it at the show\'s own time');
+  assert.equal(sound.blocked, false);
+});
