@@ -1065,6 +1065,7 @@ if __name__ == '__main__':
     ap = argparse.ArgumentParser(); ap.add_argument('glb'); ap.add_argument('out'); ap.add_argument('--lock')
     ap.add_argument('--cup', type=float); ap.add_argument('--eyes', type=float); ap.add_argument('--height', type=float, default=165.0)
     ap.add_argument('--shorts', type=float, help='shorts: the legs below this height (m) become skin'); ap.add_argument('--top', action='store_true'); ap.add_argument('--wrists', action='store_true')
+    ap.add_argument('--firm', type=float, help='the bust firmer, not sagging: the firmness slider (locked 0.5)'); ap.add_argument('--firm-targets', help='JSON of breast targets to lay over it')
     ap.add_argument('--belly', type=float, help='2026-12-14 「腹部那邊要瘦一點」: the waist slider set to this (locked 1.0) and the tummy flattened as much')
     ap.add_argument('--top-colour', help="the top's colour, #rrggbb"); ap.add_argument('--top-was', help="the top's colour in the file being changed, if not the lock's")
     ap.add_argument('--hem', type=float, help="the top's hem level and this many metres lower")
@@ -1085,6 +1086,11 @@ if __name__ == '__main__':
     a = ap.parse_args(); g = Glb(a.glb); work = os.path.splitext(a.out)[0] + '_work'; os.makedirs(work, exist_ok=True)
     if a.cup is not None:
         print('bust: largest move %.1f mm, template lined up by %.1f mm' % tuple(1000 * x for x in bust(g, json.load(open(a.lock)), a.cup, a.height, work)))
+    if a.firm is not None:
+        # 胸型要挺不要下垂 (the person, 2026-12-14): the model's firmness slider (locked 0.5) and its own breast targets,
+        # from the bust as it stands after --cup
+        lk = copy.deepcopy(json.load(open(a.lock))); (lk.get('model_lock', lk))['sliders']['cupsize'] = a.cup if a.cup is not None else (lk.get('model_lock', lk))['sliders']['cupsize']
+        print('bust firmer: largest move %.1f mm' % (1000 * reshape(g, lk, a.height, work, 'firm', sliders={'firmness': a.firm}, targets=json.loads(a.firm_targets) if a.firm_targets else None)[0]))
     if a.belly is not None:
         print('belly: largest move %.1f mm, template lined up by %.1f mm' % tuple(1000 * x for x in reshape(
             g, json.load(open(a.lock)), a.height, work, 'belly', targets={'torso/measure-waist-circ-incr': a.belly,
