@@ -228,6 +228,9 @@ try {
   // the sound runs on Web Audio, so a show's music needs no tap and no 開啟聲音 button.
   const soundCtx = await page(`return window.__yoga2SoundContext?.();`);
   check('show sound: after a tap the music runs on Web Audio (no 開啟聲音 needed)', soundCtx === 'running', soundCtx);
+  // Issue 336: typing in a text box must not zoom the iPhone page (16px boxes, maximum-scale=1).
+  const i336 = await page(`return {meta:document.querySelector('meta[name=viewport]').content,sizes:['report-note','voice-input'].map(id=>{const e=document.getElementById(id);return e?parseFloat(getComputedStyle(e).fontSize):null;})};`);
+  check('issue 336: text boxes are 16px and the page cannot zoom, so typing does not push the top buttons off-screen', /maximum-scale=1/.test(i336.meta) && i336.sizes.every(n => n == null || n >= 16), i336);
   // Issue 227: the cheer dance runs with its music and ends on time (the clock, not the frames).
   const i227 = await page(`${H} const n=window.__plays.length; await T.call('dance',{style:'homerun',seconds:6}); await sleep(2000); const mid=Boolean(T.state.cheer); await sleep(7000);
     const tl=T.timeline.map(e=>({e:e.event,t:e.at??e.t}));const s=tl.findIndex(e=>e.e==='dance-start'),d=tl.findIndex(e=>e.e==='dance-end');
