@@ -218,6 +218,20 @@ def heat_weights(groups,centre_z,below,above):
   done+=1
  bpy.data.objects.remove(copy,do_unlink=True)
  print('LUNA_HEAT',groups[0],done)
+# The collarbones where a body has them (issue 426; the person: 「可以參考 ChatGPT avatar 的骨架」). The source
+# starts both shoulder bones at the spine, level with the shoulder joints, so lifting them swung the chest.
+# The ChatGPT avatar's rig, like a body, starts each one beside the top of the breastbone, just under the
+# base of the neck, 42% of the way out to the shoulder joint, and runs down to it. Moved before the weights,
+# so the bone-heat weights below see the new bones.
+COLLAR_OUT,COLLAR_BELOW_NECK=.42,.025
+select(arm);bpy.ops.object.mode_set(mode='EDIT')
+inv=arm.matrix_world.inverted();neck=arm.matrix_world@arm.data.edit_bones['Neck'].head
+for side in ['Left','Right']:
+ b=arm.data.edit_bones[f'{side}Shoulder'];a=arm.data.edit_bones[f'{side}Arm']
+ shoulder=arm.matrix_world@a.head;inner=shoulder.copy();inner.x*=COLLAR_OUT;inner.z=neck.z-COLLAR_BELOW_NECK
+ a.use_connect=False;roll=b.roll;b.head=inv@inner;b.tail=inv@shoulder;b.roll=roll
+bpy.ops.object.mode_set(mode='OBJECT')
+print('LUNA_COLLAR',[tuple(round(c,3) for c in arm.matrix_world@arm.data.bones[f'{s}Shoulder'].head_local) for s in ['Left','Right']])
 heat_weights(['Hips','LeftUpLeg','RightUpLeg','Spine'],joint('LeftUpLeg').z,.22,.12)
 # The armpit with the arms up (the person, 2026-12-12: 「腋下 破圖」): the source's
 # weights move the top's side edge and the skin under it apart, so the edge
