@@ -272,12 +272,11 @@ test('retrying an AI greeting generation failure allows one fresh greeting after
  }finally{h.close();}
 });
 
-test('failed conversation audio retry replays actual answer with microphone retained and cannot resume the course',()=>{
+test('a failed answer replays on a tap anywhere (issue 219), microphone retained, course not resumed',()=>{
  const h=harness();try{
   h.panel.enableListening();h.state.time=7;h.dispatch({type:'play'});ask(h,'關鍵要領');const answer=h.spoken.at(-1);answer.onerror({error:'synthesis-failed'});
   assert.equal(h.state.playing,false);assert.equal(h.panel.mediaStatus.audioRetry,true);const count=h.spoken.length;
-  h.panel.prepareAudio();assert.equal(h.spoken.length,count);assert.equal(h.primers.length,0);
-  h.panel.primeAudio();assert.equal(h.spoken.at(-1).text,answer.text);assert.equal(h.spoken.length,count+1);h.spoken.at(-1).onstart();h.spoken.at(-1).onend();
+  h.panel.prepareAudio();assert.equal(h.spoken.at(-1).text,answer.text);assert.equal(h.spoken.length,count+1);h.spoken.at(-1).onstart();h.spoken.at(-1).onend();
   assert.equal(h.state.playing,false);assert.equal(h.panel.mediaStatus.active,true);assert.equal(h.microphones,2);assert.equal(h.panel.mediaStatus.audioRetry,false);
  }finally{h.close();}
 });

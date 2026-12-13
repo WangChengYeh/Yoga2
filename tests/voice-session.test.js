@@ -112,7 +112,7 @@ test('speech with no final text asks for clarification and finishes after prompt
 test('blocked speech retains microphone and replays the failed AI answer audibly on explicit retry',async()=>{
  let resolve;const audio=[],h=harness({onText:()=>new Promise(r=>resolve=r),onAudioState:s=>audio.push(s)});
  h.session.enable();h.instances[0].result('問題');resolve('AI 的回答');await Promise.resolve();await Promise.resolve();
- h.utterances[0].onerror({error:'not-allowed'});assert.equal(h.session.wanted,true);assert.equal(h.session.audioBlocked,true);assert.match(audio.at(-1).message,/重試聲音/);
+ h.utterances[0].onerror({error:'not-allowed'});assert.equal(h.session.wanted,true);assert.equal(h.session.audioBlocked,true);assert.match(audio.at(-1).message,/點畫面任何地方/);
  h.session.primeAudio();assert.equal(h.utterances.length,1);assert.equal(h.session.audioBlocked,true,'warming cannot claim playback succeeded');
  assert.equal(h.session.retryAudio(),true);const retried=h.utterances.at(-1);assert.equal(retried.text,'AI 的回答');assert.equal(retried.volume,1);retried.onstart();retried.onend();assert.equal(h.session.audioBlocked,false);assert.equal(h.instances.length,1);
  h.instances[0].result('下一個問題');resolve('新的 AI 回答');await Promise.resolve();await Promise.resolve();assert.equal(h.utterances.at(-1).text,'新的 AI 回答');h.session.stop();
@@ -280,4 +280,9 @@ test('while the AI answers, talking again waits for that answer; a fixed command
  spoken.at(-1).onend?.();
  session.acceptText('今天天氣');session.acceptText('暫停');assert.deepEqual(asked,['聽得到我聲音嗎','今天天氣','暫停'],'a fixed command cuts in');
  session.stop();
+});
+test('issue 219: a failed line is tried again by itself once, with no button to tap',()=>{
+ const h=harness();h.session.speak('換往後畫圈',{kind:'guidance'});h.utterances.at(-1).onerror({error:'synthesis-failed'});
+ const n=h.utterances.length;h.run(1500);assert.equal(h.utterances.length,n+1);assert.equal(h.utterances.at(-1).text,'換往後畫圈');
+ h.utterances.at(-1).onerror({error:'synthesis-failed'});h.run(1500);assert.equal(h.utterances.length,n+1,"only once by itself");h.session.stop();
 });
