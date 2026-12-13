@@ -99,7 +99,7 @@ export function makeStretchPose(model, {boneMap={}}={}) {
     bone.updateWorldMatrix(false, true);
   }
   // Turns a bone about a world axis, keeping its children attached.
-  const KNEE_OUT = .22, BACK_HEEL = .4, SHOULDER_LIFT = THREE.MathUtils.degToRad(20);
+  const KNEE_OUT = .22, BACK_HEEL = .4, SHOULDER_LIFT = THREE.MathUtils.degToRad(40); // matched to photos of people with arms overhead: the shoulder joint ends ~4 cm under the head joint (issue 426)
   function turn(bone, axis, angle) {
     if (!bone || !angle) return;
     bone.getWorldQuaternion(worldQ);
