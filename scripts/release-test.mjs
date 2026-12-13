@@ -127,6 +127,9 @@ try {
     const ai = await page(`const $=id=>document.getElementById(id),t0=performance.now();
       for(let i=0;i<20&&$('local-ai-retry')?.dataset.allow!=='1'&&!($('local-ai-status')?.textContent||'').startsWith('AI 對話已開啟');i++)await new Promise(r=>setTimeout(r,500));
       if($('local-ai-retry')?.dataset.allow==='1')$('local-ai-retry').click();
+      // A load the phone killed in an earlier run is remembered and not tried again by itself (issue 347);
+      // on the test phone that was the last run's browser, not this version (issue 388): try again, as 重試 does.
+      else if(/GEMMA_FAILED_BEFORE/.test($('local-ai-status')?.textContent||'')&&!$('local-ai-retry').hidden)$('local-ai-retry').click();
       for(let i=0;i<600&&!($('local-ai-status')?.textContent||'').startsWith('AI 對話已開啟');i++)await new Promise(r=>setTimeout(r,500));
       return {status:($('local-ai-status')?.textContent||'').slice(0,80),s:Math.round((performance.now()-t0)/1000)};`, 330000);
     check('the AI loads on the phone', ai.status.startsWith('AI 對話已開啟'), `${ai.s} s: ${ai.status}`);
@@ -321,8 +324,10 @@ try {
     const yoga = await page(`${H}
       const inLesson=await until(()=>L.state.phase==='lesson',30000); await sleep(3000);
       const lesson={top:top(),panel:panel(),barShown:shown('.stage-playback'),fullscreen:document.body.classList.contains('practice-fullscreen'),name:document.getElementById('stage-lesson')?.textContent};
-      const done=await until(()=>L.state.phase==='result',240000); await sleep(1500);
-      return {inLesson,lesson,done,result:{top:top(),panel:panel(),bar:bar(),status:document.getElementById('level-status')?.textContent}};`, 480000);
+      // As long as the lesson says it is (「站姿前彎 · 03:03」) and 90 s more (issue 388: 240 s cut a 3-minute lesson off).
+      const mmss=/(\d+):(\d\d)/.exec(lesson.name||''), lessonS=mmss?(+mmss[1]*60+ +mmss[2]):150;
+      const done=await until(()=>L.state.phase==='result',(lessonS+90)*1000); await sleep(1500);
+      return {inLesson,lesson,done,result:{top:top(),panel:panel(),bar:bar(),status:document.getElementById('level-status')?.textContent}};`, 720000);
     check(`${tag}: then her yoga lesson, with the course bar`, yoga.inLesson && yoga.lesson.top === '回地圖' && yoga.lesson.panel.length === 0 && yoga.lesson.barShown === yoga.lesson.fullscreen, yoga.lesson);
     await shot(`${level.id}-yoga`);
     check(`${tag}: the lesson ends in the result (下一關 / 再一次, no course bar)`, yoga.done && yoga.result.panel.includes('再一次') && (levels[i + 1] ? yoga.result.panel.includes('下一關') : true) && !yoga.result.bar, yoga.result);
