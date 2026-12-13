@@ -272,6 +272,12 @@ try {
   // Issue 359 (「沒有用對AI模型」): the AI reads the model list of its own version, never a cached old one.
   const i359 = await page(`const app=document.querySelector('script[src*="app.js"]').src, v=app.split('v=')[1]; const w=await (await fetch(new URL('local-ai-worker.js?v='+v,app))).text(); return {v,versioned:w.includes('llm-models.json?v='+v),noCache:/cache:'no-cache'/.test(w)};`);
   check('issue 359: the AI reads the model list of this version, not a cached copy', i359.versioned && i359.noCache, i359);
+  // Issue 372 (「還是使用錯誤的模型？」): the iPhone took the 3D's memory back three times while the AI ran; each
+  // loss stopped the AI and asked for a reload. Now the page waits for the 3D to come back and goes on.
+  const i372 = await page(`const c=document.querySelector('#viewport canvas'), gl=c.getContext('webgl2')||c.getContext('webgl'), x=gl.getExtension('WEBGL_lose_context'); if(!x) return {skip:true};
+    const wait=ms=>new Promise(r=>setTimeout(r,ms)); x.loseContext(); await wait(300); const lost={hidden:document.getElementById('loading').hidden,title:document.getElementById('loading-title').textContent};
+    x.restoreContext(); await wait(1500); return {lost, back:{hidden:document.getElementById('loading').hidden,title:document.getElementById('loading-title').textContent}};`);
+  check('issue 372: a lost 3D waits to come back and goes on (no reload asked)', i372.skip || (i372.lost.title === '3D 畫面正在恢復' && i372.back.hidden), i372);
   // Issue 227: the cheer dance runs with its music and ends on time (the clock, not the frames).
   const i227 = await page(`${H} const n=window.__plays.length; await T.call('dance',{style:'homerun',seconds:6}); await sleep(2000); const mid=Boolean(T.state.cheer); await sleep(7000);
     const tl=T.timeline.map(e=>({e:e.event,t:e.at??e.t}));const s=tl.findIndex(e=>e.e==='dance-start'),d=tl.findIndex(e=>e.e==='dance-end');
