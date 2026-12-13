@@ -6,8 +6,8 @@
   "source_page": "",
   "source_url": "",
   "source_sha256": "",
-  "output_sha256": "f646aff1bec386caef41bc220c189d793dee9ff4c0455addac97ca57cd742e96",
-  "output_bytes": 7874712,
+  "output_sha256": "9803c077e741b8627c3e1e6fbd635ef64c3a3f4ce9001e85d97768d0319f2074",
+  "output_bytes": 7874396,
   "triangles": 115248,
   "base_texture_max_size": 4096,
   "other_texture_max_size": 4096,
@@ -38,8 +38,13 @@
     "the shorts in navy #2e3f63 (the person, 2026-12-14: 「褲子推薦什麼」; Claude's pick of four previews, to go with the coral top): they were a near-black grey (glb_edit.py --shorts-colour)",
     "the shorts shorter (the person, 2026-12-14: 「她的短褲怎麼那麼長？」): their hem from 0.62 m to 0.70 m above the floor, about 8 cm below the crotch (glb_edit.py --shorts 0.70)",
     "the shorts in lemon yellow #ffd84d (the person, 2026-12-14: 「要陽光一點的，有亮一點的」, after Claude's navy): Claude's pick of four bright previews (yellow, white, sky blue, mint) (glb_edit.py --shorts-colour)",
-    "the crotch 5 cm higher (the person, 2026-12-14: 「她腰到胯下怎麼那麼長？」): it sat at 0.708 m, 42.9 % of her height (about 46 % is usual), so waist to crotch was 31 cm and the legs read short; near the middle the surface between the legs is raised by up to 5 cm, easing out 9 cm below and 10 cm above: now 0.757 m, 45.9 %, waist to crotch 26 cm. The bones are not moved. Done before the clothes are painted, so the shorts' hem (0.70 m) stays level and their inseam is about 6 cm (v0.17.41's note called it 8 cm; the hem was at the crotch) (glb_edit.py --crotch 0.05); docs/COACH_GLB_OK.md holds it above 45 %"
+    "the crotch 5 cm higher (the person, 2026-12-14: 「她腰到胯下怎麼那麼長？」): it sat at 0.708 m, 42.9 % of her height (about 46 % is usual), so waist to crotch was 31 cm and the legs read short; near the middle the surface between the legs is raised by up to 5 cm, easing out 9 cm below and 10 cm above: now 0.757 m, 45.9 %, waist to crotch 26 cm. The bones are not moved. Done before the clothes are painted, so the shorts' hem (0.70 m) stays level and their inseam is about 6 cm (v0.17.41's note called it 8 cm; the hem was at the crotch) (glb_edit.py --crotch 0.05); docs/COACH_GLB_OK.md holds it above 45 %",
+    "the face takes the light evenly again (found 2026-12-14, looking under a side light for the first time): every coach since v0.17.28 had dark creases round the mouth and jaw. After the cheeks, jaw and ears were moved, their normals were worked out from the moved triangles alone; the release's own normals are smoother than its triangles and hide the mesh's small dents. Now a moved point keeps the release's normal, turned as the surface turned there (glb_edit.py carry()); the same for every change to the body. Lower face, mean angle between neighbouring normals: release 2.1, creased 4.3, now 2.3 degrees",
+    "the arms round, no corners (the person, 2026-12-14: 「手臂就是太方的，有角」): with thickness and depth equal the section was still a lozenge, its outline 3.2 cm from the middle one way and 4.5 cm another. Every point is now scaled along its own direction to one radius, three passes; furthest / nearest 1.34 and 1.65 -> 1.14 and 1.20; girth 25.3 and 24.0 cm (glb_edit.py --round-arms 1.0 --arm-trim 1.08 --forearm 0.88)",
+    "the upper back's change kept off the shoulders (found 2026-12-14 under a side light): since v0.17.35 it reached 16 to 24 cm out from the middle, and with the arms down the skin behind the armpit came through the back as two bright slivers; now in full to 9 cm and out to nothing at 17 cm (glb_edit.py --back-out .09). The back is as thin on the middle line (1.1 % of her height)",
+    "the fold under the bust smoothed a little before the clothes are painted (glb_edit.py --relax 12); it still shows under a side light (docs/COACH_GLB_OK.md, known defects)",
+    "the face less like a doll's (the person, 2026-12-14: 「變公仔臉是不可以的」): the cheeks out by up to 2 mm (they were 4), the chin raised 1.5 mm (it was 4), the 臥蠶 and the lips' rose at 0.6 of what they were; the jaw, the ears and the eyes as before. With the creases gone (the normals, above) the face is smooth under a light (glb_edit.py --cheeks 2.0 --chin 1.5 --pretty 0.6)"
   ],
-  "build": "python tools/coach-glb/glb_edit.py avatar_001_rigged_lit.glb luna.glb --lock model_lock.json --cup 0.73 --firm 0.8 --firm-targets '{\"breast/breast-trans-up\":1.0}' --eyes 1.3 --top --shorts 0.70 --neat --hem 0.02 --top-colour #f08a96 --shorts-colour #ffd84d --wrists --face --cheeks 4.0 --belly 0.2 --young 1 --chin 4.0 --pretty 1 --crotch 0.05 --back 40 --back-out .16 --round-arms 0.85 --arm-trim 0.95 --arms 0.045 --forearm 0.93 --elbows 0.045",
+  "build": "python tools/coach-glb/glb_edit.py avatar_001_rigged_lit.glb luna.glb --lock model_lock.json --cup 0.73 --firm 0.8 --firm-targets '{\"breast/breast-trans-up\":1.0}' --relax 12 --eyes 1.3 --top --shorts 0.70 --neat --hem 0.02 --top-colour #f08a96 --shorts-colour #ffd84d --wrists --face --cheeks 2.0 --belly 0.2 --young 1 --chin 1.5 --pretty 0.6 --crotch 0.05 --back 40 --back-out .09 --round-arms 1.0 --arm-trim 1.08 --arms 0.045 --forearm 0.88 --elbows 0.045",
   "origin": "AI-assisted base and textures, cleaned and rigged by Grab3D; adapted for Yoga2."
 }

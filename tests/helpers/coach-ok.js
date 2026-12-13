@@ -2,7 +2,8 @@ import { wristNotches } from './wrist.js';
 import { bellyDepth } from './belly.js';
 import { slimness } from './slim.js';
 import { earSpread } from './ears.js';
-import { armBumps, elbowBlend, armSection } from './arms.js';
+import { armBumps, elbowBlend, armSection, armCorners } from './arms.js';
+import { faceNormalRoughness } from './face-light.js';
 
 // "The coach's GLB is OK": every rule a coach model must meet before it is released, measured on the model's own
 // mesh and skin (no rendering). One list, used by tests/coach-ok.test.js, scripts/glb-ok.mjs and the release test;
@@ -11,6 +12,8 @@ export function coachOk(model) {
   const rows = [], add = (id, what, value, limit, ok) => rows.push({ id, what, value, limit, ok: !!ok });
   const w = wristNotches(model), s = slimness(model), a = armBumps(model), e = elbowBlend(model), c = armSection(model);
   const belly = bellyDepth(model), ear = earSpread(model);
+  const k4 = armCorners(model), face = faceNormalRoughness(model);
+  add('face-light', 'lower face: mean angle between neighbouring normals, degrees (no creases under a side light)', face, '< 3', face < 3);
   for (const k of ['Left', 'Right']) add(`wrist-${k}`, `${k} wrist: deepest notch in the outline, mm`, w[k].mm, '< 4', w[k].mm < 4);
   add('bust', 'bust: height of its most forward point, share of her height (lifted, not drooping)', s.bust, '> 0.697', s.bust > 0.697);
   add('belly', 'belly: front to back at the waist, share of her height', belly, '< 0.115', belly < 0.115);
@@ -21,6 +24,7 @@ export function coachOk(model) {
   add('ears', 'ears: width over the ears / width of the face in front', ear, '< 1.13', ear < 1.13);
   for (const k of ['Left', 'Right']) {
     add(`arm-round-${k}`, `${k} upper arm: section, front-to-back / up-and-down`, c[k].ratio, '0.87 – 1.15', c[k].ratio > 0.87 && c[k].ratio < 1.15);
+    add(`arm-corners-${k}`, `${k} upper arm: outline's furthest / nearest distance from the section's middle (no corners)`, k4[k], '< 1.3', k4[k] < 1.3);
     add(`arm-girth-${k}`, `${k} upper arm: girth of the section, cm (not a stick, not heavy)`, +(Math.PI * (c[k].thick_cm + c[k].deep_cm) / 2).toFixed(1), '23 – 26.5', Math.PI * (c[k].thick_cm + c[k].deep_cm) / 2 > 23 && Math.PI * (c[k].thick_cm + c[k].deep_cm) / 2 < 26.5);
     add(`forearm-${k}`, `${k} forearm's outline / upper arm's`, a[k].forearm, '< 0.89', a[k].forearm < 0.89);
     add(`arm-even-${k}`, `${k} arm: largest bump along the arm, mm`, a[k].mm, '< 5.5', a[k].mm < 5.5);

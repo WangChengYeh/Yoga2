@@ -19,7 +19,7 @@ test('issue 332: a turn keeps the distance and height, zoom multiplies the dista
   const up = adjustShot([0, 1, 5], [0, 1, 0], { upDeg: 30 });
   assert.ok(Math.abs(Math.hypot(up[0], up[1] - 1, up[2]) - 5) < 1e-9 && up[1] > 1);
 });
-test('issue 332: a drag turns, a pinch only zooms out (never closer, issue 341), a double tap clears it', () => {
+test('issue 332: a drag turns, a pinch zooms (in to twice as close at most; never closer was issue 341, until 2026-12-14), a double tap clears it', () => {
   let t = 0; const el = fakeElement(), seen = [];
   const g = setupShowGestures(el, { now: () => t, onChange: a => seen.push(a) });
   el.fire('pointerdown', { pointerId: 1, clientX: 100, clientY: 100 });
@@ -28,9 +28,11 @@ test('issue 332: a drag turns, a pinch only zooms out (never closer, issue 341),
   assert.equal(g.adjust.turnDeg, -50 * SHOW_ADJUST.degPerPx);
   t = 1000;
   el.fire('pointerdown', { pointerId: 2, clientX: 100, clientY: 100 }); el.fire('pointerdown', { pointerId: 3, clientX: 300, clientY: 100 });
-  el.fire('pointermove', { pointerId: 3, clientX: 500, clientY: 100 }); // fingers apart = closer, held at 1
-  assert.equal(g.adjust.zoom, 1);
-  el.fire('pointermove', { pointerId: 3, clientX: 200, clientY: 100 }); // together = farther
+  el.fire('pointermove', { pointerId: 3, clientX: 500, clientY: 100 }); // fingers apart = closer: twice as far apart, twice as close
+  assert.equal(g.adjust.zoom, 0.5);
+  el.fire('pointermove', { pointerId: 3, clientX: 900, clientY: 100 }); // and no closer than that
+  assert.equal(g.adjust.zoom, 0.5);
+  el.fire('pointermove', { pointerId: 3, clientX: 150, clientY: 100 }); // together = farther
   assert.ok(g.adjust.zoom > 1);
   el.fire('pointerup', { pointerId: 2 }); el.fire('pointerup', { pointerId: 3 });
   t = 5000; el.fire('pointerdown', { pointerId: 4, clientX: 1, clientY: 1 }); el.fire('pointerup', { pointerId: 4 });

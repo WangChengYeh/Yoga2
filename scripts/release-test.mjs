@@ -224,10 +224,11 @@ try {
   check('issue 219: 聲音 button turns sound off (remembered) and back on', i219b.before.pressed === 'true' && i219b.off.pressed === 'false' && i219b.off.kept === 'off' && i219b.on.pressed === 'true', i219b);
   // Issue 241 (in the hall): the wheel / pinch zooms the coach view, a double tap puts it back.
   const box = await page(`const r=document.querySelector('canvas').getBoundingClientRect(); return {x:r.left+r.width/2,y:r.top+r.height/2};`);
-  // Issue 341: closer than her whole body is not allowed (the model's details looked ugly up close).
+  // Closer than her whole body is allowed, to twice as close (the person, 2026-12-14: 「都可以再zoom in 一點，之前是怕圖不漂亮」;
+  // it was not allowed at all, issue 341, while the model's details looked ugly up close).
   await send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: box.x, y: box.y, deltaX: 0, deltaY: -300 });
   const closer = await page(`await new Promise(r=>setTimeout(r,300)); return window.__yoga2Gestures?.();`);
-  check('issue 341: zooming in past her whole body does nothing', closer === 1, { closer });
+  check('zooming in comes closer than her whole body, to twice as close at most', closer < 1 && closer >= .5, { closer });
   await send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: box.x, y: box.y, deltaX: 0, deltaY: 300 });
   const zoomed = await page(`await new Promise(r=>setTimeout(r,300)); return window.__yoga2Gestures?.();`);
   const heldBy = await page(`await new Promise(r=>setTimeout(r,300)); return window.__yoga2Framing?.()?.personZoom;`);

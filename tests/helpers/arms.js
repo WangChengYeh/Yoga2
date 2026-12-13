@@ -94,3 +94,31 @@ export function armSection(model) {
   }
   return out;
 }
+
+// How round the upper arm's outline is, direction by direction (the person, 2026-12-14: 「手臂就是太方的，有角」: with
+// thickness and depth made equal the section was still a lozenge with corners). About the middle of the section
+// 15.5 to 20.5 cm down the upper arm's bone: the outline's furthest distance in each of 12 directions; the largest
+// over the smallest. A circle is 1; the lozenge was 1.4 to 1.6.
+export function armCorners(model) {
+  model.updateMatrixWorld(true);
+  const bone = n => { let b; model.traverse(o => { if (o.isBone && o.name === n) b = o; }); return b; };
+  const out = {};
+  for (const side of ['Left', 'Right']) {
+    const V = THREE.Vector3, a = bone(side + 'Arm').getWorldPosition(new V()), e = bone(side + 'ForeArm').getWorldPosition(new V());
+    const ax = e.clone().sub(a).normalize(), up = new V(0, 1, 0), u = up.clone().addScaledVector(ax, -up.dot(ax)).normalize(), v = new V().crossVectors(ax, u);
+    const mine = new Set(['Arm', 'ForeArm'].map(n => side + n)), pts = [];
+    model.traverse(o => {
+      if (!o.isSkinnedMesh) return;
+      const g = o.geometry, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, p = new V();
+      for (let i = 0; i < g.attributes.position.count; i++) {
+        let w = 0; for (let c = 0; c < 4; c++) if (mine.has(o.skeleton.bones[si.getComponent(i, c)].name)) w += sw.getComponent(i, c);
+        if (w < 0.5) continue;
+        o.getVertexPosition(i, p); p.applyMatrix4(o.matrixWorld).sub(a); const s = p.dot(ax); if (s > 0.155 && s < 0.205) pts.push([p.dot(u), p.dot(v)]);
+      }
+    });
+    const mid = c => (Math.min(...pts.map(q => q[c])) + Math.max(...pts.map(q => q[c]))) / 2, cu = mid(0), cv = mid(1), R = new Array(12).fill(0);
+    for (const q of pts) { const k = Math.floor((Math.atan2(q[1] - cv, q[0] - cu) + Math.PI) / (2 * Math.PI) * 12) % 12; R[k] = Math.max(R[k], Math.hypot(q[0] - cu, q[1] - cv)); }
+    const got = R.filter(x => x > 0); out[side] = +(Math.max(...got) / Math.min(...got)).toFixed(2);
+  }
+  return out;
+}
