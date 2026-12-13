@@ -7,12 +7,12 @@ const manifest = JSON.parse(readFileSync(new URL('../src/llm-models.json', impor
 const GEMMA = 'gemma-4-E2B-it.litertlm', G5 = 'gemma-4-E2B-it_Google_Tensor_G5.litertlm';
 const pairs = list => list.map(c => `${c.model}:${c.backend}`);
 
-test('Gemma 4 E2B only; every file has a download address, size and checksum', () => {
+test('native Gemma 4 E2B, web Qwen3.5 0.8B (issue 328); every file has a pinned download address, size and checksum', () => {
   assert.deepEqual(manifest.native.map(m => m.id), ['gemma-4-e2b']);
-  assert.deepEqual(manifest.web.map(m => m.id), ['gemma-4-e2b-web']);
+  assert.deepEqual(manifest.web.map(m => m.id), ['qwen3.5-0.8b-web']);
   for (const file of [...manifest.native.flatMap(m => m.files), ...manifest.web]) {
-    assert.match(file.url, /^https:\/\/huggingface\.co\/litert-community\/gemma-4-E2B-it-litert-lm\/resolve\/[0-9a-f]{40}\//);
-    assert.ok(file.bytes > 1e9); assert.match(file.sha256, /^[0-9a-f]{64}$/);
+    assert.match(file.url, /^https:\/\/huggingface\.co\/litert-community\/(gemma-4-E2B-it-litert-lm|Qwen3\.5-0\.8B)\/resolve\/[0-9a-f]{40}\//);
+    assert.ok(file.bytes > 4e8); assert.match(file.sha256, /^[0-9a-f]{64}$/);
   }
 });
 
@@ -67,9 +67,9 @@ test('a model file put in by hand runs first, on the GPU then the CPU, with its 
 });
 
 test('the web: Gemma 4 needs 16-bit WebGPU; otherwise, or after it failed here, no AI', () => {
-  assert.deepEqual(webCandidates(manifest, { features: ['shader-f16'] }).map(e => e.id), ['gemma-4-e2b-web']);
+  assert.deepEqual(webCandidates(manifest, { features: ['shader-f16'] }).map(e => e.id), ['qwen3.5-0.8b-web']);
   assert.deepEqual(webCandidates(manifest, { features: [] }), []);
-  assert.deepEqual(webCandidates(manifest, { features: ['shader-f16'], failed: ['gemma-4-e2b-web'] }), []);
+  assert.deepEqual(webCandidates(manifest, { features: ['shader-f16'], failed: ['qwen3.5-0.8b-web'] }), []);
 });
 
 test('messages render in Gemma 4\'s chat format (same as LiteRT-LM renders them)', () => {
@@ -83,13 +83,13 @@ test('messages render in Gemma 4\'s chat format (same as LiteRT-LM renders them)
 
 test('a web model file put in the app by hand comes before the download; other files are ignored', () => {
   const f16 = ['shader-f16'];
-  const local = [{ file: 'gemma-4-E2B-it-web.litertlm', url: 'http://127.0.0.1:47123/local-models/gemma-4-E2B-it-web.litertlm' }, { file: GEMMA, url: 'x' }, { file: 'notes.txt', url: 'y' }];
+  const local = [{ file: 'Qwen3.5-0.8B_mixed48_h1024.litertlm', url: 'http://127.0.0.1:47123/local-models/Qwen3.5-0.8B_mixed48_h1024.litertlm' }, { file: GEMMA, url: 'x' }, { file: 'notes.txt', url: 'y' }];
   const list = webCandidates(manifest, { features: f16, local });
-  assert.deepEqual(list.map(c => c.id), ['local:gemma-4-E2B-it-web.litertlm', 'gemma-4-e2b-web']);
+  assert.deepEqual(list.map(c => c.id), ['local:Qwen3.5-0.8B_mixed48_h1024.litertlm', 'qwen3.5-0.8b-web']);
   assert.equal(list[0].local, true); assert.equal(list[0].url, local[0].url); assert.equal(list[0].bytes, manifest.web[0].bytes);
   // A newer web build the list does not know is tried too; a local file that failed falls back to the download.
-  assert.deepEqual(webCandidates(manifest, { features: f16, local: [{ file: 'gemma-5-web.litertlm', url: 'z' }] }).map(c => c.id), ['local:gemma-5-web.litertlm', 'gemma-4-e2b-web']);
-  assert.deepEqual(webCandidates(manifest, { features: f16, local, failed: ['local:gemma-4-E2B-it-web.litertlm'] }).map(c => c.id), ['gemma-4-e2b-web']);
+  assert.deepEqual(webCandidates(manifest, { features: f16, local: [{ file: 'gemma-5-web.litertlm', url: 'z' }] }).map(c => c.id), ['local:gemma-5-web.litertlm', 'qwen3.5-0.8b-web']);
+  assert.deepEqual(webCandidates(manifest, { features: f16, local, failed: ['local:Qwen3.5-0.8B_mixed48_h1024.litertlm'] }).map(c => c.id), ['qwen3.5-0.8b-web']);
   assert.deepEqual(webCandidates(manifest, { features: [], local }), []);
 });
 

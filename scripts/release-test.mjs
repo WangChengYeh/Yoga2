@@ -254,6 +254,9 @@ try {
   const i347 = await page(`const k='yoga2.llm.webFailed', was=localStorage.getItem(k); localStorage.setItem(k,JSON.stringify(['gemma-4-e2b-web@killed','x@0.0.1']));
     try{ const app=document.querySelector('script[src*="app.js"]').src, v=app.split('v=')[1]; const m=await import(new URL('local-ai.js?v='+v,app).href); return m.webFailures(); } finally { if(was==null)localStorage.removeItem(k); else localStorage.setItem(k,was); }`);
   check('issue 347: a killed AI load is remembered across versions', JSON.stringify(i347) === '["gemma-4-e2b-web"]', i347);
+  // Issue 328: the web AI is Qwen3.5 0.8B (487 MB): the 2 GB Gemma 4 got the iPhone page killed.
+  const i328 = await page(`const app=document.querySelector('script[src*="app.js"]').src; const m=await (await fetch(new URL('llm-models.json',app))).json(); return m.web.map(e=>({id:e.id,mb:Math.round(e.bytes/1e6)}));`);
+  check('issue 328: the web AI model is Qwen3.5 0.8B, under 600 MB', i328[0]?.id === 'qwen3.5-0.8b-web' && i328[0].mb < 600, i328);
   // Issue 227: the cheer dance runs with its music and ends on time (the clock, not the frames).
   const i227 = await page(`${H} const n=window.__plays.length; await T.call('dance',{style:'homerun',seconds:6}); await sleep(2000); const mid=Boolean(T.state.cheer); await sleep(7000);
     const tl=T.timeline.map(e=>({e:e.event,t:e.at??e.t}));const s=tl.findIndex(e=>e.e==='dance-start'),d=tl.findIndex(e=>e.e==='dance-end');

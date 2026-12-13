@@ -174,13 +174,15 @@ export async function litertGenerate(engine, messages, { maxTokens, temperature 
   const all = (messages || []).map(m => ({ role: m.role === 'assistant' ? 'assistant' : m.role === 'system' ? 'system' : 'user', content: String(m.content ?? '') }));
   const last = all.pop() || { role: 'user', content: '' };
   const conversation = await engine.createConversation({
-    preface: { messages: all },
+    // Answers come at once, without a thinking section (Qwen3.5 thinks unless told not to; Gemma 4 ignores it).
+    preface: { messages: all, extra_context: { enable_thinking: false } },
     sessionConfig: { maxOutputTokens: maxTokens, samplerParams: temperature > 0 ? { k: 40, p: 0.95, temperature } : { k: 1, temperature: 0 } },
   });
   try {
     const reply = await conversation.sendMessage(last);
     const content = reply?.content;
-    return Array.isArray(content) ? content.filter(part => part?.type === 'text').map(part => part.text).join('') : String(content ?? '');
+    const text = Array.isArray(content) ? content.filter(part => part?.type === 'text').map(part => part.text).join('') : String(content ?? '');
+    return text.replace(/<think>[\s\S]*?(?:<\/think>|$)/g, '').trim();
   } finally {
     try { await (conversation.close ? conversation.close() : conversation.delete?.()); } catch { /* already released */ }
   }
