@@ -131,7 +131,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, l
     if (kind === 'keep' || !kind) return true;
     want = kind === 'street' ? zoomShot(STREET.pos, STREET.target, Math.max(1, cameraZoom())) /* only farther, never closer (0.5x put it on a roof) */ : clearClose();
     want.kind = kind;
-    mark('camera-shot', { kind, now });
+    mark('camera-shot', { kind, now, ...(now ? relative() : {}) });
     glide = now ? null : { from: offsets(), start: performance.now() };
     if (now) put(want);
     return true;
@@ -141,7 +141,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, l
     if (!glide) { if (onShot(offsets(), want)) return; glide = { from: offsets(), start: performance.now() }; }
     const k = Math.min(1, (performance.now() - glide.start) / GLIDE_MS), e = k * k * (3 - 2 * k), mix = (a, b) => a.map((v, i) => v + (b[i] - v) * e);
     put({ pos: mix(glide.from.pos, want.pos), target: mix(glide.from.target, want.target) });
-    if (k >= 1) glide = null;
+    if (k >= 1) { glide = null; mark('camera-shot-done', { kind: want.kind, ...relative() }); }
   }
   // A camera command (「近一點」「左邊」…) is about her: the pivot moves onto her chest first, and from
   // farther than CAMERA.max the camera comes close (issue 305). A touch does none of this (below).
@@ -166,7 +166,18 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, l
   }
   // The person's touch (issue 305, 「人碰螢幕，表示人要控制，就照人操作，程式就不應該調相機，等到有新事件，
   // 才改程式控」): the camera is theirs from here; nothing moves it until the next event (aim()).
-  controls.addEventListener?.('start', () => { if (active && !manual) { manual = true; glide = null; mark('camera-person', { reason: 'touch' }); } });
+  controls.addEventListener?.('start', () => { if (active && !manual) { manual = true; glide = null; mark('camera-person', { reason: 'touch', ...relative() }); } });
+  controls.addEventListener?.('end', () => { if (active && manual) mark('camera-set', relative()); });
+  // Every camera setting is the camera relative to her (issue 305, the person: 「所有的調整都是設定相機跟教練
+  // 相對距離…水平（左右滑）的角度、高度（上下滑）的角度、遠近（雙指和或分）」): the horizontal angle
+  // around her (0 = from the town's front, the street view's side; it stays when she turns), the height
+  // angle above her chest, and the distance. A swipe left/right, a swipe up/down and a pinch change
+  // exactly these; as she walks the camera moves with her and keeps all three.
+  function relative() {
+    const s = coach.state, o = camera.position.clone().sub(new THREE.Vector3(s.x, PIVOT_Y, s.z)), flat = Math.hypot(o.x, o.z);
+    const around = Math.atan2(o.x, o.z), wrap = a => ((a * 180 / Math.PI + 540) % 360) - 180;
+    return { horizontalDeg: Math.round(wrap(around)), heightDeg: Math.round(Math.atan2(o.y, flat) * 180 / Math.PI), distance: +o.length().toFixed(1) };
+  }
 
   // Leaving play mode by hand (button, voice) may be a walk instead (play-levels.js: she walks to
   // the 瑜伽館's door first); the walk's reply, or null to switch at once.
@@ -259,7 +270,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, l
       return { ok: true, text: run([step]), arguments: step.arguments };
     },
     get timeline() { return timeline.map(e => ({ ...e })); },
-    get state() { return { active, waiting: Boolean(held), ...coach.state, cheer: cheer.playing, cameraDistance: camera.position.distanceTo(controls.target), shot: manual ? 'person' : want?.kind || null }; },
+    get state() { return { active, waiting: Boolean(held), ...coach.state, cheer: cheer.playing, cameraDistance: camera.position.distanceTo(controls.target), camera: relative(), shot: manual ? 'person' : want?.kind || null }; },
     // Checks: where the camera is and what it looks at (not in state: state is read every frame).
     cameraView: () => ({ camera: camera.position.toArray().map(v => +v.toFixed(2)), target: controls.target.toArray().map(v => +v.toFixed(2)) }),
   };

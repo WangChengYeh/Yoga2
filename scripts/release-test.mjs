@@ -205,9 +205,10 @@ try {
   const touch = (type, x, y) => send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
   const before = await page(`${H} const v=T.cameraView(); return {target:v.target,distance:+T.state.cameraDistance.toFixed(2)};`);
   await touch('touchStart', 200, 600); for (let k = 1; k <= 6; k++) await touch('touchMove', 200 + k * 12, 600 + k * 3); await touch('touchEnd');
-  const i241 = await page(`${H} await sleep(1500); const v=T.cameraView(); return {me:me(),target:v.target,shot:T.state.shot,distance:+T.state.cameraDistance.toFixed(2)};`);
+  const i241 = await page(`${H} await sleep(1500); const v=T.cameraView(); return {me:me(),target:v.target,shot:T.state.shot,distance:+T.state.cameraDistance.toFixed(2),camera:T.state.camera};`);
   check('issue 241: a drag after she walks pivots the camera on her', Math.hypot(i241.target[0] - i241.me.x, i241.target[2] - i241.me.z) < .3, i241);
   check('issue 305: the touch hands the camera over as it is (same pivot and distance, shot person), the program does not move it', i241.shot === 'person' && Math.hypot(i241.target[0] - before.target[0], i241.target[2] - before.target[2]) < .05 && Math.abs(i241.distance - before.distance) < .05, { before, after: i241 });
+  check('issue 305: the camera is recorded as her horizontal angle, height angle and distance', Number.isFinite(i241.camera?.horizontalDeg) && Number.isFinite(i241.camera?.heightDeg) && i241.camera?.distance > 0, i241.camera);
   await shot('issue-241-drag');
   // Issue 227: the cheer dance runs with its music and ends on time (the clock, not the frames).
   const i227 = await page(`${H} const n=window.__plays.length; await T.call('dance',{style:'homerun',seconds:6}); await sleep(2000); const mid=Boolean(T.state.cheer); await sleep(7000);

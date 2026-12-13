@@ -32,3 +32,18 @@ test('issue 305: a touch hands the camera to the person as it is; nothing moves 
   play.run([checkTool('walk', { direction: 'left', distance_cm: 200 })]); // a new event: the program directs again
   assert.equal(play.state.shot, 'street');
 });
+
+test('issue 305: the camera is her horizontal angle, height angle and distance; a gesture sets them and they stay as she walks', () => {
+  const { play, camera, controls, listeners, run } = town();
+  run(40);
+  const s = play.state; controls.target.set(s.x, 1, s.z);
+  camera.position.set(s.x + 3, 1 + 3, s.z); // the person's swipe/pinch put it to her side, 45° up, 4.2 m
+  listeners.start(); listeners.end();
+  const set = play.timeline.at(-1); assert.equal(set.event, 'camera-set');
+  assert.equal(Math.abs(set.horizontalDeg), 90); assert.equal(set.heightDeg, 45); assert.equal(set.distance, 4.2);
+  // She walks off: the camera keeps all three.
+  const before = play.state.camera, from = play.state;
+  play.run([checkTool('walk', { direction: 'left', distance_cm: 300 })]); controls.target.set(from.x, 1, from.z); listeners.start();
+  run(100); assert.ok(Math.hypot(play.state.x - from.x, play.state.z - from.z) > 1, 'she walked');
+  assert.deepEqual(play.state.camera, before);
+});
