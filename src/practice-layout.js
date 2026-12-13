@@ -1,7 +1,7 @@
-// Fixed framing uses Luna's fully raised hand-to-foot envelope: 1.9466 m.
+// Fixed framing uses Luna's fully raised hand-to-foot envelope: 1.9960 m (her shoulders rise with the arms, issue 426).
 // Aim for 87% viewport height; preserve complete arm spans on narrow screens.
 // The animation phase never changes the zoom.
-export const RAISED_COACH_HEIGHT=1.9465994407528504;
+export const RAISED_COACH_HEIGHT=1.995973845995289;
 export const COACH_HEIGHT_FRACTION=.87;
 export function practiceLayout({aspect,fov=35}) {
   if(!Number.isFinite(aspect)||aspect<=0)throw new Error('Invalid viewport aspect');

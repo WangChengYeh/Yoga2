@@ -40,3 +40,13 @@ test('issue 419: the coach\'s neck is tilted back in the GLB (her head sat ahead
   const b = readFileSync('public/models/luna-v2.glb'), j = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString());
   assert.equal(j.nodes.find(n => n.name === 'Neck').extras?.neckBack, 8);
 });
+
+test('issue 426: arms up lift the shoulders\' outer ends; arms down leave them level', async () => {
+  const THREE = await import('three');
+  const { prepareStandingCoach } = await import('../src/rig.js');
+  const m = await loadCharacter(), pose = prepareStandingCoach(m);
+  const at = n => { let b; m.traverse(o => { if (o.isBone && o.name === n) b = o; }); return b.getWorldPosition(new THREE.Vector3()); };
+  const rise = side => { m.updateMatrixWorld(true); const a = at(`${side}Shoulder`), b = at(`${side}Arm`); return THREE.MathUtils.radToDeg(Math.atan2(b.y - a.y, Math.hypot(b.x - a.x, b.z - a.z))); };
+  pose(0, 'reach'); for (const s of ['Left', 'Right']) assert.ok(Math.abs(rise(s)) < 3, `${s} at rest ${rise(s)}`);
+  pose(8, 'reach'); for (const s of ['Left', 'Right']) assert.ok(rise(s) > 12 && rise(s) < 25, `${s} arms up ${rise(s)}`);
+});

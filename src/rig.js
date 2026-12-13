@@ -79,7 +79,7 @@ export function makeStretchPose(model, {boneMap={}}={}) {
   const arms = ['Left', 'Right'].map((side, i) => {
     const arm = find(`${side}Arm`), forearm = find(`${side}ForeArm`), hand = find(`${side}Hand`);
     if (!arm || !forearm || !hand) throw new Error('Model is missing the required arm bones');
-    return { arm, forearm, hand, sign: i === 0 ? 1 : -1, key: i === 0 ? 'left' : 'right' };
+    return { arm, forearm, hand, collar: find(`${side}Shoulder`), sign: i === 0 ? 1 : -1, key: i === 0 ? 'left' : 'right' };
   });
   // Legs are optional for the older lessons (arms only) but needed for star pose.
   const legs = ['Left', 'Right'].map((side, i) => ({ upLeg: find(`${side}UpLeg`), leg: find(`${side}Leg`), foot: find(`${side}Foot`), toe: find(`${side}ToeBase`), sign: i === 0 ? 1 : -1, key: i === 0 ? 'left' : 'right' })).filter((leg) => leg.upLeg && leg.foot);
@@ -99,7 +99,7 @@ export function makeStretchPose(model, {boneMap={}}={}) {
     bone.updateWorldMatrix(false, true);
   }
   // Turns a bone about a world axis, keeping its children attached.
-  const KNEE_OUT = .22, BACK_HEEL = .4;
+  const KNEE_OUT = .22, BACK_HEEL = .4, SHOULDER_LIFT = THREE.MathUtils.degToRad(20);
   function turn(bone, axis, angle) {
     if (!bone || !angle) return;
     bone.getWorldQuaternion(worldQ);
@@ -239,9 +239,13 @@ export function makeStretchPose(model, {boneMap={}}={}) {
     }
     // twist: the spine turns about the vertical, the pelvis stays (+ = to her left).
     if (twist) for (const bone of spine) turn(bone, up, twist / spine.length);
-    for (const { arm, forearm, hand, sign, key } of arms) {
+    for (const { arm, forearm, hand, sign, key, collar } of arms) {
       const side = motion[key] || { arm: motion.armAngle, forearm: motion.armAngle };
       const reach = side.depth ?? depth;
+      // Arms above the shoulder lift the shoulder's outer end (issue 426, the person: 「肩膀的形狀不對，
+      // 應該外側向上」): the collarbone turns up with the arm, from none at shoulder height to
+      // SHOULDER_LIFT with the arm straight up, as a body does. The arm is aimed after it, so it points the same.
+      turn(collar, bend, sign * SHOULDER_LIFT * Math.max(0, Math.min(1, (side.arm - Math.PI / 2) / (Math.PI / 2))));
       target.set(sign * Math.sin(side.arm), -Math.cos(side.arm), reach).normalize().applyAxisAngle(bendAxis, lean).applyAxisAngle(upAxis, twist);
       aim(arm, forearm, own(target));
       target.set(sign * Math.sin(side.forearm), -Math.cos(side.forearm), side.forearmDepth ?? reach).normalize().applyAxisAngle(bendAxis, lean).applyAxisAngle(upAxis, twist);

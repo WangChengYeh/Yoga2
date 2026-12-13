@@ -223,9 +223,15 @@ heat_weights(['Hips','LeftUpLeg','RightUpLeg','Spine'],joint('LeftUpLeg').z,.22,
 # weights move the top's side edge and the skin under it apart, so the edge
 # stands out like a fin. Bone-heat weights in the band from the chest to the
 # shoulders keep cloth and skin that lie together moving together.
-heat_weights(['Spine2','Spine1','LeftShoulder','LeftArm','RightShoulder','RightArm'],joint('LeftArm').z,.24,.05)
+# Up to the base of the neck (issue 426, 「肩膀的形狀不對，應該外側向上」): with the arms up the collarbone lifts
+# the shoulder's outer end; the band stopped 5 cm above the shoulder joint, so the top of the shoulder kept
+# the source's chest weights and tore (6–7 cm) instead of rising with it.
+heat_weights(['Spine2','Spine1','Neck','LeftShoulder','LeftArm','RightShoulder','RightArm'],joint('LeftArm').z,.24,.16)
 for side in ['Left','Right']:
  smooth_region(['Spine2','Spine1',f'{side}Shoulder',f'{side}Arm'],joint(f'{side}Arm'),.11)
+ # The flank under the armpit (issue 426): with the shoulder lifting, the step from the lower back's weights
+ # to the arm's drew one row of edges out 6–7 cm; spread it over the side, down to the waist.
+ smooth_region(['Spine','Spine1','Spine2',f'{side}Shoulder',f'{side}Arm'],joint(f'{side}Arm')-Vector((0,0,.08)),.18,rounds=12)
 select(low)
 bpy.ops.object.vertex_group_limit_total(group_select_mode='ALL',limit=4)
 bpy.ops.object.vertex_group_normalize_all(group_select_mode='ALL',lock_active=False)
