@@ -981,6 +981,24 @@ def under_bust(Q):      # the lower and outer edge of the bust down to the ribs
     return step(Q[:, 1], 1.035, 1.06) * step(-Q[:, 1], -1.15, -1.12) * step(Q[:, 2], .0, .03) * step(-np.abs(Q[:, 0]), -.2, -.17)
 
 
+def crotch(g, lift=.045, half=.04):
+    """the crotch higher, so the trunk from waist to crotch is not long and the legs not short (the person,
+    2026-12-14: 「她腰到胯下怎麼那麼長？」): it sat at 0.708 m, 42.9 % of her height, where about 46 % is usual;
+    waist to crotch was 31 cm. Near the middle (within `half` m either side) the surface between the legs is
+    raised by up to `lift`, most at the crotch's own height, easing to nothing 9 cm below it and 10 cm above it:
+    the legs part higher up. The bones stay; the shorts ride with the skin."""
+    p = prim(g, 'Body'); P = g.acc(p['attributes']['POSITION']).astype(float); N = g.acc(p['attributes']['NORMAL']).astype(float)
+    I = g.acc(p['indices']).astype(int).reshape(-1, 3); y0 = P[np.abs(P[:, 0]) < .012, 1].min()
+    w = step(-np.abs(P[:, 0]), -half, -.008) * step(P[:, 1], y0 - .09, y0 - .005) * step(-P[:, 1], -(y0 + lift + .10), -(y0 + lift + .005))
+    X = P.copy(); X[:, 1] += lift * w
+    key = np.round(P / 1e-5).astype(np.int64); _, wid, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); inv = inv.ravel()
+    Xw = X[wid]; T = inv[I]; fn = np.cross(Xw[T[:, 1]] - Xw[T[:, 0]], Xw[T[:, 2]] - Xw[T[:, 0]]); NN = np.zeros_like(Xw)
+    for k in range(3): np.add.at(NN, T[:, k], fn)
+    NN /= np.maximum(np.linalg.norm(NN, axis=1, keepdims=True), 1e-12); hit = w > 1e-4; N2 = N.copy(); N2[hit] = NN[inv][hit]
+    g.set_acc(p['attributes']['POSITION'], X); g.set_acc(p['attributes']['NORMAL'], N2.astype(np.float32))
+    return float(y0), float(X[np.abs(X[:, 0]) < .012, 1].min())
+
+
 def thin_back(g, mm=25.0, mid=-.03, out=(.13, .21)):
     """the upper back less thick from the side (the person, 2026-12-14, on a side view: 「背部太厚」): it stood 5.8 cm
     behind the small of the back. Behind the shoulders' line (z = mid) the body is drawn forward in proportion to
@@ -1069,6 +1087,7 @@ if __name__ == '__main__':
     ap.add_argument('--belly', type=float, help='2026-12-14 「腹部那邊要瘦一點」: the waist slider set to this (locked 1.0) and the tummy flattened as much')
     ap.add_argument('--top-colour', help="the top's colour, #rrggbb"); ap.add_argument('--top-was', help="the top's colour in the file being changed, if not the lock's")
     ap.add_argument('--hem', type=float, help="the top's hem level and this many metres lower")
+    ap.add_argument('--crotch', type=float, help='the crotch raised by this many metres')
     ap.add_argument('--back-out', type=float, default=.13, help='how far out from the middle (m) the back is drawn forward in full')
     ap.add_argument('--back', type=float, help='the upper back drawn forward by up to this many mm')
     ap.add_argument('--arm-trim', type=float, default=.88, help="the round arm's radius as a share of the mean of its half thickness and half depth"); ap.add_argument('--forearm', type=float, default=.9, help='the forearm slimmed to this share')
@@ -1097,6 +1116,8 @@ if __name__ == '__main__':
             'stomach/stomach-pregnant-decr': round(1 - a.belly, 3)}, reach=.12)))
     if a.young:
         print('young body: largest move %.1f mm' % (1000 * reshape(g, json.load(open(a.lock)), a.height, work, 'young', targets=young_targets(json.load(open(a.lock)), a.young), limbs=True)[0]))
+    if a.crotch:      # before the clothes are painted, so the shorts' hem stays level
+        print('crotch raised: from %.3f m to %.3f m' % crotch(g, a.crotch))
     if a.eyes:
         c, pic = eyes(g, a.eyes); Image.fromarray(pic).save(os.path.join(work, 'face_from_texels.png'))
         print('eyes x%.2f at' % a.eyes, [np.round(x[0], 3).tolist() for x in c], 'eye widths mm', [round(1000 * x[1], 1) for x in c])
