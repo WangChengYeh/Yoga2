@@ -1,5 +1,8 @@
-// Every app (iPhone, Android, Mac, Windows) starts at 4K, the plain web page at 2K.
-export const DEFAULT_CONTEXT_WINDOW=globalThis.window?.__yoga2App?4096:2048;
+// Every app (iPhone, Android, Mac, Windows) starts at 4K, the plain web page at 2K, and the iPhone web page at 1K:
+// there the AI and the 3D share about 1.5 GB and the 3D kept losing its memory (issue 372).
+const iosWeb=w=>!w?.__yoga2App&&(/iPhone|iPad|iPod/.test(w?.navigator?.userAgent||'')||(/Macintosh/.test(w?.navigator?.userAgent||'')&&w?.navigator?.maxTouchPoints>1));
+export const defaultContextWindow=(w=globalThis.window)=>w?.__yoga2App?4096:iosWeb(w)?1024:2048;
+export const DEFAULT_CONTEXT_WINDOW=defaultContextWindow();
 export const CONTEXT_WINDOWS=[1024,2048,4096,16384];
 export const normalizeContextWindow=value=>CONTEXT_WINDOWS.includes(Number(value))?Number(value):DEFAULT_CONTEXT_WINDOW;
 const KEY='yoga2.ai.context-window.v2';
