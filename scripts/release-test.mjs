@@ -55,7 +55,9 @@ const server = attach ? null : createServer(async (q, r) => {
 server?.listen(port, '127.0.0.1');
 
 const checks = [], fail = [], requests = [], badResponses = [], exceptions = [];
-const check = (name, ok, detail) => { checks.push({ name, ok: Boolean(ok), ...(detail !== undefined ? { detail } : {}) }); if (!ok) fail.push(name); console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${detail !== undefined ? ` — ${typeof detail === 'string' ? detail : JSON.stringify(detail)}` : ''}`); };
+// Each check carries when it was decided (the event chart of a run: scripts/test-timeline.py, issue 338).
+const startedAt = new Date().toISOString();
+const check = (name, ok, detail) => { checks.push({ name, ok: Boolean(ok), at: new Date().toISOString(), ...(detail !== undefined ? { detail } : {}) }); if (!ok) fail.push(name); console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${detail !== undefined ? ` — ${typeof detail === 'string' ? detail : JSON.stringify(detail)}` : ''}`); };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const profile = await mkdtemp(join(tmpdir(), 'yoga2-release-test-'));
 const browser = attach ? null : spawn(chrome, ['--headless=new', `--user-data-dir=${profile}`, `--remote-debugging-port=${debugPort}`, '--no-first-run', '--no-sandbox', '--disable-dev-shm-usage',
@@ -349,7 +351,7 @@ try {
   browser?.kill(); server?.close();
   await rm(profile, { recursive: true, force: true, maxRetries: 3, retryDelay: 200 }).catch(() => {});
 }
-const result = { device, version, ok: fail.length === 0, failed: fail, checks };
+const result = { device, version, startedAt, endedAt: new Date().toISOString(), ok: fail.length === 0, failed: fail, checks };
 await mkdir(out, { recursive: true }); await writeFile(join(out, 'result.json'), JSON.stringify(result, null, 2) + '\n');
 console.log(`\nrelease test (${device}, v${version}): ${result.ok ? 'passed' : `FAILED ${fail.length}`} — ${checks.length} checks; pictures in ${out}`);
 process.exit(result.ok ? 0 : 1);

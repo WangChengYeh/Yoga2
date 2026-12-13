@@ -70,10 +70,32 @@ async function run(kind, script, args = []) {
   const logcat = adb(['logcat', '-d', '-v', 'threadtime']).stdout || ''; writeFileSync(join(dir, 'logcat.txt'), logcat);
   writeFileSync(join(dir, 'samples.json'), JSON.stringify(samples));
   const bundle = kind === 'web' ? await pageBundle(adb) : null;
-  if (bundle) writeFileSync(join(dir, 'bundle.json'), JSON.stringify(bundle));
+  if (bundle) { writeFileSync(join(dir, 'bundle.json'), JSON.stringify(bundle)); writeFileSync(join(dir, 'diagnostics.json'), JSON.stringify(bundle)); } // diagnostics.json: scripts/event-chart.py reads it too
   const analysis = analyze({ result, logcat, samples, bundle, pkg });
+  // The event chart and the timing check (issue 338: 「Event 圖要做出來，check 時間是不是符合預期」).
+  if (result) {
+    const chart = spawnSync('python3', [join(WORK, 'scripts/test-timeline.py'), dir], { encoding: 'utf8' });
+    const timing = existsSync(join(dir, 'timing.json')) ? JSON.parse(readFileSync(join(dir, 'timing.json'), 'utf8')) : null;
+    if (timing) {
+      analysis.timing = { totalS: timing.totalS, runBudgetS: timing.runBudgetS, over: timing.over };
+      if (timing.runOver) analysis.targets.unshift(`整輪太久：${Math.round(timing.totalS / 60)} 分（預期 ${Math.round(timing.runBudgetS / 60)} 分內）`);
+      for (const o of timing.over) analysis.targets.push(`超過預期時間：${o.name}（${o.secs} s，預期 ${o.budget} s：${o.why}）`);
+    } else analysis.chartError = (chart.stderr || '').slice(-300);
+    analysis.chart = existsSync(join(dir, 'timeline.png')) ? publish(join(dir, 'timeline.png'), `${kind}/${dir.split('/').pop()}/timeline.png`) : null;
+  }
   writeFileSync(join(dir, 'analysis.json'), JSON.stringify(analysis, null, 2));
   return { code: r.code, dir, result, analysis, tail: r.out.split('\n').slice(-10).join('\n') };
+}
+// A picture on the test-reports branch, so the issue can show it (raw URL); null when it cannot.
+function publish(file, path) {
+  try {
+    try { sh('gh', ['api', `repos/${REPO}/git/ref/heads/test-reports`]); }
+    catch { const main = sh('gh', ['api', `repos/${REPO}/git/ref/heads/main`, '-q', '.object.sha']); sh('gh', ['api', '-X', 'POST', `repos/${REPO}/git/refs`, '-f', 'ref=refs/heads/test-reports', '-f', `sha=${main}`]); }
+    const content = readFileSync(file).toString('base64');
+    const tmp = join(STATE_DIR, 'upload.json'); writeFileSync(tmp, JSON.stringify({ message: `Android test chart ${path}`, content, branch: 'test-reports' }));
+    sh('gh', ['api', '-X', 'PUT', `repos/${REPO}/contents/android-tests/${path}`, '--input', tmp]);
+    return `https://raw.githubusercontent.com/${REPO}/test-reports/android-tests/${path}`;
+  } catch (error) { log(`chart upload failed: ${String(error.stderr || error.message).slice(0, 200)}`); return null; }
 }
 // The page's debug bundle (window.__yoga2Capture, the same as 回報問題), through Chromium's inspector.
 async function pageBundle(adb) {
@@ -121,6 +143,8 @@ function report(kind, version, sha, r) {
     ...(failed.length ? ['### 失敗', ...failed.map(c => `- ${c.name}${c.detail !== undefined ? ` — \`${JSON.stringify(c.detail).slice(0, 300)}\`` : ''}`)] : []),
     ...(broken ? ['### 沒跑完', '```text', r.tail.slice(-1500), '```'] : []),
     '', `通過 ${r.result?.checks?.filter(c => c.ok).length ?? 0} 項。`,
+    ...(r.analysis?.chart ? ['', '### 事件圖（每一步花的時間，灰框是預期；橘色超過預期、紅色失敗）', `<img src="${r.analysis.chart}" width="420">`] : []),
+    ...(r.analysis?.timing ? ['', `整輪 ${Math.round(r.analysis.timing.totalS / 60)} 分（預期 ${Math.round(r.analysis.timing.runBudgetS / 60)} 分內）；超過預期時間的步驟 ${r.analysis.timing.over.length} 個。`] : []),
     ...(r.analysis ? ['', '### 分析（logcat、記憶體、溫度、除錯包）', `- 記憶體峰值 ${r.analysis.peakMB} MB；最高溫度 ${r.analysis.maxTemp}°C；系統清記憶體 ${r.analysis.lmkKills} 次`,
       ...(r.analysis.targets.length ? ['', '改進目標：', ...r.analysis.targets.map(t => `- ${t}`)] : [])] : []),
     `\n紀錄存在 Mac 的 ${r.dir || ''}（logcat、每 30 秒記憶體與溫度、除錯包、測試 log）。`,
