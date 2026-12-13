@@ -12,7 +12,11 @@ import { createPracticeMat } from './practice-stage.js?v=0.17.15';
 
 // Orbit limits: the person can look around the coach but not from below the floor
 // or straight down from above.
-export const ORBIT = Object.freeze({ fov: 35, near: 0.1, far: 40, damping: 0.09, minPolar: Math.PI * .24, maxPolar: Math.PI * .58 });
+// fov: a long lens, so she looks as in her straight-on picture (docs/LUNA_FRONT_RENDER.md, issue 457:
+// 「Yoga vs 原始圖」). The framing aims at her middle; at 35° the camera stood about 3 m away there and
+// saw her face 13° from below: chin up, eyes up. At 12° it stands about 9 m back and sees it under 5°
+// from below. The town keeps PLAY_FOV (camera-director.js).
+export const ORBIT = Object.freeze({ fov: 12, near: 0.1, far: 40, damping: 0.09, minPolar: Math.PI * .24, maxPolar: Math.PI * .58 });
 
 export function createPracticeScene({ lowPower = false, onUserOrbit = () => {} } = {}) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' });

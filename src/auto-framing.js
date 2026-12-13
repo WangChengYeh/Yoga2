@@ -59,7 +59,7 @@ export function observeStageInsets({document,viewport,Observer=globalThis.Resize
 export function createAutoFraming({camera,controls,getPoints,getSize,getInsets=()=>({left:0,right:0,top:0,bottom:0}),fill=.92,getZoom=()=>1}){
  let initialized=false,last=null,frames=0,lastDistance=null,lastRequired=null,lastCount=0 ;
  const box=new THREE.Box3(),back=new THREE.Vector3(),right=new THREE.Vector3(),up=new THREE.Vector3(),offset=new THREE.Vector3();
- const relative=()=>{const o=camera.position.clone().sub(controls.target),flat=Math.hypot(o.x,o.z),deg=r=>Math.round(r*180/Math.PI);return {horizontalDeg:deg(Math.atan2(o.x,o.z)),heightDeg:deg(Math.atan2(o.y,flat)),distance:+o.length().toFixed(2)};};
+ const relative=()=>{const o=camera.position.clone().sub(controls.target),flat=Math.hypot(o.x,o.z),deg=r=>Math.round(r*180/Math.PI);return {horizontalDeg:deg(Math.atan2(o.x,o.z)),heightDeg:deg(Math.atan2(o.y,flat)),distance:+o.length().toFixed(2),fov:camera.fov,y:+camera.position.y.toFixed(2),flat:+flat.toFixed(2)};}; // fov, y, flat: how far below her face the lens is (issue 457)
  // The program fits her (distance); the person's pinch multiplies it and their swipes set the angles,
  // which it keeps (issue 305: 「把程式的調整加上人的調整」).
  return {reset(){initialized=false;last=null;},update(now){

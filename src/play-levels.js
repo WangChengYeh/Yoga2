@@ -783,6 +783,9 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
     // Returns true for the person's own switch, false when a level switched it (app.js: the hall's
     // lesson starts by itself only after the person's).
     playModeChanged(on) {
+      // Back in the yoga room its angle limits come back at once: the map's (at least 11° above the
+      // ground) left her front view 11° from above after a walk in the town (issue 457).
+      if (!on && levelPolar !== null) polarLimits(false);
       if (driving) return false;
       // The person left play mode in a level, or turned it on during the lesson: the level ends.
       if (state.phase !== 'map' && (!on || state.phase === 'lesson')) {
