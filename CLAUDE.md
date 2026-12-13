@@ -19,6 +19,18 @@ Yoga2 是一位 3D 瑜伽教練（Luna）：網頁版放在 GitHub Pages，另�
 
 這個目標沒有做完的一天：issue 隨時會進來，處理完手上的，就繼續等下一個。
 
+### Goal 指令（人 2026-12-13：「根據 Claude.md 寫出goal cmd 放回Claude.md」）
+
+Claude Code 的 `/goal` 會讓 Claude 一輪接一輪做下去，直到條件達成（[官方說明](https://code.claude.com/docs/en/goal)）。照上面的目標和下面「人從哪裡交代事情」的順序，在輸入框打：
+
+```text
+/goal 照 CLAUDE.md 處理完人交代的事：Claude 對話裡的指令都做完；gh issue list --repo WangChengYeh/Yoga2 --state open 列出的人自己的 issue 和「[Android 測試]」issue，每一個都已回覆「收到、要做什麼」，能修的已補 test case、PR 合併、--web 發版、在 issue 回覆修了什麼和哪一版並關閉，修不了的已在 issue 寫明卡在哪、要人做什麼；最後一次 npm run check 通過；或做滿 30 輪就停
+```
+
+- 判斷有沒有達成的是另一個小模型，它只看對話裡出現的東西，不會自己跑指令。所以每一輪結束前，要把 `gh issue list` 和 `npm run check` 的輸出貼在對話裡，當作證據。
+- 要不用人按「允許」，搭配自動模式（auto）。`/goal` 看進度，`/goal clear` 取消。
+- 條件達成、目標清掉後，照「每 10 分鐘查一次 GitHub」繼續等；有新的事再打一次 `/goal`。
+
 ## 人從哪裡交代事情
 
 人會從兩個地方交代事情：直接對 Claude 下的指令（Claude 對話），以及 GitHub issue。
@@ -62,6 +74,7 @@ Yoga2 是一位 3D 瑜伽教練（Luna）：網頁版放在 GitHub Pages，另�
 - 網頁版發布要快（人：「web release 就是要快，不要放」）：`--web` 不跑 full test（0.X.0 也不跑），只跑單元測試（約 10 秒）。Full test 在 App 的 0.X.0 版發布前跑（`release.sh --bump`）。
 - 畫面看得到的改動，要在瀏覽器實際打開看過，截圖為證。
 - 每個測試跑什麼見 [docs/TESTING.md](docs/TESTING.md)。
+- Android 測試機（人 2026-12-13，issue 338）：OPPO 手機常駐測試，不用人碰手機（USB 或 Wi-Fi）。Mac 背景跑 `scripts/android-tester.mjs`：最新的 main 先測網頁版（手機的 Chromium，`scripts/android-web-test.sh`），再測 App 版，都測過就等。每一輪抓回 logcat、每 30 秒記憶體和溫度、除錯包，畫事件圖（`scripts/test-timeline.py`，每一步和 `scripts/test-budgets.json` 的預期時間比），有失敗或改進目標就開「[Android 測試]」issue。這些 issue 是測試結果，照人自己的 issue 處理順序修，但不算人的指令。
 - 文件只寫現在的做法。不用了的內容移到 `docs/archive/`，或直接刪掉；行為改了，同一個 PR 就要改文件。
 - 圖像錯（缺圖、換錯圖）是程式 bug。為了手機縮小貼圖或模型可以。
 
@@ -108,9 +121,9 @@ Yoga2 是一位 3D 瑜伽教練（Luna）：網頁版放在 GitHub Pages，另�
 
 ## AI
 
-- 只用 Gemma 4 E2B；跑不動就不用 AI，固定的語音指令照樣可以用。不用 Qwen。
+- App 用 Gemma 4 E2B；網頁版用 Qwen3.5 0.8B（約 487 MB，不思考模式；2 GB 的 Gemma 4 會讓 iPhone 網頁被關掉，issue 328、人：「qwen 3.5 就可以？維護兩套ai flow 太累」）。兩邊都走 LiteRT-LM，只差模型檔。跑不動就不用 AI，固定的語音指令照樣可以用。
 - 網頁：在 WebGPU 上用 LiteRT-LM.js，而且要支援 shader-f16。
 - App：用原生的 LiteRT-LM，依序試 NPU、再試 CPU。
-- 裝置內建的 AI（Apple Intelligence、Gemini Nano）直接用，不問人。要額外下載的（Gemma 4 約 2 GB）才問。
+- 裝置內建的 AI（Apple Intelligence、Gemini Nano）直接用，不問人。要額外下載的（App 的 Gemma 4 約 2 GB、網頁的 Qwen3.5 約 0.5 GB）才問。
 - App 裡不放模型。人放進 App 的 `models` 資料夾的模型檔優先使用。
 - 換模型前先跑語音測試句比較，結果寫在 [docs/voice-ai-results.md](docs/voice-ai-results.md)。
