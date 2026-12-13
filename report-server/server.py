@@ -128,6 +128,13 @@ def summary(diagnostics):
     return '\n'.join(lines)[:50000]
 
 
+def issue_title(report_id, version, note=''):
+    """The person's one line is the title (issue 297: 「只有打包沒有主題」); version and ID follow."""
+    line = re.sub(r'[\x00-\x1f\x7f]+', ' ', note or '').strip()
+    line = ' '.join(line.split())[:60]
+    return f'[回報] {line} · v{version} {report_id[:8]}' if line else f'[回報] v{version} {report_id[:8]}'
+
+
 def issue_body(report_id, diagnostics, commit, note, names=('diagnostics.json',)):
     raw = f'https://github.com/{REPO}/blob/{commit}'
     view = (diagnostics.get('viewport') or {}).get('window') or {}
@@ -182,7 +189,7 @@ class Reports:
             diagnostics = json.loads(files['diagnostics.json'])
             commit = self.github.store(report_id, {**files, 'report.zip': data})
             version = re.sub(r'[^0-9.]', '', str(diagnostics.get('version')))[:12]
-            issue = self.github.create_issue(f'[回報] v{version} {report_id[:8]}', issue_body(report_id, diagnostics, commit, note, tuple(files)))
+            issue = self.github.create_issue(issue_title(report_id, version, note), issue_body(report_id, diagnostics, commit, note, tuple(files)))
             url = issue.get('html_url', '')
             if not re.match(rf'^https://github\.com/{REPO}/issues/\d+$', url):
                 raise ReportError(502, 'issue not confirmed')

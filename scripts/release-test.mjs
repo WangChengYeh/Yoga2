@@ -169,9 +169,12 @@ try {
   check('issue 241: zoom the coach in the hall, double tap puts it back', zoomed != null && zoomed !== 1 && reset === 1, { zoomed, reset });
   // Issues 250 / 251: 回報問題's notice shows under the pressed button (here with the report service unreachable, so nothing is posted).
   const i250 = await page(`${H} const real=window.fetch; window.fetch=(u,o)=>/report-url|trycloudflare|\\/report/.test(String(u))?Promise.reject(new TypeError('offline (test)')):real(u,o);
-    try{ const b=document.getElementById('report-problem'); b.click(); const n=document.querySelector('.report-notice'); await until(()=>n.classList.contains('in-place')&&/沒有開|失敗|不能/.test(document.getElementById('report-status').textContent),20000);
-      return {inPlace:n.classList.contains('in-place'),afterButton:n.previousElementSibling===b,shown:shown('.report-notice'),status:document.getElementById('report-status').textContent.slice(0,40)}; }
+    try{ const b=document.getElementById('report-problem'), note=document.getElementById('report-note');
+      note.value=''; b.click(); await sleep(300); const asked=/打一行說明/.test(document.getElementById('report-status').textContent);
+      note.value='full test 回報（不會送出）'; b.click(); const n=document.querySelector('.report-notice'); await until(()=>n.classList.contains('in-place')&&/沒有開|失敗|不能/.test(document.getElementById('report-status').textContent),20000);
+      return {asked,inPlace:n.classList.contains('in-place'),afterButton:n.previousElementSibling===b,shown:shown('.report-notice'),status:document.getElementById('report-status').textContent.slice(0,40)}; }
     finally{ window.fetch=real; document.getElementById('report-dismiss')?.click(); }`);
+  check('issue 297: 回報問題 asks for a one-line description first', i250.asked, i250);
   check('issue 250: 回報問題 says what happened right under the button', i250.inPlace && i250.afterButton && i250.shown, i250);
 
   // 2. Out of the hall: she comes out of its door onto the map.

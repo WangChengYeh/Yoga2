@@ -50,7 +50,7 @@ export async function publishedEndpoint(win,file=REPORT_URL_FILE){
 export function setupReportPanel({capture,endpoint,addressFile=REPORT_URL_FILE,win=window,doc=document,onEvent=()=>{}}) {
   const download=doc.getElementById('report-download'),logs=doc.getElementById('report-logs'),link=doc.getElementById('report-local-link');
   let localFile=null,localURL=null,capturing=null,capturingId=null,localBusy=false,disposed=false;
-  const button=doc.getElementById('report-problem'),status=doc.getElementById('report-status'),notice=status.closest('.report-notice'),dismiss=doc.getElementById('report-dismiss');
+  const button=doc.getElementById('report-problem'),noteBox=doc.getElementById('report-note'),status=doc.getElementById('report-status'),notice=status.closest('.report-notice'),dismiss=doc.getElementById('report-dismiss');
   dismiss?.addEventListener('click',()=>{if(notice)notice.dataset.active='false';dismiss.hidden=true;});
   // No window to close (issue 250, the person: 「畫面要乾淨，不要隨時跑出一個視窗要人點，盡可能使用原有的介面，
   // 要給link 就在原位置給」): the message and its link go right under the button that was pressed,
@@ -114,6 +114,7 @@ export function setupReportPanel({capture,endpoint,addressFile=REPORT_URL_FILE,w
     finally{localBusy=false;download.disabled=logs.disabled=false;if(shot)shot.disabled=false;}
   }
   shot?.addEventListener('click',saveShot);
+  noteBox?.addEventListener('keydown',event=>{if(event.key==='Enter'&&!event.isComposing){event.preventDefault?.();button.click();}});
   download.addEventListener('click',()=>saveLocal(true));logs.addEventListener('click',()=>saveLocal(false));
   // 回報問題 (issues 250, 251): only the diagnostics (no camera or screen picture) go straight to the
   // report server (report-server/server.py), which files the GitHub issue. A screen picture, when
@@ -122,6 +123,9 @@ export function setupReportPanel({capture,endpoint,addressFile=REPORT_URL_FILE,w
     if(busy||disposed)return;
     at=button;
     if(Date.now()<retryAt){message(`回報服務要求稍候，請在 ${Math.ceil((retryAt-Date.now())/1000)} 秒後重試。`);return;}
+    // One line from the person first (issue 297, 「只有打包沒有主題」): it becomes the issue's title.
+    const note=String(noteBox?.value||'').replace(/\s+/g,' ').trim().slice(0,80);
+    if(noteBox&&!note){message('請先在上面打一行說明（發生什麼事），再按回報問題。');noteBox.focus?.();return;}
     let target=endpoint;
     if(!target&&addressFile){message('正在找回報服務…');target=await publishedEndpoint(win,addressFile);}
     if(!target){message('回報服務現在沒有開。請按「精簡日誌（不含圖片）」下載，再自己附到 GitHub issue。');return;}
@@ -131,13 +135,13 @@ export function setupReportPanel({capture,endpoint,addressFile=REPORT_URL_FILE,w
       report ||= await capture(crypto.randomUUID(),{images:false});if(disposed){finish();return;}
       const zip=report.files.find(file=>file.name==='report.zip')?.blob;if(!zip)throw new Error('回報缺少 ZIP');
       message('正在傳送回報…');onEvent('report-send',{phase:'start'});
-      const response=await win.fetch(`${target.replace(/\/$/,'')}/api/report`,{method:'POST',headers:{'Content-Type':'application/zip','X-Report-Id':report.id},body:zip});
+      const response=await win.fetch(`${target.replace(/\/$/,'')}/api/report`,{method:'POST',headers:{'Content-Type':'application/zip','X-Report-Id':report.id,...(note?{'X-Report-Note':encodeURIComponent(note)}:{})},body:zip});
       const result=await response.json().catch(()=>({}));
       if(response.status===429)retryAt=Date.now()+600000;
       if(!response.ok)throw new Error(result.error||`HTTP ${response.status}`);
       if(!/^https:\/\/github\.com\/WangChengYeh\/Yoga2\/issues\/\d+$/.test(result.url||''))throw new Error('回報服務沒有回傳 issue 連結');
       showNotice();status.textContent='回報成功 ';const a=doc.createElement('a');a.href=result.url;a.textContent='開啟 GitHub Issue';a.target='_blank';a.rel='noopener';status.append(a);
-      onEvent('report-send',{phase:'done'});report=null;finish();
+      onEvent('report-send',{phase:'done'});report=null;if(noteBox)noteBox.value='';finish();
     }catch(error){onEvent('report-send-error',{code:'send-failed'});message(`回報尚未完成：${String(error?.message||error).slice(0,200)}。可按重試回報，或下載精簡日誌自己附到 issue。`);finish();}
   });
   return {dispose(){disposed=true;if(localURL)win.URL.revokeObjectURL(localURL);localURL=null;link.hidden=true;link.removeAttribute?.('href');}};
