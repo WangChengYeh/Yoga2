@@ -1,7 +1,7 @@
-import { coursePoseTarget, jointAngle2D } from './pose-evaluation.js?v=0.17.14';
-import { REQUIRED_POINTS } from './pose-rules.js?v=0.17.14';
-import { bodyMetrics, bodyChecks } from './pose-body.js?v=0.17.14';
-import { usableJoint } from './skeleton.js?v=0.17.14';
+import { coursePoseTarget, jointAngle2D } from './pose-evaluation.js?v=0.17.15';
+import { REQUIRED_POINTS } from './pose-rules.js?v=0.17.15';
+import { bodyMetrics, bodyChecks } from './pose-body.js?v=0.17.15';
+import { usableJoint } from './skeleton.js?v=0.17.15';
 
 // Two 0–9 numbers for the learner and the AI:
 //   inFrame: how far down the body the camera sees. Head and both shoulders (half body,
