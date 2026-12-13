@@ -36,7 +36,7 @@ export function setupVoicePanel({ soundWanted=()=>true, getState, dispatch, getP
     aiStatus.textContent=message;$('local-ai-retry').hidden=!['off','error'].includes(phase);
     const needsOK=phase==='error'&&ai.diagnostics?.failure?.code==='MODEL_NEEDS_OK';
     $('local-ai-file-pick').hidden=Boolean(ai.native)||!['off','error'].includes(phase);
-    $('local-ai-retry').textContent=needsOK?'允許下載 AI 模型（2.0 GB）':'重試 AI 教練';$('local-ai-retry').dataset.allow=needsOK?'1':'';
+    $('local-ai-retry').textContent=needsOK?`允許下載 AI 模型（${window.__yoga2App?'約 2 GB':'約 0.5 GB'}）`:'重試 AI 教練';$('local-ai-retry').dataset.allow=needsOK?'1':'';
     $('local-ai-details').hidden=phase!=='error';
     $('local-ai-redownload').hidden=phase!=='error'||!['model','repair'].includes(ai.diagnostics?.failure?.stage);
     if(phase==='error')$('local-ai-diagnostic').textContent=JSON.stringify(ai.diagnostics,null,2);
