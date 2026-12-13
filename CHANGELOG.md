@@ -2,6 +2,10 @@
 
 
 
+## v0.17.14（2026-12-13）
+
+- 人選的 Luna 正面照和產生它的程式放進 repo：scripts/render-luna-front.py（Blender Workbench Studio）、docs/images/luna-front-studio.jpg；`npm run test:luna-front` 用同一個鏡頭比 App 和這張（平均色差 11.9，15 以上失敗）；說明 docs/LUNA_FRONT_RENDER.md。App 畫面和 v0.17.13 一樣。
+
 ## v0.17.13（2026-12-13）
 
 - 教練照 Blender Workbench「Studio」那張算圖（人：「我們要 match 這張」）：跟著鏡頭的三盞光、整身一樣的光澤、不用法線貼圖、AgX 色調，只用在教練身上，瑜伽館、地圖和各場地的光不變。同一個鏡頭比對，平均每個顏色差 11.8（原本 51）。雙人表演的隊友也一樣。
