@@ -1,56 +1,57 @@
-// Luna's look, matched to the person's render (2026-12-13: 「做出像這樣的圖」「差很多」): her one texture
-// holds skin, hair and clothes, so each texel is sorted by the same colour rule the show twins use
-// (show-kit/twin.js LIMITS): warm texels are skin, the rest on the body is cloth.
-//  - skin: evened toward one tone (the bake left pink blotches), a soft sheen (roughness .42);
-//  - the dark shorts: lifted from near-black and glossy (roughness .28), as in the render;
-//  - the light top: satin (roughness .5).
-import { LIMITS } from './show-kit/twin.js';
-
-export const LOOK = { skin: [0.68, 0.545, 0.475], even: .55, skinRoughness: .42, topRoughness: .5, shortsRoughness: .28, shortsLift: 2.3, over: .85 };
+// Luna's look: the same as Blender's Workbench "Studio" render of her GLB, which the person chose
+// (2026-12-13: 「這張比較好看」「我們要 match 這張」). Workbench shows the texture's colours under a few
+// lights fixed to the view, one even shine (no normal map, no roughness map) and AgX colour. The coach
+// is shaded that way in her own shader, so the rooms, the town and the venues keep their lights.
+// The numbers were fitted against that render with the same camera: mean error 11.8 of 255 per
+// channel over her (51 before), mean colour within 2.
+export const STUDIO_LOOK = {
+  // Light directions in view space (x right, y up, z toward the viewer) and strengths.
+  lights: [[-.6, .8, .8], [.6, .8, .8], [0, -.5, 1]],
+  intensities: [.288, .1008, .027],
+  ambient: .0386,
+  specular: .4,
+  shininess: 30,
+};
 const f = x => Number(x).toFixed(4);
-const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const v3 = ([x, y, z]) => { const l = Math.hypot(x, y, z); return `vec3(${f(x / l)}, ${f(y / l)}, ${f(z / l)})`; };
 
-/** What the shader does to one texel (sRGB 0–1, roughness from the map): the colour and roughness it ends with. */
-export function lookTexel(r, g, b, roughness = 1, look = LOOK) {
-  const hi = Math.max(r, g, b), lo = Math.min(r, g, b), c = hi - lo, sat = hi > 0 ? c / hi : 0;
-  let h = 0; if (c > 1e-4) { h = hi === r ? (((g - b) / c) % 6 + 6) % 6 : hi === g ? (b - r) / c + 2 : (r - g) / c + 4; h /= 6; }
-  const warm = smooth(0, LIMITS.hue[0], h) * (1 - smooth(LIMITS.hue[1], LIMITS.hue[2], h)) * smooth(LIMITS.sat[0], LIMITS.sat[1], sat);
-  const cloth = (1 - warm) * (1 - smooth(LIMITS.white[0], LIMITS.white[1], hi)), lum = .299 * r + .587 * g + .114 * b;
-  let s = [r, g, b];
-  const k = look.even * warm * (lum >= .45 ? 1 : 0); s = s.map((v, i) => v + (Math.min(1, look.skin[i] * lum / .62) - v) * k);
-  const dark = 1 - smooth(.12, .3, lum); s = s.map(v => v + (v * look.shortsLift - v) * cloth * dark);
-  const want = look.skinRoughness + ((look.topRoughness + (look.shortsRoughness - look.topRoughness) * dark) - look.skinRoughness) * cloth;
-  return { color: s, roughness: roughness + (want - roughness) * look.over, warm, cloth, dark };
+/** The colour (linear, before AgX) the shader gives a texel of albedo `c` (linear RGB) with view normal `n`, view direction `v`. */
+export function studioShade(c, n, v = [0, 0, 1], look = STUDIO_LOOK) {
+  const norm = a => { const l = Math.hypot(...a); return a.map(x => x / l); }, dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  n = norm(n); v = norm(v);
+  const out = c.map(x => x * look.ambient);
+  look.lights.forEach((L, i) => {
+    L = norm(L); const d = Math.max(dot(n, L), 0), h = norm(L.map((x, k) => x + v[k]));
+    const s = d > 0 ? Math.max(dot(n, h), 0) ** look.shininess * look.specular * look.intensities[i] : 0;
+    for (let k = 0; k < 3; k++) out[k] += c[k] * d * look.intensities[i] + s;
+  });
+  return out;
 }
 
-/** Puts the look on a material (once); returns it. */
-export function applyCoachLook(material, look = LOOK) {
+/** Shades a material (once) as Workbench Studio; composes with a shader hook already on it (the show twins'). */
+export function applyCoachLook(material, look = STUDIO_LOOK) {
   if (!material || material.userData.coachLook) return material;
   material.userData.coachLook = true;
-  material.onBeforeCompile = shader => {
+  material.normalMap = null; material.roughnessMap = null;   // Workbench uses neither
+  const before = material.onBeforeCompile, key = material.customProgramCacheKey;
+  material.onBeforeCompile = (shader, renderer) => {
+    before?.call(material, shader, renderer);
+    const light = (L, i) => `{ vec3 L = ${v3(L)}; float d = max(dot(n, L), 0.0);
+        c += diffuseColor.rgb * d * ${f(look.intensities[i])};
+        if (d > 0.0) c += vec3(pow(max(dot(n, normalize(L + v)), 0.0), ${f(look.shininess)})) * ${f(look.specular * look.intensities[i])}; }`;
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <map_fragment>', `#include <map_fragment>
-      float lookCloth = 0.0, lookLum = 0.0;
-      {
-        vec3 s = pow(max(diffuseColor.rgb, vec3(0.0)), vec3(1.0 / 2.2));
-        float hi = max(s.r, max(s.g, s.b)), lo = min(s.r, min(s.g, s.b)), c = hi - lo, sat = hi > 0.0 ? c / hi : 0.0, h = 0.0;
-        if (c > 1e-4) { h = hi == s.r ? mod((s.g - s.b) / c, 6.0) : hi == s.g ? (s.b - s.r) / c + 2.0 : (s.r - s.g) / c + 4.0; h /= 6.0; }
-        float warm = smoothstep(0.0, ${f(LIMITS.hue[0])}, h) * (1.0 - smoothstep(${f(LIMITS.hue[1])}, ${f(LIMITS.hue[2])}, h)) * smoothstep(${f(LIMITS.sat[0])}, ${f(LIMITS.sat[1])}, sat);
-        lookCloth = (1.0 - warm) * (1.0 - smoothstep(${f(LIMITS.white[0])}, ${f(LIMITS.white[1])}, hi));
-        lookLum = dot(s, vec3(0.299, 0.587, 0.114));
-        s = mix(s, min(vec3(${look.skin.map(f).join(', ')}) * (lookLum / 0.62), vec3(1.0)), ${f(look.even)} * warm * step(0.45, lookLum));
-        float dark = 1.0 - smoothstep(0.12, 0.3, lookLum);
-        s = mix(s, s * ${f(look.shortsLift)}, lookCloth * dark);
-        diffuseColor.rgb = pow(s, vec3(2.2));
-      }`)
-      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-      {
-        float dark = 1.0 - smoothstep(0.12, 0.3, lookLum);
-        float want = mix(${f(look.skinRoughness)}, mix(${f(look.topRoughness)}, ${f(look.shortsRoughness)}, dark), lookCloth);
-        roughnessFactor = mix(roughnessFactor, want, ${f(look.over)});
-      }`);
+      .replace('#include <opaque_fragment>', `{
+        vec3 n = normalize(normal), v = normalize(vViewPosition), c = diffuseColor.rgb * ${f(look.ambient)};
+        ${look.lights.map(light).join('\n        ')}
+        outgoingLight = c;
+      }
+      #include <opaque_fragment>`)
+      // AgX as Blender, whatever the scene's tone mapping; the scene's exposure is taken back out.
+      .replace('#include <tonemapping_fragment>', `#if defined( TONE_MAPPING )
+        gl_FragColor.rgb = AgXToneMapping(gl_FragColor.rgb / max(toneMappingExposure, 1e-3));
+      #endif`);
   };
-  material.customProgramCacheKey = () => 'coach-look-1';
+  material.customProgramCacheKey = () => `${key ? key.call(material) : ''}|coach-studio-1`;
   material.needsUpdate = true;
   return material;
 }

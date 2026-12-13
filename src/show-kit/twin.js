@@ -4,6 +4,7 @@
 // it is on the body (chest and shoulders: top; hips and legs: bottoms, by the bone that moves it)
 // and looks like cloth there: not warm (skin and hair are hue 0–55°) and not white.
 // The upper arms carry the top's straps; their skin stays (it is warm).
+import { applyCoachLook } from '../coach-look.js';
 const TOP = new Set(['Spine', 'Spine1', 'Spine2', 'LeftShoulder', 'RightShoulder', 'LeftArm', 'RightArm']);
 const LEGS = new Set(['Hips', 'LeftUpLeg', 'RightUpLeg', 'LeftLeg', 'RightLeg']);
 const HEAD = new Set(['Head', 'Neck']);
@@ -93,6 +94,8 @@ export function dressTwin(THREE, model, { top = 0x2e8bd8, legs = 0x1f3f8f, hair 
         }`);
     };
     m.customProgramCacheKey = () => `twin-cloth4-${top}-${legs}-${hair}-${skin.join(',')}`;
+    // A copy of Luna is shaded as she is (coach-look.js), on top of the recolouring.
+    if (m.userData.coachLook) { m.userData.coachLook = false; applyCoachLook(m); }
     o.geometry = g; o.material = m; made.push(g, m);
   });
   return () => made.forEach(x => x.dispose());

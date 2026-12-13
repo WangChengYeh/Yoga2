@@ -49,14 +49,12 @@ export async function loadCoachModel(url, { signal, fetch = globalThis.fetch, ba
   return model;
 }
 
-// The skin's detail (normal map) a little stronger than the GLB's .35; more shows blotches. The
-// colours and shine of skin and clothes: coach-look.js.
-export const COACH_NORMAL_SCALE = .45;
+// Luna is shaded as Blender's Workbench Studio render (coach-look.js).
 export function prepareCoachMeshes(model) {
   model.traverse((o) => {
     if (!o.isMesh) return;
     o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false;
-    for (const m of [o.material].flat()) { if (m?.normalMap && m.normalScale) m.normalScale.set(COACH_NORMAL_SCALE, COACH_NORMAL_SCALE); if (m?.name === 'Luna') applyCoachLook(m); }
+    for (const m of [o.material].flat()) if (m?.name === 'Luna') applyCoachLook(m);
   });
   return model;
 }
