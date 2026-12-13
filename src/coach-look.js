@@ -33,6 +33,7 @@ export function applyCoachLook(material, look = STUDIO_LOOK) {
   if (!material || material.userData.coachLook) return material;
   material.userData.coachLook = true;
   material.normalMap = null; material.roughnessMap = null;   // Workbench uses neither
+  material.fog = false;   // the same in every scene (issue 454): 夜市's fog starts 4.2 m away and darkened her
   const before = material.onBeforeCompile, key = material.customProgramCacheKey;
   material.onBeforeCompile = (shader, renderer) => {
     before?.call(material, shader, renderer);

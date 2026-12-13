@@ -2,6 +2,11 @@
 
 
 
+## v0.17.15（2026-12-13）
+
+- 人物照標準圖（Blender Studio 那張）在所有場景都一樣（issue 454）：教練不再被場地的霧染色（夜市原本會暗一點）。`npm run test:luna-front` 改成在練習空間和六個場地都和標準比，七個都是平均色差 11.8。
+- 測試計劃加「人物美不美」（issue 338）：每個動作畫出來，程式比顏色，Claude 逐張看過才算通過。
+
 ## v0.17.14（2026-12-13）
 
 - 人選的 Luna 正面照和產生它的程式放進 repo：scripts/render-luna-front.py（Blender Workbench Studio）、docs/images/luna-front-studio.jpg；`npm run test:luna-front` 用同一個鏡頭比 App 和這張（平均色差 11.9，15 以上失敗）；說明 docs/LUNA_FRONT_RENDER.md。App 畫面和 v0.17.13 一樣。

@@ -39,6 +39,7 @@ test('Luna is shaded as the Blender Workbench Studio render the person chose (20
   const root = new THREE.Group(), m = new THREE.MeshStandardMaterial({ name: 'Luna', normalMap: new THREE.Texture(), roughnessMap: new THREE.Texture() });
   root.add(new THREE.Mesh(new THREE.BoxGeometry(), m)); prepareCoachMeshes(root);
   assert.equal(m.normalMap, null); assert.equal(m.roughnessMap, null);
+  assert.equal(m.fog, false, 'a venue\'s fog does not change her (issue 454: every scene)');
   const shader = { fragmentShader: THREE.ShaderLib.standard.fragmentShader, vertexShader: '', uniforms: {} };
   m.onBeforeCompile(shader);
   assert.match(shader.fragmentShader, /outgoingLight = c;/); assert.match(shader.fragmentShader, /AgXToneMapping\(gl_FragColor\.rgb/);
