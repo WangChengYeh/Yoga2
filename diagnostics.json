@@ -1,0 +1,5308 @@
+{
+  "schema": 1,
+  "id": "a8ce3df5-bf39-41bf-a978-0a860f20eddb",
+  "version": "0.16.20",
+  "createdAt": "2026-12-13T00:03:09.726Z",
+  "captureMode": "diagnostics-only",
+  "page": {
+    "origin": "https://wangchengyeh.github.io",
+    "path": "/Yoga2/"
+  },
+  "userAgent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Mobile/15E148 Safari/604.1",
+  "viewport": {
+    "screen": {
+      "width": 428,
+      "height": 926,
+      "availWidth": 428,
+      "availHeight": 926
+    },
+    "window": {
+      "width": 428,
+      "height": 815
+    },
+    "visualViewport": {
+      "width": 428,
+      "height": 815,
+      "scale": 1,
+      "offsetLeft": 0,
+      "offsetTop": 0
+    },
+    "dpr": 3,
+    "orientation": "portrait-primary",
+    "fullscreen": {
+      "native": false,
+      "css": true
+    },
+    "stage": {
+      "width": 428,
+      "height": 815.328125
+    },
+    "drawingBuffer": null
+  },
+  "failures": {
+    "schema": 1,
+    "persistence": true,
+    "limit": 12,
+    "failures": [
+      {
+        "at": "2026-12-12T23:51:00.113Z",
+        "version": "0.16.19",
+        "module": "ai",
+        "code": "GEMMA_FAILED_BEFORE",
+        "stage": "sdk",
+        "error": {
+          "name": "Error",
+          "message": "Gemma 4 failed in this browser before",
+          "stack": "@https://wangchengyeh.github.io/Yoga2/src/local-ai-worker.js:54:158"
+        },
+        "context": {
+          "model": null,
+          "modelStore": null,
+          "lastProgress": null,
+          "failedResource": null,
+          "webEngineFailure": null,
+          "firstFailure": {
+            "at": "2026-12-12T23:50:57.858Z",
+            "version": "0.16.19",
+            "id": "gemma-4-e2b-web",
+            "stage": "model",
+            "error": {
+              "name": "Error",
+              "message": "RET_CHECK failure (third_party/odml/infra/genai/inference/utils/llm_utils/model_data.cc:369) data Error fetching data.",
+              "stack": "construct@[native code]\ninvokerFunction@\n__emval_invoke@\n946@wasm-function[946]\n18227@wasm-function[18227]\n20873@wasm-function[20873]"
+            },
+            "modelStore": {
+              "cache": "hit",
+              "bytes": 2008432640,
+              "parts": 60,
+              "storage": "unsupported"
+            },
+            "lastProgress": "載入 Gemma 4 E2B…",
+            "failedResource": null,
+            "gpu": {
+              "features": "[…]",
+              "limits": "[…]"
+            },
+            "online": true
+          },
+          "context": {
+            "selected": 2048,
+            "loading": 2048,
+            "active": null,
+            "status": "loading"
+          },
+          "gpu": {
+            "features": [
+              "timestamp-query",
+              "texture-compression-etc2",
+              "texture-compression-astc",
+              "texture-compression-astc-sliced-3d",
+              "indirect-first-instance",
+              "shader-f16",
+              "rg11b10ufloat-renderable",
+              "bgra8unorm-storage",
+              "float32-blendable",
+              "clip-distances",
+              "primitive-index",
+              "float16-renderable",
+              "float32-renderable",
+              "core-features-and-limits",
+              "texture-formats-tier1",
+              "texture-formats-tier2"
+            ],
+            "limits": {
+              "maxBufferSize": 1073741824,
+              "maxStorageBufferBindingSize": 1073741824
+            }
+          },
+          "events": [
+            {
+              "stage": "environment",
+              "at": "2026-12-12T23:50:59.027Z"
+            },
+            {
+              "stage": "adapter",
+              "at": "2026-12-12T23:50:59.028Z"
+            },
+            {
+              "stage": "scheduler-wait",
+              "at": "2026-12-12T23:50:59.154Z"
+            },
+            {
+              "stage": "worker",
+              "at": "2026-12-12T23:50:59.779Z"
+            },
+            {
+              "stage": "workerGpu",
+              "at": "2026-12-12T23:51:00.108Z"
+            },
+            {
+              "stage": "sdk",
+              "at": "2026-12-12T23:51:00.110Z"
+            }
+          ],
+          "online": true,
+          "native": false
+        }
+      },
+      {
+        "at": "2026-12-12T23:51:13.527Z",
+        "version": "0.16.19",
+        "module": "camera",
+        "code": "UNKNOWN",
+        "stage": "start",
+        "error": {
+          "name": "AbortError",
+          "message": "The operation was aborted."
+        },
+        "context": {
+          "message": "姿勢觀察無法啟動或已中斷，請重試；一般帶練仍可使用。",
+          "pipeline": {
+            "fps": {
+              "requested": 20,
+              "negotiated": null,
+              "status": "next-start",
+              "error": null
+            },
+            "waitingForSchedule": false,
+            "scheduleWaitMs": null,
+            "lastScheduleWaitMs": null,
+            "attemptFPSAverage": null,
+            "acceptedFPSAverage": null,
+            "attempts": 0,
+            "accepted": 0,
+            "slow": 0,
+            "dropped": 0,
+            "inFlight": false,
+            "inFlightAgeMs": null,
+            "activeAgeMs": null,
+            "lastAcceptedAgeMs": null,
+            "lastInferenceMs": null,
+            "lastVideoTime": null,
+            "videoCurrentTime": 0,
+            "videoPaused": true,
+            "lastError": 20,
+            "engine": null,
+            "tracks": []
+          },
+          "secure": true
+        }
+      },
+      {
+        "at": "2026-12-12T23:51:39.729Z",
+        "version": "0.16.19",
+        "module": "ai",
+        "code": "GEMMA_FAILED_BEFORE",
+        "stage": "sdk",
+        "error": {
+          "name": "Error",
+          "message": "Gemma 4 failed in this browser before",
+          "stack": "@https://wangchengyeh.github.io/Yoga2/src/local-ai-worker.js:54:158"
+        },
+        "context": {
+          "model": null,
+          "modelStore": null,
+          "lastProgress": null,
+          "failedResource": null,
+          "webEngineFailure": null,
+          "firstFailure": {
+            "at": "2026-12-12T23:50:57.858Z",
+            "version": "0.16.19",
+            "id": "gemma-4-e2b-web",
+            "stage": "model",
+            "error": {
+              "name": "Error",
+              "message": "RET_CHECK failure (third_party/odml/infra/genai/inference/utils/llm_utils/model_data.cc:369) data Error fetching data.",
+              "stack": "construct@[native code]\ninvokerFunction@\n__emval_invoke@\n946@wasm-function[946]\n18227@wasm-function[18227]\n20873@wasm-function[20873]"
+            },
+            "modelStore": {
+              "cache": "hit",
+              "bytes": 2008432640,
+              "parts": 60,
+              "storage": "unsupported"
+            },
+            "lastProgress": "載入 Gemma 4 E2B…",
+            "failedResource": null,
+            "gpu": {
+              "features": "[…]",
+              "limits": "[…]"
+            },
+            "online": true
+          },
+          "context": {
+            "selected": 2048,
+            "loading": 2048,
+            "active": null,
+            "status": "loading"
+          },
+          "gpu": {
+            "features": [
+              "timestamp-query",
+              "texture-compression-etc2",
+              "texture-compression-astc",
+              "texture-compression-astc-sliced-3d",
+              "indirect-first-instance",
+              "shader-f16",
+              "rg11b10ufloat-renderable",
+              "bgra8unorm-storage",
+              "float32-blendable",
+              "clip-distances",
+              "primitive-index",
+              "float16-renderable",
+              "float32-renderable",
+              "core-features-and-limits",
+              "texture-formats-tier1",
+              "texture-formats-tier2"
+            ],
+            "limits": {
+              "maxBufferSize": 1073741824,
+              "maxStorageBufferBindingSize": 1073741824
+            }
+          },
+          "events": [
+            {
+              "stage": "environment",
+              "at": "2026-12-12T23:51:38.404Z"
+            },
+            {
+              "stage": "adapter",
+              "at": "2026-12-12T23:51:38.405Z"
+            },
+            {
+              "stage": "scheduler-wait",
+              "at": "2026-12-12T23:51:38.509Z"
+            },
+            {
+              "stage": "worker",
+              "at": "2026-12-12T23:51:39.544Z"
+            },
+            {
+              "stage": "workerGpu",
+              "at": "2026-12-12T23:51:39.725Z"
+            },
+            {
+              "stage": "sdk",
+              "at": "2026-12-12T23:51:39.726Z"
+            }
+          ],
+          "online": true,
+          "native": false
+        }
+      },
+      {
+        "at": "2026-12-12T23:52:07.623Z",
+        "version": "0.16.19",
+        "module": "speech",
+        "code": "canceled",
+        "stage": "speak",
+        "error": null,
+        "context": {
+          "audio": {
+            "event": "canceled",
+            "at": "2026-12-12T23:52:07.622Z",
+            "userActivation": {
+              "active": true,
+              "hasBeenActive": true
+            },
+            "requestedVoiceLanguage": null,
+            "language": "zh-TW",
+            "paused": false,
+            "speaking": false,
+            "pending": false,
+            "voiceCount": 69,
+            "voiceMode": "system-default",
+            "recognitionAttached": true,
+            "wanted": true,
+            "kind": "reply",
+            "characters": 41
+          },
+          "rate": 0.95
+        }
+      },
+      {
+        "at": "2026-12-12T23:57:09.932Z",
+        "version": "0.16.19",
+        "module": "ai",
+        "code": "GEMMA_FAILED_BEFORE",
+        "stage": "sdk",
+        "error": {
+          "name": "Error",
+          "message": "Gemma 4 failed in this browser before",
+          "stack": "@https://wangchengyeh.github.io/Yoga2/src/local-ai-worker.js:54:158"
+        },
+        "context": {
+          "model": null,
+          "modelStore": null,
+          "lastProgress": null,
+          "failedResource": null,
+          "webEngineFailure": null,
+          "firstFailure": {
+            "at": "2026-12-12T23:50:57.858Z",
+            "version": "0.16.19",
+            "id": "gemma-4-e2b-web",
+            "stage": "model",
+            "error": {
+              "name": "Error",
+              "message": "RET_CHECK failure (third_party/odml/infra/genai/inference/utils/llm_utils/model_data.cc:369) data Error fetching data.",
+              "stack": "construct@[native code]\ninvokerFunction@\n__emval_invoke@\n946@wasm-function[946]\n18227@wasm-function[18227]\n20873@wasm-function[20873]"
+            },
+            "modelStore": {
+              "cache": "hit",
+              "bytes": 2008432640,
+              "parts": 60,
+              "storage": "unsupported"
+            },
+            "lastProgress": "載入 Gemma 4 E2B…",
+            "failedResource": null,
+            "gpu": {
+              "features": "[…]",
+              "limits": "[…]"
+            },
+            "online": true
+          },
+          "context": {
+            "selected": 2048,
+            "loading": 2048,
+            "active": null,
+            "status": "loading"
+          },
+          "gpu": {
+            "features": [
+              "timestamp-query",
+              "texture-compression-etc2",
+              "texture-compression-astc",
+              "texture-compression-astc-sliced-3d",
+              "indirect-first-instance",
+              "shader-f16",
+              "rg11b10ufloat-renderable",
+              "bgra8unorm-storage",
+              "float32-blendable",
+              "clip-distances",
+              "primitive-index",
+              "float16-renderable",
+              "float32-renderable",
+              "core-features-and-limits",
+              "texture-formats-tier1",
+              "texture-formats-tier2"
+            ],
+            "limits": {
+              "maxBufferSize": 1073741824,
+              "maxStorageBufferBindingSize": 1073741824
+            }
+          },
+          "events": [
+            {
+              "stage": "environment",
+              "at": "2026-12-12T23:57:09.059Z"
+            },
+            {
+              "stage": "adapter",
+              "at": "2026-12-12T23:57:09.069Z"
+            },
+            {
+              "stage": "scheduler-wait",
+              "at": "2026-12-12T23:57:09.075Z"
+            },
+            {
+              "stage": "worker",
+              "at": "2026-12-12T23:57:09.077Z"
+            },
+            {
+              "stage": "workerGpu",
+              "at": "2026-12-12T23:57:09.904Z"
+            },
+            {
+              "stage": "sdk",
+              "at": "2026-12-12T23:57:09.916Z"
+            }
+          ],
+          "online": true,
+          "native": false
+        }
+      },
+      {
+        "at": "2026-12-12T23:57:47.567Z",
+        "version": "0.16.20",
+        "module": "ai",
+        "code": "INTERRUPTED",
+        "stage": "model",
+        "error": {
+          "name": "Interrupted",
+          "message": "The page closed or was killed during ai (stage model); no error was reported. Last step at 2026-12-12T23:57:32.357Z, version 0.16.20."
+        },
+        "context": {
+          "at": "2026-12-12T23:57:32.357Z",
+          "version": "0.16.20",
+          "module": "ai",
+          "stage": "model",
+          "model": "gemma-4-e2b-web",
+          "modelStore": {
+            "cache": "hit",
+            "bytes": 2008432640,
+            "parts": 60,
+            "storage": "unsupported"
+          },
+          "lastProgress": "載入 Gemma 4 E2B…",
+          "context": 2048
+        }
+      },
+      {
+        "at": "2026-12-12T23:58:59.883Z",
+        "version": "0.16.20",
+        "module": "ai",
+        "code": "INTERRUPTED",
+        "stage": "model",
+        "error": {
+          "name": "Interrupted",
+          "message": "The page closed or was killed during ai (stage model); no error was reported. Last step at 2026-12-12T23:58:40.942Z, version 0.16.20."
+        },
+        "context": {
+          "at": "2026-12-12T23:58:40.942Z",
+          "version": "0.16.20",
+          "module": "ai",
+          "stage": "model",
+          "model": "gemma-4-e2b-web",
+          "modelStore": {
+            "cache": "hit",
+            "bytes": 2008432640,
+            "parts": 60,
+            "storage": "unsupported"
+          },
+          "lastProgress": "載入 Gemma 4 E2B…",
+          "context": 2048
+        }
+      },
+      {
+        "at": "2026-12-13T00:00:51.306Z",
+        "version": "0.16.20",
+        "module": "ai",
+        "code": "INTERRUPTED",
+        "stage": "model",
+        "error": {
+          "name": "Interrupted",
+          "message": "The page closed or was killed during ai (stage model); no error was reported. Last step at 2026-12-12T23:59:09.382Z, version 0.16.20."
+        },
+        "context": {
+          "at": "2026-12-12T23:59:09.382Z",
+          "version": "0.16.20",
+          "module": "ai",
+          "stage": "model",
+          "model": "gemma-4-e2b-web",
+          "modelStore": {
+            "cache": "hit",
+            "bytes": 2008432640,
+            "parts": 60,
+            "storage": "unsupported"
+          },
+          "lastProgress": "載入 Gemma 4 E2B…",
+          "context": 2048
+        }
+      },
+      {
+        "at": "2026-12-13T00:01:09.123Z",
+        "version": "0.16.20",
+        "module": "ai",
+        "code": "INTERRUPTED",
+        "stage": "model",
+        "error": {
+          "name": "Interrupted",
+          "message": "The page closed or was killed during ai (stage model); no error was reported. Last step at 2026-12-13T00:01:03.006Z, version 0.16.20."
+        },
+        "context": {
+          "at": "2026-12-13T00:01:03.006Z",
+          "version": "0.16.20",
+          "module": "ai",
+          "stage": "model",
+          "model": "gemma-4-e2b-web",
+          "modelStore": {
+            "cache": "hit",
+            "bytes": 2008432640,
+            "parts": 60,
+            "storage": "unsupported"
+          },
+          "lastProgress": "載入 Gemma 4 E2B…",
+          "context": 2048
+        }
+      },
+      {
+        "at": "2026-12-13T00:01:17.327Z",
+        "version": "0.16.20",
+        "module": "camera",
+        "code": "WORK_CANCELLED",
+        "stage": "start",
+        "error": {
+          "name": "AbortError",
+          "message": "Scheduled task cancelled",
+          "stack": "abort@https://wangchengyeh.github.io/Yoga2/src/workload-scheduler.js:3:61\n@https://wangchengyeh.github.io/Yoga2/src/workload-scheduler.js:11:449\ncancelQueue@https://wangchengyeh.github.io/Yoga2/src/workload-scheduler.js:21:55\nsetHidden@https://wangchengyeh.github.io/Yoga2/src/workload-scheduler.js:22:74\n@https://wangchengyeh.github.io/Yoga2/src/app.js:381:105"
+        },
+        "context": {
+          "message": "姿勢觀察無法啟動或已中斷，請重試；一般帶練仍可使用。",
+          "pipeline": {
+            "fps": {
+              "requested": 20,
+              "negotiated": null,
+              "status": "next-start",
+              "error": null
+            },
+            "waitingForSchedule": false,
+            "scheduleWaitMs": null,
+            "lastScheduleWaitMs": null,
+            "attemptFPSAverage": null,
+            "acceptedFPSAverage": null,
+            "attempts": 0,
+            "accepted": 0,
+            "slow": 0,
+            "dropped": 0,
+            "inFlight": false,
+            "inFlightAgeMs": null,
+            "activeAgeMs": null,
+            "lastAcceptedAgeMs": null,
+            "lastInferenceMs": null,
+            "lastVideoTime": null,
+            "videoCurrentTime": 0,
+            "videoPaused": true,
+            "lastError": "WORK_CANCELLED",
+            "engine": null,
+            "tracks": []
+          },
+          "secure": true
+        }
+      },
+      {
+        "at": "2026-12-13T00:01:33.702Z",
+        "version": "0.16.20",
+        "module": "ai",
+        "code": "INTERRUPTED",
+        "stage": "model",
+        "error": {
+          "name": "Interrupted",
+          "message": "The page closed or was killed during ai (stage model); no error was reported. Last step at 2026-12-13T00:01:27.273Z, version 0.16.20."
+        },
+        "context": {
+          "at": "2026-12-13T00:01:27.273Z",
+          "version": "0.16.20",
+          "module": "ai",
+          "stage": "model",
+          "model": "gemma-4-e2b-web",
+          "modelStore": {
+            "cache": "hit",
+            "bytes": 2008432640,
+            "parts": 60,
+            "storage": "unsupported"
+          },
+          "lastProgress": "載入 Gemma 4 E2B…",
+          "context": 2048
+        }
+      },
+      {
+        "at": "2026-12-13T00:02:20.295Z",
+        "version": "0.16.20",
+        "module": "ai",
+        "code": "INTERRUPTED",
+        "stage": "model",
+        "error": {
+          "name": "Interrupted",
+          "message": "The page closed or was killed during ai (stage model); no error was reported. Last step at 2026-12-13T00:01:47.512Z, version 0.16.20."
+        },
+        "context": {
+          "at": "2026-12-13T00:01:47.512Z",
+          "version": "0.16.20",
+          "module": "ai",
+          "stage": "model",
+          "model": "gemma-4-e2b-web",
+          "modelStore": {
+            "cache": "hit",
+            "bytes": 2008432640,
+            "parts": 60,
+            "storage": "unsupported"
+          },
+          "lastProgress": "載入 Gemma 4 E2B…",
+          "context": 2048
+        }
+      }
+    ],
+    "inflight": {
+      "ai": {
+        "at": "2026-12-13T00:02:21.704Z",
+        "version": "0.16.20",
+        "module": "ai",
+        "stage": "model",
+        "model": "gemma-4-e2b-web",
+        "modelStore": null,
+        "lastProgress": null,
+        "context": 2048
+      }
+    },
+    "note": "Full failures (message, stack, stage, context) kept across reloads, newest last. URL queries and tokens are removed; speech and answers are never recorded. INTERRUPTED: the page closed during a load with no error."
+  },
+  "soundOutput": {
+    "wish": "on",
+    "applied": true,
+    "cheer": "running",
+    "checks": 22,
+    "last": {
+      "action": "cheer-resume",
+      "at": 1797120181405,
+      "cheer": "suspended"
+    },
+    "showMusicBlocked": false,
+    "unlocked": false,
+    "speaking": false
+  },
+  "play": {
+    "state": null,
+    "timeline": []
+  },
+  "sceneStartup": {
+    "phase": "ready",
+    "error": null
+  },
+  "taskPerformance": {
+    "schema": 2,
+    "retentionMs": 1800000,
+    "bucketMs": 1000,
+    "scope": "CPU/GPU task class elapsed intervals; GPU task intervals end only at completion notification: WebGL fence or WebGPU queue checkpoint. API/load/reply intervals remain separate and do not count as confirmed GPU time. Notification includes queue and host delay, not pure GPU execution. CPU parallel durations add (may exceed 100%); GPU task overlaps unioned; CPU/GPU can overlap. Not device/core hardware utilization. At most 64 GPU union intervals/second; dense interval gaps may be merged. Per-task window edges approximate to one second.",
+    "windows": [
+      {
+        "windowMs": 60000,
+        "startMs": 1074,
+        "endMs": 50507,
+        "foregroundMs": 21542,
+        "tasks": [
+          {
+            "kind": "monitor.cpu",
+            "label": "效能面板更新",
+            "channel": "cpu-main",
+            "ms": 0,
+            "count": 0,
+            "averageMs": null,
+            "maxMs": null,
+            "foregroundPercent": 0,
+            "rate": 0
+          },
+          {
+            "kind": "render.cpu",
+            "label": "3D 更新／提交",
+            "channel": "cpu-main",
+            "ms": 96.91615748031496,
+            "count": 156.76422047244094,
+            "averageMs": 0.6182288100450368,
+            "maxMs": 3,
+            "foregroundPercent": 0.449893962864706,
+            "rate": 7.277143276967827
+          },
+          {
+            "kind": "framing.cpu",
+            "label": "Avatar 自動取景",
+            "channel": "cpu-main",
+            "ms": 55.99803149606299,
+            "count": 156.76422047244094,
+            "averageMs": 0.35721181355861376,
+            "maxMs": 2,
+            "foregroundPercent": 0.2599481547491551,
+            "rate": 7.277143276967827
+          },
+          {
+            "kind": "evaluation.cpu",
+            "label": "姿勢角度評估",
+            "channel": "cpu-main",
+            "ms": 0,
+            "count": 0,
+            "averageMs": null,
+            "maxMs": null,
+            "foregroundPercent": 0,
+            "rate": 0
+          },
+          {
+            "kind": "pose.cpu",
+            "label": "骨架辨識",
+            "channel": "cpu-worker",
+            "ms": 0,
+            "count": 0,
+            "averageMs": null,
+            "maxMs": null,
+            "foregroundPercent": 0,
+            "rate": 0
+          },
+          {
+            "kind": "render.submit",
+            "label": "3D 提交 API",
+            "channel": "gpu-submit",
+            "ms": 737.6045039370078,
+            "count": 156.76422047244094,
+            "averageMs": 4.705184012742744,
+            "maxMs": 308,
+            "foregroundPercent": 3.4240298205227364,
+            "rate": 7.277143276967827
+          },
+          {
+            "kind": "render.gpu",
+            "label": "3D GPU 完成通知",
+            "channel": "gpu-task",
+            "ms": 13439.066771653543,
+            "count": 156.76225196850393,
+            "averageMs": 85.72897239543144,
+            "maxMs": 2412,
+            "foregroundPercent": 62.38541812112869,
+            "rate": 7.277051897154578
+          },
+          {
+            "kind": "ai.load",
+            "label": "LLM 載入往返",
+            "channel": "gpu-wall",
+            "ms": 0,
+            "count": 0,
+            "averageMs": null,
+            "maxMs": null,
+            "foregroundPercent": 0,
+            "rate": 0
+          },
+          {
+            "kind": "ai.wall",
+            "label": "LLM 回覆往返",
+            "channel": "gpu-wall",
+            "ms": 0,
+            "count": 0,
+            "averageMs": null,
+            "maxMs": null,
+            "foregroundPercent": 0,
+            "rate": 0
+          },
+          {
+            "kind": "ai.gpu",
+            "label": "LLM GPU 完成通知",
+            "channel": "gpu-task",
+            "ms": 0,
+            "count": 0,
+            "averageMs": null,
+            "maxMs": null,
+            "foregroundPercent": 0,
+            "rate": 0
+          },
+          {
+            "kind": "vision.wall",
+            "label": "相機整體往返",
+            "channel": "wall",
+            "ms": 0,
+            "count": 0,
+            "averageMs": null,
+            "maxMs": null,
+            "foregroundPercent": 0,
+            "rate": 0
+          },
+          {
+            "kind": "vision.wait",
+            "label": "相機排隊",
+            "channel": "wait",
+            "ms": 0,
+            "count": 0,
+            "averageMs": null,
+            "maxMs": null,
+            "foregroundPercent": 0,
+            "rate": 0
+          },
+          {
+            "kind": "ai.wait",
+            "label": "LLM 排隊",
+            "channel": "wait",
+            "ms": 602.78,
+            "count": 1,
+            "averageMs": 602.78,
+            "maxMs": 642,
+            "foregroundPercent": 2.798161730572834,
+            "rate": 0.046420945130442856
+          },
+          {
+            "kind": "load.wall",
+            "label": "模型／場景載入",
+            "channel": "wall",
+            "ms": 938.918,
+            "count": 1,
+            "averageMs": 938.918,
+            "maxMs": 1005,
+            "foregroundPercent": 4.3585460959985145,
+            "rate": 0.046420945130442856
+          },
+          {
+            "kind": "render.frame",
+            "label": "3D 實際更新",
+            "channel": "counter",
+            "ms": 0,
+            "count": 156.76422047244094,
+            "averageMs": 0,
+            "maxMs": 0,
+            "foregroundPercent": 0,
+            "rate": 7.277143276967827
+          },
+          {
+            "kind": "vision.frame",
+            "label": "辨識完成",
+            "channel": "counter",
+            "ms": 0,
+            "count": 0,
+            "averageMs": null,
+            "maxMs": null,
+            "foregroundPercent": 0,
+            "rate": 0
+          },
+          {
+            "kind": "camera.frame",
+            "label": "相機影格回呼",
+            "channel": "counter",
+            "ms": 0,
+            "count": 139.98425196850394,
+            "averageMs": 0,
+            "maxMs": 0,
+            "foregroundPercent": 0,
+            "rate": 6.4982012797560085
+          }
+        ],
+        "loading": {
+          "cpuMs": 152.91418897637794,
+          "gpuMs": 7451,
+          "cpuPercent": 0.7098421176138611,
+          "gpuPercent": 34.58824621669297
+        }
+      },
+      {
+        "windowMs": 300000,
+        "startMs": 1074,
+        "endMs": 50508,
+        "foregroundMs": 21543,
+        "tasks": [
+          {
+            "kind": "monitor.cpu",
+            "label": "效能面板更新",
+            "channel": "cpu-main",
+            "ms": 0,
+            "count": 0,
+            "averageMs": null,
+            "maxMs": null,
+            "foregroundPercent": 0,
+            "rate": 0
+          },
+          {
+            "kind": "render.cpu",
+            "label": "3D 更新／提交",
+            "channel": "cpu-main",
+            "ms": 96.926,
+            "count": 156.778,
+            "averageMs": 0.6182372526757581,
+            "maxMs": 3,
+            "foregroundPercent": 0.44991876711692896,
+            "rate": 7.277445109780439
+          },
+          {
+            "kind": "framing.cpu",
+            "label": "Avatar 自動取景",
+            "channel": "cpu-main",
+            "ms": 56,
+            "count": 156.778,
+            "averageMs": 0.35719297350393553,
+            "maxMs": 2,
+            "foregroundPercent": 0.2599452258274149,
+            "rate": 7.277445109780439
+          },
+          {
+            "kind": "evaluation.cpu",
+            "label": "姿勢角度評估",
+            "channel": "cpu-main",
+            "ms": 0,
+            "count": 0,
+            "averageMs": null,
+            "maxMs": null,
+            "foregroundPercent": 0,
+            "rate": 0
+          },
+          {
+            "kind": "pose.cpu",
+            "label": "骨架辨識",
+            "channel": "cpu-worker",
+            "ms": 0,
+            "count": 0,
+            "averageMs": null,
+            "maxMs": null,
+            "foregroundPercent": 0,
+            "rate": 0
+          },
+          {
+            "kind": "render.submit",
+            "label": "3D 提交 API",
+            "channel": "gpu-submit",
+            "ms": 737.636,
+            "count": 156.778,
+            "averageMs": 4.70497136077766,
+            "maxMs": 308,
+            "foregroundPercent": 3.42401708211484,
+            "rate": 7.277445109780439
+          },
+          {
+            "kind": "render.gpu",
+            "label": "3D GPU 完成通知",
+            "channel": "gpu-task",
+            "ms": 13439.24,
+            "count": 156.778,
+            "averageMs": 85.7214660220184,
+            "maxMs": 2412,
+            "foregroundPercent": 62.38332637051478,
+            "rate": 7.277445109780439
+          },
+          {
+            "kind": "ai.load",
+            "label": "LLM 載入往返",
+            "channel": "gpu-wall",
+            "ms": 0,
+            "count": 0,
+            "averageMs": null,
+            "maxMs": null,
+            "foregroundPercent": 0,
+            "rate": 0
+          },
+          {
+            "kind": "ai.wall",
+            "label": "LLM 回覆往返",
+            "channel": "gpu-wall",
+            "ms": 0,
+            "count": 0,
+            "averageMs": null,
+            "maxMs": null,
+            "foregroundPercent": 0,
+            "rate": 0
+          },
+          {
+            "kind": "ai.gpu",
+            "label": "LLM GPU 完成通知",
+            "channel": "gpu-task",
+            "ms": 0,
+            "count": 0,
+            "averageMs": null,
+            "maxMs": null,
+            "foregroundPercent": 0,
+            "rate": 0
+          },
+          {
+            "kind": "vision.wall",
+            "label": "相機整體往返",
+            "channel": "wall",
+            "ms": 0,
+            "count": 0,
+            "averageMs": null,
+            "maxMs": null,
+            "foregroundPercent": 0,
+            "rate": 0
+          },
+          {
+            "kind": "vision.wait",
+            "label": "相機排隊",
+            "channel": "wait",
+            "ms": 0,
+            "count": 0,
+            "averageMs": null,
+            "maxMs": null,
+            "foregroundPercent": 0,
+            "rate": 0
+          },
+          {
+            "kind": "ai.wait",
+            "label": "LLM 排隊",
+            "channel": "wait",
+            "ms": 602.78,
+            "count": 1,
+            "averageMs": 602.78,
+            "maxMs": 642,
+            "foregroundPercent": 2.798031843290164,
+            "rate": 0.046418790326324094
+          },
+          {
+            "kind": "load.wall",
+            "label": "模型／場景載入",
+            "channel": "wall",
+            "ms": 938.918,
+            "count": 1,
+            "averageMs": 938.918,
+            "maxMs": 1005,
+            "foregroundPercent": 4.358343777561157,
+            "rate": 0.046418790326324094
+          },
+          {
+            "kind": "render.frame",
+            "label": "3D 實際更新",
+            "channel": "counter",
+            "ms": 0,
+            "count": 156.778,
+            "averageMs": 0,
+            "maxMs": 0,
+            "foregroundPercent": 0,
+            "rate": 7.277445109780439
+          },
+          {
+            "kind": "vision.frame",
+            "label": "辨識完成",
+            "channel": "counter",
+            "ms": 0,
+            "count": 0,
+            "averageMs": null,
+            "maxMs": null,
+            "foregroundPercent": 0,
+            "rate": 0
+          },
+          {
+            "kind": "camera.frame",
+            "label": "相機影格回呼",
+            "channel": "counter",
+            "ms": 0,
+            "count": 140,
+            "averageMs": 0,
+            "maxMs": 0,
+            "foregroundPercent": 0,
+            "rate": 6.498630645685373
+          }
+        ],
+        "loading": {
+          "cpuMs": 152.926,
+          "gpuMs": 7451,
+          "cpuPercent": 0.7098639929443439,
+          "gpuPercent": 34.586640672144085
+        }
+      },
+      {
+        "windowMs": 900000,
+        "startMs": 1074,
+        "endMs": 50508,
+        "foregroundMs": 21543,
+        "tasks": [
+          {
+            "kind": "monitor.cpu",
+            "label": "效能面板更新",
+            "channel": "cpu-main",
+            "ms": 0,
+            "count": 0,
+            "averageMs": null,
+            "maxMs": null,
+            "foregroundPercent": 0,
+            "rate": 0
+          },
+          {
+            "kind": "render.cpu",
+            "label": "3D 更新／提交",
+            "channel": "cpu-main",
+            "ms": 96.926,
+            "count": 156.778,
+            "averageMs": 0.6182372526757581,
+            "maxMs": 3,
+            "foregroundPercent": 0.44991876711692896,
+            "rate": 7.277445109780439
+          },
+          {
+            "kind": "framing.cpu",
+            "label": "Avatar 自動取景",
+            "channel": "cpu-main",
+            "ms": 56,
+            "count": 156.778,
+            "averageMs": 0.35719297350393553,
+            "maxMs": 2,
+            "foregroundPercent": 0.2599452258274149,
+            "rate": 7.277445109780439
+          },
+          {
+            "kind": "evaluation.cpu",
+            "label": "姿勢角度評估",
+            "channel": "cpu-main",
+            "ms": 0,
+            "count": 0,
+            "averageMs": null,
+            "maxMs": null,
+            "foregroundPercent": 0,
+            "rate": 0
+          },
+          {
+            "kind": "pose.cpu",
+            "label": "骨架辨識",
+            "channel": "cpu-worker",
+            "ms": 0,
+            "count": 0,
+            "averageMs": null,
+            "maxMs": null,
+            "foregroundPercent": 0,
+            "rate": 0
+          },
+          {
+            "kind": "render.submit",
+            "label": "3D 提交 API",
+            "channel": "gpu-submit",
+            "ms": 737.636,
+            "count": 156.778,
+            "averageMs": 4.70497136077766,
+            "maxMs": 308,
+            "foregroundPercent": 3.42401708211484,
+            "rate": 7.277445109780439
+          },
+          {
+            "kind": "render.gpu",
+            "label": "3D GPU 完成通知",
+            "channel": "gpu-task",
+            "ms": 13439.24,
+            "count": 156.778,
+            "averageMs": 85.7214660220184,
+            "maxMs": 2412,
+            "foregroundPercent": 62.38332637051478,
+            "rate": 7.277445109780439
+          },
+          {
+            "kind": "ai.load",
+            "label": "LLM 載入往返",
+            "channel": "gpu-wall",
+            "ms": 0,
+            "count": 0,
+            "averageMs": null,
+            "maxMs": null,
+            "foregroundPercent": 0,
+            "rate": 0
+          },
+          {
+            "kind": "ai.wall",
+            "label": "LLM 回覆往返",
+            "channel": "gpu-wall",
+            "ms": 0,
+            "count": 0,
+            "averageMs": null,
+            "maxMs": null,
+            "foregroundPercent": 0,
+            "rate": 0
+          },
+          {
+            "kind": "ai.gpu",
+            "label": "LLM GPU 完成通知",
+            "channel": "gpu-task",
+            "ms": 0,
+            "count": 0,
+            "averageMs": null,
+            "maxMs": null,
+            "foregroundPercent": 0,
+            "rate": 0
+          },
+          {
+            "kind": "vision.wall",
+            "label": "相機整體往返",
+            "channel": "wall",
+            "ms": 0,
+            "count": 0,
+            "averageMs": null,
+            "maxMs": null,
+            "foregroundPercent": 0,
+            "rate": 0
+          },
+          {
+            "kind": "vision.wait",
+            "label": "相機排隊",
+            "channel": "wait",
+            "ms": 0,
+            "count": 0,
+            "averageMs": null,
+            "maxMs": null,
+            "foregroundPercent": 0,
+            "rate": 0
+          },
+          {
+            "kind": "ai.wait",
+            "label": "LLM 排隊",
+            "channel": "wait",
+            "ms": 602.78,
+            "count": 1,
+            "averageMs": 602.78,
+            "maxMs": 642,
+            "foregroundPercent": 2.798031843290164,
+            "rate": 0.046418790326324094
+          },
+          {
+            "kind": "load.wall",
+            "label": "模型／場景載入",
+            "channel": "wall",
+            "ms": 938.918,
+            "count": 1,
+            "averageMs": 938.918,
+            "maxMs": 1005,
+            "foregroundPercent": 4.358343777561157,
+            "rate": 0.046418790326324094
+          },
+          {
+            "kind": "render.frame",
+            "label": "3D 實際更新",
+            "channel": "counter",
+            "ms": 0,
+            "count": 156.778,
+            "averageMs": 0,
+            "maxMs": 0,
+            "foregroundPercent": 0,
+            "rate": 7.277445109780439
+          },
+          {
+            "kind": "vision.frame",
+            "label": "辨識完成",
+            "channel": "counter",
+            "ms": 0,
+            "count": 0,
+            "averageMs": null,
+            "maxMs": null,
+            "foregroundPercent": 0,
+            "rate": 0
+          },
+          {
+            "kind": "camera.frame",
+            "label": "相機影格回呼",
+            "channel": "counter",
+            "ms": 0,
+            "count": 140,
+            "averageMs": 0,
+            "maxMs": 0,
+            "foregroundPercent": 0,
+            "rate": 6.498630645685373
+          }
+        ],
+        "loading": {
+          "cpuMs": 152.926,
+          "gpuMs": 7451,
+          "cpuPercent": 0.7098639929443439,
+          "gpuPercent": 34.586640672144085
+        }
+      },
+      {
+        "windowMs": 1800000,
+        "startMs": 1074,
+        "endMs": 50508,
+        "foregroundMs": 21543,
+        "tasks": [
+          {
+            "kind": "monitor.cpu",
+            "label": "效能面板更新",
+            "channel": "cpu-main",
+            "ms": 0,
+            "count": 0,
+            "averageMs": null,
+            "maxMs": null,
+            "foregroundPercent": 0,
+            "rate": 0
+          },
+          {
+            "kind": "render.cpu",
+            "label": "3D 更新／提交",
+            "channel": "cpu-main",
+            "ms": 96.926,
+            "count": 156.778,
+            "averageMs": 0.6182372526757581,
+            "maxMs": 3,
+            "foregroundPercent": 0.44991876711692896,
+            "rate": 7.277445109780439
+          },
+          {
+            "kind": "framing.cpu",
+            "label": "Avatar 自動取景",
+            "channel": "cpu-main",
+            "ms": 56,
+            "count": 156.778,
+            "averageMs": 0.35719297350393553,
+            "maxMs": 2,
+            "foregroundPercent": 0.2599452258274149,
+            "rate": 7.277445109780439
+          },
+          {
+            "kind": "evaluation.cpu",
+            "label": "姿勢角度評估",
+            "channel": "cpu-main",
+            "ms": 0,
+            "count": 0,
+            "averageMs": null,
+            "maxMs": null,
+            "foregroundPercent": 0,
+            "rate": 0
+          },
+          {
+            "kind": "pose.cpu",
+            "label": "骨架辨識",
+            "channel": "cpu-worker",
+            "ms": 0,
+            "count": 0,
+            "averageMs": null,
+            "maxMs": null,
+            "foregroundPercent": 0,
+            "rate": 0
+          },
+          {
+            "kind": "render.submit",
+            "label": "3D 提交 API",
+            "channel": "gpu-submit",
+            "ms": 737.636,
+            "count": 156.778,
+            "averageMs": 4.70497136077766,
+            "maxMs": 308,
+            "foregroundPercent": 3.42401708211484,
+            "rate": 7.277445109780439
+          },
+          {
+            "kind": "render.gpu",
+            "label": "3D GPU 完成通知",
+            "channel": "gpu-task",
+            "ms": 13439.24,
+            "count": 156.778,
+            "averageMs": 85.7214660220184,
+            "maxMs": 2412,
+            "foregroundPercent": 62.38332637051478,
+            "rate": 7.277445109780439
+          },
+          {
+            "kind": "ai.load",
+            "label": "LLM 載入往返",
+            "channel": "gpu-wall",
+            "ms": 0,
+            "count": 0,
+            "averageMs": null,
+            "maxMs": null,
+            "foregroundPercent": 0,
+            "rate": 0
+          },
+          {
+            "kind": "ai.wall",
+            "label": "LLM 回覆往返",
+            "channel": "gpu-wall",
+            "ms": 0,
+            "count": 0,
+            "averageMs": null,
+            "maxMs": null,
+            "foregroundPercent": 0,
+            "rate": 0
+          },
+          {
+            "kind": "ai.gpu",
+            "label": "LLM GPU 完成通知",
+            "channel": "gpu-task",
+            "ms": 0,
+            "count": 0,
+            "averageMs": null,
+            "maxMs": null,
+            "foregroundPercent": 0,
+            "rate": 0
+          },
+          {
+            "kind": "vision.wall",
+            "label": "相機整體往返",
+            "channel": "wall",
+            "ms": 0,
+            "count": 0,
+            "averageMs": null,
+            "maxMs": null,
+            "foregroundPercent": 0,
+            "rate": 0
+          },
+          {
+            "kind": "vision.wait",
+            "label": "相機排隊",
+            "channel": "wait",
+            "ms": 0,
+            "count": 0,
+            "averageMs": null,
+            "maxMs": null,
+            "foregroundPercent": 0,
+            "rate": 0
+          },
+          {
+            "kind": "ai.wait",
+            "label": "LLM 排隊",
+            "channel": "wait",
+            "ms": 602.78,
+            "count": 1,
+            "averageMs": 602.78,
+            "maxMs": 642,
+            "foregroundPercent": 2.798031843290164,
+            "rate": 0.046418790326324094
+          },
+          {
+            "kind": "load.wall",
+            "label": "模型／場景載入",
+            "channel": "wall",
+            "ms": 938.918,
+            "count": 1,
+            "averageMs": 938.918,
+            "maxMs": 1005,
+            "foregroundPercent": 4.358343777561157,
+            "rate": 0.046418790326324094
+          },
+          {
+            "kind": "render.frame",
+            "label": "3D 實際更新",
+            "channel": "counter",
+            "ms": 0,
+            "count": 156.778,
+            "averageMs": 0,
+            "maxMs": 0,
+            "foregroundPercent": 0,
+            "rate": 7.277445109780439
+          },
+          {
+            "kind": "vision.frame",
+            "label": "辨識完成",
+            "channel": "counter",
+            "ms": 0,
+            "count": 0,
+            "averageMs": null,
+            "maxMs": null,
+            "foregroundPercent": 0,
+            "rate": 0
+          },
+          {
+            "kind": "camera.frame",
+            "label": "相機影格回呼",
+            "channel": "counter",
+            "ms": 0,
+            "count": 140,
+            "averageMs": 0,
+            "maxMs": 0,
+            "foregroundPercent": 0,
+            "rate": 6.498630645685373
+          }
+        ],
+        "loading": {
+          "cpuMs": 152.926,
+          "gpuMs": 7451,
+          "cpuPercent": 0.7098639929443439,
+          "gpuPercent": 34.586640672144085
+        }
+      }
+    ],
+    "baseline": null,
+    "recentSpans": [
+      {
+        "kind": "render.gpu",
+        "startMs": 50476,
+        "endMs": 50487,
+        "durationMs": 11,
+        "submittedMs": 50479,
+        "completionLatencyMs": 8,
+        "source": "webgl-fence"
+      },
+      {
+        "kind": "render.submit",
+        "startMs": 50476,
+        "endMs": 50479,
+        "durationMs": 3
+      },
+      {
+        "kind": "render.frame",
+        "startMs": 50479,
+        "endMs": 50479,
+        "durationMs": 0
+      },
+      {
+        "kind": "framing.cpu",
+        "startMs": 50475,
+        "endMs": 50476,
+        "durationMs": 1
+      },
+      {
+        "kind": "render.cpu",
+        "startMs": 50474,
+        "endMs": 50475,
+        "durationMs": 1
+      },
+      {
+        "kind": "render.gpu",
+        "startMs": 50432,
+        "endMs": 50443,
+        "durationMs": 11,
+        "submittedMs": 50434,
+        "completionLatencyMs": 9,
+        "source": "webgl-fence"
+      },
+      {
+        "kind": "render.frame",
+        "startMs": 50435,
+        "endMs": 50435,
+        "durationMs": 0
+      },
+      {
+        "kind": "render.submit",
+        "startMs": 50432,
+        "endMs": 50434,
+        "durationMs": 2
+      },
+      {
+        "kind": "framing.cpu",
+        "startMs": 50432,
+        "endMs": 50432,
+        "durationMs": 0
+      },
+      {
+        "kind": "render.cpu",
+        "startMs": 50431,
+        "endMs": 50432,
+        "durationMs": 1
+      },
+      {
+        "kind": "camera.frame",
+        "startMs": 50431,
+        "endMs": 50431,
+        "durationMs": 0
+      },
+      {
+        "kind": "camera.frame",
+        "startMs": 50390,
+        "endMs": 50390,
+        "durationMs": 0
+      },
+      {
+        "kind": "render.gpu",
+        "startMs": 50349,
+        "endMs": 50360,
+        "durationMs": 11,
+        "submittedMs": 50351,
+        "completionLatencyMs": 9,
+        "source": "webgl-fence"
+      },
+      {
+        "kind": "render.submit",
+        "startMs": 50349,
+        "endMs": 50351,
+        "durationMs": 2
+      },
+      {
+        "kind": "render.frame",
+        "startMs": 50351,
+        "endMs": 50351,
+        "durationMs": 0
+      },
+      {
+        "kind": "framing.cpu",
+        "startMs": 50349,
+        "endMs": 50349,
+        "durationMs": 0
+      },
+      {
+        "kind": "render.cpu",
+        "startMs": 50348,
+        "endMs": 50349,
+        "durationMs": 1
+      },
+      {
+        "kind": "camera.frame",
+        "startMs": 50348,
+        "endMs": 50348,
+        "durationMs": 0
+      },
+      {
+        "kind": "render.gpu",
+        "startMs": 50307,
+        "endMs": 50318,
+        "durationMs": 11,
+        "submittedMs": 50309,
+        "completionLatencyMs": 9,
+        "source": "webgl-fence"
+      },
+      {
+        "kind": "render.submit",
+        "startMs": 50307,
+        "endMs": 50309,
+        "durationMs": 2
+      },
+      {
+        "kind": "render.frame",
+        "startMs": 50309,
+        "endMs": 50309,
+        "durationMs": 0
+      },
+      {
+        "kind": "framing.cpu",
+        "startMs": 50307,
+        "endMs": 50307,
+        "durationMs": 0
+      },
+      {
+        "kind": "render.cpu",
+        "startMs": 50307,
+        "endMs": 50307,
+        "durationMs": 0
+      },
+      {
+        "kind": "camera.frame",
+        "startMs": 50306,
+        "endMs": 50306,
+        "durationMs": 0
+      },
+      {
+        "kind": "camera.frame",
+        "startMs": 50265,
+        "endMs": 50265,
+        "durationMs": 0
+      },
+      {
+        "kind": "render.gpu",
+        "startMs": 50224,
+        "endMs": 50236,
+        "durationMs": 12,
+        "submittedMs": 50227,
+        "completionLatencyMs": 9,
+        "source": "webgl-fence"
+      },
+      {
+        "kind": "render.submit",
+        "startMs": 50224,
+        "endMs": 50227,
+        "durationMs": 3
+      },
+      {
+        "kind": "render.frame",
+        "startMs": 50227,
+        "endMs": 50227,
+        "durationMs": 0
+      },
+      {
+        "kind": "framing.cpu",
+        "startMs": 50224,
+        "endMs": 50224,
+        "durationMs": 0
+      },
+      {
+        "kind": "render.cpu",
+        "startMs": 50223,
+        "endMs": 50224,
+        "durationMs": 1
+      },
+      {
+        "kind": "camera.frame",
+        "startMs": 50223,
+        "endMs": 50223,
+        "durationMs": 0
+      },
+      {
+        "kind": "render.gpu",
+        "startMs": 50083,
+        "endMs": 50093,
+        "durationMs": 10,
+        "submittedMs": 50085,
+        "completionLatencyMs": 8,
+        "source": "webgl-fence"
+      },
+      {
+        "kind": "render.submit",
+        "startMs": 50083,
+        "endMs": 50085,
+        "durationMs": 2
+      },
+      {
+        "kind": "render.frame",
+        "startMs": 50085,
+        "endMs": 50085,
+        "durationMs": 0
+      },
+      {
+        "kind": "framing.cpu",
+        "startMs": 50083,
+        "endMs": 50083,
+        "durationMs": 0
+      },
+      {
+        "kind": "render.cpu",
+        "startMs": 50082,
+        "endMs": 50082,
+        "durationMs": 0
+      },
+      {
+        "kind": "camera.frame",
+        "startMs": 50082,
+        "endMs": 50082,
+        "durationMs": 0
+      },
+      {
+        "kind": "camera.frame",
+        "startMs": 50040,
+        "endMs": 50040,
+        "durationMs": 0
+      },
+      {
+        "kind": "render.gpu",
+        "startMs": 50001,
+        "endMs": 50012,
+        "durationMs": 11,
+        "submittedMs": 50003,
+        "completionLatencyMs": 9,
+        "source": "webgl-fence"
+      },
+      {
+        "kind": "render.gpu",
+        "startMs": 49979,
+        "endMs": 50011,
+        "durationMs": 32,
+        "submittedMs": 49982,
+        "completionLatencyMs": 29,
+        "source": "webgl-fence"
+      },
+      {
+        "kind": "render.submit",
+        "startMs": 50001,
+        "endMs": 50003,
+        "durationMs": 2
+      },
+      {
+        "kind": "render.frame",
+        "startMs": 50003,
+        "endMs": 50003,
+        "durationMs": 0
+      },
+      {
+        "kind": "framing.cpu",
+        "startMs": 50001,
+        "endMs": 50001,
+        "durationMs": 0
+      },
+      {
+        "kind": "render.cpu",
+        "startMs": 50000,
+        "endMs": 50001,
+        "durationMs": 1
+      },
+      {
+        "kind": "camera.frame",
+        "startMs": 50000,
+        "endMs": 50000,
+        "durationMs": 0
+      },
+      {
+        "kind": "render.gpu",
+        "startMs": 49925,
+        "endMs": 49995,
+        "durationMs": 70,
+        "submittedMs": 49927,
+        "completionLatencyMs": 68,
+        "source": "webgl-fence"
+      },
+      {
+        "kind": "render.submit",
+        "startMs": 49979,
+        "endMs": 49982,
+        "durationMs": 3
+      },
+      {
+        "kind": "render.frame",
+        "startMs": 49982,
+        "endMs": 49982,
+        "durationMs": 0
+      },
+      {
+        "kind": "framing.cpu",
+        "startMs": 49978,
+        "endMs": 49979,
+        "durationMs": 1
+      },
+      {
+        "kind": "render.cpu",
+        "startMs": 49978,
+        "endMs": 49978,
+        "durationMs": 0
+      },
+      {
+        "kind": "camera.frame",
+        "startMs": 49977,
+        "endMs": 49977,
+        "durationMs": 0
+      },
+      {
+        "kind": "render.submit",
+        "startMs": 49925,
+        "endMs": 49927,
+        "durationMs": 2
+      },
+      {
+        "kind": "render.frame",
+        "startMs": 49927,
+        "endMs": 49927,
+        "durationMs": 0
+      },
+      {
+        "kind": "framing.cpu",
+        "startMs": 49925,
+        "endMs": 49925,
+        "durationMs": 0
+      },
+      {
+        "kind": "render.cpu",
+        "startMs": 49925,
+        "endMs": 49925,
+        "durationMs": 0
+      },
+      {
+        "kind": "camera.frame",
+        "startMs": 49925,
+        "endMs": 49925,
+        "durationMs": 0
+      },
+      {
+        "kind": "camera.frame",
+        "startMs": 49844,
+        "endMs": 49844,
+        "durationMs": 0
+      },
+      {
+        "kind": "render.gpu",
+        "startMs": 49812,
+        "endMs": 49823,
+        "durationMs": 11,
+        "submittedMs": 49813,
+        "completionLatencyMs": 10,
+        "source": "webgl-fence"
+      },
+      {
+        "kind": "render.frame",
+        "startMs": 49814,
+        "endMs": 49814,
+        "durationMs": 0
+      },
+      {
+        "kind": "render.submit",
+        "startMs": 49812,
+        "endMs": 49813,
+        "durationMs": 1
+      },
+      {
+        "kind": "framing.cpu",
+        "startMs": 49811,
+        "endMs": 49811,
+        "durationMs": 0
+      },
+      {
+        "kind": "render.cpu",
+        "startMs": 49811,
+        "endMs": 49811,
+        "durationMs": 0
+      },
+      {
+        "kind": "camera.frame",
+        "startMs": 49777,
+        "endMs": 49777,
+        "durationMs": 0
+      },
+      {
+        "kind": "render.gpu",
+        "startMs": 49766,
+        "endMs": 49776,
+        "durationMs": 10,
+        "submittedMs": 49768,
+        "completionLatencyMs": 8,
+        "source": "webgl-fence"
+      },
+      {
+        "kind": "render.submit",
+        "startMs": 49766,
+        "endMs": 49768,
+        "durationMs": 2
+      },
+      {
+        "kind": "render.frame",
+        "startMs": 49768,
+        "endMs": 49768,
+        "durationMs": 0
+      },
+      {
+        "kind": "framing.cpu",
+        "startMs": 49766,
+        "endMs": 49766,
+        "durationMs": 0
+      },
+      {
+        "kind": "render.cpu",
+        "startMs": 49765,
+        "endMs": 49766,
+        "durationMs": 1
+      },
+      {
+        "kind": "camera.frame",
+        "startMs": 49765,
+        "endMs": 49765,
+        "durationMs": 0
+      },
+      {
+        "kind": "render.gpu",
+        "startMs": 49674,
+        "endMs": 49684,
+        "durationMs": 10,
+        "submittedMs": 49675,
+        "completionLatencyMs": 9,
+        "source": "webgl-fence"
+      },
+      {
+        "kind": "render.submit",
+        "startMs": 49674,
+        "endMs": 49675,
+        "durationMs": 1
+      },
+      {
+        "kind": "render.frame",
+        "startMs": 49675,
+        "endMs": 49675,
+        "durationMs": 0
+      },
+      {
+        "kind": "framing.cpu",
+        "startMs": 49674,
+        "endMs": 49674,
+        "durationMs": 0
+      },
+      {
+        "kind": "render.cpu",
+        "startMs": 49673,
+        "endMs": 49673,
+        "durationMs": 0
+      },
+      {
+        "kind": "camera.frame",
+        "startMs": 49673,
+        "endMs": 49673,
+        "durationMs": 0
+      },
+      {
+        "kind": "render.gpu",
+        "startMs": 49633,
+        "endMs": 49644,
+        "durationMs": 11,
+        "submittedMs": 49635,
+        "completionLatencyMs": 9,
+        "source": "webgl-fence"
+      },
+      {
+        "kind": "render.submit",
+        "startMs": 49633,
+        "endMs": 49635,
+        "durationMs": 2
+      },
+      {
+        "kind": "render.frame",
+        "startMs": 49635,
+        "endMs": 49635,
+        "durationMs": 0
+      },
+      {
+        "kind": "framing.cpu",
+        "startMs": 49632,
+        "endMs": 49633,
+        "durationMs": 1
+      },
+      {
+        "kind": "render.cpu",
+        "startMs": 49632,
+        "endMs": 49632,
+        "durationMs": 0
+      },
+      {
+        "kind": "camera.frame",
+        "startMs": 49631,
+        "endMs": 49631,
+        "durationMs": 0
+      },
+      {
+        "kind": "camera.frame",
+        "startMs": 49590,
+        "endMs": 49590,
+        "durationMs": 0
+      },
+      {
+        "kind": "render.gpu",
+        "startMs": 49549,
+        "endMs": 49560,
+        "durationMs": 11,
+        "submittedMs": 49551,
+        "completionLatencyMs": 9,
+        "source": "webgl-fence"
+      },
+      {
+        "kind": "render.submit",
+        "startMs": 49549,
+        "endMs": 49551,
+        "durationMs": 2
+      },
+      {
+        "kind": "render.frame",
+        "startMs": 49551,
+        "endMs": 49551,
+        "durationMs": 0
+      },
+      {
+        "kind": "framing.cpu",
+        "startMs": 49549,
+        "endMs": 49549,
+        "durationMs": 0
+      },
+      {
+        "kind": "render.cpu",
+        "startMs": 49548,
+        "endMs": 49549,
+        "durationMs": 1
+      },
+      {
+        "kind": "camera.frame",
+        "startMs": 49548,
+        "endMs": 49548,
+        "durationMs": 0
+      },
+      {
+        "kind": "camera.frame",
+        "startMs": 49506,
+        "endMs": 49506,
+        "durationMs": 0
+      },
+      {
+        "kind": "render.gpu",
+        "startMs": 49472,
+        "endMs": 49483,
+        "durationMs": 11,
+        "submittedMs": 49474,
+        "completionLatencyMs": 9,
+        "source": "webgl-fence"
+      },
+      {
+        "kind": "render.frame",
+        "startMs": 49475,
+        "endMs": 49475,
+        "durationMs": 0
+      },
+      {
+        "kind": "render.submit",
+        "startMs": 49472,
+        "endMs": 49474,
+        "durationMs": 2
+      },
+      {
+        "kind": "framing.cpu",
+        "startMs": 49472,
+        "endMs": 49472,
+        "durationMs": 0
+      },
+      {
+        "kind": "render.cpu",
+        "startMs": 49471,
+        "endMs": 49472,
+        "durationMs": 1
+      },
+      {
+        "kind": "camera.frame",
+        "startMs": 49471,
+        "endMs": 49471,
+        "durationMs": 0
+      },
+      {
+        "kind": "render.gpu",
+        "startMs": 49424,
+        "endMs": 49434,
+        "durationMs": 10,
+        "submittedMs": 49426,
+        "completionLatencyMs": 8,
+        "source": "webgl-fence"
+      },
+      {
+        "kind": "render.submit",
+        "startMs": 49424,
+        "endMs": 49426,
+        "durationMs": 2
+      },
+      {
+        "kind": "render.frame",
+        "startMs": 49426,
+        "endMs": 49426,
+        "durationMs": 0
+      },
+      {
+        "kind": "framing.cpu",
+        "startMs": 49424,
+        "endMs": 49424,
+        "durationMs": 0
+      },
+      {
+        "kind": "render.cpu",
+        "startMs": 49423,
+        "endMs": 49423,
+        "durationMs": 0
+      },
+      {
+        "kind": "camera.frame",
+        "startMs": 49381,
+        "endMs": 49381,
+        "durationMs": 0
+      },
+      {
+        "kind": "render.gpu",
+        "startMs": 49341,
+        "endMs": 49352,
+        "durationMs": 11,
+        "submittedMs": 49343,
+        "completionLatencyMs": 9,
+        "source": "webgl-fence"
+      },
+      {
+        "kind": "render.submit",
+        "startMs": 49341,
+        "endMs": 49343,
+        "durationMs": 2
+      },
+      {
+        "kind": "render.frame",
+        "startMs": 49343,
+        "endMs": 49343,
+        "durationMs": 0
+      },
+      {
+        "kind": "framing.cpu",
+        "startMs": 49340,
+        "endMs": 49341,
+        "durationMs": 1
+      },
+      {
+        "kind": "render.cpu",
+        "startMs": 49340,
+        "endMs": 49340,
+        "durationMs": 0
+      },
+      {
+        "kind": "camera.frame",
+        "startMs": 49340,
+        "endMs": 49340,
+        "durationMs": 0
+      },
+      {
+        "kind": "render.gpu",
+        "startMs": 49304,
+        "endMs": 49315,
+        "durationMs": 11,
+        "submittedMs": 49306,
+        "completionLatencyMs": 9,
+        "source": "webgl-fence"
+      },
+      {
+        "kind": "render.submit",
+        "startMs": 49304,
+        "endMs": 49306,
+        "durationMs": 2
+      },
+      {
+        "kind": "render.frame",
+        "startMs": 49306,
+        "endMs": 49306,
+        "durationMs": 0
+      },
+      {
+        "kind": "framing.cpu",
+        "startMs": 49304,
+        "endMs": 49304,
+        "durationMs": 0
+      },
+      {
+        "kind": "render.cpu",
+        "startMs": 49303,
+        "endMs": 49304,
+        "durationMs": 1
+      },
+      {
+        "kind": "camera.frame",
+        "startMs": 49303,
+        "endMs": 49303,
+        "durationMs": 0
+      },
+      {
+        "kind": "camera.frame",
+        "startMs": 49256,
+        "endMs": 49256,
+        "durationMs": 0
+      },
+      {
+        "kind": "render.gpu",
+        "startMs": 49216,
+        "endMs": 49226,
+        "durationMs": 10,
+        "submittedMs": 49218,
+        "completionLatencyMs": 8,
+        "source": "webgl-fence"
+      },
+      {
+        "kind": "render.submit",
+        "startMs": 49216,
+        "endMs": 49218,
+        "durationMs": 2
+      },
+      {
+        "kind": "render.frame",
+        "startMs": 49218,
+        "endMs": 49218,
+        "durationMs": 0
+      },
+      {
+        "kind": "framing.cpu",
+        "startMs": 49216,
+        "endMs": 49216,
+        "durationMs": 0
+      },
+      {
+        "kind": "render.cpu",
+        "startMs": 49215,
+        "endMs": 49215,
+        "durationMs": 0
+      },
+      {
+        "kind": "render.gpu",
+        "startMs": 49174,
+        "endMs": 49185,
+        "durationMs": 11,
+        "submittedMs": 49176,
+        "completionLatencyMs": 9,
+        "source": "webgl-fence"
+      },
+      {
+        "kind": "render.submit",
+        "startMs": 49174,
+        "endMs": 49176,
+        "durationMs": 2
+      },
+      {
+        "kind": "render.frame",
+        "startMs": 49176,
+        "endMs": 49176,
+        "durationMs": 0
+      },
+      {
+        "kind": "framing.cpu",
+        "startMs": 49174,
+        "endMs": 49174,
+        "durationMs": 0
+      },
+      {
+        "kind": "render.cpu",
+        "startMs": 49173,
+        "endMs": 49174,
+        "durationMs": 1
+      },
+      {
+        "kind": "render.gpu",
+        "startMs": 49091,
+        "endMs": 49101,
+        "durationMs": 10,
+        "submittedMs": 49093,
+        "completionLatencyMs": 8,
+        "source": "webgl-fence"
+      },
+      {
+        "kind": "render.submit",
+        "startMs": 49091,
+        "endMs": 49093,
+        "durationMs": 2
+      },
+      {
+        "kind": "render.frame",
+        "startMs": 49093,
+        "endMs": 49093,
+        "durationMs": 0
+      },
+      {
+        "kind": "framing.cpu",
+        "startMs": 49091,
+        "endMs": 49091,
+        "durationMs": 0
+      },
+      {
+        "kind": "render.cpu",
+        "startMs": 49090,
+        "endMs": 49090,
+        "durationMs": 0
+      },
+      {
+        "kind": "render.gpu",
+        "startMs": 49008,
+        "endMs": 49019,
+        "durationMs": 11,
+        "submittedMs": 49010,
+        "completionLatencyMs": 9,
+        "source": "webgl-fence"
+      },
+      {
+        "kind": "render.submit",
+        "startMs": 49008,
+        "endMs": 49010,
+        "durationMs": 2
+      },
+      {
+        "kind": "render.frame",
+        "startMs": 49010,
+        "endMs": 49010,
+        "durationMs": 0
+      },
+      {
+        "kind": "framing.cpu",
+        "startMs": 49007,
+        "endMs": 49008,
+        "durationMs": 1
+      },
+      {
+        "kind": "render.cpu",
+        "startMs": 49007,
+        "endMs": 49007,
+        "durationMs": 0
+      },
+      {
+        "kind": "render.gpu",
+        "startMs": 48966,
+        "endMs": 48976,
+        "durationMs": 10,
+        "submittedMs": 48967,
+        "completionLatencyMs": 9,
+        "source": "webgl-fence"
+      },
+      {
+        "kind": "render.submit",
+        "startMs": 48966,
+        "endMs": 48967,
+        "durationMs": 1
+      },
+      {
+        "kind": "render.frame",
+        "startMs": 48967,
+        "endMs": 48967,
+        "durationMs": 0
+      },
+      {
+        "kind": "framing.cpu",
+        "startMs": 48965,
+        "endMs": 48966,
+        "durationMs": 1
+      },
+      {
+        "kind": "render.cpu",
+        "startMs": 48965,
+        "endMs": 48965,
+        "durationMs": 0
+      },
+      {
+        "kind": "render.gpu",
+        "startMs": 48883,
+        "endMs": 48894,
+        "durationMs": 11,
+        "submittedMs": 48885,
+        "completionLatencyMs": 9,
+        "source": "webgl-fence"
+      },
+      {
+        "kind": "render.submit",
+        "startMs": 48883,
+        "endMs": 48885,
+        "durationMs": 2
+      },
+      {
+        "kind": "render.frame",
+        "startMs": 48885,
+        "endMs": 48885,
+        "durationMs": 0
+      },
+      {
+        "kind": "framing.cpu",
+        "startMs": 48882,
+        "endMs": 48883,
+        "durationMs": 1
+      },
+      {
+        "kind": "render.cpu",
+        "startMs": 48882,
+        "endMs": 48882,
+        "durationMs": 0
+      },
+      {
+        "kind": "load.wall",
+        "startMs": 1107,
+        "endMs": 2112,
+        "durationMs": 1005
+      },
+      {
+        "kind": "ai.wait",
+        "startMs": 1470,
+        "endMs": 2112,
+        "durationMs": 642
+      }
+    ],
+    "buckets": [
+      {
+        "atMs": 1000,
+        "tasks": {
+          "framing.cpu": {
+            "ms": 0,
+            "count": 3,
+            "maxMs": 0,
+            "firstStartMs": 1486,
+            "lastEndMs": 1852
+          },
+          "render.cpu": {
+            "ms": 1,
+            "count": 3,
+            "maxMs": 1,
+            "firstStartMs": 1485,
+            "lastEndMs": 1852
+          },
+          "render.submit": {
+            "ms": 86,
+            "count": 3,
+            "maxMs": 81,
+            "firstStartMs": 1487,
+            "lastEndMs": 1854
+          },
+          "render.frame": {
+            "ms": 0,
+            "count": 3,
+            "maxMs": 0,
+            "firstStartMs": 1570,
+            "lastEndMs": 1854
+          },
+          "render.gpu": {
+            "ms": 240,
+            "count": 3,
+            "maxMs": 204,
+            "firstStartMs": 1487,
+            "lastEndMs": 1862
+          },
+          "@gpu": [
+            [
+              1487,
+              1691
+            ],
+            [
+              1698,
+              1724
+            ],
+            [
+              1852,
+              1862
+            ]
+          ],
+          "load.wall": {
+            "ms": 893,
+            "count": 0,
+            "maxMs": 0,
+            "firstStartMs": 1107,
+            "lastEndMs": 2112
+          },
+          "ai.wait": {
+            "ms": 530,
+            "count": 0,
+            "maxMs": 0,
+            "firstStartMs": 1470,
+            "lastEndMs": 2112
+          }
+        }
+      },
+      {
+        "atMs": 2000,
+        "tasks": {
+          "load.wall": {
+            "ms": 112,
+            "count": 1,
+            "maxMs": 1005,
+            "firstStartMs": 1107,
+            "lastEndMs": 2112
+          },
+          "ai.wait": {
+            "ms": 112,
+            "count": 1,
+            "maxMs": 642,
+            "firstStartMs": 1470,
+            "lastEndMs": 2112
+          },
+          "framing.cpu": {
+            "ms": 4,
+            "count": 9,
+            "maxMs": 1,
+            "firstStartMs": 2127,
+            "lastEndMs": 2983
+          },
+          "render.cpu": {
+            "ms": 10,
+            "count": 9,
+            "maxMs": 2,
+            "firstStartMs": 2123,
+            "lastEndMs": 2983
+          },
+          "render.submit": {
+            "ms": 328,
+            "count": 9,
+            "maxMs": 308,
+            "firstStartMs": 2128,
+            "lastEndMs": 2986
+          },
+          "render.frame": {
+            "ms": 0,
+            "count": 9,
+            "maxMs": 0,
+            "firstStartMs": 2438,
+            "lastEndMs": 2986
+          },
+          "render.gpu": {
+            "ms": 470,
+            "count": 9,
+            "maxMs": 330,
+            "firstStartMs": 2128,
+            "lastEndMs": 2997
+          },
+          "@gpu": [
+            [
+              2128,
+              2458
+            ],
+            [
+              2491,
+              2516
+            ],
+            [
+              2556,
+              2567
+            ],
+            [
+              2634,
+              2653
+            ],
+            [
+              2675,
+              2694
+            ],
+            [
+              2759,
+              2780
+            ],
+            [
+              2843,
+              2853
+            ],
+            [
+              2911,
+              2932
+            ],
+            [
+              2983,
+              2997
+            ]
+          ]
+        }
+      },
+      {
+        "atMs": 3000,
+        "tasks": {
+          "framing.cpu": {
+            "ms": 1,
+            "count": 1,
+            "maxMs": 1,
+            "firstStartMs": 3568,
+            "lastEndMs": 3569
+          },
+          "render.cpu": {
+            "ms": 1,
+            "count": 1,
+            "maxMs": 1,
+            "firstStartMs": 3567,
+            "lastEndMs": 3568
+          },
+          "render.submit": {
+            "ms": 3,
+            "count": 1,
+            "maxMs": 3,
+            "firstStartMs": 3569,
+            "lastEndMs": 3572
+          },
+          "render.frame": {
+            "ms": 0,
+            "count": 1,
+            "maxMs": 0,
+            "firstStartMs": 3575,
+            "lastEndMs": 3575
+          },
+          "render.gpu": {
+            "ms": 431,
+            "count": 0,
+            "maxMs": 0,
+            "firstStartMs": 3569,
+            "lastEndMs": 4188
+          },
+          "@gpu": [
+            [
+              3569,
+              4000
+            ]
+          ]
+        }
+      },
+      {
+        "atMs": 4000,
+        "tasks": {
+          "render.gpu": {
+            "ms": 490,
+            "count": 5,
+            "maxMs": 619,
+            "firstStartMs": 3569,
+            "lastEndMs": 4653
+          },
+          "@gpu": [
+            [
+              4000,
+              4188
+            ],
+            [
+              4203,
+              4236
+            ],
+            [
+              4288,
+              4308
+            ],
+            [
+              4355,
+              4374
+            ],
+            [
+              4423,
+              4653
+            ]
+          ],
+          "framing.cpu": {
+            "ms": 0,
+            "count": 4,
+            "maxMs": 0,
+            "firstStartMs": 4202,
+            "lastEndMs": 4423
+          },
+          "render.cpu": {
+            "ms": 4,
+            "count": 4,
+            "maxMs": 1,
+            "firstStartMs": 4201,
+            "lastEndMs": 4423
+          },
+          "render.submit": {
+            "ms": 10,
+            "count": 4,
+            "maxMs": 4,
+            "firstStartMs": 4203,
+            "lastEndMs": 4427
+          },
+          "render.frame": {
+            "ms": 0,
+            "count": 4,
+            "maxMs": 0,
+            "firstStartMs": 4205,
+            "lastEndMs": 4429
+          }
+        }
+      },
+      {
+        "atMs": 36000,
+        "tasks": {
+          "framing.cpu": {
+            "ms": 2,
+            "count": 1,
+            "maxMs": 2,
+            "firstStartMs": 36858,
+            "lastEndMs": 36860
+          },
+          "render.cpu": {
+            "ms": 3,
+            "count": 1,
+            "maxMs": 3,
+            "firstStartMs": 36854,
+            "lastEndMs": 36857
+          },
+          "render.submit": {
+            "ms": 15,
+            "count": 1,
+            "maxMs": 15,
+            "firstStartMs": 36860,
+            "lastEndMs": 36875
+          },
+          "render.frame": {
+            "ms": 0,
+            "count": 1,
+            "maxMs": 0,
+            "firstStartMs": 36875,
+            "lastEndMs": 36875
+          },
+          "render.gpu": {
+            "ms": 140,
+            "count": 0,
+            "maxMs": 0,
+            "firstStartMs": 36860,
+            "lastEndMs": 37110
+          },
+          "@gpu": [
+            [
+              36860,
+              37000
+            ]
+          ]
+        }
+      },
+      {
+        "atMs": 37000,
+        "tasks": {
+          "render.gpu": {
+            "ms": 351,
+            "count": 14,
+            "maxMs": 250,
+            "firstStartMs": 36860,
+            "lastEndMs": 37972
+          },
+          "@gpu": [
+            [
+              37000,
+              37110
+            ],
+            [
+              37118,
+              37140
+            ],
+            [
+              37172,
+              37184
+            ],
+            [
+              37228,
+              37248
+            ],
+            [
+              37324,
+              37343
+            ],
+            [
+              37366,
+              37384
+            ],
+            [
+              37410,
+              37459
+            ],
+            [
+              37474,
+              37495
+            ],
+            [
+              37541,
+              37563
+            ],
+            [
+              37654,
+              37666
+            ],
+            [
+              37753,
+              37764
+            ],
+            [
+              37837,
+              37849
+            ],
+            [
+              37878,
+              37890
+            ],
+            [
+              37961,
+              37972
+            ]
+          ],
+          "framing.cpu": {
+            "ms": 6,
+            "count": 13,
+            "maxMs": 1,
+            "firstStartMs": 37117,
+            "lastEndMs": 37961
+          },
+          "render.cpu": {
+            "ms": 11,
+            "count": 13,
+            "maxMs": 1,
+            "firstStartMs": 37116,
+            "lastEndMs": 37961
+          },
+          "render.submit": {
+            "ms": 31,
+            "count": 13,
+            "maxMs": 4,
+            "firstStartMs": 37118,
+            "lastEndMs": 37963
+          },
+          "render.frame": {
+            "ms": 0,
+            "count": 13,
+            "maxMs": 0,
+            "firstStartMs": 37123,
+            "lastEndMs": 37963
+          }
+        }
+      },
+      {
+        "atMs": 38000,
+        "tasks": {
+          "framing.cpu": {
+            "ms": 5,
+            "count": 10,
+            "maxMs": 1,
+            "firstStartMs": 38003,
+            "lastEndMs": 38891
+          },
+          "render.cpu": {
+            "ms": 8,
+            "count": 10,
+            "maxMs": 2,
+            "firstStartMs": 38002,
+            "lastEndMs": 38891
+          },
+          "render.submit": {
+            "ms": 28,
+            "count": 10,
+            "maxMs": 7,
+            "firstStartMs": 38003,
+            "lastEndMs": 38893
+          },
+          "render.frame": {
+            "ms": 0,
+            "count": 10,
+            "maxMs": 0,
+            "firstStartMs": 38006,
+            "lastEndMs": 38894
+          },
+          "render.gpu": {
+            "ms": 378,
+            "count": 9,
+            "maxMs": 132,
+            "firstStartMs": 38003,
+            "lastEndMs": 39005
+          },
+          "@gpu": [
+            [
+              38003,
+              38017
+            ],
+            [
+              38101,
+              38112
+            ],
+            [
+              38169,
+              38199
+            ],
+            [
+              38201,
+              38226
+            ],
+            [
+              38307,
+              38318
+            ],
+            [
+              38349,
+              38360
+            ],
+            [
+              38432,
+              38456
+            ],
+            [
+              38543,
+              38554
+            ],
+            [
+              38757,
+              38889
+            ],
+            [
+              38891,
+              39000
+            ]
+          ]
+        }
+      },
+      {
+        "atMs": 39000,
+        "tasks": {
+          "render.gpu": {
+            "ms": 1614,
+            "count": 4,
+            "maxMs": 451,
+            "firstStartMs": 38891,
+            "lastEndMs": 41987
+          },
+          "@gpu": [
+            [
+              39000,
+              39005
+            ],
+            [
+              39007,
+              39021
+            ],
+            [
+              39080,
+              39177
+            ],
+            [
+              39180,
+              40000
+            ]
+          ],
+          "framing.cpu": {
+            "ms": 2,
+            "count": 6,
+            "maxMs": 1,
+            "firstStartMs": 39007,
+            "lastEndMs": 39740
+          },
+          "render.cpu": {
+            "ms": 5,
+            "count": 6,
+            "maxMs": 1,
+            "firstStartMs": 39006,
+            "lastEndMs": 39740
+          },
+          "render.submit": {
+            "ms": 13,
+            "count": 6,
+            "maxMs": 3,
+            "firstStartMs": 39007,
+            "lastEndMs": 39743
+          },
+          "render.frame": {
+            "ms": 0,
+            "count": 6,
+            "maxMs": 0,
+            "firstStartMs": 39009,
+            "lastEndMs": 39743
+          }
+        }
+      },
+      {
+        "atMs": 40000,
+        "tasks": {
+          "framing.cpu": {
+            "ms": 0,
+            "count": 1,
+            "maxMs": 0,
+            "firstStartMs": 40707,
+            "lastEndMs": 40707
+          },
+          "render.cpu": {
+            "ms": 1,
+            "count": 1,
+            "maxMs": 1,
+            "firstStartMs": 40706,
+            "lastEndMs": 40707
+          },
+          "render.submit": {
+            "ms": 2,
+            "count": 1,
+            "maxMs": 2,
+            "firstStartMs": 40707,
+            "lastEndMs": 40709
+          },
+          "render.frame": {
+            "ms": 0,
+            "count": 1,
+            "maxMs": 0,
+            "firstStartMs": 40710,
+            "lastEndMs": 40710
+          },
+          "render.gpu": {
+            "ms": 3293,
+            "count": 0,
+            "maxMs": 0,
+            "firstStartMs": 39575,
+            "lastEndMs": 42041
+          },
+          "@gpu": [
+            [
+              40000,
+              41000
+            ]
+          ]
+        }
+      },
+      {
+        "atMs": 41000,
+        "tasks": {
+          "render.gpu": {
+            "ms": 3968,
+            "count": 3,
+            "maxMs": 2412,
+            "firstStartMs": 39575,
+            "lastEndMs": 42041
+          },
+          "@gpu": [
+            [
+              41000,
+              42000
+            ]
+          ],
+          "camera.frame": {
+            "ms": 0,
+            "count": 1,
+            "maxMs": 0,
+            "firstStartMs": 41991,
+            "lastEndMs": 41991
+          },
+          "framing.cpu": {
+            "ms": 0,
+            "count": 1,
+            "maxMs": 0,
+            "firstStartMs": 41992,
+            "lastEndMs": 41992
+          },
+          "render.cpu": {
+            "ms": 1,
+            "count": 1,
+            "maxMs": 1,
+            "firstStartMs": 41991,
+            "lastEndMs": 41992
+          },
+          "render.submit": {
+            "ms": 2,
+            "count": 1,
+            "maxMs": 2,
+            "firstStartMs": 41993,
+            "lastEndMs": 41995
+          },
+          "render.frame": {
+            "ms": 0,
+            "count": 1,
+            "maxMs": 0,
+            "firstStartMs": 41996,
+            "lastEndMs": 41996
+          }
+        }
+      },
+      {
+        "atMs": 42000,
+        "tasks": {
+          "render.gpu": {
+            "ms": 171,
+            "count": 4,
+            "maxMs": 1334,
+            "firstStartMs": 40707,
+            "lastEndMs": 42973
+          },
+          "@gpu": [
+            [
+              42000,
+              42041
+            ],
+            [
+              42683,
+              42744
+            ],
+            [
+              42945,
+              42973
+            ]
+          ],
+          "camera.frame": {
+            "ms": 0,
+            "count": 2,
+            "maxMs": 0,
+            "firstStartMs": 42681,
+            "lastEndMs": 42944
+          },
+          "framing.cpu": {
+            "ms": 1,
+            "count": 2,
+            "maxMs": 1,
+            "firstStartMs": 42682,
+            "lastEndMs": 42945
+          },
+          "render.cpu": {
+            "ms": 2,
+            "count": 2,
+            "maxMs": 1,
+            "firstStartMs": 42681,
+            "lastEndMs": 42945
+          },
+          "render.submit": {
+            "ms": 5,
+            "count": 2,
+            "maxMs": 3,
+            "firstStartMs": 42683,
+            "lastEndMs": 42948
+          },
+          "render.frame": {
+            "ms": 0,
+            "count": 2,
+            "maxMs": 0,
+            "firstStartMs": 42685,
+            "lastEndMs": 42948
+          }
+        }
+      },
+      {
+        "atMs": 43000,
+        "tasks": {
+          "camera.frame": {
+            "ms": 0,
+            "count": 17,
+            "maxMs": 0,
+            "firstStartMs": 43005,
+            "lastEndMs": 43927
+          },
+          "framing.cpu": {
+            "ms": 5,
+            "count": 15,
+            "maxMs": 1,
+            "firstStartMs": 43007,
+            "lastEndMs": 43970
+          },
+          "render.cpu": {
+            "ms": 8,
+            "count": 15,
+            "maxMs": 1,
+            "firstStartMs": 43006,
+            "lastEndMs": 43970
+          },
+          "render.submit": {
+            "ms": 31,
+            "count": 15,
+            "maxMs": 3,
+            "firstStartMs": 43008,
+            "lastEndMs": 43972
+          },
+          "render.frame": {
+            "ms": 0,
+            "count": 15,
+            "maxMs": 0,
+            "firstStartMs": 43011,
+            "lastEndMs": 43973
+          },
+          "render.gpu": {
+            "ms": 423,
+            "count": 15,
+            "maxMs": 96,
+            "firstStartMs": 43008,
+            "lastEndMs": 43983
+          },
+          "@gpu": [
+            [
+              43008,
+              43035
+            ],
+            [
+              43095,
+              43124
+            ],
+            [
+              43138,
+              43180
+            ],
+            [
+              43222,
+              43232
+            ],
+            [
+              43303,
+              43314
+            ],
+            [
+              43346,
+              43362
+            ],
+            [
+              43429,
+              43525
+            ],
+            [
+              43527,
+              43590
+            ],
+            [
+              43592,
+              43641
+            ],
+            [
+              43644,
+              43654
+            ],
+            [
+              43678,
+              43689
+            ],
+            [
+              43762,
+              43786
+            ],
+            [
+              43803,
+              43814
+            ],
+            [
+              43895,
+              43906
+            ],
+            [
+              43970,
+              43983
+            ]
+          ]
+        }
+      },
+      {
+        "atMs": 44000,
+        "tasks": {
+          "camera.frame": {
+            "ms": 0,
+            "count": 20,
+            "maxMs": 0,
+            "firstStartMs": 44010,
+            "lastEndMs": 44931
+          },
+          "framing.cpu": {
+            "ms": 0,
+            "count": 15,
+            "maxMs": 0,
+            "firstStartMs": 44012,
+            "lastEndMs": 44974
+          },
+          "render.cpu": {
+            "ms": 4,
+            "count": 15,
+            "maxMs": 1,
+            "firstStartMs": 44010,
+            "lastEndMs": 44973
+          },
+          "render.submit": {
+            "ms": 35,
+            "count": 15,
+            "maxMs": 4,
+            "firstStartMs": 44012,
+            "lastEndMs": 44977
+          },
+          "render.frame": {
+            "ms": 0,
+            "count": 15,
+            "maxMs": 0,
+            "firstStartMs": 44014,
+            "lastEndMs": 44977
+          },
+          "render.gpu": {
+            "ms": 212,
+            "count": 15,
+            "maxMs": 43,
+            "firstStartMs": 44012,
+            "lastEndMs": 44985
+          },
+          "@gpu": [
+            [
+              44012,
+              44023
+            ],
+            [
+              44095,
+              44105
+            ],
+            [
+              44136,
+              44147
+            ],
+            [
+              44265,
+              44276
+            ],
+            [
+              44282,
+              44292
+            ],
+            [
+              44349,
+              44392
+            ],
+            [
+              44466,
+              44477
+            ],
+            [
+              44503,
+              44530
+            ],
+            [
+              44544,
+              44555
+            ],
+            [
+              44666,
+              44679
+            ],
+            [
+              44707,
+              44717
+            ],
+            [
+              44752,
+              44763
+            ],
+            [
+              44828,
+              44840
+            ],
+            [
+              44890,
+              44900
+            ],
+            [
+              44974,
+              44985
+            ]
+          ]
+        }
+      },
+      {
+        "atMs": 45000,
+        "tasks": {
+          "camera.frame": {
+            "ms": 0,
+            "count": 15,
+            "maxMs": 0,
+            "firstStartMs": 45014,
+            "lastEndMs": 45886
+          },
+          "framing.cpu": {
+            "ms": 4,
+            "count": 11,
+            "maxMs": 1,
+            "firstStartMs": 45015,
+            "lastEndMs": 45888
+          },
+          "render.cpu": {
+            "ms": 6,
+            "count": 11,
+            "maxMs": 1,
+            "firstStartMs": 45015,
+            "lastEndMs": 45887
+          },
+          "render.submit": {
+            "ms": 26,
+            "count": 11,
+            "maxMs": 3,
+            "firstStartMs": 45016,
+            "lastEndMs": 45890
+          },
+          "render.frame": {
+            "ms": 0,
+            "count": 11,
+            "maxMs": 0,
+            "firstStartMs": 45019,
+            "lastEndMs": 45890
+          },
+          "render.gpu": {
+            "ms": 195,
+            "count": 11,
+            "maxMs": 60,
+            "firstStartMs": 45016,
+            "lastEndMs": 45948
+          },
+          "@gpu": [
+            [
+              45016,
+              45028
+            ],
+            [
+              45099,
+              45119
+            ],
+            [
+              45141,
+              45152
+            ],
+            [
+              45224,
+              45235
+            ],
+            [
+              45308,
+              45319
+            ],
+            [
+              45349,
+              45360
+            ],
+            [
+              45433,
+              45454
+            ],
+            [
+              45474,
+              45486
+            ],
+            [
+              45545,
+              45557
+            ],
+            [
+              45826,
+              45840
+            ],
+            [
+              45888,
+              45948
+            ]
+          ]
+        }
+      },
+      {
+        "atMs": 46000,
+        "tasks": {
+          "camera.frame": {
+            "ms": 0,
+            "count": 20,
+            "maxMs": 0,
+            "firstStartMs": 46032,
+            "lastEndMs": 46977
+          },
+          "framing.cpu": {
+            "ms": 9,
+            "count": 15,
+            "maxMs": 1,
+            "firstStartMs": 46033,
+            "lastEndMs": 46936
+          },
+          "render.cpu": {
+            "ms": 7,
+            "count": 15,
+            "maxMs": 1,
+            "firstStartMs": 46033,
+            "lastEndMs": 46936
+          },
+          "render.submit": {
+            "ms": 28,
+            "count": 15,
+            "maxMs": 2,
+            "firstStartMs": 46034,
+            "lastEndMs": 46938
+          },
+          "render.frame": {
+            "ms": 0,
+            "count": 15,
+            "maxMs": 0,
+            "firstStartMs": 46037,
+            "lastEndMs": 46938
+          },
+          "render.gpu": {
+            "ms": 260,
+            "count": 15,
+            "maxMs": 42,
+            "firstStartMs": 46034,
+            "lastEndMs": 46947
+          },
+          "@gpu": [
+            [
+              46034,
+              46055
+            ],
+            [
+              46078,
+              46091
+            ],
+            [
+              46157,
+              46168
+            ],
+            [
+              46234,
+              46276
+            ],
+            [
+              46292,
+              46302
+            ],
+            [
+              46354,
+              46375
+            ],
+            [
+              46420,
+              46453
+            ],
+            [
+              46487,
+              46506
+            ],
+            [
+              46585,
+              46595
+            ],
+            [
+              46613,
+              46623
+            ],
+            [
+              46718,
+              46743
+            ],
+            [
+              46748,
+              46758
+            ],
+            [
+              46801,
+              46815
+            ],
+            [
+              46879,
+              46889
+            ],
+            [
+              46936,
+              46947
+            ]
+          ]
+        }
+      },
+      {
+        "atMs": 47000,
+        "tasks": {
+          "framing.cpu": {
+            "ms": 5,
+            "count": 15,
+            "maxMs": 1,
+            "firstStartMs": 47020,
+            "lastEndMs": 47937
+          },
+          "render.cpu": {
+            "ms": 6,
+            "count": 15,
+            "maxMs": 1,
+            "firstStartMs": 47019,
+            "lastEndMs": 47936
+          },
+          "render.submit": {
+            "ms": 31,
+            "count": 15,
+            "maxMs": 3,
+            "firstStartMs": 47020,
+            "lastEndMs": 47939
+          },
+          "render.frame": {
+            "ms": 0,
+            "count": 15,
+            "maxMs": 0,
+            "firstStartMs": 47022,
+            "lastEndMs": 47939
+          },
+          "render.gpu": {
+            "ms": 200,
+            "count": 15,
+            "maxMs": 23,
+            "firstStartMs": 47020,
+            "lastEndMs": 47948
+          },
+          "@gpu": [
+            [
+              47020,
+              47037
+            ],
+            [
+              47114,
+              47131
+            ],
+            [
+              47145,
+              47156
+            ],
+            [
+              47229,
+              47239
+            ],
+            [
+              47276,
+              47288
+            ],
+            [
+              47353,
+              47364
+            ],
+            [
+              47437,
+              47460
+            ],
+            [
+              47478,
+              47489
+            ],
+            [
+              47561,
+              47576
+            ],
+            [
+              47604,
+              47615
+            ],
+            [
+              47687,
+              47702
+            ],
+            [
+              47770,
+              47781
+            ],
+            [
+              47812,
+              47822
+            ],
+            [
+              47895,
+              47910
+            ],
+            [
+              47937,
+              47948
+            ]
+          ],
+          "camera.frame": {
+            "ms": 0,
+            "count": 20,
+            "maxMs": 0,
+            "firstStartMs": 47060,
+            "lastEndMs": 47977
+          }
+        }
+      },
+      {
+        "atMs": 48000,
+        "tasks": {
+          "framing.cpu": {
+            "ms": 7,
+            "count": 13,
+            "maxMs": 1,
+            "firstStartMs": 48020,
+            "lastEndMs": 48966
+          },
+          "render.cpu": {
+            "ms": 9,
+            "count": 13,
+            "maxMs": 2,
+            "firstStartMs": 48019,
+            "lastEndMs": 48965
+          },
+          "render.submit": {
+            "ms": 25,
+            "count": 13,
+            "maxMs": 3,
+            "firstStartMs": 48020,
+            "lastEndMs": 48967
+          },
+          "render.frame": {
+            "ms": 0,
+            "count": 13,
+            "maxMs": 0,
+            "firstStartMs": 48022,
+            "lastEndMs": 48967
+          },
+          "render.gpu": {
+            "ms": 304,
+            "count": 13,
+            "maxMs": 99,
+            "firstStartMs": 48020,
+            "lastEndMs": 48976
+          },
+          "@gpu": [
+            [
+              48020,
+              48031
+            ],
+            [
+              48126,
+              48137
+            ],
+            [
+              48144,
+              48155
+            ],
+            [
+              48301,
+              48400
+            ],
+            [
+              48401,
+              48415
+            ],
+            [
+              48508,
+              48518
+            ],
+            [
+              48549,
+              48568
+            ],
+            [
+              48634,
+              48708
+            ],
+            [
+              48710,
+              48720
+            ],
+            [
+              48757,
+              48770
+            ],
+            [
+              48842,
+              48853
+            ],
+            [
+              48883,
+              48894
+            ],
+            [
+              48966,
+              48976
+            ]
+          ],
+          "camera.frame": {
+            "ms": 0,
+            "count": 16,
+            "maxMs": 0,
+            "firstStartMs": 48062,
+            "lastEndMs": 48965
+          }
+        }
+      },
+      {
+        "atMs": 49000,
+        "tasks": {
+          "camera.frame": {
+            "ms": 0,
+            "count": 21,
+            "maxMs": 0,
+            "firstStartMs": 49006,
+            "lastEndMs": 50000
+          },
+          "framing.cpu": {
+            "ms": 4,
+            "count": 15,
+            "maxMs": 1,
+            "firstStartMs": 49007,
+            "lastEndMs": 49979
+          },
+          "render.cpu": {
+            "ms": 5,
+            "count": 15,
+            "maxMs": 1,
+            "firstStartMs": 49007,
+            "lastEndMs": 49978
+          },
+          "render.submit": {
+            "ms": 29,
+            "count": 15,
+            "maxMs": 3,
+            "firstStartMs": 49008,
+            "lastEndMs": 49982
+          },
+          "render.frame": {
+            "ms": 0,
+            "count": 15,
+            "maxMs": 0,
+            "firstStartMs": 49010,
+            "lastEndMs": 49982
+          },
+          "render.gpu": {
+            "ms": 229,
+            "count": 14,
+            "maxMs": 70,
+            "firstStartMs": 49008,
+            "lastEndMs": 50011
+          },
+          "@gpu": [
+            [
+              49008,
+              49019
+            ],
+            [
+              49091,
+              49101
+            ],
+            [
+              49174,
+              49185
+            ],
+            [
+              49216,
+              49226
+            ],
+            [
+              49304,
+              49315
+            ],
+            [
+              49341,
+              49352
+            ],
+            [
+              49424,
+              49434
+            ],
+            [
+              49472,
+              49483
+            ],
+            [
+              49549,
+              49560
+            ],
+            [
+              49633,
+              49644
+            ],
+            [
+              49674,
+              49684
+            ],
+            [
+              49766,
+              49776
+            ],
+            [
+              49812,
+              49823
+            ],
+            [
+              49925,
+              50000
+            ]
+          ]
+        }
+      },
+      {
+        "atMs": 50000,
+        "tasks": {
+          "framing.cpu": {
+            "ms": 1,
+            "count": 7,
+            "maxMs": 1,
+            "firstStartMs": 50001,
+            "lastEndMs": 50476
+          },
+          "render.cpu": {
+            "ms": 5,
+            "count": 7,
+            "maxMs": 1,
+            "firstStartMs": 50000,
+            "lastEndMs": 50475
+          },
+          "render.submit": {
+            "ms": 16,
+            "count": 7,
+            "maxMs": 3,
+            "firstStartMs": 50001,
+            "lastEndMs": 50479
+          },
+          "render.frame": {
+            "ms": 0,
+            "count": 7,
+            "maxMs": 0,
+            "firstStartMs": 50003,
+            "lastEndMs": 50479
+          },
+          "render.gpu": {
+            "ms": 88,
+            "count": 8,
+            "maxMs": 32,
+            "firstStartMs": 49979,
+            "lastEndMs": 50487
+          },
+          "@gpu": [
+            [
+              50000,
+              50012
+            ],
+            [
+              50083,
+              50093
+            ],
+            [
+              50224,
+              50236
+            ],
+            [
+              50307,
+              50318
+            ],
+            [
+              50349,
+              50360
+            ],
+            [
+              50432,
+              50443
+            ],
+            [
+              50476,
+              50487
+            ]
+          ],
+          "camera.frame": {
+            "ms": 0,
+            "count": 8,
+            "maxMs": 0,
+            "firstStartMs": 50040,
+            "lastEndMs": 50431
+          }
+        }
+      }
+    ],
+    "gpuCompletion": {
+      "render": {
+        "supported": true,
+        "status": "observing",
+        "submitted": 157,
+        "completed": 157,
+        "pending": 0,
+        "oldestPendingMs": null,
+        "skipped": 0,
+        "failed": 0,
+        "aborted": 0,
+        "pollIntervalMs": 8,
+        "timeoutMs": 10000,
+        "limit": 4,
+        "source": "webgl-fence",
+        "scope": "First observation of completion, not exact GPU execution time. Zero-timeout checks; no blocking finish."
+      },
+      "llm": {
+        "supported": true,
+        "hooks": {
+          "submit": true,
+          "writeBuffer": true,
+          "writeTexture": true,
+          "copyExternalImageToTexture": true
+        },
+        "status": "observing",
+        "submitted": 0,
+        "completed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "pending": 0,
+        "queues": 0,
+        "limit": 4,
+        "mergedGaps": 0,
+        "timeoutMs": 10000,
+        "source": "webgpu-queue",
+        "scope": "Queue checkpoints cover prior submissions; batching may overlap. Notification latency is not pure GPU time."
+      }
+    }
+  },
+  "scheduler": {
+    "scope": "Application tasks serialized; rendering capped separately. Does not preempt native GPU commands or prove lower memory usage.",
+    "mode": "ai-loading",
+    "renderFPS": 15,
+    "visionPaused": true,
+    "active": {
+      "id": 2,
+      "kind": "ai-load",
+      "waitMs": 642,
+      "runningMs": 48399
+    },
+    "queued": [
+      {
+        "id": 3,
+        "kind": "vision-load",
+        "waitMs": 8557
+      }
+    ],
+    "completed": 1,
+    "cancelled": 0,
+    "dropped": 0,
+    "blockedReason": null,
+    "history": [
+      {
+        "atMs": 1075,
+        "phase": "foreground",
+        "kind": "policy",
+        "id": null
+      },
+      {
+        "atMs": 1107,
+        "phase": "start",
+        "kind": "scene-load",
+        "id": 1,
+        "queuedAt": 1107,
+        "startedAt": 1107
+      },
+      {
+        "atMs": 2112,
+        "phase": "finish",
+        "kind": "scene-load",
+        "id": 1,
+        "queuedAt": 1107,
+        "startedAt": 1107
+      },
+      {
+        "atMs": 2112,
+        "phase": "start",
+        "kind": "ai-load",
+        "id": 2,
+        "queuedAt": 1470,
+        "startedAt": 2112
+      },
+      {
+        "atMs": 8938,
+        "phase": "background",
+        "kind": "policy",
+        "id": null
+      },
+      {
+        "atMs": 36828,
+        "phase": "foreground",
+        "kind": "policy",
+        "id": null
+      }
+    ],
+    "preferences": {
+      "renderFPS": 30,
+      "responseSeconds": 30,
+      "auto": true,
+      "cpuFactor": 1,
+      "gpuFactor": 1
+    },
+    "adaptive": {
+      "enabled": true,
+      "cpuFactor": 1,
+      "gpuFactor": 1,
+      "limits": {
+        "cpu": 1,
+        "gpu": 1
+      },
+      "cpu": {
+        "scale": 1,
+        "bad": 0,
+        "good": 8,
+        "changed": null,
+        "pressure": 41988,
+        "reason": "initial"
+      },
+      "gpu": {
+        "scale": 1,
+        "bad": 0,
+        "good": 5,
+        "changed": null,
+        "pressure": 43035,
+        "reason": "initial"
+      },
+      "caps": {
+        "cpuFactor": 1,
+        "gpuFactor": 1,
+        "render": 60,
+        "camera": 60,
+        "analysis": 15,
+        "hintMs": 250,
+        "optionalLLM": true,
+        "cooldownScale": 1,
+        "pixelScale": 1
+      },
+      "windows": 18,
+      "lastSample": {
+        "atMs": 50185,
+        "elapsedMs": 1020,
+        "cpuTaskRatio": 0.04215686274509804,
+        "loopDelayMs": 20,
+        "renderRatio": null,
+        "memoryRatio": null,
+        "gpuLatencyMs": 68,
+        "gpuKnown": true,
+        "gpuPending": 0,
+        "oldestPendingMs": null
+      },
+      "history": [],
+      "measurement": "CPU task elapsed sums, event-loop delay, JS heap ratio and GPU completion notification proxies; not hardware utilization, physical RAM or thermal measurement."
+    }
+  },
+  "runtime": {
+    "schema": 1,
+    "persistence": true,
+    "previousSessionUnclean": true,
+    "previous": {
+      "version": "0.16.20",
+      "unclean": true,
+      "events": [
+        {
+          "at": "2026-12-13T00:01:34.562Z",
+          "type": "ai",
+          "phase": "loading",
+          "code": "none",
+          "source": "worker",
+          "selected": 2048,
+          "loading": 2048,
+          "active": null
+        },
+        {
+          "at": "2026-12-13T00:01:34.835Z",
+          "type": "ai",
+          "phase": "loading",
+          "code": "none",
+          "source": "workerGpu",
+          "selected": 2048,
+          "loading": 2048,
+          "active": null
+        },
+        {
+          "at": "2026-12-13T00:01:34.836Z",
+          "type": "ai",
+          "phase": "loading",
+          "code": "none",
+          "source": "sdk",
+          "selected": 2048,
+          "loading": 2048,
+          "active": null
+        },
+        {
+          "at": "2026-12-13T00:01:34.841Z",
+          "type": "ai",
+          "phase": "loading",
+          "code": "none",
+          "source": "model",
+          "selected": 2048,
+          "loading": 2048,
+          "active": null
+        },
+        {
+          "at": "2026-12-13T00:01:35.901Z",
+          "type": "voice",
+          "phase": "listening",
+          "code": "none"
+        },
+        {
+          "at": "2026-12-13T00:01:35.902Z",
+          "type": "microphone",
+          "phase": "audio-start",
+          "code": "none",
+          "source": "none"
+        },
+        {
+          "at": "2026-12-13T00:01:37.629Z",
+          "type": "camera-fps",
+          "phase": "negotiated",
+          "code": "none",
+          "requestedFPS": 20,
+          "negotiatedFPS": 20,
+          "analysisFPS": 3
+        },
+        {
+          "at": "2026-12-13T00:01:37.635Z",
+          "type": "camera",
+          "phase": "loading"
+        },
+        {
+          "at": "2026-12-13T00:01:38.326Z",
+          "type": "hint_displayed",
+          "code": "course"
+        },
+        {
+          "at": "2026-12-13T00:01:43.498Z",
+          "type": "voice",
+          "phase": "replying",
+          "code": "none"
+        },
+        {
+          "at": "2026-12-13T00:01:43.554Z",
+          "type": "speech",
+          "phase": "started",
+          "code": "none"
+        },
+        {
+          "at": "2026-12-13T00:01:43.557Z",
+          "type": "voice",
+          "phase": "speaking",
+          "code": "none"
+        },
+        {
+          "at": "2026-12-13T00:01:47.513Z",
+          "type": "ai",
+          "phase": "loading",
+          "code": "none",
+          "source": "model",
+          "selected": 2048,
+          "loading": 2048,
+          "active": null
+        },
+        {
+          "at": "2026-12-13T00:01:48.559Z",
+          "type": "voice",
+          "phase": "waiting",
+          "code": "none"
+        },
+        {
+          "at": "2026-12-13T00:01:50.373Z",
+          "type": "sound-wish",
+          "phase": "cheer-resume"
+        },
+        {
+          "at": "2026-12-13T00:01:55.010Z",
+          "type": "hint_displayed",
+          "code": "course"
+        },
+        {
+          "at": "2026-12-13T00:01:55.012Z",
+          "type": "voice",
+          "phase": "replying",
+          "code": "none"
+        },
+        {
+          "at": "2026-12-13T00:01:55.046Z",
+          "type": "speech",
+          "phase": "started",
+          "code": "none"
+        },
+        {
+          "at": "2026-12-13T00:01:55.047Z",
+          "type": "voice",
+          "phase": "speaking",
+          "code": "none"
+        },
+        {
+          "at": "2026-12-13T00:01:57.066Z",
+          "type": "sound-wish",
+          "phase": "cheer-resume"
+        },
+        {
+          "at": "2026-12-13T00:01:58.094Z",
+          "type": "workload",
+          "phase": "factor-change",
+          "code": "cpu-1-gpu-0.75"
+        },
+        {
+          "at": "2026-12-13T00:01:58.095Z",
+          "type": "camera-fps",
+          "phase": "applying",
+          "code": "none",
+          "requestedFPS": 20,
+          "negotiatedFPS": 20,
+          "analysisFPS": 3
+        },
+        {
+          "at": "2026-12-13T00:01:58.158Z",
+          "type": "camera-fps",
+          "phase": "negotiated",
+          "code": "none",
+          "requestedFPS": 20,
+          "negotiatedFPS": 20,
+          "analysisFPS": 3
+        },
+        {
+          "at": "2026-12-13T00:01:58.363Z",
+          "type": "hint_displayed",
+          "code": "course"
+        },
+        {
+          "at": "2026-12-13T00:01:58.364Z",
+          "type": "voice",
+          "phase": "replying",
+          "code": "none"
+        },
+        {
+          "at": "2026-12-13T00:01:58.414Z",
+          "type": "speech",
+          "phase": "started",
+          "code": "none"
+        },
+        {
+          "at": "2026-12-13T00:01:58.415Z",
+          "type": "voice",
+          "phase": "speaking",
+          "code": "none"
+        },
+        {
+          "at": "2026-12-13T00:02:00.455Z",
+          "type": "sound-wish",
+          "phase": "cheer-resume"
+        },
+        {
+          "at": "2026-12-13T00:02:14.360Z",
+          "type": "hint_displayed",
+          "code": "course"
+        },
+        {
+          "at": "2026-12-13T00:02:14.380Z",
+          "type": "voice",
+          "phase": "replying",
+          "code": "none"
+        },
+        {
+          "at": "2026-12-13T00:02:14.454Z",
+          "type": "speech",
+          "phase": "started",
+          "code": "none"
+        },
+        {
+          "at": "2026-12-13T00:02:14.456Z",
+          "type": "voice",
+          "phase": "speaking",
+          "code": "none"
+        }
+      ]
+    },
+    "current": {
+      "version": "0.16.20",
+      "active": true,
+      "events": [
+        {
+          "at": "2026-12-13T00:02:20.355Z",
+          "type": "scene-start",
+          "phase": "webgl-context"
+        },
+        {
+          "at": "2026-12-13T00:02:20.696Z",
+          "type": "ai",
+          "phase": "loading",
+          "code": "none",
+          "source": "scheduler-wait",
+          "selected": 2048,
+          "loading": 2048,
+          "active": null
+        },
+        {
+          "at": "2026-12-13T00:02:20.699Z",
+          "type": "pageshow"
+        },
+        {
+          "at": "2026-12-13T00:02:21.331Z",
+          "type": "scene-ready"
+        },
+        {
+          "at": "2026-12-13T00:02:21.333Z",
+          "type": "course",
+          "phase": "seek"
+        },
+        {
+          "at": "2026-12-13T00:02:21.335Z",
+          "type": "course",
+          "phase": "play"
+        },
+        {
+          "at": "2026-12-13T00:02:21.335Z",
+          "type": "hint_displayed",
+          "code": "course"
+        },
+        {
+          "at": "2026-12-13T00:02:21.337Z",
+          "type": "speech",
+          "phase": "awaiting-gesture",
+          "code": "activation-required"
+        },
+        {
+          "at": "2026-12-13T00:02:21.338Z",
+          "type": "voice",
+          "phase": "awaiting-gesture",
+          "code": "none"
+        },
+        {
+          "at": "2026-12-13T00:02:21.339Z",
+          "type": "scheduler",
+          "phase": "finish",
+          "source": "scene-load"
+        },
+        {
+          "at": "2026-12-13T00:02:21.339Z",
+          "type": "scheduler",
+          "phase": "start",
+          "source": "ai-load"
+        },
+        {
+          "at": "2026-12-13T00:02:21.340Z",
+          "type": "ai",
+          "phase": "loading",
+          "code": "none",
+          "source": "worker",
+          "selected": 2048,
+          "loading": 2048,
+          "active": null
+        },
+        {
+          "at": "2026-12-13T00:02:21.697Z",
+          "type": "ai",
+          "phase": "loading",
+          "code": "none",
+          "source": "workerGpu",
+          "selected": 2048,
+          "loading": 2048,
+          "active": null
+        },
+        {
+          "at": "2026-12-13T00:02:21.699Z",
+          "type": "ai",
+          "phase": "loading",
+          "code": "none",
+          "source": "sdk",
+          "selected": 2048,
+          "loading": 2048,
+          "active": null
+        },
+        {
+          "at": "2026-12-13T00:02:21.705Z",
+          "type": "ai",
+          "phase": "loading",
+          "code": "none",
+          "source": "model",
+          "selected": 2048,
+          "loading": 2048,
+          "active": null
+        },
+        {
+          "at": "2026-12-13T00:02:22.230Z",
+          "type": "voice",
+          "phase": "listening",
+          "code": "none"
+        },
+        {
+          "at": "2026-12-13T00:02:22.764Z",
+          "type": "microphone",
+          "phase": "audio-start",
+          "code": "none",
+          "source": "none"
+        },
+        {
+          "at": "2026-12-13T00:02:28.154Z",
+          "type": "background"
+        },
+        {
+          "at": "2026-12-13T00:02:28.164Z",
+          "type": "scheduler",
+          "phase": "background",
+          "source": "policy"
+        },
+        {
+          "at": "2026-12-13T00:02:28.164Z",
+          "type": "course",
+          "phase": "pause"
+        },
+        {
+          "at": "2026-12-13T00:02:28.167Z",
+          "type": "camera",
+          "phase": "idle"
+        },
+        {
+          "at": "2026-12-13T00:02:28.178Z",
+          "type": "voice",
+          "phase": "off",
+          "code": "none"
+        },
+        {
+          "at": "2026-12-13T00:02:56.045Z",
+          "type": "foreground"
+        },
+        {
+          "at": "2026-12-13T00:02:56.054Z",
+          "type": "scheduler",
+          "phase": "foreground",
+          "source": "policy"
+        },
+        {
+          "at": "2026-12-13T00:02:56.055Z",
+          "type": "hint_displayed",
+          "code": "course"
+        },
+        {
+          "at": "2026-12-13T00:02:56.057Z",
+          "type": "camera",
+          "phase": "requesting"
+        },
+        {
+          "at": "2026-12-13T00:02:56.063Z",
+          "type": "voice",
+          "phase": "starting",
+          "code": "none"
+        },
+        {
+          "at": "2026-12-13T00:02:56.336Z",
+          "type": "voice",
+          "phase": "listening",
+          "code": "none"
+        },
+        {
+          "at": "2026-12-13T00:02:56.336Z",
+          "type": "microphone",
+          "phase": "audio-start",
+          "code": "none",
+          "source": "none"
+        },
+        {
+          "at": "2026-12-13T00:02:58.416Z",
+          "type": "camera-fps",
+          "phase": "negotiated",
+          "code": "none",
+          "requestedFPS": 20,
+          "negotiatedFPS": 20,
+          "analysisFPS": 3
+        },
+        {
+          "at": "2026-12-13T00:02:58.431Z",
+          "type": "camera",
+          "phase": "loading"
+        },
+        {
+          "at": "2026-12-13T00:03:01.406Z",
+          "type": "sound-wish",
+          "phase": "cheer-resume"
+        }
+      ]
+    },
+    "note": "Unclean does not prove a crash. Browser/OS termination may leave no final event; no dump or image can be captured after termination."
+  },
+  "activity": {
+    "schema": 1,
+    "sampleIntervalMs": 1000,
+    "limits": {
+      "events": 256,
+      "poses": 120
+    },
+    "storage": "memory-only",
+    "note": "Recent sampled image-space body joints, not video or a safety assessment. Missing joints are unknown. UTC timestamps and elapsedMs align with voice logs; camera-off/stale events mark gaps. Cleared on reload.",
+    "events": [
+      {
+        "sequence": 1,
+        "at": "2026-12-13T00:02:20.337Z",
+        "elapsedMs": 1111,
+        "courseTime": 0,
+        "playing": false,
+        "speed": 1,
+        "type": "camera",
+        "phase": "requesting"
+      },
+      {
+        "sequence": 2,
+        "at": "2026-12-13T00:02:20.344Z",
+        "elapsedMs": 1117,
+        "courseTime": 0,
+        "playing": false,
+        "speed": 1,
+        "type": "voice",
+        "phase": "starting",
+        "code": "none"
+      },
+      {
+        "sequence": 3,
+        "at": "2026-12-13T00:02:20.346Z",
+        "elapsedMs": 1119,
+        "courseTime": 0,
+        "playing": false,
+        "speed": 1,
+        "type": "ai",
+        "phase": "off",
+        "code": "none",
+        "source": "idle"
+      },
+      {
+        "sequence": 4,
+        "at": "2026-12-13T00:02:20.348Z",
+        "elapsedMs": 1121,
+        "courseTime": 0,
+        "playing": false,
+        "speed": 1,
+        "type": "ai",
+        "phase": "loading",
+        "code": "none",
+        "source": "environment"
+      },
+      {
+        "sequence": 5,
+        "at": "2026-12-13T00:02:20.353Z",
+        "elapsedMs": 1126,
+        "courseTime": 0,
+        "playing": false,
+        "speed": 1,
+        "type": "camera-fps",
+        "phase": "next-start",
+        "code": "none",
+        "requestedFPS": 20,
+        "analysisFPS": 3
+      },
+      {
+        "sequence": 6,
+        "at": "2026-12-13T00:02:20.696Z",
+        "elapsedMs": 1469,
+        "courseTime": 0,
+        "playing": false,
+        "speed": 1,
+        "type": "ai",
+        "phase": "loading",
+        "code": "none",
+        "source": "scheduler-wait"
+      },
+      {
+        "sequence": 7,
+        "at": "2026-12-13T00:02:21.333Z",
+        "elapsedMs": 2106,
+        "courseTime": 0,
+        "playing": false,
+        "speed": 1,
+        "type": "course",
+        "phase": "seek",
+        "lesson": "arm-circles"
+      },
+      {
+        "sequence": 8,
+        "at": "2026-12-13T00:02:21.333Z",
+        "elapsedMs": 2107,
+        "courseTime": 0,
+        "playing": false,
+        "speed": 1,
+        "type": "course-phase",
+        "phase": "arm-circles-transition",
+        "lesson": "arm-circles"
+      },
+      {
+        "sequence": 9,
+        "at": "2026-12-13T00:02:21.335Z",
+        "elapsedMs": 2108,
+        "courseTime": 0,
+        "playing": true,
+        "speed": 1,
+        "type": "course",
+        "phase": "play",
+        "lesson": "arm-circles"
+      },
+      {
+        "sequence": 10,
+        "at": "2026-12-13T00:02:21.337Z",
+        "elapsedMs": 2110,
+        "courseTime": 0,
+        "playing": true,
+        "speed": 1,
+        "type": "speech",
+        "phase": "awaiting-gesture",
+        "code": "activation-required"
+      },
+      {
+        "sequence": 11,
+        "at": "2026-12-13T00:02:21.338Z",
+        "elapsedMs": 2111,
+        "courseTime": 0,
+        "playing": true,
+        "speed": 1,
+        "type": "voice",
+        "phase": "awaiting-gesture",
+        "code": "none"
+      },
+      {
+        "sequence": 12,
+        "at": "2026-12-13T00:02:21.340Z",
+        "elapsedMs": 2113,
+        "courseTime": 0,
+        "playing": true,
+        "speed": 1,
+        "type": "ai",
+        "phase": "loading",
+        "code": "none",
+        "source": "worker"
+      },
+      {
+        "sequence": 13,
+        "at": "2026-12-13T00:02:21.697Z",
+        "elapsedMs": 2470,
+        "courseTime": 0.264,
+        "playing": true,
+        "speed": 1,
+        "type": "ai",
+        "phase": "loading",
+        "code": "none",
+        "source": "workerGpu"
+      },
+      {
+        "sequence": 14,
+        "at": "2026-12-13T00:02:21.699Z",
+        "elapsedMs": 2473,
+        "courseTime": 0.264,
+        "playing": true,
+        "speed": 1,
+        "type": "ai",
+        "phase": "loading",
+        "code": "none",
+        "source": "sdk"
+      },
+      {
+        "sequence": 15,
+        "at": "2026-12-13T00:02:21.705Z",
+        "elapsedMs": 2478,
+        "courseTime": 0.264,
+        "playing": true,
+        "speed": 1,
+        "type": "ai",
+        "phase": "loading",
+        "code": "none",
+        "source": "model"
+      },
+      {
+        "sequence": 16,
+        "at": "2026-12-13T00:02:22.230Z",
+        "elapsedMs": 3004,
+        "courseTime": 1.124,
+        "playing": true,
+        "speed": 1,
+        "type": "voice",
+        "phase": "listening",
+        "code": "none"
+      },
+      {
+        "sequence": 17,
+        "at": "2026-12-13T00:02:22.764Z",
+        "elapsedMs": 3538,
+        "courseTime": 1.124,
+        "playing": true,
+        "speed": 1,
+        "type": "microphone",
+        "phase": "audio-start",
+        "code": "none",
+        "source": "none"
+      },
+      {
+        "sequence": 18,
+        "at": "2026-12-13T00:02:28.164Z",
+        "elapsedMs": 8938,
+        "courseTime": 2.563,
+        "playing": false,
+        "speed": 1,
+        "type": "course",
+        "phase": "pause",
+        "lesson": "arm-circles"
+      },
+      {
+        "sequence": 19,
+        "at": "2026-12-13T00:02:28.168Z",
+        "elapsedMs": 8941,
+        "courseTime": 2.563,
+        "playing": false,
+        "speed": 1,
+        "type": "camera",
+        "phase": "idle"
+      },
+      {
+        "sequence": 20,
+        "at": "2026-12-13T00:02:28.178Z",
+        "elapsedMs": 8951,
+        "courseTime": 2.563,
+        "playing": false,
+        "speed": 1,
+        "type": "voice",
+        "phase": "off",
+        "code": "none"
+      },
+      {
+        "sequence": 21,
+        "at": "2026-12-13T00:02:56.057Z",
+        "elapsedMs": 36831,
+        "courseTime": 2.563,
+        "playing": false,
+        "speed": 1,
+        "type": "camera",
+        "phase": "requesting"
+      },
+      {
+        "sequence": 22,
+        "at": "2026-12-13T00:02:56.063Z",
+        "elapsedMs": 36837,
+        "courseTime": 2.563,
+        "playing": false,
+        "speed": 1,
+        "type": "voice",
+        "phase": "starting",
+        "code": "none"
+      },
+      {
+        "sequence": 23,
+        "at": "2026-12-13T00:02:56.336Z",
+        "elapsedMs": 37109,
+        "courseTime": 2.563,
+        "playing": false,
+        "speed": 1,
+        "type": "voice",
+        "phase": "listening",
+        "code": "none"
+      },
+      {
+        "sequence": 24,
+        "at": "2026-12-13T00:02:56.336Z",
+        "elapsedMs": 37110,
+        "courseTime": 2.563,
+        "playing": false,
+        "speed": 1,
+        "type": "microphone",
+        "phase": "audio-start",
+        "code": "none",
+        "source": "none"
+      },
+      {
+        "sequence": 25,
+        "at": "2026-12-13T00:02:58.416Z",
+        "elapsedMs": 39189,
+        "courseTime": 2.563,
+        "playing": false,
+        "speed": 1,
+        "type": "camera-fps",
+        "phase": "negotiated",
+        "code": "none",
+        "requestedFPS": 20,
+        "negotiatedFPS": 20,
+        "analysisFPS": 3
+      },
+      {
+        "sequence": 26,
+        "at": "2026-12-13T00:02:58.431Z",
+        "elapsedMs": 39204,
+        "courseTime": 2.563,
+        "playing": false,
+        "speed": 1,
+        "type": "camera",
+        "phase": "loading"
+      }
+    ],
+    "poses": []
+  },
+  "hintDisplay": {
+    "updates": 67,
+    "textUpdates": 3,
+    "valueUpdates": 0,
+    "expired": 1,
+    "lastLatencyMs": null,
+    "maxLatencyMs": 0,
+    "lastCameraLatencyMs": null,
+    "rateHz": 1.3559184829903062,
+    "cadenceMs": 250,
+    "queueSize": 0
+  },
+  "autoFraming": {
+    "enabled": true,
+    "frames": 154,
+    "distance": 3.9020514612395916,
+    "requiredDistance": 3.9020514612395916,
+    "points": 176,
+    "fill": 0.97,
+    "expansion": "immediate",
+    "contraction": "exponential",
+    "bounds": "current-avatar-skin-envelope"
+  },
+  "voice": {
+    "welcomeDelivered": false,
+    "welcomeCompleted": false,
+    "welcomePreparing": false,
+    "welcomeEngaged": true,
+    "conversationPaused": false,
+    "resumeAfterReply": false,
+    "localAI": "loading",
+    "contextPreference": {
+      "selected": 2048,
+      "persistent": true
+    },
+    "localAIDiagnostics": {
+      "environment": {
+        "version": "0.16.20",
+        "userAgent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Mobile/15E148 Safari/604.1",
+        "secureContext": true,
+        "webgpu": true,
+        "worker": true,
+        "online": true,
+        "deviceMemoryGB": null,
+        "screen": {
+          "width": 428,
+          "height": 776,
+          "dpr": 3
+        }
+      },
+      "stage": "model",
+      "events": [
+        {
+          "stage": "environment",
+          "at": "2026-12-13T00:02:20.346Z"
+        },
+        {
+          "stage": "adapter",
+          "at": "2026-12-13T00:02:20.349Z"
+        },
+        {
+          "stage": "scheduler-wait",
+          "at": "2026-12-13T00:02:20.695Z"
+        },
+        {
+          "stage": "worker",
+          "at": "2026-12-13T00:02:21.339Z"
+        },
+        {
+          "stage": "workerGpu",
+          "at": "2026-12-13T00:02:21.696Z"
+        },
+        {
+          "stage": "sdk",
+          "at": "2026-12-13T00:02:21.699Z"
+        },
+        {
+          "stage": "model",
+          "at": "2026-12-13T00:02:21.704Z"
+        }
+      ],
+      "context": {
+        "selected": 2048,
+        "loading": 2048,
+        "active": null,
+        "status": "loading"
+      },
+      "gpu": {
+        "features": [
+          "depth-clip-control",
+          "depth32float-stencil8",
+          "timestamp-query",
+          "texture-compression-etc2",
+          "texture-compression-astc",
+          "texture-compression-astc-sliced-3d",
+          "indirect-first-instance",
+          "shader-f16",
+          "rg11b10ufloat-renderable",
+          "bgra8unorm-storage",
+          "float32-blendable",
+          "clip-distances",
+          "primitive-index",
+          "float16-renderable",
+          "float32-renderable",
+          "core-features-and-limits",
+          "texture-formats-tier1",
+          "texture-formats-tier2"
+        ],
+        "limits": {
+          "maxBufferSize": 1073741824,
+          "maxStorageBufferBindingSize": 1073741824
+        }
+      },
+      "model": {
+        "id": "gemma-4-e2b-web",
+        "cacheBackend": "cache-api",
+        "contextWindow": 2048,
+        "size": "Gemma 4 E2B"
+      },
+      "gpuMemory": {
+        "at": "2026-12-13T00:03:06.256Z",
+        "stage": "model",
+        "completion": {
+          "supported": true,
+          "hooks": {
+            "submit": true,
+            "writeBuffer": true,
+            "writeTexture": true,
+            "copyExternalImageToTexture": true
+          },
+          "status": "observing",
+          "submitted": 0,
+          "completed": 0,
+          "failed": 0,
+          "skipped": 0,
+          "pending": 0,
+          "queues": 0,
+          "limit": 4,
+          "mergedGaps": 0,
+          "timeoutMs": 10000,
+          "source": "webgpu-queue",
+          "scope": "Queue checkpoints cover prior submissions; batching may overlap. Notification latency is not pure GPU time."
+        },
+        "buffers": {
+          "supported": {
+            "createBuffer": true,
+            "destroyBuffer": true,
+            "deviceLost": true
+          },
+          "created": 0,
+          "destroyed": 0,
+          "outstandingDeclaredBytes": 0,
+          "peakDeclaredBytes": 0,
+          "allocationFailures": 0,
+          "lastDeviceLost": null,
+          "lastDeviceError": null,
+          "scope": "Only intercepted createBuffer/destroy in this worker; excludes textures,driver allocations,other workers and delayed reclamation. Outstanding does not equal physical live memory."
+        },
+        "workerHeap": null
+      },
+      "gpuCompletion": {
+        "supported": true,
+        "hooks": {
+          "submit": true,
+          "writeBuffer": true,
+          "writeTexture": true,
+          "copyExternalImageToTexture": true
+        },
+        "status": "observing",
+        "submitted": 0,
+        "completed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "pending": 0,
+        "queues": 0,
+        "limit": 4,
+        "mergedGaps": 0,
+        "timeoutMs": 10000,
+        "source": "webgpu-queue",
+        "scope": "Queue checkpoints cover prior submissions; batching may overlap. Notification latency is not pure GPU time."
+      }
+    },
+    "lastAudioError": null,
+    "lastRecognitionError": null,
+    "microphone": {
+      "wanted": true,
+      "recognitionAttached": true,
+      "phase": "audio-start",
+      "observed": {
+        "audioActive": true,
+        "soundActive": null,
+        "speechActive": null
+      },
+      "counts": {
+        "starts": 2,
+        "audioStarts": 2,
+        "soundStarts": 0,
+        "speechStarts": 0,
+        "resultEvents": 0,
+        "acceptedFinals": 0,
+        "echoResults": 0,
+        "manualInputs": 0,
+        "noMatches": 0,
+        "errors": 0,
+        "reconnects": 0
+      },
+      "eventHandlersExposed": {
+        "onaudiostart": true,
+        "onaudioend": true,
+        "onsoundstart": true,
+        "onsoundend": true,
+        "onspeechstart": true,
+        "onspeechend": true,
+        "onnomatch": true,
+        "onresult": true
+      },
+      "lastNativeEventAt": "2026-12-13T00:02:56.336Z",
+      "lastEvents": {
+        "starting": "2026-12-13T00:02:56.063Z",
+        "started": "2026-12-13T00:02:56.336Z",
+        "audio-start": "2026-12-13T00:02:56.336Z",
+        "detached": "2026-12-13T00:02:28.177Z",
+        "stopped": "2026-12-13T00:02:28.177Z"
+      },
+      "lastError": null,
+      "history": [
+        {
+          "at": "2026-12-13T00:02:20.344Z",
+          "type": "starting",
+          "origin": "controller",
+          "outputKind": null,
+          "whileSpeaking": false
+        },
+        {
+          "at": "2026-12-13T00:02:22.230Z",
+          "type": "started",
+          "origin": "browser-event",
+          "outputKind": null,
+          "whileSpeaking": false
+        },
+        {
+          "at": "2026-12-13T00:02:22.763Z",
+          "type": "audio-start",
+          "origin": "browser-event",
+          "outputKind": null,
+          "whileSpeaking": false
+        },
+        {
+          "at": "2026-12-13T00:02:28.177Z",
+          "type": "detached",
+          "origin": "controller",
+          "outputKind": null,
+          "whileSpeaking": false
+        },
+        {
+          "at": "2026-12-13T00:02:28.177Z",
+          "type": "stopped",
+          "origin": "controller",
+          "outputKind": null,
+          "whileSpeaking": false
+        },
+        {
+          "at": "2026-12-13T00:02:56.063Z",
+          "type": "starting",
+          "origin": "controller",
+          "outputKind": null,
+          "whileSpeaking": false
+        },
+        {
+          "at": "2026-12-13T00:02:56.336Z",
+          "type": "started",
+          "origin": "browser-event",
+          "outputKind": null,
+          "whileSpeaking": false
+        },
+        {
+          "at": "2026-12-13T00:02:56.336Z",
+          "type": "audio-start",
+          "origin": "browser-event",
+          "outputKind": null,
+          "whileSpeaking": false
+        }
+      ],
+      "note": "Recognition events only; no microphone waveform, level meter, recording or transcript. Missing events do not prove silence or a working microphone."
+    },
+    "audioNeedsGesture": true,
+    "audioBlocked": true,
+    "audioEngine": null,
+    "audioEvents": [
+      {
+        "event": "awaiting-gesture",
+        "at": "2026-12-13T00:02:21.337Z",
+        "userActivation": {
+          "active": false,
+          "hasBeenActive": false
+        },
+        "requestedVoiceLanguage": null,
+        "language": null,
+        "paused": false,
+        "speaking": false,
+        "pending": false,
+        "voiceCount": 69,
+        "voiceMode": "preferred-local",
+        "recognitionAttached": true,
+        "wanted": true,
+        "kind": null,
+        "characters": 0
+      }
+    ],
+    "audioRetryAvailable": false,
+    "guidanceSource": "基本口令",
+    "guidanceEnabled": true,
+    "hintSpeech": {
+      "generated": 0,
+      "merged": 0,
+      "dropped": 0,
+      "llmTriggered": 0,
+      "llmSkipped": 0,
+      "ttsSubmitted": 0,
+      "ttsPlayed": 0,
+      "ttsDropped": 0,
+      "lastLLMLatencyMs": null,
+      "lastSpeechLatencyMs": null,
+      "pendingLLM": false,
+      "pendingSpeech": false,
+      "queueSize": 0,
+      "aggregate": null,
+      "policy": {
+        "intervalMs": 15000,
+        "cooldownMs": 20000
+      }
+    },
+    "lastCue": null,
+    "speaking": false,
+    "kind": null,
+    "listening": true,
+    "recognitionAttached": true,
+    "bargeInMode": "transcript-echo-filter",
+    "status": "正在聽，請說一句指令或課程問題。",
+    "guidanceStatus": "手臂旋轉，雙臂平舉。"
+  },
+  "camera": {
+    "scores": null,
+    "settings": {
+      "cameraFPS": 20,
+      "analysisFPS": 3,
+      "zoom": 1,
+      "persistent": true
+    },
+    "effective": {
+      "camera": 20,
+      "analysis": 3
+    },
+    "processingFPSCap": 3,
+    "phase": "loading",
+    "mode": null,
+    "pipeline": {
+      "fps": {
+        "requested": 20,
+        "negotiated": 20,
+        "status": "negotiated",
+        "error": null
+      },
+      "waitingForSchedule": false,
+      "scheduleWaitMs": null,
+      "lastScheduleWaitMs": null,
+      "attemptFPSAverage": null,
+      "acceptedFPSAverage": null,
+      "attempts": 0,
+      "accepted": 0,
+      "slow": 0,
+      "dropped": 0,
+      "inFlight": false,
+      "inFlightAgeMs": null,
+      "activeAgeMs": null,
+      "lastAcceptedAgeMs": null,
+      "lastInferenceMs": null,
+      "lastVideoTime": null,
+      "videoCurrentTime": 1.7350024166662479,
+      "videoPaused": true,
+      "lastError": null,
+      "engine": null,
+      "tracks": [
+        {
+          "readyState": "live",
+          "muted": false,
+          "enabled": true
+        }
+      ]
+    },
+    "summary": {
+      "kind": "info",
+      "valid": false,
+      "message": "相機已開啟，正在下載並準備本機辨識模型。",
+      "updatedAt": 39218
+    },
+    "evaluation": {
+      "schema": 1,
+      "source": "original-mediapipe",
+      "status": "unknown",
+      "code": "unavailable-or-stale",
+      "message": "等待新的相機關節資料。",
+      "kind": "setup",
+      "valid": false,
+      "confidence": 0,
+      "capturedAt": null,
+      "evaluatedAt": 50513,
+      "expiresAt": null,
+      "target": null,
+      "metrics": null,
+      "hints": []
+    },
+    "hints": {
+      "displayed": 0,
+      "replaced": 0,
+      "expired": 0,
+      "suppressed": 0,
+      "numericUpdates": 0,
+      "pending": 0,
+      "capacity": 16,
+      "scope": null,
+      "generation": 7,
+      "current": null
+    },
+    "video": {
+      "width": 640,
+      "height": 480,
+      "readyState": 4
+    }
+  },
+  "course": {
+    "time": 2.5629999999999993,
+    "playing": false,
+    "speed": 1,
+    "ready": true,
+    "powerSaving": false,
+    "lesson": "arm-circles"
+  },
+  "skeleton": {
+    "coach": true
+  },
+  "models": {
+    "coach": "luna-v2",
+    "pose": "pose_landmarker_lite/float16/1",
+    "segmentation": "disabled-default",
+    "mediapipe": "0.10.32"
+  },
+  "errors": [
+    "相機已開啟，正在下載並準備本機辨識模型。"
+  ],
+  "missingCamera": true,
+  "missingScene": true,
+  "captureErrors": [
+    "Images omitted by user; no renderer or screenshot invoked."
+  ]
+}
