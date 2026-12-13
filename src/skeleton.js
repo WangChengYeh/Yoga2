@@ -9,10 +9,13 @@ export function aiSkeleton(poses,{brightness=null}={}) {
   if(poses?.length!==1||Number.isFinite(brightness)&&brightness<32)return {points,edges:[]};
   const used=new Set(AI_EDGES.flat());
   for(const i of used){const p=poses[0]?.[i];if(usableJoint(p))points[i]=[.5-p.x,.5-p.y,.012];}
-  if(points[11]&&points[12])points[33]=points[11].map((v,i)=>(v+points[12][i])/2);
+  // Point 33 (neck base) sits above the shoulder line, so neck and shoulders draw as an arc, not a T
+  // (issue 285). Display only: no score or AI context reads it.
+  if(points[11]&&points[12]){const m=points[11].map((v,i)=>(v+points[12][i])/2),d=Math.hypot(points[11][0]-points[12][0],points[11][1]-points[12][1]);m[1]+=NECK_RISE*d;points[33]=m;}
   const edges=AI_EDGES.filter(([a,b])=>points[a]&&points[b]);
   return {points,edges};
 }
+const NECK_RISE=.12;
 export function skeletonFresh(capturedAt,now){return Number.isFinite(capturedAt)&&Number.isFinite(now)&&now>=capturedAt&&now-capturedAt<=1500;}
 
 // Two instanced draw calls per skeleton: thick bones plus joint markers.
@@ -57,7 +60,12 @@ export function createSkeletonLayer({parent,color=0x087c71,radius=.008,worldRadi
 // from bone positions; nose and heels have no bone and are fixed offsets taken
 // in the standing pose, carried in the Head/Foot bone so they follow it.
 // Index 11 is the avatar's own LeftArm (anatomical side, like MediaPipe).
-const CAMERA_POINTS=[[11,'LeftArm'],[12,'RightArm'],[13,'LeftForeArm'],[14,'RightForeArm'],[15,'LeftHand'],[16,'RightHand'],[23,'LeftUpLeg'],[24,'RightUpLeg'],[25,'LeftLeg'],[26,'RightLeg'],[27,'LeftFoot'],[28,'RightFoot'],[31,'LeftToeBase'],[32,'RightToeBase']];
+// Shoulders (11, 12) are not the arm joints: the camera's shoulder point is on the shoulder top, so
+// they are the arm joint lifted SHOULDER_RISE × shoulder width along the chest's up direction, so
+// they stay on the shoulder top when the arm rises or the body bends (issue 285: the joint centres
+// drew the shoulder line at armpit height).
+const SHOULDER_RISE=.12;
+const CAMERA_POINTS=[[13,'LeftForeArm'],[14,'RightForeArm'],[15,'LeftHand'],[16,'RightHand'],[23,'LeftUpLeg'],[24,'RightUpLeg'],[25,'LeftLeg'],[26,'RightLeg'],[27,'LeftFoot'],[28,'RightFoot'],[31,'LeftToeBase'],[32,'RightToeBase']];
 export function createAvatarCameraPointSource(model,parent,{boneMap={}}={}) {
   const all=[];model.traverse(o=>{if(o.isBone)all.push(o);});
   const find=name=>{const value=boneMap[name]??name;return typeof value==='string'?all.find(b=>b.name===value)||all.find(b=>b.name.endsWith(value)):all.includes(value)?value:null;};
@@ -65,6 +73,11 @@ export function createAvatarCameraPointSource(model,parent,{boneMap={}}={}) {
   model.updateWorldMatrix(true,true);
   const left=world('LeftArm'),right=world('RightArm'),up=new THREE.Vector3(0,1,0),extra=[];
   const forward=left&&right?new THREE.Vector3().crossVectors(left.clone().sub(right),up).normalize():null,width=left&&right?left.distanceTo(right):0;
+  const chest=find('Spine2')||find('Spine1')||find('Spine'),lift=[];
+  if(chest&&width>1e-6){const q=chest.getWorldQuaternion(new THREE.Quaternion()).invert();
+    for(const [i,arm] of [[11,'LeftArm'],[12,'RightArm']]){const bone=find(arm);if(bone)lift.push([i,bone,up.clone().multiplyScalar(SHOULDER_RISE*width).applyQuaternion(q)]);}}
+  const neck=find('Neck');
+  if(neck&&left&&right&&width>1e-6){const base=left.clone().add(right).multiplyScalar(.5).addScaledVector(up,(SHOULDER_RISE+NECK_RISE)*width);extra.push([33,neck,neck.worldToLocal(base)]);}
   const head=find('Head');
   if(head&&forward&&width>1e-6){const nose=head.getWorldPosition(new THREE.Vector3()).addScaledVector(up,.26*width).addScaledVector(forward,.3*width);extra.push([0,head,head.worldToLocal(nose)]);}
   for(const [i,foot,toe] of [[29,'LeftFoot','LeftToeBase'],[30,'RightFoot','RightToeBase']]){
@@ -72,12 +85,13 @@ export function createAvatarCameraPointSource(model,parent,{boneMap={}}={}) {
     const length=Math.hypot(tip.x-ankle.x,tip.z-ankle.z),heel=new THREE.Vector3(ankle.x,tip.y,ankle.z).addScaledVector(forward,-.25*length);
     extra.push([i,bone,bone.worldToLocal(heel)]);
   }
-  const bones=CAMERA_POINTS.map(([i,name])=>[i,find(name)]).filter(([,b])=>b),point=new THREE.Vector3();
+  const bones=CAMERA_POINTS.map(([i,name])=>[i,find(name)]).filter(([,b])=>b),point=new THREE.Vector3(),rise=new THREE.Vector3(),turn=new THREE.Quaternion();
   return ()=>{
     const points=Array(34).fill(null);
     for(const [i,bone] of bones){bone.getWorldPosition(point);parent.worldToLocal(point);points[i]=[point.x,point.y,point.z];}
+    for(const [i,bone,offset] of lift){bone.getWorldPosition(point);rise.copy(offset).applyQuaternion(chest.getWorldQuaternion(turn));point.add(rise);parent.worldToLocal(point);points[i]=[point.x,point.y,point.z];}
     for(const [i,bone,local] of extra){bone.updateWorldMatrix(true,false);point.copy(local);bone.localToWorld(point);parent.worldToLocal(point);points[i]=[point.x,point.y,point.z];}
-    if(points[11]&&points[12])points[33]=points[11].map((v,k)=>(v+points[12][k])/2);
+    if(points[11]&&points[12]&&!points[33]){const m=points[11].map((v,k)=>(v+points[12][k])/2);m[1]+=NECK_RISE*Math.hypot(points[11][0]-points[12][0],points[11][1]-points[12][1]);points[33]=m;}
     return {points,edges:AI_EDGES.filter(([a,b])=>points[a]&&points[b])};
   };
 }

@@ -58,7 +58,8 @@ export class VoiceSession {
   // the lesson has moved on.
   retryDropped(){
     if(!this.failedSpeech)return false;
-    if(Date.now()-(this.failedSpeech.at||0)>20000){this.failedSpeech=null;return false;}
+    // The first greeting waits for the first tap however late it comes.
+    if(this.failedSpeech.kind!=='welcome'&&Date.now()-(this.failedSpeech.at||0)>20000){this.failedSpeech=null;return false;}
     return this.retryAudio();
   }
   retryAudio(){

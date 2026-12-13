@@ -43,7 +43,7 @@ test('toggles go to the asked state and say so; a second ask is a no-op', () => 
   assert.equal(h.run('打開教練骨架'), '好，開啟教練骨架。'); assert.equal(h.page.elements['coach-skeleton-toggle'].checked, true);
   assert.deepEqual(h.page.changes.at(-1), ['coach-skeleton-toggle', 'change', true]);
   h.page.elements['auto-frame'].disabled = true; assert.equal(h.run('開自動取景'), '現在不能切換自動取景。');
-  h.page.elements['audio-retry'].hidden = true; assert.match(h.run('重試聲音'), /沒有出現/);
+  h.page.elements['local-ai-retry'].hidden = true; assert.match(h.run('重試AI教練'), /沒有出現/);
 });
 
 test('a lesson asked for while paused starts at once (issue 210: no 「繼續」 to press)', () => {
@@ -109,4 +109,9 @@ test('截圖 by voice presses 螢幕照 (the person, 2026-12-12: 「可以語音
     assert.deepEqual(h.page.clicks, ['screen-shot'], text);
   }
   for (const text of ['截圖要怎麼存', '我昨天截圖了']) assert.equal(classifyControl(text), null, text);
+});
+test('issue 219: saying 重試聲音 still works with no button on screen', () => {
+  const h = harness(); h.page.elements['audio-retry'].hidden = true;
+  assert.equal(h.run('重試聲音'), '好，重試聲音。'); assert.deepEqual(h.page.clicks, ['audio-retry']);
+  h.page.elements['local-ai-retry'].hidden = true; assert.match(h.run('重試AI教練'), /沒有出現/);
 });
