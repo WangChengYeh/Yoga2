@@ -51,16 +51,16 @@
  ],
  "web": [
   {
-   "id": "gemma-4-e2b-web",
-   "label": "Gemma 4 E2B",
+   "id": "qwen3.5-0.8b-web",
+   "label": "Qwen3.5 0.8B",
    "engine": "litert-lm",
    "needs": [
     "shader-f16"
    ],
-   "file": "gemma-4-E2B-it-web.litertlm",
-   "url": "https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/resolve/2e12bfd869b2962984f97a1f2a26807316d534cc/gemma-4-E2B-it-web.litertlm",
-   "bytes": 2008432640,
-   "sha256": "3a08e8d94e23b814ae5414469c370c503813949acb8ceaa17e4ebf8a35af35b5",
+   "file": "Qwen3.5-0.8B_mixed48_h1024.litertlm",
+   "url": "https://huggingface.co/litert-community/Qwen3.5-0.8B/resolve/3c9bcc8abb15bb26e89ed2b046b9cc800a606760/Qwen3.5-0.8B_mixed48_h1024.litertlm",
+   "bytes": 486539264,
+   "sha256": "61c65dbcaa86461184df1b60a82941c5d3e65fb535411d1b2192ccf222e98b35",
    "backends": [
     "webgpu"
    ]

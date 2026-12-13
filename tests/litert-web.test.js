@@ -70,7 +70,7 @@ async function worker({ f16 = true, load = async () => ({}), failed = [], forget
 
 test('browser with 16-bit WebGPU: Gemma 4 loads and answers', async () => {
   const { self, sent } = await worker();
-  assert.equal(sent.find(m => m.type === 'model-info').size, 'Gemma 4 E2B');
+  assert.equal(sent.find(m => m.type === 'model-info').size, 'Qwen3.5 0.8B');
   assert.equal(sent.at(-1).type, 'ready');
   await self.onmessage({ data: { type: 'ask', id: 3, kind: 'command', messages: [{ role: 'user', content: '太快了' }] } });
   assert.equal(sent.find(m => m.type === 'reply').text, '慢一點');
@@ -80,14 +80,14 @@ test('browser without 16-bit WebGPU, or where Gemma 4 failed before: no AI, noth
   let loads = 0;
   const a = await worker({ f16: false, load: async () => { loads++; } });
   assert.equal(a.sent.at(-1).code, 'GEMMA_NO_F16');
-  const b = await worker({ failed: ['gemma-4-e2b-web'], load: async () => { loads++; } });
+  const b = await worker({ failed: ['qwen3.5-0.8b-web'], load: async () => { loads++; } });
   assert.equal(b.sent.at(-1).code, 'GEMMA_FAILED_BEFORE');
   assert.equal(loads, 0);
 });
 
 test('Gemma 4 failing to load is remembered and leaves no AI (no WebLLM)', async () => {
   const { sent } = await worker({ load: async () => { throw new Error('Failed to allocate GPU buffer'); } });
-  assert.equal(sent.find(m => m.type === 'engine-failed').id, 'gemma-4-e2b-web');
+  assert.equal(sent.find(m => m.type === 'engine-failed').id, 'qwen3.5-0.8b-web');
   assert.equal(sent.at(-1).type, 'error');
   assert.ok(!sent.some(m => m.type === 'ready'));
 });

@@ -1,5 +1,5 @@
 // Which local AI to run: the order lives here, the apps only carry it out.
-// Gemma 4 E2B only (src/llm-models.json); where it cannot run there is no AI, and the
+// Native apps: Gemma 4 E2B; the web: Qwen3.5 0.8B, 487 MB (issue 328: the 2 GB Gemma 4 killed the iPhone page) (src/llm-models.json); where it cannot run there is no AI, and the
 // fixed voice phrases still work. In every app: NPU (the file made for this chip), then GPU, then CPU.
 // A model file put in the app's model folder by hand (adb push) comes before everything else;
 // then the phone's or Mac's own AI when it has one (Apple Intelligence, Android Gemini Nano):
