@@ -12,6 +12,7 @@
 		A10000000000000000000003 /* SpeechBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000003 /* SpeechBridge.swift */; };
 		A1000000000000000000000A /* SelfTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000000A /* SelfTest.swift */; };
 		A1000000000000000000000B /* LocalServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000000B /* LocalServer.swift */; };
+		A1000000000000000000001F /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000001F /* PrivacyInfo.xcprivacy */; };
 		A1000000000000000000000C /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000000C /* Assets.xcassets */; };
 		A1000000000000000000000D /* NativeLLM.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000000D /* NativeLLM.swift */; };
 		A10000000000000000000010 /* SystemLLM.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000010 /* SystemLLM.swift */; };
@@ -26,6 +27,7 @@
 		A20000000000000000000009 /* Yoga2.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Yoga2.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A2000000000000000000000A /* SelfTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SelfTest.swift; sourceTree = "<group>"; };
 		A2000000000000000000000B /* LocalServer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = LocalServer.swift; path = ../../mac/Yoga2/LocalServer.swift; sourceTree = "<group>"; };
+		A2000000000000000000001F /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		A2000000000000000000000C /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		A2000000000000000000000D /* NativeLLM.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = NativeLLM.swift; path = ../../mac/Yoga2/NativeLLM.swift; sourceTree = "<group>"; };
 		A20000000000000000000010 /* SystemLLM.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SystemLLM.swift; path = ../../mac/Yoga2/SystemLLM.swift; sourceTree = "<group>"; };
@@ -64,6 +66,7 @@
 				A2000000000000000000000E /* llm-shim.js */,
 				A2000000000000000000000A /* SelfTest.swift */,
 				A2000000000000000000000C /* Assets.xcassets */,
+				A2000000000000000000001F /* PrivacyInfo.xcprivacy */,
 			);
 			path = Yoga2;
 			sourceTree = "<group>";
@@ -137,6 +140,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				A1000000000000000000000C /* Assets.xcassets in Resources */,
+				A1000000000000000000001F /* PrivacyInfo.xcprivacy in Resources */,
 				A1000000000000000000000E /* llm-shim.js in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -200,6 +204,7 @@
 				DEVELOPMENT_TEAM = 9TB3JTL899;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = Yoga2;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace = YES;
 				INFOPLIST_KEY_NSCameraUsageDescription = "練習時用相機看你的姿勢，畫面只在手機上處理。";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "用說的操作練習室，例如「暫停」「慢兩倍」。";
@@ -235,6 +240,7 @@
 				DEVELOPMENT_TEAM = 9TB3JTL899;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = Yoga2;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace = YES;
 				INFOPLIST_KEY_NSCameraUsageDescription = "練習時用相機看你的姿勢，畫面只在手機上處理。";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "用說的操作練習室，例如「暫停」「慢兩倍」。";
