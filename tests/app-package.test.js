@@ -12,3 +12,16 @@ for (const file of ['ios/package.sh', 'android/package.sh']) {
     assert.doesNotMatch(s, /cp -R dist\/\. "\$WEB\/"/);
   });
 }
+
+test('the iPhone app carries the App Store privacy manifest and the encryption answer', () => {
+  const project = readFileSync(new URL('../ios/Yoga2.xcodeproj/project.pbxproj', import.meta.url), 'utf8');
+  assert.equal(project.match(/PrivacyInfo\.xcprivacy in Resources/g)?.length, 2);
+  assert.equal(project.match(/INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;/g)?.length, 2);
+  const manifest = readFileSync(new URL('../ios/Yoga2/PrivacyInfo.xcprivacy', import.meta.url), 'utf8');
+  assert.match(manifest, /<key>NSPrivacyTracking<\/key>\s*<false\/>/);
+});
+
+test('the store privacy policy page says what leaves the phone and how to reach us', () => {
+  const page = readFileSync(new URL('../privacy.html', import.meta.url), 'utf8');
+  for (const words of ['相機畫面', '回報問題', '公開', 'mailto:', 'Privacy Policy']) assert.ok(page.includes(words), words);
+});
