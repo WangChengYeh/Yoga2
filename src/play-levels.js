@@ -17,6 +17,7 @@ import { levelPrefetch } from './level-prefetch.js?v=0.16.44';
 import { levelCourse } from './level-course.js?v=0.16.44';
 import { showDistance, zoomShot, SHOW_MAX_SPAN } from './camera-director.js?v=0.16.44';
 import { cameraZoom } from './camera-settings.js?v=0.16.44';
+import { adjustShot, setupShowGestures } from './show-camera.js?v=0.16.44';
 
 // Every level open from the start (the person's choice, docs/PLAY_LEVELS.md): false = one after another.
 // Beta (the person, 2026-12-11: 「Beta 版本，每個gate 都可以直接去，不卡gate dependency」): all open.
@@ -94,7 +95,7 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
     // High and steep: a portrait screen shows the buildings on both sides of the avenue and only
     // ground, no sky (the person: 「只要有地面」).
     controls.maxDistance = MAP_ZOOM_OUT;
-    if (!playMode.aim?.('street', { now: true })) { controls.target.set(me.x, 0, me.z - 8); camera.position.set(me.x, 27, me.z + 7); controls.update(); }
+    if (!playMode.aim?.('street', { now: true })) { controls.target.set(me.x, 1, me.z); camera.position.set(me.x, 28, me.z + 15); controls.update(); }
   }
   // 「俯瞰街景」 (camera overview): the bird's-eye view of the whole town, only on the map. The
   // camera goes out to the farthest distance; overview() turns it into the view from above.
@@ -498,6 +499,9 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
       playing.limits = { minPolarAngle: controls.minPolarAngle, maxPolarAngle: controls.maxPolarAngle, minDistance: controls.minDistance, maxDistance: controls.maxDistance };
       Object.assign(controls, { minPolarAngle: 0, maxPolarAngle: Math.PI, minDistance: 0, maxDistance: Infinity });
     }
+    // The person's turn and zoom on top of the show's shots (issue 332), from zero for each show.
+    showGestures ||= renderer?.domElement ? setupShowGestures(renderer.domElement, { enabled: () => Boolean(playing), onChange: a => { if (playing) playing.adjustSet = (playing.adjustSet || 0) + 1; adjustLogged ||= setTimeout(() => { adjustLogged = null; if (playing) onRuntime('camera-set', { place: 'show', code: show.id, ...showGestures.adjust }); }, 600); } }) : null;
+    showGestures?.reset();
     showUntil = performance.now() + show.seconds * 1000;
     if (waitTap) { playing.held = 0; playing.waitTap = startAudio; showUntil = Infinity; listenForTap(); onRuntime('show', { phase: 'wait-tap', code: show.id }); render(); }
     onRuntime('show', { phase: 'start', code: show.id });
@@ -533,6 +537,8 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
   }
   // Each animation frame while a ported show plays (app.js calls it instead of the course or play pose).
   const look = new THREE.Vector3();
+  let showGestures = null, adjustLogged = null;
+  const personAdjust = () => showGestures?.adjust || { turnDeg: 0, upDeg: 0, zoom: 1 };
   function frame() {
     if (!playing) return false;
     const s = playing.held ?? (performance.now() - playing.started) / 1000, aspect = camera.aspect || 1;
@@ -545,8 +551,9 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
     const ox = venue?.mat?.x || 0, oz = venue?.mat?.z || 0;
     // 相機遠近 (issue 222): the show's camera on its own line, zoom times as far; closer than 1x it
     // looks up towards her face.
-    const zoom = cameraZoom(), head = zoom < 1 ? (playing.rig.where('Head', B[0]), B[0].y + .08) : null; // Head bone: the base of the head
+    const adj = personAdjust(), zoom = cameraZoom() * adj.zoom, head = zoom < 1 ? (playing.rig.where('Head', B[0]), B[0].y + .08) : null; // Head bone: the base of the head
     const z = zoomShot([c.pos[0] - ox, c.pos[1], c.pos[2] - oz], [c.look[0] - ox, c.look[1], c.look[2] - oz], zoom, head);
+    if (adj.turnDeg || adj.upDeg) z.pos = adjustShot(z.pos, z.target, { turnDeg: adj.turnDeg, upDeg: adj.upDeg });
     camera.position.set(...z.pos); camera.fov = c.fov; camera.near = Math.min(camera.near, .05); camera.updateProjectionMatrix();
     look.set(...z.target); camera.lookAt(look);
     keepBig();
@@ -571,7 +578,7 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
     camera.updateMatrixWorld(true);
     const ndc = () => [head, left, right].map(v => { P.copy(v).project(camera); return [P.x, P.y]; });
     let pts = ndc();
-    const zoom = cameraZoom(), d = showDistance(camera.position.distanceTo(hips), camera.fov, zoom);
+    const zoom = cameraZoom() * personAdjust().zoom, d = showDistance(camera.position.distanceTo(hips), camera.fov, zoom);
     // The point it looks at moves with it (the same view direction: the orbit's lookAt each frame keeps it).
     // Below 1x (issue 222) the camera already looks at her face: it comes in along that line instead,
     // so the face stays in the middle (along the line to her hips it slid down to her chest).
@@ -736,6 +743,16 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
       // How long the screen is dark or fading at the door (measured, not judged).
       step('entering takes', Number.isFinite(enterTimes?.shown), enterSummary(enterTimes) || 'not measured');
       step('the show drives the coach (rig)', showOk && Boolean(playing), show?.build ? 'ported show' : 'dance show');
+      // Issue 332 (「表演也要可以改變相機角度」): a finger drag turns the show's camera, held at one second of it.
+      if (showOk && playing && renderer?.domElement) {
+        const el = renderer.domElement, held = playing.held, frames = n => new Promise(r => { const f = () => (--n > 0 ? requestAnimationFrame(f) : r()); requestAnimationFrame(f); });
+        this.holdShow(playing.held ?? (performance.now() - playing.started) / 1000); await frames(3);
+        const before = camera.position.clone(), p = (type, x) => el.dispatchEvent(new PointerEvent(type, { pointerId: 77, pointerType: 'touch', isPrimary: true, clientX: x, clientY: 400, bubbles: true }));
+        p('pointerdown', 100); for (let x = 120; x <= 220; x += 20) p('pointermove', x); p('pointerup', 220); await frames(3);
+        const adj = showGestures?.adjust || null, moved = +camera.position.distanceTo(before).toFixed(2);
+        step('issue 332: a drag turns the show camera', Boolean(adj && Math.abs(adj.turnDeg) > 10 && moved > .2), { adjust: adj, moved });
+        showGestures?.reset(); if (playing) playing.held = held; if (held == null) this.holdShow(null);
+      }
       dispatch({ type: 'skip' });
       const lessonOk = await wait('lesson', 8000); step('lesson starts', lessonOk && course.playing(), state.phase);
       dispatch({ type: 'map' });
@@ -756,7 +773,7 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
       const deg = (a, b) => Math.round(THREE.MathUtils.radToDeg(a.angleTo(b)));
       const low = chest.clone().sub(spine), high = neck.clone().sub(chest);
       const posture = { back: deg(low, high), lean: deg(neck.clone().sub(hips), new THREE.Vector3(0, 1, 0)) };
-      return { head: at('Head'), left: at('LeftFoot'), right: at('RightFoot'), hips: at('Hips'), posture, fit: playing.fit || null };
+      return { head: at('Head'), left: at('LeftFoot'), right: at('RightFoot'), hips: at('Hips'), posture, fit: playing.fit || null, adjust: showGestures?.adjust || null };
     },
     holdShow(s) { if (!playing) return false; playing.held = s; if (playing.audio) { if (s == null) playing.audio.play().catch(() => {}); else { playing.audio.pause(); playing.audio.currentTime = s; } } if (s == null) { playing.started = performance.now(); showUntil = performance.now() + show.seconds * 1000; } else showUntil = Infinity; return true; },
     // Play mode turned on or off by hand (button, voice): the panel follows; leaving play mode inside a level ends it.

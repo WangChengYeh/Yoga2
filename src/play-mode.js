@@ -125,13 +125,26 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, l
     return closeShot(h, camera.fov, cameraZoom());
   }
   // kind: 'street' | 'close' | 'keep'; now: jump there (a new place) instead of gliding.
+  // The camera is the program's shot plus the person's adjustment (issue 305, the person: 「把程式的調整
+  // 加上人的調整，手指上滑是調多少，zoom in 多少，人的調整換場景時就歸零」): how many degrees their swipes
+  // turned it (left/right, up/down) and how many times their pinch zoomed. A new shot keeps it; a new
+  // place (aim … now) and leaving or entering the town reset it.
+  const NO_ADJUST = Object.freeze({ h: 0, v: 0, zoom: 1 });
+  let adjust = { ...NO_ADJUST }, base = null;
+  const adjustSaid = () => ({ turnDeg: Math.round(adjust.h * 180 / Math.PI), upDeg: Math.round(adjust.v * 180 / Math.PI), zoom: +(1 / adjust.zoom).toFixed(2) });
+  const sphere = (pos, target) => { const o = pos.map((v, i) => v - target[i]), r = Math.hypot(...o); return { r, az: Math.atan2(o[0], o[2]), el: Math.asin(Math.max(-1, Math.min(1, o[1] / (r || 1)))) }; };
+  function withAdjust(shot) {
+    const s = sphere(shot.pos, shot.target), az = s.az + adjust.h, el = Math.max(-5 * Math.PI / 180, Math.min(89 * Math.PI / 180, s.el + adjust.v)), r = s.r * adjust.zoom;
+    return { kind: shot.kind, target: [...shot.target], pos: [shot.target[0] + r * Math.cos(el) * Math.sin(az), shot.target[1] + r * Math.sin(el), shot.target[2] + r * Math.cos(el) * Math.cos(az)] };
+  }
   function aim(kind, { now = false } = {}) {
     if (!active) return false;
     manual = false;
+    if (now) adjust = { ...NO_ADJUST };
     if (kind === 'keep' || !kind) return true;
-    want = kind === 'street' ? zoomShot(STREET.pos, STREET.target, Math.max(1, cameraZoom())) /* only farther, never closer (0.5x put it on a roof) */ : clearClose();
-    want.kind = kind;
-    mark('camera-shot', { kind, now, ...(now ? relative() : {}) });
+    base = kind === 'street' ? zoomShot(STREET.pos, STREET.target, Math.max(1, cameraZoom())) /* only farther, never closer (0.5x put it on a roof) */ : clearClose();
+    base.kind = kind; want = withAdjust(base);
+    mark('camera-shot', { kind, now, adjust: adjustSaid(), ...(now ? relative() : {}) });
     glide = now ? null : { from: offsets(), start: performance.now() };
     if (now) put(want);
     return true;
@@ -164,10 +177,29 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, l
     camera.lookAt(controls.target); controls.update();
     mark('camera-person', { reason, from: +from.toFixed(1), to: +d.toFixed(1), pivotMoved: +before.distanceTo(controls.target).toFixed(1) });
   }
-  // The person's touch (issue 305, 「人碰螢幕，表示人要控制，就照人操作，程式就不應該調相機，等到有新事件，
-  // 才改程式控」): the camera is theirs from here; nothing moves it until the next event (aim()).
-  controls.addEventListener?.('start', () => { if (active && !manual) { manual = true; glide = null; mark('camera-person', { reason: 'touch', ...relative() }); } });
-  controls.addEventListener?.('end', () => { if (active && manual) mark('camera-set', relative()); });
+  // While a finger is down the camera follows the finger only; when it lifts, what the gesture changed
+  // from the program's shot becomes the person's adjustment, kept on every later shot.
+  // A swipe coasts on after the finger lifts (OrbitControls damping): the adjustment is taken once the
+  // camera has come to rest (or after 2 s).
+  let settling = null;
+  controls.addEventListener?.('start', () => { if (active) { manual = true; glide = null; settling = null; } });
+  controls.addEventListener?.('end', () => { if (active && manual) settling = { since: clock(), at: camera.position.clone() }; });
+  function settle() {
+    if (!settling) return;
+    const still = camera.position.distanceTo(settling.at) < 1e-3; settling.at.copy(camera.position);
+    if (!still && clock() - settling.since < 2) return;
+    settling = null; takeAdjust();
+  }
+  function takeAdjust() {
+    if (!active || !manual) return;
+    if (base) {
+      const [x, , z] = feet(), now = sphere(camera.position.toArray(), controls.target.toArray()), b = sphere(base.pos.map((v, i) => v + [x, 0, z][i]), base.target.map((v, i) => v + [x, 0, z][i]));
+      const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+      adjust = { h: wrap(now.az - b.az), v: now.el - b.el, zoom: b.r > 1e-6 ? now.r / b.r : 1 };
+      want = withAdjust(base); manual = false;
+    }
+    mark('camera-set', { adjust: adjustSaid(), ...relative() });
+  }
   // Every camera setting is the camera relative to her (issue 305, the person: 「所有的調整都是設定相機跟教練
   // 相對距離…水平（左右滑）的角度、高度（上下滑）的角度、遠近（雙指和或分）」): the horizontal angle
   // around her (0 = from the town's front, the street view's side; it stays when she turns), the height
@@ -188,7 +220,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, l
     if (on === active) return on ? '已經在外面的小鎮了，可以叫我走路、轉身、跳或跳舞。' : '';
     active = on;
     held = null; coach.reset(); cheerFollows(null);
-    manual = false; want = null; glide = null;
+    manual = false; want = null; glide = null; base = null; settling = null; adjust = { ...NO_ADJUST };
     // The stage goes back to the mat first, so the mat keeps its place when it is attached back.
     coachStage.position.set(0, 0, 0); coachStage.rotation.y = 0; coachStage.updateMatrixWorld(true);
     if (mat) (on ? scene : coachStage).attach(mat); // the mat stays where it is while the coach walks
@@ -252,7 +284,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, l
     const moved = now.clone().sub(last);
     if (moved.lengthSq() > 0) { camera.position.add(moved); controls.target.add(moved); last.copy(now); }
     if (lights?.key && keyBase) { lights.key.position.copy(keyBase).add(now); lights.key.target.position.copy(now); }
-    direct();
+    settle(); direct();
     return motion;
   }
 
@@ -270,7 +302,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, l
       return { ok: true, text: run([step]), arguments: step.arguments };
     },
     get timeline() { return timeline.map(e => ({ ...e })); },
-    get state() { return { active, waiting: Boolean(held), ...coach.state, cheer: cheer.playing, cameraDistance: camera.position.distanceTo(controls.target), camera: relative(), shot: manual ? 'person' : want?.kind || null }; },
+    get state() { return { active, waiting: Boolean(held), ...coach.state, cheer: cheer.playing, cameraDistance: camera.position.distanceTo(controls.target), camera: relative(), adjust: adjustSaid(), shot: manual ? 'person' : want?.kind || null }; },
     // Checks: where the camera is and what it looks at (not in state: state is read every frame).
     cameraView: () => ({ camera: camera.position.toArray().map(v => +v.toFixed(2)), target: controls.target.toArray().map(v => +v.toFixed(2)) }),
   };

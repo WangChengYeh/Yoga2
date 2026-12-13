@@ -212,12 +212,6 @@ for (const button of document.querySelectorAll('[data-speed]')) {
     document.querySelectorAll('[data-speed]').forEach((b) => b.setAttribute('aria-pressed', b === button));
   });
 }
-// In the hall the person's swipe or pinch takes the camera from auto-framing (issue 305).
-function hallTakeOver(zoom) {
-  if (!autoFraming || autoFraming.person || playMode?.active() || !$('auto-frame')?.checked) return;
-  autoFraming.takeOver(zoom === undefined ? undefined : cameraZoom() * zoom);
-  runtimeLog.record('camera-person', { place: 'hall', ...autoFraming.diagnostics.camera });
-}
 function setView(view) {
   if (!camera || !controls) return;
   const distance = camera.position.distanceTo(controls.target);
@@ -264,14 +258,15 @@ function resize(resetCamera = false) {
 async function init() {
   scenePhase='webgl-context';sceneErrorInfo=null;runtimeLog.record('scene-start',{phase:scenePhase});
   memoryLog.mark('model-load-before',{module:'webgl'});
-  ({ renderer, scene, coachStage, camera, controls, lights, gpuBytes } = createPracticeScene({ lowPower: Boolean(state.powerSaving), onUserOrbit: () => { document.querySelectorAll('[data-view]').forEach((b) => b.setAttribute('aria-pressed', 'false')); hallTakeOver(); } }));
+  ({ renderer, scene, coachStage, camera, controls, lights, gpuBytes } = createPracticeScene({ lowPower: Boolean(state.powerSaving), onUserOrbit: () => document.querySelectorAll('[data-view]').forEach((b) => b.setAttribute('aria-pressed', 'false')) }));
   renderCompletion=trackWebGLCompletion(renderer.getContext(),{onComplete:s=>{adaptive.recordGPU(s);taskLog.record('render.gpu',s.startMs,s.completedMs,{submittedMs:s.submittedMs,source:s.source});}});
   scenePhase='scene-setup';
   applyRenderQuality();
   playMode = setupPlayMode({ document, scene, coachStage, camera, controls, lights, lowPower: Boolean(state.powerSaving), onRuntime: (type, data) => runtimeLog.record(type, data),
     // Back in the hall from the town (「回到瑜伽館，繼續練習」) the lesson goes on by itself.
-    onChange: on => { aiAroundTown(on); if (on && state.playing) dispatch({ type: 'pause' }); if (!on) setView('front'); const own = levels ? levels.playModeChanged(on) : true; if (!on && own) dispatch({ type: 'play' }); } });
-  window.__yoga2Tools = playMode.api;
+    // A new scene: the person's adjustment goes back to zero (issue 305: 「人的調整換場景時就歸零」).
+    onChange: on => { aiAroundTown(on); cameraGestures?.reset(); autoFraming?.reset(); if (on && state.playing) dispatch({ type: 'pause' }); if (!on) setView('front'); const own = levels ? levels.playModeChanged(on) : true; if (!on && own) dispatch({ type: 'play' }); } });
+  window.__yoga2Tools = playMode.api; window.__yoga2PlayTimeline = () => playMode.timeline;
   if (soundWish && !soundWish.value) playMode.cheer.setMuted(true); // the sound wish is off (issue 219)
   // 娛樂模式的關卡: a level teaches its own lessons through the same course engine.
   levels = setupLevels({ document, scene, renderer, sound, voice: { pause: () => { const on = Boolean(voicePanel?.mediaStatus?.active); defaultMedia?.holdMic(true); if (on) voicePanel.silence(); return on; }, resume: (was = true) => { if (defaultMedia) defaultMedia.holdMic(false); else if (was) voicePanel?.enableListening(); } }, quality: () => (state.powerSaving ? 'low' : 'normal'), camera, controls, getCoach: () => (coachModel ? { model: coachModel, stage: coachStage, rest: coachRest } : null), playMode, getScores: () => posePanel?.latestScores, onRuntime: (type, data) => runtimeLog.record(type, data), say: text => voicePanel?.say(text),
@@ -336,7 +331,7 @@ async function init() {
     scenePhase='shader-compile';
     renderer.compile(scene, camera);
     autoInsets?.dispose();autoInsets=observeStageInsets({document,viewport:$('viewport')});
-    cameraGestures?.dispose();cameraGestures=setupCameraGestures(renderer.domElement,{enabled:()=>Boolean($('auto-frame')?.checked&&!playMode?.active()&&!$('practice-settings')?.open),onReset:()=>{setView('front');autoFraming?.reset();runtimeLog.record('camera-program',{place:'hall',reason:'double-tap'});},onGesture:zoom=>hallTakeOver(zoom)});
+    cameraGestures?.dispose();cameraGestures=setupCameraGestures(renderer.domElement,{enabled:()=>Boolean($('auto-frame')?.checked&&!playMode?.active()&&!$('practice-settings')?.open),onReset:()=>{setView('front');autoFraming?.reset();runtimeLog.record('camera-reset',{place:'hall',reason:'double-tap'});},onGesture:()=>runtimeLog.record('camera-person',{place:'hall',...autoFraming?.diagnostics.camera,zoom:cameraGestures?.zoom})});
     autoFraming=createAutoFraming({fill:.97,getZoom:()=>Math.max(1,cameraZoom()*(cameraGestures?.zoom||1)) /* never closer than her whole body (issue 341) */,camera,controls,getPoints:()=>coachEnvelope?.update().points||[],getSize:()=>autoInsets.size,getInsets:()=>autoInsets.value});
     scenePhase='ready';runtimeLog.record('scene-ready');
     state.ready = true;
@@ -398,7 +393,7 @@ function animate(now) {
     coachSkeleton.update(coachSkeletonSource());
   }
   const fitStarted=performance.now();
-  if(state.ready&&$('auto-frame')?.checked&&!playMode?.active()){controls.enableZoom=false;controls.enablePan=false;controls.minDistance=.05;controls.maxDistance=100;autoFraming?.update(now);}else{controls.enableZoom=true;controls.enablePan=true;}
+  if(state.ready&&$('auto-frame')?.checked&&!playMode?.active()){controls.enableZoom=false;controls.enablePan=false;controls.minDistance=.05;controls.maxDistance=100;autoFraming?.update(now);}else{controls.enableZoom=true;controls.enablePan=!playMode?.active();}
   taskLog.record('framing.cpu',fitStarted,performance.now());
   const submitAt=performance.now();
   try{renderer.render(scene,camera);}finally{const ended=performance.now();taskLog.record('render.cpu',cpuStarted,sceneStart);taskLog.record('render.submit',submitAt,ended);adaptive.recordCPU(ended-cpuStarted);}
