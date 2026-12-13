@@ -236,3 +236,5 @@ body.practice-fullscreen .report-notice{top:calc(max(12px,env(safe-area-inset-to
 /* Issue 250: the report message and link sit under the pressed button, in its menu (report-panel.js). */
 .report-notice.in-place,body.practice-fullscreen .report-notice.in-place{position:static;display:block!important;max-width:none;margin:.2rem 0 .4rem;padding:0;background:none;font-size:.8rem;z-index:auto}
 .report-notice.in-place a{display:inline-block;margin-left:.4rem}
+/* 回報問題's one-line description (issue 297): the issue's title. */
+.report-note {display:block;box-sizing:border-box;width:100%;margin:.2rem 0 .3rem;padding:.45rem .6rem;border:1px solid #c9d6cf;border-radius:.6rem;font:inherit;font-size:.95rem;background:#fff;color:#1f2a24;}

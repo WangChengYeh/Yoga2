@@ -90,6 +90,14 @@ if __name__ == '__main__':
     unittest.main()
 
 
+class TitleTest(unittest.TestCase):
+    def test_issue_297_the_persons_line_is_the_title(self):
+        rid = '5ef859ec-0000-4000-8000-000000000000'
+        self.assertEqual(server.issue_title(rid, '0.16.25', '教練跑到\n畫面外面'), '[回報] 教練跑到 畫面外面 · v0.16.25 5ef859ec')
+        self.assertEqual(server.issue_title(rid, '0.16.25', ''), '[回報] v0.16.25 5ef859ec')
+        self.assertLessEqual(len(server.issue_title(rid, '0.16.25', '長' * 200)), 90)
+
+
 class TunnelTest(unittest.TestCase):
     def test_publish_writes_one_file_on_its_own_branch(self):
         import tunnel

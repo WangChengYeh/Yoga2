@@ -4,11 +4,12 @@ import {setupReportPanel,captureReport} from '../src/report-panel.js';
 import {reportFiles} from '../src/report-core.js';
 const id='1d490f3a-22e3-4e7a-b40b-62b45c14a539';
 async function pack(id,images=true){const diagnostics={schema:1,id,version:'0.9.12',captureMode:images?'full':'diagnostics-only',voice:{lastAudioError:'start-timeout'}};return {id,diagnostics,files:await reportFiles(diagnostics,images?new Blob(['camera']):null,images?new Blob(['scene']):null)};}
-function harness({addressFile='',endpoint='',capture=pack,popupBlocked=false,fetch=async()=>({ok:true,status:200,json:async()=>({url:'https://github.com/WangChengYeh/Yoga2/issues/300'})})}={}){
+function harness({note='教練不見了',addressFile='',endpoint='',capture=pack,popupBlocked=false,fetch=async()=>({ok:true,status:200,json:async()=>({url:'https://github.com/WangChengYeh/Yoga2/issues/300'})})}={}){
  const nodes=new Map(),notice={dataset:{}},events={},created=[],revoked=[],calls=[];let opened=0;
  const node=id=>{if(!nodes.has(id))nodes.set(id,{id,hidden:false,disabled:false,listeners:{},clicks:0,textContent:'',closest:()=>notice,addEventListener(t,f){this.listeners[t]=f;},click(){this.clicks++;},append(n){this.child=n;},removeAttribute(n){delete this[n];}});return nodes.get(id);};
  const popup={closed:false,postMessage(data){calls.push(data);}},win={URL:{createObjectURL:b=>{created.push(b);return 'blob:test-'+created.length;},revokeObjectURL:u=>revoked.push(u)},open(){opened++;return popupBlocked?null:popup;},addEventListener:(t,f)=>events[t]=f,removeEventListener:t=>delete events[t],fetch};
  const doc={getElementById:node,createElement:()=>({})};const captures=[];
+ node('report-note').value=note;
  const panel=setupReportPanel({win,doc,endpoint,addressFile,capture:async(id,options)=>{captures.push({id,options});return capture(id,options?.images!==false);}});
  return {win,node,events,created,revoked,captures,popup,panel,click:async id=>node(id).listeners.click(),get opened(){return opened;}};
 }
@@ -94,4 +95,16 @@ test('no address set: 回報問題 reads the server address the tunnel published
  try{await h.click('report-problem');assert.deepEqual(asked,[file,'https://abc-def.trycloudflare.com/api/report']);}finally{h.panel.dispose();}
  const off=harness({addressFile:file,fetch:async()=>({ok:false,status:404,json:async()=>({})})});
  try{await off.click('report-problem');assert.match(off.node('report-status').textContent,/沒有開/);assert.equal(off.captures.length,0);}finally{off.panel.dispose();}
+});
+test('issue 297: 回報問題 asks for one line first, and sends it as the issue title', async () => {
+  const sent = [];
+  const fetch = async (url, init) => { sent.push(init); return { ok: true, status: 200, json: async () => ({ url: 'https://github.com/WangChengYeh/Yoga2/issues/303' }) }; };
+  const empty = harness({ note: '  ', endpoint: 'https://reports.example', fetch });
+  try { await empty.click('report-problem'); assert.equal(sent.length, 0, 'nothing sent without a line'); assert.match(empty.node('report-status').textContent, /打一行說明/); } finally { empty.panel.dispose(); }
+  const h = harness({ note: '教練  跑到畫面\n外面', endpoint: 'https://reports.example', fetch });
+  try {
+    await h.click('report-problem');
+    assert.equal(decodeURIComponent(sent[0].headers['X-Report-Note']), '教練 跑到畫面 外面');
+    assert.equal(h.node('report-note').value, '', 'cleared after it was filed');
+  } finally { h.panel.dispose(); }
 });
