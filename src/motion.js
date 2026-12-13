@@ -11,5 +11,6 @@ export function armAngleAt(time) {
   const t = Math.max(0, Math.min(DURATION, time));
   const ease = (v) => (1 - Math.cos(Math.PI * v)) / 2;
   const amount = t < 6 ? ease(t / 6) : t < 10 ? 1 : 1 - ease((t - 10) / 6);
-  return 0.12 + amount * (Math.PI - 0.36);
+  // Arms straight up beside the ears at the top, 175° (the person's picture, issue 426; was 166°, a V).
+  return 0.12 + amount * (Math.PI - 0.2);
 }
