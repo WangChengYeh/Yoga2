@@ -90,7 +90,7 @@ def events(d):
         else:
             add(e.get('at'), 'page', f"{typ} {e.get('phase') or ''}", '' if e.get('code') in (None, 'none') else e.get('code'))
     for e in ((d.get('play') or {}).get('timeline') or []):
-        add(e.get('at'), 'play', e.get('event', ''), ' '.join(f'{k}={v}' for k, v in e.items() if k not in ('at', 'event', 't'))[:64])
+        add(e.get('time') or e.get('at'), 'play', e.get('event', ''), ' '.join(f'{k}={v}' for k, v in e.items() if k not in ('at', 'time', 'event', 't') and v not in (None, False))[:64])
     out.sort(key=lambda e: e['t'])
     folded = []  # repeats in a row → ×N; the same event from two sources → once
     for e in out:
