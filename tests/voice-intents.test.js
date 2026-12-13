@@ -59,3 +59,15 @@ test('「速度恢復正常」 goes back to 1× without the AI',()=>{
  const r=respondToUtterance('速度恢復正常',{state:{ready:true,speed:.25,playing:true,time:0}});assert.deepEqual(r.action,{type:'speed',speed:1});
  assert.equal(respondToUtterance('正常速度',{state:{ready:true,speed:1,playing:true,time:0}}).action,null);
 });
+
+test('issue 376: sentences the Android test sent to the AI are fixed phrases now', async () => {
+  const { respondToUtterance } = await import('../src/voice-intents.js');
+  const { classifyControl } = await import('../src/voice-controls.js');
+  const intent = t => respondToUtterance(t, { state: { playing: true }, pose: null, now: 0 }).intent;
+  assert.equal(intent('太快了我跟不上'), 'slow');
+  assert.equal(intent('我累了想休息一下'), 'pause');
+  assert.equal(intent('好了我們繼續吧'), 'resume');
+  assert.equal(intent('不要繼續'), 'unknown');
+  assert.deepEqual(classifyControl('我想從旁邊看教練'), { op: 'view', view: 'side' });
+  assert.equal(classifyControl('今天天氣真好'), null);
+});

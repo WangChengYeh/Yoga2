@@ -8,6 +8,8 @@
     { "match": "walk in, the show starts", "max": 35, "why": "from the map to the show's first frame" },
     { "match": "the show plays to its end", "max": "{show}+15", "why": "the show's own length" },
     { "match": "in the hall: 開始帶練 runs the course", "max": 45, "why": "the course starts and runs" },
+    { "match": "then her yoga lesson", "max": 40, "why": "from the show's end to the lesson's first move" },
+    { "match": "the lesson ends in the result", "max": 300, "why": "a level's yoga lesson to its end" },
     { "match": "yoga|lesson|課程", "max": 120, "why": "a lesson to its end" },
     { "match": "self-test", "max": 120, "why": "the levels' own checks" },
     { "match": ".", "max": 60, "why": "any other step" }

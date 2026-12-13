@@ -20,6 +20,8 @@ const LOOSE = [
   ['slow', /太快|跟不上|慢慢來|慢慢来|慢一些|慢點|慢点|放慢/],
   ['pause', /休息|喝水|喝口水|好累|累了|等我一下|等等我|不舒服|會痛|会痛|好痛|有點痛|有点痛|上廁所|上厕所/],
   ['repeat', /沒看清楚|没看清楚|沒看懂|没看懂|再示範|再示范|再看一次|再做一遍/],
+  // 「好了我們繼續吧」 went to the AI, which asked back (Android test, issue 376); not 「不要繼續」.
+  ['resume', /^(?:好了?|好啦|ok|那)?(?:我們|我们)?(?:繼續|继续)(?:吧|囉|啰|了|練習|练习|上課|上课|帶練|带练)?$/],
 ];
 export function classifyUtterance(text) {
   let normalized = String(text || '').normalize('NFKC').toLowerCase().replace(/[\s，。！？、,.!?：:；;]/g, '');

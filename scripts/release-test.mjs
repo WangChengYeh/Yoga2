@@ -278,6 +278,13 @@ try {
     const wait=ms=>new Promise(r=>setTimeout(r,ms)); x.loseContext(); await wait(300); const lost={hidden:document.getElementById('loading').hidden,title:document.getElementById('loading-title').textContent};
     x.restoreContext(); await wait(1500); return {lost, back:{hidden:document.getElementById('loading').hidden,title:document.getElementById('loading-title').textContent}};`);
   check('issue 372: a lost 3D waits to come back and goes on (no reload asked)', i372.skip || (i372.lost.title === '3D 畫面正在恢復' && i372.back.hidden), i372);
+  // Issue 376 (Android test): these sentences went to the AI, which answered or asked back; they are fixed
+  // phrases now, run at once and shown as 「… → 慢一點」.
+  const i376 = await page(`const $=id=>document.getElementById(id),sleep=ms=>new Promise(r=>setTimeout(r,ms)),out={};
+    for(const t of ['太快了我跟不上','我累了想休息一下','好了我們繼續吧','我想從旁邊看教練']){$('voice-transcript').textContent='';$('voice-reply').textContent='';$('voice-input').value=t;$('voice-form').requestSubmit();
+      for(let i=0;i<20&&!$('voice-reply').textContent;i++)await sleep(100); out[t]=($('voice-transcript').textContent||'').split(' → ')[1]||null;}
+    if($('play-label')?.textContent==='暫停課程')$('play').click(); return out;`);
+  check('issue 376: 太快了我跟不上 / 我累了想休息一下 / 好了我們繼續吧 / 我想從旁邊看教練 run as fixed phrases', i376['太快了我跟不上'] === '慢一點' && i376['我累了想休息一下'] === '暫停' && i376['好了我們繼續吧'] === '繼續' && i376['我想從旁邊看教練'] === '看側面', i376);
   // Issue 227: the cheer dance runs with its music and ends on time (the clock, not the frames).
   const i227 = await page(`${H} const n=window.__plays.length; await T.call('dance',{style:'homerun',seconds:6}); await sleep(2000); const mid=Boolean(T.state.cheer); await sleep(7000);
     const tl=T.timeline.map(e=>({e:e.event,t:e.at??e.t}));const s=tl.findIndex(e=>e.e==='dance-start'),d=tl.findIndex(e=>e.e==='dance-end');
@@ -307,12 +314,15 @@ try {
     if (level.show) check(`${tag}: its sound plays`, go.plays.some(p => p.state === 'playing'), go.plays);
     await shot(`${level.id}-show`);
     // The whole show, then her yoga lesson to its end.
-    const yoga = await page(`${H} const t0=performance.now(); const showOk=await until(()=>L.state.phase!=='show',150000); const showSecs=Math.round((performance.now()-t0)/1000);
+    // The show's end is its own step, so the event chart times the show alone (issue 376: the lesson after
+    // it was counted in, 2–8 times the show's length).
+    const showEnd = await page(`${H} const t0=performance.now(), length=L.state.showSeconds; const showOk=await until(()=>L.state.phase!=='show',150000); return {showOk,length,showSecs:Math.round((performance.now()-t0)/1000)};`, 160000);
+    check(`${tag}: the show plays to its end (show ${showEnd.length ?? '?'} s)`, showEnd.showOk, `${showEnd.showSecs} s`);
+    const yoga = await page(`${H}
       const inLesson=await until(()=>L.state.phase==='lesson',30000); await sleep(3000);
       const lesson={top:top(),panel:panel(),barShown:shown('.stage-playback'),fullscreen:document.body.classList.contains('practice-fullscreen'),name:document.getElementById('stage-lesson')?.textContent};
       const done=await until(()=>L.state.phase==='result',240000); await sleep(1500);
-      return {showOk,showSecs,inLesson,lesson,done,result:{top:top(),panel:panel(),bar:bar(),status:document.getElementById('level-status')?.textContent}};`, 480000);
-    check(`${tag}: the show plays to its end (${yoga.showSecs} s)`, yoga.showOk);
+      return {inLesson,lesson,done,result:{top:top(),panel:panel(),bar:bar(),status:document.getElementById('level-status')?.textContent}};`, 480000);
     check(`${tag}: then her yoga lesson, with the course bar`, yoga.inLesson && yoga.lesson.top === '回地圖' && yoga.lesson.panel.length === 0 && yoga.lesson.barShown === yoga.lesson.fullscreen, yoga.lesson);
     await shot(`${level.id}-yoga`);
     check(`${tag}: the lesson ends in the result (下一關 / 再一次, no course bar)`, yoga.done && yoga.result.panel.includes('再一次') && (levels[i + 1] ? yoga.result.panel.includes('下一關') : true) && !yoga.result.bar, yoga.result);
