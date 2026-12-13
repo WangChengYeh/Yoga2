@@ -31,6 +31,7 @@ import { CHAPTERS } from '../src/levels/chapters.js';
 import { levelOrder, chapterMap } from '../src/level-layout.js';
 import { loadCharacter } from '../tests/helpers/character.js';
 import { wristNotches } from '../tests/helpers/wrist.js';
+import { backFlaps } from '../tests/helpers/back-top.js';
 
 const TEST_VOLUME = 0.15; // the app test's sound level on the phone (0–1)
 const attach = Number(process.argv.find(a => a.startsWith('--attach='))?.slice(9)) || 0;
@@ -181,6 +182,11 @@ try {
   // on the model the page serves: how far any slice of either wrist's outline sits in from its neighbours 2 cm away.
   const wrist = wristNotches(await loadCharacter(join(root, 'public/models/luna-v2.glb')));
   check('issues 483, 491: neither wrist\'s outline dips more than 4 mm', wrist.Left.mm < 4 && wrist.Right.mm < 4, wrist);
+  // Issue 488: the top is a racerback (「衣服很奇怪」): no flaps of it on the back's sides, measured on the GLB the
+  // page serves, its texture decoded by the browser.
+  const i488 = await page(`${H} const f=${backFlaps.toString()}; const glb=await (await fetch('public/models/luna-v2.glb')).arrayBuffer();
+    return await f(glb, async d=>{const bm=await createImageBitmap(new Blob([d],{type:'image/jpeg'})); const c=new OffscreenCanvas(bm.width,bm.height), x=c.getContext('2d'); x.drawImage(bm,0,0); return {width:bm.width,height:bm.height,data:x.getImageData(0,0,bm.width,bm.height).data};});`);
+  check('issue 488: no flaps of the top on the back\'s sides', i488 && i488.points > 200 && i488.topShare < .15, i488);
   // Issue 219: no 重試聲音 button on screen; saying 重試聲音 still works.
   const i219 = await page(`${H} const $=id=>document.getElementById(id); $('voice-reply').textContent='';
     $('voice-input').value='重試聲音'; $('voice-form').requestSubmit(); await until(()=>$('voice-reply').textContent,8000);
