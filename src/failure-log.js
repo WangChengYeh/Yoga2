@@ -1,5 +1,5 @@
-import { APP_VERSION } from './release.js?v=0.16.35';
-import { aiErrorDetail, cleanAIText } from './ai-diagnostics.js?v=0.16.35';
+import { APP_VERSION } from './release.js?v=0.16.36';
+import { aiErrorDetail, cleanAIText } from './ai-diagnostics.js?v=0.16.36';
 // Every failure in full (message, stack, stage, what was being loaded, how far), kept across
 // reloads, so one debug bundle is enough to fix it (docs/DEBUGGING.md「失敗紀錄」).
 // runtime-log.js keeps short codes only; this keeps the error text, cleaned by cleanAIText
