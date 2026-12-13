@@ -53,10 +53,12 @@ export class VoiceSession {
     const snapshot={event,at:new Date().toISOString(),userActivation:activation?{active:Boolean(activation.isActive),hasBeenActive:Boolean(activation.hasBeenActive)}:null,requestedVoiceLanguage:utterance?.voice?.lang||null,language:utterance?.lang||null,paused:Boolean(this.synthesis?.paused),speaking:Boolean(this.synthesis?.speaking),pending:Boolean(this.synthesis?.pending),voiceCount:voices.length,voiceMode:this.systemVoice?'system-default':'preferred-local',recognitionAttached:Boolean(this.recognition),wanted:this.wanted,kind:this.speechKind||null,characters:String(utterance?.text||'').length};
     this.audioEvents=(this.audioEvents||[]).concat(snapshot).slice(-12);return snapshot;
   }
-  // A tap anywhere replays only a line the browser dropped for want of a tap (iPhone: no start within
-  // 10 s, or spoken before any tap); other failures wait for the 重試聲音 button.
+  // No 重試聲音 button (issue 219, the person: 「需要人點？」): a failed line is tried again by itself
+  // once, and a tap anywhere replays it (iPhone may need one). A line older than 20 s is let go:
+  // the lesson has moved on.
   retryDropped(){
-    if(!this.failedSpeech||(!this.audioNeedsGesture&&this.lastAudioSnapshot?.event!=='start-timeout'))return false;
+    if(!this.failedSpeech)return false;
+    if(Date.now()-(this.failedSpeech.at||0)>20000){this.failedSpeech=null;return false;}
     return this.retryAudio();
   }
   retryAudio(){
@@ -68,7 +70,7 @@ export class VoiceSession {
   audioFailure(code){
     this.audioBlocked=true;this.audioPrimed=false;this.lastAudioError=code;
     const reason=code==='not-allowed'?'瀏覽器尚未允許發聲':code==='start-timeout'?'10 秒內未收到開始播放事件；尚不能確定是播放限制、語音佇列或裝置音訊問題':code==='playback-timeout'?'語音播放超過 60 秒仍未結束':`瀏覽器回報 ${code}`;
-    const message=`語音播放未完成 [${code}]：${reason}。文字已保留；請點「重試聲音」重播這句。`;
+    const message=`語音播放未完成 [${code}]：${reason}。文字已保留；會自己再試，點畫面任何地方也會重播這句。`;
     this.onAudioState({blocked:true,code,message});return message;
   }
   rememberSpeech(text){
@@ -251,12 +253,12 @@ export class VoiceSession {
     this.speaking=false;this.onSpeaking(false);
     this.speechKind=kind;this.onReply(text,kind);
     if(this.audioBlocked||!this.audioEnabled(kind)||!this.synthesis||!this.Utterance){
-      if(this.audioBlocked&&this.audioEnabled(kind))this.failedSpeech={text:String(text),kind,rate};
+      if(this.audioBlocked&&this.audioEnabled(kind))this.failedSpeech={text:String(text),kind,rate,at:Date.now()};
       this.speechKind=null;if(kind==='reply')this.finishInput('text');this.emit('text','已顯示文字回覆。');this.scheduleListen();return;
     }
     const activation=this.getActivation();
     if(!retry&&activation?.hasBeenActive===false){
-      this.failedSpeech={text:String(text),kind,rate};this.audioBlocked=true;this.audioNeedsGesture=true;this.speechKind=null;
+      this.failedSpeech={text:String(text),kind,rate,at:Date.now()};this.audioBlocked=true;this.audioNeedsGesture=true;this.speechKind=null;
       this.audioSnapshot('awaiting-gesture');
       const message=kind==='welcome'?'Luna 已準備好，點「和 Luna 打招呼」就能開始說話。':'點「開啟聲音」就能播放教練的回覆。';
       this.onAudioState({blocked:true,needsGesture:true,code:'activation-required',message});this.emit('awaiting-gesture',message);return;
@@ -270,8 +272,10 @@ export class VoiceSession {
     const fail=code=>{
       if(!current())return;const failedKind=this.speechKind;
       this.lastAudioSnapshot=this.audioSnapshot(code,utterance);
-      const failed={text:String(text),kind:failedKind,rate};
+      const failed={text:String(text),kind:failedKind,rate,at:Date.now()};
       this.cancelSpeech(failedKind);this.failedSpeech=failed;const message=this.audioFailure(code);
+      // Tried again by itself once (not when the browser wants a tap: that waits for the next tap).
+      if(!retry&&code!=='not-allowed'&&!this.audioNeedsGesture)this.timer(()=>{if(this.failedSpeech===failed&&!this.utterance)this.retryAudio();},1500);
       this.onSpeechError(failedKind,{code,message});try{this.onFailure('speech',code,{stage:'speak',context:{audio:this.lastAudioSnapshot,rate}});}catch{/* diagnostics only */}this.emit('error',message);
     };
     let watchdog=this.timer(()=>fail('start-timeout'),10000);this.speechTimer=watchdog;
