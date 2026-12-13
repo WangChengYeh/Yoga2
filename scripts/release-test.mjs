@@ -145,8 +145,14 @@ try {
         check(`AI: 「${text}」 → ${expect ?? '(answers)'}`, (r.ran || null) === expect, `${r.ran ?? '(answer)'} in ${(r.ms / 1000).toFixed(1)} s: ${r.reply}`);
       }
       // Back to where the walk starts: paused, normal speed, the front.
-      await page(`const $=id=>document.getElementById(id); if($('play-label').textContent==='暫停課程')$('play').click();
-        document.querySelector('[data-speed="1"]')?.click(); document.querySelector('[data-view="front"]')?.click(); await new Promise(r=>setTimeout(r,500));`);
+      // The AI may have run other commands on the way (issue 391/401: 「向南走 1 公尺」, 「停下來」, then sound and
+      // camera were off for the checks after it): put sound and camera back on, and say what it had changed.
+      const left = await page(`const $=id=>document.getElementById(id),sleep=ms=>new Promise(r=>setTimeout(r,ms)); if($('play-label').textContent==='暫停課程')$('play').click();
+        document.querySelector('[data-speed="1"]')?.click(); document.querySelector('[data-view="front"]')?.click(); await sleep(500);
+        const soundOff=$('sound-toggle')?.getAttribute('aria-pressed')==='false', cameraOff=$('camera-toggle')?.getAttribute('aria-pressed')!=='true';
+        if(soundOff)$('sound-toggle').click(); if(cameraOff){$('camera-toggle').click(); for(let i=0;i<40&&!$('camera-video')?.srcObject;i++)await sleep(250);}
+        return {soundOff,cameraOff,cameraBack:Boolean($('camera-video')?.srcObject)};`);
+      check('the AI sentences leave sound and camera as they were', !left.soundOff && !left.cameraOff, left);
     }
   }
   const practice = await page(`${H} return {top:top(),play:document.documentElement.dataset.playMode||'off',phase:L.state.phase,levels:L.state.levels.map(l=>l.number+' '+l.name)};`);
