@@ -42,4 +42,6 @@ npm run build && npm run test:luna-front
 
 `scripts/compare-luna-front.mjs` 用同一個鏡頭把 App 的教練算一張，和上面那張比，結果寫到 `test-results/luna-front/compare.png`（上面 App、下面 Blender）和 `result.json`。教練身上平均每個顏色要差 15 以內（滿分 255）。改之前差 51，v0.17.13 差 11.9。
 
+所有場景都要照這張（人 2026-12-13，issue 454：「全場景都要遵守」）：同一個程式也在六個場地（健身房、房子、運動場、擂台、沙灘、夜市）的霧和環境光下各算一次、各比一次。教練用自己的光、不吃場地的霧，所以七個都是 11.8。每個動作美不美另外由 AI 逐張看（[TEST-PLAN.md](TEST-PLAN.md)）。
+
 ![App 和 Blender](images/luna-app-vs-blender.jpg)

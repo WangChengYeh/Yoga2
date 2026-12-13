@@ -305,6 +305,10 @@ try {
     // level-3 lesson then took 6 minutes and missed its wait (Mac full test v0.17.0; Android v0.16.45).
     if($('play-label')?.textContent==='暫停課程')$('play').click(); document.querySelector('[data-speed="1"]')?.click(); document.querySelector('[data-view="front"]')?.click(); await sleep(300); return out;`);
   check('issue 376: 太快了我跟不上 / 我累了想休息一下 / 好了我們繼續吧 / 我想從旁邊看教練 run as fixed phrases', i376['太快了我跟不上'] === '慢一點' && i376['我累了想休息一下'] === '暫停' && i376['好了我們繼續吧'] === '繼續' && i376['我想從旁邊看教練'] === '看側面', i376);
+  // Issue 454 (「人物要美美的，標準如下，全場景都要遵守」): Luna is shaded as the Blender Studio picture in every
+  // scene, and no venue's fog changes her. The picture itself is compared by npm run test:luna-front.
+  const i454 = await page(`return window.__yoga2CoachLook?.() || [];`);
+  check('issue 454: the coach is shaded as the Blender Studio picture, untouched by venue fog', i454.length > 0 && i454.every(m => m.studio && m.fog === false && !m.normalMap), i454);
   // Issue 227: the cheer dance runs with its music and ends on time (the clock, not the frames).
   const i227 = await page(`${H} const n=window.__plays.length; await T.call('dance',{style:'homerun',seconds:6}); await sleep(2000); const mid=Boolean(T.state.cheer); await sleep(7000);
     const tl=T.timeline.map(e=>({e:e.event,t:e.at??e.t}));const s=tl.findIndex(e=>e.e==='dance-start'),d=tl.findIndex(e=>e.e==='dance-end');
