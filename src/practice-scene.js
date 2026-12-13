@@ -20,6 +20,10 @@ export function createPracticeScene({ lowPower = false, onUserOrbit = () => {} }
   const scene = new THREE.Scene();
   const coachStage = new THREE.Group(); coachStage.name = 'Yoga2CoachStage'; scene.add(coachStage);
   const camera = new THREE.PerspectiveCamera(ORBIT.fov, 1, ORBIT.near, ORBIT.far);
+  // Safari throws NotFoundError from setPointerCapture for a pointer it no longer tracks (a touch that
+  // already ended; the full test's sent touches on the iPhone app, issue 415), and the throw stopped
+  // OrbitControls' pointerdown half way. Capture is a nicety: a failed one is skipped.
+  guardPointerCapture(renderer.domElement);
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true; controls.dampingFactor = ORBIT.damping;
   controls.enablePan = false;
@@ -47,4 +51,10 @@ export async function loadCoachModel(url, { signal, fetch = globalThis.fetch, ba
 export function prepareCoachMeshes(model) {
   model.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; } });
   return model;
+}
+
+export function guardPointerCapture(element) {
+  const own = element.setPointerCapture?.bind(element);
+  if (!own) return;
+  element.setPointerCapture = id => { try { own(id); } catch { /* the pointer is gone */ } };
 }

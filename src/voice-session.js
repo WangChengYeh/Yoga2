@@ -50,8 +50,10 @@ export class VoiceSession {
   audioSnapshot(event,utterance=this.utterance){
     let voices=[];try{voices=this.synthesis?.getVoices?.()||[];}catch{/* diagnostics must not throw */}
     const activation=this.getActivation();
-    const snapshot={event,at:new Date().toISOString(),userActivation:activation?{active:Boolean(activation.isActive),hasBeenActive:Boolean(activation.hasBeenActive)}:null,requestedVoiceLanguage:utterance?.voice?.lang||null,language:utterance?.lang||null,paused:Boolean(this.synthesis?.paused),speaking:Boolean(this.synthesis?.speaking),pending:Boolean(this.synthesis?.pending),voiceCount:voices.length,voiceMode:this.systemVoice?'system-default':'preferred-local',recognitionAttached:Boolean(this.recognition),wanted:this.wanted,kind:this.speechKind||null,characters:String(utterance?.text||'').length};
-    this.audioEvents=(this.audioEvents||[]).concat(snapshot).slice(-12);return snapshot;
+    // How long the sentence is, not its words (spoken text stays out of reports): with started/ended it shows a
+    // sentence cut short (issue 420, 「一句話沒講完整，就切畫面」).
+    const snapshot={event,at:new Date().toISOString(),chars:String(utterance?.text||'').length,kind:this.kind||null,userActivation:activation?{active:Boolean(activation.isActive),hasBeenActive:Boolean(activation.hasBeenActive)}:null,requestedVoiceLanguage:utterance?.voice?.lang||null,language:utterance?.lang||null,paused:Boolean(this.synthesis?.paused),speaking:Boolean(this.synthesis?.speaking),pending:Boolean(this.synthesis?.pending),voiceCount:voices.length,voiceMode:this.systemVoice?'system-default':'preferred-local',recognitionAttached:Boolean(this.recognition),wanted:this.wanted,kind:this.speechKind||null,characters:String(utterance?.text||'').length};
+    this.audioEvents=(this.audioEvents||[]).concat(snapshot).slice(-40);return snapshot;
   }
   // No 重試聲音 button (issue 219, the person: 「需要人點？」): a failed line is tried again by itself
   // once, and a tap anywhere replays it (iPhone may need one). A line older than 20 s is let go:

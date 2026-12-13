@@ -294,3 +294,10 @@ test('issue 219: an old failed line is let go, but the first greeting waits for 
   Date.now=()=>real()+60000;assert.equal(w.session.retryDropped(),true);assert.equal(w.utterances.at(-1).text,'嗨，我是 Luna');w.session.stop();
  }finally{Date.now=real;}
 });
+
+test('issue 420: the audio record says how long each sentence is and what kind, never its words', () => {
+  const h = harness(); h.session.speak('歡迎來到瑜伽館，我們開始吧', { kind: 'welcome' });
+  const sent = h.session.audioEvents.find(e => e.event === 'speak-request');
+  assert.equal(sent.chars, 13); assert.equal(sent.kind, 'welcome');
+  assert.ok(!JSON.stringify(h.session.audioEvents).includes('歡迎'));
+});
