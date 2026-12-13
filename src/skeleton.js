@@ -86,7 +86,7 @@ export function createAvatarCameraPointSource(model,parent,{boneMap={}}={}) {
     extra.push([i,bone,bone.worldToLocal(heel)]);
   }
   const bones=CAMERA_POINTS.map(([i,name])=>[i,find(name)]).filter(([,b])=>b),point=new THREE.Vector3(),rise=new THREE.Vector3(),turn=new THREE.Quaternion();
-  return ()=>{
+  const source=()=>{
     const points=Array(34).fill(null);
     for(const [i,bone] of bones){bone.getWorldPosition(point);parent.worldToLocal(point);points[i]=[point.x,point.y,point.z];}
     for(const [i,bone,offset] of lift){bone.getWorldPosition(point);rise.copy(offset).applyQuaternion(chest.getWorldQuaternion(turn));point.add(rise);parent.worldToLocal(point);points[i]=[point.x,point.y,point.z];}
@@ -94,4 +94,7 @@ export function createAvatarCameraPointSource(model,parent,{boneMap={}}={}) {
     if(points[11]&&points[12]&&!points[33]){const m=points[11].map((v,k)=>(v+points[12][k])/2);m[1]+=NECK_RISE*Math.hypot(points[11][0]-points[12][0],points[11][1]-points[12][1]);points[33]=m;}
     return {points,edges:AI_EDGES.filter(([a,b])=>points[a]&&points[b])};
   };
+  // The arm joints in the same frame, for the full test's issue 285 check (shoulders above them).
+  source.armJoints=()=>Object.fromEntries([['left','LeftArm'],['right','RightArm']].map(([k,n])=>{const b=find(n);if(!b)return [k,null];b.getWorldPosition(point);parent.worldToLocal(point);return [k,[point.x,point.y,point.z]];}));
+  return source;
 }

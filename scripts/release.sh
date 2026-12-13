@@ -58,7 +58,8 @@ if [ -n "$BUMP" ]; then
   # app as a person uses it, every level (scripts/release-test.mjs, about 15 minutes). Patch
   # releases (0.X.Y, Y > 0) skip it (the person, 2026-12-12: 「0.16.0 這種0.X.0 版本才需要stable
   # release test」).
-  case "$VERSION" in *.*.0)
+  # A web release is meant to be fast (the person, 2026-12-13): it never runs the release test.
+  [ -n "$WEB" ] || case "$VERSION" in *.*.0)
     step "Stable release test (v$VERSION is a minor release)"
     node scripts/release-test.mjs || { git checkout -q -- . ; git checkout -q - ; git branch -qD "release/v$VERSION"; echo "Release test failed: no version PR. Pictures and result in test-results/release/."; exit 1; } ;;
   esac

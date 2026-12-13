@@ -54,6 +54,11 @@ Yoga2 是一位 3D 瑜伽教練（Luna）：網頁版放在 GitHub Pages，另�
 - 從 `origin/main` 開分支，經 PR 合併；不要直接推 `main`。
 - 原始碼在 `src/`，網頁直接載入，不必建置。`?v=X.Y.Z` 版號由 `scripts/prepare-release.mjs` 一次蓋上，不要手改。
 - 每次改動都要跑 `npm run check`，內容是語法檢查加單元測試。
+- 每個 issue 修好都要補 test case（人 2026-12-13：「每個issue 都要補test case, 都要放進full test 內」）：
+  - 單元測試放 `tests/`，測試名字寫「issue N」。
+  - 也放進 full test（`scripts/release-test.mjs` 的 issue 段），做法跟人一樣（點、拖、說）。無頭 Chrome 做不到的（例如 iPhone 記憶體不夠），在那段寫一行為什麼、單元測試在哪。
+  - 新加的 case 用 `node scripts/release-test.mjs --issues` 跑一次（只跑到 issue 段，幾分鐘）。
+- 網頁版發布要快（人：「web release 就是要快，不要放」）：`--web` 不跑 full test（0.X.0 也不跑），只跑單元測試（約 10 秒）。Full test 在 App 的 0.X.0 版發布前跑（`release.sh --bump`）。
 - 畫面看得到的改動，要在瀏覽器實際打開看過，截圖為證。
 - 每個測試跑什麼見 [docs/TESTING.md](docs/TESTING.md)。
 - 文件只寫現在的做法。不用了的內容移到 `docs/archive/`，或直接刪掉；行為改了，同一個 PR 就要改文件。
