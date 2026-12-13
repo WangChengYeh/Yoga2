@@ -40,7 +40,7 @@ tar xjf .cache/asr-zh-small-ctc-int8.tar.bz2 -C "$ASR" '*/model.int8.onnx' '*/to
 mv "$ASR"/*/model.int8.onnx "$ASR"/*/tokens.txt "$ASR"/; rmdir "$ASR"/*/
 WEB=android/app/src/main/assets/web
 rm -rf "$WEB"; mkdir -p "$WEB"
-cp -R dist/. "$WEB/"
+cp -RL dist/. "$WEB/"   # -L: a linked file (a model kept in a cache) goes in as the file
 (cd android && ./gradlew -q bundleRelease)
 mkdir -p "$OUT"
 AAB="$OUT/Yoga2-$VERSION-android.aab"; cp android/app/build/outputs/bundle/release/app-release.aab "$AAB"

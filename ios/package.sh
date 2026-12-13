@@ -17,7 +17,7 @@ xcodebuild -quiet -project ios/Yoga2.xcodeproj -scheme Yoga2 -configuration Rele
 APP=ios/build/Build/Products/Release-$SDK/Yoga2.app
 WEB=$APP/web
 rm -rf "$WEB"; mkdir -p "$WEB"
-cp -R dist/. "$WEB/"
+cp -RL dist/. "$WEB/"   # -L: a linked file (a model kept in a cache) goes in as the file; iOS refuses an app with a link out of it
 # The coach's voice through the app (the same shim as Android): see SpeechBridge.swift.
 cp android/app/src/main/assets/tts-shim.js "$WEB/tts-shim.js"
 if [ $SDK = iphonesimulator ]; then codesign --force --sign - "$APP" 2>/dev/null || true
