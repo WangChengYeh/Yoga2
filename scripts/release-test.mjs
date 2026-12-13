@@ -33,6 +33,7 @@ import { loadCharacter } from '../tests/helpers/character.js';
 import { wristNotches } from '../tests/helpers/wrist.js';
 import { bellyDepth } from '../tests/helpers/belly.js';
 import { slimness } from '../tests/helpers/slim.js';
+import { earSpread } from '../tests/helpers/ears.js';
 import { backFlaps } from '../tests/helpers/back-top.js';
 
 const TEST_VOLUME = 0.15; // the app test's sound level on the phone (0–1)
@@ -188,6 +189,8 @@ try {
   // the hips' and a calf's width, as shares of her height, on the model the page serves.
   const shape = await loadCharacter(join(root, 'public/models/luna-v2.glb')); const slim = { belly: bellyDepth(shape), ...slimness(shape) };
   check('the coach is slim: belly under 11.5 %, hips under 21.5 %, calf under 5.3 % of her height', slim.belly < .115 && slim.hips < .215 && slim.calf < .053, slim);
+  // The person, 2026-12-14: 「正面的耳朵不夠漂亮」: the ears do not stand out past the face by more than 13 %.
+  const ear = earSpread(shape); check('the ears stay close to the head (under 1.13 of the face\'s width)', ear < 1.13, ear);
   // Issue 488: the top is a racerback (「衣服很奇怪」): no flaps of it on the back's sides, measured on the GLB the
   // page serves, its texture decoded by the browser.
   const i488 = await page(`${H} const f=${backFlaps.toString()}; const glb=await (await fetch('public/models/luna-v2.glb')).arrayBuffer();
