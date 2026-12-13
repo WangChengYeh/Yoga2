@@ -47,6 +47,9 @@ test('issue 426: arms up lift the shoulders\' outer ends; arms down leave them l
   const m = await loadCharacter(), pose = prepareStandingCoach(m);
   const at = n => { let b; m.traverse(o => { if (o.isBone && o.name === n) b = o; }); return b.getWorldPosition(new THREE.Vector3()); };
   const rise = side => { m.updateMatrixWorld(true); const a = at(`${side}Shoulder`), b = at(`${side}Arm`); return THREE.MathUtils.radToDeg(Math.atan2(b.y - a.y, Math.hypot(b.x - a.x, b.z - a.z))); };
-  pose(0, 'reach'); for (const s of ['Left', 'Right']) assert.ok(Math.abs(rise(s)) < 3, `${s} at rest ${rise(s)}`);
-  pose(8, 'reach'); for (const s of ['Left', 'Right']) assert.ok(rise(s) > 25 && rise(s) < 45, `${s} arms up ${rise(s)}`);
+  // The collarbones slope down from the neck to the shoulders at rest, as a body's do (and the ChatGPT
+  // avatar's rig); what counts is how far they lift with the arms up.
+  pose(0, 'reach'); const rest = Object.fromEntries(['Left', 'Right'].map(s => [s, rise(s)]));
+  for (const s of ['Left', 'Right']) assert.ok(rest[s] < -5 && rest[s] > -20, `${s} at rest ${rest[s]}`);
+  pose(8, 'reach'); for (const s of ['Left', 'Right']) { const up = rise(s) - rest[s]; assert.ok(up > 25 && up < 45, `${s} arms up ${up}`); }
 });

@@ -6,8 +6,8 @@
   "source_page": "https://grab3d.com/models/characters/woman-base-character/",
   "source_url": "https://grab3d.com/dl/woman-base-character-rigged/woman-base-character-rigged.glb",
   "source_sha256": "ea49ef6644dfcaa503b2e009f37b43cf6b2069501201552dc10a5b5ab1fc8bfa",
-  "output_sha256": "6977bde27513db26afeeeb17e212142e214851ee40767b835c93c6b76417b8de",
-  "output_bytes": 2234864,
+  "output_sha256": "235344c6c7f34d90ab80d23b113639c840bafb3232a4adcc481d7b44a4154161",
+  "output_bytes": 2234832,
   "triangles": 38000,
   "base_texture_max_size": 2048,
   "other_texture_max_size": 1024,
@@ -24,7 +24,8 @@
     "unused animation removal",
     "normal detail at 0.35 strength: the bake lit the hems with black specks and a frayed rim (issue 341)",
     "neck tilted back 8° in the resting pose: the head sat ahead of the shoulders (issue 419, scripts/patch-coach-neck.py)",
-    "shoulder weights reach up to the base of the neck and the flank under the armpit is smoothed, so the collarbone lifts the shoulder with the arms up (issue 426)"
+    "shoulder weights reach up to the base of the neck and the flank under the armpit is smoothed, so the collarbone lifts the shoulder with the arms up (issue 426)",
+    "collarbones start beside the top of the breastbone, just under the neck, as in the ChatGPT avatar rig (issue 426)"
   ],
   "build": "blender -b -t 6 --python scripts/build-coach.py -- SOURCE.glb public/models/luna-v2.glb && python3 scripts/patch-coach-neck.py public/models/luna-v2.glb",
   "origin": "AI-assisted base and textures, cleaned and rigged by Grab3D; adapted for Yoga2."
