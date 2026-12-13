@@ -1,0 +1,41 @@
+import * as THREE from 'three';
+
+// How even the coach's arms are from shoulder to wrist, measured on her mesh at rest (the person, 2026-12-14:
+// 「手的形狀不順，特別是做動作的時候」: the arm stepped out at the elbow and bulged below it). Around the upper arm's
+// bone and the forearm's bone, in 1.5 cm slices along the arm from 11 cm past the shoulder joint to 5 cm before the
+// wrist: the outline's distance from the bone (the furthest point in each of 12 directions), averaged round the arm. The bump is how far any slice is from the
+// middle of the slices 3 cm before and after it, in mm.
+export function armBumps(model) {
+  model.updateMatrixWorld(true);
+  const bone = n => { let b; model.traverse(o => { if (o.isBone && o.name === n) b = o; }); return b; };
+  const out = {};
+  for (const side of ['Left', 'Right']) {
+    const V = THREE.Vector3, at = n => bone(side + n).getWorldPosition(new V());
+    const a = at('Arm'), e = at('ForeArm'), h = at('Hand'), L1 = a.distanceTo(e), L2 = e.distanceTo(h);
+    const ax1 = e.clone().sub(a).normalize(), ax2 = h.clone().sub(e).normalize(), bis = ax1.clone().add(ax2).normalize();
+    const mine = new Set(['Arm', 'ForeArm', 'Hand'].map(n => side + n)), slab = 0.015, s0 = 0.11, nb = 12, ns = Math.floor((L1 + L2 - 0.05 - s0) / slab);
+    const R = Array.from({ length: ns }, () => new Array(nb).fill(NaN)), up = new V(0, 1, 0);
+    model.traverse(o => {
+      if (!o.isSkinnedMesh) return;
+      const g = o.geometry, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, p = new V();
+      for (let i = 0; i < g.attributes.position.count; i++) {
+        let w = 0; for (let c = 0; c < 4; c++) if (mine.has(o.skeleton.bones[si.getComponent(i, c)].name)) w += sw.getComponent(i, c);
+        if (w < 0.5) continue;
+        o.getVertexPosition(i, p); p.applyMatrix4(o.matrixWorld);
+        const fore = p.clone().sub(e).dot(bis) > 0, r = p.clone().sub(fore ? e : a), ax = fore ? ax2 : ax1, along = r.dot(ax);
+        const k = Math.floor(((fore ? L1 + along : along) - s0) / slab); if (k < 0 || k >= ns) continue;
+        r.addScaledVector(ax, -along); const u = up.clone().addScaledVector(ax, -up.dot(ax)).normalize(), v = new V().crossVectors(ax, u);
+        const q = Math.floor((Math.atan2(r.dot(v), r.dot(u)) + Math.PI) / (2 * Math.PI) * nb) % nb, d = r.length(); if (!(R[k][q] >= d)) R[k][q] = d;
+      }
+    });
+    const m = R.map(row => { const ok = row.filter(x => !Number.isNaN(x)); return ok.length >= nb / 2 ? ok.reduce((x, y) => x + y, 0) / ok.length : NaN; }); let worst = { mm: 0 };
+    for (let k = 2; k < ns - 2; k++) {
+      if ([m[k - 2], m[k], m[k + 2]].some(Number.isNaN)) continue;
+      const d = Math.abs(m[k] - (m[k - 2] + m[k + 2]) / 2) * 1000; if (d > worst.mm) worst = { mm: +d.toFixed(1), at: +((s0 + (k + 0.5) * slab) * 100).toFixed(1) };
+    }
+    // the forearm against the upper arm: the outline 4.5-9 cm past the elbow over the outline 4.5-9 cm before it
+    const mean = (f0, f1) => { let t = 0, n = 0; for (let k = 0; k < ns; k++) { const x = s0 + (k + 0.5) * slab - L1; if (x > f0 && x < f1 && !Number.isNaN(m[k])) { t += m[k]; n++; } } return t / n; };
+    out[side] = { ...worst, forearm: +(mean(0.045, 0.09) / mean(-0.09, -0.045)).toFixed(3) };
+  }
+  return out;
+}
