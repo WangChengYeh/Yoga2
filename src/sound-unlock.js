@@ -19,9 +19,25 @@ export function setupSoundUnlock({ window: w = globalThis.window, onRuntime = ()
   // 表演就直接有聲音」): an AudioContext started inside a tap keeps running, so a show's soundtrack plays
   // through it whenever the show starts, tap or not. The music element below is the fallback.
   let ctx = null, last = null, tapped = false; const gains = new Set();
+  // Once on, the sound stays on (issue 337, the person: 「放完音樂為什麼要關閉？下次進來又要再點」): iPhone
+  // pauses the AudioContext when the microphone or another sound takes over (state suspended or
+  // interrupted). It is started again at once, and on any later tap; a soundtrack asked for meanwhile
+  // waits and starts at the show's own time as soon as it runs again.
+  let ran = false; const waiting = new Set();
+  const revive = () => { if (ctx && ran && ctx.state !== 'running' && ctx.state !== 'closed') { try { ctx.resume?.()?.catch?.(() => {}); } catch {} } };
   const context = () => {
     const C = w?.AudioContext || w?.webkitAudioContext;
-    if (!ctx && typeof C === 'function') { try { ctx = new C(); } catch { ctx = null; } }
+    if (!ctx && typeof C === 'function') {
+      try { ctx = new C(); } catch { ctx = null; }
+      if (ctx) {
+        const changed = () => {
+          if (ctx.state === 'running') { ran = true; for (const f of [...waiting]) f(); }
+          else if (ran) { onRuntime('sound', { phase: 'context', code: ctx.state }); revive(); }
+        };
+        if (ctx.addEventListener) ctx.addEventListener('statechange', changed); else ctx.onstatechange = changed;
+        if (ctx.state === 'running') ran = true;
+      }
+    }
     return ctx;
   };
   const make = () => {
@@ -58,7 +74,9 @@ export function setupSoundUnlock({ window: w = globalThis.window, onRuntime = ()
   function onGesture() { tapped = true; if (blocked) { resume(); unlock({ silent: false }); } else unlock(); }
   function listen() { if (listening || !doc) return; listening = true; for (const e of EVENTS) doc.addEventListener(e, onGesture, true); }
   listen();
+  for (const e of EVENTS) w?.addEventListener?.(e, revive, true); // every later tap starts a paused sound again
   function resume() {
+    if (waiting.size) { revive(); if (!blocked) return true; }
     const b = blocked; if (!b) return false;
     blocked = null;
     try { b.a.currentTime = Math.max(0, b.at()); } catch {}
@@ -75,20 +93,25 @@ export function setupSoundUnlock({ window: w = globalThis.window, onRuntime = ()
     get muted() { return muted; },
     get unlocked() { return speech && (music || !player); },
     // The soundtrack is waiting for a tap.
-    get blocked() { return Boolean(blocked); },
+    get blocked() { return Boolean(blocked) || waiting.size > 0; },
     resume,
     // The shows' soundtrack plays on this one element (play-levels.js); at(): where the show is now, s.
     play(src, { at = () => 0 } = {}) {
       blocked = null; const mine = ++plays;
-      if (ctx?.state === 'running' && typeof w?.fetch === 'function') return track(src, at, mine);
+      if (ctx?.state === 'running') ran = true;
+      if (ctx && (ctx.state === 'running' || ran) && ctx.state !== 'closed' && typeof w?.fetch === 'function') { revive(); return track(src, at, mine); }
       return element(src, at, mine);
     },
     // The show ended: nothing waits for a tap any more.
-    stop() { blocked = null; plays++; },
+    stop() { blocked = null; plays++; waiting.clear(); },
     // The last soundtrack that played through Web Audio (tests, the debug bundle).
     get last() { return last; },
     // running: the shows' music plays with no tap (Web Audio); otherwise the music player, which a phone may refuse.
     get context() { return ctx?.state || 'none'; },
+    // The AudioContext ran once since the page loaded: a pause of it is started again, no tap needed to ask.
+    get ran() { return ran; },
+    // Pause the AudioContext the way iPhone does when the microphone takes over (the full test).
+    pauseLikePhone() { return ctx?.suspend?.(); },
     // The person has tapped, clicked or pressed a key since the page loaded (navigator.userActivation where the browser has it).
     get tapped() { const a = w?.navigator?.userActivation; return a ? Boolean(a.hasBeenActive) : tapped; },
   };
@@ -97,8 +120,11 @@ export function setupSoundUnlock({ window: w = globalThis.window, onRuntime = ()
   function track(src, at, mine) {
     let buffer = null, node = null, offset = 0, began = 0, want = true, ended = false;
     const gain = ctx.createGain(); gain.gain.value = muted ? 0 : 1; gain.connect(ctx.destination); gains.add(gain);
+    const later = () => { waiting.delete(later); offset = Math.max(0, at()); start(); };
     const start = () => {
       if (!buffer || node || ended || !want) return;
+      if (ctx.state !== 'running') { waiting.add(later); revive(); return; }
+      waiting.delete(later);
       const o = Math.min(Math.max(0, offset), buffer.duration);
       node = ctx.createBufferSource(); node.buffer = buffer; node.connect(gain); node.start(0, o); began = ctx.currentTime - o;
     };
@@ -110,7 +136,7 @@ export function setupSoundUnlock({ window: w = globalThis.window, onRuntime = ()
       get currentTime() { return node ? ctx.currentTime - began : offset; },
       set currentTime(t) { const was = Boolean(node); halt(); offset = Number(t) || 0; if (was) start(); },
       set muted(on) { gain.gain.value = on ? 0 : 1; },
-      removeAttribute() { ended = true; halt(); try { gain.disconnect(); } catch {} gains.delete(gain); },
+      removeAttribute() { ended = true; waiting.delete(later); halt(); try { gain.disconnect(); } catch {} gains.delete(gain); },
       load() {},
     };
     w.fetch(src).then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.arrayBuffer(); })

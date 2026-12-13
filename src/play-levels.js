@@ -25,7 +25,7 @@ const FADE_MS = 250;
 
 // A show with sound waits for a tap when there has been none since the page loaded (issue 337): the
 // phone plays no sound before one. Web Audio already running, or any tap before, and it starts at once.
-export const showNeedsTap = ({ audio, tapped, context }) => Boolean(audio && !tapped && context !== 'running');
+export const showNeedsTap = ({ audio, tapped, context, ran = false }) => Boolean(audio && !tapped && !ran && context !== 'running');
 
 export function setupLevels({ document, scene, renderer = null, sound = null, voice = { pause: () => false, resume() {} }, quality = () => 'normal', camera, controls, getCoach = () => null, playMode, course, getScores = () => null, storage = globalThis.localStorage, onRuntime = () => {}, onPhase = () => {}, say = () => {} }) {
   const order = levelOrder(LEVELS, CHAPTERS);
@@ -487,7 +487,7 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
     const startAudio = () => { if (!src) return null; const a = sound ? sound.play(src, { at: () => (playing ? (performance.now() - playing.started) / 1000 : 0) }) : new Audio(src); if (!sound) a.play().catch(() => {}); return a; };
     // No tap yet since the page loaded (the person, issue 337: 「表演時點螢幕前沒有聲音」): the phone would
     // play the show silent. It waits at its first frame for 點一下開始表演; the tap starts it with sound.
-    const waitTap = showNeedsTap({ audio: Boolean(src && sound), tapped: sound?.tapped, context: sound?.context });
+    const waitTap = showNeedsTap({ audio: Boolean(src && sound), tapped: sound?.tapped, context: sound?.context, ran: sound?.ran });
     if (!waitTap) audio = startAudio();
     const listening = voice.pause();
     playing = { rig, player, audio, listening, said: 0, started: performance.now(), camera: { position: camera.position.clone(), fov: camera.fov, near: camera.near, target: controls?.target.clone() }, controls: controls?.enabled };

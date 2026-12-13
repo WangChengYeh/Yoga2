@@ -10,3 +10,6 @@ test('issue 337: a show with sound waits for the first tap only when there has b
   assert.equal(showNeedsTap({ audio: true, tapped: false, context: 'running' }), false);
   assert.equal(showNeedsTap({ audio: false, tapped: false, context: 'none' }), false, 'a silent show never waits');
 });
+test('issue 337: once the sound ran this visit, a show never waits for a tap again', () => {
+  assert.equal(showNeedsTap({ audio: true, tapped: false, context: 'interrupted', ran: true }), false);
+});
