@@ -34,6 +34,7 @@ import { wristNotches } from '../tests/helpers/wrist.js';
 import { bellyDepth } from '../tests/helpers/belly.js';
 import { slimness } from '../tests/helpers/slim.js';
 import { earSpread } from '../tests/helpers/ears.js';
+import { armBumps } from '../tests/helpers/arms.js';
 import { backFlaps } from '../tests/helpers/back-top.js';
 
 const TEST_VOLUME = 0.15; // the app test's sound level on the phone (0–1)
@@ -192,6 +193,8 @@ try {
   check('「背部太厚」: the upper back under 1.5 % of her height behind the small of the back', slim.back < .015, slim.back);
   // The person, 2026-12-14: 「正面的耳朵不夠漂亮」: the ears do not stand out past the face by more than 13 %.
   const ear = earSpread(shape); check('the ears stay close to the head (under 1.13 of the face\'s width)', ear < 1.13, ear);
+  // The person, 2026-12-14: 「手的形狀不順，特別是做動作的時候」: the forearm's outline under 0.89 of the upper arm's.
+  const arms = armBumps(shape); check('the arms are even: forearm under 0.89 of the upper arm, no bump over 4 mm', ['Left', 'Right'].every(k => arms[k].forearm < .89 && arms[k].mm < 4), arms);
   // Issue 488: the top is a racerback (「衣服很奇怪」): no flaps of it on the back's sides, measured on the GLB the
   // page serves, its texture decoded by the browser.
   const i488 = await page(`${H} const f=${backFlaps.toString()}; const glb=await (await fetch('public/models/luna-v2.glb')).arrayBuffer();
