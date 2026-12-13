@@ -39,3 +39,32 @@ export function armBumps(model) {
   }
   return out;
 }
+
+// How the elbow's skin is shared between the upper arm's bone and the forearm's (the person, 2026-12-14, on the
+// forearm-turn pose: 「要有彎曲的看」: the bent elbow kept a corner). The forearm's share of the points 2 cm before
+// the joint and 2 cm past it, measured across the plane that halves the elbow's angle: an even hand-over reads
+// about 0.2 and 0.8; it was 0.15 and 0.95 (late, then all at once).
+export function elbowBlend(model) {
+  model.updateMatrixWorld(true);
+  const bone = n => { let b; model.traverse(o => { if (o.isBone && o.name === n) b = o; }); return b; };
+  const out = {};
+  for (const side of ['Left', 'Right']) {
+    const V = THREE.Vector3, at = n => bone(side + n).getWorldPosition(new V());
+    const a = at('Arm'), e = at('ForeArm'), h = at('Hand'), bis = e.clone().sub(a).normalize().add(h.clone().sub(e).normalize()).normalize();
+    const sum = { before: 0, after: 0 }, cnt = { before: 0, after: 0 };
+    model.traverse(o => {
+      if (!o.isSkinnedMesh) return;
+      const g = o.geometry, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, p = new V();
+      for (let i = 0; i < g.attributes.position.count; i++) {
+        let up = 0, fore = 0;
+        for (let c = 0; c < 4; c++) { const n = o.skeleton.bones[si.getComponent(i, c)].name, w = sw.getComponent(i, c); if (n === side + 'Arm') up += w; else if (n === side + 'ForeArm' || n === side + 'Hand') fore += w; }
+        if (up + fore < 0.5) continue;
+        o.getVertexPosition(i, p); p.applyMatrix4(o.matrixWorld); const x = p.sub(e).dot(bis);
+        const k = Math.abs(x + 0.02) < 0.006 ? 'before' : Math.abs(x - 0.02) < 0.006 ? 'after' : null; if (!k) continue;
+        sum[k] += fore / (up + fore); cnt[k]++;
+      }
+    });
+    out[side] = { before: +(sum.before / cnt.before).toFixed(2), after: +(sum.after / cnt.after).toFixed(2) };
+  }
+  return out;
+}

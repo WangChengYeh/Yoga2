@@ -6,7 +6,7 @@
   "source_page": "",
   "source_url": "",
   "source_sha256": "",
-  "output_sha256": "2dd66e318336c688e2563b561f57fad51c61eec2f828e68020519583b5acc818",
+  "output_sha256": "cc4a9b085b2016fd0045a5ef35981cca6872acfa4844570758e234483b9d01e9",
   "output_bytes": 7623064,
   "triangles": 115248,
   "base_texture_max_size": 4096,
@@ -29,8 +29,9 @@
     "the top's hem level and 2 cm lower (the person, 2026-12-14: 「側面、45度也要好看」): the hem ran along the fold under the bust, and from 45 degrees it showed as a flap and a wavy line; now it is one level line on the ribs, front, sides and back (front 1.076 -> 1.067 m, back 1.085 -> 1.069 m) (glb_edit.py --neat --hem 0.02); tests/back-top.test.js and the release test measure it. Tried and not kept: smoothing the surface under the bust (it bent the hem) and under the chin (no visible change)",
     "the upper back thinner from the side (the person, 2026-12-14, on a side view of the open-arms pose: 「背部太厚」): behind the shoulders' line the body is drawn forward in proportion to how far back a point is, by up to 2.5 cm at the shoulder blades, to nothing at the waist, the neck and the arms; the upper back stood 5.8 cm behind the small of the back (3.5 % of her height), now 3.3 cm (2.0 %) (glb_edit.py --back 25); tests/slim.test.js measures it",
     "the upper back thinner again (the person, 2026-12-14, on a side view standing: 「背部薄一點會不會更漂亮」): drawn forward by up to 4 cm (was 2.5), in full out to 16 cm from the middle so the back of the shoulders comes with it (was 13 cm); the upper back now stands 1.8 cm behind the small of the back (1.1 % of her height) (glb_edit.py --back 40 --back-out .16)",
-    "the arms even from shoulder to wrist (the person, 2026-12-14: 「手的形狀不順，特別是做動作的時候」): the upper arm had been slimmed and the forearm not, so the forearm's outline stood at 0.94 of the upper arm's (0.82 before the slimming) and the arm stepped out at the elbow. Around the upper arm's and the forearm's bones the outline is smoothed along the arm (4.5 cm), starting past the armpit, and the forearm is slimmed by a tenth, easing in from above the elbow and out to nothing at the wrist: forearm 0.84 and 0.80 of the upper arm (glb_edit.py --arms 0.045); tests/arms.test.js measures it"
+    "the arms even from shoulder to wrist (the person, 2026-12-14: 「手的形狀不順，特別是做動作的時候」): the upper arm had been slimmed and the forearm not, so the forearm's outline stood at 0.94 of the upper arm's (0.82 before the slimming) and the arm stepped out at the elbow. Around the upper arm's and the forearm's bones the outline is smoothed along the arm (4.5 cm), starting past the armpit, and the forearm is slimmed by a tenth, easing in from above the elbow and out to nothing at the wrist: forearm 0.84 and 0.80 of the upper arm (glb_edit.py --arms 0.045); tests/arms.test.js measures it",
+    "the elbows bend rounder (the person, 2026-12-14, on the forearm-turn pose: 「要有彎曲的看」): near the elbow, how much of each point follows the forearm went from 0 to 1 over 4 cm on the upper arm's side but 2 cm on the forearm's, and the bent elbow kept a corner on the outside; now it eases evenly over 4.5 cm either side of the joint (forearm's share 2 cm past the joint 0.94 -> 0.80). Only the skin's shares between the two bones change, not the shape at rest (glb_edit.py --elbows 0.045); tests/arms.test.js measures it"
   ],
-  "build": "python glb_edit.py avatar_001_rigged_lit.glb luna.glb --lock model_lock.json --cup 0.73 --eyes 1.3 --top --shorts 0.62 --neat --hem 0.02 --wrists --face --cheeks 4.0 --belly 0.2 --young 1 --chin 4.0 --pretty 1 --back 40 --back-out .16 --arms 0.045",
+  "build": "python glb_edit.py avatar_001_rigged_lit.glb luna.glb --lock model_lock.json --cup 0.73 --eyes 1.3 --top --shorts 0.62 --neat --hem 0.02 --wrists --face --cheeks 4.0 --belly 0.2 --young 1 --chin 4.0 --pretty 1 --back 40 --back-out .16 --arms 0.045 --elbows 0.045",
   "origin": "AI-assisted base and textures, cleaned and rigged by Grab3D; adapted for Yoga2."
 }
