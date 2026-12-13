@@ -161,7 +161,11 @@ try {
   check('issue 219: 聲音 button turns sound off (remembered) and back on', i219b.before.pressed === 'true' && i219b.off.pressed === 'false' && i219b.off.kept === 'off' && i219b.on.pressed === 'true', i219b);
   // Issue 241 (in the hall): the wheel / pinch zooms the coach view, a double tap puts it back.
   const box = await page(`const r=document.querySelector('canvas').getBoundingClientRect(); return {x:r.left+r.width/2,y:r.top+r.height/2};`);
+  // Issue 341: closer than her whole body is not allowed (the model's details looked ugly up close).
   await send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: box.x, y: box.y, deltaX: 0, deltaY: -300 });
+  const closer = await page(`await new Promise(r=>setTimeout(r,300)); return window.__yoga2Gestures?.();`);
+  check('issue 341: zooming in past her whole body does nothing', closer === 1, { closer });
+  await send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: box.x, y: box.y, deltaX: 0, deltaY: 300 });
   const zoomed = await page(`await new Promise(r=>setTimeout(r,300)); return window.__yoga2Gestures?.();`);
   const heldBy = await page(`return window.__yoga2Framing?.()?.by;`);
   // The two taps are sent together, not one round trip at a time: a busy page made them more than 300 ms apart.
@@ -231,6 +235,10 @@ try {
   // Issue 336: typing in a text box must not zoom the iPhone page (16px boxes, maximum-scale=1).
   const i336 = await page(`return {meta:document.querySelector('meta[name=viewport]').content,sizes:['report-note','voice-input'].map(id=>{const e=document.getElementById(id);return e?parseFloat(getComputedStyle(e).fontSize):null;})};`);
   check('issue 336: text boxes are 16px and the page cannot zoom, so typing does not push the top buttons off-screen', /maximum-scale=1/.test(i336.meta) && i336.sizes.every(n => n == null || n >= 16), i336);
+  // Issue 337: with no tap since the page loaded a show waits for 點一下開始表演 (its sound would be lost);
+  // after a tap (this page has had them) it starts at once.
+  const i337 = await page(`${H} return {noTap:L.showNeedsTap({audio:true,tapped:false,context:'none'}),tapped:L.showNeedsTap({audio:true,tapped:true,context:'none'}),waiting:L.showWaitsForTap};`);
+  check('issue 337: a show waits for the first tap only when there has been none', i337.noTap === true && i337.tapped === false && i337.waiting === false, i337);
   // Issue 227: the cheer dance runs with its music and ends on time (the clock, not the frames).
   const i227 = await page(`${H} const n=window.__plays.length; await T.call('dance',{style:'homerun',seconds:6}); await sleep(2000); const mid=Boolean(T.state.cheer); await sleep(7000);
     const tl=T.timeline.map(e=>({e:e.event,t:e.at??e.t}));const s=tl.findIndex(e=>e.e==='dance-start'),d=tl.findIndex(e=>e.e==='dance-end');

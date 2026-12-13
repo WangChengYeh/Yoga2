@@ -3,7 +3,8 @@
 // her). This adds the zoom it switched off: two fingers apart = closer, together = farther;
 // mouse wheel too. Double tap: back to the start (front, normal distance).
 // The zoom multiplies the 「3D 相機遠近」 setting for this visit only.
-export const GESTURE_ZOOM = Object.freeze({ min: 0.25, max: 4 });
+// min 1: no closer than her whole body filling the screen (issue 341: 「3d 模型可以zoom in, 醜被放大」).
+export const GESTURE_ZOOM = Object.freeze({ min: 1, max: 4 });
 // onGesture(zoomBefore): a pinch or wheel is about to change the zoom (the person takes the camera, issue 305).
 export function setupCameraGestures(element, { enabled = () => true, onReset = () => {}, onGesture = () => {}, now = () => performance.now() } = {}) {
   let zoom = 1, lastTap = -Infinity;

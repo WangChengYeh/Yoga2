@@ -317,7 +317,7 @@ async function init() {
     renderer.compile(scene, camera);
     autoInsets?.dispose();autoInsets=observeStageInsets({document,viewport:$('viewport')});
     cameraGestures?.dispose();cameraGestures=setupCameraGestures(renderer.domElement,{enabled:()=>Boolean($('auto-frame')?.checked&&!playMode?.active()),onReset:()=>{setView('front');autoFraming?.reset();runtimeLog.record('camera-program',{place:'hall',reason:'double-tap'});},onGesture:zoom=>hallTakeOver(zoom)});
-    autoFraming=createAutoFraming({fill:.97,getZoom:()=>cameraZoom()*(cameraGestures?.zoom||1),camera,controls,getPoints:()=>coachEnvelope?.update().points||[],getSize:()=>autoInsets.size,getInsets:()=>autoInsets.value});
+    autoFraming=createAutoFraming({fill:.97,getZoom:()=>Math.max(1,cameraZoom()*(cameraGestures?.zoom||1)) /* never closer than her whole body (issue 341) */,camera,controls,getPoints:()=>coachEnvelope?.update().points||[],getSize:()=>autoInsets.size,getInsets:()=>autoInsets.value});
     scenePhase='ready';runtimeLog.record('scene-ready');
     state.ready = true;
     $('loading').hidden = true;
