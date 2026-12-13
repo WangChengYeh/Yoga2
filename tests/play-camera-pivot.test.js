@@ -15,22 +15,30 @@ function town() {
   return { play, camera, controls, listeners, run };
 }
 
-// Issues 241 and 305: the program's street view looks at her, so the person's touch takes the camera
-// as it is and turns / pinches around her; the program does not move it until the next event.
-test('issue 305: a touch hands the camera to the person as it is; nothing moves it until a new event', () => {
+// Issue 305: the camera is the program's shot plus the person's adjustment (degrees turned, degrees up,
+// times zoomed); a new shot keeps it, a new place resets it.
+test('issue 305: the person adjustment is added on every program shot and reset on a new place', () => {
   const { play, camera, controls, listeners, run } = town();
   play.run([checkTool('walk', { direction: 'right', distance_cm: 400 })]);
   run(200);
-  const s = play.state; assert.ok(Math.hypot(s.x, s.z) > 1, 'she walked'); assert.equal(s.shot, 'street');
+  const s = play.state; assert.equal(s.shot, 'street');
   assert.ok(Math.hypot(controls.target.x - s.x, controls.target.z - s.z) < .3, 'the street view looks at her');
-  const at = camera.position.clone(), aim = controls.target.clone();
+  // The person's swipe turns it 30° around her and their pinch brings it to half the distance.
+  const at = camera.position.clone(), aimAt = controls.target.clone();
   listeners.start();
-  assert.ok(camera.position.equals(at) && controls.target.equals(aim), 'the touch moves nothing');
-  assert.equal(play.state.shot, 'person'); assert.equal(play.timeline.at(-1).event, 'camera-person');
-  camera.position.x += 3; run(60); // the person turns it; the program leaves it there
-  assert.equal(camera.position.x, at.x + 3); assert.equal(play.state.shot, 'person');
-  play.run([checkTool('walk', { direction: 'left', distance_cm: 200 })]); // a new event: the program directs again
-  assert.equal(play.state.shot, 'street');
+  assert.ok(camera.position.equals(at) && controls.target.equals(aimAt), 'the touch moves nothing');
+  const o = camera.position.clone().sub(controls.target).applyAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI / 6).multiplyScalar(.5);
+  camera.position.copy(controls.target).add(o); const placed = camera.position.clone();
+  listeners.end(); run(2);
+  assert.deepEqual(play.state.adjust, { turnDeg: 30, upDeg: 0, zoom: 2 }); assert.equal(play.timeline.at(-1).event, 'camera-set');
+  run(40); assert.ok(camera.position.distanceTo(placed) < 1e-6, 'the program keeps where the person put it');
+  // A new shot (she walks on): the program's street shot plus the same adjustment.
+  play.run([checkTool('walk', { direction: 'left', distance_cm: 300 })]); run(200);
+  assert.deepEqual(play.state.adjust, { turnDeg: 30, upDeg: 0, zoom: 2 });
+  const rel = play.state.camera; assert.equal(rel.horizontalDeg, 30); assert.ok(Math.abs(rel.distance - 30.9 / 2) < .2, `half the street distance (${rel.distance})`);
+  // A new place resets it.
+  play.aim('street', { now: true });
+  assert.deepEqual(play.state.adjust, { turnDeg: 0, upDeg: 0, zoom: 1 }); assert.equal(play.state.camera.horizontalDeg, 0);
 });
 
 test('issue 305: the camera is her horizontal angle, height angle and distance; a gesture sets them and they stay as she walks', () => {
@@ -38,8 +46,8 @@ test('issue 305: the camera is her horizontal angle, height angle and distance; 
   run(40);
   const s = play.state; controls.target.set(s.x, 1, s.z);
   camera.position.set(s.x + 3, 1 + 3, s.z); // the person's swipe/pinch put it to her side, 45° up, 4.2 m
-  listeners.start(); listeners.end();
-  const set = play.timeline.at(-1); assert.equal(set.event, 'camera-set');
+  listeners.start(); listeners.end(); run(2);
+  const set = play.timeline.filter(e => e.event === 'camera-set').at(-1); assert.equal(set.event, 'camera-set');
   assert.equal(Math.abs(set.horizontalDeg), 90); assert.equal(set.heightDeg, 45); assert.equal(set.distance, 4.2);
   // She walks off: the camera keeps all three.
   const before = play.state.camera, from = play.state;

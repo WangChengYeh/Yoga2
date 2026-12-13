@@ -57,17 +57,12 @@ export function observeStageInsets({document,viewport,Observer=globalThis.Resize
 // getZoom: 相機遠近 (issue 222). 1 is this framing; 2 and 4 stand that much farther back; below 1 the
 // camera comes closer and looks higher, at 0.25 at her face (the top of her envelope).
 export function createAutoFraming({camera,controls,getPoints,getSize,getInsets=()=>({left:0,right:0,top:0,bottom:0}),fill=.92,getZoom=()=>1}){
- let initialized=false,last=null,frames=0,lastDistance=null,lastRequired=null,lastCount=0,held=null;
- // The person's gesture takes the camera (issue 305, 「人碰螢幕，表示人要控制…等到有新事件，才改程式控」;
- // 「所有的調整都是設定相機跟教練相對距離…水平、高度、遠近」): from then on the camera keeps their horizontal
- // angle, height angle and distance to her, still centred on her as she moves; it no longer fits her by
- // itself. A pinch changes that distance. reset() (double tap, a view button, a new place) gives it back.
+ let initialized=false,last=null,frames=0,lastDistance=null,lastRequired=null,lastCount=0 ;
  const box=new THREE.Box3(),back=new THREE.Vector3(),right=new THREE.Vector3(),up=new THREE.Vector3(),offset=new THREE.Vector3();
  const relative=()=>{const o=camera.position.clone().sub(controls.target),flat=Math.hypot(o.x,o.z),deg=r=>Math.round(r*180/Math.PI);return {horizontalDeg:deg(Math.atan2(o.x,o.z)),heightDeg:deg(Math.atan2(o.y,flat)),distance:+o.length().toFixed(2)};};
- return {reset(){initialized=false;last=null;held=null;},
-  takeOver(zoom=getZoom()){if(!held)held={distance:camera.position.distanceTo(controls.target),zoom:zoom>0?zoom:1};},
-  get person(){return Boolean(held);},
-  update(now){
+ // The program fits her (distance); the person's pinch multiplies it and their swipes set the angles,
+ // which it keeps (issue 305: 「把程式的調整加上人的調整」).
+ return {reset(){initialized=false;last=null;},update(now){
   const points=getPoints().filter(p=>Number.isFinite(p.x)&&Number.isFinite(p.y)&&Number.isFinite(p.z)),size=getSize();if(!points.length||!(size.width>0&&size.height>0))return false;
   if(camera.aspect!==size.width/size.height){camera.aspect=size.width/size.height;camera.updateProjectionMatrix();}
   box.makeEmpty();points.forEach(p=>box.expandByPoint(p));const zoom=getZoom()>0?getZoom():1,center=box.getCenter(new THREE.Vector3()),desired=center.clone();if(zoom<1)desired.y=Math.max(center.y,box.max.y-(box.max.y-box.min.y)*zoom/2);const dt=last===null?0:Math.max(0,Math.min(.1,(now-last)/1000));last=now;
@@ -82,8 +77,8 @@ export function createAutoFraming({camera,controls,getPoints,getSize,getInsets=(
   let required=camera.near*2;
   const frameOn=zoom===1?target:center;for(const p of points){offset.subVectors(p,frameOn);const z=offset.dot(back);required=Math.max(required,z+Math.abs(offset.dot(right))/(tanX*fx),z+Math.abs(offset.dot(up))/(tanY*fy),z+camera.near*2);}
   if(zoom!==1)required=Math.max(camera.near*2,required*zoom);
-  const current=camera.position.distanceTo(controls.target),distance=held?held.distance*((zoom>0?zoom:1)/held.zoom):!initialized||required>current?required:current+(required-current)*(1-Math.exp(-dt*3));
+  const current=camera.position.distanceTo(controls.target),distance=!initialized||required>current?required:current+(required-current)*(1-Math.exp(-dt*3));
   controls.target.copy(target);camera.position.copy(target).addScaledVector(back,distance);camera.lookAt(target);const far=distance+box.getSize(new THREE.Vector3()).length()+2;if(far>camera.far){camera.far=far;camera.updateProjectionMatrix();}camera.updateMatrixWorld(true);initialized=true;frames++;lastDistance=distance;lastRequired=required;lastCount=points.length;
   return true;
- },get diagnostics(){return {enabled:true,frames,distance:lastDistance,requiredDistance:lastRequired,points:lastCount,fill,expansion:'immediate',contraction:'exponential',bounds:'current-avatar-skin-envelope',by:held?'person':'program',camera:relative()};}};
+ },get diagnostics(){return {enabled:true,frames,distance:lastDistance,requiredDistance:lastRequired,points:lastCount,fill,expansion:'immediate',contraction:'exponential',bounds:'current-avatar-skin-envelope',personZoom:+(1/(getZoom()||1)).toFixed(2),camera:relative()};}};
 }

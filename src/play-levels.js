@@ -94,7 +94,7 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
     // High and steep: a portrait screen shows the buildings on both sides of the avenue and only
     // ground, no sky (the person: 「只要有地面」).
     controls.maxDistance = MAP_ZOOM_OUT;
-    if (!playMode.aim?.('street', { now: true })) { controls.target.set(me.x, 0, me.z - 8); camera.position.set(me.x, 27, me.z + 7); controls.update(); }
+    if (!playMode.aim?.('street', { now: true })) { controls.target.set(me.x, 1, me.z); camera.position.set(me.x, 28, me.z + 15); controls.update(); }
   }
   // 「俯瞰街景」 (camera overview): the bird's-eye view of the whole town, only on the map. The
   // camera goes out to the farthest distance; overview() turns it into the view from above.

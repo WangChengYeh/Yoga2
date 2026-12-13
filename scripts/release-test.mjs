@@ -179,13 +179,13 @@ try {
   check('issue 341: zooming in past her whole body does nothing', closer === 1, { closer });
   await send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: box.x, y: box.y, deltaX: 0, deltaY: 300 });
   const zoomed = await page(`await new Promise(r=>setTimeout(r,300)); return window.__yoga2Gestures?.();`);
-  const heldBy = await page(`return window.__yoga2Framing?.()?.by;`);
+  const heldBy = await page(`await new Promise(r=>setTimeout(r,300)); return window.__yoga2Framing?.()?.personZoom;`);
   // The two taps are sent together, not one round trip at a time: a busy page made them more than 300 ms apart.
   await Promise.all([0, 1].flatMap(() => [send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: box.x, y: box.y }] }), send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })]));
   const reset = await page(`await new Promise(r=>setTimeout(r,300)); return window.__yoga2Gestures?.();`);
-  const backTo = await page(`return window.__yoga2Framing?.()?.by;`);
+  const backTo = await page(`return window.__yoga2Framing?.()?.personZoom;`);
   check('issue 241: zoom the coach in the hall, double tap puts it back', zoomed != null && zoomed !== 1 && reset === 1, { zoomed, reset });
-  check('issue 305: in the hall the zoom takes the camera from auto-framing; double tap gives it back', heldBy === 'person' && backTo === 'program', { heldBy, backTo });
+  check('issue 305: in the hall the person zoom is added to auto-framing (recorded); double tap sets it back to 1', heldBy != null && heldBy !== 1 && backTo === 1, { personZoom: heldBy, afterDoubleTap: backTo });
   // Issues 250 / 251: 回報問題's notice shows under the pressed button (here with the report service unreachable, so nothing is posted).
   const i250 = await page(`${H} const real=window.fetch; window.fetch=(u,o)=>/report-url|trycloudflare|\\/report/.test(String(u))?Promise.reject(new TypeError('offline (test)')):real(u,o);
     try{ const b=document.getElementById('report-problem'), note=document.getElementById('report-note');
@@ -236,9 +236,9 @@ try {
   const touch = (type, x, y) => send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
   const before = await page(`${H} const v=T.cameraView(); return {target:v.target,distance:+T.state.cameraDistance.toFixed(2)};`);
   await touch('touchStart', 200, 600); for (let k = 1; k <= 6; k++) await touch('touchMove', 200 + k * 12, 600 + k * 3); await touch('touchEnd');
-  const i241 = await page(`${H} await sleep(1500); const v=T.cameraView(); return {me:me(),target:v.target,shot:T.state.shot,distance:+T.state.cameraDistance.toFixed(2),camera:T.state.camera};`);
+  const i241 = await page(`${H} await sleep(1500); const v=T.cameraView(); return {me:me(),target:v.target,shot:T.state.shot,distance:+T.state.cameraDistance.toFixed(2),camera:T.state.camera,adjust:T.state.adjust,set:(window.__yoga2PlayTimeline?.()||[]).filter(e=>/camera/.test(e.event)).slice(-4).map(e=>[e.event,e.adjust?.turnDeg,e.horizontalDeg,e.shot])};`);
   check('issue 241: a drag after she walks pivots the camera on her', Math.hypot(i241.target[0] - i241.me.x, i241.target[2] - i241.me.z) < .3, i241);
-  check('issue 305: the touch hands the camera over as it is (same pivot and distance, shot person), the program does not move it', i241.shot === 'person' && Math.hypot(i241.target[0] - before.target[0], i241.target[2] - before.target[2]) < .05 && Math.abs(i241.distance - before.distance) < .05, { before, after: i241 });
+  check('issue 305: after the drag the program keeps the camera where the person put it (same pivot and distance), their adjustment recorded', i241.shot === 'street' && i241.adjust && Math.hypot(i241.target[0] - before.target[0], i241.target[2] - before.target[2]) < .05 && Math.abs(i241.distance - before.distance) < .05, { before, after: i241 });
   check('issue 305: the camera is recorded as her horizontal angle, height angle and distance', Number.isFinite(i241.camera?.horizontalDeg) && Number.isFinite(i241.camera?.heightDeg) && i241.camera?.distance > 0, i241.camera);
   await shot('issue-241-drag');
   // 2026-12-13 (the person on 夜市格鬥: 「聲音都已經開啟，表演就直接有聲音」): after the person's taps (above)
