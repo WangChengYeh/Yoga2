@@ -53,3 +53,27 @@ test('issue 426: arms up lift the shoulders\' outer ends; arms down leave them l
   for (const s of ['Left', 'Right']) assert.ok(rest[s] < -5 && rest[s] > -20, `${s} at rest ${rest[s]}`);
   pose(8, 'reach'); for (const s of ['Left', 'Right']) { const up = rise(s) - rest[s]; assert.ok(up > 25 && up < 45, `${s} arms up ${up}`); }
 });
+
+test('issue 426: arms overhead keep the wrists straight and the palms facing each other', async () => {
+  const THREE = await import('three');
+  const { prepareStandingCoach } = await import('../src/rig.js');
+  const m = await loadCharacter(), pose = prepareStandingCoach(m);
+  pose(8, 'reach'); m.updateMatrixWorld(true);
+  let mesh; m.traverse(o => { if (o.isSkinnedMesh && (!mesh || o.geometry.attributes.position.count > mesh.geometry.attributes.position.count)) mesh = o; });
+  const B = mesh.skeleton.bones, at = n => B.find(b => b.name === n).getWorldPosition(new THREE.Vector3());
+  for (const [side, sign] of [['Left', 1], ['Right', -1]]) {
+    // The hand's skin: its longest axis is where the fingers point, its flattest where the palm faces.
+    const k = B.findIndex(b => b.name === `${side}Hand`), si = mesh.geometry.attributes.skinIndex, sw = mesh.geometry.attributes.skinWeight, pts = [];
+    for (let i = 0; i < si.count; i++) for (let j = 0; j < 4; j++) if (si.getComponent(i, j) === k && sw.getComponent(i, j) > .5) { const v = new THREE.Vector3(); mesh.getVertexPosition(i, v); pts.push(v.applyMatrix4(mesh.matrixWorld)); break; }
+    const mean = pts.reduce((a, q) => a.add(q), new THREE.Vector3()).divideScalar(pts.length), C = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+    for (const q of pts) { const d = [q.x - mean.x, q.y - mean.y, q.z - mean.z]; for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) C[r][c] += d[r] * d[c]; }
+    const mul = v => new THREE.Vector3(C[0][0] * v.x + C[0][1] * v.y + C[0][2] * v.z, C[1][0] * v.x + C[1][1] * v.y + C[1][2] * v.z, C[2][0] * v.x + C[2][1] * v.y + C[2][2] * v.z);
+    const power = (v, off) => { for (let n = 0; n < 60; n++) { v = mul(v); if (off) v.addScaledVector(off, -v.dot(off)); v.normalize(); } return v; };
+    const wrist = at(`${side}Hand`), forearm = wrist.clone().sub(at(`${side}ForeArm`)).normalize();
+    const length = power(forearm.clone()), width = power(new THREE.Vector3(.3, .5, .8).normalize(), length), palm = length.clone().cross(width).normalize();
+    const bend = THREE.MathUtils.radToDeg(Math.acos(Math.abs(length.dot(forearm))));
+    const facing = THREE.MathUtils.radToDeg(Math.acos(Math.abs(palm.x)));
+    assert.ok(bend < 8, `${side} wrist bent ${bend.toFixed(1)}°`);
+    assert.ok(facing < 30, `${side} palm ${facing.toFixed(1)}° from facing the other hand`);
+  }
+});
