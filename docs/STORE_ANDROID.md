@@ -1,0 +1,83 @@
+# Android：上架 Google Play 的品質清單
+
+目標（人，2026-12-14）：「yoga Android App Store release quality」。
+這一頁是「可以送審」的定義：每一條寫怎麼量、現在的結果。素材在 `store/android/`。
+
+## 一、Google Play 的硬性規定（程式能量）
+
+| 規定 | 怎麼量 | 結果（v0.17.45） |
+|---|---|---|
+| 目標 API 等級夠新 | `android/app/build.gradle` 的 `targetSdk` | 36（Android 16） |
+| 64 位元 | AAB 裡的 `lib/` 資料夾 | 只有 arm64-v8a、x86_64 |
+| 原生程式庫對齊 16 KB 分頁 | `llvm-objdump -p` 每個 arm64 `.so` 的 LOAD 對齊 | 5 個都是 2**14 |
+| 下載大小不超過 200 MB | `bundletool get-size total` | arm64 86 MB（改之前 124 MB） |
+| 用上傳金鑰簽名 | `android/package.sh` 印出簽名者 | **還沒**：要人建金鑰（見三） |
+| 隱私權政策網址 | 網址回 200 | <https://wangchengyeh.github.io/Yoga2/privacy.html> |
+| 權限只要用得到的 | `AndroidManifest.xml` | 相機、麥克風、網路、調整音訊 |
+| 不備份到雲端 | `allowBackup=false`、`data_rules.xml` | 是 |
+| 自適應圖示（含單色） | `mipmap-anydpi-v26/ic_launcher.xml` | 有 |
+
+## 二、執行品質
+
+| 項目 | 怎麼量 | 結果 |
+|---|---|---|
+| 自我測試 | `android/test.sh`（模擬器 Android 16） | 全部通過，2 項跳過（模擬器沒有 Gemini Nano、聽不到自己的喇叭） |
+| 第一次啟動 | `am start -W` | 3.1 秒（模擬器） |
+| 只允許相機、拒絕麥克風 | 模擬器上點選，讀頁面相機狀態 | 相機照開（改之前：拒絕任一個，兩個都不能用） |
+| 兩個都拒絕 | 模擬器上點選 | 不當掉，3D 教練和課程照常 |
+| 切到背景再回來 3 次、旋轉 4 次、返回鍵 | `adb`，查 crash 紀錄 | 沒有當掉 |
+| 亂點 2500 次（monkey） | `adb shell monkey` | 沒有當掉；模擬器上出現一次「沒回應」，當時系統介面也沒回應（模擬器沒有真的 GPU，畫面執行緒卡住），**要在真手機上重跑才算數** |
+| 真手機（OnePlus、Pixel 4） | `android/test.sh` | **這一版還沒跑**：手機的無線偵錯連不上 |
+
+## 三、只有人能做的
+
+1. Google Play Console 帳號（一次 25 美元）。
+2. 上傳金鑰：`keytool -genkeypair -v -keystore ~/Documents/Claude/keys/yoga2-upload.jks -alias upload -keyalg RSA -keysize 2048 -validity 10000`（密碼自己輸入、自己保存，不進 repo）。
+3. `android/package.sh --keystore ~/Documents/Claude/keys/yoga2-upload.jks` → 上傳 `.aab`。
+4. Console 上的表單：資料安全（見四）、內容分級問卷、目標年齡、廣告（無）。
+5. 新的個人帳號：Google 要求先做封閉測試（12 位測試者、連續 14 天）才能申請正式發布。
+6. 手機截圖至少 2 張（真手機上截，教練外觀定案後）。
+
+## 四、商店頁面的文字（草稿）
+
+- **名稱**（30 字內）：YOGA AVATAR WORLD（人，2026-12-14）
+- **副標**：3D Virtual Yoga Experience
+- **主視覺圖最後一行**：相機、語音和 AI 都留在手機
+- **簡短說明**（80 字內）：跟著 3D 教練練瑜伽；相機看姿勢、語音控制，全部在手機上完成。
+- **完整說明**：
+
+  YOGA AVATAR WORLD：3D Virtual Yoga Experience。一間在手機裡的個人瑜伽教室。
+
+  ・3D 教練示範每一個動作，可以轉視角、放大、放慢。
+  ・打開相機，App 在手機上看你的姿勢並提醒你調整。
+  ・用說的就能操作：「暫停」「慢一點」「下一個」。
+  ・手機上的 AI 回答課程問題，不需要帳號。
+
+  隱私：相機畫面、聲音和 AI 對話都只在你的手機上處理，不上傳、不儲存。沒有帳號、沒有廣告、不追蹤。只有你按「回報問題」時，才會把除錯資料公開送到 GitHub。
+
+  第一次使用 AI 時，App 會先問你，再下載 AI 模型（約 2.6 GB，建議用 Wi-Fi）；不下載也能練習。
+
+  需要 Android 12 以上。本 App 不是醫療建議；身體不適請停止並請教專業人員。
+
+- **English short**: Practise yoga with a 3D coach. Camera pose check, voice control and AI all run on your phone.
+- **分類**：健康與健身。**聯絡信箱**：帳號持有人填。
+
+### 資料安全表單怎麼填
+
+| 問題 | 答案 | 依據 |
+|---|---|---|
+| App 會收集或分享使用者資料嗎 | 會（只有一種：使用者自己按「回報問題」時） | `privacy.html` |
+| 收集的類型 | App 活動／診斷資料（日誌、裝置類型、效能）、使用者寫的一行說明、一張螢幕照（不含相機畫面） | `src/report-panel.js` |
+| 是否必要 | 非必要，使用者自己選擇送出 | 同上 |
+| 傳輸加密 | 是（HTTPS） | |
+| 可要求刪除 | 可以，來信 | `privacy.html` |
+| 相機、麥克風 | 不收集（只在裝置上處理） | `privacy.html` |
+
+## 五、素材
+
+| 檔案 | 用途 |
+|---|---|
+| `store/android/icon-512.png` | 商店圖示 512×512（由 `icon.svg` 轉出，和 App 圖示同一片葉子） |
+| `store/android/feature-1024x500.png` | 主視覺圖 1024×500（由 `feature.svg` 轉出） |
+
+轉圖：`"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --hide-scrollbars --force-device-scale-factor=1 --window-size=512,512 --screenshot=icon-512.png file://$PWD/icon.svg`
