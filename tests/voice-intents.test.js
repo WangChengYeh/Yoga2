@@ -77,3 +77,10 @@ test('issue 391: slow / pause / go on / a view are fixed phrases even when the A
   for (const t of ['太快了我跟不上', '我累了想休息一下', '好了我們繼續吧', '我想從旁邊看教練']) assert.ok(isFixedPhrase(t), t);
   for (const t of ['今天天氣真好', '進入瑜伽館']) assert.ok(!isFixedPhrase(t), t);
 });
+
+test('issue 406: on the map the fixed phrases run before the AI movement tools', async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('../src/voice-panel.js', import.meta.url), 'utf8');
+  const play = src.slice(src.indexOf('function playText('), src.indexOf('function runPhrase('));
+  assert.ok(play.indexOf('isFixedPhrase(text)') > 0 && play.indexOf('isFixedPhrase(text)') < play.indexOf('ai.tools(text)'));
+});

@@ -168,6 +168,9 @@ export function setupVoicePanel({ soundWanted=()=>true, getState, dispatch, getP
     if(!play.active())return null;
     const steps=parseMovement(text);
     if(steps){shown(steps.map(describeTool).join('；'),'rule');onRuntime('voice-play',{phase:'rule',code:steps.map(s=>s.name).join('+')});return play.run(steps,text);}
+    // Slow down / pause / go on / a view are fixed phrases on the map too (Android web test, issue 406: with the AI
+    // on, the map sent them to the AI's movement tools, slow, and 「太快了我跟不上」 once became 「向南走 1 公尺」).
+    if(isFixedPhrase(text))return null;
     if(ai.ready&&typeof ai.tools==='function'&&ai.phase!=='error'&&String(text).length<=60)
       return ai.tools(text).then(found=>{
         // Not a movement: in 娛樂模式 the coach only chats (a course command here would surprise).
