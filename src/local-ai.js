@@ -20,6 +20,21 @@ const FIRST_FAILURE_KEY='yoga2.llm.webFailedDetail';
 // Gemma failing in this browser: it is tried again next time (bundle d4d9960d, 0.16.12: the page
 // reloaded mid-load and AI stayed off for good).
 export function transientFailure(error){return error?.name==='AbortError'||/\bLoad failed\b|Failed to fetch|NetworkError|network (?:connection|error)|The (?:network )?connection was lost|aborted|model download: HTTP 5\d\d/i.test(String(error?.message||''));}
+// iOS kills the page without an error when loading the 2 GB model runs it out of memory (issue 251:
+// the page froze, was killed, reloaded and loaded again). A kill at stage model counts as Gemma
+// failing here once: not loaded again by itself; 「重試 AI 教練」 tries again (each kill counted once).
+const KILL_SEEN_KEY='yoga2.llm.killSeen';
+export function rememberKilledLoad(failureLog,storage=globalThis.localStorage){
+ try{const kill=failureLog?.last?.('ai','INTERRUPTED');const c=kill?.context;
+  // Only after the file was all there (loading it, not downloading: a cut download resumes).
+  const loading=c?.step?['model-read','engine-create'].includes(c.step)&&['hit','downloaded'].includes(c.modelStore?.cache):['hit','downloaded'].includes(c?.modelStore?.cache);
+  if(!kill||kill.stage!=='model'||!c?.model||!loading||storage?.getItem(KILL_SEEN_KEY)===kill.at)return false;
+  storage?.setItem(KILL_SEEN_KEY,kill.at);
+  const entry=`${c.model}@${APP_VERSION}`,list=JSON.parse(storage?.getItem(FAILED_KEY)||'[]').filter(e=>typeof e==='string'&&e.endsWith(`@${APP_VERSION}`));
+  if(!list.includes(entry))storage?.setItem(FAILED_KEY,JSON.stringify([...list,entry]));
+  storage?.setItem(FIRST_FAILURE_KEY,JSON.stringify({at:kill.at,version:c.version||kill.version,id:c.model,stage:'model',step:c.step||null,error:{name:'Interrupted',message:`The page was killed while loading ${c.model} (step ${c.step||'unknown'}); on iPhone this is most likely running out of memory`},modelStore:c.modelStore||null,lastProgress:c.lastProgress||null}));
+  return true;}catch{return false;}
+}
 export function firstWebFailure(storage=globalThis.localStorage){try{const v=JSON.parse(storage?.getItem(FIRST_FAILURE_KEY)||'null');return v&&typeof v==='object'?v:null;}catch{return null;}}
 
 export function localAIMessages(text,state,history=[],context=null,contextWindow=DEFAULT_CONTEXT_WINDOW) {
@@ -66,7 +81,7 @@ export class LocalCoachAI {
   // What is being loaded and how far it got: kept with every failure, and as a checkpoint while
   // loading so a page killed mid-load still leaves evidence (failure-log.js).
   failureContext(){const d=this.diagnostics;return {model:d.model||null,modelStore:d.modelStore||null,lastProgress:d.lastProgress||null,failedResource:d.failedResource||null,webEngineFailure:d.webEngineFailure||null,firstFailure:d.firstFailure||null,context:d.context||null,gpu:d.gpu||null,events:d.events||[],online:globalThis.navigator?.onLine??null,native:Boolean(this.native)};}
-  checkpoint(){try{const d=this.diagnostics;this.failureLog?.checkpoint('ai',{stage:d.stage,model:d.model?.id||null,modelStore:d.modelStore||null,lastProgress:d.lastProgress||null,context:d.context?.loading??null});}catch{/* diagnostics cannot affect loading */}}
+  checkpoint(){try{const d=this.diagnostics;this.failureLog?.checkpoint('ai',{stage:d.stage,model:d.model?.id||null,step:d.modelStep||null,modelStore:d.modelStore||null,lastProgress:d.lastProgress||null,context:d.context?.loading??null});}catch{/* diagnostics cannot affect loading */}}
   logDone(){try{this.failureLog?.done('ai');}catch{/* diagnostics cannot affect loading */}}
   fail(code,error,stage=this.diagnostics.stage){
     globalThis.yoga2ModelDownloading=false;
@@ -118,6 +133,7 @@ export class LocalCoachAI {
         if(data.type==='model-info')this.diagnostics.model={id:data.modelId,cacheBackend:data.cacheBackend,contextWindow:data.contextWindow,size:data.size||null};
         // The stored model (litert-web.js note): kept in the diagnostics; while it downloads the version
         // button waits (an update reloads the page and would stop the 2 GB download).
+        if(data.type==='model-step'){this.diagnostics.modelStep=data.step;this.checkpoint();}
         if(data.type==='model-store'){this.diagnostics.modelStore={...data,type:undefined};globalThis.yoga2ModelDownloading=data.cache==='downloading';}
         if(data.type==='resource-error')this.diagnostics.failedResource=data.resource;
         if(data.type==='progress'&&data.detail){this.diagnostics.lastProgress=data.detail;this.checkpoint();}
@@ -134,6 +150,7 @@ export class LocalCoachAI {
           this.emit('ready',`AI 對話已開啟 · 本機 ${this.modelLabel()}`);this.memoryEvent('inference-after');pending.resolve(text||null);
         }
       };
+      if(rememberKilledLoad(this.failureLog))this.diagnostics.killedLoad=firstWebFailure();
       const webFailed=webFailures();
       const localModels=(Array.isArray(globalThis.__yoga2LocalModels)?globalThis.__yoga2LocalModels:[]).flatMap(m=>{try{return [{file:String(m.file),url:new URL(m.url,globalThis.location?.href).href}];}catch{return [];}});
       let allowed=false;try{allowed=globalThis.localStorage?.getItem('yoga2.llm.allowDownload')==='1';}catch{/* private mode */}
