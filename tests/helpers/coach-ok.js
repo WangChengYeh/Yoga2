@@ -12,6 +12,7 @@ export function coachOk(model) {
   const w = wristNotches(model), s = slimness(model), a = armBumps(model), e = elbowBlend(model), c = armSection(model);
   const belly = bellyDepth(model), ear = earSpread(model);
   for (const k of ['Left', 'Right']) add(`wrist-${k}`, `${k} wrist: deepest notch in the outline, mm`, w[k].mm, '< 4', w[k].mm < 4);
+  add('bust', 'bust: height of its most forward point, share of her height (lifted, not drooping)', s.bust, '> 0.697', s.bust > 0.697);
   add('belly', 'belly: front to back at the waist, share of her height', belly, '< 0.115', belly < 0.115);
   add('hips', 'hips: widest from side to side, share of her height', s.hips, '< 0.215', s.hips < 0.215);
   add('calf', 'calf: one leg\'s width at 18 % of her height, share of her height', s.calf, '< 0.053', s.calf < 0.053);

@@ -18,5 +18,8 @@ export function slimness(model) {
   // back: how far the upper back (72-78 % of her height) stands behind the small of the back (60-63 %), near the
   // middle. The person, 2026-12-14, on a side view: 「背部太厚」.
   const rear = (f0, f1) => { let z = Infinity; for (const q of pts) if (q.y > lo + f0 * h && q.y < lo + f1 * h && Math.abs(q.x) < 0.03 * h) z = Math.min(z, q.z); return z; };
-  return { hips: +hips.toFixed(4), calf: +width(0.18, q => q.x > 0 && q.x < 0.2 * h).toFixed(4), back: +((rear(0.6, 0.63) - rear(0.72, 0.78)) / h).toFixed(4) };
+  // bust: how high its most forward point is, as a share of her height (one side, 2-9 % of her height out from the
+  // middle, between 63 % and 80 % of her height). The person, 2026-12-14: 「胸型要挺不要下垂」.
+  let apex = null; for (const q of pts) if (q.x > 0.02 * h && q.x < 0.09 * h && q.y > lo + 0.63 * h && q.y < lo + 0.8 * h && (!apex || q.z > apex.z)) apex = q;
+  return { bust: +((apex.y - lo) / h).toFixed(4), hips: +hips.toFixed(4), calf: +width(0.18, q => q.x > 0 && q.x < 0.2 * h).toFixed(4), back: +((rear(0.6, 0.63) - rear(0.72, 0.78)) / h).toFixed(4) };
 }
