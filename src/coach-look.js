@@ -12,6 +12,24 @@ export const STUDIO_LOOK = {
   specular: .4,
   shininess: 30,
 };
+// An Avatar GLB (the ChatGPT avatar, coach since 2026-12-13): its texture is already lit (the photos' light is in
+// it), so Studio's lights and AgX on top made her dark (the person: 「燈光太暗，要調」). She shows her texture's own
+// colours, with a gentle shade from one light above the view so her form still reads.
+export const BAKED_LOOK = { baked: true, light: [0, .6, 1], base: .88, shade: .17 };
+
+/** The look for a coach GLB: the old Luna (one material named 'Luna') keeps Studio; an Avatar GLB is baked-lit. */
+export function lookForCoach(model) {
+  let luna = false; model.traverse(o => { for (const m of [o.material].flat()) if (m?.name === 'Luna') luna = true; });
+  return luna ? STUDIO_LOOK : BAKED_LOOK;
+}
+
+/** The colour (linear) the baked look gives albedo `c` (linear RGB) with view normal `n`. */
+export function bakedShade(c, n, look = BAKED_LOOK) {
+  const norm = a => { const l = Math.hypot(...a); return a.map(x => x / l); }, L = norm(look.light); n = norm(n);
+  const k = look.base + look.shade * Math.max(n[0] * L[0] + n[1] * L[1] + n[2] * L[2], 0);
+  return c.map(x => x * k);
+}
+
 const f = x => Number(x).toFixed(4);
 const v3 = ([x, y, z]) => { const l = Math.hypot(x, y, z); return `vec3(${f(x / l)}, ${f(y / l)}, ${f(z / l)})`; };
 
@@ -31,12 +49,23 @@ export function studioShade(c, n, v = [0, 0, 1], look = STUDIO_LOOK) {
 /** Shades a material (once) as Workbench Studio; composes with a shader hook already on it (the show twins'). */
 export function applyCoachLook(material, look = STUDIO_LOOK) {
   if (!material || material.userData.coachLook) return material;
-  material.userData.coachLook = true;
+  material.userData.coachLook = true; material.userData.coachLookUsed = look;
   material.normalMap = null; material.roughnessMap = null;   // Workbench uses neither
   material.fog = false;   // the same in every scene (issue 454): 夜市's fog starts 4.2 m away and darkened her
   const before = material.onBeforeCompile, key = material.customProgramCacheKey;
   material.onBeforeCompile = (shader, renderer) => {
     before?.call(material, shader, renderer);
+    if (look.baked) {
+      // The texture's own colours, a gentle shade, and no tone mapping (the scene's would darken it again).
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <opaque_fragment>', `{
+        vec3 n = normalize(normal); float k = ${f(look.base)} + ${f(look.shade)} * max(dot(n, ${v3(look.light)}), 0.0);
+        outgoingLight = diffuseColor.rgb * k;
+      }
+      #include <opaque_fragment>`)
+        .replace('#include <tonemapping_fragment>', '');
+      return;
+    }
     const light = (L, i) => `{ vec3 L = ${v3(L)}; float d = max(dot(n, L), 0.0);
         c += diffuseColor.rgb * d * ${f(look.intensities[i])};
         if (d > 0.0) c += vec3(pow(max(dot(n, normalize(L + v)), 0.0), ${f(look.shininess)})) * ${f(look.specular * look.intensities[i])}; }`;
@@ -52,7 +81,7 @@ export function applyCoachLook(material, look = STUDIO_LOOK) {
         gl_FragColor.rgb = AgXToneMapping(gl_FragColor.rgb / max(toneMappingExposure, 1e-3));
       #endif`);
   };
-  material.customProgramCacheKey = () => `${key ? key.call(material) : ''}|coach-studio-1`;
+  material.customProgramCacheKey = () => `${key ? key.call(material) : ''}|coach-${look.baked ? 'baked-1' : 'studio-1'}`;
   material.needsUpdate = true;
   return material;
 }

@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { applyCoachLook } from './coach-look.js';
+import { applyCoachLook, lookForCoach } from './coach-look.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { setupStageLighting } from './stage-lighting.js?v=0.17.17';
 import { trackWebGL } from './webgl-bytes.js?v=0.17.17';
@@ -53,13 +53,15 @@ export async function loadCoachModel(url, { signal, fetch = globalThis.fetch, ba
   return model;
 }
 
-// The coach is shaded as Blender's Workbench Studio render (coach-look.js): every material of the coach's GLB
-// (luna-v2 has one, 'Luna'; an Avatar GLB has Body, Head, Lashes, LashesBrows).
+// The coach's shading (coach-look.js), on every material of her GLB: the old Luna (one material, 'Luna') as
+// Blender's Workbench Studio render; an Avatar GLB (Body, Head, Lashes, LashesBrows), whose texture is already lit,
+// in its own colours.
 export function prepareCoachMeshes(model) {
+  const look = lookForCoach(model);
   model.traverse((o) => {
     if (!o.isMesh) return;
     o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false;
-    for (const m of [o.material].flat()) if (m) applyCoachLook(m);
+    for (const m of [o.material].flat()) if (m) applyCoachLook(m, look);
   });
   return model;
 }

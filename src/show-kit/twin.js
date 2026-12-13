@@ -95,7 +95,7 @@ export function dressTwin(THREE, model, { top = 0x2e8bd8, legs = 0x1f3f8f, hair 
     };
     m.customProgramCacheKey = () => `twin-cloth4-${top}-${legs}-${hair}-${skin.join(',')}`;
     // A copy of Luna is shaded as she is (coach-look.js), on top of the recolouring.
-    if (m.userData.coachLook) { m.userData.coachLook = false; applyCoachLook(m); }
+    if (m.userData.coachLook) { m.userData.coachLook = false; applyCoachLook(m, m.userData.coachLookUsed); }
     o.geometry = g; o.material = m; made.push(g, m);
   });
   return () => made.forEach(x => x.dispose());

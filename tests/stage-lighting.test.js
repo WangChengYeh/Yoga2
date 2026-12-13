@@ -76,3 +76,20 @@ test('the chosen Luna picture and the programs that make and check it are in the
   assert.equal(pkg.scripts['test:luna-front'], 'node scripts/compare-luna-front.mjs');
   assert.match(await readFile(u('docs/LUNA_FRONT_RENDER.md'), 'utf8'), /render-luna-front\.py/);
 });
+
+test('「燈光太暗，要調」(2026-12-13): an Avatar GLB coach shows her lit texture in its own colours, the old Luna keeps Studio', async () => {
+  const { bakedShade, lookForCoach, applyCoachLook, BAKED_LOOK, STUDIO_LOOK, studioShade } = await import('../src/coach-look.js');
+  const avatar = new THREE.Group(), body = new THREE.MeshStandardMaterial({ name: 'Body' }), head = new THREE.MeshStandardMaterial({ name: 'Head' });
+  avatar.add(new THREE.Mesh(new THREE.BoxGeometry(), body), new THREE.Mesh(new THREE.BoxGeometry(), head));
+  assert.equal(lookForCoach(avatar), BAKED_LOOK);
+  const luna = new THREE.Group(); luna.add(new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial({ name: 'Luna' })));
+  assert.equal(lookForCoach(luna), STUDIO_LOOK);
+  const skin = [.7, .45, .35], front = bakedShade(skin, [0, 0, 1]), side = bakedShade(skin, [1, 0, .1]);
+  assert.ok(front[0] > skin[0] * .95 && front[0] < skin[0] * 1.08, `her front keeps the texture's brightness (${front[0].toFixed(3)} for ${skin[0]})`);
+  assert.ok(side[0] >= skin[0] * .85 && side[0] < front[0], 'the sides a little darker, never dim');
+  assert.ok(front[0] > studioShade(skin, [0, 0, 1])[0] * 1.5, 'much brighter than Studio on the same texel');
+  const shader = { fragmentShader: THREE.ShaderLib.standard.fragmentShader, vertexShader: '', uniforms: {} };
+  applyCoachLook(body, BAKED_LOOK); body.onBeforeCompile(shader);
+  assert.match(shader.fragmentShader, /outgoingLight = diffuseColor\.rgb \* k;/);
+  assert.doesNotMatch(shader.fragmentShader, /tonemapping_fragment|AgXToneMapping\(gl_FragColor/, 'no tone mapping darkens her again');
+});
