@@ -8,7 +8,7 @@
 export { setupCameraGestures, GESTURE_ZOOM } from './lesson-gestures.js?v=0.17.64';
 export { setupShowGestures } from './show-gestures.js?v=0.17.64';
 
-const PAGE = new Set(['click', 'pointerdown', 'keydown']);
+const PAGE = new Set(['click', 'pointerdown', 'keydown', 'touchend']);
 let taps = 0;
 /** The person has tapped, clicked or pressed something on the page since it loaded (seen through onDocument). */
 export const touched = () => taps > 0;

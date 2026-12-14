@@ -21,6 +21,7 @@ import { setupShowGestures, onDocument } from './devices/touch/index.js?v=0.17.6
 import { versioned } from './versioned.js?v=0.17.64';
 import { el } from './devices/display/dom.js?v=0.17.64';
 import { createPicture } from './devices/display/picture.js?v=0.17.64';
+import { createMapView } from './devices/stage-camera/map-view.js?v=0.17.64';
 
 // Every level open from the start (the person's choice, docs/PLAY_LEVELS.md): false = one after another.
 // Beta (the person, 2026-12-11: 「Beta 版本，每個gate 都可以直接去，不卡gate dependency」): all open.
@@ -67,61 +68,10 @@ export function setupLevels({ document, scene, renderer = null, picture = render
   // was left while it loaded): she goes in again only after stepping away.
   let fresh = true;
   function drawMap() { town = chapterMap(order, chapter, progress.done, { all: ALL_OPEN }); gates.show(town); atDoor = null; fresh = true; }
-  // On the map the camera stands high behind her, looking up the avenue, so the town shows as
-  // streets and blocks (it follows her as she walks, play-mode.js).
-  const MAP_ZOOM_OUT = 120, LEVEL_ZOOM_OUT = 40;
-  // Pinching out on the map reaches the whole town, even on an upright phone (the person, 2026-12-12:
-  // 「Zoom out 看不到全景圖」): the camera's 35° field is only about 16° wide there, and the town is
-  // about 32 m across, so 120 m. Inside a level the old 40 m (beyond that is past the venue).
-  // Farther than the usual map view, the camera also rises and looks down on the middle of the town,
-  // so a pinch out ends in a bird's-eye view of every building, not more field in front of her.
-  const TOWN_MIDDLE = new THREE.Vector3(0, 0, (TOWN.streets[0] + TOWN.streets.at(-1)) / 2), NEAR_VIEW = 32;
-  let levelPolar = null, levelMaxPolar = null, levelNear = null, over = false;
-  // The town's camera looks at a point on the ground: the practice room's lowest angle (104° from
-  // straight down, fine for a target at her waist) took it under the street (issue 211, the person's
-  // iPhone screenshot: houses seen from below). On the map it stays at least 11° above the ground.
-  const MAP_MAX_POLAR = .44 * Math.PI;
-  function polarLimits(onMap) {
-    const min = onMap ? Math.min(levelPolar, .1) : levelPolar, max = onMap ? Math.min(levelMaxPolar, MAP_MAX_POLAR) : levelMaxPolar;
-    if (controls.minPolarAngle !== min) stageCamera.limits.minPolarAngle = min;
-    if (controls.maxPolarAngle !== max) stageCamera.limits.maxPolarAngle = max;
-  }
-  // From far away the 0.1 m near plane leaves too little depth precision: the sea and the road strips
-  // flicker in bands. The near plane moves out with the distance, back when she is close again.
-  const nearPlane = n => { if (Math.abs(camera.near - n) > 1e-3) { stageCamera.near = n; stageCamera.project(); } };
-  function overview() {
-    if (levelPolar === null) { levelPolar = controls.minPolarAngle; levelMaxPolar = controls.maxPolarAngle; levelNear = camera.near; }
-    const onMap = state.phase === 'map' && !opening;
-    // The program has the camera (issue 206, play-mode.js): no bird's-eye view unless asked.
-    // (The street view looks down steeper than the practice room allows: the map's lower limit.)
-    polarLimits(onMap);
-    if (playMode.directing?.() || !onMap) { over = false; nearPlane(levelNear); return; }
-    const off = camera.position.clone().sub(controls.target), d = off.length(), k = Math.max(0, Math.min(1, (d - NEAR_VIEW) / (MAP_ZOOM_OUT - NEAR_VIEW)));
-    nearPlane(Math.max(levelNear, d * .25 * k));
-    // Back in from the bird's-eye view (one pinch may jump past the near end): behind her again.
-    if (k <= 0 && !over) return;
-    over = k > 0;
-    const me = playMode.state, polar = levelPolar + (.3 - levelPolar) * k, azimuth = Math.atan2(off.x, off.z);
-    stageCamera.setTarget(me.x, 0, me.z - 8).lerp(TOWN_MIDDLE, k);
-    stageCamera.copyPosition(controls.target).add(new THREE.Vector3().setFromSphericalCoords(d, polar, azimuth));
-    stageCamera.lookAt(controls.target);
-  }
-  function mapView() {
-    if (!controls || !playMode.active()) return;
-    const me = playMode.state;
-    // High and steep: a portrait screen shows the buildings on both sides of the avenue and only
-    // ground, no sky (the person: 「只要有地面」).
-    stageCamera.limits.maxDistance = MAP_ZOOM_OUT;
-    if (!playMode.aim?.('street', { now: true })) { stageCamera.setTarget(me.x, 1, me.z); stageCamera.setPosition(me.x, 28, me.z + 15); stageCamera.update(); }
-  }
-  // 「俯瞰街景」 (camera overview): the bird's-eye view of the whole town, only on the map. The
-  // camera goes out to the farthest distance; overview() turns it into the view from above.
-  playMode.setOverview?.(() => {
-    if (state.phase !== 'map' || !playMode.active()) return false;
-    const off = camera.position.clone().sub(controls.target);
-    stageCamera.copyPosition(controls.target).add(off.setLength(MAP_ZOOM_OUT)); stageCamera.update();
-    return true;
-  });
+  // The map's camera (devices/stage-camera/map-view.js): the street view behind her, the view over the town when
+  // pinched far out, and the map's own limits of turning.
+  const mapCam = createMapView({ stageCamera, playMode, phase: () => state.phase, opening: () => opening, middle: new THREE.Vector3(0, 0, (TOWN.streets[0] + TOWN.streets.at(-1)) / 2) });
+  const { overview, mapView, polarLimits, MAP_ZOOM_OUT, LEVEL_ZOOM_OUT } = mapCam;
   // She walks to the level's door (or the next chapter's); the door does the rest (update).
   // While she walks, the level's files come down (level-prefetch.js); nothing is built until the door.
   // A phone loads the phone-size pictures (show-kit/small.js), in the download ahead and the venue.
@@ -547,8 +497,9 @@ export function setupLevels({ document, scene, renderer = null, picture = render
   }
   const tapEvents = ['touchend', 'click', 'keydown'];
   const onTap = () => { beginShow(); };
-  function listenForTap() { for (const e of tapEvents) document.addEventListener(e, onTap); }
-  function stopListening() { for (const e of tapEvents) document.removeEventListener(e, onTap); }
+  let tapOff = [];
+  function listenForTap() { stopListening(); tapOff = tapEvents.map(e => onDocument(document, e, onTap)); }
+  function stopListening() { for (const off of tapOff) off(); tapOff = []; }
   function stopShow() {
     if (!playing) return;
     const { rig, player, camera: was, audio, listening, limits } = playing;
@@ -650,7 +601,7 @@ export function setupLevels({ document, scene, renderer = null, picture = render
     swingDoor(); settleStep(); unrollStep();
     if (controls && playMode.active() && !playing) { const most = state.phase === 'map' ? MAP_ZOOM_OUT : LEVEL_ZOOM_OUT; if (controls.maxDistance !== most) stageCamera.limits.maxDistance = most; overview(); }
     // Out of the town (the yoga hall): the practice room's own angles again.
-    else if (controls && !playMode.active() && !playing && levelPolar !== null) polarLimits(false);
+    else if (controls && !playMode.active() && !playing && mapCam.known) polarLimits(false);
     downloadAhead();
     topLabel();
     if (Boolean(sound?.blocked) !== soundBlocked) { soundBlocked = !soundBlocked; render(); }
@@ -852,7 +803,7 @@ export function setupLevels({ document, scene, renderer = null, picture = render
     playModeChanged(on) {
       // Back in the yoga room its angle limits come back at once: the map's (at least 11° above the
       // ground) left her front view 11° from above after a walk in the town (issue 457).
-      if (!on && levelPolar !== null) polarLimits(false);
+      if (!on && mapCam.known) polarLimits(false);
       if (driving) return false;
       // The person left play mode in a level, or turned it on during the lesson: the level ends.
       if (state.phase !== 'map' && (!on || state.phase === 'lesson')) {
