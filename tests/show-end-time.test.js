@@ -8,12 +8,12 @@ import { readFileSync } from 'node:fs';
 const source = readFileSync(new URL('../src/play-levels.js', import.meta.url), 'utf8');
 
 test('issue 575: entering the show phase clears the last show\'s end time before the show starts', () => {
-  const at = source.indexOf("if (state.phase === 'show') {\n      mark('show');"), start = source.indexOf('await startShow(my)', at), clear = source.indexOf('showUntil = 0;', at);
-  assert.ok(at > 0 && clear > at && clear < start, 'showUntil = 0 comes before startShow');
+  const at = source.indexOf("if (state.phase === 'show') {\n      mark('show');"), start = source.indexOf('await player.start(', at), clear = source.indexOf('player.until = 0;', at);
+  assert.ok(at > 0 && clear > at && clear < start, 'the end time is cleared before the show starts');
 });
 
 test('issue 575: leaving a venue clears it too', () => {
-  assert.match(source, /function leaveVenue\(\) \{\n\s+stopShow\(\); showUntil = 0;/);
+  assert.match(source, /function leaveVenue\(\) \{\n\s+player\.stop\(\); player\.until = 0;/);
 });
 
 test('issue 575: the runtime log keeps enough events to still hold the show in a report', async () => {
