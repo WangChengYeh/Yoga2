@@ -53,6 +53,28 @@ export async function loadCoachModel(url, { signal, fetch = globalThis.fetch, ba
   return model;
 }
 
+// After the 3D came back from a lost WebGL context: her pictures decoded anew and put into the textures she
+// already has. On an iPhone the system takes the 3D's memory while the AI runs (issue 372) and with it the
+// decoded pictures; three.js then uploads what is left of them, which is nothing, and she stood there black
+// (issue 533, the person: 「系統crash」; her textures are the only ones in the scene that come from pictures in a
+// file). The GLB is read again (from the app, or the browser's cache) and only its pictures are kept.
+export async function refreshCoachTextures(model, url, { fetch = globalThis.fetch, base = globalThis.location?.href, parse = null } = {}) {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`Model HTTP ${response.status}`);
+  const data = await response.arrayBuffer(), folder = new URL('.', new URL(url, base)).href;
+  const fresh = parse ? await parse(data, folder) : (await new GLTFLoader().parseAsync(data, folder)).scene;
+  const SLOTS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap', 'alphaMap'], pictures = new Map();
+  fresh.traverse(o => { for (const m of [o.material].flat()) if (m) for (const slot of SLOTS) if (m[slot]?.image) pictures.set(`${m.name}/${slot}`, m[slot].image); });
+  const done = new Set(); let count = 0;
+  model.traverse(o => { for (const m of [o.material].flat()) if (m) for (const slot of SLOTS) {
+    const texture = m[slot], picture = pictures.get(`${m.name}/${slot}`);
+    if (!texture || !picture || done.has(texture)) continue;
+    done.add(texture); texture.image = picture; texture.needsUpdate = true; count += 1;
+  } });
+  fresh.traverse(o => { o.geometry?.dispose?.(); for (const m of [o.material].flat()) m?.dispose?.(); });
+  return count;
+}
+
 // The coach's shading (coach-look.js), on every material of her GLB: the old Luna (one material, 'Luna') as
 // Blender's Workbench Studio render; an Avatar GLB (Body, Head, Lashes, LashesBrows), whose texture is already lit,
 // in its own colours.

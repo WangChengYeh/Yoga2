@@ -15,7 +15,11 @@ export const STUDIO_LOOK = {
 // An Avatar GLB (the ChatGPT avatar, coach since 2026-12-13): its texture is already lit (the photos' light is in
 // it), so Studio's lights and AgX on top made her dark (the person: 「燈光太暗，要調」). She shows her texture's own
 // colours, with a gentle shade from one light above the view so her form still reads.
-export const BAKED_LOOK = { baked: true, light: [0, .6, 1], base: .88, shade: .17 };
+// `lift` (issues 532, 535, the person on the iPhone: 「太黑了」「皮膚太黑，因為沒有打燈」): the photos' own shade is in
+// the texture, so her sides and legs were dark wherever she is seen from the side (the map, the shows). The dark
+// tones are lifted (colour ** lift, lift < 1 raises dark more than light) and the base is higher: a texel of 0.45
+// shows 20 % brighter from the side, one of 0.7 about 13 %, and white stays white.
+export const BAKED_LOOK = { baked: true, light: [0, .6, 1], base: .95, shade: .12, lift: .85 };
 
 /** The look for a coach GLB: the old Luna (one material named 'Luna') keeps Studio; an Avatar GLB is baked-lit. */
 export function lookForCoach(model) {
@@ -27,7 +31,7 @@ export function lookForCoach(model) {
 export function bakedShade(c, n, look = BAKED_LOOK) {
   const norm = a => { const l = Math.hypot(...a); return a.map(x => x / l); }, L = norm(look.light); n = norm(n);
   const k = look.base + look.shade * Math.max(n[0] * L[0] + n[1] * L[1] + n[2] * L[2], 0);
-  return c.map(x => x * k);
+  return c.map(x => Math.max(x, 0) ** (look.lift ?? 1) * k);
 }
 
 const f = x => Number(x).toFixed(4);
@@ -60,7 +64,7 @@ export function applyCoachLook(material, look = STUDIO_LOOK) {
       shader.fragmentShader = shader.fragmentShader
         .replace('#include <opaque_fragment>', `{
         vec3 n = normalize(normal); float k = ${f(look.base)} + ${f(look.shade)} * max(dot(n, ${v3(look.light)}), 0.0);
-        outgoingLight = diffuseColor.rgb * k;
+        outgoingLight = pow(max(diffuseColor.rgb, vec3(0.0)), vec3(${f(look.lift ?? 1)})) * k;
       }
       #include <opaque_fragment>`)
         .replace('#include <tonemapping_fragment>', '');
@@ -81,7 +85,7 @@ export function applyCoachLook(material, look = STUDIO_LOOK) {
         gl_FragColor.rgb = AgXToneMapping(gl_FragColor.rgb / max(toneMappingExposure, 1e-3));
       #endif`);
   };
-  material.customProgramCacheKey = () => `${key ? key.call(material) : ''}|coach-${look.baked ? 'baked-1' : 'studio-1'}`;
+  material.customProgramCacheKey = () => `${key ? key.call(material) : ''}|coach-${look.baked ? 'baked-2' : 'studio-1'}`;
   material.needsUpdate = true;
   return material;
 }

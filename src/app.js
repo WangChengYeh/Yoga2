@@ -1,4 +1,5 @@
-import { createPracticeScene, loadCoachModel, prepareCoachMeshes } from './practice-scene.js?v=0.17.46';
+import { createPracticeScene, loadCoachModel, prepareCoachMeshes, refreshCoachTextures } from './practice-scene.js?v=0.17.46';
+const coachModelUrl = document.documentElement.dataset.modelUrl || './models/luna-v2.glb';
 import { loadSavedCoach, setupCoachPanel } from './coach-glb.js?v=0.17.46';
 import { createAvatarEnvelope, createAutoFraming, observeStageInsets } from './auto-framing.js?v=0.17.46';
 import { cameraZoom } from './camera-settings.js?v=0.17.46';
@@ -297,6 +298,8 @@ async function init() {
   renderer.domElement.addEventListener('webglcontextrestored', () => {
     clearTimeout(contextLostTimer);contextLostTimer=null;runtimeLog.record('webgl-context-restored');
     if(state.ready)$('loading').hidden=true;resize(true);
+    // Her pictures again (issue 533: on the iPhone she came back black).
+    if(coachModel)refreshCoachTextures(coachModel,coachModelUrl).then(count=>runtimeLog.record('webgl-coach-textures',{count})).catch(error=>{runtimeLog.record('webgl-coach-textures',{error:String(error?.message||error)});failureLog.record('webgl','COACH_TEXTURES',{stage:scenePhase,error});});
   });
   resize(true);
   new ResizeObserver(() => resize(true)).observe($('viewport'));
@@ -313,7 +316,7 @@ async function init() {
     catch (error) { runtimeLog.record('coach-glb-error', { message: String(error?.message || error).slice(0, 120) }); failureLog.record('scene', 'COACH_GLB_ERROR', { stage: 'saved-coach', error }); }
     setupCoachPanel({ document, current: coachName });
     if (!model) {
-      model = await loadCoachModel(document.documentElement.dataset.modelUrl || './models/luna-v2.glb', { signal: controller.signal, onDownloaded: () => { $('loading-detail').textContent = '角色已下載，正在準備材質與骨架。'; scenePhase = 'model-decode'; } });
+      model = await loadCoachModel(coachModelUrl, { signal: controller.signal, onDownloaded: () => { $('loading-detail').textContent = '角色已下載，正在準備材質與骨架。'; scenePhase = 'model-decode'; } });
     } else prepareCoachMeshes(model);
     // iOS 27 compiles her shader about ten times slower than iOS 17 (16-19 s on the simulator).
     // Compiled in one blocking call, Safari gives up and drops the 3D ("3D 畫面已暫停"); the
