@@ -2,7 +2,7 @@
 # Builds the Android app: web files in the app; the local AI runs in native code
 # (LiteRT-LM) and downloads its model on first use (src/llm-models.json), so no
 # model is inside. Outputs an AAB (Google Play) and a universal APK (direct install).
-#   android/package.sh [--out dir] [--keystore path/to/yoga2-upload.jks]
+#   android/package.sh [--out dir] [--keystore path/to/yoga2-upload.jks] [--dev]
 # Google Play needs the upload key: --keystore (or YOGA2_KEYSTORE). The password is asked
 # here without showing it (or YOGA2_KEYSTORE_PASSWORD); alias YOGA2_KEY_ALIAS, default
 # "upload"; key password YOGA2_KEY_PASSWORD, default the same. Without a keystore the debug
@@ -11,7 +11,8 @@
 set -e
 cd "$(dirname "$0")/.."
 OUT=android/build/out
-while [ $# -gt 0 ]; do case "$1" in --out) OUT=$2; shift ;; --keystore) YOGA2_KEYSTORE=$2; shift ;; esac; shift; done
+DEV=
+while [ $# -gt 0 ]; do case "$1" in --out) OUT=$2; shift ;; --keystore) YOGA2_KEYSTORE=$2; shift ;; --dev) DEV=1 ;; esac; shift; done
 if [ -n "$YOGA2_KEYSTORE" ]; then
   [ -f "$YOGA2_KEYSTORE" ] || { echo "No keystore $YOGA2_KEYSTORE" >&2; exit 1; }
   if [ -z "$YOGA2_KEYSTORE_PASSWORD" ]; then
@@ -44,6 +45,14 @@ cp -RL dist/. "$WEB/"   # -L: a linked file (a model kept in a cache) goes in as
 # The AI runs in native code here (NativeLLM.kt), so the browser's copy of LiteRT-LM (four .wasm files, 125 MB)
 # is never loaded: left out, the app is that much smaller to download and to keep.
 rm -rf "$WEB/vendor/litert-lm/wasm"
+# --dev: the dev version only (app id io.github.wangchengyeh.yoga2.dev, 「Yoga2 Dev」, debug key): it installs beside
+# the signed one. No AAB (Google Play takes only the signed one).
+if [ -n "$DEV" ]; then
+  (cd android && ./gradlew -q assembleDebug)
+  mkdir -p "$OUT"; cp android/app/build/outputs/apk/debug/app-debug.apk "$OUT/Yoga2-$VERSION-android-dev.apk"
+  ls -lh "$OUT/Yoga2-$VERSION-android-dev.apk" | awk '{print $5, $9}'
+  exit 0
+fi
 (cd android && ./gradlew -q bundleRelease)
 mkdir -p "$OUT"
 AAB="$OUT/Yoga2-$VERSION-android.aab"; cp android/app/build/outputs/bundle/release/app-release.aab "$AAB"

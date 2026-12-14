@@ -6,7 +6,8 @@ set -e
 cd "$(dirname "$0")/.."
 ADB=${ANDROID_HOME:-$HOME/Library/Android/sdk}/platform-tools/adb
 APK=${1:-$(ls -t android/build/out/*.apk | head -1)}
-PKG=io.github.wangchengyeh.yoga2
+# YOGA2_DEV=1: the dev version (android/package.sh --dev), installed beside the signed one.
+PKG=io.github.wangchengyeh.yoga2${YOGA2_DEV:+.dev}
 "$ADB" wait-for-device
 echo "Installing $APK"; "$ADB" install -r "$APK" | tail -1
 # Some phones (ColorOS) refuse pm grant over USB; that is fine when the person already allowed them.
@@ -18,7 +19,7 @@ done
 mkdir -p test-results/android
 run() { # $1: report name, $2: --ez noSystemAI true|false
   "$ADB" shell am force-stop $PKG
-  "$ADB" shell am start -n $PKG/.MainActivity --ez selftest true --ez noSystemAI $2 >/dev/null
+  "$ADB" shell am start -n $PKG/io.github.wangchengyeh.yoga2.MainActivity --ez selftest true --ez noSystemAI $2 >/dev/null
   sleep 3
   # pidof can list two processes (a phone keeps an old one a moment): take the one with a page to inspect.
   PID=""; for i in 1 2 3 4 5; do
