@@ -19,10 +19,12 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 REPO = 'WangChengYeh/Yoga2'
 LABEL = 'app-report'
-MAX_BYTES = 8 * 1024 * 1024
+# 32 MB: a session left open for hours sent more than the 8 MB this was, and three reports in a row
+# were refused with 413 (2026-12-15 05:16–05:21, iPhone v0.17.60).
+MAX_BYTES = 32 * 1024 * 1024
 ALLOWED = {'diagnostics.json', 'memory-diagnostics.json', 'scene.png'}
 # scene.png: the screen at the press, drawn without the camera image (issue 297). camera.png never.
-MAX_SCENE = 3 * 1024 * 1024
+MAX_SCENE = 8 * 1024 * 1024
 PNG = b'\x89PNG\r\n\x1a\n'
 ID_RE = re.compile(r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$')
 PER_IP_HOUR, PER_DAY = 10, 60
@@ -99,7 +101,7 @@ def read_bundle(data):
     scene = files.get('scene.png')
     if scene is not None and (not scene.startswith(PNG) or len(scene) > MAX_SCENE):
         raise ReportError(400, 'scene.png is not a PNG under 3 MB')
-    if sum(len(v) for v in files.values()) > 4 * MAX_BYTES:
+    if sum(len(v) for v in files.values()) > 2 * MAX_BYTES:
         raise ReportError(413, 'report too large')
     try:
         json.loads(files['diagnostics.json'])
@@ -239,6 +241,7 @@ def handler(reports):
                 return self.reply(404, {'error': 'not found'})
             try:
                 length = int(self.headers.get('Content-Length') or 0)
+                print(f'report: {length} bytes', flush=True)  # the size, to see what a refused report weighed
                 if length <= 0 or length > MAX_BYTES:
                     raise ReportError(413 if length else 411, 'report too large' if length else 'length required')
                 data = self.rfile.read(length)

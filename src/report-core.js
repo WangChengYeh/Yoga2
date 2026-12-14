@@ -26,7 +26,24 @@ export function pairedFrame(snapshot, now) {
   if(!snapshot||now-snapshot.capturedAt>1500||now<snapshot.capturedAt)return null;
   return {inScene:Boolean(snapshot.inScene),id:snapshot.id,capturedAt:snapshot.capturedAt,completedAt:snapshot.completedAt,ageMs:now-snapshot.capturedAt,width:snapshot.frame.width,height:snapshot.frame.height,mirroredInput:false,mirroredScene:true};
 }
+// A session left open for hours made an 11 MB report that the report server refused three times
+// (issue 574): half an hour of one-second task buckets (1.7 MB) and every memory snapshot carrying
+// its own copy of the task windows and the scheduler (126 × 26 KB). The newest are kept whole,
+// the older ones keep their memory numbers only, and what was left out is counted.
+export const REPORT_KEEP=Object.freeze({buckets:600,snapshots:10});
+export function slimDiagnostics(diagnostics,keep=REPORT_KEEP.buckets){
+  const buckets=diagnostics?.taskPerformance?.buckets;if(!Array.isArray(buckets)||buckets.length<=keep)return diagnostics;
+  return {...diagnostics,taskPerformance:{...diagnostics.taskPerformance,buckets:buckets.slice(-keep),bucketsLeftOut:buckets.length-keep}};
+}
+export function slimMemory(memory,keep=REPORT_KEEP.snapshots){
+  if(!memory)return memory;
+  const light=snapshot=>{if(!snapshot)return snapshot;const {taskPerformance,scheduler,...rest}=snapshot;return {...rest,slimmed:true};};
+  const trim=(list,at)=>Array.isArray(list)?list.map((row,i)=>i>=list.length-keep?row:at(row)):list;
+  return {...memory,slimmed:{keptWhole:keep,note:'older snapshots keep memory numbers only (no task windows, no scheduler)'},
+    events:trim(memory.events,row=>row?.snapshot?{...row,snapshot:light(row.snapshot)}:row),samples:trim(memory.samples,light)};
+}
 export async function reportFiles(diagnostics, camera, scene,memory=null) {
+  diagnostics=slimDiagnostics(diagnostics);memory=slimMemory(memory);
   const entries=[{name:'diagnostics.json',blob:new Blob([JSON.stringify(diagnostics,null,2)],{type:'application/json'})}];
   if(camera)entries.push({name:'camera.png',blob:camera});
   if(scene)entries.push({name:'scene.png',blob:scene});
