@@ -36,7 +36,7 @@ function ropeAt(push) { for (const r of ropes) { const p = r.s === 1 ? push : 0;
     return {
       group,
       mat: Object.freeze({ x: 0, z: 0, heading: 0 }),
-      sky: 0x05070d, fog: null,
+      sky: 0x1c2540, fog: null,   // a dim indigo hall, not black (issue 532, the person: 「太黑了」; it was 0x05070d)
       key,
       update({ t = null, idle = 0, cheer = 0, push = 0, cam = null } = {}) {
         CROWD.t.value = t ?? idle % 50; CROWD.cheer.value = cheer;

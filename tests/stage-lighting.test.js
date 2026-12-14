@@ -85,11 +85,15 @@ test('「燈光太暗，要調」(2026-12-13): an Avatar GLB coach shows her lit
   const luna = new THREE.Group(); luna.add(new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial({ name: 'Luna' })));
   assert.equal(lookForCoach(luna), STUDIO_LOOK);
   const skin = [.7, .45, .35], front = bakedShade(skin, [0, 0, 1]), side = bakedShade(skin, [1, 0, .1]);
-  assert.ok(front[0] > skin[0] * .95 && front[0] < skin[0] * 1.08, `her front keeps the texture's brightness (${front[0].toFixed(3)} for ${skin[0]})`);
-  assert.ok(side[0] >= skin[0] * .85 && side[0] < front[0], 'the sides a little darker, never dim');
+  assert.ok(front[0] > skin[0] * 1.0 && front[0] < skin[0] * 1.2, `her front keeps the texture's brightness or a little more (${front[0].toFixed(3)} for ${skin[0]})`);
+  assert.ok(side[0] >= skin[0] * .95 && side[0] < front[0], 'the sides a little darker, never dim');
+  // Issues 532, 535 (「太黑了」「皮膚太黑，因為沒有打燈」): the texture's dark tones are lifted, most where it is darkest.
+  const dark = bakedShade([.45, .3, .22], [1, 0, .1]), old = .45 * .88;
+  assert.ok(dark[0] > old * 1.18, `a dark skin texel seen from the side is at least 18 % brighter than before (${dark[0].toFixed(3)} against ${old.toFixed(3)})`);
+  assert.ok(bakedShade([1, 1, 1], [1, 0, .1])[0] <= 1, 'white does not burn out from the side');
   assert.ok(front[0] > studioShade(skin, [0, 0, 1])[0] * 1.5, 'much brighter than Studio on the same texel');
   const shader = { fragmentShader: THREE.ShaderLib.standard.fragmentShader, vertexShader: '', uniforms: {} };
   applyCoachLook(body, BAKED_LOOK); body.onBeforeCompile(shader);
-  assert.match(shader.fragmentShader, /outgoingLight = diffuseColor\.rgb \* k;/);
+  assert.match(shader.fragmentShader, /outgoingLight = pow\(max\(diffuseColor\.rgb, vec3\(0\.0\)\), vec3\(0\.8500\)\) \* k;/);
   assert.doesNotMatch(shader.fragmentShader, /tonemapping_fragment|AgXToneMapping\(gl_FragColor/, 'no tone mapping darkens her again');
 });
