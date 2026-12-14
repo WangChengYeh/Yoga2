@@ -15,7 +15,7 @@ import { small, isPhone } from './show-kit/small.js?v=0.17.64';
 import { register } from './show-kit/packed.js?v=0.17.64';
 import { levelPrefetch } from './level-prefetch.js?v=0.17.64';
 import { levelCourse } from './level-course.js?v=0.17.64';
-import { showDistance, zoomShot, SHOW_MAX_SPAN } from './camera-director.js?v=0.17.64';
+import { showDistance, zoomShot, SHOW_MAX_SPAN, createStageCamera } from './devices/stage-camera/index.js?v=0.17.64';
 import { cameraZoom } from './camera-settings.js?v=0.17.64';
 import { adjustShot, setupShowGestures } from './show-camera.js?v=0.17.64';
 import { versioned } from './versioned.js?v=0.17.64';
@@ -40,7 +40,7 @@ export function showEndHold({ now, until, speaking, quietSince }, { wait, breath
   const since = quietSince || now;
   return { done: now - since >= breath || now >= until + wait + breath, quietSince: since };
 }
-export function setupLevels({ document, scene, renderer = null, sound = null, voice = { pause: () => false, resume() {} }, quality = () => 'normal', camera, controls, getCoach = () => null, playMode, course, getScores = () => null, storage = globalThis.localStorage, onRuntime = () => {}, onPhase = () => {}, say = () => {}, sayInTurn = say, speaking = () => false }) {
+export function setupLevels({ document, scene, renderer = null, sound = null, voice = { pause: () => false, resume() {} }, quality = () => 'normal', camera, controls, stageCamera = createStageCamera({ camera, controls }), getCoach = () => null, playMode, course, getScores = () => null, storage = globalThis.localStorage, onRuntime = () => {}, onPhase = () => {}, say = () => {}, sayInTurn = say, speaking = () => false }) {
   const order = levelOrder(LEVELS, CHAPTERS);
   let progress = loadProgress(storage), state = initialLevelState(), chapter = currentChapter(order, progress.done);
   let showQuiet = null;
@@ -81,12 +81,12 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
   const MAP_MAX_POLAR = .44 * Math.PI;
   function polarLimits(onMap) {
     const min = onMap ? Math.min(levelPolar, .1) : levelPolar, max = onMap ? Math.min(levelMaxPolar, MAP_MAX_POLAR) : levelMaxPolar;
-    if (controls.minPolarAngle !== min) controls.minPolarAngle = min;
-    if (controls.maxPolarAngle !== max) controls.maxPolarAngle = max;
+    if (controls.minPolarAngle !== min) stageCamera.limits.minPolarAngle = min;
+    if (controls.maxPolarAngle !== max) stageCamera.limits.maxPolarAngle = max;
   }
   // From far away the 0.1 m near plane leaves too little depth precision: the sea and the road strips
   // flicker in bands. The near plane moves out with the distance, back when she is close again.
-  const nearPlane = n => { if (Math.abs(camera.near - n) > 1e-3) { camera.near = n; camera.updateProjectionMatrix(); } };
+  const nearPlane = n => { if (Math.abs(camera.near - n) > 1e-3) { stageCamera.near = n; stageCamera.project(); } };
   function overview() {
     if (levelPolar === null) { levelPolar = controls.minPolarAngle; levelMaxPolar = controls.maxPolarAngle; levelNear = camera.near; }
     const onMap = state.phase === 'map' && !opening;
@@ -100,24 +100,24 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
     if (k <= 0 && !over) return;
     over = k > 0;
     const me = playMode.state, polar = levelPolar + (.3 - levelPolar) * k, azimuth = Math.atan2(off.x, off.z);
-    controls.target.set(me.x, 0, me.z - 8).lerp(TOWN_MIDDLE, k);
-    camera.position.copy(controls.target).add(new THREE.Vector3().setFromSphericalCoords(d, polar, azimuth));
-    camera.lookAt(controls.target);
+    stageCamera.setTarget(me.x, 0, me.z - 8).lerp(TOWN_MIDDLE, k);
+    stageCamera.copyPosition(controls.target).add(new THREE.Vector3().setFromSphericalCoords(d, polar, azimuth));
+    stageCamera.lookAt(controls.target);
   }
   function mapView() {
     if (!controls || !playMode.active()) return;
     const me = playMode.state;
     // High and steep: a portrait screen shows the buildings on both sides of the avenue and only
     // ground, no sky (the person: 「只要有地面」).
-    controls.maxDistance = MAP_ZOOM_OUT;
-    if (!playMode.aim?.('street', { now: true })) { controls.target.set(me.x, 1, me.z); camera.position.set(me.x, 28, me.z + 15); controls.update(); }
+    stageCamera.limits.maxDistance = MAP_ZOOM_OUT;
+    if (!playMode.aim?.('street', { now: true })) { stageCamera.setTarget(me.x, 1, me.z); stageCamera.setPosition(me.x, 28, me.z + 15); stageCamera.update(); }
   }
   // 「俯瞰街景」 (camera overview): the bird's-eye view of the whole town, only on the map. The
   // camera goes out to the farthest distance; overview() turns it into the view from above.
   playMode.setOverview?.(() => {
     if (state.phase !== 'map' || !playMode.active()) return false;
     const off = camera.position.clone().sub(controls.target);
-    camera.position.copy(controls.target).add(off.setLength(MAP_ZOOM_OUT)); controls.update();
+    stageCamera.copyPosition(controls.target).add(off.setLength(MAP_ZOOM_OUT)); stageCamera.update();
     return true;
   });
   // She walks to the level's door (or the next chapter's); the door does the rest (update).
@@ -270,7 +270,7 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
     o.at = p; o.hinge.rotation.y = DOOR_OPEN * (1 - (1 - p) * (1 - p));
     if (o.cam) {
       const c = Math.min(1, (now - o.start) / CAM_MS), e = c * c * (3 - 2 * c);
-      camera.position.lerpVectors(o.cam.p0, o.cam.p1, e); controls.target.lerpVectors(o.cam.t0, o.cam.t1, e); controls.update();
+      stageCamera.lerpPosition(o.cam.p0, o.cam.p1, e); stageCamera.lerpTarget(o.cam.t0, o.cam.t1, e); stageCamera.update();
     }
     if (p >= 1) { opening = null; o.resolve(); }
   }
@@ -469,9 +469,9 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
   function settleStep() {
     if (!settle) return;
     const k = Math.min(1, (performance.now() - settle.start) / SETTLE_MS), e = k * k * (3 - 2 * k), { shot, view } = settle;
-    camera.position.lerpVectors(shot.pos, view.pos, e); camera.fov = shot.fov + (view.fov - shot.fov) * e; camera.updateProjectionMatrix();
+    stageCamera.lerpPosition(shot.pos, view.pos, e); stageCamera.fov = shot.fov + (view.fov - shot.fov) * e; stageCamera.project();
     look.lerpVectors(shot.target, view.target, e);
-    if (controls) { controls.target.copy(look); controls.update(); } else camera.lookAt(look);
+    if (controls) { stageCamera.copyTarget(look); stageCamera.update(); } else stageCamera.lookAt(look);
     if (settle.stage) { const turn = Math.min(1, k * 1.6), t = turn * turn * (3 - 2 * turn); settle.stage.rotation.y = wrapAngle(settle.heading) * (1 - t); settle.stage.updateMatrixWorld(true); }
     if (k >= 1) settle = null;
   }
@@ -524,7 +524,7 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
       // Who has the camera is decided in one place (app.js: the person, unless a show runs or everything is paused).
       // The show's camera is its own: the orbit's limits (angle, distance) would push it off her.
       playing.limits = { minPolarAngle: controls.minPolarAngle, maxPolarAngle: controls.maxPolarAngle, minDistance: controls.minDistance, maxDistance: controls.maxDistance };
-      Object.assign(controls, { minPolarAngle: 0, maxPolarAngle: Math.PI, minDistance: 0, maxDistance: Infinity });
+      Object.assign(stageCamera.limits, { minPolarAngle: 0, maxPolarAngle: Math.PI, minDistance: 0, maxDistance: Infinity });
     }
     // The person's turn and zoom on top of the show's shots (issue 332), from zero for each show.
     showGestures ||= renderer?.domElement ? setupShowGestures(renderer.domElement, { enabled: () => Boolean(playing), onChange: a => { if (playing) playing.adjustSet = (playing.adjustSet || 0) + 1; adjustLogged ||= setTimeout(() => { adjustLogged = null; if (playing) onRuntime('camera-set', { place: 'show', code: show.id, ...showGestures.adjust }); }, 600); } }) : null;
@@ -550,7 +550,7 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
   function stopShow() {
     if (!playing) return;
     const { rig, player, camera: was, audio, listening, limits } = playing;
-    if (controls && limits) Object.assign(controls, limits);
+    if (controls && limits) Object.assign(stageCamera.limits, limits);
     if (playing.waitTap) stopListening();
     playing = null;
     sound?.stop?.();
@@ -558,8 +558,8 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
     voice.resume(listening); // always: it lets go of the microphone hold (issue 219); the wish decides
     player.dispose?.(); rig.end();
     const mat = practiceMat(); if (mat) { mat.visible = true; if (mat.userData.levelScale) mat.scale.copy(mat.userData.levelScale); }
-    camera.position.copy(was.position); camera.fov = was.fov; camera.near = was.near; camera.updateProjectionMatrix();
-    if (controls) { if (was.target) controls.target.copy(was.target); controls.update(); }
+    stageCamera.copyPosition(was.position); stageCamera.fov = was.fov; stageCamera.near = was.near; stageCamera.project();
+    if (controls) { if (was.target) stageCamera.copyTarget(was.target); stageCamera.update(); }
     const caption = $('show-caption'); if (caption) caption.hidden = true;
   }
   // Each animation frame while a ported show plays (app.js calls it instead of the course or play pose).
@@ -582,10 +582,10 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
     const adj = personAdjust(), zoom = cameraZoom() * adj.zoom, head = zoom < 1 ? (playing.rig.where('Head', B[0]), B[0].y + .08) : null; // Head bone: the base of the head
     const z = zoomShot([c.pos[0] - ox, c.pos[1], c.pos[2] - oz], [c.look[0] - ox, c.look[1], c.look[2] - oz], zoom, head);
     if (adj.turnDeg || adj.upDeg) z.pos = adjustShot(z.pos, z.target, { turnDeg: adj.turnDeg, upDeg: adj.upDeg });
-    camera.position.set(...z.pos); camera.fov = c.fov; camera.near = Math.min(camera.near, .05); camera.updateProjectionMatrix();
-    look.set(...z.target); camera.lookAt(look);
+    stageCamera.setPosition(...z.pos); stageCamera.fov = c.fov; stageCamera.near = Math.min(camera.near, .05); stageCamera.project();
+    look.set(...z.target); stageCamera.lookAt(look);
     keepBig();
-    if (controls) controls.target.copy(look);
+    if (controls) stageCamera.copyTarget(look);
     if (venue?.environment?.texture) scene.environmentIntensity = venue.environment.intensity;
     const box = $('show-caption');
     if (box) {
@@ -610,11 +610,11 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
     // The point it looks at moves with it (the same view direction: the orbit's lookAt each frame keeps it).
     // Below 1x (issue 222) the camera already looks at her face: it comes in along that line instead,
     // so the face stays in the middle (along the line to her hips it slid down to her chest).
-    if (d != null && zoom < 1) { P.subVectors(camera.position, look).setLength(d).add(look); camera.position.copy(P); camera.lookAt(look); camera.updateMatrixWorld(true); pts = ndc(); }
-    else if (d != null) { P.subVectors(camera.position, hips).setLength(d).add(hips); look.add(P).sub(camera.position); camera.position.copy(P); camera.updateMatrixWorld(true); pts = ndc(); }
+    if (d != null && zoom < 1) { P.subVectors(camera.position, look).setLength(d).add(look); stageCamera.copyPosition(P); stageCamera.lookAt(look); camera.updateMatrixWorld(true); pts = ndc(); }
+    else if (d != null) { P.subVectors(camera.position, hips).setLength(d).add(hips); look.add(P).sub(camera.position); stageCamera.copyPosition(P); camera.updateMatrixWorld(true); pts = ndc(); }
     const tall = Math.max(...pts.map(p => p[1])) - Math.min(...pts.map(p => p[1]));
     if (zoom >= 1 && tall <= SHOW_MAX_SPAN && pts.some(([x, y]) => Math.abs(x) > .95 || Math.abs(y) > .95)) {
-      look.set(hips.x, (head.y + Math.min(left.y, right.y)) / 2, hips.z); camera.lookAt(look); camera.updateMatrixWorld(true);
+      look.set(hips.x, (head.y + Math.min(left.y, right.y)) / 2, hips.z); stageCamera.lookAt(look); camera.updateMatrixWorld(true);
     }
     if (playing) playing.fit = { span: +(Math.max(...pts.map(p => p[1])) - Math.min(...pts.map(p => p[1]))).toFixed(2), moved: d != null };
   }
@@ -646,7 +646,7 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
   function update() {
     if (++placed % 20 === 0) placePanel();
     swingDoor(); settleStep(); unrollStep();
-    if (controls && playMode.active() && !playing) { const most = state.phase === 'map' ? MAP_ZOOM_OUT : LEVEL_ZOOM_OUT; if (controls.maxDistance !== most) controls.maxDistance = most; overview(); }
+    if (controls && playMode.active() && !playing) { const most = state.phase === 'map' ? MAP_ZOOM_OUT : LEVEL_ZOOM_OUT; if (controls.maxDistance !== most) stageCamera.limits.maxDistance = most; overview(); }
     // Out of the town (the yoga hall): the practice room's own angles again.
     else if (controls && !playMode.active() && !playing && levelPolar !== null) polarLimits(false);
     downloadAhead();

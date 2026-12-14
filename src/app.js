@@ -1,7 +1,7 @@
 import { createPracticeScene, loadCoachModel, prepareCoachMeshes, refreshCoachTextures } from './practice-scene.js?v=0.17.64';
 const coachModelUrl = versioned(document.documentElement.dataset.modelUrl || './models/luna-v2.glb');
 import { loadSavedCoach, setupCoachPanel } from './coach-glb.js?v=0.17.64';
-import { createAvatarEnvelope, createAutoFraming, observeStageInsets } from './auto-framing.js?v=0.17.64';
+import { createAvatarEnvelope, createAutoFraming, observeStageInsets, createStageCamera } from './devices/stage-camera/index.js?v=0.17.64';
 import { cameraZoom } from './camera-settings.js?v=0.17.64';
 import { setupCameraGestures } from './camera-gestures.js?v=0.17.64';
 import { setupKeyboardRoom } from './keyboard-room.js?v=0.17.64';
@@ -83,7 +83,7 @@ function aiAroundTown(on){
   if(on&&voicePanel.contextState.status==='loading'){aiHeldForTown=true;voicePanel.stopAI();runtimeLog.record('ai-held',{reason:'town'});}
   else if(!on&&aiHeldForTown){aiHeldForTown=false;runtimeLog.record('ai-held',{reason:'hall'});voicePanel.startAI();}
 }
-let renderer, gpuBytes, camera, scene, controls, pose, lastFrame = 0, lastRender = 0,sceneTask=null,scenePhase='scheduler',sceneErrorInfo=null;
+let renderer, gpuBytes, camera, scene, controls, stageCamera /* 場景鏡頭 (devices/stage-camera): every write to the camera goes through it */, pose, lastFrame = 0, lastRender = 0,sceneTask=null,scenePhase='scheduler',sceneErrorInfo=null;
 const performancePreference=performancePreferences();
 const adaptive=new DualWorkload({onChange:d=>{runtimeLog.record('workload',{phase:'factor-change',code:`cpu-${d.cpuFactor}-gpu-${d.gpuFactor}`});posePanel?.updatePolicy();applyRenderQuality();updatePerformanceStatus();}});
 // The automatic load control may slow the 3D, but not below 15 FPS (or the person's own lower setting):
@@ -240,9 +240,9 @@ function setView(view) {
   const distance = camera.position.distanceTo(controls.target);
   const angles = { front: 0, side: Math.PI / 2, back: Math.PI };
   const angle = angles[view];
-  camera.position.set(Math.sin(angle) * distance, currentLayout().targetY, Math.cos(angle) * distance);
-  controls.target.set(0, currentLayout().targetY, 0);
-  controls.update();
+  stageCamera.setPosition(Math.sin(angle) * distance, currentLayout().targetY, Math.cos(angle) * distance);
+  stageCamera.setTarget(0, currentLayout().targetY, 0);
+  stageCamera.update();
   document.querySelectorAll('[data-view]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.view === view));
 }
 document.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => setView(b.dataset.view)));
@@ -264,35 +264,36 @@ function resize(resetCamera = false) {
   const { width, height } = $('viewport').getBoundingClientRect();
   if (!width || !height) return;
   renderer.setSize(width, height, false);
-  camera.aspect = width / height;
+  stageCamera.aspect = width / height;
   // Frame raised hands as well as the full body, including on narrow phones. Not in the town or a
   // level: the iPhone resizes the page as its address bar comes and goes, and this reset dropped the
   // camera to the practice view at the mat while she walked (the person, 2026-12-12: 「走路畫面很破」).
   if ((resetCamera || !state.ready) && !playMode?.active()) {
     const distance=currentLayout().distance*cameraZoom(); // 相機遠近 (issue 222)
-    camera.position.set(0, currentLayout().targetY, distance);
-    controls.target.set(0, currentLayout().targetY, 0);
-    controls.minDistance = distance * 0.7;
-    controls.maxDistance = distance * 1.65;
+    stageCamera.setPosition(0, currentLayout().targetY, distance);
+    stageCamera.setTarget(0, currentLayout().targetY, 0);
+    stageCamera.limits.minDistance = distance * 0.7;
+    stageCamera.limits.maxDistance = distance * 1.65;
   }
-  camera.updateProjectionMatrix(); controls.update();autoInsets?.refresh();autoFraming?.reset();
+  stageCamera.project(); stageCamera.update();autoInsets?.refresh();autoFraming?.reset();
 }
 
 async function init() {
   scenePhase='webgl-context';sceneErrorInfo=null;runtimeLog.record('scene-start',{phase:scenePhase});
   memoryLog.mark('model-load-before',{module:'webgl'});
   ({ renderer, scene, coachStage, camera, controls, lights, gpuBytes } = createPracticeScene({ lowPower: Boolean(state.powerSaving), onUserOrbit: () => document.querySelectorAll('[data-view]').forEach((b) => b.setAttribute('aria-pressed', 'false')) }));
+  stageCamera = createStageCamera({ camera, controls });
   renderCompletion=trackWebGLCompletion(renderer.getContext(),{onComplete:s=>{adaptive.recordGPU(s);taskLog.record('render.gpu',s.startMs,s.completedMs,{submittedMs:s.submittedMs,source:s.source});}});
   scenePhase='scene-setup';
   applyRenderQuality();
-  playMode = setupPlayMode({ document, scene, coachStage, camera, controls, lights, cheer: soundOut.cheer, lowPower: Boolean(state.powerSaving), onRuntime: (type, data) => runtimeLog.record(type, data),
+  playMode = setupPlayMode({ document, scene, coachStage, camera, controls, stageCamera, lights, cheer: soundOut.cheer, lowPower: Boolean(state.powerSaving), onRuntime: (type, data) => runtimeLog.record(type, data),
     // Back in the hall from the town (「回到瑜伽館，繼續練習」) the lesson goes on by itself.
     // A new scene: the person's adjustment goes back to zero (issue 305: 「人的調整換場景時就歸零」).
     onChange: on => { aiAroundTown(on); cameraGestures?.reset(); autoFraming?.reset(); if (on && state.playing) dispatch({ type: 'pause', by: 'play-mode' }); const own = levels ? levels.playModeChanged(on) : true; if (!on) setView('front'); /* after the room's angle limits are back (issue 457) */ if (!on && own) dispatch({ type: 'play' }); } });
   window.__yoga2Tools = playMode.api; window.__yoga2PlayTimeline = () => playMode.timeline;
   if (soundWish && !soundWish.value) playMode.cheer.setMuted(true); // the sound wish is off (issue 219)
   // 娛樂模式的關卡: a level teaches its own lessons through the same course engine.
-  levels = setupLevels({ document, scene, renderer, sound, voice: { pause: () => { const on = Boolean(voicePanel?.mediaStatus?.active); defaultMedia?.holdMic(true); if (on) voicePanel.silence(); return on; }, resume: (was = true) => { if (defaultMedia) defaultMedia.holdMic(false); else if (was) voicePanel?.enableListening(); } }, quality: () => (state.powerSaving ? 'low' : 'normal'), camera, controls, getCoach: () => (coachModel ? { model: coachModel, stage: coachStage, rest: coachRest } : null), playMode, getScores: () => posePanel?.latestScores, onRuntime: (type, data) => runtimeLog.record(type, data), say: text => voicePanel?.say(text), sayInTurn: text => voicePanel?.sayInTurn(text), speaking: () => Boolean(voicePanel?.speaking),
+  levels = setupLevels({ document, scene, renderer, sound, stageCamera, voice: { pause: () => { const on = Boolean(voicePanel?.mediaStatus?.active); defaultMedia?.holdMic(true); if (on) voicePanel.silence(); return on; }, resume: (was = true) => { if (defaultMedia) defaultMedia.holdMic(false); else if (was) voicePanel?.enableListening(); } }, quality: () => (state.powerSaving ? 'low' : 'normal'), camera, controls, getCoach: () => (coachModel ? { model: coachModel, stage: coachStage, rest: coachRest } : null), playMode, getScores: () => posePanel?.latestScores, onRuntime: (type, data) => runtimeLog.record(type, data), say: text => voicePanel?.say(text), sayInTurn: text => voicePanel?.sayInTurn(text), speaking: () => Boolean(voicePanel?.speaking),
     course: {
       use: c => { dispatch({ type: 'pause', by: 'level-course' }); useCourse(c); renderCourse(); dispatch({ type: 'seek', time: 0, pause: true }); setView('front'); },
       leave: () => { dispatch({ type: 'pause', by: 'level-leave' }); useCourse(null); renderCourse(); dispatch({ type: 'seek', time: 0, pause: true }); },
@@ -413,8 +414,8 @@ function animate(now) {
   // Who has the camera, decided here and nowhere else (issue 579: the show and the menu each put back what they had
   // found, and together left it off for good): the person, unless a show runs or everything is paused.
   const mine = !pause.paused && !levels?.drivesCoach();
-  if (controls.enabled !== mine) controls.enabled = mine;
-  controls.update();
+  stageCamera.personCanMove = mine;
+  stageCamera.update();
   if (!pause.paused) voicePanel?.update(now);
   const sceneStart=performance.now();
   if(coachStage&&state.ready&&!playMode?.active()){coachStage.position.set(0,0,0);coachStage.rotation.y=levels?.drivesCoach()?0:turn;}
@@ -423,7 +424,7 @@ function animate(now) {
     coachSkeleton.update(coachSkeletonSource());
   }
   const fitStarted=performance.now();
-  if(state.ready&&$('auto-frame')?.checked&&!playMode?.active()){controls.enableZoom=false;controls.enablePan=false;controls.minDistance=.05;controls.maxDistance=100;autoFraming?.update(now);}else{controls.enableZoom=true;controls.enablePan=!playMode?.active();}
+  if(state.ready&&$('auto-frame')?.checked&&!playMode?.active()){stageCamera.limits.enableZoom=false;stageCamera.limits.enablePan=false;stageCamera.limits.minDistance=.05;stageCamera.limits.maxDistance=100;autoFraming?.update(now);}else{stageCamera.limits.enableZoom=true;stageCamera.limits.enablePan=!playMode?.active();}
   taskLog.record('framing.cpu',fitStarted,performance.now());
   const submitAt=performance.now();
   try{renderer.render(scene,camera);}finally{const ended=performance.now();taskLog.record('render.cpu',cpuStarted,sceneStart);taskLog.record('render.submit',submitAt,ended);adaptive.recordCPU(ended-cpuStarted);}

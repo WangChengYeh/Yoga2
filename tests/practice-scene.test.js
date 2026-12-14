@@ -34,8 +34,8 @@ test('orbit limits keep the view above the floor and below straight-down', () =>
 // and saw her face 13° from below (chin up, eyes up), unlike her straight-on picture. The lens is long
 // enough that, framing her standing, the camera sees her face under 5° from below.
 test('the yoga room lens sees her face nearly straight on (issue 457)', async () => {
-  const { createAutoFraming } = await import('../src/auto-framing.js');
-  const { PLAY_FOV } = await import('../src/camera-director.js');
+  const { createAutoFraming } = await import('../src/devices/stage-camera/framing.js');
+  const { PLAY_FOV } = await import('../src/devices/stage-camera/director.js');
   const standing = []; for (const x of [-.25, .25]) for (const y of [0, 1.75]) for (const z of [-.15, .15]) standing.push(new THREE.Vector3(x, y, z));
   const faceBelow = (fov, width, height) => {
     const camera = new THREE.PerspectiveCamera(fov, width / height, ORBIT.near, ORBIT.far); camera.position.set(0, 1, 5);

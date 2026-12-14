@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { steadyInsets, INSET_HOLD_MS } from '../src/auto-framing.js';
+import { steadyInsets, INSET_HOLD_MS } from '../src/devices/stage-camera/framing.js';
 
 // Issue 566 「螢幕跟menu 同時在動」: the hint box changed height with every hint and the framing followed.
 const inset = bottom => ({ left: 0, right: 0, top: 60, bottom });
