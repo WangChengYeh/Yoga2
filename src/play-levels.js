@@ -3,22 +3,22 @@
 // level's lessons) → result → map. The steps are a pure reducer (play-levels-state.js); this
 // file does what each step needs. Venues and shows are loaded only on entering a level.
 import * as THREE from 'three';
-import { LEVELS, VENUES, SHOWS } from './levels/index.js?v=0.17.51';
-import { CHAPTERS } from './levels/chapters.js?v=0.17.51';
-import { levelOrder, isOpen, currentChapter, chapterMap, routeTo, TOWN } from './level-layout.js?v=0.17.51';
-import { loadProgress, saveProgress, recordDone } from './level-progress.js?v=0.17.51';
-import { initialLevelState, reduceLevel } from './play-levels-state.js?v=0.17.51';
-import { createGates } from './level-gates.js?v=0.17.51';
-import { createShowRig } from './show-rig.js?v=0.17.51';
-import { loading } from './show-kit/loading.js?v=0.17.51';
-import { small, isPhone } from './show-kit/small.js?v=0.17.51';
-import { register } from './show-kit/packed.js?v=0.17.51';
-import { levelPrefetch } from './level-prefetch.js?v=0.17.51';
-import { levelCourse } from './level-course.js?v=0.17.51';
-import { showDistance, zoomShot, SHOW_MAX_SPAN } from './camera-director.js?v=0.17.51';
-import { cameraZoom } from './camera-settings.js?v=0.17.51';
-import { adjustShot, setupShowGestures } from './show-camera.js?v=0.17.51';
-import { versioned } from './versioned.js?v=0.17.51';
+import { LEVELS, VENUES, SHOWS } from './levels/index.js?v=0.17.52';
+import { CHAPTERS } from './levels/chapters.js?v=0.17.52';
+import { levelOrder, isOpen, currentChapter, chapterMap, routeTo, TOWN } from './level-layout.js?v=0.17.52';
+import { loadProgress, saveProgress, recordDone } from './level-progress.js?v=0.17.52';
+import { initialLevelState, reduceLevel } from './play-levels-state.js?v=0.17.52';
+import { createGates } from './level-gates.js?v=0.17.52';
+import { createShowRig } from './show-rig.js?v=0.17.52';
+import { loading } from './show-kit/loading.js?v=0.17.52';
+import { small, isPhone } from './show-kit/small.js?v=0.17.52';
+import { register } from './show-kit/packed.js?v=0.17.52';
+import { levelPrefetch } from './level-prefetch.js?v=0.17.52';
+import { levelCourse } from './level-course.js?v=0.17.52';
+import { showDistance, zoomShot, SHOW_MAX_SPAN } from './camera-director.js?v=0.17.52';
+import { cameraZoom } from './camera-settings.js?v=0.17.52';
+import { adjustShot, setupShowGestures } from './show-camera.js?v=0.17.52';
+import { versioned } from './versioned.js?v=0.17.52';
 
 // Every level open from the start (the person's choice, docs/PLAY_LEVELS.md): false = one after another.
 // Beta (the person, 2026-12-11: 「Beta 版本，每個gate 都可以直接去，不卡gate dependency」): all open.
