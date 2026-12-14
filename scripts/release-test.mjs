@@ -413,6 +413,21 @@ try {
       return {during,menuOpen,leftWithMenu,after,phase:L.state.phase};`);
     check('issue 579: the person has the camera again after a menu opened in a show', i579.phase === 'map' && i579.during === false && i579.after === true, i579);
   }
+  // Issue 583 「控制應該都在下方，跳過應該跟暫停是都在下面」: in a show 跳過 is at the bottom right, where the lesson's 暫停 is.
+  {
+    const a = levels[0];
+    const i583 = await page(`${H} const box=e=>{ if(!e) return null; const r=e.getBoundingClientRect(); return {top:Math.round(r.top),bottom:Math.round(r.bottom),left:Math.round(r.left),right:Math.round(r.right)}; };
+      if(L.state.phase!=='map') await T.call('back_to_map',{}); await until(()=>L.state.phase==='map'&&!T.state.doing&&!T.state.busy,60000);
+      await T.call('go_level',{number:${a.number}}); await until(()=>L.state.phase==='show'&&L.state.level==='${a.id}',180000); await sleep(1500);
+      const skipButton=[...document.querySelectorAll('#level-panel [data-level-action]')].find(b=>b.textContent==='跳過'); const skip=box(skipButton), panelBox=box(document.getElementById('level-panel'));
+      const caption=box(document.getElementById('show-caption'));
+      skipButton?.click(); await until(()=>L.state.phase==='lesson',60000); await sleep(1500);
+      const pause=box([...document.querySelectorAll('.stage-playback button')].find(b=>b.getClientRects().length&&/暫停|繼續/.test(b.textContent)));
+      return {skip,pause,panelBox,caption,height:innerHeight,width:innerWidth};`);
+    const s = i583.skip, q = i583.pause;
+    check('issue 583: in a show 跳過 is at the bottom right, in the place of the lesson\'s 暫停', Boolean(s && q) && s.bottom > i583.height - 90 && s.right > i583.width - 40 && Math.abs(s.bottom - q.bottom) <= 24 && Math.abs(s.right - q.right) <= 24, i583);
+    await shot('issue-583-lesson');
+  }
   walk: {
   if (issuesOnly) break walk;
   // 3. Every level: walk there, the whole show, the yoga after it, out.

@@ -250,3 +250,11 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea,select{f
 .practice-settings-content{overscroll-behavior:contain;touch-action:pan-y}
 /* Issue 348: the required line, marked when 回報問題 was pressed without it. */
 .report-note.needs-note{border-color:#c0392b;box-shadow:0 0 0 2px #c0392b33}
+/* Issue 583 「控制應該都在下方，跳過應該跟暫停是都在下面」: during a show and at a level's result the level's
+   name and its buttons are one bar at the bottom, the buttons at the right where the lesson's 暫停 is
+   (they were a small card at the top left in a show, a card at the top centre at the result). */
+.level-panel:is([data-phase="show"],[data-phase="result"]){top:auto;bottom:max(16px,env(safe-area-inset-bottom));left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));transform:none;max-width:none;flex-direction:row;flex-wrap:nowrap;align-items:center;justify-content:space-between;column-gap:10px;padding:8px 10px;border:1px solid #d2dfcd;border-radius:15px;background:#fffffff0;text-align:left}
+.level-panel:is([data-phase="show"],[data-phase="result"]) strong{font-size:14px;white-space:normal;min-width:0}
+.level-panel[data-phase="result"] span{display:block;flex:1;min-width:0;font-size:12px;white-space:normal}
+.level-panel:is([data-phase="show"],[data-phase="result"]) .level-buttons{flex:none;flex-basis:auto;flex-wrap:nowrap;justify-content:flex-end;margin-left:auto;gap:8px;overflow:visible}
+.level-panel:is([data-phase="show"],[data-phase="result"]) .level-buttons button{padding:11px 15px;border:0;border-radius:10px;background:var(--green);font-size:14px;white-space:nowrap}
