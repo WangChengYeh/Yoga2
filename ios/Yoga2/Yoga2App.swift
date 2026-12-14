@@ -9,6 +9,11 @@ struct Yoga2App: App {
         WindowGroup {
             PracticeView()
                 .ignoresSafeArea(.container, edges: .bottom)
+                // The keyboard must not shrink the page: with it up the whole practice room was squeezed
+                // into the top half (coach tiny, panel jumped up) and the field being typed in was cut
+                // off (issue 566 「螢幕跟menu 同時在動」, report 428 × 458 on a 428 × 926 phone).
+                // The web view scrolls the focused field above the keyboard by itself.
+                .ignoresSafeArea(.keyboard)
                 .preferredColorScheme(.light)
         }
     }
