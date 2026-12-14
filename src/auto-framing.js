@@ -48,9 +48,23 @@ export function safeStageInsets(viewport,overlays,padding=8){
  }
  return result;
 }
-export function observeStageInsets({document,viewport,Observer=globalThis.ResizeObserver}){
- const overlays=[...document.querySelectorAll('.studio-actions,.studio-top > .pill,.stage-playback,.stage-hint,.view-tools,.skeleton-controls,.coach-hello,.avatar-preview-banner')];let current={left:0,right:0,top:0,bottom:0},size={width:0,height:0};
- function refresh(){const v=viewport.getBoundingClientRect();if(v.width<=0||v.height<=0)return;size={width:v.width,height:v.height};current=safeStageInsets(v,overlays.filter(e=>e.getClientRects().length).map(e=>e.getBoundingClientRect()));}
+// An inset that grows is taken at once (nothing may cover her); one that shrinks is taken only after it
+// has stayed smaller for holdMs. The hint box changes height with every hint, several times a second
+// when the person is half in the picture, and the framing followed each one: she moved on the screen
+// together with the panel (issue 566 「螢幕跟menu 同時在動」).
+export const INSET_HOLD_MS=4000;
+export function steadyInsets(current,next,since,now,holdMs=INSET_HOLD_MS){
+ const out={...current};
+ for(const side of ['left','right','top','bottom']){
+  if(next[side]>=current[side]){out[side]=next[side];since[side]=null;}
+  else if(since[side]==null)since[side]=now;
+  else if(now-since[side]>=holdMs){out[side]=next[side];since[side]=null;}
+ }
+ return out;
+}
+export function observeStageInsets({document,viewport,Observer=globalThis.ResizeObserver,now=()=>performance.now(),later=(f,ms)=>setTimeout(f,ms)}){
+ const overlays=[...document.querySelectorAll('.studio-actions,.studio-top > .pill,.stage-playback,.stage-hint,.view-tools,.skeleton-controls,.coach-hello,.avatar-preview-banner')];let current={left:0,right:0,top:0,bottom:0},size={width:0,height:0},timer=null;const since={left:null,right:null,top:null,bottom:null};
+ function refresh(){const v=viewport.getBoundingClientRect();if(v.width<=0||v.height<=0)return;size={width:v.width,height:v.height};const next=safeStageInsets(v,overlays.filter(e=>e.getClientRects().length).map(e=>e.getBoundingClientRect()));current=steadyInsets(current,next,since,now());if(!timer&&Object.values(since).some(v=>v!=null))timer=later(()=>{timer=null;refresh();},INSET_HOLD_MS+50);}
  const observer=Observer?new Observer(refresh):null;observer?.observe(viewport);overlays.forEach(e=>observer?.observe(e));document.addEventListener?.('scroll',refresh,{capture:true,passive:true});refresh();
  return {refresh,get value(){return {...current};},get size(){return {...size};},dispose(){observer?.disconnect();document.removeEventListener?.('scroll',refresh,true);}};
 }
