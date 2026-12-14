@@ -103,7 +103,7 @@ final class SpeechBridge: NSObject, WKScriptMessageHandler {
         }
         tapped = true; listening = true
         idleStop?.invalidate(); idleStop = nil
-        if !engine.isRunning { engine.prepare(); try engine.start() }
+        try startEngine()
         note("listening, vp \(voiceProcessing), coach talking \(speakingID != nil)")
         emit("start"); emit("audiostart")
         let id = sessionID
@@ -207,6 +207,48 @@ final class SpeechBridge: NSObject, WKScriptMessageHandler {
         if wasPlaying { engine.prepare(); try? engine.start(); if speakingID != nil { player.play() } }
     }
 
+    /// Starts the engine. After the system took the sound away (a call, Siri, an alarm, another app, the app in
+    /// the background) the engine does not start again by itself, and every sentence then failed
+    /// (`synthesis-failed`) and the microphone too (`audio-capture`) until the app was opened anew (the person's
+    /// iPhone, 2026-12-14, reports 532-535). The audio session is taken back and the engine started once more.
+    private func startEngine() throws {
+        _ = audioObservers
+        if engine.isRunning { return }
+        engine.prepare()
+        do { try engine.start() } catch {
+            note("engine start failed (\(error)): the audio session taken back, once more")
+            SpeechBridge.takeAudioSession()
+            engine.stop(); engine.reset(); engine.prepare()
+            try engine.start()
+            note("engine started on the second try")
+        }
+    }
+
+    /// Recording and the coach's voice together, through the speaker (the same as PracticeView's at launch).
+    static func takeAudioSession() {
+        let session = AVAudioSession.sharedInstance()
+        try? session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .allowBluetoothA2DP, .mixWithOthers])
+        try? session.setActive(true)
+    }
+
+    /// When an interruption ends, or the system's audio service was started anew: the session is taken back at
+    /// once, and the engine too when the coach is talking or the app is listening.
+    private lazy var audioObservers: Void = {
+        let center = NotificationCenter.default
+        let back: (Notification) -> Void = { [weak self] notification in
+            if notification.name == AVAudioSession.interruptionNotification,
+               (notification.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt) != AVAudioSession.InterruptionType.ended.rawValue { return }
+            DispatchQueue.main.async {
+                guard let self else { return }
+                self.note("audio came back (\(notification.name.rawValue))")
+                SpeechBridge.takeAudioSession()
+                if (self.listening || self.speakingID != nil), !self.engine.isRunning { self.engine.prepare(); try? self.engine.start() }
+            }
+        }
+        center.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: nil, using: back)
+        center.addObserver(forName: AVAudioSession.mediaServicesWereResetNotification, object: nil, queue: nil, using: back)
+    }()
+
     private func connectPlayer(_ format: AVAudioFormat) {
         guard playerFormat != format else { return }
         engine.disconnectNodeOutput(player)
@@ -278,7 +320,7 @@ final class SpeechBridge: NSObject, WKScriptMessageHandler {
                 guard let self, generation == self.speakGeneration, self.speakingID == id else { return }
                 guard let copy, copy.frameLength > 0 else { self.synthesisDone = true; return self.finishSpeaking(id) }
                 self.connectPlayer(copy.format)
-                if !self.engine.isRunning { self.engine.prepare(); do { try self.engine.start(); self.note("engine started for speech") } catch { self.note("engine start failed: \(error)"); return self.speechFailed(id) } }
+                if !self.engine.isRunning { do { try self.startEngine(); self.note("engine started for speech") } catch { self.note("engine start failed: \(error)"); return self.speechFailed(id) } }
                 self.buffersPlaying += 1; self.buffersScheduled += 1
                 self.player.scheduleBuffer(copy) { [weak self] in
                     DispatchQueue.main.async {
