@@ -768,6 +768,8 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
       const showOk = await wait('show', showMs); step('show starts', showOk, state.phase);
       // How long the screen is dark or fading at the door (measured, not judged).
       step('entering takes', Number.isFinite(enterTimes?.shown), enterSummary(enterTimes) || 'not measured');
+      // The show starts once its music is decoded (at most 4 s after it is built): wait for it.
+      for (const end = performance.now() + 8000; showOk && !playing && performance.now() < end;) await new Promise(r => setTimeout(r, 100));
       step('the show drives the coach (rig)', showOk && Boolean(playing), show?.build ? 'ported show' : 'dance show');
       // Issue 332 (「表演也要可以改變相機角度」): a finger drag turns the show's camera, held at one second of it.
       if (showOk && playing && renderer?.domElement) {
