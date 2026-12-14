@@ -156,6 +156,9 @@ try {
       return {status:($('local-ai-status')?.textContent||'').slice(0,80),s:Math.round((performance.now()-t0)/1000)};`, 330000);
     check('the AI loads on the phone', ai.status.startsWith('AI 對話已開啟'), `${ai.s} s: ${ai.status}`);
     if (ai.status.startsWith('AI 對話已開啟')) {
+      // What sound and camera were before the sentences: the camera wish is saved, so a phone whose
+      // last session turned it off starts with it off (not the AI's doing).
+      const was = await page(`const $=id=>document.getElementById(id); return {soundOff:$('sound-toggle')?.getAttribute('aria-pressed')==='false',cameraOff:$('camera-toggle')?.getAttribute('aria-pressed')!=='true'};`);
       for (const [text, expect, setup] of [['太快了我跟不上', '慢一點'], ['我累了想休息一下', '暫停', 'play'], ['好了我們繼續吧', '繼續'], ['我想從旁邊看教練', '看側面'], ['今天天氣真好', null]]) {
         const r = await page(`const $=id=>document.getElementById(id),sleep=ms=>new Promise(r=>setTimeout(r,ms));
           ${setup === 'play' ? "if($('play-label').textContent!=='暫停課程')$('play').click(); for(let i=0;i<40&&$('play-label').textContent!=='暫停課程';i++)await sleep(250); await sleep(500);" : ''}
@@ -174,7 +177,7 @@ try {
         const soundOff=$('sound-toggle')?.getAttribute('aria-pressed')==='false', cameraOff=$('camera-toggle')?.getAttribute('aria-pressed')!=='true';
         if(soundOff)$('sound-toggle').click(); if(cameraOff){$('camera-toggle').click(); for(let i=0;i<40&&!$('camera-video')?.srcObject;i++)await sleep(250);}
         return {soundOff,cameraOff,cameraBack:Boolean($('camera-video')?.srcObject)};`);
-      check('the AI sentences leave sound and camera as they were', !left.soundOff && !left.cameraOff, left);
+      check('the AI sentences leave sound and camera as they were', (!left.soundOff || was.soundOff) && (!left.cameraOff || was.cameraOff), { was, ...left });
     }
   }
   const practice = await page(`${H} return {top:top(),play:document.documentElement.dataset.playMode||'off',phase:L.state.phase,levels:L.state.levels.map(l=>l.number+' '+l.name)};`);
