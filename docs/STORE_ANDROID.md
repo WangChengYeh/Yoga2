@@ -28,7 +28,7 @@
 | 切到背景再回來 3 次、旋轉 4 次、返回鍵 | `adb`，查 crash 紀錄 | 沒有當掉 |
 | 亂點 2500 次（monkey） | `adb shell monkey`，真手機 OnePlus（SM8750，Android 15） | 沒有當掉、沒有「沒回應」。模擬器上曾出現一次「沒回應」，是模擬器沒有真的 GPU |
 | 真手機自我測試 | `android/test.sh`，正式簽名的 v0.17.45 | 14 項通過，1 項跳過（這支手機沒有 Gemini Nano）；AI 在 GPU 上，一句 1.6–2.8 秒 |
-| 使用者自己按「下載」取得 AI 模型 | 真手機上按 | **這一版還沒驗證**（測試用的是從電腦放進去的模型檔） |
+| 使用者自己按「下載」取得 AI 模型 | 真手機上按「下載」，等檔案下完，再跑 `android/test.sh` | 通過：2.6 GB 約 1.5 分鐘（Wi-Fi），下載完 AI 在 GPU 上載入，14 項通過 |
 
 ## 三、只有人能做的
 
@@ -37,7 +37,7 @@
 3. `android/package.sh --keystore ~/Documents/Claude/keys/yoga2-upload.jks` → 上傳 `.aab`。
 4. Console 上的表單：資料安全（見四）、內容分級問卷、目標年齡、廣告（無）。
 5. 新的個人帳號：Google 要求先做封閉測試（12 位測試者、連續 14 天）才能申請正式發布。
-6. 手機截圖至少 2 張（真手機上截，教練外觀定案後）。
+6. 手機截圖：已有 2 張（`store/android/screenshots/`），教練外觀再改時重截。
 
 ## 四、商店頁面的文字（草稿）
 
@@ -80,5 +80,7 @@
 |---|---|
 | `store/android/icon-512.png` | 商店圖示 512×512（由 `icon.svg` 轉出，和 App 圖示同一片葉子） |
 | `store/android/feature-1024x500.png` | 主視覺圖 1024×500（由 `feature.svg` 轉出） |
+| `store/android/screenshots/01-coach.png` | 手機截圖：教練在地圖上（OnePlus 真手機，1080×2376） |
+| `store/android/screenshots/02-map.png` | 手機截圖：地圖（OnePlus 真手機，1080×2376）。瑜伽館那一張等 v0.17.46 裝上手機後再截（v0.17.45 的分數格會蓋住按鈕） |
 
 轉圖：`"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --hide-scrollbars --force-device-scale-factor=1 --window-size=512,512 --screenshot=icon-512.png file://$PWD/icon.svg`
