@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { setupCameraGestures, GESTURE_ZOOM } from '../src/camera-gestures.js';
+import { setupCameraGestures, GESTURE_ZOOM } from '../src/devices/touch/lesson-gestures.js';
 function element(){const l={};return {l,addEventListener:(t,f)=>l[t]=f,removeEventListener:t=>delete l[t]};}
 test('two fingers apart come closer, together go farther, within limits (issue 241)',()=>{
  const el=element(),g=setupCameraGestures(el,{now:()=>0});

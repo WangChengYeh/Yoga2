@@ -3,7 +3,7 @@ const coachModelUrl = versioned(document.documentElement.dataset.modelUrl || './
 import { loadSavedCoach, setupCoachPanel } from './coach-glb.js?v=0.17.64';
 import { createAvatarEnvelope, createAutoFraming, observeStageInsets, createStageCamera } from './devices/stage-camera/index.js?v=0.17.64';
 import { cameraZoom } from './camera-settings.js?v=0.17.64';
-import { setupCameraGestures } from './camera-gestures.js?v=0.17.64';
+import { setupCameraGestures, onDocument, onStageTap } from './devices/touch/index.js?v=0.17.64';
 import { setupKeyboardRoom } from './keyboard-room.js?v=0.17.64';
 import { createPause } from './pause.js?v=0.17.64';
 import { textureLimit } from './texture-budget.js?v=0.17.64';
@@ -156,8 +156,8 @@ function renderStageCourse(){
 }
 function showStageCourse(open){ $('stage-course-panel').hidden = !open; $('stage-course').setAttribute('aria-expanded', String(open)); }
 $('stage-course').addEventListener('click', () => showStageCourse($('stage-course-panel').hidden));
-document.addEventListener('pointerdown', (event) => { if (!$('stage-course-panel').hidden && !event.target.closest?.('.stage-course')) showStageCourse(false); });
-document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && !$('stage-course-panel').hidden) showStageCourse(false); });
+onDocument(document, 'pointerdown', (event) => { if (!$('stage-course-panel').hidden && !event.target.closest?.('.stage-course')) showStageCourse(false); });
+onDocument(document, 'keydown', (event) => { if (event.key === 'Escape' && !$('stage-course-panel').hidden) showStageCourse(false); });
 renderCourse();
 // The last course actions, with who did them (the full test prints them when a lesson does not end).
 const courseActions=[];window.__yoga2CourseActions=()=>courseActions.slice();
@@ -304,10 +304,7 @@ async function init() {
     } });
   window.__yoga2Levels = levels;
   playMode.setLevelTool(step => levels.command(step));
-  renderer.domElement.addEventListener('click', event => {
-    const r = renderer.domElement.getBoundingClientRect();
-    levels?.tap(((event.clientX - r.left) / r.width) * 2 - 1, -((event.clientY - r.top) / r.height) * 2 + 1);
-  });
+  onStageTap(renderer.domElement, (x, y) => levels?.tap(x, y));
   $('viewport').appendChild(renderer.domElement);
   renderer.domElement.addEventListener('webglcontextlost', (event) => {
     event.preventDefault();runtimeLog.record('webgl-context-lost',voicePanel?.contextState);failureLog.record('webgl','CONTEXT_LOST',{stage:scenePhase,context:{ai:voicePanel?.contextState||null,playing:state.playing}});memoryLog.mark('error',{module:'webgl',code:'context-lost'});

@@ -1,4 +1,5 @@
 import { mediaActions, mediaWishStore } from './media-wish.js?v=0.17.64';
+import { onDocument } from './devices/touch/index.js?v=0.17.64';
 // Camera and microphone follow the person's wish (issue 219, media-wish.js): one wish for both,
 // saved; checked now, on every return to the front, and every few seconds. The person's camera or
 // microphone button sets the wish for both. Refused permission turns the wish off.
@@ -59,7 +60,7 @@ export function setupDefaultMedia({soundWanted=()=>true,document,camera,voice,on
  const toggled=(id,isOn)=>document.getElementById(id)?.addEventListener('click',()=>{if(disposed)return;const on=!isOn();wishStore.set(on);if(on){tappedAt=Date.now();cameraTried=micTried=tappedAt;}queueMicrotask(check);},{capture:true}); // their own handler starts it, inside this tap
  toggled('camera-toggle',()=>{const c=camera.mediaStatus;return Boolean(c.open)||['requesting','loading','active'].includes(c.phase);});
  toggled('voice-toggle',()=>Boolean(voice.mediaStatus.wanted??voice.mediaStatus.active));
- document.addEventListener('click',event=>{prime(event);retryInTap(event);},{capture:true});
+ onDocument(document,'click',event=>{prime(event);retryInTap(event);},{capture:true});
  // Any tap: what the wish wants but is closed is started inside the tap, where iPhone allows it (a
  // start outside a tap was refused, or the system closed it). A refusal here is the person's own.
  let lastTapTry=0;

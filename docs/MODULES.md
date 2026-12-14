@@ -93,7 +93,9 @@
 | `firstTap`：人點過螢幕了沒 | 給聲音輸出解鎖用。 |
 | `pause()` / `resume()` | 暫停時手勢不交給任何人。 |
 
-現在在哪裡：`camera-gestures.js`（上課時的捏和雙擊）、`show-camera.js` 的 `setupShowGestures`（表演時的拖和捏）、OrbitControls 自己收的拖動（地圖、上課）、`play-levels.js` 和 `default-media.js` 裡的 `document.addEventListener('click' / 'pointerdown')`。三套各收各的，是 issue 579（滑不動）這類問題的來源。
+**狀態：第一部分完成（步驟 4）。** 現在是 `src/devices/touch/`：`index.js`（`onDocument()`：整個頁面的點擊、按下、按鍵；`onStageTap()`：點 3D 畫面，換成 −1…1 的座標；`touched()`）、`lesson-gestures.js`（原 `camera-gestures.js`）、`show-gestures.js`（原 `show-camera.js` 的手勢那一半；另一半「把調整量疊到分鏡上」搬到 `devices/stage-camera/adjust.js`）。指標、滾輪、觸控事件和整頁的點擊／按鍵在 `src/` 裡只出現在這個資料夾。
+
+還沒做的：`onGesture(owner, …)`——上課的手勢、表演的手勢、OrbitControls 自己收的拖動還是三套，只是都放在同一個資料夾；「現在的主人只有一個」要等步驟 7 拆關卡時由流程層指定。個別按鈕的 `click` 屬於顯示的位置（步驟 5）。
 
 ### 場景鏡頭 `devices/stage-camera`
 
@@ -189,8 +191,8 @@
 | `speechSynthesis` | 聲音輸出 | （已收齊，步驟 1；`voice-session.js` 用的是聲音輸出交給它的物件） |
 | `SpeechRecognition` | 麥克風 | （已收齊，步驟 2） |
 | `getUserMedia` | 手機相機 | `pose-panel.js`、`camera-session.js` |
-| 指標和滾輪事件 | 觸控 | `app.js`、`camera-gestures.js`、`show-camera.js`、`fullscreen.js` |
-| 全域的點擊和按鍵 | 觸控 | `app.js`、`play-levels.js`、`default-media.js`、`fullscreen.js` |
+| 指標和滾輪事件 | 觸控 | （已收齊，步驟 4） |
+| 全域的點擊和按鍵 | 觸控 | （已收齊，步驟 4：都走 `onDocument()`） |
 | `camera.position`、`camera.fov` | 場景鏡頭 | （寫入已收齊，步驟 3） |
 | OrbitControls（`controls.…`） | 場景鏡頭 | 寫入已收齊（步驟 3）；`practice-scene.js` 建立它，步驟 5 併入顯示 |
 | `renderer` | 顯示 | `app.js`、`play-levels.js`、`practice-scene.js`、`webgl-memory.js` |
@@ -215,7 +217,7 @@
 | 1 | **聲音輸出**：`sound-unlock.js`、`cheer-music.js`、`sound-wish.js` 搬進 `devices/sound-out`，靜音和語音的入口收成一個 | **完成**（「說」的排隊留到步驟 2 一起搬） |
 | 2 | **麥克風**：`voice-session.js` 拆成「對話」（留在原檔）、「說」（`devices/sound-out/speaker.js`）、「聽」和回音（`devices/mic/`） | **完成** |
 | 3 | **場景鏡頭**：導演和取景搬進 `devices/stage-camera`，所有改鏡頭的地方走 `createStageCamera()` 的介面 | **完成**（來源切換 `follow` 留到步驟 4、7） |
-| 4 | **觸控**：三套手勢收成 `devices/touch`，人的調整量交給場景鏡頭 | 指標事件只出現在 `devices/touch/` |
+| 4 | **觸控**：兩套手勢搬進 `devices/touch`，整頁的點擊／按鍵和點畫面走 `onDocument()` / `onStageTap()` | **完成**（單一主人 `onGesture` 留到步驟 7） |
 | 5 | **顯示**：畫布、版面、位置（`slots`）；各模組改成把內容交給位置 | `renderer`、`visualViewport`、`getElementById` 只出現在 `devices/display/` |
 | 6 | **手機相機**：`camera-session.js` 和 `pose-panel.js` 的相機部分 → `devices/body-camera` | `getUserMedia` 只出現在 `devices/body-camera/` |
 | 6a | **顯示卡**：圖片上限（已有 `texture-budget.js`）、用量、做完了沒、被收走和回來 → `devices/gpu`；加上 `reserve`，進場地和載入 AI 之前先問 | `webglcontextlost` 和用量的計算只出現在 `devices/gpu/` |

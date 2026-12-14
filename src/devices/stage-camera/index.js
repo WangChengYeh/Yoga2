@@ -3,8 +3,10 @@
 // else in src/ writes the camera's place, its lens, the point it looks at, or the limits of the person's turning.
 //   director.js   where the camera stands when the person is not moving it (the map, close shots)
 //   framing.js    the lesson's automatic framing of her whole body
+//   adjust.js     the person's turn, tilt and zoom laid over a show's shot
 // Reading (position, target, distances, projecting a point) is free: `camera` and `controls` are given for that.
 export * from './director.js?v=0.17.64';
+export { SHOW_ADJUST, adjustShot } from './adjust.js?v=0.17.64';
 export { createAutoFraming, createAvatarEnvelope, safeStageInsets, steadyInsets, observeStageInsets, INSET_HOLD_MS } from './framing.js?v=0.17.64';
 
 const LIMITS = ['minDistance', 'maxDistance', 'minPolarAngle', 'maxPolarAngle', 'minAzimuthAngle', 'maxAzimuthAngle', 'enableZoom', 'enablePan', 'enableRotate'];

@@ -15,9 +15,9 @@ import { small, isPhone } from './show-kit/small.js?v=0.17.64';
 import { register } from './show-kit/packed.js?v=0.17.64';
 import { levelPrefetch } from './level-prefetch.js?v=0.17.64';
 import { levelCourse } from './level-course.js?v=0.17.64';
-import { showDistance, zoomShot, SHOW_MAX_SPAN, createStageCamera } from './devices/stage-camera/index.js?v=0.17.64';
+import { showDistance, zoomShot, SHOW_MAX_SPAN, createStageCamera, adjustShot } from './devices/stage-camera/index.js?v=0.17.64';
 import { cameraZoom } from './camera-settings.js?v=0.17.64';
-import { adjustShot, setupShowGestures } from './show-camera.js?v=0.17.64';
+import { setupShowGestures, onDocument } from './devices/touch/index.js?v=0.17.64';
 import { versioned } from './versioned.js?v=0.17.64';
 
 // Every level open from the start (the person's choice, docs/PLAY_LEVELS.md): false = one after another.
@@ -134,7 +134,7 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
   const topButton = document.getElementById('play-mode');
   // Every step of a level counts, the lesson too (there play mode is off: she teaches on the mat).
   const inLevel = () => state.phase !== 'map';
-  document.addEventListener('click', e => {
+  onDocument(document, 'click', e => {
     if (!inLevel() || !e.target?.closest?.('#play-mode')) return;
     e.stopPropagation(); e.preventDefault(); dispatch({ type: 'map' });
   }, true);
