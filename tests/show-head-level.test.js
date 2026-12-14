@@ -19,8 +19,8 @@ test('issue 562: in the shows\' rest pose her face is level, as loaded', async (
   assert.ok(Math.abs(up()) < 2, `head ${up().toFixed(1)}° up at the shows' rest`);
 });
 
-test('issue 562: through 看房 her head is never lifted (under 8° up; a small nod down is hers)', async () => {
+test('issue 562: through 看房 her head is never lifted (under 8° up; her bow down is hers)', async () => {
   const { rig, up } = await coach();
   const show = (await import('../src/shows/house.js')).default, built = await show.build({ rig });
-  for (let s = 0; s < show.seconds; s += .5) { built.frame(s, 428 / 926); assert.ok(up() < 8 && up() > -15, `${s} s: head ${up().toFixed(1)}° up`); }
+  for (let s = 0; s < show.seconds; s += .5) { built.frame(s, 428 / 926); assert.ok(up() < 8 && up() > -30, `${s} s: head ${up().toFixed(1)}° up`) /* her bow is 26° down */; }
 });
