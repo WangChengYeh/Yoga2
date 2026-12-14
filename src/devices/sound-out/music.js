@@ -3,6 +3,7 @@
 // end or error, and Audio.play() rejects with NotAllowedError). On the first tap, key or click anywhere:
 // one empty utterance (after it, the coach's voice speaks at any time) and one silent play of the one
 // music player the shows reuse (an element once played in a tap may play later with a new src).
+import { onDocument } from '../touch/index.js?v=0.17.64';
 const SILENT_WAV = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=';
 // Only the events that give the page a user activation on iPhone: touchend, click, keydown. pointerdown
 // comes at the start of a touch, before the activation: unlocking there did nothing and used up the try.
@@ -64,17 +65,17 @@ export function setupSoundUnlock({ window: w = globalThis.window, onRuntime = ()
     }
     done();
   }
-  let listening = false, told = false;
+  let listening = false, told = false, gestureOff = [];
   function done() {
     if (!speech || (!music && player) || blocked) return;
-    if (listening) { for (const e of EVENTS) doc?.removeEventListener(e, onGesture, true); listening = false; }
+    if (listening) { for (const off of gestureOff) off(); gestureOff = []; listening = false; }
     if (!told) { told = true; onRuntime('sound', { phase: 'unlocked' }); }
   }
   // Each tap, key or click until the sound is free: unlock, and start a soundtrack that was refused.
   function onGesture() { tapped = true; if (blocked) { resume(); unlock({ silent: false }); } else unlock(); }
-  function listen() { if (listening || !doc) return; listening = true; for (const e of EVENTS) doc.addEventListener(e, onGesture, true); }
+  function listen() { if (listening || !doc) return; listening = true; gestureOff = EVENTS.map(e => onDocument(doc, e, onGesture, true)); }
   listen();
-  for (const e of EVENTS) w?.addEventListener?.(e, revive, true); // every later tap starts a paused sound again
+  if (w?.addEventListener) for (const e of EVENTS) onDocument(w, e, revive, true); // every later tap starts a paused sound again
   function resume() {
     if (waiting.size) { revive(); if (!blocked) return true; }
     const b = blocked; if (!b) return false;
