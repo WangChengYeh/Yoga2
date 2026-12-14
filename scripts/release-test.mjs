@@ -63,7 +63,7 @@ const server = attach ? null : createServer(async (q, r) => {
 });
 server?.listen(port, '127.0.0.1');
 
-const checks = [], fail = [], requests = [], badResponses = [], exceptions = [];
+const fullRequests = [], checks = [], fail = [], requests = [], badResponses = [], exceptions = [];
 // Each check carries when it was decided (the event chart of a run: scripts/test-timeline.py, issue 338).
 const startedAt = new Date().toISOString();
 const check = (name, ok, detail) => { checks.push({ name, ok: Boolean(ok), at: new Date().toISOString(), ...(detail !== undefined ? { detail } : {}) }); if (!ok) fail.push(name); console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${detail !== undefined ? ` — ${typeof detail === 'string' ? detail : JSON.stringify(detail)}` : ''}`); };
@@ -81,7 +81,7 @@ try {
   ws.addEventListener('message', e => {
     const m = JSON.parse(e.data); if (m.id) waiting.get(m.id)?.(m);
     if (m.method === 'Runtime.exceptionThrown') exceptions.push(m.params.exceptionDetails?.exception?.description?.split('\n')[0] || m.params.exceptionDetails?.text);
-    if (m.method === 'Network.requestWillBeSent') requests.push(new URL(m.params.request.url).pathname.replace(/^\//, ''));
+    if (m.method === 'Network.requestWillBeSent') requests.push(new URL(m.params.request.url).pathname.replace(/^\//, '')); if (m.method === 'Network.requestWillBeSent') fullRequests.push(m.params.request.url);
     if (m.method === 'Network.responseReceived' && m.params.response.status >= 400) badResponses.push(`${m.params.response.status} ${m.params.response.url}`);
     if (m.method === 'Network.loadingFailed' && !m.params.canceled) badResponses.push(`failed ${m.params.errorText} ${m.params.requestId}`);
   });
@@ -432,6 +432,10 @@ try {
   // The apps have their files on the phone and read them one by one (level-prefetch.js): packs are the website's.
   if (!attach) {
     check(`places come in packs (${desktop ? '.bin' : '.s.bin'})`, packs.length > 0 && packs.every(p => wantSuffix.test(p) && (desktop ? !/\.s\.bin$/.test(p) : true)), [...new Set(packs)]);
+    // The person, 2026-12-14: after 點版號更新 some files were new and some old. Every file the page fetches from its
+    // own site carries the release version (?v=), so the browser cannot mix an old one in (src/versioned.js).
+    { const own = new URL(await page(`return location.href`)).origin, loose = [...new Set(fullRequests.filter(u => { try { const x = new URL(u); return x.origin === own && !/[?&](v|version|check|refresh)=/.test(x.search) && !/\/$|favicon|report-url/.test(x.pathname); } catch { return false; } }).map(u => new URL(u).pathname))];
+      check('every file from the site carries the release version (no old file mixed in after an update)', loose.length === 0, loose.slice(0, 12)); }
     check('each pack downloaded once', packs.length === new Set(packs).size, packs.length - new Set(packs).size ? packs : undefined);
     check('no loose pool files', pool.length === 0, pool.slice(0, 5));
   }

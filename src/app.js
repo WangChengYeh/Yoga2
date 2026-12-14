@@ -1,5 +1,5 @@
 import { createPracticeScene, loadCoachModel, prepareCoachMeshes, refreshCoachTextures } from './practice-scene.js?v=0.17.49';
-const coachModelUrl = document.documentElement.dataset.modelUrl || './models/luna-v2.glb';
+const coachModelUrl = versioned(document.documentElement.dataset.modelUrl || './models/luna-v2.glb');
 import { loadSavedCoach, setupCoachPanel } from './coach-glb.js?v=0.17.49';
 import { createAvatarEnvelope, createAutoFraming, observeStageInsets } from './auto-framing.js?v=0.17.49';
 import { cameraZoom } from './camera-settings.js?v=0.17.49';
@@ -35,6 +35,7 @@ import { setupLevels } from './play-levels.js?v=0.17.49';
 import { setupSoundUnlock } from './sound-unlock.js?v=0.17.49';
 import { setupSoundWish } from './sound-wish.js?v=0.17.49';
 import { captureRest } from './show-rig.js?v=0.17.49';
+import { versioned } from './versioned.js?v=0.17.49';
 
 const runtimeLog=setupRuntimeLog({win:window,doc:document});
 // Full failures (message, stack, stage, context), kept across reloads: the debug bundle's `failures`.
