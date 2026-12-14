@@ -28,9 +28,21 @@ const FADE_MS = 250;
 // phone plays no sound before one. Web Audio already running, or any tap before, and it starts at once.
 export const showNeedsTap = ({ audio, tapped, context, ran = false }) => Boolean(audio && !tapped && !ran && context !== 'running');
 
-export function setupLevels({ document, scene, renderer = null, sound = null, voice = { pause: () => false, resume() {} }, quality = () => 'normal', camera, controls, getCoach = () => null, playMode, course, getScores = () => null, storage = globalThis.localStorage, onRuntime = () => {}, onPhase = () => {}, say = () => {} }) {
+// Issue 420: when the show's time is up, wait while the coach is still talking (at most `wait` ms past the end),
+// then `breath` ms of quiet, before the screen changes. quietSince: when she was first found quiet (undefined:
+// she has not been heard talking since the end, so there is nothing to wait for).
+export const SHOW_END = { wait: 6000, breath: 800 };
+export function showEndHold({ now, until, speaking, quietSince }, { wait, breath } = SHOW_END) {
+  if (now < until) return { done: false, quietSince: null };
+  if (speaking && now < until + wait) return { done: false, quietSince: 0 };          // 0: talking, seen after the end
+  if (quietSince == null) return { done: true, quietSince: null };                    // she was not talking at the end
+  const since = quietSince || now;
+  return { done: now - since >= breath || now >= until + wait + breath, quietSince: since };
+}
+export function setupLevels({ document, scene, renderer = null, sound = null, voice = { pause: () => false, resume() {} }, quality = () => 'normal', camera, controls, getCoach = () => null, playMode, course, getScores = () => null, storage = globalThis.localStorage, onRuntime = () => {}, onPhase = () => {}, say = () => {}, speaking = () => false }) {
   const order = levelOrder(LEVELS, CHAPTERS);
   let progress = loadProgress(storage), state = initialLevelState(), chapter = currentChapter(order, progress.done);
+  let showQuiet = null;
   let venue = null, venueSky = null, show = null, showUntil = 0, samples = [], token = 0, driving = false, soundBlocked = false;
   // A ported show playing (show-rig.js): it owns the coach and the camera each frame.
   let playing = null;
@@ -628,7 +640,14 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
     doors();
     // The venue alive around the lesson too (crowd, boards), on its own clock.
     if (venue && !playing) { venue.update?.({ idle: performance.now() / 1000 }); if (venue.environment?.texture) scene.environmentIntensity = venue.environment.intensity; }
-    if (state.phase === 'show' && showUntil && performance.now() >= showUntil) dispatch({ type: 'show-done' });
+    // The show is over, but she may still be saying its last line (a phone speaks slower than the show's clock):
+    // the screen waits for the sentence to end, then one breath more, before it changes to the lesson (issue 420,
+    // the person: 「一句話沒講完整，就切畫面，很趕，要停一下」). Never longer than SHOW_END.wait after the end.
+    if (state.phase === 'show' && showUntil && performance.now() >= showUntil) {
+      const now = performance.now(), hold = showEndHold({ now, until: showUntil, speaking: Boolean(speaking()), quietSince: showQuiet });
+      showQuiet = hold.quietSince;
+      if (hold.done) { showQuiet = null; dispatch({ type: 'show-done' }); }
+    } else showQuiet = null;
     if (state.phase === 'lesson') {
       if (course.playing()) samples.push(getScores());
       if (course.complete()) dispatch({ type: 'lesson-done' });
