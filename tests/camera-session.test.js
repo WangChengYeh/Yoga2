@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CameraSession, cameraMessage } from '../src/camera-session.js';
+import { CameraSession, cameraMessage } from '../src/devices/body-camera/session.js';
 
 const deferred = () => { let resolve, reject; const promise = new Promise((a,b) => { resolve=a; reject=b; }); return { promise, resolve, reject }; };
 function harness(overrides = {}) {

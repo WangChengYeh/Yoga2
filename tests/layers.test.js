@@ -46,6 +46,10 @@ test('layers: what the person sees goes through devices/display (step 5)', () =>
   assert.deepEqual(outside(/\brequestFullscreen\(|\bexitFullscreen\(|\bvisualViewport\.addEventListener\(/, 'devices/display/'), [], 'full screen and the keyboard\'s room');
 });
 
+test('layers: the person\'s camera is opened only in devices/body-camera (step 6)', () => {
+  assert.deepEqual(outside(/\bgetUserMedia\b|\benumerateDevices\b|\bnavigator\??\.mediaDevices\b|\bapplyConstraints\b/, 'devices/body-camera/'), [], 'asking the browser for a camera');
+});
+
 test('layers: a device group imports nothing from the layers above it', () => {
   const upper = /from '\.\.\/\.\.\/(app|play-levels|play-mode|voice-panel|voice-session|course|rig|local-ai|pose-panel|report-panel)\.js/;
   assert.deepEqual(files.filter(f => f.startsWith('devices/') && upper.test(code(f))), []);

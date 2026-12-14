@@ -4,14 +4,14 @@ import { PoseEvaluationEngine } from './pose-evaluation.js?v=0.17.64';
 import { createPoseDebugOverlay } from './pose-debug.js?v=0.17.64';
 import { CAMERA_FPS, cameraPreferences } from './camera-settings.js?v=0.17.64';
 import { humanObservation, humanContext } from './coach-context.js?v=0.17.64';
-import { CameraSession } from './camera-session.js?v=0.17.64';
+import { CameraSession, createBodyCamera } from './devices/body-camera/index.js?v=0.17.64';
 import { createPoseEngine } from './pose-engine.js?v=0.17.64';
 import { feedbackKey, isFreshResult } from './pose-rules.js?v=0.17.64';
 import { poseScores, ScoreDisplay } from './pose-score.js?v=0.17.64';
 import { createMouthActivity } from './mouth-activity.js?v=0.17.64';
 import { el, one } from './devices/display/dom.js?v=0.17.64';
 
-export function setupPosePanel({ scheduler=null,onHintChange=()=>{},createSession=options=>new CameraSession(options),onEvaluationTiming=()=>{},now=()=>performance.now(),setTimer=(fn,ms)=>setTimeout(fn,ms),clearTimer=id=>clearTimeout(id),getCaps=()=>({camera:60,analysis:15,maxSide:512}),onTiming=()=>{},onSourceFrame=()=>{},getFrame, isPlaying, isPowerSaving, onMediaState=()=>{},onRuntime=()=>{},onObservation=()=>{},onFailure=()=>{} }) {
+export function setupPosePanel({ bodyCamera=createBodyCamera() /* 手機相機 (devices/body-camera) */, scheduler=null,onHintChange=()=>{},createSession=options=>new CameraSession(options),onEvaluationTiming=()=>{},now=()=>performance.now(),setTimer=(fn,ms)=>setTimeout(fn,ms),clearTimer=id=>clearTimeout(id),getCaps=()=>({camera:60,analysis:15,maxSide:512}),onTiming=()=>{},onSourceFrame=()=>{},getFrame, isPlaying, isPowerSaving, onMediaState=()=>{},onRuntime=()=>{},onObservation=()=>{},onFailure=()=>{} }) {
   const $ = (id) => el(document, id);
   const preference=cameraPreferences();$('camera-fps').value=String(preference.value.cameraFPS);$('analysis-fps').value=String(preference.value.analysisFPS);if($('camera-zoom'))$('camera-zoom').value=String(preference.value.zoom);
   const video = $('camera-video'), overlay = $('camera-overlay'), preview = $('camera-preview');
@@ -48,7 +48,7 @@ export function setupPosePanel({ scheduler=null,onHintChange=()=>{},createSessio
   const updatePolicy=()=>{void session.setFPS(effective().camera);fpsStatus();};
   function fpsStatus(){const f=session.fpsDiagnostics;const text=`相機選擇 ${preference.value.cameraFPS} FPS，生效上限 ${f.requested} FPS，協商 ${f.negotiated??'未知'} FPS；辨識上限 ${effective().analysis} FPS。${f.status==='failed'?'設定失敗，維持原串流。':f.status==='unsupported'?'此瀏覽器不支援即時調整，重新開相機才套用。':''}`;$('camera-fps-status').textContent=text;}
   const session = createSession({scheduler,onTiming,onSourceFrame,requestedFPS:effective().camera,onFPS:fps=>{fpsStatus();onRuntime('camera-fps',{phase:fps.status,requestedFPS:fps.requested,negotiatedFPS:fps.negotiated,analysisFPS:preference.value.analysisFPS,code:fps.error||'none'});},
-    video, mediaDevices: navigator.mediaDevices, secure: window.isSecureContext,
+    video, mediaDevices: bodyCamera.mediaDevices, secure: bodyCamera.secure,
     createEngine: signal => createPoseEngine({ moduleUrl: `${sdkRoot}vision_bundle.mjs`, wasmRoot: `${sdkRoot}wasm`, modelUrl, faceModelUrl },{signal}),
     minInterval: () => Math.max(isPowerSaving()?350:0,1000/Math.min(effective().camera,effective().analysis)),
     getContext: () => ({ key: getKey(), frame: getFrame(), playing: isPlaying() }),
@@ -115,7 +115,7 @@ export function setupPosePanel({ scheduler=null,onHintChange=()=>{},createSessio
     stop:()=>session.stop(),
     /** The last 在鏡頭 / 像教練 numbers shown (null without a person in view). */
     get latestScores(){return latestScores;},
-    get mediaStatus(){return {phase:session.phase,open:Boolean(session.stream),error:session.lastError||null,unsupported:!globalThis.navigator?.mediaDevices?.getUserMedia};},
+    get mediaStatus(){return {phase:session.phase,open:Boolean(session.stream),error:session.lastError||null,unsupported:!bodyCamera.supported};},
     get memoryStatus(){const settings=session.stream?.getVideoTracks?.()[0]?.getSettings?.()||{};return {settings:preference.value,effective:effective(),processingFPSCap:Math.min(effective().camera,effective().analysis),fps:session.fpsDiagnostics,phase:session.phase,video:{width:video.videoWidth,height:video.videoHeight,negotiatedFPS:settings.frameRate??null,oneRGBAFrameBytesEstimate:video.videoWidth*video.videoHeight*4,decoderBuffersBytes:null},pipeline:session.diagnostics};},
     get aiContext(){return humanContext(latestObservation,{now:performance.now(),phase:session.phase,lesson:getFrame().lesson.id,videoWidth:video.videoWidth,videoHeight:video.videoHeight});},
     publishHint(hint,token){const accepted=hints.publish(hint,token);if(accepted)onHintChange();return accepted;},
