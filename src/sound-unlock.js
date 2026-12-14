@@ -86,6 +86,7 @@ export function setupSoundUnlock({ window: w = globalThis.window, onRuntime = ()
     return true;
   }
   let muted = false;
+  const decoded = new Map();   // see decode() below
   return {
     unlock,
     // The sound wish (media-wish.js): the shows' music player muted or not.
@@ -102,6 +103,8 @@ export function setupSoundUnlock({ window: w = globalThis.window, onRuntime = ()
       if (ctx && (ctx.state === 'running' || ran) && ctx.state !== 'closed' && typeof w?.fetch === 'function') { revive(); return track(src, at, mine); }
       return element(src, at, mine);
     },
+    // Fetch and decode a soundtrack ahead (null where Web Audio is not running: it then starts as before).
+    prepare(src) { if (!ctx || ctx.state === 'closed' || typeof w?.fetch !== 'function') return Promise.resolve(null); return decode(src).catch(() => null); },
     // The show ended: nothing waits for a tap any more.
     stop() { blocked = null; plays++; waiting.clear(); },
     // The last soundtrack that played through Web Audio (tests, the debug bundle).
@@ -115,6 +118,17 @@ export function setupSoundUnlock({ window: w = globalThis.window, onRuntime = ()
     // The person has tapped, clicked or pressed a key since the page loaded (navigator.userActivation where the browser has it).
     get tapped() { const a = w?.navigator?.userActivation; return a ? Boolean(a.hasBeenActive) : tapped; },
   };
+  // Decoded soundtracks, the last two (a show's music is about 10 MB decoded): prepare() fills it ahead, so the music
+  // can start from 0 the moment the show does.
+  function decode(src) {
+    if (!decoded.has(src)) {
+      decoded.set(src, w.fetch(src).then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.arrayBuffer(); })
+        .then(bytes => new Promise((ok, no) => { const p = ctx.decodeAudioData(bytes, ok, no); p?.then?.(ok, no); }))
+        .catch(error => { decoded.delete(src); throw error; }));
+      while (decoded.size > 2) decoded.delete(decoded.keys().next().value);
+    }
+    return decoded.get(src);
+  }
   // A soundtrack on the running AudioContext. It answers what the shows ask of a player (play, pause,
   // currentTime, removeAttribute/load to end it). Decoding takes a moment: it starts at the show's time then.
   function track(src, at, mine) {
@@ -139,8 +153,7 @@ export function setupSoundUnlock({ window: w = globalThis.window, onRuntime = ()
       removeAttribute() { ended = true; waiting.delete(later); halt(); try { gain.disconnect(); } catch {} gains.delete(gain); },
       load() {},
     };
-    w.fetch(src).then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.arrayBuffer(); })
-      .then(bytes => new Promise((ok, no) => { const p = ctx.decodeAudioData(bytes, ok, no); p?.then?.(ok, no); }))
+    decode(src)
       .then(decoded => { if (ended || mine !== plays) return; buffer = decoded; offset = Math.max(0, at()); start(); last = { src, via: 'webaudio' }; onRuntime('sound', { phase: 'webaudio' }); })
       .catch(error => onRuntime('sound', { phase: 'blocked', code: `webaudio: ${String(error?.message || error).slice(0, 60)}` }));
     return handle;

@@ -135,3 +135,25 @@ test('issue 337: once the sound ran, a paused AudioContext is started again and 
   assert.equal(started.at(-1), 6, 'a tap anywhere starts it at the show\'s own time');
   assert.equal(sound.blocked, false);
 });
+
+test('the sound check, 2026-12-14: a soundtrack prepared ahead starts from 0 the moment the show does, fetched once', async () => {
+  const w = fakeWindow({ blockMusic: true }), started = [], fetched = [];
+  w.fetch = async src => { fetched.push(src); return { ok: true, arrayBuffer: async () => new ArrayBuffer(8) }; };
+  w.AudioContext = class {
+    constructor() { this.state = 'suspended'; this.currentTime = 0; this.destination = {}; }
+    resume() { this.state = 'running'; return Promise.resolve(); }
+    createBuffer() { return {}; }
+    createBufferSource() { return { connect() {}, start: (when, offset) => started.push(offset ?? 0), stop() {} }; }
+    createGain() { return { gain: { value: 1 }, connect() {}, disconnect() {} }; }
+    decodeAudioData() { return new Promise(r => setTimeout(() => r({ duration: 30 }), 30)); }   // decoding takes a while
+  };
+  const sound = setupSoundUnlock({ window: w, onRuntime: () => {} });
+  w.listeners.get('touchend')(); await new Promise(r => setTimeout(r, 0));
+  const blip = started.length;
+  assert.ok(await sound.prepare('./shows/fighter/audio.mp3'), 'decoded ahead');
+  const showStarted = Date.now();
+  sound.play('./shows/fighter/audio.mp3', { at: () => (Date.now() - showStarted) / 1000 });
+  await new Promise(r => setTimeout(r, 0));
+  assert.ok(started.length > blip && started.at(-1) < .02, `from the start (${started.at(-1)} s)`);
+  assert.equal(fetched.filter(f => /fighter/.test(f)).length, 1, 'fetched once');
+});
