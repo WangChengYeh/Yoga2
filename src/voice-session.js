@@ -18,9 +18,9 @@ export function isNoise(text) {
 }
 
 export class VoiceSession {
-  constructor({ Recognition, Utterance, synthesis, onText = () => '', onState = () => {}, onReply = () => {}, onSpeaking = () => {}, onSpeechError = () => {}, onInputStart = () => {}, onReplyEnd = () => {}, onInputCancel = () => {}, onAudioState = () => {}, onSpeechEnd = () => {}, onMicrophoneEvent = () => {}, onInterrupt = () => {}, holdWhileThinking = () => false, setTimer = (fn, ms) => setTimeout(fn, ms), clearTimer = (id) => clearTimeout(id), audioEnabled = () => true, getActivation = () => globalThis.navigator?.userActivation, refreshRecognitionAfterSpeech = false, onFailure = () => {} }) {
+  constructor({ Recognition, Utterance, synthesis, onText = () => '', onState = () => {}, onReply = () => {}, onSpeaking = () => {}, onSpeechError = () => {}, onInputStart = () => {}, onReplyEnd = () => {}, onInputCancel = () => {}, onAudioState = () => {}, onSpeechEnd = () => {}, onMicrophoneEvent = () => {}, onInterrupt = () => {}, holdWhileThinking = () => false, mouthOpen = () => true, setTimer = (fn, ms) => setTimeout(fn, ms), clearTimer = (id) => clearTimeout(id), audioEnabled = () => true, getActivation = () => globalThis.navigator?.userActivation, refreshRecognitionAfterSpeech = false, onFailure = () => {} }) {
     this.onFailure=onFailure;
-    Object.assign(this,{ Recognition, Utterance, synthesis, onText, onState, onReply, onSpeaking, onSpeechError, onInputStart, onReplyEnd, onInputCancel, onAudioState, onSpeechEnd, onMicrophoneEvent, onInterrupt, holdWhileThinking, setTimer, clearTimer, audioEnabled, getActivation, refreshRecognitionAfterSpeech });
+    Object.assign(this,{ Recognition, Utterance, synthesis, onText, onState, onReply, onSpeaking, onSpeechError, onInputStart, onReplyEnd, onInputCancel, onAudioState, onSpeechEnd, onMicrophoneEvent, onInterrupt, holdWhileThinking, mouthOpen, setTimer, clearTimer, audioEnabled, getActivation, refreshRecognitionAfterSpeech });
     this.wanted = false; this.epoch = 0; this.recognition = null; this.utterance = null; this.speaking = false; this.emptyTurns = 0; this.emptyOnsets = 0; this.onsetOnly = false;
     this.timers = new Set();this.inputHistory=[];this.inputLastEvents={};this.inputPhase='off';this.inputObserved={audioActive:null,soundActive:null,speechActive:null};this.inputCounts={starts:0,audioStarts:0,soundStarts:0,speechStarts:0,resultEvents:0,acceptedFinals:0,echoResults:0,manualInputs:0,noMatches:0,errors:0,reconnects:0};
   }
@@ -188,7 +188,7 @@ export class VoiceSession {
     // A sound alone pauses the coach so the person can talk; after two sounds in a row that held no words (a fan,
     // music, the coach's own voice coming back), a sound alone does not, until words come: interim words still
     // pause at once (onresult). Each empty one used to pause the lesson and say 「我沒有聽清楚」 (the full test, 2026-12-14).
-    recognition.onspeechstart=()=>{if(!current())return;this.inputEvent('speech-start',{native:true});if(this.emptyOnsets>=2){this.inputEvent('onset-ignored',{native:true});return;}if(!this.utterance&&!this.echoText&&!this.thinking){this.onsetOnly=true;this.interruptForInput();}};
+    recognition.onspeechstart=()=>{if(!current())return;this.inputEvent('speech-start',{native:true});if(!this.mouthOpen()){this.inputEvent('mouth-still',{native:true});return;}if(this.emptyOnsets>=2){this.inputEvent('onset-ignored',{native:true});return;}if(!this.utterance&&!this.echoText&&!this.thinking){this.onsetOnly=true;this.interruptForInput();}};
     for(const [handler,type] of Object.entries({onaudiostart:'audio-start',onaudioend:'audio-end',onsoundstart:'sound-start',onsoundend:'sound-end',onspeechend:'speech-end',onnomatch:'no-match'}))recognition[handler]=()=>{if(current())this.inputEvent(type,{native:true});};
     recognition.onend=()=>empty(true);
     recognition.onerror=(event)=>{
@@ -199,6 +199,9 @@ export class VoiceSession {
     recognition.onresult=(event)=>{
       if(!current())return;
       const results=event.results;this.inputEvent('result',{native:true,final:Array.from(results).slice(event.resultIndex||0).some(result=>result.isFinal)});
+      // Only while the camera sees the mouth moving (the person, 2026-12-14: 「camera 看到嘴巴在動，才把聲音分析，其它時候都
+      // 忽略麥克風的聲音，聲音讀進來不處理」): otherwise what the microphone heard is dropped, unread.
+      if(!this.mouthOpen()){for(let index=event.resultIndex||0;index<results.length;index++)if(results[index]?.isFinal)finals.add(index);this.inputEvent('mouth-still',{native:true});return;}
       for(let index=event.resultIndex||0;index<results.length;index++){
         const result=results[index],alternative=result?.[0],text=String(alternative?.transcript||'').trim();
         if(!text||finals.has(index))continue;

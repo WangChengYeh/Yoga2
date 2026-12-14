@@ -15,3 +15,20 @@ if (!data || digest(data) !== expected) {
   await writeFile(path, data);
 }
 console.log('Pose Landmarker Lite model verified (SHA-256).');
+
+// The face model, for the mouth only (src/mouth-activity.js: the microphone is listened to only while the mouth moves).
+{
+  const path = 'public/models/face_landmarker.task';
+  const url = 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';
+  const expected = '64184e229b263107bc2b804c6625db1341ff2bb731874b0bcc2fe6544e0bc9ff';
+  let data;
+  try { data = await readFile(path); } catch (error) { if (error.code !== 'ENOENT') throw error; }
+  if (!data || digest(data) !== expected) {
+    const response = await fetch(url, { signal: AbortSignal.timeout(60000) });
+    if (!response.ok) throw new Error(`Face model download failed: HTTP ${response.status}`);
+    data = Buffer.from(await response.arrayBuffer());
+    if (digest(data) !== expected) throw new Error('Face model checksum mismatch');
+    await writeFile(path, data);
+  }
+  console.log('Face Landmarker model verified (SHA-256).');
+}

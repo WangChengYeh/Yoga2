@@ -335,3 +335,13 @@ test('the full test, 2026-12-14: words half-heard while the coach talks do not p
  h.instances.at(-1).result('膝蓋伸長倒數服就好',.9,true);assert.deepEqual(h.texts,[],'the line before is still her echo');
  u.onend();h.session.stop();
 });
+
+test('the person, 2026-12-14: the microphone is read only while the camera sees the mouth moving',()=>{
+ let open=false;const events=[],h=harness({mouthOpen:()=>open,onInputStart:()=>events.push('start')});h.session.enable();
+ const r=h.instances.at(-1);
+ r.onspeechstart();r.result('暫停',.9,false);r.result('暫停',.9,true);
+ assert.deepEqual(events,[],'the mouth still: nothing starts');assert.deepEqual(h.texts,[],'and nothing is read');
+ open=true;r.result('現在做什麼',.9,true);
+ assert.deepEqual(h.texts,['現在做什麼'],'the mouth moving: heard');
+ h.session.stop();
+});
