@@ -28,6 +28,9 @@
 | 切到背景再回來 3 次、旋轉 4 次、返回鍵 | `adb`，查 crash 紀錄 | 沒有當掉 |
 | 亂點 2500 次（monkey） | `adb shell monkey`，真手機 OnePlus（SM8750，Android 15） | 沒有當掉、沒有「沒回應」。模擬器上曾出現一次「沒回應」，是模擬器沒有真的 GPU |
 | 真手機自我測試 | `android/test.sh`，正式簽名的 v0.17.45 | 14 項通過，1 項跳過（這支手機沒有 Gemini Nano）；AI 在 GPU 上，一句 1.6–2.8 秒 |
+| 完整測試（App 版） | `YOGA2_DEV=1 scripts/android-release-test.sh`，開發版 v0.17.55（2026-12-14） | 107 項全過：每一關的表演、聲音、課程、語音 AI |
+| 完整測試（網頁版） | `scripts/android-web-test.sh`，手機的 Chromium（2026-12-14） | 108 項全過 |
+| 表演聲音、教練語音、畫面 | `scripts/android-sound-check.sh`，手機麥克風錄音比對（2026-12-14） | 6 支表演聲音完整，教練 17 句全講完，0 卡頓、0 卡住、0 凍住 |
 | 使用者自己按「下載」取得 AI 模型 | 真手機上按「下載」，等檔案下完，再跑 `android/test.sh` | 通過：2.6 GB 約 1.5 分鐘（Wi-Fi），下載完 AI 在 GPU 上載入，14 項通過 |
 
 ## 三、只有人能做的
@@ -81,6 +84,6 @@
 | `store/android/icon-512.png` | 商店圖示 512×512（由 `icon.svg` 轉出，和 App 圖示同一片葉子） |
 | `store/android/feature-1024x500.png` | 主視覺圖 1024×500（由 `feature.svg` 轉出） |
 | `store/android/screenshots/01-coach.png` | 手機截圖：教練在地圖上（OnePlus 真手機，1080×2376） |
-| `store/android/screenshots/02-map.png` | 手機截圖：地圖（OnePlus 真手機，1080×2376）。瑜伽館那一張等 v0.17.46 裝上手機後再截（v0.17.45 的分數格會蓋住按鈕） |
+| `store/android/screenshots/02-map.png` | 手機截圖：地圖（OnePlus 真手機，1080×2376）。瑜伽館那一張還沒截（v0.17.46 起分數格不再蓋住按鈕；截圖時相機要關，畫面上不能有真人） |
 
 轉圖：`"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --hide-scrollbars --force-device-scale-factor=1 --window-size=512,512 --screenshot=icon-512.png file://$PWD/icon.svg`
