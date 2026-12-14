@@ -513,7 +513,7 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
     // the music and the coach's lines are not heard as commands (the 跳過 button stays).
     let audio = null;
     const src = show.assets?.audio && typeof Audio === 'function' ? versioned(`${document.documentElement.dataset.showsUrl || './shows/'}${show.id}/audio.mp3`) : null;
-    const startAudio = () => { if (!src) return null; const a = sound ? sound.play(src, { at: () => (playing ? (performance.now() - playing.started) / 1000 : 0) }) : new Audio(src); if (!sound) a.play().catch(() => {}); return a; };
+    const startAudio = () => { if (!src) return null; return sound ? sound.play(src, { at: () => (playing ? (performance.now() - playing.started) / 1000 : 0) }) : null; }; // no sound-out device (a test): a silent show
     // No tap yet since the page loaded (the person, issue 337: 「表演時點螢幕前沒有聲音」): the phone would
     // play the show silent. It waits at its first frame for 點一下開始表演; the tap starts it with sound.
     const waitTap = showNeedsTap({ audio: Boolean(src && sound), tapped: sound?.tapped, context: sound?.context, ran: sound?.ran });

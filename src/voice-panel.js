@@ -28,7 +28,7 @@ export function isFixedPhrase(text){
   return Boolean(c&&(FIXED_OPS.has(c.op)||(c.op==='click'&&c.id==='voice-stop')));
 }
 export const AI_TOO_SLOW='我想得太久，沒來得及回答，請再說一次。';
-export function setupVoicePanel({ soundWanted=()=>true, getState, dispatch, getPose, getHint=()=>null,getBudget=()=>({optionalLLM:true,cooldownScale:1}),publishHint=()=>false, getContext=()=>null, scheduler=null, onGPUCompletion=()=>{}, responseDeadlineMs=30000, conversationResumeMs=12000, conversationStuckMs=90000, mouthOpen=()=>true, onMemoryEvent=()=>{}, failureLog=null, createAI=options=>new LocalCoachAI(options), onMediaState=()=>{},onRuntime=()=>{}, play=null }) {
+export function setupVoicePanel({ speech={synthesis:null,Utterance:null,supported:false} /* her voice: the sound-out device's (app.js gives it); none given, she is silent */, soundWanted=()=>true, getState, dispatch, getPose, getHint=()=>null,getBudget=()=>({optionalLLM:true,cooldownScale:1}),publishHint=()=>false, getContext=()=>null, scheduler=null, onGPUCompletion=()=>{}, responseDeadlineMs=30000, conversationResumeMs=12000, conversationStuckMs=90000, mouthOpen=()=>true, onMemoryEvent=()=>{}, failureLog=null, createAI=options=>new LocalCoachAI(options), onMediaState=()=>{},onRuntime=()=>{}, play=null }) {
   const $=(id)=>document.getElementById(id);
   const preference=contextPreference();for(const option of $('ai-context-window').options||[])if(Number(option.value)===DEFAULT_CONTEXT_WINDOW)option.textContent+=' · 預設';$('ai-context-window').value=String(preference.value);
   $('ai-context-status').textContent=`已選擇 ${contextLabel(preference.value)}，等待載入。`;
@@ -107,7 +107,7 @@ export function setupVoicePanel({ soundWanted=()=>true, getState, dispatch, getP
     // While the AI answers, only a fixed command (暫停, 慢一點, 下一個動作…) cuts in; other talk waits.
     mouthOpen,
     holdWhileThinking:text=>!classifyControl(text)&&['unknown','hello'].includes(classifyUtterance(text)),
-    Recognition,refreshRecognitionAfterSpeech:true,Utterance:window.SpeechSynthesisUtterance,synthesis:window.speechSynthesis,
+    Recognition,refreshRecognitionAfterSpeech:true,Utterance:speech.Utterance,synthesis:speech.synthesis,
     // Android speaks through the app's own TextToSpeech (tts-shim.js), which needs no tap on the page:
     // waiting for one left the coach silent after the app was opened again.
     ...(window.__yoga2Tts?{getActivation:()=>({isActive:true,hasBeenActive:true})}:{}),
@@ -264,7 +264,7 @@ export function setupVoicePanel({ soundWanted=()=>true, getState, dispatch, getP
   hintSpeech.start();
   narrator=new CourseNarrator({speak:(text,options)=>{guidanceSource='基本口令';return session.speak(text,options);},cancel:()=>session.cancelSpeech('guidance'),canSpeak:()=>speechAllowed()&&session.speechKind!=='correction',enabled:guidanceToggle.checked});
   for(const [id,key] of [['hint-speech-interval','intervalMs'],['hint-llm-cooldown','cooldownMs']]){const input=$(id);if(!input)continue;input.value=String(speechPreference.value[key]/1000);input.addEventListener('change',()=>{const policy=speechPreference.set({[key]:Number(input.value)*1000});input.value=String(policy[key]/1000);});}
-  if(!window.speechSynthesis||!window.SpeechSynthesisUtterance){guidanceToggle.checked=false;guidanceToggle.disabled=true;narrator.setEnabled(false);guidanceStatus.textContent='此瀏覽器不支援聲音帶練，仍可觀看示範。';}
+  if(!speech.supported){guidanceToggle.checked=false;guidanceToggle.disabled=true;narrator.setEnabled(false);guidanceStatus.textContent='此瀏覽器不支援聲音帶練，仍可觀看示範。';}
   function currentContext(){return {...(getContext()||{}),interaction:{listening:session.wanted,recognitionAttached:Boolean(session.recognition),speaking:session.speaking,outputKind:session.speechKind||null,conversationPaused:Boolean(conversation),resumeAfterReply:Boolean(conversation?.resume)}};}
   function startAI(){if(['off','error'].includes(ai.phase)){cancelWelcome();if(!welcomeCompleted&&!welcomeEngaged)welcomeAttempted=false;hintSpeech?.invalidate();void ai.enable({contextWindow:preference.value});}}
   $('ai-context-window').addEventListener('change',()=>{

@@ -5,17 +5,19 @@
 import * as THREE from 'three';
 import { COACH_TOOLS, LEVEL_TOOLS, checkTool, describeTool } from './coach-tools.js?v=0.17.63';
 import { createPlayCoach } from './play-motion.js?v=0.17.63';
-import { createCheerMusic, CHEERS } from './cheer-music.js?v=0.17.63';
+import { CHEERS } from './devices/sound-out/index.js?v=0.17.63';
 import { createPlayWorld } from './play-world.js?v=0.17.63';
 import { STREET, CLOSE_TURNS, PLAY_FOV, closeShot, zoomShot, shotForSteps, onShot } from './camera-director.js?v=0.17.63';
 import { cameraZoom } from './camera-settings.js?v=0.17.63';
 
 const SKY = 0xcfe3ee;
 export const PLAY_TOOL = Object.freeze({ name: 'set_play_mode', description: '打開或關閉娛樂模式；只有打開時教練才會離開瑜伽墊走動。', inputSchema: { type: 'object', properties: { on: { type: 'boolean' } }, required: ['on'] } });
-export function setupPlayMode({ document, scene, coachStage, camera, controls, lights, lowPower = false, onChange = () => {}, onRuntime = () => {} }) {
+// No sound-out device given (a test): the cheer dances run silent.
+const NO_CHEER = Object.freeze({ start() {}, stop() {}, prime() {}, setMuted() {}, resume() {}, state: 'none', playing: false, muted: false });
+export function setupPlayMode({ document, scene, coachStage, camera, controls, lights, cheer = NO_CHEER, lowPower = false, onChange = () => {}, onRuntime = () => {} }) {
   const coach = createPlayCoach();
-  // The baseball cheer dances have their own music (cheer-music.js), from her first step to her last.
-  const cheer = createCheerMusic(); let cheering = null;
+  // The baseball cheer dances have their own music (devices/sound-out/cheer.js), from her first step to her last.
+  let cheering = null; // `cheer`: the sound-out device's cheer music, given by app.js
   // Each tap, key or click until the cheer music's clock runs (iPhone wakes it only inside one).
   const WAKE = ['touchend', 'click', 'keydown'], wake = () => { if (cheer.prime()) for (const e of WAKE) document?.removeEventListener?.(e, wake, true); };
   for (const e of WAKE) document?.addEventListener?.(e, wake, true);
