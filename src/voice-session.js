@@ -82,7 +82,9 @@ export class VoiceSession {
   }
   expireEcho(){
     if(this.echoTimer)this.cancelTimer(this.echoTimer);
-    this.echoTimer=this.timer(()=>{this.echoText='';this.echoTimer=null;},1200);
+    // 3 s: the recogniser's final words come 1–2 s after the sound (the full test, 2026-12-14: it was 1.2 s and a
+    // line the coach had finished came back as the person's).
+    this.echoTimer=this.timer(()=>{this.echoText='';this.echoTimer=null;},3000);
   }
   isEcho(text){
     const value=String(text).replace(/[^\p{L}\p{N}]/gu,'').toLowerCase(),spoken=this.echoText;
@@ -93,8 +95,11 @@ export class VoiceSession {
     // A microphone next to the speaker hears the coach a little wrong (a wrong or simplified
     // character): four or more characters, nearly all of them the coach's own, are the coach.
     if(command||value.length<4)return false;
+    // Six or more: 70 % is enough. The recogniser writes the coach's words with sound-alike characters: 「吐氣，非常慢地
+    // 前傾」 came back as 「吐氣非常慢的前妻」 (6 of 8), was taken for the person, answered, and the answer heard again,
+    // pausing the 沙灘排球 lesson until it ran out of time (the full test, 2026-12-14).
     const own=new Set(spoken);let same=0;for(const ch of value)if(own.has(ch))same++;
-    return same/value.length>=.8;
+    return same/value.length>=(value.length>=6?.7:.8);
   }
   interruptForInput(){
     // Remember what the coach was saying: if the sound turns out to be nothing, it is said again.

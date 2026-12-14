@@ -144,7 +144,7 @@ test('continuous recognition restarts during coach speech and ignores callbacks 
 test('echo tail expires so a deliberate repetition is accepted; watchdog does not abort active coach speech',()=>{
  const h=harness();h.session.enable();const r=h.instances[0];h.session.speak('放鬆肩膀',{kind:'guidance'});const cue=h.utterances.at(-1);cue.onstart();
  h.run(12000);assert.equal(r.aborted,false);cue.onend();r.result('放鬆肩膀');assert.equal(h.texts.length,0);
- h.run(1200);r.result('放鬆肩膀');assert.deepEqual(h.texts,['放鬆肩膀']);h.session.stop();assert.equal(h.timers.size,0);
+ h.run(3000);r.result('放鬆肩膀');assert.deepEqual(h.texts,['放鬆肩膀']);h.session.stop();assert.equal(h.timers.size,0);
 });
 
 test('browser-aborted recognition reconnects without cancelling coach output or disabling listening',()=>{
@@ -313,5 +313,16 @@ test('the full test, 2026-12-14 (fourth run): after two sounds without words, a 
  const r=h.instances.at(-1),before=events.length;r.onspeechstart();
  assert.equal(events.length,before,'a third sound alone starts nothing');
  r.result('現在做什麼',0,false);assert.equal(events.at(-1),'start','words still start one at once');
+ h.session.stop();
+});
+
+test('the full test, 2026-12-14: the coach\'s own line heard back with sound-alike characters is her echo, not the person',()=>{
+ const h=harness();h.session.enable();
+ h.session.speak('吐氣，非常慢地前傾。',{kind:'guidance'});const u=h.utterances.at(-1);u.onstart();u.onend();
+ for(const ms of [...new Set([...h.timers.values()].map(t=>t.ms))].filter(ms=>ms<3000))h.run(ms);   // 1.2 s later: still remembered
+ h.instances.at(-1).result('吐氣非常慢的前妻',.85,true);
+ assert.deepEqual(h.texts,[],'not taken as the person');
+ h.instances.at(-1).result('我想休息一下',.9,true);
+ assert.deepEqual(h.texts,['我想休息一下'],'the person is still heard');
  h.session.stop();
 });
