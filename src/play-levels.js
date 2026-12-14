@@ -18,6 +18,7 @@ import { levelCourse } from './level-course.js?v=0.17.49';
 import { showDistance, zoomShot, SHOW_MAX_SPAN } from './camera-director.js?v=0.17.49';
 import { cameraZoom } from './camera-settings.js?v=0.17.49';
 import { adjustShot, setupShowGestures } from './show-camera.js?v=0.17.49';
+import { versioned } from './versioned.js?v=0.17.49';
 
 // Every level open from the start (the person's choice, docs/PLAY_LEVELS.md): false = one after another.
 // Beta (the person, 2026-12-11: 「Beta 版本，每個gate 都可以直接去，不卡gate dependency」): all open.
@@ -497,7 +498,7 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
     // on the Android test phone has no AAC, so the .m4a played nothing there, 2026-12-13 「沒聲音不對，立刻改」); listening pauses while it plays, so
     // the music and the coach's lines are not heard as commands (the 跳過 button stays).
     let audio = null;
-    const src = show.assets?.audio && typeof Audio === 'function' ? `${document.documentElement.dataset.showsUrl || './shows/'}${show.id}/audio.mp3` : null;
+    const src = show.assets?.audio && typeof Audio === 'function' ? versioned(`${document.documentElement.dataset.showsUrl || './shows/'}${show.id}/audio.mp3`) : null;
     const startAudio = () => { if (!src) return null; const a = sound ? sound.play(src, { at: () => (playing ? (performance.now() - playing.started) / 1000 : 0) }) : new Audio(src); if (!sound) a.play().catch(() => {}); return a; };
     // No tap yet since the page loaded (the person, issue 337: 「表演時點螢幕前沒有聲音」): the phone would
     // play the show silent. It waits at its first frame for 點一下開始表演; the tap starts it with sound.

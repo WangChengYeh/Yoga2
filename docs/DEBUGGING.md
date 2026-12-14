@@ -177,3 +177,16 @@ AI 對話教練設定新增上下文選項：4K（4096，預設）與 16K（1638
 1K 無法容納完整雙方座標及既有 prompt，因此明確使用 `representation:skeleton-summary`，包含相機狀態／新鮮度／人數／規則結果、可見關節數、雙手是否高於頭部、真人影像平面肘角及教練模型肘角／動作時間等。未知仍為 null；它不等於送出完整骨架，也不作醫療或正確性判斷。1K 問句最多 80 字元，上一輪各 24 字元；4K／16K 保留既有完整骨架格式。
 
 `localAIDiagnostics.sensors` 為實際送出的摘要，`sourceSensors` 另保留同時的完整來源快照，供除錯而非額外送入 1K。這是降低配置與輸入負擔的對照模式，不代表 WebGL 遺失根因已確認或手機已通過穩定性驗收。
+
+## 更新後新舊檔案混在一起（2026-12-14）
+
+人：「按版號更新的時候，結果沒有真的更新到所有檔案，有些檔案是舊的、有些是新的」。
+
+- **原因**：頁面、程式和樣式都帶 `?v=版本`（`scripts/prepare-release.mjs`），每一版網址不同，一定是新的；教練模型
+  `luna-v2.glb`、表演的 `manifest.json`、場景包 `packs/*.bin`、表演音樂沒有帶，GitHub Pages 讓瀏覽器快取 10 分鐘
+  （`max-age=600`），所以新程式可能配上舊的教練或舊的場館。
+- **修正**：這些都經過 `src/versioned.js` 的 `versioned()` 加上 `?v=版本`。別的網站的檔案（AI 模型、MediaPipe）不動。
+- **測試**：完整測試（`node scripts/release-test.mjs`）有一條「every file from the site carries the release version」，
+  頁面向自己網站要的檔案只要有一個沒帶版本號就失敗並列出來。單元測試 `tests/versioned.test.js`、`tests/level-prefetch.test.js`。
+- **除錯**：除錯包（回報問題、下載除錯包）裡的 `staleFiles` 列出這次載入、版本號跟 App 不一樣或沒有版本號的檔案，
+  `cached: true` 表示是從瀏覽器快取拿的。看到混版時先看這一欄。

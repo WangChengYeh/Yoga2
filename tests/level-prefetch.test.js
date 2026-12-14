@@ -6,7 +6,8 @@ import { packOne } from '../scripts/pack-bundles.mjs';
 import { levelPrefetch } from '../src/level-prefetch.js';
 import { LEVELS } from '../src/levels/index.js';
 
-const fakeFetch = (manifests, log, { gate, packs = {} } = {}) => async (url, opts = {}) => {
+const fakeFetch = (manifests, log, { gate, packs = {}, asked = [] } = {}) => async (url, opts = {}) => {
+  asked.push(url); url = url.replace(/[?&]v=[^&]+$/, '');   // the version (src/versioned.js) is checked on its own below
   log.push(url);
   if (gate) await gate();
   if (opts.signal?.aborted) throw new Error('aborted');
@@ -124,4 +125,12 @@ test('every show soundtrack is MP3 (plays in every browser), listed in its manif
     const audio = m.files.find(f => /\/audio\.mp3$/.test(f.file));
     if (audio) assert.ok(existsSync(`public/shows/${audio.file}`), `${id}: ${audio.file}`);
   }
+});
+
+test('the person, 2026-12-14 (after 點版號更新 some files were old): manifests and packs carry the release version', async () => {
+  const { APP_VERSION } = await import('../src/release.js');
+  const asked = [], pack = new Uint8Array(0);
+  await levelPrefetch({ base: 'S/', packs: 'P/', fetch: fakeFetch({ a: { files: [{ file: 'x' }], pack: { file: 'a.bin' } } }, [], { asked }), URL: { createObjectURL: () => 'blob:x' } }).start({ venue: 'a' }).catch(() => {});
+  assert.ok(asked.length > 0);
+  for (const url of asked.filter(u => /manifest\.json|\.bin/.test(u))) assert.match(url, new RegExp(`[?&]v=${APP_VERSION.replaceAll('.', '\\.')}$`), url);
 });

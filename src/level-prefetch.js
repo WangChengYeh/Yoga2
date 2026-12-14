@@ -1,3 +1,4 @@
+import { versioned } from './versioned.js?v=0.17.49';
 // Download a level's files ahead (the person, 2026-12-12: 「預抓，進地圖就抓第一關，預抓兩關」「你要打包！」).
 // On the website each venue and show is one pack (packs/<id>.bin, phone: <id>.s.bin, written by
 // scripts/pack-bundles.mjs): one download instead of 180 small files. Its files are kept as blob:
@@ -21,14 +22,14 @@ export function levelPrefetch({ base, packs = null, fetch = globalThis.fetch?.bi
     return jobs.get(id);
   }
   async function manifest(id, signal) {
-    const r = await fetch(`${base}${id}/manifest.json`, { signal });
+    const r = await fetch(versioned(`${base}${id}/manifest.json`), { signal });
     return r.ok ? r.json() : null;
   }
   // The pack: read as it arrives (progress), then cut into its files.
   async function viaPack(j, m, signal) {
     const p = small() ? m.packSmall : m.pack;
     if (!packs || !p?.file || !Blob || !URL?.createObjectURL) return false;
-    const r = await fetch(`${packs}${p.file}`, { signal });
+    const r = await fetch(versioned(`${packs}${p.file}`), { signal });
     if (!r.ok) return false;
     j.total = p.bytes;
     let buf;
