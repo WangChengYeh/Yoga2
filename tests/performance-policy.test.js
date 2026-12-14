@@ -1,4 +1,4 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {performancePreferences,DEFAULT_RESPONSE_SECONDS} from '../src/performance-policy.js';
+import test from 'node:test';import assert from 'node:assert/strict';import {performancePreferences,DEFAULT_RESPONSE_SECONDS} from '../src/devices/gpu/policy.js';
 test('performance defaults are render30, response30 and automatic; selections persist with safe fallback',()=>{
  const data=new Map(),storage={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)},p=performancePreferences(()=>storage);assert.deepEqual(p.value,{renderFPS:30,responseSeconds:30,auto:true,cpuFactor:1,gpuFactor:1});p.set({renderFPS:60,responseSeconds:15,auto:false});assert.deepEqual(performancePreferences(()=>storage).value,p.value);p.set({renderFPS:123,responseSeconds:0});assert.equal(p.value.renderFPS,30);assert.equal(p.value.responseSeconds,30);const denied=performancePreferences(()=>{throw Error();});assert.equal(denied.set({renderFPS:15}).renderFPS,15);
 });

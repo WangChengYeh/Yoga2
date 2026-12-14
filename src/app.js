@@ -6,16 +6,16 @@ import { cameraZoom } from './camera-settings.js?v=0.17.64';
 import { setupCameraGestures, onDocument, onStageTap } from './devices/touch/index.js?v=0.17.64';
 import { setupKeyboardRoom } from './devices/display/keyboard-room.js?v=0.17.64';
 import { createPause } from './pause.js?v=0.17.64';
-import { textureLimit } from './texture-budget.js?v=0.17.64';
+import { textureLimit, onContext, createLedger } from './devices/gpu/index.js?v=0.17.64';
 import { setupHintDisplay } from './devices/display/hint-display.js?v=0.17.64';
-import { trackWebGLCompletion } from './gpu-completion.js?v=0.17.64';
+import { trackWebGLCompletion } from './devices/gpu/completion.js?v=0.17.64';
 import { TaskPerformance } from './task-performance.js?v=0.17.64';
 import { setupTaskPerformancePanel } from './task-performance-panel.js?v=0.17.64';
-import { performancePreferences } from './performance-policy.js?v=0.17.64';
-import { DualWorkload } from './workload-budget.js?v=0.17.64';
-import { WorkloadScheduler } from './workload-scheduler.js?v=0.17.64';
+import { performancePreferences } from './devices/gpu/policy.js?v=0.17.64';
+import { DualWorkload } from './devices/gpu/budget.js?v=0.17.64';
+import { WorkloadScheduler } from './devices/gpu/scheduler.js?v=0.17.64';
 import { setupMemoryDiagnostics } from './memory-diagnostics.js?v=0.17.64';
-import { webglMemory } from './webgl-memory.js?v=0.17.64';
+import { webglMemory } from './devices/gpu/memory.js?v=0.17.64';
 import { coachContext, HUMAN_JOINT_ORDER } from './coach-context.js?v=0.17.64';
 import { createActivityLog, trackActivityControls } from './activity-log.js?v=0.17.64';
 import { setupRuntimeLog } from './runtime-log.js?v=0.17.64';
@@ -94,6 +94,8 @@ const adaptive=new DualWorkload({onChange:d=>{runtimeLog.record('workload',{phas
 function effectiveRenderFPS(p){return Math.max(Math.min(15,p.renderFPS),p.renderFPS*Math.min(adaptive.cpuFactor,adaptive.gpuFactor));}
 function renderProfile(){const p=performancePreference.value;return scheduler.profile({renderFPS:effectiveRenderFPS(p),renderCap:60,powerSaving:state.powerSaving});}
 // The longest side the 3D is ever drawn at on this screen (the pixel ratio's cap, before the adaptive scale lowers it): her pictures are cut to fit it (texture-budget.js, issue 585).
+// 顯示卡的帳 (devices/gpu): who holds how much; for now a record (the debug bundle), not yet a gate.
+const gpuLedger=createLedger({onChange:e=>runtimeLog.record('gpu-ledger',{phase:e.fits?'fits':'over',code:`${e.who}:${Math.round(e.bytes/1e6)}:${Math.round(e.used/1e6)}`})});window.__yoga2Gpu=()=>({used:gpuLedger.used,holders:gpuLedger.holders});
 const coachTextureLimit=()=>textureLimit(Math.max(window.innerWidth||0,window.innerHeight||0)*Math.min(window.devicePixelRatio||1,IOS_WEB?1.25:1.75));
 function applyRenderQuality(){if(renderer)picture.setPixelRatio(Math.min(window.devicePixelRatio||1,state.powerSaving?1:IOS_WEB?1.25:1.75)*adaptive.caps.pixelScale);} // iPhone web: fewer pixels leave the AI room (issue 372)
 function updatePerformanceStatus(){const p=performancePreference.value;$('workload-status').textContent=`CPU factor ${adaptive.cpuFactor.toFixed(2)} · GPU factor ${adaptive.gpuFactor.toFixed(2)} · 3D 上限 ${effectiveRenderFPS(p)} FPS · AI 等待 ${p.responseSeconds} 秒`;}
@@ -310,19 +312,22 @@ async function init() {
   playMode.setLevelTool(step => levels.command(step));
   onStageTap(picture.canvas, (x, y) => levels?.tap(x, y));
   $('viewport').appendChild(picture.canvas);
-  picture.canvas.addEventListener('webglcontextlost', (event) => {
-    event.preventDefault();runtimeLog.record('webgl-context-lost',voicePanel?.contextState);failureLog.record('webgl','CONTEXT_LOST',{stage:scenePhase,context:{ai:voicePanel?.contextState||null,playing:state.playing}});memoryLog.mark('error',{module:'webgl',code:'context-lost'});
+  // 顯示卡 (devices/gpu): the system took the 3D away, and gave it back.
+  onContext(picture.canvas, {
+    lost: () => {
+    runtimeLog.record('webgl-context-lost',voicePanel?.contextState);failureLog.record('webgl','CONTEXT_LOST',{stage:scenePhase,context:{ai:voicePanel?.contextState||null,playing:state.playing}});memoryLog.mark('error',{module:'webgl',code:'context-lost'});
     // iPhone takes the 3D's memory back for a moment while the AI runs (issue 372: three losses in 45 s, each
     // one stopped the AI and asked for a reload). The browser usually gives it back: wait for that with
     // the AI still on; only a 3D that stays lost asks for a reload.
     clearTimeout(contextLostTimer);$('loading').hidden=false;$('loading-title').textContent='3D 畫面正在恢復';$('loading-detail').textContent='手機暫時收回顯示記憶體，馬上恢復。';one(document, '.spinner').hidden=false;
     contextLostTimer=setTimeout(()=>showError('3D 畫面已暫停', '裝置暫時無法繼續顯示 3D。請重新載入後再試。'),10000);
-  });
-  picture.canvas.addEventListener('webglcontextrestored', () => {
+    },
+    restored: () => {
     clearTimeout(contextLostTimer);contextLostTimer=null;runtimeLog.record('webgl-context-restored');
     if(state.ready)$('loading').hidden=true;resize(true);
     // Her pictures again (issue 533: on the iPhone she came back black).
     if(coachModel)refreshCoachTextures(coachModel,coachModelUrl,{textureLimit:coachTextureLimit()}).then(count=>runtimeLog.record('webgl-coach-textures',{count})).catch(error=>{runtimeLog.record('webgl-coach-textures',{error:String(error?.message||error)});failureLog.record('webgl','COACH_TEXTURES',{stage:scenePhase,error});});
+    },
   });
   resize(true);
   new ResizeObserver(() => resize(true)).observe($('viewport'));
@@ -339,7 +344,7 @@ async function init() {
     catch (error) { runtimeLog.record('coach-glb-error', { message: String(error?.message || error).slice(0, 120) }); failureLog.record('scene', 'COACH_GLB_ERROR', { stage: 'saved-coach', error }); }
     setupCoachPanel({ document, current: coachName });
     if (!model) {
-      model = await loadCoachModel(coachModelUrl, { signal: controller.signal, textureLimit: coachTextureLimit(), onTextures: r => (window.__yoga2CoachTextures = () => ({ ...r }) /* checks, issue 585 */, runtimeLog.record('coach-textures', { phase: r.cut ? 'cut' : 'kept', code: `${r.limit}:${r.cut}:${Math.round(r.bytesBefore / 1e6)}:${Math.round(r.bytesAfter / 1e6)}` })), onDownloaded: () => { $('loading-detail').textContent = '角色已下載，正在準備材質與骨架。'; scenePhase = 'model-decode'; } });
+      model = await loadCoachModel(coachModelUrl, { signal: controller.signal, textureLimit: coachTextureLimit(), onTextures: r => (window.__yoga2CoachTextures = () => ({ ...r }) /* checks, issue 585 */, gpuLedger.reserve('coach', r.bytesAfter), runtimeLog.record('coach-textures', { phase: r.cut ? 'cut' : 'kept', code: `${r.limit}:${r.cut}:${Math.round(r.bytesBefore / 1e6)}:${Math.round(r.bytesAfter / 1e6)}` })), onDownloaded: () => { $('loading-detail').textContent = '角色已下載，正在準備材質與骨架。'; scenePhase = 'model-decode'; } });
     } else prepareCoachMeshes(model);
     // iOS 27 compiles her shader about ten times slower than iOS 17 (16-19 s on the simulator).
     // Compiled in one blocking call, Safari gives up and drops the 3D ("3D 畫面已暫停"); the

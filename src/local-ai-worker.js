@@ -1,5 +1,5 @@
-import { trackWebGPUCompletion } from './gpu-completion.js?v=0.17.64';
-import { trackWebGPU } from './gpu-memory-tracker.js?v=0.17.64';
+import { trackWebGPUCompletion } from './devices/gpu/completion.js?v=0.17.64';
+import { trackWebGPU } from './devices/gpu/tracker.js?v=0.17.64';
 import { normalizeContextWindow } from './ai-context-settings.js?v=0.17.64';
 import { aiErrorDetail, aiErrorCode, cleanAIText } from './ai-diagnostics.js?v=0.17.64';
 import { generationOptions } from './native-llm.js?v=0.17.64';

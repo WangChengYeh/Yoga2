@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {DualWorkload} from '../src/workload-budget.js';
+import {DualWorkload} from '../src/devices/gpu/budget.js';
 function harness(){let t=0;const b=new DualWorkload({now:()=>t});return {b,set:t0=>t=t0,step(opts={},cpu=0){b.recordCPU(cpu);t+=1000;return b.sample(opts);}};}
 test('CPU and GPU factors degrade independently, with bounded steps and cooldown',()=>{
  const h=harness();for(let i=0;i<3;i++)h.step({},850);assert.equal(h.b.cpuFactor,.75);assert.equal(h.b.gpuFactor,1);

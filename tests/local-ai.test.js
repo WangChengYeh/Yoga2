@@ -1,7 +1,7 @@
 import { APP_VERSION } from '../src/release.js';
-import { trackWebGPUCompletion } from '../src/gpu-completion.js';
-import { WorkloadScheduler } from '../src/workload-scheduler.js';
-import { trackWebGPU } from '../src/gpu-memory-tracker.js';
+import { trackWebGPUCompletion } from '../src/devices/gpu/completion.js';
+import { WorkloadScheduler } from '../src/devices/gpu/scheduler.js';
+import { trackWebGPU } from '../src/devices/gpu/tracker.js';
 import { normalizeContextWindow } from '../src/ai-context-settings.js';
 import { aiErrorDetail, aiErrorCode, cleanAIText, aiFailureMessage } from '../src/ai-diagnostics.js';
 import { generationOptions } from '../src/native-llm.js';

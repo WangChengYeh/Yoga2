@@ -41,13 +41,17 @@ test('layers: fingers and keys come in only through devices/touch (step 4)', () 
 test('layers: what the person sees goes through devices/display (step 5)', () => {
   // update.js stays on its own: it must still work when everything else fails to load (tests/update-entry.test.js).
   assert.deepEqual(outside(/\b(document|doc)\.(getElementById|querySelector|querySelectorAll)\(/, 'devices/display/').filter(f => f !== 'update.js'), [], 'finding an element on the page');
-  assert.deepEqual(outside(/\brenderer\??\.(render|setRenderTarget|setSize|setPixelRatio|setViewport|setScissor|setScissorTest|domElement)\(?\b/, 'devices/display/').filter(f => f !== 'webgl-memory.js' /* reads the canvas's size for the memory figures: the graphics-card group's, step 6a */), [], 'drawing a frame, its size, the canvas');
+  assert.deepEqual(outside(/\brenderer\??\.(render|setRenderTarget|setSize|setPixelRatio|setViewport|setScissor|setScissorTest|domElement)\(?\b/, 'devices/display/').filter(f => f !== 'devices/gpu/memory.js' /* reads the canvas's size for the memory figures: the graphics-card group's, step 6a */), [], 'drawing a frame, its size, the canvas');
   assert.deepEqual(outside(/new THREE\.WebGLRenderer\(|new OrbitControls\(/, 'devices/display/'), [], 'making the renderer and the controls');
   assert.deepEqual(outside(/\brequestFullscreen\(|\bexitFullscreen\(|\bvisualViewport\.addEventListener\(/, 'devices/display/'), [], 'full screen and the keyboard\'s room');
 });
 
 test('layers: the person\'s camera is opened only in devices/body-camera (step 6)', () => {
   assert.deepEqual(outside(/\bgetUserMedia\b|\benumerateDevices\b|\bnavigator\??\.mediaDevices\b|\bapplyConstraints\b/, 'devices/body-camera/'), [], 'asking the browser for a camera');
+});
+
+test('layers: the graphics card\'s business is in devices/gpu (step 6a)', () => {
+  assert.deepEqual(outside(/webglcontextlost|webglcontextrestored/, 'devices/gpu/'), [], 'the 3D taken away and given back');
 });
 
 test('layers: a device group imports nothing from the layers above it', () => {

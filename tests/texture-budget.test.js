@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { textureLimit, fittedSize, textureBytes, fitModelTextures } from '../src/texture-budget.js';
+import { textureLimit, fittedSize, textureBytes, fitModelTextures } from '../src/devices/gpu/textures.js';
 
 // Issue 585 「崩潰」: 175 MB of coach pictures on an iPhone that draws the 3D 529 × 1045.
 test('issue 585: a phone gets 2048 pictures, a large screen keeps 4096, never under 1024', () => {
@@ -27,4 +27,15 @@ test('issue 585: her two 4K pictures go from 175 MB to 44 MB; the lashes are unt
   assert.equal(skin.image.width, 2048); assert.equal(skin.needsUpdate, true); assert.equal(lashes.image.width, 512); assert.equal(lashes.needsUpdate, undefined);
   assert.ok(Math.abs(report.bytesBefore / 1e6 - 177.5) < 2, `${report.bytesBefore}`); assert.ok(Math.abs(report.bytesAfter / 1e6 - 46.1) < 2, `${report.bytesAfter}`);
   assert.equal(textureBytes(4096, 4096), 89478485);
+});
+
+test('graphics card ledger: who holds how much, and whether a new piece fits (docs/MODULES.md, devices/gpu)', async () => {
+  const { createLedger } = await import('../src/devices/gpu/index.js');
+  const seen = [], ledger = createLedger({ limit: 300e6, onChange: e => seen.push(`${e.who} ${e.fits}`) });
+  assert.equal(ledger.reserve('coach', 48e6), true); assert.equal(ledger.reserve('ai', 200e6), true); assert.equal(ledger.used, 248e6);
+  assert.equal(ledger.reserve('venue', 100e6), false, 'over what the device can give: recorded, and said'); assert.equal(ledger.used, 348e6);
+  ledger.release('venue'); assert.equal(ledger.free, 52e6);
+  assert.equal(ledger.reserve('coach', 100e6), true, 'the same name replaces its own share'); assert.deepEqual(ledger.holders, { coach: 100e6, ai: 200e6 });
+  assert.deepEqual(seen, ['coach true', 'ai true', 'venue false', 'venue true', 'coach true']);
+  assert.equal(createLedger().reserve('anything', 9e12), true, 'no limit known: everything fits');
 });

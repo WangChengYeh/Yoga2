@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {trackWebGPU} from '../src/gpu-memory-tracker.js';
+import {trackWebGPU} from '../src/devices/gpu/tracker.js';
 test('tracking preserves native buffers and counts declared capacities without retaining references or double destroy',()=>{
  class Buffer{constructor(size){this.size=size;}destroy(){this.destroyed=true;}}class Device{createBuffer(d){if(d.size<0)throw new RangeError('private');return new Buffer(d.size);}}
  const original=Device.prototype.createBuffer,events=[],t=trackWebGPU({Device,Buffer,onEvent:e=>events.push(e)}),d=new Device(),a=d.createBuffer({size:100}),b=d.createBuffer({size:200});assert.equal(a.size,100);assert.equal(t.snapshot.outstandingDeclaredBytes,300);a.destroy();a.destroy();assert.equal(t.snapshot.destroyed,1);assert.equal(t.snapshot.outstandingDeclaredBytes,200);assert.equal(t.snapshot.peakDeclaredBytes,300);assert.throws(()=>d.createBuffer({size:-1}),RangeError);assert.equal(t.snapshot.allocationFailures,1);assert.equal(events[0].code,'RangeError');assert.doesNotMatch(JSON.stringify(events),/private/);b.destroy();t.dispose();assert.equal(Device.prototype.createBuffer,original);

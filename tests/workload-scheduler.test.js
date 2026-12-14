@@ -1,4 +1,4 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {WorkloadScheduler} from '../src/workload-scheduler.js';
+import test from 'node:test';import assert from 'node:assert/strict';import {WorkloadScheduler} from '../src/devices/gpu/scheduler.js';
 const defer=()=>{let resolve;const promise=new Promise(r=>resolve=r);return {promise,resolve};};
 test('one heavy workload at a time, AI precedes queued vision, and release is idempotent',async()=>{
  const s=new WorkloadScheduler(),first=await s.acquire('vision-load');let visionReady=false;const vision=s.acquire('vision-frame').then(r=>{visionReady=true;return r;});const ai=s.acquire('ai-inference');assert.equal(s.profile().renderFPS,15);first();const ar=await ai;assert.equal(visionReady,false);assert.equal(s.diagnostics.active.kind,'ai-inference');ar();ar();const vr=await vision;assert.equal(s.diagnostics.active.kind,'vision-frame');vr();assert.equal(s.diagnostics.completed,3);assert.equal(s.diagnostics.active,null);
@@ -34,7 +34,7 @@ test('avatar generation serializes behind user replies and pauses vision during 
 test('Window timer receiver remains global during scene admission and queued TTL cleanup',async()=>{
  const {readFileSync}=await import('node:fs'),{runInNewContext}=await import('node:vm');
  const context={performance:{now:()=>0}};
- runInNewContext(`globalThis.setTimeout=function(){'use strict';if(this!==globalThis)throw new TypeError('Illegal timer receiver');return 1;};globalThis.clearTimeout=function(){'use strict';if(this!==globalThis)throw new TypeError('Illegal timer receiver');};${readFileSync('src/workload-scheduler.js','utf8').replace('export class','class')};globalThis.scheduler=new WorkloadScheduler();`,context);
+ runInNewContext(`globalThis.setTimeout=function(){'use strict';if(this!==globalThis)throw new TypeError('Illegal timer receiver');return 1;};globalThis.clearTimeout=function(){'use strict';if(this!==globalThis)throw new TypeError('Illegal timer receiver');};${readFileSync('src/devices/gpu/scheduler.js','utf8').replace('export class','class')};globalThis.scheduler=new WorkloadScheduler();`,context);
  let initialized=false;await context.scheduler.run('scene-load',()=>{initialized=true;});assert.equal(initialized,true);
  const release=await context.scheduler.acquire('scene-load'),queued=context.scheduler.acquire('vision-frame',{ttlMs:1000});release();const vr=await queued;vr();assert.equal(context.scheduler.diagnostics.completed,3);
 });
