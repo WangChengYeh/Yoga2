@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { STREET, BODY, CLOSE_FILL, closeShot, shotForSteps, onShot, showDistance, SHOW_MIN_SPAN, SHOW_MAX_SPAN, SHOW_MIN_DISTANCE } from '../src/camera-director.js';
+import { STREET, BODY, CLOSE_FILL, closeShot, shotForSteps, onShot, showDistance, SHOW_MIN_SPAN, SHOW_MAX_SPAN, SHOW_MIN_DISTANCE } from '../src/devices/stage-camera/director.js';
 
 const step = (name, args = {}) => ({ name, arguments: args });
 
@@ -42,7 +42,7 @@ test('a show: the camera comes no farther than where she stands half the screen 
 });
 
 test('相機遠近 (issue 222): the shots move with the person\'s zoom', async () => {
-  const { zoomShot, FACE_Y } = await import('../src/camera-director.js');
+  const { zoomShot, FACE_Y } = await import('../src/devices/stage-camera/director.js');
   const fov = 35, one = closeShot(0, fov), far = closeShot(0, fov, 2), near = closeShot(0, fov, .25);
   assert.ok(Math.abs(far.distance - 2 * one.distance) < 1e-9);
   assert.ok(Math.abs(Math.hypot(...far.pos.map((v, i) => v - far.target[i])) - 2 * Math.hypot(...one.pos.map((v, i) => v - one.target[i]))) < 1e-9, '2x: twice as far on the same line');

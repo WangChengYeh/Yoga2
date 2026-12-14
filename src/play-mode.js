@@ -7,14 +7,14 @@ import { COACH_TOOLS, LEVEL_TOOLS, checkTool, describeTool } from './coach-tools
 import { createPlayCoach } from './play-motion.js?v=0.17.64';
 import { CHEERS } from './devices/sound-out/index.js?v=0.17.64';
 import { createPlayWorld } from './play-world.js?v=0.17.64';
-import { STREET, CLOSE_TURNS, PLAY_FOV, closeShot, zoomShot, shotForSteps, onShot } from './camera-director.js?v=0.17.64';
+import { STREET, CLOSE_TURNS, PLAY_FOV, closeShot, zoomShot, shotForSteps, onShot, createStageCamera } from './devices/stage-camera/index.js?v=0.17.64';
 import { cameraZoom } from './camera-settings.js?v=0.17.64';
 
 const SKY = 0xcfe3ee;
 export const PLAY_TOOL = Object.freeze({ name: 'set_play_mode', description: '打開或關閉娛樂模式；只有打開時教練才會離開瑜伽墊走動。', inputSchema: { type: 'object', properties: { on: { type: 'boolean' } }, required: ['on'] } });
 // No sound-out device given (a test): the cheer dances run silent.
 const NO_CHEER = Object.freeze({ start() {}, stop() {}, prime() {}, setMuted() {}, resume() {}, state: 'none', playing: false, muted: false });
-export function setupPlayMode({ document, scene, coachStage, camera, controls, lights, cheer = NO_CHEER, lowPower = false, onChange = () => {}, onRuntime = () => {} }) {
+export function setupPlayMode({ document, scene, coachStage, camera, controls, stageCamera = createStageCamera({ camera, controls }), lights, cheer = NO_CHEER, lowPower = false, onChange = () => {}, onRuntime = () => {} }) {
   const coach = createPlayCoach();
   // The baseball cheer dances have their own music (devices/sound-out/cheer.js), from her first step to her last.
   let cheering = null; // `cheer`: the sound-out device's cheer music, given by app.js
@@ -88,7 +88,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, l
       const y = startView.y + (CAMERA.headY - startView.y) * near, lift = y - controls.target.y;
       controls.target.y = y; camera.position.y += lift;
     }
-    camera.position.copy(controls.target).add(offset.setLength(distance)); controls.update();
+    stageCamera.copyPosition(controls.target).add(offset.setLength(distance)); stageCamera.update();
   }
 
   // The camera is the program's unless the person moves it (issue 206, camera-director.js): each
@@ -105,12 +105,12 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, l
   }
   function put(o) {
     const [x, y, z] = feet();
-    controls.target.set(x + o.target[0], y + o.target[1], z + o.target[2]);
-    camera.position.set(x + o.pos[0], y + o.pos[1], z + o.pos[2]);
+    stageCamera.setTarget(x + o.target[0], y + o.target[1], z + o.target[2]);
+    stageCamera.setPosition(x + o.pos[0], y + o.pos[1], z + o.pos[2]);
     const d = camera.position.distanceTo(controls.target);
-    if (controls.maxDistance < d) controls.maxDistance = d + 1;
-    if (controls.minDistance > d) controls.minDistance = Math.max(.05, d - .1); // 0.25x comes closer than CAMERA.min
-    camera.lookAt(controls.target); controls.update();
+    if (controls.maxDistance < d) stageCamera.limits.maxDistance = d + 1;
+    if (controls.minDistance > d) stageCamera.limits.minDistance = Math.max(.05, d - .1); // 0.25x comes closer than CAMERA.min
+    stageCamera.lookAt(controls.target); stageCamera.update();
   }
   // The close shot with nothing of the town between the camera and her (the first clear one of
   // CLOSE_TURNS); in a level the town is hidden and the venue is built around her spot.
@@ -164,19 +164,19 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, l
   function pivotOnCoach(reason = 'command') {
     const [x, , z] = feet();
     const before = controls.target.clone();
-    controls.target.set(x, PIVOT_Y, z);
+    stageCamera.setTarget(x, PIVOT_Y, z);
     const offset = camera.position.clone().sub(controls.target), from = offset.length();
     if (from > CAMERA.max) {
       // From the high street shot: in front of her at a person's view, 8 m away, 25° above her
       // (straight from above she was a dot), on the side the camera was.
       const flat = Math.hypot(offset.x, offset.z), h = flat > 1e-3 ? [offset.x / flat, offset.z / flat] : [Math.sin(coach.state.heading), Math.cos(coach.state.heading)];
       const near = 8, up = 25 * Math.PI / 180;
-      camera.position.set(x + h[0] * near * Math.cos(up), PIVOT_Y + near * Math.sin(up), z + h[1] * near * Math.cos(up));
+      stageCamera.setPosition(x + h[0] * near * Math.cos(up), PIVOT_Y + near * Math.sin(up), z + h[1] * near * Math.cos(up));
     }
     const d = camera.position.distanceTo(controls.target);
-    controls.maxDistance = Math.max(CAMERA.max, d + .01);
-    if (controls.minDistance > d) controls.minDistance = Math.max(.05, d - .1);
-    camera.lookAt(controls.target); controls.update();
+    stageCamera.limits.maxDistance = Math.max(CAMERA.max, d + .01);
+    if (controls.minDistance > d) stageCamera.limits.minDistance = Math.max(.05, d - .1);
+    stageCamera.lookAt(controls.target); stageCamera.update();
     mark('camera-person', { reason, from: +from.toFixed(1), to: +d.toFixed(1), pivotMoved: +before.distanceTo(controls.target).toFixed(1) });
   }
   // While a finger is down the camera follows the finger only; when it lifts, what the gesture changed
@@ -235,10 +235,10 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, l
     // 100 m. With the practice far plane a low view cut the far houses and the grass away, leaving
     // a piece of roof floating at 第 2 關 (the person, 2026-12-12: 「看起來3d 多一個東西在第二關」).
     // The town keeps its 35° lens; the yoga room's is longer (issue 457) and comes back after.
-    if (on) { savedFar = camera.far; savedFov = camera.fov; camera.far = Math.max(camera.far, MAP_FAR); camera.fov = PLAY_FOV; camera.updateProjectionMatrix(); }
-    else if (savedFar != null) { camera.far = savedFar; savedFar = null; if (savedFov != null) camera.fov = savedFov; savedFov = null; camera.updateProjectionMatrix(); }
-    if (on) { savedLimits = { min: controls.minDistance, max: controls.maxDistance }; controls.minDistance = CAMERA.min; controls.maxDistance = CAMERA.max; startView = { distance: camera.position.distanceTo(controls.target), y: controls.target.y }; }
-    else if (savedLimits) { controls.minDistance = savedLimits.min; controls.maxDistance = savedLimits.max; }
+    if (on) { savedFar = camera.far; savedFov = camera.fov; stageCamera.far = Math.max(camera.far, MAP_FAR); stageCamera.fov = PLAY_FOV; stageCamera.project(); }
+    else if (savedFar != null) { stageCamera.far = savedFar; savedFar = null; if (savedFov != null) stageCamera.fov = savedFov; savedFov = null; stageCamera.project(); }
+    if (on) { savedLimits = { min: controls.minDistance, max: controls.maxDistance }; stageCamera.limits.minDistance = CAMERA.min; stageCamera.limits.maxDistance = CAMERA.max; startView = { distance: camera.position.distanceTo(controls.target), y: controls.target.y }; }
+    else if (savedLimits) { stageCamera.limits.minDistance = savedLimits.min; stageCamera.limits.maxDistance = savedLimits.max; }
     button?.setAttribute('aria-pressed', String(on));
     if (button) button.textContent = on ? '進入瑜伽館' : '離開瑜伽館';
     const place = document.getElementById('place-name'); if (place) place.textContent = on ? '小鎮' : '瑜伽館';
@@ -285,7 +285,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, l
     coachStage.position.set(s.x, s.y, s.z); coachStage.rotation.y = s.heading;
     now.set(s.x, 0, s.z);
     const moved = now.clone().sub(last);
-    if (moved.lengthSq() > 0) { camera.position.add(moved); controls.target.add(moved); last.copy(now); }
+    if (moved.lengthSq() > 0) { stageCamera.addPosition(moved); stageCamera.addTarget(moved); last.copy(now); }
     if (lights?.key && keyBase) { lights.key.position.copy(keyBase).add(now); lights.key.target.position.copy(now); }
     settle(); direct();
     return motion;

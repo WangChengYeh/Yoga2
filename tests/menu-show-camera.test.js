@@ -21,7 +21,7 @@ test('issue 578: the lesson, the levels (show, music, dance end) and her voice a
 });
 
 test('issue 579: one place decides who has the camera; nobody saves and restores it', () => {
-  assert.equal((app.match(/controls\.enabled = /g) || []).length, 1);
-  assert.match(app, /const mine = !pause\.paused && !levels\?\.drivesCoach\(\);\n\s+if \(controls\.enabled !== mine\) controls\.enabled = mine;/);
-  assert.doesNotMatch(levels, /controls\.enabled\s*=/);
+  assert.equal((app.match(/personCanMove = /g) || []).length, 1);
+  assert.match(app, /const mine = !pause\.paused && !levels\?\.drivesCoach\(\);\n\s+stageCamera\.personCanMove = mine;/);
+  assert.doesNotMatch(app, /controls\.enabled\s*=/); assert.doesNotMatch(levels, /controls\.enabled\s*=|personCanMove\s*=/);
 });

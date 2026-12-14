@@ -106,7 +106,9 @@
 | `limits(source)`：這個來源允許的角度和距離範圍 | 每個來源自己的範圍，不再互相借用、還原。 |
 | `personCanMove`：只讀 | 規則只有一條：沒暫停、來源允許。 |
 
-現在在哪裡：`auto-framing.js`、`camera-director.js`、`play-mode.js` 的 `aim` / `adjust`、`show-camera.js` 的 `adjustShot`、`play-levels.js`（表演時直接改 `camera.position` 和 `controls` 的範圍，結束時還原）、`camera-settings.js`、`app.js`（決定 `controls.enabled`）。四個檔案直接改 `camera.position`。
+**狀態：第一部分完成（步驟 3）。** 現在是 `src/devices/stage-camera/`：`index.js`（`createStageCamera()`：`setPosition` / `copyPosition` / `lerpPosition`、`setTarget` / `copyTarget` / `lerpTarget`、`lookAt`、`fov` / `near` / `far` / `aspect` 加 `project()`、`limits`、`update()`、`personCanMove`）、`director.js`（原 `camera-director.js`）、`framing.js`（原 `auto-framing.js`）。主程式、關卡、娛樂模式裡 75 處直接改鏡頭的寫法都改成走這個介面；`tests/layers.test.js` 檢查別處不能再寫鏡頭的位置、鏡頭參數、看的點和轉動範圍。讀（位置、距離、投影）不限制。
+
+還沒做的：`follow(source)`——三種來源（上課取景、地圖導演、表演分鏡）現在還是各自在自己的模組裡決定何時寫，只是都經過同一個入口；人的調整量 `adjust` 還分在 `play-mode.js` 和 `show-camera.js`。這兩件等步驟 4（觸控）和步驟 7（拆 `play-levels.js`）一起收。
 
 ### 手機相機 `devices/body-camera`
 
@@ -189,8 +191,8 @@
 | `getUserMedia` | 手機相機 | `pose-panel.js`、`camera-session.js` |
 | 指標和滾輪事件 | 觸控 | `app.js`、`camera-gestures.js`、`show-camera.js`、`fullscreen.js` |
 | 全域的點擊和按鍵 | 觸控 | `app.js`、`play-levels.js`、`default-media.js`、`fullscreen.js` |
-| `camera.position`、`camera.fov` | 場景鏡頭 | `app.js`、`auto-framing.js`、`play-levels.js`、`play-mode.js` |
-| OrbitControls（`controls.…`） | 場景鏡頭 | `app.js`、`auto-framing.js`、`play-levels.js`、`play-mode.js`、`practice-scene.js` |
+| `camera.position`、`camera.fov` | 場景鏡頭 | （寫入已收齊，步驟 3） |
+| OrbitControls（`controls.…`） | 場景鏡頭 | 寫入已收齊（步驟 3）；`practice-scene.js` 建立它，步驟 5 併入顯示 |
 | `renderer` | 顯示 | `app.js`、`play-levels.js`、`practice-scene.js`、`webgl-memory.js` |
 | 視窗大小、全螢幕、量位置 | 顯示 | `app.js`、`auto-framing.js`、`play-levels.js`、`keyboard-room.js`、`fullscreen.js`、`report-*.js` 等 9 個 |
 | `getElementById` / `querySelector` | 顯示 | 16 個檔案 |
@@ -212,7 +214,7 @@
 | 0 | `pause.js`（issue 578） | **完成**，v0.17.62 |
 | 1 | **聲音輸出**：`sound-unlock.js`、`cheer-music.js`、`sound-wish.js` 搬進 `devices/sound-out`，靜音和語音的入口收成一個 | **完成**（「說」的排隊留到步驟 2 一起搬） |
 | 2 | **麥克風**：`voice-session.js` 拆成「對話」（留在原檔）、「說」（`devices/sound-out/speaker.js`）、「聽」和回音（`devices/mic/`） | **完成** |
-| 3 | **場景鏡頭**：四個檔案改 `camera.position` 的地方收成 `devices/stage-camera`，三種來源各自提供鏡位和範圍 | `camera.position`、`controls.` 只出現在 `devices/stage-camera/` |
+| 3 | **場景鏡頭**：導演和取景搬進 `devices/stage-camera`，所有改鏡頭的地方走 `createStageCamera()` 的介面 | **完成**（來源切換 `follow` 留到步驟 4、7） |
 | 4 | **觸控**：三套手勢收成 `devices/touch`，人的調整量交給場景鏡頭 | 指標事件只出現在 `devices/touch/` |
 | 5 | **顯示**：畫布、版面、位置（`slots`）；各模組改成把內容交給位置 | `renderer`、`visualViewport`、`getElementById` 只出現在 `devices/display/` |
 | 6 | **手機相機**：`camera-session.js` 和 `pose-panel.js` 的相機部分 → `devices/body-camera` | `getUserMedia` 只出現在 `devices/body-camera/` |
@@ -232,7 +234,7 @@
 | 事情 | 擁有者 | 其他人怎麼用 |
 |---|---|---|
 | **暫停**：教練的所有事一起停、一起繼續 | `pause.js` | 要暫停的人 `pause.hold('名字')`，好了 `pause.release('名字')`。會動、會出聲的東西 `pause.register('名字', { pause, resume })`。 |
-| **手動鏡頭歸誰**（`controls.enabled`） | `app.js` 主迴圈裡一行（步驟 3 之後搬到場景鏡頭） | 沒有人設定它。規則是「沒暫停、也沒有表演在用鏡頭 → 人可以轉」。 |
+| **手動鏡頭歸誰** | 場景鏡頭的 `personCanMove`，只有 `app.js` 主迴圈裡一行設定它 | 沒有人設定它。規則是「沒暫停、也沒有表演在用鏡頭 → 人可以轉」。 |
 | **瑜伽課的時間和播放狀態** | `app.js` 的 `dispatch` | `dispatch({ type: 'play' / 'pause' / 'seek' / 'tick' })`。 |
 | **關卡走到哪一步** | `play-levels-state.js`（規則）、`play-levels.js`（執行） | `levels.command(...)`、畫面上的按鈕。 |
 | **表演的時間、音樂、結束時刻** | `play-levels.js` | `levels.pause()` / `levels.resume()`、`levels.showTime`（只讀）。 |

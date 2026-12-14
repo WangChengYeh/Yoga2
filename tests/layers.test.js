@@ -23,6 +23,15 @@ test('layers: the app hears only through devices/mic (step 2)', () => {
   assert.deepEqual(outside(/new this\.Utterance\(|synthesis\.speak\(/, 'devices/sound-out/'), [], 'speaking');
 });
 
+test('layers: the scene\'s camera is moved only through devices/stage-camera (step 3)', () => {
+  // practice-scene.js makes the camera and the controls (it becomes the display device in step 5).
+  const elsewhere = pattern => outside(pattern, 'devices/stage-camera/').filter(f => f !== 'practice-scene.js');
+  assert.deepEqual(elsewhere(/\bcamera\.position\.(set|copy|lerp|lerpVectors|add|sub)\(|\bcamera\.lookAt\(/), [], 'where the camera stands');
+  assert.deepEqual(elsewhere(/(?<!shadow\.)\bcamera\.(fov|near|far|aspect)\s*=(?!=)|(?<!shadow\.)\bcamera\.updateProjectionMatrix\(/), [], 'the lens (a light\'s shadow camera is not the scene\'s)');
+  assert.deepEqual(elsewhere(/\bcontrols\??\.target\.(set|copy|lerp|lerpVectors|add)\(|\bcontrols\??\.update\(/), [], 'the point it looks at');
+  assert.deepEqual(elsewhere(/\bcontrols\.(enabled|minDistance|maxDistance|minPolarAngle|maxPolarAngle|enableZoom|enablePan)\s*=(?!=)|Object\.assign\(controls\b/), [], 'the limits of the person\'s turning');
+});
+
 test('layers: a device group imports nothing from the layers above it', () => {
   const upper = /from '\.\.\/\.\.\/(app|play-levels|play-mode|voice-panel|voice-session|course|rig|local-ai|pose-panel|report-panel)\.js/;
   assert.deepEqual(files.filter(f => f.startsWith('devices/') && upper.test(code(f))), []);
