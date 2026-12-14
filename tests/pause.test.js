@@ -44,3 +44,13 @@ test('pause: pausedMs adds up the time everything stood still', () => {
   pause.release('menu'); t += 9000; assert.equal(pause.pausedMs, 2500);
   pause.hold('menu'); t += 500; pause.release('menu'); assert.equal(pause.pausedMs, 3000);
 });
+
+test('pause: a part left out of a reason keeps going under that reason and stops under any other', () => {
+  const log = [], pause = createPause();
+  pause.register('show', part(log, 'show')); pause.register('voice', part(log, 'voice'), { except: ['hearing'] });
+  pause.hold('hearing');
+  assert.deepEqual(log, ['pause show']); assert.equal(pause.paused, true); assert.equal(pause.isPaused('voice'), false); assert.equal(pause.isPaused('show'), true);
+  pause.hold('menu'); assert.deepEqual(log.slice(1), ['pause voice'], 'the menu stops her voice too');
+  pause.release('menu'); assert.deepEqual(log.slice(2), ['resume voice'], 'still hearing: only her voice comes back');
+  pause.release('hearing'); assert.deepEqual(log.slice(3), ['resume show']); assert.equal(pause.paused, false);
+});

@@ -5,32 +5,40 @@
 //
 // A part pauses only what was running and remembers it itself, so resume() puts back exactly that.
 // Parts resume in the opposite order they paused. A part that throws is recorded and the others still run.
+//
+// A part may be left out of a reason: register(name, part, { except: ['hearing'] }). While the person is talking
+// (the microphone holds 'hearing', devices/mic/rules.js) everything stops except her voice, which has to answer.
 export function createPause({ onChange = () => {}, onError = () => {}, now = () => performance.now() } = {}) {
-  const reasons = new Set(), parts = new Map();
+  const reasons = new Set(), parts = new Map(); // name → { part, except, paused }
   let paused = false, since = null, total = 0;
   const run = (name, part, what) => { try { part[what]?.(); } catch (error) { onError(name, what, error); } };
+  const wanted = entry => [...reasons].some(reason => !entry.except.has(reason));
   function apply() {
-    const want = reasons.size > 0;
-    if (want === paused) return false;
+    const want = reasons.size > 0, was = paused;
+    if (want && !was) since = now();
+    if (!want && was) { total += now() - since; since = null; }
     paused = want;
-    const list = [...parts];
-    if (paused) { since = now(); for (const [name, part] of list) run(name, part, 'pause'); }
-    else { total += now() - since; since = null; for (const [name, part] of list.reverse()) run(name, part, 'resume'); }
-    onChange(paused, [...reasons]);
-    return true;
+    const list = [...parts], stop = list.filter(([, e]) => wanted(e) && !e.paused), go = list.filter(([, e]) => !wanted(e) && e.paused).reverse();
+    for (const [name, e] of stop) { e.paused = true; run(name, e.part, 'pause'); }
+    for (const [name, e] of go) { e.paused = false; run(name, e.part, 'resume'); }
+    if (want !== was || stop.length || go.length) onChange(paused, [...reasons]);
+    return want !== was;
   }
   return {
     /** A thing that can stand still: { pause(), resume() }. Registered while paused, it is paused at once. Returns its removal. */
-    register(name, part) {
-      parts.set(name, part);
-      if (paused) run(name, part, 'pause');
-      return () => { if (parts.get(name) === part) parts.delete(name); };
+    register(name, part, { except = [] } = {}) {
+      const entry = { part, except: new Set(except), paused: false };
+      parts.set(name, entry);
+      if (wanted(entry)) { entry.paused = true; run(name, part, 'pause'); }
+      return () => { if (parts.get(name) === entry) parts.delete(name); };
     },
     /** `reason` wants everything paused. The same reason twice counts once. */
     hold(reason) { reasons.add(String(reason)); return apply(); },
     /** `reason` no longer needs it; the pause ends when nobody holds it. */
     release(reason) { reasons.delete(String(reason)); return apply(); },
     get paused() { return paused; },
+    /** Is this part standing still now? (A part left out of every reason that holds is not.) */
+    isPaused(name) { return Boolean(parts.get(name)?.paused); },
     get reasons() { return [...reasons]; },
     get parts() { return [...parts.keys()]; },
     /** How long everything has stood still in all, in ms: clocks that ran on (a show's end time) are moved by it. */

@@ -122,5 +122,7 @@ export function createCheerMusic({ AudioContextImpl = globalThis.AudioContext ||
   // The sound wish (media-wish.js): off silences at once; resume() wakes a clock the system suspended.
   function setMuted(on) { muted = Boolean(on); if (muted) stop(); if (master && ctx) master.gain.setValueAtTime(muted ? 0 : volume, ctx.currentTime); }
   function resume() { if (ctx && ctx.state !== 'running' && ctx.state !== 'closed') return ctx.resume().catch(() => {}); return null; }
-  return { start, stop, prime, setMuted, resume, get muted() { return muted; }, get state() { return ctx?.state || 'none'; }, get playing() { return playing?.style || null; } };
+  // Everything is paused (pause.js): the music stops where it is and goes on from there.
+  function suspend() { if (ctx && ctx.state === 'running') return ctx.suspend().catch(() => {}); return null; }
+  return { start, stop, prime, setMuted, resume, suspend, get muted() { return muted; }, get state() { return ctx?.state || 'none'; }, get playing() { return playing?.style || null; } };
 }

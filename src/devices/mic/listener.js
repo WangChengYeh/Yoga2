@@ -22,6 +22,8 @@ export function isNoise(text) {
   return false;
 }
 
+import { mayHear } from './rules.js?v=0.17.64';
+
 export const listenerMethods = {
   inputEvent(type,{native=false,code,final}={}){
     const derived=['echo-result','accepted-final'].includes(type),at=new Date().toISOString(),entry={at,type,origin:derived?'recognition-result':native?'browser-event':'controller',outputKind:this.speechKind||null,whileSpeaking:this.speaking};
@@ -93,7 +95,7 @@ export const listenerMethods = {
     // A sound alone pauses the coach so the person can talk; after two sounds in a row that held no words (a fan,
     // music, the coach's own voice coming back), a sound alone does not, until words come: interim words still
     // pause at once (onresult). Each empty one used to pause the lesson and say 「我沒有聽清楚」 (the full test, 2026-12-14).
-    recognition.onspeechstart=()=>{if(!current())return;this.inputEvent('speech-start',{native:true});if(!this.mouthOpen()){this.inputEvent('mouth-still',{native:true});return;}if(this.emptyOnsets>=2){this.inputEvent('onset-ignored',{native:true});return;}if(!this.utterance&&!this.echoText&&!this.thinking){this.onsetOnly=true;this.interruptForInput();}};
+    recognition.onspeechstart=()=>{if(!current())return;this.inputEvent('speech-start',{native:true});if(!mayHear({mouthMoving:this.mouthOpen()})){this.inputEvent('mouth-still',{native:true});return;}if(this.emptyOnsets>=2){this.inputEvent('onset-ignored',{native:true});return;}if(!this.utterance&&!this.echoText&&!this.thinking){this.onsetOnly=true;this.interruptForInput();}};
     for(const [handler,type] of Object.entries({onaudiostart:'audio-start',onaudioend:'audio-end',onsoundstart:'sound-start',onsoundend:'sound-end',onspeechend:'speech-end',onnomatch:'no-match'}))recognition[handler]=()=>{if(current())this.inputEvent(type,{native:true});};
     recognition.onend=()=>empty(true);
     recognition.onerror=(event)=>{
@@ -106,7 +108,7 @@ export const listenerMethods = {
       const results=event.results;this.inputEvent('result',{native:true,final:Array.from(results).slice(event.resultIndex||0).some(result=>result.isFinal)});
       // Only while the camera sees the mouth moving (the person, 2026-12-14: 「camera 看到嘴巴在動，才把聲音分析，其它時候都
       // 忽略麥克風的聲音，聲音讀進來不處理」): otherwise what the microphone heard is dropped, unread.
-      if(!this.mouthOpen()){for(let index=event.resultIndex||0;index<results.length;index++)if(results[index]?.isFinal)finals.add(index);this.inputEvent('mouth-still',{native:true});return;}
+      if(!mayHear({mouthMoving:this.mouthOpen()})){for(let index=event.resultIndex||0;index<results.length;index++)if(results[index]?.isFinal)finals.add(index);this.inputEvent('mouth-still',{native:true});return;}
       for(let index=event.resultIndex||0;index<results.length;index++){
         const result=results[index],alternative=result?.[0],text=String(alternative?.transcript||'').trim();
         if(!text||finals.has(index))continue;
