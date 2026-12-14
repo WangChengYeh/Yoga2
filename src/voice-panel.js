@@ -324,9 +324,10 @@ export function setupVoicePanel({ soundWanted=()=>true, getState, dispatch, getP
   document.addEventListener('visibilitychange',()=>{if(!document.hidden){hintSpeech.start();startAI();if(listenOnReturn&&!session.wanted)session.enable();listenOnReturn=false;return;}if(document.hidden){listenOnReturn=Boolean(window.__yoga2App&&session.wanted);cancelWelcome();narrator.suspend();session.stop();hintSpeech.stop();/* Downloading or loading goes on in the background (issue 213); a ready model is released. */if(ai.phase!=='loading')ai.disable();}});
   window.addEventListener('pageshow',event=>{if(event.persisted&&!document.hidden)startAI();});
   window.addEventListener('pagehide',()=>{cancelWelcome();narrator.suspend();session.stop();hintSpeech.stop();ai.disable();});
+  let hushed=false;
   return {
     // The coach says something on her own (娛樂模式 after a finished session); shown and spoken like a reply.
-    say(text){if(!text)return;$('voice-reply').textContent=text;session.speak(text,{kind:'reply'});},
+    say(text){if(!text||hushed)return;$('voice-reply').textContent=text;session.speak(text,{kind:'reply'});},
     /** A show's lines in turn: each waits for the one before to end (they cut each other: 看房's first four lines, each
      *  4.5–5.5 s long and 4.4–5.9 s apart, and 夜市格鬥's 「第一回合」 under 「開打！」; the sound check on the phone,
      *  2026-12-14). A line that has waited 6 s is dropped, so they never fall far behind the show. */
@@ -352,6 +353,10 @@ export function setupVoicePanel({ soundWanted=()=>true, getState, dispatch, getP
       }
       hintSpeech.tick();narrator.update(getState(),action);
     },
+    // Everything is paused (pause.js): she stops talking at once and says nothing new until it ends. Listening stays.
+    hush(){if(hushed)return;hushed=true;lineQueue.length=0;clearTimeout(linePump);cancelWelcome();narrator.suspend();session.cancelSpeech();hintSpeech?.stop();},
+    unhush(){if(!hushed)return;hushed=false;hintSpeech?.start();},
+    get hushed(){return hushed;},
     silence(){lineQueue.length=0;clearTimeout(linePump);conversation=null;cancelWelcome();narrator.suspend();hintSpeech.stop();session.stop(false);clearResume();clearTimeout(stuckTimer);stuckTimer=null;owed=false;onMediaState();},
     requestMemory:()=>ai.requestMemory?.(),
     stopAI(){cancelWelcome();hintSpeech?.invalidate();ai.disable();},

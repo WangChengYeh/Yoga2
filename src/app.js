@@ -5,6 +5,7 @@ import { createAvatarEnvelope, createAutoFraming, observeStageInsets } from './a
 import { cameraZoom } from './camera-settings.js?v=0.17.61';
 import { setupCameraGestures } from './camera-gestures.js?v=0.17.61';
 import { setupKeyboardRoom } from './keyboard-room.js?v=0.17.61';
+import { createPause } from './pause.js?v=0.17.61';
 import { setupHintDisplay } from './hint-display.js?v=0.17.61';
 import { trackWebGLCompletion } from './gpu-completion.js?v=0.17.61';
 import { TaskPerformance } from './task-performance.js?v=0.17.61';
@@ -41,6 +42,16 @@ import { versioned } from './versioned.js?v=0.17.61';
 const runtimeLog=setupRuntimeLog({win:window,doc:document});
 // Full failures (message, stack, stage, context), kept across reloads: the debug bundle's `failures`.
 const failureLog=setupFailureLog({win:window});
+// Everything the coach does stops and goes on together (pause.js, issue 578: 「暫停應該是一個模組，menu 開啟時就要
+// 通知暫停，所有的事情都可以暫停」). Whoever needs it holds it by name; these are the things that stand still.
+const pause=createPause({onChange:(on,reasons)=>runtimeLog.record('pause',{phase:on?'on':'off',code:reasons.join('+')||'none'}),onError:(name,what,error)=>failureLog.record('pause','PART_FAILED',{error,stage:`${name}.${what}`})});
+{
+  let lesson=false;
+  pause.register('lesson',{pause(){lesson=Boolean(state.playing);if(lesson)dispatch({type:'pause',by:'pause'});},resume(){if(lesson)dispatch({type:'play'});lesson=false;}});
+  pause.register('levels',{pause:()=>levels?.pause(),resume:()=>levels?.resume()}); // a show and its music, a dance show's end
+  pause.register('voice',{pause:()=>voicePanel?.hush(),resume:()=>voicePanel?.unhush()}); // she stops talking; nothing new is said
+  // Walking, turning and dancing stand still in the frame loop (animate: no time passes for them while paused).
+}
 // iPhone: the first tap starts speech and the show music player (sound-unlock.js).
 const sound=setupSoundUnlock({window,onRuntime:(type,data)=>runtimeLog.record(type,data)}); window.__yoga2Sound=()=>sound.last; window.__yoga2SoundContext=()=>sound.context;window.__yoga2SoundPause=()=>sound.pauseLikePhone();
 window.yogaAppStarted = true;
@@ -381,7 +392,7 @@ function animate(now) {
     lastPlay = 0; levels.frame();
   } else if (pose && playMode?.active()) {
     // 娛樂模式: the coach's own walk / turn / jump / dance pose (play-motion.js) instead of the course.
-    const dt = lastPlay ? Math.min(.25, (now - lastPlay) / 1000) : 0; lastPlay = now;
+    const dt = lastPlay && !pause.paused ? Math.min(.25, (now - lastPlay) / 1000) : 0; lastPlay = now; // paused: she stands still mid-step
     pose(0, 'reach', playMode.update(dt));
   } else if (pose) {
     lastPlay = 0;
@@ -394,8 +405,12 @@ function animate(now) {
     pose(frame.localTime, frame.lesson.id);
   }
   levels?.update();
+  // Who has the camera, decided here and nowhere else (issue 579: the show and the menu each put back what they had
+  // found, and together left it off for good): the person, unless a show runs or everything is paused.
+  const mine = !pause.paused && !levels?.drivesCoach();
+  if (controls.enabled !== mine) controls.enabled = mine;
   controls.update();
-  voicePanel?.update(now);
+  if (!pause.paused) voicePanel?.update(now);
   const sceneStart=performance.now();
   if(coachStage&&state.ready&&!playMode?.active()){coachStage.position.set(0,0,0);coachStage.rotation.y=levels?.drivesCoach()?0:turn;}
   if(state.ready&&coachSkeletonSource&&$('coach-skeleton-toggle').checked){
@@ -467,21 +482,17 @@ window.addEventListener('pageshow',()=>taskPanel?.start());
 // Issue 343 (「選項在scrolling動，後面的教練也在動」): while the … menu is open the lesson pauses and the 3D
 // takes no touch; closing it resumes the lesson if it was playing.
 {
-  const menu = $('practice-settings'); let resume = false, wasEnabled = null, isOpen = false;
+  const menu = $('practice-settings'); let isOpen = false;
   menu?.addEventListener('toggle', () => {
     if (Boolean(menu.open) === isOpen) return; // toggle events can come late, after it changed back
     isOpen = Boolean(menu.open);
-    if (isOpen) {
-      resume = Boolean(state.playing); if (resume) dispatch({ type: 'pause', by: 'menu' });
-      if (controls) { wasEnabled = controls.enabled; controls.enabled = false; }
-      runtimeLog.record('menu', { phase: 'open', paused: resume });
-    } else {
-      if (controls && wasEnabled != null) controls.enabled = wasEnabled; wasEnabled = null;
-      if (resume) dispatch({ type: 'play' }); resume = false;
-      runtimeLog.record('menu', { phase: 'close' });
-    }
+    // The menu only says it is open: pause.js stops everything the coach does and starts it again (issue 578).
+    if (isOpen) pause.hold('menu'); else pause.release('menu');
+    runtimeLog.record('menu', { phase: isOpen ? 'open' : 'close' });
   });
   window.__yoga2MenuOpen = () => Boolean(menu?.open);
+  window.__yoga2Pause = () => ({ paused: pause.paused, reasons: pause.reasons, parts: pause.parts, pausedMs: Math.round(pause.pausedMs) }); // checks, the debug bundle
+  window.__yoga2Controls = () => controls ? Boolean(controls.enabled) : null; // the person can turn the camera (checks, issue 579)
   setupKeyboardRoom({ onChange: cover => runtimeLog.record('keyboard', { phase: cover ? 'up' : 'down', code: String(cover) }) });
   // Demo (the person, 2026-12-14): every level once, then it ends. The same button stops it.
   const demoButton = $('demo-start');

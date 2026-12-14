@@ -384,6 +384,35 @@ try {
       return {first,second,seen,still:L.state.phase,driven:L.drivesCoach()};`);
     check('issue 575: a show left in the middle does not end the next level\'s show', i575.first && i575.second && i575.still === 'show' && i575.seen.join() === 'show', i575);
   }
+  // Issue 578 「選單時，表演跟yoga要暫停，處理完再繼續」: with the menu open the show stands still (its music too) and goes on from there.
+  if (levels.length) {
+    const a = levels[0];
+    const i578 = await page(`${H} if(!(L.state.phase==='show'&&L.state.level==='${a.id}')){ await T.call('go_level',{number:${a.number}}); await until(()=>L.state.phase==='show'&&L.state.level==='${a.id}',180000); }
+      await until(()=>L.showTime>2,20000); const m=document.getElementById('practice-settings'); const music=()=>window.__yoga2Sound?.()?.state||null;
+      const P=()=>window.__yoga2Pause?.()||{}; const t1=L.showTime; m.open=true; await sleep(300); const tOpen=L.showTime, mOpen=music(), held=P(); await sleep(3000); const t2=L.showTime;
+      m.open=false; await sleep(2500); const t3=L.showTime, mAfter=music(), let_go=P();
+      return {t1,tOpen,t2,t3,mOpen,mAfter,phase:L.state.phase,held,let_go};`);
+    check('issue 578: the menu open stops the show; closed, it goes on from there', i578.phase === 'show' && Math.abs(i578.t2 - i578.tOpen) < .05 && i578.t3 > i578.t2 + 1.5 && i578.t3 < i578.t2 + 3.5, i578);
+    check('issue 578: the menu holds the one pause (lesson, levels, voice are its parts) and lets go of it', i578.held.paused === true && String(i578.held.reasons) === 'menu' && ['lesson', 'levels', 'voice'].every(n => i578.held.parts?.includes(n)) && i578.let_go.paused === false, { held: i578.held, let_go: i578.let_go });
+    // On the map she stands still mid-walk while the menu is open, and walks the rest after.
+    const walk = await page(`${H} const m=document.getElementById('practice-settings'); const dist=(p,q)=>Math.hypot(p.x-q.x,p.z-q.z);
+      if(L.state.phase!=='map') await T.call('back_to_map',{}); await until(()=>L.state.phase==='map'&&!T.state.doing&&!T.state.busy,60000); await sleep(3000);
+      const start=me(); T.call('walk',{direction:'south',distance_cm:800}); await until(()=>dist(me(),start)>.5,20000); const a=me();
+      m.open=true; await sleep(500); const c=me(); await sleep(2500); const d=me(), phasePaused=L.state.phase; m.open=false;
+      await sleep(600); await until(()=>!T.state.doing&&!T.state.busy,30000); const e=me();
+      return {started:dist(start,a),whilePaused:dist(c,d),phasePaused,walkedAfter:dist(d,e),total:dist(start,e)};`);
+    check('issue 578: on the map she stands still while the menu is open and walks on after', walk.started > .5 && walk.phasePaused === 'map' && walk.whilePaused < .02 && walk.walkedAfter > .5, walk);
+  }
+  // Issue 579 「無法向上/向下滑」: a menu opened during a show that ends meanwhile must not leave the camera switched off.
+  {
+    const i579 = await page(`${H} const m=document.getElementById('practice-settings'); const on=()=>window.__yoga2Controls?.();
+      if(L.state.phase!=='show'){ await T.call('go_level',{number:${levels[0].number}}); await until(()=>L.state.phase==='show',180000); }
+      const during=on(); m.open=true; await sleep(300); const menuOpen=on();
+      document.getElementById('play-mode').click(); await until(()=>L.state.phase==='map',30000); await sleep(1500); const leftWithMenu=on();
+      m.open=false; await sleep(500); const after=on();
+      return {during,menuOpen,leftWithMenu,after,phase:L.state.phase};`);
+    check('issue 579: the person has the camera again after a menu opened in a show', i579.phase === 'map' && i579.during === false && i579.after === true, i579);
+  }
   walk: {
   if (issuesOnly) break walk;
   // 3. Every level: walk there, the whole show, the yoga after it, out.

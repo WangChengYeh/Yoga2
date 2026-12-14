@@ -519,9 +519,9 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
     const waitTap = showNeedsTap({ audio: Boolean(src && sound), tapped: sound?.tapped, context: sound?.context, ran: sound?.ran });
     if (!waitTap) audio = startAudio();
     const listening = voice.pause();
-    playing = { rig, player, audio, listening, said: 0, started: performance.now(), camera: { position: camera.position.clone(), fov: camera.fov, near: camera.near, target: controls?.target.clone() }, controls: controls?.enabled };
+    playing = { rig, player, audio, listening, said: 0, started: performance.now(), camera: { position: camera.position.clone(), fov: camera.fov, near: camera.near, target: controls?.target.clone() } };
     if (controls) {
-      controls.enabled = false;
+      // Who has the camera is decided in one place (app.js: the person, unless a show runs or everything is paused).
       // The show's camera is its own: the orbit's limits (angle, distance) would push it off her.
       playing.limits = { minPolarAngle: controls.minPolarAngle, maxPolarAngle: controls.maxPolarAngle, minDistance: controls.minDistance, maxDistance: controls.maxDistance };
       Object.assign(controls, { minPolarAngle: 0, maxPolarAngle: Math.PI, minDistance: 0, maxDistance: Infinity });
@@ -549,7 +549,7 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
   function stopListening() { for (const e of tapEvents) document.removeEventListener(e, onTap); }
   function stopShow() {
     if (!playing) return;
-    const { rig, player, camera: was, controls: enabled, audio, listening, limits } = playing;
+    const { rig, player, camera: was, audio, listening, limits } = playing;
     if (controls && limits) Object.assign(controls, limits);
     if (playing.waitTap) stopListening();
     playing = null;
@@ -559,12 +559,13 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
     player.dispose?.(); rig.end();
     const mat = practiceMat(); if (mat) { mat.visible = true; if (mat.userData.levelScale) mat.scale.copy(mat.userData.levelScale); }
     camera.position.copy(was.position); camera.fov = was.fov; camera.near = was.near; camera.updateProjectionMatrix();
-    if (controls) { if (was.target) controls.target.copy(was.target); controls.enabled = enabled; controls.update(); }
+    if (controls) { if (was.target) controls.target.copy(was.target); controls.update(); }
     const caption = $('show-caption'); if (caption) caption.hidden = true;
   }
   // Each animation frame while a ported show plays (app.js calls it instead of the course or play pose).
   const look = new THREE.Vector3();
   let showGestures = null, adjustLogged = null;
+  let pausedAt = null, pausedShow = false; // pause.js holds everything still
   const personAdjust = () => showGestures?.adjust || { turnDeg: 0, upDeg: 0, zoom: 1 };
   function frame() {
     if (!playing) return false;
@@ -658,7 +659,7 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
     // The show is over, but she may still be saying its last line (a phone speaks slower than the show's clock):
     // the screen waits for the sentence to end, then one breath more, before it changes to the lesson (issue 420,
     // the person: 「一句話沒講完整，就切畫面，很趕，要停一下」). Never longer than SHOW_END.wait after the end.
-    if (state.phase === 'show' && showUntil && performance.now() >= showUntil) {
+    if (pausedAt == null && state.phase === 'show' && showUntil && performance.now() >= showUntil) {
       const now = performance.now(), hold = showEndHold({ now, until: showUntil, speaking: Boolean(speaking()), quietSince: showQuiet });
       showQuiet = hold.quietSince;
       if (hold.done) { showQuiet = null; dispatch({ type: 'show-done' }); }
@@ -814,6 +815,34 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
       const posture = { back: deg(low, high), lean: deg(neck.clone().sub(hips), new THREE.Vector3(0, 1, 0)) };
       return { head: at('Head'), left: at('LeftFoot'), right: at('RightFoot'), hips: at('Hips'), posture, fit: playing.fit || null, adjust: showGestures?.adjust || null };
     },
+    // Everything is paused (pause.js, issue 578): a show stands still where it is, its music too; a dance show's
+    // end and whatever else waits on the clock here move on by the time it stood still.
+    pause() { if (pausedAt != null) return; pausedAt = performance.now(); pausedShow = this.pauseShow(); },
+    resume() {
+      if (pausedAt == null) return;
+      const stood = performance.now() - pausedAt; pausedAt = null;
+      if (pausedShow) this.resumeShow(); else if (showUntil && Number.isFinite(showUntil)) showUntil += stood;
+      pausedShow = false;
+    },
+    get paused() { return pausedAt != null; },
+    pauseShow() {
+      if (!playing || state.phase !== 'show' || playing.held != null || playing.waitTap) return false;
+      const t = (performance.now() - playing.started) / 1000;
+      playing.pausedAt = t; playing.held = t; showUntil = Infinity;
+      try { playing.audio?.pause(); } catch {}
+      onRuntime('show', { phase: 'pause', code: show.id });
+      return true;
+    },
+    resumeShow() {
+      if (!playing || playing.pausedAt == null) return false;
+      const t = playing.pausedAt; playing.pausedAt = null; playing.held = null;
+      playing.started = performance.now() - t * 1000; showUntil = playing.started + show.seconds * 1000;
+      if (playing.audio) { try { playing.audio.currentTime = t; } catch {} try { playing.audio.play()?.catch?.(() => {}); } catch {} }
+      onRuntime('show', { phase: 'resume', code: show.id });
+      return true;
+    },
+    // Where the show is now, in seconds (null outside a show): the checks.
+    get showTime() { return playing ? +(playing.held ?? (performance.now() - playing.started) / 1000).toFixed(2) : null; },
     holdShow(s) { if (!playing) return false; playing.held = s; if (playing.audio) { if (s == null) playing.audio.play().catch(() => {}); else { playing.audio.pause(); playing.audio.currentTime = s; } } if (s == null) { playing.started = performance.now(); showUntil = performance.now() + show.seconds * 1000; } else showUntil = Infinity; return true; },
     // Play mode turned on or off by hand (button, voice): the panel follows; leaving play mode inside a level ends it.
     // Returns true for the person's own switch, false when a level switched it (app.js: the hall's

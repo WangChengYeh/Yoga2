@@ -67,6 +67,10 @@ Claude Code 的 `/goal` 會讓 Claude 一輪接一輪做下去，直到條件達
 - 從 `origin/main` 開分支，經 PR 合併；不要直接推 `main`。
 - 原始碼在 `src/`，網頁直接載入，不必建置。`?v=X.Y.Z` 版號由 `scripts/prepare-release.mjs` 一次蓋上，不要手改。
 - 每次改動都要跑 `npm run check`，內容是語法檢查加單元測試。
+- 解 issue 時把架構改對（人 2026-12-15：「解issue 時要把軟體架構改好」「暫停應該是一個模組」）。先看 `docs/MODULES.md` 找出這件事歸誰管：
+  - 一件狀態只有一個擁有者。兩個地方各管一半，就先定出擁有者，再把呼叫的地方都改成請它做。
+  - 不要在呼叫端為新情況多補一個呼叫，也不要「記住原狀、做完還原」。
+  - 新模組要有自己的單元測試，並更新 `docs/MODULES.md` 的「誰擁有什麼」。
 - 每個 issue 修好都要補 test case（人 2026-12-13：「每個issue 都要補test case, 都要放進full test 內」）：
   - 單元測試放 `tests/`，測試名字寫「issue N」。
   - 也放進 full test（`scripts/release-test.mjs` 的 issue 段），做法跟人一樣（點、拖、說）。無頭 Chrome 做不到的（例如 iPhone 記憶體不夠），在那段寫一行為什麼、單元測試在哪。
