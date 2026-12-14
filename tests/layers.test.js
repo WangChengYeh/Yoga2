@@ -62,3 +62,19 @@ test('layers: a device group imports nothing from the layers above it', () => {
   const upper = /from '\.\.\/\.\.\/(app|play-levels|play-mode|voice-panel|voice-session|course|rig|local-ai|pose-panel|report-panel)\.js/;
   assert.deepEqual(files.filter(f => f.startsWith('devices/') && upper.test(code(f))), []);
 });
+
+// After moving files between folders: every file another one names must be there. A wrong path in a worker or in
+// a `new URL(…, import.meta.url)` shows only in the browser, and only when that part runs.
+test('layers: every relative import, worker and fetched file in src/ exists', async () => {
+  const { existsSync } = await import('node:fs');
+  const { dirname, join, normalize } = await import('node:path');
+  const { fileURLToPath } = await import('node:url');
+  const root = fileURLToPath(new URL('../src/', import.meta.url)), missing = [];
+  for (const file of files) {
+    const text = readFileSync(join(root, file), 'utf8'), names = new Set();
+    for (const m of text.matchAll(/(?:from|import)\s*\(?\s*'(\.{1,2}\/[^'?]+)(?:\?[^']*)?'/g)) names.add(m[1]);
+    for (const m of text.matchAll(/new URL\(\s*[`']((?:\.{1,2}\/)[\w./-]+\.(?:js|json|mjs))(?:\?[^`']*)?[`']\s*,\s*(?:import\.meta\.url|self\.location\.href)/g)) names.add(m[1]);
+    for (const name of names) if (!existsSync(normalize(join(root, dirname(file), name)))) missing.push(`${file} → ${name}`);
+  }
+  assert.deepEqual(missing, []);
+});
