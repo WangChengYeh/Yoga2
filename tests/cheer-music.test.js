@@ -1,7 +1,7 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 
 test('issue 227: a tap wakes the cheer music; the page audio session is left alone (the microphone)', async () => {
-  const { createCheerMusic } = await import('../src/cheer-music.js');
+  const { createCheerMusic } = await import('../src/devices/sound-out/cheer.js');
   let resumed = 0;
   class Ctx { constructor() { this.state = 'suspended'; this.sampleRate = 8000; this.destination = {}; this.currentTime = 0; }
     resume() { resumed++; this.state = 'running'; return Promise.resolve(); }

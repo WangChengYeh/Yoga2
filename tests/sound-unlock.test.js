@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { setupSoundUnlock } from '../src/sound-unlock.js';
+import { setupSoundUnlock } from '../src/devices/sound-out/music.js';
 
 function fakeWindow({ blockMusic = false } = {}) {
   const listeners = new Map(), spoken = [], played = [];

@@ -140,7 +140,7 @@ test('town: no two levels in a row stand side by side; each next door is a real 
 });
 
 test('cheer music: each baseball cheer dance has music on its own beat, and none past its end', async () => {
-  const { cheerScore, CHEERS } = await import('../src/cheer-music.js');
+  const { cheerScore, CHEERS } = await import('../src/devices/sound-out/cheer.js');
   for (const style of Object.keys(CHEERS)) {
     const score = cheerScore(style, 8);
     assert.ok(score.length > 10, `${style}: ${score.length} notes`);

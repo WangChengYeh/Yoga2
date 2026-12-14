@@ -9,7 +9,7 @@ function harness(createAI,getPose=()=>null,getContext=()=>null,onRuntime=()=>{},
  globalThis.window={SpeechRecognition:class{constructor(){microphones++;recognitions.push(this);}start(){this.onstart?.();}abort(){}},SpeechSynthesisUtterance:class{constructor(text){this.text=text;}},speechSynthesis:{getVoices:()=>[{lang:'zh-TW',localService:true}],speak:u=>(u.volume===0?primers:spoken).push(u),cancel:()=>cancelled++},addEventListener:(type,fn)=>events[type]=fn,...(extra.window||{})};
  const state={ready:true,time:0,playing:false,speed:1};let panel;
  const dispatch=action=>{Object.assign(state,reducePlayback(state,action));panel.playbackChanged(action);};
- panel=setupVoicePanel({getState:()=>state,dispatch,getPose,getContext,onRuntime,...extra,...(createAI?{createAI}:{})});
+ panel=setupVoicePanel({speech:{synthesis:globalThis.window.speechSynthesis,Utterance:globalThis.window.SpeechSynthesisUtterance,supported:true},getState:()=>state,dispatch,getPose,getContext,onRuntime,...extra,...(createAI?{createAI}:{})});
  return {state,panel,spoken,primers,element,events,dispatch,recognitions,get microphones(){return microphones;},get cancelled(){return cancelled;},close(){panel.silence();globalThis.document=oldDocument;globalThis.window=oldWindow;}};
 }
 test('playback wiring speaks movement names without microphone, pauses immediately and resumes current cue',()=>{

@@ -53,7 +53,9 @@
 | `pause()` / `resume()` | 給暫停模組：說到一半的話停掉、音樂停在原處。 |
 | 通知：`onSpeech(start/end/error)`、`onState` | 給「對話」知道一句話講完了，給回報包記錄。 |
 
-現在在哪裡：`sound-unlock.js`（解鎖、配樂）、`cheer-music.js`（加油音樂，自己另開一個 AudioContext）、`voice-session.js` 的「說」那一半、`sound-wish.js`、`app.js` 的 `silence`（直接叫 `speechSynthesis.cancel()`）、`play-levels.js`（在沒有解鎖模組時自己 `new Audio()`）。
+**狀態：第一部分完成。** 現在是 `src/devices/sound-out/`：`index.js`（對外的入口：`music`、`cheer`、`speech`、`setMuted`、`wish`）、`music.js`（原 `sound-unlock.js`）、`cheer.js`（原 `cheer-music.js`）、`wish.js`（原 `sound-wish.js`）。`speechSynthesis`、Web Audio、`<audio>` 播放器在 `src/` 裡只出現在這個資料夾（`tests/layers.test.js` 會檢查）。
+
+還沒做的：`speak()` 這個介面。現在「一次一句、排隊、回音」還在 `voice-session.js`，它用的語音是聲音輸出給的（`speech.synthesis`）；等第 2 步把 `voice-session.js` 拆成「說」和「聽」時，「說」那一半搬進來。`music` 和 `cheer` 也還是兩個 AudioContext，之後合成一個。暫停也還沒直接登記在這裡（現在由關卡和語音各自處理）。
 
 ### 麥克風 `devices/mic`
 
@@ -177,8 +179,8 @@
 
 | 第 0 層的東西 | 應該只在 | 現在還出現在 |
 |---|---|---|
-| Web Audio、`new Audio()` | 聲音輸出 | `play-levels.js`、`cheer-music.js`（獨立的第二個 AudioContext） |
-| `speechSynthesis` | 聲音輸出 | `app.js`、`voice-panel.js`、`sound-unlock.js` |
+| Web Audio、`new Audio()` | 聲音輸出 | （已收齊，步驟 1） |
+| `speechSynthesis` | 聲音輸出 | （已收齊，步驟 1；`voice-session.js` 用的是聲音輸出交給它的物件） |
 | `SpeechRecognition` | 麥克風 | `voice-panel.js` |
 | `getUserMedia` | 手機相機 | `pose-panel.js`、`camera-session.js` |
 | 指標和滾輪事件 | 觸控 | `app.js`、`camera-gestures.js`、`show-camera.js`、`fullscreen.js` |
@@ -204,7 +206,7 @@
 | 步驟 | 內容 | 完成的樣子 |
 |---|---|---|
 | 0 | `pause.js`（issue 578） | **完成**，v0.17.62 |
-| 1 | **聲音輸出**：`sound-unlock.js`、`cheer-music.js`、`sound-wish.js` 和 `voice-session.js` 的「說」合成 `devices/sound-out`，共用一個 AudioContext | `speechSynthesis`、`AudioContext`、`new Audio` 只出現在 `devices/sound-out/` |
+| 1 | **聲音輸出**：`sound-unlock.js`、`cheer-music.js`、`sound-wish.js` 搬進 `devices/sound-out`，靜音和語音的入口收成一個 | **完成**（「說」的排隊留到步驟 2 一起搬） |
 | 2 | **麥克風**：`voice-session.js` 的「聽」、辨識的建立、回音處理、`media-wish.js` 的麥克風部分 → `devices/mic` | `SpeechRecognition` 只出現在 `devices/mic/` |
 | 3 | **場景鏡頭**：四個檔案改 `camera.position` 的地方收成 `devices/stage-camera`，三種來源各自提供鏡位和範圍 | `camera.position`、`controls.` 只出現在 `devices/stage-camera/` |
 | 4 | **觸控**：三套手勢收成 `devices/touch`，人的調整量交給場景鏡頭 | 指標事件只出現在 `devices/touch/` |
