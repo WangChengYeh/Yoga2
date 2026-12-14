@@ -1,7 +1,7 @@
 // Production controls/modules, synthetic input only. No camera/AI/WebGL startup.
 import {readFile,writeFile} from 'node:fs/promises';
 const html=(await readFile('dist/index.html','utf8')).replace(/<script\b([^>]*)>[\s\S]*?<\/script>/gi,(whole,attrs)=>attrs.includes('importmap')?whole:'');
-const script=`import {DualWorkload} from './workload-budget.js';
+const script=`import {DualWorkload} from './devices/gpu/budget.js';
 import {setupFullscreenTools} from './devices/display/fullscreen-tools.js';
 const $=id=>document.getElementById(id);let time=0;const budget=new DualWorkload({now:()=>time,onChange:render});
 function render(){if(!budget)return;$('workload-status').textContent='合成驗證 · CPU '+budget.cpuFactor.toFixed(2)+' · GPU '+budget.gpuFactor.toFixed(2);$('budget-results').textContent=JSON.stringify(budget.diagnostics,null,2);}

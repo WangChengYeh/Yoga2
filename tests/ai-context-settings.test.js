@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {contextPreference,normalizeContextWindow,defaultContextWindow} from '../src/ai-context-settings.js';
+import {contextPreference,normalizeContextWindow,defaultContextWindow} from '../src/devices/ai/context-settings.js';
 test('context defaults to 2K on the web, remembers 16K, and rejects unsupported or malformed stored values',()=>{
  const data=new Map(),storage={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)};
  const p=contextPreference(()=>storage);assert.equal(p.value,2048);p.set(16384);assert.equal(contextPreference(()=>storage).value,16384);p.set(4096);assert.equal(contextPreference(()=>storage).value,4096);
@@ -16,11 +16,11 @@ test('upgrading resets old 4K or 16K preferences to the new default, then rememb
 test('every app starts at 4K, the web page at 2K', async () => {
   for (const [app, size] of [['ios', 4096], ['android', 4096], ['mac', 4096], ['windows', 4096]]) {
     globalThis.window = { __yoga2App: app };
-    const m = await import(`../src/ai-context-settings.js?${app}`);
+    const m = await import(`../src/devices/ai/context-settings.js?${app}`);
     assert.equal(m.DEFAULT_CONTEXT_WINDOW, size, app); assert.equal(m.contextPreference(() => null).value, size, app);
   }
   delete globalThis.window;
-  const web = await import('../src/ai-context-settings.js?web');
+  const web = await import('../src/devices/ai/context-settings.js?web');
   assert.equal(web.DEFAULT_CONTEXT_WINDOW, 2048);
 });
 test('issue 372: the iPhone web page starts the AI at 1K (the 3D needs the rest), apps at 4K, other web at 2K',()=>{

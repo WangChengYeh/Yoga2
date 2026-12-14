@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CameraSession, cameraMessage } from '../src/camera-session.js';
+import { CameraSession, cameraMessage } from '../src/devices/body-camera/session.js';
 
 const deferred = () => { let resolve, reject; const promise = new Promise((a,b) => { resolve=a; reject=b; }); return { promise, resolve, reject }; };
 function harness(overrides = {}) {
@@ -97,10 +97,10 @@ test('camera failure has a stable error code and stopped inference cannot modify
  const h=harness();h.engine.detect=async()=>{throw Object.assign(new Error('not persisted'),{code:'POSE_REQUEST_TIMEOUT'});};await h.session.start();await h.frame();assert.equal(h.session.diagnostics.lastError,'POSE_REQUEST_TIMEOUT');assert.equal(h.session.diagnostics.inFlight,false);assert.doesNotMatch(JSON.stringify(h.session.diagnostics),/not persisted/);h.session.stop();
 });
 test('queued camera captures after admission, so waiting for AI does not invalidate the new frame',async()=>{
- const {WorkloadScheduler}=await import('../src/workload-scheduler.js');const s=new WorkloadScheduler(),h=harness({scheduler:s});await h.session.start();const held=await s.acquire('ai-inference'),frame=h.frame(200);await Promise.resolve();assert.equal(h.session.diagnostics.waitingForSchedule,true);h.setTime(5000);h.video.currentTime=5;held();await frame;assert.equal(h.results.length,1);assert.equal(h.results[0].capturedAt,5000);assert.equal(h.session.diagnostics.lastScheduleWaitMs,4800);assert.equal(h.session.diagnostics.waitingForSchedule,false);h.session.stop();
+ const {WorkloadScheduler}=await import('../src/devices/gpu/scheduler.js');const s=new WorkloadScheduler(),h=harness({scheduler:s});await h.session.start();const held=await s.acquire('ai-inference'),frame=h.frame(200);await Promise.resolve();assert.equal(h.session.diagnostics.waitingForSchedule,true);h.setTime(5000);h.video.currentTime=5;held();await frame;assert.equal(h.results.length,1);assert.equal(h.results[0].capturedAt,5000);assert.equal(h.session.diagnostics.lastScheduleWaitMs,4800);assert.equal(h.session.diagnostics.waitingForSchedule,false);h.session.stop();
 });
 test('stopping a queued camera does not reopen it or release another active workload',async()=>{
- const {WorkloadScheduler}=await import('../src/workload-scheduler.js');const s=new WorkloadScheduler(),h=harness({scheduler:s});await h.session.start();const held=await s.acquire('ai-inference'),frame=h.frame();h.session.stop();await frame;assert.equal(s.diagnostics.queued.length,0);assert.equal(s.diagnostics.active.kind,'ai-inference');assert.equal(h.results.length,0);held();assert.equal(h.calls,1);
+ const {WorkloadScheduler}=await import('../src/devices/gpu/scheduler.js');const s=new WorkloadScheduler(),h=harness({scheduler:s});await h.session.start();const held=await s.acquire('ai-inference'),frame=h.frame();h.session.stop();await frame;assert.equal(s.diagnostics.queued.length,0);assert.equal(s.diagnostics.active.kind,'ai-inference');assert.equal(h.results.length,0);held();assert.equal(h.calls,1);
 });
 test('FPS preference affects initial stream constraints and live apply records negotiated hardware limits',async()=>{
  const h=harness();await h.session.setFPS(5);await h.session.start();assert.equal(h.requests[0].video.frameRate.max,5);let rate=5;const track=h.stream.getVideoTracks()[0];track.getSettings=()=>({frameRate:rate});track.applyConstraints=async c=>{rate=Math.min(c.frameRate.ideal,24);};await h.session.setFPS(60);assert.equal(h.session.fpsDiagnostics.requested,60);assert.equal(h.session.fpsDiagnostics.negotiated,24);assert.equal(h.calls,1);assert.equal(h.session.phase,'active');h.session.stop();

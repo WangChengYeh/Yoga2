@@ -1,9 +1,9 @@
-import { trackWebGPUCompletion } from './gpu-completion.js?v=0.17.64';
-import { trackWebGPU } from './gpu-memory-tracker.js?v=0.17.64';
-import { normalizeContextWindow } from './ai-context-settings.js?v=0.17.64';
-import { aiErrorDetail, aiErrorCode, cleanAIText } from './ai-diagnostics.js?v=0.17.64';
-import { generationOptions } from './native-llm.js?v=0.17.64';
-import { webCandidates } from './llm-choice.js?v=0.17.64';
+import { trackWebGPUCompletion } from '../gpu/completion.js?v=0.17.64';
+import { trackWebGPU } from '../gpu/tracker.js?v=0.17.64';
+import { normalizeContextWindow } from './context-settings.js?v=0.17.64';
+import { aiErrorDetail, aiErrorCode, cleanAIText } from './diagnostics.js?v=0.17.64';
+import { generationOptions } from './native.js?v=0.17.64';
+import { webCandidates } from './choice.js?v=0.17.64';
 import { loadLitert, litertGenerate, importModelFile, corruptModel, forgetModel } from './litert-web.js?v=0.17.64';
 const gpuCompletion=trackWebGPUCompletion({onEvent:event=>self.postMessage({type:'gpu-completion',event})});
 const gpuMemory=trackWebGPU({onEvent:event=>{sendMemory();self.postMessage({type:'gpu-event',event});}});

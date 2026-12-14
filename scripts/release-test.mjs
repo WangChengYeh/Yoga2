@@ -331,10 +331,10 @@ try {
     try{ const app=document.querySelector('script[src*="app.js"]').src, v=app.split('v=')[1]; const m=await import(new URL('local-ai.js?v='+v,app).href); return m.webFailures(); } finally { if(was==null)localStorage.removeItem(k); else localStorage.setItem(k,was); }`);
   check('issue 347: a killed AI load is remembered across versions', JSON.stringify(i347) === '["gemma-4-e2b-web"]', i347);
   // Issue 328: the web AI is Qwen3.5 0.8B (487 MB): the 2 GB Gemma 4 got the iPhone page killed.
-  const i328 = await page(`const app=document.querySelector('script[src*="app.js"]').src; const m=await (await fetch(new URL('llm-models.json',app))).json(); return m.web.map(e=>({id:e.id,mb:Math.round(e.bytes/1e6)}));`);
+  const i328 = await page(`const app=document.querySelector('script[src*="app.js"]').src; const m=await (await fetch(new URL('devices/ai/llm-models.json',app))).json(); return m.web.map(e=>({id:e.id,mb:Math.round(e.bytes/1e6)}));`);
   check('issue 328: the web AI model is Qwen3.5 0.8B, under 600 MB', i328[0]?.id === 'qwen3.5-0.8b-web' && i328[0].mb < 600, i328);
   // Issue 359 (「沒有用對AI模型」): the AI reads the model list of its own version, never a cached old one.
-  const i359 = await page(`const app=document.querySelector('script[src*="app.js"]').src, v=app.split('v=')[1]; const w=await (await fetch(new URL('local-ai-worker.js?v='+v,app))).text(); return {v,versioned:w.includes('llm-models.json?v='+v),noCache:/cache:'no-cache'/.test(w)};`);
+  const i359 = await page(`const app=document.querySelector('script[src*="app.js"]').src, v=app.split('v=')[1]; const w=await (await fetch(new URL('devices/ai/worker.js?v='+v,app))).text(); return {v,versioned:w.includes('llm-models.json?v='+v),noCache:/cache:'no-cache'/.test(w)};`);
   check('issue 359: the AI reads the model list of this version, not a cached copy', i359.versioned && i359.noCache, i359);
   // Issue 372 (「還是使用錯誤的模型？」): the iPhone took the 3D's memory back three times while the AI ran; each
   // loss stopped the AI and asked for a reload. Now the page waits for the 3D to come back and goes on.

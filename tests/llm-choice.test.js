@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { nativeCandidates, webCandidates, renderMessages } from '../src/llm-choice.js';
+import { nativeCandidates, webCandidates, renderMessages } from '../src/devices/ai/choice.js';
 
-const manifest = JSON.parse(readFileSync(new URL('../src/llm-models.json', import.meta.url), 'utf8'));
+const manifest = JSON.parse(readFileSync(new URL('../src/devices/ai/llm-models.json', import.meta.url), 'utf8'));
 const GEMMA = 'gemma-4-E2B-it.litertlm', G5 = 'gemma-4-E2B-it_Google_Tensor_G5.litertlm';
 const pairs = list => list.map(c => `${c.model}:${c.backend}`);
 

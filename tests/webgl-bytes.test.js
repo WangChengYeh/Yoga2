@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { trackWebGL, pixelBytes } from '../src/webgl-bytes.js';
+import { trackWebGL, pixelBytes } from '../src/devices/gpu/bytes.js';
 
 // A WebGL context that only remembers calls: enough to count what the page hands it.
 function fakeGL() {

@@ -1,10 +1,10 @@
 import { APP_VERSION } from '../src/release.js';
-import { trackWebGPUCompletion } from '../src/gpu-completion.js';
-import { WorkloadScheduler } from '../src/workload-scheduler.js';
-import { trackWebGPU } from '../src/gpu-memory-tracker.js';
-import { normalizeContextWindow } from '../src/ai-context-settings.js';
-import { aiErrorDetail, aiErrorCode, cleanAIText, aiFailureMessage } from '../src/ai-diagnostics.js';
-import { generationOptions } from '../src/native-llm.js';
+import { trackWebGPUCompletion } from '../src/devices/gpu/completion.js';
+import { WorkloadScheduler } from '../src/devices/gpu/scheduler.js';
+import { trackWebGPU } from '../src/devices/gpu/tracker.js';
+import { normalizeContextWindow } from '../src/devices/ai/context-settings.js';
+import { aiErrorDetail, aiErrorCode, cleanAIText, aiFailureMessage } from '../src/devices/ai/diagnostics.js';
+import { generationOptions } from '../src/devices/ai/native.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {LocalCoachAI,localAIMessages} from '../src/local-ai.js';
@@ -214,7 +214,7 @@ test('a cancel gets the full 45 s generation limit to settle (prefill on a slow 
 });
 async function litertWorker({adapter={features:new Set(['shader-f16'])},gpu=true,engine=null,load=null,candidates=[{id:'gemma-4-e2b',label:'Gemma 4 E2B'}],fetch=null}={}){
  const {readFile}=await import('node:fs/promises');const {runInNewContext}=await import('node:vm');
- const source=(await readFile(new URL('../src/local-ai-worker.js',import.meta.url),'utf8')).replace(/^import .*;\n/gm,'');
+ const source=(await readFile(new URL('../src/devices/ai/worker.js',import.meta.url),'utf8')).replace(/^import .*;\n/gm,'');
  const sent=[],loads=[],self={postMessage:m=>sent.push(m),location:{href:'https://app.test/local-ai-worker.js'}};
  const context={self,URL,setTimeout,clearTimeout,navigator:gpu?{gpu:{requestAdapter:async()=>adapter}}:{},aiErrorDetail,aiErrorCode,cleanAIText,normalizeContextWindow,trackWebGPU,trackWebGPUCompletion,generationOptions,
   webCandidates:()=>candidates,importModelFile:async()=>{},corruptModel:()=>false,forgetModel:async()=>0,

@@ -1,4 +1,4 @@
-import { contextPreference, contextLabel, DEFAULT_CONTEXT_WINDOW } from './ai-context-settings.js?v=0.17.64';
+import { contextPreference, contextLabel, DEFAULT_CONTEXT_WINDOW } from './devices/ai/context-settings.js?v=0.17.64';
 import { APP_VERSION } from './release.js?v=0.17.64';
 import { HintSpeechRouter, hintSpeechPreferences } from './hint-speech.js?v=0.17.64';
 import { LocalCoachAI, clearWebFailures } from './local-ai.js?v=0.17.64';
