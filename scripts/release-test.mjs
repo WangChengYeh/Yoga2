@@ -428,6 +428,14 @@ try {
     check('issue 583: in a show 跳過 is at the bottom right, in the place of the lesson\'s 暫停', Boolean(s && q) && s.bottom > i583.height - 90 && s.right > i583.width - 40 && Math.abs(s.bottom - q.bottom) <= 24 && Math.abs(s.right - q.right) <= 24, i583);
     await shot('issue-583-lesson');
   }
+  // Issue 585 「崩潰」 (iPhone: the 3D taken away on the way into a level): on a phone her pictures are cut to 2048,
+  // about 45 MB on the graphics card where they were 175 MB. A large screen keeps them.
+  {
+    const i585 = await page(`${H} const t=window.__yoga2CoachTextures?.()||null; const longest=Math.max(innerWidth,innerHeight)*Math.min(devicePixelRatio||1,1.75);
+      const maps=[]; window.__yoga2CoachLook?.(); return {t,longest:Math.round(longest),phone:longest<1640};`);
+    const t = i585.t;
+    check('issue 585: her pictures fit the screen (a phone: 2048, at most 60 MB on the graphics card)', Boolean(t) && (i585.phone ? t.limit === 2048 && t.cut >= 2 && t.bytesAfter < 60e6 : t.limit === 4096 && t.cut === 0), i585);
+  }
   walk: {
   if (issuesOnly) break walk;
   // 3. Every level: walk there, the whole show, the yoga after it, out.

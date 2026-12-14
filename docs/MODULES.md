@@ -6,7 +6,7 @@
 
 這份文件分兩部分：
 
-- **目標架構**（issue 584：「有一層的模組群：管聲音（輸出）、管麥克風、管顯示、管觸控、管鏡頭，從上而下重新設計好一層一層」）：每一層是什麼、介面長什麼樣。
+- **目標架構**（issue 584：「有一層的模組群：管聲音（輸出）、管麥克風、管顯示、管觸控、管鏡頭，從上而下重新設計好一層一層」；2026-12-15：「GPU，AI，這些有要模組」）：每一層是什麼、介面長什麼樣。
 - **現況和搬遷**：現在每個檔案屬於哪一層、哪裡越層了、照什麼順序搬。搬完一塊就更新這裡。
 
 ## 目標架構：由上而下四層
@@ -21,21 +21,21 @@
 第 2 層  教練        瑜伽課 · 表演 · 地圖上的走跳舞 · 對話（說什麼、聽到什麼）· 姿勢觀察
                      教練會做的事。每一件都能開始、暫停、繼續、結束。
 ─────────────────────────────────────────────────────────────────────────
-第 1 層  裝置        聲音輸出 · 麥克風 · 顯示 · 觸控 · 場景鏡頭 · 手機相機
+第 1 層  裝置        聲音輸出 · 麥克風 · 顯示 · 觸控 · 場景鏡頭 · 手機相機 · 顯示卡 · AI
                      一個裝置一個模組群，是那個裝置唯一的出入口。
 ─────────────────────────────────────────────────────────────────────────
 第 0 層  平台        瀏覽器的介面，或 App 給網頁的橋（見 ARCHITECTURE.md）
                      Web Audio、speechSynthesis、SpeechRecognition、getUserMedia、
-                     WebGL、指標事件、visualViewport、原生 AI。
+                     WebGL、WebGPU、指標事件、visualViewport、原生 AI（LiteRT-LM）、系統內建 AI。
 ```
 
 三條規則：
 
 1. **只能往下叫，而且只能叫下一層。** 第 2 層要出聲，叫第 1 層的「聲音輸出」；不可以自己 `new Audio()` 或碰 `speechSynthesis`。第 3 層要教練暫停，叫暫停模組，由它通知第 2 層；不可以自己去停音樂。
 2. **往上只用「通知」。** 下層不認識上層。下層發生的事（一句話講完了、手指拖了多少、相機斷了）用建立時傳進來的函式或事件往上報。
-3. **第 0 層只出現在第 1 層。** `AudioContext`、`speechSynthesis`、`SpeechRecognition`、`getUserMedia`、`addEventListener('pointer…')`、`OrbitControls`、`renderer`、`visualViewport` 這些字，只可以寫在裝置層的檔案裡。這一條可以用程式檢查（見「怎麼守住」）。
+3. **第 0 層只出現在第 1 層。** `AudioContext`、`speechSynthesis`、`SpeechRecognition`、`getUserMedia`、`addEventListener('pointer…')`、`OrbitControls`、`renderer`、`visualViewport`、`navigator.gpu`、`__yoga2NativeLLM` 這些字，只可以寫在裝置層的檔案裡。這一條可以用程式檢查（見「怎麼守住」）。
 
-## 第 1 層：裝置層的六個模組群
+## 第 1 層：裝置層的八個模組群
 
 每個模組群放在 `src/devices/<名字>/`，對外只有一個 `index.js`。下面的介面是目標；「現在在哪裡」是搬遷的起點。
 
@@ -114,6 +114,37 @@
 
 現在在哪裡：`camera-session.js`、`pose-panel.js` 的 `getUserMedia`、`media-wish.js`、`default-media.js`。姿勢模型和評分（`pose-engine.js`、`pose-evaluation.js`、`pose-score.js`）是第 2 層的「姿勢觀察」，不屬於裝置。
 
+### 顯示卡 `devices/gpu`
+
+顯示卡只有一張，3D 畫面、AI 模型、姿勢模型都在用。誰用了多少、還剩多少、被系統收走時怎麼辦，只有這裡知道（issue 585：教練貼圖 175 MB 加上 AI 模型，iPhone 進關卡時 3D 被收走，連頁面一起重啟）。
+
+| 介面 | 用途 |
+|---|---|
+| `budget`：這台裝置給 3D、AI、姿勢各多少 | 依螢幕大小和裝置算一次；其他模組群照這個預算做事。 |
+| `textureLimit()`、`fit(model)` | 圖片最長邊的上限（手機 2048、大螢幕 4096），在第一次畫出來之前縮好。 |
+| `reserve(who, bytes)` / `release(who)` → 可以／不可以 | 要用一大塊之前先問：載入 AI 模型、進一個場地。不夠時由這裡決定誰讓（例如先放掉上一個場地）。 |
+| `used`：貼圖、緩衝區、畫布各佔多少 | 回報包的記憶體數字從這裡來。 |
+| `whenIdle()` | 顯示卡做完手上的事了（AI 推論和畫面不要撞在一起）。 |
+| 通知：`onLost`、`onRestored` | 3D 被系統收走和回來。顯示層重新上傳畫面、教練層重載圖片，都聽這個。 |
+| `pause()` / `resume()` | |
+
+現在在哪裡：`texture-budget.js`（圖片上限，issue 585，第一塊）、`webgl-bytes.js`、`webgl-memory.js`、`gpu-memory-tracker.js`（用量）、`gpu-completion.js`（做完了沒）、`workload-scheduler.js`、`workload-budget.js`、`performance-policy.js`（誰先做）、`memory-diagnostics.js`；`app.js` 裡處理 `webglcontextlost` / `restored` 和依負載降低解析度的那幾段。
+
+### AI `devices/ai`
+
+跑語言模型的那個東西。上層只知道「給它一段話，它回一段話或一個動作」；用的是系統內建 AI、App 裡的原生模型，還是瀏覽器裡的模型，上層不知道。
+
+| 介面 | 用途 |
+|---|---|
+| `status`：沒有／載入中（進度）／可用／失敗（原因） | |
+| `load({ context })` / `unload()` | 載入前向顯示卡 `reserve`；被要求讓出時 `unload`。 |
+| `ask(messages, { tools, timeoutMs })` → 回答或要做的動作 | 一次一個問題；可取消。 |
+| `choice`：這台裝置用哪一個模型、為什麼 | 選擇的順序只寫在一個地方。 |
+| 通知：`onState`、`onProgress` | |
+| `pause()` / `resume()` | 暫停時不開始新的推論。 |
+
+現在在哪裡：`llm-choice.js`（選哪一個）、`native-llm.js`（App 的橋）、`litert-web.js`（瀏覽器裡的 Gemma）、`local-ai-worker.js`、`ai-context-settings.js`、`ai-diagnostics.js`，以及 `local-ai.js` 裡載入和推論的那一半。`local-ai.js` 的另一半（教練的背景、要給模型看什麼、怎麼把回答變成動作）是第 2 層的「對話」。
+
 ## 第 2 層：教練
 
 教練會做的五件事。每一件有同樣的四個動作：`start`、`pause`、`resume`、`stop`，而且自己登記到暫停模組。
@@ -121,10 +152,10 @@
 | 模組群 | 做什麼 | 用到的裝置 |
 |---|---|---|
 | 瑜伽課 `coach/lesson` | 課程的時間、動作、口令文字 | 顯示（下方控制列）、聲音輸出（口令） |
-| 表演 `coach/show` | 一場表演：姿勢、分鏡、台詞、配樂 | 場景鏡頭、聲音輸出、顯示（字幕） |
+| 表演 `coach/show` | 一場表演：姿勢、分鏡、台詞、配樂、場地 | 場景鏡頭、聲音輸出、顯示（字幕）、顯示卡（場地要多少） |
 | 走跳舞 `coach/roam` | 地圖上的位置、走路、轉身、跳舞 | 場景鏡頭（地圖導演）、聲音輸出（加油音樂） |
-| 對話 `coach/talk` | 說什麼、聽到的話是什麼意思、提示、AI | 聲音輸出、麥克風 |
-| 姿勢觀察 `coach/watch` | 人的姿勢、分數、嘴巴在不在動 | 手機相機、顯示（骨架、分數） |
+| 對話 `coach/talk` | 說什麼、聽到的話是什麼意思、提示、要問 AI 什麼 | 聲音輸出、麥克風、AI |
+| 姿勢觀察 `coach/watch` | 人的姿勢、分數、嘴巴在不在動 | 手機相機、顯示卡（姿勢模型）、顯示（骨架、分數） |
 
 現在在哪裡：`course.js`、`rig.js`、`guidance.js`、`courses/`；`shows/`、`show-rig.js`、`show-kit/`；`play-mode.js`、`play-motion.js`、`play-world.js`、`coach-tools.js`；`voice-panel.js`、`voice-controls.js`、`voice-intents.js`、`hint-*.js`、`local-ai.js`；`pose-*.js`、`skeleton.js`。
 
@@ -157,11 +188,14 @@
 | `renderer` | 顯示 | `app.js`、`play-levels.js`、`practice-scene.js`、`webgl-memory.js` |
 | 視窗大小、全螢幕、量位置 | 顯示 | `app.js`、`auto-framing.js`、`play-levels.js`、`keyboard-room.js`、`fullscreen.js`、`report-*.js` 等 9 個 |
 | `getElementById` / `querySelector` | 顯示 | 16 個檔案 |
+| `webglcontextlost`、顯示卡用量、圖片大小 | 顯示卡 | `app.js`、`practice-scene.js`、`webgl-*.js`、`gpu-*.js`、`memory-diagnostics.js`（散在 8 個檔案，沒有一個算總帳） |
+| `navigator.gpu`、`__yoga2NativeLLM`、模型載入 | AI | `local-ai.js`、`local-ai-worker.js`、`litert-web.js`、`native-llm.js`、`voice-panel.js` |
 
 最大的兩個問題：
 
 - **`play-levels.js` 橫跨四層。** 它同時是流程、表演播放器、地圖鏡頭、按鈕列，還直接碰聲音、觸控、`renderer`。issue 575、578、579、583 都出在這個檔案。
 - **`app.js` 不只接線。** 選單、鏡頭歸誰、靜音、回報擷取、主迴圈裡三種姿勢來源的選擇都寫在裡面。
+- **顯示卡沒有人算總帳。** 3D、AI、姿勢模型各自載入，用量只是事後量出來記進回報包，沒有人在載入之前決定夠不夠（issue 585、372、533 都是這一類）。
 
 ## 搬遷順序
 
@@ -176,10 +210,12 @@
 | 4 | **觸控**：三套手勢收成 `devices/touch`，人的調整量交給場景鏡頭 | 指標事件只出現在 `devices/touch/` |
 | 5 | **顯示**：畫布、版面、位置（`slots`）；各模組改成把內容交給位置 | `renderer`、`visualViewport`、`getElementById` 只出現在 `devices/display/` |
 | 6 | **手機相機**：`camera-session.js` 和 `pose-panel.js` 的相機部分 → `devices/body-camera` | `getUserMedia` 只出現在 `devices/body-camera/` |
+| 6a | **顯示卡**：圖片上限（已有 `texture-budget.js`）、用量、做完了沒、被收走和回來 → `devices/gpu`；加上 `reserve`，進場地和載入 AI 之前先問 | `webglcontextlost` 和用量的計算只出現在 `devices/gpu/` |
+| 6b | **AI**：選擇、載入、推論 → `devices/ai`；`local-ai.js` 剩下「問什麼、怎麼用回答」搬到 `coach/talk` | `navigator.gpu`、`__yoga2NativeLLM` 只出現在 `devices/ai/` |
 | 7 | **拆 `play-levels.js`**：表演播放 → `coach/show`，地圖鏡頭 → 場景鏡頭的來源，按鈕 → 顯示的位置，剩下的才是 `flow/levels` | `play-levels.js` 不再碰任何第 0、1 層以外的東西 |
 | 8 | **`app.js` 只剩接線和主迴圈** | |
 
-順序的理由：聲音和麥克風最獨立、越層最少，先做風險最低，也先把「裝置模組群」的寫法定下來；場景鏡頭和觸控互相牽連，接著一起理清；顯示牽涉的檔案最多，放在後面；`play-levels.js` 要等它用到的裝置都有模組了才拆得乾淨。
+順序的理由（顯示卡的 `reserve` 如果 issue 585 在縮小圖片之後還會發生，就提前到第 1 步之前做）：聲音和麥克風最獨立、越層最少，先做風險最低，也先把「裝置模組群」的寫法定下來；場景鏡頭和觸控互相牽連，接著一起理清；顯示牽涉的檔案最多，放在後面；`play-levels.js` 要等它用到的裝置都有模組了才拆得乾淨。
 
 ## 怎麼守住
 

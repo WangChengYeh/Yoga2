@@ -6,6 +6,7 @@ import { cameraZoom } from './camera-settings.js?v=0.17.62';
 import { setupCameraGestures } from './camera-gestures.js?v=0.17.62';
 import { setupKeyboardRoom } from './keyboard-room.js?v=0.17.62';
 import { createPause } from './pause.js?v=0.17.62';
+import { textureLimit } from './texture-budget.js?v=0.17.62';
 import { setupHintDisplay } from './hint-display.js?v=0.17.62';
 import { trackWebGLCompletion } from './gpu-completion.js?v=0.17.62';
 import { TaskPerformance } from './task-performance.js?v=0.17.62';
@@ -87,6 +88,8 @@ const adaptive=new DualWorkload({onChange:d=>{runtimeLog.record('workload',{phas
 // on a Pixel 4 it went to 5–8 FPS after the AI ran, though the phone draws 60 FPS when the AI is idle.
 function effectiveRenderFPS(p){return Math.max(Math.min(15,p.renderFPS),p.renderFPS*Math.min(adaptive.cpuFactor,adaptive.gpuFactor));}
 function renderProfile(){const p=performancePreference.value;return scheduler.profile({renderFPS:effectiveRenderFPS(p),renderCap:60,powerSaving:state.powerSaving});}
+// The longest side the 3D is ever drawn at on this screen (the pixel ratio's cap, before the adaptive scale lowers it): her pictures are cut to fit it (texture-budget.js, issue 585).
+const coachTextureLimit=()=>textureLimit(Math.max(window.innerWidth||0,window.innerHeight||0)*Math.min(window.devicePixelRatio||1,IOS_WEB?1.25:1.75));
 function applyRenderQuality(){if(renderer)renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,state.powerSaving?1:IOS_WEB?1.25:1.75)*adaptive.caps.pixelScale);} // iPhone web: fewer pixels leave the AI room (issue 372)
 function updatePerformanceStatus(){const p=performancePreference.value;$('workload-status').textContent=`CPU factor ${adaptive.cpuFactor.toFixed(2)} · GPU factor ${adaptive.gpuFactor.toFixed(2)} · 3D 上限 ${effectiveRenderFPS(p)} FPS · AI 等待 ${p.responseSeconds} 秒`;}
 const scheduler=new WorkloadScheduler({onEvent:e=>{if(e.kind!=='vision-frame')runtimeLog.record('scheduler',{phase:e.phase,source:e.kind});if(e.phase==='start'&&e.startedAt>e.queuedAt)taskLog.record(e.kind.startsWith('ai-')?'ai.wait':'vision.wait',e.queuedAt,e.startedAt);if(e.phase==='finish')taskLog.record(['ai-inference','ai-guidance'].includes(e.kind)?'ai.wall':e.kind==='ai-load'?'ai.load':e.kind==='vision-frame'?'vision.wall':'load.wall',e.startedAt,e.atMs);}});
@@ -315,7 +318,7 @@ async function init() {
     clearTimeout(contextLostTimer);contextLostTimer=null;runtimeLog.record('webgl-context-restored');
     if(state.ready)$('loading').hidden=true;resize(true);
     // Her pictures again (issue 533: on the iPhone she came back black).
-    if(coachModel)refreshCoachTextures(coachModel,coachModelUrl).then(count=>runtimeLog.record('webgl-coach-textures',{count})).catch(error=>{runtimeLog.record('webgl-coach-textures',{error:String(error?.message||error)});failureLog.record('webgl','COACH_TEXTURES',{stage:scenePhase,error});});
+    if(coachModel)refreshCoachTextures(coachModel,coachModelUrl,{textureLimit:coachTextureLimit()}).then(count=>runtimeLog.record('webgl-coach-textures',{count})).catch(error=>{runtimeLog.record('webgl-coach-textures',{error:String(error?.message||error)});failureLog.record('webgl','COACH_TEXTURES',{stage:scenePhase,error});});
   });
   resize(true);
   new ResizeObserver(() => resize(true)).observe($('viewport'));
@@ -332,7 +335,7 @@ async function init() {
     catch (error) { runtimeLog.record('coach-glb-error', { message: String(error?.message || error).slice(0, 120) }); failureLog.record('scene', 'COACH_GLB_ERROR', { stage: 'saved-coach', error }); }
     setupCoachPanel({ document, current: coachName });
     if (!model) {
-      model = await loadCoachModel(coachModelUrl, { signal: controller.signal, onDownloaded: () => { $('loading-detail').textContent = '角色已下載，正在準備材質與骨架。'; scenePhase = 'model-decode'; } });
+      model = await loadCoachModel(coachModelUrl, { signal: controller.signal, textureLimit: coachTextureLimit(), onTextures: r => (window.__yoga2CoachTextures = () => ({ ...r }) /* checks, issue 585 */, runtimeLog.record('coach-textures', { phase: r.cut ? 'cut' : 'kept', code: `${r.limit}:${r.cut}:${Math.round(r.bytesBefore / 1e6)}:${Math.round(r.bytesAfter / 1e6)}` })), onDownloaded: () => { $('loading-detail').textContent = '角色已下載，正在準備材質與骨架。'; scenePhase = 'model-decode'; } });
     } else prepareCoachMeshes(model);
     // iOS 27 compiles her shader about ten times slower than iOS 17 (16-19 s on the simulator).
     // Compiled in one blocking call, Safari gives up and drops the 3D ("3D 畫面已暫停"); the
