@@ -481,4 +481,16 @@ window.addEventListener('pageshow',()=>taskPanel?.start());
     }
   });
   window.__yoga2MenuOpen = () => Boolean(menu?.open);
+  // Demo (the person, 2026-12-14): every level once, then it ends. The same button stops it.
+  const demoButton = $('demo-start');
+  const demoLabel = on => { demoButton.textContent = on ? '停止 Demo' : 'Demo：每一關走一次'; demoButton.setAttribute('aria-pressed', String(on)); };
+  demoButton?.addEventListener('click', async () => {
+    if (!levels) { voicePanel?.say('3D 還在準備，好了再試一次。'); return; }
+    if (levels.demoRunning) { levels.stopDemo(); demoLabel(false); return; }
+    if (menu) menu.open = false;
+    demoLabel(true);
+    try { const r = await levels.demo(); runtimeLog.record('demo', { phase: r.stopped ? 'stopped' : 'done', code: `${r.walked}/${r.of}` }); }
+    catch (error) { failureLog.record('levels', 'DEMO_ERROR', { error }); }
+    finally { demoLabel(false); }
+  });
 }
