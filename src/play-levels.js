@@ -302,7 +302,7 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
   // What a venue changes outside its own group (fog), put back when it goes.
   let sceneBefore = null;
   function leaveVenue() {
-    stopShow();
+    stopShow(); showUntil = 0;
     if (venue) { scene.remove(venue.group); venue.dispose?.(); }
     if (sceneBefore) { scene.fog = sceneBefore.fog; scene.environment = sceneBefore.environment; scene.environmentIntensity = sceneBefore.environmentIntensity; sceneBefore = null; }
     venue = null; venueSky = null; show = null;
@@ -406,6 +406,11 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
     }
     if (state.phase === 'show') {
       mark('show');
+      // The last show's end time must not end this one: left for the map in the middle of a show,
+      // it was still set (and long past) when the next level's show began, and while that show was
+      // still loading its music the frame loop saw "the show is over" and went to the lesson
+      // (issue 575: 「表演突然不見，直接瑜伽」).
+      showUntil = 0;
       if (show.build && await startShow(my)) { mark('playing'); requestAnimationFrame(() => requestAnimationFrame(() => { mark('drawn'); reportEnter(); })); return; }
       // A dance show (or a ported one that could not start): the coach's own dance.
       playMode.run([{ name: 'dance', arguments: { style: show.dance || 'happy', seconds: show.seconds || 10 } }]);

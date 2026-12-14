@@ -372,6 +372,18 @@ try {
   // Issue 289 (a stored model broken inside, a piece answered with other bytes) neither: tests/litert-web.test.js.
   // Issue 313 (the iPhone kills the page while the engine copies the model) neither: tests/killed-load.test.js, tests/litert-web.test.js.
 
+  // Issue 575 「表演突然不見，直接瑜伽」: leaving a show for another level, the next show must not end at once
+  // (the last show's end time was still set).
+  if (levels.length > 1) {
+    const [a, b] = levels;
+    const i575 = await page(`${H} await T.call('go_level',{number:${a.number}});
+      const first=await until(()=>L.state.phase==='show'&&L.state.level==='${a.id}',180000); await sleep(22000); // as in the report: 21 s into the show, so its end time has passed when the next show begins
+      await T.call('go_level',{number:${b.number}});
+      const second=await until(()=>L.state.phase==='show'&&L.state.level==='${b.id}',180000); const t0=performance.now(); const seen=[];
+      await until(()=>{const p=L.state.phase; if(seen.at(-1)!==p)seen.push(p); return performance.now()-t0>8000;},9000);
+      return {first,second,seen,still:L.state.phase,driven:L.drivesCoach()};`);
+    check('issue 575: a show left in the middle does not end the next level\'s show', i575.first && i575.second && i575.still === 'show' && i575.seen.join() === 'show', i575);
+  }
   walk: {
   if (issuesOnly) break walk;
   // 3. Every level: walk there, the whole show, the yoga after it, out.
