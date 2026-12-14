@@ -4,6 +4,7 @@ import { loadSavedCoach, setupCoachPanel } from './coach-glb.js?v=0.17.59';
 import { createAvatarEnvelope, createAutoFraming, observeStageInsets } from './auto-framing.js?v=0.17.59';
 import { cameraZoom } from './camera-settings.js?v=0.17.59';
 import { setupCameraGestures } from './camera-gestures.js?v=0.17.59';
+import { setupKeyboardRoom } from './keyboard-room.js?v=0.17.59';
 import { setupHintDisplay } from './hint-display.js?v=0.17.59';
 import { trackWebGLCompletion } from './gpu-completion.js?v=0.17.59';
 import { TaskPerformance } from './task-performance.js?v=0.17.59';
@@ -481,6 +482,7 @@ window.addEventListener('pageshow',()=>taskPanel?.start());
     }
   });
   window.__yoga2MenuOpen = () => Boolean(menu?.open);
+  setupKeyboardRoom({ onChange: cover => runtimeLog.record('keyboard', { phase: cover ? 'up' : 'down', code: String(cover) }) });
   // Demo (the person, 2026-12-14): every level once, then it ends. The same button stops it.
   const demoButton = $('demo-start');
   const demoLabel = on => { demoButton.textContent = on ? '停止 Demo' : 'Demo：每一關走一次'; demoButton.setAttribute('aria-pressed', String(on)); };
