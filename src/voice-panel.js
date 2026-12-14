@@ -68,23 +68,28 @@ export function setupVoicePanel({ soundWanted=()=>true, getState, dispatch, getP
   // Cancelled: the lesson goes on after conversationResumeMs, unless the person talks again or works the course
   // themselves (a failed answer can still be replayed with a tap meanwhile, issue 219). A conversation that has
   // not ended after conversationStuckMs ends.
-  let resumeTimer=null,stuckTimer=null;
+  // owed: a conversation paused the lesson and it has not been given back yet. A second conversation that starts
+  // before then (another sound) takes the debt over: it found the lesson paused and used to think it had not been
+  // playing, so the lesson never came back (the full test's third run, 2026-12-14).
+  let resumeTimer=null,stuckTimer=null,owed=false;
   const clearResume=()=>{clearTimeout(resumeTimer);resumeTimer=null;};
-  function resumeLesson(by){if(!conversation&&!document.hidden&&getState().ready&&!getState().playing)conversationDispatch({type:'play',by});}
+  function resumeLesson(by){owed=false;clearTimeout(stuckTimer);stuckTimer=null;if(!conversation&&!document.hidden&&getState().ready&&!getState().playing)conversationDispatch({type:'play',by});}
   function beginConversation(){
     welcomeEngaged=true;cancelWelcome();clearResume();
     hintSpeech?.invalidate();if(conversation)return;
-    conversation={resume:getState().playing,pose:getPose()};narrator?.suspend();$('voice-status').textContent='教練已暫停，正在聽你說話。';
+    if(getState().playing)owed=true;
+    conversation={resume:owed,pose:getPose()};narrator?.suspend();$('voice-status').textContent='教練已暫停，正在聽你說話。';
     if(getState().playing)conversationDispatch({type:'pause',by:'voice-conversation'});
-    const mine=conversation;clearTimeout(stuckTimer);
-    if(mine.resume)stuckTimer=setTimeout(()=>{if(conversation===mine){onRuntime('voice-conversation',{phase:'stuck'});conversation=null;resumeLesson('voice-stuck');}},conversationStuckMs);
+    // Counted from the lesson's first pause, not from each conversation: one sound after another used to start
+    // the count again, and the lesson never came back (the full test's fourth run).
+    if(owed&&!stuckTimer)stuckTimer=setTimeout(()=>{stuckTimer=null;if(!owed)return;onRuntime('voice-conversation',{phase:'stuck'});conversation=null;session.cancelInput();resumeLesson('voice-stuck');},conversationStuckMs);
   }
   function finishConversation(){
-    const resume=conversation?.resume;conversation=null;clearTimeout(stuckTimer);clearResume();
+    const resume=conversation?.resume;conversation=null;clearTimeout(stuckTimer);stuckTimer=null;clearResume();owed=false;
     if(resume&&!document.hidden&&getState().ready)conversationDispatch({type:'play'});
   }
   function cancelConversation(){
-    const resume=conversation?.resume;conversation=null;clearTimeout(stuckTimer);clearResume();
+    const resume=conversation?.resume;conversation=null;clearResume();owed=Boolean(resume);if(!owed){clearTimeout(stuckTimer);stuckTimer=null;}
     if(resume)resumeTimer=setTimeout(()=>{resumeTimer=null;resumeLesson('voice-cancelled');},conversationResumeMs);
   }
   let micDenied=false; // set by onState below, which may run while the session is made
@@ -320,13 +325,13 @@ export function setupVoicePanel({ soundWanted=()=>true, getState, dispatch, getP
     get mediaStatus(){return {phase:voicePhase,active:session.wanted&&voicePhase!=='starting',wanted:session.wanted,denied:micDenied,outputBlocked:audioBlocked,needsGesture:Boolean(session.audioNeedsGesture),activationWelcome:session.failedSpeech?.kind==='welcome',welcomePending:welcomeEligible()&&Boolean(ai.ready||welcomePreparing||welcomeTextReady),welcoming:session.speechKind==='welcome'&&speaking,welcomePreparing,audioRetry:Boolean(session.failedSpeech)&&session.audioEnabled(session.failedSpeech.kind)&&(!session.inputActive||session.audioNeedsGesture)};},
     playbackChanged(action){
       if(!managedPlayback&&!answering&&['pause','toggle','play','seek','restart','repeat'].includes(action.type)){
-        clearResume();clearTimeout(stuckTimer);   // the person works the course: no lesson comes back by itself
+        clearResume();clearTimeout(stuckTimer);stuckTimer=null;owed=false;   // the person works the course: no lesson comes back by itself
         if(getState().playing){welcomeEngaged=true;cancelWelcome();}
         conversation=null;session.failedSpeech=null;session.cancelInput();session.cancelSpeech();onMediaState();
       }
       hintSpeech.tick();narrator.update(getState(),action);
     },
-    silence(){conversation=null;cancelWelcome();narrator.suspend();hintSpeech.stop();session.stop(false);clearResume();clearTimeout(stuckTimer);onMediaState();},
+    silence(){conversation=null;cancelWelcome();narrator.suspend();hintSpeech.stop();session.stop(false);clearResume();clearTimeout(stuckTimer);stuckTimer=null;owed=false;onMediaState();},
     requestMemory:()=>ai.requestMemory?.(),
     stopAI(){cancelWelcome();hintSpeech?.invalidate();ai.disable();},
     startAI(){startAI();},

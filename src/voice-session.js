@@ -21,7 +21,7 @@ export class VoiceSession {
   constructor({ Recognition, Utterance, synthesis, onText = () => '', onState = () => {}, onReply = () => {}, onSpeaking = () => {}, onSpeechError = () => {}, onInputStart = () => {}, onReplyEnd = () => {}, onInputCancel = () => {}, onAudioState = () => {}, onSpeechEnd = () => {}, onMicrophoneEvent = () => {}, onInterrupt = () => {}, holdWhileThinking = () => false, setTimer = (fn, ms) => setTimeout(fn, ms), clearTimer = (id) => clearTimeout(id), audioEnabled = () => true, getActivation = () => globalThis.navigator?.userActivation, refreshRecognitionAfterSpeech = false, onFailure = () => {} }) {
     this.onFailure=onFailure;
     Object.assign(this,{ Recognition, Utterance, synthesis, onText, onState, onReply, onSpeaking, onSpeechError, onInputStart, onReplyEnd, onInputCancel, onAudioState, onSpeechEnd, onMicrophoneEvent, onInterrupt, holdWhileThinking, setTimer, clearTimer, audioEnabled, getActivation, refreshRecognitionAfterSpeech });
-    this.wanted = false; this.epoch = 0; this.recognition = null; this.utterance = null; this.speaking = false; this.emptyTurns = 0;
+    this.wanted = false; this.epoch = 0; this.recognition = null; this.utterance = null; this.speaking = false; this.emptyTurns = 0; this.emptyOnsets = 0; this.onsetOnly = false;
     this.timers = new Set();this.inputHistory=[];this.inputLastEvents={};this.inputPhase='off';this.inputObserved={audioActive:null,soundActive:null,speechActive:null};this.inputCounts={starts:0,audioStarts:0,soundStarts:0,speechStarts:0,resultEvents:0,acceptedFinals:0,echoResults:0,manualInputs:0,noMatches:0,errors:0,reconnects:0};
   }
   inputEvent(type,{native=false,code,final}={}){
@@ -164,12 +164,16 @@ export class VoiceSession {
       if(!current())return;
       if(ended)this.inputEvent('ended',{native:true});this.detachRecognition();
       if(this.utterance||this.speechKind==='reply'){this.scheduleListen();return;}
+      if(this.inputActive&&this.onsetOnly){this.onsetOnly=false;this.emptyOnsets=(this.emptyOnsets||0)+1;}
       if(this.inputActive){this.speak('我沒有聽清楚，請再說一次。');this.scheduleListen();return;}
       this.emptyTurns++;
       this.emit('waiting','仍在聆聽，隨時可以說話。');this.scheduleListen();
     };
     recognition.onstart=()=>{if(current()){this.inputEvent('started',{native:true});if(this.lastRecognitionError)this.lastRecognitionError={...this.lastRecognitionError,recoveredAt:new Date().toISOString()};if(this.listenTimer)this.cancelTimer(this.listenTimer);this.listenTimer=null;this.emit('listening','正在聽，請說一句指令或課程問題。');}};
-    recognition.onspeechstart=()=>{if(!current())return;this.inputEvent('speech-start',{native:true});if(!this.utterance&&!this.echoText&&!this.thinking)this.interruptForInput();};
+    // A sound alone pauses the coach so the person can talk; after two sounds in a row that held no words (a fan,
+    // music, the coach's own voice coming back), a sound alone does not, until words come: interim words still
+    // pause at once (onresult). Each empty one used to pause the lesson and say 「我沒有聽清楚」 (the full test, 2026-12-14).
+    recognition.onspeechstart=()=>{if(!current())return;this.inputEvent('speech-start',{native:true});if(this.emptyOnsets>=2){this.inputEvent('onset-ignored',{native:true});return;}if(!this.utterance&&!this.echoText&&!this.thinking){this.onsetOnly=true;this.interruptForInput();}};
     for(const [handler,type] of Object.entries({onaudiostart:'audio-start',onaudioend:'audio-end',onsoundstart:'sound-start',onsoundend:'sound-end',onspeechend:'speech-end',onnomatch:'no-match'}))recognition[handler]=()=>{if(current())this.inputEvent(type,{native:true});};
     recognition.onend=()=>empty(true);
     recognition.onerror=(event)=>{
@@ -195,9 +199,9 @@ export class VoiceSession {
           if(result.isFinal){finals.add(index);if(!this.utterance&&!this.speechKind){this.interruptForInput();this.speak('我沒有聽清楚，請再說一次。');}}
           continue;
         }
-        this.interruptForInput();
+        this.onsetOnly=false;this.interruptForInput();
         if(!result.isFinal)continue;
-        finals.add(index);this.emptyTurns=0;this.inputEvent('accepted-final',{native:true});this.acceptText(text,{source:'recognition'});
+        finals.add(index);this.emptyTurns=0;this.emptyOnsets=0;this.onsetOnly=false;this.inputEvent('accepted-final',{native:true});this.acceptText(text,{source:'recognition'});
       }
     };
     this.inputEvent('starting');this.emit('starting','正在開啟語音，請允許瀏覽器使用麥克風。');
@@ -208,6 +212,7 @@ export class VoiceSession {
   }
   resumeAfterNothing(){
     const cut=this.resumable;this.resumable=null;
+    if(this.onsetOnly){this.onsetOnly=false;this.emptyOnsets=(this.emptyOnsets||0)+1;}
     if(!this.inputActive||this.utterance||this.speechKind)return;
     this.finishInput('noise');
     if(cut)this.speak(cut.text,{kind:cut.kind});

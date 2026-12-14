@@ -476,3 +476,24 @@ test('the full test, 2026-12-14: a conversation that never ends gives the lesson
   assert.equal(h.state.playing,true);
  }finally{h.close();}
 });
+
+test('the full test, 2026-12-14 (third run): a second conversation before the lesson came back still gives it back',async()=>{
+ const h=harness(undefined,undefined,undefined,undefined,{conversationResumeMs:200});try{
+  h.panel.enableListening();h.state.time=7;h.dispatch({type:'play'});ask(h,'關鍵要領');
+  h.spoken.at(-1).onerror({error:'synthesis-failed'});               // the first conversation is cancelled: the lesson is owed
+  assert.equal(h.state.playing,false);
+  ask(h,'關鍵要領');                                                   // a second one starts at once, the lesson still paused
+  const last=h.spoken.at(-1);if(!h.state.playing&&last?.onend){last.onstart?.();last.onend();}   // its answer ends (or was shown as text)
+  assert.equal(h.state.playing,true,'the lesson comes back');
+ }finally{h.close();}
+});
+
+test('the full test, 2026-12-14 (fourth run): one conversation after another cannot hold the lesson past the limit',async()=>{
+ const h=harness(undefined,undefined,undefined,undefined,{conversationResumeMs:1000,conversationStuckMs:60});try{
+  h.panel.enableListening();h.state.time=7;h.dispatch({type:'play'});
+  ask(h,'關鍵要領');h.spoken.at(-1).onerror({error:'synthesis-failed'});        // cancelled: owed
+  for(let k=0;k<4;k++){await new Promise(r=>setTimeout(r,25));ask(h,'關鍵要領');}  // talk again and again, never finishing
+  await new Promise(r=>setTimeout(r,80));
+  assert.equal(h.state.playing,true);
+ }finally{h.close();}
+});

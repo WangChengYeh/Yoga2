@@ -301,3 +301,17 @@ test('issue 420: the audio record says how long each sentence is and what kind, 
   assert.equal(sent.chars, 13); assert.equal(sent.kind, 'welcome');
   assert.ok(!JSON.stringify(h.session.audioEvents).includes('歡迎'));
 });
+
+test('the full test, 2026-12-14 (fourth run): after two sounds without words, a sound alone no longer pauses',()=>{
+ const events=[],h=harness({onInputStart:()=>events.push('start'),onReplyEnd:()=>events.push('end'),onInputCancel:()=>events.push('cancel')});
+ h.session.enable();
+ for(let k=0;k<2;k++){
+  const r=h.instances.at(-1);r.onspeechstart();assert.equal(events.at(-1),'start',`sound ${k+1} starts a conversation`);
+  r.onend();assert.match(h.replies.at(-1),/聽清楚/);h.utterances.at(-1).onend();assert.equal(events.at(-1),'end');
+  for(const ms of [...new Set([...h.timers.values()].map(t=>t.ms))])h.run(ms);      // listening again
+ }
+ const r=h.instances.at(-1),before=events.length;r.onspeechstart();
+ assert.equal(events.length,before,'a third sound alone starts nothing');
+ r.result('現在做什麼',0,false);assert.equal(events.at(-1),'start','words still start one at once');
+ h.session.stop();
+});
