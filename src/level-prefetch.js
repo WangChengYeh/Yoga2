@@ -1,4 +1,4 @@
-import { versioned } from './versioned.js?v=0.17.58';
+import { versioned } from './versioned.js?v=0.17.59';
 // Download a level's files ahead (the person, 2026-12-12: 「預抓，進地圖就抓第一關，預抓兩關」「你要打包！」).
 // On the website each venue and show is one pack (packs/<id>.bin, phone: <id>.s.bin, written by
 // scripts/pack-bundles.mjs): one download instead of 180 small files. Its files are kept as blob:
