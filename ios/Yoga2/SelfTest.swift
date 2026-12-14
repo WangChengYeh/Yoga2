@@ -139,6 +139,10 @@ final class SelfTest {
         let report: [String: Any] = ["url": practiceURL.absoluteString, "iOS": ProcessInfo.processInfo.operatingSystemVersionString, "device": UIDevice.current.model,
                                      "seconds": Int(Date().timeIntervalSince(started)), "failed": failed, "checks": checks]
         if let data = try? JSONSerialization.data(withJSONObject: report, options: [.prettyPrinted, .sortedKeys]) { try? data.write(to: output) }
+        // The simulator run (ios/test.sh) ends the app; on a real iPhone it stays open, since quitting
+        // there looks like a crash to whoever holds the phone (2026-12-14 「iphone crash」 ×2 after device runs).
+        #if targetEnvironment(simulator)
         exit(failed == 0 ? 0 : 1)
+        #endif
     }
 }
