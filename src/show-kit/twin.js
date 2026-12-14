@@ -4,7 +4,7 @@
 // it is on the body (chest and shoulders: top; hips and legs: bottoms, by the bone that moves it)
 // and looks like cloth there: not warm (skin and hair are hue 0–55°) and not white.
 // The upper arms carry the top's straps; their skin stays (it is warm).
-import { applyCoachLook } from '../coach-look.js?v=0.17.45';
+import { applyCoachLook } from '../coach-look.js?v=0.17.46';
 const TOP = new Set(['Spine', 'Spine1', 'Spine2', 'LeftShoulder', 'RightShoulder', 'LeftArm', 'RightArm']);
 const LEGS = new Set(['Hips', 'LeftUpLeg', 'RightUpLeg', 'LeftLeg', 'RightLeg']);
 const HEAD = new Set(['Head', 'Neck']);
