@@ -67,7 +67,7 @@ test('no 重試聲音 button (issue 219); retrying audio never restarts camera, 
 test('first-interaction greeting is shown as activation, not an automatic playback failure',()=>{
  const h=harness();h.setVoice({phase:'awaiting-gesture',active:true,outputBlocked:true,needsGesture:true,activationWelcome:true,audioRetry:true,welcomePending:true});h.controller.refresh();assert.equal(h.node('audio-retry').hidden,true,'issue 219: no button; a tap anywhere greets');h.controller.dispose();
 });
-test('issue 219: the person turning the camera off turns both off and keeps them off; refused permission turns the wish off',()=>{
+test('issue 219: the person turning the camera off turns both off and keeps them off; refused permission leaves the wish on, with a mark (2026-12-15)',()=>{
  const data=new Map(),storage={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)};
  const nodes=new Map(),events={},calls=[];let cam={phase:'active',open:true},mic={phase:'listening',active:true,wanted:true};
  const node=id=>{if(!nodes.has(id))nodes.set(id,{hidden:false,listeners:{},addEventListener(type,fn){this.listeners[type]=fn;}});return nodes.get(id);};
@@ -80,10 +80,11 @@ test('issue 219: the person turning the camera off turns both off and keeps them
  node('camera-toggle').listeners.click();camera.stop();c.check();assert.equal(c.wish,false);assert.ok(calls.includes('voice-stop'));
  events.visibilitychange();assert.ok(!calls.includes('camera'),'off stays off');
  node('media-start').listeners.click({type:'click'});assert.equal(c.wish,true);assert.deepEqual(calls.slice(-2),['camera','voice']);
- cam={phase:'error',open:false,error:'NotAllowedError'};c.check();assert.equal(c.wish,false,'refused: the wish becomes off');
+ cam={phase:'error',open:false,error:'NotAllowedError'};c.check();assert.equal(c.wish,true,'refused: the person still wants it');
+ assert.equal(node('camera-toggle').dataset.look,'blocked','the button says the system has not given the permission');
  c.dispose();
 });
-test('issue 219 on iPhone: a refusal outside a tap keeps the wish on; the next tap tries again',()=>{
+test('a refusal keeps the wish on; back in the app it asks again, and so does a tap; it never asks every few seconds (2026-12-15)',()=>{
  const data=new Map(),storage={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)};
  const nodes=new Map(),events={},calls=[];let cam={phase:'idle',open:false},mic={phase:'off',active:false,wanted:false};
  const node=id=>{if(!nodes.has(id))nodes.set(id,{hidden:false,listeners:{},addEventListener(type,fn){this.listeners[type]=fn;}});return nodes.get(id);};
@@ -92,10 +93,11 @@ test('issue 219 on iPhone: a refusal outside a tap keeps the wish on; the next t
  const voice={get mediaStatus(){return mic;},enableListening(){calls.push('voice');mic={phase:'error',active:false,wanted:false,denied:true};},disableListening(){calls.push('voice-stop');}};
  const c=setupDefaultMedia({document,camera,voice,wishStore:mediaWishStore(()=>storage),setInterval:()=>null});
  assert.deepEqual(calls,['camera','voice'],'the page load tries once');
- events.visibilitychange();c.check();assert.equal(c.wish,true,'refused outside a tap: the wish stays');
- assert.deepEqual(calls,['camera','voice'],'and it waits for a tap instead of trying every few seconds');
- events.click({target:{closest:()=>null}});
- assert.deepEqual(calls,['camera','voice','camera','voice'],'a tap anywhere tries again inside the tap');
- c.check();assert.equal(c.wish,false,'refused inside a tap: that is the person\'s answer');
+ c.check();c.check();assert.equal(c.wish,true,'refused: the wish stays');
+ assert.deepEqual(calls,['camera','voice'],'and the regular check does not ask again');
+ events.visibilitychange();
+ assert.deepEqual(calls,['camera','voice','camera','voice'],'back in the app: the permission is asked for again');
+ events.visibilitychange();c.check();assert.equal(calls.length,4,'once per return, not once per event');
+ c.check();assert.equal(c.wish,true,'refused again: still the person\'s wish');
  c.dispose();
 });

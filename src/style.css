@@ -258,3 +258,16 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea,select{f
 .level-panel[data-phase="result"] span{display:block;flex:1;min-width:0;font-size:12px;white-space:normal}
 .level-panel:is([data-phase="show"],[data-phase="result"]) .level-buttons{flex:none;flex-basis:auto;flex-wrap:nowrap;justify-content:flex-end;margin-left:auto;gap:8px;overflow:visible}
 .level-panel:is([data-phase="show"],[data-phase="result"]) .level-buttons button{padding:11px 15px;border:0;border-radius:10px;background:var(--green);font-size:14px;white-space:nowrap}
+
+/* The three devices in the top bar as pictures (the person, 2026-12-15: 「盡量用圖形表示、麥克風、聲音輸出、相機輸入」): each
+   shows the person's wish (on / off, a stroke through it) and a mark when the system has not given the permission
+   (data-look, set by default-media.js). Their words stay for screen readers. */
+#mic-toggle,#camera-toggle,#sound-toggle{position:relative;flex:none;width:40px;height:40px;padding:0;border:1px solid #91ad91;border-radius:50%;background:#edf5e9;font-size:0;color:transparent;overflow:visible}
+#mic-toggle::before,#camera-toggle::before,#sound-toggle::before{content:"";position:absolute;inset:9px;background:#244f40;-webkit-mask:var(--icon) center/contain no-repeat;mask:var(--icon) center/contain no-repeat}
+#mic-toggle{--icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1A7 7 0 0 0 19 11z'/%3E%3C/svg%3E")}
+#camera-toggle{--icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M17 10.5V7a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-3.5l4 4v-11l-4 4z'/%3E%3C/svg%3E")}
+#sound-toggle{--icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 9v6h4l5 5V4L7 9H3zm13.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z'/%3E%3C/svg%3E")}
+:is(#mic-toggle,#camera-toggle,#sound-toggle):is([data-look=on],[data-look=blocked]){background:#1d5145;border-color:#1d5145}
+:is(#mic-toggle,#camera-toggle,#sound-toggle):is([data-look=on],[data-look=blocked])::before{background:#fff}
+:is(#mic-toggle,#camera-toggle,#sound-toggle)[data-look=off]::after{content:"";position:absolute;left:7px;right:7px;top:calc(50% - 1px);height:2px;border-radius:1px;background:#b24a3a;transform:rotate(-45deg)}
+:is(#mic-toggle,#camera-toggle,#sound-toggle)[data-look=blocked]::after{content:"!";position:absolute;right:-4px;top:-4px;width:16px;height:16px;border-radius:50%;background:#e08a1e;color:#fff;font:700 11px/16px system-ui,sans-serif;text-align:center}
