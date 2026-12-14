@@ -9,55 +9,46 @@ import { levelOrder, isOpen, currentChapter, chapterMap, routeTo, TOWN } from '.
 import { loadProgress, saveProgress, recordDone } from './level-progress.js?v=0.17.64';
 import { initialLevelState, reduceLevel } from './play-levels-state.js?v=0.17.64';
 import { createGates } from './level-gates.js?v=0.17.64';
-import { createShowRig } from './show-rig.js?v=0.17.64';
 import { loading } from './show-kit/loading.js?v=0.17.64';
 import { small, isPhone } from './show-kit/small.js?v=0.17.64';
 import { register } from './show-kit/packed.js?v=0.17.64';
 import { levelPrefetch } from './level-prefetch.js?v=0.17.64';
 import { levelCourse } from './level-course.js?v=0.17.64';
-import { showDistance, zoomShot, SHOW_MAX_SPAN, createStageCamera, adjustShot } from './devices/stage-camera/index.js?v=0.17.64';
-import { cameraZoom } from './camera-settings.js?v=0.17.64';
-import { setupShowGestures, onDocument } from './devices/touch/index.js?v=0.17.64';
-import { versioned } from './versioned.js?v=0.17.64';
+import { createStageCamera } from './devices/stage-camera/index.js?v=0.17.64';
+import { onDocument } from './devices/touch/index.js?v=0.17.64';
 import { el } from './devices/display/dom.js?v=0.17.64';
 import { createPicture } from './devices/display/picture.js?v=0.17.64';
 import { createMapView } from './devices/stage-camera/map-view.js?v=0.17.64';
+import { createShowPlayer, showNeedsTap, SHOW_END, showEndHold } from './coach/show/player.js?v=0.17.64';
+import { createVenueLoader } from './level-venue.js?v=0.17.64';
+import { createDoor } from './level-door.js?v=0.17.64';
+import { createLevelPanel } from './level-panel.js?v=0.17.64';
+
+// The show's own rules live with its player; the tests and app.js read them from here as before.
+export { showNeedsTap, SHOW_END, showEndHold };
 
 // Every level open from the start (the person's choice, docs/PLAY_LEVELS.md): false = one after another.
 // Beta (the person, 2026-12-11: 「Beta 版本，每個gate 都可以直接去，不卡gate dependency」): all open.
 export const ALL_OPEN = true;
 const FADE_MS = 250;
 
-// A show with sound waits for a tap when there has been none since the page loaded (issue 337): the
-// phone plays no sound before one. Web Audio already running, or any tap before, and it starts at once.
-export const showNeedsTap = ({ audio, tapped, context, ran = false }) => Boolean(audio && !tapped && !ran && context !== 'running');
-
-// Issue 420: when the show's time is up, wait while the coach is still talking (at most `wait` ms past the end),
-// then `breath` ms of quiet, before the screen changes. quietSince: when she was first found quiet (undefined:
-// she has not been heard talking since the end, so there is nothing to wait for).
-export const SHOW_END = { wait: 6000, breath: 800 };
-export function showEndHold({ now, until, speaking, quietSince }, { wait, breath } = SHOW_END) {
-  if (now < until) return { done: false, quietSince: null };
-  if (speaking && now < until + wait) return { done: false, quietSince: 0 };          // 0: talking, seen after the end
-  if (quietSince == null) return { done: true, quietSince: null };                    // she was not talking at the end
-  const since = quietSince || now;
-  return { done: now - since >= breath || now >= until + wait + breath, quietSince: since };
-}
 export function setupLevels({ document, scene, renderer = null, picture = renderer ? createPicture(renderer) : null, sound = null, voice = { pause: () => false, resume() {} }, quality = () => 'normal', camera, controls, stageCamera = createStageCamera({ camera, controls }), getCoach = () => null, playMode, course, getScores = () => null, storage = globalThis.localStorage, onRuntime = () => {}, onPhase = () => {}, say = () => {}, sayInTurn = say, speaking = () => false }) {
   const order = levelOrder(LEVELS, CHAPTERS);
   let progress = loadProgress(storage), state = initialLevelState(), chapter = currentChapter(order, progress.done);
   let showQuiet = null;
   // The menu's Demo (the person, 2026-12-14: 「menu 里边有一个叫 demo 的…把每一个关都走一次，然后走完就可以结束」).
   const demo = { on: false, run: 0 };
-  let venue = null, venueSky = null, show = null, showUntil = 0, samples = [], token = 0, driving = false, soundBlocked = false;
-  // A ported show playing (show-rig.js): it owns the coach and the camera each frame.
-  let playing = null;
+  let venue = null, venueSky = null, show = null, samples = [], token = 0, driving = false, soundBlocked = false;
   // Play mode switched by the level itself (not by the person): playModeChanged ignores these.
   // The practice background, so play mode never keeps a venue's sky as the one to go back to.
   const practiceBackground = scene.background;
   const mode = on => { if (on && !playMode.active()) scene.background = practiceBackground; driving = true; try { playMode.setMode(on); } finally { driving = false; } };
   const gates = createGates(); playMode.world.add(gates.group);
-  const $ = id => el(document, id), panel = $('level-panel'), fade = $('level-fade');
+  const fade = el(document, 'level-fade');
+  // The show of the level on screen (coach/show/player.js): it owns the coach and the camera while it plays.
+  const player = createShowPlayer({ document, scene, camera, controls, stageCamera, picture, sound, voice, getCoach, show: () => show, venue: () => venue, onRuntime, sayInTurn, changed: () => render() });
+  // The door of the building she goes in by (level-door.js).
+  const doorway = createDoor({ camera, controls, stageCamera });
   const level = () => order.find(l => l.id === state.level) || null;
   const open = index => isOpen(order, progress.done, index, { all: ALL_OPEN });
 
@@ -70,7 +61,7 @@ export function setupLevels({ document, scene, renderer = null, picture = render
   function drawMap() { town = chapterMap(order, chapter, progress.done, { all: ALL_OPEN }); gates.show(town); atDoor = null; fresh = true; }
   // The map's camera (devices/stage-camera/map-view.js): the street view behind her, the view over the town when
   // pinched far out, and the map's own limits of turning.
-  const mapCam = createMapView({ stageCamera, playMode, phase: () => state.phase, opening: () => opening, middle: new THREE.Vector3(0, 0, (TOWN.streets[0] + TOWN.streets.at(-1)) / 2) });
+  const mapCam = createMapView({ stageCamera, playMode, phase: () => state.phase, opening: () => doorway.opening, middle: new THREE.Vector3(0, 0, (TOWN.streets[0] + TOWN.streets.at(-1)) / 2) });
   const { overview, mapView, polarLimits, MAP_ZOOM_OUT, LEVEL_ZOOM_OUT } = mapCam;
   // She walks to the level's door (or the next chapter's); the door does the rest (update).
   // While she walks, the level's files come down (level-prefetch.js); nothing is built until the door.
@@ -81,23 +72,13 @@ export function setupLevels({ document, scene, renderer = null, picture = render
   const prefetch = levelPrefetch({ base: document.documentElement?.dataset?.showsUrl || './shows/', packs: document.documentElement?.dataset?.packsUrl || null, small: () => small.on, register });
   // On the map the next two levels she has not done download ahead (the person, 2026-12-12:
   // 「進地圖就抓第一關，預抓兩關」), with their code; the one she walks to goes first.
-  // The button at the top (play-mode.js: 離開瑜伽館 / 進入瑜伽館) says 回地圖 inside a level and takes
-  // her back to the map (the person, 2026-12-12: 「進到每一關，上方還是寫進入瑜伽館，應該是回地圖」).
-  const topButton = el(document, 'play-mode');
+  // The button at the top takes her back to the map inside a level (level-panel.js writes what it says).
   // Every step of a level counts, the lesson too (there play mode is off: she teaches on the mat).
   const inLevel = () => state.phase !== 'map';
   onDocument(document, 'click', e => {
     if (!inLevel() || !e.target?.closest?.('#play-mode')) return;
     e.stopPropagation(); e.preventDefault(); dispatch({ type: 'map' });
   }, true);
-  function topLabel() {
-    if (!topButton) return;
-    const text = inLevel() ? '回地圖' : playMode.active() ? '進入瑜伽館' : '離開瑜伽館';
-    if (topButton.textContent !== text) topButton.textContent = text;
-    // In the lesson play mode is off and the button would look greyed; inside a level it is the way out.
-    const pressed = String(inLevel() || playMode.active());
-    if (topButton.getAttribute('aria-pressed') !== pressed) topButton.setAttribute('aria-pressed', pressed);
-  }
   let aheadKey = '';
   function downloadAhead() {
     if (!playMode.active() || state.phase !== 'map') return;
@@ -128,104 +109,11 @@ export function setupLevels({ document, scene, renderer = null, picture = render
     }
     return true;
   }
-  // The venue and show of a level, loaded and built ahead (while she walks to its door), so the
-  // dark screen at the door is short. One at a time; one not taken is freed.
-  let prepared = null, entering = null;
-  function prepare(here) {
-    // The walk's download goes on (the same list is not started twice); the venue is built only
-    // when it is done, so the loader finds every file in the cache instead of asking for it a
-    // second time (iPhone, 4G: 152 requests for 62 files, the door 101 s).
-    const files = prefetch.start(here);
-    if (prepared?.id === here.id) return prepared;
-    const old = prepared;
-    if (old) old.promise.then(got => { if (!old.taken) got.venue.dispose?.(); }, () => {});
-    const job = { id: here.id, taken: false };
-    // Which code has arrived (shown at the door while waiting: an iPhone stopped before any file).
-    job.code = { venue: false, show: !here.show };
-    entering = job;
-    job.promise = Promise.all([VENUES[here.venue]().then(m => { job.code.venue = true; mark('venue-code'); return m; }), here.show ? SHOWS[here.show]().then(m => { job.code.show = true; mark('show-code'); return m; }) : null])
-      .then(async ([venueModule, showModule]) => {
-        await files; mark('files');
-        const venue = await venueModule.default.build({ THREE, renderer, quality: quality() });
-        // A frame between building and warming: two short pauses in the walk, not one long one.
-        await new Promise(done => requestAnimationFrame(() => done()));
-        if (job.warm) await warm(venue);
-        return { venue, show: showModule?.default || null };
-      });
-    job.promise.catch(() => {});
-    prepared = job;
-    return job;
-  }
-  // The venue's first frame is the slow one: its lights, fog and environment change every shader
-  // in the scene (the coach's too), and its textures go up to the GPU. Do that work now, on the
-  // map: put the venue in the scene for a moment, compile, upload, and take it out again.
-  // iOS 27 links shaders about ten times slower than iOS 17: one blocking compile of the venue and
-  // the coach under its lights took Safari past its limit and the 3D was dropped. The links start
-  // here and run in the background (KHR_parallel_shader_compile); the venue leaves the scene while
-  // they finish, and the one-pixel draw below comes after.
-  async function warm(venue) {
-    if (!renderer?.compile) return;
-    const before = { fog: scene.fog, environment: scene.environment };
-    const stage = () => { scene.add(venue.group); if (venue.fog) scene.fog = venue.fog; if (venue.environment?.texture) scene.environment = venue.environment.texture; };
-    const unstage = () => { scene.remove(venue.group); scene.fog = before.fog; scene.environment = before.environment; };
-    if (renderer.properties) {
-      let materials = null;
-      try { stage(); materials = picture.compile(scene, camera); } catch {} finally { unstage(); }
-      await linked(materials);
-    }
-    try {
-      stage();
-      if (!renderer.properties) picture.compile(scene, camera);
-      // One real draw into a single pixel of the screen (the next frame covers it): shadow maps,
-      // reflections and the environment's conversion are only made on a draw. Same target as the
-      // real frames, so the same shaders (a hidden render target would need a second set).
-      const viewport = picture.getViewport(new THREE.Vector4()), scissor = picture.getScissor(new THREE.Vector4()), scissorOn = picture.getScissorTest();
-      try { picture.setViewport(0, 0, 1, 1); picture.setScissor(0, 0, 1, 1); picture.setScissorTest(true); picture.draw(scene, camera); }
-      finally { picture.setViewport(viewport); picture.setScissor(scissor); picture.setScissorTest(scissorOn); }
-      venue.group.traverse(o => { for (const m of [o.material].flat()) if (m) for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'alphaMap', 'aoMap']) if (m[k]?.isTexture) renderer.initTexture(m[k]); });
-    } catch {} finally { unstage(); }
-  }
-  function linked(materials, limit = 60000) {
-    const waiting = new Set(materials || []), started = performance.now();
-    return new Promise(done => {
-      const check = () => {
-        for (const m of waiting) { let ready = true; try { ready = renderer.properties.get(m)?.currentProgram?.isReady?.() ?? true; } catch {} if (ready) waiting.delete(m); }
-        if (!waiting.size || performance.now() - started > limit) done(); else setTimeout(check, 30);
-      };
-      check();
-    });
-  }
-  function take(here, { warm = false } = {}) { const job = prepare(here); job.warm = warm; prepared = null; job.taken = true; return job.promise; }
-  // The door opening at the building while its level loads (the person, 2026-12-11: 「走路順，門口
-  // 等久一點 -> 門慢慢打開，5sec（這時候就在努力算）」): DOOR_MS when the work is slow; once the
-  // work is done the door finishes within DOOR_FINISH_MS.
-  const DOOR_MS = 5000, DOOR_FINISH_MS = 600, DOOR_OPEN = -1.4;
-  let opening = null, waiting = false;
-  // The camera turns to the door in CAM_MS: half the buildings face away from the map's camera.
-  const CAM_MS = 900;
-  function openDoor(hinge, spot) {
-    let resolve; const done = new Promise(r => { resolve = r; });
-    let cam = null;
-    if (spot && camera && controls) {
-      const fx = Math.sin(spot.heading), fz = Math.cos(spot.heading);
-      const toX = spot.x + fx * 5.5 + fz * 1.6, toZ = spot.z + fz * 5.5 - fx * 1.6;
-      cam = { p0: camera.position.clone(), t0: controls.target.clone(), p1: new camera.position.constructor(toX, 3.2, toZ), t1: new camera.position.constructor((spot.x + spot.cx) / 2, 1.3, (spot.z + spot.cz) / 2) };
-    }
-    opening = { hinge, cam, start: performance.now(), workDone: null, at: 0, resolve };
-    return { done, workDone: () => { if (opening) { opening.workDone = performance.now(); opening.from = opening.at; } } };
-  }
-  function swingDoor() {
-    if (!opening) return;
-    const now = performance.now(), o = opening;
-    let p = Math.min(1, (now - o.start) / DOOR_MS);
-    if (o.workDone != null) p = Math.max(p, o.from + (1 - o.from) * Math.min(1, (now - o.workDone) / DOOR_FINISH_MS));
-    o.at = p; o.hinge.rotation.y = DOOR_OPEN * (1 - (1 - p) * (1 - p));
-    if (o.cam) {
-      const c = Math.min(1, (now - o.start) / CAM_MS), e = c * c * (3 - 2 * c);
-      stageCamera.lerpPosition(o.cam.p0, o.cam.p1, e); stageCamera.lerpTarget(o.cam.t0, o.cam.t1, e); stageCamera.update();
-    }
-    if (p >= 1) { opening = null; o.resolve(); }
-  }
+  // The venue and show of a level, loaded and built ahead while she walks to its door (level-venue.js).
+  const loader = createVenueLoader({ scene, camera, renderer, picture, quality, prefetch, mark: name => mark(name) });
+  const take = (here, options) => loader.take(here, options);
+  // At the door, open, and the files are still coming.
+  let waiting = false;
   // Each frame on the map: she stands at a door → in (or, closed, she says so once).
   function doors() {
     if (state.phase !== 'map' || !playMode.active() || !town) return;
@@ -254,7 +142,7 @@ export function setupLevels({ document, scene, renderer = null, picture = render
   // What a venue changes outside its own group (fog), put back when it goes.
   let sceneBefore = null;
   function leaveVenue() {
-    stopShow(); showUntil = 0;
+    player.stop(); player.until = 0;
     if (venue) { scene.remove(venue.group); venue.dispose?.(); }
     if (sceneBefore) { scene.fog = sceneBefore.fog; scene.environment = sceneBefore.environment; scene.environmentIntensity = sceneBefore.environmentIntensity; sceneBefore = null; }
     venue = null; venueSky = null; show = null;
@@ -305,7 +193,7 @@ export function setupLevels({ document, scene, renderer = null, picture = render
       const hinge = before.phase === 'map' && playMode.active() ? gates.door(here.id) : null;
       const ready = take(here, { warm: Boolean(hinge) });
       if (hinge) {
-        const door = openDoor(hinge, town?.gates.find(g => g.id === here.id)?.spot);
+        const door = doorway.open(hinge, town?.gates.find(g => g.id === here.id)?.spot);
         const settled = ready.then(() => {}, () => {});
         // The door is open and the files are still coming (a slow phone network): say so, with how
         // many have come and 回地圖, instead of a still picture (the person: 「到这里就卡住了」).
@@ -362,11 +250,11 @@ export function setupLevels({ document, scene, renderer = null, picture = render
       // it was still set (and long past) when the next level's show began, and while that show was
       // still loading its music the frame loop saw "the show is over" and went to the lesson
       // (issue 575: 「表演突然不見，直接瑜伽」).
-      showUntil = 0;
-      if (show.build && await startShow(my)) { mark('playing'); requestAnimationFrame(() => requestAnimationFrame(() => { mark('drawn'); reportEnter(); })); return; }
+      player.until = 0;
+      if (show.build && await player.start(() => my === token)) { mark('playing'); requestAnimationFrame(() => requestAnimationFrame(() => { mark('drawn'); reportEnter(); })); return; }
       // A dance show (or a ported one that could not start): the coach's own dance.
       playMode.run([{ name: 'dance', arguments: { style: show.dance || 'happy', seconds: show.seconds || 10 } }]);
-      showUntil = performance.now() + (show.seconds || 10) * 1000;
+      player.until = performance.now() + (show.seconds || 10) * 1000;
       return;
     }
     if (state.phase === 'to-mat') {
@@ -374,17 +262,9 @@ export function setupLevels({ document, scene, renderer = null, picture = render
       // 瑜伽墊，就立刻做起瑜伽，要很自然的從表演轉換成瑜伽」): the venue moves so that spot is the
       // origin, the camera glides from the show's last shot to the practice view, she turns to face
       // it and the mat opens under her feet.
-      const end = playing ? standing(playing.rig) : null, stage = playing?.rig.stage;
-      const shot = playing ? { pos: camera.position.clone(), target: (controls?.target || look).clone(), fov: camera.fov } : null;
-      showUntil = 0; stopShow();
+      const last = player.leave();
       mode(false); setBackground();
-      if (end && venue) {
-        venue.group.position.x -= end.x; venue.group.position.z -= end.z; venue.group.updateMatrixWorld(true);
-        shot.pos.x -= end.x; shot.pos.z -= end.z; shot.target.x -= end.x; shot.target.z -= end.z;
-        settle = { start: performance.now(), shot, view: { pos: camera.position.clone(), target: controls ? controls.target.clone() : new THREE.Vector3(), fov: camera.fov }, stage, heading: end.heading };
-        settleStep();
-        unrollMat();
-      }
+      player.settleAt(last);
       // The course pack's courses in order: 第 2 關 its first course, 第 3 關 the second… (level-course.js).
       const taught = levelCourse(here.number);
       course.use({ id: `level:${here.id}`, name: taught ? `${here.name}・${taught.name}` : here.name, lessons: taught?.lessons || [] });
@@ -408,169 +288,7 @@ export function setupLevels({ document, scene, renderer = null, picture = render
     }
   }
 
-  // Where she stands at the end of the show (hips over the ground) and which way she faces.
-  const L = new THREE.Vector3(), R = new THREE.Vector3(), H = new THREE.Vector3();
-  function standing(rig) {
-    rig.where('Hips', H); rig.where('LeftUpLeg', L); rig.where('RightUpLeg', R);
-    const rx = R.x - L.x, rz = R.z - L.z; // her right; forward is it turned a quarter to the left
-    return { x: H.x, z: H.z, heading: Math.hypot(rx, rz) > 1e-4 ? Math.atan2(rz, -rx) : 0 };
-  }
-  // The glide from the show's last shot to the practice view, and her turn to face it.
-  const SETTLE_MS = 1600, MAT_MS = 700;
-  let settle = null, unroll = null;
-  function settleStep() {
-    if (!settle) return;
-    const k = Math.min(1, (performance.now() - settle.start) / SETTLE_MS), e = k * k * (3 - 2 * k), { shot, view } = settle;
-    stageCamera.lerpPosition(shot.pos, view.pos, e); stageCamera.fov = shot.fov + (view.fov - shot.fov) * e; stageCamera.project();
-    look.lerpVectors(shot.target, view.target, e);
-    if (controls) { stageCamera.copyTarget(look); stageCamera.update(); } else stageCamera.lookAt(look);
-    if (settle.stage) { const turn = Math.min(1, k * 1.6), t = turn * turn * (3 - 2 * turn); settle.stage.rotation.y = wrapAngle(settle.heading) * (1 - t); settle.stage.updateMatrixWorld(true); }
-    if (k >= 1) settle = null;
-  }
-  const wrapAngle = a => Math.atan2(Math.sin(a), Math.cos(a));
-  // The mat is put away while a show plays and opens from under her feet when it ends.
-  const practiceMat = () => scene.getObjectByName('Yoga2PracticeMat');
-  function unrollMat() {
-    const mat = practiceMat(); if (!mat) return;
-    mat.visible = true; unroll = { mat, start: performance.now(), scale: mat.userData.levelScale ||= mat.scale.clone() };
-    unrollStep();
-  }
-  function unrollStep() {
-    if (!unroll) return;
-    const k = Math.min(1, (performance.now() - unroll.start) / MAT_MS), e = 1 - (1 - k) ** 3, { mat, scale } = unroll;
-    mat.scale.set(scale.x * Math.max(.02, e), scale.y, scale.z * Math.max(.02, e));
-    if (k >= 1) unroll = null;
-  }
-
-  // A ported show: the rig takes the coach, the show the camera; caption over the stage.
-  async function startShow(my) {
-    const coach = getCoach();
-    if (!coach?.model || !coach.rest) return false;
-    const rig = createShowRig(coach);
-    rig.begin();
-    const mat = practiceMat(); if (mat) mat.visible = false; // opens again where the show ends
-    rig.setOffset(venue?.mat?.x || 0, venue?.mat?.z || 0);
-    let player;
-    // The show's music is fetched and decoded while the show builds, and the show waits for it (at most 4 s): it then
-    // starts with its music from 0. It used to start the music when it was decoded, at the show's time by then, and
-    // the first 0.1–1.2 s of every show's music were never heard (the sound check on the phone, 2026-12-14).
-    const musicSrc = show.assets?.audio ? versioned(`${document.documentElement.dataset.showsUrl || './shows/'}${show.id}/audio.mp3`) : null;
-    const musicReady = musicSrc && sound?.prepare ? sound.prepare(musicSrc) : null;
-    try { player = await show.build({ THREE, rig, venue }); }
-    catch (error) { rig.end(); onRuntime('level-error', { code: `show: ${String(error?.message || error).slice(0, 100)}` }); return false; }
-    if (musicReady) { await Promise.race([musicReady, new Promise(r => setTimeout(r, 4000))]); }
-    if (my !== token) { rig.end(); player.dispose?.(); return true; }
-    // The show's soundtrack (public/shows/<id>/audio.mp3: MP3 plays in every browser; the open-source Chromium
-    // on the Android test phone has no AAC, so the .m4a played nothing there, 2026-12-13 「沒聲音不對，立刻改」); listening pauses while it plays, so
-    // the music and the coach's lines are not heard as commands (the 跳過 button stays).
-    let audio = null;
-    const src = show.assets?.audio && typeof Audio === 'function' ? versioned(`${document.documentElement.dataset.showsUrl || './shows/'}${show.id}/audio.mp3`) : null;
-    const startAudio = () => { if (!src) return null; return sound ? sound.play(src, { at: () => (playing ? (performance.now() - playing.started) / 1000 : 0) }) : null; }; // no sound-out device (a test): a silent show
-    // No tap yet since the page loaded (the person, issue 337: 「表演時點螢幕前沒有聲音」): the phone would
-    // play the show silent. It waits at its first frame for 點一下開始表演; the tap starts it with sound.
-    const waitTap = showNeedsTap({ audio: Boolean(src && sound), tapped: sound?.tapped, context: sound?.context, ran: sound?.ran });
-    if (!waitTap) audio = startAudio();
-    const listening = voice.pause();
-    playing = { rig, player, audio, listening, said: 0, started: performance.now(), camera: { position: camera.position.clone(), fov: camera.fov, near: camera.near, target: controls?.target.clone() } };
-    if (controls) {
-      // Who has the camera is decided in one place (app.js: the person, unless a show runs or everything is paused).
-      // The show's camera is its own: the orbit's limits (angle, distance) would push it off her.
-      playing.limits = { minPolarAngle: controls.minPolarAngle, maxPolarAngle: controls.maxPolarAngle, minDistance: controls.minDistance, maxDistance: controls.maxDistance };
-      Object.assign(stageCamera.limits, { minPolarAngle: 0, maxPolarAngle: Math.PI, minDistance: 0, maxDistance: Infinity });
-    }
-    // The person's turn and zoom on top of the show's shots (issue 332), from zero for each show.
-    showGestures ||= picture?.canvas ? setupShowGestures(picture.canvas, { enabled: () => Boolean(playing), onChange: a => { if (playing) playing.adjustSet = (playing.adjustSet || 0) + 1; adjustLogged ||= setTimeout(() => { adjustLogged = null; if (playing) onRuntime('camera-set', { place: 'show', code: show.id, ...showGestures.adjust }); }, 600); } }) : null;
-    showGestures?.reset();
-    showUntil = performance.now() + show.seconds * 1000;
-    if (waitTap) { playing.held = 0; playing.waitTap = startAudio; showUntil = Infinity; listenForTap(); onRuntime('show', { phase: 'wait-tap', code: show.id }); render(); }
-    onRuntime('show', { phase: 'start', code: show.id });
-    return true;
-  }
-  // The tap that starts a waiting show (anywhere on the page, or its button): from the start, with its sound.
-  function beginShow() {
-    if (!playing?.waitTap) return false;
-    const start = playing.waitTap; playing.waitTap = null; stopListening();
-    playing.held = null; playing.started = performance.now(); playing.said = 0; showUntil = performance.now() + show.seconds * 1000;
-    playing.audio = start();
-    onRuntime('show', { phase: 'tapped', code: show.id }); render();
-    return true;
-  }
-  const tapEvents = ['touchend', 'click', 'keydown'];
-  const onTap = () => { beginShow(); };
-  let tapOff = [];
-  function listenForTap() { stopListening(); tapOff = tapEvents.map(e => onDocument(document, e, onTap)); }
-  function stopListening() { for (const off of tapOff) off(); tapOff = []; }
-  function stopShow() {
-    if (!playing) return;
-    const { rig, player, camera: was, audio, listening, limits } = playing;
-    if (controls && limits) Object.assign(stageCamera.limits, limits);
-    if (playing.waitTap) stopListening();
-    playing = null;
-    sound?.stop?.();
-    if (audio) { audio.pause(); audio.removeAttribute('src'); audio.load?.(); }
-    voice.resume(listening); // always: it lets go of the microphone hold (issue 219); the wish decides
-    player.dispose?.(); rig.end();
-    const mat = practiceMat(); if (mat) { mat.visible = true; if (mat.userData.levelScale) mat.scale.copy(mat.userData.levelScale); }
-    stageCamera.copyPosition(was.position); stageCamera.fov = was.fov; stageCamera.near = was.near; stageCamera.project();
-    if (controls) { if (was.target) stageCamera.copyTarget(was.target); stageCamera.update(); }
-    const caption = $('show-caption'); if (caption) caption.hidden = true;
-  }
-  // Each animation frame while a ported show plays (app.js calls it instead of the course or play pose).
-  const look = new THREE.Vector3();
-  let showGestures = null, adjustLogged = null;
   let pausedAt = null, pausedShow = false; // pause.js holds everything still
-  const personAdjust = () => showGestures?.adjust || { turnDeg: 0, upDeg: 0, zoom: 1 };
-  function frame() {
-    if (!playing) return false;
-    const s = playing.held ?? (performance.now() - playing.started) / 1000, aspect = camera.aspect || 1;
-    const { camera: c, caption, banner, venue: hall } = playing.player.frame(s, aspect);
-    if (hall) venue?.update?.(hall);
-    // The announcer's lines at their seconds of the routine (spoken by the device).
-    const says = show.says || [];
-    while (hall && playing.said < says.length && hall.t >= says[playing.said][0]) { if (playing.held == null && hall.t - says[playing.said][0] < 1.5) sayInTurn(says[playing.said][1]); playing.said++; }   // in turn: one never cuts the one before
-    // The show's coordinates are the venue's; the venue sits shifted so its mat is at the origin.
-    const ox = venue?.mat?.x || 0, oz = venue?.mat?.z || 0;
-    // 相機遠近 (issue 222): the show's camera on its own line, zoom times as far; closer than 1x it
-    // looks up towards her face.
-    const adj = personAdjust(), zoom = cameraZoom() * adj.zoom, head = zoom < 1 ? (playing.rig.where('Head', B[0]), B[0].y + .08) : null; // Head bone: the base of the head
-    const z = zoomShot([c.pos[0] - ox, c.pos[1], c.pos[2] - oz], [c.look[0] - ox, c.look[1], c.look[2] - oz], zoom, head);
-    if (adj.turnDeg || adj.upDeg) z.pos = adjustShot(z.pos, z.target, { turnDeg: adj.turnDeg, upDeg: adj.upDeg });
-    stageCamera.setPosition(...z.pos); stageCamera.fov = c.fov; stageCamera.near = Math.min(camera.near, .05); stageCamera.project();
-    look.set(...z.target); stageCamera.lookAt(look);
-    keepBig();
-    if (controls) stageCamera.copyTarget(look);
-    if (venue?.environment?.texture) scene.environmentIntensity = venue.environment.intensity;
-    const box = $('show-caption');
-    if (box) {
-      const text = [banner, caption].filter(Boolean).join('\n');
-      box.hidden = !text; if (box.textContent !== text) box.textContent = text;
-    }
-    return true;
-  }
-
-  // The show's own camera, checked every frame (issue 206: 「舞蹈表演，相機鏡頭要夠近」「所有的動作都要
-  // check 相機的位置」): the camera is close enough for her, standing, to fill half the screen's
-  // height (it comes closer along its line to her, so she stays where the show put her on the
-  // screen), and unless the show is on a close-up of her face, her head and feet are on the screen.
-  const B = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()], P = new THREE.Vector3();
-  function keepBig() {
-    const [head, left, right, hips] = B;
-    playing.rig.where('Head', head); playing.rig.where('LeftFoot', left); playing.rig.where('RightFoot', right); playing.rig.where('Hips', hips);
-    camera.updateMatrixWorld(true);
-    const ndc = () => [head, left, right].map(v => { P.copy(v).project(camera); return [P.x, P.y]; });
-    let pts = ndc();
-    const zoom = cameraZoom() * personAdjust().zoom, d = showDistance(camera.position.distanceTo(hips), camera.fov, zoom);
-    // The point it looks at moves with it (the same view direction: the orbit's lookAt each frame keeps it).
-    // Below 1x (issue 222) the camera already looks at her face: it comes in along that line instead,
-    // so the face stays in the middle (along the line to her hips it slid down to her chest).
-    if (d != null && zoom < 1) { P.subVectors(camera.position, look).setLength(d).add(look); stageCamera.copyPosition(P); stageCamera.lookAt(look); camera.updateMatrixWorld(true); pts = ndc(); }
-    else if (d != null) { P.subVectors(camera.position, hips).setLength(d).add(hips); look.add(P).sub(camera.position); stageCamera.copyPosition(P); camera.updateMatrixWorld(true); pts = ndc(); }
-    const tall = Math.max(...pts.map(p => p[1])) - Math.min(...pts.map(p => p[1]));
-    if (zoom >= 1 && tall <= SHOW_MAX_SPAN && pts.some(([x, y]) => Math.abs(x) > .95 || Math.abs(y) > .95)) {
-      look.set(hips.x, (head.y + Math.min(left.y, right.y)) / 2, hips.z); stageCamera.lookAt(look); camera.updateMatrixWorld(true);
-    }
-    if (playing) playing.fit = { span: +(Math.max(...pts.map(p => p[1])) - Math.min(...pts.map(p => p[1]))).toFixed(2), moved: d != null };
-  }
   // Each frame (from app.js): the show's end, the lesson's end and its scores.
   // Downloading (n / m files), then building (all files here, the phone busy making the venue).
   const loadingText = () => {
@@ -579,41 +297,28 @@ export function setupLevels({ document, scene, renderer = null, picture = render
     if (!loading.total && pre && !pre.done) return `下載場地中… ${(pre.got / 1e6).toFixed(1)} / ${pre.total ? (pre.total / 1e6).toFixed(1) : '…'} MB（${secs} 秒）`;
     if (!loading.total) {
       // Still loading code: which part, and the last script file that arrived.
-      const c = entering?.code, last = (globalThis.performance?.getEntriesByType?.('resource') || []).filter(e => /\.m?js(\?|$)/.test(e.name)).pop();
+      const c = loader.entering?.code, last = (globalThis.performance?.getEntriesByType?.('resource') || []).filter(e => /\.m?js(\?|$)/.test(e.name)).pop();
       const name = last ? last.name.split('?')[0].split('/').slice(-2).join('/') : '';
       return `載入程式中… 場地${c?.venue ? '✓' : '…'} 表演${c?.show ? '✓' : '…'}（${secs} 秒）${name ? `\n最後到的：${name}` : ''}`;
     }
     return loading.done < loading.total ? `下載場地中… ${loading.done} / ${loading.total}（${secs} 秒）` : `蓋場地中…（${secs} 秒）`;
   };
-  // While she teaches the panel sits bottom left, just above the hint and the course bar (whichever
-  // is showing), so it covers neither her face nor them.
-  let placed = 0;
-  function placePanel() {
-    if (!panel) return;
-    if (!['to-mat', 'lesson'].includes(state.phase)) { panel.style.bottom = ''; return; }
-    const box = panel.offsetParent?.getBoundingClientRect?.(); if (!box) return;
-    const tops = ['stage-hint', 'stage-playback'].map($).filter(e => e && !e.hidden && e.getClientRects().length).map(e => e.getBoundingClientRect().top);
-    const top = Math.min(box.bottom, ...tops);
-    panel.style.bottom = `${Math.max(10, Math.round(box.bottom - top + 8))}px`;
-  }
   function update() {
-    if (++placed % 20 === 0) placePanel();
-    swingDoor(); settleStep(); unrollStep();
-    if (controls && playMode.active() && !playing) { const most = state.phase === 'map' ? MAP_ZOOM_OUT : LEVEL_ZOOM_OUT; if (controls.maxDistance !== most) stageCamera.limits.maxDistance = most; overview(); }
+    doorway.step(); player.step();
+    if (controls && playMode.active() && !player.playing) { const most = state.phase === 'map' ? MAP_ZOOM_OUT : LEVEL_ZOOM_OUT; if (controls.maxDistance !== most) stageCamera.limits.maxDistance = most; overview(); }
     // Out of the town (the yoga hall): the practice room's own angles again.
-    else if (controls && !playMode.active() && !playing && mapCam.known) polarLimits(false);
+    else if (controls && !playMode.active() && !player.playing && mapCam.known) polarLimits(false);
     downloadAhead();
-    topLabel();
+    ui.update();
     if (Boolean(sound?.blocked) !== soundBlocked) { soundBlocked = !soundBlocked; render(); }
-    if (waiting && state.phase === 'enter') { const st = $('level-status'), text = loadingText(); if (st && st.textContent !== text) st.textContent = text; }
     doors();
     // The venue alive around the lesson too (crowd, boards), on its own clock.
-    if (venue && !playing) { venue.update?.({ idle: performance.now() / 1000 }); if (venue.environment?.texture) scene.environmentIntensity = venue.environment.intensity; }
+    if (venue && !player.playing) { venue.update?.({ idle: performance.now() / 1000 }); if (venue.environment?.texture) scene.environmentIntensity = venue.environment.intensity; }
     // The show is over, but she may still be saying its last line (a phone speaks slower than the show's clock):
     // the screen waits for the sentence to end, then one breath more, before it changes to the lesson (issue 420,
     // the person: 「一句話沒講完整，就切畫面，很趕，要停一下」). Never longer than SHOW_END.wait after the end.
-    if (pausedAt == null && state.phase === 'show' && showUntil && performance.now() >= showUntil) {
-      const now = performance.now(), hold = showEndHold({ now, until: showUntil, speaking: Boolean(speaking()), quietSince: showQuiet });
+    if (pausedAt == null && state.phase === 'show' && player.until && performance.now() >= player.until) {
+      const now = performance.now(), hold = showEndHold({ now, until: player.until, speaking: Boolean(speaking()), quietSince: showQuiet });
       showQuiet = hold.quietSince;
       if (hold.done) { showQuiet = null; dispatch({ type: 'show-done' }); }
     } else showQuiet = null;
@@ -623,49 +328,19 @@ export function setupLevels({ document, scene, renderer = null, picture = render
     }
   }
 
-  // The panel over the stage: where we are and what can be pressed.
-  function render(scores) {
-    // The top button follows every change of phase at once, not only on a drawn frame: an idle 3D
-    // loop left 回地圖 on the map after a level (release test, 2026-12-12).
-    topLabel();
-    if (!panel) return;
-    const here = level(), title = $('level-title'), status = $('level-status'), buttons = $('level-buttons');
-    // The bottom bar's title: in a level's lesson it is the level, not a card of its own over the stage (the person,
-    // 2026-12-15: 「上面一條，下面一條，不要一直長出新介面」).
-    const tag = $('stage-course-tag'); if (tag) tag.textContent = here && ['to-mat', 'lesson'].includes(state.phase) ? `第 ${here.number} 關` : '課程';
-    // On the map only the town shows (the person, 2026-12-11: 「不需要上面的第一章關卡 list, 只要有地面」):
-    // tap a building or say 「第 N 關」.
-    panel.hidden = state.phase === 'map' || (state.phase === 'enter' && !waiting); // entering: the door, then dark
-    panel.dataset.phase = state.phase;
-    // The page knows the level's step: the course bar and its hints hide on the map and in a level
-    // outside its lesson (style.css).
-    document.documentElement.dataset.levelPhase = state.phase;
-    placePanel();
-    const button = (text, event, extra = {}) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = text; b.dataset.levelAction = event.type; Object.assign(b.dataset, extra); b.addEventListener('click', () => dispatch(event)); return b; };
-    if (state.phase === 'map') {
-      const map = chapterMap(order, chapter, progress.done, { all: ALL_OPEN });
-      title.textContent = `${order.find(l => l.chapter === chapter)?.chapterName || ''} · 關卡`;
-      status.textContent = '點一棟樓，教練走到門口就進去。';
-      buttons.replaceChildren(...map.gates.map(g => {
-        const b = document.createElement('button'); b.type = 'button'; b.textContent = `${g.number} ${g.name}${g.done ? ' ✓' : ''}`; b.dataset.levelAction = 'walk'; b.dataset.level = g.id; b.disabled = !g.open;
-        b.addEventListener('click', () => { if (!playMode.active()) mode(true); walkTo(g.id); }); return b;
-      }));
-      return;
-    }
-    title.textContent = `第 ${here.number} 關 · ${here.name}`;
-    const text = { enter: '進場中…', show: '教練表演中', 'to-mat': '走到瑜伽墊…', lesson: '上課中：跟著教練做', result: '過關！' }[state.phase];
-    const fmt = v => (v == null ? '–' : v.toFixed(1));
-    if (state.phase === 'enter' && waiting) { status.textContent = loadingText(); buttons.replaceChildren(); return; }
-    status.textContent = state.phase === 'result' && scores ? `${text} 在鏡頭 ${fmt(scores.inFrame)} · 像教練 ${fmt(scores.match)}` : text;
-    const list = [];
-    if (state.phase === 'show') list.push(button('跳過', { type: 'skip' }));
-    // The phone refused the show's sound (no tap yet): a button that starts it (any tap does too).
-    if (state.phase === 'show' && playing?.waitTap) { const b = document.createElement('button'); b.type = 'button'; b.textContent = '點一下開始表演'; b.dataset.levelAction = 'begin'; b.addEventListener('click', () => beginShow()); list.unshift(b); }
-    else if (state.phase === 'show' && sound?.blocked) { const b = document.createElement('button'); b.type = 'button'; b.textContent = '開啟聲音'; b.dataset.levelAction = 'sound'; b.addEventListener('click', () => { sound.resume(); render(); }); list.unshift(b); }
-    if (state.phase === 'result') { if (order[order.indexOf(here) + 1]) list.push(button('下一關', { type: 'next' })); list.push(button('再一次', { type: 'again' })); }
-    // 回地圖 is the button at the top right, not here (the person, 2026-12-12: 「左下不用回地圖，右上才是回地圖」).
-    buttons.replaceChildren(...list);
-  }
+  // What the two bars show of a level (level-panel.js): it draws, this file says where the level is.
+  const ui = createLevelPanel({
+    document,
+    look: () => ({
+      phase: state.phase, here: level(), inLevel: inLevel(), playMode: playMode.active(), waiting,
+      get loadingText() { return loadingText(); },
+      chapterName: order.find(l => l.chapter === chapter)?.chapterName,
+      get gates() { return chapterMap(order, chapter, progress.done, { all: ALL_OPEN }).gates; },
+      hasNext: Boolean(order[order.indexOf(level()) + 1]), waitsForTap: player.waitsForTap, soundBlocked: Boolean(sound?.blocked),
+    }),
+    act: { dispatch: event => dispatch(event), walk: id => { if (!playMode.active()) mode(true); walkTo(id); }, begin: () => player.begin(), sound: () => { sound.resume(); render(); } },
+  });
+  function render(scores) { ui.render(scores); }
 
   // A tap on the 3D view while on the map: the gate under the finger.
   function tap(x, y) {
@@ -679,7 +354,7 @@ export function setupLevels({ document, scene, renderer = null, picture = render
 
   drawMap(); render();
   // While a door opens, a show plays or the camera glides to the mat, those move the camera.
-  playMode.setHold?.(() => Boolean(opening || playing || settle));
+  playMode.setHold?.(() => Boolean(doorway.opening || player.busy));
   // 進入瑜伽館 (button, voice): she goes out to the map if she is in a level, walks to the 瑜伽館's
   // door and goes in there; already at that door, straight in. Not when a level switches play mode itself.
   playMode.setLeave?.(() => {
@@ -720,7 +395,7 @@ export function setupLevels({ document, scene, renderer = null, picture = render
     },
     showNeedsTap,
     // Whether the show on screen waits for 點一下開始表演 (issue 337).
-    get showWaitsForTap() { return Boolean(playing?.waitTap); },
+    get showWaitsForTap() { return player.waitsForTap; },
     // The apps' self-tests (one check for every platform): level 1 from the map to its lesson and back.
     // showMs: how long the show may take to start (a phone: 60 s; the release test's Chrome draws
     // with the CPU, where entering a level takes up to 90 s).
@@ -734,20 +409,20 @@ export function setupLevels({ document, scene, renderer = null, picture = render
       // How long the screen is dark or fading at the door (measured, not judged).
       step('entering takes', Number.isFinite(enterTimes?.shown), enterSummary(enterTimes) || 'not measured');
       // The show starts once its music is decoded (at most 4 s after it is built): wait for it.
-      for (const end = performance.now() + 8000; showOk && !playing && performance.now() < end;) await new Promise(r => setTimeout(r, 100));
-      step('the show drives the coach (rig)', showOk && Boolean(playing), show?.build ? 'ported show' : 'dance show');
+      for (const end = performance.now() + 8000; showOk && !player.playing && performance.now() < end;) await new Promise(r => setTimeout(r, 100));
+      step('the show drives the coach (rig)', showOk && player.playing, show?.build ? 'ported show' : 'dance show');
       // Issue 332 (「表演也要可以改變相機角度」): a finger drag turns the show's camera, held at one second of it.
-      if (showOk && playing && picture?.canvas) {
-        const el = picture.canvas, held = playing.held, frames = n => new Promise(r => { const f = () => (--n > 0 ? requestAnimationFrame(f) : r()); requestAnimationFrame(f); });
-        this.holdShow(playing.held ?? (performance.now() - playing.started) / 1000); await frames(3);
+      if (showOk && player.playing && picture?.canvas) {
+        const el = picture.canvas, held = player.held, frames = n => new Promise(r => { const f = () => (--n > 0 ? requestAnimationFrame(f) : r()); requestAnimationFrame(f); });
+        this.holdShow(player.time); await frames(3);
         const before = camera.position.clone(), p = (type, x) => el.dispatchEvent(new PointerEvent(type, { pointerId: 77, pointerType: 'touch', isPrimary: true, clientX: x, clientY: 400, bubbles: true }));
         p('pointerdown', 100); for (let x = 120; x <= 220; x += 20) p('pointermove', x); p('pointerup', 220);
         // Up to a second for the camera to get there: three frames were too few on a busy phone (issue 429: turn
         // recorded, camera not yet moved).
         for (let n = 0; n < 60 && camera.position.distanceTo(before) <= .2; n++) await frames(1);
-        const adj = showGestures?.adjust || null, moved = +camera.position.distanceTo(before).toFixed(2);
+        const adj = player.adjust, moved = +camera.position.distanceTo(before).toFixed(2);
         step('issue 332: a drag turns the show camera', Boolean(adj && Math.abs(adj.turnDeg) > 10 && moved > .2), { adjust: adj, moved });
-        showGestures?.reset(); if (playing) playing.held = held; if (held == null) this.holdShow(null);
+        player.resetAdjust(); if (held == null) this.holdShow(null);
       }
       dispatch({ type: 'skip' });
       const lessonOk = await wait('lesson', 8000); step('lesson starts', lessonOk && course.playing(), state.phase);
@@ -756,50 +431,28 @@ export function setupLevels({ document, scene, renderer = null, picture = render
       out.ok = out.steps.every(s => s.ok); out.ms = Math.round(performance.now() - started);
       return out;
     },
-    dispatch, update, tap, render, frame,
-    drivesCoach: () => Boolean(playing),
-    // Tests and checks: hold the show at s seconds (null lets it run on).
-    // Checks: where the coach's head and feet are on the screen now (-1…1 is inside), during a show.
-    showProbe() {
-      if (!playing) return null;
-      const at = name => { const p = playing.rig.where(name, new THREE.Vector3()).project(camera); return [+p.x.toFixed(3), +p.y.toFixed(3)]; };
-      // Her posture in degrees (「人不能駝背」): back = how far the upper back bends from the lower
-      // back (0 is one straight line), lean = the back from upright.
-      const w = name => playing.rig.where(name, new THREE.Vector3()), [hips, spine, chest, neck] = ['Hips', 'Spine', 'Spine1', 'Neck'].map(w);
-      const deg = (a, b) => Math.round(THREE.MathUtils.radToDeg(a.angleTo(b)));
-      const low = chest.clone().sub(spine), high = neck.clone().sub(chest);
-      const posture = { back: deg(low, high), lean: deg(neck.clone().sub(hips), new THREE.Vector3(0, 1, 0)) };
-      return { head: at('Head'), left: at('LeftFoot'), right: at('RightFoot'), hips: at('Hips'), posture, fit: playing.fit || null, adjust: showGestures?.adjust || null };
-    },
+    dispatch, update, tap, render,
+    // Each animation frame while a show plays (app.js calls it instead of the course or play pose).
+    frame: () => player.frame(),
+    drivesCoach: () => player.playing,
+    // Checks: where the coach's head and feet are on the screen now, during a show.
+    showProbe: () => player.probe(),
     // Everything is paused (pause.js, issue 578): a show stands still where it is, its music too; a dance show's
     // end and whatever else waits on the clock here move on by the time it stood still.
     pause() { if (pausedAt != null) return; pausedAt = performance.now(); pausedShow = this.pauseShow(); },
     resume() {
       if (pausedAt == null) return;
       const stood = performance.now() - pausedAt; pausedAt = null;
-      if (pausedShow) this.resumeShow(); else if (showUntil && Number.isFinite(showUntil)) showUntil += stood;
+      if (pausedShow) this.resumeShow(); else if (player.until && Number.isFinite(player.until)) player.until += stood;
       pausedShow = false;
     },
     get paused() { return pausedAt != null; },
-    pauseShow() {
-      if (!playing || state.phase !== 'show' || playing.held != null || playing.waitTap) return false;
-      const t = (performance.now() - playing.started) / 1000;
-      playing.pausedAt = t; playing.held = t; showUntil = Infinity;
-      try { playing.audio?.pause(); } catch {}
-      onRuntime('show', { phase: 'pause', code: show.id });
-      return true;
-    },
-    resumeShow() {
-      if (!playing || playing.pausedAt == null) return false;
-      const t = playing.pausedAt; playing.pausedAt = null; playing.held = null;
-      playing.started = performance.now() - t * 1000; showUntil = playing.started + show.seconds * 1000;
-      if (playing.audio) { try { playing.audio.currentTime = t; } catch {} try { playing.audio.play()?.catch?.(() => {}); } catch {} }
-      onRuntime('show', { phase: 'resume', code: show.id });
-      return true;
-    },
+    pauseShow() { return state.phase === 'show' && player.pause(); },
+    resumeShow() { return player.resume(); },
     // Where the show is now, in seconds (null outside a show): the checks.
-    get showTime() { return playing ? +(playing.held ?? (performance.now() - playing.started) / 1000).toFixed(2) : null; },
-    holdShow(s) { if (!playing) return false; playing.held = s; if (playing.audio) { if (s == null) playing.audio.play().catch(() => {}); else { playing.audio.pause(); playing.audio.currentTime = s; } } if (s == null) { playing.started = performance.now(); showUntil = performance.now() + show.seconds * 1000; } else showUntil = Infinity; return true; },
+    get showTime() { return player.time; },
+    // Tests and checks: hold the show at s seconds (null lets it run on).
+    holdShow(s) { return player.hold(s); },
     // Play mode turned on or off by hand (button, voice): the panel follows; leaving play mode inside a level ends it.
     // Returns true for the person's own switch, false when a level switched it (app.js: the hall's
     // lesson starts by itself only after the person's).
@@ -810,7 +463,7 @@ export function setupLevels({ document, scene, renderer = null, picture = render
       if (driving) return false;
       // The person left play mode in a level, or turned it on during the lesson: the level ends.
       if (state.phase !== 'map' && (!on || state.phase === 'lesson')) {
-        token++; showUntil = 0; leaveVenue(); course.leave(); state = initialLevelState(); fade?.classList.remove('dark');
+        token++; player.until = 0; leaveVenue(); course.leave(); state = initialLevelState(); fade?.classList.remove('dark');
         onRuntime('level', { phase: 'map', code: 'left' }); onPhase('map', null);
         if (on) { playMode.setWorld(true); drawMap(); } else scene.background = practiceBackground;
       }
@@ -856,6 +509,6 @@ export function setupLevels({ document, scene, renderer = null, picture = render
     stopDemo() { if (!demo.on) return false; demo.run++; return true; },
     get demoRunning() { return demo.on; },
     get enterTimes() { return enterTimes && { ...enterTimes, t0: undefined }; },
-    get state() { return { ...state, chapter, showSeconds: playing || state.phase === 'show' ? show?.seconds ?? null : null, done: Object.keys(progress.done), levels: order.map(l => ({ id: l.id, number: l.number, name: l.name, chapter: l.chapter })) }; },
+    get state() { return { ...state, chapter, showSeconds: player.playing || state.phase === 'show' ? show?.seconds ?? null : null, done: Object.keys(progress.done), levels: order.map(l => ({ id: l.id, number: l.number, name: l.name, chapter: l.chapter })) }; },
   };
 }

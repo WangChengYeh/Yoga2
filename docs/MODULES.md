@@ -215,7 +215,7 @@
 | 回報 `report-*.js`、更新 `update*.js` | |
 | 紀錄 `runtime-log`、`failure-log`、`activity-log` | 每一層都可以寫紀錄，是唯一允許「每層都用」的服務。 |
 
-現在在哪裡：`play-levels.js`（65 KB：流程、表演播放、地圖鏡頭、按鈕、聲音、觸控都在裡面）、`play-levels-state.js`、`level-*.js`、`pause.js`、`report-*.js`。
+現在在哪裡：`play-levels.js`（流程：每一步要做什麼，514 行）、`play-levels-state.js`（規則）、`level-venue.js`（場地載入和預熱）、`level-door.js`（開門）、`level-panel.js`（上下兩條裡關卡的字和按鈕，只畫不決定）、其他 `level-*.js`、`pause.js`、`report-*.js`。表演的播放在第 2 層 `coach/show/player.js`。`tests/layers.test.js` 守著：流程不自己播表演、不自己蓋場地、不自己建按鈕，行數也有上限。
 
 ## 現況：越層的地方
 
@@ -239,7 +239,7 @@
 
 最大的兩個問題：
 
-- **`play-levels.js` 橫跨四層。** 它同時是流程、表演播放器、地圖鏡頭、按鈕列，還直接碰聲音、觸控、`renderer`。issue 575、578、579、583 都出在這個檔案。
+- **`play-levels.js` 橫跨四層。** 它同時是流程、表演播放器、地圖鏡頭、按鈕列，還直接碰聲音、觸控、`renderer`。issue 575、578、579、583 都出在這個檔案。（步驟 7 已拆開：見上面「現在在哪裡」。）
 - **`app.js` 不只接線。** 選單、鏡頭歸誰、靜音、回報擷取、主迴圈裡三種姿勢來源的選擇都寫在裡面。
 - **顯示卡沒有人算總帳。** 3D、AI、姿勢模型各自載入，用量只是事後量出來記進回報包，沒有人在載入之前決定夠不夠（issue 585、372、533 都是這一類）。
 
@@ -258,7 +258,7 @@
 | 6 | **手機相機**：`camera-session.js` → `devices/body-camera`，姿勢面板向它要相機 | **完成** |
 | 6a | **顯示卡**：圖片上限、用量、做完了沒、排程 → `devices/gpu`；`onContext()`、`createLedger()` | **完成**（記帳還沒把關） |
 | 6b | **AI**：選擇、原生橋、瀏覽器模型、worker、模型清單 → `devices/ai` | **完成**（`local-ai.js` 的兩半留到步驟 7 後拆） |
-| 7 | **拆 `play-levels.js`**：表演播放 → `coach/show`，地圖鏡頭 → 場景鏡頭的來源，按鈕 → 顯示的位置，剩下的才是 `flow/levels` | `play-levels.js` 不再碰任何第 0、1 層以外的東西 |
+| 7 | **拆 `play-levels.js`**：表演播放 → `coach/show/player.js`，地圖鏡頭 → `devices/stage-camera/map-view.js`，面板 → `level-panel.js`，場地載入 → `level-venue.js`，開門 → `level-door.js`；剩下的是流程 | **完成**（858 → 514 行） |
 | 8 | **`app.js` 只剩接線和主迴圈** | |
 
 順序的理由（顯示卡的 `reserve` 如果 issue 585 在縮小圖片之後還會發生，就提前到第 1 步之前做）：聲音和麥克風最獨立、越層最少，先做風險最低，也先把「裝置模組群」的寫法定下來；場景鏡頭和觸控互相牽連，接著一起理清；顯示牽涉的檔案最多，放在後面；`play-levels.js` 要等它用到的裝置都有模組了才拆得乾淨。
@@ -275,7 +275,7 @@
 | **手動鏡頭歸誰** | 場景鏡頭的 `personCanMove`，只有 `app.js` 主迴圈裡一行設定它 | 沒有人設定它。規則是「沒暫停、也沒有表演在用鏡頭 → 人可以轉」。 |
 | **瑜伽課的時間和播放狀態** | `app.js` 的 `dispatch` | `dispatch({ type: 'play' / 'pause' / 'seek' / 'tick' })`。 |
 | **關卡走到哪一步** | `play-levels-state.js`（規則）、`play-levels.js`（執行） | `levels.command(...)`、畫面上的按鈕。 |
-| **表演的時間、音樂、結束時刻** | `play-levels.js` | `levels.pause()` / `levels.resume()`、`levels.showTime`（只讀）。 |
+| **表演的時間、音樂、結束時刻** | `coach/show/player.js`（流程只問它結束了沒） | `levels.pause()` / `levels.resume()`、`levels.showTime`（只讀）。 |
 | **教練在地圖上的位置和動作** | `play-mode.js`、`play-motion.js` | `playMode.run([...])`；每一格由主迴圈給它經過的時間。 |
 | **AI 模型的選擇和載入** | `llm-choice.js`、`local-ai.js` | App 只照 `llm-choice.js` 的順序做。 |
 | **版本號** | `release.js`（由 `package.json` 產生） | `versioned(url)`。 |

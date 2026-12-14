@@ -14,8 +14,8 @@ test('issue 578: the menu only holds and lets go of the pause; it pauses nothing
 
 test('issue 578: the lesson, the levels (show, music, dance end) and her voice are parts of the pause', () => {
   for (const part of ['lesson', 'levels', 'voice']) assert.match(app, new RegExp(`pause\\.register\\('${part}'`));
-  assert.match(levels, /pause\(\) \{ if \(pausedAt != null\) return;/); assert.match(levels, /showUntil \+= stood/);
-  assert.match(levels, /playing\.started = performance\.now\(\) - t \* 1000/, 'a show goes on from where it stood, not from 0');
+  assert.match(levels, /pause\(\) \{ if \(pausedAt != null\) return;/); assert.match(levels, /player\.until \+= stood/);
+  assert.match(readFileSync(new URL('../src/coach/show/player.js', import.meta.url), 'utf8'), /playing\.started = now\(\) - t \* 1000/, 'a show goes on from where it stood, not from 0');
   assert.match(voice, /hush\(\)\{/); assert.match(voice, /unhush\(\)\{/);
   assert.match(app, /lastPlay && !pause\.paused \?/, 'walking and dancing: no time passes while paused');
 });
