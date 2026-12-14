@@ -318,6 +318,9 @@ export function setupVoicePanel({ soundWanted=()=>true, getState, dispatch, getP
   return {
     // The coach says something on her own (娛樂模式 after a finished session); shown and spoken like a reply.
     say(text){if(!text)return;$('voice-reply').textContent=text;session.speak(text,{kind:'reply'});},
+    /** Says it once the line she is saying now has ended (at most 12 s): the end of a lesson used to cut 「完成了，放鬆肩膀，
+     *  休息一下」 with 「這一節做完了…」 said in the same moment (the sound check on the phone, 2026-12-14). */
+    sayAfter(text){if(!text)return;const end=performance.now()+12000;const go=()=>{if((session.utterance||session.speechKind)&&performance.now()<end){setTimeout(go,200);return;}this.say(text);};go();},
     refreshHints(){hintSpeech.tick();},
     setResponseDeadline:ms=>ai.setResponseDeadline?.(ms),
     // Any tap: a line that could not play (iPhone drops speech outside a tap) plays now, inside the tap.

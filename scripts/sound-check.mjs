@@ -18,6 +18,12 @@ const port = Number(arg('attach', 9334)), out = arg('out', 'test-results/sound/a
 const only = arg('levels', '').split(',').map(Number).filter(Boolean);
 // --break=10: the check checking itself: the page's sound is suspended 3 s, 10 s into each show; those seconds must be reported missing.
 const breakAt = Number(arg('break', 0));
+// --only=shows | voice (default both). voice: the coach's lines in a lesson in the 瑜伽館 (--lesson=1), each line
+// cut from the recording, heard with this Mac's own recogniser (scripts/speech-file-tool.swift) and checked against
+// what she was asked to say: most of it heard, and its end heard (a line cut off loses its end).
+const onlyPart = arg('only', 'all'), lessonNo = Number(arg('lesson', 1));
+// --cut=11: the check checking itself: the line she is saying 11 s into the lesson is cut off; it must be reported.
+const cutAt = Number(arg('cut', 0));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 // ---- the analysis (also used by tests/sound-check.test.js) ----
@@ -107,6 +113,15 @@ export function compare(reference, recording, { blockS = .5, sure = 8, maybe = 5
   const firstLag = found[0]?.lagS ?? 0, lastLag = found.at(-1)?.lagS ?? 0;
   return { lag: +(lag / RATE).toFixed(3), clarity: +whole.clarity.toFixed(1), blocks, missing: loudBlocks.filter(b => !b.found).map(b => b.at), coverage: loudBlocks.length ? +(found.length / loudBlocks.length).toFixed(2) : 1, drift: +(lastLag - firstLag).toFixed(3) };
 }
+const plain = t => String(t).normalize('NFKC').replace(/[^\p{L}\p{N}]/gu, '').toLowerCase();
+function lcs(a, b) { const d = Array.from({ length: a.length + 1 }, () => new Uint16Array(b.length + 1)); for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = a[i - 1] === b[j - 1] ? d[i - 1][j - 1] + 1 : Math.max(d[i - 1][j], d[i][j - 1]); return d[a.length][b.length]; }
+/** A line she was asked to say against what the recogniser heard: { heard (share of its characters), end (its last characters heard), ok }. */
+export function lineHeard(said, heard, { enough = .6, tail = 3 } = {}) {
+  const a = plain(said), b = plain(heard);
+  if (!a) return { heard: 1, end: true, ok: true };
+  const share = lcs(a, b) / a.length, last = a.slice(-Math.min(tail, a.length)), end = lcs(last, b) >= 1;   // one of its last three: a sound-alike may change the others (「前傾」 heard 「前妻」), a cut takes them all
+  return { heard: +share.toFixed(2), end, ok: share >= enough && end };
+}
 /** Whether a recording holds the calibration tone (1 kHz). */
 export function toneHeard(samples) {
   const { frames } = bands(samples), band = Math.round(BANDS * Math.log(1000 / 150) / Math.log(7000 / 150));
@@ -136,7 +151,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   console.log(`sound: ${soundOn}`);
   if (soundOn && /關/.test(soundOn)) { console.log('The page\'s sound could not be turned on.'); process.exit(2); }
   await page(`const t=document.getElementById('voice-toggle'); if(t?.getAttribute('aria-pressed')==='true')t.click(); localStorage.setItem('yoga2.levels.v1', JSON.stringify({done:Object.fromEntries(window.__yoga2Levels.state.levels.map(l=>[l.id,{}])),last:null})); return 1;`);
-  await page(REC + 'return 1;');
+  await page(REC + `window.__said=[];{const s=window.speechSynthesis;if(s&&!s.__probe){s.__probe=true;const sp=s.speak.bind(s);s.speak=u=>{const e={text:u.text,asked:performance.now()};window.__said.push(e);const os=u.onstart,oe=u.onend,ox=u.onerror;u.onstart=v=>{e.start=performance.now();return os?.call(u,v);};u.onend=v=>{e.end=performance.now();return oe?.call(u,v);};u.onerror=v=>{e.error=String(v?.error||'error');e.end=performance.now();return ox?.call(u,v);};return sp(u);};}} return 1;`);
   // Calibration: a 1 kHz tone through the page's own sound.
   await page(`await __rec.start(); await new Promise(r=>setTimeout(r,500)); const c=new AudioContext(); await c.resume(); const o=c.createOscillator(), g=c.createGain(); g.gain.value=.5; o.frequency.value=1000; o.connect(g).connect(c.destination); o.start(); await new Promise(r=>setTimeout(r,700)); o.stop(); await new Promise(r=>setTimeout(r,500)); c.close(); return 1;`);
   const toneFile = await save('calibration', await page(`return await __rec.stop();`));
@@ -144,6 +159,43 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   console.log(`${tone.heard ? 'ok  ' : 'VOID'} calibration tone recorded — ${JSON.stringify(tone)}`);
   const result = { startedAt: new Date().toISOString(), tone, shows: [] };
   if (!tone.heard) { await writeFile(join(out, 'result.json'), JSON.stringify(result, null, 2)); console.log('The microphone did not hear the phone: turn the volume up, quiet the room, and run again.'); process.exit(2); }
+  if (onlyPart !== 'shows') {
+    // In the 瑜伽館, one lesson from its start at normal speed, recorded whole.
+    const plan = await page(`const L=window.__yoga2Levels; if(L.state.phase!=='map'){L.command({name:'back_to_map'}); for(let i=0;i<120&&L.state.phase!=='map';i++) await new Promise(r=>setTimeout(r,250));}
+      const into=[...document.querySelectorAll('button')].find(b=>/進入瑜伽館/.test(b.textContent)); if(into){into.click(); for(let i=0;i<120&&!/離開瑜伽館/.test(document.body.innerText);i++) await new Promise(r=>setTimeout(r,250));}
+      document.querySelector('[data-speed="1"]')?.click(); await new Promise(r=>setTimeout(r,800));
+      await __rec.start(); window.__said=[]; const go=document.getElementById('stage-play'); if(/開始|繼續/.test(go?.textContent||''))go.click();
+      await new Promise(r=>setTimeout(r,1500)); const m=/(\\d+):(\\d\\d)/.exec(document.getElementById('stage-lesson')?.textContent||''); return {t0:__rec.t0, seconds:m?(+m[1]*60+ +m[2]):70, label:document.getElementById('stage-lesson')?.textContent};`);
+    if (cutAt) await page(`setTimeout(()=>window.speechSynthesis.cancel(),${Math.max(0, cutAt * 1000 - 1500)}); return 1;`);
+    // The lesson, then 15 s more: her closing line comes when it ends.
+    await page(`await new Promise(r=>setTimeout(r,${(plan.seconds + 15) * 1000})); return 1;`, (plan.seconds + 45) * 1000);
+    const said = await page(`return window.__said.map(e=>({text:e.text, asked:e.asked-__rec.t0, start:e.start!=null?e.start-__rec.t0:null, end:e.end!=null?e.end-__rec.t0:null, error:e.error||null}));`);
+    const file = await save('lesson-voice', await page(`return await __rec.stop();`));
+    // Each line: from 0.3 s before it started to 1 s after it ended (the phone's speech comes a little late).
+    const take = join(out, 'lesson-voice.wav'); execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', file, '-ac', '1', '-ar', '16000', take]);
+    const pieces = said.filter(e => e.start != null).map((e, i) => { const f = join(out, `line-${String(i + 1).padStart(2, '0')}.aiff`); execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', take, '-ss', String(Math.max(0, (e.start - 300) / 1000)), '-to', String(((e.end ?? e.start + 8000) + 1000) / 1000), f]); return { ...e, file: f }; });
+    execFileSync('swiftc', ['-parse-as-library', '-o', '.cache/speech-file-tool', 'scripts/speech-file-tool.swift']);
+    const heard = pieces.length ? execFileSync('.cache/speech-file-tool', pieces.map(p => p.file), { maxBuffer: 1 << 24 }).toString().trim().split('\n').map(l => JSON.parse(l)) : [];
+    // Three proofs a line was said whole (the recogniser alone drops words, mostly at a line's start, on lines the
+    // recording shows were said in full): it ended by itself, it lasted as long as its characters need (0.15 s each;
+    // a cut line is much shorter), and the recording holds her voice over most of it. The recogniser then only shows
+    // it was the right line (20 % of its characters: it drops whole phrases at times).
+    const samples = decode(take), envelope = []; for (let i = 0; i + 1600 <= samples.length; i += 1600) { let e = 0; for (let k = i; k < i + 1600; k++) e += samples[k] ** 2; envelope.push(10 * Math.log10(e / 1600 + 1e-12)); }
+    const room = [...envelope].sort((x, y) => x - y)[Math.floor(envelope.length / 10)] ?? -90;
+    const lines = pieces.map(p => {
+      const got = heard.find(x => x.file === p.file)?.text || '', words = lineHeard(p.text, got, { enough: .3 }), chars = plain(p.text).length;
+      const spokenS = p.end != null ? (p.end - p.start) / 1000 : 0, from = Math.floor(p.start / 100), to = Math.ceil(((p.end ?? p.start) + 600) / 100);
+      const voiced = envelope.slice(from, to).filter(v => v > room + 15).length / 10;
+      const ended = p.end != null && !p.error, longEnough = spokenS >= chars * .15, voicedEnough = voiced >= spokenS * .6;
+      return { text: p.text, got, startS: +(p.start / 1000).toFixed(1), spokenS: +spokenS.toFixed(1), voicedS: +voiced.toFixed(1), ended, error: p.error, words: words.heard, ok: ended && longEnough && voicedEnough && words.heard >= .2 };
+    });
+    const unspoken = said.filter(e => e.start == null).map(e => e.text);
+    const voiceOk = lines.length > 0 && lines.every(l => l.ok) && unspoken.length === 0;
+    result.voice = { lesson: plan.label, lines, unspoken, ok: voiceOk };
+    for (const l of lines) console.log(`  ${l.ok ? 'ok ' : 'BAD'} ${l.startS}s 「${l.text}」 ${l.spokenS} s said, ${l.voicedS} s of voice, recogniser: 「${l.got}」 (${Math.round(l.words * 100)} %)${l.ended ? '' : ' — did not end: ' + l.error}`);
+    console.log(`${voiceOk ? 'ok  ' : 'FAIL'} the coach's lines in ${plan.label}: ${lines.filter(l => l.ok).length} of ${lines.length} heard whole${unspoken.length ? `, ${unspoken.length} never started` : ''} — ${file}`);
+  }
+  if (onlyPart === 'voice') { result.endedAt = new Date().toISOString(); result.ok = result.voice.ok; await writeFile(join(out, 'result.json'), JSON.stringify(result, null, 2)); ws.close(); process.exit(result.ok ? 0 : 1); }
   const levels = (await page(`return window.__yoga2Levels.state.levels.map((l,i)=>({number:i+1,id:l.id,name:l.name}));`));
   const { LEVELS } = await import('../src/levels/index.js');
   for (const level of levels) {
@@ -164,7 +216,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     result.shows.push({ level: level.number, name: level.name, show, ok, started: steps.phase === 'show', ...c, blocks: undefined, detail: c.blocks.filter(b => !b.found) });
     console.log(`${ok ? 'ok  ' : 'FAIL'} 第 ${level.number} 關 ${level.name} (${show}): music found in ${Math.round(c.coverage * 100)} % of its half seconds, missing at ${JSON.stringify(c.missing)} s, drift ${c.drift} s, starts ${c.lag} s into the take — ${file}`);
   }
-  result.endedAt = new Date().toISOString(); result.ok = result.shows.length > 0 && result.shows.every(s => s.ok);
+  result.endedAt = new Date().toISOString(); result.ok = result.shows.length > 0 && result.shows.every(s => s.ok) && (result.voice ? result.voice.ok : true);
   await writeFile(join(out, 'result.json'), JSON.stringify(result, null, 2));
   console.log(`sound check: ${result.ok ? 'all shows complete' : 'FAILED'} — ${result.shows.length} shows; ${out}`);
   ws.close(); process.exit(result.ok ? 0 : 1);

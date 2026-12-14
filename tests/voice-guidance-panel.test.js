@@ -509,3 +509,14 @@ test('Android app full test, 2026-12-14: in a level\'s lesson nothing heard move
   assert.equal(runs.length,1,'on the map she walks');
  }finally{h.close();}
 });
+
+test('the sound check, 2026-12-14: a line said after the current one waits for it; both are heard whole', async () => {
+ const h=harness();try{
+  h.panel.say('完成了，放鬆肩膀，休息一下。');const first=h.spoken.at(-1);first.onstart();
+  h.panel.sayAfter('這一節做完了，辛苦了！');
+  await new Promise(r=>setTimeout(r,50));
+  assert.equal(h.spoken.at(-1),first,'not cut: the first is still the one being said');
+  first.onend();await new Promise(r=>setTimeout(r,450));
+  assert.match(h.spoken.at(-1).text,/這一節做完了/,'then the second');
+ }finally{h.close();}
+});
