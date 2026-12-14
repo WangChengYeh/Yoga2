@@ -1,13 +1,13 @@
-import { contextPreference, contextLabel, DEFAULT_CONTEXT_WINDOW } from './ai-context-settings.js?v=0.17.52';
-import { APP_VERSION } from './release.js?v=0.17.52';
-import { HintSpeechRouter, hintSpeechPreferences } from './hint-speech.js?v=0.17.52';
-import { LocalCoachAI, clearWebFailures } from './local-ai.js?v=0.17.52';
-import { CourseNarrator } from './guidance.js?v=0.17.52';
-import { VoiceSession } from './voice-session.js?v=0.17.52';
-import { respondToUtterance, classifyUtterance } from './voice-intents.js?v=0.17.52';
-import { classifyControl, runControl, isYes, reportPending, phraseOfCommand } from './voice-controls.js?v=0.17.52';
-import { parseMovement, parseLevelPhrase, describeTool, LEVEL_TOOLS } from './coach-tools.js?v=0.17.52';
-import { createMouthMotion, mouthAmount } from './mouth.js?v=0.17.52';
+import { contextPreference, contextLabel, DEFAULT_CONTEXT_WINDOW } from './ai-context-settings.js?v=0.17.53';
+import { APP_VERSION } from './release.js?v=0.17.53';
+import { HintSpeechRouter, hintSpeechPreferences } from './hint-speech.js?v=0.17.53';
+import { LocalCoachAI, clearWebFailures } from './local-ai.js?v=0.17.53';
+import { CourseNarrator } from './guidance.js?v=0.17.53';
+import { VoiceSession } from './voice-session.js?v=0.17.53';
+import { respondToUtterance, classifyUtterance } from './voice-intents.js?v=0.17.53';
+import { classifyControl, runControl, isYes, reportPending, phraseOfCommand } from './voice-controls.js?v=0.17.53';
+import { parseMovement, parseLevelPhrase, describeTool, LEVEL_TOOLS } from './coach-tools.js?v=0.17.53';
+import { createMouthMotion, mouthAmount } from './mouth.js?v=0.17.53';
 
 // The Mac app sets window.__yoga2AIControl; a browser can use ?voice=ai.
 export function aiControlMode(source=globalThis){
