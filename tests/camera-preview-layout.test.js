@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {fitCameraPreview,setupCameraPreviewLayout} from '../src/camera-preview-layout.js';
+import {fitCameraPreview,setupCameraPreviewLayout} from '../src/devices/display/camera-preview-layout.js';
 test('landscape/portrait video tiles fit the rail without crop or forced tall letterboxes',()=>{
  for(const [w,h] of [[300,600],[220,210],[366,200]])for(const [sw,sh] of [[1920,1080],[480,640],[640,480],[1080,1920]]){
   const fit=fitCameraPreview(w,h,sw,sh);assert.ok(fit.width<=w+.001&&fit.height<=h+.001);assert.ok(Math.abs(fit.width/fit.height-sw/sh)<1e-9);assert.ok(Math.abs(fit.width-w)<.001||Math.abs(fit.height-h)<.001);

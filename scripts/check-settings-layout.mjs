@@ -8,7 +8,7 @@ if(!chrome&&process.platform==='darwin')chrome='/Applications/Google Chrome.app/
 if(!chrome)throw Error('Set CHROMIUM_BIN to an installed Chromium/Chrome executable.');
 const out=resolve('test-results/settings-layout');mkdirSync(out,{recursive:true});
 const production=readFileSync('src/index.html','utf8').replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'').replace(/href="\.\/style\.css[^\"]*"/,`href="${pathToFileURL(resolve('src/style.css'))}"`);
-const relocation=readFileSync('src/fullscreen-tools.js','utf8').replace('export function','function');
+const relocation=readFileSync('src/devices/display/fullscreen-tools.js','utf8').replace('export function','function');
 const recordOnly=process.argv.includes('--record-only');
 for(const [name,width,height] of [['wide',1536,710],['landscape',844,390],['portrait',428,879]])for(const opened of [false,true]){
  const label=`${name}-${opened?'expanded':'collapsed'}`,fixture=join(out,`${label}.html`);

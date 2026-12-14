@@ -6,12 +6,13 @@ import { PACK_LIST, PACK_ERRORS, checkPack } from './course.js?v=0.17.64';
 import { BUILT_IN_PACKS } from './courses/index.js?v=0.17.64';
 import { saveFile, savedMessage } from './save-file.js?v=0.17.64';
 import { savedPacks, keepPack, dropPack, PACK_MAX_BYTES } from './courses/pack.js?v=0.17.64';
+import { el } from './devices/display/dom.js?v=0.17.64';
 
 export const packText = (id) => savedPacks().find((t) => { try { return JSON.parse(t).id === id; } catch { return false; } })
   ?? (BUILT_IN_PACKS.find((p) => p.id === id) ? `${JSON.stringify(BUILT_IN_PACKS.find((p) => p.id === id), null, 2)}\n` : null);
 
 export function setupPackPanel({ doc = document, win = window, reload = (course) => { const url = new URL(win.location.href); if (course) url.searchParams.set('course', course); else url.searchParams.delete('course'); win.location.href = url.href; } } = {}) {
-  const $ = (id) => doc.getElementById(id), status = $('pack-status');
+  const $ = (id) => el(doc, id), status = $('pack-status');
   if (!status) return null;
   const say = (text) => { status.textContent = text; };
   const template = () => packText(BUILT_IN_PACKS[0].id);

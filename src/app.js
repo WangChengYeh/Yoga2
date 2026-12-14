@@ -1,13 +1,13 @@
-import { createPracticeScene, loadCoachModel, prepareCoachMeshes, refreshCoachTextures } from './practice-scene.js?v=0.17.64';
+import { createPracticeScene, loadCoachModel, prepareCoachMeshes, refreshCoachTextures, createPicture } from './devices/display/index.js?v=0.17.64';
 const coachModelUrl = versioned(document.documentElement.dataset.modelUrl || './models/luna-v2.glb');
 import { loadSavedCoach, setupCoachPanel } from './coach-glb.js?v=0.17.64';
 import { createAvatarEnvelope, createAutoFraming, observeStageInsets, createStageCamera } from './devices/stage-camera/index.js?v=0.17.64';
 import { cameraZoom } from './camera-settings.js?v=0.17.64';
 import { setupCameraGestures, onDocument, onStageTap } from './devices/touch/index.js?v=0.17.64';
-import { setupKeyboardRoom } from './keyboard-room.js?v=0.17.64';
+import { setupKeyboardRoom } from './devices/display/keyboard-room.js?v=0.17.64';
 import { createPause } from './pause.js?v=0.17.64';
 import { textureLimit } from './texture-budget.js?v=0.17.64';
-import { setupHintDisplay } from './hint-display.js?v=0.17.64';
+import { setupHintDisplay } from './devices/display/hint-display.js?v=0.17.64';
 import { trackWebGLCompletion } from './gpu-completion.js?v=0.17.64';
 import { TaskPerformance } from './task-performance.js?v=0.17.64';
 import { setupTaskPerformancePanel } from './task-performance-panel.js?v=0.17.64';
@@ -22,13 +22,13 @@ import { setupRuntimeLog } from './runtime-log.js?v=0.17.64';
 import { setupFailureLog } from './failure-log.js?v=0.17.64';
 import { reportEndpoint } from './report-core.js?v=0.17.64';
 import { setupDefaultMedia } from './default-media.js?v=0.17.64';
-import { setupFullscreenTools } from './fullscreen-tools.js?v=0.17.64';
+import { setupFullscreenTools } from './devices/display/fullscreen-tools.js?v=0.17.64';
 import { setupPackPanel } from './pack-panel.js?v=0.17.64';
 import html2canvas from 'html2canvas';
 import { captureReport, setupReportPanel } from './report-panel.js?v=0.17.64';
 import { createSkeletonLayer, createAvatarCameraPointSource } from './skeleton.js?v=0.17.64';
-import { practiceLayout } from './practice-layout.js?v=0.17.64';
-import { setupFullscreen } from './fullscreen.js?v=0.17.64';
+import { practiceLayout } from './devices/display/practice-layout.js?v=0.17.64';
+import { setupFullscreen } from './devices/display/fullscreen.js?v=0.17.64';
 import { COURSES, LESSONS, COURSE, ALL_LESSONS, COURSE_DURATION, courseFrame, lessonStart, createPlayback, reducePlayback, formatTime, useCourse, motionAt, coachTurn } from './course.js?v=0.17.64';
 import { prepareStandingCoach } from './rig.js?v=0.17.64';
 import { setupPosePanel } from './pose-panel.js?v=0.17.64';
@@ -39,6 +39,7 @@ import { createSoundOut } from './devices/sound-out/index.js?v=0.17.64';
 import { createMic } from './devices/mic/index.js?v=0.17.64';
 import { captureRest } from './show-rig.js?v=0.17.64';
 import { versioned } from './versioned.js?v=0.17.64';
+import { el, one, all } from './devices/display/dom.js?v=0.17.64';
 
 const runtimeLog=setupRuntimeLog({win:window,doc:document});
 // Full failures (message, stack, stage, context), kept across reloads: the debug bundle's `failures`.
@@ -58,7 +59,7 @@ const pause=createPause({onChange:(on,reasons)=>runtimeLog.record('pause',{phase
 const mic=createMic({window});
 const soundOut=createSoundOut({window,onRuntime:(type,data)=>runtimeLog.record(type,data)}),sound=soundOut.music; window.__yoga2Sound=()=>sound.last; window.__yoga2SoundContext=()=>sound.context;window.__yoga2SoundPause=()=>sound.pauseLikePhone();
 window.yogaAppStarted = true;
-const $ = (id) => document.getElementById(id);
+const $ = (id) => el(document, id);
 const state = { ...createPlayback(), ready: false, powerSaving: false };
 const activityLog=createActivityLog({getState:()=>state});
 trackActivityControls({doc:document,log:activityLog});
@@ -83,7 +84,7 @@ function aiAroundTown(on){
   if(on&&voicePanel.contextState.status==='loading'){aiHeldForTown=true;voicePanel.stopAI();runtimeLog.record('ai-held',{reason:'town'});}
   else if(!on&&aiHeldForTown){aiHeldForTown=false;runtimeLog.record('ai-held',{reason:'hall'});voicePanel.startAI();}
 }
-let renderer, gpuBytes, camera, scene, controls, stageCamera /* 場景鏡頭 (devices/stage-camera): every write to the camera goes through it */, pose, lastFrame = 0, lastRender = 0,sceneTask=null,scenePhase='scheduler',sceneErrorInfo=null;
+let renderer, picture /* 顯示 (devices/display/picture.js): drawing a frame, its size, the canvas */, gpuBytes, camera, scene, controls, stageCamera /* 場景鏡頭 (devices/stage-camera): every write to the camera goes through it */, pose, lastFrame = 0, lastRender = 0,sceneTask=null,scenePhase='scheduler',sceneErrorInfo=null;
 const performancePreference=performancePreferences();
 const adaptive=new DualWorkload({onChange:d=>{runtimeLog.record('workload',{phase:'factor-change',code:`cpu-${d.cpuFactor}-gpu-${d.gpuFactor}`});posePanel?.updatePolicy();applyRenderQuality();updatePerformanceStatus();}});
 // The automatic load control may slow the 3D, but not below 15 FPS (or the person's own lower setting):
@@ -92,7 +93,7 @@ function effectiveRenderFPS(p){return Math.max(Math.min(15,p.renderFPS),p.render
 function renderProfile(){const p=performancePreference.value;return scheduler.profile({renderFPS:effectiveRenderFPS(p),renderCap:60,powerSaving:state.powerSaving});}
 // The longest side the 3D is ever drawn at on this screen (the pixel ratio's cap, before the adaptive scale lowers it): her pictures are cut to fit it (texture-budget.js, issue 585).
 const coachTextureLimit=()=>textureLimit(Math.max(window.innerWidth||0,window.innerHeight||0)*Math.min(window.devicePixelRatio||1,IOS_WEB?1.25:1.75));
-function applyRenderQuality(){if(renderer)renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,state.powerSaving?1:IOS_WEB?1.25:1.75)*adaptive.caps.pixelScale);} // iPhone web: fewer pixels leave the AI room (issue 372)
+function applyRenderQuality(){if(renderer)picture.setPixelRatio(Math.min(window.devicePixelRatio||1,state.powerSaving?1:IOS_WEB?1.25:1.75)*adaptive.caps.pixelScale);} // iPhone web: fewer pixels leave the AI room (issue 372)
 function updatePerformanceStatus(){const p=performancePreference.value;$('workload-status').textContent=`CPU factor ${adaptive.cpuFactor.toFixed(2)} · GPU factor ${adaptive.gpuFactor.toFixed(2)} · 3D 上限 ${effectiveRenderFPS(p)} FPS · AI 等待 ${p.responseSeconds} 秒`;}
 const scheduler=new WorkloadScheduler({onEvent:e=>{if(e.kind!=='vision-frame')runtimeLog.record('scheduler',{phase:e.phase,source:e.kind});if(e.phase==='start'&&e.startedAt>e.queuedAt)taskLog.record(e.kind.startsWith('ai-')?'ai.wait':'vision.wait',e.queuedAt,e.startedAt);if(e.phase==='finish')taskLog.record(['ai-inference','ai-guidance'].includes(e.kind)?'ai.wall':e.kind==='ai-load'?'ai.load':e.kind==='vision-frame'?'vision.wall':'load.wall',e.startedAt,e.atMs);}});
 scheduler.setHidden(document.hidden);adaptive.setHidden(document.hidden);
@@ -166,7 +167,7 @@ function dispatch(action) {
   // Who stopped it (issue 420): the action's own source, and whether the page was in the background.
   if(action.type!=='tick'){courseActions.push({at:Math.round(performance.now()),type:action.type,by:action.by||null,playing:state.playing,hidden:document.hidden||undefined,...(window.__yoga2Probe?{stack:new Error().stack.split('\n').slice(2,9).map(l=>l.trim().replace(/https?:\/\/[^/]+\//,'')).join(' | ')}:{})});if(courseActions.length>30)courseActions.shift();}
   if(action.type!=='tick')recordActivity('course',{phase:action.type,lesson:courseFrame(state.time).lesson.id,...(action.by?{by:action.by}:{}),...(document.hidden?{hidden:true}:{})});
-  if(action.type==='speed')document.querySelectorAll('[data-speed]').forEach((button)=>button.setAttribute('aria-pressed',Number(button.dataset.speed)===state.speed));
+  if(action.type==='speed')all(document, '[data-speed]').forEach((button)=>button.setAttribute('aria-pressed',Number(button.dataset.speed)===state.speed));
   if (state.ready) { syncPlayback(); syncTime(); }
   voicePanel?.playbackChanged(action);
 }
@@ -182,7 +183,7 @@ function showError(title, detail, code='not-ready') {
   $('loading').hidden = false;
   $('loading-title').textContent = title;
   $('loading-detail').textContent = detail;
-  document.querySelector('.spinner').hidden = true;
+  one(document, '.spinner').hidden = true;
   $('retry').hidden = false;
   $('playback-status').textContent = '尚未就緒';
   for (const id of ['play', 'restart', 'seek', 'stage-play']) $(id).disabled = true;
@@ -229,10 +230,10 @@ $('stage-play').addEventListener('click',()=>{if(state.ready)dispatch({type:'tog
 $('play').addEventListener('click', () => { if (state.ready) dispatch({ type: 'toggle', by: 'button' }); });
 $('restart').addEventListener('click', () => { if (state.ready) dispatch({ type: 'restart' }); });
 $('seek').addEventListener('input', (event) => { if (state.ready) dispatch({ type: 'seek', time: Number(event.target.value) }); });
-for (const button of document.querySelectorAll('[data-speed]')) {
+for (const button of all(document, '[data-speed]')) {
   button.addEventListener('click', () => {
     dispatch({ type: 'speed', speed: Number(button.dataset.speed) });
-    document.querySelectorAll('[data-speed]').forEach((b) => b.setAttribute('aria-pressed', b === button));
+    all(document, '[data-speed]').forEach((b) => b.setAttribute('aria-pressed', b === button));
   });
 }
 function setView(view) {
@@ -243,9 +244,9 @@ function setView(view) {
   stageCamera.setPosition(Math.sin(angle) * distance, currentLayout().targetY, Math.cos(angle) * distance);
   stageCamera.setTarget(0, currentLayout().targetY, 0);
   stageCamera.update();
-  document.querySelectorAll('[data-view]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.view === view));
+  all(document, '[data-view]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.view === view));
 }
-document.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => setView(b.dataset.view)));
+all(document, '[data-view]').forEach((b) => b.addEventListener('click', () => setView(b.dataset.view)));
 $('reset-view').addEventListener('click', () => { resize(true); setView('front'); });
 // 相機遠近 changed (issue 222): the practice view at the new distance (auto-framing reads it every
 // frame), and in the town or a show the program's shot again.
@@ -263,7 +264,7 @@ function resize(resetCamera = false) {
   if (!renderer) return;
   const { width, height } = $('viewport').getBoundingClientRect();
   if (!width || !height) return;
-  renderer.setSize(width, height, false);
+  picture.setSize(width, height, false);
   stageCamera.aspect = width / height;
   // Frame raised hands as well as the full body, including on narrow phones. Not in the town or a
   // level: the iPhone resizes the page as its address bar comes and goes, and this reset dropped the
@@ -281,7 +282,8 @@ function resize(resetCamera = false) {
 async function init() {
   scenePhase='webgl-context';sceneErrorInfo=null;runtimeLog.record('scene-start',{phase:scenePhase});
   memoryLog.mark('model-load-before',{module:'webgl'});
-  ({ renderer, scene, coachStage, camera, controls, lights, gpuBytes } = createPracticeScene({ lowPower: Boolean(state.powerSaving), onUserOrbit: () => document.querySelectorAll('[data-view]').forEach((b) => b.setAttribute('aria-pressed', 'false')) }));
+  ({ renderer, scene, coachStage, camera, controls, lights, gpuBytes } = createPracticeScene({ lowPower: Boolean(state.powerSaving), onUserOrbit: () => all(document, '[data-view]').forEach((b) => b.setAttribute('aria-pressed', 'false')) }));
+  picture = createPicture(renderer);
   stageCamera = createStageCamera({ camera, controls });
   renderCompletion=trackWebGLCompletion(renderer.getContext(),{onComplete:s=>{adaptive.recordGPU(s);taskLog.record('render.gpu',s.startMs,s.completedMs,{submittedMs:s.submittedMs,source:s.source});}});
   scenePhase='scene-setup';
@@ -293,7 +295,7 @@ async function init() {
   window.__yoga2Tools = playMode.api; window.__yoga2PlayTimeline = () => playMode.timeline;
   if (soundWish && !soundWish.value) playMode.cheer.setMuted(true); // the sound wish is off (issue 219)
   // 娛樂模式的關卡: a level teaches its own lessons through the same course engine.
-  levels = setupLevels({ document, scene, renderer, sound, stageCamera, voice: { pause: () => { const on = Boolean(voicePanel?.mediaStatus?.active); defaultMedia?.holdMic(true); if (on) voicePanel.silence(); return on; }, resume: (was = true) => { if (defaultMedia) defaultMedia.holdMic(false); else if (was) voicePanel?.enableListening(); } }, quality: () => (state.powerSaving ? 'low' : 'normal'), camera, controls, getCoach: () => (coachModel ? { model: coachModel, stage: coachStage, rest: coachRest } : null), playMode, getScores: () => posePanel?.latestScores, onRuntime: (type, data) => runtimeLog.record(type, data), say: text => voicePanel?.say(text), sayInTurn: text => voicePanel?.sayInTurn(text), speaking: () => Boolean(voicePanel?.speaking),
+  levels = setupLevels({ document, scene, renderer, picture, sound, stageCamera, voice: { pause: () => { const on = Boolean(voicePanel?.mediaStatus?.active); defaultMedia?.holdMic(true); if (on) voicePanel.silence(); return on; }, resume: (was = true) => { if (defaultMedia) defaultMedia.holdMic(false); else if (was) voicePanel?.enableListening(); } }, quality: () => (state.powerSaving ? 'low' : 'normal'), camera, controls, getCoach: () => (coachModel ? { model: coachModel, stage: coachStage, rest: coachRest } : null), playMode, getScores: () => posePanel?.latestScores, onRuntime: (type, data) => runtimeLog.record(type, data), say: text => voicePanel?.say(text), sayInTurn: text => voicePanel?.sayInTurn(text), speaking: () => Boolean(voicePanel?.speaking),
     course: {
       use: c => { dispatch({ type: 'pause', by: 'level-course' }); useCourse(c); renderCourse(); dispatch({ type: 'seek', time: 0, pause: true }); setView('front'); },
       leave: () => { dispatch({ type: 'pause', by: 'level-leave' }); useCourse(null); renderCourse(); dispatch({ type: 'seek', time: 0, pause: true }); },
@@ -304,17 +306,17 @@ async function init() {
     } });
   window.__yoga2Levels = levels;
   playMode.setLevelTool(step => levels.command(step));
-  onStageTap(renderer.domElement, (x, y) => levels?.tap(x, y));
-  $('viewport').appendChild(renderer.domElement);
-  renderer.domElement.addEventListener('webglcontextlost', (event) => {
+  onStageTap(picture.canvas, (x, y) => levels?.tap(x, y));
+  $('viewport').appendChild(picture.canvas);
+  picture.canvas.addEventListener('webglcontextlost', (event) => {
     event.preventDefault();runtimeLog.record('webgl-context-lost',voicePanel?.contextState);failureLog.record('webgl','CONTEXT_LOST',{stage:scenePhase,context:{ai:voicePanel?.contextState||null,playing:state.playing}});memoryLog.mark('error',{module:'webgl',code:'context-lost'});
     // iPhone takes the 3D's memory back for a moment while the AI runs (issue 372: three losses in 45 s, each
     // one stopped the AI and asked for a reload). The browser usually gives it back: wait for that with
     // the AI still on; only a 3D that stays lost asks for a reload.
-    clearTimeout(contextLostTimer);$('loading').hidden=false;$('loading-title').textContent='3D 畫面正在恢復';$('loading-detail').textContent='手機暫時收回顯示記憶體，馬上恢復。';document.querySelector('.spinner').hidden=false;
+    clearTimeout(contextLostTimer);$('loading').hidden=false;$('loading-title').textContent='3D 畫面正在恢復';$('loading-detail').textContent='手機暫時收回顯示記憶體，馬上恢復。';one(document, '.spinner').hidden=false;
     contextLostTimer=setTimeout(()=>showError('3D 畫面已暫停', '裝置暫時無法繼續顯示 3D。請重新載入後再試。'),10000);
   });
-  renderer.domElement.addEventListener('webglcontextrestored', () => {
+  picture.canvas.addEventListener('webglcontextrestored', () => {
     clearTimeout(contextLostTimer);contextLostTimer=null;runtimeLog.record('webgl-context-restored');
     if(state.ready)$('loading').hidden=true;resize(true);
     // Her pictures again (issue 533: on the iPhone she came back black).
@@ -342,7 +344,7 @@ async function init() {
     // iPhone sat on 「正在準備你的練習空間」. Compile it in the background first
     // (KHR_parallel_shader_compile), with the stage's lights, and only then add her.
     scenePhase='shader-compile';
-    if (renderer.compileAsync) await renderer.compileAsync(model, camera, scene).catch(error => { runtimeLog.record('shader-compile-async', { message: String(error?.message || error).slice(0, 120) }); failureLog.record('scene', 'SHADER_COMPILE_ASYNC', { stage: 'shader-compile', error }); });
+    if (renderer.compileAsync) await picture.compileAsync(model, camera, scene).catch(error => { runtimeLog.record('shader-compile-async', { message: String(error?.message || error).slice(0, 120) }); failureLog.record('scene', 'SHADER_COMPILE_ASYNC', { stage: 'shader-compile', error }); });
     coachStage.add(model);
     coachRest = captureRest(model); coachModel = model; // the show rig calibrates from the loaded pose (show-rig.js)
     pose = prepareStandingCoach(model);coachEnvelope=createAvatarEnvelope(model);memoryLog.mark('model-load-after',{module:'webgl'});
@@ -353,9 +355,9 @@ async function init() {
     state.time = 0; state.playing = false;
     setView('front');
     scenePhase='shader-compile';
-    renderer.compile(scene, camera);
+    picture.compile(scene, camera);
     autoInsets?.dispose();autoInsets=observeStageInsets({document,viewport:$('viewport')});
-    cameraGestures?.dispose();cameraGestures=setupCameraGestures(renderer.domElement,{enabled:()=>Boolean($('auto-frame')?.checked&&!playMode?.active()&&!$('practice-settings')?.open),onReset:()=>{setView('front');autoFraming?.reset();runtimeLog.record('camera-reset',{place:'hall',reason:'double-tap'});},onGesture:()=>runtimeLog.record('camera-person',{place:'hall',...autoFraming?.diagnostics.camera,zoom:cameraGestures?.zoom})});
+    cameraGestures?.dispose();cameraGestures=setupCameraGestures(picture.canvas,{enabled:()=>Boolean($('auto-frame')?.checked&&!playMode?.active()&&!$('practice-settings')?.open),onReset:()=>{setView('front');autoFraming?.reset();runtimeLog.record('camera-reset',{place:'hall',reason:'double-tap'});},onGesture:()=>runtimeLog.record('camera-person',{place:'hall',...autoFraming?.diagnostics.camera,zoom:cameraGestures?.zoom})});
     autoFraming=createAutoFraming({fill:.97,getZoom:()=>Math.max(.5,cameraZoom()*(cameraGestures?.zoom||1)) /* up to twice as close as her whole body; it was never closer (issue 341) until 2026-12-14: 「都可以再zoom in 一點，之前是怕圖不漂亮」 */,camera,controls,getPoints:()=>coachEnvelope?.update().points||[],getSize:()=>autoInsets.size,getInsets:()=>autoInsets.value});
     scenePhase='ready';runtimeLog.record('scene-ready');
     state.ready = true;
@@ -424,7 +426,7 @@ function animate(now) {
   if(state.ready&&$('auto-frame')?.checked&&!playMode?.active()){stageCamera.limits.enableZoom=false;stageCamera.limits.enablePan=false;stageCamera.limits.minDistance=.05;stageCamera.limits.maxDistance=100;autoFraming?.update(now);}else{stageCamera.limits.enableZoom=true;stageCamera.limits.enablePan=!playMode?.active();}
   taskLog.record('framing.cpu',fitStarted,performance.now());
   const submitAt=performance.now();
-  try{renderer.render(scene,camera);}finally{const ended=performance.now();taskLog.record('render.cpu',cpuStarted,sceneStart);taskLog.record('render.submit',submitAt,ended);adaptive.recordCPU(ended-cpuStarted);}
+  try{picture.draw(scene,camera);}finally{const ended=performance.now();taskLog.record('render.cpu',cpuStarted,sceneStart);taskLog.record('render.submit',submitAt,ended);adaptive.recordCPU(ended-cpuStarted);}
   renderCompletion?.capture(submitAt,performance.now());taskLog.point('render.frame');
 }
 document.addEventListener('visibilitychange', () => {
@@ -449,7 +451,7 @@ function getCoachContext(){
 }
 voicePanel = setupVoicePanel({mic,speech:soundOut.speech,mouthOpen:()=>Boolean(posePanel?.mouthTalking?.()),soundWanted:()=>soundWish?.value!==false,failureLog,play:{setMode:on=>playMode?playMode.setMode(on):'3D 還在準備，好了再試一次。',active:()=>Boolean(playMode?.active()),run:(steps,said)=>playMode?.run(steps,{afterSpeech:true,said})??null,speech:on=>playMode?.speech(on),level:step=>levels?.command(step)??null,levels:()=>levels?.state.levels||[],inLevel:()=>Boolean(levels&&levels.state.phase!=='map')},getBudget:()=>({...adaptive.caps,optionalLLM:adaptive.caps.optionalLLM&&!(renderCompletion?.diagnostics.pending>=2)}),getHint:()=>posePanel?.displayHint,publishHint:(hint,token)=>posePanel?.publishHint(hint,token),scheduler,onGPUCompletion:event=>{if(event?.clock!=='epoch-ms')return;for(const s of (event.samples||[]).slice(0,64)){const start=s.startMs-performance.timeOrigin,end=s.completedMs-performance.timeOrigin,submitted=s.submittedMs-performance.timeOrigin;adaptive.recordGPU({submittedMs:submitted,completedMs:end});taskLog.record('ai.gpu',start,end,{submittedMs:submitted,source:'webgpu-queue'});}},responseDeadlineMs:performancePreference.value.responseSeconds*1000,onMemoryEvent:({phase,code})=>{if(['LLM_RESPONSE_DEADLINE','GPU_MEMORY_ERROR','GPU_DEVICE_LOST'].includes(code))adaptive.pressure('gpu',code);memoryLog.mark(phase==='error'?'error':'boundary',{module:'ai',phase,code});},getContext:getCoachContext, onMediaState:()=>defaultMedia?.refresh(),onRuntime:recordActivity, getState: () => state, dispatch, getPose: () => posePanel?.summary });
 // The same bundle as 回報問題, for the Android tester to pull after each run (issue 338: 「測試的過程有相關的log，要抓回來分析」).
-const reportCapture=(id,options)=>captureReport({id,...options,memory:()=>{memoryLog.mark('boundary',{module:'report',phase:'capture-ready'});return memoryLog.diagnostics;},stage:document.querySelector('.studio'),render:()=>{if(renderer&&scene&&camera){renderer.render(scene,camera);return renderer.domElement;}return null;},screenshot:html2canvas,diagnostics:()=>({failures:failureLog.diagnostics,soundOutput:{...(soundWish?.diagnostics||{}),showMusicBlocked:sound.blocked,unlocked:sound.unlocked,speaking:soundOut.speech.speaking,muted:soundOut.muted},play:{state:playMode?.active()?playMode.state:null,timeline:playMode?.timeline||[]},sceneStartup:{phase:scenePhase,error:sceneErrorInfo},taskPerformance:{...taskLog.exportTimeline(),gpuCompletion:gpuCompletionState()},scheduler:{...scheduler.diagnostics,preferences:performancePreference.value,adaptive:adaptive.diagnostics},runtime:runtimeLog.diagnostics,activity:activityLog.diagnostics,hintDisplay:hintDisplay?.diagnostics,autoFraming:$('auto-frame')?.checked?autoFraming?.diagnostics:{enabled:false},voice:voicePanel.diagnostics,camera:posePanel.diagnostics,course:{...state,lesson:courseFrame(state.time).lesson.id},skeleton:{coach:$('coach-skeleton-toggle').checked},models:{coach:'luna-v2',pose:'pose_landmarker_lite/float16/1',segmentation:'disabled-default',mediapipe:'0.10.32'},errors:[$('loading').hidden?null:$('loading-title').textContent,$('camera-feedback').textContent].filter(Boolean)})});window.__yoga2Capture=(options={images:false})=>reportCapture(crypto.randomUUID(),options);
+const reportCapture=(id,options)=>captureReport({id,...options,memory:()=>{memoryLog.mark('boundary',{module:'report',phase:'capture-ready'});return memoryLog.diagnostics;},stage:one(document, '.studio'),render:()=>{if(renderer&&scene&&camera){picture.draw(scene,camera);return picture.canvas;}return null;},screenshot:html2canvas,diagnostics:()=>({failures:failureLog.diagnostics,soundOutput:{...(soundWish?.diagnostics||{}),showMusicBlocked:sound.blocked,unlocked:sound.unlocked,speaking:soundOut.speech.speaking,muted:soundOut.muted},play:{state:playMode?.active()?playMode.state:null,timeline:playMode?.timeline||[]},sceneStartup:{phase:scenePhase,error:sceneErrorInfo},taskPerformance:{...taskLog.exportTimeline(),gpuCompletion:gpuCompletionState()},scheduler:{...scheduler.diagnostics,preferences:performancePreference.value,adaptive:adaptive.diagnostics},runtime:runtimeLog.diagnostics,activity:activityLog.diagnostics,hintDisplay:hintDisplay?.diagnostics,autoFraming:$('auto-frame')?.checked?autoFraming?.diagnostics:{enabled:false},voice:voicePanel.diagnostics,camera:posePanel.diagnostics,course:{...state,lesson:courseFrame(state.time).lesson.id},skeleton:{coach:$('coach-skeleton-toggle').checked},models:{coach:'luna-v2',pose:'pose_landmarker_lite/float16/1',segmentation:'disabled-default',mediapipe:'0.10.32'},errors:[$('loading').hidden?null:$('loading-title').textContent,$('camera-feedback').textContent].filter(Boolean)})});window.__yoga2Capture=(options={images:false})=>reportCapture(crypto.randomUUID(),options);
 setupReportPanel({onEvent:(type,data)=>{runtimeLog.record(type,data);memoryLog.mark(type.includes('error')?'error':'boundary',{module:'report',phase:type});},endpoint:reportEndpoint({search:location.search,fallback:document.documentElement.dataset.reportUrl||''}),capture:reportCapture});
 startScene();
 soundWish=soundOut.wish({document,button:$('sound-toggle')});

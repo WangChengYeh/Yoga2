@@ -2,7 +2,7 @@
 import {readFile,writeFile} from 'node:fs/promises';
 const html=(await readFile('dist/index.html','utf8')).replace(/<script\b([^>]*)>[\s\S]*?<\/script>/gi,(whole,attrs)=>attrs.includes('importmap')?whole:'');
 const script=`import {DualWorkload} from './workload-budget.js';
-import {setupFullscreenTools} from './fullscreen-tools.js';
+import {setupFullscreenTools} from './devices/display/fullscreen-tools.js';
 const $=id=>document.getElementById(id);let time=0;const budget=new DualWorkload({now:()=>time,onChange:render});
 function render(){if(!budget)return;$('workload-status').textContent='合成驗證 · CPU '+budget.cpuFactor.toFixed(2)+' · GPU '+budget.gpuFactor.toFixed(2);$('budget-results').textContent=JSON.stringify(budget.diagnostics,null,2);}
 const result=document.createElement('pre');result.id='budget-results';$('performance-options').appendChild(result);

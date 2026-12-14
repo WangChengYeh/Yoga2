@@ -9,6 +9,7 @@ import { CHEERS } from './devices/sound-out/index.js?v=0.17.64';
 import { createPlayWorld } from './play-world.js?v=0.17.64';
 import { STREET, CLOSE_TURNS, PLAY_FOV, closeShot, zoomShot, shotForSteps, onShot, createStageCamera } from './devices/stage-camera/index.js?v=0.17.64';
 import { cameraZoom } from './camera-settings.js?v=0.17.64';
+import { el } from './devices/display/dom.js?v=0.17.64';
 
 const SKY = 0xcfe3ee;
 export const PLAY_TOOL = Object.freeze({ name: 'set_play_mode', description: '打開或關閉娛樂模式；只有打開時教練才會離開瑜伽墊走動。', inputSchema: { type: 'object', properties: { on: { type: 'boolean' } }, required: ['on'] } });
@@ -61,7 +62,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
   }
   const world = createPlayWorld({ lowPower }); scene.add(world);
   const mat = coachStage.getObjectByName('Yoga2PracticeMat');
-  const button = document.getElementById('play-mode');
+  const button = el(document, 'play-mode');
   const keyBase = lights?.key ? lights.key.position.clone() : null;
   if (lights?.key) scene.add(lights.key.target);
   const last = new THREE.Vector3(), now = new THREE.Vector3();
@@ -231,7 +232,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
     coachStage.position.set(0, 0, 0); coachStage.rotation.y = 0; last.set(0, 0, 0);
     if (lights?.key && keyBase) { lights.key.position.copy(keyBase); lights.key.target.position.set(0, 0, 0); }
     // Closer and farther than the practice view allows while playing; back to the practice limits after.
-    // The practice room draws only 40 m ahead (practice-scene.js ORBIT.far); the town reaches past
+    // The practice room draws only 40 m ahead (devices/display/scene.js ORBIT.far); the town reaches past
     // 100 m. With the practice far plane a low view cut the far houses and the grass away, leaving
     // a piece of roof floating at 第 2 關 (the person, 2026-12-12: 「看起來3d 多一個東西在第二關」).
     // The town keeps its 35° lens; the yoga room's is longer (issue 457) and comes back after.
@@ -241,7 +242,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
     else if (savedLimits) { stageCamera.limits.minDistance = savedLimits.min; stageCamera.limits.maxDistance = savedLimits.max; }
     button?.setAttribute('aria-pressed', String(on));
     if (button) button.textContent = on ? '進入瑜伽館' : '離開瑜伽館';
-    const place = document.getElementById('place-name'); if (place) place.textContent = on ? '小鎮' : '瑜伽館';
+    const place = el(document, 'place-name'); if (place) place.textContent = on ? '小鎮' : '瑜伽館';
     document.documentElement.dataset.playMode = on ? 'on' : 'off';
     onRuntime('play-mode', { phase: on ? 'on' : 'off' });
     onChange(on);

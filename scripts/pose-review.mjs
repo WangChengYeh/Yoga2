@@ -25,7 +25,7 @@ const PAGE = `<!doctype html><meta charset="utf-8"><body style="margin:0;backgro
 <script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/addons/"}}</script>
 <script type="module">
 import * as THREE from 'three';
-import { createPracticeScene, loadCoachModel } from './practice-scene.js${V}';
+import { createPracticeScene, loadCoachModel } from './devices/display/scene.js${V}';
 import { prepareStandingCoach } from './rig.js${V}';
 import { ALL_LESSONS } from './course.js${V}';
 ${(await readFile('tests/helpers/pose-frames.js', 'utf8')).replace('export function', 'function')}

@@ -26,8 +26,8 @@ const PAGE = `<!doctype html><meta charset="utf-8"><body style="margin:0">
 <script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/addons/"}}</script>
 <script type="module">
 import * as THREE from 'three';
-import { loadCoachModel, ORBIT } from './practice-scene.js${V}';
-import { STAGE_LIGHTS } from './stage-lighting.js${V}';
+import { loadCoachModel, ORBIT } from './devices/display/scene.js${V}';
+import { STAGE_LIGHTS } from './devices/display/lighting.js${V}';
 const VENUES = ${JSON.stringify(VENUES)};
 const W = 600, H = 800, renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
 renderer.setPixelRatio(1); renderer.setSize(W, H); renderer.outputColorSpace = THREE.SRGBColorSpace;

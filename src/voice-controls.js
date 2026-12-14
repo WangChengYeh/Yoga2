@@ -1,5 +1,6 @@
 import { COACH_BACKGROUND } from './coach-background.js?v=0.17.64';
 import { COURSES, COURSE, LESSONS, lessonStart, courseFrame } from './course.js?v=0.17.64';
+import { el, one } from './devices/display/dom.js?v=0.17.64';
 
 // Every control used while practising can be said instead of tapped. Matching
 // is on the whole utterance after polite words are removed, so a sentence that
@@ -98,7 +99,7 @@ export const HELP_TEXT = '可以說：開始、暫停、繼續、再一次、從
 
 // Carries out a command against the page. Returns the sentence to say back.
 export function runControl(command, { document: doc, dispatch, getState, navigate = url => globalThis.location.assign(url), listenOff = () => {} }) {
-  const $ = id => doc.getElementById(id);
+  const $ = id => el(doc, id);
   const state = getState();
   if (command.op === 'help') return HELP_TEXT;
   if (command.op === 'say') return command.reply;
@@ -129,7 +130,7 @@ export function runControl(command, { document: doc, dispatch, getState, navigat
   }
   if (command.op === 'listen-off') { listenOff(); return '好，先不聽了。要再用語音，請點開啟聆聽。'; }
   if (command.op === 'view') {
-    const control = doc.querySelector(`[data-view="${command.view}"]`);
+    const control = one(doc, `[data-view="${command.view}"]`);
     if (!control) return '現在不能切換視角。';
     control.click();
     return `好，從${{ front: '正面', side: '側面', back: '背面' }[command.view]}看。`;

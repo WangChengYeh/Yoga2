@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { setupFullscreen } from '../src/fullscreen.js';
+import { setupFullscreen } from '../src/devices/display/fullscreen.js';
 function harness(request) {
   const events={},windowEvents={},classes=new Set(),changes=[],scrolls=[];let restored=0;
   const button={textContent:'全螢幕',attrs:{},addEventListener:(name,fn)=>events.click=fn,setAttribute(k,v){this.attrs[k]=v;}};

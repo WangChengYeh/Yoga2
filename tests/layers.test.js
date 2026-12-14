@@ -24,8 +24,8 @@ test('layers: the app hears only through devices/mic (step 2)', () => {
 });
 
 test('layers: the scene\'s camera is moved only through devices/stage-camera (step 3)', () => {
-  // practice-scene.js makes the camera and the controls (it becomes the display device in step 5).
-  const elsewhere = pattern => outside(pattern, 'devices/stage-camera/').filter(f => f !== 'practice-scene.js');
+  // devices/display/scene.js makes the camera and the controls.
+  const elsewhere = pattern => outside(pattern, 'devices/stage-camera/').filter(f => f !== 'devices/display/scene.js');
   assert.deepEqual(elsewhere(/\bcamera\.position\.(set|copy|lerp|lerpVectors|add|sub)\(|\bcamera\.lookAt\(/), [], 'where the camera stands');
   assert.deepEqual(elsewhere(/(?<!shadow\.)\bcamera\.(fov|near|far|aspect)\s*=(?!=)|(?<!shadow\.)\bcamera\.updateProjectionMatrix\(/), [], 'the lens (a light\'s shadow camera is not the scene\'s)');
   assert.deepEqual(elsewhere(/\bcontrols\??\.target\.(set|copy|lerp|lerpVectors|add)\(|\bcontrols\??\.update\(/), [], 'the point it looks at');
@@ -36,6 +36,14 @@ test('layers: fingers and keys come in only through devices/touch (step 4)', () 
   assert.deepEqual(outside(/addEventListener\(\s*'(pointer\w*|touch\w*|wheel|dblclick|mouse\w*)'/, 'devices/touch/'), [], 'pointer, wheel and touch events');
   assert.deepEqual(outside(/\b(document|doc|window|win)\.addEventListener\(\s*'(click|pointerdown|keydown|keyup)'/, 'devices/touch/'), [], 'clicks and keys on the whole page');
   assert.deepEqual(outside(/renderer\.domElement\.addEventListener\(\s*'(click|dblclick)'/, 'devices/touch/'), [], 'taps on the 3D picture');
+});
+
+test('layers: what the person sees goes through devices/display (step 5)', () => {
+  // update.js stays on its own: it must still work when everything else fails to load (tests/update-entry.test.js).
+  assert.deepEqual(outside(/\b(document|doc)\.(getElementById|querySelector|querySelectorAll)\(/, 'devices/display/').filter(f => f !== 'update.js'), [], 'finding an element on the page');
+  assert.deepEqual(outside(/\brenderer\??\.(render|setRenderTarget|setSize|setPixelRatio|setViewport|setScissor|setScissorTest|domElement)\(?\b/, 'devices/display/').filter(f => f !== 'webgl-memory.js' /* reads the canvas's size for the memory figures: the graphics-card group's, step 6a */), [], 'drawing a frame, its size, the canvas');
+  assert.deepEqual(outside(/new THREE\.WebGLRenderer\(|new OrbitControls\(/, 'devices/display/'), [], 'making the renderer and the controls');
+  assert.deepEqual(outside(/\brequestFullscreen\(|\bexitFullscreen\(|\bvisualViewport\.addEventListener\(/, 'devices/display/'), [], 'full screen and the keyboard\'s room');
 });
 
 test('layers: a device group imports nothing from the layers above it', () => {

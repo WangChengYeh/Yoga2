@@ -2,6 +2,7 @@ import { APP_VERSION } from './release.js?v=0.17.64';
 import { pairedFrame, viewportDiagnostics, reportFiles } from './report-core.js?v=0.17.64';
 import { nativeSaver, saveFile, savedMessage } from './save-file.js?v=0.17.64';
 import { staleFiles } from './versioned.js?v=0.17.64';
+import { el } from './devices/display/dom.js?v=0.17.64';
 
 const toBlob=canvas=>new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error('截圖編碼失敗')),'image/png'));
 export async function captureReport({stage, human, render, diagnostics, screenshot, win=window, doc=document, id=crypto.randomUUID(),images=true,camera=true,fallbackReason=null,memory=()=>null}) {
@@ -17,7 +18,7 @@ export async function captureReport({stage, human, render, diagnostics, screensh
   if(frame) {input=doc.createElement('canvas');input.width=frame.width;input.height=frame.height;const ctx=input.getContext('2d');const pixels=ctx.createImageData(frame.width,frame.height);pixels.data.set(snapshot.frame.rgba);ctx.putImageData(pixels,0,0);}
   let canvas;
   try{canvas=render();if(canvas){frozen=doc.createElement('canvas');frozen.width=canvas.width;frozen.height=canvas.height;frozen.getContext('2d').drawImage(canvas,0,0);}}catch(e){errors.push(`3D: ${e.message}`);}
-  if(!input&&camera){const video=doc.getElementById('camera-video');if(video?.srcObject&&video.readyState>=2&&video.videoWidth){input=doc.createElement('canvas');const ratio=Math.min(1,512/Math.max(video.videoWidth,video.videoHeight));input.width=Math.round(video.videoWidth*ratio);input.height=Math.round(video.videoHeight*ratio);input.getContext('2d').drawImage(video,0,0,input.width,input.height);}}
+  if(!input&&camera){const video=el(doc, 'camera-video');if(video?.srcObject&&video.readyState>=2&&video.videoWidth){input=doc.createElement('canvas');const ratio=Math.min(1,512/Math.max(video.videoWidth,video.videoHeight));input.width=Math.round(video.videoWidth*ratio);input.height=Math.round(video.videoHeight*ratio);input.getContext('2d').drawImage(video,0,0,input.width,input.height);}}
   const data={schema:1,id,version:APP_VERSION,createdAt:new Date().toISOString(),captureMode:'full',staleFiles:staleFiles(),captureTime:stamp,page:{origin:win.location.origin,path:win.location.pathname},localServer:win.__yoga2LocalServer||null,userAgent:win.navigator.userAgent,viewport:viewportDiagnostics(win,doc,stage,canvas),frame,cameraSource:!camera?'omitted':frame?'inference-frame':input?'live-fallback-unpaired':'missing',missingCamera:!input,...diagnostics(),captureErrors:errors};
   let scene;
   try {
@@ -49,9 +50,9 @@ export async function publishedEndpoint(win,file=REPORT_URL_FILE){
   }catch{return '';}
 }
 export function setupReportPanel({capture,endpoint,addressFile=REPORT_URL_FILE,win=window,doc=document,onEvent=()=>{}}) {
-  const download=doc.getElementById('report-download'),link=doc.getElementById('report-local-link');
+  const download=el(doc, 'report-download'),link=el(doc, 'report-local-link');
   let localFile=null,localURL=null,capturing=null,capturingId=null,localBusy=false,disposed=false;
-  const button=doc.getElementById('report-problem'),noteBox=doc.getElementById('report-note'),status=doc.getElementById('report-status'),notice=status.closest('.report-notice'),dismiss=doc.getElementById('report-dismiss');
+  const button=el(doc, 'report-problem'),noteBox=el(doc, 'report-note'),status=el(doc, 'report-status'),notice=status.closest('.report-notice'),dismiss=el(doc, 'report-dismiss');
   dismiss?.addEventListener('click',()=>{if(notice)notice.dataset.active='false';dismiss.hidden=true;});
   // No window to close (issue 250, the person: 「畫面要乾淨，不要隨時跑出一個視窗要人點，盡可能使用原有的介面，
   // 要給link 就在原位置給」): the message and its link go right under the button that was pressed,
@@ -61,7 +62,7 @@ export function setupReportPanel({capture,endpoint,addressFile=REPORT_URL_FILE,w
   let report,busy=false,retryAt=0;
   const message=(text,from)=>{if(from)at=from;status.textContent=text;showNotice();};
   const finish=()=>{busy=false;button.disabled=false;if(localURL)download.textContent='重新擷取除錯包';button.textContent=report?'重試回報':'回報問題';};
-  const closeMenus=()=>{for(const id of ['report-local-controls','practice-settings']){const menu=doc.getElementById(id);if(menu)menu.open=false;}};
+  const closeMenus=()=>{for(const id of ['report-local-controls','practice-settings']){const menu=el(doc, id);if(menu)menu.open=false;}};
   const getCapture=(id,options)=>{
     if(capturing)return capturing;
     capturingId=id;capturing=Promise.resolve().then(()=>capture(id,options)).finally(()=>{capturing=null;capturingId=null;});return capturing;
@@ -98,7 +99,7 @@ export function setupReportPanel({capture,endpoint,addressFile=REPORT_URL_FILE,w
   link.addEventListener('click',async event=>{if(!localFile||!nativeSaver(win))return;event.preventDefault();const name=link.download;try{message(savedMessage(await saveFile(localFile,name,{win,doc}),name));}catch{message(savedMessage('',name));}});
   // 螢幕照: only the picture of the screen, as its own PNG (the person, 2026-12-12: 「可以語音擷取一張
   // 螢幕照，這張照也可以獨立下載」). Voice: 「截圖」「拍一張螢幕照」 press this button (voice-controls.js).
-  const shot=doc.getElementById('screen-shot');
+  const shot=el(doc, 'screen-shot');
   async function saveShot(){
     if(localBusy||disposed)return;
     localBusy=true;download.disabled=true;if(shot)shot.disabled=true;at=shot||at;

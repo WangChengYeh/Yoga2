@@ -19,6 +19,8 @@ import { showDistance, zoomShot, SHOW_MAX_SPAN, createStageCamera, adjustShot } 
 import { cameraZoom } from './camera-settings.js?v=0.17.64';
 import { setupShowGestures, onDocument } from './devices/touch/index.js?v=0.17.64';
 import { versioned } from './versioned.js?v=0.17.64';
+import { el } from './devices/display/dom.js?v=0.17.64';
+import { createPicture } from './devices/display/picture.js?v=0.17.64';
 
 // Every level open from the start (the person's choice, docs/PLAY_LEVELS.md): false = one after another.
 // Beta (the person, 2026-12-11: 「Beta 版本，每個gate 都可以直接去，不卡gate dependency」): all open.
@@ -40,7 +42,7 @@ export function showEndHold({ now, until, speaking, quietSince }, { wait, breath
   const since = quietSince || now;
   return { done: now - since >= breath || now >= until + wait + breath, quietSince: since };
 }
-export function setupLevels({ document, scene, renderer = null, sound = null, voice = { pause: () => false, resume() {} }, quality = () => 'normal', camera, controls, stageCamera = createStageCamera({ camera, controls }), getCoach = () => null, playMode, course, getScores = () => null, storage = globalThis.localStorage, onRuntime = () => {}, onPhase = () => {}, say = () => {}, sayInTurn = say, speaking = () => false }) {
+export function setupLevels({ document, scene, renderer = null, picture = renderer ? createPicture(renderer) : null, sound = null, voice = { pause: () => false, resume() {} }, quality = () => 'normal', camera, controls, stageCamera = createStageCamera({ camera, controls }), getCoach = () => null, playMode, course, getScores = () => null, storage = globalThis.localStorage, onRuntime = () => {}, onPhase = () => {}, say = () => {}, sayInTurn = say, speaking = () => false }) {
   const order = levelOrder(LEVELS, CHAPTERS);
   let progress = loadProgress(storage), state = initialLevelState(), chapter = currentChapter(order, progress.done);
   let showQuiet = null;
@@ -54,7 +56,7 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
   const practiceBackground = scene.background;
   const mode = on => { if (on && !playMode.active()) scene.background = practiceBackground; driving = true; try { playMode.setMode(on); } finally { driving = false; } };
   const gates = createGates(); playMode.world.add(gates.group);
-  const $ = id => document.getElementById(id), panel = $('level-panel'), fade = $('level-fade');
+  const $ = id => el(document, id), panel = $('level-panel'), fade = $('level-fade');
   const level = () => order.find(l => l.id === state.level) || null;
   const open = index => isOpen(order, progress.done, index, { all: ALL_OPEN });
 
@@ -131,7 +133,7 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
   // 「進地圖就抓第一關，預抓兩關」), with their code; the one she walks to goes first.
   // The button at the top (play-mode.js: 離開瑜伽館 / 進入瑜伽館) says 回地圖 inside a level and takes
   // her back to the map (the person, 2026-12-12: 「進到每一關，上方還是寫進入瑜伽館，應該是回地圖」).
-  const topButton = document.getElementById('play-mode');
+  const topButton = el(document, 'play-mode');
   // Every step of a level counts, the lesson too (there play mode is off: she teaches on the mat).
   const inLevel = () => state.phase !== 'map';
   onDocument(document, 'click', e => {
@@ -218,18 +220,18 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
     const unstage = () => { scene.remove(venue.group); scene.fog = before.fog; scene.environment = before.environment; };
     if (renderer.properties) {
       let materials = null;
-      try { stage(); materials = renderer.compile(scene, camera); } catch {} finally { unstage(); }
+      try { stage(); materials = picture.compile(scene, camera); } catch {} finally { unstage(); }
       await linked(materials);
     }
     try {
       stage();
-      if (!renderer.properties) renderer.compile(scene, camera);
+      if (!renderer.properties) picture.compile(scene, camera);
       // One real draw into a single pixel of the screen (the next frame covers it): shadow maps,
       // reflections and the environment's conversion are only made on a draw. Same target as the
       // real frames, so the same shaders (a hidden render target would need a second set).
-      const viewport = renderer.getViewport(new THREE.Vector4()), scissor = renderer.getScissor(new THREE.Vector4()), scissorOn = renderer.getScissorTest();
-      try { renderer.setViewport(0, 0, 1, 1); renderer.setScissor(0, 0, 1, 1); renderer.setScissorTest(true); renderer.render(scene, camera); }
-      finally { renderer.setViewport(viewport); renderer.setScissor(scissor); renderer.setScissorTest(scissorOn); }
+      const viewport = picture.getViewport(new THREE.Vector4()), scissor = picture.getScissor(new THREE.Vector4()), scissorOn = picture.getScissorTest();
+      try { picture.setViewport(0, 0, 1, 1); picture.setScissor(0, 0, 1, 1); picture.setScissorTest(true); picture.draw(scene, camera); }
+      finally { picture.setViewport(viewport); picture.setScissor(scissor); picture.setScissorTest(scissorOn); }
       venue.group.traverse(o => { for (const m of [o.material].flat()) if (m) for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'alphaMap', 'aoMap']) if (m[k]?.isTexture) renderer.initTexture(m[k]); });
     } catch {} finally { unstage(); }
   }
@@ -397,7 +399,7 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
       mark('placed');
       // Draw the venue once while the screen is still dark: its first frame (shaders, textures)
       // is the slow one, and the fade-in after it then runs smoothly.
-      try { renderer.render(scene, camera); } catch {}
+      try { picture.draw(scene, camera); } catch {}
       mark('compiled');
       await fadeTo(false); if (my !== token) return;
       mark('shown');
@@ -527,7 +529,7 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
       Object.assign(stageCamera.limits, { minPolarAngle: 0, maxPolarAngle: Math.PI, minDistance: 0, maxDistance: Infinity });
     }
     // The person's turn and zoom on top of the show's shots (issue 332), from zero for each show.
-    showGestures ||= renderer?.domElement ? setupShowGestures(renderer.domElement, { enabled: () => Boolean(playing), onChange: a => { if (playing) playing.adjustSet = (playing.adjustSet || 0) + 1; adjustLogged ||= setTimeout(() => { adjustLogged = null; if (playing) onRuntime('camera-set', { place: 'show', code: show.id, ...showGestures.adjust }); }, 600); } }) : null;
+    showGestures ||= picture?.canvas ? setupShowGestures(picture.canvas, { enabled: () => Boolean(playing), onChange: a => { if (playing) playing.adjustSet = (playing.adjustSet || 0) + 1; adjustLogged ||= setTimeout(() => { adjustLogged = null; if (playing) onRuntime('camera-set', { place: 'show', code: show.id, ...showGestures.adjust }); }, 600); } }) : null;
     showGestures?.reset();
     showUntil = performance.now() + show.seconds * 1000;
     if (waitTap) { playing.held = 0; playing.waitTap = startAudio; showUntil = Infinity; listenForTap(); onRuntime('show', { phase: 'wait-tap', code: show.id }); render(); }
@@ -781,8 +783,8 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
       for (const end = performance.now() + 8000; showOk && !playing && performance.now() < end;) await new Promise(r => setTimeout(r, 100));
       step('the show drives the coach (rig)', showOk && Boolean(playing), show?.build ? 'ported show' : 'dance show');
       // Issue 332 (「表演也要可以改變相機角度」): a finger drag turns the show's camera, held at one second of it.
-      if (showOk && playing && renderer?.domElement) {
-        const el = renderer.domElement, held = playing.held, frames = n => new Promise(r => { const f = () => (--n > 0 ? requestAnimationFrame(f) : r()); requestAnimationFrame(f); });
+      if (showOk && playing && picture?.canvas) {
+        const el = picture.canvas, held = playing.held, frames = n => new Promise(r => { const f = () => (--n > 0 ? requestAnimationFrame(f) : r()); requestAnimationFrame(f); });
         this.holdShow(playing.held ?? (performance.now() - playing.started) / 1000); await frames(3);
         const before = camera.position.clone(), p = (type, x) => el.dispatchEvent(new PointerEvent(type, { pointerId: 77, pointerType: 'touch', isPrimary: true, clientX: x, clientY: 400, bubbles: true }));
         p('pointerdown', 100); for (let x = 120; x <= 220; x += 20) p('pointermove', x); p('pointerup', 220);

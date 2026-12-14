@@ -9,6 +9,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { load, mat, boxUV, scatter, put as place, growTree, plant, leafMat } from '../../show-kit/scan.js?v=0.17.64';
+import { createPicture } from '../../devices/display/picture.js?v=0.17.64';
 
 export const ROOM = { x: 6.4, back: -5.2, front: 7.2, top: 4.3 };
 let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;      // 每次都一樣的亂數：每一格畫面的場景都相同
@@ -27,7 +28,7 @@ const M = {
 async function outside(renderer) { const s = new THREE.Scene(), W = 2048, H = 330, c = new THREE.PerspectiveCamera(20, W / H, .1, 200); s.background = new THREE.Color(0xbfe0f5); s.add(new THREE.HemisphereLight(0xdcefff, 0x6a7a4a, 2.2)); const sun = new THREE.DirectionalLight(0xfff0d0, 3.4); sun.position.set(6, 10, 8); s.add(sun);
   const trees = [1, 2, 3].map((k) => growTree(k, { h: 7, girth: .2, cards: 900, size: .8, depth: 3, crown: .3 })), at = []; for (let i = 0; i < 16; i++) at.push([-27 + i * 3.6 + rnd(), -3.6, -20 - 9 * rnd(), .8 + .4 * rnd(), rnd() * 6]); plant(s, trees, at, mat('bark_brown_02', { rep: [1, 2], plain: 0x5a4532 }), leafMat('leaf', 95), {});
   const b = new THREE.Mesh(boxUV(new THREE.BoxGeometry(80, 14, 4), 3), mat('red_brick_03', { plain: 0x9a5a48, color: new THREE.Color(1.2, 1.1, 1.05) })); b.position.set(0, -5, -48); s.add(b); for (let i = 0; i < 26; i++) { const w = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.9, .1), new THREE.MeshStandardMaterial({ color: 0x44586a, roughness: .2 })); w.position.set(-38 + i * 3, -.2, -45.9); s.add(w); }
-  c.position.set(0, .4, 6); const rt = new THREE.WebGLRenderTarget(W, H, { samples: 4, colorSpace: THREE.SRGBColorSpace }), tm = renderer.toneMapping; renderer.toneMapping = THREE.NoToneMapping; renderer.setRenderTarget(rt); renderer.render(s, c); renderer.setRenderTarget(null); renderer.toneMapping = tm;
+  c.position.set(0, .4, 6); const rt = new THREE.WebGLRenderTarget(W, H, { samples: 4, colorSpace: THREE.SRGBColorSpace }); createPicture(renderer).drawInto(rt, s, c, { toneMapping: THREE.NoToneMapping });
   // Freeing the picture frees its render target (three.js frees nothing for a target's texture alone), and
   // the little street scene goes at once: both stayed on the graphics card after 第 5 關 (2026-12-12).
   rt.texture.addEventListener('dispose', () => rt.dispose()); s.traverse(o => { o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); });
