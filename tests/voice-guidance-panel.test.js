@@ -520,3 +520,14 @@ test('the sound check, 2026-12-14: a line said after the current one waits for i
   assert.match(h.spoken.at(-1).text,/這一節做完了/,'then the second');
  }finally{h.close();}
 });
+
+test('the sound check, 2026-12-14: a show\'s lines are said in turn, none cut by the next; a line that waited 6 s is dropped', async () => {
+ const h=harness();try{
+  h.panel.sayInTurn('第一回合');const first=h.spoken.at(-1);first.onstart();
+  h.panel.sayInTurn('開打！');
+  await new Promise(r=>setTimeout(r,200));
+  assert.equal(h.spoken.at(-1),first,'the second waits');
+  first.onend();await new Promise(r=>setTimeout(r,250));
+  assert.equal(h.spoken.at(-1).text,'開打！','then it is said');
+ }finally{h.close();}
+});

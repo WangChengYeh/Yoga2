@@ -72,6 +72,15 @@ export function setupVoicePanel({ soundWanted=()=>true, getState, dispatch, getP
   // before then (another sound) takes the debt over: it found the lesson paused and used to think it had not been
   // playing, so the lesson never came back (the full test's third run, 2026-12-14).
   let resumeTimer=null,stuckTimer=null,owed=false;
+  const lineQueue=[];let linePump=null;
+  function pumpLines(){
+    clearTimeout(linePump);linePump=null;
+    while(lineQueue.length&&performance.now()-lineQueue[0].at>6000)lineQueue.shift();
+    if(!lineQueue.length)return;
+    if(session.utterance||session.speechKind){linePump=setTimeout(pumpLines,150);return;}
+    const next=lineQueue.shift();$('voice-reply').textContent=next.text;session.speak(next.text,{kind:'reply'});
+    if(lineQueue.length)linePump=setTimeout(pumpLines,150);
+  }
   const clearResume=()=>{clearTimeout(resumeTimer);resumeTimer=null;};
   function resumeLesson(by){owed=false;clearTimeout(stuckTimer);stuckTimer=null;if(!conversation&&!document.hidden&&getState().ready&&!getState().playing)conversationDispatch({type:'play',by});}
   function beginConversation(){
@@ -318,6 +327,10 @@ export function setupVoicePanel({ soundWanted=()=>true, getState, dispatch, getP
   return {
     // The coach says something on her own (娛樂模式 after a finished session); shown and spoken like a reply.
     say(text){if(!text)return;$('voice-reply').textContent=text;session.speak(text,{kind:'reply'});},
+    /** A show's lines in turn: each waits for the one before to end (they cut each other: 看房's first four lines, each
+     *  4.5–5.5 s long and 4.4–5.9 s apart, and 夜市格鬥's 「第一回合」 under 「開打！」; the sound check on the phone,
+     *  2026-12-14). A line that has waited 6 s is dropped, so they never fall far behind the show. */
+    sayInTurn(text){if(!text)return;lineQueue.push({text,at:performance.now()});pumpLines();},
     /** Says it once the line she is saying now has ended (at most 12 s): the end of a lesson used to cut 「完成了，放鬆肩膀，
      *  休息一下」 with 「這一節做完了…」 said in the same moment (the sound check on the phone, 2026-12-14). */
     sayAfter(text){if(!text)return;const end=performance.now()+12000;const go=()=>{if((session.utterance||session.speechKind)&&performance.now()<end){setTimeout(go,200);return;}this.say(text);};go();},
@@ -339,7 +352,7 @@ export function setupVoicePanel({ soundWanted=()=>true, getState, dispatch, getP
       }
       hintSpeech.tick();narrator.update(getState(),action);
     },
-    silence(){conversation=null;cancelWelcome();narrator.suspend();hintSpeech.stop();session.stop(false);clearResume();clearTimeout(stuckTimer);stuckTimer=null;owed=false;onMediaState();},
+    silence(){lineQueue.length=0;clearTimeout(linePump);conversation=null;cancelWelcome();narrator.suspend();hintSpeech.stop();session.stop(false);clearResume();clearTimeout(stuckTimer);stuckTimer=null;owed=false;onMediaState();},
     requestMemory:()=>ai.requestMemory?.(),
     stopAI(){cancelWelcome();hintSpeech?.invalidate();ai.disable();},
     startAI(){startAI();},

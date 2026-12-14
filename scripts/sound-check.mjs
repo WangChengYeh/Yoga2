@@ -217,17 +217,24 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     const ended = await page(`const L=window.__yoga2Levels,t0=performance.now(),len=L.state.showSeconds||Infinity,gaps=[],still=[]; let last=performance.now(),run=true,pose=null,same=0,sameFrom=0;
       const frame=()=>{const now=performance.now(),dt=now-last; last=now; if(dt>250)gaps.push({at:+((now-t0)/1000).toFixed(1),ms:Math.round(dt)}); if(run)requestAnimationFrame(frame);}; requestAnimationFrame(frame);
       const look=setInterval(()=>{const p=L.showProbe?.(); if(!p||L.showWaitsForTap)return; const k=JSON.stringify([p.head,p.left,p.right,p.hips]); if(k===pose){if(!same)sameFrom=performance.now(); same++; if(same===4)still.push({at:+((sameFrom-t0)/1000).toFixed(1)});}else{same=0;} pose=k;},500);
-      for(let i=0;i<300&&L.state.phase==='show';i++) await new Promise(r=>setTimeout(r,250)); run=false; clearInterval(look);
+      const saidFrom=window.__said.length; for(let i=0;i<1600&&L.state.phase==='show';i++) await new Promise(r=>setTimeout(r,50)); const leftAt=performance.now(); run=false; clearInterval(look);
       const showS=(performance.now()-t0)/1000; await new Promise(r=>setTimeout(r,1500));
-      return {phase:L.state.phase, showS:Math.round(showS), stutters:gaps.filter(g=>g.ms<=1000), stuck:gaps.filter(g=>g.ms>1000), still:still.filter(x=>x.at<len)};`);   // after its end she holds the last pose while her last line finishes (issue 420): not frozen
+      await new Promise(r=>setTimeout(r,4000)); const lines=window.__said.slice(saidFrom).map(e=>({text:e.text, start:e.start!=null?+((e.start-leftAt)/1000).toFixed(2):null, end:e.end!=null?+((e.end-leftAt)/1000).toFixed(2):null, error:e.error||null})); return {lines, phase:L.state.phase, showS:Math.round(showS), stutters:gaps.filter(g=>g.ms<=1000), stuck:gaps.filter(g=>g.ms>1000), still:still.filter(x=>x.at<len)};`);   // after its end she holds the last pose while her last line finishes (issue 420): not frozen
     const file = await save(`show-${show}`, await page(`return await __rec.stop();`));
     const c = compare(decode(reference), decode(file));
     // Every loud half second of the music is there, and it keeps its time (a stall or skip shows as drift).
     const picture = { stutters: ended.stutters.length, worstMs: Math.max(0, ...ended.stutters.map(g => g.ms), ...ended.stuck.map(g => g.ms)), stuck: ended.stuck, still: ended.still };
     const pictureOk = picture.stuck.length === 0 && picture.still.length === 0 && picture.stutters <= 3;
-    const ok = steps.phase === 'show' && c.missing.length === 0 && Math.abs(c.drift) < .3 && pictureOk;
-    result.shows.push({ level: level.number, name: level.name, show, ok, started: steps.phase === 'show', ...c, blocks: undefined, detail: c.blocks.filter(b => !b.found), picture });
-    console.log(`${ok ? 'ok  ' : 'FAIL'} 第 ${level.number} 關 ${level.name} (${show}): music found in ${Math.round(c.coverage * 100)} % of its half seconds, missing at ${JSON.stringify(c.missing)} s, drift ${c.drift} s, starts ${c.lag} s into the take; picture: ${picture.stutters} stutters (worst ${picture.worstMs} ms), ${picture.stuck.length} stuck, ${picture.still.length} frozen — ${file}`);
+    // Issue 420 (「一句話沒講完整，就切畫面，很趕，要停一下」): every line she began during the show ends before the screen
+    // changes to the lesson (times are from that change: a line ending after 0 was cut by it), and none was cancelled.
+    // A line that began 0.1 s or less before the change is the lesson's first, not the show's. A show line without an
+    // end was cut: by the next show line if one began before the change, else by the change itself.
+    const showLines = ended.lines.filter(l => l.start != null && l.start < -.1);
+    const cut = showLines.filter(l => l.end == null || l.end > .15 || l.error).map(l => ({ text: l.text, at: l.start, by: l.end == null && showLines.some(m => m.start > l.start) ? 'the next line' : 'the change' }));
+    const linesOk = cut.length === 0;
+    const ok = steps.phase === 'show' && c.missing.length === 0 && Math.abs(c.drift) < .3 && pictureOk && linesOk;
+    result.shows.push({ level: level.number, name: level.name, show, ok, started: steps.phase === 'show', ...c, blocks: undefined, detail: c.blocks.filter(b => !b.found), picture, lines: ended.lines, cut });
+    console.log(`${ok ? 'ok  ' : 'FAIL'} 第 ${level.number} 關 ${level.name} (${show}): music found in ${Math.round(c.coverage * 100)} % of its half seconds, missing at ${JSON.stringify(c.missing)} s, drift ${c.drift} s, starts ${c.lag} s into the take; picture: ${picture.stutters} stutters (worst ${picture.worstMs} ms), ${picture.stuck.length} stuck, ${picture.still.length} frozen; her lines: ${showLines.length} said in the show, ${cut.filter(c => c.by === 'the next line').length} cut by the next line, ${cut.filter(c => c.by === 'the change').length} cut by the change (issue 420) — ${file}`);
   }
   result.endedAt = new Date().toISOString(); result.ok = result.shows.length > 0 && result.shows.every(s => s.ok) && (result.voice ? result.voice.ok : true);
   await writeFile(join(out, 'result.json'), JSON.stringify(result, null, 2));

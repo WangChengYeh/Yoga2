@@ -40,7 +40,7 @@ export function showEndHold({ now, until, speaking, quietSince }, { wait, breath
   const since = quietSince || now;
   return { done: now - since >= breath || now >= until + wait + breath, quietSince: since };
 }
-export function setupLevels({ document, scene, renderer = null, sound = null, voice = { pause: () => false, resume() {} }, quality = () => 'normal', camera, controls, getCoach = () => null, playMode, course, getScores = () => null, storage = globalThis.localStorage, onRuntime = () => {}, onPhase = () => {}, say = () => {}, speaking = () => false }) {
+export function setupLevels({ document, scene, renderer = null, sound = null, voice = { pause: () => false, resume() {} }, quality = () => 'normal', camera, controls, getCoach = () => null, playMode, course, getScores = () => null, storage = globalThis.localStorage, onRuntime = () => {}, onPhase = () => {}, say = () => {}, sayInTurn = say, speaking = () => false }) {
   const order = levelOrder(LEVELS, CHAPTERS);
   let progress = loadProgress(storage), state = initialLevelState(), chapter = currentChapter(order, progress.done);
   let showQuiet = null;
@@ -565,7 +565,7 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
     if (hall) venue?.update?.(hall);
     // The announcer's lines at their seconds of the routine (spoken by the device).
     const says = show.says || [];
-    while (hall && playing.said < says.length && hall.t >= says[playing.said][0]) { if (playing.held == null && hall.t - says[playing.said][0] < 1.5) say(says[playing.said][1]); playing.said++; }
+    while (hall && playing.said < says.length && hall.t >= says[playing.said][0]) { if (playing.held == null && hall.t - says[playing.said][0] < 1.5) sayInTurn(says[playing.said][1]); playing.said++; }   // in turn: one never cuts the one before
     // The show's coordinates are the venue's; the venue sits shifted so its mat is at the origin.
     const ox = venue?.mat?.x || 0, oz = venue?.mat?.z || 0;
     // 相機遠近 (issue 222): the show's camera on its own line, zoom times as far; closer than 1x it
