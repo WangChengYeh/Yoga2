@@ -144,7 +144,7 @@ test('continuous recognition restarts during coach speech and ignores callbacks 
 test('echo tail expires so a deliberate repetition is accepted; watchdog does not abort active coach speech',()=>{
  const h=harness();h.session.enable();const r=h.instances[0];h.session.speak('放鬆肩膀',{kind:'guidance'});const cue=h.utterances.at(-1);cue.onstart();
  h.run(12000);assert.equal(r.aborted,false);cue.onend();r.result('放鬆肩膀');assert.equal(h.texts.length,0);
- h.run(1200);r.result('放鬆肩膀');assert.deepEqual(h.texts,['放鬆肩膀']);h.session.stop();assert.equal(h.timers.size,0);
+ h.run(3000);r.result('放鬆肩膀');assert.deepEqual(h.texts,['放鬆肩膀']);h.session.stop();assert.equal(h.timers.size,0);
 });
 
 test('browser-aborted recognition reconnects without cancelling coach output or disabling listening',()=>{
@@ -300,4 +300,48 @@ test('issue 420: the audio record says how long each sentence is and what kind, 
   const sent = h.session.audioEvents.find(e => e.event === 'speak-request');
   assert.equal(sent.chars, 13); assert.equal(sent.kind, 'welcome');
   assert.ok(!JSON.stringify(h.session.audioEvents).includes('歡迎'));
+});
+
+test('the full test, 2026-12-14 (fourth run): after two sounds without words, a sound alone no longer pauses',()=>{
+ const events=[],h=harness({onInputStart:()=>events.push('start'),onReplyEnd:()=>events.push('end'),onInputCancel:()=>events.push('cancel')});
+ h.session.enable();
+ for(let k=0;k<2;k++){
+  const r=h.instances.at(-1);r.onspeechstart();assert.equal(events.at(-1),'start',`sound ${k+1} starts a conversation`);
+  r.onend();assert.match(h.replies.at(-1),/聽清楚/);h.utterances.at(-1).onend();assert.equal(events.at(-1),'end');
+  for(const ms of [...new Set([...h.timers.values()].map(t=>t.ms))])h.run(ms);      // listening again
+ }
+ const r=h.instances.at(-1),before=events.length;r.onspeechstart();
+ assert.equal(events.length,before,'a third sound alone starts nothing');
+ r.result('現在做什麼',0,false);assert.equal(events.at(-1),'start','words still start one at once');
+ h.session.stop();
+});
+
+test('the full test, 2026-12-14: the coach\'s own line heard back with sound-alike characters is her echo, not the person',()=>{
+ const h=harness();h.session.enable();
+ h.session.speak('吐氣，非常慢地前傾。',{kind:'guidance'});const u=h.utterances.at(-1);u.onstart();u.onend();
+ for(const ms of [...new Set([...h.timers.values()].map(t=>t.ms))].filter(ms=>ms<3000))h.run(ms);   // 1.2 s later: still remembered
+ h.instances.at(-1).result('吐氣非常慢的前妻',.85,true);
+ assert.deepEqual(h.texts,[],'not taken as the person');
+ h.instances.at(-1).result('我想休息一下',.9,true);
+ assert.deepEqual(h.texts,['我想休息一下'],'the person is still heard');
+ h.session.stop();
+});
+
+test('the full test, 2026-12-14: words half-heard while the coach talks do not pause; the line before is still her echo',()=>{
+ const events=[],h=harness({onInputStart:()=>events.push('start')});h.session.enable();
+ h.session.speak('膝蓋伸長，到舒服就好。',{kind:'guidance'});let u=h.utterances.at(-1);u.onstart();u.onend();
+ h.session.speak('站直，雙腳一肩寬。',{kind:'guidance'});u=h.utterances.at(-1);u.onstart();
+ h.instances.at(-1).result('正直',.9,false);assert.deepEqual(events,[],'a half-heard word while she talks does not pause');
+ h.instances.at(-1).result('膝蓋伸長倒數服就好',.9,true);assert.deepEqual(h.texts,[],'the line before is still her echo');
+ u.onend();h.session.stop();
+});
+
+test('the person, 2026-12-14: the microphone is read only while the camera sees the mouth moving',()=>{
+ let open=false;const events=[],h=harness({mouthOpen:()=>open,onInputStart:()=>events.push('start')});h.session.enable();
+ const r=h.instances.at(-1);
+ r.onspeechstart();r.result('暫停',.9,false);r.result('暫停',.9,true);
+ assert.deepEqual(events,[],'the mouth still: nothing starts');assert.deepEqual(h.texts,[],'and nothing is read');
+ open=true;r.result('現在做什麼',.9,true);
+ assert.deepEqual(h.texts,['現在做什麼'],'the mouth moving: heard');
+ h.session.stop();
 });

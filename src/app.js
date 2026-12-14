@@ -141,9 +141,12 @@ $('stage-course').addEventListener('click', () => showStageCourse($('stage-cours
 document.addEventListener('pointerdown', (event) => { if (!$('stage-course-panel').hidden && !event.target.closest?.('.stage-course')) showStageCourse(false); });
 document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && !$('stage-course-panel').hidden) showStageCourse(false); });
 renderCourse();
+// The last course actions, with who did them (the full test prints them when a lesson does not end).
+const courseActions=[];window.__yoga2CourseActions=()=>courseActions.slice();
 function dispatch(action) {
   Object.assign(state, reducePlayback(state, action));
   // Who stopped it (issue 420): the action's own source, and whether the page was in the background.
+  if(action.type!=='tick'){courseActions.push({at:Math.round(performance.now()),type:action.type,by:action.by||null,playing:state.playing,hidden:document.hidden||undefined,...(window.__yoga2Probe?{stack:new Error().stack.split('\n').slice(2,9).map(l=>l.trim().replace(/https?:\/\/[^/]+\//,'')).join(' | ')}:{})});if(courseActions.length>30)courseActions.shift();}
   if(action.type!=='tick')recordActivity('course',{phase:action.type,lesson:courseFrame(state.time).lesson.id,...(action.by?{by:action.by}:{}),...(document.hidden?{hidden:true}:{})});
   if(action.type==='speed')document.querySelectorAll('[data-speed]').forEach((button)=>button.setAttribute('aria-pressed',Number(button.dataset.speed)===state.speed));
   if (state.ready) { syncPlayback(); syncTime(); }
@@ -204,8 +207,8 @@ function syncTime() {
   posePanel?.contextChanged();hintDisplay?.refresh();
 }
 $('auto-frame')?.addEventListener('change',()=>{if(!$('auto-frame').checked)camera?.clearViewOffset();autoInsets?.refresh();autoFraming?.reset();});
-$('stage-play').addEventListener('click',()=>{if(state.ready)dispatch({type:'toggle'});});
-$('play').addEventListener('click', () => { if (state.ready) dispatch({ type: 'toggle' }); });
+$('stage-play').addEventListener('click',()=>{if(state.ready)dispatch({type:'toggle',by:'stage-button'});});
+$('play').addEventListener('click', () => { if (state.ready) dispatch({ type: 'toggle', by: 'button' }); });
 $('restart').addEventListener('click', () => { if (state.ready) dispatch({ type: 'restart' }); });
 $('seek').addEventListener('input', (event) => { if (state.ready) dispatch({ type: 'seek', time: Number(event.target.value) }); });
 for (const button of document.querySelectorAll('[data-speed]')) {
@@ -267,14 +270,14 @@ async function init() {
   playMode = setupPlayMode({ document, scene, coachStage, camera, controls, lights, lowPower: Boolean(state.powerSaving), onRuntime: (type, data) => runtimeLog.record(type, data),
     // Back in the hall from the town (「回到瑜伽館，繼續練習」) the lesson goes on by itself.
     // A new scene: the person's adjustment goes back to zero (issue 305: 「人的調整換場景時就歸零」).
-    onChange: on => { aiAroundTown(on); cameraGestures?.reset(); autoFraming?.reset(); if (on && state.playing) dispatch({ type: 'pause' }); const own = levels ? levels.playModeChanged(on) : true; if (!on) setView('front'); /* after the room's angle limits are back (issue 457) */ if (!on && own) dispatch({ type: 'play' }); } });
+    onChange: on => { aiAroundTown(on); cameraGestures?.reset(); autoFraming?.reset(); if (on && state.playing) dispatch({ type: 'pause', by: 'play-mode' }); const own = levels ? levels.playModeChanged(on) : true; if (!on) setView('front'); /* after the room's angle limits are back (issue 457) */ if (!on && own) dispatch({ type: 'play' }); } });
   window.__yoga2Tools = playMode.api; window.__yoga2PlayTimeline = () => playMode.timeline;
   if (soundWish && !soundWish.value) playMode.cheer.setMuted(true); // the sound wish is off (issue 219)
   // 娛樂模式的關卡: a level teaches its own lessons through the same course engine.
   levels = setupLevels({ document, scene, renderer, sound, voice: { pause: () => { const on = Boolean(voicePanel?.mediaStatus?.active); defaultMedia?.holdMic(true); if (on) voicePanel.silence(); return on; }, resume: (was = true) => { if (defaultMedia) defaultMedia.holdMic(false); else if (was) voicePanel?.enableListening(); } }, quality: () => (state.powerSaving ? 'low' : 'normal'), camera, controls, getCoach: () => (coachModel ? { model: coachModel, stage: coachStage, rest: coachRest } : null), playMode, getScores: () => posePanel?.latestScores, onRuntime: (type, data) => runtimeLog.record(type, data), say: text => voicePanel?.say(text), speaking: () => Boolean(voicePanel?.speaking),
     course: {
-      use: c => { dispatch({ type: 'pause' }); useCourse(c); renderCourse(); dispatch({ type: 'seek', time: 0, pause: true }); setView('front'); },
-      leave: () => { dispatch({ type: 'pause' }); useCourse(null); renderCourse(); dispatch({ type: 'seek', time: 0, pause: true }); },
+      use: c => { dispatch({ type: 'pause', by: 'level-course' }); useCourse(c); renderCourse(); dispatch({ type: 'seek', time: 0, pause: true }); setView('front'); },
+      leave: () => { dispatch({ type: 'pause', by: 'level-leave' }); useCourse(null); renderCourse(); dispatch({ type: 'seek', time: 0, pause: true }); },
       start: () => dispatch({ type: 'restart' }),
       resume: () => dispatch({ type: 'play' }),
       playing: () => state.playing,
@@ -407,7 +410,7 @@ function animate(now) {
 document.addEventListener('visibilitychange', () => {
   if(document.hidden)renderCompletion?.suspend();taskLog.setActive(!document.hidden);scheduler.setHidden(document.hidden);adaptive.setHidden(document.hidden);if(!document.hidden)startScene();
   lastFrame = 0;
-  if (document.hidden && state.playing) dispatch({ type: 'pause' });
+  if (document.hidden && state.playing) dispatch({ type: 'pause', by: 'hidden' });
 });
 $('coach-skeleton-toggle').addEventListener('change',()=>{if(!$('coach-skeleton-toggle').checked){coachSkeleton?.dispose();coachSkeleton=null;}});
 setupPackPanel();
@@ -424,7 +427,7 @@ function getCoachContext(){
   coachStage?.updateWorldMatrix(true,true);
   return {capturedAtMs:now,human:posePanel?.aiContext,coach:coachContext(state.ready&&coachSkeletonSource?coachSkeletonSource():null,{now,names:HUMAN_JOINT_ORDER,lesson:frame.lesson.id,time:state.time,ready:state.ready})};
 }
-voicePanel = setupVoicePanel({soundWanted:()=>soundWish?.value!==false,failureLog,play:{setMode:on=>playMode?playMode.setMode(on):'3D 還在準備，好了再試一次。',active:()=>Boolean(playMode?.active()),run:(steps,said)=>playMode?.run(steps,{afterSpeech:true,said})??null,speech:on=>playMode?.speech(on),level:step=>levels?.command(step)??null,levels:()=>levels?.state.levels||[]},getBudget:()=>({...adaptive.caps,optionalLLM:adaptive.caps.optionalLLM&&!(renderCompletion?.diagnostics.pending>=2)}),getHint:()=>posePanel?.displayHint,publishHint:(hint,token)=>posePanel?.publishHint(hint,token),scheduler,onGPUCompletion:event=>{if(event?.clock!=='epoch-ms')return;for(const s of (event.samples||[]).slice(0,64)){const start=s.startMs-performance.timeOrigin,end=s.completedMs-performance.timeOrigin,submitted=s.submittedMs-performance.timeOrigin;adaptive.recordGPU({submittedMs:submitted,completedMs:end});taskLog.record('ai.gpu',start,end,{submittedMs:submitted,source:'webgpu-queue'});}},responseDeadlineMs:performancePreference.value.responseSeconds*1000,onMemoryEvent:({phase,code})=>{if(['LLM_RESPONSE_DEADLINE','GPU_MEMORY_ERROR','GPU_DEVICE_LOST'].includes(code))adaptive.pressure('gpu',code);memoryLog.mark(phase==='error'?'error':'boundary',{module:'ai',phase,code});},getContext:getCoachContext, onMediaState:()=>defaultMedia?.refresh(),onRuntime:recordActivity, getState: () => state, dispatch, getPose: () => posePanel?.summary });
+voicePanel = setupVoicePanel({mouthOpen:()=>Boolean(posePanel?.mouthTalking?.()),soundWanted:()=>soundWish?.value!==false,failureLog,play:{setMode:on=>playMode?playMode.setMode(on):'3D 還在準備，好了再試一次。',active:()=>Boolean(playMode?.active()),run:(steps,said)=>playMode?.run(steps,{afterSpeech:true,said})??null,speech:on=>playMode?.speech(on),level:step=>levels?.command(step)??null,levels:()=>levels?.state.levels||[],inLevel:()=>Boolean(levels&&levels.state.phase!=='map')},getBudget:()=>({...adaptive.caps,optionalLLM:adaptive.caps.optionalLLM&&!(renderCompletion?.diagnostics.pending>=2)}),getHint:()=>posePanel?.displayHint,publishHint:(hint,token)=>posePanel?.publishHint(hint,token),scheduler,onGPUCompletion:event=>{if(event?.clock!=='epoch-ms')return;for(const s of (event.samples||[]).slice(0,64)){const start=s.startMs-performance.timeOrigin,end=s.completedMs-performance.timeOrigin,submitted=s.submittedMs-performance.timeOrigin;adaptive.recordGPU({submittedMs:submitted,completedMs:end});taskLog.record('ai.gpu',start,end,{submittedMs:submitted,source:'webgpu-queue'});}},responseDeadlineMs:performancePreference.value.responseSeconds*1000,onMemoryEvent:({phase,code})=>{if(['LLM_RESPONSE_DEADLINE','GPU_MEMORY_ERROR','GPU_DEVICE_LOST'].includes(code))adaptive.pressure('gpu',code);memoryLog.mark(phase==='error'?'error':'boundary',{module:'ai',phase,code});},getContext:getCoachContext, onMediaState:()=>defaultMedia?.refresh(),onRuntime:recordActivity, getState: () => state, dispatch, getPose: () => posePanel?.summary });
 // The same bundle as 回報問題, for the Android tester to pull after each run (issue 338: 「測試的過程有相關的log，要抓回來分析」).
 const reportCapture=(id,options)=>captureReport({id,...options,memory:()=>{memoryLog.mark('boundary',{module:'report',phase:'capture-ready'});return memoryLog.diagnostics;},stage:document.querySelector('.studio'),render:()=>{if(renderer&&scene&&camera){renderer.render(scene,camera);return renderer.domElement;}return null;},screenshot:html2canvas,diagnostics:()=>({failures:failureLog.diagnostics,soundOutput:{...(soundWish?.diagnostics||{}),showMusicBlocked:sound.blocked,unlocked:sound.unlocked,speaking:Boolean(window.speechSynthesis?.speaking)},play:{state:playMode?.active()?playMode.state:null,timeline:playMode?.timeline||[]},sceneStartup:{phase:scenePhase,error:sceneErrorInfo},taskPerformance:{...taskLog.exportTimeline(),gpuCompletion:gpuCompletionState()},scheduler:{...scheduler.diagnostics,preferences:performancePreference.value,adaptive:adaptive.diagnostics},runtime:runtimeLog.diagnostics,activity:activityLog.diagnostics,hintDisplay:hintDisplay?.diagnostics,autoFraming:$('auto-frame')?.checked?autoFraming?.diagnostics:{enabled:false},voice:voicePanel.diagnostics,camera:posePanel.diagnostics,course:{...state,lesson:courseFrame(state.time).lesson.id},skeleton:{coach:$('coach-skeleton-toggle').checked},models:{coach:'luna-v2',pose:'pose_landmarker_lite/float16/1',segmentation:'disabled-default',mediapipe:'0.10.32'},errors:[$('loading').hidden?null:$('loading-title').textContent,$('camera-feedback').textContent].filter(Boolean)})});window.__yoga2Capture=(options={images:false})=>reportCapture(crypto.randomUUID(),options);
 setupReportPanel({onEvent:(type,data)=>{runtimeLog.record(type,data);memoryLog.mark(type.includes('error')?'error':'boundary',{module:'report',phase:type});},endpoint:reportEndpoint({search:location.search,fallback:document.documentElement.dataset.reportUrl||''}),capture:reportCapture});
@@ -467,7 +470,7 @@ window.addEventListener('pageshow',()=>taskPanel?.start());
     if (Boolean(menu.open) === isOpen) return; // toggle events can come late, after it changed back
     isOpen = Boolean(menu.open);
     if (isOpen) {
-      resume = Boolean(state.playing); if (resume) dispatch({ type: 'pause' });
+      resume = Boolean(state.playing); if (resume) dispatch({ type: 'pause', by: 'menu' });
       if (controls) { wasEnabled = controls.enabled; controls.enabled = false; }
       runtimeLog.record('menu', { phase: 'open', paused: resume });
     } else {

@@ -17,7 +17,8 @@ const phrases = {
 };
 const LOOSE = [
   ['normal', /恢復正常|恢复正常|正常速度|速度正常|原本的速度|原速/],
-  ['slow', /太快|跟不上|慢慢來|慢慢来|慢一些|慢點|慢点|放慢/],
+  // 「這速度我有點吃不消」: the web AI made her faster (the voice AI test, 2026-12-14).
+  ['slow', /太快|跟不上|吃不消|受不了|慢慢來|慢慢来|慢一些|慢點|慢点|放慢/],
   ['pause', /休息|喝水|喝口水|好累|累了|等我一下|等等我|不舒服|會痛|会痛|好痛|有點痛|有点痛|上廁所|上厕所/],
   ['repeat', /沒看清楚|没看清楚|沒看懂|没看懂|再示範|再示范|再看一次|再做一遍/],
   // 「好了我們繼續吧」 went to the AI, which asked back (Android test, issue 376); not 「不要繼續」.
@@ -46,7 +47,7 @@ export function respondToUtterance(text, { state, pose = null, now = 0 }) {
     return state.speed <= .25 ? reply('目前已是最慢的慢動作四倍。') : reply(`好，已調整為${said[speed]}。`, { type:'speed', speed });
   }
   if (intent === 'normal') return state.speed === 1 ? reply('現在就是正常速度。') : reply('好，恢復一倍速。', { type:'speed', speed: 1 });
-  if (intent === 'pause') return state.playing ? reply('好，我等你。準備好再叫我繼續。', { type:'pause' }) : reply('好，不急，我等你。準備好再叫我繼續。');
+  if (intent === 'pause') return state.playing ? reply('好，我等你。準備好再叫我繼續。', { type:'pause', by:'voice-intent' }) : reply('好，不急，我等你。準備好再叫我繼續。');
   if (intent === 'resume') {
     if (frame.complete) return reply('這段課程已完成。想重新練習，可以說再一次。');
     return state.playing ? reply('已經在帶練中，跟著教練慢慢來。') : reply('好，繼續帶練。', { type:'play' });

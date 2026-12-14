@@ -25,7 +25,7 @@
     { "text": "我想看教練的背後", "expect": "看背面", "state": { "view": "back" } },
     { "text": "轉回正面", "expect": "看正面", "setup": { "view": "side" }, "state": { "view": "front" } },
     { "text": "教練的骨頭線打開", "expect": "打開教練骨架", "state": { "coachSkeleton": true } },
-    { "text": "我想只看自己", "expect": "只看學員" },
+    { "text": "我想只看自己", "expect": null },
     { "text": "教練先不要講話", "expect": "停止語音", "state": { "guidance": false } },
     { "text": "你會做哪些事", "expect": "你會什麼" },
     { "text": "今天天氣真好", "expect": null },

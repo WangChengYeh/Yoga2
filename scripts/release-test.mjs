@@ -95,6 +95,11 @@ try {
   const shot = async name => { const d = (await send('Page.captureScreenshot', { format: 'jpeg', quality: 70 })).result?.data; if (d) await writeFile(join(out, `${String(++shotN).padStart(2, '0')}-${name}.jpg`), Buffer.from(d, 'base64')); };
   await mkdir(out, { recursive: true });
   await send('Page.enable'); await send('Runtime.enable'); await send('Network.enable');
+  // YOGA2_PROBE=1 (listens beside the page's own handlers, never in their place): every recognition event and every line spoken, and the call stack of each course action, kept
+  // in the page and printed when a lesson does not end (the 沙灘排球 stall, 2026-12-14).
+  if (process.env.YOGA2_PROBE) await send('Page.addScriptToEvaluateOnNewDocument', { source: `window.__yoga2Probe=true;window.__probe=[];const P=(k,d)=>{window.__probe.push([Math.round(performance.now()),k,d]);if(window.__probe.length>400)window.__probe.shift();};
+    const R=window.webkitSpeechRecognition||window.SpeechRecognition; if(R){const W=class extends R{constructor(){super();P('rec-new','');for(const t of ['speechstart','result','end','error','audiostart','nomatch'])this.addEventListener(t,e=>{let d='';try{if(t==='result'){const r=e.results[e.results.length-1];d=JSON.stringify([r[0].transcript,r.isFinal,r[0].confidence]);}if(t==='error')d=e.error;}catch{}P(t,d);});}};window.webkitSpeechRecognition=W;window.SpeechRecognition=W;}
+    const sp=window.speechSynthesis?.speak?.bind(window.speechSynthesis); if(sp)window.speechSynthesis.speak=u=>{P('speak',(u.text||'').slice(0,30));return sp(u);};` });
   if (!desktop && !attach) { await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true }); await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 }); }
   // Every play() of a sound, and whether it started.
   // In an app (--attach) Chrome's --mute-audio does not reach the phone's speaker: every sound plays quietly
@@ -204,7 +209,7 @@ try {
   const notOk = coachOk(shape).filter(r => !r.ok); check('the coach\'s GLB is OK (docs/COACH_GLB_OK.md)', notOk.length === 0, notOk);
   // Issue 488: the top is a racerback (「衣服很奇怪」): no flaps of it on the back's sides, measured on the GLB the
   // page serves, its texture decoded by the browser.
-  const i488 = await page(`${H} const f=${backFlaps.toString()}; const glb=await (await fetch('public/models/luna-v2.glb')).arrayBuffer();
+  const i488 = await page(`${H} const f=${backFlaps.toString()}; const res=await fetch(document.documentElement.dataset.modelUrl||'./models/luna-v2.glb'); if(!res.ok) throw new Error('the coach GLB: HTTP '+res.status); const glb=await res.arrayBuffer();
     return await f(glb, async d=>{const bm=await createImageBitmap(new Blob([d],{type:'image/jpeg'})); const c=new OffscreenCanvas(bm.width,bm.height), x=c.getContext('2d'); x.drawImage(bm,0,0); return {width:bm.width,height:bm.height,data:x.getImageData(0,0,bm.width,bm.height).data};});`);
   check('issue 488: no flaps of the top on the back\'s sides', i488 && i488.points > 200 && i488.topShare < .15, i488);
   check('the top\'s hem is level and under the bust\'s fold (front and back within 5 mm, at 1.073 m or lower)', i488 && i488.hemFront < 1.073 && i488.hemBack < 1.073 && Math.abs(i488.hemFront - i488.hemBack) < .005, i488);
@@ -216,7 +221,10 @@ try {
   // Issue 285: the coach skeleton's shoulders on the shoulder top, the neck above them (an arc).
   const i285 = await page(`${H} const t=document.getElementById('coach-skeleton-toggle'); t.checked=true; t.dispatchEvent(new Event('change')); await sleep(800);
     const s=window.__yoga2CoachSkeleton?.(); t.checked=false; t.dispatchEvent(new Event('change'));
-    return s&&{l:s.points[11][1]-s.arms.left[1],r:s.points[12][1]-s.arms.right[1],neck:s.points[33][1]-Math.max(s.points[11][1],s.points[12][1])};`);
+    // neck: how far point 33 is from the line through the shoulders, on the head's side (a side bend tilts that
+    // line, so the high shoulder may be above the neck base; it is still an arc).
+    const P=s&&s.points, side=(p)=>{const [a,b]=[P[11],P[12]], dx=b[0]-a[0], dy=b[1]-a[1], n=Math.hypot(dx,dy)||1; return ((p[0]-a[0])*dy-(p[1]-a[1])*dx)/n;};
+    return s&&{l:P[11][1]-s.arms.left[1],r:P[12][1]-s.arms.right[1],neck:Math.sign(side(P[0]))*side(P[33])};`);
   check('issue 285: coach skeleton shoulders above the arm joints, neck above the shoulders', i285 && i285.l > .03 && i285.r > .03 && i285.neck > .02, i285);
   // Issue 219: the 聲音 button is the person's: off, remembered, back on.
   const i219b = await page(`${H} const b=document.getElementById('sound-toggle'); const st=()=>({pressed:b.getAttribute('aria-pressed'),text:b.textContent.trim(),kept:localStorage.getItem('yoga2.sound.wish.v1')});
@@ -229,9 +237,10 @@ try {
   await send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: box.x, y: box.y, deltaX: 0, deltaY: -300 });
   const closer = await page(`await new Promise(r=>setTimeout(r,300)); return window.__yoga2Gestures?.();`);
   check('zooming in comes closer than her whole body, to twice as close at most', closer < 1 && closer >= .5, { closer });
-  await send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: box.x, y: box.y, deltaX: 0, deltaY: 300 });
-  const zoomed = await page(`await new Promise(r=>setTimeout(r,300)); return window.__yoga2Gestures?.();`);
-  const heldBy = await page(`await new Promise(r=>setTimeout(r,300)); return window.__yoga2Framing?.()?.personZoom;`);
+  // Read while she is zoomed in: since zooming in is allowed, a wheel out after it comes back to exactly 1, which
+  // is what this used to measure (it zoomed out because zooming in did nothing then).
+  const zoomed = closer;
+  const heldBy = await page(`return window.__yoga2Framing?.()?.personZoom;`);
   // The two taps are sent together, not one round trip at a time: a busy page made them more than 300 ms apart.
   await Promise.all([0, 1].flatMap(() => [send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: box.x, y: box.y }] }), send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })]));
   const reset = await page(`await new Promise(r=>setTimeout(r,300)); return window.__yoga2Gestures?.();`);
@@ -389,7 +398,7 @@ try {
       // As long as the lesson says it is (「站姿前彎 · 03:03」) and 90 s more (issue 388: 240 s cut a 3-minute lesson off).
       const mmss=/(\d+):(\d\d)/.exec(lesson.name||''), lessonS=mmss?(+mmss[1]*60+ +mmss[2]):150;
       const done=await until(()=>L.state.phase==='result',(lessonS+90)*1000); await sleep(1500);
-      return {inLesson,lesson,done,result:{top:top(),panel:panel(),bar:bar(),status:document.getElementById('level-status')?.textContent}};`, 720000);
+      return {inLesson,lesson,done,result:{top:top(),panel:panel(),bar:bar(),status:document.getElementById('level-status')?.textContent,...(done?{}:{who:(window.__yoga2CourseActions?.()||[]).slice(-10),voice:document.getElementById('voice-status')?.textContent?.slice(0,60),events:((await window.__yoga2Capture?.({images:false}))?.diagnostics?.runtime?.current?.events||[]).filter(e=>/voice|microphone|speech|course|sound/.test(e.type)).slice(-30),probe:(window.__probe||[]).slice(-120)})}};`, 720000);
     check(`${tag}: then her yoga lesson, with the course bar`, yoga.inLesson && yoga.lesson.top === '回地圖' && yoga.lesson.panel.length === 0 && yoga.lesson.barShown === yoga.lesson.fullscreen, yoga.lesson);
     await shot(`${level.id}-yoga`);
     check(`${tag}: the lesson ends in the result (下一關 / 再一次, no course bar)`, yoga.done && yoga.result.panel.includes('再一次') && (levels[i + 1] ? yoga.result.panel.includes('下一關') : true) && !yoga.result.bar, yoga.result);

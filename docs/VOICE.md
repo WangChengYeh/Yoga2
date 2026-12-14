@@ -5,6 +5,20 @@
 - **全部交給 AI**（Mac app，或網址加 `?voice=ai`）：每一句都交給 AI，不用固定規則。AI 從指令清單（`AI_COMMANDS`）選一個就**馬上執行**，不是指令就用說的回答。AI 只能做清單上的事。
 - **網頁（手機）**：小模型常判斷錯，所以先用固定規則，AI 只補剩下的，而且先問再做（下面說明）。
 
+## 只在嘴巴動的時候聽（2026-12-14）
+
+人：「camera 看到嘴巴在動，才把聲音分析，其它時候都忽略麥克風的聲音，聲音讀進來不處理」。
+
+- 相機每一幀除了姿勢，也跑臉部模型（MediaPipe Face Landmarker，`public/models/face_landmarker.task`，3.7 MB，
+  `scripts/prepare-pose.mjs` 下載並核對檢查碼），讀下巴張開的程度（`jawOpen`，0 到 1）。
+- 1.5 秒內最高和最低差 0.06 以上，就算嘴巴在動；之後再保留 2.5 秒（辨識器的字會晚 1 到 2 秒才到）。
+  程式：`src/mouth-activity.js`。
+- 其他時候，麥克風的「開始說話」和辨識出的字都直接丟掉，不暫停課程、不分析、不回答
+  （`VoiceSession` 的 `mouthOpen`）。所以：
+  - 教練自己的聲音、房間裡的人聲或雜音，都不會再打斷課程（之前回音判斷常被同音字騙過，見下面「回音」）。
+  - **相機關著、或臉不在畫面裡，就不能用說的操作**；打字和按鈕照常可用。
+- 除錯包的相機資料裡有 `mouth`（talking、最後一次動的時間、最後一次看到臉的時間）。
+
 ## 全部交給 AI：實測
 
 `npm run build && npm run qa:voice-ai`（`scripts/run-voice-ai-qa.mjs`）：真的 App（`?voice=ai`）、真的本機 AI，在 headless Chrome 裡一句一句輸入 `tests/voice-ai/cases.json` 的 34 句，看 AI 執行了什麼、App 畫面有沒有跟著變（速度、播放、視角、動作、相機、骨架、語音）。每句之前用 App 自己的按鈕回到同一個起點。`--models web` 是 Gemma 4（WebGPU）；`--models system` 是這台 Mac 的 Apple Intelligence，走 App 的原生 AI 介面、用 App 自己的 `SystemLLM.swift`。結果在 [voice-ai-results.md](voice-ai-results.md)。

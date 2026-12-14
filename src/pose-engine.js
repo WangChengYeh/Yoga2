@@ -1,5 +1,5 @@
 import { createFrameProcessor } from './pose-frame.js?v=0.17.48';
-import { createDetector } from './pose-core.js?v=0.17.48';
+import { createDetector, createFaceDetector } from './pose-core.js?v=0.17.48';
 
 async function workerEngine(config,signal) {
   if(signal?.aborted)throw Object.assign(new Error('Cancelled'),{name:'AbortError'});
@@ -55,6 +55,7 @@ export async function createPoseEngine(config,{signal}={}) {
   if(signal?.aborted)throw Object.assign(new Error('Cancelled'),{name:'AbortError'});
   const detector = await createDetector(config);
   if(signal?.aborted){detector.close();throw Object.assign(new Error('Cancelled'),{name:'AbortError'});}
-  const processor=createFrameProcessor({detector});
+  const face=config.faceModelUrl?await createFaceDetector(config).catch(()=>null):null;
+  const processor=createFrameProcessor({detector,face});
   return {mode:'main',detect:(...args)=>processor.detect(...args),close:()=>processor.close(),get diagnostics(){return processor.diagnostics;}};
 }

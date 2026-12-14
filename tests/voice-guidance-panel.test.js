@@ -149,7 +149,7 @@ test('default media entry starts listening idempotently while voice output remai
 test('spoken barge-in interrupts coach reply with microphone retained and resumes only after the latest answer',()=>{
  const h=harness();try{
   h.panel.enableListening();h.state.time=7;h.dispatch({type:'play'});const r=h.recognitions[0],cue=h.spoken.at(-1);cue.onstart();
-  recognitionResult(r,'雙手肩膀放鬆',false);assert.equal(h.state.playing,false);recognitionResult(r,'現在做什麼');
+  recognitionResult(r,'請問一下',false);assert.equal(h.state.playing,false);recognitionResult(r,'現在做什麼');
   const first=h.spoken.at(-1),late=first.onend;first.onstart();assert.equal(h.panel.mediaStatus.active,true);assert.equal(h.microphones,1);
   recognitionResult(r,'等一下',false);late();assert.equal(h.state.playing,false);assert.equal(h.panel.diagnostics.speaking,false);
   recognitionResult(r,'現在還有多久');const second=h.spoken.at(-1);second.onend();assert.equal(h.state.playing,true);assert.equal(h.state.time,7);assert.equal(h.microphones,2);assert.equal(r.onresult,null);
@@ -194,7 +194,7 @@ test('Android app speech (own TextToSpeech) greets on open without a tap; the we
 test('a person can interrupt welcome; a late welcome event cannot start practice or greet again',async()=>{
  const h=harness(()=>({phase:'ready',ready:true,disable(){}}));try{
   h.panel.enableListening();h.panel.welcome();await new Promise(r=>setImmediate(r));const greeting=h.spoken.at(-1),late=greeting.onend;greeting.onstart();const r=h.recognitions[0];
-  recognitionResult(r,'你好',false);assert.equal(h.panel.diagnostics.speaking,false);recognitionResult(r,'你好');assert.match(h.spoken.at(-1).text,/嗨，我在這裡/);
+  recognitionResult(r,'哈囉',false);assert.equal(h.panel.diagnostics.speaking,false);recognitionResult(r,'哈囉');assert.match(h.spoken.at(-1).text,/嗨，我在這裡/);
   late();assert.equal(h.state.playing,false);h.spoken.at(-1).onend();h.panel.primeAudio();assert.equal(h.spoken.length,2);assert.equal(h.state.playing,false);
   recognitionResult(h.recognitions.at(-1),'準備好了');assert.equal(h.state.playing,false);h.spoken.at(-1).onend();assert.equal(h.state.playing,true);
  }finally{h.close();}
@@ -384,10 +384,11 @@ test('low GPU budget preserves deterministic correction and user question routin
  }finally{h.close();}
 });
 test('free speech: the AI picks a command, the app runs it; chat still gets an AI answer',async()=>{
+ // A sentence the rules do not know (「這速度我有點吃不消」 is a rule now, 2026-12-14).
  const asked=[],commands=[];const ai={phase:'ready',ready:true,diagnostics:{},disable(){},cancelReply(){},
-  command:text=>{commands.push(text);return Promise.resolve(text.includes('吃不消')?'慢一點':null);},ask:text=>{asked.push(text);return Promise.resolve('聊天回答');}};
+  command:text=>{commands.push(text);return Promise.resolve(text.includes('腿有點抖')?'慢一點':null);},ask:text=>{asked.push(text);return Promise.resolve('聊天回答');}};
  const h=harness(()=>ai);try{
-  h.state.speed=1;h.element('voice-input').value='這速度我有點吃不消';h.element('voice-form').listeners.submit({preventDefault(){}});
+  h.state.speed=1;h.element('voice-input').value='我的腿有點抖';h.element('voice-form').listeners.submit({preventDefault(){}});
   await new Promise(r=>setTimeout(r,0));await new Promise(r=>setTimeout(r,0));
   assert.equal(h.state.speed,1);assert.match(h.spoken.at(-1).text,/你是要「慢一點」嗎/);assert.deepEqual(asked,[]);
   h.element('voice-input').value='對';h.element('voice-form').listeners.submit({preventDefault(){}});
@@ -399,7 +400,7 @@ test('free speech: the AI picks a command, the app runs it; chat still gets an A
   h.element('voice-input').value='對';h.element('voice-form').listeners.submit({preventDefault(){}});assert.equal(h.state.speed,.5);
   // Fixed phrases never wait for the AI.
   h.element('voice-input').value='慢一點';h.element('voice-form').listeners.submit({preventDefault(){}});
-  assert.equal(h.state.speed,.25);assert.deepEqual(commands,['這速度我有點吃不消','今天天氣真好']);
+  assert.equal(h.state.speed,.25);assert.deepEqual(commands,['我的腿有點抖','今天天氣真好']);
  }finally{h.close();}
 });
 test('AI control mode: other sentences go to the AI and its command runs at once; slow/pause/go on are fixed (issue 391)',async()=>{
@@ -445,4 +446,66 @@ test('AI control mode on a slow device: once the AI took longer than the reply l
   await say('慢一點');assert.equal(h.state.speed,.5,'the AI took 20 s: the fixed phrase now runs at once');assert.deepEqual(commands,['今天天氣真好']);
   await say('今天心情不錯');assert.deepEqual(commands,['今天天氣真好','今天心情不錯'],'sentences the phrases do not know still go to the AI');
  }finally{performance.now=realNow;delete globalThis.__yoga2AIControl;h.close();}
+});
+
+test('the full test, 2026-12-14: a lesson paused by a conversation comes back when the answer fails to play',async()=>{
+ const h=harness(undefined,undefined,undefined,undefined,{conversationResumeMs:20});try{
+  h.panel.enableListening();h.state.time=7;h.dispatch({type:'play'});ask(h,'關鍵要領');
+  assert.equal(h.state.playing,false,'paused while the coach answers');
+  h.spoken.at(-1).onerror({error:'synthesis-failed'});
+  assert.equal(h.state.playing,false,'not at once: a tap can still replay the answer (issue 219)');
+  await new Promise(r=>setTimeout(r,60));
+  assert.equal(h.state.playing,true,'the lesson goes on by itself');
+ }finally{h.close();}
+});
+test('the full test, 2026-12-14: the person pausing meanwhile keeps the lesson paused',async()=>{
+ const h=harness(undefined,undefined,undefined,undefined,{conversationResumeMs:20});try{
+  h.panel.enableListening();h.state.time=7;h.dispatch({type:'play'});ask(h,'關鍵要領');
+  h.spoken.at(-1).onerror({error:'synthesis-failed'});
+  h.dispatch({type:'seek',time:20,pause:true});
+  await new Promise(r=>setTimeout(r,60));
+  assert.equal(h.state.playing,false);
+ }finally{h.close();}
+});
+test('the full test, 2026-12-14: a conversation that never ends gives the lesson back',async()=>{
+ const h=harness(undefined,undefined,undefined,undefined,{conversationStuckMs:30});try{
+  h.panel.enableListening();h.state.time=7;h.dispatch({type:'play'});ask(h,'關鍵要領');
+  h.spoken.at(-1).onstart();                                     // the answer starts and never ends
+  assert.equal(h.state.playing,false);
+  await new Promise(r=>setTimeout(r,80));
+  assert.equal(h.state.playing,true);
+ }finally{h.close();}
+});
+
+test('the full test, 2026-12-14 (third run): a second conversation before the lesson came back still gives it back',async()=>{
+ const h=harness(undefined,undefined,undefined,undefined,{conversationResumeMs:200});try{
+  h.panel.enableListening();h.state.time=7;h.dispatch({type:'play'});ask(h,'關鍵要領');
+  h.spoken.at(-1).onerror({error:'synthesis-failed'});               // the first conversation is cancelled: the lesson is owed
+  assert.equal(h.state.playing,false);
+  ask(h,'關鍵要領');                                                   // a second one starts at once, the lesson still paused
+  const last=h.spoken.at(-1);if(!h.state.playing&&last?.onend){last.onstart?.();last.onend();}   // its answer ends (or was shown as text)
+  assert.equal(h.state.playing,true,'the lesson comes back');
+ }finally{h.close();}
+});
+
+test('the full test, 2026-12-14 (fourth run): one conversation after another cannot hold the lesson past the limit',async()=>{
+ const h=harness(undefined,undefined,undefined,undefined,{conversationResumeMs:1000,conversationStuckMs:60});try{
+  h.panel.enableListening();h.state.time=7;h.dispatch({type:'play'});
+  ask(h,'關鍵要領');h.spoken.at(-1).onerror({error:'synthesis-failed'});        // cancelled: owed
+  for(let k=0;k<4;k++){await new Promise(r=>setTimeout(r,25));ask(h,'關鍵要領');}  // talk again and again, never finishing
+  await new Promise(r=>setTimeout(r,80));
+  assert.equal(h.state.playing,true);
+ }finally{h.close();}
+});
+
+test('Android app full test, 2026-12-14: in a level\'s lesson nothing heard moves the coach out of it',async()=>{
+ const runs=[],tools=[];const ai={phase:'ready',ready:true,diagnostics:{},disable(){},cancelReply(){},command:()=>Promise.resolve(null),ask:()=>Promise.resolve('好'),tools:t=>{tools.push(t);return Promise.resolve([{name:'walk',arguments:{distanceCm:100}}]);}};
+ let inLevel=true;
+ const h=harness(()=>ai,undefined,undefined,undefined,{play:{setMode:()=>'',active:()=>true,run:(s)=>{runs.push(s);return '走';},speech(){},level:()=>null,levels:()=>[],inLevel:()=>inLevel}});try{
+  ask(h,'往前走兩公尺');await new Promise(r=>setTimeout(r,0));
+  ask(h,'嗯那個好像');await new Promise(r=>setTimeout(r,0));
+  assert.deepEqual(runs,[],'no movement in a lesson');assert.deepEqual(tools,[],'the AI is not asked for movements');
+  inLevel=false;ask(h,'往前走兩公尺');await new Promise(r=>setTimeout(r,0));
+  assert.equal(runs.length,1,'on the map she walks');
+ }finally{h.close();}
 });
