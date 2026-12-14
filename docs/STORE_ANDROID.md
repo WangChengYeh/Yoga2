@@ -11,7 +11,7 @@
 | 64 位元 | AAB 裡的 `lib/` 資料夾 | 只有 arm64-v8a、x86_64 |
 | 原生程式庫對齊 16 KB 分頁 | `llvm-objdump -p` 每個 arm64 `.so` 的 LOAD 對齊 | 5 個都是 2**14 |
 | 下載大小不超過 200 MB | `bundletool get-size total` | arm64 86 MB（改之前 124 MB） |
-| 用上傳金鑰簽名 | `android/package.sh` 印出簽名者 | **還沒**：要人建金鑰（見三） |
+| 用上傳金鑰簽名 | `android/package.sh` 印出簽名者 | v0.17.45 已用上傳金鑰簽名（人輸入密碼），`.aab` 在 GitHub Release |
 | 隱私權政策網址 | 網址回 200 | <https://wangchengyeh.github.io/Yoga2/privacy.html> |
 | 權限只要用得到的 | `AndroidManifest.xml` | 相機、麥克風、網路、調整音訊 |
 | 不備份到雲端 | `allowBackup=false`、`data_rules.xml` | 是 |
@@ -26,8 +26,9 @@
 | 只允許相機、拒絕麥克風 | 模擬器上點選，讀頁面相機狀態 | 相機照開（改之前：拒絕任一個，兩個都不能用） |
 | 兩個都拒絕 | 模擬器上點選 | 不當掉，3D 教練和課程照常 |
 | 切到背景再回來 3 次、旋轉 4 次、返回鍵 | `adb`，查 crash 紀錄 | 沒有當掉 |
-| 亂點 2500 次（monkey） | `adb shell monkey` | 沒有當掉；模擬器上出現一次「沒回應」，當時系統介面也沒回應（模擬器沒有真的 GPU，畫面執行緒卡住），**要在真手機上重跑才算數** |
-| 真手機（OnePlus、Pixel 4） | `android/test.sh` | **這一版還沒跑**：手機的無線偵錯連不上 |
+| 亂點 2500 次（monkey） | `adb shell monkey`，真手機 OnePlus（SM8750，Android 15） | 沒有當掉、沒有「沒回應」。模擬器上曾出現一次「沒回應」，是模擬器沒有真的 GPU |
+| 真手機自我測試 | `android/test.sh`，正式簽名的 v0.17.45 | 14 項通過，1 項跳過（這支手機沒有 Gemini Nano）；AI 在 GPU 上，一句 1.6–2.8 秒 |
+| 使用者自己按「下載」取得 AI 模型 | 真手機上按 | **這一版還沒驗證**（測試用的是從電腦放進去的模型檔） |
 
 ## 三、只有人能做的
 
