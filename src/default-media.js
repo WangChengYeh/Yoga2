@@ -1,10 +1,11 @@
 import { mediaActions, mediaWishStore } from './media-wish.js?v=0.17.64';
 import { onDocument } from './devices/touch/index.js?v=0.17.64';
+import { el } from './devices/display/dom.js?v=0.17.64';
 // Camera and microphone follow the person's wish (issue 219, media-wish.js): one wish for both,
 // saved; checked now, on every return to the front, and every few seconds. The person's camera or
 // microphone button sets the wish for both. Refused permission turns the wish off.
 export function setupDefaultMedia({soundWanted=()=>true,document,camera,voice,onError=()=>{},wishStore=mediaWishStore(),everyMs=3000,setInterval=globalThis.setInterval}){
- const audioRetry=document.getElementById('audio-retry'),hello=document.getElementById('coach-hello'),root=document.getElementById('media-startup'),button=document.getElementById('media-start'),status=document.getElementById('media-start-status');
+ const audioRetry=el(document, 'audio-retry'),hello=el(document, 'coach-hello'),root=el(document, 'media-startup'),button=el(document, 'media-start'),status=el(document, 'media-start-status');
  let attempted=false,disposed=false;
  function refresh(){
   if(disposed)return;
@@ -57,7 +58,7 @@ export function setupDefaultMedia({soundWanted=()=>true,document,camera,voice,on
  }
  // The person's own camera or microphone button: what it turns to is the wish for both (taken
  // before the button's own handler runs; the other one follows right after).
- const toggled=(id,isOn)=>document.getElementById(id)?.addEventListener('click',()=>{if(disposed)return;const on=!isOn();wishStore.set(on);if(on){tappedAt=Date.now();cameraTried=micTried=tappedAt;}queueMicrotask(check);},{capture:true}); // their own handler starts it, inside this tap
+ const toggled=(id,isOn)=>el(document, id)?.addEventListener('click',()=>{if(disposed)return;const on=!isOn();wishStore.set(on);if(on){tappedAt=Date.now();cameraTried=micTried=tappedAt;}queueMicrotask(check);},{capture:true}); // their own handler starts it, inside this tap
  toggled('camera-toggle',()=>{const c=camera.mediaStatus;return Boolean(c.open)||['requesting','loading','active'].includes(c.phase);});
  toggled('voice-toggle',()=>Boolean(voice.mediaStatus.wanted??voice.mediaStatus.active));
  onDocument(document,'click',event=>{prime(event);retryInTap(event);},{capture:true});

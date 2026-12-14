@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { setupStageLighting, STAGE_LIGHTS } from '../src/stage-lighting.js';
+import { setupStageLighting, STAGE_LIGHTS } from '../src/devices/display/lighting.js';
 
 const fakeRenderer = () => ({ shadowMap: {}, toneMappingExposure: 0 });
 
@@ -27,8 +27,8 @@ test('low power: smaller shadow map; no environment → brighter sky light inste
 });
 
 test('Luna is shaded as the Blender Workbench Studio render the person chose (2026-12-13)', async () => {
-  const { studioShade, applyCoachLook, STUDIO_LOOK } = await import('../src/coach-look.js');
-  const { prepareCoachMeshes } = await import('../src/practice-scene.js');
+  const { studioShade, applyCoachLook, STUDIO_LOOK } = await import('../src/devices/display/coach-look.js');
+  const { prepareCoachMeshes } = await import('../src/devices/display/scene.js');
   const skin = [.55, .33, .25];
   const front = studioShade(skin, [0, 0, 1]), side = studioShade(skin, [1, 0, .15]), below = studioShade(skin, [0, -1, .1]);
   assert.ok(front[0] > side[0] * 1.3, 'the sides of the body fall into shade, as in the render');
@@ -48,7 +48,7 @@ test('Luna is shaded as the Blender Workbench Studio render the person chose (20
 
 test('a show twin (a copy of Luna) keeps her recolouring and gets her shading', async () => {
   const { dressTwin, TWINS } = await import('../src/show-kit/twin.js');
-  const { prepareCoachMeshes } = await import('../src/practice-scene.js');
+  const { prepareCoachMeshes } = await import('../src/devices/display/scene.js');
   const bone = new THREE.Bone(), g = new THREE.BoxGeometry(); const n = g.attributes.position.count;
   g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(new Array(n * 4).fill(0), 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(new Array(n * 4).fill(0).map((_, i) => i % 4 ? 0 : 1), 4));
   const mesh = new THREE.SkinnedMesh(g, new THREE.MeshStandardMaterial({ name: 'Luna' })); mesh.add(bone); mesh.bind(new THREE.Skeleton([bone]));
@@ -78,7 +78,7 @@ test('the chosen Luna picture and the programs that make and check it are in the
 });
 
 test('「燈光太暗，要調」(2026-12-13): an Avatar GLB coach shows her lit texture in its own colours, the old Luna keeps Studio', async () => {
-  const { bakedShade, lookForCoach, applyCoachLook, BAKED_LOOK, STUDIO_LOOK, studioShade } = await import('../src/coach-look.js');
+  const { bakedShade, lookForCoach, applyCoachLook, BAKED_LOOK, STUDIO_LOOK, studioShade } = await import('../src/devices/display/coach-look.js');
   const avatar = new THREE.Group(), body = new THREE.MeshStandardMaterial({ name: 'Body' }), head = new THREE.MeshStandardMaterial({ name: 'Head' });
   avatar.add(new THREE.Mesh(new THREE.BoxGeometry(), body), new THREE.Mesh(new THREE.BoxGeometry(), head));
   assert.equal(lookForCoach(avatar), BAKED_LOOK);

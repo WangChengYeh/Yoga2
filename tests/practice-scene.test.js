@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { loadCoachModel, prepareCoachMeshes, ORBIT } from '../src/practice-scene.js';
+import { loadCoachModel, prepareCoachMeshes, ORBIT } from '../src/devices/display/scene.js';
 
 const model = () => { const root = new THREE.Group(); const mesh = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial()); mesh.frustumCulled = true; root.add(mesh); return { root, mesh }; };
 

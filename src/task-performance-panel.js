@@ -1,8 +1,9 @@
 import { TASKS } from './task-performance.js?v=0.17.64';
+import { el } from './devices/display/dom.js?v=0.17.64';
 const number=(v,d=1)=>Number.isFinite(v)?v.toFixed(d):'未知';
 const groups={'cpu-main':'CPU 主緒','cpu-worker':'CPU 辨識','gpu':'GPU 計時','gpu-task':'GPU 完成通知','gpu-submit':'GPU 提交（另列）','gpu-wall':'GPU 往返（另列）','wall':'任務往返','wait':'排隊','counter':'更新率'};
 export function setupTaskPerformancePanel({log,getSettings=()=>({}),doc=document,setIntervalFn=(fn,ms)=>setInterval(fn,ms),clearIntervalFn=clearInterval,now=()=>performance.now()}={}){
- const $=id=>doc.getElementById(id),panel=$('task-performance');let timer=null,lastChart=-Infinity,windowMs=300000;
+ const $=id=>el(doc, id),panel=$('task-performance');let timer=null,lastChart=-Infinity,windowMs=300000;
  const stats=summary=>{const task=kind=>summary.tasks.find(t=>t.kind===kind);return `3D ${number(task('render.frame')?.count?task('render.frame').rate:null)} FPS · 相機回呼 ${number(task('camera.frame')?.count?task('camera.frame').rate:null)} FPS · 辨識 ${number(task('vision.frame')?.count?task('vision.frame').rate:null)} FPS`;};
  function chart(summary){
   const end=summary.endMs,start=summary.startMs,span=end-start;

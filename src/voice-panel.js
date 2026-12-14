@@ -8,6 +8,7 @@ import { respondToUtterance, classifyUtterance } from './voice-intents.js?v=0.17
 import { classifyControl, runControl, isYes, reportPending, phraseOfCommand } from './voice-controls.js?v=0.17.64';
 import { parseMovement, parseLevelPhrase, describeTool, LEVEL_TOOLS } from './coach-tools.js?v=0.17.64';
 import { createMouthMotion, mouthAmount } from './mouth.js?v=0.17.64';
+import { el, all } from './devices/display/dom.js?v=0.17.64';
 
 // The Mac app sets window.__yoga2AIControl; a browser can use ?voice=ai.
 export function aiControlMode(source=globalThis){
@@ -29,7 +30,7 @@ export function isFixedPhrase(text){
 }
 export const AI_TOO_SLOW='我想得太久，沒來得及回答，請再說一次。';
 export function setupVoicePanel({ mic={Recognition:null,supported:false} /* the microphone device (app.js gives it); none given, she cannot hear */, speech={synthesis:null,Utterance:null,supported:false} /* her voice: the sound-out device's (app.js gives it); none given, she is silent */, soundWanted=()=>true, getState, dispatch, getPose, getHint=()=>null,getBudget=()=>({optionalLLM:true,cooldownScale:1}),publishHint=()=>false, getContext=()=>null, scheduler=null, onGPUCompletion=()=>{}, responseDeadlineMs=30000, conversationResumeMs=12000, conversationStuckMs=90000, mouthOpen=()=>true, onMemoryEvent=()=>{}, failureLog=null, createAI=options=>new LocalCoachAI(options), onMediaState=()=>{},onRuntime=()=>{}, play=null }) {
-  const $=(id)=>document.getElementById(id);
+  const $=(id)=>el(document, id);
   const preference=contextPreference();for(const option of $('ai-context-window').options||[])if(Number(option.value)===DEFAULT_CONTEXT_WINDOW)option.textContent+=' · 預設';$('ai-context-window').value=String(preference.value);
   $('ai-context-status').textContent=`已選擇 ${contextLabel(preference.value)}，等待載入。`;
   const Recognition=mic.Recognition; // the microphone device's recogniser (app.js gives it)
@@ -317,7 +318,7 @@ export function setupVoicePanel({ mic={Recognition:null,supported:false} /* the 
   $('voice-toggle').addEventListener('click',()=>{if(session.wanted){welcomeEngaged=true;session.disableListening();}else {session.enable();activateAudio();}});
   $('voice-stop').addEventListener('click',()=>{guidanceToggle.checked=false;narrator.setEnabled(false);hintSpeech.invalidate();session.stop();guidanceStatus.textContent='帶練語音已關閉。';welcomeEngaged=true;ai.cancelReply?.();});
   $('voice-output').addEventListener('change',()=>{if(!$('voice-output').checked){session.cancelSpeech('reply');session.cancelSpeech('welcome');}else activateAudio();onMediaState();});
-  for(const button of document.querySelectorAll('[data-voice-text]'))button.addEventListener('click',()=>session.acceptText(button.dataset.voiceText));
+  for(const button of all(document, '[data-voice-text]'))button.addEventListener('click',()=>session.acceptText(button.dataset.voiceText));
   $('voice-form').addEventListener('submit',(event)=>{event.preventDefault();const text=$('voice-input').value.trim();if(text)session.acceptText(text);});
   // In the apps, listening that was on comes back after switching away and back (the web page asks again).
   let listenOnReturn=false;

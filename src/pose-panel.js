@@ -1,4 +1,4 @@
-import { setupCameraPreviewLayout } from './camera-preview-layout.js?v=0.17.64';
+import { setupCameraPreviewLayout } from './devices/display/camera-preview-layout.js?v=0.17.64';
 import { HintManager } from './hint-manager.js?v=0.17.64';
 import { PoseEvaluationEngine } from './pose-evaluation.js?v=0.17.64';
 import { createPoseDebugOverlay } from './pose-debug.js?v=0.17.64';
@@ -9,9 +9,10 @@ import { createPoseEngine } from './pose-engine.js?v=0.17.64';
 import { feedbackKey, isFreshResult } from './pose-rules.js?v=0.17.64';
 import { poseScores, ScoreDisplay } from './pose-score.js?v=0.17.64';
 import { createMouthActivity } from './mouth-activity.js?v=0.17.64';
+import { el, one } from './devices/display/dom.js?v=0.17.64';
 
 export function setupPosePanel({ scheduler=null,onHintChange=()=>{},createSession=options=>new CameraSession(options),onEvaluationTiming=()=>{},now=()=>performance.now(),setTimer=(fn,ms)=>setTimeout(fn,ms),clearTimer=id=>clearTimeout(id),getCaps=()=>({camera:60,analysis:15,maxSide:512}),onTiming=()=>{},onSourceFrame=()=>{},getFrame, isPlaying, isPowerSaving, onMediaState=()=>{},onRuntime=()=>{},onObservation=()=>{},onFailure=()=>{} }) {
-  const $ = (id) => document.getElementById(id);
+  const $ = (id) => el(document, id);
   const preference=cameraPreferences();$('camera-fps').value=String(preference.value.cameraFPS);$('analysis-fps').value=String(preference.value.analysisFPS);if($('camera-zoom'))$('camera-zoom').value=String(preference.value.zoom);
   const video = $('camera-video'), overlay = $('camera-overlay'), preview = $('camera-preview');
   const previewLayout=setupCameraPreviewLayout({preview,frame:$('camera-debug-frame'),video});
@@ -71,7 +72,7 @@ export function setupPosePanel({ scheduler=null,onHintChange=()=>{},createSessio
       if (phase !== 'active') { latestObservation=null; clear(); resetEvaluation(); key = null; showScores(null); }
       feedback(message, phase === 'error' ? 'setup' : 'info');
       onMediaState();
-      document.querySelector('.studio').classList.toggle('camera-on', showPreview);
+      one(document, '.studio').classList.toggle('camera-on', showPreview);
     },
     onStale: () => {latestObservation=null;showScores(null);onRuntime('camera-stale',{phase:session.engine?.diagnostics?.stage||'unknown'}); clear(); resetEvaluation(); feedback('相機畫面未及時更新，暫停動作判斷。', 'setup'); },
     onResult: (data, now) => {mouth.add(data.jawOpen??null);
@@ -96,7 +97,7 @@ export function setupPosePanel({ scheduler=null,onHintChange=()=>{},createSessio
       feedback(shown.message,shown.kind);
     },
   });
-  document.getElementById('camera-debug')?.addEventListener('change',event=>{preview.classList.toggle('camera-debug-visible',event.target.checked);preview.setAttribute('aria-hidden',String(!event.target.checked));previewLayout.update();debugOverlay.refresh();});
+  el(document, 'camera-debug')?.addEventListener('change',event=>{preview.classList.toggle('camera-debug-visible',event.target.checked);preview.setAttribute('aria-hidden',String(!event.target.checked));previewLayout.update();debugOverlay.refresh();});
   $('camera-fps').addEventListener('change',()=>{preference.set({cameraFPS:$('camera-fps').value});$('camera-fps').value=String(preference.value.cameraFPS);updatePolicy();});
   // 相機遠近 (issue 222): saved with the camera settings; app.js moves the 3D view on the event.
   $('camera-zoom')?.addEventListener('change',()=>{preference.set({zoom:$('camera-zoom').value});$('camera-zoom').value=String(preference.value.zoom);onRuntime('camera-zoom',{phase:'updated',value:preference.value.zoom});document.dispatchEvent(new CustomEvent('yoga2-camera-zoom',{detail:preference.value.zoom}));});

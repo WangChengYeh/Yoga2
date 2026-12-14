@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { keyboardCover, setupKeyboardRoom } from '../src/keyboard-room.js';
+import { keyboardCover, setupKeyboardRoom } from '../src/devices/display/keyboard-room.js';
 
 // Issue 566 「螢幕跟menu 同時在動」: the keyboard squeezed the whole page (report 428 × 458 on a 428 × 926 phone).
 test('issue 566: how much the keyboard covers', () => {

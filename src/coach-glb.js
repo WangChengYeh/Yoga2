@@ -2,6 +2,7 @@
 // imported model (Yoga2-Humanoid-1 skeleton, glb-avatar.js), kept in this browser (IndexedDB)
 // and used on every visit until it is removed. It never leaves the device.
 import { loadUploadedAvatar } from './glb-avatar.js?v=0.17.64';
+import { el } from './devices/display/dom.js?v=0.17.64';
 
 const DB = 'yoga2.coach', STORE = 'files', KEY = 'current';
 export function createCoachStore({ indexedDB = globalThis.indexedDB } = {}) {
@@ -33,7 +34,7 @@ export async function loadSavedCoach({ store = createCoachStore(), load = loadUp
 
 // The 「換教練」 card: choose a GLB (checked before it is kept), or go back to Luna.
 export function setupCoachPanel({ document, store = createCoachStore(), load = loadUploadedAvatar, reload = () => globalThis.location.reload(), current = null } = {}) {
-  const $ = id => document.getElementById(id), status = $('coach-glb-status');
+  const $ = id => el(document, id), status = $('coach-glb-status');
   const say = text => { if (status) status.textContent = text; };
   say(current ? `目前教練：${current}（你的 GLB）。` : '目前教練：Luna（預設）。');
   if ($('coach-reset')) $('coach-reset').hidden = !current;

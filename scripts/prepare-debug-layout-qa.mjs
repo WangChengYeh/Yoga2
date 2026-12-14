@@ -3,8 +3,8 @@
 import {readFile,writeFile} from 'node:fs/promises';
 const css=await readFile('src/style.css','utf8');
 const html=(await readFile('src/index.html','utf8')).replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'').replace(/<link\b[^>]*>/gi,'');
-const relocation=(await readFile('src/fullscreen-tools.js','utf8')).replace('export function','function');
-const previewLayout=(await readFile('src/camera-preview-layout.js','utf8')).replaceAll('export function','function');
+const relocation=(await readFile('src/devices/display/fullscreen-tools.js','utf8')).replace('export function','function');
+const previewLayout=(await readFile('src/devices/display/camera-preview-layout.js','utf8')).replaceAll('export function','function');
 const cases=[];
 for(const [name,width,height] of [['wide',1536,710],['phone-landscape',844,390],['phone-portrait',390,844]])for(const fullscreen of [true,false])for(const mode of ['on','off','camera-closed'])for(const ratio of ['3/4','16/9'])for(const hint of [false,true])cases.push({name,width,height,fullscreen,mode,ratio,hint});
 const frames=cases.map((c,i)=>{

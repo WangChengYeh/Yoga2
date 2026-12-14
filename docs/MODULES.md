@@ -83,7 +83,11 @@
 | `slots`：畫面上固定的幾個位置（上方按鈕列、下方控制列、提示、字幕、分數） | 第 2、3 層把要顯示的東西交給位置，不自己 `getElementById`。issue 583（控制都在下方）就是「下方控制列」這個位置的規則。 |
 | 通知：`onResize`、`onHidden` | |
 
-現在在哪裡：`practice-scene.js`、`fullscreen.js`、`fullscreen-tools.js`、`keyboard-room.js`、`auto-framing.js` 的 `observeStageInsets`、`hint-display.js`、`camera-preview-layout.js`；還有 16 個檔案各自 `getElementById`。
+**狀態：第一部分完成（步驟 5）。** 現在是 `src/devices/display/`：`scene.js`（原 `practice-scene.js`：建立 renderer、鏡頭、OrbitControls、燈光、教練模型）、`picture.js`（`createPicture()`：畫一格、畫面大小和解析度、局部視窗、離屏畫一張圖、`canvas`）、`dom.js`（`el` / `one` / `all`：查找畫面元素唯一的入口）、`lighting.js`、`stage.js`、`coach-look.js`、`practice-layout.js`、`fullscreen.js`、`fullscreen-tools.js`、`keyboard-room.js`、`hint-display.js`、`camera-preview-layout.js`。別處不能再直接向 `document` 查元素、不能直接叫 renderer 畫圖或改大小、不能自己建立 renderer 和 OrbitControls（`tests/layers.test.js`）。
+
+例外：`update.js`（更新程式必須在其他東西都載入失敗時還能動，所以不依賴任何模組）。
+
+還沒做的：`slots`——各個面板（語音、相機、回報、課程包…）還是自己拿到元素後自己填內容，只是「找元素」走同一個門；把「下方控制列、提示、字幕」做成具名的位置要等步驟 7、8。版面的邊界量測（`observeStageInsets`）還在場景鏡頭的 `framing.js`。
 
 ### 觸控 `devices/touch`
 
@@ -195,9 +199,9 @@
 | 全域的點擊和按鍵 | 觸控 | （已收齊，步驟 4：都走 `onDocument()`） |
 | `camera.position`、`camera.fov` | 場景鏡頭 | （寫入已收齊，步驟 3） |
 | OrbitControls（`controls.…`） | 場景鏡頭 | 寫入已收齊（步驟 3）；`practice-scene.js` 建立它，步驟 5 併入顯示 |
-| `renderer` | 顯示 | `app.js`、`play-levels.js`、`practice-scene.js`、`webgl-memory.js` |
+| `renderer` | 顯示 | 畫圖和大小已收齊（步驟 5）；`renderer.info` / `properties` / `getContext` 這些記帳用的留給顯示卡（步驟 6a） |
 | 視窗大小、全螢幕、量位置 | 顯示 | `app.js`、`auto-framing.js`、`play-levels.js`、`keyboard-room.js`、`fullscreen.js`、`report-*.js` 等 9 個 |
-| `getElementById` / `querySelector` | 顯示 | 16 個檔案 |
+| `getElementById` / `querySelector` | 顯示 | （已收齊，步驟 5：都走 `el` / `one` / `all`；`update.js` 例外） |
 | `webglcontextlost`、顯示卡用量、圖片大小 | 顯示卡 | `app.js`、`practice-scene.js`、`webgl-*.js`、`gpu-*.js`、`memory-diagnostics.js`（散在 8 個檔案，沒有一個算總帳） |
 | `navigator.gpu`、`__yoga2NativeLLM`、模型載入 | AI | `local-ai.js`、`local-ai-worker.js`、`litert-web.js`、`native-llm.js`、`voice-panel.js` |
 
@@ -218,7 +222,7 @@
 | 2 | **麥克風**：`voice-session.js` 拆成「對話」（留在原檔）、「說」（`devices/sound-out/speaker.js`）、「聽」和回音（`devices/mic/`） | **完成** |
 | 3 | **場景鏡頭**：導演和取景搬進 `devices/stage-camera`，所有改鏡頭的地方走 `createStageCamera()` 的介面 | **完成**（來源切換 `follow` 留到步驟 4、7） |
 | 4 | **觸控**：兩套手勢搬進 `devices/touch`，整頁的點擊／按鍵和點畫面走 `onDocument()` / `onStageTap()` | **完成**（單一主人 `onGesture` 留到步驟 7） |
-| 5 | **顯示**：畫布、版面、位置（`slots`）；各模組改成把內容交給位置 | `renderer`、`visualViewport`、`getElementById` 只出現在 `devices/display/` |
+| 5 | **顯示**：畫布、燈光、外觀、全螢幕、鍵盤空間、提示顯示搬進 `devices/display`；畫圖走 `createPicture()`，找元素走 `el` / `one` / `all` | **完成**（具名位置 `slots` 留到步驟 7、8） |
 | 6 | **手機相機**：`camera-session.js` 和 `pose-panel.js` 的相機部分 → `devices/body-camera` | `getUserMedia` 只出現在 `devices/body-camera/` |
 | 6a | **顯示卡**：圖片上限（已有 `texture-budget.js`）、用量、做完了沒、被收走和回來 → `devices/gpu`；加上 `reserve`，進場地和載入 AI 之前先問 | `webglcontextlost` 和用量的計算只出現在 `devices/gpu/` |
 | 6b | **AI**：選擇、載入、推論 → `devices/ai`；`local-ai.js` 剩下「問什麼、怎麼用回答」搬到 `coach/talk` | `navigator.gpu`、`__yoga2NativeLLM` 只出現在 `devices/ai/` |

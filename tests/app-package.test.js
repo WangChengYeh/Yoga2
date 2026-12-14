@@ -27,7 +27,7 @@ test('the store privacy policy page says what leaves the phone and how to reach 
 });
 
 test('issue 415: a failed pointer capture (Safari NotFoundError) does not throw out of pointerdown', async () => {
-  const { guardPointerCapture } = await import('../src/practice-scene.js');
+  const { guardPointerCapture } = await import('../src/devices/display/scene.js');
   const el = { setPointerCapture() { const e = new Error('The object can not be found here.'); e.name = 'NotFoundError'; throw e; } };
   guardPointerCapture(el); assert.doesNotThrow(() => el.setPointerCapture(7));
 });

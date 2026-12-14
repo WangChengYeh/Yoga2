@@ -2,7 +2,7 @@
 // the coach stood there black. Her pictures are decoded anew and put into the textures she already has.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { refreshCoachTextures } from '../src/practice-scene.js';
+import { refreshCoachTextures } from '../src/devices/display/scene.js';
 
 const tree = (materials) => ({ traverse(f) { for (const m of materials) f({ material: m, geometry: { dispose() {} } }); } });
 const material = (name, slots) => ({ name, dispose() {}, ...Object.fromEntries(Object.entries(slots).map(([k, image]) => [k, { image, needsUpdate: false }])) });

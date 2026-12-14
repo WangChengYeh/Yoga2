@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { practiceLayout } from '../src/practice-layout.js';
+import { practiceLayout } from '../src/devices/display/practice-layout.js';
 import { oldLuna } from './helpers/old-luna.js';
 test('the coach stands in the middle, the framing is fixed, and a bad aspect is refused',()=>{
   for(const aspect of [390/844,844/390,16/9]){
