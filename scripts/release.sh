@@ -143,6 +143,13 @@ if [ -f "$OUT/Yoga2-$VERSION-android.aab" ]; then
        if "$ADB" get-state >/dev/null 2>&1; then
          if android/test.sh "$OUT/Yoga2-$VERSION-android.apk"; then cp test-results/android/self-test.json "$OUT/android-self-test.json"; note "Android 手機自我測試：通過"
          else FAILED="$FAILED android-test"; note "Android 手機自我測試：有失敗，檢查中"; fi
+         # A formal (X.Y.0) release: the phone's own microphone records every level's show, and its music must be
+         # there second by second (scripts/sound-check.mjs; the person, 2026-12-14: 「要確保 show 都有完整聲音」).
+         case "$VERSION" in *.*.0)
+           if scripts/android-sound-check.sh; then cp test-results/sound/android/result.json "$OUT/android-sound-check.json"; note "Android 表演聲音（手機麥克風錄音比對）：每支表演都完整"
+           elif [ $? -eq 2 ]; then note "Android 表演聲音：麥克風沒錄到校正音（音量或環境），這次無效，要重跑"
+           else FAILED="$FAILED android-sound"; note "Android 表演聲音：有表演缺聲，檢查中（test-results/sound/android）"; fi ;;
+         esac
        else note "Android：沒有接手機，這次沒在手機上測"; fi ;;
   esac
 fi

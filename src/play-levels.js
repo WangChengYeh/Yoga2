@@ -491,8 +491,14 @@ export function setupLevels({ document, scene, renderer = null, sound = null, vo
     const mat = practiceMat(); if (mat) mat.visible = false; // opens again where the show ends
     rig.setOffset(venue?.mat?.x || 0, venue?.mat?.z || 0);
     let player;
+    // The show's music is fetched and decoded while the show builds, and the show waits for it (at most 4 s): it then
+    // starts with its music from 0. It used to start the music when it was decoded, at the show's time by then, and
+    // the first 0.1–1.2 s of every show's music were never heard (the sound check on the phone, 2026-12-14).
+    const musicSrc = show.assets?.audio ? versioned(`${document.documentElement.dataset.showsUrl || './shows/'}${show.id}/audio.mp3`) : null;
+    const musicReady = musicSrc && sound?.prepare ? sound.prepare(musicSrc) : null;
     try { player = await show.build({ THREE, rig, venue }); }
     catch (error) { rig.end(); onRuntime('level-error', { code: `show: ${String(error?.message || error).slice(0, 100)}` }); return false; }
+    if (musicReady) { await Promise.race([musicReady, new Promise(r => setTimeout(r, 4000))]); }
     if (my !== token) { rig.end(); player.dispose?.(); return true; }
     // The show's soundtrack (public/shows/<id>/audio.mp3: MP3 plays in every browser; the open-source Chromium
     // on the Android test phone has no AAC, so the .m4a played nothing there, 2026-12-13 「沒聲音不對，立刻改」); listening pauses while it plays, so
