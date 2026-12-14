@@ -1,14 +1,14 @@
-import { setupCameraPreviewLayout } from './camera-preview-layout.js?v=0.17.60';
-import { HintManager } from './hint-manager.js?v=0.17.60';
-import { PoseEvaluationEngine } from './pose-evaluation.js?v=0.17.60';
-import { createPoseDebugOverlay } from './pose-debug.js?v=0.17.60';
-import { CAMERA_FPS, cameraPreferences } from './camera-settings.js?v=0.17.60';
-import { humanObservation, humanContext } from './coach-context.js?v=0.17.60';
-import { CameraSession } from './camera-session.js?v=0.17.60';
-import { createPoseEngine } from './pose-engine.js?v=0.17.60';
-import { feedbackKey, isFreshResult } from './pose-rules.js?v=0.17.60';
-import { poseScores, ScoreDisplay } from './pose-score.js?v=0.17.60';
-import { createMouthActivity } from './mouth-activity.js?v=0.17.60';
+import { setupCameraPreviewLayout } from './camera-preview-layout.js?v=0.17.61';
+import { HintManager } from './hint-manager.js?v=0.17.61';
+import { PoseEvaluationEngine } from './pose-evaluation.js?v=0.17.61';
+import { createPoseDebugOverlay } from './pose-debug.js?v=0.17.61';
+import { CAMERA_FPS, cameraPreferences } from './camera-settings.js?v=0.17.61';
+import { humanObservation, humanContext } from './coach-context.js?v=0.17.61';
+import { CameraSession } from './camera-session.js?v=0.17.61';
+import { createPoseEngine } from './pose-engine.js?v=0.17.61';
+import { feedbackKey, isFreshResult } from './pose-rules.js?v=0.17.61';
+import { poseScores, ScoreDisplay } from './pose-score.js?v=0.17.61';
+import { createMouthActivity } from './mouth-activity.js?v=0.17.61';
 
 export function setupPosePanel({ scheduler=null,onHintChange=()=>{},createSession=options=>new CameraSession(options),onEvaluationTiming=()=>{},now=()=>performance.now(),setTimer=(fn,ms)=>setTimeout(fn,ms),clearTimer=id=>clearTimeout(id),getCaps=()=>({camera:60,analysis:15,maxSide:512}),onTiming=()=>{},onSourceFrame=()=>{},getFrame, isPlaying, isPowerSaving, onMediaState=()=>{},onRuntime=()=>{},onObservation=()=>{},onFailure=()=>{} }) {
   const $ = (id) => document.getElementById(id);
