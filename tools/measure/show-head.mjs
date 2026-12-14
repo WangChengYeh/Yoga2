@@ -18,7 +18,7 @@ for (const [b, q] of rest) b.quaternion.copy(q); console.log('glb rest', pitch()
 const rig = createShowRig({ model, stage, rest }); rig.begin(); console.log('show rest (calibrated)', pitch().up);
 const built = await show.build({ rig, THREE, scene: new THREE.Scene(), assets: {} });
 const hp = new THREE.Vector3();
-for (let s = 0; s < show.seconds; s += 3) {
+for (let s = 0; s < show.seconds; s += Number(process.env.STEP || 3)) {
   const r = built.frame(s, 428 / 926); const p = pitch(); H.getWorldPosition(hp);
   const cam = new THREE.Vector3(...r.camera.pos), o = rig.offset?.() || { x: 0, z: 0 };
   const toCam = cam.clone().sub(new THREE.Vector3(hp.x + o.x, hp.y, hp.z + o.z)); const camElev = Math.asin(toCam.y / toCam.length()) * 180 / Math.PI;
