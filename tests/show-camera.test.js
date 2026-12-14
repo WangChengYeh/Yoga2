@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { adjustShot, setupShowGestures, SHOW_ADJUST } from '../src/show-camera.js';
+import { adjustShot, SHOW_ADJUST } from '../src/devices/stage-camera/adjust.js';
+import { setupShowGestures } from '../src/devices/touch/show-gestures.js';
 
 const close = (a, b, e = 1e-6) => a.every((v, i) => Math.abs(v - b[i]) < e);
 function fakeElement() {

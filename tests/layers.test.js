@@ -32,6 +32,12 @@ test('layers: the scene\'s camera is moved only through devices/stage-camera (st
   assert.deepEqual(elsewhere(/\bcontrols\.(enabled|minDistance|maxDistance|minPolarAngle|maxPolarAngle|enableZoom|enablePan)\s*=(?!=)|Object\.assign\(controls\b/), [], 'the limits of the person\'s turning');
 });
 
+test('layers: fingers and keys come in only through devices/touch (step 4)', () => {
+  assert.deepEqual(outside(/addEventListener\(\s*'(pointer\w*|touch\w*|wheel|dblclick|mouse\w*)'/, 'devices/touch/'), [], 'pointer, wheel and touch events');
+  assert.deepEqual(outside(/\b(document|doc|window|win)\.addEventListener\(\s*'(click|pointerdown|keydown|keyup)'/, 'devices/touch/'), [], 'clicks and keys on the whole page');
+  assert.deepEqual(outside(/renderer\.domElement\.addEventListener\(\s*'(click|dblclick)'/, 'devices/touch/'), [], 'taps on the 3D picture');
+});
+
 test('layers: a device group imports nothing from the layers above it', () => {
   const upper = /from '\.\.\/\.\.\/(app|play-levels|play-mode|voice-panel|voice-session|course|rig|local-ai|pose-panel|report-panel)\.js/;
   assert.deepEqual(files.filter(f => f.startsWith('devices/') && upper.test(code(f))), []);
