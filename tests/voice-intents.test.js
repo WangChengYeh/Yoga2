@@ -84,3 +84,13 @@ test('issue 406: on the map the fixed phrases run before the AI movement tools',
   const play = src.slice(src.indexOf('function playText('), src.indexOf('function runPhrase('));
   assert.ok(play.indexOf('isFixedPhrase(text)') > 0 && play.indexOf('isFixedPhrase(text)') < play.indexOf('ai.tools(text)'));
 });
+
+test('the voice AI test (2026-12-14): sentences the rules know are never left to the AI', async () => {
+  const { isFixedPhrase } = await import('../src/voice-panel.js');
+  const { classifyControl } = await import('../src/voice-controls.js');
+  for (const t of ['這速度我有點吃不消', '速度正常就好', '教練先不要講話', '這個動作我不想做', '我想換另一堂課', '你會做哪些事']) assert.ok(isFixedPhrase(t), t);
+  assert.equal(classifyUtterance('這速度我有點吃不消'), 'slow');
+  assert.equal(classifyControl('教練先不要講話')?.id, 'voice-stop');
+  assert.equal(classifyControl('我想換另一堂課')?.op, 'course');
+  for (const t of ['這個動作對腰好嗎', '今天天氣真好', '我想只看自己']) assert.ok(!isFixedPhrase(t), t);
+});

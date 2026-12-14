@@ -141,9 +141,12 @@ $('stage-course').addEventListener('click', () => showStageCourse($('stage-cours
 document.addEventListener('pointerdown', (event) => { if (!$('stage-course-panel').hidden && !event.target.closest?.('.stage-course')) showStageCourse(false); });
 document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && !$('stage-course-panel').hidden) showStageCourse(false); });
 renderCourse();
+// The last course actions, with who did them (the full test prints them when a lesson does not end).
+const courseActions=[];window.__yoga2CourseActions=()=>courseActions.slice();
 function dispatch(action) {
   Object.assign(state, reducePlayback(state, action));
   // Who stopped it (issue 420): the action's own source, and whether the page was in the background.
+  if(action.type!=='tick'){courseActions.push({at:Math.round(performance.now()),type:action.type,by:action.by||null,playing:state.playing,hidden:document.hidden||undefined});if(courseActions.length>30)courseActions.shift();}
   if(action.type!=='tick')recordActivity('course',{phase:action.type,lesson:courseFrame(state.time).lesson.id,...(action.by?{by:action.by}:{}),...(document.hidden?{hidden:true}:{})});
   if(action.type==='speed')document.querySelectorAll('[data-speed]').forEach((button)=>button.setAttribute('aria-pressed',Number(button.dataset.speed)===state.speed));
   if (state.ready) { syncPlayback(); syncTime(); }
@@ -204,8 +207,8 @@ function syncTime() {
   posePanel?.contextChanged();hintDisplay?.refresh();
 }
 $('auto-frame')?.addEventListener('change',()=>{if(!$('auto-frame').checked)camera?.clearViewOffset();autoInsets?.refresh();autoFraming?.reset();});
-$('stage-play').addEventListener('click',()=>{if(state.ready)dispatch({type:'toggle'});});
-$('play').addEventListener('click', () => { if (state.ready) dispatch({ type: 'toggle' }); });
+$('stage-play').addEventListener('click',()=>{if(state.ready)dispatch({type:'toggle',by:'stage-button'});});
+$('play').addEventListener('click', () => { if (state.ready) dispatch({ type: 'toggle', by: 'button' }); });
 $('restart').addEventListener('click', () => { if (state.ready) dispatch({ type: 'restart' }); });
 $('seek').addEventListener('input', (event) => { if (state.ready) dispatch({ type: 'seek', time: Number(event.target.value) }); });
 for (const button of document.querySelectorAll('[data-speed]')) {
@@ -267,14 +270,14 @@ async function init() {
   playMode = setupPlayMode({ document, scene, coachStage, camera, controls, lights, lowPower: Boolean(state.powerSaving), onRuntime: (type, data) => runtimeLog.record(type, data),
     // Back in the hall from the town (「回到瑜伽館，繼續練習」) the lesson goes on by itself.
     // A new scene: the person's adjustment goes back to zero (issue 305: 「人的調整換場景時就歸零」).
-    onChange: on => { aiAroundTown(on); cameraGestures?.reset(); autoFraming?.reset(); if (on && state.playing) dispatch({ type: 'pause' }); const own = levels ? levels.playModeChanged(on) : true; if (!on) setView('front'); /* after the room's angle limits are back (issue 457) */ if (!on && own) dispatch({ type: 'play' }); } });
+    onChange: on => { aiAroundTown(on); cameraGestures?.reset(); autoFraming?.reset(); if (on && state.playing) dispatch({ type: 'pause', by: 'play-mode' }); const own = levels ? levels.playModeChanged(on) : true; if (!on) setView('front'); /* after the room's angle limits are back (issue 457) */ if (!on && own) dispatch({ type: 'play' }); } });
   window.__yoga2Tools = playMode.api; window.__yoga2PlayTimeline = () => playMode.timeline;
   if (soundWish && !soundWish.value) playMode.cheer.setMuted(true); // the sound wish is off (issue 219)
   // 娛樂模式的關卡: a level teaches its own lessons through the same course engine.
   levels = setupLevels({ document, scene, renderer, sound, voice: { pause: () => { const on = Boolean(voicePanel?.mediaStatus?.active); defaultMedia?.holdMic(true); if (on) voicePanel.silence(); return on; }, resume: (was = true) => { if (defaultMedia) defaultMedia.holdMic(false); else if (was) voicePanel?.enableListening(); } }, quality: () => (state.powerSaving ? 'low' : 'normal'), camera, controls, getCoach: () => (coachModel ? { model: coachModel, stage: coachStage, rest: coachRest } : null), playMode, getScores: () => posePanel?.latestScores, onRuntime: (type, data) => runtimeLog.record(type, data), say: text => voicePanel?.say(text), speaking: () => Boolean(voicePanel?.speaking),
     course: {
-      use: c => { dispatch({ type: 'pause' }); useCourse(c); renderCourse(); dispatch({ type: 'seek', time: 0, pause: true }); setView('front'); },
-      leave: () => { dispatch({ type: 'pause' }); useCourse(null); renderCourse(); dispatch({ type: 'seek', time: 0, pause: true }); },
+      use: c => { dispatch({ type: 'pause', by: 'level-course' }); useCourse(c); renderCourse(); dispatch({ type: 'seek', time: 0, pause: true }); setView('front'); },
+      leave: () => { dispatch({ type: 'pause', by: 'level-leave' }); useCourse(null); renderCourse(); dispatch({ type: 'seek', time: 0, pause: true }); },
       start: () => dispatch({ type: 'restart' }),
       resume: () => dispatch({ type: 'play' }),
       playing: () => state.playing,
@@ -407,7 +410,7 @@ function animate(now) {
 document.addEventListener('visibilitychange', () => {
   if(document.hidden)renderCompletion?.suspend();taskLog.setActive(!document.hidden);scheduler.setHidden(document.hidden);adaptive.setHidden(document.hidden);if(!document.hidden)startScene();
   lastFrame = 0;
-  if (document.hidden && state.playing) dispatch({ type: 'pause' });
+  if (document.hidden && state.playing) dispatch({ type: 'pause', by: 'hidden' });
 });
 $('coach-skeleton-toggle').addEventListener('change',()=>{if(!$('coach-skeleton-toggle').checked){coachSkeleton?.dispose();coachSkeleton=null;}});
 setupPackPanel();
@@ -467,7 +470,7 @@ window.addEventListener('pageshow',()=>taskPanel?.start());
     if (Boolean(menu.open) === isOpen) return; // toggle events can come late, after it changed back
     isOpen = Boolean(menu.open);
     if (isOpen) {
-      resume = Boolean(state.playing); if (resume) dispatch({ type: 'pause' });
+      resume = Boolean(state.playing); if (resume) dispatch({ type: 'pause', by: 'menu' });
       if (controls) { wasEnabled = controls.enabled; controls.enabled = false; }
       runtimeLog.record('menu', { phase: 'open', paused: resume });
     } else {

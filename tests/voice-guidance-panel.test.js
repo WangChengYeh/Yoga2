@@ -384,10 +384,11 @@ test('low GPU budget preserves deterministic correction and user question routin
  }finally{h.close();}
 });
 test('free speech: the AI picks a command, the app runs it; chat still gets an AI answer',async()=>{
+ // A sentence the rules do not know (「這速度我有點吃不消」 is a rule now, 2026-12-14).
  const asked=[],commands=[];const ai={phase:'ready',ready:true,diagnostics:{},disable(){},cancelReply(){},
-  command:text=>{commands.push(text);return Promise.resolve(text.includes('吃不消')?'慢一點':null);},ask:text=>{asked.push(text);return Promise.resolve('聊天回答');}};
+  command:text=>{commands.push(text);return Promise.resolve(text.includes('腿有點抖')?'慢一點':null);},ask:text=>{asked.push(text);return Promise.resolve('聊天回答');}};
  const h=harness(()=>ai);try{
-  h.state.speed=1;h.element('voice-input').value='這速度我有點吃不消';h.element('voice-form').listeners.submit({preventDefault(){}});
+  h.state.speed=1;h.element('voice-input').value='我的腿有點抖';h.element('voice-form').listeners.submit({preventDefault(){}});
   await new Promise(r=>setTimeout(r,0));await new Promise(r=>setTimeout(r,0));
   assert.equal(h.state.speed,1);assert.match(h.spoken.at(-1).text,/你是要「慢一點」嗎/);assert.deepEqual(asked,[]);
   h.element('voice-input').value='對';h.element('voice-form').listeners.submit({preventDefault(){}});
@@ -399,7 +400,7 @@ test('free speech: the AI picks a command, the app runs it; chat still gets an A
   h.element('voice-input').value='對';h.element('voice-form').listeners.submit({preventDefault(){}});assert.equal(h.state.speed,.5);
   // Fixed phrases never wait for the AI.
   h.element('voice-input').value='慢一點';h.element('voice-form').listeners.submit({preventDefault(){}});
-  assert.equal(h.state.speed,.25);assert.deepEqual(commands,['這速度我有點吃不消','今天天氣真好']);
+  assert.equal(h.state.speed,.25);assert.deepEqual(commands,['我的腿有點抖','今天天氣真好']);
  }finally{h.close();}
 });
 test('AI control mode: other sentences go to the AI and its command runs at once; slow/pause/go on are fixed (issue 391)',async()=>{
@@ -445,4 +446,33 @@ test('AI control mode on a slow device: once the AI took longer than the reply l
   await say('慢一點');assert.equal(h.state.speed,.5,'the AI took 20 s: the fixed phrase now runs at once');assert.deepEqual(commands,['今天天氣真好']);
   await say('今天心情不錯');assert.deepEqual(commands,['今天天氣真好','今天心情不錯'],'sentences the phrases do not know still go to the AI');
  }finally{performance.now=realNow;delete globalThis.__yoga2AIControl;h.close();}
+});
+
+test('the full test, 2026-12-14: a lesson paused by a conversation comes back when the answer fails to play',async()=>{
+ const h=harness(undefined,undefined,undefined,undefined,{conversationResumeMs:20});try{
+  h.panel.enableListening();h.state.time=7;h.dispatch({type:'play'});ask(h,'關鍵要領');
+  assert.equal(h.state.playing,false,'paused while the coach answers');
+  h.spoken.at(-1).onerror({error:'synthesis-failed'});
+  assert.equal(h.state.playing,false,'not at once: a tap can still replay the answer (issue 219)');
+  await new Promise(r=>setTimeout(r,60));
+  assert.equal(h.state.playing,true,'the lesson goes on by itself');
+ }finally{h.close();}
+});
+test('the full test, 2026-12-14: the person pausing meanwhile keeps the lesson paused',async()=>{
+ const h=harness(undefined,undefined,undefined,undefined,{conversationResumeMs:20});try{
+  h.panel.enableListening();h.state.time=7;h.dispatch({type:'play'});ask(h,'關鍵要領');
+  h.spoken.at(-1).onerror({error:'synthesis-failed'});
+  h.dispatch({type:'seek',time:20,pause:true});
+  await new Promise(r=>setTimeout(r,60));
+  assert.equal(h.state.playing,false);
+ }finally{h.close();}
+});
+test('the full test, 2026-12-14: a conversation that never ends gives the lesson back',async()=>{
+ const h=harness(undefined,undefined,undefined,undefined,{conversationStuckMs:30});try{
+  h.panel.enableListening();h.state.time=7;h.dispatch({type:'play'});ask(h,'關鍵要領');
+  h.spoken.at(-1).onstart();                                     // the answer starts and never ends
+  assert.equal(h.state.playing,false);
+  await new Promise(r=>setTimeout(r,80));
+  assert.equal(h.state.playing,true);
+ }finally{h.close();}
 });

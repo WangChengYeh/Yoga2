@@ -23,14 +23,15 @@
   - Measured 2026-12-10, the 34 voice sentences on this Mac ([voice-ai-results.md](voice-ai-results.md)):
     Apple Intelligence right 30, no wrong action, 1.5 s a reply; Gemma 4 (web) right 29, one wrong action.
     Gemini Nano is not measured: neither the Pixel 4 nor the emulator has it.
-- **Then Gemma 4 E2B** (Google, Apache 2.0). Where neither can run there is
-  **no AI**; the fixed voice phrases keep working. No Qwen, no smaller backup model.
+- **Then Gemma 4 E2B** (Google, Apache 2.0) in the apps. Where neither can run there is
+  **no AI**; the fixed voice phrases keep working.
 - The order of what to try is in one place: `src/llm-choice.js`, with the model
   files (address, size, checksum, chat format) in `src/llm-models.json`.
-- **Web** (browser, `github.io`): Gemma 4 through LiteRT-LM.js (`@litert-lm/core`
-  0.20.1) on WebGPU, `src/litert-web.js`. It needs WebGPU with 16-bit math
-  (`shader-f16`); without it the page says so (`GEMMA_NO_F16`). The 2 GB model
-  downloads once into the browser's Cache API. A load failure is remembered
+- **Web** (browser, `github.io`): **Qwen3.5 0.8B** (487 MB, thinking off) through LiteRT-LM.js
+  (`@litert-lm/core` 0.20.1) on WebGPU, `src/litert-web.js` (issue 328, the person 2026-12-13:
+  「直接用 Qwen3.5 0.8B 發網頁版」: the 2 GB Gemma 4 got the iPhone page killed). It needs WebGPU with
+  16-bit math (`shader-f16`); without it the page says so (`GEMMA_NO_F16`). The model downloads once
+  into the browser's Cache API. Tests read it from `.cache/models/` (`run-voice-ai-qa.mjs`). A load failure is remembered
   (`localStorage yoga2.llm.webFailed`) so it is not downloaded again
   (`GEMMA_FAILED_BEFORE`).
 - **Apps**: the AI runs in native code (LiteRT-LM) and gives the page

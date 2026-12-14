@@ -76,8 +76,11 @@ export function createAvatarCameraPointSource(model,parent,{boneMap={}}={}) {
   const chest=find('Spine2')||find('Spine1')||find('Spine'),lift=[];
   if(chest&&width>1e-6){const q=chest.getWorldQuaternion(new THREE.Quaternion()).invert();
     for(const [i,arm] of [[11,'LeftArm'],[12,'RightArm']]){const bone=find(arm);if(bone)lift.push([i,bone,up.clone().multiplyScalar(SHOULDER_RISE*width).applyQuaternion(q)]);}}
-  const neck=find('Neck');
-  if(neck&&left&&right&&width>1e-6){const base=left.clone().add(right).multiplyScalar(.5).addScaledVector(up,(SHOULDER_RISE+NECK_RISE)*width);extra.push([33,neck,neck.worldToLocal(base)]);}
+  // The neck base (33) is the two shoulder points' middle, lifted NECK_RISE × shoulder width along the chest's up
+  // direction, in every pose, as on the camera's skeleton (aiSkeleton). It was a point fixed on the Neck bone, and
+  // when she raised her arms her shoulder joints rose up to 12.6 cm while the neck stayed: the shoulders drew above
+  // the neck, the arc upside down (issue 285: 「肩膀位置不對，整個脖子肩膀的弧型不對」, the full test, 2026-12-14).
+  const neckRise=chest&&width>1e-6?up.clone().multiplyScalar(NECK_RISE*width).applyQuaternion(chest.getWorldQuaternion(new THREE.Quaternion()).invert()):null;
   const head=find('Head');
   if(head&&forward&&width>1e-6){const nose=head.getWorldPosition(new THREE.Vector3()).addScaledVector(up,.26*width).addScaledVector(forward,.3*width);extra.push([0,head,head.worldToLocal(nose)]);}
   for(const [i,foot,toe] of [[29,'LeftFoot','LeftToeBase'],[30,'RightFoot','RightToeBase']]){
@@ -91,6 +94,7 @@ export function createAvatarCameraPointSource(model,parent,{boneMap={}}={}) {
     for(const [i,bone] of bones){bone.getWorldPosition(point);parent.worldToLocal(point);points[i]=[point.x,point.y,point.z];}
     for(const [i,bone,offset] of lift){bone.getWorldPosition(point);rise.copy(offset).applyQuaternion(chest.getWorldQuaternion(turn));point.add(rise);parent.worldToLocal(point);points[i]=[point.x,point.y,point.z];}
     for(const [i,bone,local] of extra){bone.updateWorldMatrix(true,false);point.copy(local);bone.localToWorld(point);parent.worldToLocal(point);points[i]=[point.x,point.y,point.z];}
+    if(points[11]&&points[12]&&neckRise){rise.copy(neckRise).applyQuaternion(chest.getWorldQuaternion(turn));const base=new THREE.Vector3(...points[11]).add(new THREE.Vector3(...points[12])).multiplyScalar(.5);parent.updateWorldMatrix(true,false);const r=rise.clone().transformDirection(new THREE.Matrix4().copy(parent.matrixWorld).invert()).multiplyScalar(rise.length()/Math.max(1e-9,parent.getWorldScale(new THREE.Vector3()).x));points[33]=[base.x+r.x,base.y+r.y,base.z+r.z];}
     if(points[11]&&points[12]&&!points[33]){const m=points[11].map((v,k)=>(v+points[12][k])/2);m[1]+=NECK_RISE*Math.hypot(points[11][0]-points[12][0],points[11][1]-points[12][1]);points[33]=m;}
     return {points,edges:AI_EDGES.filter(([a,b])=>points[a]&&points[b])};
   };

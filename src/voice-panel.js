@@ -18,9 +18,17 @@ export function aiControlMode(source=globalThis){
 const SLOW_COMMAND_MS=8000;
 // Said when the AI found no command and its answer did not come in time (it used to say just 「好。」).
 // Sentences that never go to the AI, also when the AI controls the app (issues 376, 391).
-export function isFixedPhrase(text){return ['slow','pause','resume'].includes(classifyUtterance(text))||classifyControl(text)?.op==='view';}
+// The voice AI test (2026-12-14) found the web AI doing the wrong thing with sentences these rules already know:
+// 「速度正常就好」 and 「這速度我有點吃不消」 made her faster, 「教練先不要講話」 left the 瑜伽館. A sentence the rules
+// read as a speed, a step through the lesson, a course, silence or help is now done by the rules, never the AI.
+const FIXED_OPS = new Set(['view', 'speed', 'lesson', 'course', 'help']);
+export function isFixedPhrase(text){
+  if(['slow','normal','pause','resume'].includes(classifyUtterance(text)))return true;
+  const c=classifyControl(text);
+  return Boolean(c&&(FIXED_OPS.has(c.op)||(c.op==='click'&&c.id==='voice-stop')));
+}
 export const AI_TOO_SLOW='我想得太久，沒來得及回答，請再說一次。';
-export function setupVoicePanel({ soundWanted=()=>true, getState, dispatch, getPose, getHint=()=>null,getBudget=()=>({optionalLLM:true,cooldownScale:1}),publishHint=()=>false, getContext=()=>null, scheduler=null, onGPUCompletion=()=>{}, responseDeadlineMs=30000, onMemoryEvent=()=>{}, failureLog=null, createAI=options=>new LocalCoachAI(options), onMediaState=()=>{},onRuntime=()=>{}, play=null }) {
+export function setupVoicePanel({ soundWanted=()=>true, getState, dispatch, getPose, getHint=()=>null,getBudget=()=>({optionalLLM:true,cooldownScale:1}),publishHint=()=>false, getContext=()=>null, scheduler=null, onGPUCompletion=()=>{}, responseDeadlineMs=30000, conversationResumeMs=12000, conversationStuckMs=90000, onMemoryEvent=()=>{}, failureLog=null, createAI=options=>new LocalCoachAI(options), onMediaState=()=>{},onRuntime=()=>{}, play=null }) {
   const $=(id)=>document.getElementById(id);
   const preference=contextPreference();for(const option of $('ai-context-window').options||[])if(Number(option.value)===DEFAULT_CONTEXT_WINDOW)option.textContent+=' · 預設';$('ai-context-window').value=String(preference.value);
   $('ai-context-status').textContent=`已選擇 ${contextLabel(preference.value)}，等待載入。`;
@@ -54,15 +62,30 @@ export function setupVoicePanel({ soundWanted=()=>true, getState, dispatch, getP
     catch{$('local-ai-details').open=true;$('local-ai-copy-status').textContent='瀏覽器不允許自動複製，請長按下方診斷文字複製。';}
   });
   function conversationDispatch(action){managedPlayback=true;try{dispatch(action);}finally{managedPlayback=false;}}
+  // A lesson the conversation paused never stays paused for ever (the full test, 2026-12-14: the 沙灘排球 lesson
+  // was paused by a conversation three times and the third never came back; the answer that fails to play, or a
+  // sound that turns out to be nothing, cancels the conversation, and cancelling forgot the paused lesson).
+  // Cancelled: the lesson goes on after conversationResumeMs, unless the person talks again or works the course
+  // themselves (a failed answer can still be replayed with a tap meanwhile, issue 219). A conversation that has
+  // not ended after conversationStuckMs ends.
+  let resumeTimer=null,stuckTimer=null;
+  const clearResume=()=>{clearTimeout(resumeTimer);resumeTimer=null;};
+  function resumeLesson(by){if(!conversation&&!document.hidden&&getState().ready&&!getState().playing)conversationDispatch({type:'play',by});}
   function beginConversation(){
-    welcomeEngaged=true;cancelWelcome();
+    welcomeEngaged=true;cancelWelcome();clearResume();
     hintSpeech?.invalidate();if(conversation)return;
     conversation={resume:getState().playing,pose:getPose()};narrator?.suspend();$('voice-status').textContent='教練已暫停，正在聽你說話。';
-    if(getState().playing)conversationDispatch({type:'pause'});
+    if(getState().playing)conversationDispatch({type:'pause',by:'voice-conversation'});
+    const mine=conversation;clearTimeout(stuckTimer);
+    if(mine.resume)stuckTimer=setTimeout(()=>{if(conversation===mine){onRuntime('voice-conversation',{phase:'stuck'});conversation=null;resumeLesson('voice-stuck');}},conversationStuckMs);
   }
   function finishConversation(){
-    const resume=conversation?.resume;conversation=null;
+    const resume=conversation?.resume;conversation=null;clearTimeout(stuckTimer);clearResume();
     if(resume&&!document.hidden&&getState().ready)conversationDispatch({type:'play'});
+  }
+  function cancelConversation(){
+    const resume=conversation?.resume;conversation=null;clearTimeout(stuckTimer);clearResume();
+    if(resume)resumeTimer=setTimeout(()=>{resumeTimer=null;resumeLesson('voice-cancelled');},conversationResumeMs);
   }
   let micDenied=false; // set by onState below, which may run while the session is made
   const session=new VoiceSession({
@@ -84,7 +107,7 @@ export function setupVoicePanel({ soundWanted=()=>true, getState, dispatch, getP
     onInterrupt:()=>{ai.cancelReply?.();},
     onInputStart:beginConversation,
     onReplyEnd:finishConversation,
-    onInputCancel:()=>{conversation=null;},
+    onInputCancel:cancelConversation,
     onText:(text)=>{hintSpeech?.allowAgain?.();
       $('voice-transcript').textContent=text;$('voice-transcript').dataset.source='';
       answering=true;
@@ -198,13 +221,13 @@ export function setupVoicePanel({ soundWanted=()=>true, getState, dispatch, getP
     const command=response.intent==='unknown'||reportPending()?classifyControl(text):null;
     if(command){
       if(command.op==='restart'&&conversation)conversation.resume=true;
-      return {done:true,reply:runControl(command,{document,getState,dispatch:action=>{conversationDispatch(action);if(action.type==='restart')conversationDispatch({type:'pause'});},
+      return {done:true,reply:runControl(command,{document,getState,dispatch:action=>{conversationDispatch(action);if(action.type==='restart')conversationDispatch({type:'pause',by:'voice-restart'});},
         listenOff:()=>{welcomeEngaged=true;session.disableListening();}})||'好。',said:command.op==='view'?`看${{front:'正面',side:'側面',back:'背面'}[command.view]}`:null};
     }
     if(response.action){
       if(['play','repeat','restart'].includes(response.action.type)){
         if(conversation)conversation.resume=true;
-        if(response.action.type!=='play'){conversationDispatch(response.action);conversationDispatch({type:'pause'});}
+        if(response.action.type!=='play'){conversationDispatch(response.action);conversationDispatch({type:'pause',by:'voice-ai'});}
       }else conversationDispatch(response.action);
     }
     return {done:!['unknown','how','tips','hello','pose'].includes(response.intent),intent:response.intent,reply:response.reply};
@@ -229,7 +252,7 @@ export function setupVoicePanel({ soundWanted=()=>true, getState, dispatch, getP
     const next=Number($('ai-context-window').value);if(next===preference.value)return;
     preference.set(next);ai.selectContextWindow?.(preference.value);$('ai-context-window').value=String(preference.value);
     onRuntime('ai-context',{phase:'selected',selected:preference.value,active:ai.diagnostics?.context?.active});
-    if(getState().playing)conversationDispatch({type:'pause'});
+    if(getState().playing)conversationDispatch({type:'pause',by:'ai-context'});
     conversation=null;cancelWelcome();narrator.suspend();session.cancelSpeech();hintSpeech?.invalidate();
     if(document.hidden){ai.disable();return;}
     void ai.enable({contextWindow:preference.value});
@@ -297,12 +320,13 @@ export function setupVoicePanel({ soundWanted=()=>true, getState, dispatch, getP
     get mediaStatus(){return {phase:voicePhase,active:session.wanted&&voicePhase!=='starting',wanted:session.wanted,denied:micDenied,outputBlocked:audioBlocked,needsGesture:Boolean(session.audioNeedsGesture),activationWelcome:session.failedSpeech?.kind==='welcome',welcomePending:welcomeEligible()&&Boolean(ai.ready||welcomePreparing||welcomeTextReady),welcoming:session.speechKind==='welcome'&&speaking,welcomePreparing,audioRetry:Boolean(session.failedSpeech)&&session.audioEnabled(session.failedSpeech.kind)&&(!session.inputActive||session.audioNeedsGesture)};},
     playbackChanged(action){
       if(!managedPlayback&&!answering&&['pause','toggle','play','seek','restart','repeat'].includes(action.type)){
+        clearResume();clearTimeout(stuckTimer);   // the person works the course: no lesson comes back by itself
         if(getState().playing){welcomeEngaged=true;cancelWelcome();}
         conversation=null;session.failedSpeech=null;session.cancelInput();session.cancelSpeech();onMediaState();
       }
       hintSpeech.tick();narrator.update(getState(),action);
     },
-    silence(){cancelWelcome();narrator.suspend();hintSpeech.stop();session.stop(false);onMediaState();},
+    silence(){conversation=null;cancelWelcome();narrator.suspend();hintSpeech.stop();session.stop(false);clearResume();clearTimeout(stuckTimer);onMediaState();},
     requestMemory:()=>ai.requestMemory?.(),
     stopAI(){cancelWelcome();hintSpeech?.invalidate();ai.disable();},
     startAI(){startAI();},
