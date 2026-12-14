@@ -4,65 +4,199 @@
 
 多平台的分工（網頁和四個 App 之間，語音、AI、3D 各由誰做）在 [ARCHITECTURE.md](ARCHITECTURE.md)；關卡的流程在 [PLAY_LEVELS.md](PLAY_LEVELS.md)。
 
-## 分層
+這份文件分兩部分：
+
+- **目標架構**（issue 584：「有一層的模組群：管聲音（輸出）、管麥克風、管顯示、管觸控、管鏡頭，從上而下重新設計好一層一層」）：每一層是什麼、介面長什麼樣。
+- **現況和搬遷**：現在每個檔案屬於哪一層、哪裡越層了、照什麼順序搬。搬完一塊就更新這裡。
+
+## 目標架構：由上而下四層
 
 ```text
-┌──────────────────────────────────────────────────────────────────────┐
-│ 主程式  app.js                                                       │
-│   建立所有模組、把它們接起來、跑主迴圈（animate）                    │
-└──────────────────────────────────────────────────────────────────────┘
-        │ 建立、每一格呼叫                       │ 按住／放開
-        ▼                                        ▼
-┌───────────────┬───────────────┬──────────────┬──────────────┬────────┐
-│ 瑜伽課        │ 關卡          │ 娛樂模式     │ 語音與 AI    │ 相機   │
-│ course.js     │ play-levels.js│ play-mode.js │ voice-panel  │ pose-  │
-│ rig.js        │ shows/ venues/│ play-motion  │ voice-session│ panel  │
-│ guidance.js   │ show-rig.js   │ play-world   │ local-ai.js  │ camera-│
-│ courses/      │ levels/       │ coach-tools  │ hint-*.js    │ session│
-└───────────────┴───────────────┴──────────────┴──────────────┴────────┘
-        │                 │                │              │
-        ▼                 ▼                ▼              ▼
-┌──────────────────────────────────────────────────────────────────────┐
-│ 共用服務（不認識上面任何一塊）                                       │
-│   pause.js 暫停 · sound-unlock.js 聲音 · media-wish.js 相機麥克風意願│
-│   runtime-log / failure-log / activity-log 紀錄 · report-* 回報      │
-│   workload-scheduler / performance-policy 工作排程 · versioned.js    │
-└──────────────────────────────────────────────────────────────────────┘
-        │
-        ▼
-┌──────────────────────────────────────────────────────────────────────┐
-│ 3D 畫面  practice-scene.js（renderer、相機、OrbitControls、燈光）    │
-│          auto-framing.js · camera-gestures.js · coach-look.js        │
-└──────────────────────────────────────────────────────────────────────┘
+第 4 層  接線        app.js
+                     建立各層、把它們接起來、跑主迴圈。自己不含功能。
+─────────────────────────────────────────────────────────────────────────
+第 3 層  流程        關卡流程 · 選單 · 暫停 · 回報 · 更新
+                     決定「現在該做什麼」：走到哪一步、誰要大家停下來。
+─────────────────────────────────────────────────────────────────────────
+第 2 層  教練        瑜伽課 · 表演 · 地圖上的走跳舞 · 對話（說什麼、聽到什麼）· 姿勢觀察
+                     教練會做的事。每一件都能開始、暫停、繼續、結束。
+─────────────────────────────────────────────────────────────────────────
+第 1 層  裝置        聲音輸出 · 麥克風 · 顯示 · 觸控 · 場景鏡頭 · 手機相機
+                     一個裝置一個模組群，是那個裝置唯一的出入口。
+─────────────────────────────────────────────────────────────────────────
+第 0 層  平台        瀏覽器的介面，或 App 給網頁的橋（見 ARCHITECTURE.md）
+                     Web Audio、speechSynthesis、SpeechRecognition、getUserMedia、
+                     WebGL、指標事件、visualViewport、原生 AI。
 ```
 
-規則：
+三條規則：
 
-- 上層可以叫下層，下層不可以叫上層。共用服務不 import 任何功能模組，需要的東西由 `app.js` 在建立時傳進去（函式或登記）。
-- 同一層的兩塊不直接互叫。要互動就透過 `app.js` 傳進去的函式，或透過共用服務。例如關卡要讓語音停聽，用的是 `app.js` 傳給它的 `voice.pause()`，不是自己 import `voice-panel.js`。
-- 純計算（不碰 DOM、不碰 three.js 的場景）獨立成小模組，這樣才能直接寫單元測試：`play-levels-state.js`、`level-layout.js`、`pause.js`、`report-core.js`、`show-camera.js` 都是。
+1. **只能往下叫，而且只能叫下一層。** 第 2 層要出聲，叫第 1 層的「聲音輸出」；不可以自己 `new Audio()` 或碰 `speechSynthesis`。第 3 層要教練暫停，叫暫停模組，由它通知第 2 層；不可以自己去停音樂。
+2. **往上只用「通知」。** 下層不認識上層。下層發生的事（一句話講完了、手指拖了多少、相機斷了）用建立時傳進來的函式或事件往上報。
+3. **第 0 層只出現在第 1 層。** `AudioContext`、`speechSynthesis`、`SpeechRecognition`、`getUserMedia`、`addEventListener('pointer…')`、`OrbitControls`、`renderer`、`visualViewport` 這些字，只可以寫在裝置層的檔案裡。這一條可以用程式檢查（見「怎麼守住」）。
 
-## 誰擁有什麼
+## 第 1 層：裝置層的六個模組群
 
-每一件「狀態」只有一個擁有者。其他模組要它改變，是請擁有者改，不是自己記一份再還原。
+每個模組群放在 `src/devices/<名字>/`，對外只有一個 `index.js`。下面的介面是目標；「現在在哪裡」是搬遷的起點。
+
+### 聲音輸出 `devices/sound-out`
+
+教練說的話、表演的音樂、加油的音樂，全部從這裡出去。
+
+| 介面 | 用途 |
+|---|---|
+| `speak(text, { kind, voice, rate })` → 一句話（可等它講完、可取消） | 教練說話。一次一句，後面的排隊或取代，由 `kind` 決定。 |
+| `music.play(src, { at })` / `music.prepare(src)` → 一段音樂（`pause`、`resume`、`stop`） | 表演的配樂；`at()` 是表演現在的秒數。 |
+| `cheer.play(style)` / `cheer.stop()` | 加油舞的音樂。 |
+| `setMuted(on)`、`muted` | 「聲音：開／關」。靜音時三種聲音一起沒有。 |
+| `unlocked`、`needsTap`、`unlock()` | iPhone 要人點一下才能出聲；這件事只有這裡知道。 |
+| `pause()` / `resume()` | 給暫停模組：說到一半的話停掉、音樂停在原處。 |
+| 通知：`onSpeech(start/end/error)`、`onState` | 給「對話」知道一句話講完了，給回報包記錄。 |
+
+現在在哪裡：`sound-unlock.js`（解鎖、配樂）、`cheer-music.js`（加油音樂，自己另開一個 AudioContext）、`voice-session.js` 的「說」那一半、`sound-wish.js`、`app.js` 的 `silence`（直接叫 `speechSynthesis.cancel()`）、`play-levels.js`（在沒有解鎖模組時自己 `new Audio()`）。
+
+### 麥克風 `devices/mic`
+
+| 介面 | 用途 |
+|---|---|
+| `listen({ lang })` / `stop()` | 開始、停止聽。 |
+| `wanted`、`active`、`blocked(reason)` | 人要不要聽、現在有沒有在聽、為什麼不能聽。 |
+| `hold(reason)` / `release(reason)` | 暫時不聽（表演放音樂時、教練說話時）；和暫停模組同一種「按住」寫法。 |
+| 通知：`onHeard(text, { final })`、`onState` | 聽到的字往上交給「對話」。 |
+
+回音（教練自己的聲音被聽成指令）是聲音輸出和麥克風之間的事：麥克風在建立時拿到聲音輸出的 `onSpeech`，在教練說話時自己決定要不要丟掉聽到的字。上層不用管。
+
+現在在哪裡：`voice-session.js` 的「聽」那一半、`voice-panel.js`（直接拿 `SpeechRecognition`）、`media-wish.js`、`default-media.js`、`mouth-activity.js`（嘴巴在動才算話）。
+
+### 顯示 `devices/display`
+
+| 介面 | 用途 |
+|---|---|
+| `stage`：3D 畫布、`render(scene, camera)`、畫面大小和更新率 | 唯一碰 `renderer` 的地方。 |
+| `layout`：可用範圍、四邊被面板佔掉多少、鍵盤佔掉多少、是否全螢幕 | 取景和面板位置都問這裡；鍵盤（issue 566）、提示框（issue 211）是同一件事。 |
+| `slots`：畫面上固定的幾個位置（上方按鈕列、下方控制列、提示、字幕、分數） | 第 2、3 層把要顯示的東西交給位置，不自己 `getElementById`。issue 583（控制都在下方）就是「下方控制列」這個位置的規則。 |
+| 通知：`onResize`、`onHidden` | |
+
+現在在哪裡：`practice-scene.js`、`fullscreen.js`、`fullscreen-tools.js`、`keyboard-room.js`、`auto-framing.js` 的 `observeStageInsets`、`hint-display.js`、`camera-preview-layout.js`；還有 16 個檔案各自 `getElementById`。
+
+### 觸控 `devices/touch`
+
+| 介面 | 用途 |
+|---|---|
+| `onGesture(owner, handlers)`：`tap`、`doubleTap`、`drag(dx, dy)`、`pinch(scale)`、`wheel` | 把畫布上的手勢交給「現在的主人」。主人只有一個（上課的取景、地圖、表演），由第 3 層指定。 |
+| `firstTap`：人點過螢幕了沒 | 給聲音輸出解鎖用。 |
+| `pause()` / `resume()` | 暫停時手勢不交給任何人。 |
+
+現在在哪裡：`camera-gestures.js`（上課時的捏和雙擊）、`show-camera.js` 的 `setupShowGestures`（表演時的拖和捏）、OrbitControls 自己收的拖動（地圖、上課）、`play-levels.js` 和 `default-media.js` 裡的 `document.addEventListener('click' / 'pointerdown')`。三套各收各的，是 issue 579（滑不動）這類問題的來源。
+
+### 場景鏡頭 `devices/stage-camera`
+
+3D 場景裡看教練的那台鏡頭。
+
+| 介面 | 用途 |
+|---|---|
+| `follow(source)`：鏡頭現在聽誰的 | 來源有三種：上課的自動取景、地圖的導演、表演的分鏡。一次只有一個。 |
+| `adjust`：人的調整量（左右幾度、上下幾度、遠近幾倍）；`resetAdjust()` | 人的拖和捏只改這個數字，疊在來源給的鏡位上；換場景歸零（issue 305）。 |
+| `limits(source)`：這個來源允許的角度和距離範圍 | 每個來源自己的範圍，不再互相借用、還原。 |
+| `personCanMove`：只讀 | 規則只有一條：沒暫停、來源允許。 |
+
+現在在哪裡：`auto-framing.js`、`camera-director.js`、`play-mode.js` 的 `aim` / `adjust`、`show-camera.js` 的 `adjustShot`、`play-levels.js`（表演時直接改 `camera.position` 和 `controls` 的範圍，結束時還原）、`camera-settings.js`、`app.js`（決定 `controls.enabled`）。四個檔案直接改 `camera.position`。
+
+### 手機相機 `devices/body-camera`
+
+看人的那台相機（和場景鏡頭無關，名字要分清楚）。
+
+| 介面 | 用途 |
+|---|---|
+| `start()` / `stop()`、`wanted`、`active`、`blocked(reason)` | |
+| `frame()`：最新一張畫面（只在瀏覽器裡，不離開裝置） | 給姿勢模型。 |
+| 通知：`onState` | |
+
+現在在哪裡：`camera-session.js`、`pose-panel.js` 的 `getUserMedia`、`media-wish.js`、`default-media.js`。姿勢模型和評分（`pose-engine.js`、`pose-evaluation.js`、`pose-score.js`）是第 2 層的「姿勢觀察」，不屬於裝置。
+
+## 第 2 層：教練
+
+教練會做的五件事。每一件有同樣的四個動作：`start`、`pause`、`resume`、`stop`，而且自己登記到暫停模組。
+
+| 模組群 | 做什麼 | 用到的裝置 |
+|---|---|---|
+| 瑜伽課 `coach/lesson` | 課程的時間、動作、口令文字 | 顯示（下方控制列）、聲音輸出（口令） |
+| 表演 `coach/show` | 一場表演：姿勢、分鏡、台詞、配樂 | 場景鏡頭、聲音輸出、顯示（字幕） |
+| 走跳舞 `coach/roam` | 地圖上的位置、走路、轉身、跳舞 | 場景鏡頭（地圖導演）、聲音輸出（加油音樂） |
+| 對話 `coach/talk` | 說什麼、聽到的話是什麼意思、提示、AI | 聲音輸出、麥克風 |
+| 姿勢觀察 `coach/watch` | 人的姿勢、分數、嘴巴在不在動 | 手機相機、顯示（骨架、分數） |
+
+現在在哪裡：`course.js`、`rig.js`、`guidance.js`、`courses/`；`shows/`、`show-rig.js`、`show-kit/`；`play-mode.js`、`play-motion.js`、`play-world.js`、`coach-tools.js`；`voice-panel.js`、`voice-controls.js`、`voice-intents.js`、`hint-*.js`、`local-ai.js`；`pose-*.js`、`skeleton.js`。
+
+## 第 3 層：流程
+
+| 模組 | 做什麼 |
+|---|---|
+| 關卡流程 `flow/levels` | 地圖 → 進場 → 表演 → 上墊 → 上課 → 結果。只決定順序，表演和上課交給第 2 層。 |
+| 暫停 `pause.js` | 誰按住、哪些事要停。已完成（issue 578）。 |
+| 選單 `flow/menu` | 打開時按住暫停。 |
+| 回報 `report-*.js`、更新 `update*.js` | |
+| 紀錄 `runtime-log`、`failure-log`、`activity-log` | 每一層都可以寫紀錄，是唯一允許「每層都用」的服務。 |
+
+現在在哪裡：`play-levels.js`（65 KB：流程、表演播放、地圖鏡頭、按鈕、聲音、觸控都在裡面）、`play-levels-state.js`、`level-*.js`、`pause.js`、`report-*.js`。
+
+## 現況：越層的地方
+
+用關鍵字掃過 `src/`（2026-12-15，v0.17.62）。「應該只在」那一欄以外的檔案都是越層。
+
+| 第 0 層的東西 | 應該只在 | 現在還出現在 |
+|---|---|---|
+| Web Audio、`new Audio()` | 聲音輸出 | `play-levels.js`、`cheer-music.js`（獨立的第二個 AudioContext） |
+| `speechSynthesis` | 聲音輸出 | `app.js`、`voice-panel.js`、`sound-unlock.js` |
+| `SpeechRecognition` | 麥克風 | `voice-panel.js` |
+| `getUserMedia` | 手機相機 | `pose-panel.js`、`camera-session.js` |
+| 指標和滾輪事件 | 觸控 | `app.js`、`camera-gestures.js`、`show-camera.js`、`fullscreen.js` |
+| 全域的點擊和按鍵 | 觸控 | `app.js`、`play-levels.js`、`default-media.js`、`fullscreen.js` |
+| `camera.position`、`camera.fov` | 場景鏡頭 | `app.js`、`auto-framing.js`、`play-levels.js`、`play-mode.js` |
+| OrbitControls（`controls.…`） | 場景鏡頭 | `app.js`、`auto-framing.js`、`play-levels.js`、`play-mode.js`、`practice-scene.js` |
+| `renderer` | 顯示 | `app.js`、`play-levels.js`、`practice-scene.js`、`webgl-memory.js` |
+| 視窗大小、全螢幕、量位置 | 顯示 | `app.js`、`auto-framing.js`、`play-levels.js`、`keyboard-room.js`、`fullscreen.js`、`report-*.js` 等 9 個 |
+| `getElementById` / `querySelector` | 顯示 | 16 個檔案 |
+
+最大的兩個問題：
+
+- **`play-levels.js` 橫跨四層。** 它同時是流程、表演播放器、地圖鏡頭、按鈕列，還直接碰聲音、觸控、`renderer`。issue 575、578、579、583 都出在這個檔案。
+- **`app.js` 不只接線。** 選單、鏡頭歸誰、靜音、回報擷取、主迴圈裡三種姿勢來源的選擇都寫在裡面。
+
+## 搬遷順序
+
+一次搬一個模組群，一個 PR。每一步行為不變，只改結構；單元測試要全過，手機上跑 `--issues`，再搬下一步。
+
+| 步驟 | 內容 | 完成的樣子 |
+|---|---|---|
+| 0 | `pause.js`（issue 578） | **完成**，v0.17.62 |
+| 1 | **聲音輸出**：`sound-unlock.js`、`cheer-music.js`、`sound-wish.js` 和 `voice-session.js` 的「說」合成 `devices/sound-out`，共用一個 AudioContext | `speechSynthesis`、`AudioContext`、`new Audio` 只出現在 `devices/sound-out/` |
+| 2 | **麥克風**：`voice-session.js` 的「聽」、辨識的建立、回音處理、`media-wish.js` 的麥克風部分 → `devices/mic` | `SpeechRecognition` 只出現在 `devices/mic/` |
+| 3 | **場景鏡頭**：四個檔案改 `camera.position` 的地方收成 `devices/stage-camera`，三種來源各自提供鏡位和範圍 | `camera.position`、`controls.` 只出現在 `devices/stage-camera/` |
+| 4 | **觸控**：三套手勢收成 `devices/touch`，人的調整量交給場景鏡頭 | 指標事件只出現在 `devices/touch/` |
+| 5 | **顯示**：畫布、版面、位置（`slots`）；各模組改成把內容交給位置 | `renderer`、`visualViewport`、`getElementById` 只出現在 `devices/display/` |
+| 6 | **手機相機**：`camera-session.js` 和 `pose-panel.js` 的相機部分 → `devices/body-camera` | `getUserMedia` 只出現在 `devices/body-camera/` |
+| 7 | **拆 `play-levels.js`**：表演播放 → `coach/show`，地圖鏡頭 → 場景鏡頭的來源，按鈕 → 顯示的位置，剩下的才是 `flow/levels` | `play-levels.js` 不再碰任何第 0、1 層以外的東西 |
+| 8 | **`app.js` 只剩接線和主迴圈** | |
+
+順序的理由：聲音和麥克風最獨立、越層最少，先做風險最低，也先把「裝置模組群」的寫法定下來；場景鏡頭和觸控互相牽連，接著一起理清；顯示牽涉的檔案最多，放在後面；`play-levels.js` 要等它用到的裝置都有模組了才拆得乾淨。
+
+## 怎麼守住
+
+搬完一步，就在 `tests/layers.test.js` 加一條檢查：那一步的關鍵字（例如 `speechSynthesis`）在 `src/` 裡只可以出現在指定的資料夾。之後有人在別處直接用，單元測試就會失敗。第 2、3 層的模組也檢查 `import`：只可以 import 自己那一層和下一層。
+
+## 已經定下來的擁有者
 
 | 事情 | 擁有者 | 其他人怎麼用 |
 |---|---|---|
 | **暫停**：教練的所有事一起停、一起繼續 | `pause.js` | 要暫停的人 `pause.hold('名字')`，好了 `pause.release('名字')`。會動、會出聲的東西 `pause.register('名字', { pause, resume })`。 |
-| **手動鏡頭歸誰**（`controls.enabled`） | `app.js` 主迴圈裡一行 | 沒有人設定它。規則是「沒暫停、也沒有表演在用鏡頭 → 人可以轉」，每一格照規則算。 |
-| **瑜伽課的時間和播放狀態**（`state.time`、`state.playing`） | `app.js` 的 `dispatch` | `dispatch({ type: 'play' / 'pause' / 'seek' / 'tick' })`。 |
-| **關卡走到哪一步**（地圖 → 進場 → 表演 → 上墊 → 上課 → 結果） | `play-levels-state.js`（規則）、`play-levels.js`（執行） | `levels.command(...)`、畫面上的按鈕。 |
-| **表演的時間、音樂、結束時刻** | `play-levels.js` | `levels.pause()` / `levels.resume()`（由暫停模組叫）、`levels.showTime`（只讀）。 |
+| **手動鏡頭歸誰**（`controls.enabled`） | `app.js` 主迴圈裡一行（步驟 3 之後搬到場景鏡頭） | 沒有人設定它。規則是「沒暫停、也沒有表演在用鏡頭 → 人可以轉」。 |
+| **瑜伽課的時間和播放狀態** | `app.js` 的 `dispatch` | `dispatch({ type: 'play' / 'pause' / 'seek' / 'tick' })`。 |
+| **關卡走到哪一步** | `play-levels-state.js`（規則）、`play-levels.js`（執行） | `levels.command(...)`、畫面上的按鈕。 |
+| **表演的時間、音樂、結束時刻** | `play-levels.js` | `levels.pause()` / `levels.resume()`、`levels.showTime`（只讀）。 |
 | **教練在地圖上的位置和動作** | `play-mode.js`、`play-motion.js` | `playMode.run([...])`；每一格由主迴圈給它經過的時間。 |
-| **地圖上程式的鏡頭和人的調整量** | `play-mode.js`（`aim`、`adjust`） | 換場景時 `aim(kind, { now: true })` 歸零。 |
-| **表演中人的鏡頭調整量** | `show-camera.js` | 關卡每一格讀 `adjust`。 |
-| **聲音能不能出、音樂播放** | `sound-unlock.js` | `sound.play(src, { at })`、`sound.prepare(src)`。 |
-| **相機和麥克風要不要開** | `media-wish.js`（意願）、`default-media.js`（照意願開關） | 按鈕和語音指令改的是意願。 |
-| **教練說話、聽人說話** | `voice-session.js`（一次一句、回音處理）、`voice-panel.js`（誰可以說） | `voicePanel.say()`、`sayInTurn()`；暫停時 `hush()` / `unhush()`。 |
-| **AI 模型的選擇和載入** | `llm-choice.js`（順序）、`local-ai.js`（載入、對話） | App 只照 `llm-choice.js` 的順序做。 |
-| **姿勢觀察和分數** | `pose-panel.js` | `posePanel.diagnostics`、`mouthTalking()`。 |
-| **版本號** | `release.js`（由 `package.json` 產生） | `versioned(url)` 在檔名後加版本。 |
-| **失敗和事件紀錄** | `failure-log.js`、`runtime-log.js`、`activity-log.js` | 只呼叫 `record(...)`；回報包由 `report-panel.js` 組。 |
+| **AI 模型的選擇和載入** | `llm-choice.js`、`local-ai.js` | App 只照 `llm-choice.js` 的順序做。 |
+| **版本號** | `release.js`（由 `package.json` 產生） | `versioned(url)`。 |
 
 ## 暫停模組
 
@@ -72,27 +206,24 @@
 選單打開 ── pause.hold('menu') ──┐
 （之後別的東西也可以按住）       ├─► pause.js ──► 瑜伽課  ：dispatch pause／play
 選單關閉 ── pause.release('menu')┘       │        關卡    ：levels.pause()／resume()
-                                         │                  表演和音樂停在原處；跳舞表演的結束時間後移
                                          │        語音    ：voicePanel.hush()／unhush()
                                          └──────► 主迴圈  ：走路、轉身、跳舞的時間不前進
-                                                            手動鏡頭這段時間不歸人
 ```
 
 - 可以同時有好幾個「按住的人」，最後一個放開才恢復。
 - 每個登記的東西只停「當時正在跑的」，並且自己記住，恢復時只把那些接回去。
 - 恢復的順序和暫停相反。其中一個出錯會記進失敗紀錄，其他的照常。
-- 事件 `pause`（on／off 和是誰按住的）會記進回報包；`window.__yoga2Pause()` 可以看現在的狀態。
 
-**新增一件會動或會出聲的事**時，要在建立它的地方登記到暫停模組。**新增一個需要教練停下來的畫面**（例如某個對話框）時，只呼叫 `hold` / `release`，不要自己去停課程或表演。
+搬遷之後，裝置層的每個模組群和教練層的每件事都各自登記；主迴圈裡為走跳舞寫的那一行會搬進 `coach/roam`。
 
 ## 主迴圈
 
 `app.js` 的 `animate` 每一格依序做：
 
-1. 瑜伽課往前走（`dispatch({ type: 'tick' })`），只有在上課而且不在娛樂模式時。
-2. 擺教練的姿勢，三選一：關卡的表演（`levels.frame()`）、娛樂模式的走跳舞（`playMode.update(dt)`，暫停時 `dt` 是 0）、瑜伽課的動作（`pose(...)`）。
-3. `levels.update()`：關卡的計時和地圖視角。
-4. 決定手動鏡頭歸誰，然後 `controls.update()`。
+1. 瑜伽課往前走，只有在上課而且不在娛樂模式時。
+2. 擺教練的姿勢，三選一：關卡的表演、娛樂模式的走跳舞（暫停時經過的時間是 0）、瑜伽課的動作。
+3. 關卡的計時和地圖視角。
+4. 決定手動鏡頭歸誰，更新鏡頭。
 5. 提示和語音的更新（暫停時不做）。
 6. 自動取景、畫出這一格。
 
@@ -100,7 +231,8 @@
 
 ## 解 issue 時怎麼動架構
 
-1. 先問「這件事歸誰管」。表裡找不到擁有者，或是有兩個地方各管一半，那就是 bug 的來源：先把擁有者定下來。
-2. 不要在呼叫端「記住原狀、做完還原」。兩個地方都這樣做，就會互相把對方改過的值當成原狀（issue 579：表演和選單各自還原手動鏡頭，最後永久關閉）。改成由一個地方照規則算。
-3. 不要在呼叫端為新的情況多補一個呼叫（issue 578：選單裡先有「暫停課程」，再補「暫停表演」，下一次又會漏掉走路和說話）。改成共用的模組，讓每一塊自己登記。
-4. 改完把這份文件的表更新，並且讓新模組有自己的單元測試；issue 的情境另外放進 `scripts/release-test.mjs` 的 issue 區。
+1. 先問「這件事歸誰管」。找不到擁有者，或是有兩個地方各管一半，那就是 bug 的來源：先把擁有者定下來。
+2. 不要在呼叫端「記住原狀、做完還原」（issue 579）。改成由一個地方照規則算。
+3. 不要在呼叫端為新的情況多補一個呼叫（issue 578）。改成共用的模組，讓每一塊自己登記。
+4. 要用裝置（出聲、聽、畫、收手勢、動鏡頭）就叫裝置層；裝置層還沒有那個介面，就先加在裝置層。
+5. 改完更新這份文件的表，並且讓新模組有自己的單元測試；issue 的情境另外放進 `scripts/release-test.mjs` 的 issue 區。
