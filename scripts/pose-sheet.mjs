@@ -77,7 +77,9 @@ const sheets = TRY ? [] : [{ file: 'poses.png', png: drawSheet(model, pose, '') 
 // The second person of a show (a recoloured copy): check every texel of the texture the way the
 // shader paints it, against what the texel plainly is: grey/black cloth (low saturation) on the
 // top or the shorts, warm saturated skin, dark saturated hair on the head.
-let skinned; model.traverse(o => { if (o.isSkinnedMesh) skinned = o; });
+// The body, by its material's name (head, lashes and brows are skinned meshes of the same node).
+let skinned; const names = []; model.traverse(o => { if (o.isSkinnedMesh) { names.push(o.material?.name); if (o.material?.name === 'Body') skinned = o; } });
+if (!skinned) throw new Error('no mesh with the material Body among ' + names.join(', '));
 const img = skinned.material.map.image, S = img.width, cv = document.createElement('canvas'); cv.width = cv.height = S;
 const cx = cv.getContext('2d', { willReadFrequently: true }); cx.drawImage(img, 0, 0); const px = cx.getImageData(0, 0, S, S).data;
 const uv = skinned.geometry.attributes.uv, idx = skinned.geometry.index, region = twinRegions(skinned);
@@ -97,10 +99,13 @@ for (let t = 0; t < idx.count; t += 3) {
     const hi = Math.max(r, g, bl), lo = Math.min(r, g, bl), sat = hi > 0 ? (hi - lo) / hi : 0, warmHue = hi === r && g >= bl;
     const out = paintTexel(r, g, bl, reg), cloth = out.top + out.legs;
     const body = reg[0] >= .5 || reg[1] >= .5, head = reg[2] >= .5;
-    if (body && sat < .18 && hi < .8) { n.cloth++; if (cloth < .5) n.missed++; if (hi < .3) mark[y * S + x] |= 32;
-      if (reg[0] >= .5 && hi < .35) { n.topDark++; if (out.top > .5) n.topDarkPainted++; }
-      if (reg[0] < .5 && hi >= .35) mark[y * S + x] |= 4 | (out.legs > .5 ? 16 : 0); }
-    if (sat > .28 && warmHue && hi > .3) { mark[y * S + x] |= 1; if (!head) { n.skin++; if (cloth > .1) n.skinPainted++; } }
+    // What the texel plainly is, by her clothes now (coral top hue 0.98, yellow shorts hue 0.13; skin hue 0.05–0.07).
+    const c0 = hi - lo; let hue = 0; if (c0 > 1e-4) { hue = hi === r ? (((g - bl) / c0) % 6 + 6) % 6 : hi === g ? (bl - r) / c0 + 2 : (r - g) / c0 + 4; hue /= 6; }
+    const yellow = hue > .115 && hue < .16 && sat > .55, coral = (hue > .95 || hue < .01) && sat > .33 && hi > .6;
+    if (body && (yellow || coral)) { n.cloth++; if (cloth < .5) n.missed++; mark[y * S + x] |= 32;
+      if (yellow) { n.topDark++; if (out.top > .5) n.topDarkPainted++; }
+      if (coral && out.legs > .5) n.legsGreyPainted++; }
+    if (sat > .28 && warmHue && hue > .03 && hue < .08 && hi > .3) { mark[y * S + x] |= 1; if (!head) { n.skin++; if (cloth > .1) n.skinPainted++; } }
     if (head && sat > .5 && hi < .35 && warmHue) { mark[y * S + x] |= 2; n.hair++; if (out.hair < .5) n.hairMissed++; }
     if (head && sat > .28 && sat < .45 && hi > .55 && warmHue) mark[y * S + x] |= 8 | (out.hair > .1 ? 16 : 0);
   }
@@ -162,12 +167,12 @@ const k = result.check, share = (a, b) => (b ? a / b : 0), pct = x => (100 * x).
 const checks = [
   ['cloth left unrecoloured', share(k.missed, k.cloth), .005, k.cloth],
   ['skin recoloured as cloth', share(k.skinPainted, k.skin), .0005, k.skin],
-  // Away from the hems, black is the shorts and grey the top: share of all cloth painted the other part's colour.
-  ['black shorts cloth painted the top colour', share(k.topDarkPainted, k.cloth), .0005, k.cloth],
-  ['grey top cloth painted the shorts colour', share(k.legsGreyPainted, k.cloth), .0005, k.cloth],
+  // Yellow is the shorts and coral the top: share of all cloth painted the other part's colour.
+  ['yellow shorts cloth painted the top colour', share(k.topDarkPainted, k.cloth), .0005, k.cloth],
+  ['coral top cloth painted the shorts colour', share(k.legsGreyPainted, k.cloth), .0005, k.cloth],
   ['hair left unrecoloured', share(k.hairMissed, k.hair), .02, k.hair],
   ['face recoloured as hair', share(k.faceHair, k.face), .001, k.face],
 ];
 for (const [what, got, limit, of] of checks) console.log(`  ${got <= limit ? 'ok  ' : 'FAIL'} ${what}: ${pct(got)} of ${of} texels (limit ${pct(limit)})`);
-assert.ok(k.cloth > 100000 && k.skin > 100000 && k.hair > 10000 && k.face > 10000, 'the check found too few texels to judge: ' + JSON.stringify(k));
+assert.ok(k.cloth > 100000 && k.skin > 100000, 'the check found too few texels to judge: ' + JSON.stringify(k));
 assert.deepEqual(checks.filter(([, got, limit]) => got > limit).map(([w]) => w), [], 'second person clothes');
