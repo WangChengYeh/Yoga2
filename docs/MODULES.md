@@ -55,7 +55,9 @@
 
 **狀態：第一部分完成。** 現在是 `src/devices/sound-out/`：`index.js`（對外的入口：`music`、`cheer`、`speech`、`setMuted`、`wish`）、`music.js`（原 `sound-unlock.js`）、`cheer.js`（原 `cheer-music.js`）、`wish.js`（原 `sound-wish.js`）。`speechSynthesis`、Web Audio、`<audio>` 播放器在 `src/` 裡只出現在這個資料夾（`tests/layers.test.js` 會檢查）。
 
-還沒做的：`speak()` 這個介面。現在「一次一句、排隊、回音」還在 `voice-session.js`，它用的語音是聲音輸出給的（`speech.synthesis`）；等第 2 步把 `voice-session.js` 拆成「說」和「聽」時，「說」那一半搬進來。`music` 和 `cheer` 也還是兩個 AudioContext，之後合成一個。暫停也還沒直接登記在這裡（現在由關卡和語音各自處理）。
+「說一句話」在 `speaker.js`（步驟 2 從 `voice-session.js` 搬來）：一次一句、開始和播放的逾時、失敗後重試、iPhone 要先點一下。它是「對話」（`voice-session.js`）的一組方法，和對話共用同一份狀態，所以每一步的先後和原本在同一個檔案時完全一樣。
+
+還沒做的：`music` 和 `cheer` 還是兩個 AudioContext，之後合成一個；暫停也還沒直接登記在這裡（現在由關卡和語音各自處理）。
 
 ### 麥克風 `devices/mic`
 
@@ -68,7 +70,9 @@
 
 回音（教練自己的聲音被聽成指令）是聲音輸出和麥克風之間的事：麥克風在建立時拿到聲音輸出的 `onSpeech`，在教練說話時自己決定要不要丟掉聽到的字。上層不用管。
 
-現在在哪裡：`voice-session.js` 的「聽」那一半、`voice-panel.js`（直接拿 `SpeechRecognition`）、`media-wish.js`、`default-media.js`、`mouth-activity.js`（嘴巴在動才算話）。
+**狀態：完成（步驟 2）。** 現在是 `src/devices/mic/`：`index.js`（`createMic()` 給出辨識器，是 `src/` 裡唯一提到 `SpeechRecognition` 的地方）、`listener.js`（開始、重開、讀辨識結果；雜音、嘴巴沒動、回音都在這裡濾掉）、`echo.js`（記住教練剛說的話，比對聽到的是不是回音）。`listener.js` 和 `echo.js` 也是「對話」的方法，和它共用狀態。
+
+還沒做的：相機和麥克風「要不要開」的意願（`media-wish.js`、`default-media.js`）兩個裝置共用，留在原處，步驟 6 手機相機時一起整理；`hold` / `release` 的介面還沒有（表演放音樂時暫停聆聽現在由 `voice-panel.js` 做）。
 
 ### 顯示 `devices/display`
 
@@ -181,7 +185,7 @@
 |---|---|---|
 | Web Audio、`new Audio()` | 聲音輸出 | （已收齊，步驟 1） |
 | `speechSynthesis` | 聲音輸出 | （已收齊，步驟 1；`voice-session.js` 用的是聲音輸出交給它的物件） |
-| `SpeechRecognition` | 麥克風 | `voice-panel.js` |
+| `SpeechRecognition` | 麥克風 | （已收齊，步驟 2） |
 | `getUserMedia` | 手機相機 | `pose-panel.js`、`camera-session.js` |
 | 指標和滾輪事件 | 觸控 | `app.js`、`camera-gestures.js`、`show-camera.js`、`fullscreen.js` |
 | 全域的點擊和按鍵 | 觸控 | `app.js`、`play-levels.js`、`default-media.js`、`fullscreen.js` |
@@ -207,7 +211,7 @@
 |---|---|---|
 | 0 | `pause.js`（issue 578） | **完成**，v0.17.62 |
 | 1 | **聲音輸出**：`sound-unlock.js`、`cheer-music.js`、`sound-wish.js` 搬進 `devices/sound-out`，靜音和語音的入口收成一個 | **完成**（「說」的排隊留到步驟 2 一起搬） |
-| 2 | **麥克風**：`voice-session.js` 的「聽」、辨識的建立、回音處理、`media-wish.js` 的麥克風部分 → `devices/mic` | `SpeechRecognition` 只出現在 `devices/mic/` |
+| 2 | **麥克風**：`voice-session.js` 拆成「對話」（留在原檔）、「說」（`devices/sound-out/speaker.js`）、「聽」和回音（`devices/mic/`） | **完成** |
 | 3 | **場景鏡頭**：四個檔案改 `camera.position` 的地方收成 `devices/stage-camera`，三種來源各自提供鏡位和範圍 | `camera.position`、`controls.` 只出現在 `devices/stage-camera/` |
 | 4 | **觸控**：三套手勢收成 `devices/touch`，人的調整量交給場景鏡頭 | 指標事件只出現在 `devices/touch/` |
 | 5 | **顯示**：畫布、版面、位置（`slots`）；各模組改成把內容交給位置 | `renderer`、`visualViewport`、`getElementById` 只出現在 `devices/display/` |

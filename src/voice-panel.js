@@ -28,11 +28,11 @@ export function isFixedPhrase(text){
   return Boolean(c&&(FIXED_OPS.has(c.op)||(c.op==='click'&&c.id==='voice-stop')));
 }
 export const AI_TOO_SLOW='我想得太久，沒來得及回答，請再說一次。';
-export function setupVoicePanel({ speech={synthesis:null,Utterance:null,supported:false} /* her voice: the sound-out device's (app.js gives it); none given, she is silent */, soundWanted=()=>true, getState, dispatch, getPose, getHint=()=>null,getBudget=()=>({optionalLLM:true,cooldownScale:1}),publishHint=()=>false, getContext=()=>null, scheduler=null, onGPUCompletion=()=>{}, responseDeadlineMs=30000, conversationResumeMs=12000, conversationStuckMs=90000, mouthOpen=()=>true, onMemoryEvent=()=>{}, failureLog=null, createAI=options=>new LocalCoachAI(options), onMediaState=()=>{},onRuntime=()=>{}, play=null }) {
+export function setupVoicePanel({ mic={Recognition:null,supported:false} /* the microphone device (app.js gives it); none given, she cannot hear */, speech={synthesis:null,Utterance:null,supported:false} /* her voice: the sound-out device's (app.js gives it); none given, she is silent */, soundWanted=()=>true, getState, dispatch, getPose, getHint=()=>null,getBudget=()=>({optionalLLM:true,cooldownScale:1}),publishHint=()=>false, getContext=()=>null, scheduler=null, onGPUCompletion=()=>{}, responseDeadlineMs=30000, conversationResumeMs=12000, conversationStuckMs=90000, mouthOpen=()=>true, onMemoryEvent=()=>{}, failureLog=null, createAI=options=>new LocalCoachAI(options), onMediaState=()=>{},onRuntime=()=>{}, play=null }) {
   const $=(id)=>document.getElementById(id);
   const preference=contextPreference();for(const option of $('ai-context-window').options||[])if(Number(option.value)===DEFAULT_CONTEXT_WINDOW)option.textContent+=' · 預設';$('ai-context-window').value=String(preference.value);
   $('ai-context-status').textContent=`已選擇 ${contextLabel(preference.value)}，等待載入。`;
-  const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+  const Recognition=mic.Recognition; // the microphone device's recogniser (app.js gives it)
   const aiControl=aiControlMode();let slowAI=false;
   let aiSuggestion=null,speaking=false, mouth, speechStart=0,answering=false,narrator,conversation=null,managedPlayback=false,hintSpeech,voicePhase='off',audioBlocked=false;
   const guidanceToggle=$('guidance-toggle'),guidanceStatus=$('guidance-status');
