@@ -1,4 +1,4 @@
-// Sound check for a formal release (the person, 2026-12-14: 「要確保 show 都有完整聲音…麥克風應該要開啟，把全部只錄製，
+// Sound and picture check for a formal release (the person, 2026-12-14: 「要確保 show 都有完整聲音，教練語音都完整，畫面都沒有卡住」…麥克風應該要開啟，把全部只錄製，
 // 就有完整聲音可以比對」): the phone's own microphone records what its speaker really played during each level's show,
 // and every second of the show's music (public/shows/<id>/audio.mp3) must be found in the recording.
 //
@@ -24,6 +24,8 @@ const breakAt = Number(arg('break', 0));
 const onlyPart = arg('only', 'all'), lessonNo = Number(arg('lesson', 1));
 // --cut=11: the check checking itself: the line she is saying 11 s into the lesson is cut off; it must be reported.
 const cutAt = Number(arg('cut', 0));
+// --freeze=12: the picture check checking itself: 12 s into each show the page is kept busy 1.2 s (a stuck frame) and the show held 3 s (she stands frozen).
+const freezeAt = Number(arg('freeze', 0));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 // ---- the analysis (also used by tests/sound-check.test.js) ----
@@ -206,15 +208,26 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     const steps = await page(`const L=window.__yoga2Levels; await __rec.start(); L.command({name:'go_level',arguments:{number:${level.number}}});
       for(let i=0;i<600&&L.state.phase!=='show';i++) await new Promise(r=>setTimeout(r,250)); return {phase:L.state.phase,waits:L.showWaitsForTap};`);
     if (steps.waits) await tap();
+    if (freezeAt) await page(`setTimeout(()=>{const t=performance.now();while(performance.now()-t<1200){} const L=window.__yoga2Levels; const p=L.state; setTimeout(()=>{L.holdShow?.(${freezeAt + 1.5}); setTimeout(()=>L.holdShow?.(null),3000);},500);},${freezeAt * 1000}); return 1;`);
     // The page's own 聲音 switch off for 3 s: the music goes silent while the show's time runs on.
     if (breakAt) await page(`const b=()=>[...document.querySelectorAll('button')].find(x=>/聲音：/.test(x.textContent)); setTimeout(()=>{b()?.click(); setTimeout(()=>b()?.click(),3000);},${breakAt * 1000}); return 1;`);
-    const ended = await page(`const L=window.__yoga2Levels,t0=performance.now(); for(let i=0;i<300&&L.state.phase==='show';i++) await new Promise(r=>setTimeout(r,250)); await new Promise(r=>setTimeout(r,1500)); return {phase:L.state.phase, showS:Math.round((performance.now()-t0)/1000)};`);
+    // The picture while the show plays: every frame's gap (over 0.25 s a stutter, over 1 s stuck), and whether she
+    // moves (her head, feet and hips on the screen every 0.5 s; the same for 2 s while the show runs is a frozen show:
+    // a show's own holds are shorter, the workout's last flex is 1.6 s).
+    const ended = await page(`const L=window.__yoga2Levels,t0=performance.now(),len=L.state.showSeconds||Infinity,gaps=[],still=[]; let last=performance.now(),run=true,pose=null,same=0,sameFrom=0;
+      const frame=()=>{const now=performance.now(),dt=now-last; last=now; if(dt>250)gaps.push({at:+((now-t0)/1000).toFixed(1),ms:Math.round(dt)}); if(run)requestAnimationFrame(frame);}; requestAnimationFrame(frame);
+      const look=setInterval(()=>{const p=L.showProbe?.(); if(!p||L.showWaitsForTap)return; const k=JSON.stringify([p.head,p.left,p.right,p.hips]); if(k===pose){if(!same)sameFrom=performance.now(); same++; if(same===4)still.push({at:+((sameFrom-t0)/1000).toFixed(1)});}else{same=0;} pose=k;},500);
+      for(let i=0;i<300&&L.state.phase==='show';i++) await new Promise(r=>setTimeout(r,250)); run=false; clearInterval(look);
+      const showS=(performance.now()-t0)/1000; await new Promise(r=>setTimeout(r,1500));
+      return {phase:L.state.phase, showS:Math.round(showS), stutters:gaps.filter(g=>g.ms<=1000), stuck:gaps.filter(g=>g.ms>1000), still:still.filter(x=>x.at<len)};`);   // after its end she holds the last pose while her last line finishes (issue 420): not frozen
     const file = await save(`show-${show}`, await page(`return await __rec.stop();`));
     const c = compare(decode(reference), decode(file));
     // Every loud half second of the music is there, and it keeps its time (a stall or skip shows as drift).
-    const ok = steps.phase === 'show' && c.missing.length === 0 && Math.abs(c.drift) < .3;
-    result.shows.push({ level: level.number, name: level.name, show, ok, started: steps.phase === 'show', ...c, blocks: undefined, detail: c.blocks.filter(b => !b.found) });
-    console.log(`${ok ? 'ok  ' : 'FAIL'} 第 ${level.number} 關 ${level.name} (${show}): music found in ${Math.round(c.coverage * 100)} % of its half seconds, missing at ${JSON.stringify(c.missing)} s, drift ${c.drift} s, starts ${c.lag} s into the take — ${file}`);
+    const picture = { stutters: ended.stutters.length, worstMs: Math.max(0, ...ended.stutters.map(g => g.ms), ...ended.stuck.map(g => g.ms)), stuck: ended.stuck, still: ended.still };
+    const pictureOk = picture.stuck.length === 0 && picture.still.length === 0 && picture.stutters <= 3;
+    const ok = steps.phase === 'show' && c.missing.length === 0 && Math.abs(c.drift) < .3 && pictureOk;
+    result.shows.push({ level: level.number, name: level.name, show, ok, started: steps.phase === 'show', ...c, blocks: undefined, detail: c.blocks.filter(b => !b.found), picture });
+    console.log(`${ok ? 'ok  ' : 'FAIL'} 第 ${level.number} 關 ${level.name} (${show}): music found in ${Math.round(c.coverage * 100)} % of its half seconds, missing at ${JSON.stringify(c.missing)} s, drift ${c.drift} s, starts ${c.lag} s into the take; picture: ${picture.stutters} stutters (worst ${picture.worstMs} ms), ${picture.stuck.length} stuck, ${picture.still.length} frozen — ${file}`);
   }
   result.endedAt = new Date().toISOString(); result.ok = result.shows.length > 0 && result.shows.every(s => s.ok) && (result.voice ? result.voice.ok : true);
   await writeFile(join(out, 'result.json'), JSON.stringify(result, null, 2));
