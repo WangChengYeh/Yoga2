@@ -1,25 +1,34 @@
-// Camera and microphone: the person's wish and what the app has open are two things (issue 219,
-// the person: 「相機麥克風是一體的，把人要不要開啟、app 有沒有開啟, 兩者分開」).
-// - One wish for both, saved. The person turns them off: the app closes both. On: the app tries
-//   to open both, and checks often (the system closes them when the app goes to the background:
-//   back in front with the wish on, they open again).
-// - Asked for permission and refused while the wish was on: the wish becomes off.
-// - The microphone open and the sound used are two things: a show may stop listening (hold) while
-//   the wish stays on; it is not reopened until the show lets go.
-// Pure: what to do now, from the wish and what is open.
-export function mediaActions({ wish, visible = true, holdMic = false, camera = {}, mic = {} }) {
-  const out = [];
-  const denied = camera.denied || mic.denied;
-  if (wish && denied) return ['wish-off', ...(camera.open || camera.busy ? ['camera-stop'] : []), ...(mic.open || mic.busy ? ['mic-stop'] : [])];
+// Three things, kept apart for every device (the person, 2026-12-15: 「麥克風、聲音輸出、相機輸入、人要求的、對應要系統
+// 權限，跟內部要不要聲音輸出、要不要影像輸入，是兩件事」; issue 219 before it: 「把人要不要開啟、app 有沒有開啟, 兩者分開」):
+//   wish    what the person asked for with the button. Saved. Only the person changes it.
+//   system  what the system has given: the permission, and whether the device is open now.
+//   need    whether the program has a use for it at this moment (default: yes).
+// A device is open when all three say so. The button shows the wish, and a mark when the system has not given
+// the permission; the program not needing it for a while changes nothing the person sees.
+// - Refused permission does NOT turn the wish off: the button stays on with its mark, and the app asks again
+//   when the person comes back to it (「app 切換回來，就要看權限回來沒，沒有就去要」) or taps.
+// - One wish for the camera and the microphone (issue 219: 「相機麥克風是一體的」; and by the sound rules the
+//   microphone is read only while the camera sees the mouth).
+// Pure: what to do now. `denied`: refused just now, do not ask again until asked to (`retry`).
+export function mediaActions({ wish, visible = true, holdMic = false, need = {}, retry = false, camera = {}, mic = {} }) {
+  const out = [], needCamera = need.camera !== false, needMic = need.mic !== false && !holdMic;
   if (!wish) {
     if (camera.open || camera.busy) out.push('camera-stop');
     if (mic.open || mic.busy) out.push('mic-stop');
     return out;
   }
   if (!visible) return out; // the system's: back in front, the next check opens them
-  if (!camera.open && !camera.busy && !camera.unsupported) out.push('camera-start');
-  if (!holdMic && !mic.open && !mic.busy && !mic.unsupported) out.push('mic-start');
+  if (!needCamera) { if (camera.open) out.push('camera-stop'); }
+  else if (!camera.open && !camera.busy && !camera.unsupported && (!camera.denied || retry)) out.push('camera-start');
+  if (need.mic === false) { if (mic.open) out.push('mic-stop'); }
+  else if (needMic && !mic.open && !mic.busy && !mic.unsupported && (!mic.denied || retry)) out.push('mic-start');
   return out;
+}
+/** What a device's button shows: 'off' (the person's wish), 'blocked' (wanted, the system has not given it), 'on'. */
+export function deviceLook({ wish, open = false, denied = false, unsupported = false }) {
+  if (!wish) return 'off';
+  if (unsupported) return 'blocked';
+  return open ? 'on' : denied ? 'blocked' : 'on';
 }
 
 // Sound output is the person's second decision, with the same logic (issue 219, the person:

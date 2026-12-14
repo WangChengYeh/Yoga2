@@ -19,3 +19,14 @@ test('issue 583: in a show and at the result the level\'s bar is at the bottom, 
 test('issue 583: the show\'s subtitles stay above the bar', () => {
   assert.match(/\.show-caption\{([^}]*)\}/.exec(css)[1], /bottom:150px/);
 });
+
+// The person, 2026-12-15: 「盡量用圖形表示、麥克風、聲音輸出、相機輸入」.
+test('the top bar shows the microphone, the camera and the sound as pictures with three looks', () => {
+  const html = readFileSync(new URL('../src/index.html', import.meta.url), 'utf8');
+  for (const id of ['mic-toggle', 'camera-toggle', 'sound-toggle']) {
+    assert.match(html, new RegExp(`<button id="${id}"[^>]*title="[^"]+"`), `${id} is in the page, named for a reader`);
+    assert.match(css, new RegExp(`#${id}\\{--icon:url\\(`), `${id} has its picture`);
+  }
+  assert.match(css, /\[data-look=off\]::after\{/); assert.match(css, /\[data-look=blocked\]::after\{content:"!"/);
+  assert.match(css, /#mic-toggle,#camera-toggle,#sound-toggle\{[^}]*font-size:0/, 'the words are not drawn');
+});
