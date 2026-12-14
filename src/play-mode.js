@@ -14,7 +14,7 @@ import { el } from './devices/display/dom.js?v=0.17.64';
 const SKY = 0xcfe3ee;
 export const PLAY_TOOL = Object.freeze({ name: 'set_play_mode', description: '打開或關閉娛樂模式；只有打開時教練才會離開瑜伽墊走動。', inputSchema: { type: 'object', properties: { on: { type: 'boolean' } }, required: ['on'] } });
 // No sound-out device given (a test): the cheer dances run silent.
-const NO_CHEER = Object.freeze({ start() {}, stop() {}, prime() {}, setMuted() {}, resume() {}, state: 'none', playing: false, muted: false });
+const NO_CHEER = Object.freeze({ start() {}, stop() {}, prime() {}, setMuted() {}, resume() {}, suspend() {}, state: 'none', playing: false, muted: false });
 export function setupPlayMode({ document, scene, coachStage, camera, controls, stageCamera = createStageCamera({ camera, controls }), lights, cheer = NO_CHEER, lowPower = false, onChange = () => {}, onRuntime = () => {} }) {
   const coach = createPlayCoach();
   // The baseball cheer dances have their own music (devices/sound-out/cheer.js), from her first step to her last.

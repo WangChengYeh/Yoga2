@@ -14,7 +14,7 @@ export { CHEERS, cheerScore };
 export function createSoundOut({ window: w = globalThis.window, onRuntime = () => {}, makeMusic = setupSoundUnlock, makeCheer = createCheerMusic } = {}) {
   const music = makeMusic({ window: w, onRuntime }), cheer = makeCheer();
   const synthesis = w?.speechSynthesis || null, Utterance = w?.SpeechSynthesisUtterance || null;
-  let muted = false;
+  let muted = false, cheerHeld = false;
   const speech = {
     /** What voice-session.js speaks with (it keeps one sentence at a time, the queue and the echo). */
     synthesis, Utterance,
@@ -28,6 +28,9 @@ export function createSoundOut({ window: w = globalThis.window, onRuntime = () =
     /** 「聲音：關」: the shows' music, the cheer music and her voice, together. */
     setMuted(on) { muted = Boolean(on); music.setMuted(muted); cheer.setMuted(muted); if (muted) speech.cancel(); },
     get muted() { return muted; },
+    // For pause.js: the cheer music stands still (a show's music is stopped and started by the show itself).
+    pause() { if (cheer.playing) { cheerHeld = true; cheer.suspend?.(); } },
+    resume() { if (cheerHeld) { cheerHeld = false; cheer.resume?.(); } },
     /** The 聲音 button and the wish it keeps (wish.js); the outputs are this module's own. */
     wish({ document, button, onRuntime: log = onRuntime, store, ...rest } = {}) {
       return setupSoundWish({ document, button, onRuntime: log, ...(store ? { store } : {}), ...rest, outputs: { silence: on => this.setMuted(on), cheerState: () => cheer.state || 'none', cheerResume: () => cheer.resume() } });
