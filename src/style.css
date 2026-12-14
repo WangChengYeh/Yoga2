@@ -271,3 +271,34 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea,select{f
 :is(#mic-toggle,#camera-toggle,#sound-toggle):is([data-look=on],[data-look=blocked])::before{background:#fff}
 :is(#mic-toggle,#camera-toggle,#sound-toggle)[data-look=off]::after{content:"";position:absolute;left:7px;right:7px;top:calc(50% - 1px);height:2px;border-radius:1px;background:#b24a3a;transform:rotate(-45deg)}
 :is(#mic-toggle,#camera-toggle,#sound-toggle)[data-look=blocked]::after{content:"!";position:absolute;right:-4px;top:-4px;width:16px;height:16px;border-radius:50%;background:#e08a1e;color:#fff;font:700 11px/16px system-ui,sans-serif;text-align:center}
+
+/* Two bars only (the person, 2026-12-15: 「GUI 介面是跟人溝通的介面，簡潔，上面一條，下面一條，不要一直長出新介面」).
+   On an upright phone, where the practice room fills the screen:
+   top bar    the scores (two small numbers) at the left; the devices, the map button and the menu at the right.
+   bottom bar two lines of a fixed height, one card: the message (a hint, a show's subtitle) above, the title and
+              its buttons below. The message line is there even when empty, so the 3D does not jump when a hint
+              comes or goes. The level's name is the bar's title (no card of its own), and nothing else floats. */
+@media(orientation:portrait) and (max-width:760px){
+  body.practice-fullscreen .studio{--bar-bottom:max(16px,env(safe-area-inset-bottom));--bar-row:58px;--bar-line:44px;--stage-footer:calc(var(--bar-bottom) + var(--bar-row) + var(--bar-line) + 8px)}
+  body.practice-fullscreen .studio #viewport{bottom:var(--stage-footer)}
+  body.practice-fullscreen .studio-top{justify-content:space-between;align-items:center}
+  body.practice-fullscreen .studio-top .pose-digits{position:static;gap:4px;flex:none}
+  body.practice-fullscreen .studio-top .pose-digit{min-width:40px;padding:2px 4px 3px;border-radius:12px}
+  body.practice-fullscreen .studio-top .pose-digit span{font-size:19px}
+  body.practice-fullscreen .studio-top .pose-digit small{font-size:9px;margin:0;white-space:nowrap}
+  body.practice-fullscreen .studio-actions{margin-left:auto}
+  body.practice-fullscreen .stage-playback,body.practice-fullscreen .level-panel:is([data-phase="show"],[data-phase="result"]){bottom:var(--bar-bottom);left:12px;right:12px;height:var(--bar-row);max-width:none;border-radius:0 0 15px 15px;box-sizing:border-box}
+  body.practice-fullscreen .stage-playback::before,body.practice-fullscreen .level-panel:is([data-phase="show"],[data-phase="result"])::before{content:"";position:absolute;left:-1px;right:-1px;bottom:100%;height:var(--bar-line);box-sizing:border-box;background:#fffffff0;border:1px solid #d2dfcd;border-bottom:0;border-radius:15px 15px 0 0;pointer-events:none}
+  body.practice-fullscreen .stage-hint,body.practice-fullscreen .show-caption{left:12px;right:12px;width:auto;max-width:none;transform:none;bottom:calc(var(--bar-bottom) + var(--bar-row));height:var(--bar-line);box-sizing:border-box;display:flex;align-items:center;padding:3px 14px;border:1px solid #d2dfcd;border-bottom:0;border-radius:15px 15px 0 0;background:#fffffff0;color:#294d3e;font-size:13px;font-weight:400;line-height:1.35;text-align:left;white-space:normal;overflow:hidden;z-index:14}
+  body.practice-fullscreen .stage-hint[hidden],body.practice-fullscreen .show-caption[hidden]{display:none}
+  body.practice-fullscreen .show-caption{font-weight:600}
+  body.practice-fullscreen #stage-hint-values{display:none}
+  body.practice-fullscreen .level-panel:is([data-phase="to-mat"],[data-phase="lesson"]){display:none}
+  body.practice-fullscreen .coach-hello{bottom:calc(var(--bar-bottom) + var(--bar-row) + 4px);padding:8px 18px;font-size:14px;box-shadow:none;z-index:15}
+  body.practice-fullscreen .view-tools{display:none}
+}
+/* The way out is a picture too: a map (leave the studio, back to the map) or a house (into the studio). Its words stay
+   for a screen reader and for the tests. */
+#play-mode{position:relative;width:38px;height:38px;padding:0;border-radius:50%;font-size:0;flex:none;--icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M20.5 3l-.16.03L15 5.1 9 3 3.36 4.9c-.21.07-.36.25-.36.48V20.5c0 .28.22.5.5.5l.16-.03L9 18.9l6 2.1 5.64-1.9c.21-.07.36-.25.36-.48V3.5c0-.28-.22-.5-.5-.5zM15 19l-6-2.11V5l6 2.11V19z'/%3E%3C/svg%3E")}
+#play-mode::before{content:"";position:absolute;inset:9px;background:#244f40;-webkit-mask:var(--icon) center/contain no-repeat;mask:var(--icon) center/contain no-repeat}
+html[data-play-mode="on"]:is([data-level-phase="map"],:not([data-level-phase])) #play-mode{--icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z'/%3E%3C/svg%3E")}
