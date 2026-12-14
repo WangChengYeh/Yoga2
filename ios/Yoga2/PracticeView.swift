@@ -57,6 +57,15 @@ struct PracticeView: UIViewRepresentable {
         if let web = packedWeb {
             // Offline: everything comes from inside the app.
             let server = LocalServer(root: web, models: localModelFolder); coordinator.server = server
+            // Back at the front: the listener is checked and started again on the same port if iOS took it
+            // away (issue 574); what happened to it goes to the page for the debug bundle.
+            coordinator.foreground = NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak server, weak webView] _ in
+                server?.ensureRunning()
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                    guard let server, let data = try? JSONSerialization.data(withJSONObject: ["port": server.port ?? 0, "notes": server.notes]) else { return }
+                    webView?.evaluateJavaScript("window.__yoga2LocalServer=" + String(decoding: data, as: UTF8.self) + ";", completionHandler: nil)
+                }
+            }
             server.start { url in
                 guard let url else { _ = webView.loadHTMLString("<meta charset=utf-8><body style='font:17px -apple-system;padding:40px'>無法啟動 App 內的網頁伺服器。</body>", baseURL: nil); return }
                 practiceURL = url; coordinator.open(webView)
@@ -72,6 +81,7 @@ struct PracticeView: UIViewRepresentable {
         let llm = NativeLLM(folder: localModelFolder)
         let files = SaveFileBridge()
         var server: LocalServer?
+        var foreground: NSObjectProtocol?
 
         func open(_ webView: WKWebView) {
             webView.load(URLRequest(url: practiceURL))
