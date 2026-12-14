@@ -630,6 +630,9 @@ export function setupLevels({ document, scene, renderer = null, picture = render
     topLabel();
     if (!panel) return;
     const here = level(), title = $('level-title'), status = $('level-status'), buttons = $('level-buttons');
+    // The bottom bar's title: in a level's lesson it is the level, not a card of its own over the stage (the person,
+    // 2026-12-15: 「上面一條，下面一條，不要一直長出新介面」).
+    const tag = $('stage-course-tag'); if (tag) tag.textContent = here && ['to-mat', 'lesson'].includes(state.phase) ? `第 ${here.number} 關` : '課程';
     // On the map only the town shows (the person, 2026-12-11: 「不需要上面的第一章關卡 list, 只要有地面」):
     // tap a building or say 「第 N 關」.
     panel.hidden = state.phase === 'map' || (state.phase === 'enter' && !waiting); // entering: the door, then dark
