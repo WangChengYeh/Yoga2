@@ -82,6 +82,8 @@ export function classifyControl(raw, now = Date.now()) {
   if (text.length <= 20) {
     if (/太慢|快一點|快一点|快點|快点/.test(text)) return { op: 'speed', speed: 1.5, label: '一點五倍速' };
     if (/速度正常|正常速度|原本的速度|原來的速度|原来的速度/.test(text)) return { op: 'speed', speed: 1, label: '一倍速' };
+    // There is no 「only me」 view (the student's avatar was removed): an answer, not a guess (the web AI showed 看正面).
+    if (/只看自己|只看我|看我自己/.test(text)) return { op: 'say', reply: '現在沒有只看自己的畫面；可以說「打開相機」，我幫你看姿勢。' };
     if (/你會做哪些|你会做哪些|你會做什麼|你会做什么|你能做什麼|你能做什么|你可以做什麼|你可以做什么|會做哪些事|会做哪些事/.test(text)) return { op: 'help' };
     if (/不想做|跳過|跳过|換下一個|换下一个/.test(text)) return { op: 'lesson', step: 1 };
     // 「我想換另一堂課」: the next course (the voice AI test, 2026-12-14: both AIs answered 「現在就是基本課程一」).
@@ -99,6 +101,7 @@ export function runControl(command, { document: doc, dispatch, getState, navigat
   const $ = id => doc.getElementById(id);
   const state = getState();
   if (command.op === 'help') return HELP_TEXT;
+  if (command.op === 'say') return command.reply;
   if (command.op === 'toggle') {
     const control = $(command.id);
     if (!control || control.disabled || control.hidden) return `現在不能切換${command.label}。`;
@@ -182,6 +185,22 @@ export const AI_COMMANDS = Object.freeze([
   ['help', '你會什麼', '問可以說哪些指令'],
 ]);
 const AI_PHRASE = Object.fromEntries(AI_COMMANDS.map(([code, phrase]) => [code, phrase]));
+/**
+ * The same plain phrase the AI would have picked, for a command the rules ran, so 「這個動作我不想做 → 跳到下一個」
+ * shows what happened either way (the voice AI test read the rule-made ones as nothing done, 2026-12-14).
+ */
+export function phraseOfCommand(c) {
+  if (!c) return null;
+  if (c.op === 'speed') return c.speed > 1 ? AI_PHRASE.faster : c.speed === 1 ? AI_PHRASE.normal : c.label || null;
+  if (c.op === 'lesson' && c.step === 1) return AI_PHRASE.next;
+  if (c.op === 'lesson' && c.step === -1) return AI_PHRASE.previous;
+  if (c.op === 'restart') return AI_PHRASE.restart;
+  if (c.op === 'help') return AI_PHRASE.help;
+  if (c.op === 'click' && c.id === 'voice-stop') return AI_PHRASE.quiet;
+  if (c.op === 'view') return AI_PHRASE[`view_${c.view}`];
+  if (c.op === 'course') return COURSES.find(x => x.id === c.id)?.name || null;
+  return null;
+}
 const SHOTS = [['太快了', '慢一點'], ['我想喝水', '暫停'], ['再做一次', '再一次'], ['這個好難不想做', '跳到下一個'], ['你好嗎', '無'], ['手臂要舉多高', '無'], ['你聽得到嗎', '無'], ['看得到我嗎', '無']];
 // A small model maps some free sentences wrong (docs/VOICE.md), so the app asks
 // before doing what the AI picked.

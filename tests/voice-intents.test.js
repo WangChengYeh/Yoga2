@@ -92,5 +92,18 @@ test('the voice AI test (2026-12-14): sentences the rules know are never left to
   assert.equal(classifyUtterance('這速度我有點吃不消'), 'slow');
   assert.equal(classifyControl('教練先不要講話')?.id, 'voice-stop');
   assert.equal(classifyControl('我想換另一堂課')?.op, 'course');
-  for (const t of ['這個動作對腰好嗎', '今天天氣真好', '我想只看自己']) assert.ok(!isFixedPhrase(t), t);
+  for (const t of ['這個動作對腰好嗎', '今天天氣真好']) assert.ok(!isFixedPhrase(t), t);
+});
+
+test('the voice AI test, round 2 (2026-12-14): a rule-made command shows its plain phrase; 「我想只看自己」 is answered, not guessed', async () => {
+  const { classifyControl, phraseOfCommand } = await import('../src/voice-controls.js');
+  const { isFixedPhrase } = await import('../src/voice-panel.js');
+  const shown = t => phraseOfCommand(classifyControl(t));
+  assert.equal(shown('動作可以快一點嗎'), '快一點');
+  assert.equal(shown('速度正常就好'), '一倍速');
+  assert.equal(shown('這個動作我不想做'), '跳到下一個');
+  assert.equal(shown('教練先不要講話'), '停止語音');
+  assert.equal(shown('你會做哪些事'), '你會什麼');
+  assert.equal(classifyControl('我想只看自己')?.op, 'say');
+  assert.ok(isFixedPhrase('我想只看自己'), 'never sent to the AI');
 });

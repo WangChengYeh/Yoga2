@@ -5,7 +5,7 @@ import { LocalCoachAI, clearWebFailures } from './local-ai.js?v=0.17.50';
 import { CourseNarrator } from './guidance.js?v=0.17.50';
 import { VoiceSession } from './voice-session.js?v=0.17.50';
 import { respondToUtterance, classifyUtterance } from './voice-intents.js?v=0.17.50';
-import { classifyControl, runControl, isYes, reportPending } from './voice-controls.js?v=0.17.50';
+import { classifyControl, runControl, isYes, reportPending, phraseOfCommand } from './voice-controls.js?v=0.17.50';
 import { parseMovement, parseLevelPhrase, describeTool, LEVEL_TOOLS } from './coach-tools.js?v=0.17.50';
 import { createMouthMotion, mouthAmount } from './mouth.js?v=0.17.50';
 
@@ -21,7 +21,7 @@ const SLOW_COMMAND_MS=8000;
 // The voice AI test (2026-12-14) found the web AI doing the wrong thing with sentences these rules already know:
 // 「速度正常就好」 and 「這速度我有點吃不消」 made her faster, 「教練先不要講話」 left the 瑜伽館. A sentence the rules
 // read as a speed, a step through the lesson, a course, silence or help is now done by the rules, never the AI.
-const FIXED_OPS = new Set(['view', 'speed', 'lesson', 'course', 'help']);
+const FIXED_OPS = new Set(['view', 'speed', 'lesson', 'course', 'help', 'say']);
 export function isFixedPhrase(text){
   if(['slow','normal','pause','resume'].includes(classifyUtterance(text)))return true;
   const c=classifyControl(text);
@@ -219,7 +219,7 @@ export function setupVoicePanel({ soundWanted=()=>true, getState, dispatch, getP
   // A phrase the AI picked: 娛樂模式 first (entering it), then the fixed phrases.
   // A fixed phrase that ran shows what it did, the same as an AI command (Android web test, 2026-12-13: on a
   // slow AI the rules take 「太快了我跟不上」 and the screen showed no 「→ 慢一點」).
-  const RULE_SAID={slow:'慢一點',normal:'正常速度',pause:'暫停',resume:'繼續',repeat:'重來'};
+  const RULE_SAID={slow:'慢一點',normal:'一倍速',pause:'暫停',resume:'繼續',repeat:'重來'};
   function ruleShown(text,ruled){const what=ruled.said||RULE_SAID[ruled.intent];if(what){$('voice-transcript').textContent=`${text} → ${what}`;$('voice-transcript').dataset.source='rule';}}
   function runPhrase(phrase){const played=playText(phrase);return played!=null?{done:true,reply:played}:runRules(phrase);}
   // Fixed phrases and on-screen controls. done=false: the AI coach should answer.
@@ -232,7 +232,7 @@ export function setupVoicePanel({ soundWanted=()=>true, getState, dispatch, getP
     if(command){
       if(command.op==='restart'&&conversation)conversation.resume=true;
       return {done:true,reply:runControl(command,{document,getState,dispatch:action=>{conversationDispatch(action);if(action.type==='restart')conversationDispatch({type:'pause',by:'voice-restart'});},
-        listenOff:()=>{welcomeEngaged=true;session.disableListening();}})||'好。',said:command.op==='view'?`看${{front:'正面',side:'側面',back:'背面'}[command.view]}`:null};
+        listenOff:()=>{welcomeEngaged=true;session.disableListening();}})||'好。',said:phraseOfCommand(command)};
     }
     if(response.action){
       if(['play','repeat','restart'].includes(response.action.type)){
