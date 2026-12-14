@@ -78,13 +78,23 @@ export class VoiceSession {
   }
   rememberSpeech(text){
     if(this.echoTimer)this.cancelTimer(this.echoTimer);
-    this.echoTimer=null;this.echoText=String(text).replace(/[^\p{L}\p{N}]/gu,'').toLowerCase();
+    // The line before stays remembered with this one while its echo can still come back: the coach often goes
+    // straight on (「膝蓋伸長，到舒服就好」 then 「停在這裡」) and the first line's echo came after the second began.
+    const line=String(text).replace(/[^\p{L}\p{N}]/gu,'').toLowerCase();
+    this.echoTimer=null;this.echoText=((this.echoText||'')+line).slice(-80);
   }
   expireEcho(){
     if(this.echoTimer)this.cancelTimer(this.echoTimer);
     // 3 s: the recogniser's final words come 1–2 s after the sound (the full test, 2026-12-14: it was 1.2 s and a
     // line the coach had finished came back as the person's).
     this.echoTimer=this.timer(()=>{this.echoText='';this.echoTimer=null;},3000);
+  }
+  /** Half or more of the characters are the coach's last lines (while they are remembered). */
+  likelyEcho(text){
+    const value=String(text).replace(/[^\p{L}\p{N}]/gu,'').toLowerCase(),spoken=this.echoText;
+    if(!value||!spoken)return false;
+    const own=new Set(spoken);let same=0;for(const ch of value)if(own.has(ch))same++;
+    return same/value.length>=.5;
   }
   isEcho(text){
     const value=String(text).replace(/[^\p{L}\p{N}]/gu,'').toLowerCase(),spoken=this.echoText;
@@ -204,6 +214,9 @@ export class VoiceSession {
           if(result.isFinal){finals.add(index);if(!this.utterance&&!this.speechKind){this.interruptForInput();this.speak('我沒有聽清楚，請再說一次。');}}
           continue;
         }
+        // Half-heard words that are mostly hers, while she talks or just did, do not pause her; the final words decide,
+        // after the echo test (「站直」 half-heard as 「正直」 paused the lesson for 26 s). Other words still cut in at once.
+        if(!result.isFinal&&this.likelyEcho(text))continue;
         this.onsetOnly=false;this.interruptForInput();
         if(!result.isFinal)continue;
         finals.add(index);this.emptyTurns=0;this.emptyOnsets=0;this.onsetOnly=false;this.inputEvent('accepted-final',{native:true});this.acceptText(text,{source:'recognition'});

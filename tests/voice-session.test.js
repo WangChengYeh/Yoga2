@@ -326,3 +326,12 @@ test('the full test, 2026-12-14: the coach\'s own line heard back with sound-ali
  assert.deepEqual(h.texts,['我想休息一下'],'the person is still heard');
  h.session.stop();
 });
+
+test('the full test, 2026-12-14: words half-heard while the coach talks do not pause; the line before is still her echo',()=>{
+ const events=[],h=harness({onInputStart:()=>events.push('start')});h.session.enable();
+ h.session.speak('膝蓋伸長，到舒服就好。',{kind:'guidance'});let u=h.utterances.at(-1);u.onstart();u.onend();
+ h.session.speak('站直，雙腳一肩寬。',{kind:'guidance'});u=h.utterances.at(-1);u.onstart();
+ h.instances.at(-1).result('正直',.9,false);assert.deepEqual(events,[],'a half-heard word while she talks does not pause');
+ h.instances.at(-1).result('膝蓋伸長倒數服就好',.9,true);assert.deepEqual(h.texts,[],'the line before is still her echo');
+ u.onend();h.session.stop();
+});

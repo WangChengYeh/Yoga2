@@ -149,7 +149,7 @@ test('default media entry starts listening idempotently while voice output remai
 test('spoken barge-in interrupts coach reply with microphone retained and resumes only after the latest answer',()=>{
  const h=harness();try{
   h.panel.enableListening();h.state.time=7;h.dispatch({type:'play'});const r=h.recognitions[0],cue=h.spoken.at(-1);cue.onstart();
-  recognitionResult(r,'雙手肩膀放鬆',false);assert.equal(h.state.playing,false);recognitionResult(r,'現在做什麼');
+  recognitionResult(r,'請問一下',false);assert.equal(h.state.playing,false);recognitionResult(r,'現在做什麼');
   const first=h.spoken.at(-1),late=first.onend;first.onstart();assert.equal(h.panel.mediaStatus.active,true);assert.equal(h.microphones,1);
   recognitionResult(r,'等一下',false);late();assert.equal(h.state.playing,false);assert.equal(h.panel.diagnostics.speaking,false);
   recognitionResult(r,'現在還有多久');const second=h.spoken.at(-1);second.onend();assert.equal(h.state.playing,true);assert.equal(h.state.time,7);assert.equal(h.microphones,2);assert.equal(r.onresult,null);
@@ -194,7 +194,7 @@ test('Android app speech (own TextToSpeech) greets on open without a tap; the we
 test('a person can interrupt welcome; a late welcome event cannot start practice or greet again',async()=>{
  const h=harness(()=>({phase:'ready',ready:true,disable(){}}));try{
   h.panel.enableListening();h.panel.welcome();await new Promise(r=>setImmediate(r));const greeting=h.spoken.at(-1),late=greeting.onend;greeting.onstart();const r=h.recognitions[0];
-  recognitionResult(r,'你好',false);assert.equal(h.panel.diagnostics.speaking,false);recognitionResult(r,'你好');assert.match(h.spoken.at(-1).text,/嗨，我在這裡/);
+  recognitionResult(r,'哈囉',false);assert.equal(h.panel.diagnostics.speaking,false);recognitionResult(r,'哈囉');assert.match(h.spoken.at(-1).text,/嗨，我在這裡/);
   late();assert.equal(h.state.playing,false);h.spoken.at(-1).onend();h.panel.primeAudio();assert.equal(h.spoken.length,2);assert.equal(h.state.playing,false);
   recognitionResult(h.recognitions.at(-1),'準備好了');assert.equal(h.state.playing,false);h.spoken.at(-1).onend();assert.equal(h.state.playing,true);
  }finally{h.close();}
