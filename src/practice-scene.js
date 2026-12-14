@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { applyCoachLook, lookForCoach } from './coach-look.js?v=0.17.62';
+import { fitModelTextures } from './texture-budget.js?v=0.17.62';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { setupStageLighting } from './stage-lighting.js?v=0.17.62';
 import { trackWebGL } from './webgl-bytes.js?v=0.17.62';
@@ -42,13 +43,15 @@ export function createPracticeScene({ lowPower = false, onUserOrbit = () => {} }
 
 // Downloads and decodes a coach GLB; every mesh casts and receives shadows and is
 // never culled (skinned poses move vertices outside the rest-pose bounds).
-export async function loadCoachModel(url, { signal, fetch = globalThis.fetch, base = globalThis.location?.href, onDownloaded = () => {}, parse = null } = {}) {
+export async function loadCoachModel(url, { signal, fetch = globalThis.fetch, base = globalThis.location?.href, onDownloaded = () => {}, parse = null, textureLimit = Infinity, onTextures = () => {} } = {}) {
   const response = await fetch(url, { signal });
   if (!response.ok) throw new Error(`Model HTTP ${response.status}`);
   const data = await response.arrayBuffer();
   onDownloaded();
   const folder = new URL('.', new URL(url, base)).href;
   const model = parse ? await parse(data, folder) : (await new GLTFLoader().parseAsync(data, folder)).scene;
+  // Her pictures in the size this screen can show (texture-budget.js, issue 585), before anything is drawn.
+  if (Number.isFinite(textureLimit)) onTextures(fitModelTextures(model, textureLimit));
   prepareCoachMeshes(model);
   return model;
 }
@@ -58,11 +61,12 @@ export async function loadCoachModel(url, { signal, fetch = globalThis.fetch, ba
 // decoded pictures; three.js then uploads what is left of them, which is nothing, and she stood there black
 // (issue 533, the person: 「系統crash」; her textures are the only ones in the scene that come from pictures in a
 // file). The GLB is read again (from the app, or the browser's cache) and only its pictures are kept.
-export async function refreshCoachTextures(model, url, { fetch = globalThis.fetch, base = globalThis.location?.href, parse = null } = {}) {
+export async function refreshCoachTextures(model, url, { fetch = globalThis.fetch, base = globalThis.location?.href, parse = null, textureLimit = Infinity } = {}) {
   const response = await fetch(url);
   if (!response.ok) throw new Error(`Model HTTP ${response.status}`);
   const data = await response.arrayBuffer(), folder = new URL('.', new URL(url, base)).href;
   const fresh = parse ? await parse(data, folder) : (await new GLTFLoader().parseAsync(data, folder)).scene;
+  if (Number.isFinite(textureLimit)) fitModelTextures(fresh, textureLimit); // the same size as at the start (issue 585)
   const SLOTS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap', 'alphaMap'], pictures = new Map();
   fresh.traverse(o => { for (const m of [o.material].flat()) if (m) for (const slot of SLOTS) if (m[slot]?.image) pictures.set(`${m.name}/${slot}`, m[slot].image); });
   const done = new Set(); let count = 0;
