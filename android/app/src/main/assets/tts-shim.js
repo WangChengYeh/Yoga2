@@ -15,7 +15,13 @@
     get pending() { return live.size > 1; },
     getVoices() { if (!voices.length) load(); return voices.slice(); },
     speak(utterance) { const id = 'u' + next++; live.set(id, utterance); native.speak(id, String(utterance.text), utterance.lang || 'zh-TW', Number(utterance.rate) || 1, Number(utterance.pitch) || 1, utterance.volume == null ? 1 : Number(utterance.volume), utterance.voice?.name || ''); },
-    cancel() { live.clear(); native.cancel(); },
+    // As the browsers do: the sentence being said ends with error 'interrupted', the ones waiting with 'canceled'.
+    // Without it a sentence cut by cancel() never ended for whoever waited on it (iPhone self-test, 2026-12-14:
+    // 「你好」 cut by the app's next line, no end in 10 s).
+    cancel() {
+      const cut = [...live.values()]; live.clear(); native.cancel();
+      cut.forEach((utterance, i) => setTimeout(() => { try { utterance.onerror?.call(utterance, { type: 'error', error: i ? 'canceled' : 'interrupted', utterance }); } catch (error) { setTimeout(() => { throw error; }); } }, 0));
+    },
     pause() {}, resume() {},
     addEventListener(type, fn) { if (type === 'voiceschanged') this.onvoiceschanged = fn; }, removeEventListener() {},
   };
