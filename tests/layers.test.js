@@ -15,7 +15,15 @@ test('layers: sound leaves only through devices/sound-out (step 1)', () => {
   assert.deepEqual(outside(/new Audio\(/, 'devices/sound-out/'), [], 'an <audio> player');
 });
 
+test('layers: the app hears only through devices/mic (step 2)', () => {
+  assert.deepEqual(outside(/\bSpeechRecognition\b|\bwebkitSpeechRecognition\b/, 'devices/mic/'), [], 'the speech recogniser');
+  // The recogniser's own events are read in one file.
+  assert.deepEqual(outside(/\.onspeechstart\s*=|\.onresult\s*=/, 'devices/mic/'), [], 'recogniser events');
+  // Saying a sentence (making an utterance, giving it to the voice) is the sound-out device's.
+  assert.deepEqual(outside(/new this\.Utterance\(|synthesis\.speak\(/, 'devices/sound-out/'), [], 'speaking');
+});
+
 test('layers: a device group imports nothing from the layers above it', () => {
-  const upper = /from '\.\.\/\.\.\/(app|play-levels|play-mode|voice-panel|course|rig|local-ai|pose-panel|report-panel)\.js/;
+  const upper = /from '\.\.\/\.\.\/(app|play-levels|play-mode|voice-panel|voice-session|course|rig|local-ai|pose-panel|report-panel)\.js/;
   assert.deepEqual(files.filter(f => f.startsWith('devices/') && upper.test(code(f))), []);
 });
