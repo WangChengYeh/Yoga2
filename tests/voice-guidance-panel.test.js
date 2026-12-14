@@ -497,3 +497,15 @@ test('the full test, 2026-12-14 (fourth run): one conversation after another can
   assert.equal(h.state.playing,true);
  }finally{h.close();}
 });
+
+test('Android app full test, 2026-12-14: in a level\'s lesson nothing heard moves the coach out of it',async()=>{
+ const runs=[],tools=[];const ai={phase:'ready',ready:true,diagnostics:{},disable(){},cancelReply(){},command:()=>Promise.resolve(null),ask:()=>Promise.resolve('好'),tools:t=>{tools.push(t);return Promise.resolve([{name:'walk',arguments:{distanceCm:100}}]);}};
+ let inLevel=true;
+ const h=harness(()=>ai,undefined,undefined,undefined,{play:{setMode:()=>'',active:()=>true,run:(s)=>{runs.push(s);return '走';},speech(){},level:()=>null,levels:()=>[],inLevel:()=>inLevel}});try{
+  ask(h,'往前走兩公尺');await new Promise(r=>setTimeout(r,0));
+  ask(h,'嗯那個好像');await new Promise(r=>setTimeout(r,0));
+  assert.deepEqual(runs,[],'no movement in a lesson');assert.deepEqual(tools,[],'the AI is not asked for movements');
+  inLevel=false;ask(h,'往前走兩公尺');await new Promise(r=>setTimeout(r,0));
+  assert.equal(runs.length,1,'on the map she walks');
+ }finally{h.close();}
+});

@@ -95,6 +95,11 @@ try {
   const shot = async name => { const d = (await send('Page.captureScreenshot', { format: 'jpeg', quality: 70 })).result?.data; if (d) await writeFile(join(out, `${String(++shotN).padStart(2, '0')}-${name}.jpg`), Buffer.from(d, 'base64')); };
   await mkdir(out, { recursive: true });
   await send('Page.enable'); await send('Runtime.enable'); await send('Network.enable');
+  // YOGA2_PROBE=1 (listens beside the page's own handlers, never in their place): every recognition event and every line spoken, and the call stack of each course action, kept
+  // in the page and printed when a lesson does not end (the 沙灘排球 stall, 2026-12-14).
+  if (process.env.YOGA2_PROBE) await send('Page.addScriptToEvaluateOnNewDocument', { source: `window.__yoga2Probe=true;window.__probe=[];const P=(k,d)=>{window.__probe.push([Math.round(performance.now()),k,d]);if(window.__probe.length>400)window.__probe.shift();};
+    const R=window.webkitSpeechRecognition||window.SpeechRecognition; if(R){const W=class extends R{constructor(){super();P('rec-new','');for(const t of ['speechstart','result','end','error','audiostart','nomatch'])this.addEventListener(t,e=>{let d='';try{if(t==='result'){const r=e.results[e.results.length-1];d=JSON.stringify([r[0].transcript,r.isFinal,r[0].confidence]);}if(t==='error')d=e.error;}catch{}P(t,d);});}};window.webkitSpeechRecognition=W;window.SpeechRecognition=W;}
+    const sp=window.speechSynthesis?.speak?.bind(window.speechSynthesis); if(sp)window.speechSynthesis.speak=u=>{P('speak',(u.text||'').slice(0,30));return sp(u);};` });
   if (!desktop && !attach) { await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true }); await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 }); }
   // Every play() of a sound, and whether it started.
   // In an app (--attach) Chrome's --mute-audio does not reach the phone's speaker: every sound plays quietly
@@ -393,7 +398,7 @@ try {
       // As long as the lesson says it is (「站姿前彎 · 03:03」) and 90 s more (issue 388: 240 s cut a 3-minute lesson off).
       const mmss=/(\d+):(\d\d)/.exec(lesson.name||''), lessonS=mmss?(+mmss[1]*60+ +mmss[2]):150;
       const done=await until(()=>L.state.phase==='result',(lessonS+90)*1000); await sleep(1500);
-      return {inLesson,lesson,done,result:{top:top(),panel:panel(),bar:bar(),status:document.getElementById('level-status')?.textContent,...(done?{}:{who:(window.__yoga2CourseActions?.()||[]).slice(-6),voice:document.getElementById('voice-status')?.textContent?.slice(0,60),events:((await window.__yoga2Capture?.({images:false}))?.diagnostics?.runtime?.current?.events||[]).filter(e=>/voice|microphone|speech|course|sound/.test(e.type)).slice(-30)})}};`, 720000);
+      return {inLesson,lesson,done,result:{top:top(),panel:panel(),bar:bar(),status:document.getElementById('level-status')?.textContent,...(done?{}:{who:(window.__yoga2CourseActions?.()||[]).slice(-10),voice:document.getElementById('voice-status')?.textContent?.slice(0,60),events:((await window.__yoga2Capture?.({images:false}))?.diagnostics?.runtime?.current?.events||[]).filter(e=>/voice|microphone|speech|course|sound/.test(e.type)).slice(-30),probe:(window.__probe||[]).slice(-120)})}};`, 720000);
     check(`${tag}: then her yoga lesson, with the course bar`, yoga.inLesson && yoga.lesson.top === '回地圖' && yoga.lesson.panel.length === 0 && yoga.lesson.barShown === yoga.lesson.fullscreen, yoga.lesson);
     await shot(`${level.id}-yoga`);
     check(`${tag}: the lesson ends in the result (下一關 / 再一次, no course bar)`, yoga.done && yoga.result.panel.includes('再一次') && (levels[i + 1] ? yoga.result.panel.includes('下一關') : true) && !yoga.result.bar, yoga.result);

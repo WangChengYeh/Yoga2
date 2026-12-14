@@ -194,6 +194,10 @@ export function setupVoicePanel({ soundWanted=()=>true, getState, dispatch, getP
     const level=parseLevelPhrase(said,play.levels?.()||[]);
     if(level&&play.level){const done=play.level(level);if(done!=null){shown(describeTool(level),'rule');onRuntime('voice-play',{phase:'rule',code:level.name});return done;}}
     if(!play.active())return null;
+    // In a level's show or lesson, nothing heard moves her: the AI took a sound in the room for 「走路」 and walked
+    // her out of 第 2 關's lesson (Android app full test, 2026-12-14). The level phrases above still work
+    // (回地圖, 下一關); everything else is the lesson's (暫停, 慢一點…).
+    if(play.inLevel?.())return null;
     const steps=parseMovement(text);
     if(steps){shown(steps.map(describeTool).join('；'),'rule');onRuntime('voice-play',{phase:'rule',code:steps.map(s=>s.name).join('+')});return play.run(steps,text);}
     // Slow down / pause / go on / a view are fixed phrases on the map too (Android web test, issue 406: with the AI
