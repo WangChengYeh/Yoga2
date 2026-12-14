@@ -30,3 +30,4 @@ xcuserdata/
 __pycache__/
 ios/LiteRTLM/CLiteRTLM.xcframework/
 ios/LiteRTLM/Sources/
+node_modules
