@@ -79,6 +79,10 @@ export function createShowRig({ model, stage, rest }) {
   function calibrate() {
     for (const [bone, q] of rest) bone.quaternion.copy(q);
     stage.position.set(0, 0, 0); stage.quaternion.identity(); stage.updateMatrixWorld(true);
+    // Her face as loaded looks straight ahead; the aims below lean the spine and neck back (the
+    // Avatar's rest), which carried her head 21° up in every show (issue 562: 「看房頭抬好高」
+    // 「正常要直視人家,現在都抬頭」). The head is turned back to level after them.
+    const faceLevel = BONES.Head ? BONES.Head.getWorldQuaternion(new THREE.Quaternion()) : null;
     for (const [name, child, d] of REST_AIMS) {
       const b = BONES[name], c = BONES[child]; if (!b || !c) continue;
       stage.updateMatrixWorld(true);
@@ -89,6 +93,7 @@ export function createShowRig({ model, stage, rest }) {
       b.quaternion.copy(parent.invert().multiply(turn.multiply(world)));
     }
     stage.updateMatrixWorld(true);
+    if (faceLevel) { BONES.Head.quaternion.copy(BONES.Head.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(faceLevel)); stage.updateMatrixWorld(true); }
     for (const [n, b] of Object.entries(BONES)) { REST[n] = b.quaternion.clone(); W[n] = rootQuat(b, new THREE.Quaternion()); WINV[n] = W[n].clone().invert(); }
     BONES.Hips.getWorldPosition(HIPS0);
     ready = true;
