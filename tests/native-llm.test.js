@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { nativeLLM, createNativeWorker, generationOptions } from '../src/native-llm.js';
+import { nativeLLM, createNativeWorker, generationOptions } from '../src/devices/ai/native.js';
 import { LocalCoachAI } from '../src/local-ai.js';
 import { readFileSync } from 'node:fs';
-const manifestData = JSON.parse(readFileSync(new URL('../src/llm-models.json', import.meta.url), 'utf8'));
+const manifestData = JSON.parse(readFileSync(new URL('../src/devices/ai/llm-models.json', import.meta.url), 'utf8'));
 const manifest = async () => manifestData;
 
 const tick = () => new Promise(r => setTimeout(r, 0));

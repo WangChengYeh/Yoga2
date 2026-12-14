@@ -2,13 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { runInNewContext } from 'node:vm';
-import { cachedModel, keepStorage, litertGenerate, loadLitert, corruptModel, forgetModel, PART_BYTES } from '../src/litert-web.js';
-import { webCandidates } from '../src/llm-choice.js';
-import { generationOptions } from '../src/native-llm.js';
-import { aiErrorDetail, aiErrorCode, cleanAIText } from '../src/ai-diagnostics.js';
-import { normalizeContextWindow } from '../src/ai-context-settings.js';
+import { cachedModel, keepStorage, litertGenerate, loadLitert, corruptModel, forgetModel, PART_BYTES } from '../src/devices/ai/litert-web.js';
+import { webCandidates } from '../src/devices/ai/choice.js';
+import { generationOptions } from '../src/devices/ai/native.js';
+import { aiErrorDetail, aiErrorCode, cleanAIText } from '../src/devices/ai/diagnostics.js';
+import { normalizeContextWindow } from '../src/devices/ai/context-settings.js';
 
-const manifest = JSON.parse(await readFile(new URL('../src/llm-models.json', import.meta.url), 'utf8'));
+const manifest = JSON.parse(await readFile(new URL('../src/devices/ai/llm-models.json', import.meta.url), 'utf8'));
 const entry = { ...manifest.web[0], bytes: 10, url: 'https://hf.test/gemma-web.litertlm' };
 
 function fakeCaches() {
@@ -59,7 +59,7 @@ test('a request becomes a conversation: system text and examples first, the last
 
 // The AI worker in a browser: Gemma 4 or no AI (no WebLLM fallback).
 async function worker({ f16 = true, load = async () => ({}), failed = [], forget = async () => 0 } = {}) {
-  const source = (await readFile(new URL('../src/local-ai-worker.js', import.meta.url), 'utf8')).replace(/^import .*;\n/gm, '');
+  const source = (await readFile(new URL('../src/devices/ai/worker.js', import.meta.url), 'utf8')).replace(/^import .*;\n/gm, '');
   const sent = [], fetched = [], self = { postMessage: m => sent.push(m), location: { href: 'https://site.test/local-ai-worker.js' } };
   runInNewContext(source, { self, URL, setTimeout, clearTimeout, navigator: { gpu: { requestAdapter: async () => ({ features: new Set(f16 ? ['shader-f16'] : []) }) } },
     fetch: async (url, init) => { fetched.push({ url: String(url), cache: init?.cache }); return new Response(JSON.stringify(manifest)); }, webCandidates, loadLitert: load, corruptModel, forgetModel: forget, litertGenerate: async () => '慢一點',
@@ -93,7 +93,7 @@ test('Gemma 4 failing to load is remembered and leaves no AI (no WebLLM)', async
 });
 
 test('a chosen model file of the right size goes into the download cache; another file is refused', async () => {
-  const { importModelFile } = await import('../src/litert-web.js');
+  const { importModelFile } = await import('../src/devices/ai/litert-web.js');
   const stored = new Map();
   const caches = { open: async () => ({ put: async (url, response) => stored.set(url, await response.blob()) }) };
   const manifest = { web: [{ file: 'm-web.litertlm', url: 'https://x/m-web.litertlm', bytes: 5 }] };
@@ -181,7 +181,7 @@ test('issue 289: a piece is checked against the range asked for; a wrong one is 
 });
 
 test('issue 313: the engine reading the model is counted about every 100 MB (now from the stream it reads)', async () => {
-  const { modelInput } = await import('../src/litert-web.js');
+  const { modelInput } = await import('../src/devices/ai/litert-web.js');
   const said = [], input = modelInput(new Blob([new Uint8Array(250)]), r => said.push(r), 100, () => 7);
   for await (const c of input) void c;
   assert.equal(said.at(-1).read, 250); assert.equal(said.at(-1).total, 250);
@@ -199,7 +199,7 @@ test('issue 359: the model list is read for this version with no cached copy; a 
 });
 
 test('iPhone memory: the model reaches the engine as a stream, so the engine does not keep the whole Blob', async () => {
-  const { modelInput } = await import('../src/litert-web.js');
+  const { modelInput } = await import('../src/devices/ai/litert-web.js');
   const said = [], input = modelInput(new Blob([new Uint8Array(8)]), r => said.push(r.read), 4);
   assert.ok(input instanceof ReadableStream);
   let n = 0; for await (const c of input) n += c.byteLength; assert.equal(n, 8);

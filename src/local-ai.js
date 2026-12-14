@@ -1,12 +1,13 @@
 import { COACH_BACKGROUND } from './coach-background.js?v=0.17.64';
-import { DEFAULT_CONTEXT_WINDOW, normalizeContextWindow, iosWeb } from './ai-context-settings.js?v=0.17.64';
+import { DEFAULT_CONTEXT_WINDOW, normalizeContextWindow, iosWeb } from './devices/ai/context-settings.js?v=0.17.64';
 import { sensorText, sensorContext, modelSensorContext } from './coach-context.js?v=0.17.64';
-import { aiEnvironment, aiErrorDetail, aiErrorCode, aiFailureMessage, AI_STAGE_NAMES } from './ai-diagnostics.js?v=0.17.64';
+import { aiEnvironment, aiErrorDetail, aiErrorCode, aiFailureMessage, AI_STAGE_NAMES } from './devices/ai/diagnostics.js?v=0.17.64';
 import { courseFrame } from './course.js?v=0.17.64';
 import { GUIDANCE_TIPS } from './guidance.js?v=0.17.64';
 import { aiCommandMessages, aiCommandPhrase } from './voice-controls.js?v=0.17.64';
 import { toolMessages, parseToolLines } from './coach-tools.js?v=0.17.64';
-import { nativeLLM, createNativeWorker } from './native-llm.js?v=0.17.64';
+import { nativeLLM, createNativeWorker } from './devices/ai/native.js?v=0.17.64';
+import { webGpu } from './devices/ai/index.js?v=0.17.64';
 import { APP_VERSION } from './release.js?v=0.17.64';
 // Gemma failures in this browser, as 'model@version': a new version tries once more,
 // and the person's 「重試 AI 教練」 clears them.
@@ -54,7 +55,7 @@ export function localAIMessages(text,state,history=[],context=null,contextWindow
 // No worker, library, weights, GPU request or storage access before enable().
 // Terminating the dedicated worker cancels downloads/inference and releases its GPU resources.
 export class LocalCoachAI {
-  constructor({native=nativeLLM(),nativeManifest=null,responseDeadlineMs=30000,scheduler=null,onGPUCompletion=()=>{},onMemoryEvent=()=>{},failureLog=null,gpu=globalThis.navigator?.gpu,createWorker=()=>{if(typeof Worker!=='function')throw Object.assign(new Error('Worker API is unavailable'),{code:'WORKER_UNAVAILABLE'});return new Worker(new URL('./local-ai-worker.js?v=0.17.64',import.meta.url),{type:'module'});},onState=()=>{},setTimer=(fn,ms)=>globalThis.setTimeout(fn,ms),clearTimer=id=>globalThis.clearTimeout(id)}={}) {
+  constructor({native=nativeLLM(),nativeManifest=null,responseDeadlineMs=30000,scheduler=null,onGPUCompletion=()=>{},onMemoryEvent=()=>{},failureLog=null,gpu=webGpu(),createWorker=()=>{if(typeof Worker!=='function')throw Object.assign(new Error('Worker API is unavailable'),{code:'WORKER_UNAVAILABLE'});return new Worker(new URL('./devices/ai/worker.js?v=0.17.64',import.meta.url),{type:'module'});},onState=()=>{},setTimer=(fn,ms)=>globalThis.setTimeout(fn,ms),clearTimer=id=>globalThis.clearTimeout(id)}={}) {
     Object.assign(this,{native,nativeManifest,scheduler,onGPUCompletion,onMemoryEvent,failureLog,gpu,createWorker,onState,setTimer,clearTimer});
     this.diagnostics={environment:aiEnvironment(),stage:'idle',events:[],context:{selected:DEFAULT_CONTEXT_WINDOW,loading:null,active:null,status:'off'}};this.phase='off';this.generation=0;this.serial=0;this.pending=null;this.worker=null;this.history=[];this.contextWindow=DEFAULT_CONTEXT_WINDOW;this.inferenceLeases=new Map();this.retireTimers=new Map();this.setResponseDeadline(responseDeadlineMs);
   }
@@ -108,11 +109,11 @@ export class LocalCoachAI {
     if(allowDownload)try{globalThis.localStorage?.setItem('yoga2.llm.allowDownload','1');}catch{/* private mode */}
     this.disable();this.contextWindow=normalizeContextWindow(contextWindow);const generation=this.generation;
     this.diagnostics={environment:aiEnvironment(),stage:'environment',events:[],context:{selected:this.contextWindow,loading:this.contextWindow,active:null,status:'loading'}};this.record('environment');this.memoryEvent('model-load-before');
-    // In the apps the AI runs in native code (native-llm.js): no WebGPU check, no browser worker.
+    // In the apps the AI runs in native code (devices/ai/native.js): no WebGPU check, no browser worker.
     // iPhone: the AI runs in the app only (v0.17.0). In Safari the page with the AI loaded sat at 1.46–1.70 GB
     // and iOS closed it at ~1.7 GB; the AI's first answer crashed Safari's GPU process (2026-12-13, iPhone 13 Pro Max).
     if(!this.native&&iosWeb(globalThis.window||globalThis)){this.fail('IOS_USE_APP',new Error('iPhone web: the AI runs in the Yoga2 app'),'environment');return;}
-    if(!this.native&&!this.gpu){this.fail(globalThis.isSecureContext===false?'INSECURE_CONTEXT':'WEBGPU_UNAVAILABLE',new Error('navigator.gpu is unavailable'),'environment');return;}
+    if(!this.native&&!this.gpu){this.fail(globalThis.isSecureContext===false?'INSECURE_CONTEXT':'WEBGPU_UNAVAILABLE',new Error('WebGPU is unavailable'),'environment');return;}
     this.emit('loading',this.native?'正在載入 app 內的本機 AI。':'正在檢查 WebGPU（最多 10 秒，尚未下載模型）。');
     this.timer=this.setTimer(()=>{if(generation===this.generation)this.fail('LOAD_TIMEOUT',new Error('Initialization exceeded 180000 ms'));},180000);
     try{
@@ -120,7 +121,7 @@ export class LocalCoachAI {
       this.record('adapter');
       const adapter=await this.checkAdapter();
       if(generation!==this.generation)return;
-      if(!adapter){this.fail('GPU_ADAPTER_NULL',new Error('navigator.gpu.requestAdapter() returned null'),'adapter');return;}
+      if(!adapter){this.fail('GPU_ADAPTER_NULL',new Error('WebGPU requestAdapter() returned null'),'adapter');return;}
       this.diagnostics.gpu={features:Array.from(adapter.features||[]),limits:{maxBufferSize:adapter.limits?.maxBufferSize??null,maxStorageBufferBindingSize:adapter.limits?.maxStorageBufferBindingSize??null}};
       }
       if(this.scheduler){this.record('scheduler-wait');this.emit('loading','等待其他運算完成，再載入 AI。');const controller=this.loadAbort=new AbortController();const release=await this.scheduler.acquire('ai-load',{signal:controller.signal});if(generation!==this.generation){release();return;}this.loadRelease=release;this.clearPending();this.timer=this.setTimer(()=>this.fail('LOAD_TIMEOUT',new Error('Model load exceeded 180000 ms')),180000);}

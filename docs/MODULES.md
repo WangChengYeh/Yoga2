@@ -134,7 +134,9 @@
 | `frame()`：最新一張畫面（只在瀏覽器裡，不離開裝置） | 給姿勢模型。 |
 | 通知：`onState` | |
 
-現在在哪裡：`camera-session.js`、`pose-panel.js` 的 `getUserMedia`、`media-wish.js`、`default-media.js`。姿勢模型和評分（`pose-engine.js`、`pose-evaluation.js`、`pose-score.js`）是第 2 層的「姿勢觀察」，不屬於裝置。
+**狀態：完成（步驟 6）。** 現在是 `src/devices/body-camera/`：`index.js`（`createBodyCamera()`：瀏覽器給的相機、頁面是否安全、支不支援）、`session.js`（原 `camera-session.js`：開關、幀率、相機斷線、把畫面交給姿勢模型）。`getUserMedia`、`mediaDevices`、`enumerateDevices`、`applyConstraints` 只出現在這個資料夾。
+
+沒有搬的：相機和麥克風「要不要開」的意願（`media-wish.js`、`default-media.js`）兩個裝置共用，屬於流程；`camera-settings.js` 同時存相機幀率和場景鏡頭的遠近（同一個儲存鍵），留在上層當設定。
 
 ### 顯示卡 `devices/gpu`
 
@@ -150,7 +152,9 @@
 | 通知：`onLost`、`onRestored` | 3D 被系統收走和回來。顯示層重新上傳畫面、教練層重載圖片，都聽這個。 |
 | `pause()` / `resume()` | |
 
-現在在哪裡：`texture-budget.js`（圖片上限，issue 585，第一塊）、`webgl-bytes.js`、`webgl-memory.js`、`gpu-memory-tracker.js`（用量）、`gpu-completion.js`（做完了沒）、`workload-scheduler.js`、`workload-budget.js`、`performance-policy.js`（誰先做）、`memory-diagnostics.js`；`app.js` 裡處理 `webglcontextlost` / `restored` 和依負載降低解析度的那幾段。
+**狀態：第一部分完成（步驟 6a）。** 現在是 `src/devices/gpu/`：`index.js`（`onContext()`：3D 被收走和回來；`createLedger()`：誰佔了多少、放不放得下）、`textures.js`（原 `texture-budget.js`）、`bytes.js`、`memory.js`、`tracker.js`（用量）、`completion.js`（做完了沒）、`scheduler.js`、`budget.js`、`policy.js`（誰先做、各用多少）。`webglcontextlost` / `restored` 只出現在這個資料夾。
+
+還沒做的：記帳現在只是紀錄（教練貼圖會登記，寫進事件紀錄 `gpu-ledger`），還沒有拿來把關；場地和 AI 模型還沒登記，也還不知道每台裝置的上限。要讓它真的擋（進場地前先讓出上一個場地、AI 太大就不載）是行為改變，等 issue 585 在 iPhone 上的結果再決定。`memory-diagnostics.js` 是紀錄服務，留在上層。
 
 ### AI `devices/ai`
 
@@ -165,7 +169,9 @@
 | 通知：`onState`、`onProgress` | |
 | `pause()` / `resume()` | 暫停時不開始新的推論。 |
 
-現在在哪裡：`llm-choice.js`（選哪一個）、`native-llm.js`（App 的橋）、`litert-web.js`（瀏覽器裡的 Gemma）、`local-ai-worker.js`、`ai-context-settings.js`、`ai-diagnostics.js`，以及 `local-ai.js` 裡載入和推論的那一半。`local-ai.js` 的另一半（教練的背景、要給模型看什麼、怎麼把回答變成動作）是第 2 層的「對話」。
+**狀態：第一部分完成（步驟 6b）。** 現在是 `src/devices/ai/`：`index.js`、`choice.js`（原 `llm-choice.js`）、`native.js`（原 `native-llm.js`）、`worker.js`（原 `local-ai-worker.js`）、`litert-web.js`、`context-settings.js`、`diagnostics.js`、`llm-models.json`。WebGPU（`navigator.gpu`）、App 的 AI 橋（`__yoga2NativeLLM`）、模型清單只出現在這個資料夾。
+
+還沒做的：`local-ai.js` 還是一個檔案，裡面同時有「載入和推論」（屬於這裡）和「問什麼、怎麼用回答」（屬於對話）；它現在透過這個資料夾的模組做事，但兩半還沒拆開。載入前向顯示卡 `reserve` 也還沒接。
 
 ## 第 2 層：教練
 
@@ -202,7 +208,7 @@
 | Web Audio、`new Audio()` | 聲音輸出 | （已收齊，步驟 1） |
 | `speechSynthesis` | 聲音輸出 | （已收齊，步驟 1；`voice-session.js` 用的是聲音輸出交給它的物件） |
 | `SpeechRecognition` | 麥克風 | （已收齊，步驟 2） |
-| `getUserMedia` | 手機相機 | `pose-panel.js`、`camera-session.js` |
+| `getUserMedia` | 手機相機 | （已收齊，步驟 6） |
 | 指標和滾輪事件 | 觸控 | （已收齊，步驟 4） |
 | 全域的點擊和按鍵 | 觸控 | （已收齊，步驟 4：都走 `onDocument()`） |
 | `camera.position`、`camera.fov` | 場景鏡頭 | （寫入已收齊，步驟 3） |
@@ -210,8 +216,8 @@
 | `renderer` | 顯示 | 畫圖和大小已收齊（步驟 5）；`renderer.info` / `properties` / `getContext` 這些記帳用的留給顯示卡（步驟 6a） |
 | 視窗大小、全螢幕、量位置 | 顯示 | `app.js`、`auto-framing.js`、`play-levels.js`、`keyboard-room.js`、`fullscreen.js`、`report-*.js` 等 9 個 |
 | `getElementById` / `querySelector` | 顯示 | （已收齊，步驟 5：都走 `el` / `one` / `all`；`update.js` 例外） |
-| `webglcontextlost`、顯示卡用量、圖片大小 | 顯示卡 | `app.js`、`practice-scene.js`、`webgl-*.js`、`gpu-*.js`、`memory-diagnostics.js`（散在 8 個檔案，沒有一個算總帳） |
-| `navigator.gpu`、`__yoga2NativeLLM`、模型載入 | AI | `local-ai.js`、`local-ai-worker.js`、`litert-web.js`、`native-llm.js`、`voice-panel.js` |
+| `webglcontextlost`、顯示卡用量、圖片大小 | 顯示卡 | （已收齊，步驟 6a；記帳還只是紀錄，沒有把關） |
+| `navigator.gpu`、`__yoga2NativeLLM`、模型載入 | AI | （已收齊，步驟 6b；`local-ai.js` 的兩半還沒拆） |
 
 最大的兩個問題：
 
@@ -231,9 +237,9 @@
 | 3 | **場景鏡頭**：導演和取景搬進 `devices/stage-camera`，所有改鏡頭的地方走 `createStageCamera()` 的介面 | **完成**（來源切換 `follow` 留到步驟 4、7） |
 | 4 | **觸控**：兩套手勢搬進 `devices/touch`，整頁的點擊／按鍵和點畫面走 `onDocument()` / `onStageTap()` | **完成**（單一主人 `onGesture` 留到步驟 7） |
 | 5 | **顯示**：畫布、燈光、外觀、全螢幕、鍵盤空間、提示顯示搬進 `devices/display`；畫圖走 `createPicture()`，找元素走 `el` / `one` / `all` | **完成**（具名位置 `slots` 留到步驟 7、8） |
-| 6 | **手機相機**：`camera-session.js` 和 `pose-panel.js` 的相機部分 → `devices/body-camera` | `getUserMedia` 只出現在 `devices/body-camera/` |
-| 6a | **顯示卡**：圖片上限（已有 `texture-budget.js`）、用量、做完了沒、被收走和回來 → `devices/gpu`；加上 `reserve`，進場地和載入 AI 之前先問 | `webglcontextlost` 和用量的計算只出現在 `devices/gpu/` |
-| 6b | **AI**：選擇、載入、推論 → `devices/ai`；`local-ai.js` 剩下「問什麼、怎麼用回答」搬到 `coach/talk` | `navigator.gpu`、`__yoga2NativeLLM` 只出現在 `devices/ai/` |
+| 6 | **手機相機**：`camera-session.js` → `devices/body-camera`，姿勢面板向它要相機 | **完成** |
+| 6a | **顯示卡**：圖片上限、用量、做完了沒、排程 → `devices/gpu`；`onContext()`、`createLedger()` | **完成**（記帳還沒把關） |
+| 6b | **AI**：選擇、原生橋、瀏覽器模型、worker、模型清單 → `devices/ai` | **完成**（`local-ai.js` 的兩半留到步驟 7 後拆） |
 | 7 | **拆 `play-levels.js`**：表演播放 → `coach/show`，地圖鏡頭 → 場景鏡頭的來源，按鈕 → 顯示的位置，剩下的才是 `flow/levels` | `play-levels.js` 不再碰任何第 0、1 層以外的東西 |
 | 8 | **`app.js` 只剩接線和主迴圈** | |
 

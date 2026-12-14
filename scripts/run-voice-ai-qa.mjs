@@ -26,7 +26,7 @@ const casesFile = process.argv.includes('--play') ? 'tests/voice-ai/play-cases.j
 const { cases: all } = JSON.parse(await readFile(casesFile, 'utf8'));
 const only = arg('--only') ? Number(arg('--only')) : null, cases = only ? all.slice(0, only) : all;
 
-const webFile = JSON.parse(await readFile('src/llm-models.json', 'utf8')).web[0].file;
+const webFile = JSON.parse(await readFile('src/devices/ai/llm-models.json', 'utf8')).web[0].file;
 const modelFile = !models.includes('web') || argv.includes('--download') ? null : resolve(arg('--model-file', join('.cache/models', webFile)));
 if (modelFile && !existsSync(modelFile)) { console.error(`No model file ${modelFile}: put it there, pass --model-file, or --download.`); process.exit(2); }
 const localModels = modelFile ? [{ file: basename(modelFile), url: `./local-models/${encodeURIComponent(basename(modelFile))}` }] : [];

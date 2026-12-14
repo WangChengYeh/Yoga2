@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { setupFailureLog } from '../src/failure-log.js';
 import { LocalCoachAI } from '../src/local-ai.js';
-import { cachedModel } from '../src/litert-web.js';
-import { aiFailureMessage } from '../src/ai-diagnostics.js';
+import { cachedModel } from '../src/devices/ai/litert-web.js';
+import { aiFailureMessage } from '../src/devices/ai/diagnostics.js';
 function memoryStorage(values=new Map()){return {values,getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,String(v)),removeItem:k=>values.delete(k)};}
 
 test('a failure keeps message, stack, stage and context across a reload, cleaned of URL queries and tokens',()=>{

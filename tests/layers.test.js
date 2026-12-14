@@ -54,6 +54,10 @@ test('layers: the graphics card\'s business is in devices/gpu (step 6a)', () => 
   assert.deepEqual(outside(/webglcontextlost|webglcontextrestored/, 'devices/gpu/'), [], 'the 3D taken away and given back');
 });
 
+test('layers: the language model is run only in devices/ai (step 6b)', () => {
+  assert.deepEqual(outside(/\bnavigator\??\.gpu\b|\b__yoga2NativeLLM\b|llm-models\.json/, 'devices/ai/'), [], 'WebGPU, the apps\' AI bridge, the model list');
+});
+
 test('layers: a device group imports nothing from the layers above it', () => {
   const upper = /from '\.\.\/\.\.\/(app|play-levels|play-mode|voice-panel|voice-session|course|rig|local-ai|pose-panel|report-panel)\.js/;
   assert.deepEqual(files.filter(f => f.startsWith('devices/') && upper.test(code(f))), []);
