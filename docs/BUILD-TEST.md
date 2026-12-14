@@ -41,6 +41,8 @@ npm run build     # 做出 dist/
 ```sh
 android/package.sh                                   # 用除錯金鑰簽名：可以直接安裝，Google Play 不收
 android/package.sh --keystore path/to/yoga2-upload.jks   # 用上傳金鑰簽名，給 Google Play
+android/package.sh --dev                             # 開發版「Yoga2 Dev」（App ID 多 .dev）：跟正式版並存，不用金鑰
+YOGA2_DEV=1 android/test.sh android/build/out/Yoga2-X.Y.Z-android-dev.apk   # 在手機上測開發版
 android/test.sh                                      # 安裝最新的 APK，跑自我測試
 ```
 

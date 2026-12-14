@@ -6,9 +6,10 @@
 set -e
 cd "$(dirname "$0")/.."
 ADB=${ANDROID_HOME:-$HOME/Library/Android/sdk}/platform-tools/adb
-PKG=io.github.wangchengyeh.yoga2
+# YOGA2_DEV=1: the dev version (android/package.sh --dev), installed beside the signed one.
+PKG=io.github.wangchengyeh.yoga2${YOGA2_DEV:+.dev}
 "$ADB" shell am force-stop $PKG; "$ADB" shell am force-stop org.chromium.chrome 2>/dev/null   # its tabs' graphics memory (issue 381)
-"$ADB" shell am start -n $PKG/.MainActivity --ez selftest true >/dev/null   # selftest: lets the page be inspected
+"$ADB" shell am start -n $PKG/io.github.wangchengyeh.yoga2.MainActivity --ez selftest true >/dev/null   # selftest: lets the page be inspected
 PID=""; for i in 1 2 3 4 5 6 7 8 9 10; do
   sleep 2
   for p in $("$ADB" shell pidof $PKG | tr -d '\r'); do "$ADB" shell cat /proc/net/unix | grep -q "webview_devtools_remote_$p\$" && PID=$p; done
