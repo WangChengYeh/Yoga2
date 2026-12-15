@@ -1,22 +1,22 @@
 // Every built-in lesson and course of the app. Code lessons: put the file in lessons/ and list it
 // here. Course packs (text, packs/, README.md 課程包): list the pack in BUILT_IN_PACKS; a pack a
 // person uploads with the same id replaces it (course.js).
-import reach from './lessons/reach.js?v=0.17.82';
-import side from './lessons/side.js?v=0.17.82';
-import open from './lessons/open.js?v=0.17.82';
-import cactus from './lessons/cactus.js?v=0.17.82';
-import alternate from './lessons/alternate.js?v=0.17.82';
-import star from './lessons/star.js?v=0.17.82';
-import armCircles from './lessons/arm-circles.js?v=0.17.82';
-import forearmTurn from './lessons/forearm-turn.js?v=0.17.82';
-import lunge from './lessons/lunge.js?v=0.17.82';
-import reachBehind from './lessons/reach-behind.js?v=0.17.82';
-import wideFold from './lessons/wide-fold.js?v=0.17.82';
-import basic from './basic.js?v=0.17.82';
-import basic2 from './basic2.js?v=0.17.82';
-import training from './training.js?v=0.17.82';
-import yoga1Standing from './packs/yoga1-standing.js?v=0.17.82';
-import { readPack } from './pack.js?v=0.17.82';
+import reach from './lessons/reach.js?v=0.17.83';
+import side from './lessons/side.js?v=0.17.83';
+import open from './lessons/open.js?v=0.17.83';
+import cactus from './lessons/cactus.js?v=0.17.83';
+import alternate from './lessons/alternate.js?v=0.17.83';
+import star from './lessons/star.js?v=0.17.83';
+import armCircles from './lessons/arm-circles.js?v=0.17.83';
+import forearmTurn from './lessons/forearm-turn.js?v=0.17.83';
+import lunge from './lessons/lunge.js?v=0.17.83';
+import reachBehind from './lessons/reach-behind.js?v=0.17.83';
+import wideFold from './lessons/wide-fold.js?v=0.17.83';
+import basic from './basic.js?v=0.17.83';
+import basic2 from './basic2.js?v=0.17.83';
+import training from './training.js?v=0.17.83';
+import yoga1Standing from './packs/yoga1-standing.js?v=0.17.83';
+import { readPack } from './pack.js?v=0.17.83';
 
 export const BUILT_IN_PACKS = Object.freeze([yoga1Standing]);
 // The packs as read: { id, name, lessons, courses } (course.js swaps in uploaded ones).

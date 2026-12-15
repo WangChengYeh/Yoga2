@@ -8,7 +8,7 @@
 // (CC0, public/models/taxi/), loaded from url; until it has come (or if it cannot), a car of boxes.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { ROAD } from './level-layout.js?v=0.17.82';
+import { ROAD } from './level-layout.js?v=0.17.83';
 
 export const CAR = Object.freeze({
   road: ROAD.z,                      // the middle of its road

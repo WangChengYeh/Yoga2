@@ -4,6 +4,6 @@
 //   picture.js     drawing a frame; the canvas
 //   dom.js         el / one / all: the one way to an element
 //   fullscreen.js, fullscreen-tools.js, keyboard-room.js, practice-layout.js, hint-display.js, camera-preview-layout.js
-export { createPracticeScene, loadCoachModel, fitCoachModel, prepareCoachMeshes, refreshCoachTextures, ORBIT } from './scene.js?v=0.17.82';
-export { createPicture } from './picture.js?v=0.17.82';
-export { el, one, all } from './dom.js?v=0.17.82';
+export { createPracticeScene, loadCoachModel, fitCoachModel, prepareCoachMeshes, refreshCoachTextures, ORBIT } from './scene.js?v=0.17.83';
+export { createPicture } from './picture.js?v=0.17.83';
+export { el, one, all } from './dom.js?v=0.17.83';
