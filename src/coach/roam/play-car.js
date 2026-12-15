@@ -3,12 +3,15 @@
 // turning round near each end. It gives way to the coach: anyone on the road ahead of it, it slows and
 // waits until she is clear. Moved by update(dt) only (no clock of its own), so the same steps give the
 // same places; the town calls it each frame while it is shown.
+// Its look (the person, 2026-12-15: 「車子太陽春了，可以找個GLB?」「黄色计程车」): Kenney's Car Kit taxi
+// (CC0, public/models/taxi/), loaded from url; until it has come (or if it cannot), a car of boxes.
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { TOWN } from './level-layout.js?v=0.17.80';
 
 export const CAR = Object.freeze({
   street: TOWN.streets[0],           // the near street, on screen from the map's first view
-  w: 1.4, l: 2.8, h: 1.35,          // body width and length, roof height (she is 1.65 m): a small town car
+  w: 1.4, l: 2.6, h: 1.4,           // body width and length, roof height (she is 1.65 m): the taxi, scaled to 1.4 m wide
   speed: 3.5,                       // metres a second, a slow town car
   accel: 3,                         // how fast it starts and stops, m/s²
   ends: TOWN.halfStreet,            // x where it turns round, the middle of the round turning place at each end
@@ -53,12 +56,13 @@ export function touches(car, who) {
   return Math.abs(front) < CAR.l / 2 + BODY && beside < CAR.w / 2 + BODY;
 }
 
-export function createCar({ lowPower = false, start = 0 } = {}) {
+export function createCar({ lowPower = false, start = 0, url = null, onRuntime = () => {} } = {}) {
   const car = new THREE.Group(); car.name = 'Yoga2Car';
+  const boxes = new THREE.Group(); car.add(boxes);
   const paint = new THREE.MeshStandardMaterial({ color: 0xd9452f, roughness: .45, metalness: .2 });
   const glass = new THREE.MeshStandardMaterial({ color: 0x2c3e50, roughness: .2, metalness: .3 });
   const tyre = new THREE.MeshStandardMaterial({ color: 0x222222, roughness: .9 });
-  const box = (w, h, l, material, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, l), material); m.position.set(x, y, z); m.castShadow = !lowPower; car.add(m); return m; };
+  const box = (w, h, l, material, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, l), material); m.position.set(x, y, z); m.castShadow = !lowPower; boxes.add(m); return m; };
   // Its length runs along its own z: the nose at +z.
   box(CAR.w, .55, CAR.l, paint, 0, .55, 0);
   box(CAR.w * .9, .5, CAR.l * .52, glass, 0, 1.07, -.15);
@@ -67,8 +71,16 @@ export function createCar({ lowPower = false, start = 0 } = {}) {
   const tail = new THREE.MeshStandardMaterial({ color: 0xb0161b, emissive: 0x900000, emissiveIntensity: .5 });
   for (const x of [-.5, .5]) { box(.3, .14, .04, lamp, x, .66, CAR.l / 2 + .01); box(.3, .12, .04, tail, x, .68, -CAR.l / 2 - .01); }
   const wheel = new THREE.CylinderGeometry(.3, .3, .22, lowPower ? 10 : 16); wheel.rotateZ(Math.PI / 2);
-  const wheels = [];
-  for (const x of [-CAR.w / 2 + .05, CAR.w / 2 - .05]) for (const z of [-CAR.l * .32, CAR.l * .32]) { const w = new THREE.Mesh(wheel, tyre); w.position.set(x, .3, z); car.add(w); wheels.push(w); }
+  let wheels = [];
+  for (const x of [-CAR.w / 2 + .05, CAR.w / 2 - .05]) for (const z of [-CAR.l * .32, CAR.l * .32]) { const w = new THREE.Mesh(wheel, tyre); w.position.set(x, .3, z); boxes.add(w); wheels.push(w); }
+  // The taxi: its nose at +z like the boxes; scaled to CAR.w wide; its wheels are its own nodes (wheel-*) and turn.
+  if (url) new GLTFLoader().loadAsync(url).then(gltf => {
+    const taxi = gltf.scene, size = new THREE.Box3().setFromObject(taxi).getSize(new THREE.Vector3());
+    taxi.scale.setScalar(CAR.w / size.x);
+    taxi.traverse(o => { if (o.isMesh) { o.castShadow = !lowPower; o.receiveShadow = true; } });
+    wheels = []; taxi.traverse(o => { if (/^wheel-/.test(o.name)) wheels.push(o); });
+    car.remove(boxes); car.add(taxi); onRuntime('car-model', { phase: 'ready', code: 'taxi' });
+  }).catch(error => onRuntime('car-model', { phase: 'failed', code: String(error?.message || error).slice(0, 80) }));
   let s = start, speed = CAR.speed, waiting = false;
   const place = () => { const p = carAt(s); car.position.set(p.x, 0, p.z); car.rotation.y = p.heading; return p; };
   place();

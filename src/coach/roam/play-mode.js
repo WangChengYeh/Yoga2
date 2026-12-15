@@ -16,7 +16,7 @@ const SKY = 0xcfe3ee;
 export const PLAY_TOOL = Object.freeze({ name: 'set_play_mode', description: '打開或關閉娛樂模式；只有打開時教練才會離開瑜伽墊走動。', inputSchema: { type: 'object', properties: { on: { type: 'boolean' } }, required: ['on'] } });
 // No sound-out device given (a test): the cheer dances run silent.
 const NO_CHEER = Object.freeze({ start() {}, stop() {}, prime() {}, setMuted() {}, resume() {}, suspend() {}, state: 'none', playing: false, muted: false });
-export function setupPlayMode({ document, scene, coachStage, camera, controls, stageCamera = createStageCamera({ camera, controls }), lights, cheer = NO_CHEER, lowPower = false, onChange = () => {}, onRuntime = () => {} }) {
+export function setupPlayMode({ document, scene, coachStage, camera, controls, stageCamera = createStageCamera({ camera, controls }), lights, cheer = NO_CHEER, lowPower = false, carUrl = null, onChange = () => {}, onRuntime = () => {} }) {
   const coach = createPlayCoach();
   // The baseball cheer dances have their own music (devices/sound-out/cheer.js), from her first step to her last.
   let cheering = null; // `cheer`: the sound-out device's cheer music, given by app.js
@@ -63,7 +63,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
   }
   const world = createPlayWorld({ lowPower }); scene.add(world);
   // The car on the near street (play-car.js): it moves with the frames while the town is shown and gives way to her.
-  const car = createCar({ lowPower }); world.add(car.object);
+  const car = createCar({ lowPower, url: carUrl, onRuntime }); world.add(car.object);
   const mat = coachStage.getObjectByName('Yoga2PracticeMat');
   const button = el(document, 'play-mode');
   const keyBase = lights?.key ? lights.key.position.clone() : null;

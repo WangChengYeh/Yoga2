@@ -72,3 +72,12 @@ test('the town moves the car each frame while it is shown', async () => {
   assert.match(mode, /if \(worldShown\) car\.update\(/);
   assert.match(mode, /world\.add\(car\.object\)/);
 });
+
+test('the car is the taxi GLB (Kenney Car Kit, CC0), given to the town by the page', async () => {
+  const { readFileSync, existsSync } = await import('node:fs');
+  for (const f of ['taxi.glb', 'Textures/colormap.png', 'KENNEY-LICENSE.txt']) assert.ok(existsSync(new URL(`../public/models/taxi/${f}`, import.meta.url)), f);
+  assert.match(readFileSync(new URL('../public/models/taxi/KENNEY-LICENSE.txt', import.meta.url), 'utf8'), /CC0/);
+  const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  assert.match(app, /carUrl: carModelUrl/);
+  assert.match(app, /new URL\('taxi\/taxi\.glb'/);
+});
