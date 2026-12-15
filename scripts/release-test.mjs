@@ -363,9 +363,14 @@ try {
   // And level: back from the town the map's limit (at least 11° above the ground) left the front view 11° from above.
   check('issue 457: the yoga room lens sees her face under 5° from below, level (long lens, not 35°)', i457 && (i457.playMode === 'on' || (i457.fov <= 15 && i457.faceBelowDeg < 5 && Math.abs(i457.heightDeg) <= 2)), i457);
   // Issue 227: the cheer dance runs with its music and ends on time (the clock, not the frames).
-  const i227 = await page(`${H} const n=window.__plays.length; await T.call('dance',{style:'homerun',seconds:6}); await sleep(2000); const mid=Boolean(T.state.cheer); await sleep(7000);
+  const i227 = await page(`${H} const n=window.__plays.length, t0=Date.now(); await T.call('dance',{style:'homerun',seconds:6});
+    // She turns to the camera first (homerun-turn), as far as she faces away: the dance and its music begin after that.
+    // The music is checked once the dance has begun, not at a fixed 2 s (the Mac stress run, 2026-12-15: a far turn left 2 s short).
+    // The timeline keeps its last 80 events: this dance is found by its time, not by a count.
+    let begun=null; for(let i=0;i<40&&!begun;i++){ begun=T.timeline.find(e=>e.event==='dance-start'&&Date.parse(e.time)>=t0-50); if(!begun) await sleep(150); }
+    await sleep(500); const mid=Boolean(T.state.cheer); await sleep(7000);
     const tl=T.timeline.map(e=>({e:e.event,t:e.at??e.t}));const s=tl.findIndex(e=>e.e==='dance-start'),d=tl.findIndex(e=>e.e==='dance-end');
-    return {events:tl.slice(-8).map(e=>e.e),started:s>=0,ended:d>s,music:mid};`);
+    return {events:tl.slice(-8).map(e=>e.e),started:s>=0,ended:d>s,music:mid,musicStarted:begun?.musicStarted??null};`);
   check('issue 227: the cheer dance starts with its music and ends', i227.started && i227.ended && i227.music, i227);
   // Issue 251 (iPhone killing the page while the 2 GB model loads) and 266 (the model download
   // resuming) cannot happen in this Chrome (no WebGPU, no 2 GB download): tests/killed-load.test.js, tests/litert-web.test.js.

@@ -11,6 +11,8 @@ export function createPracticeView({ document, picture, stageCamera, camera, con
   const layout = () => practiceLayout({ aspect: camera.aspect, fov: camera.fov });
   return {
     layout,
+    /** The front view the lesson starts from: where the camera stands and looks, and its lens (the glide to the mat ends here). */
+    front(fov = camera.fov) { const at = layout(), d = at.distance * zoom(); return { pos: camera.position.clone().set(0, at.targetY, d), target: camera.position.clone().set(0, at.targetY, 0), fov }; },
     // front, side or back, at the distance she is seen from now.
     set(view) {
       if (!camera || !controls) return;
