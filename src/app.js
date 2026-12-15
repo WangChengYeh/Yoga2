@@ -3,7 +3,7 @@ const coachModelUrl = versioned(document.documentElement.dataset.modelUrl || './
 import { loadSavedCoach, setupCoachPanel } from './coach/model/coach-glb.js?v=0.17.73';
 import { createAvatarEnvelope, createAutoFraming, observeStageInsets, createStageCamera } from './devices/stage-camera/index.js?v=0.17.73';
 import { cameraZoom } from './devices/stage-camera/camera-settings.js?v=0.17.73';
-import { setupCameraGestures, onDocument, onStageTap, createStageOwner, recordGestures } from './devices/touch/index.js?v=0.17.73';
+import { setupCameraGestures, onDocument, createStageGestures, createStageOwner } from './devices/touch/index.js?v=0.17.73';
 import { setupKeyboardRoom } from './devices/display/keyboard-room.js?v=0.17.73';
 import { createPause } from './flow/pause.js?v=0.17.73';
 import { textureLimit, onContext, createLedger, ledgerLimit, groupTextureBytes } from './devices/gpu/index.js?v=0.17.73';
@@ -220,9 +220,9 @@ async function init() {
     } });
   window.__yoga2Levels = levels;
   playMode.setLevelTool(step => levels.command(step, 'tool'));
-  onStageTap(picture.canvas, (x, y) => levels?.tap(x, y));
-  recordGestures(picture.canvas, (type, data) => runtimeLog.record(type, data)); // every touch on the stage, for the bundle
   $('viewport').appendChild(picture.canvas);
+  // The fingers on the stage (devices/touch): a move only past MOVE, a tap otherwise; every gesture to the run log.
+  createStageGestures({ element: picture.canvas, onTap: (x, y) => levels?.tap(x, y), onRuntime: (type, data) => runtimeLog.record(type, data) });
   // 顯示卡 (devices/gpu): the system took the 3D away, and gave it back.
   onContext(picture.canvas, {
     lost: () => {

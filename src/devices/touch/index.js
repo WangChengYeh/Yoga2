@@ -82,3 +82,64 @@ export function recordGestures(element, onRuntime = () => {}, { now = () => perf
   element.addEventListener('pointerup', end, opts); element.addEventListener('pointercancel', end, opts);
   return () => { for (const [t, f] of [['pointerdown', begin], ['pointermove', move], ['pointerup', end], ['pointercancel', end]]) element.removeEventListener(t, f, opts); };
 }
+
+/**
+ * How far a finger must go before it moves anything (the person, 2026-12-15: 「往上下移，移動多少以上才是移，往左移也是，
+ * 如果移動太少，就是點擊」): across and up/down, in CSS pixels. Less than this in both, and the finger is a tap.
+ */
+export const MOVE = Object.freeze({ x: 20, y: 20 });
+
+/**
+ * The one owner of the fingers on the 3D stage. Nothing behind it (the camera's orbit, a show's drag and pinch, the
+ * lesson's pinch and double tap) sees a finger until the finger is a move: across or up/down past MOVE. Then it gets a
+ * press where the finger is now (so the camera does not jump by the distance already gone) and everything after it.
+ * A finger lifted before that is a tap: onTap(x, y) with −1…1 across and up, and the ones behind get a press and a
+ * lift in place (so a double tap still works) but no move. Two fingers are a pinch at once. Every gesture goes to the
+ * run log: touch {phase: tap | drag | pinch, code: dx:dy:ms:fingers} (「觸控移動的資訊？」).
+ * It listens on the stage's parent, before the stage's own listeners, and lets its own forwarded events through.
+ */
+export function createStageGestures({ element, onTap = () => {}, onRuntime = () => {}, move = MOVE, now = () => performance.now(), Pointer = globalThis.PointerEvent } = {}) {
+  const host = element.parentElement || element, mine = new WeakSet(), fingers = new Map();
+  let gesture = null; // { start: {x, y, t}, most, moved }
+  const forward = (type, e, at = e) => {
+    if (!Pointer) return;
+    const copy = new Pointer(type, { pointerId: e.pointerId, pointerType: e.pointerType, isPrimary: e.isPrimary, clientX: at.clientX ?? at.x, clientY: at.clientY ?? at.y, button: 0, buttons: type === 'pointerup' ? 0 : 1, bubbles: true, cancelable: true });
+    mine.add(copy); element.dispatchEvent(copy);
+  };
+  const block = e => { e.stopImmediatePropagation?.(); e.stopPropagation?.(); };
+  const toStage = (x, y) => { const r = element.getBoundingClientRect(); return [((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1]; };
+  const finish = (e, kind) => {
+    const g = gesture; gesture = null; if (!g) return;
+    const dx = Math.round(e.clientX - g.start.x), dy = Math.round(e.clientY - g.start.y);
+    onRuntime('touch', { phase: kind, code: `${dx}:${dy}:${Math.round(now() - g.start.t)}:${g.most}` });
+  };
+  const down = e => {
+    if (mine.has(e) || e.target !== element || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    fingers.set(e.pointerId, { x: e.clientX, y: e.clientY, live: false, e });
+    if (!gesture) gesture = { start: { x: e.clientX, y: e.clientY, t: now() }, most: 0, moved: false };
+    gesture.most = Math.max(gesture.most, fingers.size);
+    block(e);
+    if (fingers.size > 1) { gesture.moved = true; for (const [, f] of fingers) if (!f.live) { f.live = true; forward('pointerdown', f.e, f); } }
+  };
+  const moveFinger = e => {
+    if (mine.has(e)) return; const f = fingers.get(e.pointerId); if (!f) return;
+    if (f.live) return; // a move: everything behind sees it
+    if (Math.abs(e.clientX - f.x) < move.x && Math.abs(e.clientY - f.y) < move.y) { block(e); return; }
+    f.live = true; gesture.moved = true; forward('pointerdown', e); // pressed here, now: the camera starts from this point
+  };
+  const up = e => {
+    if (mine.has(e)) return; const f = fingers.get(e.pointerId); if (!f) return;
+    fingers.delete(e.pointerId);
+    if (f.live) { if (!fingers.size) finish(e, gesture?.most > 1 ? 'pinch' : 'drag'); return; }
+    block(e);
+    forward('pointerdown', e, f); forward('pointerup', e, f);
+    if (fingers.size) return;
+    const tap = !gesture?.moved && e.type === 'pointerup';
+    finish(e, gesture?.most > 1 ? 'pinch' : tap ? 'tap' : 'drag');
+    if (tap) { const [x, y] = toStage(f.x, f.y); onTap(x, y, e); }
+  };
+  const opts = { capture: true };
+  host.addEventListener('pointerdown', down, opts); host.addEventListener('pointermove', moveFinger, opts);
+  host.addEventListener('pointerup', up, opts); host.addEventListener('pointercancel', up, opts);
+  return { dispose() { for (const [t, f] of [['pointerdown', down], ['pointermove', moveFinger], ['pointerup', up], ['pointercancel', up]]) host.removeEventListener(t, f, opts); } };
+}
