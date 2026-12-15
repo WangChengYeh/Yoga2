@@ -1,16 +1,16 @@
 // The 3D practice scene, without the page around it: renderer, camera, orbit
 // controls, studio lights, the mat, and loading the coach model. app.js wires
 // these to the course, the camera panel and the voice coach.
-import { TOUCH_FEEL } from '../touch/index.js?v=0.17.79';
+import { TOUCH_FEEL } from '../touch/index.js?v=0.17.80';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { applyCoachLook, lookForCoach } from './coach-look.js?v=0.17.79';
-import { fitModelTextures } from '../gpu/textures.js?v=0.17.79';
+import { applyCoachLook, lookForCoach } from './coach-look.js?v=0.17.80';
+import { fitModelTextures } from '../gpu/textures.js?v=0.17.80';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { setupStageLighting } from './lighting.js?v=0.17.79';
-import { trackWebGL } from '../gpu/bytes.js?v=0.17.79';
-import { createPracticeMat } from './stage.js?v=0.17.79';
+import { setupStageLighting } from './lighting.js?v=0.17.80';
+import { trackWebGL } from '../gpu/bytes.js?v=0.17.80';
+import { createPracticeMat } from './stage.js?v=0.17.80';
 
 // Orbit limits: the person can look around the coach but not from below the floor
 // or straight down from above.
