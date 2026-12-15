@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import * as THREE from 'three';
 import { createCar, carAt, CAR, CAR_LOOP, touches } from '../src/coach/roam/play-car.js';
 import { TOWN, ROAD, gateSpots, GATES_PER_MAP } from '../src/coach/roam/level-layout.js';
 import { LIMITS } from '../src/coach/talk/coach-tools.js';
@@ -72,4 +73,26 @@ test('the car is the taxi GLB (Kenney Car Kit, CC0), given to the town by the pa
   const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
   assert.match(app, /carUrl: carModelUrl/);
   assert.match(app, /new URL\('taxi\/taxi\.glb'/);
+});
+
+// Issue 665: the car's look is its own on the graphics card.
+const fakeTaxi = () => { const freed = []; const g = new THREE.BoxGeometry(1, 1, 1), m = new THREE.MeshStandardMaterial(); g.dispose = () => freed.push('geometry'); m.dispose = () => freed.push('material');
+  const scene = new THREE.Group(), body = new THREE.Mesh(g, m); scene.add(body); const w = new THREE.Object3D(); w.name = 'wheel-front-left'; scene.add(w); return { scene, freed }; };
+const boxesFreed = car => { let n = 0; car.object.traverse(o => { if (o.geometry && !o.geometry._watched) { o.geometry._watched = true; const d = o.geometry.dispose.bind(o.geometry); o.geometry.dispose = () => { n++; d(); }; } }); return () => n; };
+test('issue 665: when the taxi comes the boxes are freed; dispose frees the taxi', async () => {
+  const taxi = fakeTaxi(), car = createCar({ url: 'taxi.glb', load: async () => ({ scene: taxi.scene }) }), counted = boxesFreed(car);
+  await new Promise(r => setTimeout(r, 0));
+  assert.ok(counted() >= 9, 'the box car is freed'); assert.ok(car.object.children.includes(taxi.scene));
+  car.update(.5, null); car.dispose(); assert.deepEqual(taxi.freed, ['geometry', 'material']); assert.equal(car.object.children.includes(taxi.scene), true);
+  car.dispose(); assert.deepEqual(taxi.freed, ['geometry', 'material'], 'once');
+});
+test('issue 665: a taxi arriving after dispose is freed, not shown; a failed load keeps the boxes until dispose', async () => {
+  let arrive; const taxi = fakeTaxi(), seen = [];
+  const car = createCar({ url: 'taxi.glb', load: () => new Promise(r => { arrive = r; }), onRuntime: (k, e) => seen.push(e.phase) });
+  const world = new THREE.Group(); world.add(car.object); car.dispose(); assert.equal(car.object.parent, null);
+  arrive({ scene: taxi.scene }); await new Promise(r => setTimeout(r, 0));
+  assert.deepEqual(taxi.freed, ['geometry', 'material']); assert.equal(car.object.children.includes(taxi.scene), false); assert.deepEqual(seen, ['dropped']);
+  const broken = createCar({ url: 'x.glb', load: async () => { throw new Error('404'); }, onRuntime: (k, e) => seen.push(e.phase) });
+  await new Promise(r => setTimeout(r, 0)); assert.equal(seen.at(-1), 'failed'); assert.ok(broken.object.children.length > 0, 'the boxes stay');
+  const counted = boxesFreed(broken); broken.dispose(); assert.ok(counted() >= 9);
 });

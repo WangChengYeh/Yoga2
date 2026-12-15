@@ -41,7 +41,7 @@ struct PracticeView: UIViewRepresentable {
         controller.addUserScript(WKUserScript(source: NativeLLM.pageScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         controller.add(context.coordinator.llm, name: NativeLLM.handlerName)
         // Files the page saves (debug pack, course pack): WebKit in an app cannot download them.
-        controller.add(context.coordinator.files, name: SaveFileBridge.handlerName)
+        controller.addScriptMessageHandler(context.coordinator.files, contentWorld: .page, name: SaveFileBridge.handlerName)
 
         let webView = WKWebView(frame: .zero, configuration: configuration)
         webView.uiDelegate = context.coordinator
@@ -143,33 +143,44 @@ struct PracticeView: UIViewRepresentable {
     }
 }
 
-/// A file the page saves (src/save-file.js: the debug pack ZIP, a course pack): WebKit in an app has
+/// A file the page saves (src/flow/save-file.js: the debug pack ZIP, a course pack): WebKit in an app has
 /// no downloads (the person, 2026-12-12: 「ZIP 無法下載」), so the page sends it here and the share
-/// sheet opens: 儲存到「檔案」, AirDrop, mail…
-final class SaveFileBridge: NSObject, WKScriptMessageHandler {
+/// sheet opens: 儲存到「檔案」, AirDrop, mail… The page's postMessage is answered when the sheet closes
+/// (issue 666: it used to be told only that the sheet opened): "saved" (the person picked a place and it
+/// finished), "cancelled" (closed without one), "failed" (the file could not be written or shown).
+final class SaveFileBridge: NSObject, WKScriptMessageHandlerWithReply {
     static let handlerName = "yoga2SaveFile"
     weak var webView: WKWebView?
 
-    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage,
+                               replyHandler: @escaping (Any?, String?) -> Void) {
         guard let body = message.body as? [String: Any], let name = body["name"] as? String,
-              let text = body["data"] as? String, let data = Data(base64Encoded: text) else { return }
+              let text = body["data"] as? String, let data = Data(base64Encoded: text) else { return replyHandler("failed", nil) }
         let safe = name.replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: ":", with: "_")
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("save", isDirectory: true)
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let file = folder.appendingPathComponent(safe.isEmpty ? "yoga2-file" : safe)
-        guard (try? data.write(to: file, options: .atomic)) != nil else { return }
-        DispatchQueue.main.async { [weak self] in self?.share(file) }
+        guard (try? data.write(to: file, options: .atomic)) != nil else { return replyHandler("failed", nil) }
+        DispatchQueue.main.async { [weak self] in
+            guard let self, self.share(file, done: { replyHandler($0, nil) }) else { return replyHandler("failed", nil) }
+        }
     }
 
-    private func share(_ file: URL) {
-        guard let webView, var top = webView.window?.rootViewController else { return }
+    /// Opens the share sheet; done("saved" | "cancelled" | "failed") when it closes. False when it cannot open.
+    private func share(_ file: URL, done: @escaping (String) -> Void) -> Bool {
+        guard let webView, var top = webView.window?.rootViewController else { return false }
         while let next = top.presentedViewController { top = next }
         let sheet = UIActivityViewController(activityItems: [file], applicationActivities: nil)
+        sheet.completionWithItemsHandler = { _, completed, _, error in
+            try? FileManager.default.removeItem(at: file)
+            done(error != nil ? "failed" : completed ? "saved" : "cancelled")
+        }
         if let popover = sheet.popoverPresentationController {   // iPad: point at the middle of the page
             popover.sourceView = webView
             popover.sourceRect = CGRect(x: webView.bounds.midX, y: webView.bounds.midY, width: 1, height: 1)
             popover.permittedArrowDirections = []
         }
         top.present(sheet, animated: true)
+        return true
     }
 }

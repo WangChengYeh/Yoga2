@@ -21,8 +21,8 @@ export function onDocument(document, type, handler, options) {
   return () => document.removeEventListener(type, seen, options);
 }
 
-/** A tap: down and up within this many pixels and milliseconds. */
-export const TAP = Object.freeze({ px: 12, ms: 500 });
+import { TAP } from './taps.js?v=0.17.84';
+export { TAP, createTaps } from './taps.js?v=0.17.84';
 
 /**
  * A tap on the stage: handler(x, y) with −1…1 across and up, as the 3D reads the screen. Returns its removal.
