@@ -1,0 +1,92 @@
+// The town's car (the person, 2026-12-15: 「做一台車子，把街道擴張到可以來回」): one small car goes up
+// and back on the near street, east in the south lane, west in the north lane (drives on the right),
+// turning round near each end. It gives way to the coach: anyone on the road ahead of it, it slows and
+// waits until she is clear. Moved by update(dt) only (no clock of its own), so the same steps give the
+// same places; the town calls it each frame while it is shown.
+import * as THREE from 'three';
+import { TOWN } from './level-layout.js?v=0.17.78';
+
+export const CAR = Object.freeze({
+  street: TOWN.streets[0],           // the near street, on screen from the map's first view
+  w: 1.4, l: 2.8, h: 1.35,          // body width and length, roof height (she is 1.65 m): a small town car
+  speed: 3.5,                       // metres a second, a slow town car
+  accel: 3,                         // how fast it starts and stops, m/s²
+  ends: TOWN.halfStreet,            // x where it turns round, the middle of the round turning place at each end
+  // Its middle runs this far from the street's middle: she walks the street's middle line (routeTo),
+  // and the car passes her there with her body (0.3 m round) clear of it.
+  offset: TOWN.street / 2 - 1.4 / 2 - .05,
+  ahead: 4.5,                       // it stops for her when she is in its lane this far in front of its nose, or nearer
+  slow: 1.2,                        // passing near her (on the middle line) it goes no faster than this, m/s
+});
+const BODY = .3;                    // her body's radius
+
+// The loop: east in the south lane, a half circle at the east end, west in the north lane, a half
+// circle at the west end. s: metres along it from the west end of the south lane.
+const R = CAR.offset, STRAIGHT = CAR.ends * 2, LOOP = 2 * STRAIGHT + 2 * Math.PI * R;
+export function carAt(s) {
+  s = ((s % LOOP) + LOOP) % LOOP;
+  const z0 = CAR.street;
+  if (s < STRAIGHT) return { x: -CAR.ends + s, z: z0 + R, heading: Math.PI / 2 };
+  s -= STRAIGHT;
+  if (s < Math.PI * R) { const a = s / R; return { x: CAR.ends + R * Math.sin(a), z: z0 + R * Math.cos(a), heading: Math.PI / 2 + a }; }
+  s -= Math.PI * R;
+  if (s < STRAIGHT) return { x: CAR.ends - s, z: z0 - R, heading: -Math.PI / 2 };
+  s -= STRAIGHT;
+  const a = s / R; return { x: -CAR.ends - R * Math.sin(a), z: z0 - R * Math.cos(a), heading: -Math.PI / 2 + a };
+}
+export const CAR_LOOP = LOOP;
+
+// Where someone at (x, z) is from the car: how far in front of its middle, how far beside it.
+const seen = (car, who) => { const fx = Math.sin(car.heading), fz = Math.cos(car.heading), dx = who.x - car.x, dz = who.z - car.z; return { front: dx * fx + dz * fz, beside: Math.abs(dx * fz - dz * fx) }; };
+// In its way: in its lane (her body within its width), from its tail to CAR.ahead in front of its nose.
+export function inTheWay(car, who) {
+  if (!who) return false;
+  const { front, beside } = seen(car, who);
+  return beside < CAR.w / 2 + BODY && front > -CAR.l / 2 - BODY && front < CAR.l / 2 + CAR.ahead;
+}
+// Near: beside its lane within 2 m, from its tail to 2 m in front: it slows down to pass her.
+const near = (car, who) => { if (!who) return false; const { front, beside } = seen(car, who); return beside < 2 && front > -CAR.l / 2 && front < CAR.l / 2 + 2; };
+// Touching: her body inside the car's outline.
+export function touches(car, who) {
+  if (!who) return false;
+  const { front, beside } = seen(car, who);
+  return Math.abs(front) < CAR.l / 2 + BODY && beside < CAR.w / 2 + BODY;
+}
+
+export function createCar({ lowPower = false, start = 0 } = {}) {
+  const car = new THREE.Group(); car.name = 'Yoga2Car';
+  const paint = new THREE.MeshStandardMaterial({ color: 0xd9452f, roughness: .45, metalness: .2 });
+  const glass = new THREE.MeshStandardMaterial({ color: 0x2c3e50, roughness: .2, metalness: .3 });
+  const tyre = new THREE.MeshStandardMaterial({ color: 0x222222, roughness: .9 });
+  const box = (w, h, l, material, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, l), material); m.position.set(x, y, z); m.castShadow = !lowPower; car.add(m); return m; };
+  // Its length runs along its own z: the nose at +z.
+  box(CAR.w, .55, CAR.l, paint, 0, .55, 0);
+  box(CAR.w * .9, .5, CAR.l * .52, glass, 0, 1.07, -.15);
+  box(CAR.w * .92, .06, CAR.l * .5, paint, 0, CAR.h, -.15);
+  const lamp = new THREE.MeshStandardMaterial({ color: 0xfff6d8, emissive: 0xfff0b0, emissiveIntensity: .7 });
+  const tail = new THREE.MeshStandardMaterial({ color: 0xb0161b, emissive: 0x900000, emissiveIntensity: .5 });
+  for (const x of [-.5, .5]) { box(.3, .14, .04, lamp, x, .66, CAR.l / 2 + .01); box(.3, .12, .04, tail, x, .68, -CAR.l / 2 - .01); }
+  const wheel = new THREE.CylinderGeometry(.3, .3, .22, lowPower ? 10 : 16); wheel.rotateZ(Math.PI / 2);
+  const wheels = [];
+  for (const x of [-CAR.w / 2 + .05, CAR.w / 2 - .05]) for (const z of [-CAR.l * .32, CAR.l * .32]) { const w = new THREE.Mesh(wheel, tyre); w.position.set(x, .3, z); car.add(w); wheels.push(w); }
+  let s = start, speed = CAR.speed, waiting = false;
+  const place = () => { const p = carAt(s); car.position.set(p.x, 0, p.z); car.rotation.y = p.heading; return p; };
+  place();
+  return {
+    object: car,
+    // One step of dt seconds; who: the coach's {x, z} (or null). Returns where it is and whether it waits.
+    update(dt, who = null) {
+      for (; dt > 0; dt -= .1) {
+        const step = Math.min(dt, .1), now = carAt(s);
+        waiting = inTheWay(now, who);
+        const top = waiting ? 0 : near(now, who) ? CAR.slow : CAR.speed;
+        speed = speed > top ? Math.max(top, speed - CAR.accel * 2 * step) : Math.min(top, speed + CAR.accel * step);
+        // It never moves into her (she may walk in front of it at once): the step is checked first.
+        if (touches(carAt(s + speed * step), who) && !touches(now, who)) speed = 0; else s += speed * step;
+        for (const w of wheels) w.rotation.x += speed * step / .3;
+      }
+      return { ...place(), speed, waiting };
+    },
+    get state() { return { ...carAt(s), speed, waiting }; },
+  };
+}

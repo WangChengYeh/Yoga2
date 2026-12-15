@@ -11,7 +11,7 @@ test('the town\'s small things keep off the roads, the doors, the lots and the c
   const { STONES, TREES, behindClear } = await import('../src/coach/roam/play-world.js');
   const { TOWN, SHORE_Z, gateSpots, GATES_PER_MAP } = await import('../src/coach/roam/level-layout.js');
   const spots = gateSpots(GATES_PER_MAP), { w, d } = TOWN.building;
-  const onRoad = (x, z) => (Math.abs(x) < TOWN.road / 2 && z < 1 && z > TOWN.streets.at(-1) - TOWN.road / 2) || TOWN.streets.some(s => Math.abs(z - s) < TOWN.road / 2 && Math.abs(x) <= TOWN.halfStreet);
+  const onRoad = (x, z) => (Math.abs(x) < TOWN.road / 2 && z < 1 && z > TOWN.streets.at(-1) - TOWN.street / 2) || TOWN.streets.some(s => Math.abs(z - s) < TOWN.street / 2 && Math.abs(x) <= TOWN.halfStreet);
   const onLot = (x, z, r) => spots.some(s => Math.abs(s.cx - x) < w / 2 + r && Math.abs(s.cz - z) < d / 2 + r);
   for (const [x, z] of LAMPS) {
     assert.ok(!onRoad(x, z), `lamp on the road at ${x},${z}`);

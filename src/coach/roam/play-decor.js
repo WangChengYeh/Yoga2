@@ -6,18 +6,21 @@
 import * as THREE from 'three';
 import { TOWN, SHORE_Z } from './level-layout.js?v=0.17.78';
 
-const SIDE = .7;                                   // sidewalk width
-const sideMid = TOWN.road / 2 + SIDE / 2;          // its middle, from the road's middle
-const far = TOWN.streets.at(-1) - TOWN.road / 2;   // the avenue's north end
+const SIDE = TOWN.side;                             // sidewalk width
+const sideMid = TOWN.road / 2 + SIDE / 2;           // the avenue's sidewalk: its middle, from the avenue's middle
+const streetMid = TOWN.street / 2 + SIDE / 2;       // a street's sidewalk: its middle, from the street's middle
+const far = TOWN.streets.at(-1) - TOWN.street / 2;  // the avenue's north end
 const SEA_Z = SHORE_Z - 7;                         // the water's edge (play-world.js)
 
 // Street lamps: on the sidewalks' outer edge, between the buildings, never on a door's spot.
 export const LAMPS = Object.freeze([
   ...[-3.5, -12.5, -15.5].flatMap(z => [[-(sideMid + .2), z], [sideMid + .2, z]]),
-  ...TOWN.streets.flatMap(z => [-13, -7.3, 7.3, 13].flatMap(x => [[x, z - sideMid - .2], [x, z + sideMid + .2]])),
+  ...TOWN.streets.flatMap((z, i) => (i === 0 ? [-7.3, 7.3] : [-13, -7.3, 7.3, 13]).flatMap(x => [[x, z - streetMid - .2], [x, z + streetMid + .2]])),
+  // At the far side of the near street's turning places.
+  ...[-1, 1].map(s => [s * (TOWN.halfStreet + TOWN.turn + .5), TOWN.streets[0]]),
 ]);
 // Round trees (the pines are play-world.js TREES): beside the town, off the roads and lots.
-export const ROUND_TREES = Object.freeze([[-17, -3], [17, -6], [-17.5, -10.5], [17.5, -15], [-17, -17], [17, -1.5], [-12, 4], [13, 9], [-8, 16], [9, 14]]);
+export const ROUND_TREES = Object.freeze([[-17, -3], [19.5, -5.5], [-17.5, -10.5], [17.5, -15], [-17, -17], [17, -1.5], [-12, 4], [13, 9], [-8, 16], [9, 14]]);
 // Flower beds south of the mat (in front of the camera's first view, never behind the coach).
 export const FLOWERS = Object.freeze([[-4.5, 1.4], [4.5, 1.4], [-2.6, 5.5], [2.6, 5.5], [-6.5, 6.5], [6.8, 5.2]]);
 // The beach: palms and umbrellas on the sand, a pier into the sea, boats out on it.
@@ -40,16 +43,15 @@ export function addDecor(world, { lowPower = false } = {}) {
   };
   // Sidewalks along the avenue and both sides of each street, open where the roads meet.
   const walk = new THREE.MeshStandardMaterial({ color: 0xd3cbb8, roughness: 1 });
-  const gaps = TOWN.streets.map(z => [z - TOWN.road / 2 - SIDE, z + TOWN.road / 2 + SIDE]);
+  const gaps = TOWN.streets.map(z => [z - TOWN.street / 2 - SIDE, z + TOWN.street / 2 + SIDE]);
   let south = -.6;
   for (const [n, s] of [...gaps, [far - SIDE, far - SIDE]]) {
     if (s < south) for (const x of [-sideMid, sideMid]) flat(x, (south + s) / 2, SIDE, south - s, walk, -.0017);
     south = n;
   }
-  for (const z of TOWN.streets) for (const side of [-1, 1]) for (const [a, b] of [[-TOWN.halfStreet, -(TOWN.road / 2 + SIDE)], [TOWN.road / 2 + SIDE, TOWN.halfStreet]])
-    flat((a + b) / 2, z + side * sideMid, b - a, SIDE, walk, -.0017);
+  for (const z of TOWN.streets) for (const side of [-1, 1]) for (const end of [z === TOWN.streets[0] ? TOWN.turnFrom : TOWN.halfStreet]) for (const [a, b] of [[-end, -(TOWN.road / 2 + SIDE)], [TOWN.road / 2 + SIDE, end]])
+    flat((a + b) / 2, z + side * streetMid, b - a, SIDE, walk, -.0017);
   if (!lowPower) {
-    // No crosswalks: the ways are walkways, no cars (the person: 「地圖要是人走的，人行步道」).
     // Street lamps: a dark pole and a warm globe.
     const pole = instanced(new THREE.CylinderGeometry(.05, .07, 2.6, 6), new THREE.MeshStandardMaterial({ color: 0x3b4246, roughness: .6, metalness: .4 }), LAMPS, ([x, z], p) => p.set(x, 1.3, z));
     const globe = instanced(new THREE.SphereGeometry(.17, 10, 8), new THREE.MeshStandardMaterial({ color: 0xfff3cf, emissive: 0xffd98a, emissiveIntensity: .6 }), LAMPS, ([x, z], p) => p.set(x, 2.7, z));

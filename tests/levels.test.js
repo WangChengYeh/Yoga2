@@ -68,7 +68,7 @@ test('100 levels: numbered in chapter order, each chapter on its own map with a 
 // Distance from p to the segment a–b.
 const toSegment = (p, a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], l = dx * dx + dz * dz, t = l ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / l)) : 0; return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dz); };
 test('town: the way to each door runs on the roads and passes no other door', () => {
-  const spots = gateSpots(GATES_PER_MAP), onRoad = ([x, z]) => Math.abs(x) <= TOWN.road / 2 || TOWN.streets.some(s => Math.abs(z - s) <= TOWN.road / 2);
+  const spots = gateSpots(GATES_PER_MAP), onRoad = ([x, z]) => Math.abs(x) <= TOWN.road / 2 || TOWN.streets.some(s => Math.abs(z - s) <= TOWN.street / 2);
   // From the mat, from another door, and from somewhere off the roads.
   for (const from of [{ x: 0, z: 0 }, ...spots, { x: 9, z: 4 }]) for (const spot of spots) {
     const path = [[from.x, from.z], ...routeTo(from, spot)];

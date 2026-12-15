@@ -50,6 +50,8 @@ function signTexture(text) {
   return texture;
 }
 
+// The turning places lie on the streets' layer (the same asphalt; the rim off the street, where nothing else lies).
+const TURN_Y = -.016;
 export function createPlayWorld({ lowPower = false } = {}) {
   const world = new THREE.Group(); world.name = 'Yoga2PlayWorld'; world.visible = false;
   // The grass runs far past the town, so the map view shows ground up to the top of the screen.
@@ -58,13 +60,16 @@ export function createPlayWorld({ lowPower = false } = {}) {
   // map's camera (near plane 0.1 m, far 400 m) the depth buffer tells apart about 1.5 mm at 50 m, so the layers
   // took turns on the screen as the camera moved. They are 4–8 mm apart now (no one sees a centimetre of ground).
   ground.rotation.x = -Math.PI / 2; ground.position.y = -.04; ground.receiveShadow = true; ground.name = 'Yoga2PlayGround'; world.add(ground);
-  // The town's ways are for walking (the person, 2026-12-12: 「地圖要是人走的，人行步道」): the avenue
-  // from the mat north and the streets across it are paved walkways, warm brick, no car lanes; a
-  // row of paving joints across them shows the walking.
+  // The avenue from the mat north is a paved walkway, warm brick (the person, 2026-12-12: 「地圖要是人走的，
+  // 人行步道」). The streets across it are roads, two lanes (the person, 2026-12-15: 「做一台車子，把街道擴張到
+  // 可以來回」): asphalt, a dashed middle line, a crosswalk where the avenue crosses; a car goes up and back
+  // on the near street (play-car.js).
   const paving = paverTexture(lowPower ? 256 : 512);
   const road = new THREE.MeshStandardMaterial({ color: paving ? 0xffffff : 0xc9a487, map: paving, roughness: .95 });
   const curb = new THREE.MeshStandardMaterial({ color: 0xe9e2d4, roughness: .9 });
-  const far = TOWN.streets.at(-1) - TOWN.road / 2, strip = (x, z, w, d, material, y) => {
+  const asphalt = new THREE.MeshStandardMaterial({ color: 0x5d6166, roughness: .9 });
+  const paint = new THREE.MeshBasicMaterial({ color: 0xf2efe6 });
+  const far = TOWN.streets.at(-1) - TOWN.street / 2, strip = (x, z, w, d, material, y) => {
     const geometry = new THREE.PlaneGeometry(w, d);
     // UVs in metres over PAVE, so every walkway shows bricks of the same size.
     if (material === road) { const uv = geometry.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) - .5) * Math.abs(w) / PAVE + x / PAVE, (uv.getY(i) - .5) * Math.abs(d) / PAVE - z / PAVE); }
@@ -76,16 +81,26 @@ export function createPlayWorld({ lowPower = false } = {}) {
     const m = new THREE.Mesh(new THREE.BoxGeometry(x0 === x1 ? .14 : len, .05, x0 === x1 ? len : .14), curb);
     m.position.set((x0 + x1) / 2, .02, (z0 + z1) / 2); m.receiveShadow = true; world.add(m);
   };
-  const half = TOWN.road / 2, edge = half + .07, streets = [...TOWN.streets].sort((p, q) => q - p);
+  const half = TOWN.road / 2, edge = half + .07, streetHalf = TOWN.street / 2, streets = [...TOWN.streets].sort((p, q) => q - p);
   strip(0, far / 2 + .3, TOWN.road, -far + .6, road, -.02);
-  for (const z of TOWN.streets) strip(0, z, TOWN.halfStreet * 2, TOWN.road, road, -.016);
+  // The near street's round turning places, with a light edge.
+  for (const x of [-TOWN.halfStreet, TOWN.halfStreet]) {
+    const disc = new THREE.Mesh(new THREE.CircleGeometry(TOWN.turn, lowPower ? 24 : 48), asphalt), rim = new THREE.Mesh(new THREE.RingGeometry(TOWN.turn, TOWN.turn + .14, lowPower ? 24 : 48), curb);
+    for (const [m, y] of [[disc, TURN_Y], [rim, TURN_Y]]) { m.rotation.x = -Math.PI / 2; m.position.set(x, y, TOWN.streets[0]); m.receiveShadow = true; world.add(m); }
+  }
+  for (const z of TOWN.streets) {
+    strip(0, z, TOWN.halfStreet * 2, TOWN.street, asphalt, -.016);
+    // The middle line, dashed, broken at the crosswalk; the crosswalk: white bars the avenue's width.
+    for (let x = -TOWN.halfStreet + .8; x < TOWN.halfStreet - .8; x += 2.4) if (Math.abs(x) > half + .9) strip(x, z, 1.2, .12, paint, -.012);
+    for (let k = 0, n = Math.floor(TOWN.street / .7); k < n; k++) strip(0, z - streetHalf + .35 + k * (TOWN.street - .7) / Math.max(1, n - 1), TOWN.road, .35, paint, -.008);
+  }
   if (!lowPower) {
     // The avenue, from the mat north: its two sides, broken at each street.
     let from = .3;
-    for (const z of streets) { for (const s of [-1, 1]) curbLine(s * edge, from, s * edge, z + half); from = z - half; }
+    for (const z of streets) { for (const s of [-1, 1]) curbLine(s * edge, from, s * edge, z + streetHalf); from = z - streetHalf; }
     for (const s of [-1, 1]) curbLine(s * edge, from, s * edge, far + .3);
     // The streets: both sides, broken at the avenue.
-    for (const z of TOWN.streets) for (const sz of [-1, 1]) { curbLine(-TOWN.halfStreet, z + sz * edge, -half, z + sz * edge); curbLine(half, z + sz * edge, TOWN.halfStreet, z + sz * edge); }
+    for (const z of TOWN.streets) for (const sz of [-1, 1]) { const e = streetHalf + .07, end = z === TOWN.streets[0] ? TOWN.turnFrom : TOWN.halfStreet; curbLine(-end, z + sz * e, -half, z + sz * e); curbLine(half, z + sz * e, end, z + sz * e); }
   }
   // The town is on the sea (the person, 2026-12-12): sand behind the seafront row, then the sea to the
   // horizon, north (up the screen on the map). Flat planes, no waves: cheap on every phone.

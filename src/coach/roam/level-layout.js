@@ -33,14 +33,24 @@ export function currentChapter(order, done) {
 // 要移動到這個building 門口才能進去」): an avenue from the mat northwards (x = 0) and streets
 // across it; a building per level on a lot beside a street, its door on the street. Metres;
 // x east, z south; the camera first looks north, up the avenue.
+// The avenue from the mat is a walkway; the streets across it are roads with two lanes, a car goes
+// up and back on them (the person, 2026-12-15: 「做一台車子，把街道擴張到可以來回」), a sidewalk on each side.
+// 3.6 m: the rows back to back between the two streets keep half a metre apart (13 m between the streets).
+const STREET = 3.6, SIDE = .7, TURN = 2.8;
 export const TOWN = Object.freeze({
-  road: 2.4,                        // road width
+  road: 2.4,                        // the avenue's width (a walkway)
+  street: STREET,                   // a street's width: two lanes of LANE metres
+  lane: STREET / 2,
+  // The near street ends in a round turning place at each end (centre x = ±halfStreet): the car turns there.
+  turn: TURN,                       // its radius
+  turnFrom: 14 - Math.sqrt(TURN ** 2 - (STREET / 2) ** 2), // x where it opens out of the street (sidewalks stop)
+  side: SIDE,                       // a sidewalk's width, on both sides of the avenue and the streets
   streets: Object.freeze([-7, -20]), // z of each street (east–west); the avenue joins them to the mat
   halfStreet: 14,                   // streets run from x = -14 to 14
   lots: Object.freeze([-10, -4.6, 4.6, 10]), // x of the buildings along a street
   building: Object.freeze({ w: 4.4, d: 3.6, h: 3 }),
   gap: .8,                          // between the road's edge and a building's front
-  stand: 1.7,                       // the door's spot (where she must stand): this far from the street's middle
+  stand: STREET / 2 + SIDE / 2,     // the door's spot (where she must stand): on the sidewalk, this far from the street's middle
   reach: .8,                        // she is at a door within this distance of its spot
 });
 // The order lots fill: the two columns beside the avenue first (each row left to right, from the
@@ -56,14 +66,14 @@ export const GATES_PER_MAP = SLOTS.length;
 // 2026-12-11: 「每個大門不要相鄰，這樣才有走的時間」). None far enough: the farthest.
 export const MIN_WALK = 20;
 const spotOf = ([street, side, lot]) => {
-  const { road, building, gap, stand } = TOWN, x = TOWN.lots[lot], sz = TOWN.streets[street];
+  const { street: road, building, gap, stand } = TOWN, x = TOWN.lots[lot], sz = TOWN.streets[street];
   // x, z: the door's spot on the street; cx, cz: the building's middle; heading: the way its front faces.
   // sea: the first row on the sea (north of the far street; the sea lies behind it, play-world.js).
   return Object.freeze({ x, z: sz + side * stand, cx: x, cz: sz + side * (road / 2 + gap + building.d / 2), heading: side < 0 ? 0 : Math.PI, street: sz, sea: street === TOWN.streets.length - 1 && side < 0 });
 };
 // Where the sand begins: just behind the seafront buildings (the person, 2026-12-12: 「地图改成在海边，
 // 沙滩排球馆在海边的第一排」).
-export const SHORE_Z = TOWN.streets.at(-1) - TOWN.road / 2 - TOWN.gap - TOWN.building.d - .4;
+export const SHORE_Z = TOWN.streets.at(-1) - TOWN.street / 2 - TOWN.gap - TOWN.building.d - .4;
 export const walkLength = (from, spot) => { let at = [from.x, from.z], m = 0; for (const p of routeTo(from, spot)) { m += Math.hypot(p[0] - at[0], p[1] - at[1]); at = p; } return m; };
 const SPOTS = Object.freeze(SLOTS.map(spotOf));
 export const SEAFRONT = SPOTS.filter(spot => spot.sea).length;
@@ -91,9 +101,9 @@ export function gateSpots(count, wants = []) {
 }
 
 export function routeTo(from, spot) {
-  const near = TOWN.road / 2 + .6, points = [];
-  const onStreet = TOWN.streets.find(z => Math.abs(from.z - z) < near && Math.abs(from.x) <= TOWN.halfStreet + near);
-  const onAvenue = Math.abs(from.x) < near && from.z < near && from.z > TOWN.streets.at(-1) - near;
+  const near = TOWN.road / 2 + .6, across = TOWN.street / 2 + .6, points = [];
+  const onStreet = TOWN.streets.find(z => Math.abs(from.z - z) < across && Math.abs(from.x) <= TOWN.halfStreet + near);
+  const onAvenue = Math.abs(from.x) < near && from.z < near && from.z > TOWN.streets.at(-1) - across;
   // Off the street's middle (at a door): back to the middle first, so she does not cut past other doors.
   if (onStreet != null && Math.abs(from.z - onStreet) > .3) points.push([from.x, onStreet]);
   if (onStreet !== spot.street) {
