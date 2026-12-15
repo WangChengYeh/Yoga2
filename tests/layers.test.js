@@ -100,7 +100,7 @@ test('the levels\' flow leaves the show to its player, the venue to its loader a
   assert.ok(flow.split('\n').length < 560, 'play-levels.js grew again: a new job belongs in its own module');
 });
 
-// 畫面的原則: the two bars' named places are written through devices/display/slots.js.
-test('layers: the bars\' named places are looked up only in devices/display', () => {
-  assert.deepEqual(outside(/['"`]show-caption['"`]|['"`]stage-course-tag['"`]/, 'devices/display/'), []);
+// 上下兩列 is a device (the person, 2026-12-15): its named places are looked up only in devices/bars.
+test('layers: the two bars\' named places are looked up only in devices/bars', () => {
+  assert.deepEqual(outside(/['"`](show-caption|stage-course-tag|pose-digits|pose-digit-frame|pose-digit-match)['"`]/, 'devices/bars/'), []);
 });
