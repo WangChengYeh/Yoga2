@@ -17,3 +17,38 @@ test('door signs stand over the door and in front of the house', () => {
     });
   }
 });
+
+// Issue 703 (the person, 2026-12-16: 「門跟人的位置不對，人不動門無法越過人，門改左右內開」): two leaves that open
+// inward; she stands on the door's middle line, clear of every leaf, and nothing swings towards the street.
+test('issue 703: doors open inward in two leaves, never towards where she stands', async () => {
+  const { createGates, standLocal, LEAF, PORCH, OPEN, CLEAR } = await import('../src/flow/level-gates.js');
+  const { TOWN } = await import('../src/coach/roam/level-layout.js');
+  const paint = color => new THREE.MeshStandardMaterial({ color });
+  const herZ = TOWN.street / 2 + TOWN.gap + TOWN.building.d / 2 - TOWN.stand;
+  for (const venue of ['hall', 'house', 'shore', 'arena', 'gym', 'street', 'ring']) {
+    const look = buildingFor(venue, paint), me = standLocal(look, herZ), hingeZ = look.doorZ + PORCH;
+    assert.equal(me.x, look.doorX || 0, `${venue}: on the door's middle line`);
+    for (const side of [-1, 1]) {
+      // A leaf's free edge, open by OPEN, and every point between: behind the hinge line, and away from her.
+      const hx = me.x + side * LEAF, turn = -side;
+      for (let a = 0; a <= OPEN + 1e-9; a += OPEN / 10) {
+        const edgeX = hx - side * LEAF * Math.cos(turn * a), edgeZ = hingeZ - LEAF * Math.sin(Math.abs(a));
+        assert.ok(edgeZ <= hingeZ + 1e-9, `${venue}: opens inward`);
+        assert.ok(Math.hypot(edgeX - me.x, edgeZ - me.z) >= CLEAR - 1e-9, `${venue}: clear of her`);
+      }
+    }
+    assert.ok(me.z - hingeZ >= CLEAR - 1e-9, `${venue}: she stands in front of the porch`);
+    assert.ok(look.doorZ + PORCH - LEAF * Math.sin(OPEN) >= look.doorZ, `${venue}: open leaves stay in the porch`);
+  }
+  // The real meshes: a map with one gate, its door opened, both leaves' free edges behind the hinge line.
+  const gates = createGates();
+  const spot = { x: 0, z: -7 - 2.15, cx: 0, cz: -7 - (1.8 + .8 + 1.8), heading: 0, street: -7 };   // north of the street, facing it (+z)
+  gates.show({ gates: [{ id: 'g', number: 4, name: '運動場', venue: 'arena', open: true, spot }] });
+  const door = gates.door('g'); door.set(1); gates.group.updateMatrixWorld(true);
+  const stand = gates.stand({ id: 'g' });
+  for (const hinge of door.leaves) {
+    const box = new THREE.Box3().setFromObject(hinge), at = new THREE.Vector3(); hinge.getWorldPosition(at);
+    assert.ok(box.min.z >= at.z - LEAF - .1 && box.max.z <= at.z + .06, 'the open leaf lies behind its hinge, away from the street (+z)');
+    assert.ok(stand.z - at.z >= CLEAR - 1e-6, 'she stands on the street side, clear of the hinge line');
+  }
+});
