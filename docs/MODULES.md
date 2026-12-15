@@ -171,7 +171,7 @@
 
 **狀態：第一部分完成（步驟 6b）。** 現在是 `src/devices/ai/`：`index.js`、`choice.js`（原 `llm-choice.js`）、`native.js`（原 `native-llm.js`）、`worker.js`（原 `local-ai-worker.js`）、`litert-web.js`、`context-settings.js`、`diagnostics.js`、`llm-models.json`。WebGPU（`navigator.gpu`）、App 的 AI 橋（`__yoga2NativeLLM`）、模型清單只出現在這個資料夾。
 
-還沒做的：`coach/talk/local-ai.js` 還是一個檔案，裡面同時有「載入和推論」（屬於這裡）和「問什麼、怎麼用回答」（屬於對話）；它現在透過這個資料夾的模組做事，但兩半還沒拆開。載入前向顯示卡 `reserve` 也還沒接。
+「載入和推論」在 `runner.js`，「問什麼、怎麼用回答」在 `coach/talk/local-ai.js`（步驟 9）。還沒做的：載入模型前還沒向顯示卡 `reserve`。
 
 ## 畫面的原則
 
@@ -203,45 +203,50 @@
 | 對話 `coach/talk` | 說什麼、聽到的話是什麼意思、提示、要問 AI 什麼 | 聲音輸出、麥克風、AI |
 | 姿勢觀察 `coach/watch` | 人的姿勢、分數、嘴巴在不在動 | 手機相機、顯示卡（姿勢模型）、顯示（骨架、分數） |
 
-現在在哪裡：`coach/lesson/course.js`、`coach/lesson/rig.js`、`coach/lesson/guidance.js`、`courses/`；`shows/`、`coach/show/show-rig.js`、`show-kit/`；`coach/roam/play-mode.js`、`coach/roam/play-motion.js`、`coach/roam/play-world.js`、`coach/talk/coach-tools.js`；`coach/talk/voice-panel.js`、`coach/talk/voice-controls.js`、`coach/talk/voice-intents.js`、`hint-*.js`、`coach/talk/local-ai.js`；`pose-*.js`、`coach/watch/skeleton.js`。
+資料夾（`src/coach/`）：
+
+| 資料夾 | 裡面有什麼 |
+|---|---|
+| `coach/lesson/` | `course.js`（課程的時間和規則）、`rig.js`、`humanoid-rig.js`、`motion.js`（姿勢）、`guidance.js`（要領）、`panel.js`（課程清單、播放按鈕、時間和口令的畫面）；課程內容在 `courses/` |
+| `coach/show/` | `player.js`（播放一場表演）、`show-rig.js`（表演時接管教練的骨架）；表演內容在 `shows/`，共用工具在 `show-kit/` |
+| `coach/roam/` | `play-mode.js`（地圖上的教練）、`play-motion.js`（走、轉、跳、舞的姿勢）、`play-world.js`、`play-decor.js`、`level-layout.js`（小鎮的街道和建築位置） |
+| `coach/talk/` | `voice-panel.js`、`voice-session.js`（一段對話）、`voice-controls.js`、`voice-intents.js`（聽到的話是什麼意思）、`coach-tools.js`、`local-ai.js`（要問語言模型什麼）、`coach-context.js`、`coach-background.js`、`hint-manager.js`、`hint-speech.js` |
+| `coach/watch/` | `pose-*.js`（相機看到的姿勢、分數、規則，含它的 worker）、`skeleton.js`、`mouth.js`、`mouth-activity.js` |
+| `coach/model/` | `glb-avatar.js`、`glb-file.js`、`coach-glb.js`（教練的 3D 模型檔、換教練） |
 
 ## 第 3 層：流程
 
-| 模組 | 做什麼 |
+資料夾（`src/flow/` 和 `src/logs/`）：
+
+| 檔案 | 做什麼 |
 |---|---|
-| 關卡流程 `flow/levels` | 地圖 → 進場 → 表演 → 上墊 → 上課 → 結果。只決定順序，表演和上課交給第 2 層。 |
-| 暫停 `flow/pause.js` | 誰按住、哪些事要停。已完成（issue 578）。 |
-| 選單 `flow/menu` | 打開時按住暫停。 |
-| 回報 `report-*.js`、更新 `update*.js` | |
-| 紀錄 `runtime-log`、`failure-log`、`activity-log` | 每一層都可以寫紀錄，是唯一允許「每層都用」的服務。 |
+| `flow/play-levels.js`、`play-levels-state.js` | 關卡流程：地圖 → 進場 → 表演 → 上墊 → 上課 → 結果。只決定順序和每一步要叫誰；規則是純函式。 |
+| `flow/level-venue.js`、`level-door.js`、`level-panel.js`、`level-gates.js`、`level-buildings.js`、`level-prefetch.js`、`level-progress.js`、`level-course.js` | 關卡用到的零件：場地載入和預熱、開門、上下兩條裡關卡的字和按鈕（只畫不決定）、地圖上的建築、預先下載、進度、這一關教哪一課。關卡內容在 `levels/`、場地在 `venues/`。 |
+| `flow/pause.js` | 暫停：誰按住、哪些事要停（issue 578）。 |
+| `flow/menu.js` | ⋯ 選單：打開時按住暫停；Demo 按鈕。 |
+| `flow/default-media.js` | 開機和回到 App 時，照人的意願去要相機、麥克風、聲音（規則在 `devices/media-wish.js`）。 |
+| `flow/report-panel.js`、`report-core.js`、`save-file.js`、`pack-panel.js` | 回報問題、存檔、課程包。 |
+| `logs/` | 紀錄：`runtime-log`、`failure-log`、`activity-log`、`memory-diagnostics`、`task-performance`。只有 `app.js` 建立它們，下層用傳進去的函式（`onRuntime`、`onFailure`）寫。 |
 
-現在在哪裡：`flow/play-levels.js`（流程：每一步要做什麼，514 行）、`flow/play-levels-state.js`（規則）、`flow/level-venue.js`（場地載入和預熱）、`flow/level-door.js`（開門）、`flow/level-panel.js`（上下兩條裡關卡的字和按鈕，只畫不決定）、其他 `level-*.js`、`flow/pause.js`、`report-*.js`。表演的播放在第 2 層 `coach/show/player.js`。`tests/layers.test.js` 守著：流程不自己播表演、不自己蓋場地、不自己建按鈕，行數也有上限。
+`src/` 最上面只剩 `app.js` 和不屬於任何層的四個檔：`release.js`（版號）、`versioned.js`、`update.js`、`update-entry.js`（更新，必須能獨立運作）。
 
-## 現況：越層的地方
+`tests/layers.test.js` 守著：流程不自己播表演、不自己蓋場地、不自己建按鈕，`play-levels.js` 的行數也有上限。
 
-用關鍵字掃過 `src/`（2026-12-15，v0.17.62）。「應該只在」那一欄以外的檔案都是越層。
+## 現況
 
-| 第 0 層的東西 | 應該只在 | 現在還出現在 |
-|---|---|---|
-| Web Audio、`new Audio()` | 聲音輸出 | （已收齊，步驟 1） |
-| `speechSynthesis` | 聲音輸出 | （已收齊，步驟 1；`coach/talk/voice-session.js` 用的是聲音輸出交給它的物件） |
-| `SpeechRecognition` | 麥克風 | （已收齊，步驟 2） |
-| `getUserMedia` | 手機相機 | （已收齊，步驟 6） |
-| 指標和滾輪事件 | 觸控 | （已收齊，步驟 4） |
-| 全域的點擊和按鍵 | 觸控 | （已收齊，步驟 4：都走 `onDocument()`） |
-| `camera.position`、`camera.fov` | 場景鏡頭 | （寫入已收齊，步驟 3） |
-| OrbitControls（`controls.…`） | 場景鏡頭 | 寫入已收齊（步驟 3）；`practice-scene.js` 建立它，步驟 5 併入顯示 |
-| `renderer` | 顯示 | 畫圖和大小已收齊（步驟 5）；`renderer.info` / `properties` / `getContext` 這些記帳用的留給顯示卡（步驟 6a） |
-| 視窗大小、全螢幕、量位置 | 顯示 | `app.js`、`auto-framing.js`、`flow/play-levels.js`、`keyboard-room.js`、`fullscreen.js`、`report-*.js` 等 9 個 |
-| `getElementById` / `querySelector` | 顯示 | （已收齊，步驟 5：都走 `el` / `one` / `all`；`update.js` 例外） |
-| `webglcontextlost`、顯示卡用量、圖片大小 | 顯示卡 | （已收齊，步驟 6a；記帳還只是紀錄，沒有把關） |
-| `navigator.gpu`、`__yoga2NativeLLM`、模型載入 | AI | （已收齊，步驟 6b；`coach/talk/local-ai.js` 的兩半還沒拆） |
+搬遷做完了（2026-12-15）。資料夾就是層：
 
-最大的兩個問題：
+```text
+src/app.js        第 4 層  接線、開機順序、主迴圈、唯一的 dispatch（356 行）
+src/flow/ logs/   第 3 層  流程、紀錄
+src/coach/        第 2 層  lesson · show · roam · talk · watch · model（內容：courses/ shows/ show-kit/）
+src/devices/      第 1 層  sound-out · mic · display · touch · stage-camera · body-camera · gpu · ai
+```
 
-- **`flow/play-levels.js` 橫跨四層。** 它同時是流程、表演播放器、地圖鏡頭、按鈕列，還直接碰聲音、觸控、`renderer`。issue 575、578、579、583 都出在這個檔案。（步驟 7 已拆開：見上面「現在在哪裡」。）
-- **`app.js` 不只接線。** 選單、鏡頭歸誰、靜音、回報擷取、主迴圈裡三種姿勢來源的選擇都寫在裡面。
-- **顯示卡沒有人算總帳。** 3D、AI、姿勢模型各自載入，用量只是事後量出來記進回報包，沒有人在載入之前決定夠不夠（issue 585、372、533 都是這一類）。
+- 第 0 層的東西（Web Audio、`speechSynthesis`、`SpeechRecognition`、`getUserMedia`、指標事件、`camera` 的寫入、`renderer`、找元素、`webglcontextlost`、`navigator.gpu`、原生 AI 的橋）都只出現在它的裝置資料夾裡，各有一條測試。
+- 沒有任何檔案 import 上一層的檔案（`devices` < `coach` < `flow`、`logs` < `app.js`），有一條測試。
+
+還沒收的是各裝置更進一步的介面，都寫在那個裝置的「還沒做的」：聲音的兩個 AudioContext 合一、觸控的單一主人 `onGesture`、場景鏡頭的 `follow(source)`、顯示的具名位置 `slots`、顯示卡的記帳從紀錄變成把關。這些是行為會變的改動，各自跟著需要它的 issue 做，不是搬檔案。
 
 ## 搬遷順序
 
@@ -260,12 +265,14 @@
 | 6b | **AI**：選擇、原生橋、瀏覽器模型、worker、模型清單 → `devices/ai` | **完成**（`coach/talk/local-ai.js` 的兩半留到步驟 7 後拆） |
 | 7 | **拆 `flow/play-levels.js`**：表演播放 → `coach/show/player.js`，地圖鏡頭 → `devices/stage-camera/map-view.js`，面板 → `flow/level-panel.js`，場地載入 → `flow/level-venue.js`，開門 → `flow/level-door.js`；剩下的是流程 | **完成**（858 → 514 行） |
 | 8 | **`app.js` 只剩接線和主迴圈**：瑜伽課的畫面 → `coach/lesson/panel.js`，步調（排程、自動降載、設定、像素比）→ `devices/gpu/pacing.js`，選單和 Demo → `flow/menu.js`，上課視角 → `devices/stage-camera/practice-view.js`，載入畫面 → `devices/display/loading-screen.js` | **完成**（519 → 356 行：接線、開機順序、主迴圈、唯一的 `dispatch`） |
+| 9 | **AI 拆兩半**：`devices/ai/runner.js`（載入、送出、取消、逾時、這台手機失敗過什麼）和 `coach/talk/local-ai.js`（要問什麼） | **完成** |
+| 10 | **每一層一個資料夾**：63 個檔搬進 `flow/`、`coach/…`、`logs/`、`devices/`；分層規則改成依資料夾檢查 import | **完成** |
 
 順序的理由（顯示卡的 `reserve` 如果 issue 585 在縮小圖片之後還會發生，就提前到第 1 步之前做）：聲音和麥克風最獨立、越層最少，先做風險最低，也先把「裝置模組群」的寫法定下來；場景鏡頭和觸控互相牽連，接著一起理清；顯示牽涉的檔案最多，放在後面；`flow/play-levels.js` 要等它用到的裝置都有模組了才拆得乾淨。
 
 ## 怎麼守住
 
-搬完一步，就在 `tests/layers.test.js` 加一條檢查：那一步的關鍵字（例如 `speechSynthesis`）在 `src/` 裡只可以出現在指定的資料夾。之後有人在別處直接用，單元測試就會失敗。第 2、3 層的模組也檢查 `import`：只可以 import 自己那一層和下一層。
+搬完一步，就在 `tests/layers.test.js` 加一條檢查：那一步的關鍵字（例如 `speechSynthesis`）在 `src/` 裡只可以出現在指定的資料夾。之後有人在別處直接用，單元測試就會失敗。所有檔案也檢查 `import`：不可以 import 上一層的資料夾（同一條測試，依資料夾判斷層）。新檔案放進哪個資料夾，就受那一層的規則管。
 
 ## 已經定下來的擁有者
 

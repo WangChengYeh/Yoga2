@@ -71,6 +71,8 @@ Claude Code 的 `/goal` 會讓 Claude 一輪接一輪做下去，直到條件達
   - 一件狀態只有一個擁有者。兩個地方各管一半，就先定出擁有者，再把呼叫的地方都改成請它做。
   - 不要在呼叫端為新情況多補一個呼叫，也不要「記住原狀、做完還原」。
   - 新模組要有自己的單元測試，並更新 `docs/MODULES.md` 的「誰擁有什麼」。
+  - 新檔案放進它那一層的資料夾（`src/devices/<裝置>/`、`src/coach/<事>/`、`src/flow/`、`src/logs/`）；`src/` 最上面不加檔案。下層不 import 上層，往上用建立時傳進來的函式通知（`tests/layers.test.js` 會擋）。
+  - 畫面只有上下兩條（`docs/MODULES.md`「畫面的原則」）：新的資訊放進這兩條，不加浮在 3D 上的卡片或面板。
 - 每個 issue 修好都要補 test case（人 2026-12-13：「每個issue 都要補test case, 都要放進full test 內」）：
   - 單元測試放 `tests/`，測試名字寫「issue N」。
   - 也放進 full test（`scripts/release-test.mjs` 的 issue 段），做法跟人一樣（點、拖、說）。無頭 Chrome 做不到的（例如 iPhone 記憶體不夠），在那段寫一行為什麼、單元測試在哪。
