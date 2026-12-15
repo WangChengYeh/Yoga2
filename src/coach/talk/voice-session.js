@@ -2,8 +2,8 @@
 // it is, who may cut in on whom, waiting for the AI's answer. Saying a sentence is the sound-out device's
 // (devices/sound-out/speaker.js), hearing one the microphone's (devices/mic/listener.js, echo.js): their methods
 // are installed on the conversation below, so the three share one state and the steps keep their order.
-import { speakerMethods } from '../../devices/sound-out/speaker.js?v=0.17.64';
-import { listenerMethods, echoMethods, recognitionMessage, isNoise } from '../../devices/mic/index.js?v=0.17.64';
+import { speakerMethods } from '../../devices/sound-out/speaker.js?v=0.17.65';
+import { listenerMethods, echoMethods, recognitionMessage, isNoise } from '../../devices/mic/index.js?v=0.17.65';
 
 export { recognitionMessage, isNoise };
 

@@ -1,6 +1,6 @@
 // 流程層・關卡 (docs/MODULES.md): what a level shows in the two bars: the bottom bar's title, status and buttons,
 // and the way-out button at the top. It only draws: look() says where the level is, act does what a button means.
-import { el } from '../devices/display/dom.js?v=0.17.64';
+import { el } from '../devices/display/dom.js?v=0.17.65';
 
 /**
  * look() → { phase, here: the level or null, inLevel, playMode: on?, waiting: at the door for files, loadingText,
