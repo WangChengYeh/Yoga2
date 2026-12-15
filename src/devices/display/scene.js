@@ -53,10 +53,14 @@ export async function loadCoachModel(url, { signal, fetch = globalThis.fetch, ba
   onDownloaded();
   const folder = new URL('.', new URL(url, base)).href;
   const model = parse ? await parse(data, folder) : (await new GLTFLoader().parseAsync(data, folder)).scene;
-  // Her pictures in the size this screen can show (texture-budget.js, issue 585), before anything is drawn.
+  return fitCoachModel(model, { textureLimit, onTextures });
+}
+
+// Any coach (Luna, or the person's own GLB, issue 652): her pictures in the size this screen can show
+// (texture-budget.js, issue 585), before anything is drawn, reported to onTextures (the GPU ledger); then her look.
+export function fitCoachModel(model, { textureLimit = Infinity, onTextures = () => {} } = {}) {
   if (Number.isFinite(textureLimit)) onTextures(fitModelTextures(model, textureLimit));
-  prepareCoachMeshes(model);
-  return model;
+  return prepareCoachMeshes(model);
 }
 
 // After the 3D came back from a lost WebGL context: her pictures decoded anew and put into the textures she
@@ -64,10 +68,15 @@ export async function loadCoachModel(url, { signal, fetch = globalThis.fetch, ba
 // decoded pictures; three.js then uploads what is left of them, which is nothing, and she stood there black
 // (issue 533, the person: 「系統crash」; her textures are the only ones in the scene that come from pictures in a
 // file). The GLB is read again (from the app, or the browser's cache) and only its pictures are kept.
-export async function refreshCoachTextures(model, url, { fetch = globalThis.fetch, base = globalThis.location?.href, parse = null, textureLimit = Infinity } = {}) {
-  const response = await fetch(url);
-  if (!response.ok) throw new Error(`Model HTTP ${response.status}`);
-  const data = await response.arrayBuffer(), folder = new URL('.', new URL(url, base)).href;
+// source: where her GLB came from, the url (Luna) or the Blob kept in this browser (the person's own coach, issue
+// 652: it was always Luna's url, so another coach got Luna's pictures or none).
+export async function refreshCoachTextures(model, source, { fetch = globalThis.fetch, base = globalThis.location?.href, parse = null, textureLimit = Infinity } = {}) {
+  let data, folder = '';
+  if (typeof source === 'string') {
+    const response = await fetch(source);
+    if (!response.ok) throw new Error(`Model HTTP ${response.status}`);
+    data = await response.arrayBuffer(); folder = new URL('.', new URL(source, base)).href;
+  } else data = await source.arrayBuffer();
   const fresh = parse ? await parse(data, folder) : (await new GLTFLoader().parseAsync(data, folder)).scene;
   if (Number.isFinite(textureLimit)) fitModelTextures(fresh, textureLimit); // the same size as at the start (issue 585)
   const SLOTS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap', 'alphaMap'], pictures = new Map();

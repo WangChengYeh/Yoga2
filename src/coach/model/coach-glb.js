@@ -29,7 +29,7 @@ export function createCoachStore({ indexedDB = globalThis.indexedDB } = {}) {
 export async function loadSavedCoach({ store = createCoachStore(), load = loadUploadedAvatar } = {}) {
   const saved = await store.load().catch(() => null);
   if (!saved) return null;
-  return { model: await load({ schema: 3, glb: saved.glb, name: saved.name }), name: saved.name };
+  return { model: await load({ schema: 3, glb: saved.glb, name: saved.name }), name: saved.name, glb: saved.glb };
 }
 
 // The 「換教練」 card: choose a GLB (checked before it is kept), or go back to Luna.

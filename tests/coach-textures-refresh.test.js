@@ -22,3 +22,21 @@ test('issue 533: after the WebGL context comes back, each of her textures gets i
 test('issue 533: a GLB that cannot be read again leaves her as she is and says so', async () => {
   await assert.rejects(refreshCoachTextures(tree([]), './m.glb', { base: 'https://x.test/', fetch: async () => ({ ok: false, status: 404 }) }), /Model HTTP 404/);
 });
+
+// Issue 652: the person's own coach (a GLB kept in this browser) gets her own pictures back, not Luna's.
+test('her pictures come back from the saved GLB when the coach is the person\'s own', async () => {
+  let fetched = 0; const picture = { width: 4, height: 4 };
+  const blob = { arrayBuffer: async () => new ArrayBuffer(8) };
+  const model = tree([{ name: 'Body', map: { image: null } }]);
+  const count = await refreshCoachTextures(model, blob, { fetch: async () => { fetched++; throw new Error('no fetch'); }, parse: async () => tree([{ name: 'Body', map: { image: picture } }]) });
+  assert.equal(count, 1); assert.equal(fetched, 0);
+});
+
+test('a saved coach goes through the same texture fit and GPU ledger report as Luna (issue 652)', async () => {
+  const { fitCoachModel } = await import('../src/devices/display/scene.js');
+  const THREE = await import('three');
+  const canvas = { width: 512, height: 512 }; // under the limit: nothing to cut, the report still comes
+  const root = new THREE.Group(); root.add(new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial({ name: 'Body', map: Object.assign(new THREE.Texture(), { image: canvas }) })));
+  const reports = []; fitCoachModel(root, { textureLimit: 1024, onTextures: r => reports.push(r) });
+  assert.equal(reports.length, 1); assert.ok(reports[0].bytesAfter > 0);
+});
