@@ -2,6 +2,10 @@
 // 聲音輸出（避免兩邊同時）」). Three rules between the microphone and the sound-out device, and this is where
 // they are written:
 //   1. The microphone is always on. Nothing switches it off for a show, music or the coach's own voice.
+//      One exception, the phone's own (issue 609, 「表演沒有音樂」): on an iPhone an open microphone silences the
+//      page's music. There, while a show's music plays, the program has no use for the microphone until the camera
+//      sees the mouth move (micNeeded below): the person's wish and the button stay on, the microphone opens at
+//      the first movement of the mouth, and rule 3 then stops the music for what is said.
 //   2. What it hears is looked at only while the camera sees the person's mouth moving. With the mouth still
 //      (or no face in the picture, or the camera off) what was heard is dropped unread.
 //   3. Input stops output. From the first word until the coach has answered, everything that sounds or moves
@@ -26,3 +30,9 @@ export function createHearing({ hold = () => {}, release = () => {}, onChange = 
     get hearing() { return hearing; },
   };
 }
+
+/**
+ * Does the program have a use for the microphone now? (devices/media-wish.js: the wish, the system and the need are
+ * three things.) silencesMusic: this phone plays no music while its microphone is open (an iPhone).
+ */
+export const micNeeded = ({ silencesMusic = false, musicPlaying = false, mouthMoving = false } = {}) => !(silencesMusic && musicPlaying) || Boolean(mouthMoving);

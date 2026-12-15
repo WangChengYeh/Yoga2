@@ -37,7 +37,7 @@ import { setupVoicePanel } from './coach/talk/voice-panel.js?v=0.17.65';
 import { setupPlayMode } from './coach/roam/play-mode.js?v=0.17.65';
 import { setupLevels } from './flow/play-levels.js?v=0.17.65';
 import { createSoundOut } from './devices/sound-out/index.js?v=0.17.65';
-import { createMic, createHearing } from './devices/mic/index.js?v=0.17.65';
+import { createMic, createHearing, micNeeded } from './devices/mic/index.js?v=0.17.65';
 import { captureRest } from './coach/show/show-rig.js?v=0.17.65';
 import { versioned } from './versioned.js?v=0.17.65';
 import { el, one, all } from './devices/display/dom.js?v=0.17.65';
@@ -80,6 +80,11 @@ let cameraGestures=null,soundWish=null;
 // iPhone/iPad web page (not an app): the AI and the 3D share about 1.5 GB (issue 372).
 const IOS_WEB=!window.__yoga2App&&(/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1));
 let contextLostTimer=null;
+// An iPhone or iPad (page or app): its open microphone silences the page's music (issue 609).
+const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
+// Rule 1's exception (devices/mic/rules.js): during a show's music the microphone waits for the mouth to move.
+let micNeed=true;
+const micNeededNow=()=>micNeeded({silencesMusic:IOS,musicPlaying:Boolean(levels?.drivesCoach()),mouthMoving:Boolean(posePanel?.mouthTalking?.())});
 // iPhone web: building the town while the AI loads got the page killed (issue 377: AI loading at 05:09:28,
 // the map at 05:09:32, the page gone by 05:09:36; the AI then stayed off as a killed load). Entering the
 // town stops a load still under way; back in the hall it starts again.
@@ -296,6 +301,8 @@ function animate(now) {
   stageCamera.personCanMove = mine;
   stageCamera.update();
   if (!pause.isPaused('voice')) voicePanel?.update(now);
+  // The need for the microphone changed (a show's music began or ended, the mouth moved): act on it now, not at the next 3 s check.
+  { const need = micNeededNow(); if (need !== micNeed) { micNeed = need; runtimeLog.record('mic-need', { phase: need ? 'on' : 'off', code: levels?.drivesCoach() ? 'show' : 'none' }); defaultMedia?.check(); } }
   const sceneStart=performance.now();
   if(coachStage&&state.ready&&!playMode?.active()){coachStage.position.set(0,0,0);coachStage.rotation.y=levels?.drivesCoach()?0:turn;}
   if(state.ready&&coachSkeletonSource&&$('coach-skeleton-toggle').checked){
@@ -335,7 +342,7 @@ const reportCapture=(id,options)=>captureReport({id,...options,memory:()=>{memor
 setupReportPanel({onEvent:(type,data)=>{runtimeLog.record(type,data);memoryLog.mark(type.includes('error')?'error':'boundary',{module:'report',phase:type});},endpoint:reportEndpoint({search:location.search,fallback:document.documentElement.dataset.reportUrl||''}),capture:reportCapture});
 startScene();
 soundWish=soundOut.wish({document,button:$('sound-toggle')});
-defaultMedia=setupDefaultMedia({soundWanted:()=>soundWish.value,document,camera:posePanel,voice:voicePanel,onError:()=>{ $('media-start-status').textContent='自動啟用未完成，請點擊啟用相機與語音。'; }});
+defaultMedia=setupDefaultMedia({need:()=>({camera:true,mic:micNeededNow()}),soundWanted:()=>soundWish.value,document,camera:posePanel,voice:voicePanel,onError:()=>{ $('media-start-status').textContent='自動啟用未完成，請點擊啟用相機與語音。'; }});
 function startScene(){
   if(document.hidden||sceneTask)return;
   sceneTask=scheduler.run('scene-load',()=>init()).catch(error=>{
