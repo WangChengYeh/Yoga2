@@ -155,7 +155,7 @@
 
 **狀態：第一部分完成（步驟 6a）。** 現在是 `src/devices/gpu/`：`index.js`（`onContext()`：3D 被收走和回來；`createLedger()`：誰佔了多少、放不放得下）、`textures.js`（原 `texture-budget.js`）、`bytes.js`、`memory.js`、`tracker.js`（用量）、`completion.js`（做完了沒）、`scheduler.js`、`budget.js`、`policy.js`（誰先做、各用多少）。`webglcontextlost` / `restored` 只出現在這個資料夾。
 
-記帳會把關：`ledgerLimit()` 給出這台裝置的上限（iPhone／iPad 網頁 1.5 GB，issue 372；其他是瀏覽器回報的記憶體的一半；沒回報就沒有上限）。教練貼圖、場地的圖片（進場時量 `groupTextureBytes`，離開時放掉）、瀏覽器裡的 AI 模型都登記。場地放進去超過上限時，之後的場地改用手機尺寸的圖片（事件 `gpu-gate`）；已經蓋好的場地不會被拿掉。還沒做的：AI 模型載入前先問放不放得下（現在是載入時登記）；上限的數字要用 iPhone 的實測再校正。`logs/memory-diagnostics.js` 是紀錄服務，留在上層。
+記帳會把關：`ledgerLimit()` 給出這台裝置的上限（iPhone／iPad 網頁 1.5 GB，issue 372；其他是瀏覽器回報的記憶體的一半；沒回報就沒有上限）。教練貼圖、場地的圖片（進場時量 `groupTextureBytes`，離開時放掉）、瀏覽器裡的 AI 模型都登記。場地放進去超過上限時，之後的場地改用手機尺寸的圖片（事件 `gpu-gate`）；已經蓋好的場地不會被拿掉。瀏覽器裡的 AI 模型載入前先問（`runner.js` 的 `mayLoad()`，放不下就是 `GPU_NO_ROOM`）。App 的自我測試會記下這台裝置上帳的實際數字。`logs/memory-diagnostics.js` 是紀錄服務，留在上層。
 
 ### AI `devices/ai`
 
@@ -172,7 +172,7 @@
 
 **狀態：第一部分完成（步驟 6b）。** 現在是 `src/devices/ai/`：`index.js`、`choice.js`（原 `llm-choice.js`）、`native.js`（原 `native-llm.js`）、`worker.js`（原 `local-ai-worker.js`）、`litert-web.js`、`context-settings.js`、`diagnostics.js`、`llm-models.json`。WebGPU（`navigator.gpu`）、App 的 AI 橋（`__yoga2NativeLLM`）、模型清單只出現在這個資料夾。
 
-「載入和推論」在 `runner.js`，「問什麼、怎麼用回答」在 `coach/talk/local-ai.js`（步驟 9）。還沒做的：載入模型前還沒向顯示卡 `reserve`。
+「載入和推論」在 `runner.js`，「問什麼、怎麼用回答」在 `coach/talk/local-ai.js`（步驟 9）。載入瀏覽器模型前先問顯示卡的帳（`mayLoad()`）。
 
 ## 畫面的原則
 
