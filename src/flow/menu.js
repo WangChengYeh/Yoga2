@@ -1,7 +1,7 @@
 // 流程層・選單 (docs/MODULES.md): the ⋯ menu. Open, it holds the one pause (pause.js stops everything the coach does
 // and starts it again, issue 578; issue 343: 「選項在scrolling動，後面的教練也在動」); it says nothing else to
 // anybody. Its Demo button walks every level once (the person, 2026-12-14), and stops it.
-import { el } from '../devices/display/dom.js?v=0.17.85';
+import { el } from '../devices/display/dom.js?v=0.17.86';
 
 /** levels(): the levels' flow once the 3D is ready (null before). say(text): the coach says it. */
 export function setupMenu({ document, pause, levels = () => null, say = () => {}, onRuntime = () => {}, onFailure = () => {} }) {
