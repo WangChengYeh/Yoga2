@@ -419,38 +419,15 @@ final class SpeechBridge: NSObject, WKScriptMessageHandler {
         webView?.evaluateJavaScript("window.__yoga2Speech && window.__yoga2Speech.receive(\(text))")
     }
 
-    /// Page side: a `webkitSpeechRecognition` that forwards to the app.
-    static let pageScript = """
-    (() => {
-      const native = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.\(handlerName);
-      if (!native) return;
-      let next = 1; const live = new Map();
-      class AppSpeechRecognition {
-        constructor() { this.lang = 'zh-TW'; this.continuous = false; this.interimResults = false; this.maxAlternatives = 1;
-          for (const name of ['onstart','onend','onerror','onresult','onaudiostart','onaudioend','onsoundstart','onsoundend','onspeechstart','onspeechend','onnomatch']) this[name] = null;
-          this._id = 0; this._results = []; }
-        start() { if (this._id) throw new DOMException('already started', 'InvalidStateError');
-          this._id = next++; this._results = []; live.set(this._id, this); native.postMessage({ cmd: 'start', id: this._id, lang: this.lang }); }
-        stop() { if (this._id) native.postMessage({ cmd: 'stop', id: this._id }); }
-        abort() { if (this._id) native.postMessage({ cmd: 'abort', id: this._id }); }
-        _receive(message) {
-          const call = (name, event) => { try { this['on' + name] && this['on' + name](event); } catch (error) { setTimeout(() => { throw error; }); } };
-          if (message.type === 'result') {
-            const alternative = { transcript: message.transcript, confidence: message.confidence };
-            const result = Object.assign([alternative], { isFinal: message.isFinal, item: i => [alternative][i] });
-            const index = this._results.length && !this._results[this._results.length - 1].isFinal ? this._results.length - 1 : this._results.length;
-            this._results[index] = result;
-            if (message.isFinal || this.interimResults) call('result', { resultIndex: index, results: Object.assign(this._results.slice(), { item: i => this._results[i] }) });
-            return;
-          }
-          if (message.type === 'error') return call('error', { error: message.error, message: message.error });
-          if (message.type === 'end') { live.delete(this._id); this._id = 0; }
-          call(message.type, { type: message.type });
-        }
-      }
-      window.__yoga2Speech = { receive(message) { const recognition = live.get(message.id); if (recognition) recognition._receive(message); } };
-      window.SpeechRecognition = AppSpeechRecognition;
-      window.webkitSpeechRecognition = AppSpeechRecognition;
-    })();
-    """
+    /// Page side: a `webkitSpeechRecognition` that forwards to the app. The shim is the one all the apps use
+    /// (android/app/src/main/assets/speech-shim.js, issue 658); here it posts through WebKit's message handler.
+    static var pageScript: String {
+        let shim = Bundle.main.url(forResource: "speech-shim", withExtension: "js").flatMap { try? String(contentsOf: $0, encoding: .utf8) } ?? ""
+        return """
+        (() => {
+          const h = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.\(handlerName);
+          if (h && !window.Yoga2SpeechNative) window.Yoga2SpeechNative = { post: s => h.postMessage(JSON.parse(s)) };
+        })();
+        """ + shim
+    }
 }

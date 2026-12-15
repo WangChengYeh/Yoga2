@@ -9,7 +9,7 @@ import { setupCameraGestures, onDocument, createStageGestures, createStageOwner 
 import { setupKeyboardRoom } from './devices/display/keyboard-room.js?v=0.17.83';
 import { createPause } from './flow/pause.js?v=0.17.83';
 import { textureLimit, onContext, createLedger, ledgerLimit, groupTextureBytes } from './devices/gpu/index.js?v=0.17.83';
-import { setupHintDisplay } from './devices/display/hint-display.js?v=0.17.83';
+import { setupHintDisplay } from './devices/bars/hint.js?v=0.17.83';
 import { trackWebGLCompletion } from './devices/gpu/completion.js?v=0.17.83';
 import { TaskPerformance } from './logs/task-performance.js?v=0.17.83';
 import { setupTaskPerformancePanel } from './logs/task-performance-panel.js?v=0.17.83';
@@ -179,7 +179,8 @@ all(document, '[data-view]').forEach((b) => b.addEventListener('click', () => se
 $('reset-view').addEventListener('click', () => { resize(true); setView('front'); });
 // 相機遠近 changed (issue 222): the practice view at the new distance (auto-framing reads it every
 // frame), and in the town or a show the program's shot again.
-document.addEventListener('yoga2-camera-zoom', () => { if (playMode?.active()) playMode.rezoom?.(); else if (!$('auto-frame')?.checked) resize(true); });
+// 「3D 相機遠近」 changed in the camera settings (pose-panel.js onZoomChange; issue 656: it was a DOM event).
+const cameraZoomChanged = () => { if (playMode?.active()) playMode.rezoom?.(); else if (!$('auto-frame')?.checked) resize(true); };
 $('quality').addEventListener('click', () => {
   state.powerSaving = !state.powerSaving;
   $('quality').setAttribute('aria-pressed', state.powerSaving);
@@ -372,7 +373,7 @@ $('coach-skeleton-toggle').addEventListener('change',()=>{if(!$('coach-skeleton-
 setupPackPanel();
 const fullscreenTools=setupFullscreenTools({document});
 const fullscreen=setupFullscreen({document,window,startActive:true,only:true,native:!window.__yoga2App,nativeOnFirstTap:!window.__yoga2App,onChange:active=>{fullscreenTools.setActive(active);resize(true);}});
-posePanel = setupPosePanel({scheduler,onFailure:(module,code,data)=>{failureLog.record(module,code,data);if(module==='camera'&&isCodeLoadFailure(data?.error))cameraCodeFailed();},onHintChange:()=>{hintDisplay?.refresh();voicePanel?.refreshHints?.();},onEvaluationTiming:(start,end)=>taskLog.record('evaluation.cpu',start,end),getCaps:()=>adaptive.caps,onSourceFrame:()=>taskLog.point('camera.frame'),onTiming:d=>{if(d.durationMs>1000)adaptive.pressure('cpu','vision-latency');adaptive.recordCPU(Math.max(0,Number(d.timings?.poseMs)||0));if(d.accepted)taskLog.point('vision.frame');let end=performance.now();for(const [key,kind] of [['maskMs','mask.cpu'],['portraitMs','portrait.cpu'],['poseMs','pose.cpu'],['copyMs','copy.cpu']]){const ms=d.timings[key];if(Number.isFinite(ms)&&ms>=0){taskLog.record(kind,end-ms,end);end-=ms;}}},onObservation:(data,observation,stable)=>activityLog.pose(data,observation,stable),onRuntime:recordActivity,  onMediaState:()=>defaultMedia?.refresh(), getFrame: () => courseFrame(state.time), isPlaying: () => state.playing, isPowerSaving: () => state.powerSaving });
+posePanel = setupPosePanel({scheduler,onZoomChange:cameraZoomChanged,onFailure:(module,code,data)=>{failureLog.record(module,code,data);if(module==='camera'&&isCodeLoadFailure(data?.error))cameraCodeFailed();},onHintChange:()=>{hintDisplay?.refresh();voicePanel?.refreshHints?.();},onEvaluationTiming:(start,end)=>taskLog.record('evaluation.cpu',start,end),getCaps:()=>adaptive.caps,onSourceFrame:()=>taskLog.point('camera.frame'),onTiming:d=>{if(d.durationMs>1000)adaptive.pressure('cpu','vision-latency');adaptive.recordCPU(Math.max(0,Number(d.timings?.poseMs)||0));if(d.accepted)taskLog.point('vision.frame');let end=performance.now();for(const [key,kind] of [['maskMs','mask.cpu'],['portraitMs','portrait.cpu'],['poseMs','pose.cpu'],['copyMs','copy.cpu']]){const ms=d.timings[key];if(Number.isFinite(ms)&&ms>=0){taskLog.record(kind,end-ms,end);end-=ms;}}},onObservation:(data,observation,stable)=>activityLog.pose(data,observation,stable),onRuntime:recordActivity,  onMediaState:()=>defaultMedia?.refresh(), getFrame: () => courseFrame(state.time), isPlaying: () => state.playing, isPowerSaving: () => state.powerSaving });
 // The apps' self-tests read the camera and pose state from here (nothing is sent anywhere).
 window.__yoga2Camera = () => posePanel.diagnostics;
 window.__yoga2Gestures = () => cameraGestures?.zoom ?? null; window.__yoga2Framing = () => autoFraming?.diagnostics ?? null; // full test (issue 241)

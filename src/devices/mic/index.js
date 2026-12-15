@@ -4,11 +4,11 @@
 //   listener.js   starting, restarting and reading the recogniser
 //   echo.js       the coach's own voice, heard back
 //   rules.js      the three rules: always on, read only while the mouth moves, input stops output
-import { listenerMethods, recognitionMessage, isNoise } from './listener.js?v=0.17.83';
-import { echoMethods } from './echo.js?v=0.17.83';
+import { Listener, recognitionMessage, isNoise } from './listener.js?v=0.17.83';
+import { Echo } from './echo.js?v=0.17.83';
 import { HEARING, mayHear, createHearing, micNeeded } from './rules.js?v=0.17.83';
 
-export { listenerMethods, echoMethods, recognitionMessage, isNoise, HEARING, mayHear, createHearing, micNeeded };
+export { Listener, Echo, recognitionMessage, isNoise, HEARING, mayHear, createHearing, micNeeded };
 
 export function createMic({ window: w = globalThis.window } = {}) {
   const Recognition = w?.SpeechRecognition || w?.webkitSpeechRecognition || null;

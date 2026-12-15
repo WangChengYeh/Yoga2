@@ -63,7 +63,6 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
   // The car on the near street (play-car.js): it moves with the frames while the town is shown and gives way to her.
   const car = createCar({ lowPower, url: carUrl, onRuntime }); world.add(car.object);
   const mat = coachStage.getObjectByName('Yoga2PracticeMat');
-  const button = el(document, 'play-mode');
   const keyBase = lights?.key ? lights.key.position.clone() : null;
   if (lights?.key) scene.add(lights.key.target);
   const last = new THREE.Vector3(), now = new THREE.Vector3();
@@ -246,8 +245,6 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
     else if (savedFar != null) { stageCamera.far = savedFar; savedFar = null; if (savedFov != null) stageCamera.fov = savedFov; savedFov = null; stageCamera.project(); }
     if (on) { savedLimits = { min: controls.minDistance, max: controls.maxDistance }; stageCamera.limits.minDistance = CAMERA.min; stageCamera.limits.maxDistance = CAMERA.max; startView = { distance: camera.position.distanceTo(controls.target), y: controls.target.y }; }
     else if (savedLimits) { stageCamera.limits.minDistance = savedLimits.min; stageCamera.limits.maxDistance = savedLimits.max; }
-    button?.setAttribute('aria-pressed', String(on));
-    if (button) button.textContent = on ? '進入瑜伽館' : '離開瑜伽館';
     const place = el(document, 'place-name'); if (place) place.textContent = on ? '小鎮' : '瑜伽館';
     document.documentElement.dataset.playMode = on ? 'on' : 'off';
     onRuntime('play-mode', { phase: on ? 'on' : 'off' });
@@ -276,7 +273,8 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
     } else { release('next-command'); coach.run(moves); }
     return `好，${steps.map(describeTool).join('，再')}。`;
   }
-  button?.addEventListener('click', () => setMode(!active));
+  // The top button (#play-mode) is the levels' panel's (flow/level-panel.js, issue 656): it draws it and its
+  // press comes back here as setMode(), as the voice's does.
 
   // Each frame while active: move the stage, keep the camera and the shadow with the coach.
   function update(dt) {

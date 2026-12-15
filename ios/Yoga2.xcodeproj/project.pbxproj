@@ -17,6 +17,7 @@
 		A1000000000000000000000D /* NativeLLM.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000000D /* NativeLLM.swift */; };
 		A10000000000000000000010 /* SystemLLM.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000010 /* SystemLLM.swift */; };
 		A1000000000000000000000E /* llm-shim.js in Resources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000000E /* llm-shim.js */; };
+		A10000000000000000000021 /* speech-shim.js in Resources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000021 /* speech-shim.js */; };
 		A1000000000000000000000F /* LiteRTLM in Frameworks */ = {isa = PBXBuildFile; productRef = AA0000000000000000000002 /* LiteRTLM */; };
 /* End PBXBuildFile section */
 
@@ -32,6 +33,7 @@
 		A2000000000000000000000D /* NativeLLM.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = NativeLLM.swift; path = ../../mac/Yoga2/NativeLLM.swift; sourceTree = "<group>"; };
 		A20000000000000000000010 /* SystemLLM.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SystemLLM.swift; path = ../../mac/Yoga2/SystemLLM.swift; sourceTree = "<group>"; };
 		A2000000000000000000000E /* llm-shim.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; name = "llm-shim.js"; path = "../../android/app/src/main/assets/llm-shim.js"; sourceTree = "<group>"; };
+		A20000000000000000000021 /* speech-shim.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; name = "speech-shim.js"; path = "../../android/app/src/main/assets/speech-shim.js"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -64,6 +66,7 @@
 				A2000000000000000000000D /* NativeLLM.swift */,
 				A20000000000000000000010 /* SystemLLM.swift */,
 				A2000000000000000000000E /* llm-shim.js */,
+				A20000000000000000000021 /* speech-shim.js */,
 				A2000000000000000000000A /* SelfTest.swift */,
 				A2000000000000000000000C /* Assets.xcassets */,
 				A2000000000000000000001F /* PrivacyInfo.xcprivacy */,
@@ -142,6 +145,7 @@
 				A1000000000000000000000C /* Assets.xcassets in Resources */,
 				A1000000000000000000001F /* PrivacyInfo.xcprivacy in Resources */,
 				A1000000000000000000000E /* llm-shim.js in Resources */,
+				A10000000000000000000021 /* speech-shim.js in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

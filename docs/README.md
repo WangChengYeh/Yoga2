@@ -13,6 +13,7 @@
 | [App 建置與測試](BUILD-TEST.md) | 四個 App 在一台 Mac 上怎麼建置、測試，哪些步驟要人動手 |
 | [Mac App](MAC_APP.md) | Mac 版做什麼、怎麼建置與測試 |
 | [娛樂模式的關卡（規劃）](PLAY_LEVELS.md) | 一關一場表演、一堂課：流程、架構、App 大小的預算、授權、步驟；還沒實作 |
+| [Yoga City：給 LLM 的「蓋一棟樓」手冊](YOGA_CITY_BUILDING.md) | 給寫程式的 AI：一棟樓的四個檔、模型從哪來、介面合約、口白、AI 的 token、檢查、怎麼開 PR |
 | [語音操作](VOICE.md) | 固定說法、交給 AI 的句子、為什麼先問再做、教練聲音的回音 |
 | [語音 AI 實測](voice-ai-results.md) | 34 句測試句的最新結果（發布時更新） |
 | [LiteRT-LM 在 Mac／Pixel 4 的實測](LiteRT-Mac-Test.md) | 選 Gemma 4 E2B 的量測依據 |

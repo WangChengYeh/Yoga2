@@ -6,11 +6,14 @@ import { createSlots } from '../devices/bars/index.js?v=0.17.83';
 /**
  * look() → { phase, here: the level or null, inLevel, playMode: on?, waiting: at the door for files, loadingText,
  *            chapterName, gates: the map's buildings, hasNext, waitsForTap, soundBlocked }
- * act    → { dispatch(event), walk(id), begin(), sound() }
+ * act    → { dispatch(event), walk(id), begin(), sound(), top(): the top button was pressed }
  */
 export function createLevelPanel({ document, look, act, slots = createSlots(document) }) {
   const $ = id => el(document, id), panel = $('level-panel'), topButton = $('play-mode');
-  // The button at the top (play-mode.js: 離開瑜伽館 / 進入瑜伽館) says 回地圖 inside a level (the person,
+  // The top button has one owner, this panel (issue 656: play-mode.js wrote it too and play-levels.js had to catch
+  // its press first): what it says, and its press, which act.top() turns into 回地圖 or into/out of the town.
+  topButton?.addEventListener?.('click', () => { act.top?.(); topLabel(); });
+  // The button at the top (離開瑜伽館 / 進入瑜伽館) says 回地圖 inside a level (the person,
   // 2026-12-12: 「進到每一關，上方還是寫進入瑜伽館，應該是回地圖」). Its picture follows the page's state (style.css).
   function topLabel() {
     if (!topButton) return;

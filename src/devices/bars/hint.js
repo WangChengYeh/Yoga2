@@ -1,6 +1,8 @@
-// 4 Hz display state, independent of rendering, pose inference and speech.
+// The bottom bar's hint place (bars.hint, index.js; issue 656: it was a display file of its own that looked its
+// elements up itself). 4 Hz display state, independent of rendering, pose inference and speech.
+import { createBars } from './index.js?v=0.17.83';
 export function setupHintDisplay({document,getHint,getFrame,isPlaying,isCameraActive,now=()=>performance.now(),setTimer=(fn,ms)=>setTimeout(fn,ms),clearTimer=id=>clearTimeout(id),onEvent=()=>{},getInterval=()=>250}){
- const box=document.getElementById('stage-hint'),text=document.getElementById('stage-hint-message'),values=document.getElementById('stage-hint-values');
+ const place=createBars(document).hint,box=place.box(),text=place.message(),values=place.values();
  let timer=null,stopped=false,lastPaint=-Infinity,identity=null,lastMessage='',lastValues='',lastKind='',started=now();
  const counts={updates:0,textUpdates:0,valueUpdates:0,expired:0,lastLatencyMs:null,maxLatencyMs:0,lastCameraLatencyMs:null};
  function refresh(){

@@ -18,8 +18,8 @@ test('sound rule 1: the microphone is always on — a show no longer switches it
 test('sound rule 2: what is heard is looked at only while the mouth moves', () => {
   assert.equal(mayHear({ mouthMoving: true }), true); assert.equal(mayHear({ mouthMoving: false }), false); assert.equal(mayHear({}), false);
   const listener = read('devices/mic/listener.js');
-  assert.equal((listener.match(/if\(!mayHear\(\{mouthMoving:this\.mouthOpen\(\)\}\)\)/g) || []).length, 2, 'the first sound and every result ask the rule');
-  assert.doesNotMatch(listener, /if\(!this\.mouthOpen\(\)\)/);
+  assert.equal((listener.match(/if\(!mayHear\(\{mouthMoving:this\.p\.mouthOpen\(\)\}\)\)/g) || []).length, 2, 'the first sound and every result ask the rule');
+  assert.doesNotMatch(listener, /if\(!this\.(p\.)?mouthOpen\(\)\)/);
 });
 
 test('sound rule 3: input stops output — everything stands still while the person is heard, except her answer', () => {

@@ -1,8 +1,8 @@
 // 麥克風／聽人說話 (docs/MODULES.md, issue 584): the one place that makes a speech recogniser and reads what it
-// heard. These are the "hear" methods of one conversation (voice-session.js): installed on it, sharing its
-// state (wanted, recognition, epoch, the input counters). What is heard is tested here for noise, for the
-// coach's own echo (echo.js) and for a still mouth, and only then given to the conversation: interruptForInput,
-// acceptText, resumeAfterNothing, speak (「我沒有聽清楚」), emit.
+// heard. One Listener per conversation (voice-session.js), with its own state (wanted, recognition, the input
+// counters; issue 657). What is heard is tested here for noise, for the coach's own echo (ports.echo) and for a
+// still mouth, and only then given to the conversation through its ports: interruptForInput, acceptText,
+// resumeAfterNothing, speak (「我沒有聽清楚」), emit; what the coach is saying it reads from ports too.
 export function recognitionMessage(code) {
   return ({ 'not-allowed':'未取得麥克風權限，請在瀏覽器允許，或使用下方按鈕。', 'service-not-allowed':'瀏覽器未允許語音服務，請使用下方按鈕。', network:'語音服務連線失敗，請重試或使用下方按鈕。', 'audio-capture':'找不到可用麥克風，請確認其他 App 沒有占用。', 'language-not-supported':'這個瀏覽器暫不支援中文辨識，請使用下方按鈕。' })[code] || '語音聆聽已停止，請再按一次開啟，或使用下方按鈕。';
 }
@@ -24,9 +24,16 @@ export function isNoise(text) {
 
 import { mayHear } from './rules.js?v=0.17.83';
 
-export const listenerMethods = {
+export class Listener {
+  /** ports: what it needs from the conversation (voice-session.js), by name, nothing else (issue 657). */
+  constructor(ports) {
+    this.p = ports;
+    this.wanted = false; this.recognition = null; this.emptyTurns = 0; this.emptyOnsets = 0; this.onsetOnly = false;
+    this.inputHistory = []; this.inputLastEvents = {}; this.inputPhase = 'off'; this.inputObserved = { audioActive: null, soundActive: null, speechActive: null };
+    this.inputCounts = { starts: 0, audioStarts: 0, soundStarts: 0, speechStarts: 0, resultEvents: 0, acceptedFinals: 0, echoResults: 0, manualInputs: 0, noMatches: 0, errors: 0, reconnects: 0 };
+  }
   inputEvent(type,{native=false,code,final}={}){
-    const derived=['echo-result','accepted-final'].includes(type),at=new Date().toISOString(),entry={at,type,origin:derived?'recognition-result':native?'browser-event':'controller',outputKind:this.speechKind||null,whileSpeaking:this.speaking};
+    const derived=['echo-result','accepted-final'].includes(type),at=new Date().toISOString(),entry={at,type,origin:derived?'recognition-result':native?'browser-event':'controller',outputKind:this.p.speechKind||null,whileSpeaking:this.p.speaking};
     if(code)entry.code=code;if(typeof final==='boolean')entry.final=final;
     if(native&&!derived)this.lastNativeInputAt=at;this.inputLastEvents[type]=at;
     const counter={started:'starts','audio-start':'audioStarts','sound-start':'soundStarts','speech-start':'speechStarts',result:'resultEvents','accepted-final':'acceptedFinals','echo-result':'echoResults','manual-input':'manualInputs','no-match':'noMatches',error:'errors',reconnect:'reconnects'}[type];if(counter)this.inputCounts[counter]++;
@@ -39,63 +46,63 @@ export const listenerMethods = {
     if(type==='ended')this.inputObserved={audioActive:false,soundActive:false,speechActive:false};
     if(['detached','disabled','stopped','error'].includes(type))this.inputObserved={audioActive:null,soundActive:null,speechActive:null};
     if(['starting','started','audio-start','audio-end','sound-start','sound-end','speech-start','speech-end','detached','ended','disabled','stopped','error'].includes(type))this.inputPhase=type;
-    this.inputHistory=this.inputHistory.concat(entry).slice(-24);this.onMicrophoneEvent(entry);
-  },
-  get microphoneDiagnostics(){return {wanted:this.wanted,recognitionAttached:Boolean(this.recognition),phase:this.inputPhase,observed:{...this.inputObserved},counts:{...this.inputCounts},eventHandlersExposed:this.inputCapabilities||null,lastNativeEventAt:this.lastNativeInputAt||null,lastEvents:{...this.inputLastEvents},lastError:this.lastRecognitionError||null,history:this.inputHistory.map(e=>({...e})),note:'Recognition events only; no microphone waveform, level meter, recording or transcript. Missing events do not prove silence or a working microphone.'};},
+    this.inputHistory=this.inputHistory.concat(entry).slice(-24);this.p.onMicrophoneEvent(entry);
+  }
+  get microphoneDiagnostics(){return {wanted:this.wanted,recognitionAttached:Boolean(this.recognition),phase:this.inputPhase,observed:{...this.inputObserved},counts:{...this.inputCounts},eventHandlersExposed:this.inputCapabilities||null,lastNativeEventAt:this.lastNativeInputAt||null,lastEvents:{...this.inputLastEvents},lastError:this.lastRecognitionError||null,history:this.inputHistory.map(e=>({...e})),note:'Recognition events only; no microphone waveform, level meter, recording or transcript. Missing events do not prove silence or a working microphone.'};}
   detachRecognition() {
     const recognition=this.recognition;this.recognition=null;
     if(recognition){recognition.onaudiostart=recognition.onaudioend=recognition.onsoundstart=recognition.onsoundend=recognition.onspeechend=recognition.onnomatch=null;recognition.onspeechstart=null;recognition.onresult=null;recognition.onend=null;recognition.onerror=null;recognition.onstart=null;try{recognition.abort();}catch{/* already ended */}this.inputEvent('detached');}
-    if(this.listenTimer){this.cancelTimer(this.listenTimer);this.listenTimer=null;}
-  },
+    if(this.listenTimer){this.p.cancelTimer(this.listenTimer);this.listenTimer=null;}
+  }
   enable() {
     if(this.wanted&&this.recognition)return;
     this.detachRecognition();
-    if(!this.Recognition){this.wanted=false;this.emit('unsupported','這個瀏覽器不支援語音辨識，可用下方按鈕或文字問答。');return;}
+    if(!this.p.Recognition){this.wanted=false;this.p.emit('unsupported','這個瀏覽器不支援語音辨識，可用下方按鈕或文字問答。');return;}
     this.wanted=true;this.emptyTurns=0;this.listen();
-  },
+  }
   disableListening(announce=true){
-    this.wanted=false;this.detachRecognition();this.cancelInput();this.inputEvent('disabled');
-    if(announce)this.emit('off','聆聽已關閉；教練仍可發聲。');
-  },
+    this.wanted=false;this.detachRecognition();this.p.cancelInput();this.inputEvent('disabled');
+    if(announce)this.p.emit('off','聆聽已關閉；教練仍可發聲。');
+  }
   failListening(code,message,native=false){
     this.lastRecognitionError={code,at:new Date().toISOString()};
-    this.disableListening(false);this.inputEvent('error',{native,code});try{this.onFailure('voice',code,{stage:'recognition',context:{native,microphone:this.microphoneDiagnostics}});}catch{/* diagnostics only */}this.onState({phase:'error',message,active:false,inputCode:code});
-  },
+    this.disableListening(false);this.inputEvent('error',{native,code});try{this.p.onFailure('voice',code,{stage:'recognition',context:{native,microphone:this.microphoneDiagnostics}});}catch{/* diagnostics only */}this.p.onState({phase:'error',message,active:false,inputCode:code});
+  }
   refreshListeningAfterOutput(kind) {
     // Some native continuous recognizers stop producing callbacks after TTS,
     // without firing onend/error. Rotate the input session at turn boundaries.
     // Never suspend input during speech or reopen input the user switched off.
-    if(!this.refreshRecognitionAfterSpeech||!['welcome','reply'].includes(kind)||!this.wanted||!this.recognition||this.utterance)return;
+    if(!this.p.refreshRecognitionAfterSpeech||!['welcome','reply'].includes(kind)||!this.wanted||!this.recognition||this.p.utterance)return;
     this.inputEvent('reconnect',{code:'output-ended'});
     this.detachRecognition();this.listen();
-  },
+  }
   scheduleListen() {
     if(this.recognition)return;
-    const token=this.epoch;
-    if(this.wanted)this.timer(()=>{if(token===this.epoch&&this.wanted)this.listen();},150);
-    else this.emit('off','可以再開啟語音，或使用下方按鈕。');
-  },
+    const token=this.p.epoch;
+    if(this.wanted)this.p.timer(()=>{if(token===this.p.epoch&&this.wanted)this.listen();},150);
+    else this.p.emit('off','可以再開啟語音，或使用下方按鈕。');
+  }
   listen() {
     if(!this.wanted||this.recognition)return;
-    const token=this.epoch;let recognition;const finals=new Set();
-    try{recognition=new this.Recognition();}catch{this.failListening('recognition-create-error','瀏覽器無法建立語音辨識；教練仍可發聲，可使用文字問答。');return;}
+    const token=this.p.epoch;let recognition;const finals=new Set();
+    try{recognition=new this.p.Recognition();}catch{this.failListening('recognition-create-error','瀏覽器無法建立語音辨識；教練仍可發聲，可使用文字問答。');return;}
     this.recognition=recognition;this.inputObserved={audioActive:null,soundActive:null,speechActive:null};this.inputCapabilities=Object.fromEntries(['onaudiostart','onaudioend','onsoundstart','onsoundend','onspeechstart','onspeechend','onnomatch','onresult'].map(key=>[key,key in recognition]));
     recognition.lang='zh-TW';recognition.continuous=true;recognition.interimResults=true;recognition.maxAlternatives=1;
-    const current=()=>token===this.epoch&&this.recognition===recognition&&this.wanted;
+    const current=()=>token===this.p.epoch&&this.recognition===recognition&&this.wanted;
     const empty=(ended=true)=>{
       if(!current())return;
       if(ended)this.inputEvent('ended',{native:true});this.detachRecognition();
-      if(this.utterance||this.speechKind==='reply'){this.scheduleListen();return;}
-      if(this.inputActive&&this.onsetOnly){this.onsetOnly=false;this.emptyOnsets=(this.emptyOnsets||0)+1;}
-      if(this.inputActive){this.speak('我沒有聽清楚，請再說一次。');this.scheduleListen();return;}
+      if(this.p.utterance||this.p.speechKind==='reply'){this.scheduleListen();return;}
+      if(this.p.inputActive&&this.onsetOnly){this.onsetOnly=false;this.emptyOnsets=(this.emptyOnsets||0)+1;}
+      if(this.p.inputActive){this.p.speak('我沒有聽清楚，請再說一次。');this.scheduleListen();return;}
       this.emptyTurns++;
-      this.emit('waiting','仍在聆聽，隨時可以說話。');this.scheduleListen();
+      this.p.emit('waiting','仍在聆聽，隨時可以說話。');this.scheduleListen();
     };
-    recognition.onstart=()=>{if(current()){this.inputEvent('started',{native:true});if(this.lastRecognitionError)this.lastRecognitionError={...this.lastRecognitionError,recoveredAt:new Date().toISOString()};if(this.listenTimer)this.cancelTimer(this.listenTimer);this.listenTimer=null;this.emit('listening','正在聽，請說一句指令或課程問題。');}};
+    recognition.onstart=()=>{if(current()){this.inputEvent('started',{native:true});if(this.lastRecognitionError)this.lastRecognitionError={...this.lastRecognitionError,recoveredAt:new Date().toISOString()};if(this.listenTimer)this.p.cancelTimer(this.listenTimer);this.listenTimer=null;this.p.emit('listening','正在聽，請說一句指令或課程問題。');}};
     // A sound alone pauses the coach so the person can talk; after two sounds in a row that held no words (a fan,
     // music, the coach's own voice coming back), a sound alone does not, until words come: interim words still
     // pause at once (onresult). Each empty one used to pause the lesson and say 「我沒有聽清楚」 (the full test, 2026-12-14).
-    recognition.onspeechstart=()=>{if(!current())return;this.inputEvent('speech-start',{native:true});if(!mayHear({mouthMoving:this.mouthOpen()})){this.inputEvent('mouth-still',{native:true});return;}if(this.emptyOnsets>=2){this.inputEvent('onset-ignored',{native:true});return;}if(!this.utterance&&!this.echoText&&!this.thinking){this.onsetOnly=true;this.interruptForInput();}};
+    recognition.onspeechstart=()=>{if(!current())return;this.inputEvent('speech-start',{native:true});if(!mayHear({mouthMoving:this.p.mouthOpen()})){this.inputEvent('mouth-still',{native:true});return;}if(this.emptyOnsets>=2){this.inputEvent('onset-ignored',{native:true});return;}if(!this.p.utterance&&!this.p.echo.text&&!this.p.thinking){this.onsetOnly=true;this.p.interruptForInput();}};
     for(const [handler,type] of Object.entries({onaudiostart:'audio-start',onaudioend:'audio-end',onsoundstart:'sound-start',onsoundend:'sound-end',onspeechend:'speech-end',onnomatch:'no-match'}))recognition[handler]=()=>{if(current())this.inputEvent(type,{native:true});};
     recognition.onend=()=>empty(true);
     recognition.onerror=(event)=>{
@@ -108,34 +115,34 @@ export const listenerMethods = {
       const results=event.results;this.inputEvent('result',{native:true,final:Array.from(results).slice(event.resultIndex||0).some(result=>result.isFinal)});
       // Only while the camera sees the mouth moving (the person, 2026-12-14: 「camera 看到嘴巴在動，才把聲音分析，其它時候都
       // 忽略麥克風的聲音，聲音讀進來不處理」): otherwise what the microphone heard is dropped, unread.
-      if(!mayHear({mouthMoving:this.mouthOpen()})){for(let index=event.resultIndex||0;index<results.length;index++)if(results[index]?.isFinal)finals.add(index);this.inputEvent('mouth-still',{native:true});return;}
+      if(!mayHear({mouthMoving:this.p.mouthOpen()})){for(let index=event.resultIndex||0;index<results.length;index++)if(results[index]?.isFinal)finals.add(index);this.inputEvent('mouth-still',{native:true});return;}
       for(let index=event.resultIndex||0;index<results.length;index++){
         const result=results[index],alternative=result?.[0],text=String(alternative?.transcript||'').trim();
         if(!text||finals.has(index))continue;
         // The coach's own voice, a cough, a dog: not the person. It does not cut the coach off, and
         // if a half-heard word already did, the practice goes on and the cut sentence is said again.
-        const echo=this.isEcho(text),noise=!echo&&isNoise(text);
+        const echo=this.p.echo.is(text),noise=!echo&&isNoise(text);
         if(echo||noise){
           this.inputEvent(echo?'echo-result':'noise-result',{native:true,final:Boolean(result.isFinal)});
-          if(result.isFinal){finals.add(index);this.resumeAfterNothing();}
+          if(result.isFinal){finals.add(index);this.p.resumeAfterNothing();}
           continue;
         }
         if(alternative.confidence>0&&alternative.confidence<.55){
-          if(result.isFinal){finals.add(index);if(!this.utterance&&!this.speechKind){this.interruptForInput();this.speak('我沒有聽清楚，請再說一次。');}}
+          if(result.isFinal){finals.add(index);if(!this.p.utterance&&!this.p.speechKind){this.p.interruptForInput();this.p.speak('我沒有聽清楚，請再說一次。');}}
           continue;
         }
         // Half-heard words that are mostly hers, while she talks or just did, do not pause her; the final words decide,
         // after the echo test (「站直」 half-heard as 「正直」 paused the lesson for 26 s). Other words still cut in at once.
-        if(!result.isFinal&&this.likelyEcho(text))continue;
-        this.onsetOnly=false;this.interruptForInput();
+        if(!result.isFinal&&this.p.echo.likely(text))continue;
+        this.onsetOnly=false;this.p.interruptForInput();
         if(!result.isFinal)continue;
-        finals.add(index);this.emptyTurns=0;this.emptyOnsets=0;this.onsetOnly=false;this.inputEvent('accepted-final',{native:true});this.acceptText(text,{source:'recognition'});
+        finals.add(index);this.emptyTurns=0;this.emptyOnsets=0;this.onsetOnly=false;this.inputEvent('accepted-final',{native:true});this.p.acceptText(text,{source:'recognition'});
       }
     };
-    this.inputEvent('starting');this.emit('starting','正在開啟語音，請允許瀏覽器使用麥克風。');
+    this.inputEvent('starting');this.p.emit('starting','正在開啟語音，請允許瀏覽器使用麥克風。');
     try{
-      this.listenTimer=this.timer(()=>{if(current()){this.failListening('recognition-start-timeout','語音辨識在 12 秒內未啟動，請點擊重新啟用；教練仍可發聲。');}},12000);
+      this.listenTimer=this.p.timer(()=>{if(current()){this.failListening('recognition-start-timeout','語音辨識在 12 秒內未啟動，請點擊重新啟用；教練仍可發聲。');}},12000);
       recognition.start();
     }catch{this.failListening('recognition-start-error','瀏覽器無法啟動聆聽，請再點一次；教練仍可發聲。');}
-  },
-};
+  }
+}

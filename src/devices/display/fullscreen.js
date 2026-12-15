@@ -1,4 +1,5 @@
 import { onDocument } from '../touch/index.js?v=0.17.83';
+import { el, one } from './dom.js?v=0.17.83';
 // CSS fills the viewport on iPhone/webviews without Element Fullscreen support.
 // Native fullscreen is requested directly from the button's user gesture.
 // startActive: open in fullscreen (the standard mode). The page fills the screen
@@ -7,7 +8,7 @@ import { onDocument } from '../touch/index.js?v=0.17.83';
 // always fills the screen; the button only hides the browser's own bars (real fullscreen) and is
 // hidden where there are none to hide (the apps, iPhone Safari).
 export function setupFullscreen({document,window,onChange=()=>{},startActive=false,nativeOnFirstTap=startActive,only=false,native=true}) {
-  const studio=document.querySelector('.studio'),button=document.getElementById('fullscreen-toggle');
+  const studio=one(document,'.studio'),button=el(document,'fullscreen-toggle'); // through dom.js, like the rest of src/ (issue 656)
   let active=false,ownedNative=false,scroll={x:0,y:0},focusBefore;
   const exitNative=()=>{
     if(document.fullscreenElement===studio&&document.exitFullscreen) {
