@@ -31,6 +31,7 @@ import { createBars } from './devices/bars/index.js?v=0.17.68';
 import { createLoadingScreen } from './devices/display/loading-screen.js?v=0.17.68';
 import { setupFullscreen } from './devices/display/fullscreen.js?v=0.17.68';
 import { LESSONS, COURSE_DURATION, courseFrame, createPlayback, reducePlayback, useCourse, motionAt, coachTurn } from './coach/lesson/course.js?v=0.17.68';
+import { headTilt, chestUpright } from './coach/model/head-tilt.js?v=0.17.68';
 import { createLessonPanel } from './coach/lesson/panel.js?v=0.17.68';
 import { setupMenu } from './flow/menu.js?v=0.17.68';
 import { prepareStandingCoach } from './coach/lesson/rig.js?v=0.17.68';
@@ -246,6 +247,8 @@ async function init() {
     pose = prepareStandingCoach(model);coachEnvelope=createAvatarEnvelope(model);memoryLog.mark('model-load-after',{module:'webgl'});
     coachSkeletonSource=createAvatarCameraPointSource(model,coachStage);
     window.__yoga2CoachLook=()=>{const out=[];coachModel?.traverse(o=>{for(const m of [o.material].flat())if(m)out.push({name:m.name,look:m.userData.coachLook?(m.userData.coachLookUsed?.baked?'baked':'studio'):'',fog:m.fog,normalMap:Boolean(m.normalMap)});});return out;}; // issue 454: her look in every scene
+    // Checks (issue 617): how far her head is tipped back (coach/model/head-tilt.js).
+    window.__yoga2HeadTilt=()=>headTilt(coachModel);window.__yoga2ChestUpright=()=>chestUpright(coachModel);
     window.__yoga2CoachSkeleton=()=>coachSkeletonSource?{...coachSkeletonSource(),arms:coachSkeletonSource.armJoints()}:null; // full test (issue 285)
     voicePanel?.attachModel(model);
     state.time = 0; state.playing = false;

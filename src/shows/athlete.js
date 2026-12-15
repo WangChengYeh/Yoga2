@@ -2,6 +2,7 @@
 // Yoga2 coach through show-rig.js. The contract (docs/PLAY_LEVELS.md): build({ THREE, rig }) →
 // { frame(s, aspect) → { camera, caption, banner }, dispose }.
 import { POSE, KEYS, CAPS, routine, makeShots, cutAt, SECONDS, MEET, EVENT, SCORE, TIMES } from './athlete/timeline.js?v=0.17.68';
+import { eyesAhead } from '../show-kit/head-up.js?v=0.17.68';
 
 export default {
   id: 'athlete', venue: 'arena', name: '地板動作', seconds: SECONDS,
@@ -32,6 +33,7 @@ export default {
       const f = FLIGHTS.find(F => t >= F[0] && t < F[1]);
       if (f) { const T = f[1] - f[0], s = (t - f[0]) / T; y = Math.max(y, f[2] + (f[3] - f[2]) * s + 4.905 * T * T * s * (1 - s)); }
       rig.lift(y);
+      if (!f) eyesAhead(rig); // issue 617: standing, her eyes look ahead, not at the ceiling
       rig.where('Hips', hips); rig.where('Head', head); head.y += .07;
       return CAPS.find(c => t >= c[0] && t < c[1])?.[2] || '';
     }
