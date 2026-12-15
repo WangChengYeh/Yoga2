@@ -4,7 +4,7 @@
 // waits until she is clear. Moved by update(dt) only (no clock of its own), so the same steps give the
 // same places; the town calls it each frame while it is shown.
 import * as THREE from 'three';
-import { TOWN } from './level-layout.js?v=0.17.79';
+import { TOWN } from './level-layout.js?v=0.17.80';
 
 export const CAR = Object.freeze({
   street: TOWN.streets[0],           // the near street, on screen from the map's first view
