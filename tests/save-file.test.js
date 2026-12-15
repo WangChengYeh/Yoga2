@@ -53,5 +53,18 @@ test('issue 666: the native sides keep the contract (answer on close; Android re
   assert.match(ios, /WKScriptMessageHandlerWithReply/); assert.match(ios, /completionWithItemsHandler/); assert.match(ios, /"saved" : "cancelled"/);
   assert.match(ios, /addScriptMessageHandler\(context\.coordinator\.files, contentWorld: \.page/);
   const android = readFileSync(new URL('../android/app/src/main/java/io/github/wangchengyeh/yoga2/FileBridge.java', import.meta.url), 'utf8');
-  assert.match(android, /resolver\.delete\(uri/);
+  assert.match(android, /resolver\.delete\(file/);
+});
+
+// Issue 666, second review: Android saves to Downloads only when made, written, closed and published (one row);
+// every other end takes the file out again and logs the step. The steps are plain Java (SaveSteps.java), run here.
+test('issue 666: Android save steps: only a full save and publish is a success', async t => {
+  const { execFileSync } = await import('node:child_process'); const { mkdtempSync, existsSync, readFileSync } = await import('node:fs'); const { tmpdir } = await import('node:os'); const { join } = await import('node:path');
+  const home = process.env.JAVA_HOME || '/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home', javac = join(home, 'bin/javac'), java = join(home, 'bin/java');
+  if (!existsSync(javac)) { t.skip('no JDK'); return; }
+  const out = mkdtempSync(join(tmpdir(), 'save-steps-'));
+  execFileSync(javac, ['-d', out, 'android/app/src/main/java/io/github/wangchengyeh/yoga2/SaveSteps.java', 'tests/java/SaveStepsTest.java']);
+  assert.equal(execFileSync(java, ['-cp', out, 'io.github.wangchengyeh.yoga2.SaveStepsTest']).toString().trim(), 'ok');
+  const bridge = readFileSync(new URL('../android/app/src/main/java/io/github/wangchengyeh/yoga2/FileBridge.java', import.meta.url), 'utf8');
+  assert.match(bridge, /SaveSteps\.save\(/); assert.doesNotMatch(bridge, /resolver\.update\([^)]*\);\s*return "下載"/);
 });
