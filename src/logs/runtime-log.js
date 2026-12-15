@@ -1,5 +1,5 @@
 import { APP_VERSION } from '../release.js?v=0.17.72';
-const KEY='yoga2.runtime.v1',LIMIT=120; // 32 held 20 seconds of events: the show that vanished (issue 575) was no longer in the report
+const KEY='yoga2.runtime.v1',LIMIT=300; // 32 held 20 seconds of events: the show that vanished (issue 575) was no longer in the report
 // Persist only allowlisted breadcrumbs, never error messages, stack, transcripts or images.
 // The full error text of a failure is kept by failure-log.js (the bundle's `failures`).
 const token=value=>typeof value==='string'&&/^[a-zA-Z0-9_.:-]{1,80}$/.test(value)?value:'unknown';
@@ -15,7 +15,7 @@ export function setupRuntimeLog({win=window,doc=document,getStorage=()=>win.loca
  let storage,previous=null,events=[],active=!doc.hidden,disposed=false,persistence=false,lastFingerprint='';
  try{
   storage=getStorage();const raw=storage?.getItem(KEY);
-  if(raw&&raw.length<=60000){const old=JSON.parse(raw);if(old.schema===1&&Array.isArray(old.events))previous={version:token(old.version),unclean:old.active===true,events:old.events.slice(-LIMIT).map(e=>entry(e.type,e,typeof e.at==='string'?e.at.slice(0,32):''))};}
+  if(raw&&raw.length<=150000){const old=JSON.parse(raw);if(old.schema===1&&Array.isArray(old.events))previous={version:token(old.version),unclean:old.active===true,events:old.events.slice(-LIMIT).map(e=>entry(e.type,e,typeof e.at==='string'?e.at.slice(0,32):''))};}
  }catch{/* Storage denial/corrupt records cannot prevent app startup. */}
  function persist(){try{if(storage){storage.setItem(KEY,JSON.stringify({schema:1,version:APP_VERSION,active,events}));persistence=true;}}catch{persistence=false;}}
  function record(type,data={}){if(disposed)return;const fingerprint=JSON.stringify(entry(type,data,''));if(fingerprint===lastFingerprint)return;lastFingerprint=fingerprint;events=events.concat(entry(type,data,now())).slice(-LIMIT);persist();}

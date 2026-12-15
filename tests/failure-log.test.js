@@ -79,3 +79,12 @@ test('two pages writing at once keep each other\'s failures',()=>{
  a.record('camera','NotReadableError');b.record('ai','MODEL_LOAD_ERROR');b.checkpoint('ai',{stage:'model'});a.record('js','JS_ERROR');
  const saved=JSON.parse(storage.values.get('yoga2.failures.v1'));assert.deepEqual(saved.failures.map(f=>f.code),['NotReadableError','JS_ERROR','MODEL_LOAD_ERROR']);assert.equal(saved.inflight.ai.stage,'model');
 });
+
+// Issue 627: the camera failed every 3 s and pushed the first failure (the cause) out of the twelve kept.
+test('the same failure again is counted on the one kept, so the first one stays', () => {
+  const storage = memoryStorage(); let t = 0; const log = setupFailureLog({ getStorage: () => storage, now: () => `2026-12-15T00:00:${String(t++).padStart(2, '0')}Z` });
+  log.record('code', 'LOAD_REMEMBERED', { stage: 'venue:gym', error: new TypeError('first cause') });
+  for (let i = 0; i < 40; i++) log.record('camera', 'TypeError', { stage: 'start', error: new TypeError('Importing a module script failed.') });
+  const f = log.diagnostics.failures;
+  assert.equal(f.length, 2); assert.equal(f[0].error.message, 'first cause'); assert.equal(f[1].repeats, 40); assert.ok(f[1].lastAt > f[1].at);
+});

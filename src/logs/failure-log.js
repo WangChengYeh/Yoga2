@@ -35,6 +35,10 @@ export function setupFailureLog({getStorage=()=>globalThis.localStorage,now=()=>
   storage.setItem(KEY,JSON.stringify({schema:1,failures,inflight:{...others,...inflight}}));persistence=true;}}catch{persistence=false;}}
  function record(module,code,{stage=null,error=null,...rest}={}){
   const entry={at:now(),version:APP_VERSION,module:token(module,'unknown'),code:token(code,'UNKNOWN'),stage:stage==null?null:token(String(stage),'unknown'),error:error==null?null:failureDetail(error),context:context(rest.context)};
+  // The same failure again (same module, code, stage and message) is counted on the one already kept, not added: issue 627's
+  // camera failed every 3 s and pushed the first failure (the cause) out of the twelve.
+  const last=failures[failures.length-1];
+  if(last&&last.module===entry.module&&last.code===entry.code&&last.stage===entry.stage&&(last.error?.message||'')===(entry.error?.message||'')){last.repeats=(last.repeats||1)+1;last.lastAt=entry.at;persist();return last;}
   failures=failures.concat(entry).slice(-LIMIT);persist();return entry;
  }
  // A load the page may be killed in the middle of (iOS closes the tab without an error):
