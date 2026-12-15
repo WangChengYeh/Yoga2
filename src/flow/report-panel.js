@@ -1,8 +1,8 @@
-import { APP_VERSION } from '../release.js?v=0.17.70';
-import { pairedFrame, viewportDiagnostics, reportFiles } from './report-core.js?v=0.17.70';
-import { nativeSaver, saveFile, savedMessage } from './save-file.js?v=0.17.70';
-import { staleFiles } from '../versioned.js?v=0.17.70';
-import { el } from '../devices/display/dom.js?v=0.17.70';
+import { APP_VERSION } from '../release.js?v=0.17.71';
+import { pairedFrame, viewportDiagnostics, reportFiles } from './report-core.js?v=0.17.71';
+import { nativeSaver, saveFile, savedMessage } from './save-file.js?v=0.17.71';
+import { staleFiles } from '../versioned.js?v=0.17.71';
+import { el } from '../devices/display/dom.js?v=0.17.71';
 
 const toBlob=canvas=>new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error('截圖編碼失敗')),'image/png'));
 export async function captureReport({stage, human, render, diagnostics, screenshot, win=window, doc=document, id=crypto.randomUUID(),images=true,camera=true,fallbackReason=null,memory=()=>null}) {

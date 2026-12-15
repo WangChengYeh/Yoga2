@@ -5,9 +5,9 @@
 //   framing.js    the lesson's automatic framing of her whole body
 //   adjust.js     the person's turn, tilt and zoom laid over a show's shot
 // Reading (position, target, distances, projecting a point) is free: `camera` and `controls` are given for that.
-export * from './director.js?v=0.17.70';
-export { SHOW_ADJUST, adjustShot } from './adjust.js?v=0.17.70';
-export { createAutoFraming, createAvatarEnvelope, safeStageInsets, steadyInsets, observeStageInsets, INSET_HOLD_MS } from './framing.js?v=0.17.70';
+export * from './director.js?v=0.17.71';
+export { SHOW_ADJUST, adjustShot } from './adjust.js?v=0.17.71';
+export { createAutoFraming, createAvatarEnvelope, safeStageInsets, steadyInsets, observeStageInsets, INSET_HOLD_MS } from './framing.js?v=0.17.71';
 
 const LIMITS = ['minDistance', 'maxDistance', 'minPolarAngle', 'maxPolarAngle', 'minAzimuthAngle', 'maxAzimuthAngle', 'enableZoom', 'enablePan', 'enableRotate'];
 
