@@ -7,9 +7,10 @@ import { readFileSync } from 'node:fs';
 const levels = readFileSync(new URL('../src/play-levels.js', import.meta.url), 'utf8'), app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8'), voice = readFileSync(new URL('../src/voice-panel.js', import.meta.url), 'utf8');
 
 test('issue 578: the menu only holds and lets go of the pause; it pauses nothing itself', () => {
-  const menu = app.slice(app.indexOf("const menu = $('practice-settings')"), app.indexOf('window.__yoga2MenuOpen'));
+  const menu = readFileSync(new URL('../src/menu.js', import.meta.url), 'utf8');
   assert.match(menu, /if \(isOpen\) pause\.hold\('menu'\); else pause\.release\('menu'\);/);
-  assert.doesNotMatch(menu, /dispatch\(|pauseShow|controls\.enabled/);
+  assert.doesNotMatch(menu, /dispatch\(|pauseShow|controls|voice|sound/);
+  assert.match(app, /setupMenu\(\{ document, pause,/);
 });
 
 test('issue 578: the lesson, the levels (show, music, dance end) and her voice are parts of the pause', () => {

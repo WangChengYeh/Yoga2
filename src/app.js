@@ -11,9 +11,7 @@ import { setupHintDisplay } from './devices/display/hint-display.js?v=0.17.64';
 import { trackWebGLCompletion } from './devices/gpu/completion.js?v=0.17.64';
 import { TaskPerformance } from './task-performance.js?v=0.17.64';
 import { setupTaskPerformancePanel } from './task-performance-panel.js?v=0.17.64';
-import { performancePreferences } from './devices/gpu/policy.js?v=0.17.64';
-import { DualWorkload } from './devices/gpu/budget.js?v=0.17.64';
-import { WorkloadScheduler } from './devices/gpu/scheduler.js?v=0.17.64';
+import { createPacing } from './devices/gpu/pacing.js?v=0.17.64';
 import { setupMemoryDiagnostics } from './memory-diagnostics.js?v=0.17.64';
 import { webglMemory } from './devices/gpu/memory.js?v=0.17.64';
 import { coachContext, HUMAN_JOINT_ORDER } from './coach-context.js?v=0.17.64';
@@ -27,9 +25,12 @@ import { setupPackPanel } from './pack-panel.js?v=0.17.64';
 import html2canvas from 'html2canvas';
 import { captureReport, setupReportPanel } from './report-panel.js?v=0.17.64';
 import { createSkeletonLayer, createAvatarCameraPointSource } from './skeleton.js?v=0.17.64';
-import { practiceLayout } from './devices/display/practice-layout.js?v=0.17.64';
+import { createPracticeView } from './devices/stage-camera/practice-view.js?v=0.17.64';
+import { createLoadingScreen } from './devices/display/loading-screen.js?v=0.17.64';
 import { setupFullscreen } from './devices/display/fullscreen.js?v=0.17.64';
-import { COURSES, LESSONS, COURSE, ALL_LESSONS, COURSE_DURATION, courseFrame, lessonStart, createPlayback, reducePlayback, formatTime, useCourse, motionAt, coachTurn } from './course.js?v=0.17.64';
+import { LESSONS, COURSE_DURATION, courseFrame, createPlayback, reducePlayback, useCourse, motionAt, coachTurn } from './course.js?v=0.17.64';
+import { createLessonPanel } from './coach/lesson/panel.js?v=0.17.64';
+import { setupMenu } from './menu.js?v=0.17.64';
 import { prepareStandingCoach } from './rig.js?v=0.17.64';
 import { setupPosePanel } from './pose-panel.js?v=0.17.64';
 import { setupVoicePanel } from './voice-panel.js?v=0.17.64';
@@ -62,11 +63,11 @@ const mic=createMic({window});
 const soundOut=createSoundOut({window,onRuntime:(type,data)=>runtimeLog.record(type,data)}),sound=soundOut.music; window.__yoga2Sound=()=>sound.last; window.__yoga2SoundContext=()=>sound.context;window.__yoga2SoundPause=()=>sound.pauseLikePhone();
 window.yogaAppStarted = true;
 const $ = (id) => el(document, id);
+const loadingScreen = createLoadingScreen({ document }); let practiceView = null;
 const state = { ...createPlayback(), ready: false, powerSaving: false };
 const activityLog=createActivityLog({getState:()=>state});
 trackActivityControls({doc:document,log:activityLog});
 const recordActivity=(type,data)=>{runtimeLog.record(type,data);activityLog.record(type,data);if(type==='camera'||type==='camera-fps'||type==='ai-context')memoryLog.mark(type==='camera'&&data?.phase==='error'?'error':'boundary',{module:type.startsWith('camera')?'camera':'ai',phase:data?.phase,code:type==='camera'&&data?.phase==='error'?'CAMERA_PIPELINE_ERROR':undefined});};
-let activeLesson = -1;
 let posePanel,taskPanel,renderCompletion,hintDisplay;
 const taskLog=new TaskPerformance({active:!document.hidden});
 let voicePanel,defaultMedia;
@@ -87,83 +88,20 @@ function aiAroundTown(on){
   else if(!on&&aiHeldForTown){aiHeldForTown=false;runtimeLog.record('ai-held',{reason:'hall'});voicePanel.startAI();}
 }
 let renderer, picture /* 顯示 (devices/display/picture.js): drawing a frame, its size, the canvas */, gpuBytes, camera, scene, controls, stageCamera /* 場景鏡頭 (devices/stage-camera): every write to the camera goes through it */, pose, lastFrame = 0, lastRender = 0,sceneTask=null,scenePhase='scheduler',sceneErrorInfo=null;
-const performancePreference=performancePreferences();
-const adaptive=new DualWorkload({onChange:d=>{runtimeLog.record('workload',{phase:'factor-change',code:`cpu-${d.cpuFactor}-gpu-${d.gpuFactor}`});posePanel?.updatePolicy();applyRenderQuality();updatePerformanceStatus();}});
-// The automatic load control may slow the 3D, but not below 15 FPS (or the person's own lower setting):
-// on a Pixel 4 it went to 5–8 FPS after the AI ran, though the phone draws 60 FPS when the AI is idle.
-function effectiveRenderFPS(p){return Math.max(Math.min(15,p.renderFPS),p.renderFPS*Math.min(adaptive.cpuFactor,adaptive.gpuFactor));}
-function renderProfile(){const p=performancePreference.value;return scheduler.profile({renderFPS:effectiveRenderFPS(p),renderCap:60,powerSaving:state.powerSaving});}
+// 顯示卡的步調 (devices/gpu/pacing.js): the scheduler, the automatic load control, the person's settings, the pixel ratio.
+const pacing=createPacing({document,window,powerSaving:()=>state.powerSaving,iosWeb:IOS_WEB,onRuntime:(type,data)=>runtimeLog.record(type,data),onTask:(name,start,end)=>taskLog.record(name,start,end),onChange:()=>{posePanel?.updatePolicy();applyRenderQuality();},onSetting:p=>{voicePanel?.setResponseDeadline(p.responseSeconds*1000);posePanel?.updatePolicy();},completion:()=>renderCompletion?.diagnostics});
+const {scheduler,adaptive,renderProfile}=pacing,performancePreference=pacing.preferences;
+function applyRenderQuality(){if(renderer)picture.setPixelRatio(pacing.pixelRatio());}
 // The longest side the 3D is ever drawn at on this screen (the pixel ratio's cap, before the adaptive scale lowers it): her pictures are cut to fit it (texture-budget.js, issue 585).
 // 顯示卡的帳 (devices/gpu): who holds how much; for now a record (the debug bundle), not yet a gate.
 const gpuLedger=createLedger({onChange:e=>runtimeLog.record('gpu-ledger',{phase:e.fits?'fits':'over',code:`${e.who}:${Math.round(e.bytes/1e6)}:${Math.round(e.used/1e6)}`})});window.__yoga2Gpu=()=>({used:gpuLedger.used,holders:gpuLedger.holders});
-const coachTextureLimit=()=>textureLimit(Math.max(window.innerWidth||0,window.innerHeight||0)*Math.min(window.devicePixelRatio||1,IOS_WEB?1.25:1.75));
-function applyRenderQuality(){if(renderer)picture.setPixelRatio(Math.min(window.devicePixelRatio||1,state.powerSaving?1:IOS_WEB?1.25:1.75)*adaptive.caps.pixelScale);} // iPhone web: fewer pixels leave the AI room (issue 372)
-function updatePerformanceStatus(){const p=performancePreference.value;$('workload-status').textContent=`CPU factor ${adaptive.cpuFactor.toFixed(2)} · GPU factor ${adaptive.gpuFactor.toFixed(2)} · 3D 上限 ${effectiveRenderFPS(p)} FPS · AI 等待 ${p.responseSeconds} 秒`;}
-const scheduler=new WorkloadScheduler({onEvent:e=>{if(e.kind!=='vision-frame')runtimeLog.record('scheduler',{phase:e.phase,source:e.kind});if(e.phase==='start'&&e.startedAt>e.queuedAt)taskLog.record(e.kind.startsWith('ai-')?'ai.wait':'vision.wait',e.queuedAt,e.startedAt);if(e.phase==='finish')taskLog.record(['ai-inference','ai-guidance'].includes(e.kind)?'ai.wall':e.kind==='ai-load'?'ai.load':e.kind==='vision-frame'?'vision.wall':'load.wall',e.startedAt,e.atMs);}});
-scheduler.setHidden(document.hidden);adaptive.setHidden(document.hidden);
+const coachTextureLimit=()=>textureLimit(Math.max(window.innerWidth||0,window.innerHeight||0)*pacing.maxPixelRatio());
 const memoryLog=setupMemoryDiagnostics({collect:()=>({taskPerformance:{...taskLog.memoryStatus,gpuCompletion:gpuCompletionState()},scheduler:{...scheduler.diagnostics,preferences:performancePreference.value,adaptive:adaptive.diagnostics},ai:voicePanel?.memoryStatus||null,webgl:webglMemory(renderer,scene),gpuBytes:gpuBytes?.snapshot(),camera:posePanel?.memoryStatus||null}),requestWorker:()=>voicePanel?.requestMemory()});
 function gpuCompletionState(){return {render:renderCompletion?.diagnostics||{status:'initializing'},llm:voicePanel?.memoryStatus?.gpuCompletion||{status:'initializing'}};}
 // Only the coach is shown; the camera judges the person's pose without drawing them.
-function currentLayout(){return practiceLayout({aspect:camera.aspect,fov:camera.fov});}
-// How many lessons the course in use has, in words (兩個, 三個, …; a pack may have more than ten).
-const countWord = () => LESSONS.length === 2 ? '兩' : '一二三四五六七八九十'[LESSONS.length - 1] || String(LESSONS.length);
-const lessonButtons = [];
-// The coach leads on her own (issue 210: 「學員選完課程，就開始，不應該還被'繼續' 卡住」): a chosen
-// lesson or course starts at once.
-function startLesson(index) { dispatch({ type: 'seek', time: lessonStart(index) }); dispatch({ type: 'play' }); }
-// The course's title, lesson list and length; again when a level of 娛樂模式 swaps its lessons in.
-function renderCourse(){
-lessonButtons.length = 0; $('lesson-list').replaceChildren(); activeLesson = -1;
-// Course picker: each course is its own page address, so a switch reloads cleanly.
-$('course-title').textContent = `${COURSE.name}的${countWord()}個動作`;
-$('course-length').textContent = `1× 約 ${Math.floor(COURSE_DURATION / 60) ? `${Math.floor(COURSE_DURATION / 60)} 分 ` : ''}${COURSE_DURATION % 60} 秒`;
-// One link per course in src/courses/; each course is its own page address.
-$('course-picker').replaceChildren(...COURSES.map((course) => {
-  const link = document.createElement('a'); link.href = `?course=${encodeURIComponent(course.id)}`; link.textContent = course.name;
-  if (course.id === COURSE.id) link.setAttribute('aria-current', 'page');
-  return link;
-}));
-for (const [index, lesson] of LESSONS.entries()) {
-  const button = document.createElement('button');
-  button.type = 'button'; button.disabled = true; button.dataset.lessonIndex=String(index);
-  button.innerHTML = `<span class="lesson-number">${index + 1}</span><span class="lesson-item-name">${lesson.name}</span><span class="lesson-length">${formatTime(lesson.duration)}</span>`;
-  button.setAttribute('aria-label', `選擇${lesson.name}`);
-  button.addEventListener('click', () => startLesson(index));
-  button.disabled = !state.ready;
-  $('lesson-list').appendChild(button); lessonButtons.push(button);
-}
-$('seek').max = COURSE_DURATION;
-$('course-total').textContent = formatTime(COURSE_DURATION);
-renderStageCourse();
-}
-// 右下角的「課程」(the person, 2026-12-12: 「右下角改成課程，課程的按鈕會展開課堂，選擇。所以可以語音也可以觸控」):
-// the button opens every course with its lessons. A lesson of this course jumps there; a lesson of
-// another course opens that course's page at that lesson (?course=…&lesson=…), as 換到… does by voice.
-function renderStageCourse(){
-  const panel = $('stage-course-panel'), inCourses = COURSES.some(c => c.id === COURSE.id);
-  const groups = (inCourses ? COURSES : [COURSE]).map((course) => {
-    const here = course.id === COURSE.id, lessons = here ? LESSONS : course.lessons.map(id => ALL_LESSONS[id]).filter(Boolean);
-    const group = document.createElement('details'); group.open = here; if (here) group.dataset.current = '';
-    const title = document.createElement('summary'); title.textContent = course.name; group.appendChild(title);
-    lessons.forEach((lesson, index) => {
-      const button = document.createElement('button'); button.type = 'button'; button.dataset.course = course.id; button.dataset.lessonIndex = String(index);
-      button.innerHTML = `<span class="lesson-number">${index + 1}</span><span class="lesson-item-name">${lesson.name}</span><span class="lesson-length">${formatTime(lesson.duration)}</span>`;
-      button.addEventListener('click', () => {
-        if (!here) { location.href = `?course=${encodeURIComponent(course.id)}&lesson=${index + 1}`; return; }
-        if (!state.ready) return;
-        startLesson(index); showStageCourse(false);
-      });
-      group.appendChild(button);
-    });
-    return group;
-  });
-  panel.replaceChildren(...groups);
-}
-function showStageCourse(open){ $('stage-course-panel').hidden = !open; $('stage-course').setAttribute('aria-expanded', String(open)); }
-$('stage-course').addEventListener('click', () => showStageCourse($('stage-course-panel').hidden));
-onDocument(document, 'pointerdown', (event) => { if (!$('stage-course-panel').hidden && !event.target.closest?.('.stage-course')) showStageCourse(false); });
-onDocument(document, 'keydown', (event) => { if (event.key === 'Escape' && !$('stage-course-panel').hidden) showStageCourse(false); });
-renderCourse();
+// 瑜伽課的畫面 (coach/lesson/panel.js): the course's list, the bottom bar's 課程, play / pause / seek, the time and cue.
+const lessonPanel=createLessonPanel({document,state,dispatch:action=>dispatch(action),onCourseFrame:frame=>activityLog.course(frame),afterTime:()=>{posePanel?.contextChanged();hintDisplay?.refresh();}});
+const {syncPlayback,syncTime}=lessonPanel,startLesson=index=>lessonPanel.start(index),renderCourse=()=>lessonPanel.render();
 // The last course actions, with who did them (the full test prints them when a lesson does not end).
 const courseActions=[];window.__yoga2CourseActions=()=>courseActions.slice();
 function dispatch(action) {
@@ -184,72 +122,15 @@ function showError(title, detail, code='not-ready') {
   coachSkeleton?.dispose();coachSkeleton=null;
   state.playing = false;
   state.ready = false;
-  $('loading').hidden = false;
-  $('loading-title').textContent = title;
-  $('loading-detail').textContent = detail;
-  one(document, '.spinner').hidden = true;
-  $('retry').hidden = false;
+  loadingScreen.failed(title, detail);
   $('playback-status').textContent = '尚未就緒';
   for (const id of ['play', 'restart', 'seek', 'stage-play']) $(id).disabled = true;
-  lessonButtons.forEach((button) => { button.disabled = true; });
+  lessonPanel.enable(false);
 }
-$('retry').addEventListener('click', () => location.reload());
 
-function syncPlayback() {
-  $('stage-play').textContent=state.playing?'暫停':state.time>=COURSE_DURATION?'再練一次':state.time>0?'繼續':'開始帶練';
-  $('play-icon').textContent = state.playing ? 'Ⅱ' : '▶';
-  $('play-label').textContent = state.playing ? '暫停課程' : state.time >= COURSE_DURATION ? '再練一次' : state.time > 0 ? '繼續課程' : '開始帶練';
-  $('playback-status').textContent = state.playing ? '帶練中' : state.time >= COURSE_DURATION ? '課程完成' : state.time > 0 ? '已暫停' : '準備就緒';
-}
-function syncTime() {
-  const frame = courseFrame(state.time);
-  activityLog.course(frame);
-  const stageText=`${frame.lesson.name} · ${formatTime(COURSE_DURATION-state.time)}`;
-  if($('stage-lesson').textContent!==stageText)$('stage-lesson').textContent=stageText;
-  $('seek').value = state.time;
-  $('elapsed').textContent = formatTime(Math.floor(state.time));
-  $('course-remaining').textContent = formatTime(COURSE_DURATION - state.time);
-  $('movement-remaining').textContent = formatTime(frame.remaining);
-  $('lesson-count').textContent = `${frame.index + 1} / ${LESSONS.length}`;
-  if (activeLesson !== frame.index) {
-    activeLesson = frame.index;
-    $('lesson-title').textContent = frame.lesson.name;
-    $('lesson-english').textContent = frame.lesson.english;
-    $('lesson-description').textContent = frame.lesson.description;
-    $('lesson-duration').textContent = `${frame.lesson.duration} 秒`;
-  }
-  lessonButtons.forEach((button, index) => {
-    if (index === frame.index) button.setAttribute('aria-current', 'step');
-    else button.removeAttribute('aria-current');
-    button.classList.toggle('done', index < frame.index || frame.complete);
-  });
-  const initial = state.time === 0 && !state.playing;
-  $('phase-label').textContent = frame.complete ? '今天的練習完成了' : initial ? '站立準備' : frame.label;
-  $('phase-cue').textContent = frame.complete ? `${countWord()}個動作已完成，教練回到站姿。可以重播再看一次。` : initial ? `教練已正面站好，按開始進入${countWord()}個動作的帶練。` : frame.cue;
-  $('next-lesson').textContent = frame.complete ? `完成 · ${LESSONS.length} / ${LESSONS.length}` : frame.index < LESSONS.length - 1 ? `下一個：${LESSONS[frame.index + 1].name}` : '最後一個動作，慢慢收回。';
-  posePanel?.contextChanged();hintDisplay?.refresh();
-}
 $('auto-frame')?.addEventListener('change',()=>{if(!$('auto-frame').checked)camera?.clearViewOffset();autoInsets?.refresh();autoFraming?.reset();});
-$('stage-play').addEventListener('click',()=>{if(state.ready)dispatch({type:'toggle',by:'stage-button'});});
-$('play').addEventListener('click', () => { if (state.ready) dispatch({ type: 'toggle', by: 'button' }); });
-$('restart').addEventListener('click', () => { if (state.ready) dispatch({ type: 'restart' }); });
-$('seek').addEventListener('input', (event) => { if (state.ready) dispatch({ type: 'seek', time: Number(event.target.value) }); });
-for (const button of all(document, '[data-speed]')) {
-  button.addEventListener('click', () => {
-    dispatch({ type: 'speed', speed: Number(button.dataset.speed) });
-    all(document, '[data-speed]').forEach((b) => b.setAttribute('aria-pressed', b === button));
-  });
-}
-function setView(view) {
-  if (!camera || !controls) return;
-  const distance = camera.position.distanceTo(controls.target);
-  const angles = { front: 0, side: Math.PI / 2, back: Math.PI };
-  const angle = angles[view];
-  stageCamera.setPosition(Math.sin(angle) * distance, currentLayout().targetY, Math.cos(angle) * distance);
-  stageCamera.setTarget(0, currentLayout().targetY, 0);
-  stageCamera.update();
-  all(document, '[data-view]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.view === view));
-}
+// 上課的視角 (devices/stage-camera/practice-view.js), there once the 3D is.
+function setView(view) { practiceView?.set(view); }
 all(document, '[data-view]').forEach((b) => b.addEventListener('click', () => setView(b.dataset.view)));
 $('reset-view').addEventListener('click', () => { resize(true); setView('front'); });
 // 相機遠近 changed (issue 222): the practice view at the new distance (auto-framing reads it every
@@ -264,31 +145,15 @@ $('quality').addEventListener('click', () => {
 });
 
 
-function resize(resetCamera = false) {
-  if (!renderer) return;
-  const { width, height } = $('viewport').getBoundingClientRect();
-  if (!width || !height) return;
-  picture.setSize(width, height, false);
-  stageCamera.aspect = width / height;
-  // Frame raised hands as well as the full body, including on narrow phones. Not in the town or a
-  // level: the iPhone resizes the page as its address bar comes and goes, and this reset dropped the
-  // camera to the practice view at the mat while she walked (the person, 2026-12-12: 「走路畫面很破」).
-  if ((resetCamera || !state.ready) && !playMode?.active()) {
-    const distance=currentLayout().distance*cameraZoom(); // 相機遠近 (issue 222)
-    stageCamera.setPosition(0, currentLayout().targetY, distance);
-    stageCamera.setTarget(0, currentLayout().targetY, 0);
-    stageCamera.limits.minDistance = distance * 0.7;
-    stageCamera.limits.maxDistance = distance * 1.65;
-  }
-  stageCamera.project(); stageCamera.update();autoInsets?.refresh();autoFraming?.reset();
-}
+function resize(resetCamera = false) { practiceView?.resize(resetCamera); }
 
 async function init() {
   scenePhase='webgl-context';sceneErrorInfo=null;runtimeLog.record('scene-start',{phase:scenePhase});
   memoryLog.mark('model-load-before',{module:'webgl'});
-  ({ renderer, scene, coachStage, camera, controls, lights, gpuBytes } = createPracticeScene({ lowPower: Boolean(state.powerSaving), onUserOrbit: () => all(document, '[data-view]').forEach((b) => b.setAttribute('aria-pressed', 'false')) }));
+  ({ renderer, scene, coachStage, camera, controls, lights, gpuBytes } = createPracticeScene({ lowPower: Boolean(state.powerSaving), onUserOrbit: () => practiceView?.unset() }));
   picture = createPicture(renderer);
   stageCamera = createStageCamera({ camera, controls });
+  practiceView = createPracticeView({ document, picture, stageCamera, camera, controls, zoom: cameraZoom, resets: asked => (asked || !state.ready) && !playMode?.active(), after: () => { autoInsets?.refresh(); autoFraming?.reset(); } });
   renderCompletion=trackWebGLCompletion(renderer.getContext(),{onComplete:s=>{adaptive.recordGPU(s);taskLog.record('render.gpu',s.startMs,s.completedMs,{submittedMs:s.submittedMs,source:s.source});}});
   scenePhase='scene-setup';
   applyRenderQuality();
@@ -319,12 +184,12 @@ async function init() {
     // iPhone takes the 3D's memory back for a moment while the AI runs (issue 372: three losses in 45 s, each
     // one stopped the AI and asked for a reload). The browser usually gives it back: wait for that with
     // the AI still on; only a 3D that stays lost asks for a reload.
-    clearTimeout(contextLostTimer);$('loading').hidden=false;$('loading-title').textContent='3D 畫面正在恢復';$('loading-detail').textContent='手機暫時收回顯示記憶體，馬上恢復。';one(document, '.spinner').hidden=false;
+    clearTimeout(contextLostTimer);loadingScreen.working('3D 畫面正在恢復','手機暫時收回顯示記憶體，馬上恢復。');
     contextLostTimer=setTimeout(()=>showError('3D 畫面已暫停', '裝置暫時無法繼續顯示 3D。請重新載入後再試。'),10000);
     },
     restored: () => {
     clearTimeout(contextLostTimer);contextLostTimer=null;runtimeLog.record('webgl-context-restored');
-    if(state.ready)$('loading').hidden=true;resize(true);
+    if(state.ready)loadingScreen.hide();resize(true);
     // Her pictures again (issue 533: on the iPhone she came back black).
     if(coachModel)refreshCoachTextures(coachModel,coachModelUrl,{textureLimit:coachTextureLimit()}).then(count=>runtimeLog.record('webgl-coach-textures',{count})).catch(error=>{runtimeLog.record('webgl-coach-textures',{error:String(error?.message||error)});failureLog.record('webgl','COACH_TEXTURES',{stage:scenePhase,error});});
     },
@@ -368,9 +233,9 @@ async function init() {
     autoFraming=createAutoFraming({fill:.97,getZoom:()=>Math.max(.5,cameraZoom()*(cameraGestures?.zoom||1)) /* up to twice as close as her whole body; it was never closer (issue 341) until 2026-12-14: 「都可以再zoom in 一點，之前是怕圖不漂亮」 */,camera,controls,getPoints:()=>coachEnvelope?.update().points||[],getSize:()=>autoInsets.size,getInsets:()=>autoInsets.value});
     scenePhase='ready';runtimeLog.record('scene-ready');
     state.ready = true;
-    $('loading').hidden = true;
+    loadingScreen.hide();
     for (const id of ['play', 'restart', 'seek', 'stage-play']) $(id).disabled = false;
-    lessonButtons.forEach((button) => { button.disabled = false; });
+    lessonPanel.enable(true);
     // A course or lesson chosen on another page (its own address): it starts as soon as she is ready.
     { const q = new URLSearchParams(location.search), n = Number(q.get('lesson'));
       if (Number.isInteger(n) && n >= 1 && n <= LESSONS.length) startLesson(n - 1); else if (q.has('course')) dispatch({ type: 'play' }); }
@@ -475,45 +340,16 @@ function startScene(){
   });
 }
 
-for(const [id,key] of [['render-fps','renderFPS'],['response-seconds','responseSeconds'],['auto-workload','auto'],['cpu-factor','cpuFactor'],['gpu-factor','gpuFactor']]){const input=$(id);if(key==='auto')input.checked=performancePreference.value.auto;else input.value=String(performancePreference.value[key]);input.addEventListener('change',()=>{const p=performancePreference.set({[key]:key==='auto'?input.checked:Number(input.value)});adaptive.configure(p);voicePanel?.setResponseDeadline(p.responseSeconds*1000);posePanel?.updatePolicy();updatePerformanceStatus();runtimeLog.record('workload-setting',{phase:key,code:String(p[key])});});}
-adaptive.configure(performancePreference.value);
 
-// A bounded 1-second controller runs independently of rendering/vision/LLM.
-let budgetAt=performance.now();
-setInterval(()=>{const at=performance.now(),heap=performance.memory;adaptive.sample({loopDelayMs:Math.max(0,at-budgetAt-1000),renderBudgetMs:1000/Math.max(1,renderProfile().renderFPS),completion:renderCompletion?.diagnostics,memoryRatio:heap?.jsHeapSizeLimit>0?heap.usedJSHeapSize/heap.jsHeapSizeLimit:null});budgetAt=at;},1000);
-window.addEventListener('pagehide',()=>{adaptive.setHidden(true);});
-window.addEventListener('pageshow',()=>{adaptive.setHidden(document.hidden);budgetAt=performance.now();});
 
 taskPanel=setupTaskPerformancePanel({log:taskLog,getSettings:()=>({preferences:performancePreference.value,scheduler:renderProfile(),budget:adaptive.diagnostics,currentTask:scheduler.diagnostics.active,camera:posePanel?.diagnostics?.settings,effectiveCamera:posePanel?.diagnostics?.pipeline?.fps,gpuCompletion:gpuCompletionState()})});
 window.addEventListener('pagehide',()=>{renderCompletion?.suspend();taskPanel.stop();});
 
 window.addEventListener('pageshow',()=>taskPanel?.start());
 
-// Issue 343 (「選項在scrolling動，後面的教練也在動」): while the … menu is open the lesson pauses and the 3D
-// takes no touch; closing it resumes the lesson if it was playing.
-{
-  const menu = $('practice-settings'); let isOpen = false;
-  menu?.addEventListener('toggle', () => {
-    if (Boolean(menu.open) === isOpen) return; // toggle events can come late, after it changed back
-    isOpen = Boolean(menu.open);
-    // The menu only says it is open: pause.js stops everything the coach does and starts it again (issue 578).
-    if (isOpen) pause.hold('menu'); else pause.release('menu');
-    runtimeLog.record('menu', { phase: isOpen ? 'open' : 'close' });
-  });
-  window.__yoga2MenuOpen = () => Boolean(menu?.open);
-  window.__yoga2Pause = () => ({ paused: pause.paused, reasons: pause.reasons, parts: pause.parts, pausedMs: Math.round(pause.pausedMs) }); // checks, the debug bundle
-  window.__yoga2Controls = () => controls ? Boolean(controls.enabled) : null; // the person can turn the camera (checks, issue 579)
-  setupKeyboardRoom({ onChange: cover => runtimeLog.record('keyboard', { phase: cover ? 'up' : 'down', code: String(cover) }) });
-  // Demo (the person, 2026-12-14): every level once, then it ends. The same button stops it.
-  const demoButton = $('demo-start');
-  const demoLabel = on => { demoButton.textContent = on ? '停止 Demo' : 'Demo：每一關走一次'; demoButton.setAttribute('aria-pressed', String(on)); };
-  demoButton?.addEventListener('click', async () => {
-    if (!levels) { voicePanel?.say('3D 還在準備，好了再試一次。'); return; }
-    if (levels.demoRunning) { levels.stopDemo(); demoLabel(false); return; }
-    if (menu) menu.open = false;
-    demoLabel(true);
-    try { const r = await levels.demo(); runtimeLog.record('demo', { phase: r.stopped ? 'stopped' : 'done', code: `${r.walked}/${r.of}` }); }
-    catch (error) { failureLog.record('levels', 'DEMO_ERROR', { error }); }
-    finally { demoLabel(false); }
-  });
-}
+// The ⋯ menu (menu.js): open, it holds the one pause; its Demo button.
+const menu = setupMenu({ document, pause, levels: () => levels, say: text => voicePanel?.say(text), onRuntime: (type, data) => runtimeLog.record(type, data), onFailure: (module, code, data) => failureLog.record(module, code, data) });
+window.__yoga2MenuOpen = () => menu.open;
+window.__yoga2Pause = () => ({ paused: pause.paused, reasons: pause.reasons, parts: pause.parts, pausedMs: Math.round(pause.pausedMs) }); // checks, the debug bundle
+window.__yoga2Controls = () => controls ? Boolean(controls.enabled) : null; // the person can turn the camera (checks, issue 579)
+setupKeyboardRoom({ onChange: cover => runtimeLog.record('keyboard', { phase: cover ? 'up' : 'down', code: String(cover) }) });
