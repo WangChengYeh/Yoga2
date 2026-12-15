@@ -80,12 +80,16 @@ test('scene clone hides report progress and closes menus without hiding normal c
 test('compact capture includes memory diagnostics in ZIP without camera or GPU access',async()=>{
  let read=0;const result=await captureReport({id,images:false,memory:()=>{read++;return {schema:1,samples:[{timeMs:123}]};},stage:{getBoundingClientRect:()=>({width:844,height:390})},human:{get snapshot(){throw Error('no images');}},render:()=>{throw Error('no render');},screenshot:()=>{throw Error('no screenshot');},diagnostics:()=>({}),doc:{body:{classList:{contains:()=>false}}},win:{screen:{},location:{},navigator:{}}});assert.equal(read,1);assert.match(await result.files.at(-1).blob.text(),/memory-diagnostics.json/);assert.doesNotMatch(await result.files.at(-1).blob.text(),/camera.png/);
 });
-test('online report (camera:false) never reads the camera frame or video and hides them in the screenshot',async()=>{
- const video={style:{setProperty(k,v,p){this[k]=v;this.priority=p;}}},overlay={style:{setProperty(k,v){this[k]=v;}}};
+test('online report (camera:false) never reads the camera frame or video, and the camera preview is not in the screenshot (issue 607)',async()=>{
+ // Issue 607: the screenshot library swaps a <video> for a canvas without its id, so hiding #camera-video in the copy
+ // never found it and a camera picture reached a public report. The whole preview is now left out before drawing
+ // (ignoreElements) and taken out of the copy.
+ const removed=[],node=name=>({remove(){removed.push(name);}});let ignore=null;
  const canvas={width:500,height:400,toBlob:fn=>fn(new Blob(['png']))};
  const result=await captureReport({id,camera:false,stage:{getBoundingClientRect:()=>({width:500,height:400})},human:{get snapshot(){throw Error('must not read the camera');}},render:()=>null,diagnostics:()=>({}),doc:{getElementById:id=>{if(id==='camera-video')throw Error('must not read the video');return null;},createElement:()=>({}),body:{classList:{contains:()=>false}}},win:{screen:{},innerWidth:500,innerHeight:400,location:{},navigator:{}},screenshot:async(stage,options)=>{
-  options.onclone({querySelector:selector=>({'#camera-video':video,'#camera-overlay':overlay}[selector]||null)});return canvas;}});
- assert.equal(video.style.visibility,'hidden');assert.equal(video.style.priority,'important');assert.equal(overlay.style.visibility,'hidden');
+  ignore=options.ignoreElements;options.onclone({querySelector:()=>null,querySelectorAll:selector=>['#camera-preview','video'].includes(selector)?[node(selector)]:[]});return canvas;}});
+ assert.deepEqual(removed,['#camera-preview','video']);
+ assert.equal(ignore({id:'camera-preview'}),true);assert.equal(ignore({id:'camera-debug-frame'}),true);assert.equal(ignore({id:'',tagName:'VIDEO'}),true);assert.equal(ignore({id:'viewport',tagName:'DIV'}),false);
  assert.equal(result.diagnostics.cameraSource,'omitted');assert.equal(result.diagnostics.missingCamera,true);
  assert.doesNotMatch(await result.files.at(-1).blob.text(),/camera.png/);
 });

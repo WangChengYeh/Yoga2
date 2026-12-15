@@ -21,3 +21,16 @@ test('jawOpen is read from the face model\'s blend shapes', () => {
   assert.equal(jawOpenOf({ faceBlendshapes: [] }), null);
   assert.equal(jawOpenOf(null), null);
 });
+
+// Issue 607 (「要嘴巴張很大才看的到？」): a phone gives 2–3 face frames a second; an ordinary speaking mouth swings
+// little between them. The bundle now says what was measured.
+test('issue 607: an ordinary speaking mouth counts, a still one does not, and the bundle has the numbers', async () => {
+  const { createMouthActivity, MOUTH } = await import('../src/coach/watch/mouth-activity.js');
+  let t = 0; const mouth = createMouthActivity({ now: () => t });
+  for (const v of [.02, .03, .025, .02]) { mouth.add(v, t); t += 400; }
+  assert.equal(mouth.talking(t), false, 'a still mouth (jitter of .01) opened the microphone');
+  for (const v of [.02, .06, .03, .07]) { mouth.add(v, t); t += 400; }
+  assert.equal(mouth.talking(t), true, 'a swing of .04–.05 at 2.5 frames a second is talking');
+  const d = mouth.diagnostics;
+  assert.equal(d.needs, MOUTH.swing); assert.ok(d.swingMax30s >= .04); assert.ok(Array.isArray(d.jaw) && d.jaw.length >= 2); assert.ok(Number.isFinite(d.swing));
+});

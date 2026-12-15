@@ -4,12 +4,16 @@
 // and a little after (the recogniser's words come 1–2 s after the sound).
 export const MOUTH = Object.freeze({
   windowMs: 1500,   // the jaw is judged over this long
-  swing: .06,       // it moved: highest minus lowest opening in the window at least this
+  swing: .03,       // it moved: highest minus lowest opening in the window at least this (was .06: issue 607,
+                    // 「要嘴巴張很大才看的到？」; a phone gives 2–3 face frames a second, so talking is caught at few points)
   holdMs: 2500,     // the microphone stays open this long after the mouth last moved
 });
 
 export function createMouthActivity({ now = () => performance.now(), config = MOUTH } = {}) {
   let samples = [], movedAt = -Infinity, lastFaceAt = -Infinity;
+  // What was measured, for the debug bundle (issue 607 had only talking: false): the swing now, the largest of the
+  // last 30 s, and the last openings.
+  let swingNow = 0; const swings = [];
   return {
     /** One camera frame: jawOpen (0–1), or null when no face was seen. */
     add(jawOpen, at = now()) {
@@ -17,12 +21,14 @@ export function createMouthActivity({ now = () => performance.now(), config = MO
       if (!Number.isFinite(jawOpen)) return;
       lastFaceAt = at; samples.push({ at, v: jawOpen });
       let lo = Infinity, hi = -Infinity; for (const s of samples) { lo = Math.min(lo, s.v); hi = Math.max(hi, s.v); }
+      swingNow = samples.length >= 2 ? hi - lo : 0;
+      swings.push({ at, v: swingNow }); while (swings.length && at - swings[0].at > 30000) swings.shift();
       if (samples.length >= 2 && hi - lo >= config.swing) movedAt = at;
     },
     /** True while the mouth moves, and holdMs after. */
     talking(at = now()) { return at - movedAt <= config.holdMs; },
-    get diagnostics() { const at = now(); return { talking: at - movedAt <= config.holdMs, lastMoveMs: Number.isFinite(movedAt) ? Math.round(at - movedAt) : null, faceSeenMs: Number.isFinite(lastFaceAt) ? Math.round(at - lastFaceAt) : null, samples: samples.length }; },
-    reset() { samples = []; movedAt = -Infinity; },
+    get diagnostics() { const at = now(); return { swing: +swingNow.toFixed(3), swingMax30s: +Math.max(0, ...swings.map(x => x.v)).toFixed(3), needs: config.swing, jaw: samples.slice(-6).map(x => +x.v.toFixed(3)), talking: at - movedAt <= config.holdMs, lastMoveMs: Number.isFinite(movedAt) ? Math.round(at - movedAt) : null, faceSeenMs: Number.isFinite(lastFaceAt) ? Math.round(at - lastFaceAt) : null, samples: samples.length }; },
+    reset() { samples = []; movedAt = -Infinity; swingNow = 0; },
   };
 }
 
