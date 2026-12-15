@@ -37,7 +37,7 @@ test('issue 332: a drag turns, a pinch zooms (in to twice as close at most; neve
   assert.ok(g.adjust.zoom > 1);
   el.fire('pointerup', { pointerId: 2 }); el.fire('pointerup', { pointerId: 3 });
   t = 5000; el.fire('pointerdown', { pointerId: 4, clientX: 1, clientY: 1 }); el.fire('pointerup', { pointerId: 4 });
-  t = 5100; el.fire('pointerdown', { pointerId: 5, clientX: 1, clientY: 1 });
+  t = 5100; el.fire('pointerdown', { pointerId: 5, clientX: 1, clientY: 1 }); el.fire('pointerup', { pointerId: 5 }); // the second tap ends: cleared (issue 663)
   assert.deepEqual(g.adjust, { turnDeg: 0, upDeg: 0, zoom: 1 });
   assert.ok(seen.length >= 3);
 });
