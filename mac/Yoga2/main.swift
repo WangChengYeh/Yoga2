@@ -24,8 +24,8 @@ func selfTestReport(_ name: String) -> URL {
 }
 /// The packed app carries the web files (Resources/web); a dev build opens the site.
 let packedWeb = Bundle.main.resourceURL.map { $0.appendingPathComponent("web") }.flatMap { FileManager.default.fileExists(atPath: $0.appendingPathComponent("index.html").path) ? $0 : nil }
-/// A model file put here by hand is used before any download (Gemma 4 E2B web file:
-/// gemma-4-E2B-it-web.litertlm). Sandboxed, this is
+/// A model file put here by hand is used before any download (the files named in llm-models.json: the native
+/// gemma-4-E2B-it.litertlm, the web Qwen3.5 file). Sandboxed, this is
 /// ~/Library/Containers/io.github.wangchengyeh.yoga2.mac/Data/Library/Application Support/models/
 let localModelFolder: URL = {
     let folder = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("models")

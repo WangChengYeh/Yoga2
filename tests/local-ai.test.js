@@ -305,3 +305,19 @@ test('v0.17.0: on the iPhone web page the AI is not loaded, it says to use the a
     assert.notEqual(app.ai.diagnostics.failure?.code, 'IOS_USE_APP');
   } finally { if (saved === undefined) delete globalThis.window; else globalThis.window = saved; }
 });
+
+// Issue 676: the wrong-file message names the file of the model list, not a model that was replaced.
+test('issue 676: MODEL_FILE_WRONG names the web file of llm-models.json', async () => {
+  const { importModelFile } = await import('../src/devices/ai/litert-web.js');
+  const { aiErrorDetail, aiFailureMessage } = await import('../src/devices/ai/diagnostics.js');
+  const { readFileSync } = await import('node:fs');
+  const manifest = JSON.parse(readFileSync(new URL('../src/devices/ai/llm-models.json', import.meta.url), 'utf8'));
+  const error = await importModelFile({ name: 'x.bin', size: 5 }, manifest).catch(e => e);
+  assert.equal(error.code, 'MODEL_FILE_WRONG');
+  const text = aiFailureMessage({ code: 'MODEL_FILE_WRONG', stage: 'model', error: aiErrorDetail(error) });
+  const web = manifest.web[0];
+  assert.match(text, new RegExp(web.file.replace(/\./g, '\\.'))); assert.match(text, new RegExp(web.bytes.toLocaleString('en-US')));
+  assert.doesNotMatch(text, /gemma-4-E2B-it-web|2,008,432,640/);
+  const plain = aiFailureMessage({ code: 'MODEL_FILE_WRONG', stage: 'model', error: { name: 'Error', message: 'x' } });
+  assert.match(plain, /不是網頁版的 AI 模型檔/, 'without the list it still says what is wrong');
+});
