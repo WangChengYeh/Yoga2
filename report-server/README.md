@@ -61,4 +61,4 @@ Mac 要開著、`tunnel.py` 要在跑，「回報問題」才能用；沒在跑�
 
 另外兩種做法：Tailscale（`tailscale serve 8790`，只有自己的裝置連得到，Mac 和 iPhone 都要裝 App），或自簽憑證（iPhone 要信任憑證）。
 
-固定網址也可以寫進 `index.html` 的 `data-report-url`，或用 `?report=<網址>` 打開一次；有設定時，就不讀 `report-url.json`。
+固定網址可以寫進 `index.html` 的 `data-report-url`；有設定時，就不讀 `report-url.json`。`?report=<網址>` 只接受這台電腦（`localhost`／`127.0.0.1`）的測試伺服器，只在那次開頁有效、不記住（issue 685：網頁網址不能換掉回報的收件者）。

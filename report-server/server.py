@@ -11,8 +11,8 @@ the AI / camera state into the issue body, and answers with the issue URL.
     (without GITHUB_TOKEN it uses `gh auth token`)
 
 Standard library only. It must be reachable over HTTPS from phones: put it behind a
-tunnel or reverse proxy and set that URL in index.html (data-report-url), or open the site
-once with ?report=<url>. See report-server/README.md.
+tunnel or reverse proxy and set that URL in index.html (data-report-url), or let tunnel.py publish
+it (branch report-url). ?report=<url> only reaches a test server on this computer. See report-server/README.md.
 """
 import argparse, base64, io, json, os, re, subprocess, sys, threading, time, urllib.error, urllib.request, zipfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
