@@ -32,7 +32,7 @@ export { showNeedsTap, SHOW_END, showEndHold };
 export const ALL_OPEN = true;
 const FADE_MS = 250;
 
-export function setupLevels({ document, scene, ledger = null, venueBytes = () => 0, renderer = null, picture = renderer ? createPicture(renderer) : null, sound = null, voice = { pause: () => false, resume() {} }, quality = () => 'normal', camera, controls, stageCamera = createStageCamera({ camera, controls }), getCoach = () => null, playMode, course, getScores = () => null, storage = globalThis.localStorage, onRuntime = () => {}, onPhase = () => {}, say = () => {}, sayInTurn = say, speaking = () => false }) {
+export function setupLevels({ document, scene, selfProbe = null /* the self-test's look at the devices during a show (app.js) */, ledger = null, venueBytes = () => 0, renderer = null, picture = renderer ? createPicture(renderer) : null, sound = null, voice = { pause: () => false, resume() {} }, quality = () => 'normal', camera, controls, stageCamera = createStageCamera({ camera, controls }), getCoach = () => null, playMode, course, getScores = () => null, storage = globalThis.localStorage, onRuntime = () => {}, onPhase = () => {}, say = () => {}, sayInTurn = say, speaking = () => false }) {
   const order = levelOrder(LEVELS, CHAPTERS);
   let progress = loadProgress(storage), state = initialLevelState(), chapter = currentChapter(order, progress.done);
   let showQuiet = null;
@@ -415,6 +415,9 @@ export function setupLevels({ document, scene, ledger = null, venueBytes = () =>
       // The show starts once its music is decoded (at most 4 s after it is built): wait for it.
       for (const end = performance.now() + 8000; showOk && !player.playing && performance.now() < end;) await new Promise(r => setTimeout(r, 100));
       step('the show drives the coach (rig)', showOk && player.playing, show?.build ? 'ported show' : 'dance show');
+      // Issue 609 (「表演沒有音樂」 on the iPhone): measured on the device itself, two seconds into the show: the audio
+      // clock runs, and where an open microphone would silence the music the microphone has been let go.
+      if (showOk && player.playing && selfProbe) { await new Promise(r => setTimeout(r, 2000)); let seen = null; try { seen = selfProbe(); } catch (error) { seen = { ok: false, error: String(error?.message || error) }; } step('issue 609: the show has its sound (audio clock running, microphone let go where it silences music)', Boolean(seen?.ok), seen); }
       // Issue 332 (「表演也要可以改變相機角度」): a finger drag turns the show's camera, held at one second of it.
       if (showOk && player.playing && picture?.canvas) {
         const el = picture.canvas, held = player.held, frames = n => new Promise(r => { const f = () => (--n > 0 ? requestAnimationFrame(f) : r()); requestAnimationFrame(f); });
