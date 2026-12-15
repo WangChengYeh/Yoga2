@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {CourseNarrator,guidanceAt,GUIDANCE} from '../src/guidance.js';
-import {respondToUtterance} from '../src/voice-intents.js';
+import {CourseNarrator,guidanceAt,GUIDANCE} from '../src/coach/lesson/guidance.js';
+import {respondToUtterance} from '../src/coach/talk/voice-intents.js';
 function harness(){const said=[],cancelled=[];let allowed=true;const narrator=new CourseNarrator({speak:(text,options)=>said.push({text,options}),cancel:()=>cancelled.push(true),canSpeak:()=>allowed});const state={ready:true,time:0,playing:false,speed:1};return {narrator,state,said,cancelled,set allowed(v){allowed=v;},update(type='tick'){narrator.update(state,{type});}};}
 test('cue times match the actual rise, hold, return, side change and course completion',()=>{
  for(const [time,key] of [[0,'reach:0'],[5.9,'reach:0'],[6,'reach:6'],[10,'reach:10'],[16,'side:0'],[20,'side:4'],[28,'side:12'],[32,'side:16'],[40,'side:24'],[44,'side:28'],[48,'open:0'],[54,'open:6'],[62,'open:14'],[68,'complete']])assert.equal(guidanceAt(time).key,key);

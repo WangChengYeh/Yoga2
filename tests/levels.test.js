@@ -4,11 +4,11 @@ import { readdir } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
 import { LEVELS, VENUES, SHOWS } from '../src/levels/index.js';
 import { CHAPTERS } from '../src/levels/chapters.js';
-import { levelCourse } from '../src/level-course.js';
-import { ALL_LESSONS, PACK_LIST } from '../src/course.js';
-import { levelOrder, isOpen, currentChapter, gateSpots, chapterMap, routeTo, GATES_PER_MAP, TOWN } from '../src/level-layout.js';
-import { loadProgress, saveProgress, recordDone, PROGRESS_KEY } from '../src/level-progress.js';
-import { behindClear, TREES, STONES } from '../src/play-world.js';
+import { levelCourse } from '../src/flow/level-course.js';
+import { ALL_LESSONS, PACK_LIST } from '../src/coach/lesson/course.js';
+import { levelOrder, isOpen, currentChapter, gateSpots, chapterMap, routeTo, GATES_PER_MAP, TOWN } from '../src/coach/roam/level-layout.js';
+import { loadProgress, saveProgress, recordDone, PROGRESS_KEY } from '../src/flow/level-progress.js';
+import { behindClear, TREES, STONES } from '../src/coach/roam/play-world.js';
 
 test('index.js matches the level, venue and show files (npm run levels after adding one)', async () => {
   execFileSync(process.execPath, ['scripts/build-levels-index.mjs', '--check']);
@@ -125,13 +125,13 @@ test('starting the app reads only the index: venues and shows are loaders, not l
 });
 
 test('town: every venue in the levels has its own building shape', async () => {
-  const { BUILDING_STYLES } = await import('../src/level-buildings.js');
+  const { BUILDING_STYLES } = await import('../src/flow/level-buildings.js');
   const { LEVELS } = await import('../src/levels/index.js');
   for (const level of LEVELS) assert.ok(BUILDING_STYLES.includes(level.venue), `${level.id}: no building for venue ${level.venue}`);
 });
 
 test('town: no two levels in a row stand side by side; each next door is a real walk away', async () => {
-  const { gateSpots, walkLength, MIN_WALK, GATES_PER_MAP } = await import('../src/level-layout.js');
+  const { gateSpots, walkLength, MIN_WALK, GATES_PER_MAP } = await import('../src/coach/roam/level-layout.js');
   let from = { x: 0, z: 0 };
   for (const [i, spot] of gateSpots(GATES_PER_MAP).entries()) {
     assert.ok(walkLength(from, spot) >= MIN_WALK, `level ${i + 1}: ${walkLength(from, spot).toFixed(1)} m from the one before`);
@@ -154,7 +154,7 @@ test('cheer music: each baseball cheer dance has music on its own beat, and none
 });
 
 test('town on the sea: a seafront level stands in the first row, beside the avenue, the sand just behind it', async () => {
-  const { SHORE_Z, SEAFRONT } = await import('../src/level-layout.js');
+  const { SHORE_Z, SEAFRONT } = await import('../src/coach/roam/level-layout.js');
   const { LEVELS } = await import('../src/levels/index.js');
   const order = levelOrder(LEVELS, CHAPTERS);
   for (const chapter of CHAPTERS) for (const gate of chapterMap(order, chapter.id, {}).gates) {
@@ -177,13 +177,13 @@ test('第 1 關 is the yoga hall: always open, never blocks 第 2 關, has its o
   assert.ok(isOpen(order, {}, 0) && isOpen(order, {}, 1), 'hall and the level after it open with nothing done');
   assert.equal(isOpen(order, {}, 2), false);
   assert.equal(currentChapter(order, {}), order[1].chapter);
-  const { BUILDING_STYLES } = await import('../src/level-buildings.js');
+  const { BUILDING_STYLES } = await import('../src/flow/level-buildings.js');
   assert.ok(BUILDING_STYLES.includes('hall'));
 });
 
 test('town: each building has a real roof yet stays a handful of draw calls', async () => {
   const THREE = await import('three');
-  const { buildingFor, BUILDING_STYLES } = await import('../src/level-buildings.js');
+  const { buildingFor, BUILDING_STYLES } = await import('../src/flow/level-buildings.js');
   for (const venue of BUILDING_STYLES) {
     let meshes = 0, tris = 0;
     buildingFor(venue, (color, o = {}) => new THREE.MeshStandardMaterial({ color, ...o })).group.traverse(o => { if (!o.isMesh) return; meshes++; const g = o.geometry; tris += (g.index ? g.index.count : g.attributes.position.count) / 3; });

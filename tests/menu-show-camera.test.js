@@ -4,10 +4,10 @@ import { readFileSync } from 'node:fs';
 
 // Issues 578 and 579: the structure that must stay. The module is tested in tests/pause.test.js, the flows on a
 // phone in scripts/release-test.mjs (issue 578, issue 579).
-const levels = readFileSync(new URL('../src/play-levels.js', import.meta.url), 'utf8'), app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8'), voice = readFileSync(new URL('../src/voice-panel.js', import.meta.url), 'utf8');
+const levels = readFileSync(new URL('../src/flow/play-levels.js', import.meta.url), 'utf8'), app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8'), voice = readFileSync(new URL('../src/coach/talk/voice-panel.js', import.meta.url), 'utf8');
 
 test('issue 578: the menu only holds and lets go of the pause; it pauses nothing itself', () => {
-  const menu = readFileSync(new URL('../src/menu.js', import.meta.url), 'utf8');
+  const menu = readFileSync(new URL('../src/flow/menu.js', import.meta.url), 'utf8');
   assert.match(menu, /if \(isOpen\) pause\.hold\('menu'\); else pause\.release\('menu'\);/);
   assert.doesNotMatch(menu, /dispatch\(|pauseShow|controls|voice|sound/);
   assert.match(app, /setupMenu\(\{ document, pause,/);

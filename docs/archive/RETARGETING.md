@@ -4,7 +4,7 @@ M2 software is implemented. Human/device quality checks are recorded in #11 and 
 
 ## Asset contract
 
-`humanoid-rig.js` defines Yoga2-Humanoid-1, a 22-bone GLB/glTF skinned humanoid:
+`coach/lesson/humanoid-rig.js` defines Yoga2-Humanoid-1, a 22-bone GLB/glTF skinned humanoid:
 
 | Chain | Canonical names |
 | --- | --- |

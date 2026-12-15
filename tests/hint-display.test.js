@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {setupHintDisplay} from '../src/devices/display/hint-display.js';
-import {courseFrame} from '../src/course.js';
+import {courseFrame} from '../src/coach/lesson/course.js';
 function harness(interval=250){let now=0,hint=null,frame=courseFrame(8),playing=true;const nodes=new Map(),events={},timers=new Map();let next=0;const document={hidden:false,getElementById(id){if(!nodes.has(id))nodes.set(id,{textContent:'',hidden:true,dataset:{}});return nodes.get(id);},addEventListener:(k,v)=>events[k]=v,removeEventListener(){}};
  const panel=setupHintDisplay({document,getInterval:()=>interval,getHint:()=>hint,getFrame:()=>frame,isPlaying:()=>playing,isCameraActive:()=>true,now:()=>now,setTimer:fn=>{timers.set(++next,fn);return next;},clearTimer:id=>timers.delete(id)});
  return {panel,nodes,document,events,timers,set(at,code='left-elbow-bent',value=140){now=at;hint={id:code,code,kind:'hint',message:'留意手肘。',timestamp:at,context:{scope:'reach',generation:1},values:{measured:value,target:180}};panel.refresh();},clear(at){now=at;hint=null;frame=courseFrame(26);panel.refresh();},poll(at){now=at;const f=timers.values().next().value;timers.clear();f();}};}

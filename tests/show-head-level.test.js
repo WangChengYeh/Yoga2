@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { loadCharacter } from './helpers/character.js';
-import { createShowRig, captureRest } from '../src/show-rig.js';
+import { createShowRig, captureRest } from '../src/coach/show/show-rig.js';
 
 // Issue 562 「看房頭抬好高」「正常要直視人家,現在都抬頭」: the shows' rest pose carried her head 21° up.
 async function coach() {

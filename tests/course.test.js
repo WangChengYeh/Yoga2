@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { LESSONS, COURSE_DURATION, courseFrame, motionAt, cueAt, lessonStart, createPlayback, reducePlayback, formatTime } from '../src/course.js';
+import { LESSONS, COURSE_DURATION, courseFrame, motionAt, cueAt, lessonStart, createPlayback, reducePlayback, formatTime } from '../src/coach/lesson/course.js';
 
 test('course: all three movements run in order with exact boundary countdowns', () => {
   assert.equal(COURSE_DURATION, 68);

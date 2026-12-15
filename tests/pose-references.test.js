@@ -3,9 +3,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadCharacter } from './helpers/character.js';
-import { prepareStandingCoach } from '../src/rig.js';
-import { ALL_LESSONS } from '../src/course.js';
-import { MEASURES, checkLesson } from '../src/pose-measure.js';
+import { prepareStandingCoach } from '../src/coach/lesson/rig.js';
+import { ALL_LESSONS } from '../src/coach/lesson/course.js';
+import { MEASURES, checkLesson } from '../src/coach/watch/pose-measure.js';
 import { readPack, PackError } from '../src/courses/pack.js';
 import template from '../src/courses/packs/yoga1-standing.js';
 

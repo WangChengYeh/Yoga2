@@ -8,8 +8,8 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { loadCharacter } from './helpers/character.js';
 import { poseFrames } from './helpers/pose-frames.js';
-import { prepareStandingCoach } from '../src/rig.js';
-import { ALL_LESSONS } from '../src/course.js';
+import { prepareStandingCoach } from '../src/coach/lesson/rig.js';
+import { ALL_LESSONS } from '../src/coach/lesson/course.js';
 
 const LIMIT = 0.06;
 

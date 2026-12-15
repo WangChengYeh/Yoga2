@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createPlayCoach } from '../src/play-motion.js';
-import { parseMovement, checkTool } from '../src/coach-tools.js';
+import { createPlayCoach } from '../src/coach/roam/play-motion.js';
+import { parseMovement, checkTool } from '../src/coach/talk/coach-tools.js';
 
 const run = (coach, seconds) => { let m; for (let t = 0; t < seconds; t += 1 / 30) m = coach.update(1 / 30); return m; };
 const close = (a, b, eps = .02) => assert.ok(Math.abs(a - b) < eps, `${a} ≈ ${b}`);

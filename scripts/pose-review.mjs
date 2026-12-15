@@ -2,7 +2,7 @@
 // front-left, side and back, with the joint angles measured from her skeleton (the person,
 // 2026-12-12: 「所有的姿勢，網路尋找相似的，不同方向要確認站姿正確，model 要拍照比對」).
 // Each row also shows the lesson's reference checks (src/courses/references.js, the course pack's
-// checks; src/pose-measure.js measures). docs/POSE_REVIEW.md compares each pose with its references.
+// checks; src/coach/watch/pose-measure.js measures). docs/POSE_REVIEW.md compares each pose with its references.
 //   npm run build && npm run test:pose-review   (ONLY=y1-squat,side for some lessons; ZOOM=3 for bigger pictures; CHROMIUM_BIN to pick Chrome)
 // Writes test-results/pose-sheet/all-<lesson>.png and all-measures.json.
 import { createServer } from 'node:http';

@@ -1,15 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 test('nothing stands right behind the coach as the camera first sees her', async () => {
-  const { TREES, STONES, behindClear } = await import('../src/play-world.js');
+  const { TREES, STONES, behindClear } = await import('../src/coach/roam/play-world.js');
   for (const [x, z] of [...TREES, ...STONES]) assert.ok(behindClear(x, z), `${x},${z} is behind the coach`);
   assert.equal(behindClear(0, -20), false);
 });
 
 test('the town\'s small things keep off the roads, the doors, the lots and the coach\'s back', async () => {
-  const { LAMPS, ROUND_TREES, FLOWERS, PALMS, UMBRELLAS } = await import('../src/play-decor.js');
-  const { STONES, TREES, behindClear } = await import('../src/play-world.js');
-  const { TOWN, SHORE_Z, gateSpots, GATES_PER_MAP } = await import('../src/level-layout.js');
+  const { LAMPS, ROUND_TREES, FLOWERS, PALMS, UMBRELLAS } = await import('../src/coach/roam/play-decor.js');
+  const { STONES, TREES, behindClear } = await import('../src/coach/roam/play-world.js');
+  const { TOWN, SHORE_Z, gateSpots, GATES_PER_MAP } = await import('../src/coach/roam/level-layout.js');
   const spots = gateSpots(GATES_PER_MAP), { w, d } = TOWN.building;
   const onRoad = (x, z) => (Math.abs(x) < TOWN.road / 2 && z < 1 && z > TOWN.streets.at(-1) - TOWN.road / 2) || TOWN.streets.some(s => Math.abs(z - s) < TOWN.road / 2 && Math.abs(x) <= TOWN.halfStreet);
   const onLot = (x, z, r) => spots.some(s => Math.abs(s.cx - x) < w / 2 + r && Math.abs(s.cz - z) < d / 2 + r);

@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { classifyControl, runControl, HELP_TEXT } from '../src/voice-controls.js';
-import { classifyUtterance } from '../src/voice-intents.js';
-import { createPlayback, reducePlayback, lessonStart } from '../src/course.js';
+import { classifyControl, runControl, HELP_TEXT } from '../src/coach/talk/voice-controls.js';
+import { classifyUtterance } from '../src/coach/talk/voice-intents.js';
+import { createPlayback, reducePlayback, lessonStart } from '../src/coach/lesson/course.js';
 import { readFileSync } from 'node:fs';
 
 function fakePage() {
@@ -69,7 +69,7 @@ test('course commands: speed, restart, lessons, courses, views, listening', () =
   const waiting = harness({ ready: false }); assert.match(waiting.run('慢兩倍'), /還沒載入/);
 });
 
-import { AI_COMMANDS, aiCommandMessages, aiCommandPhrase } from '../src/voice-controls.js';
+import { AI_COMMANDS, aiCommandMessages, aiCommandPhrase } from '../src/coach/talk/voice-controls.js';
 test('every AI command code runs through the same spoken rules', () => {
   for (const [code, phrase] of AI_COMMANDS) {
     // 娛樂模式 is entered by the voice panel's play rules (voice-panel.js playText), before these.
@@ -89,7 +89,7 @@ test('the AI answer is used only when it is one known code', () => {
   assert.equal(aiCommandPhrase(''), null);
 });
 
-import { isYes } from '../src/voice-controls.js';
+import { isYes } from '../src/coach/talk/voice-controls.js';
 test('everyday sentences map by rule, without the AI', () => {
   for (const [text, intent] of [['太快了我跟不上', 'slow'], ['我累了想休息一下', 'pause'], ['我膝蓋有點痛', 'pause'], ['剛剛那個沒看清楚', 'repeat']]) assert.equal(classifyUtterance(text), intent, text);
   for (const [text, op] of [['動作可以快一點嗎', 'speed'], ['速度正常就好', 'speed'], ['這個動作我不想做', 'lesson'], ['畫面太小了', 'toggle'], ['教練先不要講話', 'click']]) assert.equal(classifyControl(text)?.op, op, text);
@@ -97,7 +97,7 @@ test('everyday sentences map by rule, without the AI', () => {
   assert.ok(isYes('對') && isYes('好的') && isYes('對啊') && !isYes('不要') && !isYes('對不起'));
 });
 
-import { aiControlMode } from '../src/voice-panel.js';
+import { aiControlMode } from '../src/coach/talk/voice-panel.js';
 test('the apps can turn on AI control', () => {
   assert.ok(aiControlMode({ __yoga2AIControl: true }) && aiControlMode({ location: { search: '?voice=ai' } }) && !aiControlMode({}));
 });
@@ -130,10 +130,10 @@ test('issue 297: 回報問題 by voice: the line said with it, or asked for and 
 });
 
 test('issue 380: 回報問題 and the line after it are commands, never sentences for the AI', async () => {
-  const src = (await import('node:fs')).readFileSync(new URL('../src/voice-panel.js', import.meta.url), 'utf8');
+  const src = (await import('node:fs')).readFileSync(new URL('../src/coach/talk/voice-panel.js', import.meta.url), 'utf8');
   const ai = src.indexOf('return ai.command(text)'), guard = src.indexOf("if(reportPending()||/^(?:report|report-ask|report-cancel)$/");
   assert.ok(guard > 0 && guard < ai, 'the report guard runs before the AI command');
-  const { classifyControl } = await import('../src/voice-controls.js');
+  const { classifyControl } = await import('../src/coach/talk/voice-controls.js');
   assert.equal(classifyControl('回報問題').op, 'report-ask');
   assert.equal(classifyControl('回報問題，教練不見了').op, 'report');
 });

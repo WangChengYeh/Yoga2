@@ -15,7 +15,7 @@ It then runs offline.
   the language allows.
 - **Every sentence goes to the AI** (`window.__yoga2AIControl`): the AI picks one
   app command and the app runs it at once, or it answers. No fixed phrase rules.
-  The commands the AI can use are listed in `AI_COMMANDS` (`src/voice-controls.js`);
+  The commands the AI can use are listed in `AI_COMMANDS` (`src/coach/talk/voice-controls.js`);
   it can do nothing else.
 - The files are served from inside the app on `http://127.0.0.1:47123`
   (`LocalServer.swift`). The port stays the same, so the model the AI downloaded stays in

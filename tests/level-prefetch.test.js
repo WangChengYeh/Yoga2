@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { packOne } from '../scripts/pack-bundles.mjs';
-import { levelPrefetch } from '../src/level-prefetch.js';
+import { levelPrefetch } from '../src/flow/level-prefetch.js';
 import { LEVELS } from '../src/levels/index.js';
 
 const fakeFetch = (manifests, log, { gate, packs = {}, asked = [] } = {}) => async (url, opts = {}) => {

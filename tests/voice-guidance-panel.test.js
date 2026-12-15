@@ -1,7 +1,7 @@
-import {reducePlayback} from '../src/course.js';
+import {reducePlayback} from '../src/coach/lesson/course.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {setupVoicePanel,AI_TOO_SLOW} from '../src/voice-panel.js';
+import {setupVoicePanel,AI_TOO_SLOW} from '../src/coach/talk/voice-panel.js';
 function harness(createAI,getPose=()=>null,getContext=()=>null,onRuntime=()=>{},extra={}){
  const oldDocument=globalThis.document,oldWindow=globalThis.window,elements=new Map(),spoken=[],primers=[],events={};let microphones=0,cancelled=0;const recognitions=[];
  const element=id=>{if(!elements.has(id))elements.set(id,{id,checked:['guidance-toggle','voice-output'].includes(id),dataset:{},value:'',listeners:{},textContent:'',addEventListener(type,fn){this.listeners[type]=fn;},setAttribute(){}});return elements.get(id);};

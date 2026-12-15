@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { slimDiagnostics, slimMemory, REPORT_KEEP } from '../src/report-core.js';
+import { slimDiagnostics, slimMemory, REPORT_KEEP } from '../src/flow/report-core.js';
 
 // Issue 574: an 11 MB report from a session of four hours was refused three times by the report server.
 const windows = { w: 'x'.repeat(15000) }, scheduler = { s: 'y'.repeat(10000) };

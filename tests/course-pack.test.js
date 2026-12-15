@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readPack, keepPack, dropPack, savedPacks, PackError } from '../src/courses/pack.js';
 import { BUILT_IN_PACKS, COURSES } from '../src/courses/index.js';
-import { mergePacks } from '../src/course.js';
+import { mergePacks } from '../src/coach/lesson/course.js';
 
 // The person, 2026-12-12: a coach takes the file, changes it (with an AI), uploads it, and the coach
 // in the app does what it says.
@@ -84,7 +84,7 @@ test('course-packs/yoga1-standing.json (the file on GitHub) is the built-in pack
 // The person, 2026-12-12: 「就我们 default 的 JSON 档就出问题了啊」: in 晨光山式 the coach stood still, and
 // a fold seen from the front looked like standing. Every held pose of the built-in pack has to show.
 test('every held pose of the built-in pack can be seen: arms, twist or side bend from the front, or the coach turns', async () => {
-  const { coachTurn, SIDE_TURN } = await import('../src/course.js');
+  const { coachTurn, SIDE_TURN } = await import('../src/coach/lesson/course.js');
   const pack = readPack(template()), standing = pack.lessons[0].motion(0), deg = Math.PI / 180;
   const written = Object.fromEntries(template().lessons.map((l) => [`y1-${l.id}`, l.steps]));
   for (const lesson of pack.lessons) for (const [start, end, name] of lesson.holds) {

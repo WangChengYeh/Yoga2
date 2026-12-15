@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { aiSkeleton, AI_EDGES, skeletonFresh, createSkeletonLayer, createAvatarCameraPointSource } from '../src/skeleton.js';
+import { aiSkeleton, AI_EDGES, skeletonFresh, createSkeletonLayer, createAvatarCameraPointSource } from '../src/coach/watch/skeleton.js';
 import { loadCharacter } from './helpers/character.js';
-import { prepareStandingCoach } from '../src/rig.js';
+import { prepareStandingCoach } from '../src/coach/lesson/rig.js';
 const points=()=>Array.from({length:33},(_,i)=>({x:.25+(i%3)*.2,y:.1+(i%5)*.15,z:0,visibility:.99,presence:.99}));
 const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-6,`${a} != ${b}`);
 test('AI projection mirrors once and flips video Y into the skeleton plane, with a derived shoulder center',()=>{
@@ -84,7 +84,7 @@ test('AI bones and round joints keep coach-sized thickness across camera crop si
   }
 });
 test('LLM coach snapshot uses the actual Luna rig while its skeleton overlay is absent',async()=>{
- const {coachContext}=await import('../src/coach-context.js');const model=await loadCharacter(),stage=new THREE.Group();stage.add(model);const pose=prepareStandingCoach(model),source=createAvatarCameraPointSource(model,stage),{HUMAN_JOINT_ORDER}=await import('../src/coach-context.js');
+ const {coachContext}=await import('../src/coach/talk/coach-context.js');const model=await loadCharacter(),stage=new THREE.Group();stage.add(model);const pose=prepareStandingCoach(model),source=createAvatarCameraPointSource(model,stage),{HUMAN_JOINT_ORDER}=await import('../src/coach/talk/coach-context.js');
  const snapshot=time=>{pose(time,'reach');stage.updateWorldMatrix(true,true);return coachContext(source(),{now:100,names:HUMAN_JOINT_ORDER,lesson:'reach',time,ready:true});};
  const standing=snapshot(0),raised=snapshot(7);assert.equal(raised.joints.length,33);assert.deepEqual(raised.order,HUMAN_JOINT_ORDER);assert.equal(raised.order[15],'leftWrist');assert.notDeepEqual(standing.joints[15],raised.joints[15]);assert.ok(raised.joints[15][1]>raised.joints[0][1]);assert.ok(raised.edges.every(e=>e.every(v=>v<33)));assert.equal(stage.children.length,1,'no skeleton render layer is needed');
 });

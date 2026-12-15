@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {setupRuntimeLog} from '../src/runtime-log.js';
+import {setupRuntimeLog} from '../src/logs/runtime-log.js';
 function harness(initial){const values=new Map(initial?[['yoga2.runtime.v1',initial]]:[]),events={},docEvents={};let writes=0;const storage={getItem:k=>values.get(k),setItem:(k,v)=>{writes++;values.set(k,v);}};const win={location:{href:'https://example.test/Yoga2/'},addEventListener:(t,f)=>events[t]=f,removeEventListener:t=>delete events[t]};const doc={hidden:false,addEventListener:(t,f)=>docEvents[t]=f,removeEventListener:t=>delete docEvents[t]};const log=setupRuntimeLog({win,doc,getStorage:()=>storage,now:()=> '2026-11-22T01:02:03Z'});return {log,events,docEvents,values,doc,get writes(){return writes;}};}
 test('runtime ring is bounded, deduplicates progress, and persists no arbitrary fields or error text',()=>{
  const h=harness();for(let i=0;i<100;i++)h.log.record('ai',{phase:'loading',question:'private',rgba:[1]});assert.equal(h.writes,2);

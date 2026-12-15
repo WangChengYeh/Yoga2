@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 // (pose-core.js, pose-frame.js) get the fakes instead of MediaPipe.
 function worker(fakes) {
   const posted = [], self = { postMessage: (message, transfer) => posted.push({ message, transfer }) };
-  const source = readFileSync(new URL('../src/pose-worker.js', import.meta.url), 'utf8');
+  const source = readFileSync(new URL('../src/coach/watch/pose-worker.js', import.meta.url), 'utf8');
   assert.equal(source.match(/\bimport\(/g).length, 2, 'the worker loads exactly two modules');
   const load = async (specifier) => fakes;
   new Function('self', '__load', source.replaceAll(/\bimport\(/g, '__load('))(self, load);

@@ -14,7 +14,7 @@ test('the coach stands in the middle, the framing is fixed, and a bad aspect is 
 test('actual animated coach remains fully inside the camera',async()=>{
   const THREE=await import('three');
   const {loadCharacter}=await import('./helpers/character.js');
-  const {prepareStandingCoach}=await import('../src/rig.js');
+  const {prepareStandingCoach}=await import('../src/coach/lesson/rig.js');
   const model=await loadCharacter(),pose=prepareStandingCoach(model);
   for(const aspect of [710/1536,1536/710,390/844,844/390]) {
     const fit=practiceLayout({aspect});
@@ -41,7 +41,7 @@ test('camera input cannot introduce a clipping plane on the coach or coach skele
 test('raised hands to feet occupy 87% of landscape viewport height, with fixed framing',{skip:oldLuna},async()=>{
   const THREE=await import('three');
   const {loadCharacter}=await import('./helpers/character.js');
-  const {prepareStandingCoach}=await import('../src/rig.js');
+  const {prepareStandingCoach}=await import('../src/coach/lesson/rig.js');
   const model=await loadCharacter(),pose=prepareStandingCoach(model);pose(8,'reach');
   const box=new THREE.Box3().setFromObject(model,true);
   for(const aspect of [1536/710,844/390,16/9]){

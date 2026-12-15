@@ -2,10 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 // The course is chosen by the page address; pick 基本課程二 before loading.
 globalThis.location = { search: '?course=basic2', href: 'https://example.test/?course=basic2' };
-const { COURSE, COURSES, LESSONS, ALL_LESSONS, COURSE_DURATION, courseFrame, motionAt, cueAt } = await import('../src/course.js');
-const { evaluatePose, coursePoseTarget, STAR_FEET_MIN } = await import('../src/pose-evaluation.js');
-const { feedbackWindow } = await import('../src/pose-rules.js');
-const { GUIDANCE, GUIDANCE_TIPS } = await import('../src/guidance.js');
+const { COURSE, COURSES, LESSONS, ALL_LESSONS, COURSE_DURATION, courseFrame, motionAt, cueAt } = await import('../src/coach/lesson/course.js');
+const { evaluatePose, coursePoseTarget, STAR_FEET_MIN } = await import('../src/coach/watch/pose-evaluation.js');
+const { feedbackWindow } = await import('../src/coach/watch/pose-rules.js');
+const { GUIDANCE, GUIDANCE_TIPS } = await import('../src/coach/lesson/guidance.js');
 
 // A frontal camera sample of a person doing the course motion at `time`.
 function sample(time, { feet = null, arm = {}, aspect = .75 } = {}) {

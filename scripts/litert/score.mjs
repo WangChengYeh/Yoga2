@@ -1,7 +1,7 @@
 // Score a run: the same parser the app uses turns each reply into a command (or none).
 import { readFileSync, writeFileSync } from 'node:fs';
 const root = process.env.HOME + '/Documents/Claude/Yoga2';
-const { aiCommandPhrase } = await import(root + '/src/voice-controls.js');
+const { aiCommandPhrase } = await import(root + '/src/coach/talk/voice-controls.js');
 const out = [];
 for (const file of process.argv.slice(2)) {
   const run = JSON.parse(readFileSync(file, 'utf8'));

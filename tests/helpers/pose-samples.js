@@ -1,4 +1,4 @@
-import { courseFrame, motionAt } from '../../src/course.js';
+import { courseFrame, motionAt } from '../../src/coach/lesson/course.js';
 export function poseSample(time=8,{capturedAt=0,aspect=.75,armOffset=0,mirror=false,elbowBend=0,leanOffset=0}={}){
  const frame=courseFrame(time),target=motionAt(frame.lesson.id,frame.localTime),lean=target.lean+leanOffset;
  const p=Array.from({length:33},()=>({x:.5,y:.5,z:0,visibility:.99,presence:.99}));

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { loadCharacter, position, skinCenter } from './helpers/character.js';
-import { prepareStandingCoach } from '../src/rig.js';
+import { prepareStandingCoach } from '../src/coach/lesson/rig.js';
 import { oldLuna } from './helpers/old-luna.js';
 
 
@@ -213,7 +213,7 @@ test('squat and folds: the waist keeps its depth',{skip:oldLuna}, async () => {
 });
 
 test('issue 217: an arm raised high shares the raise with the collarbone; the hand stays where it was', async () => {
-  const { shareShoulder, poseQuat } = await import('../src/show-rig.js');
+  const { shareShoulder, poseQuat } = await import('../src/coach/show/show-rig.js');
   const THREE = await import('three');
   const X = [1, 0, 0], Z = [0, 0, 1];
   const salute = { LeftArm: [[X, 0], [Z, 55], [X, 0]], RightArm: [[X, 0], [Z, -55], [X, 0]] };

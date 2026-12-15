@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {join} from 'node:path';
-import {aiSkeleton} from '../src/skeleton.js';
+import {aiSkeleton} from '../src/coach/watch/skeleton.js';
 const dir=process.env.YOGA_POSE_PHOTO_OUTPUT||'test-results/pose-photo';
 const meta=JSON.parse(readFileSync(join(dir,'result.json'),'utf8'));
 test('the real photo and model output match the repository input and the camera frame size',()=>{

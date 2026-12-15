@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { COACH_TOOLS, checkTool, parseToolLines, parseMovement, chineseNumber, replyFor, toolMessages, MAX_STEPS } from '../src/coach-tools.js';
+import { COACH_TOOLS, checkTool, parseToolLines, parseMovement, chineseNumber, replyFor, toolMessages, MAX_STEPS } from '../src/coach/talk/coach-tools.js';
 
 const short = steps => steps?.map(s => [s.name, ...Object.values(s.arguments)].join(' '));
 
@@ -63,7 +63,7 @@ test('the AI can end 娛樂模式: back_to_practice', () => {
 });
 
 test('the levels: fixed phrases and the AI lines for 第 N 關, 下一關, 回地圖, 再一次', async () => {
-  const { parseLevelPhrase, parseToolLines } = await import('../src/coach-tools.js');
+  const { parseLevelPhrase, parseToolLines } = await import('../src/coach/talk/coach-tools.js');
   const name = t => { const s = parseLevelPhrase(t); return s && [s.name, s.arguments.number ?? null]; };
   assert.deepEqual(name('第二關'), ['go_level', 2]); assert.deepEqual(name('去第 3 关'), ['go_level', 3]); assert.deepEqual(name('玩第十二關吧'), ['go_level', 12]);
   assert.deepEqual(name('下一關'), ['next_level', null]); assert.deepEqual(name('進去'), ['next_level', null]);

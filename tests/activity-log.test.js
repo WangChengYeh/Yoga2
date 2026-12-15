@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createActivityLog,trackActivityControls} from '../src/activity-log.js';
+import {createActivityLog,trackActivityControls} from '../src/logs/activity-log.js';
 const frame={lesson:{id:'reach'},localTime:7,complete:false};
 function harness(){let time=0;const state={time:7,playing:true,speed:1};return {state,setTime:t=>time=t,log:createActivityLog({clock:()=>time,now:()=>new Date(time).toISOString(),getState:()=>state})};}
 test('human samples retain visible body movement and aligned course time without faces or hidden joints',()=>{

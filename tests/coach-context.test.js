@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {humanObservation,humanContext,coachContext,sensorContext} from '../src/coach-context.js';
-import {localAIMessages,LocalCoachAI} from '../src/local-ai.js';
+import {humanObservation,humanContext,coachContext,sensorContext} from '../src/coach/talk/coach-context.js';
+import {localAIMessages,LocalCoachAI} from '../src/coach/talk/local-ai.js';
 const state={time:7,playing:true,speed:.5},frame={lesson:{id:'reach'},localTime:7};
 function sample(){return humanObservation({capturedAt:100,context:{frame},brightness:100,landmarks:[Array.from({length:33},()=>({x:.4,y:.2,z:-.1,visibility:.9}))]}, {code:'reach-seen',message:'雙手高於頭部',valid:true},{code:'reach-seen',message:'雙手高於頭部',valid:true});}
 function context(){return {capturedAtMs:200,human:humanContext(sample(),{now:200,phase:'active',lesson:'reach'}),coach:coachContext({points:[[0,1,0],[.5,2,0]],edges:[[0,1]]},{now:200,names:['Hips','Head'],lesson:'reach',time:7,ready:true})};}

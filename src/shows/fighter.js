@@ -11,7 +11,7 @@ import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { dressTwin, TWINS } from '../show-kit/twin.js?v=0.17.64';
 import { headUp, restInverse } from '../show-kit/head-up.js?v=0.17.64';
-import { createShowRig, captureRest } from '../show-rig.js?v=0.17.64';
+import { createShowRig, captureRest } from '../coach/show/show-rig.js?v=0.17.64';
 import { POSE, KEYS, FOEKEYS, HITS, CALLS, FALLS, timeline, KO, hpA, hp, combo, LAG, moment, calm, DUEL, warp, STOPS, SECONDS, HERO, FOE } from './fighter/timeline.js?v=0.17.64';
 
 function rnd(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }

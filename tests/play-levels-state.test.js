@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { initialLevelState, reduceLevel, PHASES } from '../src/play-levels-state.js';
+import { initialLevelState, reduceLevel, PHASES } from '../src/flow/play-levels-state.js';
 
 const order = [{ id: 'a', show: 'x' }, { id: 'b', show: null }, { id: 'c', show: 'y' }];
 const step = (state, ...events) => events.reduce((s, e) => reduceLevel(s, e, { order, isOpenAt: i => i < 2 }), state);

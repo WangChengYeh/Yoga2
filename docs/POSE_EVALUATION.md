@@ -4,7 +4,7 @@ M1 was accepted by the project owner on 2026-11-22 and #6 is closed. This docume
 
 ## The two numbers on screen (v0.13.1)
 
-`src/pose-score.js` gives the learner, and the AI, two numbers from 0 to 9, shown big in
+`src/coach/watch/pose-score.js` gives the learner, and the AI, two numbers from 0 to 9, shown big in
 the top-left corner while the camera is on:
 
 - **在鏡頭 (inFrame)**: how far down the body the camera sees (a joint counts when
@@ -23,17 +23,17 @@ the top-left corner while the camera is on:
 Unlike the hints, the numbers do not wait for the full-body gate, so a learner who is half
 in view sees a low first number at once. A number on screen changes only after the new value
 holds for three samples (`ScoreDisplay`). The AI gets both as `human.scores`
-(`src/coach-context.js`), explained in the sensor text.
+(`src/coach/talk/coach-context.js`), explained in the sensor text.
 
 ## Folds, squats, twists and lunges (course packs)
 
-Course packs (src/courses/README.md 課程包) add standing poses that a flat front picture cannot measure. `src/pose-body.js` measures them from the camera's 3D joints (MediaPipe `worldLandmarks`). The targets come from the same pose numbers the coach follows (`motion`), so a coach writes no camera rules.
+Course packs (src/courses/README.md 課程包) add standing poses that a flat front picture cannot measure. `src/coach/watch/pose-body.js` measures them from the camera's 3D joints (MediaPipe `worldLandmarks`). The targets come from the same pose numbers the coach follows (`motion`), so a coach writes no camera rules.
 
 | Pose number | Measured (3D) | Hint when short of the target |
 |---|---|---|
 | `fold` | angle between the torso (hips→shoulders) and the legs (ankles→hips) | `fold-more`, more than 25° short |
 | `knee`, `shin` (squat) | both knee angles, average; target 180 − (knee + shin) | `squat-deeper`, more than 35° straighter |
-| `lunge` | the front knee angle; target 180 − the front thigh angle (as `src/rig.js`) | `left-knee-bend` / `right-knee-bend`, more than 30° straighter |
+| `lunge` | the front knee angle; target 180 − the front thigh angle (as `src/coach/lesson/rig.js`) | `left-knee-bend` / `right-knee-bend`, more than 30° straighter |
 | `twist` | the shoulder line's turn minus the hip line's, + to the person's left | `twist-direction`, more than 30° short or the other way |
 
 - Only "not far enough" is said, never "go deeper than you are".
@@ -49,7 +49,7 @@ Course packs (src/courses/README.md 課程包) add standing poses that a flat fr
 
 ## Data and boundaries
 
-`src/pose-evaluation.js` consumes original MediaPipe landmarks, capture time, brightness, image aspect ratio and a course frame/play state. `coursePoseTarget` reads `motionAt`, the same authored movement parameters used by Luna. There is no Three.js, avatar render, LLM or TTS dependency. Inputs remain labelled anatomical left/right whether the image is mirrored. Avatar display mirroring does not change the course target.
+`src/coach/watch/pose-evaluation.js` consumes original MediaPipe landmarks, capture time, brightness, image aspect ratio and a course frame/play state. `coursePoseTarget` reads `motionAt`, the same authored movement parameters used by Luna. There is no Three.js, avatar render, LLM or TTS dependency. Inputs remain labelled anatomical left/right whether the image is mirrored. Avatar display mirroring does not change the course target.
 
 All angles are **frontal image-plane** observations. X coordinates are scaled by the camera aspect ratio before angle calculations. World-space MediaPipe estimates are reserved for avatar retargeting, not silently mixed into 2D comparison. A single front view cannot validate 3D anatomical angles, depth, inward/outward rotation, forward knee bending, or the depth of chest opening. No safety/correctness verdict is issued.
 
@@ -74,7 +74,7 @@ Three distinct agreeing samples spanning at least 450 ms confirm the full set of
 
 ## App integration and diagnostics
 
-`pose-panel.js` owns the engine and capture-relative expiry timer. The existing camera feedback card presents the first confirmed hint or an explicitly limited image-plane observation; no extra fullscreen panel is added. Camera off/stale/background, target changes and expiry clear structured state. The text-only coach still receives the current observation/stable code and message through the existing sensor context. A new `evaluation.cpu` task measures synchronous engine computation; report diagnostics include the current structured evaluation. No Hint Manager or speech scheduling changes are part of this increment.
+`coach/watch/pose-panel.js` owns the engine and capture-relative expiry timer. The existing camera feedback card presents the first confirmed hint or an explicitly limited image-plane observation; no extra fullscreen panel is added. Camera off/stale/background, target changes and expiry clear structured state. The text-only coach still receives the current observation/stable code and message through the existing sensor context. A new `evaluation.cpu` task measures synchronous engine computation; report diagnostics include the current structured evaluation. No Hint Manager or speech scheduling changes are part of this increment.
 
 
 ## Acceptance and remaining work

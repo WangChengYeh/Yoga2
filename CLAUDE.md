@@ -85,7 +85,7 @@ Claude Code 的 `/goal` 會讓 Claude 一輪接一輪做下去，直到條件達
 ## Issue
 
 - 人說「解完 issue、merge、tag」（2026-12-12）的意思是：修好就合併，然後發版。在 issue 裡直接回覆修了什麼、哪一版有。
-- **一個除錯包就要能修。** issue 附的除錯包（完整除錯包、精簡日誌或「回報問題」）先用下面的指令看。它會先列出 `failures`：每一次失敗的原始錯誤、階段、當時狀況，重新開頁面也會留著，由 `src/failure-log.js` 記錄。
+- **一個除錯包就要能修。** issue 附的除錯包（完整除錯包、精簡日誌或「回報問題」）先用下面的指令看。它會先列出 `failures`：每一次失敗的原始錯誤、階段、當時狀況，重新開頁面也會留著，由 `src/logs/failure-log.js` 記錄。
 
   ```sh
   node scripts/read-report.mjs <zip 或資料夾>
@@ -103,7 +103,7 @@ Claude Code 的 `/goal` 會讓 Claude 一輪接一輪做下去，直到條件達
 ## 隱私
 
 - 相機照片（`camera.png`）、個人照片、雲端硬碟連結都不放進 repo、issue 或 PR。公開的 issue 只附「精簡日誌（不含圖片）」。
-- `src/runtime-log.js` 只記短代碼；完整錯誤只記在 `failures`。兩邊都去掉網址的 query 和 token，也不記辨識到的話、問題和回答。
+- `src/logs/runtime-log.js` 只記短代碼；完整錯誤只記在 `failures`。兩邊都去掉網址的 query 和 token，也不記辨識到的話、問題和回答。
 
 ## 發版
 

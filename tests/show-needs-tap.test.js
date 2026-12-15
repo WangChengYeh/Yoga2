@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { showNeedsTap } from '../src/play-levels.js';
+import { showNeedsTap } from '../src/flow/play-levels.js';
 
 // Issue 337 (the person: 「表演時點螢幕前沒有聲音」): no tap since the page loaded → the show waits at its
 // start for 點一下開始表演, so its sound is not lost; otherwise it starts at once.

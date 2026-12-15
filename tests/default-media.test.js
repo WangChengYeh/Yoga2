@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {setupDefaultMedia} from '../src/default-media.js';
-import {mediaWishStore} from '../src/media-wish.js';
+import {setupDefaultMedia} from '../src/flow/default-media.js';
+import {mediaWishStore} from '../src/devices/media-wish.js';
 function harness({hidden=false,cameraError=false,voiceError=false,voiceHooks={}}={}){
  const nodes=new Map(),events={},calls=[],errors=[];let cameraState={phase:'idle',open:false},voiceState={phase:'off',active:false};
  const node=id=>{if(!nodes.has(id))nodes.set(id,{hidden:false,listeners:{},addEventListener(type,fn){this.listeners[type]=fn;}});return nodes.get(id);};

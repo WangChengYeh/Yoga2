@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile, readdir, stat } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import * as THREE from 'three';
-import { createShowRig, captureRest, poseQuat } from '../src/show-rig.js';
+import { createShowRig, captureRest, poseQuat } from '../src/coach/show/show-rig.js';
 import { SHOWS, VENUES } from '../src/levels/index.js';
 import { SECONDS, CUTS, cutAt, KEYS, POSE, makeShots } from '../src/shows/athlete/timeline.js';
 

@@ -1,7 +1,7 @@
 // Bake the application's actual joint transforms into glTF for offline visual QA.
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { loadCharacter } from '../tests/helpers/character.js';
-import { prepareStandingCoach } from '../src/rig.js';
+import { prepareStandingCoach } from '../src/coach/lesson/rig.js';
 const original=readFileSync('public/models/luna-v2.glb');
 const jsonLength=original.readUInt32LE(12);
 const originalJson=JSON.parse(original.subarray(20,20+jsonLength).toString());

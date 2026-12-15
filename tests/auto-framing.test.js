@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {createAvatarEnvelope,createAutoFraming,safeStageInsets} from '../src/devices/stage-camera/framing.js';
-import {prepareStandingCoach} from '../src/rig.js';
+import {prepareStandingCoach} from '../src/coach/lesson/rig.js';
 import {loadCharacter} from './helpers/character.js';
 function exactInside(model,box){let n=0;const p=new THREE.Vector3();model.traverse(m=>{if(!m.isMesh)return;for(let i=0;i<m.geometry.attributes.position.count;i++){m.getVertexPosition(i,p).applyMatrix4(m.matrixWorld);assert.ok(p.x>=box.min.x-1e-5&&p.x<=box.max.x+1e-5&&p.y>=box.min.y-1e-5&&p.y<=box.max.y+1e-5&&p.z>=box.min.z-1e-5&&p.z<=box.max.z+1e-5,`vertex ${i} outside envelope`);n++;}});assert.ok(n>100);}
 test('cached skin envelopes contain every actual Luna vertex across course motion, scale and yaw',async()=>{

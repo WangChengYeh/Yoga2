@@ -1,7 +1,7 @@
 # LiteRT-LM on the Mac, 34 voice sentences
 
 2026-12-10, Apple M1 16 GB, litert-lm 0.20.1 (Python), the app's own command prompt
-(src/voice-controls.js aiCommandMessages), thinking off, greedy, 12 tokens max.
+(src/coach/talk/voice-controls.js aiCommandMessages), thinking off, greedy, 12 tokens max.
 A fresh conversation per sentence, so every answer reads the whole prompt.
 Scripts: scripts/litert/ (prep.mjs dumps prompts, run.py runs, score.mjs scores with aiCommandPhrase).
 

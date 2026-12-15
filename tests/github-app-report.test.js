@@ -90,7 +90,7 @@ test('admin manifest has minimal write permissions and no user OAuth or webhooks
  const csrf=await worker.fetch(new Request('https://reports.example/setup/start',{method:'POST',headers:{...headers,Origin:'https://evil.example'}}),env);assert.equal(csrf.status,403);
 });
 test('full anonymous HTTP flow verifies proof, uploads as App and returns Issue with no visitor identity',async()=>{
- const {reportFiles}=await import('../src/report-core.js');const {payloadDigest}=await import('../debug-server/worker/index.js');
+ const {reportFiles}=await import('../src/flow/report-core.js');const {payloadDigest}=await import('../debug-server/worker/index.js');
  const b=bucket(),env={BUCKET:b,REPORT_ENCRYPTION_KEY:key};await b.put('private/github-app.enc',await seal(key,config));
  const gh=github(),original=globalThis.fetch;globalThis.fetch=gh.fetcher;
  try{

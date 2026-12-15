@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { saveFile, savedMessage, nativeSaver, blobBase64 } from '../src/save-file.js';
+import { saveFile, savedMessage, nativeSaver, blobBase64 } from '../src/flow/save-file.js';
 
 const blob = new Blob([new Uint8Array([80, 75, 3, 4, 0, 255])], { type: 'application/zip' });
 

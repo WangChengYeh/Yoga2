@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadCharacter, position } from './helpers/character.js';
-import { prepareStandingCoach } from '../src/rig.js';
-import { ALL_LESSONS } from '../src/course.js';
-import { evaluatePose } from '../src/pose-evaluation.js';
-import { poseScores } from '../src/pose-score.js';
-import { bodyMetrics } from '../src/pose-body.js';
+import { prepareStandingCoach } from '../src/coach/lesson/rig.js';
+import { ALL_LESSONS } from '../src/coach/lesson/course.js';
+import { evaluatePose } from '../src/coach/watch/pose-evaluation.js';
+import { poseScores } from '../src/coach/watch/pose-score.js';
+import { bodyMetrics } from '../src/coach/watch/pose-body.js';
 
 // The coach as the camera would see her: her bones as MediaPipe joints (image points and 3D world
 // points: x toward her left, y down, z away from the camera).

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { rememberKilledLoad, webFailures, firstWebFailure, clearWebFailures } from '../src/local-ai.js';
+import { rememberKilledLoad, webFailures, firstWebFailure, clearWebFailures } from '../src/coach/talk/local-ai.js';
 
 const store = () => { const m = new Map(); return { getItem: k => m.has(k) ? m.get(k) : null, setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) }; };
 const log = kill => ({ last: (module, code) => module === 'ai' && code === 'INTERRUPTED' ? kill : null });

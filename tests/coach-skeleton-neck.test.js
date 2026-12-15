@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { createAvatarCameraPointSource } from '../src/skeleton.js';
+import { createAvatarCameraPointSource } from '../src/coach/watch/skeleton.js';
 
 function rig() {
   const bone = (name, x, y, parent) => { const b = new THREE.Bone(); b.name = name; b.position.set(x, y, 0); parent?.add(b); return b; };
