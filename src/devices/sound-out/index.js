@@ -5,9 +5,9 @@
 //   speech  the browser's (or the app's) voice: the one place that reads window.speechSynthesis
 //   wish    「聲音：開／關」 (wish.js)
 // setMuted(on) silences all three at once; pause() / resume() are for pause.js.
-import { setupSoundUnlock } from './music.js?v=0.17.82';
-import { createCheerMusic, CHEERS, cheerScore } from './cheer.js?v=0.17.82';
-import { setupSoundWish } from './wish.js?v=0.17.82';
+import { setupSoundUnlock } from './music.js?v=0.17.83';
+import { createCheerMusic, CHEERS, cheerScore } from './cheer.js?v=0.17.83';
+import { setupSoundWish } from './wish.js?v=0.17.83';
 
 export { CHEERS, cheerScore };
 
