@@ -3,26 +3,26 @@
 // level's lessons) → result → map. The steps are a pure reducer (play-levels-state.js); this
 // file does what each step needs. Venues and shows are loaded only on entering a level.
 import * as THREE from 'three';
-import { LEVELS, VENUES, SHOWS } from '../levels/index.js?v=0.17.67';
-import { CHAPTERS } from '../levels/chapters.js?v=0.17.67';
-import { levelOrder, isOpen, currentChapter, chapterMap, routeTo, TOWN } from '../coach/roam/level-layout.js?v=0.17.67';
-import { loadProgress, saveProgress, recordDone } from './level-progress.js?v=0.17.67';
-import { initialLevelState, reduceLevel } from './play-levels-state.js?v=0.17.67';
-import { createGates } from './level-gates.js?v=0.17.67';
-import { loading } from '../show-kit/loading.js?v=0.17.67';
-import { small, isPhone } from '../show-kit/small.js?v=0.17.67';
-import { register } from '../show-kit/packed.js?v=0.17.67';
-import { levelPrefetch } from './level-prefetch.js?v=0.17.67';
-import { levelCourse } from './level-course.js?v=0.17.67';
-import { createStageCamera } from '../devices/stage-camera/index.js?v=0.17.67';
-import { onDocument } from '../devices/touch/index.js?v=0.17.67';
-import { el } from '../devices/display/dom.js?v=0.17.67';
-import { createPicture } from '../devices/display/picture.js?v=0.17.67';
-import { createMapView } from '../devices/stage-camera/map-view.js?v=0.17.67';
-import { createShowPlayer, showNeedsTap, SHOW_END, showEndHold } from '../coach/show/player.js?v=0.17.67';
-import { createVenueLoader } from './level-venue.js?v=0.17.67';
-import { createDoor } from './level-door.js?v=0.17.67';
-import { createLevelPanel } from './level-panel.js?v=0.17.67';
+import { LEVELS, VENUES, SHOWS } from '../levels/index.js?v=0.17.68';
+import { CHAPTERS } from '../levels/chapters.js?v=0.17.68';
+import { levelOrder, isOpen, currentChapter, chapterMap, routeTo, TOWN } from '../coach/roam/level-layout.js?v=0.17.68';
+import { loadProgress, saveProgress, recordDone } from './level-progress.js?v=0.17.68';
+import { initialLevelState, reduceLevel } from './play-levels-state.js?v=0.17.68';
+import { createGates } from './level-gates.js?v=0.17.68';
+import { loading } from '../show-kit/loading.js?v=0.17.68';
+import { small, isPhone } from '../show-kit/small.js?v=0.17.68';
+import { register } from '../show-kit/packed.js?v=0.17.68';
+import { levelPrefetch } from './level-prefetch.js?v=0.17.68';
+import { levelCourse } from './level-course.js?v=0.17.68';
+import { createStageCamera } from '../devices/stage-camera/index.js?v=0.17.68';
+import { onDocument } from '../devices/touch/index.js?v=0.17.68';
+import { el } from '../devices/display/dom.js?v=0.17.68';
+import { createPicture } from '../devices/display/picture.js?v=0.17.68';
+import { createMapView } from '../devices/stage-camera/map-view.js?v=0.17.68';
+import { createShowPlayer, showNeedsTap, SHOW_END, showEndHold } from '../coach/show/player.js?v=0.17.68';
+import { createVenueLoader } from './level-venue.js?v=0.17.68';
+import { createDoor } from './level-door.js?v=0.17.68';
+import { createLevelPanel } from './level-panel.js?v=0.17.68';
 
 // The show's own rules live with its player; the tests and app.js read them from here as before.
 export { showNeedsTap, SHOW_END, showEndHold };
