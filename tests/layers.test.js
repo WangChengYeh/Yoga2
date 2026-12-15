@@ -137,3 +137,17 @@ test('issue 657: speaker, listener and echo are parts of the conversation, not m
   const echo = new Echo({ timer: () => 1, cancelTimer: () => {} }); echo.remember('吸氣，手往上'); assert.equal(echo.is('吸氣手往上'), true); echo.clear(); assert.equal(echo.text, '');
   assert.equal(new Speaker({}).utterance, null); assert.equal(new Listener({}).wanted, false);
 });
+
+// Issue 675: text that may come from a course pack, a report or a person goes in as text (dom.js spans), never as markup.
+test('issue 675: spans() puts names in as plain text; innerHTML is only for the task chart of numbers', async () => {
+  const { spans } = await import('../src/devices/display/dom.js');
+  const made = [], doc = { createElement: tag => { const e = { tag, className: '', textContent: '' }; made.push(e); return e; } };
+  const button = { kids: null, replaceChildren(...k) { this.kids = k; } };
+  spans(doc, button, [['lesson-item-name', '<img src=x onerror=alert(1)>'], ['lesson-number', 3]]);
+  assert.equal(button.kids.length, 2); assert.equal(button.kids[0].tag, 'span'); assert.equal(button.kids[0].textContent, '<img src=x onerror=alert(1)>'); assert.equal(button.kids[1].textContent, '3');
+  const { readdirSync, readFileSync, statSync } = await import('node:fs'), { join } = await import('node:path');
+  const root = new URL('../src/', import.meta.url).pathname, offenders = [];
+  const walk = d => { for (const f of readdirSync(d)) { const p = join(d, f); if (statSync(p).isDirectory()) walk(p); else if (p.endsWith('.js') && /\.innerHTML\s*=|insertAdjacentHTML|outerHTML\s*=/.test(readFileSync(p, 'utf8'))) offenders.push(p.slice(root.length)); } };
+  walk(root);
+  assert.deepEqual(offenders, ['logs/task-performance-panel.js'], 'only the task chart (its own numbers and labels) writes markup');
+});

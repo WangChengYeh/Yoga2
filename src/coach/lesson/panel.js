@@ -3,8 +3,10 @@
 // cue of the moment. It draws and passes presses on as actions; the playback itself is course.js (rules) and app.js
 // (the one dispatch).
 import { COURSES, LESSONS, COURSE, ALL_LESSONS, COURSE_DURATION, courseFrame, lessonStart, formatTime } from './course.js?v=0.17.85';
-import { el, all } from '../../devices/display/dom.js?v=0.17.85';
+import { el, all, spans } from '../../devices/display/dom.js?v=0.17.85';
 import { onDocument } from '../../devices/touch/index.js?v=0.17.85';
+// A lesson's button: number, name, length, each as plain text (issue 675: a course pack's name is never markup).
+const lessonRow = (button, index, lesson) => spans(button.ownerDocument, button, [['lesson-number', index + 1], ['lesson-item-name', lesson.name], ['lesson-length', formatTime(lesson.duration)]]);
 
 /**
  * state: the playback (read only here). dispatch(action): the one way to change it. onCourseFrame(frame): the
@@ -34,7 +36,7 @@ export function createLessonPanel({ document, state, dispatch, onCourseFrame = (
   for (const [index, lesson] of LESSONS.entries()) {
     const button = document.createElement('button');
     button.type = 'button'; button.disabled = true; button.dataset.lessonIndex=String(index);
-    button.innerHTML = `<span class="lesson-number">${index + 1}</span><span class="lesson-item-name">${lesson.name}</span><span class="lesson-length">${formatTime(lesson.duration)}</span>`;
+    lessonRow(button, index, lesson);
     button.setAttribute('aria-label', `選擇${lesson.name}`);
     button.addEventListener('click', () => startLesson(index));
     button.disabled = !state.ready;
@@ -55,7 +57,7 @@ export function createLessonPanel({ document, state, dispatch, onCourseFrame = (
       const title = document.createElement('summary'); title.textContent = course.name; group.appendChild(title);
       lessons.forEach((lesson, index) => {
         const button = document.createElement('button'); button.type = 'button'; button.dataset.course = course.id; button.dataset.lessonIndex = String(index);
-        button.innerHTML = `<span class="lesson-number">${index + 1}</span><span class="lesson-item-name">${lesson.name}</span><span class="lesson-length">${formatTime(lesson.duration)}</span>`;
+        lessonRow(button, index, lesson);
         button.addEventListener('click', () => {
           if (!here) { location.href = `?course=${encodeURIComponent(course.id)}&lesson=${index + 1}`; return; }
           if (!state.ready) return;
