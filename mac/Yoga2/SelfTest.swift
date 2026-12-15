@@ -93,6 +93,7 @@ final class SelfTest {
         // and what does the microphone hear meanwhile (the coach's own voice)?
         let longSpeech = await js("""
             const text = '現在吸氣，雙手慢慢向上伸展，肩膀放鬆，眼睛看前方，保持呼吸平穩，再慢慢吐氣把手放下來。';
+            let hid = document.hidden; const seen = () => { if (document.hidden) hid = true; }; document.addEventListener('visibilitychange', seen);
             const heard = []; const r = new webkitSpeechRecognition(); r.lang = 'zh-TW'; r.continuous = true; r.interimResults = true;
             r.onresult = e => { for (let i = e.resultIndex; i < e.results.length; i++) heard.push((e.results[i].isFinal ? 'F:' : 'P:') + e.results[i][0].transcript); };
             r.start(); await new Promise(ok => setTimeout(ok, 800));
@@ -100,9 +101,13 @@ final class SelfTest {
             const t0 = performance.now(); let started = null, boundary = 0;
             const end = await new Promise(ok => { u.onstart = () => started = performance.now() - t0; u.onboundary = e => boundary = e.charIndex; u.onend = () => ok('end'); u.onerror = e => ok('error ' + e.error); setTimeout(() => ok('timeout'), 30000); speechSynthesis.speak(u); });
             r.stop();
-            return JSON.stringify({end, seconds: Math.round(performance.now() - t0) / 1000, started, lastChar: boundary, length: text.length, heard: heard.slice(-6)});
+            document.removeEventListener('visibilitychange', seen); seen();
+            return JSON.stringify({end, seconds: Math.round(performance.now() - t0) / 1000, started, lastChar: boundary, length: text.length, heard: heard.slice(-6), hidden: hid});
             """) as? String
-        record("long sentence plays to the end while listening", longSpeech?.contains("\"end\":\"end\"") == true, longSpeech ?? "error")
+        // Hidden meanwhile (the stress run hides the app at random, 2026-12-15): the app stops speaking in the
+        // background on purpose, so the sentence is not measured then.
+        let hiddenMeanwhile = longSpeech?.contains("\"hidden\":true") == true && longSpeech?.contains("\"end\":\"end\"") != true
+        record("long sentence plays to the end while listening", hiddenMeanwhile ? nil : longSpeech?.contains("\"end\":\"end\"") == true, longSpeech ?? "error")
 
         // The system's own AI (Apple Intelligence): used first when it is there; only reported, since many devices have none.
         let system = SystemLLM.status()
