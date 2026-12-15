@@ -16,7 +16,7 @@ if (!data || digest(data) !== expected) {
 }
 console.log('Pose Landmarker Lite model verified (SHA-256).');
 
-// The face model, for the mouth only (src/mouth-activity.js: the microphone is listened to only while the mouth moves).
+// The face model, for the mouth only (src/coach/watch/mouth-activity.js: the microphone is listened to only while the mouth moves).
 {
   const path = 'public/models/face_landmarker.task';
   const url = 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';

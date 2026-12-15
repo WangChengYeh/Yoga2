@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { HEARING, mayHear, createHearing } from '../src/devices/mic/rules.js';
-import { createPause } from '../src/pause.js';
+import { createPause } from '../src/flow/pause.js';
 
 // The person, 2026-12-15: 「聲音的rule 很簡單：麥克風一直開、看到人開口、才看麥克風輸入、麥克風輸入會停止聲音輸出（避免兩邊同時）」.
 const read = name => readFileSync(new URL(`../src/${name}`, import.meta.url), 'utf8');
@@ -11,7 +11,7 @@ test('sound rule 1: the microphone is always on — a show no longer switches it
   const app = read('app.js');
   assert.doesNotMatch(app, /holdMic\(true\)/, 'nothing holds the microphone for a show');
   assert.match(app, /pause: \(\) => \{ voicePanel\?\.quiet\(\); return true; \}/);
-  const quiet = /quiet\(\)\{([^}]*)\}/.exec(read('voice-panel.js'))[1];
+  const quiet = /quiet\(\)\{([^}]*)\}/.exec(read('coach/talk/voice-panel.js'))[1];
   assert.doesNotMatch(quiet, /session\.stop|disableListening/, 'quiet stops her lesson talk, not the listening');
 });
 
@@ -33,7 +33,7 @@ test('sound rule 3: input stops output — everything stands still while the per
 });
 
 test('sound rule 3: the conversation tells the rule when it starts and at every way it can end', () => {
-  const panel = read('voice-panel.js');
+  const panel = read('coach/talk/voice-panel.js');
   assert.match(panel, /hearing\.started\(\);/);
   assert.equal((panel.match(/conversation=null;/g) || []).length, (panel.match(/conversation=null;hearing\.ended\(\);/g) || []).length, 'no end of a conversation without ended()');
   const app = read('app.js');

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { classifyUtterance, respondToUtterance } from '../src/voice-intents.js';
-import { reducePlayback } from '../src/course.js';
+import { classifyUtterance, respondToUtterance } from '../src/coach/talk/voice-intents.js';
+import { reducePlayback } from '../src/coach/lesson/course.js';
 const state = (extra={}) => ({ready:true,time:25,playing:true,speed:1,...extra});
 const respond = (text,current=state(),extra={}) => respondToUtterance(text,{state:current,now:1000,...extra});
 test('slow: step through 1.5x, 1x, 慢 2x, 慢 4x and stop at minimum speed', () => {
@@ -61,8 +61,8 @@ test('「速度恢復正常」 goes back to 1× without the AI',()=>{
 });
 
 test('issue 376: sentences the Android test sent to the AI are fixed phrases now', async () => {
-  const { respondToUtterance } = await import('../src/voice-intents.js');
-  const { classifyControl } = await import('../src/voice-controls.js');
+  const { respondToUtterance } = await import('../src/coach/talk/voice-intents.js');
+  const { classifyControl } = await import('../src/coach/talk/voice-controls.js');
   const intent = t => respondToUtterance(t, { state: { playing: true }, pose: null, now: 0 }).intent;
   assert.equal(intent('太快了我跟不上'), 'slow');
   assert.equal(intent('我累了想休息一下'), 'pause');
@@ -73,21 +73,21 @@ test('issue 376: sentences the Android test sent to the AI are fixed phrases now
 });
 
 test('issue 391: slow / pause / go on / a view are fixed phrases even when the AI controls the app', async () => {
-  const { isFixedPhrase } = await import('../src/voice-panel.js');
+  const { isFixedPhrase } = await import('../src/coach/talk/voice-panel.js');
   for (const t of ['太快了我跟不上', '我累了想休息一下', '好了我們繼續吧', '我想從旁邊看教練']) assert.ok(isFixedPhrase(t), t);
   for (const t of ['今天天氣真好', '進入瑜伽館']) assert.ok(!isFixedPhrase(t), t);
 });
 
 test('issue 406: on the map the fixed phrases run before the AI movement tools', async () => {
   const { readFileSync } = await import('node:fs');
-  const src = readFileSync(new URL('../src/voice-panel.js', import.meta.url), 'utf8');
+  const src = readFileSync(new URL('../src/coach/talk/voice-panel.js', import.meta.url), 'utf8');
   const play = src.slice(src.indexOf('function playText('), src.indexOf('function runPhrase('));
   assert.ok(play.indexOf('isFixedPhrase(text)') > 0 && play.indexOf('isFixedPhrase(text)') < play.indexOf('ai.tools(text)'));
 });
 
 test('the voice AI test (2026-12-14): sentences the rules know are never left to the AI', async () => {
-  const { isFixedPhrase } = await import('../src/voice-panel.js');
-  const { classifyControl } = await import('../src/voice-controls.js');
+  const { isFixedPhrase } = await import('../src/coach/talk/voice-panel.js');
+  const { classifyControl } = await import('../src/coach/talk/voice-controls.js');
   for (const t of ['這速度我有點吃不消', '速度正常就好', '教練先不要講話', '這個動作我不想做', '我想換另一堂課', '你會做哪些事']) assert.ok(isFixedPhrase(t), t);
   assert.equal(classifyUtterance('這速度我有點吃不消'), 'slow');
   assert.equal(classifyControl('教練先不要講話')?.id, 'voice-stop');
@@ -96,8 +96,8 @@ test('the voice AI test (2026-12-14): sentences the rules know are never left to
 });
 
 test('the voice AI test, round 2 (2026-12-14): a rule-made command shows its plain phrase; 「我想只看自己」 is answered, not guessed', async () => {
-  const { classifyControl, phraseOfCommand } = await import('../src/voice-controls.js');
-  const { isFixedPhrase } = await import('../src/voice-panel.js');
+  const { classifyControl, phraseOfCommand } = await import('../src/coach/talk/voice-controls.js');
+  const { isFixedPhrase } = await import('../src/coach/talk/voice-panel.js');
   const shown = t => phraseOfCommand(classifyControl(t));
   assert.equal(shown('動作可以快一點嗎'), '快一點');
   assert.equal(shown('速度正常就好'), '一倍速');

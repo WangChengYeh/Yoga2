@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createDetector } from '../src/pose-core.js';
+import { createDetector } from '../src/coach/watch/pose-core.js';
 
 // A stand-in for the MediaPipe module: records what the app asks for.
 const fakeVision = () => 'data:text/javascript,' + encodeURIComponent(`

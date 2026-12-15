@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { observePose, feedbackWindow, feedbackKey, REQUIRED_POINTS, isFreshResult } from '../src/pose-rules.js';
-import { courseFrame } from '../src/course.js';
+import { observePose, feedbackWindow, feedbackKey, REQUIRED_POINTS, isFreshResult } from '../src/coach/watch/pose-rules.js';
+import { courseFrame } from '../src/coach/lesson/course.js';
 
 function body() {
   const points = Array.from({ length: 33 }, () => ({ x: .5, y: .5, visibility: .99, presence: .99 }));
@@ -83,7 +83,7 @@ test('transitions, paused playback and course completion never judge a yoga move
 });
 
 test('course 2 holds: cactus, one hand at a time, and star each have their own camera hints', async () => {
-  const { ALL_LESSONS } = await import('../src/course.js');
+  const { ALL_LESSONS } = await import('../src/coach/lesson/course.js');
   const at = (id, localTime, points) => observePose([points], { lesson: ALL_LESSONS[id], localTime, complete: false }, { playing: true, aspect: .75 }).code;
   const cactus = body(); cactus[13].y = cactus[14].y = .32; cactus[15].y = cactus[16].y = .15;
   assert.equal(at('cactus', 8, cactus), 'cactus-seen');

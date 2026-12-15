@@ -4,7 +4,7 @@
 // checked here, numbers are kept in safe ranges, and nothing in it runs as code.
 // The format is in src/courses/README.md (課程包).
 import { flowLesson, POSES, stand, arms } from './kit.js?v=0.17.64';
-import { MEASURES } from '../pose-measure.js?v=0.17.64';
+import { MEASURES } from '../coach/watch/pose-measure.js?v=0.17.64';
 
 export const PACK_FORMAT = 'yoga2-course-pack/1';
 export const PACK_MAX_BYTES = 200 * 1024;

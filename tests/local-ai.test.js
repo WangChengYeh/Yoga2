@@ -7,7 +7,7 @@ import { aiErrorDetail, aiErrorCode, cleanAIText, aiFailureMessage } from '../sr
 import { generationOptions } from '../src/devices/ai/native.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {LocalCoachAI,localAIMessages} from '../src/local-ai.js';
+import {LocalCoachAI,localAIMessages} from '../src/coach/talk/local-ai.js';
 function harness({supported=true,adapter=true,scheduler=null,responseDeadlineMs=8000,onGPUCompletion=()=>{}}={}){
   const workers=[],states=[],timers=new Map();let gpuCalls=0;
   const ai=new LocalCoachAI({scheduler,responseDeadlineMs,onGPUCompletion,gpu:supported?{async requestAdapter(){gpuCalls++;return adapter?{features:new Set(['shader-f16'])}:null;}}:null,
@@ -276,7 +276,7 @@ test('worker skips a queued request cancelled before it starts',async()=>{
 });
 
 test('a web Gemma failure is kept per app version, and the retry button clears it', async () => {
-  const { webFailures, clearWebFailures } = await import('../src/local-ai.js');
+  const { webFailures, clearWebFailures } = await import('../src/coach/talk/local-ai.js');
   const { APP_VERSION } = await import('../src/release.js');
   const data = new Map(), storage = { getItem: k => data.get(k) ?? null, setItem: (k, v) => data.set(k, v), removeItem: k => data.delete(k) };
   data.set('yoga2.llm.webFailed', JSON.stringify(['gemma-old', 'gemma@0.0.1', `gemma@${APP_VERSION}`]));

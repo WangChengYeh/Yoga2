@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { courseFrame } from '../src/course.js';
-import { evaluatePose, PoseEvaluationEngine, jointAngle2D, coursePoseTarget } from '../src/pose-evaluation.js';
-import { REQUIRED_POINTS } from '../src/pose-rules.js';
+import { courseFrame } from '../src/coach/lesson/course.js';
+import { evaluatePose, PoseEvaluationEngine, jointAngle2D, coursePoseTarget } from '../src/coach/watch/pose-evaluation.js';
+import { REQUIRED_POINTS } from '../src/coach/watch/pose-rules.js';
 import { poseSample } from './helpers/pose-samples.js';
 const evaluate=(time=8,settings={},options={})=>evaluatePose(poseSample(time,settings),courseFrame(time),{playing:true,now:0,aspect:settings.aspect||.75,...options});
 

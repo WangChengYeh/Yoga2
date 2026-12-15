@@ -15,7 +15,7 @@ ONLY=y1-squat,side npm run test:pose-review     # 只拍幾課
 
 ## 量的是什麼
 
-`src/pose-measure.js` 的 `MEASURES`，動作的 checks 用這些名字：
+`src/coach/watch/pose-measure.js` 的 `MEASURES`，動作的 checks 用這些名字：
 
 | measure | 意思 |
 |---|---|
@@ -53,7 +53,7 @@ ONLY=y1-squat,side npm run test:pose-review     # 只拍幾課
 
 ## 修了什麼
 
-- 深蹲膝蓋內夾：`src/rig.js` 以前先彎膝、再把腿往兩側張開；大腿已經朝前，張開只把腳往外推，膝蓋留在裡面。現在先張開一部分，再彎膝，最後大腿往外轉一點（`KNEE_OUT`），膝蓋在腳的正上方。`tests/rig.test.js`「squat: knees over the feet」量三課深蹲。
+- 深蹲膝蓋內夾：`src/coach/lesson/rig.js` 以前先彎膝、再把腿往兩側張開；大腿已經朝前，張開只把腳往外推，膝蓋留在裡面。現在先張開一部分，再彎膝，最後大腿往外轉一點（`KNEE_OUT`），膝蓋在腳的正上方。`tests/rig.test.js`「squat: knees over the feet」量三課深蹲。
 
 ## 還沒改，等人決定
 

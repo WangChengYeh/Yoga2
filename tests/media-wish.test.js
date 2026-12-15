@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { deviceLook, mediaActions, mediaWishStore } from '../src/media-wish.js';
+import { deviceLook, mediaActions, mediaWishStore } from '../src/devices/media-wish.js';
 test('issue 219: the wish on opens what is closed; off closes what is open', () => {
   assert.deepEqual(mediaActions({ wish: true, camera: {}, mic: {} }), ['camera-start', 'mic-start']);
   assert.deepEqual(mediaActions({ wish: true, camera: { open: true }, mic: { busy: true } }), []);
@@ -26,7 +26,7 @@ test('issue 219: the wish is saved', () => {
   assert.equal(mediaWishStore(() => { throw Error('no'); }).value, true);
 });
 test('what a device button shows: the person\'s wish, and a mark when the system has not given it (2026-12-15)', async () => {
-  const { deviceLook } = await import('../src/media-wish.js');
+  const { deviceLook } = await import('../src/devices/media-wish.js');
   assert.equal(deviceLook({ wish: false, open: true }), 'off');
   assert.equal(deviceLook({ wish: true, open: true }), 'on');
   assert.equal(deviceLook({ wish: true, open: false, denied: true }), 'blocked');

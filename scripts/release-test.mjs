@@ -28,7 +28,7 @@ import { extname, join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { LEVELS } from '../src/levels/index.js';
 import { CHAPTERS } from '../src/levels/chapters.js';
-import { levelOrder, chapterMap } from '../src/level-layout.js';
+import { levelOrder, chapterMap } from '../src/coach/roam/level-layout.js';
 import { loadCharacter } from '../tests/helpers/character.js';
 import { wristNotches } from '../tests/helpers/wrist.js';
 import { bellyDepth } from '../tests/helpers/belly.js';
@@ -328,7 +328,7 @@ try {
   // Issue 347 (「系統崩潰」): a load the phone killed stays remembered after a new version, so the 2 GB model
   // is not tried again by itself (each update crashed the iPhone page once).
   const i347 = await page(`const k='yoga2.llm.webFailed', was=localStorage.getItem(k); localStorage.setItem(k,JSON.stringify(['gemma-4-e2b-web@killed','x@0.0.1']));
-    try{ const app=document.querySelector('script[src*="app.js"]').src, v=app.split('v=')[1]; const m=await import(new URL('local-ai.js?v='+v,app).href); return m.webFailures(); } finally { if(was==null)localStorage.removeItem(k); else localStorage.setItem(k,was); }`);
+    try{ const app=document.querySelector('script[src*="app.js"]').src, v=app.split('v=')[1]; const m=await import(new URL('coach/talk/local-ai.js?v='+v,app).href); return m.webFailures(); } finally { if(was==null)localStorage.removeItem(k); else localStorage.setItem(k,was); }`);
   check('issue 347: a killed AI load is remembered across versions', JSON.stringify(i347) === '["gemma-4-e2b-web"]', i347);
   // Issue 328: the web AI is Qwen3.5 0.8B (487 MB): the 2 GB Gemma 4 got the iPhone page killed.
   const i328 = await page(`const app=document.querySelector('script[src*="app.js"]').src; const m=await (await fetch(new URL('devices/ai/llm-models.json',app))).json(); return m.web.map(e=>({id:e.id,mb:Math.round(e.bytes/1e6)}));`);

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync } from 'node:fs';
 import { COURSES, ALL_LESSONS, PACKS } from '../src/courses/index.js';
-import { classifyControl, AI_COMMANDS } from '../src/voice-controls.js';
+import { classifyControl, AI_COMMANDS } from '../src/coach/talk/voice-controls.js';
 
 test('every lesson file in src/courses/lessons/ is listed, and every code lesson has a file (pack lessons come from packs/)', () => {
   const files = readdirSync(new URL('../src/courses/lessons/', import.meta.url)).filter((f) => f.endsWith('.js')).map((f) => f.replace(/\.js$/, '')).sort();

@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { setupPosePanel } from '../src/pose-panel.js';
-import { courseFrame } from '../src/course.js';
-import { feedbackKey } from '../src/pose-rules.js';
+import { setupPosePanel } from '../src/coach/watch/pose-panel.js';
+import { courseFrame } from '../src/coach/lesson/course.js';
+import { feedbackKey } from '../src/coach/watch/pose-rules.js';
 import { poseSample } from './helpers/pose-samples.js';
 function harness(caps={camera:60,analysis:15}){
  let time=0,courseTime=8,playing=true,options;const timers=new Map(),nodes=new Map(),saved={document:globalThis.document,window:globalThis.window};

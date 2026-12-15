@@ -33,7 +33,7 @@ test('issue 415: a failed pointer capture (Safari NotFoundError) does not throw 
 });
 
 test('issue 429: the show-drag self-test waits up to a second for the camera, not three frames', () => {
-  const s = readFileSync(new URL('../src/play-levels.js', import.meta.url), 'utf8');
+  const s = readFileSync(new URL('../src/flow/play-levels.js', import.meta.url), 'utf8');
   assert.match(s, /for \(let n = 0; n < 60 && camera\.position\.distanceTo\(before\) <= \.2; n\+\+\) await frames\(1\);/);
 });
 

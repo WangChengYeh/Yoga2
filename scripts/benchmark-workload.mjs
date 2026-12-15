@@ -1,6 +1,6 @@
 // Deterministic controller replay, not a device speed/thermal measurement.
 import {DualWorkload} from '../src/devices/gpu/budget.js';
-import {createPlayback,reducePlayback,COURSE_DURATION} from '../src/course.js';
+import {createPlayback,reducePlayback,COURSE_DURATION} from '../src/coach/lesson/course.js';
 const replay=auto=>{
  let at=0,state=reducePlayback(createPlayback(),{type:'play'}),budget=new DualWorkload({now:()=>at}),requestedFrames=0,minimum=1;budget.configure({auto});
  for(let second=0;second<1800;second++){

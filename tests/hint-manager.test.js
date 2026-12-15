@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {HintManager} from '../src/hint-manager.js';
+import {HintManager} from '../src/coach/talk/hint-manager.js';
 const evaluation=(hints)=>({status:'correction',valid:true,expiresAt:1500,hints:hints.map(([code,error])=>({code,message:code,measured:error,target:0,error,confidence:.9,expiresAt:1500}))});
 test('display priority and stable identity are independent of metric changes; state stays bounded',()=>{
  let now=0;const manager=new HintManager({now:()=>now});let r=manager.acceptEvaluation(evaluation([['left-arm-elevation',40],['torso-direction',20]]),{scope:'side'});assert.equal(r.code,'torso-direction');

@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { courseFrame } from '../src/course.js';
-import { poseScores, ScoreDisplay, digit } from '../src/pose-score.js';
-import { humanObservation, sensorContext, sensorText } from '../src/coach-context.js';
+import { courseFrame } from '../src/coach/lesson/course.js';
+import { poseScores, ScoreDisplay, digit } from '../src/coach/watch/pose-score.js';
+import { humanObservation, sensorContext, sensorText } from '../src/coach/talk/coach-context.js';
 import { poseSample } from './helpers/pose-samples.js';
 const score=(time=8,settings={})=>poseScores(poseSample(time,settings).landmarks[0],courseFrame(time),settings.aspect||.75);
 

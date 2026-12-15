@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { loadSavedCoach, setupCoachPanel } from '../src/coach-glb.js';
+import { loadSavedCoach, setupCoachPanel } from '../src/coach/model/coach-glb.js';
 
 function fakeDocument() {
   const els = {};

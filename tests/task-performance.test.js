@@ -1,4 +1,4 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {TaskPerformance} from '../src/task-performance.js';
+import test from 'node:test';import assert from 'node:assert/strict';import {TaskPerformance} from '../src/logs/task-performance.js';
 const row=(s,k)=>s.tasks.find(t=>t.kind===k);
 test('CPU parallel spans double count while GPU overlap is unioned and queues stay separate',()=>{
  let now=0;const p=new TaskPerformance({now:()=>now});now=1000;p.record('pose.cpu',0,1000);p.record('evaluation.cpu',0,1000);p.record('ai.gpu',0,1000);p.record('render.gpu',100,600);p.record('vision.wait',0,1000);

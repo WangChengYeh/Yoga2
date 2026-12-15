@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { createMouthMotion, mouthAmount } from '../src/mouth.js';
-import { prepareStandingCoach } from '../src/rig.js';
+import { createMouthMotion, mouthAmount } from '../src/coach/watch/mouth.js';
+import { prepareStandingCoach } from '../src/coach/lesson/rig.js';
 import { loadCharacter, skinCenter } from './helpers/character.js';
 import { oldLuna } from './helpers/old-luna.js';
 

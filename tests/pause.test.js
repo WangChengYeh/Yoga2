@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createPause } from '../src/pause.js';
+import { createPause } from '../src/flow/pause.js';
 
 // Issue 578: 「暫停應該是一個模組，menu 開啟時就要通知暫停，所有的事情都可以暫停」.
 const part = (log, name) => ({ pause: () => log.push(`pause ${name}`), resume: () => log.push(`resume ${name}`) });

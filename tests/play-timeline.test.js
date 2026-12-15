@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { setupPlayMode } from '../src/play-mode.js';
-import { checkTool } from '../src/coach-tools.js';
+import { setupPlayMode } from '../src/coach/roam/play-mode.js';
+import { checkTool } from '../src/coach/talk/coach-tools.js';
 
 // Issue 227: a cheer dance asked by voice waits until her answer ends; every step is on the timeline.
 function world(){

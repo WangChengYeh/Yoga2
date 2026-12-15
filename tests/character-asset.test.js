@@ -44,7 +44,7 @@ test('issue 419: the coach\'s neck is tilted back in the GLB (her head sat ahead
 
 test('issue 426: arms up lift the shoulders\' outer ends; arms down leave them level',{skip:oldLuna}, async () => {
   const THREE = await import('three');
-  const { prepareStandingCoach } = await import('../src/rig.js');
+  const { prepareStandingCoach } = await import('../src/coach/lesson/rig.js');
   const m = await loadCharacter(), pose = prepareStandingCoach(m);
   const at = n => { let b; m.traverse(o => { if (o.isBone && o.name === n) b = o; }); return b.getWorldPosition(new THREE.Vector3()); };
   const rise = side => { m.updateMatrixWorld(true); const a = at(`${side}Shoulder`), b = at(`${side}Arm`); return THREE.MathUtils.radToDeg(Math.atan2(b.y - a.y, Math.hypot(b.x - a.x, b.z - a.z))); };
@@ -57,7 +57,7 @@ test('issue 426: arms up lift the shoulders\' outer ends; arms down leave them l
 
 test('issue 426: arms overhead keep the wrists straight and the palms facing each other',{skip:oldLuna}, async () => {
   const THREE = await import('three');
-  const { prepareStandingCoach } = await import('../src/rig.js');
+  const { prepareStandingCoach } = await import('../src/coach/lesson/rig.js');
   const m = await loadCharacter(), pose = prepareStandingCoach(m);
   pose(8, 'reach'); m.updateMatrixWorld(true);
   let mesh; m.traverse(o => { if (o.isSkinnedMesh && (!mesh || o.geometry.attributes.position.count > mesh.geometry.attributes.position.count)) mesh = o; });

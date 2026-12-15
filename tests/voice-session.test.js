@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { VoiceSession, isNoise } from '../src/voice-session.js';
+import { VoiceSession, isNoise } from '../src/coach/talk/voice-session.js';
 
 function harness(extra={}) {
   const instances=[],utterances=[],states=[],texts=[],replies=[],mouth=[],timers=new Map();let next=0,cancelled=0;

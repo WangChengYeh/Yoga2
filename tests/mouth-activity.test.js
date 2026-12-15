@@ -1,7 +1,7 @@
 // The person, 2026-12-14: 「camera 看到嘴巴在動，才把聲音分析，其它時候都忽略麥克風的聲音，聲音讀進來不處理」.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createMouthActivity, jawOpenOf, MOUTH } from '../src/mouth-activity.js';
+import { createMouthActivity, jawOpenOf, MOUTH } from '../src/coach/watch/mouth-activity.js';
 
 test('a talking jaw counts as talking; a still or absent face does not', () => {
   let t = 0; const m = createMouthActivity({ now: () => t });

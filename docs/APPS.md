@@ -102,7 +102,7 @@ All four apps behave the same:
     the 49 test sentences: 41 came out right; it missed words such as 鏡頭 (「盡頭」), 仙人掌,
     繞一圈 and 舞蹈, and heard 墊子 as 電子 (the mishearing list already fixes that one).
 - **Every sentence goes to the AI** (`window.__yoga2AIControl`). The AI picks one
-  app command from `AI_COMMANDS` (`src/voice-controls.js`) and the app runs it
+  app command from `AI_COMMANDS` (`src/coach/talk/voice-controls.js`) and the app runs it
   at once, or the AI answers.
 
 | | Mac | Android | Windows |

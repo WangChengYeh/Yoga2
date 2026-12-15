@@ -128,14 +128,14 @@ Pages 入口使用固定版本的 jsDelivr Three.js 模組與本站 Luna GLB，�
 | --- | --- |
 | `src/index.html`、`src/style.css` | 繁體中文介面、手機排版 |
 | `src/app.js` | Three.js 場景、角色載入、骨架控制、播放器 |
-| `src/motion.js`、`src/rig.js` | 伸展時間軸、提示規則與骨架方向控制 |
-| `src/course.js` | 三個動作、連續課程時間軸與播放狀態控制 |
-| `src/pose-rules.js` | 關節信心、入鏡檢查、三個動作有限規則與穩定濾波 |
+| `src/coach/lesson/motion.js`、`src/coach/lesson/rig.js` | 伸展時間軸、提示規則與骨架方向控制 |
+| `src/coach/lesson/course.js` | 三個動作、連續課程時間軸與播放狀態控制 |
+| `src/coach/watch/pose-rules.js` | 關節信心、入鏡檢查、三個動作有限規則與穩定濾波 |
 | `src/camera-session.js` | 相機授權、取消、單幀排程、停止與資源釋放 |
-| `src/pose-panel.js`、`src/pose-engine.js`、`src/pose-worker.js` | 相機分析、SDK 與 Worker／低頻備援分析 |
-| `src/voice-intents.js`、`src/voice-session.js` | 指令／課程問答、聆聽與回覆狀態控制 |
-| `src/voice-panel.js`、`src/mouth.js` | 語音介面、觸控替代與嘴型示意 |
-| `src/cutout-core.js`、`src/pose-frame.js` | 去背遮罩、同幀影像擷取、校準與生命週期 |
+| `src/coach/watch/pose-panel.js`、`src/coach/watch/pose-engine.js`、`src/coach/watch/pose-worker.js` | 相機分析、SDK 與 Worker／低頻備援分析 |
+| `src/coach/talk/voice-intents.js`、`src/coach/talk/voice-session.js` | 指令／課程問答、聆聽與回覆狀態控制 |
+| `src/coach/talk/voice-panel.js`、`src/coach/watch/mouth.js` | 語音介面、觸控替代與嘴型示意 |
+| `src/cutout-core.js`、`src/coach/watch/pose-frame.js` | 去背遮罩、同幀影像擷取、校準與生命週期 |
 | `src/human-scene.js`、`src/human-panel.js` | 場景影像平面、位置／大小控制與資源釋放 |
 | `public/models/` | GLB 人物素材 |
 | `scripts/build.mjs` | 複製網頁、模型及必要的 Three.js 模組到 dist |

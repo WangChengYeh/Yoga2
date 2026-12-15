@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {HintSpeechRouter,hintSpeechPreferences,validHintExplanation} from '../src/hint-speech.js';
+import {HintSpeechRouter,hintSpeechPreferences,validHintExplanation} from '../src/coach/talk/hint-speech.js';
 function harness(policy={intervalMs:15000,cooldownMs:20000}){
  let now=0,hint=null,enabled=true,busy=false;const spoken=[],requests=[],published=[];let cancelled=0,speechCancelled=0;
  const ai={ready:true,explainHint(h,stats){return new Promise(resolve=>requests.push({h,stats,resolve}));},cancelGuidance(){cancelled++;}};

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {setupReportPanel,captureReport} from '../src/report-panel.js';
-import {reportFiles} from '../src/report-core.js';
+import {setupReportPanel,captureReport} from '../src/flow/report-panel.js';
+import {reportFiles} from '../src/flow/report-core.js';
 const id='1d490f3a-22e3-4e7a-b40b-62b45c14a539';
 async function pack(id,images=true,options={}){const diagnostics={schema:1,id,version:'0.9.12',captureMode:images?'full':'diagnostics-only',voice:{lastAudioError:'start-timeout'}};return {id,diagnostics,files:await reportFiles(diagnostics,images&&options.camera!==false?new Blob(['camera']):null,images?new Blob(['scene']):null)};}
 function harness({note='教練不見了',addressFile='',endpoint='',capture=pack,popupBlocked=false,fetch=async()=>({ok:true,status:200,json:async()=>({url:'https://github.com/WangChengYeh/Yoga2/issues/300'})})}={}){

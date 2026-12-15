@@ -2,9 +2,9 @@
 // its music goes to the sound-out device, its subtitle to the display's bottom bar. It knows nothing about levels:
 // the flow (play-levels.js) tells it which show and venue, and asks whether it is over.
 import * as THREE from 'three';
-import { createShowRig } from '../../show-rig.js?v=0.17.64';
+import { createShowRig } from './show-rig.js?v=0.17.64';
 import { showDistance, zoomShot, SHOW_MAX_SPAN, adjustShot } from '../../devices/stage-camera/index.js?v=0.17.64';
-import { cameraZoom } from '../../camera-settings.js?v=0.17.64';
+import { cameraZoom } from '../../devices/stage-camera/camera-settings.js?v=0.17.64';
 import { setupShowGestures, onDocument } from '../../devices/touch/index.js?v=0.17.64';
 import { versioned } from '../../versioned.js?v=0.17.64';
 import { el } from '../../devices/display/dom.js?v=0.17.64';

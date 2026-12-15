@@ -60,9 +60,20 @@ test('layers: the language model is run only in devices/ai (step 6b)', () => {
   assert.deepEqual(outside(/\bnavigator\??\.gpu\b|\b__yoga2NativeLLM\b|llm-models\.json/, 'devices/ai/'), [], 'WebGPU, the apps\' AI bridge, the model list');
 });
 
-test('layers: a device group imports nothing from the layers above it', () => {
-  const upper = /from '\.\.\/\.\.\/(app|play-levels|play-mode|voice-panel|voice-session|course|rig|local-ai|pose-panel|report-panel)\.js/;
-  assert.deepEqual(files.filter(f => f.startsWith('devices/') && upper.test(code(f))), []);
+test('layers: nothing imports from a layer above it', () => {
+  // By folder: devices/ (1) < coach/ (2) < flow/ and logs/ (3) < app.js (4). The few files at the top (version,
+  // update) belong to no layer: anyone may use them, and they use no layer.
+  const layer = file => file.startsWith('devices/') ? 1 : /^(coach|shows|show-kit|courses)\//.test(file) ? 2 : /^(flow|logs|levels|venues)\//.test(file) ? 3 : file === 'app.js' ? 4 : 0;
+  const up = [];
+  for (const file of files) {
+    const mine = layer(file), dir = file.split('/').slice(0, -1);
+    for (const m of code(file).matchAll(/(?:from|import)\s*\(?\s*'(\.{1,2}\/[^'?]+\.js)/g)) {
+      const parts = [...dir]; for (const p of m[1].split('/')) { if (p === '..') parts.pop(); else if (p !== '.') parts.push(p); }
+      const theirs = layer(parts.join('/'));
+      if ((mine && theirs > mine) || (!mine && theirs && file !== 'update-entry.js')) up.push(`${file} → ${parts.join('/')}`);
+    }
+  }
+  assert.deepEqual(up, []);
 });
 
 // After moving files between folders: every file another one names must be there. A wrong path in a worker or in
@@ -83,7 +94,7 @@ test('layers: every relative import, worker and fetched file in src/ exists', as
 
 // Step 7: the levels' flow says what happens next; it does not play the show, load the venue or draw the panel itself.
 test('the levels\' flow leaves the show to its player, the venue to its loader and the panel to its drawer', () => {
-  const flow = readFileSync(new URL('../src/play-levels.js', import.meta.url), 'utf8');
+  const flow = readFileSync(new URL('../src/flow/play-levels.js', import.meta.url), 'utf8');
   for (const [what, pattern] of [['the show rig', /createShowRig|rig\.where|setupShowGestures/], ['the show\'s camera', /zoomShot|showDistance|adjustShot/], ['building a venue', /\.build\(\{|picture\.compile/], ['the panel\'s elements', /createElement|level-title|level-buttons|show-caption/]])
     assert.doesNotMatch(flow, pattern, `play-levels.js does ${what} itself`);
   assert.ok(flow.split('\n').length < 560, 'play-levels.js grew again: a new job belongs in its own module');

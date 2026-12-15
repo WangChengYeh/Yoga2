@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {crc32,zipFiles,reportFiles,pairedFrame,viewportDiagnostics,trustedMessage} from '../src/report-core.js';
+import {crc32,zipFiles,reportFiles,pairedFrame,viewportDiagnostics,trustedMessage} from '../src/flow/report-core.js';
 import worker,{validateReport} from '../debug-server/worker/index.js';
 const png=new Uint8Array(24);png.set([137,80,78,71,13,10,26,10]);new DataView(png.buffer).setUint32(16,640);new DataView(png.buffer).setUint32(20,480);
 const id='1d490f3a-22e3-4e7a-b40b-62b45c14a539';
@@ -40,7 +40,7 @@ test('bridge inline browser script parses after HTML templating',async()=>{
   const html=await response.text();assert.doesNotThrow(()=>new Script(html.match(/<script>([\s\S]+)<\/script>/)[1]));assert.equal(response.headers.get('cache-control'),'private, no-store');assert.match(response.headers.get('content-security-policy'),/frame-ancestors 'none'/);
 });
 test('capture freezes the same RGBA input before asynchronous screenshot and records dimensions',async()=>{
-  const {captureReport}=await import('../src/report-panel.js');const raw=new Uint8ClampedArray([10,20,30,255]),drawn=[];
+  const {captureReport}=await import('../src/flow/report-panel.js');const raw=new Uint8ClampedArray([10,20,30,255]),drawn=[];
   const makeCanvas=()=>({width:0,height:0,style:{},getContext:()=>({createImageData:()=>({data:new Uint8ClampedArray(4)}),putImageData:p=>drawn.push([...p.data]),drawImage:()=>{}}),toBlob:fn=>fn(new Blob([png]))});
   const doc={createElement:makeCanvas,getElementById:()=>null,body:{classList:{contains:()=>true}}};
   const win={screen:{width:844,height:390},innerWidth:844,innerHeight:390,location:{origin:'https://wangchengyeh.github.io',pathname:'/Yoga2/'},navigator:{userAgent:'test'},devicePixelRatio:3};
@@ -49,14 +49,14 @@ test('capture freezes the same RGBA input before asynchronous screenshot and rec
   assert.deepEqual(drawn,[[10,20,30,255]]);assert.equal(result.diagnostics.frame.id,44);assert.equal(result.diagnostics.screenshot.width,1266);assert.equal(result.files.length,4);assert.equal(options.scale,1.5);
 });
 test('capture reports rendering/screenshot failures without inventing camera or losing JSON/ZIP',async()=>{
-  const {captureReport}=await import('../src/report-panel.js');
+  const {captureReport}=await import('../src/flow/report-panel.js');
   const result=await captureReport({id,stage:{getBoundingClientRect:()=>({width:844,height:390})},human:{},render:()=>{throw Error('context lost');},diagnostics:()=>({}),screenshot:()=>{throw Error('screenshot failed');},doc:{getElementById:()=>null,body:{classList:{contains:()=>false}}},win:{screen:{},innerWidth:844,innerHeight:390,location:{},navigator:{}}});
   assert.equal(result.diagnostics.missingCamera,true);assert.equal(result.diagnostics.missingScene,true);assert.equal(result.diagnostics.captureErrors.length,2);assert.deepEqual(result.files.map(f=>f.name),['diagnostics.json','report.zip']);
 });
 test('memory time series is a separate ZIP entry without changing the deployed upload form contract',async()=>{
  const memory={schema:1,samples:[{timeMs:5000,jsHeap:{available:false}}]},files=await reportFiles({schema:1,id,version:'0.9.20'},null,null,memory);assert.deepEqual(files.map(f=>f.name),['diagnostics.json','report.zip']);const bytes=await files.at(-1).blob.arrayBuffer();const text=new TextDecoder().decode(bytes);assert.match(text,/memory-diagnostics.json/);assert.match(text,/"timeMs": 5000/);assert.doesNotMatch(await files[0].blob.text(),/jsHeap/);
 });
-import {reportEndpoint} from '../src/report-core.js';
+import {reportEndpoint} from '../src/flow/report-core.js';
 test('report server address: ?report= is remembered, off forgets it, only https or this computer',()=>{
  const values=new Map(),storage={getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,v),removeItem:k=>values.delete(k)};
  assert.equal(reportEndpoint({storage}),'');assert.equal(reportEndpoint({storage,fallback:'https://a.example/'}),'https://a.example');

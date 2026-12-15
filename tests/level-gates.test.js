@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { buildingFor } from '../src/level-buildings.js';
-import { signSpot } from '../src/level-gates.js';
+import { buildingFor } from '../src/flow/level-buildings.js';
+import { signSpot } from '../src/flow/level-gates.js';
 
 // Issue 208: the door sign stands over the lintel and in front of eaves and roofs at its height.
 test('door signs stand over the door and in front of the house', () => {

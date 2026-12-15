@@ -2,7 +2,7 @@
 // waits for the coach's sentence to end, then one breath more, before it changes to the lesson.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { showEndHold, SHOW_END } from '../src/play-levels.js';
+import { showEndHold, SHOW_END } from '../src/flow/play-levels.js';
 
 const run = (talkUntil, { until = 10000, step = 100, limit = 30000 } = {}) => {
   let quietSince = null;

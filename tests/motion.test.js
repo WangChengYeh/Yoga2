@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { DURATION, phaseAt, armAngleAt } from '../src/motion.js';
+import { DURATION, phaseAt, armAngleAt } from '../src/coach/lesson/motion.js';
 test('stretch starts and ends in the same pose and holds overhead', () => {
   assert.ok(Math.abs(armAngleAt(0) - armAngleAt(DURATION)) < 1e-10);
   assert.equal(armAngleAt(6), armAngleAt(10));
