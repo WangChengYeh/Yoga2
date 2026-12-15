@@ -35,3 +35,23 @@ test('large files encode in pieces', async () => {
   const big = new Blob([new Uint8Array(200000).fill(65)]);
   assert.equal(Buffer.from(await blobBase64(big), 'base64').length, 200000);
 });
+
+// Issue 666: the iPhone app answers when its share sheet closes; the page never says saved before it is.
+test('issue 666: iPhone share sheet: saved, cancelled and failed are told apart; an older app stays "opened"', async () => {
+  const blob = new Blob(['x'], { type: 'application/zip' });
+  const app = answer => ({ webkit: { messageHandlers: { yoga2SaveFile: { postMessage: async () => answer } } } });
+  assert.equal(await saveFile(blob, 'a.zip', { win: app('saved') }), 'shared'); assert.match(savedMessage('shared', 'a.zip'), /已存好/);
+  assert.equal(await saveFile(blob, 'a.zip', { win: app('cancelled') }), 'cancelled'); assert.match(savedMessage('cancelled', 'a.zip'), /沒有存/);
+  assert.equal(await saveFile(blob, 'a.zip', { win: app('failed') }), ''); assert.match(savedMessage('', 'a.zip'), /無法儲存/);
+  assert.equal(await saveFile(blob, 'a.zip', { win: app(undefined) }), 'share', 'an app without the answer: only that the sheet opened');
+  const failing = { webkit: { messageHandlers: { yoga2SaveFile: { postMessage: async () => { throw new Error('no reply handler'); } } } } };
+  await assert.rejects(saveFile(blob, 'a.zip', { win: failing }), 'a broken bridge is an error for the caller, not a success');
+});
+test('issue 666: the native sides keep the contract (answer on close; Android removes a half-written file)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const ios = readFileSync(new URL('../ios/Yoga2/PracticeView.swift', import.meta.url), 'utf8');
+  assert.match(ios, /WKScriptMessageHandlerWithReply/); assert.match(ios, /completionWithItemsHandler/); assert.match(ios, /"saved" : "cancelled"/);
+  assert.match(ios, /addScriptMessageHandler\(context\.coordinator\.files, contentWorld: \.page/);
+  const android = readFileSync(new URL('../android/app/src/main/java/io/github/wangchengyeh/yoga2/FileBridge.java', import.meta.url), 'utf8');
+  assert.match(android, /resolver\.delete\(uri/);
+});

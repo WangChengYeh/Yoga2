@@ -18,7 +18,8 @@ final class FileBridge {
 
     FileBridge(Context context) { this.context = context; }
 
-    /** Returns the folder it went to ("下載"), or "" if it could not be saved. */
+    /** Returns the folder it went to ("下載") once the file is written in full, or "" if it could not be saved;
+     *  a file left half written is taken out again (issue 666). There is no cancel: nothing asks the person. */
     @JavascriptInterface public String save(String name, String mime, String base64) {
         try {
             byte[] data = Base64.decode(base64, Base64.DEFAULT);
@@ -32,8 +33,11 @@ final class FileBridge {
             Uri uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
             if (uri == null) return "";
             try (OutputStream out = resolver.openOutputStream(uri)) {
-                if (out == null) return "";
+                if (out == null) throw new java.io.IOException("no output stream");
                 out.write(data);
+            } catch (Exception error) {
+                try { resolver.delete(uri, null, null); } catch (Exception ignored) { }
+                return "";
             }
             values.clear();
             values.put(MediaStore.Downloads.IS_PENDING, 0);
