@@ -35,7 +35,7 @@ export function createSoundOut({ window: w = globalThis.window, onRuntime = () =
     resume() { if (cheerHeld) { cheerHeld = false; cheer.resume?.(); } },
     /** The 聲音 button and the wish it keeps (wish.js); the outputs are this module's own. */
     wish({ document, button, onRuntime: log = onRuntime, store, ...rest } = {}) {
-      return setupSoundWish({ document, button, onRuntime: log, ...(store ? { store } : {}), ...rest, outputs: { silence: on => this.setMuted(on), cheerState: () => cheer.state || 'none', cheerResume: () => cheer.resume() } });
+      return setupSoundWish({ document, button, onRuntime: log, ...(store ? { store } : {}), ...rest, outputs: { silence: on => this.setMuted(on), cheerState: () => cheer.state || 'none', cheerResume: () => cheer.resume(), cheerPrime: () => cheer.prime?.() } });
     },
     /** For the debug bundle. */
     get diagnostics() { return { muted, music: { context: music.context, blocked: music.blocked, ran: music.ran, tapped: music.tapped, last: music.last }, cheer: cheer.state || 'none', speech: speech.supported }; },

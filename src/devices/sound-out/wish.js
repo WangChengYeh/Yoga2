@@ -1,7 +1,9 @@
 import { soundActions, mediaWishStore, SOUND_KEY } from '../media-wish.js?v=0.17.82';
+import { onDocument } from '../touch/index.js?v=0.17.82';
 // The sound output wish (issue 219, media-wish.js soundActions): the 「聲音」 button in the top bar,
 // saved. Checked now, on each return to the front, each tap (iPhone resumes sound only in one) and
-// every few seconds. outputs: { silence(on), cheerState(), cheerResume() }.
+// every few seconds. Each tap also wakes the cheer music's clock (iPhone runs it only from inside one;
+// issue 655: play-mode.js listened for that itself). outputs: { silence(on), cheerState(), cheerResume(), cheerPrime() }.
 export function setupSoundWish({ document, button, outputs, store = mediaWishStore(undefined, SOUND_KEY), everyMs = 3000, setInterval = globalThis.setInterval, onRuntime = () => {} }) {
   let applied = null, last = null, checks = 0;
   function check() {
@@ -25,7 +27,7 @@ export function setupSoundWish({ document, button, outputs, store = mediaWishSto
   }
   button?.addEventListener('click', () => { store.set(!store.value); check(); });
   document.addEventListener?.('visibilitychange', check);
-  for (const e of ['touchend', 'click', 'keydown']) document.addEventListener?.(e, () => { if (store.value) check(); }, true);
+  if (document.addEventListener) for (const e of ['touchend', 'click', 'keydown']) onDocument(document, e, () => { outputs.cheerPrime?.(); if (store.value) check(); }, true);
   setInterval?.(check, everyMs);
   check();
   return {

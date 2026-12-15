@@ -5,7 +5,7 @@ import FoundationModels
 
 /// The Mac's or iPhone's own AI: Apple Intelligence through Foundation Models (macOS/iOS 26 and later,
 /// on devices with Apple Intelligence turned on). Nothing to download: the system keeps the model.
-/// NativeLLM offers it to the page as the candidate {file: "system", backend: "system"} (src/llm-choice.js),
+/// NativeLLM offers it to the page as the candidate {file: "system", backend: "system"} (src/devices/ai/choice.js),
 /// and falls back to Gemma 4 when it is not there. The framework is weak-linked (mac/build.sh, the iPhone
 /// project), so the app still starts on older systems.
 /// scripts/system-llm-tool.swift compiles this same file for the voice tests on the Mac.

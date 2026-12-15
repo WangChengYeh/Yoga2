@@ -25,8 +25,8 @@
     Gemini Nano is not measured: neither the Pixel 4 nor the emulator has it.
 - **Then Gemma 4 E2B** (Google, Apache 2.0) in the apps. Where neither can run there is
   **no AI**; the fixed voice phrases keep working.
-- The order of what to try is in one place: `src/llm-choice.js`, with the model
-  files (address, size, checksum, chat format) in `src/llm-models.json`.
+- The order of what to try is in one place: `src/devices/ai/choice.js`, with the model
+  files (address, size, checksum, chat format) in `src/devices/ai/llm-models.json`.
 - **Web** (browser, `github.io`): **Qwen3.5 0.8B** (487 MB, thinking off) through LiteRT-LM.js
   (`@litert-lm/core` 0.20.1) on WebGPU, `src/litert-web.js` (issue 328, the person 2026-12-13:
   「直接用 Qwen3.5 0.8B 發網頁版」: the 2 GB Gemma 4 got the iPhone page killed). It needs WebGPU with
@@ -35,7 +35,7 @@
   (`localStorage yoga2.llm.webFailed`) so it is not downloaded again
   (`GEMMA_FAILED_BEFORE`).
 - **Apps**: the AI runs in native code (LiteRT-LM) and gives the page
-  `window.__yoga2NativeLLM` (contract at the top of `src/native-llm.js`). The app's probe
+  `window.__yoga2NativeLLM` (contract at the top of `src/devices/ai/native.js`). The app's probe
   says which backends it runs (`backends`); the order is the file's in `llm-models.json`:
   - Android (`backends: npu, gpu, cpu`): **Gemma 4 on the NPU** (only with the
     NPU file made for this chip, e.g. Tensor G5/G6), **then on the GPU, then on the CPU**
@@ -72,7 +72,7 @@
   | iPhone | Files app → Yoga2 → `models` | `gemma-4-E2B-it.litertlm` |
 
   The app lists the folder for the page (`window.__yoga2LocalModels`) and serves the file at
-  `./local-models/<name>`; `webCandidates()` in `src/llm-choice.js` puts it before the download.
+  `./local-models/<name>`; `webCandidates()` in `src/devices/ai/choice.js` puts it before the download.
 - **Self-tests run both AIs** where the system has one: first the app's own choice (Apple
   Intelligence / Gemini Nano), then Gemma 4 with the system AI turned off (`--no-system-ai` on the
   Mac and iPhone, intent extra `noSystemAI` on Android). `run-voice-ai-qa.mjs --models system` runs

@@ -42,7 +42,7 @@
 - **相機姿勢**：MediaPipe `pose_landmarker_lite`（6 MB），在網頁裡跑。前彎、深蹲、轉身、弓步用它的 3D 關節（`worldLandmarks`）量角度（[POSE_EVALUATION.md](POSE_EVALUATION.md)）。
 - **課程**：瑜伽館的課程是課程包（`yoga2-course-pack/1`，JSON 文字檔），內建的在 `src/courses/packs/`，上傳的存在本機，五個平台一樣（[src/courses/README.md](../src/courses/README.md)）。
 - **小鎮與關卡**：地圖、場地、表演都是 three.js，在網頁裡（[PLAY_LEVELS.md](PLAY_LEVELS.md)）。手機用小一號的圖。
-- **AI 的選擇順序**：只寫在 `src/llm-choice.js`（內建 AI → NPU → GPU → CPU，已下載的先於要下載的），模型清單在 `src/llm-models.json`。殼只回答「我有什麼」（probe）和照清單試。
+- **AI 的選擇順序**：只寫在 `src/devices/ai/choice.js`（內建 AI → NPU → GPU → CPU，已下載的先於要下載的），模型清單在 `src/devices/ai/llm-models.json`。殼只回答「我有什麼」（probe）和照清單試。
 - **內建的直接用，要下載才問**（人，2026-12-10：「如果内建的就直接使用，如果要额外下载才要问」）：系統自己的 AI（Apple Intelligence、Gemini Nano 已就緒）直接用，不跳問題；只有要另外下載的（Gemma 4 約 2.6 GB、Gemini Nano 還要下載）才問人。Apple 的模型還在準備時等它，不改問 Gemma。新加的 AI 來源也照這條。
 - **AI 引擎**：四個 App 都是 Google 的 LiteRT-LM（Kotlin、Swift、C），同一個 `.litertlm` 檔；網頁用 LiteRT-LM.js。
 

@@ -19,5 +19,5 @@
 | 兩指張開／捏合（滑鼠滾輪） | 拉近／拉遠，0.25 倍到 4 倍，乘上設定裡的「3D 相機遠近」；只在這次瀏覽有效 |
 | 點兩下 | 回到正面、一般距離 |
 
-畫面不能平移，中心永遠是她。表演和關卡有自己的鏡頭，不套用這些手勢。程式：`src/camera-gestures.js`（縮放、點兩下）、`src/practice-scene.js`（OrbitControls 旋轉與上下限）。
+畫面不能平移，中心永遠是她。表演和關卡有自己的鏡頭，不套用這些手勢。程式：`src/devices/touch/lesson-gestures.js`（縮放、點兩下）、`src/devices/display/scene.js`（OrbitControls 旋轉與上下限）。
 

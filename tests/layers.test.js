@@ -34,9 +34,10 @@ test('layers: the scene\'s camera is moved only through devices/stage-camera (st
 
 test('layers: fingers and keys come in only through devices/touch (step 4)', () => {
   assert.deepEqual(outside(/addEventListener\(\s*'(pointer\w*|touch\w*|wheel|dblclick|mouse\w*)'/, 'devices/touch/'), [], 'pointer, wheel and touch events');
-  assert.deepEqual(outside(/\b(document|doc|window|win)\.addEventListener\(\s*'(click|pointerdown|keydown|keyup)'/, 'devices/touch/'), [], 'clicks and keys on the whole page');
+  // ?. on either side counts too (issue 655: `document?.addEventListener?.(e, …)` slipped past).
+  assert.deepEqual(outside(/\b(document|doc|window|win)\??\.addEventListener(?:\?\.)?\(\s*'(click|pointerdown|keydown|keyup)'/, 'devices/touch/'), [], 'clicks and keys on the whole page');
   // …and not by a name kept in a variable either (play-levels.js listened for its show's first tap that way).
-  assert.deepEqual(outside(/\b(document|doc)\.addEventListener\(\s*[a-zA-Z_$][\w$]*\s*,/, 'devices/touch/'), [], 'page-wide listeners by a variable name');
+  assert.deepEqual(outside(/\b(document|doc)\??\.addEventListener(?:\?\.)?\(\s*(?!'visibilitychange'|'yoga2-)[a-zA-Z_$][\w$]*\s*,/, 'devices/touch/'), [], 'page-wide listeners by a variable name');
   assert.deepEqual(outside(/renderer\.domElement\.addEventListener\(\s*'(click|dblclick)'/, 'devices/touch/'), [], 'taps on the 3D picture');
 });
 

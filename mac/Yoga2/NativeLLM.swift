@@ -12,7 +12,7 @@ import AppKit
 /// The local AI in native code (LiteRT-LM, Metal GPU), for the page's window.__yoga2NativeLLM
 /// (android/app/src/main/assets/llm-shim.js, the same file the Android app uses). Shared by the
 /// Mac and iPhone apps; the Android twin is NativeLLM.kt.
-/// The page decides the order to try (src/llm-choice.js); this class carries it out: the model
+/// The page decides the order to try (src/devices/ai/choice.js); this class carries it out: the model
 /// folder, the download (only with the person's OK), loading with a crash guard, and answering.
 /// Model folder: localModelFolder (iPhone: Files → Yoga2 → models). A .litertlm put there by hand is
 /// used without downloading.
