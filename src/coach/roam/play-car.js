@@ -6,6 +6,9 @@
 // same places; the town calls it each frame while it is shown.
 // Its look (the person, 2026-12-15: 「車子太陽春了，可以找個GLB?」「黄色计程车」): Kenney's Car Kit taxi
 // (CC0, public/models/taxi/), loaded from url; until it has come (or if it cannot), a car of boxes.
+// What it puts on the graphics card is its own (issue 665): the boxes are freed once the taxi is in, dispose()
+// frees whichever look it has, and a taxi that arrives after dispose() is freed, never shown. The town
+// (play-mode.js) owns the car for the page's life.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { ROAD } from './level-layout.js?v=0.17.84';
@@ -55,7 +58,15 @@ export function touches(car, who) {
   return Math.abs(front) < CAR.l / 2 + BODY && beside < CAR.w / 2 + BODY;
 }
 
-export function createCar({ lowPower = false, start = 0, url = null, onRuntime = () => {} } = {}) {
+// Everything under root on the graphics card: geometries, materials and their pictures, each once.
+function free(root) {
+  const materials = new Set(), textures = new Set();
+  root.traverse(o => { o.geometry?.dispose?.(); for (const m of [o.material].flat()) if (m) materials.add(m); });
+  for (const m of materials) { for (const v of Object.values(m)) if (v?.isTexture) textures.add(v); m.dispose?.(); }
+  for (const t of textures) t.dispose?.();
+}
+
+export function createCar({ lowPower = false, start = 0, url = null, onRuntime = () => {}, load = u => new GLTFLoader().loadAsync(u) } = {}) {
   const car = new THREE.Group(); car.name = 'Yoga2Car';
   const boxes = new THREE.Group(); car.add(boxes);
   const paint = new THREE.MeshStandardMaterial({ color: 0xd9452f, roughness: .45, metalness: .2 });
@@ -73,13 +84,16 @@ export function createCar({ lowPower = false, start = 0, url = null, onRuntime =
   let wheels = [];
   for (const x of [-CAR.w / 2 + .05, CAR.w / 2 - .05]) for (const z of [-CAR.l * .32, CAR.l * .32]) { const w = new THREE.Mesh(wheel, tyre); w.position.set(x, .3, z); boxes.add(w); wheels.push(w); }
   // The taxi: its nose at +z like the boxes; scaled to CAR.w wide; its wheels are its own nodes (wheel-*) and turn.
-  if (url) new GLTFLoader().loadAsync(url).then(gltf => {
-    const taxi = gltf.scene, size = new THREE.Box3().setFromObject(taxi).getSize(new THREE.Vector3());
+  let disposed = false, look = boxes;
+  if (url) load(url).then(gltf => {
+    const taxi = gltf.scene;
+    if (disposed) { free(taxi); onRuntime('car-model', { phase: 'dropped', code: 'late' }); return; }
+    const size = new THREE.Box3().setFromObject(taxi).getSize(new THREE.Vector3());
     taxi.scale.setScalar(CAR.w / size.x);
     taxi.traverse(o => { if (o.isMesh) { o.castShadow = !lowPower; o.receiveShadow = true; } });
     wheels = []; taxi.traverse(o => { if (/^wheel-/.test(o.name)) wheels.push(o); });
-    car.remove(boxes); car.add(taxi); onRuntime('car-model', { phase: 'ready', code: 'taxi' });
-  }).catch(error => onRuntime('car-model', { phase: 'failed', code: String(error?.message || error).slice(0, 80) }));
+    car.remove(boxes); free(boxes); car.add(taxi); look = taxi; onRuntime('car-model', { phase: 'ready', code: 'taxi' });
+  }).catch(error => disposed || onRuntime('car-model', { phase: 'failed', code: String(error?.message || error).slice(0, 80) }));
   let s = start, speed = CAR.speed, waiting = false;
   const place = () => { const p = carAt(s); car.position.set(p.x, 0, p.z); car.rotation.y = p.heading; return p; };
   place();
@@ -99,5 +113,7 @@ export function createCar({ lowPower = false, start = 0, url = null, onRuntime =
       return { ...place(), speed, waiting };
     },
     get state() { return { ...carAt(s), speed, waiting }; },
+    /** Takes the car off the town and frees its look; a taxi still loading is freed when it comes. */
+    dispose() { if (disposed) return; disposed = true; car.removeFromParent(); free(look); wheels = []; },
   };
 }
