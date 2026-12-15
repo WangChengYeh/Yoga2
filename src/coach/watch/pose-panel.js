@@ -1,16 +1,16 @@
-import { setupCameraPreviewLayout } from '../../devices/display/camera-preview-layout.js?v=0.17.78';
-import { createBars } from '../../devices/bars/index.js?v=0.17.78';
-import { HintManager } from '../talk/hint-manager.js?v=0.17.78';
-import { PoseEvaluationEngine } from './pose-evaluation.js?v=0.17.78';
-import { createPoseDebugOverlay } from './pose-debug.js?v=0.17.78';
-import { CAMERA_FPS, cameraPreferences } from '../../devices/stage-camera/camera-settings.js?v=0.17.78';
-import { humanObservation, humanContext } from '../talk/coach-context.js?v=0.17.78';
-import { CameraSession, createBodyCamera } from '../../devices/body-camera/index.js?v=0.17.78';
-import { createPoseEngine } from './pose-engine.js?v=0.17.78';
-import { feedbackKey, isFreshResult } from './pose-rules.js?v=0.17.78';
-import { poseScores, ScoreDisplay } from './pose-score.js?v=0.17.78';
-import { createMouthActivity } from './mouth-activity.js?v=0.17.78';
-import { el, one } from '../../devices/display/dom.js?v=0.17.78';
+import { setupCameraPreviewLayout } from '../../devices/display/camera-preview-layout.js?v=0.17.79';
+import { createBars } from '../../devices/bars/index.js?v=0.17.79';
+import { HintManager } from '../talk/hint-manager.js?v=0.17.79';
+import { PoseEvaluationEngine } from './pose-evaluation.js?v=0.17.79';
+import { createPoseDebugOverlay } from './pose-debug.js?v=0.17.79';
+import { CAMERA_FPS, cameraPreferences } from '../../devices/stage-camera/camera-settings.js?v=0.17.79';
+import { humanObservation, humanContext } from '../talk/coach-context.js?v=0.17.79';
+import { CameraSession, createBodyCamera } from '../../devices/body-camera/index.js?v=0.17.79';
+import { createPoseEngine } from './pose-engine.js?v=0.17.79';
+import { feedbackKey, isFreshResult } from './pose-rules.js?v=0.17.79';
+import { poseScores, ScoreDisplay } from './pose-score.js?v=0.17.79';
+import { createMouthActivity } from './mouth-activity.js?v=0.17.79';
+import { el, one } from '../../devices/display/dom.js?v=0.17.79';
 
 export function setupPosePanel({ bodyCamera=createBodyCamera() /* 手機相機 (devices/body-camera) */, scheduler=null,onHintChange=()=>{},createSession=options=>new CameraSession(options),onEvaluationTiming=()=>{},now=()=>performance.now(),setTimer=(fn,ms)=>setTimeout(fn,ms),clearTimer=id=>clearTimeout(id),getCaps=()=>({camera:60,analysis:15,maxSide:512}),onTiming=()=>{},onSourceFrame=()=>{},getFrame, isPlaying, isPowerSaving, onMediaState=()=>{},onRuntime=()=>{},onObservation=()=>{},onFailure=()=>{} }) {
   const $ = (id) => el(document, id);
