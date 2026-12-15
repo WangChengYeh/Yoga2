@@ -8,8 +8,11 @@ import { versioned } from '../versioned.js?v=0.17.85';
 // One download at a time, in order: start(level) puts that level first (the one she walks to),
 // ahead(levels) queues levels after it. A download pushed back by start() goes on later.
 // Progress is in bytes, from the manifests (public/shows/<id>/manifest.json).
+// The blob: URLs a pack made are this file's (issue 678: nothing ever let them go, so every level played stayed in
+// memory): keep(levels) frees every pack not of those levels and not of the level last asked for (forget(urls),
+// show-kit/packed.js); a level freed is downloaded again when she walks to it.
 const PACK_TRIES = 3;
-export function levelPrefetch({ base, packs = null, fetch = globalThis.fetch?.bind(globalThis), parallel = 20, small = () => false, register = () => {}, Blob = globalThis.Blob, URL = globalThis.URL } = {}) {
+export function levelPrefetch({ base, packs = null, fetch = globalThis.fetch?.bind(globalThis), parallel = 20, small = () => false, register = () => {}, forget = () => {}, Blob = globalThis.Blob, URL = globalThis.URL } = {}) {
   const jobs = new Map(), queue = [];
   let running = null, current = [];
   const idsOf = level => [...new Set([level?.venue, level?.show].filter(Boolean))];
@@ -41,6 +44,7 @@ export function levelPrefetch({ base, packs = null, fetch = globalThis.fetch?.bi
     if (String.fromCharCode(...buf.subarray(0, 4)) !== 'YPK1') return false;
     const len = new DataView(buf.buffer, buf.byteOffset + 4, 4).getUint32(0, true);
     const head = JSON.parse(new TextDecoder().decode(buf.subarray(8, 8 + len))), from = 8 + len;
+    j.urls = head.files.map(f => `${base}${f.file}`);
     for (const f of head.files) register(`${base}${f.file}`, URL.createObjectURL(new Blob([buf.subarray(from + f.offset, from + f.offset + f.bytes)], { type: f.type })));
     return true;
   }
@@ -115,5 +119,13 @@ export function levelPrefetch({ base, packs = null, fetch = globalThis.fetch?.bi
     if (!list.length) return null;
     return { got: list.reduce((s, j) => s + (j.done ? Math.max(j.got, j.total) : j.got), 0), total: list.reduce((s, j) => s + j.total, 0), done: list.every(j => j.done) };
   }
-  return { start, ahead, state, stop() {} };
+  // Only these levels' packs (and the level last asked for) stay; the rest are let go.
+  function keep(levels) {
+    const kept = new Set([...current, ...(levels || []).flatMap(idsOf)]);
+    for (const [id, j] of jobs) {
+      if (kept.has(id) || !j.done || !j.urls?.length || j === running || queue.includes(j)) continue;
+      forget(j.urls); jobs.delete(id);
+    }
+  }
+  return { start, ahead, keep, state, stop() {} };
 }

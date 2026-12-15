@@ -74,3 +74,31 @@ test('voice shim: speak goes to the app; start / end / cancel come back as utter
   assert.deepEqual(cut, ['a interrupted', 'b canceled'], 'the one being said ends interrupted, the waiting one canceled');
   assert.deepEqual(calls.at(-1), ['cancel']);
 });
+
+test('issue 679: Windows: one round at a time; a hypothesis goes only to the round listening now', () => {
+  const cs = readFileSync(new URL('../windows/Yoga2/SpeechBridge.cs', import.meta.url), 'utf8');
+  assert.match(cs, /int round = listeningRound;\s*if \(round == 0 \|\| round != session \|\| ended\) return;/);
+  assert.match(cs, /\["isFinal"\] = false, \["confidence"\] = 0\.9 \}, round\)/, 'sent with its own round, not the newest session');
+  assert.match(cs, /await Task\.WhenAny\(lastRound, Task\.Delay\(2000\)\);[\s\S]*listening = active\.RecognizeAsync\(\);/, 'waits for the last round before the next');
+  assert.match(cs, /finally \{ if \(listeningRound == id\) listeningRound = 0; done\.TrySetResult\(\); \}/);
+});
+
+test('issue 677: Android offline speech: each round its own flag and echo canceller; the next waits for the last to let go', () => {
+  const java = readFileSync(new URL('../android/app/src/main/java/io/github/wangchengyeh/yoga2/LocalSpeech.java', import.meta.url), 'utf8');
+  assert.doesNotMatch(java, /private volatile boolean running/, 'no flag shared by the rounds');
+  assert.doesNotMatch(java, /private AcousticEchoCanceler canceller/, 'the echo canceller is the round\'s own');
+  assert.match(java, /AcousticEchoCanceler canceller = null;/);
+  assert.match(java, /private static volatile Thread lastThread;/);
+  assert.match(java, /thread = new Thread\(\(\) -> \{[\s\S]*?before\.join\(LET_GO_MS\)[\s\S]*?try \{\s*OnlineRecognizer r/, 'waited on the new background thread, before the microphone opens');
+});
+
+test('issue 680: every app opens only web addresses outside; the Mac saves under a free name', () => {
+  const read = f => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
+  assert.match(read('ios/Yoga2/PracticeView.swift'), /\["http", "https"\]\.contains\(url\.scheme\?\.lowercased\(\) \?\? ""\) \{ UIApplication\.shared\.open/);
+  const mac = read('mac/Yoga2/main.swift');
+  assert.match(mac, /\["http", "https"\]\.contains\(url\.scheme\?\.lowercased\(\) \?\? ""\) \{ NSWorkspace\.shared\.open/);
+  assert.match(mac, /lastPathComponent/); assert.match(mac, /while FileManager\.default\.fileExists\(atPath: file\.path\)/);
+  const android = read('android/app/src/main/java/io/github/wangchengyeh/yoga2/MainActivity.java');
+  assert.match(android, /scheme\.equals\("http"\) \|\| scheme\.equals\("https"\)/); assert.match(android, /ActivityNotFoundException/);
+  assert.match(read('windows/Yoga2/MainForm.cs'), /url\.StartsWith\("https:\/\/"\) \|\| url\.StartsWith\("http:\/\/"\)/);
+});

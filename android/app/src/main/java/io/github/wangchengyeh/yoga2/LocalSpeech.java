@@ -27,8 +27,14 @@ final class LocalSpeech {
     private static final long SILENCE_MS = 8000;
     private static OnlineRecognizer recognizer;
     private static Transliterator toTraditional;
-    private volatile boolean running;
+    // Each round has its own flag and echo canceller (issue 677). SpeechBridge makes a new LocalSpeech for every
+    // round, so the round before is another object: `lastThread` is the class's, and the next round waits for it to
+    // let go of the microphone (it opened its AudioRecord while the stopped one still read).
+    private java.util.concurrent.atomic.AtomicBoolean live = new java.util.concurrent.atomic.AtomicBoolean(false);
     private Thread thread;
+    private static volatile Thread lastThread;
+    /** How long start() waits for the last round to let go of the microphone (a read takes 0.1 s). */
+    private static final long LET_GO_MS = 1500;
 
     static boolean available(Context context) {
         try { context.getAssets().open(MODEL).close(); return true; } catch (Exception e) { return false; }
@@ -52,9 +58,15 @@ final class LocalSpeech {
     @SuppressLint("MissingPermission")  // SpeechBridge checks the microphone first
     void start(Context context, Listener listener) {
         stop();
-        running = true;
+        // The last round lets go of the microphone (and its echo canceller) before the next one opens it.
+        final Thread before = lastThread;
+        final java.util.concurrent.atomic.AtomicBoolean running = new java.util.concurrent.atomic.AtomicBoolean(true);
+        live = running;
         thread = new Thread(() -> {
-            AudioRecord record = null; OnlineStream stream = null;
+            AudioRecord record = null; OnlineStream stream = null; AcousticEchoCanceler canceller = null;
+            // Waited here, not on the caller's (main) thread: the screen never stops for it.
+            if (before != null) { try { before.join(LET_GO_MS); } catch (InterruptedException e) { running.set(false); } }
+            if (!running.get()) { listener.onError("no-speech"); return; }   // stopped while waiting: ends as an empty round
             try {
                 OnlineRecognizer r = recognizer(context);
                 int min = AudioRecord.getMinBufferSize(RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT);
@@ -76,7 +88,7 @@ final class LocalSpeech {
                 listener.onStart();
                 short[] buf = new short[RATE / 10]; float[] samples = new float[buf.length];
                 String last = ""; long began = System.currentTimeMillis();
-                while (running) {
+                while (running.get()) {
                     int n = record.read(buf, 0, buf.length);
                     if (n <= 0) continue;
                     float[] chunk = n == buf.length ? samples : new float[n];
@@ -95,19 +107,19 @@ final class LocalSpeech {
             } catch (Throwable e) {
                 listener.onError("audio-capture");
             } finally {
-                running = false;
-                if (canceller != null) { canceller.release(); canceller = null; }
+                running.set(false);
+                if (canceller != null) canceller.release();
                 if (record != null) { try { record.stop(); } catch (Exception ignored) { } record.release(); }
                 if (stream != null) stream.release();
             }
         }, "yoga2-local-speech");
+        lastThread = thread;
         thread.start();
     }
 
-    private AcousticEchoCanceler canceller;
     /** How the microphone was opened last: "echo-cancel", "call-mode" (no canceller) or "recognition". */
     static volatile String mode = "recognition";
 
     /** Stop listening: whatever was heard is delivered as the final text. */
-    void stop() { running = false; }
+    void stop() { live.set(false); }
 }

@@ -68,7 +68,13 @@ public class MainActivity extends Activity {
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri url = request.getUrl();
                 if (ORIGIN.equals(url.getScheme() + "://" + url.getHost())) return false;
-                startActivity(new Intent(Intent.ACTION_VIEW, url)); return true;   // other sites open in the browser
+                // Other sites open in the browser: web addresses only (issue 680, as the Windows app); another scheme is
+                // not opened, and a browser that is missing does not stop the app.
+                String scheme = url.getScheme() == null ? "" : url.getScheme().toLowerCase(java.util.Locale.ROOT);
+                if (scheme.equals("http") || scheme.equals("https")) {
+                    try { startActivity(new Intent(Intent.ACTION_VIEW, url)); } catch (android.content.ActivityNotFoundException ignored) { }
+                }
+                return true;
             }
         });
         webView.setWebChromeClient(new WebChromeClient() {

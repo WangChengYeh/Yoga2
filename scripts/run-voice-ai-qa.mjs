@@ -3,7 +3,7 @@
 // recognised sentence; the test reads what the AI ran and what the app shows.
 //   npm run build
 //   node scripts/run-voice-ai-qa.mjs [--models web] [--only 3] [--out test-results/voice-ai]
-//        [--model-file path/to/gemma-4-E2B-it-web.litertlm | --download]
+//        [--model-file path/to/<web file of llm-models.json> | --download]
 // --models system: the Mac's own AI (Apple Intelligence, mac/Yoga2/SystemLLM.swift, the code the
 // Mac and iPhone apps run) behind the apps' bridge (window.__yoga2NativeLLM), instead of the web file.
 // --models web,system runs both.

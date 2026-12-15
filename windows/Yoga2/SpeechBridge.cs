@@ -12,7 +12,10 @@ namespace Yoga2;
 /// (one page session = one recognition of one sentence; speech-shim.js is the page side, the same file as Android).
 /// As the browsers do (issue 658): stop() ends the sentence with what was heard so far as the final result;
 /// abort() drops it, with error 'aborted' and no result. One recognizer per language is kept and reused, so a
-/// sentence does not wait for the dictation grammar to be compiled again.
+/// sentence does not wait for the dictation grammar to be compiled again. Because it is reused (issue 679), each
+/// round is its own: the next RecognizeAsync starts only after the last one has really finished (cancelled or
+/// not), and a hypothesis goes only to the round that is listening now (`listeningRound`), so words from a
+/// round being cancelled never reach the next one.
 sealed class SpeechBridge
 {
     readonly CoreWebView2 core;
@@ -22,7 +25,9 @@ sealed class SpeechBridge
     Windows.Foundation.IAsyncOperation<SpeechRecognitionResult>? listening;
     int session;
     string heard = "";
-    bool ended;
+    volatile bool ended;
+    volatile int listeningRound;          // the round whose RecognizeAsync is running now; 0: none
+    Task lastRound = Task.CompletedTask;  // finishes when that RecognizeAsync has ended (cancelled or not)
 
     public SpeechBridge(CoreWebView2 core, System.Windows.Forms.Control owner) { this.core = core; this.owner = owner; }
 
@@ -60,9 +65,10 @@ sealed class SpeechBridge
         created.Timeouts.EndSilenceTimeout = TimeSpan.FromSeconds(1.1);
         created.HypothesisGenerated += (_, e) =>
         {
-            if (ended) return;
+            int round = listeningRound;
+            if (round == 0 || round != session || ended) return;   // a round being cancelled, or none
             heard = e.Hypothesis.Text;
-            Send("result", new() { ["transcript"] = heard, ["isFinal"] = false, ["confidence"] = 0.9 }, session);
+            Send("result", new() { ["transcript"] = heard, ["isFinal"] = false, ["confidence"] = 0.9 }, round);
         };
         var compiled = await created.CompileConstraintsAsync();
         if (compiled.Status != SpeechRecognitionResultStatus.Success) { created.Dispose(); return null; }
@@ -79,12 +85,17 @@ sealed class SpeechBridge
             var active = await RecognizerFor(lang);
             if (id != session || ended) return;
             if (active == null) { Fail("language-not-supported", id); return; }
+            // The last round may still be finishing its cancel: the recognizer takes one round at a time.
+            await Task.WhenAny(lastRound, Task.Delay(2000));
+            if (id != session || ended) return;
             Send("start", new(), id); Send("audiostart", new(), id);
             listening = active.RecognizeAsync();
+            var done = new TaskCompletionSource(); lastRound = done.Task; listeningRound = id;
             SpeechRecognitionResult result;
             try { result = await listening; }
             catch (TaskCanceledException) { return; }
             catch (OperationCanceledException) { return; }
+            finally { if (listeningRound == id) listeningRound = 0; done.TrySetResult(); }
             if (id != session || ended) return;
             ended = true;
             if (result.Status == SpeechRecognitionResultStatus.Success && !string.IsNullOrWhiteSpace(result.Text))

@@ -80,7 +80,7 @@
   (`scripts/system-llm-tool.swift` + `SystemLLM.swift`).
 - **Tests use a local model file, not the network.** Keep the files in `.cache/models/`
   (gitignored): `node scripts/run-voice-ai-qa.mjs` (the web page) uses
-  `.cache/models/gemma-4-E2B-it-web.litertlm`; `mac/test.sh --packed` links the native
+  `.cache/models/<the web file of src/devices/ai/llm-models.json>` (Qwen3.5 0.8B); `mac/test.sh --packed` links the native
   `.cache/models/gemma-4-E2B-it.litertlm` into the app's models folder (`--model-file <path>`
   for another). The Mac self-test then runs fully offline. `run-voice-ai-qa.mjs --download` tests the real download.
 - Measured 2026-12-10 ([LiteRT-Mac-Test.md](LiteRT-Mac-Test.md)), 34 sentences:

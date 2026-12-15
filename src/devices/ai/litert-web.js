@@ -116,7 +116,7 @@ export async function forgetModel(entry, { caches = globalThis.caches, partBytes
 // and never ask to download.
 export async function importModelFile(file, manifest, { caches = globalThis.caches, progress = () => {}, storage = globalThis.navigator?.storage } = {}) {
   const entry = (manifest?.web || []).find(e => e.bytes === file?.size);
-  if (!entry) throw Object.assign(new Error(`model file ${file?.name || ''} (${file?.size || 0} bytes) is not ${(manifest?.web || []).map(e => e.file).join(', ')}`), { code: 'MODEL_FILE_WRONG' });
+  if (!entry) throw Object.assign(new Error(`model file ${file?.name || ''} (${file?.size || 0} bytes) is not ${(manifest?.web || []).map(e => e.file).join(', ')}`), { code: 'MODEL_FILE_WRONG', expected: (manifest?.web || []).map(e => ({ file: e.file, bytes: e.bytes })) });
   progress(0, `存入本機模型檔 ${file.name}…`);
   const cache = await caches.open(CACHE);
   await cache.put(entry.url, new Response(file, { headers: { 'content-type': 'application/octet-stream', 'content-length': String(entry.bytes) } }));

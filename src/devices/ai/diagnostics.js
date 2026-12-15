@@ -4,7 +4,7 @@ const descriptions={
  INSECURE_CONTEXT:'頁面不是安全環境，瀏覽器可能不開放 WebGPU。請用 HTTPS 開啟正式網站。',
  WEBGPU_UNAVAILABLE:'瀏覽器沒有提供 navigator.gpu（WebGPU），無法在瀏覽器裡執行本機 AI。',
  MODEL_NEEDS_OK:'本機 AI 需要先下載 AI 模型（手機 App 約 2 GB、網頁版約 0.5 GB，建議用 Wi-Fi，只下載一次）。按「允許下載 AI 模型」才會開始；已經有模型檔可以按「從本機檔案載入」。基本語音指令現在就能用。',
- MODEL_FILE_WRONG:'這個檔案不是 AI 模型檔：請選 gemma-4-E2B-it-web.litertlm（2,008,432,640 bytes）。',
+ MODEL_FILE_WRONG:'這個檔案不是網頁版的 AI 模型檔。',
  MODEL_FILE_SAVE:'模型檔存不進這個瀏覽器（空間可能不夠）。',
  GEMMA_NO_F16:'本機 AI 需要顯示晶片支援 WebGPU 的 16 位元運算（shader-f16），這個瀏覽器或裝置沒有，所以不使用 AI；基本語音指令仍可使用。',
  GPU_NO_ROOM:'3D 畫面已經用掉大部分顯示記憶體，這台裝置放不下 AI 模型；基本語音指令仍可使用。離開目前的場地後可以再按「重試 AI 教練」。',
@@ -39,7 +39,7 @@ export function cleanAIText(value,redactions=[]) {
  return text.length>1600?text.slice(0,1600)+' [已截短]':text;
 }
 export function aiErrorDetail(error,redactions=[]) {
- return {name:cleanAIText(error?.name||'Error'),message:cleanAIText(error?.message||error||'瀏覽器未提供錯誤訊息。',redactions),...(error?.stack?{stack:cleanAIText(error.stack,redactions)}:{}),...(error?.filename?{location:cleanAIText(error.filename)+':'+(error.lineno||0)+':'+(error.colno||0)}:{}),...(error?.cause?{cause:cleanAIText(error.cause?.message||error.cause,redactions)}:{})};
+ return {name:cleanAIText(error?.name||'Error'),message:cleanAIText(error?.message||error||'瀏覽器未提供錯誤訊息。',redactions),...(error?.stack?{stack:cleanAIText(error.stack,redactions)}:{}),...(error?.filename?{location:cleanAIText(error.filename)+':'+(error.lineno||0)+':'+(error.colno||0)}:{}),...(Array.isArray(error?.expected)?{expected:error.expected.map(e=>({file:cleanAIText(String(e.file)),bytes:Number(e.bytes)||0}))}:{}),...(error?.cause?{cause:cleanAIText(error.cause?.message||error.cause,redactions)}:{})};
 }
 export function aiErrorCode(error,stage,resource) {
  if(['WORKER_UNAVAILABLE','GPU_CHECK_TIMEOUT','MODEL_SHARD_INVALID','MODEL_CACHE_ERROR'].includes(error?.code))return error.code;
@@ -57,5 +57,7 @@ export function aiEnvironment(nav=globalThis.navigator,win=globalThis.window) {
 export function aiFailureMessage(failure) {
  // Not a failure: the page is waiting for the person to allow the model download.
  if(failure.code==='MODEL_NEEDS_OK')return descriptions.MODEL_NEEDS_OK;
- return `AI 啟動／執行失敗 [${failure.code}]\n失敗階段：${AI_STAGE_NAMES[failure.stage]||failure.stage}\n${descriptions[failure.code]||'未分類錯誤，請查看診斷。'}\n原始錯誤：${failure.error?.name||'Error'}: ${failure.error?.message||'未提供'}${failure.firstFailure?`\n第一次失敗（${failure.firstFailure.version||'?'}，${failure.firstFailure.at||'?'}）：${failure.firstFailure.error?.name||'Error'}: ${failure.firstFailure.error?.message||'未提供'}`:''}${failure.resource?`\n最近失敗資源：${failure.resource.url}（HTTP ${failure.resource.status??'無回應'}）`:''}\n基本指令仍可使用。`;
+ // Which file to pick comes from the model list (llm-models.json, its web file), never a name written here (issue 676).
+ const wanted=failure.code==='MODEL_FILE_WRONG'&&failure.error?.expected?.length?`請選 ${failure.error.expected.map(e=>`${e.file}（${e.bytes.toLocaleString('en-US')} bytes）`).join(' 或 ')}。`:'';
+ return `AI 啟動／執行失敗 [${failure.code}]\n失敗階段：${AI_STAGE_NAMES[failure.stage]||failure.stage}\n${descriptions[failure.code]||'未分類錯誤，請查看診斷。'}${wanted}\n原始錯誤：${failure.error?.name||'Error'}: ${failure.error?.message||'未提供'}${failure.firstFailure?`\n第一次失敗（${failure.firstFailure.version||'?'}，${failure.firstFailure.at||'?'}）：${failure.firstFailure.error?.name||'Error'}: ${failure.firstFailure.error?.message||'未提供'}`:''}${failure.resource?`\n最近失敗資源：${failure.resource.url}（HTTP ${failure.resource.status??'無回應'}）`:''}\n基本指令仍可使用。`;
 }
