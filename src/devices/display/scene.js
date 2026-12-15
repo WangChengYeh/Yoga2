@@ -4,12 +4,12 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { applyCoachLook, lookForCoach } from './coach-look.js?v=0.17.71';
-import { fitModelTextures } from '../gpu/textures.js?v=0.17.71';
+import { applyCoachLook, lookForCoach } from './coach-look.js?v=0.17.72';
+import { fitModelTextures } from '../gpu/textures.js?v=0.17.72';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { setupStageLighting } from './lighting.js?v=0.17.71';
-import { trackWebGL } from '../gpu/bytes.js?v=0.17.71';
-import { createPracticeMat } from './stage.js?v=0.17.71';
+import { setupStageLighting } from './lighting.js?v=0.17.72';
+import { trackWebGL } from '../gpu/bytes.js?v=0.17.72';
+import { createPracticeMat } from './stage.js?v=0.17.72';
 
 // Orbit limits: the person can look around the coach but not from below the floor
 // or straight down from above.
