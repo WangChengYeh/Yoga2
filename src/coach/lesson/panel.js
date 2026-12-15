@@ -2,9 +2,9 @@
 // list, the 課程 button of the bottom bar with every course, play / pause / restart / seek / speed, and the time and
 // cue of the moment. It draws and passes presses on as actions; the playback itself is course.js (rules) and app.js
 // (the one dispatch).
-import { COURSES, LESSONS, COURSE, ALL_LESSONS, COURSE_DURATION, courseFrame, lessonStart, formatTime } from './course.js?v=0.17.80';
-import { el, all } from '../../devices/display/dom.js?v=0.17.80';
-import { onDocument } from '../../devices/touch/index.js?v=0.17.80';
+import { COURSES, LESSONS, COURSE, ALL_LESSONS, COURSE_DURATION, courseFrame, lessonStart, formatTime } from './course.js?v=0.17.81';
+import { el, all } from '../../devices/display/dom.js?v=0.17.81';
+import { onDocument } from '../../devices/touch/index.js?v=0.17.81';
 
 /**
  * state: the playback (read only here). dispatch(action): the one way to change it. onCourseFrame(frame): the

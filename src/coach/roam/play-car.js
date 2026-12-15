@@ -7,7 +7,7 @@
 // (CC0, public/models/taxi/), loaded from url; until it has come (or if it cannot), a car of boxes.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { TOWN } from './level-layout.js?v=0.17.80';
+import { TOWN } from './level-layout.js?v=0.17.81';
 
 export const CAR = Object.freeze({
   street: TOWN.streets[0],           // the near street, on screen from the map's first view
