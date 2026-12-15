@@ -49,10 +49,10 @@ export default {
       "twist": -45.8
     },
     "squat": {
-      "legs": 6.9,
-      "knee": 60.2,
-      "shin": 28.6,
-      "fold": 25.8,
+      "legs": 13,
+      "knee": 80,
+      "shin": 30,
+      "fold": 32,
       "arms": 8.6,
       "forward": 2.5
     },

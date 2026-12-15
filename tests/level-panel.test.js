@@ -21,3 +21,29 @@ test('the top button says where its press goes and does it: 回地圖 in a level
   assert.equal(top.textContent, '回地圖'); assert.equal(top.getAttribute('aria-pressed'), 'true'); assert.deepEqual(pressed, ['mode', 'map']);
   at = { phase: 'map', inLevel: false, playMode: false }; top.listeners.click(); assert.equal(top.textContent, '離開瑜伽館');
 });
+
+// Report 699 (the person, 2026-12-16: 「表演可以跳過也要可以暫停」): a show has 暫停 beside 跳過; it holds the one pause
+// (flow/pause.js) and says 繼續 while held; the show ending lets go.
+test('report 699: a show can be paused and resumed beside 跳過, through the one pause', async () => {
+  const { createPause } = await import('../src/flow/pause.js');
+  const { SHOW_PAUSE } = await import('../src/flow/play-levels.js');
+  const document = { ...fakeDocument(), documentElement: { dataset: {} } }, pause = createPause({ now: () => 0 }); let stood = 0;
+  pause.register('levels', { pause: () => stood++, resume: () => stood-- });
+  let ui;
+  const at = () => ({ phase: 'show', here: { number: 7, name: '擂台摔角' }, inLevel: true, playMode: true, canPause: true, showPaused: pause.reasons.includes(SHOW_PAUSE) });
+  const act = { showPause: () => { if (pause.reasons.includes(SHOW_PAUSE)) pause.release(SHOW_PAUSE); else pause.hold(SHOW_PAUSE); ui.render(); }, dispatch() {} };
+  ui = createLevelPanel({ document, look: at, act, slots: { barTitle: { set() {} }, caption: { set() {}, hide() {} }, scores: { when() {}, refresh() {} } } });
+  ui.render();
+  const labels = () => document.getElementById('level-buttons').children.map(b => b.textContent);
+  assert.deepEqual(labels(), ['暫停', '跳過']);
+  document.getElementById('level-buttons').children[0].listeners.click();
+  assert.equal(stood, 1, 'the show stands still'); assert.ok(pause.paused); assert.deepEqual(labels(), ['繼續', '跳過']);
+  document.getElementById('level-buttons').children[0].listeners.click();
+  assert.equal(stood, 0, 'and goes on'); assert.ok(!pause.paused); assert.deepEqual(labels(), ['暫停', '跳過']);
+});
+test('report 699: the show ending, skipped or left lets go of its pause (play-levels.js)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync('src/flow/play-levels.js', 'utf8');
+  assert.match(src, /if \(state\.phase !== 'show'\) pause\?\.release\(SHOW_PAUSE\);/);
+  assert.match(readFileSync('src/app.js', 'utf8'), /setupLevels\(\{ pause, /);
+});
