@@ -30,3 +30,11 @@ export function onStageTap(element, handler) {
   element.addEventListener('click', tap);
   return () => element.removeEventListener('click', tap);
 }
+
+/**
+ * Whose the fingers on the stage are now. who() names the owner ('lesson', 'map', 'show'): the same answer the stage
+ * camera follows, so a drag never moves two things. Each set of gestures asks `is(its name)` before it reacts.
+ */
+export function createStageOwner(who = () => null) {
+  return { get owner() { return who(); }, is: name => who() === name };
+}

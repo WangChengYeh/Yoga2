@@ -112,6 +112,9 @@ export function setupSoundUnlock({ window: w = globalThis.window, onRuntime = ()
     get last() { return last; },
     // running: the shows' music plays with no tap (Web Audio); otherwise the music player, which a phone may refuse.
     get context() { return ctx?.state || 'none'; },
+    // The one audio clock of the page, made on first use: the cheer music plays on it too (one to wake by a tap,
+    // one for the phone to pause and give back).
+    audioContext() { return context(); },
     // The AudioContext ran once since the page loaded: a pause of it is started again, no tap needed to ask.
     get ran() { return ran; },
     // Pause the AudioContext the way iPhone does when the microphone takes over (the full test).

@@ -1,13 +1,14 @@
 // 流程層・關卡 (docs/MODULES.md): what a level shows in the two bars: the bottom bar's title, status and buttons,
 // and the way-out button at the top. It only draws: look() says where the level is, act does what a button means.
 import { el } from '../devices/display/dom.js?v=0.17.65';
+import { createSlots } from '../devices/display/slots.js?v=0.17.65';
 
 /**
  * look() → { phase, here: the level or null, inLevel, playMode: on?, waiting: at the door for files, loadingText,
  *            chapterName, gates: the map's buildings, hasNext, waitsForTap, soundBlocked }
  * act    → { dispatch(event), walk(id), begin(), sound() }
  */
-export function createLevelPanel({ document, look, act }) {
+export function createLevelPanel({ document, look, act, slots = createSlots(document) }) {
   const $ = id => el(document, id), panel = $('level-panel'), topButton = $('play-mode');
   // The button at the top (play-mode.js: 離開瑜伽館 / 進入瑜伽館) says 回地圖 inside a level (the person,
   // 2026-12-12: 「進到每一關，上方還是寫進入瑜伽館，應該是回地圖」). Its picture follows the page's state (style.css).
@@ -42,7 +43,7 @@ export function createLevelPanel({ document, look, act }) {
     const at = look(), { phase, here } = at, title = $('level-title'), status = $('level-status'), buttons = $('level-buttons');
     // The bottom bar's title: in a level's lesson it is the level, not a card of its own over the stage (the person,
     // 2026-12-15: 「上面一條，下面一條，不要一直長出新介面」).
-    const tag = $('stage-course-tag'); if (tag) tag.textContent = here && ['to-mat', 'lesson'].includes(phase) ? `第 ${here.number} 關` : '課程';
+    slots.barTitle.set(here && ['to-mat', 'lesson'].includes(phase) ? `第 ${here.number} 關` : '');
     // On the map only the town shows (the person, 2026-12-11: 「不需要上面的第一章關卡 list, 只要有地面」):
     // tap a building or say 「第 N 關」.
     panel.hidden = phase === 'map' || (phase === 'enter' && !at.waiting); // entering: the door, then dark

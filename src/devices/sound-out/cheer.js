@@ -56,14 +56,16 @@ export function cheerScore(style, seconds) {
 }
 
 /** Plays cheers; start(style, seconds) → stops what was playing first. */
-export function createCheerMusic({ AudioContextImpl = globalThis.AudioContext || globalThis.webkitAudioContext, volume = .32 } = {}) {
-  let ctx = null, master = null, playing = null, noise = null, muted = false;
+/** shared(): the page's one audio clock (devices/sound-out/music.js); without it (a test) it makes its own. */
+export function createCheerMusic({ AudioContextImpl = globalThis.AudioContext || globalThis.webkitAudioContext, volume = .32, shared = null } = {}) {
+  let ctx = null, master = null, playing = null, noise = null, muted = false, held = null;
   function context() {
-    if (!AudioContextImpl) return null;
+    if (!shared && !AudioContextImpl) return null;
     if (!ctx) {
       // Not navigator.audioSession.type = 'playback' (it would make the silent switch not mute this):
       // on iPhone it is the whole page's audio, and 'playback' stops the microphone.
-      ctx = new AudioContextImpl();
+      ctx = shared ? shared() : new AudioContextImpl();
+      if (!ctx) return null;
       const squash = ctx.createDynamicsCompressor(); squash.connect(ctx.destination);
       master = ctx.createGain(); master.gain.value = muted ? 0 : volume; master.connect(squash);
       noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
@@ -107,22 +109,33 @@ export function createCheerMusic({ AudioContextImpl = globalThis.AudioContext ||
   }
   function start(style, seconds, { from = 0 } = {}) {
     stop();
+    held = null; // a new cheer: nothing waits to go on
     if (muted) return false;
     const score = cheerScore(style, seconds).filter(n => n.at >= from);
     if (!score.length || !context()) return false;
     const out = ctx.createGain(); out.connect(master);
     const t0 = ctx.currentTime + .03 - from, sources = [];
     for (const n of score) sources.push(...sound(out, n, t0 + n.at));
-    playing = { style, out, sources };
+    playing = { style, seconds, out, sources, began: ctx.currentTime - from };
     return true;
   }
   // A tap: make and wake the audio clock inside it (issue 227). iPhone starts an AudioContext only in a
   // tap; a dance started by voice made it outside one, and the cheer music stayed silent.
   function prime() { const c = context(); return Boolean(c && c.state === 'running'); }
   // The sound wish (media-wish.js): off silences at once; resume() wakes a clock the system suspended.
-  function setMuted(on) { muted = Boolean(on); if (muted) stop(); if (master && ctx) master.gain.setValueAtTime(muted ? 0 : volume, ctx.currentTime); }
-  function resume() { if (ctx && ctx.state !== 'running' && ctx.state !== 'closed') return ctx.resume().catch(() => {}); return null; }
-  // Everything is paused (pause.js): the music stops where it is and goes on from there.
-  function suspend() { if (ctx && ctx.state === 'running') return ctx.suspend().catch(() => {}); return null; }
-  return { start, stop, prime, setMuted, resume, suspend, get muted() { return muted; }, get state() { return ctx?.state || 'none'; }, get playing() { return playing?.style || null; } };
+  function setMuted(on) { muted = Boolean(on); if (muted) { held = null; stop(); } if (master && ctx) master.gain.setValueAtTime(muted ? 0 : volume, ctx.currentTime); }
+  function resume() {
+    if (held) { const h = held; held = null; start(h.style, h.seconds, { from: h.at }); return null; }
+    if (ctx && ctx.state !== 'running' && ctx.state !== 'closed') return ctx.resume().catch(() => {});
+    return null;
+  }
+  // Everything is paused (pause.js): the music stops where it is and goes on from there. On the shared clock it
+  // stops its own notes and remembers the place (stopping the clock would stop a show's music with it, and the
+  // clock's keeper would start it again at once); on a clock of its own it stops the clock.
+  function suspend() {
+    if (shared) { if (playing && ctx) { held = { style: playing.style, seconds: playing.seconds, at: Math.max(0, ctx.currentTime - playing.began) }; stop(); } return null; }
+    if (ctx && ctx.state === 'running') return ctx.suspend().catch(() => {});
+    return null;
+  }
+  return { start, stop, prime, setMuted, resume, suspend, get muted() { return muted; }, get state() { return ctx?.state || 'none'; }, get playing() { return playing?.style || null; }, get held() { return held?.style || null; } };
 }

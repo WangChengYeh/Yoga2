@@ -99,3 +99,8 @@ test('the levels\' flow leaves the show to its player, the venue to its loader a
     assert.doesNotMatch(flow, pattern, `play-levels.js does ${what} itself`);
   assert.ok(flow.split('\n').length < 560, 'play-levels.js grew again: a new job belongs in its own module');
 });
+
+// 畫面的原則: the two bars' named places are written through devices/display/slots.js.
+test('layers: the bars\' named places are looked up only in devices/display', () => {
+  assert.deepEqual(outside(/['"`]show-caption['"`]|['"`]stage-course-tag['"`]/, 'devices/display/'), []);
+});

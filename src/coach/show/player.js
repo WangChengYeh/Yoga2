@@ -7,7 +7,7 @@ import { showDistance, zoomShot, SHOW_MAX_SPAN, adjustShot } from '../../devices
 import { cameraZoom } from '../../devices/stage-camera/camera-settings.js?v=0.17.65';
 import { setupShowGestures, onDocument } from '../../devices/touch/index.js?v=0.17.65';
 import { versioned } from '../../versioned.js?v=0.17.65';
-import { el } from '../../devices/display/dom.js?v=0.17.65';
+import { createSlots } from '../../devices/display/slots.js?v=0.17.65';
 
 // A show with sound waits for a tap when there has been none since the page loaded (issue 337): the
 // phone plays no sound before one. Web Audio already running, or any tap before, and it starts at once.
@@ -33,8 +33,9 @@ const wrapAngle = a => Math.atan2(Math.sin(a), Math.cos(a));
  * show() and venue(): the show and venue of the level on screen (the flow loads them). changed(): something the
  * panel shows changed (it waits for a tap, the tap came).
  */
-export function createShowPlayer({ document, scene, camera, controls, stageCamera, picture = null, sound = null, voice = { pause: () => false, resume() {} }, getCoach = () => null, show, venue, onRuntime = () => {}, sayInTurn = () => {}, changed = () => {} }) {
-  const $ = id => el(document, id);
+export function createShowPlayer({ document, scene, camera, controls, stageCamera: stage, picture = null, slots = createSlots(document), sound = null, voice = { pause: () => false, resume() {} }, getCoach = () => null, show, venue, onRuntime = () => {}, sayInTurn = () => {}, changed = () => {} }) {
+  // The camera as the show's (devices/stage-camera): its shots go in only while the camera follows the show.
+  const stageCamera = stage.as ? stage.as('show') : stage;
   // The show playing (null: none). until: when it is over on the clock (0: no show; Infinity: held or waiting).
   let playing = null, until = 0;
   let showGestures = null, adjustLogged = null;
@@ -166,7 +167,7 @@ export function createShowPlayer({ document, scene, camera, controls, stageCamer
         Object.assign(stageCamera.limits, { minPolarAngle: 0, maxPolarAngle: Math.PI, minDistance: 0, maxDistance: Infinity });
       }
       // The person's turn and zoom on top of the show's shots (issue 332), from zero for each show.
-      showGestures ||= picture?.canvas ? setupShowGestures(picture.canvas, { enabled: () => Boolean(playing), onChange: a => { if (playing) playing.adjustSet = (playing.adjustSet || 0) + 1; adjustLogged ||= setTimeout(() => { adjustLogged = null; if (playing) onRuntime('camera-set', { place: 'show', code: show()?.id, ...showGestures.adjust }); }, 600); } }) : null;
+      showGestures ||= picture?.canvas ? setupShowGestures(picture.canvas, { enabled: () => Boolean(playing) && stageCamera.mine !== false, onChange: a => { if (playing) playing.adjustSet = (playing.adjustSet || 0) + 1; adjustLogged ||= setTimeout(() => { adjustLogged = null; if (playing) onRuntime('camera-set', { place: 'show', code: show()?.id, ...showGestures.adjust }); }, 600); } }) : null;
       showGestures?.reset();
       until = now() + theShow.seconds * 1000;
       if (waitTap) { playing.held = 0; playing.waitTap = startAudio; until = Infinity; listenForTap(); onRuntime('show', { phase: 'wait-tap', code: theShow.id }); changed(); }
@@ -179,15 +180,16 @@ export function createShowPlayer({ document, scene, camera, controls, stageCamer
       const { rig, player, camera: was, audio, listening, limits } = playing;
       if (controls && limits) Object.assign(stageCamera.limits, limits);
       if (playing.waitTap) stopListening();
+      // The camera goes back where the show found it, while it is still the show's (after this it is not).
+      stageCamera.copyPosition(was.position); stageCamera.fov = was.fov; stageCamera.near = was.near; stageCamera.project();
+      if (controls) { if (was.target) stageCamera.copyTarget(was.target); stageCamera.update(); }
       playing = null;
       sound?.stop?.();
       if (audio) { audio.pause(); audio.removeAttribute('src'); audio.load?.(); }
       voice.resume(listening); // always: it lets go of the microphone hold (issue 219); the wish decides
       player.dispose?.(); rig.end();
       const mat = practiceMat(); if (mat) { mat.visible = true; if (mat.userData.levelScale) mat.scale.copy(mat.userData.levelScale); }
-      stageCamera.copyPosition(was.position); stageCamera.fov = was.fov; stageCamera.near = was.near; stageCamera.project();
-      if (controls) { if (was.target) stageCamera.copyTarget(was.target); stageCamera.update(); }
-      const caption = $('show-caption'); if (caption) caption.hidden = true;
+      slots.caption.hide();
     },
 
     // Each animation frame while a ported show plays (app.js calls it instead of the course or play pose).
@@ -212,11 +214,7 @@ export function createShowPlayer({ document, scene, camera, controls, stageCamer
       keepBig();
       if (controls) stageCamera.copyTarget(look);
       if (place?.environment?.texture) scene.environmentIntensity = place.environment.intensity;
-      const box = $('show-caption');
-      if (box) {
-        const text = [banner, caption].filter(Boolean).join('\n');
-        box.hidden = !text; if (box.textContent !== text) box.textContent = text;
-      }
+      slots.caption.set([banner, caption].filter(Boolean).join('\n'));
       return true;
     },
 
