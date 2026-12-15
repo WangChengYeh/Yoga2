@@ -7,7 +7,7 @@ import { showDistance, zoomShot, SHOW_MAX_SPAN, adjustShot } from '../../devices
 import { cameraZoom } from '../../devices/stage-camera/camera-settings.js?v=0.17.65';
 import { setupShowGestures, onDocument } from '../../devices/touch/index.js?v=0.17.65';
 import { versioned } from '../../versioned.js?v=0.17.65';
-import { el } from '../../devices/display/dom.js?v=0.17.65';
+import { createSlots } from '../../devices/display/slots.js?v=0.17.65';
 
 // A show with sound waits for a tap when there has been none since the page loaded (issue 337): the
 // phone plays no sound before one. Web Audio already running, or any tap before, and it starts at once.
@@ -33,8 +33,7 @@ const wrapAngle = a => Math.atan2(Math.sin(a), Math.cos(a));
  * show() and venue(): the show and venue of the level on screen (the flow loads them). changed(): something the
  * panel shows changed (it waits for a tap, the tap came).
  */
-export function createShowPlayer({ document, scene, camera, controls, stageCamera: stage, picture = null, sound = null, voice = { pause: () => false, resume() {} }, getCoach = () => null, show, venue, onRuntime = () => {}, sayInTurn = () => {}, changed = () => {} }) {
-  const $ = id => el(document, id);
+export function createShowPlayer({ document, scene, camera, controls, stageCamera: stage, picture = null, slots = createSlots(document), sound = null, voice = { pause: () => false, resume() {} }, getCoach = () => null, show, venue, onRuntime = () => {}, sayInTurn = () => {}, changed = () => {} }) {
   // The camera as the show's (devices/stage-camera): its shots go in only while the camera follows the show.
   const stageCamera = stage.as ? stage.as('show') : stage;
   // The show playing (null: none). until: when it is over on the clock (0: no show; Infinity: held or waiting).
@@ -190,7 +189,7 @@ export function createShowPlayer({ document, scene, camera, controls, stageCamer
       voice.resume(listening); // always: it lets go of the microphone hold (issue 219); the wish decides
       player.dispose?.(); rig.end();
       const mat = practiceMat(); if (mat) { mat.visible = true; if (mat.userData.levelScale) mat.scale.copy(mat.userData.levelScale); }
-      const caption = $('show-caption'); if (caption) caption.hidden = true;
+      slots.caption.hide();
     },
 
     // Each animation frame while a ported show plays (app.js calls it instead of the course or play pose).
@@ -215,11 +214,7 @@ export function createShowPlayer({ document, scene, camera, controls, stageCamer
       keepBig();
       if (controls) stageCamera.copyTarget(look);
       if (place?.environment?.texture) scene.environmentIntensity = place.environment.intensity;
-      const box = $('show-caption');
-      if (box) {
-        const text = [banner, caption].filter(Boolean).join('\n');
-        box.hidden = !text; if (box.textContent !== text) box.textContent = text;
-      }
+      slots.caption.set([banner, caption].filter(Boolean).join('\n'));
       return true;
     },
 

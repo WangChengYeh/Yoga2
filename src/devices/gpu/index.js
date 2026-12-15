@@ -6,7 +6,7 @@
 //   completion.js  has the card finished? (so the AI and a frame do not pile up)
 //   scheduler.js, budget.js, policy.js   who goes first, and how much of the card each may use
 //   ledger         who has asked for how much, against what this device can give (reserve / release)
-export { TEXTURE_LIMITS, textureLimit, fittedSize, textureBytes, fitModelTextures } from './textures.js?v=0.17.65';
+export { TEXTURE_LIMITS, textureLimit, fittedSize, textureBytes, fitModelTextures, groupTextureBytes } from './textures.js?v=0.17.65';
 
 /** The system took the 3D away (lost) or gave it back (restored). Returns the removal of both listeners. */
 export function onContext(canvas, { lost = () => {}, restored = () => {} } = {}) {
@@ -20,6 +20,16 @@ export function onContext(canvas, { lost = () => {}, restored = () => {} } = {})
  * it either way (a second reserve by the same name replaces the first); release(who) gives it back.
  * `limit` is what this device can give in all (Infinity: not known, everything fits).
  */
+/**
+ * How much of the graphics card the page may plan to hold. An iPhone / iPad web page: the 3D and the AI share about
+ * 1.5 GB before Safari drops the page (issue 372). Elsewhere half of what the browser says the device has
+ * (navigator.deviceMemory, GB); a browser that does not say has no limit here.
+ */
+export function ledgerLimit({ iosWeb = false, deviceMemoryGB = null } = {}) {
+  if (iosWeb) return 1.5e9;
+  return Number.isFinite(deviceMemoryGB) && deviceMemoryGB > 0 ? deviceMemoryGB * 1e9 / 2 : Infinity;
+}
+
 export function createLedger({ limit = Infinity, onChange = () => {} } = {}) {
   const held = new Map();
   const used = () => [...held.values()].reduce((sum, bytes) => sum + bytes, 0);

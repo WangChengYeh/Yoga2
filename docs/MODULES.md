@@ -57,7 +57,7 @@
 
 「說一句話」在 `speaker.js`（步驟 2 從 `coach/talk/voice-session.js` 搬來）：一次一句、開始和播放的逾時、失敗後重試、iPhone 要先點一下。它是「對話」（`coach/talk/voice-session.js`）的一組方法，和對話共用同一份狀態，所以每一步的先後和原本在同一個檔案時完全一樣。
 
-還沒做的：`music` 和 `cheer` 還是兩個 AudioContext，之後合成一個；暫停也還沒直接登記在這裡（現在由關卡和語音各自處理）。
+整頁只有一個聲音時鐘（AudioContext）：`music.js` 建立並看顧它，`cheer.js` 用同一個。暫停時加油音樂停掉自己的音符並記住位置，繼續時從那裡接著放；不去停時鐘。
 
 ### 麥克風 `devices/mic`
 
@@ -95,7 +95,7 @@
 
 例外：`update.js`（更新程式必須在其他東西都載入失敗時還能動，所以不依賴任何模組）。
 
-還沒做的：`slots`——各個面板（語音、相機、回報、課程包…）還是自己拿到元素後自己填內容，只是「找元素」走同一個門；把「下方控制列、提示、字幕」做成具名的位置要等步驟 7、8。版面的邊界量測（`observeStageInsets`）還在場景鏡頭的 `framing.js`。
+具名位置在 `slots.js`：`caption`（下面一條的訊息行：表演字幕）、`barTitle`（下面一條的標題）。上層寫位置的名字，不自己找元素（有測試）。要顯示新的東西，就在這裡加一個位置，放在上下兩條其中一條。提示（`hint-display.js`）和分數本來就在顯示這一群裡。版面的邊界量測（`observeStageInsets`）在場景鏡頭的 `framing.js`。
 
 ### 觸控 `devices/touch`
 
@@ -107,7 +107,7 @@
 
 **狀態：第一部分完成（步驟 4）。** 現在是 `src/devices/touch/`：`index.js`（`onDocument()`：整個頁面的點擊、按下、按鍵；`onStageTap()`：點 3D 畫面，換成 −1…1 的座標；`touched()`）、`lesson-gestures.js`（原 `camera-gestures.js`）、`show-gestures.js`（原 `show-camera.js` 的手勢那一半；另一半「把調整量疊到分鏡上」搬到 `devices/stage-camera/adjust.js`）。指標、滾輪、觸控事件和整頁的點擊／按鍵在 `src/` 裡只出現在這個資料夾。
 
-還沒做的：`onGesture(owner, …)`——上課的手勢、表演的手勢、OrbitControls 自己收的拖動還是三套，只是都放在同一個資料夾；「現在的主人只有一個」要等步驟 7 拆關卡時由流程層指定。個別按鈕的 `click` 屬於顯示的位置（步驟 5）。
+單一主人：`createStageOwner(who)`。畫面上的手指現在歸誰，和場景鏡頭跟隨的來源是同一個答案（`lesson`、`map`、`show`）；上課的手勢只在 `lesson` 時反應，表演的手勢只在 `show` 時反應，所以一次拖動不會同時動到兩樣東西。個別按鈕的 `click` 屬於顯示它的模組。
 
 ### 場景鏡頭 `devices/stage-camera`
 
@@ -122,7 +122,7 @@
 
 **狀態：第一部分完成（步驟 3）。** 現在是 `src/devices/stage-camera/`：`index.js`（`createStageCamera()`：`setPosition` / `copyPosition` / `lerpPosition`、`setTarget` / `copyTarget` / `lerpTarget`、`lookAt`、`fov` / `near` / `far` / `aspect` 加 `project()`、`limits`、`update()`、`personCanMove`）、`director.js`（原 `camera-director.js`）、`framing.js`（原 `auto-framing.js`）。主程式、關卡、娛樂模式裡 75 處直接改鏡頭的寫法都改成走這個介面；`tests/layers.test.js` 檢查別處不能再寫鏡頭的位置、鏡頭參數、看的點和轉動範圍。讀（位置、距離、投影）不限制。
 
-還沒做的：`follow(source)`——三種來源（上課取景、地圖導演、表演分鏡）現在還是各自在自己的模組裡決定何時寫，只是都經過同一個入口；人的調整量 `adjust` 還分在 `coach/roam/play-mode.js` 和 `show-camera.js`。這兩件等步驟 4（觸控）和步驟 7（拆 `flow/play-levels.js`）一起收。
+`follow(() => 來源)`：鏡頭一次只跟一個來源——`lesson`（上課視角和自動取景）、`map`（小鎮的導演、開門）、`show`（表演的分鏡、表演後滑向瑜伽墊）。這個答案只在 `app.js` 給一次，每次有人寫鏡頭時都會問。每個來源拿到的是 `stageCamera.as(名字)`：輪到它時才寫得進「站在哪、看哪」，其他時候寫了沒有作用，並記在 `refused`（回報包看得到誰在不該寫的時候寫）。鏡頭的焦段和限制不擋：來源離開時自己放回去。表演結束時先把鏡頭放回原處再交出去。
 
 ### 手機相機 `devices/body-camera`
 
@@ -154,7 +154,7 @@
 
 **狀態：第一部分完成（步驟 6a）。** 現在是 `src/devices/gpu/`：`index.js`（`onContext()`：3D 被收走和回來；`createLedger()`：誰佔了多少、放不放得下）、`textures.js`（原 `texture-budget.js`）、`bytes.js`、`memory.js`、`tracker.js`（用量）、`completion.js`（做完了沒）、`scheduler.js`、`budget.js`、`policy.js`（誰先做、各用多少）。`webglcontextlost` / `restored` 只出現在這個資料夾。
 
-還沒做的：記帳現在只是紀錄（教練貼圖會登記，寫進事件紀錄 `gpu-ledger`），還沒有拿來把關；場地和 AI 模型還沒登記，也還不知道每台裝置的上限。要讓它真的擋（進場地前先讓出上一個場地、AI 太大就不載）是行為改變，等 issue 585 在 iPhone 上的結果再決定。`logs/memory-diagnostics.js` 是紀錄服務，留在上層。
+記帳會把關：`ledgerLimit()` 給出這台裝置的上限（iPhone／iPad 網頁 1.5 GB，issue 372；其他是瀏覽器回報的記憶體的一半；沒回報就沒有上限）。教練貼圖、場地的圖片（進場時量 `groupTextureBytes`，離開時放掉）、瀏覽器裡的 AI 模型都登記。場地放進去超過上限時，之後的場地改用手機尺寸的圖片（事件 `gpu-gate`）；已經蓋好的場地不會被拿掉。還沒做的：AI 模型載入前先問放不放得下（現在是載入時登記）；上限的數字要用 iPhone 的實測再校正。`logs/memory-diagnostics.js` 是紀錄服務，留在上層。
 
 ### AI `devices/ai`
 
@@ -246,7 +246,7 @@ src/devices/      第 1 層  sound-out · mic · display · touch · stage-camer
 - 第 0 層的東西（Web Audio、`speechSynthesis`、`SpeechRecognition`、`getUserMedia`、指標事件、`camera` 的寫入、`renderer`、找元素、`webglcontextlost`、`navigator.gpu`、原生 AI 的橋）都只出現在它的裝置資料夾裡，各有一條測試。
 - 沒有任何檔案 import 上一層的檔案（`devices` < `coach` < `flow`、`logs` < `app.js`），有一條測試。
 
-還沒收的是各裝置更進一步的介面，都寫在那個裝置的「還沒做的」：聲音的兩個 AudioContext 合一、觸控的單一主人 `onGesture`、場景鏡頭的 `follow(source)`、顯示的具名位置 `slots`、顯示卡的記帳從紀錄變成把關。這些是行為會變的改動，各自跟著需要它的 issue 做，不是搬檔案。
+各裝置進一步的介面也做了（步驟 11）：聲音一個時鐘、鏡頭的 `follow`、觸控的單一主人、顯示的具名位置、顯示卡的記帳把關。細節在各裝置那一節。
 
 ## 搬遷順序
 
@@ -257,16 +257,17 @@ src/devices/      第 1 層  sound-out · mic · display · touch · stage-camer
 | 0 | `flow/pause.js`（issue 578） | **完成**，v0.17.62 |
 | 1 | **聲音輸出**：`sound-unlock.js`、`cheer-music.js`、`sound-wish.js` 搬進 `devices/sound-out`，靜音和語音的入口收成一個 | **完成**（「說」的排隊留到步驟 2 一起搬） |
 | 2 | **麥克風**：`coach/talk/voice-session.js` 拆成「對話」（留在原檔）、「說」（`devices/sound-out/speaker.js`）、「聽」和回音（`devices/mic/`） | **完成** |
-| 3 | **場景鏡頭**：導演和取景搬進 `devices/stage-camera`，所有改鏡頭的地方走 `createStageCamera()` 的介面 | **完成**（來源切換 `follow` 留到步驟 4、7） |
-| 4 | **觸控**：兩套手勢搬進 `devices/touch`，整頁的點擊／按鍵和點畫面走 `onDocument()` / `onStageTap()` | **完成**（單一主人 `onGesture` 留到步驟 7） |
-| 5 | **顯示**：畫布、燈光、外觀、全螢幕、鍵盤空間、提示顯示搬進 `devices/display`；畫圖走 `createPicture()`，找元素走 `el` / `one` / `all` | **完成**（具名位置 `slots` 留到步驟 7、8） |
+| 3 | **場景鏡頭**：導演和取景搬進 `devices/stage-camera`，所有改鏡頭的地方走 `createStageCamera()` 的介面 | **完成**（`follow` 在步驟 11） |
+| 4 | **觸控**：兩套手勢搬進 `devices/touch`，整頁的點擊／按鍵和點畫面走 `onDocument()` / `onStageTap()` | **完成**（單一主人在步驟 11） |
+| 5 | **顯示**：畫布、燈光、外觀、全螢幕、鍵盤空間、提示顯示搬進 `devices/display`；畫圖走 `createPicture()`，找元素走 `el` / `one` / `all` | **完成**（`slots` 在步驟 11） |
 | 6 | **手機相機**：`camera-session.js` → `devices/body-camera`，姿勢面板向它要相機 | **完成** |
-| 6a | **顯示卡**：圖片上限、用量、做完了沒、排程 → `devices/gpu`；`onContext()`、`createLedger()` | **完成**（記帳還沒把關） |
+| 6a | **顯示卡**：圖片上限、用量、做完了沒、排程 → `devices/gpu`；`onContext()`、`createLedger()` | **完成**（把關在步驟 11） |
 | 6b | **AI**：選擇、原生橋、瀏覽器模型、worker、模型清單 → `devices/ai` | **完成**（`coach/talk/local-ai.js` 的兩半留到步驟 7 後拆） |
 | 7 | **拆 `flow/play-levels.js`**：表演播放 → `coach/show/player.js`，地圖鏡頭 → `devices/stage-camera/map-view.js`，面板 → `flow/level-panel.js`，場地載入 → `flow/level-venue.js`，開門 → `flow/level-door.js`；剩下的是流程 | **完成**（858 → 514 行） |
 | 8 | **`app.js` 只剩接線和主迴圈**：瑜伽課的畫面 → `coach/lesson/panel.js`，步調（排程、自動降載、設定、像素比）→ `devices/gpu/pacing.js`，選單和 Demo → `flow/menu.js`，上課視角 → `devices/stage-camera/practice-view.js`，載入畫面 → `devices/display/loading-screen.js` | **完成**（519 → 356 行：接線、開機順序、主迴圈、唯一的 `dispatch`） |
 | 9 | **AI 拆兩半**：`devices/ai/runner.js`（載入、送出、取消、逾時、這台手機失敗過什麼）和 `coach/talk/local-ai.js`（要問什麼） | **完成** |
 | 10 | **每一層一個資料夾**：63 個檔搬進 `flow/`、`coach/…`、`logs/`、`devices/`；分層規則改成依資料夾檢查 import | **完成** |
+| 11 | **裝置的介面收齊**：鏡頭 `follow(來源)` 和 `as(名字)`、觸控的單一主人、顯示的具名位置 `slots`、聲音一個 AudioContext、顯示卡記帳有上限並影響下一次載入 | **完成** |
 
 順序的理由（顯示卡的 `reserve` 如果 issue 585 在縮小圖片之後還會發生，就提前到第 1 步之前做）：聲音和麥克風最獨立、越層最少，先做風險最低，也先把「裝置模組群」的寫法定下來；場景鏡頭和觸控互相牽連，接著一起理清；顯示牽涉的檔案最多，放在後面；`flow/play-levels.js` 要等它用到的裝置都有模組了才拆得乾淨。
 

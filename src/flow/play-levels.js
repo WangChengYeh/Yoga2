@@ -32,7 +32,7 @@ export { showNeedsTap, SHOW_END, showEndHold };
 export const ALL_OPEN = true;
 const FADE_MS = 250;
 
-export function setupLevels({ document, scene, renderer = null, picture = renderer ? createPicture(renderer) : null, sound = null, voice = { pause: () => false, resume() {} }, quality = () => 'normal', camera, controls, stageCamera = createStageCamera({ camera, controls }), getCoach = () => null, playMode, course, getScores = () => null, storage = globalThis.localStorage, onRuntime = () => {}, onPhase = () => {}, say = () => {}, sayInTurn = say, speaking = () => false }) {
+export function setupLevels({ document, scene, ledger = null, venueBytes = () => 0, renderer = null, picture = renderer ? createPicture(renderer) : null, sound = null, voice = { pause: () => false, resume() {} }, quality = () => 'normal', camera, controls, stageCamera = createStageCamera({ camera, controls }), getCoach = () => null, playMode, course, getScores = () => null, storage = globalThis.localStorage, onRuntime = () => {}, onPhase = () => {}, say = () => {}, sayInTurn = say, speaking = () => false }) {
   const order = levelOrder(LEVELS, CHAPTERS);
   let progress = loadProgress(storage), state = initialLevelState(), chapter = currentChapter(order, progress.done);
   let showQuiet = null;
@@ -143,7 +143,7 @@ export function setupLevels({ document, scene, renderer = null, picture = render
   let sceneBefore = null;
   function leaveVenue() {
     player.stop(); player.until = 0;
-    if (venue) { scene.remove(venue.group); venue.dispose?.(); }
+    if (venue) { scene.remove(venue.group); venue.dispose?.(); ledger?.release('venue'); }
     if (sceneBefore) { scene.fog = sceneBefore.fog; scene.environment = sceneBefore.environment; scene.environmentIntensity = sceneBefore.environmentIntensity; sceneBefore = null; }
     venue = null; venueSky = null; show = null;
   }
@@ -216,6 +216,10 @@ export function setupLevels({ document, scene, renderer = null, picture = render
         if (my !== token) { got.venue.dispose?.(); return; }
         venue = got.venue; show = got.show;
         mark('built');
+        // 顯示卡的帳 (devices/gpu): this venue's pictures are written down. Over what the device may hold, the venues
+        // after this one come with their phone-size pictures (show-kit/small.js): the gate acts on the next load,
+        // it never takes a venue away that is already built.
+        if (ledger && !ledger.reserve('venue', venueBytes(venue.group)) && !small.on) { small.on = true; onRuntime('gpu-gate', { phase: 'small-pictures', code: here.id }); }
       } catch (error) {
         onRuntime('level-error', { code: String(error?.message || error).slice(0, 120) });
         await fadeTo(false); dispatch({ type: 'map' }); return;

@@ -43,3 +43,17 @@ export function fitModelTextures(model, limit, { makeCanvas = (w, h) => { const 
   } });
   return report;
 }
+
+const MAPS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'alphaMap', 'aoMap', 'lightMap', 'bumpMap'];
+/** What the pictures of everything under `root` take on the graphics card (each picture once, with its smaller copies). */
+export function groupTextureBytes(root) {
+  const seen = new Set(); let bytes = 0;
+  root?.traverse?.(o => {
+    for (const m of [o.material].flat()) if (m) for (const k of MAPS) {
+      const t = m[k], image = t?.image;
+      if (!t?.isTexture || seen.has(t) || !image?.width || !image?.height) continue;
+      seen.add(t); bytes += textureBytes(image.width, image.height);
+    }
+  });
+  return bytes;
+}
