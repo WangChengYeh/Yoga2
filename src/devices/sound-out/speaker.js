@@ -1,9 +1,9 @@
 // 聲音輸出／教練說話 (docs/MODULES.md, issue 584): one sentence at a time through the voice the device gives
 // (speech.synthesis), with the start and playback watchdogs, the retry after a failure, and the tap an iPhone
-// may want first. These are the "say" methods of one conversation (voice-session.js): they are installed on
-// it and share its state (utterance, speechKind, failedSpeech, the timers), so the order of every step is
-// exactly what it was in one file. What they need from the conversation: timer / cancelTimer, emit,
-// finishInput, cancelInput, listen / scheduleListen (to hear again after a sentence), rememberSpeech / expireEcho.
+// may want first. One Speaker per conversation (voice-session.js), with its own state (utterance, speechKind,
+// failedSpeech, the audio fields; issue 657). What it needs from the conversation comes as ports: timer /
+// cancelTimer, emit, finishInput, cancelInput, listen / scheduleListen (to hear again after a sentence),
+// echo.remember / echo.expire, and whether the microphone is on.
 export class Speaker {
   /** ports: what it needs from the conversation (voice-session.js), by name, nothing else (issue 657). */
   constructor(ports) {
