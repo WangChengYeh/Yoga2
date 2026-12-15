@@ -3,7 +3,7 @@
 // over the 3D: a new thing to show is a new place here, in one of the two bars.
 //   caption    bottom bar, message line: a show's subtitle (and its banner)
 //   barTitle   bottom bar, second line: what the bar is about (課程, or 第 N 關 in a level's lesson)
-import { el } from './dom.js?v=0.17.65';
+import { el } from './dom.js?v=0.17.66';
 
 const text = (document, id) => {
   const node = () => el(document, id);

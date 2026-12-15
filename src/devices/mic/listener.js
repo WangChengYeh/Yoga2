@@ -22,7 +22,7 @@ export function isNoise(text) {
   return false;
 }
 
-import { mayHear } from './rules.js?v=0.17.65';
+import { mayHear } from './rules.js?v=0.17.66';
 
 export const listenerMethods = {
   inputEvent(type,{native=false,code,final}={}){
