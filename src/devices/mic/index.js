@@ -6,9 +6,9 @@
 //   rules.js      the three rules: always on, read only while the mouth moves, input stops output
 import { listenerMethods, recognitionMessage, isNoise } from './listener.js?v=0.17.65';
 import { echoMethods } from './echo.js?v=0.17.65';
-import { HEARING, mayHear, createHearing } from './rules.js?v=0.17.65';
+import { HEARING, mayHear, createHearing, micNeeded } from './rules.js?v=0.17.65';
 
-export { listenerMethods, echoMethods, recognitionMessage, isNoise, HEARING, mayHear, createHearing };
+export { listenerMethods, echoMethods, recognitionMessage, isNoise, HEARING, mayHear, createHearing, micNeeded };
 
 export function createMic({ window: w = globalThis.window } = {}) {
   const Recognition = w?.SpeechRecognition || w?.webkitSpeechRecognition || null;

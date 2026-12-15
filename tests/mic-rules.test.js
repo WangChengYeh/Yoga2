@@ -40,3 +40,24 @@ test('sound rule 3: the conversation tells the rule when it starts and at every 
   assert.match(app, /pause\.register\('voice',[^\n]*\{except:\['hearing'\]\}\)/); assert.match(app, /pause\.register\('sound',/);
   assert.match(app, /createHearing\(\{hold:r=>pause\.hold\(r\),release:r=>pause\.release\(r\)\}\)/);
 });
+
+// Issue 609 (「表演沒有音樂」, iPhone, v0.17.65): an open microphone silences the page's music on an iPhone. The wish
+// stays on; the program's need for the microphone during a show's music waits for the mouth to move.
+test('issue 609: on an iPhone the microphone waits for the mouth while a show\'s music plays; elsewhere it stays on', async () => {
+  const { micNeeded } = await import('../src/devices/mic/index.js');
+  assert.equal(micNeeded({ silencesMusic: true, musicPlaying: true, mouthMoving: false }), false);
+  assert.equal(micNeeded({ silencesMusic: true, musicPlaying: true, mouthMoving: true }), true, 'the person opens their mouth: the microphone opens');
+  assert.equal(micNeeded({ silencesMusic: true, musicPlaying: false }), true);
+  assert.equal(micNeeded({ silencesMusic: false, musicPlaying: true }), true, 'rule 1 where the phone allows it');
+  assert.equal(micNeeded(), true);
+});
+
+test('issue 609: the need reaches the microphone without touching the wish, and at once', async () => {
+  const { mediaActions } = await import('../src/devices/media-wish.js');
+  const open = { open: true }, shut = { open: false };
+  assert.deepEqual(mediaActions({ wish: true, need: { camera: true, mic: false }, camera: open, mic: open }), ['mic-stop']);
+  assert.deepEqual(mediaActions({ wish: true, need: { camera: true, mic: true }, camera: open, mic: shut }), ['mic-start']);
+  const app = read('app.js');
+  assert.match(app, /setupDefaultMedia\(\{need:\(\)=>\(\{camera:true,mic:micNeededNow\(\)\}\)/);
+  assert.match(app, /if \(need !== micNeed\) \{ micNeed = need;.*defaultMedia\?\.check\(\);/);
+});
