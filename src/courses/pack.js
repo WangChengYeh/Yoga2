@@ -120,9 +120,12 @@ export function readPack(input, { taken = { ids: new Set(), names: new Set() } }
   });
   const byId = new Map(lessons.map((l) => [l.id.slice(packId.length + 1), l.id]));
   if (byId.size !== lessons.length) fail('lessons：有兩個動作用了同一個 id。');
+  const seen = new Set();   // course ids of this pack (issue 688: two courses with one id were both taken)
   const courses = pack.courses.map((c, i) => {
     const where = `第 ${i + 1} 個課程`, courseId = `${packId}-${id(c?.id, where)}`, name = text(c.name, 20, `${where} name`);
     if (!Array.isArray(c.lessons) || !c.lessons.length) fail(`${where}（${name}）：lessons 要列出動作的 id。`);
+    if (seen.has(courseId)) fail(`${where}：id「${c.id}」這個包裡已經有一個課程用了，換一個。`);
+    seen.add(courseId);
     if (taken.ids.has(courseId)) fail(`${where}：id「${courseId}」已經有了，換一個。`);
     if (taken.names.has(name)) fail(`${where}：「${name}」這個名字已經有課程用了，換一個（語音要分得出來）。`);
     return Object.freeze({ id: courseId, name, pack: packId, lessons: Object.freeze(c.lessons.map((l) => byId.get(l) || fail(`${where}（${name}）：沒有叫「${l}」的動作。`))) });
@@ -138,6 +141,7 @@ export function savedPacks(storage = globalThis.localStorage) {
   try { const list = JSON.parse(storage?.getItem(KEY) || '[]'); return Array.isArray(list) ? list.filter((p) => typeof p === 'string') : []; } catch { return []; }
 }
 export function keepPack(textOfPack, packId, storage = globalThis.localStorage) {
+  readPack(textOfPack);   // only a pack that reads is kept (issue 688): the store never holds a bad one
   const list = savedPacks(storage).filter((t) => { try { return JSON.parse(t).id !== packId; } catch { return false; } });
   storage.setItem(KEY, JSON.stringify([...list, textOfPack]));
 }

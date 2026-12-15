@@ -98,3 +98,12 @@ test('every held pose of the built-in pack can be seen: arms, twist or side bend
   assert.equal(coachTurn({ fold: 50 * deg }), SIDE_TURN);
   assert.equal(coachTurn({ lunge: { front: 'left', stride: 30 * deg, wide: 1 } }), 0);
 });
+
+// Issue 688: one course id once in a pack.
+test('issue 688: two courses with one id are refused; one name twice too; a pack of several courses is fine', () => {
+  const twoIds = one({ courses: [{ id: 'c1', name: '甲課', lessons: ['reach'] }, { id: 'c1', name: '乙課', lessons: ['reach'] }] });
+  assert.throws(() => readPack(twoIds), e => e instanceof PackError && /c1/.test(e.message) && /這個包裡已經有/.test(e.message));
+  assert.throws(() => readPack(one({ courses: [{ id: 'c1', name: '甲課', lessons: ['reach'] }, { id: 'c2', name: '甲課', lessons: ['reach'] }] })), PackError);
+  assert.deepEqual(readPack(one({ courses: [{ id: 'c1', name: '甲課', lessons: ['reach'] }, { id: 'c2', name: '乙課', lessons: ['reach'] }] })).courses.map(c => c.id), ['mine-c1', 'mine-c2']);
+  const storage = memory(); assert.throws(() => keepPack(JSON.stringify(twoIds), 'y1', storage), PackError); assert.equal(savedPacks(storage).length, 0, 'a bad pack is not kept');
+});
