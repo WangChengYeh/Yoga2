@@ -6,7 +6,7 @@ test('runtime ring is bounded, deduplicates progress, and persists no arbitrary 
  const h=harness();for(let i=0;i<100;i++)h.log.record('ai',{phase:'loading',question:'private',rgba:[1]});assert.equal(h.writes,2);
  h.events.error({type:'error',error:new Error('private https://example.test/file.js?token=secret out of memory'),filename:'https://cdn.test/app.js?token=secret',lineno:8,colno:3});
  const error=h.log.diagnostics.current.events.at(-1);assert.equal(error.hint,'memory-allocation-text');assert.equal(error.source,'app.js');assert.equal(error.line,8);
- for(let i=0;i<200;i++)h.log.record('phase'+i);assert.equal(h.log.diagnostics.current.events.length,120);assert.doesNotMatch([...h.values.values()].join(''),/private|secret|rgba|question/);h.log.dispose();
+ for(let i=0;i<400;i++)h.log.record('phase'+i);assert.equal(h.log.diagnostics.current.events.length,300);assert.doesNotMatch([...h.values.values()].join(''),/private|secret|rgba|question/);h.log.dispose();
 });
 test('unclean previous session survives reload as evidence but is explicitly not a crash verdict',()=>{
  const first=harness();first.log.record('webgl-context-lost');const saved=first.values.get('yoga2.runtime.v1');const next=harness(saved);

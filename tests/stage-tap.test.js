@@ -36,3 +36,22 @@ test('issue 625: a tap on the town does not count as the person turning the came
   const { readFileSync } = await import('node:fs');
   assert.match(readFileSync(new URL('../src/coach/roam/play-mode.js', import.meta.url), 'utf8'), /Math\.abs\(wrap\(next\.h - was\.h\)\) < \.009 && Math\.abs\(next\.v - was\.v\) < \.009 && Math\.abs\(next\.zoom \/ \(was\.zoom \|\| 1\) - 1\) < \.01\) \{ manual = false; return; \}/);
 });
+
+// The person, 2026-12-15: 「回報問題的資訊不夠」「觸控移動的資訊？」「觸控不要那麼靈敏！慢慢移！」.
+test('every gesture on the stage goes to the run log: kind, how far, how long, how many fingers', async () => {
+  const { recordGestures } = await import('../src/devices/touch/index.js');
+  const s = stage(), got = []; recordGestures(s.el, (type, data) => got.push([type, data.phase, data.code]), { now: s.clock.now });
+  s.clock.set(0); s.fire('pointerdown', { clientX: 10, clientY: 10 }); s.clock.set(90); s.fire('pointerup', { clientX: 12, clientY: 11 });
+  s.clock.set(1000); s.fire('pointerdown', { clientX: 10, clientY: 10 }); s.fire('pointermove', { clientX: 90, clientY: 40 }); s.clock.set(1400); s.fire('pointerup', { clientX: 90, clientY: 40 });
+  s.clock.set(2000); s.fire('pointerdown', { clientX: 10, clientY: 10 }); s.fire('pointerdown', { pointerId: 2, clientX: 60, clientY: 10 }); s.fire('pointerup', { pointerId: 2, clientX: 80, clientY: 10 }); s.clock.set(2300); s.fire('pointerup', { clientX: 5, clientY: 10 });
+  s.clock.set(3000); s.fire('pointerdown', { clientX: 10, clientY: 10 }); s.clock.set(3900); s.fire('pointerup', { clientX: 10, clientY: 10 });
+  assert.deepEqual(got, [['touch', 'tap', '2:1:90:1'], ['touch', 'drag', '80:30:400:1'], ['touch', 'pinch', '-5:0:300:2'], ['touch', 'long', '0:0:900:1']]);
+});
+
+test('the camera moves slower under the finger', async () => {
+  const { TOUCH_FEEL } = await import('../src/devices/touch/index.js'), { SHOW_ADJUST } = await import('../src/devices/stage-camera/adjust.js');
+  assert.ok(TOUCH_FEEL.rotateSpeed < 1 && TOUCH_FEEL.zoomSpeed < 1); assert.equal(SHOW_ADJUST.degPerPx, TOUCH_FEEL.showDegPerPx);
+  const { readFileSync } = await import('node:fs');
+  assert.match(readFileSync(new URL('../src/devices/display/scene.js', import.meta.url), 'utf8'), /controls\.rotateSpeed = TOUCH_FEEL\.rotateSpeed; controls\.zoomSpeed = TOUCH_FEEL\.zoomSpeed;/);
+  assert.match(readFileSync(new URL('../src/flow/play-levels.js', import.meta.url), 'utf8'), /onRuntime\('tap', \{ phase: hit\?\.level \? 'level'/);
+});

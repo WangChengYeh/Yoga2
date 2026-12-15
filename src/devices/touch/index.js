@@ -54,3 +54,31 @@ export function onStageTap(element, handler, { now = () => performance.now() } =
 export function createStageOwner(who = () => null) {
   return { get owner() { return who(); }, is: name => who() === name };
 }
+
+/**
+ * How strongly a finger moves the camera (the person, 2026-12-15: 「觸控不要那麼靈敏！慢慢移！」). rotateSpeed and
+ * zoomSpeed are the orbit's (1 = three.js default); showDegPerPx is a show's turn per pixel of drag (was 0.4).
+ */
+export const TOUCH_FEEL = Object.freeze({ rotateSpeed: 0.45, zoomSpeed: 0.5, showDegPerPx: 0.2 });
+
+/**
+ * Every gesture on the stage into the run log (the person, 2026-12-15: 「回報問題的資訊不夠」「觸控移動的資訊？」):
+ * kind (tap, drag, long, pinch), how far (px, across and down), how long (ms) and how many fingers, as
+ * touch {phase: kind, code: dx:dy:ms:fingers}. What a tap reached is written by whoever takes the tap.
+ */
+export function recordGestures(element, onRuntime = () => {}, { now = () => performance.now() } = {}) {
+  const down = new Map(); let most = 0, start = null;
+  const begin = e => { if (!down.size) { start = { x: e.clientX, y: e.clientY, t: now() }; most = 0; } down.set(e.pointerId, { x: e.clientX, y: e.clientY }); most = Math.max(most, down.size); };
+  const move = e => { if (down.has(e.pointerId)) down.set(e.pointerId, { x: e.clientX, y: e.clientY }); };
+  const end = e => {
+    if (!down.has(e.pointerId)) return; down.delete(e.pointerId);
+    if (down.size || !start) return;
+    const dx = Math.round(e.clientX - start.x), dy = Math.round(e.clientY - start.y), ms = Math.round(now() - start.t), far = Math.hypot(dx, dy);
+    const kind = most > 1 ? 'pinch' : far <= TAP.px ? (ms <= TAP.ms ? 'tap' : 'long') : 'drag';
+    onRuntime('touch', { phase: kind, code: `${dx}:${dy}:${ms}:${most}` }); start = null;
+  };
+  const opts = { capture: true, passive: true };
+  element.addEventListener('pointerdown', begin, opts); element.addEventListener('pointermove', move, opts);
+  element.addEventListener('pointerup', end, opts); element.addEventListener('pointercancel', end, opts);
+  return () => { for (const [t, f] of [['pointerdown', begin], ['pointermove', move], ['pointerup', end], ['pointercancel', end]]) element.removeEventListener(t, f, opts); };
+}

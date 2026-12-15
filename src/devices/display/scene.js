@@ -1,6 +1,7 @@
 // The 3D practice scene, without the page around it: renderer, camera, orbit
 // controls, studio lights, the mat, and loading the coach model. app.js wires
 // these to the course, the camera panel and the voice coach.
+import { TOUCH_FEEL } from '../touch/index.js?v=0.17.72';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -32,6 +33,8 @@ export function createPracticeScene({ lowPower = false, onUserOrbit = () => {} }
   guardPointerCapture(renderer.domElement);
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true; controls.dampingFactor = ORBIT.damping;
+  // Slower under the finger (the person, 2026-12-15: 「觸控不要那麼靈敏！慢慢移！」; devices/touch TOUCH_FEEL).
+  controls.rotateSpeed = TOUCH_FEEL.rotateSpeed; controls.zoomSpeed = TOUCH_FEEL.zoomSpeed;
   controls.enablePan = false;
   controls.minPolarAngle = ORBIT.minPolar;
   controls.maxPolarAngle = ORBIT.maxPolar;
