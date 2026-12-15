@@ -1,23 +1,22 @@
-// The town's car (the person, 2026-12-15: 「做一台車子，把街道擴張到可以來回」): one small car goes up
-// and back on the near street, east in the south lane, west in the north lane (drives on the right),
-// turning round near each end. It gives way to the coach: anyone on the road ahead of it, it slows and
+// The town's car (the person, 2026-12-15: 「做一台車子，把街道擴張到可以來回」): one car goes up and back on
+// its asphalt road across the bottom of the map (level-layout.js ROAD; 「最下面真的開一條柏油道路，給車子開」
+// 「車子不要開在紅磚路上」), east in the south lane, west in the north lane (drives on the right), turning
+// round out past the map's edges. It gives way to the coach: anyone on the road ahead of it, it slows and
 // waits until she is clear. Moved by update(dt) only (no clock of its own), so the same steps give the
 // same places; the town calls it each frame while it is shown.
 // Its look (the person, 2026-12-15: 「車子太陽春了，可以找個GLB?」「黄色计程车」): Kenney's Car Kit taxi
 // (CC0, public/models/taxi/), loaded from url; until it has come (or if it cannot), a car of boxes.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { TOWN } from './level-layout.js?v=0.17.81';
+import { ROAD } from './level-layout.js?v=0.17.81';
 
 export const CAR = Object.freeze({
-  street: TOWN.streets[0],           // the near street, on screen from the map's first view
+  road: ROAD.z,                      // the middle of its road
   w: 1.4, l: 2.6, h: 1.4,           // body width and length, roof height (she is 1.65 m): the taxi, scaled to 1.4 m wide
-  speed: 3.5,                       // metres a second, a slow town car
+  speed: 4.5,                       // metres a second (about 16 km/h)
   accel: 3,                         // how fast it starts and stops, m/s²
-  ends: TOWN.halfStreet,            // x where it turns round, the middle of the round turning place at each end
-  // Its middle runs this far from the street's middle: she walks the street's middle line (routeTo),
-  // and the car passes her there with her body (0.3 m round) clear of it.
-  offset: TOWN.street / 2 - 1.4 / 2 - .05,
+  ends: 30,                         // x where it turns round, past the map's edges (±24 m)
+  offset: ROAD.lane / 2,            // its middle runs in the middle of its lane
   ahead: 4.5,                       // it stops for her when she is in its lane this far in front of its nose, or nearer
   slow: 1.2,                        // passing near her (on the middle line) it goes no faster than this, m/s
 });
@@ -28,7 +27,7 @@ const BODY = .3;                    // her body's radius
 const R = CAR.offset, STRAIGHT = CAR.ends * 2, LOOP = 2 * STRAIGHT + 2 * Math.PI * R;
 export function carAt(s) {
   s = ((s % LOOP) + LOOP) % LOOP;
-  const z0 = CAR.street;
+  const z0 = CAR.road;
   if (s < STRAIGHT) return { x: -CAR.ends + s, z: z0 + R, heading: Math.PI / 2 };
   s -= STRAIGHT;
   if (s < Math.PI * R) { const a = s / R; return { x: CAR.ends + R * Math.sin(a), z: z0 + R * Math.cos(a), heading: Math.PI / 2 + a }; }

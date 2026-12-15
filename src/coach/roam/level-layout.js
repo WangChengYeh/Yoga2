@@ -33,17 +33,17 @@ export function currentChapter(order, done) {
 // 要移動到這個building 門口才能進去」): an avenue from the mat northwards (x = 0) and streets
 // across it; a building per level on a lot beside a street, its door on the street. Metres;
 // x east, z south; the camera first looks north, up the avenue.
-// Every way is a red-brick walkway (the person, 2026-12-15: 「不要柏油，全部都要紅磚步道」); the streets across
-// the avenue are two lanes wide, a car goes up and back on the near one (the person, 2026-12-15: 「做一台車子，把街道擴張到可以來回」), a sidewalk on each side.
-// 3.6 m: the rows back to back between the two streets keep half a metre apart (13 m between the streets).
-const STREET = 3.6, SIDE = .7, TURN = 2.8;
+// Every way in the town is a red-brick walkway (the person, 2026-12-15: 「不要柏油，全部都要紅磚步道」); the
+// streets across the avenue are 3.6 m wide (「把街道擴張到可以來回」), a sidewalk on each side. 3.6 m: the rows
+// back to back between the two streets keep half a metre apart (13 m between the streets).
+const STREET = 3.6, SIDE = .7;
+// The car's road (the person, 2026-12-15: 「最下面真的開一條柏油道路，給車子開」「車子不要開在紅磚路上」): asphalt,
+// two lanes, east–west across the bottom of the map's view (just south of the mat; the flower beds beyond it), running on past the
+// map's edges both ways; the car turns round out there.
+export const ROAD = Object.freeze({ z: 4.6, width: 6, lane: 3, half: 80 });
 export const TOWN = Object.freeze({
   road: 2.4,                        // the avenue's width (a walkway)
-  street: STREET,                   // a street's width: two lanes of LANE metres
-  lane: STREET / 2,
-  // The near street ends in a round turning place at each end (centre x = ±halfStreet): the car turns there.
-  turn: TURN,                       // its radius
-  turnFrom: 14 - Math.sqrt(TURN ** 2 - (STREET / 2) ** 2), // x where it opens out of the street (sidewalks stop)
+  street: STREET,                   // a street's width (a walkway)
   side: SIDE,                       // a sidewalk's width, on both sides of the avenue and the streets
   streets: Object.freeze([-7, -20]), // z of each street (east–west); the avenue joins them to the mat
   halfStreet: 14,                   // streets run from x = -14 to 14
