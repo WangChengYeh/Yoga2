@@ -7,7 +7,7 @@
 //               (the devices' pictures, the way out and the menu are the top bar's own buttons)
 //   bottom bar  caption  the message line: a show's subtitle and banner
 //               barTitle what the bar is about (課程, or 第 N 關 in a level's lesson)
-import { el } from '../display/dom.js?v=0.17.68';
+import { el } from '../display/dom.js?v=0.17.69';
 
 const text = (document, id) => {
   const node = () => el(document, id);
