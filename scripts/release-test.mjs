@@ -389,11 +389,12 @@ try {
     const a = levels[0];
     const i578 = await page(`${H} if(!(L.state.phase==='show'&&L.state.level==='${a.id}')){ await T.call('go_level',{number:${a.number}}); await until(()=>L.state.phase==='show'&&L.state.level==='${a.id}',180000); }
       await until(()=>L.showTime>2,20000); const m=document.getElementById('practice-settings'); const music=()=>window.__yoga2Sound?.()?.state||null;
-      const P=()=>window.__yoga2Pause?.()||{}; const t1=L.showTime; m.open=true; await sleep(300); const tOpen=L.showTime, mOpen=music(), held=P(); await sleep(3000); const t2=L.showTime;
-      m.open=false; await sleep(2500); const t3=L.showTime, mAfter=music(), let_go=P();
-      return {t1,tOpen,t2,t3,mOpen,mAfter,phase:L.state.phase,held,let_go};`);
+      const P=()=>window.__yoga2Pause?.()||{}, F=()=>window.__yoga2FramesDrawn?.()??null; const t1=L.showTime; m.open=true; await sleep(300); const tOpen=L.showTime, mOpen=music(), held=P(), f1=F(); await sleep(3000); const t2=L.showTime, drawnOpen=F()-f1;
+      m.open=false; await sleep(2500); const t3=L.showTime, mAfter=music(), let_go=P(), f2=F(); await sleep(1500); const drawnAfter=F()-f2;
+      return {t1,tOpen,t2,t3,mOpen,mAfter,phase:L.state.phase,held,let_go,drawnOpen,drawnAfter};`);
     check('issue 578: the menu open stops the show; closed, it goes on from there', i578.phase === 'show' && Math.abs(i578.t2 - i578.tOpen) < .05 && i578.t3 > i578.t2 + 1.5 && i578.t3 < i578.t2 + 3.5, i578);
     check('issue 578: the menu holds the one pause (lesson, levels, voice are its parts) and lets go of it', i578.held.paused === true && String(i578.held.reasons) === 'menu' && ['lesson', 'levels', 'voice'].every(n => i578.held.parts?.includes(n)) && i578.let_go.paused === false, { held: i578.held, let_go: i578.let_go });
+    check('issue 618: the menu open, the 3D is not drawn (the last frame stays); closed, it draws again', i578.drawnOpen === 0 && i578.drawnAfter > 0, { drawnOpen: i578.drawnOpen, drawnAfter: i578.drawnAfter });
     // On the map she stands still mid-walk while the menu is open, and walks the rest after.
     const walk = await page(`${H} const m=document.getElementById('practice-settings'); const dist=(p,q)=>Math.hypot(p.x-q.x,p.z-q.z);
       if(L.state.phase!=='map') await T.call('back_to_map',{}); await until(()=>L.state.phase==='map'&&!T.state.doing&&!T.state.busy,60000); await sleep(3000);

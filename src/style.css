@@ -313,3 +313,7 @@ html[data-play-mode="on"]:is([data-level-phase="map"],:not([data-level-phase])) 
   body.practice-fullscreen .studio:has(.coach-hello:not([hidden])) .stage-hint{visibility:hidden}
   body.practice-fullscreen .coach-hello{left:26px;transform:none}
 }
+/* Issue 620 (「Home 鍵不清楚」): in the town the button is pressed (aria-pressed=true) and took the pressed button's dark
+   green, with its dark green picture on it: nothing to see. It is white with a dark picture and ring in every state. */
+#play-mode,#play-mode[aria-pressed="true"]{background:#fff;color:#1d5145;border:2px solid #1d5145}
+#play-mode::before,#play-mode[aria-pressed="true"]::before{background:#1d5145}

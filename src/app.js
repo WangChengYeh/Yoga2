@@ -58,6 +58,9 @@ const pause=createPause({onChange:(on,reasons)=>runtimeLog.record('pause',{phase
   // Her voice is left out of 'hearing' (devices/mic/rules.js, rule 3): while the person talks everything stops, and she answers.
   pause.register('voice',{pause:()=>voicePanel?.hush(),resume:()=>voicePanel?.unhush()},{except:['hearing']}); // she stops talking; nothing new is said
   pause.register('sound',{pause:()=>soundOut.pause(),resume:()=>soundOut.resume()}); // the cheer music
+  // Issue 618 (「Menu 開啟的時候，沒有把畫布停下」): the 3D stands still and is not drawn while the menu is open; the last
+  // frame stays on the screen. Not for the person talking (rule 3 stops the sound, the picture may go on).
+  pause.register('picture',{pause(){},resume(){lastPlay=0;}},{except:['hearing']});
   // Walking, turning and dancing stand still in the frame loop (animate: no time passes for them while paused).
 }
 // 聲音輸出 (devices/sound-out): the shows' music, the cheer music, her voice. iPhone: the first tap starts them.
@@ -136,6 +139,7 @@ function dispatch(action) {
 }
 
 let framePending = false;
+let framesDrawn = 0; window.__yoga2FramesDrawn = () => framesDrawn; // checks (issue 618: none while the menu is open)
 
 function showError(title, detail, code='not-ready') {
   renderCompletion?.stop();scheduler.block('scene-error');posePanel?.stop();voicePanel?.stopAI();runtimeLog.record('scene-error',{code});memoryLog.mark('error',{module:'scene',code});
@@ -290,6 +294,7 @@ function animate(now) {
   if (now - lastRender < interval) return;
 
   lastRender = now-(now-lastRender)%interval;
+  if (pause.isPaused('picture')) return; // the menu is open: the last frame stays (issue 618)
   const cpuStarted=performance.now();
   if (levels?.drivesCoach()) {
     // A level's show (show-rig.js): the show poses the coach and moves the camera.
@@ -328,7 +333,7 @@ function animate(now) {
   if(state.ready&&$('auto-frame')?.checked&&stageCamera.source==='lesson'){stageCamera.limits.enableZoom=false;stageCamera.limits.enablePan=false;stageCamera.limits.minDistance=.05;stageCamera.limits.maxDistance=100;autoFraming?.update(now);}else{stageCamera.limits.enableZoom=true;stageCamera.limits.enablePan=!playMode?.active();}
   taskLog.record('framing.cpu',fitStarted,performance.now());
   const submitAt=performance.now();
-  try{picture.draw(scene,camera);}finally{const ended=performance.now();taskLog.record('render.cpu',cpuStarted,sceneStart);taskLog.record('render.submit',submitAt,ended);adaptive.recordCPU(ended-cpuStarted);}
+  framesDrawn++;try{picture.draw(scene,camera);}finally{const ended=performance.now();taskLog.record('render.cpu',cpuStarted,sceneStart);taskLog.record('render.submit',submitAt,ended);adaptive.recordCPU(ended-cpuStarted);}
   renderCompletion?.capture(submitAt,performance.now());taskLog.point('render.frame');
 }
 document.addEventListener('visibilitychange', () => {
