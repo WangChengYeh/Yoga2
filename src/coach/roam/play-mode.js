@@ -198,7 +198,12 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
     if (base) {
       const [x, , z] = feet(), now = sphere(camera.position.toArray(), controls.target.toArray()), b = sphere(base.pos.map((v, i) => v + [x, 0, z][i]), base.target.map((v, i) => v + [x, 0, z][i]));
       const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
-      adjust = { h: wrap(now.az - b.az), v: now.el - b.el, zoom: b.r > 1e-6 ? now.r / b.r : 1 };
+      const next = { h: wrap(now.az - b.az), v: now.el - b.el, zoom: b.r > 1e-6 ? now.r / b.r : 1 };
+      // A tap is not a camera setting (issue 625: every tap on the town was taken as one, and the view moved under the
+      // finger): under half a degree and 1 % of distance the person's adjustment stays as it was.
+      const was = adjust || { h: 0, v: 0, zoom: 1 };
+      if (Math.abs(wrap(next.h - was.h)) < .009 && Math.abs(next.v - was.v) < .009 && Math.abs(next.zoom / (was.zoom || 1) - 1) < .01) { manual = false; return; }
+      adjust = next;
       want = withAdjust(base); manual = false;
     }
     mark('camera-set', { adjust: adjustSaid(), ...relative() });
