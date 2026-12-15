@@ -35,8 +35,9 @@ export function setupLevels({ document, scene, practiceView = null, code = null 
   const order = levelOrder(LEVELS, CHAPTERS);
   let progress = loadProgress(storage), state = initialLevelState(), chapter = currentChapter(order, progress.done);
   let showQuiet = null;
-  // The menu's Demo (the person, 2026-12-14: 「menu 里边有一个叫 demo 的…把每一个关都走一次，然后走完就可以结束」).
-  const demo = { on: false, run: 0 };
+  // The menu's Tour (the person, 2026-12-14: 「menu 里边有一个叫 demo 的…把每一个关都走一次，然后走完就可以结束」;
+  // 2026-12-15: 「把demo 改成tour, tour 從第一關開始」).
+  const tour = { on: false, run: 0 };
   let venue = null, venueSky = null, show = null, samples = [], token = 0, driving = false, soundBlocked = false;
   // Play mode switched by the level itself (not by the person): playModeChanged ignores these.
   // The practice background, so play mode never keeps a venue's sky as the one to go back to.
@@ -280,15 +281,15 @@ export function setupLevels({ document, scene, practiceView = null, code = null 
     if (state.phase === 'result') {
       const avg = key => { const v = samples.map(s => s?.[key]).filter(Number.isFinite); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
       const scores = { inFrame: avg('inFrame'), match: avg('match') };
-      // The menu's Demo walks every level: it does not count as the person's own (their progress stays as it was).
-      if (!demo.on) { progress = recordDone(progress, here.id, scores); saveProgress(progress, storage); }
+      // The menu's Tour walks every level: it does not count as the person's own (their progress stays as it was).
+      if (!tour.on) { progress = recordDone(progress, here.id, scores); saveProgress(progress, storage); }
       chapter = currentChapter(order, progress.done);
       mode(true); playMode.setWorld(false); setBackground();
       playMode.aim?.('close', { now: true });
       playMode.run([{ name: 'jump', arguments: { times: 2 } }]);
       render(scores);
       const next = order[order.indexOf(here) + 1];
-      say(demo.on ? `第 ${here.number} 關完成了！` : `第 ${here.number} 關完成了！${next ? `可以說「下一關」去${next.name}，或說「回地圖」。` : '全部的關卡都完成了。'}`);
+      say(tour.on ? `第 ${here.number} 關完成了！` : `第 ${here.number} 關完成了！${next ? `可以說「下一關」去${next.name}，或說「回地圖」。` : '全部的關卡都完成了。'}`);
     }
   }
 
@@ -492,18 +493,30 @@ export function setupLevels({ document, scene, practiceView = null, code = null 
     },
     inLevel: () => state.phase !== 'map',
     /**
-     * Demo: every level once, in order (the yoga hall is 第 1 關's own room, not walked): she walks to its door, the
-     * show plays, she teaches its lesson, and on to the next. After the last one: back to the map, and it ends.
-     * It stops when the person leaves the level or the map themselves, or calls stopDemo(). Resolves to
-     * { walked, of, stopped }. Timing knobs for tests: enterMs (to reach a level), levelMs (show + lesson), pauseMs.
+     * Tour: every level once, in order, from 第 1 關. 第 1 關 is the yoga hall: she walks to its door and goes in, the
+     * hall is shown for hallMs (its lesson going on as usual), then out to the map. Every other level: she walks to its
+     * door, the show plays, she teaches its lesson, and on to the next. After the last one: back to the map, and it ends.
+     * It stops when the person leaves a level or the map themselves, or calls stopTour(). Resolves to
+     * { walked, of, stopped }. Timing knobs for tests: enterMs (to reach a level), levelMs (show + lesson), hallMs, pauseMs.
      */
-    async demo({ enterMs = 120000, levelMs = 15 * 60000, pauseMs = 1500, sleep = ms => new Promise(r => setTimeout(r, ms)) } = {}) {
-      const my = ++demo.run, alive = () => my === demo.run, list = order.filter((l, i) => l.kind !== 'hall' && open(i));
+    async tour({ enterMs = 120000, levelMs = 15 * 60000, hallMs = 20000, pauseMs = 1500, sleep = ms => new Promise(r => setTimeout(r, ms)) } = {}) {
+      const my = ++tour.run, alive = () => my === tour.run, list = order.filter((l, i) => l.kind === 'hall' || open(i));
       const until = async (ok, ms) => { const end = performance.now() + ms; while (alive() && !ok() && performance.now() < end) await sleep(250); return alive() && ok(); };
-      demo.on = true; onRuntime('demo', { phase: 'start', code: String(list.length) });
+      tour.on = true; onRuntime('tour', { phase: 'start', code: String(list.length) });
       let walked = 0, stopped = null;
       for (const l of list) {
-        const said = this.command({ name: 'go_level', arguments: { number: l.number } });
+        if (l.kind === 'hall') {
+          // Into the hall: from the map she walks to its door; already in the hall she goes out and back in.
+          if (state.phase !== 'map') { dispatch({ type: 'map', by: 'tour' }); if (!await until(() => state.phase === 'map', enterMs)) { stopped = alive() ? 'map' : 'stopped'; break; } }
+          const said = this.command({ name: 'go_level', arguments: { number: l.number } }, 'tour');
+          if (said) say(said);
+          if (!await until(() => state.phase === 'map' && !playMode.active(), enterMs)) { stopped = alive() ? `enter ${l.id}` : 'stopped'; break; }
+          walked += 1;
+          await sleep(hallMs); if (!alive()) { stopped = 'stopped'; break; }
+          mode(true); render();   // out to the map, on to 第 2 關
+          continue;
+        }
+        const said = this.command({ name: 'go_level', arguments: { number: l.number } }, 'tour');
         if (said) say(said);
         if (!await until(() => state.level === l.id && state.phase !== 'map', enterMs)) { stopped = alive() ? `enter ${l.id}` : 'stopped'; break; }
         // 'map' while waiting: the person left the level.
@@ -512,13 +525,13 @@ export function setupLevels({ document, scene, practiceView = null, code = null 
         await sleep(pauseMs); await until(() => !speaking(), 10000);
       }
       const mine = alive();
-      if (mine) { demo.run++; if (!stopped) { dispatch({ type: 'map' }); say(`Demo 結束，${walked} 關都走過了。`); } }
-      demo.on = false;
-      onRuntime('demo', { phase: stopped ? 'stopped' : 'done', code: stopped || String(walked) });
+      if (mine) { tour.run++; if (!stopped) { dispatch({ type: 'map' }); say(`Tour 結束，${walked} 關都走過了。`); } }
+      tour.on = false;
+      onRuntime('tour', { phase: stopped ? 'stopped' : 'done', code: stopped || String(walked) });
       return { walked, of: list.length, stopped };
     },
-    stopDemo() { if (!demo.on) return false; demo.run++; return true; },
-    get demoRunning() { return demo.on; },
+    stopTour() { if (!tour.on) return false; tour.run++; return true; },
+    get tourRunning() { return tour.on; },
     get enterTimes() { return enterTimes && { ...enterTimes, t0: undefined }; },
     get state() { return { ...state, chapter, showSeconds: player.playing || state.phase === 'show' ? show?.seconds ?? null : null, done: Object.keys(progress.done), levels: order.map(l => ({ id: l.id, number: l.number, name: l.name, chapter: l.chapter })) }; },
   };

@@ -410,7 +410,7 @@ window.addEventListener('pagehide',()=>{renderCompletion?.suspend();taskPanel.st
 
 window.addEventListener('pageshow',()=>taskPanel?.start());
 
-// The ⋯ menu (menu.js): open, it holds the one pause; its Demo button.
+// The ⋯ menu (menu.js): open, it holds the one pause; its Tour button.
 const menu = setupMenu({ document, pause, levels: () => levels, say: text => voicePanel?.say(text), onRuntime: (type, data) => runtimeLog.record(type, data), onFailure: (module, code, data) => failureLog.record(module, code, data) });
 window.__yoga2MenuOpen = () => menu.open;
 window.__yoga2Pause = () => ({ paused: pause.paused, reasons: pause.reasons, parts: pause.parts, pausedMs: Math.round(pause.pausedMs) }); // checks, the debug bundle
