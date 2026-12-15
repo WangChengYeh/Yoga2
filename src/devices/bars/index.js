@@ -8,7 +8,7 @@
 //   bottom bar  caption  the message line: a show's subtitle and banner
 //               barTitle what the bar is about (課程, or 第 N 關 in a level's lesson)
 //               hint     the lesson's hint line and its numbers (hint.js draws it 4 times a second)
-import { el } from '../display/dom.js?v=0.17.86';
+import { el } from '../display/dom.js?v=0.17.87';
 
 const text = (document, id) => {
   const node = () => el(document, id);
