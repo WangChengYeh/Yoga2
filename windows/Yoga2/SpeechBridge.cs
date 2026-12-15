@@ -14,8 +14,10 @@ namespace Yoga2;
 /// abort() drops it, with error 'aborted' and no result. One recognizer per language is kept and reused, so a
 /// sentence does not wait for the dictation grammar to be compiled again. Because it is reused (issue 679), each
 /// round is its own: the next RecognizeAsync starts only after the last one has really finished (cancelled or
-/// not), and a hypothesis goes only to the round that is listening now (`listeningRound`), so words from a
-/// round being cancelled never reach the next one.
+/// not; RoundGate). If it has not within LetGoMs, the new round does not start alongside it: it ends as
+/// 'aborted', which the page takes as an empty round and listens again. The recognizer for another language is
+/// made only once no round runs, so one in use is never disposed. A hypothesis goes only to the round that is
+/// listening now (`listeningRound`), so words from a round being cancelled never reach the next one.
 sealed class SpeechBridge
 {
     readonly CoreWebView2 core;
@@ -27,7 +29,8 @@ sealed class SpeechBridge
     string heard = "";
     volatile bool ended;
     volatile int listeningRound;          // the round whose RecognizeAsync is running now; 0: none
-    Task lastRound = Task.CompletedTask;  // finishes when that RecognizeAsync has ended (cancelled or not)
+    readonly RoundGate rounds = new();
+    const int LetGoMs = 2000;
 
     public SpeechBridge(CoreWebView2 core, System.Windows.Forms.Control owner) { this.core = core; this.owner = owner; }
 
@@ -82,15 +85,18 @@ sealed class SpeechBridge
         session = id; heard = ""; ended = false;
         try
         {
+            // The last round may still be finishing its cancel: the recognizer takes one round at a time, and is
+            // changed for another language only when none runs.
+            if (!await rounds.Free(LetGoMs)) { if (id == session && !ended) Fail("aborted", id); return; }
+            if (id != session || ended) return;
             var active = await RecognizerFor(lang);
             if (id != session || ended) return;
             if (active == null) { Fail("language-not-supported", id); return; }
-            // The last round may still be finishing its cancel: the recognizer takes one round at a time.
-            await Task.WhenAny(lastRound, Task.Delay(2000));
-            if (id != session || ended) return;
+            var done = rounds.TryBegin();   // never two at once, whatever came in between
+            if (done == null) { Fail("aborted", id); return; }
             Send("start", new(), id); Send("audiostart", new(), id);
-            listening = active.RecognizeAsync();
-            var done = new TaskCompletionSource(); lastRound = done.Task; listeningRound = id;
+            listeningRound = id;
+            try { listening = active.RecognizeAsync(); } catch { listeningRound = 0; done.TrySetResult(); throw; }
             SpeechRecognitionResult result;
             try { result = await listening; }
             catch (TaskCanceledException) { return; }

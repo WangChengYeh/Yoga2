@@ -25,6 +25,10 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: '8.0.x' }
+      - name: Windows app parts that need no Windows (.NET, issue 679)
+        run: dotnet run --project windows/Tests/RoundGateTest.csproj
       - run: npm run build
       - name: Verify Pages entry stays in sync
         run: git diff --exit-code -- index.html
