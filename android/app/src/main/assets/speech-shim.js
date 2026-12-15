@@ -1,5 +1,7 @@
-// Page side of Android speech recognition: a webkitSpeechRecognition that
-// forwards to the app (Yoga2SpeechNative) and receives events from it.
+// Page side of the apps' speech recognition: a webkitSpeechRecognition that forwards to the app
+// (Yoga2SpeechNative.post, one JSON string per command) and receives its events (__yoga2Speech.receive).
+// The one copy for all four apps (issue 658): Android and Windows give Yoga2SpeechNative themselves; the Mac
+// and iPhone apps load this file and put a Yoga2SpeechNative in front of their WebKit message handler.
 (() => {
   const native = window.Yoga2SpeechNative;
   if (!native) return;

@@ -9,13 +9,20 @@ using Windows.Media.SpeechRecognition;
 namespace Yoga2;
 
 /// Supplies webkitSpeechRecognition to the page from Windows speech recognition
-/// (one page session = one recognition of one sentence).
+/// (one page session = one recognition of one sentence; speech-shim.js is the page side, the same file as Android).
+/// As the browsers do (issue 658): stop() ends the sentence with what was heard so far as the final result;
+/// abort() drops it, with error 'aborted' and no result. One recognizer per language is kept and reused, so a
+/// sentence does not wait for the dictation grammar to be compiled again.
 sealed class SpeechBridge
 {
     readonly CoreWebView2 core;
     readonly System.Windows.Forms.Control owner;
     SpeechRecognizer? recognizer;
+    string recognizerLang = "";
+    Windows.Foundation.IAsyncOperation<SpeechRecognitionResult>? listening;
     int session;
+    string heard = "";
+    bool ended;
 
     public SpeechBridge(CoreWebView2 core, System.Windows.Forms.Control owner) { this.core = core; this.owner = owner; }
 
@@ -26,37 +33,70 @@ sealed class SpeechBridge
             var body = JsonNode.Parse(json)!;
             string cmd = (string?)body["cmd"] ?? ""; int id = (int?)body["id"] ?? 0;
             if (cmd == "start") _ = StartAsync(id, (string?)body["lang"] ?? "zh-TW");
-            else if ((cmd == "stop" || cmd == "abort") && id == session) _ = recognizer?.StopRecognitionAsync();
+            else if (cmd == "stop" && id == session) Finish(id, aborted: false);
+            else if (cmd == "abort" && id == session) Finish(id, aborted: true);
         }
         catch { }
     }
 
+    /// Ends the sentence now: stop gives what was heard so far, abort gives 'aborted'. The recognition's own
+    /// end (RecognizeAsync finishing after the cancel) is then ignored.
+    void Finish(int id, bool aborted)
+    {
+        if (ended || id != session) return;
+        ended = true;
+        try { listening?.Cancel(); } catch { }
+        if (aborted) Send("error", new() { ["error"] = "aborted" }, id);
+        else if (!string.IsNullOrWhiteSpace(heard)) Send("result", new() { ["transcript"] = heard, ["isFinal"] = true, ["confidence"] = 0.9 }, id);
+        Send("audioend", new(), id); Send("end", new(), id);
+    }
+
+    async Task<SpeechRecognizer?> RecognizerFor(string lang)
+    {
+        if (recognizer != null && recognizerLang == lang) return recognizer;
+        recognizer?.Dispose(); recognizer = null;
+        var created = SpeechRecognizer.SupportedTopicLanguages.Count > 0 ? new SpeechRecognizer(new Language(lang)) : new SpeechRecognizer();
+        created.Constraints.Add(new SpeechRecognitionTopicConstraint(SpeechRecognitionScenario.Dictation, "dictation"));
+        created.Timeouts.EndSilenceTimeout = TimeSpan.FromSeconds(1.1);
+        created.HypothesisGenerated += (_, e) =>
+        {
+            if (ended) return;
+            heard = e.Hypothesis.Text;
+            Send("result", new() { ["transcript"] = heard, ["isFinal"] = false, ["confidence"] = 0.9 }, session);
+        };
+        var compiled = await created.CompileConstraintsAsync();
+        if (compiled.Status != SpeechRecognitionResultStatus.Success) { created.Dispose(); return null; }
+        recognizer = created; recognizerLang = lang;
+        return recognizer;
+    }
+
     async Task StartAsync(int id, string lang)
     {
-        session = id;
+        if (!ended && session != 0) Finish(session, aborted: true);
+        session = id; heard = ""; ended = false;
         try
         {
-            recognizer?.Dispose();
-            var language = new Language(lang);
-            recognizer = SpeechRecognizer.SupportedTopicLanguages.Count > 0 ? new SpeechRecognizer(language) : new SpeechRecognizer();
-            recognizer.Constraints.Add(new SpeechRecognitionTopicConstraint(SpeechRecognitionScenario.Dictation, "dictation"));
-            recognizer.Timeouts.EndSilenceTimeout = TimeSpan.FromSeconds(1.1);
-            recognizer.HypothesisGenerated += (_, e) => Send("result", new() { ["transcript"] = e.Hypothesis.Text, ["isFinal"] = false, ["confidence"] = 0.9 }, id);
-            var compiled = await recognizer.CompileConstraintsAsync();
-            if (compiled.Status != SpeechRecognitionResultStatus.Success) { Fail("language-not-supported", id); return; }
+            var active = await RecognizerFor(lang);
+            if (id != session || ended) return;
+            if (active == null) { Fail("language-not-supported", id); return; }
             Send("start", new(), id); Send("audiostart", new(), id);
-            var result = await recognizer.RecognizeAsync();
-            if (id != session) return;
+            listening = active.RecognizeAsync();
+            SpeechRecognitionResult result;
+            try { result = await listening; }
+            catch (TaskCanceledException) { return; }
+            catch (OperationCanceledException) { return; }
+            if (id != session || ended) return;
+            ended = true;
             if (result.Status == SpeechRecognitionResultStatus.Success && !string.IsNullOrWhiteSpace(result.Text))
                 Send("result", new() { ["transcript"] = result.Text, ["isFinal"] = true, ["confidence"] = 0.9 }, id);
             else Send("error", new() { ["error"] = result.Status == SpeechRecognitionResultStatus.MicrophoneUnavailable ? "audio-capture" : "no-speech" }, id);
             Send("audioend", new(), id); Send("end", new(), id);
         }
         catch (UnauthorizedAccessException) { Fail("not-allowed", id); }
-        catch (Exception) { Fail("service-not-allowed", id); }
+        catch (Exception) { if (id == session && !ended) Fail("service-not-allowed", id); }
     }
 
-    void Fail(string code, int id) { Send("error", new() { ["error"] = code }, id); Send("end", new(), id); }
+    void Fail(string code, int id) { if (id != session) return; ended = true; Send("error", new() { ["error"] = code }, id); Send("end", new(), id); }
 
     void Send(string type, JsonObject payload, int id)
     {
