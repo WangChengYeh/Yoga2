@@ -32,7 +32,7 @@ export { showNeedsTap, SHOW_END, showEndHold };
 export const ALL_OPEN = true;
 const FADE_MS = 250;
 
-export function setupLevels({ document, scene, selfProbe = null /* the self-test's look at the devices during a show (app.js) */, ledger = null, venueBytes = () => 0, renderer = null, picture = renderer ? createPicture(renderer) : null, sound = null, voice = { pause: () => false, resume() {} }, quality = () => 'normal', camera, controls, stageCamera = createStageCamera({ camera, controls }), getCoach = () => null, playMode, course, getScores = () => null, storage = globalThis.localStorage, onRuntime = () => {}, onPhase = () => {}, say = () => {}, sayInTurn = say, speaking = () => false }) {
+export function setupLevels({ document, scene, code = null /* devices/code: the app's code files (issue 627) */, onFailure = () => {}, selfProbe = null /* the self-test's look at the devices during a show (app.js) */, ledger = null, venueBytes = () => 0, renderer = null, picture = renderer ? createPicture(renderer) : null, sound = null, voice = { pause: () => false, resume() {} }, quality = () => 'normal', camera, controls, stageCamera = createStageCamera({ camera, controls }), getCoach = () => null, playMode, course, getScores = () => null, storage = globalThis.localStorage, onRuntime = () => {}, onPhase = () => {}, say = () => {}, sayInTurn = say, speaking = () => false }) {
   const order = levelOrder(LEVELS, CHAPTERS);
   let progress = loadProgress(storage), state = initialLevelState(), chapter = currentChapter(order, progress.done);
   let showQuiet = null;
@@ -77,7 +77,7 @@ export function setupLevels({ document, scene, selfProbe = null /* the self-test
   const inLevel = () => state.phase !== 'map';
   onDocument(document, 'click', e => {
     if (!inLevel() || !e.target?.closest?.('#play-mode')) return;
-    e.stopPropagation(); e.preventDefault(); dispatch({ type: 'map' });
+    e.stopPropagation(); e.preventDefault(); dispatch({ type: 'map', by: 'top-button' });
   }, true);
   let aheadKey = '';
   function downloadAhead() {
@@ -94,7 +94,7 @@ export function setupLevels({ document, scene, selfProbe = null /* the self-test
   let afterMap = null;
   function viaMap(id) {
     if (state.phase === 'map') return walkTo(id);
-    afterMap = id; dispatch({ type: 'map' }); return true;
+    afterMap = id; dispatch({ type: 'map', by: 'to-another-level' }); return true;
   }
   const hallId = () => order.find(l => l.kind === 'hall')?.id;
   function walkTo(id) {
@@ -110,7 +110,7 @@ export function setupLevels({ document, scene, selfProbe = null /* the self-test
     return true;
   }
   // The venue and show of a level, loaded and built ahead while she walks to its door (level-venue.js).
-  const loader = createVenueLoader({ scene, camera, renderer, picture, quality, prefetch, mark: name => mark(name) });
+  const loader = createVenueLoader({ scene, camera, renderer, picture, quality, prefetch, mark: name => mark(name), ...(code ? { code } : {}) });
   const take = (here, options) => loader.take(here, options);
   // At the door, open, and the files are still coming.
   let waiting = false;
@@ -158,7 +158,8 @@ export function setupLevels({ document, scene, selfProbe = null /* the self-test
     const before = state;
     state = reduceLevel(state, event, { order, isOpenAt: open });
     if (state === before) return false;
-    onRuntime('level', { phase: state.phase, code: state.level || 'map' });
+    // Issue 625 (「按不到關卡、會移動」: back on the map 1.2 s into a show, and nothing said who asked): who moved it.
+    onRuntime('level', { phase: state.phase, code: state.level || 'map', ...(event.by ? { source: event.by } : {}) });
     run(before);
     return true;
   }
@@ -221,8 +222,11 @@ export function setupLevels({ document, scene, selfProbe = null /* the self-test
         // it never takes a venue away that is already built.
         if (ledger && !ledger.reserve('venue', venueBytes(venue.group)) && !small.on) { small.on = true; onRuntime('gpu-gate', { phase: 'small-pictures', code: here.id }); }
       } catch (error) {
-        onRuntime('level-error', { code: String(error?.message || error).slice(0, 120) });
-        await fadeTo(false); dispatch({ type: 'map' }); return;
+        onRuntime('level-error', { code: error?.why || 'build' });
+        try { onFailure('levels', 'ENTER_FAILED', { stage: here.id, error }); } catch {}
+        // Issue 627: the page will not load this level's files again (iOS 27); start it again and come back here.
+        if (error?.why === 'remembered' && code?.mayRestart) { say('程式要重新整理一下，馬上帶你回來。'); await wait(1200); code.restart({ level: here.id }); return; }
+        await fadeTo(false); dispatch({ type: 'map', by: 'enter-failed' }); return;
       }
       if (my !== token) { leaveVenue(); return; }
       scene.add(venue.group); venueSky = venue.sky ?? null;
@@ -370,7 +374,7 @@ export function setupLevels({ document, scene, selfProbe = null /* the self-test
   return {
     // A level tool or phrase (coach-tools.js): what the coach says back, or null when it does not
     // apply now (then the phrase means something else, e.g. 「再一次」 in the lesson repeats the movement).
-    command(step) {
+    command(step, by = 'voice') {
       const at = state.phase, inLevel = at !== 'map';
       const firstOpen = () => order.find((l, i) => l.kind !== 'hall' && open(i) && !progress.done[l.id]) || order.find((l, i) => l.kind !== 'hall' && open(i));
       const goTo = level => {
@@ -390,7 +394,7 @@ export function setupLevels({ document, scene, selfProbe = null /* the self-test
           return null;
         case 'back_to_map':
           if (!inLevel) { if (!playMode.active()) mode(true); render(); return playMode.active() ? '已經在關卡地圖了。' : null; }
-          dispatch({ type: 'map' }); return '好，回到關卡地圖。';
+          dispatch({ type: 'map', by: `command:${by}` }); return '好，回到關卡地圖。';
         case 'again_level':
           if (at !== 'result') return null;
           dispatch({ type: 'again' }); return '好，這一關再做一次。';

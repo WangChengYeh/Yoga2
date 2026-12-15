@@ -7,7 +7,7 @@ import { VENUES, SHOWS } from '../levels/index.js?v=0.17.70';
  * prefetch: the level's files (level-prefetch.js). mark(name): a step reached, for the door's timing.
  * take(level, { warm }) → Promise<{ venue, show }>; entering: the job at the door now (which code has arrived).
  */
-export function createVenueLoader({ scene, camera, renderer = null, picture = null, quality = () => 'normal', prefetch, mark = () => {} }) {
+export function createVenueLoader({ scene, camera, renderer = null, picture = null, quality = () => 'normal', prefetch, mark = () => {}, code = { load: (name, fn) => fn() } /* devices/code: why a load failed */ }) {
   let prepared = null, entering = null;
   function prepare(here) {
     // The walk's download goes on (the same list is not started twice); the venue is built only
@@ -21,7 +21,7 @@ export function createVenueLoader({ scene, camera, renderer = null, picture = nu
     // Which code has arrived (shown at the door while waiting: an iPhone stopped before any file).
     job.code = { venue: false, show: !here.show };
     entering = job;
-    job.promise = Promise.all([VENUES[here.venue]().then(m => { job.code.venue = true; mark('venue-code'); return m; }), here.show ? SHOWS[here.show]().then(m => { job.code.show = true; mark('show-code'); return m; }) : null])
+    job.promise = Promise.all([code.load(`venue:${here.venue}`, () => VENUES[here.venue]()).then(m => { job.code.venue = true; mark('venue-code'); return m; }), here.show ? code.load(`show:${here.show}`, () => SHOWS[here.show]()).then(m => { job.code.show = true; mark('show-code'); return m; }) : null])
       .then(async ([venueModule, showModule]) => {
         await files; mark('files');
         const venue = await venueModule.default.build({ THREE, renderer, quality: quality() });
