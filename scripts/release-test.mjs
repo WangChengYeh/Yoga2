@@ -388,7 +388,8 @@ try {
       await T.call('go_level',{number:${b.number}});
       const second=await until(()=>L.state.phase==='show'&&L.state.level==='${b.id}',180000); const t0=performance.now(); const seen=[];
       await until(()=>{const p=L.state.phase; if(seen.at(-1)!==p)seen.push(p); return performance.now()-t0>8000;},9000);
-      return {first,second,seen,still:L.state.phase,driven:L.drivesCoach()};`);
+      const why=L.state.phase==='show'?null:(JSON.parse(localStorage.getItem('yoga2.runtime.v1')||'{}').events||[]).filter(e=>['level','show','car-model','error'].includes(e.type)||/fail|error/i.test(e.type||'')).slice(-8).map(e=>[e.type,e.phase,e.code,e.source].filter(Boolean).join(':'));
+      return {first,second,seen,still:L.state.phase,driven:L.drivesCoach(),why};`);
     check('issue 575: a show left in the middle does not end the next level\'s show', i575.first && i575.second && i575.still === 'show' && i575.seen.join() === 'show', i575);
   }
   // Issue 578 「選單時，表演跟yoga要暫停，處理完再繼續」: with the menu open the show stands still (its music too) and goes on from there.
