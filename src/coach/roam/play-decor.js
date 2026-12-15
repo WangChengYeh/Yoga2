@@ -15,14 +15,12 @@ const SEA_Z = SHORE_Z - 7;                         // the water's edge (play-wor
 // Street lamps: on the sidewalks' outer edge, between the buildings, never on a door's spot.
 export const LAMPS = Object.freeze([
   ...[-3.5, -12.5, -15.5].flatMap(z => [[-(sideMid + .2), z], [sideMid + .2, z]]),
-  ...TOWN.streets.flatMap((z, i) => (i === 0 ? [-7.3, 7.3] : [-13, -7.3, 7.3, 13]).flatMap(x => [[x, z - streetMid - .2], [x, z + streetMid + .2]])),
-  // At the far side of the near street's turning places.
-  ...[-1, 1].map(s => [s * (TOWN.halfStreet + TOWN.turn + .5), TOWN.streets[0]]),
+  ...TOWN.streets.flatMap(z => [-13, -7.3, 7.3, 13].flatMap(x => [[x, z - streetMid - .2], [x, z + streetMid + .2]])),
 ]);
 // Round trees (the pines are play-world.js TREES): beside the town, off the roads and lots.
-export const ROUND_TREES = Object.freeze([[-17, -3], [19.5, -5.5], [-17.5, -10.5], [17.5, -15], [-17, -17], [17, -1.5], [-12, 4], [13, 9], [-8, 16], [9, 14]]);
-// Flower beds south of the mat (in front of the camera's first view, never behind the coach).
-export const FLOWERS = Object.freeze([[-4.5, 1.4], [4.5, 1.4], [-2.6, 5.5], [2.6, 5.5], [-6.5, 6.5], [6.8, 5.2]]);
+export const ROUND_TREES = Object.freeze([[-17, -3], [19.5, -5.5], [-17.5, -10.5], [17.5, -15], [-17, -17], [17, -1.5], [-12, 10.5], [13, 15.5], [-8, 16], [9, 14]]);
+// Flower beds south of the car's road (never behind the coach).
+export const FLOWERS = Object.freeze([[-4.5, 9.6], [4.5, 9.6], [-2.6, 11.5], [2.6, 11.5], [-6.5, 11.2], [6.8, 11]]);
 // The beach: palms and umbrellas on the sand, a pier into the sea, boats out on it.
 export const PALMS = Object.freeze([[-19, SHORE_Z - 2], [-13, SHORE_Z - 3.5], [-8.5, SHORE_Z - 1.8], [9.5, SHORE_Z - 2.2], [15, SHORE_Z - 3.6], [20, SHORE_Z - 1.6]]);
 export const UMBRELLAS = Object.freeze([[-16, SHORE_Z - 4.6, 0xe4573d], [-10.5, SHORE_Z - 5, 0x2f8fd0], [12, SHORE_Z - 4.8, 0xf2b632], [17.5, SHORE_Z - 5.2, 0x3aa37a]]);
@@ -49,7 +47,7 @@ export function addDecor(world, { lowPower = false } = {}) {
     if (s < south) for (const x of [-sideMid, sideMid]) flat(x, (south + s) / 2, SIDE, south - s, walk, -.0017);
     south = n;
   }
-  for (const z of TOWN.streets) for (const side of [-1, 1]) for (const end of [z === TOWN.streets[0] ? TOWN.turnFrom : TOWN.halfStreet]) for (const [a, b] of [[-end, -(TOWN.road / 2 + SIDE)], [TOWN.road / 2 + SIDE, end]])
+  for (const z of TOWN.streets) for (const side of [-1, 1]) for (const end of [TOWN.halfStreet]) for (const [a, b] of [[-end, -(TOWN.road / 2 + SIDE)], [TOWN.road / 2 + SIDE, end]])
     flat((a + b) / 2, z + side * streetMid, b - a, SIDE, walk, -.0017);
   if (!lowPower) {
     // Street lamps: a dark pole and a warm globe.

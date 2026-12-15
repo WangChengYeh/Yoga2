@@ -3,7 +3,7 @@
 // geometries and materials, no textures but the four small sign labels.
 import * as THREE from 'three';
 import { LIMITS } from '../talk/coach-tools.js?v=0.17.81';
-import { TOWN, SHORE_Z } from './level-layout.js?v=0.17.81';
+import { TOWN, SHORE_Z, ROAD } from './level-layout.js?v=0.17.81';
 import { addDecor } from './play-decor.js?v=0.17.81';
 
 // Fixed places (metres; x east, z south), so the map looks the same every time.
@@ -11,8 +11,8 @@ import { addDecor } from './play-decor.js?v=0.17.81';
 // mat) nowhere (behindClear), and off the town's roads and lots (level-layout.js TOWN); the
 // town itself lies north, up the avenue, which stays open.
 export const behindClear = (x, z) => !(z < 0 && Math.abs(x) < 3 + .35 * -z);
-export const TREES = [[-9, 6], [10, 5], [-15, 10], [16, 12], [-4, 13], [5, 17], [-20, 4], [21, 3], [-21, -5], [21, -12], [-21, -14], [21, -24]];
-export const STONES = [[5, 3], [-3, 3.5], [8, 7], [-7, 2], [-11, 9], [3, 10], [-18, -2], [18, -3]];
+export const TREES = [[-9, 10], [10, 9.5], [-15, 15], [16, 15], [-4, 15], [5, 15.2], [-20, 0], [21, 0], [-21, -5], [21, -12], [-21, -14], [21, -24]];
+export const STONES = [[5.5, 13], [-1, 13.2], [11.5, 12], [-7, .6], [-11, 14], [3, 14], [-18, -2], [18, -3]];
 
 // The walkways' paving (the person, 2026-12-12: 「街道面太素了，可以rendering?」): warm clay bricks in
 // a running bond, each a little lighter or darker, with mortar joints and a soft shade on the lower
@@ -50,14 +50,6 @@ function signTexture(text) {
   return texture;
 }
 
-// The turning places lie on the streets' layer (the same bricks; the rim off the street, where nothing else lies).
-const TURN_Y = -.016;
-// A turning place's disc with its UVs in metres over PAVE like the strips (rotated flat: its y is -z).
-function brickDisc(r, x, segments) {
-  const geometry = new THREE.CircleGeometry(r, segments), pos = geometry.attributes.position, uv = geometry.attributes.uv;
-  for (let i = 0; i < uv.count; i++) uv.setXY(i, (pos.getX(i) + x) / PAVE, (pos.getY(i) - TOWN.streets[0]) / PAVE);
-  return geometry;
-}
 export function createPlayWorld({ lowPower = false } = {}) {
   const world = new THREE.Group(); world.name = 'Yoga2PlayWorld'; world.visible = false;
   // The grass runs far past the town, so the map view shows ground up to the top of the screen.
@@ -67,9 +59,8 @@ export function createPlayWorld({ lowPower = false } = {}) {
   // took turns on the screen as the camera moved. They are 4–8 mm apart now (no one sees a centimetre of ground).
   ground.rotation.x = -Math.PI / 2; ground.position.y = -.04; ground.receiveShadow = true; ground.name = 'Yoga2PlayGround'; world.add(ground);
   // Every way is paved in warm red brick, a walkway (the person, 2026-12-12: 「地圖要是人走的，人行步道」;
-  // 2026-12-15: 「不要柏油，全部都要紅磚步道」): the avenue from the mat north, and the streets across it, two
-  // lanes wide (「把街道擴張到可以來回」), where a car goes up and back on the near street (play-car.js).
-  // No lines painted on them.
+  // 2026-12-15: 「不要柏油，全部都要紅磚步道」): the avenue from the mat north, and the streets across it
+  // (「把街道擴張到可以來回」). No lines painted on them. The car has its own asphalt road at the bottom (ROAD).
   const paving = paverTexture(lowPower ? 256 : 512);
   const road = new THREE.MeshStandardMaterial({ color: paving ? 0xffffff : 0xc9a487, map: paving, roughness: .95 });
   const curb = new THREE.MeshStandardMaterial({ color: 0xe9e2d4, roughness: .9 });
@@ -87,11 +78,12 @@ export function createPlayWorld({ lowPower = false } = {}) {
   };
   const half = TOWN.road / 2, edge = half + .07, streetHalf = TOWN.street / 2, streets = [...TOWN.streets].sort((p, q) => q - p);
   strip(0, far / 2 + .3, TOWN.road, -far + .6, road, -.02);
-  // The near street's round turning places, with a light edge.
-  for (const x of [-TOWN.halfStreet, TOWN.halfStreet]) {
-    const disc = new THREE.Mesh(brickDisc(TOWN.turn, x, lowPower ? 24 : 48), road), rim = new THREE.Mesh(new THREE.RingGeometry(TOWN.turn, TOWN.turn + .14, lowPower ? 24 : 48), curb);
-    for (const [m, y] of [[disc, TURN_Y], [rim, TURN_Y]]) { m.rotation.x = -Math.PI / 2; m.position.set(x, y, TOWN.streets[0]); m.receiveShadow = true; world.add(m); }
-  }
+  // The car's road (level-layout.js ROAD): asphalt, a light edge line on each side and a dashed middle line.
+  const asphalt = new THREE.MeshStandardMaterial({ color: 0x55595e, roughness: .9 }), paint = new THREE.MeshBasicMaterial({ color: 0xf1eee6 });
+  strip(0, ROAD.z, ROAD.half * 2, ROAD.width, asphalt, -.012);
+  const lines = [-1, 1].map(s => [0, ROAD.z + s * (ROAD.width / 2 - .25), ROAD.half * 2, .14]);
+  for (let x = -ROAD.half + 1.5; x < ROAD.half; x += 4) lines.push([x, ROAD.z, 2, .14]);
+  for (const [x, z, w, d] of lines) strip(x, z, w, d, paint, -.008);
   for (const z of TOWN.streets) strip(0, z, TOWN.halfStreet * 2, TOWN.street, road, -.016);
   if (!lowPower) {
     // The avenue, from the mat north: its two sides, broken at each street.
@@ -99,7 +91,7 @@ export function createPlayWorld({ lowPower = false } = {}) {
     for (const z of streets) { for (const s of [-1, 1]) curbLine(s * edge, from, s * edge, z + streetHalf); from = z - streetHalf; }
     for (const s of [-1, 1]) curbLine(s * edge, from, s * edge, far + .3);
     // The streets: both sides, broken at the avenue.
-    for (const z of TOWN.streets) for (const sz of [-1, 1]) { const e = streetHalf + .07, end = z === TOWN.streets[0] ? TOWN.turnFrom : TOWN.halfStreet; curbLine(-end, z + sz * e, -half, z + sz * e); curbLine(half, z + sz * e, end, z + sz * e); }
+    for (const z of TOWN.streets) for (const sz of [-1, 1]) { const e = streetHalf + .07, end = TOWN.halfStreet; curbLine(-end, z + sz * e, -half, z + sz * e); curbLine(half, z + sz * e, end, z + sz * e); }
   }
   // The town is on the sea (the person, 2026-12-12): sand behind the seafront row, then the sea to the
   // horizon, north (up the screen on the map). Flat planes, no waves: cheap on every phone.
