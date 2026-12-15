@@ -7,6 +7,7 @@ import { COACH_TOOLS, LEVEL_TOOLS, checkTool, describeTool } from '../talk/coach
 import { createPlayCoach } from './play-motion.js?v=0.17.78';
 import { CHEERS } from '../../devices/sound-out/index.js?v=0.17.78';
 import { createPlayWorld } from './play-world.js?v=0.17.78';
+import { createCar } from './play-car.js?v=0.17.78';
 import { STREET, CLOSE_TURNS, PLAY_FOV, closeShot, zoomShot, shotForSteps, onShot, createStageCamera } from '../../devices/stage-camera/index.js?v=0.17.78';
 import { cameraZoom } from '../../devices/stage-camera/camera-settings.js?v=0.17.78';
 import { el } from '../../devices/display/dom.js?v=0.17.78';
@@ -61,6 +62,8 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
     if (held && !on) release('speech-ended');
   }
   const world = createPlayWorld({ lowPower }); scene.add(world);
+  // The car on the near street (play-car.js): it moves with the frames while the town is shown and gives way to her.
+  const car = createCar({ lowPower }); world.add(car.object);
   const mat = coachStage.getObjectByName('Yoga2PracticeMat');
   const button = el(document, 'play-mode');
   const keyBase = lights?.key ? lights.key.position.clone() : null;
@@ -280,6 +283,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
   // Each frame while active: move the stage, keep the camera and the shadow with the coach.
   function update(dt) {
     if (!active) return null;
+    if (worldShown) car.update(Math.min(dt, 1), { x: coach.state.x, z: coach.state.z });
     if (held && clock() > held.deadline) release(speaking ? 'speech-too-long' : 'no-speech');
     // A cheer dance keeps time with its music (the audio clock), not with the frames: slow frames
     // (a busy phone, a hidden page) made her fall seconds behind the music.
@@ -313,6 +317,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
     get timeline() { return timeline.map(e => ({ ...e })); },
     get state() { return { active, waiting: Boolean(held), ...coach.state, cheer: cheer.playing, cameraDistance: camera.position.distanceTo(controls.target), camera: relative(), adjust: adjustSaid(), shot: manual ? 'person' : want?.kind || null }; },
     // Checks: where the camera is and what it looks at (not in state: state is read every frame).
+    get car() { return car.state; },
     cameraView: () => ({ camera: camera.position.toArray().map(v => +v.toFixed(2)), target: controls.target.toArray().map(v => +v.toFixed(2)) }),
   };
   // The open map shown or hidden while playing; shown again, its sky comes back too.
