@@ -50,8 +50,14 @@ function signTexture(text) {
   return texture;
 }
 
-// The turning places lie on the streets' layer (the same asphalt; the rim off the street, where nothing else lies).
+// The turning places lie on the streets' layer (the same bricks; the rim off the street, where nothing else lies).
 const TURN_Y = -.016;
+// A turning place's disc with its UVs in metres over PAVE like the strips (rotated flat: its y is -z).
+function brickDisc(r, x, segments) {
+  const geometry = new THREE.CircleGeometry(r, segments), pos = geometry.attributes.position, uv = geometry.attributes.uv;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, (pos.getX(i) + x) / PAVE, (pos.getY(i) - TOWN.streets[0]) / PAVE);
+  return geometry;
+}
 export function createPlayWorld({ lowPower = false } = {}) {
   const world = new THREE.Group(); world.name = 'Yoga2PlayWorld'; world.visible = false;
   // The grass runs far past the town, so the map view shows ground up to the top of the screen.
@@ -60,15 +66,13 @@ export function createPlayWorld({ lowPower = false } = {}) {
   // map's camera (near plane 0.1 m, far 400 m) the depth buffer tells apart about 1.5 mm at 50 m, so the layers
   // took turns on the screen as the camera moved. They are 4–8 mm apart now (no one sees a centimetre of ground).
   ground.rotation.x = -Math.PI / 2; ground.position.y = -.04; ground.receiveShadow = true; ground.name = 'Yoga2PlayGround'; world.add(ground);
-  // The avenue from the mat north is a paved walkway, warm brick (the person, 2026-12-12: 「地圖要是人走的，
-  // 人行步道」). The streets across it are roads, two lanes (the person, 2026-12-15: 「做一台車子，把街道擴張到
-  // 可以來回」): asphalt, a dashed middle line, a crosswalk where the avenue crosses; a car goes up and back
-  // on the near street (play-car.js).
+  // Every way is paved in warm red brick, a walkway (the person, 2026-12-12: 「地圖要是人走的，人行步道」;
+  // 2026-12-15: 「不要柏油，全部都要紅磚步道」): the avenue from the mat north, and the streets across it, two
+  // lanes wide (「把街道擴張到可以來回」), where a car goes up and back on the near street (play-car.js).
+  // No lines painted on them.
   const paving = paverTexture(lowPower ? 256 : 512);
   const road = new THREE.MeshStandardMaterial({ color: paving ? 0xffffff : 0xc9a487, map: paving, roughness: .95 });
   const curb = new THREE.MeshStandardMaterial({ color: 0xe9e2d4, roughness: .9 });
-  const asphalt = new THREE.MeshStandardMaterial({ color: 0x5d6166, roughness: .9 });
-  const paint = new THREE.MeshBasicMaterial({ color: 0xf2efe6 });
   const far = TOWN.streets.at(-1) - TOWN.street / 2, strip = (x, z, w, d, material, y) => {
     const geometry = new THREE.PlaneGeometry(w, d);
     // UVs in metres over PAVE, so every walkway shows bricks of the same size.
@@ -85,15 +89,10 @@ export function createPlayWorld({ lowPower = false } = {}) {
   strip(0, far / 2 + .3, TOWN.road, -far + .6, road, -.02);
   // The near street's round turning places, with a light edge.
   for (const x of [-TOWN.halfStreet, TOWN.halfStreet]) {
-    const disc = new THREE.Mesh(new THREE.CircleGeometry(TOWN.turn, lowPower ? 24 : 48), asphalt), rim = new THREE.Mesh(new THREE.RingGeometry(TOWN.turn, TOWN.turn + .14, lowPower ? 24 : 48), curb);
+    const disc = new THREE.Mesh(brickDisc(TOWN.turn, x, lowPower ? 24 : 48), road), rim = new THREE.Mesh(new THREE.RingGeometry(TOWN.turn, TOWN.turn + .14, lowPower ? 24 : 48), curb);
     for (const [m, y] of [[disc, TURN_Y], [rim, TURN_Y]]) { m.rotation.x = -Math.PI / 2; m.position.set(x, y, TOWN.streets[0]); m.receiveShadow = true; world.add(m); }
   }
-  for (const z of TOWN.streets) {
-    strip(0, z, TOWN.halfStreet * 2, TOWN.street, asphalt, -.016);
-    // The middle line, dashed, broken at the crosswalk; the crosswalk: white bars the avenue's width.
-    for (let x = -TOWN.halfStreet + .8; x < TOWN.halfStreet - .8; x += 2.4) if (Math.abs(x) > half + .9) strip(x, z, 1.2, .12, paint, -.012);
-    for (let k = 0, n = Math.floor(TOWN.street / .7); k < n; k++) strip(0, z - streetHalf + .35 + k * (TOWN.street - .7) / Math.max(1, n - 1), TOWN.road, .35, paint, -.008);
-  }
+  for (const z of TOWN.streets) strip(0, z, TOWN.halfStreet * 2, TOWN.street, road, -.016);
   if (!lowPower) {
     // The avenue, from the mat north: its two sides, broken at each street.
     let from = .3;
