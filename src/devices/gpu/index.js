@@ -6,7 +6,7 @@
 //   completion.js  has the card finished? (so the AI and a frame do not pile up)
 //   scheduler.js, budget.js, policy.js   who goes first, and how much of the card each may use
 //   ledger         who has asked for how much, against what this device can give (reserve / release)
-export { TEXTURE_LIMITS, textureLimit, fittedSize, textureBytes, fitModelTextures, groupTextureBytes } from './textures.js?v=0.17.74';
+export { TEXTURE_LIMITS, textureLimit, fittedSize, textureBytes, fitModelTextures, groupTextureBytes } from './textures.js?v=0.17.75';
 
 /** The system took the 3D away (lost) or gave it back (restored). Returns the removal of both listeners. */
 export function onContext(canvas, { lost = () => {}, restored = () => {} } = {}) {

@@ -5,8 +5,8 @@
 //   onStageTap           a tap on the 3D picture, as −1…1 across and up
 //   onDocument           a click, a press or a key anywhere on the page (closing a panel, the first tap for sound)
 // A button's own click stays with whoever shows the button.
-export { setupCameraGestures, GESTURE_ZOOM } from './lesson-gestures.js?v=0.17.74';
-export { setupShowGestures } from './show-gestures.js?v=0.17.74';
+export { setupCameraGestures, GESTURE_ZOOM } from './lesson-gestures.js?v=0.17.75';
+export { setupShowGestures } from './show-gestures.js?v=0.17.75';
 
 const PAGE = new Set(['click', 'pointerdown', 'keydown', 'touchend']);
 let taps = 0;
