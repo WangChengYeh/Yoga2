@@ -157,7 +157,8 @@ test('the older lessons are posed exactly as before the Yoga 1 fields', async ()
   const snap = () => ['Head', 'LeftHand', 'RightHand', 'LeftFoot', 'RightFoot', 'Hips'].map((b) => position(model, b).toArray()).flat();
   pose(8, 'side'); const before = snap();
   const { ALL_LESSONS } = await import('../src/courses/index.js');
-  pose(8, 'side', { ...ALL_LESSONS.side.motion(8), fold: 0, twist: 0, knee: 0, lunge: null }); 
+  const { motionAt } = await import('../src/coach/lesson/course.js');
+  pose(8, 'side', { ...motionAt('side', 8), fold: 0, twist: 0, knee: 0, lunge: null }); 
   assert.deepEqual(snap(), before);
 });
 

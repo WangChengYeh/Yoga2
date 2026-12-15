@@ -1,3 +1,4 @@
+import { LAG } from '../src/coach/lesson/overlap.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { LESSONS, COURSE_DURATION, courseFrame, motionAt, cueAt, lessonStart, createPlayback, reducePlayback, formatTime } from '../src/coach/lesson/course.js';
@@ -33,7 +34,7 @@ for (const lesson of LESSONS) {
 test('side: both sides have equal opposite holds and a neutral midpoint', () => {
   assert.ok(motionAt('side', 10).lean > .2);
   assert.equal(motionAt('side', 10).lean, -motionAt('side', 22).lean);
-  assert.equal(motionAt('side', 16).lean, 0);
+  assert.equal(motionAt('side', 16 + LAG.lean).lean, 0, 'the trunk passes the middle a moment after the arms (overlap.js)');
   assert.equal(cueAt('side', 10).label, '教練右側伸展');
   assert.equal(cueAt('side', 22).label, '教練左側伸展');
 });

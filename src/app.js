@@ -35,6 +35,7 @@ import { headTilt, chestUpright } from './coach/model/head-tilt.js?v=0.17.74';
 import { createCodeFiles, isCodeLoadFailure } from './devices/code/index.js?v=0.17.74';
 import { createLessonPanel } from './coach/lesson/panel.js?v=0.17.74';
 import { setupMenu } from './flow/menu.js?v=0.17.74';
+import { lifeClock } from './coach/lesson/life.js?v=0.17.74';
 import { prepareStandingCoach } from './coach/lesson/rig.js?v=0.17.74';
 import { setupPosePanel } from './coach/watch/pose-panel.js?v=0.17.74';
 import { setupVoicePanel } from './coach/talk/voice-panel.js?v=0.17.74';
@@ -265,7 +266,7 @@ async function init() {
     if (renderer.compileAsync) await picture.compileAsync(model, camera, scene).catch(error => { runtimeLog.record('shader-compile-async', { message: String(error?.message || error).slice(0, 120) }); failureLog.record('scene', 'SHADER_COMPILE_ASYNC', { stage: 'shader-compile', error }); });
     coachStage.add(model);
     coachRest = captureRest(model); coachModel = model; // the show rig calibrates from the loaded pose (show-rig.js)
-    pose = prepareStandingCoach(model);coachEnvelope=createAvatarEnvelope(model);memoryLog.mark('model-load-after',{module:'webgl'});
+    pose = prepareStandingCoach(model, { life: lifeClock }); // she breathes and keeps her balance (coach/lesson/life.js)coachEnvelope=createAvatarEnvelope(model);memoryLog.mark('model-load-after',{module:'webgl'});
     coachSkeletonSource=createAvatarCameraPointSource(model,coachStage);
     window.__yoga2CoachLook=()=>{const out=[];coachModel?.traverse(o=>{for(const m of [o.material].flat())if(m)out.push({name:m.name,look:m.userData.coachLook?(m.userData.coachLookUsed?.baked?'baked':'studio'):'',fog:m.fog,normalMap:Boolean(m.normalMap)});});return out;}; // issue 454: her look in every scene
     // Checks (issue 617): how far her head is tipped back (coach/model/head-tilt.js).
