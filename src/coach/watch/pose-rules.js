@@ -1,4 +1,5 @@
 import { ALL_LESSONS } from '../lesson/course.js?v=0.17.89';
+import { framingHint, edgeHint } from './framing-hint.js?v=0.17.89';
 // Conservative, image-space observations only. These are prototype thresholds,
 // not a clinical assessment or a verdict that a yoga pose is safe/correct.
 export const REQUIRED_POINTS = [0, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28, 31, 32];
@@ -23,8 +24,9 @@ export function observePose(poses, frame, { playing = false, aspect = 1, brightn
   if (!poses?.length) return result('missing', '還沒看清楚你，請讓頭、雙手與雙腳完整入鏡。', 'setup');
   if (poses.length !== 1) return result('multiple', '畫面中請只留一位練習者，暫停動作判斷。', 'setup');
   const points = poses[0];
-  if (!REQUIRED_POINTS.every((index) => visible(points?.[index]))) return result('uncertain', '部分關節看不清楚，請調整站位或光線；暫停動作判斷。', 'setup');
-  if (REQUIRED_POINTS.some((index) => points[index].x < .025 || points[index].x > .975 || points[index].y < .025 || points[index].y > .975)) return result('cropped', '請把手機放遠一點，讓頭、雙手與雙腳留在畫面內。', 'setup');
+  // Which part the camera misses and where to step (framing-hint.js, report 695).
+  if (!REQUIRED_POINTS.every((index) => visible(points?.[index]))) { const hint = framingHint(points, REQUIRED_POINTS, visible); return { ...result('uncertain', hint.message, 'setup'), step: hint.step, parts: hint.parts }; }
+  if (REQUIRED_POINTS.some((index) => points[index].x < .025 || points[index].x > .975 || points[index].y < .025 || points[index].y > .975)) { const hint = edgeHint(points, REQUIRED_POINTS); return { ...result('cropped', hint.message, 'setup'), step: hint.step, parts: hint.parts }; }
   const shoulder = midpoint(points[11], points[12]), hip = midpoint(points[23], points[24]);
   const torso = hip.y - shoulder.y;
   const ratio = Number.isFinite(aspect) && aspect > 0 ? aspect : 1;
@@ -32,7 +34,7 @@ export function observePose(poses, frame, { playing = false, aspect = 1, brightn
   const facing = turned ? Math.abs(points[23].x - points[24].x) * ratio * 2 : width;
   if (bent ? facing < .04 : torso < .06 || facing < torso * .4) return result('front', '請正面面向手機、保持手機直立，暫停動作判斷。', 'setup');
   const ys = REQUIRED_POINTS.map((index) => points[index].y);
-  if (Math.max(...ys) - Math.min(...ys) < .35) return result('small', '你在畫面中有點小，請稍微靠近，並保持全身入鏡。', 'setup');
+  if (Math.max(...ys) - Math.min(...ys) < .35) return { ...result('small', '你在畫面中有點小：往前走一步，頭到腳仍要在畫面裡。', 'setup'), step: 'forward' };
   if (!playing || frame.complete) return result('positioned', '主要關節已入鏡。按開始／繼續後，在動作停留時提供觀察。', 'info', true);
   const window = feedbackWindow(frame);
   if (window.endsWith('transition')) return result('transition', '目前是動作銜接，先跟著教練，停留時再觀察。', 'info', true);
