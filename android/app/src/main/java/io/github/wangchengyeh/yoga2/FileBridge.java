@@ -7,6 +7,7 @@ import android.net.Uri;
 import android.os.Environment;
 import android.provider.MediaStore;
 import android.util.Base64;
+import android.util.Log;
 import android.webkit.JavascriptInterface;
 import java.io.OutputStream;
 
@@ -18,8 +19,9 @@ final class FileBridge {
 
     FileBridge(Context context) { this.context = context; }
 
-    /** Returns the folder it went to ("下載") once the file is written in full, or "" if it could not be saved;
-     *  a file left half written is taken out again (issue 666). There is no cancel: nothing asks the person. */
+    /** Returns the folder it went to ("下載") once the file is written in full and published, or "" if it could not
+     *  be saved; a file not saved in full is taken out again and the step that failed goes to the log (SaveSteps,
+     *  issue 666). There is no cancel: nothing asks the person. */
     @JavascriptInterface public String save(String name, String mime, String base64) {
         try {
             byte[] data = Base64.decode(base64, Base64.DEFAULT);
@@ -30,19 +32,17 @@ final class FileBridge {
             values.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
             values.put(MediaStore.Downloads.IS_PENDING, 1);
             ContentResolver resolver = context.getContentResolver();
-            Uri uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
-            if (uri == null) return "";
-            try (OutputStream out = resolver.openOutputStream(uri)) {
-                if (out == null) throw new java.io.IOException("no output stream");
-                out.write(data);
-            } catch (Exception error) {
-                try { resolver.delete(uri, null, null); } catch (Exception ignored) { }
-                return "";
-            }
-            values.clear();
-            values.put(MediaStore.Downloads.IS_PENDING, 0);
-            resolver.update(uri, values, null, null);
-            return "下載";
+            boolean saved = SaveSteps.save(new SaveSteps.Store<Uri>() {
+                public Uri create() { return resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values); }
+                public OutputStream open(Uri file) throws Exception { return resolver.openOutputStream(file); }
+                public int publish(Uri file) {
+                    ContentValues done = new ContentValues();
+                    done.put(MediaStore.Downloads.IS_PENDING, 0);
+                    return resolver.update(file, done, null, null);
+                }
+                public void remove(Uri file) { resolver.delete(file, null, null); }
+            }, data, (step, why) -> Log.w("Yoga2Save", safe + ": " + step + " failed: " + why));
+            return saved ? "下載" : "";
         } catch (Exception error) {
             return "";
         }

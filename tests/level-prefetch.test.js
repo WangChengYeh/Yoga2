@@ -155,3 +155,27 @@ test('issue 678: the map lets go of other packs each time it lines up the next l
   const src = readFileSync(new URL('../src/flow/play-levels.js', import.meta.url), 'utf8');
   assert.match(src, /register, forget \}\)/); assert.match(src, /prefetch\.keep\(two\);[^\n]*\n\s*if \(key === aheadKey\) return;/);
 });
+
+// Issue 678, second review: the real packed.js behind the prefetch. Three packs hold the same file: letting one go
+// keeps it readable for the others; the last one frees it; each extra copy's blob is freed at once, nothing leaks.
+import { register, forget, fromPack, packed } from '../src/show-kit/packed.js';
+test('issue 678: a file shared by packs is freed only when the last pack holding it goes; no blob is left', async () => {
+  const log = [], live = new Set(); let n = 0;
+  const URLs = { createObjectURL: () => { const b = `blob:${++n}`; live.add(b); return b; }, revokeObjectURL: b => { assert.ok(live.has(b), 'revoked once'); live.delete(b); } };
+  const realURL = globalThis.URL; globalThis.URL = Object.assign(function (...a) { return new realURL(...a); }, { revokeObjectURL: URLs.revokeObjectURL, createObjectURL: URLs.createObjectURL });
+  try {
+    const pack = await packOne('public/shows', ['house/audio.mp3']);
+    const man = id => ({ files: [{ file: 'house/audio.mp3' }], pack: { file: `${id}.bin`, bytes: pack.length } });
+    const p = levelPrefetch({ base: 'http://x/S/', packs: 'P/', fetch: fakeFetch({ a: man('a'), b: man('b'), c: man('c') }, log, { packs: { 'a.bin': pack, 'b.bin': pack, 'c.bin': pack } }), register, forget, URL: URLs });
+    const file = 'http://x/S/house/audio.mp3';
+    await p.start({ venue: 'a' }); const first = fromPack(file); assert.match(first, /^blob:/);
+    await p.start({ venue: 'b' }); await p.start({ venue: 'c' });
+    assert.equal(fromPack(file), first, 'the copy a loader may be reading stays the one handed out');
+    assert.equal(live.size, 1, 'the other copies are freed at once');
+    p.keep([{ venue: 'b' }]); assert.equal(fromPack(file), first, 'a goes; b and c still read it');
+    p.keep([]); assert.equal(fromPack(file), first, 'b goes; c (asked for last) still reads it');
+    await p.start({ venue: 'a' }); p.keep([]); assert.equal(fromPack(file), first, 'in and out again: still one copy');
+    forget([file]); assert.equal(fromPack(file), file, 'the last holder gone: read from the network again');
+    assert.equal(live.size, 0, 'no blob left'); assert.equal(packed.size, 0);
+  } finally { globalThis.URL = realURL; }
+});

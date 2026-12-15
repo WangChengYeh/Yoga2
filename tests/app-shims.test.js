@@ -79,7 +79,8 @@ test('issue 679: Windows: one round at a time; a hypothesis goes only to the rou
   const cs = readFileSync(new URL('../windows/Yoga2/SpeechBridge.cs', import.meta.url), 'utf8');
   assert.match(cs, /int round = listeningRound;\s*if \(round == 0 \|\| round != session \|\| ended\) return;/);
   assert.match(cs, /\["isFinal"\] = false, \["confidence"\] = 0\.9 \}, round\)/, 'sent with its own round, not the newest session');
-  assert.match(cs, /await Task\.WhenAny\(lastRound, Task\.Delay\(2000\)\);[\s\S]*listening = active\.RecognizeAsync\(\);/, 'waits for the last round before the next');
+  // Second review: the waiting itself is RoundGate, tested as behaviour in windows/Tests (the Check workflow).
+  assert.match(cs, /if \(!await rounds\.Free\(LetGoMs\)\) \{[^}]*Fail\("aborted", id\)[\s\S]*?await RecognizerFor\(lang\)[\s\S]*?rounds\.TryBegin\(\)[\s\S]*?active\.RecognizeAsync\(\)/, 'free first, then the language, then one step to begin');
   assert.match(cs, /finally \{ if \(listeningRound == id\) listeningRound = 0; done\.TrySetResult\(\); \}/);
 });
 
@@ -88,8 +89,8 @@ test('issue 677: Android offline speech: each round its own flag and echo cancel
   assert.doesNotMatch(java, /private volatile boolean running/, 'no flag shared by the rounds');
   assert.doesNotMatch(java, /private AcousticEchoCanceler canceller/, 'the echo canceller is the round\'s own');
   assert.match(java, /AcousticEchoCanceler canceller = null;/);
-  assert.match(java, /private static volatile Thread lastThread;/);
-  assert.match(java, /thread = new Thread\(\(\) -> \{[\s\S]*?before\.join\(LET_GO_MS\)[\s\S]*?try \{\s*OnlineRecognizer r/, 'waited on the new background thread, before the microphone opens');
+  // Second review: the waiting itself is MicGate, tested with threads in tests/speech-gate.test.js.
+  assert.match(java, /thread = new Thread\(\(\) -> \{[\s\S]*?MIC\.hold\(LET_GO_MS\)[\s\S]*?try \{\s*OnlineRecognizer r/, 'waited on the new background thread, before the microphone opens');
 });
 
 test('issue 680: every app opens only web addresses outside; the Mac saves under a free name', () => {
