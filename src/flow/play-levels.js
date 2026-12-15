@@ -11,7 +11,7 @@ import { initialLevelState, reduceLevel } from './play-levels-state.js?v=0.17.85
 import { createGates } from './level-gates.js?v=0.17.85';
 import { loading } from '../show-kit/loading.js?v=0.17.85';
 import { small, isPhone } from '../show-kit/small.js?v=0.17.85';
-import { register } from '../show-kit/packed.js?v=0.17.85';
+import { register, forget } from '../show-kit/packed.js?v=0.17.85';
 import { levelPrefetch } from './level-prefetch.js?v=0.17.85';
 import { levelCourse } from './level-course.js?v=0.17.85';
 import { createStageCamera } from '../devices/stage-camera/index.js?v=0.17.85';
@@ -68,7 +68,7 @@ export function setupLevels({ document, scene, practiceView = null, code = null 
   small.on = isPhone(document.defaultView || globalThis);
   // On the website each venue / show comes as one pack (data-packs-url, packs/; the apps read their
   // own files one by one).
-  const prefetch = levelPrefetch({ base: document.documentElement?.dataset?.showsUrl || './shows/', packs: document.documentElement?.dataset?.packsUrl || null, small: () => small.on, register });
+  const prefetch = levelPrefetch({ base: document.documentElement?.dataset?.showsUrl || './shows/', packs: document.documentElement?.dataset?.packsUrl || null, small: () => small.on, register, forget });
   // On the map the next two levels she has not done download ahead (the person, 2026-12-12:
   // 「進地圖就抓第一關，預抓兩關」), with their code; the one she walks to goes first.
   // The button at the top (level-panel.js owns it, issue 656): inside a level back to the map, else into or out of the town (act.top).
@@ -79,6 +79,7 @@ export function setupLevels({ document, scene, practiceView = null, code = null 
     if (!playMode.active() || state.phase !== 'map') return;
     const levels = order.filter(l => l.kind !== 'hall'), next = levels.filter(l => open(order.indexOf(l)) && !progress.done[l.id]);
     const two = [...next, ...levels.filter(l => !next.includes(l))].slice(0, 2), key = two.map(l => l.id).join(',');
+    prefetch.keep(two);   // the packs of other levels are let go (issue 678)
     if (key === aheadKey) return;
     aheadKey = key; prefetch.ahead(two);
     for (const level of two) { VENUES[level.venue]?.().catch(() => {}); if (level.show) SHOWS[level.show]?.().catch(() => {}); }

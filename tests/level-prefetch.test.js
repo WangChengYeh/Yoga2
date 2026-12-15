@@ -134,3 +134,24 @@ test('the person, 2026-12-14 (after 點版號更新 some files were old): manife
   assert.ok(asked.length > 0);
   for (const url of asked.filter(u => /manifest\.json|\.bin/.test(u))) assert.match(url, new RegExp(`[?&]v=${APP_VERSION.replaceAll('.', '\\.')}$`), url);
 });
+
+// Issue 678: the blob: URLs of a pack are let go once its level is neither ahead nor the one last asked for.
+test('issue 678: keep(levels) frees the packs of other levels; a freed level downloads again', async () => {
+  const log = [], reg = new Map(), freed = [];
+  const pack = await packOne('public/shows', ['house/audio.mp3']);
+  const man = id => ({ files: [{ file: 'house/audio.mp3' }], pack: { file: `${id}.bin`, bytes: pack.length } });
+  const manifests = { a: man('a'), b: man('b'), c: man('c') };
+  let n = 0; const URLs = { createObjectURL: () => `blob:${++n}` };
+  const p = levelPrefetch({ base: 'S/', packs: 'P/', fetch: fakeFetch(manifests, log, { packs: { 'a.bin': pack, 'b.bin': pack, 'c.bin': pack } }), register: (u, b) => reg.set(u, b), forget: urls => freed.push(...urls), URL: URLs });
+  await p.start({ venue: 'a' }); await p.start({ venue: 'b' }); await p.start({ venue: 'c' });
+  p.keep([{ venue: 'b' }]);
+  assert.deepEqual(freed, ['S/house/audio.mp3'], 'a: neither ahead nor the last one asked for');
+  freed.length = 0; p.keep([{ venue: 'b' }]); assert.deepEqual(freed, [], 'once');
+  const before = log.filter(u => u === 'P/a.bin').length; await p.start({ venue: 'a' });
+  assert.equal(log.filter(u => u === 'P/a.bin').length, before + 1, 'walking to a freed level downloads it again');
+  p.keep([]); assert.equal(freed.length, 2, 'b and c go; a (asked for last) stays');
+});
+test('issue 678: the map lets go of other packs each time it lines up the next levels', () => {
+  const src = readFileSync(new URL('../src/flow/play-levels.js', import.meta.url), 'utf8');
+  assert.match(src, /register, forget \}\)/); assert.match(src, /prefetch\.keep\(two\);[^\n]*\n\s*if \(key === aheadKey\) return;/);
+});

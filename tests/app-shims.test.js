@@ -82,3 +82,12 @@ test('issue 679: Windows: one round at a time; a hypothesis goes only to the rou
   assert.match(cs, /await Task\.WhenAny\(lastRound, Task\.Delay\(2000\)\);[\s\S]*listening = active\.RecognizeAsync\(\);/, 'waits for the last round before the next');
   assert.match(cs, /finally \{ if \(listeningRound == id\) listeningRound = 0; done\.TrySetResult\(\); \}/);
 });
+
+test('issue 677: Android offline speech: each round its own flag and echo canceller; the next waits for the last to let go', () => {
+  const java = readFileSync(new URL('../android/app/src/main/java/io/github/wangchengyeh/yoga2/LocalSpeech.java', import.meta.url), 'utf8');
+  assert.doesNotMatch(java, /private volatile boolean running/, 'no flag shared by the rounds');
+  assert.doesNotMatch(java, /private AcousticEchoCanceler canceller/, 'the echo canceller is the round\'s own');
+  assert.match(java, /AcousticEchoCanceler canceller = null;/);
+  assert.match(java, /private static volatile Thread lastThread;/);
+  assert.match(java, /thread = new Thread\(\(\) -> \{[\s\S]*?last\.join\(LET_GO_MS\)[\s\S]*?try \{\s*OnlineRecognizer r/, 'waited on the new background thread, before the microphone opens');
+});
