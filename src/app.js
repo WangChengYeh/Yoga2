@@ -32,6 +32,7 @@ import { createLoadingScreen } from './devices/display/loading-screen.js?v=0.17.
 import { setupFullscreen } from './devices/display/fullscreen.js?v=0.17.70';
 import { LESSONS, COURSE_DURATION, courseFrame, createPlayback, reducePlayback, useCourse, motionAt, coachTurn } from './coach/lesson/course.js?v=0.17.70';
 import { headTilt, chestUpright } from './coach/model/head-tilt.js?v=0.17.70';
+import { createCodeFiles, isCodeLoadFailure } from './devices/code/index.js?v=0.17.70';
 import { createLessonPanel } from './coach/lesson/panel.js?v=0.17.70';
 import { setupMenu } from './flow/menu.js?v=0.17.70';
 import { prepareStandingCoach } from './coach/lesson/rig.js?v=0.17.70';
@@ -70,6 +71,21 @@ const soundOut=createSoundOut({window,onRuntime:(type,data)=>runtimeLog.record(t
 window.yogaAppStarted = true;
 const $ = (id) => el(document, id);
 const loadingScreen = createLoadingScreen({ document }); let practiceView = null;
+// 程式檔 (devices/code, issue 627): why a code file did not load, and starting the page again when iOS 27 will not load it again.
+const codeFiles = createCodeFiles({ onRuntime: (type, data) => runtimeLog.record(type, data), onFailure: (module, code, data) => failureLog.record(module, code, data) });
+window.__yoga2Code = { load: (name, fn) => codeFiles.load(name, fn), serverAnswers: () => codeFiles.serverAnswers() }; // checks (issue 627)
+// The camera's pose model would not load (issue 627: every 3 s, for good): if the server answers, the page remembers
+// the failure; start it again once nothing is going on (not in a lesson, a show or a level).
+let cameraCheck = null;
+function cameraCodeFailed(){
+  if(cameraCheck)return;
+  cameraCheck=(async()=>{
+    if(!(await codeFiles.serverAnswers())){runtimeLog.record('code-load',{phase:'server-down',code:'camera'});return;}
+    runtimeLog.record('code-load',{phase:'remembered',code:'camera'});
+    while(state.playing||levels?.drivesCoach()||levels?.inLevel())await new Promise(r=>setTimeout(r,5000));
+    if(codeFiles.mayRestart)codeFiles.restart({reason:'camera'});
+  })().finally(()=>{cameraCheck=null;});
+}
 // 上下兩列 (devices/bars): the scores belong to the yoga lesson only; in the town, a level's show and its result the place is free.
 const bars = createBars(document);
 bars.scores.when(() => (stageCamera?.source ?? 'lesson') === 'lesson');
@@ -193,7 +209,7 @@ async function init() {
   window.__yoga2Tools = playMode.api; window.__yoga2PlayTimeline = () => playMode.timeline;
   if (soundWish && !soundWish.value) playMode.cheer.setMuted(true); // the sound wish is off (issue 219)
   // 娛樂模式的關卡: a level teaches its own lessons through the same course engine.
-  levels = setupLevels({ document, scene, selfProbe: showSoundProbe, ledger: gpuLedger, venueBytes: groupTextureBytes, renderer, picture, sound, stageCamera, voice: { /* rule 1 (devices/mic/rules.js): the microphone stays on through a show; only her lesson talk stops for it */ pause: () => { voicePanel?.quiet(); return true; }, resume: () => { voicePanel?.unquiet(); } }, quality: () => (state.powerSaving ? 'low' : 'normal'), camera, controls, getCoach: () => (coachModel ? { model: coachModel, stage: coachStage, rest: coachRest } : null), playMode, getScores: () => posePanel?.latestScores, onRuntime: (type, data) => runtimeLog.record(type, data), say: text => voicePanel?.say(text), sayInTurn: text => voicePanel?.sayInTurn(text), speaking: () => Boolean(voicePanel?.speaking),
+  levels = setupLevels({ document, scene, code: codeFiles, onFailure: (module, code, data) => failureLog.record(module, code, data), selfProbe: showSoundProbe, ledger: gpuLedger, venueBytes: groupTextureBytes, renderer, picture, sound, stageCamera, voice: { /* rule 1 (devices/mic/rules.js): the microphone stays on through a show; only her lesson talk stops for it */ pause: () => { voicePanel?.quiet(); return true; }, resume: () => { voicePanel?.unquiet(); } }, quality: () => (state.powerSaving ? 'low' : 'normal'), camera, controls, getCoach: () => (coachModel ? { model: coachModel, stage: coachStage, rest: coachRest } : null), playMode, getScores: () => posePanel?.latestScores, onRuntime: (type, data) => runtimeLog.record(type, data), say: text => voicePanel?.say(text), sayInTurn: text => voicePanel?.sayInTurn(text), speaking: () => Boolean(voicePanel?.speaking),
     course: {
       use: c => { dispatch({ type: 'pause', by: 'level-course' }); useCourse(c); renderCourse(); dispatch({ type: 'seek', time: 0, pause: true }); setView('front'); },
       leave: () => { dispatch({ type: 'pause', by: 'level-leave' }); useCourse(null); renderCourse(); dispatch({ type: 'seek', time: 0, pause: true }); },
@@ -203,7 +219,7 @@ async function init() {
       complete: () => state.time >= COURSE_DURATION && !state.playing,
     } });
   window.__yoga2Levels = levels;
-  playMode.setLevelTool(step => levels.command(step));
+  playMode.setLevelTool(step => levels.command(step, 'tool'));
   onStageTap(picture.canvas, (x, y) => levels?.tap(x, y));
   $('viewport').appendChild(picture.canvas);
   // 顯示卡 (devices/gpu): the system took the 3D away, and gave it back.
@@ -271,6 +287,8 @@ async function init() {
     { const q = new URLSearchParams(location.search), n = Number(q.get('lesson'));
       if (Number.isInteger(n) && n >= 1 && n <= LESSONS.length) startLesson(n - 1); else if (q.has('course')) dispatch({ type: 'play' }); }
     syncPlayback(); syncTime();
+    // Back after a restart for a level that would not load (issue 627): go there again.
+    { const resume = codeFiles.takeResume(); if (resume?.level) { const l = levels.state.levels.find(x => x.id === resume.level); if (l) { runtimeLog.record('code-load', { phase: 'resumed', code: l.id }); setTimeout(() => levels.command({ name: 'go_level', arguments: { number: l.number } }), 1500); } } }
     console.info(`Yoga2: model ready in ${((performance.now() - started) / 1000).toFixed(2)}s`);
   } finally { clearTimeout(timeout); }
 }
@@ -345,7 +363,7 @@ $('coach-skeleton-toggle').addEventListener('change',()=>{if(!$('coach-skeleton-
 setupPackPanel();
 const fullscreenTools=setupFullscreenTools({document});
 const fullscreen=setupFullscreen({document,window,startActive:true,only:true,native:!window.__yoga2App,nativeOnFirstTap:!window.__yoga2App,onChange:active=>{fullscreenTools.setActive(active);resize(true);}});
-posePanel = setupPosePanel({scheduler,onFailure:(module,code,data)=>failureLog.record(module,code,data),onHintChange:()=>{hintDisplay?.refresh();voicePanel?.refreshHints?.();},onEvaluationTiming:(start,end)=>taskLog.record('evaluation.cpu',start,end),getCaps:()=>adaptive.caps,onSourceFrame:()=>taskLog.point('camera.frame'),onTiming:d=>{if(d.durationMs>1000)adaptive.pressure('cpu','vision-latency');adaptive.recordCPU(Math.max(0,Number(d.timings?.poseMs)||0));if(d.accepted)taskLog.point('vision.frame');let end=performance.now();for(const [key,kind] of [['maskMs','mask.cpu'],['portraitMs','portrait.cpu'],['poseMs','pose.cpu'],['copyMs','copy.cpu']]){const ms=d.timings[key];if(Number.isFinite(ms)&&ms>=0){taskLog.record(kind,end-ms,end);end-=ms;}}},onObservation:(data,observation,stable)=>activityLog.pose(data,observation,stable),onRuntime:recordActivity,  onMediaState:()=>defaultMedia?.refresh(), getFrame: () => courseFrame(state.time), isPlaying: () => state.playing, isPowerSaving: () => state.powerSaving });
+posePanel = setupPosePanel({scheduler,onFailure:(module,code,data)=>{failureLog.record(module,code,data);if(module==='camera'&&isCodeLoadFailure(data?.error))cameraCodeFailed();},onHintChange:()=>{hintDisplay?.refresh();voicePanel?.refreshHints?.();},onEvaluationTiming:(start,end)=>taskLog.record('evaluation.cpu',start,end),getCaps:()=>adaptive.caps,onSourceFrame:()=>taskLog.point('camera.frame'),onTiming:d=>{if(d.durationMs>1000)adaptive.pressure('cpu','vision-latency');adaptive.recordCPU(Math.max(0,Number(d.timings?.poseMs)||0));if(d.accepted)taskLog.point('vision.frame');let end=performance.now();for(const [key,kind] of [['maskMs','mask.cpu'],['portraitMs','portrait.cpu'],['poseMs','pose.cpu'],['copyMs','copy.cpu']]){const ms=d.timings[key];if(Number.isFinite(ms)&&ms>=0){taskLog.record(kind,end-ms,end);end-=ms;}}},onObservation:(data,observation,stable)=>activityLog.pose(data,observation,stable),onRuntime:recordActivity,  onMediaState:()=>defaultMedia?.refresh(), getFrame: () => courseFrame(state.time), isPlaying: () => state.playing, isPowerSaving: () => state.powerSaving });
 // The apps' self-tests read the camera and pose state from here (nothing is sent anywhere).
 window.__yoga2Camera = () => posePanel.diagnostics;
 window.__yoga2Gestures = () => cameraGestures?.zoom ?? null; window.__yoga2Framing = () => autoFraming?.diagnostics ?? null; // full test (issue 241)

@@ -1,0 +1,54 @@
+// 程式檔 (docs/MODULES.md): the app's own code files, loaded while it runs (a level's venue and show, the camera's
+// pose model). Issue 627 (「去健身房失敗」, iPhone, iOS 27): measured in the iOS 27 simulator, a module whose
+// dependency failed to load once fails again at once, every time, for the life of the page, with no new request,
+// even under a changed address (iOS 17 asks again and gets it). One bad moment of the app's own server and the gym,
+// the ring and the camera never load again. Only starting the page again clears it.
+// One owner for this: load() says why a load failed (the server down, or the page's memory of a failure), and
+// restart() starts the page again with a note of what to go back to (takeResume() after it is up).
+export const CODE_LOAD_FAILED = /Importing a module script failed|error loading dynamically imported module|Failed to fetch dynamically imported module|Load failed/i;
+export const isCodeLoadFailure = error => CODE_LOAD_FAILED.test(String(error?.message || error || ''));
+
+const KEY = 'yoga2.resume', RESTARTS = 'yoga2.restarts';
+
+export function createCodeFiles({ fetch = globalThis.fetch, storage = globalThis.sessionStorage, reload = () => globalThis.location?.reload(), probeUrl = './version.json', wait = ms => new Promise(r => setTimeout(r, ms)), now = () => Date.now(), tries = 4, onRuntime = () => {}, onFailure = () => {} } = {}) {
+  // Does the app's server answer? It may be starting again (iOS takes it from an app in the background): a few tries.
+  async function serverAnswers() {
+    for (let i = 0; i < tries; i++) {
+      try { const r = await fetch(`${probeUrl}${probeUrl.includes('?') ? '&' : '?'}probe=${now()}`, { cache: 'no-store' }); if (r?.ok) return true; } catch { /* not yet */ }
+      if (i < tries - 1) await wait(1500);
+    }
+    return false;
+  }
+  const read = key => { try { return JSON.parse(storage?.getItem(key) || 'null'); } catch { return null; } };
+  return {
+    isCodeLoadFailure,
+    serverAnswers,
+    /**
+     * load(name, () => import(...)): the module, or the error with `why`: 'server-down' (the app's server does not
+     * answer) or 'remembered' (it answers, the page will not load the file again: restart() clears it).
+     */
+    async load(name, fn) {
+      try { return await fn(); }
+      catch (error) {
+        if (!isCodeLoadFailure(error)) { try { onFailure('code', 'LOAD_ERROR', { stage: name, error }); } catch {} throw error; }
+        const answers = await serverAnswers(); error.why = answers ? 'remembered' : 'server-down';
+        try { onFailure('code', answers ? 'LOAD_REMEMBERED' : 'SERVER_DOWN', { stage: name, error }); } catch {}
+        onRuntime('code-load', { phase: error.why, code: name });
+        throw error;
+      }
+    },
+    /** May the page start again now? Not twice within two minutes (a loop would never let the person in). */
+    get mayRestart() { const r = read(RESTARTS); return !(r && now() - r.at < 120000); },
+    /** Start the page again; resume: what to go back to once it is up ({ level: id }). */
+    restart(resume = {}) {
+      try { storage?.setItem(KEY, JSON.stringify({ ...resume, at: now() })); storage?.setItem(RESTARTS, JSON.stringify({ at: now() })); } catch {}
+      onRuntime('code-load', { phase: 'restart', code: resume.level || resume.reason || 'none' });
+      reload();
+    },
+    /** After a restart: what to go back to (once; nothing after a minute). */
+    takeResume() {
+      const r = read(KEY); try { storage?.removeItem(KEY); } catch {}
+      return r && now() - r.at < 60000 ? r : null;
+    },
+  };
+}
