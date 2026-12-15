@@ -54,7 +54,10 @@ export function createPlayWorld({ lowPower = false } = {}) {
   const world = new THREE.Group(); world.name = 'Yoga2PlayWorld'; world.visible = false;
   // The grass runs far past the town, so the map view shows ground up to the top of the screen.
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshStandardMaterial({ color: 0x8fae78, roughness: 1 }));
-  ground.rotation.x = -Math.PI / 2; ground.position.y = -.004; ground.receiveShadow = true; ground.name = 'Yoga2PlayGround'; world.add(ground);
+  // Issue 619 (「在街道螢幕會閃」): the ground's layers (grass, sand, sea, the walkways) lay 0.2–2 mm apart. From the
+  // map's camera (near plane 0.1 m, far 400 m) the depth buffer tells apart about 1.5 mm at 50 m, so the layers
+  // took turns on the screen as the camera moved. They are 4–8 mm apart now (no one sees a centimetre of ground).
+  ground.rotation.x = -Math.PI / 2; ground.position.y = -.04; ground.receiveShadow = true; ground.name = 'Yoga2PlayGround'; world.add(ground);
   // The town's ways are for walking (the person, 2026-12-12: 「地圖要是人走的，人行步道」): the avenue
   // from the mat north and the streets across it are paved walkways, warm brick, no car lanes; a
   // row of paving joints across them shows the walking.
@@ -74,8 +77,8 @@ export function createPlayWorld({ lowPower = false } = {}) {
     m.position.set((x0 + x1) / 2, .02, (z0 + z1) / 2); m.receiveShadow = true; world.add(m);
   };
   const half = TOWN.road / 2, edge = half + .07, streets = [...TOWN.streets].sort((p, q) => q - p);
-  strip(0, far / 2 + .3, TOWN.road, -far + .6, road, -.002);
-  for (const z of TOWN.streets) strip(0, z, TOWN.halfStreet * 2, TOWN.road, road, -.0018);
+  strip(0, far / 2 + .3, TOWN.road, -far + .6, road, -.02);
+  for (const z of TOWN.streets) strip(0, z, TOWN.halfStreet * 2, TOWN.road, road, -.016);
   if (!lowPower) {
     // The avenue, from the mat north: its two sides, broken at each street.
     let from = .3;
@@ -87,9 +90,9 @@ export function createPlayWorld({ lowPower = false } = {}) {
   // The town is on the sea (the person, 2026-12-12): sand behind the seafront row, then the sea to the
   // horizon, north (up the screen on the map). Flat planes, no waves: cheap on every phone.
   const shore = SHORE_Z, sandDeep = 7;
-  strip(0, shore - sandDeep / 2, 400, sandDeep, new THREE.MeshStandardMaterial({ color: 0xe8d6a8, roughness: 1 }), -.0026);
-  strip(0, shore - sandDeep - 100, 400, 200, new THREE.MeshStandardMaterial({ color: 0x3f8fb0, roughness: .35, metalness: .05 }), -.0024);
-  strip(0, shore - sandDeep - .25, 400, .5, new THREE.MeshBasicMaterial({ color: 0xf4f7f6 }), -.0022);
+  strip(0, shore - sandDeep / 2, 400, sandDeep, new THREE.MeshStandardMaterial({ color: 0xe8d6a8, roughness: 1 }), -.032);
+  strip(0, shore - sandDeep - 100, 400, 200, new THREE.MeshStandardMaterial({ color: 0x3f8fb0, roughness: .35, metalness: .05 }), -.028);
+  strip(0, shore - sandDeep - .25, 400, .5, new THREE.MeshBasicMaterial({ color: 0xf4f7f6 }), -.024);
   if (!lowPower) strip(0, shore - sandDeep - 1.4, 400, .25, new THREE.MeshBasicMaterial({ color: 0xcfe6ea }), -.0022);
   const trunk = new THREE.CylinderGeometry(.12, .16, 1.4, 6), crown = new THREE.ConeGeometry(1, 2.4, lowPower ? 6 : 9);
   const bark = new THREE.MeshStandardMaterial({ color: 0x7a5a3c, roughness: 1 }), leaves = new THREE.MeshStandardMaterial({ color: 0x4f7d4c, roughness: .9 });
