@@ -74,8 +74,12 @@ export class LocalAIRunner {
   get enabled(){return this.phase!=='off'&&this.phase!=='error';}
   emit(phase,message){this.phase=phase;this.onState({phase,message});}
   clearPending(){if(this.pending?.responseTimer)this.clearTimer(this.pending.responseTimer);if(this.timer)this.clearTimer(this.timer);this.timer=null;}
+  // Whether a model is downloading now (update.js waits for it: a reload would stop it). Only this runner sets it,
+  // only from its current load (onmessage checks the generation), and stopping the AI clears it (issue 686: a
+  // stopped download kept the version button waiting until the page was opened again).
+  downloading(on){globalThis.yoga2ModelDownloading=Boolean(on);}
   disable(message='AI 對話已關閉；基本指令仍可使用。'){
-    ++this.generation;this.loadAbort?.abort();this.loadAbort=null;this.pending?.queueAbort?.abort();this.history=[];this.cancelGPU?.();this.cancelGPU=null;this.clearPending();this.pending?.resolve(null);this.pending=null;
+    ++this.generation;this.downloading(false);this.loadAbort?.abort();this.loadAbort=null;this.pending?.queueAbort?.abort();this.history=[];this.cancelGPU?.();this.cancelGPU=null;this.clearPending();this.pending?.resolve(null);this.pending=null;
     const hadWorker=Boolean(this.worker);if(this.worker){this.memoryEvent('worker-stop-before');this.worker.onmessage=this.worker.onerror=this.worker.onmessageerror=null;this.worker.terminate();this.worker=null;}
     if(hadWorker&&this.diagnostics.gpuCompletion)this.diagnostics.gpuCompletion={...this.diagnostics.gpuCompletion,status:'worker-stopped',pending:0};
     this.loadRelease?.();this.loadRelease=null;for(const release of this.inferenceLeases.values())release();this.inferenceLeases.clear();for(const timer of this.retireTimers.values())this.clearTimer(timer);this.retireTimers.clear();
@@ -90,7 +94,7 @@ export class LocalAIRunner {
   checkpoint(){try{const d=this.diagnostics;this.failureLog?.checkpoint('ai',{stage:d.stage,model:d.model?.id||null,step:d.modelStep||null,engineRead:d.engineRead||null,modelStore:d.modelStore||null,lastProgress:d.lastProgress||null,context:d.context?.loading??null});}catch{/* diagnostics cannot affect loading */}}
   logDone(){try{this.failureLog?.done('ai');}catch{/* diagnostics cannot affect loading */}}
   fail(code,error,stage=this.diagnostics.stage){
-    globalThis.yoga2ModelDownloading=false;
+    this.downloading(false);
     const failure={code,stage,error:aiErrorDetail(error),resource:this.diagnostics.failedResource||null};
     if(code==='GEMMA_FAILED_BEFORE'){this.diagnostics.firstFailure=firstWebFailure();failure.firstFailure=this.diagnostics.firstFailure;}
     this.diagnostics.failure=failure;
@@ -144,13 +148,13 @@ export class LocalAIRunner {
         // The stored model (litert-web.js note): kept in the diagnostics; while it downloads the version
         // button waits (an update reloads the page and would stop the 2 GB download).
         if(data.type==='model-step'){this.diagnostics.modelStep=data.step;this.diagnostics.engineRead=data.read||null;this.checkpoint();}
-        if(data.type==='model-store'){this.diagnostics.modelStore={...data,type:undefined};globalThis.yoga2ModelDownloading=data.cache==='downloading';}
+        if(data.type==='model-store'){this.diagnostics.modelStore={...data,type:undefined};this.downloading(data.cache==='downloading');}
         if(data.type==='resource-error')this.diagnostics.failedResource=data.resource;
         if(data.type==='progress'&&data.detail){this.diagnostics.lastProgress=data.detail;this.checkpoint();}
         // A 2 GB download takes longer than the load's 3 minutes: the limit counts from the last progress (issue 213).
         if(data.type==='progress'&&this.phase==='loading'&&this.timer){this.clearTimer(this.timer);this.timer=this.setTimer(()=>{if(current())this.fail('LOAD_TIMEOUT',new Error('No load progress for 180000 ms'));},180000);}
         if(data.type==='progress'&&this.phase==='loading')this.emit('loading',`正在下載／載入本機 AI：${Math.round(Math.max(0,Math.min(1,Number(data.progress)||0))*100)}%`);
-        if(data.type==='ready'||data.type==='error')globalThis.yoga2ModelDownloading=false;
+        if(data.type==='ready'||data.type==='error')this.downloading(false);
         if(data.type==='ready'){this.loadRelease?.();this.loadRelease=null;this.loadAbort=null;this.diagnostics.context={selected:this.contextWindow,loading:null,active:this.diagnostics.model?.contextWindow||null,status:'ready'};this.record('ready');this.logDone();this.clearPending();this.emit('ready',`AI 對話已開啟 · 本機 ${this.modelLabel()}`);this.memoryEvent('model-load-after');}
         if(data.type==='error'){if(data.id&&data.id!==this.pending?.id)return;if(data.resource)this.diagnostics.failedResource=data.resource;if(data.listed)this.diagnostics.webChoice={listed:data.listed,failed:data.failed||[]};this.fail(data.code||aiErrorCode(data.error,data.stage),data.error,data.stage||this.diagnostics.stage);return;}
         if(data.type==='reply'&&this.pending?.id===data.id){

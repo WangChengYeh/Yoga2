@@ -52,13 +52,17 @@ export async function reportFiles(diagnostics, camera, scene,memory=null) {
   return [...entries,{name:'report.zip',blob:zip}];
 }
 export function trustedMessage(event, source, origin, id) {return event.source===source&&event.origin===origin&&event.data?.id===id;}
-// Where 「回報問題」 sends (report-server/server.py, issue 251): ?report=<https url> on the page
-// address is remembered in this browser (?report=off forgets it); otherwise index.html's
-// data-report-url. Only https, or http on this computer for testing.
+// Where 「回報問題」 sends (report-server/server.py, issue 251). Trusted (issue 685): index.html's data-report-url and
+// the address the project's own tunnel publishes (report-panel.js publishedEndpoint, branch report-url). A page
+// address can no longer pick or keep another receiver: ?report=<url> is for a test server on this computer only
+// (http or https on localhost / 127.0.0.1), for this page load, never remembered; the address older versions
+// remembered in this browser is deleted. reportIsLocal(url) tells the panel to show where a test report goes.
+export const reportIsLocal=url=>{try{const u=new URL(url);return ['http:','https:'].includes(u.protocol)&&['localhost','127.0.0.1'].includes(u.hostname);}catch{return false;}};
 export function reportEndpoint({search='',fallback='',storage=globalThis.localStorage}={}){
-  const KEY='yoga2.reportUrl',ok=url=>{try{const u=new URL(url);return u.protocol==='https:'||(u.protocol==='http:'&&['localhost','127.0.0.1'].includes(u.hostname));}catch{return false;}};
+  try{storage?.removeItem('yoga2.reportUrl');}catch{/* storage off */}
   const asked=new URLSearchParams(search).get('report');
-  try{if(asked==='off')storage?.removeItem(KEY);else if(asked&&ok(asked))storage?.setItem(KEY,asked);}catch{/* storage off */}
-  let saved=null;try{saved=storage?.getItem(KEY);}catch{/* storage off */}
-  return [asked,saved,fallback].find(u=>u&&u!=='off'&&ok(u))?.replace(/\/$/,'')||'';
+  if(asked==='off')return '';
+  if(asked&&reportIsLocal(asked))return asked.replace(/\/$/,'');
+  try{const u=new URL(fallback);if(u.protocol==='https:')return u.origin;}catch{/* none */}
+  return '';
 }

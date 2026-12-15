@@ -102,3 +102,20 @@ test('issue 680: every app opens only web addresses outside; the Mac saves under
   assert.match(android, /scheme\.equals\("http"\) \|\| scheme\.equals\("https"\)/); assert.match(android, /ActivityNotFoundException/);
   assert.match(read('windows/Yoga2/MainForm.cs'), /url\.StartsWith\("https:\/\/"\) \|\| url\.StartsWith\("http:\/\/"\)/);
 });
+
+// Issue 684: the page cancels by its own id; the app runs the request under the shim's transport id.
+test('issue 684: AI shim: cancel(page id) reaches the app as the transport id; an ended one or an old one is not sent', async () => {
+  const sent = []; asset.current = asset('llm-shim.js');
+  const w = page({ Yoga2LLMNative: { post: s => sent.push(JSON.parse(s)) } }), ai = w.__yoga2NativeLLM, answer = m => w.__yoga2LLM.receive(m);
+  const probe = ai.probe(); answer({ id: sent[0].id, type: 'done', data: { soc: 'x' } }); await probe;
+  const load = ai.load({ contextWindow: 4096, candidates: [] }); answer({ id: sent[1].id, type: 'done', data: {} }); await load;
+  const first = ai.generate({ id: 1, kind: 'reply', messages: [] }), t1 = sent.at(-1).id;
+  assert.notEqual(t1, 1, 'it travels under its own number');
+  ai.cancel(1); assert.deepEqual(JSON.parse(JSON.stringify(sent.at(-1))), { cmd: 'cancel', target: t1 });
+  answer({ id: t1, type: 'error', code: 'CANCELLED', message: 'cancelled' }); await first.catch(() => {});
+  const before = sent.length; ai.cancel(1); assert.equal(sent.length, before, 'an ended generation is not cancelled again');
+  const second = ai.generate({ id: 2, kind: 'reply', messages: [] }), t2 = sent.at(-1).id;
+  ai.cancel(1); assert.equal(sent.length, before + 1, 'cancelling the old one leaves the new one');
+  ai.cancel(99); assert.equal(sent.length, before + 1, 'an id that never ran sends nothing');
+  answer({ id: t2, type: 'done', data: { text: '好' } }); assert.equal((await second).text, '好');
+});

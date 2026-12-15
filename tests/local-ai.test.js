@@ -321,3 +321,19 @@ test('issue 676: MODEL_FILE_WRONG names the web file of llm-models.json', async 
   const plain = aiFailureMessage({ code: 'MODEL_FILE_WRONG', stage: 'model', error: { name: 'Error', message: 'x' } });
   assert.match(plain, /不是網頁版的 AI 模型檔/, 'without the list it still says what is wrong');
 });
+
+// Issue 686: a download stopped with the AI does not keep the version button waiting.
+test('issue 686: the downloading flag: set by the current load, cleared by stopping it; an old load cannot set it again', async () => {
+  globalThis.yoga2ModelDownloading = false;
+  const h = harness(); await h.ai.enable(); const old = h.workers[0];
+  old.onmessage({ data: { type: 'model-store', cache: 'downloading' } }); assert.equal(globalThis.yoga2ModelDownloading, true);
+  h.ai.disable(); assert.equal(globalThis.yoga2ModelDownloading, false, 'stopped: the update may go on');
+  await h.ai.enable(); const fresh = h.workers.at(-1); assert.notEqual(fresh, old);
+  old.onmessage?.({ data: { type: 'model-store', cache: 'downloading' } }); assert.equal(globalThis.yoga2ModelDownloading, false, 'the stopped load says nothing');
+  fresh.onmessage({ data: { type: 'model-store', cache: 'downloading' } }); assert.equal(globalThis.yoga2ModelDownloading, true);
+  fresh.onmessage({ data: { type: 'ready' } }); assert.equal(globalThis.yoga2ModelDownloading, false, 'done: cleared');
+  fresh.onmessage({ data: { type: 'model-store', cache: 'downloading' } }); fresh.onmessage({ data: { type: 'error', stage: 'model', code: 'X', error: { name: 'Error', message: 'x' } } });
+  assert.equal(globalThis.yoga2ModelDownloading, false, 'failed: cleared'); h.ai.disable();
+  const { readFileSync } = await import('node:fs');
+  assert.equal((readFileSync(new URL('../src/devices/ai/runner.js', import.meta.url), 'utf8').match(/globalThis\.yoga2ModelDownloading/g) || []).length, 1, 'one place sets it');
+});

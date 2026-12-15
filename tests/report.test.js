@@ -56,13 +56,17 @@ test('capture reports rendering/screenshot failures without inventing camera or 
 test('memory time series is a separate ZIP entry without changing the deployed upload form contract',async()=>{
  const memory={schema:1,samples:[{timeMs:5000,jsHeap:{available:false}}]},files=await reportFiles({schema:1,id,version:'0.9.20'},null,null,memory);assert.deepEqual(files.map(f=>f.name),['diagnostics.json','report.zip']);const bytes=await files.at(-1).blob.arrayBuffer();const text=new TextDecoder().decode(bytes);assert.match(text,/memory-diagnostics.json/);assert.match(text,/"timeMs": 5000/);assert.doesNotMatch(await files[0].blob.text(),/jsHeap/);
 });
-import {reportEndpoint} from '../src/flow/report-core.js';
-test('report server address: ?report= is remembered, off forgets it, only https or this computer',()=>{
- const values=new Map(),storage={getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,v),removeItem:k=>values.delete(k)};
- assert.equal(reportEndpoint({storage}),'');assert.equal(reportEndpoint({storage,fallback:'https://a.example/'}),'https://a.example');
- assert.equal(reportEndpoint({storage,search:'?report=https://r.example'}),'https://r.example');assert.equal(reportEndpoint({storage}),'https://r.example');
- assert.equal(reportEndpoint({storage,search:'?report=http://evil.example'}),'https://r.example');assert.equal(reportEndpoint({storage,search:'?report=http://localhost:8790'}),'http://localhost:8790');
- assert.equal(reportEndpoint({storage,search:'?report=off',fallback:''}),'');
+import {reportEndpoint,reportIsLocal} from '../src/flow/report-core.js';
+test('issue 685: report address: only the project\'s, or a test server on this computer for this page load',()=>{
+ const values=new Map([['yoga2.reportUrl','https://evil.example']]),storage={getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,v),removeItem:k=>values.delete(k)};
+ assert.equal(reportEndpoint({storage}),'','an address an older version kept is not used');assert.equal(values.has('yoga2.reportUrl'),false,'and is deleted');
+ assert.equal(reportEndpoint({storage,fallback:'https://a.example/'}),'https://a.example');
+ assert.equal(reportEndpoint({storage,search:'?report=https://r.example',fallback:'https://a.example'}),'https://a.example','a page address cannot pick another receiver');
+ assert.equal(values.size,0,'nothing is remembered');
+ assert.equal(reportEndpoint({storage,search:'?report=http://localhost:8790/'}),'http://localhost:8790');assert.equal(reportEndpoint({storage}),'','the test server is for that page load only');
+ assert.equal(reportEndpoint({storage,search:'?report=http://evil.example'}),'');
+ assert.equal(reportEndpoint({storage,search:'?report=off',fallback:'https://a.example'}),'','off: no report this time');
+ assert.equal(reportIsLocal('http://127.0.0.1:8790'),true);assert.equal(reportIsLocal('https://x.trycloudflare.com'),false);
 });
 
 test('issue 654: the Worker takes as much as the report server (32 MB, diagnostics included)', async () => {

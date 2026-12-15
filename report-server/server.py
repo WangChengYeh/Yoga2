@@ -11,8 +11,8 @@ the AI / camera state into the issue body, and answers with the issue URL.
     (without GITHUB_TOKEN it uses `gh auth token`)
 
 Standard library only. It must be reachable over HTTPS from phones: put it behind a
-tunnel or reverse proxy and set that URL in index.html (data-report-url), or open the site
-once with ?report=<url>. See report-server/README.md.
+tunnel or reverse proxy and set that URL in index.html (data-report-url), or let tunnel.py publish
+it (branch report-url). ?report=<url> only reaches a test server on this computer. See report-server/README.md.
 """
 import argparse, base64, io, json, os, re, subprocess, sys, threading, time, urllib.error, urllib.request, zipfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -120,20 +120,32 @@ def read_bundle(data):
     if scene is not None and (not scene.startswith(PNG) or len(scene) > MAX_SCENE):
         raise ReportError(400, f'scene.png is not a PNG under {MAX_SCENE // 2**20} MB')
     try:
-        json.loads(files['diagnostics.json'])
+        diagnostics = json.loads(files['diagnostics.json'])
     except ValueError as error:
         raise ReportError(400, 'diagnostics.json is not JSON') from error
+    if not isinstance(diagnostics, dict):
+        raise ReportError(400, 'diagnostics.json is not an object')
     return files
+
+
+# The diagnostics come from the sender: a part that is not the kind expected is read as empty (issue 687: a
+# nested field of another type broke the issue text after the files were already on GitHub).
+def obj(value):
+    return value if isinstance(value, dict) else {}
+
+
+def items(value):
+    return [v for v in value if isinstance(v, dict)] if isinstance(value, list) else []
 
 
 def summary(diagnostics):
     """The part a fix needs first: failures in full, then AI / camera / scene (scripts/read-report.mjs)."""
-    d = diagnostics
+    d = obj(diagnostics)
     lines = [f"Version: v{d.get('version')}  Created: {d.get('createdAt')}", f"Device: {d.get('userAgent')}"]
-    failures = (d.get('failures') or {}).get('failures') or []
+    failures = items(obj(d.get('failures')).get('failures'))
     lines.append(f'Failures kept: {len(failures)}')
     for f in failures[-12:]:
-        err = f.get('error') or {}
+        err = obj(f.get('error'))
         lines.append(f"- {f.get('at')} v{f.get('version')} [{f.get('module')}] {f.get('code')} stage={f.get('stage')}")
         if err:
             lines.append(f"  {err.get('name')}: {err.get('message')}")
@@ -141,13 +153,13 @@ def summary(diagnostics):
                 lines.extend('  ' + s for s in str(err['stack']).splitlines()[:5])
         if f.get('context'):
             lines.append('  context: ' + json.dumps(f['context'], ensure_ascii=False)[:1200])
-    voice = d.get('voice') or {}
-    ai = voice.get('localAIDiagnostics') or {}
+    voice = obj(d.get('voice'))
+    ai = obj(voice.get('localAIDiagnostics'))
     lines.append('AI: ' + json.dumps({'phase': voice.get('localAI'), 'stage': ai.get('stage'), 'failure': ai.get('failure'),
                                       'firstFailure': ai.get('firstFailure'), 'modelStore': ai.get('modelStore')}, ensure_ascii=False)[:2000])
-    lines.append('Camera: ' + json.dumps({'phase': (d.get('camera') or {}).get('phase')}, ensure_ascii=False))
+    lines.append('Camera: ' + json.dumps({'phase': obj(d.get('camera')).get('phase')}, ensure_ascii=False))
     lines.append('Scene: ' + json.dumps(d.get('sceneStartup'), ensure_ascii=False))
-    if d.get('errors'):
+    if isinstance(d.get('errors'), list) and d['errors']:
         lines.append('On screen: ' + ' | '.join(map(str, d['errors'])))
     return '\n'.join(lines)[:50000]
 
@@ -161,7 +173,8 @@ def issue_title(report_id, version, note=''):
 
 def issue_body(report_id, diagnostics, commit, note, names=('diagnostics.json',)):
     raw = f'https://github.com/{REPO}/blob/{commit}'
-    view = (diagnostics.get('viewport') or {}).get('window') or {}
+    diagnostics = obj(diagnostics)
+    view = obj(obj(diagnostics.get('viewport')).get('window'))
     text = [f'<!-- yoga2-report:{report_id} -->',
             '由網頁或 App 的「回報問題」送出（report-server，issues 251、297）。診斷資料和按下那一刻的螢幕照（不含相機畫面）。',
             f"回報 ID：`{report_id}`；版本：`v{diagnostics.get('version')}`；視窗：{view.get('width')} × {view.get('height')}",
@@ -219,6 +232,14 @@ class Reports:
         if not ID_RE.match(report_id or ''):
             raise ReportError(400, 'bad report id')
         files = read_bundle(data)
+        # The issue is put together in full before anything reaches GitHub (issue 687): a report that cannot be
+        # read is refused here, with nothing stored, searched or counted.
+        diagnostics = json.loads(files['diagnostics.json'])
+        try:
+            issue_title(report_id, '0', note)
+            issue_body(report_id, diagnostics, '0' * 40, note, tuple(files))
+        except Exception as error:
+            raise ReportError(400, 'diagnostics.json could not be read') from error
         with self.lock:
             if report_id in self.done:
                 return {'url': self.done[report_id], 'reused': True}
@@ -228,7 +249,6 @@ class Reports:
                 self.remember(report_id, existing['html_url'])
                 return {'url': existing['html_url'], 'reused': True}
             self.limits.take(ip)
-            diagnostics = json.loads(files['diagnostics.json'])
             commit = self.github.store(report_id, {**files, 'report.zip': data})
             version = re.sub(r'[^0-9.]', '', str(diagnostics.get('version')))[:12]
             issue = self.github.create_issue(issue_title(report_id, version, note), issue_body(report_id, diagnostics, commit, note, tuple(files)))

@@ -1,5 +1,5 @@
 import { APP_VERSION } from '../release.js?v=0.17.86';
-import { pairedFrame, viewportDiagnostics, reportFiles } from './report-core.js?v=0.17.86';
+import { pairedFrame, viewportDiagnostics, reportFiles, reportIsLocal } from './report-core.js?v=0.17.86';
 import { nativeSaver, saveFile, savedMessage } from './save-file.js?v=0.17.86';
 import { staleFiles } from '../versioned.js?v=0.17.86';
 import { el } from '../devices/display/dom.js?v=0.17.86';
@@ -148,7 +148,7 @@ export function setupReportPanel({capture,endpoint,addressFile=REPORT_URL_FILE,w
       if(!target&&addressFile){message('正在找回報服務…');target=await publishedEndpoint(win,addressFile);}
       if(!target){message('回報服務現在沒有開。請按「下載除錯包」，再自己附到 GitHub issue。');finish();return;}
       const zip=report.files.find(file=>file.name==='report.zip')?.blob;if(!zip)throw new Error('回報缺少 ZIP');
-      message('正在傳送回報…');onEvent('report-send',{phase:'start'});
+      message(reportIsLocal(target)?`正在傳送回報（測試：送到這台電腦的 ${new URL(target).host}）…`:'正在傳送回報…');onEvent('report-send',{phase:'start'});
       const response=await win.fetch(`${target.replace(/\/$/,'')}/api/report`,{method:'POST',headers:{'Content-Type':'application/zip','X-Report-Id':report.id,...(note?{'X-Report-Note':encodeURIComponent(note)}:{})},body:zip});
       const result=await response.json().catch(()=>({}));
       if(response.status===429)retryAt=Date.now()+600000;
