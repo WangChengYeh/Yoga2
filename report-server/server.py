@@ -50,8 +50,8 @@ class GitHub:
     def __init__(self, auth, api='https://api.github.com'):
         self.auth, self.api = auth, api
 
-    def call(self, path, method='GET', body=None):
-        request = urllib.request.Request(f'{self.api}/repos/{REPO}/{path}', method=method,
+    def call(self, path, method='GET', body=None, root=None):
+        request = urllib.request.Request(f'{self.api}/{path}' if root else f'{self.api}/repos/{REPO}/{path}', method=method,
                                          data=None if body is None else json.dumps(body).encode(),
                                          headers={'Authorization': f'Bearer {self.auth}', 'Accept': 'application/vnd.github+json',
                                                   'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'yoga2-report-server'})
@@ -63,7 +63,13 @@ class GitHub:
 
     def find_issue(self, marker):
         found = self.call(f'issues?state=all&labels={LABEL}&per_page=100&sort=created&direction=desc') or []
-        return next((i for i in found if marker in (i.get('body') or '')), None)
+        hit = next((i for i in found if marker in (i.get('body') or '')), None)
+        if hit or len(found) < 100:
+            return hit
+        # Older than the newest 100 reports (issue 654): GitHub's search finds the marker in any of them.
+        query = urllib.request.quote(f'repo:{REPO} label:{LABEL} in:body "{marker}"')
+        return next((i for i in (self.call(f'search/issues?q={query}', root=True) or {}).get('items', [])
+                     if marker in (i.get('body') or '')), None)
 
     def store(self, report_id, files):
         parent = self.call('branches/main')['commit']['sha']
@@ -97,12 +103,22 @@ def read_bundle(data):
         raise ReportError(400, f'only diagnostics are accepted, not {", ".join(extra)[:120]}')
     if 'diagnostics.json' not in names:
         raise ReportError(400, 'diagnostics.json missing')
-    files = {n: archive.read(n) for n in names}
+    # Sizes from the zip's own directory before anything is unpacked (issue 654: a small zip of a huge file
+    # was read into memory first); the bytes read are checked again, the directory can lie.
+    sizes = {i.filename: i.file_size for i in archive.infolist()}
+    if sizes.get('scene.png', 0) > MAX_SCENE:
+        raise ReportError(400, f'scene.png is not a PNG under {MAX_SCENE // 2**20} MB')
+    if sum(sizes.values()) > 2 * MAX_BYTES:
+        raise ReportError(413, 'report too large')
+    files = {}
+    for n in names:
+        with archive.open(n) as f:
+            files[n] = f.read(2 * MAX_BYTES + 1)
+        if len(files[n]) > 2 * MAX_BYTES or sum(len(v) for v in files.values()) > 2 * MAX_BYTES:
+            raise ReportError(413, 'report too large')
     scene = files.get('scene.png')
     if scene is not None and (not scene.startswith(PNG) or len(scene) > MAX_SCENE):
-        raise ReportError(400, 'scene.png is not a PNG under 3 MB')
-    if sum(len(v) for v in files.values()) > 2 * MAX_BYTES:
-        raise ReportError(413, 'report too large')
+        raise ReportError(400, f'scene.png is not a PNG under {MAX_SCENE // 2**20} MB')
     try:
         json.loads(files['diagnostics.json'])
     except ValueError as error:
@@ -177,11 +193,27 @@ class Limits:
             self.day = (day, self.day[1] + 1)
 
 
+def client_ip(headers, peer):
+    """Who sent the report, for the hourly limit (issue 654). X-Forwarded-For is written by the sender and was
+    taken as is, so a new made-up address each time got past the limit. Behind the tunnel (cloudflared on this Mac,
+    the peer is this machine) Cloudflare's CF-Connecting-IP is used: Cloudflare sets it and a sender cannot. Anyone
+    else is their own peer address."""
+    if peer in ('127.0.0.1', '::1', 'localhost'):
+        return (headers.get('CF-Connecting-IP') or peer).strip()
+    return peer
+
+
 class Reports:
     """Files one report; the same report ID never makes two issues."""
 
     def __init__(self, github, limits=None):
         self.github, self.limits, self.lock, self.done = github, limits or Limits(), threading.Lock(), {}
+        self.keep = 2000  # report IDs remembered (issue 654: it grew without end); older ones are found on GitHub
+
+    def remember(self, report_id, url):
+        self.done[report_id] = url
+        while len(self.done) > self.keep:
+            self.done.pop(next(iter(self.done)))
 
     def file(self, report_id, data, ip='?', note=''):
         if not ID_RE.match(report_id or ''):
@@ -193,7 +225,7 @@ class Reports:
             marker = f'yoga2-report:{report_id}'
             existing = self.github.find_issue(marker)
             if existing:
-                self.done[report_id] = existing['html_url']
+                self.remember(report_id, existing['html_url'])
                 return {'url': existing['html_url'], 'reused': True}
             self.limits.take(ip)
             diagnostics = json.loads(files['diagnostics.json'])
@@ -203,7 +235,7 @@ class Reports:
             url = issue.get('html_url', '')
             if not re.match(rf'^https://github\.com/{REPO}/issues/\d+$', url):
                 raise ReportError(502, 'issue not confirmed')
-            self.done[report_id] = url
+            self.remember(report_id, url)
             return {'url': url, 'reused': False}
 
 
@@ -245,7 +277,7 @@ def handler(reports):
                 if length <= 0 or length > MAX_BYTES:
                     raise ReportError(413 if length else 411, 'report too large' if length else 'length required')
                 data = self.rfile.read(length)
-                ip = self.headers.get('X-Forwarded-For', self.client_address[0]).split(',')[0].strip()
+                ip = client_ip(self.headers, self.client_address[0])
                 note = urllib.request.unquote(self.headers.get('X-Report-Note') or '')
                 self.reply(200, reports.file(self.headers.get('X-Report-Id', ''), data, ip, note))
             except ReportError as error:
