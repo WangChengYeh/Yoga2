@@ -48,7 +48,7 @@ export function setupLevels({ document, scene, renderer = null, picture = render
   // The show of the level on screen (coach/show/player.js): it owns the coach and the camera while it plays.
   const player = createShowPlayer({ document, scene, camera, controls, stageCamera, picture, sound, voice, getCoach, show: () => show, venue: () => venue, onRuntime, sayInTurn, changed: () => render() });
   // The door of the building she goes in by (level-door.js).
-  const doorway = createDoor({ camera, controls, stageCamera });
+  const doorway = createDoor({ camera, controls, stageCamera: stageCamera.as('map') });
   const level = () => order.find(l => l.id === state.level) || null;
   const open = index => isOpen(order, progress.done, index, { all: ALL_OPEN });
 
@@ -61,7 +61,7 @@ export function setupLevels({ document, scene, renderer = null, picture = render
   function drawMap() { town = chapterMap(order, chapter, progress.done, { all: ALL_OPEN }); gates.show(town); atDoor = null; fresh = true; }
   // The map's camera (devices/stage-camera/map-view.js): the street view behind her, the view over the town when
   // pinched far out, and the map's own limits of turning.
-  const mapCam = createMapView({ stageCamera, playMode, phase: () => state.phase, opening: () => doorway.opening, middle: new THREE.Vector3(0, 0, (TOWN.streets[0] + TOWN.streets.at(-1)) / 2) });
+  const mapCam = createMapView({ stageCamera: stageCamera.as('map'), playMode, phase: () => state.phase, opening: () => doorway.opening, middle: new THREE.Vector3(0, 0, (TOWN.streets[0] + TOWN.streets.at(-1)) / 2) });
   const { overview, mapView, polarLimits, MAP_ZOOM_OUT, LEVEL_ZOOM_OUT } = mapCam;
   // She walks to the level's door (or the next chapter's); the door does the rest (update).
   // While she walks, the level's files come down (level-prefetch.js); nothing is built until the door.
@@ -435,6 +435,8 @@ export function setupLevels({ document, scene, renderer = null, picture = render
     // Each animation frame while a show plays (app.js calls it instead of the course or play pose).
     frame: () => player.frame(),
     drivesCoach: () => player.playing,
+    // The show has the camera: while it plays, and while the camera glides from its last shot to the mat.
+    holdsCamera: () => player.busy,
     // Checks: where the coach's head and feet are on the screen now, during a show.
     showProbe: () => player.probe(),
     // Everything is paused (pause.js, issue 578): a show stands still where it is, its music too; a dance show's

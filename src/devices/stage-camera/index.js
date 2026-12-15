@@ -16,8 +16,37 @@ export function createStageCamera({ camera, controls = null }) {
   const limits = {};
   for (const key of LIMITS) Object.defineProperty(limits, key, { enumerable: true, get: () => controls?.[key], set: value => { if (controls) controls[key] = value; } });
   Object.preventExtensions(limits); // a key that is not a limit is a mistake
-  return {
+  // Whom the camera follows now: 'lesson' (the practice view and its framing), 'map' (the town's director, a door)
+  // or 'show' (a show's shots, the glide to the mat). One function says it (app.js gives it; before that, anyone).
+  let who = null; const refused = {};
+  const base = {
     camera, controls, limits,
+    /** follow(() => 'lesson' | 'map' | 'show'): the one place that says whom the camera follows. */
+    follow(resolve) { who = resolve; },
+    get source() { return who ? who() : null; },
+    /** Writes that were not let through, by source (the debug bundle: who tried while it was not theirs). */
+    get refused() { return { ...refused }; },
+    /**
+     * The camera as one source sees it: the same interface, but where it stands and what it looks at can be
+     * written only while the camera follows that source. Another source's write does nothing (and is counted).
+     * The lens and the limits are not held back: a source puts back its own when it leaves.
+     */
+    as(name) {
+      const mine = () => { if (!who || who() === name) return true; refused[name] = (refused[name] || 0) + 1; return false; };
+      const spare = () => camera.position.clone(); // a write refused still returns a vector to chain on
+      return Object.create(base, {
+        setPosition: { value: (x, y, z) => (mine() ? base.setPosition(x, y, z) : spare().set(x, y, z)) },
+        copyPosition: { value: v => (mine() ? base.copyPosition(v) : spare().copy(v)) },
+        lerpPosition: { value: (a, b, t) => (mine() ? base.lerpPosition(a, b, t) : spare().lerpVectors(a, b, t)) },
+        addPosition: { value: v => (mine() ? base.addPosition(v) : spare().add(v)) },
+        setTarget: { value: (x, y, z) => (mine() ? base.setTarget(x, y, z) : spare().set(x, y, z)) },
+        copyTarget: { value: v => (mine() ? base.copyTarget(v) : spare().copy(v)) },
+        lerpTarget: { value: (a, b, t) => (mine() ? base.lerpTarget(a, b, t) : spare().lerpVectors(a, b, t)) },
+        addTarget: { value: v => (mine() ? base.addTarget(v) : spare().add(v)) },
+        lookAt: { value: (...at) => { if (mine()) base.lookAt(...at); } },
+        mine: { get: () => !who || who() === name },
+      });
+    },
     get position() { return camera.position; },
     get target() { return controls?.target || null; },
     // Where it stands. Each returns the live vector, as three.js does.
@@ -43,4 +72,5 @@ export function createStageCamera({ camera, controls = null }) {
     get personCanMove() { return Boolean(controls?.enabled); },
     set personCanMove(on) { if (controls && controls.enabled !== Boolean(on)) controls.enabled = Boolean(on); },
   };
+  return base;
 }
