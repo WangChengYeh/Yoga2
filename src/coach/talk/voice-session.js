@@ -1,9 +1,11 @@
 // 對話 (docs/MODULES.md: the coach layer's talk): one conversation between the person and the coach. Whose turn
 // it is, who may cut in on whom, waiting for the AI's answer. Saying a sentence is the sound-out device's
-// (devices/sound-out/speaker.js), hearing one the microphone's (devices/mic/listener.js, echo.js): their methods
-// are installed on the conversation below, so the three share one state and the steps keep their order.
-import { speakerMethods } from '../../devices/sound-out/speaker.js?v=0.17.83';
-import { listenerMethods, echoMethods, recognitionMessage, isNoise } from '../../devices/mic/index.js?v=0.17.83';
+// (devices/sound-out/speaker.js), hearing one the microphone's (devices/mic/listener.js, echo.js). Each keeps its
+// own state; the conversation holds the three and is the only one that knows them all: each gets, by name, only
+// the conversation's steps it needs (its ports), and says what happened through them (issue 657: they used to be
+// installed on this class and read and wrote one another's fields).
+import { Speaker } from '../../devices/sound-out/speaker.js?v=0.17.83';
+import { Listener, Echo, recognitionMessage, isNoise } from '../../devices/mic/index.js?v=0.17.83';
 
 export { recognitionMessage, isNoise };
 
@@ -11,8 +13,24 @@ export class VoiceSession {
   constructor({ Recognition, Utterance, synthesis, onText = () => '', onState = () => {}, onReply = () => {}, onSpeaking = () => {}, onSpeechError = () => {}, onInputStart = () => {}, onReplyEnd = () => {}, onInputCancel = () => {}, onAudioState = () => {}, onSpeechEnd = () => {}, onMicrophoneEvent = () => {}, onInterrupt = () => {}, holdWhileThinking = () => false, mouthOpen = () => true, setTimer = (fn, ms) => setTimeout(fn, ms), clearTimer = (id) => clearTimeout(id), audioEnabled = () => true, getActivation = () => globalThis.navigator?.userActivation, refreshRecognitionAfterSpeech = false, onFailure = () => {} }) {
     this.onFailure=onFailure;
     Object.assign(this,{ Recognition, Utterance, synthesis, onText, onState, onReply, onSpeaking, onSpeechError, onInputStart, onReplyEnd, onInputCancel, onAudioState, onSpeechEnd, onMicrophoneEvent, onInterrupt, holdWhileThinking, mouthOpen, setTimer, clearTimer, audioEnabled, getActivation, refreshRecognitionAfterSpeech });
-    this.wanted = false; this.epoch = 0; this.recognition = null; this.utterance = null; this.speaking = false; this.emptyTurns = 0; this.emptyOnsets = 0; this.onsetOnly = false;
-    this.timers = new Set();this.inputHistory=[];this.inputLastEvents={};this.inputPhase='off';this.inputObserved={audioActive:null,soundActive:null,speechActive:null};this.inputCounts={starts:0,audioStarts:0,soundStarts:0,speechStarts:0,resultEvents:0,acceptedFinals:0,echoResults:0,manualInputs:0,noMatches:0,errors:0,reconnects:0};
+    this.epoch = 0; this.timers = new Set();
+    const session = this, call = name => (...a) => session[name](...a);
+    this.echo = new Echo({ timer: call('timer'), cancelTimer: call('cancelTimer') });
+    const shared = { timer: call('timer'), cancelTimer: call('cancelTimer'), emit: call('emit'), cancelInput: call('cancelInput'), onFailure: call('onFailure'), echo: this.echo,
+      get epoch() { return session.epoch; }, get inputActive() { return session.inputActive; } };
+    // What saying a sentence needs from the conversation.
+    this.speaker = new Speaker(Object.defineProperties({ ...shared, finishInput: call('finishInput'), listen: call('listen'), scheduleListen: call('scheduleListen'),
+      refreshListeningAfterOutput: call('refreshListeningAfterOutput'), nextTurn: () => ++session.turn,
+      onReply: call('onReply'), onSpeaking: call('onSpeaking'), onAudioState: call('onAudioState'), onSpeechError: call('onSpeechError'), onSpeechEnd: call('onSpeechEnd'),
+      audioEnabled: call('audioEnabled'), getActivation: call('getActivation') }, Object.getOwnPropertyDescriptors({
+      get epoch() { return session.epoch; }, get inputActive() { return session.inputActive; }, get wanted() { return session.listener.wanted; },
+      get recognition() { return session.listener.recognition; }, get synthesis() { return session.synthesis; }, get Utterance() { return session.Utterance; } })));
+    // What hearing one needs from it.
+    this.listener = new Listener(Object.defineProperties({ ...shared, interruptForInput: call('interruptForInput'), acceptText: call('acceptText'), resumeAfterNothing: call('resumeAfterNothing'),
+      speak: call('speak'), onMicrophoneEvent: call('onMicrophoneEvent'), onState: call('onState'), mouthOpen: call('mouthOpen') }, Object.getOwnPropertyDescriptors({
+      get epoch() { return session.epoch; }, get inputActive() { return session.inputActive; }, get utterance() { return session.speaker.utterance; },
+      get speechKind() { return session.speaker.speechKind; }, get speaking() { return session.speaker.speaking; }, get thinking() { return session.thinking; },
+      get Recognition() { return session.Recognition; }, get refreshRecognitionAfterSpeech() { return session.refreshRecognitionAfterSpeech; } })));
   }
   interruptForInput(){
     // Remember what the coach was saying: if the sound turns out to be nothing, it is said again.
@@ -31,7 +49,7 @@ export class VoiceSession {
   stop(announce=true) {
     ++this.epoch;this.wanted=false;this.cancelInput();
     for(const id of this.timers)this.clearTimer(id);this.timers.clear();
-    this.speechTimer=null;this.echoTimer=null;this.echoText='';this.failedSpeech=null;
+    this.speechTimer=null;this.echo.timerId=null;this.echo.text='';this.failedSpeech=null;
     this.detachRecognition();
     this.dropSpeech();
     this.speaking=false;this.speechKind=null;this.onSpeaking(false);this.inputEvent('stopped');
@@ -69,4 +87,14 @@ export class VoiceSession {
     }else this.speak(reply);
   }
 }
-for (const methods of [speakerMethods, listenerMethods, echoMethods]) Object.defineProperties(VoiceSession.prototype, Object.getOwnPropertyDescriptors(methods));
+// The conversation's own face stays as it was for its callers (voice-panel.js, the tests): the speaker's and the
+// listener's state and steps read through it, each forwarded to its one owner.
+const forward = (owner, names) => { for (const name of names) Object.defineProperty(VoiceSession.prototype, name, { configurable: true,
+  get() { const v = this[owner][name]; return typeof v === 'function' ? v.bind(this[owner]) : v; }, set(value) { this[owner][name] = value; } }); };
+forward('speaker', ['utterance', 'speechKind', 'failedSpeech', 'speechTimer', 'speaking', 'audioEvents', 'audioBlocked', 'audioNeedsGesture', 'audioPrimed', 'systemVoice', 'lastAudioError', 'lastAudioSnapshot',
+  'primeAudio', 'audioSnapshot', 'retryDropped', 'retryAudio', 'audioFailure', 'dropSpeech', 'cancelSpeech', 'speak']);
+forward('listener', ['wanted', 'recognition', 'listenTimer', 'emptyTurns', 'emptyOnsets', 'onsetOnly', 'inputHistory', 'inputLastEvents', 'inputPhase', 'inputObserved', 'inputCounts', 'inputCapabilities',
+  'lastNativeInputAt', 'lastRecognitionError', 'microphoneDiagnostics', 'inputEvent', 'detachRecognition', 'enable', 'disableListening', 'failListening', 'refreshListeningAfterOutput', 'scheduleListen', 'listen']);
+Object.defineProperty(VoiceSession.prototype, 'echoText', { configurable: true, get() { return this.echo.text; }, set(v) { this.echo.text = v; } });
+Object.defineProperty(VoiceSession.prototype, 'echoTimer', { configurable: true, get() { return this.echo.timerId; }, set(v) { this.echo.timerId = v; } });
+for (const [name, to] of [['rememberSpeech', 'remember'], ['expireEcho', 'expire'], ['likelyEcho', 'likely'], ['isEcho', 'is']]) VoiceSession.prototype[name] = function (...a) { return this.echo[to](...a); };

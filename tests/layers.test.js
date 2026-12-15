@@ -123,3 +123,17 @@ test('issue 656: the top button is the levels panel\'s alone, layers talk by cal
   assert.match(read('devices/gpu/pacing.js'), /dispose\(\)\s*\{\s*clearInterval\(budgetTimer\)/);
   assert.match(read('coach/show/player.js'), /dispose\(\)\s*\{\s*showGestures\?\.dispose\(\)/);
 });
+
+// Issue 657: the conversation holds the speaker, the listener and the echo; none is installed on it, and each
+// reaches the conversation only through its ports (this.p), never another device's fields.
+test('issue 657: speaker, listener and echo are parts of the conversation, not mixed into it', async () => {
+  const read = f => readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8');
+  const session = read('coach/talk/voice-session.js'), speaker = read('devices/sound-out/speaker.js'), listener = read('devices/mic/listener.js');
+  assert.doesNotMatch(session, /getOwnPropertyDescriptors\(methods\)|speakerMethods|listenerMethods|echoMethods/);
+  assert.match(session, /new Speaker\(/); assert.match(session, /new Listener\(/); assert.match(session, /new Echo\(/);
+  for (const name of ['recognition', 'wanted', 'inputObserved', 'echoText']) assert.doesNotMatch(speaker, new RegExp(`this\\.${name}\\b`), `speaker reads ${name}`);
+  for (const name of ['utterance', 'speechKind', 'speaking', 'echoText', 'synthesis']) assert.doesNotMatch(listener, new RegExp(`this\\.${name}\\b`), `listener reads ${name}`);
+  const { Speaker } = await import('../src/devices/sound-out/speaker.js'), { Listener, Echo } = await import('../src/devices/mic/index.js');
+  const echo = new Echo({ timer: () => 1, cancelTimer: () => {} }); echo.remember('吸氣，手往上'); assert.equal(echo.is('吸氣手往上'), true); echo.clear(); assert.equal(echo.text, '');
+  assert.equal(new Speaker({}).utterance, null); assert.equal(new Listener({}).wanted, false);
+});
