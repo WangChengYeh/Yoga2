@@ -33,7 +33,7 @@ const wrapAngle = a => Math.atan2(Math.sin(a), Math.cos(a));
  * show() and venue(): the show and venue of the level on screen (the flow loads them). changed(): something the
  * panel shows changed (it waits for a tap, the tap came).
  */
-export function createShowPlayer({ document, scene, camera, controls, stageCamera: stage, picture = null, slots = createSlots(document), sound = null, voice = { pause: () => false, resume() {} }, getCoach = () => null, show, venue, onRuntime = () => {}, sayInTurn = () => {}, changed = () => {} }) {
+export function createShowPlayer({ document, scene, camera, controls, practiceView = null /* () => the lesson's front view (devices/stage-camera/practice-view.js) */, stageCamera: stage, picture = null, slots = createSlots(document), sound = null, voice = { pause: () => false, resume() {} }, getCoach = () => null, show, venue, onRuntime = () => {}, sayInTurn = () => {}, changed = () => {} }) {
   // The camera as the show's (devices/stage-camera): its shots go in only while the camera follows the show.
   const stageCamera = stage.as ? stage.as('show') : stage;
   // The show playing (null: none). until: when it is over on the clock (0: no show; Infinity: held or waiting).
@@ -234,7 +234,11 @@ export function createShowPlayer({ document, scene, camera, controls, stageCamer
       if (!end || !hall) return;
       hall.group.position.x -= end.x; hall.group.position.z -= end.z; hall.group.updateMatrixWorld(true);
       shot.pos.x -= end.x; shot.pos.z -= end.z; shot.target.x -= end.x; shot.target.z -= end.z;
-      settle = { start: now(), shot, view: { pos: camera.position.clone(), target: controls ? controls.target.clone() : new THREE.Vector3(), fov: camera.fov }, stage, heading: end.heading };
+      // Issue 640: the glide ends at the lesson's own front view. It used to end where the camera was, but while the show
+      // still has the camera the lesson cannot put its view there first, and the glide went from the show's close-up to
+      // the same close-up.
+      const front = practiceView?.();
+      settle = { start: now(), shot, view: front ? { pos: front.pos, target: front.target, fov: front.fov } : { pos: camera.position.clone(), target: controls ? controls.target.clone() : new THREE.Vector3(), fov: camera.fov }, stage, heading: end.heading };
       settleStep();
       unrollMat();
     },

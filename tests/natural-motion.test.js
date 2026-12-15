@@ -38,3 +38,18 @@ test('1 life: the rig lays it on only when given a clock (the app does; tests an
   assert.match(readFileSync(new URL('../src/app.js', import.meta.url), 'utf8'), /prepareStandingCoach\(model, \{ life: lifeClock \}\)/);
   assert.match(readFileSync(new URL('../src/coach/lesson/rig.js', import.meta.url), 'utf8'), /if \(life\) \{\n\s+const l = lifeAt\(life\(\)\);/);
 });
+
+// Issue 640 (「相機距離錯誤」, v0.17.76): a note put on the envelope's line in v0.17.75 turned the envelope into a
+// comment: no automatic framing at all, the camera left at a show's close-up.
+test('issue 640: the coach envelope is made (its line is not inside a comment)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  const line = app.split('\n').find(l => l.includes('coachEnvelope=createAvatarEnvelope(model)'));
+  assert.ok(line, 'the envelope is made'); assert.ok(!line.slice(0, line.indexOf('coachEnvelope=')).includes('//'), 'and not after a //');
+});
+
+test('issue 640: the glide to the mat ends at the lesson\'s front view', async () => {
+  const { readFileSync } = await import('node:fs');
+  assert.match(readFileSync(new URL('../src/coach/show/player.js', import.meta.url), 'utf8'), /const front = practiceView\?\.\(\);\n\s+settle = \{ start: now\(\), shot, view: front \? \{ pos: front\.pos, target: front\.target, fov: front\.fov \}/);
+  assert.match(readFileSync(new URL('../src/app.js', import.meta.url), 'utf8'), /practiceView: \(\) => practiceView\?\.front\(ORBIT\.fov\)/);
+});
