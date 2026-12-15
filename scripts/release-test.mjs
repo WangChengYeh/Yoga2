@@ -248,7 +248,9 @@ try {
   await Promise.all([0, 1].flatMap(() => [send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: box.x, y: box.y }] }), send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })]));
   const reset = await page(`await new Promise(r=>setTimeout(r,300)); return window.__yoga2Gestures?.();`);
   const backTo = await page(`return window.__yoga2Framing?.()?.personZoom;`);
-  check('issue 241: zoom the coach in the hall, double tap puts it back', zoomed != null && zoomed !== 1 && reset === 1, { zoomed, reset });
+  // What the fingers did, from the run log (the stress run, 2026-12-15: one double tap in eleven was not seen as one).
+  const touches = reset === 1 ? null : await page(`return (JSON.parse(localStorage.getItem('yoga2.runtime.v1')||'{}').events||[]).filter(e=>e.type==='touch').slice(-4).map(e=>[e.phase,e.code]);`);
+  check('issue 241: zoom the coach in the hall, double tap puts it back', zoomed != null && zoomed !== 1 && reset === 1, { zoomed, reset, ...(touches ? { touches } : {}) });
   check('issue 305: in the hall the person zoom is added to auto-framing (recorded); double tap sets it back to 1', heldBy != null && heldBy !== 1 && backTo === 1, { personZoom: heldBy, afterDoubleTap: backTo });
   // Issues 250 / 251: 回報問題's notice shows under the pressed button (here with the report service unreachable, so nothing is posted).
   const i250 = await page(`${H} const real=window.fetch; window.fetch=(u,o)=>/report-url|trycloudflare|\\/report/.test(String(u))?Promise.reject(new TypeError('offline (test)')):real(u,o);

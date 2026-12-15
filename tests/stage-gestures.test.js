@@ -39,3 +39,13 @@ test('two fingers are a pinch at once', () => {
   s.fire('pointerup', { pointerId: 2, clientX: 160, clientY: 200 }); s.fire('pointerup', { clientX: 95, clientY: 200 });
   assert.equal(taps.length, 0); assert.deepEqual(log, ['pinch']);
 });
+
+// The stress run on Android (2026-12-15): one double tap in eleven was not seen. A press for a finger that is still
+// down (its lift never came) ends the earlier one as a tap first, so two taps never stick together as one gesture.
+test('a press for a finger still down ends the earlier one as a tap', () => {
+  const s = stage(), taps = [];
+  createStageGestures({ element: s.element, onTap: () => taps.push(1), now: s.clock.now, Pointer: FakePointer });
+  s.fire('pointerdown', { clientX: 100, clientY: 200 }); s.fire('pointerdown', { clientX: 101, clientY: 200 }); s.fire('pointerup', { clientX: 101, clientY: 200 });
+  assert.equal(taps.length, 2, 'two taps');
+  assert.deepEqual(s.behind.map(b => b[0]), ['pointerdown', 'pointerup', 'pointerdown', 'pointerup'], 'behind: two presses and lifts, so a double tap is seen');
+});

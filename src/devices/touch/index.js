@@ -115,6 +115,10 @@ export function createStageGestures({ element, onTap = () => {}, onRuntime = () 
   };
   const down = e => {
     if (mine.has(e) || e.target !== element || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    // A press for a finger already down: its lift never came (a busy phone, two taps close together: the stress run's
+    // double tap on Android, 2026-12-15). The earlier one ends here, as the tap it was, before the new one starts.
+    const was = fingers.get(e.pointerId);
+    if (was) up({ ...was.e, type: 'pointerup', clientX: was.x, clientY: was.y, stopImmediatePropagation() {}, stopPropagation() {} });
     fingers.set(e.pointerId, { x: e.clientX, y: e.clientY, live: false, e });
     if (!gesture) gesture = { start: { x: e.clientX, y: e.clientY, t: now() }, most: 0, moved: false };
     gesture.most = Math.max(gesture.most, fingers.size);
