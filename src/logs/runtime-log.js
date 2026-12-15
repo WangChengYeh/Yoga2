@@ -1,4 +1,4 @@
-import { APP_VERSION } from '../release.js?v=0.17.91';
+import { APP_VERSION } from '../release.js?v=0.17.92';
 const KEY='yoga2.runtime.v1',LIMIT=300; // 32 held 20 seconds of events: the show that vanished (issue 575) was no longer in the report
 // Persist only allowlisted breadcrumbs, never error messages, stack, transcripts or images.
 // The full error text of a failure is kept by failure-log.js (the bundle's `failures`).
