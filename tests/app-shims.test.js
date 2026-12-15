@@ -91,3 +91,14 @@ test('issue 677: Android offline speech: each round its own flag and echo cancel
   assert.match(java, /private static volatile Thread lastThread;/);
   assert.match(java, /thread = new Thread\(\(\) -> \{[\s\S]*?before\.join\(LET_GO_MS\)[\s\S]*?try \{\s*OnlineRecognizer r/, 'waited on the new background thread, before the microphone opens');
 });
+
+test('issue 680: every app opens only web addresses outside; the Mac saves under a free name', () => {
+  const read = f => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
+  assert.match(read('ios/Yoga2/PracticeView.swift'), /\["http", "https"\]\.contains\(url\.scheme\?\.lowercased\(\) \?\? ""\) \{ UIApplication\.shared\.open/);
+  const mac = read('mac/Yoga2/main.swift');
+  assert.match(mac, /\["http", "https"\]\.contains\(url\.scheme\?\.lowercased\(\) \?\? ""\) \{ NSWorkspace\.shared\.open/);
+  assert.match(mac, /lastPathComponent/); assert.match(mac, /while FileManager\.default\.fileExists\(atPath: file\.path\)/);
+  const android = read('android/app/src/main/java/io/github/wangchengyeh/yoga2/MainActivity.java');
+  assert.match(android, /scheme\.equals\("http"\) \|\| scheme\.equals\("https"\)/); assert.match(android, /ActivityNotFoundException/);
+  assert.match(read('windows/Yoga2/MainForm.cs'), /url\.StartsWith\("https:\/\/"\) \|\| url\.StartsWith\("http:\/\/"\)/);
+});

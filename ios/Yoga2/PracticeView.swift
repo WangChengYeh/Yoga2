@@ -117,10 +117,11 @@ struct PracticeView: UIViewRepresentable {
             decisionHandler(.cancel)
         }
 
-        // Links that open a new window (target=_blank) go to Safari.
+        // Links that open a new window (target=_blank) go to Safari: web addresses only (issue 680; the
+        // Windows app does the same), never another app's scheme.
         func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
                      for action: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
-            if let url = action.request.url { UIApplication.shared.open(url) }
+            if let url = action.request.url, ["http", "https"].contains(url.scheme?.lowercased() ?? "") { UIApplication.shared.open(url) }
             return nil
         }
 

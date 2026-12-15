@@ -141,7 +141,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
 
     func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
                  for action: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
-        if let url = action.request.url { NSWorkspace.shared.open(url) }
+        // Web addresses only (issue 680), as the Windows app: never another app's scheme.
+        if let url = action.request.url, ["http", "https"].contains(url.scheme?.lowercased() ?? "") { NSWorkspace.shared.open(url) }
         return nil
     }
 
@@ -182,8 +183,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
 extension AppDelegate: WKDownloadDelegate {
     func download(_ download: WKDownload, decideDestinationUsing response: URLResponse, suggestedFilename: String,
                   completionHandler: @escaping (URL?) -> Void) {
+        // The name's last part only, and a free name (issue 680: WebKit fails when the file is already there, so the
+        // second course pack or debug pack of the same name did not save): name.json, name 2.json, name 3.json…
         let folder = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask)[0]
-        completionHandler(folder.appendingPathComponent(suggestedFilename))
+        let leaf = (suggestedFilename as NSString).lastPathComponent
+        let name = leaf.isEmpty || leaf == "." || leaf == ".." ? "yoga2-download" : leaf
+        let stem = (name as NSString).deletingPathExtension, ext = (name as NSString).pathExtension
+        var file = folder.appendingPathComponent(name), n = 2
+        while FileManager.default.fileExists(atPath: file.path) {
+            file = folder.appendingPathComponent(ext.isEmpty ? "\(stem) \(n)" : "\(stem) \(n).\(ext)"); n += 1
+        }
+        completionHandler(file)
     }
 }
 
