@@ -398,7 +398,11 @@ try {
       await until(()=>L.showTime>2,20000); const m=document.getElementById('practice-settings'); const music=()=>window.__yoga2Sound?.()?.state||null;
       const P=()=>window.__yoga2Pause?.()||{}, F=()=>window.__yoga2FramesDrawn?.()??null; const t1=L.showTime; m.open=true; await sleep(300); const tOpen=L.showTime, mOpen=music(), held=P(), f1=F(); await sleep(3000); const t2=L.showTime, drawnOpen=F()-f1;
       m.open=false; await sleep(2500); const t3=L.showTime, mAfter=music(), let_go=P(), f2=F(); await sleep(1500); const drawnAfter=F()-f2;
-      return {t1,tOpen,t2,t3,mOpen,mAfter,phase:L.state.phase,held,let_go,drawnOpen,drawnAfter};`);
+      // No frames after the menu closed (the Mac stress run, 2026-12-15, once in 22 rounds): what the page was doing then.
+      let why=null; if(drawnAfter===0){ const f3=F(), r0=performance.now(); let ticks=0; await new Promise(ok=>{ const tick=()=>{ ticks++; if(performance.now()-r0<1500) requestAnimationFrame(tick); else ok(); }; requestAnimationFrame(tick); });
+        const log=JSON.parse(localStorage.getItem('yoga2.runtime.v1')||'{}').events||[];
+        why={ hidden:document.hidden, visibility:document.visibilityState, pause:P(), menuOpen:m.open, phase:L.state.phase, showTime:L.showTime, framesLater:F()-f3, rafTicks:ticks, errors:log.filter(e=>/error|fail/i.test(e.type||'')).slice(-4) }; }
+      return {t1,tOpen,t2,t3,mOpen,mAfter,phase:L.state.phase,held,let_go,drawnOpen,drawnAfter,why};`);
     check('issue 578: the menu open stops the show; closed, it goes on from there', i578.phase === 'show' && Math.abs(i578.t2 - i578.tOpen) < .05 && i578.t3 > i578.t2 + 1.5 && i578.t3 < i578.t2 + 3.5, i578);
     check('issue 578: the menu holds the one pause (lesson, levels, voice are its parts) and lets go of it', i578.held.paused === true && String(i578.held.reasons) === 'menu' && ['lesson', 'levels', 'voice'].every(n => i578.held.parts?.includes(n)) && i578.let_go.paused === false, { held: i578.held, let_go: i578.let_go });
     // Issue 627 (「去健身房失敗」): a code file the page will not load again (iOS 27) is told apart from a server that is down.
@@ -407,7 +411,7 @@ try {
       const other = await C.load('check', () => Promise.reject(new RangeError('x'))).then(() => 'loaded', e => e.why || e.name);
       return { why, other, answers: await C.serverAnswers() };`);
     check('issue 627: a code file that will not load again is told apart (the server answers → start the page again)', i627.why === 'remembered' && i627.other === 'RangeError' && i627.answers === true, i627);
-    check('issue 618: the menu open, the 3D is not drawn (the last frame stays); closed, it draws again', i578.drawnOpen === 0 && i578.drawnAfter > 0, { drawnOpen: i578.drawnOpen, drawnAfter: i578.drawnAfter });
+    check('issue 618: the menu open, the 3D is not drawn (the last frame stays); closed, it draws again', i578.drawnOpen === 0 && i578.drawnAfter > 0, { drawnOpen: i578.drawnOpen, drawnAfter: i578.drawnAfter, ...(i578.why ? { why: i578.why } : {}) });
     // On the map she stands still mid-walk while the menu is open, and walks the rest after.
     const walk = await page(`${H} const m=document.getElementById('practice-settings'); const dist=(p,q)=>Math.hypot(p.x-q.x,p.z-q.z);
       if(L.state.phase!=='map') await T.call('back_to_map',{}); await until(()=>L.state.phase==='map'&&!T.state.doing&&!T.state.busy,60000); await sleep(3000);

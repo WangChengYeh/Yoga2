@@ -33,8 +33,8 @@ export function currentChapter(order, done) {
 // 要移動到這個building 門口才能進去」): an avenue from the mat northwards (x = 0) and streets
 // across it; a building per level on a lot beside a street, its door on the street. Metres;
 // x east, z south; the camera first looks north, up the avenue.
-// The avenue from the mat is a walkway; the streets across it are roads with two lanes, a car goes
-// up and back on them (the person, 2026-12-15: 「做一台車子，把街道擴張到可以來回」), a sidewalk on each side.
+// Every way is a red-brick walkway (the person, 2026-12-15: 「不要柏油，全部都要紅磚步道」); the streets across
+// the avenue are two lanes wide, a car goes up and back on the near one (the person, 2026-12-15: 「做一台車子，把街道擴張到可以來回」), a sidewalk on each side.
 // 3.6 m: the rows back to back between the two streets keep half a metre apart (13 m between the streets).
 const STREET = 3.6, SIDE = .7, TURN = 2.8;
 export const TOWN = Object.freeze({
