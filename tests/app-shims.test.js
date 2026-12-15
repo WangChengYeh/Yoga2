@@ -74,3 +74,11 @@ test('voice shim: speak goes to the app; start / end / cancel come back as utter
   assert.deepEqual(cut, ['a interrupted', 'b canceled'], 'the one being said ends interrupted, the waiting one canceled');
   assert.deepEqual(calls.at(-1), ['cancel']);
 });
+
+test('issue 679: Windows: one round at a time; a hypothesis goes only to the round listening now', () => {
+  const cs = readFileSync(new URL('../windows/Yoga2/SpeechBridge.cs', import.meta.url), 'utf8');
+  assert.match(cs, /int round = listeningRound;\s*if \(round == 0 \|\| round != session \|\| ended\) return;/);
+  assert.match(cs, /\["isFinal"\] = false, \["confidence"\] = 0\.9 \}, round\)/, 'sent with its own round, not the newest session');
+  assert.match(cs, /await Task\.WhenAny\(lastRound, Task\.Delay\(2000\)\);[\s\S]*listening = active\.RecognizeAsync\(\);/, 'waits for the last round before the next');
+  assert.match(cs, /finally \{ if \(listeningRound == id\) listeningRound = 0; done\.TrySetResult\(\); \}/);
+});
