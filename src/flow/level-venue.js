@@ -1,7 +1,7 @@
 // 流程層・關卡 (docs/MODULES.md): the venue and show of a level, loaded and built ahead (while she walks to its
 // door), so the dark screen at the door is short. One at a time; one not taken is freed.
 import * as THREE from 'three';
-import { VENUES, SHOWS } from '../levels/index.js?v=0.17.68';
+import { VENUES, SHOWS } from '../levels/index.js?v=0.17.69';
 
 /**
  * prefetch: the level's files (level-prefetch.js). mark(name): a step reached, for the door's timing.
