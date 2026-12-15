@@ -57,6 +57,8 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
   // The town on the map: a building per level; she goes in only when she stands at its door
   // (walked there by a tap, a button, 「第幾關」, or step by step by voice).
   let town = null, atDoor = null;
+  // Where she stands at a door: on its middle line, clear of its porch (level-gates.js, issue 703); the street spot before the map is drawn.
+  const standAt = place => (place ? gates.stand(place) ?? place.spot : undefined);
   // A fresh map counts the door she may still stand at as already used (back from a level that
   // was left while it loaded): she goes in again only after stepping away.
   let fresh = true;
@@ -98,7 +100,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
   const hallId = () => order.find(l => l.kind === 'hall')?.id;
   function walkTo(id) {
     const place = id.chapter ? town?.door : town?.gates.find(g => g.id === id);
-    if (!place || !playMode.go(routeTo(playMode.state, place.spot))) return false;
+    if (!place || !playMode.go(routeTo(playMode.state, standAt(place)))) return false;
     if (!id.chapter && LEVELS.find(l => l.id === id)?.kind !== 'hall') {
       const level = LEVELS.find(l => l.id === id);
       prefetch.start(level);
@@ -116,7 +118,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
   // Each frame on the map: she stands at a door → in (or, closed, she says so once).
   function doors() {
     if (state.phase !== 'map' || !playMode.active() || !town) return;
-    const me = playMode.state, near = [...town.gates, ...(town.door ? [town.door] : [])].find(p => Math.hypot(me.x - p.spot.x, me.z - p.spot.z) < TOWN.reach) || null;
+    const me = playMode.state, near = [...town.gates, ...(town.door ? [town.door] : [])].find(p => Math.hypot(me.x - standAt(p).x, me.z - standAt(p).z) < TOWN.reach) || null;
     if (fresh) { fresh = false; atDoor = near; return; }
     if (near === atDoor) return;
     atDoor = near;
@@ -180,7 +182,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
         // building , 回到當初的入口」). The street's middle, not the door's ring: a building facing
         // north would hide her at its door from the camera.
         const door = before.level && town?.gates.find(g => g.id === before.level);
-        if (door) playMode.place(door.spot.x, door.spot.street, door.spot.heading);
+        if (door) playMode.place(standAt(door).x, door.spot.street, door.spot.heading);
         mapView();
         await fadeTo(false); if (my !== token) return;
         if (afterMap) { const id = afterMap; afterMap = null; if (!walkTo(id)) dispatch({ type: 'go', id }); }
@@ -195,7 +197,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
       const hinge = before.phase === 'map' && playMode.active() ? gates.door(here.id) : null;
       const ready = take(here, { warm: Boolean(hinge) });
       if (hinge) {
-        const door = doorway.open(hinge, town?.gates.find(g => g.id === here.id)?.spot);
+        const door = doorway.open(hinge, standAt(town?.gates.find(g => g.id === here.id)));
         const settled = ready.then(() => {}, () => {});
         // The door is open and the files are still coming (a slow phone network): say so, with how
         // many have come and 回地圖, instead of a still picture (the person: 「到这里就卡住了」).
@@ -372,7 +374,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
   playMode.setLeave?.(() => {
     const id = hallId(), hall = town?.gates.find(g => g.id === id);
     if (driving || !hall || (state.phase === 'map' && !playMode.active())) return null;
-    if (state.phase === 'map') { const me = playMode.state; if (Math.hypot(me.x - hall.spot.x, me.z - hall.spot.z) < TOWN.reach) return null; }
+    if (state.phase === 'map') { const me = playMode.state; if (Math.hypot(me.x - standAt(hall).x, me.z - standAt(hall).z) < TOWN.reach) return null; }
     return viaMap(id) ? '好，走回瑜伽館。' : null;
   });
   return {
@@ -490,7 +492,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
       // so she does not go straight back in.
       else if (on && state.phase === 'map') {
         const hall = town?.gates.find(g => g.kind === 'hall');
-        if (hall) { playMode.place(hall.spot.x, hall.spot.street, hall.spot.heading); atDoor = null; fresh = true; }
+        if (hall) { playMode.place(standAt(hall).x, hall.spot.street, hall.spot.heading); atDoor = null; fresh = true; }
         mapView();
       }
       render();

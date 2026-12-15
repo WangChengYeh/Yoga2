@@ -33,9 +33,22 @@ const shade = (hex, k) => { const n = parseInt(hex.slice(1), 16), c = v => Math.
 // The door sign's place: its foot just over the lintel, its face in front of every part of the
 // house it would stand behind.
 const SIGN_SCALE = .7, SIGN_W = 2.4 * SIGN_SCALE, SIGN_H = 1.2 * SIGN_SCALE;
+// The doors (issue 703, the person, 2026-12-16: 「門跟人的位置不對，人不動門無法越過人，門改左右內開」): two leaves
+// that open inward, into a short porch built out from the doorway, so nothing swings towards the street; she stands
+// on the door's middle line, clear of the porch. The leaves turn about their hinges at the porch's front.
+export const LEAF = .55, PORCH = .62, OPEN = 1.4, CLEAR = .45;
+/** Where she stands to go in, in the house's own frame: on the door's middle line, CLEAR in front of the porch, or
+ *  where the street spot is if that is farther out. herZ: the spot's distance from the house's middle. */
+export function standLocal(look, herZ) { return { x: look.doorX || 0, z: Math.max(herZ, look.doorZ + PORCH + CLEAR) }; }
+/** The same in the world: the street spot moved to the door (x, z), the rest of the spot kept. */
+export function standSpot(spot, look) {
+  const herZ = Math.hypot(spot.x - spot.cx, spot.z - spot.cz), at = standLocal(look, herZ), c = Math.cos(spot.heading), s = Math.sin(spot.heading);
+  return Object.freeze({ ...spot, x: spot.cx + at.x * c + at.z * s, z: spot.cz - at.x * s + at.z * c });
+}
+
 export function signSpot(look) {
   const x = look.doorX || 0, y = (look.doorH || 2.1) + .24 + SIGN_H / 2;
-  let z = look.doorZ + .12;
+  let z = look.doorZ + PORCH + .04;   // over the porch's front
   const box = new THREE.Box3();
   look.group.updateMatrixWorld(true);
   look.group.traverse(o => {
@@ -52,7 +65,7 @@ export function createGates() {
   const sign = new THREE.PlaneGeometry(2.4, 1.2), pole = new THREE.CylinderGeometry(.05, .05, 1.2, 6);
   const mark = new THREE.RingGeometry(.5, .68, 28); mark.rotateX(-Math.PI / 2);
   // The door that opens while the level loads: a lit room painted in the doorway (the person,
-  // 2026-12-12: 「開門還是一片黑」) and a panelled leaf on a hinge at its left, in a frame with a step
+  // 2026-12-12: 「開門還是一片黑」) and two panelled leaves that open inward in a short porch with a step
   // and a lamp (「門太陽春」).
   const doorway = new THREE.PlaneGeometry(1.1, 1); doorway.translate(0, .5, 0);
   const dark = new THREE.MeshBasicMaterial({ color: 0x1a1410 }), rooms = new Map();
@@ -76,12 +89,12 @@ export function createGates() {
     }
     rooms.set(venue, m); shared.add(m); return m;
   };
-  // The leaf: two raised panels, a small window, a brass handle, built 1 m tall (scaled to the door).
+  // A leaf (one of two): two raised panels, a small window, a brass handle at its free edge, built 1 m tall (scaled to the door).
   const leafParts = (() => {
     const box = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
-    return { slab: box(1.1, 1, .05, .55, .5, 0), panels: [box(.36, .3, .07, .32, .3, 0), box(.36, .3, .07, .78, .3, 0), box(.36, .22, .07, .32, .62, 0), box(.36, .22, .07, .78, .62, 0)], glass: box(.7, .12, .06, .55, .86, 0), knob: new THREE.SphereGeometry(.045, 10, 8).scale(1, .55, 1).translate(.95, .48, .05) };
+    return { slab: box(LEAF, 1, .05, LEAF / 2, .5, 0), panels: [box(.38, .3, .07, LEAF / 2, .3, 0), box(.38, .22, .07, LEAF / 2, .62, 0)], glass: box(.34, .12, .06, LEAF / 2, .86, 0), knob: new THREE.SphereGeometry(.045, 10, 8).scale(1, .55, 1).translate(LEAF - .08, .48, .05) };
   })();
-  const hinges = new Map();
+  const doors = new Map(), stands = new Map();
   const poleMaterial = new THREE.MeshStandardMaterial({ color: 0x5a4a3a, roughness: .9 });
   const brass = new THREE.MeshStandardMaterial({ color: 0xd8a540, metalness: .7, roughness: .35 }), glassMat = new THREE.MeshStandardMaterial({ color: 0xbfe0f0, emissive: 0x3a5a6a, roughness: .2 });
   const shared = new Set([sign, pole, mark, poleMaterial, doorway, dark, brass, glassMat, leafParts.slab, leafParts.glass, leafParts.knob, ...leafParts.panels]);
@@ -90,7 +103,7 @@ export function createGates() {
     const free = new Set();
     group.traverse(o => { if (o.geometry && !shared.has(o.geometry)) free.add(o.geometry); for (const m of [o.material].flat()) if (m && !shared.has(m)) { free.add(m); if (m.map) free.add(m.map); } });
     for (const x of free) x.dispose();
-    group.clear(); hinges.clear();
+    group.clear(); doors.clear(); stands.clear();
   }
   // map: level-layout.js chapterMap(); each building's meshes carry userData.level (or .chapter).
   function show(map) {
@@ -123,20 +136,30 @@ export function createGates() {
       house.add(front, top);
       const dx = look.doorX || 0, dh = look.doorH || 2.1;
       const hole = new THREE.Mesh(doorway, room(venue)); hole.position.set(dx, 0, look.doorZ + .025); hole.scale.y = dh;
-      const hinge = new THREE.Group(); hinge.position.set(dx - .55, 0, look.doorZ + .05);
-      const leaf = new THREE.Group(); leaf.scale.y = dh; const wood = paint(0x7a5232), panelWood = paint(0x8e6340);
-      leaf.add(new THREE.Mesh(leafParts.slab, wood), ...leafParts.panels.map(p => new THREE.Mesh(p, panelWood)), new THREE.Mesh(leafParts.glass, glassMat));
-      const knob = new THREE.Mesh(leafParts.knob, brass); knob.scale.y = 1 / dh; knob.position.y = .48 * (1 - 1 / dh); leaf.add(knob); hinge.add(leaf);
-      // The frame round the doorway, a stone step, a lamp over it.
-      const frame = paint(0xf4efe2), z0 = look.doorZ + .03;
-      for (const s of [-1, 1]) { const post = new THREE.Mesh(new THREE.BoxGeometry(.12, dh + .12, .1), frame); post.position.set(dx + s * .61, (dh + .12) / 2, z0); house.add(post); }
-      const lintel = new THREE.Mesh(new THREE.BoxGeometry(1.46, .16, .14), frame); lintel.position.set(dx, dh + .14, z0 + .01); house.add(lintel);
-      const step = new THREE.Mesh(new THREE.BoxGeometry(1.5, .1, .4), paint(0xb8b2a6)); step.position.set(dx, .05, z0 + .2); step.receiveShadow = true; house.add(step);
-      const lamp = new THREE.Mesh(new THREE.SphereGeometry(.09, 10, 8), paint(0xfff2c0, { emissive: state === 'closed' ? undefined : 0xffd890 })); lamp.position.set(dx + .78, dh + .05, z0 + .12); house.add(lamp);
-      house.add(hole, hinge);
-      if (data.level) hinges.set(data.level, hinge);
+      // Two leaves at the porch's front, hinged at its sides; each turns inward (its free edge away from the street).
+      const porchFront = look.doorZ + PORCH, wood = paint(0x7a5232), panelWood = paint(0x8e6340), leaves = [];
+      for (const side of [-1, 1]) {
+        const hinge = new THREE.Group(); hinge.position.set(dx + side * LEAF, 0, porchFront);
+        const leaf = new THREE.Group(); leaf.scale.set(-side, dh, 1);   // the right leaf is the left one mirrored
+        leaf.add(new THREE.Mesh(leafParts.slab, wood), ...leafParts.panels.map(p => new THREE.Mesh(p, panelWood)), new THREE.Mesh(leafParts.glass, glassMat));
+        const knob = new THREE.Mesh(leafParts.knob, brass); knob.scale.y = 1 / dh; knob.position.y = .48 * (1 - 1 / dh); leaf.add(knob);
+        hinge.add(leaf); house.add(hinge); leaves.push([hinge, -side]);
+      }
+      // The porch: side walls and a roof from the doorway out to the leaves, a stone step before them, a lamp over it.
+      const frame = paint(0xf4efe2), z0 = look.doorZ;
+      for (const s of [-1, 1]) { const wall = new THREE.Mesh(new THREE.BoxGeometry(.12, dh + .12, PORCH + .06), frame); wall.position.set(dx + s * (LEAF + .06), (dh + .12) / 2, z0 + PORCH / 2); house.add(wall); }
+      const roofSlab = new THREE.Mesh(new THREE.BoxGeometry(1.46, .16, PORCH + .14), frame); roofSlab.position.set(dx, dh + .14, z0 + PORCH / 2 + .04); house.add(roofSlab);
+      const floor = new THREE.Mesh(new THREE.BoxGeometry(2 * LEAF, .04, PORCH), paint(0xb8b2a6)); floor.position.set(dx, .02, z0 + PORCH / 2); floor.receiveShadow = true; house.add(floor);
+      const step = new THREE.Mesh(new THREE.BoxGeometry(1.5, .1, .3), paint(0xb8b2a6)); step.position.set(dx, .05, porchFront + .15); step.receiveShadow = true; house.add(step);
+      const lamp = new THREE.Mesh(new THREE.SphereGeometry(.09, 10, 8), paint(0xfff2c0, { emissive: state === 'closed' ? undefined : 0xffd890 })); lamp.position.set(dx + .78, dh + .05, porchFront + .12); house.add(lamp);
+      house.add(hole);
+      // p from 0 (shut) to 1 (open): both leaves together (level-door.js drives p).
+      const door = { set(p) { for (const [hinge, turn] of leaves) hinge.rotation.y = turn * OPEN * p; }, leaves: leaves.map(([h]) => h) };
+      if (data.level) doors.set(data.level, door);
+      stands.set(data.level ?? `chapter:${data.chapter}`, standSpot(spot, look));
       // Where she stands to go in: a ring on the street before the door.
-      const ring = new THREE.Mesh(mark, new THREE.MeshBasicMaterial({ color: c.sign, transparent: true, opacity: .85, depthWrite: false })); ring.position.set(spot.x, .012, spot.z);
+      const at = stands.get(data.level ?? `chapter:${data.chapter}`);
+      const ring = new THREE.Mesh(mark, new THREE.MeshBasicMaterial({ color: c.sign, transparent: true, opacity: .85, depthWrite: false })); ring.position.set(at.x, .012, at.z);
       const placed = new THREE.Group(); placed.add(house, ring);
       placed.traverse(o => { o.userData = { ...data }; });
       placed.name = data.level ? `Yoga2Gate-${data.level}` : `Yoga2Door-${data.chapter}`;
@@ -151,6 +174,8 @@ export function createGates() {
     at.set(x, y); pick.setFromCamera(at, camera);
     return pick.intersectObjects(group.children, true)[0]?.object.userData ?? null;
   }
-  // The hinge of a level's door: rotation.y from 0 (shut) to about -1.4 (open towards the street).
-  return { group, show, hit, door: id => hinges.get(id) || null, dispose: () => { clear(); for (const x of shared) x.dispose(); } };
+  // A level's door: { set(p) } turns both leaves inward, p 0 (shut) to 1 (open). stand(place): where she stands to go
+  // in (a gate, or the map's next-chapter door), or null before show().
+  const stand = place => (place ? stands.get(place.id ?? `chapter:${place.chapter}`) ?? null : null);
+  return { group, show, hit, stand, door: id => doors.get(id) || null, dispose: () => { clear(); for (const x of shared) x.dispose(); } };
 }
