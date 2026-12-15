@@ -216,7 +216,8 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
       keepBig();
       if (controls) stageCamera.copyTarget(look);
       if (place?.environment?.texture) scene.environmentIntensity = place.environment.intensity;
-      slots.caption.set([banner, caption].filter(Boolean).join('\n'));
+      // The score line and the move on one bar line: kept apart, so a move is never read as the name before it (report 700).
+      slots.caption.set([banner, caption].filter(Boolean).join('　｜　'));
       return true;
     },
 

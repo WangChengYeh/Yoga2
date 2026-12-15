@@ -150,7 +150,7 @@ const SHOTS = [
         if (t > 3.0 && t < 50.2) banner = `${HERO} ${Math.round(hpA(t))}　${Math.max(0, 99 - Math.floor(Math.max(0, sec - 1.2)))}　${Math.round(hp(t))} ${FOE}`;
         if (pop(t, 3.1, .75)) caption = 'ROUND 1'; if (pop(t, 3.95, .8)) caption = 'FIGHT!';
         for (const by of ['A', 'B']) { const [n] = combo(t, by); if (n >= 2 && t < KO) caption = `${n} HIT COMBO!`; }
-        for (const [a, name, d] of CALLS) if (pop(t, a, d)) caption = name;
+        for (const [a, name, d, by] of CALLS) if (pop(t, a, d)) caption = `${by === 'B' ? FOE : HERO}：${name}`;   // who does it (report 700)
         if (t > KO + 1.5 && t < KO + 3.6) caption = 'K.O.';
         if (t > 51.2 && t < 55.2) caption = `${HERO} WINS`;
         return {

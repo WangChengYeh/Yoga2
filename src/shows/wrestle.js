@@ -85,7 +85,7 @@ const SHOTS = [[0, (s) => ({ pos: [-7 + 1.6 * s, 4.6 - .9 * s, 8.5 - .9 * s], lo
         let caption = '', banner = '';
         if (t < 1.9) { banner = '女子摔角冠軍賽'; caption = `${HERO}  對  ${FOE}`; }
         else if (t < E.win) { const m = Math.floor(8 * 60 + t); banner = `${HERO}　${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}　${FOE}`; }
-        for (const [x, n] of CALLS) if (t > x && t < x + 1.5) caption = n;
+        for (const [x, n, by] of CALLS) if (t > x && t < x + 1.5) caption = by ? `${by === 'A' ? HERO : FOE}：${n}` : n;
         for (const list of [E.pin1, E.pin2]) list.forEach((x, i) => { const u = t - x; if (u >= 0 && u < .62) caption = String(i + 1); });
         if (t > 15.35 && t < 16.4) caption = '掙脫！';
         if (t > E.win + .3) { banner = 'WINNER'; caption = HERO; }
