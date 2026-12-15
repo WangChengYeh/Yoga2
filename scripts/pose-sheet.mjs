@@ -32,14 +32,14 @@ assert.ok(chrome, 'Set CHROMIUM_BIN to an installed Chromium/Chrome executable.'
 
 // The built files import each other with ?v=<version>: use the same, or the
 // lessons would load twice.
-const V = (await readFile(join(root, 'rig.js'), 'utf8')).match(/course\.js(\?v=[^'"]*)/)?.[1] || '';
+const V = (await readFile(join(root, 'coach/lesson/rig.js'), 'utf8')).match(/course\.js(\?v=[^'"]*)/)?.[1] || '';
 const PAGE = `<!doctype html><meta charset="utf-8"><body style="margin:0;background:#eef2ec">
 <script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/addons/"}}</script>
 <script type="module">
 import * as THREE from 'three';
 import { createPracticeScene, loadCoachModel } from './devices/display/scene.js${V}';
-import { prepareStandingCoach } from './rig.js${V}';
-import { ALL_LESSONS } from './course.js${V}';
+import { prepareStandingCoach } from './coach/lesson/rig.js${V}';
+import { ALL_LESSONS } from './coach/lesson/course.js${V}';
 import { dressTwin, paintTexel, twinRegions, TWINS } from './show-kit/twin.js${V}';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 ${(await readFile('tests/helpers/pose-frames.js', 'utf8')).replace('export function', 'function')}
@@ -66,7 +66,8 @@ function drawSheet(who, pose, label) {
     shown.forEach(([vl, d, zoom], col) => {
       const focus = zoom > 1 ? new THREE.Vector3(0, chest.y, 0) : c;
       const dist = Math.max(size.x, size.y) * 1.9 / zoom, dir = new THREE.Vector3(...d).normalize();
-      camera.aspect = W / H; camera.near = .02; camera.updateProjectionMatrix();
+      // Its own lens: the app's camera is a long one (ORBIT.fov 12°); the distance below is for 35°.
+      camera.fov = 35; camera.aspect = W / H; camera.near = .02; camera.updateProjectionMatrix();
       camera.position.copy(focus).addScaledVector(dir, dist); camera.lookAt(focus); renderer.render(scene, camera);
       g.drawImage(renderer.domElement, col * W, top + 34); g.fillStyle = '#555'; g.font = '15px sans-serif'; g.fillText(vl, col * W + 8, top + 34 + H - 10);
     });
