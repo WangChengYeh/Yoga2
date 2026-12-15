@@ -31,3 +31,15 @@ test('gpu ledger: the flow writes the venue in, lets go of it on leaving, and ov
   const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
   assert.match(app, /createLedger\(\{limit:ledgerLimit\(/); assert.match(app, /gpuLedger\.reserve\('ai',bytes\)/);
 });
+
+test('gpu ledger: the browser\'s AI model is asked for before it is loaded, and refused when there is no room', async () => {
+  const { WEB_MODEL_BYTES } = await import('../src/devices/ai/index.js');
+  const models = JSON.parse(readFileSync(new URL('../src/devices/ai/llm-models.json', import.meta.url), 'utf8'));
+  assert.ok(JSON.stringify(models).includes(`"bytes":${WEB_MODEL_BYTES}`) || JSON.stringify(models).includes(`"bytes": ${WEB_MODEL_BYTES}`), 'WEB_MODEL_BYTES is the web model\'s size');
+  const { LocalAIRunner } = await import('../src/devices/ai/runner.js');
+  const states = []; let workers = 0;
+  const ai = new LocalAIRunner({ native: null, gpu: {}, mayLoad: () => false, createWorker: () => { workers++; return {}; }, onState: s => states.push(s.phase) });
+  await ai.enable();
+  assert.equal(workers, 0, 'the model was started with no room for it'); assert.equal(ai.diagnostics.failure?.code, 'GPU_NO_ROOM'); assert.equal(states.at(-1), 'error');
+  assert.match(readFileSync(new URL('../src/app.js', import.meta.url), 'utf8'), /aiMayLoad:\(\)=>gpuLedger\.free>=WEB_MODEL_BYTES/);
+});

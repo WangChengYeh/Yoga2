@@ -42,10 +42,12 @@ export function firstWebFailure(storage=globalThis.localStorage){try{const v=JSO
 // No worker, library, weights, GPU request or storage access before enable().
 // Terminating the dedicated worker cancels downloads/inference and releases its GPU resources.
 export class LocalAIRunner {
-  constructor({native=nativeLLM(),nativeManifest=null,responseDeadlineMs=30000,scheduler=null,onGPUCompletion=()=>{},onMemoryEvent=()=>{},failureLog=null,gpu=webGpu(),createWorker=()=>{if(typeof Worker!=='function')throw Object.assign(new Error('Worker API is unavailable'),{code:'WORKER_UNAVAILABLE'});return new Worker(new URL('./worker.js?v=0.17.66',import.meta.url),{type:'module'});},onState=()=>{},setTimer=(fn,ms)=>globalThis.setTimeout(fn,ms),clearTimer=id=>globalThis.clearTimeout(id)}={}) {
+  constructor({mayLoad=()=>true,native=nativeLLM(),nativeManifest=null,responseDeadlineMs=30000,scheduler=null,onGPUCompletion=()=>{},onMemoryEvent=()=>{},failureLog=null,gpu=webGpu(),createWorker=()=>{if(typeof Worker!=='function')throw Object.assign(new Error('Worker API is unavailable'),{code:'WORKER_UNAVAILABLE'});return new Worker(new URL('./worker.js?v=0.17.66',import.meta.url),{type:'module'});},onState=()=>{},setTimer=(fn,ms)=>globalThis.setTimeout(fn,ms),clearTimer=id=>globalThis.clearTimeout(id)}={}) {
     // What a request's context looks like in the diagnostics: whoever asks knows (coach/talk); here it is opaque.
     this.describe={model:()=>null,source:()=>null};
-    Object.assign(this,{native,nativeManifest,scheduler,onGPUCompletion,onMemoryEvent,failureLog,gpu,createWorker,onState,setTimer,clearTimer});
+    // mayLoad(): asked before the browser's model is loaded (devices/gpu's ledger: is there room on the graphics
+    // card?). The apps' AI runs outside the page and is not asked.
+    Object.assign(this,{mayLoad,native,nativeManifest,scheduler,onGPUCompletion,onMemoryEvent,failureLog,gpu,createWorker,onState,setTimer,clearTimer});
     this.diagnostics={environment:aiEnvironment(),stage:'idle',events:[],context:{selected:DEFAULT_CONTEXT_WINDOW,loading:null,active:null,status:'off'}};this.phase='off';this.generation=0;this.serial=0;this.pending=null;this.worker=null;this.history=[];this.contextWindow=DEFAULT_CONTEXT_WINDOW;this.inferenceLeases=new Map();this.retireTimers=new Map();this.setResponseDeadline(responseDeadlineMs);
   }
   setResponseDeadline(ms){this.responseDeadlineMs=[3000,5000,8000,10000,15000,30000].includes(Number(ms))?Number(ms):30000;}
@@ -102,6 +104,7 @@ export class LocalAIRunner {
     // iPhone: the AI runs in the app only (v0.17.0). In Safari the page with the AI loaded sat at 1.46–1.70 GB
     // and iOS closed it at ~1.7 GB; the AI's first answer crashed Safari's GPU process (2026-12-13, iPhone 13 Pro Max).
     if(!this.native&&iosWeb(globalThis.window||globalThis)){this.fail('IOS_USE_APP',new Error('iPhone web: the AI runs in the Yoga2 app'),'environment');return;}
+    { let room=true;try{room=this.mayLoad()!==false;}catch{room=true;} if(!this.native&&!room){this.fail('GPU_NO_ROOM',new Error('The graphics card ledger has no room for the model'),'environment');return;} }
     if(!this.native&&!this.gpu){this.fail(globalThis.isSecureContext===false?'INSECURE_CONTEXT':'WEBGPU_UNAVAILABLE',new Error('WebGPU is unavailable'),'environment');return;}
     this.emit('loading',this.native?'正在載入 app 內的本機 AI。':'正在檢查 WebGPU（最多 10 秒，尚未下載模型）。');
     this.timer=this.setTimer(()=>{if(generation===this.generation)this.fail('LOAD_TIMEOUT',new Error('Initialization exceeded 180000 ms'));},180000);

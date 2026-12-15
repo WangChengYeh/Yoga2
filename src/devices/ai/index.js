@@ -12,3 +12,6 @@ export { nativeLLM } from './native.js?v=0.17.66';
 
 /** Can this page run a model in the browser at all? (The apps do not need it: they have native.js.) */
 export function webGpu({ navigator: n = globalThis.navigator } = {}) { return n?.gpu || null; }
+
+/** The browser's model on the graphics card, bytes (llm-models.json, the web model's file; a test keeps the two equal). */
+export const WEB_MODEL_BYTES = 486539264;
