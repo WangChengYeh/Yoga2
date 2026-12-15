@@ -1,4 +1,5 @@
 import { setupCameraPreviewLayout } from '../../devices/display/camera-preview-layout.js?v=0.17.67';
+import { createBars } from '../../devices/bars/index.js?v=0.17.67';
 import { HintManager } from '../talk/hint-manager.js?v=0.17.67';
 import { PoseEvaluationEngine } from './pose-evaluation.js?v=0.17.67';
 import { createPoseDebugOverlay } from './pose-debug.js?v=0.17.67';
@@ -19,14 +20,14 @@ export function setupPosePanel({ bodyCamera=createBodyCamera() /* 手機相機 (
   const debugOverlay=createPoseDebugOverlay({canvas:overlay,enabled:()=>Boolean($('camera-debug')?.checked)});
   const lightCanvas = document.createElement('canvas'); lightCanvas.width = lightCanvas.height = 16;
   const lightContext = lightCanvas.getContext('2d', { willReadFrequently: true });
+  const bars=createBars(document);
   const evaluator = new PoseEvaluationEngine();
   const hints=new HintManager({now});
   const scoreDisplay=new ScoreDisplay();let latestScores=null;
+  // The two numbers go to the top bar's scores place (devices/bars): it decides whether they show now.
   function showScores(scores){
-    const box=$('pose-digits');if(!box)return;
-    if(!scores){scoreDisplay.reset();latestScores=null;box.hidden=true;return;}
-    latestScores=scores;const shown=scoreDisplay.update(scores);box.hidden=false;
-    for(const key of ['inFrame','match']){const el=$(key==='inFrame'?'pose-digit-frame':'pose-digit-match'),v=shown[key];const text=v===null?'–':String(v);if(el.textContent!==text)el.textContent=text;el.dataset.level=v===null?'none':v>=7?'good':v>=4?'mid':'low';}
+    if(!scores){scoreDisplay.reset();latestScores=null;bars.scores.set(null);return;}
+    latestScores=scores;bars.scores.set(scoreDisplay.update(scores));
   }
   let evaluationTimer=null;
   function resetEvaluation(){clearTimer(evaluationTimer);evaluationTimer=null;evaluator.reset();hints.reset();latestObservation=null;}

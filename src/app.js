@@ -27,6 +27,7 @@ import html2canvas from 'html2canvas';
 import { captureReport, setupReportPanel } from './flow/report-panel.js?v=0.17.67';
 import { createSkeletonLayer, createAvatarCameraPointSource } from './coach/watch/skeleton.js?v=0.17.67';
 import { createPracticeView } from './devices/stage-camera/practice-view.js?v=0.17.67';
+import { createBars } from './devices/bars/index.js?v=0.17.67';
 import { createLoadingScreen } from './devices/display/loading-screen.js?v=0.17.67';
 import { setupFullscreen } from './devices/display/fullscreen.js?v=0.17.67';
 import { LESSONS, COURSE_DURATION, courseFrame, createPlayback, reducePlayback, useCourse, motionAt, coachTurn } from './coach/lesson/course.js?v=0.17.67';
@@ -65,6 +66,9 @@ const soundOut=createSoundOut({window,onRuntime:(type,data)=>runtimeLog.record(t
 window.yogaAppStarted = true;
 const $ = (id) => el(document, id);
 const loadingScreen = createLoadingScreen({ document }); let practiceView = null;
+// 上下兩列 (devices/bars): the scores belong to the yoga lesson only; in the town, a level's show and its result the place is free.
+const bars = createBars(document);
+bars.scores.when(() => (stageCamera?.source ?? 'lesson') === 'lesson');
 // 觸控的主人 (devices/touch): the fingers on the stage belong to whoever the camera follows.
 const stageOwner = createStageOwner(() => stageCamera?.source ?? null);
 const state = { ...createPlayback(), ready: false, powerSaving: false };
@@ -308,6 +312,7 @@ function animate(now) {
   stageCamera.personCanMove = mine;
   stageCamera.update();
   if (!pause.isPaused('voice')) voicePanel?.update(now);
+  bars.scores.refresh();
   // The need for the microphone changed (a show's music began or ended, the mouth moved): act on it now, not at the next 3 s check.
   { const need = micNeededNow(); if (need !== micNeed) { micNeed = need; runtimeLog.record('mic-need', { phase: need ? 'on' : 'off', code: levels?.drivesCoach() ? 'show' : 'none' }); defaultMedia?.check(); } }
   const sceneStart=performance.now();

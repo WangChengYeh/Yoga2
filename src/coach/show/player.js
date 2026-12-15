@@ -7,7 +7,7 @@ import { showDistance, zoomShot, SHOW_MAX_SPAN, adjustShot } from '../../devices
 import { cameraZoom } from '../../devices/stage-camera/camera-settings.js?v=0.17.67';
 import { setupShowGestures, onDocument } from '../../devices/touch/index.js?v=0.17.67';
 import { versioned } from '../../versioned.js?v=0.17.67';
-import { createSlots } from '../../devices/display/slots.js?v=0.17.67';
+import { createSlots } from '../../devices/bars/index.js?v=0.17.67';
 
 // A show with sound waits for a tap when there has been none since the page loaded (issue 337): the
 // phone plays no sound before one. Web Audio already running, or any tap before, and it starts at once.
