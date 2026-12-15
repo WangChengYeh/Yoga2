@@ -4,8 +4,9 @@
 //   breath  the chest rises and opens a little, the shoulders lift with it, about 4.5 s a breath
 //   balance the pelvis rolls slowly from one leg to the other; the waist turns back the same, so the chest stays
 //   head    a slow small drift and nod, never two the same (two periods that do not repeat together)
-// All under 1.5°: the camera's comparison of joint angles does not notice it.
-export const LIFE = Object.freeze({ breathS: 4.5, chestDeg: 1.2, shoulderDeg: 1.0, balanceS: 7.3, hipDeg: .7, headTurnDeg: .9, headNodDeg: .6 });
+// All under 3°: the camera's comparison of joint angles (tolerances of 10° and more) does not notice it.
+// Twice as much as the first version (the person, 2026-12-15: 「明顯一點」), still under 3°.
+export const LIFE = Object.freeze({ breathS: 4.5, chestDeg: 2.4, shoulderDeg: 2.0, balanceS: 7.3, hipDeg: 1.4, headTurnDeg: 1.8, headNodDeg: 1.2 });
 const RAD = Math.PI / 180, wave = (t, period, phase = 0) => Math.sin(2 * Math.PI * t / period + phase);
 
 /** The small motions at time t (seconds): angles in radians, for the rig to lay on. */

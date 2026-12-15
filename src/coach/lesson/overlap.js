@@ -4,7 +4,8 @@
 // Here each part of a lesson's pose is taken a little earlier in the lesson: the legs on time, the trunk 0.10 s
 // behind, the upper arm 0.03 s, the forearm 0.14 s, and the right side 0.04 s after the left. Only the timing
 // changes: a held pose is the same pose, so the camera's comparison in the middle of a hold does not change.
-export const LAG = Object.freeze({ fold: .08, lean: .1, twist: .1, depth: .05, arm: .03, forearm: .14, forearmDepth: .14, rightSide: .04 });
+// A little more than the first version (the person, 2026-12-15: 「明顯一點」).
+export const LAG = Object.freeze({ fold: .12, lean: .15, twist: .15, depth: .07, arm: .04, forearm: .2, forearmDepth: .2, rightSide: .06 });
 
 const lagOf = path => {
   const [first, last] = [path[0], path.at(-1)];

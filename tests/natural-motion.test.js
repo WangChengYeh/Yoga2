@@ -11,10 +11,10 @@ test('2 overlap: the parts start one after another, not on the same frame', () =
   const move = t => ({ lean: t > 1 ? 1 : 0, left: { arm: t > 1 ? 1 : 0, forearm: t > 1 ? 1 : 0 }, right: { arm: t > 1 ? 1 : 0, forearm: t > 1 ? 1 : 0 } });
   const m = overlapped(move, 10);
   const at = t => flat(m(t));
-  assert.equal(at(1.02)['left.arm'], 0); assert.equal(at(1.04)['left.arm'], 1, 'the upper arm leads');
-  assert.equal(at(1.1)['left.forearm'], 0); assert.equal(at(1.15)['left.forearm'], 1, 'the forearm follows');
-  assert.equal(at(1.15)['right.forearm'], 0, 'the right side a moment after the left'); assert.equal(at(1.19)['right.forearm'], 1);
-  assert.equal(at(1.05).lean, 0); assert.equal(at(1.11).lean, 1, 'the trunk follows the arms');
+  assert.equal(at(1.03)['left.arm'], 0); assert.equal(at(1.05)['left.arm'], 1, 'the upper arm leads');
+  assert.equal(at(1.15)['left.forearm'], 0); assert.equal(at(1.21)['left.forearm'], 1, 'the forearm follows');
+  assert.equal(at(1.21)['right.forearm'], 0, 'the right side a moment after the left'); assert.equal(at(1.27)['right.forearm'], 1);
+  assert.equal(at(1.1).lean, 0); assert.equal(at(1.16).lean, 1, 'the trunk follows the arms');
 });
 
 test('2 overlap: every lesson still starts and ends standing, and its holds are the same pose', () => {
@@ -25,10 +25,10 @@ test('2 overlap: every lesson still starts and ends standing, and its holds are 
   }
 });
 
-test('1 life: she always breathes, and every motion stays under 1.5°', () => {
+test('1 life: she always breathes, and every motion stays under 3°', () => {
   const deg = r => Math.abs(r) * 180 / Math.PI; let moving = 0;
   let prev = lifeAt(0);
-  for (let t = .1; t < 60; t += .1) { const l = lifeAt(t); for (const k in l) assert.ok(deg(l[k]) <= 1.5, `${k} ${deg(l[k])}`); if (Object.keys(l).some(k => Math.abs(l[k] - prev[k]) > 1e-6)) moving++; prev = l; }
+  for (let t = .1; t < 60; t += .1) { const l = lifeAt(t); for (const k in l) assert.ok(deg(l[k]) <= 3, `${k} ${deg(l[k])}`); if (Object.keys(l).some(k => Math.abs(l[k] - prev[k]) > 1e-6)) moving++; prev = l; }
   assert.equal(moving, 599, 'not one frame of a statue');
   assert.ok(LIFE.breathS > 3 && LIFE.breathS < 6, 'a calm breath');
 });
