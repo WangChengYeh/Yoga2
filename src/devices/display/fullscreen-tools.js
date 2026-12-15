@@ -1,3 +1,4 @@
+import { el, one } from './dom.js?v=0.17.83'; // every element through dom.js (issue 656)
 // Move the original controls (and their listeners/state), never duplicate them.
 // Full screen (the standard mode): the ⋯ menu holds 退出全螢幕 at the top, then the controls in
 // groups that open on a tap, like 效能監測 (the person, 2026-12-12: 「把退出全螢幕放進 ⋯ 內，另外 ⋯
@@ -14,13 +15,13 @@ const GROUPS = [
 ];
 
 export function setupFullscreenTools({document}) {
-  const menu=document.getElementById('practice-settings'),panel=document.getElementById('practice-settings-content');
+  const menu=el(document,'practice-settings'),panel=el(document,'practice-settings-content');
   if(!menu||!panel)return {setActive(){}};
-  const find=key=>key.startsWith('.')?document.querySelector(key):document.getElementById(key);
+  const find=key=>key.startsWith('.')?one(document,key):el(document,key);
   const home=element=>{const marker=document.createComment('fullscreen-control');element.parentNode.insertBefore(marker,element);return {element,marker};};
-  const exitButton=document.getElementById('fullscreen-toggle');
+  const exitButton=el(document,'fullscreen-toggle');
   // The version (tap to update) was the only thing left outside full screen (issue 216).
-  const version=document.querySelector('.version-tools'),versionHome=version?.parentNode?home(version):null;
+  const version=one(document,'.version-tools'),versionHome=version?.parentNode?home(version):null;
   const exitHome=exitButton?.parentNode?home(exitButton):null;
   const groups=GROUPS.map(([title,keys])=>{
     const members=keys.map(find).filter(element=>element?.parentNode).map(home);

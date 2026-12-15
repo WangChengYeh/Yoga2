@@ -7,6 +7,7 @@
 //               (the devices' pictures, the way out and the menu are the top bar's own buttons)
 //   bottom bar  caption  the message line: a show's subtitle and banner
 //               barTitle what the bar is about (課程, or 第 N 關 in a level's lesson)
+//               hint     the lesson's hint line and its numbers (hint.js draws it 4 times a second)
 import { el } from '../display/dom.js?v=0.17.83';
 
 const text = (document, id) => {
@@ -50,6 +51,8 @@ export function createBars(document) {
     },
     caption: { ...caption, set(value) { const n = caption.node(); if (!n) return; const t = caption.set(value); n.hidden = !t; }, hide() { const n = caption.node(); if (n) n.hidden = true; } },
     barTitle: { set: value => barTitle.set(value || '課程'), get value() { return barTitle.value; } },
+    // The hint (hint.js): its box, the line and the numbers under it.
+    hint: { box: () => el(document, 'stage-hint'), message: () => el(document, 'stage-hint-message'), values: () => el(document, 'stage-hint-values') },
   };
   made.set(document, bars);
   return bars;

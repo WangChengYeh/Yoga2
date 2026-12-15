@@ -15,7 +15,6 @@ import { register } from '../show-kit/packed.js?v=0.17.83';
 import { levelPrefetch } from './level-prefetch.js?v=0.17.83';
 import { levelCourse } from './level-course.js?v=0.17.83';
 import { createStageCamera } from '../devices/stage-camera/index.js?v=0.17.83';
-import { onDocument } from '../devices/touch/index.js?v=0.17.83';
 import { el } from '../devices/display/dom.js?v=0.17.83';
 import { createPicture } from '../devices/display/picture.js?v=0.17.83';
 import { createMapView } from '../devices/stage-camera/map-view.js?v=0.17.83';
@@ -72,13 +71,9 @@ export function setupLevels({ document, scene, practiceView = null, code = null 
   const prefetch = levelPrefetch({ base: document.documentElement?.dataset?.showsUrl || './shows/', packs: document.documentElement?.dataset?.packsUrl || null, small: () => small.on, register });
   // On the map the next two levels she has not done download ahead (the person, 2026-12-12:
   // 「進地圖就抓第一關，預抓兩關」), with their code; the one she walks to goes first.
-  // The button at the top takes her back to the map inside a level (level-panel.js writes what it says).
+  // The button at the top (level-panel.js owns it, issue 656): inside a level back to the map, else into or out of the town (act.top).
   // Every step of a level counts, the lesson too (there play mode is off: she teaches on the mat).
   const inLevel = () => state.phase !== 'map';
-  onDocument(document, 'click', e => {
-    if (!inLevel() || !e.target?.closest?.('#play-mode')) return;
-    e.stopPropagation(); e.preventDefault(); dispatch({ type: 'map', by: 'top-button' });
-  }, true);
   let aheadKey = '';
   function downloadAhead() {
     if (!playMode.active() || state.phase !== 'map') return;
@@ -346,7 +341,7 @@ export function setupLevels({ document, scene, practiceView = null, code = null 
       get gates() { return chapterMap(order, chapter, progress.done, { all: ALL_OPEN }).gates; },
       hasNext: Boolean(order[order.indexOf(level()) + 1]), waitsForTap: player.waitsForTap, soundBlocked: Boolean(sound?.blocked),
     }),
-    act: { dispatch: event => dispatch(event), walk: id => { if (!playMode.active()) mode(true); walkTo(id); }, begin: () => player.begin(), sound: () => { sound.resume(); render(); } },
+    act: { top: () => { if (inLevel()) dispatch({ type: 'map', by: 'top-button' }); else playMode.setMode(!playMode.active()); }, dispatch: event => dispatch(event), walk: id => { if (!playMode.active()) mode(true); walkTo(id); }, begin: () => player.begin(), sound: () => { sound.resume(); render(); } },
   });
   function render(scores) { ui.render(scores); }
 

@@ -115,6 +115,8 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
   }
 
   return {
+    /** Takes the show's finger listeners off the picture (issue 656: a player made twice, in the tests, kept both). */
+    dispose() { showGestures?.dispose(); showGestures = null; },
     get playing() { return Boolean(playing); },
     // Whether the show on screen waits for 點一下開始表演 (issue 337).
     get waitsForTap() { return Boolean(playing?.waitTap); },

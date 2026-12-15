@@ -28,11 +28,14 @@ export function createPacing({ document, window, powerSaving = () => false, iosW
   adaptive.configure(preferences.value);
   // A bounded 1-second controller runs independently of rendering/vision/LLM.
   let budgetAt = performance.now();
-  setInterval(()=>{const at=performance.now(),heap=performance.memory;adaptive.sample({loopDelayMs:Math.max(0,at-budgetAt-1000),renderBudgetMs:1000/Math.max(1,renderProfile().renderFPS),completion:completion(),memoryRatio:heap?.jsHeapSizeLimit>0?heap.usedJSHeapSize/heap.jsHeapSizeLimit:null});budgetAt=at;},1000);
-  window.addEventListener('pagehide', () => { adaptive.setHidden(true); });
-  window.addEventListener('pageshow', () => { adaptive.setHidden(document.hidden); budgetAt = performance.now(); });
+  const budgetTimer=setInterval(()=>{const at=performance.now(),heap=performance.memory;adaptive.sample({loopDelayMs:Math.max(0,at-budgetAt-1000),renderBudgetMs:1000/Math.max(1,renderProfile().renderFPS),completion:completion(),memoryRatio:heap?.jsHeapSizeLimit>0?heap.usedJSHeapSize/heap.jsHeapSizeLimit:null});budgetAt=at;},1000);
+  const hide = () => { adaptive.setHidden(true); }, show = () => { adaptive.setHidden(document.hidden); budgetAt = performance.now(); };
+  window.addEventListener('pagehide', hide);
+  window.addEventListener('pageshow', show);
   return {
     scheduler, adaptive, preferences, renderProfile, maxPixelRatio, showStatus,
+    /** Stops the 1-second controller and its page listeners (issue 656: made twice, the old one kept running). */
+    dispose() { clearInterval(budgetTimer); window.removeEventListener?.('pagehide', hide); window.removeEventListener?.('pageshow', show); },
     // The pixel ratio to draw at now.
     pixelRatio: () => Math.min(window.devicePixelRatio || 1, powerSaving() ? 1 : iosWeb ? 1.25 : 1.75) * adaptive.caps.pixelScale,
   };

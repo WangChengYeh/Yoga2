@@ -61,6 +61,12 @@ test('layers: the language model is run only in devices/ai (step 6b)', () => {
   assert.deepEqual(outside(/\bnavigator\??\.gpu\b|\b__yoga2NativeLLM\b|llm-models\.json/, 'devices/ai/'), [], 'WebGPU, the apps\' AI bridge, the model list');
 });
 
+// Issue 656: hint-display.js, fullscreen.js and fullscreen-tools.js still went to the page themselves.
+test('layers: elements are found only through devices/display/dom.js', () => {
+  // update.js is its own script tag, before the app and outside its layers (tests/update.test.js).
+  assert.deepEqual(outside(/\bdocument\.(getElementById|querySelector|querySelectorAll)\(/, 'devices/display/dom.js').filter(f => f !== 'update.js'), []);
+});
+
 test('layers: nothing imports from a layer above it', () => {
   // By folder: devices/ (1) < coach/ (2) < flow/ and logs/ (3) < app.js (4). The few files at the top (version,
   // update) belong to no layer: anyone may use them, and they use no layer.
@@ -104,4 +110,16 @@ test('the levels\' flow leaves the show to its player, the venue to its loader a
 // 上下兩列 is a device (the person, 2026-12-15): its named places are looked up only in devices/bars.
 test('layers: the two bars\' named places are looked up only in devices/bars', () => {
   assert.deepEqual(outside(/['"`](show-caption|stage-course-tag|pose-digits|pose-digit-frame|pose-digit-match)['"`]/, 'devices/bars/'), []);
+});
+
+// Issue 656: one owner for the top button; no page-wide made-up events between layers; things that run on
+// their own can be stopped.
+test('issue 656: the top button is the levels panel\'s alone, layers talk by callbacks, timers can be stopped', async () => {
+  const read = f => readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8');
+  assert.doesNotMatch(read('coach/roam/play-mode.js'), /'play-mode'\)/, 'play-mode.js looks up the top button');
+  assert.doesNotMatch(read('flow/play-levels.js'), /#play-mode/, 'play-levels.js catches the top button');
+  assert.match(read('flow/level-panel.js'), /topButton\?\.addEventListener\?\.\('click'/);
+  assert.deepEqual(files.filter(f => /new CustomEvent\(/.test(code(f))), [], 'a made-up DOM event');
+  assert.match(read('devices/gpu/pacing.js'), /dispose\(\)\s*\{\s*clearInterval\(budgetTimer\)/);
+  assert.match(read('coach/show/player.js'), /dispose\(\)\s*\{\s*showGestures\?\.dispose\(\)/);
 });
