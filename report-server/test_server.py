@@ -38,6 +38,32 @@ class FakeGitHub:
         return issue
 
 
+def raw_bundle(diagnostics_text):
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, 'w') as z:
+        z.writestr('diagnostics.json', diagnostics_text)
+    return out.getvalue()
+
+
+class CountingGitHub(FakeGitHub):
+    """Counts every call that reaches GitHub, searches included; create_issue can fail once."""
+    def __init__(self, fail_issue=False):
+        super().__init__(); self.calls, self.fail_issue = [], fail_issue
+
+    def find_issue(self, marker):
+        self.calls.append('find'); return super().find_issue(marker)
+
+    def store(self, report_id, files):
+        self.calls.append('store'); return super().store(report_id, files)
+
+    def create_issue(self, title, body):
+        self.calls.append('issue')
+        if self.fail_issue:
+            self.fail_issue = False
+            raise server.ReportError(502, 'github down')
+        return super().create_issue(title, body)
+
+
 class ServerTest(unittest.TestCase):
     def test_files_one_issue_with_failures_and_no_pictures(self):
         gh = FakeGitHub()
@@ -165,3 +191,40 @@ class TunnelTest(unittest.TestCase):
         self.assertEqual(json.loads(base64.b64decode(blob['content'])), {'url': 'https://abc-def.trycloudflare.com', 'at': '2026-12-13T00:00:00Z'})
         self.assertEqual(next(b for p, m, b in calls if p == 'git/commits')['parents'], [])
         self.assertEqual(calls[-1], ('git/refs', 'POST', {'ref': 'refs/heads/report-url', 'sha': 'sha3'}))
+
+    def test_issue_687_bad_diagnostics_are_refused_before_github(self):
+        for text in ('[]', '"x"', '3', json.dumps({'failures': {'failures': 'nope'}, 'voice': [], 'viewport': 'x'})):
+            gh = CountingGitHub()
+            reports = server.Reports(gh)
+            if text.startswith('{'):
+                # Nested parts of another kind are read as empty: the report is still filed, its text built.
+                result = reports.file(RID, raw_bundle(text))
+                self.assertFalse(result['reused']); self.assertEqual(gh.calls, ['find', 'store', 'issue'])
+                self.assertIn('Failures kept: 0', gh.issues[0]['body'])
+            else:
+                with self.assertRaises(server.ReportError) as caught:
+                    reports.file(RID, raw_bundle(text))
+                self.assertEqual(caught.exception.status, 400)
+                self.assertEqual(gh.calls, [], 'nothing reaches GitHub')
+                self.assertEqual(reports.limits.day[1], 0, 'and nothing is counted')
+
+    def test_issue_687_an_unreadable_issue_text_stores_nothing(self):
+        gh = CountingGitHub()
+        original = server.summary
+        server.summary = lambda d: (_ for _ in ()).throw(TypeError('broken'))
+        try:
+            with self.assertRaises(server.ReportError) as caught:
+                server.Reports(gh).file(RID, bundle())
+        finally:
+            server.summary = original
+        self.assertEqual(caught.exception.status, 400); self.assertEqual(gh.calls, [])
+
+    def test_issue_687_old_reports_still_file_and_a_failed_issue_can_be_sent_again(self):
+        gh = CountingGitHub(fail_issue=True)
+        reports = server.Reports(gh)
+        with self.assertRaises(server.ReportError):
+            reports.file(RID, bundle(diagnostics={'version': '0.12.0'}))
+        result = reports.file(RID, bundle(diagnostics={'version': '0.12.0'}))
+        self.assertFalse(result['reused']); self.assertEqual(len(gh.issues), 1)
+        self.assertTrue(reports.file(RID, bundle())['reused'], 'the same report never makes two issues')
+
