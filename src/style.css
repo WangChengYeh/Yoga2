@@ -281,11 +281,11 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea,select{f
 @media(orientation:portrait) and (max-width:760px){
   body.practice-fullscreen .studio{--bar-bottom:max(16px,env(safe-area-inset-bottom));--bar-row:58px;--bar-line:44px;--stage-footer:calc(var(--bar-bottom) + var(--bar-row) + var(--bar-line) + 8px)}
   body.practice-fullscreen .studio #viewport{bottom:var(--stage-footer)}
-  body.practice-fullscreen .studio-top{justify-content:space-between;align-items:center}
+  body.practice-fullscreen .studio-top{justify-content:space-between;align-items:flex-start}
   body.practice-fullscreen .studio-top .pose-digits{position:static;gap:4px;flex:none}
-  body.practice-fullscreen .studio-top .pose-digit{min-width:40px;padding:2px 4px 3px;border-radius:12px}
-  body.practice-fullscreen .studio-top .pose-digit span{font-size:19px}
-  body.practice-fullscreen .studio-top .pose-digit small{font-size:9px;margin:0;white-space:nowrap}
+  body.practice-fullscreen .studio-top .pose-digit{min-width:52px;padding:2px 5px 4px;border-radius:14px}
+  body.practice-fullscreen .studio-top .pose-digit span{font-size:44px;line-height:.95}
+  body.practice-fullscreen .studio-top .pose-digit small{font-size:11px;margin:0;white-space:nowrap}
   body.practice-fullscreen .studio-actions{margin-left:auto}
   body.practice-fullscreen .stage-playback,body.practice-fullscreen .level-panel:is([data-phase="show"],[data-phase="result"]){bottom:var(--bar-bottom);left:12px;right:12px;height:var(--bar-row);max-width:none;border-radius:0 0 15px 15px;box-sizing:border-box}
   body.practice-fullscreen .stage-playback::before,body.practice-fullscreen .level-panel:is([data-phase="show"],[data-phase="result"])::before{content:"";position:absolute;left:-1px;right:-1px;bottom:100%;height:var(--bar-line);box-sizing:border-box;background:#fffffff0;border:1px solid #d2dfcd;border-bottom:0;border-radius:15px 15px 0 0;pointer-events:none}
@@ -302,3 +302,13 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea,select{f
 #play-mode{position:relative;width:38px;height:38px;padding:0;border-radius:50%;font-size:0;flex:none;--icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M20.5 3l-.16.03L15 5.1 9 3 3.36 4.9c-.21.07-.36.25-.36.48V20.5c0 .28.22.5.5.5l.16-.03L9 18.9l6 2.1 5.64-1.9c.21-.07.36-.25.36-.48V3.5c0-.28-.22-.5-.5-.5zM15 19l-6-2.11V5l6 2.11V19z'/%3E%3C/svg%3E")}
 #play-mode::before{content:"";position:absolute;inset:9px;background:#244f40;-webkit-mask:var(--icon) center/contain no-repeat;mask:var(--icon) center/contain no-repeat}
 html[data-play-mode="on"]:is([data-level-phase="map"],:not([data-level-phase])) #play-mode{--icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z'/%3E%3C/svg%3E")}
+/* Issue 605 (「數字太小，太遠看不清楚」): the two scores are read from the mat, two metres away: large again, still in
+   the top bar. Issue 606 (「Home鍵 看不清楚」): the way out is a house (into the yoga hall) or a map (out to the town /
+   back to the map), dark on white with a dark ring, as large as the picture allows. */
+#play-mode{background:#fff;border:2px solid #1d5145;--icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M20.5 3l-.16.03L15 5.1 9 3 3.36 4.9c-.21.07-.36.25-.36.48V20.5c0 .28.22.5.5.5l.16-.03L9 18.9l6 2.1 5.64-1.9c.21-.07.36-.25.36-.48V3.5c0-.28-.22-.5-.5-.5zM15 19l-6-2.11V5l6 2.11V19z'/%3E%3C/svg%3E")}
+#play-mode::before{inset:6px;background:#1d5145}
+/* The coach's hello is the message line while it shows: the hint under it waits (they sat on each other, 2026-12-15). */
+@media(orientation:portrait) and (max-width:760px){
+  body.practice-fullscreen .studio:has(.coach-hello:not([hidden])) .stage-hint{visibility:hidden}
+  body.practice-fullscreen .coach-hello{left:26px;transform:none}
+}

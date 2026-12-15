@@ -26,9 +26,12 @@ export async function captureReport({stage, human, render, diagnostics, screensh
     const scale=Math.min(1.5,2048/Math.max(rect.width,rect.height));
     // html2canvas clones DOM synchronously; onclone replaces WebGL with the
     // synchronous frozen raster instead of relying on preserveDrawingBuffer.
-    scene=await screenshot(stage,{scale,backgroundColor:'#e6eee5',logging:false,allowTaint:false,useCORS:true,onclone:clone=>{
+    // camera:false: the whole camera preview is left out before anything is drawn. Hiding #camera-video in the clone was
+    // not enough: the screenshot library swaps a <video> for a drawn canvas without its id, so it was never found and the
+    // camera picture went into a public report (issue 607).
+    scene=await screenshot(stage,{scale,backgroundColor:'#e6eee5',logging:false,allowTaint:false,useCORS:true,ignoreElements:node=>!camera&&(node.id==='camera-preview'||node.id==='camera-debug-frame'||node.tagName==='VIDEO'),onclone:clone=>{
       for(const selector of ['#report-local-controls','#practice-settings']){const menu=clone.querySelector(selector);if(menu)menu.open=false;}
-      if(!camera)for(const selector of ['#camera-video','#camera-overlay']){const el=clone.querySelector(selector);if(el)el.style.setProperty('visibility','hidden','important');}
+      if(!camera)for(const selector of ['#camera-preview','#camera-debug-frame','#camera-video','#camera-overlay','video']){for(const el of clone.querySelectorAll(selector))el.remove();}
       const notice=clone.querySelector('.report-notice');if(notice){notice.hidden=true;notice.style.setProperty('display','none','important');}
       const target=clone.querySelector('#viewport canvas');if(target&&frozen){const replacement=clone.createElement('canvas');replacement.width=frozen.width;replacement.height=frozen.height;replacement.style.cssText=target.style.cssText;replacement.getContext('2d').drawImage(frozen,0,0);target.replaceWith(replacement);}}});
     data.screenshot={width:scene.width,height:scene.height,scope:'practice-stage-with-controls',omittedTransientUi:['download-menu','settings-menu','report-notice']};
