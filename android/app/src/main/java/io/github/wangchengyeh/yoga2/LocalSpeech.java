@@ -28,12 +28,12 @@ final class LocalSpeech {
     private static OnlineRecognizer recognizer;
     private static Transliterator toTraditional;
     // Each round has its own flag and echo canceller (issue 677). SpeechBridge makes a new LocalSpeech for every
-    // round, so the round before is another object: `lastThread` is the class's, and the next round waits for it to
-    // let go of the microphone (it opened its AudioRecord while the stopped one still read).
+    // round, so the round before is another object: the gate is the class's. A round holds it from before it opens
+    // the microphone until it has released it; the next one never records alongside it (MicGate).
     private java.util.concurrent.atomic.AtomicBoolean live = new java.util.concurrent.atomic.AtomicBoolean(false);
     private Thread thread;
-    private static volatile Thread lastThread;
-    /** How long start() waits for the last round to let go of the microphone (a read takes 0.1 s). */
+    private static final MicGate MIC = new MicGate();
+    /** How long a round waits for the last one to let go of the microphone (a read takes 0.1 s). */
     private static final long LET_GO_MS = 1500;
 
     static boolean available(Context context) {
@@ -58,15 +58,21 @@ final class LocalSpeech {
     @SuppressLint("MissingPermission")  // SpeechBridge checks the microphone first
     void start(Context context, Listener listener) {
         stop();
-        // The last round lets go of the microphone (and its echo canceller) before the next one opens it.
-        final Thread before = lastThread;
         final java.util.concurrent.atomic.AtomicBoolean running = new java.util.concurrent.atomic.AtomicBoolean(true);
         live = running;
         thread = new Thread(() -> {
             AudioRecord record = null; OnlineStream stream = null; AcousticEchoCanceler canceller = null;
-            // Waited here, not on the caller's (main) thread: the screen never stops for it.
-            if (before != null) { try { before.join(LET_GO_MS); } catch (InterruptedException e) { running.set(false); } }
-            if (!running.get()) { listener.onError("no-speech"); return; }   // stopped while waiting: ends as an empty round
+            // Waited here, not on the caller's (main) thread: the screen never stops for it. The last round still
+            // holding the microphone after LET_GO_MS: this one does not open it, and ends as "aborted", which the page
+            // takes as an empty round and listens again (src/devices/mic/listener.js), by then the microphone is free.
+            boolean held = false;
+            try { held = MIC.hold(LET_GO_MS); } catch (InterruptedException e) { running.set(false); }
+            if (!held || !running.get()) {
+                if (held) MIC.letGo();
+                running.set(false);
+                listener.onError(held ? "no-speech" : "aborted");   // held: stopped while waiting, an empty round
+                return;
+            }
             try {
                 OnlineRecognizer r = recognizer(context);
                 int min = AudioRecord.getMinBufferSize(RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT);
@@ -111,9 +117,9 @@ final class LocalSpeech {
                 if (canceller != null) canceller.release();
                 if (record != null) { try { record.stop(); } catch (Exception ignored) { } record.release(); }
                 if (stream != null) stream.release();
+                MIC.letGo();   // only now: the recorder and its canceller are released
             }
         }, "yoga2-local-speech");
-        lastThread = thread;
         thread.start();
     }
 
