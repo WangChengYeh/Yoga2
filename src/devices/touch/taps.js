@@ -15,7 +15,8 @@ export function createTaps({ now = () => performance.now(), tap = TAP } = {}) {
       // A finger whose lift never came (the page lost the pointer) does not hold the next ones forever.
       for (const [id, d] of downs) if (t - d.t > tap.ms * 4) downs.delete(id);
       if (!downs.size) crowd = false;
-      downs.set(e.pointerId, { x: e.clientX, y: e.clientY, t });
+      // The stage owner's press for a move or a pinch (index.js createStageGestures): never half a tap.
+      downs.set(e.pointerId, { x: e.clientX, y: e.clientY, t, moved: Boolean(e.yoga2NotTap) });
       if (downs.size > 1) crowd = true;
     },
     move(e) { const d = downs.get(e.pointerId); if (d && Math.hypot(e.clientX - d.x, e.clientY - d.y) > tap.px) d.moved = true; },

@@ -101,9 +101,12 @@ export const MOVE = Object.freeze({ x: 20, y: 20 });
 export function createStageGestures({ element, onTap = () => {}, onRuntime = () => {}, move = MOVE, now = () => performance.now(), Pointer = globalThis.PointerEvent } = {}) {
   const host = element.parentElement || element, mine = new WeakSet(), fingers = new Map();
   let gesture = null; // { start: {x, y, t}, most, moved }
-  const forward = (type, e, at = e) => {
+  // notTap: the press of a move or a pinch (issue 663, second review): taps.js behind never counts it as half a tap,
+  // however short the move after it is. What a tap is, is decided here once; behind only gets real taps as taps.
+  const forward = (type, e, at = e, notTap = false) => {
     if (!Pointer) return;
     const copy = new Pointer(type, { pointerId: e.pointerId, pointerType: e.pointerType, isPrimary: e.isPrimary, clientX: at.clientX ?? at.x, clientY: at.clientY ?? at.y, button: 0, buttons: type === 'pointerup' ? 0 : 1, bubbles: true, cancelable: true });
+    if (notTap) copy.yoga2NotTap = true;
     mine.add(copy); element.dispatchEvent(copy);
   };
   const block = e => { e.stopImmediatePropagation?.(); e.stopPropagation?.(); };
@@ -119,27 +122,29 @@ export function createStageGestures({ element, onTap = () => {}, onRuntime = () 
     // double tap on Android, 2026-12-15). The earlier one ends here, as the tap it was, before the new one starts.
     const was = fingers.get(e.pointerId);
     if (was) up({ ...was.e, type: 'pointerup', clientX: was.x, clientY: was.y, stopImmediatePropagation() {}, stopPropagation() {} });
-    fingers.set(e.pointerId, { x: e.clientX, y: e.clientY, live: false, e });
+    fingers.set(e.pointerId, { x: e.clientX, y: e.clientY, t: now(), live: false, e });
     if (!gesture) gesture = { start: { x: e.clientX, y: e.clientY, t: now() }, most: 0, moved: false };
     gesture.most = Math.max(gesture.most, fingers.size);
     block(e);
-    if (fingers.size > 1) { gesture.moved = true; for (const [, f] of fingers) if (!f.live) { f.live = true; forward('pointerdown', f.e, f); } }
+    if (fingers.size > 1) { gesture.moved = true; for (const [, f] of fingers) if (!f.live) { f.live = true; forward('pointerdown', f.e, f, true); } }
   };
   const moveFinger = e => {
     if (mine.has(e)) return; const f = fingers.get(e.pointerId); if (!f) return;
     if (f.live) return; // a move: everything behind sees it
     if (Math.abs(e.clientX - f.x) < move.x && Math.abs(e.clientY - f.y) < move.y) { block(e); return; }
-    f.live = true; gesture.moved = true; forward('pointerdown', e); // pressed here, now: the camera starts from this point
+    f.live = true; gesture.moved = true; forward('pointerdown', e, e, true); // pressed here, now: the camera starts from this point
   };
   const up = e => {
     if (mine.has(e)) return; const f = fingers.get(e.pointerId); if (!f) return;
     fingers.delete(e.pointerId);
     if (f.live) { if (!fingers.size) finish(e, gesture?.most > 1 ? 'pinch' : 'drag'); return; }
     block(e);
-    forward('pointerdown', e, f); forward('pointerup', e, f);
+    // A tap: lifted (not cancelled), never a move, alone, within TAP.ms (a long press, or a finger whose lift never
+    // came and whose next press is long after, is none). Only a tap reaches behind, as a press and a lift in place.
+    const long = now() - f.t > TAP.ms, tap = !fingers.size && !gesture?.moved && e.type === 'pointerup' && !long;
+    if (tap) { forward('pointerdown', e, f); forward('pointerup', e, f); }
     if (fingers.size) return;
-    const tap = !gesture?.moved && e.type === 'pointerup';
-    finish(e, gesture?.most > 1 ? 'pinch' : tap ? 'tap' : 'drag');
+    finish(e, gesture?.most > 1 ? 'pinch' : tap ? 'tap' : gesture?.moved ? 'drag' : long && e.type === 'pointerup' ? 'long' : 'cancel');
     if (tap) { const [x, y] = toStage(f.x, f.y); onTap(x, y, e); }
   };
   const opts = { capture: true };
