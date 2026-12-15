@@ -59,13 +59,13 @@ final class LocalSpeech {
     void start(Context context, Listener listener) {
         stop();
         // The last round lets go of the microphone (and its echo canceller) before the next one opens it.
-        final Thread last = lastThread;
+        final Thread before = lastThread;
         final java.util.concurrent.atomic.AtomicBoolean running = new java.util.concurrent.atomic.AtomicBoolean(true);
         live = running;
         thread = new Thread(() -> {
             AudioRecord record = null; OnlineStream stream = null; AcousticEchoCanceler canceller = null;
             // Waited here, not on the caller's (main) thread: the screen never stops for it.
-            if (last != null) { try { last.join(LET_GO_MS); } catch (InterruptedException e) { running.set(false); } }
+            if (before != null) { try { before.join(LET_GO_MS); } catch (InterruptedException e) { running.set(false); } }
             if (!running.get()) { listener.onError("no-speech"); return; }   // stopped while waiting: ends as an empty round
             try {
                 OnlineRecognizer r = recognizer(context);

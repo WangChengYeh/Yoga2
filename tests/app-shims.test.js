@@ -89,5 +89,5 @@ test('issue 677: Android offline speech: each round its own flag and echo cancel
   assert.doesNotMatch(java, /private AcousticEchoCanceler canceller/, 'the echo canceller is the round\'s own');
   assert.match(java, /AcousticEchoCanceler canceller = null;/);
   assert.match(java, /private static volatile Thread lastThread;/);
-  assert.match(java, /thread = new Thread\(\(\) -> \{[\s\S]*?last\.join\(LET_GO_MS\)[\s\S]*?try \{\s*OnlineRecognizer r/, 'waited on the new background thread, before the microphone opens');
+  assert.match(java, /thread = new Thread\(\(\) -> \{[\s\S]*?before\.join\(LET_GO_MS\)[\s\S]*?try \{\s*OnlineRecognizer r/, 'waited on the new background thread, before the microphone opens');
 });
