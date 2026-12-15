@@ -90,9 +90,11 @@ All four apps behave the same:
 
 - Open in full screen. Camera and voice are on from the start.
 - Speech recognition comes from the system (macOS, Android, Windows). A small
-  page script (`android/app/src/main/assets/speech-shim.js`, also used by
-  Windows; `mac/Yoga2/SpeechBridge.swift` on Mac) gives the page a
-  `webkitSpeechRecognition` backed by the system.
+  page script (`android/app/src/main/assets/speech-shim.js`, the one copy all
+  four apps use; Mac and iPhone load it behind their WebKit message handler)
+  gives the page a `webkitSpeechRecognition` backed by the system. Its contract
+  (and the voice shim's) is tested in `tests/app-shims.test.js`. On Windows
+  `stop()` ends with what was heard so far and `abort()` with `aborted`.
   - Android phones with **no recognition service at all** (Chinese ROMs without Google, e.g. OnePlus
     ColorOS) use the app's own recognizer instead (`LocalSpeech.java`): sherpa-onnx 2.0.4
     (Apache-2.0) with the streaming Chinese model `zipformer-small-ctc-zh-int8-2025-04-01`

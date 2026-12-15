@@ -71,8 +71,8 @@
 
 ### 1. 把三條橋寫成明確的合約，shim 收成一份（建議先做）
 
-- 在 `src/` 放三個共用 shim：`speech-shim.js`、`tts-shim.js`、`llm-shim.js`，所有殼都注入同一份；殼只實作很小的原生端（`post(json)` 進、`receive(json)` 出）。現在 Android 已經是這樣，Apple 和 Windows 跟上。
-- 每條橋一份合約測試（`tests/`，用假的原生端）：事件順序、取消、錯誤碼。現在只有 AI 那條有（`native-llm.test.js`）。
+- 三個共用 shim（`android/app/src/main/assets/` 的 `speech-shim.js`、`tts-shim.js`、`llm-shim.js`）：聽和 AI 已是四個 App 同一份（issue 658）；說的 shim Android 和 iPhone 用，Mac 和 Windows 還用 WebView 自己的 `speechSynthesis`（見 2.）。
+- 合約測試：`tests/app-shims.test.js`（聽、說）、`tests/native-llm.test.js`（AI）。
 - 每條橋都有 `probe()`：回答能力（例如聽：`{engine, onDevice, echoCancel}`；說：`{voices, throughApp}`），自測和除錯資料直接讀它。Android 的 `microphone()` 就是這個的雛形。
 
 ### 2. 「說」全部改成 App 播放
