@@ -73,7 +73,7 @@ export function setupVoicePanel({ aiMayLoad=()=>true /* is there room for the br
   // before then (another sound) takes the debt over: it found the lesson paused and used to think it had not been
   // playing, so the lesson never came back (the full test's third run, 2026-12-14).
   let resumeTimer=null,stuckTimer=null,owed=false;
-  const lineQueue=[];let linePump=null;
+  const lineQueue=[];let linePump=null,sayLater=null; // sayLater: sayAfter's wait for her to finish (cleared by hush, quiet, silence; issue 653)
   function pumpLines(){
     clearTimeout(linePump);linePump=null;
     while(lineQueue.length&&performance.now()-lineQueue[0].at>6000)lineQueue.shift();
@@ -336,7 +336,7 @@ export function setupVoicePanel({ aiMayLoad=()=>true /* is there room for the br
     sayInTurn(text){if(!text)return;lineQueue.push({text,at:performance.now()});pumpLines();},
     /** Says it once the line she is saying now has ended (at most 12 s): the end of a lesson used to cut 「完成了，放鬆肩膀，
      *  休息一下」 with 「這一節做完了…」 said in the same moment (the sound check on the phone, 2026-12-14). */
-    sayAfter(text){if(!text)return;const end=performance.now()+12000;const go=()=>{if((session.utterance||session.speechKind)&&performance.now()<end){setTimeout(go,200);return;}this.say(text);};go();},
+    sayAfter(text){if(!text)return;clearTimeout(sayLater);const end=performance.now()+12000;const go=()=>{sayLater=null;if((session.utterance||session.speechKind)&&performance.now()<end){sayLater=setTimeout(go,200);return;}this.say(text);};go();},
     refreshHints(){hintSpeech.tick();},
     setResponseDeadline:ms=>ai.setResponseDeadline?.(ms),
     // Any tap: a line that could not play (iPhone drops speech outside a tap) plays now, inside the tap.
@@ -356,13 +356,13 @@ export function setupVoicePanel({ aiMayLoad=()=>true /* is there room for the br
       hintSpeech.tick();narrator.update(getState(),action);
     },
     // Everything is paused (pause.js): she stops talking at once and says nothing new until it ends. Listening stays.
-    hush(){if(hushed)return;hushed=true;lineQueue.length=0;clearTimeout(linePump);cancelWelcome();narrator.suspend();session.cancelSpeech();hintSpeech?.stop();},
+    hush(){if(hushed)return;hushed=true;lineQueue.length=0;clearTimeout(linePump);clearTimeout(sayLater);sayLater=null;cancelWelcome();narrator.suspend();session.cancelSpeech();hintSpeech?.stop();},
     unhush(){if(!hushed)return;hushed=false;hintSpeech?.start();},
     get hushed(){return hushed;},
     // A show begins: her lesson talk (cues, hints, a greeting) stops; she keeps listening (rule 1) and can still be told things.
-    quiet(){lineQueue.length=0;clearTimeout(linePump);cancelWelcome();narrator.suspend();hintSpeech?.stop();session.cancelSpeech();},
+    quiet(){lineQueue.length=0;clearTimeout(linePump);clearTimeout(sayLater);sayLater=null;cancelWelcome();narrator.suspend();hintSpeech?.stop();session.cancelSpeech();},
     unquiet(){hintSpeech?.start();},
-    silence(){lineQueue.length=0;clearTimeout(linePump);conversation=null;hearing.ended();cancelWelcome();narrator.suspend();hintSpeech.stop();session.stop(false);clearResume();clearTimeout(stuckTimer);stuckTimer=null;owed=false;onMediaState();},
+    silence(){lineQueue.length=0;clearTimeout(linePump);clearTimeout(sayLater);sayLater=null;conversation=null;hearing.ended();cancelWelcome();narrator.suspend();hintSpeech.stop();session.stop(false);clearResume();clearTimeout(stuckTimer);stuckTimer=null;owed=false;onMediaState();},
     requestMemory:()=>ai.requestMemory?.(),
     stopAI(){cancelWelcome();hintSpeech?.invalidate();ai.disable();},
     startAI(){startAI();},

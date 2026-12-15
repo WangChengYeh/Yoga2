@@ -53,9 +53,19 @@ export class LocalAIRunner {
   setResponseDeadline(ms){this.responseDeadlineMs=[3000,5000,8000,10000,15000,30000].includes(Number(ms))?Number(ms):30000;}
   // A cancel stops at the next decode step, but reading a long prompt (prefill) cannot be interrupted, and a
   // slow phone (Pixel 4: Adreno 640) needs many seconds for it: allow the same 45 s as a whole generation.
-  modelLabel(){return this.diagnostics.model?.size||'Gemma 4';}
+  modelLabel(){return this.diagnostics.model?.size||'AI';} // the model's own label (llm-models.json); issue 659
   cancelDeadlineMs(){return 45000;}
-  retire(pending){if(!pending.sent||pending.nativeDone)return;const ms=this.cancelDeadlineMs();this.retireTimers.set(pending.id,this.setTimer(()=>{this.fail('INFERENCE_CANCEL_TIMEOUT',new Error(`Cancelled inference did not settle within ${ms} ms`));},ms));}
+  // A cancelled answer that has not stopped within the limit: the worker is stopped and the AI started again (the
+  // model is already on the device), so one slow prefill does not switch the AI off for good (issue 653). Two such
+  // restarts in a visit and the third time it is an error, as before.
+  retire(pending){if(!pending.sent||pending.nativeDone)return;const ms=this.cancelDeadlineMs();this.retireTimers.set(pending.id,this.setTimer(()=>{return this.restartStuck(new Error(`Cancelled inference did not settle within ${ms} ms`));},ms));}
+  restartStuck(error){
+    const code='INFERENCE_CANCEL_TIMEOUT';this.cancelRestarts=(this.cancelRestarts||0)+1;
+    if(this.cancelRestarts>2){this.fail(code,error);return;}
+    try{this.failureLog?.record('ai',code,{stage:this.diagnostics.stage,error:aiErrorDetail(error),context:{...this.failureContext(),restart:this.cancelRestarts}});}catch{/* diagnostics cannot affect the app */}
+    const contextWindow=this.contextWindow;this.disable('AI 一句沒有停下來，重新啟動 AI。');
+    const started=this.enable({contextWindow});this.diagnostics.cancelRestarts=this.cancelRestarts;return started;
+  }
   selectContextWindow(value){this.contextWindow=normalizeContextWindow(value);this.diagnostics.context.selected=this.contextWindow;}
   memoryEvent(phase,code){try{this.onMemoryEvent({phase,code});}catch{/* diagnostics cannot affect inference */}}
   requestMemory(){try{this.worker?.postMessage({type:'memory-snapshot'});}catch{/* Worker may be terminating. */}}
@@ -116,7 +126,7 @@ export class LocalAIRunner {
       if(!adapter){this.fail('GPU_ADAPTER_NULL',new Error('WebGPU requestAdapter() returned null'),'adapter');return;}
       this.diagnostics.gpu={features:Array.from(adapter.features||[]),limits:{maxBufferSize:adapter.limits?.maxBufferSize??null,maxStorageBufferBindingSize:adapter.limits?.maxStorageBufferBindingSize??null}};
       }
-      if(this.scheduler){this.record('scheduler-wait');this.emit('loading','等待其他運算完成，再載入 AI。');const controller=this.loadAbort=new AbortController();const release=await this.scheduler.acquire('ai-load',{signal:controller.signal});if(generation!==this.generation){release();return;}this.loadRelease=release;this.clearPending();this.timer=this.setTimer(()=>this.fail('LOAD_TIMEOUT',new Error('Model load exceeded 180000 ms')),180000);}
+      if(this.scheduler){this.record('scheduler-wait');this.emit('loading','等待其他運算完成，再載入 AI。');const controller=this.loadAbort=new AbortController();const release=await this.scheduler.acquire('ai-load',{signal:controller.signal});if(generation!==this.generation){release();return;}this.loadRelease=release;this.clearPending();this.timer=this.setTimer(()=>{if(generation===this.generation)this.fail('LOAD_TIMEOUT',new Error('Model load exceeded 180000 ms'));},180000);}
       this.record('worker');this.emit('loading',this.native?'正在啟動 app 內的本機 AI。':'GPU 檢查通過，正在啟動 AI 背景執行緒。');
       const worker=this.native?createNativeWorker(this.native,this.nativeManifest?{manifest:this.nativeManifest}:{}):this.createWorker();this.worker=worker;
       const current=()=>generation===this.generation&&this.worker===worker;

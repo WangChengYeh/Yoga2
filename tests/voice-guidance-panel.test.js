@@ -531,3 +531,13 @@ test('the sound check, 2026-12-14: a show\'s lines are said in turn, none cut by
   assert.equal(h.spoken.at(-1).text,'開打！','then it is said');
  }finally{h.close();}
 });
+
+test('a line waiting for her to finish (sayAfter) is dropped by quiet, hush and silence (issue 653)',async()=>{
+ for(const stop of ['quiet','hush','silence']){
+  const h=harness();try{
+   h.panel.say('第一句。');h.panel.sayAfter('等一下的那句。');h.panel[stop]();if(stop==='hush')h.panel.unhush();
+   await new Promise(r=>setTimeout(r,450));
+   assert.equal(h.spoken.some(u=>u.text==='等一下的那句。'),false,`${stop}: the waiting line was spoken`);
+  }finally{h.close();}
+ }
+});

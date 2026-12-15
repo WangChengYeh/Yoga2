@@ -1,4 +1,4 @@
-import { createPracticeScene, loadCoachModel, prepareCoachMeshes, refreshCoachTextures, createPicture, ORBIT } from './devices/display/index.js?v=0.17.82';
+import { createPracticeScene, loadCoachModel, fitCoachModel, refreshCoachTextures, createPicture, ORBIT } from './devices/display/index.js?v=0.17.82';
 const coachModelUrl = versioned(document.documentElement.dataset.modelUrl || './models/luna-v2.glb');
 // The town's taxi lies beside the coach's model (public/models/taxi/).
 const carModelUrl = versioned(new URL('taxi/taxi.glb', new URL(document.documentElement.dataset.modelUrl || './models/luna-v2.glb', location.href)).href);
@@ -103,7 +103,7 @@ const taskLog=new TaskPerformance({active:!document.hidden});
 let voicePanel,defaultMedia;
 let coachStage,coachEnvelope,autoFraming,autoInsets;
 let coachSkeleton,coachSkeletonSource;
-let lights, playMode, levels, coachRest, coachModel, lastPlay = 0, turn = 0;
+let lights, playMode, levels, coachRest, coachModel, coachSource = null, lastPlay = 0, turn = 0; // coachSource: her GLB's url or saved Blob (issue 652)
 let cameraGestures=null,soundWish=null;
 // iPhone/iPad web page (not an app): the AI and the 3D share about 1.5 GB (issue 372).
 const IOS_WEB=!window.__yoga2App&&(/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1));
@@ -240,7 +240,7 @@ async function init() {
     clearTimeout(contextLostTimer);contextLostTimer=null;runtimeLog.record('webgl-context-restored');
     if(state.ready)loadingScreen.hide();resize(true);
     // Her pictures again (issue 533: on the iPhone she came back black).
-    if(coachModel)refreshCoachTextures(coachModel,coachModelUrl,{textureLimit:coachTextureLimit()}).then(count=>runtimeLog.record('webgl-coach-textures',{count})).catch(error=>{runtimeLog.record('webgl-coach-textures',{error:String(error?.message||error)});failureLog.record('webgl','COACH_TEXTURES',{stage:scenePhase,error});});
+    if(coachModel)refreshCoachTextures(coachModel,coachSource,{textureLimit:coachTextureLimit()}).then(count=>runtimeLog.record('webgl-coach-textures',{count})).catch(error=>{runtimeLog.record('webgl-coach-textures',{error:String(error?.message||error)});failureLog.record('webgl','COACH_TEXTURES',{stage:scenePhase,error});});
     },
   });
   resize(true);
@@ -253,13 +253,15 @@ async function init() {
   try {
     scenePhase='model-download';
     // 換教練: a GLB saved in this browser replaces Luna; if it cannot load, Luna it is.
-    let model = null, coachName = null;
-    try { const saved = await loadSavedCoach(); if (saved) { model = saved.model; coachName = saved.name; } }
+    let model = null, coachName = null; coachSource = coachModelUrl;
+    try { const saved = await loadSavedCoach(); if (saved) { model = saved.model; coachName = saved.name; coachSource = saved.glb; } }
     catch (error) { runtimeLog.record('coach-glb-error', { message: String(error?.message || error).slice(0, 120) }); failureLog.record('scene', 'COACH_GLB_ERROR', { stage: 'saved-coach', error }); }
     setupCoachPanel({ document, current: coachName });
+    // Luna or the person's GLB: the same texture size and the same GPU ledger entry (issue 652).
+    const coachFit = { textureLimit: coachTextureLimit(), onTextures: r => (window.__yoga2CoachTextures = () => ({ ...r }) /* checks, issue 585 */, gpuLedger.reserve('coach', r.bytesAfter), runtimeLog.record('coach-textures', { phase: r.cut ? 'cut' : 'kept', code: `${r.limit}:${r.cut}:${Math.round(r.bytesBefore / 1e6)}:${Math.round(r.bytesAfter / 1e6)}` })) };
     if (!model) {
-      model = await loadCoachModel(coachModelUrl, { signal: controller.signal, textureLimit: coachTextureLimit(), onTextures: r => (window.__yoga2CoachTextures = () => ({ ...r }) /* checks, issue 585 */, gpuLedger.reserve('coach', r.bytesAfter), runtimeLog.record('coach-textures', { phase: r.cut ? 'cut' : 'kept', code: `${r.limit}:${r.cut}:${Math.round(r.bytesBefore / 1e6)}:${Math.round(r.bytesAfter / 1e6)}` })), onDownloaded: () => { $('loading-detail').textContent = '角色已下載，正在準備材質與骨架。'; scenePhase = 'model-decode'; } });
-    } else prepareCoachMeshes(model);
+      model = await loadCoachModel(coachModelUrl, { signal: controller.signal, ...coachFit, onDownloaded: () => { $('loading-detail').textContent = '角色已下載，正在準備材質與骨架。'; scenePhase = 'model-decode'; } });
+    } else fitCoachModel(model, coachFit);
     // iOS 27 compiles her shader about ten times slower than iOS 17 (16-19 s on the simulator).
     // Compiled in one blocking call, Safari gives up and drops the 3D ("3D 畫面已暫停"); the
     // iPhone sat on 「正在準備你的練習空間」. Compile it in the background first

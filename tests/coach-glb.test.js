@@ -20,7 +20,8 @@ test('a chosen coach GLB is checked first, kept only if it passes, then used on 
   doc.els['coach-glb'].files = [new File(['ok'], 'mine.glb')]; await doc.els['coach-glb'].listeners.change();
   assert.equal(store.saved().name, 'mine.glb'); assert.equal(reloads, 1);
   const saved = await loadSavedCoach({ store, load: async p => ({ from: p.name }) });
-  assert.deepEqual(saved, { model: { from: 'mine.glb' }, name: 'mine.glb' });
+  assert.deepEqual({ ...saved, glb: undefined }, { model: { from: 'mine.glb' }, name: 'mine.glb', glb: undefined });
+  assert.equal(saved.glb, store.saved().glb, 'the saved GLB, for her pictures after a lost context (issue 652)');
   const again = fakeDocument(); setupCoachPanel({ document: again, store, load, reload: () => reloads++, current: 'mine.glb' });
   assert.equal(again.els['coach-reset'].hidden, false);
   await again.els['coach-reset'].listeners.click(); assert.equal(store.saved(), null); assert.equal(reloads, 2);

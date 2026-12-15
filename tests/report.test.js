@@ -64,3 +64,11 @@ test('report server address: ?report= is remembered, off forgets it, only https 
  assert.equal(reportEndpoint({storage,search:'?report=http://evil.example'}),'https://r.example');assert.equal(reportEndpoint({storage,search:'?report=http://localhost:8790'}),'http://localhost:8790');
  assert.equal(reportEndpoint({storage,search:'?report=off',fallback:''}),'');
 });
+
+test('issue 654: the Worker takes as much as the report server (32 MB, diagnostics included)', async () => {
+  const server = (await import('node:fs')).readFileSync(new URL('../report-server/server.py', import.meta.url), 'utf8');
+  const worker = (await import('node:fs')).readFileSync(new URL('../debug-server/worker/index.js', import.meta.url), 'utf8');
+  assert.match(server, /^MAX_BYTES = 32 \* 1024 \* 1024$/m);
+  assert.match(worker, /const LIMIT=32\*1024\*1024/);
+  assert.doesNotMatch(worker, /200000/);
+});

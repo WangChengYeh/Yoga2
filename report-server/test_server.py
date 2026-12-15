@@ -79,6 +79,45 @@ class ServerTest(unittest.TestCase):
         self.assertEqual(caught.exception.status, 429)
         limits.take('9.9.9.9', 1000 + 3601)
 
+    def test_issue_654_sizes_are_checked_before_unpacking(self):
+        out = io.BytesIO()
+        with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as z:
+            z.writestr('diagnostics.json', '{}')
+            z.writestr('memory-diagnostics.json', b' ' * (2 * server.MAX_BYTES + 10))  # zeros of a kind: tiny zipped
+        data = out.getvalue()
+        self.assertLess(len(data), server.MAX_BYTES)
+        with self.assertRaises(server.ReportError) as caught:
+            server.read_bundle(data)
+        self.assertEqual(caught.exception.status, 413)
+        with self.assertRaises(server.ReportError) as caught:
+            server.read_bundle(bundle(('diagnostics.json', 'scene.png'), scene=server.PNG + b' ' * (server.MAX_SCENE + 1)))
+        self.assertIn('8 MB', str(caught.exception))
+
+    def test_issue_654_the_hourly_limit_cannot_be_dodged_with_a_made_up_address(self):
+        headers = {'X-Forwarded-For': '1.2.3.4', 'CF-Connecting-IP': '5.6.7.8'}
+        self.assertEqual(server.client_ip(headers, '127.0.0.1'), '5.6.7.8')     # through the tunnel: Cloudflare's header
+        self.assertEqual(server.client_ip({'X-Forwarded-For': '1.2.3.4'}, '127.0.0.1'), '127.0.0.1')
+        self.assertEqual(server.client_ip(headers, '9.9.9.9'), '9.9.9.9')        # straight in: the peer itself
+
+    def test_issue_654_remembered_reports_are_bounded(self):
+        reports = server.Reports(FakeGitHub())
+        reports.keep = 3
+        for k in range(5):
+            reports.remember(f'id{k}', f'url{k}')
+        self.assertEqual(list(reports.done), ['id2', 'id3', 'id4'])
+
+    def test_issue_654_an_old_report_is_found_by_search(self):
+        calls = []
+        github = server.GitHub('t', api='https://api.test')
+        def call(path, method='GET', body=None, root=None):
+            calls.append((path, root))
+            if path.startswith('issues?'):
+                return [{'body': 'other'}] * 100
+            return {'items': [{'body': 'x yoga2-report:abc y', 'html_url': 'u'}]}
+        github.call = call
+        self.assertEqual(github.find_issue('yoga2-report:abc')['html_url'], 'u')
+        self.assertTrue(calls[1][0].startswith('search/issues?q=') and calls[1][1])
+
     def test_http_with_cors(self):
         gh = FakeGitHub()
         httpd = ThreadingHTTPServer(('127.0.0.1', 0), server.handler(server.Reports(gh)))

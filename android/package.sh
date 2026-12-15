@@ -1,6 +1,6 @@
 #!/bin/sh
 # Builds the Android app: web files in the app; the local AI runs in native code
-# (LiteRT-LM) and downloads its model on first use (src/llm-models.json), so no
+# (LiteRT-LM) and downloads its model on first use (src/devices/ai/llm-models.json), so no
 # model is inside. Outputs an AAB (Google Play) and a universal APK (direct install).
 #   android/package.sh [--out dir] [--keystore path/to/yoga2-upload.jks] [--dev]
 # Google Play needs the upload key: --keystore (or YOGA2_KEYSTORE). The password is asked

@@ -52,7 +52,7 @@ self.onmessage=async({data})=>{
     catch(error){self.postMessage({type:'error',stage,code:error?.code==='MODEL_FILE_WRONG'?'MODEL_FILE_WRONG':'MODEL_FILE_SAVE',error:aiErrorDetail(error)});return;}
    }
    const first=webCandidates(manifest,{features:[...adapter.features],failed:data.webFailed||[],local:data.localModels||[]})[0];
-   if(!first){const listed=(manifest.web||[]).map(m=>m.id);self.postMessage({type:'error',stage,listed,failed:data.webFailed||[],code:adapter.features.has('shader-f16')?'GEMMA_FAILED_BEFORE':'GEMMA_NO_F16',error:aiErrorDetail(new Error(adapter.features.has('shader-f16')?'Gemma 4 failed in this browser before':'Gemma 4 needs WebGPU shader-f16'))});return;}
+   if(!first){const listed=(manifest.web||[]).map(m=>m.id);self.postMessage({type:'error',stage,listed,failed:data.webFailed||[],code:adapter.features.has('shader-f16')?'GEMMA_FAILED_BEFORE':'GEMMA_NO_F16',error:aiErrorDetail(new Error(adapter.features.has('shader-f16')?'The web AI model failed in this browser before':'The web AI model needs WebGPU shader-f16'))});return;}
    const contextWindow=normalizeContextWindow(data.contextWindow);
    self.postMessage({type:'model-info',modelId:first.id,cacheBackend:'cache-api',contextWindow,size:first.label});enter('model');
    try{

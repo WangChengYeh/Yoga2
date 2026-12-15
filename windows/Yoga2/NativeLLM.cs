@@ -17,7 +17,7 @@ namespace Yoga2;
 /// The local AI in native code (Google's LiteRT-LM C library, litert-lm.dll), for the page's
 /// window.__yoga2NativeLLM (android/app/src/main/assets/llm-shim.js, the same file as Android).
 /// The twins are NativeLLM.kt (Android) and NativeLLM.swift (Mac, iPhone).
-/// The page decides the order to try (src/llm-choice.js); this class carries it out: the model
+/// The page decides the order to try (src/devices/ai/choice.js); this class carries it out: the model
 /// folder (%LOCALAPPDATA%\Yoga2\models), the download (only with the person's OK), loading with a
 /// crash guard, and answering. A .litertlm put in the folder by hand is used without downloading.
 sealed class NativeLLM

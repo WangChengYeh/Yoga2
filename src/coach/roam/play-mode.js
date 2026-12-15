@@ -20,9 +20,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
   const coach = createPlayCoach();
   // The baseball cheer dances have their own music (devices/sound-out/cheer.js), from her first step to her last.
   let cheering = null; // `cheer`: the sound-out device's cheer music, given by app.js
-  // Each tap, key or click until the cheer music's clock runs (iPhone wakes it only inside one).
-  const WAKE = ['touchend', 'click', 'keydown'], wake = () => { if (cheer.prime()) for (const e of WAKE) document?.removeEventListener?.(e, wake, true); };
-  for (const e of WAKE) document?.addEventListener?.(e, wake, true);
+  // The cheer music's clock is woken on each tap by the sound-out device (devices/sound-out/wish.js, issue 655).
   // The timeline (issue 227): what was asked, what she says, does, what the camera shows and what
   // sound plays, one event each, for the debug bundle (diagnostics.play.timeline) and the report.
   const clock = () => (globalThis.performance?.now?.() ?? Date.now()) / 1000;

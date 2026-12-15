@@ -1,6 +1,7 @@
 // Dedicated GitHub App. No visitor GitHub connection or token is accepted.
 const REPO='WangChengYeh/Yoga2', OWNER='WangChengYeh', PAGES='https://wangchengyeh.github.io';
-const LIMIT=8*1024*1024, DAILY_LIMIT=20, HOURLY_LIMIT=10;
+// The same limit as report-server/server.py MAX_BYTES (issue 654: 8 MB here refused a long session's report).
+const LIMIT=32*1024*1024, DAILY_LIMIT=20, HOURLY_LIMIT=10;
 const HEADERS={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'};
 const utf8=new TextEncoder();
 const json=(data,status=200,extra={})=>Response.json(data,{status,headers:{...HEADERS,'Content-Type':'application/json; charset=utf-8',...extra}});
@@ -67,14 +68,14 @@ export async function validateReport(form){
     const file=form.get(name);if(!file){if(['diagnostics.json','report.zip'].includes(name))throw new ReportError(400,'缺少診斷資料或 ZIP。');continue;}
     if(typeof file.arrayBuffer!=='function'||file.size>LIMIT)throw new ReportError(413,'附件太大或格式無效。');
     const bytes=new Uint8Array(await file.arrayBuffer());total+=bytes.length;
-    if(total>LIMIT)throw new ReportError(413,'回報上限 8 MB。');
+    if(total>LIMIT)throw new ReportError(413,`回報上限 ${LIMIT/1048576} MB。`);
     if(name.endsWith('.png')&&(![137,80,78,71,13,10,26,10].every((v,i)=>bytes[i]===v)||bytes.length<24))throw new ReportError(400,'圖片不是有效 PNG。');
     if(name.endsWith('.png')){const view=new DataView(bytes.buffer);const w=view.getUint32(16),h=view.getUint32(20);if(w<1||h<1||w>2048||h>2048)throw new ReportError(400,'圖片尺寸超過限制。');}
     if(name==='report.zip'&&!(bytes[0]===80&&bytes[1]===75&&bytes[2]===3&&bytes[3]===4))throw new ReportError(400,'ZIP 格式無效。');
     files.push({name,bytes});
   }
   let diagnostics;
-  try{const data=files.find(f=>f.name==='diagnostics.json');if(data.bytes.length>200000)throw Error();diagnostics=JSON.parse(new TextDecoder().decode(data.bytes));}catch{throw new ReportError(400,'診斷 JSON 無效。');}
+  try{const data=files.find(f=>f.name==='diagnostics.json');if(data.bytes.length>LIMIT)throw Error();diagnostics=JSON.parse(new TextDecoder().decode(data.bytes));}catch{throw new ReportError(400,'診斷 JSON 無效。');}
   if(diagnostics.schema!==1||diagnostics.id!==id||!/^\d+\.\d+\.\d+$/.test(diagnostics.version||''))throw new ReportError(400,'診斷版號或編號不符。');
   return {id,files,diagnostics};
 }

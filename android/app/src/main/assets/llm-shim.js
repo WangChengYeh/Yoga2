@@ -1,4 +1,4 @@
-// Page side of the native AI (NativeLLM.kt): window.__yoga2NativeLLM for src/native-llm.js.
+// Page side of the native AI (NativeLLM.kt): window.__yoga2NativeLLM for src/devices/ai/native.js.
 // Requests go to the app as JSON (Yoga2LLMNative.post); answers come back through window.__yoga2LLM.receive.
 (() => {
   const native = window.Yoga2LLMNative;

@@ -188,8 +188,17 @@ test('response deadline includes queue wait, cancels unsent job and preserves wo
 test('deadline resolves fallback but holds active lane until native completion acknowledgement',async()=>{
  const scheduler=new WorkloadScheduler(),h=harness({scheduler});await h.ai.enable();h.ready();const p=h.ai.ask('hello',{time:0});await Promise.resolve();const w=h.workers[0],id=w.messages.at(-1).id;h.timers.get(8000)();assert.equal(await p,null);assert.equal(scheduler.diagnostics.active.kind,'ai-inference');assert.equal(h.timers.has(45000),true);let admitted=false;const next=scheduler.acquire('vision-frame').then(r=>{admitted=true;return r;});await Promise.resolve();assert.equal(admitted,false);w.onmessage({data:{type:'reply',id,text:'late'}});assert.equal(h.ai.diagnostics.response.outcome,'deadline');w.onmessage({data:{type:'inference-done',id}});const release=await next;assert.equal(h.timers.has(45000),false);release();h.ai.disable();
 });
-test('native cancellation that never acknowledges terminates worker before releasing lane',async()=>{
- const scheduler=new WorkloadScheduler(),h=harness({scheduler,responseDeadlineMs:3000});await h.ai.enable();h.ready();const p=h.ai.ask('hello',{time:0});await Promise.resolve();h.timers.get(3000)();await p;assert.equal(scheduler.diagnostics.active.kind,'ai-inference');h.timers.get(45000)();assert.equal(h.workers[0].terminated,true);assert.equal(scheduler.diagnostics.active,null);assert.equal(h.ai.diagnostics.failure.code,'INFERENCE_CANCEL_TIMEOUT');assert.equal(h.timers.size,0);
+test('native cancellation that never acknowledges terminates worker before releasing lane, then starts the AI again (issue 653)',async()=>{
+ const scheduler=new WorkloadScheduler(),h=harness({scheduler,responseDeadlineMs:3000});await h.ai.enable();h.ready();
+ for(let round=1;round<=3;round++){
+  const p=h.ai.ask('hello',{time:0});await Promise.resolve();h.timers.get(3000)();await p;assert.equal(scheduler.diagnostics.active.kind,'ai-inference');
+  const stuck=h.workers.at(-1);const again=h.timers.get(45000)();assert.equal(stuck.terminated,true);assert.equal(scheduler.diagnostics.active,null);
+  if(round<3){await again;assert.equal(h.workers.at(-1)!==stuck,true,'a new worker');assert.equal(h.ai.diagnostics.cancelRestarts,round);h.ready();assert.equal(h.ai.ready,true);}
+  else{assert.equal(h.ai.phase,'error');assert.equal(h.ai.diagnostics.failure.code,'INFERENCE_CANCEL_TIMEOUT');assert.equal(h.timers.size,0);}
+ }
+});
+test('a load timeout set after the scheduler wait belongs to its own load (issue 653)',async()=>{
+ const scheduler=new WorkloadScheduler(),h=harness({scheduler});await h.ai.enable();const late=h.timers.get(180000);h.ai.disable();await h.ai.enable();h.ready();late?.();assert.equal(h.ai.ready,true);h.ai.disable();
 });
 test('successful replies clear deadline, use fresh context after admission, and future limits are configurable',async()=>{
  const scheduler=new WorkloadScheduler(),h=harness({scheduler});await h.ai.enable();h.ready();const release=await scheduler.acquire('vision-frame');let refreshed=0;const p=h.ai.ask('hello',{time:0},null,()=>{refreshed++;return null;});h.ai.setResponseDeadline(15000);assert.equal(h.timers.has(8000),true);assert.equal(refreshed,0);release();await Promise.resolve();assert.equal(refreshed,1);const w=h.workers[0],id=w.messages.at(-1).id;w.onmessage({data:{type:'inference-done',id}});w.onmessage({data:{type:'reply',id,text:'hello'}});assert.equal(await p,'hello');assert.equal(h.timers.size,0);const next=h.ai.ask('next',{time:0});assert.equal(h.timers.has(15000),true);h.ai.disable();await next;assert.equal(h.timers.size,0);
