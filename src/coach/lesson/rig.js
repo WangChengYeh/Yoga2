@@ -1,9 +1,11 @@
+import { lifeAt } from './life.js?v=0.17.74';
 import * as THREE from 'three';
 import { motionAt } from './course.js?v=0.17.74';
 
 // Normalize the actual asset's forward direction before framing it. A camera
 // on +Z must see the face even when an imported GLB uses another forward axis.
-export function prepareStandingCoach(model, {boneMap={}}={}) {
+/** life: a clock (seconds) for her breathing and balance (life.js); none (tests, checks) and she holds still. */
+export function prepareStandingCoach(model, {boneMap={},life=null}={}) {
   const bones = [];
   model.traverse((object) => {
     if (object.isBone) bones.push(object);
@@ -21,7 +23,7 @@ export function prepareStandingCoach(model, {boneMap={}}={}) {
   forward.y = 0;
   if (forward.lengthSq() > 1e-8) model.rotation.y -= Math.atan2(forward.x, forward.z);
   model.updateMatrixWorld(true);
-  const pose = makeStretchPose(model,{boneMap});
+  const pose = makeStretchPose(model,{boneMap,life});
   pose(0); // Standing, hands resting beside the body; no autoplay.
   const box = new THREE.Box3().setFromObject(model, true);
   model.scale.multiplyScalar(1.72 / box.getSize(new THREE.Vector3()).y);
@@ -69,7 +71,7 @@ function keepBellyOnPelvis(model, hips, upLegs) {
 
 // Set bone world directions using bind-pose orientations so twisting is preserved.
 // The GLB's embedded SambaDance clip is deliberately not used.
-export function makeStretchPose(model, {boneMap={}}={}) {
+export function makeStretchPose(model, {boneMap={}, life=null}={}) {
   const bones = [];
   model.traverse((o) => { if (o.isBone) bones.push(o); });
   const rest = new Map(bones.map((b) => [b, b.quaternion.clone()]));
@@ -334,6 +336,14 @@ export function makeStretchPose(model, {boneMap={}}={}) {
     if (lunge?.stride && lunge.wide && neck && head) {
       const look = (lunge.front === 'left' ? 1 : -1) * 1.15 * Math.min(1, lunge.stride / .5);
       turn(neck, up, look * .45); turn(head, up, look * .55);
+    }
+    // 呼吸與微動 (life.js): breath, balance and the head's drift, laid on the pose last.
+    if (life) {
+      const l = lifeAt(life());
+      if (hips && !grounded) { turn(hips, bend, l.hips); turn(spine[0], bend, -l.hips); }
+      turn(spine[2], swing, -l.chest * .6); turn(spine[1], swing, -l.chest * .4);
+      for (const { collar, sign } of arms) turn(collar, bend, sign * l.shoulders);
+      if (head) { turn(head, up, l.headTurn); turn(head, swing, l.headNod); }
     }
   };
 }

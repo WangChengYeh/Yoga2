@@ -1,3 +1,4 @@
+import { overlapped } from './overlap.js?v=0.17.74';
 import { ALL_LESSONS as BUILT_IN_LESSONS, COURSES as BUILT_IN_COURSES, PACKS as BUILT_IN_PACKS } from '../../courses/index.js?v=0.17.74';
 import { readPack, savedPacks } from '../../courses/pack.js?v=0.17.74';
 
@@ -58,10 +59,13 @@ export const lessonStart = (index) => LESSONS.slice(0, index).reduce((sum, lesso
 const clamp = (time, duration) => Math.max(0, Math.min(duration, Number.isFinite(time) ? time : 0));
 
 // The coach's pose for a lesson at a time (see the lesson's motion()).
+// Each part a moment behind the one that leads it (overlap.js): the timing only, the poses are the lesson's.
+const smooth = new WeakMap();
 export function motionAt(id, time) {
   const lesson = ALL_LESSONS[id];
   if (!lesson) throw new Error(`Unknown movement: ${id}`);
-  return lesson.motion(clamp(time, lesson.duration));
+  if (!smooth.has(lesson)) smooth.set(lesson, overlapped(t => lesson.motion(clamp(t, lesson.duration)), lesson.duration));
+  return smooth.get(lesson)(clamp(time, lesson.duration));
 }
 // How far the coach turns to her side for a pose (radians). A fold, a squat or a front-back lunge
 // is depth, and from the front it looks like standing (the person, 2026-12-12: 「就我们 default 的 JSON
