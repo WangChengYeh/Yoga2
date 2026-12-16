@@ -20,7 +20,7 @@ if (!chrome) for (const c of ['google-chrome', 'google-chrome-stable', 'chromium
 if (!chrome && process.platform === 'darwin') chrome = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 assert.ok(chrome, 'Set CHROMIUM_BIN to an installed Chromium/Chrome executable.');
 const VENUES = ['gym', 'house', 'arena', 'ring', 'shore', 'street'];
-const V = (await readFile(join(root, 'rig.js'), 'utf8')).match(/course\.js(\?v=[^'"]*)/)?.[1] || '';
+const V = (await readFile(join(root, 'coach/lesson/rig.js'), 'utf8')).match(/course\.js(\?v=[^'"]*)/)?.[1] || '';
 
 const PAGE = `<!doctype html><meta charset="utf-8"><body style="margin:0">
 <script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/addons/"}}</script>

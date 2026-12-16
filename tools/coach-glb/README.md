@@ -6,7 +6,10 @@ These are the tools that make it and look at it. What "OK" means for the result 
 | File | What it is |
 |---|---|
 | `glb_edit.py` | Changes a released avatar GLB: bust, eyes, clothes, wrists, face, belly, limbs, back, arms, elbows. Every option is one change; `public/models/luna-source.json` records the options the current coach was built with (`build`) and why each change was made (`modifications`). |
+| `render_views.mjs` | Draws any coach GLB from the front, 45 degrees and the side, as the app draws her and under a hard light from the side, and with her head down, up and turned. |
 | `fit_outlines.py` | Fits one smooth change of the chin and jaw to a 45-degree and a side picture at once; `glb_edit.py --shape-field` applies it. `face-outlines-20.json` is the one in the app. |
+| `compare_views.py` | How far a build is from the owner's pictures, in mm, and pictures one above the other. |
+| `outlines.py` | Reads outlines and lays a picture on ours; used by the two above. |
 | `viewer.html` | A page that shows a GLB in the app's own poses from any angle and hands the pictures to `recv.py`. For looking at a build before it is released. |
 | `recv.py` | Receives the viewer's pictures and writes them to `./look/`. |
 
@@ -33,3 +36,5 @@ cp luna.glb public/models/luna-v2.glb
 Copy a built app (`dist/`) to a folder, put `viewer.html` in it as `zz-hand.html` and the GLB in its `models/`, serve the folder on port 8767 and run `recv.py` beside it. Open `http://localhost:8767/zz-hand.html?glb=./models/luna.glb`; in the page, `send('name', shot(time, 'lesson id', angle, height, distance))` saves a picture.
 
 Look at every change standing, with the arms up, open and bent, from the front, 45 degrees, the side and the back, before it is released: a change that is right at rest can be wrong in a pose.
+
+The face's shape, step by step: [docs/COACH_FACE.md](../../docs/COACH_FACE.md).

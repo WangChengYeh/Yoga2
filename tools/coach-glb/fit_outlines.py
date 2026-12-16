@@ -4,48 +4,20 @@
     python tools/coach-glb/glb_edit.py luna.glb new.glb --shape-field face.json
 
 luna.glb: the build BEFORE this change (a fit started from an already changed one fits only the rest).
-ours45, ours90: that build's head drawn 900 x 1200 by an orthographic camera at 3000 pixels a metre, its middle 1.55 m up.
-The pictures are laid on ours by the face above the mouth, which does not change. The change goes up, down, forward and
+ours45, ours90: deg45.png and side.png of that build (render_views.mjs).
+The pictures are laid on ours by the face above the mouth, which does not change (outlines.py lay). The change goes up, down, forward and
 back only, so the front view keeps its width; it may not move the cheeks or bend the skin (a hollow shows only under a
-light from the side: look at the result in viewer.html?lit=1 as well). Needs avatar_001's body3d package (facemesh)."""
+light from the side: render_views.mjs draws that too). Needs avatar_001's body3d package (facemesh)."""
 import sys, os, json, argparse, numpy as np, cv2
-import facemesh
-import glb_edit as E
-from scipy.optimize import least_squares
+import glb_edit as E                                        # its path to avatar_001's body3d
+from outlines import figure, lay, head_box
 from scipy.spatial import cKDTree
 from scipy.ndimage import gaussian_filter1d
 ap = argparse.ArgumentParser(); ap.add_argument('glb')
 for n in ('--pic45', '--pic90', '--ours45', '--ours90', '--out'): ap.add_argument(n, required=True)
 ap.add_argument('--sigma', type=float, default=.016, help='how far each centre reaches, m'); ap.add_argument('--ridge', type=float, default=.05)
-ap.add_argument('--top', type=float, default=1.425, help='nothing above this height moves, m'); ap.add_argument('--bend', type=float, default=2, help='how strongly bending the skin is held back')
+ap.add_argument('--top', type=float, default=1.44, help='nothing above this height moves, m'); ap.add_argument('--bend', type=float, default=1, help='how strongly bending the skin is held back')
 O = ap.parse_args(); G45, G90, OUT = O.pic45, O.pic90, O.out; SIG, LAM = O.sigma, O.ridge
-S=8
-def subcontour(path, box, warp=None):
-    """smooth sub-pixel outline of the figure, in the picture's own pixels"""
-    im=cv2.imread(path); x0,y0,x1,y1=box; c=im[y0:y1,x0:x1].astype(float)
-    bg=np.median(im[5:60].reshape(-1,3),0); d=np.abs(c-bg).max(2)
-    d=cv2.GaussianBlur(d,(0,0),.7); up=cv2.resize(d,None,fx=S,fy=S,interpolation=cv2.INTER_CUBIC)
-    m=(up>22).astype(np.uint8); n,l,st,_=cv2.connectedComponentsWithStats(m); m=(l==1+np.argmax(st[1:,4])).astype(np.uint8)
-    q=max(cv2.findContours(m,cv2.RETR_EXTERNAL,cv2.CHAIN_APPROX_NONE)[0],key=len)[:,0,:].astype(float)
-    q=gaussian_filter1d(q,6,axis=0,mode='wrap'); return (q+.5)/S-.5+[x0,y0]
-def ours(path):
-    im=cv2.imread(path).astype(float); bg=np.median(im[5:40].reshape(-1,3),0); m=(np.abs(im-bg).max(2)>14).astype(np.uint8)
-    n,l,st,_=cv2.connectedComponentsWithStats(m); m=(l==1+np.argmax(st[1:,4])).astype(np.uint8)
-    return max(cv2.findContours(m,cv2.RETR_EXTERNAL,cv2.CHAIN_APPROX_NONE)[0],key=len)[:,0,:].astype(float)
-A=ours(O.ours90); B=subcontour(G90,(400,190,660,450))
-# the profile from the forehead to the upper lip, which is not being changed
-a=A[(A[:,1]>560)&(A[:,1]<950)&(A[:,0]>600)]; 
-nose_a=a[np.argmax(a[:,0])]; fb=B[(B[:,0]>590)&(B[:,1]<400)]; nose_b=fb[np.argmax(fb[:,0])]
-print('nose ours',nose_a,'gpt',nose_b)
-T=lambda p,q: np.c_[p[0]*(np.cos(p[1])*q[:,0]-np.sin(p[1])*q[:,1]),p[0]*(np.sin(p[1])*q[:,0]+np.cos(p[1])*q[:,1])]+p[2:]
-best=None
-for s0 in (3.5,3.9,4.3,4.7,5.1):
-    p0=np.r_[s0,0,nose_a-s0*nose_b]
-    f=lambda p: cKDTree(T(p,B)).query(a)[0]
-    r=least_squares(f,p0,loss='soft_l1',f_scale=3,x_scale=[.05,.01,10,10])
-    if best is None or r.cost<best.cost: best=r
-    print(s0,r.x.round(3),round(r.cost,1))
-p=best.x; print('mean gap px',np.abs(f(p)).mean())
 g=E.Glb(O.glb)
 pr=[E.prim(g,n) for n in ('Head','Body')]; Ps=[g.acc(p['attributes']['POSITION']).astype(float) for p in pr]; Is=[g.acc(p['indices']).astype(int).reshape(-1,3) for p in pr]
 P0=np.vstack(Ps); I0=np.vstack([Is[0],Is[1]+len(Ps[0])]); keep=(P0[:,1]>1.3)&(P0[:,1]<1.6)&(np.abs(P0[:,0])<.12)
@@ -61,11 +33,9 @@ def outline(X,r):
     if np.sum(n*(c-c.mean(0)))<0: n=-n
     return c,n
 # the targets in our picture's pixels
-B=subcontour(G90,(400,190,660,450)); T90=np.c_[p[0]*(np.cos(p[1])*B[:,0]-np.sin(p[1])*B[:,1]),p[0]*(np.sin(p[1])*B[:,0]+np.cos(p[1])*B[:,1])]+p[2:]
-b=cv2.imread(G45); bc=cv2.resize(b[190:500,420:700],None,fx=4,fy=4,interpolation=cv2.INTER_LANCZOS4); LB=np.asarray(facemesh.find(bc))[:,:2]*[bc.shape[1],bc.shape[0]]/4+[420,190]
-R=cv2.imread(O.ours45); LA=np.asarray(facemesh.find(R))[:,:2]*[900,1200]; ix=[33,133,263,362,1,61,291]
-M,_=cv2.estimateAffinePartial2D(LB[ix].astype(np.float32),LA[ix].astype(np.float32)); print('45 scale %.3f, 90 scale %.3f'%(np.linalg.norm(M[:,0]),p[0]))
-B=subcontour(G45,(420,190,700,460)); T45=B@M[:,:2].T+M[:,2]
+def target(view, path, base):
+    im = cv2.imread(path); box = head_box(im); M = lay(view, im, cv2.imread(base), box); return figure(im, box) @ M[:, :2].T + M[:, 2]
+T45, T90 = target('deg45', G45, O.ours45), target('side', G90, O.ours90)
 TG={'45':T45,'90':T90}; tree={k:cKDTree(v) for k,v in TG.items()}
 CH=O.top; YR=600-3000*(CH-1.55)
 SEL={'45':lambda c:(c[:,1]>YR+20)&(c[:,1]<1150)&(c[:,0]>530),'90':lambda c:(c[:,1]>1018)&(c[:,1]<1170)&(c[:,0]>490)}
