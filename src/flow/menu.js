@@ -2,6 +2,7 @@
 // and starts it again, issue 578; issue 343: 「選項在scrolling動，後面的教練也在動」); it says nothing else to
 // anybody. Its Tour button walks every level once from 第 1 關 (the person, 2026-12-14; 「把demo 改成tour」 2026-12-15), and stops it.
 import { el } from '../devices/display/dom.js?v=0.17.117';
+import { onDocument } from '../devices/touch/index.js?v=0.17.117';
 
 /** levels(): the levels' flow once the 3D is ready (null before). say(text): the coach says it. */
 export function setupMenu({ document, pause, levels = () => null, say = () => {}, onRuntime = () => {}, onFailure = () => {} }) {
@@ -12,6 +13,11 @@ export function setupMenu({ document, pause, levels = () => null, say = () => {}
     if (isOpen) pause.hold('menu'); else pause.release('menu');
     onRuntime('menu', { phase: isOpen ? 'open' : 'close' });
   });
+  // One thing at a time (found by the random person, 2026-12-17): with the menu open, a button outside it did its work
+  // behind a stopped picture: 回地圖 led to an empty room, 繼續 ran the lesson unseen, the list of courses lay under the
+  // menu. A press outside closes it first. The 3D is app.js's: a tap there closes the menu and does nothing else.
+  onDocument(document, 'pointerdown', e => { if (menu?.open && !e.target?.closest?.('#practice-settings') && e.target?.tagName !== 'CANVAS') menu.open = false; }, true);
+  onDocument(document, 'keydown', e => { if (e.key === 'Escape' && menu?.open) menu.open = false; });
   const tourButton = el(document, 'tour-start');
   const tourLabel = on => { tourButton.textContent = on ? '停止 Tour' : 'Tour：從第 1 關每一關走一次'; tourButton.setAttribute('aria-pressed', String(on)); };
   tourButton?.addEventListener('click', async () => {
@@ -24,5 +30,5 @@ export function setupMenu({ document, pause, levels = () => null, say = () => {}
     catch (error) { onFailure('levels', 'TOUR_ERROR', { error }); }
     finally { tourLabel(false); }
   });
-  return { get open() { return Boolean(menu?.open); } };
+  return { get open() { return Boolean(menu?.open); }, close() { const was = Boolean(menu?.open); if (was) menu.open = false; return was; } };
 }

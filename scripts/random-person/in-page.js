@@ -12,7 +12,7 @@
     setTimeout(() => { if (saying === u) u.onstart?.({}); }, 10); if (mute) return;
     setTimeout(() => { if (saying === u) window.__yoga2SoundPause?.(); }, 800); setTimeout(() => { if (saying === u) { saying = null; u.onend?.({}); } }, 400 + u.text.length * 200 / (u.rate || 1)); };
 
-  const seen = e => { const r = e.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2; if (r.width < 8 || r.height < 8 || x < 0 || y < 0 || x > innerWidth || y > innerHeight || e.disabled) return null; const top = document.elementFromPoint(x, y); return top && (e.contains(top) || top.contains(e) && getComputedStyle(e).opacity !== '0') ? { x, y, r } : null; };
+  const seen = e => { const r = e.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2; if (r.width < 8 || r.height < 8 || x < 0 || y < 0 || x > innerWidth || y > innerHeight || e.disabled || e.checkVisibility?.() === false) return null; const top = document.elementFromPoint(x, y); return top && e.contains(top) ? { x, y, r } : null; };
   const name = e => (e.getAttribute('aria-label') || e.textContent || e.title || e.id || '').replace(/\s+/g, ' ').trim().slice(0, 24) || e.id;
   /** What there is to choose from now: buttons and lists, and in the 3D whatever a tap would reach. */
   me.look = () => {

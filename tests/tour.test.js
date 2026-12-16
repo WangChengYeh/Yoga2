@@ -7,7 +7,7 @@ import { setupMenu } from '../src/flow/menu.js';
 const page = () => {
   const els = {}, make = id => (els[id] ||= { id, textContent: '', attrs: {}, on: {}, open: false, setAttribute(k, v) { this.attrs[k] = v; }, addEventListener(t, f) { this.on[t] = f; } });
   make('practice-settings'); make('tour-start');
-  return { els, document: { getElementById: make } };
+  return { els, document: { addEventListener() {}, getElementById: make } };
 };
 
 test('Tour: the menu button starts it, says it is running, and stops it', async () => {

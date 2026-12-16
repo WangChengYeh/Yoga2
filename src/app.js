@@ -239,7 +239,7 @@ async function init() {
   // The fingers on the stage (devices/touch): a move only past MOVE, a tap otherwise; every gesture to the run log.
   kittenLook = createKittenLook({ camera, controls, stageCamera, onRuntime: (type, data) => runtimeLog.record(type, data), height: () => picture.canvas.clientHeight || innerHeight,
     places: () => [hallCats.group.visible && !playMode?.active() && !levels?.inLevel() && { key: 'hall', cats: hallCats, blockers: [], busy: state.playing }, !levels?.inLevel() && playMode?.api.kittens].filter(Boolean).map(p => ({ ...p, eyes: herEyes() ?? { x: 0, y: 1.5, z: 0 } })) });
-  createStageGestures({ element: picture.canvas, onTap: (x, y) => kittenLook?.tap(x, y, performance.now() / 1000) || levels?.tap(x, y), onRuntime: (type, data) => runtimeLog.record(type, data) });
+  createStageGestures({ element: picture.canvas, onTap: (x, y) => menu.close() || kittenLook?.tap(x, y, performance.now() / 1000) || levels?.tap(x, y), onRuntime: (type, data) => runtimeLog.record(type, data) });
   // 顯示卡 (devices/gpu): the system took the 3D away, and gave it back.
   onContext(picture.canvas, {
     lost: () => {
