@@ -98,18 +98,34 @@ export function createLevelPanel({ document, look, act, slots = createSlots(docu
     if (node) {
       node.dataset.anim = item.to > item.from ? 'up' : 'down';
       node.dataset.active = '1';
+      // Make the change impossible to miss (the person, 2026-12-16: 「數值更新有bug
+      // 等很久沒看到變化」): the panel is scrolled to the stats, the active row is
+      // brought into view, a delta badge appears at once, and the status line names
+      // the stat that is moving. Small changes (stamina −3 over 2.4 s) were nearly
+      // invisible below the long prompt with the panel left scrolled at the choices.
+      const label = { temp: '🌡️ 體溫', stamina: '💪 體力', warmth: '🔥 溫暖', comfort: '🛋️ 舒適', coins: '🪙 金幣', wood: '🪵 木材' }[item.kind];
+      const delta = item.to - item.from;
+      const badge = div('level-game-delta', `${delta > 0 ? '+' : ''}${delta}`);
+      node.appendChild?.(badge);
+      const status = $('level-status');
+      if (status) status.textContent = `${label} ${item.from} → ${item.to} 更新中…`;
+      node.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
       if (item.type === 'bar') {
         const fill = node.children[1].children[0], valueEl = node.children[2];
         fill.appendChild?.(div('level-game-bar-tip'));
         const max = item.kind === 'warmth' || item.kind === 'comfort' ? 12 : 100;
-        const pct = v => `${Math.max(0, Math.min(100, Math.round(v / max * 100)))}%`;
+        const pct = v => `${Math.max(0, Math.min(100, v / max * 100))}%`;
         fill.style.transitionDuration = `${ms}ms`;
-        later(() => { fill.style.width = pct(item.to); }, 60);
+        // Force the old width to paint before setting the new one, or the browser
+        // may coalesce both into one frame and skip the transition entirely.
+        void fill.offsetWidth; void panel?.offsetHeight;
+        later(() => { fill.style.width = pct(item.to); }, 16);
         countTo(valueEl, item.from, item.to, ms);
       } else countTo(node.children[1], item.from, item.to, ms);
     }
     later(() => {
-      if (node) { node.dataset.anim = ''; node.dataset.active = ''; }
+      if (node) { node.dataset.anim = ''; node.dataset.active = '';
+        node.children = (node.children || []).filter(c => c.className !== 'level-game-delta'); }
       (item.type === 'bar' ? gameUi.prevBars : gameUi.prevChips)[item.kind] = item.to;
       gameUi.statActive = null;
       later(playNextStat, Math.round(STAT_GAP_MS * scale));
@@ -129,7 +145,11 @@ export function createLevelPanel({ document, look, act, slots = createSlots(docu
     stopAnim(); gameUi.collapsed = false; gameUi.page = 'game';
     if (instant || !queue.length) { snapStats(game); render(); return; }
     gameUi.statQueue = queue; gameUi.statAnimating = true; gameUi.statFast = fast || wasSped;
-    render(); playNextStat();
+    render();
+    // Start at the top of the panel where the stats are (CSS puts the meta right
+    // under the toolbar while the queue runs), not wherever the choices were.
+    if (panel) panel.scrollTop = 0;
+    playNextStat();
   }
   // Two-stage skip (the person, 2026-12-16: 「可以按跳過加速」): the first press only
   // speeds the subtitles up (finish this line at once, the rest type fast and hold
@@ -158,9 +178,12 @@ export function createLevelPanel({ document, look, act, slots = createSlots(docu
   function countTo(el, from, to, ms = BAR_ANIM_MS) {
     const steps = Math.max(1, Math.round(ms / 50)); let i = 0;
     const tick = () => { i++; const k = i / steps, e = 1 - (1 - k) ** 3;
-      el.textContent = String(Math.round(from + (to - from) * e));
+      const v = from + (to - from) * e;
+      // One decimal while counting: a −3 change over 2.4 s otherwise sits on the
+      // same integer for ~0.8 s at a time and looks frozen.
+      el.textContent = i >= steps ? String(to) : v.toFixed(1);
       if (i < steps) later(tick, 50); };
-    later(tick, 50);
+    tick();
   }
   function bar(kind, label, value, max) {
     const row = div('level-game-bar'); row.dataset.kind = kind;
@@ -356,6 +379,7 @@ export function createLevelPanel({ document, look, act, slots = createSlots(docu
     }
     if (phase === 'show' && at.game && !at.game.act) gameUi.actSeq = 0;   // reset/replay, not leaving
     panel.dataset.collapsed = phase === 'show' && at.game && gameUi.collapsed ? '1' : '';
+    panel.dataset.stat = phase === 'show' && at.game && gameUi.statAnimating ? '1' : '';
     panel.dataset.gamePage = phase === 'show' && at.game ? gameUi.page : '';
     gameChrome(phase === 'show' ? at.game : null);
     // The page knows the level's step: the course bar and its hints hide on the map and in a level

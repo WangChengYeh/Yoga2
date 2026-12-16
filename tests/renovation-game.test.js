@@ -486,10 +486,30 @@ test('stats update one at a time after the act, coins and wood in the same queue
   assert.ok(order.includes('coins') && order.length >= 3, `queue covers ${order}`);
   assert.ok(ui.gameUi.animating && !ui.gameUi.statAnimating, 'stats wait during the act');
   // Act timer ends the performance: panel unfolds, queue starts with the first stat.
+  panel.scrollTop = 999;   // left scrolled at the choices, as on the phone
   const main = [...pending.entries()].find(([, t]) => t.ms === game.view.act.durationMs);
   pending.delete(main[0]); main[1].f();
   assert.equal(panel.dataset.collapsed, '');
   assert.ok(ui.gameUi.statAnimating);
+  // Regression (「等很久沒看到變化」): the first stat is active at once, the panel is
+  // scrolled back to the stats, a delta badge and the status line name the change,
+  // and the bar width starts moving within 300 ms with the number counting visibly.
+  assert.equal(panel.dataset.stat, '1', 'stats pinned above the prompt while updating');
+  assert.equal(panel.scrollTop, 0, 'panel scrolled to the stats');
+  const firstBadge = findAll('level-game-delta')[0];
+  assert.ok(firstBadge && /^[+-]?\d+$/.test(firstBadge.textContent), 'delta badge shown at once');
+  assert.match(document.getElementById('level-status').textContent, /更新中/,
+    'status names the moving stat');
+  const widthTimer = [...pending.entries()].find(([, t]) => t.ms === 16);
+  assert.ok(widthTimer, 'bar starts moving within 300 ms');
+  const activeBar = findAll('level-game-bar').find(b => b.dataset.active === '1');
+  if (activeBar) {
+    const fill = activeBar.children[1].children[0];
+    pending.delete(widthTimer[0]); widthTimer[1].f();
+    assert.match(fill.style.width, /%$/, 'fill width set toward the new value');
+    assert.match(activeBar.children[2].textContent, /\d+\.\d/,
+      'number counts with a decimal so small changes visibly move');
+  }
   assert.equal(ui.gameUi.statActive, order[0], 'first changed stat updates first');
   assert.deepEqual([ui.gameUi.statActive, ...ui.gameUi.statQueue], order, 'queue order');
   const actives = () => [...findAll('level-game-bar'), ...findAll('level-game-chip')]
