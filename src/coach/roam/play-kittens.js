@@ -12,12 +12,13 @@ export const TOWN_KITTENS = Object.freeze([
   { look: 'black', size: 2, speed: .6, path: [[-7, -19.5], [-1, -20.3], [6.5, -19.6]] },
   { look: 'cream', size: 2, doing: 'sit', at: [6.7, 0, -9.1], turn: -20 },
 ]);
-/** Where she stands to look at a kitten (issue 789: 「要走過去進到一公尺先」): BESIDE metres from it, on its street's side, or
+/** Where she stands to look at a kitten: BESIDE metres from it (issue 789: 「要走過去」; a metre was too near for one a metre long, issue 802:
+ *  「Luna跟貓咪的距離要可以看到貓全身」), on its street's side, or
  *  for one in the middle of the street on the side she comes from. → a spot for level-layout.js routeTo(). */
-export const NEAR = 1, BESIDE = .95;
+export const NEAR = 2.1, BESIDE = 2;
 export function besideKitten(cat, from) {
   const street = [...TOWN.streets].sort((a, b) => Math.abs(a - cat.z) - Math.abs(b - cat.z))[0], off = street - cat.z;
-  if (Math.abs(off) >= BESIDE) return { x: cat.x, z: cat.z + Math.sign(off) * BESIDE, street };
+  if (Math.abs(off) >= 1) return { x: cat.x, z: cat.z + Math.sign(off) * BESIDE, street };
   const comes = Math.abs(from.z - street) < TOWN.street / 2 + TOWN.side ? from.x : 0;
   return { x: cat.x + (comes < cat.x ? -1 : 1) * BESIDE, z: cat.z, street };
 }

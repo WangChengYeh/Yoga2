@@ -7,8 +7,9 @@ import { NEAR } from './play-kittens.js?v=0.17.117';
 
 const GLIDE = .7, REACH = 20;                       // seconds there and back; how near a finger must come, in pixels
 
-// In front of her face, so that nothing of her own head is in the picture; and how high a piece of the world is seen, for a kitten of size 1.
-const FACE = .16, SEEN = .84;
+// In front of her face, so that nothing of her own head is in the picture; how much of the screen the kitten may fill (issue 802:
+// 「要可以看到貓全身」: all of it, ears, paws and tail, on any shape of screen); and no wider a lens than this, in degrees.
+const FACE = .16, FILL = .86, WIDEST = 88;
 
 /** places() → [{ cats (show-kit/kitten.js kittens()), blockers: [Object3D], eyes: { x, y, z } (the coach's), key, busy }]: where kittens are to be seen now.
  *  busy: the picture is the coach's (a lesson runs, she walks somewhere): no look begins, and one that was on ends.
@@ -32,15 +33,17 @@ export function createKittenLook({ camera, controls, stageCamera, places, height
     return best;
   }
   // From her eyes to the kitten; it is the lens that comes near, so a far one is as large as one at her feet.
-  function shot({ place, s }) {
-    const target = new THREE.Vector3(s.x, s.y + .21 * s.size, s.z).lerp(new THREE.Vector3(...s.head), .45), eyes = new THREE.Vector3(place.eyes.x, place.eyes.y, place.eyes.z), pos = eyes.clone().add(v.copy(target).sub(eyes).setLength(FACE));
-    const tall = Math.max(SEEN, .6 / camera.aspect) * s.size;
-    return { pos, target, magnify: Math.max(.5, 2 * Math.tan(camera.fov * Math.PI / 360) * pos.distanceTo(target) / tall) };
+  function shot(place, index) {
+    const box = place.cats.box(index), target = box.getCenter(new THREE.Vector3()), eyes = new THREE.Vector3(place.eyes.x, place.eyes.y, place.eyes.z), pos = eyes.clone().add(v.copy(target).sub(eyes).setLength(FACE));
+    // The lens that just holds every corner of it, seen from here.
+    const view = new THREE.Matrix4().lookAt(pos, target, camera.up).setPosition(pos).invert(); let need = 0;
+    for (let i = 0; i < 8; i++) { v.set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).applyMatrix4(view); const far = Math.max(.05, -v.z); need = Math.max(need, Math.abs(v.y) / far / FILL, Math.abs(v.x) / far / camera.aspect / FILL); }
+    return { pos, target, magnify: Math.tan(camera.fov * Math.PI / 360) / Math.min(need, Math.tan(WIDEST * Math.PI / 360)) };
   }
   const lens = value => { stageCamera.magnify = value; stageCamera.project(); };
   function end() { if (!look) return; look.cats.notice(look.index, null); look = null; lens(1); onRuntime('kitten', { phase: 'left' }); }
   function begin(place, index, s, now) {
-    place.face?.(s); look = { cats: place.cats, index, s, key: place.key, start: now, back: false, from: { pos: camera.position.clone(), target: controls.target.clone() }, to: shot({ place, s }) };
+    place.face?.(s); look = { cats: place.cats, index, s, key: place.key, start: now, back: false, from: { pos: camera.position.clone(), target: controls.target.clone() }, to: shot(place, index) };
     place.cats.notice(index, look.to.pos); onRuntime('kitten', { phase: 'look', code: `${place.key}:${index}` });
   }
   const leave = () => { if (going) going.cats.notice(going.index, null); going = null; };
@@ -77,7 +80,7 @@ export function createKittenLook({ camera, controls, stageCamera, places, height
       const place = places().find(p => p.key === look.key);
       if (!place) return end(); // another place: it has put the camera where it wants it
       if (place.busy) { stageCamera.copyTarget(look.from.target); stageCamera.copyPosition(look.from.pos); stageCamera.lookAt(controls.target); return end(); }
-      if (!look.back) look.to = shot({ place, s: look.s }); // her eyes, on their way down
+      if (!look.back) look.to = shot(place, look.index); // her eyes, on their way down
       const k = ease(Math.min(1, Math.max(0, (now - look.start) / GLIDE))), t = look.back ? 1 - k : k, cam = stageCamera.as('kitten');
       cam.lerpTarget(look.from.target, look.to.target, t); cam.lerpPosition(look.from.pos, look.to.pos, t); cam.lookAt(controls.target); lens(look.to.magnify ** t);
       if (look.back && k >= 1) end();

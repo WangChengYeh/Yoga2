@@ -6,7 +6,7 @@ import { createStageCamera } from '../src/devices/stage-camera/index.js';
 import { crouched } from '../src/coach/roam/play-motion.js';
 import { createKittenLook } from '../src/coach/roam/kitten-look.js';
 import { kittens } from '../src/show-kit/kitten.js';
-import { besideKitten, TOWN_KITTENS } from '../src/coach/roam/play-kittens.js';
+import { besideKitten, NEAR, TOWN_KITTENS } from '../src/coach/roam/play-kittens.js';
 import { chapterMap, TOWN } from '../src/coach/roam/level-layout.js';
 import { LEVELS } from '../src/levels/index.js';
 
@@ -42,19 +42,26 @@ test('a tap elsewhere is not the kittens\'; nor one on a kitten behind a house; 
   const b = town(); b.look.tap(...b.where(0), 0); b.run(0, 1); b.places[0].busy = true; assert.equal(b.look.on, false, 'a lesson begins'); b.look.update(1.1); assert.deepEqual(b.camera.position.toArray(), [0, 9, 6]); assert.equal(b.look.tap(...b.where(0), 2), false); assert.equal(t.controls.maxDistance, 40);
 });
 
-test('a far one in the town: she walks up to within a metre first, it waits for her, and then the look begins (issue 789)', () => {
-  const t = town(), place = t.places[0], her = { x: 3, z: -7, busy: false }; let sent = null, faced = 0;
+test('a far one in the town: she walks up to it first, it waits for her, and then the look begins (issue 789)', () => {
+  const t = town(), place = t.places[0], her = { x: 6, z: -7, busy: false }; let sent = null, faced = 0;
   Object.assign(place, { far: s => Math.hypot(s.x - her.x, s.z - her.z), walk: s => { sent = besideKitten(s, her); her.busy = true; place.still = false; return true; }, face: () => { faced++; }, still: true });
   assert.equal(t.look.tap(...t.where(1), 0), true); assert.equal(t.look.on, false, 'the map keeps the camera'); t.run(0, 2); assert.equal(t.look.on, false);
   const s = t.cats.spots()[1]; t.run(2, 1); assert.ok(Math.hypot(t.cats.spots()[1].x - s.x, t.cats.spots()[1].z - s.z) < .01, 'it waits');
-  Object.assign(her, { x: sent.x, z: sent.z }); assert.ok(place.far(s) <= 1, `${place.far(s)}`); place.still = true; t.run(3, 1); assert.equal(t.look.on, true); assert.equal(faced, 1);
+  Object.assign(her, { x: sent.x, z: sent.z }); assert.ok(place.far(s) <= NEAR, `${place.far(s)}`); place.still = true; t.run(3, 1); assert.equal(t.look.on, true); assert.equal(faced, 1);
   // Sent elsewhere on the way: no look.
   const u = town(), q = u.places[0]; Object.assign(q, { far: () => 5, walk: () => { q.still = false; return true; }, still: true }); u.look.tap(...u.where(0), 0); u.run(0, .5); q.still = true; u.run(.5, 1); assert.equal(u.look.on, false);
 });
 test('beside every kitten of the town she stands within a metre, and at no building\'s door', () => {
   const doors = chapterMap(LEVELS, 1, {}, { all: true }).gates.map(g => g.spot);
   for (const k of TOWN_KITTENS) for (const [x, z] of k.at ? [[k.at[0], k.at[2]]] : k.path) for (const from of [{ x: 0, z: 0 }, { x: 9, z: -7 }, { x: -9, z: -20 }]) {
-    const b = besideKitten({ x, z }, from); assert.ok(Math.hypot(b.x - x, b.z - z) <= 1); for (const d of doors) assert.ok(Math.hypot(b.x - d.x, b.z - d.z) > TOWN.reach, `${x},${z}`);
+    const b = besideKitten({ x, z }, from); const d = Math.hypot(b.x - x, b.z - z); assert.ok(d <= NEAR && d > 1.6, `${d}`);  for (const d of doors) assert.ok(Math.hypot(b.x - d.x, b.z - d.z) > TOWN.reach, `${x},${z}`);
+  }
+});
+test('all of it is in the picture, ears to tail, on a phone held upright or a wide screen (issue 802)', () => {
+  for (const aspect of [390 / 844, 1.6]) for (const i of [0, 1, 2]) for (const side of [-1, 1]) {
+    const spot = town().cats.spots()[i], eyes = { x: spot.x + side * 1.3, y: .75, z: spot.z + 1.3 }, t = town({ eyes }); t.camera.aspect = aspect; t.camera.updateProjectionMatrix(); if (!t.look.tap(...t.where(i), 0)) assert.fail('no tap'); t.run(0, 3); t.camera.updateProjectionMatrix(); t.camera.updateMatrixWorld(true);
+    let far = 0; const p = new THREE.Vector3(); t.cats.group.children[i].traverse(o => { const a = o.geometry?.attributes.position; if (!a) return; for (let k = 0; k < a.count; k++) { p.fromBufferAttribute(a, k).applyMatrix4(o.matrixWorld).project(t.camera); far = Math.max(far, Math.abs(p.x), Math.abs(p.y)); } });
+    assert.ok(far < .95 && far > .4, `${aspect} ${i} ${side}: ${far}`);
   }
 });
 test('she crouches before it, the camera comes down with her eyes, and she stands up again after (issue 795)', () => {

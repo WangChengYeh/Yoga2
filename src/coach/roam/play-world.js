@@ -56,8 +56,9 @@ export function createPlayWorld({ lowPower = false } = {}) {
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshStandardMaterial({ color: 0x8fae78, roughness: 1 }));
   // Issue 619 (「在街道螢幕會閃」): the ground's layers (grass, sand, sea, the walkways) lay 0.2–2 mm apart. From the
   // map's camera (near plane 0.1 m, far 400 m) the depth buffer tells apart about 1.5 mm at 50 m, so the layers
-  // took turns on the screen as the camera moved. They are 4–8 mm apart now (no one sees a centimetre of ground).
-  ground.rotation.x = -Math.PI / 2; ground.position.y = -.04; ground.receiveShadow = true; ground.name = 'Yoga2PlayGround'; world.add(ground);
+  // took turns on the screen as the camera moved. 4–8 mm apart was still not enough from far off (issue 804, 「畫面閃爍」). So their order is no
+  // longer a matter of depth: the grass first, then each layer painted over the one before, lowest first; only the grass is in the depth buffer, for all that stands on it.
+  ground.rotation.x = -Math.PI / 2; ground.position.y = -.04; ground.receiveShadow = true; ground.name = 'Yoga2PlayGround'; ground.renderOrder = -1000; world.add(ground);
   // Every way is paved in warm red brick, a walkway (the person, 2026-12-12: 「地圖要是人走的，人行步道」;
   // 2026-12-15: 「不要柏油，全部都要紅磚步道」): the avenue from the mat north, and the streets across it
   // (「把街道擴張到可以來回」). No lines painted on them. The car has its own asphalt road at the bottom (ROAD).
@@ -69,6 +70,7 @@ export function createPlayWorld({ lowPower = false } = {}) {
     // UVs in metres over PAVE, so every walkway shows bricks of the same size.
     if (material === road) { const uv = geometry.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) - .5) * Math.abs(w) / PAVE + x / PAVE, (uv.getY(i) - .5) * Math.abs(d) / PAVE - z / PAVE); }
     const m = new THREE.Mesh(geometry, material); m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); m.receiveShadow = true; world.add(m);
+    material.depthTest = material.depthWrite = false; m.renderOrder = -900 + y * 1000; m.name = 'Yoga2GroundLayer';
   };
   // A low stone curb along each side of a walkway, open where two walkways meet.
   const curbLine = (x0, z0, x1, z1) => {

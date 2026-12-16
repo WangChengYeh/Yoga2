@@ -99,6 +99,8 @@ export function kittens(list) {
     group, get count() { return all.length; },
     /** Where each one is now, in the world: { x, y, z, turn, size, doing }. */
     spots() { group.updateWorldMatrix(true, true); return all.map(a => { const e = a.k.group.matrixWorld.elements; return { x: e[12], y: e[13], z: e[14], turn: Math.atan2(e[8], e[10]), head: a.k.head.getWorldPosition(new THREE.Vector3()).toArray(), size: a.size || 1, doing: a.k.doing }; }); },
+    /** All of it, ears to tail: a box in the world, as it stands now. */
+    box(index) { group.updateWorldMatrix(true, true); return new THREE.Box3().setFromObject(all[index].k.group, true); },
     /** Somebody looks at it from there (a point in the world), or no longer (null): it stops and turns to them. */
     notice(index, eye) { all[index].eye = eye ? { x: eye.x, y: eye.y ?? 0, z: eye.z } : null; },
     update(time) {

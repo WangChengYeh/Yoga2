@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createPlayWorld } from '../src/coach/roam/play-world.js';
 import { readFileSync } from 'node:fs';
 import { createPause } from '../src/flow/pause.js';
 
@@ -21,6 +22,14 @@ test('issue 619: the town\'s ground layers are at least 4 mm apart', () => {
   const ys = [Number(/ground\.position\.y = (-?[\d.]+)/.exec(world)[1]), ...[...world.matchAll(/strip\([^;]*?, (-?\.\d+)\)/g)].map(m => Number(m[1]))].sort((a, b) => a - b);
   assert.ok(ys.length >= 6, String(ys));
   for (let i = 1; i < ys.length; i++) assert.ok(ys[i] - ys[i - 1] >= .004 - 1e-9, `layers ${ys[i - 1]} and ${ys[i]} are too close`);
+});
+
+// Issue 804 (「畫面閃爍」, the beach's edge seen from far): the order of the ground's layers is not left to the depth buffer.
+test('issue 804: the ground is painted layer over layer, and only the grass is in the depth buffer', () => {
+  const world = createPlayWorld(), layers = world.children.filter(m => m.name === 'Yoga2GroundLayer'), ground = world.getObjectByName('Yoga2PlayGround'); assert.ok(layers.length >= 8);
+  for (const m of layers) { assert.equal(m.material.depthTest, false); assert.equal(m.material.depthWrite, false); assert.ok(m.renderOrder > ground.renderOrder && m.renderOrder < 0, 'before everything that stands on it'); }
+  for (const a of layers) for (const b of layers) if (a.position.y > b.position.y + 1e-9) assert.ok(a.renderOrder > b.renderOrder); assert.equal(ground.material.depthWrite, true);
+  world.traverse(o => { if (o.isMesh && o.name !== 'Yoga2GroundLayer') assert.equal(o.material.depthTest, true, 'a material of the ground is nobody else\'s'); });
 });
 
 // Issue 620 (「Home 鍵不清楚」): the way-out button is white with a dark picture, pressed (the town) or not.
