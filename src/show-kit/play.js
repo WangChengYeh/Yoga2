@@ -24,9 +24,9 @@
 //     How the panel and the words look is the app's (devices/bars, style.css): every level is one game, so no building changes it.
 //     badges  [{ icon, name, hint, when?, unless?, ending? }] kept over all plays   rests  [{ act, when? }] while it is asked
 //   props   ({ THREE, group, hand, where }) => ({ update(second, { act, at, has, meter }) {} })
-import { fillKeys, at } from './story.js?v=0.17.105';
-import { performer } from './perform.js?v=0.17.105';
-import { POSES } from './poses.js?v=0.17.105';
+import { fillKeys, at } from './story.js?v=0.17.106';
+import { performer } from './perform.js?v=0.17.106';
+import { POSES } from './poses.js?v=0.17.106';
 
 export { at };
 const SAY = .24, BREATH = .4; // one character said by a phone's voice, and after it
