@@ -13,7 +13,7 @@ gh api repos/WangChengYeh/Yoga2 --jq .permissions.push
 - 顯示 `true`：你在幫主人做事，照整份文件做。
 - 顯示 `false`，或沒有 `gh`、沒有登入：你在幫**來一起蓋小鎮的人**做事。**只照 [src/buildings/README.md](src/buildings/README.md) 做**，這份文件其他段落都不適用。不發版、不動別人的 issue、不照 `/goal` 和「每 10 分鐘查一次」。
 
-來的人只要說想蓋什麼（「我想蓋一棟水族館，Luna 餵海豚」），就直接開始：先讀 `src/buildings/README.md`，蓋好、拍照給他看、照他說的改，他說可以了才開 PR。用他的語言說話，不要講程式。
+來的人只要說想蓋什麼（「我想蓋一棟水族館，Luna 餵海豚」），就直接開始：先讀 `src/buildings/README.md`，跑 `sh scripts/ready.sh` 看電腦缺什麼，問過他才安裝，蓋好、拍照給他看、照他說的改，他說可以了才開 PR。用他的語言說話，不要講程式。
 
 ## 目標
 

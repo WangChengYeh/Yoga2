@@ -48,3 +48,16 @@ test('the licenses: the code MIT, Luna kept, and nothing beside her model gives 
   for (const file of ['THIRD_PARTY_ASSETS.md', 'public/models/LUNA-LICENSE.txt']) for (const who of ['MakeHuman', 'punkduck', 'CC BY 3.0', 'Rehman Polanski', 'Avatar']) assert.ok(read(file).includes(who), `${file}: ${who}`);
   assert.doesNotMatch(read('public/models/LUNA-LICENSE.txt'), /waived/); assert.match(JSON.parse(read('public/models/luna-source.json')).license, /reserved/);
 });
+// The person, 2026-12-16: 「沒有就叫 AI 跟人問，問了就安裝」「我只想傳 repo link」.
+test('scripts/ready.sh on a computer with nothing: says each thing missing and its command, installs nothing', { skip: process.platform === 'win32' }, async () => {
+  const { spawnSync } = await import('node:child_process'), { mkdtempSync, symlinkSync } = await import('node:fs'), { tmpdir } = await import('node:os');
+  const bin = mkdtempSync(`${tmpdir()}/yoga2-bare-`), where = c => spawnSync('/bin/sh', ['-c', `command -v ${c}`], { encoding: 'utf8' }).stdout.trim(); symlinkSync(where('uname'), `${bin}/uname`);
+  const r = spawnSync('/bin/sh', ['scripts/ready.sh'], { encoding: 'utf8', cwd: new URL('../', import.meta.url), env: { PATH: bin, HOME: bin } });
+  assert.equal(r.status, 1, r.stderr); for (const what of ['Node.js 22', 'Git ', 'ffmpeg']) assert.match(r.stdout, new RegExp(`MISSING  ${what}`)); assert.match(r.stdout, /LATER +GitHub CLI/); assert.match(r.stdout, /Ask the person first/);
+  // It only tells: every command that installs is inside what it prints.
+  for (const line of readFileSync(new URL('../scripts/ready.sh', import.meta.url), 'utf8').split('\n')) assert.doesNotMatch(line.trim(), /^(sudo|brew|winget|apt|npm|curl)\b/, line);
+});
+test('scripts/chrome.mjs finds Chrome on Windows too', async () => {
+  const { findChrome } = await import('../scripts/chrome.mjs'), at = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
+  assert.equal(findChrome({ PROGRAMFILES: 'C:\\Program Files' }, 'win32', p => p === at), at); assert.equal(findChrome({ CHROMIUM_BIN: '/x' }, 'linux'), '/x');
+});

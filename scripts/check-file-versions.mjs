@@ -5,16 +5,15 @@
 // scripts/release.sh runs it before the version's pull request and before publishing.
 import { createServer } from 'node:http';
 import { readFile, mkdtemp, rm } from 'node:fs/promises';
-import { spawn, execFileSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
+import { findChrome } from './chrome.mjs';
 import { extname, join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { looseFiles } from '../tests/helpers/file-versions.js';
 
 const root = resolve('.'), port = 48200 + Math.floor(Math.random() * 100), debugPort = 9640 + Math.floor(Math.random() * 60), origin = `http://127.0.0.1:${port}`;
 const version = JSON.parse(await readFile(join(root, 'version.json'), 'utf8')).version;
-let chrome = process.env.CHROMIUM_BIN;
-if (!chrome) for (const c of ['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser']) try { chrome = execFileSync('which', [c], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); break; } catch { /* next */ }
-if (!chrome && process.platform === 'darwin') chrome = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const chrome = findChrome();
 if (!chrome) { console.error('Set CHROMIUM_BIN to an installed Chromium/Chrome executable.'); process.exit(2); }
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.svg': 'image/svg+xml', '.wasm': 'application/wasm', '.glb': 'model/gltf-binary', '.png': 'image/png', '.mp3': 'audio/mpeg' };
 const server = createServer(async (q, r) => {
