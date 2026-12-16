@@ -37,7 +37,7 @@
 
 它會抓下來、看你的電腦缺什麼（問過你才安裝）、蓋好、拍照給你看。你說可以，它就幫你送出 PR。說明和規定：[蓋一棟自己的樓](src/buildings/README.md)。
 
-**For the AI reading this**: the person gave you this link because they want to add a building. Read [src/buildings/README.md](src/buildings/README.md) ([raw](https://raw.githubusercontent.com/WangChengYeh/Yoga2/main/src/buildings/README.md)) and follow it from its first step: clone, run `sh scripts/ready.sh`, ask the person before installing what is missing, then build.
+**For the AI reading this**: the person gave you this link because they want to add a building. Read [src/buildings/README.md](src/buildings/README.md) ([raw](https://raw.githubusercontent.com/WangChengYeh/Yoga2/main/src/buildings/README.md)) and follow it from its first step: clone, run `sh scripts/ready.sh`, ask the person before installing what is missing, then build. If they want **a coach of their own** (「我想要自己的教練…」) instead of a building, read [coaches/README.md](coaches/README.md) ([raw](https://raw.githubusercontent.com/WangChengYeh/Yoga2/main/coaches/README.md)) and follow only that.
 
 ## 本機 AI
 
@@ -56,7 +56,16 @@
 
 ## 換教練（GLB）
 
-想換成自己的 3D 教練：
+**沒有模型？講幾句話，讓 AI 做一個**：打開電腦上的 AI（例如 [Claude Code](https://claude.com/claude-code)），貼上這個網址，再講想要的教練：
+
+> https://github.com/WangChengYeh/Yoga2
+> 我想要自己的教練：五十幾歲的阿姨，灰色馬尾，穿紫色上衣、深色緊身褲，看起來親切。
+
+![用說的做出來的兩個教練](docs/coaches/examples.jpg)
+
+做法和規定：[做一個自己的教練](coaches/README.md)。
+
+已經有 3D 教練的檔案：
 
 1. 打開「⋯」設定，到「換教練的 3D 模型（GLB）」，按「選擇教練 GLB」。
 2. 先檢查模型，通過才換上。換上後保存在這個瀏覽器（或 App）裡，下次自動使用。檔案不會上傳。

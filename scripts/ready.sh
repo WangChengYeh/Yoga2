@@ -1,8 +1,9 @@
 #!/bin/sh
-# sh scripts/ready.sh      What this computer still needs for adding a building (src/buildings/README.md), and the command
+# sh scripts/ready.sh          What this computer still needs for adding a building (src/buildings/README.md)
+# sh scripts/ready.sh coach    the same for making a coach (coaches/README.md): says what is missing and the command
 # that installs each. It installs nothing: the AI shows the list to the person, asks, and installs after a yes. A plain
 # shell script, because Node may be one of the things missing.
-missing=0; later=0
+missing=0; later=0; for=${1:-building}
 case "$(uname -s)" in
   Darwin) os=mac ;;
   MINGW*|MSYS*|CYGWIN*) os=windows ;;
@@ -30,13 +31,28 @@ done
 for c in google-chrome google-chrome-stable chromium chromium-browser; do [ -z "$chrome" ] && have $c && chrome=$c; done
 if [ -n "$chrome" ]; then ok "Google Chrome"; else need "Google Chrome (takes the pictures)" "$(pick 'brew install --cask google-chrome' 'winget install -e --id Google.Chrome' 'https://www.google.com/chrome/ or: sudo apt install chromium')"; fi
 
-if have ffmpeg; then ok "ffmpeg"; else need "ffmpeg (makes the music)" "$(pick 'brew install ffmpeg' 'winget install -e --id Gyan.FFmpeg' 'sudo apt install ffmpeg')"; fi
+if [ "$for" = coach ]; then
+  blender=${COACH_BLENDER:-}
+  for p in "/Applications/Blender.app/Contents/MacOS/Blender" "$HOME/Applications/Blender.app/Contents/MacOS/Blender" "${PROGRAMFILES:-/none}/Blender Foundation/"*/blender.exe; do
+    [ -z "$blender" ] && [ -e "$p" ] && blender=$p
+  done
+  [ -z "$blender" ] && have blender && blender=blender
+  if [ -z "$blender" ]; then
+    need "Blender 4.2 or newer (builds the body), about 350 MB" "$(pick 'brew install --cask blender' 'winget install -e --id BlenderFoundation.Blender' 'sudo snap install blender --classic')"
+    need "MPFB, MakeHuman for Blender (after Blender)" "run this again when Blender is there; it tells the command"
+  else
+    ok "Blender"
+    if "$blender" -b --factory-startup --python-expr "import addon_utils; print('MPFB_' + ('YES' if any(m.__name__.split('.')[-1] == 'mpfb' for m in addon_utils.modules(refresh=True)) else 'NO'))" 2>/dev/null | grep -q MPFB_YES; then ok "MPFB (MakeHuman for Blender)"
+    else need "MPFB, MakeHuman for Blender (the body itself)" "\"$blender\" --online-mode --command extension install -s -e mpfb"; fi
+  fi
+  if [ -d "${COACH_ASSETS:-$HOME/.yoga2/makehuman}/hair" ]; then ok "MakeHuman's hair, clothes and skins"; else need "MakeHuman's hair, clothes and skins, 281 MB" "npm run coach-assets"; fi
+elif have ffmpeg; then ok "ffmpeg"; else need "ffmpeg (makes the music)" "$(pick 'brew install ffmpeg' 'winget install -e --id Gyan.FFmpeg' 'sudo apt install ffmpeg')"; fi
 
-# Only for sending it at the end.
-if have gh; then
+# Only for sending it at the end. A coach stays with the person: nothing is sent.
+if [ "$for" = coach ]; then :; elif have gh; then
   if gh auth status >/dev/null 2>&1; then ok "GitHub CLI, signed in"; else send "sign in to GitHub: the person does it" "gh auth login --web"; fi
 else send "GitHub CLI (sends the finished building), then the person signs in: gh auth login --web" "install: $(pick 'brew install gh' 'winget install -e --id GitHub.cli' 'https://github.com/cli/cli/blob/trunk/docs/install_linux.md')"; fi
-if have git && { [ -z "$(git config user.name)" ] || [ -z "$(git config user.email)" ]; }; then send "the name and e-mail Git writes on the work, which everyone can see: ask the person" "git config user.name '...'; git config user.email '...'   (GitHub's private one: https://github.com/settings/emails)"; fi
+if [ "$for" != coach ] && have git && { [ -z "$(git config user.name)" ] || [ -z "$(git config user.email)" ]; }; then send "the name and e-mail Git writes on the work, which everyone can see: ask the person" "git config user.name '...'; git config user.email '...'   (GitHub's private one: https://github.com/settings/emails)"; fi
 
 [ "${mac_note:-}" ] && [ $((missing + later)) -gt 0 ] && echo "  NOTE     no Homebrew (brew) on this Mac. It asks for the Mac's password, so the person runs the one line on https://brew.sh in a terminal."
 [ $os = windows ] && [ $missing -gt 0 ] && echo "  NOTE     after winget, open a new terminal (or restart the AI) so that the new tools are found."
