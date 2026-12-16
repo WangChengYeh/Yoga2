@@ -3,7 +3,10 @@
 // what it does and where it ends must be the same.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { initialRenovation, chooseRenovation, applyRenovationYoga, renovationView, RENOVATION_ENDINGS, ACHIEVEMENTS } from './fixtures/cabin-original.js';
+import { renovationActFor, RENOVATION_ACTS } from './fixtures/cabin-original.js';
+import { renovationActFrame, RENOVATION_ACT_POSES } from './fixtures/cabin-original-show.js';
 import cabin from '../src/shows/cabin.js';
 import { begin, choose, choicesOf, badgesOf, scoreOf } from '../src/show-kit/play-rules.js';
 
@@ -34,4 +37,19 @@ test('the cabin: the same questions, choices, words, numbers, late consequences,
     assert.equal(game.endings[is.ending]?.title, end.title, path.join(' → ')); assert.equal(scoreOf(game, is), end.score);
   }
   assert.equal(offered.size, 53, 'every choice of the original was made'); assert.ok(met.size >= 11, [...met].join()); assert.ok(won.size >= 11, [...won].join());
+});
+
+// 「不能做到一樣？」 (the person, 2026-12-16): her acting too. Each act goes through their poses, heights and turns at their
+// times, after the .6 s it takes her to come to it from standing.
+test('the cabin: each act is the original one, and each choice and ending has the act it had', () => {
+  const used = Object.keys(game.acts).filter(n => RENOVATION_ACT_POSES.includes(n)); assert.ok(used.length >= 27);
+  for (const n of used) for (const k of game.acts[n].keys.slice(1, -1)) { const u = (k.t - .6) / (RENOVATION_ACTS[n].durationMs / 1000), f = renovationActFrame(n, u + 1e-4); assert.equal(k.pose, f.k < .01 ? f.a : f.b, `${n} ${k.t} s`); assert.ok(Math.abs(k.on - f.lift) < .003 && Math.abs(k.face - f.yaw) < .3, `${n} ${k.t} s: ${k.on} ${k.face}`); }
+  for (const e of game.endings) assert.equal(e.act, renovationActFor('', 'joy', RENOVATION_ENDINGS.find(x => x.title === e.title)), e.title);
+  for (const s of [initialRenovation(), { ...initialRenovation(), flags: { windowFixed: true, cat: true, grandma: true } }]) for (let step = 0; step < 12; step++) for (const c of renovationView({ ...s, step }).choices) {
+    const mine = game.rounds[step].choices.find(x => plain(x.text) === plain(c.label)); assert.equal(mine.act, c.yoga ? 'yoga-glow' : renovationActFor(c.id), c.label);
+  }
+});
+test('the cabin: her poses are the original ones, degree for degree', () => {
+  const text = f => readFileSync(new URL(f, import.meta.url), 'utf8'), of = (t, from) => t.slice(t.indexOf(from) + from.length).split('\n};')[0], help = t => t.slice(t.indexOf('const arm = (s, up'), t.indexOf('const face =')); const a = text('./fixtures/cabin-original-show.js'), b = text('../src/shows/cabin.js');
+  assert.equal(of(b, 'const poses = {'), of(a, 'const POSE = {')); assert.equal(help(b), help(a));
 });

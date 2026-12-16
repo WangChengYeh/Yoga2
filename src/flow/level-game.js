@@ -16,6 +16,7 @@ export function createLevelGame({ stage, say = () => {}, speaking = () => false,
   const kept = key => { try { return JSON.parse(storage?.getItem(key) || '{}') || {}; } catch { return {}; } };
   const mine = (key, of) => { const s = kept(key)[id]; return Array.isArray(s) ? s.filter(n => of.some(x => (x.title || x.name) === n)) : []; };
   function keep(key, of, names) { const all = kept(key); all[id] = [...new Set([...mine(key, of), ...names])]; try { storage?.setItem(key, JSON.stringify(all)); } catch { /* a full or closed storage: the game goes on */ } }
+  const toOpen = () => Boolean(play.opening && !opened); // nothing is asked before the opening
   const badges = () => play.badges || [], tell = () => stage()?.know(state, restOf(play, state)), endingOf = () => (state.ending == null ? null : play.endings[state.ending]);
   const price = c => Object.entries(c.cost || {}).map(([k, n]) => `${play.meters[k].name} −${n}`).join(' ');
   // What was won by this step is kept, and told at the end of her act.
@@ -41,7 +42,9 @@ export function createLevelGame({ stage, say = () => {}, speaking = () => false,
   function perform({ choice, landed, tired }) {
     acts = tale(choice, landed); const e = endingOf();
     if (tired) acts.push({ act: 'rest', caption: play.meters[tired].empty, say: play.meters[tired].empty });
-    if (e) acts.push({ act: e.act, caption: e.title, say: e.title, ending: e.title });
+    // The last choice of a told story is told in the ending's own act.
+    if (e && choice.tells) acts = [{ act: e.act, lines: acts.flatMap(a => a.lines || []), ending: e.title }];
+    else if (e) acts.push({ act: e.act, caption: e.title, say: e.title, ending: e.title });
     nextAct();
   }
   return {
@@ -59,14 +62,14 @@ export function createLevelGame({ stage, say = () => {}, speaking = () => false,
     get view() {
       if (!play) return null;
       const meters = Object.entries(play.meters).map(([k, m]) => ({ id: k, name: m.name, value: state.meters[k], max: m.max, min: m.min ?? 0 }));
-      if (busy || waiting) return { acting: true, meters };
+      if (busy || waiting || toOpen()) return { acting: true, meters };
       const e = endingOf(), had = mine(BADGES, badges());
       if (e) return { acting: false, ended: true, title: e.title, ask: e.text || '', points: play.score ? scoreOf(play, state) : null, meters, options: [], seen: mine(KEY, play.endings).length, of: play.endings.length, badges: badges().map(b => ({ name: `${b.icon || ''}${b.name}`, hint: b.hint, won: had.includes(b.name) })) };
       return { acting: false, ended: false, step: state.round + 1, steps: play.rounds.length, ask: play.rounds[state.round].ask, warning: warningOf(play, state), meters,
         options: choicesOf(play, state).map(({ index, choice, lacks }) => ({ index, text: choice.text, side: price(choice), lacks: lacks ? `${play.meters[lacks].name}不夠` : '', lesson: Boolean(choice.lesson) })) };
     },
     choose(index) {
-      if (!play || busy || waiting || !stage()) return false;
+      if (!play || busy || waiting || toOpen() || !stage()) return false;
       const r = choose(play, state, index); if (!r.choice) return false;
       state = r.state; won(); onRuntime('game', { phase: 'choice', code: `${id}:${index}` });
       if (r.choice.lesson) { waiting = r; changed(); lesson(); return true; }

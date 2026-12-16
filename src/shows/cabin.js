@@ -6,53 +6,64 @@
 import { play, at } from '../show-kit/play.js?v=0.17.104';
 
 const X = [1, 0, 0], Y = [0, 1, 0], Z = [0, 0, 1], L = 'Left', R = 'Right';
-// An arm from hanging down, in degrees: out to the side, forward, the elbow's bend, and how far the hand comes across her.
-const arm = (s, { out = 14, fwd = 0, bend = 0, cross = 0 } = {}) => { const g = s === L ? 1 : -1; return { [s + 'Arm']: [[Z, g * (out - 90)], [X, -fwd]], [s + 'ForeArm']: [[Y, -g * bend], [X, cross]] }; };
-const arms = how => ({ ...arm(L, how), ...arm(R, how) }), HIP = { out: 42, fwd: -12, bend: 55, cross: 80 };
-const leg = (s, fwd, knee, out = 0) => ({ [s + 'UpLeg']: [[X, -fwd], [Z, (s === L ? 1 : -1) * out]], [s + 'Leg']: [[X, knee]], [s + 'Foot']: [[X, Math.max(-35, Math.min(35, fwd - knee))]] });
-const STAND = { ...leg(L, 2, 3, 1), ...leg(R, 7, 14, 3) }, WIDE = { ...leg(L, 4, 6, 14), ...leg(R, 4, 6, 14) }, KNEEL = { ...leg(L, 78, 118, 2), ...leg(R, 30, 128, 4) }, CROUCH = { ...leg(L, 52, 88, 8), ...leg(R, 52, 88, 8) };
-// The "face": pitch (down is more), tilt, turn.
+const arm = (s, up, fwd, bend, twist = 40) => {
+  const g = s === L ? 1 : -1, a = Math.min(60, twist);
+  return {
+    [s + 'Arm']: [[X, -a], [Z, g * up], [Y, -g * fwd]],
+    [s + 'ForeArm']: [[X, -(twist - a) * .6], [Y, -g * bend]],
+    [s + 'Hand']: [[X, -(twist - a) * .4]],
+  };
+};
+const leg = (s, fwd, knee, out = 0) => {
+  const g = s === L ? 1 : -1;
+  return { [s + 'UpLeg']: [[X, -fwd], [Z, g * out]], [s + 'Leg']: [[X, knee]], [s + 'Foot']: [[X, Math.max(-35, Math.min(35, fwd - knee))]] };
+};
+const STAND = { ...leg(L, 2, 3, 1), ...leg(R, 7, 14, 3) };
+const WIDE = { ...leg(L, 4, 6, 14), ...leg(R, 4, 6, 14) };
+const KNEEL = { ...leg(L, 78, 118, 2), ...leg(R, 30, 128, 4) };
+const CROUCH = { ...leg(L, 52, 88, 8), ...leg(R, 52, 88, 8) };
+// Head/neck "face": pitch (X+ down), tilt (Z), turn (Y) — exaggerated, readable at distance.
 const face = (pitch, tilt = 0, turn = 0) => ({ Neck: [[X, pitch * .55], [Z, tilt * .5], [Y, turn * .5]], Head: [[X, pitch * .45], [Z, tilt * .5], [Y, turn * .5]] });
 const poses = {
-  cold: { ...STAND, ...arms({ fwd: 22, bend: 100, cross: 62 }), Spine: [[X, 9]], Spine1: [[X, 7]], ...face(18) },
-  cool: { ...STAND, ...arms({ fwd: 8, bend: 84, cross: 48 }), Spine: [[X, 4]], ...face(7) },
-  joy: { ...WIDE, ...arms({ out: 138, bend: 10 }), Spine: [[X, -5]], ...face(-6, 6) },
-  anger: { ...WIDE, ...arm(L, HIP), ...arm(R, { out: 20, bend: 12 }), Spine: [[X, 7]], ...face(10, 0, -14) },
-  sad: { ...STAND, ...arms({ out: 12, fwd: 12, bend: 84, cross: 50 }), Spine: [[X, 13]], Spine1: [[X, 9]], ...face(26, 7) },
-  surprise: { ...WIDE, ...arms({ fwd: 35, bend: 128, cross: 42 }), Spine: [[X, -6]], ...face(-8) },
-  armsWide: { ...WIDE, ...arms({ out: 62, fwd: 35, bend: 12 }), Spine: [[X, -7]], Spine1: [[X, -4]], ...face(-8) },
-  armsUp: { ...WIDE, ...arms({ out: 162 }), Spine: [[X, -6]], ...face(-8, 5) },
-  kneelCry: { ...KNEEL, ...arms({ fwd: 52, bend: 128, cross: 24 }), Spine: [[X, 17]], Spine1: [[X, 11]], ...face(30) },
-  kneelTreasure: { ...KNEEL, ...arms({ fwd: 42, bend: 14, cross: 12 }), Spine: [[X, 12]], ...face(16, 6) },
-  chopHigh: { ...WIDE, ...arms({ out: 6, fwd: 158, bend: 25, cross: 10 }), Spine: [[X, -9]], ...face(-6) },
-  chopDown: { ...WIDE, ...arms({ out: 6, fwd: 58, bend: 12, cross: 12 }), Spine: [[X, 22]], Spine1: [[X, 10]], ...face(18) },
-  warmHands: { ...STAND, ...arms({ out: 10, fwd: 48, bend: 42 }), Spine: [[X, 8]], ...face(10, 8) },
-  hugCat: { ...CROUCH, ...arms({ fwd: 26, bend: 98, cross: 58 }), Spine: [[X, 13]], ...face(18, 10) },
-  bowDeep: { ...STAND, ...arms({ out: 10, fwd: 22 }), Spine: [[X, 34]], Spine1: [[X, 16]], ...face(22) },
-  pointAccuse: { ...WIDE, ...arm(L, HIP), ...arm(R, { out: 8, fwd: 86 }), Spine: [[Y, 12], [X, 6]], ...face(6, 0, -18) },
-  holdSoup: { ...STAND, ...arms({ fwd: 22, bend: 82, cross: 34 }), Spine: [[X, 6]], ...face(12, 7) },
-  gnaw: { ...STAND, ...arm(L, { fwd: 42, bend: 122, cross: 38 }), ...arm(R, { out: 12 }), Spine: [[X, 9]], ...face(16, -8) },
-  warm: { ...STAND, ...arms({ out: 16, fwd: 8, bend: 40, cross: 30 }), ...face(0, 5) },
-  kneelPray: { ...KNEEL, ...arms({ fwd: 30, bend: 112, cross: 46 }), Spine: [[X, 10]], ...face(20) },
-  throwAway: { ...WIDE, ...arm(L, { out: 70, fwd: 40, bend: 10 }), ...arm(R, HIP), Spine: [[Y, -16]], ...face(2, 0, 22) },
-  recoil: { ...STAND, ...arms({ out: 20, fwd: 55, bend: 104, cross: 20 }), Spine: [[X, -10]], ...face(-8, 0, -10) },
-  eatWary: { ...STAND, ...arm(L, { fwd: 34, bend: 118, cross: 40 }), ...arm(R, { fwd: 20, bend: 84, cross: 50 }), Spine: [[X, 5]], ...face(8, 0, 16) },
-  freezeHug: { ...CROUCH, ...arms({ fwd: 26, bend: 112, cross: 66 }), Spine: [[X, 16]], Spine1: [[X, 10]], ...face(24) },
-  stargaze: { ...STAND, ...arms({ out: 30, fwd: 55, bend: 30 }), Spine: [[X, -9]], ...face(-20, 6) },
-  panicJump: { ...WIDE, ...arms({ out: 110, bend: 60 }), Spine: [[X, -8]], ...face(-10, 0, 12) },
-  villain: { ...WIDE, ...arms({ out: 118, fwd: 20, bend: 50 }), Spine: [[X, -11]], ...face(-16, 0, 10) },
-  faintFall: { ...KNEEL, ...arms({ out: 10, fwd: 34, bend: 8 }), Spine: [[X, 30]], Spine1: [[X, 18]], ...face(30, 12) },
-  carryWood: { ...STAND, ...arms({ out: 10, fwd: 30, bend: 72, cross: 20 }), Spine: [[X, 12]], ...face(16) },
-  sacrificeHold: { ...STAND, ...arms({ out: 10, fwd: 34, bend: 78, cross: 28 }), Spine: [[X, 8]], ...face(14, 9) },
-  hammer: { ...WIDE, ...arm(L, { fwd: 42, bend: 48, cross: 20 }), ...arm(R, { out: 24, fwd: 118, bend: 62 }), Spine: [[X, 8]], ...face(12) },
-  plantKneel: { ...KNEEL, ...arms({ fwd: 50, bend: 26, cross: 16 }), Spine: [[X, 15]], ...face(20, 8) },
-  fistPump: { ...WIDE, ...arm(L, HIP), ...arm(R, { out: 24, fwd: 140, bend: 48 }), Spine: [[X, -4]], ...face(-6, -6) },
-  embrace: { ...STAND, ...arms({ fwd: 18, bend: 122, cross: 68 }), Spine: [[X, 7]], ...face(10, 12) },
-  yogaStretch: { ...WIDE, ...arm(L, { out: 168 }), ...arm(R, HIP), Spine: [[Z, -14]], ...face(-4, -12) },
+  cold: { ...STAND, ...arm(L, -48, 38, 118, 70), ...arm(R, -48, 38, 118, 70), Spine: [[X, 9]], Spine1: [[X, 7]], ...face(18) },
+  cool: { ...STAND, ...arm(L, -58, 30, 78, 65), ...arm(R, -58, 30, 78, 65), Spine: [[X, 4]], ...face(7) },
+  warm: { ...STAND, ...arm(L, -40, 26, 42, 55), ...arm(R, -40, 26, 42, 55), ...face(0, 5) },
+  joy: { ...WIDE, ...arm(L, 78, 14, 24, 40), ...arm(R, 78, 14, 24, 40), Spine: [[X, -5]], ...face(-10, 6) },
+  anger: { ...WIDE, ...arm(L, -64, 36, 104, 68), ...arm(R, -18, 6, 10, 38), Spine: [[X, 7]], ...face(10, 0, -14) },
+  sad: { ...STAND, ...arm(L, -54, 20, 66, 62), ...arm(R, -54, 20, 60, 62), Spine: [[X, 13]], Spine1: [[X, 9]], ...face(26, 7) },
+  surprise: { ...WIDE, ...arm(L, 34, 48, 88, 58), ...arm(R, 34, 48, 88, 58), Spine: [[X, -6]], ...face(-12) },
+  armsWide: { ...WIDE, ...arm(L, 42, 30, 12, 46), ...arm(R, 42, 30, 12, 46), Spine: [[X, -7]], Spine1: [[X, -4]], ...face(-16) },
+  armsUp: { ...WIDE, ...arm(L, 96, 10, 16, 38), ...arm(R, 96, 10, 16, 38), Spine: [[X, -6]], ...face(-14, 5) },
+  kneelPray: { ...KNEEL, ...arm(L, -34, 44, 96, 62), ...arm(R, -34, 44, 96, 62), Spine: [[X, 10]], ...face(20) },
+  kneelCry: { ...KNEEL, ...arm(L, -16, 52, 132, 66), ...arm(R, -16, 52, 132, 66), Spine: [[X, 17]], Spine1: [[X, 11]], ...face(34) },
+  kneelTreasure: { ...KNEEL, ...arm(L, 8, 58, 70, 55), ...arm(R, 8, 58, 70, 55), Spine: [[X, 12]], ...face(16, 6) },
+  chopHigh: { ...WIDE, ...arm(L, 88, 34, 40, 50), ...arm(R, 88, 34, 40, 50), Spine: [[X, -9]], ...face(-8) },
+  chopDown: { ...WIDE, ...arm(L, -38, 62, 26, 58), ...arm(R, -38, 62, 26, 58), Spine: [[X, 22]], Spine1: [[X, 10]], ...face(18) },
+  warmHands: { ...STAND, ...arm(L, -6, 66, 34, 52), ...arm(R, -6, 66, 34, 52), Spine: [[X, 8]], ...face(10, 8) },
+  throwAway: { ...WIDE, ...arm(L, 60, 20, 18, 44), ...arm(R, -52, 30, 90, 64), Spine: [[Y, -16]], ...face(2, 0, 22) },
+  recoil: { ...STAND, ...arm(L, 22, 44, 104, 60), ...arm(R, 22, 44, 104, 60), Spine: [[X, -10]], ...face(-14, 0, -10) },
+  hugCat: { ...CROUCH, ...arm(L, -30, 52, 108, 64), ...arm(R, -30, 52, 108, 64), Spine: [[X, 13]], ...face(18, 10) },
+  bowDeep: { ...STAND, ...arm(L, -58, 18, 30, 58), ...arm(R, -58, 18, 30, 58), Spine: [[X, 34]], Spine1: [[X, 16]], ...face(22) },
+  pointAccuse: { ...WIDE, ...arm(L, -64, 36, 104, 68), ...arm(R, 6, 84, 4, 44), Spine: [[Y, 12], [X, 6]], ...face(6, 0, -18) },
+  holdSoup: { ...STAND, ...arm(L, -22, 54, 92, 60), ...arm(R, -22, 54, 92, 60), Spine: [[X, 6]], ...face(12, 7) },
+  gnaw: { ...STAND, ...arm(L, -30, 46, 128, 64), ...arm(R, -52, 26, 60, 60), Spine: [[X, 9]], ...face(20, -8) },
+  eatWary: { ...STAND, ...arm(L, -26, 50, 118, 62), ...arm(R, -44, 30, 74, 60), Spine: [[X, 5]], ...face(8, 0, 16) },
+  freezeHug: { ...CROUCH, ...arm(L, -44, 40, 130, 74), ...arm(R, -44, 40, 130, 74), Spine: [[X, 16]], Spine1: [[X, 10]], ...face(28) },
+  hammer: { ...WIDE, ...arm(L, -50, 34, 96, 64), ...arm(R, 66, 30, 52, 48), Spine: [[X, 8]], ...face(12) },
+  stargaze: { ...STAND, ...arm(L, 18, 36, 40, 50), ...arm(R, 18, 36, 40, 50), Spine: [[X, -9]], ...face(-24, 6) },
+  plantKneel: { ...KNEEL, ...arm(L, -18, 56, 52, 56), ...arm(R, -18, 56, 52, 56), Spine: [[X, 15]], ...face(20, 8) },
+  fistPump: { ...WIDE, ...arm(L, -58, 28, 88, 64), ...arm(R, 84, 16, 66, 42), Spine: [[X, -4]], ...face(-8, -6) },
+  embrace: { ...STAND, ...arm(L, 6, 62, 58, 52), ...arm(R, 6, 62, 58, 52), Spine: [[X, 7]], ...face(10, 12) },
+  panicJump: { ...WIDE, ...arm(L, 70, 26, 60, 46), ...arm(R, 70, 26, 60, 46), Spine: [[X, -8]], ...face(-12, 0, 12) },
+  yogaStretch: { ...WIDE, ...arm(L, 88, 22, 10, 40), ...arm(R, -52, 24, 40, 56), Spine: [[Z, 13]], ...face(-6, -12) },
+  villain: { ...WIDE, ...arm(L, 54, 24, 30, 44), ...arm(R, 54, 24, 30, 44), Spine: [[X, -11]], ...face(-20, 0, 10) },
+  faintFall: { ...CROUCH, ...arm(L, -60, 16, 40, 60), ...arm(R, -60, 16, 40, 60), Spine: [[X, 24]], Spine1: [[X, 14]], ...face(30, 12) },
+  carryWood: { ...STAND, ...arm(L, -24, 58, 96, 62), ...arm(R, -24, 58, 96, 62), Spine: [[X, 12]], ...face(16) },
+  sacrificeHold: { ...STAND, ...arm(L, -18, 52, 84, 60), ...arm(R, -18, 52, 84, 60), Spine: [[X, 8]], ...face(14, 9) },
 };
 // An act: from standing, through its poses, and back. shot: the room from a little to one side, or nearer.
 const room = [.7, 1.65, 4.9], near = [-.5, 1.6, 3.9], camera = (from = room) => ({ at: from, look: [.1, .72, 0] });
-const act = (from, ...keys) => ({ camera: camera(from), keys: [at(0, 'stand'), ...keys.map(([t, pose, where]) => at(t, pose, where)), at(keys.at(-1)[0] + .7, 'stand', { face: 0 })] });
+const act = (from, ...keys) => ({ camera: camera(from), keys: [at(0, 'stand'), ...keys.map(([t, pose, where]) => at(t, pose, where)), at(keys.at(-1)[0] + .7, 'stand', { face: 0, on: 0 })] });
 // While it is asked: cold, shivering; then easier; then at home.
 const idle = (...keys) => ({ camera: camera(), keys: [at(0, 'stand'), ...keys, at(7.8, 'stand', { x: 0 })] });
 
@@ -98,7 +109,7 @@ export default play({
         say: '小貓，你脖子上的鈴鐺……怎麼跟我小時候的一樣？' },
     ] },
     { ask: '深夜敲門聲！一位老婆婆站在雪裡：「小姐，我等妳二十年了……」Luna 冷得快站不住了。', choices: [
-      { text: '👵請老婆婆進來喝熱水', act: 'revelation', gives: { temp: 2, comfort: 2 }, sets: 'grandma', later: { after: 2, act: 'hold-soup', gives: { temp: 6, stamina: 16 },
+      { text: '👵請老婆婆進來喝熱水', act: 'revelation', gives: { temp: 2, comfort: 2 }, sets: 'grandma', later: { after: 2, gives: { temp: 6, stamina: 16 },
           tells: '老婆婆半夜起來熬了薑湯，Luna 喝完渾身發熱，體力大增！' },
         tells: '老婆婆握住 Luna 的手：「妳母親，當年也住過這間屋。」',
         say: '二十年？婆婆，妳到底是誰……' },
@@ -119,7 +130,7 @@ export default play({
       { text: '🍞啃乾麵包（體力↑但噎得半死）', act: 'gnaw-bread', gives: { temp: -3, stamina: 12 }, sets: 'bread',
         tells: '麵包又乾又硬，但至少肚子不叫了。',
         say: '這麵包硬得可以當武器……繼母，妳等著。' },
-      { text: '🥫吃神秘罐頭（標籤被撕掉了）', act: 'suspicious-eat', gives: { temp: 2, stamina: 18 }, sets: 'can', later: { after: 1, act: 'heartbreak', gives: { temp: -8, stamina: -20 }, sets: 'sick',
+      { text: '🥫吃神秘罐頭（標籤被撕掉了）', act: 'suspicious-eat', gives: { temp: 2, stamina: 18 }, sets: 'can', later: { after: 1, gives: { temp: -8, stamina: -20 }, sets: 'sick',
           tells: '神秘罐頭發威了！Luna 上吐下瀉，體力體溫一起崩盤！' },
         tells: '罐頭意外地好吃，Luna 覺得自己充滿力量。只是肚子好像怪怪的……',
         say: '這味道……是魚？是肉？是命運的味道！' },
@@ -156,7 +167,7 @@ export default play({
         say: '牆啊牆，你也背叛我，那就一起毀滅吧！' },
     ] },
     { ask: '一封信送到：「妹妹，我是你失散多年的哥哥，繼母騙了我們所有人！把房契給我，我幫妳奪回一切！」', choices: [
-      { text: '😭相信哥哥，交出房契副本', unless: { any: ['grandma', 'cat'] }, act: 'embrace-hope', gives: { comfort: 2 }, sets: 'brotherTrusted', later: { after: 2, act: 'heartbreak', gives: { coins: -6, comfort: -3 }, sets: 'betrayed',
+      { text: '😭相信哥哥，交出房契副本', unless: { any: ['grandma', 'cat'] }, act: 'embrace-hope', gives: { comfort: 2 }, sets: 'brotherTrusted', later: { after: 2, gives: { coins: -6, comfort: -3 }, sets: 'betrayed',
           tells: '真相大白！假哥哥拿房契去抵押，Luna 的金幣被凍結，背叛的滋味比暴風雪還冷！' },
         tells: '哥哥感動落淚，拿著房契副本離開。他的笑容，好像有點不對勁……',
         say: '哥哥……我終於不是一個人了！' },
@@ -183,7 +194,7 @@ export default play({
       { text: '🍳自己下廚大餐（累但滿足）', act: 'hold-soup', cost: { coins: 3 }, gives: { temp: 10, stamina: 18, comfort: 2 }, sets: 'meal',
         tells: 'Luna 做出一桌菜，累得手抖，心卻滿滿的。',
         say: '豪門千金下廚，這集收視率要爆了！' },
-      { text: '🎂吃繼母寄來的蛋糕（她會這麼好心？）', act: 'suspicious-eat', gives: { temp: 2, stamina: 14 }, later: { after: 1, act: 'heartbreak', gives: { temp: -10, stamina: -18 }, sets: 'sick',
+      { text: '🎂吃繼母寄來的蛋糕（她會這麼好心？）', act: 'suspicious-eat', gives: { temp: 2, stamina: 14 }, later: { after: 1, gives: { temp: -10, stamina: -18 }, sets: 'sick',
           tells: '蛋糕裡有瀉藥！繼母的「好心」果然是陷阱，Luna 抱著肚子在地上打滾！' },
         tells: '蛋糕甜得不像話，Luna 邊吃邊哭。只是……肚子開始絞痛。',
         say: '繼母寄蛋糕？太陽從西邊出來了？' },
@@ -235,7 +246,7 @@ export default play({
       { text: '🍲煮火鍋犒賞自己', act: 'hold-soup', cost: { coins: 3 }, gives: { temp: 12, stamina: 24, comfort: 2 }, sets: 'meal',
         tells: '火鍋咕嘟咕嘟，Luna 吃得滿頭大汗，活過來了。',
         say: '火鍋的熱氣，就是幸福的形狀。' },
-      { text: '🥫再吃一罐神秘罐頭（賭一把）', act: 'suspicious-eat', gives: { temp: 2, stamina: 20 }, sets: 'can', later: { after: 1, act: 'heartbreak', gives: { temp: -10, stamina: -22 }, sets: 'sick',
+      { text: '🥫再吃一罐神秘罐頭（賭一把）', act: 'suspicious-eat', gives: { temp: 2, stamina: 20 }, sets: 'can', later: { after: 1, gives: { temp: -10, stamina: -22 }, sets: 'sick',
           tells: '神秘罐頭二度發威！Luna 倒在地上，發誓再也不吃來路不明的東西！' },
         tells: '罐頭還是那個味道，命運還是那個命運。',
         say: '上次沒死，這次……應該也沒事吧？' },
@@ -276,33 +287,33 @@ export default play({
   acts: {
     cold: idle(...Array.from({ length: 49 }, (_, i) => at(1.2 + i * .12, 'cold', { x: i % 2 ? .012 : -.012 }))),
     cool: idle(at(1.4, 'cool'), at(6.4, 'cool')), rest: idle(at(1.4, 'warm'), at(6.4, 'warm')),
-    sunrise: act(room, [.6, 'cold'], [1.62, 'armsWide', { face: -8 }], [2.47, 'armsUp', { face: 0 }], [4, 'armsWide', { face: 6 }]),
+    sunrise: act(room, [.6, 'cold'], [1.62, 'armsWide', { face: -8 }], [2.47, 'armsUp', { face: 0, on: 0.06 }], [4, 'armsWide', { face: 6, on: 0 }]),
     sacrifice: act(near, [.6, 'sacrificeHold'], [1.95, 'kneelPray'], [3.6, 'sad']),
     'shiver-carry': act(near, [.6, 'cold', { face: -14 }], [1.8, 'carryWood', { face: 10 }], [2.7, 'carryWood', { face: -6 }], [3.6, 'freezeHug', { face: 0 }]),
-    'axe-chop': act(room, [.6, 'chopHigh'], [1.5, 'chopDown'], [2.2, 'chopHigh'], [2.9, 'chopDown'], [3.8, 'anger']),
-    'warm-hands': act(room, [.6, 'cold'], [1.72, 'warmHands'], [2.68, 'warmHands', { face: 5 }], [3.8, 'joy', { face: 0 }]),
+    'axe-chop': act(room, [.6, 'chopHigh'], [1.496, 'chopDown'], [2.2, 'chopHigh'], [2.904, 'chopDown'], [3.8, 'anger']),
+    'warm-hands': act(room, [.6, 'cold'], [1.72, 'warmHands'], [2.68, 'warmHands', { face: 5, on: 0.02 }], [3.8, 'joy', { face: 0, on: 0.04 }]),
     'burn-drama': act(room, [.6, 'throwAway'], [1.79, 'recoil'], [2.81, 'warmHands'], [4, 'anger']),
-    'hug-cat': act(near, [.6, 'surprise'], [2.04, 'hugCat'], [3.3, 'hugCat', { face: 4 }], [4.2, 'joy', { face: 0 }]),
+    'hug-cat': act(near, [.6, 'surprise'], [2.04, 'hugCat'], [3.3, 'hugCat', { face: 4, on: 0.015 }], [4.2, 'joy', { face: 0, on: 0.03 }]),
     revelation: act(near, [.6, 'surprise'], [2, 'kneelCry'], [3.4, 'kneelPray'], [4.6, 'bowDeep']),
     'anger-point': act(room, [.6, 'anger'], [1.65, 'pointAccuse'], [2.55, 'pointAccuse', { face: -6 }], [3.6, 'anger', { face: 0 }]),
     heartbreak: act(near, [.6, 'sad'], [2.04, 'kneelCry'], [3.3, 'kneelPray'], [4.2, 'sad']),
-    'hold-soup': act(near, [.6, 'holdSoup'], [1.88, 'holdSoup', { face: 5 }], [2.84, 'warmHands', { face: 0 }], [3.8, 'joy']),
+    'hold-soup': act(near, [.6, 'holdSoup'], [1.88, 'holdSoup', { face: 5, on: 0.02 }], [2.84, 'warmHands', { face: 0, on: 0 }], [3.8, 'joy', { on: 0.04 }]),
     'gnaw-bread': act(near, [.6, 'gnaw'], [1.58, 'gnaw', { face: -7 }], [2.42, 'gnaw', { face: 7 }], [3.4, 'sad', { face: 0 }]),
-    'suspicious-eat': act(near, [.6, 'eatWary'], [1.88, 'eatWary', { face: -12 }], [2.84, 'surprise', { face: 0 }], [3.8, 'joy']),
+    'suspicious-eat': act(near, [.6, 'eatWary'], [1.88, 'eatWary', { face: -12 }], [2.84, 'surprise', { face: 0, on: 0.03 }], [3.8, 'joy']),
     freeze: act(near, [.6, 'cold'], [2.04, 'freezeHug'], [3.8, 'freezeHug']),
-    'hammer-fix': act(room, [.6, 'hammer'], [1.5, 'chopDown'], [2.25, 'hammer'], [3, 'chopDown'], [3.6, 'fistPump']),
+    'hammer-fix': act(room, [.6, 'hammer'], [1.5, 'chopDown'], [2.25, 'hammer'], [3, 'chopDown'], [3.6, 'fistPump', { on: 0.04 }]),
     stargaze: act(room, [.6, 'warm'], [2.13, 'stargaze', { face: -8 }], [4, 'stargaze', { face: 8 }]),
-    'plant-hope': act(room, [.6, 'plantKneel'], [2.25, 'plantKneel'], [3.6, 'kneelPray']),
-    triumph: act(room, [.6, 'fistPump'], [1.88, 'armsUp'], [2.84, 'fistPump'], [3.8, 'joy']),
+    'plant-hope': act(room, [.6, 'plantKneel'], [2.25, 'plantKneel', { on: 0.015 }], [3.6, 'kneelPray', { on: 0 }]),
+    triumph: act(room, [.6, 'fistPump', { on: 0.05 }], [1.88, 'armsUp', { on: 0.09 }], [2.84, 'fistPump', { on: 0.05 }], [3.8, 'joy', { on: 0.04 }]),
     accuse: act(room, [.6, 'surprise'], [1.68, 'pointAccuse'], [2.76, 'pointAccuse', { face: 8 }], [4.2, 'anger', { face: 0 }]),
-    'embrace-hope': act(room, [.6, 'surprise'], [2.13, 'embrace'], [4, 'joy']),
-    'welcome-arms': act(room, [.6, 'armsWide', { face: -12 }], [2.13, 'armsWide', { face: 12 }], [4, 'joy', { face: 0 }]),
-    'treasure-cry': act(room, [.6, 'kneelTreasure'], [2.2, 'kneelCry'], [3.6, 'kneelTreasure'], [4.6, 'armsUp']),
-    'spider-panic': act(room, [.6, 'kneelTreasure'], [1, 'crouch'], [1.5, 'panicJump', { jump: true }], [2.25, 'panicJump', { face: 14 }], [3, 'recoil', { face: 0 }], [3.6, 'surprise']),
-    'yoga-glow': act(room, [.6, 'yogaStretch'], [2.22, 'yogaStretch', { face: -6 }], [3.3, 'armsWide', { face: 0 }], [4.2, 'joy']),
-    'villain-laugh': act(room, [.6, 'anger'], [2.12, 'villain', { face: -8 }], [3.26, 'villain', { face: 8 }], [4.4, 'armsUp', { face: 0 }]),
+    'embrace-hope': act(room, [.6, 'surprise'], [2.13, 'embrace'], [4, 'joy', { on: 0.03 }]),
+    'welcome-arms': act(room, [.6, 'armsWide', { face: -12 }], [2.13, 'armsWide', { face: 12, on: 0.03 }], [4, 'joy', { face: 0, on: 0.05 }]),
+    'treasure-cry': act(room, [.6, 'kneelTreasure'], [2.2, 'kneelCry'], [3.6, 'kneelTreasure', { on: 0.02 }], [4.6, 'armsUp', { on: 0.06 }]),
+    'spider-panic': act(room, [.6, 'kneelTreasure'], [1.5, 'panicJump', { on: 0.14 }], [2.25, 'panicJump', { face: 14, on: 0.1 }], [3, 'recoil', { face: 0, on: 0 }], [3.6, 'surprise']),
+    'yoga-glow': act(room, [.6, 'yogaStretch'], [2.22, 'yogaStretch', { face: -6, on: 0.02 }], [3.3, 'armsWide', { face: 0, on: 0 }], [4.2, 'joy', { on: 0.04 }]),
+    'villain-laugh': act(room, [.6, 'anger'], [2.12, 'villain', { face: -8, on: 0.03 }], [3.26, 'villain', { face: 8 }], [4.4, 'armsUp', { face: 0, on: 0.05 }]),
     faint: act(room, [.6, 'sad'], [2.2, 'freezeHug'], [3.6, 'faintFall', { face: 6 }], [4.6, 'faintFall']),
-    celebration: act(room, [.6, 'armsUp'], [2, 'joy', { face: -14 }], [3.2, 'armsWide', { face: 14 }], [4.6, 'armsUp', { face: 0 }]),
+    celebration: act(room, [.6, 'armsUp', { on: 0.08 }], [2, 'joy', { face: -14, on: 0.1 }], [3.2, 'armsWide', { face: 14, on: 0.05 }], [4.6, 'armsUp', { face: 0, on: 0.07 }]),
     sad: act(near, [.6, 'sad'], [2.1, 'kneelCry'], [3.6, 'sad']),
   },
   // From the top, the first that fits.
@@ -327,11 +338,11 @@ export default play({
       text: 'Luna 瑜伽教室天天客滿，繼母也偷偷來報名，還被排在候補名單最後一位。' },
     { title: '🎉 暖房派對女王', act: 'celebration', when: ['party', { comfort: 10 }],
       text: '破屋成了小鎮最熱鬧的地方，每週派對不斷。Luna 說，家人是可以自己選的。' },
-    { title: '🐱 小貓的家', act: 'hug-cat', when: ['cat', { comfort: 8 }],
+    { title: '🐱 小貓的家', act: 'heartbreak', when: ['cat', { comfort: 8 }],
       text: '小貓成了屋子的主人，Luna 是牠的人類。鈴鐺上的「L」，原來是母親留下的記號。' },
-    { title: '🏠 能住人的小屋', act: 'sunrise', when: { score: 95 },
+    { title: '🏠 能住人的小屋', act: 'heartbreak', when: { score: 95 },
       text: '破屋變成了小屋，Luna 在這裡安頓下來。繼母的律師再也沒來過。' },
-    { title: '🥶 還是有點冷的小屋', act: 'sad', 
+    { title: '🥶 還是有點冷的小屋', act: 'heartbreak', 
       text: '屋子能住了，但還是漏風。Luna 裹著毯子說：「再玩一次，我一定修得更好。」' },
   ],
   badges: [
@@ -349,22 +360,5 @@ export default play({
     { icon: '💀', name: '累倒在雪地', hint: '體力歸零（死亡結局）', ending: '💀 累倒在雪地' },
     { icon: '🏰', name: '夢幻暖宮', hint: '達成夢幻暖宮大結局（高分＋小貓＋鄰居）', ending: '🏰 夢幻暖宮大結局' },
   ],
-  // What she has in her hands: a hammer, an axe, a bowl, the bread, a tin, firewood.
-  props({ THREE, group, hand }) {
-    const paint = (color, o) => new THREE.MeshStandardMaterial({ color, roughness: .7, ...o }), make = (...parts) => { const g = new THREE.Group(); for (const [geometry, color, o] of parts) { const m = new THREE.Mesh(geometry, paint(color, o)); m.castShadow = true; g.add(m); } g.visible = false; group.add(g); return g; };
-    const hammer = make([new THREE.CylinderGeometry(.016, .016, .34, 8).translate(0, .1, 0), 0x8a6238], [new THREE.BoxGeometry(.15, .06, .06).translate(0, .27, 0), 0x59636b, { metalness: .5 }]);
-    const bowl = make([new THREE.CylinderGeometry(.11, .07, .09, 18), 0xf0eadc], [new THREE.CylinderGeometry(.1, .1, .01, 18).translate(0, .042, 0), 0xe8a34e]), bread = make([new THREE.CapsuleGeometry(.04, .16, 4, 10).rotateZ(Math.PI / 2), 0xd8a540]);
-    const axe = make([new THREE.CylinderGeometry(.018, .018, .5, 8).translate(0, .16, 0), 0x8a6238], [new THREE.BoxGeometry(.16, .13, .03).translate(.06, .38, 0), 0x8f9aa2, { metalness: .5 }]);
-    const tin = make([new THREE.CylinderGeometry(.045, .045, .1, 14), 0xb8bec4, { metalness: .5 }]), wood = make(...[[-.06, 0], [.06, 0], [0, .1]].map(([z, y]) => [new THREE.CylinderGeometry(.045, .045, .5, 8).rotateZ(Math.PI / 2).translate(0, y, z), 0x7d5836]));
-    return { update(second, { act: doing, at: t }) {
-      const show = (thing, on, where) => { thing.visible = on; if (on) thing.position.copy(where()); };
-      show(hammer, doing === 'hammer-fix' && t > .4 && t < 3, () => hand('right')); hammer.rotation.z = -.5;
-      show(axe, doing === 'axe-chop' && t > .4 && t < 3, () => hand('right')); axe.position.y -= .06; axe.rotation.z = -.2;
-      show(bowl, doing === 'hold-soup' && t > .5 && t < 2, () => hand()); bowl.position.y += .03;
-      show(bread, doing === 'gnaw-bread' && t > .4 && t < 2.8, () => hand('left'));
-      show(tin, doing === 'suspicious-eat' && t > .4 && t < 2.2, () => hand('left'));
-      show(wood, doing === 'shiver-carry' && t > 1.2 && t < 2.9, () => hand()); wood.position.y += .08;
-    } };
-  },
   music: { mood: 'calm', bpm: 80 },
 });
