@@ -9,6 +9,7 @@ import { onDocument } from '../touch/index.js?v=0.17.117';
 const SILENT_WAV = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=';
 // Only the events that give the page a user activation on iPhone: touchend, click, keydown. pointerdown
 // comes at the start of a touch, before the activation: unlocking there did nothing and used up the try.
+const SOON = 20000, READY = 2000; // ms: a show that is being built wants its music this long; it waits this long for the clock
 const EVENTS = ['touchend', 'click', 'keydown'];
 
 export function setupSoundUnlock({ window: w = globalThis.window, onRuntime = () => {}, floor = createFloor(), load = src => net.small(src, { fetch: (...a) => w.fetch(...a) }) } = {}) {
@@ -30,7 +31,11 @@ export function setupSoundUnlock({ window: w = globalThis.window, onRuntime = ()
   // When, and whether at all, is decided in floor.js: never while she speaks, and only if a soundtrack wants it.
   const following = new Set();   // soundtracks playing: after a stop they go on at the show's time
   floor.clock({ state: () => ctx?.state || 'closed', start: () => { try { ctx.resume?.()?.catch?.(() => {}); } catch {} } });
-  floor.wants(() => waiting.size > 0 || following.size > 0);
+  // A show is being built and will want its music: the clock runs before it begins. Asked for only at the first second, it
+  // waited for her, and where she talks from the start (看房) the whole show had none (the release test of v0.18.0).
+  let soonUntil = 0; const clockNow = () => (w?.performance || globalThis.performance).now();
+  floor.wants(() => waiting.size > 0 || following.size > 0 || clockNow() < soonUntil);
+  const running = ms => new Promise(ok => { const end = clockNow() + ms, look = () => (ctx.state === 'running' || clockNow() > end ? ok() : setTimeout(look, 50)); look(); });
   const revive = () => { if (ran) floor.wake(); };
   const context = () => {
     const C = w?.AudioContext || w?.webkitAudioContext;
@@ -116,9 +121,9 @@ export function setupSoundUnlock({ window: w = globalThis.window, onRuntime = ()
       return element(src, at, mine, loop);
     },
     // Fetch and decode a soundtrack ahead (null where Web Audio is not running: it then starts as before).
-    prepare(src) { if (!ctx || ctx.state === 'closed' || typeof w?.fetch !== 'function') return Promise.resolve(null); return decode(src).catch(() => null); },
+    prepare(src) { if (!ctx || ctx.state === 'closed' || typeof w?.fetch !== 'function') return Promise.resolve(null); soonUntil = clockNow() + SOON; revive(); return Promise.all([decode(src).catch(() => null), ran && running(READY)]).then(([buffer]) => buffer); },
     // The show ended: nothing waits for a tap any more.
-    stop() { blocked = null; inUse = false; plays++; waiting.clear(); },
+    stop() { soonUntil = 0; blocked = null; inUse = false; plays++; waiting.clear(); },
     // The last soundtrack that played through Web Audio (tests, the debug bundle).
     get last() { return last; },
     // running: the shows' music plays with no tap (Web Audio); otherwise the music player, which a phone may refuse.
