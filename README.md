@@ -122,6 +122,8 @@ npm run build      # 產生 dist/（App 和其他主機用）
 - [除錯指南](docs/DEBUGGING.md)
 - [效能](docs/PERFORMANCE.md)
 
-## 素材與授權
+## 授權
 
-教練 Luna 由 CC0 素材衍生；第三方素材與授權見 [THIRD_PARTY_ASSETS.md](THIRD_PARTY_ASSETS.md)。AI 程式庫 LiteRT-LM 與模型 Gemma 4 由 Google 提供（Apache 2.0）。
+- **程式**：[MIT](LICENSE)，歡迎拿去用、改、做自己的 App。
+- **Luna、App 的名稱和圖像**：作者保留所有權利，見 [LICENSE-LUNA.md](LICENSE-LUNA.md)。可以跟著專案一起執行、用來蓋樓和送 PR；用在別的地方要先問。自己做 App 請換成[自己的教練模型](docs/GLB_IMPORT.md)。
+- **別人的素材**：照各自的授權，見 [THIRD_PARTY_ASSETS.md](THIRD_PARTY_ASSETS.md)。AI 程式庫 LiteRT-LM 與模型 Gemma 4 由 Google 提供。

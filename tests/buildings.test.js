@@ -39,3 +39,10 @@ test('src/buildings/README.md: every sound, mood, shape, command and file it nam
   for (const [, link] of text.matchAll(/\]\((\.\.?\/[^)#]+)\)/g)) assert.ok(existsSync(new URL(`../src/buildings/${link}`, import.meta.url)), link);
   for (const head of ['怎麼用這份文件', '模型怎麼來', '介面怎麼接', '說話怎麼設計', '帶多少 token', '看照片', '送出', '規定']) assert.ok(text.includes(head), head);
 });
+// The person, 2026-12-16: the code is open, Luna is not. The file beside her model once said CC0.
+test('the licenses: the code MIT, Luna kept, and nothing beside her model gives her away', () => {
+  const read = f => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
+  assert.match(read('LICENSE'), /^MIT License/); assert.match(read('LICENSE'), /does not include Luna/);
+  assert.match(read('LICENSE-LUNA.md'), /luna-v2\.glb/); assert.match(read('public/models/LUNA-LICENSE.txt'), /All rights reserved/);
+  assert.doesNotMatch(read('public/models/LUNA-LICENSE.txt'), /waived/); assert.match(JSON.parse(read('public/models/luna-source.json')).license, /reserved/);
+});

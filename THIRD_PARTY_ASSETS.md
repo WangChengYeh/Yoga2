@@ -1,21 +1,26 @@
 # Third-party assets
 
-## Luna character (derived from Grab3D)
+The project's own code is under the MIT license ([LICENSE](LICENSE)). Luna, the app's name and its pictures are the author's and all rights are reserved ([LICENSE-LUNA.md](LICENSE-LUNA.md)). Below: what comes from others.
 
-- Source: [Woman Base Mesh](https://grab3d.com/models/characters/woman-base-character/), Grab3D, CC0-1.0.
-- [Rigged original GLB](https://grab3d.com/dl/woman-base-character-rigged/woman-base-character-rigged.glb); source license and AI-assisted creation disclosure preserved in `public/models/LUNA-LICENSE.txt`.
-- Origin: AI-assisted base and textures, cleaned and rigged by Grab3D; adapted for Yoga2.
-- Bundled derivative: `public/models/luna-v2.glb`, about 2.2 MB, 38,000 triangles, base color texture 2048px, normal texture 1024px, roughness texture 512px (exact bytes and SHA-256 in `public/models/luna-source.json`).
-- Modifications: mesh simplification on a welded surface, a new texture layout with colour, normal and roughness baked from the full source, canonical joint names, consolidated head weights, bone-heat weights around the hips, smoothed shoulder weights, jawOpen morph, reduced metallic glare, removed unused animation.
-- Source/output SHA-256 and reproducible Blender command: `public/models/luna-source.json`; build recipe: `scripts/build-coach.py`.
-- Both GitHub Pages and self-contained builds serve the derivative from this site. The former temporary Michelle asset is no longer loaded or distributed by this version.
-- Yoga2 procedural movements have not been reviewed as professional yoga instruction.
+## What Luna is built on
+
+- Luna (`public/models/luna-v2.glb`) is the author's own avatar since 2026-12-13, made in the author's Avatar project; what was changed since is in `public/models/luna-source.json`. She is not a third-party asset.
+- Her body was shaped on the MakeHuman base mesh, which MakeHuman releases under CC0.
+- Before 2026-12-13 the coach was made from Grab3D's [Woman Base Mesh](https://grab3d.com/models/characters/woman-base-character/) (CC0-1.0, AI-assisted). Those files are in the history of this repository and remain CC0.
+
+## Scans in the venues
+
+- Poly Haven, CC0: every one is listed in [public/shows/CREDITS.md](public/shows/CREDITS.md).
+
+## The taxi
+
+- Car Kit by Kenney, CC0: `public/models/taxi/KENNEY-LICENSE.txt`.
 
 ## Three.js
 
 - Version: 0.180.0, MIT license, copyright Three.js authors.
 - The build includes the upstream license at `dist/vendor/THREE-LICENSE.txt`.
-- The `dist/` build serves browser modules from the same origin. The root GitHub Pages entry uses the same version pinned on jsDelivr, and loads the bundled Luna character from this site.
+- The `dist/` build serves browser modules from the same origin. The root GitHub Pages entry uses the same version pinned on jsDelivr, and loads Luna from this site.
 
 ## MediaPipe Tasks Vision and Pose Landmarker Lite
 

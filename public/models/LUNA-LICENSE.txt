@@ -1,14 +1,8 @@
-CC0 1.0 Universal (CC0 1.0) Public Domain Dedication
+Luna (luna-v2.glb)
+Copyright (c) 2026 WangChengYeh. All rights reserved.
 
-To the extent possible under law, Grab3D has waived all copyright and related or neighboring rights to the
-3D models, textures and images in this package. This work is published from: Germany.
+This model is NOT under the project's MIT license, and it is not CC0. You may run and change this project with it, to
+try it, to learn, or to make something to send back to the project. Any other use needs the author's permission.
+Terms: LICENSE-LUNA.md at https://github.com/WangChengYeh/Yoga2
 
-https://creativecommons.org/publicdomain/zero/1.0/legalcode
-
-Origin / AI disclosure
-----------------------
-Method: AI-assisted (contains AI-generated content)
-Base mesh and textures generated with an AI image-to-3D tool (Meshy), then cleaned up, scaled, textured and
-checked in Blender.
-If your platform requires disclosure of AI-generated content (for example Steam), this asset counts as
-AI-assisted.
+(Files of this name before 2026-12-13 were a different model, made from Grab3D's CC0 "Woman Base Mesh"; those remain CC0.)

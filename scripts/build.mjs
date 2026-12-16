@@ -47,6 +47,7 @@ await writeFile('dist/vendor/litert-lm/LICENSE.txt', '@litert-lm/core 0.20.1 and
 await mkdir('dist/docs', { recursive: true });
 await cp('docs/GLB_IMPORT.md', 'dist/docs/GLB_IMPORT.md');
 await cp('THIRD_PARTY_ASSETS.md', 'dist/THIRD_PARTY_ASSETS.md');
+for (const file of ['LICENSE', 'LICENSE-LUNA.md']) await cp(file, `dist/${file}`);
 await writeFile('dist/.nojekyll', '');
 await writeFile('dist/build-info.json', JSON.stringify({ milestone: 8, version: JSON.parse(await (await import('node:fs/promises')).readFile('package.json', 'utf8')).version, three: '0.180.0', mediapipe: '1.3.0' }));
 console.log('Built self-contained static site in dist/');
