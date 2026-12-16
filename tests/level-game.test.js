@@ -36,10 +36,10 @@ test('the steps of a level whose show has its lesson in the middle', () => {
 
 // The app around the game: a stage whose acts end when told, a storage, what was said.
 function table({ tour = false } = {}) {
-  const t = { acts: [], said: [], lessons: 0, ended: 0, acting: false, store: {} };
+  const t = { acts: [], said: [], lessons: 0, ended: 0, acting: false, store: {}, talking: false };
   const stage = { act(n, o) { t.acts.push([n, o.caption]); t.acting = true; return o.say || ''; }, finish() { t.acting = false; }, know(s) { t.known = s; }, get acting() { return t.acting; } };
-  t.game = createLevelGame({ stage: () => stage, say: x => t.said.push(x), lesson: () => t.lessons++, ended: () => t.ended++, storage: { getItem: k => t.store[k] ?? null, setItem: (k, v) => { t.store[k] = v; } } });
-  t.done = () => { t.acting = false; t.game.step(); }; t.game.start(show, 'x-1', { tour }); t.game.step(); return t;
+  t.game = createLevelGame({ stage: () => stage, say: x => { t.said.push(x); t.talking = true; }, speaking: () => t.talking, hush: () => { t.talking = false; }, lesson: () => t.lessons++, ended: () => t.ended++, storage: { getItem: k => t.store[k] ?? null, setItem: (k, v) => { t.store[k] = v; } } });
+  t.done = () => { t.acting = t.talking = false; t.game.step(); }; t.game.start(show, 'x-1', { tour }); t.game.step(); return t;
 }
 
 test('a round: asked, chosen, acted, asked again; a rest when worn out; the ending is remembered', () => {
@@ -49,6 +49,14 @@ test('a round: asked, chosen, acted, asked again; a rest when worn out; the endi
   assert.equal(t.game.view.ask, '晚上了'); t.game.choose(0); t.game.hurry(); t.game.step(); assert.deepEqual(t.acts.at(-1), ['a', '平安']); t.done();
   const end = t.game.view; assert.deepEqual([end.ended, end.title, end.seen, end.of, end.options.length], [true, '平安', 1, 3, 0]);
   t.game.again(); assert.equal(t.game.view.ask, '窗戶？'); assert.deepEqual(t.known.has, []);
+});
+
+// The person, 2026-12-16 (issue 751): 「快一點要好幾次是正常的嗎？」
+test('快一點 is one tap: to the next question at once, though she is still talking and was worn out; before the end, to the ending', () => {
+  const t = table(); t.game.choose(1); t.talking = true; assert.ok(t.game.hurry());
+  assert.equal(t.game.view.ask, '晚上了'); assert.equal(t.talking, false, 'she stops talking'); assert.equal(t.acts.length, 1, 'no rest after it');
+  assert.equal(t.game.hurry(), false, 'nothing to hurry while she waits');
+  t.game.choose(0); t.game.hurry(); assert.deepEqual(t.acts.at(-1), ['a', '平安']); t.game.hurry(); assert.ok(t.game.view.ended);
 });
 
 test('yoga in the middle: to the mat, and then on from there with what it gives', () => {

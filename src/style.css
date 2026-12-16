@@ -248,6 +248,8 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea,select{f
 
 /* Issue 343: scrolling the … menu stays in the menu. */
 .practice-settings-content{overscroll-behavior:contain;touch-action:pan-y}
+/* The open ⋯ menu is over everything, the bottom bar too: its last button can always be pressed (issue 751). */
+.studio-top:has(.practice-settings[open]){z-index:30}
 /* Issue 348: the required line, marked when 回報問題 was pressed without it. */
 .report-note.needs-note{border-color:#c0392b;box-shadow:0 0 0 2px #c0392b33}
 /* Issue 583 「控制應該都在下方，跳過應該跟暫停是都在下面」: during a show and at a level's result the level's
