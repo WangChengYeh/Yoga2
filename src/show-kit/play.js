@@ -27,12 +27,10 @@
 import { fillKeys, at } from './story.js?v=0.17.111';
 import { performer } from './perform.js?v=0.17.111';
 import { POSES } from './poses.js?v=0.17.111';
+import { linesOf, teller } from './teller.js?v=0.17.111';
 
 export { at };
 const SAY = .24, BREATH = .4; // one character said by a phone's voice, and after it
-// Lines are written out slowly and stay a while (gkmike, pull request 742: 「台詞消失太快，要慢慢吐字停留一陣子再消失」).
-const linesOf = lines => { let at = 0; return lines.map(({ text, who }) => { const n = [...text].length, type = Math.max(.07, Math.min(.11, .118 - n * .0016)), line = { text: [...text], who: who || 'narrator', from: at, type }; at += n * type + Math.max(1.7, Math.min(2.6, 1.35 + n * .042)); return line; }).concat({ from: at }); };
-const told = ({ text, who, type }, e) => { const n = Math.ceil(e / type), words = text.slice(0, n).join(''); return who === 'luna' ? `Luna：「${words}${n >= text.length ? '」' : ''}` : words; };
 // While it is asked, in a play with `rests`: she comes to the pose once and stays in it; only what is between goes round.
 const idle = ({ keys }, e) => { const a = keys[1].t, b = keys.at(-2).t; return e < b || b <= a ? Math.min(e, b) : a + (e - a) % (b - a); };
 const REST = { keys: [at(0, 'stand'), at(2, 'stand')], camera: { at: [0, 1.5, 4.6], look: [0, .62, 0] } };
@@ -56,8 +54,8 @@ export function play({ id, venue, name, meters = {}, rounds, acts, endings, pose
       const has = thing => state.has.includes(thing), meter = k => state.meters[k] ?? 0;
       return {
         /** The app: do this act now; caption and say take the place of the act's own. Nothing else is done until it ends. */
-        act(n, { caption, say, lines } = {}) {
-          if (lines?.length) { const a = ACTS[n] || ACTS.rest, L = linesOf(lines); next = { n: ACTS[n] ? n : 'rest', caption: '', lines: L, hold: a.keys.at(-2).t, lasts: Math.max(a.seconds, L.at(-1).from + .45) }; return ''; }
+        act(n, { caption, say, lines, voice } = {}) {
+          if (lines?.length) { const a = ACTS[n] || ACTS.rest, L = linesOf(lines); next = { n: ACTS[n] ? n : 'rest', caption: '', tell: teller(L, voice), hold: a.keys.at(-2).t, lasts: Math.max(a.seconds, L.reduce((s, l) => s + l.lasts, .45)) }; return ''; }
           const a = ACTS[n] || ACTS.rest, words = say ?? a.say ?? ''; next = { n: ACTS[n] ? n : 'rest', caption: caption ?? a.caption ?? '', say: words, lasts: Math.max(a.seconds, words ? [...words].length * SAY + BREATH : 0) };
           return words;
         },
@@ -68,13 +66,15 @@ export function play({ id, venue, name, meters = {}, rounds, acts, endings, pose
         know(s, r = 'rest', m = '') { state = s; rest = ACTS[r] ? r : 'rest'; mood = m; },
         frame(second, aspect) {
           if (next) { now = next; next = null; from = second; }
+          // With lines to tell, the act lasts until the last one is said: how long is only known then.
+          const line = now?.tell?.at(second - from);
+          if (now?.tell) { const tail = ACTS[now.n].seconds - now.hold, min = Math.max(now.lasts, second - from + tail); now.lasts = now.tell.end == null ? min : now.ends ??= Math.max(ACTS[now.n].seconds, now.tell.end + Math.max(.45, tail)); }
           if (now && second - from >= now.lasts) { now = null; from = second; }
           const n = now?.n || rest, a = ACTS[n], e = second - from;
           // With lines to read she stays in the act's last pose until they are read, and then stands again.
-          const line = now?.lines?.findLast(l => e >= l.from);
-          const t = now?.lines ? Math.min(a.seconds - 1e-3, e < now.hold ? Math.max(0, e) : now.hold + Math.max(0, e - (now.lasts - a.seconds + now.hold))) : now ? Math.min(Math.max(0, second - from), a.seconds - 1e-3) : more.rests ? idle(a, Math.max(0, e)) : Math.max(0, e) % a.seconds;
+          const t = now?.tell ? Math.min(a.seconds - 1e-3, e < now.hold ? Math.max(0, e) : now.hold + Math.max(0, e - (now.lasts - a.seconds + now.hold))) : now ? Math.min(Math.max(0, second - from), a.seconds - 1e-3) : more.rests ? idle(a, Math.max(0, e)) : Math.max(0, e) % a.seconds;
           const f = frameOf(n)(t, aspect, [second, { act: now?.n || null, at: t, part: now ? Math.min(1, e / now.lasts) : 0, mood, has, meter }]);
-          return { ...f, caption: line?.text ? told(line, e - line.from) : now?.lines ? '' : now?.caption || '', banner: '', venue: { t: second, act: now?.n || null, at: t, part: now ? Math.min(1, e / now.lasts) : 0, mood, has, meter } };
+          return { ...f, caption: now?.tell ? line || '' : now?.caption || '', banner: '', venue: { t: second, act: now?.n || null, at: t, part: now ? Math.min(1, e / now.lasts) : 0, mood, has, meter } };
         },
         dispose: on.dispose,
       };

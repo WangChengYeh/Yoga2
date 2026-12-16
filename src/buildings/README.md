@@ -206,7 +206,7 @@ play({ id, venue, name,
 
 | 詞 | 意思 |
 |---|---|
-| `tells` | 旁白：先一句一句慢慢寫出來，再輪到她說 `say`（字幕會寫 `Luna：「…」`）。早先的後果先說，再說這一題的 |
+| `tells` | 旁白：先一句一句慢慢寫出來，再輪到她說 `say`（字幕會寫 `Luna：「…」`）。每一句都會唸出來，字跟著聲音走，說完才換下一句。早先的後果先說，再說這一題的 |
 | `mood: 'joy'` | 這一題的心情：`joy`、`sad`、`anger`、`surprise`。場地的 `update(second, { mood, part })` 可以跟著變（光、亮片）；`part` 是這一段演到哪裡，0 到 1 |
 | `back: { tells, say, mood }` | 上課的選項：`tells`、`say` 去上課之前說，`back` 回來之後說 |
 | `gives: { temp: -10 }` | 可以是負的：不管剩多少都能選。`cost` 是要有才能選 |
