@@ -15,6 +15,7 @@ export function checkRecipe(r, assets) {
   for (const [k, v] of Object.entries(r.body || {})) need(k in BODY && v >= 0 && v <= 1, `body.${k}: 只有 ${Object.keys(BODY).join('、')}，0 到 1`);
   for (const [k, v] of Object.entries(r.targets || {})) need(/^[\w-]+$/.test(k) && Math.abs(v) <= 1, `targets.${k}: -1 到 1`);
   if (typeof r.skin === 'string') has('skins', r.skin); else need(false, 'skin: 皮膚的名稱');
+  for (const k of ['eyebrows', 'eyelashes']) if (r[k] != null) has(k, r[k]);
   if (r.hair) { has('hair', r.hair.style); need(!r.hair.color || COLOUR.test(r.hair.color), 'hair.color: 像 #5a3523'); }
   // A teacher of yoga in front of everybody: always dressed, top and bottom.
   const clothes = Array.isArray(r.clothes) ? r.clothes : []; need(clothes.some(c => /suit/.test(c?.name || '')), 'clothes: 至少要有一套衣服（名稱有 suit 的）');

@@ -57,6 +57,7 @@ npm run coach -- mei-ling                   # 做出 GLB、檢查、拍照。每
 | `body` | 0 到 1，中間是 0.5：`muscle` 肌肉、`weight` 胖瘦、`height` 身高、`proportions` 身材比例（越大越勻稱）、`bust` 胸部。要自然，先在 0.35 到 0.7 之間 |
 | `skin` | 皮膚，要配合年齡、性別和 `look`：`young_…`、`middleage_…`、`old_…` |
 | `hair` | `{ "style": "ponytail01", "color": "#8d8781" }`。光頭就不寫 |
+| `eyebrows`、`eyelashes` | 可以不寫。眉毛 `eyebrow001` 到 `eyebrow012`：男的用 `eyebrow012`（濃、平）或 `eyebrow004`，`006` 很細。睫毛 `eyelashes01` 最自然，`04` 最濃 |
 | `clothes` | 一定要有一套（名稱有 `suit` 的），可以再加鞋子。`"colors": ["上衣", "褲子"]`；不寫顏色就是原本的 |
 | `targets` | 臉和身體的細部，-1 到 1，多半用 0.3 到 0.8。見下表。不確定就不要寫 |
 
@@ -66,7 +67,7 @@ npm run coach -- mei-ling                   # 做出 GLB、檢查、拍照。每
 
 | 想要 | `targets` |
 |---|---|
-| 親切、微笑 | `mouth-angles-up` |
+| 親切、微笑 | `mouth-angles-up`，0.3 到 0.6 |
 | 眼睛大一點 | `eye-height2-incr` |
 | 嘴巴寬／窄 | `mouth-scale-horiz-incr`／`-decr` |
 | 鼻子窄一點、短一點 | `nose-scale-horiz-decr`、`nose-scale-vert-decr` |
@@ -81,7 +82,7 @@ npm run coach -- mei-ling                   # 做出 GLB、檢查、拍照。每
 `test-results/coach/<id>/sheet.jpg`：臉和全身各四面，還有八個瑜伽動作。**每次都要打開看**，檢查通過不代表好看。
 
 - 看起來是人要的那個人嗎？年齡、氣質對嗎？
-- 頭髮有沒有遮住眼睛？眉毛、眼睛都在嗎？
+- 頭髮有沒有遮住眼睛？眉毛、眼睛都在嗎？睫毛會不會像化了濃妝？嘴唇中間有沒有白邊？（看 `confirm.jpg` 的特寫，比較大）
 - 衣服顏色對嗎？太暗的顏色看不出動作，選亮一點。
 - 每個動作：手腳有沒有穿過身體？衣服有沒有破、皮膚有沒有大片穿出來？蹲下時大腿露出一小塊是正常的；很明顯就換一套衣服或把 `weight` 調低。
 - 腳有沒有踩在墊子上？
