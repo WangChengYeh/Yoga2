@@ -117,6 +117,7 @@ export function createCheerMusic({ AudioContextImpl = globalThis.AudioContext ||
     const t0 = ctx.currentTime + .03 - from, sources = [];
     for (const n of score) sources.push(...sound(out, n, t0 + n.at));
     playing = { style, seconds, out, sources, began: ctx.currentTime - from };
+    if (ctx.state !== 'running') wake?.(); // now that there is something to play (floor.js)
     return true;
   }
   // A tap: make and wake the audio clock inside it (issue 227). iPhone starts an AudioContext only in a
@@ -137,5 +138,7 @@ export function createCheerMusic({ AudioContextImpl = globalThis.AudioContext ||
     if (ctx && ctx.state === 'running') return ctx.suspend().catch(() => {});
     return null;
   }
-  return { start, stop, prime, setMuted, resume, suspend, get muted() { return muted; }, get state() { return ctx?.state || 'none'; }, get playing() { return playing?.style || null; }, get held() { return held?.style || null; } };
+  return { start, stop, prime, setMuted, resume, suspend, get muted() { return muted; },
+    /** A cheer is on: the clock must run for it. */ get wants() { return Boolean(held || (playing && ctx && ctx.currentTime - playing.began < playing.seconds)); },
+    get state() { return ctx?.state || 'none'; }, get playing() { return playing?.style || null; }, get held() { return held?.style || null; } };
 }

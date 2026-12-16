@@ -124,7 +124,7 @@ let micNeed=true;
 function showSoundProbe(){
   const v=voicePanel?.mediaStatus,need=micNeededNow(),micOpen=Boolean(v?.wanted),context=sound.context;
   const mb=n=>Math.round(n/1e6);
-  return {ok:['running','none'].includes(context)&&(!IOS||need||!micOpen),ios:IOS,micNeed:need,micOpen,mouth:Boolean(posePanel?.mouthTalking?.()),context,music:sound.last?String(sound.last.src||sound.last).split('?')[0].split('/').slice(-2).join('/'):null,muted:soundOut.muted,gpu:{usedMB:mb(gpuLedger.used),limitMB:Number.isFinite(gpuLedger.limit)?mb(gpuLedger.limit):null,holdersMB:Object.fromEntries(Object.entries(gpuLedger.holders).map(([k,b])=>[k,mb(b)]))}};
+  return {ok:(['running','none'].includes(context)||!soundOut.floor.wanted||soundOut.floor.hers)&&(!IOS||need||!micOpen),ios:IOS,micNeed:need,micOpen,mouth:Boolean(posePanel?.mouthTalking?.()),context,music:sound.last?String(sound.last.src||sound.last).split('?')[0].split('/').slice(-2).join('/'):null,muted:soundOut.muted,gpu:{usedMB:mb(gpuLedger.used),limitMB:Number.isFinite(gpuLedger.limit)?mb(gpuLedger.limit):null,holdersMB:Object.fromEntries(Object.entries(gpuLedger.holders).map(([k,b])=>[k,mb(b)]))}};
 }
 const micNeededNow=()=>micNeeded({silencesMusic:IOS,musicPlaying:Boolean(levels?.drivesCoach()),mouthMoving:Boolean(posePanel?.mouthTalking?.())});
 // iPhone web: building the town while the AI loads got the page killed (issue 377: AI loading at 05:09:28,

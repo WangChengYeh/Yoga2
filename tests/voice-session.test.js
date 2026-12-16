@@ -173,10 +173,10 @@ test('new user input and manual stop discard failed speech; duplicate retries do
  h.session.beginInput();h.session.cancelSpeech(undefined,{preserveInput:true});assert.equal(h.session.retryAudio(),false);h.session.stop();assert.equal(h.session.failedSpeech,null);assert.equal(h.timers.size,0);
 });
 
-test('a newer text answer during blocked output replaces the retry target instead of reviving an old answer',()=>{
+test('one line that failed does not silence the next: a newer answer is said at once, the old one is not revived',()=>{
  const h=harness({onText:text=>'回答：'+text});h.session.enable();h.session.speak('舊回答');h.run(10000);
- h.instances[0].result('新問題');assert.equal(h.utterances.length,1);assert.equal(h.session.failedSpeech.text,'回答：新問題');assert.equal(h.session.inputActive,false);
- h.session.retryAudio();assert.equal(h.utterances.at(-1).text,'回答：新問題');h.session.stop();
+ h.instances[0].result('新問題');assert.equal(h.utterances.length,2);const u=h.utterances.at(-1);assert.equal(u.text,'回答：新問題');
+ u.onstart();u.onend();h.run(1500);assert.equal(h.utterances.length,2);assert.equal(h.session.waitsForTap,false);h.session.stop();
 });
 
 test('uploaded no-activation case waits for one gesture without timing out, then emits real speech',async()=>{
