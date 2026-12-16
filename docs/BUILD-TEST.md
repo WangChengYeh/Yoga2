@@ -133,6 +133,24 @@ WINEPREFIX=$PWD/prefix WINEDEBUG=-all PATH="$W:$PATH" wine <Yoga2 資料夾>/Yog
 
 Android 檔案只有用上傳金鑰簽名的才會上傳。
 
+## 隨機的人
+
+人，2026-12-17：「模擬人的使用測試，下一步是隨機的，要去哪裡就看有什麼選項，看到貓咪也許就點他，畫面隨機抽樣，Claude 檢查是否有問題，是否需要送issue」。固定步驟的測試只走想得到的路，這個走想不到的。
+
+```
+npm run test:random                                   # 走 40 步（手機大小的 Chrome，約 3 分鐘）
+node scripts/random-person.mjs --steps 80 --seed 12   # 同一個 seed 擲一樣的骰子
+node scripts/random-person.mjs --again test-results/random/12   # 照上次的步驟再走一次
+```
+
+- 每一步先看現在有什麼：看得到的按鈕和清單、3D 裡點得到的門和貓咪，再加上轉、拉近、對 Luna 說話、看一下、什麼都不做。隨機選一個，常做過的少選。偶爾遇到：3D 記憶體被系統收走、網路變慢、重新整理。
+- 不會按：回報問題、下載除錯包、下載 AI 模型。
+- 程式自己會注意：程式錯誤、讀不到檔案、畫面停住、載入太久、按鈕疊在一起或字被切掉、畫面全黑、音樂和她的話互搶、App 自己記下的失敗。`!!` 是確定的，`??` 要 Claude 看。
+- 隨機拍照，合成 `test-results/random/<seed>/sheet-N.jpg`，每張寫著前一步做了什麼。**Claude 一張一張看**，對照 `walk.json`，分成三種：沒問題、測試工具自己造成的、App 的問題。
+- 是 App 的問題就再走一次確認，先查有沒有一樣的 issue，沒有才送：
+  `node scripts/random-person.mjs --issue test-results/random/<seed> --step N --title "…" --say "…"`（標題是「[隨機測試]」，附照片和走法）。修的時候照一般 issue：補單元測試，修好關閉。
+- 和真的手機不同：用的是電腦的 Chrome，沒有本機 AI；聲音是模仿 iPhone 的假聲音。
+
 ## 穩定版發布測試（0.X.0）
 
 `npm run test:release`（`scripts/release-test.mjs`，約 15 分鐘；`--desktop` 用電腦視窗）。照人用的方式走一遍整個網頁（人，2026-12-12：「Web 進去，做動作，離開，進到地圖，每一關都要表演、後面的瑜伽、離開」）：

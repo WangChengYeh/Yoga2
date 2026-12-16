@@ -58,6 +58,8 @@ export function createKittenLook({ camera, controls, stageCamera, places, height
     get at() { return look?.s || null; },
     /** True while the camera is at a kitten: false at once when the picture is somebody else's again. */
     get on() { return Boolean(look) && free().some(p => p.key === look.key); },
+    /** What a tap there would reach, without tapping (scripts/random-person.mjs looks before it chooses). */
+    what(x, y) { const found = look ? null : hit(x, y); return found && { kind: 'kitten', name: `${found.place.key}:${found.index}` }; },
     /** A tap at −1…1 across and up. True: it was for a kitten (or ended looking at one), and for nothing else. */
     tap(x, y, now) {
       if (look) { if (!look.back) { look.back = true; look.start = now; look.cats.notice(look.index, null); look.to = { pos: camera.position.clone(), target: controls.target.clone(), magnify: camera.zoom }; } return true; }
