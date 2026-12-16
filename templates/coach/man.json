@@ -1,0 +1,33 @@
+{
+  "name": "小安",
+  "sex": "man",
+  "age": 30,
+  "look": "asian",
+  "body": {
+    "muscle": 0.65,
+    "weight": 0.45,
+    "height": 0.55,
+    "proportions": 0.8
+  },
+  "targets": {
+    "mouth-angles-up": 1,
+    "eye-height2-incr": 0.3
+  },
+  "skin": "young_asian_male",
+  "hair": {
+    "style": "short02",
+    "color": "#2a211c"
+  },
+  "clothes": [
+    {
+      "name": "male_casualsuit04",
+      "colors": [
+        "#2f7f8f",
+        "#3a3f47"
+      ]
+    },
+    {
+      "name": "shoes05"
+    }
+  ]
+}
