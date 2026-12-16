@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { setupSoundUnlock } from '../src/devices/sound-out/music.js';
+import { createFloor } from '../src/devices/sound-out/floor.js';
 
 function fakeWindow({ blockMusic = false } = {}) {
   const listeners = new Map(), spoken = [], played = [];
@@ -173,7 +174,7 @@ test('the phone stops the music for her voice: it starts again when she has fini
   const w = fakeWindow(); let ctx, resumed = 0, speaking = false; const changed = [];
   w.AudioContext = class { constructor() { ctx = this; this.state = 'suspended'; } addEventListener(e, f) { changed.push(f); } resume() { resumed++; this.state = 'running'; return Promise.resolve(); }
     createBuffer() { return {}; } createBufferSource() { return { connect() {}, start() {} }; } };
-  const sound = setupSoundUnlock({ window: w, talking: () => speaking });
+  const floor = createFloor({ talking: () => speaking }), sound = setupSoundUnlock({ window: w, floor }); let cheer = true; floor.wants(() => cheer);
   w.listeners.get('touchend')(); for (const f of changed) f(); const before = resumed;
   speaking = true; ctx.state = 'interrupted'; for (const f of changed) f(); sound.wake();
   await new Promise(r => setTimeout(r, 300)); assert.equal(resumed, before, 'she is speaking');
@@ -182,4 +183,6 @@ test('the phone stops the music for her voice: it starts again when she has fini
   ctx.state = 'suspended'; sound.wake(); assert.equal(resumed, before + 1, 'not at once'); setTimeout(() => { speaking = true; }, 40);
   await new Promise(r => setTimeout(r, 900)); assert.equal(resumed, before + 1, 'her line came first');
   speaking = false; await new Promise(r => setTimeout(r, 500)); assert.equal(resumed, before + 2);
+  // Issues 783 and 784: nothing to play: stopped, it is left alone, whoever asks.
+  cheer = false; ctx.state = 'suspended'; for (const f of changed) f(); sound.wake(); w.listeners.get('touchend')?.(); await new Promise(r => setTimeout(r, 600)); assert.equal(resumed, before + 2);
 });

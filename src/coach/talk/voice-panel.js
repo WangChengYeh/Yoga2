@@ -4,6 +4,7 @@ import { HintSpeechRouter, hintSpeechPreferences } from './hint-speech.js?v=0.17
 import { LocalCoachAI, clearWebFailures } from './local-ai.js?v=0.17.115';
 import { CourseNarrator } from '../lesson/guidance.js?v=0.17.115';
 import { VoiceSession } from './voice-session.js?v=0.17.115';
+import { createLines } from './lines.js?v=0.17.115';
 import { respondToUtterance, classifyUtterance } from './voice-intents.js?v=0.17.115';
 import { classifyControl, runControl, isYes, reportPending, phraseOfCommand } from './voice-controls.js?v=0.17.115';
 import { parseMovement, parseLevelPhrase, describeTool, LEVEL_TOOLS } from './coach-tools.js?v=0.17.115';
@@ -77,17 +78,8 @@ export function setupVoicePanel({ aiMayLoad=()=>true /* is there room for the br
   // before then (another sound) takes the debt over: it found the lesson paused and used to think it had not been
   // playing, so the lesson never came back (the full test's third run, 2026-12-14).
   let resumeTimer=null,stuckTimer=null,owed=false;
-  const lineQueue=[];let linePump=null,sayLater=null; // sayLater: sayAfter's wait for her to finish (cleared by hush, quiet, silence; issue 653)
-  function pumpLines(){
-    clearTimeout(linePump);linePump=null;
-    // Nobody hears a line said in the background, and the phone never says it has ended: they wait for the person.
-    if(document.hidden){if(lineQueue.length)linePump=setTimeout(()=>{for(const l of lineQueue)l.at+=500;pumpLines();},500);return;}
-    while(lineQueue.length&&performance.now()-lineQueue[0].at>lineQueue[0].keep)lineQueue.shift();
-    if(!lineQueue.length)return;
-    if(session.utterance||session.speechKind){linePump=setTimeout(pumpLines,150);return;}
-    const next=lineQueue.shift();$('voice-reply').textContent=next.text;session.speak(next.text,{kind:'reply'});next.said=session.utterance||null;next.went=true;
-    if(lineQueue.length)linePump=setTimeout(pumpLines,150);
-  }
+  // What she says on her own, one line after the other (lines.js).
+  const lines=createLines({speak:text=>{$('voice-reply').textContent=text;session.speak(text,{kind:'reply'});},busy:()=>session.speaking?'speaking':Boolean(session.utterance||session.speechKind||session.retrying),current:()=>session.utterance||null,stop:()=>session.cancelSpeech('reply'),hidden:()=>document.hidden});
   const clearResume=()=>{clearTimeout(resumeTimer);resumeTimer=null;};
   function resumeLesson(by){owed=false;clearTimeout(stuckTimer);stuckTimer=null;if(!conversation&&!document.hidden&&getState().ready&&!getState().playing)conversationDispatch({type:'play',by});}
   function beginConversation(){
@@ -267,7 +259,7 @@ export function setupVoicePanel({ aiMayLoad=()=>true /* is there room for the br
   });
   let guidanceSource='基本口令';
   const speechPreference=hintSpeechPreferences();
-  const speechAllowed=()=>guidanceToggle.checked&&!conversation&&!answering&&!document.hidden&&!audioBlocked&&session.speechKind!=='reply'&&session.speechKind!=='welcome'&&!welcomePreparing&&(!welcomeTextReady||welcomeCompleted||welcomeEngaged);
+  const speechAllowed=()=>guidanceToggle.checked&&!conversation&&!answering&&!document.hidden&&!session.waitsForTap&&session.speechKind!=='reply'&&session.speechKind!=='welcome'&&!welcomePreparing&&(!welcomeTextReady||welcomeCompleted||welcomeEngaged);
   hintSpeech=new HintSpeechRouter({getHint,ai,getState,getContext:currentContext,publish:publishHint,getPolicy:()=>({...speechPreference.value,cooldownMs:speechPreference.value.cooldownMs*(getBudget().cooldownScale||1)}),enabled:()=>guidanceToggle.checked&&getState().playing&&!document.hidden,canSpeak:()=>speechAllowed()&&session.speechKind!=='correction',canExplain:()=>getBudget().optionalLLM!==false&&speechAllowed()&&!session.inputActive,speak:text=>{session.speak(text,{kind:'correction'});return Boolean(session.utterance&&session.speechKind==='correction');},cancelSpeech:()=>{session.cancelSpeech('correction');if(session.failedSpeech?.kind==='correction')session.failedSpeech=null;}});
   hintSpeech.start();
   narrator=new CourseNarrator({speak:(text,options)=>{guidanceSource='基本口令';return session.speak(text,options);},cancel:()=>session.cancelSpeech('guidance'),canSpeak:()=>speechAllowed()&&session.speechKind!=='correction',enabled:guidanceToggle.checked});
@@ -342,13 +334,10 @@ export function setupVoicePanel({ aiMayLoad=()=>true /* is there room for the br
      *  keep: longer, for a story that is told (nothing runs on without it).
      *  Returns the line, for whoever writes the same words on the screen (issue 778): state 'waiting' (not heard yet),
      *  'speaking', or 'over' (said, dropped, or not to be heard at all: voice off). */
-    sayInTurn(text,{keep=6000}={}){
-      if(!text)return null;const line={text,keep,at:performance.now(),said:null,went:false};lineQueue.push(line);pumpLines();
-      return {get state(){if(!line.went)return lineQueue.includes(line)?'waiting':'over';return line.said&&session.utterance===line.said?(session.speaking?'speaking':'waiting'):'over';}};
-    },
+    sayInTurn(text,how){return lines.say(text,how);},
     /** Says it once the line she is saying now has ended (at most 12 s): the end of a lesson used to cut 「完成了，放鬆肩膀，
      *  休息一下」 with 「這一節做完了…」 said in the same moment (the sound check on the phone, 2026-12-14). */
-    sayAfter(text){if(!text)return;clearTimeout(sayLater);const end=performance.now()+12000;const go=()=>{sayLater=null;if((session.utterance||session.speechKind)&&performance.now()<end){sayLater=setTimeout(go,200);return;}this.say(text);};go();},
+    sayAfter(text){lines.say(text,{keep:12000});},
     refreshHints(){hintSpeech.tick();},
     setResponseDeadline:ms=>ai.setResponseDeadline?.(ms),
     // Any tap: a line that could not play (iPhone drops speech outside a tap) plays now, inside the tap.
@@ -368,13 +357,13 @@ export function setupVoicePanel({ aiMayLoad=()=>true /* is there room for the br
       hintSpeech.tick();narrator.update(getState(),action);
     },
     // Everything is paused (pause.js): she stops talking at once and says nothing new until it ends. Listening stays.
-    hush(){if(hushed)return;hushed=true;lineQueue.length=0;clearTimeout(linePump);clearTimeout(sayLater);sayLater=null;cancelWelcome();narrator.suspend();session.cancelSpeech();hintSpeech?.stop();},
-    unhush(){if(!hushed)return;hushed=false;hintSpeech?.start();},
+    hush(){if(hushed)return;hushed=true;lines.hold();cancelWelcome();narrator.suspend();session.cancelSpeech();hintSpeech?.stop();},
+    unhush(){if(!hushed)return;hushed=false;hintSpeech?.start();lines.go();},
     get hushed(){return hushed;},
     // A show begins: her lesson talk (cues, hints, a greeting) stops; she keeps listening (rule 1) and can still be told things.
-    quiet(){lineQueue.length=0;clearTimeout(linePump);clearTimeout(sayLater);sayLater=null;cancelWelcome();narrator.suspend();hintSpeech?.stop();session.cancelSpeech();},
+    quiet(){lines.clear();cancelWelcome();narrator.suspend();hintSpeech?.stop();session.cancelSpeech();},
     unquiet(){hintSpeech?.start();},
-    silence(){lineQueue.length=0;clearTimeout(linePump);clearTimeout(sayLater);sayLater=null;conversation=null;hearing.ended();cancelWelcome();narrator.suspend();hintSpeech.stop();session.stop(false);clearResume();clearTimeout(stuckTimer);stuckTimer=null;owed=false;onMediaState();},
+    silence(){lines.clear();conversation=null;hearing.ended();cancelWelcome();narrator.suspend();hintSpeech.stop();session.stop(false);clearResume();clearTimeout(stuckTimer);stuckTimer=null;owed=false;onMediaState();},
     requestMemory:()=>ai.requestMemory?.(),
     stopAI(){cancelWelcome();hintSpeech?.invalidate();ai.disable();},
     startAI(){startAI();},

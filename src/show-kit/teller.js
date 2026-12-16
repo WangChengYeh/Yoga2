@@ -7,7 +7,7 @@ export const linesOf = lines => lines.map(({ text, who, silent }) => { const n =
 const SPOKEN = .2, LATE = 2.5, AFTER = .45;
 export function teller(lines, voice) {
   let i = -1, from = 0, wrote = 0, heard = null, over = null, spoken = false, end = null, before = '';
-  const next = e => { i++; from = e; wrote = null; over = null; spoken = false; const l = lines[i]; if (!l) { end = e; return; } heard = l.silent ? null : voice?.(l.text.join('')) || null; };
+  const next = e => { i++; from = e; wrote = null; over = null; const l = lines[i]; if (!l) { if (!spoken) heard?.drop?.(); end = e; return; } if (!spoken) heard?.drop?.(); /* it never began: the next one has its turn */ heard = l.silent ? null : voice?.(l.text.join('')) || null; spoken = false; };
   return {
     get end() { return end; },
     /** The words on the screen at this second of the act. */

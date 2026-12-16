@@ -37,6 +37,11 @@ export class Speaker {
     if(this.failedSpeech.kind!=='welcome'&&Date.now()-(this.failedSpeech.at||0)>20000){this.failedSpeech=null;return false;}
     return this.retryAudio();
   }
+  /** Nothing can be said before a tap. The only failure that stops the lines after it: one that just failed says nothing
+   *  about the next (it used to silence all of them until a tap). */
+  get waitsForTap(){return Boolean(this.audioBlocked&&(this.audioNeedsGesture||this.lastAudioError==='not-allowed'));}
+  /** A line that failed is said once more in a moment: the one after it waits. */
+  get retrying(){return Boolean(this.again&&this.again===this.failedSpeech&&!this.utterance);}
   retryAudio(){
     if(this.utterance)return Boolean(this.failedSpeech);
     if(!this.failedSpeech||(this.p.inputActive&&!this.audioNeedsGesture)||!this.p.audioEnabled(this.failedSpeech.kind))return false;
@@ -73,6 +78,7 @@ export class Speaker {
     if(this.utterance){this.utterance.onend=null;this.utterance.onerror=null;this.utterance.onstart=null;this.utterance=null;this.p.synthesis?.cancel();}
     this.speaking=false;this.p.onSpeaking(false);
     this.speechKind=kind;this.p.onReply(text,kind);
+    if(this.audioBlocked&&!this.waitsForTap)this.audioBlocked=false;
     if(this.audioBlocked||!this.p.audioEnabled(kind)||!this.p.synthesis||!this.p.Utterance){
       if(this.audioBlocked&&this.p.audioEnabled(kind))this.failedSpeech={text:String(text),kind,rate,at:Date.now()};
       this.speechKind=null;if(kind==='reply')this.p.finishInput('text');this.p.emit('text','已顯示文字回覆。');this.p.scheduleListen();return;
@@ -96,7 +102,7 @@ export class Speaker {
       const failed={text:String(text),kind:failedKind,rate,at:Date.now()};
       this.cancelSpeech(failedKind);this.failedSpeech=failed;const message=this.audioFailure(code);
       // Tried again by itself once (not when the browser wants a tap: that waits for the next tap).
-      if(!retry&&code!=='not-allowed'&&!this.audioNeedsGesture)this.p.timer(()=>{if(this.failedSpeech===failed&&!this.utterance)this.retryAudio();},1500);
+      if(!retry&&code!=='not-allowed'&&!this.audioNeedsGesture){this.again=failed;this.p.timer(()=>{this.again=null;if(this.failedSpeech===failed&&!this.utterance)this.retryAudio();},1500);}
       this.p.onSpeechError(failedKind,{code,message});try{this.p.onFailure('speech',code,{stage:'speak',context:{audio:this.lastAudioSnapshot,rate}});}catch{/* diagnostics only */}this.p.emit('error',message);
     };
     let watchdog=this.p.timer(()=>fail('start-timeout'),10000);this.speechTimer=watchdog;

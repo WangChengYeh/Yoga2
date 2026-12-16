@@ -319,9 +319,10 @@ try {
   // Issue 337: with no tap since the page loaded a show waits for 點一下開始表演 (its sound would be lost);
   // after a tap (this page has had them) it starts at once.
   const i337 = await page(`${H} return {noTap:L.showNeedsTap({audio:true,tapped:false,context:'none'}),tapped:L.showNeedsTap({audio:true,tapped:true,context:'none'}),waiting:L.showWaitsForTap};`);
-  // Issue 337 (「放完音樂為什麼要關閉？下次進來又要再點」): when the phone pauses the sound (microphone), it starts again by itself.
-  const i337b = await page(`await window.__yoga2SoundPause?.(); const paused=window.__yoga2SoundContext?.(); const t=Date.now(); while(window.__yoga2SoundContext?.()!=='running'&&Date.now()-t<3000)await new Promise(r=>setTimeout(r,50)); return {paused,after:window.__yoga2SoundContext?.(),ms:Date.now()-t};`);
-  check('issue 337: a paused sound starts again by itself (no new tap)', i337b.paused === 'suspended' && i337b.after === 'running', i337b);
+  // Issue 337 (「放完音樂為什麼要關閉？下次進來又要再點」): stopped by the phone, the music starts again by itself when something is
+  // to be played (each show's sound probe below), and not before (issues 783, 784: it took the sound from her voice).
+  const i337b = await page(`await window.__yoga2SoundPause?.(); await new Promise(r=>setTimeout(r,1500)); return window.__yoga2SoundContext?.();`);
+  check('issues 783/784: with nothing to play, a paused sound is left alone', i337b === 'suspended', i337b);
   check('issue 337: a show waits for the first tap only when there has been none', i337.noTap === true && i337.tapped === false && i337.waiting === false, i337);
   // Issue 343: while the … menu is open the lesson pauses and the 3D takes no touch; closing resumes it.
   const i343 = await page(`${H} const m=document.getElementById('practice-settings'); document.getElementById('play').click(); await sleep(800);

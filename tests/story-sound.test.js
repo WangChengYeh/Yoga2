@@ -22,7 +22,7 @@ test('a told story: the music does not come back between two lines, and a line w
     createBuffer() { return {}; } createBufferSource() { return { connect() {}, start() {} }; } };
   const synth = { speaking: false, cancel() {}, speak(u) { if (!u.text?.trim()) return; if (performance.now() - woke < 500) { lost.push(u.text); return; } heard.push(u.text); this.speaking = true; } };
   w.speechSynthesis = synth; w.SpeechSynthesisUtterance = class { constructor(text) { this.text = text; } };
-  const out = createSoundOut({ window: w }); out.music.audioContext(); w.listeners.get('touchend')(); for (const f of changed) f(); const before = resumed; woke = -1e9;
+  const out = createSoundOut({ window: w }); out.music.audioContext(); w.listeners.get('touchend')(); for (const f of changed) f(); const before = resumed; woke = -1e9; let music = true; out.floor.wants(() => music);
   synth.speak({ text: '旁白' }); ctx.state = 'interrupted'; for (const f of changed) f(); await wait(200);
   const tell = setInterval(() => out.speech.expect(250), 30); synth.speaking = false; await wait(560); assert.equal(resumed, before, 'the pause between two lines is not quiet');
   synth.speak({ text: '台詞' }); await wait(100); clearInterval(tell); synth.speaking = false; assert.deepEqual(lost, []); assert.equal(out.speech.settles, 0);
@@ -31,4 +31,18 @@ test('a told story: the music does not come back between two lines, and a line w
   ctx.state = 'suspended'; for (const f of changed) f(); while (resumed < before + 2) await wait(10);
   const session = new VoiceSession({ setTimer: (f, ms) => { const t = setTimeout(f, ms); t.unref(); return t; }, Utterance: w.SpeechSynthesisUtterance, synthesis: synth, soundSettles: () => out.speech.settles, getActivation: () => ({ hasBeenActive: true }) });
   session.speak('下一句'); assert.deepEqual(lost, []); await wait(850); assert.deepEqual([lost, heard.at(-1)], [[], '下一句']); session.stop(false);
+});
+test('a play without music: the phone\'s sound is hers, whatever asks for the music\'s clock', async () => {
+  const wait = ms => new Promise(r => setTimeout(r, ms)), w = fakeWindow(); let ctx, resumed = 0; const changed = [];
+  w.AudioContext = class { constructor() { ctx = this; this.state = 'suspended'; this.destination = {}; } addEventListener(e, f) { changed.push(f); } resume() { resumed++; this.state = 'running'; return Promise.resolve(); } createBuffer() { return {}; } createBufferSource() { return { connect() {}, start() {} }; } };
+  w.speechSynthesis = { speaking: false, speak() {}, cancel() {} }; w.SpeechSynthesisUtterance = class { constructor(text) { this.text = text; } };
+  const out = createSoundOut({ window: w }); out.music.audioContext(); w.listeners.get('touchend')(); for (const f of changed) f(); const before = resumed;
+  ctx.state = 'suspended'; for (const f of changed) f(); out.music.wake(); out.cheer.resume(); await wait(700);
+  assert.equal(resumed, before); assert.equal(out.speech.settles, 0, 'so no line waits'); assert.equal(out.floor.wanted, false);
+});
+test('once the sound is free a later tap starts nothing: the tap on a choice is when she begins to speak', async () => {
+  const w = fakeWindow({ blockMusic: true }); let ctx, resumed = 0; const changed = []; // the silent player is refused, as on the person's iPhone (unlocked: false)
+  w.AudioContext = class { constructor() { ctx = this; this.state = 'suspended'; } addEventListener(e, f) { changed.push(f); } resume() { resumed++; this.state = 'running'; return Promise.resolve(); } createBuffer() { return {}; } createBufferSource() { return { connect() {}, start() {} }; } };
+  const out = createSoundOut({ window: w }), tap = w.listeners.get('touchend'); tap(); for (const f of changed) f(); await new Promise(r => setTimeout(r, 0)); const before = [resumed, w.played.length];
+  ctx.state = 'suspended'; for (const f of changed) f(); tap(); tap(); assert.deepEqual([resumed, w.played.length], before); assert.equal(out.music.unlocked, true);
 });

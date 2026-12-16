@@ -29,10 +29,15 @@ test('question freezes the course and resumes from the same time only after the 
   h.dispatch({type:'tick',delta:1});assert.equal(h.state.time,8);
  }finally{h.close();}
 });
-test('mute, background and output failure stop guidance and never start microphone',()=>{
+test('one line that failed does not silence the cues after it',()=>{
+ const h=harness();try{
+  h.state.playing=true;h.panel.playbackChanged({type:'play'});h.spoken.at(-1).onerror({error:'synthesis-failed'});const n=h.spoken.length;h.state.time=6;h.panel.playbackChanged({type:'tick'});assert.equal(h.spoken.length,n+1);
+ }finally{h.close();}
+});
+test('mute, background and a browser that wants a tap stop guidance and never start microphone',()=>{
  const h=harness();try{
   h.state.playing=true;h.panel.playbackChanged({type:'play'});h.element('guidance-toggle').checked=false;h.element('guidance-toggle').listeners.change();h.state.time=6;h.panel.playbackChanged({type:'tick'});assert.equal(h.spoken.length,1);
-  h.element('guidance-toggle').checked=true;h.element('guidance-toggle').listeners.change();h.spoken.at(-1).onerror();assert.equal(h.element('guidance-toggle').checked,true);assert.equal(h.panel.mediaStatus.outputBlocked,true);h.state.time=10;h.panel.playbackChanged({type:'tick'});assert.equal(h.spoken.length,2);
+  h.element('guidance-toggle').checked=true;h.element('guidance-toggle').listeners.change();h.spoken.at(-1).onerror({error:'not-allowed'});assert.equal(h.element('guidance-toggle').checked,true);assert.equal(h.panel.mediaStatus.outputBlocked,true);h.state.time=10;h.panel.playbackChanged({type:'tick'});assert.equal(h.spoken.length,2);
   h.element('guidance-toggle').checked=true;h.element('guidance-toggle').listeners.change();globalThis.document.hidden=true;h.events.visibilitychange();assert.equal(h.panel.diagnostics.kind,null);assert.equal(h.microphones,0);
  }finally{h.close();}
 });
@@ -541,12 +546,13 @@ test('the sound check, 2026-12-14: a show\'s lines are said in turn, none cut by
  }finally{h.close();}
 });
 
-test('a line waiting for her to finish (sayAfter) is dropped by quiet, hush and silence (issue 653)',async t=>{ t.mock.timers.enable({apis:['setTimeout']});
+test('a line waiting for her to finish (sayAfter) is dropped by quiet and silence (issue 653); paused (hush), it waits and is said after',async t=>{ t.mock.timers.enable({apis:['setTimeout']});
  for(const stop of ['quiet','hush','silence']){
   const h=harness();try{
-   h.panel.say('第一句。');h.panel.sayAfter('等一下的那句。');h.panel[stop]();if(stop==='hush')h.panel.unhush();
+   h.panel.say('第一句。');h.panel.sayAfter('等一下的那句。');h.panel[stop]();
    await pass(t,450);
    assert.equal(h.spoken.some(u=>u.text==='等一下的那句。'),false,`${stop}: the waiting line was spoken`);
+   if(stop==='hush'){h.panel.unhush();assert.equal(h.spoken.at(-1).text,'等一下的那句。');}
   }finally{h.close();}
  }
 });
