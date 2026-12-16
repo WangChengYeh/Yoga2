@@ -152,7 +152,7 @@
 | `limits(source)`：這個來源允許的角度和距離範圍 | 每個來源自己的範圍，不再互相借用、還原。 |
 | `personCanMove`：只讀 | 規則只有一條：沒暫停、來源允許。 |
 
-**狀態：第一部分完成（步驟 3）。** 現在是 `src/devices/stage-camera/`：`index.js`（`createStageCamera()`：`setPosition` / `copyPosition` / `lerpPosition`、`setTarget` / `copyTarget` / `lerpTarget`、`lookAt`、`fov` / `near` / `far` / `aspect` 加 `project()`、`limits`、`update()`、`personCanMove`）、`director.js`（原 `camera-director.js`）、`framing.js`（原 `auto-framing.js`）。主程式、關卡、娛樂模式裡 75 處直接改鏡頭的寫法都改成走這個介面；`tests/layers.test.js` 檢查別處不能再寫鏡頭的位置、鏡頭參數、看的點和轉動範圍。讀（位置、距離、投影）不限制。 點小貓時鏡頭跟著來源 `kitten`（`coach/roam/kitten-look.js`，issues 780、782），地圖和課程的鏡頭不會跟它搶。
+**狀態：第一部分完成（步驟 3）。** 現在是 `src/devices/stage-camera/`：`index.js`（`createStageCamera()`：`setPosition` / `copyPosition` / `lerpPosition`、`setTarget` / `copyTarget` / `lerpTarget`、`lookAt`、`fov` / `near` / `far` / `aspect` 加 `project()`、`limits`、`update()`、`personCanMove`）、`director.js`（原 `camera-director.js`）、`framing.js`（原 `auto-framing.js`）。主程式、關卡、娛樂模式裡 75 處直接改鏡頭的寫法都改成走這個介面；`tests/layers.test.js` 檢查別處不能再寫鏡頭的位置、鏡頭參數、看的點和轉動範圍。讀（位置、距離、投影）不限制。 點小貓時鏡頭跟著來源 `kitten`（`coach/roam/kitten-look.js`，issues 780、782），地圖和課程的鏡頭不會跟它搶。看的時候她蹲下（`kittenLook.crouch`，`play-motion.js crouched()`，issue 795），鏡頭跟著她的眼睛。
 
 `follow(() => 來源)`：鏡頭一次只跟一個來源——`lesson`（上課視角和自動取景）、`map`（小鎮的導演、開門）、`show`（表演的分鏡、表演後滑向瑜伽墊）。這個答案只在 `app.js` 給一次，每次有人寫鏡頭時都會問。每個來源拿到的是 `stageCamera.as(名字)`：輪到它時才寫得進「站在哪、看哪」，其他時候寫了沒有作用，並記在 `refused`（回報包看得到誰在不該寫的時候寫）。鏡頭的焦段和限制不擋：來源離開時自己放回去。表演結束時先把鏡頭放回原處再交出去。
 
@@ -173,6 +173,8 @@
 ### 顯示卡 `devices/gpu`
 
 顯示卡只有一張，3D 畫面、AI 模型、姿勢模型都在用。誰用了多少、還剩多少、被系統收走時怎麼辦，只有這裡知道（issue 585：教練貼圖 175 MB 加上 AI 模型，iPhone 進關卡時 3D 被收走，連頁面一起重啟）。
+
+**被收走再還回來**（issue 796）：iPhone 會連程式自己畫的圖一起清掉。`drawn.js` 每半秒看一次場景，把新的畫布圖和房間的光（`scene.environment`）各留一份（共最多 64 MB），還回來時放回去。寫場地或房子的人不用做任何事；教練的圖來自她的檔案，另外由 `display/scene.js refreshCoachTextures` 重讀。
 
 | 介面 | 用途 |
 |---|---|

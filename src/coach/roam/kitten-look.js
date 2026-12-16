@@ -15,6 +15,7 @@ const FACE = .16, SEEN = .84;
  *  Where she can walk also far(spot) metres, still, walk(spot), face(spot) (play-mode.js kittens). */
 export function createKittenLook({ camera, controls, stageCamera, places, height = () => globalThis.innerHeight || 800, onRuntime = () => {} }) {
   let look = null; // { cats, index, key, from, to, start, back }
+  let low = 0, last = null; // how far down she is, 0…1
   let going = null; // { cats, index, key }: she is on her way to this one
   const v = new THREE.Vector3(), ray = new THREE.Raycaster(), ease = k => k * k * (3 - 2 * k);
   const clear = (a, b, blockers, skip) => { const d = a.distanceTo(b); ray.set(a, v.copy(b).sub(a).normalize()); ray.near = .02; ray.far = d; return !ray.intersectObjects(blockers, true).some(h => { for (let o = h.object; o; o = o.parent) { if (o === skip) return false; if (!o.visible) return false; } return true; }); };
@@ -39,7 +40,7 @@ export function createKittenLook({ camera, controls, stageCamera, places, height
   const lens = value => { stageCamera.magnify = value; stageCamera.project(); };
   function end() { if (!look) return; look.cats.notice(look.index, null); look = null; lens(1); onRuntime('kitten', { phase: 'left' }); }
   function begin(place, index, s, now) {
-    place.face?.(s); look = { cats: place.cats, index, key: place.key, start: now, back: false, from: { pos: camera.position.clone(), target: controls.target.clone() }, to: shot({ place, s }) };
+    place.face?.(s); look = { cats: place.cats, index, s, key: place.key, start: now, back: false, from: { pos: camera.position.clone(), target: controls.target.clone() }, to: shot({ place, s }) };
     place.cats.notice(index, look.to.pos); onRuntime('kitten', { phase: 'look', code: `${place.key}:${index}` });
   }
   const leave = () => { if (going) going.cats.notice(going.index, null); going = null; };
@@ -51,6 +52,10 @@ export function createKittenLook({ camera, controls, stageCamera, places, height
     going = null; begin(place, index, s, now);
   }
   return {
+    /** She crouches before it (issue 795: 「要蹲下看貓咪」; standing, her own arms and chest were in the way): how far down, 0…1,
+     *  and the kitten she turns to. */
+    get crouch() { return ease(low); },
+    get at() { return look?.s || null; },
     /** True while the camera is at a kitten: false at once when the picture is somebody else's again. */
     get on() { return Boolean(look) && free().some(p => p.key === look.key); },
     /** A tap at −1…1 across and up. True: it was for a kitten (or ended looking at one), and for nothing else. */
@@ -65,10 +70,12 @@ export function createKittenLook({ camera, controls, stageCamera, places, height
     /** Each frame, before the camera's own update (which app.js leaves out while `on`: its limits are another place's). */
     update(now) {
       if (going) arrive(now);
+      const step = last == null ? 0 : Math.max(0, now - last) / GLIDE, down = look && !look.back ? 1 : 0; last = now; low += Math.max(-step, Math.min(step, down - low));
       if (!look) return;
       const place = places().find(p => p.key === look.key);
       if (!place) return end(); // another place: it has put the camera where it wants it
       if (place.busy) { stageCamera.copyTarget(look.from.target); stageCamera.copyPosition(look.from.pos); stageCamera.lookAt(controls.target); return end(); }
+      if (!look.back) look.to = shot({ place, s: look.s }); // her eyes, on their way down
       const k = ease(Math.min(1, Math.max(0, (now - look.start) / GLIDE))), t = look.back ? 1 - k : k, cam = stageCamera.as('kitten');
       cam.lerpTarget(look.from.target, look.to.target, t); cam.lerpPosition(look.from.pos, look.to.pos, t); cam.lookAt(controls.target); lens(look.to.magnify ** t);
       if (look.back && k >= 1) end();
