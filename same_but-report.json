@@ -1,0 +1,221 @@
+{
+ "fail": 0,
+ "warn": 1,
+ "checks": [
+  {
+   "result": "ok",
+   "check": "nodes",
+   "value": "54 the same"
+  },
+  {
+   "result": "ok",
+   "check": "skins",
+   "value": "1 the same"
+  },
+  {
+   "result": "ok",
+   "check": "animations",
+   "value": "0 the same"
+  },
+  {
+   "result": "ok",
+   "check": "materials",
+   "value": "4 the same"
+  },
+  {
+   "result": "ok",
+   "check": "textures",
+   "value": "4 the same"
+  },
+  {
+   "result": "ok",
+   "check": "samplers",
+   "value": "1 the same"
+  },
+  {
+   "result": "ok",
+   "check": "scenes",
+   "value": "1 the same"
+  },
+  {
+   "result": "ok",
+   "check": "skeleton bind matrices",
+   "value": "the same"
+  },
+  {
+   "result": "ok",
+   "check": "Body TEXCOORD_0",
+   "value": "the same"
+  },
+  {
+   "result": "ok",
+   "check": "Body JOINTS_0",
+   "value": "the same"
+  },
+  {
+   "result": "ok",
+   "check": "Body WEIGHTS_0",
+   "value": "the same"
+  },
+  {
+   "result": "ok",
+   "check": "Body triangles",
+   "value": "26087 the same"
+  },
+  {
+   "result": "ok",
+   "check": "Head TEXCOORD_0",
+   "value": "the same"
+  },
+  {
+   "result": "ok",
+   "check": "Head JOINTS_0",
+   "value": "the same"
+  },
+  {
+   "result": "ok",
+   "check": "Head WEIGHTS_0",
+   "value": "the same"
+  },
+  {
+   "result": "ok",
+   "check": "Head triangles",
+   "value": "87081 the same"
+  },
+  {
+   "result": "ok",
+   "check": "Lashes TEXCOORD_0",
+   "value": "the same"
+  },
+  {
+   "result": "ok",
+   "check": "Lashes JOINTS_0",
+   "value": "the same"
+  },
+  {
+   "result": "ok",
+   "check": "Lashes WEIGHTS_0",
+   "value": "the same"
+  },
+  {
+   "result": "ok",
+   "check": "Lashes triangles",
+   "value": "192 the same"
+  },
+  {
+   "result": "ok",
+   "check": "LashesBrows TEXCOORD_0",
+   "value": "the same"
+  },
+  {
+   "result": "ok",
+   "check": "LashesBrows JOINTS_0",
+   "value": "the same"
+  },
+  {
+   "result": "ok",
+   "check": "LashesBrows WEIGHTS_0",
+   "value": "the same"
+  },
+  {
+   "result": "ok",
+   "check": "LashesBrows triangles",
+   "value": "1888 the same"
+  },
+  {
+   "result": "ok",
+   "check": "picture texture_0",
+   "value": "the same, 4031 x 4031"
+  },
+  {
+   "result": "ok",
+   "check": "picture texture_1",
+   "value": "the face changed, 4096 x 4096"
+  },
+  {
+   "result": "ok",
+   "check": "picture Lashes",
+   "value": "the same, 512 x 512"
+  },
+  {
+   "result": "ok",
+   "check": "picture LashesBrows",
+   "value": "the same, 512 x 512"
+  },
+  {
+   "result": "ok",
+   "check": "Body points finite",
+   "value": 18561
+  },
+  {
+   "result": "ok",
+   "check": "Head points finite",
+   "value": 48475
+  },
+  {
+   "result": "ok",
+   "check": "Lashes points finite",
+   "value": 130
+  },
+  {
+   "result": "ok",
+   "check": "Lashes (lashes, brows)",
+   "value": "not moved"
+  },
+  {
+   "result": "ok",
+   "check": "LashesBrows points finite",
+   "value": 1080
+  },
+  {
+   "result": "ok",
+   "check": "LashesBrows (lashes, brows)",
+   "value": "not moved"
+  },
+  {
+   "result": "ok",
+   "check": "Body below the chin",
+   "value": "not one point moved"
+  },
+  {
+   "result": "WARN",
+   "check": "the chin's underside (stored in the Body mesh)",
+   "value": "1355 of 18561 points, 0.99 mm at most, none below 1.380 m"
+  },
+  {
+   "result": "ok",
+   "check": "eyes: outline",
+   "value": "0.000 mm at most"
+  },
+  {
+   "result": "ok",
+   "check": "nose",
+   "value": "0.000 mm at most"
+  },
+  {
+   "result": "ok",
+   "check": "mouth: outline and corners",
+   "value": "0.028 mm at most"
+  },
+  {
+   "result": "ok",
+   "check": "hair (above the hairline and behind)",
+   "value": "0.000 mm at most"
+  },
+  {
+   "result": "ok",
+   "check": "Head triangles turned over or flat",
+   "value": "0, 0"
+  },
+  {
+   "result": "ok",
+   "check": "Body triangles turned over or flat",
+   "value": "0, 0"
+  },
+  {
+   "result": "ok",
+   "check": "seam head to body",
+   "value": "249 points of the edge; the gap grew 0.0004 mm at most"
+  }
+ ]
+}

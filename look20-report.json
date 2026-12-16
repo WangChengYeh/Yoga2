@@ -1,0 +1,74 @@
+{
+ "settings": {
+  "under_eye": 0.185,
+  "smile": 0.16,
+  "eye_makeup": 0.18,
+  "eye_lines": 0.5,
+  "blush": 2.2,
+  "lips": 0.93,
+  "cheek": 1.5,
+  "eye_hollow": 1.0,
+  "hollow_share": 0.55,
+  "hollow_wide": 0.0095,
+  "lid_hold": 0.005,
+  "temple": 1.0,
+  "jaw": 0.8,
+  "chin": 1.0
+ },
+ "texture": {
+  "under_eye": {
+   "asked": 0.185,
+   "darker_than_skin_before": 2.08,
+   "darker_than_skin_after": 1.69,
+   "lighter_by": 0.188
+  },
+  "smile": {
+   "asked": 0.16,
+   "darker_than_skin_before": 1.82,
+   "darker_than_skin_after": 1.6,
+   "lighter_by": 0.121
+  },
+  "eye_makeup": {
+   "asked": 0.18,
+   "darker_than_skin_before": 17.21,
+   "darker_than_skin_after": 14.79,
+   "lighter_by": 0.141
+  },
+  "lips": {
+   "chroma_before": 33.5,
+   "chroma_after": 31.6
+  },
+  "cheeks": {
+   "red_before": 16.2,
+   "red_after": 17.9
+  },
+  "skin_grain": {
+   "before": 0.513,
+   "after": 0.512
+  }
+ },
+ "mesh": {
+  "Head": {
+   "points": 5376,
+   "of": 48475,
+   "largest_mm": 1.52,
+   "lowest_m": 1.396
+  },
+  "Body": {
+   "points": 1355,
+   "of": 18561,
+   "largest_mm": 0.99,
+   "lowest_m": 1.38
+  },
+  "at": {
+   "cheek": 1.12,
+   "eye_hollow": 0.43,
+   "temple": 0.84,
+   "jaw": 0.65,
+   "chin_up": 0.99,
+   "eyes": 0.0,
+   "nose": 0.0,
+   "mouth_corners": 0.0
+  }
+ }
+}
