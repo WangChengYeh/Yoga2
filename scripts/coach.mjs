@@ -28,7 +28,7 @@ if (own) {
   await writeFile(join(out, 'blender.log'), `${r.stdout}\n${r.stderr}`);
   if (!/COACH_OK/.test(r.stdout || '')) stop(`  FAIL making it: ${(`${r.stdout}${r.stderr}`.match(/COACH_FAIL (.*)/) || `${r.stderr}${r.stdout}`.match(/^\w*Error: .*$/m) || ['', 'see ' + join(out, 'blender.log')]).at(-1)}`);
   say(true, `made: test-results/coach/${id}/${id}.glb`);
-} else { if (!existsSync(glb)) stop(`No such file: ${glb}`); await rm(out, { recursive: true, force: true }); await mkdir(out, { recursive: true }); }
+} else { if (!existsSync(glb)) stop(`No such file: ${glb}`); /* nothing is deleted: the file may be in there */ await mkdir(out, { recursive: true }); }
 const bytes = await readFile(glb); let file;
 try { file = inspectGLBBytes(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength)); say(true, `the file: ${(bytes.length / 1e6).toFixed(1)} MB, ${file.triangles} triangles, ${(file.json.images || []).length} pictures inside`); }
 catch (error) { say(false, `the app does not take this file: ${error.message}`); console.log('\n1 to fix. The rules: docs/GLB_IMPORT.md'); process.exit(1); }

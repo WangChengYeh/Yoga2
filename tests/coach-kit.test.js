@@ -29,3 +29,9 @@ test('scripts/ready.sh coach: what is missing for a coach, and nothing about sen
   const r = spawnSync('/bin/sh', ['scripts/ready.sh', 'coach'], { encoding: 'utf8', cwd: root, env: { PATH: bin, HOME: bin } });
   for (const what of ['Blender', 'MPFB', "MakeHuman's hair"]) assert.match(r.stdout, new RegExp(`MISSING  ${what}`)); assert.doesNotMatch(r.stdout, /GitHub CLI|ffmpeg/);
 });
+test('checking a GLB never deletes it, also from the folder of results', async () => {
+  const { spawnSync } = await import('node:child_process'), { mkdirSync, writeFileSync, rmSync } = await import('node:fs'), dir = new URL('test-results/coach/kit-test/', root), file = new URL('kit-test.glb', dir);
+  mkdirSync(dir, { recursive: true }); writeFileSync(file, 'not a glb');
+  const r = spawnSync(process.execPath, ['scripts/coach.mjs', 'test-results/coach/kit-test/kit-test.glb'], { encoding: 'utf8', cwd: root, env: { ...process.env, INIT_CWD: '' } });
+  assert.equal(r.status, 1); assert.match(r.stdout, /FAIL the app does not take this file/); assert.equal(readFileSync(file, 'utf8'), 'not a glb'); rmSync(dir, { recursive: true });
+});
