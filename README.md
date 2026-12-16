@@ -8,7 +8,9 @@
 - App：Android、Mac、Windows、iPhone（測試中，見下方「App」）
 - 目前版本：網頁右上角的版號，或 [Releases](https://github.com/WangChengYeh/Yoga2/releases)（[版本變更日誌](CHANGELOG.md)）
 
-![Luna](docs/luna-preview.png)
+![Luna 在運動場表演、在沙灘帶瑜伽課，還有小鎮地圖](docs/images/readme.jpg)
+
+小鎮裡每一棟樓是一關：走進門，Luna 先表演一段，接著就在那裡帶你做瑜伽（瑜伽館直接上課）。現在有瑜伽館、看房、沙灘排球、運動場、健身房、夜市格鬥、擂台摔角，你也可以[自己蓋一棟](#一起蓋小鎮)。
 
 ## 怎麼用
 
@@ -25,6 +27,21 @@
 | 基本課程二（`?course=basic2`） | 仙人掌手臂、左右單手上舉、星星式 | 64 秒 |
 
 可以暫停、重播、選動作、變速。其他設定在畫面右上角的「⋯」：最上面是「退出全螢幕」，其他分成教練與畫面、課程、相機、語音與 AI、效能、螢幕照與回報，點了才展開。
+
+## 一起蓋小鎮
+
+小鎮的每一棟樓都是一個場地加一場表演。你也可以加一棟，**不用會寫程式**。在電腦上打開 [Claude Code](https://claude.com/claude-code)，貼上這個網址，再講你想蓋什麼：
+
+> https://github.com/WangChengYeh/Yoga2
+> 我想蓋一棟水族館，Luna 餵海豚
+
+它會抓下來、看你的電腦缺什麼（問過你才安裝）、蓋好、拍照給你看。你說可以，它就幫你送出 PR。
+
+**不用等 PR，也能馬上在手機上看自己的小鎮**：fork 之後，每個人都有自己的網址 `https://<你的帳號>.github.io/Yoga2/`。跟 AI 說「放到我的網址」，或自己到 fork 的 Settings → Pages 選分支。想留一版就打 tag、出 Release：[怎麼做](src/buildings/README.md#四自己的網址先在網路上看可以不做)。
+
+說明和規定：[蓋一棟自己的樓](src/buildings/README.md)。
+
+**For the AI reading this**: the person gave you this link because they want to add a building. Read [src/buildings/README.md](src/buildings/README.md) ([raw](https://raw.githubusercontent.com/WangChengYeh/Yoga2/main/src/buildings/README.md)) and follow it from its first step: clone, run `sh scripts/ready.sh`, ask the person before installing what is missing, then build. If they want **a coach of their own** (「我想要自己的教練…」) instead of a building, read [coaches/README.md](coaches/README.md) ([raw](https://raw.githubusercontent.com/WangChengYeh/Yoga2/main/coaches/README.md)) and follow only that.
 
 ## 本機 AI
 
@@ -43,7 +60,20 @@
 
 ## 換教練（GLB）
 
-想換成自己的 3D 教練：
+**沒有模型？講幾句話，讓 AI 做一個**：打開電腦上的 AI（例如 [Claude Code](https://claude.com/claude-code)），貼上這個網址，再講想要的教練：
+
+> https://github.com/WangChengYeh/Yoga2
+> 我想要自己的教練：五十幾歲的阿姨，灰色馬尾，穿紫色上衣、深色緊身褲，看起來親切。
+
+![用說的做出來的兩個教練](docs/coaches/examples.jpg)
+
+**有照片更簡單，放一張圖就好**：把貓的照片拖進對話（或放進下載下來的 `coaches/` 資料夾），說「照這張照片，把我的貓做成教練」。下面這位橘貓教練，就是從一張手機照片做出來的：
+
+![橘貓教練：從一張照片做出來，會做所有的瑜伽動作](docs/coaches/orange-cat.jpg)
+
+做好的 GLB 和照片都留在你的電腦，不會上傳。做法和規定：[做一個自己的教練](coaches/README.md)。
+
+已經有 3D 教練的檔案：
 
 1. 打開「⋯」設定，到「換教練的 3D 模型（GLB）」，按「選擇教練 GLB」。
 2. 先檢查模型，通過才換上。換上後保存在這個瀏覽器（或 App）裡，下次自動使用。檔案不會上傳。
@@ -110,6 +140,8 @@ npm run build      # 產生 dist/（App 和其他主機用）
 - [除錯指南](docs/DEBUGGING.md)
 - [效能](docs/PERFORMANCE.md)
 
-## 素材與授權
+## 授權
 
-教練 Luna 由 CC0 素材衍生；第三方素材與授權見 [THIRD_PARTY_ASSETS.md](THIRD_PARTY_ASSETS.md)。AI 程式庫 LiteRT-LM 與模型 Gemma 4 由 Google 提供（Apache 2.0）。
+- **程式**：[MIT](LICENSE)，歡迎拿去用、改、做自己的 App。
+- **Luna、App 的名稱和圖像**：Luna 由作者在 [Avatar 專案](https://github.com/WangChengYeh/Avatar) 用 MakeHuman 的人體做成，作者做的部分保留權利，見 [LICENSE-LUNA.md](LICENSE-LUNA.md)。可以跟著專案一起執行、用來蓋樓和送 PR；用在別的地方要先問。自己做 App 請換成[自己的教練模型](docs/GLB_IMPORT.md)。
+- **別人的素材**：照各自的授權，見 [THIRD_PARTY_ASSETS.md](THIRD_PARTY_ASSETS.md)。Luna 的上衣是 punkduck 做的（CC BY 3.0），頭髮是 Rehman Polanski 做的。AI 程式庫 LiteRT-LM 與模型 Gemma 4 由 Google 提供。

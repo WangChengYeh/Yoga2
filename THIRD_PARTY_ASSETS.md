@@ -1,21 +1,35 @@
 # Third-party assets
 
-## Luna character (derived from Grab3D)
+The project's own code is under the MIT license ([LICENSE](LICENSE)). Luna, the app's name and its pictures are the author's and all rights are reserved ([LICENSE-LUNA.md](LICENSE-LUNA.md)). Below: what comes from others.
 
-- Source: [Woman Base Mesh](https://grab3d.com/models/characters/woman-base-character/), Grab3D, CC0-1.0.
-- [Rigged original GLB](https://grab3d.com/dl/woman-base-character-rigged/woman-base-character-rigged.glb); source license and AI-assisted creation disclosure preserved in `public/models/LUNA-LICENSE.txt`.
-- Origin: AI-assisted base and textures, cleaned and rigged by Grab3D; adapted for Yoga2.
-- Bundled derivative: `public/models/luna-v2.glb`, about 2.2 MB, 38,000 triangles, base color texture 2048px, normal texture 1024px, roughness texture 512px (exact bytes and SHA-256 in `public/models/luna-source.json`).
-- Modifications: mesh simplification on a welded surface, a new texture layout with colour, normal and roughness baked from the full source, canonical joint names, consolidated head weights, bone-heat weights around the hips, smoothed shoulder weights, jawOpen morph, reduced metallic glare, removed unused animation.
-- Source/output SHA-256 and reproducible Blender command: `public/models/luna-source.json`; build recipe: `scripts/build-coach.py`.
-- Both GitHub Pages and self-contained builds serve the derivative from this site. The former temporary Michelle asset is no longer loaded or distributed by this version.
-- Yoga2 procedural movements have not been reviewed as professional yoga instruction.
+## What Luna is built on
+
+Luna (`public/models/luna-v2.glb`, since 2026-12-13) was made by the author in the [Avatar project](https://github.com/WangChengYeh/Avatar) (avatar_001, Release 1.7): a MakeHuman body shaped with its sliders, fitted to the author's pictures of her, textured from them, and rigged. What was changed here since is in `public/models/luna-source.json`. The author's own part is kept ([LICENSE-LUNA.md](LICENSE-LUNA.md)). These parts come from others, were changed in shape and colour, and keep their own terms:
+
+| Part | From | By | License |
+|---|---|---|---|
+| Body, teeth, eyes, eyelashes, eyebrows | [MakeHuman](https://static.makehumancommunity.org/about/license.html) core assets | Data Collection AB, Joel Palmius, Jonas Hauquier | CC0 |
+| Top | `punkduck_sport_bra`, [Underwear 02](https://static.makehumancommunity.org/assets/assetpacks/underwear02.html) | punkduck | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+| Hair (bun) | `rehmanpolanski_hair_bun_brown`, [Hair 01](https://static.makehumancommunity.org/assets/assetpacks/hair01.html) | Rehman Polanski | CC0 |
+| Shorts | made in the Avatar project from the MakeHuman body | the author | |
+
+The hair is used under CC0, as MakeHuman Community publishes it: on the pack's page (read 2026-12-16) and in the pack's own record, `packs/hair01.json` (`"license": "CC0"`; pack downloaded 2026-12-03, SHA-256 `49445d69848a313ec41a9970f6a0fe4bcf925c9f1c6ef40a76f119c2e07940c9`). It was adapted from MakeHuman's own Ponytail01. A comment at the top of its `.mhclo` file still names AGPL3.
+
+Before 2026-12-13 the coach was made from Grab3D's [Woman Base Mesh](https://grab3d.com/models/characters/woman-base-character/) (CC0-1.0, AI-assisted). Those files are in the history of this repository and remain CC0.
+
+## Scans in the venues
+
+- Poly Haven, CC0: every one is listed in [public/shows/CREDITS.md](public/shows/CREDITS.md).
+
+## The taxi
+
+- Car Kit by Kenney, CC0: `public/models/taxi/KENNEY-LICENSE.txt`.
 
 ## Three.js
 
 - Version: 0.180.0, MIT license, copyright Three.js authors.
 - The build includes the upstream license at `dist/vendor/THREE-LICENSE.txt`.
-- The `dist/` build serves browser modules from the same origin. The root GitHub Pages entry uses the same version pinned on jsDelivr, and loads the bundled Luna character from this site.
+- The `dist/` build serves browser modules from the same origin. The root GitHub Pages entry uses the same version pinned on jsDelivr, and loads Luna from this site.
 
 ## MediaPipe Tasks Vision and Pose Landmarker Lite
 
@@ -35,3 +49,6 @@
 - Gemma 4 E2B (instruction-tuned), the `.litertlm` builds from https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm (exact files, sizes and SHA-256 in `src/devices/ai/llm-models.json`). Downloaded on the device after the person agrees; never in this repository or in an app package. Model license and use terms: as stated on that model card.
 - LiteRT-LM (Apache-2.0, https://github.com/google-ai-edge/LiteRT-LM): `@litert-lm/core` 0.20.1 in the browser (jsDelivr on Pages, bundled in the build) `com.google.ai.edge.litertlm:litertlm-android` 0.20.1 in the Android app, and the prebuilt `CLiteRTLM` library with its Swift API (v0.20.1) in the Mac and iPhone apps (downloaded by `scripts/litertlm-apple.sh`, not in git), and `litert-lm.dll` from `litert_lm_c_api` 1.1.0 (v0.20.1) in the Windows app (downloaded by `windows/package.ps1`).
 
+## Pictures of MakeHuman's assets
+
+`docs/coaches/catalog.jpg` and `docs/coaches/examples.jpg` show hair, clothes and skins of MakeHuman's system assets pack (CC0). The pack itself is not in this repository: `npm run coach-assets` downloads it for someone making a coach ([coaches/README.md](coaches/README.md)).

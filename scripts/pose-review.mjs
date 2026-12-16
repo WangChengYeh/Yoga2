@@ -7,15 +7,14 @@
 // Writes test-results/pose-sheet/all-<lesson>.png and all-measures.json.
 import { createServer } from 'node:http';
 import { readFile, writeFile, mkdir, mkdtemp, rm } from 'node:fs/promises';
-import { spawn, execFileSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
+import { findChrome } from './chrome.mjs';
 import { extname, join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import assert from 'node:assert/strict';
 
 const root = resolve('dist'), out = resolve('test-results/pose-sheet'), port = 48010 + Math.floor(Math.random() * 8), debugPort = 9500 + Math.floor(Math.random() * 30);
-let chrome = process.env.CHROMIUM_BIN;
-if (!chrome) for (const c of ['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser']) try { chrome = execFileSync('which', [c], { encoding: 'utf8' }).trim(); break; } catch { /* next */ }
-if (!chrome && process.platform === 'darwin') chrome = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const chrome = findChrome();
 assert.ok(chrome, 'Set CHROMIUM_BIN to an installed Chromium/Chrome executable.');
 
 // The built files import each other with ?v=<version>: use the same, or the

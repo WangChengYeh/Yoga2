@@ -1,0 +1,31 @@
+{
+  "name": "美玲",
+  "sex": "woman",
+  "age": 55,
+  "look": "asian",
+  "body": {
+    "muscle": 0.5,
+    "weight": 0.55,
+    "height": 0.45,
+    "proportions": 0.6,
+    "bust": 0.45
+  },
+  "targets": {
+    "mouth-angles-up": 0.5,
+    "eye-height2-incr": 0.3
+  },
+  "skin": "middleage_asian_female",
+  "hair": {
+    "style": "ponytail01",
+    "color": "#8d8781"
+  },
+  "clothes": [
+    {
+      "name": "female_sportsuit01",
+      "colors": [
+        "#b86fa8",
+        "#33404f"
+      ]
+    }
+  ]
+}

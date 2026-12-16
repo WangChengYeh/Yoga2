@@ -23,7 +23,8 @@
 //   per step) and exits 1 on any failure.
 import { createServer } from 'node:http';
 import { readFile, writeFile, mkdir, mkdtemp, rm } from 'node:fs/promises';
-import { spawn, execFileSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
+import { findChrome } from './chrome.mjs';
 import { extname, join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { LEVELS } from '../src/levels/index.js';
@@ -45,9 +46,7 @@ const issuesOnly = process.argv.includes('--issues');
 const desktop = process.argv.includes('--desktop'), device = attach ? 'app' : desktop ? 'desktop' : 'phone';
 const root = resolve('.'), out = resolve('test-results/release', device);
 const port = 48100 + Math.floor(Math.random() * 50), debugPort = 9520 + Math.floor(Math.random() * 40);
-let chrome = process.env.CHROMIUM_BIN;
-if (!chrome) for (const c of ['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser']) try { chrome = execFileSync('which', [c], { encoding: 'utf8' }).trim(); break; } catch { /* next */ }
-if (!chrome && process.platform === 'darwin') chrome = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const chrome = findChrome();
 if (!chrome && !attach) { console.error('Set CHROMIUM_BIN to an installed Chrome/Chromium.'); process.exit(2); }
 
 const order = levelOrder(LEVELS, CHAPTERS), levels = order.filter(l => l.kind !== 'hall'), hall = order.find(l => l.kind === 'hall');

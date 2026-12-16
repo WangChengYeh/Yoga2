@@ -45,7 +45,6 @@
 | 4 | 健身房 | 器材表演 `shows/workout.js`（issue 207）、場地 `gym3d.js` | `side`、`reach` | 42 MB（打包後 12 MB） | 做好 |
 | 5 | 夜市 | 格鬥 `fighter.js`、`street.js` | `star`、`open` | 56 MB（打包後 10 MB） | 做好 |
 | 6 | 擂台 | 女子摔角 `wrestle.js` | `cactus`、`side` | 0（打包後 0.1 MB） | 做好 |
-| 8 | 破屋 `venues/cabin.js` | 破屋翻修 `shows/renovation.js`（互動選擇，不是 Avatar 搬來的） | 照課程包順序 | 0（程式建模，無素材、無 manifest） | 做好 |
 | 之後 | 森林 | 精靈弓手 `archer.js`、`forest.js`、`bow.js` | 現有的六個動作裡選兩個 | 50 MB | 〃 |
 | 之後 | 雪山 | 冰雪魔法 `ice.js`、`crown.js` | 現有的六個動作裡選兩個 | 18 MB | 〃（歌聲見「授權」） |
 | 不放 | 舞台 | KTV `ktv.js` | | 65 MB | 沒有歌聲檔就不能開（見「授權」） |
@@ -66,7 +65,7 @@ src/levels/README.md      加一關的步驟
 src/coach/roam/level-layout.js       純函式：號碼、分章、小鎮的路和樓的位置、走到門口的路線、哪一關開了
 src/flow/level-progress.js     進度（存在裝置上）
 src/flow/level-gates.js        地圖上的樓（招牌、屋頂上的牌子、門口的圈、關了是灰色）和點擊
-src/flow/level-buildings.js    每一種場地的樓長什麼樣子（看房：斜屋頂的房子；沙灘：茅草屋＋陽傘＋網；運動場：橢圓看台＋燈；健身房：玻璃門面＋屋頂啞鈴；夜市：紅棚攤位＋燈籠；擂台：紫色圓頂＋聚光燈；破屋：歪斜雪屋頂＋破窗木板＋煙囪）
+src/buildings/<場地id>.js      每一種場地的樓長什麼樣子，一棟一個檔；index.js 自動產生（npm run levels），積木在 kit.js（看房：斜屋頂的房子；沙灘：茅草屋＋陽傘＋網；運動場：橢圓看台＋燈；健身房：玻璃門面＋屋頂啞鈴；夜市：紅棚攤位＋燈籠；擂台：紫色圓頂＋聚光燈）
 src/flow/play-levels-state.js  一關的六個階段（純的 reducer）
 src/venues/<id>.js        一個場地一個檔（場景、瑜伽墊的位置）；大的部分放 src/venues/<id>/（例：arena/stands.js 看台和觀眾）
 src/shows/<id>.js         一場表演一個檔（在某個場地裡的時間表：動作、鏡頭、字卡、口白）；搬來的時間表放 src/shows/<id>/timeline.js
@@ -84,6 +83,11 @@ src/flow/level-prefetch.js     先下載：一次一個，走去的那一關最�
 src/show-kit/small.js     手機（觸控、短邊小於 600 px）用手機版圖
 src/show-kit/packed.js    打包檔拆出來的檔案（blob: 網址），場地的載入從這裡拿
 scripts/show-audio.py     一場的聲音：Avatar 的 make_audio.py（取 origin/main 那個 commit 的檔），不錄人聲
+src/show-kit/play.js      互動表演：問人要做什麼，演出來，到一個結局（規則在 play-rules.js，流程在 flow/level-game.js）
+src/show-kit/perform.js   story.js 和 play.js 共用的動作引擎
+src/show-kit/story.js     把表演寫成一張清單（姿勢、走位、鏡頭、字幕、口白、道具）；place.js 用簡單形狀搭場地；poses.js 現成姿勢
+scripts/new-building.mjs  `npm run new-building -- <id> <名稱>`：一整棟新的（樓、場地、表演、音樂），從 templates/building/ 產生；步驟在 src/buildings/README.md
+scripts/building.mjs      `npm run building -- <id>`：做音樂和檔案清單、檢查、拍照
 scripts/new-level.mjs     `npm run new-level <id>`：產生一關的空檔和測試
 ```
 
@@ -143,7 +147,6 @@ export default {
 場地 `src/venues/<id>.js` 的合約：`async build({ THREE, assets, quality }) → { group, mat: { x, z, heading }, update(t), dispose() }`。場地自己就能當上課的背景；表演只是在場地裡加一段時間表。
 
 - **做好的樣子（步驟 2）**：表演的 `build({ THREE, rig, venue })` 回傳 `{ frame(s, aspect) → { camera: { pos, look, fov }, caption, banner, venue: { t, busy, at } }, dispose }`；`flow/play-levels.js` 每一格呼叫它（app.js 這時把教練和鏡頭交出去），字卡顯示在畫面下方，場地照 `venue` 更新觀眾、閃光、大螢幕、彩帶。表演的模組也寫 `assets`（要打包的貼圖、聲音）和 `says`（口白和秒數）。場地的合約多了 `fog`（離開時放回）和 `update()`。
-- **互動表演（`interactive: true`，破屋翻修）**：表演沒有時鐘結束（`coach/show/player.js` 的 `until` 是 `Infinity`），停在 `show` 階段等玩家。遊戲狀態只有一個擁有者 `flow/renovation-game.js`：12 輪灑狗血八點檔劇情（豪門棄女、神秘老婆婆、小貓、假哥哥背叛、地下室遺產），每輪至少一個正向、一個負向、一個正負混合選項（如砍牆木材大增但更冷、燒家具取暖但舒適下降），有陷阱與延遲後果（神秘罐頭、繼母蛋糕、假哥哥抵押房契）。數值有金幣／木材／溫暖／舒適，加體溫／體力：寒夜扣體溫、生活扣體力，任一歸零進入死亡結局；食物補體力（有些是陷阱）。選「做瑜伽暖身」（第 3/6/9 輪，體溫或體力危險時每輪都有緊急瑜伽）會用 `game-yoga` 事件真的去瑜伽墊上現有課程，`lesson-done` 回到破屋才套用體溫↑、體力↓。每次選擇後是一段舞台劇演出（動作 2.8–4 秒；字幕慢慢吐字每字 70–110ms、整句停留 1.7–2.6 秒，面板等字幕播完才展開；按鈕/點字幕兩段式：第一次「⏩ 加速」立即打完本句並快速播完剩餘，第二次「⏭ 跳過」才跳過整段）：每個選擇對應專屬 act（跪地痛哭、張臂迎陽光、叉腰怒指、抱小貓、捧熱湯、顫抖抱臂、跳起歡呼、鞠躬、暈倒、瑜伽伸展等 32 種關鍵幀動作，預備→爆發→定格，鏡頭緩推）；Luna 模型無 morph targets 與臉部骨頭（已查 GLB），表情用頭傾斜/轉頭、肩膀、手勢與全身演出，場地燈光/雪勢/情緒火花（喜金、哀淚藍、怒火紅）配合，場地照 flags 變樣（牆洞、壁爐、燒掉的家具、遺產箱、老婆婆、瑜伽角招牌）。旁白與 Luna 台詞除了選單，也以舞台字幕逐句打字顯示在畫面上方（旁白深藍、Luna 粉紫，時序與動作同步），語音依序念 Luna 台詞與旁白各一次；數值變化不用浮動彈出，且等演出與字幕過場結束才觸發：過場期間條狀圖與金幣/木材保持舊值，面板展開後依序逐個更新（體溫→體力→溫暖→舒適→金幣→木材，只播有變化的，間隔 320ms），條狀圖每項 2.4 秒慢慢變長/變短、數字同步跳動，金幣/木材 1.8 秒數字跳動加圖示彈跳/抖動，正在更新的那項高亮放大、增加時條尾發光、減少時變紅抖動；選項（與結局的再玩一次）等全部數值播完才啟用，加速字幕時數值提前並加速，跳過整段或按「⏭ 跳過數值」直接到終值。字幕與事件/選項文字用 line-break:strict 與語意分行，避免標點孤行與怪斷行。畫面是下方控制區的深色玻璃面板（手機直向最多下半屏，Luna 看得到；事件 16px、選項 15px 卡片），體溫/體力/溫暖/舒適是條狀圖（危險變紅閃爍）、金幣/木材是圖示數字；面板可手動收合成一條小 bar，選完自動收合播放演出再展開（期間不能重複點，死亡/結局也先演出再展開結局，回地圖/暫停/跳過取消全部計時與特效節點）；成就（13 個、彩蛋，localStorage 跨局保留，解鎖有提示）在面板內的另一頁，每項標注觸發條件、已解鎖打勾。結局 13 種由好到壞（含隱藏遺產女王、兩種死亡）；結局與結果畫面都有明顯「🔁 再玩一次」（結局原地重置、結果經地圖重進）與「回地圖」。「跳過翻修去上課」「暫停」和一般表演一樣；Tour 自動跳過不卡住（`tests/renovation-game.test.js` 抽樣 300 局驗證不卡死）。
 - **教練的骨架（量過）**：Avatar 的 GLB 靜止時是 T 字，Luna 是 A 字（手臂往下約 70°）。表演開始時 `coach/show/show-rig.js` 先把教練瞄成 Avatar 的靜止方向（量出來的一張表，`AVATAR_REST`），再照 Avatar 的公式 `local = REST·W⁻¹·q·W` 擺姿勢；站的位置、面向、翻轉放在教練的舞台上；結束時每根骨頭和舞台都放回去（上課的姿勢不會管脖子、腳）。
 - **一個 renderer**：場景加進 Yoga2 的 `scene`，不開第二個 canvas。Avatar demo 的後製（`EffectComposer`、bloom、環境遮蔽）第一版不搬；`quality` 高的裝置之後再加。
 - **教練**：`coach/show/show-rig.js` 把 Avatar 的 `POSE`（每根骨頭繞房間軸轉幾度）套到 Yoga2-Humanoid-1 的 22 個關節；手指骨有就用、沒有就略過；每一格貼地（Avatar 的 `footing.js` 的做法）。預設教練 Luna 先用；之後換 ChatGPT avatar 不用改表演的程式。
@@ -172,7 +175,7 @@ export default {
 - 每個 id 一份 `manifest.json`（場地和表演同名時寫在同一份，例如 house）：列出每個檔、大小、sha256，每張圖的手機版（`small`），和兩個打包檔（`pack`、`packSmall`）。
 - **手機版圖**（人，2026-12-12：「錯，圖像錯是程式bug!」：圖變小可以，圖錯才是 bug）：手機（觸控、短邊小於 600 px）的場地每張圖都用 256 px 的 `.s.jpg`，模型自己的貼圖也是（`scan.js` 的 `LoadingManager` 換網址）。電腦和平板用 512 px。第 1 關在手機上 8.8 MB → 5.4 MB。
 - **打包**（人，2026-12-12：「你要打包！」「不是傳180小檔！」）：網站上每個場地和表演是一個檔（`packs/<id>.bin`，手機 `packs/<id>.s.bin`），一次下載，拆成 blob: 網址放在 `show-kit/packed.js`，場地載入時從那裡拿，不再向網路要檔案。打包檔沒下載成功就再要一次（3 次），不改抓小檔案。原因：iPhone 13 用 4G 下載 180 個小檔案，只用到網路的 0.7 / 1.9 Mbit/s（第 1 關 42 秒）。格式：`YPK1`、表頭長度（uint32，little-endian）、表頭（JSON：每個檔的 file、offset、bytes、type）、各檔的內容。只有網站有打包檔（`sync-pages.mjs` 在 `index.html` 加 `data-packs-url="./packs/"`）；App 的檔案在裝置上，一個一個讀，一次 20 個。
-- **第 1 關是瑜伽館**（人，2026-12-12：「第1關改成瑜伽館，地圖中要走過去，其它關+1」）：`src/levels/hall-1.js`（`kind: 'hall'`），地圖上一棟綠屋頂的樓（`flow/level-buildings.js` 的 `hall`），放在離墊子最近的那塊地。走到它的門口就回到瑜伽館（關掉娛樂模式），跟按「進入瑜伽館」一樣；反過來，按「離開瑜伽館」時她從這棟樓的門口走出來，站在門前的街上（人，2026-12-12：「離開瑜伽館的時候就要從瑜伽館門口離開」）；按「進入瑜伽館」或說「回瑜伽館」，她走到這棟樓的門口才進去。
+- **第 1 關是瑜伽館**（人，2026-12-12：「第1關改成瑜伽館，地圖中要走過去，其它關+1」）：`src/levels/hall-1.js`（`kind: 'hall'`），地圖上一棟綠屋頂的樓（`src/buildings/hall.js`），放在離墊子最近的那塊地。走到它的門口就回到瑜伽館（關掉娛樂模式），跟按「進入瑜伽館」一樣；反過來，按「離開瑜伽館」時她從這棟樓的門口走出來，站在門前的街上（人，2026-12-12：「離開瑜伽館的時候就要從瑜伽館門口離開」）；按「進入瑜伽館」或說「回瑜伽館」，她走到這棟樓的門口才進去。
 - **進出都走地圖**（人，2026-12-12：「所有的邏輯要一致，離開某一關，要到地圖，再去另一關，去瑜伽館，也是先去地圖」）：在關卡裡要去別的關（「去第 N 關」「下一關」）或回瑜伽館，都先從這一關的門口出來到地圖，再走到要去的那棟樓門口進去（`flow/play-levels.js` 的 `viaMap`）。只有「再一次」留在同一關。它沒有場地、表演、課，永遠是開的，也不擋第 2 關。其他關都往後一號（看房是第 2 關）。
 - **先下載**（人，2026-12-12：「預抓，進地圖就抓第一關，預抓兩關」）：一進地圖，還沒過的前兩關（瑜伽館不算）（和它們的程式）就在背景下載；她走向哪一關，那一關排第一，正在下載的別關先停、之後接著抓。一次只下載一關，進度用位元組算。
 - `public/shows/` 進 repo（公開：只有 CC0 的掃描和程式合成的聲音，沒有人物）。
@@ -249,7 +252,7 @@ export default {
 | 音樂、音效 | `make_audio.py` 用程式合成 | 可以 |
 | 口白 | Mac 內建語音 `say` 錄的 | **不放**：系統語音的錄音能不能散布不確定。改由裝置自己的語音現場念 |
 | KTV、冰雪的歌聲 | 研究用的歌聲模型唱的 | **不放**：模型的授權不確定。KTV 不做；冰雪用它本來就有的鐘琴旋律（沒有歌聲檔時的做法） |
-| 教練模型（ChatGPT avatar） | avatar 專案 | **要人決定**：規則是 avatar 的 GLB 不進公開的 repo；要讓所有人看到就得跟 App 一起公開。在那之前，公開版用 Luna，自己的手機用「換教練的 3D 模型」匯入 |
+| 教練模型 Luna | 作者自己的 avatar | 已放進（2026-12-13 起）。權利保留，不在 MIT 授權裡：[LICENSE-LUNA.md](../LICENSE-LUNA.md) |
 
 ## 步驟（一步一個 PR）
 

@@ -34,6 +34,15 @@ jobs:
         run: git diff --exit-code -- index.html
       - name: Fullscreen settings layout in Chromium
         run: npm run test:settings-layout
+      - name: Buildings made earlier still work in the app (headless Chrome)
+        run: npm run test:building-api
+      - name: Keep their pictures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: building-api
+          path: test-results/building-api/
+          if-no-files-found: ignore
       - name: Coach drawn on a first visit (headless Chrome, software WebGL)
         run: npm run test:coach-render
       - name: Keep the coach screenshot

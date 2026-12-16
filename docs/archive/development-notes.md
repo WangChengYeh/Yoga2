@@ -55,7 +55,7 @@ M8 匿名流程已實作。**專用 App 仍待擁有者在 GitHub 核准建立�
 - 模型約 1.96 MB、36,000 個三角形，含真正的 `jawOpen` 嘴型目標，保留三個動作、相機及語音功能。
 - 128 項自動測試通過。已以實際程式姿勢匯出並離線渲染檢查；手機外觀、觸控與效能仍待實機驗收。
 
-![Luna 模型離線渲染預覽，非網頁截圖](../luna-preview.png)
+（舊版 Luna 的預覽圖，已移除。）
 
 ## 語音功能（M4）
 
@@ -260,8 +260,7 @@ M5 已換成白皙膚色、運動服的 Luna，M6 已加入即時去背影像。
 
 以下使用同一張真人測試照、正式去背／校準／固定構圖函式，以及網頁的實際 Luna 動作姿態，透過 Blender CPU 渲染。兩張圖採相同鏡頭與站位；真人為靜態照片，這些不是手機或網頁截圖。
 
-![站姿：匹配頭肩比例與半身範圍](layout-standing-v071.png)
-![展臂：人物變寬但站位與鏡頭不變](layout-open-v071.png)
+（兩張圖裡有真人，已移除。）
 
 可重製：先 `npm run test:portrait`，再執行 `node scripts/prepare-layout-qa.mjs`、`blender -b -t 2 --python scripts/render-layout-qa.py`。輸出在 `test-results/`，需與手機上的實際渲染分別驗收。
 

@@ -1,8 +1,8 @@
-# Real half-body photo through the pose model
+# A half-body picture through the pose model
 
-`half-body-portrait.jpg` is the user-provided photo, included at the user's explicit request for GitHub testing. It is a test asset, not a stock-photo license grant.
+`half-body-luna.jpg` is Luna from head to chest, as a phone's camera sees someone near it, drawn with the app's own lights: `npm run build && node tools/coach-glb/render_views.mjs public/models/luna-v2.glb <folder>`, its `half.png` saved as a JPEG. No photo of a real person is kept in this repository.
 
-The test runs the repository's SHA-256-verified Pose Landmarker Lite model file on the photo, then feeds its real output into the app's own AI skeleton code.
+The test runs the repository's SHA-256-verified Pose Landmarker Lite model file on the picture, then feeds its real output into the app's own AI skeleton code.
 
 ## Reproduce
 
@@ -18,14 +18,14 @@ npm run test:pose-photo
 
 The native adapter uses MediaPipe Python 0.10.21; the website uses Tasks Vision. The model weights are identical and verified. This checks the model and the app's skeleton code, not browser rendering.
 
-Landmarks go to ignored `test-results/pose-photo/` and are regenerated on every run. The photo is not modified.
+Landmarks go to ignored `test-results/pose-photo/` and are regenerated on every run. The picture is not modified.
 
 ## Observed result
 
-- Input: 1080 × 1440; model frame: 384 × 512.
+- Input: 900 × 1200; model frame: 384 × 512.
 - One pose detected. Nose and both shoulders are visible; the shoulder midpoint is derived from those shoulders.
 - Three valid upper-body links: nose → shoulder midpoint, left shoulder → midpoint, right shoulder → midpoint.
-- Hips, legs and feet are outside the photo or have insufficient confidence, so they must not be drawn.
+- Hips, legs and feet are outside the picture or have insufficient confidence, so they must not be drawn.
 
 ## Activation evidence regression
 

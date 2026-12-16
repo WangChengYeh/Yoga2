@@ -7,8 +7,10 @@
 //               (the devices' pictures, the way out and the menu are the top bar's own buttons)
 //   bottom bar  caption  the message line: a show's subtitle and banner
 //               barTitle what the bar is about (課程, or 第 N 關 in a level's lesson)
+//               choices  what is asked in a show that asks, how full the meters are, and the choices as buttons. It opens
+//                        upwards out of the bar while a choice is waited for, and is gone while she acts
 //               hint     the lesson's hint line and its numbers (hint.js draws it 4 times a second)
-import { el } from '../display/dom.js?v=0.17.99';
+import { el } from '../display/dom.js?v=0.17.101';
 
 const text = (document, id) => {
   const node = () => el(document, id);
@@ -50,6 +52,24 @@ export function createBars(document) {
       get shown() { const box = el(document, 'pose-digits'); return Boolean(box && !box.hidden); },
     },
     caption: { ...caption, set(value) { const n = caption.node(); if (!n) return; const t = caption.set(value); n.hidden = !t; }, hide() { const n = caption.node(); if (n) n.hidden = true; } },
+    // { ask, meters: [{ id, name, value, max }], options: [{ index, text, cost, lacks, lesson }], note } or null: nothing asked.
+    choices: {
+      set(asked, pick = () => {}) {
+        const box = el(document, 'show-choices'); if (!box) return;
+        const key = asked ? JSON.stringify(asked) : ''; if (box.dataset.asked === key) return; box.dataset.asked = key;
+        box.hidden = !asked; if (!asked) return;
+        const make = (tag, name, words) => { const n = document.createElement(tag); n.className = name; if (words != null) n.textContent = words; return n; };
+        // The meters stay the same elements from question to question, so a bar is seen to grow or shrink.
+        let row = box.children?.[1]; if (!row || row.dataset.of !== asked.meters.map(m => m.id).join()) { row = make('div', 'choice-meters'); row.dataset.of = asked.meters.map(m => m.id).join(); row.append(...asked.meters.map(m => { const n = make('div', 'choice-meter'), fill = make('i', ''), bar = make('b', ''); bar.append(fill); n.append(make('span', '', m.name), bar, make('em', '')); return n; })); }
+        const ask = make('p', 'choice-ask', asked.ask); if (asked.note) ask.append(make('small', '', asked.note));
+        const buttons = asked.options.map(o => {
+          const b = make('button', 'choice', o.text); b.type = 'button'; b.dataset.choice = o.index; b.disabled = Boolean(o.lacks); if (o.lesson) b.dataset.lesson = '1';
+          const side = o.lacks || o.cost; if (side) b.append(make('small', '', side)); b.addEventListener('click', () => pick(o.index)); return b;
+        });
+        box.replaceChildren(ask, row, ...buttons);
+        asked.meters.forEach((m, i) => { const [, bar, n] = row.children[i].children; n.textContent = String(m.value); const set = () => { bar.children[0].style.width = `${Math.round(m.value / m.max * 100)}%`; }; (globalThis.requestAnimationFrame || (f => f()))(set); });
+      },
+    },
     barTitle: { set: value => barTitle.set(value || '課程'), get value() { return barTitle.value; } },
     // The hint (hint.js): its box, the line and the numbers under it.
     hint: { box: () => el(document, 'stage-hint'), message: () => el(document, 'stage-hint-message'), values: () => el(document, 'stage-hint-values') },

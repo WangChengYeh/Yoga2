@@ -199,9 +199,10 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   }
   if (onlyPart === 'voice') { result.endedAt = new Date().toISOString(); result.ok = result.voice.ok; await writeFile(join(out, 'result.json'), JSON.stringify(result, null, 2)); ws.close(); process.exit(result.ok ? 0 : 1); }
   const levels = (await page(`return window.__yoga2Levels.state.levels.map((l,i)=>({number:i+1,id:l.id,name:l.name}));`));
-  const { LEVELS } = await import('../src/levels/index.js');
+  const { LEVELS, SHOWS } = await import('../src/levels/index.js');
   for (const level of levels) {
     const show = LEVELS.find(l => l.id === level.id)?.show; if (!show || (only.length && !only.includes(level.number))) continue;
+    if ((await SHOWS[show]()).default.interactive) { console.log(`  --  ${level.name}: its show asks and has no length: not compared`); continue; }
     let reference; try { await readFile(`public/shows/${show}/audio.mp3`); reference = `public/shows/${show}/audio.mp3`; } catch { continue; }
     // 「去第 N 關」 from wherever she is: from a level the app goes out to the map first and walks on (back_to_map and
     // then go_level at once lost every other level while she was still walking out of the door).

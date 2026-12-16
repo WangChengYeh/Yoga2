@@ -1,0 +1,70 @@
+// A show that asks (show-kit/play.js, flow/level-game.js): the rules, the round on the screen, the lesson in the middle.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { begin, choose, choicesOf, fits } from '../src/show-kit/play-rules.js';
+import { play, at } from '../src/show-kit/play.js';
+import { createLevelGame } from '../src/flow/level-game.js';
+import { reduceLevel } from '../src/flow/play-levels-state.js';
+import { createBars } from '../src/devices/bars/index.js';
+
+const act = { keys: [at(0, 'stand'), at(2, 'stand')], camera: { at: [0, 1.5, 4], look: [0, 1, 0] } };
+const show = play({ id: 'x', venue: 'x', name: '試', meters: { warm: { name: '溫暖', start: 3, max: 10, empty: '累了，歇一下。' }, coins: { name: '金幣', start: 4, max: 9 } },
+  rounds: [
+    { ask: '窗戶？', choices: [{ text: '換新', act: 'a', cost: { coins: 3 }, gives: { warm: 3 }, sets: 'window' }, { text: '不管', act: 'a', cost: { warm: 3 } }, { text: '瑜伽', act: 'a', lesson: true, gives: { warm: 2 } }] },
+    { ask: '窗外有貓', when: 'window', choices: [{ text: '開窗', act: 'a', sets: 'cat' }, { text: '買魚', act: 'a', cost: { coins: 2 } }] },
+    { ask: '晚上了', choices: [{ text: '睡', act: 'a' }, { text: '瑜伽', act: 'a', lesson: true }] } ],
+  acts: { a: act }, endings: [{ title: '有貓', text: '好', act: 'a', when: 'cat' }, { title: '暖', text: '好', act: 'a', when: { warm: 4 } }, { title: '平安', text: '好', act: 'a' }] });
+
+test('the rules: costs, what was set, a round passed over, the first ending that fits', () => {
+  const s0 = begin(show.play); assert.deepEqual(s0.meters, { warm: 3, coins: 4 });
+  const window = choose(show.play, s0, 0).state; assert.deepEqual([window.round, window.meters.warm, window.meters.coins, window.has], [1, 6, 1, ['window']]);
+  const fish = choicesOf(show.play, window)[1]; assert.equal(fish.lacks, 'coins'); assert.equal(choose(show.play, window, 1).choice, null, 'not enough coins: nothing happens');
+  const cat = choose(show.play, choose(show.play, window, 0).state, 0).state; assert.equal(show.play.endings[cat.ending].title, '有貓');
+  const tired = choose(show.play, s0, 1); assert.equal(tired.tired, 'warm'); assert.equal(tired.state.meters.warm, 3, 'used up: she rests and goes on'); assert.equal(tired.state.round, 2, 'no window, no cat at it');
+  const yoga = choose(show.play, s0, 2).state; assert.equal(yoga.lesson, true); assert.deepEqual(choicesOf(show.play, yoga).map(c => c.choice.text), ['睡'], 'one lesson in a play');
+  assert.ok(fits({ when: ['window', { warm: 6 }] }, window) && !fits({ unless: 'window' }, window));
+});
+
+test('the steps of a level whose show has its lesson in the middle', () => {
+  const order = [{ id: 'x', show: 'x' }], go = (s, ...t) => t.reduce((a, type) => reduceLevel(a, { type }, { order }), s), start = { phase: 'show', level: 'x' };
+  assert.deepEqual(go(start, 'game-lesson', 'at-mat', 'lesson-done'), { phase: 'show', level: 'x', taught: true });
+  assert.equal(go(start, 'game-lesson', 'at-mat', 'lesson-done', 'game-lesson').phase, 'show', 'one lesson');
+  assert.equal(go(start, 'game-lesson', 'at-mat', 'lesson-done', 'show-done').phase, 'result');
+  assert.equal(go(start, 'show-done').phase, 'to-mat'); assert.equal(go(start, 'show-done', 'at-mat', 'lesson-done').phase, 'result');
+  assert.deepEqual(go(start, 'show-done', 'at-mat', 'lesson-done', 'replay'), { phase: 'show', level: 'x' });
+});
+
+// The app around the game: a stage whose acts end when told, a storage, what was said.
+function table({ tour = false } = {}) {
+  const t = { acts: [], said: [], lessons: 0, ended: 0, acting: false, store: {} };
+  const stage = { act(n, o) { t.acts.push([n, o.caption]); t.acting = true; return o.say || ''; }, finish() { t.acting = false; }, know(s) { t.known = s; }, get acting() { return t.acting; } };
+  t.game = createLevelGame({ stage: () => stage, say: x => t.said.push(x), lesson: () => t.lessons++, ended: () => t.ended++, storage: { getItem: k => t.store[k] ?? null, setItem: (k, v) => { t.store[k] = v; } } });
+  t.done = () => { t.acting = false; t.game.step(); }; t.game.start(show, 'x-1', { tour }); t.game.step(); return t;
+}
+
+test('a round: asked, chosen, acted, asked again; a rest when worn out; the ending is remembered', () => {
+  const t = table(); assert.equal(t.game.view.ask, '窗戶？'); assert.equal(t.game.view.options.length, 3);
+  assert.ok(t.game.choose(1)); assert.equal(t.game.view.acting, true); assert.equal(t.game.choose(1), false, 'nothing is chosen while she acts');
+  t.done(); assert.deepEqual(t.acts.at(-1), ['rest', '累了，歇一下。']); assert.deepEqual(t.said, ['累了，歇一下。']); t.done();
+  assert.equal(t.game.view.ask, '晚上了'); t.game.choose(0); t.game.hurry(); t.game.step(); assert.deepEqual(t.acts.at(-1), ['a', '平安']); t.done();
+  const end = t.game.view; assert.deepEqual([end.ended, end.title, end.seen, end.of, end.options.length], [true, '平安', 1, 3, 0]);
+  t.game.again(); assert.equal(t.game.view.ask, '窗戶？'); assert.deepEqual(t.known.has, []);
+});
+
+test('yoga in the middle: to the mat, and then on from there with what it gives', () => {
+  const t = table(); t.game.choose(2); assert.equal(t.lessons, 1); assert.equal(t.acts.length, 0);
+  t.game.start(show, 'x-1'); t.game.step(); assert.deepEqual(t.acts.map(a => a[0]), ['a']); t.done();
+  assert.equal(t.game.view.ask, '晚上了'); assert.equal(t.game.view.meters[0].value, 5); assert.ok(t.game.taught);
+});
+
+test('the Tour plays it to an ending by itself', () => {
+  const t = table({ tour: true }); for (let i = 0; i < 12 && !t.ended; i++) t.done(); assert.equal(t.ended, 1); assert.equal(t.lessons, 0); assert.ok(t.game.view.ended);
+});
+
+test('the bottom bar: the question, the meters and the choices as buttons; what cannot be paid for is grey and says why', () => {
+  const make = tag => ({ tag, textContent: '', dataset: {}, style: {}, children: [], on: {}, hidden: true, append(...c) { this.children.push(...c); }, replaceChildren(...c) { this.children = c; }, addEventListener(e, f) { this.on[e] = f; } });
+  const box = make('div'), document = { getElementById: id => (id === 'show-choices' ? box : null), createElement: make, querySelector: () => null }, picked = [];
+  const { choices } = createBars(document), asked = { ask: '窗戶？', note: '1 / 3', meters: [{ id: 'warm', name: '溫暖', value: 3, max: 10 }], options: [{ index: 0, text: '換新', cost: '金幣 3', lacks: '金幣不夠' }, { index: 2, text: '瑜伽', cost: '', lacks: '', lesson: true }] };
+  choices.set(asked, i => picked.push(i)); const [, row, a, b] = box.children; assert.equal(box.hidden, false); assert.equal(a.disabled, true); assert.equal(a.children[0].textContent, '金幣不夠');
+  b.on.click(); assert.deepEqual(picked, [2]); choices.set({ ...asked, ask: '再來？' }); assert.equal(box.children[1], row, 'the meters stay, so they are seen to move'); choices.set(null); assert.equal(box.hidden, true);
+});

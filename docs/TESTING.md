@@ -13,7 +13,7 @@ npm run build                 # 靜態網站 dist/；index.html 必須和 src �
 npm run test:settings-layout  # Chromium：全螢幕設定選單 6 種版面
 npm run test:coach-render     # Chrome：第一次開網站，教練有畫出來（截圖留在 CI）
 npm run test:pose-sheet       # Chrome：Luna 擺出每一課的姿勢，畫成一張姿勢圖（留在 CI，人看）
-npm run test:pose-photo       # 真的照片跑 MediaPipe 骨架（需要 Python 3.12）
+npm run test:pose-photo       # Luna 的半身圖跑 MediaPipe 骨架（需要 Python 3.12）
 ```
 
 `test:coach-render` 用全新的瀏覽器設定檔（上次存的教練 GLB 不會換掉 Luna），等 3D 準備好，再數畫面上半中間「不是背景」的像素。教練藏起來時是 0，會失敗。也檢查沒有要求已移除的學員模型。

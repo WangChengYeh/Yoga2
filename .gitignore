@@ -31,3 +31,12 @@ __pycache__/
 ios/LiteRTLM/CLiteRTLM.xcframework/
 ios/LiteRTLM/Sources/
 node_modules
+# a person's own coach stays on their computer (coaches/README.md)
+coaches/*.json
+coaches/*.glb
+# nor does a photo put there
+coaches/*.jpg
+coaches/*.jpeg
+coaches/*.png
+coaches/*.heic
+coaches/*.webp

@@ -37,7 +37,7 @@ async function level(file, m) {
   const tmp = `${tmpdir()}/yoga2-level-${process.pid}.mp3`;
   let gain = TARGET - m.phone;
   for (let i = 0; i < 3; i++) {
-    execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', file, '-af', `volume=${gain.toFixed(2)}dB,alimiter=limit=${10 ** ((PEAK - 3) / 20)}:level=false:attack=3:release=60`, '-c:a', 'aac', '-b:a', '96k', tmp]);
+    execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', file, '-af', `volume=${gain.toFixed(2)}dB,alimiter=limit=${10 ** ((PEAK - 3) / 20)}:level=false:attack=3:release=60`, '-c:a', 'libmp3lame', '-b:a', '112k', tmp] /* MP3: open-source Chromium has no AAC */);
     const now = measure(tmp);
     if (Math.abs(now.phone - TARGET) <= .5) break;
     gain += TARGET - now.phone; // the limiter took some of it: ask for a little more
