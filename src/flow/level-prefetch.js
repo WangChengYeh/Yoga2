@@ -12,7 +12,7 @@ import { versioned } from '../versioned.js?v=0.17.103';
 // memory): keep(levels) frees every pack not of those levels and not of the level last asked for (forget(urls),
 // show-kit/packed.js); a level freed is downloaded again when she walks to it.
 const PACK_TRIES = 3;
-export function levelPrefetch({ base, packs = null, fetch = globalThis.fetch?.bind(globalThis), parallel = 20, small = () => false, register = () => {}, forget = () => {}, Blob = globalThis.Blob, URL = globalThis.URL } = {}) {
+export function levelPrefetch({ base, packs = null, fetch = globalThis.fetch?.bind(globalThis), parallel = 20, small = () => false, register = () => {}, forget = () => {}, wait = ms => new Promise(r => setTimeout(r, ms)), Blob = globalThis.Blob, URL = globalThis.URL } = {}) {
   const jobs = new Map(), queue = [];
   let running = null, current = [];
   const idsOf = level => [...new Set([level?.venue, level?.show].filter(Boolean))];
@@ -77,7 +77,7 @@ export function levelPrefetch({ base, packs = null, fetch = globalThis.fetch?.bi
         const hasPack = Boolean(packs && (small() ? m?.packSmall : m?.pack)?.file);
         let ok = false;
         for (let tries = 0; m && hasPack && !ok && tries < PACK_TRIES; tries++) {
-          if (tries) await new Promise(r => setTimeout(r, 1000 * tries));
+          if (tries) await wait(1000 * tries);
           if (signal.aborted) throw new Error('aborted');
           ok = await viaPack(j, m, signal).catch(e => { if (signal.aborted) throw e; return false; });
           if (!ok) j.got = 0;
