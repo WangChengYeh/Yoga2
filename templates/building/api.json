@@ -1,0 +1,27 @@
+{
+  "about": "What a building may use and what the app takes from it (docs/YOGA_CITY_BUILDING.md 「相容」). Buildings already made, and those still in someone's fork, are written to it: names are only added, under a new second number. Nothing under a number already here is changed or taken away. tests/building-api.test.js holds the app to it.",
+  "now": "1.0",
+  "versions": {
+    "1.0": {
+      "src/show-kit/story.js": ["story", "at", "SECONDS"],
+      "src/show-kit/poses.js": ["POSES", "AXES", "mirror"],
+      "src/show-kit/place.js": ["place"],
+      "src/show-kit/dispose.js": ["disposeTree"],
+      "src/buildings/kit.js": ["box", "flat", "pane", "door", "windowsOn", "V", "UP", "B", "rod", "roof", "hip", "rand", "seedRand", "W", "D"],
+      "story": ["id", "venue", "name", "poses", "keys", "parts", "props", "music"],
+      "key": ["x", "z", "face", "on", "jump"],
+      "part": ["from", "caption", "say", "camera"],
+      "camera": ["at", "look", "follow", "wide"],
+      "props": ["THREE", "group", "hand", "where"],
+      "poses": ["stand", "wave", "wave2", "bow", "point", "show", "cheer", "clapOpen", "clap", "step", "step2", "crouch", "leap", "land", "reachDown", "hold", "over", "hipLeft", "hipRight", "twist", "tree"],
+      "place": ["THREE", "group", "low", "paint", "put", "box", "ball", "post", "cone", "ring", "floor", "many", "merge", "sign", "air", "sun", "lamp", "done"],
+      "done": ["sky", "fog", "mat", "update"],
+      "building": ["group", "sign", "top", "doorX", "doorZ", "doorH"],
+      "level": ["id", "name", "api", "venue", "show"],
+      "music": ["mood", "bpm", "key", "hits"],
+      "moods": ["bright", "calm", "exciting", "mystery"],
+      "sounds": ["whistle", "bell", "sparkle", "clap", "thud", "drum", "splash", "whoosh", "pop", "cheer"],
+      "commands": ["new-building", "building", "building-issue", "my-town", "levels", "check"]
+    }
+  }
+}
