@@ -8,7 +8,7 @@ const descriptions={
  MODEL_FILE_SAVE:'模型檔存不進這個瀏覽器（空間可能不夠）。',
  GEMMA_NO_F16:'本機 AI 需要顯示晶片支援 WebGPU 的 16 位元運算（shader-f16），這個瀏覽器或裝置沒有，所以不使用 AI；基本語音指令仍可使用。',
  GPU_NO_ROOM:'3D 畫面已經用掉大部分顯示記憶體，這台裝置放不下 AI 模型；基本語音指令仍可使用。離開目前的場地後可以再按「重試 AI 教練」。',
- IOS_USE_APP:'iPhone 的 AI 教練只在 Yoga Avatar 3D City App 裡使用（Safari 網頁載入 AI 會被系統關掉）；網頁版的基本語音指令仍可使用。',
+ IOS_USE_APP:'iPhone 的網頁版不能下載 AI：模型太大，載入後 Safari 會被系統關掉。AI 對話教練要用 iPhone App；網頁版的課程、關卡、語音帶練和基本語音指令都照常可以用。',
  GEMMA_FAILED_BEFORE:'本機 AI 之前在這個瀏覽器載入失敗，不再自動重試；基本語音指令仍可使用。',
  GPU_ADAPTER_NULL:'WebGPU API 存在，但 requestAdapter() 回傳 null，瀏覽器未提供可用 GPU。瀏覽器沒有回傳更詳細原因；不能據此判定記憶體不足。',
  GPU_CHECK_TIMEOUT:'取得 GPU 超過 10 秒，瀏覽器未完成 requestAdapter()。尚未開始下載模型；這不能證明記憶體不足。已取消本次啟動，可稍後重試。',
@@ -56,7 +56,8 @@ export function aiEnvironment(nav=globalThis.navigator,win=globalThis.window) {
 }
 export function aiFailureMessage(failure) {
  // Not a failure: the page is waiting for the person to allow the model download.
- if(failure.code==='MODEL_NEEDS_OK')return descriptions.MODEL_NEEDS_OK;
+ // Nor is an iPhone's web page, where the AI never runs (issue 775).
+ if(['MODEL_NEEDS_OK','IOS_USE_APP'].includes(failure.code))return descriptions[failure.code];
  // Which file to pick comes from the model list (llm-models.json, its web file), never a name written here (issue 676).
  const wanted=failure.code==='MODEL_FILE_WRONG'&&failure.error?.expected?.length?`請選 ${failure.error.expected.map(e=>`${e.file}（${e.bytes.toLocaleString('en-US')} bytes）`).join(' 或 ')}。`:'';
  return `AI 啟動／執行失敗 [${failure.code}]\n失敗階段：${AI_STAGE_NAMES[failure.stage]||failure.stage}\n${descriptions[failure.code]||'未分類錯誤，請查看診斷。'}${wanted}\n原始錯誤：${failure.error?.name||'Error'}: ${failure.error?.message||'未提供'}${failure.firstFailure?`\n第一次失敗（${failure.firstFailure.version||'?'}，${failure.firstFailure.at||'?'}）：${failure.firstFailure.error?.name||'Error'}: ${failure.firstFailure.error?.message||'未提供'}`:''}${failure.resource?`\n最近失敗資源：${failure.resource.url}（HTTP ${failure.resource.status??'無回應'}）`:''}\n基本指令仍可使用。`;
