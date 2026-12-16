@@ -52,3 +52,6 @@ test('the Cosplay 館 is no lesson: in by its door to choosing, out to the map, 
   assert.equal(reduceLevel(s, { type: 'map' }, { order }).phase, 'map');
   assert.ok(isOpen(order, {}, order.indexOf(here))); assert.equal(isLesson(here), false); assert.equal(currentChapter(order, done), order.at(-1).chapter);
 });
+test('after the change the new coach stands in the street before the door, not behind a house (issue 787’s kept place)', () => {
+  assert.match(readFileSync('src/flow/play-levels.js', 'utf8'), /whereOnMap\(\) \{[\s\S]{0,200}z: gate\.spot\.street/);
+});

@@ -534,9 +534,9 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
       return true;
     },
     inLevel: () => state.phase !== 'map', stockNext,
-    /** Where she is on the map (in a level: at its door), or null in the yoga room; and putting her there (issue 787). */
+    /** Where she is on the map (in a level: in the street before its door), or null in the yoga room; and putting her there (issue 787). */
     whereOnMap() {
-      const gate = state.phase !== 'map' && town?.gates.find(g => g.id === state.level); if (gate && gate.kind !== 'hall') { const s = standAt(gate); return { x: s.x, z: s.z, heading: gate.spot.heading }; }
+      const gate = state.phase !== 'map' && town?.gates.find(g => g.id === state.level); if (gate && gate.kind !== 'hall') return { x: standAt(gate).x, z: gate.spot.street, heading: gate.spot.heading }; // the street's middle, as when she walks out: at a door that faces north the house hides her
       if (state.phase !== 'map' || !playMode.active()) return null; const { x, z, heading } = playMode.state; return { x, z, heading };
     },
     standOnMap(at) { if (state.phase !== 'map') return false; if (!playMode.active()) playMode.setMode(true); playMode.place(at.x, at.z, at.heading); atDoor = null; fresh = true; mapView(); render(); return true; },

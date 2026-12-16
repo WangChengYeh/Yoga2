@@ -57,7 +57,7 @@ export function closeShot(heading = 0, fov = 35, zoom = 1) {
 // upright phone they stand in the upper half, over the choices.
 export function rowShot(fov = 35, aspect = 1, half = 1.3) {
   const t = Math.tan((fov * Math.PI) / 360), d = Math.max(1.45 / t, half / (t * Math.min(aspect, 2)));
-  return { pos: [0, 1.5, d], target: [0, 1.25 - .1 * d, 0], distance: d };
+  return { pos: [0, 1.5, d], target: [0, 1.25 - .07 * d, 0], distance: d };
 }
 
 // Where to try the close shot, in turn, when something stands between the camera and her (a house
