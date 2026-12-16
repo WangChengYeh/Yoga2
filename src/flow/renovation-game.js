@@ -21,19 +21,19 @@ surprise: Object.freeze({ icon: '😲', label: '驚'}),
 });
 
 export const ACHIEVEMENTS = Object.freeze([
-{ id: 'first-fire', icon: '🔥', name: '第一把火', hint: '點起壁爐或暖爐'},
-{ id: 'cat-ally', icon: '🐱', name: '小貓同盟', hint: '讓小貓進屋'},
-{ id: 'wall-breaker', icon: '🪓', name: '拆牆專家', hint: '砍牆三次'},
-{ id: 'furniture-burner', icon: '🪑', name: '家具火葬場', hint: '燒家具兩次'},
-{ id: 'yoga-3', icon: '🧘', name: '寒冬瑜伽王', hint: '做瑜伽暖身三次'},
-{ id: 'can-survivor', icon: '🥫', name: '神秘罐頭倖存者', hint: '吃下神秘罐頭還活著'},
-{ id: 'grandma-truth', icon: '👵', name: '老婆婆的秘密', hint: '聽完老婆婆的身世'},
-{ id: 'rich', icon: '💰', name: '破屋富婆', hint: '金幣達到 14'},
-{ id: 'warm-heart', icon: '🌡️', name: '熱血沸騰', hint: '體溫達到 90'},
-{ id: 'betrayal-seen', icon: '💔', name: '看穿背叛', hint: '識破哥哥的詭計'},
-{ id: 'death-cold', icon: '🧊', name: '凍結的八點檔', hint: '體溫歸零'},
-{ id: 'death-tired', icon: '💀', name: '累倒在雪地', hint: '體力歸零'},
-{ id: 'dream-ending', icon: '🏰', name: '夢幻暖宮', hint: '達成最高結局'},
+{ id: 'first-fire', icon: '🔥', name: '第一把火', hint: '觸發：砌壁爐或買小暖爐'},
+{ id: 'cat-ally', icon: '🐱', name: '小貓同盟', hint: '觸發：第 2 輪修好窗後讓小貓進來'},
+{ id: 'wall-breaker', icon: '🪓', name: '拆牆專家', hint: '觸發：砍牆/拆樑累計 3 次（小心屋塌）'},
+{ id: 'furniture-burner', icon: '🪑', name: '家具火葬場', hint: '觸發：燒椅子/桌子/床/書累計 2 次'},
+{ id: 'yoga-3', icon: '🧘', name: '寒冬瑜伽王', hint: '觸發：完成 3 次真瑜伽課暖身'},
+{ id: 'can-survivor', icon: '🥫', name: '神秘罐頭倖存者', hint: '觸發：吃神秘罐頭並撐過第 6 輪'},
+{ id: 'grandma-truth', icon: '👵', name: '老婆婆的秘密', hint: '觸發：請老婆婆進屋，再吃她的燉菜'},
+{ id: 'rich', icon: '💰', name: '破屋富婆', hint: '觸發：金幣累積到 14'},
+{ id: 'warm-heart', icon: '🌡️', name: '熱血沸騰', hint: '觸發：體溫升到 90'},
+{ id: 'betrayal-seen', icon: '💔', name: '看穿背叛', hint: '觸發：先收留小貓或老婆婆，再識破假哥哥'},
+{ id: 'death-cold', icon: '🧊', name: '凍結的八點檔', hint: '觸發：體溫歸零（死亡結局）'},
+{ id: 'death-tired', icon: '💀', name: '累倒在雪地', hint: '觸發：體力歸零（死亡結局）'},
+{ id: 'dream-ending', icon: '🏰', name: '夢幻暖宮', hint: '觸發：達成夢幻暖宮大結局（高分＋小貓＋鄰居）'},
 ].map(Object.freeze));
 
 export const initialRenovation = (achievements = []) => Object.freeze({
@@ -43,6 +43,7 @@ delayed: Object.freeze([]), achievements: Object.freeze([...achievements]),
 newAchievements: Object.freeze([]), pendingYoga: false, dead: null, done: false,
 mood: 'sad', line: '我明明是豪門千金，為什麼會淪落到在破屋裡發抖……',
 message: '暴風雪夜，Luna 被趕出豪門，只剩這間漏風破屋。先修哪裡？',
+act: null,
 });
 
 // kind: 'positive' | 'negative' | 'mixed' — every round has at least one of each.
@@ -147,6 +148,92 @@ choices: s => [
 ];
 
 export const RENOVATION_STEPS = STEPS.length;
+
+// ---- Stage performance (the person, 2026-12-16: 「每個選擇事件演出要觸動感人，像是舞台劇」) ----
+// Every choice maps to a named act; shows/renovation.js choreographs it on Luna's rig
+// (her GLB has no morph targets and no face bones — verified in the file: one mesh,
+// zero targets, bones stop at Neck/Head — so expression is head/neck/shoulders/hands
+// plus venue light, snow and sparkles). durationMs is how long the panel stays folded
+// while the act and its subtitles play; important beats run longer.
+export const RENOVATION_ACTS = Object.freeze(Object.fromEntries([
+  ['sunrise', 3400], ['sacrifice', 3000], ['shiver-carry', 3000], ['axe-chop', 3200],
+  ['warm-hands', 3200], ['burn-drama', 3400], ['hug-cat', 3600], ['revelation', 4000],
+  ['bow-thanks', 3200], ['anger-point', 3000], ['heartbreak', 3600], ['hold-soup', 3200],
+  ['gnaw-bread', 2800], ['suspicious-eat', 3200], ['freeze', 3200], ['hammer-fix', 3000],
+  ['stargaze', 3400], ['plant-hope', 3000], ['triumph', 3200], ['accuse', 3600],
+  ['embrace-hope', 3400], ['welcome-arms', 3400], ['treasure-cry', 4000], ['spider-panic', 3000],
+  ['yoga-glow', 3600], ['villain-laugh', 3800], ['faint', 4000], ['celebration', 4000],
+  ['joy', 3000], ['anger', 3000], ['sad', 3000], ['surprise', 3000],
+].map(([id, durationMs]) => [id, Object.freeze({ id, durationMs })])));
+
+const ACT_BY_CHOICE = Object.freeze({
+  glass: 'sunrise', curtain: 'sacrifice', gather: 'shiver-carry',
+  'chop-wall': 'axe-chop', 'chop-wall-2': 'axe-chop', 'chop-wall-3': 'axe-chop', 'tear-beams': 'axe-chop',
+  fireplace: 'warm-hands', stove: 'warm-hands',
+  'burn-chair': 'burn-drama', 'burn-books': 'burn-drama', 'burn-table': 'burn-drama',
+  'burn-bed': 'burn-drama', 'ignore-letter': 'burn-drama',
+  cat: 'hug-cat', 'cat-box': 'hug-cat',
+  grandma: 'revelation', 'grandma-stew': 'revelation',
+  'slam-door': 'anger-point', 'sell-blanket': 'heartbreak', mortgage: 'heartbreak',
+  'sell-deed': 'heartbreak', 'sell-developer': 'heartbreak',
+  soup: 'hold-soup', hotpot: 'hold-soup', 'cook-feast': 'hold-soup', 'neighbor-bread': 'hold-soup',
+  bread: 'gnaw-bread', 'mystery-can': 'suspicious-eat', 'can-2': 'suspicious-eat',
+  'expired-cake': 'suspicious-eat', 'eat-snow': 'freeze',
+  'patch-roof': 'hammer-fix', reinforce: 'hammer-fix', skylight: 'stargaze', bucket: 'plant-hope',
+  'buy-coal': 'triumph', 'buy-fuel': 'triumph',
+  'expose-brother': 'accuse', 'trust-brother': 'embrace-hope',
+  'neighbors-help': 'welcome-arms', party: 'welcome-arms',
+  'work-hungry': 'axe-chop', 'dig-treasure': 'treasure-cry', 'sealed-box': 'spider-panic',
+  'yoga-corner': 'yoga-glow', 'yoga-studio': 'yoga-glow', 'yoga-done': 'yoga-glow', rebuild: 'sunrise',
+  'burn-house': 'villain-laugh',
+});
+export const renovationActFor = (choiceId, mood = 'joy', ending = null) => {
+  if (ending?.id === 'death-cold' || ending?.id === 'death-tired') return 'faint';
+  if (ending && ending.rank <= 3) return 'celebration';
+  if (ending) return 'heartbreak';
+  return ACT_BY_CHOICE[choiceId] || mood || 'joy';
+};
+
+// Numeric changes of one act, for the floating +/− chips and bar flashes in the panel.
+const DELTA_FIELDS = Object.freeze([
+  ['temp', '🌡️', '體溫'], ['stamina', '💪', '體力'], ['coins', '🪙', '金幣'],
+  ['wood', '🪵', '木材'], ['warmth', '🔥', '溫暖'], ['comfort', '🛋️', '舒適'],
+]);
+export function renovationDeltas(before, after) {
+  return Object.freeze(DELTA_FIELDS
+    .map(([kind, icon, label]) => Object.freeze({ kind, icon, label, delta: (after[kind] || 0) - (before[kind] || 0) }))
+    .filter(d => d.delta !== 0));
+}
+
+// Stage subtitles for an act: narrator sentences first, then Luna's line, timed to fit
+// the act. Pure data; the panel plays them over the scene while it is folded.
+export function renovationSubtitles(act) {
+  if (!act) return Object.freeze([]);
+  const sentences = String(act.message || '').split(/(?<=[。！？…])/).map(x => x.trim()).filter(Boolean);
+  const lines = [
+    ...sentences.slice(0, 2).map(text => ({ who: 'narrator', text })),
+    ...(act.line ? [{ who: 'luna', text: act.line }] : []),
+  ];
+  if (!lines.length) return Object.freeze([]);
+  const total = act.durationMs || 3000, weights = lines.map(l => Math.max(8, l.text.length));
+  const sum = weights.reduce((a, b) => a + b, 0); let at = 0;
+  return Object.freeze(lines.map((l, i) => {
+    const dur = Math.round(total * weights[i] / sum);
+    const out = Object.freeze({ ...l, at, dur }); at += dur; return out;
+  }));
+}
+
+function makeAct(before, after, choiceId) {
+  const ending = renovationEnding(after);
+  const id = renovationActFor(choiceId, after.mood, ending);
+  return Object.freeze({
+    seq: (before.act?.seq || 0) + 1, id, choiceId, mood: after.mood,
+    durationMs: RENOVATION_ACTS[id]?.durationMs || 3000,
+    message: after.message, line: after.line,
+    deltas: renovationDeltas(before, after),
+    ending: ending ? ending.id : null,
+  });
+}
 
 function priced(state, choice) {
 const missing = Object.entries(choice.cost || {}).find(([k, v]) => state[k] < v);
@@ -272,7 +359,8 @@ mood: choice.mood || 'joy', line: choice.line || '',
 pendingYoga: Boolean(choice.yoga),
 delayed: Object.freeze([...state.delayed,...(choice.delayed || []).map(d => ({...d, at: state.step + (d.after || 1)}))])};
 if (!choice.yoga) s = {...s,...applyEffects(s, choice)};
-return settle(s, choice.message);
+const settled = settle(s, choice.message);
+return Object.freeze({...settled, act: makeAct(state, settled, id)});
 }
 
 // The real lesson finished (play-levels sends her to the mat and back): temperature up,
@@ -283,8 +371,9 @@ const s = {...state, pendingYoga: false,
 counts: Object.freeze({...state.counts, yoga: (state.counts.yoga || 0) + 1}),
 flags: Object.freeze({...state.flags, yogaCorner: state.flags.yogaCorner || (state.counts.yoga || 0) >= 1}),
 mood: 'joy', line: '做完瑜伽，身體熱起來了！這就是活著的感覺！'};
-return settle({...s,...applyEffects(s, { temp: 24, stamina: -14})},
+const settled = settle({...s,...applyEffects(s, { temp: 24, stamina: -14})},
 '一堂瑜伽課做完，Luna 渾身發熱，體溫大升——只是腿有點軟。');
+return Object.freeze({...settled, act: makeAct(state, settled, 'yoga-done')});
 }
 
 export function renovationView(state) {
@@ -302,6 +391,7 @@ text: `🌡️體溫 ${state.temp} · 💪體力 ${state.stamina}`}),
 choices: renovationChoices(state),
 flags: state.flags, warmth: state.warmth, comfort: state.comfort, ending,
 coins: state.coins, wood: state.wood,
+act: state.act ? Object.freeze({...state.act, subtitles: renovationSubtitles(state.act)}) : null,
 achievements: Object.freeze(ACHIEVEMENTS.map(a => Object.freeze({...a, unlocked: state.achievements.includes(a.id)}))),
 newAchievements: Object.freeze(state.newAchievements.map(id => ACHIEVEMENTS.find(a => a.id === id)?.name).filter(Boolean)),
 });

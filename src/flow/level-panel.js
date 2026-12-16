@@ -13,14 +13,20 @@ import { createSlots } from '../devices/bars/index.js?v=0.17.99';
 // After a renovation choice the panel folds away this long so Luna's mood pose and the
 // renovated room can be seen, then it opens again on the next round (the person, 2026-12-16:
 // 「選完後縮小播放動畫 再放大」).
-export const GAME_ANIM_MS = 2100;
+export const GAME_ANIM_MS = 3200;   // fallback; each act carries its own durationMs (2.8–4 s)
 
 export function createLevelPanel({ document, look, act, slots = createSlots(document),
   timers = { setTimeout: (f, ms) => setTimeout(f, ms), clearTimeout: id => clearTimeout(id) } }) {
   // The renovation panel's own UI state (this panel is its only owner): folded or open,
   // the game or the achievements page, and the post-choice animation fold.
-  const gameUi = { collapsed: false, page: 'game', animating: false, timer: null };
-  const stopAnim = () => { if (gameUi.timer != null) timers.clearTimeout(gameUi.timer); gameUi.timer = null; gameUi.animating = false; };
+  const gameUi = { collapsed: false, page: 'game', animating: false, timer: null, timers: new Set(), prevBars: {}, actSeq: 0, pendingStage: null };
+  const later = (f, ms) => { const id = timers.setTimeout(() => { gameUi.timers.delete(id); f(); }, ms); gameUi.timers.add(id); return id; };
+  const stopAnim = () => {
+    if (gameUi.timer != null) timers.clearTimeout(gameUi.timer);
+    for (const id of gameUi.timers) timers.clearTimeout(id);
+    gameUi.timers.clear(); gameUi.timer = null; gameUi.animating = false; gameUi.pendingStage = null;
+    if (stage) { stage.hidden = true; stage.replaceChildren(); }
+  };
   const $ = id => el(document, id), panel = $('level-panel'), topButton = $('play-mode');
   // The top button has one owner, this panel (issue 656: play-mode.js wrote it too and play-levels.js had to catch
   // its press first): what it says, and its press, which act.top() turns into 回地圖 or into/out of the town.
@@ -52,12 +58,30 @@ export function createLevelPanel({ document, look, act, slots = createSlots(docu
   // The renovation game's toolbar (fold/unfold, achievements) and meta area (mood line,
   // vitals as bars, resource chips, achievement page) inside this same bottom bar.
   // Created once; style.css .level-game-* . Hidden outside the game.
-  let meta = null, toolbar = null;
+  let meta = null, toolbar = null, stage = null;
+  function stageEl() {
+    if (!stage && panel) {
+      stage = div('level-game-stage'); stage.hidden = true;
+      stage.addEventListener?.('click', () => skipAct());
+      (panel.parentNode || panel).appendChild?.(stage);
+    }
+    return stage;
+  }
+  // Skip the act: unfold at once; numbers and story already landed with the choice.
+  function skipAct() {
+    if (!gameUi.animating) return;
+    stopAnim(); gameUi.collapsed = false; render();
+  }
   const div = (cls, text) => { const d = document.createElement('div'); d.className = cls; if (text != null) d.textContent = text; return d; };
-  function bar(kind, label, value, max, danger) {
+  function bar(kind, label, value, max, danger, delta = 0) {
     const row = div('level-game-bar'); row.dataset.kind = kind; row.dataset.danger = danger ? '1' : '';
+    row.dataset.flash = delta > 0 ? 'up' : delta < 0 ? 'down' : '';
     const track = div('level-game-track'), fill = div('level-game-fill');
-    fill.style.width = `${Math.max(0, Math.min(100, Math.round(value / max * 100)))}%`;
+    const pct = v => `${Math.max(0, Math.min(100, Math.round(v / max * 100)))}%`;
+    const prev = gameUi.prevBars[kind];
+    fill.style.width = pct(prev == null ? value : prev);
+    if (prev != null && prev !== value) later(() => { fill.style.width = pct(value); }, 40);
+    gameUi.prevBars[kind] = value;
     track.replaceChildren(fill);
     row.replaceChildren(div('level-game-bar-label', label), track, div('level-game-bar-value', String(value)));
     return row;
@@ -77,25 +101,30 @@ export function createLevelPanel({ document, look, act, slots = createSlots(docu
     if (!gameUi.collapsed && gameUi.page === 'game')
       tools.push(button(`🏆 成就 ${unlocked}/${game.achievements.length}`, 'game-achievements',
         () => { gameUi.page = 'achievements'; render(); }));
+    if (gameUi.animating) tools.push(button('⏭ 跳過演出', 'game-skip-act', () => skipAct()));
     tools.push(fold);
     toolbar.replaceChildren(...tools);
     meta.dataset.danger = game.danger ? '1' : '';
     if (gameUi.page === 'achievements' && !gameUi.collapsed) {
       const list = div('level-game-achievements');
       list.replaceChildren(...game.achievements.map(a => {
-        const item = div('level-game-achievement', `${a.unlocked ? a.icon : '🔒'} ${a.name}`);
+        const item = div('level-game-achievement');
         item.dataset.unlocked = a.unlocked ? '1' : '';
+        item.replaceChildren(
+          div('level-game-achievement-name', `${a.unlocked ? a.icon : '🔒'} ${a.name}${a.unlocked ? ' ✓ 已解鎖' : ''}`),
+          div('level-game-achievement-hint', a.hint || ''));
         return item;
       }));
       meta.replaceChildren(list);
       return;
     }
+    const deltaOf = kind => game.act?.deltas?.find(d => d.kind === kind)?.delta || 0;
     const parts = [
       div('level-game-mood', `${game.mood.icon} Luna「${game.mood.line}」`),
-      bar('temp', '🌡️ 體溫', game.vitals.temp, 100, game.vitals.temp <= 30),
-      bar('stamina', '💪 體力', game.vitals.stamina, 100, game.vitals.stamina <= 25),
-      bar('warmth', '🔥 溫暖', game.warmth, 12, game.warmth < 0),
-      bar('comfort', '🛋️ 舒適', game.comfort, 12, game.comfort < 0),
+      bar('temp', '🌡️ 體溫', game.vitals.temp, 100, game.vitals.temp <= 30, deltaOf('temp')),
+      bar('stamina', '💪 體力', game.vitals.stamina, 100, game.vitals.stamina <= 25, deltaOf('stamina')),
+      bar('warmth', '🔥 溫暖', game.warmth, 12, game.warmth < 0, deltaOf('warmth')),
+      bar('comfort', '🛋️ 舒適', game.comfort, 12, game.comfort < 0, deltaOf('comfort')),
       div('level-game-chips', `🪙 金幣 ${game.coins}　🪵 木材 ${game.wood}`),
     ];
     if (game.danger) parts.push(div('level-game-danger', game.danger));
@@ -105,13 +134,59 @@ export function createLevelPanel({ document, look, act, slots = createSlots(docu
   }
   // A choice was picked: fold away for the mood/renovation animation, then open on the
   // next round. The ending (or going off to the real yoga lesson) opens at once instead.
+  // The stage performance over the scene while the panel is folded: narrator and Luna
+  // subtitles sentence by sentence (typewriter), floating numeric deltas, and a burst
+  // of mood particles. All nodes/timers are cleaned up by stopAnim (skip, pause, leave).
+  function playStage(game) {
+    const elStage = stageEl(); if (!elStage || !game.act) return;
+    const act = game.act, low = look().quality === 'low';
+    elStage.hidden = false; elStage.dataset.mood = act.mood || '';
+    const sub = div('level-game-subtitle'); sub.hidden = true;
+    const floats = div('level-game-floats');
+    const parts = div('level-game-particles');
+    elStage.replaceChildren(parts, sub, floats);
+    // Floating deltas rise from the bottom centre, staggered.
+    (act.deltas || []).forEach((d, i) => {
+      const chip = div('level-game-float', `${d.delta > 0 ? '+' : ''}${d.delta} ${d.icon} ${d.label}`);
+      chip.dataset.dir = d.delta > 0 ? 'up' : 'down';
+      chip.style.left = `${38 + i * 9}%`; chip.style.animationDelay = `${i * 140}ms`;
+      floats.appendChild?.(chip);
+    });
+    // Mood particles (CSS-animated spans; fewer on low quality).
+    const glyph = { joy: '✦', sad: '💧', anger: '🔥', surprise: '✧' }[act.mood] || '✦';
+    for (let i = 0, n = low ? 7 : 20; i < n; i++) {
+      const p = div('level-game-particle', glyph);
+      p.style.left = `${8 + (i * 37) % 84}%`;
+      p.style.animationDelay = `${(i * 173) % 900}ms`;
+      p.style.fontSize = `${13 + (i * 7) % 14}px`;
+      parts.appendChild?.(p);
+    }
+    // Subtitles: one sentence at a time, typed out, narrator vs Luna styled apart.
+    for (const line of act.subtitles || []) {
+      later(() => {
+        sub.hidden = false; sub.dataset.who = line.who;
+        sub.textContent = line.who === 'luna' ? 'Luna：' : '';
+        const text = line.text, stepMs = Math.max(16, Math.min(46, (line.dur * .72) / Math.max(1, text.length)));
+        let shown = 0;
+        const tick = () => {
+          shown++;
+          sub.textContent = (line.who === 'luna' ? 'Luna：「' : '') + text.slice(0, shown) + (line.who === 'luna' && shown >= text.length ? '」' : '');
+          if (shown < text.length && gameUi.animating) later(tick, stepMs);
+        };
+        tick();
+      }, line.at);
+    }
+  }
   function afterChoice() {
     const at = look(), game = at.phase === 'show' ? at.game : null;
-    if (!game || game.done || game.pendingYoga) { stopAnim(); gameUi.collapsed = false; gameUi.page = 'game'; render(); return; }
+    if (gameUi.animating && game?.act?.seq === gameUi.actSeq) return;   // render() already started it
+    if (!game || game.pendingYoga) { stopAnim(); gameUi.collapsed = false; gameUi.page = 'game'; render(); return; }
+    // Even the ending performs (faint / celebration) folded, then opens on 再玩一次.
     stopAnim(); gameUi.collapsed = true; gameUi.animating = true; gameUi.page = 'game'; render();
+    playStage(game);
     gameUi.timer = timers.setTimeout(() => {
-      gameUi.timer = null; gameUi.animating = false; gameUi.collapsed = false; render();
-    }, GAME_ANIM_MS);
+      gameUi.timer = null; stopAnim(); gameUi.collapsed = false; render();
+    }, game.act?.durationMs || GAME_ANIM_MS);
   }
 
   function render(scores) {
@@ -133,6 +208,19 @@ export function createLevelPanel({ document, look, act, slots = createSlots(docu
     // stays; the person unfolds by hand, choices are disabled while paused anyway).
     if (!(phase === 'show' && at.game)) { stopAnim(); gameUi.collapsed = false; gameUi.page = 'game'; }
     else if (at.showPaused) stopAnim();
+    // A new act (a choice, the yoga lesson returning, the ending) folds the panel for
+    // its stage performance; afterChoice() then finds it already running.
+    if (phase === 'show' && at.game?.act && at.game.act.seq !== gameUi.actSeq) {
+      gameUi.actSeq = at.game.act.seq;
+      if (!at.game.pendingYoga && !at.showPaused) {
+        stopAnim(); gameUi.collapsed = true; gameUi.animating = true; gameUi.page = 'game';
+        gameUi.pendingStage = at.game;
+        gameUi.timer = timers.setTimeout(() => {
+          gameUi.timer = null; stopAnim(); gameUi.collapsed = false; render();
+        }, at.game.act.durationMs || GAME_ANIM_MS);
+      }
+    }
+    if (phase === 'show' && at.game && !at.game.act) gameUi.actSeq = 0;   // reset/replay, not leaving
     panel.dataset.collapsed = phase === 'show' && at.game && gameUi.collapsed ? '1' : '';
     panel.dataset.gamePage = phase === 'show' && at.game ? gameUi.page : '';
     gameChrome(phase === 'show' ? at.game : null);
@@ -188,11 +276,13 @@ export function createLevelPanel({ document, look, act, slots = createSlots(docu
     }
     // 回地圖 is the button at the top right, not here (the person, 2026-12-12: 「左下不用回地圖，右上才是回地圖」).
     buttons.replaceChildren(...list);
+    if (gameUi.pendingStage) { const g = gameUi.pendingStage; gameUi.pendingStage = null; playStage(g); }
   }
   let frames = 0;
   return {
     render, topLabel,
     get gameUi() { return { collapsed: gameUi.collapsed, page: gameUi.page, animating: gameUi.animating }; },
+    skipAct,
     // Each frame: the top button, the panel's place now and then, the loading line while waiting at the door.
     update() {
       if (++frames % 20 === 0) place();

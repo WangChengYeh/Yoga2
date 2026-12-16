@@ -7,7 +7,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { initialRenovation, chooseRenovation, applyRenovationYoga, renovationChoices,
   renovationView, renovationEnding, createRenovationGame, RENOVATION_STEPS,
-  RENOVATION_ENDINGS, ACHIEVEMENTS } from '../src/flow/renovation-game.js';
+  RENOVATION_ENDINGS, ACHIEVEMENTS, RENOVATION_ACTS, renovationActFor,
+  renovationDeltas, renovationSubtitles } from '../src/flow/renovation-game.js';
 import { initialLevelState, reduceLevel } from '../src/flow/play-levels-state.js';
 
 const play = ids => ids.reduce((s, id) => {
@@ -226,7 +227,7 @@ test('the panel draws big choices, vitals, achievements and 再玩一次 in the 
 
 test('game panel folds by hand, folds itself after a choice, achievements are a page', async () => {
   const { createLevelPanel, GAME_ANIM_MS } = await import('../src/flow/level-panel.js');
-  assert.ok(GAME_ANIM_MS >= 1800 && GAME_ANIM_MS <= 2500);
+  assert.ok(GAME_ANIM_MS >= 2800 && GAME_ANIM_MS <= 4000, 'fallback act length');
   const els = new Map();
   const make = id => ({ id, textContent: '', hidden: false, style: {}, dataset: {}, listeners: {}, children: [], className: '',
     setAttribute() {}, getAttribute: () => null, addEventListener(t, f) { this.listeners[t] = f; },
@@ -271,25 +272,131 @@ test('game panel folds by hand, folds itself after a choice, achievements are a 
   choice.listeners.click();
   assert.equal(game.view.step, stepBefore + 1);
   assert.equal(panel.dataset.collapsed, '1'); assert.ok(ui.gameUi.animating);
-  assert.equal(pending.size, 1);
-  assert.equal([...pending.values()][0].ms, GAME_ANIM_MS);
+  assert.ok(pending.size > 1, 'act timer plus subtitle/typewriter timers');
+  assert.ok([...pending.values()].some(t => t.ms === game.view.act.durationMs),
+    'panel stays folded for the act duration');
   const again = document.getElementById('level-buttons').children
     .find(b => b.dataset.levelAction === 'choice' && !b.disabled);
   again?.listeners.click();
   assert.equal(game.view.step, stepBefore + 1, 'no double-pick during the animation');
-  // The timer reopens on the next round.
-  [...pending.values()][0].f(); pending.clear();
+  // The act timer reopens on the next round (and cleans the subtitle timers up).
+  const mainTimer = [...pending.entries()].find(([, t]) => t.ms === game.view.act.durationMs);
+  pending.delete(mainTimer[0]); mainTimer[1].f();
+  assert.equal(pending.size, 0, 'all act timers cleaned up');
   assert.equal(panel.dataset.collapsed, ''); assert.ok(!ui.gameUi.animating);
   // Leaving to the map cancels a pending fold; pausing cancels it too.
   document.getElementById('level-buttons').children
     .find(b => b.dataset.levelAction === 'choice' && !b.disabled).listeners.click();
-  assert.equal(pending.size, 1);
+  assert.ok(pending.size > 0);
   phase = 'map'; ui.render();
   assert.equal(pending.size, 0, 'map cancels the animation timer');
   phase = 'show'; ui.render();
   document.getElementById('level-buttons').children
     .find(b => b.dataset.levelAction === 'choice' && !b.disabled).listeners.click();
-  assert.equal(pending.size, 1);
+  assert.ok(pending.size > 0);
   paused = true; ui.render();
   assert.equal(pending.size, 0, 'pause cancels the animation timer');
+});
+
+test('every choice is a stage act with deltas and timed subtitles', () => {
+  // Act selection: dedicated acts per choice, death/celebration endings, mood fallback.
+  assert.equal(renovationActFor('chop-wall', 'anger'), 'axe-chop');
+  assert.equal(renovationActFor('cat', 'joy'), 'hug-cat');
+  assert.equal(renovationActFor('grandma-stew', 'surprise'), 'revelation');
+  assert.equal(renovationActFor('burn-house', 'anger'), 'villain-laugh');
+  assert.equal(renovationActFor('whatever', 'sad'), 'sad');
+  assert.equal(renovationActFor('glass', 'joy', { id: 'death-cold', rank: 12 }), 'faint');
+  assert.equal(renovationActFor('glass', 'joy', { id: 'dream', rank: 0 }), 'celebration');
+  for (const act of Object.values(RENOVATION_ACTS))
+    assert.ok(act.durationMs >= 2800 && act.durationMs <= 4000, `${act.id} duration`);
+  // A played choice carries its act, numeric deltas and narrator+Luna subtitles.
+  const s = play(['glass']);
+  assert.equal(s.act.id, 'sunrise'); assert.equal(s.act.seq, 1);
+  assert.ok(s.act.deltas.some(d => d.kind === 'coins' && d.delta === -3));
+  assert.ok(s.act.deltas.some(d => d.kind === 'warmth' && d.delta > 0));
+  const subs = renovationSubtitles(s.act);
+  assert.equal(subs.at(-1).who, 'luna');
+  assert.ok(subs.slice(0, -1).every(l => l.who === 'narrator'));
+  assert.equal(subs[0].at, 0);
+  assert.ok(Math.abs(subs.reduce((a, l) => a + l.dur, 0) - s.act.durationMs) <= subs.length);
+  assert.deepEqual(renovationDeltas({ temp: 50, stamina: 50 }, { temp: 74, stamina: 36 })
+    .map(d => [d.kind, d.delta]), [['temp', 24], ['stamina', -14]]);
+  // Yoga returning from the real lesson is its own act with +temp/−stamina deltas.
+  const yoga = play(['glass', 'fireplace', 'yoga-1']);
+  assert.equal(yoga.act.id, 'yoga-glow');
+  assert.ok(yoga.act.deltas.some(d => d.kind === 'temp' && d.delta > 0));
+  assert.ok(yoga.act.deltas.some(d => d.kind === 'stamina' && d.delta < 0));
+  // Achievements all explain how to trigger them.
+  for (const a of ACHIEVEMENTS) assert.match(a.hint, /觸發：/, a.id);
+});
+
+test('act choreography keyframes blend preparation to freeze', async () => {
+  const { renovationActFrame, RENOVATION_ACT_POSES } = await import('../src/shows/renovation.js');
+  assert.ok(RENOVATION_ACT_POSES.length >= 24, 'rich act library');
+  for (const id of Object.keys(RENOVATION_ACTS))
+    assert.ok(RENOVATION_ACT_POSES.includes(id), `show choreographs ${id}`);
+  const start = renovationActFrame('axe-chop', 0), mid = renovationActFrame('axe-chop', .28),
+    end = renovationActFrame('axe-chop', 1);
+  assert.equal(start.a, 'chopHigh'); assert.equal(mid.b, 'chopDown'); assert.equal(end.b, 'anger');
+  assert.equal(renovationActFrame('faint', 1).b, 'faintFall');
+  assert.ok(renovationActFrame('spider-panic', .3).lift > .05, 'panic jump leaves the floor');
+});
+
+test('panel performs subtitles, floating deltas, skip, achievement hints', async () => {
+  const { createLevelPanel } = await import('../src/flow/level-panel.js');
+  const els = new Map();
+  const make = id => ({ id, textContent: '', hidden: false, style: {}, dataset: {}, listeners: {}, children: [], className: '',
+    setAttribute() {}, getAttribute: () => null, addEventListener(t, f) { this.listeners[t] = f; },
+    appendChild(c) { this.children.push(c); }, replaceChildren(...c) { this.children = c; },
+    getClientRects: () => [], getBoundingClientRect: () => ({ top: 0, bottom: 0 }) });
+  const document = { documentElement: { dataset: {} },
+    getElementById: id => els.get(id) || els.set(id, make(id)).get(id), createElement: () => make('new') };
+  const game = createRenovationGame();
+  const pending = new Map(); let nextId = 1;
+  const timers = { setTimeout: (f, ms) => { const id = nextId++; pending.set(id, { f, ms }); return id; },
+    clearTimeout: id => pending.delete(id) };
+  const ui = createLevelPanel({
+    document, timers,
+    look: () => ({ phase: 'show', here: { number: 8, name: '破屋翻修' }, inLevel: true, playMode: true,
+      canPause: true, showPaused: false, quality: 'normal', game: game.view }),
+    act: { dispatch() {}, showPause() {}, replayGame() {}, map() {},
+      choice: id => { game.choose(id); ui.render(); } },
+    slots: { barTitle: { set() {} }, caption: { set() {}, hide() {} } },
+  });
+  const panel = document.getElementById('level-panel');
+  const all = []; const walk = e => { all.push(e); (e.children || []).forEach(walk); };
+  const findAll = cls => { all.length = 0; walk(panel); return all.filter(c => c.className === cls); };
+  ui.render();
+  document.getElementById('level-buttons').children
+    .find(b => b.dataset.choice === 'glass').listeners.click();
+  assert.ok(ui.gameUi.animating && panel.dataset.collapsed === '1');
+  const stage = findAll('level-game-stage')[0];
+  assert.ok(stage && !stage.hidden, 'stage overlay shown during the act');
+  const floats = findAll('level-game-float');
+  assert.ok(floats.some(f => /-3 🪙 金幣/.test(f.textContent)), 'floating coin delta');
+  assert.ok(findAll('level-game-particle').length >= 10, 'mood particles');
+  // Fire the first subtitle timer: narrator text types onto the screen.
+  const subTimers = [...pending.entries()].filter(([, t]) => t.ms === 0);
+  subTimers.forEach(([id, t]) => { pending.delete(id); t.f(); });
+  const sub = findAll('level-game-subtitle')[0];
+  assert.equal(sub.dataset.who, 'narrator');
+  assert.ok(sub.textContent.length > 0, 'subtitle text on screen');
+  // Skip button ends the act at once and cleans every timer/node.
+  const skip = findAll('').find(c => c.dataset?.levelAction === 'game-skip-act')
+    || (() => { all.length = 0; walk(panel); return all.find(c => c.dataset?.levelAction === 'game-skip-act'); })();
+  assert.ok(skip, 'skip-act button while performing');
+  skip.listeners.click();
+  assert.ok(!ui.gameUi.animating); assert.equal(panel.dataset.collapsed, '');
+  assert.equal(pending.size, 0, 'skip cleans all timers');
+  assert.ok(findAll('level-game-stage')[0].hidden, 'stage hidden after skip');
+  // Achievements page shows trigger conditions, locked or not.
+  all.length = 0; walk(panel);
+  all.find(c => c.dataset?.levelAction === 'game-achievements').listeners.click();
+  const hints = findAll('level-game-achievement-hint');
+  assert.equal(hints.length, ACHIEVEMENTS.length);
+  assert.ok(hints.every(h => /觸發：/.test(h.textContent)));
+  const css = readFileSync(new URL('../src/style.css', import.meta.url), 'utf8');
+  assert.match(css, /level-game-subtitle\[data-who="luna"\]/);
+  assert.match(css, /level-game-float-up/);
+  assert.match(css, /level-game-particle-rise/);
 });

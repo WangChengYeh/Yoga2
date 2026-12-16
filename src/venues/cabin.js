@@ -166,7 +166,16 @@ export default {
       m.castShadow = m.receiveShadow = false; windLines.push(m);
     }
 
-    let view = { flags: {}, warmth: 0, comfort: 0 };
+    // Stage sparkles around Luna during an act (gold joy / blue tears / red embers /
+    // white surprise), coloured by mood; low quality gets a third of them.
+    const SPARKS = low ? 26 : 80, sparkPos = new Float32Array(SPARKS * 3), sparkSeed = [];
+    for (let i = 0; i < SPARKS; i++) sparkSeed.push([Math.random(), Math.random(), Math.random()]);
+    const sparkGeo = new THREE.BufferGeometry();
+    sparkGeo.setAttribute('position', new THREE.BufferAttribute(sparkPos, 3));
+    const sparkMat = new THREE.PointsMaterial({ color: 0xffd98a, size: .07, transparent: true, opacity: 0, depthWrite: false });
+    const sparks = new THREE.Points(sparkGeo, sparkMat); sparks.visible = false; group.add(sparks);
+    const MOOD_SPARK = { joy: 0xffd98a, sad: 0x8fc3e8, anger: 0xff7a5c, surprise: 0xffffff };
+    let view = { flags: {}, warmth: 0, comfort: 0 }, actSeq = 0, actStart = -9;
     function renovate(next) {
       view = next || view;
       const f = view.flags || {};
@@ -213,6 +222,7 @@ export default {
       renovate,
       get renovationWarmth() { return view.warmth || 0; },
       get renovationMood() { return view.mood?.id || 'sad'; },
+      get renovationAct() { return view.act || null; },
       get renovationTemp() { return view.vitals?.temp ?? 64; },
       update({ idle = 0, t = null } = {}) {
         const time = t ?? idle;
@@ -230,6 +240,27 @@ export default {
           m.material.opacity = .35 * Math.sin(u * Math.PI) * drift;
         });
         flames.forEach((f, i) => { const s = 1 + Math.sin(time * 9 + i * 2.1) * .16; f.scale.set(1, s, 1); });
+        // The act's stage effects: sparkles swirl up (tears fall for sad), the warm
+        // light swells on a happy beat, snow thickens on a sad/cold one.
+        const act = view.act;
+        if (act && act.seq !== actSeq) { actSeq = act.seq; actStart = time; sparkMat.color.set(MOOD_SPARK[act.mood] || 0xffd98a); }
+        const actU = act ? (time - actStart) / ((act.durationMs || 3000) / 1000) : 2;
+        const onStage = act && actU >= 0 && actU < 1;
+        sparks.visible = Boolean(onStage);
+        if (onStage) {
+          sparkMat.opacity = .95 * Math.sin(Math.min(1, actU) * Math.PI);
+          const fall = act.mood === 'sad' ? -1 : 1;
+          for (let i = 0; i < SPARKS; i++) {
+            const [a, b, c] = sparkSeed[i], ang = a * Math.PI * 2 + time * (1.2 + c);
+            const r = .45 + b * .85, rise = ((c + actU * (fall > 0 ? 1 : .7)) % 1) * 2.1;
+            sparkPos[i * 3] = Math.cos(ang) * r;
+            sparkPos[i * 3 + 1] = fall > 0 ? .15 + rise : 2.25 - rise;
+            sparkPos[i * 3 + 2] = Math.sin(ang) * r * .7 + .2;
+          }
+          sparkGeo.attributes.position.needsUpdate = true;
+          if (act.mood === 'joy') warm.intensity += Math.sin(actU * Math.PI) * 14;
+          if (act.mood === 'sad' || act.mood === 'anger') snowMat.opacity = Math.min(1, snowMat.opacity + .25 * Math.sin(actU * Math.PI));
+        }
         if (cat.visible) cat.position.y = Math.sin(time * 1.8) * .012;   // breathing
       },
       dispose() { disposeTree(group); },
