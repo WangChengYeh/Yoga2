@@ -83,6 +83,8 @@ src/flow/level-prefetch.js     先下載：一次一個，走去的那一關最�
 src/show-kit/small.js     手機（觸控、短邊小於 600 px）用手機版圖
 src/show-kit/packed.js    打包檔拆出來的檔案（blob: 網址），場地的載入從這裡拿
 scripts/show-audio.py     一場的聲音：Avatar 的 make_audio.py（取 origin/main 那個 commit 的檔），不錄人聲
+src/show-kit/play.js      互動表演：問人要做什麼，演出來，到一個結局（規則在 play-rules.js，流程在 flow/level-game.js）
+src/show-kit/perform.js   story.js 和 play.js 共用的動作引擎
 src/show-kit/story.js     把表演寫成一張清單（姿勢、走位、鏡頭、字幕、口白、道具）；place.js 用簡單形狀搭場地；poses.js 現成姿勢
 scripts/new-building.mjs  `npm run new-building -- <id> <名稱>`：一整棟新的（樓、場地、表演、音樂），從 templates/building/ 產生；步驟在 src/buildings/README.md
 scripts/building.mjs      `npm run building -- <id>`：做音樂和檔案清單、檢查、拍照

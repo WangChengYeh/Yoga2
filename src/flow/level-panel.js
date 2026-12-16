@@ -5,8 +5,8 @@ import { createSlots } from '../devices/bars/index.js?v=0.17.100';
 
 /**
  * look() → { phase, here: the level or null, inLevel, playMode: on?, waiting: at the door for files, loadingText,
- *            chapterName, gates: the map's buildings, hasNext, waitsForTap, soundBlocked }
- * act    → { dispatch(event), walk(id), begin(), sound(), top(): the top button was pressed }
+ *            chapterName, gates: the map's buildings, hasNext, waitsForTap, soundBlocked, game: level-game.js's view or null }
+ * act    → { dispatch(event), walk(id), begin(), sound(), top(): the top button was pressed, choose(index), hurry() }
  */
 export function createLevelPanel({ document, look, act, slots = createSlots(document) }) {
   const $ = id => el(document, id), panel = $('level-panel'), topButton = $('play-mode');
@@ -43,7 +43,9 @@ export function createLevelPanel({ document, look, act, slots = createSlots(docu
     // loop left 回地圖 on the map after a level (release test, 2026-12-12).
     topLabel();
     if (!panel) return;
-    const at = look(), { phase, here } = at, title = $('level-title'), status = $('level-status'), buttons = $('level-buttons');
+    const at = look(), game = at.phase === 'show' && !at.waitsForTap ? at.game : null; // before the tap nothing is asked
+    slots.choices?.set(game && !game.acting ? { ask: game.ended ? `${game.title}：${game.ask}` : game.ask, note: game.ended ? `看過 ${game.seen} / ${game.of} 種結局` : `${game.step} / ${game.steps}`, meters: game.meters, options: game.options } : null, i => act.choose(i));
+    const { phase, here } = at, title = $('level-title'), status = $('level-status'), buttons = $('level-buttons');
     // The bottom bar's title: in a level's lesson it is the level, not a card of its own over the stage (the person,
     // 2026-12-15: 「上面一條，下面一條，不要一直長出新介面」).
     slots.barTitle.set(here && ['to-mat', 'lesson'].includes(phase) ? `第 ${here.number} 關` : '');
@@ -69,11 +71,15 @@ export function createLevelPanel({ document, look, act, slots = createSlots(docu
     const list = [];
     // A show can stand still as well as be skipped (report 699): the one pause (flow/pause.js) holds it all.
     if (phase === 'show' && at.canPause && !at.waitsForTap) list.push(button(at.showPaused ? '繼續' : '暫停', 'show-pause', () => act.showPause()));
-    if (phase === 'show') list.push(event('跳過', { type: 'skip' }));
+    if (game?.acting) list.push(button('快一點', 'hurry', () => act.hurry()));
+    // At an ending: again, or on to the lesson (or, with the lesson done in the middle, to the level's end).
+    if (game?.ended) list.splice(0, list.length, button('再玩一次', 'replay', () => act.dispatch({ type: 'replay' })), event(at.taught ? '完成' : '去做瑜伽', { type: 'show-done' }));
+    else if (phase === 'show' && !game?.acting) list.push(event('跳過', { type: 'skip' }));
     // The phone refused the show's sound (no tap yet): a button that starts it (any tap does too).
     if (phase === 'show' && at.waitsForTap) list.unshift(button('點一下開始表演', 'begin', () => act.begin()));
-    else if (phase === 'show' && at.soundBlocked) list.unshift(button('開啟聲音', 'sound', () => act.sound()));
-    if (phase === 'result') { if (at.hasNext) list.push(event('下一關', { type: 'next' })); list.push(event('再一次', { type: 'again' })); }
+    else if (phase === 'show' && at.soundBlocked && !game) // a choice is a tap, and starts it
+      list.unshift(button('開啟聲音', 'sound', () => act.sound()));
+    if (phase === 'result') { if (at.hasNext) list.push(event('下一關', { type: 'next' })); list.push(event('再一次', { type: at.canReplay ? 'replay' : 'again' })); }
     // 回地圖 is the button at the top right, not here (the person, 2026-12-12: 「左下不用回地圖，右上才是回地圖」).
     buttons.replaceChildren(...list);
   }

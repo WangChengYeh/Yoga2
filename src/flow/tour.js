@@ -1,0 +1,49 @@
+// 流程層・Tour (docs/MODULES.md): the menu's walk through every level by itself (the person, 2026-12-15: 「把demo 改成tour,
+// tour 從第一關開始」). The levels' flow (play-levels.js) does the walking; this says where to next and when.
+/**
+ * Tour: every level once, in order, from 第 1 關. 第 1 關 is the yoga hall: she walks to its door and goes in, the
+ * hall is shown for hallMs (its lesson going on as usual), then out to the map. Every other level: she walks to its
+ * door, the show plays, she teaches its lesson, and on to the next. After the last one: back to the map, and it ends.
+ * It stops when the person leaves a level or the map themselves, or calls stopTour(). Resolves to
+ * { walked, of, stopped }. Timing knobs for tests: enterMs (to reach a level), levelMs (show + lesson), hallMs, pauseMs.
+ * levels() → the levels to walk; at() → the flow's state; go(number) → what the coach says back; inTown() → she is
+ * outside, toTown(): out to the map; a level of a show that asks plays itself (level-game.js, on).
+ */
+export function createTour({ levels, at, go, inTown, toTown, dispatch, say, speaking, onRuntime }) {
+  let on = false, run = 0;
+  return {
+    async walk({ enterMs = 120000, levelMs = 15 * 60000, hallMs = 20000, pauseMs = 1500, sleep = ms => new Promise(r => setTimeout(r, ms)) } = {}) {
+      const my = ++run, alive = () => my === run, list = levels();
+      const until = async (ok, ms) => { const end = performance.now() + ms; while (alive() && !ok() && performance.now() < end) await sleep(250); return alive() && ok(); };
+      on = true; onRuntime('tour', { phase: 'start', code: String(list.length) });
+      let walked = 0, stopped = null;
+      for (const l of list) {
+        if (l.kind === 'hall') {
+          // Into the hall: from the map she walks to its door; already in the hall she goes out and back in.
+          if (at().phase !== 'map') { dispatch({ type: 'map', by: 'tour' }); if (!await until(() => at().phase === 'map', enterMs)) { stopped = alive() ? 'map' : 'stopped'; break; } }
+          const said = go(l.number);
+          if (said) say(said);
+          if (!await until(() => at().phase === 'map' && !inTown(), enterMs)) { stopped = alive() ? `enter ${l.id}` : 'stopped'; break; }
+          walked += 1;
+          await sleep(hallMs); if (!alive()) { stopped = 'stopped'; break; }
+          toTown();   // out to the map, on to 第 2 關
+          continue;
+        }
+        const said = go(l.number);
+        if (said) say(said);
+        if (!await until(() => at().level === l.id && at().phase !== 'map', enterMs)) { stopped = alive() ? `enter ${l.id}` : 'stopped'; break; }
+        // 'map' while waiting: the person left the level.
+        if (!await until(() => at().phase === 'result' || at().phase === 'map', levelMs) || at().phase !== 'result') { stopped = alive() ? (at().phase === 'map' ? 'left' : `timeout ${l.id}`) : 'stopped'; break; }
+        walked += 1;
+        await sleep(pauseMs); await until(() => !speaking(), 10000);
+      }
+      const mine = alive();
+      if (mine) { run++; if (!stopped) { dispatch({ type: 'map' }); say(`Tour 結束，${walked} 關都走過了。`); } }
+      on = false;
+      onRuntime('tour', { phase: stopped ? 'stopped' : 'done', code: stopped || String(walked) });
+      return { walked, of: list.length, stopped };
+    },
+    stop() { if (!on) return false; run++; return true; },
+    get on() { return on; },
+  };
+}

@@ -157,3 +157,12 @@ test('the sound check, 2026-12-14: a soundtrack prepared ahead starts from 0 the
   assert.ok(started.length > blip && started.at(-1) < .02, `from the start (${started.at(-1)} s)`);
   assert.equal(fetched.filter(f => /fighter/.test(f)).length, 1, 'fetched once');
 });
+
+// 2026-12-16, trying a show that asks (its music goes round): the second tap put the silent sound on the player that was
+// still set to repeat, and the page hung for good.
+test('a soundtrack that goes round: the taps during the show leave it alone, and the silent sound never repeats', async () => {
+  const w = fakeWindow(), sound = setupSoundUnlock({ window: w }), tap = async () => { w.listeners.get('click')?.(); await new Promise(r => setTimeout(r, 0)); };
+  const a = sound.play('./show.mp3', { loop: true }); assert.equal(a.loop, true); await tap(); await tap();
+  assert.equal(a.src, './show.mp3'); assert.equal(a.loop, true);
+  const w2 = fakeWindow({ blockMusic: true }), s2 = setupSoundUnlock({ window: w2 }), b = s2.play('./show.mp3', { loop: true }); await new Promise(r => setTimeout(r, 0)); s2.stop(); w2.listeners.get('click')(); assert.equal(b.loop, false); assert.notEqual(b.src, './show.mp3');
+});

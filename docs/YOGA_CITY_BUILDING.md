@@ -101,6 +101,19 @@ export default {
 
 表演結束的位置就是上課的位置：場地跟著移，讓她站的地方變成瑜伽墊（`flow/play-levels.js` 處理，不用自己做）。鏡頭照**直向**排：人站著佔畫面高度六到八成，字卡在上下兩端。
 
+### 3.4.1 互動表演
+
+`play({ … })`（[src/show-kit/play.js](../src/show-kit/play.js)，寫法在 [src/buildings/README.md](../src/buildings/README.md)）。四塊分開：
+
+| 塊 | 在哪裡 | 管什麼 |
+|---|---|---|
+| 內容 | 蓋樓的人的 `src/shows/<id>.js` | 題目、選項、動作、結局 |
+| 規則 | `src/show-kit/play-rules.js`（純函式） | 花費、條件、下一題、哪個結局。App 和檢查用同一份 |
+| 流程 | `src/flow/level-game.js` | 現在第幾題、演完接什麼、中間去上課再回來、看過的結局 |
+| 畫面 | `src/devices/bars`（`choices`）、`src/flow/level-panel.js` | 下面一列的題目、量表、選項和按鈕 |
+
+檢查（`tests/helpers/play-check.js`）把每條路都走一遍：走不到的結局、沒得選的題目、太長的字、沒有的動作、瑜伽沒有幫助都會擋；每段動作也照一般表演那樣檢查。
+
 ### 3.5 分層規則（[MODULES.md](MODULES.md)，測試會擋）
 
 - 找畫面元素只經 `src/devices/display/dom.js`（`el`、`one`）。
@@ -115,17 +128,17 @@ export default {
 | 哪一層 | 在哪裡 | 誰改 | 保證 |
 |---|---|---|---|
 | 一棟樓 | `src/{levels,buildings,venues,shows}/<id>.js` | 蓋樓的人 | |
-| **介面** | `src/show-kit/` 的 `story`、`place`、`poses`、`dispose`；`src/buildings/kit.js`；四個檔交出的欄位；音樂的名稱；`npm run` 的指令。全部列在 [templates/building/api.json](../templates/building/api.json) | App 的作者 | **只增加，不改、不拿掉** |
+| **介面** | `src/show-kit/` 的 `story`、`play`、`place`、`poses`、`dispose`；`src/buildings/kit.js`；四個檔交出的欄位；音樂的名稱；`npm run` 的指令。全部列在 [templates/building/api.json](../templates/building/api.json) | App 的作者 | **只增加，不改、不拿掉** |
 | App | `src/flow/`、`src/coach/`、`src/devices/`，和 `show-kit` 的其他檔案 | App 的作者 | 沒有，隨時會改 |
 
 第 3 節的 `frame()` 和自己擺骨頭的寫法是給 App 自己的樓用的，不在保證裡。
 
-**版號** `1.0`：第一個數字是大版，App 接受同一個大版的所有樓（關卡檔的 `api: 1`）；第二個數字是增加了東西。
+**版號**，現在 `1.1`（1.1 增加互動表演 `play()` 和場地的 `has`、`meter`）：第一個數字是大版，App 接受同一個大版的所有樓（關卡檔的 `api: 1`）；第二個數字是增加了東西。
 
 要改介面時：
 
 1. **修錯、畫得更好**：可以，只要舊的樓看起來一樣（位置差 5 公分以內）。
-2. **增加**（新姿勢、新積木、新選項）：寫進 `api.json` 的新版號（`1.1`），在 `tests/fixtures/building-api/1.1/` 放一棟用到它的範例樓，跑 `node tests/helpers/building-api.js 1.1` 記下它的樣子。
+2. **增加**（新姿勢、新積木、新選項）：寫進 `api.json` 的新版號（例如 `1.2`），在 `tests/fixtures/building-api/1.2/` 放一棟用到它的範例樓，跑 `node tests/helpers/building-api.js 1.2` 記下它的樣子。
 3. **換掉舊的**：不行。新的取新名字，舊的留著。真的非換不可就是大版 2，要先問人，而且 App 要同時能用大版 1 的樓。
 
 **怎麼守**：

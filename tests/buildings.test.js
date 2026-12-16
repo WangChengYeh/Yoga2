@@ -3,12 +3,13 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { SHOWS, LEVELS } from '../src/levels/index.js';
 import { checkStory } from './helpers/story-check.js';
+import { checkPlay } from './helpers/play-check.js';
 import { story, at, fillKeys } from '../src/show-kit/story.js';
 import { POSES, mirror } from '../src/show-kit/poses.js';
 
 // Buildings people add (src/buildings/README.md): every show written as a list is checked the same way.
 test('every show written with show-kit/story.js can be seen and followed on an upright phone', async () => {
-  for (const load of Object.values(SHOWS)) { const show = (await load()).default; if (show.story) assert.deepEqual(await checkStory(show), [], show.id); }
+  for (const load of Object.values(SHOWS)) { const show = (await load()).default; if (show.story) assert.deepEqual(await checkStory(show), [], show.id); if (show.interactive) assert.deepEqual((await checkPlay(show)).wrong, [], show.id); }
 });
 // A merged building is on the live site at once: it brings its own shapes and sound, and reaches for nothing outside.
 test('a building, its place and its show fetch nothing, store nothing and run nothing of their own', () => {
@@ -17,7 +18,7 @@ test('a building, its place and its show fetch nothing, store nothing and run no
     const text = readFileSync(new URL(`../src/${dir}/${f}`, import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1');
     const found = text.match(/https?:|\bfetch\b|XMLHttpRequest|WebSocket|EventSource|sendBeacon|\bnavigator\b|\blocalStorage\b|sessionStorage|indexedDB|\bcookie\b|\beval\b|\bFunction\s*\(|\bimport\s*\(|\bwindow\b|globalThis|\blocation\b|innerHTML|setInterval|setTimeout|\bparent\b|\bpostMessage\b/);
     assert.equal(found, null, `src/${dir}/${f}: 「${found?.[0]}」 is not for a building`);
-    for (const [, from] of text.matchAll(/from\s+'([^']+)'/g)) assert.match(from, /^three$|^three\/addons\/|^\.\/kit\.js|^\.\.\/show-kit\/(story|poses|place|dispose)\.js/, `src/${dir}/${f} imports ${from}`);
+    for (const [, from] of text.matchAll(/from\s+'([^']+)'/g)) assert.match(from, /^three$|^three\/addons\/|^\.\/kit\.js|^\.\.\/show-kit\/(story|play|poses|place|dispose)\.js/, `src/${dir}/${f} imports ${from}`);
   }
 });
 test('a story: what a key does not say stays, turns go the short way, a mistake is told in words', async () => {

@@ -7,6 +7,7 @@ import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { levelIndex, buildingIndex } from './build-levels-index.mjs';
 import { judge, changedHere } from './building-scope.mjs';
+import { buildingSound, musicOf } from './building-sound.mjs';
 
 const args = process.argv.slice(2), id = args.find(a => !a.startsWith('--') && !/^[\d.,]+$/.test(a)), root = new URL('../', import.meta.url);
 const say = (ok, text) => console.log(`${ok ? '  ok   ' : '  FAIL '}${text}`); let bad = 0; const fail = text => { bad++; say(false, text); };
@@ -25,17 +26,21 @@ await writeFile(new URL('src/levels/index.js', root), await levelIndex()); await
 // The show, checked without drawing it: what a phone would show is worked out from her bones.
 const { checkStory } = await import('../tests/helpers/story-check.js'), { SHOWS } = await import('../src/levels/index.js');
 let show; try { show = (await SHOWS[id]()).default; } catch (error) { fail(`src/shows/${id}.js does not load: ${error.message}`); process.exit(1); }
-if (!show.story) console.log(`  ${id} is not written with show-kit/story.js: only the app's own tests check it`);
+if (show.interactive) {
+  // Every way through it, and every act.
+  const { checkPlay } = await import('../tests/helpers/play-check.js'), { wrong, ways } = await checkPlay(show); for (const p of wrong) fail(p);
+  if (!wrong.length) { say(true, 'the play: every way through it, its words, its acts, and she is in the picture'); console.log(`  note played 4,000 times by chance, it ends: ${Object.entries(ways).map(([t, n]) => `${t} ${(n * 100).toFixed(0)} %`).join(', ')}`); }
+} else if (!show.story) console.log(`  ${id} is not written with show-kit/story.js: only the app's own tests check it`);
 else { const found = await checkStory(show); for (const p of found) fail(p); if (!found.length) say(true, 'the show: poses, times, steps, jumps, captions, and she is in the picture'); }
 
 // The sound, made again only when the music changed.
 if (show.music) {
-  const key = createHash('sha256').update(JSON.stringify(show.music)).update(await readFile(new URL('scripts/building-sound.mjs', root))).digest('hex').slice(0, 16), mp3 = new URL(`public/shows/${id}/audio.mp3`, root), manifest = new URL(`public/shows/${id}/manifest.json`, root);
+  const key = createHash('sha256').update(JSON.stringify(musicOf(show))).update(await readFile(new URL('scripts/building-sound.mjs', root))).digest('hex').slice(0, 16), mp3 = new URL(`public/shows/${id}/audio.mp3`, root), manifest = new URL(`public/shows/${id}/manifest.json`, root);
   const now = existsSync(manifest) ? JSON.parse(await readFile(manifest, 'utf8')) : null;
   if (!existsSync(mp3) || now?.files?.[0]?.music !== key) {
     if (spawnSync('ffmpeg', ['-version']).error) { fail('ffmpeg is not installed, so the music cannot be made. Mac: brew install ffmpeg; Windows: winget install ffmpeg; Linux: sudo apt install ffmpeg'); }
     else try {
-      const { buildingSound } = await import('./building-sound.mjs'), m = await buildingSound(id, show.music), bytes = await readFile(mp3);
+      const m = await buildingSound(id, musicOf(show)), bytes = await readFile(mp3);
       const files = [{ file: `${id}/audio.mp3`, bytes: bytes.length, sha256: createHash('sha256').update(bytes).digest('hex'), source: 'scripts/building-sound.mjs, synthesized from the show\'s music; no recording', music: key }];
       await writeFile(manifest, JSON.stringify({ id, kind: 'show', bundled: true, bytes: bytes.length, files, smallBytes: bytes.length }, null, 2) + '\n');
       const { packBundles } = await import('./pack-bundles.mjs'); await packBundles(); say(true, `the music: made, ${m.phone} LUFS on a phone`);

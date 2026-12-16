@@ -165,6 +165,41 @@ PR 說明要有：
 - 站到高的地方：`on: 0.5`（公尺），要用跳的。
 - 會動的東西（海豚、球、門）寫在 `props` 的 `update(second)`，位置**只能由 `second` 算出來**，不要自己累加，這樣暫停、跳著看都會對。`hand('left')`、`hand('right')`、`hand()`（兩手中間）給你手的位置。
 
+### 互動表演：每一步問人要做什麼
+
+人說「讓人選」「像遊戲」「有不同結局」時用這種，不然用一般的 30 秒表演。一棟新的：`npm run new-building -- <id> <樓名> --play`；已經蓋好的樓，把表演檔換成 [templates/building/play.js](../../templates/building/play.js) 的寫法。
+
+流程：她站著等 → 下面一列問一句話、給 2 到 3 個選項 → 人按一個 → 她演那一段（2 到 8 秒）→ 下一題，最後到一個結局。**只寫清單，不寫畫面**：選項長什麼樣、量表、按鈕、暫停、「快一點」、去上瑜伽課再回來、看過幾種結局，都由 App 做。做不到想要的樣子就照下面「卡住了」回報，不要自己做一個面板。
+
+```js
+play({ id, venue, name,
+  meters: { warm: { name: '溫暖', start: 3, max: 10, empty: '太冷了，先歇一下' } },          // 最多 3 個量表，可以沒有
+  rounds: [                                                                                // 3 到 12 題，照順序問
+    { ask: '窗戶破了，先怎麼辦？', choices: [
+      { text: '換新玻璃', act: 'fix', cost: { coins: 3 }, gives: { warm: 3 }, sets: 'window' },
+      { text: '做瑜伽暖身', act: 'happy', lesson: true, gives: { warm: 4 } } ] },
+    { ask: '窗外有一隻貓。', when: 'window', choices: [ … ] } ],                              // 發生過 window 才問
+  acts: { fix: { caption, say, camera, keys: [at(0, 'stand'), …, at(4, 'stand')] }, … },    // 一段動作，寫法跟 story 一樣
+  endings: [ { title: '有貓的家', text: '…', act: 'happy', when: 'cat' }, { title: '平安', text: '…', act: 'happy' } ], // 由上往下，第一個符合的
+  props, music: { mood: 'calm' } })
+```
+
+| 詞 | 意思 |
+|---|---|
+| `cost`、`gives` | 這個選項用掉、得到多少。不夠用的選項會變灰，寫著少了什麼 |
+| `sets` | 發生了一件事，名字自己取；可以一次好幾件：`['window', 'cat']` |
+| `when`、`unless` | 題目、選項、結局都能用：`'window'`、`['window', 'cat']`（全部）、`{ warm: 7 }`（至少） |
+| `lesson: true` | 真的去上這一關的瑜伽課，回來才得到 `gives`。一次遊戲上一堂，上過就不再出現 |
+| `empty` | 量表用完時她說的話：她歇一下、回復一點，再繼續 |
+| `acts.rest` | 等人選的時候她在做什麼；不寫就是站著 |
+
+- **場地跟著變**：場地的 `update(second, { has, meter })` 和道具的 `update(second, { act, at, has, meter })`。`has('window')` 是發生過沒有，`meter('warm')` 是現在多少，`act` 是她正在演哪一段、`at` 是那一段的第幾秒。
+- **每一段動作**從 `at(0, 'stand')` 開始，回到 x 0、z 0、面向前的 `'stand'` 結束，這樣哪一段接哪一段都順。
+- **鏡頭**：選項會蓋住畫面下面四分之一，她的腳可以被蓋住，臉不行。`look: [0, .6, 0]` 大約剛好。
+- **字數**：題目 24 字、選項 12 字、字幕 16 字、口白 30 字以內。動作、字幕和選項要說同一件事。
+- **選項要有取捨**：每個都有一點好處或故事，不要一個明顯最好。`npm run building` 會告訴你亂選 4,000 次各個結局占幾成。
+- **內容**：小鎮裡不會有人死掉或受傷，量表用完只是歇一下；瑜伽一定有幫助，而且不用花東西。檢查會擋。
+
 ### 介面怎麼接
 
 四個檔用同一個 id，彼此只靠這些接起來，不用改 App 的任何程式：
@@ -174,7 +209,7 @@ PR 說明要有：
 | `src/levels/<id>.js` | `{ id, name, venue, show }` | 地圖：第幾關、招牌、用說的去那裡。順序在 `chapters.js`，號碼自動算 |
 | `src/buildings/<id>.js` | `export default function (paint)` → `{ group, sign, top, doorZ, doorH }` | 地圖：樓、招牌的高度、門的位置。顏色一定經過 `paint(顏色)` |
 | `src/venues/<id>.js` | `{ id, name, build({ THREE, quality }) }`，最後 `return p.done({ sky, update })` | 走進門之後；表演完瑜伽墊在 `0, 0` 打開 |
-| `src/shows/<id>.js` | `story({ id, venue, name, keys, parts, props, music })` | 每一格畫面的動作、鏡頭、字幕、口白、聲音 |
+| `src/shows/<id>.js` | `story({ id, venue, name, keys, parts, props, music })`，互動的是 `play({ … })` | 每一格畫面的動作、鏡頭、字幕、口白、聲音 |
 
 **照這裡寫的樓，以後的 App 都能用。** 這套介面有版號（`npm run building` 會印出 `interface 1`）：以後只會增加，不會改掉或拿掉現在有的，所以還沒送出、放在自己 fork 裡的樓也不會壞。寫在關卡檔的 `api: 1` 就是這個版號，不用改。前提是只用範本和積木；直接用到 App 裡面的程式就沒有這個保證（[說明](../../docs/YOGA_CITY_BUILDING.md#4-相容介面的版號)）。
 
