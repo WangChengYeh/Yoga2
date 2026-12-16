@@ -53,6 +53,18 @@ flowchart TD
 
 對齊好不好，看 45° 和側面算出的縮放和轉角是否接近：同一組圖應該幾乎一樣（這次是 4.10、4.07 倍，1.7、1.6 度）。
 
+## 年齡微調（貼圖和小幅的形狀）
+
+```bash
+python tools/coach-glb/look20.py before.glb after.glb --report report.json
+python tools/coach-glb/same_but.py before.glb after.glb
+node tools/coach-glb/render_views.mjs after.glb views-after --spin 120
+```
+
+- `look20.py`：眼下暗影、法令紋、眼妝淡一點，臉頰紅一點，嘴唇淡一點；上臉頰、眼下、太陽穴飽滿一點，下顎圓一點，下巴短一點。每一項的量都是設定值（`SET`，或 `--set 檔案`）。
+- `same_but.py`：骨架、權重、UV、身體、頭髮、鼻子、眼睛、嘴有沒有被動到，一項一項比。下巴底面的點存在身體的網格裡，會列成 Warn。
+- 眼下填補要寬而緩：窄的在側光下看起來像眼袋，反而顯老。
+
 ## 目前的結果（2026-12-16）
 
 | | 改之前 | 現在 |
