@@ -15,7 +15,7 @@ export function reduceLevel(state, event, { order = [], isOpenAt = () => true } 
     case 'go': return state.phase === 'map' || state.phase === 'result' ? go(event.id) : state;
     case 'entered': return state.phase === 'enter' ? Object.freeze({ ...state, phase: order[at(state.level)]?.show ? 'show' : 'to-mat' }) : state;
     case 'show-done': case 'skip': return state.phase === 'show' ? Object.freeze({ ...state, phase: state.taught ? 'result' : 'to-mat' }) : state;
-    case 'game-lesson': return state.phase === 'show' && !state.taught ? Object.freeze({ ...state, phase: 'to-mat', back: true }) : state;
+    case 'game-lesson': return state.phase === 'show' ? Object.freeze({ ...state, phase: 'to-mat', back: true }) : state;
     case 'replay': return state.phase === 'result' || state.phase === 'show' ? Object.freeze({ phase: 'show', level: state.level }) : state;
     case 'at-mat': return state.phase === 'to-mat' ? Object.freeze({ ...state, phase: 'lesson' }) : state;
     case 'lesson-done': return state.phase !== 'lesson' ? state : state.back ? Object.freeze({ phase: 'show', level: state.level, taught: true }) : Object.freeze({ ...state, phase: 'result' });

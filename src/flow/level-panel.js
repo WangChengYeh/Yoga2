@@ -38,13 +38,17 @@ export function createLevelPanel({ document, look, act, slots = createSlots(docu
   const button = (text, action, onClick, extra = {}) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = text; b.dataset.levelAction = action; Object.assign(b.dataset, extra); b.addEventListener('click', onClick); return b; };
   const event = (text, e) => button(text, e.type, () => act.dispatch(e));
 
+  let won = false; // at an ending: the list of what can be won is open, in the ending's own place
   function render(scores) {
     // The top button follows every change of phase at once, not only on a drawn frame: an idle 3D
     // loop left 回地圖 on the map after a level (release test, 2026-12-12).
     topLabel();
     if (!panel) return;
     const at = look(), game = at.phase === 'show' && !at.waitsForTap ? at.game : null; // before the tap nothing is asked
-    slots.choices?.set(game && !game.acting ? { ask: game.ended ? `${game.title}：${game.ask}` : game.ask, note: game.ended ? `看過 ${game.seen} / ${game.of} 種結局` : `${game.step} / ${game.steps}`, meters: game.meters, options: game.options } : null, i => act.choose(i));
+    const badges = game?.ended ? game.badges || [] : [], count = `${badges.filter(b => b.won).length} / ${badges.length}`; won &&= badges.length > 0;
+    slots.choices?.set(!game || game.acting ? null : won ? { ask: `成就 ${count}`, meters: [], options: [], list: badges }
+      : game.ended ? { ask: `${game.title}：${game.ask}`, note: `${game.points == null ? '' : `${game.points} 分 · `}看過 ${game.seen} / ${game.of} 種結局`, meters: game.meters, options: [] }
+        : { ask: game.ask, warning: game.warning, note: `${game.step} / ${game.steps}`, meters: game.meters, options: game.options }, i => act.choose(i));
     const { phase, here } = at, title = $('level-title'), status = $('level-status'), buttons = $('level-buttons');
     // The bottom bar's title: in a level's lesson it is the level, not a card of its own over the stage (the person,
     // 2026-12-15: 「上面一條，下面一條，不要一直長出新介面」).
@@ -73,7 +77,7 @@ export function createLevelPanel({ document, look, act, slots = createSlots(docu
     if (phase === 'show' && at.canPause && !at.waitsForTap) list.push(button(at.showPaused ? '繼續' : '暫停', 'show-pause', () => act.showPause()));
     if (game?.acting) list.push(button('快一點', 'hurry', () => act.hurry()));
     // At an ending: again, or on to the lesson (or, with the lesson done in the middle, to the level's end).
-    if (game?.ended) list.splice(0, list.length, button('再玩一次', 'replay', () => act.dispatch({ type: 'replay' })), event(at.taught ? '完成' : '去做瑜伽', { type: 'show-done' }));
+    if (game?.ended) list.splice(0, list.length, ...(badges.length ? [button(won ? '看結局' : `成就 ${count}`, 'badges', () => { won = !won; render(); })] : []), button('再玩一次', 'replay', () => act.dispatch({ type: 'replay' })), event(at.taught ? '完成' : '去做瑜伽', { type: 'show-done' }));
     else if (phase === 'show' && !game?.acting) list.push(event('跳過', { type: 'skip' }));
     // The phone refused the show's sound (no tap yet): a button that starts it (any tap does too).
     if (phase === 'show' && at.waitsForTap) list.unshift(button('點一下開始表演', 'begin', () => act.begin()));
