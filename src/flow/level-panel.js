@@ -39,6 +39,21 @@ export function createLevelPanel({ document, look, act, slots = createSlots(docu
   }
   const button = (text, action, onClick, extra = {}) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = text; b.dataset.levelAction = action; Object.assign(b.dataset, extra); b.addEventListener('click', onClick); return b; };
   const event = (text, e) => button(text, e.type, () => act.dispatch(e));
+  // The renovation game's vitals / mood / achievements line, inside this same bottom bar
+  // (created once; style.css .level-game-meta). Hidden outside the game.
+  let meta = null;
+  function gameMeta(game) {
+    if (!panel) return;
+    if (!meta) { meta = document.createElement('div'); meta.className = 'level-game-meta'; panel.appendChild?.(meta); }
+    if (!game) { meta.hidden = true; meta.textContent = ''; return; }
+    meta.hidden = false;
+    meta.dataset.danger = game.danger ? '1' : '';
+    const badges = game.achievements.map(a => `${a.unlocked ? a.icon : '🔒'}${a.name}`).join(' ');
+    meta.textContent = `${game.mood.icon} Luna「${game.mood.line}」\n${game.vitals.text} · ${game.resources}`
+      + `${game.danger ? `\n${game.danger}` : ''}`
+      + `${game.newAchievements.length ? `\n🏆 成就解鎖：${game.newAchievements.join('、')}！` : ''}`
+      + `\n成就：${badges}`;
+  }
 
   function render(scores) {
     // The top button follows every change of phase at once, not only on a drawn frame: an idle 3D
@@ -53,7 +68,8 @@ export function createLevelPanel({ document, look, act, slots = createSlots(docu
     // tap a building or say 「第 N 關」.
     panel.hidden = phase === 'map' || (phase === 'enter' && !at.waiting); // entering: the door, then dark
     panel.dataset.phase = phase;
-    panel.dataset.game = phase === 'show' && at.game ? '1' : '';
+    panel.dataset.game = (phase === 'show' && at.game) || (phase === 'result' && at.gameEnding) ? '1' : '';
+    gameMeta(phase === 'show' ? at.game : null);
     // The page knows the level's step: the course bar and its hints hide on the map and in a level
     // outside its lesson (style.css).
     document.documentElement.dataset.levelPhase = phase;
@@ -75,21 +91,30 @@ export function createLevelPanel({ document, look, act, slots = createSlots(docu
     // its choices as buttons in this same bottom bar — no floating card over the scene.
     if (phase === 'show' && at.game) {
       const game = at.game;
-      status.textContent = game.done ? game.prompt : `${game.step ? `${game.message} ` : ''}${game.prompt}（${game.resources}）`;
-      if (game.done) list.push(event('去瑜伽墊', { type: 'skip' }));
-      else for (const c of game.choices) {
-        const b = button(c.disabled ? `${c.label}（${c.why}）` : c.label, 'choice', () => act.choice?.(c.id), { choice: c.id });
+      status.textContent = game.done ? `${game.message} ${game.prompt}`
+        : `第 ${game.step + 1}/${game.steps} 輪 ${game.step ? `${game.message} ` : ''}${game.prompt}`;
+      if (game.done) {
+        list.push(button('🔁 再玩一次', 'replay-game', () => act.replayGame?.()));
+        if (!game.dead) list.push(event('🧘 去瑜伽墊上課', { type: 'skip' }));
+        list.push(button('🗺️ 回地圖', 'game-map', () => act.map?.()));
+      } else for (const c of game.choices) {
+        const b = button(c.disabled ? `${c.label}（${c.why}）` : c.label, 'choice', () => act.choice?.(c.id), { choice: c.id, kind: c.kind });
         b.disabled = c.disabled || Boolean(at.showPaused);
         list.push(b);
       }
     }
     // A show can stand still as well as be skipped (report 699): the one pause (flow/pause.js) holds it all.
     if (phase === 'show' && at.canPause && !at.waitsForTap) list.push(button(at.showPaused ? '繼續' : '暫停', 'show-pause', () => act.showPause()));
-    if (phase === 'show') list.push(event('跳過', { type: 'skip' }));
+    if (phase === 'show' && !at.game?.done) list.push(event(at.game ? '跳過翻修去上課' : '跳過', { type: 'skip' }));
     // The phone refused the show's sound (no tap yet): a button that starts it (any tap does too).
     if (phase === 'show' && at.waitsForTap) list.unshift(button('點一下開始表演', 'begin', () => act.begin()));
     else if (phase === 'show' && at.soundBlocked) list.unshift(button('開啟聲音', 'sound', () => act.sound()));
-    if (phase === 'result') { if (at.hasNext) list.push(event('下一關', { type: 'next' })); if (at.gameEnding) list.push(button('再玩翻修', 'replay-game', () => act.replayGame?.())); list.push(event('再一次', { type: 'again' })); }
+    if (phase === 'result') {
+      if (at.gameEnding) list.push(button('🔁 再玩一次', 'replay-game', () => act.replayGame?.()));
+      if (at.hasNext) list.push(event('下一關', { type: 'next' }));
+      list.push(event(at.gameEnding ? '🧘 再上一次瑜伽課' : '再一次', { type: 'again' }));
+      if (at.gameEnding) list.push(button('🗺️ 回地圖', 'game-map', () => act.map?.()));
+    }
     // 回地圖 is the button at the top right, not here (the person, 2026-12-12: 「左下不用回地圖，右上才是回地圖」).
     buttons.replaceChildren(...list);
   }

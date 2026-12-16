@@ -129,6 +129,29 @@ export default {
     const woodPile = new THREE.Group(); woodPile.position.set(-3.9, 0, 1.9); woodPile.visible = false; group.add(woodPile);
     for (let i = 0; i < 6; i++) cyl(woodPile, 0x7d5836, .07, .07, .9, (i % 3 - 1) * .17, .08 + Math.floor(i / 3) * .15, 0, { rx: Math.PI / 2 });
 
+    // Story props the choices reveal: the chopped wall hole, grandma, the treasure chest,
+    // food on the table, a studio sign. Burned furniture simply disappears (renovate).
+    const wallHole = new THREE.Group(); wallHole.visible = false; group.add(wallHole);
+    box(wallHole, 0x101722, 1.3, 1.6, .06, .55, 1.5, -3.28, { emissive: 0x0d1830 });
+    for (const [x, y, rz] of [[-.15, 2.25, .5], [1.25, 2.2, -.4], [-.1, .75, -.3], [1.2, .8, .35]])
+      box(wallHole, 0x6e5236, .55, .12, .08, x, y, -3.24, { rz });
+    box(wallHole, 0xeaf2f8, 1.2, .14, .3, .55, .68, -3.15);
+    const grandma = new THREE.Group(); grandma.position.set(-3.15, 0, -2.35); grandma.visible = false; group.add(grandma);
+    cyl(grandma, 0x6a4a7d, .27, .38, 1.05, 0, .55, 0, { seg: 10 });
+    const gh = new THREE.Mesh(new THREE.SphereGeometry(.21, 12, 9), std(0xe8c39a)); gh.position.y = 1.32; grandma.add(gh);
+    const bun = new THREE.Mesh(new THREE.SphereGeometry(.13, 10, 8), std(0xd8d8d8)); bun.position.set(0, 1.52, -.06); grandma.add(bun);
+    cyl(grandma, 0x8a6a4a, .025, .025, 1.05, .38, .55, .1, { rz: .12 });
+    const chest = new THREE.Group(); chest.position.set(1.15, 0, -.55); chest.rotation.y = -.35; chest.visible = false; group.add(chest);
+    box(chest, 0x5a3a22, .95, .5, .6, 0, .25, 0);
+    box(chest, 0x6e4a2c, .95, .14, .6, 0, .62, -.22, { rx: -.85 });
+    box(chest, 0xf2c14e, .8, .16, .45, 0, .52, 0, { emissive: 0x8a6410 });
+    const food = new THREE.Group(); food.visible = false; group.add(food);
+    cyl(food, 0xb8bec4, .09, .09, .16, -1.75, .91, -1.05, { seg: 10 });       // the mystery can
+    box(food, 0xd8a540, .42, .16, .24, -2.45, .91, -1.6, { rz: .06 });        // bread
+    const sign = new THREE.Group(); sign.position.set(0, 3.05, -3.22); sign.visible = false; group.add(sign);
+    box(sign, 0x3e7d6b, 2.3, .5, .07, 0, 0, 0);
+    box(sign, 0xf6e9c8, 2.0, .3, .02, 0, 0, .05);
+
     // Snow drifting in through the window and the roof hole, and wind lines across the room.
     const SNOW = low ? 90 : 220, snowPos = new Float32Array(SNOW * 3), snowSeed = [];
     for (let i = 0; i < SNOW; i++) { snowSeed.push([Math.random(), Math.random(), Math.random()]); }
@@ -154,6 +177,13 @@ export default {
       hearth.visible = !f.stove;
       stove.visible = Boolean(f.stove);
       chair.visible = !f.chairBurned;
+      table.visible = !f.tableBurned;
+      bed.visible = !f.bedBurned;
+      wallHole.visible = Boolean(f.wallHole);
+      grandma.visible = Boolean(f.grandma);
+      chest.visible = Boolean(f.treasure);
+      food.visible = Boolean(f.can || f.bread);
+      sign.visible = Boolean(f.studio);
       hole.visible = !f.roofFixed && !f.skylight;
       holeSnow.visible = hole.visible;
       roofPatch.visible = Boolean(f.roofFixed);
@@ -182,6 +212,8 @@ export default {
       sky: 0x141e30, fog: null,
       renovate,
       get renovationWarmth() { return view.warmth || 0; },
+      get renovationMood() { return view.mood?.id || 'sad'; },
+      get renovationTemp() { return view.vitals?.temp ?? 64; },
       update({ idle = 0, t = null } = {}) {
         const time = t ?? idle;
         const drift = Math.max(.15, 1 - (view.warmth || 0) * .12);

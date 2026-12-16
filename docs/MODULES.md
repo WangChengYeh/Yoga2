@@ -237,7 +237,7 @@
 |---|---|
 | `flow/play-levels.js`、`play-levels-state.js` | 關卡流程：地圖 → 進場 → 表演 → 上墊 → 上課 → 結果。只決定順序和每一步要叫誰；規則是純函式。 |
 | `flow/level-venue.js`、`level-door.js`、`level-panel.js`、`level-gates.js`、`level-buildings.js`、`level-prefetch.js`、`level-progress.js`、`level-course.js` | 關卡用到的零件：場地載入和預熱、開門、上下兩條裡關卡的字和按鈕（只畫不決定）、地圖上的建築、預先下載、進度、這一關教哪一課。關卡內容在 `levels/`、場地在 `venues/`。 |
-| `flow/renovation-game.js` | 破屋翻修小遊戲的狀態（唯一擁有者）：故事資料、純函式 reducer、資源（金幣／木材／溫暖／舒適）、結局與分數。面板只畫它的 view，場地只照它的 flags 變樣。 |
+| `flow/renovation-game.js` | 破屋翻修小遊戲的狀態（唯一擁有者）：故事資料（12 輪八點檔）、純函式 reducer、資源（金幣／木材／溫暖／舒適）、體溫／體力（歸零死亡）、延遲後果、13 種結局、成就（localStorage 跨局）。面板只畫它的 view，場地只照它的 flags 變樣。 |
 | `flow/pause.js` | 暫停：誰按住、哪些事要停（issue 578）。 |
 | `flow/menu.js` | ⋯ 選單：打開時按住暫停；Tour 按鈕（從第 1 關瑜伽館開始，每一關走一次）。 |
 | `flow/default-media.js` | 開機和回到 App 時，照人的意願去要相機、麥克風、聲音（規則在 `devices/media-wish.js`）。 |
@@ -300,7 +300,7 @@ src/devices/      第 1 層  sound-out · mic · display · touch · stage-camer
 | **瑜伽課的時間和播放狀態** | `app.js` 的 `dispatch` | `dispatch({ type: 'play' / 'pause' / 'seek' / 'tick' })`。 |
 | **關卡走到哪一步** | `flow/play-levels-state.js`（規則）、`flow/play-levels.js`（執行） | `levels.command(...)`、畫面上的按鈕。 |
 | **表演的時間、音樂、結束時刻** | `coach/show/player.js`（流程只問它結束了沒；`interactive: true` 的表演沒有時鐘結束，由流程在玩家選完／跳過／回地圖時離開） | `levels.pause()` / `levels.resume()`、`levels.showTime`（只讀）。 |
-| **破屋翻修的選擇、資源、結局** | `flow/renovation-game.js` | 面板畫 `renovationView(state)`、按鈕叫 `act.choice(id)`；場地 `venues/cabin.js` 的 `renovate(view)` 照 flags 修窗／生火／補屋頂。 |
+| **破屋翻修的選擇、資源、結局** | `flow/renovation-game.js` | 面板畫 `renovationView(state)`（大字事件、體溫/體力、Luna 表情、成就欄）、按鈕叫 `act.choice(id)`；選瑜伽時流程用 `game-yoga` 事件去瑜伽墊上真課、`lesson-done` 回到 show 才套用體溫↑體力↓；場地 `venues/cabin.js` 的 `renovate(view)` 照 flags 修窗／生火／補屋頂／牆洞／遺產箱。 |
 | **教練在地圖上的位置和動作** | `coach/roam/play-mode.js`、`coach/roam/play-motion.js` | `playMode.run([...])`；每一格由主迴圈給它經過的時間。 |
 | **AI 模型的選擇和載入** | `llm-choice.js`、`coach/talk/local-ai.js` | App 只照 `llm-choice.js` 的順序做。 |
 | **版本號** | `release.js`（由 `package.json` 產生） | `versioned(url)`。 |

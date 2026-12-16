@@ -24,6 +24,12 @@ const POSE = {
   cool: { ...STAND, ...arm(L, -58, 30, 78, 65), ...arm(R, -58, 30, 78, 65), Spine: [[X, 4]], Neck: [[X, 4]] },
   // Relaxed, arms open a little: warm at last.
   warm: { ...STAND, ...arm(L, -40, 26, 42, 55), ...arm(R, -40, 26, 42, 55), Neck: [[Z, 3]] },
+  // 喜怒哀驚 after each choice (the model has no face morphs we can drive, so the body
+  // acts it and the bottom bar shows the emoji + her line — renovation-game.js MOODS).
+  joy: { ...STAND, ...arm(L, 55, 18, 30, 40), ...arm(R, 55, 18, 30, 40), Neck: [[Z, 4]] },
+  anger: { ...STAND, ...arm(L, -62, 34, 96, 66), ...arm(R, -30, 10, 18, 40), Spine: [[X, 5]], Neck: [[X, 6]] },
+  sad: { ...STAND, ...arm(L, -52, 22, 60, 60), ...arm(R, -52, 22, 60, 60), Spine: [[X, 11]], Spine1: [[X, 8]], Neck: [[X, 15]] },
+  surprise: { ...STAND, ...arm(L, 28, 42, 74, 55), ...arm(R, 28, 42, 74, 55), Spine: [[X, -4]], Neck: [[X, -6]] },
 };
 
 export default {
@@ -37,8 +43,13 @@ export default {
         const u = Math.max(0, Math.min(1, warmth / 7));
         // Cold → warm as the choices land; a shiver on top while it is still cold.
         const shiver = warmth < 3 ? Math.sin(s * 26) * .012 * (1 - warmth / 3) : 0;
+        const mood = venue?.renovationMood;
         const from = u < .5 ? 'cold' : 'cool', to = u < .5 ? 'cool' : 'warm', k = u < .5 ? u * 2 : (u - .5) * 2;
-        rig.lift(rig.stand(PQ, from, to, k, shiver, 0, Math.sin(s * .35) * 4, 0, 0));
+        // Her expression pose from the last choice holds until the next one; the cold
+        // shiver still rides on top while the house is cold.
+        const acting = mood && POSE[mood];
+        const bounce = mood === 'joy' && acting ? Math.abs(Math.sin(s * 5)) * .05 : 0;
+        rig.lift(rig.stand(PQ, acting ? mood : from, acting ? mood : to, acting ? 0 : k, shiver + bounce, 0, Math.sin(s * .35) * 4, 0, 0));
         const portrait = aspect < 1;
         return {
           camera: {

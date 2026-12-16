@@ -1,121 +1,215 @@
-// 破屋翻修 (flow/renovation-game.js): the ad-style choices change resources, later options,
-// the scene's flags and the ending; a poor choice costs but never blocks; replay can differ.
-// The choices are drawn in the bottom bar by flow/level-panel.js (no floating card).
+// 破屋翻修 (flow/renovation-game.js): twelve melodrama rounds, positive/negative/mixed
+// choices, temperature/stamina survival, traps with delayed consequences, real yoga
+// (the lesson) restoring temperature, food restoring stamina, 13 endings, achievements.
+// Drawn in the bottom bar by flow/level-panel.js (no floating card), big text.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { initialRenovation, chooseRenovation, renovationChoices, renovationView, renovationEnding, createRenovationGame, RENOVATION_STEPS } from '../src/flow/renovation-game.js';
+import { readFileSync } from 'node:fs';
+import { initialRenovation, chooseRenovation, applyRenovationYoga, renovationChoices,
+  renovationView, renovationEnding, createRenovationGame, RENOVATION_STEPS,
+  RENOVATION_ENDINGS, ACHIEVEMENTS } from '../src/flow/renovation-game.js';
+import { initialLevelState, reduceLevel } from '../src/flow/play-levels-state.js';
 
-const play = ids => ids.reduce((s, id) => chooseRenovation(s, id), initialRenovation());
+const play = ids => ids.reduce((s, id) => {
+  const next = chooseRenovation(s, id);
+  return next.pendingYoga ? applyRenovationYoga(next) : next;
+}, initialRenovation());
+const KINDS = ['positive', 'negative', 'mixed'];
 
-test('at least three decision points, each with 2–3+ clickable choices', () => {
-  assert.ok(RENOVATION_STEPS >= 3);
-  let state = initialRenovation();
-  while (!state.done) {
+test('at least ten rounds; every round offers positive, negative and mixed choices', () => {
+  assert.ok(RENOVATION_STEPS >= 10);
+  // Every round under its conditional variants (cat/grandma/warmth/yoga history).
+  const variants = [{}, { flags: { windowFixed: true, cat: true, grandma: true }, warmth: 9, counts: { yoga: 2 } },
+    { flags: { wallHole: true, sick: true }, warmth: -2, temp: 30, stamina: 20 }];
+  for (let step = 0; step < RENOVATION_STEPS; step++) for (const v of variants) {
+    const state = { ...initialRenovation(), step, ...v,
+      flags: Object.freeze(v.flags || {}), counts: Object.freeze(v.counts || {}) };
     const choices = renovationChoices(state);
-    assert.ok(choices.length >= 2 && choices.length <= 4, `step ${state.step}: ${choices.length} choices`);
-    assert.ok(choices.some(c => !c.disabled), 'always a way forward');
-    state = chooseRenovation(state, choices.find(c => !c.disabled).id);
+    for (const kind of KINDS)
+      assert.ok(choices.some(c => c.kind === kind), `round ${step + 1} lacks ${kind}`);
+    assert.ok(choices.some(c => !c.disabled), `round ${step + 1} soft-locks`);
   }
-  assert.equal(state.history.length, RENOVATION_STEPS);
+  // Sampled playthroughs (seeded) never soft-lock and always end.
+  let seed = 42; const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const endings = new Set();
+  for (let run = 0; run < 300; run++) {
+    let s = initialRenovation();
+    while (!s.done) {
+      const open = renovationChoices(s).filter(c => !c.disabled);
+      assert.ok(open.length, `soft-lock round ${s.step + 1}`);
+      s = chooseRenovation(s, open[Math.floor(rand() * open.length)].id);
+      if (s.pendingYoga) s = applyRenovationYoga(s);
+    }
+    endings.add(renovationEnding(s).id);
+  }
+  assert.ok(endings.size >= 4, `sampled endings: ${[...endings]}`);
 });
 
-test('no path soft-locks: every reachable state can finish', () => {
-  const walk = state => {
-    if (state.done) { assert.ok(renovationEnding(state)); return 1; }
-    const open = renovationChoices(state).filter(c => !c.disabled);
-    assert.ok(open.length >= 1, `soft-lock at step ${state.step} (${state.history})`);
-    return open.reduce((n, c) => n + walk(chooseRenovation(state, c.id)), 0);
+test('chopping the wall: lots of wood, colder house, wall hole flag', () => {
+  const s = play(['chop-wall']);
+  assert.ok(s.wood >= 9); assert.ok(s.flags.wallHole); assert.ok(s.warmth < 0);
+  assert.ok(s.temp < initialRenovation().temp - 10);
+  assert.equal(renovationView(s).mood.id, 'anger');
+});
+
+test('temperature and stamina at zero are death endings with replay', () => {
+  const frozen = play(['chop-wall', 'burn-books', 'sell-blanket', 'eat-snow', 'tear-beams', 'chop-wall-2']);
+  assert.ok(frozen.dead === 'cold' || frozen.temp <= 25, `freezing path is lethal (${frozen.temp})`);
+  let s = frozen;
+  while (!s.done && !s.dead) {
+    const bad = renovationChoices(s).find(c => !c.disabled && c.kind === 'negative')
+      || renovationChoices(s).find(c => !c.disabled);
+    s = chooseRenovation(s, bad.id);
+    if (s.pendingYoga) s = applyRenovationYoga(s);
+  }
+  assert.ok(s.done);
+  const tired = { ...initialRenovation(), step: 12, done: true, stamina: 0, temp: 50 };
+  assert.equal(renovationEnding(tired).id, 'death-tired');
+  const cold = { ...initialRenovation(), step: 12, done: true, temp: 0, stamina: 50 };
+  assert.equal(renovationEnding(cold).id, 'death-cold');
+});
+
+test('yoga is pending until the real lesson finishes, then temperature up, stamina down', () => {
+  const before = play(['glass', 'fireplace']);
+  const pending = chooseRenovation(before, 'yoga-1');
+  assert.ok(pending.pendingYoga);
+  assert.equal(pending.temp, before.temp, 'button alone changes no vitals');
+  const after = applyRenovationYoga(pending);
+  assert.ok(after.temp > before.temp + 15, `temp ${before.temp}→${after.temp}`);
+  assert.ok(after.stamina < before.stamina, 'stamina spent');
+  assert.equal(after.counts.yoga, 1);
+  assert.equal(applyRenovationYoga(after), after, 'no double-counting');
+  // The level flow: show → (game-yoga) → to-mat → lesson → back to show, not result.
+  const order = [{ id: 'cabin-1', show: 'renovation' }];
+  let st = { phase: 'show', level: 'cabin-1', returnToShow: false };
+  st = reduceLevel(st, { type: 'game-yoga' }, { order });
+  assert.equal(st.phase, 'to-mat'); assert.ok(st.returnToShow);
+  st = reduceLevel(st, { type: 'at-mat' }, { order });
+  st = reduceLevel(st, { type: 'lesson-done' }, { order });
+  assert.equal(st.phase, 'show', 'back to the cabin game after the lesson');
+  st = reduceLevel(st, { type: 'skip' }, { order });
+  st = reduceLevel(st, { type: 'at-mat' }, { order });
+  st = reduceLevel(st, { type: 'lesson-done' }, { order });
+  assert.equal(st.phase, 'result', 'final lesson still ends at result');
+  assert.equal(initialLevelState().phase, 'map');
+});
+
+test('food restores stamina; the mystery can is a delayed trap', () => {
+  const hungry = play(['glass', 'fireplace', 'grandma']);
+  const soup = chooseRenovation(hungry, 'soup');
+  assert.ok(soup.stamina > hungry.stamina + 10);
+  const can = chooseRenovation(hungry, 'mystery-can');
+  assert.ok(can.stamina > hungry.stamina, 'looks great at first');
+  const later = chooseRenovation(can, 'patch-roof');
+  assert.ok(later.flags.sick, 'trap lands a round later');
+  assert.match(later.message, /神秘罐頭/);
+});
+
+test('delayed betrayal and grandma payoff depend on earlier choices', () => {
+  const trusting = play(['gather', 'burn-chair', 'slam-door', 'bread', 'bucket', 'burn-table', 'trust-brother']);
+  assert.ok(trusting.flags.brotherTrusted);
+  const betrayed = play(['gather', 'burn-chair', 'slam-door', 'bread', 'bucket', 'burn-table', 'trust-brother', 'neighbor-bread', 'sealed-box']);
+  assert.ok(betrayed.flags.betrayed, 'fake brother strikes two rounds later');
+  const warned = play(['glass', 'cat', 'grandma', 'soup', 'patch-roof', 'yoga-2']);
+  const exposed = chooseRenovation(warned, 'expose-brother');
+  assert.ok(exposed.flags.brotherExposed);
+  assert.ok(exposed.achievements.includes('betrayal-seen'));
+  assert.ok(exposed.achievements.includes('cat-ally'));
+});
+
+test('at least ten endings, ranked best to worst, all reachable by the judge', () => {
+  assert.ok(RENOVATION_ENDINGS.length >= 10);
+  const ranks = RENOVATION_ENDINGS.map(e => e.rank);
+  assert.equal(new Set(ranks).size, ranks.length);
+  const base = { ...initialRenovation(), step: 12, done: true, temp: 70, stamina: 60 };
+  const cases = {
+    'death-cold': { temp: 0 }, 'death-tired': { stamina: 0 },
+    'house-burned': { flags: { houseBurned: true } },
+    ruin: { counts: { chop: 3 }, warmth: 0 },
+    sick: { flags: { sick: true }, stamina: 20 },
+    sold: { flags: { soldDeed: true } },
+    shabby: { warmth: 0, comfort: 0, coins: 0, wood: 0, temp: 40, stamina: 40 },
+    ordinary: { warmth: 8, comfort: 8, coins: 6 },
+    'cat-home': { flags: { cat: true }, comfort: 9, warmth: 4 },
+    party: { flags: { party: true }, comfort: 12, warmth: 6 },
+    studio: { flags: { studio: true }, counts: { yoga: 3 }, comfort: 10 },
+    'hidden-heir': { flags: { treasure: true, grandmaTruth: true }, warmth: 10, comfort: 12, coins: 10 },
+    dream: { flags: { cat: true, neighbors: true }, warmth: 12, comfort: 16, coins: 14, wood: 8, temp: 100, stamina: 90 },
   };
-  assert.ok(walk(initialRenovation()) >= 20, 'many different playthroughs');
+  for (const [id, patch] of Object.entries(cases)) {
+    const s = { ...base, ...patch, flags: Object.freeze(patch.flags || {}), counts: Object.freeze(patch.counts || {}) };
+    assert.equal(renovationEnding(s).id, id, id);
+  }
 });
 
-test('choices spend and earn resources and set the scene flags', () => {
-  const gathered = play(['gather']);
-  assert.equal(gathered.wood, 6); assert.ok(gathered.flags.gathered);
-  assert.equal(gathered.warmth, 0, 'ignoring the window leaves her cold');
-  const fireplace = chooseRenovation(gathered, 'fireplace');
-  assert.equal(fireplace.wood, 3); assert.ok(fireplace.flags.fireplace); assert.equal(fireplace.warmth, 4);
-  const glass = play(['glass']);
-  assert.equal(glass.coins, 3); assert.ok(glass.flags.windowFixed); assert.equal(glass.warmth, 3);
-});
-
-test('earlier choices change later options', () => {
-  const withGlass = renovationChoices(play(['glass'])).map(c => c.id);
-  const withCurtain = renovationChoices(play(['curtain'])).map(c => c.id);
-  assert.ok(withGlass.includes('cat'), 'a repaired window lets the cat in');
-  assert.ok(!withCurtain.includes('cat'));
-  // A warm house can invite the neighbours; a cold one is offered saving instead.
-  const warm = play(['glass', 'cat', 'skylight'].slice(0, 2).concat('bucket'));
-  assert.equal(warm.warmth, 3);
-  const warmer = play(['gather', 'fireplace', 'skylight']);
-  assert.ok(renovationChoices(warmer).map(c => c.id).includes('neighbors'));
-  const cold = play(['gather', 'burn-chair', 'bucket']);
-  assert.ok(renovationChoices(cold).map(c => c.id).includes('save'));
-  assert.ok(!renovationChoices(cold).map(c => c.id).includes('neighbors'));
-});
-
-test('unaffordable choices are shown disabled with why, and choosing one changes nothing', () => {
-  const broke = play(['glass', 'stove']); // coins 6-3-4 would be -1: stove is not affordable after glass
-  assert.equal(broke.step, 1, 'the unaffordable choice was refused');
-  const stove = renovationChoices(broke).find(c => c.id === 'stove');
-  assert.ok(stove.disabled); assert.equal(stove.why, '金幣不夠');
-  assert.equal(chooseRenovation(broke, 'stove'), broke);
-  assert.equal(chooseRenovation(broke, 'no-such-choice'), broke);
-});
-
-test('a poor choice has consequences but the game still finishes', () => {
-  const poor = play(['gather', 'burn-chair', 'bucket', 'save']);
-  assert.ok(poor.done); assert.ok(poor.flags.chairBurned); assert.ok(poor.flags.plant);
-  const ending = renovationEnding(poor);
-  assert.ok(ending.score < 85, `poor ending scores low (${ending.score})`);
-});
-
-test('different playthroughs reach different endings and scores (replay)', () => {
-  const cosy = play(['curtain', 'stove', 'bucket', 'meal']);
-  const dream = play(['gather', 'fireplace', 'skylight', 'neighbors']);
-  const withCat = play(['glass', 'cat', 'bucket', 'meal']);
-  const frugal = play(['gather', 'fireplace', 'patch-roof', 'neighbors']);
-  for (const s of [cosy, dream, frugal, withCat]) assert.ok(s.done, s.history.join(','));
-  const endings = [cosy, dream, frugal].map(renovationEnding);
-  assert.ok(new Set(endings.map(e => e.title)).size >= 2, endings.map(e => e.title).join(' / '));
-  assert.ok(new Set(endings.map(e => e.score)).size >= 2);
-  assert.match(renovationEnding(withCat).text, /小貓/);
-  assert.match(renovationEnding(dream).text, /壁爐、天窗、鄰居的笑聲/);
-});
-
-test('the owner resets for a replay and the view carries prompt, resources and choices', () => {
-  const game = createRenovationGame();
-  assert.match(game.view.prompt, /破窗/);
-  assert.match(game.view.resources, /金幣 6 · 木材 2/);
-  const { changed, view } = game.choose('curtain');
-  assert.ok(changed); assert.equal(view.step, 1); assert.ok(view.flags.curtain);
-  assert.equal(game.choose('curtain').changed, false, 'a spent choice is not offered again');
+test('achievements and easter eggs unlock and persist across games', () => {
+  assert.ok(ACHIEVEMENTS.length >= 8);
+  const store = new Map();
+  const storage = { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) };
+  const game = createRenovationGame({ storage });
+  for (const id of ['gather', 'burn-chair', 'slam-door', 'bread', 'bucket', 'burn-table']) game.choose(id);
+  assert.ok(game.view.achievements.find(a => a.id === 'furniture-burner').unlocked);
   game.reset();
-  assert.equal(game.view.step, 0); assert.deepEqual(game.view.flags, {});
+  assert.equal(game.view.step, 0);
+  assert.ok(game.view.achievements.find(a => a.id === 'furniture-burner').unlocked, 'kept after reset');
+  const again = createRenovationGame({ storage });
+  assert.ok(again.view.achievements.find(a => a.id === 'furniture-burner').unlocked, 'kept in storage');
+  const yoga = play(['glass', 'fireplace', 'yoga-1', 'soup', 'bucket', 'yoga-2', 'neighbors-help', 'neighbor-bread', 'yoga-3']);
+  assert.ok(yoga.achievements.includes('yoga-3'));
 });
 
-test('the panel draws the choices in the bottom bar, disabled while paused', async () => {
+test('mood, vitals and danger warning are in the view', () => {
+  const view = renovationView(play(['chop-wall', 'burn-books', 'sell-blanket']));
+  assert.match(view.vitals.text, /體溫/); assert.match(view.vitals.text, /體力/);
+  assert.ok(view.mood.icon && view.mood.line);
+  const danger = renovationView({ ...initialRenovation(), temp: 20 });
+  assert.match(danger.danger, /體溫危險/);
+  assert.ok(renovationChoices({ ...initialRenovation(), temp: 20 }).some(c => c.yoga),
+    'emergency yoga offered when freezing');
+});
+
+test('the panel draws big choices, vitals, achievements and 再玩一次 in the bottom bar', async () => {
   const { createLevelPanel } = await import('../src/flow/level-panel.js');
   const els = new Map();
-  const make = id => ({ id, textContent: '', hidden: false, style: {}, dataset: {}, listeners: {}, children: [],
+  const make = id => ({ id, textContent: '', hidden: false, style: {}, dataset: {}, listeners: {}, children: [], className: '',
     setAttribute() {}, getAttribute: () => null, addEventListener(t, f) { this.listeners[t] = f; },
-    replaceChildren(...c) { this.children = c; }, getClientRects: () => [], getBoundingClientRect: () => ({ top: 0, bottom: 0 }) });
-  const document = { documentElement: { dataset: {} }, getElementById: id => els.get(id) || els.set(id, make(id)).get(id), createElement: () => make('new') };
-  const game = createRenovationGame(); const picked = []; let paused = false;
+    appendChild(c) { this.children.push(c); }, replaceChildren(...c) { this.children = c; },
+    getClientRects: () => [], getBoundingClientRect: () => ({ top: 0, bottom: 0 }) });
+  const document = { documentElement: { dataset: {} },
+    getElementById: id => els.get(id) || els.set(id, make(id)).get(id), createElement: () => make('new') };
+  const game = createRenovationGame(); const picked = []; let replayed = 0, mapped = 0;
   const ui = createLevelPanel({
     document,
-    look: () => ({ phase: 'show', here: { number: 8, name: '破屋翻修' }, inLevel: true, playMode: true, canPause: true, showPaused: paused, game: game.view }),
-    act: { dispatch() {}, showPause() {}, choice: id => { picked.push(id); game.choose(id); ui.render(); } },
+    look: () => ({ phase: 'show', here: { number: 8, name: '破屋翻修' }, inLevel: true, playMode: true,
+      canPause: true, showPaused: false, game: game.view }),
+    act: { dispatch() {}, showPause() {}, replayGame: () => { replayed++; game.reset(); ui.render(); },
+      map: () => { mapped++; }, choice: id => { picked.push(id); game.choose(id); ui.render(); } },
     slots: { barTitle: { set() {} }, caption: { set() {}, hide() {} } },
   });
   ui.render();
   const buttons = () => document.getElementById('level-buttons').children;
   assert.equal(document.getElementById('level-panel').dataset.game, '1');
-  assert.match(document.getElementById('level-status').textContent, /金幣 6/);
-  assert.deepEqual(buttons().filter(b => b.dataset.levelAction === 'choice').map(b => b.dataset.choice), ['glass', 'curtain', 'gather']);
-  buttons().find(b => b.dataset.choice === 'curtain').listeners.click();
-  assert.deepEqual(picked, ['curtain']);
-  assert.ok(buttons().some(b => b.dataset.choice === 'fireplace'), 'the next decision point is drawn');
-  paused = true; ui.render();
-  assert.ok(buttons().filter(b => b.dataset.levelAction === 'choice').every(b => b.disabled), 'paused: choices held');
+  assert.match(document.getElementById('level-status').textContent, /第 1\/12 輪/);
+  assert.deepEqual(buttons().filter(b => b.dataset.levelAction === 'choice').map(b => b.dataset.kind),
+    ['positive', 'mixed', 'mixed', 'negative']);
+  const meta = document.getElementById('level-panel').children.find(c => c.className === 'level-game-meta');
+  assert.match(meta.textContent, /體溫/); assert.match(meta.textContent, /成就/); assert.match(meta.textContent, /Luna/);
+  // Finish badly, then the ending offers 再玩一次 and 回地圖; replay resets in place.
+  while (!game.view.done) {
+    const c = game.view.choices.find(x => !x.disabled && x.kind === 'negative')
+      || game.view.choices.find(x => !x.disabled);
+    game.choose(c.id); if (game.view.pendingYoga) game.yogaDone();
+  }
+  ui.render();
+  const replay = buttons().find(b => b.dataset.levelAction === 'replay-game');
+  assert.ok(replay && /再玩一次/.test(replay.textContent), 'replay button on the ending');
+  assert.ok(buttons().some(b => b.dataset.levelAction === 'game-map'), 'back-to-map button');
+  replay.listeners.click();
+  assert.equal(replayed, 1); assert.equal(game.view.step, 0, 'reset for a new game');
+  assert.ok(picked.length >= 0 && mapped === 0);
+  // Big text, never clipped by the fixed fullscreen bar.
+  const css = readFileSync(new URL('../src/style.css', import.meta.url), 'utf8');
+  assert.match(css, /data-game="1"\] span\{[^}]*font-size:18px/);
+  assert.match(css, /data-game="1"\] \.level-buttons button\{[^}]*font-size:17px/);
+  assert.match(css, /practice-fullscreen \.level-panel\[data-game="1"\]\{height:auto/);
 });
