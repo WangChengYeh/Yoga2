@@ -101,7 +101,7 @@ if [ -n "$PUBLISH" ]; then
     git tag -a "$TAG" -m "$TAG"
     git push -q origin "$TAG"
     if [ -n "$WEB" ]; then printf '\n- App：這一版只更新網頁；App 每天最多跟上一次（用最新的網頁版）。\n' >> "$NOTES"; fi
-    gh release create "$TAG" --title "Yoga2 $TAG" --notes-file "$NOTES"
+    gh release create "$TAG" --title "Yoga Avatar 3D City $TAG" --notes-file "$NOTES"
   fi
   echo "Released: $(gh release view "$TAG" --json url -q .url)"
 fi

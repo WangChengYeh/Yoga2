@@ -263,7 +263,7 @@ class NativeLLM(private val activity: MainActivity, private val webView: WebView
       }
       part.delete()
       val request = DownloadManager.Request(Uri.parse(url))
-        .setTitle("Yoga2：下載 AI 模型")
+        .setTitle("Yoga Avatar 3D City：下載 AI 模型")
         .setDescription(label)
         .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
         .setDestinationInExternalFilesDir(activity, null, "models/${part.name}")

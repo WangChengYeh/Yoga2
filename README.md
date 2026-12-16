@@ -1,6 +1,8 @@
-# Yoga2 · 3D 瑜伽教練
+# Yoga Avatar 3D City
 
-一位 3D 女教練帶你做瑜伽。她示範動作、看你的姿勢給提示，你可以用說的操作，也可以問她問題。**可以直接用網頁，也可以裝 App**。
+**一個身心靈放鬆的地方**
+
+一座在瀏覽器和手機裡的 3D 小鎮：3D 女教練 Luna 帶你逛關卡、練瑜伽。她示範動作、看你的姿勢給提示，你可以用說的操作，也可以問她問題。**可以直接用網頁，也可以裝 App**。
 
 - 網頁版：<https://wangchengyeh.github.io/Yoga2/>（手機、電腦都可以，右上角有版號）
 - App：Android、Mac、Windows、iPhone（測試中，見下方「App」）
@@ -66,7 +68,7 @@
   | Android | `Android/data/io.github.wangchengyeh.yoga2/files/models/` |
   | Mac | `~/Library/Containers/io.github.wangchengyeh.yoga2.mac/Data/Library/Application Support/models/` |
   | Windows | `%LOCALAPPDATA%\Yoga2\models\` |
-  | iPhone | 「檔案」App → Yoga2 → `models` |
+  | iPhone | 「檔案」App → Yoga 3D City → `models` |
 
 - 語音辨識使用各系統自己的辨識。
 - 打包方式、自我測試和上架需要的東西見 [App 文件](docs/APPS.md)。
