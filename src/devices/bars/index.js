@@ -52,7 +52,8 @@ export function createBars(document) {
       get shown() { const box = el(document, 'pose-digits'); return Boolean(box && !box.hidden); },
     },
     caption: { ...caption, set(value) { const n = caption.node(); if (!n) return; const t = caption.set(value); n.hidden = !t; }, hide() { const n = caption.node(); if (n) n.hidden = true; } },
-    // { ask, meters: [{ id, name, value, max }], options: [{ index, text, cost, lacks, lesson }], note } or null: nothing asked.
+    // { ask, warning?, meters: [{ id, name, value, max, min? }], options: [{ index, text, side, lacks, lesson }], note,
+    //   list: [{ name, hint, won }]: what can be won } or null: nothing asked.
     choices: {
       set(asked, pick = () => {}) {
         const box = el(document, 'show-choices'); if (!box) return;
@@ -62,12 +63,14 @@ export function createBars(document) {
         // The meters stay the same elements from question to question, so a bar is seen to grow or shrink.
         let row = box.children?.[1]; if (!row || row.dataset.of !== asked.meters.map(m => m.id).join()) { row = make('div', 'choice-meters'); row.dataset.of = asked.meters.map(m => m.id).join(); row.append(...asked.meters.map(m => { const n = make('div', 'choice-meter'), fill = make('i', ''), bar = make('b', ''); bar.append(fill); n.append(make('span', '', m.name), bar, make('em', '')); return n; })); }
         const ask = make('p', 'choice-ask', asked.ask); if (asked.note) ask.append(make('small', '', asked.note));
+        box.dataset.many = asked.options.length > 3 || asked.meters.length > 3 ? '1' : '';
+        const warning = asked.warning ? [make('p', 'choice-warning', asked.warning)] : [], list = (asked.list || []).map(x => { const n = make('p', 'choice-item', x.name); n.dataset.won = x.won ? '1' : ''; n.append(make('small', '', x.hint)); return n; });
         const buttons = asked.options.map(o => {
           const b = make('button', 'choice', o.text); b.type = 'button'; b.dataset.choice = o.index; b.disabled = Boolean(o.lacks); if (o.lesson) b.dataset.lesson = '1';
-          const side = o.lacks || o.cost; if (side) b.append(make('small', '', side)); b.addEventListener('click', () => pick(o.index)); return b;
+          const side = o.lacks || o.side; if (side) b.append(make('small', '', side)); b.addEventListener('click', () => pick(o.index)); return b;
         });
-        box.replaceChildren(ask, row, ...buttons);
-        asked.meters.forEach((m, i) => { const [, bar, n] = row.children[i].children; n.textContent = String(m.value); const set = () => { bar.children[0].style.width = `${Math.round(m.value / m.max * 100)}%`; }; (globalThis.requestAnimationFrame || (f => f()))(set); });
+        box.replaceChildren(ask, row, ...warning, ...list, ...buttons);
+        asked.meters.forEach((m, i) => { const [, bar, n] = row.children[i].children, min = m.min || 0; n.textContent = String(m.value); const set = () => { bar.children[0].style.width = `${Math.round((m.value - min) / (m.max - min) * 100)}%`; }; (globalThis.requestAnimationFrame || (f => f()))(set); });
       },
     },
     barTitle: { set: value => barTitle.set(value || '課程'), get value() { return barTitle.value; } },

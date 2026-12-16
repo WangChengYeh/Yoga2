@@ -1,10 +1,10 @@
 // What can be told of a show that asks (show-kit/play.js) without a person playing it: every way through it is walked by
 // the app's own rules (play-rules.js), and every act is looked at like a show (story-check.js). Told in words a person
 // understands; scripts/building.mjs prints them and tests/buildings.test.js asks that there are none.
-import { begin, choose, choicesOf } from '../../src/show-kit/play-rules.js';
+import { begin, choose, choicesOf, fits, scoreOf } from '../../src/show-kit/play-rules.js';
 import { checkStory } from './story-check.js';
 
-export const LIMIT = Object.freeze({ meters: 3, meterName: 4, rounds: [3, 12], ask: 24, choices: [2, 3], choice: 12, caption: 16, say: 30, act: [2, 8], title: 12, text: 30, states: 150000 });
+export const LIMIT = Object.freeze({ meters: 6, meterName: 4, rounds: [3, 12], ask: 60, choices: [2, 5], choice: 22, caption: 16, say: 30, tells: 90, act: [2, 8], title: 16, text: 70, badges: 16, badge: 10, hint: 26, states: 20000 });
 const len = s => [...String(s || '')].length, list = x => (x == null ? [] : Array.isArray(x) ? x : [x]);
 
 /** → { wrong: [what must be changed], ways: { title: share of 4,000 plays with any choice } } */
@@ -17,18 +17,30 @@ export async function checkPlay(show) {
     if (m.empty != null) words(`meter ${k}, empty`, m.empty, L.caption, 'words');
   }
   if (rounds.length < L.rounds[0] || rounds.length > L.rounds[1]) say(`${rounds.length} rounds: ${L.rounds.join(' to ')}`);
-  const set = new Set(rounds.flatMap(r => r.choices.flatMap(c => list(c.sets))));
-  const amounts = (where, o) => { for (const [k, n] of Object.entries(o || {})) { if (!meters[k]) say(`${where}: there is no meter 「${k}」`); else if (!(n > 0)) say(`${where}: ${k}: ${n}: a number over 0 (cost takes away, gives adds)`); } };
-  const cond = (where, o) => { for (const w of [...list(o.when), ...list(o.unless)]) { if (typeof w === 'string') { if (!set.has(w)) say(`${where}: waits for 「${w}」, which no choice sets`); } else amounts(where, w); } };
+  const { always = [], each = [], opening = null, badges = [], rests = [], score = null } = show.play, every = [...rounds.flatMap(r => r.choices), ...always];
+  const set = new Set([...every, ...each, ...every.flatMap(c => list(c.later))].flatMap(c => list(c.sets)));
+  const amounts = (where, o, below = false) => { for (const [k, n] of Object.entries(o || {})) { if (!meters[k]) say(`${where}: there is no meter 「${k}」`); else if (below ? !n || !Number.isFinite(n) : !(n > 0)) say(`${where}: ${k}: ${n}: ${below ? 'a number, over or under 0' : 'a number over 0'}`); } };
+  const cond = (where, o) => { for (const w of [...list(o.when), ...list(o.unless)]) { if (typeof w === 'string') { if (!set.has(w)) say(`${where}: waits for 「${w}」, which no choice sets`); } else if (w.any) cond(where, { when: w.any });
+    else for (const [k, n] of Object.entries(w)) { if (!meters[k] && !set.has(k) && k !== 'round' && !(k === 'score' && score)) say(`${where}: 「${k}」 is no meter and nothing a choice sets${k === 'score' ? ': score: { … } is not written' : ''}`); else if (typeof n !== 'number' && n.least == null && n.most == null) say(`${where}: ${k}: a number (at least), or { least, most }`); } } };
+  const leads = (where, o) => { amounts(where, o.gives, true); if (o.tells) words(where, o.tells, L.tells, 'words (tells)'); for (const x of list(o.clears)) if (!set.has(x)) say(`${where}: clears 「${x}」, which nothing sets`); };
   const doing = (where, o) => { if (!acts[o.act]) say(`${where}: there is no act 「${o.act}」; there are ${Object.keys(acts).join(', ')}`); if (o.caption != null) words(where, o.caption, L.caption, 'caption'); if (o.say) words(where, o.say, L.say, 'words'); };
   let lessons = 0;
+  const choice = (at, c) => {
+    const where = `${at} 「${c.text}」`; words(where, c.text, L.choice, 'text'); cond(where, c); doing(where, c); amounts(where, c.cost); leads(where, c);
+    for (const l of list(c.later)) { if (!(l.after >= 1)) say(`${where}, later: after: 1 is the end of this round, 2 of the next`); leads(`${where}, later`, l); if (l.act && !acts[l.act]) say(`${where}, later: there is no act 「${l.act}」`); if (!l.tells) say(`${where}, later: tells what happened, or nobody knows why`); }
+    // Yoga always helps: this is a yoga app, and what she teaches is meant.
+    if (c.lesson) { lessons++; if (c.cost) say(`${where}: a yoga lesson costs nothing`); if (!Object.values(c.gives || {}).some(n => n > 0)) say(`${where}: a yoga lesson always helps: give it gives: { … }`); }
+  };
+  always.forEach(c => choice('always', c)); each.forEach((e, i) => { cond(`each ${i + 1}`, e); leads(`each ${i + 1}`, e); });
+  if (opening) { doing('opening', opening); leads('opening', opening); }
+  for (const r of rests) { cond(`rests 「${r.act}」`, r); if (!acts[r.act]) say(`rests: there is no act 「${r.act}」`); }
+  for (const k of Object.keys(score || {})) if (!meters[k] && !set.has(k)) say(`score: 「${k}」 is no meter and nothing a choice sets`);
+  if (badges.length > L.badges) say(`${badges.length} badges: ${L.badges} at most`);
+  for (const b of badges) { const at = `badge 「${b.name}」`; words(at, b.name, L.badge, 'name'); words(at, b.hint, L.hint, 'hint'); cond(at, b); if (b.ending && !endings.some(e => e.title === b.ending)) say(`${at}: there is no ending 「${b.ending}」`); if (!b.ending && b.when == null) say(`${at}: when, or ending: it is won for nothing`); }
+  for (const [k, m] of Object.entries(meters)) if (m.low) words(`meter ${k}, low`, m.low.text, L.say, 'text');
   rounds.forEach((r, i) => {
     const at = `round ${i + 1}`; words(at, r.ask, L.ask, 'question (ask)'); cond(at, r); if (r.choices.length < L.choices[0]) say(`${at}: ${r.choices.length} choice: at least ${L.choices[0]}`);
-    r.choices.forEach(c => {
-      const where = `${at} 「${c.text}」`; words(where, c.text, L.choice, 'text'); cond(where, c); doing(where, c); amounts(where, c.cost); amounts(where, c.gives);
-      // Yoga always helps: this is a yoga app, and what she teaches is meant.
-      if (c.lesson) { lessons++; if (c.cost) say(`${where}: a yoga lesson costs nothing`); if (!Object.keys(c.gives || {}).length) say(`${where}: a yoga lesson always helps: give it gives: { … }`); }
-    });
+    r.choices.forEach(c => choice(at, c));
   });
   if (!lessons) say('no choice is a yoga lesson: give at least one lesson: true');
   if (endings.length < 2) say('one ending: at least 2, or choosing makes no difference');
@@ -41,7 +53,7 @@ export async function checkPlay(show) {
   if (wrong.length) return { wrong, ways: {} };
 
   // Every way through it.
-  const seen = new Set(), ended = new Set(), key = s => JSON.stringify([s.round, s.meters, [...s.has].sort(), s.lesson, s.ending]), todo = [begin(show.play)];
+  const seen = new Set(), ended = new Set(), key = s => JSON.stringify([s.round, s.meters, [...s.has].sort(), s.lesson, s.ending, s.times, s.later]), todo = [begin(show.play)];
   while (todo.length && seen.size < L.states) {
     const s = todo.pop(), k = key(s); if (seen.has(k)) continue; seen.add(k);
     if (s.ending != null) { ended.add(s.ending); continue; }
@@ -51,9 +63,18 @@ export async function checkPlay(show) {
   // By chance too: how often each ending comes (and, in a very large play, the endings not met yet above).
   const ways = Object.fromEntries(endings.map(e => [e.title, 0])); let seed = 7; const chance = n => { seed = (seed * 16807) % 2147483647; return seed % n; };
   for (let i = 0; i < 4000; i++) { let s = begin(show.play); while (s.ending == null) { const open = choicesOf(show.play, s).filter(c => !c.lacks); s = choose(show.play, s, open[chance(open.length)].index).state; } ways[endings[s.ending].title] += 1 / 4000; ended.add(s.ending); }
+  // An ending that is hard to come to is looked for: many plays go on together, kept the more the more of its when is true.
+  const near = (e, s) => list(e.when).reduce((sum, w) => sum + (fits({ when: w }, s, show.play) ? 1 : typeof w === 'object' && !w.any ? -Object.entries(w).reduce((d, [k, n]) => { const v = k === 'score' ? scoreOf(show.play, s) : s.meters[k] ?? s.times[k] ?? 0, least = n.least ?? (typeof n === 'number' ? n : -Infinity), most = n.most ?? Infinity; return d + Math.max(0, least - v, v - most) / 100; }, 0) : 0), 0);
+  endings.forEach((e, i) => {
+    if (ended.has(i)) return; let herd = [begin(show.play)];
+    for (let round = 0; round < rounds.length && !ended.has(i); round++) {
+      const next = new Map(); for (const s of herd) for (const c of choicesOf(show.play, s)) if (!c.lacks) { const n = choose(show.play, s, c.index).state; if (n.ending != null) ended.add(n.ending); else next.set(key(n), n); }
+      herd = [...next.values()].map(s => [near(e, s) + chance(100) / 400, s]).sort((a, b) => b[0] - a[0]).slice(0, 300).map(x => x[1]);
+    }
+  });
   endings.forEach((e, i) => { if (!ended.has(i)) say(`no way through leads to the ending 「${e.title}」: an ending before it takes its place, or its when cannot come true`); });
   for (const n of Object.keys(acts)) {
-    if (n !== 'rest' && !rounds.some(r => r.choices.some(c => c.act === n)) && !endings.some(e => e.act === n)) say(`act 「${n}」 is never done`);
+    if (n !== 'rest' && opening?.act !== n && !rests.some(r => r.act === n) && !every.some(c => c.act === n || list(c.later).some(l => l.act === n)) && !endings.some(e => e.act === n)) say(`act 「${n}」 is never done`);
     for (const p of await checkStory(show.actAsShow(n))) say(`act 「${n}」: ${p}`);
   }
   return { wrong, ways };
