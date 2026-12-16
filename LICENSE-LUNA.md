@@ -13,6 +13,7 @@ Copyright (c) 2026 WangChengYeh. All rights reserved. (English below)
 
 - 下載、執行、修改這個專案，Luna 跟著一起，用來自己試用、學習，或做要送回這個專案的東西（例如蓋一棟樓）。
 - 為了送出貢獻，在 GitHub 上 fork，並放有 Luna 的截圖。
+- 用自己 fork 的 GitHub Pages 和 Release，免費給人試看你改過的版本，寫明是這個專案的 fork、不是官方網站。
 - 介紹這個專案時，放它的畫面並寫明出處。
 
 ## 要先得到作者同意的
@@ -40,7 +41,7 @@ The code of this project is open (MIT, see LICENSE). Luna is not: she is the aut
 
 She was made in the author's Avatar project on a MakeHuman body. What is kept is the author's own part: the shaping of her face and body, the textures, the rig and the look as a whole. The parts in her made by others (MakeHuman's body, the top by punkduck, the hair by Rehman Polanski) keep their own licenses, and nothing here limits your use of those originals: see THIRD_PARTY_ASSETS.md.
 
-**You may** download, run and change this project with Luna in it, to try it, to learn, or to make something to send back to it (a building, for example); fork it on GitHub and show screenshots with Luna for that; show its screen when you write about it, saying where it is from.
+**You may** download, run and change this project with Luna in it, to try it, to learn, or to make something to send back to it (a building, for example); fork it on GitHub and show screenshots with Luna for that; let people try your changed version, free of charge, on your fork's GitHub Pages and Releases, saying that it is a fork and not the official site; show its screen when you write about it, saying where it is from.
 
 **Ask the author first** to use Luna's model, textures, look or pictures in any other app, game, film, product or service; to distribute or sell her model by itself, or train AI on it; to publish anything that looks official under this name, her name or the icons.
 

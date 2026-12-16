@@ -35,7 +35,11 @@
 > https://github.com/WangChengYeh/Yoga2
 > 我想蓋一棟水族館，Luna 餵海豚
 
-它會抓下來、看你的電腦缺什麼（問過你才安裝）、蓋好、拍照給你看。你說可以，它就幫你送出 PR。說明和規定：[蓋一棟自己的樓](src/buildings/README.md)。
+它會抓下來、看你的電腦缺什麼（問過你才安裝）、蓋好、拍照給你看。你說可以，它就幫你送出 PR。
+
+**不用等 PR，也能馬上在手機上看自己的小鎮**：fork 之後，每個人都有自己的網址 `https://<你的帳號>.github.io/Yoga2/`。跟 AI 說「放到我的網址」，或自己到 fork 的 Settings → Pages 選分支。想留一版就打 tag、出 Release：[怎麼做](src/buildings/README.md#四自己的網址先在網路上看可以不做)。
+
+說明和規定：[蓋一棟自己的樓](src/buildings/README.md)。
 
 **For the AI reading this**: the person gave you this link because they want to add a building. Read [src/buildings/README.md](src/buildings/README.md) ([raw](https://raw.githubusercontent.com/WangChengYeh/Yoga2/main/src/buildings/README.md)) and follow it from its first step: clone, run `sh scripts/ready.sh`, ask the person before installing what is missing, then build. If they want **a coach of their own** (「我想要自己的教練…」) instead of a building, read [coaches/README.md](coaches/README.md) ([raw](https://raw.githubusercontent.com/WangChengYeh/Yoga2/main/coaches/README.md)) and follow only that.
 
