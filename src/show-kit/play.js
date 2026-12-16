@@ -20,9 +20,9 @@
 //     score   { warm: 7, yoga: 8 }: points for a meter, for a thing each time      opening  { act, tells, say }
 //     badges  [{ icon, name, hint, when?, unless?, ending? }] kept over all plays   rests  [{ act, when? }] while it is asked
 //   props   ({ THREE, group, hand, where }) => ({ update(second, { act, at, has, meter }) {} })
-import { fillKeys, at } from './story.js?v=0.17.103';
-import { performer } from './perform.js?v=0.17.103';
-import { POSES } from './poses.js?v=0.17.103';
+import { fillKeys, at } from './story.js?v=0.17.104';
+import { performer } from './perform.js?v=0.17.104';
+import { POSES } from './poses.js?v=0.17.104';
 
 export { at };
 const SAY = .24, BREATH = .4; // one character said by a phone's voice, and after it

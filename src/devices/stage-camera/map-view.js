@@ -3,7 +3,7 @@
 // are the map's own there and the practice room's elsewhere. One source of the scene's camera, with its own
 // state (what the practice room's limits were, whether the view from above is on).
 import * as THREE from 'three';
-import { STREET, nearness } from './director.js?v=0.17.103';
+import { STREET, nearness } from './director.js?v=0.17.104';
 
 export function createMapView({ stageCamera, playMode, phase, opening = () => false, middle }) {
   const { camera, controls } = stageCamera;
