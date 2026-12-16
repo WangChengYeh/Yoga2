@@ -1,8 +1,8 @@
 // 觸控／表演時的手勢 (docs/MODULES.md, issue 584): one finger turns the show's shot, two zoom, a double tap puts it back
 // (a double tap as taps.js tells it, issue 663).
 // The numbers they change (turnDeg, upDeg, zoom) are applied to the shot by devices/stage-camera/adjust.js.
-import { createTaps } from './taps.js?v=0.17.93';
-import { SHOW_ADJUST } from '../stage-camera/adjust.js?v=0.17.93';
+import { createTaps } from './taps.js?v=0.17.94';
+import { SHOW_ADJUST } from '../stage-camera/adjust.js?v=0.17.94';
 export function setupShowGestures(element, { enabled = () => true, onChange = () => {}, now = () => performance.now() } = {}) {
   let adjust = { turnDeg: 0, upDeg: 0, zoom: 1 }, pinch = null, drag = null; const taps = createTaps({ now });
   const pointers = new Map();
