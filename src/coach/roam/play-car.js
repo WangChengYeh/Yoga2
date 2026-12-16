@@ -11,7 +11,7 @@
 // (play-mode.js) owns the car for the page's life.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { ROAD } from './level-layout.js?v=0.17.95';
+import { ROAD } from './level-layout.js?v=0.17.96';
 
 export const CAR = Object.freeze({
   road: ROAD.z,                      // the middle of its road
