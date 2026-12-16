@@ -206,7 +206,9 @@ play({ id, venue, name,
 
 | 詞 | 意思 |
 |---|---|
-| `tells` | 旁白：先一句一句慢慢寫出來，再輪到她說 `say` |
+| `tells` | 旁白：先一句一句慢慢寫出來，再輪到她說 `say`（字幕會寫 `Luna：「…」`）。早先的後果先說，再說這一題的 |
+| `mood: 'joy'` | 這一題的心情：`joy`、`sad`、`anger`、`surprise`。場地的 `update(second, { mood, part })` 可以跟著變（光、亮片）；`part` 是這一段演到哪裡，0 到 1 |
+| `back: { tells, say, mood }` | 上課的選項：`tells`、`say` 去上課之前說，`back` 回來之後說 |
 | `gives: { temp: -10 }` | 可以是負的：不管剩多少都能選。`cost` 是要有才能選 |
 | `later: { after: 2, act, gives, sets, tells }` | 後果晚一點才來，可以有自己的動作。`after: 1` 這一題結束時，`2` 下一題選完時 |
 | `clears: 'hole'` | 這件事不再成立（牆補好了） |
@@ -218,6 +220,10 @@ play({ id, venue, name,
 | 結局的 `now: true` | 條件一到就馬上結束，不等最後一題 |
 | `badges: [{ icon, name, hint, when }]` | 成就，最多 16 個；也可以寫 `ending: '結局名稱'`。App 會記住，結局時可以看 |
 | `opening: { act, tells, say }`、`rests: [{ act, when }]` | 開場白；等人選的時候她在做什麼，第一個符合的 |
+
+鏡頭還可以寫 `tall: [x, y, z]`（直拿手機時站的位置）、`push: .9`（演到中間靠近一點）、`sway`（輕輕左右移）。`gaze: 'pose'`：頭照姿勢寫的，不自動看前面。`music: false`：不要音樂。
+
+**面板和字幕的樣子不能改。** 問題、選項、量表、成就、字幕的顏色、大小和位置都是 App 的，每一關都一樣，讓人覺得整座城是同一個遊戲。蓋樓的人只寫內容（題目、選項、台詞、數字）；樓的檔案不能碰網頁的元件和樣式，檢查會擋。
 
 ### 介面怎麼接
 

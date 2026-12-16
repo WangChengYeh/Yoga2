@@ -4,7 +4,7 @@
 import { begin, choose, choicesOf, fits, scoreOf } from '../../src/show-kit/play-rules.js';
 import { checkStory } from './story-check.js';
 
-export const LIMIT = Object.freeze({ meters: 6, meterName: 4, rounds: [3, 12], ask: 60, choices: [2, 5], choice: 22, caption: 16, say: 30, tells: 90, act: [2, 8], title: 16, text: 70, badges: 16, badge: 10, hint: 26, states: 20000 });
+export const LIMIT = Object.freeze({ meters: 6, meterName: 4, rounds: [3, 12], ask: 60, choices: [2, 5], choice: 22, caption: 16, say: 30, tells: 90, act: [2, 8], title: 16, text: 70, badges: 16, badge: 10, hint: 30, opening: 60, idle: 20, states: 20000 });
 const len = s => [...String(s || '')].length, list = x => (x == null ? [] : Array.isArray(x) ? x : [x]);
 
 /** → { wrong: [what must be changed], ways: { title: share of 4,000 plays with any choice } } */
@@ -27,12 +27,13 @@ export async function checkPlay(show) {
   let lessons = 0;
   const choice = (at, c) => {
     const where = `${at} 「${c.text}」`; words(where, c.text, L.choice, 'text'); cond(where, c); doing(where, c); amounts(where, c.cost); leads(where, c);
+    if (c.back) { if (!c.lesson) say(`${where}: back is for after a yoga lesson (lesson: true)`); words(`${where}, back`, c.back.tells, L.tells, 'words (tells)'); if (c.back.say) words(`${where}, back`, c.back.say, L.say, 'words'); }
     for (const l of list(c.later)) { if (!(l.after >= 1)) say(`${where}, later: after: 1 is the end of this round, 2 of the next`); leads(`${where}, later`, l); if (l.act && !acts[l.act]) say(`${where}, later: there is no act 「${l.act}」`); if (!l.tells) say(`${where}, later: tells what happened, or nobody knows why`); }
     // Yoga always helps: this is a yoga app, and what she teaches is meant.
     if (c.lesson) { lessons++; if (c.cost) say(`${where}: a yoga lesson costs nothing`); if (!Object.values(c.gives || {}).some(n => n > 0)) say(`${where}: a yoga lesson always helps: give it gives: { … }`); }
   };
   always.forEach(c => choice('always', c)); each.forEach((e, i) => { cond(`each ${i + 1}`, e); leads(`each ${i + 1}`, e); });
-  if (opening) { doing('opening', opening); leads('opening', opening); }
+  if (opening) { doing('opening', { ...opening, say: null }); if (opening.say) words('opening', opening.say, L.opening, 'words'); leads('opening', opening); }
   for (const r of rests) { cond(`rests 「${r.act}」`, r); if (!acts[r.act]) say(`rests: there is no act 「${r.act}」`); }
   for (const k of Object.keys(score || {})) if (!meters[k] && !set.has(k)) say(`score: 「${k}」 is no meter and nothing a choice sets`);
   if (badges.length > L.badges) say(`${badges.length} badges: ${L.badges} at most`);
@@ -47,7 +48,8 @@ export async function checkPlay(show) {
   endings.forEach((e, i) => { const at = `ending ${i + 1}`; words(at, e.title, L.title, 'title'); words(at, e.text, L.text, 'text'); cond(at, e); doing(at, e); if (i === endings.length - 1 && (e.when || e.unless)) say('the last ending is for everybody else: no when or unless'); });
   for (const [n, a] of Object.entries(acts)) {
     const K = a.keys, at = `act 「${n}」`; if (a.say) words(at, a.say, L.say, 'words'); if (a.caption) words(at, a.caption, L.caption, 'caption');
-    if (a.seconds < L.act[0] || a.seconds > L.act[1]) say(`${at}: ${a.seconds} s: ${L.act.join(' to ')} s, the person is waiting to choose`);
+    // What she does while it is asked goes round and is cut off by the choice: it may be longer.
+    const most = rests.length && (n === 'rest' || rests.some(r => r.act === n)) ? L.idle : L.act[1]; if (a.seconds < L.act[0] || a.seconds > most) say(`${at}: ${a.seconds} s: ${L.act[0]} to ${most} s, the person is waiting to choose`);
     for (const [k, which] of [[K[0], 'first'], [K.at(-1), 'last']]) if (k.pose !== 'stand' || k.x || k.z || k.on || ((k.face % 360) + 360) % 360) say(`${at}: its ${which} key must be 'stand' at x 0, z 0, on 0, face 0, so that any act can follow any other`);
   }
   if (wrong.length) return { wrong, ways: {} };

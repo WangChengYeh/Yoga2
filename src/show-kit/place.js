@@ -7,7 +7,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 export function place({ THREE, quality = 'normal', name }) {
   const group = new THREE.Group(), low = quality === 'low', mats = new Map(); group.name = `Yoga2Venue-${name}`;
-  let sunLight = null, now = { has: () => false, meter: () => 0 };
+  let sunLight = null, now = { has: () => false, meter: () => 0, act: null, at: 0, mood: '', part: 0 };
   // One material for each look, so the whole place is a few draw calls for the phone to make.
   const paint = (color, options = {}) => { const key = JSON.stringify([color, options]); if (!mats.has(key)) mats.set(key, new THREE.MeshStandardMaterial({ color, roughness: .8, ...options })); return mats.get(key); };
   const put = (geometry, color, [x, y, z], options = {}) => {
@@ -47,11 +47,11 @@ export function place({ THREE, quality = 'normal', name }) {
     /** A small lamp, without shadows. At most four of them: each one is work for every pixel on a phone. */
     lamp: (color, strength, where, reach = 8) => { const l = new THREE.PointLight(color, strength, reach, 1.6); l.position.set(...where); group.add(l); return l; },
     /**
-     * sky: the colour behind everything. update(second, { has, meter }): the place's own movement (in the show, and quietly
+     * sky: the colour behind everything. update(second, { has, meter, act, at, mood, part }): the place's own movement (in the show, and quietly
      * in the lesson after it). has('window'), meter('warm'): what has happened so far in a play (play.js); in a story() nothing has.
      */
     done({ sky = 0xdfe9ee, fog = null, mat = { x: 0, z: 0, heading: 0 }, update = null } = {}) {
-      return { group, mat: Object.freeze(mat), sky, fog: fog ? new THREE.Fog(sky, ...fog) : null, update({ t = null, idle = 0, has, meter } = {}) { if (has) now = { has, meter }; update?.(t ?? idle, now); }, dispose() { disposeTree(group); sunLight?.shadow.map?.dispose(); } };
+      return { group, mat: Object.freeze(mat), sky, fog: fog ? new THREE.Fog(sky, ...fog) : null, update({ t = null, idle = 0, ...then } = {}) { now = then.has ? then : { has: now.has, meter: now.meter, mood: now.mood, act: null, at: 0, part: 0 }; update?.(t ?? idle, now); }, dispose() { disposeTree(group); sunLight?.shadow.map?.dispose(); } };
     },
   };
   return kit;
