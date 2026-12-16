@@ -526,6 +526,12 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
       return true;
     },
     inLevel: () => state.phase !== 'map', stockNext,
+    /** Where she is on the map (in a level: at its door), or null in the yoga room; and putting her there (issue 787). */
+    whereOnMap() {
+      const gate = state.phase !== 'map' && town?.gates.find(g => g.id === state.level); if (gate && gate.kind !== 'hall') { const s = standAt(gate); return { x: s.x, z: s.z, heading: gate.spot.heading }; }
+      if (state.phase !== 'map' || !playMode.active()) return null; const { x, z, heading } = playMode.state; return { x, z, heading };
+    },
+    standOnMap(at) { if (state.phase !== 'map') return false; if (!playMode.active()) playMode.setMode(true); playMode.place(at.x, at.z, at.heading); atDoor = null; fresh = true; mapView(); render(); return true; },
     tour: options => tour.walk(options), stopTour: () => tour.stop(), get tourRunning() { return tour.on; },
     get enterTimes() { return enterTimes && { ...enterTimes, t0: undefined }; },
     get state() { return { ...state, chapter, showSeconds: player.playing || state.phase === 'show' ? show?.seconds ?? null : null, done: Object.keys(progress.done), levels: order.map(l => ({ id: l.id, number: l.number, name: l.name, chapter: l.chapter })) }; },

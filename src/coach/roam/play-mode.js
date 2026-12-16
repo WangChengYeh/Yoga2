@@ -8,7 +8,8 @@ import { createPlayCoach } from './play-motion.js?v=0.17.114';
 import { CHEERS } from '../../devices/sound-out/index.js?v=0.17.114';
 import { createPlayWorld } from './play-world.js?v=0.17.114';
 import { createCar } from './play-car.js?v=0.17.114';
-import { createTownKittens } from './play-kittens.js?v=0.17.114';
+import { createTownKittens, besideKitten } from './play-kittens.js?v=0.17.114';
+import { routeTo } from './level-layout.js?v=0.17.114';
 import { STREET, EYE_Y, CLOSE_TURNS, nearness, PLAY_FOV, closeShot, zoomShot, shotForSteps, onShot, createStageCamera } from '../../devices/stage-camera/index.js?v=0.17.114';
 import { cameraZoom } from '../../devices/stage-camera/camera-settings.js?v=0.17.114';
 import { el } from '../../devices/display/dom.js?v=0.17.114';
@@ -343,7 +344,9 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
     // Checks: where the camera is and what it looks at (not in state: state is read every frame).
     get car() { return car.state; },
     // The town's kittens and what can stand before them (kitten-look.js), while the open town is shown.
-    get kittens() { return active && worldShown ? { key: 'town', cats, blockers: [world], busy: coach.state.doing === 'walk' } : null; },
+    get kittens() { return active && worldShown ? { key: 'town', cats, blockers: [world], busy: coach.state.doing === 'walk',
+      // How far she is from one, whether she stands still, walking up to it and turning to it.
+      far: s => Math.hypot(s.x - coach.state.x, s.z - coach.state.z), still: !coach.state.busy, walk: s => go(routeTo(coach.state, besideKitten(s, coach.state))), face: s => coach.turnTo(Math.atan2(s.x - coach.state.x, s.z - coach.state.z)) } : null; },
     cameraView: () => ({ camera: camera.position.toArray().map(v => +v.toFixed(2)), target: controls.target.toArray().map(v => +v.toFixed(2)) }),
   };
   // The open map shown or hidden while playing; shown again, its sky comes back too.

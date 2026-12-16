@@ -8,7 +8,7 @@
 export const CODE_LOAD_FAILED = /Importing a module script failed|error loading dynamically imported module|Failed to fetch dynamically imported module|Load failed/i;
 export const isCodeLoadFailure = error => CODE_LOAD_FAILED.test(String(error?.message || error || ''));
 
-const KEY = 'yoga2.resume', RESTARTS = 'yoga2.restarts';
+const PLACE = 'yoga2.place', KEY = 'yoga2.resume', RESTARTS = 'yoga2.restarts';
 
 export function createCodeFiles({ fetch = globalThis.fetch, storage = globalThis.sessionStorage, reload = () => globalThis.location?.reload(), probeUrl = './version.json', wait = ms => new Promise(r => setTimeout(r, ms)), now = () => Date.now(), tries = 4, onRuntime = () => {}, onFailure = () => {} } = {}) {
   // Does the app's server answer? It may be starting again (iOS takes it from an app in the background): a few tries.
@@ -44,6 +44,16 @@ export function createCodeFiles({ fetch = globalThis.fetch, storage = globalThis
       try { storage?.setItem(KEY, JSON.stringify({ ...resume, at: now() })); storage?.setItem(RESTARTS, JSON.stringify({ at: now() })); } catch {}
       onRuntime('code-load', { phase: 'restart', code: resume.level || resume.reason || 'none' });
       reload();
+    },
+    /** Where she stands in the town is kept while the page goes (an update, a reload; issue 787); where: () → { x, z, heading } or null. */
+    keepPlace(where, page = globalThis) {
+      const save = () => { const p = where(); try { if (p) storage?.setItem(PLACE, JSON.stringify({ x: p.x, z: p.z, heading: p.heading })); else storage?.removeItem(PLACE); } catch {} };
+      page.addEventListener?.('pagehide', save); return save;
+    },
+    /** The place kept by the page before this one, once; null: the yoga room. */
+    takePlace() {
+      const p = read(PLACE); try { storage?.removeItem(PLACE); } catch {}
+      return p && [p.x, p.z, p.heading].every(Number.isFinite) && Math.abs(p.x) < 20 && Math.abs(p.z) < 40 ? { x: p.x, z: p.z, heading: p.heading } : null;
     },
     /** After a restart: what to go back to (once; nothing after a minute). */
     takeResume() {
