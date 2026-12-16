@@ -301,6 +301,7 @@ vitals: Object.freeze({ temp: state.temp, stamina: state.stamina,
 text: `🌡️體溫 ${state.temp} · 💪體力 ${state.stamina}`}),
 choices: renovationChoices(state),
 flags: state.flags, warmth: state.warmth, comfort: state.comfort, ending,
+coins: state.coins, wood: state.wood,
 achievements: Object.freeze(ACHIEVEMENTS.map(a => Object.freeze({...a, unlocked: state.achievements.includes(a.id)}))),
 newAchievements: Object.freeze(state.newAchievements.map(id => ACHIEVEMENTS.find(a => a.id === id)?.name).filter(Boolean)),
 });

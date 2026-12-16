@@ -300,7 +300,7 @@ src/devices/      第 1 層  sound-out · mic · display · touch · stage-camer
 | **瑜伽課的時間和播放狀態** | `app.js` 的 `dispatch` | `dispatch({ type: 'play' / 'pause' / 'seek' / 'tick' })`。 |
 | **關卡走到哪一步** | `flow/play-levels-state.js`（規則）、`flow/play-levels.js`（執行） | `levels.command(...)`、畫面上的按鈕。 |
 | **表演的時間、音樂、結束時刻** | `coach/show/player.js`（流程只問它結束了沒；`interactive: true` 的表演沒有時鐘結束，由流程在玩家選完／跳過／回地圖時離開） | `levels.pause()` / `levels.resume()`、`levels.showTime`（只讀）。 |
-| **破屋翻修的選擇、資源、結局** | `flow/renovation-game.js` | 面板畫 `renovationView(state)`（大字事件、體溫/體力、Luna 表情、成就欄）、按鈕叫 `act.choice(id)`；選瑜伽時流程用 `game-yoga` 事件去瑜伽墊上真課、`lesson-done` 回到 show 才套用體溫↑體力↓；場地 `venues/cabin.js` 的 `renovate(view)` 照 flags 修窗／生火／補屋頂／牆洞／遺產箱。 |
+| **破屋翻修的選擇、資源、結局** | `flow/renovation-game.js` | 面板畫 `renovationView(state)`（下方深色玻璃面板、最多下半屏：事件、體溫/體力/溫暖/舒適條狀圖、Luna 表情；成就在面板內的另一頁；面板可手動收合，選完自動收合約 2 秒看表情/場景動畫再展開，收合/成就頁/動畫計時由 `level-panel.js` 擁有）、按鈕叫 `act.choice(id)`；選瑜伽時流程用 `game-yoga` 事件去瑜伽墊上真課、`lesson-done` 回到 show 才套用體溫↑體力↓；場地 `venues/cabin.js` 的 `renovate(view)` 照 flags 修窗／生火／補屋頂／牆洞／遺產箱。 |
 | **教練在地圖上的位置和動作** | `coach/roam/play-mode.js`、`coach/roam/play-motion.js` | `playMode.run([...])`；每一格由主迴圈給它經過的時間。 |
 | **AI 模型的選擇和載入** | `llm-choice.js`、`coach/talk/local-ai.js` | App 只照 `llm-choice.js` 的順序做。 |
 | **版本號** | `release.js`（由 `package.json` 產生） | `versioned(url)`。 |

@@ -10,7 +10,17 @@ import { createSlots } from '../devices/bars/index.js?v=0.17.99';
  * act    → { dispatch(event), walk(id), begin(), sound(), top(): the top button was pressed,
  *            choice(id): a renovation choice, replayGame(): play the renovation again }
  */
-export function createLevelPanel({ document, look, act, slots = createSlots(document) }) {
+// After a renovation choice the panel folds away this long so Luna's mood pose and the
+// renovated room can be seen, then it opens again on the next round (the person, 2026-12-16:
+// 「選完後縮小播放動畫 再放大」).
+export const GAME_ANIM_MS = 2100;
+
+export function createLevelPanel({ document, look, act, slots = createSlots(document),
+  timers = { setTimeout: (f, ms) => setTimeout(f, ms), clearTimeout: id => clearTimeout(id) } }) {
+  // The renovation panel's own UI state (this panel is its only owner): folded or open,
+  // the game or the achievements page, and the post-choice animation fold.
+  const gameUi = { collapsed: false, page: 'game', animating: false, timer: null };
+  const stopAnim = () => { if (gameUi.timer != null) timers.clearTimeout(gameUi.timer); gameUi.timer = null; gameUi.animating = false; };
   const $ = id => el(document, id), panel = $('level-panel'), topButton = $('play-mode');
   // The top button has one owner, this panel (issue 656: play-mode.js wrote it too and play-levels.js had to catch
   // its press first): what it says, and its press, which act.top() turns into 回地圖 or into/out of the town.
@@ -39,20 +49,69 @@ export function createLevelPanel({ document, look, act, slots = createSlots(docu
   }
   const button = (text, action, onClick, extra = {}) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = text; b.dataset.levelAction = action; Object.assign(b.dataset, extra); b.addEventListener('click', onClick); return b; };
   const event = (text, e) => button(text, e.type, () => act.dispatch(e));
-  // The renovation game's vitals / mood / achievements line, inside this same bottom bar
-  // (created once; style.css .level-game-meta). Hidden outside the game.
-  let meta = null;
-  function gameMeta(game) {
+  // The renovation game's toolbar (fold/unfold, achievements) and meta area (mood line,
+  // vitals as bars, resource chips, achievement page) inside this same bottom bar.
+  // Created once; style.css .level-game-* . Hidden outside the game.
+  let meta = null, toolbar = null;
+  const div = (cls, text) => { const d = document.createElement('div'); d.className = cls; if (text != null) d.textContent = text; return d; };
+  function bar(kind, label, value, max, danger) {
+    const row = div('level-game-bar'); row.dataset.kind = kind; row.dataset.danger = danger ? '1' : '';
+    const track = div('level-game-track'), fill = div('level-game-fill');
+    fill.style.width = `${Math.max(0, Math.min(100, Math.round(value / max * 100)))}%`;
+    track.replaceChildren(fill);
+    row.replaceChildren(div('level-game-bar-label', label), track, div('level-game-bar-value', String(value)));
+    return row;
+  }
+  function gameChrome(game) {
     if (!panel) return;
-    if (!meta) { meta = document.createElement('div'); meta.className = 'level-game-meta'; panel.appendChild?.(meta); }
-    if (!game) { meta.hidden = true; meta.textContent = ''; return; }
-    meta.hidden = false;
+    if (!toolbar) { toolbar = div('level-game-toolbar'); panel.appendChild?.(toolbar); }
+    if (!meta) { meta = div('level-game-meta'); panel.appendChild?.(meta); }
+    if (!game) { toolbar.hidden = true; meta.hidden = true; toolbar.replaceChildren(); meta.replaceChildren(); return; }
+    toolbar.hidden = false; meta.hidden = false;
+    const unlocked = game.achievements.filter(a => a.unlocked).length;
+    const fold = button(gameUi.collapsed ? '⌃ 展開' : '⌄ 收合', 'game-fold', () => {
+      stopAnim(); gameUi.collapsed = !gameUi.collapsed; render();
+    });
+    fold.setAttribute?.('aria-expanded', String(!gameUi.collapsed));
+    const tools = [div('level-game-round', game.done ? '結局' : `第 ${game.step + 1}/${game.steps} 輪`)];
+    if (!gameUi.collapsed && gameUi.page === 'game')
+      tools.push(button(`🏆 成就 ${unlocked}/${game.achievements.length}`, 'game-achievements',
+        () => { gameUi.page = 'achievements'; render(); }));
+    tools.push(fold);
+    toolbar.replaceChildren(...tools);
     meta.dataset.danger = game.danger ? '1' : '';
-    const badges = game.achievements.map(a => `${a.unlocked ? a.icon : '🔒'}${a.name}`).join(' ');
-    meta.textContent = `${game.mood.icon} Luna「${game.mood.line}」\n${game.vitals.text} · ${game.resources}`
-      + `${game.danger ? `\n${game.danger}` : ''}`
-      + `${game.newAchievements.length ? `\n🏆 成就解鎖：${game.newAchievements.join('、')}！` : ''}`
-      + `\n成就：${badges}`;
+    if (gameUi.page === 'achievements' && !gameUi.collapsed) {
+      const list = div('level-game-achievements');
+      list.replaceChildren(...game.achievements.map(a => {
+        const item = div('level-game-achievement', `${a.unlocked ? a.icon : '🔒'} ${a.name}`);
+        item.dataset.unlocked = a.unlocked ? '1' : '';
+        return item;
+      }));
+      meta.replaceChildren(list);
+      return;
+    }
+    const parts = [
+      div('level-game-mood', `${game.mood.icon} Luna「${game.mood.line}」`),
+      bar('temp', '🌡️ 體溫', game.vitals.temp, 100, game.vitals.temp <= 30),
+      bar('stamina', '💪 體力', game.vitals.stamina, 100, game.vitals.stamina <= 25),
+      bar('warmth', '🔥 溫暖', game.warmth, 12, game.warmth < 0),
+      bar('comfort', '🛋️ 舒適', game.comfort, 12, game.comfort < 0),
+      div('level-game-chips', `🪙 金幣 ${game.coins}　🪵 木材 ${game.wood}`),
+    ];
+    if (game.danger) parts.push(div('level-game-danger', game.danger));
+    if (game.newAchievements.length)
+      parts.push(div('level-game-toast', `🏆 成就解鎖：${game.newAchievements.join('、')}！`));
+    meta.replaceChildren(...parts);
+  }
+  // A choice was picked: fold away for the mood/renovation animation, then open on the
+  // next round. The ending (or going off to the real yoga lesson) opens at once instead.
+  function afterChoice() {
+    const at = look(), game = at.phase === 'show' ? at.game : null;
+    if (!game || game.done || game.pendingYoga) { stopAnim(); gameUi.collapsed = false; gameUi.page = 'game'; render(); return; }
+    stopAnim(); gameUi.collapsed = true; gameUi.animating = true; gameUi.page = 'game'; render();
+    gameUi.timer = timers.setTimeout(() => {
+      gameUi.timer = null; gameUi.animating = false; gameUi.collapsed = false; render();
+    }, GAME_ANIM_MS);
   }
 
   function render(scores) {
@@ -69,7 +128,14 @@ export function createLevelPanel({ document, look, act, slots = createSlots(docu
     panel.hidden = phase === 'map' || (phase === 'enter' && !at.waiting); // entering: the door, then dark
     panel.dataset.phase = phase;
     panel.dataset.game = (phase === 'show' && at.game) || (phase === 'result' && at.gameEnding) ? '1' : '';
-    gameMeta(phase === 'show' ? at.game : null);
+    // Leaving the game (map, lesson, result) cancels the animation fold: no timer may
+    // reopen a panel that is no longer the game's. Pausing cancels it too (the fold
+    // stays; the person unfolds by hand, choices are disabled while paused anyway).
+    if (!(phase === 'show' && at.game)) { stopAnim(); gameUi.collapsed = false; gameUi.page = 'game'; }
+    else if (at.showPaused) stopAnim();
+    panel.dataset.collapsed = phase === 'show' && at.game && gameUi.collapsed ? '1' : '';
+    panel.dataset.gamePage = phase === 'show' && at.game ? gameUi.page : '';
+    gameChrome(phase === 'show' ? at.game : null);
     // The page knows the level's step: the course bar and its hints hide on the map and in a level
     // outside its lesson (style.css).
     document.documentElement.dataset.levelPhase = phase;
@@ -91,15 +157,20 @@ export function createLevelPanel({ document, look, act, slots = createSlots(docu
     // its choices as buttons in this same bottom bar — no floating card over the scene.
     if (phase === 'show' && at.game) {
       const game = at.game;
-      status.textContent = game.done ? `${game.message} ${game.prompt}`
-        : `第 ${game.step + 1}/${game.steps} 輪 ${game.step ? `${game.message} ` : ''}${game.prompt}`;
-      if (game.done) {
-        list.push(button('🔁 再玩一次', 'replay-game', () => act.replayGame?.()));
+      status.textContent = gameUi.page === 'achievements' && !gameUi.collapsed
+        ? `🏆 成就（已解鎖 ${game.achievements.filter(a => a.unlocked).length}/${game.achievements.length}）`
+        : game.done ? `${game.message} ${game.prompt}`
+        : `${game.step ? `${game.message} ` : ''}${game.prompt}`;
+      if (gameUi.page === 'achievements' && !gameUi.collapsed) {
+        list.push(button('← 返回遊戲', 'game-back', () => { gameUi.page = 'game'; render(); }));
+      } else if (game.done) {
+        list.push(button('🔁 再玩一次', 'replay-game', () => { stopAnim(); gameUi.collapsed = false; gameUi.page = 'game'; act.replayGame?.(); }));
         if (!game.dead) list.push(event('🧘 去瑜伽墊上課', { type: 'skip' }));
         list.push(button('🗺️ 回地圖', 'game-map', () => act.map?.()));
       } else for (const c of game.choices) {
-        const b = button(c.disabled ? `${c.label}（${c.why}）` : c.label, 'choice', () => act.choice?.(c.id), { choice: c.id, kind: c.kind });
-        b.disabled = c.disabled || Boolean(at.showPaused);
+        const b = button(c.disabled ? `${c.label}（${c.why}）` : c.label, 'choice',
+          () => { if (!gameUi.animating) { act.choice?.(c.id); afterChoice(); } }, { choice: c.id, kind: c.kind });
+        b.disabled = c.disabled || Boolean(at.showPaused) || gameUi.animating;
         list.push(b);
       }
     }
@@ -121,6 +192,7 @@ export function createLevelPanel({ document, look, act, slots = createSlots(docu
   let frames = 0;
   return {
     render, topLabel,
+    get gameUi() { return { collapsed: gameUi.collapsed, page: gameUi.page, animating: gameUi.animating }; },
     // Each frame: the top button, the panel's place now and then, the loading line while waiting at the door.
     update() {
       if (++frames % 20 === 0) place();

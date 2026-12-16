@@ -187,13 +187,21 @@ test('the panel draws big choices, vitals, achievements and 再玩一次 in the 
     slots: { barTitle: { set() {} }, caption: { set() {}, hide() {} } },
   });
   ui.render();
+  const textOf = el => (el.textContent || '') + (el.children || []).map(textOf).join(' ');
   const buttons = () => document.getElementById('level-buttons').children;
   assert.equal(document.getElementById('level-panel').dataset.game, '1');
-  assert.match(document.getElementById('level-status').textContent, /第 1\/12 輪/);
+  assert.match(textOf(document.getElementById('level-panel')), /第 1\/12 輪/);
   assert.deepEqual(buttons().filter(b => b.dataset.levelAction === 'choice').map(b => b.dataset.kind),
     ['positive', 'mixed', 'mixed', 'negative']);
   const meta = document.getElementById('level-panel').children.find(c => c.className === 'level-game-meta');
-  assert.match(meta.textContent, /體溫/); assert.match(meta.textContent, /成就/); assert.match(meta.textContent, /Luna/);
+  assert.match(textOf(meta), /體溫/); assert.match(textOf(meta), /Luna/);
+  assert.ok(!/成就：/.test(textOf(meta)), 'achievements live on their own page, not the main panel');
+  // Vitals are bars: a fill whose width is the value's share.
+  const bars = []; const walk = el => { if (el.className === 'level-game-bar') bars.push(el); (el.children || []).forEach(walk); };
+  walk(meta);
+  assert.deepEqual(bars.map(b => b.dataset.kind), ['temp', 'stamina', 'warmth', 'comfort']);
+  const tempFill = bars[0].children[1].children[0];
+  assert.equal(tempFill.style.width, `${game.view.vitals.temp}%`);
   // Finish badly, then the ending offers 再玩一次 and 回地圖; replay resets in place.
   while (!game.view.done) {
     const c = game.view.choices.find(x => !x.disabled && x.kind === 'negative')
@@ -207,9 +215,81 @@ test('the panel draws big choices, vitals, achievements and 再玩一次 in the 
   replay.listeners.click();
   assert.equal(replayed, 1); assert.equal(game.view.step, 0, 'reset for a new game');
   assert.ok(picked.length >= 0 && mapped === 0);
-  // Big text, never clipped by the fixed fullscreen bar.
+  // Readable text a little smaller than before, panel capped at the lower half of a
+  // portrait phone and never clipped by the fixed fullscreen bar.
   const css = readFileSync(new URL('../src/style.css', import.meta.url), 'utf8');
-  assert.match(css, /data-game="1"\] span\{[^}]*font-size:18px/);
-  assert.match(css, /data-game="1"\] \.level-buttons button\{[^}]*font-size:17px/);
+  assert.match(css, /data-game="1"\] span\{[^}]*font-size:16px/);
+  assert.match(css, /data-game="1"\] \.level-buttons button\{[^}]*font-size:15px[^}]*min-height:46px/);
+  assert.match(css, /data-game="1"\]\{[^}]*max-height:48dvh/);
   assert.match(css, /practice-fullscreen \.level-panel\[data-game="1"\]\{height:auto/);
+});
+
+test('game panel folds by hand, folds itself after a choice, achievements are a page', async () => {
+  const { createLevelPanel, GAME_ANIM_MS } = await import('../src/flow/level-panel.js');
+  assert.ok(GAME_ANIM_MS >= 1800 && GAME_ANIM_MS <= 2500);
+  const els = new Map();
+  const make = id => ({ id, textContent: '', hidden: false, style: {}, dataset: {}, listeners: {}, children: [], className: '',
+    setAttribute() {}, getAttribute: () => null, addEventListener(t, f) { this.listeners[t] = f; },
+    appendChild(c) { this.children.push(c); }, replaceChildren(...c) { this.children = c; },
+    getClientRects: () => [], getBoundingClientRect: () => ({ top: 0, bottom: 0 }) });
+  const document = { documentElement: { dataset: {} },
+    getElementById: id => els.get(id) || els.set(id, make(id)).get(id), createElement: () => make('new') };
+  const game = createRenovationGame();
+  let phase = 'show', paused = false;
+  const pending = new Map(); let nextId = 1;
+  const timers = { setTimeout: (f, ms) => { const id = nextId++; pending.set(id, { f, ms }); return id; },
+    clearTimeout: id => pending.delete(id) };
+  const ui = createLevelPanel({
+    document, timers,
+    look: () => ({ phase, here: { number: 8, name: '破屋翻修' }, inLevel: true, playMode: true,
+      canPause: true, showPaused: paused, gates: [], chapterName: '第一章', game: phase === 'show' ? game.view : null }),
+    act: { dispatch() {}, showPause() {}, replayGame() {}, map() {},
+      choice: id => { game.choose(id); ui.render(); } },
+    slots: { barTitle: { set() {} }, caption: { set() {}, hide() {} } },
+  });
+  const panel = document.getElementById('level-panel');
+  const find = (el, action) => { const all = []; const walk = e => { all.push(e); (e.children || []).forEach(walk); };
+    walk(el); return all.find(c => c.dataset?.levelAction === action); };
+  ui.render();
+  assert.equal(panel.dataset.collapsed, '');
+  // Manual fold and unfold.
+  find(panel, 'game-fold').listeners.click();
+  assert.equal(panel.dataset.collapsed, '1'); assert.ok(ui.gameUi.collapsed);
+  find(panel, 'game-fold').listeners.click();
+  assert.equal(panel.dataset.collapsed, '');
+  // Achievements page, then back.
+  find(panel, 'game-achievements').listeners.click();
+  assert.equal(ui.gameUi.page, 'achievements');
+  assert.match(document.getElementById('level-status').textContent, /成就/);
+  assert.ok(!document.getElementById('level-buttons').children.some(b => b.dataset.levelAction === 'choice'));
+  find(document.getElementById('level-buttons'), 'game-back').listeners.click();
+  assert.equal(ui.gameUi.page, 'game');
+  // Choosing folds the panel for the animation; choices cannot be picked meanwhile.
+  const choice = document.getElementById('level-buttons').children
+    .find(b => b.dataset.levelAction === 'choice' && !b.disabled);
+  const stepBefore = game.view.step;
+  choice.listeners.click();
+  assert.equal(game.view.step, stepBefore + 1);
+  assert.equal(panel.dataset.collapsed, '1'); assert.ok(ui.gameUi.animating);
+  assert.equal(pending.size, 1);
+  assert.equal([...pending.values()][0].ms, GAME_ANIM_MS);
+  const again = document.getElementById('level-buttons').children
+    .find(b => b.dataset.levelAction === 'choice' && !b.disabled);
+  again?.listeners.click();
+  assert.equal(game.view.step, stepBefore + 1, 'no double-pick during the animation');
+  // The timer reopens on the next round.
+  [...pending.values()][0].f(); pending.clear();
+  assert.equal(panel.dataset.collapsed, ''); assert.ok(!ui.gameUi.animating);
+  // Leaving to the map cancels a pending fold; pausing cancels it too.
+  document.getElementById('level-buttons').children
+    .find(b => b.dataset.levelAction === 'choice' && !b.disabled).listeners.click();
+  assert.equal(pending.size, 1);
+  phase = 'map'; ui.render();
+  assert.equal(pending.size, 0, 'map cancels the animation timer');
+  phase = 'show'; ui.render();
+  document.getElementById('level-buttons').children
+    .find(b => b.dataset.levelAction === 'choice' && !b.disabled).listeners.click();
+  assert.equal(pending.size, 1);
+  paused = true; ui.render();
+  assert.equal(pending.size, 0, 'pause cancels the animation timer');
 });
