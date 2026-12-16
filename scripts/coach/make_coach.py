@@ -56,7 +56,8 @@ def wear(kind, name, asset_type, tint=None):
 
 
 wear('eyes', 'high-poly', 'Eyes')
-wear('teeth', 'teeth_base', 'Teeth'); wear('eyelashes', R.get('eyelashes', 'eyelashes02'), 'Eyelashes')
+# No teeth: the mouth stays closed, and they came through between the lips as a white line.
+wear('eyelashes', R.get('eyelashes', 'eyelashes01'), 'Eyelashes')
 wear('eyebrows', R.get('eyebrows', 'eyebrow001'), 'Eyebrows', R.get('hair', {}).get('color'))
 if R.get('hair'): wear('hair', R['hair']['style'], 'Hair', R['hair'].get('color'))
 # Clothes stand 4 mm off the skin, or it comes through them at a bent hip.
@@ -135,6 +136,7 @@ for m in j.get('materials', []):
     elif kind == 'Clothes': m['doubleSided'] = True
     b = m.setdefault('pbrMetallicRoughness', {})
     if 'baseColorTexture' in b: b['baseColorFactor'] = [.65, .65, .65, 1]; m['emissiveTexture'] = dict(b['baseColorTexture']); m['emissiveFactor'] = [.35] * 3
+    if kind == 'Eyelashes' and R['sex'] == 'man': b['baseColorFactor'][3] = .35  # a man's, not made up
 j['asset']['copyright'] = 'MakeHuman body and assets: CC0'
 s = json.dumps(j, separators=(',', ':'), ensure_ascii=False).encode(); s += b' ' * (-len(s) % 4)
 open(out, 'wb').write(b'glTF' + struct.pack('<II', 2, 20 + len(s) + len(d) - 20 - n) + struct.pack('<I', len(s)) + b'JSON' + s + d[20 + n:])

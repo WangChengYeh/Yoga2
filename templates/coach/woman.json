@@ -11,7 +11,7 @@
     "bust": 0.45
   },
   "targets": {
-    "mouth-angles-up": 1,
+    "mouth-angles-up": 0.5,
     "eye-height2-incr": 0.3
   },
   "skin": "middleage_asian_female",
