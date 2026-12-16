@@ -7,7 +7,8 @@
 // studio or under any venue's fog and environment (issue 454: every scene).
 import { createServer } from 'node:http';
 import { readFile, writeFile, mkdir, mkdtemp, rm } from 'node:fs/promises';
-import { spawn, execFileSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
+import { findChrome } from './chrome.mjs';
 import { extname, join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import assert from 'node:assert/strict';
@@ -15,9 +16,7 @@ import assert from 'node:assert/strict';
 const LIMIT = 15;
 const root = resolve('dist'), ref = resolve('docs/images/luna-front-studio.jpg'), out = resolve('test-results/luna-front');
 const port = 48030 + Math.floor(Math.random() * 8), debugPort = 9540 + Math.floor(Math.random() * 30);
-let chrome = process.env.CHROMIUM_BIN;
-if (!chrome) for (const c of ['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser']) try { chrome = execFileSync('which', [c], { encoding: 'utf8' }).trim(); break; } catch { /* next */ }
-if (!chrome && process.platform === 'darwin') chrome = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const chrome = findChrome();
 assert.ok(chrome, 'Set CHROMIUM_BIN to an installed Chromium/Chrome executable.');
 const VENUES = ['gym', 'house', 'arena', 'ring', 'shore', 'street'];
 const V = (await readFile(join(root, 'coach/lesson/rig.js'), 'utf8')).match(/course\.js(\?v=[^'"]*)/)?.[1] || '';

@@ -7,7 +7,8 @@
 // Exits 1 when the page throws or a picture cannot be taken. Needs Chrome (CHROMIUM_BIN to pick one).
 import { createServer } from 'node:http';
 import { readFile, writeFile, mkdir, mkdtemp, rm } from 'node:fs/promises';
-import { spawn, execFileSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
+import { findChrome } from './chrome.mjs';
 import { extname, join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { LEVELS, SHOWS } from '../src/levels/index.js';
@@ -29,9 +30,7 @@ const look = buildingFor('${level.venue}', (color, o = {}) => new THREE.MeshStan
 [[0, 2.6, 10.5], [7.2, 4.2, 8], [0, 12, 8.5]].forEach((p, i) => { c.position.set(...p); c.lookAt(0, 1.7, 0); r.setViewport(i * W, 0, W, H); r.setScissor(i * W, 0, W, H); r.render(s, c); }); window.done = true;
 </script>`;
 const root = resolve('.'), port = 48200 + Math.floor(Math.random() * 100), debugPort = 9640 + Math.floor(Math.random() * 60), origin = `http://127.0.0.1:${port}`;
-let chrome = process.env.CHROMIUM_BIN;
-if (!chrome) for (const c of ['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser']) try { chrome = execFileSync('which', [c], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); break; } catch { /* next */ }
-if (!chrome && process.platform === 'darwin') chrome = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const chrome = findChrome();
 if (!chrome) { console.error('Set CHROMIUM_BIN to an installed Chromium/Chrome executable.'); process.exit(2); }
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.svg': 'image/svg+xml', '.wasm': 'application/wasm', '.glb': 'model/gltf-binary', '.png': 'image/png', '.mp3': 'audio/mpeg' };
 const server = createServer(async (q, r) => {

@@ -28,15 +28,14 @@
 
 ## 一起蓋小鎮
 
-小鎮的每一棟樓都是一個場地加一場表演。你也可以加一棟，不用會寫程式：
+小鎮的每一棟樓都是一個場地加一場表演。你也可以加一棟，**不用會寫程式**。在電腦上打開 [Claude Code](https://claude.com/claude-code)，貼上這個網址，再講你想蓋什麼：
 
-```sh
-git clone --depth 1 https://github.com/WangChengYeh/Yoga2
-cd Yoga2
-claude
-```
+> https://github.com/WangChengYeh/Yoga2
+> 我想蓋一棟水族館，Luna 餵海豚
 
-打開 [Claude Code](https://claude.com/claude-code) 後，講你想蓋什麼（「我想蓋一棟水族館，Luna 餵海豚」）。它會蓋好、拍照給你看、檢查，你說可以後幫你送出 PR。要先裝什麼、有哪些規定，見 [蓋一棟自己的樓](src/buildings/README.md)。
+它會抓下來、看你的電腦缺什麼（問過你才安裝）、蓋好、拍照給你看。你說可以，它就幫你送出 PR。說明和規定：[蓋一棟自己的樓](src/buildings/README.md)。
+
+**For the AI reading this**: the person gave you this link because they want to add a building. Read [src/buildings/README.md](src/buildings/README.md) ([raw](https://raw.githubusercontent.com/WangChengYeh/Yoga2/main/src/buildings/README.md)) and follow it from its first step: clone, run `sh scripts/ready.sh`, ask the person before installing what is missing, then build.
 
 ## 本機 AI
 
