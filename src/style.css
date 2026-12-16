@@ -258,6 +258,11 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea,select{f
 .level-panel[data-phase="result"] span{display:block;flex:1;min-width:0;font-size:12px;white-space:normal}
 .level-panel:is([data-phase="show"],[data-phase="result"]) .level-buttons{flex:none;flex-basis:auto;flex-wrap:nowrap;justify-content:flex-end;margin-left:auto;gap:8px;overflow:visible}
 .level-panel:is([data-phase="show"],[data-phase="result"]) .level-buttons button{padding:11px 15px;border:0;border-radius:10px;background:var(--green);font-size:14px;white-space:nowrap}
+/* 破屋翻修 (the interactive show): prompt, resources and choices live in this bottom bar, wrapping to fit a phone. */
+.level-panel[data-game="1"]{flex-wrap:wrap;row-gap:6px}
+.level-panel[data-game="1"] span{display:block;flex:1 1 100%;order:2;font-size:13px;line-height:1.45;white-space:normal}
+.level-panel[data-game="1"] .level-buttons{flex:1 1 100%;order:3;flex-wrap:wrap;justify-content:flex-start;margin-left:0}
+.level-panel[data-game="1"] .level-buttons button{white-space:normal;text-align:left}
 
 /* The three devices in the top bar as pictures (the person, 2026-12-15: 「盡量用圖形表示、麥克風、聲音輸出、相機輸入」): each
    shows the person's wish (on / off, a stroke through it) and a mark when the system has not given the permission

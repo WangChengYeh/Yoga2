@@ -5,8 +5,10 @@ import { createSlots } from '../devices/bars/index.js?v=0.17.99';
 
 /**
  * look() → { phase, here: the level or null, inLevel, playMode: on?, waiting: at the door for files, loadingText,
- *            chapterName, gates: the map's buildings, hasNext, waitsForTap, soundBlocked }
- * act    → { dispatch(event), walk(id), begin(), sound(), top(): the top button was pressed }
+ *            chapterName, gates: the map's buildings, hasNext, waitsForTap, soundBlocked,
+ *            game: the renovation game's view or null (flow/renovation-game.js), gameEnding }
+ * act    → { dispatch(event), walk(id), begin(), sound(), top(): the top button was pressed,
+ *            choice(id): a renovation choice, replayGame(): play the renovation again }
  */
 export function createLevelPanel({ document, look, act, slots = createSlots(document) }) {
   const $ = id => el(document, id), panel = $('level-panel'), topButton = $('play-mode');
@@ -51,6 +53,7 @@ export function createLevelPanel({ document, look, act, slots = createSlots(docu
     // tap a building or say 「第 N 關」.
     panel.hidden = phase === 'map' || (phase === 'enter' && !at.waiting); // entering: the door, then dark
     panel.dataset.phase = phase;
+    panel.dataset.game = phase === 'show' && at.game ? '1' : '';
     // The page knows the level's step: the course bar and its hints hide on the map and in a level
     // outside its lesson (style.css).
     document.documentElement.dataset.levelPhase = phase;
@@ -66,14 +69,27 @@ export function createLevelPanel({ document, look, act, slots = createSlots(docu
     const fmt = v => (v == null ? '–' : v.toFixed(1));
     if (phase === 'enter' && at.waiting) { status.textContent = at.loadingText; buttons.replaceChildren(); return; }
     status.textContent = phase === 'result' && scores ? `${text} 在鏡頭 ${fmt(scores.inFrame)} · 像教練 ${fmt(scores.match)}` : text;
+    if (phase === 'result' && at.gameEnding) status.textContent += ` ${at.gameEnding.text}`;
     const list = [];
+    // The renovation game (an interactive show): its prompt and resources in the status line,
+    // its choices as buttons in this same bottom bar — no floating card over the scene.
+    if (phase === 'show' && at.game) {
+      const game = at.game;
+      status.textContent = game.done ? game.prompt : `${game.step ? `${game.message} ` : ''}${game.prompt}（${game.resources}）`;
+      if (game.done) list.push(event('去瑜伽墊', { type: 'skip' }));
+      else for (const c of game.choices) {
+        const b = button(c.disabled ? `${c.label}（${c.why}）` : c.label, 'choice', () => act.choice?.(c.id), { choice: c.id });
+        b.disabled = c.disabled || Boolean(at.showPaused);
+        list.push(b);
+      }
+    }
     // A show can stand still as well as be skipped (report 699): the one pause (flow/pause.js) holds it all.
     if (phase === 'show' && at.canPause && !at.waitsForTap) list.push(button(at.showPaused ? '繼續' : '暫停', 'show-pause', () => act.showPause()));
     if (phase === 'show') list.push(event('跳過', { type: 'skip' }));
     // The phone refused the show's sound (no tap yet): a button that starts it (any tap does too).
     if (phase === 'show' && at.waitsForTap) list.unshift(button('點一下開始表演', 'begin', () => act.begin()));
     else if (phase === 'show' && at.soundBlocked) list.unshift(button('開啟聲音', 'sound', () => act.sound()));
-    if (phase === 'result') { if (at.hasNext) list.push(event('下一關', { type: 'next' })); list.push(event('再一次', { type: 'again' })); }
+    if (phase === 'result') { if (at.hasNext) list.push(event('下一關', { type: 'next' })); if (at.gameEnding) list.push(button('再玩翻修', 'replay-game', () => act.replayGame?.())); list.push(event('再一次', { type: 'again' })); }
     // 回地圖 is the button at the top right, not here (the person, 2026-12-12: 「左下不用回地圖，右上才是回地圖」).
     buttons.replaceChildren(...list);
   }

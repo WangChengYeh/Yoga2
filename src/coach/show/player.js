@@ -45,6 +45,9 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
   const person = stageCamera.person || createPersonAdjust();
   const now = () => performance.now();
   const seconds = () => (playing ? playing.held ?? (now() - playing.started) / 1000 : null);
+  // An interactive show (the renovation game) has no clock end: it stays until the flow
+  // moves on (choices done, skip, or back to the map), so its until is Infinity.
+  const untilFor = started => show()?.interactive ? Infinity : started + show().seconds * 1000;
 
   // Where she stands at the end of the show (hips over the ground) and which way she faces.
   function standing(rig) {
@@ -80,7 +83,7 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
   function begin() {
     if (!playing?.waitTap) return false;
     const start = playing.waitTap; playing.waitTap = null; stopListening();
-    playing.held = null; playing.started = now(); playing.said = 0; until = now() + show().seconds * 1000;
+    playing.held = null; playing.started = now(); playing.said = 0; until = untilFor(playing.started);
     playing.audio = start();
     onRuntime('show', { phase: 'tapped', code: show().id }); changed();
     return true;
@@ -171,7 +174,7 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
       // The person's turn and zoom on top of the show's shots (issue 332), from zero for each show.
       showGestures ||= picture?.canvas ? setupShowGestures(picture.canvas, { person, enabled: () => Boolean(playing) && stageCamera.mine !== false, onChange: a => { if (playing) playing.adjustSet = (playing.adjustSet || 0) + 1; adjustLogged ||= setTimeout(() => { adjustLogged = null; if (playing) onRuntime('camera-set', { place: 'show', code: show()?.id, ...showGestures.adjust }); }, 600); } }) : null;
       person.reset(); // a new scene
-      until = now() + theShow.seconds * 1000;
+      until = theShow.interactive ? Infinity : now() + theShow.seconds * 1000;
       if (waitTap) { playing.held = 0; playing.waitTap = startAudio; until = Infinity; listenForTap(); onRuntime('show', { phase: 'wait-tap', code: theShow.id }); changed(); }
       onRuntime('show', { phase: 'start', code: theShow.id });
       return true;
@@ -260,13 +263,13 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
     resume() {
       if (!playing || playing.pausedAt == null) return false;
       const t = playing.pausedAt; playing.pausedAt = null; playing.held = null;
-      playing.started = now() - t * 1000; until = playing.started + show().seconds * 1000;
+      playing.started = now() - t * 1000; until = untilFor(playing.started);
       if (playing.audio) { try { playing.audio.currentTime = t; } catch {} try { playing.audio.play()?.catch?.(() => {}); } catch {} }
       onRuntime('show', { phase: 'resume', code: show().id });
       return true;
     },
     // Tests and checks: hold the show at s seconds (null lets it run on).
-    hold(s) { if (!playing) return false; playing.held = s; if (playing.audio) { if (s == null) playing.audio.play().catch(() => {}); else { playing.audio.pause(); playing.audio.currentTime = s; } } if (s == null) { playing.started = now(); until = now() + show().seconds * 1000; } else until = Infinity; return true; },
+    hold(s) { if (!playing) return false; playing.held = s; if (playing.audio) { if (s == null) playing.audio.play().catch(() => {}); else { playing.audio.pause(); playing.audio.currentTime = s; } } if (s == null) { playing.started = now(); until = untilFor(playing.started); } else until = Infinity; return true; },
     // Checks: where the coach's head and feet are on the screen now (-1…1 is inside), during a show.
     probe() {
       if (!playing) return null;

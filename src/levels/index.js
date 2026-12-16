@@ -9,6 +9,12 @@ export const LEVELS = Object.freeze([
     "seafront": true
   },
   {
+    "id": "cabin-1",
+    "name": "破屋翻修",
+    "venue": "cabin",
+    "show": "renovation"
+  },
+  {
     "id": "gym-1",
     "name": "健身房",
     "venue": "gym",
@@ -47,6 +53,7 @@ export const LEVELS = Object.freeze([
 ].map(level => Object.freeze(level)));
 export const VENUES = Object.freeze({
   "arena": () => import('../venues/arena.js?v=0.17.99'),
+  "cabin": () => import('../venues/cabin.js?v=0.17.99'),
   "gym": () => import('../venues/gym.js?v=0.17.99'),
   "house": () => import('../venues/house.js?v=0.17.99'),
   "ring": () => import('../venues/ring.js?v=0.17.99'),
@@ -58,6 +65,7 @@ export const SHOWS = Object.freeze({
   "beach": () => import('../shows/beach.js?v=0.17.99'),
   "fighter": () => import('../shows/fighter.js?v=0.17.99'),
   "house": () => import('../shows/house.js?v=0.17.99'),
+  "renovation": () => import('../shows/renovation.js?v=0.17.99'),
   "workout": () => import('../shows/workout.js?v=0.17.99'),
   "wrestle": () => import('../shows/wrestle.js?v=0.17.99'),
   "yoga": () => import('../shows/yoga.js?v=0.17.99'),

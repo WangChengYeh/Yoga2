@@ -22,6 +22,7 @@ import { createShowPlayer, showNeedsTap, SHOW_END, showEndHold } from '../coach/
 import { createVenueLoader } from './level-venue.js?v=0.17.99';
 import { createDoor } from './level-door.js?v=0.17.99';
 import { createLevelPanel } from './level-panel.js?v=0.17.99';
+import { createRenovationGame } from './renovation-game.js?v=0.17.99';
 
 // The show's own rules live with its player; the tests and app.js read them from here as before.
 export { showNeedsTap, SHOW_END, showEndHold };
@@ -51,6 +52,10 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
   const player = createShowPlayer({ document, scene, camera, controls, practiceView, stageCamera, picture, sound, voice, getCoach, show: () => show, venue: () => venue, onRuntime, sayInTurn, changed: () => render() });
   // The door of the building she goes in by (level-door.js).
   const doorway = createDoor({ camera, controls, stageCamera: stageCamera.as('map') });
+  // 破屋翻修's game state (renovation-game.js is its one owner): reset on entering its
+  // interactive show, painted into the venue, its ending kept for the result bar.
+  const renovation = createRenovationGame(); let gameEnding = null;
+  const paintGame = () => venue?.renovate?.(renovation.view);
   const level = () => order.find(l => l.id === state.level) || null;
   const open = index => isOpen(order, progress.done, index, { all: ALL_OPEN });
 
@@ -146,7 +151,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
     player.stop(); player.until = 0;
     if (venue) { scene.remove(venue.group); venue.dispose?.(); ledger?.release('venue'); }
     if (sceneBefore) { scene.fog = sceneBefore.fog; scene.environment = sceneBefore.environment; scene.environmentIntensity = sceneBefore.environmentIntensity; sceneBefore = null; }
-    venue = null; venueSky = null; show = null;
+    venue = null; venueSky = null; show = null; gameEnding = null;
   }
 
   function dispatch(event) {
@@ -262,6 +267,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
       // still loading its music the frame loop saw "the show is over" and went to the lesson
       // (issue 575: 「表演突然不見，直接瑜伽」).
       player.until = 0;
+      if (show.interactive) { renovation.reset(); gameEnding = null; paintGame(); render(); if (tour.on) setTimeout(() => { if (my === token && state.phase === 'show') dispatch({ type: 'skip', by: 'tour' }); }, 4000); }
       if (show.build && await player.start(() => my === token)) { mark('playing'); requestAnimationFrame(() => requestAnimationFrame(() => { mark('drawn'); reportEnter(); })); return; }
       // A dance show (or a ported one that could not start): the coach's own dance.
       playMode.run([{ name: 'dance', arguments: { style: show.dance || 'happy', seconds: show.seconds || 10 } }]);
@@ -348,9 +354,11 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
       chapterName: order.find(l => l.chapter === chapter)?.chapterName,
       get gates() { return chapterMap(order, chapter, progress.done, { all: ALL_OPEN }).gates; },
       hasNext: Boolean(order[order.indexOf(level()) + 1]), waitsForTap: player.waitsForTap, soundBlocked: Boolean(sound?.blocked),
-      canPause: Boolean(pause), showPaused: Boolean(pause?.reasons.includes(SHOW_PAUSE)),
+      canPause: Boolean(pause), showPaused: Boolean(pause?.reasons.includes(SHOW_PAUSE)), game: state.phase === 'show' && show?.interactive ? renovation.view : null, gameEnding,
     }),
-    act: { showPause: () => { if (state.phase !== 'show' || !pause) return; if (pause.reasons.includes(SHOW_PAUSE)) pause.release(SHOW_PAUSE); else pause.hold(SHOW_PAUSE); render(); }, top: () => { if (inLevel()) dispatch({ type: 'map', by: 'top-button' }); else playMode.setMode(!playMode.active()); }, dispatch: event => dispatch(event), walk: id => { if (!playMode.active()) mode(true); walkTo(id); }, begin: () => player.begin(), sound: () => { sound.resume(); render(); } },
+    act: { showPause: () => { if (state.phase !== 'show' || !pause) return; if (pause.reasons.includes(SHOW_PAUSE)) pause.release(SHOW_PAUSE); else pause.hold(SHOW_PAUSE); render(); }, top: () => { if (inLevel()) dispatch({ type: 'map', by: 'top-button' }); else playMode.setMode(!playMode.active()); }, dispatch: event => dispatch(event), walk: id => { if (!playMode.active()) mode(true); walkTo(id); }, begin: () => player.begin(), sound: () => { sound.resume(); render(); },
+      choice: id => { if (state.phase !== 'show' || !show?.interactive || pause?.reasons.includes(SHOW_PAUSE)) return; const { changed, view } = renovation.choose(id); if (!changed) return; paintGame(); gameEnding = view.ending; onRuntime('renovation', { phase: view.done ? 'done' : 'choice', code: id }); sayInTurn(view.message); render(); },
+      replayGame: () => { if (state.phase === 'result') viaMap(state.level); } },
   });
   function render(scores) { ui.render(scores); }
 

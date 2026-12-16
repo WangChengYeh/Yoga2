@@ -45,6 +45,7 @@
 | 4 | 健身房 | 器材表演 `shows/workout.js`（issue 207）、場地 `gym3d.js` | `side`、`reach` | 42 MB（打包後 12 MB） | 做好 |
 | 5 | 夜市 | 格鬥 `fighter.js`、`street.js` | `star`、`open` | 56 MB（打包後 10 MB） | 做好 |
 | 6 | 擂台 | 女子摔角 `wrestle.js` | `cactus`、`side` | 0（打包後 0.1 MB） | 做好 |
+| 8 | 破屋 `venues/cabin.js` | 破屋翻修 `shows/renovation.js`（互動選擇，不是 Avatar 搬來的） | 照課程包順序 | 0（程式建模，無素材、無 manifest） | 做好 |
 | 之後 | 森林 | 精靈弓手 `archer.js`、`forest.js`、`bow.js` | 現有的六個動作裡選兩個 | 50 MB | 〃 |
 | 之後 | 雪山 | 冰雪魔法 `ice.js`、`crown.js` | 現有的六個動作裡選兩個 | 18 MB | 〃（歌聲見「授權」） |
 | 不放 | 舞台 | KTV `ktv.js` | | 65 MB | 沒有歌聲檔就不能開（見「授權」） |
@@ -65,7 +66,7 @@ src/levels/README.md      加一關的步驟
 src/coach/roam/level-layout.js       純函式：號碼、分章、小鎮的路和樓的位置、走到門口的路線、哪一關開了
 src/flow/level-progress.js     進度（存在裝置上）
 src/flow/level-gates.js        地圖上的樓（招牌、屋頂上的牌子、門口的圈、關了是灰色）和點擊
-src/flow/level-buildings.js    每一種場地的樓長什麼樣子（看房：斜屋頂的房子；沙灘：茅草屋＋陽傘＋網；運動場：橢圓看台＋燈；健身房：玻璃門面＋屋頂啞鈴；夜市：紅棚攤位＋燈籠；擂台：紫色圓頂＋聚光燈）
+src/flow/level-buildings.js    每一種場地的樓長什麼樣子（看房：斜屋頂的房子；沙灘：茅草屋＋陽傘＋網；運動場：橢圓看台＋燈；健身房：玻璃門面＋屋頂啞鈴；夜市：紅棚攤位＋燈籠；擂台：紫色圓頂＋聚光燈；破屋：歪斜雪屋頂＋破窗木板＋煙囪）
 src/flow/play-levels-state.js  一關的六個階段（純的 reducer）
 src/venues/<id>.js        一個場地一個檔（場景、瑜伽墊的位置）；大的部分放 src/venues/<id>/（例：arena/stands.js 看台和觀眾）
 src/shows/<id>.js         一場表演一個檔（在某個場地裡的時間表：動作、鏡頭、字卡、口白）；搬來的時間表放 src/shows/<id>/timeline.js
@@ -142,6 +143,7 @@ export default {
 場地 `src/venues/<id>.js` 的合約：`async build({ THREE, assets, quality }) → { group, mat: { x, z, heading }, update(t), dispose() }`。場地自己就能當上課的背景；表演只是在場地裡加一段時間表。
 
 - **做好的樣子（步驟 2）**：表演的 `build({ THREE, rig, venue })` 回傳 `{ frame(s, aspect) → { camera: { pos, look, fov }, caption, banner, venue: { t, busy, at } }, dispose }`；`flow/play-levels.js` 每一格呼叫它（app.js 這時把教練和鏡頭交出去），字卡顯示在畫面下方，場地照 `venue` 更新觀眾、閃光、大螢幕、彩帶。表演的模組也寫 `assets`（要打包的貼圖、聲音）和 `says`（口白和秒數）。場地的合約多了 `fog`（離開時放回）和 `update()`。
+- **互動表演（`interactive: true`，破屋翻修）**：表演沒有時鐘結束（`coach/show/player.js` 的 `until` 是 `Infinity`），停在 `show` 階段等玩家。遊戲狀態只有一個擁有者 `flow/renovation-game.js`（故事資料＋純函式 reducer：金幣／木材／溫暖／舒適、flags、結局分數）；選項畫在下方控制列（`flow/level-panel.js`，不新增浮動卡片），買不起的選項灰掉並寫原因，暫停時選項停用。每次選擇後流程把 view 交給場地的 `renovate(view)`（修窗、壁爐、屋頂、燈、小貓…照 flags 變樣，Luna 從發抖到放鬆），並念出結果。選完出現「去瑜伽墊」，之後照標準上墊、上課、結果（結果列有結局文字和「再玩翻修」：經地圖重新進場、狀態重置，可玩出不同結局）；「跳過」「暫停」「回地圖」和一般表演一樣。Tour 走到這一關會自動跳過翻修，不會卡住。錯誤選擇有後果（燒椅子、屋頂繼續漏風）但每一步至少有一個選得起的選項，不會卡死（`tests/renovation-game.test.js` 走遍所有路徑）。
 - **教練的骨架（量過）**：Avatar 的 GLB 靜止時是 T 字，Luna 是 A 字（手臂往下約 70°）。表演開始時 `coach/show/show-rig.js` 先把教練瞄成 Avatar 的靜止方向（量出來的一張表，`AVATAR_REST`），再照 Avatar 的公式 `local = REST·W⁻¹·q·W` 擺姿勢；站的位置、面向、翻轉放在教練的舞台上；結束時每根骨頭和舞台都放回去（上課的姿勢不會管脖子、腳）。
 - **一個 renderer**：場景加進 Yoga2 的 `scene`，不開第二個 canvas。Avatar demo 的後製（`EffectComposer`、bloom、環境遮蔽）第一版不搬；`quality` 高的裝置之後再加。
 - **教練**：`coach/show/show-rig.js` 把 Avatar 的 `POSE`（每根骨頭繞房間軸轉幾度）套到 Yoga2-Humanoid-1 的 22 個關節；手指骨有就用、沒有就略過；每一格貼地（Avatar 的 `footing.js` 的做法）。預設教練 Luna 先用；之後換 ChatGPT avatar 不用改表演的程式。
