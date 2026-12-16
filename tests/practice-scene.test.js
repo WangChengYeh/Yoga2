@@ -14,9 +14,9 @@ test('coach meshes cast and receive shadows and are never culled', () => {
 test('loadCoachModel fetches with the abort signal, reports the download, decodes relative to the GLB folder', async () => {
   const { root, mesh } = model(), calls = [], signal = new AbortController().signal; let downloaded = 0, folder;
   const result = await loadCoachModel('./models/luna-v2.glb', { signal, base: 'https://app.test/yoga/index.html',
-    fetch: async (url, options) => { calls.push([url, options.signal]); return { ok: true, arrayBuffer: async () => new ArrayBuffer(4) }; },
+    fetch: async (url, options) => { calls.push([url, options.signal instanceof AbortSignal]); return { ok: true, status: 200, arrayBuffer: async () => new ArrayBuffer(4) }; },
     onDownloaded: () => downloaded++, parse: async (data, base) => { folder = base; return root; } });
-  assert.equal(result, root); assert.deepEqual(calls, [['./models/luna-v2.glb', signal]]); assert.equal(downloaded, 1);
+  assert.equal(result, root); assert.deepEqual(calls, [['./models/luna-v2.glb', true]]); assert.equal(downloaded, 1);
   assert.equal(folder, 'https://app.test/yoga/models/'); assert.equal(mesh.castShadow, true);
 });
 
