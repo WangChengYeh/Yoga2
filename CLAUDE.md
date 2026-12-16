@@ -15,7 +15,7 @@ gh api repos/WangChengYeh/Yoga2 --jq .permissions.push
 
 來的人只要說想蓋什麼（「我想蓋一棟水族館，Luna 餵海豚」），就直接開始：先讀 `src/buildings/README.md`，跑 `sh scripts/ready.sh` 看電腦缺什麼，問過他才安裝，蓋好、拍照給他看、照他說的改，他說可以了才開 PR。用他的語言說話，不要講程式。
 
-想要的是**自己的教練**（「我想要一個男教練，短髮、藍色運動服」）：只照 [coaches/README.md](coaches/README.md) 做，從 `sh scripts/ready.sh coach` 開始。做好的 GLB 留在他的電腦，不送 PR。
+想要的是**自己的教練**（「我想要一個男教練，短髮、藍色運動服」，或給一張貓或自己的照片）：只照 [coaches/README.md](coaches/README.md) 做，從 `sh scripts/ready.sh coach` 開始。做好的 GLB 留在他的電腦，不送 PR。
 
 ## 目標
 

@@ -19,6 +19,7 @@ test('an animal from its photo: what its recipe may say, and the guide names all
   const { ANIMALS, SHAPE, COLORS } = await import('../scripts/coach/recipe.mjs'), cat = JSON.parse(read('templates/coach/cat.json')), wrong = change => checkRecipe({ ...cat, ...change }, '/none').join('\n');
   assert.match(wrong({ animal: 'dragon' }), /cat/); assert.match(wrong({ colors: { fur: 'orange' } }), /colors\.fur/); assert.match(wrong({ shape: { flat: 2 } }), /shape\.flat/); assert.match(wrong({ pattern: 'stars' }), /pattern/);
   for (const a of ANIMALS) assert.ok(existsSync(new URL(`templates/coach/${a}.json`, root)), a); for (const k of [...Object.keys(SHAPE), ...Object.keys(COLORS)]) assert.ok(guide.includes(k), k);
+  const shown = JSON.parse(guide.match(/```json\n([\s\S]*?)```/)[1]); assert.deepEqual(checkRecipe(shown, '/none'), []); // the orange cat's, in the guide
   assert.match(read('.gitignore'), /^coaches\/\*\.jpg$/m); assert.match(guide, /照片只在人的電腦上看/); // a pet's photo stays at home
 });
 test('coaches/README.md: its links, commands and fields are there', () => {
