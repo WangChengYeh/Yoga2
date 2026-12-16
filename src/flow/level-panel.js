@@ -38,14 +38,14 @@ export function createLevelPanel({ document, look, act, slots = createSlots(docu
   const button = (text, action, onClick, extra = {}) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = text; b.dataset.levelAction = action; Object.assign(b.dataset, extra); b.addEventListener('click', onClick); return b; };
   const event = (text, e) => button(text, e.type, () => act.dispatch(e));
 
-  let won = false; // at an ending: the list of what can be won is open, in the ending's own place
+  let won = false; // the list of what can be won is open, in the question's or the ending's own place
   function render(scores) {
     // The top button follows every change of phase at once, not only on a drawn frame: an idle 3D
     // loop left 回地圖 on the map after a level (release test, 2026-12-12).
     topLabel();
     if (!panel) return;
     const at = look(), game = at.phase === 'show' && !at.waitsForTap ? at.game : null; // before the tap nothing is asked
-    const badges = game?.ended ? game.badges || [] : [], count = `${badges.filter(b => b.won).length} / ${badges.length}`; won &&= badges.length > 0;
+    const badges = game?.acting ? [] : game?.badges || [], count = `${badges.filter(b => b.won).length} / ${badges.length}`; won &&= badges.length > 0;
     slots.choices?.set(!game || game.acting ? null : won ? { ask: `成就 ${count}`, meters: [], options: [], list: badges }
       : game.ended ? { ask: `${game.title}：${game.ask}`, note: `${game.points == null ? '' : `${game.points} 分 · `}看過 ${game.seen} / ${game.of} 種結局`, meters: game.meters, options: [] }
         : { ask: game.ask, warning: game.warning, note: `${game.step} / ${game.steps}`, meters: game.meters, options: game.options }, i => act.choose(i));
@@ -76,9 +76,10 @@ export function createLevelPanel({ document, look, act, slots = createSlots(docu
     // A show can stand still as well as be skipped (report 699): the one pause (flow/pause.js) holds it all.
     if (phase === 'show' && at.canPause && !at.waitsForTap) list.push(button(at.showPaused ? '繼續' : '暫停', 'show-pause', () => act.showPause()));
     if (game?.acting) list.push(button('快一點', 'hurry', () => act.hurry()));
+    const wins = badges.length ? [button(won ? (game.ended ? '看結局' : '回到故事') : `成就 ${count}`, 'badges', () => { won = !won; render(); })] : [];
     // At an ending: again, or on to the lesson (or, with the lesson done in the middle, to the level's end).
-    if (game?.ended) list.splice(0, list.length, ...(badges.length ? [button(won ? '看結局' : `成就 ${count}`, 'badges', () => { won = !won; render(); })] : []), button('再玩一次', 'replay', () => act.dispatch({ type: 'replay' })), event(at.taught ? '完成' : '去做瑜伽', { type: 'show-done' }));
-    else if (phase === 'show' && !game?.acting) list.push(event('跳過', { type: 'skip' }));
+    if (game?.ended) list.splice(0, list.length, ...wins, button('再玩一次', 'replay', () => act.dispatch({ type: 'replay' })), event(at.taught ? '完成' : '去做瑜伽', { type: 'show-done' }));
+    else if (phase === 'show' && !game?.acting) list.push(...wins, event('跳過', { type: 'skip' }));
     // The phone refused the show's sound (no tap yet): a button that starts it (any tap does too).
     if (phase === 'show' && at.waitsForTap) list.unshift(button('點一下開始表演', 'begin', () => act.begin()));
     else if (phase === 'show' && at.soundBlocked && !game) // a choice is a tap, and starts it

@@ -53,55 +53,49 @@ export default {
 
     // Furniture: a table, the chair that may be burned, a bed with a thin blanket; and what the choices add.
     const legs = (thing, color, w, d, h, t) => { for (const x of [-w, w]) for (const z of [-d, d]) thing.box(color, t, h, t, x, h / 2, z); };
-    const table = pile(({ has }) => !has('tableBurned'), [-2.15, 0, -1.6]); table.box(0x8a6238, 1.5, .09, .9, 0, .78, 0); legs(table, 0x6e4c2a, .65, .35, .78, .09);
-    const chair = pile(({ has }) => !has('chairBurned'), [-1.5, 0, -1.2], .5); chair.box(0x7d5836, .55, .07, .5, 0, .48, 0); chair.box(0x7d5836, .55, .65, .07, 0, .85, -.24); legs(chair, 0x63452a, .23, .2, .48, .07);
-    pile(({ has }) => !has('bedBurned'), [3.35, 0, -.6], Math.PI / 2).box(0x6e4c2a, 2.1, .28, 1.05, 0, .25, 0).box(0xd8d2c4, 2, .18, .95, 0, .48, 0).box(0x7d8aa0, 1.25, .1, .98, .35, .58, 0).box(0xf0eadc, .5, .14, .7, -.72, .6, 0);
-    pile(({ meter }) => meter('comfort') >= 2).box(0x7d3538, 3.4, .012, 2.4, 0, .002, .1, { shadow: false });   // a rug, thin: she stands on it
-    const lamp = pile(({ meter, has }) => meter('comfort') >= 3 && !has('tableBurned'), [-2.6, .83, -1.7]); lamp.cyl(0x3a3a3a, .05, .09, .3, 0, .15, 0); lamp.add(0xffd9a0, new THREE.ConeGeometry(.24, .3, 12, 1, true), 0, .42, 0, { emissive: 0xffb45e, emissiveIntensity: .9, side: THREE.DoubleSide });
-    const plant = pile(({ has }) => has('plant'), [1.05, 0, -1.6]); plant.cyl(0x5a7a8a, .3, .24, .45, 0, .23, 0, { seg: 12 }); for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2; plant.box(0x4d8a4d, .07, .55, .02, Math.cos(a) * .14, .68, Math.sin(a) * .14, { rz: -Math.cos(a) * .4, rx: Math.sin(a) * .4 }); plant.ball(i % 2 ? 0xe87a9a : 0xffc2d4, .07, Math.cos(a) * .24, .95, Math.sin(a) * .24); }
-    pile(({ has }) => has('meal') && !has('tableBurned'), [-1.85, .83, -1.5]).cyl(0x444c54, .3, .26, .3, 0, .15, 0, { seg: 14 }).cyl(0xe8a34e, .27, .27, .04, 0, .31, 0, { seg: 14, emissive: 0x8a4a10 });
-    pile(({ has }) => has('can') && !has('tableBurned'), [-2.6, .83, -1.35]).cyl(0xb8bec4, .09, .09, .16, 0, .08, 0);
-    const logs = pile(({ has }) => has('gathered'), [-3.7, 0, -2.4], .2); for (let i = 0; i < 6; i++) logs.cyl(0x7d5836, .07, .07, .9, (i % 3 - 1) * .17, .08 + Math.floor(i / 3) * .15, 0, { rx: Math.PI / 2 });
-    pile(({ has }) => has('bread') && !has('tableBurned')).box(0xd8a540, .42, .16, .24, -2.35, .91, -1.35, { ry: .3 });
-    const cat = pile(({ has }) => has('cat'), [-.95, 0, -.75], -.6); cat.ball(0xd88a4e, .24, 0, .17, 0, [1.25, .72, .9]).ball(0xe09a5a, .16, .3, .3, 0).cyl(0xc47a42, .035, .02, .5, -.34, .22, .12, { rz: 1.1 }).ball(0xf2c14e, .035, .4, .17, 0); for (const s of [-1, 1]) { cat.add(0xd88a4e, new THREE.ConeGeometry(.06, .13, 5), .3, .46, s * .09); cat.ball(0x2a2018, .022, .44, .33, s * .06); }
-    pile(({ has }) => has('yogaCorner')).box(0x3e7d6b, .8, .02, 1.9, -3.4, .011, .2).cyl(0xe8b34e, .13, .13, .6, -3.4, .15, -.95, { rz: Math.PI / 2 });
+    const table = pile(({ has }) => !has('tableBurned'), [-2.15, 0, -1.35]); table.group.rotation.z = .03; table.box(0x8a6238, 1.5, .09, .9, 0, .78, 0); legs(table, 0x6e4c2a, .65, .35, .78, .09);
+    const chair = pile(({ has }) => !has('chairBurned'), [-1.15, 0, -1.25], -.5); chair.box(0x7d5836, .55, .07, .5, 0, .48, 0); chair.box(0x7d5836, .55, .65, .07, 0, .85, -.24); legs(chair, 0x63452a, .23, .2, .48, .07);
+    pile(({ has }) => !has('bedBurned'), [3.35, 0, .4], Math.PI / 2).box(0x6e4c2a, 2.1, .28, 1.05, 0, .25, 0).box(0xd8d2c4, 2, .18, .95, 0, .48, 0).box(0x7d8aa0, 1.25, .1, .98, .35, .58, 0).box(0xf0eadc, .5, .14, .7, -.72, .6, 0);
+    pile(({ meter }) => meter('comfort') >= 2).box(0xa63d40, 3.4, .012, 2.4, 0, .002, .2, { shadow: false });   // a rug, thin: she stands on it
+    const lamp = pile(({ meter, has }) => meter('comfort') >= 3 && !has('tableBurned'), [-2.15, .83, -1.35]); lamp.cyl(0x3a3a3a, .05, .09, .3, 0, .15, 0); lamp.add(0xffd9a0, new THREE.ConeGeometry(.24, .3, 12, 1, true), 0, .42, 0, { emissive: 0xffb45e, emissiveIntensity: .9, side: THREE.DoubleSide });
+    const plant = pile(({ has }) => has('plant'), [1.05, 0, -1.6]); plant.cyl(0x5a7a8a, .3, .24, .45, 0, .23, 0, { seg: 12 }); for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2; plant.box(0x4d8a4d, .07, .55, .02, Math.cos(a) * .14, .68, Math.sin(a) * .14, { rz: Math.cos(a) * .5, rx: -Math.sin(a) * .5 }); } plant.box(0xe87a9a, .16, .16, .16, 0, .95, 0);
+    pile(({ has }) => has('meal') && !has('tableBurned'), [-2, .83, -1.2]).cyl(0x444c54, .3, .26, .3, 0, .15, 0, { seg: 14 }).cyl(0xe8a34e, .27, .27, .04, 0, .31, 0, { seg: 14, emissive: 0x8a4a10 });
+    pile(({ has }) => (has('can') || has('bread')) && !has('tableBurned')).cyl(0xb8bec4, .09, .09, .16, -1.75, .91, -1.05).box(0xd8a540, .42, .16, .24, -2.45, .91, -1.6, { rz: .06 });
+    const logs = pile(({ has }) => has('gathered'), [-3.9, 0, 1.9]); for (let i = 0; i < 6; i++) logs.cyl(0x7d5836, .07, .07, .9, (i % 3 - 1) * .17, .08 + Math.floor(i / 3) * .15, 0, { rx: Math.PI / 2 });
+    const cat = pile(({ has }) => has('cat'), [-1.15, 0, -2.4]); cat.ball(0xd88a4e, .24, 0, .17, 0, [1.25, .72, .9]).ball(0xe09a5a, .16, .3, .3, 0).cyl(0xc47a42, .035, .02, .5, -.34, .22, .12, { rz: 1.1 }); for (const s of [-1, 1]) { cat.add(0xd88a4e, new THREE.ConeGeometry(.06, .13, 5), .3, .46, s * .09); }
+    pile(({ has }) => has('yogaCorner')).box(0x3e7d6b, 1.1, .05, 2.1, -3.55, .03, .7).cyl(0xe8b34e, .16, .16, .5, -3.55, .27, -.15, { rx: Math.PI / 2 });
 
-    // People who come by: round and simple, like the town's own passers-by.
-    const person = (thing, color, x, z, hair) => thing.cyl(color, .17, .34, 1, x, .5, z, { seg: 14 }).ball(color, .19, x, 1.02, z).ball(0xe8c39a, .2, x, 1.32, z).ball(hair, .21, x, 1.37, z - .04, [1, .9, .95]).ball(0x2a2018, .022, x - .07, 1.33, z + .19).ball(0x2a2018, .022, x + .07, 1.33, z + .19);
-    const grandma = person(pile(({ has }) => has('grandma')), 0x6a4a7d, .95, -2.3, 0xd8d8d8); grandma.ball(0xd8d8d8, .11, .95, 1.6, -2.38).cyl(0x8a6a4a, .025, .025, 1, 1.28, .5, -2.1);
-    const neighbours = pile(({ has }) => has('neighbors')); person(neighbours, 0x5a7db5, -1.5, -2.95, 0x3a2a20); person(neighbours, 0xb55a7d, -.8, -2.85, 0x6a3a20); neighbours.box(0xd8a540, .34, .2, .22, -.8, .78, -2.52);
+    // People who come by.
+    pile(({ has }) => has('grandma'), [-3.15, 0, -2.35]).cyl(0x6a4a7d, .27, .38, 1.05, 0, .55, 0).ball(0xe8c39a, .21, 0, 1.32, 0).ball(0xd8d8d8, .13, 0, 1.52, -.06).cyl(0x8a6a4a, .025, .025, 1.05, .38, .55, .1, { rz: .12 });
+    const neighbours = pile(({ has }) => has('neighbors')); for (const [x, z, c] of [[-2.75, -2.45, 0x5a7db5], [3.05, -1.15, 0xb55a7d]]) neighbours.cyl(c, .26, .34, 1.05, x, .55, z).ball(0xe8c39a, .21, x, 1.32, z).box(0xd8a540, .34, .22, .24, x * .82, .75, z + .45); // with the bread they brought
 
     // What the story opens: the hole where the wall was sold, the chest from under the floor, the studio's board.
-    const gap = pile(({ has }) => has('wallHole')); gap.box(0x101722, 1.3, 1.6, .06, .35, 1.5, -3.28, { emissive: 0x0d1830 }); for (const [x, y, rz] of [[-.35, 2.25, .5], [1.05, 2.2, -.4], [-.3, .75, -.3], [1, .8, .35]]) gap.box(0x6e5236, .55, .12, .08, x, y, -3.24, { rz }); gap.box(0xeaf2f8, 1.2, .14, .3, .35, .68, -3.15);
-    const mended = pile(({ has }) => has('reinforced') && !has('wallHole')); for (let i = 0; i < 5; i++) mended.box(i % 2 ? 0x9a6b42 : 0x8a5f38, 1.6, .32, .06, .35, .85 + i * .33, -3.27, { rz: i % 2 ? .03 : -.02 });
-    pile(({ has }) => has('treasure'), [1.15, 0, -.9], -.45).box(0x5a3a22, .7, .34, .46, 0, .17, 0).box(0x6e4a2c, .7, .1, .46, 0, .5, -.24, { rx: -1.1 }).box(0xf2c14e, .58, .1, .34, 0, .33, 0, { emissive: 0x8a6410 });
-    const board = p.sign('Luna 瑜伽教室', [2.3, .5], [0, 3.1, -3.24], { color: '#3e7d6b', ink: '#f6e9c8' });
+    const gap = pile(({ has }) => has('wallHole')); gap.box(0x101722, 1.3, 1.6, .06, .55, 1.5, -3.28, { emissive: 0x0d1830 }); for (const [x, y, rz] of [[-.15, 2.25, .5], [1.25, 2.2, -.4], [-.1, .75, -.3], [1.2, .8, .35]]) gap.box(0x6e5236, .55, .12, .08, x, y, -3.24, { rz }); gap.box(0xeaf2f8, 1.2, .14, .3, .55, .68, -3.15);
+    pile(({ has }) => has('treasure'), [1.15, 0, -.55], -.35).box(0x5a3a22, .95, .5, .6, 0, .25, 0).box(0x6e4a2c, .95, .14, .6, 0, .62, -.22, { rx: -.85 }).box(0xf2c14e, .8, .16, .45, 0, .52, 0, { emissive: 0x8a6410 });
+    pile(({ has }) => has('studio'), [0, 3.05, -3.22]).box(0x3e7d6b, 2.3, .5, .07, 0, 0, 0).box(0xf6e9c8, 2, .3, .02, 0, 0, .05);
     for (const thing of all) thing.close();
 
     // Snow drifting in through the window and the roof, and the wind across the room.
-    const SNOW = p.low ? 80 : 200, spot = new Float32Array(SNOW * 3), seed = Array.from({ length: SNOW }, (_, i) => [1, 2, 3].map(k => Math.abs(Math.sin(i * 12.9898 * k + k) * 43758.5453) % 1));
+    const SNOW = p.low ? 90 : 220, spot = new Float32Array(SNOW * 3), seed = Array.from({ length: SNOW }, (_, i) => [1, 2, 3].map(k => Math.abs(Math.sin(i * 12.9898 * k + k) * 43758.5453) % 1));
     const flakes = new THREE.BufferGeometry(); flakes.setAttribute('position', new THREE.BufferAttribute(spot, 3)); const white = new THREE.PointsMaterial({ color: 0xffffff, size: .045, transparent: true, opacity: .9, depthWrite: false }), snow = new THREE.Points(flakes, white); snow.frustumCulled = false; p.group.add(snow);
-    const wind = Array.from({ length: p.low ? 4 : 7 }, () => p.box(0xcfe4f5, [.8, .014, .014], [0, 0, 0], { transparent: true, opacity: .25, emissive: 0x6a8aaa, shadow: false }));
+    const wind = Array.from({ length: p.low ? 5 : 9 }, () => p.box(0xcfe4f5, [.8, .018, .018], [0, 0, 0], { transparent: true, opacity: .35, emissive: 0x6a8aaa, shadow: false }));
     // Sparkles round her while she acts: gold for joy, blue tears, red for anger, white for a surprise.
     const SPARKS = p.low ? 26 : 80, spark = new Float32Array(SPARKS * 3), sparkAt = new THREE.BufferGeometry(); sparkAt.setAttribute('position', new THREE.BufferAttribute(spark, 3));
     const glow = new THREE.PointsMaterial({ color: 0xffd98a, size: .07, transparent: true, opacity: 0, depthWrite: false }), sparks = new THREE.Points(sparkAt, glow); sparks.frustumCulled = false; p.group.add(sparks);
-    const SAD = ['sacrifice', 'shiver-carry', 'heartbreak', 'gnaw-bread', 'freeze', 'plant-hope', 'sad', 'faint'], ANGRY = ['axe-chop', 'burn-drama', 'anger-point', 'accuse', 'villain-laugh'], SURPRISED = ['revelation', 'suspicious-eat', 'treasure-cry', 'spider-panic'];
-    const cold = new THREE.Color(0xbdd3e8), cosy = new THREE.Color(0xffe2c0);
 
     return p.done({
       sky: 0x141e30,
       update(second, now) {
         for (const t of all) if (t.when) t.group.visible = Boolean(t.when(now));
-        board.visible = now.has('studio');
-        const warmth = now.meter('warmth'), u = Math.max(0, Math.min(1, warmth / 9)), doing = now.act, beat = doing ? Math.sin(Math.min(1, (now.at || 0) / 3.8) * Math.PI) : 0, sad = SAD.includes(doing), angry = ANGRY.includes(doing), joy = !sad && !angry && !SURPRISED.includes(doing), drift = 1 - u * .7, lit = now.has('fireplace') ? 8 : now.has('stove') ? 5 : 0;
+        const warmth = now.meter('warmth'), mood = now.mood, beat = now.act ? Math.sin(now.part * Math.PI) : 0, drift = Math.max(.15, 1 - warmth * .12), lit = now.has('fireplace') ? 8 : now.has('stove') ? 5 : 0;
         // Gentle firelight, not a floodlight (gkmike's own note, 2026-12-16).
-        hearthLight.intensity = (lit + (lamp.group.visible ? 2.5 : 0) + (joy ? beat * 3.5 : 0)) * (1 + Math.sin(second * 7) * .05); sky.intensity = .75 + u * .3; sky.color.lerpColors(cold, cosy, u); moon.intensity = 1.1 - u * .35;
+        hearthLight.intensity = lit + (lamp.group.visible ? 2.5 : 0) + (mood === 'joy' ? beat * 3.5 : 0); sky.intensity = .68 + Math.min(warmth, 8) * .025; sky.color.set(warmth >= 5 ? 0xffe2c0 : warmth >= 2 ? 0xd8e2ea : 0xbdd3e8); moon.intensity = Math.max(.35, 1.1 - warmth * .1);
         flames.forEach((f, i) => f.scale.set(1, 1 + Math.sin(second * 9 + i * 2.1) * .16, 1));
-        white.opacity = Math.min(1, .9 - u * .75 + (sad || angry ? beat * .25 : 0)); seed.forEach(([a, b, c], i) => { spot[i * 3] = -3.6 + (a * 7.2 + second * .35 * drift) % 7.2; spot[i * 3 + 1] = .2 + ((b * 3.6 - second * (.25 + c * .3) * drift) % 3.6 + 3.6) % 3.6; spot[i * 3 + 2] = -3.1 + c * 3.6; }); flakes.attributes.position.needsUpdate = true;
-        wind.forEach((m, i) => { const k = (second * .55 + i / wind.length) % 1; m.visible = warmth < 5; m.position.set(-3.4 + k * 6.8, 1 + (i % 4) * .55 + Math.sin(second * 2 + i) * .08, -2.6 + (i % 3) * .5); });
+        white.opacity = Math.min(1, Math.max(.12, .9 - warmth * .11) + (mood === 'sad' || mood === 'anger' ? beat * .25 : 0)); seed.forEach(([a, b, c], i) => { spot[i * 3] = -3.6 + (a * 7.2 + second * .35 * drift) % 7.2; spot[i * 3 + 1] = .2 + ((b * 3.6 - second * (.25 + c * .3) * drift) % 3.6 + 3.6) % 3.6; spot[i * 3 + 2] = -3.1 + c * 5.4; }); flakes.attributes.position.needsUpdate = true;
+        wind.forEach((m, i) => { const k = (second * .55 + i / wind.length) % 1; m.visible = warmth < 5; m.material.opacity = .35 * Math.sin(k * Math.PI) * drift; m.position.set(-3.4 + k * 6.8, 1 + (i % 4) * .55 + Math.sin(second * 2 + i) * .08, -2.6 + (i % 3) * .9); });
         sparks.visible = beat > .01; if (sparks.visible) {
-          glow.opacity = beat * .95; glow.color.set(sad ? 0x8fc3e8 : angry ? 0xff7a5c : joy ? 0xffd98a : 0xffffff);
-          for (let i = 0; i < SPARKS; i++) { const [a, b, c] = [1, 2, 3].map(k => Math.abs(Math.sin(i * 78.233 * k + k) * 43758.5453) % 1), turn = a * Math.PI * 2 + second * (1.2 + c), r = .45 + b * .85, rise = (c + now.at / 3.8) % 1 * 2.1; spark[i * 3] = Math.cos(turn) * r; spark[i * 3 + 1] = sad ? 2.25 - rise : .15 + rise; spark[i * 3 + 2] = Math.sin(turn) * r * .7 + .2; }
+          glow.opacity = beat * .95; glow.color.set({ sad: 0x8fc3e8, anger: 0xff7a5c, surprise: 0xffffff }[mood] || 0xffd98a);
+          for (let i = 0; i < SPARKS; i++) { const [a, b, c] = [1, 2, 3].map(k => Math.abs(Math.sin(i * 78.233 * k + k) * 43758.5453) % 1), turn = a * Math.PI * 2 + second * (1.2 + c), r = .45 + b * .85, rise = (c + now.part * (mood === 'sad' ? .7 : 1)) % 1 * 2.1; spark[i * 3] = Math.cos(turn) * r; spark[i * 3 + 1] = mood === 'sad' ? 2.25 - rise : .15 + rise; spark[i * 3 + 2] = Math.sin(turn) * r * .7 + .2; }
           sparkAt.attributes.position.needsUpdate = true;
         }
         cat.group.position.y = Math.sin(second * 1.8) * .012; // breathing

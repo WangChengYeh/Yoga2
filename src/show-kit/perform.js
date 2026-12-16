@@ -11,7 +11,7 @@ const ease = u => u * u * (3 - 2 * u), clamp = u => Math.min(1, Math.max(0, u));
  * moves({ KEYS, PARTS, name }) → frame(t, aspect, thingsNow): t within these keys; thingsNow: what the things
  * are told instead of t ([second, now], play()).
  */
-export function performer({ THREE, rig, POSE, props }) {
+export function performer({ THREE, rig, POSE, props, gaze = 'ahead' }) {
   const Q = rig.compile(POSE), BONES = Object.keys(rig.BONES), q = new THREE.Quaternion(), hips = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3();
   const heights = new Map(), height = k => { const key = `${k.pose}:${k.x}:${k.z}:${k.face}:${k.on}`; if (!heights.has(key)) heights.set(key, rig.stand(Q, k.pose, k.pose, 0, k.x, k.z, k.face) + k.on); return heights.get(key); };
   const hand = (side = 'both') => side === 'both' ? hand('left').clone().add(hand('right')).multiplyScalar(.5) : rig.where(rig.BONES[side === 'left' ? 'LeftHandMiddle1' : 'RightHandMiddle1'] ? (side === 'left' ? 'LeftHandMiddle1' : 'RightHandMiddle1') : side === 'left' ? 'LeftHand' : 'RightHand', side === 'left' ? a : b);
@@ -39,11 +39,11 @@ export function performer({ THREE, rig, POSE, props }) {
       let { A, B, T, lin, floor } = pose(t), y;
       if (B.jump) { const y0 = height(A), y1 = height(B); ({ floor } = pose(t)); y = Math.max(floor + Math.min(A.on, B.on), y0 + (y1 - y0) * lin + 4.905 * T * T * lin * (1 - lin)); }
       else y = floor + A.on + (B.on - A.on) * ease(lin);
-      rig.lift(y); if (!B.jump) eyesAhead(rig);
+      rig.lift(y); if (!B.jump && gaze === 'ahead') eyesAhead(rig); // gaze 'pose': her head as the pose has it
       things.update?.(...(now || [t]));
       const part = PARTS.reduce((p, n) => (t >= n.from ? n : p), PARTS[0]), c = part.camera; rig.where('Hips', hips); const her = inShow(hips);
-      const look = c.look === 'her' ? [her.x, Math.max(.9, her.y + .15), her.z] : [...c.look], sway = Math.sin(t * .4) * .12;
-      const pos = c.follow ? [her.x + c.at[0] + sway, Math.max(.4, her.y - .95 + c.at[1]), her.z + c.at[2]] : [c.at[0] + sway, c.at[1], c.at[2]];
+      const look = c.look === 'her' ? [her.x, Math.max(.9, her.y + .15), her.z] : [...c.look], sway = c.sway == null ? Math.sin(t * .4) * .12 : Math.sin((now?.[0] ?? t) * .07) * c.sway, a0 = KEYS[1].t, push = c.push ? Math.sin(Math.PI * clamp((t - a0) / Math.max(.1, KEYS.at(-2).t - a0))) * c.push : 0, from = aspect < 1 && c.tall || c.at;
+      const pos = c.follow ? [her.x + from[0] + sway, Math.max(.4, her.y - .95 + from[1]), her.z + from[2]] : [from[0] + sway, from[1], from[2] - push];
       const fov = aspect < 1 ? Math.min(62, (c.wide || 40) * 1.35) : c.wide || 40;
       return { camera: { pos, look, fov }, caption: part.caption || '', banner: t < 2.5 ? name : '', venue: { t } };
     };

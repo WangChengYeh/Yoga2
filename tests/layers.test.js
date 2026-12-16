@@ -67,6 +67,14 @@ test('layers: elements are found only through devices/display/dom.js', () => {
   assert.deepEqual(outside(/\bdocument\.(getElementById|querySelector|querySelectorAll)\(/, 'devices/display/dom.js').filter(f => f !== 'update.js'), []);
 });
 
+// 「面板 style 使用者不能改」「要讓人覺得整體是一個遊戲」 (the person, 2026-12-16): a building has a place, a show and words; the
+// panel, the captions and how they look are the app's. (Drawing on a canvas of its own, for a board or a ball, is allowed.)
+test('layers: a building does not touch the page or how it looks', () => {
+  for (const file of files.filter(f => /^(buildings|venues|shows|levels)\//.test(f))) {
+    const text = code(file); assert.doesNotMatch(text, /\bdocument\b(?!\.createElement\('canvas'\)|\.fonts)/, `${file}: document`); assert.doesNotMatch(text, /\.(style|classList|className|innerHTML)\b|<style|\.css\b/, `${file}: the page's look`);
+  }
+});
+
 test('layers: nothing imports from a layer above it', () => {
   // By folder: devices/ (1) < coach/ (2) < flow/ and logs/ (3) < app.js (4). The few files at the top (version,
   // update) belong to no layer: anyone may use them, and they use no layer.
