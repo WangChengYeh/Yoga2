@@ -8,7 +8,9 @@
 - App：Android、Mac、Windows、iPhone（測試中，見下方「App」）
 - 目前版本：網頁右上角的版號，或 [Releases](https://github.com/WangChengYeh/Yoga2/releases)（[版本變更日誌](CHANGELOG.md)）
 
-![Luna](docs/luna-preview.png)
+![Luna 在運動場表演、在沙灘帶瑜伽課，還有小鎮地圖](docs/images/readme.jpg)
+
+小鎮裡每一棟樓是一關：走進門，Luna 先表演一段，接著就在那裡帶你做瑜伽（瑜伽館直接上課）。現在有瑜伽館、看房、沙灘排球、運動場、健身房、夜市格鬥、擂台摔角，你也可以[自己蓋一棟](#一起蓋小鎮)。
 
 ## 怎麼用
 

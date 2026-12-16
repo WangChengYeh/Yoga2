@@ -65,3 +65,7 @@ test('scripts/chrome.mjs finds Chrome on Windows too', async () => {
 test('the only picture among the test fixtures is Luna', async () => {
   const { readdirSync } = await import('node:fs'); assert.deepEqual(readdirSync(new URL('./fixtures/', import.meta.url)).filter(f => /\.(jpe?g|png|webp|heic)$/i.test(f)), ['half-body-luna.jpg']);
 });
+test('README.md: its pictures are there', async () => {
+  const { existsSync } = await import('node:fs'), text = readFileSync(new URL('../README.md', import.meta.url), 'utf8');
+  for (const [, path] of text.matchAll(/!\[[^\]]*\]\(([^)]+)\)/g)) assert.ok(existsSync(new URL(`../${path}`, import.meta.url)), path);
+});
