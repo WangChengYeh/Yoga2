@@ -10,6 +10,8 @@ export function createLoadingScreen({ document, reload = () => document.defaultV
     hide() { $('loading').hidden = true; },
     // Still working (the spinner turns).
     working(title, detail) { show(title, detail, true); },
+    // Only the line under the title (how far the download is).
+    detail(text) { $('loading-detail').textContent = text; },
     // It failed: the reason and the reload button.
     failed(title, detail) { show(title, detail, false); $('retry').hidden = false; },
   };

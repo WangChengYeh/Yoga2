@@ -214,7 +214,7 @@ try {
   const notOk = coachOk(shape).filter(r => !r.ok); check('the coach\'s GLB is OK (docs/COACH_GLB_OK.md)', notOk.length === 0, notOk);
   // Issue 488: the top is a racerback (「衣服很奇怪」): no flaps of it on the back's sides, measured on the GLB the
   // page serves, its texture decoded by the browser.
-  const i488 = await page(`${H} const f=${backFlaps.toString()}; const res=await fetch((document.documentElement.dataset.modelUrl||'./models/luna-v2.glb')+'?check=1'); if(!res.ok) throw new Error('the coach GLB: HTTP '+res.status); const glb=await res.arrayBuffer();
+  const i488 = await page(`${H} const f=${backFlaps.toString()}; const res=await fetch(new URL(document.documentElement.dataset.modelUrl||'./models/luna-v2.glb',location.href).href.split('?')[0]+'?check=1'); if(!res.ok) throw new Error('the coach GLB: HTTP '+res.status); const glb=await res.arrayBuffer();
     return await f(glb, async d=>{const bm=await createImageBitmap(new Blob([d],{type:'image/jpeg'})); const c=new OffscreenCanvas(bm.width,bm.height), x=c.getContext('2d'); x.drawImage(bm,0,0); return {width:bm.width,height:bm.height,data:x.getImageData(0,0,bm.width,bm.height).data};});`);
   check('issue 488: no flaps of the top on the back\'s sides', i488 && i488.points > 200 && i488.topShare < .15, i488);
   check('the top\'s hem is level and under the bust\'s fold (front and back within 5 mm, at 1.073 m or lower)', i488 && i488.hemFront < 1.073 && i488.hemBack < 1.073 && Math.abs(i488.hemFront - i488.hemBack) < .005, i488);
@@ -414,6 +414,14 @@ try {
       const other = await C.load('check', () => Promise.reject(new RangeError('x'))).then(() => 'loaded', e => e.why || e.name);
       return { why, other, answers: await C.serverAnswers() };`);
     check('issue 627: a code file that will not load again is told apart (the server answers → start the page again)', i627.why === 'remembered' && i627.other === 'RangeError' && i627.answers === true, i627);
+    // Issue 761 (「Can not load」, iPhone): her file broken off after a part goes on from there and comes out whole.
+    const i761 = await page(`const asked = [], events = []; let cut = false;
+      const broken = async (u, o) => { asked.push(o.headers?.Range || 'all'); const r = await fetch(u, o); if (cut) return r; cut = true;
+        const reader = r.body.getReader(); let n = 0; const body = new ReadableStream({ async pull(c) { if (n > 1e6) { reader.cancel(); return c.error(new TypeError('Load failed')); } const { done, value } = await reader.read(); if (done) return c.close(); n += value.length; c.enqueue(value); } });
+        return { ok: r.ok, status: r.status, headers: r.headers, body }; };
+      const data = new Uint8Array(await window.__yoga2CoachDownload({ fetch: broken, caches: null, onEvent: e => events.push(e.phase) }));
+      return { asked, events, size: data.length, says: new DataView(data.buffer).getUint32(8, true) };`);
+    check('issue 761: a broken coach download goes on from where it was and is whole', i761.size > 1e6 && i761.size === i761.says && i761.asked.length >= 2 && i761.events.includes('broken') && i761.events.at(-1) === 'done', i761);
     check('issue 618: the menu open, the 3D is not drawn (the last frame stays); closed, it draws again', i578.drawnOpen === 0 && i578.drawnAfter > 0, { drawnOpen: i578.drawnOpen, drawnAfter: i578.drawnAfter, ...(i578.why ? { why: i578.why } : {}) });
     // On the map she stands still mid-walk while the menu is open, and walks the rest after.
     const walk = await page(`${H} const m=document.getElementById('practice-settings'); const dist=(p,q)=>Math.hypot(p.x-q.x,p.z-q.z);

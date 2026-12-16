@@ -23,6 +23,7 @@ export function staleFiles({ entries = globalThis.performance?.getEntriesByType?
     let u; try { u = new URL(e.name); } catch { continue; }
     if (u.origin !== own || /favicon|report-url|version\.json/.test(u.pathname)) continue;
     const v = u.searchParams.get('v') || u.searchParams.get('version');
+    if (/^h-[0-9a-f]+$/.test(v || '')) continue; // stamped with its own content (the coach, issue 761)
     if (v !== version) out.push({ path: u.pathname, v: v || null, cached: e.transferSize === 0 && e.decodedBodySize > 0 });
   }
   return out.slice(0, 40);
