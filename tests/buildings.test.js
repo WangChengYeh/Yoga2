@@ -15,7 +15,8 @@ test('every show written with show-kit/story.js can be seen and followed on an u
 test('a building, its place and its show fetch nothing, store nothing and run nothing of their own', () => {
   const ours = new Set(['arena', 'gym', 'house', 'ring', 'shore', 'street', 'athlete', 'beach', 'fighter', 'workout', 'wrestle', 'yoga', 'hall', 'index', 'kit', 'chapters', 'beach-1', 'gym-1', 'hall-1', 'house-1', 'ring-1', 'stadium-1', 'street-1']);
   for (const dir of ['buildings', 'venues', 'shows', 'levels']) for (const f of readdirSync(new URL(`../src/${dir}/`, import.meta.url)).filter(f => f.endsWith('.js') && !ours.has(f.slice(0, -3)))) {
-    const text = readFileSync(new URL(`../src/${dir}/${f}`, import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1');
+    const text = readFileSync(new URL(`../src/${dir}/${f}`, import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1')
+      .replace(/'window'/g, "'glass'"); // a play may call a thing that happened 'window' (its guide does): a word, not the browser's window
     const found = text.match(/https?:|\bfetch\b|XMLHttpRequest|WebSocket|EventSource|sendBeacon|\bnavigator\b|\blocalStorage\b|sessionStorage|indexedDB|\bcookie\b|\beval\b|\bFunction\s*\(|\bimport\s*\(|\bwindow\b|globalThis|\blocation\b|innerHTML|setInterval|setTimeout|\bparent\b|\bpostMessage\b/);
     assert.equal(found, null, `src/${dir}/${f}: 「${found?.[0]}」 is not for a building`);
     for (const [, from] of text.matchAll(/from\s+'([^']+)'/g)) assert.match(from, /^three$|^three\/addons\/|^\.\/kit\.js|^\.\.\/show-kit\/(story|play|poses|place|dispose)\.js/, `src/${dir}/${f} imports ${from}`);
