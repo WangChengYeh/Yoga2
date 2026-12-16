@@ -20,7 +20,7 @@
 
 | 順序 | 讀什麼 | 大約 |
 |---|---|---|
-| 1 | 這份文件 | 3.5k token |
+| 1 | 這份文件 | 4k token |
 | 2 | `npm run new-building` 產生的四個檔（就是範本） | 1.3k |
 | 3 | 積木，用到才讀：`src/show-kit/story.js`（表演）、`place.js`（場地）、`poses.js`（姿勢）、`src/buildings/kit.js`（樓） | 各 1–2k |
 | 需要時 | [進階參考](../../docs/YOGA_CITY_BUILDING.md)：積木做不到的事 | 3k |
