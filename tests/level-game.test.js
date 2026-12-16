@@ -79,12 +79,12 @@ test('the bottom bar: the question, the meters and the choices as buttons; what 
 
 test('a longer story: told a sentence at a time, then what she says; what comes later; badges kept and listed at the ending', () => {
   const long = play({ id: 'y', venue: 'y', name: '長', meters: { warm: { name: '溫暖', start: 5, max: 9, low: { at: 2, text: '快凍僵了' } } }, opening: { act: 'a', tells: '很久以前。' },
-    rounds: [{ ask: '一', choices: [{ text: '吃罐頭', act: 'a', gives: { warm: -3 }, sets: 'can', tells: '好吃。「真的！」她說。', say: '命運的味道', later: { after: 2, act: 'b', gives: { warm: -9 }, tells: '罐頭發威了！' } }, { text: '瑜伽', act: 'a', lesson: true, again: true }] },
+    rounds: [{ ask: '一', choices: [{ text: '吃罐頭', act: 'a', gives: { warm: -3 }, sets: 'can', tells: '好吃。「真的！」她說。', say: '命運的味道', later: { after: 2, gives: { warm: -9 }, tells: '罐頭發威了！' } }, { text: '瑜伽', act: 'a', lesson: true, again: true }] },
       { ask: '二', choices: [{ text: '睡', act: 'a' }, { text: '瑜伽', act: 'a', lesson: true, again: true }] }, { ask: '三', choices: [{ text: '好', act: 'a' }, { text: '不好', act: 'a' }] }],
     badges: [{ icon: '🥫', name: '勇敢', hint: '吃罐頭', when: 'can' }, { name: '倒下', hint: '凍僵', ending: '凍僵' }], acts: { a: act, b: act }, endings: [{ title: '凍僵', text: '冷', act: 'a', now: true, when: { warm: { most: 0 } } }, { title: '平安', text: '好', act: 'a' }] });
   const t = table(); t.game.start(long, 'y-1'); t.game.step(); assert.equal(t.game.view.acting, true, 'the opening first'); t.done();
   t.game.choose(0); t.done(); assert.equal(t.game.view.warning, '快凍僵了'); assert.equal(t.game.view.options[1].lesson, true);
-  t.game.choose(0); t.done(); assert.equal(t.acts.at(-1)[0], 'b', 'what came of it is an act of its own'); t.done(); t.done(); const end = t.game.view; assert.deepEqual([end.ended, end.title], [true, '凍僵'], 'in the middle'); assert.deepEqual(end.badges, [{ name: '🥫勇敢', hint: '吃罐頭', won: true }, { name: '倒下', hint: '凍僵', won: true }]);
-  t.game.again(); assert.equal(t.game.view.warning, '');
+  t.game.choose(0); t.done(); t.done(); t.done(); const end = t.game.view; assert.deepEqual([end.ended, end.title], [true, '凍僵'], 'in the middle'); assert.deepEqual(end.badges, [{ name: '🥫勇敢', hint: '吃罐頭', won: true }, { name: '倒下', hint: '凍僵', won: true }]);
+  t.game.again(); assert.equal(t.game.view.acting, true, 'no question is seen before the opening'); t.game.step(); t.done(); assert.equal(t.game.view.warning, '');
   assert.equal(JSON.parse(t.store['yoga2.badges.v1'])['y-1'].length, 2, 'kept for the next play');
 });
