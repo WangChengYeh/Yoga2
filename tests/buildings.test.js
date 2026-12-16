@@ -69,3 +69,10 @@ test('README.md: its pictures are there', async () => {
   const { existsSync } = await import('node:fs'), text = readFileSync(new URL('../README.md', import.meta.url), 'utf8');
   for (const [, path] of text.matchAll(/!\[[^\]]*\]\(([^)]+)\)/g)) assert.ok(existsSync(new URL(`../${path}`, import.meta.url)), path);
 });
+// The person, 2026-12-16: 「有 issue 要問人是否上傳，可以的話，AI 就發 issue 進來」.
+test('scripts/building-issue.mjs: nothing private in it, and an unfinished one is not sent', async () => {
+  const { clean, notReady, MARK } = await import('../scripts/building-issue.mjs');
+  const text = clean('/Users/mei.lin/Yoga2/src C:\\Users\\Mei\\Yoga2 file:///home/mei/x mei.lin@example.com.tw ghp_abcdefghijklmnop1234 src/shows/a.js');
+  assert.doesNotMatch(text, /mei|ghp_|example/i); assert.match(text, /src\/shows\/a\.js/);
+  assert.match(notReady(`# [蓋樓] x\n\n${MARK}想做到什麼）`), /沒填/); assert.match(notReady('# x\n\ny'), /蓋樓/); assert.equal(notReady('# [蓋樓] 跳下來\n\n穿過地板'), null); assert.match(notReady(`# [蓋樓] x\n${'字'.repeat(70000)}`), /太長/);
+});

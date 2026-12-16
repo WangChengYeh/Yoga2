@@ -19,6 +19,7 @@
     "new-level": "node scripts/new-level.mjs",
     "new-building": "node scripts/new-building.mjs",
     "building": "node scripts/building.mjs",
+    "building-issue": "node scripts/building-issue.mjs",
     "pack-shows": "node scripts/pack-shows.mjs",
     "test:release": "node scripts/release-test.mjs",
     "twin": "node scripts/pose-sheet.mjs",
