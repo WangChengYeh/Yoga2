@@ -1,6 +1,7 @@
 // 看房's venue: the house with its garden and pool (venues/house/build.js, from the Avatar demo).
 // The lesson mat is on the garden path in front of the house, facing away from it.
 import { buildHouse, TEX, MODELS } from './house/build.js?v=0.17.109';
+import { kittens } from '../show-kit/kitten.js?v=0.17.109';
 import { disposeTree } from '../show-kit/dispose.js?v=0.17.109';
 
 export default {
@@ -21,6 +22,8 @@ export default {
       const up = t > 8.2 && t < 15 ? (u => u * u * u * (u * (u * 6 - 15) + 10))(Math.min(1, Math.max(0, (t - 8.5) / 1.3))) : 0;
       h.roof.position.y = up * 12; h.roof.visible = up < .999;
     }
+    // Three kittens live here (the person, 2026-12-16): on the deck by the door, by the pool, and asleep on the sofa.
+    const cats = kittens([{ look: 'cream', doing: 'sit', at: [.75, .01, 2.2], turn: 35 }, { look: 'grey', doing: 'sit', at: [-3.2, .01, 2.2], turn: 10 }, { look: 'orange', doing: 'sleep', at: [-3, .59, -2], turn: 150 }]); group.add(cats.group);
     light(0);
     return {
       group,
@@ -28,7 +31,7 @@ export default {
       mat: Object.freeze({ x: 1.8, z: 4.6, heading: 0 }),
       sky: null, fog: null,
       environment: h.ENV,
-      update({ t = null, idle = 0 } = {}) { if (t != null) light(t); else { if (h.sky.uniforms.k.value || h.roof.position.y) light(0); h.water.uniforms.t.value = idle % 60; } },
+      update({ t = null, idle = 0 } = {}) { cats.update(t ?? idle); if (t != null) light(t); else { if (h.sky.uniforms.k.value || h.roof.position.y) light(0); h.water.uniforms.t.value = idle % 60; } },
       dispose() { disposeTree(group); h.ENV.target?.dispose(); }, // the target, not its .texture: three.js frees nothing for a render target's texture alone, so each visit left a 768×1024 sky map on the card (2026-12-12)
     };
   },

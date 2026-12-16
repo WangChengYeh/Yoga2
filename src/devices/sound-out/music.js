@@ -10,7 +10,7 @@ const SILENT_WAV = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAI
 // comes at the start of a touch, before the activation: unlocking there did nothing and used up the try.
 const EVENTS = ['touchend', 'click', 'keydown'];
 
-export function setupSoundUnlock({ window: w = globalThis.window, onRuntime = () => {}, load = src => net.small(src, { fetch: (...a) => w.fetch(...a) }) } = {}) {
+export function setupSoundUnlock({ window: w = globalThis.window, onRuntime = () => {}, talking = () => false, load = src => net.small(src, { fetch: (...a) => w.fetch(...a) }) } = {}) {
   const doc = w?.document;
   let player = null, speech = false, music = false;
   // A soundtrack the phone refused (no tap yet since the page loaded: the person, 2026-12-12:
@@ -26,14 +26,23 @@ export function setupSoundUnlock({ window: w = globalThis.window, onRuntime = ()
   // interrupted). It is started again at once, and on any later tap; a soundtrack asked for meanwhile
   // waits and starts at the show's own time as soon as it runs again.
   let ran = false; const waiting = new Set();
-  const revive = () => { if (ctx && ran && ctx.state !== 'running' && ctx.state !== 'closed') { try { ctx.resume?.()?.catch?.(() => {}); } catch {} } };
+  // But never while she speaks (issue 768, 「語音斷的」; iPhone, iOS 27): her voice takes the phone's sound (the context is
+  // interrupted about 0.8 s into the sentence), and starting the context again took it back from her: the sentence stopped,
+  // no end ever came, and every line after it waited and was dropped. The music comes back when she has finished.
+  let wakeLater = null;
+  const following = new Set();   // soundtracks playing: after a stop they go on at the show's time
+  const revive = () => {
+    if (!ctx || !ran || ctx.state === 'running' || ctx.state === 'closed') return;
+    if (talking()) { wakeLater ||= setTimeout(() => { wakeLater = null; revive(); }, 250); wakeLater.unref?.(); return; }
+    try { ctx.resume?.()?.catch?.(() => {}); } catch {}
+  };
   const context = () => {
     const C = w?.AudioContext || w?.webkitAudioContext;
     if (!ctx && typeof C === 'function') {
       try { ctx = new C(); } catch { ctx = null; }
       if (ctx) {
         const changed = () => {
-          if (ctx.state === 'running') { ran = true; for (const f of [...waiting]) f(); }
+          if (ctx.state === 'running') { ran = true; for (const f of [...waiting]) f(); for (const f of following) f(); }
           else if (ran) { onRuntime('sound', { phase: 'context', code: ctx.state }); revive(); }
         };
         if (ctx.addEventListener) ctx.addEventListener('statechange', changed); else ctx.onstatechange = changed;
@@ -50,11 +59,12 @@ export function setupSoundUnlock({ window: w = globalThis.window, onRuntime = ()
     // Not activated yet (navigator.userActivation, where the browser has it): wait for the next event.
     const activation = w?.navigator?.userActivation;
     if (activation && !activation.isActive) return;
+    if (ran && talking()) return; // a tap while she speaks must not cut her (issue 768); the next one will do
     if (!speech && w?.speechSynthesis && typeof w.SpeechSynthesisUtterance === 'function') {
       try { const u = new w.SpeechSynthesisUtterance(' '); w.speechSynthesis.speak(u); speech = true; } catch {}
     }
     const c = context();
-    if (c) { try { c.resume?.(); const b = c.createBuffer(1, 1, 22050), n = c.createBufferSource(); n.buffer = b; n.connect(c.destination); n.start(0); } catch {} }
+    if (c) { try { c.resume?.()?.catch?.(() => {}); const b = c.createBuffer(1, 1, 22050), n = c.createBufferSource(); n.buffer = b; n.connect(c.destination); n.start(0); } catch {} }
     const a = make();
     if (silent && !music && a && !blocked && !inUse) { // a refused soundtrack takes the tap itself (resume); one that plays is left alone
       a.loop = false; a.src = SILENT_WAV; // never round and round: an empty sound that repeats keeps the page busy for good
@@ -117,6 +127,8 @@ export function setupSoundUnlock({ window: w = globalThis.window, onRuntime = ()
     // The one audio clock of the page, made on first use: the cheer music plays on it too (one to wake by a tap,
     // one for the phone to pause and give back).
     audioContext() { return context(); },
+    /** Start the clock if the phone stopped it (not while she speaks: then it starts by itself after). */
+    wake() { if (ran) revive(); else if (ctx && !talking()) ctx.resume?.()?.catch?.(() => {}); },
     // The AudioContext ran once since the page loaded: a pause of it is started again, no tap needed to ask.
     get ran() { return ran; },
     // Pause the AudioContext the way iPhone does when the microphone takes over (the full test).
@@ -149,6 +161,8 @@ export function setupSoundUnlock({ window: w = globalThis.window, onRuntime = ()
       node = ctx.createBufferSource(); node.buffer = buffer; node.loop = loop; node.connect(gain); node.start(0, o); began = ctx.currentTime - o;
     };
     const halt = () => { if (node) { offset = ctx.currentTime - began; try { node.stop(); } catch {} node = null; } };
+    const follow = () => { if (node && !loop && Math.abs(at() - handle.currentTime) > .3) { halt(); offset = Math.max(0, at()); start(); } };
+    following.add(follow);
     const handle = {
       get src() { return src; },
       play() { want = true; start(); return Promise.resolve(); },
@@ -156,7 +170,7 @@ export function setupSoundUnlock({ window: w = globalThis.window, onRuntime = ()
       get currentTime() { return node ? ctx.currentTime - began : offset; },
       set currentTime(t) { const was = Boolean(node); halt(); offset = Number(t) || 0; if (was) start(); },
       set muted(on) { gain.gain.value = on ? 0 : 1; },
-      removeAttribute() { ended = true; waiting.delete(later); halt(); try { gain.disconnect(); } catch {} gains.delete(gain); },
+      removeAttribute() { ended = true; following.delete(follow); waiting.delete(later); halt(); try { gain.disconnect(); } catch {} gains.delete(gain); },
       load() {},
     };
     decode(src)

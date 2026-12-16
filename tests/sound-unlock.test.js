@@ -166,3 +166,15 @@ test('a soundtrack that goes round: the taps during the show leave it alone, and
   assert.equal(a.src, './show.mp3'); assert.equal(a.loop, true);
   const w2 = fakeWindow({ blockMusic: true }), s2 = setupSoundUnlock({ window: w2 }), b = s2.play('./show.mp3', { loop: true }); await new Promise(r => setTimeout(r, 0)); s2.stop(); w2.listeners.get('click')(); assert.equal(b.loop, false); assert.notEqual(b.src, './show.mp3');
 });
+
+// Issue 768 (「語音斷的」, iPhone): starting the music's clock again while she speaks cut her sentence, and its end never came.
+test('the phone stops the music for her voice: it starts again when she has finished, not before', async () => {
+  const w = fakeWindow(); let ctx, resumed = 0, speaking = false; const changed = [];
+  w.AudioContext = class { constructor() { ctx = this; this.state = 'suspended'; } addEventListener(e, f) { changed.push(f); } resume() { resumed++; this.state = 'running'; return Promise.resolve(); }
+    createBuffer() { return {}; } createBufferSource() { return { connect() {}, start() {} }; } };
+  const sound = setupSoundUnlock({ window: w, talking: () => speaking });
+  w.listeners.get('touchend')(); for (const f of changed) f(); const before = resumed;
+  speaking = true; ctx.state = 'interrupted'; for (const f of changed) f(); sound.wake();
+  await new Promise(r => setTimeout(r, 300)); assert.equal(resumed, before, 'she is speaking');
+  speaking = false; await new Promise(r => setTimeout(r, 300)); assert.equal(resumed, before + 1); assert.equal(ctx.state, 'running');
+});

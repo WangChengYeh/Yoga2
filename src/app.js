@@ -5,6 +5,7 @@ const carModelUrl = versioned(new URL('taxi/taxi.glb', new URL(document.document
 import { net, createNet } from './devices/net/index.js?v=0.17.109';
 import { coachUrl } from './flow/early.js?v=0.17.109';
 import { loadSavedCoach, setupCoachPanel } from './coach/model/coach-glb.js?v=0.17.109';
+import { createHallKittens } from './coach/roam/play-kittens.js?v=0.17.109';
 import { createAvatarEnvelope, createAutoFraming, observeStageInsets, createStageCamera, EYES_OVER_HEAD } from './devices/stage-camera/index.js?v=0.17.109';
 import { cameraZoom } from './devices/stage-camera/camera-settings.js?v=0.17.109';
 import { setupCameraGestures, onDocument, createStageGestures, createStageOwner } from './devices/touch/index.js?v=0.17.109';
@@ -107,6 +108,7 @@ const taskLog=new TaskPerformance({active:!document.hidden});
 let voicePanel,defaultMedia;
 let coachStage,coachEnvelope,autoFraming,autoInsets;
 let coachSkeleton,coachSkeletonSource;
+let hallCats = { group: {}, update() {} };
 let lights, playMode, levels, coachRest, coachModel, coachSource = null, lastPlay = 0, turn = 0; // coachSource: her GLB's url or saved Blob (issue 652)
 let cameraGestures=null,soundWish=null;
 // iPhone/iPad web page (not an app): the AI and the 3D share about 1.5 GB (issue 372).
@@ -210,6 +212,7 @@ async function init() {
   renderCompletion=trackWebGLCompletion(renderer.getContext(),{onComplete:s=>{adaptive.recordGPU(s);taskLog.record('render.gpu',s.startMs,s.completedMs,{submittedMs:s.submittedMs,source:s.source});}});
   scenePhase='scene-setup';
   applyRenderQuality();
+  hallCats = createHallKittens(); scene.add(hallCats.group);
   playMode = setupPlayMode({ document, scene, coachStage, camera, controls, stageCamera: stageCamera.as('map'), lights, cheer: soundOut.cheer, lowPower: Boolean(state.powerSaving), carUrl: carModelUrl, onRuntime: (type, data) => runtimeLog.record(type, data),
     // Back in the hall from the town (「回到瑜伽館，繼續練習」) the lesson goes on by itself.
     // A new scene: the person's adjustment goes back to zero (issue 305: 「人的調整換場景時就歸零」).
@@ -217,7 +220,7 @@ async function init() {
   window.__yoga2Tools = playMode.api; window.__yoga2PlayTimeline = () => playMode.timeline;
   if (soundWish && !soundWish.value) playMode.cheer.setMuted(true); // the sound wish is off (issue 219)
   // 娛樂模式的關卡: a level teaches its own lessons through the same course engine.
-  levels = setupLevels({ pause, document, scene, practiceView: () => practiceView?.front(ORBIT.fov), code: codeFiles, onFailure: (module, code, data) => failureLog.record(module, code, data), selfProbe: showSoundProbe, ledger: gpuLedger, venueBytes: groupTextureBytes, renderer, picture, sound, stageCamera, voice: { /* rule 1 (devices/mic/rules.js): the microphone stays on through a show; only her lesson talk stops for it */ pause: () => { voicePanel?.quiet(); return true; }, resume: () => { voicePanel?.unquiet(); } }, quality: () => (state.powerSaving ? 'low' : 'normal'), camera, controls, getCoach: () => (coachModel ? { model: coachModel, stage: coachStage, rest: coachRest } : null), playMode, getScores: () => posePanel?.latestScores, onRuntime: (type, data) => runtimeLog.record(type, data), say: text => voicePanel?.say(text), sayInTurn: text => voicePanel?.sayInTurn(text), speaking: () => Boolean(voicePanel?.speaking),
+  levels = setupLevels({ pause, document, scene, practiceView: () => practiceView?.front(ORBIT.fov), code: codeFiles, onFailure: (module, code, data) => failureLog.record(module, code, data), selfProbe: showSoundProbe, ledger: gpuLedger, venueBytes: groupTextureBytes, renderer, picture, sound, stageCamera, voice: { /* rule 1 (devices/mic/rules.js): the microphone stays on through a show; only her lesson talk stops for it */ pause: () => { voicePanel?.quiet(); return true; }, resume: () => { voicePanel?.unquiet(); } }, quality: () => (state.powerSaving ? 'low' : 'normal'), camera, controls, getCoach: () => (coachModel ? { model: coachModel, stage: coachStage, rest: coachRest } : null), playMode, getScores: () => posePanel?.latestScores, onRuntime: (type, data) => runtimeLog.record(type, data), say: text => voicePanel?.say(text), sayInTurn: (text, how) => voicePanel?.sayInTurn(text, how), speaking: () => Boolean(voicePanel?.speaking),
     course: {
       use: c => { dispatch({ type: 'pause', by: 'level-course' }); useCourse(c); renderCourse(); dispatch({ type: 'seek', time: 0, pause: true }); stageCamera.person.reset(); setView('front'); /* a new scene */ },
       leave: () => { dispatch({ type: 'pause', by: 'level-leave' }); useCourse(null); renderCourse(); dispatch({ type: 'seek', time: 0, pause: true }); },
@@ -349,6 +352,9 @@ function animate(now) {
     pose(frame.localTime, frame.lesson.id);
   }
   levels?.update();
+  // The yoga hall's kittens are in the hall only (not on the map, not in a level).
+  hallCats.group.visible = Boolean(coachModel) && !playMode?.active() && !levels?.inLevel();
+  if (hallCats.group.visible) hallCats.update(now / 1000);
   // Who has the camera, decided here and nowhere else (issue 579: the show and the menu each put back what they had
   // found, and together left it off for good): the person, unless a show runs or everything is paused.
   const mine = !pause.paused && !levels?.drivesCoach();

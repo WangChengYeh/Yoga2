@@ -12,10 +12,10 @@ import { setupSoundWish } from './wish.js?v=0.17.109';
 export { CHEERS, cheerScore };
 
 export function createSoundOut({ window: w = globalThis.window, onRuntime = () => {}, makeMusic = setupSoundUnlock, makeCheer = createCheerMusic } = {}) {
-  const music = makeMusic({ window: w, onRuntime });
-  // One audio clock for the page: the cheer music plays on the shows' (where there is Web Audio at all).
-  const cheer = makeCheer(music.audioContext ? { shared: () => music.audioContext() } : {});
   const synthesis = w?.speechSynthesis || null, Utterance = w?.SpeechSynthesisUtterance || null;
+  const music = makeMusic({ window: w, onRuntime, talking: () => Boolean(synthesis?.speaking) });
+  // One audio clock for the page: the cheer music plays on the shows' (where there is Web Audio at all).
+  const cheer = makeCheer(music.audioContext ? { shared: () => music.audioContext(), wake: () => music.wake?.() } : {});
   let muted = false, cheerHeld = false;
   const speech = {
     /** What voice-session.js speaks with (it keeps one sentence at a time, the queue and the echo). */

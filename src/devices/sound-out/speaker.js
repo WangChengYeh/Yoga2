@@ -4,6 +4,8 @@
 // failedSpeech, the audio fields; issue 657). What it needs from the conversation comes as ports: timer /
 // cancelTimer, emit, finishInput, cancelInput, listen / scheduleListen (to hear again after a sentence),
 // echo.remember / echo.expire, and whether the microphone is on.
+/** The longest a sentence may take: about twice a slow voice (four characters a second). */
+export const sentenceMs=text=>Math.min(60000,6000+String(text).length*500);
 export class Speaker {
   /** ports: what it needs from the conversation (voice-session.js), by name, nothing else (issue 657). */
   constructor(ports) {
@@ -43,7 +45,7 @@ export class Speaker {
   }
   audioFailure(code){
     this.audioBlocked=true;this.audioPrimed=false;this.lastAudioError=code;
-    const reason=code==='not-allowed'?'瀏覽器尚未允許發聲':code==='start-timeout'?'10 秒內未收到開始播放事件；尚不能確定是播放限制、語音佇列或裝置音訊問題':code==='playback-timeout'?'語音播放超過 60 秒仍未結束':`瀏覽器回報 ${code}`;
+    const reason=code==='not-allowed'?'瀏覽器尚未允許發聲':code==='start-timeout'?'10 秒內未收到開始播放事件；尚不能確定是播放限制、語音佇列或裝置音訊問題':`瀏覽器回報 ${code}`;
     const message=`語音播放未完成 [${code}]：${reason}。文字已保留；會自己再試，點畫面任何地方也會重播這句。`;
     this.p.onAudioState({blocked:true,code,message});return message;
   }
@@ -100,7 +102,11 @@ export class Speaker {
     let watchdog=this.p.timer(()=>fail('start-timeout'),10000);this.speechTimer=watchdog;
     utterance.onstart=()=>{
       if(!current())return;
-      this.p.cancelTimer(watchdog);watchdog=this.p.timer(()=>fail('playback-timeout'),60000);this.speechTimer=watchdog;
+      this.p.cancelTimer(watchdog);// The end that never comes (issue 768; iPhone: a sentence cut by another sound): after twice the time it takes to say it,
+      // it is over. Not a failure to say again: the lines after it are waiting, and they used to be dropped.
+      watchdog=this.p.timer(()=>{if(!current())return;const over=utterance.onend;utterance.onend=utterance.onerror=null;
+        const audio=this.audioSnapshot('end-lost',utterance);try{this.p.onFailure('speech','end-lost',{stage:'speak',context:{audio,rate}});}catch{/* diagnostics only */}
+        try{this.p.synthesis.cancel();}catch{/* already stopped */}over();},sentenceMs(text));this.speechTimer=watchdog;
       this.failedSpeech=null;this.audioBlocked=false;this.audioPrimed=true;this.p.onAudioState({blocked:false,message:'語音播放已準備好。'});
       this.audioSnapshot('started',utterance);this.speaking=true;this.p.onSpeaking(true);this.p.emit('speaking',this.p.wanted?'教練回話中，仍在聆聽，可直接說話打斷。':'教練回話中；語音輸入未啟用，可用文字互動。');
     };

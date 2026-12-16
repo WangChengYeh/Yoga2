@@ -8,6 +8,7 @@ import { createPlayCoach } from './play-motion.js?v=0.17.109';
 import { CHEERS } from '../../devices/sound-out/index.js?v=0.17.109';
 import { createPlayWorld } from './play-world.js?v=0.17.109';
 import { createCar } from './play-car.js?v=0.17.109';
+import { createTownKittens } from './play-kittens.js?v=0.17.109';
 import { STREET, EYE_Y, CLOSE_TURNS, nearness, PLAY_FOV, closeShot, zoomShot, shotForSteps, onShot, createStageCamera } from '../../devices/stage-camera/index.js?v=0.17.109';
 import { cameraZoom } from '../../devices/stage-camera/camera-settings.js?v=0.17.109';
 import { el } from '../../devices/display/dom.js?v=0.17.109';
@@ -62,6 +63,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
   const world = createPlayWorld({ lowPower }); scene.add(world);
   // The car on the near street (play-car.js): it moves with the frames while the town is shown and gives way to her.
   const car = createCar({ lowPower, url: carUrl, onRuntime }); world.add(car.object);
+  const cats = createTownKittens({ lowPower }); world.add(cats.group);
   const mat = coachStage.getObjectByName('Yoga2PracticeMat');
   const keyBase = lights?.key ? lights.key.position.clone() : null;
   if (lights?.key) scene.add(lights.key.target);
@@ -305,7 +307,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
   // Each frame while active: move the stage, keep the camera and the shadow with the coach.
   function update(dt) {
     if (!active) return null;
-    if (worldShown) car.update(Math.min(dt, 1), { x: coach.state.x, z: coach.state.z });
+    if (worldShown) { car.update(Math.min(dt, 1), { x: coach.state.x, z: coach.state.z }); cats.update(clock()); }
     if (held && clock() > held.deadline) release(speaking ? 'speech-too-long' : 'no-speech');
     // A cheer dance keeps time with its music (the audio clock), not with the frames: slow frames
     // (a busy phone, a hidden page) made her fall seconds behind the music.

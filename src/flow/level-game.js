@@ -24,7 +24,7 @@ export function createLevelGame({ stage, say = () => {}, speaking = () => false,
   // Her act with what it tells, in the bar's one line: what earlier choices led to, this one, what she says, what was won.
   const sentences = (text, who) => String(text || '').split(/(?<=[。！？…])(?![。！？…」])/).map(x => x.trim()).filter(Boolean).map(text => ({ text, who }));
   const story = (choice, landed) => [...landed.map(l => l.tells), choice.tells].filter(Boolean).join(' ');
-  const aloud = (choice, landed) => { for (const w of [choice.say, story(choice, landed)]) if (w) say(w); };
+  const aloud = (choice, landed) => { for (const w of [choice.say, story(choice, landed)]) if (w) say(w, { keep: 60000 }); };
   function tale(choice, landed) {
     const first = landed.filter(l => !l.act), acts = []; mood = choice.mood || ''; told = Boolean(choice.tells);
     if (told) { acts.push({ act: choice.act, lines: [...sentences(story(choice, first)), ...([...(choice.say || '')].length > 30 ? sentences(choice.say, 'luna') : choice.say ? [{ text: choice.say, who: 'luna' }] : [])] }); aloud(choice, landed); }
@@ -73,6 +73,7 @@ export function createLevelGame({ stage, say = () => {}, speaking = () => false,
     choose(index) {
       if (!play || busy || waiting || toOpen() || !stage()) return false;
       const r = choose(play, state, index); if (!r.choice) return false;
+      if (r.choice.tells) hush(); // what was still to be said belongs to the choice before
       state = r.state; won(); onRuntime('game', { phase: 'choice', code: `${id}:${index}` });
       if (r.choice.lesson) { waiting = r; if (r.choice.back) aloud(r.choice, r.landed); changed(); lesson(); return true; }
       perform(r); return true;
