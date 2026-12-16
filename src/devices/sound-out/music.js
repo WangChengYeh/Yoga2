@@ -15,7 +15,7 @@ export function setupSoundUnlock({ window: w = globalThis.window, onRuntime = ()
   // A soundtrack the phone refused (no tap yet since the page loaded: the person, 2026-12-12:
   // 「夜市格鬥沒有聲音」, and nothing showed it): it starts on the next tap anywhere, at the show's
   // own time (at()), or from the 開啟聲音 button (play-levels.js).
-  let blocked = null, plays = 0;
+  let blocked = null, plays = 0, inUse = false; // inUse: the music element has a show's soundtrack
   // Web Audio (the person, 2026-12-13, on 夜市格鬥 with 聲音：開 and a 開啟聲音 button anyway: 「聲音都已經開啟，
   // 表演就直接有聲音」): an AudioContext started inside a tap keeps running, so a show's soundtrack plays
   // through it whenever the show starts, tap or not. The music element below is the fallback.
@@ -55,8 +55,8 @@ export function setupSoundUnlock({ window: w = globalThis.window, onRuntime = ()
     const c = context();
     if (c) { try { c.resume?.(); const b = c.createBuffer(1, 1, 22050), n = c.createBufferSource(); n.buffer = b; n.connect(c.destination); n.start(0); } catch {} }
     const a = make();
-    if (silent && !music && a && !blocked) { // a refused soundtrack takes the tap itself (resume)
-      a.src = SILENT_WAV;
+    if (silent && !music && a && !blocked && !inUse) { // a refused soundtrack takes the tap itself (resume); one that plays is left alone
+      a.loop = false; a.src = SILENT_WAV; // never round and round: an empty sound that repeats keeps the page busy for good
       try {
         const p = a.play();
         const ok = () => { music = true; if (a.src === SILENT_WAV) a.pause(); done(); };
@@ -98,16 +98,17 @@ export function setupSoundUnlock({ window: w = globalThis.window, onRuntime = ()
     get blocked() { return Boolean(blocked) || waiting.size > 0; },
     resume,
     // The shows' soundtrack plays on this one element (play-levels.js); at(): where the show is now, s.
-    play(src, { at = () => 0 } = {}) {
+    // loop: again from its start when it ends, for a show without a fixed length (show-kit/play.js).
+    play(src, { at = () => 0, loop = false } = {}) {
       blocked = null; const mine = ++plays;
       if (ctx?.state === 'running') ran = true;
-      if (ctx && (ctx.state === 'running' || ran) && ctx.state !== 'closed' && typeof w?.fetch === 'function') { revive(); return track(src, at, mine); }
-      return element(src, at, mine);
+      if (ctx && (ctx.state === 'running' || ran) && ctx.state !== 'closed' && typeof w?.fetch === 'function') { revive(); return track(src, at, mine, loop); }
+      return element(src, at, mine, loop);
     },
     // Fetch and decode a soundtrack ahead (null where Web Audio is not running: it then starts as before).
     prepare(src) { if (!ctx || ctx.state === 'closed' || typeof w?.fetch !== 'function') return Promise.resolve(null); return decode(src).catch(() => null); },
     // The show ended: nothing waits for a tap any more.
-    stop() { blocked = null; plays++; waiting.clear(); },
+    stop() { blocked = null; inUse = false; plays++; waiting.clear(); },
     // The last soundtrack that played through Web Audio (tests, the debug bundle).
     get last() { return last; },
     // running: the shows' music plays with no tap (Web Audio); otherwise the music player, which a phone may refuse.
@@ -135,7 +136,7 @@ export function setupSoundUnlock({ window: w = globalThis.window, onRuntime = ()
   }
   // A soundtrack on the running AudioContext. It answers what the shows ask of a player (play, pause,
   // currentTime, removeAttribute/load to end it). Decoding takes a moment: it starts at the show's time then.
-  function track(src, at, mine) {
+  function track(src, at, mine, loop = false) {
     let buffer = null, node = null, offset = 0, began = 0, want = true, ended = false;
     const gain = ctx.createGain(); gain.gain.value = muted ? 0 : 1; gain.connect(ctx.destination); gains.add(gain);
     const later = () => { waiting.delete(later); offset = Math.max(0, at()); start(); };
@@ -143,8 +144,8 @@ export function setupSoundUnlock({ window: w = globalThis.window, onRuntime = ()
       if (!buffer || node || ended || !want) return;
       if (ctx.state !== 'running') { waiting.add(later); revive(); return; }
       waiting.delete(later);
-      const o = Math.min(Math.max(0, offset), buffer.duration);
-      node = ctx.createBufferSource(); node.buffer = buffer; node.connect(gain); node.start(0, o); began = ctx.currentTime - o;
+      const o = loop ? Math.max(0, offset) % buffer.duration : Math.min(Math.max(0, offset), buffer.duration);
+      node = ctx.createBufferSource(); node.buffer = buffer; node.loop = loop; node.connect(gain); node.start(0, o); began = ctx.currentTime - o;
     };
     const halt = () => { if (node) { offset = ctx.currentTime - began; try { node.stop(); } catch {} node = null; } };
     const handle = {
@@ -162,10 +163,10 @@ export function setupSoundUnlock({ window: w = globalThis.window, onRuntime = ()
       .catch(error => onRuntime('sound', { phase: 'blocked', code: `webaudio: ${String(error?.message || error).slice(0, 60)}` }));
     return handle;
   }
-  function element(src, at, mine) {
+  function element(src, at, mine, loop = false) {
       const a = make(); if (!a) return null;
-      a.src = src; a.currentTime = 0; a.muted = muted;
-      a.play()?.catch?.(error => {
+      inUse = true; a.src = src; a.loop = loop; a.currentTime = 0; a.muted = muted;
+      a.play()?.then?.(() => { music = true; done(); }, error => {
         onRuntime('sound', { phase: 'blocked', code: error?.name || 'play' });
         if (mine === plays) { blocked = { a, at }; listen(); } // not a later show's
       });

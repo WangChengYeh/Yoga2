@@ -1,4 +1,5 @@
-// npm run new-building -- <id> <name>      e.g.  npm run new-building -- aquarium 水族館
+// npm run new-building -- <id> <name> [--play]      e.g.  npm run new-building -- aquarium 水族館
+// --play: its show asks the person what to do next (show-kit/play.js) instead of playing 30 seconds.
 // A whole new place on the town map, complete and working, to be changed into what is wanted: its building (src/buildings/),
 // the place (src/venues/), the show (src/shows/) and the level (src/levels/), from templates/building/. Then
 // `npm run building -- <id>` makes its sound and files, checks it and draws it. The steps: src/buildings/README.md.
@@ -6,7 +7,7 @@ import { readFile, writeFile, access } from 'node:fs/promises';
 import { GATES_PER_MAP } from '../src/coach/roam/level-layout.js';
 import { levelIndex, buildingIndex } from './build-levels-index.mjs';
 
-const [id, ...words] = process.argv.slice(2), name = words.join(' ').trim(), root = new URL('../', import.meta.url);
+const asks = process.argv.includes('--play'), [id, ...words] = process.argv.slice(2).filter(a => a !== '--play'), name = words.join(' ').trim(), root = new URL('../', import.meta.url);
 const stop = text => { console.error(text); process.exit(1); };
 if (!/^[a-z][a-z0-9]*(-[a-z0-9]+)*$/.test(id || '') || !name) stop('usage: npm run new-building -- <id> <name>\n  id: lower-case English words joined by - (aquarium, tea-house); name: what people see and say (水族館)');
 if (['index', 'kit', 'chapters', 'hall', 'pool'].includes(id)) stop(`The id ${id} is taken by the app itself: choose another.`);
@@ -18,7 +19,7 @@ const { LEVELS } = await import('../src/levels/index.js'); if (LEVELS.some(l => 
 
 const fn = id.replace(/-([a-z0-9])/g, (_, c) => c.toUpperCase());
 for (const [file, dir] of Object.entries(files)) {
-  const text = await readFile(new URL(`templates/building/${file}.js`, root), 'utf8');
+  const text = await readFile(new URL(`templates/building/${asks && file === 'show' ? 'play' : file}.js`, root), 'utf8');
   await writeFile(new URL(`src/${dir}/${id}.js`, root), text.replaceAll('__ID__', id).replaceAll('__NAME__', name).replaceAll('__FN__', fn).replace(/\?v=0\.0\.0/g, `?v=${version}`));
 }
 // The end of the last chapter; a chapter is one map, and a full one is followed by a new one.
@@ -32,5 +33,5 @@ await writeFile(new URL('src/buildings/index.js', root), await buildingIndex());
 console.log(`「${name}」 (${id}) is on the map. Now change these into what is wanted:
   src/buildings/${id}.js   the building on the town map
   src/venues/${id}.js      the place inside
-  src/shows/${id}.js       the 30-second show, its captions and its music
+  src/shows/${id}.js       ${asks ? 'the show that asks: its questions, what she does, its endings and its music' : 'the 30-second show, its captions and its music'}
 and after each change:  npm run building -- ${id}`);

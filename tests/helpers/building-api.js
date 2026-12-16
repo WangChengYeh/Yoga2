@@ -12,6 +12,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import * as THREE from 'three';
 import { createShowRig, captureRest } from '../../src/coach/show/show-rig.js';
 import { loadCharacter } from './character.js';
+import { musicOf } from '../../scripts/building-sound.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url)), ID = 'api-example', DIRS = { level: 'levels', building: 'buildings', venue: 'venues', show: 'shows' };
 export const fixture = version => join(root, 'tests/fixtures/building-api', version);
@@ -30,7 +31,7 @@ export async function townWithExample(version) {
     for (const [file, folder] of Object.entries(DIRS)) await cp(join(fixture(version), `${file}.js`), join(dir, 'src', folder, `${ID}.js`));
     // Its sound: another show's, marked as made from this music, so that the test needs no ffmpeg.
     const { default: show } = await import(pathToFileURL(join(dir, 'src/shows', `${ID}.js`)).href), bytes = await readFile(join(root, 'public/shows/beach/audio.mp3'));
-    const key = createHash('sha256').update(JSON.stringify(show.music)).update(await readFile(join(dir, 'scripts/building-sound.mjs'))).digest('hex').slice(0, 16);
+    const key = createHash('sha256').update(JSON.stringify(musicOf(show))).update(await readFile(join(dir, 'scripts/building-sound.mjs'))).digest('hex').slice(0, 16);
     await mkdir(join(dir, 'public/shows', ID), { recursive: true }); await writeFile(join(dir, 'public/shows', ID, 'audio.mp3'), bytes);
     await writeFile(join(dir, 'public/shows', ID, 'manifest.json'), JSON.stringify({ id: ID, kind: 'show', bundled: true, bytes: bytes.length, smallBytes: bytes.length, files: [{ file: `${ID}/audio.mp3`, bytes: bytes.length, sha256: createHash('sha256').update(bytes).digest('hex'), music: key }] }));
     const packed = run('scripts/pack-bundles.mjs'); if (!packed.ok) throw new Error(`pack-bundles: ${packed.text}`);
@@ -58,17 +59,21 @@ export async function measure({ load }) {
   try {
     const venue = await load('venues'); out.venue = {};
     for (const quality of ['normal', 'low']) {
-      const v = await venue.build({ THREE, quality }), at0 = shapes(v.group); v.update({ t: 2 }); const at2 = shapes(v.group); v.update({ idle: 2 });
-      out.venue[quality] = { sky: v.sky, fog: [v.fog.near, v.fog.far], mat: v.mat, shapes: at0, moved: at2.filter((s, i) => String(s) !== String(at0[i])), idleSame: String(shapes(v.group)) === String(at2) }; v.dispose();
+      const v = await venue.build({ THREE, quality }), at0 = shapes(v.group); v.update({ t: 2 }); const at2 = shapes(v.group); v.update({ idle: 2 }); const idle2 = shapes(v.group); v.update({ t: 2, has: () => true, meter: () => 9 }); const had2 = shapes(v.group);
+      out.venue[quality] = { sky: v.sky, fog: [v.fog.near, v.fog.far], mat: v.mat, shapes: at0, moved: at2.filter((s, i) => String(s) !== String(at0[i])), idleSame: String(idle2) === String(at2), changed: had2.filter((s, i) => String(s) !== String(at2[i])) }; v.dispose();
     }
     out.venue.words = [...new Set(drawn)];
   } finally { if (!had) delete globalThis.document; }
   const show = await load('shows'), model = await loadCharacter(join(root, 'public/models/luna-v2.glb')), world = new THREE.Group(), stage = new THREE.Group(); stage.add(model); world.add(stage);
   const rig = createShowRig({ model, stage, rest: captureRest(model) }); rig.begin(); const player = await show.build({ THREE, rig }), v = new THREE.Vector3();
   out.show = { id: show.id, venue: show.venue, name: show.name, seconds: show.seconds, assets: show.assets, says: show.says, frames: {} };
-  for (let s = 0; s <= 30; s += .5) {
+  // A show that asks: each act after the other, and what is asked. The clock goes on; `at` is where the act is.
+  const marks = show.interactive ? Object.entries(show.play.acts).flatMap(([n, a], i) => Array.from({ length: Math.ceil(a.seconds * 2) }, (_, j) => ({ name: `${n} ${j / 2}`, s: i * 100 + j / 2, start: j ? null : n }))) : Array.from({ length: 61 }, (_, i) => ({ name: String(i / 2), s: i / 2 }));
+  if (show.interactive) { out.show.play = JSON.parse(JSON.stringify({ meters: show.play.meters, rounds: show.play.rounds, endings: show.play.endings })); player.know({ has: ['done'], meters: { one: 4 } }); }
+  for (const { name, s, start } of marks) {
+    if (start) player.act(start);
     const f = player.frame(s, 428 / 800); world.updateMatrixWorld(true);
-    out.show.frames[s] = { caption: f.caption, banner: f.banner, camera: [...f.camera.pos, ...f.camera.look].map(round), fov: round(f.camera.fov), her: ['Hips', 'Head', 'LeftHand', 'RightHand', 'LeftFoot', 'RightFoot'].map(b => list(rig.where(b, v))), things: world.children.filter(c => c !== stage).flatMap(c => c.children.filter(m => m.isMesh).map(m => list(m.getWorldPosition(v)))) };
+    out.show.frames[name] = { caption: f.caption, banner: f.banner, camera: [...f.camera.pos, ...f.camera.look].map(round), fov: round(f.camera.fov), her: ['Hips', 'Head', 'LeftHand', 'RightHand', 'LeftFoot', 'RightFoot'].map(b => list(rig.where(b, v))), things: world.children.filter(c => c !== stage).flatMap(c => c.children.filter(m => m.isMesh).map(m => list(m.getWorldPosition(v)))) };
   }
   player.dispose(); rig.end(); out.show.left = world.children.length - 1;
   return out;

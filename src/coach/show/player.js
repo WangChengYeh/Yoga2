@@ -46,6 +46,10 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
   const now = () => performance.now();
   const seconds = () => (playing ? playing.held ?? (now() - playing.started) / 1000 : null);
 
+  // When a show started at that moment is over. One that asks (show-kit/play.js) has no end on the clock: it stays until
+  // the flow goes on (the same as in gkmike's pull request 742).
+  const endOf = started => (show().interactive ? Infinity : started + show().seconds * 1000);
+
   // Where she stands at the end of the show (hips over the ground) and which way she faces.
   function standing(rig) {
     rig.where('Hips', H); rig.where('LeftUpLeg', L); rig.where('RightUpLeg', R);
@@ -80,7 +84,7 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
   function begin() {
     if (!playing?.waitTap) return false;
     const start = playing.waitTap; playing.waitTap = null; stopListening();
-    playing.held = null; playing.started = now(); playing.said = 0; until = now() + show().seconds * 1000;
+    playing.held = null; playing.started = now(); playing.said = 0; until = endOf(playing.started);
     playing.audio = start();
     onRuntime('show', { phase: 'tapped', code: show().id }); changed();
     return true;
@@ -121,6 +125,8 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
     // Whether the show on screen waits for 點一下開始表演 (issue 337).
     get waitsForTap() { return Boolean(playing?.waitTap); },
     // A show, the camera gliding to the mat: those move the camera, not the person or the map.
+    // A show that asks: its act(), finish(), know() and acting (show-kit/play.js). null in any other show.
+    get stage() { return playing?.player.act ? playing.player : null; },
     get busy() { return Boolean(playing || settle); },
     get until() { return until; },
     set until(ms) { until = ms; },
@@ -155,10 +161,11 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
       // on the Android test phone has no AAC, so the .m4a played nothing there, 2026-12-13 「沒聲音不對，立刻改」).
       let audio = null;
       const src = theShow.assets?.audio && typeof Audio === 'function' ? versioned(`${base}${theShow.id}/audio.mp3`) : null;
-      const startAudio = () => { if (!src) return null; return sound ? sound.play(src, { at: () => (playing ? (now() - playing.started) / 1000 : 0) }) : null; }; // no sound-out device (a test): a silent show
+      const startAudio = () => { if (!src) return null; return sound ? sound.play(src, { at: () => (playing ? (now() - playing.started) / 1000 : 0), loop: Boolean(theShow.interactive) }) : null; }; // no sound-out device (a test): a silent show
       // No tap yet since the page loaded (the person, issue 337: 「表演時點螢幕前沒有聲音」): the phone would
       // play the show silent. It waits at its first frame for 點一下開始表演; the tap starts it with sound.
-      const waitTap = showNeedsTap({ audio: Boolean(src && sound), tapped: sound?.tapped, context: sound?.context, ran: sound?.ran });
+      // A show that asks begins at once: its first choice is the tap that lets the music play.
+      const waitTap = !theShow.interactive && showNeedsTap({ audio: Boolean(src && sound), tapped: sound?.tapped, context: sound?.context, ran: sound?.ran });
       if (!waitTap) audio = startAudio();
       const listening = voice.pause();
       playing = { rig, player, audio, listening, said: 0, started: now(), camera: { position: camera.position.clone(), fov: camera.fov, near: camera.near, target: controls?.target.clone() } };
@@ -171,7 +178,7 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
       // The person's turn and zoom on top of the show's shots (issue 332), from zero for each show.
       showGestures ||= picture?.canvas ? setupShowGestures(picture.canvas, { person, enabled: () => Boolean(playing) && stageCamera.mine !== false, onChange: a => { if (playing) playing.adjustSet = (playing.adjustSet || 0) + 1; adjustLogged ||= setTimeout(() => { adjustLogged = null; if (playing) onRuntime('camera-set', { place: 'show', code: show()?.id, ...showGestures.adjust }); }, 600); } }) : null;
       person.reset(); // a new scene
-      until = now() + theShow.seconds * 1000;
+      until = endOf(now());
       if (waitTap) { playing.held = 0; playing.waitTap = startAudio; until = Infinity; listenForTap(); onRuntime('show', { phase: 'wait-tap', code: theShow.id }); changed(); }
       onRuntime('show', { phase: 'start', code: theShow.id });
       return true;
@@ -260,13 +267,13 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
     resume() {
       if (!playing || playing.pausedAt == null) return false;
       const t = playing.pausedAt; playing.pausedAt = null; playing.held = null;
-      playing.started = now() - t * 1000; until = playing.started + show().seconds * 1000;
+      playing.started = now() - t * 1000; until = endOf(playing.started);
       if (playing.audio) { try { playing.audio.currentTime = t; } catch {} try { playing.audio.play()?.catch?.(() => {}); } catch {} }
       onRuntime('show', { phase: 'resume', code: show().id });
       return true;
     },
     // Tests and checks: hold the show at s seconds (null lets it run on).
-    hold(s) { if (!playing) return false; playing.held = s; if (playing.audio) { if (s == null) playing.audio.play().catch(() => {}); else { playing.audio.pause(); playing.audio.currentTime = s; } } if (s == null) { playing.started = now(); until = now() + show().seconds * 1000; } else until = Infinity; return true; },
+    hold(s) { if (!playing) return false; playing.held = s; if (playing.audio) { if (s == null) playing.audio.play().catch(() => {}); else { playing.audio.pause(); playing.audio.currentTime = s; } } if (s == null) { playing.started = now(); until = endOf(playing.started); } else until = Infinity; return true; },
     // Checks: where the coach's head and feet are on the screen now (-1…1 is inside), during a show.
     probe() {
       if (!playing) return null;

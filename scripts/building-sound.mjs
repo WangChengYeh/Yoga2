@@ -29,11 +29,16 @@ export const HITS = {
   cheer: [2.2, (t, n) => n * Math.sin(Math.PI * Math.min(1, t / 2.2)) * (.75 + .25 * Math.sin(TAU * 5 * t)) * .32],
 };
 
+/** What a show's music is made from: a show that asks (show-kit/play.js) has no length, so its music goes round. */
+export const musicOf = show => (show.interactive ? { ...show.music, loop: true } : show.music);
+
 export function render(music = {}) {
-  const m = { ...(MOODS[music.mood] || MOODS.bright), ...Object.fromEntries(Object.entries(music).filter(([k]) => ['bpm', 'key'].includes(k))) }, mix = new Float32Array(N), noise = random(11), beat = 60 / m.bpm;
-  const put = (at, dur, f, gain) => { const i0 = Math.round(at * SR), n = Math.min(Math.round(dur * SR), N - i0); for (let i = 0; i < n; i++) if (i0 + i >= 0) mix[i0 + i] += f(i / SR, noise()) * gain; };
+  const m = { ...(MOODS[music.mood] || MOODS.bright), ...Object.fromEntries(Object.entries(music).filter(([k]) => ['bpm', 'key'].includes(k))) }, mix = new Float32Array(N), noise = random(11), loop = Boolean(music.loop);
+  // Going round: a whole number of bars, and what rings past the end is heard at the start.
+  const beat = loop ? SECONDS / 4 / Math.round(SECONDS * m.bpm / 240) : 60 / m.bpm;
+  const put = (at, dur, f, gain) => { const i0 = Math.round(at * SR), n = loop ? Math.round(dur * SR) : Math.min(Math.round(dur * SR), N - i0); for (let i = 0; i < n; i++) if (i0 + i >= 0) mix[(i0 + i) % N] += f(i / SR, noise()) * gain; };
   const leads = { pluck: (f, t) => (Math.sin(TAU * f * t) + .4 * Math.sin(TAU * 2 * f * t) + .2 * Math.sin(TAU * 3 * f * t)) * Math.exp(-t * 6), bell: (f, t) => (Math.sin(TAU * f * t) + .35 * Math.sin(TAU * 2.76 * f * t)) * Math.exp(-t * 2.6), saw: (f, t) => { let x = 0; for (let k = 1; k < 7; k++) x += Math.sin(TAU * f * k * t) / k; return x * .6 * Math.exp(-t * 5); } };
-  const end = SECONDS - 1.6, tune = random(music.mood === 'calm' ? 5 : 7); // the last moments ring out into the lesson
+  const end = loop ? SECONDS - beat / 2 : SECONDS - 1.6, tune = random(music.mood === 'calm' ? 5 : 7); // the last moments ring out into the lesson
   for (let b = 0; b * beat < end; b++) {
     const t = b * beat, chord = m.chords[Math.floor(b / 4) % 4], root = m.key + chord[0] - 12;
     if (b % 4 === 0) for (const n of chord) put(t, beat * 4.3, x => Math.sin(TAU * hz(m.key + n) * x) * Math.min(1, x / .25) * Math.max(0, Math.min(1, (beat * 4.3 - x) / .4)), m.pad * .5);
@@ -44,7 +49,7 @@ export function render(music = {}) {
     for (const half of [0, .5]) if (tune() > (half ? .1 : -.55)) { const n = m.key + 12 + chord[Math.floor((tune() + 1) * 1.49)]; put(t + half * beat, .9, x => leads[m.lead](hz(n), x), .2); }
   }
   for (const [at, name] of music.hits || []) { const [dur, f] = HITS[name] || (() => { throw new Error(`music.hits: no sound 「${name}」; there are ${Object.keys(HITS).join(', ')}`); })(); put(at, dur, f, .75); }
-  const top = mix.reduce((p, x) => Math.max(p, Math.abs(x)), 1e-6), fade = SR * .8; for (let i = 0; i < N; i++) mix[i] = mix[i] / top * .9 * Math.min(1, i / 400, (N - i) / fade);
+  const top = mix.reduce((p, x) => Math.max(p, Math.abs(x)), 1e-6), fade = SR * .8; for (let i = 0; i < N; i++) mix[i] = mix[i] / top * .9 * (loop ? 1 : Math.min(1, i / 400, (N - i) / fade));
   const out = Buffer.alloc(44 + N * 2); out.write('RIFF', 0); out.writeUInt32LE(36 + N * 2, 4); out.write('WAVEfmt ', 8); out.writeUInt32LE(16, 16); out.writeUInt16LE(1, 20); out.writeUInt16LE(1, 22); out.writeUInt32LE(SR, 24); out.writeUInt32LE(SR * 2, 28); out.writeUInt16LE(2, 32); out.writeUInt16LE(16, 34); out.write('data', 36); out.writeUInt32LE(N * 2, 40);
   for (let i = 0; i < N; i++) out.writeInt16LE(Math.round(mix[i] * 32000), 44 + i * 2); return out;
 }

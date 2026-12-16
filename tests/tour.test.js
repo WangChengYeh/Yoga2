@@ -20,9 +20,11 @@ test('Tour: the menu button starts it, says it is running, and stops it', async 
   assert.deepEqual(calls, ['tour', 'stop']); assert.match(button.textContent, /^Tour：從第 1 關/);
 });
 
-test('Tour starts at 第 1 關 (the yoga hall) and the page says Tour, not Demo', () => {
-  const flow = readFileSync('src/flow/play-levels.js', 'utf8');
-  assert.match(flow, /list = order\.filter\(\(l, i\) => l\.kind === 'hall' \|\| open\(i\)\)/, 'the hall is walked, first');
-  assert.match(flow, /if \(l\.kind === 'hall'\) \{[\s\S]*?go_level[\s\S]*?!playMode\.active\(\)[\s\S]*?hallMs/);
-  for (const file of ['src/index.html', 'src/flow/menu.js', 'src/flow/play-levels.js']) assert.doesNotMatch(readFileSync(file, 'utf8'), /\bDemo\b|demo-start|stopDemo|demoRunning/, file);
+test('Tour starts at 第 1 關 (the yoga hall) and the page says Tour, not Demo', async () => {
+  const { createTour } = await import('../src/flow/tour.js'), went = [], at = { phase: 'map', level: null }; let outside = true;
+  const tour = createTour({ levels: () => [{ id: 'hall', number: 1, kind: 'hall' }, { id: 'a', number: 2 }], at: () => at, inTown: () => outside, toTown: () => { went.push('out'); outside = true; }, speaking: () => false, say() {}, onRuntime() {},
+    go: n => { went.push(n); if (n === 1) outside = false; else Object.assign(at, { phase: 'result', level: 'a' }); }, dispatch: e => { went.push(e.type); at.phase = 'map'; } });
+  assert.deepEqual(await tour.walk({ sleep: async () => {} }), { walked: 2, of: 2, stopped: null }); assert.deepEqual(went, [1, 'out', 2, 'map'], 'the hall is walked, first'); assert.equal(tour.on, false);
+  assert.match(readFileSync('src/flow/play-levels.js', 'utf8'), /createTour\(\{ levels: \(\) => order\.filter\(\(l, i\) => l\.kind === 'hall' \|\| open\(i\)\)/);
+  for (const file of ['src/index.html', 'src/flow/menu.js', 'src/flow/play-levels.js', 'src/flow/tour.js']) assert.doesNotMatch(readFileSync(file, 'utf8'), /\bDemo\b|demo-start|stopDemo|demoRunning/, file);
 });
