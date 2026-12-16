@@ -44,5 +44,7 @@ test('the licenses: the code MIT, Luna kept, and nothing beside her model gives 
   const read = f => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
   assert.match(read('LICENSE'), /^MIT License/); assert.match(read('LICENSE'), /does not include Luna/);
   assert.match(read('LICENSE-LUNA.md'), /luna-v2\.glb/); assert.match(read('public/models/LUNA-LICENSE.txt'), /All rights reserved/);
+  // What is in her from others is credited where she is (CC BY asks for it).
+  for (const file of ['THIRD_PARTY_ASSETS.md', 'public/models/LUNA-LICENSE.txt']) for (const who of ['MakeHuman', 'punkduck', 'CC BY 3.0', 'Rehman Polanski', 'Avatar']) assert.ok(read(file).includes(who), `${file}: ${who}`);
   assert.doesNotMatch(read('public/models/LUNA-LICENSE.txt'), /waived/); assert.match(JSON.parse(read('public/models/luna-source.json')).license, /reserved/);
 });
