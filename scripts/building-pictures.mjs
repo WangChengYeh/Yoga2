@@ -4,6 +4,7 @@
 //   show-SS.jpg    the show on an upright phone at those seconds (a picture in every part, and each jump)
 //   lesson.jpg     the place in the yoga lesson after the show
 //   sheet.jpg      all of them together: look at this one first
+// PICTURE_SCALE=2 draws the phone's pictures twice as sharp (README.md's picture: scripts/readme-picture.py).
 // Exits 1 when the page throws or a picture cannot be taken. Needs Chrome (CHROMIUM_BIN to pick one).
 import { createServer } from 'node:http';
 import { readFile, writeFile, mkdir, mkdtemp, rm } from 'node:fs/promises';
@@ -54,7 +55,7 @@ try {
   ws.addEventListener('message', e => { const m = JSON.parse(e.data); if (m.id) waiting.get(m.id)?.(m); else if (m.method === 'Runtime.exceptionThrown') errors.push(m.params.exceptionDetails?.exception?.description?.split('\n').slice(0, 2).join(' ') || m.params.exceptionDetails?.text); });
   const send = (method, params = {}) => new Promise(ok => { const k = ++n; waiting.set(k, ok); ws.send(JSON.stringify({ id: k, method, params })); });
   const run = async (body, timeout = 180000) => { const r = await send('Runtime.evaluate', { expression: `(async () => { const until = async (f, ms) => { const t = performance.now(); while (!f() && performance.now() - t < ms) await new Promise(ok => setTimeout(ok, 100)); return Boolean(f()); }, wait = ms => new Promise(ok => setTimeout(ok, ms)), L = window.__yoga2Levels, T = window.__yoga2Tools; ${body} })()`, awaitPromise: true, returnByValue: true, timeout }); if (r.result?.exceptionDetails) throw new Error(r.result.exceptionDetails.exception?.description || 'the page threw'); return r.result?.result?.value; };
-  const size = (width, height) => send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width < 600 });
+  const size = (width, height) => send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: width < 600 ? Number(process.env.PICTURE_SCALE) || 1 : 1, mobile: width < 600 });
   const snap = async name => { const d = (await send('Page.captureScreenshot', { format: 'jpeg', quality: 88 })).result?.data; if (!d) throw new Error(`no picture: ${name}`); await writeFile(join(out, `${name}.jpg`), Buffer.from(d, 'base64')); };
   await send('Page.enable'); await send('Runtime.enable');
   await size(1260, 420); await send('Page.navigate', { url: `${origin}/__building.html` }); if (!await run('return until(() => window.done, 20000)')) throw new Error(`the building is not drawn: ${errors[0] || 'no error told'}`); await snap('building');
