@@ -3,10 +3,11 @@
 // else in src/ writes the camera's place, its lens, the point it looks at, or the limits of the person's turning.
 //   director.js   where the camera stands when the person is not moving it (the map, close shots)
 //   framing.js    the lesson's automatic framing of her whole body
-//   adjust.js     the person's turn, tilt and zoom laid over a show's shot
+//   adjust.js     the person's turn, tilt and zoom, kept once and laid over every source's shot (stageCamera.person)
 // Reading (position, target, distances, projecting a point) is free: `camera` and `controls` are given for that.
 export * from './director.js?v=0.17.94';
-export { SHOW_ADJUST, adjustShot } from './adjust.js?v=0.17.94';
+import { createPersonAdjust } from './adjust.js?v=0.17.94';
+export { SHOW_ADJUST, createPersonAdjust } from './adjust.js?v=0.17.94';
 export { createAutoFraming, createAvatarEnvelope, safeStageInsets, steadyInsets, observeStageInsets, INSET_HOLD_MS } from './framing.js?v=0.17.94';
 
 const LIMITS = ['minDistance', 'maxDistance', 'minPolarAngle', 'maxPolarAngle', 'minAzimuthAngle', 'maxAzimuthAngle', 'enableZoom', 'enablePan', 'enableRotate'];
@@ -21,6 +22,8 @@ export function createStageCamera({ camera, controls = null }) {
   let who = null; const refused = {};
   const base = {
     camera, controls, limits,
+    /** What the person changed, added on the program's shot; a new scene resets it (adjust.js, issue 710). */
+    person: createPersonAdjust(),
     /** follow(() => 'lesson' | 'map' | 'show'): the one place that says whom the camera follows. */
     follow(resolve) { who = resolve; },
     get source() { return who ? who() : null; },

@@ -102,7 +102,7 @@ test('layers: every relative import, worker and fetched file in src/ exists', as
 // Step 7: the levels' flow says what happens next; it does not play the show, load the venue or draw the panel itself.
 test('the levels\' flow leaves the show to its player, the venue to its loader and the panel to its drawer', () => {
   const flow = readFileSync(new URL('../src/flow/play-levels.js', import.meta.url), 'utf8');
-  for (const [what, pattern] of [['the show rig', /createShowRig|rig\.where|setupShowGestures/], ['the show\'s camera', /zoomShot|showDistance|adjustShot/], ['building a venue', /\.build\(\{|picture\.compile/], ['the panel\'s elements', /createElement|level-title|level-buttons|show-caption/]])
+  for (const [what, pattern] of [['the show rig', /createShowRig|rig\.where|setupShowGestures/], ['the show\'s camera', /zoomShot|showDistance|person\.apply/], ['building a venue', /\.build\(\{|picture\.compile/], ['the panel\'s elements', /createElement|level-title|level-buttons|show-caption/]])
     assert.doesNotMatch(flow, pattern, `play-levels.js does ${what} itself`);
   assert.ok(flow.split('\n').length < 560, 'play-levels.js grew again: a new job belongs in its own module');
 });

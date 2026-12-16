@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { adjustShot, SHOW_ADJUST } from '../src/devices/stage-camera/adjust.js';
+import { createPersonAdjust, SHOW_ADJUST } from '../src/devices/stage-camera/adjust.js';
 import { setupShowGestures } from '../src/devices/touch/show-gestures.js';
 
+const adjustShot = (pos, target, change = {}) => { const p = createPersonAdjust(); p.add(change); return p.apply(pos, target); };
 const close = (a, b, e = 1e-6) => a.every((v, i) => Math.abs(v - b[i]) < e);
 function fakeElement() {
   const on = {};
@@ -45,4 +46,16 @@ test('issue 332: nothing changes while no show plays', () => {
   const el = fakeElement(), g = setupShowGestures(el, { enabled: () => false });
   el.fire('pointerdown', { pointerId: 1, clientX: 0, clientY: 0 }); el.fire('pointermove', { pointerId: 1, clientX: 90, clientY: 0 });
   assert.deepEqual(g.adjust, { turnDeg: 0, upDeg: 0, zoom: 1 });
+});
+
+test('issue 710: at the highest or lowest view a swipe back answers at once', () => {
+  const p = createPersonAdjust(), up = () => Math.round(Math.asin((p.apply([0, 1, 5], [0, 1, 0])[1] - 1) / 5) * 180 / Math.PI);
+  for (let i = 0; i < 20; i++) { p.add({ upDeg: 10 }); up(); }
+  assert.equal(up(), SHOW_ADJUST.upMaxDeg); p.add({ upDeg: -10 }); assert.equal(up(), SHOW_ADJUST.upMaxDeg - 10);
+});
+test('issue 710: a little more adds to what is there, and a view without it is found back', () => {
+  const p = createPersonAdjust(); p.add({ turnDeg: 10, zoom: .8 }); p.add({ turnDeg: 15, upDeg: 5, zoom: .5 });
+  const v = p.value; assert.ok(Math.abs(v.turnDeg - 25) < 1e-9 && v.upDeg === 5 && Math.abs(v.zoom - .4) < 1e-9);
+  const shot = [1, 2.5, 4], at = [0, 1, 0]; assert.ok(close(p.apply(p.without(shot, at), at), shot, 1e-9));
+  p.reset(); assert.ok(p.none && close(p.apply(shot, at), shot));
 });
