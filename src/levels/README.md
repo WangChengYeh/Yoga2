@@ -2,6 +2,8 @@
 
 一關一個檔（這個資料夾），順序只寫在 `chapters.js`。設計見 [docs/PLAY_LEVELS.md](../../docs/PLAY_LEVELS.md)。
 
+**想加一棟全新的樓和表演，看 [src/buildings/README.md](../buildings/README.md)**（`npm run new-building`）。下面是用現有的場地和表演再排一關。
+
 ## 加一關
 
     npm run new-level beach-1 shore beach     # id、場地、表演（不表演就不寫）

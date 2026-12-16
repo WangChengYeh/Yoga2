@@ -70,7 +70,7 @@ test('layers: elements are found only through devices/display/dom.js', () => {
 test('layers: nothing imports from a layer above it', () => {
   // By folder: devices/ (1) < coach/ (2) < flow/ and logs/ (3) < app.js (4). The few files at the top (version,
   // update) belong to no layer: anyone may use them, and they use no layer.
-  const layer = file => file.startsWith('devices/') ? 1 : /^(coach|shows|show-kit|courses)\//.test(file) ? 2 : /^(flow|logs|levels|venues)\//.test(file) ? 3 : file === 'app.js' ? 4 : 0;
+  const layer = file => file.startsWith('devices/') ? 1 : /^(coach|shows|show-kit|courses)\//.test(file) ? 2 : /^(flow|logs|levels|venues|buildings)\//.test(file) ? 3 : file === 'app.js' ? 4 : 0;
   const up = [];
   for (const file of files) {
     const mine = layer(file), dir = file.split('/').slice(0, -1);
