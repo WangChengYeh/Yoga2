@@ -54,6 +54,10 @@ if [ -n "$BUMP" ]; then
   git fetch -q origin main && git checkout -q -b "release/v$VERSION" origin/main
   npm version "$VERSION" --no-git-tag-version --allow-same-version >/dev/null
   node scripts/prepare-release.mjs && node scripts/sync-pages.mjs
+  # Every file the page fetches carries this version, or an update mixes new files with old ones (the person,
+  # 2026-12-16: 「release check 要加」). Before the pull request: merging it already publishes the site. About a minute.
+  step "File versions (v$VERSION)"
+  node scripts/check-file-versions.mjs || { git checkout -q -- . ; git checkout -q - ; git branch -qD "release/v$VERSION"; echo "A file without this version (above, with the code that asked for it): no version PR."; exit 1; }
   # A 0.X.0 release (a new minor version) must pass the stable release test first: the whole web
   # app as a person uses it, every level (scripts/release-test.mjs, about 15 minutes). Patch
   # releases (0.X.Y, Y > 0) skip it (the person, 2026-12-12: 「0.16.0 這種0.X.0 版本才需要stable
@@ -91,6 +95,7 @@ grep -q "^# fail 0" "$OUT/unit-tests.txt"
 
 step "4. Web build"
 npm run build >/dev/null
+node scripts/check-file-versions.mjs | tee "$OUT/file-versions.txt"; grep -q " — passed" "$OUT/file-versions.txt"   # before anything public
 
 awk "/^## v$VERSION/{f=1;next} /^## v/{f=0} f" CHANGELOG.md > "$NOTES"
 printf '\n### 檔案與檢查（陸續補上）\n- 單元測試：%s\n' "$(tr '\n' ' ' < "$OUT/unit-tests.txt")" >> "$NOTES"
