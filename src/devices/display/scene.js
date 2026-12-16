@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { applyCoachLook, lookForCoach } from './coach-look.js?v=0.17.107';
-import { downloadCoach } from './coach-download.js?v=0.17.107';
+import { net } from '../net/index.js?v=0.17.107';
 import { fitModelTextures } from '../gpu/textures.js?v=0.17.107';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { setupStageLighting } from './lighting.js?v=0.17.107';
@@ -47,8 +47,8 @@ export function createPracticeScene({ lowPower = false, onUserOrbit = () => {} }
 
 // Downloads and decodes a coach GLB; every mesh casts and receives shadows and is
 // never culled (skinned poses move vertices outside the rest-pose bounds).
-export async function loadCoachModel(url, { signal, fetch = globalThis.fetch, base = globalThis.location?.href, onProgress, onEvent, onDownloaded = () => {}, parse = null, textureLimit = Infinity, onTextures = () => {} } = {}) {
-  const data = await downloadCoach(url, { signal, fetch, onProgress, onEvent });
+export async function loadCoachModel(url, { signal, download = net.get, base = globalThis.location?.href, onProgress, onEvent, onDownloaded = () => {}, parse = null, textureLimit = Infinity, onTextures = () => {} } = {}) {
+  const data = await download(url, { signal, what: 'Model', onProgress, onEvent });
   onDownloaded();
   const folder = new URL('.', new URL(url, base)).href;
   const model = parse ? await parse(data, folder) : (await new GLTFLoader().parseAsync(data, folder)).scene;
@@ -69,10 +69,10 @@ export function fitCoachModel(model, { textureLimit = Infinity, onTextures = () 
 // file). The GLB is read again (from the app, or the browser's cache) and only its pictures are kept.
 // source: where her GLB came from, the url (Luna) or the Blob kept in this browser (the person's own coach, issue
 // 652: it was always Luna's url, so another coach got Luna's pictures or none).
-export async function refreshCoachTextures(model, source, { fetch = globalThis.fetch, base = globalThis.location?.href, parse = null, textureLimit = Infinity } = {}) {
+export async function refreshCoachTextures(model, source, { download = net.get, base = globalThis.location?.href, parse = null, textureLimit = Infinity } = {}) {
   let data, folder = '';
   if (typeof source === 'string') {
-    data = await downloadCoach(source, { fetch }); folder = new URL('.', new URL(source, base)).href;
+    data = await download(source, { what: 'Model' }); folder = new URL('.', new URL(source, base)).href;
   } else data = await source.arrayBuffer();
   const fresh = parse ? await parse(data, folder) : (await new GLTFLoader().parseAsync(data, folder)).scene;
   if (Number.isFinite(textureLimit)) fitModelTextures(fresh, textureLimit); // the same size as at the start (issue 585)

@@ -1,9 +1,11 @@
 import { versioned } from '../versioned.js?v=0.17.107';
+import { net as theNet, createNet, NOW, LATER } from '../devices/net/index.js?v=0.17.107';
 // Download a level's files ahead (the person, 2026-12-12: 「預抓，進地圖就抓第一關，預抓兩關」「你要打包！」).
 // On the website each venue and show is one pack (packs/<id>.bin, phone: <id>.s.bin, written by
 // scripts/pack-bundles.mjs): one download instead of 180 small files. Its files are kept as blob:
-// URLs (show-kit/packed.js) that the venue's loaders read at the door. A pack that fails is asked
-// for again (PACK_TRIES). Only without packs (the apps, whose files are on the device) the files
+// URLs (show-kit/packed.js) that the venue's loaders read at the door. The download itself is the net's
+// (devices/net): it goes on after a break, and a pack pushed back keeps what it has. A pack that will not
+// come at all is `failed` (start() says so, the door tells the person); walking there again goes on. Only without packs (the apps, whose files are on the device) the files
 // are read one by one, `parallel` at a time.
 // One download at a time, in order: start(level) puts that level first (the one she walks to),
 // ahead(levels) queues levels after it. A download pushed back by start() goes on later.
@@ -11,8 +13,7 @@ import { versioned } from '../versioned.js?v=0.17.107';
 // The blob: URLs a pack made are this file's (issue 678: nothing ever let them go, so every level played stayed in
 // memory): keep(levels) frees every pack not of those levels and not of the level last asked for (forget(urls),
 // show-kit/packed.js); a level freed is downloaded again when she walks to it.
-const PACK_TRIES = 3;
-export function levelPrefetch({ base, packs = null, fetch = globalThis.fetch?.bind(globalThis), parallel = 20, small = () => false, register = () => {}, forget = () => {}, wait = ms => new Promise(r => setTimeout(r, ms)), Blob = globalThis.Blob, URL = globalThis.URL } = {}) {
+export function levelPrefetch({ base, packs = null, wait = null, fetch = null, net = fetch ? createNet({ fetch, caches: null, waits: [1000, 2000], ...(wait ? { wait } : {}) }) : theNet, parallel = 20, small = () => false, register = () => {}, forget = () => {}, Blob = globalThis.Blob, URL = globalThis.URL } = {}) {
   const jobs = new Map(), queue = [];
   let running = null, current = [];
   const idsOf = level => [...new Set([level?.venue, level?.show].filter(Boolean))];
@@ -25,28 +26,21 @@ export function levelPrefetch({ base, packs = null, fetch = globalThis.fetch?.bi
     return jobs.get(id);
   }
   async function manifest(id, signal) {
-    const r = await fetch(versioned(`${base}${id}/manifest.json`), { signal });
-    return r.ok ? r.json() : null;
+    return net.json(versioned(`${base}${id}/manifest.json`), { signal });
   }
+  // A pack is asked for by its own hash (the manifest has it): a new version of the app does not bring the same pack again.
+  const packOf = m => packs && (small() ? m?.packSmall : m?.pack);
+  const packUrl = p => versioned(`${packs}${p.file}`, ...(p.sha256 ? [`h-${p.sha256.slice(0, 12)}`] : []));
   // The pack: read as it arrives (progress), then cut into its files.
-  async function viaPack(j, m, signal) {
-    const p = small() ? m.packSmall : m.pack;
-    if (!packs || !p?.file || !Blob || !URL?.createObjectURL) return false;
-    const r = await fetch(versioned(`${packs}${p.file}`), { signal });
-    if (!r.ok) return false;
+  async function viaPack(j, p, signal) {
     j.total = p.bytes;
-    let buf;
-    if (r.body?.getReader) {
-      const reader = r.body.getReader(), parts = [];
-      for (;;) { const { done, value } = await reader.read(); if (done) break; parts.push(value); j.got += value.length; }
-      buf = new Uint8Array(j.got); let at = 0; for (const part of parts) { buf.set(part, at); at += part.length; }
-    } else { buf = new Uint8Array(await r.arrayBuffer()); j.got = buf.length; }
-    if (String.fromCharCode(...buf.subarray(0, 4)) !== 'YPK1') return false;
+    const buf = new Uint8Array(await net.get(packUrl(p), { priority: j.first ? NOW : LATER, bytes: p.bytes, signal, what: 'Pack', onProgress: ({ got }) => { j.got = got; } }));
+    j.got = buf.length;
+    if (String.fromCharCode(...buf.subarray(0, 4)) !== 'YPK1') throw new Error(`${p.file} is not a pack`);
     const len = new DataView(buf.buffer, buf.byteOffset + 4, 4).getUint32(0, true);
     const head = JSON.parse(new TextDecoder().decode(buf.subarray(8, 8 + len))), from = 8 + len;
     j.urls = head.files.map(f => `${base}${f.file}`);
     for (const f of head.files) register(`${base}${f.file}`, URL.createObjectURL(new Blob([buf.subarray(from + f.offset, from + f.offset + f.bytes)], { type: f.type })));
-    return true;
   }
   // No pack: each file into the browser's cache.
   async function oneByOne(j, m, signal) {
@@ -56,7 +50,7 @@ export function levelPrefetch({ base, packs = null, fetch = globalThis.fetch?.bi
     const worker = async () => {
       while (!signal.aborted && left.length) {
         const f = left.shift();
-        try { const r = await fetch(`${base}${f.file}`, { signal }); if (r.ok) await r.arrayBuffer(); } catch {}
+        try { const r = await net.small(`${base}${f.file}`, { signal, tries: 1 }); if (r.ok) await r.arrayBuffer(); } catch {}
         j.got += f.bytes || 0;
       }
     };
@@ -71,27 +65,22 @@ export function levelPrefetch({ base, packs = null, fetch = globalThis.fetch?.bi
       const { signal } = j.controller;
       try {
         const m = await manifest(j.id, signal);
-        // On the website always the pack, never the small files (the person: 「不是傳180小檔！打包」):
-        // a pack that fails is asked for again. One by one only where there is no pack (the apps,
-        // reading their own files).
-        const hasPack = Boolean(packs && (small() ? m?.packSmall : m?.pack)?.file);
-        let ok = false;
-        for (let tries = 0; m && hasPack && !ok && tries < PACK_TRIES; tries++) {
-          if (tries) await wait(1000 * tries);
-          if (signal.aborted) throw new Error('aborted');
-          ok = await viaPack(j, m, signal).catch(e => { if (signal.aborted) throw e; return false; });
-          if (!ok) j.got = 0;
-        }
-        if (m && !hasPack) await oneByOne(j, m, signal);
+        // On the website always the pack, never the small files (the person: 「不是傳180小檔！打包」). One by one
+        // only where there is no pack (the apps, reading their own files).
+        const p = packOf(m);
+        if (p?.file && Blob && URL?.createObjectURL) await viaPack(j, p, signal);
+        else if (m) await oneByOne(j, m, signal);
         if (!signal.aborted) { j.done = true; j.resolve(j); }
-      } catch {
-        if (!signal.aborted) { j.done = true; j.resolve(j); }
+      } catch (error) {
+        // It did not come: said, and forgotten, so the next start() asks again (the net still has its part).
+        if (!signal.aborted) { j.failed = error; j.done = true; jobs.delete(j.id); j.resolve(j); }
       }
       running = null;
     }
   }
   function enqueue(ids, first) {
     const list = ids.map(job).filter(j => !j.done);
+    for (const j of list) j.first ||= first;
     for (const j of list) { const i = queue.indexOf(j); if (i >= 0) queue.splice(i, 1); }
     if (first) {
       queue.unshift(...list.filter(j => j !== running));
@@ -103,15 +92,22 @@ export function levelPrefetch({ base, packs = null, fetch = globalThis.fetch?.bi
   // The level she walks to: first. Resolves when its files are here (or failed: then the loaders
   // ask for them themselves).
   function start(level) {
-    if (!fetch || !base || !level) return undefined;
+    if (!base || !level) return undefined;
     const ids = idsOf(level); current = ids;
     enqueue(ids, true);
-    return Promise.all(ids.map(id => job(id).promise)).then(() => state());
+    const list = ids.map(job);
+    return Promise.all(list.map(j => j.promise)).then(() => ({ got: 0, total: 0, done: true, ...state(), failed: list.find(j => j.failed)?.failed || null }));
   }
   // Levels to have ready (entering the map: the next two), after whatever is downloading.
   function ahead(levels) {
-    if (!fetch || !base) return;
+    if (!base) return;
     enqueue(levels.flatMap(idsOf), false);
+  }
+  // Long before (still in the yoga hall): the levels' packs into the browser's store, nothing opened, nothing held in
+  // memory; start() then finds them there. Only where packs come over the web and can be kept.
+  async function stock(levels) {
+    if (!base || !packs || !net.diagnostics.storing) return;
+    for (const id of new Set(levels.flatMap(idsOf))) { const p = packOf(await manifest(id).catch(() => null)); if (p?.sha256 && !jobs.has(id)) net.ahead(packUrl(p), { priority: LATER, bytes: p.bytes, what: 'Pack' }); }
   }
   // How far the level last asked for is: bytes here / bytes in all.
   function state() {
@@ -127,5 +123,5 @@ export function levelPrefetch({ base, packs = null, fetch = globalThis.fetch?.bi
       forget(j.urls); jobs.delete(id);
     }
   }
-  return { start, ahead, keep, state, stop() {} };
+  return { start, ahead, stock, keep, state, stop() {} };
 }

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { runInNewContext } from 'node:vm';
+import { createNet } from '../src/devices/net/index.js';
 import { cachedModel, keepStorage, litertGenerate, loadLitert, corruptModel, forgetModel, PART_BYTES } from '../src/devices/ai/litert-web.js';
 import { webCandidates } from '../src/devices/ai/choice.js';
 import { generationOptions } from '../src/devices/ai/native.js';
@@ -61,9 +62,11 @@ test('a request becomes a conversation: system text and examples first, the last
 async function worker({ f16 = true, load = async () => ({}), failed = [], forget = async () => 0 } = {}) {
   const source = (await readFile(new URL('../src/devices/ai/worker.js', import.meta.url), 'utf8')).replace(/^import .*;\n/gm, '');
   const sent = [], fetched = [], self = { postMessage: m => sent.push(m), location: { href: 'https://site.test/local-ai-worker.js' } };
-  runInNewContext(source, { self, URL, setTimeout, clearTimeout, navigator: { gpu: { requestAdapter: async () => ({ features: new Set(f16 ? ['shader-f16'] : []) }) } },
+  const context = { self, URL, setTimeout, clearTimeout, navigator: { gpu: { requestAdapter: async () => ({ features: new Set(f16 ? ['shader-f16'] : []) }) } },
     fetch: async (url, init) => { fetched.push({ url: String(url), cache: init?.cache }); return new Response(JSON.stringify(manifest)); }, webCandidates, loadLitert: load, corruptModel, forgetModel: forget, litertGenerate: async () => '慢一點',
-    aiErrorDetail, aiErrorCode, cleanAIText, normalizeContextWindow, generationOptions, trackWebGPU: () => ({ snapshot: null }), trackWebGPUCompletion: () => ({ flush() {}, snapshot: null }) });
+    aiErrorDetail, aiErrorCode, cleanAIText, normalizeContextWindow, generationOptions, trackWebGPU: () => ({ snapshot: null }), trackWebGPUCompletion: () => ({ flush() {}, snapshot: null }) };
+  context.net = createNet({ caches: null, fetch: (...a) => context.fetch(...a) });
+  runInNewContext(source, context);
   await self.onmessage({ data: { type: 'load', contextWindow: 1024, webFailed: failed } });
   return { self, sent, fetched };
 }

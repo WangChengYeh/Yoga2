@@ -13,6 +13,8 @@
   <link rel="icon" href="./public/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./src/style.css?v=0.17.107">
   <script type="importmap">{"imports":{"html2canvas":"https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.esm.js","three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
+  <!-- After the import map: Safari 17 ignores a map that comes after the first module, and the app does not start. -->
+  <script type="module" async src="./src/flow/early.js?v=0.17.107"></script>
 </head>
 <body>
   <header class="header">

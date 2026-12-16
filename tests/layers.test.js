@@ -62,6 +62,19 @@ test('layers: the language model is run only in devices/ai (step 6b)', () => {
 });
 
 // Issue 656: hint-display.js, fullscreen.js and fullscreen-tools.js still went to the page themselves.
+// The person, 2026-12-16 (issues 761, 762): one module owns every download. Outside it only:
+//   update.js                    the updater works when everything else fails, so it depends on nothing
+//   devices/code/index.js        asks whether the server answers (not a file); import() itself is the browser's
+//   devices/ai/worker.js         wraps the worker's fetch to name a failed file in the report
+//   devices/sound-out/music.js   hands the net its window's fetch
+//   flow/report-panel.js         sends a report, and asks where to
+// three.js's and MediaPipe's own loaders read what the net brought (blob:), or the small pictures beside it.
+test('layers: files come down only through devices/net', () => {
+  const may = ['update.js', 'update-entry.js', 'devices/code/index.js', 'devices/ai/worker.js', 'devices/sound-out/music.js', 'flow/report-panel.js'];
+  assert.deepEqual(outside(/\bfetch\(|\bXMLHttpRequest\b|\.loadAsync\(/, 'devices/net/').filter(f => !may.includes(f) && f !== 'show-kit/scan.js'), []);
+  for (const f of ['devices/net/index.js', 'devices/net/file.js', 'devices/net/store.js', 'devices/net/model-file.js']) assert.doesNotMatch(code(f), /from '\.\.\//, `${f}: the net imports nothing outside itself (flow/early.js runs it first)`);
+});
+
 test('layers: elements are found only through devices/display/dom.js', () => {
   // update.js is its own script tag, before the app and outside its layers (tests/update.test.js).
   assert.deepEqual(outside(/\bdocument\.(getElementById|querySelector|querySelectorAll)\(/, 'devices/display/dom.js').filter(f => f !== 'update.js'), []);

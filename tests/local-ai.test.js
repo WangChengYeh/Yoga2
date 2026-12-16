@@ -1,3 +1,4 @@
+import { createNet } from '../src/devices/net/index.js';
 import { APP_VERSION } from '../src/release.js';
 import { trackWebGPUCompletion } from '../src/devices/gpu/completion.js';
 import { WorkloadScheduler } from '../src/devices/gpu/scheduler.js';
@@ -230,6 +231,7 @@ async function litertWorker({adapter={features:new Set(['shader-f16'])},gpu=true
   loadLitert:async(entry,options)=>{loads.push([entry,options]);return load?load(context.fetch):engine;},
   litertGenerate:(e,messages,options)=>e.generate(messages,options),
   fetch:fetch||(async()=>({ok:true,json:async()=>({web:[]})}))};
+ context.net=createNet({caches:null,fetch:(...a)=>context.fetch(...a)});
  runInNewContext(source,context);
  return {self,sent,loads};
 }

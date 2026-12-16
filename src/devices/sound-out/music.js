@@ -3,13 +3,14 @@
 // end or error, and Audio.play() rejects with NotAllowedError). On the first tap, key or click anywhere:
 // one empty utterance (after it, the coach's voice speaks at any time) and one silent play of the one
 // music player the shows reuse (an element once played in a tap may play later with a new src).
+import { net } from '../net/index.js?v=0.17.107';
 import { onDocument } from '../touch/index.js?v=0.17.107';
 const SILENT_WAV = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=';
 // Only the events that give the page a user activation on iPhone: touchend, click, keydown. pointerdown
 // comes at the start of a touch, before the activation: unlocking there did nothing and used up the try.
 const EVENTS = ['touchend', 'click', 'keydown'];
 
-export function setupSoundUnlock({ window: w = globalThis.window, onRuntime = () => {} } = {}) {
+export function setupSoundUnlock({ window: w = globalThis.window, onRuntime = () => {}, load = src => net.small(src, { fetch: (...a) => w.fetch(...a) }) } = {}) {
   const doc = w?.document;
   let player = null, speech = false, music = false;
   // A soundtrack the phone refused (no tap yet since the page loaded: the person, 2026-12-12:
@@ -127,7 +128,7 @@ export function setupSoundUnlock({ window: w = globalThis.window, onRuntime = ()
   // can start from 0 the moment the show does.
   function decode(src) {
     if (!decoded.has(src)) {
-      decoded.set(src, w.fetch(src).then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.arrayBuffer(); })
+      decoded.set(src, load(src).then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.arrayBuffer(); })
         .then(bytes => new Promise((ok, no) => { const p = ctx.decodeAudioData(bytes, ok, no); p?.then?.(ok, no); }))
         .catch(error => { decoded.delete(src); throw error; }));
       while (decoded.size > 2) decoded.delete(decoded.keys().next().value);
