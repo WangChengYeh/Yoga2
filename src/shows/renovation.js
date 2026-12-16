@@ -131,7 +131,9 @@ export default {
         const u = Math.max(0, Math.min(1, warmth / 7));
         const act = venue?.renovationAct || null;
         if (act && act.seq !== seenSeq) { seenSeq = act.seq; actStart = s; }
-        const actU = act ? (s - actStart) / ((act.durationMs || 3000) / 1000) : 2;
+        // Choreography keeps its own 2.8–4 s pace; durationMs may run longer while the
+        // slow subtitles type and hold, and she simply holds the mood pose after.
+        const actU = act ? (s - actStart) / (Math.min(act.durationMs || 3000, 4000) / 1000) : 2;
         const acting = act && actU < 1.15;
         const shiver = warmth < 3 ? Math.sin(s * 26) * .012 * (1 - warmth / 3) : 0;
         let camPush = 0;

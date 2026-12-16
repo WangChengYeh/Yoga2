@@ -265,7 +265,7 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea,select{f
    their own page in the same sheet. */
 .level-panel[data-game="1"]{flex-wrap:wrap;row-gap:8px;max-height:48dvh;overflow-y:auto;padding:12px 14px;border:1px solid rgba(255,255,255,.14);border-radius:22px;background:linear-gradient(160deg,rgba(24,32,48,.88),rgba(13,18,30,.84));-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);box-shadow:0 18px 44px rgba(4,8,18,.45);color:#eef2f8;transition:max-height .45s cubic-bezier(.32,.72,.24,1),padding .45s cubic-bezier(.32,.72,.24,1)}
 .level-panel[data-game="1"] strong{display:none}
-.level-panel[data-game="1"] span{display:block;flex:1 1 100%;order:2;font-size:16px;line-height:1.5;white-space:normal;color:#eef2f8}
+.level-panel[data-game="1"] span{display:block;flex:1 1 100%;order:2;font-size:16px;line-height:1.55;white-space:normal;color:#eef2f8;line-break:strict;word-break:normal;overflow-wrap:break-word;text-wrap:pretty}
 .level-game-toolbar{flex:1 1 100%;order:1;display:flex;align-items:center;gap:8px}
 .level-game-toolbar[hidden]{display:none}
 .level-game-round{margin-right:auto;font-size:13px;font-weight:700;letter-spacing:.06em;color:#aebdd2}
@@ -273,11 +273,11 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea,select{f
 .level-game-toolbar button:active{transform:scale(.96);background:rgba(255,255,255,.16)}
 .level-game-meta{flex:1 1 100%;order:3;display:flex;flex-direction:column;gap:6px;font-size:13px;color:#c6d2e2}
 .level-game-meta[hidden]{display:none}
-.level-game-mood{font-size:14px;line-height:1.45;color:#f3d9a4}
+.level-game-mood{font-size:14px;line-height:1.5;color:#f3d9a4;line-break:strict;overflow-wrap:break-word;text-wrap:pretty}
 .level-game-bar{display:grid;grid-template-columns:74px 1fr 30px;align-items:center;gap:8px}
 .level-game-bar-label{font-size:12.5px;color:#aebdd2;white-space:nowrap}
-.level-game-track{height:8px;border-radius:999px;background:rgba(255,255,255,.12);overflow:hidden}
-.level-game-fill{height:100%;border-radius:999px;transition:width .6s cubic-bezier(.32,.72,.24,1)}
+.level-game-track{height:9px;border-radius:999px;background:rgba(255,255,255,.12);overflow:hidden}
+.level-game-fill{position:relative;height:100%;border-radius:999px;transition:width 1.5s cubic-bezier(.16,.84,.3,1)}
 .level-game-bar[data-kind="temp"] .level-game-fill{background:linear-gradient(90deg,#f59e6b,#ef6a5a)}
 .level-game-bar[data-kind="stamina"] .level-game-fill{background:linear-gradient(90deg,#3ec6a7,#57b7e8)}
 .level-game-bar[data-kind="warmth"] .level-game-fill{background:linear-gradient(90deg,#e8b45a,#f08a4b)}
@@ -286,14 +286,20 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea,select{f
 .level-game-bar[data-danger="1"] .level-game-bar-value{color:#ff9d97;font-weight:800}
 @keyframes level-game-pulse{50%{opacity:.45}}
 .level-game-bar-value{text-align:right;font-variant-numeric:tabular-nums;color:#eef2f8}
-.level-game-chips{font-size:13px;color:#c6d2e2}
+.level-game-chips{display:flex;gap:8px;font-size:13px;color:#c6d2e2}
+.level-game-chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1)}
+.level-game-chip-num{font-weight:800;color:#eef2f8;font-variant-numeric:tabular-nums}
+.level-game-chip[data-anim="up"]{animation:level-game-chip-bounce .9s cubic-bezier(.22,1.4,.36,1);border-color:rgba(110,230,180,.55);color:#b9f4d8}
+.level-game-chip[data-anim="down"]{animation:level-game-chip-shake .5s ease-in-out;border-color:rgba(255,140,130,.55);color:#ffc4bd}
+@keyframes level-game-chip-bounce{30%{transform:translateY(-4px) scale(1.12)}55%{transform:translateY(1px) scale(.97)}}
+@keyframes level-game-chip-shake{20%,60%{transform:translateX(-3px)}40%,80%{transform:translateX(3px)}}
 .level-game-danger{padding:7px 10px;border-radius:10px;background:rgba(229,72,77,.18);color:#ffb3ae;font-weight:700}
 .level-game-toast{padding:7px 10px;border-radius:10px;background:linear-gradient(90deg,rgba(232,180,90,.28),rgba(240,138,75,.18));color:#ffe1ae;font-weight:700}
 .level-game-achievements{display:grid;grid-template-columns:1fr 1fr;gap:7px}
 .level-game-achievement{padding:9px 11px;border:1px solid rgba(255,255,255,.1);border-radius:12px;background:rgba(255,255,255,.05);color:#8fa0b8;font-size:13.5px}
 .level-game-achievement[data-unlocked="1"]{background:rgba(232,180,90,.14);border-color:rgba(232,180,90,.35);color:#ffe1ae}
 .level-panel[data-game="1"] .level-buttons{flex:1 1 100%;order:4;display:flex;flex-direction:column;flex-wrap:nowrap;justify-content:flex-start;margin-left:0;gap:8px}
-.level-panel[data-game="1"] .level-buttons button{white-space:normal;text-align:left;font-size:15px;line-height:1.4;padding:11px 14px;border:1px solid rgba(255,255,255,.14);border-radius:14px;min-height:46px;background:rgba(255,255,255,.07);color:#eef2f8;cursor:pointer;transition:transform .15s,background .2s,border-color .2s}
+.level-panel[data-game="1"] .level-buttons button{white-space:normal;text-align:left;line-break:strict;word-break:normal;overflow-wrap:break-word;text-wrap:balance;font-size:15px;line-height:1.4;padding:11px 14px;border:1px solid rgba(255,255,255,.14);border-radius:14px;min-height:46px;background:rgba(255,255,255,.07);color:#eef2f8;cursor:pointer;transition:transform .15s,background .2s,border-color .2s}
 .level-panel[data-game="1"] .level-buttons button:active{transform:scale(.985)}
 .level-panel[data-game="1"] .level-buttons button[data-kind="positive"]{background:rgba(46,160,125,.2);border-color:rgba(94,209,178,.4)}
 .level-panel[data-game="1"] .level-buttons button[data-kind="negative"]{background:rgba(201,96,96,.18);border-color:rgba(240,140,140,.38)}
@@ -306,32 +312,34 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea,select{f
 .level-panel[data-game="1"][data-collapsed="1"] span,.level-panel[data-game="1"][data-collapsed="1"] .level-buttons,.level-panel[data-game="1"][data-collapsed="1"] :is(.level-game-mood,.level-game-chips,.level-game-danger,.level-game-toast,.level-game-achievements){display:none}
 .level-panel[data-game="1"][data-collapsed="1"] .level-game-bar:is([data-kind="warmth"],[data-kind="comfort"]){display:none}
 
-/* Stage performance overlay (renovation acts): subtitles, floating deltas, particles.
+/* Stage performance overlay (renovation acts): subtitles and particles.
    Sibling of the panel inside the studio; never blocks choices (pointer-events none,
    except the subtitle itself can be tapped to skip). */
 .level-game-stage{position:absolute;inset:0;z-index:15;pointer-events:none;overflow:hidden}
 .level-game-stage[hidden]{display:none}
-.level-game-subtitle{position:absolute;left:50%;top:11%;transform:translateX(-50%);max-width:min(88vw,520px);padding:10px 18px;border-radius:16px;text-align:center;pointer-events:auto;cursor:pointer;animation:level-game-sub-in .45s cubic-bezier(.32,.72,.24,1)}
+.level-game-subtitle{position:absolute;left:50%;top:10%;transform:translateX(-50%);width:max-content;max-width:min(86vw,480px);min-height:2.6em;padding:12px 20px;border-radius:16px;text-align:center;pointer-events:auto;cursor:pointer;white-space:pre-line;line-break:strict;word-break:normal;overflow-wrap:break-word;text-wrap:balance;animation:level-game-sub-in .45s cubic-bezier(.32,.72,.24,1)}
 .level-game-subtitle[hidden]{display:none}
 .level-game-subtitle[data-who="narrator"]{background:rgba(10,16,28,.62);color:#dbe7f5;font-size:16.5px;line-height:1.55;font-weight:600;letter-spacing:.02em;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.14)}
 .level-game-subtitle[data-who="luna"]{background:linear-gradient(160deg,rgba(88,44,64,.72),rgba(46,26,44,.72));color:#ffe9f2;font-size:19px;line-height:1.5;font-weight:800;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgba(255,190,215,.35);box-shadow:0 12px 34px rgba(60,10,40,.35)}
 @keyframes level-game-sub-in{from{opacity:0;transform:translate(-50%,10px) scale(.97)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
-.level-game-floats{position:absolute;inset:0}
-.level-game-float{position:absolute;bottom:19%;transform:translateX(-50%);padding:6px 13px;border-radius:999px;font-size:16px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;opacity:0;animation:level-game-float-up 2.4s cubic-bezier(.22,.8,.36,1) forwards}
-.level-game-float[data-dir="up"]{background:rgba(24,92,66,.78);color:#b9f4d8;border:1px solid rgba(110,230,180,.5);box-shadow:0 8px 24px rgba(10,80,50,.4)}
-.level-game-float[data-dir="down"]{background:rgba(96,32,36,.78);color:#ffc4bd;border:1px solid rgba(255,140,130,.45);box-shadow:0 8px 24px rgba(90,20,20,.4)}
-@keyframes level-game-float-up{0%{opacity:0;transform:translate(-50%,16px) scale(.85)}14%{opacity:1;transform:translate(-50%,0) scale(1.06)}26%{transform:translate(-50%,-14px) scale(1)}78%{opacity:1}100%{opacity:0;transform:translate(-50%,-92px) scale(.98)}}
 .level-game-particles{position:absolute;inset:0}
 .level-game-particle{position:absolute;bottom:16%;opacity:0;animation:level-game-particle-rise 2.6s ease-out forwards;text-shadow:0 2px 12px rgba(255,200,110,.65)}
 .level-game-stage[data-mood="sad"] .level-game-particle{animation-name:level-game-particle-fall;bottom:auto;top:14%}
 @keyframes level-game-particle-rise{0%{opacity:0;transform:translateY(20px) scale(.7) rotate(0deg)}18%{opacity:.95}100%{opacity:0;transform:translateY(-46dvh) scale(1.15) rotate(50deg)}}
 @keyframes level-game-particle-fall{0%{opacity:0;transform:translateY(-14px) scale(.8)}18%{opacity:.9}100%{opacity:0;transform:translateY(42dvh) scale(1.05)}}
-.level-game-bar[data-flash="up"] .level-game-fill{filter:brightness(1.55) saturate(1.3);box-shadow:0 0 12px rgba(120,240,190,.75)}
-.level-game-bar[data-flash="down"] .level-game-fill{filter:brightness(1.3) hue-rotate(-18deg);box-shadow:0 0 12px rgba(255,110,100,.7)}
+.level-game-bar[data-anim="up"] .level-game-fill{filter:brightness(1.5) saturate(1.35);box-shadow:0 0 14px rgba(120,240,190,.85)}
+.level-game-bar[data-anim="down"] .level-game-fill{filter:brightness(1.25) hue-rotate(-22deg) saturate(1.4);box-shadow:0 0 12px rgba(255,100,90,.8)}
+.level-game-bar[data-anim="down"] .level-game-track{animation:level-game-bar-shake .45s ease-in-out}
+.level-game-bar[data-anim="up"] .level-game-bar-value{color:#9df0c8}
+.level-game-bar[data-anim="down"] .level-game-bar-value{color:#ff9d97}
+.level-game-bar-tip{position:absolute;right:-2px;top:50%;width:9px;height:9px;border-radius:50%;transform:translateY(-50%);background:#fff;box-shadow:0 0 10px 3px rgba(160,255,215,.9);animation:level-game-tip-sparkle 1.5s ease-out forwards}
+.level-game-bar[data-anim="down"] .level-game-bar-tip{box-shadow:0 0 10px 3px rgba(255,130,120,.9)}
+@keyframes level-game-tip-sparkle{0%{opacity:0;scale:.4}18%{opacity:1;scale:1.35}100%{opacity:0;scale:.7}}
+@keyframes level-game-bar-shake{20%,60%{transform:translateX(-2.5px)}40%,80%{transform:translateX(2.5px)}}
 .level-game-achievement-name{font-weight:700}
 .level-game-achievement-hint{margin-top:3px;font-size:12px;line-height:1.45;color:#93a7bf}
 .level-game-achievement[data-unlocked="1"] .level-game-achievement-hint{color:#d9bd8a}
-@media (prefers-reduced-motion:reduce){.level-game-particle,.level-game-float{animation-duration:.01s}.level-game-subtitle{animation:none}}
+@media (prefers-reduced-motion:reduce){.level-game-particle{animation-duration:.01s}.level-game-subtitle{animation:none}.level-game-fill{transition-duration:.01s}.level-game-bar-tip{display:none}}
 
 /* The three devices in the top bar as pictures (the person, 2026-12-15: 「盡量用圖形表示、麥克風、聲音輸出、相機輸入」): each
    shows the person's wish (on / off, a stroke through it) and a mark when the system has not given the permission

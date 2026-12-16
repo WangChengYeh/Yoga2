@@ -194,7 +194,7 @@ export const renovationActFor = (choiceId, mood = 'joy', ending = null) => {
   return ACT_BY_CHOICE[choiceId] || mood || 'joy';
 };
 
-// Numeric changes of one act, for the floating +/− chips and bar flashes in the panel.
+// Numeric changes of one act, for the bar animations in the panel.
 const DELTA_FIELDS = Object.freeze([
   ['temp', '🌡️', '體溫'], ['stamina', '💪', '體力'], ['coins', '🪙', '金幣'],
   ['wood', '🪵', '木材'], ['warmth', '🔥', '溫暖'], ['comfort', '🛋️', '舒適'],
@@ -205,8 +205,20 @@ export function renovationDeltas(before, after) {
     .filter(d => d.delta !== 0));
 }
 
-// Stage subtitles for an act: narrator sentences first, then Luna's line, timed to fit
-// the act. Pure data; the panel plays them over the scene while it is folded.
+// Stage subtitles for an act: narrator sentences first, then Luna's line. Pure data;
+// the panel plays them over the scene while it is folded. Timing is deliberately slow
+// (the person, 2026-12-16: 「台詞消失太快，要慢慢吐字停留一陣子再消失」): each
+// character types at 70–110 ms, then the finished line holds 1.7–2.6 s before the next.
+// Long lines get a semantic line break after a mid-line punctuation mark so the phone
+// never wraps mid-phrase or leaves a single orphan character.
+export function renovationWrapLine(text) {
+  const t = String(text || '');
+  if (t.length <= 20) return t;
+  let best = -1;
+  for (let i = 6; i < t.length - 5; i++)
+    if ('，、；：'.includes(t[i]) && (best < 0 || Math.abs(i - t.length / 2) < Math.abs(best - t.length / 2))) best = i;
+  return best > 0 ? `${t.slice(0, best + 1)}\n${t.slice(best + 1)}` : t;
+}
 export function renovationSubtitles(act) {
   if (!act) return Object.freeze([]);
   const sentences = String(act.message || '').split(/(?<=[。！？…])/).map(x => x.trim()).filter(Boolean);
@@ -215,20 +227,25 @@ export function renovationSubtitles(act) {
     ...(act.line ? [{ who: 'luna', text: act.line }] : []),
   ];
   if (!lines.length) return Object.freeze([]);
-  const total = act.durationMs || 3000, weights = lines.map(l => Math.max(8, l.text.length));
-  const sum = weights.reduce((a, b) => a + b, 0); let at = 0;
-  return Object.freeze(lines.map((l, i) => {
-    const dur = Math.round(total * weights[i] / sum);
-    const out = Object.freeze({ ...l, at, dur }); at += dur; return out;
+  let at = 0;
+  return Object.freeze(lines.map(l => {
+    const text = renovationWrapLine(l.text), len = text.replace(/\n/g, '').length;
+    const typeMs = Math.round(Math.max(70, Math.min(110, 118 - len * 1.6)));
+    const holdMs = Math.round(Math.max(1700, Math.min(2600, 1350 + len * 42)));
+    const dur = len * typeMs + holdMs;
+    const out = Object.freeze({ who: l.who, text, at, dur, typeMs, holdMs }); at += dur; return out;
   }));
 }
 
 function makeAct(before, after, choiceId) {
   const ending = renovationEnding(after);
   const id = renovationActFor(choiceId, after.mood, ending);
+  const base = { message: after.message, line: after.line };
+  const subMs = renovationSubtitles(base).reduce((a, l) => a + l.dur, 0);
   return Object.freeze({
     seq: (before.act?.seq || 0) + 1, id, choiceId, mood: after.mood,
-    durationMs: RENOVATION_ACTS[id]?.durationMs || 3000,
+    // The panel stays folded until the subtitles have typed and held (plus a breath).
+    durationMs: Math.max(RENOVATION_ACTS[id]?.durationMs || 3000, subMs + 450),
     message: after.message, line: after.line,
     deltas: renovationDeltas(before, after),
     ending: ending ? ending.id : null,

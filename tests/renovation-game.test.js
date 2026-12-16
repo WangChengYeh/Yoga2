@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import { initialRenovation, chooseRenovation, applyRenovationYoga, renovationChoices,
   renovationView, renovationEnding, createRenovationGame, RENOVATION_STEPS,
   RENOVATION_ENDINGS, ACHIEVEMENTS, RENOVATION_ACTS, renovationActFor,
-  renovationDeltas, renovationSubtitles } from '../src/flow/renovation-game.js';
+  renovationDeltas, renovationSubtitles, renovationWrapLine } from '../src/flow/renovation-game.js';
 import { initialLevelState, reduceLevel } from '../src/flow/play-levels-state.js';
 
 const play = ids => ids.reduce((s, id) => {
@@ -227,7 +227,7 @@ test('the panel draws big choices, vitals, achievements and 再玩一次 in the 
 
 test('game panel folds by hand, folds itself after a choice, achievements are a page', async () => {
   const { createLevelPanel, GAME_ANIM_MS } = await import('../src/flow/level-panel.js');
-  assert.ok(GAME_ANIM_MS >= 2800 && GAME_ANIM_MS <= 4000, 'fallback act length');
+  assert.ok(GAME_ANIM_MS >= 6000, 'fallback covers slow subtitles');
   const els = new Map();
   const make = id => ({ id, textContent: '', hidden: false, style: {}, dataset: {}, listeners: {}, children: [], className: '',
     setAttribute() {}, getAttribute: () => null, addEventListener(t, f) { this.listeners[t] = f; },
@@ -282,7 +282,8 @@ test('game panel folds by hand, folds itself after a choice, achievements are a 
   // The act timer reopens on the next round (and cleans the subtitle timers up).
   const mainTimer = [...pending.entries()].find(([, t]) => t.ms === game.view.act.durationMs);
   pending.delete(mainTimer[0]); mainTimer[1].f();
-  assert.equal(pending.size, 0, 'all act timers cleaned up');
+  assert.ok([...pending.values()].every(t => t.ms <= 1750),
+    'act/subtitle timers cleaned; only bar-count animation remains');
   assert.equal(panel.dataset.collapsed, ''); assert.ok(!ui.gameUi.animating);
   // Leaving to the map cancels a pending fold; pausing cancels it too.
   document.getElementById('level-buttons').children
@@ -318,7 +319,19 @@ test('every choice is a stage act with deltas and timed subtitles', () => {
   assert.equal(subs.at(-1).who, 'luna');
   assert.ok(subs.slice(0, -1).every(l => l.who === 'narrator'));
   assert.equal(subs[0].at, 0);
-  assert.ok(Math.abs(subs.reduce((a, l) => a + l.dur, 0) - s.act.durationMs) <= subs.length);
+  // Slow typewriter + a real hold on every line; the act lasts until they finish.
+  for (const l of subs) {
+    assert.ok(l.typeMs >= 70 && l.typeMs <= 110, `typeMs ${l.typeMs}`);
+    assert.ok(l.holdMs >= 1600, `holdMs ${l.holdMs}`);
+    assert.equal(l.dur, l.text.replace(/\n/g, '').length * l.typeMs + l.holdMs);
+  }
+  assert.equal(subs[1].at, subs[0].dur, 'lines play back to back');
+  assert.ok(s.act.durationMs >= subs.reduce((a, l) => a + l.dur, 0), 'panel waits for subtitles');
+  // Long lines break semantically after mid-line punctuation, never mid-phrase.
+  const wrapped = renovationWrapLine('新玻璃裝好了，屋裡亮了起來，繼母的嘲笑被擋在窗外。');
+  assert.match(wrapped, /，\n/); assert.ok(wrapped.split('\n').every(x => x.length >= 5));
+  assert.equal(renovationWrapLine('短句。'), '短句。');
+
   assert.deepEqual(renovationDeltas({ temp: 50, stamina: 50 }, { temp: 74, stamina: 36 })
     .map(d => [d.kind, d.delta]), [['temp', 24], ['stamina', -14]]);
   // Yoga returning from the real lesson is its own act with +temp/−stamina deltas.
@@ -342,8 +355,9 @@ test('act choreography keyframes blend preparation to freeze', async () => {
   assert.ok(renovationActFrame('spider-panic', .3).lift > .05, 'panic jump leaves the floor');
 });
 
-test('panel performs subtitles, floating deltas, skip, achievement hints', async () => {
-  const { createLevelPanel } = await import('../src/flow/level-panel.js');
+test('panel performs slow subtitles, bar animation, two-stage skip, achievement hints', async () => {
+  const { createLevelPanel, BAR_ANIM_MS } = await import('../src/flow/level-panel.js');
+  assert.ok(BAR_ANIM_MS >= 1200 && BAR_ANIM_MS <= 1800, 'bars grow/shrink slowly');
   const els = new Map();
   const make = id => ({ id, textContent: '', hidden: false, style: {}, dataset: {}, listeners: {}, children: [], className: '',
     setAttribute() {}, getAttribute: () => null, addEventListener(t, f) { this.listeners[t] = f; },
@@ -366,29 +380,48 @@ test('panel performs subtitles, floating deltas, skip, achievement hints', async
   const panel = document.getElementById('level-panel');
   const all = []; const walk = e => { all.push(e); (e.children || []).forEach(walk); };
   const findAll = cls => { all.length = 0; walk(panel); return all.filter(c => c.className === cls); };
+  const fire = ms => { for (const [id, t] of [...pending]) if (t.ms === ms) { pending.delete(id); t.f(); } };
   ui.render();
+  const warmthBefore = game.view.warmth, coinsBefore = game.view.coins;
   document.getElementById('level-buttons').children
     .find(b => b.dataset.choice === 'glass').listeners.click();
   assert.ok(ui.gameUi.animating && panel.dataset.collapsed === '1');
   const stage = findAll('level-game-stage')[0];
   assert.ok(stage && !stage.hidden, 'stage overlay shown during the act');
-  const floats = findAll('level-game-float');
-  assert.ok(floats.some(f => /-3 🪙 金幣/.test(f.textContent)), 'floating coin delta');
+  assert.equal(findAll('level-game-float').length, 0, 'no floating numeric popups');
   assert.ok(findAll('level-game-particle').length >= 10, 'mood particles');
-  // Fire the first subtitle timer: narrator text types onto the screen.
-  const subTimers = [...pending.entries()].filter(([, t]) => t.ms === 0);
-  subTimers.forEach(([id, t]) => { pending.delete(id); t.f(); });
+  // Bars animate from the old value: warmth is deferred while folded (hidden there),
+  // the coin chip counts down with a bounce instead of a popup.
+  const chip = findAll('level-game-chip')[0];
+  assert.equal(chip.dataset.anim, 'down', 'coin chip animates on change');
+  fire(50); fire(50);
+  assert.ok(Number(findAll('level-game-chip-num')[0].textContent) < coinsBefore, 'coin number counts');
+  // Subtitles type slowly: first character only, next tick is 70–110 ms away.
   const sub = findAll('level-game-subtitle')[0];
   assert.equal(sub.dataset.who, 'narrator');
-  assert.ok(sub.textContent.length > 0, 'subtitle text on screen');
-  // Skip button ends the act at once and cleans every timer/node.
-  const skip = findAll('').find(c => c.dataset?.levelAction === 'game-skip-act')
-    || (() => { all.length = 0; walk(panel); return all.find(c => c.dataset?.levelAction === 'game-skip-act'); })();
-  assert.ok(skip, 'skip-act button while performing');
+  assert.equal(sub.textContent.length, 1, 'one character at a time');
+  assert.ok([...pending.values()].some(t => t.ms >= 70 && t.ms <= 110), 'slow typewriter tick');
+  // First skip press only speeds up: line completes, panel stays folded, label flips.
+  all.length = 0; walk(panel);
+  const skip = all.find(c => c.dataset?.levelAction === 'game-skip-act');
+  assert.ok(skip && /加速/.test(skip.textContent), 'first press is 加速');
+  skip.listeners.click();
+  assert.ok(ui.gameUi.animating && ui.gameUi.sped, 'sped up, not skipped');
+  assert.match(skip.textContent, /跳過/);
+  assert.ok(sub.textContent.length > 10, 'current line completed at once');
+  // Second press skips the whole performance and cleans every timer/node.
   skip.listeners.click();
   assert.ok(!ui.gameUi.animating); assert.equal(panel.dataset.collapsed, '');
-  assert.equal(pending.size, 0, 'skip cleans all timers');
+  assert.ok([...pending.values()].every(t => t.ms <= 1750),
+    'skip cleans act timers; only bar-count animation remains');
   assert.ok(findAll('level-game-stage')[0].hidden, 'stage hidden after skip');
+  // On unfold the warmth bar animates from its old width to the new one.
+  const warmthBar = findAll('level-game-bar').find(b => b.dataset.kind === 'warmth');
+  assert.equal(warmthBar.dataset.anim, 'up');
+  const fill = warmthBar.children[1].children[0];
+  assert.equal(fill.style.width, `${Math.round(warmthBefore / 12 * 100)}%`, 'starts at old width');
+  fire(60);
+  assert.equal(fill.style.width, `${Math.round(game.view.warmth / 12 * 100)}%`, 'grows to new width');
   // Achievements page shows trigger conditions, locked or not.
   all.length = 0; walk(panel);
   all.find(c => c.dataset?.levelAction === 'game-achievements').listeners.click();
@@ -397,6 +430,9 @@ test('panel performs subtitles, floating deltas, skip, achievement hints', async
   assert.ok(hints.every(h => /觸發：/.test(h.textContent)));
   const css = readFileSync(new URL('../src/style.css', import.meta.url), 'utf8');
   assert.match(css, /level-game-subtitle\[data-who="luna"\]/);
-  assert.match(css, /level-game-float-up/);
+  assert.ok(!/level-game-float/.test(css), 'floating popups removed from CSS');
   assert.match(css, /level-game-particle-rise/);
+  assert.match(css, /level-game-fill\{[^}]*transition:width 1\.5s/);
+  assert.match(css, /level-game-subtitle\{[^}]*line-break:strict[^}]*text-wrap:balance/);
+  assert.match(css, /data-game="1"\] \.level-buttons button\{[^}]*line-break:strict/);
 });
