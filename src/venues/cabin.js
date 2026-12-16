@@ -78,7 +78,7 @@ export default {
     const fire = new THREE.Group(); fire.position.set(0, .18, .34); hearth.add(fire);
     const flames = [];
     for (const [x, s, c] of [[-.22, .5, 0xff7a2e], [0, .72, 0xffa63e], [.22, .46, 0xff8a34]]) {
-      const f = new THREE.Mesh(new THREE.ConeGeometry(.17 * s * 2, .62 * s * 1.6, 7), std(c, { emissive: c, emissiveIntensity: 1.6 }));
+      const f = new THREE.Mesh(new THREE.ConeGeometry(.17 * s * 2, .62 * s * 1.6, 7), std(c, { emissive: c, emissiveIntensity: .9 }));
       f.position.set(x, .3 * s * 1.6, 0); fire.add(f); flames.push(f);
     }
     cyl(fire, 0x4a3220, .06, .06, .7, 0, .06, 0, { rz: Math.PI / 2 });
@@ -86,7 +86,7 @@ export default {
     const stove = new THREE.Group(); stove.position.set(2.15, 0, -2.7); stove.visible = false; group.add(stove);
     cyl(stove, 0x333a42, .42, .46, .95, 0, .55, 0, { seg: 14 });
     cyl(stove, 0x22282e, .11, .11, 1.7, 0, 1.8, -.15);
-    box(stove, 0xff9a3e, .4, .34, .04, 0, .55, .45, { emissive: 0xff7a2e, emissiveIntensity: 1.4 });
+    box(stove, 0xff9a3e, .4, .34, .04, 0, .55, .45, { emissive: 0xff7a2e, emissiveIntensity: .8 });
 
     // Furniture: a crooked table, the chair that may be burned, a bed with a thin blanket.
     const table = new THREE.Group(); table.position.set(-2.15, 0, -1.35); table.rotation.z = .03; group.add(table);
@@ -175,7 +175,7 @@ export default {
     const sparkMat = new THREE.PointsMaterial({ color: 0xffd98a, size: .07, transparent: true, opacity: 0, depthWrite: false });
     const sparks = new THREE.Points(sparkGeo, sparkMat); sparks.visible = false; group.add(sparks);
     const MOOD_SPARK = { joy: 0xffd98a, sad: 0x8fc3e8, anger: 0xff7a5c, surprise: 0xffffff };
-    let view = { flags: {}, warmth: 0, comfort: 0 }, actSeq = 0, actStart = -9;
+    let view = { flags: {}, warmth: 0, comfort: 0 }, actSeq = 0, actStart = -9, baseWarm = 0;
     function renovate(next) {
       view = next || view;
       const f = view.flags || {};
@@ -206,8 +206,10 @@ export default {
       lamp.visible = view.comfort >= 3;
       rug.visible = view.comfort >= 2;
       const warmth = view.warmth || 0;
-      warm.intensity = (f.fireplace ? 26 : f.stove ? 16 : 0) + (lamp.visible ? 7 : 0);
-      hemi.intensity = .75 + warmth * .06;
+      // Gentle firelight, not a floodlight (the person, 2026-12-16: 「背景的火太亮了」).
+      baseWarm = (f.fireplace ? 8 : f.stove ? 5 : 0) + (lamp.visible ? 2.5 : 0);
+      warm.intensity = baseWarm;
+      hemi.intensity = .68 + Math.min(warmth, 8) * .025;
       hemi.color.set(warmth >= 5 ? 0xffe2c0 : warmth >= 2 ? 0xd8e2ea : 0xbdd3e8);
       moon.intensity = Math.max(.35, 1.1 - warmth * .1);
       snowMat.opacity = Math.max(.12, .9 - warmth * .11);
@@ -258,7 +260,9 @@ export default {
             sparkPos[i * 3 + 2] = Math.sin(ang) * r * .7 + .2;
           }
           sparkGeo.attributes.position.needsUpdate = true;
-          if (act.mood === 'joy') warm.intensity += Math.sin(actU * Math.PI) * 14;
+          // Set from the base, never +=: accumulating every frame blew the
+          // whole room out to orange within a second (2026-12-16 screenshot).
+          warm.intensity = baseWarm + (act.mood === 'joy' ? Math.sin(actU * Math.PI) * 3.5 : 0);
           if (act.mood === 'sad' || act.mood === 'anger') snowMat.opacity = Math.min(1, snowMat.opacity + .25 * Math.sin(actU * Math.PI));
         }
         if (cat.visible) cat.position.y = Math.sin(time * 1.8) * .012;   // breathing
