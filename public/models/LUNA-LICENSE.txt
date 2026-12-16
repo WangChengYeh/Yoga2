@@ -9,6 +9,6 @@ Made in the author's Avatar project (https://github.com/WangChengYeh/Avatar) on 
 their own licenses (THIRD_PARTY_ASSETS.md):
   body, teeth, eyes, eyelashes, eyebrows: MakeHuman, CC0
   top: "punkduck_sport_bra" by punkduck, CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), changed
-  hair: "rehmanpolanski_hair_bun_brown" by Rehman Polanski, CC0 on the pack's page, AGPL3 in the file, changed
+  hair: "rehmanpolanski_hair_bun_brown" by Rehman Polanski, CC0, changed
 
 (Files of this name before 2026-12-13 were a different model, made from Grab3D's CC0 "Woman Base Mesh"; those remain CC0.)
