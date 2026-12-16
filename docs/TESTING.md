@@ -4,17 +4,26 @@
 
 v0.13.1。以前的測試表與各版數量在 [archive/TESTING-history.md](archive/TESTING-history.md)；執行紀錄見 [VALIDATION](logs/VALIDATION.md)。
 
-## 每次推送（GitHub 自動跑，`.github/workflows/pages.yml`）
+## 兩種測試（2026-12-16：「要真的UT, 不能跑太久！」）
+
+**單元測試**：`npm run check`，本機約 5 秒。每個 PR 只等這個（和 `npm run build`）。
+
+- 只測一個模組，別的東西用替身。不開瀏覽器、不複製整個 App、不真的等時間：時間用 `t.mock.timers` 或把等待的函式傳進去。
+- 一項超過 5 秒就失敗（`--test-timeout`）。慢的改寫，或搬到 `tests/slow/`。
+
+**整個 App 的檢查**：合併到 `main` 之後 GitHub 才跑（`.github/workflows/pages.yml` 的 `whole-app`），不擋 PR。失敗了就接著修。
 
 ```sh
-npm ci
-npm run check                 # 語法檢查 + Node 單元測試（464 項，約 2 秒）
 npm run build                 # 靜態網站 dist/；index.html 必須和 src 同步
+npm run test:slow             # tests/slow/：每一版蓋樓介面的範例樓整套走一次；Luna 的每個點都不穿過墊子
 npm run test:settings-layout  # Chromium：全螢幕設定選單 6 種版面
+npm run test:building-api     # Chrome：走進範例樓、看表演、接瑜伽課
 npm run test:coach-render     # Chrome：第一次開網站，教練有畫出來（截圖留在 CI）
 npm run test:pose-sheet       # Chrome：Luna 擺出每一課的姿勢，畫成一張姿勢圖（留在 CI，人看）
 npm run test:pose-photo       # Luna 的半身圖跑 MediaPipe 骨架（需要 Python 3.12）
 ```
+
+改到哪一塊，合併前在本機跑那一塊的就好，例如改選單跑 `test:settings-layout`，改蓋樓介面跑 `test:slow`。
 
 `test:coach-render` 用全新的瀏覽器設定檔（上次存的教練 GLB 不會換掉 Luna），等 3D 準備好，再數畫面上半中間「不是背景」的像素。教練藏起來時是 0，會失敗。也檢查沒有要求已移除的學員模型。
 

@@ -510,33 +510,35 @@ test('Android app full test, 2026-12-14: in a level\'s lesson nothing heard move
  }finally{h.close();}
 });
 
-test('the sound check, 2026-12-14: a line said after the current one waits for it; both are heard whole', async () => {
+// The clock is the test's own: nothing here waits for real time.
+const pass=async(t,ms)=>{for(let i=0;i<ms;i+=10){t.mock.timers.tick(10);await Promise.resolve();}};
+test('the sound check, 2026-12-14: a line said after the current one waits for it; both are heard whole', async t => { t.mock.timers.enable({apis:['setTimeout']});
  const h=harness();try{
   h.panel.say('完成了，放鬆肩膀，休息一下。');const first=h.spoken.at(-1);first.onstart();
   h.panel.sayAfter('這一節做完了，辛苦了！');
-  await new Promise(r=>setTimeout(r,50));
+  await pass(t,50);
   assert.equal(h.spoken.at(-1),first,'not cut: the first is still the one being said');
-  first.onend();await new Promise(r=>setTimeout(r,450));
+  first.onend();await pass(t,450);
   assert.match(h.spoken.at(-1).text,/這一節做完了/,'then the second');
  }finally{h.close();}
 });
 
-test('the sound check, 2026-12-14: a show\'s lines are said in turn, none cut by the next; a line that waited 6 s is dropped', async () => {
+test('the sound check, 2026-12-14: a show\'s lines are said in turn, none cut by the next; a line that waited 6 s is dropped', async t => { t.mock.timers.enable({apis:['setTimeout']});
  const h=harness();try{
   h.panel.sayInTurn('第一回合');const first=h.spoken.at(-1);first.onstart();
   h.panel.sayInTurn('開打！');
-  await new Promise(r=>setTimeout(r,200));
+  await pass(t,200);
   assert.equal(h.spoken.at(-1),first,'the second waits');
-  first.onend();await new Promise(r=>setTimeout(r,250));
+  first.onend();await pass(t,250);
   assert.equal(h.spoken.at(-1).text,'開打！','then it is said');
  }finally{h.close();}
 });
 
-test('a line waiting for her to finish (sayAfter) is dropped by quiet, hush and silence (issue 653)',async()=>{
+test('a line waiting for her to finish (sayAfter) is dropped by quiet, hush and silence (issue 653)',async t=>{ t.mock.timers.enable({apis:['setTimeout']});
  for(const stop of ['quiet','hush','silence']){
   const h=harness();try{
    h.panel.say('第一句。');h.panel.sayAfter('等一下的那句。');h.panel[stop]();if(stop==='hush')h.panel.unhush();
-   await new Promise(r=>setTimeout(r,450));
+   await pass(t,450);
    assert.equal(h.spoken.some(u=>u.text==='等一下的那句。'),false,`${stop}: the waiting line was spoken`);
   }finally{h.close();}
  }

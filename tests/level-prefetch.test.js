@@ -53,7 +53,8 @@ test('with a pack: one download, its files kept as blob URLs under their own add
 test('a pack that fails is asked for again, never the small files', async () => {
   const log = [];
   const manifests = { a: { files: [{ file: 'f1' }, { file: 'f2' }], pack: { file: 'a.bin', bytes: 9 } } };
-  await levelPrefetch({ base: 'S/', packs: 'P/', fetch: fakeFetch(manifests, log), URL: { createObjectURL: () => 'blob:x' } }).start({ venue: 'a' });
+  const waits = []; await levelPrefetch({ base: 'S/', packs: 'P/', fetch: fakeFetch(manifests, log), wait: async ms => { waits.push(ms); }, URL: { createObjectURL: () => 'blob:x' } }).start({ venue: 'a' });
+  assert.deepEqual(waits, [1000, 2000], 'a little longer each time');
   assert.deepEqual(files(log), ['P/a.bin', 'P/a.bin', 'P/a.bin']);
 });
 
@@ -130,7 +131,7 @@ test('every show soundtrack is MP3 (plays in every browser), listed in its manif
 test('the person, 2026-12-14 (after 點版號更新 some files were old): manifests and packs carry the release version', async () => {
   const { APP_VERSION } = await import('../src/release.js');
   const asked = [], pack = new Uint8Array(0);
-  await levelPrefetch({ base: 'S/', packs: 'P/', fetch: fakeFetch({ a: { files: [{ file: 'x' }], pack: { file: 'a.bin' } } }, [], { asked }), URL: { createObjectURL: () => 'blob:x' } }).start({ venue: 'a' }).catch(() => {});
+  await levelPrefetch({ base: 'S/', packs: 'P/', fetch: fakeFetch({ a: { files: [{ file: 'x' }], pack: { file: 'a.bin' } } }, [], { asked }), wait: async () => {}, URL: { createObjectURL: () => 'blob:x' } }).start({ venue: 'a' }).catch(() => {});
   assert.ok(asked.length > 0);
   for (const url of asked.filter(u => /manifest\.json|\.bin/.test(u))) assert.match(url, new RegExp(`[?&]v=${APP_VERSION.replaceAll('.', '\\.')}$`), url);
 });

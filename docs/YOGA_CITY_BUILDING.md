@@ -143,8 +143,9 @@ export default {
 
 **怎麼守**：
 
-- `tests/building-api.test.js`（每次 `npm run check`）：名單上的都還在、新的有登記；把每一版的範例樓用現在的指令放上地圖、跑蓋樓的檢查，再量 Luna 的手腳、鏡頭、字幕、場地和樓的每個形狀，跟那一版當天記下的比。
-- `npm run test:building-api`（每個 PR 的自動檢查）：在真的 App 裡走進範例樓、看表演、接瑜伽課。
+- `tests/building-api.test.js`（每次 `npm run check`）：名單上的都還在、新的有登記。
+- `tests/slow/building-api.test.js`（`npm run test:slow`，合併後自動跑；改蓋樓介面時先在本機跑）：把每一版的範例樓用現在的指令放上地圖、跑蓋樓的檢查，再量 Luna 的手腳、鏡頭、字幕、場地和樓的每個形狀，跟那一版當天記下的比。
+- `npm run test:building-api`（合併後自動跑）：在真的 App 裡走進範例樓、看表演、接瑜伽課。
 - 範例樓的四個檔和 `measured.json` **不能改**，它們代表別人已經蓋好的樓。測試不過就改 App，不改它們。換 Luna 的模型讓她站的位置差超過 5 公分時，先問人。
 - `scripts/building-scope.mjs`：一棟樓只能加自己的檔案。`npm run building` 會看；別人 fork 來的 PR 由 `.github/workflows/building-scope.yml` 看，只讀檔名，不執行 PR 裡的任何東西。它只說出問題，合不合併還是人決定。作者自己同時改 App 和樓時，用 `npm run building -- <id> --app`。
 

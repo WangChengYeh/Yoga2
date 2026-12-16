@@ -126,14 +126,12 @@ test('Yoga 1 standing lessons: feet stay on the mat, back stays straight, each p
   const restHips = position(model, 'Hips'), restHead = position(model, 'Head');
   const mid = restFeet[0].clone().add(restFeet[1]).multiplyScalar(.5);
   for (const lesson of Object.values(ALL_LESSONS).filter((l) => l.id.startsWith('y1-'))) {
-    for (let t = 0; t <= lesson.duration; t += .5) {
+    for (let t = 0; t <= lesson.duration; t += .5) { // her whole skin against the mat: tests/slow/mat.test.js
       pose(t, lesson.id, lesson.motion(t));
       const feet = ['Left', 'Right'].map((side) => position(model, `${side}Foot`));
       const low = Math.min(feet[0].y, feet[1].y), now = feet[0].clone().add(feet[1]).multiplyScalar(.5);
       assert.ok(Math.abs(low - Math.min(restFeet[0].y, restFeet[1].y)) < .01, `${lesson.id} ${t}s: a foot stays on the mat`);
       assert.ok(Math.hypot(now.x - mid.x, now.z - mid.z) < .03, `${lesson.id} ${t}s: the coach does not slide`);
-      const box = new THREE.Box3().setFromObject(model, true);
-      assert.ok(box.min.y > -.03, `${lesson.id} ${t}s: nothing below the mat`);
       // 「人不能駝背」: the three spine bones stay in one line, the bend is at the hips.
       const s = ['Spine', 'Spine1', 'Spine2', 'Neck'].map((b) => position(model, b));
       const a = s[1].clone().sub(s[0]).normalize(), b = s[3].clone().sub(s[1]).normalize();

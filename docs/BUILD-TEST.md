@@ -10,7 +10,7 @@
 
 ```sh
 npm ci
-npm run check     # 語法檢查和單元測試，約 2 秒
+npm run check     # 語法檢查和單元測試，約 5 秒
 npm run build     # 做出 dist/
 ```
 
