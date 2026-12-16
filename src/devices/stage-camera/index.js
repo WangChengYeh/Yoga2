@@ -18,13 +18,13 @@ export function createStageCamera({ camera, controls = null }) {
   for (const key of LIMITS) Object.defineProperty(limits, key, { enumerable: true, get: () => controls?.[key], set: value => { if (controls) controls[key] = value; } });
   Object.preventExtensions(limits); // a key that is not a limit is a mistake
   // Whom the camera follows now: 'lesson' (the practice view and its framing), 'map' (the town's director, a door)
-  // or 'show' (a show's shots, the glide to the mat). One function says it (app.js gives it; before that, anyone).
+  // 'show' (a show's shots, the glide to the mat) or 'kitten' (a close look at one, coach/roam/kitten-look.js). One function says it (app.js gives it; before that, anyone).
   let who = null; const refused = {};
   const base = {
     camera, controls, limits,
     /** What the person changed, added on the program's shot; a new scene resets it (adjust.js, issue 710). */
     person: createPersonAdjust(),
-    /** follow(() => 'lesson' | 'map' | 'show'): the one place that says whom the camera follows. */
+    /** follow(() => 'lesson' | 'map' | 'show' | 'kitten'): the one place that says whom the camera follows. */
     follow(resolve) { who = resolve; },
     get source() { return who ? who() : null; },
     /** Writes that were not let through, by source (the debug bundle: who tried while it was not theirs). */
