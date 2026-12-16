@@ -5,7 +5,7 @@
 //   picture.js     drawing a frame; the canvas
 //   dom.js         el / one / all: the one way to an element
 //   fullscreen.js, fullscreen-tools.js, keyboard-room.js, practice-layout.js, camera-preview-layout.js (the hint is the bars' own: devices/bars/hint.js)
-export { createPracticeScene, loadCoachModel, fitCoachModel, prepareCoachMeshes, refreshCoachTextures, ORBIT } from './scene.js?v=0.17.106';
-export { downloadCoach, downloadText } from './coach-download.js?v=0.17.106';
-export { createPicture } from './picture.js?v=0.17.106';
-export { el, one, all } from './dom.js?v=0.17.106';
+export { createPracticeScene, loadCoachModel, fitCoachModel, prepareCoachMeshes, refreshCoachTextures, ORBIT } from './scene.js?v=0.17.107';
+export { downloadCoach, downloadText } from './coach-download.js?v=0.17.107';
+export { createPicture } from './picture.js?v=0.17.107';
+export { el, one, all } from './dom.js?v=0.17.107';
