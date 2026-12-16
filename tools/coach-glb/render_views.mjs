@@ -3,7 +3,9 @@
 //                           3000 pixels a metre, the middle 1.55 m up. fit_outlines.py reads deg45 and side.
 //   lit-front ... lit-turn  the same under one hard light from the side, then her head down, up and turned: hollows,
 //                           creases and ridges show only here.
-//   npm run build && node tools/coach-glb/render_views.mjs <coach.glb> <folder>   (CHROMIUM_BIN to pick Chrome)
+//   deg315, body            the other 45 degrees; her whole body from the front in the file's own pose (T).
+//   npm run build && node tools/coach-glb/render_views.mjs <coach.glb> <folder> [--spin 120]   (CHROMIUM_BIN to pick Chrome)
+// --spin N: N more pictures once round her head (spin-000.png ...), for a video.
 import { createServer } from 'node:http';
 import { readFile, writeFile, mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { spawn, execFileSync } from 'node:child_process';
@@ -11,7 +13,7 @@ import { extname, join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import assert from 'node:assert/strict';
 
-const [glbArg, outArg] = process.argv.slice(2); assert.ok(glbArg && outArg, 'usage: render_views.mjs <coach.glb> <folder>');
+const [glbArg, outArg] = process.argv.slice(2), spin = process.argv.includes('--spin') ? Number(process.argv[process.argv.indexOf('--spin') + 1]) || 120 : 0; assert.ok(glbArg && outArg, 'usage: render_views.mjs <coach.glb> <folder>');
 const root = resolve('dist'), glb = resolve(glbArg), out = resolve(outArg);
 const port = 48050 + Math.floor(Math.random() * 40), debugPort = 9580 + Math.floor(Math.random() * 40);
 let chrome = process.env.CHROMIUM_BIN;
@@ -34,7 +36,10 @@ const shoot = (name, scene, deg) => { const a = deg * Math.PI / 180; cam.positio
 const angles = { front: 0, deg45: 45, side: 89.8 };
 const app = new THREE.Scene(); app.background = new THREE.Color(0xe3e4e2); app.add(await loadCoachModel('./__coach.glb'));
 renderer.toneMapping = THREE[STAGE_LIGHTS.toneMapping]; renderer.toneMappingExposure = STAGE_LIGHTS.exposure;
-for (const [n, d] of Object.entries(angles)) shoot(n, app, d);
+for (const [n, d] of Object.entries({ ...angles, deg315: -45 })) shoot(n, app, d);
+for (let i = 0; i < ${spin}; i++) shoot('spin-' + String(i).padStart(3, '0'), app, i * 360 / ${spin});
+Object.assign(cam, { left: -.72, right: .72, top: .96, bottom: -.96 }); cam.updateProjectionMatrix(); cam.position.set(0, .87, 5); cam.lookAt(0, .87, 0); renderer.render(app, cam); shots.body = renderer.domElement.toDataURL('image/png');
+Object.assign(cam, { left: -.15, right: .15, top: .2, bottom: -.2 }); cam.updateProjectionMatrix();
 renderer.toneMapping = THREE.NoToneMapping;
 const lit = new THREE.Scene(), m = (await new GLTFLoader().loadAsync('./__coach.glb')).scene; lit.background = new THREE.Color(0xdde4e0); lit.add(m);
 lit.add(new THREE.HemisphereLight(0xffffff, 0x999999, 1.2)); const key = new THREE.DirectionalLight(0xffffff, 2.2); key.position.set(-2, 2.5, 1.5); lit.add(key);
