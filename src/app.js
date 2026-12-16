@@ -312,6 +312,8 @@ async function init() {
       if (Number.isInteger(n) && n >= 1 && n <= LESSONS.length) startLesson(n - 1); else if (q.has('course')) dispatch({ type: 'play' }); }
     syncPlayback(); syncTime();
     // Back after a restart for a level that would not load (issue 627): go there again.
+    // Back after an update or a reload: in the street she stands where she stood (issue 787).
+    { const at = codeFiles.takePlace(), q = new URLSearchParams(location.search); if (at && !q.has('lesson') && !q.has('course')) { levels.standOnMap(at); runtimeLog.record('play-mode', { phase: 'kept-place' }); } codeFiles.keepPlace(() => levels.whereOnMap()); }
     { const resume = codeFiles.takeResume(); if (resume?.level) { const l = levels.state.levels.find(x => x.id === resume.level); if (l) { runtimeLog.record('code-load', { phase: 'resumed', code: l.id }); setTimeout(() => levels.command({ name: 'go_level', arguments: { number: l.number } }), 1500); } } }
     console.info(`Yoga2: model ready in ${((performance.now() - started) / 1000).toFixed(2)}s`);
   }
