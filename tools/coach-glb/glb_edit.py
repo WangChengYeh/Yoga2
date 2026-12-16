@@ -1048,6 +1048,68 @@ def shape_field(g, f):
     return most
 
 
+def neck_zone(Q, cz, low=1.300, wide=.085):
+    """0..1: the neck, from above the collar up to the jaw: in front to the corner under the chin, behind the jaw up
+    to below the ears"""
+    th = np.degrees(np.abs(np.arctan2(Q[:, 0], Q[:, 2] - cz))); top = 1.372 + .046 * step(th, 60, 115)
+    return step(Q[:, 1], low, low + .025) * (1 - step(Q[:, 1], top - .004, top + .012)) * step(-np.hypot(Q[:, 0], Q[:, 2] - cz), -wide - .012, -wide)
+
+
+def neck_even(g, soft=.009, iters=40):
+    """2026-12-16 「脖子痕跡明顯」: a crease ran round the neck 3 cm below the jaw, where the body's coarse rows meet its
+    fine ones (the jaw's change had pulled it slanting), and a ridge down the middle of its front. The neck's surface
+    is relaxed a little, and its normals are the mean of the surface's within `soft` m, so light runs over it evenly."""
+    prims = [prim(g, n) for n in ('Head', 'Body')]; P = g.acc(prims[1]['attributes']['POSITION']).astype(float)
+    Z = (P[:, 1] > 1.28) & (P[:, 1] < 1.41) & (np.abs(P[:, 0]) < .09); cz = P[Z, 2].mean(); zone = lambda Q: neck_zone(Q, cz)
+    most = relax(g, ('Head', 'Body'), lambda Q: neck_zone(Q, cz, 1.335, .060), iters=iters, lam=.5, mu=-.51)     # not the collar: its edge is in the texture
+    Ps = [g.acc(p['attributes']['POSITION']).astype(float) for p in prims]; off = [0, len(Ps[0])]; A = np.vstack(Ps)
+    I = np.vstack([g.acc(p['indices']).astype(int).reshape(-1, 3) + o for p, o in zip(prims, off)])
+    # area-weighted face normals, spread evenly: the mean over the surface near each point
+    a, b, c = A[I[:, 0]], A[I[:, 1]], A[I[:, 2]]; fn = np.cross(b - a, c - a) / 2
+    near = (np.abs(a[:, 1] - 1.36) < .11) & (np.abs(a[:, 0]) < .13); a, b, c, fn = a[near], b[near], c[near], fn[near]; n = 5; pts, nor = [], []
+    for i in range(n):
+        for j in range(n - i):
+            u, v = (i + 1 / 3) / n, (j + 1 / 3) / n; pts.append(a + (b - a) * u + (c - a) * v); nor.append(fn)
+    pts, nor = np.vstack(pts), np.vstack(nor); tree = cKDTree(pts)
+    for p, Q in zip(prims, Ps):
+        N = g.acc(p['attributes']['NORMAL']).astype(float); w = zone(Q); hit = np.flatnonzero(w > 1e-3)
+        for k, q in zip(hit, tree.query_ball_point(Q[hit], 2.5 * soft)):
+            m = nor[q]; f = np.exp(-((pts[q] - Q[k]) ** 2).sum(1) / (2 * soft ** 2)) * (m @ N[k] > 0); t = (m * f[:, None]).sum(0); t /= max(np.linalg.norm(t), 1e-12)
+            t = N[k] * (1 - w[k]) + t * w[k]; N[k] = t / max(np.linalg.norm(t), 1e-12)
+        g.set_acc(p['attributes']['NORMAL'], N.astype(np.float32))
+    return most
+
+
+def neck_tone(g, shade=.3, much=.9, soft=.008, pink=1.5):
+    """2026-12-16 「脖子痕跡明顯」, its colours: under the jaw the skin was yellow and dark (the light of the photos it
+    came from), pink below, and the border between them looked like a stain. The broad colour of the neck's skin
+    becomes the one colour of its lower part; its fine grain stays, and so does a part (1 - shade) of the shadow
+    under the jaw."""
+    import cv2
+    ps = []; P = g.acc(prim(g, 'Body')['attributes']['POSITION']).astype(float); Z = (P[:, 1] > 1.28) & (P[:, 1] < 1.41) & (np.abs(P[:, 0]) < .09); cz = P[Z, 2].mean()
+    for n in ('Head', 'Body'):
+        p = prim(g, n); ii = g.j['textures'][g.j['materials'][p['material']]['pbrMetallicRoughness']['baseColorTexture']['index']]['source']
+        img = np.asarray(g.image(ii).convert('RGB')); idx, pos = texels(g, p, img.shape[1::-1]); k = (pos[:, 1] > 1.29) & (pos[:, 1] < 1.45) & (np.hypot(pos[:, 0], pos[:, 2] - cz) < .12)
+        lab = cv2.cvtColor((img.reshape(-1, 3)[idx[k]][None] / 255).astype(np.float32), cv2.COLOR_RGB2LAB)[0]; ps.append([ii, img, idx, k, pos[k], lab])
+    Q = np.vstack([x[4] for x in ps]); C = np.vstack([x[5] for x in ps]); skin = (C[:, 0] > 55) & (C[:, 1] < 24)      # not hair, not the top
+    cell = np.round(Q[skin] / .003).astype(int); _, inv, cnt = np.unique(cell, axis=0, return_inverse=True, return_counts=True); inv = inv.ravel()
+    mean = lambda A: np.stack([np.bincount(inv, A[:, i]) / cnt for i in range(3)], 1); cp, cc = mean(Q[skin]), mean(C[skin]); tree = cKDTree(cp)
+    base = np.median(C[skin & (Q[:, 1] > 1.325) & (Q[:, 1] < 1.35) & (Q[:, 2] > cz)], 0) + [0, pink, -.7]     # a touch toward the face's
+    pts = np.vstack([g.acc(prim(g, n)['attributes']['POSITION']) for n in ('Head', 'Body')]); nor = np.vstack([g.acc(prim(g, n)['attributes']['NORMAL']) for n in ('Head', 'Body')]); near = cKDTree(pts)
+    for ii, img, idx, k, pos, lab in ps:
+        th = np.degrees(np.abs(np.arctan2(pos[:, 0], pos[:, 2] - cz))); top = 1.397 + .010 * step(th, 25, 45) + .022 * step(th, 45, 90)
+        w = much * step(pos[:, 1], 1.305, 1.330) * (1 - step(pos[:, 1], top, top + .020)) * step(lab[:, 0], 50, 62) * (1 - step(lab[:, 1], 20, 26))
+        front = nor[near.query(pos)[1]][:, 2]; w = w * np.where(pos[:, 1] > 1.375, 1 - step(front, .15, .5) * (th < 75), 1) * (1 - step(th, 110, 135) * step(pos[:, 1], 1.385, 1.405)); m = np.flatnonzero(w > 1e-3)
+        d, j = tree.query(pos[m], k=40); f = np.exp(-d ** 2 / (2 * soft ** 2)); low = (cc[j] * f[..., None]).sum(1) / f.sum(1)[:, None]
+        new = lab[m] + w[m, None] * (base - low) * [shade, 1, 1]; rgb = cv2.cvtColor(new[None].astype(np.float32), cv2.COLOR_LAB2RGB)[0]
+        H, W = img.shape[:2]; o = img.reshape(-1, 3).astype(np.float32).copy(); t = idx[k][m]; o[t] = np.clip(rgb, 0, 1) * 255; o = o.reshape(H, W, 3)
+        have = np.zeros(H * W, np.float32); have[idx] = 1; have = have.reshape(H, W); hot = np.zeros(H * W, np.uint8); hot[t] = 1; hot = cv2.dilate(hot.reshape(H, W), np.ones((15, 15))) > 0
+        for _ in range(6):                                                                     # the margin round each piece
+            num = cv2.blur(o * have[..., None], (3, 3)); den = cv2.blur(have, (3, 3)); grow = (have == 0) & (den > 0) & hot; o[grow] = num[grow] / den[grow, None]; have[grow] = 1
+        g.set_image(ii, Image.fromarray(np.clip(o, 0, 255).astype(np.uint8)))
+    return base
+
+
 def under_bust(Q):      # the lower and outer edge of the bust down to the ribs
     return step(Q[:, 1], 1.035, 1.06) * step(-Q[:, 1], -1.15, -1.12) * step(Q[:, 2], .0, .03) * step(-np.abs(Q[:, 0]), -.2, -.17)
 
@@ -1172,6 +1234,7 @@ if __name__ == '__main__':
     ap.add_argument('--bangs', type=float, help='thin bangs on the forehead: 1 = the usual amount')
     ap.add_argument('--cheeks', type=float, default=2.5); ap.add_argument('--chin', type=float, default=2.0)
     ap.add_argument('--shape-field', help='2026-12-16: a JSON file from fit_outlines.py: one smooth change fitted to the front, 45-degree and side outlines together')
+    ap.add_argument('--neck-even', action='store_true', help='2026-12-16 「脖子痕跡明顯」: the crease round the neck and the ridge down its front evened out')
     ap.add_argument('--pretty', type=float, help='2026-12-14 「目標就是年輕漂亮」: 臥蠶, pinker lips, the ears held closer to the head; 1 = the usual amount')
     ap.add_argument('--neat', action='store_true', help="the top's edges smooth, its creases off")
     ap.add_argument('--young', type=float, help='2026-12-14 goal 「把她變成20歲」: 1 = the full change of the body (slimmer calves, thighs, hips and upper arms, a toned belly)')
@@ -1230,4 +1293,6 @@ if __name__ == '__main__':
         print('wrists: the bones\' shares set anew at %d points' % elbow_weights(g, a.wrist_blend, joints=(('ForeArm', 'Hand', 'HandMiddle1'),)))
     if a.shape_field:      # last: it was fitted to the finished shape
         print('shape field: largest move %.1f mm' % (1000 * shape_field(g, json.load(open(a.shape_field)))))
+    if a.neck_even:
+        print('neck evened: largest move %.1f mm' % (1000 * neck_even(g))); print('neck tone (Lab):', neck_tone(g).round(1))
     g.save(a.out); print(a.out)
