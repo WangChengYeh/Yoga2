@@ -1,3 +1,4 @@
+import { net } from '../net/index.js?v=0.17.107';
 import { trackWebGPUCompletion } from '../gpu/completion.js?v=0.17.107';
 import { trackWebGPU } from '../gpu/tracker.js?v=0.17.107';
 import { normalizeContextWindow } from './context-settings.js?v=0.17.107';
@@ -46,7 +47,7 @@ self.onmessage=async({data})=>{
    // Gemma 4 when the GPU has 16-bit math and it has not failed here before (llm-choice.js);
    // otherwise there is no AI in the browser.
    // With the version and no cached copy (issue 359: v0.16.39 got the old list, still Gemma 4, and never tried Qwen).
-   const manifest=await globalThis.fetch(new URL('./llm-models.json?v=0.17.107',self.location.href),{cache:'no-cache'}).then(r=>r.ok?r.json():{web:[]}).catch(()=>({web:[]}));
+   const manifest=await net.json(new URL('./llm-models.json?v=0.17.107',self.location.href),{init:{cache:'no-cache'}}).then(m=>m||{web:[]}).catch(()=>({web:[]}));
    if(data.modelFile){
     try{await importModelFile(data.modelFile,manifest,{progress:(progress,text)=>self.postMessage({type:'progress',progress,detail:cleanAIText(text||'')})});}
     catch(error){self.postMessage({type:'error',stage,code:error?.code==='MODEL_FILE_WRONG'?'MODEL_FILE_WRONG':'MODEL_FILE_SAVE',error:aiErrorDetail(error)});return;}

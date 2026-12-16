@@ -94,6 +94,12 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
     aheadKey = key; prefetch.ahead(two);
     for (const level of two) { VENUES[level.venue]?.().catch(() => {}); if (level.show) SHOWS[level.show]?.().catch(() => {}); }
   }
+  // Still in the yoga hall, the coach here: the next level's files already come down (the person, 2026-12-16:
+  // 「要事先把 request 丢出来，而不要最后的时候才要」).
+  function stockNext() {
+    const levels = order.filter(l => l.kind !== 'hall'), next = levels.find(l => open(order.indexOf(l)) && !progress.done[l.id]) || levels[0];
+    if (next) void prefetch.stock([next]);
+  }
   // One rule for every move (the person, 2026-12-12: 「所有的邏輯要一致，離開某一關，要到地圖，再去
   // 另一關，去瑜伽館，也是先去地圖」): out of a level she first comes out on the map at its door,
   // then walks to the next building's door (a level, or the 瑜伽館) and goes in there.
@@ -234,7 +240,9 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
         try { onFailure('levels', 'ENTER_FAILED', { stage: here.id, error }); } catch {}
         // Issue 627: the page will not load this level's files again (iOS 27); start it again and come back here.
         if (error?.why === 'remembered' && code?.mayRestart) { say('程式要重新整理一下，馬上帶你回來。'); await wait(1200); code.restart({ level: here.id }); return; }
-        await fadeTo(false); dispatch({ type: 'map', by: 'enter-failed' }); return;
+        await fadeTo(false); dispatch({ type: 'map', by: 'enter-failed' });
+        if (error?.why === 'download') say(`第 ${here.number} 關的場地還沒下載完，網路好一點再進門一次，會接著下載。`);
+        return;
       }
       if (my !== token) { leaveVenue(); return; }
       scene.add(venue.group); venueSky = venue.sky ?? null;
@@ -516,7 +524,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
       render();
       return true;
     },
-    inLevel: () => state.phase !== 'map',
+    inLevel: () => state.phase !== 'map', stockNext,
     tour: options => tour.walk(options), stopTour: () => tour.stop(), get tourRunning() { return tour.on; },
     get enterTimes() { return enterTimes && { ...enterTimes, t0: undefined }; },
     get state() { return { ...state, chapter, showSeconds: player.playing || state.phase === 'show' ? show?.seconds ?? null : null, done: Object.keys(progress.done), levels: order.map(l => ({ id: l.id, number: l.number, name: l.name, chapter: l.chapter })) }; },

@@ -12,6 +12,7 @@
 import { versioned } from '../../versioned.js?v=0.17.107';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { net, SOON } from '../../devices/net/index.js?v=0.17.107';
 import { ROAD } from './level-layout.js?v=0.17.107';
 
 export const CAR = Object.freeze({
@@ -69,7 +70,7 @@ function free(root) {
 
 // The taxi's own files (its colour map lies beside it): with the release version too, or the browser keeps an old one.
 export function carFiles() { const m = new THREE.LoadingManager(); m.setURLModifier(u => versioned(u)); return m; }
-const loadCarModel = u => new GLTFLoader(carFiles()).loadAsync(u);
+const loadCarModel = u => net.get(u, { priority: SOON, what: 'Taxi' }).then(data => new GLTFLoader(carFiles()).parseAsync(data, new URL('.', new URL(u, globalThis.location?.href)).href));
 export function createCar({ lowPower = false, start = 0, url = null, onRuntime = () => {}, load = loadCarModel } = {}) {
   const car = new THREE.Group(); car.name = 'Yoga2Car';
   const boxes = new THREE.Group(); car.add(boxes);

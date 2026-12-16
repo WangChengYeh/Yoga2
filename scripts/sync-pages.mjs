@@ -13,6 +13,6 @@ html = html.replace('href="./style.css?', 'href="./src/style.css?');
 html = html.replace('"./vendor/html2canvas.esm.js"', '"https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.esm.js"');
 html = html.replace('"./vendor/three/three.module.js"', '"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"');
 html = html.replace('"./vendor/addons/"', '"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"');
-html = html.replace('src="./app.js?', 'src="./src/app.js?').replace('src="./update-entry.js?', 'src="./src/update-entry.js?');
+html = html.replace('src="./app.js?', 'src="./src/app.js?').replace('src="./update-entry.js?', 'src="./src/update-entry.js?').replace('src="./flow/early.js?', 'src="./src/flow/early.js?');
 await writeFile('index.html', html);
 console.log('GitHub Pages root entry synchronized.');

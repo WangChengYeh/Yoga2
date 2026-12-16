@@ -1,7 +1,9 @@
-import { createPracticeScene, loadCoachModel, fitCoachModel, refreshCoachTextures, downloadCoach, downloadText, createPicture, ORBIT } from './devices/display/index.js?v=0.17.107';
-const coachModelUrl = versioned(document.documentElement.dataset.modelUrl || './models/luna-v2.glb');
+import { createPracticeScene, loadCoachModel, fitCoachModel, refreshCoachTextures, downloadText, createPicture, ORBIT } from './devices/display/index.js?v=0.17.107';
+const coachModelUrl = coachUrl(); // early.js asked for it already
 // The town's taxi lies beside the coach's model (public/models/taxi/).
 const carModelUrl = versioned(new URL('taxi/taxi.glb', new URL(document.documentElement.dataset.modelUrl || './models/luna-v2.glb', location.href)).href);
+import { net, createNet } from './devices/net/index.js?v=0.17.107';
+import { coachUrl } from './flow/early.js?v=0.17.107';
 import { loadSavedCoach, setupCoachPanel } from './coach/model/coach-glb.js?v=0.17.107';
 import { createAvatarEnvelope, createAutoFraming, observeStageInsets, createStageCamera, EYES_OVER_HEAD } from './devices/stage-camera/index.js?v=0.17.107';
 import { cameraZoom } from './devices/stage-camera/camera-settings.js?v=0.17.107';
@@ -75,6 +77,8 @@ window.yogaAppStarted = true;
 const $ = (id) => el(document, id);
 const loadingScreen = createLoadingScreen({ document }); let practiceView = null;
 // 程式檔 (devices/code, issue 627): why a code file did not load, and starting the page again when iOS 27 will not load it again.
+// 網路 (devices/net): every file that comes down, in the run log from the first one on (early.js asked before this ran).
+net.listen(({ phase, file, got, total, tries, at }) => runtimeLog.record('net', { phase, code: `${file}:${got}:${total}:${tries}:${at}` }));
 const codeFiles = createCodeFiles({ onRuntime: (type, data) => runtimeLog.record(type, data), onFailure: (module, code, data) => failureLog.record(module, code, data) });
 window.__yoga2Code = { load: (name, fn) => codeFiles.load(name, fn), serverAnswers: () => codeFiles.serverAnswers() }; // checks (issue 627)
 // The camera's pose model would not load (issue 627: every 3 s, for good): if the server answers, the page remembers
@@ -251,7 +255,7 @@ async function init() {
   const started = performance.now();
   {
     scenePhase='model-download';
-    window.__yoga2CoachDownload = options => downloadCoach(coachModelUrl, options); // full test (issue 761)
+    window.__yoga2CoachDownload = ({ onEvent, ...options }) => createNet(options).get(coachModelUrl, { onEvent }); // full test (issue 761): a net of its own
     // 換教練: a GLB saved in this browser replaces Luna; if it cannot load, Luna it is.
     let model = null, coachName = null; coachSource = coachModelUrl;
     try { const saved = await loadSavedCoach(); if (saved) { model = saved.model; coachName = saved.name; coachSource = saved.glb; } }
@@ -262,8 +266,7 @@ async function init() {
     if (!model) {
       model = await loadCoachModel(coachModelUrl, { ...coachFit, onProgress: p => loadingScreen.detail(downloadText(p)),
         // Issue 761: each break and where it went on, so one bundle tells what the network did.
-        onEvent: ({ phase, got, total, tries, ms, error }) => { const code = `${got}/${total}:${tries}:${ms}ms`; runtimeLog.record('coach-download', { phase, code });
-          if (error) { loadingScreen.detail(`網路中斷，會從 ${(got / 1e6).toFixed(1)} MB 接著下載。`); failureLog.record('scene', phase === 'stalled' ? 'COACH_DOWNLOAD_STALLED' : 'COACH_DOWNLOAD_BROKEN', { stage: code, error }); } },
+        onEvent: ({ phase, got, total, tries, ms, error }) => { const code = `${got}/${total}:${tries}:${ms}ms`; if (error) { loadingScreen.detail(`網路中斷，會從 ${(got / 1e6).toFixed(1)} MB 接著下載。`); failureLog.record('scene', phase === 'stalled' ? 'COACH_DOWNLOAD_STALLED' : 'COACH_DOWNLOAD_BROKEN', { stage: code, error }); } },
         onDownloaded: () => { loadingScreen.detail('角色已下載，正在準備材質與骨架。'); scenePhase = 'model-decode'; } });
     } else fitCoachModel(model, coachFit);
     // iOS 27 compiles her shader about ten times slower than iOS 17 (16-19 s on the simulator).
@@ -294,6 +297,7 @@ async function init() {
     scenePhase='ready';runtimeLog.record('scene-ready');
     state.ready = true;
     loadingScreen.hide();
+    levels.stockNext();
     for (const id of ['play', 'restart', 'seek', 'stage-play']) $(id).disabled = false;
     lessonPanel.enable(true);
     // A course or lesson chosen on another page (its own address): it starts as soon as she is ready.
@@ -389,7 +393,7 @@ function getCoachContext(){
 }
 voicePanel = setupVoicePanel({aiMayLoad:()=>gpuLedger.free>=WEB_MODEL_BYTES,hearing:createHearing({hold:r=>pause.hold(r),release:r=>pause.release(r)}),mic,speech:soundOut.speech,mouthOpen:()=>Boolean(posePanel?.mouthTalking?.()),soundWanted:()=>soundWish?.value!==false,failureLog,play:{setMode:on=>playMode?playMode.setMode(on):'3D 還在準備，好了再試一次。',active:()=>Boolean(playMode?.active()),run:(steps,said)=>playMode?.run(steps,{afterSpeech:true,said})??null,speech:on=>playMode?.speech(on),level:step=>levels?.command(step)??null,levels:()=>levels?.state.levels||[],inLevel:()=>Boolean(levels&&levels.state.phase!=='map')},getBudget:()=>({...adaptive.caps,optionalLLM:adaptive.caps.optionalLLM&&!(renderCompletion?.diagnostics.pending>=2)}),getHint:()=>posePanel?.displayHint,publishHint:(hint,token)=>posePanel?.publishHint(hint,token),scheduler,onGPUCompletion:event=>{if(event?.clock!=='epoch-ms')return;for(const s of (event.samples||[]).slice(0,64)){const start=s.startMs-performance.timeOrigin,end=s.completedMs-performance.timeOrigin,submitted=s.submittedMs-performance.timeOrigin;adaptive.recordGPU({submittedMs:submitted,completedMs:end});taskLog.record('ai.gpu',start,end,{submittedMs:submitted,source:'webgpu-queue'});}},responseDeadlineMs:performancePreference.value.responseSeconds*1000,onMemoryEvent:({phase,code})=>{aiOnLedger();if(['LLM_RESPONSE_DEADLINE','GPU_MEMORY_ERROR','GPU_DEVICE_LOST'].includes(code))adaptive.pressure('gpu',code);memoryLog.mark(phase==='error'?'error':'boundary',{module:'ai',phase,code});},getContext:getCoachContext, onMediaState:()=>defaultMedia?.refresh(),onRuntime:recordActivity, getState: () => state, dispatch, getPose: () => posePanel?.summary });
 // The same bundle as 回報問題, for the Android tester to pull after each run (issue 338: 「測試的過程有相關的log，要抓回來分析」).
-const reportCapture=(id,options)=>captureReport({id,...options,memory:()=>{memoryLog.mark('boundary',{module:'report',phase:'capture-ready'});return memoryLog.diagnostics;},stage:one(document, '.studio'),render:()=>{if(renderer&&scene&&camera){picture.draw(scene,camera);return picture.canvas;}return null;},screenshot:html2canvas,diagnostics:()=>({failures:failureLog.diagnostics,soundOutput:{...(soundWish?.diagnostics||{}),showMusicBlocked:sound.blocked,unlocked:sound.unlocked,speaking:soundOut.speech.speaking,muted:soundOut.muted},play:{state:playMode?.active()?playMode.state:null,timeline:playMode?.timeline||[]},sceneStartup:{phase:scenePhase,error:sceneErrorInfo},taskPerformance:{...taskLog.exportTimeline(),gpuCompletion:gpuCompletionState()},scheduler:{...scheduler.diagnostics,preferences:performancePreference.value,adaptive:adaptive.diagnostics},runtime:runtimeLog.diagnostics,activity:activityLog.diagnostics,hintDisplay:hintDisplay?.diagnostics,autoFraming:$('auto-frame')?.checked?autoFraming?.diagnostics:{enabled:false},voice:voicePanel.diagnostics,camera:posePanel.diagnostics,course:{...state,lesson:courseFrame(state.time).lesson.id},skeleton:{coach:$('coach-skeleton-toggle').checked},models:{coach:'luna-v2',pose:'pose_landmarker_lite/float16/1',segmentation:'disabled-default',mediapipe:'0.10.32'},errors:[$('loading').hidden?null:$('loading-title').textContent,$('camera-feedback').textContent].filter(Boolean)})});window.__yoga2Capture=(options={images:false})=>reportCapture(crypto.randomUUID(),options);
+const reportCapture=(id,options)=>captureReport({id,...options,memory:()=>{memoryLog.mark('boundary',{module:'report',phase:'capture-ready'});return memoryLog.diagnostics;},stage:one(document, '.studio'),render:()=>{if(renderer&&scene&&camera){picture.draw(scene,camera);return picture.canvas;}return null;},screenshot:html2canvas,diagnostics:()=>({failures:failureLog.diagnostics,network:net.diagnostics,soundOutput:{...(soundWish?.diagnostics||{}),showMusicBlocked:sound.blocked,unlocked:sound.unlocked,speaking:soundOut.speech.speaking,muted:soundOut.muted},play:{state:playMode?.active()?playMode.state:null,timeline:playMode?.timeline||[]},sceneStartup:{phase:scenePhase,error:sceneErrorInfo},taskPerformance:{...taskLog.exportTimeline(),gpuCompletion:gpuCompletionState()},scheduler:{...scheduler.diagnostics,preferences:performancePreference.value,adaptive:adaptive.diagnostics},runtime:runtimeLog.diagnostics,activity:activityLog.diagnostics,hintDisplay:hintDisplay?.diagnostics,autoFraming:$('auto-frame')?.checked?autoFraming?.diagnostics:{enabled:false},voice:voicePanel.diagnostics,camera:posePanel.diagnostics,course:{...state,lesson:courseFrame(state.time).lesson.id},skeleton:{coach:$('coach-skeleton-toggle').checked},models:{coach:'luna-v2',pose:'pose_landmarker_lite/float16/1',segmentation:'disabled-default',mediapipe:'0.10.32'},errors:[$('loading').hidden?null:$('loading-title').textContent,$('camera-feedback').textContent].filter(Boolean)})});window.__yoga2Capture=(options={images:false})=>reportCapture(crypto.randomUUID(),options);
 setupReportPanel({onEvent:(type,data)=>{runtimeLog.record(type,data);memoryLog.mark(type.includes('error')?'error':'boundary',{module:'report',phase:type});},endpoint:reportEndpoint({search:location.search,fallback:document.documentElement.dataset.reportUrl||''}),capture:reportCapture});
 startScene();
 soundWish=soundOut.wish({document,button:$('sound-toggle')});

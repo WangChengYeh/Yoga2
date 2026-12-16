@@ -16,3 +16,9 @@ export function createLoadingScreen({ document, reload = () => document.defaultV
     failed(title, detail) { show(title, detail, false); $('retry').hidden = false; },
   };
 }
+
+/** What the loading card says while the coach is on her way (devices/net says how far). */
+export function downloadText({ got, total }) {
+  const mb = n => (n / 1e6).toFixed(1);
+  return total ? `正在下載 Luna：${mb(got)} / ${mb(total)} MB（${Math.floor(got / total * 100)}%）` : '正在下載 Luna…';
+}

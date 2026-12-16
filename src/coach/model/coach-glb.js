@@ -3,27 +3,8 @@
 // and used on every visit until it is removed. It never leaves the device.
 import { loadUploadedAvatar } from './glb-avatar.js?v=0.17.107';
 import { el } from '../../devices/display/dom.js?v=0.17.107';
-
-const DB = 'yoga2.coach', STORE = 'files', KEY = 'current';
-export function createCoachStore({ indexedDB = globalThis.indexedDB } = {}) {
-  let db = null;
-  const open = () => db ||= new Promise((resolve, reject) => {
-    if (!indexedDB) return reject(new Error('這個瀏覽器不能保存模型。'));
-    const request = indexedDB.open(DB, 1);
-    request.onupgradeneeded = () => request.result.createObjectStore(STORE);
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error || new Error('無法開啟模型儲存。'));
-  });
-  const run = async (mode, fn) => { const d = await open(); return new Promise((resolve, reject) => {
-    const tx = d.transaction(STORE, mode), request = fn(tx.objectStore(STORE)); let value;
-    request.onsuccess = () => { value = request.result; }; tx.oncomplete = () => resolve(value); tx.onerror = tx.onabort = () => reject(tx.error || new Error('模型儲存失敗。'));
-  }); };
-  return {
-    load: () => run('readonly', s => s.get(KEY)).then(v => v?.glb instanceof Blob ? v : null),
-    save: (glb, name) => run('readwrite', s => s.put({ glb, name: String(name || 'coach.glb').slice(0, 160) }, KEY)),
-    remove: () => run('readwrite', s => s.delete(KEY)),
-  };
-}
+import { createCoachStore } from './coach-store.js?v=0.17.107';
+export { createCoachStore } from './coach-store.js?v=0.17.107';
 
 // The model to use as coach: the saved GLB, checked again, or null for Luna.
 export async function loadSavedCoach({ store = createCoachStore(), load = loadUploadedAvatar } = {}) {

@@ -14,6 +14,7 @@ test('not files of the release: the page, its icon, questions to the server, oth
 test('issue 761: a file stamped with its own content is right only when the stamp is the file\'s', () => {
   const real = contentHash('/Yoga2/public/models/luna-v2.glb'); assert.match(real, /^h-[0-9a-f]{12}$/);
   assert.deepEqual(looseFiles(asks(`${O}/public/models/luna-v2.glb?v=${real}`), O, '1.2.3'), []);
+  assert.deepEqual(looseFiles(asks(`${O}/packs/gym.s.bin?v=${contentHash('/packs/gym.s.bin')}`), O, '1.2.3'), []); assert.match(contentHash('/packs/gym.s.bin'), /^h-/);
   assert.equal(looseFiles(asks(`${O}/public/models/luna-v2.glb?v=h-000000000000`), O, '1.2.3').length, 1);
 });
 test('a file the page itself names, and a script typed in by a test', () => {

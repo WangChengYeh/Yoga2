@@ -2,7 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { downloadCoach, downloadText, contentStamp } from '../src/devices/display/coach-download.js';
+import { createFile, contentStamp } from '../src/devices/net/file.js';
+import { createStore, PIECE } from '../src/devices/net/store.js';
+import { downloadText } from '../src/devices/display/loading-screen.js';
+const downloadCoach = (url, { caches, ...o }) => createFile(url, { subtle: null, what: 'Model', store: caches && contentStamp(url) ? createStore({ caches }) : null, ...o }).run();
 import { staleFiles } from '../src/versioned.js';
 
 // Issue 761 (the person's iPhone, 「Can not load」): Luna is 7.9 MB; a slow or broken download started from the first
@@ -70,7 +73,7 @@ test('issue 761: the finished file is kept under its hash; another Luna replaces
   same(await downloadCoach(`${base}h-aa`, { ...quick, caches, fetch: first.fetch })); assert.equal(first.asked.length, 1);
   await downloadCoach(`${base}h-bb`, { ...quick, caches, fetch: first.fetch }); await tick();
   await downloadCoach(`${base}0.17.1`, { ...quick, caches, fetch: first.fetch }); await tick();
-  assert.deepEqual([...held.keys()], [`${base}h-bb`]);
+  assert.deepEqual([...held.keys()], [`${base}h-bb&net-piece=0`]);
 });
 
 test('issue 761: the page asks for Luna by the hash of the file in the repo (changed her? node scripts/sync-pages.mjs)', () => {

@@ -180,3 +180,13 @@ test('issue 678: a file shared by packs is freed only when the last pack holding
     assert.equal(live.size, 0, 'no blob left'); assert.equal(packed.size, 0);
   } finally { globalThis.URL = realURL; }
 });
+
+// The person, 2026-12-16: the next level's pack is asked for while she is still in the yoga hall, by its own hash, into
+// the browser's store; a pack that does not come is said, never taken for done.
+test('stock: the pack into the store long before, nothing opened; a pack that fails says so and is asked for again', async () => {
+  const asked = [], net = { diagnostics: { storing: true }, json: async u => /none/.test(u) ? null : { files: [], packSmall: { file: 'a.s.bin', bytes: 9, sha256: 'abcdef0123456789' } }, ahead: (u, o) => asked.push([u, o.bytes]), get: async () => { throw new TypeError('Load failed'); } };
+  const p = levelPrefetch({ base: 'S/', packs: 'P/', small: () => true, net, URL: { createObjectURL: () => 'blob:x' } });
+  await p.stock([{ venue: 'a', show: 'none' }]); assert.deepEqual(asked, [['P/a.s.bin?v=h-abcdef012345', 9]]);
+  for (let i = 0; i < 2; i++) assert.equal((await p.start({ venue: 'a' })).failed.message, 'Load failed');
+  net.diagnostics.storing = false; asked.length = 0; await p.stock([{ venue: 'b' }]); assert.deepEqual(asked, []);
+});

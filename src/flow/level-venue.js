@@ -23,7 +23,7 @@ export function createVenueLoader({ scene, camera, renderer = null, picture = nu
     entering = job;
     job.promise = Promise.all([code.load(`venue:${here.venue}`, () => VENUES[here.venue]()).then(m => { job.code.venue = true; mark('venue-code'); return m; }), here.show ? code.load(`show:${here.show}`, () => SHOWS[here.show]()).then(m => { job.code.show = true; mark('show-code'); return m; }) : null])
       .then(async ([venueModule, showModule]) => {
-        await files; mark('files');
+        const came = await files; if (came?.failed) throw Object.assign(new Error(`files: ${came.failed.message || came.failed}`, { cause: came.failed }), { why: 'download' }); mark('files');
         const venue = await venueModule.default.build({ THREE, renderer, quality: quality() });
         // A frame between building and warming: two short pauses in the walk, not one long one.
         await new Promise(done => requestAnimationFrame(() => done()));
