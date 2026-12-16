@@ -4,7 +4,7 @@
 # model is inside. Outputs an AAB (Google Play) and a universal APK (direct install).
 #   android/package.sh [--out dir] [--keystore path/to/yoga2-upload.jks] [--dev]
 # Google Play needs the upload key: --keystore (or YOGA2_KEYSTORE). The password is asked
-# here without showing it (or YOGA2_KEYSTORE_PASSWORD); alias YOGA2_KEY_ALIAS, default
+# here without showing it, unless android/remember-key.sh put it in the keychain (or YOGA2_KEYSTORE_PASSWORD); alias YOGA2_KEY_ALIAS, default
 # "upload"; key password YOGA2_KEY_PASSWORD, default the same. Without a keystore the debug
 # key is used: fine for direct install, refused by Google Play. The script prints which key
 # signed the AAB.
@@ -15,6 +15,10 @@ DEV=
 while [ $# -gt 0 ]; do case "$1" in --out) OUT=$2; shift ;; --keystore) YOGA2_KEYSTORE=$2; shift ;; --dev) DEV=1 ;; esac; shift; done
 if [ -n "$YOGA2_KEYSTORE" ]; then
   [ -f "$YOGA2_KEYSTORE" ] || { echo "No keystore $YOGA2_KEYSTORE" >&2; exit 1; }
+  # Kept in this Mac's keychain (android/remember-key.sh): nobody has to type it.
+  if [ -z "$YOGA2_KEYSTORE_PASSWORD" ] && command -v security >/dev/null 2>&1; then
+    YOGA2_KEYSTORE_PASSWORD=$(security find-generic-password -a "${YOGA2_KEY_ALIAS:-upload}" -s "${YOGA2_KEYCHAIN_ITEM:-yoga2-upload-keystore}" -w 2>/dev/null || true)
+  fi
   if [ -z "$YOGA2_KEYSTORE_PASSWORD" ]; then
     printf 'Keystore password: ' >&2; stty -echo 2>/dev/null; read -r YOGA2_KEYSTORE_PASSWORD; stty echo 2>/dev/null; echo >&2
   fi

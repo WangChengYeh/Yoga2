@@ -158,7 +158,7 @@ Claude Code 的 `/goal` 會讓 Claude 一輪接一輪做下去，直到條件達
      ```
 
      它會打 tag、建 Release、更新網頁；沒加 `--web` 的話，接著建置並上傳 Mac、Windows 的 App。
-- Android 要用人的 Google Play 上傳金鑰簽名（`--keystore <檔案>`，會問密碼）；沒有金鑰就不上傳 Android 檔案，並告訴人。
+- Android 要用人的 Google Play 上傳金鑰簽名（`--keystore <檔案>`；密碼由人用 `android/remember-key.sh` 收進這台 Mac 的鑰匙圈，沒有才會問）；沒有金鑰就不上傳 Android 檔案，並告訴人。
 - 每個平台怎麼建置、測試，哪幾步要人動手，見 [docs/BUILD-TEST.md](docs/BUILD-TEST.md)。
 
 ## AI
