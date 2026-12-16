@@ -46,3 +46,12 @@ test('once the sound is free a later tap starts nothing: the tap on a choice is 
   const out = createSoundOut({ window: w }), tap = w.listeners.get('touchend'); tap(); for (const f of changed) f(); await new Promise(r => setTimeout(r, 0)); const before = [resumed, w.played.length];
   ctx.state = 'suspended'; for (const f of changed) f(); tap(); tap(); assert.deepEqual([resumed, w.played.length], before); assert.equal(out.music.unlocked, true);
 });
+test('a show that begins with her talking has its music too: the clock runs before it begins (看房, the release test of v0.18.0)', async () => {
+  const wait = ms => new Promise(r => setTimeout(r, ms)), w = fakeWindow(); let ctx, resumed = 0, speaking = false; const changed = [];
+  w.AudioContext = class { constructor() { ctx = this; this.state = 'suspended'; this.destination = {}; } addEventListener(e, f) { changed.push(f); } resume() { resumed++; this.state = 'running'; for (const f of changed) f(); return Promise.resolve(); } createBuffer() { return {}; } createBufferSource() { return { connect() {}, start() {} }; } decodeAudioData(b, ok) { ok({ duration: 30 }); } };
+  w.speechSynthesis = { get speaking() { return speaking; }, speak() {}, cancel() {} }; w.SpeechSynthesisUtterance = class {}; w.fetch = async () => ({ ok: true, arrayBuffer: async () => new ArrayBuffer(8) });
+  const out = createSoundOut({ window: w, load: w.fetch }); out.music.audioContext(); w.listeners.get('touchend')(); await wait(0); ctx.state = 'suspended'; for (const f of changed) f();
+  const before = resumed; await wait(600); assert.equal(resumed, before, 'nothing to play: left alone');
+  await out.music.prepare('shows/house/audio.mp3'); speaking = true; assert.equal(ctx.state, 'running', 'before her first word'); assert.equal(resumed, before + 1);
+  out.music.stop(); assert.equal(out.floor.wanted, false, 'the show is over');
+});
