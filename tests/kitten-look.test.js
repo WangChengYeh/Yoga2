@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { createStageCamera } from '../src/devices/stage-camera/index.js';
+import { crouched } from '../src/coach/roam/play-motion.js';
 import { createKittenLook } from '../src/coach/roam/kitten-look.js';
 import { kittens } from '../src/show-kit/kitten.js';
 import { besideKitten, TOWN_KITTENS } from '../src/coach/roam/play-kittens.js';
@@ -55,4 +56,13 @@ test('beside every kitten of the town she stands within a metre, and at no build
   for (const k of TOWN_KITTENS) for (const [x, z] of k.at ? [[k.at[0], k.at[2]]] : k.path) for (const from of [{ x: 0, z: 0 }, { x: 9, z: -7 }, { x: -9, z: -20 }]) {
     const b = besideKitten({ x, z }, from); assert.ok(Math.hypot(b.x - x, b.z - z) <= 1); for (const d of doors) assert.ok(Math.hypot(b.x - d.x, b.z - d.z) > TOWN.reach, `${x},${z}`);
   }
+});
+test('she crouches before it, the camera comes down with her eyes, and she stands up again after (issue 795)', () => {
+  const t = town(), eyes = t.places[0].eyes; assert.equal(t.look.crouch, 0); t.look.tap(...t.where(0), 0);
+  for (let s = 0; s <= 2; s += 1 / 30) { eyes.y = 1.5 - .7 * t.look.crouch; t.cats.update(s); t.look.update(s); }
+  assert.equal(t.look.crouch, 1); assert.ok(t.look.at); assert.ok(Math.abs(t.camera.position.y - .8) < .1, `${t.camera.position.y}`);
+  t.look.tap(.9, .9, 2.1); t.run(2.1, 1); assert.equal(t.look.crouch, 0); assert.equal(t.look.on, false);
+});
+test('crouched: the knees bend, and standing up she is as before', () => {
+  const still = { armAngle: .12, lean: 0, depth: 0 }; assert.equal(crouched(still, 0), still); const down = crouched(still, 1); assert.ok(down.knee > 1.4); assert.ok(crouched(still, .5).knee < down.knee); assert.equal(down.armAngle, .12);
 });
