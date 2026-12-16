@@ -3,6 +3,7 @@
 // are the map's own there and the practice room's elsewhere. One source of the scene's camera, with its own
 // state (what the practice room's limits were, whether the view from above is on).
 import * as THREE from 'three';
+import { STREET, nearness } from './director.js?v=0.17.97';
 
 export function createMapView({ stageCamera, playMode, phase, opening = () => false, middle }) {
   const { camera, controls } = stageCamera;
@@ -18,10 +19,11 @@ export function createMapView({ stageCamera, playMode, phase, opening = () => fa
   let levelPolar = null, levelMaxPolar = null, levelNear = null, over = false;
   // The town's camera looks at a point on the ground: the practice room's lowest angle (104° from
   // straight down, fine for a target at her waist) took it under the street (issue 211, the person's
-  // iPhone screenshot: houses seen from below). On the map it stays at least 11° above the ground.
+  // iPhone screenshot: houses seen from below). On the map it stays at least 11° above the ground,
+  // and comes down level with her eyes only next to her (issue 713).
   const MAP_MAX_POLAR = .44 * Math.PI;
   function polarLimits(onMap) {
-    const min = onMap ? Math.min(levelPolar, .1) : levelPolar, max = onMap ? Math.min(levelMaxPolar, MAP_MAX_POLAR) : levelMaxPolar;
+    const min = onMap ? Math.min(levelPolar, .1) : levelPolar, max = onMap ? Math.min(levelMaxPolar, MAP_MAX_POLAR + (Math.PI / 2 - MAP_MAX_POLAR) * nearness(camera.position.distanceTo(controls.target), 31)) : levelMaxPolar;
     if (controls.minPolarAngle !== min) stageCamera.limits.minPolarAngle = min;
     if (controls.maxPolarAngle !== max) stageCamera.limits.maxPolarAngle = max;
   }
@@ -51,7 +53,7 @@ export function createMapView({ stageCamera, playMode, phase, opening = () => fa
     // High and steep: a portrait screen shows the buildings on both sides of the avenue and only
     // ground, no sky (the person: 「只要有地面」).
     stageCamera.limits.maxDistance = MAP_ZOOM_OUT;
-    if (!playMode.aim?.('street', { now: true })) { stageCamera.setTarget(me.x, 1, me.z); stageCamera.setPosition(me.x, 28, me.z + 15); stageCamera.update(); }
+    if (!playMode.aim?.('street', { now: true })) { stageCamera.setTarget(me.x, STREET.target[1], me.z); stageCamera.setPosition(me.x, STREET.pos[1], me.z + STREET.pos[2]); stageCamera.update(); }
   }
   // 「俯瞰街景」 (camera overview): the bird's-eye view of the whole town, only on the map. The
   // camera goes out to the farthest distance; overview() turns it into the view from above.

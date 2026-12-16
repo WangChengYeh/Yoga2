@@ -70,8 +70,8 @@ export function observeStageInsets({document,viewport,Observer=globalThis.Resize
  return {refresh,get value(){return {...current};},get size(){return {...size};},dispose(){observer?.disconnect();document.removeEventListener?.('scroll',refresh,true);}};
 }
 // getZoom: 相機遠近 (issue 222). 1 is this framing; 2 and 4 stand that much farther back; below 1 the
-// camera comes closer and looks higher, at 0.25 at her face (the top of her envelope).
-export function createAutoFraming({camera,controls,getPoints,getSize,getInsets=()=>({left:0,right:0,top:0,bottom:0}),fill=.92,getZoom=()=>1}){
+// camera comes closer and aims at her eyes, all the way from half the distance on (issue 713). getEyes: where they are.
+export function createAutoFraming({camera,controls,getPoints,getSize,getInsets=()=>({left:0,right:0,top:0,bottom:0}),fill=.92,getZoom=()=>1,getEyes=()=>null}){
  let initialized=false,last=null,frames=0,lastDistance=null,lastRequired=null,lastCount=0 ;
  const box=new THREE.Box3(),back=new THREE.Vector3(),right=new THREE.Vector3(),up=new THREE.Vector3(),offset=new THREE.Vector3();
  const relative=()=>{const o=camera.position.clone().sub(controls.target),flat=Math.hypot(o.x,o.z),deg=r=>Math.round(r*180/Math.PI);return {horizontalDeg:deg(Math.atan2(o.x,o.z)),heightDeg:deg(Math.atan2(o.y,flat)),distance:+o.length().toFixed(2),fov:camera.fov,y:+camera.position.y.toFixed(2),flat:+flat.toFixed(2)};}; // fov, y, flat: how far below her face the lens is (issue 457)
@@ -80,7 +80,7 @@ export function createAutoFraming({camera,controls,getPoints,getSize,getInsets=(
  return {reset(){initialized=false;last=null;},update(now){
   const points=getPoints().filter(p=>Number.isFinite(p.x)&&Number.isFinite(p.y)&&Number.isFinite(p.z)),size=getSize();if(!points.length||!(size.width>0&&size.height>0))return false;
   if(camera.aspect!==size.width/size.height){camera.aspect=size.width/size.height;camera.updateProjectionMatrix();}
-  box.makeEmpty();points.forEach(p=>box.expandByPoint(p));const zoom=getZoom()>0?getZoom():1,center=box.getCenter(new THREE.Vector3()),desired=center.clone();if(zoom<1)desired.y=Math.max(center.y,box.max.y-(box.max.y-box.min.y)*zoom/2);const dt=last===null?0:Math.max(0,Math.min(.1,(now-last)/1000));last=now;
+  box.makeEmpty();points.forEach(p=>box.expandByPoint(p));const zoom=getZoom()>0?getZoom():1,center=box.getCenter(new THREE.Vector3()),desired=center.clone();if(zoom<1){const k=Math.min(1,(1-zoom)/.5),eyes=getEyes()||{x:center.x,y:box.max.y-(box.max.y-box.min.y)*.08,z:center.z};desired.lerp(eyes,k);}const dt=last===null?0:Math.max(0,Math.min(.1,(now-last)/1000));last=now;
   const target=initialized?controls.target.clone().lerp(desired,1-Math.exp(-dt*4)):desired;
   back.subVectors(camera.position,controls.target);if(back.lengthSq()<1e-8)back.set(0,0,1);back.normalize();right.crossVectors(camera.up,back).normalize();up.crossVectors(back,right).normalize();
   const insets=getInsets(),fov=camera.getEffectiveFOV?.()||camera.fov,tanY=Math.tan(fov*Math.PI/360),tanX=tanY*camera.aspect;

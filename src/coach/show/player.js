@@ -3,7 +3,7 @@
 // the flow (play-levels.js) tells it which show and venue, and asks whether it is over.
 import * as THREE from 'three';
 import { createShowRig } from './show-rig.js?v=0.17.97';
-import { showDistance, zoomShot, SHOW_MAX_SPAN, createPersonAdjust } from '../../devices/stage-camera/index.js?v=0.17.97';
+import { showDistance, zoomShot, SHOW_MAX_SPAN, EYES_OVER_HEAD, createPersonAdjust } from '../../devices/stage-camera/index.js?v=0.17.97';
 import { cameraZoom } from '../../devices/stage-camera/camera-settings.js?v=0.17.97';
 import { setupShowGestures, onDocument } from '../../devices/touch/index.js?v=0.17.97';
 import { versioned } from '../../versioned.js?v=0.17.97';
@@ -208,9 +208,9 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
       const ox = place?.mat?.x || 0, oz = place?.mat?.z || 0;
       // 相機遠近 (issue 222): the show's camera on its own line, zoom times as far; closer than 1x it
       // looks up towards her face.
-      const adj = person.value, zoom = cameraZoom() * adj.zoom, head = zoom < 1 ? (playing.rig.where('Head', B[0]), B[0].y + .08) : null; // Head bone: the base of the head
+      const adj = person.value, zoom = cameraZoom() * adj.zoom, head = zoom < 1 ? (playing.rig.where('Head', B[0]), [B[0].x, B[0].y + EYES_OVER_HEAD, B[0].z]) : null; // her eyes now
       const z = zoomShot([c.pos[0] - ox, c.pos[1], c.pos[2] - oz], [c.look[0] - ox, c.look[1], c.look[2] - oz], zoom, head);
-      if (adj.turnDeg || adj.upDeg) z.pos = person.apply(z.pos, z.target, { withZoom: false });
+      if (adj.turnDeg || adj.upDeg) z.pos = person.apply(z.pos, z.target, { withZoom: false }).pos;
       stageCamera.setPosition(...z.pos); stageCamera.fov = c.fov; stageCamera.near = Math.min(camera.near, .05); stageCamera.project();
       look.set(...z.target); stageCamera.lookAt(look);
       keepBig();

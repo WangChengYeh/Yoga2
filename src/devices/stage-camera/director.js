@@ -11,7 +11,10 @@
 
 // The street view looks at her (issue 305): when the person touches the screen the camera is theirs
 // as it is, and turning or pinching goes around her, with no move by the program.
-export const STREET = Object.freeze({ pos: Object.freeze([0, 28, 15]), target: Object.freeze([0, 1, 0]) });
+// Her eyes (m above her feet, standing): what the camera aims at (issue 713: 「相機對準眼睛，zoom in 眼對眼才是對的」).
+// Measured on the coach's GLB; EYES_OVER_HEAD is how far above her Head bone they are, for a show's moving head.
+export const EYE_Y = 1.5, EYES_OVER_HEAD = .085;
+export const STREET = Object.freeze({ pos: Object.freeze([0, 27 + EYE_Y, 15]), target: Object.freeze([0, EYE_Y, 0]) });
 // Her height (m) and how much of the screen's height she fills in the close shot.
 export const BODY = 1.75, CLOSE_FILL = .75;
 // A show's coach: standing, at least half the screen's height (NDC span of 2 is all of it).
@@ -19,17 +22,24 @@ export const BODY = 1.75, CLOSE_FILL = .75;
 // kept as it is; below it her head and feet stay on the screen.
 export const SHOW_MIN_SPAN = 2 * .5, SHOW_MAX_SPAN = 2 * .85, SHOW_MIN_DISTANCE = 2.2;
 
-// 相機遠近 (issue 222, camera-settings.js): a shot moved for the person's zoom. The camera stays on
-// its line to the point it looks at, zoom times as far. Closer than 1x the point it looks at rises
-// towards her face (headY), all the way at 0.25x, so coming close shows her face, not her belly.
-export function zoomShot(pos, target, zoom = 1, headY = null) {
-  if (!(zoom > 0) || zoom === 1) return { pos: [...pos], target: [...target] };
-  const t = zoom < 1 && headY != null ? Math.min(1, (1 - zoom) / .75) : 0;
-  const look = [target[0], target[1] + (t ? (headY - target[1]) * t : 0), target[2]];
-  return { pos: pos.map((v, i) => look[i] + (v - target[i]) * zoom), target: look };
+// How near a shot has come to her, 0 (the program's own distance, or far away) to 1 (eye to eye): at half the
+// program's distance for a shot near her; for a far one (the street) between
+// 4.5 m and 2.2 m, coming down right by her: earlier, the camera went through the house across the street.
+export function nearness(distance, own) {
+  const far = Math.min(4.5, own), near = Math.min(2.2, own / 2);
+  const k = Math.max(0, Math.min(1, (far - distance) / Math.max(1e-6, far - near))); return k * k * (3 - 2 * k);
 }
-// Her face's height (m) in the close shot's frame.
-export const FACE_Y = BODY * .93;
+
+// A shot moved for the zoom (相機遠近, issue 222, and the person's pinch): zoom times as far. Coming near, the point it
+// looks at moves to her eyes (eyeY) and the camera comes down level with them: up close it is eye to eye (issue 713),
+// not her belly seen from above. eyeY: their
+// height, or where they are ([x, y, z], a show's moving head); null: only the distance.
+export function zoomShot(pos, target, zoom = 1, eyeY = null) {
+  if (!(zoom > 0) || zoom === 1) return { pos: [...pos], target: [...target] };
+  const o = pos.map((v, i) => v - target[i]), own = Math.hypot(...o) || 1e-6, r = own * zoom, k = eyeY == null ? 0 : nearness(r, own);
+  const eyes = Array.isArray(eyeY) ? eyeY : [target[0], eyeY, target[2]], look = target.map((v, i) => (k ? v + (eyes[i] - v) * k : v)), up = Math.asin(Math.max(-1, Math.min(1, o[1] / own))) * (1 - k), side = Math.atan2(o[0], o[2]);
+  return { pos: [look[0] + r * Math.cos(up) * Math.sin(side), look[1] + r * Math.sin(up), look[2] + r * Math.cos(up) * Math.cos(side)], target: look };
+}
 
 // The close shot for her heading (0 faces the first camera, +z), the camera's vertical field (deg)
 // and the person's zoom.
@@ -39,7 +49,7 @@ export const PLAY_FOV = 35;
 export function closeShot(heading = 0, fov = 35, zoom = 1) {
   const half = Math.tan((fov * Math.PI) / 360), d = (BODY / 2 / CLOSE_FILL) / half;
   const fx = Math.sin(heading), fz = Math.cos(heading);
-  const shot = zoomShot([fx * d, 1.3, fz * d], [0, BODY * .52, 0], zoom, FACE_Y);
+  const shot = zoomShot([fx * d, 1.3, fz * d], [0, BODY * .52, 0], zoom, EYE_Y);
   return { ...shot, distance: d * zoom };
 }
 

@@ -11,7 +11,7 @@ const X = [1, 0, 0], Y = [0, 1, 0], Z = [0, 0, 1];
 export const BAR = Object.freeze({ x: 1.175, y: 2.72, z: -5.2 + .55 + .95 });
 export const BOX = Object.freeze({ x: -4.75, z: -.1, turn: .35, top: .9 });
 const FRONT = [Math.sin(BOX.turn), Math.cos(BOX.turn)], FROM = [BOX.x + FRONT[0] * 1.05, BOX.z + FRONT[1] * 1.05];
-const BOX_YAW = Math.atan2(-FRONT[0], -FRONT[1]) * 180 / Math.PI;
+const BOX_YAW = Math.atan2(-FRONT[0], -FRONT[1]) * 180 / Math.PI, OUT = BOX_YAW + 180, BACK = BOX_YAW + 360; // facing the box, away from it, and the box again
 const SWING = [0, -.6], SLAM = [0, .3];
 
 const POSE = {
@@ -28,6 +28,13 @@ const POSE = {
   // Box jumps: loaded, tucked in the air, arms up on the box.
   crouch: { LeftUpLeg: [[X, -48]], RightUpLeg: [[X, -48]], LeftLeg: [[X, 82]], RightLeg: [[X, 82]], Spine: [[X, 16]], LeftArm: [[Z, -62], [X, 25]], RightArm: [[Z, 62], [X, 25]] },
   tuck: { LeftUpLeg: [[X, -85]], RightUpLeg: [[X, -85]], LeftLeg: [[X, 100]], RightLeg: [[X, 100]], Spine: [[X, 10]], LeftArm: [[Y, -85], [X, -30]], RightArm: [[Y, 85], [X, -30]] },
+  // Turning round on the box: one knee up, then the other. Down again: a small dip, legs reaching for the floor, a soft
+  // landing with the chest up and the arms a little out.
+  stepL: { LeftUpLeg: [[X, -32]], LeftLeg: [[X, 52]], LeftArm: [[Z, -62]], RightArm: [[Z, 62]] },
+  stepR: { RightUpLeg: [[X, -32]], RightLeg: [[X, 52]], LeftArm: [[Z, -62]], RightArm: [[Z, 62]] },
+  dip: { LeftUpLeg: [[X, -32]], RightUpLeg: [[X, -32]], LeftLeg: [[X, 56]], RightLeg: [[X, 56]], Spine: [[X, 12]], LeftArm: [[Z, -55]], RightArm: [[Z, 55]] },
+  drop: { LeftUpLeg: [[X, -20]], RightUpLeg: [[X, -20]], LeftLeg: [[X, 30]], RightLeg: [[X, 30]], Spine: [[X, 6]], LeftArm: [[Z, -30]], RightArm: [[Z, 30]], LeftFoot: [[X, 18]], RightFoot: [[X, 18]] },
+  land: { LeftUpLeg: [[X, -42]], RightUpLeg: [[X, -42]], LeftLeg: [[X, 72]], RightLeg: [[X, 72]], Spine: [[X, 14]], Neck: [[X, -8]], LeftArm: [[Z, -45]], RightArm: [[Z, 45]] },
   victory: { LeftArm: [[Z, 60]], RightArm: [[Z, -60]], Neck: [[X, -8]] },
   // Medicine ball: overhead (the ball between her hands), and the slam to the floor in front of her feet.
   over: { Spine: [[X, -6]], LeftArm: [[Y, -90], [X, -80]], RightArm: [[Y, 90], [X, -80]] },
@@ -52,9 +59,13 @@ const KEYS = Object.freeze([
   k(8.5, 'hinge', 0, SWING), k(9.3, 'swing', 0, SWING), k(10.05, 'hinge', 0, SWING), k(10.8, 'swing', 0, SWING), k(11.55, 'hinge', 0, SWING), k(12.3, 'swing', 0, SWING),
   k(13.05, 'hinge', 0, SWING), k(13.8, 'swing', 0, SWING), k(14.55, 'hinge', 0, SWING), k(15.2, 'swing', 0, SWING),
   k(15.5, 'stand', 0, FROM, BOX_YAW), k(16.1, 'crouch', 0, FROM, BOX_YAW), k(16.45, 'tuck', 0, [(FROM[0] + BOX.x) / 2, (FROM[1] + BOX.z) / 2], BOX_YAW, true), k(16.8, 'crouch', BOX.top, [BOX.x, BOX.z], BOX_YAW, true),
-  k(17.5, 'victory', BOX.top, [BOX.x, BOX.z], BOX_YAW), k(18.2, 'stand', BOX.top, [BOX.x, BOX.z], BOX_YAW), k(18.55, 'crouch', BOX.top, [BOX.x, BOX.z], BOX_YAW),
-  k(19, 'crouch', 0, FROM, BOX_YAW, true), k(19.6, 'stand', 0, FROM, BOX_YAW), k(20.1, 'crouch', 0, FROM, BOX_YAW),
-  k(20.45, 'tuck', 0, [(FROM[0] + BOX.x) / 2, (FROM[1] + BOX.z) / 2], BOX_YAW, true), k(20.8, 'crouch', BOX.top, [BOX.x, BOX.z], BOX_YAW, true), k(21.5, 'victory', BOX.top, [BOX.x, BOX.z], BOX_YAW), k(22.3, 'victory', BOX.top, [BOX.x, BOX.z], BOX_YAW),
+  k(17.3, 'victory', BOX.top, [BOX.x, BOX.z], BOX_YAW), k(17.6, 'stand', BOX.top, [BOX.x, BOX.z], BOX_YAW),
+  // Nobody leaps off a box backwards (issue 704: 「人會正面下來，不會原姿勢」): she turns round on it, comes down facing
+  // forward, stands up, and turns back to it for the second jump. The yaw goes on round, never back.
+  k(17.82, 'stepL', BOX.top, [BOX.x, BOX.z], BOX_YAW + 55), k(18.02, 'stand', BOX.top, [BOX.x, BOX.z], BOX_YAW + 95), k(18.22, 'stepR', BOX.top, [BOX.x, BOX.z], BOX_YAW + 145), k(18.42, 'stand', BOX.top, [BOX.x, BOX.z], OUT),
+  k(18.6, 'dip', BOX.top, [BOX.x, BOX.z], OUT), k(18.82, 'drop', 0, [(FROM[0] + BOX.x) / 2, (FROM[1] + BOX.z) / 2], OUT, true), k(19, 'land', 0, FROM, OUT, true), k(19.3, 'stand', 0, FROM, OUT),
+  k(19.45, 'stepL', 0, FROM, OUT + 55), k(19.6, 'stand', 0, FROM, OUT + 95), k(19.75, 'stepR', 0, FROM, OUT + 145), k(19.9, 'stand', 0, FROM, BACK), k(20.1, 'crouch', 0, FROM, BACK),
+  k(20.45, 'tuck', 0, [(FROM[0] + BOX.x) / 2, (FROM[1] + BOX.z) / 2], BACK, true), k(20.8, 'crouch', BOX.top, [BOX.x, BOX.z], BACK, true), k(21.5, 'victory', BOX.top, [BOX.x, BOX.z], BACK), k(22.3, 'victory', BOX.top, [BOX.x, BOX.z], BACK),
   k(22.5, 'over', 0, SLAM), k(23.1, 'over', 0, SLAM), k(23.4, 'slam', 0, SLAM), k(23.8, 'slam', 0, SLAM), k(24.5, 'over', 0, SLAM), k(24.8, 'over', 0, SLAM), k(25.1, 'slam', 0, SLAM), k(25.5, 'slam', 0, SLAM),
   k(26.2, 'over', 0, SLAM), k(26.5, 'over', 0, SLAM), k(26.8, 'slam', 0, SLAM), k(27.3, 'slam', 0, SLAM), k(27.75, 'stand', 0, SLAM), k(28.4, 'flex', 0, SLAM), k(30, 'flex', 0, SLAM),
 ]);

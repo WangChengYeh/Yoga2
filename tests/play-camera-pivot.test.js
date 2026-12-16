@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { setupPlayMode } from '../src/coach/roam/play-mode.js';
+import { EYE_Y, zoomShot } from '../src/devices/stage-camera/director.js';
 import { checkTool } from '../src/coach/talk/coach-tools.js';
 
 function town() {
@@ -44,15 +45,15 @@ test('issue 305: the person adjustment is added on every program shot and reset 
 test('issue 305: the camera is her horizontal angle, height angle and distance; a gesture sets them and they stay as she walks', () => {
   const { play, camera, controls, listeners, run } = town();
   run(40);
-  const s = play.state; controls.target.set(s.x, 1, s.z);
+  const s = play.state; controls.target.set(s.x, EYE_Y, s.z);
   listeners.start();
-  camera.position.set(s.x + 3, 1 + 3, s.z); // the person's swipe/pinch put it to her side, 45° up, 4.2 m
+  const r = camera.position.distanceTo(controls.target); camera.position.copy(controls.target).add(new THREE.Vector3(r * Math.SQRT1_2, r * Math.SQRT1_2, 0)); // the person's swipe: to her side, 45° up
   listeners.end(); run(2);
   const set = play.timeline.filter(e => e.event === 'camera-set').at(-1); assert.equal(set.event, 'camera-set');
-  assert.equal(Math.abs(set.horizontalDeg), 90); assert.equal(set.heightDeg, 45); assert.equal(set.distance, 4.2);
+  assert.equal(Math.abs(set.horizontalDeg), 90); assert.equal(set.heightDeg, 45); assert.ok(Math.abs(set.distance - r) < .06);
   // She walks off: the camera keeps all three.
   const before = play.state.camera, from = play.state;
-  play.run([checkTool('walk', { direction: 'left', distance_cm: 300 })]); controls.target.set(from.x, 1, from.z); listeners.start();
+  play.run([checkTool('walk', { direction: 'left', distance_cm: 300 })]); controls.target.set(from.x, EYE_Y, from.z); listeners.start();
   run(100); assert.ok(Math.hypot(play.state.x - from.x, play.state.z - from.z) > 1, 'she walked');
   assert.deepEqual(play.state.camera, before);
 });
@@ -82,4 +83,40 @@ test('issue 710: a command before the swipe has come to rest keeps the swipe, an
   // A new place: the person's change is gone, also what was not yet taken.
   listeners.start(); swipe(camera, controls, 10); listeners.end(); play.aim('close', { now: true }); run(5);
   assert.deepEqual(play.state.adjust, { turnDeg: 0, upDeg: 0, zoom: 1 });
+});
+
+test('issue 713: the camera aims at her eyes, and pinching in ends eye to eye, with no move after the fingers lift', () => {
+  const { play, camera, controls, listeners, run } = town();
+  play.aim('street', { now: true }); run(5);
+  assert.ok(Math.abs(controls.target.y - EYE_Y) < 1e-6, 'from the street shot on');
+  const down = () => Math.asin((camera.position.y - controls.target.y) / camera.position.distanceTo(controls.target)) * 180 / Math.PI, high = down(); assert.ok(high > 55);
+  listeners.start(); let last = high;
+  for (let i = 0; i < 40 && camera.position.distanceTo(controls.target) > 2; i++) { swipe(camera, controls, 0, .9); run(1); assert.ok(down() <= last + 1e-6, 'it comes down as it nears'); last = down(); }
+  assert.ok(Math.abs(down()) < .5, `level with her eyes (${down()})`); assert.ok(Math.abs(camera.position.y - EYE_Y) < .03 && Math.abs(controls.target.y - EYE_Y) < 1e-6);
+  const at = camera.position.clone(); listeners.end(); run(60);
+  assert.ok(camera.position.distanceTo(at) < .03, 'it stays there'); assert.equal(play.state.adjust.upDeg, 0, 'coming level is the program\'s, not a swipe');
+  // Back out: the street view again.
+  listeners.start(); for (let i = 0; i < 60 && camera.position.distanceTo(controls.target) < 30; i++) { swipe(camera, controls, 0, 1.1); run(1); } listeners.end(); run(60);
+  assert.ok(Math.abs(down() - high) < 1);
+});
+
+test('issue 713: the close shot (a dance) shows all of her, and pinching in goes from her middle to her eyes', () => {
+  const { play, camera, controls, listeners, run } = town();
+  play.aim('close', { now: true }); run(5); assert.ok(controls.target.y < 1);
+  listeners.start(); for (let i = 0; i < 8; i++) { swipe(camera, controls, 0, .9); run(1); } listeners.end(); run(40);
+  assert.ok(Math.abs(controls.target.y - EYE_Y) < .02 && Math.abs(camera.position.y - EYE_Y) < .05, `${controls.target.y} ${camera.position.y}`);
+});
+
+test('issue 713: up close on the street she turns round to the person, once; then a swipe goes round her', () => {
+  const { play, camera, controls, listeners, run } = town();
+  play.run([checkTool('face', { direction: 'north' })]); play.aim('street', { now: true }); run(60);
+  const away = () => { const s = play.state, o = camera.position.clone().sub(controls.target); return Math.abs(Math.atan2(Math.sin(s.heading - Math.atan2(o.x, o.z)), Math.cos(s.heading - Math.atan2(o.x, o.z)))) * 180 / Math.PI; };
+  assert.ok(away() > 170, 'her back to the camera');
+  const pinch = times => { listeners.start(); swipe(camera, controls, 0, times); run(1); listeners.end(); run(60); };
+  pinch(.5); assert.ok(away() > 170, 'still far: she minds her own way');
+  pinch(.13); assert.ok(away() < 1, `face to face (${away()})`);
+  listeners.start(); swipe(camera, controls, 90); listeners.end(); run(60); assert.ok(Math.abs(away() - 90) < 2, 'the person looks at her side');
+});
+test('issue 713: a show aims at her moving head, sideways too', () => {
+  const s = zoomShot([0, 1.5, 4], [0, 1.2, 0], .5, [.6, 1.9, -.2]); assert.deepEqual(s.target.map(v => +v.toFixed(6)), [.6, 1.9, -.2]); assert.ok(Math.abs(s.pos[1] - 1.9) < 1e-9);
 });
