@@ -14,6 +14,13 @@ test('a coach is an adult, dressed, and what is wrong is said', () => {
   for (const age of [12, 19, '30', undefined]) assert.match(wrong({ age }), /成年人/); assert.match(wrong({ clothes: [] }), /一套衣服/); assert.match(wrong({ clothes: [{ name: 'shoes05' }] }), /一套衣服/);
   assert.match(wrong({ body: { wings: 1 } }), /body\.wings/); assert.match(wrong({ clothes: [{ name: 'female_sportsuit01', color: 'red' }] }), /顏色/); assert.match(wrong({ targets: { '../x': 1 } }), /targets/);
 });
+// The person, 2026-12-16, with a photo of a cat: 「SOP 輸入動物」.
+test('an animal from its photo: what its recipe may say, and the guide names all of it', async () => {
+  const { ANIMALS, SHAPE, COLORS } = await import('../scripts/coach/recipe.mjs'), cat = JSON.parse(read('templates/coach/cat.json')), wrong = change => checkRecipe({ ...cat, ...change }, '/none').join('\n');
+  assert.match(wrong({ animal: 'dragon' }), /cat/); assert.match(wrong({ colors: { fur: 'orange' } }), /colors\.fur/); assert.match(wrong({ shape: { flat: 2 } }), /shape\.flat/); assert.match(wrong({ pattern: 'stars' }), /pattern/);
+  for (const a of ANIMALS) assert.ok(existsSync(new URL(`templates/coach/${a}.json`, root)), a); for (const k of [...Object.keys(SHAPE), ...Object.keys(COLORS)]) assert.ok(guide.includes(k), k);
+  assert.match(read('.gitignore'), /^coaches\/\*\.jpg$/m); assert.match(guide, /照片只在人的電腦上看/); // a pet's photo stays at home
+});
 test('coaches/README.md: its links, commands and fields are there', () => {
   for (const [, path] of guide.matchAll(/\]\((?!http)([^)#]+)/g)) assert.ok(existsSync(new URL(path, new URL('coaches/', root))), path);
   const scripts = JSON.parse(read('package.json')).scripts; for (const [, name] of guide.matchAll(/npm run ([\w-]+)/g)) assert.ok(scripts[name], name);

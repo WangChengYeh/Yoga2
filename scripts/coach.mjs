@@ -24,9 +24,9 @@ if (own) {
   const file = join(root, 'coaches', `${id}.json`); if (!existsSync(file)) stop(`No coaches/${id}.json: npm run new-coach -- ${id} <name> makes one.`);
   let recipe; try { recipe = JSON.parse(await readFile(file, 'utf8')); } catch (error) { stop(`coaches/${id}.json is not right JSON: ${error.message}`); }
   const wrong = checkRecipe(recipe, PACK); if (wrong.length) { for (const w of wrong) say(false, w); process.exit(1); }
-  const blender = findBlender(); if (!blender || !existsSync(join(PACK, 'hair'))) stop('Something is not installed yet: sh scripts/ready.sh coach');
+  const blender = findBlender(); if (!blender || (!recipe.animal && !existsSync(join(PACK, 'hair')))) stop(`Something is not installed yet: sh scripts/ready.sh ${recipe.animal ? 'animal' : 'coach'}`);
   await rm(out, { recursive: true, force: true }); await mkdir(out, { recursive: true });
-  const r = spawnSync(blender, ['-b', '--factory-startup', '--python-exit-code', '1', '--python', join(root, 'scripts/coach/make_coach.py'), '--', file, PACK, glb], { encoding: 'utf8', maxBuffer: 1 << 28 });
+  const r = spawnSync(blender, ['-b', '--factory-startup', '--python-exit-code', '1', '--python', join(root, `scripts/coach/${recipe.animal ? 'make_animal' : 'make_coach'}.py`), '--', file, ...(recipe.animal ? [] : [PACK]), glb], { encoding: 'utf8', maxBuffer: 1 << 28 });
   await writeFile(join(out, 'blender.log'), `${r.stdout}\n${r.stderr}`);
   if (!/COACH_OK/.test(r.stdout || '')) stop(`  FAIL making it: ${(`${r.stdout}${r.stderr}`.match(/COACH_FAIL (.*)/) || `${r.stderr}${r.stdout}`.match(/^\w*Error: .*$/m) || ['', 'see ' + join(out, 'blender.log')]).at(-1)}`);
   say(true, `made: test-results/coach/${id}/${id}.glb`);
@@ -61,15 +61,18 @@ try {
   // The sheet.
   const pick = ids => ids.map(i => frames.find(f => f.id === i)).filter(Boolean), poses = pick(['reach', 'side', 'open', 'y1-squat', 'y1-fold', 'y1-twist', 'y1-warrior-1', 'y1-warrior-2']);
   const tiles = [], rad = d => d * Math.PI / 180, look = (name, at, size, deg) => tiles.push({ name, shoot: () => { const c = at(); camera.fov = 25; camera.aspect = W / H; camera.near = .02; camera.updateProjectionMatrix(); const d = size / 2 / Math.tan(rad(12.5)); camera.position.set(c.x + d * Math.sin(rad(deg)), c.y + size * .04, c.z + d * Math.cos(rad(deg))); camera.lookAt(c); renderer.render(scene, camera); } });
-  const stand = { time: 0, id: undefined }, set = f => { pose(f.time, f.id); model.updateMatrixWorld(true); }, middle = () => new THREE.Box3().setFromObject(model, true).getCenter(new THREE.Vector3()), head = () => bone('Head').add(new THREE.Vector3(0, .07, 0));
-  const jobs = []; for (const [n, d] of [['臉 正面', 0], ['臉 45 度', 45], ['臉 側面', 90], ['臉 背面', 180]]) { look(n, head, .52, d); jobs.push(stand); } for (const [n, d] of [['全身 正面', 0], ['全身 45 度', 45], ['全身 側面', 90], ['全身 背面', 180]]) { look(n, middle, 2.05, d); jobs.push(stand); }
+  const stand = { time: 0, id: undefined }, set = f => { pose(f.time, f.id); model.updateMatrixWorld(true); }, middle = () => new THREE.Box3().setFromObject(model, true).getCenter(new THREE.Vector3());
+  // A head bigger than a person's (an animal's, with its ears): the close-ups take in all of it, not its whiskers.
+  pose(0); model.updateMatrixWorld(true); const headBox = new THREE.Box3(); model.traverse(o => { if (!o.isSkinnedMesh || /whisker/i.test(o.material?.name)) return; const k = o.skeleton.bones.findIndex(b => b.name.endsWith('Head')), { position, skinIndex, skinWeight } = o.geometry.attributes, at = new THREE.Vector3(); for (let i = 0; i < position.count; i++) for (let c = 0; c < 4; c++) if (skinIndex.getComponent(i, c) === k && skinWeight.getComponent(i, c) > .6) headBox.expandByPoint(o.getVertexPosition(i, at).applyMatrix4(o.matrixWorld)); });
+  const headTall = headBox.isEmpty() ? 0 : headBox.max.y - headBox.min.y, big = headTall > .36, headSize = big ? headTall * 1.35 : .42, headAt = up => big ? headBox.getCenter(new THREE.Vector3()) : bone('Head').add(new THREE.Vector3(0, up, 0));
+  const jobs = []; for (const [n, d] of [['臉 正面', 0], ['臉 45 度', 45], ['臉 側面', 90], ['臉 背面', 180]]) { look(n, () => headAt(.07), headSize * 1.24, d); jobs.push(stand); } for (const [n, d] of [['全身 正面', 0], ['全身 45 度', 45], ['全身 側面', 90], ['全身 背面', 180]]) { look(n, middle, 2.05, d); jobs.push(stand); }
   for (const f of poses) { look(f.name, middle, 2.5, 25); jobs.push(f); }
   const cv = document.createElement('canvas'), cols = 4, rows = Math.ceil(tiles.length / cols); cv.width = W * cols; cv.height = (H + 28) * rows; const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height);
   tiles.forEach((t, i) => { set(jobs[i]); t.shoot(); const x = i % cols * W, y = Math.floor(i / cols) * (H + 28); g.fillStyle = '#e8eee8'; g.fillRect(x + 2, y + 28, W - 4, H - 2); g.drawImage(renderer.domElement, x, y + 28); g.fillStyle = '#123'; g.font = '600 17px sans-serif'; g.fillText(t.name, x + 8, y + 20); });
   // The five the person decides from, always these (CONFIRM in scripts/coach/confirm.mjs), big enough for a phone held upright.
   const five = document.createElement('canvas'); five.width = CONFIRM_SIZE[0]; five.height = CONFIRM_SIZE[1]; const c5 = five.getContext('2d'); c5.fillStyle = '#fff'; c5.fillRect(0, 0, five.width, five.height); set(stand);
   for (const v of CONFIRM) {
-    const [x, y, w, h] = v.box, at = v.of === 'head' ? bone('Head').add(new THREE.Vector3(0, .06, 0)) : middle(), d = v.metres / 2 / Math.tan(rad(12.5)); renderer.setSize(w, h - 44);
+    const [x, y, w, h] = v.box, at = v.of === 'head' ? headAt(.06) : middle(), d = (v.of === 'head' ? headSize : v.metres) / 2 / Math.tan(rad(12.5)); renderer.setSize(w, h - 44);
     camera.fov = 25; camera.aspect = w / (h - 44); camera.updateProjectionMatrix(); camera.position.set(at.x + d * Math.sin(rad(v.deg)), at.y, at.z + d * Math.cos(rad(v.deg))); camera.lookAt(at); renderer.render(scene, camera);
     c5.fillStyle = '#e8eee8'; c5.fillRect(x + 3, y + 44, w - 6, h - 47); c5.drawImage(renderer.domElement, x, y + 44); c5.fillStyle = '#123'; c5.font = '600 28px sans-serif'; c5.fillText(v.name, x + 14, y + 32);
   }

@@ -1,9 +1,10 @@
 #!/bin/sh
 # sh scripts/ready.sh          What this computer still needs for adding a building (src/buildings/README.md)
 # sh scripts/ready.sh coach    the same for making a coach (coaches/README.md): says what is missing and the command
+# sh scripts/ready.sh animal   the same for a coach made from a pet's photo: Blender alone is enough
 # that installs each. It installs nothing: the AI shows the list to the person, asks, and installs after a yes. A plain
 # shell script, because Node may be one of the things missing.
-missing=0; later=0; for=${1:-building}
+missing=0; later=0; for=${1:-building}; animal=; [ "$for" = animal ] && animal=yes && for=coach
 case "$(uname -s)" in
   Darwin) os=mac ;;
   MINGW*|MSYS*|CYGWIN*) os=windows ;;
@@ -39,13 +40,13 @@ if [ "$for" = coach ]; then
   [ -z "$blender" ] && have blender && blender=blender
   if [ -z "$blender" ]; then
     need "Blender 4.2 or newer (builds the body), about 350 MB" "$(pick 'brew install --cask blender' 'winget install -e --id BlenderFoundation.Blender' 'sudo snap install blender --classic')"
-    need "MPFB, MakeHuman for Blender (after Blender)" "run this again when Blender is there; it tells the command"
+    [ -n "$animal" ] || need "MPFB, MakeHuman for Blender (after Blender)" "run this again when Blender is there; it tells the command"
   else
     ok "Blender"
-    if "$blender" -b --factory-startup --python-expr "import addon_utils; print('MPFB_' + ('YES' if any(m.__name__.split('.')[-1] == 'mpfb' for m in addon_utils.modules(refresh=True)) else 'NO'))" 2>/dev/null | grep -q MPFB_YES; then ok "MPFB (MakeHuman for Blender)"
+    if [ -n "$animal" ]; then :; elif "$blender" -b --factory-startup --python-expr "import addon_utils; print('MPFB_' + ('YES' if any(m.__name__.split('.')[-1] == 'mpfb' for m in addon_utils.modules(refresh=True)) else 'NO'))" 2>/dev/null | grep -q MPFB_YES; then ok "MPFB (MakeHuman for Blender)"
     else need "MPFB, MakeHuman for Blender (the body itself)" "\"$blender\" --online-mode --command extension install -s -e mpfb"; fi
   fi
-  if [ -d "${COACH_ASSETS:-$HOME/.yoga2/makehuman}/hair" ]; then ok "MakeHuman's hair, clothes and skins"; else need "MakeHuman's hair, clothes and skins, 281 MB" "npm run coach-assets"; fi
+  if [ -n "$animal" ]; then :; elif [ -d "${COACH_ASSETS:-$HOME/.yoga2/makehuman}/hair" ]; then ok "MakeHuman's hair, clothes and skins"; else need "MakeHuman's hair, clothes and skins, 281 MB" "npm run coach-assets"; fi
 elif have ffmpeg; then ok "ffmpeg"; else need "ffmpeg (makes the music)" "$(pick 'brew install ffmpeg' 'winget install -e --id Gyan.FFmpeg' 'sudo apt install ffmpeg')"; fi
 
 # Only for sending it at the end. A coach stays with the person: nothing is sent.

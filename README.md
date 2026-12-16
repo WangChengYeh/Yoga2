@@ -63,7 +63,7 @@
 
 ![用說的做出來的兩個教練](docs/coaches/examples.jpg)
 
-做法和規定：[做一個自己的教練](coaches/README.md)。
+也可以給一張貓的照片：「照這張照片，把我的貓做成教練」。做法和規定：[做一個自己的教練](coaches/README.md)。
 
 已經有 3D 教練的檔案：
 
