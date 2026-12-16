@@ -107,6 +107,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
                 self.webView.load(URLRequest(url: siteURL)); SelfTest(webView: self.webView, output: selfTestReport(output)).start()
             }
         } else {
+            // The Mac's own camera, not the iPhone nearby (Continuity Camera): 「不要一直要iPhone 跟Mac 連結 camera」.
+            if #available(macOS 13.0, *), let own = AVCaptureDevice.DiscoverySession(deviceTypes: [.builtInWideAngleCamera], mediaType: .video, position: .unspecified).devices.first { AVCaptureDevice.userPreferredCamera = own }
             AVCaptureDevice.requestAccess(for: .video) { _ in
                 DispatchQueue.main.async { self.webView.load(URLRequest(url: siteURL)) }
             }
@@ -125,7 +127,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
                  initiatedByFrame frame: WKFrameInfo, type: WKMediaCaptureType,
                  decisionHandler: @escaping (WKPermissionDecision) -> Void) {
         // A self-test never makes macOS ask: it uses camera and microphone only if already allowed.
-        let allowed = selfTestOutput == nil || [AVMediaType.video, .audio].allSatisfy { kind in
+        // It opens the camera only with --camera: macOS may hand over the iPhone nearby, and a test run every few minutes kept waking it.
+        let cameraToo = type == .microphone || CommandLine.arguments.contains("--camera")
+        let allowed = selfTestOutput == nil || cameraToo && [AVMediaType.video, .audio].allSatisfy { kind in
             (type == .camera && kind == .audio) || (type == .microphone && kind == .video) || AVCaptureDevice.authorizationStatus(for: kind) == .authorized }
         decisionHandler(origin.host == siteURL.host && allowed ? .grant : .deny)
     }

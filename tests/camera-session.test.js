@@ -133,11 +133,21 @@ test('a Mac uses its own camera, not the iPhone handed over nearby', async () =>
   const asked = [];
   const mediaDevices = {
     getUserMedia: async (c) => { asked.push(c.video.deviceId?.exact || null); const t = c.video.deviceId ? ownTrack : phoneTrack; return { getVideoTracks: () => [t], getTracks: () => [t] }; },
-    enumerateDevices: async () => [{ kind: 'videoinput', deviceId: 'phone', label: 'iPhone 13 Pro Max 的相機' }, { kind: 'videoinput', deviceId: 'own', label: 'FaceTime HD 相機' }],
+    enumerateDevices: async () => asked.length ? [{ kind: 'videoinput', deviceId: 'phone', label: 'iPhone 13 Pro Max 的相機' }, { kind: 'videoinput', deviceId: 'own', label: 'FaceTime HD 相機' }] : [{ kind: 'videoinput', deviceId: '', label: '' }], // no names before the person allows it
   };
   const session = new CameraSession({ mediaDevices, video: {}, createEngine: async () => ({}) });
   const stream = await session.openCamera();
   assert.equal(stream.getVideoTracks()[0], ownTrack);
   assert.deepEqual(asked, [null, 'own']);
   assert.equal(phoneTrack.stopped, true);
+});
+
+test('a Mac that knows its cameras by name never opens the iPhone, not even for a moment', async () => {
+  const asked = [], own = { label: 'FaceTime HD 相機', stop() {} };
+  const mediaDevices = {
+    getUserMedia: async (c) => { asked.push(c.video.deviceId?.exact || 'any'); return { getVideoTracks: () => [own], getTracks: () => [own] }; },
+    enumerateDevices: async () => [{ kind: 'videoinput', deviceId: 'phone', label: 'iPhone 13 Pro Max 的相機' }, { kind: 'videoinput', deviceId: 'own', label: 'FaceTime HD 相機' }],
+  };
+  await new CameraSession({ mediaDevices, video: {}, createEngine: async () => ({}) }).openCamera();
+  assert.deepEqual(asked, ['own']);
 });

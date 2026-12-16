@@ -10,10 +10,11 @@
 # --no-system-ai so Gemma 4 runs too. --ai system or --ai gemma runs one pass.
 # The AI model is a local file (default .cache/models/gemma-4-E2B-it.litertlm), linked into the
 # app's models folder, so the test downloads nothing.
+# The camera stays closed (macOS may hand over the iPhone nearby and wake it); --camera tests it too.
 set -e
 cd "$(dirname "$0")/.."
-URL=; PACKED=; AI=both; NATIVE_MODEL=.cache/models/gemma-4-E2B-it.litertlm
-while [ $# -gt 0 ]; do case "$1" in --live) URL=https://wangchengyeh.github.io/Yoga2/ ;; --packed) PACKED=1 ;; --model-file) NATIVE_MODEL=$2; shift ;; --ai) AI=$2; shift ;; esac; shift; done
+URL=; PACKED=; CAMERA=; AI=both; NATIVE_MODEL=.cache/models/gemma-4-E2B-it.litertlm
+while [ $# -gt 0 ]; do case "$1" in --live) URL=https://wangchengyeh.github.io/Yoga2/ ;; --packed) PACKED=1 ;; --model-file) NATIVE_MODEL=$2; shift ;; --ai) AI=$2; shift ;; --camera) CAMERA=--camera ;; esac; shift; done
 [ -n "$PACKED" ] || ./mac/build.sh >/dev/null
 mkdir -p test-results/mac
 # The app clears its own page storage in a self-test and writes its report to
@@ -60,13 +61,13 @@ else [ -n "$URL" ] || URL=$BASE; echo "Self-test on $URL"; WHERE="--url $URL"; f
 FAILED=0
 if [ "$AI" != gemma ]; then
   echo "== AI: the app's own choice (Apple Intelligence when it is on)"
-  run_app --self-test self-test.json $WHERE || FAILED=1
+  run_app --self-test self-test.json $WHERE $CAMERA || FAILED=1
   cp test-results/mac/self-test.json test-results/mac/self-test-system.json 2>/dev/null || true
   # Apple Intelligence off on this Mac: that pass already ran Gemma 4.
   grep -q '"aiModel" : "system"' test-results/mac/self-test.json 2>/dev/null || AI=system
 fi
 if [ "$AI" != system ]; then
   echo "== AI: Gemma 4 (--no-system-ai)"
-  run_app --self-test self-test.json $WHERE --no-system-ai || FAILED=1
+  run_app --self-test self-test.json $WHERE $CAMERA --no-system-ai || FAILED=1
 fi
 exit $FAILED

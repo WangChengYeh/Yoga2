@@ -23,7 +23,11 @@ export class CameraSession {
   async openCamera() {
     const base = { facingMode: { ideal: 'user' }, width: { ideal: 480 }, height: { ideal: 640 } };
     const tries = [{ ...base, frameRate: { ideal: this.requestedFPS, max: this.requestedFPS } }, { ...base, frameRate: { ideal: this.requestedFPS } }, base];
+    // A Mac that already says its cameras' names: straight to its own one. Opening the first one and then looking at its
+    // name wakes the iPhone nearby every time (the person, 2026-12-16: 「不要一直要iPhone 跟Mac 連結 camera」).
+    const cameras = this.mediaDevices.enumerateDevices ? await this.cameras() : [], near = cameras.some((d) => isPhoneCamera(d.label)), own = near && cameras.find((d) => d.deviceId && d.label && !isPhoneCamera(d.label));
     let stream;
+    if (own) { stream = await this.openOwn(own, tries); if (stream) return stream; }
     for (let i = 0; ; i++) {
       try { stream = await this.mediaDevices.getUserMedia({ audio: false, video: tries[i] }); break; }
       catch (error) { if (error?.name !== 'OverconstrainedError' || i === tries.length - 1) throw error; }
@@ -33,14 +37,17 @@ export class CameraSession {
   // A Mac may hand over the iPhone nearby (Continuity Camera): use the computer's own camera
   // when it has one (the person: 「Mac 的相機選項不應該有我的iPhone」).
   async ownCamera(stream, tries) {
-    if (!this.mediaDevices.enumerateDevices) return stream;
-    const own = (await this.mediaDevices.enumerateDevices().catch(() => [])).find((d) => d.kind === 'videoinput' && d.deviceId && !isPhoneCamera(d.label));
-    if (!own) return stream;
+    const own = (await this.cameras()).find((d) => d.deviceId && !isPhoneCamera(d.label)), next = own && await this.openOwn(own, tries);
+    if (next) stopTracks(stream);
+    return next || stream;
+  }
+  async cameras() { return ((await this.mediaDevices.enumerateDevices?.().catch(() => [])) || []).filter((d) => d.kind === 'videoinput'); }
+  async openOwn(own, tries) {
     for (const video of tries) {
-      try { const next = await this.mediaDevices.getUserMedia({ audio: false, video: { ...video, facingMode: undefined, deviceId: { exact: own.deviceId } } }); stopTracks(stream); return next; }
+      try { return await this.mediaDevices.getUserMedia({ audio: false, video: { ...video, facingMode: undefined, deviceId: { exact: own.deviceId } } }); }
       catch (error) { if (error?.name !== 'OverconstrainedError') break; }
     }
-    return stream;
+    return null;
   }
   async start() {
     if (['requesting', 'loading', 'active'].includes(this.phase)) return;

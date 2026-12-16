@@ -19,6 +19,9 @@ test('the iPhone app carries the App Store privacy manifest and the encryption a
   assert.equal(project.match(/INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;/g)?.length, 2);
   const manifest = readFileSync(new URL('../ios/Yoga2/PrivacyInfo.xcprivacy', import.meta.url), 'utf8');
   assert.match(manifest, /<key>NSPrivacyTracking<\/key>\s*<false\/>/);
+  // A system call that needs a reason and has none: App Store Connect refuses the file.
+  for (const [api, reason] of [['UserDefaults', 'CA92.1'], ['DiskSpace', 'E174.1'], ['FileTimestamp', 'C617.1'], ['SystemBootTime', '35F9.1']]) assert.match(manifest, new RegExp(`NSPrivacyAccessedAPICategory${api}</string>[^]*?${reason}`));
+  assert.match(readFileSync(new URL('../ios/ExportOptions.plist', import.meta.url), 'utf8'), /app-store-connect/);
 });
 
 test('the store privacy policy page says what leaves the phone and how to reach us', () => {
