@@ -53,7 +53,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
   // The show of the level on screen (coach/show/player.js): it owns the coach and the camera while it plays.
   const player = createShowPlayer({ document, scene, camera, controls, practiceView, stageCamera, picture, sound, voice, getCoach, show: () => show, venue: () => venue, onRuntime, sayInTurn, changed: () => render() });
   // A show that asks (level-game.js): it answers for the question, the choice and the ending.
-  const game = createLevelGame({ stage: () => player.stage, say: sayInTurn, speaking: () => Boolean(speaking()), changed: () => render(), lesson: () => dispatch({ type: 'game-lesson' }), ended: () => dispatch({ type: 'show-done' }), storage, onRuntime });
+  const game = createLevelGame({ stage: () => player.stage, say: sayInTurn, speaking: () => Boolean(speaking()), hush: () => voice?.pause?.(), changed: () => render(), lesson: () => dispatch({ type: 'game-lesson' }), ended: () => dispatch({ type: 'show-done' }), storage, onRuntime });
   // The door of the building she goes in by (level-door.js).
   const doorway = createDoor({ camera, controls, stageCamera: stageCamera.as('map') });
   const level = () => order.find(l => l.id === state.level) || null;

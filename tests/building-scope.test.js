@@ -34,8 +34,8 @@ test('what is changed in this folder: committed, not committed and new files, si
     const { ids, outside } = judge(changedHere(dir)); assert.deepEqual(ids, ['x']); assert.deepEqual(outside.map(o => o[0]).sort(), ['src/app.js', 'src/新.js']);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
-// pull_request_target has the repository's own rights: the pull request's files must never be fetched or run there.
+// On pull_request (GitHub starts no pull_request_target in public repositories), and the pull request's files are never fetched or run.
 test('the workflow reads the list of files only', () => {
   const text = readFileSync(new URL('../.github/workflows/building-scope.yml', import.meta.url), 'utf8');
-  assert.match(text, /ref: main\n/); assert.doesNotMatch(text, /head\.(sha|ref)|npm |: write/); assert.equal(text.match(/- run:/g).length, 1); assert.match(text, /- run: node scripts\/building-scope\.mjs --pull "\$NUMBER"\n/);
+  assert.match(text, /on:\n  pull_request:\n/); assert.match(text, /ref: main\n/); assert.doesNotMatch(text, /head\.(sha|ref)|npm |: write/); assert.equal(text.match(/- run:/g).length, 1); assert.match(text, /- run: node scripts\/building-scope\.mjs --pull "\$NUMBER"\n/);
 });

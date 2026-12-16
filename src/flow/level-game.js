@@ -7,10 +7,10 @@ const KEY = 'yoga2.endings.v1'; // { level id: [endings seen] }, on this device
 
 /**
  * stage() → the show on screen ({ act, finish, know, acting }) or null; say(text): in turn, after what she is saying;
- * speaking() → she is talking; changed(): draw the bars again; lesson(): to the mat now, start() follows when she is back;
+ * speaking() → she is talking; hush(): she stops talking, and what was to be said is dropped; changed(): draw the bars again; lesson(): to the mat now, start() follows when she is back;
  * ended(): the Tour is at the ending and goes on.
  */
-export function createLevelGame({ stage, say = () => {}, speaking = () => false, changed = () => {}, lesson = () => {}, ended = () => {}, storage = null, onRuntime = () => {} }) {
+export function createLevelGame({ stage, say = () => {}, speaking = () => false, hush = () => {}, changed = () => {}, lesson = () => {}, ended = () => {}, storage = null, onRuntime = () => {} }) {
   let play = null, id = null, state = null, busy = false, waiting = null, shown = false, tour = false;
   const seenAll = () => { try { return JSON.parse(storage?.getItem(KEY) || '{}') || {}; } catch { return {}; } };
   const seen = () => { const s = seenAll()[id]; return Array.isArray(s) ? s : []; };
@@ -56,8 +56,8 @@ export function createLevelGame({ stage, say = () => {}, speaking = () => false,
       if (r.choice.lesson) { waiting = { choice: r.choice, tired: r.tired }; changed(); lesson(); return true; }
       perform(r.choice, r.tired); return true;
     },
-    /** 快一點: this act is over. */
-    hurry() { if (!busy) return false; stage()?.finish(); return true; },
+    /** 快一點: one tap goes on to the next question, or to the ending: not the rest of the act, the line or the rest after it (issue 751). */
+    hurry() { if (!busy || !stage()) return false; acts = acts.filter(a => a.ending); stage().finish(); hush(); nextAct(); return true; },
     again() { if (!play) return false; state = begin(play); busy = false; acts = []; waiting = null; stage()?.know(state); changed(); return true; },
     /** Each frame: an act that is over, and said to its end, is followed by the next thing. */
     step() {
