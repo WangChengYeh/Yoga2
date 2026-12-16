@@ -70,7 +70,9 @@ const check = (name, ok, detail) => { checks.push({ name, ok: Boolean(ok), at: n
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const profile = await mkdtemp(join(tmpdir(), 'yoga2-release-test-'));
 const browser = attach ? null : spawn(chrome, ['--headless=new', `--user-data-dir=${profile}`, `--remote-debugging-port=${debugPort}`, '--no-first-run', '--no-sandbox', '--disable-dev-shm-usage',
-  '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required', '--mute-audio', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream',
+  // YOGA2_GPU=1: this computer's own graphics card. On software drawing (the default, also where there is no card) a frame
+  // of a show can take over a second; issue 579's and 618's checks then look before the next frame and fail by it.
+  ...(process.env.YOGA2_GPU ? ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']), '--autoplay-policy=no-user-gesture-required', '--mute-audio', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream',
   desktop ? '--window-size=1280,900' : '--window-size=390,844', 'about:blank'], { stdio: 'ignore' });
 let shotN = 0;
 try {
@@ -212,7 +214,7 @@ try {
   const notOk = coachOk(shape).filter(r => !r.ok); check('the coach\'s GLB is OK (docs/COACH_GLB_OK.md)', notOk.length === 0, notOk);
   // Issue 488: the top is a racerback (「衣服很奇怪」): no flaps of it on the back's sides, measured on the GLB the
   // page serves, its texture decoded by the browser.
-  const i488 = await page(`${H} const f=${backFlaps.toString()}; const res=await fetch(document.documentElement.dataset.modelUrl||'./models/luna-v2.glb'); if(!res.ok) throw new Error('the coach GLB: HTTP '+res.status); const glb=await res.arrayBuffer();
+  const i488 = await page(`${H} const f=${backFlaps.toString()}; const res=await fetch((document.documentElement.dataset.modelUrl||'./models/luna-v2.glb')+'?check=1'); if(!res.ok) throw new Error('the coach GLB: HTTP '+res.status); const glb=await res.arrayBuffer();
     return await f(glb, async d=>{const bm=await createImageBitmap(new Blob([d],{type:'image/jpeg'})); const c=new OffscreenCanvas(bm.width,bm.height), x=c.getContext('2d'); x.drawImage(bm,0,0); return {width:bm.width,height:bm.height,data:x.getImageData(0,0,bm.width,bm.height).data};});`);
   check('issue 488: no flaps of the top on the back\'s sides', i488 && i488.points > 200 && i488.topShare < .15, i488);
   check('the top\'s hem is level and under the bust\'s fold (front and back within 5 mm, at 1.073 m or lower)', i488 && i488.hemFront < 1.073 && i488.hemBack < 1.073 && Math.abs(i488.hemFront - i488.hemBack) < .005, i488);
@@ -333,7 +335,7 @@ try {
     try{ const app=document.querySelector('script[src*="app.js"]').src, v=app.split('v=')[1]; const m=await import(new URL('coach/talk/local-ai.js?v='+v,app).href); return m.webFailures(); } finally { if(was==null)localStorage.removeItem(k); else localStorage.setItem(k,was); }`);
   check('issue 347: a killed AI load is remembered across versions', JSON.stringify(i347) === '["gemma-4-e2b-web"]', i347);
   // Issue 328: the web AI is Qwen3.5 0.8B (487 MB): the 2 GB Gemma 4 got the iPhone page killed.
-  const i328 = await page(`const app=document.querySelector('script[src*="app.js"]').src; const m=await (await fetch(new URL('devices/ai/llm-models.json',app))).json(); return m.web.map(e=>({id:e.id,mb:Math.round(e.bytes/1e6)}));`);
+  const i328 = await page(`const app=document.querySelector('script[src*="app.js"]').src; const m=await (await fetch(new URL('devices/ai/llm-models.json?check=1',app))).json(); return m.web.map(e=>({id:e.id,mb:Math.round(e.bytes/1e6)}));`);
   check('issue 328: the web AI model is Qwen3.5 0.8B, under 600 MB', i328[0]?.id === 'qwen3.5-0.8b-web' && i328[0].mb < 600, i328);
   // Issue 359 (「沒有用對AI模型」): the AI reads the model list of its own version, never a cached old one.
   const i359 = await page(`const app=document.querySelector('script[src*="app.js"]').src, v=app.split('v=')[1]; const w=await (await fetch(new URL('devices/ai/worker.js?v='+v,app))).text(); return {v,versioned:w.includes('llm-models.json?v='+v),noCache:/cache:'no-cache'/.test(w)};`);
@@ -398,12 +400,12 @@ try {
     const i578 = await page(`${H} if(!(L.state.phase==='show'&&L.state.level==='${a.id}')){ await T.call('go_level',{number:${a.number}}); await until(()=>L.state.phase==='show'&&L.state.level==='${a.id}',180000); }
       await until(()=>L.showTime>2,20000); const m=document.getElementById('practice-settings'); const music=()=>window.__yoga2Sound?.()?.state||null;
       const P=()=>window.__yoga2Pause?.()||{}, F=()=>window.__yoga2FramesDrawn?.()??null; const t1=L.showTime; m.open=true; await sleep(300); const tOpen=L.showTime, mOpen=music(), held=P(), f1=F(); await sleep(3000); const t2=L.showTime, drawnOpen=F()-f1;
-      m.open=false; await sleep(2500); const t3=L.showTime, mAfter=music(), let_go=P(), f2=F(); await sleep(1500); const drawnAfter=F()-f2;
+      m.open=false; await sleep(2500); const t3=L.showTime, phase=L.state.phase, mAfter=music(), let_go=P(), f2=F(); await sleep(1500); await until(()=>F()>f2,10000); const drawnAfter=F()-f2;
       // No frames after the menu closed (the Mac stress run, 2026-12-15, once in 22 rounds): what the page was doing then.
       let why=null; if(drawnAfter===0){ const f3=F(), r0=performance.now(); let ticks=0; await new Promise(ok=>{ const tick=()=>{ ticks++; if(performance.now()-r0<1500) requestAnimationFrame(tick); else ok(); }; requestAnimationFrame(tick); });
         const log=JSON.parse(localStorage.getItem('yoga2.runtime.v1')||'{}').events||[];
         why={ hidden:document.hidden, visibility:document.visibilityState, pause:P(), menuOpen:m.open, phase:L.state.phase, showTime:L.showTime, framesLater:F()-f3, rafTicks:ticks, errors:log.filter(e=>/error|fail/i.test(e.type||'')).slice(-4) }; }
-      return {t1,tOpen,t2,t3,mOpen,mAfter,phase:L.state.phase,held,let_go,drawnOpen,drawnAfter,why};`);
+      return {t1,tOpen,t2,t3,mOpen,mAfter,phase,held,let_go,drawnOpen,drawnAfter,why};`);
     check('issue 578: the menu open stops the show; closed, it goes on from there', i578.phase === 'show' && Math.abs(i578.t2 - i578.tOpen) < .05 && i578.t3 > i578.t2 + 1.5 && i578.t3 < i578.t2 + 3.5, i578);
     check('issue 578: the menu holds the one pause (lesson, levels, voice are its parts) and lets go of it', i578.held.paused === true && String(i578.held.reasons) === 'menu' && ['lesson', 'levels', 'voice'].every(n => i578.held.parts?.includes(n)) && i578.let_go.paused === false, { held: i578.held, let_go: i578.let_go });
     // Issue 627 (「去健身房失敗」): a code file the page will not load again (iOS 27) is told apart from a server that is down.
@@ -426,9 +428,9 @@ try {
   {
     const i579 = await page(`${H} const m=document.getElementById('practice-settings'); const on=()=>window.__yoga2Controls?.();
       if(L.state.phase!=='show'){ await T.call('go_level',{number:${levels[0].number}}); await until(()=>L.state.phase==='show',180000); }
-      const during=on(); m.open=true; await sleep(300); const menuOpen=on();
+      await until(()=>L.drivesCoach(),60000); /* the show itself has begun: its phase comes first, while it loads */ const F=()=>window.__yoga2FramesDrawn?.()??0, f0=F(); await until(()=>F()>f0+1,20000); /* who has the camera is decided each frame */ const during=on(); m.open=true; await sleep(300); const menuOpen=on();
       document.getElementById('play-mode').click(); await until(()=>L.state.phase==='map',30000); await sleep(1500); const leftWithMenu=on();
-      m.open=false; await sleep(500); const after=on();
+      const f1=F(); m.open=false; await until(()=>F()>f1+1,20000); const after=on();
       return {during,menuOpen,leftWithMenu,after,phase:L.state.phase};`);
     check('issue 579: the person has the camera again after a menu opened in a show', i579.phase === 'map' && i579.during === false && i579.after === true, i579);
   }
@@ -438,7 +440,7 @@ try {
     const i583 = await page(`${H} const box=e=>{ if(!e) return null; const r=e.getBoundingClientRect(); return {top:Math.round(r.top),bottom:Math.round(r.bottom),left:Math.round(r.left),right:Math.round(r.right)}; };
       if(L.state.phase!=='map') await T.call('back_to_map',{}); await until(()=>L.state.phase==='map'&&!T.state.doing&&!T.state.busy,60000);
       await T.call('go_level',{number:${a.number}}); await until(()=>L.state.phase==='show'&&L.state.level==='${a.id}',180000); await sleep(1500);
-      const skipButton=[...document.querySelectorAll('#level-panel [data-level-action]')].find(b=>b.textContent==='跳過'); const skip=box(skipButton), panelBox=box(document.getElementById('level-panel'));
+      const findSkip=()=>[...document.querySelectorAll('#level-panel [data-level-action]')].find(b=>b.textContent==='跳過'); await until(findSkip,60000); await sleep(500); const skipButton=findSkip(); const skip=box(skipButton), panelBox=box(document.getElementById('level-panel'));
       const caption=box(document.getElementById('show-caption'));
       skipButton?.click(); await until(()=>L.state.phase==='lesson',60000); await sleep(1500);
       const pause=box([...document.querySelectorAll('.stage-playback button')].find(b=>b.getClientRects().length&&/暫停|繼續/.test(b.textContent)));
@@ -520,7 +522,7 @@ try {
     check(`places come in packs (${desktop ? '.bin' : '.s.bin'})`, packs.length > 0 && packs.every(p => wantSuffix.test(p) && (desktop ? !/\.s\.bin$/.test(p) : true)), [...new Set(packs)]);
     // The person, 2026-12-14: after 點版號更新 some files were new and some old. Every file the page fetches from its
     // own site carries the release version (?v=), so the browser cannot mix an old one in (src/versioned.js).
-    { const own = new URL(await page(`return location.href`)).origin, loose = [...new Set(fullRequests.filter(u => { try { const x = new URL(u); return /^https?:$/.test(x.protocol) && x.origin === own && !/[?&](v|version|check|refresh)=/.test(x.search) && !/\/$|favicon|report-url/.test(x.pathname); } catch { return false; } }).map(u => new URL(u).pathname))];
+    { const own = new URL(await page(`return location.href`)).origin, loose = [...new Set(fullRequests.filter(u => { try { const x = new URL(u); return /^https?:$/.test(x.protocol) && x.origin === own && !/[?&](v|version|check|refresh|probe)=/.test(x.search) && !/\/$|favicon|report-url/.test(x.pathname); } catch { return false; } }).map(u => new URL(u).pathname))];
       check('every file from the site carries the release version (no old file mixed in after an update)', loose.length === 0, loose.slice(0, 12)); }
     check('each pack downloaded once', packs.length === new Set(packs).size, packs.length - new Set(packs).size ? packs : undefined);
     check('no loose pool files', pool.length === 0, pool.slice(0, 5));

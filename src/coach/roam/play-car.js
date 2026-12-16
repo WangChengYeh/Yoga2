@@ -9,6 +9,7 @@
 // What it puts on the graphics card is its own (issue 665): the boxes are freed once the taxi is in, dispose()
 // frees whichever look it has, and a taxi that arrives after dispose() is freed, never shown. The town
 // (play-mode.js) owns the car for the page's life.
+import { versioned } from '../../versioned.js?v=0.17.98';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { ROAD } from './level-layout.js?v=0.17.98';
@@ -66,7 +67,10 @@ function free(root) {
   for (const t of textures) t.dispose?.();
 }
 
-export function createCar({ lowPower = false, start = 0, url = null, onRuntime = () => {}, load = u => new GLTFLoader().loadAsync(u) } = {}) {
+// The taxi's own files (its colour map lies beside it): with the release version too, or the browser keeps an old one.
+export function carFiles() { const m = new THREE.LoadingManager(); m.setURLModifier(u => versioned(u)); return m; }
+const loadCarModel = u => new GLTFLoader(carFiles()).loadAsync(u);
+export function createCar({ lowPower = false, start = 0, url = null, onRuntime = () => {}, load = loadCarModel } = {}) {
   const car = new THREE.Group(); car.name = 'Yoga2Car';
   const boxes = new THREE.Group(); car.add(boxes);
   const paint = new THREE.MeshStandardMaterial({ color: 0xd9452f, roughness: .45, metalness: .2 });
