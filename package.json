@@ -22,6 +22,7 @@
     "new-coach": "node scripts/new-coach.mjs",
     "coach": "node scripts/coach.mjs",
     "coach-assets": "node scripts/coach/assets.mjs",
+    "my-town": "node scripts/my-town.mjs",
     "building-issue": "node scripts/building-issue.mjs",
     "pack-shows": "node scripts/pack-shows.mjs",
     "test:release": "node scripts/release-test.mjs",

@@ -42,7 +42,7 @@ sh scripts/ready.sh      # 只檢查、不安裝：缺什麼、用什麼指令�
 1. **`MISSING`**：現在就要。用一個問題列出全部，每一個說是什麼、做什麼用，例如：「蓋樓要用到兩個還沒有的程式：Node.js（執行工具）、ffmpeg（做音樂）。我幫你安裝，可以嗎？」
 2. 人說可以，才照它給的指令一個一個裝。人說不要就停下來，不要換別的方法裝。
 3. 裝完再跑一次 `sh scripts/ready.sh`，到沒有 `MISSING` 為止。然後 `npm ci`。
-4. **`LATER`**：送出時才要（GitHub 登入、名字），先不要問，到第四步再處理。
+4. **`LATER`**：送出時才要（GitHub 登入、名字），先不要問，到第四、五步再處理。
 5. **要密碼的、要登入的，都由人自己做**：告訴他在終端機執行哪一行、會看到什麼，等他說好了。不要請他把密碼給你。
 
 只裝這張清單上的，只用這些指令。已經有的不要重裝、不要升級。
@@ -83,7 +83,29 @@ npm run building -- aquarium               # 每改一次就跑：做音樂、�
 
 自己改到滿意，再把 `sheet.jpg` 給人看，用白話說做了什麼，問要改哪裡。
 
-### 四、送出
+### 四、自己的網址：先在網路上看（可以不做）
+
+不用等 PR 合併。fork 之後，GitHub 免費給每個人一個網址，手機打開就能看到**自己改過的小鎮**，也能傳給朋友：
+
+`https://<GitHub 帳號>.github.io/Yoga2/`
+
+**先問人**：「要不要放到你自己的網址，用手機看？網址是公開的，會顯示你的 GitHub 帳號。」他說好，把改的東西 commit 好，再跑（還沒登入 GitHub 就照第五步）：
+
+```sh
+npm run my-town                             # 推到他的 fork、打開 GitHub Pages、等好、印出網址
+npm run my-town -- --release aquarium-1     # 同上，再打一個 tag、出一個 Release，之後找得回這一版
+```
+
+- 網站放的是**最後一次推上去的內容**。改了就 commit、再跑一次。tag 和 Release 是留紀錄用的，不打也看得到網站。
+- tag 取自己的名字（`aquarium-1`、`aquarium-2`），不要用 `v0.17.100` 這種，那是原本專案的版號，fork 時已經帶過去了。
+- 沒有終端機也可以：在自己的 fork 的 **Settings → Pages**，Source 選 **Deploy from a branch**，Branch 選自己的分支和 **/ (root)**，按 Save，等 1 到 10 分鐘。Release 在 **Releases → Draft a new release**。
+- 過了 10 分鐘還沒出現：到 fork 的 **Actions** 頁面，有問就按同意（fork 的自動工作預設是關的），再推一次。
+- 剛更新卻看到舊的：瀏覽器會留 10 分鐘，等一下或開無痕視窗。
+- 這個網站是試看用的：傳給別人時說明是你改過的 fork，不要說成官方網站（[Luna 可以怎麼用](../../LICENSE-LUNA.md)）。在上面按「回報問題」會送到原本的專案；自己改壞的不用報。
+
+送 PR 時把這個網址寫進說明，作者點開就能玩，會看得比較快。
+
+### 五、送出
 
 人說可以了，才送。先跑 `sh scripts/ready.sh` 看還有沒有 `LATER`：沒有 GitHub CLI 就問人再裝；還沒登入就請他自己執行 `gh auth login --web`（沒有帳號要先到 github.com 註冊，也是他自己做）；Git 的名字和信箱會公開，問他要寫什麼，信箱建議用 GitHub 的隱私信箱。然後：
 
@@ -101,6 +123,7 @@ PR 說明要有：
 
 - 這是什麼地方、表演在做什麼（兩三句）。
 - 照片：`![](https://raw.githubusercontent.com/<帳號>/Yoga2/building-aquarium/docs/buildings/aquarium.jpg)`。`npm run building` 全部通過時會自動放一張在 `docs/buildings/`。
+- 有做第四步的話，自己的網址。
 - `npm run building` 和 `npm run check` 最後幾行的結果。
 - 一句話：「內容是我自己做的，同意以 MIT 授權放進這個專案。」**先問過人**才寫。
 
@@ -119,7 +142,7 @@ PR 說明要有：
 1. 寫報告（只寫在電腦裡，不會送出）：`npm run building-issue -- aquarium "站在高處跳下來會穿過地板"`。它會附上版本、檢查結果和這棟樓的三個檔，並拿掉電腦的帳號、信箱、金鑰。把「AI 填」的地方填好，只寫事實。
 2. 看有沒有人報過：`gh issue list --repo WangChengYeh/Yoga2 --state all --search "[蓋樓] 跳 地板"`。有一樣的，就把網址告訴人，不用再開。
 3. **問人**，用白話說三件事：出了什麼問題、會送出什麼、**送出後是公開的，會顯示他的 GitHub 帳號**。例如：「跳台的工具有問題，我先換成別的動作了。要不要回報給作者？會公開寫上問題、版本和這棟樓的程式，並顯示你的 GitHub 帳號。」他想看就給他看 `test-results/building/issue.md`。
-4. 他說可以，才執行 `npm run building-issue -- --send`，再把網址給他。還沒登入 GitHub，照第四步請他自己登入；他不想登入，就不送。
+4. 他說可以，才執行 `npm run building-issue -- --send`，再把網址給他。還沒登入 GitHub，照第五步請他自己登入；他不想登入，就不送。
 5. 他說不要，就不送，也不要再問同一件事。
 
 每一個問題問一次，答應一個不代表答應下一個。一個 issue 只寫一件事。照片裡只能有 App 的畫面，不放人的照片。送出後繼續蓋樓，不用等回覆。
