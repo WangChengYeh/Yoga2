@@ -8,10 +8,10 @@ const KEY = 'yoga2.endings.v1', BADGES = 'yoga2.badges.v1';
 
 /**
  * stage() → the show on screen ({ act, finish, know, acting }) or null; say(text) → its state (voice-panel.js sayInTurn): in turn, after what she is saying;
- * speaking() → she is talking; hush(): she stops talking, and what was to be said is dropped; changed(): draw the bars again; lesson(): to the mat now, start() follows when she is back;
+ * more(): more of the story's lines are coming (each frame while one is told); speaking() → she is talking; hush(): she stops talking, and what was to be said is dropped; changed(): draw the bars again; lesson(): to the mat now, start() follows when she is back;
  * ended(): the Tour is at the ending and goes on.
  */
-export function createLevelGame({ stage, say = () => {}, speaking = () => false, hush = () => {}, changed = () => {}, lesson = () => {}, ended = () => {}, storage = null, onRuntime = () => {} }) {
+export function createLevelGame({ stage, say = () => {}, more = () => {}, speaking = () => false, hush = () => {}, changed = () => {}, lesson = () => {}, ended = () => {}, storage = null, onRuntime = () => {} }) {
   let play = null, id = null, state = null, busy = false, waiting = null, shown = false, tour = false, taught = false, opened = false, told = false, mood = '', fresh = [];
   const kept = key => { try { return JSON.parse(storage?.getItem(key) || '{}') || {}; } catch { return {}; } };
   const mine = (key, of) => { const s = kept(key)[id]; return Array.isArray(s) ? s.filter(n => of.some(x => (x.title || x.name) === n)) : []; };
@@ -89,6 +89,7 @@ export function createLevelGame({ stage, say = () => {}, speaking = () => false,
       // The first frame with the show on stage: the bar can be drawn.
       if (!shown) { shown = true; tell(); changed(); }
       if (!opened) { opened = true; if (play.opening && !busy) { acts = tale(play.opening, []); nextAct(); } }
+      if (busy && stage().acting) more();
       if (busy && !stage().acting && (told || !speaking())) nextAct();
       // The Tour walks on by itself: it takes the first thing there is, to the ending.
       else if (tour && !busy && !waiting) {
