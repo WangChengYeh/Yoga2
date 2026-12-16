@@ -1,7 +1,8 @@
 // A coach of one's own (coaches/README.md):
 //   npm run coach -- <id>           makes coaches/<id>.json into test-results/coach/<id>/<id>.glb, checks it, draws it
 //   npm run coach -- <file.glb>     checks and draws a GLB made elsewhere
-// The checks are the app's own (what 「換教練」 does with a chosen file), then every lesson's pose. Look at sheet.jpg.
+// The checks are the app's own (what 「換教練」 does with a chosen file), then every lesson's pose. Look at sheet.jpg;
+// confirm.jpg is for the person.
 import { createServer } from 'node:http';
 import { readFile, writeFile, mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
@@ -12,6 +13,7 @@ import { fileURLToPath } from 'node:url';
 import { findChrome } from './chrome.mjs';
 import { findBlender, PACK } from './coach/tools.mjs';
 import { checkRecipe } from './coach/recipe.mjs';
+import { CONFIRM, CONFIRM_SIZE } from './coach/confirm.mjs';
 import { inspectGLBBytes } from '../src/coach/model/glb-file.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url)), arg = process.argv[2], stop = text => { console.error(text); process.exit(1); };
@@ -39,6 +41,7 @@ import * as THREE from 'three';
 const V = (await (await fetch('/src/app.js')).text()).match(/coach-glb\\.js(\\?v=[^'"]*)/)?.[1] || '';
 const load = p => import(p + V), { createPracticeScene, fitCoachModel } = await load('/src/devices/display/scene.js'), { loadUploadedAvatar } = await load('/src/coach/model/glb-avatar.js'), { prepareStandingCoach } = await load('/src/coach/lesson/rig.js'), { ALL_LESSONS } = await load('/src/coach/lesson/course.js');
 ${(await readFile(join(root, 'tests/helpers/pose-frames.js'), 'utf8')).replace('export function', 'function')}
+const CONFIRM = ${JSON.stringify(CONFIRM)}, CONFIRM_SIZE = ${JSON.stringify(CONFIRM_SIZE)};
 const found = [], done = r => { window.result = { found, ...r }; };
 try {
   const model = fitCoachModel(await loadUploadedAvatar({ schema: 3, glb: await (await fetch('/__coach.glb')).blob(), name: 'coach.glb' }));
@@ -63,7 +66,14 @@ try {
   for (const f of poses) { look(f.name, middle, 2.5, 25); jobs.push(f); }
   const cv = document.createElement('canvas'), cols = 4, rows = Math.ceil(tiles.length / cols); cv.width = W * cols; cv.height = (H + 28) * rows; const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height);
   tiles.forEach((t, i) => { set(jobs[i]); t.shoot(); const x = i % cols * W, y = Math.floor(i / cols) * (H + 28); g.fillStyle = '#e8eee8'; g.fillRect(x + 2, y + 28, W - 4, H - 2); g.drawImage(renderer.domElement, x, y + 28); g.fillStyle = '#123'; g.font = '600 17px sans-serif'; g.fillText(t.name, x + 8, y + 20); });
-  done({ sheet: cv.toDataURL('image/jpeg', .88) });
+  // The five the person decides from, always these (CONFIRM in scripts/coach/confirm.mjs), big enough for a phone held upright.
+  const five = document.createElement('canvas'); five.width = CONFIRM_SIZE[0]; five.height = CONFIRM_SIZE[1]; const c5 = five.getContext('2d'); c5.fillStyle = '#fff'; c5.fillRect(0, 0, five.width, five.height); set(stand);
+  for (const v of CONFIRM) {
+    const [x, y, w, h] = v.box, at = v.of === 'head' ? bone('Head').add(new THREE.Vector3(0, .06, 0)) : middle(), d = v.metres / 2 / Math.tan(rad(12.5)); renderer.setSize(w, h - 44);
+    camera.fov = 25; camera.aspect = w / (h - 44); camera.updateProjectionMatrix(); camera.position.set(at.x + d * Math.sin(rad(v.deg)), at.y, at.z + d * Math.cos(rad(v.deg))); camera.lookAt(at); renderer.render(scene, camera);
+    c5.fillStyle = '#e8eee8'; c5.fillRect(x + 3, y + 44, w - 6, h - 47); c5.drawImage(renderer.domElement, x, y + 44); c5.fillStyle = '#123'; c5.font = '600 28px sans-serif'; c5.fillText(v.name, x + 14, y + 32);
+  }
+  done({ sheet: cv.toDataURL('image/jpeg', .88), confirm: five.toDataURL('image/jpeg', .9) });
 } catch (error) { done({ error: String(error?.message || error) }); }
 </script>`;
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.glb': 'model/gltf-binary', '.png': 'image/png', '.wasm': 'application/wasm' }, port = 48320 + Math.floor(Math.random() * 60), debugPort = 9720 + Math.floor(Math.random() * 60);
@@ -85,7 +95,7 @@ try {
   let result; for (let i = 0; i < 600 && !result && !thrown; i++) { await sleep(500); result = (await send('Runtime.evaluate', { expression: 'window.result', returnByValue: true })).result?.result?.value; }
   ws.close(); if (!result) throw new Error(thrown || 'it took too long');
   for (const [ok, text] of result.found) say(ok, text); if (result.error) say(false, `the app does not take it: ${result.error}`);
-  if (result.sheet) { await writeFile(join(out, 'sheet.jpg'), Buffer.from(result.sheet.split(',')[1], 'base64')); say(true, `pictures: test-results/coach/${id}/sheet.jpg`); }
+  for (const [name, what] of [['sheet', 'pictures to check it yourself'], ['confirm', 'the five for the person']]) if (result[name]) { await writeFile(join(out, `${name}.jpg`), Buffer.from(result[name].split(',')[1], 'base64')); say(true, `${what}: test-results/coach/${id}/${name}.jpg`); }
 } catch (error) { say(false, `pictures: ${error.message}`); }
 finally { browser.kill(); server.close(); await rm(profile, { recursive: true, force: true, maxRetries: 3, retryDelay: 300 }).catch(() => {}); }
-console.log(bad ? `\n${bad} to fix.` : '\nAll good. Look at sheet.jpg before saying it is done.'); process.exit(bad ? 1 : 0);
+console.log(bad ? `\n${bad} to fix.` : '\nAll good. Look at sheet.jpg yourself, then show the person confirm.jpg and ask.'); process.exit(bad ? 1 : 0);
