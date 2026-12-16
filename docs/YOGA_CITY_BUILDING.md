@@ -24,7 +24,7 @@
 | **教練** | 不做新模型：用目前的教練（預設 Luna，或人換上的 GLB），表演用 `rig` 擺姿勢 | 骨架是 Yoga2-Humanoid-1（22 個關節，見 [GLB_IMPORT.md](GLB_IMPORT.md)）；要換教練是另一件事，不在這份範圍 |
 | **第二個人**（對手、分身） | 複製教練（`SkeletonUtils.clone`），用 `src/show-kit/twin.js` 換衣服顏色 | 範例：`src/shows/wrestle.js` 的 ROXY |
 | **動作** | Avatar repo（`WangChengYeh/Avatar` 的 `demo/`）的時間表搬過來，或自己寫關鍵格 `POSE` / `KEYS` | 寫上來源和 commit（`source` 或檔頭註解）；Avatar 的 GLB、聲音、影片不搬 |
-| **音樂和音效** | 程式合成（`scripts/show-audio.py`，Avatar 的 `make_audio.py`），剪成 30 秒 MP3（112 kbps，約 0.4 MB） | 不放錄好的人聲和歌聲；口白交給裝置念（第 4 節） |
+| **音樂和音效** | 程式合成（`scripts/show-audio.py`，Avatar 的 `make_audio.py`），剪成 30 秒 MP3（112 kbps，約 0.4 MB） | 不放錄好的人聲和歌聲；口白交給裝置念（第 5 節） |
 
 大小預算：App 變大不超過一倍。一個場地打包後目標 ≤ 12 MB；只用程式畫的場地可以是 0。
 
@@ -85,7 +85,7 @@ export default {
 export default {
   id: 'archer', venue: 'forest', name: '精靈弓手', seconds: 30,
   assets: Object.freeze({ audio: 'archer' }),          // public/shows/archer/ 的音樂；沒有就不寫
-  says: Object.freeze([[0.5, '歡迎來到森林。'], [27, '漂亮的一箭！']]),   // 第幾秒念什麼（第 4 節）
+  says: Object.freeze([[0.5, '歡迎來到森林。'], [27, '漂亮的一箭！']]),   // 第幾秒念什麼（第 5 節）
   async build({ THREE, rig, venue }) {
     const POSE_Q = rig.compile(POSE);                  // 每根骨頭的角度 → 四元數
     return {
@@ -108,7 +108,34 @@ export default {
 - 畫面只有上下兩列（`src/devices/bars`），不要長出新的面板或按鈕。
 - 一件事一個主人：場地只管場景，表演只管時間表，進出、暫停、下載都是 `flow/` 的事。
 
-## 4. 說話怎麼設計
+## 4. 相容：介面的版號
+
+人 2026-12-16：「把 API 介面守護先」。別人的樓寫好以後，包括還在他自己 fork 裡、我們看不到的，都要能在以後的 App 用。
+
+| 哪一層 | 在哪裡 | 誰改 | 保證 |
+|---|---|---|---|
+| 一棟樓 | `src/{levels,buildings,venues,shows}/<id>.js` | 蓋樓的人 | |
+| **介面** | `src/show-kit/` 的 `story`、`place`、`poses`、`dispose`；`src/buildings/kit.js`；四個檔交出的欄位；音樂的名稱；`npm run` 的指令。全部列在 [templates/building/api.json](../templates/building/api.json) | App 的作者 | **只增加，不改、不拿掉** |
+| App | `src/flow/`、`src/coach/`、`src/devices/`，和 `show-kit` 的其他檔案 | App 的作者 | 沒有，隨時會改 |
+
+第 3 節的 `frame()` 和自己擺骨頭的寫法是給 App 自己的樓用的，不在保證裡。
+
+**版號** `1.0`：第一個數字是大版，App 接受同一個大版的所有樓（關卡檔的 `api: 1`）；第二個數字是增加了東西。
+
+要改介面時：
+
+1. **修錯、畫得更好**：可以，只要舊的樓看起來一樣（位置差 5 公分以內）。
+2. **增加**（新姿勢、新積木、新選項）：寫進 `api.json` 的新版號（`1.1`），在 `tests/fixtures/building-api/1.1/` 放一棟用到它的範例樓，跑 `node tests/helpers/building-api.js 1.1` 記下它的樣子。
+3. **換掉舊的**：不行。新的取新名字，舊的留著。真的非換不可就是大版 2，要先問人，而且 App 要同時能用大版 1 的樓。
+
+**怎麼守**：
+
+- `tests/building-api.test.js`（每次 `npm run check`）：名單上的都還在、新的有登記；把每一版的範例樓用現在的指令放上地圖、跑蓋樓的檢查，再量 Luna 的手腳、鏡頭、字幕、場地和樓的每個形狀，跟那一版當天記下的比。
+- `npm run test:building-api`（每個 PR 的自動檢查）：在真的 App 裡走進範例樓、看表演、接瑜伽課。
+- 範例樓的四個檔和 `measured.json` **不能改**，它們代表別人已經蓋好的樓。測試不過就改 App，不改它們。換 Luna 的模型讓她站的位置差超過 5 公分時，先問人。
+- `scripts/building-scope.mjs`：一棟樓只能加自己的檔案。`npm run building` 會看；別人 fork 來的 PR 由 `.github/workflows/building-scope.yml` 看，只讀檔名，不執行 PR 裡的任何東西。它只說出問題，合不合併還是人決定。作者自己同時改 App 和樓時，用 `npm run building -- <id> --app`。
+
+## 5. 說話怎麼設計
 
 - **口白寫在表演的 `says`**：`[[秒數, '一句話'], …]`，由裝置自己的語音念（走 App 的說話路線，有回音消除）。不放錄好的人聲。
 - **一句短話**：繁體中文，一句 ≤ 16 字，兩句之間至少隔 3 秒；30 秒的表演 2–6 句。像場邊的主持人或教練的一句提醒，不是旁白小說。
@@ -117,7 +144,7 @@ export default {
 - **語音指令不用自己加**：「第 N 關」「下一關」「進去」「回地圖」「再一次」和 AI 工具（`go_level`、`next_level`、`back_to_map`、`again_level`，`src/coach/talk/coach-tools.js`）照關卡的順序自動有效。關卡的 `name` 會被念出來，也會被說出來選關：選一個不會和別關、別的指令混淆的名字。
 - 教練的名字是 Luna；別的人物（對手）自己取名，不要用真人或有版權的角色名字。
 
-## 5. AI 要帶多少 token
+## 6. AI 要帶多少 token
 
 寫程式的 AI 讀多少、新的一棟樓在教練 AI 裡帶多少（零），見 [src/buildings/README.md](../src/buildings/README.md)。這裡是教練 AI 的數值（`src/devices/ai/`）：
 
@@ -127,7 +154,7 @@ export default {
 | 一次回答最多 | 指令 12、工具 32、提示 64、對話 160 token（`native.js` 的 `generationOptions`） |
 | 模型 | App：Gemma 4 E2B；網頁：Qwen3.5 0.8B（`llm-models.json`） |
 
-## 6. 要檢查什麼
+## 7. 要檢查什麼
 
 用積木寫的，跑 `npm run building -- <id>` 就全部檢查並拍照。自己寫合約的另外要看：
 
