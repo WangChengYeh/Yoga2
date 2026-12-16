@@ -299,6 +299,8 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea,select{f
   body.practice-fullscreen .stage-hint[hidden],body.practice-fullscreen .show-caption[hidden]{display:none}
   body.practice-fullscreen .show-caption{font-weight:600}
   body.practice-fullscreen #stage-hint-values{display:none}
+  body.practice-fullscreen .level-panel[data-game="1"]{height:auto;min-height:var(--bar-row);max-height:52dvh;overflow-y:auto;z-index:16}
+  body.practice-fullscreen:has(.level-panel[data-game="1"]) .show-caption{display:none}
   body.practice-fullscreen .level-panel:is([data-phase="to-mat"],[data-phase="lesson"]){display:none}
   body.practice-fullscreen .coach-hello{bottom:calc(var(--bar-bottom) + var(--bar-row) + 4px);padding:8px 18px;font-size:14px;box-shadow:none;z-index:15}
   body.practice-fullscreen .view-tools{display:none}
