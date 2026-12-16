@@ -1,0 +1,34 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createSoundOut } from '../src/devices/sound-out/index.js';
+import { VoiceSession } from '../src/coach/talk/voice-session.js';
+
+function fakeWindow({ blockMusic = false } = {}) {
+  const listeners = new Map(), spoken = [], played = [];
+  class Audio { constructor() { this.src = ''; this.paused = true; } setAttribute() {} play() { played.push(this.src); if (blockMusic) return Promise.reject(Object.assign(new Error('no'), { name: 'NotAllowedError' })); this.paused = false; return Promise.resolve(); } pause() { this.paused = true; } }
+  return {
+    spoken, played, listeners,
+    Audio, SpeechSynthesisUtterance: class { constructor(text) { this.text = text; } },
+    speechSynthesis: { speak: u => spoken.push(u) },
+    document: { addEventListener: (e, f) => listeners.set(e, f), removeEventListener: (e, f) => { if (listeners.get(e) === f) listeners.delete(e); } },
+  };
+}
+
+// Issues 783 and 784 (「沒有聲音」「這句沒聲音」): on the iPhone a sentence that began within about 0.3 s after the music was
+// started again had no sound and no end. The phone here does the same, and a story of two lines must be heard whole.
+test('a told story: the music does not come back between two lines, and a line waits while it has just come back', async () => {
+  const wait = ms => new Promise(r => setTimeout(r, ms)), w = fakeWindow(); let ctx, woke = -1e9, resumed = 0; const changed = [], lost = [], heard = [];
+  w.AudioContext = class { constructor() { ctx = this; this.state = 'suspended'; } addEventListener(e, f) { changed.push(f); } resume() { resumed++; woke = performance.now(); this.state = 'running'; return Promise.resolve(); }
+    createBuffer() { return {}; } createBufferSource() { return { connect() {}, start() {} }; } };
+  const synth = { speaking: false, cancel() {}, speak(u) { if (!u.text?.trim()) return; if (performance.now() - woke < 500) { lost.push(u.text); return; } heard.push(u.text); this.speaking = true; } };
+  w.speechSynthesis = synth; w.SpeechSynthesisUtterance = class { constructor(text) { this.text = text; } };
+  const out = createSoundOut({ window: w }); out.music.audioContext(); w.listeners.get('touchend')(); for (const f of changed) f(); const before = resumed; woke = -1e9;
+  synth.speak({ text: '旁白' }); ctx.state = 'interrupted'; for (const f of changed) f(); await wait(200);
+  const tell = setInterval(() => out.speech.expect(250), 30); synth.speaking = false; await wait(560); assert.equal(resumed, before, 'the pause between two lines is not quiet');
+  synth.speak({ text: '台詞' }); await wait(100); clearInterval(tell); synth.speaking = false; assert.deepEqual(lost, []); assert.equal(out.speech.settles, 0);
+  await wait(900); assert.equal(resumed, before + 1, 'told: the music comes back'); assert.ok(out.speech.settles > 0 || performance.now() - woke > 800);
+  // A line asked for just then waits until the sound has settled.
+  ctx.state = 'suspended'; for (const f of changed) f(); while (resumed < before + 2) await wait(10);
+  const session = new VoiceSession({ setTimer: (f, ms) => { const t = setTimeout(f, ms); t.unref(); return t; }, Utterance: w.SpeechSynthesisUtterance, synthesis: synth, soundSettles: () => out.speech.settles, getActivation: () => ({ hasBeenActive: true }) });
+  session.speak('下一句'); assert.deepEqual(lost, []); await wait(850); assert.deepEqual([lost, heard.at(-1)], [[], '下一句']); session.stop(false);
+});

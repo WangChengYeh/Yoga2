@@ -31,17 +31,25 @@ export function setupSoundUnlock({ window: w = globalThis.window, onRuntime = ()
   // no end ever came, and every line after it waited and was dropped. The music comes back when she has finished.
   // Nor the moment before (issue 775): the tap on a choice woke the clock 40 ms before her line, which was cut the same way.
   // So it starts only after a quiet moment (QUIET); a tap's activation still holds then.
-  const QUIET = 400;
-  let wakeLater = null;
+  // Issue 783 (「沒有聲音」): started 50–300 ms before a line, it left that line without a sound and without an end. So the
+  // quiet is counted from her last word, not from when the phone stopped the music, and for SETTLE after it was
+  // started a line waits (settles; speaker.js).
+  const QUIET = 400, LOOK = 100, SETTLE = 800, clock = () => (w?.performance || globalThis.performance).now();
+  let wakeLater = null, quietFrom = 0, woke = null;
   const following = new Set();   // soundtracks playing: after a stop they go on at the show's time
+  const look = () => {
+    wakeLater = setTimeout(() => {
+      wakeLater = null; if (ctx.state === 'running' || ctx.state === 'closed') return;
+      if (talking()) quietFrom = clock();
+      if (clock() - quietFrom < QUIET) return look();
+      woke = clock(); onRuntime('sound', { phase: 'resume', code: ctx.state }); try { ctx.resume?.()?.catch?.(() => {}); } catch {}
+    }, LOOK);
+    wakeLater.unref?.();
+  };
   const revive = () => {
     if (!ctx || !ran || ctx.state === 'running' || ctx.state === 'closed') return;
     if (wakeLater) return;
-    wakeLater = setTimeout(() => {
-      wakeLater = null; if (talking()) return revive();
-      if (ctx.state !== 'running' && ctx.state !== 'closed') try { ctx.resume?.()?.catch?.(() => {}); } catch {}
-    }, QUIET);
-    wakeLater.unref?.();
+    quietFrom = clock(); look();
   };
   const context = () => {
     const C = w?.AudioContext || w?.webkitAudioContext;
@@ -136,6 +144,8 @@ export function setupSoundUnlock({ window: w = globalThis.window, onRuntime = ()
     audioContext() { return context(); },
     /** Start the clock if the phone stopped it (not while she speaks: then it starts by itself after). */
     wake() { if (ran) revive(); else if (ctx && !talking()) ctx.resume?.()?.catch?.(() => {}); },
+    /** The music was started again this moment: for so many ms more the phone gives a new sentence no sound. */
+    get settles() { return woke == null ? 0 : Math.max(0, SETTLE - (clock() - woke)); },
     // The AudioContext ran once since the page loaded: a pause of it is started again, no tap needed to ask.
     get ran() { return ran; },
     // Pause the AudioContext the way iPhone does when the microphone takes over (the full test).

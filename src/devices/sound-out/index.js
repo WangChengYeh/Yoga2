@@ -13,7 +13,8 @@ export { CHEERS, cheerScore };
 
 export function createSoundOut({ window: w = globalThis.window, onRuntime = () => {}, makeMusic = setupSoundUnlock, makeCheer = createCheerMusic } = {}) {
   const synthesis = w?.speechSynthesis || null, Utterance = w?.SpeechSynthesisUtterance || null;
-  const music = makeMusic({ window: w, onRuntime, talking: () => Boolean(synthesis?.speaking) });
+  const now = () => (w?.performance || globalThis.performance).now(); let more = 0;
+  const music = makeMusic({ window: w, onRuntime, talking: () => Boolean(synthesis?.speaking) || now() < more });
   // One audio clock for the page: the cheer music plays on the shows' (where there is Web Audio at all).
   const cheer = makeCheer(music.audioContext ? { shared: () => music.audioContext(), wake: () => music.wake?.() } : {});
   let muted = false, cheerHeld = false;
@@ -22,6 +23,10 @@ export function createSoundOut({ window: w = globalThis.window, onRuntime = () =
     synthesis, Utterance,
     get supported() { return Boolean(synthesis && Utterance); },
     get speaking() { return Boolean(synthesis?.speaking); },
+    /** More lines are coming (a story is told): the pause between two of them is no quiet moment for the music to come back in. */
+    expect(ms = 1200) { more = now() + ms; },
+    /** So many ms a sentence must wait, because the music has just been started again (music.js). */
+    get settles() { return music.settles || 0; },
     /** Whatever she is saying stops now. */
     cancel() { try { synthesis?.cancel(); } catch { /* already quiet */ } },
   };

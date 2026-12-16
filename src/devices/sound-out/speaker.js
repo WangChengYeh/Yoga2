@@ -5,7 +5,7 @@
 // cancelTimer, emit, finishInput, cancelInput, listen / scheduleListen (to hear again after a sentence),
 // echo.remember / echo.expire, and whether the microphone is on.
 /** The longest a sentence may take: about twice a slow voice (four characters a second). */
-export const sentenceMs=text=>Math.min(60000,6000+String(text).length*500);
+export const sentenceMs=text=>Math.min(60000,4000+String(text).length*350);
 export class Speaker {
   /** ports: what it needs from the conversation (voice-session.js), by name, nothing else (issue 657). */
   constructor(ports) {
@@ -118,10 +118,12 @@ export class Speaker {
     utterance.onerror=event=>fail(event?.error||'synthesis-error');
     this.p.listen();this.p.emit('replying',this.p.wanted?'正在準備教練回覆，仍可說話打斷。':'正在準備教練回覆；可用文字互動。');
     if(!current())return;
-    try{
+    const go=()=>{if(!current())return;try{
       // A previous native utterance may have lost its end event. Clear only an
       // orphan queue, keeping the microphone attached and no synthetic primer.
       if(this.p.synthesis.pending||this.p.synthesis.speaking){this.audioSnapshot('reset-orphan-queue',utterance);this.p.synthesis.cancel();}
-      this.p.synthesis.resume?.();this.audioSnapshot('speak-request',utterance);this.p.synthesis.speak(utterance);}catch(error){fail(error.name||'speak-error');}
+      this.p.synthesis.resume?.();this.audioSnapshot('speak-request',utterance);this.p.synthesis.speak(utterance);}catch(error){fail(error.name||'speak-error');}};
+    // The music has just been started again: a sentence now would have no sound (issue 783).
+    const wait=this.p.soundSettles?.()||0;if(wait>0){this.audioSnapshot('wait-for-sound',utterance);this.p.timer(go,wait);}else go();
   }
 }
