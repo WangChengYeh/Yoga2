@@ -14,19 +14,22 @@ import { createSlots } from '../devices/bars/index.js?v=0.17.99';
 // renovated room can be seen, then it opens again on the next round (the person, 2026-12-16:
 // 「選完後縮小播放動畫 再放大」).
 export const GAME_ANIM_MS = 8000;   // fallback; each act carries its own durationMs (subtitles typed slowly + held)
-export const BAR_ANIM_MS = 1500;    // vitals bars grow/shrink over this long after a choice
+export const BAR_ANIM_MS = 2400;    // one vitals bar grows/shrinks over this long (after the act)
+export const CHIP_ANIM_MS = 1800;   // coins/wood count over this long, in the same queue
+export const STAT_GAP_MS = 320;     // pause between one stat finishing and the next starting
 
 export function createLevelPanel({ document, look, act, slots = createSlots(document),
   timers = { setTimeout: (f, ms) => setTimeout(f, ms), clearTimeout: id => clearTimeout(id) } }) {
   // The renovation panel's own UI state (this panel is its only owner): folded or open,
   // the game or the achievements page, and the post-choice animation fold.
-  const gameUi = { collapsed: false, page: 'game', animating: false, timer: null, timers: new Set(), prevBars: {}, prevChips: {}, actSeq: 0, pendingStage: null, sped: false, sub: null, subTimer: null, skipBtn: null };
+  const gameUi = { collapsed: false, page: 'game', animating: false, timer: null, timers: new Set(), prevBars: {}, prevChips: {}, actSeq: 0, pendingStage: null, sped: false, sub: null, subTimer: null, skipBtn: null, statQueue: [], statAnimating: false, statActive: null, statFast: false };
   const later = (f, ms) => { const id = timers.setTimeout(() => { gameUi.timers.delete(id); f(); }, ms); gameUi.timers.add(id); return id; };
   const stopAnim = () => {
     if (gameUi.timer != null) timers.clearTimeout(gameUi.timer);
     for (const id of gameUi.timers) timers.clearTimeout(id);
     gameUi.timers.clear(); gameUi.timer = null; gameUi.animating = false; gameUi.pendingStage = null;
     gameUi.sped = false; gameUi.sub = null; gameUi.subTimer = null; gameUi.skipBtn = null;
+    gameUi.statQueue = []; gameUi.statAnimating = false; gameUi.statActive = null; gameUi.statFast = false;
     if (stage) { stage.hidden = true; stage.replaceChildren(); }
   };
   const $ = id => el(document, id), panel = $('level-panel'), topButton = $('play-mode');
@@ -69,13 +72,72 @@ export function createLevelPanel({ document, look, act, slots = createSlots(docu
     }
     return stage;
   }
+  // Stat values in queue order (the person, 2026-12-16: 「數值更新等過場後再觸發，
+  // 一個一個更新」): during the act the bars/chips keep their old values; only when
+  // the performance and subtitles are over does the panel unfold and the changed
+  // stats animate one at a time, in this order, choices disabled until all land.
+  const STAT_ORDER = [['temp', 'bar'], ['stamina', 'bar'], ['warmth', 'bar'], ['comfort', 'bar'], ['coins', 'chip'], ['wood', 'chip']];
+  const statValue = (game, kind) => kind === 'temp' ? game.vitals.temp : kind === 'stamina' ? game.vitals.stamina
+    : kind === 'warmth' ? game.warmth : kind === 'comfort' ? game.comfort : kind === 'coins' ? game.coins : game.wood;
+  const statPrev = (kind, type) => (type === 'bar' ? gameUi.prevBars : gameUi.prevChips)[kind];
+  function snapStats(game) {
+    if (game) for (const [kind, type] of STAT_ORDER)
+      (type === 'bar' ? gameUi.prevBars : gameUi.prevChips)[kind] = statValue(game, kind);
+  }
+  function playNextStat() {
+    const item = gameUi.statQueue.shift();
+    if (!item) { gameUi.statAnimating = false; gameUi.statActive = null; gameUi.statFast = false; render(); return; }
+    gameUi.statActive = item.kind;
+    const scale = gameUi.statFast ? .35 : 1;
+    const ms = Math.round((item.type === 'bar' ? BAR_ANIM_MS : CHIP_ANIM_MS) * scale);
+    // Find this stat's node in the unfolded meta (bars and chips carry data-kind).
+    let node = null; const walk = e => { if (e.dataset?.kind === item.kind &&
+      (e.className === 'level-game-bar' || e.className === 'level-game-chip')) node = e;
+      (e.children || []).forEach(walk); };
+    if (meta) walk(meta);
+    if (node) {
+      node.dataset.anim = item.to > item.from ? 'up' : 'down';
+      node.dataset.active = '1';
+      if (item.type === 'bar') {
+        const fill = node.children[1].children[0], valueEl = node.children[2];
+        fill.appendChild?.(div('level-game-bar-tip'));
+        const max = item.kind === 'warmth' || item.kind === 'comfort' ? 12 : 100;
+        const pct = v => `${Math.max(0, Math.min(100, Math.round(v / max * 100)))}%`;
+        fill.style.transitionDuration = `${ms}ms`;
+        later(() => { fill.style.width = pct(item.to); }, 60);
+        countTo(valueEl, item.from, item.to, ms);
+      } else countTo(node.children[1], item.from, item.to, ms);
+    }
+    later(() => {
+      if (node) { node.dataset.anim = ''; node.dataset.active = ''; }
+      (item.type === 'bar' ? gameUi.prevBars : gameUi.prevChips)[item.kind] = item.to;
+      gameUi.statActive = null;
+      later(playNextStat, Math.round(STAT_GAP_MS * scale));
+    }, ms + 120);
+  }
   // The act is over (timer, subtitles done after speeding, or second skip press):
-  // unfold on the next round. Numbers and story already landed with the choice.
-  function finishAct() { stopAnim(); gameUi.collapsed = false; render(); }
+  // unfold, then run the stat queue; choices (or the ending buttons) enable only
+  // after the last stat lands. instant (second skip): stats jump to their finals.
+  function finishAct({ instant = false, fast = false } = {}) {
+    const at = look(), game = at.phase === 'show' ? at.game : null;
+    const wasSped = gameUi.sped;
+    if (!game) { stopAnim(); gameUi.collapsed = false; render(); return; }
+    const queue = STAT_ORDER.flatMap(([kind, type]) => {
+      const from = statPrev(kind, type), to = statValue(game, kind);
+      return from == null || from === to ? [] : [{ kind, type, from, to }];
+    });
+    stopAnim(); gameUi.collapsed = false; gameUi.page = 'game';
+    if (instant || !queue.length) { snapStats(game); render(); return; }
+    gameUi.statQueue = queue; gameUi.statAnimating = true; gameUi.statFast = fast || wasSped;
+    render(); playNextStat();
+  }
   // Two-stage skip (the person, 2026-12-16: 「可以按跳過加速」): the first press only
   // speeds the subtitles up (finish this line at once, the rest type fast and hold
   // briefly); the second press skips the whole performance and unfolds.
   function skipAct() {
+    if (gameUi.statAnimating) { // skip the stat queue: everything to its final value
+      const at = look(); stopAnim(); snapStats(at.phase === 'show' ? at.game : null); render(); return;
+    }
     if (!gameUi.animating) return;
     const sub = gameUi.sub;
     if (!gameUi.sped && sub && sub.idx < sub.lines.length) {
@@ -86,7 +148,7 @@ export function createLevelPanel({ document, look, act, slots = createSlots(docu
       else nextSub();
       return;
     }
-    finishAct();
+    finishAct({ instant: true });
   }
   const div = (cls, text) => { const d = document.createElement('div'); d.className = cls; if (text != null) d.textContent = text; return d; };
   // A vitals bar. After a choice it does not jump: the fill grows/shrinks slowly
@@ -100,24 +162,21 @@ export function createLevelPanel({ document, look, act, slots = createSlots(docu
       if (i < steps) later(tick, 50); };
     later(tick, 50);
   }
-  function bar(kind, label, value, max, danger, delta = 0) {
-    const row = div('level-game-bar'); row.dataset.kind = kind; row.dataset.danger = danger ? '1' : '';
+  function bar(kind, label, value, max) {
+    const row = div('level-game-bar'); row.dataset.kind = kind;
     const track = div('level-game-track'), fill = div('level-game-fill');
     const pct = v => `${Math.max(0, Math.min(100, Math.round(v / max * 100)))}%`;
     const prev = gameUi.prevBars[kind];
-    const deferred = gameUi.collapsed && (kind === 'warmth' || kind === 'comfort');
-    const shown = prev == null ? value : prev;
+    // During the act and the stat queue the bar holds its old value; the queue
+    // (playNextStat) is the only thing that moves it. Idle with a stale prev
+    // (reset/replay) snaps instead of animating out of nowhere.
+    const holding = gameUi.animating || gameUi.statAnimating;
+    const shown = prev == null || !holding ? value : prev;
+    if (!holding) gameUi.prevBars[kind] = value;
+    row.dataset.danger = (kind === 'temp' ? shown <= 30 : kind === 'stamina' ? shown <= 25 : shown < 0) ? '1' : '';
     fill.style.width = pct(shown);
     const valueEl = div('level-game-bar-value', String(shown));
-    row.dataset.anim = '';
-    if (prev != null && prev !== value && !deferred) {
-      row.dataset.anim = value > prev ? 'up' : 'down';
-      fill.appendChild?.(div('level-game-bar-tip'));
-      later(() => { fill.style.width = pct(value); }, 60);
-      countTo(valueEl, prev, value);
-      later(() => { row.dataset.anim = ''; }, BAR_ANIM_MS + 250);
-    }
-    if (!deferred || prev == null) gameUi.prevBars[kind] = value;
+    row.dataset.anim = ''; row.dataset.active = '';
     track.replaceChildren(fill);
     row.replaceChildren(div('level-game-bar-label', label), track, valueEl);
     return row;
@@ -127,14 +186,12 @@ export function createLevelPanel({ document, look, act, slots = createSlots(docu
     const wrap = div('level-game-chips');
     for (const [kind, icon, label, value] of [['coins', '🪙', '金幣', game.coins], ['wood', '🪵', '木材', game.wood]]) {
       const chip = div('level-game-chip'), prev = gameUi.prevChips[kind];
-      const num = div('level-game-chip-num', String(prev == null ? value : prev));
-      chip.replaceChildren(div('level-game-chip-label', `${icon} ${label}`), num);
-      if (prev != null && prev !== value) {
-        chip.dataset.anim = value > prev ? 'up' : 'down';
-        countTo(num, prev, value, 900);
-        later(() => { chip.dataset.anim = ''; }, 1000);
-      }
-      gameUi.prevChips[kind] = value;
+      chip.dataset.kind = kind; chip.dataset.anim = ''; chip.dataset.active = '';
+      const holding = gameUi.animating || gameUi.statAnimating;
+      const shown = prev == null || !holding ? value : prev;
+      if (!holding) gameUi.prevChips[kind] = value;
+      chip.replaceChildren(div('level-game-chip-label', `${icon} ${label}`),
+        div('level-game-chip-num', String(shown)));
       wrap.appendChild?.(chip);
     }
     return wrap;
@@ -147,18 +204,24 @@ export function createLevelPanel({ document, look, act, slots = createSlots(docu
     toolbar.hidden = false; meta.hidden = false;
     const unlocked = game.achievements.filter(a => a.unlocked).length;
     const fold = button(gameUi.collapsed ? '⌃ 展開' : '⌄ 收合', 'game-fold', () => {
-      stopAnim(); gameUi.collapsed = !gameUi.collapsed; render();
+      const wasBusy = gameUi.animating || gameUi.statAnimating;
+      stopAnim(); if (wasBusy) snapStats(game); gameUi.collapsed = !gameUi.collapsed; render();
     });
     fold.setAttribute?.('aria-expanded', String(!gameUi.collapsed));
     const tools = [div('level-game-round', game.done ? '結局' : `第 ${game.step + 1}/${game.steps} 輪`)];
-    if (!gameUi.collapsed && gameUi.page === 'game')
+    if (!gameUi.collapsed && gameUi.page === 'game' && !gameUi.statAnimating)
       tools.push(button(`🏆 成就 ${unlocked}/${game.achievements.length}`, 'game-achievements',
         () => { gameUi.page = 'achievements'; render(); }));
-    if (gameUi.animating) { gameUi.skipBtn = button(gameUi.sped ? '⏭ 跳過' : '⏩ 加速', 'game-skip-act', () => skipAct());
-      tools.push(gameUi.skipBtn); }
+    if (gameUi.animating || gameUi.statAnimating) {
+      gameUi.skipBtn = button(gameUi.statAnimating ? '⏭ 跳過數值' : gameUi.sped ? '⏭ 跳過' : '⏩ 加速',
+        'game-skip-act', () => skipAct());
+      tools.push(gameUi.skipBtn);
+    }
     tools.push(fold);
     toolbar.replaceChildren(...tools);
-    meta.dataset.danger = game.danger ? '1' : '';
+    meta.dataset.danger = game.danger && !gameUi.statAnimating ? '1' : '';
+    // Mid-queue renders keep the meta nodes the queue is animating.
+    if (gameUi.statAnimating && gameUi.statActive && meta.children?.length) return;
     if (gameUi.page === 'achievements' && !gameUi.collapsed) {
       const list = div('level-game-achievements');
       list.replaceChildren(...game.achievements.map(a => {
@@ -172,25 +235,25 @@ export function createLevelPanel({ document, look, act, slots = createSlots(docu
       meta.replaceChildren(list);
       return;
     }
-    const deltaOf = kind => game.act?.deltas?.find(d => d.kind === kind)?.delta || 0;
     const parts = [
       div('level-game-mood', `${game.mood.icon} Luna「${game.mood.line}」`),
-      bar('temp', '🌡️ 體溫', game.vitals.temp, 100, game.vitals.temp <= 30, deltaOf('temp')),
-      bar('stamina', '💪 體力', game.vitals.stamina, 100, game.vitals.stamina <= 25, deltaOf('stamina')),
-      bar('warmth', '🔥 溫暖', game.warmth, 12, game.warmth < 0, deltaOf('warmth')),
-      bar('comfort', '🛋️ 舒適', game.comfort, 12, game.comfort < 0, deltaOf('comfort')),
+      bar('temp', '🌡️ 體溫', game.vitals.temp, 100),
+      bar('stamina', '💪 體力', game.vitals.stamina, 100),
+      bar('warmth', '🔥 溫暖', game.warmth, 12),
+      bar('comfort', '🛋️ 舒適', game.comfort, 12),
       chips(game),
     ];
-    if (game.danger) parts.push(div('level-game-danger', game.danger));
-    if (game.newAchievements.length)
+    if (game.danger && !gameUi.statAnimating) parts.push(div('level-game-danger', game.danger));
+    if (game.newAchievements.length && !gameUi.statAnimating)
       parts.push(div('level-game-toast', `🏆 成就解鎖：${game.newAchievements.join('、')}！`));
     meta.replaceChildren(...parts);
   }
   // A choice was picked: fold away for the mood/renovation animation, then open on the
   // next round. The ending (or going off to the real yoga lesson) opens at once instead.
   // The stage performance over the scene while the panel is folded: narrator and Luna
-  // subtitles typed slowly and held (renovation-game.js timing), mood particles, and
-  // the vitals bars animating in the folded bar. No floating numeric popups (the
+  // subtitles typed slowly and held (renovation-game.js timing) and mood particles;
+  // the bars hold their old values until the act ends (finishAct's stat queue).
+  // No floating numeric popups (the
   // person, 2026-12-16: 「數值彈出效果不好，要直接用長條圖變化」). All nodes/timers
   // are cleaned up by stopAnim (skip, pause, leave).
   function drawSub() {
@@ -214,7 +277,7 @@ export function createLevelPanel({ document, look, act, slots = createSlots(docu
     if (sub.idx >= sub.lines.length) {
       gameUi.sub = null;
       // Sped through: unfold shortly after the last line instead of waiting out the act.
-      if (gameUi.sped && gameUi.animating) later(finishAct, 450);
+      if (gameUi.sped && gameUi.animating) later(() => finishAct({ fast: true }), 450);
       return;
     }
     startSub();
@@ -279,8 +342,8 @@ export function createLevelPanel({ document, look, act, slots = createSlots(docu
     // Leaving the game (map, lesson, result) cancels the animation fold: no timer may
     // reopen a panel that is no longer the game's. Pausing cancels it too (the fold
     // stays; the person unfolds by hand, choices are disabled while paused anyway).
-    if (!(phase === 'show' && at.game)) { stopAnim(); gameUi.collapsed = false; gameUi.page = 'game'; }
-    else if (at.showPaused) stopAnim();
+    if (!(phase === 'show' && at.game)) { stopAnim(); if (at.game) snapStats(at.game); gameUi.collapsed = false; gameUi.page = 'game'; }
+    else if (at.showPaused && (gameUi.animating || gameUi.statAnimating)) { stopAnim(); snapStats(at.game); }
     // A new act (a choice, the yoga lesson returning, the ending) folds the panel for
     // its stage performance; afterChoice() then finds it already running.
     if (phase === 'show' && at.game?.act && at.game.act.seq !== gameUi.actSeq) {
@@ -316,26 +379,30 @@ export function createLevelPanel({ document, look, act, slots = createSlots(docu
     // its choices as buttons in this same bottom bar — no floating card over the scene.
     if (phase === 'show' && at.game) {
       const game = at.game;
-      status.textContent = gameUi.page === 'achievements' && !gameUi.collapsed
+      status.textContent = gameUi.statAnimating
+        ? (game.done ? '演出結束，數值更新中…' : `${game.message}（數值更新中…）`)
+        : gameUi.page === 'achievements' && !gameUi.collapsed
         ? `🏆 成就（已解鎖 ${game.achievements.filter(a => a.unlocked).length}/${game.achievements.length}）`
         : game.done ? `${game.message} ${game.prompt}`
         : `${game.step ? `${game.message} ` : ''}${game.prompt}`;
       if (gameUi.page === 'achievements' && !gameUi.collapsed) {
         list.push(button('← 返回遊戲', 'game-back', () => { gameUi.page = 'game'; render(); }));
       } else if (game.done) {
-        list.push(button('🔁 再玩一次', 'replay-game', () => { stopAnim(); gameUi.collapsed = false; gameUi.page = 'game'; act.replayGame?.(); }));
-        if (!game.dead) list.push(event('🧘 去瑜伽墊上課', { type: 'skip' }));
-        list.push(button('🗺️ 回地圖', 'game-map', () => act.map?.()));
+        if (!gameUi.statAnimating) {
+          list.push(button('🔁 再玩一次', 'replay-game', () => { stopAnim(); gameUi.collapsed = false; gameUi.page = 'game'; act.replayGame?.(); }));
+          if (!game.dead) list.push(event('🧘 去瑜伽墊上課', { type: 'skip' }));
+          list.push(button('🗺️ 回地圖', 'game-map', () => act.map?.()));
+        }
       } else for (const c of game.choices) {
         const b = button(c.disabled ? `${c.label}（${c.why}）` : c.label, 'choice',
-          () => { if (!gameUi.animating) { act.choice?.(c.id); afterChoice(); } }, { choice: c.id, kind: c.kind });
-        b.disabled = c.disabled || Boolean(at.showPaused) || gameUi.animating;
+          () => { if (!gameUi.animating && !gameUi.statAnimating) { act.choice?.(c.id); afterChoice(); } }, { choice: c.id, kind: c.kind });
+        b.disabled = c.disabled || Boolean(at.showPaused) || gameUi.animating || gameUi.statAnimating;
         list.push(b);
       }
     }
     // A show can stand still as well as be skipped (report 699): the one pause (flow/pause.js) holds it all.
     if (phase === 'show' && at.canPause && !at.waitsForTap) list.push(button(at.showPaused ? '繼續' : '暫停', 'show-pause', () => act.showPause()));
-    if (phase === 'show' && !at.game?.done) list.push(event(at.game ? '跳過翻修去上課' : '跳過', { type: 'skip' }));
+    if (phase === 'show' && !at.game?.done && !gameUi.statAnimating) list.push(event(at.game ? '跳過翻修去上課' : '跳過', { type: 'skip' }));
     // The phone refused the show's sound (no tap yet): a button that starts it (any tap does too).
     if (phase === 'show' && at.waitsForTap) list.unshift(button('點一下開始表演', 'begin', () => act.begin()));
     else if (phase === 'show' && at.soundBlocked) list.unshift(button('開啟聲音', 'sound', () => act.sound()));
@@ -352,7 +419,7 @@ export function createLevelPanel({ document, look, act, slots = createSlots(docu
   let frames = 0;
   return {
     render, topLabel,
-    get gameUi() { return { collapsed: gameUi.collapsed, page: gameUi.page, animating: gameUi.animating, sped: gameUi.sped }; },
+    get gameUi() { return { collapsed: gameUi.collapsed, page: gameUi.page, animating: gameUi.animating, sped: gameUi.sped, statAnimating: gameUi.statAnimating, statActive: gameUi.statActive, statQueue: gameUi.statQueue.map(i => i.kind) }; },
     skipAct,
     // Each frame: the top button, the panel's place now and then, the loading line while waiting at the door.
     update() {

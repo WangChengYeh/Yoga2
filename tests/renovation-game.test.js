@@ -282,9 +282,17 @@ test('game panel folds by hand, folds itself after a choice, achievements are a 
   // The act timer reopens on the next round (and cleans the subtitle timers up).
   const mainTimer = [...pending.entries()].find(([, t]) => t.ms === game.view.act.durationMs);
   pending.delete(mainTimer[0]); mainTimer[1].f();
-  assert.ok([...pending.values()].every(t => t.ms <= 1750),
-    'act/subtitle timers cleaned; only bar-count animation remains');
   assert.equal(panel.dataset.collapsed, ''); assert.ok(!ui.gameUi.animating);
+  // Stats update only after the act, one at a time; choices wait for the queue.
+  assert.ok(ui.gameUi.statAnimating, 'stat queue runs after the act');
+  assert.ok(document.getElementById('level-buttons').children
+    .filter(b => b.dataset.levelAction === 'choice').every(b => b.disabled),
+    'choices disabled while stats update');
+  for (let guard = 0; pending.size && guard < 500; guard++)
+    for (const [id, t] of [...pending]) { pending.delete(id); t.f(); }
+  assert.ok(!ui.gameUi.statAnimating && pending.size === 0, 'stat queue drains');
+  assert.ok(document.getElementById('level-buttons').children
+    .some(b => b.dataset.levelAction === 'choice' && !b.disabled), 'choices enable after stats');
   // Leaving to the map cancels a pending fold; pausing cancels it too.
   document.getElementById('level-buttons').children
     .find(b => b.dataset.levelAction === 'choice' && !b.disabled).listeners.click();
@@ -356,8 +364,10 @@ test('act choreography keyframes blend preparation to freeze', async () => {
 });
 
 test('panel performs slow subtitles, bar animation, two-stage skip, achievement hints', async () => {
-  const { createLevelPanel, BAR_ANIM_MS } = await import('../src/flow/level-panel.js');
-  assert.ok(BAR_ANIM_MS >= 1200 && BAR_ANIM_MS <= 1800, 'bars grow/shrink slowly');
+  const { createLevelPanel, BAR_ANIM_MS, CHIP_ANIM_MS, STAT_GAP_MS } = await import('../src/flow/level-panel.js');
+  assert.ok(BAR_ANIM_MS >= 2200 && BAR_ANIM_MS <= 2800, 'bars grow/shrink slowly');
+  assert.ok(CHIP_ANIM_MS >= 1600 && CHIP_ANIM_MS <= 2000, 'chips count slowly');
+  assert.ok(STAT_GAP_MS >= 250 && STAT_GAP_MS <= 400, 'gap between stats');
   const els = new Map();
   const make = id => ({ id, textContent: '', hidden: false, style: {}, dataset: {}, listeners: {}, children: [], className: '',
     setAttribute() {}, getAttribute: () => null, addEventListener(t, f) { this.listeners[t] = f; },
@@ -390,12 +400,14 @@ test('panel performs slow subtitles, bar animation, two-stage skip, achievement 
   assert.ok(stage && !stage.hidden, 'stage overlay shown during the act');
   assert.equal(findAll('level-game-float').length, 0, 'no floating numeric popups');
   assert.ok(findAll('level-game-particle').length >= 10, 'mood particles');
-  // Bars animate from the old value: warmth is deferred while folded (hidden there),
-  // the coin chip counts down with a bounce instead of a popup.
+  // During the act every stat holds its old value (coins included): nothing moves
+  // until the performance and subtitles are over.
   const chip = findAll('level-game-chip')[0];
-  assert.equal(chip.dataset.anim, 'down', 'coin chip animates on change');
-  fire(50); fire(50);
-  assert.ok(Number(findAll('level-game-chip-num')[0].textContent) < coinsBefore, 'coin number counts');
+  assert.equal(chip.dataset.anim, '', 'coin chip waits for the act to end');
+  assert.equal(Number(findAll('level-game-chip-num')[0].textContent), coinsBefore, 'coins hold old value');
+  const warmthHeld = findAll('level-game-bar').find(b => b.dataset.kind === 'warmth');
+  assert.equal(warmthHeld.children[1].children[0].style.width,
+    `${Math.round(warmthBefore / 12 * 100)}%`, 'warmth bar holds old width during the act');
   // Subtitles type slowly: first character only, next tick is 70–110 ms away.
   const sub = findAll('level-game-subtitle')[0];
   assert.equal(sub.dataset.who, 'narrator');
@@ -409,19 +421,19 @@ test('panel performs slow subtitles, bar animation, two-stage skip, achievement 
   assert.ok(ui.gameUi.animating && ui.gameUi.sped, 'sped up, not skipped');
   assert.match(skip.textContent, /跳過/);
   assert.ok(sub.textContent.length > 10, 'current line completed at once');
-  // Second press skips the whole performance and cleans every timer/node.
+  // Second press skips the whole performance: stats jump straight to their finals,
+  // every timer/node cleaned.
   skip.listeners.click();
-  assert.ok(!ui.gameUi.animating); assert.equal(panel.dataset.collapsed, '');
-  assert.ok([...pending.values()].every(t => t.ms <= 1750),
-    'skip cleans act timers; only bar-count animation remains');
+  assert.ok(!ui.gameUi.animating && !ui.gameUi.statAnimating);
+  assert.equal(panel.dataset.collapsed, '');
+  assert.equal(pending.size, 0, 'skip cleans act and stat timers');
   assert.ok(findAll('level-game-stage')[0].hidden, 'stage hidden after skip');
-  // On unfold the warmth bar animates from its old width to the new one.
   const warmthBar = findAll('level-game-bar').find(b => b.dataset.kind === 'warmth');
-  assert.equal(warmthBar.dataset.anim, 'up');
-  const fill = warmthBar.children[1].children[0];
-  assert.equal(fill.style.width, `${Math.round(warmthBefore / 12 * 100)}%`, 'starts at old width');
-  fire(60);
-  assert.equal(fill.style.width, `${Math.round(game.view.warmth / 12 * 100)}%`, 'grows to new width');
+  assert.equal(warmthBar.dataset.anim, '');
+  assert.equal(warmthBar.children[1].children[0].style.width,
+    `${Math.round(game.view.warmth / 12 * 100)}%`, 'warmth at final width after skip');
+  assert.equal(Number(findAll('level-game-chip-num')[0].textContent), game.view.coins,
+    'coins at final value after skip');
   // Achievements page shows trigger conditions, locked or not.
   all.length = 0; walk(panel);
   all.find(c => c.dataset?.levelAction === 'game-achievements').listeners.click();
@@ -432,7 +444,90 @@ test('panel performs slow subtitles, bar animation, two-stage skip, achievement 
   assert.match(css, /level-game-subtitle\[data-who="luna"\]/);
   assert.ok(!/level-game-float/.test(css), 'floating popups removed from CSS');
   assert.match(css, /level-game-particle-rise/);
-  assert.match(css, /level-game-fill\{[^}]*transition:width 1\.5s/);
+  assert.match(css, /level-game-fill\{[^}]*transition:width 2\.4s/);
+  assert.match(css, /level-game-bar\[data-active="1"\]/, 'active stat highlighted');
   assert.match(css, /level-game-subtitle\{[^}]*line-break:strict[^}]*text-wrap:balance/);
   assert.match(css, /data-game="1"\] \.level-buttons button\{[^}]*line-break:strict/);
+});
+
+test('stats update one at a time after the act, coins and wood in the same queue', async () => {
+  const { createLevelPanel, BAR_ANIM_MS } = await import('../src/flow/level-panel.js');
+  const els = new Map();
+  const make = id => ({ id, textContent: '', hidden: false, style: {}, dataset: {}, listeners: {}, children: [], className: '',
+    setAttribute() {}, getAttribute: () => null, addEventListener(t, f) { this.listeners[t] = f; },
+    appendChild(c) { this.children.push(c); }, replaceChildren(...c) { this.children = c; },
+    getClientRects: () => [], getBoundingClientRect: () => ({ top: 0, bottom: 0 }) });
+  const document = { documentElement: { dataset: {} },
+    getElementById: id => els.get(id) || els.set(id, make(id)).get(id), createElement: () => make('new') };
+  const game = createRenovationGame();
+  const pending = new Map(); let nextId = 1;
+  const timers = { setTimeout: (f, ms) => { const id = nextId++; pending.set(id, { f, ms }); return id; },
+    clearTimeout: id => pending.delete(id) };
+  const ui = createLevelPanel({
+    document, timers,
+    look: () => ({ phase: 'show', here: { number: 8, name: '破屋翻修' }, inLevel: true, playMode: true,
+      canPause: true, showPaused: false, quality: 'normal', game: game.view }),
+    act: { dispatch() {}, showPause() {}, replayGame() {}, map() {},
+      choice: id => { game.choose(id); ui.render(); } },
+    slots: { barTitle: { set() {} }, caption: { set() {}, hide() {} } },
+  });
+  const panel = document.getElementById('level-panel');
+  const all = []; const walk = e => { all.push(e); (e.children || []).forEach(walk); };
+  const findAll = cls => { all.length = 0; walk(panel); return all.filter(c => c.className === cls); };
+  const values = () => ({ temp: game.view.vitals.temp, stamina: game.view.vitals.stamina,
+    warmth: game.view.warmth, comfort: game.view.comfort, coins: game.view.coins, wood: game.view.wood });
+  ui.render();
+  const before = values();
+  document.getElementById('level-buttons').children
+    .find(b => b.dataset.choice === 'glass').listeners.click();
+  const after = values();
+  const order = ['temp', 'stamina', 'warmth', 'comfort', 'coins', 'wood']
+    .filter(k => before[k] !== after[k]);
+  assert.ok(order.includes('coins') && order.length >= 3, `queue covers ${order}`);
+  assert.ok(ui.gameUi.animating && !ui.gameUi.statAnimating, 'stats wait during the act');
+  // Act timer ends the performance: panel unfolds, queue starts with the first stat.
+  const main = [...pending.entries()].find(([, t]) => t.ms === game.view.act.durationMs);
+  pending.delete(main[0]); main[1].f();
+  assert.equal(panel.dataset.collapsed, '');
+  assert.ok(ui.gameUi.statAnimating);
+  assert.equal(ui.gameUi.statActive, order[0], 'first changed stat updates first');
+  assert.deepEqual([ui.gameUi.statActive, ...ui.gameUi.statQueue], order, 'queue order');
+  const actives = () => [...findAll('level-game-bar'), ...findAll('level-game-chip')]
+    .filter(n => n.dataset.active === '1');
+  assert.equal(actives().length, 1, 'exactly one stat highlighted at a time');
+  assert.equal(actives()[0].dataset.kind, order[0]);
+  assert.ok(document.getElementById('level-buttons').children
+    .filter(b => b.dataset.levelAction === 'choice').every(b => b.disabled),
+    'choices disabled until the queue finishes');
+  // Drain timer by timer, recording which stat is active: strict sequence.
+  const seen = [ui.gameUi.statActive];
+  for (let guard = 0; pending.size && guard < 2000; guard++) {
+    const [id, t] = [...pending.entries()][0]; pending.delete(id); t.f();
+    if (ui.gameUi.statActive && ui.gameUi.statActive !== seen.at(-1)) seen.push(ui.gameUi.statActive);
+    assert.ok(actives().length <= 1, 'never two stats at once');
+  }
+  assert.deepEqual(seen, order, 'stats updated one by one in order');
+  assert.ok(!ui.gameUi.statAnimating && pending.size === 0);
+  assert.ok(document.getElementById('level-buttons').children
+    .some(b => b.dataset.levelAction === 'choice' && !b.disabled), 'choices enable at the end');
+  assert.equal(Number(findAll('level-game-chip-num')[0].textContent), after.coins, 'coins landed');
+  // Speeding the subtitles also speeds the stat queue (fast durations).
+  document.getElementById('level-buttons').children
+    .find(b => b.dataset.levelAction === 'choice' && !b.disabled).listeners.click();
+  assert.ok(ui.gameUi.animating);
+  all.length = 0; walk(panel);
+  all.find(c => c.dataset?.levelAction === 'game-skip-act').listeners.click();
+  assert.ok(ui.gameUi.sped);
+  for (let guard = 0; !ui.gameUi.statAnimating && pending.size && guard < 2000; guard++) {
+    const [id, t] = [...pending.entries()][0]; pending.delete(id); t.f();
+  }
+  assert.ok(ui.gameUi.statAnimating, 'sped subtitles trigger the queue early');
+  assert.ok([...pending.values()].some(t => t.ms > 100 && t.ms < BAR_ANIM_MS),
+    'stat animation accelerated after speeding');
+  // 跳過數值 lands everything at once.
+  all.length = 0; walk(panel);
+  const skipStats = all.find(c => c.dataset?.levelAction === 'game-skip-act');
+  assert.match(skipStats.textContent, /跳過數值/);
+  skipStats.listeners.click();
+  assert.ok(!ui.gameUi.statAnimating && pending.size === 0, 'skip stats cleans timers');
 });

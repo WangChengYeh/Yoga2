@@ -274,10 +274,10 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea,select{f
 .level-game-meta{flex:1 1 100%;order:3;display:flex;flex-direction:column;gap:6px;font-size:13px;color:#c6d2e2}
 .level-game-meta[hidden]{display:none}
 .level-game-mood{font-size:14px;line-height:1.5;color:#f3d9a4;line-break:strict;overflow-wrap:break-word;text-wrap:pretty}
-.level-game-bar{display:grid;grid-template-columns:74px 1fr 30px;align-items:center;gap:8px}
+.level-game-bar{display:grid;grid-template-columns:74px 1fr 30px;align-items:center;gap:8px;padding:2px 6px;margin:0 -6px;border-radius:10px;transition:background .35s,transform .35s,box-shadow .35s}
 .level-game-bar-label{font-size:12.5px;color:#aebdd2;white-space:nowrap}
 .level-game-track{height:9px;border-radius:999px;background:rgba(255,255,255,.12);overflow:hidden}
-.level-game-fill{position:relative;height:100%;border-radius:999px;transition:width 1.5s cubic-bezier(.16,.84,.3,1)}
+.level-game-fill{position:relative;height:100%;border-radius:999px;transition:width 2.4s cubic-bezier(.22,.61,.21,1)}
 .level-game-bar[data-kind="temp"] .level-game-fill{background:linear-gradient(90deg,#f59e6b,#ef6a5a)}
 .level-game-bar[data-kind="stamina"] .level-game-fill{background:linear-gradient(90deg,#3ec6a7,#57b7e8)}
 .level-game-bar[data-kind="warmth"] .level-game-fill{background:linear-gradient(90deg,#e8b45a,#f08a4b)}
@@ -287,10 +287,10 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea,select{f
 @keyframes level-game-pulse{50%{opacity:.45}}
 .level-game-bar-value{text-align:right;font-variant-numeric:tabular-nums;color:#eef2f8}
 .level-game-chips{display:flex;gap:8px;font-size:13px;color:#c6d2e2}
-.level-game-chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1)}
+.level-game-chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);transition:background .35s,transform .35s,box-shadow .35s,border-color .35s}
 .level-game-chip-num{font-weight:800;color:#eef2f8;font-variant-numeric:tabular-nums}
-.level-game-chip[data-anim="up"]{animation:level-game-chip-bounce .9s cubic-bezier(.22,1.4,.36,1);border-color:rgba(110,230,180,.55);color:#b9f4d8}
-.level-game-chip[data-anim="down"]{animation:level-game-chip-shake .5s ease-in-out;border-color:rgba(255,140,130,.55);color:#ffc4bd}
+.level-game-chip[data-anim="up"]{animation:level-game-chip-bounce 1.8s cubic-bezier(.22,1.4,.36,1);border-color:rgba(110,230,180,.55);color:#b9f4d8}
+.level-game-chip[data-anim="down"]{animation:level-game-chip-shake 1.8s ease-in-out;border-color:rgba(255,140,130,.55);color:#ffc4bd}
 @keyframes level-game-chip-bounce{30%{transform:translateY(-4px) scale(1.12)}55%{transform:translateY(1px) scale(.97)}}
 @keyframes level-game-chip-shake{20%,60%{transform:translateX(-3px)}40%,80%{transform:translateX(3px)}}
 .level-game-danger{padding:7px 10px;border-radius:10px;background:rgba(229,72,77,.18);color:#ffb3ae;font-weight:700}
@@ -332,7 +332,12 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea,select{f
 .level-game-bar[data-anim="down"] .level-game-track{animation:level-game-bar-shake .45s ease-in-out}
 .level-game-bar[data-anim="up"] .level-game-bar-value{color:#9df0c8}
 .level-game-bar[data-anim="down"] .level-game-bar-value{color:#ff9d97}
-.level-game-bar-tip{position:absolute;right:-2px;top:50%;width:9px;height:9px;border-radius:50%;transform:translateY(-50%);background:#fff;box-shadow:0 0 10px 3px rgba(160,255,215,.9);animation:level-game-tip-sparkle 1.5s ease-out forwards}
+/* The one stat currently updating in the post-act queue stands out. */
+.level-game-bar[data-active="1"]{background:rgba(255,255,255,.09);transform:scale(1.025);box-shadow:0 0 0 1px rgba(255,255,255,.16),0 6px 18px rgba(0,0,0,.28)}
+.level-game-bar[data-active="1"] .level-game-bar-label{color:#fff;font-weight:800}
+.level-game-bar[data-active="1"] .level-game-bar-value{font-size:15px;font-weight:800}
+.level-game-chip[data-active="1"]{background:rgba(255,255,255,.14);transform:scale(1.1);box-shadow:0 0 0 1px rgba(255,255,255,.2),0 6px 16px rgba(0,0,0,.3)}
+.level-game-bar-tip{position:absolute;right:-2px;top:50%;width:9px;height:9px;border-radius:50%;transform:translateY(-50%);background:#fff;box-shadow:0 0 10px 3px rgba(160,255,215,.9);animation:level-game-tip-sparkle 2.4s ease-out forwards}
 .level-game-bar[data-anim="down"] .level-game-bar-tip{box-shadow:0 0 10px 3px rgba(255,130,120,.9)}
 @keyframes level-game-tip-sparkle{0%{opacity:0;scale:.4}18%{opacity:1;scale:1.35}100%{opacity:0;scale:.7}}
 @keyframes level-game-bar-shake{20%,60%{transform:translateX(-2.5px)}40%,80%{transform:translateX(2.5px)}}
