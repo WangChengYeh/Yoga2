@@ -5,8 +5,8 @@
 //   onStageTap           a tap on the 3D picture, as −1…1 across and up
 //   onDocument           a click, a press or a key anywhere on the page (closing a panel, the first tap for sound)
 // A button's own click stays with whoever shows the button.
-export { setupCameraGestures, GESTURE_ZOOM } from './lesson-gestures.js?v=0.17.96';
-export { setupShowGestures } from './show-gestures.js?v=0.17.96';
+export { setupCameraGestures, GESTURE_ZOOM } from './lesson-gestures.js?v=0.17.97';
+export { setupShowGestures } from './show-gestures.js?v=0.17.97';
 
 const PAGE = new Set(['click', 'pointerdown', 'keydown', 'touchend']);
 let taps = 0;
@@ -21,8 +21,8 @@ export function onDocument(document, type, handler, options) {
   return () => document.removeEventListener(type, seen, options);
 }
 
-import { TAP } from './taps.js?v=0.17.96';
-export { TAP, createTaps } from './taps.js?v=0.17.96';
+import { TAP } from './taps.js?v=0.17.97';
+export { TAP, createTaps } from './taps.js?v=0.17.97';
 
 /**
  * A tap on the stage: handler(x, y) with −1…1 across and up, as the 3D reads the screen. Returns its removal.
