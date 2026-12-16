@@ -35,3 +35,9 @@ test('checking a GLB never deletes it, also from the folder of results', async (
   const r = spawnSync(process.execPath, ['scripts/coach.mjs', 'test-results/coach/kit-test/kit-test.glb'], { encoding: 'utf8', cwd: root, env: { ...process.env, INIT_CWD: '' } });
   assert.equal(r.status, 1); assert.match(r.stdout, /FAIL the app does not take this file/); assert.equal(readFileSync(file, 'utf8'), 'not a glb'); rmSync(dir, { recursive: true });
 });
+// The person, 2026-12-16: 「每個GLB都是給出這些給使用者確認：正面全身，背面全身，特寫正面、特寫側面、特寫45度」.
+test('the five pictures the person decides from, the same for every GLB', async () => {
+  const { CONFIRM, CONFIRM_SIZE } = await import('../scripts/coach/confirm.mjs');
+  assert.deepEqual(CONFIRM.map(v => v.name), ['正面全身', '背面全身', '特寫正面', '特寫側面', '特寫45度']); assert.deepEqual(CONFIRM.map(v => [v.of, v.deg]), [['body', 0], ['body', 180], ['head', 0], ['head', 90], ['head', 45]]);
+  assert.equal(CONFIRM.reduce((sum, { box: [, , w, h] }) => sum + w * h, 0), CONFIRM_SIZE[0] * CONFIRM_SIZE[1]); for (const f of ['coaches/README.md', 'docs/COACH_GLB_OK.md']) assert.match(read(f), /confirm\.jpg/);
+});
