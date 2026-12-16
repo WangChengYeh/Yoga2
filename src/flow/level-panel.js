@@ -124,11 +124,16 @@ export function createLevelPanel({ document, look, act, slots = createSlots(docu
       } else countTo(node.children[1], item.from, item.to, ms);
     }
     later(() => {
-      if (node) { node.dataset.anim = ''; node.dataset.active = '';
-        node.children = (node.children || []).filter(c => c.className !== 'level-game-delta'); }
-      (item.type === 'bar' ? gameUi.prevBars : gameUi.prevChips)[item.kind] = item.to;
-      gameUi.statActive = null;
-      later(playNextStat, Math.round(STAT_GAP_MS * scale));
+      try {
+        if (node) { node.dataset.anim = ''; node.dataset.active = '';
+          // Real DOM children is read-only (assigning throws and killed the queue
+          // mid-update on the phone, 2026-12-16); remove the badge node itself.
+          for (const c of [...(node.children || [])]) if (c.className === 'level-game-delta') c.remove?.(); }
+      } finally {
+        (item.type === 'bar' ? gameUi.prevBars : gameUi.prevChips)[item.kind] = item.to;
+        gameUi.statActive = null;
+        later(playNextStat, Math.round(STAT_GAP_MS * scale));
+      }
     }, ms + 120);
   }
   // The act is over (timer, subtitles done after speeding, or second skip press):
