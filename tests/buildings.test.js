@@ -27,3 +27,15 @@ test('a story: what a key does not say stays, turns go the short way, a mistake 
   const said = (await checkStory(bad)).join('\n'); assert.match(said, /no pose called 「fly」/); assert.match(said, /faster than she can walk/);
 });
 test('poses: the mirror of a mirror is the pose itself', () => { for (const [n, p] of Object.entries(POSES)) assert.deepEqual(mirror(mirror(p)), p, n); });
+// The document people and their AI build by (the person, 2026-12-15: 「要一份給 LLM 的文件…」): what it names is there.
+test('src/buildings/README.md: every sound, mood, shape, command and file it names exists, and none is missing', async () => {
+  const { existsSync } = await import('node:fs'), { HITS, MOODS } = await import('../scripts/building-sound.mjs');
+  const text = readFileSync(new URL('../src/buildings/README.md', import.meta.url), 'utf8'), scripts = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).scripts;
+  for (const name of [...Object.keys(HITS), ...Object.keys(MOODS)]) assert.ok(text.includes(`\`${name}\``), `not told: ${name}`);
+  const place = readFileSync(new URL('../src/show-kit/place.js', import.meta.url), 'utf8'), kit = readFileSync(new URL('../src/buildings/kit.js', import.meta.url), 'utf8');
+  for (const name of ['box', 'ball', 'post', 'cone', 'ring', 'floor', 'many', 'sign', 'air', 'sun', 'lamp']) assert.match(place, new RegExp(`\\b${name}(:|\\()`), name);
+  for (const name of ['box', 'windowsOn', 'roof', 'hip', 'rod']) assert.match(kit, new RegExp(`export (const|function) ${name}\\b`), name);
+  for (const [, run] of text.matchAll(/npm run ([\w-]+)/g)) assert.ok(scripts[run], `npm run ${run}`);
+  for (const [, link] of text.matchAll(/\]\((\.\.?\/[^)#]+)\)/g)) assert.ok(existsSync(new URL(`../src/buildings/${link}`, import.meta.url)), link);
+  for (const head of ['怎麼用這份文件', '模型怎麼來', '介面怎麼接', '說話怎麼設計', '帶多少 token', '看照片', '送出', '規定']) assert.ok(text.includes(head), head);
+});

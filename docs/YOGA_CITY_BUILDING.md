@@ -119,45 +119,21 @@ export default {
 
 ## 5. AI 要帶多少 token
 
-### 5.1 寫程式的 LLM 讀多少
+寫程式的 AI 讀多少、新的一棟樓在教練 AI 裡帶多少（零），見 [src/buildings/README.md](../src/buildings/README.md)。這裡是教練 AI 的數值（`src/devices/ai/`）：
 
-| 讀什麼 | 約略大小 |
-|---|---|
-| 這份文件 + `src/levels/README.md` | 約 6k token |
-| 第 1 節的範例：`ring-1.js`、`STYLES.ring`、`venues/ring.js`、`shows/yoga.js` 或 `athlete.js` | 約 6k token |
-| 需要時才查：`PLAY_LEVELS.md` 某一段、`MODULES.md` 某一段、`tests/levels.test.js` | 每段 1–3k token |
-
-一棟樓的工作控制在 **約 15k token 的閱讀** 內。整個 `PLAY_LEVELS.md`（約 15k token）和 `MODULES.md`（約 11k token）不必全讀。
-
-### 5.2 App 裡的教練 AI（執行時）
-
-| 項目 | 數值（`src/devices/ai/`） |
+| 項目 | 數值 |
 |---|---|
 | 上下文大小 | App 4096；網頁 2048；iPhone 網頁 1024；人可選 1024／2048／4096／16384（`context-settings.js`） |
 | 一次回答最多 | 指令 12、工具 32、提示 64、對話 160 token（`native.js` 的 `generationOptions`） |
 | 模型 | App：Gemma 4 E2B；網頁：Qwen3.5 0.8B（`llm-models.json`） |
 
-**新的一棟樓不加任何東西到 AI 的提示詞裡。** 關卡的選擇已經是工具（`go_level 號碼`），名稱由程式對應。真的要讓教練知道這一關（例如「這裡是森林」），一關最多 40 token，而且在 1024 的上下文時不放（`local-ai.js` 的 1024 分支只放必要的）。
-
 ## 6. 要檢查什麼
 
-依序，全部過了才上傳：
+用積木寫的，跑 `npm run building -- <id>` 就全部檢查並拍照。自己寫合約的另外要看：
 
-1. `npm run levels`（新增或改名關卡後），然後 `npm test`，全過。和關卡有關的是 `tests/levels.test.js`：
-   - `index.js` 和資料夾一致；每關在一章裡只出現一次；`venue`／`show` 存在，表演的場地和關卡相同。
-   - 每個場地都有自己的樓的外型；樓有真的屋頂，但只有幾個 draw call。
-   - 下一關的門和上一關不相鄰（至少 20 m 的路）；到每個門的路走在路上、不經過別的門。
-   - 進度照 id 存；啟動時只讀 `index.js`（場地、表演進關卡才載入）。
-   - 每一關都教課程包的課，用說的選得到。
-   - 分層測試（`tests/layers.test.js`）：只經 `dom.js` 找元素、不直接接整頁事件。
-2. **加一個單元測試**給這棟樓有的特別行為（例：海邊的樓在第一排），寫在 `tests/levels.test.js` 或新檔。
+1. `npm run levels` 後 `npm run check` 全過。和關卡有關的在 `tests/levels.test.js`（順序、門和路、樓的大小）、`tests/shows.test.js`（素材清單）、`tests/layers.test.js`（分層）。
+2. **加一個單元測試**：表演的關鍵格照時間排、每一格都有字幕、離開時沒有留下東西（範例：`tests/shows.test.js` 的 workout）。
 3. **沒有素材也能開**：刪掉 `public/shows/<id>/` 之後 `npm test` 仍過、場地用單色。
-4. **在瀏覽器看**（`npm run build`，開 `dist/`）：
-   - 地圖上看得到樓、招牌、號碼；點樓或說「第 N 關」教練走過去，門打開。
-   - 表演時 `__yoga2Levels.holdShow(s)` 停在第 s 秒、`showProbe()` 回傳頭和腳在畫面上的位置：每 0.5 秒量一次，頭一直在畫面裡。
-   - 直向（375×812）和手機版貼圖（`.s.jpg`）都對：圖可以小，**圖錯是 bug**。
-   - 表演結束直接上課、過關回地圖；任何時候「回地圖」都有效。
+4. **看照片**：`node scripts/building-pictures.mjs <id> 2,8,15,22,28`。頭一直在畫面裡；直向手機和手機版貼圖（`.s.jpg`）都對：圖可以小，**圖錯是 bug**。
 5. **大小**：`public/shows/<id>/manifest.json` 的總大小在第 2 節的預算內。
-6. 授權：新素材寫進 `public/shows/CREDITS.md`（`pack-shows` 會寫），來源都是 CC0 或程式產生。
-
-不要跑完整的 release test；Mac 上的案例（`node scripts/release-test.mjs --issues`）只有改到進出關卡的流程才跑。
+6. **授權**：新素材寫進 `public/shows/CREDITS.md`（`pack-shows` 會寫），來源都是 CC0 或程式產生。
