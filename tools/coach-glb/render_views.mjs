@@ -3,12 +3,14 @@
 //                           3000 pixels a metre, the middle 1.55 m up. fit_outlines.py reads deg45 and side.
 //   lit-front ... lit-turn  the same under one hard light from the side, then her head down, up and turned: hollows,
 //                           creases and ridges show only here.
+//   half                    head to chest from the front, 900 x 1200: the picture the pose test reads.
 //   deg315, body            the other 45 degrees; her whole body from the front in the file's own pose (T).
 //   npm run build && node tools/coach-glb/render_views.mjs <coach.glb> <folder> [--spin 120]   (CHROMIUM_BIN to pick Chrome)
 // --spin N: N more pictures once round her head (spin-000.png ...), for a video.
 import { createServer } from 'node:http';
 import { readFile, writeFile, mkdir, mkdtemp, rm } from 'node:fs/promises';
-import { spawn, execFileSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
+import { findChrome } from '../../scripts/chrome.mjs';
 import { extname, join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import assert from 'node:assert/strict';
@@ -16,9 +18,7 @@ import assert from 'node:assert/strict';
 const [glbArg, outArg] = process.argv.slice(2), spin = process.argv.includes('--spin') ? Number(process.argv[process.argv.indexOf('--spin') + 1]) || 120 : 0; assert.ok(glbArg && outArg, 'usage: render_views.mjs <coach.glb> <folder>');
 const root = resolve('dist'), glb = resolve(glbArg), out = resolve(outArg);
 const port = 48050 + Math.floor(Math.random() * 40), debugPort = 9580 + Math.floor(Math.random() * 40);
-let chrome = process.env.CHROMIUM_BIN;
-if (!chrome) for (const c of ['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser']) try { chrome = execFileSync('which', [c], { encoding: 'utf8' }).trim(); break; } catch { /* next */ }
-if (!chrome && process.platform === 'darwin') chrome = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const chrome = findChrome();
 assert.ok(chrome, 'Set CHROMIUM_BIN to an installed Chromium/Chrome executable.');
 const V = (await readFile(join(root, 'coach/lesson/rig.js'), 'utf8')).match(/course\.js(\?v=[^'"]*)/)?.[1] || '';
 
@@ -37,6 +37,10 @@ const angles = { front: 0, deg45: 45, side: 89.8 };
 const app = new THREE.Scene(); app.background = new THREE.Color(0xe3e4e2); app.add(await loadCoachModel('./__coach.glb'));
 renderer.toneMapping = THREE[STAGE_LIGHTS.toneMapping]; renderer.toneMappingExposure = STAGE_LIGHTS.exposure;
 for (const [n, d] of Object.entries({ ...angles, deg315: -45 })) shoot(n, app, d);
+// As a phone's camera sees someone near it, arms down, hips out of the picture: tests/fixtures/half-body-luna.jpg.
+const near = new THREE.PerspectiveCamera(50, .75, .05, 20), arms = ['LeftArm', 'RightArm', 'LeftUpperArm', 'RightUpperArm'].map(b => app.getObjectByName(b)).filter(Boolean), was = arms.map(b => b.quaternion.clone());
+for (const b of arms) { const p = b.parent.getWorldQuaternion(new THREE.Quaternion()), turn = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), b.name.startsWith('Left') ? -1.2 : 1.2); b.quaternion.premultiply(p.clone().invert().multiply(turn).multiply(p)); }
+near.position.set(0, 1.42, .31 / Math.tan(25 * Math.PI / 180)); renderer.render(app, near); shots.half = renderer.domElement.toDataURL('image/png'); arms.forEach((b, i) => b.quaternion.copy(was[i]));
 for (let i = 0; i < ${spin}; i++) shoot('spin-' + String(i).padStart(3, '0'), app, i * 360 / ${spin});
 Object.assign(cam, { left: -.72, right: .72, top: .96, bottom: -.96 }); cam.updateProjectionMatrix(); cam.position.set(0, .87, 5); cam.lookAt(0, .87, 0); renderer.render(app, cam); shots.body = renderer.domElement.toDataURL('image/png');
 Object.assign(cam, { left: -.15, right: .15, top: .2, bottom: -.2 }); cam.updateProjectionMatrix();

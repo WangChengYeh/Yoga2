@@ -1,4 +1,4 @@
-// The real pose model's output on a real half-body photo (scripts/analyze-pose-photo.py),
+// The real pose model's output on a half-body picture of Luna (scripts/analyze-pose-photo.py),
 // passed through the app's own skeleton code.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -8,8 +8,8 @@ import {join} from 'node:path';
 import {aiSkeleton} from '../src/coach/watch/skeleton.js';
 const dir=process.env.YOGA_POSE_PHOTO_OUTPUT||'test-results/pose-photo';
 const meta=JSON.parse(readFileSync(join(dir,'result.json'),'utf8'));
-test('the real photo and model output match the repository input and the camera frame size',()=>{
-  const input=readFileSync('tests/fixtures/half-body-portrait.jpg');
+test('the picture and model output match the repository input and the camera frame size',()=>{
+  const input=readFileSync('tests/fixtures/half-body-luna.jpg');
   assert.equal(createHash('sha256').update(input).digest('hex'),meta.sourceSha256);
   assert.deepEqual([meta.width,meta.height],[384,512]);assert.equal(meta.landmarks.length,1);
 });

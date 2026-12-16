@@ -61,3 +61,7 @@ test('scripts/chrome.mjs finds Chrome on Windows too', async () => {
   const { findChrome } = await import('../scripts/chrome.mjs'), at = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
   assert.equal(findChrome({ PROGRAMFILES: 'C:\\Program Files' }, 'win32', p => p === at), at); assert.equal(findChrome({ CHROMIUM_BIN: '/x' }, 'linux'), '/x');
 });
+// The person, 2026-12-16 「換掉」: anyone may download this repository, so the tests' picture is Luna, not a person.
+test('the only picture among the test fixtures is Luna', async () => {
+  const { readdirSync } = await import('node:fs'); assert.deepEqual(readdirSync(new URL('./fixtures/', import.meta.url)).filter(f => /\.(jpe?g|png|webp|heic)$/i.test(f)), ['half-body-luna.jpg']);
+});
