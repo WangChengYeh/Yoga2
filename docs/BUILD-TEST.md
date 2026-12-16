@@ -147,7 +147,7 @@ node scripts/random-person.mjs --again test-results/random/12   # 照上次的�
 - 不會按：回報問題、下載除錯包、下載 AI 模型。
 - 程式自己會注意：程式錯誤、讀不到檔案、畫面停住、載入太久、按鈕疊在一起或字被切掉、畫面全黑、音樂和她的話互搶、App 自己記下的失敗。`!!` 是確定的，`??` 要 Claude 看。
 - 隨機拍照，合成 `test-results/random/<seed>/sheet-N.jpg`，每張寫著前一步做了什麼。**Claude 一張一張看**，對照 `walk.json`，分成三種：沒問題、測試工具自己造成的、App 的問題。
-- 是 App 的問題就再走一次確認，先查有沒有一樣的 issue，沒有才送：
+- 是 App 的問題就再走一次確認，先查有沒有一樣的 issue；沒有就**每一個都發 issue**，馬上能修的也發（人：「找到問題要發issue」）：
   `node scripts/random-person.mjs --issue test-results/random/<seed> --step N --title "…" --say "…"`（標題是「[隨機測試]」，附照片和走法）。修的時候照一般 issue：補單元測試，修好關閉。
 - 和真的手機不同：用的是電腦的 Chrome，沒有本機 AI；聲音是模仿 iPhone 的假聲音。
 
