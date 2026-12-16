@@ -49,7 +49,7 @@ const port = 48100 + Math.floor(Math.random() * 50), debugPort = 9520 + Math.flo
 const chrome = findChrome();
 if (!chrome && !attach) { console.error('Set CHROMIUM_BIN to an installed Chrome/Chromium.'); process.exit(2); }
 
-const order = levelOrder(LEVELS, CHAPTERS), levels = order.filter(l => l.kind !== 'hall'), hall = order.find(l => l.kind === 'hall');
+const order = levelOrder(LEVELS, CHAPTERS), levels = order.filter(isLesson), hall = order.find(l => l.kind === 'hall');
 const spots = new Map(chapterMap(order, order[0].chapter, {}, { all: true }).gates.map(g => [g.id, g.spot]));
 const version = JSON.parse(await readFile(join(root, 'version.json'), 'utf8')).version;
 

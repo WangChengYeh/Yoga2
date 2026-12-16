@@ -204,9 +204,9 @@ html[data-play-mode="on"] .pose-digits{display:none}
    not on the town map, not at a door, in a show or on the result (the person, 2026-12-12:
    「為什麼打鬥的時候帶練的選項！！世界地圖也是」). */
 html[data-play-mode="on"][data-level-phase="map"] :is(.stage-playback,.stage-hint),
-html:is([data-level-phase="enter"],[data-level-phase="show"],[data-level-phase="result"]) :is(.stage-playback,.stage-hint){display:none!important}
+html:is([data-level-phase="enter"],[data-level-phase="show"],[data-level-phase="result"],[data-level-phase="choose"]) :is(.stage-playback,.stage-hint){display:none!important}
 html[data-play-mode="on"][data-level-phase="map"] .studio,
-html:is([data-level-phase="enter"],[data-level-phase="show"],[data-level-phase="result"]) .studio{--stage-footer:0px!important}
+html:is([data-level-phase="enter"],[data-level-phase="show"],[data-level-phase="result"],[data-level-phase="choose"]) .studio{--stage-footer:0px!important}
 
 /* Full screen: the ⋯ menu is 退出全螢幕, then groups that open on a tap (like 效能監測). */
 .practice-settings-content>#fullscreen-toggle{flex:0 0 100%;order:-10;font-size:14px;padding:10px 13px}

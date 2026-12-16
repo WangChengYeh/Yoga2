@@ -17,6 +17,11 @@ The hair is used under CC0, as MakeHuman Community publishes it: on the pack's p
 
 Before 2026-12-13 the coach was made from Grab3D's [Woman Base Mesh](https://grab3d.com/models/characters/woman-base-character/) (CC0-1.0, AI-assisted). Those files are in the history of this repository and remain CC0.
 
+## The coaches in the Cosplay 館
+
+- 橘子 (`public/coaches/orange.glb`): a MakeHuman body (core assets, CC0) reshaped by the author's program (`scripts/coach/`); the fur is drawn by the program.
+- 男教練 (`public/coaches/man.webp`): only an outline of a MakeHuman body (CC0); he is still being made.
+
 ## Scans in the venues
 
 - Poly Haven, CC0: every one is listed in [public/shows/CREDITS.md](public/shows/CREDITS.md).
