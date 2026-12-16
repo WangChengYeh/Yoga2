@@ -9,9 +9,9 @@
 //   parts  [{ from, caption, say, camera: { at: [x, y, z], look: [x, y, z] | 'her', follow, wide } }, …]   the first from 0.
 //          look 'her': at her, wherever she is. follow: at is measured from her. wide: degrees of view (40).
 //   props  ({ THREE, group, hand, where }) => ({ update(second) {} })   things added to group, freed by themselves.
-import { POSES } from './poses.js?v=0.17.100';
-import { disposeTree } from './dispose.js?v=0.17.100';
-import { eyesAhead } from './head-up.js?v=0.17.100';
+import { POSES } from './poses.js?v=0.17.101';
+import { disposeTree } from './dispose.js?v=0.17.101';
+import { eyesAhead } from './head-up.js?v=0.17.101';
 
 export const SECONDS = 30, AIR = 'leap';
 export const at = (t, pose, where = {}) => Object.freeze({ t, pose, ...where });
