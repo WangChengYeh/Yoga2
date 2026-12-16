@@ -142,6 +142,8 @@ export function createPlayCoach() {
         x = px; z = pz;
       }
     },
+    /** Standing still, she turns on the spot to a heading (the short way round). Busy: nothing. */
+    turnTo(heading) { if (me.current || me.queue.length) return false; me.queue.push({ type: 'turn', to: heading }); return true; },
     /** Standing at once at x, z facing heading (back at a building's door after its level). */
     place(x, z, heading = 0) { Object.assign(me, { x, z, heading, y: 0, queue: [], current: null, gait: 0 }); },
     /** Back on the mat at once, facing the camera (leaving 娛樂模式). */

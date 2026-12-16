@@ -118,3 +118,14 @@ test('workout show (issue 207): the gym\'s own equipment, keys in order, a capti
   player.dispose(); rig.end();
   assert.equal(world.children.length, 1, 'props left in the room');
 });
+
+test('issue 704: the box jump: she comes down facing forward, never backwards, and turns on her feet', async () => {
+  const { KEYS, BOX } = await import('../src/shows/workout.js');
+  for (let i = 1; i < KEYS.length; i++) {
+    const A = KEYS[i - 1], B = KEYS[i]; if (!(A.on === BOX.top && B.on === 0 && B.fly)) continue;
+    const way = Math.atan2(B.x - A.x, B.z - A.z) * 180 / Math.PI, off = Math.abs(((B.yaw - way) % 360 + 540) % 360 - 180);
+    assert.ok(off < 15, `${B.t}s: ${off} degrees off the way she goes`); assert.notEqual(B.pose, 'crouch');
+  }
+  const on = KEYS.filter(q => q.t >= 15.5 && q.t < 22.5);
+  for (let i = 1; i < on.length; i++) { const turn = on[i].yaw - on[i - 1].yaw; assert.ok(turn >= 0 && turn <= 60, 'one way round, in steps'); if (on[i].fly) assert.equal(turn, 0, 'no turning in the air'); }
+});

@@ -25,8 +25,8 @@ test('the close shot: in front of her, her whole body about 3/4 of the screen', 
 });
 
 test('the street shot is the map view the person chose, and on-shot allows a little drift', () => {
-  assert.deepEqual([...STREET.pos], [0, 28, 15]); assert.deepEqual([...STREET.target], [0, 1, 0], 'the street view looks at her (issue 305)');
-  assert.ok(onShot({ pos: [0.1, 28, 15], target: [0, 1, 0] }, STREET));
+  assert.deepEqual([...STREET.pos], [0, 28.5, 15]); assert.deepEqual([...STREET.target], [0, 1.5, 0], 'the street view looks at her (issue 305), at her eyes (issue 713)');
+  assert.ok(onShot({ pos: [0.1, 28.5, 15], target: [0, 1.5, 0] }, STREET));
   assert.ok(!onShot({ pos: [5, 3.2, 1], target: [0, 1.3, 0] }, STREET), 'a door view left behind is off the shot');
 });
 
@@ -42,11 +42,11 @@ test('a show: the camera comes no farther than where she stands half the screen 
 });
 
 test('相機遠近 (issue 222): the shots move with the person\'s zoom', async () => {
-  const { zoomShot, FACE_Y } = await import('../src/devices/stage-camera/director.js');
+  const { zoomShot, EYE_Y } = await import('../src/devices/stage-camera/director.js');
   const fov = 35, one = closeShot(0, fov), far = closeShot(0, fov, 2), near = closeShot(0, fov, .25);
   assert.ok(Math.abs(far.distance - 2 * one.distance) < 1e-9);
   assert.ok(Math.abs(Math.hypot(...far.pos.map((v, i) => v - far.target[i])) - 2 * Math.hypot(...one.pos.map((v, i) => v - one.target[i]))) < 1e-9, '2x: twice as far on the same line');
-  assert.ok(Math.abs(near.target[1] - FACE_Y) < 1e-9, '0.25x looks at her face');
+  assert.ok(Math.abs(near.target[1] - EYE_Y) < 1e-9, '0.25x looks at her eyes');
   assert.ok(near.distance < 1.2, '0.25x comes closer than the town camera\'s usual nearest');
   const same = zoomShot([1, 2, 3], [0, 1, 0], 1, 1.6);
   assert.deepEqual(same, { pos: [1, 2, 3], target: [0, 1, 0] });

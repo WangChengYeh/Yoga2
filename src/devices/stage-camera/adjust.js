@@ -3,6 +3,7 @@
 // its own shots; one finger left/right turns around the point it looks at, up/down raises or lowers
 // the camera, two fingers (or the wheel) take it farther. The adjustment is added on every shot of the
 // show and goes back to zero for the next show; a double tap clears it.
+import { zoomShot } from './director.js?v=0.17.97';
 export const SHOW_ADJUST = Object.freeze({ zoomMin: 0.5 /* up to twice as close; it was 1 (issue 341) until 2026-12-14: 「都可以再zoom in 一點」 */, zoomMax: 4, degPerPx: 0.2 /* 0.4 until 2026-12-15: 「觸控不要那麼靈敏！慢慢移！」 */, upMinDeg: -5, upMaxDeg: 85 });
 const RAD = Math.PI / 180;
 
@@ -25,13 +26,17 @@ export function createPersonAdjust() {
       if (upDeg) shownUp = null;
       return this.value;
     },
-    /** The program's shot (pos, target) with the person's change on it. withZoom false: the caller did the distance. */
-    apply(pos, target, { withZoom = true, upMinDeg = SHOW_ADJUST.upMinDeg, upMaxDeg = SHOW_ADJUST.upMaxDeg } = {}) {
-      const o = pos.map((v, i) => v - target[i]), r = Math.hypot(...o) || 1e-6, d = withZoom ? r * value.zoom : r;
+    /**
+     * The program's shot (pos, target) with the person's change on it: { pos, target }. Coming near, it aims at eyeY
+     * and comes level with it (director.js zoomShot). withZoom false: the caller did the distance.
+     */
+    apply(pos, target, { withZoom = true, eyeY = null, upMinDeg = SHOW_ADJUST.upMinDeg, upMaxDeg = SHOW_ADJUST.upMaxDeg } = {}) {
+      if (withZoom) ({ pos, target } = zoomShot(pos, target, value.zoom, eyeY));
+      const o = pos.map((v, i) => v - target[i]), d = Math.hypot(...o) || 1e-6, r = d;
       const own = Math.asin(clamp(o[1] / r, -1, 1)) / RAD, el = value.upDeg ? clamp(own + value.upDeg, Math.min(own, upMinDeg), Math.max(own, upMaxDeg)) : own;
       shownUp = el - own;
       const az = Math.atan2(o[0], o[2]) + value.turnDeg * RAD, e = el * RAD;
-      return [target[0] + d * Math.cos(e) * Math.sin(az), target[1] + d * Math.sin(e), target[2] + d * Math.cos(e) * Math.cos(az)];
+      return { pos: [target[0] + d * Math.cos(e) * Math.sin(az), target[1] + d * Math.sin(e), target[2] + d * Math.cos(e) * Math.cos(az)], target: [...target] };
     },
     /** The shot that looks like this one once the person's change is on it (a view put by a command, the person's kept). */
     without(pos, target) {

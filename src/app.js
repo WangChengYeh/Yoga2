@@ -3,7 +3,7 @@ const coachModelUrl = versioned(document.documentElement.dataset.modelUrl || './
 // The town's taxi lies beside the coach's model (public/models/taxi/).
 const carModelUrl = versioned(new URL('taxi/taxi.glb', new URL(document.documentElement.dataset.modelUrl || './models/luna-v2.glb', location.href)).href);
 import { loadSavedCoach, setupCoachPanel } from './coach/model/coach-glb.js?v=0.17.97';
-import { createAvatarEnvelope, createAutoFraming, observeStageInsets, createStageCamera } from './devices/stage-camera/index.js?v=0.17.97';
+import { createAvatarEnvelope, createAutoFraming, observeStageInsets, createStageCamera, EYES_OVER_HEAD } from './devices/stage-camera/index.js?v=0.17.97';
 import { cameraZoom } from './devices/stage-camera/camera-settings.js?v=0.17.97';
 import { setupCameraGestures, onDocument, createStageGestures, createStageOwner } from './devices/touch/index.js?v=0.17.97';
 import { setupKeyboardRoom } from './devices/display/keyboard-room.js?v=0.17.97';
@@ -287,7 +287,7 @@ async function init() {
     picture.compile(scene, camera);
     autoInsets?.dispose();autoInsets=observeStageInsets({document,viewport:$('viewport')});
     cameraGestures?.dispose();cameraGestures=setupCameraGestures(picture.canvas,{person:stageCamera.person,enabled:()=>Boolean($('auto-frame')?.checked&&stageOwner.is('lesson')&&!$('practice-settings')?.open),onReset:()=>{setView('front');autoFraming?.reset();runtimeLog.record('camera-reset',{place:'hall',reason:'double-tap'});},onGesture:()=>runtimeLog.record('camera-person',{place:'hall',...autoFraming?.diagnostics.camera,zoom:cameraGestures?.zoom})});
-    autoFraming=createAutoFraming({fill:.97,getZoom:()=>Math.max(.5,cameraZoom()*stageCamera.person.value.zoom) /* up to twice as close as her whole body; it was never closer (issue 341) until 2026-12-14: 「都可以再zoom in 一點，之前是怕圖不漂亮」 */,camera,controls,getPoints:()=>coachEnvelope?.update().points||[],getSize:()=>autoInsets.size,getInsets:()=>autoInsets.value});
+    autoFraming=createAutoFraming({fill:.97,getEyes:()=>{const head=coachStage?.getObjectByName('Head');if(!head)return null;const m=head.matrixWorld.elements;return {x:m[12],y:m[13]+EYES_OVER_HEAD,z:m[14]};},getZoom:()=>Math.max(.5,cameraZoom()*stageCamera.person.value.zoom) /* up to twice as close as her whole body; it was never closer (issue 341) until 2026-12-14: 「都可以再zoom in 一點，之前是怕圖不漂亮」 */,camera,controls,getPoints:()=>coachEnvelope?.update().points||[],getSize:()=>autoInsets.size,getInsets:()=>autoInsets.value});
     scenePhase='ready';runtimeLog.record('scene-ready');
     state.ready = true;
     loadingScreen.hide();

@@ -8,7 +8,7 @@ import { createPlayCoach } from './play-motion.js?v=0.17.97';
 import { CHEERS } from '../../devices/sound-out/index.js?v=0.17.97';
 import { createPlayWorld } from './play-world.js?v=0.17.97';
 import { createCar } from './play-car.js?v=0.17.97';
-import { STREET, CLOSE_TURNS, PLAY_FOV, closeShot, zoomShot, shotForSteps, onShot, createStageCamera } from '../../devices/stage-camera/index.js?v=0.17.97';
+import { STREET, EYE_Y, CLOSE_TURNS, nearness, PLAY_FOV, closeShot, zoomShot, shotForSteps, onShot, createStageCamera } from '../../devices/stage-camera/index.js?v=0.17.97';
 import { cameraZoom } from '../../devices/stage-camera/camera-settings.js?v=0.17.97';
 import { el } from '../../devices/display/dom.js?v=0.17.97';
 
@@ -69,8 +69,8 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
   let active = false, savedBackground = null, savedLimits = null, startView = null;
   // A level's venue hides the open map while the coach still moves (play-levels.js).
   let worldShown = true;
-  // headY: the camera aims higher (towards the face) the closer it comes, so a close view keeps her head.
-  const CAMERA = { min: 1.2, max: 14, step: .7, headY: 1.42 };
+  // headY: her eyes; the camera aims at them the closer it comes.
+  const CAMERA = { min: 1.2, max: 14, step: .7, headY: EYE_Y };
   const MAP_FAR = 400; let savedFar = null, savedFov = null;
   // The camera tool: closer / farther along the line to the coach, or to her front / side / back.
   function moveCamera(action) {
@@ -133,16 +133,18 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
   // turned it (left/right, up/down) and how many times their pinch zoomed. A new shot keeps it; a new
   // place (aim … now) and leaving or entering the town reset it.
   // The value itself is kept by the camera (stageCamera.person, issue 710); here it is laid over the map's shots.
-  const person = stageCamera.person, UP = { upMinDeg: -5, upMaxDeg: 89 }, DEG = 180 / Math.PI;
-  let base = null, from0 = null, finger = false;
+  const person = stageCamera.person, DEG = 180 / Math.PI;
+  // As low as the orbit lets it here (map-view.js): lower, the two would pull it up and down in turn.
+  const reach = () => ({ upMinDeg: Math.max(-5, 90 - (controls.maxPolarAngle ?? Math.PI) * DEG), upMaxDeg: 89 });
+  let base = null, from0 = null, finger = false, lead = null;
   const adjustSaid = () => { const a = person.value; return { turnDeg: Math.round(a.turnDeg) + 0, upDeg: Math.round(a.upDeg) + 0, zoom: +(1 / a.zoom).toFixed(2) }; };
   const sphere = (pos, target) => { const o = pos.map((v, i) => v - target[i]), r = Math.hypot(...o); return { r, az: Math.atan2(o[0], o[2]), el: Math.asin(Math.max(-1, Math.min(1, o[1] / (r || 1)))) }; };
-  const withAdjust = shot => ({ kind: shot.kind, target: [...shot.target], pos: person.apply(shot.pos, shot.target, UP) });
+  const withAdjust = shot => ({ kind: shot.kind, ...person.apply(shot.pos, shot.target, { ...reach(), eyeY: shot.kind === 'person' ? null : EYE_Y }) });
   function aim(kind, { now = false } = {}) {
     if (!active) return false;
     // What the finger has changed so far is the person's, also when the program picks its next shot right now.
     if (now) { person.reset(); from0 = null; settling = null; } else takeAdjust();
-    manual = !now && finger; if (manual) from0 = seen(); else settling = null;
+    manual = !now && finger; lead = null; if (manual) from0 = seen(); else settling = null;
     if (kind === 'keep' || !kind) return true;
     base = kind === 'street' ? zoomShot(STREET.pos, STREET.target, Math.max(1, cameraZoom())) /* only farther, never closer (0.5x put it on a roof) */ : clearClose();
     base.kind = kind; want = withAdjust(base);
@@ -158,9 +160,9 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
     put({ pos: mix(glide.from.pos, want.pos), target: mix(glide.from.target, want.target) });
     if (k >= 1) { glide = null; mark('camera-shot-done', { kind: want.kind, ...relative() }); }
   }
-  // A camera command (「近一點」「左邊」…) is about her: the pivot moves onto her chest first, and from
+  // A camera command (「近一點」「左邊」…) is about her: the pivot moves onto her eyes first, and from
   // farther than CAMERA.max the camera comes close (issue 305). A touch does none of this (below).
-  const PIVOT_Y = 1;
+  const PIVOT_Y = EYE_Y;
   function pivotOnCoach(reason = 'command') {
     const [x, , z] = feet();
     const before = controls.target.clone();
@@ -191,9 +193,30 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
     if (!active) return;
     // The camera stands where a command put it (「近一點」, 「俯瞰街景」): that view is the shot the finger starts from.
     if (manual && !from0) { const o = offsets(); base = { pos: person.without(o.pos, o.target), target: o.target, kind: 'person' }; }
-    from0 ||= seen(); finger = true; manual = true; glide = null; settling = null;
+    if (!from0) { from0 = seen(); lead = null; } finger = true; manual = true; glide = null; settling = null;
   });
   controls.addEventListener?.('end', () => { finger = false; if (active && manual && from0) settling = { since: clock(), at: camera.position.clone() }; });
+  // While the fingers pinch, the program's part follows them: the point it looks at goes to her eyes and the camera
+  // comes level with them as it nears (issue 713), not in one go after they lift. lead: what it has added so far.
+  function follow() {
+    if (!manual || !from0 || !base || base.kind === 'person') return;
+    const now = seen(), was = person.value.zoom, at = r => { const s = zoomShot(base.pos, base.target, was * r / from0.r, EYE_Y); return { y: s.target[1], up: sphere(s.pos, s.target).el }; };
+    if (!lead) { const s = at(from0.r); lead = { ...s, up0: s.up }; }
+    const next = at(now.r), dy = next.y - lead.y, up = next.up - lead.up; if (Math.abs(dy) < 1e-5 && Math.abs(up) < 1e-5) return;
+    const el = Math.max(reach().upMinDeg / DEG, Math.min(1.55, now.el + up)), t = controls.target;
+    stageCamera.setTarget(t.x, t.y + dy, t.z); stageCamera.setPosition(t.x + now.r * Math.cos(el) * Math.sin(now.az), t.y + now.r * Math.sin(el), t.z + now.r * Math.cos(el) * Math.cos(now.az));
+    stageCamera.lookAt(controls.target); lead.y = next.y; lead.up += el - now.el; if (settling) settling.at.copy(camera.position);
+  }
+  // On the street the camera follows behind her, so coming up close showed the back of her head: standing still, she
+  // turns round to look at the person (issue 713: 「眼對眼」). Once each time they come near: after that a swipe goes
+  // round her as always.
+  let met = false;
+  function meet() {
+    if (base?.kind !== 'street') { met = false; return; }
+    const at = seen(), near = nearness(at.r, sphere(base.pos, base.target).r);
+    if (near < .5) met = false;
+    else if (near > .8 && !met && !finger && !hold()) met = coach.turnTo(at.az);
+  }
   function settle() {
     if (!settling) return;
     const still = camera.position.distanceTo(settling.at) < 1e-3; settling.at.copy(camera.position);
@@ -202,8 +225,8 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
   }
   function takeAdjust() {
     if (!active || !manual || !from0) return;
-    const at = seen(), was = from0, turn = Math.atan2(Math.sin(at.az - was.az), Math.cos(at.az - was.az)), up = at.el - was.el, zoom = was.r > 1e-6 ? at.r / was.r : 1;
-    from0 = null; manual = false;
+    const at = seen(), was = from0, turn = Math.atan2(Math.sin(at.az - was.az), Math.cos(at.az - was.az)), up = at.el - was.el - (lead ? lead.up - lead.up0 : 0), zoom = was.r > 1e-6 ? at.r / was.r : 1;
+    from0 = null; lead = null; manual = false;
     // A tap is not a camera setting (issue 625: every tap on the town was taken as one, and the view moved under the
     // finger): under half a degree and 1 % of distance the person's adjustment stays as it was.
     if (Math.abs(turn) < .009 && Math.abs(up) < .009 && Math.abs(zoom - 1) < .01) return;
@@ -296,7 +319,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
     const moved = now.clone().sub(last);
     if (moved.lengthSq() > 0) { stageCamera.addPosition(moved); stageCamera.addTarget(moved); last.copy(now); }
     if (lights?.key && keyBase) { lights.key.position.copy(keyBase).add(now); lights.key.target.position.copy(now); }
-    settle(); direct();
+    follow(); settle(); direct(); meet();
     return motion;
   }
 
