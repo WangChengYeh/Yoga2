@@ -12,7 +12,7 @@
 export const STALL_MS = 20000;
 const WAITS = [500, 1000, 2000, 4000, 8000, 8000];  // between tries that brought nothing
 const STORE = 'yoga2-coach';
-/** The hash in the address (?v=h-…), or null: only such a file may be kept, its address changes when it does. */
+/** The hash in the address (?v=0.17.107…), or null: only such a file may be kept, its address changes when it does. */
 export const contentStamp = url => /[?&]v=(h-[0-9a-f]+)/.exec(String(url))?.[1] || null;
 /** A GLB says its own length in its header (bytes 8-11): true for zipped and unzipped answers alike. */
 export function glbLength(bytes) {
