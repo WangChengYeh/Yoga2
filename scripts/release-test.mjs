@@ -19,6 +19,7 @@
 //   node scripts/release-test.mjs --issues     only up to the issue checks (a few minutes), for a new issue case
 //   node scripts/release-test.mjs --attach=9333 the installed app's own page instead (Android: adb forward
 //                                              tcp:9333 to the app's WebView, see scripts/android-release-test.sh)
+//   --level=<id>: of the levels only this one (after the rest of the checks).
 //   CHROMIUM_BIN=… to pick Chrome. Writes test-results/release/<device>/ (result.json, one picture
 //   per step) and exits 1 on any failure.
 import { createServer } from 'node:http';
@@ -27,7 +28,7 @@ import { spawn } from 'node:child_process';
 import { findChrome } from './chrome.mjs';
 import { extname, join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
-import { LEVELS } from '../src/levels/index.js';
+import { LEVELS, SHOWS } from '../src/levels/index.js';
 import { CHAPTERS } from '../src/levels/chapters.js';
 import { levelOrder, chapterMap } from '../src/coach/roam/level-layout.js';
 import { loadCharacter } from '../tests/helpers/character.js';
@@ -49,7 +50,8 @@ const port = 48100 + Math.floor(Math.random() * 50), debugPort = 9520 + Math.flo
 const chrome = findChrome();
 if (!chrome && !attach) { console.error('Set CHROMIUM_BIN to an installed Chrome/Chromium.'); process.exit(2); }
 
-const order = levelOrder(LEVELS, CHAPTERS), levels = order.filter(l => l.kind !== 'hall'), hall = order.find(l => l.kind === 'hall');
+const order = levelOrder(LEVELS, CHAPTERS), only = process.argv.find(a => a.startsWith('--level='))?.slice(8), levels = order.filter(l => l.kind !== 'hall' && (!only || l.id === only)), hall = order.find(l => l.kind === 'hall');
+const music = new Set(), asks = new Set(); for (const l of levels) if (l.show) { const show = (await SHOWS[l.show]()).default; if (show.assets?.audio) music.add(l.show); if (show.interactive) asks.add(l.show); }
 const spots = new Map(chapterMap(order, order[0].chapter, {}, { all: true }).gates.map(g => [g.id, g.spot]));
 const version = JSON.parse(await readFile(join(root, 'version.json'), 'utf8')).version;
 
@@ -476,18 +478,29 @@ try {
       const ok=await until(()=>{const p=L.state.phase+':'+(L.state.level||''); if(seen.at(-1)!==p)seen.push(p); return L.state.phase==='show'&&L.state.level==='${level.id}';},180000);
       await sleep(4000);
       // By the show's name, not the address: from a place's pack the address is a blob (2026-12-17: every level failed here while its music played).
-      await until(()=>window.__yoga2Sound?.()?.name==='${level.show}',15000); const wa=window.__yoga2Sound?.(), t1=wa?.time; await sleep(400); const plays=wa?{name:wa.name,via:wa.via,state:wa.state,moves:wa.time>t1}:null;
+      await until(()=>window.__yoga2Sound?.()?.name==='${level.show}',${music.has(level.show) ? 15000 : 1000}); const wa=window.__yoga2Sound?.(), t1=wa?.time; await sleep(400); const plays=wa?{name:wa.name,via:wa.via,state:wa.state,moves:wa.time>t1}:null;
       return {ok,said:r.text,seen,secs:Math.round((performance.now()-t0)/100)/10,top:top(),bar:bar(),panel:panel(),driven:L.drivesCoach(),plays};`);
     check(`${tag}: walk in, the show starts (${byNext ? '下一關 from the last level' : 'from the map'})`, go.ok, `${go.secs} s, ${go.seen.join(' > ')}`);
     if (!go.ok) { await shot(`${level.id}-stuck`); break; }
     if (i > 0) check(`${tag}: came through the map`, go.seen.some(p => p.startsWith('map')), go.seen);
-    check(`${tag}: top 回地圖, no course bar, 跳過 in the panel`, go.top === '回地圖' && !go.bar && go.panel.includes('跳過'), { top: go.top, bar: go.bar, panel: go.panel });
+    check(`${tag}: top 回地圖, no course bar, 跳過 in the panel`, go.top === '回地圖' && !go.bar && (go.panel.includes('跳過') || (asks.has(level.show) && go.panel.includes('快一點'))) /* while she acts a choice it is 快一點 */, { top: go.top, bar: go.bar, panel: go.panel });
     check(`${tag}: the show drives the coach`, go.driven);
-    if (level.show) check(`${tag}: its sound plays`, go.plays?.name === level.show && go.plays.state === 'playing' && go.plays.moves, go.plays);
+    // A show may have no music (破屋翻修, its author's choice: the story is told and spoken): then no other show's goes on.
+    if (level.show && music.has(level.show)) check(`${tag}: its sound plays`, go.plays?.name === level.show && go.plays.state === 'playing' && go.plays.moves, go.plays);
+    else if (level.show) check(`${tag}: no music of its own, and none left from the level before`, !go.plays?.moves, go.plays);
     await shot(`${level.id}-show`);
     // The whole show, then her yoga lesson to its end.
     // The show's end is its own step, so the event chart times the show alone (issue 376: the lesson after
     // it was counted in, 2–8 times the show's length).
+    // A show that asks (破屋翻修) waits for the person: choose, one answer after another, to an ending, then on to the lesson.
+    if (asks.has(level.show)) {
+      const played = await page(`${H} const t0=performance.now(), asked=[], act=n=>document.querySelector('#level-panel [data-level-action="'+n+'"]');
+        const ok=await until(()=>{ if(act('replay')) return true; const open=[...document.querySelectorAll('#show-choices:not([hidden]) .choice:not(:disabled):not([data-lesson])')];
+          if(open.length){ const ask=document.querySelector('.choice-ask')?.firstChild?.textContent; if(asked.at(-1)!==ask){ asked.push(ask); open[asked.length%open.length].click(); } } else if(asked.length>1) act('hurry')?.click(); return false; },300000);
+        const ending=document.querySelector('.choice-ask')?.textContent; await sleep(500); return {ok,asked:asked.length,ending,secs:Math.round((performance.now()-t0)/1000)};`, 320000);
+      check(`${tag}: its questions are answered one after another, to an ending`, played.ok && played.asked > 2, played); await shot(`${level.id}-ending`);
+      await page(`document.querySelector('#level-panel [data-level-action="show-done"]')?.click(); return 1;`);
+    }
     const showEnd = await page(`${H} const t0=performance.now(), length=L.state.showSeconds; const showOk=await until(()=>L.state.phase!=='show',150000); return {showOk,length,showSecs:Math.round((performance.now()-t0)/1000)};`, 160000);
     check(`${tag}: the show plays to its end (show ${showEnd.length ?? '?'} s)`, showEnd.showOk, `${showEnd.showSecs} s`);
     const yoga = await page(`${H}
