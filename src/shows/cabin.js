@@ -2,7 +2,7 @@
 // Their story, their lines and their acting; written as a play (show-kit/play.js), so the app asks, goes to the yoga lesson
 // and back, and remembers the endings. Her face cannot move (the GLB has no face bones), so a feeling is acted with the
 // head, the shoulders and the whole body.
-import { play, at } from '../show-kit/play.js?v=0.17.102';
+import { play, at } from '../show-kit/play.js?v=0.17.103';
 
 const X = [1, 0, 0], Y = [0, 1, 0], Z = [0, 0, 1], L = 'Left', R = 'Right';
 // An arm from hanging down, in degrees: out to the side, forward, the elbow's bend, and how far the hand comes across her.
