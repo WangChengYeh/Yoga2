@@ -3,7 +3,7 @@
 // its own shots; one finger left/right turns around the point it looks at, up/down raises or lowers
 // the camera, two fingers (or the wheel) take it farther. The adjustment is added on every shot of the
 // show and goes back to zero for the next show; a double tap clears it.
-import { zoomShot } from './director.js?v=0.17.100';
+import { zoomShot } from './director.js?v=0.17.101';
 export const SHOW_ADJUST = Object.freeze({ zoomMin: 0.5 /* up to twice as close; it was 1 (issue 341) until 2026-12-14: 「都可以再zoom in 一點」 */, zoomMax: 4, degPerPx: 0.2 /* 0.4 until 2026-12-15: 「觸控不要那麼靈敏！慢慢移！」 */, upMinDeg: -5, upMaxDeg: 85 });
 const RAD = Math.PI / 180;
 
