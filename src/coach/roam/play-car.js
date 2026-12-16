@@ -9,11 +9,11 @@
 // What it puts on the graphics card is its own (issue 665): the boxes are freed once the taxi is in, dispose()
 // frees whichever look it has, and a taxi that arrives after dispose() is freed, never shown. The town
 // (play-mode.js) owns the car for the page's life.
-import { versioned } from '../../versioned.js?v=0.17.117';
+import { versioned } from '../../versioned.js?v=0.18.0';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { net, SOON } from '../../devices/net/index.js?v=0.17.117';
-import { ROAD } from './level-layout.js?v=0.17.117';
+import { net, SOON } from '../../devices/net/index.js?v=0.18.0';
+import { ROAD } from './level-layout.js?v=0.18.0';
 
 export const CAR = Object.freeze({
   road: ROAD.z,                      // the middle of its road
