@@ -65,6 +65,8 @@ export function createStageCamera({ camera, controls = null }) {
     lookAt(...at) { camera.lookAt(...at); },
     // The lens. project() after changing any of them.
     get fov() { return camera.fov; }, set fov(value) { camera.fov = value; },
+    /** How many times nearer the lens shows it, over whatever lens a place has set (1: as it is). */
+    get magnify() { return camera.zoom; }, set magnify(value) { camera.zoom = value; },
     get near() { return camera.near; }, set near(value) { camera.near = value; },
     get far() { return camera.far; }, set far(value) { camera.far = value; },
     get aspect() { return camera.aspect; }, set aspect(value) { camera.aspect = value; },

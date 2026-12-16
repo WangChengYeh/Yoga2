@@ -62,17 +62,19 @@ export function kitten({ look = 'orange', doing = 'sit', size = 1, seed = 0 } = 
     for (const s of [-1, 1]) list.push(part(ball(.06), k.fur, [s * .07, .058, -.02], { scale: [.8, .95, 1.25] }), part(ball(.03, 10, 8), k.light, [s * .085, .02, .06], { scale: [.9, .65, 1.4] }), part(limb(.024, .12), (_, y) => (y < .05 ? k.light : k.fur), [s * .034, .085, .078]), part(ball(.028, 10, 8), k.light, [s * .034, .018, .092], { scale: [.95, .65, 1.2] }));
     body.add(mesh(list)); h.group.position.set(0, .33, .035); t.root.position.set(.05, .03, -.09); t.root.rotation.set(-1.15, 0, -.5);
   }
-  group.add(h.group); const rest = h.group.rotation.clone(), tailRest = t.root.rotation.z; let seen = 0, last = null;
+  h.group.name = 'head'; group.add(h.group); const rest = h.group.rotation.clone(), tailRest = t.root.rotation.z; let seen = 0, last = null;
   return {
     group, doing,
-    /** walking: how fast its legs go (0: it stands). noticed: somebody looks at it: it looks back. */
-    update(time, { walking = 1, noticed = false } = {}) {
+    head: h.group,
+    /** walking: how fast its legs go (0: it stands). noticed: somebody looks at it: it looks back, its
+     *  head toward them ([round, up] in radians, as seen from its body). */
+    update(time, { walking = 1, noticed = false, toward = [0, 0] } = {}) {
       const s = time + seed * 3.7, dt = last == null ? 0 : Math.min(.1, Math.max(0, time - last)); last = time; seen += ((noticed ? 1 : 0) - seen) * Math.min(1, dt * 5);
-      if (doing === 'sleep') { const b = 1 + .025 * Math.sin(s * 1.7); body.scale.set(1, b, 1); h.group.position.y = .088 * b + .05 * seen; h.group.rotation.set(rest.x * (1 - seen), rest.y * (1 - seen), rest.z + (.12 * Math.sin(s * 1.1) - rest.z) * seen); t.joints[2].rotation.z = -.55 + .35 * seen * Math.sin(s * 3);
+      if (doing === 'sleep') { const b = 1 + .025 * Math.sin(s * 1.7); body.scale.set(1, b, 1); h.group.position.y = .088 * b + .05 * seen; h.group.rotation.order = 'YXZ'; h.group.rotation.set(rest.x * (1 - seen) - toward[1] * seen, rest.y * (1 - seen) + toward[0] * seen, rest.z + (.12 * Math.sin(s * 1.1) - rest.z) * seen); t.joints[2].rotation.z = -.55 + .35 * seen * Math.sin(s * 3);
         const awake = seen > .35; h.open.visible = awake; h.eyes.children[1].visible = !awake; h.eyes.scale.y = awake && (s % 3.1) < .13 ? .12 : 1; return; }
       t.joints[0].rotation.z = .16 * Math.sin(s * 1.3); t.joints[1].rotation.z = .3 * Math.sin(s * 1.3 - .7); t.joints[2].rotation.z = .42 * Math.sin(s * 1.3 - 1.4); t.root.rotation.z = tailRest;
       h.eyes.scale.y = (s % 4.3) < .13 ? .12 : 1;
-      const about = Math.sin(s * .47) * Math.sin(s * .21 + 1); h.group.rotation.set(rest.x + .1 * Math.sin(s * .33), rest.y + (doing === 'sit' ? .75 : .3) * about * (1 - seen), rest.z + .1 * about * (1 - seen) + .16 * seen * Math.sin(s * 1.4));
+      const about = Math.sin(s * .47) * Math.sin(s * .21 + 1); h.group.rotation.set(rest.x + .1 * Math.sin(s * .33) * (1 - seen) - toward[1] * seen, rest.y + (doing === 'sit' ? .75 : .3) * about * (1 - seen), rest.z + .1 * about * (1 - seen) + .16 * seen * Math.sin(s * 1.4));
       legs.forEach((l, i) => { l.rotation.x = walking * .55 * Math.sin(s * 9 + (i === 0 || i === 3 ? 0 : Math.PI)); });
       if (legs.length) body.position.y = walking * .006 * Math.sin(s * 18);
     },
@@ -96,16 +98,19 @@ export function kittens(list) {
   return {
     group, get count() { return all.length; },
     /** Where each one is now, in the world: { x, y, z, turn, size, doing }. */
-    spots() { group.updateWorldMatrix(true, true); return all.map(a => { const e = a.k.group.matrixWorld.elements; return { x: e[12], y: e[13], z: e[14], turn: Math.atan2(e[8], e[10]), size: a.size || 1, doing: a.k.doing }; }); },
+    spots() { group.updateWorldMatrix(true, true); return all.map(a => { const e = a.k.group.matrixWorld.elements; return { x: e[12], y: e[13], z: e[14], turn: Math.atan2(e[8], e[10]), head: a.k.head.getWorldPosition(new THREE.Vector3()).toArray(), size: a.size || 1, doing: a.k.doing }; }); },
     /** Somebody looks at it from there (a point in the world), or no longer (null): it stops and turns to them. */
-    notice(index, eye) { all[index].eye = eye ? { x: eye.x, z: eye.z } : null; },
+    notice(index, eye) { all[index].eye = eye ? { x: eye.x, y: eye.y ?? 0, z: eye.z } : null; },
     update(time) {
       const dt = before == null ? 0 : Math.min(.1, Math.max(0, time - before)); before = time;
       for (const a of all) {
         if (a.path) { if (a.eye) a.late += dt; /* it stops, and goes on from there */ const p = along(a.path, a.speed || .45, time - a.late); a.k.group.position.set(p.x, a.y || 0, p.z); a.home = p.heading; a.pace += ((p.walking && !a.eye ? 1 : 0) - a.pace) * Math.min(1, dt * 8); }
-        const at = a.k.group.position, to = a.eye && a.k.doing !== 'sleep' ? Math.atan2(a.eye.x - at.x, a.eye.z - at.z) : a.home, off = to - a.k.group.rotation.y;
+        // One that lies down turns its head, and its body only as far as the neck does not reach.
+        const at = a.k.group.position, dx = a.eye ? a.eye.x - at.x : 0, dz = a.eye ? a.eye.z - at.z : 0, rel = Math.atan2(Math.sin(Math.atan2(dx, dz) - a.home), Math.cos(Math.atan2(dx, dz) - a.home)), neck = a.k.doing === 'sleep' ? Math.max(-1, Math.min(1, rel)) : 0;
+        if (a.eye) a.toward = [neck, Math.max(0, Math.min(.75, .8 * Math.atan2(a.eye.y - at.y - .35 * (a.size || 1), Math.hypot(dx, dz))))];
+        const to = a.eye ? a.home + rel - neck : a.home, off = to - a.k.group.rotation.y;
         a.k.group.rotation.y += Math.atan2(Math.sin(off), Math.cos(off)) * Math.min(1, dt * 6);
-        a.k.update(time, { walking: a.pace, noticed: Boolean(a.eye) });
+        a.k.update(time, { walking: a.pace, noticed: Boolean(a.eye), toward: a.toward });
       }
     },
   };
