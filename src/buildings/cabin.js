@@ -1,7 +1,7 @@
 // 破屋翻修 on the town map, by gkmike (pull request 742): a dilapidated cabin in the cold — sagging snow-dusted roof with a
 // hole, a crooked chimney, boarded broken windows, a leaning wooden door, icicles and a wood pile.
 import * as THREE from 'three';
-import { flat, V, B, rod, roof, W, D } from './kit.js?v=0.17.101';
+import { flat, V, B, rod, roof, W, D } from './kit.js?v=0.17.102';
 
 export default function cabin(paint) {
   const g = new THREE.Group(), h = 2.5, k = roof(paint);

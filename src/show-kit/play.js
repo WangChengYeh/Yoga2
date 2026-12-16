@@ -11,9 +11,9 @@
 //           'stand' at 0, 0 facing front, so that any act can follow any other. rest: what she does while it is asked
 //   endings [{ title, text, act, when?, unless? }]     the first that fits; the last has neither
 //   props   ({ THREE, group, hand, where }) => ({ update(second, { act, at, has, meter }) {} })
-import { fillKeys, at } from './story.js?v=0.17.101';
-import { performer } from './perform.js?v=0.17.101';
-import { POSES } from './poses.js?v=0.17.101';
+import { fillKeys, at } from './story.js?v=0.17.102';
+import { performer } from './perform.js?v=0.17.102';
+import { POSES } from './poses.js?v=0.17.102';
 
 export { at };
 const SAY = .24, BREATH = .4; // one character said by a phone's voice, and after it
