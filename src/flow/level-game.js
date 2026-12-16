@@ -7,7 +7,7 @@ import { begin, choose, choicesOf, scoreOf, badgesOf, restOf, warningOf } from '
 const KEY = 'yoga2.endings.v1', BADGES = 'yoga2.badges.v1';
 
 /**
- * stage() → the show on screen ({ act, finish, know, acting }) or null; say(text): in turn, after what she is saying;
+ * stage() → the show on screen ({ act, finish, know, acting }) or null; say(text) → its state (voice-panel.js sayInTurn): in turn, after what she is saying;
  * speaking() → she is talking; hush(): she stops talking, and what was to be said is dropped; changed(): draw the bars again; lesson(): to the mat now, start() follows when she is back;
  * ended(): the Tour is at the ending and goes on.
  */
@@ -24,13 +24,15 @@ export function createLevelGame({ stage, say = () => {}, speaking = () => false,
   // Her act with what it tells, in the bar's one line: what earlier choices led to, this one, what she says, what was won.
   const sentences = (text, who) => String(text || '').split(/(?<=[。！？…])(?![。！？…」])/).map(x => x.trim()).filter(Boolean).map(text => ({ text, who }));
   const story = (choice, landed) => [...landed.map(l => l.tells), choice.tells].filter(Boolean).join(' ');
-  const aloud = (choice, landed) => { for (const w of [choice.say, story(choice, landed)]) if (w) say(w, { keep: 60000 }); };
+  const aloud = (choice, landed) => { for (const w of [story(choice, landed), choice.say]) if (w) say(w, { keep: 60000 }); };
+  // A line on the screen is said as it is written, one by one (issue 778, 「語音與文字對不起來」): one list, one order.
+  const voice = text => say(text, { keep: 60000 });
   function tale(choice, landed) {
     const first = landed.filter(l => !l.act), acts = []; mood = choice.mood || ''; told = Boolean(choice.tells);
-    if (told) { acts.push({ act: choice.act, lines: [...sentences(story(choice, first)), ...([...(choice.say || '')].length > 30 ? sentences(choice.say, 'luna') : choice.say ? [{ text: choice.say, who: 'luna' }] : [])] }); aloud(choice, landed); }
+    if (told) { acts.push({ act: choice.act, lines: [...sentences(story(choice, first)), ...([...(choice.say || '')].length > 30 ? sentences(choice.say, 'luna') : choice.say ? [{ text: choice.say, who: 'luna' }] : [])] }); }
     else { acts.push({ act: choice.act, caption: choice.caption, say: choice.say }); if (first.length) acts.push({ act: 'rest', lines: first.flatMap(l => sentences(l.tells)) }); }
     for (const l of landed) if (l.act) acts.push({ act: l.act, lines: sentences(l.tells) });
-    const news = fresh.map(n => badges().find(b => b.name === n)).map(b => ({ text: `解鎖成就：${b.icon || ''}${b.name}` })); fresh = [];
+    const news = fresh.map(n => badges().find(b => b.name === n)).map(b => ({ text: `解鎖成就：${b.icon || ''}${b.name}`, silent: true })); fresh = [];
     if (news.length) { const last = acts.at(-1); if (last.lines) last.lines.push(...news); else acts.push({ act: 'rest', lines: news }); }
     return acts;
   }
@@ -39,7 +41,7 @@ export function createLevelGame({ stage, say = () => {}, speaking = () => false,
   function nextAct() {
     const a = acts.shift(), her = stage(); if (!a || !her) { busy = false; changed(); return; }
     busy = true; if (a.ending) keep(KEY, play.endings, [a.ending]);
-    tell(); const words = her.act(a.act, a); if (words) say(words); changed();
+    tell(); const words = her.act(a.act, { ...a, voice }); if (words) say(words); changed();
   }
   function perform({ choice, landed, tired }) {
     acts = tale(choice, landed); const e = endingOf();

@@ -85,7 +85,7 @@ export function setupVoicePanel({ aiMayLoad=()=>true /* is there room for the br
     while(lineQueue.length&&performance.now()-lineQueue[0].at>lineQueue[0].keep)lineQueue.shift();
     if(!lineQueue.length)return;
     if(session.utterance||session.speechKind){linePump=setTimeout(pumpLines,150);return;}
-    const next=lineQueue.shift();$('voice-reply').textContent=next.text;session.speak(next.text,{kind:'reply'});
+    const next=lineQueue.shift();$('voice-reply').textContent=next.text;session.speak(next.text,{kind:'reply'});next.said=session.utterance||null;next.went=true;
     if(lineQueue.length)linePump=setTimeout(pumpLines,150);
   }
   const clearResume=()=>{clearTimeout(resumeTimer);resumeTimer=null;};
@@ -339,8 +339,13 @@ export function setupVoicePanel({ aiMayLoad=()=>true /* is there room for the br
     /** A show's lines in turn: each waits for the one before to end (they cut each other: 看房's first four lines, each
      *  4.5–5.5 s long and 4.4–5.9 s apart, and 夜市格鬥's 「第一回合」 under 「開打！」; the sound check on the phone,
      *  2026-12-14). A line that has waited 6 s is dropped, so they never fall far behind the show;
-     *  keep: longer, for a story that is told (nothing runs on without it). */
-    sayInTurn(text,{keep=6000}={}){if(!text)return;lineQueue.push({text,keep,at:performance.now()});pumpLines();},
+     *  keep: longer, for a story that is told (nothing runs on without it).
+     *  Returns the line, for whoever writes the same words on the screen (issue 778): state 'waiting' (not heard yet),
+     *  'speaking', or 'over' (said, dropped, or not to be heard at all: voice off). */
+    sayInTurn(text,{keep=6000}={}){
+      if(!text)return null;const line={text,keep,at:performance.now(),said:null,went:false};lineQueue.push(line);pumpLines();
+      return {get state(){if(!line.went)return lineQueue.includes(line)?'waiting':'over';return line.said&&session.utterance===line.said?(session.speaking?'speaking':'waiting'):'over';}};
+    },
     /** Says it once the line she is saying now has ended (at most 12 s): the end of a lesson used to cut 「完成了，放鬆肩膀，
      *  休息一下」 with 「這一節做完了…」 said in the same moment (the sound check on the phone, 2026-12-14). */
     sayAfter(text){if(!text)return;clearTimeout(sayLater);const end=performance.now()+12000;const go=()=>{sayLater=null;if((session.utterance||session.speechKind)&&performance.now()<end){sayLater=setTimeout(go,200);return;}this.say(text);};go();},
