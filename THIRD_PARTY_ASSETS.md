@@ -10,8 +10,10 @@ Luna (`public/models/luna-v2.glb`, since 2026-12-13) was made by the author in t
 |---|---|---|---|
 | Body, teeth, eyes, eyelashes, eyebrows | [MakeHuman](https://static.makehumancommunity.org/about/license.html) core assets | Data Collection AB, Joel Palmius, Jonas Hauquier | CC0 |
 | Top | `punkduck_sport_bra`, [Underwear 02](https://static.makehumancommunity.org/assets/assetpacks/underwear02.html) | punkduck | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
-| Hair (bun) | `rehmanpolanski_hair_bun_brown`, [Hair 01](https://static.makehumancommunity.org/assets/assetpacks/hair01.html) | Rehman Polanski | CC0 on the pack's page; the file itself says AGPL3 |
+| Hair (bun) | `rehmanpolanski_hair_bun_brown`, [Hair 01](https://static.makehumancommunity.org/assets/assetpacks/hair01.html) | Rehman Polanski | CC0 |
 | Shorts | made in the Avatar project from the MakeHuman body | the author | |
+
+The hair is used under CC0, as MakeHuman Community publishes it: on the pack's page (read 2026-12-16) and in the pack's own record, `packs/hair01.json` (`"license": "CC0"`; pack downloaded 2026-12-03, SHA-256 `49445d69848a313ec41a9970f6a0fe4bcf925c9f1c6ef40a76f119c2e07940c9`). It was adapted from MakeHuman's own Ponytail01. A comment at the top of its `.mhclo` file still names AGPL3.
 
 Before 2026-12-13 the coach was made from Grab3D's [Woman Base Mesh](https://grab3d.com/models/characters/woman-base-character/) (CC0-1.0, AI-assisted). Those files are in the history of this repository and remain CC0.
 
