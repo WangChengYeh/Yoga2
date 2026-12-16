@@ -1024,6 +1024,30 @@ def under_chin(Q):      # the underside of the chin and jaw and the top of the n
     return step(Q[:, 1], 1.345, 1.365) * step(-Q[:, 1], -1.425, -1.405) * step(Q[:, 2], -.005, .02) * step(-np.abs(Q[:, 0]), -.075, -.055)
 
 
+def shape_field(g, f):
+    """2026-12-16: one smooth change of shape, fitted to several outlines at once (fit_outlines.py). f: {sigma, centres
+    [[x, y, z]...] in m with x >= 0, move [[dy, dz]...] in m}. Each centre moves what is near it up or down and front or
+    back, never sideways, so the front view keeps its width; both sides alike; head and neck move together."""
+    C = np.array(f['centres'], float); V = np.array(f['move'], float); most = 0.0
+    def field(Q):
+        A = np.c_[np.abs(Q[:, 0]), Q[:, 1], Q[:, 2]]; D = np.zeros_like(Q)
+        near = np.where((Q[:, 1] > C[:, 1].min() - 4 * f['sigma']) & (Q[:, 1] < C[:, 1].max() + 4 * f['sigma']))[0]
+        for at in (C, C * [-1, 1, 1]):                       # the mirrored centres too, so the middle has no crease
+            w = np.exp(-((A[near][:, None] - at[None]) ** 2).sum(2) / (2 * f['sigma'] ** 2)); D[near, 1:] += w @ V
+        return D
+    for name in ('Head', 'Body'):
+        p = prim(g, name); P = g.acc(p['attributes']['POSITION']).astype(float); N = g.acc(p['attributes']['NORMAL']).astype(float)
+        I = g.acc(p['indices']).astype(int).reshape(-1, 3)
+        key = np.round(P / 1e-5).astype(np.int64); _, wid, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); inv = inv.ravel()
+        D = field(P[wid]); X = P[wid] + D; T = inv[I]
+        fn = np.cross(X[T[:, 1]] - X[T[:, 0]], X[T[:, 2]] - X[T[:, 0]]); NN = np.zeros_like(X)
+        for k in range(3): np.add.at(NN, T[:, k], fn)
+        NN /= np.maximum(np.linalg.norm(NN, axis=1, keepdims=True), 1e-12); hit = (np.linalg.norm(D, axis=1) > 1e-5)[inv]
+        N2 = N.copy(); N2[hit] = carry(N, P, I, NN[inv], hit)
+        g.set_acc(p['attributes']['POSITION'], X[inv]); g.set_acc(p['attributes']['NORMAL'], N2.astype(np.float32)); most = max(most, float(np.linalg.norm(D, axis=1).max()))
+    return most
+
+
 def under_bust(Q):      # the lower and outer edge of the bust down to the ribs
     return step(Q[:, 1], 1.035, 1.06) * step(-Q[:, 1], -1.15, -1.12) * step(Q[:, 2], .0, .03) * step(-np.abs(Q[:, 0]), -.2, -.17)
 
@@ -1147,6 +1171,7 @@ if __name__ == '__main__':
     ap.add_argument('--relax', type=int, help='the fold under the bust smoothed: how many passes')
     ap.add_argument('--bangs', type=float, help='thin bangs on the forehead: 1 = the usual amount')
     ap.add_argument('--cheeks', type=float, default=2.5); ap.add_argument('--chin', type=float, default=2.0)
+    ap.add_argument('--shape-field', help='2026-12-16: a JSON file from fit_outlines.py: one smooth change fitted to the front, 45-degree and side outlines together')
     ap.add_argument('--pretty', type=float, help='2026-12-14 「目標就是年輕漂亮」: 臥蠶, pinker lips, the ears held closer to the head; 1 = the usual amount')
     ap.add_argument('--neat', action='store_true', help="the top's edges smooth, its creases off")
     ap.add_argument('--young', type=float, help='2026-12-14 goal 「把她變成20歲」: 1 = the full change of the body (slimmer calves, thighs, hips and upper arms, a toned belly)')
@@ -1203,4 +1228,6 @@ if __name__ == '__main__':
         print('knees: the bones\' shares set anew at %d points' % elbow_weights(g, a.knees, joints=(('UpLeg', 'Leg', 'Foot'),)))
     if a.wrist_blend:
         print('wrists: the bones\' shares set anew at %d points' % elbow_weights(g, a.wrist_blend, joints=(('ForeArm', 'Hand', 'HandMiddle1'),)))
+    if a.shape_field:      # last: it was fitted to the finished shape
+        print('shape field: largest move %.1f mm' % (1000 * shape_field(g, json.load(open(a.shape_field)))))
     g.save(a.out); print(a.out)
