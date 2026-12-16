@@ -51,6 +51,13 @@ test('standard AI entry serves questions when ready while commands stay determin
  }finally{h.close();}
 });
 
+// Issue 775 (「AI 無法現場下載」): on an iPhone's web page the AI cannot run; 重試 was pressed ten times and did nothing.
+test('where the AI can never run there is the reason and no button to press',()=>{
+ let options;const ai={phase:'off',diagnostics:{failure:{code:'IOS_USE_APP',stage:'environment'}},enable(){this.phase='error';options.onState({phase:'error',message:'iPhone 的網頁版不能下載 AI'});},disable(){},ready:false};
+ const h=harness(o=>{options=o;return ai;});
+ try{h.panel.enableAI();for(const id of ['local-ai-retry','local-ai-file-pick','local-ai-details','local-ai-redownload'])assert.equal(h.element(id).hidden,true,id);assert.match(h.element('local-ai-status').textContent,/不能下載 AI/);}finally{h.close();}
+});
+
 test('AI error exposes exact diagnostic and copy fallback never needs microphone',async()=>{
  let options;const ai={phase:'off',diagnostics:{failure:{code:'GPU_ADAPTER_NULL',stage:'adapter',error:{name:'Error',message:'returned null'}}},enable(){this.phase='error';options.onState({phase:'error',message:'GPU_ADAPTER_NULL: returned null'});},disable(){},ready:false};
  const h=harness(o=>{options=o;return ai;});

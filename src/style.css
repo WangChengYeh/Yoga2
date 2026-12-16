@@ -73,6 +73,8 @@ body.practice-fullscreen #practice-settings #quality,body.practice-fullscreen #p
 .local-ai-options label {display:flex;align-items:center;gap:8px;font-weight:600;cursor:pointer;}
 .local-ai-options input {accent-color:#195448;width:20px;height:20px;}
 .local-ai-options p {margin:8px 0;}.local-ai-options small {display:block;line-height:1.6;color:#597068;}
+/* Where the AI cannot run (an iPhone's web page, issue 775): its name and the reason, nothing to press. */
+.local-ai-options.ai-never>:not(strong,#local-ai-status){display:none!important;}
 .practice-settings-content .local-ai-options {margin:0;max-width:300px;}
 
 #local-ai-status {white-space:pre-wrap;overflow-wrap:anywhere;}

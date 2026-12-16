@@ -49,6 +49,10 @@ export function setupVoicePanel({ aiMayLoad=()=>true /* is there room for the br
     $('local-ai-file-pick').hidden=Boolean(ai.native)||!['off','error'].includes(phase);
     $('local-ai-retry').textContent=needsOK?`允許下載 AI 模型（${window.__yoga2App?'約 2 GB':'約 0.5 GB'}）`:'重試 AI 教練';$('local-ai-retry').dataset.allow=needsOK?'1':'';
     $('local-ai-details').hidden=phase!=='error';
+    // Where the AI cannot run at all (an iPhone's web page, issue 775): only the reason, no button that does nothing.
+    const never=phase==='error'&&ai.diagnostics?.failure?.code==='IOS_USE_APP';
+    if(never)$('local-ai-retry').hidden=$('local-ai-file-pick').hidden=$('local-ai-details').hidden=true;
+    $('local-ai-options')?.classList?.toggle('ai-never',never);
     $('local-ai-redownload').hidden=phase!=='error'||!['model','repair'].includes(ai.diagnostics?.failure?.stage);
     if(phase==='error')$('local-ai-diagnostic').textContent=JSON.stringify(ai.diagnostics,null,2);
     if(phase==='ready')queueMicrotask(()=>welcome());

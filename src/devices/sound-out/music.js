@@ -29,12 +29,19 @@ export function setupSoundUnlock({ window: w = globalThis.window, onRuntime = ()
   // But never while she speaks (issue 768, 「語音斷的」; iPhone, iOS 27): her voice takes the phone's sound (the context is
   // interrupted about 0.8 s into the sentence), and starting the context again took it back from her: the sentence stopped,
   // no end ever came, and every line after it waited and was dropped. The music comes back when she has finished.
+  // Nor the moment before (issue 775): the tap on a choice woke the clock 40 ms before her line, which was cut the same way.
+  // So it starts only after a quiet moment (QUIET); a tap's activation still holds then.
+  const QUIET = 400;
   let wakeLater = null;
   const following = new Set();   // soundtracks playing: after a stop they go on at the show's time
   const revive = () => {
     if (!ctx || !ran || ctx.state === 'running' || ctx.state === 'closed') return;
-    if (talking()) { wakeLater ||= setTimeout(() => { wakeLater = null; revive(); }, 250); wakeLater.unref?.(); return; }
-    try { ctx.resume?.()?.catch?.(() => {}); } catch {}
+    if (wakeLater) return;
+    wakeLater = setTimeout(() => {
+      wakeLater = null; if (talking()) return revive();
+      if (ctx.state !== 'running' && ctx.state !== 'closed') try { ctx.resume?.()?.catch?.(() => {}); } catch {}
+    }, QUIET);
+    wakeLater.unref?.();
   };
   const context = () => {
     const C = w?.AudioContext || w?.webkitAudioContext;

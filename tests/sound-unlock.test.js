@@ -125,13 +125,14 @@ test('issue 337: once the sound ran, a paused AudioContext is started again and 
   assert.equal(sound.ran, true);
   // After the show the microphone takes over: iPhone interrupts the context; it is asked to run again at once.
   canRun = false; const asked = resumes.length; ctx.set('interrupted');
+  await new Promise(r => setTimeout(r, 450));
   assert.ok(resumes.length > asked, 'started again by itself');
   // The next show, while it still cannot run: no tap wait, it waits for the context and starts at the show's time.
   let now = 4; const n = started.length;
   sound.play('./shows/b.m4a', { at: () => now }); await tick();
   assert.equal(started.length, n, 'not playing into a paused context');
   assert.equal(sound.blocked, true, 'the 開啟聲音 button shows while it waits');
-  now = 6; canRun = true; win.get('touchend')(); await tick();
+  now = 6; canRun = true; win.get('touchend')(); await new Promise(r => setTimeout(r, 450));
   assert.equal(started.at(-1), 6, 'a tap anywhere starts it at the show\'s own time');
   assert.equal(sound.blocked, false);
 });
@@ -176,5 +177,9 @@ test('the phone stops the music for her voice: it starts again when she has fini
   w.listeners.get('touchend')(); for (const f of changed) f(); const before = resumed;
   speaking = true; ctx.state = 'interrupted'; for (const f of changed) f(); sound.wake();
   await new Promise(r => setTimeout(r, 300)); assert.equal(resumed, before, 'she is speaking');
-  speaking = false; await new Promise(r => setTimeout(r, 300)); assert.equal(resumed, before + 1); assert.equal(ctx.state, 'running');
+  speaking = false; await new Promise(r => setTimeout(r, 500)); assert.equal(resumed, before + 1); assert.equal(ctx.state, 'running');
+  // Issue 775: a tap wakes the stopped clock and her line starts 40 ms later: the line wins.
+  ctx.state = 'suspended'; sound.wake(); assert.equal(resumed, before + 1, 'not at once'); setTimeout(() => { speaking = true; }, 40);
+  await new Promise(r => setTimeout(r, 900)); assert.equal(resumed, before + 1, 'her line came first');
+  speaking = false; await new Promise(r => setTimeout(r, 500)); assert.equal(resumed, before + 2);
 });

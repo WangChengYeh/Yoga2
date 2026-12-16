@@ -98,7 +98,7 @@ export class LocalAIRunner {
     const failure={code,stage,error:aiErrorDetail(error),resource:this.diagnostics.failedResource||null};
     if(code==='GEMMA_FAILED_BEFORE'){this.diagnostics.firstFailure=firstWebFailure();failure.firstFailure=this.diagnostics.firstFailure;}
     this.diagnostics.failure=failure;
-    if(code!=='MODEL_NEEDS_OK')try{this.failureLog?.record('ai',code,{stage,error:failure.error,context:this.failureContext()});}catch{/* diagnostics cannot affect the app */}this.record(stage);this.memoryEvent('error',code);this.disable();this.diagnostics.context.status='error';this.emit('error',aiFailureMessage(failure));
+    if(!['MODEL_NEEDS_OK','IOS_USE_APP'].includes(code))try{this.failureLog?.record('ai',code,{stage,error:failure.error,context:this.failureContext()});}catch{/* diagnostics cannot affect the app */}this.record(stage);this.memoryEvent('error',code);this.disable();this.diagnostics.context.status='error';this.emit('error',aiFailureMessage(failure));
   }
   async checkAdapter(){
     let timer,cancel;
