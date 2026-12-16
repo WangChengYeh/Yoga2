@@ -6,8 +6,8 @@
 // The zoom multiplies the 「3D 相機遠近」 setting for this visit only.
 // min 0.5: up to twice as close as her whole body filling the screen. It was 1 (issue 341: 「3d 模型可以zoom in,
 // 醜被放大」); the person, 2026-12-14, with the coach's model redone: 「都可以再zoom in 一點，之前是怕圖不漂亮」.
-import { createTaps } from './taps.js?v=0.17.97';
-import { createPersonAdjust } from '../stage-camera/adjust.js?v=0.17.97';
+import { createTaps } from './taps.js?v=0.17.98';
+import { createPersonAdjust } from '../stage-camera/adjust.js?v=0.17.98';
 export const GESTURE_ZOOM = Object.freeze({ min: 0.5, max: 4 });
 // person: where the person's zoom is kept (stageCamera.person, issue 710).
 // onGesture(zoomBefore): a pinch or wheel is about to change the zoom (the person takes the camera, issue 305).
