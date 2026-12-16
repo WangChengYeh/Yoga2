@@ -6,6 +6,7 @@ These are the tools that make it and look at it. What "OK" means for the result 
 | File | What it is |
 |---|---|
 | `glb_edit.py` | Changes a released avatar GLB: bust, eyes, clothes, wrists, face, belly, limbs, back, arms, elbows. Every option is one change; `public/models/luna-source.json` records the options the current coach was built with (`build`) and why each change was made (`modifications`). |
+| `fit_outlines.py` | Fits one smooth change of the chin and jaw to a 45-degree and a side picture at once; `glb_edit.py --shape-field` applies it. `face-outlines-20.json` is the one in the app. |
 | `viewer.html` | A page that shows a GLB in the app's own poses from any angle and hands the pictures to `recv.py`. For looking at a build before it is released. |
 | `recv.py` | Receives the viewer's pictures and writes them to `./look/`. |
 
