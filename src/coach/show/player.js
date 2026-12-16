@@ -165,7 +165,7 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
       // on the Android test phone has no AAC, so the .m4a played nothing there, 2026-12-13 「沒聲音不對，立刻改」).
       let audio = null;
       const src = typeof Audio === 'function' ? musicSrc : null;
-      const startAudio = () => { if (!src) return null; return sound ? sound.play(src, { at: () => (playing ? (now() - playing.started) / 1000 : 0), loop: Boolean(theShow.interactive) }) : null; }; // no sound-out device (a test): a silent show
+      const startAudio = () => { if (!src) return null; return sound ? sound.play(src, { at: () => (playing ? (now() - playing.started) / 1000 : 0), loop: Boolean(theShow.interactive), name: theShow.id }) : null; }; // no sound-out device (a test): a silent show
       // No tap yet since the page loaded (the person, issue 337: 「表演時點螢幕前沒有聲音」): the phone would
       // play the show silent. It waits at its first frame for 點一下開始表演; the tap starts it with sound.
       // A show that asks begins at once: its first choice is the tap that lets the music play.

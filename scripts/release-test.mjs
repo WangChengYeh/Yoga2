@@ -475,14 +475,15 @@ try {
       const r = ${byNext} ? (document.querySelector('#level-panel [data-level-action="next"]')?.click(), {text:'下一關'}) : await T.call('go_level',{number:${level.number}});
       const ok=await until(()=>{const p=L.state.phase+':'+(L.state.level||''); if(seen.at(-1)!==p)seen.push(p); return L.state.phase==='show'&&L.state.level==='${level.id}';},180000);
       await sleep(4000);
-      const want='${level.show || ''}', wa=window.__yoga2Sound?.(), plays=window.__plays.filter(p=>want&&p.src.includes('/'+want+'/')).concat(wa&&want&&wa.src.includes('/'+want+'/')?[{src:wa.src.slice(-60),state:'playing',via:'webaudio'}]:[]);
+      // By the show's name, not the address: from a place's pack the address is a blob (2026-12-17: every level failed here while its music played).
+      await until(()=>window.__yoga2Sound?.()?.name==='${level.show}',15000); const wa=window.__yoga2Sound?.(), t1=wa?.time; await sleep(400); const plays=wa?{name:wa.name,via:wa.via,state:wa.state,moves:wa.time>t1}:null;
       return {ok,said:r.text,seen,secs:Math.round((performance.now()-t0)/100)/10,top:top(),bar:bar(),panel:panel(),driven:L.drivesCoach(),plays};`);
     check(`${tag}: walk in, the show starts (${byNext ? '下一關 from the last level' : 'from the map'})`, go.ok, `${go.secs} s, ${go.seen.join(' > ')}`);
     if (!go.ok) { await shot(`${level.id}-stuck`); break; }
     if (i > 0) check(`${tag}: came through the map`, go.seen.some(p => p.startsWith('map')), go.seen);
     check(`${tag}: top 回地圖, no course bar, 跳過 in the panel`, go.top === '回地圖' && !go.bar && go.panel.includes('跳過'), { top: go.top, bar: go.bar, panel: go.panel });
     check(`${tag}: the show drives the coach`, go.driven);
-    if (level.show) check(`${tag}: its sound plays`, go.plays.some(p => p.state === 'playing'), go.plays);
+    if (level.show) check(`${tag}: its sound plays`, go.plays?.name === level.show && go.plays.state === 'playing' && go.plays.moves, go.plays);
     await shot(`${level.id}-show`);
     // The whole show, then her yoga lesson to its end.
     // The show's end is its own step, so the event chart times the show alone (issue 376: the lesson after

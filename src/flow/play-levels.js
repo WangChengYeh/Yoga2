@@ -379,6 +379,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
   function render(scores) { ui.render(scores); }
 
   // A tap on the 3D view while on the map: the gate under the finger.
+  const what = (x, y) => { const hit = state.phase === 'map' && playMode.active() ? gates.hit(x, y, camera) : null; return hit?.level ? { kind: 'level', name: hit.level, open: hit.open } : hit?.chapter ? { kind: 'chapter', name: `${hit.chapter}`, open: hit.open } : null; };
   function tap(x, y) {
     if (state.phase !== 'map' || !playMode.active()) return false;
     const hit = gates.hit(x, y, camera);
@@ -472,7 +473,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
       out.ok = out.steps.every(s => s.ok); out.ms = Math.round(performance.now() - started);
       return out;
     },
-    dispatch, update, tap, render,
+    dispatch, update, tap, what, render,
     // Each animation frame while a show plays (app.js calls it instead of the course or play pose).
     frame: () => player.frame(),
     drivesCoach: () => player.playing,
