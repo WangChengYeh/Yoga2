@@ -93,7 +93,10 @@ export function createLevelPanel({ document, look, act, slots = createSlots(docu
     // Find this stat's node in the unfolded meta (bars and chips carry data-kind).
     let node = null; const walk = e => { if (e.dataset?.kind === item.kind &&
       (e.className === 'level-game-bar' || e.className === 'level-game-chip')) node = e;
-      (e.children || []).forEach(walk); };
+      // HTMLCollection has no forEach (the test fake's array does): calling it
+      // threw on the phone and the queue died before the first stat moved
+      // (2026-12-16, twice). Spread to a real array first.
+      for (const c of [...(e.children || [])]) walk(c); };
     if (meta) walk(meta);
     if (node) {
       node.dataset.anim = item.to > item.from ? 'up' : 'down';

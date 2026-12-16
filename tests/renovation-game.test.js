@@ -172,10 +172,16 @@ test('mood, vitals and danger warning are in the view', () => {
 test('the panel draws big choices, vitals, achievements and 再玩一次 in the bottom bar', async () => {
   const { createLevelPanel } = await import('../src/flow/level-panel.js');
   const els = new Map();
-  const make = id => ({ id, textContent: '', hidden: false, style: {}, dataset: {}, listeners: {}, children: [], className: '',
+  // children is an HTMLCollection on a real phone: iterable and indexed, but
+  // NO forEach/filter/map and read-only. The fake must match, or panel code
+  // that works here throws there and the stat queue dies (2026-12-16, twice).
+  const coll = items => { const c = { length: items.length, [Symbol.iterator]: () => items[Symbol.iterator]() };
+    items.forEach((x, i) => { c[i] = x; }); return c; };
+  const make = id => { const el = { id, textContent: '', hidden: false, style: {}, dataset: {}, listeners: {}, className: '',
     setAttribute() {}, getAttribute: () => null, addEventListener(t, f) { this.listeners[t] = f; },
-    appendChild(c) { this.children.push(c); }, replaceChildren(...c) { this.children = c; },
-    getClientRects: () => [], getBoundingClientRect: () => ({ top: 0, bottom: 0 }) });
+    appendChild(c) { this._kids.push(c); }, replaceChildren(...c) { this._kids = c; },
+    getClientRects: () => [], getBoundingClientRect: () => ({ top: 0, bottom: 0 }), _kids: [] };
+    Object.defineProperty(el, 'children', { get() { return coll(this._kids); } }); return el; };
   const document = { documentElement: { dataset: {} },
     getElementById: id => els.get(id) || els.set(id, make(id)).get(id), createElement: () => make('new') };
   const game = createRenovationGame(); const picked = []; let replayed = 0, mapped = 0;
@@ -188,17 +194,17 @@ test('the panel draws big choices, vitals, achievements and 再玩一次 in the 
     slots: { barTitle: { set() {} }, caption: { set() {}, hide() {} } },
   });
   ui.render();
-  const textOf = el => (el.textContent || '') + (el.children || []).map(textOf).join(' ');
-  const buttons = () => document.getElementById('level-buttons').children;
+  const textOf = el => (el.textContent || '') + [...(el.children || [])].map(textOf).join(' ');
+  const buttons = () => [...document.getElementById('level-buttons').children];
   assert.equal(document.getElementById('level-panel').dataset.game, '1');
   assert.match(textOf(document.getElementById('level-panel')), /第 1\/12 輪/);
   assert.deepEqual(buttons().filter(b => b.dataset.levelAction === 'choice').map(b => b.dataset.kind),
     ['positive', 'mixed', 'mixed', 'negative']);
-  const meta = document.getElementById('level-panel').children.find(c => c.className === 'level-game-meta');
+  const meta = [...document.getElementById('level-panel').children].find(c => c.className === 'level-game-meta');
   assert.match(textOf(meta), /體溫/); assert.match(textOf(meta), /Luna/);
   assert.ok(!/成就：/.test(textOf(meta)), 'achievements live on their own page, not the main panel');
   // Vitals are bars: a fill whose width is the value's share.
-  const bars = []; const walk = el => { if (el.className === 'level-game-bar') bars.push(el); (el.children || []).forEach(walk); };
+  const bars = []; const walk = el => { if (el.className === 'level-game-bar') bars.push(el); [...(el.children || [])].forEach(walk); };
   walk(meta);
   assert.deepEqual(bars.map(b => b.dataset.kind), ['temp', 'stamina', 'warmth', 'comfort']);
   const tempFill = bars[0].children[1].children[0];
@@ -229,10 +235,16 @@ test('game panel folds by hand, folds itself after a choice, achievements are a 
   const { createLevelPanel, GAME_ANIM_MS } = await import('../src/flow/level-panel.js');
   assert.ok(GAME_ANIM_MS >= 6000, 'fallback covers slow subtitles');
   const els = new Map();
-  const make = id => ({ id, textContent: '', hidden: false, style: {}, dataset: {}, listeners: {}, children: [], className: '',
+  // children is an HTMLCollection on a real phone: iterable and indexed, but
+  // NO forEach/filter/map and read-only. The fake must match, or panel code
+  // that works here throws there and the stat queue dies (2026-12-16, twice).
+  const coll = items => { const c = { length: items.length, [Symbol.iterator]: () => items[Symbol.iterator]() };
+    items.forEach((x, i) => { c[i] = x; }); return c; };
+  const make = id => { const el = { id, textContent: '', hidden: false, style: {}, dataset: {}, listeners: {}, className: '',
     setAttribute() {}, getAttribute: () => null, addEventListener(t, f) { this.listeners[t] = f; },
-    appendChild(c) { this.children.push(c); }, replaceChildren(...c) { this.children = c; },
-    getClientRects: () => [], getBoundingClientRect: () => ({ top: 0, bottom: 0 }) });
+    appendChild(c) { this._kids.push(c); }, replaceChildren(...c) { this._kids = c; },
+    getClientRects: () => [], getBoundingClientRect: () => ({ top: 0, bottom: 0 }), _kids: [] };
+    Object.defineProperty(el, 'children', { get() { return coll(this._kids); } }); return el; };
   const document = { documentElement: { dataset: {} },
     getElementById: id => els.get(id) || els.set(id, make(id)).get(id), createElement: () => make('new') };
   const game = createRenovationGame();
@@ -249,7 +261,7 @@ test('game panel folds by hand, folds itself after a choice, achievements are a 
     slots: { barTitle: { set() {} }, caption: { set() {}, hide() {} } },
   });
   const panel = document.getElementById('level-panel');
-  const find = (el, action) => { const all = []; const walk = e => { all.push(e); (e.children || []).forEach(walk); };
+  const find = (el, action) => { const all = []; const walk = e => { all.push(e); [...(e.children || [])].forEach(walk); };
     walk(el); return all.find(c => c.dataset?.levelAction === action); };
   ui.render();
   assert.equal(panel.dataset.collapsed, '');
@@ -262,11 +274,11 @@ test('game panel folds by hand, folds itself after a choice, achievements are a 
   find(panel, 'game-achievements').listeners.click();
   assert.equal(ui.gameUi.page, 'achievements');
   assert.match(document.getElementById('level-status').textContent, /成就/);
-  assert.ok(!document.getElementById('level-buttons').children.some(b => b.dataset.levelAction === 'choice'));
+  assert.ok(![...document.getElementById('level-buttons').children].some(b => b.dataset.levelAction === 'choice'));
   find(document.getElementById('level-buttons'), 'game-back').listeners.click();
   assert.equal(ui.gameUi.page, 'game');
   // Choosing folds the panel for the animation; choices cannot be picked meanwhile.
-  const choice = document.getElementById('level-buttons').children
+  const choice = [...document.getElementById('level-buttons').children]
     .find(b => b.dataset.levelAction === 'choice' && !b.disabled);
   const stepBefore = game.view.step;
   choice.listeners.click();
@@ -275,7 +287,7 @@ test('game panel folds by hand, folds itself after a choice, achievements are a 
   assert.ok(pending.size > 1, 'act timer plus subtitle/typewriter timers');
   assert.ok([...pending.values()].some(t => t.ms === game.view.act.durationMs),
     'panel stays folded for the act duration');
-  const again = document.getElementById('level-buttons').children
+  const again = [...document.getElementById('level-buttons').children]
     .find(b => b.dataset.levelAction === 'choice' && !b.disabled);
   again?.listeners.click();
   assert.equal(game.view.step, stepBefore + 1, 'no double-pick during the animation');
@@ -285,22 +297,22 @@ test('game panel folds by hand, folds itself after a choice, achievements are a 
   assert.equal(panel.dataset.collapsed, ''); assert.ok(!ui.gameUi.animating);
   // Stats update only after the act, one at a time; choices wait for the queue.
   assert.ok(ui.gameUi.statAnimating, 'stat queue runs after the act');
-  assert.ok(document.getElementById('level-buttons').children
+  assert.ok([...document.getElementById('level-buttons').children]
     .filter(b => b.dataset.levelAction === 'choice').every(b => b.disabled),
     'choices disabled while stats update');
   for (let guard = 0; pending.size && guard < 500; guard++)
     for (const [id, t] of [...pending]) { pending.delete(id); t.f(); }
   assert.ok(!ui.gameUi.statAnimating && pending.size === 0, 'stat queue drains');
-  assert.ok(document.getElementById('level-buttons').children
+  assert.ok([...document.getElementById('level-buttons').children]
     .some(b => b.dataset.levelAction === 'choice' && !b.disabled), 'choices enable after stats');
   // Leaving to the map cancels a pending fold; pausing cancels it too.
-  document.getElementById('level-buttons').children
+  [...document.getElementById('level-buttons').children]
     .find(b => b.dataset.levelAction === 'choice' && !b.disabled).listeners.click();
   assert.ok(pending.size > 0);
   phase = 'map'; ui.render();
   assert.equal(pending.size, 0, 'map cancels the animation timer');
   phase = 'show'; ui.render();
-  document.getElementById('level-buttons').children
+  [...document.getElementById('level-buttons').children]
     .find(b => b.dataset.levelAction === 'choice' && !b.disabled).listeners.click();
   assert.ok(pending.size > 0);
   paused = true; ui.render();
@@ -369,10 +381,16 @@ test('panel performs slow subtitles, bar animation, two-stage skip, achievement 
   assert.ok(CHIP_ANIM_MS >= 1600 && CHIP_ANIM_MS <= 2000, 'chips count slowly');
   assert.ok(STAT_GAP_MS >= 250 && STAT_GAP_MS <= 400, 'gap between stats');
   const els = new Map();
-  const make = id => ({ id, textContent: '', hidden: false, style: {}, dataset: {}, listeners: {}, children: [], className: '',
+  // children is an HTMLCollection on a real phone: iterable and indexed, but
+  // NO forEach/filter/map and read-only. The fake must match, or panel code
+  // that works here throws there and the stat queue dies (2026-12-16, twice).
+  const coll = items => { const c = { length: items.length, [Symbol.iterator]: () => items[Symbol.iterator]() };
+    items.forEach((x, i) => { c[i] = x; }); return c; };
+  const make = id => { const el = { id, textContent: '', hidden: false, style: {}, dataset: {}, listeners: {}, className: '',
     setAttribute() {}, getAttribute: () => null, addEventListener(t, f) { this.listeners[t] = f; },
-    appendChild(c) { this.children.push(c); }, replaceChildren(...c) { this.children = c; },
-    getClientRects: () => [], getBoundingClientRect: () => ({ top: 0, bottom: 0 }) });
+    appendChild(c) { this._kids.push(c); }, replaceChildren(...c) { this._kids = c; },
+    getClientRects: () => [], getBoundingClientRect: () => ({ top: 0, bottom: 0 }), _kids: [] };
+    Object.defineProperty(el, 'children', { get() { return coll(this._kids); } }); return el; };
   const document = { documentElement: { dataset: {} },
     getElementById: id => els.get(id) || els.set(id, make(id)).get(id), createElement: () => make('new') };
   const game = createRenovationGame();
@@ -388,12 +406,12 @@ test('panel performs slow subtitles, bar animation, two-stage skip, achievement 
     slots: { barTitle: { set() {} }, caption: { set() {}, hide() {} } },
   });
   const panel = document.getElementById('level-panel');
-  const all = []; const walk = e => { all.push(e); (e.children || []).forEach(walk); };
+  const all = []; const walk = e => { all.push(e); [...(e.children || [])].forEach(walk); };
   const findAll = cls => { all.length = 0; walk(panel); return all.filter(c => c.className === cls); };
   const fire = ms => { for (const [id, t] of [...pending]) if (t.ms === ms) { pending.delete(id); t.f(); } };
   ui.render();
   const warmthBefore = game.view.warmth, coinsBefore = game.view.coins;
-  document.getElementById('level-buttons').children
+  [...document.getElementById('level-buttons').children]
     .find(b => b.dataset.choice === 'glass').listeners.click();
   assert.ok(ui.gameUi.animating && panel.dataset.collapsed === '1');
   const stage = findAll('level-game-stage')[0];
@@ -453,10 +471,16 @@ test('panel performs slow subtitles, bar animation, two-stage skip, achievement 
 test('stats update one at a time after the act, coins and wood in the same queue', async () => {
   const { createLevelPanel, BAR_ANIM_MS } = await import('../src/flow/level-panel.js');
   const els = new Map();
-  const make = id => ({ id, textContent: '', hidden: false, style: {}, dataset: {}, listeners: {}, children: [], className: '',
+  // children is an HTMLCollection on a real phone: iterable and indexed, but
+  // NO forEach/filter/map and read-only. The fake must match, or panel code
+  // that works here throws there and the stat queue dies (2026-12-16, twice).
+  const coll = items => { const c = { length: items.length, [Symbol.iterator]: () => items[Symbol.iterator]() };
+    items.forEach((x, i) => { c[i] = x; }); return c; };
+  const make = id => { const el = { id, textContent: '', hidden: false, style: {}, dataset: {}, listeners: {}, className: '',
     setAttribute() {}, getAttribute: () => null, addEventListener(t, f) { this.listeners[t] = f; },
-    appendChild(c) { this.children.push(c); }, replaceChildren(...c) { this.children = c; },
-    getClientRects: () => [], getBoundingClientRect: () => ({ top: 0, bottom: 0 }) });
+    appendChild(c) { this._kids.push(c); }, replaceChildren(...c) { this._kids = c; },
+    getClientRects: () => [], getBoundingClientRect: () => ({ top: 0, bottom: 0 }), _kids: [] };
+    Object.defineProperty(el, 'children', { get() { return coll(this._kids); } }); return el; };
   const document = { documentElement: { dataset: {} },
     getElementById: id => els.get(id) || els.set(id, make(id)).get(id), createElement: () => make('new') };
   const game = createRenovationGame();
@@ -472,13 +496,13 @@ test('stats update one at a time after the act, coins and wood in the same queue
     slots: { barTitle: { set() {} }, caption: { set() {}, hide() {} } },
   });
   const panel = document.getElementById('level-panel');
-  const all = []; const walk = e => { all.push(e); (e.children || []).forEach(walk); };
+  const all = []; const walk = e => { all.push(e); [...(e.children || [])].forEach(walk); };
   const findAll = cls => { all.length = 0; walk(panel); return all.filter(c => c.className === cls); };
   const values = () => ({ temp: game.view.vitals.temp, stamina: game.view.vitals.stamina,
     warmth: game.view.warmth, comfort: game.view.comfort, coins: game.view.coins, wood: game.view.wood });
   ui.render();
   const before = values();
-  document.getElementById('level-buttons').children
+  [...document.getElementById('level-buttons').children]
     .find(b => b.dataset.choice === 'glass').listeners.click();
   const after = values();
   const order = ['temp', 'stamina', 'warmth', 'comfort', 'coins', 'wood']
@@ -516,7 +540,7 @@ test('stats update one at a time after the act, coins and wood in the same queue
     .filter(n => n.dataset.active === '1');
   assert.equal(actives().length, 1, 'exactly one stat highlighted at a time');
   assert.equal(actives()[0].dataset.kind, order[0]);
-  assert.ok(document.getElementById('level-buttons').children
+  assert.ok([...document.getElementById('level-buttons').children]
     .filter(b => b.dataset.levelAction === 'choice').every(b => b.disabled),
     'choices disabled until the queue finishes');
   // Drain timer by timer, recording which stat is active: strict sequence.
@@ -528,11 +552,11 @@ test('stats update one at a time after the act, coins and wood in the same queue
   }
   assert.deepEqual(seen, order, 'stats updated one by one in order');
   assert.ok(!ui.gameUi.statAnimating && pending.size === 0);
-  assert.ok(document.getElementById('level-buttons').children
+  assert.ok([...document.getElementById('level-buttons').children]
     .some(b => b.dataset.levelAction === 'choice' && !b.disabled), 'choices enable at the end');
   assert.equal(Number(findAll('level-game-chip-num')[0].textContent), after.coins, 'coins landed');
   // Speeding the subtitles also speeds the stat queue (fast durations).
-  document.getElementById('level-buttons').children
+  [...document.getElementById('level-buttons').children]
     .find(b => b.dataset.levelAction === 'choice' && !b.disabled).listeners.click();
   assert.ok(ui.gameUi.animating);
   all.length = 0; walk(panel);
