@@ -1,6 +1,6 @@
 # Yoga2：給 Claude 的工作規矩
 
-Yoga2 是一位 3D 瑜伽教練（Luna）：網頁版放在 GitHub Pages，另有 Android、Mac、Windows、iPhone 四個 App。所有 App 都把同一個網頁（`dist/`）包在裡面。先讀 [README](README.md)，再讀 [docs/README.md](docs/README.md) 的文件索引；各平台誰負責什麼見 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)。
+給人看的名稱是 **Yoga Avatar 3D City**（副標「一個身心靈放鬆的地方」，手機桌面圖示下是 Yoga 3D City）；Yoga2 是程式碼的代號。它是一位 3D 瑜伽教練（Luna）：網頁版放在 GitHub Pages，另有 Android、Mac、Windows、iPhone 四個 App。所有 App 都把同一個網頁（`dist/`）包在裡面。先讀 [README](README.md)，再讀 [docs/README.md](docs/README.md) 的文件索引；各平台誰負責什麼見 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)。
 
 ## 目標
 

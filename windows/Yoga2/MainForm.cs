@@ -27,7 +27,7 @@ public sealed class MainForm : Form
     public MainForm(string[] args)
     {
         this.args = args;
-        Text = "Yoga2";
+        Text = "Yoga Avatar 3D City";
         Icon = new System.Drawing.Icon(Path.Combine(AppContext.BaseDirectory, "Yoga2.ico"));
         FormBorderStyle = FormBorderStyle.None;      // standard mode: full screen
         WindowState = FormWindowState.Maximized;

@@ -24,16 +24,16 @@ android {
     }
   }
   buildTypes {
-    release { minifyEnabled false; signingConfig System.getenv('YOGA2_KEYSTORE') ? signingConfigs.release : signingConfigs.debug; resValue 'string', 'app_label', 'Yoga2' }
+    release { minifyEnabled false; signingConfig System.getenv('YOGA2_KEYSTORE') ? signingConfigs.release : signingConfigs.debug; resValue 'string', 'app_label', 'Yoga 3D City' }
     // The dev version (the person, 2026-12-14: 「Android dev version」): its own app id and name, so it installs beside
     // the signed one (which keeps its AI model and settings) and needs no upload key. android/package.sh --dev.
-    debug { applicationIdSuffix '.dev'; versionNameSuffix '-dev'; resValue 'string', 'app_label', 'Yoga2 Dev' }
+    debug { applicationIdSuffix '.dev'; versionNameSuffix '-dev'; resValue 'string', 'app_label', 'Yoga 3D City Dev' }
   }
   // Model shards, programs and 3D files are stored uncompressed and streamed as they are.
   androidResources { noCompress += ['bin', 'wasm', 'glb', 'task', 'tflite', 'json', 'js', 'mjs', 'onnx'] }
   // sherpa-onnx (speech recognition, LocalSpeech.java): phones only, so its emulator/32-bit copies stay out.
   packaging { jniLibs { excludes += ['lib/x86/**', 'lib/x86_64/libsherpa-onnx-jni.so', 'lib/armeabi-v7a/libsherpa-onnx-jni.so'] } }
-  buildFeatures { resValues true }   // app_label per build type (Yoga2 / Yoga2 Dev)
+  buildFeatures { resValues true }   // app_label per build type (Yoga 3D City / Yoga 3D City Dev): the store's name, Yoga Avatar 3D City, short enough for the home screen
   compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
 dependencies {

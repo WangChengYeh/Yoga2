@@ -1,4 +1,4 @@
-# Yoga2 apps: Mac, iPhone, Android, Windows
+# Yoga Avatar 3D City (Yoga2) apps: Mac, iPhone, Android, Windows
 
 ## The local AI: the system's own AI, then Gemma 4 E2B (2026-12-10)
 
@@ -69,7 +69,7 @@
   | Android | `Android/data/io.github.wangchengyeh.yoga2/files/models/` (adb push) | `gemma-4-E2B-it.litertlm` (or a chip's NPU file) |
   | Mac | `~/Library/Containers/io.github.wangchengyeh.yoga2.mac/Data/Library/Application Support/models/` | `gemma-4-E2B-it.litertlm` |
   | Windows | `%LOCALAPPDATA%\Yoga2\models\` | `gemma-4-E2B-it.litertlm` |
-  | iPhone | Files app → Yoga2 → `models` | `gemma-4-E2B-it.litertlm` |
+  | iPhone | Files app → Yoga 3D City → `models` | `gemma-4-E2B-it.litertlm` |
 
   The app lists the folder for the page (`window.__yoga2LocalModels`) and serves the file at
   `./local-models/<name>`; `webCandidates()` in `src/devices/ai/choice.js` puts it before the download.
@@ -219,5 +219,6 @@ device), screenshots, a short and a long description, an age rating.
 
 ## Name
 
-The App Store already has 「YOGA2.0」 and 「Yoga 2.0 New」; Google Play had no
-"Yoga2". The store name may need a longer form such as 「Yoga2 個人練習室」.
+The name everywhere a person reads it (web title and header, README, privacy policy, store, app windows): **Yoga Avatar 3D City**,
+with 「一個身心靈放鬆的地方」 under it. Under the icon on a phone's home screen: **Yoga 3D City** (the full name is cut off there).
+"Yoga2" stays only as the code's name: the repository, the app ids, file names and the web address.

@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
   <key>CFBundleName</key><string>Yoga2</string>
-  <key>CFBundleDisplayName</key><string>Yoga2</string>
+  <key>CFBundleDisplayName</key><string>Yoga Avatar 3D City</string>
   <key>CFBundleExecutable</key><string>Yoga2</string>
   <key>CFBundleIdentifier</key><string>io.github.wangchengyeh.yoga2.mac</string>
   <key>CFBundlePackageType</key><string>APPL</string>
@@ -17,8 +17,8 @@
   <key>NSHumanReadableCopyright</key><string>© 2026 Yoga2</string>
   <key>ITSAppUsesNonExemptEncryption</key><false/>
   <key>LSArchitecturePriority</key><array><string>arm64</string></array>
-  <key>NSCameraUsageDescription</key><string>Yoga2 用相機看你的姿勢、給提示；畫面只在這台 Mac 上處理。</string>
-  <key>NSMicrophoneUsageDescription</key><string>Yoga2 用麥克風聽你說話，讓你站在遠處用說的操作。</string>
-  <key>NSSpeechRecognitionUsageDescription</key><string>Yoga2 把你說的話轉成文字交給 AI 教練；可以的話在這台 Mac 上辨識。</string>
+  <key>NSCameraUsageDescription</key><string>Yoga Avatar 3D City 用相機看你的姿勢、給提示；畫面只在這台 Mac 上處理。</string>
+  <key>NSMicrophoneUsageDescription</key><string>Yoga Avatar 3D City 用麥克風聽你說話，讓你站在遠處用說的操作。</string>
+  <key>NSSpeechRecognitionUsageDescription</key><string>Yoga Avatar 3D City 把你說的話轉成文字交給 AI 教練；可以的話在這台 Mac 上辨識。</string>
 </dict>
 </plist>
