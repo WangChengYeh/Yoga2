@@ -123,9 +123,8 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
   }
   // The venue and show of a level, loaded and built ahead while she walks to its door (level-venue.js).
   const loader = createVenueLoader({ scene, camera, renderer, picture, quality, prefetch, mark: name => mark(name), ...(code ? { code } : {}) });
-  const take = (here, options) => loader.take(here, options);
   // At the door, open, and the files are still coming.
-  let waiting = false;
+  let waiting = false, slow = 0;   // slow: how many times the files did not come
   // Each frame on the map: she stands at a door → in (or, closed, she says so once).
   function doors() {
     if (state.phase !== 'map' || !playMode.active() || !town) return;
@@ -202,11 +201,11 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
     }
     if (state.phase === 'enter') {
       enterTimes = { level: here.id, t0: performance.now() };
-      loading.done = loading.total = 0; waiting = false;
+      loading.done = loading.total = 0; waiting = false; slow = 0;
       // From the map: the building's door opens while the venue loads, builds and warms up
       // (the screen shows the town and the door the whole time); then a short fade.
       const hinge = before.phase === 'map' && playMode.active() ? gates.door(here.id) : null;
-      const ready = take(here, { warm: Boolean(hinge) });
+      const ready = loader.arrive(here, { warm: Boolean(hinge), still: () => my === token, slow: n => { if (my !== token) return; slow = n; waiting = true; render(); onRuntime('level', { phase: 'waiting-network', code: here.id }); } });
       if (hinge) {
         const door = doorway.open(hinge, standAt(town?.gates.find(g => g.id === here.id)));
         const settled = ready.then(() => {}, () => {});
@@ -241,7 +240,6 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
         // Issue 627: the page will not load this level's files again (iOS 27); start it again and come back here.
         if (error?.why === 'remembered' && code?.mayRestart) { say('程式要重新整理一下，馬上帶你回來。'); await wait(1200); code.restart({ level: here.id }); return; }
         await fadeTo(false); dispatch({ type: 'map', by: 'enter-failed' });
-        if (error?.why === 'download') say(`第 ${here.number} 關的場地還沒下載完，網路好一點再進門一次，會接著下載。`);
         return;
       }
       if (my !== token) { leaveVenue(); return; }
@@ -327,6 +325,9 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
   const loadingText = () => {
     const secs = enterTimes ? Math.round((performance.now() - enterTimes.t0) / 1000) : 0;
     const pre = prefetch.state();
+    // The network is too slow or gone: she waits at the door, and goes in by herself when the files are here.
+    const code = loader.entering?.code, waits = slow || (secs >= 15 && code?.venue && code?.show);
+    if (waits && !loading.total && !(pre?.done && pre.total)) return `網路很慢，還在下載${pre?.got ? `：${(pre.got / 1e6).toFixed(1)}${pre.total ? ` / ${(pre.total / 1e6).toFixed(1)}` : ''} MB` : '…'}（${secs} 秒）\n下載完會自動進去；不想等可以按右上回地圖。`;
     if (!loading.total && pre && !pre.done) return `下載場地中… ${(pre.got / 1e6).toFixed(1)} / ${pre.total ? (pre.total / 1e6).toFixed(1) : '…'} MB（${secs} 秒）`;
     if (!loading.total) {
       // Still loading code: which part, and the last script file that arrived.

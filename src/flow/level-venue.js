@@ -3,11 +3,14 @@
 import * as THREE from 'three';
 import { VENUES, SHOWS } from '../levels/index.js?v=0.17.108';
 
+// A moment, or as soon as the network is back.
+const untilOnline = ms => new Promise(done => { const w = globalThis.window, go = () => { clearTimeout(timer); w?.removeEventListener?.('online', go); done(); }, timer = setTimeout(go, ms); w?.addEventListener?.('online', go); });
+
 /**
  * prefetch: the level's files (level-prefetch.js). mark(name): a step reached, for the door's timing.
  * take(level, { warm }) → Promise<{ venue, show }>; entering: the job at the door now (which code has arrived).
  */
-export function createVenueLoader({ scene, camera, renderer = null, picture = null, quality = () => 'normal', prefetch, mark = () => {}, code = { load: (name, fn) => fn() } /* devices/code: why a load failed */ }) {
+export function createVenueLoader({ pause = untilOnline, scene, camera, renderer = null, picture = null, quality = () => 'normal', prefetch, mark = () => {}, code = { load: (name, fn) => fn() } /* devices/code: why a load failed */ }) {
   let prepared = null, entering = null;
   function prepare(here) {
     // The walk's download goes on (the same list is not started twice); the venue is built only
@@ -73,8 +76,21 @@ export function createVenueLoader({ scene, camera, renderer = null, picture = nu
       check();
     });
   }
+  /**
+   * arrive(here, { warm, still, slow }): take(), and where the network does not bring the files it goes on asking for as long as
+   * the person stands at the door (still()): never back to the map for a slow network (the person, 2026-12-16:
+   * 「網路來不及下載的關卡會進不去」). slow(n): the n-th time it did not come. What came is kept (devices/net).
+   */
+  const NETWORK = ['download', 'server-down'];
+  async function arrive(here, { warm = false, still = () => true, slow = () => {} } = {}) {
+    for (let n = 1; ; n++) {
+      try { return await take(here, { warm }); }
+      catch (error) { if (!NETWORK.includes(error?.why) || !still()) throw error; slow(n); await pause(Math.min(2000 * n, 10000)); if (!still()) throw error; }
+    }
+  }
+  function take(here, { warm = false } = {}) { const job = prepare(here); job.warm = warm; prepared = null; job.taken = true; return job.promise; }
   return {
-    take(here, { warm = false } = {}) { const job = prepare(here); job.warm = warm; prepared = null; job.taken = true; return job.promise; },
+    arrive, take,
     get entering() { return entering; },
   };
 }

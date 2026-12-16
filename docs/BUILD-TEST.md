@@ -57,6 +57,8 @@ android/test.sh                                      # 安裝最新的 APK，跑
 
 ## iPhone
 
+給 App Store 的檔案：`ios/package.sh --store --team TEAMID`（要付費的 Apple Developer Program）。步驟、表單和商店文字在 [STORE_IOS.md](STORE_IOS.md)。
+
 ```sh
 ios/package.sh                                   # 模擬器版
 ios/test.sh                                      # 在模擬器（預設 iPhone 15 Pro）跑自我測試

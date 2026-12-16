@@ -129,10 +129,10 @@ final class SelfTest {
 
         // Camera: only when macOS already allows it.
         let camera = AVCaptureDevice.authorizationStatus(for: .video)
-        if camera == .authorized {
+        if camera == .authorized && CommandLine.arguments.contains("--camera") {
             let video = await js("try { const s = await navigator.mediaDevices.getUserMedia({video: true}); const n = s.getVideoTracks().length; s.getTracks().forEach(t => t.stop()); return 'video tracks ' + n; } catch (e) { return 'ERROR ' + e.name; }") as? String
             record("camera in the page", video?.hasPrefix("video") == true, video ?? "error")
-        } else { record("camera in the page", nil, "macOS camera permission: \(camera.rawValue) (0 not asked, 2 denied, 3 allowed)") }
+        } else { record("camera in the page", nil, "not opened (mac/test.sh --camera opens it; macOS may hand over the iPhone nearby). Permission: \(camera.rawValue) (0 not asked, 2 denied, 3 allowed)") }
         let microphone = AVCaptureDevice.authorizationStatus(for: .audio), speech = SFSpeechRecognizer.authorizationStatus()
         let recognizer = SFSpeechRecognizer(locale: Locale(identifier: "zh-TW"))
         record("zh-TW speech recognizer", recognizer?.isAvailable == true, ["onDevice": recognizer?.supportsOnDeviceRecognition ?? false, "microphone": microphone.rawValue, "speechPermission": speech.rawValue])
