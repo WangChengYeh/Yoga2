@@ -6,6 +6,7 @@ import { net, createNet } from './devices/net/index.js?v=0.17.112';
 import { coachUrl } from './flow/early.js?v=0.17.112';
 import { loadSavedCoach, setupCoachPanel } from './coach/model/coach-glb.js?v=0.17.112';
 import { createHallKittens } from './coach/roam/play-kittens.js?v=0.17.112';
+import { createKittenLook } from './coach/roam/kitten-look.js?v=0.17.112';
 import { createAvatarEnvelope, createAutoFraming, observeStageInsets, createStageCamera, EYES_OVER_HEAD } from './devices/stage-camera/index.js?v=0.17.112';
 import { cameraZoom } from './devices/stage-camera/camera-settings.js?v=0.17.112';
 import { setupCameraGestures, onDocument, createStageGestures, createStageOwner } from './devices/touch/index.js?v=0.17.112';
@@ -108,7 +109,8 @@ const taskLog=new TaskPerformance({active:!document.hidden});
 let voicePanel,defaultMedia;
 let coachStage,coachEnvelope,autoFraming,autoInsets;
 let coachSkeleton,coachSkeletonSource;
-let hallCats = { group: {}, update() {} };
+const herEyes = () => { const m = coachStage?.getObjectByName('Head')?.matrixWorld.elements; return m ? { x: m[12], y: m[13] + EYES_OVER_HEAD, z: m[14] } : null; }; // where the coach's eyes are now, in the world
+let hallCats = { group: {}, update() {} }, kittenLook = null;
 let lights, playMode, levels, coachRest, coachModel, coachSource = null, lastPlay = 0, turn = 0; // coachSource: her GLB's url or saved Blob (issue 652)
 let cameraGestures=null,soundWish=null;
 // iPhone/iPad web page (not an app): the AI and the 3D share about 1.5 GB (issue 372).
@@ -206,7 +208,7 @@ async function init() {
   stageCamera = createStageCamera({ camera, controls });
   // Whom the camera follows, and whose the fingers on the stage are: one answer, asked whenever someone writes
   // (docs/MODULES.md: 場景鏡頭的 follow、觸控的單一主人).
-  stageCamera.follow(() => levels?.holdsCamera() ? 'show' : playMode?.active() ? 'map' : 'lesson');
+  stageCamera.follow(() => levels?.holdsCamera() ? 'show' : kittenLook?.on ? 'kitten' : playMode?.active() ? 'map' : 'lesson');
   window.__yoga2CameraSource = () => ({ source: stageCamera.source, refused: stageCamera.refused, fingers: stageOwner.owner }); // checks, the debug bundle
   practiceView = createPracticeView({ document, picture, stageCamera: stageCamera.as('lesson'), camera, controls, zoom: cameraZoom, resets: asked => (asked || !state.ready) && !playMode?.active(), after: () => { autoInsets?.refresh(); autoFraming?.reset(); } });
   renderCompletion=trackWebGLCompletion(renderer.getContext(),{onComplete:s=>{adaptive.recordGPU(s);taskLog.record('render.gpu',s.startMs,s.completedMs,{submittedMs:s.submittedMs,source:s.source});}});
@@ -233,7 +235,9 @@ async function init() {
   playMode.setLevelTool(step => levels.command(step, 'tool'));
   $('viewport').appendChild(picture.canvas);
   // The fingers on the stage (devices/touch): a move only past MOVE, a tap otherwise; every gesture to the run log.
-  createStageGestures({ element: picture.canvas, onTap: (x, y) => levels?.tap(x, y), onRuntime: (type, data) => runtimeLog.record(type, data) });
+  kittenLook = createKittenLook({ camera, controls, stageCamera, onRuntime: (type, data) => runtimeLog.record(type, data), height: () => picture.canvas.clientHeight || innerHeight,
+    places: () => [hallCats.group.visible && !playMode?.active() && !levels?.inLevel() && { key: 'hall', cats: hallCats, blockers: [], busy: state.playing }, !levels?.inLevel() && playMode?.api.kittens].filter(Boolean).map(p => ({ ...p, eyes: herEyes() ?? { x: 0, y: 1.5, z: 0 } })) });
+  createStageGestures({ element: picture.canvas, onTap: (x, y) => kittenLook?.tap(x, y, performance.now() / 1000) || levels?.tap(x, y), onRuntime: (type, data) => runtimeLog.record(type, data) });
   // 顯示卡 (devices/gpu): the system took the 3D away, and gave it back.
   onContext(picture.canvas, {
     lost: () => {
@@ -296,7 +300,7 @@ async function init() {
     picture.compile(scene, camera);
     autoInsets?.dispose();autoInsets=observeStageInsets({document,viewport:$('viewport')});
     cameraGestures?.dispose();cameraGestures=setupCameraGestures(picture.canvas,{person:stageCamera.person,enabled:()=>Boolean($('auto-frame')?.checked&&stageOwner.is('lesson')&&!$('practice-settings')?.open),onReset:()=>{setView('front');autoFraming?.reset();runtimeLog.record('camera-reset',{place:'hall',reason:'double-tap'});},onGesture:()=>runtimeLog.record('camera-person',{place:'hall',...autoFraming?.diagnostics.camera,zoom:cameraGestures?.zoom})});
-    autoFraming=createAutoFraming({fill:.97,getEyes:()=>{const head=coachStage?.getObjectByName('Head');if(!head)return null;const m=head.matrixWorld.elements;return {x:m[12],y:m[13]+EYES_OVER_HEAD,z:m[14]};},getZoom:()=>Math.max(.5,cameraZoom()*stageCamera.person.value.zoom) /* up to twice as close as her whole body; it was never closer (issue 341) until 2026-12-14: 「都可以再zoom in 一點，之前是怕圖不漂亮」 */,camera,controls,getPoints:()=>coachEnvelope?.update().points||[],getSize:()=>autoInsets.size,getInsets:()=>autoInsets.value});
+    autoFraming=createAutoFraming({fill:.97,getEyes:herEyes,getZoom:()=>Math.max(.5,cameraZoom()*stageCamera.person.value.zoom) /* up to twice as close as her whole body; it was never closer (issue 341) until 2026-12-14: 「都可以再zoom in 一點，之前是怕圖不漂亮」 */,camera,controls,getPoints:()=>coachEnvelope?.update().points||[],getSize:()=>autoInsets.size,getInsets:()=>autoInsets.value});
     scenePhase='ready';runtimeLog.record('scene-ready');
     state.ready = true;
     loadingScreen.hide();
@@ -355,11 +359,12 @@ function animate(now) {
   // The yoga hall's kittens are in the hall only (not on the map, not in a level).
   hallCats.group.visible = Boolean(coachModel) && !playMode?.active() && !levels?.inLevel();
   if (hallCats.group.visible) hallCats.update(now / 1000);
+  kittenLook?.update(performance.now() / 1000);
   // Who has the camera, decided here and nowhere else (issue 579: the show and the menu each put back what they had
   // found, and together left it off for good): the person, unless a show runs or everything is paused.
-  const mine = !pause.paused && !levels?.drivesCoach();
+  const mine = !pause.paused && !levels?.drivesCoach() && !kittenLook?.on;
   stageCamera.personCanMove = mine;
-  stageCamera.update();
+  if (!kittenLook?.on) stageCamera.update();
   if (!pause.isPaused('voice')) voicePanel?.update(now);
   bars.scores.refresh();
   // The need for the microphone changed (a show's music began or ended, the mouth moved): act on it now, not at the next 3 s check.
