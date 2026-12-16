@@ -6,10 +6,13 @@ MakeHuman's body (the Blender extension MPFB), shaped by the recipe's sliders, w
 MakeHuman's own asset pack, on the Mixamo skeleton: the 22 joints Yoga2 moves (docs/GLB_IMPORT.md). Body and pack are
 CC0, so what comes out is free to use. How to write a recipe: coaches/README.md.
 """
-import importlib, json, math, os, struct, sys
+import importlib, json, math, os, sys
 
 import addon_utils, bpy
 import numpy as np
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from finish import finish
 
 recipe_path, assets, out = sys.argv[sys.argv.index('--') + 1:]
 R = json.load(open(recipe_path, encoding='utf8'))
@@ -123,21 +126,14 @@ for o in [x for x in bpy.data.objects if x.type == 'MESH']:
     for poly in o.data.polygons: poly.use_smooth = True
 
 low = min((o.matrix_world @ v.co).z for o in bpy.data.objects if o.type == 'MESH' for v in o.data.vertices); rig.location.z -= low
-bpy.ops.object.select_all(action='SELECT')
-bpy.ops.export_scene.gltf(filepath=out, export_format='GLB', export_animations=False, export_morph=False, export_apply=False, export_image_format='AUTO', export_yup=True, use_selection=True)
 
-# Hair is cards with holes: cut out, not blended, so that nothing shows through in the wrong order. A third of every colour
-# shines by itself, as Luna's does: the app's lights are strong, and a face under them alone is hard.
-d = open(out, 'rb').read(); n = struct.unpack('<I', d[12:16])[0]; j = json.loads(d[20:20 + n])
-for m in j.get('materials', []):
-    kind = m['name'].split('-')[0]
+
+def each(m, kind):
+    # Hair is cards with holes: cut out, not blended, so that nothing shows through in the wrong order.
     if kind == 'Hair': m.update(alphaMode='MASK', alphaCutoff=.35, doubleSided=True)
     elif kind in ('Eyelashes', 'Eyebrows', 'Eyes'): m.update(alphaMode='BLEND', doubleSided=kind != 'Eyes')
     elif kind == 'Clothes': m['doubleSided'] = True
-    b = m.setdefault('pbrMetallicRoughness', {})
-    if 'baseColorTexture' in b: b['baseColorFactor'] = [.65, .65, .65, 1]; m['emissiveTexture'] = dict(b['baseColorTexture']); m['emissiveFactor'] = [.35] * 3
-    if kind == 'Eyelashes' and R['sex'] == 'man': b['baseColorFactor'][3] = .35  # a man's, not made up
-j['asset']['copyright'] = 'MakeHuman body and assets: CC0'
-s = json.dumps(j, separators=(',', ':'), ensure_ascii=False).encode(); s += b' ' * (-len(s) % 4)
-open(out, 'wb').write(b'glTF' + struct.pack('<II', 2, 20 + len(s) + len(d) - 20 - n) + struct.pack('<I', len(s)) + b'JSON' + s + d[20 + n:])
-print('COACH_OK', out, os.path.getsize(out))
+    if kind == 'Eyelashes' and R['sex'] == 'man': m['pbrMetallicRoughness']['baseColorFactor'][3] = .35  # a man's, not made up
+
+
+finish(out, 'MakeHuman body and assets: CC0', each)

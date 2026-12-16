@@ -5,7 +5,19 @@ import { join } from 'node:path';
 export const BODY = { muscle: '肌肉', weight: '胖瘦', height: '身高', proportions: '身材比例', bust: '胸部' };
 const COLOUR = /^#[0-9a-f]{6}$/i;
 
+// An animal (make_animal.py): what was read from its photo. Only the cat is made so far.
+export const ANIMALS = ['cat'], PATTERNS = ['tabby', 'plain'], SHAPE = { flat: '臉多扁', lids: '眼皮多厚', cheeks: '臉頰', plump: '胖瘦', ears: '耳朵大小', tail: '尾巴長短' }, COLORS = { fur: '毛色', light: '淺色的毛（嘴、胸口、腳）', dark: '斑紋', eyes: '眼睛', nose: '鼻子' };
+function checkAnimal(r) {
+  const wrong = [], need = (ok, text) => { if (!ok) wrong.push(text); };
+  need(typeof r.name === 'string' && r.name.trim() && [...r.name].length <= 12, 'name: 教練的名字，1 到 12 個字');
+  need(ANIMALS.includes(r.animal), `animal: 現在只會做 ${ANIMALS.join('、')}`); need(PATTERNS.includes(r.pattern ?? 'tabby'), `pattern: ${PATTERNS.join(' 或 ')}`);
+  for (const [k, v] of Object.entries(r.colors || {})) need(k in COLORS && COLOUR.test(v), `colors.${k}: 只有 ${Object.keys(COLORS).join('、')}，像 #cf9558`);
+  for (const [k, v] of Object.entries(r.shape || {})) need(k in SHAPE && v >= 0 && v <= 1, `shape.${k}: 只有 ${Object.keys(SHAPE).join('、')}，0 到 1`);
+  return wrong;
+}
+
 export function checkRecipe(r, assets) {
+  if (r.animal) return checkAnimal(r);
   const wrong = [], need = (ok, text) => { if (!ok) wrong.push(text); };
   const has = (kind, name) => { const dir = join(assets, kind); if (!existsSync(dir)) return true; const all = readdirSync(dir).filter(f => !f.startsWith('.')); need(all.includes(name), `${kind}: 沒有 ${name}；有 ${all.sort().join('、')}`); };
   need(typeof r.name === 'string' && r.name.trim() && [...r.name].length <= 12, 'name: 教練的名字，1 到 12 個字');

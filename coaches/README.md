@@ -12,6 +12,8 @@
    > https://github.com/WangChengYeh/Yoga2
    > 我想要自己的教練：五十幾歲的阿姨，灰色馬尾，穿紫色上衣、深色緊身褲，看起來親切。
 
+也可以給一張寵物的照片：「照這張照片，把我的貓做成教練」。
+
 它會看你的電腦缺什麼，**問過你才安裝**（Blender 等，共約 700 MB），做好拍照給你看，不滿意就用說的改。做好的檔案留在你的電腦裡，不會上傳。
 
 ## 給 AI 的：先選路
@@ -19,7 +21,8 @@
 | 人想要的 | 走哪條路 | 大約多久 |
 |---|---|---|
 | 用說的描述一個教練 | **A. 照配方做**（這份文件） | 電腦做一次約 10 秒，改幾次就好 |
-| 有一張圖片，要做得很像 | **B.** [Avatar 專案](https://github.com/WangChengYeh/Avatar)：照 [docs/Agent-Setup.md](https://github.com/WangChengYeh/Avatar/blob/main/docs/Agent-Setup.md) | 好幾天，還需要會畫圖的 AI |
+| 一張寵物的照片（現在會做**貓**） | **D. 照照片做動物教練**（見下面） | 電腦做一次約 2 分鐘 |
+| 有一張人的圖片，要做得很像 | **B.** [Avatar 專案](https://github.com/WangChengYeh/Avatar)：照 [docs/Agent-Setup.md](https://github.com/WangChengYeh/Avatar/blob/main/docs/Agent-Setup.md) | 好幾天，還需要會畫圖的 AI |
 | 已經有 GLB（別處做的、買的） | **C. 檢查和修**（見下面） | 看檔案 |
 
 人沒說要像某張圖，就走 A。A 做出來是遊戲人物的樣子，不會像真人照片；先跟人說清楚。
@@ -106,6 +109,31 @@ npm run coach -- mei-ling                   # 做出 GLB、檢查、拍照。每
 
 **做好的教練留在人的電腦裡，不送 PR**。`coaches/` 裡的配方和 GLB 都不會進 git。
 
+## D. 照照片做動物教練
+
+![例子：灰貓](../docs/coaches/animal.jpg)
+
+人給一張寵物的照片，就做一隻**用兩隻腳站著、會做瑜伽**的牠。App 的課程是給人的動作，所以牠像布偶裝，不會四隻腳走路；先跟人說清楚。現在只會做貓；別的動物跟人說還不會，照「卡住了」問他要不要回報想要的動物。
+
+```sh
+sh scripts/ready.sh animal                # 只要 Blender，不用 MakeHuman 和素材
+npm run new-coach -- orange 橘子 cat       # 產生 coaches/orange.json
+npm run coach -- orange
+```
+
+**看著照片填配方**（照片只在人的電腦上看，不要放進專案、PR 或 issue）：
+
+| 欄位 | 看照片的哪裡 |
+|---|---|
+| `colors` | `fur` 主要的毛色、`light` 嘴邊和胸口、`dark` 斑紋、`eyes` 眼睛、`nose` 鼻子。照片常常偏暗：選牠在白天看起來的顏色，比量到的亮 |
+| `pattern` | `tabby` 有虎斑（額頭的 M、腿上的圈）；`plain` 沒有 |
+| `shape.flat` | 臉多扁：一般的貓 0.2，加菲貓、波斯貓 0.9 |
+| `shape.lids` | 眼皮多厚：圓滾滾的大眼 0.1，愛睏、臭臉 0.4 |
+| `shape.cheeks`、`plump` | 臉頰、身體多圓 |
+| `shape.ears`、`tail` | 耳朵大小、尾巴長短（看不到尾巴就 0.6） |
+
+做好後把 `confirm.jpg` 和照片放在一起比：臉型、眼神、毛色、斑紋，哪裡最不像就先改哪裡。再照「四」給人確認五張，照「五」放進 App。
+
 ## C. 已經有 GLB
 
 ```sh
@@ -125,6 +153,7 @@ npm run coach -- ~/Downloads/my-coach.glb
 
 - 教練是**成年人**，穿著衣服。程式不收 20 歲以下，也不收沒有衣服的。
 - 不做真人的樣子，除非是本人，或本人答應了。不做明星、公眾人物、別人作品裡的角色。
+- **D 做出來的是你的**：形狀和毛都是程式畫的，沒有用別人的素材。照片要是自己的寵物，或主人答應了。
 - **A 做出來的是你的**：身體和這一包素材都是 CC0，可以自由使用，包括商用。加了別的素材包，就要照那一包的授權標示作者。
 - B、C 的授權看照片和檔案從哪裡來，先確認可以用。
 - **不要拿 Luna 的模型改**：她是作者的角色，權利保留（[說明](../LICENSE-LUNA.md)）。
