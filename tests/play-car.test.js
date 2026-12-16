@@ -96,3 +96,10 @@ test('issue 665: a taxi arriving after dispose is freed, not shown; a failed loa
   await new Promise(r => setTimeout(r, 0)); assert.equal(seen.at(-1), 'failed'); assert.ok(broken.object.children.length > 0, 'the boxes stay');
   const counted = boxesFreed(broken); broken.dispose(); assert.ok(counted() >= 9);
 });
+
+// The stress run, 2026-12-16: the taxi came with the release version, its colour map without one.
+test('the taxi\'s own files carry the release version too', async () => {
+  const { carFiles } = await import('../src/coach/roam/play-car.js'), { APP_VERSION } = await import('../src/release.js');
+  const m = carFiles(); assert.equal(m.resolveURL('./models/taxi/Textures/colormap.png'), `./models/taxi/Textures/colormap.png?v=${APP_VERSION}`);
+  assert.equal(m.resolveURL(`./models/taxi/taxi.glb?v=${APP_VERSION}`), `./models/taxi/taxi.glb?v=${APP_VERSION}`); assert.equal(m.resolveURL('blob:x'), 'blob:x');
+});
