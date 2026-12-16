@@ -483,7 +483,7 @@ try {
     check(`${tag}: walk in, the show starts (${byNext ? '下一關 from the last level' : 'from the map'})`, go.ok, `${go.secs} s, ${go.seen.join(' > ')}`);
     if (!go.ok) { await shot(`${level.id}-stuck`); break; }
     if (i > 0) check(`${tag}: came through the map`, go.seen.some(p => p.startsWith('map')), go.seen);
-    check(`${tag}: top 回地圖, no course bar, 跳過 in the panel`, go.top === '回地圖' && !go.bar && go.panel.includes('跳過'), { top: go.top, bar: go.bar, panel: go.panel });
+    check(`${tag}: top 回地圖, no course bar, 跳過 in the panel`, go.top === '回地圖' && !go.bar && (go.panel.includes('跳過') || (asks.has(level.show) && go.panel.includes('快一點'))) /* while she acts a choice it is 快一點 */, { top: go.top, bar: go.bar, panel: go.panel });
     check(`${tag}: the show drives the coach`, go.driven);
     // A show may have no music (破屋翻修, its author's choice: the story is told and spoken): then no other show's goes on.
     if (level.show && music.has(level.show)) check(`${tag}: its sound plays`, go.plays?.name === level.show && go.plays.state === 'playing' && go.plays.moves, go.plays);
@@ -494,9 +494,9 @@ try {
     // it was counted in, 2–8 times the show's length).
     // A show that asks (破屋翻修) waits for the person: choose, one answer after another, to an ending, then on to the lesson.
     if (asks.has(level.show)) {
-      const played = await page(`${H} const t0=performance.now(), asked=[], panel=n=>document.querySelector('#level-panel [data-level-action="'+n+'"]');
-        const ok=await until(()=>{ if(panel('replay')) return true; const open=[...document.querySelectorAll('#show-choices:not([hidden]) .choice:not(:disabled):not([data-lesson])')];
-          if(open.length){ const ask=document.querySelector('.choice-ask')?.firstChild?.textContent; if(asked.at(-1)!==ask){ asked.push(ask); open[asked.length%open.length].click(); } } else if(asked.length>1) panel('hurry')?.click(); return false; },300000);
+      const played = await page(`${H} const t0=performance.now(), asked=[], act=n=>document.querySelector('#level-panel [data-level-action="'+n+'"]');
+        const ok=await until(()=>{ if(act('replay')) return true; const open=[...document.querySelectorAll('#show-choices:not([hidden]) .choice:not(:disabled):not([data-lesson])')];
+          if(open.length){ const ask=document.querySelector('.choice-ask')?.firstChild?.textContent; if(asked.at(-1)!==ask){ asked.push(ask); open[asked.length%open.length].click(); } } else if(asked.length>1) act('hurry')?.click(); return false; },300000);
         const ending=document.querySelector('.choice-ask')?.textContent; await sleep(500); return {ok,asked:asked.length,ending,secs:Math.round((performance.now()-t0)/1000)};`, 320000);
       check(`${tag}: its questions are answered one after another, to an ending`, played.ok && played.asked > 2, played); await shot(`${level.id}-ending`);
       await page(`document.querySelector('#level-panel [data-level-action="show-done"]')?.click(); return 1;`);
