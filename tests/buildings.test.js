@@ -1,0 +1,29 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import { SHOWS, LEVELS } from '../src/levels/index.js';
+import { checkStory } from './helpers/story-check.js';
+import { story, at, fillKeys } from '../src/show-kit/story.js';
+import { POSES, mirror } from '../src/show-kit/poses.js';
+
+// Buildings people add (src/buildings/README.md): every show written as a list is checked the same way.
+test('every show written with show-kit/story.js can be seen and followed on an upright phone', async () => {
+  for (const load of Object.values(SHOWS)) { const show = (await load()).default; if (show.story) assert.deepEqual(await checkStory(show), [], show.id); }
+});
+// A merged building is on the live site at once: it brings its own shapes and sound, and reaches for nothing outside.
+test('a building, its place and its show fetch nothing, store nothing and run nothing of their own', () => {
+  const ours = new Set(['arena', 'gym', 'house', 'ring', 'shore', 'street', 'athlete', 'beach', 'fighter', 'workout', 'wrestle', 'yoga', 'hall', 'index', 'kit', 'chapters', 'beach-1', 'gym-1', 'hall-1', 'house-1', 'ring-1', 'stadium-1', 'street-1']);
+  for (const dir of ['buildings', 'venues', 'shows', 'levels']) for (const f of readdirSync(new URL(`../src/${dir}/`, import.meta.url)).filter(f => f.endsWith('.js') && !ours.has(f.slice(0, -3)))) {
+    const text = readFileSync(new URL(`../src/${dir}/${f}`, import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1');
+    const found = text.match(/https?:|\bfetch\b|XMLHttpRequest|WebSocket|EventSource|sendBeacon|\bnavigator\b|\blocalStorage\b|sessionStorage|indexedDB|\bcookie\b|\beval\b|\bFunction\s*\(|\bimport\s*\(|\bwindow\b|globalThis|\blocation\b|innerHTML|setInterval|setTimeout|\bparent\b|\bpostMessage\b/);
+    assert.equal(found, null, `src/${dir}/${f}: 「${found?.[0]}」 is not for a building`);
+    for (const [, from] of text.matchAll(/from\s+'([^']+)'/g)) assert.match(from, /^three$|^three\/addons\/|^\.\/kit\.js|^\.\.\/show-kit\/(story|poses|place|dispose)\.js/, `src/${dir}/${f} imports ${from}`);
+  }
+});
+test('a story: what a key does not say stays, turns go the short way, a mistake is told in words', async () => {
+  const k = fillKeys([at(0, 'stand', { x: 1, face: 170 }), at(1, 'wave'), at(2, 'stand', { face: -170 })]);
+  assert.deepEqual([k[1].x, k[1].face, k[2].face], [1, 170, 190]);
+  const bad = story({ id: 'x', venue: 'x', name: 'X', keys: [at(0, 'stand'), at(1, 'fly'), at(1.2, 'stand', { x: 4 }), at(30, 'stand')], parts: [{ from: 0, caption: 'a', camera: { at: [0, 1, 4], look: 'her' } }] });
+  const said = (await checkStory(bad)).join('\n'); assert.match(said, /no pose called 「fly」/); assert.match(said, /faster than she can walk/);
+});
+test('poses: the mirror of a mirror is the pose itself', () => { for (const [n, p] of Object.entries(POSES)) assert.deepEqual(mirror(mirror(p)), p, n); });

@@ -65,7 +65,7 @@ src/levels/README.md      加一關的步驟
 src/coach/roam/level-layout.js       純函式：號碼、分章、小鎮的路和樓的位置、走到門口的路線、哪一關開了
 src/flow/level-progress.js     進度（存在裝置上）
 src/flow/level-gates.js        地圖上的樓（招牌、屋頂上的牌子、門口的圈、關了是灰色）和點擊
-src/flow/level-buildings.js    每一種場地的樓長什麼樣子（看房：斜屋頂的房子；沙灘：茅草屋＋陽傘＋網；運動場：橢圓看台＋燈；健身房：玻璃門面＋屋頂啞鈴；夜市：紅棚攤位＋燈籠；擂台：紫色圓頂＋聚光燈）
+src/buildings/<場地id>.js      每一種場地的樓長什麼樣子，一棟一個檔；index.js 自動產生（npm run levels），積木在 kit.js（看房：斜屋頂的房子；沙灘：茅草屋＋陽傘＋網；運動場：橢圓看台＋燈；健身房：玻璃門面＋屋頂啞鈴；夜市：紅棚攤位＋燈籠；擂台：紫色圓頂＋聚光燈）
 src/flow/play-levels-state.js  一關的六個階段（純的 reducer）
 src/venues/<id>.js        一個場地一個檔（場景、瑜伽墊的位置）；大的部分放 src/venues/<id>/（例：arena/stands.js 看台和觀眾）
 src/shows/<id>.js         一場表演一個檔（在某個場地裡的時間表：動作、鏡頭、字卡、口白）；搬來的時間表放 src/shows/<id>/timeline.js
@@ -83,6 +83,9 @@ src/flow/level-prefetch.js     先下載：一次一個，走去的那一關最�
 src/show-kit/small.js     手機（觸控、短邊小於 600 px）用手機版圖
 src/show-kit/packed.js    打包檔拆出來的檔案（blob: 網址），場地的載入從這裡拿
 scripts/show-audio.py     一場的聲音：Avatar 的 make_audio.py（取 origin/main 那個 commit 的檔），不錄人聲
+src/show-kit/story.js     把表演寫成一張清單（姿勢、走位、鏡頭、字幕、口白、道具）；place.js 用簡單形狀搭場地；poses.js 現成姿勢
+scripts/new-building.mjs  `npm run new-building -- <id> <名稱>`：一整棟新的（樓、場地、表演、音樂），從 templates/building/ 產生；步驟在 src/buildings/README.md
+scripts/building.mjs      `npm run building -- <id>`：做音樂和檔案清單、檢查、拍照
 scripts/new-level.mjs     `npm run new-level <id>`：產生一關的空檔和測試
 ```
 
@@ -170,7 +173,7 @@ export default {
 - 每個 id 一份 `manifest.json`（場地和表演同名時寫在同一份，例如 house）：列出每個檔、大小、sha256，每張圖的手機版（`small`），和兩個打包檔（`pack`、`packSmall`）。
 - **手機版圖**（人，2026-12-12：「錯，圖像錯是程式bug!」：圖變小可以，圖錯才是 bug）：手機（觸控、短邊小於 600 px）的場地每張圖都用 256 px 的 `.s.jpg`，模型自己的貼圖也是（`scan.js` 的 `LoadingManager` 換網址）。電腦和平板用 512 px。第 1 關在手機上 8.8 MB → 5.4 MB。
 - **打包**（人，2026-12-12：「你要打包！」「不是傳180小檔！」）：網站上每個場地和表演是一個檔（`packs/<id>.bin`，手機 `packs/<id>.s.bin`），一次下載，拆成 blob: 網址放在 `show-kit/packed.js`，場地載入時從那裡拿，不再向網路要檔案。打包檔沒下載成功就再要一次（3 次），不改抓小檔案。原因：iPhone 13 用 4G 下載 180 個小檔案，只用到網路的 0.7 / 1.9 Mbit/s（第 1 關 42 秒）。格式：`YPK1`、表頭長度（uint32，little-endian）、表頭（JSON：每個檔的 file、offset、bytes、type）、各檔的內容。只有網站有打包檔（`sync-pages.mjs` 在 `index.html` 加 `data-packs-url="./packs/"`）；App 的檔案在裝置上，一個一個讀，一次 20 個。
-- **第 1 關是瑜伽館**（人，2026-12-12：「第1關改成瑜伽館，地圖中要走過去，其它關+1」）：`src/levels/hall-1.js`（`kind: 'hall'`），地圖上一棟綠屋頂的樓（`flow/level-buildings.js` 的 `hall`），放在離墊子最近的那塊地。走到它的門口就回到瑜伽館（關掉娛樂模式），跟按「進入瑜伽館」一樣；反過來，按「離開瑜伽館」時她從這棟樓的門口走出來，站在門前的街上（人，2026-12-12：「離開瑜伽館的時候就要從瑜伽館門口離開」）；按「進入瑜伽館」或說「回瑜伽館」，她走到這棟樓的門口才進去。
+- **第 1 關是瑜伽館**（人，2026-12-12：「第1關改成瑜伽館，地圖中要走過去，其它關+1」）：`src/levels/hall-1.js`（`kind: 'hall'`），地圖上一棟綠屋頂的樓（`src/buildings/hall.js`），放在離墊子最近的那塊地。走到它的門口就回到瑜伽館（關掉娛樂模式），跟按「進入瑜伽館」一樣；反過來，按「離開瑜伽館」時她從這棟樓的門口走出來，站在門前的街上（人，2026-12-12：「離開瑜伽館的時候就要從瑜伽館門口離開」）；按「進入瑜伽館」或說「回瑜伽館」，她走到這棟樓的門口才進去。
 - **進出都走地圖**（人，2026-12-12：「所有的邏輯要一致，離開某一關，要到地圖，再去另一關，去瑜伽館，也是先去地圖」）：在關卡裡要去別的關（「去第 N 關」「下一關」）或回瑜伽館，都先從這一關的門口出來到地圖，再走到要去的那棟樓門口進去（`flow/play-levels.js` 的 `viaMap`）。只有「再一次」留在同一關。它沒有場地、表演、課，永遠是開的，也不擋第 2 關。其他關都往後一號（看房是第 2 關）。
 - **先下載**（人，2026-12-12：「預抓，進地圖就抓第一關，預抓兩關」）：一進地圖，還沒過的前兩關（瑜伽館不算）（和它們的程式）就在背景下載；她走向哪一關，那一關排第一，正在下載的別關先停、之後接著抓。一次只下載一關，進度用位元組算。
 - `public/shows/` 進 repo（公開：只有 CC0 的掃描和程式合成的聲音，沒有人物）。
