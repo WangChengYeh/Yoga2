@@ -2,13 +2,13 @@
 // its music goes to the sound-out device, its subtitle to the display's bottom bar. It knows nothing about levels:
 // the flow (play-levels.js) tells it which show and venue, and asks whether it is over.
 import * as THREE from 'three';
-import { createShowRig } from './show-rig.js?v=0.17.115';
-import { showDistance, zoomShot, SHOW_MAX_SPAN, EYES_OVER_HEAD, createPersonAdjust } from '../../devices/stage-camera/index.js?v=0.17.115';
-import { cameraZoom } from '../../devices/stage-camera/camera-settings.js?v=0.17.115';
-import { setupShowGestures, onDocument } from '../../devices/touch/index.js?v=0.17.115';
-import { versioned } from '../../versioned.js?v=0.17.115';
-import { fromPack } from '../../show-kit/packed.js?v=0.17.115';
-import { createSlots } from '../../devices/bars/index.js?v=0.17.115';
+import { createShowRig } from './show-rig.js?v=0.17.116';
+import { showDistance, zoomShot, SHOW_MAX_SPAN, EYES_OVER_HEAD, createPersonAdjust } from '../../devices/stage-camera/index.js?v=0.17.116';
+import { cameraZoom } from '../../devices/stage-camera/camera-settings.js?v=0.17.116';
+import { setupShowGestures, onDocument } from '../../devices/touch/index.js?v=0.17.116';
+import { versioned } from '../../versioned.js?v=0.17.116';
+import { fromPack } from '../../show-kit/packed.js?v=0.17.116';
+import { createSlots } from '../../devices/bars/index.js?v=0.17.116';
 
 // A show with sound waits for a tap when there has been none since the page loaded (issue 337): the
 // phone plays no sound before one. Web Audio already running, or any tap before, and it starts at once.
