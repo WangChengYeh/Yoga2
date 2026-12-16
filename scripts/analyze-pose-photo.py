@@ -1,4 +1,4 @@
-"""Run the real pinned pose model on the repository photo.
+"""Run the real pinned pose model on the repository's picture of Luna.
 
 Only model outputs are generated; the original JPEG is never modified.
 The native CPU adapter validates weights/integration, not browser rendering.
@@ -33,7 +33,8 @@ original = mp.Image.create_from_file(str(source))
 scale = min(1, 512 / max(original.width, original.height))
 width, height = max(1, round(original.width * scale)), max(1, round(original.height * scale))
 # A small camera-sized frame (long side 512), orientation and aspect kept.
-rgb = cv2.resize(original.numpy_view(), (width, height), interpolation=cv2.INTER_LINEAR)
+# On a Mac the file is read with a fourth channel, and the model then finds nobody.
+rgb = cv2.resize(original.numpy_view()[..., :3], (width, height), interpolation=cv2.INTER_LINEAR)
 image = mp.Image(image_format=mp.ImageFormat.SRGB, data=np.ascontiguousarray(rgb))
 base = lambda name: mp.tasks.BaseOptions(model_asset_path=str(root / 'public/models' / name))
 started = time.perf_counter()
