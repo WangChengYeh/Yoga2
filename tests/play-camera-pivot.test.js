@@ -45,8 +45,9 @@ test('issue 305: the camera is her horizontal angle, height angle and distance; 
   const { play, camera, controls, listeners, run } = town();
   run(40);
   const s = play.state; controls.target.set(s.x, 1, s.z);
+  listeners.start();
   camera.position.set(s.x + 3, 1 + 3, s.z); // the person's swipe/pinch put it to her side, 45° up, 4.2 m
-  listeners.start(); listeners.end(); run(2);
+  listeners.end(); run(2);
   const set = play.timeline.filter(e => e.event === 'camera-set').at(-1); assert.equal(set.event, 'camera-set');
   assert.equal(Math.abs(set.horizontalDeg), 90); assert.equal(set.heightDeg, 45); assert.equal(set.distance, 4.2);
   // She walks off: the camera keeps all three.
@@ -54,4 +55,31 @@ test('issue 305: the camera is her horizontal angle, height angle and distance; 
   play.run([checkTool('walk', { direction: 'left', distance_cm: 300 })]); controls.target.set(from.x, 1, from.z); listeners.start();
   run(100); assert.ok(Math.hypot(play.state.x - from.x, play.state.z - from.z) > 1, 'she walked');
   assert.deepEqual(play.state.camera, before);
+});
+
+const swipe = (camera, controls, deg, times = 1) => { const o = camera.position.clone().sub(controls.target).applyAxisAngle(new THREE.Vector3(0, 1, 0), deg * Math.PI / 180).multiplyScalar(times); camera.position.copy(controls.target).add(o); };
+
+test('issue 710: swipe after swipe adds up; a touch while the camera still glides counts only the finger', () => {
+  const { play, camera, controls, listeners, run } = town();
+  play.aim('street', { now: true }); run(5);
+  for (const deg of [10, 15]) { listeners.start(); swipe(camera, controls, deg); listeners.end(); run(3); }
+  assert.deepEqual(play.state.adjust, { turnDeg: 25, upDeg: 0, zoom: 1 });
+  // The program goes to the close shot (a long way from the street's); the finger comes down on the way.
+  play.run([checkTool('turn', { direction: 'left', degrees: 90 })]); run(4);
+  listeners.start(); swipe(camera, controls, 5, .9); listeners.end(); run(3);
+  assert.deepEqual(play.state.adjust, { turnDeg: 30, upDeg: 0, zoom: +(1 / .9).toFixed(2) });
+});
+
+test('issue 710: a command before the swipe has come to rest keeps the swipe, and one under the finger waits for it', () => {
+  const { play, camera, controls, listeners, run } = town();
+  play.aim('street', { now: true }); run(5);
+  listeners.start(); swipe(camera, controls, 20); listeners.end();
+  play.run([checkTool('walk', { direction: 'left', distance_cm: 300 })]); run(60);
+  assert.equal(play.state.adjust.turnDeg, 20);
+  listeners.start(); swipe(camera, controls, 10); play.run([checkTool('walk', { direction: 'right', distance_cm: 300 })]);
+  assert.equal(play.state.shot, 'person'); swipe(camera, controls, 10); listeners.end(); run(80);
+  assert.equal(play.state.adjust.turnDeg, 40); assert.equal(play.state.shot, 'street'); assert.equal(play.state.camera.horizontalDeg, 40);
+  // A new place: the person's change is gone, also what was not yet taken.
+  listeners.start(); swipe(camera, controls, 10); listeners.end(); play.aim('close', { now: true }); run(5);
+  assert.deepEqual(play.state.adjust, { turnDeg: 0, upDeg: 0, zoom: 1 });
 });

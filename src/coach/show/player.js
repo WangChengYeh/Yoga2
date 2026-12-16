@@ -3,7 +3,7 @@
 // the flow (play-levels.js) tells it which show and venue, and asks whether it is over.
 import * as THREE from 'three';
 import { createShowRig } from './show-rig.js?v=0.17.94';
-import { showDistance, zoomShot, SHOW_MAX_SPAN, adjustShot } from '../../devices/stage-camera/index.js?v=0.17.94';
+import { showDistance, zoomShot, SHOW_MAX_SPAN, createPersonAdjust } from '../../devices/stage-camera/index.js?v=0.17.94';
 import { cameraZoom } from '../../devices/stage-camera/camera-settings.js?v=0.17.94';
 import { setupShowGestures, onDocument } from '../../devices/touch/index.js?v=0.17.94';
 import { versioned } from '../../versioned.js?v=0.17.94';
@@ -42,7 +42,7 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
   const look = new THREE.Vector3();
   const B = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()], P = new THREE.Vector3();
   const L = new THREE.Vector3(), R = new THREE.Vector3(), H = new THREE.Vector3();
-  const personAdjust = () => showGestures?.adjust || { turnDeg: 0, upDeg: 0, zoom: 1 };
+  const person = stageCamera.person || createPersonAdjust();
   const now = () => performance.now();
   const seconds = () => (playing ? playing.held ?? (now() - playing.started) / 1000 : null);
 
@@ -101,7 +101,7 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
     camera.updateMatrixWorld(true);
     const ndc = () => [head, left, right].map(v => { P.copy(v).project(camera); return [P.x, P.y]; });
     let pts = ndc();
-    const zoom = cameraZoom() * personAdjust().zoom, d = showDistance(camera.position.distanceTo(hips), camera.fov, zoom);
+    const zoom = cameraZoom() * person.value.zoom, d = showDistance(camera.position.distanceTo(hips), camera.fov, zoom);
     // The point it looks at moves with it (the same view direction: the orbit's lookAt each frame keeps it).
     // Below 1x (issue 222) the camera already looks at her face: it comes in along that line instead,
     // so the face stays in the middle (along the line to her hips it slid down to her chest).
@@ -128,7 +128,7 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
     get time() { const s = seconds(); return s == null ? null : +s.toFixed(2); },
     get held() { return playing ? playing.held ?? null : null; },
     get adjust() { return showGestures?.adjust || null; },
-    resetAdjust() { showGestures?.reset(); },
+    resetAdjust() { person.reset(); },
     begin,
 
     // A ported show: the rig takes the coach, the show the camera; caption in the bottom bar. alive(): the level
@@ -169,8 +169,8 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
         Object.assign(stageCamera.limits, { minPolarAngle: 0, maxPolarAngle: Math.PI, minDistance: 0, maxDistance: Infinity });
       }
       // The person's turn and zoom on top of the show's shots (issue 332), from zero for each show.
-      showGestures ||= picture?.canvas ? setupShowGestures(picture.canvas, { enabled: () => Boolean(playing) && stageCamera.mine !== false, onChange: a => { if (playing) playing.adjustSet = (playing.adjustSet || 0) + 1; adjustLogged ||= setTimeout(() => { adjustLogged = null; if (playing) onRuntime('camera-set', { place: 'show', code: show()?.id, ...showGestures.adjust }); }, 600); } }) : null;
-      showGestures?.reset();
+      showGestures ||= picture?.canvas ? setupShowGestures(picture.canvas, { person, enabled: () => Boolean(playing) && stageCamera.mine !== false, onChange: a => { if (playing) playing.adjustSet = (playing.adjustSet || 0) + 1; adjustLogged ||= setTimeout(() => { adjustLogged = null; if (playing) onRuntime('camera-set', { place: 'show', code: show()?.id, ...showGestures.adjust }); }, 600); } }) : null;
+      person.reset(); // a new scene
       until = now() + theShow.seconds * 1000;
       if (waitTap) { playing.held = 0; playing.waitTap = startAudio; until = Infinity; listenForTap(); onRuntime('show', { phase: 'wait-tap', code: theShow.id }); changed(); }
       onRuntime('show', { phase: 'start', code: theShow.id });
@@ -208,9 +208,9 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
       const ox = place?.mat?.x || 0, oz = place?.mat?.z || 0;
       // 相機遠近 (issue 222): the show's camera on its own line, zoom times as far; closer than 1x it
       // looks up towards her face.
-      const adj = personAdjust(), zoom = cameraZoom() * adj.zoom, head = zoom < 1 ? (playing.rig.where('Head', B[0]), B[0].y + .08) : null; // Head bone: the base of the head
+      const adj = person.value, zoom = cameraZoom() * adj.zoom, head = zoom < 1 ? (playing.rig.where('Head', B[0]), B[0].y + .08) : null; // Head bone: the base of the head
       const z = zoomShot([c.pos[0] - ox, c.pos[1], c.pos[2] - oz], [c.look[0] - ox, c.look[1], c.look[2] - oz], zoom, head);
-      if (adj.turnDeg || adj.upDeg) z.pos = adjustShot(z.pos, z.target, { turnDeg: adj.turnDeg, upDeg: adj.upDeg });
+      if (adj.turnDeg || adj.upDeg) z.pos = person.apply(z.pos, z.target, { withZoom: false });
       stageCamera.setPosition(...z.pos); stageCamera.fov = c.fov; stageCamera.near = Math.min(camera.near, .05); stageCamera.project();
       look.set(...z.target); stageCamera.lookAt(look);
       keepBig();

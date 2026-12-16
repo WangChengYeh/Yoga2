@@ -209,13 +209,13 @@ async function init() {
   playMode = setupPlayMode({ document, scene, coachStage, camera, controls, stageCamera: stageCamera.as('map'), lights, cheer: soundOut.cheer, lowPower: Boolean(state.powerSaving), carUrl: carModelUrl, onRuntime: (type, data) => runtimeLog.record(type, data),
     // Back in the hall from the town (「回到瑜伽館，繼續練習」) the lesson goes on by itself.
     // A new scene: the person's adjustment goes back to zero (issue 305: 「人的調整換場景時就歸零」).
-    onChange: on => { aiAroundTown(on); cameraGestures?.reset(); autoFraming?.reset(); if (on && state.playing) dispatch({ type: 'pause', by: 'play-mode' }); const own = levels ? levels.playModeChanged(on) : true; if (!on) setView('front'); /* after the room's angle limits are back (issue 457) */ if (!on && own) dispatch({ type: 'play' }); } });
+    onChange: on => { aiAroundTown(on); stageCamera.person.reset(); autoFraming?.reset(); if (on && state.playing) dispatch({ type: 'pause', by: 'play-mode' }); const own = levels ? levels.playModeChanged(on) : true; if (!on) setView('front'); /* after the room's angle limits are back (issue 457) */ if (!on && own) dispatch({ type: 'play' }); } });
   window.__yoga2Tools = playMode.api; window.__yoga2PlayTimeline = () => playMode.timeline;
   if (soundWish && !soundWish.value) playMode.cheer.setMuted(true); // the sound wish is off (issue 219)
   // 娛樂模式的關卡: a level teaches its own lessons through the same course engine.
   levels = setupLevels({ pause, document, scene, practiceView: () => practiceView?.front(ORBIT.fov), code: codeFiles, onFailure: (module, code, data) => failureLog.record(module, code, data), selfProbe: showSoundProbe, ledger: gpuLedger, venueBytes: groupTextureBytes, renderer, picture, sound, stageCamera, voice: { /* rule 1 (devices/mic/rules.js): the microphone stays on through a show; only her lesson talk stops for it */ pause: () => { voicePanel?.quiet(); return true; }, resume: () => { voicePanel?.unquiet(); } }, quality: () => (state.powerSaving ? 'low' : 'normal'), camera, controls, getCoach: () => (coachModel ? { model: coachModel, stage: coachStage, rest: coachRest } : null), playMode, getScores: () => posePanel?.latestScores, onRuntime: (type, data) => runtimeLog.record(type, data), say: text => voicePanel?.say(text), sayInTurn: text => voicePanel?.sayInTurn(text), speaking: () => Boolean(voicePanel?.speaking),
     course: {
-      use: c => { dispatch({ type: 'pause', by: 'level-course' }); useCourse(c); renderCourse(); dispatch({ type: 'seek', time: 0, pause: true }); setView('front'); },
+      use: c => { dispatch({ type: 'pause', by: 'level-course' }); useCourse(c); renderCourse(); dispatch({ type: 'seek', time: 0, pause: true }); stageCamera.person.reset(); setView('front'); /* a new scene */ },
       leave: () => { dispatch({ type: 'pause', by: 'level-leave' }); useCourse(null); renderCourse(); dispatch({ type: 'seek', time: 0, pause: true }); },
       start: () => dispatch({ type: 'restart' }),
       resume: () => dispatch({ type: 'play' }),
@@ -286,8 +286,8 @@ async function init() {
     scenePhase='shader-compile';
     picture.compile(scene, camera);
     autoInsets?.dispose();autoInsets=observeStageInsets({document,viewport:$('viewport')});
-    cameraGestures?.dispose();cameraGestures=setupCameraGestures(picture.canvas,{enabled:()=>Boolean($('auto-frame')?.checked&&stageOwner.is('lesson')&&!$('practice-settings')?.open),onReset:()=>{setView('front');autoFraming?.reset();runtimeLog.record('camera-reset',{place:'hall',reason:'double-tap'});},onGesture:()=>runtimeLog.record('camera-person',{place:'hall',...autoFraming?.diagnostics.camera,zoom:cameraGestures?.zoom})});
-    autoFraming=createAutoFraming({fill:.97,getZoom:()=>Math.max(.5,cameraZoom()*(cameraGestures?.zoom||1)) /* up to twice as close as her whole body; it was never closer (issue 341) until 2026-12-14: 「都可以再zoom in 一點，之前是怕圖不漂亮」 */,camera,controls,getPoints:()=>coachEnvelope?.update().points||[],getSize:()=>autoInsets.size,getInsets:()=>autoInsets.value});
+    cameraGestures?.dispose();cameraGestures=setupCameraGestures(picture.canvas,{person:stageCamera.person,enabled:()=>Boolean($('auto-frame')?.checked&&stageOwner.is('lesson')&&!$('practice-settings')?.open),onReset:()=>{setView('front');autoFraming?.reset();runtimeLog.record('camera-reset',{place:'hall',reason:'double-tap'});},onGesture:()=>runtimeLog.record('camera-person',{place:'hall',...autoFraming?.diagnostics.camera,zoom:cameraGestures?.zoom})});
+    autoFraming=createAutoFraming({fill:.97,getZoom:()=>Math.max(.5,cameraZoom()*stageCamera.person.value.zoom) /* up to twice as close as her whole body; it was never closer (issue 341) until 2026-12-14: 「都可以再zoom in 一點，之前是怕圖不漂亮」 */,camera,controls,getPoints:()=>coachEnvelope?.update().points||[],getSize:()=>autoInsets.size,getInsets:()=>autoInsets.value});
     scenePhase='ready';runtimeLog.record('scene-ready');
     state.ready = true;
     loadingScreen.hide();

@@ -132,23 +132,22 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
   // 加上人的調整，手指上滑是調多少，zoom in 多少，人的調整換場景時就歸零」): how many degrees their swipes
   // turned it (left/right, up/down) and how many times their pinch zoomed. A new shot keeps it; a new
   // place (aim … now) and leaving or entering the town reset it.
-  const NO_ADJUST = Object.freeze({ h: 0, v: 0, zoom: 1 });
-  let adjust = { ...NO_ADJUST }, base = null;
-  const adjustSaid = () => ({ turnDeg: Math.round(adjust.h * 180 / Math.PI), upDeg: Math.round(adjust.v * 180 / Math.PI), zoom: +(1 / adjust.zoom).toFixed(2) });
+  // The value itself is kept by the camera (stageCamera.person, issue 710); here it is laid over the map's shots.
+  const person = stageCamera.person, UP = { upMinDeg: -5, upMaxDeg: 89 }, DEG = 180 / Math.PI;
+  let base = null, from0 = null, finger = false;
+  const adjustSaid = () => { const a = person.value; return { turnDeg: Math.round(a.turnDeg) + 0, upDeg: Math.round(a.upDeg) + 0, zoom: +(1 / a.zoom).toFixed(2) }; };
   const sphere = (pos, target) => { const o = pos.map((v, i) => v - target[i]), r = Math.hypot(...o); return { r, az: Math.atan2(o[0], o[2]), el: Math.asin(Math.max(-1, Math.min(1, o[1] / (r || 1)))) }; };
-  function withAdjust(shot) {
-    const s = sphere(shot.pos, shot.target), az = s.az + adjust.h, el = Math.max(-5 * Math.PI / 180, Math.min(89 * Math.PI / 180, s.el + adjust.v)), r = s.r * adjust.zoom;
-    return { kind: shot.kind, target: [...shot.target], pos: [shot.target[0] + r * Math.cos(el) * Math.sin(az), shot.target[1] + r * Math.sin(el), shot.target[2] + r * Math.cos(el) * Math.cos(az)] };
-  }
+  const withAdjust = shot => ({ kind: shot.kind, target: [...shot.target], pos: person.apply(shot.pos, shot.target, UP) });
   function aim(kind, { now = false } = {}) {
     if (!active) return false;
-    manual = false;
-    if (now) adjust = { ...NO_ADJUST };
+    // What the finger has changed so far is the person's, also when the program picks its next shot right now.
+    if (now) { person.reset(); from0 = null; settling = null; } else takeAdjust();
+    manual = !now && finger; if (manual) from0 = seen(); else settling = null;
     if (kind === 'keep' || !kind) return true;
     base = kind === 'street' ? zoomShot(STREET.pos, STREET.target, Math.max(1, cameraZoom())) /* only farther, never closer (0.5x put it on a roof) */ : clearClose();
     base.kind = kind; want = withAdjust(base);
     mark('camera-shot', { kind, now, adjust: adjustSaid(), ...(now ? relative() : {}) });
-    glide = now ? null : { from: offsets(), start: performance.now() };
+    glide = now || manual ? null : { from: offsets(), start: performance.now() };
     if (now) put(want);
     return true;
   }
@@ -180,13 +179,21 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
     stageCamera.lookAt(controls.target); stageCamera.update();
     mark('camera-person', { reason, from: +from.toFixed(1), to: +d.toFixed(1), pivotMoved: +before.distanceTo(controls.target).toFixed(1) });
   }
-  // While a finger is down the camera follows the finger only; when it lifts, what the gesture changed
-  // from the program's shot becomes the person's adjustment, kept on every later shot.
+  // While a finger is down the camera follows the finger only; what the finger changed, from where the camera was when
+  // it came down, is added to the person's adjustment, which stays on every later shot (issue 710: it was measured from
+  // the program's shot, so a touch while the camera was still gliding there counted the rest of the glide as the
+  // person's, and a command before the swipe had come to rest threw the swipe away).
   // A swipe coasts on after the finger lifts (OrbitControls damping): the adjustment is taken once the
   // camera has come to rest (or after 2 s).
   let settling = null;
-  controls.addEventListener?.('start', () => { if (active) { manual = true; glide = null; settling = null; } });
-  controls.addEventListener?.('end', () => { if (active && manual) settling = { since: clock(), at: camera.position.clone() }; });
+  const seen = () => sphere(camera.position.toArray(), controls.target.toArray());
+  controls.addEventListener?.('start', () => {
+    if (!active) return;
+    // The camera stands where a command put it (「近一點」, 「俯瞰街景」): that view is the shot the finger starts from.
+    if (manual && !from0) { const o = offsets(); base = { pos: person.without(o.pos, o.target), target: o.target, kind: 'person' }; }
+    from0 ||= seen(); finger = true; manual = true; glide = null; settling = null;
+  });
+  controls.addEventListener?.('end', () => { finger = false; if (active && manual && from0) settling = { since: clock(), at: camera.position.clone() }; });
   function settle() {
     if (!settling) return;
     const still = camera.position.distanceTo(settling.at) < 1e-3; settling.at.copy(camera.position);
@@ -194,18 +201,14 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
     settling = null; takeAdjust();
   }
   function takeAdjust() {
-    if (!active || !manual) return;
-    if (base) {
-      const [x, , z] = feet(), now = sphere(camera.position.toArray(), controls.target.toArray()), b = sphere(base.pos.map((v, i) => v + [x, 0, z][i]), base.target.map((v, i) => v + [x, 0, z][i]));
-      const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
-      const next = { h: wrap(now.az - b.az), v: now.el - b.el, zoom: b.r > 1e-6 ? now.r / b.r : 1 };
-      // A tap is not a camera setting (issue 625: every tap on the town was taken as one, and the view moved under the
-      // finger): under half a degree and 1 % of distance the person's adjustment stays as it was.
-      const was = adjust || { h: 0, v: 0, zoom: 1 };
-      if (Math.abs(wrap(next.h - was.h)) < .009 && Math.abs(next.v - was.v) < .009 && Math.abs(next.zoom / (was.zoom || 1) - 1) < .01) { manual = false; return; }
-      adjust = next;
-      want = withAdjust(base); manual = false;
-    }
+    if (!active || !manual || !from0) return;
+    const at = seen(), was = from0, turn = Math.atan2(Math.sin(at.az - was.az), Math.cos(at.az - was.az)), up = at.el - was.el, zoom = was.r > 1e-6 ? at.r / was.r : 1;
+    from0 = null; manual = false;
+    // A tap is not a camera setting (issue 625: every tap on the town was taken as one, and the view moved under the
+    // finger): under half a degree and 1 % of distance the person's adjustment stays as it was.
+    if (Math.abs(turn) < .009 && Math.abs(up) < .009 && Math.abs(zoom - 1) < .01) return;
+    person.add({ turnDeg: turn * DEG, upDeg: up * DEG, zoom });
+    if (base) want = withAdjust(base);
     mark('camera-set', { adjust: adjustSaid(), ...relative() });
   }
   // Every camera setting is the camera relative to her (issue 305, the person: 「所有的調整都是設定相機跟教練
@@ -228,7 +231,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
     if (on === active) return on ? '已經在外面的小鎮了，可以叫我走路、轉身、跳或跳舞。' : '';
     active = on;
     held = null; coach.reset(); cheerFollows(null);
-    manual = false; want = null; glide = null; base = null; settling = null; adjust = { ...NO_ADJUST };
+    manual = false; want = null; glide = null; base = null; settling = null; from0 = null; finger = false; person.reset();
     // The stage goes back to the mat first, so the mat keeps its place when it is attached back.
     coachStage.position.set(0, 0, 0); coachStage.rotation.y = 0; coachStage.updateMatrixWorld(true);
     if (mat) (on ? scene : coachStage).attach(mat); // the mat stays where it is while the coach walks
@@ -257,7 +260,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
     const level = steps?.find(step => LEVEL_TOOLS.includes(step.name));
     if (level) return levelTool ? levelTool(level) : null;
     if (!active || !steps?.length) return null;
-    for (const step of steps) if (step.name === 'camera') { manual = true; glide = null; moveCamera(step.arguments.action); }
+    for (const step of steps) if (step.name === 'camera') { takeAdjust(); manual = true; from0 = null; glide = null; moveCamera(step.arguments.action); }
     const shot = shotForSteps(steps);
     if (shot) aim(shot);
     const moves = steps.filter(step => step.name !== 'camera');
@@ -327,6 +330,6 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
     // (a door opening); the bird's-eye view (「俯瞰街景」) is the map's; directing: the program has it.
     // 相機遠近 changed (issue 222): the program's shot again at the new distance; a view the person
     // set by hand stays theirs.
-    rezoom: () => { if (active && !manual && want?.kind) aim(want.kind); },
+    rezoom: () => { if (active && !manual && (want?.kind === 'street' || want?.kind === 'close')) aim(want.kind); },
     aim, setHold: fn => { hold = fn; }, setOverview: fn => { overviewHook = fn; }, directing: () => Boolean(active && !manual && want), api, get state() { return api.state; } };
 }

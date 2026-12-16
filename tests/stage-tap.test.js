@@ -34,7 +34,7 @@ test('issue 625: a drag, a long press or two fingers are not taps', () => {
 
 test('issue 625: a tap on the town does not count as the person turning the camera', async () => {
   const { readFileSync } = await import('node:fs');
-  assert.match(readFileSync(new URL('../src/coach/roam/play-mode.js', import.meta.url), 'utf8'), /Math\.abs\(wrap\(next\.h - was\.h\)\) < \.009 && Math\.abs\(next\.v - was\.v\) < \.009 && Math\.abs\(next\.zoom \/ \(was\.zoom \|\| 1\) - 1\) < \.01\) \{ manual = false; return; \}/);
+  assert.match(readFileSync(new URL('../src/coach/roam/play-mode.js', import.meta.url), 'utf8'), /if \(Math\.abs\(turn\) < \.009 && Math\.abs\(up\) < \.009 && Math\.abs\(zoom - 1\) < \.01\) return;/);
 });
 
 // The person, 2026-12-15: 「回報問題的資訊不夠」「觸控移動的資訊？」「觸控不要那麼靈敏！慢慢移！」.
