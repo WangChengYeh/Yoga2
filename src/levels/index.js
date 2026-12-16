@@ -53,21 +53,21 @@ export const LEVELS = Object.freeze([
   }
 ].map(level => Object.freeze(level)));
 export const VENUES = Object.freeze({
-  "arena": () => import('../venues/arena.js?v=0.17.116'),
-  "cabin": () => import('../venues/cabin.js?v=0.17.116'),
-  "gym": () => import('../venues/gym.js?v=0.17.116'),
-  "house": () => import('../venues/house.js?v=0.17.116'),
-  "ring": () => import('../venues/ring.js?v=0.17.116'),
-  "shore": () => import('../venues/shore.js?v=0.17.116'),
-  "street": () => import('../venues/street.js?v=0.17.116'),
+  "arena": () => import('../venues/arena.js?v=0.17.117'),
+  "cabin": () => import('../venues/cabin.js?v=0.17.117'),
+  "gym": () => import('../venues/gym.js?v=0.17.117'),
+  "house": () => import('../venues/house.js?v=0.17.117'),
+  "ring": () => import('../venues/ring.js?v=0.17.117'),
+  "shore": () => import('../venues/shore.js?v=0.17.117'),
+  "street": () => import('../venues/street.js?v=0.17.117'),
 });
 export const SHOWS = Object.freeze({
-  "athlete": () => import('../shows/athlete.js?v=0.17.116'),
-  "beach": () => import('../shows/beach.js?v=0.17.116'),
-  "cabin": () => import('../shows/cabin.js?v=0.17.116'),
-  "fighter": () => import('../shows/fighter.js?v=0.17.116'),
-  "house": () => import('../shows/house.js?v=0.17.116'),
-  "workout": () => import('../shows/workout.js?v=0.17.116'),
-  "wrestle": () => import('../shows/wrestle.js?v=0.17.116'),
-  "yoga": () => import('../shows/yoga.js?v=0.17.116'),
+  "athlete": () => import('../shows/athlete.js?v=0.17.117'),
+  "beach": () => import('../shows/beach.js?v=0.17.117'),
+  "cabin": () => import('../shows/cabin.js?v=0.17.117'),
+  "fighter": () => import('../shows/fighter.js?v=0.17.117'),
+  "house": () => import('../shows/house.js?v=0.17.117'),
+  "workout": () => import('../shows/workout.js?v=0.17.117'),
+  "wrestle": () => import('../shows/wrestle.js?v=0.17.117'),
+  "yoga": () => import('../shows/yoga.js?v=0.17.117'),
 });
