@@ -76,7 +76,9 @@ export function setupVoicePanel({ aiMayLoad=()=>true /* is there room for the br
   const lineQueue=[];let linePump=null,sayLater=null; // sayLater: sayAfter's wait for her to finish (cleared by hush, quiet, silence; issue 653)
   function pumpLines(){
     clearTimeout(linePump);linePump=null;
-    while(lineQueue.length&&performance.now()-lineQueue[0].at>6000)lineQueue.shift();
+    // Nobody hears a line said in the background, and the phone never says it has ended: they wait for the person.
+    if(document.hidden){if(lineQueue.length)linePump=setTimeout(()=>{for(const l of lineQueue)l.at+=500;pumpLines();},500);return;}
+    while(lineQueue.length&&performance.now()-lineQueue[0].at>lineQueue[0].keep)lineQueue.shift();
     if(!lineQueue.length)return;
     if(session.utterance||session.speechKind){linePump=setTimeout(pumpLines,150);return;}
     const next=lineQueue.shift();$('voice-reply').textContent=next.text;session.speak(next.text,{kind:'reply'});
@@ -332,8 +334,9 @@ export function setupVoicePanel({ aiMayLoad=()=>true /* is there room for the br
     say(text){if(!text||hushed)return;$('voice-reply').textContent=text;session.speak(text,{kind:'reply'});},
     /** A show's lines in turn: each waits for the one before to end (they cut each other: 看房's first four lines, each
      *  4.5–5.5 s long and 4.4–5.9 s apart, and 夜市格鬥's 「第一回合」 under 「開打！」; the sound check on the phone,
-     *  2026-12-14). A line that has waited 6 s is dropped, so they never fall far behind the show. */
-    sayInTurn(text){if(!text)return;lineQueue.push({text,at:performance.now()});pumpLines();},
+     *  2026-12-14). A line that has waited 6 s is dropped, so they never fall far behind the show;
+     *  keep: longer, for a story that is told (nothing runs on without it). */
+    sayInTurn(text,{keep=6000}={}){if(!text)return;lineQueue.push({text,keep,at:performance.now()});pumpLines();},
     /** Says it once the line she is saying now has ended (at most 12 s): the end of a lesson used to cut 「完成了，放鬆肩膀，
      *  休息一下」 with 「這一節做完了…」 said in the same moment (the sound check on the phone, 2026-12-14). */
     sayAfter(text){if(!text)return;clearTimeout(sayLater);const end=performance.now()+12000;const go=()=>{sayLater=null;if((session.utterance||session.speechKind)&&performance.now()<end){sayLater=setTimeout(go,200);return;}this.say(text);};go();},

@@ -62,7 +62,7 @@ test('the car goes round on its own and gives way to her: it stops before her an
 test('the town moves the car each frame while it is shown', async () => {
   const { readFileSync } = await import('node:fs');
   const mode = readFileSync(new URL('../src/coach/roam/play-mode.js', import.meta.url), 'utf8');
-  assert.match(mode, /if \(worldShown\) car\.update\(/);
+  assert.match(mode, /if \(worldShown\) \{ car\.update\(/);
   assert.match(mode, /world\.add\(car\.object\)/);
 });
 

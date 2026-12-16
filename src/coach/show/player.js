@@ -7,6 +7,7 @@ import { showDistance, zoomShot, SHOW_MAX_SPAN, EYES_OVER_HEAD, createPersonAdju
 import { cameraZoom } from '../../devices/stage-camera/camera-settings.js?v=0.17.109';
 import { setupShowGestures, onDocument } from '../../devices/touch/index.js?v=0.17.109';
 import { versioned } from '../../versioned.js?v=0.17.109';
+import { fromPack } from '../../show-kit/packed.js?v=0.17.109';
 import { createSlots } from '../../devices/bars/index.js?v=0.17.109';
 
 // A show with sound waits for a tap when there has been none since the page loaded (issue 337): the
@@ -33,6 +34,9 @@ const wrapAngle = a => Math.atan2(Math.sin(a), Math.cos(a));
  * show() and venue(): the show and venue of the level on screen (the flow loads them). changed(): something the
  * panel shows changed (it waits for a tap, the tap came).
  */
+// The music came with the level's pack (devices/net): never asked for a second time at the start of the show.
+const soundFile = (base, id) => { const url = `${base}${id}/audio.mp3`, held = fromPack(url); return held === url ? versioned(url) : held; };
+
 export function createShowPlayer({ document, scene, camera, controls, practiceView = null /* () => the lesson's front view (devices/stage-camera/practice-view.js) */, stageCamera: stage, picture = null, slots = createSlots(document), sound = null, voice = { pause: () => false, resume() {} }, getCoach = () => null, show, venue, onRuntime = () => {}, sayInTurn = () => {}, changed = () => {} }) {
   // The camera as the show's (devices/stage-camera): its shots go in only while the camera follows the show.
   const stageCamera = stage.as ? stage.as('show') : stage;
@@ -151,7 +155,7 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
       // starts with its music from 0. It used to start the music when it was decoded, at the show's time by then, and
       // the first 0.1–1.2 s of every show's music were never heard (the sound check on the phone, 2026-12-14).
       const base = document.documentElement.dataset.showsUrl || './shows/';
-      const musicSrc = theShow.assets?.audio ? versioned(`${base}${theShow.id}/audio.mp3`) : null;
+      const musicSrc = theShow.assets?.audio ? soundFile(base, theShow.id) : null;
       const musicReady = musicSrc && sound?.prepare ? sound.prepare(musicSrc) : null;
       try { player = await theShow.build({ THREE, rig, venue: hall }); }
       catch (error) { rig.end(); onRuntime('level-error', { code: `show: ${String(error?.message || error).slice(0, 100)}` }); return false; }
@@ -160,7 +164,7 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
       // The show's soundtrack (public/shows/<id>/audio.mp3: MP3 plays in every browser; the open-source Chromium
       // on the Android test phone has no AAC, so the .m4a played nothing there, 2026-12-13 「沒聲音不對，立刻改」).
       let audio = null;
-      const src = theShow.assets?.audio && typeof Audio === 'function' ? versioned(`${base}${theShow.id}/audio.mp3`) : null;
+      const src = typeof Audio === 'function' ? musicSrc : null;
       const startAudio = () => { if (!src) return null; return sound ? sound.play(src, { at: () => (playing ? (now() - playing.started) / 1000 : 0), loop: Boolean(theShow.interactive) }) : null; }; // no sound-out device (a test): a silent show
       // No tap yet since the page loaded (the person, issue 337: 「表演時點螢幕前沒有聲音」): the phone would
       // play the show silent. It waits at its first frame for 點一下開始表演; the tap starts it with sound.

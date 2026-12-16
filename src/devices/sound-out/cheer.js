@@ -57,7 +57,7 @@ export function cheerScore(style, seconds) {
 
 /** Plays cheers; start(style, seconds) → stops what was playing first. */
 /** shared(): the page's one audio clock (devices/sound-out/music.js); without it (a test) it makes its own. */
-export function createCheerMusic({ AudioContextImpl = globalThis.AudioContext || globalThis.webkitAudioContext, volume = .32, shared = null } = {}) {
+export function createCheerMusic({ AudioContextImpl = globalThis.AudioContext || globalThis.webkitAudioContext, volume = .32, shared = null, wake = null /* the page's one clock is started by its owner */ } = {}) {
   let ctx = null, master = null, playing = null, noise = null, muted = false, held = null;
   function context() {
     if (!shared && !AudioContextImpl) return null;
@@ -71,7 +71,7 @@ export function createCheerMusic({ AudioContextImpl = globalThis.AudioContext ||
       noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
       const data = noise.getChannelData(0); for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
     }
-    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+    if (ctx.state === 'suspended') { if (wake) wake(); else ctx.resume().catch(() => {}); }
     return ctx;
   }
   // One sound into `out` at time t.
@@ -126,7 +126,7 @@ export function createCheerMusic({ AudioContextImpl = globalThis.AudioContext ||
   function setMuted(on) { muted = Boolean(on); if (muted) { held = null; stop(); } if (master && ctx) master.gain.setValueAtTime(muted ? 0 : volume, ctx.currentTime); }
   function resume() {
     if (held) { const h = held; held = null; start(h.style, h.seconds, { from: h.at }); return null; }
-    if (ctx && ctx.state !== 'running' && ctx.state !== 'closed') return ctx.resume().catch(() => {});
+    if (ctx && ctx.state !== 'running' && ctx.state !== 'closed') return wake ? wake() : ctx.resume().catch(() => {});
     return null;
   }
   // Everything is paused (pause.js): the music stops where it is and goes on from there. On the shared clock it
