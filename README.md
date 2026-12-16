@@ -125,5 +125,5 @@ npm run build      # 產生 dist/（App 和其他主機用）
 ## 授權
 
 - **程式**：[MIT](LICENSE)，歡迎拿去用、改、做自己的 App。
-- **Luna、App 的名稱和圖像**：作者保留所有權利，見 [LICENSE-LUNA.md](LICENSE-LUNA.md)。可以跟著專案一起執行、用來蓋樓和送 PR；用在別的地方要先問。自己做 App 請換成[自己的教練模型](docs/GLB_IMPORT.md)。
-- **別人的素材**：照各自的授權，見 [THIRD_PARTY_ASSETS.md](THIRD_PARTY_ASSETS.md)。AI 程式庫 LiteRT-LM 與模型 Gemma 4 由 Google 提供。
+- **Luna、App 的名稱和圖像**：Luna 由作者在 [Avatar 專案](https://github.com/WangChengYeh/Avatar) 用 MakeHuman 的人體做成，作者做的部分保留權利，見 [LICENSE-LUNA.md](LICENSE-LUNA.md)。可以跟著專案一起執行、用來蓋樓和送 PR；用在別的地方要先問。自己做 App 請換成[自己的教練模型](docs/GLB_IMPORT.md)。
+- **別人的素材**：照各自的授權，見 [THIRD_PARTY_ASSETS.md](THIRD_PARTY_ASSETS.md)。Luna 的上衣是 punkduck 做的（CC BY 3.0），頭髮是 Rehman Polanski 做的。AI 程式庫 LiteRT-LM 與模型 Gemma 4 由 Google 提供。

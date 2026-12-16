@@ -4,9 +4,16 @@ The project's own code is under the MIT license ([LICENSE](LICENSE)). Luna, the 
 
 ## What Luna is built on
 
-- Luna (`public/models/luna-v2.glb`) is the author's own avatar since 2026-12-13, made in the author's Avatar project; what was changed since is in `public/models/luna-source.json`. She is not a third-party asset.
-- Her body was shaped on the MakeHuman base mesh, which MakeHuman releases under CC0.
-- Before 2026-12-13 the coach was made from Grab3D's [Woman Base Mesh](https://grab3d.com/models/characters/woman-base-character/) (CC0-1.0, AI-assisted). Those files are in the history of this repository and remain CC0.
+Luna (`public/models/luna-v2.glb`, since 2026-12-13) was made by the author in the [Avatar project](https://github.com/WangChengYeh/Avatar) (avatar_001, Release 1.7): a MakeHuman body shaped with its sliders, fitted to the author's pictures of her, textured from them, and rigged. What was changed here since is in `public/models/luna-source.json`. The author's own part is kept ([LICENSE-LUNA.md](LICENSE-LUNA.md)). These parts come from others, were changed in shape and colour, and keep their own terms:
+
+| Part | From | By | License |
+|---|---|---|---|
+| Body, teeth, eyes, eyelashes, eyebrows | [MakeHuman](https://static.makehumancommunity.org/about/license.html) core assets | Data Collection AB, Joel Palmius, Jonas Hauquier | CC0 |
+| Top | `punkduck_sport_bra`, [Underwear 02](https://static.makehumancommunity.org/assets/assetpacks/underwear02.html) | punkduck | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+| Hair (bun) | `rehmanpolanski_hair_bun_brown`, [Hair 01](https://static.makehumancommunity.org/assets/assetpacks/hair01.html) | Rehman Polanski | CC0 on the pack's page; the file itself says AGPL3 |
+| Shorts | made in the Avatar project from the MakeHuman body | the author | |
+
+Before 2026-12-13 the coach was made from Grab3D's [Woman Base Mesh](https://grab3d.com/models/characters/woman-base-character/) (CC0-1.0, AI-assisted). Those files are in the history of this repository and remain CC0.
 
 ## Scans in the venues
 
