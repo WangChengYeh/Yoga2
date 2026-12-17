@@ -6,8 +6,10 @@ import { versioned } from '../../versioned.js?v=0.18.4';
 export const COACHES = Object.freeze([
   Object.freeze({ id: 'luna', name: 'Luna', picture: 'luna.webp', ready: true }),
   Object.freeze({ id: 'orange', name: '阿橘', was: '橘子', picture: 'orange.webp', ready: true, file: 'orange.glb', sha: 'dfed0def1e2b', bytes: 6680056 }),
-  Object.freeze({ id: 'man', name: '男教練', picture: 'man.webp', ready: true, file: 'man.glb', sha: 'e210dab74420', bytes: 6688396 }),
+  Object.freeze({ id: 'man', name: '男教練', picture: 'man.webp', ready: true, file: 'man.glb', sha: '0085beabf4c2', bytes: 6688396 }),
 ]);
+/** Luna's sporty outfit: the picture on her body (outfit.js), in public/coaches/ too. */
+export const SPORTY = Object.freeze({ file: 'luna-sporty.jpg', sha: '739353c90e3d', bytes: 330019 });
 /** Where public/coaches/ is: beside the models, on the website and in the apps. */
 export const coachFile = (file, sha = null, document = globalThis.document) => versioned(new URL(`../coaches/${file}`, new URL(document?.documentElement?.dataset?.modelUrl || './models/luna-v2.glb', globalThis.location?.href || 'http://localhost/')).href, ...(sha ? [`h-${sha}`] : []));
 /** Which of them is the coach now: by the name the GLB was kept under; null: the person's own file. */

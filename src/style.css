@@ -297,6 +297,8 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea,select{f
   body.practice-fullscreen .stage-hint,body.practice-fullscreen .show-caption{left:12px;right:12px;width:auto;max-width:none;transform:none;bottom:calc(var(--bar-bottom) + var(--bar-row));height:var(--bar-line);box-sizing:border-box;display:flex;align-items:center;padding:3px 14px;border:1px solid #d2dfcd;border-bottom:0;border-radius:15px 15px 0 0;background:#fffffff0;color:#294d3e;font-size:13px;font-weight:400;line-height:1.35;text-align:left;white-space:normal;overflow:hidden;z-index:14}
   body.practice-fullscreen .stage-hint[hidden],body.practice-fullscreen .show-caption[hidden]{display:none}
   body.practice-fullscreen .show-caption{font-weight:600}
+  /* One line, one message: while the caption says something (issue 811: a change of clothes in the hall), the lesson's hint waits under it. */
+  body.practice-fullscreen .studio:has(.show-caption:not([hidden])) .stage-hint{visibility:hidden}
   body.practice-fullscreen #stage-hint-values{display:none}
   body.practice-fullscreen .level-panel:is([data-phase="to-mat"],[data-phase="lesson"]){display:none}
   body.practice-fullscreen .coach-hello{bottom:calc(var(--bar-bottom) + var(--bar-row) + 4px);padding:8px 18px;font-size:14px;box-shadow:none;z-index:15}
