@@ -30,7 +30,7 @@ import { extname, join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { LEVELS, SHOWS } from '../src/levels/index.js';
 import { CHAPTERS } from '../src/levels/chapters.js';
-import { levelOrder, chapterMap } from '../src/coach/roam/level-layout.js';
+import { levelOrder, isLesson, chapterMap } from '../src/coach/roam/level-layout.js';
 import { loadCharacter } from '../tests/helpers/character.js';
 import { wristNotches } from '../tests/helpers/wrist.js';
 import { bellyDepth } from '../tests/helpers/belly.js';
@@ -50,7 +50,7 @@ const port = 48100 + Math.floor(Math.random() * 50), debugPort = 9520 + Math.flo
 const chrome = findChrome();
 if (!chrome && !attach) { console.error('Set CHROMIUM_BIN to an installed Chrome/Chromium.'); process.exit(2); }
 
-const order = levelOrder(LEVELS, CHAPTERS), only = process.argv.find(a => a.startsWith('--level='))?.slice(8), levels = order.filter(l => l.kind !== 'hall' && (!only || l.id === only)), hall = order.find(l => l.kind === 'hall');
+const order = levelOrder(LEVELS, CHAPTERS), only = process.argv.find(a => a.startsWith('--level='))?.slice(8), levels = order.filter(l => isLesson(l) && (!only || l.id === only)), hall = order.find(l => l.kind === 'hall');
 const music = new Set(), asks = new Set(); for (const l of levels) if (l.show) { const show = (await SHOWS[l.show]()).default; if (show.assets?.audio) music.add(l.show); if (show.interactive) asks.add(l.show); }
 const spots = new Map(chapterMap(order, order[0].chapter, {}, { all: true }).gates.map(g => [g.id, g.spot]));
 const version = JSON.parse(await readFile(join(root, 'version.json'), 'utf8')).version;

@@ -4,7 +4,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { packOne } from '../scripts/pack-bundles.mjs';
 import { levelPrefetch } from '../src/flow/level-prefetch.js';
-import { LEVELS } from '../src/levels/index.js';
+import { LEVELS, WITH_FILES } from '../src/levels/index.js';
 
 const fakeFetch = (manifests, log, { gate, packs = {}, asked = [] } = {}) => async (url, opts = {}) => {
   asked.push(url); url = url.replace(/[?&]v=[^&]+$/, '');   // the version (src/versioned.js) is checked on its own below
@@ -189,4 +189,11 @@ test('stock: the pack into the store long before, nothing opened; a pack that fa
   await p.stock([{ venue: 'a', show: 'none' }]); assert.deepEqual(asked, [['P/a.s.bin?v=h-abcdef012345', 9]]);
   for (let i = 0; i < 2; i++) assert.equal((await p.start({ venue: 'a' })).failed.message, 'Load failed');
   net.diagnostics.storing = false; asked.length = 0; await p.stock([{ venue: 'b' }]); assert.deepEqual(asked, []);
+});
+
+test('issue 814: a place drawn by code has no files: nothing is asked for, and the door does not wait', async () => {
+  const log = [], p = levelPrefetch({ base: 'S/', withFiles: WITH_FILES, fetch: fakeFetch({}, log) });
+  const got = await p.start({ venue: 'cabin', show: 'cabin' }); p.ahead([{ venue: 'cosplay' }]);
+  assert.deepEqual([log, got.done, got.failed], [[], true, null]);
+  for (const id of WITH_FILES) assert.ok(existsSync(new URL(`../public/shows/${id}/manifest.json`, import.meta.url)), id);
 });

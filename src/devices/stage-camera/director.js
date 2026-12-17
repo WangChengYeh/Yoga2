@@ -53,6 +53,13 @@ export function closeShot(heading = 0, fov = 35, zoom = 1) {
   return { ...shot, distance: d * zoom };
 }
 
+// Three side by side, she in the middle (the Cosplay 館): as near as the picture's width allows, aimed low, so on an
+// upright phone they stand in the upper half, over the choices.
+export function rowShot(fov = 35, aspect = 1, half = 1.3) {
+  const t = Math.tan((fov * Math.PI) / 360), d = Math.max(1.45 / t, half / (t * Math.min(aspect, 2)));
+  return { pos: [0, 1.5, d], target: [0, 1.25 - .07 * d, 0], distance: d };
+}
+
 // Where to try the close shot, in turn, when something stands between the camera and her (a house
 // across the street): straight in front, then a little to either side, her side, her back.
 export const CLOSE_TURNS = Object.freeze([0, .6, -.6, 1.2, -1.2, Math.PI / 2, -Math.PI / 2, Math.PI]);

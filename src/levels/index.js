@@ -16,6 +16,12 @@ export const LEVELS = Object.freeze([
     "show": "cabin"
   },
   {
+    "id": "cosplay",
+    "name": "Cosplay 館",
+    "kind": "wardrobe",
+    "venue": "cosplay"
+  },
+  {
     "id": "gym-1",
     "name": "健身房",
     "venue": "gym",
@@ -55,6 +61,7 @@ export const LEVELS = Object.freeze([
 export const VENUES = Object.freeze({
   "arena": () => import('../venues/arena.js?v=0.18.0'),
   "cabin": () => import('../venues/cabin.js?v=0.18.0'),
+  "cosplay": () => import('../venues/cosplay.js?v=0.18.0'),
   "gym": () => import('../venues/gym.js?v=0.18.0'),
   "house": () => import('../venues/house.js?v=0.18.0'),
   "ring": () => import('../venues/ring.js?v=0.18.0'),
@@ -71,3 +78,5 @@ export const SHOWS = Object.freeze({
   "wrestle": () => import('../shows/wrestle.js?v=0.18.0'),
   "yoga": () => import('../shows/yoga.js?v=0.18.0'),
 });
+// Those with files of their own (public/shows/<id>/manifest.json); the others are drawn by code and ask for nothing.
+export const WITH_FILES = Object.freeze(["arena","athlete","beach","fighter","gym","house","ring","shore","street","workout","wrestle","yoga"]);

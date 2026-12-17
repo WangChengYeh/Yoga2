@@ -10,7 +10,7 @@ import { createPlayWorld } from './play-world.js?v=0.18.0';
 import { createCar } from './play-car.js?v=0.18.0';
 import { createTownKittens, besideKitten } from './play-kittens.js?v=0.18.0';
 import { routeTo } from './level-layout.js?v=0.18.0';
-import { STREET, EYE_Y, CLOSE_TURNS, nearness, PLAY_FOV, closeShot, zoomShot, shotForSteps, onShot, createStageCamera } from '../../devices/stage-camera/index.js?v=0.18.0';
+import { STREET, EYE_Y, CLOSE_TURNS, nearness, PLAY_FOV, closeShot, rowShot, zoomShot, shotForSteps, onShot, createStageCamera } from '../../devices/stage-camera/index.js?v=0.18.0';
 import { cameraZoom } from '../../devices/stage-camera/camera-settings.js?v=0.18.0';
 import { el } from '../../devices/display/dom.js?v=0.18.0';
 
@@ -130,7 +130,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
     }
     return closeShot(h, camera.fov, cameraZoom());
   }
-  // kind: 'street' | 'close' | 'keep'; now: jump there (a new place) instead of gliding.
+  // kind: 'street' | 'close' | 'row' | 'keep'; now: jump there (a new place) instead of gliding.
   // The camera is the program's shot plus the person's adjustment (issue 305, the person: 「把程式的調整
   // 加上人的調整，手指上滑是調多少，zoom in 多少，人的調整換場景時就歸零」): how many degrees their swipes
   // turned it (left/right, up/down) and how many times their pinch zoomed. A new shot keeps it; a new
@@ -149,7 +149,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
     if (now) { person.reset(); from0 = null; settling = null; } else takeAdjust();
     manual = !now && finger; lead = null; if (manual) from0 = seen(); else settling = null;
     if (kind === 'keep' || !kind) return true;
-    base = kind === 'street' ? zoomShot(STREET.pos, STREET.target, Math.max(1, cameraZoom())) /* only farther, never closer (0.5x put it on a roof) */ : clearClose();
+    base = kind === 'street' ? zoomShot(STREET.pos, STREET.target, Math.max(1, cameraZoom())) /* only farther, never closer (0.5x put it on a roof) */ : kind === 'row' ? rowShot(camera.fov, camera.aspect) : clearClose();
     base.kind = kind; want = withAdjust(base);
     mark('camera-shot', { kind, now, adjust: adjustSaid(), ...(now ? relative() : {}) });
     glide = now || manual ? null : { from: offsets(), start: performance.now() };
@@ -360,6 +360,6 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
     // (a door opening); the bird's-eye view (「俯瞰街景」) is the map's; directing: the program has it.
     // 相機遠近 changed (issue 222): the program's shot again at the new distance; a view the person
     // set by hand stays theirs.
-    rezoom: () => { if (active && !manual && (want?.kind === 'street' || want?.kind === 'close')) aim(want.kind); },
+    rezoom: () => { if (active && !manual && (want?.kind === 'street' || want?.kind === 'close' || want?.kind === 'row')) aim(want.kind); },
     aim, setHold: fn => { hold = fn; }, setOverview: fn => { overviewHook = fn; }, directing: () => Boolean(active && !manual && want), api, get state() { return api.state; } };
 }

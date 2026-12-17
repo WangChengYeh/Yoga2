@@ -10,7 +10,7 @@ const untilOnline = ms => new Promise(done => { const w = globalThis.window, go 
  * prefetch: the level's files (level-prefetch.js). mark(name): a step reached, for the door's timing.
  * take(level, { warm }) → Promise<{ venue, show }>; entering: the job at the door now (which code has arrived).
  */
-export function createVenueLoader({ pause = untilOnline, scene, camera, renderer = null, picture = null, quality = () => 'normal', prefetch, mark = () => {}, code = { load: (name, fn) => fn() } /* devices/code: why a load failed */ }) {
+export function createVenueLoader({ people, pause = untilOnline, scene, camera, renderer = null, picture = null, quality = () => 'normal', prefetch, mark = () => {}, code = { load: (name, fn) => fn() } /* devices/code: why a load failed */ }) {
   let prepared = null, entering = null;
   function prepare(here) {
     // The walk's download goes on (the same list is not started twice); the venue is built only
@@ -27,7 +27,7 @@ export function createVenueLoader({ pause = untilOnline, scene, camera, renderer
     job.promise = Promise.all([code.load(`venue:${here.venue}`, () => VENUES[here.venue]()).then(m => { job.code.venue = true; mark('venue-code'); return m; }), here.show ? code.load(`show:${here.show}`, () => SHOWS[here.show]()).then(m => { job.code.show = true; mark('show-code'); return m; }) : null])
       .then(async ([venueModule, showModule]) => {
         const came = await files; if (came?.failed) throw Object.assign(new Error(`files: ${came.failed.message || came.failed}`, { cause: came.failed }), { why: 'download' }); mark('files');
-        const venue = await venueModule.default.build({ THREE, renderer, quality: quality() });
+        const venue = await venueModule.default.build({ THREE, renderer, quality: quality(), people });
         // A frame between building and warming: two short pauses in the walk, not one long one.
         await new Promise(done => requestAnimationFrame(() => done()));
         if (job.warm) await warm(venue);

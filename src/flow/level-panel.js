@@ -46,7 +46,7 @@ export function createLevelPanel({ document, look, act, slots = createSlots(docu
     if (!panel) return;
     const at = look(), game = at.phase === 'show' && !at.waitsForTap ? at.game : null; // before the tap nothing is asked
     const badges = game?.acting ? [] : game?.badges || [], count = `${badges.filter(b => b.won).length} / ${badges.length}`; won &&= badges.length > 0;
-    slots.choices?.set(!game || game.acting ? null : won ? { ask: `成就 ${count}`, meters: [], options: [], list: badges }
+    slots.choices?.set(at.wardrobe ? at.wardrobe : !game || game.acting ? null : won ? { ask: `成就 ${count}`, meters: [], options: [], list: badges }
       : game.ended ? { ask: `${game.title}：${game.ask}`, note: `${game.points == null ? '' : `${game.points} 分 · `}看過 ${game.seen} / ${game.of} 種結局`, meters: game.meters, options: [] }
         : { ask: game.ask, warning: game.warning, note: `${game.step} / ${game.steps}`, meters: game.meters, options: game.options }, i => act.choose(i));
     const { phase, here } = at, title = $('level-title'), status = $('level-status'), buttons = $('level-buttons');
@@ -68,7 +68,7 @@ export function createLevelPanel({ document, look, act, slots = createSlots(docu
       return;
     }
     title.textContent = `第 ${here.number} 關 · ${here.name}`;
-    const text = { enter: '進場中…', show: '教練表演中', 'to-mat': '走到瑜伽墊…', lesson: '上課中：跟著教練做', result: '過關！' }[phase];
+    const text = { enter: '進場中…', show: '教練表演中', 'to-mat': '走到瑜伽墊…', lesson: '上課中：跟著教練做', result: '過關！', choose: '換教練' }[phase];
     const fmt = v => (v == null ? '–' : v.toFixed(1));
     if (phase === 'enter' && at.waiting) { status.textContent = at.loadingText; buttons.replaceChildren(); return; }
     status.textContent = phase === 'result' && scores ? `${text} 在鏡頭 ${fmt(scores.inFrame)} · 像教練 ${fmt(scores.match)}` : text;
