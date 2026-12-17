@@ -354,6 +354,8 @@ src/devices/      第 1 層  sound-out · mic · display · touch · stage-camer
 | **現在人能不能動鏡頭** | 沒暫停、不在看貓、鏡頭不在滑向瑜伽墊，就可以 | `app.js` 主迴圈一行（`personCanMove`） | 無 |
 | **相機、麥克風、聲音三顆按鈕** | 按鈕顯示和切換的都是「人要不要」；系統不允許時按鈕加記號，點別處不會再問，再按一下就關；回到 App 才再問一次 | `flow/default-media.js` | 無 |
 | **東西放在場地的哪裡** | 位置只寫一次，場地照它蓋，表演照它擺姿勢 | `show-kit/<場地>-spots.js`（健身房：`gym-spots.js`） | 無 |
+| **骨頭叫什麼名字** | 檔案裡骨頭名字前面加的字都去掉，用同一套名字找；少了表演要用的骨頭，記進除錯包 | `show-kit/bones.js` | 教練的模型 |
+| **手指和抓東西** | 拳頭、握住只寫一次；握在固定的東西上，手就不動，身體動；手指照桿子的粗細包住 | `show-kit/hands.js` | 抓哪裡、多粗、手掌朝哪 |
 | **在前面還是在背景** | `away`／`back` 每次只說一次；整頁要走了再說 `gone` | `devices/display/front.js`（只有它監聽 `visibilitychange`、`pagehide`、`pageshow`、`focus`、`blur`） | 自己要停什麼、回來要做什麼 |
 | **有沒有東西擋住** | 同一組點（眼睛、胸、手臂、腳），透明和只加光的東西不算擋 | `show-kit/sight.js`（場地太大時 `coach/show/way-back.js` 用粗圖問同一組點） | 從哪看、看哪、有哪些東西 |
 | **暫停** | 見下面的「暫停模組」 | `flow/pause.js` | 自己怎麼停、怎麼繼續 |

@@ -1,8 +1,9 @@
 // Checks (issue 617, 「體操正常應該是眼睛往前看，應該不會往上看才對」): how far the coach's head is tipped back, in
 // degrees (+: face up; −: face down), from the head bone's own up axis against the way her hips face.
+import { bonesOf } from '../../show-kit/bones.js?v=0.18.23';
 import * as THREE from 'three';
 
-const bone = (model, name) => { let found = null; model?.traverse(o => { if (!found && o.isBone && new RegExp(`(^|[:_])${name}$`).test(o.name)) found = o; }); return found; };
+const bone = (model, name) => bonesOf(model)[name] || null;
 
 export function headTilt(model) {
   const head = bone(model, 'Head'), hips = bone(model, 'Hips');

@@ -2,6 +2,7 @@
 // references (the person, 2026-12-12: 「每一個動作…引用的來源…列成 reference…根據這些 reference 去
 // check 我們的知識有沒有正確」). She faces +z, her left is +x, up is +y (as the rig poses her).
 // Angles in degrees, distances in centimetres. docs/POSE_REVIEW.md lists them for every pose.
+import { bonesOf } from '../../show-kit/bones.js?v=0.18.23';
 import * as THREE from 'three';
 
 // name: [what it means (shown when a check fails), unit]
@@ -26,9 +27,8 @@ const deg = (r) => r * 180 / Math.PI;
 
 export function measurePose(model) {
   model.updateMatrixWorld(true);
-  const bones = {};
-  model.traverse((o) => { if (o.isBone) { const name = o.name.replace(/^.*[:|]/, ''); bones[name] ??= o; } });
-  const at = (name) => { const b = bones[name] || Object.entries(bones).find(([n]) => n.endsWith(name))?.[1]; if (!b) throw new Error(`No ${name} bone`); return b.getWorldPosition(new THREE.Vector3()); };
+  const bones = bonesOf(model);
+  const at = (name) => { const b = bones[name]; if (!b) throw new Error(`No ${name} bone`); return b.getWorldPosition(new THREE.Vector3()); };
   const P = {};
   for (const n of ['Hips', 'Neck', 'Head']) P[n] = at(n);
   for (const s of ['Left', 'Right']) for (const n of ['UpLeg', 'Leg', 'Foot', 'ToeBase', 'Arm', 'ForeArm', 'Hand']) P[s + n] = at(s + n);

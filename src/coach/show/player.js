@@ -37,7 +37,7 @@ const wrapAngle = a => Math.atan2(Math.sin(a), Math.cos(a));
 // The music came with the level's pack (devices/net): never asked for a second time at the start of the show.
 const soundFile = (base, id) => { const url = `${base}${id}/audio.mp3`, held = fromPack(url); return held === url ? versioned(url) : held; };
 
-export function createShowPlayer({ document, scene, camera, controls, practiceView = null /* () => the lesson's front view (devices/stage-camera/practice-view.js) */, wayBack = null /* how far back the camera may go (flow/place-behind.js) */, stageCamera: stage, picture = null, slots = createSlots(document), sound = null, voice = { pause: () => false, resume() {} }, getCoach = () => null, show, venue, onRuntime = () => {}, sayInTurn = () => {}, changed = () => {} }) {
+export function createShowPlayer({ document, scene, camera, controls, practiceView = null /* () => the lesson's front view (devices/stage-camera/practice-view.js) */, wayBack = null /* how far back the camera may go (flow/place-behind.js) */, stageCamera: stage, picture = null, slots = createSlots(document), sound = null, voice = { pause: () => false, resume() {} }, getCoach = () => null, onFailure = () => {}, show, venue, onRuntime = () => {}, sayInTurn = () => {}, changed = () => {} }) {
   // The camera as the show's (devices/stage-camera): its shots go in only while the camera follows the show.
   const stageCamera = stage.as ? stage.as('show') : stage;
   // The show playing (null: none). until: when it is over on the clock (0: no show; Infinity: held or waiting).
@@ -170,6 +170,8 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
       catch (error) { rig.end(); gone(); onRuntime('level-error', { code: `show: ${String(error?.message || error).slice(0, 100)}` }); return false; }
       // Who the show brings (a foe, a double) stands in her place with arms spread until its first frame: unseen until then.
       const brought = (stage?.children || []).filter(o => !there.has(o) && o.visible); for (const o of brought) o.visible = false;
+      // A pose turns a bone this coach has not: it stays still, and nobody is told but the debug bundle (issue 914).
+      if (rig.missing.length) onFailure('levels', 'COACH_BONES_MISSING', { stage: theShow.id, error: new Error(rig.missing.join(' ').slice(0, 200)) });
       if (musicReady) { await Promise.race([musicReady, new Promise(r => setTimeout(r, 4000))]); }
       for (const o of brought) o.visible = true;
       if (!alive()) { rig.end(); player.dispose?.(); gone(); return true; }

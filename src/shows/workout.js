@@ -6,6 +6,7 @@
 // Poses turn each bone about the room's axes in a T-pose, as the other shows (show-rig.js).
 const X = [1, 0, 0], Y = [0, 1, 0], Z = [0, 0, 1];
 // The bar and the box are the gym's own (show-kit/gym-spots.js): never a copy of their numbers here (issue 906).
+import { fingers, holder } from '../show-kit/hands.js?v=0.18.23';
 import { BAR, BOX } from '../show-kit/gym-spots.js?v=0.18.23';
 export { BAR, BOX };
 const FRONT = [Math.sin(BOX.turn), Math.cos(BOX.turn)], FROM = [BOX.x + FRONT[0] * 1.05, BOX.z + FRONT[1] * 1.05];
@@ -39,6 +40,8 @@ const POSE = {
   slam: { LeftUpLeg: [[X, -60]], RightUpLeg: [[X, -60]], LeftLeg: [[X, 80]], RightLeg: [[X, 80]], Spine: [[X, 35]], Spine1: [[X, 15]], Neck: [[X, -25]], LeftArm: [[Y, -90], [X, 20]], RightArm: [[Y, 90], [X, 20]] },
   flex: { LeftArm: [[Z, 8]], RightArm: [[Z, -8]], LeftForeArm: [[Z, 105]], RightForeArm: [[Z, -105]], Spine: [[X, -3]] },
 };
+// What she holds is in closed hands (issue 910).
+for (const [name, how] of [['hang', 'bar'], ['pull', 'bar'], ['hinge', 'bar'], ['swing', 'bar'], ['flex', 'fist']]) Object.assign(POSE[name], fingers(how));
 // Raising the arm over 45° is shared with the collarbone, as in the yoga show (「手臂舉直，肩膀有凹洞」).
 for (const p of Object.values(POSE)) for (const [side, up] of [['Left', 1], ['Right', -1]]) {
   const t = p[side + 'Arm'];
@@ -96,9 +99,9 @@ export default {
     // The things she uses that she carries: a kettlebell and a medicine ball (the gym's own stand on
     // their racks by the wall).
     const iron = new THREE.MeshStandardMaterial({ color: 0x2a2d31, roughness: .55, metalness: .5 });
-    const bell = new THREE.Group();
+    const bell = new THREE.Group(), HANDLE = .014;
     bell.add(new THREE.Mesh(new THREE.SphereGeometry(.11, 24, 16), iron));
-    const handle = new THREE.Mesh(new THREE.TorusGeometry(.065, .014, 10, 24, Math.PI), iron); handle.position.y = .09; bell.add(handle);
+    const handle = new THREE.Mesh(new THREE.TorusGeometry(.065, HANDLE, 10, 24, Math.PI), iron); handle.position.y = .09; bell.add(handle);
     const ball = new THREE.Mesh(new THREE.SphereGeometry(.16, 28, 20), new THREE.MeshStandardMaterial({ color: 0xc8352e, roughness: .8 }));
     const seam = new THREE.Mesh(new THREE.TorusGeometry(.161, .006, 8, 40), new THREE.MeshStandardMaterial({ color: 0x222222 })); ball.add(seam);
     for (const o of [bell, ball]) { o.traverse(m => { m.castShadow = true; }); o.visible = false; world?.add(o); }
@@ -112,9 +115,15 @@ export default {
       let j = i; while (j + 1 < KEYS.length && KEYS[j + 1].fly) j++;
       FLIGHTS.push([KEYS[i - 1].t, KEYS[j].t, at(KEYS[i - 1]), at(KEYS[j])]); i = j;
     }
-    // On the bar: how far she must go up (and forward) for her hands to hold it.
-    const toBar = () => { grip(a); return [BAR.y - a.y + .01, BAR.z - a.z]; };
+    // On the bar: where her body is in each pose, for its hands to be at the bar's height; between two, it goes evenly.
+    const CHIN = .13; // pulled up, she is this much nearer to the bar than her pose's own arms had her
+    const hung = {}, toBar = pose => hung[pose] ||= (rig.stand(PQ, pose, pose, 0, 0, 0, 0), grip(a), [BAR.y - a.y, -a.z - rig.offset().z + (pose === 'pull' ? CHIN : 0)]);
+    toBar('hang'); toBar('pull');
+    // Her hands stay where they took it (issue 910), an overhand grip a little wider than her shoulders.
+    const hands = holder({ THREE, rig }), GRIP = .34;
+    const onBar = k => { for (const [side, g] of [['Left', 1], ['Right', -1]]) hands.hold(side, { at: v.set(BAR.x + g * GRIP - rig.offset().x, BAR.y, BAR.z - rig.offset().z), along: new THREE.Vector3(-g, 0, 0), palm: new THREE.Vector3(0, -.65, 1), elbow: new THREE.Vector3(g * .55, -1, -.1), r: BAR.r, k }); };
 
+    const toBarOf = (K, other) => toBar(K.on === 'bar' ? K.pose : other.pose);
     function applyAt(t) {
       let i = 0; while (i < KEYS.length - 2 && t >= KEYS[i + 1].t) i++;
       const A = KEYS[i], B = KEYS[i + 1], lin = clamp((t - A.t) / Math.max(1e-6, B.t - A.t)), u = ease(lin);
@@ -128,8 +137,9 @@ export default {
       else y += floor;
       const hangA = A.on === 'bar', hangB = B.on === 'bar';
       if (hangA || hangB) {
-        const [up, ahead] = toBar(), h = hangA && hangB ? 1 : hangB ? u : 1 - u;
-        y = y + (up - y) * h; rig.stage.position.z += ahead * h;
+        const [p, q] = [toBarOf(A, B), toBarOf(B, A)], up = p[0] + (q[0] - p[0]) * u, ahead = p[1] + (q[1] - p[1]) * u, h = hangA && hangB ? 1 : hangB ? u : 1 - u;
+        y += (up - y) * h; rig.stage.position.z += ahead * h; rig.lift(y); onBar(h);
+        return A;
       }
       rig.lift(y);
       return A;
@@ -143,9 +153,11 @@ export default {
         // on the floor once it is slammed down and after the last slam.
         bell.visible = t >= 8.5 && t < 15.5;
         if (bell.visible) {
+          // Its handle lies in her palms, and it hangs from there along her forearms.
           grip(a); rig.where('LeftForeArm', b).add(rig.where('RightForeArm', v)).multiplyScalar(.5);
-          const down = a.clone().sub(b).normalize();
-          bell.position.copy(a).addScaledVector(down, .13); bell.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), down);
+          const down = a.clone().sub(b).normalize(), held = ['Left', 'Right'].map(side => hands.palm(side)).filter(Boolean);
+          for (const h of held) a.addScaledVector(h.facing, (HANDLE + .012) / held.length); for (const side of ['Left', 'Right']) hands.wrap(side, HANDLE);
+          bell.position.copy(a).addScaledVector(down, .155); bell.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), down);
         }
         ball.visible = t >= 22.5;
         if (ball.visible) {

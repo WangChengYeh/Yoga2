@@ -2,6 +2,7 @@
 // timeline only; the posing, holds and camera are in shows/wrestle.js. Ported from WangChengYeh/Avatar
 // demo/wrestle.js @ fdd5300, lines 40–98 (poses, the scripted match, hits, falls, holds), 121–122
 // (moments, the body's lag) and 156 (moves called). x, z on the ring, yaw (90 is +x), hip height when off the feet.
+import { fingers } from '../../show-kit/hands.js?v=0.18.23';
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), mix = (a, b, u) => a + (b - a) * u;
 const POST = 3.0, TOP = 1.25;
 const ease = (u) => u * u * (3 - 2 * u), fast = (u) => 1 - (1 - u) ** 3;
@@ -39,8 +40,8 @@ const POSE = {
   crouch: { Spine: [[X, 30]], ...legs(84, 112, { out: 12 }), ...arms(-50, -50, 20), Neck: [[X, -24]] }, splash: { Hips: [[X, 82]], Spine: [[X, -10]], ...legs(-8, 30, { out: 16 }), ...arms(44, 20, 14), Neck: [[X, -30]], open: 1 },
 };
 for (const p of Object.values(POSE)) for (const [s, g] of [[L, 1], [R, -1]]) {
-  const up = p[s + 'Arm'], z = up && up[1] ? g * up[1][1] : 0, share = clamp((z - 25) * .7, 0, 28); if (share > 0) { p[s + 'Shoulder'] = [[Z, g * share]]; up[1] = [Z, g * (z - share)]; }
-  for (const f of ['Index', 'Middle', 'Ring', 'Pinky']) for (const k of [1, 2, 3]) p[`${s}Hand${f}${k}`] = [[Z, -g * (p.open ? 10 : [72, 88, 60][k - 1])]]; if (!p.open) { p[s + 'HandThumb1'] = [[Y, -g * 25]]; p[s + 'HandThumb2'] = [[Y, g * 40]]; } }
+  const up = p[s + 'Arm'], z = up && up[1] ? g * up[1][1] : 0, share = clamp((z - 25) * .7, 0, 28); if (share > 0) { p[s + 'Shoulder'] = [[Z, g * share]]; up[1] = [Z, g * (z - share)]; } }
+for (const p of Object.values(POSE)) Object.assign(p, fingers(p.open ? 'open' : 'fist'));
 
 // ---------------------------------------------------------------- 時間表：a 是她、b 是對手。x、z 在擂台上的位置，yaw 面向（90 是 +x），hip 屁股的高度（離地、躺下才寫）
 const KA = [], KB = []; let la = { x: -1.6, z: 0, yaw: 25 }, lb = { x: 1.6, z: 0, yaw: -25 };

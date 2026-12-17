@@ -3,7 +3,7 @@
 // now, picks one by chance, waits a while, and goes on. Photos are taken by chance. The program notes what it can notice
 // itself; whether something looks wrong is for Claude, who reads the sheets (docs/BUILD-TEST.md 「隨機的人」).
 //
-//   node scripts/random-person.mjs [--steps 40] [--seed N] [--size 880x412] [--url https://…]     a walk
+//   node scripts/random-person.mjs [--steps 40] [--seed N] [--coach luna|orange|man] [--size 880x412] [--url https://…]     a walk
 //   node scripts/random-person.mjs --again test-results/random/<seed>            the same walk again (what is not there is left out)
 //   node scripts/random-person.mjs --issue test-results/random/<seed> --step N --title 「…」 --say 「…」   Claude has judged: an issue
 // Writes test-results/random/<seed>/: walk.json (every step), photos, sheet-N.jpg (twelve photos each, with their steps).
@@ -14,6 +14,7 @@ import { extname, join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { findChrome } from './chrome.mjs';
 import { choose, dice } from './random-person/choose.mjs';
+import { COACHES } from '../src/coach/model/coaches.js';
 
 const arg = (name, or = null) => { const i = process.argv.indexOf(`--${name}`); return i < 0 ? or : process.argv[i + 1]; };
 const sleep = ms => new Promise(r => setTimeout(r, ms)), REPO = 'WangChengYeh/Yoga2';
@@ -29,7 +30,9 @@ if (server) await new Promise(ok => server.listen(0, '127.0.0.1', ok));
 const url = arg('url') || `http://127.0.0.1:${server.address().port}/`, chrome = findChrome(); if (!chrome) { console.error('Set CHROMIUM_BIN to an installed Chrome/Chromium.'); process.exit(2); }
 const profile = await mkdtemp(join(tmpdir(), 'yoga2-random-')), debug = 9700 + Math.floor(Math.random() * 200);
 const browser = spawn(chrome, ['--headless=new', `--user-data-dir=${profile}`, `--remote-debugging-port=${debug}`, '--no-first-run', '--mute-audio', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', ...(process.platform === 'darwin' ? ['--use-angle=metal', '--enable-gpu'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']), 'about:blank'], { stdio: 'ignore' });
-const walk = { seed, size: `${W}x${H}`, url: arg('url') || 'local', version: JSON.parse(await readFile('version.json', 'utf8')).version, startedAt: new Date().toISOString(), steps: [], found: [] };
+// Who the coach is: another one at each walk, by a dice of its own (issue 914: every check had only Luna).
+const coach = COACHES.find(c => c.id === (again ? again.coach || 'luna' : arg('coach', COACHES[Math.floor(dice(seed + 914)() * COACHES.length)].id))); if (!coach) { console.error('--coach: ' + COACHES.map(c => c.id).join(', ')); process.exit(2); }
+const walk = { seed, coach: coach.id, size: `${W}x${H}`, url: arg('url') || 'local', version: JSON.parse(await readFile('version.json', 'utf8')).version, startedAt: new Date().toISOString(), steps: [], found: [] };
 let step = 0; const found = (what, sure = true) => { const at = { step, what, sure }; if (!walk.found.some(f => f.what === what)) { walk.found.push(at); console.log(`${sure ? '!!' : '??'} ${step} ${what}`); return true; } return false; };
 try {
   let target; for (let i = 0; i < 60 && !target; i++) { await sleep(500); try { target = (await (await fetch(`http://127.0.0.1:${debug}/json`)).json()).find(t => t.type === 'page'); } catch { /* not up yet */ } }
@@ -49,7 +52,10 @@ try {
   await send('Page.addScriptToEvaluateOnNewDocument', { source: await readFile(new URL('./random-person/in-page.js', import.meta.url), 'utf8') });
   await send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: 1.5, mobile: true }); await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
   const ready = async (ms, why) => { const end = Date.now() + ms; while (Date.now() < end) { try { if (await page(`return Boolean(window.__yoga2Levels && document.getElementById('loading')?.hidden)`)) return true; } catch { /* between two pages */ } await sleep(300); } found(`${why}：載入超過 ${ms / 1000} 秒`); return false; };
-  await send('Page.navigate', { url }); await ready(90000, '打開網頁'); await tap(200, 300); await sleep(1200);
+  await send('Page.navigate', { url }); await ready(90000, '打開網頁');
+  // The change itself is the app's own (coach-glb.js), as the Cosplay 館 calls it.
+  if (coach.file) { await page(`const v = new URL(document.querySelector('script[src*="app.js"]').src), from = p => new URL(p + v.search, v).href, { coachFile } = await import(from('./coach/model/coaches.js')), { createCoachSwitch } = await import(from('./coach/model/coach-glb.js')); const glb = await (await fetch(coachFile(${JSON.stringify(coach.file)}, ${JSON.stringify(coach.sha)}))).blob(); await createCoachSwitch({ reload() {} }).use(glb, ${JSON.stringify(coach.name)}, { checked: true });`); await send('Page.reload'); await sleep(800); await ready(90000, `換成${coach.name}`); }
+  console.log(`教練：${coach.name}`); await tap(200, 300); await sleep(1200);
 
   const photo = async note => { const data = (await send('Page.captureScreenshot', { format: 'jpeg', quality: 78 })).result?.data; if (!data) return null; const name = `${String(step).padStart(3, '0')}.jpg`; await writeFile(join(out, name), Buffer.from(data, 'base64')); const look = await page(`return window.__person.judge('${data}')`); if (look.spread < 7) found(`畫面幾乎是單一顏色（第 ${step} 步）`, false); else if (look.black > .4) found(`畫面很黑 ${Math.round(look.black * 100)}%（第 ${step} 步，${note}）`, false); return { name, ...look }; };
   const picked = new Map(); let heardAt = 0, slowUntil = 0;
@@ -103,6 +109,6 @@ async function issue(dir, at, title, say) {
   const run = JSON.parse(await readFile(join(dir, 'walk.json'), 'utf8')), n = run.steps.findIndex(s => s.step === at), s = run.steps[n]; if (!s) throw new Error(`no step ${at}`);
   const gh = (...a) => execFileSync('gh', a, { encoding: 'utf8', maxBuffer: 64e6 }).trim(); let picture = '';
   if (s.photo?.name) { const path = `random/${run.seed}/${s.photo.name}`, tmp = join(tmpdir(), `yoga2-random-${run.seed}.json`); await writeFile(tmp, JSON.stringify({ message: `Random person ${path}`, content: (await readFile(join(dir, s.photo.name))).toString('base64'), branch: 'test-reports' })); gh('api', '-X', 'PUT', `repos/${REPO}/contents/${path}`, '--input', tmp); await rm(tmp, { force: true }); picture = `<img src="https://raw.githubusercontent.com/${REPO}/test-reports/${path}" width="320">\n\n`; }
-  const body = `（Claude 的隨機使用測試）\n\n${say}\n\n${picture}**怎麼走到這裡**（v${run.version}，seed ${run.seed}）\n${run.steps.slice(Math.max(0, n - 7), n + 1).map(x => `${x.step}. ${x.in}：${x.kind} ${x.name}${x.value ? ` = ${x.value}` : ''} → ${x.after || ''}`).join('\n')}\n\n重走一次：\`node scripts/random-person.mjs --seed ${run.seed} --steps ${run.steps.at(-1).step}\`\n\n程式自己注意到的：${run.found.map(f => f.what).join('；') || '沒有'}`;
+  const body = `（Claude 的隨機使用測試）\n\n${say}\n\n${picture}**怎麼走到這裡**（v${run.version}，seed ${run.seed}，教練 ${run.coach}）\n${run.steps.slice(Math.max(0, n - 7), n + 1).map(x => `${x.step}. ${x.in}：${x.kind} ${x.name}${x.value ? ` = ${x.value}` : ''} → ${x.after || ''}`).join('\n')}\n\n重走一次：\`node scripts/random-person.mjs --seed ${run.seed} --steps ${run.steps.at(-1).step}\`\n\n程式自己注意到的：${run.found.map(f => f.what).join('；') || '沒有'}`;
   console.log(gh('issue', 'create', '-R', REPO, '--title', `[隨機測試] ${title} · v${run.version}`, '--body', body));
 }
