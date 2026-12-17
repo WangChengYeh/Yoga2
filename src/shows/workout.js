@@ -2,14 +2,12 @@
 // 不是瑜伽、可以看看場景裡有什麼設備，使用它，表演之後再瑜伽沒問題」). Pull-ups on the bar of the
 // rack by the back wall, kettlebell swings on the deck, jumps onto the wooden box by the left wall,
 // medicine-ball slams, and a flex to the camera; the yoga lesson follows on the mat. Where each
-// thing stands is venues/gym/build.js (the show's coordinates are the gym's: the mat is the origin).
+// thing stands is show-kit/gym-spots.js (the show's coordinates are the gym's: the mat is the origin).
 // Poses turn each bone about the room's axes in a T-pose, as the other shows (show-rig.js).
 const X = [1, 0, 0], Y = [0, 1, 0], Z = [0, 0, 1];
-// The bar: the front bar of the pull-up rack (build.js: group(0, back + .55), posts at z 0 and .95,
-// bar at y 2.72), between the posts at x .6 and 1.75. The box: two wooden boxes 0.9 m high at
-// (-4.75, -0.1), turned .35 rad.
-export const BAR = Object.freeze({ x: 1.175, y: 2.72, z: -5.2 + .55 + .95 });
-export const BOX = Object.freeze({ x: -4.75, z: -.1, turn: .35, top: .9 });
+// The bar and the box are the gym's own (show-kit/gym-spots.js): never a copy of their numbers here (issue 906).
+import { BAR, BOX } from '../show-kit/gym-spots.js?v=0.18.21';
+export { BAR, BOX };
 const FRONT = [Math.sin(BOX.turn), Math.cos(BOX.turn)], FROM = [BOX.x + FRONT[0] * 1.05, BOX.z + FRONT[1] * 1.05];
 const BOX_YAW = Math.atan2(-FRONT[0], -FRONT[1]) * 180 / Math.PI, OUT = BOX_YAW + 180, BACK = BOX_YAW + 360; // facing the box, away from it, and the box again
 const SWING = [0, -.6], SLAM = [0, .3];
@@ -19,8 +17,8 @@ const POSE = {
   reach: { LeftArm: [[Z, 65]], RightArm: [[Z, -65]], LeftUpLeg: [[X, -25]], RightUpLeg: [[X, -25]], LeftLeg: [[X, 45]], RightLeg: [[X, 45]], Spine: [[X, 8]] },
   // Hanging from the bar, a wide grip, legs together and a little bent.
   hang: { LeftArm: [[Z, 65]], RightArm: [[Z, -65]], LeftUpLeg: [[X, -12]], RightUpLeg: [[X, -12]], LeftLeg: [[X, 30]], RightLeg: [[X, 30]], LeftFoot: [[X, 25]], RightFoot: [[X, 25]] },
-  // Chin over the bar: elbows down and out, forearms up.
-  pull: { LeftArm: [[Z, -30]], RightArm: [[Z, 30]], LeftForeArm: [[Z, 115]], RightForeArm: [[Z, -115]], LeftUpLeg: [[X, -25]], RightUpLeg: [[X, -25]], LeftLeg: [[X, 55]], RightLeg: [[X, 55]], LeftFoot: [[X, 25]], RightFoot: [[X, 25]], Neck: [[X, -10]] },
+  // Chin over the bar: elbows down and forward, the hands before her, so the bar is in front of her chest and her face.
+  pull: { LeftArm: [[Z, -30], [Y, -30]], RightArm: [[Z, 30], [Y, 30]], LeftForeArm: [[Z, 85], [X, 28]], RightForeArm: [[Z, -85], [X, 28]], LeftUpLeg: [[X, -25]], RightUpLeg: [[X, -25]], LeftLeg: [[X, 55]], RightLeg: [[X, 55]], LeftFoot: [[X, 25]], RightFoot: [[X, 25]], Neck: [[X, -10]] },
   // Kettlebell: the hinge (hips back, the bell between her thighs) and the top (arms level, standing tall).
   hinge: { Spine: [[X, 35]], Spine1: [[X, 10]], Spine2: [[X, 5]], Neck: [[X, -30]], LeftUpLeg: [[X, -22]], RightUpLeg: [[X, -22]], LeftLeg: [[X, 28]], RightLeg: [[X, 28]],
            LeftArm: [[Y, -100], [X, 60]], RightArm: [[Y, 100], [X, 60]] },
@@ -72,7 +70,7 @@ const KEYS = Object.freeze([
 export const SECONDS = 30;
 // The parts, each with its own camera (a cut between them), caption and the line said at its start.
 export const PARTS = Object.freeze([
-  { from: 0, caption: '引體向上', say: '引體向上，三下', cam: { pos: [BAR.x + 1.3, 1.85, BAR.z + 3.5], look: [BAR.x, 1.85, BAR.z] } },
+  { from: 0, caption: '引體向上', say: '引體向上，三下', cam: { pos: [BAR.x + 1.3, 1.6, BAR.z + 3.5], look: [BAR.x, 1.6, BAR.z - .2] } },
   { from: 8.5, caption: '壺鈴擺盪', say: '壺鈴擺盪，用臀部發力', cam: { pos: [2.5, 1.25, 1.6], look: [0, .9, SWING[1]] } },
   { from: 15.5, caption: '跳箱 90 公分', say: '跳箱，九十公分', cam: { pos: [(FROM[0] + BOX.x) / 2 + FRONT[1] * 4.6, 1.8, (FROM[1] + BOX.z) / 2 - FRONT[0] * 4.6], look: [(FROM[0] + BOX.x) / 2, 1.2, (FROM[1] + BOX.z) / 2], follow: true } },
   { from: 22.5, caption: '藥球砸地', say: '藥球，用力砸下去', cam: { pos: [1, 1.3, SLAM[1] + 3.6], look: [0, .95, SLAM[1]] } },
