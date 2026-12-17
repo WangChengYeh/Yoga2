@@ -343,3 +343,7 @@ html[data-play-mode="on"]:is([data-level-phase="map"],:not([data-level-phase])) 
 @media(orientation:portrait) and (max-width:760px){body.practice-fullscreen .show-choices{left:12px;right:12px;bottom:calc(var(--bar-bottom) + var(--bar-row))}}
 /* The menu lies over the two numbers on a narrow screen: one thing at a time. */
 body:has(#practice-settings[open]) .pose-digits{visibility:hidden}
+
+/* The app did not start (index.html, boot-watch): the message has the whole page, nothing lies on its button. */
+.not-started body{overflow:hidden}.not-started body *{visibility:hidden}
+.not-started #loading{visibility:visible;position:fixed;inset:0;z-index:1000;border-radius:0;background:#eef3ea;opacity:1}.not-started #loading *{visibility:visible}

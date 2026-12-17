@@ -91,8 +91,25 @@
     <section class="journey" aria-label="開發里程碑"><div><span class="eyebrow">ONE STEP AT A TIME</span><h3>我們的練習，慢慢長大。</h3></div><ol><li class="finished"><span class="step-marker">✓</span><div><strong>認識教練</strong><span>已完成</span></div></li><li class="finished"><span class="step-marker">✓</span><div><strong>完整帶練</strong><span>已交付</span></div></li><li class="finished"><span class="step-marker">✓</span><div><strong>姿勢觀察</strong><span>已交付</span></div></li><li class="finished"><span class="step-marker">✓</span><div><strong>語音互動</strong><span>已交付</span></div></li><li class="finished"><span class="step-marker">✓</span><div><strong>版號更新</strong><span>點版號更新</span></div></li><li class="finished"><span class="step-marker">✓</span><div><strong>角色升級</strong><span>Luna 教練</span></div></li><li class="finished"><span class="step-marker">✓</span><div><strong>真人入場</strong><span>已交付</span></div></li><li class="finished"><span class="step-marker">✓</span><div><strong>AI 骨架</strong><span>已交付</span></div></li><li class="current"><span class="step-marker">08</span><div><strong>除錯回報</strong><span>專用 App 代送</span></div></li></ol></section>
   </main>
   <footer><span>Yoga Avatar 3D City <i>一個身心靈放鬆的地方</i></span><a href="https://github.com/WangChengYeh/Yoga2" target="_blank" rel="noopener">專案與製作資訊</a></footer>
+  <script id="boot-watch">
+    // The app did not start (issue 839). A code file did not come (a release going out: a minute in which a file is not there
+    // yet): the page starts again by itself, once in two minutes (the same note as devices/code). Otherwise, or after 20 s: say so, on
+    // the whole page, so nothing lies on 重新載入. Plain script: it runs when no file of the app does.
+    (function(){
+      var KEY='yoga2.restarts',$=function(id){return document.getElementById(id);},told=false;
+      function say(title,detail,again){document.documentElement.classList.add('not-started');$('loading-title').textContent=title;$('loading-detail').textContent=detail;document.querySelector('.spinner').hidden=again;$('retry').hidden=!again;$('retry').onclick=function(){location.reload();};}
+      function failed(){if(!window.yogaAppStarted)say('練習空間未能啟動','請確認網路連線，再按「重新載入」。',true);}
+      function missing(){
+        if(told||window.yogaAppStarted)return;told=true;var now=Date.now(),last=0;
+        try{last=(JSON.parse(sessionStorage.getItem(KEY)||'null')||{}).at||0;sessionStorage.setItem(KEY,JSON.stringify({at:now}));}catch(e){last=now;}
+        if(now-last<120000)return failed();
+        say('正在重新載入','有一個檔案還沒到，馬上再試一次。',false);setTimeout(function(){location.reload();},4000);
+      }
+      window.addEventListener('error',function(e){var t=e.target;if(t&&t.tagName==='SCRIPT'&&/app\.js/.test(t.src))missing();},true);
+      window.setTimeout(function(){if(!told)failed();},20000);
+    })();
+  </script>
   <script type="module" src="./update-entry.js?v=0.18.6"></script>
   <script type="module" src="./app.js?v=0.18.6"></script>
-  <script>window.setTimeout(function(){if(!window.yogaAppStarted){document.getElementById('loading-title').textContent='練習空間未能啟動';document.getElementById('loading-detail').textContent='請確認網路連線並重新整理頁面。';document.querySelector('.spinner').hidden=true;var r=document.getElementById('retry');r.hidden=false;r.onclick=function(){location.reload()};}},20000);</script>
 </body>
 </html>

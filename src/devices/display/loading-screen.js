@@ -5,6 +5,8 @@ import { el, one } from './dom.js?v=0.18.6';
 export function createLoadingScreen({ document, reload = () => document.defaultView?.location.reload() }) {
   const $ = id => el(document, id), spinner = () => one(document, '.spinner');
   $('retry')?.addEventListener('click', () => reload());
+  // Late, but here: the page's own 「未能啟動」 (index.html, boot-watch) goes.
+  if (document.documentElement?.classList.contains('not-started')) { document.documentElement.classList.remove('not-started'); $('retry').hidden = true; }
   const show = (title, detail, working) => { $('loading').hidden = false; $('loading-title').textContent = title; $('loading-detail').textContent = detail; spinner().hidden = !working; };
   return {
     hide() { $('loading').hidden = true; },
