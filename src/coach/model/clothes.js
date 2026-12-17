@@ -17,11 +17,13 @@ const decodePicture = async data => {
 };
 
 export function createClothes({ outfits = OUTFITS, storage = globalThis.localStorage, net = theNet, decode = decodePicture, dress = createWear, onRuntime = () => {}, onFailure = () => {} } = {}) {
-  let body = null; const on = { top: null, bottom: null }, maps = { top: null, bottom: null }, asked = { top: 0, bottom: 0 };
+  let body = null, own = { top: null, bottom: null }; const on = { top: null, bottom: null }, maps = { top: null, bottom: null }, asked = { top: 0, bottom: 0 };
   const find = (kind, id) => outfits.find(g => g.kind === kind && g.id === id) || null;
   const read = () => { try { return JSON.parse(storage?.getItem(CLOTHES_KEY)) || {}; } catch { return {}; } };
   const keep = () => { try { storage?.setItem(CLOTHES_KEY, JSON.stringify({ top: on.top?.id || null, bottom: on.bottom?.id || null })); } catch { /* blocked: until the page closes */ } };
-  const put = (kind, g, map) => { maps[kind]?.dispose?.(); maps[kind] = map; on[kind] = g; body?.wear(kind, g ? { ...g, map } : null); };
+  // What is seen: the garment chosen, or what her own file brought (a coach in clothes of the person's own, scripts/coach/glb-wear.mjs).
+  const put = (kind, g, map) => { maps[kind]?.dispose?.(); maps[kind] = map; on[kind] = g; const seen = g ? { ...g, map } : own[kind]; body?.wear(kind, seen || null); };
+  const bytes = text => Uint8Array.from(atob(text), c => c.charCodeAt(0));
   async function change(kind, g) {
     const mine = ++asked[kind];
     try { const map = g ? await decode(await net.get(outfitFile(g), { bytes: g.bytes, what: 'Picture' })) : null; if (mine !== asked[kind]) { map?.dispose?.(); return false; } put(kind, g, map); onRuntime('clothes', { phase: 'changed', code: `${kind}:${g?.id || 'own'}` }); return true; }
@@ -33,6 +35,9 @@ export function createClothes({ outfits = OUTFITS, storage = globalThis.localSto
     /** The garment's id, or null for her own. False: it would not come, and she keeps what she has on. */
     async wear(kind, id = null) { const g = id ? find(kind, id) : null; if (id && !g) return false; if (g === on[kind]) return true; const done = await change(kind, g); if (done) keep(); return done; },
     /** A coach has come, before she is drawn (her materials are made ready once, so changing clothes compiles nothing): in what was worn last time. */
-    async arrive(model) { const began = performance.now(); body = dress(model); onRuntime('clothes', { phase: 'measured', code: `${Math.round(performance.now() - began)}ms` }); const last = read(); return Promise.all(KINDS.map(kind => { const g = find(kind, last[kind]); return g ? change(kind, g) : false; })); },
+    async arrive(model) {
+      const brought = model?.userData?.yoga2Wear; own = { top: null, bottom: null };
+      for (const kind of KINDS) if (brought?.[kind]?.picture) { try { const { picture, ...g } = brought[kind]; own[kind] = { ...g, map: await decode(bytes(picture)) }; } catch (error) { onFailure('scene', 'CLOTHES_FAILED', { stage: `own ${kind}`, error }); } }
+      const began = performance.now(); body = dress(model); onRuntime('clothes', { phase: 'measured', code: `${Math.round(performance.now() - began)}ms` }); const last = read(); for (const kind of KINDS) if (own[kind] && !find(kind, last[kind])) body.wear(kind, own[kind]); return Promise.all(KINDS.map(kind => { const g = find(kind, last[kind]); return g ? change(kind, g) : false; })); },
   };
 }

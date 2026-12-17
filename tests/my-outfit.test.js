@@ -1,0 +1,51 @@
+// 我的造型 (the person, 2026-12-18: 「全自動、從人上傳圖片到生成新的GLB給他」「使用者會產生一個random 64bits的ID…只有使用者知道的URL link (ID),才可以下載」).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { createMyOutfit, MY_OUTFIT_KEY } from '../src/flow/my-outfit.js';
+import { createHost } from '../src/devices/net/host.js';
+import { createClothes } from '../src/coach/model/clothes.js';
+import { COACHES, MINE, callCoach, coachNow, coachUnder } from '../src/coach/model/coaches.js';
+import { withWear, wearOf } from '../scripts/coach/glb-wear.mjs';
+
+const memory = (data = {}) => ({ data, getItem: k => data[k] ?? null, setItem: (k, v) => { data[k] = v; } });
+const make = ({ states = ['queued', 'working', 'done'], storage = memory(), status = 202 } = {}) => {
+  const did = [], timers = [];
+  const host = { send: async (path, body, headers) => { did.push(['send', path, headers['X-Outfit-Id'], headers['X-Outfit-Coach']]); return { status, data: {} }; }, ask: async path => { did.push(['ask', path]); return { status: 200, data: { state: states.shift() || 'done' } }; }, take: async path => { did.push(['take', path]); return new Uint8Array([1, 2]); } };
+  const mine = createMyOutfit({ base: () => 'man', host, pick: async () => new Blob(['x']), save: async () => 'download', net: { get: async url => { did.push(['ref', url.replace(/^.*coaches\//, '').replace(/\?.*/, '')]); return new Uint8Array([1]); } },
+    change: { use: async (glb, name) => did.push(['use', name, glb.size]) }, storage, later: fn => timers.push(fn) });
+  return { mine, did, storage, timers, run: async () => { while (timers.length) await timers.shift()(); } };
+};
+test('the picture goes up under an ID of 64 random bits made here; when the host is done the GLB is fetched by it and becomes the coach', async () => {
+  const a = make(); assert.equal(await a.mine.reference(), true); assert.deepEqual(a.did[0], ['ref', 'man-ref.jpg']);
+  assert.equal(await a.mine.upload(), true); const [, path, id, coach] = a.did[1]; assert.equal(path, '/api/outfit'); assert.match(id, /^[0-9a-f]{16}$/); assert.equal(coach, 'man');
+  assert.equal(JSON.parse(a.storage.data[MY_OUTFIT_KEY]).id, id); assert.equal(a.mine.view.state, 'sent'); assert.equal(await a.mine.upload(), false, 'one at a time');
+  await a.run(); assert.deepEqual(a.did.slice(-2), [['take', `/api/outfit/${id}/coach.glb`], ['use', `阿中${MINE}`, 2]]); assert.equal(a.mine.view.state, 'worn');
+  const b = make(); await b.mine.upload(); assert.notEqual(b.did[0][2], id, 'another ID each time');
+});
+test('back later: what was sent is remembered, looked for again, and a failure is told with its reason', async () => {
+  const a = make({ states: ['working'] }); await a.mine.upload(); const again = make({ storage: a.storage, states: ['done'] }); assert.equal(again.mine.view.state, 'sent'); again.mine.watch(); await again.run(); assert.equal(again.did.at(-1)[0], 'use');
+  const lost = make({ storage: memory({ [MY_OUTFIT_KEY]: JSON.stringify({ id: 'a'.repeat(16), coach: 'luna', state: 'sent' }) }), states: [] }); lost.did.length = 0;
+  Object.assign(lost, make({ storage: lost.storage })); const failed = createMyOutfit({ host: { ask: async () => ({ status: 200, data: { state: 'failed', why: '圖裡沒有看到新的衣服' } }) }, storage: lost.storage, later: () => {} });
+  assert.equal(await failed.look(), true); assert.equal(failed.view.state, 'failed'); assert.match(failed.view.line, /沒有看到新的衣服/);
+  const full = make({ status: 429 }); assert.equal(await full.mine.upload(), false); assert.match(full.mine.view.line, /太多人/); assert.equal(full.mine.view.state, 'none');
+});
+test('the host: its address is read anew when it does not answer (its tunnel started again)', async () => {
+  const asked = []; let url = 'https://one.trycloudflare.com';
+  const host = createHost({ atob: s => Buffer.from(s, 'base64').toString('binary'), fetch: async (u, o) => { asked.push(String(u)); if (String(u).includes('api.github.com')) return { ok: true, json: async () => ({ content: Buffer.from(JSON.stringify({ url })).toString('base64') }) }; if (!String(u).startsWith(url)) throw new TypeError('Load failed'); return { status: 200, ok: true, json: async () => ({ state: 'queued' }) }; } });
+  assert.equal((await host.ask('/api/outfit/x')).data.state, 'queued'); url = 'https://two.trycloudflare.com'; assert.equal((await host.ask('/api/outfit/x')).status, 200); assert.ok(asked.at(-1).startsWith('https://two.'));
+  assert.equal(await createHost({ fixed: 'http://127.0.0.1:8790/' }).address(), 'http://127.0.0.1:8790');
+});
+test('the GLB carries its clothes: written into its notes, read back, and put on when it comes', async () => {
+  const text = JSON.stringify({ asset: { version: '2.0' }, scene: 0, scenes: [{ nodes: [], extras: { kept: 1 } }] }), json = Buffer.from(text.padEnd(Math.ceil(text.length / 4) * 4)), bin = Buffer.alloc(8, 7), head = Buffer.alloc(20);
+  head.writeUInt32LE(0x46546c67, 0); head.writeUInt32LE(2, 4); head.writeUInt32LE(20 + json.length + 8 + bin.length, 8); head.writeUInt32LE(json.length, 12); head.writeUInt32LE(0x4e4f534a, 16); const chunk = Buffer.alloc(8); chunk.writeUInt32LE(bin.length, 0); chunk.writeUInt32LE(0x004e4942, 4);
+  const made = withWear(Buffer.concat([head, json, chunk, bin]), { coach: 'luna', top: { kind: 'top', hem: .1, picture: 'AAAA' } }); assert.equal(made.readUInt32LE(8), made.length); assert.equal(made.readUInt32LE(12) % 4, 0); assert.equal(wearOf(made).top.hem, .1); assert.deepEqual(made.subarray(-8), bin);
+  const did = [], clothes = createClothes({ storage: memory(), decode: async () => ({}), dress: () => ({ wear: (kind, g) => did.push([kind, g?.hem ?? null]) }), net: { get: async () => 1 } });
+  await clothes.arrive({ userData: { yoga2Wear: wearOf(made) } }); assert.deepEqual(did, [['top', .1]]);
+  const [first] = clothes.all('top'); await clothes.wear('top', first.id); await clothes.wear('top', null); assert.deepEqual(did.at(-1), ['top', .1], '原本的衣服 is what her file brought');
+});
+test('a coach in clothes of one’s own keeps the coach’s name; every coach has its reference picture', () => {
+  assert.equal(coachNow(`Luna${MINE}`), null); assert.equal(coachUnder(`Luna${MINE}`).id, 'luna'); assert.equal(coachUnder('mine.glb'), null); assert.equal(callCoach(`阿橘${MINE}`), '阿橘'); callCoach(null);
+  const ref = JSON.parse(readFileSync('scripts/coach/reference.json', 'utf8'));
+  for (const c of COACHES.filter(c => c.ready)) { assert.ok(readFileSync(`public/coaches/${c.id}-ref.jpg`).length < 200_000, c.id); assert.equal(ref[c.id].box.length, 4); for (const j of ['neck_1', 'left_hand', 'right_foot']) assert.equal(ref[c.id].joints[`${j}_joint`].length, 3, `${c.id} ${j}`); }
+});

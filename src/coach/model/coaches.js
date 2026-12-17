@@ -12,13 +12,17 @@ export const COACHES = Object.freeze([
 export const SPORTY = Object.freeze({ file: 'luna-sporty.jpg', sha: '739353c90e3d', bytes: 330019 });
 /** Where public/coaches/ is: beside the models, on the website and in the apps. */
 export const coachFile = (file, sha = null, document = globalThis.document) => versioned(new URL(`../coaches/${file}`, new URL(document?.documentElement?.dataset?.modelUrl || './models/luna-v2.glb', globalThis.location?.href || 'http://localhost/')).href, ...(sha ? [`h-${sha}`] : []));
+/** A coach in clothes of the person's own (flow/my-outfit.js) is kept under the coach's name and this. */
+export const MINE = '・我的造型';
 /** Which of them is the coach now: by the name the GLB was kept under; null: the person's own file. */
 export const coachNow = name => (name ? COACHES.find(c => c.file && (c.name === name || c.was === name)) || null : COACHES[0]);
+/** The coach one in clothes of the person's own was made of, or null. */
+export const coachUnder = name => (String(name || '').endsWith(MINE) ? COACHES.find(c => c.name === String(name).slice(0, -MINE.length)) || null : null);
 // What the coach is called in what is said and written: the greeting said 「我是 Luna」 with 阿橘 on the mat. The person's
 // own GLB has only a file's name: that is 教練.
 let called = COACHES[0].name;
 /** app.js, when her GLB is there: the name it was kept under, or null for Luna. */
-export const callCoach = kept => { const c = coachNow(kept); return (called = c ? c.name : '教練'); };
+export const callCoach = kept => { const c = coachNow(kept) || coachUnder(kept); return (called = c ? c.name : '教練'); };
 export const coachCalled = () => called;
 /** 「我是 Luna」, 「我是阿橘」, 「我是你的教練」; and a name within a Chinese sentence. */
 export const coachIs = () => (called === '教練' ? '我是你的教練' : `我是${spaced(called)}`.trimEnd());
