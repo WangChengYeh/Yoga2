@@ -1,7 +1,7 @@
 // 流程層 (docs/MODULES.md): the town seen from a place high over it (issue 918). Where a venue says how high she is over the
 // streets (overTown, venues/tower.js), the town itself stands under her: the same houses, signs, taxi and cats, nothing made twice.
 // It is turned so that the street by the sea lies behind her, as the lesson's camera looks: the sea is her background. One place moves the town and puts it back.
-import { TOWN } from '../coach/roam/level-layout.js?v=0.18.25';
+import { TOWN } from '../coach/roam/level-layout.js?v=0.18.26';
 
 const AHEAD = Object.freeze({ x: 0, z: TOWN.streets.at(-1) }); // the street by the sea: houses before it, the sea over it
 /** Where the town goes: { x, y, z, turn }, for her standing `up` metres over that house's lot. */
