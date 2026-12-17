@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { setupFullscreen } from '../src/devices/display/fullscreen.js';
 function harness(request) {
   const events={},windowEvents={},classes=new Set(),changes=[],scrolls=[];let restored=0;
@@ -77,4 +78,8 @@ test('full screen only: the first tap anywhere also hides the browser bars; not 
   web.docEvents.touchend[0](); assert.equal(web.requests, 1);
   assert.equal(web.docEvents.touchend.length + web.docEvents.click.length, 0, 'asked once');
   const app = make(false); assert.ok(!app.docEvents.touchend);
+});
+test('issue 865: while the 3D fills the screen the page under it is one screen high, html and body both: nothing to pull', () => {
+  const css = readFileSync(new URL('../src/style.css', import.meta.url), 'utf8');
+  assert.match(css, /html:has\(body\.practice-fullscreen\)\{overflow:hidden/); assert.match(css, /body\.practice-fullscreen\{position:fixed;inset:0;overflow:hidden/);
 });

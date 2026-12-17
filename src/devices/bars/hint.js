@@ -8,7 +8,7 @@ export function setupHintDisplay({document,getHint,getFrame,isPlaying,isCameraAc
  function refresh(){
   if(!box||document.hidden||stopped)return;
   const hint=getHint(),frame=getFrame(),playing=isPlaying();
-  const fallback=frame.complete?'今天的練習完成了，可以休息或再練一次。':!playing?'準備好時按開始／繼續，跟著 Luna 練習。':!isCameraActive()?`${frame.cue} 開啟相機後可觀察你的動作。`:frame.cue;
+  const fallback=frame.complete?'今天的練習完成了，可以休息或再練一次。':!playing?'準備好時按開始／繼續，跟著教練練習。':!isCameraActive()?`${frame.cue} 開啟相機後可觀察你的動作。`:frame.cue;
   const message=hint?.message||fallback,kind=hint?.kind||'info',id=hint?`${hint.context?.scope}:${hint.context?.generation}:${hint.id}:${kind}`:`course:${frame.lesson.id}:${frame.label}:${playing}`;
   if(id===identity&&now()-lastPaint<getInterval())return;
   const numeric=hint?.values,metric=numeric&&Number.isFinite(numeric.measured)?`影像角度 ${Math.round(numeric.measured)}° · 參考 ${Math.round(numeric.target)}°`:'';
