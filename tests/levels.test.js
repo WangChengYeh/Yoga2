@@ -154,14 +154,15 @@ test('cheer music: each baseball cheer dance has music on its own beat, and none
   assert.ok(cheerScore('homerun', 10).some(n => n.kind === 'crash' && Math.abs(n.at - 4) < 1e-9));
 });
 
-test('town on the sea: a seafront level stands in the first row, beside the avenue, the sand just behind it', async () => {
+test('town on the sea: a seafront level stands in the first row, beside the avenue while there is room, the sand just behind it', async () => {
   const { SHORE_Z, SEAFRONT } = await import('../src/coach/roam/level-layout.js');
   const { LEVELS } = await import('../src/levels/index.js');
   const order = levelOrder(LEVELS, CHAPTERS);
   for (const chapter of CHAPTERS) for (const gate of chapterMap(order, chapter.id, {}).gates) {
     if (!gate.seafront) continue;
+    const besides = chapterMap(order, chapter.id, {}).gates.filter(g => g.number <= gate.number && g.spot.sea && Math.abs(g.spot.x) < TOWN.lots.at(-1)).length; // both lots beside the avenue may be taken by then
     assert.ok(gate.spot.sea && gate.spot.heading === 0, `${gate.id}: not on the sea`);
-    assert.ok(Math.abs(gate.spot.x) < TOWN.lots.at(-1), `${gate.id}: off the avenue`);
+    assert.ok(Math.abs(gate.spot.x) < TOWN.lots.at(-1) || besides === 2, `${gate.id}: off the avenue`);
     assert.ok(gate.spot.cz - TOWN.building.d / 2 > SHORE_Z && gate.spot.cz - TOWN.building.d / 2 - SHORE_Z < 1, `${gate.id}: the sand is not right behind it`);
   }
   assert.ok(order.some(level => level.seafront), 'the beach level wants the sea');
