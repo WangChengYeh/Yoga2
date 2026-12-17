@@ -9,7 +9,7 @@ APK=${1:-$(ls -t android/build/out/*.apk | head -1)}
 # YOGA2_DEV=1: the dev version (android/package.sh --dev), installed beside the signed one.
 PKG=io.github.wangchengyeh.yoga2${YOGA2_DEV:+.dev}
 "$ADB" wait-for-device
-echo "Installing $APK"; "$ADB" install -r "$APK" | tail -1
+echo "Installing $APK"; SAID=$("$ADB" install -r "$APK" 2>&1) || { echo "FAIL: not installed, nothing tested: $SAID"; exit 1; }; echo "$SAID" | tail -1
 # Some phones (ColorOS) refuse pm grant over USB; that is fine when the person already allowed them.
 for P in CAMERA RECORD_AUDIO; do
   "$ADB" shell pm grant $PKG android.permission.$P 2>/dev/null ||
