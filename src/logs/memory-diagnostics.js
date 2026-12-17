@@ -1,3 +1,4 @@
+import { frontOf } from '../devices/display/front.js?v=0.18.22';
 import { APP_VERSION } from '../release.js?v=0.18.22';
 // The AI part of a snapshot is `ai` (older reports call it `webllm`).
 const aiPart=s=>s?.ai||s?.webllm;
@@ -16,11 +17,9 @@ export function setupMemoryDiagnostics({win=window,doc=document,collect=()=>({})
  function snapshot(){let modules;try{modules=collect();}catch{modules={collectorError:'snapshot-unavailable'};}return {at:at(),timeMs:now(),jsHeap:heapSnapshot(win.performance),...modules};}
  function sample(){if(disposed||doc.hidden)return;try{requestWorker();}catch{/* Optional telemetry */}lastSnapshot=snapshot();samples.push(lastSnapshot);trim();persist();}
  function mark(type,{module='app',phase,code}={}){if(disposed)return;const event={at:at(),timeMs:now(),type:token(type),module:token(module)};if(phase)event.phase=token(phase);if(code)event.code=token(code);event.snapshot=snapshot();events.push(event);lastSnapshot=event.snapshot;trim();if(module==='ai'&&phase==='model-load-before')inferenceSeen=false;const firstInference=module==='ai'&&phase==='inference-before'&&!inferenceSeen;if(firstInference)inferenceSeen=true;if(type==='error'){lastError=event;persist(true);}else persist(type==='lifecycle'||firstInference||['model-load-before','model-load-after','portrait-load-before','portrait-load-after','worker-stop-after'].includes(phase));}
- const hide=()=>{active=false;mark('lifecycle',{phase:'background'});};
- const show=()=>{active=!doc.hidden;mark('lifecycle',{phase:'foreground'});};
- const visibility=()=>doc.hidden?hide():show();
+ const unwatch=frontOf(doc,win).on({away(){active=false;mark('lifecycle',{phase:'background'});},back(){active=true;mark('lifecycle',{phase:'foreground'});}});
  const error=e=>mark('error',{module:'javascript',code:token((e.error||e.reason)?.name||'Error')});
- win.addEventListener('error',error);win.addEventListener('unhandledrejection',error);win.addEventListener('pagehide',hide);win.addEventListener('pageshow',show);doc.addEventListener('visibilitychange',visibility);
+ win.addEventListener('error',error);win.addEventListener('unhandledrejection',error);
  const timer=setIntervalFn(sample,PERIOD);mark('startup');
- return {sample,mark,get diagnostics(){trim();return structuredClone({schema:1,version:APP_VERSION,generatedAt:at(),sampling:{intervalMs:PERIOD,windowMs:WINDOW,maxSamples:MAX_SAMPLES,maxEvents:MAX_EVENTS},systemDRAM:{available:false,bytes:null,reason:'No portable browser API for current iPhone process/system RAM usage.'},policy:'Heap,declared GPU buffer capacities,resource estimates and KV scenarios overlap and MUST NOT be added as total DRAM. Missing values are unknown. Unclean previous session does not prove a crash.',persistence,previous,lastError,samples,events,lastSnapshot});},dispose(){if(disposed)return;active=false;mark('lifecycle',{phase:'disposed'});disposed=true;clearIntervalFn(timer);win.removeEventListener('error',error);win.removeEventListener('unhandledrejection',error);win.removeEventListener('pagehide',hide);win.removeEventListener('pageshow',show);doc.removeEventListener('visibilitychange',visibility);}};
+ return {sample,mark,get diagnostics(){trim();return structuredClone({schema:1,version:APP_VERSION,generatedAt:at(),sampling:{intervalMs:PERIOD,windowMs:WINDOW,maxSamples:MAX_SAMPLES,maxEvents:MAX_EVENTS},systemDRAM:{available:false,bytes:null,reason:'No portable browser API for current iPhone process/system RAM usage.'},policy:'Heap,declared GPU buffer capacities,resource estimates and KV scenarios overlap and MUST NOT be added as total DRAM. Missing values are unknown. Unclean previous session does not prove a crash.',persistence,previous,lastError,samples,events,lastSnapshot});},dispose(){if(disposed)return;active=false;mark('lifecycle',{phase:'disposed'});disposed=true;clearIntervalFn(timer);win.removeEventListener('error',error);win.removeEventListener('unhandledrejection',error);unwatch();}};
 }

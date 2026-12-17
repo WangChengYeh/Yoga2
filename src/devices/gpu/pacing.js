@@ -1,6 +1,7 @@
 // 顯示卡・步調 (docs/MODULES.md): how fast the 3D is drawn and how the phone's work is shared between the 3D, the
 // camera's pose model and the AI. One place owns the scheduler, the automatic load control, the person's settings
 // (⋯ menu: FPS, AI wait, factors) and the pixel ratio; the rest of the program asks it.
+import { frontOf } from '../display/front.js?v=0.18.22';
 import { performancePreferences } from './policy.js?v=0.18.22';
 import { WorkloadScheduler } from './scheduler.js?v=0.18.22';
 import { DualWorkload } from './budget.js?v=0.18.22';
@@ -29,13 +30,12 @@ export function createPacing({ document, window, powerSaving = () => false, iosW
   // A bounded 1-second controller runs independently of rendering/vision/LLM.
   let budgetAt = performance.now();
   const budgetTimer=setInterval(()=>{const at=performance.now(),heap=performance.memory;adaptive.sample({loopDelayMs:Math.max(0,at-budgetAt-1000),renderBudgetMs:1000/Math.max(1,renderProfile().renderFPS),completion:completion(),memoryRatio:heap?.jsHeapSizeLimit>0?heap.usedJSHeapSize/heap.jsHeapSizeLimit:null});budgetAt=at;},1000);
-  const hide = () => { adaptive.setHidden(true); }, show = () => { adaptive.setHidden(document.hidden); budgetAt = performance.now(); };
-  window.addEventListener('pagehide', hide);
-  window.addEventListener('pageshow', show);
+  const hidden = on => { scheduler.setHidden(on); adaptive.setHidden(on); if (!on) budgetAt = performance.now(); };
+  const unwatch = frontOf(document, window).on({ away: () => hidden(true), back: () => hidden(false) });
   return {
     scheduler, adaptive, preferences, renderProfile, maxPixelRatio, showStatus,
     /** Stops the 1-second controller and its page listeners (issue 656: made twice, the old one kept running). */
-    dispose() { clearInterval(budgetTimer); window.removeEventListener?.('pagehide', hide); window.removeEventListener?.('pageshow', show); },
+    dispose() { clearInterval(budgetTimer); unwatch(); },
     // The pixel ratio to draw at now.
     pixelRatio: () => Math.min(window.devicePixelRatio || 1, powerSaving() ? 1 : iosWeb ? 1.25 : 1.75) * adaptive.caps.pixelScale,
   };

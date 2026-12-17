@@ -1,3 +1,4 @@
+import { frontOf } from './front.js?v=0.18.22';
 import { onDocument } from '../touch/index.js?v=0.18.22';
 import { el, one } from './dom.js?v=0.18.22';
 // CSS fills the viewport on iPhone/webviews without Element Fullscreen support.
@@ -39,7 +40,7 @@ export function setupFullscreen({document,window,onChange=()=>{},startActive=fal
     setActive(true);label();
     button.addEventListener('click',()=>{if(document.fullscreenElement===studio)exitNative();else{try{Promise.resolve(studio.requestFullscreen()).catch(()=>{});}catch{/* The page already fills the screen. */}}});
     document.addEventListener('fullscreenchange',label);
-    window.addEventListener('pagehide',exitNative);
+    frontOf(document,window).on({gone:exitNative});
     // The browser's bars go on the first tap too (the person on Android Chrome, 2026-12-13: 「也不是全螢幕」;
     // the 全螢幕 button sits in the … menu). Only events that give the page a user activation (touchend,
     // click, keydown: pointerdown comes too early, devices/sound-out/music.js). Leaving it with the button stays left.
@@ -56,7 +57,7 @@ export function setupFullscreen({document,window,onChange=()=>{},startActive=fal
     else if(ownedNative){ownedNative=false;setActive(false);}
   });
   onDocument(document,'keydown',event=>{if(active&&event.key==='Escape')exit();});
-  window.addEventListener('pagehide',exit);
+  frontOf(document,window).on({gone:exit});
   if(startActive){
     setActive(true);
     if(nativeOnFirstTap&&studio.requestFullscreen){

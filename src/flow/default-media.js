@@ -1,3 +1,4 @@
+import { frontOf } from '../devices/display/front.js?v=0.18.22';
 import { coachCalled, spaced } from '../coach/model/coaches.js?v=0.18.22';
 import { mediaActions, mediaWishStore, deviceLook } from '../devices/media-wish.js?v=0.18.22';
 import { onDocument } from '../devices/touch/index.js?v=0.18.22';
@@ -97,16 +98,13 @@ export function setupDefaultMedia({need=()=>({camera:true,mic:true}) /* does the
  // The system's own question takes the focus and gives it back: that is an answer, not a return.
  let asked=false;
  const asking=()=>camera.mediaStatus.phase==='requesting'||voice.mediaStatus.phase==='starting';
- globalThis.addEventListener?.('blur',()=>{asked=asking();});
- const back=event=>{if(disposed||document.hidden)return;if(event?.type==='focus'&&asked){asked=false;return check();}if(Date.now()-backAt>5000){backAt=Date.now();tappedAt=-Infinity;cameraTried=0;micTried=0;refused=false;retryNext=true;}check();};
- document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!attempted)start();else back();});
- globalThis.addEventListener?.('pageshow',back);
- globalThis.addEventListener?.('focus',back);
+ const back=()=>{if(disposed||document.hidden)return;if(Date.now()-backAt>5000){backAt=Date.now();tappedAt=-Infinity;cameraTried=0;micTried=0;refused=false;retryNext=true;}check();};
+ const unwatch=frontOf(document).on({back(){if(attempted)back();else start();},focus(){if(asked){asked=false;check();}else back();},blur(){asked=asking();}});
  const timer=setInterval?.(()=>{if(!document.hidden)check();},everyMs);timer?.unref?.(); // (Node tests: do not keep the process alive)
  refresh();start();
  return {refresh,start,check,set,
   // A show stops listening while it plays and lets go after (the microphone open and the sound used are two things).
   holdMic(on){holdMic=Boolean(on);if(!holdMic)check();},
   get wish(){return wishStore.value;},
-  dispose(){disposed=true;clearInterval(timer);},get attempted(){return attempted;}};
+  dispose(){disposed=true;unwatch();clearInterval(timer);},get attempted(){return attempted;}};
 }

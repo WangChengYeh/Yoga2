@@ -1,3 +1,4 @@
+import { frontOf } from '../../devices/display/front.js?v=0.18.22';
 import { coachIs } from '../model/coaches.js?v=0.18.22';
 import { contextPreference, contextLabel, DEFAULT_CONTEXT_WINDOW } from '../../devices/ai/context-settings.js?v=0.18.22';
 import { APP_VERSION } from '../../release.js?v=0.18.22';
@@ -326,9 +327,12 @@ export function setupVoicePanel({ onListenOff=()=>{} /* said 「停止聆聽」:
   $('voice-form').addEventListener('submit',(event)=>{event.preventDefault();const text=$('voice-input').value.trim();if(text)session.acceptText(text);});
   // In the apps, listening that was on comes back after switching away and back (the web page asks again).
   let listenOnReturn=false;
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden){hintSpeech.start();startAI();if(listenOnReturn&&!session.wanted)session.enable();listenOnReturn=false;return;}if(document.hidden){listenOnReturn=Boolean(window.__yoga2App&&session.wanted);cancelWelcome();narrator.suspend();session.stop();hintSpeech.stop();/* Downloading or loading goes on in the background (issue 213); a ready model is released. */if(ai.phase!=='loading')ai.disable();}});
-  window.addEventListener('pageshow',event=>{if(event.persisted&&!document.hidden)startAI();});
-  window.addEventListener('pagehide',()=>{cancelWelcome();narrator.suspend();session.stop();hintSpeech.stop();ai.disable();});
+  const quiet=()=>{cancelWelcome();narrator.suspend();session.stop();hintSpeech.stop();};
+  frontOf(document,window).on({
+    away(){listenOnReturn=Boolean(window.__yoga2App&&session.wanted);quiet();/* Downloading or loading goes on in the background (issue 213); a ready model is released. */if(ai.phase!=='loading')ai.disable();},
+    back(){hintSpeech.start();startAI();if(listenOnReturn&&!session.wanted)session.enable();listenOnReturn=false;},
+    gone(){quiet();ai.disable();},
+  });
   let hushed=false;
   return {
     // The coach says something on her own (娛樂模式 after a finished session); shown and spoken like a reply.

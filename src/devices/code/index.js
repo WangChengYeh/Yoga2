@@ -5,6 +5,7 @@
 // the ring and the camera never load again. Only starting the page again clears it.
 // One owner for this: load() says why a load failed (the server down, or the page's memory of a failure), and
 // restart() starts the page again with a note of what to go back to (takeResume() after it is up).
+import { frontOf } from '../display/front.js?v=0.18.22';
 export const CODE_LOAD_FAILED = /Importing a module script failed|error loading dynamically imported module|Failed to fetch dynamically imported module|Load failed/i;
 export const isCodeLoadFailure = error => CODE_LOAD_FAILED.test(String(error?.message || error || ''));
 
@@ -48,7 +49,7 @@ export function createCodeFiles({ fetch = globalThis.fetch, storage = globalThis
     /** Where she stands in the town is kept while the page goes (an update, a reload; issue 787); where: () → { x, z, heading } or null. */
     keepPlace(where, page = globalThis) {
       const save = () => { const p = where(); try { if (p) storage?.setItem(PLACE, JSON.stringify({ x: p.x, z: p.z, heading: p.heading })); else storage?.removeItem(PLACE); } catch {} };
-      page.addEventListener?.('pagehide', save); return save;
+      frontOf(page.document, page).on({ gone: save }); return save;
     },
     /** The place kept by the page before this one, once; null: the yoga room. */
     takePlace() {

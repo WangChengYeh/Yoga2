@@ -8,6 +8,7 @@
 //   - pieces go to the store as they arrive (store.js), so a page started again goes on too;
 //   - a file put together from parts is checked against its hash before anyone gets it.
 // The first request asks for the whole file, not a part: GitHub Pages zips whole files only (5.9 MB for Luna's 7.9).
+import { frontOf } from '../display/front.js?v=0.18.22';
 import { PIECE } from './store.js?v=0.18.22';
 export const STALL_MS = 20000;
 export const WAITS = Object.freeze([500, 1000, 2000, 4000, 8000, 8000]);  // between tries that brought nothing new
@@ -82,8 +83,8 @@ export function createFile(url, { bytes = 0, store = null, fetch = globalThis.fe
     finally { clearTimeout(timer); signal?.removeEventListener('abort', quit); }
   }
   const inFront = signal => !document?.hidden ? null : new Promise(resolve => {
-    const seen = () => { if (document.hidden && !signal?.aborted) return; document.removeEventListener('visibilitychange', seen); signal?.removeEventListener('abort', seen); resolve(); };
-    document.addEventListener('visibilitychange', seen); signal?.addEventListener('abort', seen);
+    const seen = () => { unwatch(); signal?.removeEventListener('abort', seen); resolve(); }, unwatch = frontOf(document).on({ back: seen });
+    signal?.addEventListener('abort', seen);
   });
   const result = () => data.length === got ? data.buffer : data.slice(0, got).buffer;
   const halt = signal => { if (signal?.aborted) { tell('stopped'); throw signal.reason; } };
