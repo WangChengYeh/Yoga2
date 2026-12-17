@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { createCar, carAt, CAR, CAR_LOOP, touches } from '../src/coach/roam/play-car.js';
 import { TOWN, SHORE_Z, gateSpots, GATES_PER_MAP } from '../src/coach/roam/level-layout.js';
 import { ROAD, WALK, offRoad, roadAt, roadLength } from '../src/coach/roam/road.js';
-import { FOOT, PINES, createMountains, heightAt, sideOver } from '../src/coach/roam/mountains.js';
+import { FOOT, GROWS, createMountains, heightAt, sideOver } from '../src/coach/roam/mountains.js';
 
 // The person, 2026-12-15: 「做一台車子，把街道擴張到可以來回」.
 const corners = p => [[-1, -1], [-1, 1], [1, -1], [1, 1]].map(([a, b]) => {
@@ -62,7 +62,7 @@ test('mountains stand along the road\'s outer side, off the road, down to the be
     const [west, south] = rocks; south.onBeforeRender(null, null, { position: { x: 0, y: 6, z: 25 } }); west.onBeforeRender(null, null, { position: { x: 0, y: 6, z: 25 } }); assert.equal(south.geometry.drawRange.count, 0); assert.equal(west.geometry.drawRange.count, Infinity);
     south.onBeforeRender(null, null, { position: { x: 0, y: 28, z: 8 } }); assert.equal(south.geometry.drawRange.count, Infinity);
   }
-  for (const [x, , z] of PINES) assert.ok(offRoad(x, z) > FOOT + 2);
+  for (const [x, , z, size, , kind] of GROWS) assert.ok(offRoad(x, z) - (kind === 3 ? size : 0) > (kind === 3 ? ROAD.width / 2 : FOOT + 1), 'a stone or a tree on the road');
   for (const [x, z] of [[WALK.x, 0], [-WALK.x, -10], [0, WALK.south]]) assert.ok(offRoad(x, z) < ROAD.width / 2);
 assert.deepEqual([[0, 6, 25], [-40, 6, -10], [40, 6, -10], [0, 28, 8], [0, 2, -7], [ROAD.x, 1.3, 0]].map(([x, y, z]) => sideOver({ x, y, z })), [1, 0, 2, -1, -1, -1]);
 });
