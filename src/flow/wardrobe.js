@@ -8,11 +8,11 @@ import { createCoachSwitch } from '../coach/model/coach-glb.js?v=0.18.28';
 const MB = n => (n / 1e6).toFixed(1);
 /** current(): the name the coach's GLB is kept under, or null for Luna. changed(): draw the bar again. */
 export function createWardrobe({ current = () => null, changed = () => {}, say = () => {}, onRuntime = () => {}, onFailure = () => {}, coaches = COACHES, net = theNet, change = createCoachSwitch() } = {}) {
-  let busy = null, line = '';
+  let busy = null, line = '', gone = false; // gone: changed, and the page is starting again: a second tap would write the file once more under it (issue 926)
   const now = () => { const id = coachNow(current())?.id; return coaches.find(c => c.id === id) || null; };
   const tell = text => { if (line !== text) { line = text; changed(); } };
   async function choose(i) {
-    const c = coaches[i]; if (!c || busy) return false;
+    const c = coaches[i]; if (!c || busy || gone) return false;
     if (!c.ready) { tell(`${c.name}還在準備，好了就可以換。`); return false; }
     if (c === now()) { tell(`現在的教練就是${c.name}。`); return false; }
     busy = c; onRuntime('coach-change', { phase: 'start', code: c.id });
@@ -24,7 +24,7 @@ export function createWardrobe({ current = () => null, changed = () => {}, say =
         tell(`換成${c.name}，馬上就好…`);
         await change.use(new Blob([data], { type: 'model/gltf-binary' }), c.name, { checked: true });
       }
-      onRuntime('coach-change', { phase: 'done', code: c.id }); return true;
+      onRuntime('coach-change', { phase: 'done', code: c.id }); gone = true; return true;
     } catch (error) {
       onFailure('levels', 'COACH_CHANGE_FAILED', { stage: c.id, error }); onRuntime('coach-change', { phase: 'failed', code: c.id });
       tell(`${c.name}沒有換成，網路好一點再點一次。`); return false;

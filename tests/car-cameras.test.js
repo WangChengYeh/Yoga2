@@ -27,7 +27,7 @@ test('a tap on the taxi opens it, whole at once; two tiles a frame after that; t
   const t = town(), p = new THREE.Vector3(0, .7, 3).project(t.camera);
   assert.equal(t.cams.tap(-.9, .9), false); assert.equal(t.cams.what(p.x, p.y).kind, 'car'); assert.equal(t.cams.tap(p.x, p.y), true); assert.equal(t.cams.on, true);
   assert.equal(t.drawn.length, 9); assert.equal(new Set(t.drawn.map(d => d.tile.join())).size, 9); assert.ok(t.drawn.every(d => d.o.shadows === false));
-  assert.deepEqual(t.drawn.map(d => d.shown), [...Array(8).fill(false), true], 'the car is only in the picture from above'); assert.equal(t.car.visible, true);
+  assert.ok(t.drawn.every(d => d.shown === false), 'its own roof is in no picture'); assert.equal(TILES[8].name, '駕駛', 'issue 927'); assert.equal(t.car.visible, true);
   t.cams.draw(); assert.equal(t.drawn.length, 11); assert.equal(t.over.length, 1);
   assert.equal(t.cams.tap(.9, -.9), true); assert.equal(t.cams.on, false); t.cams.draw(); assert.equal(t.over.length, 1); assert.deepEqual(t.log, ['open', 'closed']);
 });

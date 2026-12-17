@@ -279,7 +279,7 @@ async function init() {
     window.__yoga2CoachDownload = ({ onEvent, ...options }) => createNet(options).get(coachModelUrl, { onEvent }); // full test (issue 761): a net of its own
     // 換教練: a GLB saved in this browser replaces Luna; if it cannot load, Luna it is.
     let model = null; coachSource = coachModelUrl;
-    try { const saved = await loadSavedCoach(); if (saved) { model = saved.model; coachName = saved.name; callCoach(coachName); coachSource = saved.glb; } }
+    try { const saved = await loadSavedCoach({ onAgain: error => { runtimeLog.record('coach-glb-again', {}); failureLog.record('scene', 'COACH_GLB_FETCHED_AGAIN', { stage: 'saved-coach', error }); } }); if (saved) { model = saved.model; coachName = saved.name; callCoach(coachName); coachSource = saved.glb; } }
     catch (error) { runtimeLog.record('coach-glb-error', { message: String(error?.message || error).slice(0, 120) }); failureLog.record('scene', 'COACH_GLB_ERROR', { stage: 'saved-coach', error }); }
     setupCoachPanel({ document, current: coachName });
     // Luna or the person's GLB: the same texture size and the same GPU ledger entry (issue 652).

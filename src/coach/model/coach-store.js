@@ -15,8 +15,10 @@ export function createCoachStore({ indexedDB = globalThis.indexedDB } = {}) {
     request.onsuccess = () => { value = request.result; }; tx.oncomplete = () => resolve(value); tx.onerror = tx.onabort = () => reject(tx.error || new Error('模型儲存失敗。'));
   }); };
   return {
-    load: () => run('readonly', s => s.get(KEY)).then(v => v?.glb instanceof Blob ? v : null),
-    save: (glb, name) => run('readwrite', s => s.put({ glb, name: String(name || 'coach.glb').slice(0, 160) }, KEY)),
+    // The bytes themselves, not a Blob: an iPhone keeps a Blob as a file beside the data base, and a page that started
+    // again while it was being written could not read it any more (issue 926: NotReadableError, and Luna was back).
+    load: () => run('readonly', s => s.get(KEY)).then(v => v?.glb instanceof Blob ? v : v?.glb?.byteLength ? { ...v, glb: new Blob([v.glb], { type: 'model/gltf-binary' }) } : null),
+    save: async (file, name) => { const glb = file instanceof Blob ? await file.arrayBuffer() : file; return run('readwrite', s => s.put({ glb, name: String(name || 'coach.glb').slice(0, 160) }, KEY)); },
     remove: () => run('readwrite', s => s.delete(KEY)),
   };
 }

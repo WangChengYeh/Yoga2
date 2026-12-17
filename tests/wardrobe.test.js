@@ -26,7 +26,9 @@ test('a tap on 阿橘 downloads it (how far it is shows), keeps it and starts ag
   assert.deepEqual(a.did, [`coaches/orange.glb?v=h-${COACHES[1].sha}`, 'save 阿橘', 'reload']);
   assert.ok(a.lines.some(l => /下載阿橘… 3\.0 \/ 6\.7 MB/.test(l)), a.lines.join('|'));
   assert.equal(a.w.view.note, '現在：阿橘');
-  assert.equal(await a.w.chooseById('luna'), true); assert.deepEqual(a.did.slice(-2), ['remove', 'reload']);
+  // A second tap while the page is starting again writes nothing (issue 926).
+  assert.equal(await a.w.chooseById('orange'), false); assert.equal(await a.w.chooseById('luna'), false); assert.equal(a.did.length, 3);
+  const b = make({ name: '阿橘' }); assert.equal(await b.w.chooseById('luna'), true); assert.deepEqual(b.did.slice(-2), ['remove', 'reload']);
 });
 test('one still being made, the coach already here, and no network: she stays, and the bar says why', async () => {
   const a = make({ coaches: [...COACHES, { id: 'next', name: '下一位', picture: 'next.webp', ready: false }] }); assert.equal(await a.w.chooseById('next'), false); assert.match(a.w.view.warning, /還在準備/);
@@ -57,4 +59,11 @@ test('after the change the new coach stands in the street before the door, not b
 });
 test('a line of the room\'s own (Luna\'s clothes, issue 811) shows on the bar, and goes', () => {
   let drawn = 0; const w = createWardrobe({ changed: () => drawn++ }); w.tell('再點 3 下'); assert.equal(w.view.warning, '再點 3 下'); w.tell(''); assert.equal(w.view.warning, ''); assert.equal(drawn, 2);
+});
+
+test('issue 926: a kept coach that cannot be read any more is fetched once more and kept again; a file of one\'s own says so', async () => {
+  const { loadSavedCoach } = await import('../src/coach/model/coach-glb.js'), bad = new Blob(['x']), good = new Blob(['good']), kept = []; let told = 0;
+  const opts = name => ({ store: { load: async () => ({ glb: bad, name }), save: async (glb, n) => kept.push([glb, n]) }, load: async ({ glb }) => { if (glb === bad) throw new Error('The I/O read operation failed.'); return { model: 1 }; }, again: async n => (n === '阿中' ? good : null), onAgain: () => told++ });
+  const coach = await loadSavedCoach(opts('阿中')); assert.equal(coach.name, '阿中'); assert.equal(coach.glb, good); assert.deepEqual(kept, [[good, '阿中']]); assert.equal(told, 1);
+  await assert.rejects(loadSavedCoach(opts('mine.glb')), /I\/O read/); assert.equal(kept.length, 1);
 });
