@@ -95,6 +95,11 @@ export function kittens(list) {
   const group = new THREE.Group(); group.name = 'Yoga2Kittens';
   const all = list.map((d, i) => { const k = kitten({ ...d, doing: d.path ? 'walk' : d.doing, seed: i }); if (d.at) { k.group.position.set(...d.at); k.group.rotation.y = (d.turn || 0) * Math.PI / 180; } group.add(k.group); return { ...d, k, pace: 1, late: 0, eye: null, home: k.group.rotation.y }; });
   let before = null;
+  // Somebody looks at one of them: another that walks waits before it comes between (the orange one filled the picture of the cream one).
+  const between = (a, p) => Math.min(...all.filter(o => o !== a && o.eye).map(o => {
+    const c = o.k.group.position, dx = c.x - o.eye.x, dz = c.z - o.eye.z, k = Math.max(0, Math.min(1, ((p.x - o.eye.x) * dx + (p.z - o.eye.z) * dz) / (dx * dx + dz * dz || 1)));
+    return Math.hypot(p.x - o.eye.x - dx * k, p.z - o.eye.z - dz * k) / (.2 + .45 * (a.size || 1));
+  }), Infinity);
   return {
     group, get count() { return all.length; },
     /** Where each one is now, in the world: { x, y, z, turn, size, doing }. */
@@ -106,7 +111,8 @@ export function kittens(list) {
     update(time) {
       const dt = before == null ? 0 : Math.min(.1, Math.max(0, time - before)); before = time;
       for (const a of all) {
-        if (a.path) { if (a.eye) a.late += dt; /* it stops, and goes on from there */ const p = along(a.path, a.speed || .45, time - a.late); a.k.group.position.set(p.x, a.y || 0, p.z); a.home = p.heading; a.pace += ((p.walking && !a.eye ? 1 : 0) - a.pace) * Math.min(1, dt * 8); }
+        if (a.path) { const at = a.k.group.position, waits = !a.eye && dt > 0 && between(a, at) >= 1 && between(a, along(a.path, a.speed || .45, time - a.late)) < 1;
+          if (a.eye || waits) a.late += dt; /* it stops, and goes on from there */ const p = along(a.path, a.speed || .45, time - a.late); a.k.group.position.set(p.x, a.y || 0, p.z); a.home = p.heading; a.pace += ((p.walking && !a.eye && !waits ? 1 : 0) - a.pace) * Math.min(1, dt * 8); }
         // One that lies down turns its head, and its body only as far as the neck does not reach.
         const at = a.k.group.position, dx = a.eye ? a.eye.x - at.x : 0, dz = a.eye ? a.eye.z - at.z : 0, rel = Math.atan2(Math.sin(Math.atan2(dx, dz) - a.home), Math.cos(Math.atan2(dx, dz) - a.home)), neck = a.k.doing === 'sleep' ? Math.max(-1, Math.min(1, rel)) : 0;
         if (a.eye) a.toward = [neck, Math.max(0, Math.min(.75, .8 * Math.atan2(a.eye.y - at.y - .35 * (a.size || 1), Math.hypot(dx, dz))))];

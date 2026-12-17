@@ -133,11 +133,12 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
     stageCamera.lookAt(controls.target); stageCamera.update();
   }
   // The close shot with nothing of the town between the camera and her (the first clear one of
-  // CLOSE_TURNS); in a level the town is hidden and the venue is built around her spot.
+  // CLOSE_TURNS); in a level the town is hidden and the venue says what is open (a net post stood before her face).
   const ray = new THREE.Raycaster(), from = new THREE.Vector3(), to = new THREE.Vector3();
+  let open = null; // what the place she has come into says is open (flow/place-behind.js)
   function clearClose() {
     const h = coach.state.heading, [x, , z] = feet();
-    if (!world.visible) return closeShot(h, camera.fov, cameraZoom());
+    if (!world.visible) return (open && [0, .3, -.3, .6, -.6, 1.2, -1.2].map(turn => closeShot(h + turn, camera.fov, cameraZoom())).find(s => open({ x, z }, new THREE.Vector3(x + s.pos[0], s.pos[1], z + s.pos[2])))) || closeShot(h, camera.fov, cameraZoom());
     for (const turn of CLOSE_TURNS) {
       const shot = closeShot(h + turn, camera.fov, cameraZoom());
       from.set(x, 1.2, z); to.set(x + shot.pos[0], shot.pos[1], z + shot.pos[2]);
@@ -159,8 +160,8 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
   const adjustSaid = () => { const a = person.value; return { turnDeg: Math.round(a.turnDeg) + 0, upDeg: Math.round(a.upDeg) + 0, zoom: +(1 / a.zoom).toFixed(2) }; };
   const sphere = (pos, target) => { const o = pos.map((v, i) => v - target[i]), r = Math.hypot(...o); return { r, az: Math.atan2(o[0], o[2]), el: Math.asin(Math.max(-1, Math.min(1, o[1] / (r || 1)))) }; };
   const withAdjust = shot => ({ kind: shot.kind, ...person.apply(shot.pos, shot.target, { ...reach(), eyeY: shot.kind === 'person' ? null : EYE_Y }) });
-  function aim(kind, { now = false } = {}) {
-    if (!active) return false;
+  function aim(kind, { now = false, open: said = null } = {}) {
+    if (!active) return false; if (now) open = said;
     // What the finger has changed so far is the person's, also when the program picks its next shot right now.
     if (now) { person.reset(); from0 = null; settling = null; } else takeAdjust();
     manual = !now && finger; lead = null; if (manual) from0 = seen(); else settling = null;

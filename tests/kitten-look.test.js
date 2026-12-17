@@ -81,3 +81,11 @@ test('a place that is left takes the camera back first: it stands where it stood
   t.stage.takeBack(); assert.equal(t.look.on, false); assert.ok(t.camera.position.distanceTo(before) < 1e-6); assert.ok(t.controls.target.distanceTo(aim) < 1e-6); assert.equal(t.camera.zoom, 1);
   t.camera.position.set(1, 2, 3); t.stage.takeBack(); assert.deepEqual(t.camera.position.toArray(), [1, 2, 3], 'given back once');
 });
+test('in the yoga hall her own mat is not in the picture of the kitten, and the camera sees near things again after it', () => {
+  const t = town(); t.places[0].bare = true; t.look.tap(...t.where(0), 0); t.run(0, 2);
+  const box = t.cats.box(0), cam = t.camera, depth = p => -p.clone().applyMatrix4(cam.matrixWorldInverse).z; cam.updateMatrixWorld(true);
+  assert.ok(cam.near > .5 * cam.position.distanceTo(t.controls.target), `${cam.near}`);
+  for (let i = 0; i < 8; i++) assert.ok(depth(new THREE.Vector3(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z)) > cam.near, 'all of the kitten is there');
+  t.look.tap(.9, .9, 3); t.run(3, 1); assert.equal(cam.near, .1);
+  const out = town(); out.look.tap(...out.where(0), 0); out.run(0, 2); assert.equal(out.camera.near, .1, 'in the town the street goes on to her feet');
+});

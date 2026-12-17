@@ -26,3 +26,10 @@ test('the town\'s kittens keep off the doors and the car\'s road; the hall\'s ke
   for (const k of HALL_KITTENS) assert.ok(Math.abs(k.at[0]) > .5 && k.at[2] < -1.2);
   assert.equal(kittens(TOWN_KITTENS).count, TOWN_KITTENS.length);
 });
+
+test('somebody looks at one kitten: another that walks waits before it comes between, and goes on afterwards', () => {
+  const cats = kittens([{ look: 'cream', doing: 'sit', at: [0, 0, -2] }, { look: 'orange', speed: .7, path: [[-4, -1], [4, -1]] }]), x = () => cats.spots()[1].x; let t = 0;
+  const run = s => { for (let i = 0; i < s * 20; i++) cats.update(t += .05); };
+  run(1); cats.notice(0, { x: 0, y: 1, z: 0 }); run(12); assert.ok(x() < -.6 && x() > -1.2, `${x()}`); const was = x(); run(2); assert.ok(Math.abs(x() - was) < .05);
+  cats.notice(0, null); run(3); assert.ok(x() > 0);
+});
