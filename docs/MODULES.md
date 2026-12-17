@@ -29,11 +29,12 @@
                      WebGL、WebGPU、指標事件、visualViewport、原生 AI（LiteRT-LM）、系統內建 AI。
 ```
 
-三條規則：
+四條規則：
 
 1. **只能往下叫，而且只能叫下一層。** 第 2 層要出聲，叫第 1 層的「聲音輸出」；不可以自己 `new Audio()` 或碰 `speechSynthesis`。第 3 層要教練暫停，叫暫停模組，由它通知第 2 層；不可以自己去停音樂。
 2. **往上只用「通知」。** 下層不認識上層。下層發生的事（一句話講完了、手指拖了多少、相機斷了）用建立時傳進來的函式或事件往上報。
-3. **第 0 層只出現在第 1 層。** `AudioContext`、`speechSynthesis`、`SpeechRecognition`、`getUserMedia`、`addEventListener('pointer…')`、`OrbitControls`、`renderer`、`visualViewport`、`navigator.gpu`、`__yoga2NativeLLM` 這些字，只可以寫在裝置層的檔案裡。這一條可以用程式檢查（見「怎麼守住」）。
+3. **第 0 層只出現在第 1 層。** `AudioContext`、`speechSynthesis`、`SpeechRecognition`、`getUserMedia`、`addEventListener('pointer…')`、`renderer`、`visualViewport`、`navigator.gpu`、`__yoga2NativeLLM` 這些字，只可以寫在裝置層的檔案裡。這一條可以用程式檢查（見「怎麼守住」）。
+4. **一件事一套邏輯，不留例外**（issue 907，人：「不該有例外」「各種module 都要用一套邏輯，不然bug 清不完」）。哪一層都一樣，見下面的「一件事一套邏輯」。
 
 ## 第 1 層：裝置層的模組群
 
@@ -123,7 +124,7 @@
 | `slots`：畫面上固定的幾個位置（上方按鈕列、下方控制列、提示、字幕、分數） | 第 2、3 層把要顯示的東西交給位置，不自己 `getElementById`。issue 583（控制都在下方）就是「下方控制列」這個位置的規則。 |
 | 通知：`onResize`、`onHidden` | |
 
-**狀態：第一部分完成（步驟 5）。** 現在是 `src/devices/display/`：`scene.js`（原 `practice-scene.js`：建立 renderer、鏡頭、OrbitControls、燈光、教練模型）、`picture.js`（`createPicture()`：畫一格、畫面大小和解析度、局部視窗、離屏畫一張圖、`canvas`）、`dom.js`（`el` / `one` / `all`：查找畫面元素唯一的入口）、`lighting.js`、`stage.js`、`coach-look.js`、`practice-layout.js`、`fullscreen.js`、`fullscreen-tools.js`、`keyboard-room.js`、`hint-display.js`、`camera-preview-layout.js`。別處不能再直接向 `document` 查元素、不能直接叫 renderer 畫圖或改大小、不能自己建立 renderer 和 OrbitControls（`tests/layers.test.js`）。
+**狀態：第一部分完成（步驟 5）。** 現在是 `src/devices/display/`：`scene.js`（原 `practice-scene.js`：建立 renderer、鏡頭、燈光、教練模型）、`picture.js`（`createPicture()`：畫一格、畫面大小和解析度、局部視窗、離屏畫一張圖、`canvas`）、`dom.js`（`el` / `one` / `all`：查找畫面元素唯一的入口）、`lighting.js`、`stage.js`、`coach-look.js`、`practice-layout.js`、`fullscreen.js`、`fullscreen-tools.js`、`keyboard-room.js`、`hint-display.js`、`camera-preview-layout.js`。別處不能再直接向 `document` 查元素、不能直接叫 renderer 畫圖或改大小、不能自己建立 renderer 和 OrbitControls（`tests/layers.test.js`）。
 
 例外：`update.js`（更新程式必須在其他東西都載入失敗時還能動，所以不依賴任何模組）。
 
@@ -137,9 +138,9 @@
 | `firstTap`：人點過螢幕了沒 | 給聲音輸出解鎖用。 |
 | `pause()` / `resume()` | 暫停時手勢不交給任何人。 |
 
-**狀態：第一部分完成（步驟 4）。** 現在是 `src/devices/touch/`：`index.js`（`onDocument()`：整個頁面的點擊、按下、按鍵；`onStageTap()`：點 3D 畫面，換成 −1…1 的座標；`touched()`）、`lesson-gestures.js`（原 `camera-gestures.js`）、`show-gestures.js`（原 `show-camera.js` 的手勢那一半；另一半「把調整量疊到分鏡上」搬到 `devices/stage-camera/adjust.js`）、`live-input.js`（即時遊戲的左右拖曳和方向鍵）。指標、滾輪、觸控事件和整頁的點擊／按鍵在 `src/` 裡只出現在這個資料夾。
+**狀態：第一部分完成（步驟 4）。** 現在是 `src/devices/touch/`：`index.js`（`onDocument()`：整個頁面的點擊、按下、按鍵；`onStageTap()`：點 3D 畫面，換成 −1…1 的座標；`touched()`）、`camera-gestures.js`（轉動和縮放畫面，每個地方同一套）、`live-input.js`（即時遊戲的左右拖曳和方向鍵）。指標、滾輪、觸控事件和整頁的點擊／按鍵在 `src/` 裡只出現在這個資料夾。
 
-畫面上的手指只有一個入口：`createStageGestures()`（人 2026-12-15：「往上下移，移動多少以上才是移，往左移也是，如果移動太少，就是點擊」）。手指左右、上下都沒超過 `MOVE`（20 像素）就是點擊，後面的鏡頭和手勢完全看不到移動；超過了才從那一刻交給它們。每個手勢都記進回報包（`touch`：點、拖、縮放，移多少、多久、幾根手指）。單一主人：`createStageOwner(who)`。畫面上的手指現在歸誰，和場景鏡頭跟隨的來源是同一個答案（`lesson`、`map`、`show`）；上課的手勢只在 `lesson` 時反應，表演的手勢只在 `show` 時反應，所以一次拖動不會同時動到兩樣東西。個別按鈕的 `click` 屬於顯示它的模組。
+畫面上的手指只有一個入口：`createStageGestures()`（人 2026-12-15：「往上下移，移動多少以上才是移，往左移也是，如果移動太少，就是點擊」）。手指左右、上下都沒超過 `MOVE`（20 像素）就是點擊，後面的鏡頭和手勢完全看不到移動；超過了才從那一刻交給它們。每個手勢都記進回報包（`touch`：點、拖、縮放，移多少、多久、幾根手指）。單一主人：`createStageOwner(who)`。畫面上的手指現在歸誰，和場景鏡頭跟隨的來源是同一個答案（`lesson`、`map`、`show`）；手指只改「人的調整量」，再由現在的來源畫出來，所以一次拖動不會同時動到兩樣東西。個別按鈕的 `click` 屬於顯示它的模組。
 
 ### 場景鏡頭 `devices/stage-camera`
 
@@ -148,13 +149,13 @@
 | 介面 | 用途 |
 |---|---|
 | `follow(source)`：鏡頭現在聽誰的 | 來源有三種：上課的自動取景、地圖的導演、表演的分鏡。一次只有一個。 |
-| `adjust`：人的調整量（左右幾度、上下幾度、遠近幾倍）；`resetAdjust()` | 人的拖和捏只改這個數字，疊在來源給的鏡位上；換場景歸零（issue 305）。 |
-| `limits(source)`：這個來源允許的角度和距離範圍 | 每個來源自己的範圍，不再互相借用、還原。 |
+| `person`：人的調整量（左右幾度、上下幾度、遠近幾倍）；`reset()` | 人的拖、捏和口令（「近一點」「側面」「俯瞰街景」）只改這個數字；換場景歸零（issue 305）。 |
+| `laid(鏡位, 眼睛, { reach, lowest, wall })` → `stand(…)` | 來源給自己的鏡位，這裡照 `round-eyes.js` 疊上人的調整量，再站過去。每個來源都走這一條，沒有第二條。 |
 | `personCanMove`：只讀 | 規則只有一條：沒暫停、來源允許。 |
 
-**狀態：第一部分完成（步驟 3）。** 現在是 `src/devices/stage-camera/`：`index.js`（`createStageCamera()`：`setPosition` / `copyPosition` / `lerpPosition`、`setTarget` / `copyTarget` / `lerpTarget`、`lookAt`、`fov` / `near` / `far` / `aspect` 加 `project()`、`limits`、`update()`、`personCanMove`）、`director.js`（原 `camera-director.js`）、`framing.js`（原 `auto-framing.js`）。主程式、關卡、娛樂模式裡 75 處直接改鏡頭的寫法都改成走這個介面；`tests/layers.test.js` 檢查別處不能再寫鏡頭的位置、鏡頭參數、看的點和轉動範圍。讀（位置、距離、投影）不限制。 點小貓時鏡頭跟著來源 `kitten`（`coach/roam/kitten-look.js`，issues 780、782），地圖和課程的鏡頭不會跟它搶。看的時候她蹲下（`kittenLook.crouch`，`play-motion.js crouched()`，issue 795），鏡頭跟著她的眼睛。
+**狀態：第一部分完成（步驟 3）。** 現在是 `src/devices/stage-camera/`：`index.js`（`createStageCamera()`：`setPosition` / `copyPosition` / `lerpPosition`、`setTarget` / `copyTarget` / `lerpTarget`、`lookAt`、`fov` / `near` / `far` / `aspect` 加 `project()`、`laid()`、`stand()`、`update()`、`personCanMove`）、`director.js`（原 `camera-director.js`）、`framing.js`（原 `auto-framing.js`）。主程式、關卡、娛樂模式裡 75 處直接改鏡頭的寫法都改成走這個介面；`tests/layers.test.js` 檢查別處不能再寫鏡頭的位置、鏡頭參數和看的點。讀（位置、距離、投影）不限制。 點小貓時鏡頭跟著來源 `kitten`（`coach/roam/kitten-look.js`，issues 780、782），地圖和課程的鏡頭不會跟它搶。看的時候她蹲下（`kittenLook.crouch`，`play-motion.js crouched()`，issue 795），鏡頭跟著她的眼睛。
 
-`follow(() => 來源)`：鏡頭一次只跟一個來源——`lesson`（上課視角和自動取景）、`map`（小鎮的導演、開門）、`show`（表演的分鏡、表演後滑向瑜伽墊）。這個答案只在 `app.js` 給一次，每次有人寫鏡頭時都會問。每個來源拿到的是 `stageCamera.as(名字)`：輪到它時才寫得進「站在哪、看哪」，其他時候寫了沒有作用，並記在 `refused`（回報包看得到誰在不該寫的時候寫）。鏡頭的焦段和限制不擋：來源離開時自己放回去。表演結束時先把鏡頭放回原處再交出去。
+`follow(() => 來源)`：鏡頭一次只跟一個來源——`lesson`（上課視角和自動取景）、`map`（小鎮的導演、開門）、`show`（表演的分鏡、表演後滑向瑜伽墊）。這個答案只在 `app.js` 給一次，每次有人寫鏡頭時都會問。每個來源拿到的是 `stageCamera.as(名字)`：輪到它時才寫得進「站在哪、看哪」，其他時候寫了沒有作用，並記在 `refused`（回報包看得到誰在不該寫的時候寫）。鏡頭的焦段不擋：來源離開時自己放回去。表演結束時先把鏡頭放回原處再交出去。
 
 **點 3D 的順序**（`app.js` 的 `onTap` 一處決定）：選單 → 開著的車子鏡頭 → Luna（`coach/model/outfit.js`，連點 7 下換衣服）→ 貓咪（`coach/roam/kitten-look.js`）→ 計程車（`coach/roam/car-cameras.js`）→ 計程車站牌（`coach/roam/taxi-stops.js`）→ 關卡的門和地面。每個模組自己說「這一下是不是我的」。
 
@@ -334,13 +335,32 @@ src/devices/      第 1 層  sound-out · mic · display · touch · stage-camer
 | 事情 | 擁有者 | 其他人怎麼用 |
 |---|---|---|
 | **暫停**：教練的所有事一起停、一起繼續 | `flow/pause.js` | 要暫停的人 `pause.hold('名字')`，好了 `pause.release('名字')`。會動、會出聲的東西 `pause.register('名字', { pause, resume })`；可以加 `{ except: ['hearing'] }` 表示某個原因不停它。現在按住的人有 `menu`（選單）和 `hearing`（人在說話）。 |
-| **手動鏡頭歸誰** | 場景鏡頭的 `personCanMove`，只有 `app.js` 主迴圈裡一行設定它 | 沒有人設定它。規則是「沒暫停、也沒有表演在用鏡頭 → 人可以轉」。 |
+| **手動鏡頭歸誰** | 場景鏡頭的 `personCanMove`，只有 `app.js` 主迴圈裡一行設定它 | 沒有人設定它。規則每個地方都一樣：沒暫停、不在看貓、鏡頭不在滑向瑜伽墊 → 人可以動。 |
 | **瑜伽課的時間和播放狀態** | `app.js` 的 `dispatch` | `dispatch({ type: 'play' / 'pause' / 'seek' / 'tick' })`。 |
 | **關卡走到哪一步** | `flow/play-levels-state.js`（規則）、`flow/play-levels.js`（執行） | `levels.command(...)`、畫面上的按鈕。 |
 | **表演的時間、音樂、結束時刻** | `coach/show/player.js`（流程只問它結束了沒） | `levels.pause()` / `levels.resume()`、`levels.showTime`（只讀）。 |
 | **教練在地圖上的位置和動作** | `coach/roam/play-mode.js`、`coach/roam/play-motion.js` | `playMode.run([...])`；每一格由主迴圈給它經過的時間。 |
 | **AI 模型的選擇和載入** | `llm-choice.js`、`coach/talk/local-ai.js` | App 只照 `llm-choice.js` 的順序做。 |
 | **版本號** | `release.js`（由 `package.json` 產生） | `versioned(url)`。 |
+
+## 一件事一套邏輯
+
+人 2026-12-17：「不該有例外」「已一套邏輯做事才不會有一堆bug」「把整個邏輯重新review, 各種module 都要用一套邏輯，不然bug 清不完」（issue 907）。同一件事寫了兩份，兩份遲早不一樣，人看到的就是 bug。要改下面的事，只改「規則在哪」那個檔案。
+
+| 事情 | 唯一的規則 | 規則在哪 | 各個地方只給什麼 |
+|---|---|---|---|
+| **人轉動、縮放鏡頭** | 左右、上下都繞著她的眼睛；遠近沿著到眼睛的線，越近越平視；手一放就停；換場景歸零 | `devices/stage-camera/round-eyes.js` | 自己的鏡位（站哪、看哪），和最近最遠、最低、牆在哪 |
+| **手指怎麼變成轉動、縮放** | 一指轉、兩指或滾輪縮放、點兩下還原；每個地方一樣快 | `devices/touch/camera-gestures.js` | 無 |
+| **現在人能不能動鏡頭** | 沒暫停、不在看貓、鏡頭不在滑向瑜伽墊，就可以 | `app.js` 主迴圈一行（`personCanMove`） | 無 |
+| **相機、麥克風、聲音三顆按鈕** | 按鈕顯示和切換的都是「人要不要」；系統不允許也是一個回答，不會自己再問 | `flow/default-media.js` | 無 |
+| **東西放在場地的哪裡** | 位置只寫一次，場地照它蓋，表演照它擺姿勢 | `show-kit/<場地>-spots.js`（健身房：`gym-spots.js`） | 無 |
+| **暫停** | 見下面的「暫停模組」 | `flow/pause.js` | 自己怎麼停、怎麼繼續 |
+| **聲音歸誰** | 一次只給一邊，她先說 | `devices/sound-out/floor.js` | 要說的話、要放的音樂 |
+| **下載** | 都經過同一個入口 | `devices/net` | 網址和用途 |
+
+唯一「以眼睛當相機」的是點小貓（`coach/roam/kitten-look.js`）：那是從她的眼睛看出去，不是人在轉鏡頭。
+
+`tests/round-eyes.test.js` 用每一種鏡位（街景、近景、計程車、三人並排、上課、表演）跑同一組檢查，並且確認別的檔案沒有第二份規則。
 
 ## 暫停模組
 

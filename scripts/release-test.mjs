@@ -445,7 +445,7 @@ try {
       document.getElementById('play-mode').click(); await until(()=>L.state.phase==='map',30000); await sleep(1500); const leftWithMenu=on();
       const f1=F(); m.open=false; await until(()=>F()>f1+1,20000); const after=on();
       return {during,menuOpen,leftWithMenu,after,phase:L.state.phase};`);
-    check('issue 579: the person has the camera again after a menu opened in a show', i579.phase === 'map' && i579.during === false && i579.after === true, i579);
+    check('issue 579: the person has the camera again after a menu opened in a show', i579.phase === 'map' && i579.during === true && i579.menuOpen === false && i579.after === true, i579);
   }
   // Issue 864 「馬路上有兩個計程車站站牌，一左一右，人可以坐入車子，到另一端再下來」: to a stop, in, round the city, out at the other one.
   {
