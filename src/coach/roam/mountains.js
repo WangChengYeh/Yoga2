@@ -117,7 +117,7 @@ export function createMountains({ lowPower = false } = {}) {
     const rock = new THREE.Mesh(geometry, ground); rock.name = 'Yoga2Rock'; rock.onBeforeRender = (_, __, camera) => geometry.setDrawRange(0, !group.userData.whole && sideOver(from(camera)) === side ? 0 : Infinity); group.add(rock);
     shapes.forEach((shape, kind) => {
       const mine = GROWS.filter((g, i) => g[4] === side && g[5] === kind && (!lowPower || i % 2 === 0)), all = new THREE.InstancedMesh(shape, plant, mine.length);
-      mine.forEach(([x, y, z, s], i) => { all.setMatrixAt(i, m.makeScale(s, s * (.9 + .3 * hash(i, 2)), s).premultiply(turn.makeRotationY(i * 2.4)).setPosition(x, y, z)); const k = .82 + .36 * hash(i, 5); all.setColorAt(i, kind === 1 && i % 3 === 0 ? shade.setRGB(...(i % 2 ? [2.5, 1.25, 2.4] : [2.5, 1.55, 1.1])).multiplyScalar(k) /* in blossom */ : shade.setRGB(k * (kind === 3 ? 1 : .92 + .25 * hash(i, 6)), k, k)); });
+      mine.forEach(([x, y, z, s], i) => { all.setMatrixAt(i, m.makeScale(s, s * (.9 + .3 * hash(i, 2)), s).premultiply(turn.makeRotationY(i * 2.4)).setPosition(x, y, z)); const k = .82 + .36 * hash(i, 5); all.setColorAt(i, kind === 1 && i % 3 === 0 ? shade.setRGB(...(i % 2 ? [3.3, .95, 5.2] : [3.7, 1.35, 6.8])).multiplyScalar(k) /* in blossom */ : shade.setRGB(k * (kind === 3 ? 1 : .92 + .25 * hash(i, 6)), k, k)); });
       all.onBeforeRender = (_, __, camera) => { all.count = !group.userData.whole && sideOver(from(camera)) === side ? 0 : mine.length; }; group.add(all);
     });
   });
