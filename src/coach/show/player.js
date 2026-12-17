@@ -130,7 +130,7 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
     get waitsForTap() { return Boolean(playing?.waitTap); },
     // A show, the camera gliding to the mat: those move the camera, not the person or the map.
     // A show that asks: its act(), finish(), know() and acting (show-kit/play.js). null in any other show.
-    get stage() { return playing?.player.act ? playing.player : null; },
+    get stage() { return playing?.player.act || playing?.player.live ? playing.player : null; },
     get busy() { return Boolean(playing || settle); },
     get until() { return until; },
     set until(ms) { until = ms; },
@@ -224,7 +224,7 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
       if (adj.turnDeg || adj.upDeg) z.pos = person.apply(z.pos, z.target, { withZoom: false }).pos;
       stageCamera.setPosition(...z.pos); stageCamera.fov = c.fov; stageCamera.near = Math.min(camera.near, .05); stageCamera.project();
       look.set(...z.target); stageCamera.lookAt(look);
-      keepBig();
+      if (!playing.player.live) keepBig(); // a live game's camera is its own (it looks down a track)
       if (controls) stageCamera.copyTarget(look);
       if (place?.environment?.texture) scene.environmentIntensity = place.environment.intensity;
       // The score line and the move on one bar line: kept apart, so a move is never read as the name before it (report 700).

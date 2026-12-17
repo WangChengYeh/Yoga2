@@ -22,6 +22,13 @@ export const LEVELS = Object.freeze([
     "venue": "cosplay"
   },
   {
+    "id": "gates",
+    "name": "數字門大作戰",
+    "api": 1,
+    "venue": "gates",
+    "show": "gates"
+  },
+  {
     "id": "gym-1",
     "name": "健身房",
     "venue": "gym",
@@ -69,6 +76,7 @@ export const VENUES = Object.freeze({
   "arena": () => import('../venues/arena.js?v=0.18.8'),
   "cabin": () => import('../venues/cabin.js?v=0.18.8'),
   "cosplay": () => import('../venues/cosplay.js?v=0.18.8'),
+  "gates": () => import('../venues/gates.js?v=0.18.8'),
   "gym": () => import('../venues/gym.js?v=0.18.8'),
   "house": () => import('../venues/house.js?v=0.18.8'),
   "ring": () => import('../venues/ring.js?v=0.18.8'),
@@ -81,6 +89,7 @@ export const SHOWS = Object.freeze({
   "beach": () => import('../shows/beach.js?v=0.18.8'),
   "cabin": () => import('../shows/cabin.js?v=0.18.8'),
   "fighter": () => import('../shows/fighter.js?v=0.18.8'),
+  "gates": () => import('../shows/gates.js?v=0.18.8'),
   "house": () => import('../shows/house.js?v=0.18.8'),
   "robots": () => import('../shows/robots.js?v=0.18.8'),
   "workout": () => import('../shows/workout.js?v=0.18.8'),

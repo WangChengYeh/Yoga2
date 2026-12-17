@@ -4,9 +4,11 @@
 //   show-gestures.js     a show's drag and pinch on the stage
 //   onStageTap           a tap on the 3D picture, as −1…1 across and up
 //   onDocument           a click, a press or a key anywhere on the page (closing a panel, the first tap for sound)
+//   live-input.js        a live game's drag and arrow keys
 // A button's own click stays with whoever shows the button.
 export { setupCameraGestures, GESTURE_ZOOM } from './lesson-gestures.js?v=0.18.8';
 export { setupShowGestures } from './show-gestures.js?v=0.18.8';
+export { onLiveInput } from './live-input.js?v=0.18.8';
 
 const PAGE = new Set(['click', 'pointerdown', 'keydown', 'touchend']);
 let taps = 0;
