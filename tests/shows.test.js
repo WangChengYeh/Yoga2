@@ -129,3 +129,21 @@ test('issue 704: the box jump: she comes down facing forward, never backwards, a
   const on = KEYS.filter(q => q.t >= 15.5 && q.t < 22.5);
   for (let i = 1; i < on.length; i++) { const turn = on[i].yaw - on[i - 1].yaw; assert.ok(turn >= 0 && turn <= 60, 'one way round, in steps'); if (on[i].fly) assert.equal(turn, 0, 'no turning in the air'); }
 });
+
+test('issue 906: pull-ups: the hands hold the gym\'s own bar, and nothing of the rack goes through her', async () => {
+  const { BAR, RACK } = await import('../src/show-kit/gym-spots.js'), W = await import('../src/shows/workout.js'), { loadCharacter } = await import('./helpers/character.js');
+  assert.deepEqual(W.BAR, BAR, 'the show has no bar of its own');
+  const model = await loadCharacter(), stage = new THREE.Group(), world = new THREE.Group(); stage.add(model); world.add(stage); world.updateMatrixWorld(true);
+  const rig = createShowRig({ model, stage, rest: captureRest(model) }); rig.begin(); const player = await W.default.build({ THREE, rig });
+  const p = new THREE.Vector3(), body = [];
+  model.traverse(m => { if (!m.isSkinnedMesh) return; const g = m.geometry.attributes, names = m.skeleton.bones.map(b => b.name);
+    for (let i = 0; i < g.position.count; i += 7) { let hand = 0; for (let j = 0; j < 4; j++) if (/Hand/.test(names[g.skinIndex.getComponent(i, j)])) hand += g.skinWeight.getComponent(i, j); if (hand < .3) body.push([m, i]); } });
+  const far = { bar: 9, beam: 9 };
+  for (const t of [1.6, 2, 2.4, 2.8, 4, 5.2, 6, 6.6]) {
+    player.frame(t, .5);
+    for (const side of ['Left', 'Right']) { rig.where(`${side}HandMiddle1`, p); assert.ok(Math.hypot(p.y - BAR.y, p.z - BAR.z) < .05, `${t} s: ${side} hand ${p.toArray()}`); assert.ok(p.x > BAR.from + .05 && p.x < BAR.to - .05, `${t} s: between the posts`); }
+    for (const [m, i] of body) { m.getVertexPosition(i, p).applyMatrix4(m.matrixWorld); far.bar = Math.min(far.bar, Math.hypot(p.y - BAR.y, p.z - BAR.z) - BAR.r); far.beam = Math.min(far.beam, Math.hypot(p.y - RACK.beam, p.z - RACK.z - RACK.deep) - .053); }
+  }
+  player.dispose(); rig.end();
+  assert.ok(far.bar > .03, `her body is ${(far.bar * 100).toFixed(1)} cm from the bar`); assert.ok(far.beam > .03, `and ${(far.beam * 100).toFixed(1)} cm from the beam`);
+});

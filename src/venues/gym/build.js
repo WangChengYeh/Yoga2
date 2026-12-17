@@ -11,7 +11,8 @@ import { Reflector } from 'three/addons/objects/Reflector.js';
 import { load, mat, boxUV, scatter, put as place, growTree, plant, leafMat } from '../../show-kit/scan.js?v=0.18.21';
 import { createPicture } from '../../devices/display/picture.js?v=0.18.21';
 
-export const ROOM = { x: 6.4, back: -5.2, front: 7.2, top: 4.3 };
+import { ROOM, RACK, BAR, BOX } from '../../show-kit/gym-spots.js?v=0.18.21';
+export { ROOM };
 let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;      // 每次都一樣的亂數：每一格畫面的場景都相同
 
 function tex(w, h, draw, rx = 1, ry = 1) {
@@ -104,10 +105,13 @@ export async function buildGym(scene, renderer, { low = false } = {}) {
     rod(0.014, 1.5, M.chrome, 0, y, z, 'x', p); for (const s of [-1, 1]) { rod(0.025, 0.42, M.chrome, s * 0.89, y, z, 'x', p); let x = 0.70; for (const [r, t, m] of set) { plate(r, t, m, s * (x + t / 2), y, z, p); x += t + 0.006; } rod(0.035, 0.03, M.chrome, s * (x + 0.02), y, z, 'x', p); }
   };
   // 單槓架：靠後牆，四根直柱、兩條橫槓、吊環
-  { const g = group(0, ROOM.back + 0.55), xs = [-1.75, -0.6, 0.6, 1.75];
+  { const g = group(0, RACK.z), xs = RACK.xs;
     for (const x of xs) for (const z of [0, 0.95]) { box(0.075, 2.75, 0.075, M.steel, x, 1.375, z, g); box(0.2, 0.012, 0.2, M.steel, x, 0.006, z, g); for (let y = 0.4; y < 2.6; y += 0.12) rod(0.011, 0.004, M.chrome, x, y, z + 0.039, 'z', g).castShadow = false; }
     for (const z of [0, 0.95]) box(3.6, 0.075, 0.075, M.steel, 0, 2.72, z, g); for (const x of xs) box(0.075, 0.075, 0.95, M.steel, x, 2.72, 0.475, g);
-    for (const i of [0, 1, 2]) rod(0.017, xs[i + 1] - xs[i], M.chrome, (xs[i] + xs[i + 1]) / 2, 2.4, 0.95, 'x', g);
+    for (const i of [0, 1]) rod(0.017, xs[i + 1] - xs[i], M.chrome, (xs[i] + xs[i + 1]) / 2, 2.4, 0.95, 'x', g);
+    // 她拉的那一根（show-kit/gym-spots.js）：從兩根直柱往前伸出來，人在桿子下面，不會碰到橫槓
+    rod(BAR.r, BAR.to - BAR.from, M.chrome, BAR.x, BAR.y, BAR.z - RACK.z, 'x', g);
+    for (const x of [BAR.from, BAR.to]) { rod(0.02, BAR.out, M.steel, x, BAR.y, RACK.deep + BAR.out / 2, 'z', g); const s = rod(0.014, Math.hypot(BAR.out, 0.28), M.steel, x, BAR.y - 0.14, RACK.deep + BAR.out / 2, 'y', g); s.rotation.x = Math.atan2(BAR.out, 0.28); }
     for (const x of [-0.25, 0.25]) { box(0.028, 1.12, 0.004, M.yellow, x, 2.14, 0.475, g); const r = put(new THREE.TorusGeometry(0.105, 0.015, 14, 36), M.wood, x, 1.47, 0.475, g); r.rotation.y = 0.25; }
     box(1.15, 0.075, 0.075, M.steel, 0, 2.72, 0.475, g); }
   // 深蹲架、槓鈴、臥推椅：右後
@@ -126,7 +130,7 @@ export async function buildGym(scene, renderer, { low = false } = {}) {
   // 壺鈴一排：後牆左邊
   for (let i = 0; i < 5; i++) { const r = 0.085 + 0.012 * i, g = group(-2.55 - 0.4 * i, ROOM.back + 0.5, 0.2 * i); put(new THREE.SphereGeometry(r, 28, 20), M.rubber, 0, r * 0.95, 0, g); rod(r * 0.97, 0.03, [M.yellow, M.blue, M.red, M.teal, M.yellow][i], 0, r * 0.95, 0, 'z', g).scale.set(1.03, 1, 1.03); const h = put(new THREE.TorusGeometry(r * 0.62, 0.016, 12, 28, Math.PI * 1.15), M.steel, 0, r * 1.85, 0, g); h.rotation.z = -0.24; }
   // 跳箱、瑜伽球、捲起來的墊子
-  { const g = group(-4.75, -0.1, 0.35); box(0.75, 0.5, 0.6, M.wood, 0, 0.25, 0, g, 0.01); box(0.6, 0.4, 0.5, M.wood, 0.02, 0.7, 0, g, 0.01).rotation.y = 0.15; }
+  { const g = group(BOX.x, BOX.z, BOX.turn); box(0.75, 0.5, 0.6, M.wood, 0, 0.25, 0, g, 0.01); box(0.6, 0.4, 0.5, M.wood, 0.02, 0.7, 0, g, 0.01).rotation.y = 0.15; }
   put(new THREE.SphereGeometry(0.325, 48, 36), std(0x5fa8a0, 0.4), -3.55, 0.325, -3.5); put(new THREE.SphereGeometry(0.275, 48, 36), std(0xc99bb0, 0.4), -4.2, 0.275, -2.95);
   [[0x7b4fa0, 0], [0x3f8f7f, 1], [0x3a6ea5, 2]].forEach(([c, i]) => { rod(0.065, 0.62, std(c, 0.9), 4.6 + 0.16 * i, 0.31, -4.55); });
   // 飛輪車：左後
