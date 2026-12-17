@@ -181,7 +181,7 @@ export function setupVoicePanel({ onListenOff=()=>{} /* said 「停止聆聽」:
         const ruled=runRules(text);
         if(ruled.done){ruleShown(text,ruled);return ruled.reply;} // the web page too shows 「→ 慢一點」 (issue 376)
         if(!ai.ready||typeof ai.ask!=='function'){
-          if(ruled.intent==='unknown')return ['off','error'].includes(ai.phase)?'我在這裡。目前可以陪你練習這三個動作，也可以問我動作要領；完整對話暫時還沒準備好。':'我還在準備，先慢慢來。你可以先問今天的動作，準備好時再說開始。';
+          if(ruled.intent==='unknown')return ['off','error'].includes(ai.phase)?'我在這裡。可以說「開始」「暫停」，或「去健身房」到別的地方，也可以問我動作要領；完整對話暫時還沒準備好。':'我還在準備，先慢慢來。你可以先問今天的動作，準備好時再說開始。';
           return ruled.reply;
         }
         const ask=()=>ai.ask(text,getState(),currentContext(),currentContext).then(reply=>reply||ruled.reply);
@@ -214,10 +214,12 @@ export function setupVoicePanel({ onListenOff=()=>{} /* said 「停止聆聽」:
     // (回地圖, 下一關); everything else is the lesson's (暫停, 慢一點…).
     if(play.inLevel?.()){
       // While the show plays, its own buttons can be said; the lesson's words would work the lesson behind it.
-      if(!play.showing?.())return null;
+      const on=play.showing?.();if(!on)return null;
+      const picked={name:'show_choose',arguments:{said:text}},chosen=play.level?go.level(picked):null;
+      if(chosen!=null){shown(describeTool(picked),'rule');onRuntime('voice-play',{phase:'rule',code:picked.name});return chosen;}
       const asked=parseShowPhrase(text),done=asked&&play.level?go.level(asked):null;
       if(done!=null){shown(describeTool(asked),'rule');onRuntime('voice-play',{phase:'rule',code:asked.name});return done;}
-      return isFixedPhrase(text)&&!/看/.test(said)?'現在是表演時間，可以說「暫停」「繼續」或「跳過」。':null;
+      return on==='show'&&isFixedPhrase(text)&&!/看/.test(said)?'現在是表演時間，可以說「暫停」「繼續」或「跳過」。':null;
     }
     const steps=parseMovement(text);
     if(steps){shown(steps.map(describeTool).join('；'),'rule');onRuntime('voice-play',{phase:'rule',code:steps.map(s=>s.name).join('+')});return go.run(steps,text);}

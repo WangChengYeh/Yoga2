@@ -415,7 +415,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
     if (state.phase === 'map' && !way.out) { const me = playMode.state; if (Math.hypot(me.x - standAt(hall).x, me.z - standAt(hall).z) < TOWN.reach) return null; }
     return viaMap(id) ? '好，走回瑜伽館。' : null;
   });
-  const showSaid = createShowSaid({ phase: () => state.phase, player, photo, game: cur, pause, dispatch: event => dispatch(event), render: () => render() });
+  const showSaid = createShowSaid({ phase: () => state.phase, player, photo, game: cur, pause, dispatch: event => dispatch(event), render: () => render(), wardrobe });
   const flow = {
     // A level tool or phrase (coach-tools.js): what the coach says back, or null when it does not
     // apply now (then the phrase means something else, e.g. 「再一次」 in the lesson repeats the movement).
@@ -445,7 +445,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
         case 'again_level':
           if (at !== 'result') return null;
           dispatch({ type: show?.interactive ? 'replay' : 'again' }); return '好，這一關再做一次。';
-        default: return showSaid(step.name);
+        default: return showSaid(step.name, step.arguments);
       }
     },
     showNeedsTap,
