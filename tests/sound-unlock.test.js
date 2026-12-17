@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { setupSoundUnlock } from '../src/devices/sound-out/music.js';
 import { createFloor } from '../src/devices/sound-out/floor.js';
+import { ownTime } from './own-time.js';
 
 function fakeWindow({ blockMusic = false } = {}) {
   const listeners = new Map(), spoken = [], played = [];
@@ -105,8 +106,9 @@ test('issue 337: tapped says whether the person has tapped since the page loaded
 });
 // Issue 337, the person: 「放完音樂為什麼要關閉？下次進來又要再點」: iPhone pauses the AudioContext (microphone,
 // another sound); once it has run, it is started again by itself, and a show asked for meanwhile waits for it.
-test('issue 337: once the sound ran, a paused AudioContext is started again and the next show needs no tap', async () => {
-  const w = fakeWindow({ blockMusic: true }), started = [], resumes = [], win = new Map(), tick = () => new Promise(r => setTimeout(r, 0));
+test('issue 337: once the sound ran, a paused AudioContext is started again and the next show needs no tap', async t => {
+  const wait = ownTime(t);
+  const w = fakeWindow({ blockMusic: true }), started = [], resumes = [], win = new Map(), tick = () => wait(0);
   w.addEventListener = (e, f) => win.set(e, f);
   w.fetch = async () => ({ ok: true, arrayBuffer: async () => new ArrayBuffer(8) });
   let canRun = true, ctx = null;
@@ -126,14 +128,14 @@ test('issue 337: once the sound ran, a paused AudioContext is started again and 
   assert.equal(sound.ran, true);
   // After the show the microphone takes over: iPhone interrupts the context; it is asked to run again at once.
   canRun = false; const asked = resumes.length; ctx.set('interrupted');
-  await new Promise(r => setTimeout(r, 450));
+  await wait(450);
   assert.ok(resumes.length > asked, 'started again by itself');
   // The next show, while it still cannot run: no tap wait, it waits for the context and starts at the show's time.
   let now = 4; const n = started.length;
   sound.play('./shows/b.m4a', { at: () => now }); await tick();
   assert.equal(started.length, n, 'not playing into a paused context');
   assert.equal(sound.blocked, true, 'the 開啟聲音 button shows while it waits');
-  now = 6; canRun = true; win.get('touchend')(); await new Promise(r => setTimeout(r, 450));
+  now = 6; canRun = true; win.get('touchend')(); await wait(450);
   assert.equal(started.at(-1), 6, 'a tap anywhere starts it at the show\'s own time');
   assert.equal(sound.blocked, false);
 });
@@ -170,19 +172,20 @@ test('a soundtrack that goes round: the taps during the show leave it alone, and
 });
 
 // Issue 768 (「語音斷的」, iPhone): starting the music's clock again while she speaks cut her sentence, and its end never came.
-test('the phone stops the music for her voice: it starts again when she has finished, not before', async () => {
+test('the phone stops the music for her voice: it starts again when she has finished, not before', async t => {
+  const wait = ownTime(t);
   const w = fakeWindow(); let ctx, resumed = 0, speaking = false; const changed = [];
   w.AudioContext = class { constructor() { ctx = this; this.state = 'suspended'; } addEventListener(e, f) { changed.push(f); } resume() { resumed++; this.state = 'running'; return Promise.resolve(); }
     createBuffer() { return {}; } createBufferSource() { return { connect() {}, start() {} }; } };
   const floor = createFloor({ talking: () => speaking }), sound = setupSoundUnlock({ window: w, floor }); let cheer = true; floor.wants(() => cheer);
   w.listeners.get('touchend')(); for (const f of changed) f(); const before = resumed;
   speaking = true; ctx.state = 'interrupted'; for (const f of changed) f(); sound.wake();
-  await new Promise(r => setTimeout(r, 300)); assert.equal(resumed, before, 'she is speaking');
-  speaking = false; await new Promise(r => setTimeout(r, 500)); assert.equal(resumed, before + 1); assert.equal(ctx.state, 'running');
+  await wait(300); assert.equal(resumed, before, 'she is speaking');
+  speaking = false; await wait(500); assert.equal(resumed, before + 1); assert.equal(ctx.state, 'running');
   // Issue 775: a tap wakes the stopped clock and her line starts 40 ms later: the line wins.
   ctx.state = 'suspended'; sound.wake(); assert.equal(resumed, before + 1, 'not at once'); setTimeout(() => { speaking = true; }, 40);
-  await new Promise(r => setTimeout(r, 900)); assert.equal(resumed, before + 1, 'her line came first');
-  speaking = false; await new Promise(r => setTimeout(r, 500)); assert.equal(resumed, before + 2);
+  await wait(900); assert.equal(resumed, before + 1, 'her line came first');
+  speaking = false; await wait(500); assert.equal(resumed, before + 2);
   // Issues 783 and 784: nothing to play: stopped, it is left alone, whoever asks.
-  cheer = false; ctx.state = 'suspended'; for (const f of changed) f(); sound.wake(); w.listeners.get('touchend')?.(); await new Promise(r => setTimeout(r, 600)); assert.equal(resumed, before + 2);
+  cheer = false; ctx.state = 'suspended'; for (const f of changed) f(); sound.wake(); w.listeners.get('touchend')?.(); await wait(600); assert.equal(resumed, before + 2);
 });
