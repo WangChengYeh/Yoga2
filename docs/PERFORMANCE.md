@@ -17,7 +17,7 @@ AI 載入或較高優先的推論排隊／執行時，3D 仍最高 15 FPS；省�
 
 ## 雙控制器與防震盪
 
-`workload-budget.js` 的 `DualWorkload` 取代 app 舊單一等級控制。每秒取樣一次，CPU／GPU 各自有 1、0.75、0.5、0.25 四階：
+`src/devices/gpu/budget.js` 的 `DualWorkload` 取代 app 舊單一等級控制。每秒取樣一次，CPU／GPU 各自有 1、0.75、0.5、0.25 四階：
 
 - CPU：本機已量到的主緒渲染更新／提交與 worker 子步驟耗時累加超過窗口 70%、事件迴圈計時延遲超過 150 ms、或可取得的 JS heap 比例超過 85%。缺少 heap API 就是未知。
 - GPU：完成通知延遲超過 max(100 ms, 兩個渲染幀預算)，或 3D pending 最老一筆超過 max(250 ms, 三個幀預算)。LLM 與 3D 完成通知都提供壓力證據。GPU API／完成證據缺失時不假設健康或忙碌。

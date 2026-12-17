@@ -20,7 +20,7 @@
 
 再到 `index.js` 加一行 import，放進 `ALL_LESSONS` 那串。
 
-每個動作都要站著、面向手機、手腳離開身體，舊手機上小的姿勢模型才看得到每個關節。相機只說「觀察到」或給提示，不說姿勢正確或安全；入鏡、光線、正面這些共用的檢查在 `src/pose-rules.js`。
+每個動作都要站著、面向手機、手腳離開身體，舊手機上小的姿勢模型才看得到每個關節。相機只說「觀察到」或給提示，不說姿勢正確或安全；入鏡、光線、正面這些共用的檢查在 `src/coach/watch/pose-rules.js`。
 
 「訓練重點課程」（`training.js`）是人給的訓練 PDF 裡還沒有的站姿動作：手臂旋轉、前臂外轉、向前馬步、手後背接觸、兩腿水平拉筋（docs/PDF_COMPARE.md）。
 
@@ -44,8 +44,8 @@ export default Object.freeze({ id: 'basic3', name: '基本課程三', lessons: O
 - 內建的課程包在 `packs/`（現在一個：`yoga1-standing.js`，瑜伽一的 14 個站姿動作、5 個課程，來自 github.com/WangChengYeh/Yoga 的 `app/src/main/assets/flows/`），列在 `index.js` 的 `BUILT_IN_PACKS`。
 - 瑜伽館的「課程包」卡片：下載或複製範本、上傳檔案或貼上文字、移除。上傳的存在這個瀏覽器（localStorage），頁面一開就讀（`course.js` 的 `mergePacks`），所以語音、提示、課程選單都看得到。和內建同一個 `id` 會取代內建的，「還原內建的」把它拿掉。讀不了的會略過並寫在卡片上，不會讓頁面打不開。
 - `pack.js` 只把它當資料：每一欄都檢查，數字拉回教練做得到的範圍，不跑裡面的任何東西；文字只用 textContent 放進頁面。動作 id 變成 `<課程包 id>-<動作 id>`，課程也一樣（例如 `?course=y1-warrior`）。
-- 相機判斷不用另外寫：`pose-evaluation.js` 照每一步的姿勢比手臂、手肘、側彎、雙腳；前彎、深蹲、轉身、弓步前膝用相機的 3D 關節量（`src/pose-body.js`，worldLandmarks）。身體彎或轉時，畫面上的手臂比對先停。只提醒「還不夠」。
+- 相機判斷不用另外寫：`pose-evaluation.js` 照每一步的姿勢比手臂、手肘、側彎、雙腳；前彎、深蹲、轉身、弓步前膝用相機的 3D 關節量（`src/coach/watch/pose-body.js`，worldLandmarks）。身體彎或轉時，畫面上的手臂比對先停。只提醒「還不夠」。
 - 給教練的 JSON 檔放在 `course-packs/`（和 `packs/yoga1-standing.js` 一字不差，有測試）。
-- 每個動作都要有來源（人，2026-12-12：「每一個動作…引用的來源…都需要把它列成 reference」）：課程包的 `references` 寫一次 `key: { title, url, kind }`，每個動作的 `references` 列出它參考哪些，`checks` 寫照參考量教練姿勢的範圍（`measure`、`min`／`max`、`say`、`ref`，measure 是 `src/pose-measure.js` 的 `MEASURES`）。內建的 6 個動作寫在 `references.js`。`tests/pose-references.test.js` 要每個動作都有參考和檢查，並在每個停留量教練。
-- 要寫新的內建姿勢，放在課程包的 `poses`；要新的身體動作（rig 不會的），才要改 `src/rig.js` 和 `pack.js`。
+- 每個動作都要有來源（人，2026-12-12：「每一個動作…引用的來源…都需要把它列成 reference」）：課程包的 `references` 寫一次 `key: { title, url, kind }`，每個動作的 `references` 列出它參考哪些，`checks` 寫照參考量教練姿勢的範圍（`measure`、`min`／`max`、`say`、`ref`，measure 是 `src/coach/watch/pose-measure.js` 的 `MEASURES`）。內建的 6 個動作寫在 `references.js`。`tests/pose-references.test.js` 要每個動作都有參考和檢查，並在每個停留量教練。
+- 要寫新的內建姿勢，放在課程包的 `poses`；要新的身體動作（rig 不會的），才要改 `src/coach/lesson/rig.js` 和 `pack.js`。
 - 地上的瑜伽一動作（橋式、下犬式、嬰兒式、鴿式）還沒搬。

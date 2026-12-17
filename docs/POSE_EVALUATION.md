@@ -12,11 +12,12 @@ the top-left corner while the camera is on:
   hips 6, both knees 7, both ankles 8, and 9 only when all 15 joints the pose check needs
   (`REQUIRED_POINTS`, arms and feet too) are seen. Less than half: nose or one shoulder 2,
   two of the three 3, none 0.
-- **像教練 (match)**: how close each measure is to the course target at this moment
-  (`coursePoseTarget`): each upper arm's elevation and each elbow (full score to 0 over
-  60°; a straight-arm target allows 15° of bend; one arm overhead only counts being lower),
-  torso lean (0 over 30°) and, in the star pose, feet width. The mean of the measures it can
-  see, times 9. It always has a number (the person, 2026-12-12: 「像教練的值不能是 - 要有值」) and compares
+- **像教練 (match)**: how much of the coach's pose at this moment (`coursePoseTarget`) the learner does (issue 903).
+  Each part — upper arms, elbows, torso lean, feet apart, and fold, squat, front knee and turn — scores 1 when it is
+  like hers (8° are free) and 0 when the learner is as far off as standing still would be. A part counts by how much the
+  pose asks of it, or by how wrong it is: the straight elbows and the upright back that nobody has to do anything for no
+  longer fill the number. The least alike part pulls the mean down by a quarter.
+  It always has a number (the person, 2026-12-12: 「像教練的值不能是 - 要有值」) and compares
   only what is in the picture; what is not seen is 在鏡頭's job (「沒看到的部分算'在鏡頭'」). Head
   and shoulders only: the shoulder line against the coach's lean (0 over 30°). No person in view is 0.
 
@@ -27,14 +28,18 @@ holds for three samples (`ScoreDisplay`). The AI gets both as `human.scores`
 
 ## Folds, squats, twists and lunges (course packs)
 
-Course packs (src/courses/README.md 課程包) add standing poses that a flat front picture cannot measure. `src/coach/watch/pose-body.js` measures them from the camera's 3D joints (MediaPipe `worldLandmarks`). The targets come from the same pose numbers the coach follows (`motion`), so a coach writes no camera rules.
+Course packs (src/courses/README.md 課程包) add standing poses that a flat front picture cannot measure. `src/coach/watch/pose-body.js` measures them from the picture and the camera's 3D joints (MediaPipe `worldLandmarks`). The targets come from the same pose numbers the coach follows (`motion`), so a coach writes no camera rules.
 
-| Pose number | Measured (3D) | Hint when short of the target |
+| Pose number | Measured | Hint when short of the target |
 |---|---|---|
-| `fold` | angle between the torso (hips→shoulders) and the legs (ankles→hips) | `fold-more`, more than 25° short |
-| `knee`, `shin` (squat) | both knee angles, average; target 180 − (knee + shin) | `squat-deeper`, more than 35° straighter |
-| `lunge` | the front knee angle; target 180 − the front thigh angle (as `src/coach/lesson/rig.js`) | `left-knee-bend` / `right-knee-bend`, more than 30° straighter |
-| `twist` | the shoulder line's turn minus the hip line's, + to the person's left | `twist-direction`, more than 30° short or the other way |
+| `fold` | 3D: the angle between the torso and the legs (a standing body reads 14–17°, taken off) | `fold-more`, more than 25° short |
+| `knee`, `shin` (squat) | picture: how much shorter the legs are than when this person stands | `squat-deeper`, more than 35° straighter |
+| `lunge` | 3D front knee, and the front foot nearer and lower in the picture; the other foot in front is no bend | `left-knee-bend` / `right-knee-bend`, more than 30° straighter |
+| `twist` | picture: how far the nose is over the shoulders, and which shoulder is nearer, + to the person's left | `twist-direction`, more than 30° short or the other way |
+
+The 3D joints cannot be used for more than that: from in front they read a 46° turn as 5°, and a squat three quarters down
+as a slight bend. `Standing` (pose-body.js) keeps how this person looks standing to this phone — leg height and turn — while
+the lesson asks nothing of legs or chest, so long legs or a phone to one side are not a pose.
 
 - Only "not far enough" is said, never "go deeper than you are".
 - While the body bends forward, turns, or the hands point at the camera, the flat-picture arm, elbow, side-bend and arm-symmetry checks rest, and the 0–9 match uses these measures instead.
@@ -44,7 +49,7 @@ Course packs (src/courses/README.md 課程包) add standing poses that a flat fr
   - The coach's own pose at each hold gets no body hint.
   - The coach standing straight gets the hint.
   - A twist the other way is told which way to turn.
-- Measured on the coach, the values match the targets within about 10°.
+- Measured on the coach through the real MediaPipe: [LOOP_QA.md](LOOP_QA.md), `scripts/score-check.mjs`.
 - Not yet checked: real people on a real phone.
 
 ## Data and boundaries

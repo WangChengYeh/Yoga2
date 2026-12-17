@@ -29,9 +29,14 @@ export async function blobBase64(blob) {
 /** Saves blob as name. Returns 'shared' (iPhone: the share sheet finished), 'cancelled' (closed without
  *  saving), 'share' (an older iPhone app: the sheet opened, the end unknown), the Android folder it went to,
  *  'download' (browser link), or '' when the app could not save it. Never says saved before it is. */
-export async function saveFile(blob, name, { win = globalThis, doc = win.document } = {}) {
+export async function saveFile(blob, name, { win = globalThis, doc = win.document, share = false } = {}) {
   const native = nativeSaver(win);
   if (native) return native.save(name, blob.type || 'application/octet-stream', await blobBase64(blob));
+  // share: a photo. On a phone's browser the share sheet puts it among the photos (儲存影像); a download goes to 「檔案」.
+  if (share && /iPhone|iPad|Android/i.test(win.navigator?.userAgent || '') && win.File && win.navigator.canShare) {
+    const file = new win.File([blob], name, { type: blob.type });
+    if (win.navigator.canShare({ files: [file] })) { try { await win.navigator.share({ files: [file] }); return 'shared'; } catch (error) { if (error?.name === 'AbortError') return 'cancelled'; /* refused: as a download */ } }
+  }
   const url = win.URL.createObjectURL(blob);
   const a = doc.createElement('a'); a.href = url; a.download = name; doc.body.append(a); a.click(); a.remove();
   win.setTimeout(() => win.URL.revokeObjectURL(url), 60000);

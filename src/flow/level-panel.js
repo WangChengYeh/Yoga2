@@ -85,6 +85,9 @@ export function createLevelPanel({ document, look, act, slots = createSlots(docu
     else if (phase === 'show' && at.soundBlocked && !game) // a choice is a tap, and starts it
       list.unshift(button('開啟聲音', 'sound', () => act.sound()));
     if (phase === 'result') { if (at.hasNext) list.push(event('下一關', { type: 'next' })); list.push(event('再一次', { type: at.canReplay ? 'replay' : 'again' })); }
+    // Up in the tower: a photo of the whole city; with one on the screen, what can be done with it.
+    if (at.photo?.open) { list.splice(0, list.length, button('存照片', 'photo-save', () => act.photo('save')), button('關照片', 'photo-close', () => act.photo('close'))); if (at.photo.said) status.textContent = at.photo.said; }
+    else if (at.photo?.can) list.unshift(button('拍照', 'photo', () => act.photo('take')));
     // 回地圖 is the button at the top right, not here (the person, 2026-12-12: 「左下不用回地圖，右上才是回地圖」).
     buttons.replaceChildren(...list);
   }

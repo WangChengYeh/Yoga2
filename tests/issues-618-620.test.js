@@ -13,7 +13,7 @@ test('issue 618: the menu stops the picture; the person talking does not', () =>
   pause.hold('menu'); assert.equal(pause.isPaused('picture'), true); pause.release('menu'); assert.equal(pause.isPaused('picture'), false);
   pause.hold('hearing'); assert.equal(pause.isPaused('picture'), false);
   assert.match(app, /pause\.register\('picture',[^\n]*\{except:\['hearing'\]\}\)/);
-  assert.match(app, /if \(pause\.isPaused\('picture'\)\) \{ if \(picture\.owes\) \{.*\} return; \}/);
+  assert.match(app, /if \(pause\.isPaused\('picture'\)\) \{ whoMoves\(\); if \(picture\.owes\) \{.*\} return; \}/);
 });
 
 // Issue 619 (「在街道螢幕會閃」): the town's ground layers at least 4 mm apart (the depth buffer tells apart ~1.5 mm at 50 m).
@@ -29,7 +29,7 @@ test('issue 804: the ground is painted layer over layer, and only the grass is i
   const world = createPlayWorld(), layers = world.children.filter(m => m.name === 'Yoga2GroundLayer'), ground = world.getObjectByName('Yoga2PlayGround'); assert.ok(layers.length >= 8);
   for (const m of layers) { assert.equal(m.material.depthTest, false); assert.equal(m.material.depthWrite, false); assert.ok(m.renderOrder > ground.renderOrder && m.renderOrder < 0, 'before everything that stands on it'); }
   for (const a of layers) for (const b of layers) if (a.position.y > b.position.y + 1e-9) assert.ok(a.renderOrder > b.renderOrder); assert.equal(ground.material.depthWrite, true);
-  world.traverse(o => { if (o.isMesh && o.name !== 'Yoga2GroundLayer') assert.equal(o.material.depthTest, true, 'a material of the ground is nobody else\'s'); });
+  world.traverse(o => { if (o.isMesh && !['Yoga2GroundLayer', 'Yoga2Shade', 'Yoga2Sky'].includes(o.name)) assert.equal(o.material.depthTest, true, 'a material of the ground is nobody else\'s'); });
 });
 
 // Issue 620 (「Home 鍵不清楚」): the way-out button is white with a dark picture, pressed (the town) or not.

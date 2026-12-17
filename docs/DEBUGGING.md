@@ -156,7 +156,7 @@ v0.9.15 使用者包顯示：手動關閉／開啟辨識後各有一組有效辨
 
 模型 `context_window_size=16384`（16K），診斷 model.contextWindow 可查；輸出上限仍為回答 160／口令 64 tokens。最近六輪問答只留記憶體，各使用者最多 300 字元、回答最多 512 字元，清背景／停用會清空。16K 是整體上下文上限，不代表每次送滿或有無限記憶；本版仍保留 45 秒生成逾時。增加 KV 配置與實際輸入長度可能增加 RAM、GPU 與等待時間，沒有宣稱手機穩定性已驗收。
 
-瀏覽器的 Gemma 4 以 LiteRT-LM.js 的 `maxNumTokens` 設定此上限（`src/litert-web.js`）。
+瀏覽器的 Gemma 4 以 LiteRT-LM.js 的 `maxNumTokens` 設定此上限（`src/devices/ai/litert-web.js`）。
 
 ### v0.9.18 · 4K／16K 對照
 
@@ -166,7 +166,7 @@ AI 對話教練設定新增上下文選項：4K（4096，預設）與 16K（1638
 
 `voice.contextPreference` 記錄選擇值與儲存是否成功；`voice.localAIDiagnostics.context` 分開記錄 `selected`、`loading`、`active` 與 `status`。只有收到對應 worker 的 ready，且它回報 model.contextWindow 後，active 才會有值。選擇 16K 但仍在載入／失敗時，active 仍是 null。關閉／背景釋放也清除 active。
 
-3D 的圖形記憶體看 `gpuBytes`（`src/webgl-bytes.js`）：交給 WebGL 的每張貼圖（含 mip 層）、緩衝、renderbuffer（含反鋸齒）的實際大小，加總、最高點和時間、最大的六個（種類、寬高、MB）；每 5 秒一筆。`webgl` 那一段只走場景，看不到影子、天空光的 render target 和已經離開場景卻沒釋放的東西。重新載入後，上一次的 `gpuBytes`、`gpuPeakBytes` 留在 previous 的摘要裡：iPhone 掉 3D 後重載再下載除錯包，就看得到掉之前用了多少。
+3D 的圖形記憶體看 `gpuBytes`（`src/devices/gpu/bytes.js`、`tracker.js`）：交給 WebGL 的每張貼圖（含 mip 層）、緩衝、renderbuffer（含反鋸齒）的實際大小，加總、最高點和時間、最大的六個（種類、寬高、MB）；每 5 秒一筆。`webgl` 那一段只走場景，看不到影子、天空光的 render target 和已經離開場景卻沒釋放的東西。重新載入後，上一次的 `gpuBytes`、`gpuPeakBytes` 留在 previous 的摘要裡：iPhone 掉 3D 後重載再下載除錯包，就看得到掉之前用了多少。
 
 操作時間線及持久化 runtime 的 ai／ai-context 事件包含當時 selected／loading／active；webgl-context-lost 額外帶當時上下文值，方便確認掉圖發生在何種模式。前一工作階段可保留這些值；這些不是 RAM 用量量測。上一份 v0.9.17 包的 WebGL context 遺失與非正常結束只能提示資源壓力，不能單憑此確認 OOM。
 

@@ -20,7 +20,6 @@ export function levelOrder(levels, chapters) {
 
 // Open: the first level, and each one after a level that is done (or every level when all is set).
 // The yoga hall (kind 'hall') is always open and never blocks the level after it.
-export const isHall = level => level?.kind === 'hall';
 // A level with a show and a lesson; a building of another kind (the hall, the Cosplay 館) is never the next level to do,
 // to download ahead or to finish, and it is always open.
 export const isLesson = level => Boolean(level) && !level.kind;

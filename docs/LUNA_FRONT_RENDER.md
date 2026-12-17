@@ -29,7 +29,7 @@ Blender 5.1 的設定都在 `scripts/render-luna-front.py` 裡：
 
 ## App 怎麼跟它一樣
 
-`src/coach-look.js` 只改教練自己的著色，瑜伽館、地圖、各場地的光都不變：
+`src/devices/display/coach-look.js` 只改教練自己的著色，瑜伽館、地圖、各場地的光都不變：
 - 三盞跟著鏡頭的光（view space），一點環境光，Blinn 高光（強度 0.4、指數 30）；
 - 拿掉法線貼圖和粗糙度貼圖；
 - 教練用 AgX 色調，場景的曝光會先除掉。
@@ -40,9 +40,9 @@ Blender 5.1 的設定都在 `scripts/render-luna-front.py` 裡：
 
 原始圖是正交鏡頭，沒有透視，從正面平拍。App 用透視鏡頭，所以要用長鏡頭才像（人 2026-12-13，issue 457「Yoga vs 原始圖」）：
 - 瑜伽館的視角是 12 度（`src/devices/display/scene.js` 的 `ORBIT.fov`）。畫面對準她身體的中間，鏡頭站在大約 9 公尺外，從下往上不到 5 度看臉。原本 35 度時鏡頭在 3 公尺外，從下往上 13 度，看起來下巴抬起、眼睛往上看。
-- 小鎮還是 35 度（`src/camera-director.js` 的 `PLAY_FOV`），進出小鎮時換過來、換回去。
+- 小鎮還是 35 度（`src/devices/stage-camera/director.js` 的 `PLAY_FOV`），進出小鎮時換過來、換回去。
 - 從小鎮回來時，地圖「至少離地 11 度」的角度限制先還原，再擺正面視角，所以鏡頭是水平的。
-- 主燈放在她正上方偏前（`src/stage-lighting.js`），影子留在腳邊。
+- 主燈放在她正上方偏前（`src/devices/display/lighting.js`），影子留在腳邊。
 
 ![App（上）、Blender（中）、App 的 12 度鏡頭（下）](images/luna-app-lens.jpg)
 

@@ -5,7 +5,8 @@ import * as THREE from 'three';
 import { TOWN, SHORE_Z } from './level-layout.js?v=0.18.29';
 import { ROAD, WALK, roadAt, roadLength } from './road.js?v=0.18.29';
 import { createMountains } from './mountains.js?v=0.18.29';
-import { addDecor } from './play-decor.js?v=0.18.29';
+import { grassOn, shadeUnder, plant, pineCrown, skyAndSea, seaStrip, SHALLOWS, WATER } from './town-look.js?v=0.18.29';
+import { addDecor, ROUND_TREES, LAMPS, PALMS } from './play-decor.js?v=0.18.29';
 
 // Fixed places (metres; x east, z south), so the map looks the same every time.
 // Trees and stones stand right behind the coach as the camera first sees her (north of the
@@ -54,7 +55,7 @@ function signTexture(text) {
 export function createPlayWorld({ lowPower = false } = {}) {
   const world = new THREE.Group(); world.name = 'Yoga2PlayWorld'; world.visible = false;
   // The grass runs far past the town, so the map view shows ground up to the top of the screen.
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshStandardMaterial({ color: 0x8fae78, roughness: 1 }));
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), grassOn(new THREE.MeshStandardMaterial({ color: 0x8fae78, roughness: 1 }), 400, lowPower));
   // Issue 619 (「在街道螢幕會閃」): the ground's layers (grass, sand, sea, the walkways) lay 0.2–2 mm apart. From the
   // map's camera (near plane 0.1 m, far 400 m) the depth buffer tells apart about 1.5 mm at 50 m, so the layers
   // took turns on the screen as the camera moved. 4–8 mm apart was still not enough from far off (issue 804, 「畫面閃爍」). So their order is no
@@ -110,12 +111,13 @@ export function createPlayWorld({ lowPower = false } = {}) {
   strip(0, shore - sandDeep / 2, 400, sandDeep, new THREE.MeshStandardMaterial({ color: 0xe8d6a8, roughness: 1 }), -.032);
   strip(0, shore - sandDeep - 100, 400, 200, new THREE.MeshStandardMaterial({ color: 0x3f8fb0, roughness: .35, metalness: .05 }), -.028);
   strip(0, shore - sandDeep - .25, 400, .5, new THREE.MeshBasicMaterial({ color: 0xf4f7f6 }), -.024);
+  { const m = new THREE.Mesh(seaStrip(SHALLOWS), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .35, metalness: .05 })); m.rotation.x = -Math.PI / 2; m.position.set(0, 0, WATER - SHALLOWS / 2); layer(m, -.026); }
   if (!lowPower) strip(0, shore - sandDeep - 1.4, 400, .25, new THREE.MeshBasicMaterial({ color: 0xcfe6ea }), -.0022);
-  const trunk = new THREE.CylinderGeometry(.12, .16, 1.4, 6), crown = new THREE.ConeGeometry(1, 2.4, lowPower ? 6 : 9);
+  const trunk = new THREE.CylinderGeometry(.12, .16, 1.4, 6), crown = pineCrown(lowPower ? 6 : 9);
   const bark = new THREE.MeshStandardMaterial({ color: 0x7a5a3c, roughness: 1 }), leaves = new THREE.MeshStandardMaterial({ color: 0x4f7d4c, roughness: .9 });
   for (const [x, z] of TREES) {
     const tree = new THREE.Group(); tree.position.set(x, 0, z);
-    const t = new THREE.Mesh(trunk, bark); t.position.y = .7; const c = new THREE.Mesh(crown, leaves); c.position.y = 2.4;
+    const t = new THREE.Mesh(trunk, bark); t.position.y = .7; const c = new THREE.Mesh(crown, leaves);
     t.castShadow = c.castShadow = !lowPower; tree.add(t, c); world.add(tree);
   }
   const stone = new THREE.DodecahedronGeometry(.35, 0), rock = new THREE.MeshStandardMaterial({ color: 0xa8a396, roughness: 1 });
@@ -133,5 +135,7 @@ export function createPlayWorld({ lowPower = false } = {}) {
   }
   world.add(createMountains({ lowPower }));
   addDecor(world, { lowPower });
+  skyAndSea(world); if (!lowPower) plant(world);
+  const under = shadeUnder().trees([...TREES.map(([x, z]) => [x, z, 1.15]), ...ROUND_TREES.map(([x, z]) => [x, z, 1.35]), ...PALMS.map(([x, z]) => [x, z, 1.4]), ...LAMPS.map(([x, z]) => [x, z, .3])]); if (under) world.add(under);
   return world;
 }

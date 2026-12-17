@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { createFile, contentStamp } from '../src/devices/net/file.js';
-import { createStore, PIECE } from '../src/devices/net/store.js';
+import { createStore } from '../src/devices/net/store.js';
 import { downloadText } from '../src/devices/display/loading-screen.js';
 const downloadCoach = (url, { caches, ...o }) => createFile(url, { subtle: null, what: 'Model', store: caches && contentStamp(url) ? createStore({ caches }) : null, ...o }).run();
 import { staleFiles } from '../src/versioned.js';

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { overlapped, LAG } from '../src/coach/lesson/overlap.js';
+import { overlapped } from '../src/coach/lesson/overlap.js';
 import { lifeAt, LIFE } from '../src/coach/lesson/life.js';
 import { ALL_LESSONS, motionAt } from '../src/coach/lesson/course.js';
 

@@ -1,18 +1,18 @@
 # 專案文件索引
 
-更新日期：2026-12-10。現行行為以根目錄 README 與原始碼為準。已不使用的功能與舊規劃放在 [archive/](archive/)，只供查歷史。
+更新日期：2026-12-17。現行行為以根目錄 README 與原始碼為準。已不使用的功能與舊規劃放在 [archive/](archive/)，只供查歷史。
 
 ## 現在的系統
 
 | 文件 | 查閱用途 |
 | --- | --- |
 | [使用與開發入口](../README.md) | 現行版本、操作、建置與發布 |
-| [網頁程式的模組架構](MODULES.md) | 由上而下四層（接線、流程、教練、裝置）、裝置層的八個模組群（聲音輸出、麥克風、顯示、觸控、場景鏡頭、手機相機、顯示卡、AI）、現在越層的地方、搬遷順序 |
+| [網頁程式的模組架構](MODULES.md) | 由上而下四層（接線、流程、教練、裝置）、裝置層的模組群（聲音輸出、麥克風、上下兩列、顯示、觸控、場景鏡頭、手機相機、顯示卡、AI、網路）、「一件事一套邏輯」的表 |
 | [多平台架構](ARCHITECTURE.md) | 網頁和四個 App 的語音、AI、3D 各由誰做，哪裡不一致，建議怎麼收斂 |
 | [App 文件](APPS.md) | Android、Mac、Windows、iPhone 的打包、自我測試、上架與發布流程 |
 | [App 建置與測試](BUILD-TEST.md) | 四個 App 在一台 Mac 上怎麼建置、測試，哪些步驟要人動手 |
 | [Mac App](MAC_APP.md) | Mac 版做什麼、怎麼建置與測試 |
-| [娛樂模式的關卡（規劃）](PLAY_LEVELS.md) | 一關一場表演、一堂課：流程、架構、App 大小的預算、授權、步驟；還沒實作 |
+| [小鎮與關卡](PLAY_LEVELS.md) | 十二棟樓：一關一場表演、一堂課的流程、檔案怎麼分、場地和表演的合約、進門、授權 |
 | [蓋一棟自己的樓，加一場表演](../src/buildings/README.md) | **從這裡開始**：clone 下來、打開 Claude Code、講幾句話；給 Claude 的做法、姿勢、規定、怎麼送 PR |
 | [蓋一棟樓：進階參考](YOGA_CITY_BUILDING.md) | 積木底下的介面合約：關卡、樓、場地、表演；素材、口白、大小和檢查 |
 | [語音操作](VOICE.md) | 固定說法、交給 AI 的句子、為什麼先問再做、教練聲音的回音 |
@@ -43,7 +43,7 @@
 ## 歷史（archive/）
 
 學員 Avatar、雙 Avatar、個人化 Avatar 與骨架映射在 v0.12.3 移除；它們的文件、舊路線圖、改善規劃、M1–M8 規劃與舊測試表都在 [archive/](archive/)：
-[DUAL_AVATAR](archive/DUAL_AVATAR.md)、[PERSONAL_AVATAR](archive/PERSONAL_AVATAR.md)、[RETARGETING](archive/RETARGETING.md)、[PRODUCT_ROADMAP](archive/PRODUCT_ROADMAP.md)、[IMPROVEMENT_PLAN](archive/IMPROVEMENT_PLAN.md)、[3D_Yoga_Web_Plan](archive/3D_Yoga_Web_Plan.md)、[TESTING-history](archive/TESTING-history.md)、[development-notes](archive/development-notes.md)。
+[DUAL_AVATAR](archive/DUAL_AVATAR.md)、[PERSONAL_AVATAR](archive/PERSONAL_AVATAR.md)、[RETARGETING](archive/RETARGETING.md)、[PRODUCT_ROADMAP](archive/PRODUCT_ROADMAP.md)、[IMPROVEMENT_PLAN](archive/IMPROVEMENT_PLAN.md)、[3D_Yoga_Web_Plan](archive/3D_Yoga_Web_Plan.md)、[TESTING-history](archive/TESTING-history.md)、[PLAY_LEVELS-plan](archive/PLAY_LEVELS-plan.md)、[development-notes](archive/development-notes.md)。
 
 ## 日誌維護方式
 

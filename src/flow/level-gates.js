@@ -3,6 +3,8 @@
 // board on the roof (read from the start view too), the state (done / open / closed) on the signs
 // and the ring on the street where she must stand to go in, and a building for the next chapter.
 import * as THREE from 'three';
+import { shadeUnder, wallPicture } from '../coach/roam/town-look.js?v=0.18.29';
+import { TOWN } from '../coach/roam/level-layout.js?v=0.18.29';
 import { buildingFor } from './level-buildings.js?v=0.18.29';
 
 // The state shows on the signs and the ring; a closed level's building is grey.
@@ -98,6 +100,7 @@ export function createGates() {
   const poleMaterial = new THREE.MeshStandardMaterial({ color: 0x5a4a3a, roughness: .9 });
   const brass = new THREE.MeshStandardMaterial({ color: 0xd8a540, metalness: .7, roughness: .35 }), glassMat = new THREE.MeshStandardMaterial({ color: 0xbfe0f0, emissive: 0x3a5a6a, roughness: .2 });
   const shared = new Set([sign, pole, mark, poleMaterial, doorway, dark, brass, glassMat, leafParts.slab, leafParts.glass, leafParts.knob, ...leafParts.panels]);
+  const wall = wallPicture(), under = shadeUnder(); if (wall) shared.add(wall); for (const x of under.shared) shared.add(x);
   // Frees every building's own geometry, materials and labels.
   function clear() {
     const free = new Set();
@@ -114,7 +117,7 @@ export function createGates() {
       // Closed: the venue's shape in greys.
       const paint = (color, { opacity, emissive, side } = {}) => {
         if (state === 'closed') { const v = new THREE.Color(color), k = (v.r + v.g + v.b) / 3 * .8 + .1; color = new THREE.Color(k, k, k); emissive = undefined; }
-        return new THREE.MeshStandardMaterial({ color, roughness: .8, ...(opacity != null ? { transparent: true, opacity } : {}), ...(emissive != null ? { emissive, emissiveIntensity: .8 } : {}), ...(side != null ? { side } : {}) });
+        return new THREE.MeshStandardMaterial({ color, roughness: .8, ...(wall && emissive == null && opacity == null ? { map: wall } : {}), ...(opacity != null ? { transparent: true, opacity } : {}), ...(emissive != null ? { emissive, emissiveIntensity: .8 } : {}), ...(side != null ? { side } : {}) });
       };
       const look = buildingFor(venue, paint);
       house.add(look.group);
@@ -160,7 +163,7 @@ export function createGates() {
       // Where she stands to go in: a ring on the street before the door.
       const at = stands.get(data.level ?? `chapter:${data.chapter}`);
       const ring = new THREE.Mesh(mark, new THREE.MeshBasicMaterial({ color: c.sign, transparent: true, opacity: .85, depthWrite: false })); ring.position.set(at.x, .012, at.z);
-      const placed = new THREE.Group(); placed.add(house, ring);
+      const placed = new THREE.Group(); placed.add(house, ring); const dark = under.house(TOWN.building.w, TOWN.building.d, { x: spot.cx, z: spot.cz }); if (dark) placed.add(dark);
       // No shadow from a house: the light's shadow reaches 2.5 m round her (devices/display/lighting.js), so a house's was cut off
       // and changed shape as she walked by (issue 874). She, the taxi and the kittens have theirs.
       placed.traverse(o => { o.userData = { ...data }; o.castShadow = false; });

@@ -1,6 +1,6 @@
 # 多平台架構：網頁與四個 App 的語音、AI、3D
 
-更新日期：2026-12-12。這份文件說明現在怎麼做、哪裡不一致、建議怎麼收斂。細節在 [APPS.md](APPS.md)、[VOICE.md](VOICE.md)。
+更新日期：2026-12-17。這份文件說明現在怎麼做、哪裡不一致、建議怎麼收斂。細節在 [APPS.md](APPS.md)、[VOICE.md](VOICE.md)。
 
 ## 一句話
 
@@ -11,7 +11,7 @@
 │ 課程（課程包，文字檔）、教練 3D（three.js + luna-v2.glb）、           │
 │ 相機姿勢（MediaPipe，2D 點 + 3D 關節）、小鎮與關卡（表演、場地）、    │
 │ 語音流程（voice-session.js）、指令（voice-intents / voice-controls / │
-│ AI_COMMANDS）、AI 的選擇順序（llm-choice.js）、提示、評分、回報、截圖 │
+│ AI_COMMANDS）、AI 的選擇順序（choice.js）、提示、評分、回報、截圖 │
 └──────┬──────────────┬──────────────┬──────────────────┬──────────────┘
        │ 聽            │ 說            │ 想                │ 存檔
        │ webkitSpeech- │ speech-       │ window.           │ save-file.js →
@@ -28,7 +28,7 @@
 
 | | 聽（語音轉文字） | 說（教練的聲音） | 想（AI） | 存檔（除錯包、螢幕照、課程包） | 3D、相機姿勢 |
 |---|---|---|---|---|---|
-| 瀏覽器 | 瀏覽器的 `webkitSpeechRecognition` | 瀏覽器的 `speechSynthesis` | Gemma 4，LiteRT-LM.js，WebGPU（要 `shader-f16`） | 連結下載 | 網頁 |
+| 瀏覽器 | 瀏覽器的 `webkitSpeechRecognition` | 瀏覽器的 `speechSynthesis` | Qwen3.5 0.8B，LiteRT-LM.js，WebGPU（要 `shader-f16`） | 連結下載 | 網頁 |
 | Mac | `SFSpeechRecognizer`（`mac/Yoga2/SpeechBridge.swift`） | WebKit 的 `speechSynthesis` | Apple 內建 AI → Gemma 4（GPU → CPU），`NativeLLM.swift` | `WKDownload` → 「下載」資料夾（`main.swift`） | 網頁 |
 | iPhone | `SFSpeechRecognizer`（`ios/Yoga2/SpeechBridge.swift`） | App 播放：`tts-shim.js` → `AVSpeechSynthesizer` → 和麥克風同一個 `AVAudioEngine`（回音消除） | 同 Mac（共用 `NativeLLM.swift`、`SystemLLM.swift`） | 分享選單（`SaveFileBridge`，`PracticeView.swift`） | 網頁 |
 | Android | 有 Google 辨識：`SpeechRecognizer`；沒有（中國版）：App 內建 sherpa-onnx（`LocalSpeech.java`） | `tts-shim.js` → Android `TextToSpeech`（WebView 沒有 `speechSynthesis`） | Gemini Nano → Gemma 4（NPU → GPU → CPU），`NativeLLM.kt` | 手機的「下載」（`FileBridge.java`，MediaStore） | 網頁 |
@@ -38,13 +38,13 @@
 
 共用的部分：
 
-- **3D**：three.js 0.180、`WebGLRenderer`、一個 `luna-v2.glb`（2 MB）。五個平台完全一樣，沒有原生 3D。
+- **3D**：three.js 0.180、`WebGLRenderer`、一個 `luna-v2.glb`（7.9 MB；換成阿橘、阿中或自己的 GLB 時是那一個檔）。五個平台完全一樣，沒有原生 3D。
 - **相機姿勢**：MediaPipe `pose_landmarker_lite`（6 MB），在網頁裡跑。前彎、深蹲、轉身、弓步用它的 3D 關節（`worldLandmarks`）量角度（[POSE_EVALUATION.md](POSE_EVALUATION.md)）。
 - **課程**：瑜伽館的課程是課程包（`yoga2-course-pack/1`，JSON 文字檔），內建的在 `src/courses/packs/`，上傳的存在本機，五個平台一樣（[src/courses/README.md](../src/courses/README.md)）。
 - **小鎮與關卡**：地圖、場地、表演都是 three.js，在網頁裡（[PLAY_LEVELS.md](PLAY_LEVELS.md)）。手機用小一號的圖。
 - **AI 的選擇順序**：只寫在 `src/devices/ai/choice.js`（內建 AI → NPU → GPU → CPU，已下載的先於要下載的），模型清單在 `src/devices/ai/llm-models.json`。殼只回答「我有什麼」（probe）和照清單試。
 - **內建的直接用，要下載才問**（人，2026-12-10：「如果内建的就直接使用，如果要额外下载才要问」）：系統自己的 AI（Apple Intelligence、Gemini Nano 已就緒）直接用，不跳問題；只有要另外下載的（Gemma 4 約 2.6 GB、Gemini Nano 還要下載）才問人。Apple 的模型還在準備時等它，不改問 Gemma。新加的 AI 來源也照這條。
-- **AI 引擎**：四個 App 都是 Google 的 LiteRT-LM（Kotlin、Swift、C），同一個 `.litertlm` 檔；網頁用 LiteRT-LM.js。
+- **AI 引擎**：四個 App 都是 Google 的 LiteRT-LM（Kotlin、Swift、C），同一個 Gemma 4 的 `.litertlm` 檔；網頁用 LiteRT-LM.js 跑 Qwen3.5 0.8B（2 GB 的 Gemma 4 會讓 iPhone 的網頁被關掉，issue 328）。
 
 ## 為什麼這樣分
 
@@ -60,8 +60,8 @@
 
 1. **「說」有三種做法**：WebView 自己說（Mac、Windows、瀏覽器）、Android `TextToSpeech`、iPhone `AVAudioEngine`。同一句話在各平台的開始／結束事件時間不同，回音行為也不同。
 2. **回音消除各做各的**：iPhone 靠同一個音訊引擎；Android 聆聽時進「通話狀態」（`CallAudio.java`，[VOICE.md](VOICE.md)）；Mac、Windows、瀏覽器只有文字過濾。
-3. **「聽」的橋有四份**（Swift ×2、Java、C#），事件順序靠各自模仿瀏覽器；Mac 和 iPhone 的 `SpeechBridge.swift` 是兩個檔，不像 `NativeLLM.swift` 共用。
-4. **shim 放的地方不同**：Android 是獨立的 `.js` 檔（`assets/*.js`），Apple 把 JS 寫在 Swift 字串裡，iPhone 的說話又借用 Android 的 `tts-shim.js`。存檔橋沒有 shim：網頁直接看 `webkit.messageHandlers.yoga2SaveFile`（iPhone）或 `Yoga2FileNative`（Android）在不在。
+3. **「聽」的原生程式有四份**（Swift ×2、Java、C#）；給網頁的那一面已經是同一份 `speech-shim.js`（issue 658）；Mac 和 iPhone 的 `SpeechBridge.swift` 是兩個檔，不像 `NativeLLM.swift` 共用。
+4. **存檔橋沒有 shim**（聽、說、AI 的 shim 都在 `android/app/src/main/assets/`，各 App 共用）：網頁直接看 `webkit.messageHandlers.yoga2SaveFile`（iPhone）或 `Yoga2FileNative`（Android）在不在。
 5. **辨識品質差很多**：系統辨識（Apple、Google、Windows）準；App 內建的 sherpa-onnx 小模型把「慢一點」聽成「萬一點」，靠 AI 補回來。
 6. **自測四份**（`SelfTest.swift` ×2、`android-self-test.mjs`、`SelfTest.cs`），檢查項目不完全一樣。發布測試（`scripts/release-test.mjs`）已經可以在 Android App 裡跑（`scripts/android-release-test.sh`，USB 或 Wi-Fi），iPhone、Mac、Windows 還不行。
 
@@ -69,7 +69,7 @@
 
 依「效果大、風險小」排：
 
-### 1. 把三條橋寫成明確的合約，shim 收成一份（建議先做）
+### 1. 把三條橋寫成明確的合約，shim 收成一份（做好了）
 
 - 三個共用 shim（`android/app/src/main/assets/` 的 `speech-shim.js`、`tts-shim.js`、`llm-shim.js`）：聽和 AI 已是四個 App 同一份（issue 658）；說的 shim Android 和 iPhone 用，Mac 和 Windows 還用 WebView 自己的 `speechSynthesis`（見 2.）。
 - 合約測試：`tests/app-shims.test.js`（聽、說）、`tests/native-llm.test.js`（AI）。
@@ -107,18 +107,18 @@
 ### 6. 3D：留在網頁，不做原生
 
 - 五個平台同一份 three.js，沒有平台差異的問題回報，沒有理由搬。
-- 值得做的只有：`WebGPURenderer` 等 three.js 穩定後當選項（WebGL 留作後備）；GLB 用 meshopt／KTX2 壓縮（現在 2 MB，已經夠小，優先度低）。
+- 值得做的只有：`WebGPURenderer` 等 three.js 穩定後當選項（WebGL 留作後備）；教練的 GLB 用 meshopt／KTX2 壓縮（現在 6.7 到 7.9 MB）。
 - AI 用原生 GPU、3D 用 WebView 的 GPU，兩邊會搶：AI 載入時 3D 降幀已經有（[PERFORMANCE.md](PERFORMANCE.md)），維持。
 
 ### 7. 自測收成一份腳本
 
-- 檢查邏輯搬到網頁裡的一個模組（`src/self-test.js`），殼只負責啟動它、把結果寫成檔案。四份自測變成一份加四個很薄的啟動器，檢查項目自然一致。
+- 檢查邏輯搬到網頁裡的一個模組（還沒做，例如 `self-test`），殼只負責啟動它、把結果寫成檔案。四份自測變成一份加四個很薄的啟動器，檢查項目自然一致。
 
 ## 建議的順序
 
 1. 網頁端的回音保險（第 3 點最後一列）：一處改、五個平台生效，最快解決誤觸。
 2. ~~Android 通話狀態~~：已做（`CallAudio.java`）。
-3. shim 和合約測試收成一份（第 1 點），順便合併 Apple 的 `SpeechBridge.swift`、Mac 的說話改走 App（第 2 點）。
+3. ~~shim 和合約測試收成一份~~：已做（issue 658）。合併 Apple 的 `SpeechBridge.swift`、Mac 的說話改走 App（第 2 點）：等 Mac 真的出現聲音問題再做（人，2026-12-17）。
 4. 自測收成一份（第 7 點）：發布測試已經能在 Android App 裡跑，下一步讓 iPhone、Mac、Windows 也用同一份。
 5. 內建模型升級、Windows／Chrome 內建 AI（第 4、5 點）。
 
