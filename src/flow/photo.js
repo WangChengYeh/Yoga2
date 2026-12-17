@@ -18,9 +18,9 @@ export const ofHer = (at, ahead) => ({ pos: [at.x + ahead.x * 2.5, at.y + 2.75, 
 const two = n => String(n).padStart(2, '0');
 export const photoName = (d = new Date()) => `yoga-city-${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}-${two(d.getHours())}${two(d.getMinutes())}.jpg`;
 
-/** city() → { pos, look, fov }, the whole town from outside (flow/overlook.js), or null; coach() → { model }; up(): she is up there, and a photo
+/** city() → { pos, look, fov }, the whole town from the tower (flow/overlook.js), or null; near() → what stands round the camera there and is not in that picture; coach() → { model }; up(): she is up there, and a photo
  *  may be taken now; changed(): draw the bar again. */
-export function createPhoto({ document, scene, picture, city, coach: who = () => null, up = () => false, changed = () => {}, onRuntime = () => {}, onFailure = () => {}, save = saveFile }) {
+export function createPhoto({ document, scene, picture, city, near = () => [], coach: who = () => null, up = () => false, changed = () => {}, onRuntime = () => {}, onFailure = () => {}, save = saveFile }) {
   let kept = null, shown = null, said = '', timer = 0, turn = 0, could = false, byItself = null; // kept: { blob, url, name }; byItself: the show that has taken its own
   // One picture of the scene, drawn on the screen's own canvas and copied off it at once: the next frame draws over it.
   function snap(shot, g, x, y, w, h) {
@@ -35,7 +35,9 @@ export function createPhoto({ document, scene, picture, city, coach: who = () =>
   function lay() {
     const view = city(), coach = her(); if (!view) return null;
     const sheet = document.createElement('canvas'); sheet.width = WIDE; sheet.height = HIGH; const g = sheet.getContext('2d'), { x, y, w, h, edge, foot, turn: lean } = PRINT, font = '"PingFang TC", "Noto Sans TC", sans-serif', now = new Date();
-    snap(view, g, 0, 0, WIDE, HIGH);
+    // Only what is drawn is put away: the place's lights stay on.
+    const away = []; for (const o of near()) o?.traverse(m => { if (m.isMesh && m.visible) { m.visible = false; away.push(m); } });
+    try { snap(view, g, 0, 0, WIDE, HIGH); } finally { for (const m of away) m.visible = true; }
     g.textBaseline = 'middle'; g.textAlign = 'right'; g.shadowColor = 'rgba(10,30,40,.6)'; g.shadowBlur = 14; g.fillStyle = '#fff'; g.font = `700 46px ${font}`; g.fillText('Yoga Avatar 3D City', WIDE - 52, HIGH - 108); g.font = `500 34px ${font}`; g.fillText(`瞭望鐵塔　${now.getFullYear()}.${two(now.getMonth() + 1)}.${two(now.getDate())}`, WIDE - 52, HIGH - 56);
     if (coach) {
       g.save(); g.translate(x + w / 2, y + h / 2); g.rotate(lean); g.shadowColor = 'rgba(10,20,30,.45)'; g.shadowBlur = 34; g.shadowOffsetY = 12; g.fillStyle = '#fffdf7'; g.fillRect(-w / 2, -h / 2, w, h); g.shadowColor = 'transparent';

@@ -1,10 +1,10 @@
 // 看房: a two-storey house with a gable roof, a chimney, windows and a little garden fence.
 import * as THREE from 'three';
-import { box, flat, windowsOn, V, B, rod, roof, W, D } from './kit.js?v=0.18.34';
+import { box, flat, windowsOn, V, B, rod, roof, W, D, windowsRound } from './kit.js?v=0.18.34';
 
 export default function house(paint) {
   const g = new THREE.Group(), h = 3.4;
-  g.add(box(paint, 0xf4ecdc, W - .4, h, D - .6, 0, h / 2, -.3));
+  g.add(box(paint, 0xf4ecdc, W - .4, h, D - .6, 0, h / 2, -.3)); windowsRound(paint, g, { w: W - .4, d: D - .6, z: -.3, y: 1.4, box: 0xb5523c, blooms: 0xff5f6d });
   // Gable roof: cream gable walls, two tiled slopes that hang over the walls, rows of shingles, a
   // ridge, white barge boards, a dormer window and a brick chimney with a cap.
   const half = (D - .6) / 2, rise = 1.3, zc = -.3, k = roof(paint), wide = W - .4 + .5;

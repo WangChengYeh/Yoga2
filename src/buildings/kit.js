@@ -44,5 +44,22 @@ export function hip(kit, { a, b, y0, y1, k = 0, z = 0, rows = 4, tile, ridge, ea
   for (let i = 1; i < rows; i++) for (let c = 0; c < 4; c++) kit.add(ridge, rod(at(i / rows, ...corners[c], 1.012), at(i / rows, ...corners[(c + 1) % 4], 1.012), .022, 4));
   for (let c = 0; c < 4; c++) { kit.add(eave, rod(at(0, ...corners[c]).setY(y0 - .05), at(0, ...corners[(c + 1) % 4]).setY(y0 - .05), .07, 4)); if (k > 0) kit.add(ridge, rod(at(1, ...corners[c]), at(1, ...corners[(c + 1) % 4]), .05)); }
 }
+// The walls at a house's sides and back are seen from most of the town, and they were bare (the person, 2026-12-17: 「整個城市要非常
+// 漂亮」): windows with a frame, each with a box of flowers under it. For a house with straight walls (interface 1.5).
+/** w, d: the walls' width and depth; z: their middle; y: the windows' middle. frame, glass, box, blooms: their colours. sides, back: how many windows there. */
+export function windowsRound(paint, g, { w, d, z = 0, y = 1.5, frame = 0xffffff, glass = 0x9fd0e6, box = 0x8a5a3a, blooms = 0xff7d9c, sides = 2, back = 3, size = [.62, .8] }) {
+  const k = roof(paint), panes = [], [a, b] = size, knob = (r, x, py, pz) => new THREE.IcosahedronGeometry(r, 0).translate(x, py, pz);
+  // One window in the plane z = 0, looking to +z; `turn` and `at` put it on its wall.
+  const put = (turn, x, pz) => { const on = geometry => geometry.rotateY(turn).translate(x, y, pz), t = .06;
+    k.add(frame, ...[B(a + 2 * t, t, .08, 0, b / 2 + t / 2, 0), B(a + 2 * t, t, .08, 0, -b / 2 - t / 2, 0), B(t, b, .08, -a / 2 - t / 2, 0, 0), B(t, b, .08, a / 2 + t / 2, 0, 0), B(.035, b, .05, 0, 0, 0), B(a, .035, .05, 0, .1, 0)].map(on));
+    panes.push(on(new THREE.PlaneGeometry(a, b).translate(0, 0, .012)));
+    k.add(box, on(B(a + .16, .15, .2, 0, -b / 2 - .16, .12)));
+    k.add(0x5f9447, ...[-.28, -.02, .25].map(dx => on(knob(.1, dx, -b / 2 - .05, .13)))); k.add(blooms, ...[-.33, -.15, .03, .2, .34].map((dx, i) => on(knob(.055, dx, -b / 2 + .015 + (i % 2) * .035, .16))));
+  };
+  const spread = (n, long) => Array.from({ length: n }, (_, i) => (i + .5) / n * long - long / 2);
+  for (const s of [-1, 1]) for (const dz of spread(sides, d * .94)) put(s * Math.PI / 2, s * w / 2, z + dz);
+  for (const x of spread(back, w * .96)) put(Math.PI, x, z - d / 2);
+  k.add(glass, ...panes); k.into(g); return g;
+}
 // The same "random" numbers every time: start them with seedRand(n) in a building that uses rand().
 let seed = 1; export const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647), seedRand = n => { seed = n; };

@@ -1,11 +1,11 @@
 // Cosplay 館 on the town map: a small theatre, rose walls between white columns, a striped awning, masks of two colours
 // over the door and a row of bulbs.
 import * as THREE from 'three';
-import { box, flat, B, roof, W, D } from './kit.js?v=0.18.34';
+import { box, flat, B, roof, W, D, windowsRound } from './kit.js?v=0.18.34';
 
 export default function cosplay(paint) {
   const g = new THREE.Group(), h = 2.9, z = D / 2 - .5, k = roof(paint);
-  g.add(box(paint, 0xe6a3ae, W - .4, h, D - .6, 0, h / 2, -.2));
+  g.add(box(paint, 0xe6a3ae, W - .4, h, D - .6, 0, h / 2, -.2)); windowsRound(paint, g, { w: W - .4, d: D - .6, z: -.2, y: 1.65, box: 0xf7e3c8, blooms: 0xb784e8 });
   for (const x of [-1.9, -1.0, 1.0, 1.9]) k.add(0xfdf6ee, new THREE.CylinderGeometry(.09, .11, h - .1, 10).translate(x, h / 2, z + .05));
   k.add(0xfdf6ee, B(W - .1, .2, D - .3, 0, h + .05, -.2), B(W - .7, .12, .3, 0, h + .62, z - .1));
   k.add(0xb84a62, B(W - .6, .5, D - .9, 0, h + .36, -.25));

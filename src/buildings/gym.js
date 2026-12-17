@@ -1,10 +1,10 @@
 // 健身房: a modern gym: dark frame, a glass front, a flat roof with a dumbbell on top.
 import * as THREE from 'three';
-import { box, pane, V, B, rod, roof, W, D } from './kit.js?v=0.18.34';
+import { box, pane, V, B, rod, roof, W, D, windowsRound } from './kit.js?v=0.18.34';
 
 export default function gym(paint) {
   const g = new THREE.Group(), h = 3.1;
-  g.add(box(paint, 0x3d4550, W - .2, h, D - .4, 0, h / 2, -.2));
+  g.add(box(paint, 0x3d4550, W - .2, h, D - .4, 0, h / 2, -.2)); windowsRound(paint, g, { w: W - .2, d: D - .4, z: -.2, y: 1.6, frame: 0xd9dee4, glass: 0x8fd3f0, box: 0x22272d, blooms: 0xffc94d });
   g.add(pane(paint, 0x7fb6d6, W - .7, h - .9, 0, h / 2 + .15, D / 2 - .388, { opacity: .7, emissive: 0x1c3a4a }));
   for (const x of [-1, 0, 1]) g.add(box(paint, 0x2a2f36, .06, h - .9, .06, x * (W - .7) / 3, h / 2 + .15, D / 2 - .37));
   g.add(box(paint, 0xe8e8e8, W, .18, D - .2, 0, h + .09, -.2));

@@ -249,7 +249,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
   // Each frame while active: move the stage, keep the camera and the shadow with the coach.
   function update(dt) {
     if (!active) return null;
-    if (worldShown) { car.update(Math.min(dt, 1), ride.inside || ride.boarding ? null : { x: coach.state.x, z: coach.state.z }); ride.update(Math.min(dt, 1)); cats.update(clock()); }
+    if (worldShown) { car.update(Math.min(dt, 1), ride.inside || ride.boarding ? null : { x: coach.state.x, z: coach.state.z }); ride.update(Math.min(dt, 1)); cats.update(clock()); world.userData.update(clock()); }
     if (coachStage.visible === ride.inside) coachStage.visible = !ride.inside; // in the car she is not seen
     behindTaxi(dt);
     if (held && clock() > held.deadline) release(speaking ? 'speech-too-long' : 'no-speech');
@@ -309,7 +309,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
     tap(x, y, high) { const id = stopAt(x, y, high); if (!id) return false; onRuntime('tap', { phase: 'taxi-stop', code: id }); const on = ride.on, text = takeTaxi(id); if (!on || ride.state?.phase === 'walk') aim('street'); say(text); return true; } };
   // The town seen from above, out of a level (flow/overlook.js): its taxi drives and its cats move, she is not in it.
   let aliveAt = 0;
-  const alive = () => { const t = clock(), dt = Math.min(.25, Math.max(0, t - aliveAt)); aliveAt = t; car.update(dt, null); cats.update(t); };
+  const alive = () => { const t = clock(), dt = Math.min(.25, Math.max(0, t - aliveAt)); aliveAt = t; car.update(dt, null); cats.update(t); world.userData.update(t); };
   return { taxiStops, alive, setMode, run, speech, cheer, get timeline() { return timeline.map(e => ({ ...e })); }, go, goTo, place, update, setWorld, world, setLevelTool: fn => { levelTool = fn; }, setLeave: fn => { leave = fn; }, active: () => active,
     // The camera (issue 206): aim at a shot; hold the director while something else moves the camera
     // (a door opening); the bird's-eye view (「俯瞰街景」) and how far and how low it may go are the map's.

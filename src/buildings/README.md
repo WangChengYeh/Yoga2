@@ -63,7 +63,7 @@ npm run building -- aquarium               # 每改一次就跑：做音樂、�
 
 | 檔案 | 內容 | 用的積木 |
 |---|---|---|
-| `src/buildings/aquarium.js` | 地圖上看到的樓 | `kit.js`：`box`、`windowsOn`、`roof`、`hip`（四面屋頂）、`rod` |
+| `src/buildings/aquarium.js` | 地圖上看到的樓 | `kit.js`：`box`、`windowsOn`（正面的窗）、`windowsRound`（側面和背面的窗，下面有花台）、`roof`、`hip`（四面屋頂）、`rod` |
 | `src/venues/aquarium.js` | 裡面的場地 | `../show-kit/place.js`：`box`、`ball`、`post`、`cone`、`ring`、`floor`、`many`、`sign`、`air`、`sun`、`lamp` |
 | `src/shows/aquarium.js` | 30 秒表演、字幕、口白、音樂 | `../show-kit/story.js`：`at`、`story`；姿勢在 `poses.js` |
 
