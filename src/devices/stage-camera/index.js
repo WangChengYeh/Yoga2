@@ -3,33 +3,27 @@
 // else in src/ writes the camera's place, its lens, the point it looks at, or the limits of the person's turning.
 //   director.js   where the camera stands when the person is not moving it (the map, close shots)
 //   framing.js    the lesson's automatic framing of her whole body
-//   adjust.js     the person's turn, tilt and zoom, kept once and laid over every source's shot (stageCamera.person)
+//   adjust.js     the person's turn, tilt and zoom, kept once (stageCamera.person)
+//   round-eyes.js how it is laid over every source's shot: round her eyes, the one rule (lay() below)
 // Reading (position, target, distances, projecting a point) is free: `camera` and `controls` are given for that.
 export * from './director.js?v=0.18.21';
-import { createPersonAdjust } from './adjust.js?v=0.18.21';
-export { SHOW_ADJUST, createPersonAdjust } from './adjust.js?v=0.18.21';
+import { roundEyes, seen } from './round-eyes.js?v=0.18.21';
+import { cameraZoom } from './camera-settings.js?v=0.18.21';
+import { createPersonAdjust, REACH_TIMES } from './adjust.js?v=0.18.21';
+export { roundEyes, changeTo, seen, FLOOR } from './round-eyes.js?v=0.18.21';
+export { REACH_TIMES, createPersonAdjust } from './adjust.js?v=0.18.21';
 export { createAutoFraming, createAvatarEnvelope, safeStageInsets, steadyInsets, observeStageInsets, INSET_HOLD_MS } from './framing.js?v=0.18.21';
 
-const LIMITS = ['minDistance', 'maxDistance', 'minPolarAngle', 'maxPolarAngle', 'minAzimuthAngle', 'maxAzimuthAngle', 'enableZoom', 'enablePan', 'enableRotate'];
-
-/** Nobody looks from under the floor: the lowest the camera may stand, in metres. The angle that is, depends on how far it stands
- *  and how high the point it looks at is: the yoga room's fixed 104° was made for 3 m, and from 9 m (issue 457's long lens) it went under the mat. */
-export const FLOOR = .12;
-export const floorAngle = (targetY, distance) => Math.acos(Math.max(-1, Math.min(1, (FLOOR - targetY) / Math.max(distance, 1e-6))));
+/** What the camera looks at: the point the kittens, the door and the checks read. The fingers are devices/touch's; nothing here listens. */
+export function createAim(camera) { const target = camera.position.clone().set(0, 0, 0); return { target, enabled: true, update() { camera.lookAt(target); } }; }
 
 export function createStageCamera({ camera, controls = null }) {
   // Whom the camera follows now: 'lesson' (the practice view and its framing), 'map' (the town's director, a door)
   // 'show' (a show's shots, the glide to the mat) or 'kitten' (a close look at one, coach/roam/kitten-look.js). One function says it (app.js gives it; before that, anyone).
   let who = null, lent = null; const refused = {};
-  // What the person's fingers may do, and how far: every source sets its own and nobody restores another's.
-  // limits.maxPolarAngle: as low as the source allows; controls.maxPolarAngle: that, or the floor if it comes first (a show flies where it wants).
-  const limits = {}; let lowest = null;
-  const aboveFloor = () => { if (controls && lowest === null) lowest = controls.maxPolarAngle; if (!controls?.target || !(lowest > 0)) return; controls.maxPolarAngle = who?.() === 'show' ? lowest : Math.min(lowest, floorAngle(controls.target.y, camera.position.distanceTo(controls.target))); };
-  for (const key of LIMITS) Object.defineProperty(limits, key, { enumerable: true, get: () => (key === 'maxPolarAngle' ? lowest ?? controls?.[key] : controls?.[key]), set: value => { if (!controls) return; if (key === 'maxPolarAngle') { lowest = value; aboveFloor(); } else controls[key] = value; } });
   let under = 0;
-  Object.preventExtensions(limits); // a key that is not a limit is a mistake
   const base = {
-    camera, controls, limits,
+    camera, controls,
     /** What the person changed, added on the program's shot; a new scene resets it (adjust.js, issue 710). */
     person: createPersonAdjust(),
     /** follow(() => 'lesson' | 'map' | 'show' | 'kitten'): the one place that says whom the camera follows. */
@@ -45,7 +39,7 @@ export function createStageCamera({ camera, controls = null }) {
     /**
      * The camera as one source sees it: the same interface, but where it stands and what it looks at can be
      * written only while the camera follows that source. Another source's write does nothing (and is counted).
-     * The lens and the limits are not held back: a source puts back its own when it leaves.
+     * The lens is not held back: a source puts back its own when it leaves.
      */
     as(name) {
       const mine = () => { if (!who || who() === name) return true; refused[name] = (refused[name] || 0) + 1; return false; };
@@ -63,6 +57,22 @@ export function createStageCamera({ camera, controls = null }) {
         mine: { get: () => !who || who() === name },
       });
     },
+    /**
+     * A source's own shot ({ pos, target }) with the person's change on it, the same way for every source (round-eyes.js): where
+     * the camera stands now. eyes: hers, [x, y, z]. What a place says about itself: reach ({ min, max }: how near and how far,
+     * in metres from her eyes), lowest (round-eyes.js), setting (the distance chosen in the settings), wall(eyes, pos, { own, r,
+     * changed }): how far from her eyes the camera may stand that way. cut: how much of the way it stands when a wall is nearer.
+     */
+    laid(shot, eyes, { reach = null, lowest, setting = cameraZoom(), wall = null } = {}) {
+      const own = seen(shot, eyes).r, change = this.person.value, times = reach ? { min: Math.min(reach.min / own / setting, 1), max: Math.max(reach.max / own / setting, 1) } : REACH_TIMES;
+      change.zoom = setting * Math.max(times.min, Math.min(times.max, change.zoom));
+      const out = roundEyes(shot, eyes, change, { fov: camera.fov, lowest }); this.person.showed(out.upDeg, times); out.cut = 1;
+      const far = wall ? wall(eyes, out.pos, { own, r: out.r, changed: !this.person.none }) : Infinity;
+      if (far < out.r) { out.cut = far / out.r; const back = out.pos.map((v, i) => (eyes[i] - v) * (1 - out.cut)); for (const at of [out.pos, out.target]) back.forEach((v, i) => { at[i] += v; }); out.r = far; }
+      return out;
+    },
+    /** Puts the camera there. */
+    stand({ pos, target }) { this.setTarget(...target); this.setPosition(...pos); this.lookAt(controls.target); },
     get position() { return camera.position; },
     get target() { return controls?.target || null; },
     // Where it stands. Each returns the live vector, as three.js does.
@@ -84,14 +94,16 @@ export function createStageCamera({ camera, controls = null }) {
     get far() { return camera.far; }, set far(value) { camera.far = value; },
     get aspect() { return camera.aspect; }, set aspect(value) { camera.aspect = value; },
     project() { camera.updateProjectionMatrix(); },
+    /** The picture is moved across and up by so many pixels, for the bars over it (the lesson); nothing: not moved. */
+    shift(x = 0, y = 0, { width, height } = {}) { if (under) return; if (x || y) camera.setViewOffset(width, height, x, y, width, height); else if (camera.view?.enabled) { camera.clearViewOffset(); camera.updateProjectionMatrix(); } },
     /** A bar covers the picture's lowest px: the shot is framed in what is above it, and the place goes on behind the bar. 0: the whole picture. */
     underBar(px, { width, height } = {}) {
       if (!(width > 0 && height > px)) return; if (!px) { if (under) { under = 0; camera.clearViewOffset(); camera.aspect = width / height; camera.updateProjectionMatrix(); } return; }
       const key = `${px}:${width}:${height}`; if (under === key && camera.view?.enabled && camera.view.fullHeight === height - px) return; under = key;
       camera.setViewOffset(width, height - px, 0, 0, width, height);
     },
-    /** The person's turning and the damping take effect (once a frame, and after a jump). */
-    update() { aboveFloor(); controls?.update(); },
+    /** It looks at its point (once a frame, and after a jump). */
+    update() { controls?.update(); },
     /** May the person turn and zoom it? Decided in one place (app.js, issue 579). */
     get personCanMove() { return Boolean(controls?.enabled); },
     set personCanMove(on) { if (controls && controls.enabled !== Boolean(on)) controls.enabled = Boolean(on); },

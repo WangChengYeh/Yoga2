@@ -2,11 +2,10 @@
 // its music goes to the sound-out device, its subtitle to the display's bottom bar. It knows nothing about levels:
 // the flow (play-levels.js) tells it which show and venue, and asks whether it is over.
 import * as THREE from 'three';
-import { viewIsClear } from './clear-view.js?v=0.18.21';
+import { seesHer } from '../../show-kit/sight.js?v=0.18.21';
 import { createShowRig } from './show-rig.js?v=0.18.21';
-import { showDistance, zoomShot, SHOW_MAX_SPAN, EYES_OVER_HEAD, createPersonAdjust } from '../../devices/stage-camera/index.js?v=0.18.21';
-import { cameraZoom } from '../../devices/stage-camera/camera-settings.js?v=0.18.21';
-import { setupShowGestures, onDocument } from '../../devices/touch/index.js?v=0.18.21';
+import { showDistance, SHOW_MAX_SPAN, EYES_OVER_HEAD } from '../../devices/stage-camera/index.js?v=0.18.21';
+import { onDocument } from '../../devices/touch/index.js?v=0.18.21';
 import { versioned } from '../../versioned.js?v=0.18.21';
 import { fromPack } from '../../show-kit/packed.js?v=0.18.21';
 import { createSlots } from '../../devices/bars/index.js?v=0.18.21';
@@ -43,11 +42,10 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
   const stageCamera = stage.as ? stage.as('show') : stage;
   // The show playing (null: none). until: when it is over on the clock (0: no show; Infinity: held or waiting).
   let playing = null, until = 0;
-  let showGestures = null, adjustLogged = null;
-  const look = new THREE.Vector3(), from = new THREE.Vector3();
+  const look = new THREE.Vector3();
   const B = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()], P = new THREE.Vector3();
   const L = new THREE.Vector3(), R = new THREE.Vector3(), H = new THREE.Vector3();
-  const person = stageCamera.person || createPersonAdjust();
+  const person = stageCamera.person;
   const now = () => performance.now();
   const seconds = () => (playing ? playing.held ?? (now() - playing.started) / 1000 : null);
 
@@ -121,28 +119,17 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
     camera.updateMatrixWorld(true);
     const ndc = () => [head, left, right].map(v => { P.copy(v).project(camera); return [P.x, P.y]; });
     let pts = ndc();
-    const zoom = cameraZoom() * person.value.zoom, d = showDistance(camera.position.distanceTo(hips), camera.fov, zoom);
-    // The point it looks at moves with it (the same view direction: the orbit's lookAt each frame keeps it).
-    // Below 1x (issue 222) the camera already looks at her face: it comes in along that line instead,
-    // so the face stays in the middle (along the line to her hips it slid down to her chest).
-    // Only a little nearer, the shot may still look past her (a serve): then it comes in to her face, not to where it
-    // looks, or she leaves the picture.
-    if (zoom < 1) {
-      const come = () => { if (d != null) { P.subVectors(camera.position, look).setLength(d).add(look); stageCamera.copyPosition(P); } stageCamera.lookAt(look); camera.updateMatrixWorld(true); pts = ndc(); };
-      from.copy(camera.position); come();
-      if (Math.abs(pts[0][0]) > .8 || Math.abs(pts[0][1]) > .8) { look.copy(head); stageCamera.copyPosition(from); come(); }
-    }
-    else if (d != null) { P.subVectors(camera.position, hips).setLength(d).add(hips); look.add(P).sub(camera.position); stageCamera.copyPosition(P); camera.updateMatrixWorld(true); pts = ndc(); }
+    const d = showDistance(camera.position.distanceTo(hips), camera.fov);
+    if (d != null) { P.subVectors(camera.position, hips).setLength(d).add(hips); look.add(P).sub(camera.position); stageCamera.copyPosition(P); camera.updateMatrixWorld(true); pts = ndc(); }
     const tall = Math.max(...pts.map(p => p[1])) - Math.min(...pts.map(p => p[1]));
-    if (zoom >= 1 && tall <= SHOW_MAX_SPAN && pts.some(([x, y]) => Math.abs(x) > .95 || Math.abs(y) > .95)) {
+    if (tall <= SHOW_MAX_SPAN && pts.some(([x, y]) => Math.abs(x) > .95 || Math.abs(y) > .95)) {
       look.set(hips.x, (head.y + Math.min(left.y, right.y)) / 2, hips.z); stageCamera.lookAt(look); camera.updateMatrixWorld(true);
     }
     if (playing) playing.fit = { span: +(Math.max(...pts.map(p => p[1])) - Math.min(...pts.map(p => p[1]))).toFixed(2), moved: d != null };
   }
 
   return {
-    /** Takes the show's finger listeners off the picture (issue 656: a player made twice, in the tests, kept both). */
-    dispose() { showGestures?.dispose(); showGestures = null; },
+    dispose() { stopListening(); },
     get playing() { return Boolean(playing); },
     // Whether the show on screen waits for 點一下開始表演 (issue 337).
     get waitsForTap() { return Boolean(playing?.waitTap); },
@@ -155,7 +142,7 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
     // Where the show is now, in seconds (null outside a show), and whether it is held there.
     get time() { const s = seconds(); return s == null ? null : +s.toFixed(2); },
     get held() { return playing ? playing.held ?? null : null; },
-    get adjust() { return showGestures?.adjust || null; },
+    get adjust() { return playing ? person.value : null; },
     resetAdjust() { person.reset(); },
     begin,
 
@@ -195,14 +182,7 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
       if (!waitTap) audio = startAudio();
       const listening = voice.pause();
       playing = { rig, player, audio, listening, said: 0, started: now(), camera: { position: camera.position.clone(), fov: camera.fov, near: camera.near, target: controls?.target.clone() } };
-      if (controls) {
-        // Who has the camera is decided in one place (app.js: the person, unless a show runs or everything is paused).
-        // The show's camera is its own: the orbit's limits (angle, distance) would push it off her.
-        playing.limits = { minPolarAngle: controls.minPolarAngle, maxPolarAngle: stageCamera.limits.maxPolarAngle, minDistance: controls.minDistance, maxDistance: controls.maxDistance };
-        Object.assign(stageCamera.limits, { minPolarAngle: 0, maxPolarAngle: Math.PI, minDistance: 0, maxDistance: Infinity });
-      }
       // The person's turn and zoom on top of the show's shots (issue 332), from zero for each show.
-      showGestures ||= picture?.canvas ? setupShowGestures(picture.canvas, { person, enabled: () => Boolean(playing) && stageCamera.mine !== false, onChange: a => { if (playing) playing.adjustSet = (playing.adjustSet || 0) + 1; adjustLogged ||= setTimeout(() => { adjustLogged = null; if (playing) onRuntime('camera-set', { place: 'show', code: show()?.id, ...showGestures.adjust }); }, 600); } }) : null;
       person.reset(); // a new scene
       until = endOf(now());
       if (waitTap) { playing.held = 0; playing.waitTap = startAudio; until = Infinity; listenForTap(); onRuntime('show', { phase: 'wait-tap', code: theShow.id }); changed(); }
@@ -212,8 +192,7 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
 
     stop() {
       if (!playing) return;
-      const { rig, player, camera: was, audio, listening, limits } = playing;
-      if (controls && limits) Object.assign(stageCamera.limits, limits);
+      const { rig, player, camera: was, audio, listening } = playing;
       if (playing.waitTap) stopListening();
       // The camera goes back where the show found it, while it is still the show's (after this it is not).
       stageCamera.copyPosition(was.position); stageCamera.fov = was.fov; stageCamera.near = was.near; stageCamera.project();
@@ -240,18 +219,15 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
       while (hall && playing.said < says.length && hall.t >= says[playing.said][0]) { if (playing.held == null && hall.t - says[playing.said][0] < 1.5) sayInTurn(says[playing.said][1]); playing.said++; }   // in turn: one never cuts the one before
       // The show's coordinates are the venue's; the venue sits shifted so its mat is at the origin.
       const ox = place?.mat?.x || 0, oz = place?.mat?.z || 0;
-      // 相機遠近 (issue 222): the show's camera on its own line, zoom times as far; closer than 1x it
-      // looks up towards her face.
-      const adj = person.value, zoom = cameraZoom() * adj.zoom, head = zoom < 1 ? (playing.rig.where('Head', B[0]), [B[0].x, B[0].y + EYES_OVER_HEAD, B[0].z]) : null; // her eyes now
-      const z = zoomShot([c.pos[0] - ox, c.pos[1], c.pos[2] - oz], [c.look[0] - ox, c.look[1], c.look[2] - oz], zoom, head);
-      if (adj.turnDeg || adj.upDeg) z.pos = person.apply(z.pos, z.target, { withZoom: false }).pos;
-      // Farther than the show's own shot, or turned: no farther than the wall (the show's own is where its maker put it).
-      const turned = adj.turnDeg || adj.upDeg; P.set(...z.pos); look.set(...z.target);
-      if (wayBack && (zoom > 1 || turned)) { const r = P.distanceTo(look), way = wayBack(look, P, { from: turned ? .6 : r / zoom, most: Math.max(40, r) }); if (way < r) P.sub(look).setLength(way).add(look); }
-      stageCamera.copyPosition(P); stageCamera.fov = c.fov; stageCamera.near = Math.min(camera.near, .05); stageCamera.project();
-      stageCamera.lookAt(look);
+      // The show's own shot, near enough to her; then what the person changed, round her eyes as everywhere (stageCamera.laid).
+      P.set(c.pos[0] - ox, c.pos[1], c.pos[2] - oz); look.set(c.look[0] - ox, c.look[1], c.look[2] - oz);
+      stageCamera.copyPosition(P); stageCamera.fov = c.fov; stageCamera.near = Math.min(camera.near, .05); stageCamera.project(); stageCamera.lookAt(look);
       if (!playing.player.live) keepBig(); // a live game's camera is its own (it looks down a track)
-      if (controls) stageCamera.copyTarget(look);
+      const eyes = playing.rig.where('Head', H).toArray(); eyes[1] += EYES_OVER_HEAD;
+      // Farther than the show's own shot, or turned: no farther than the wall (the show's own is where its maker put it).
+      const turned = Boolean(person.value.turnDeg || person.value.upDeg), wall = (at, pos, { own, r }) => (wayBack && (turned || r > own + 1e-6) ? wayBack(look.fromArray(at), P.fromArray(pos), { from: turned ? .6 : own, most: Math.max(40, r) }) : Infinity);
+      const view = stageCamera.laid({ pos: camera.position.toArray(), target: look.toArray() }, eyes, { wall });
+      stageCamera.stand(view); look.fromArray(view.target);
       if (place?.environment?.texture) scene.environmentIntensity = place.environment.intensity;
       // The score line and the move on one bar line: kept apart, so a move is never read as the name before it (report 700).
       slots.caption.set([banner, caption].filter(Boolean).join('　｜　'));
@@ -266,7 +242,7 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
     leave() {
       const end = playing ? standing(playing.rig) : null, stage = playing?.rig.stage;
       const shot = playing ? { pos: camera.position.clone(), target: (controls?.target || look).clone(), fov: camera.fov } : null;
-      until = 0; this.stop();
+      until = 0; this.stop(); person.reset(); // the lesson is a new scene
       return { end, stage, shot };
     },
     settleAt({ end, stage, shot }) {
@@ -276,9 +252,9 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
       hall.group.position.x -= end.x; hall.group.position.z -= end.z; hall.group.updateMatrixWorld(true);
       // A wall or a window would stand before her there (the house's bathroom): the place's own lesson spot, with a cut
       // instead of the glide, as nothing leads from one to the other.
-      if (front && !viewIsClear(hall.group, front.pos)) {
+      if (front && !seesHer(front.pos, { x: 0, z: 0 }, hall.group)) {
         const spot = hall.mat || { x: 0, z: 0 }, there = hall.group.position.clone(); hall.group.position.set(-spot.x, was.y, -spot.z);
-        if (viewIsClear(hall.group, front.pos)) { onRuntime('show', { phase: 'lesson-spot', code: 'view-blocked' }); settle = { start: -Infinity, shot: { pos: front.pos, target: front.target, fov: front.fov }, view: front, stage, heading: 0 }; settleStep(); unrollMat(); return; }
+        if (seesHer(front.pos, { x: 0, z: 0 }, hall.group)) { onRuntime('show', { phase: 'lesson-spot', code: 'view-blocked' }); settle = { start: -Infinity, shot: { pos: front.pos, target: front.target, fov: front.fov }, view: front, stage, heading: 0 }; settleStep(); unrollMat(); return; }
         hall.group.position.copy(there); hall.group.updateMatrixWorld(true);
       }
       shot.pos.x -= end.x; shot.pos.z -= end.z; shot.target.x -= end.x; shot.target.z -= end.z;
@@ -321,7 +297,7 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
       const deg = (a, b) => Math.round(THREE.MathUtils.radToDeg(a.angleTo(b)));
       const low = chest.clone().sub(spine), high = neck.clone().sub(chest);
       const posture = { back: deg(low, high), lean: deg(neck.clone().sub(hips), new THREE.Vector3(0, 1, 0)) };
-      return { head: at('Head'), left: at('LeftFoot'), right: at('RightFoot'), hips: at('Hips'), posture, fit: playing.fit || null, adjust: showGestures?.adjust || null };
+      return { head: at('Head'), left: at('LeftFoot'), right: at('RightFoot'), hips: at('Hips'), posture, fit: playing.fit || null, adjust: person.value };
     },
   };
 }

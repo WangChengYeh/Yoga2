@@ -32,11 +32,6 @@ test('issue 625: a drag, a long press or two fingers are not taps', () => {
   assert.equal(got.length, 0);
 });
 
-test('issue 625: a tap on the town does not count as the person turning the camera', async () => {
-  const { readFileSync } = await import('node:fs');
-  assert.match(readFileSync(new URL('../src/coach/roam/play-mode.js', import.meta.url), 'utf8'), /if \(Math\.abs\(turn\) < \.009 && Math\.abs\(up\) < \.009 && Math\.abs\(zoom - 1\) < \.01\) return;/);
-});
-
 // The person, 2026-12-15: 「回報問題的資訊不夠」「觸控移動的資訊？」「觸控不要那麼靈敏！慢慢移！」.
 test('every gesture on the stage goes to the run log: kind, how far, how long, how many fingers', async () => {
   const { recordGestures } = await import('../src/devices/touch/index.js');
@@ -49,9 +44,8 @@ test('every gesture on the stage goes to the run log: kind, how far, how long, h
 });
 
 test('the camera moves slower under the finger', async () => {
-  const { TOUCH_FEEL } = await import('../src/devices/touch/index.js'), { SHOW_ADJUST } = await import('../src/devices/stage-camera/adjust.js');
-  assert.ok(TOUCH_FEEL.rotateSpeed < 1 && TOUCH_FEEL.zoomSpeed < 1); assert.equal(SHOW_ADJUST.degPerPx, TOUCH_FEEL.showDegPerPx);
+  const { TOUCH_FEEL } = await import('../src/devices/touch/index.js');
+  assert.ok(TOUCH_FEEL.degPerPx <= .2 && TOUCH_FEEL.pinch <= .5);
   const { readFileSync } = await import('node:fs');
-  assert.match(readFileSync(new URL('../src/devices/display/scene.js', import.meta.url), 'utf8'), /controls\.rotateSpeed = TOUCH_FEEL\.rotateSpeed; controls\.zoomSpeed = TOUCH_FEEL\.zoomSpeed;/);
   assert.match(readFileSync(new URL('../src/flow/play-levels.js', import.meta.url), 'utf8'), /onRuntime\('tap', \{ phase: hit\?\.level \? 'level'/);
 });

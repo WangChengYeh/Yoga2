@@ -1,13 +1,11 @@
 // 觸控 (docs/MODULES.md, issue 584): fingers, the mouse and keys come in through here. Nothing else in src/
 // listens for pointer, wheel or touch events, or for clicks and keys on the whole page.
-//   lesson-gestures.js   the lesson's pinch, wheel and double tap on the stage
-//   show-gestures.js     a show's drag and pinch on the stage
+//   camera-gestures.js   one finger, two fingers, the wheel and a double tap on the stage: the camera, in every place
 //   onStageTap           a tap on the 3D picture, as −1…1 across and up
 //   onDocument           a click, a press or a key anywhere on the page (closing a panel, the first tap for sound)
 //   live-input.js        a live game's drag and arrow keys
 // A button's own click stays with whoever shows the button.
-export { setupCameraGestures, GESTURE_ZOOM } from './lesson-gestures.js?v=0.18.21';
-export { setupShowGestures } from './show-gestures.js?v=0.18.21';
+export { setupCameraGestures, TOUCH_FEEL } from './camera-gestures.js?v=0.18.21';
 export { onLiveInput } from './live-input.js?v=0.18.21';
 
 const PAGE = new Set(['click', 'pointerdown', 'keydown', 'touchend']);
@@ -56,12 +54,6 @@ export function onStageTap(element, handler, { now = () => performance.now() } =
 export function createStageOwner(who = () => null) {
   return { get owner() { return who(); }, is: name => who() === name };
 }
-
-/**
- * How strongly a finger moves the camera (the person, 2026-12-15: 「觸控不要那麼靈敏！慢慢移！」). rotateSpeed and
- * zoomSpeed are the orbit's (1 = three.js default); showDegPerPx is a show's turn per pixel of drag (was 0.4).
- */
-export const TOUCH_FEEL = Object.freeze({ rotateSpeed: 0.45, zoomSpeed: 0.5, showDegPerPx: 0.2 });
 
 /**
  * Every gesture on the stage into the run log (the person, 2026-12-15: 「回報問題的資訊不夠」「觸控移動的資訊？」):

@@ -23,6 +23,6 @@ test('issue 578: the lesson, the levels (show, music, dance end) and her voice a
 
 test('issue 579: one place decides who has the camera; nobody saves and restores it', () => {
   assert.equal((app.match(/personCanMove = /g) || []).length, 1);
-  assert.match(app, /const mine = !pause\.paused && !levels\?\.drivesCoach\(\) && !kittenLook\?\.on;\n\s+stageCamera\.personCanMove = mine;/);
+  assert.match(app, /const mine = state\.ready && !pause\.paused && !kittenLook\?\.on && [^\n]+;\n\s+stageCamera\.personCanMove = mine;/);
   assert.doesNotMatch(app, /controls\.enabled\s*=/); assert.doesNotMatch(levels, /controls\.enabled\s*=|personCanMove\s*=/);
 });

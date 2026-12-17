@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { createPlaceBehind } from '../src/flow/place-behind.js';
-import { createStageCamera, REACH, zoomShot } from '../src/devices/stage-camera/index.js';
+import { createStageCamera, REACH, roundEyes } from '../src/devices/stage-camera/index.js';
 import { createBars } from '../src/devices/bars/index.js';
 import { ORBIT } from '../src/devices/display/scene.js';
 
@@ -29,8 +29,7 @@ test('a bar over the picture: the whole shot is above it, and without it the cam
 });
 
 test('coming near in a show goes to her, also when the shot looks past her (a serve)', () => {
-  const eyes = [-4, 1.6, 0], shot = zoomShot([-8, 2, 2], [0, 1.7, 0], .6, eyes); assert.deepEqual(shot.target, eyes);
-  assert.deepEqual(zoomShot([-8, 2, 2], [0, 1.7, 0], 1, eyes).target, [0, 1.7, 0]);
+  const eyes = [-4, 1.6, 0], shot = roundEyes({ pos: [-8, 2, 2], target: [0, 1.7, 0] }, eyes, { zoom: .3 }); shot.target.forEach((v, i) => assert.ok(Math.abs(v - eyes[i]) < 1e-6));
 });
 
 test('回地圖 said in the yoga hall is the button\'s way out: out of its door, with the view over the town', () => {

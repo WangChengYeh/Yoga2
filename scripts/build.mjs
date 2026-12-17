@@ -17,7 +17,6 @@ await mkdir('dist/vendor/addons/environments', { recursive: true });
 await cp('node_modules/three/examples/jsm/environments/RoomEnvironment.js', 'dist/vendor/addons/environments/RoomEnvironment.js');
 await mkdir('dist/vendor/addons/utils', { recursive: true });
 await cp('node_modules/three/examples/jsm/loaders/GLTFLoader.js', 'dist/vendor/addons/loaders/GLTFLoader.js');
-await cp('node_modules/three/examples/jsm/controls/OrbitControls.js', 'dist/vendor/addons/controls/OrbitControls.js');
 await cp('node_modules/three/examples/jsm/utils/BufferGeometryUtils.js', 'dist/vendor/addons/utils/BufferGeometryUtils.js');
 await cp('node_modules/three/examples/jsm/utils/SkeletonUtils.js', 'dist/vendor/addons/utils/SkeletonUtils.js');
 await mkdir('dist/vendor/addons/libs', { recursive: true });

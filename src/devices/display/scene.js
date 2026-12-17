@@ -1,9 +1,7 @@
 // The 3D practice scene, without the page around it: renderer, camera, orbit
 // controls, studio lights, the mat, and loading the coach model. app.js wires
 // these to the course, the camera panel and the voice coach.
-import { TOUCH_FEEL } from '../touch/index.js?v=0.18.21';
 import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { applyCoachLook, lookForCoach } from './coach-look.js?v=0.18.21';
 import { net } from '../net/index.js?v=0.18.21';
@@ -12,35 +10,26 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { setupStageLighting } from './lighting.js?v=0.18.21';
 import { trackWebGL } from '../gpu/bytes.js?v=0.18.21';
 import { createPracticeMat } from './stage.js?v=0.18.21';
-import { REACH } from '../stage-camera/director.js?v=0.18.21';
+import { REACH, createAim } from '../stage-camera/index.js?v=0.18.21';
 
-// Orbit limits: the person can look around the coach but not from below the floor
-// or straight down from above.
+// The yoga room's lens.
 // fov: a long lens, so she looks as in her straight-on picture (docs/LUNA_FRONT_RENDER.md, issue 457:
 // 「Yoga vs 原始圖」). The framing aims at her middle; at 35° the camera stood about 3 m away there and
 // saw her face 13° from below: chin up, eyes up. At 12° it stands about 9 m back and sees it under 5°
 // from below. The town keeps PLAY_FOV (camera-director.js).
-export const ORBIT = Object.freeze({ fov: 12, near: 0.1, far: REACH.room, damping: 0.09, minPolar: Math.PI * .24, maxPolar: Math.PI * .58 });
+export const ORBIT = Object.freeze({ fov: 12, near: 0.1, far: REACH.room });
 
-export function createPracticeScene({ lowPower = false, onUserOrbit = () => {} } = {}) {
+export function createPracticeScene({ lowPower = false } = {}) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' });
   // Counted from the first texture on, for the debug pack (webgl-bytes.js).
   const gpuBytes = trackWebGL(renderer.getContext());
   const scene = new THREE.Scene();
   const coachStage = new THREE.Group(); coachStage.name = 'Yoga2CoachStage'; scene.add(coachStage);
   const camera = new THREE.PerspectiveCamera(ORBIT.fov, 1, ORBIT.near, ORBIT.far);
-  // Safari throws NotFoundError from setPointerCapture for a pointer it no longer tracks (a touch that
-  // already ended; the full test's sent touches on the iPhone app, issue 415), and the throw stopped
-  // OrbitControls' pointerdown half way. Capture is a nicety: a failed one is skipped.
+  // Safari throws NotFoundError from setPointerCapture for a pointer it no longer tracks (a touch that already ended; issue 415).
   guardPointerCapture(renderer.domElement);
-  const controls = new OrbitControls(camera, renderer.domElement);
-  controls.enableDamping = true; controls.dampingFactor = ORBIT.damping;
-  // Slower under the finger (the person, 2026-12-15: 「觸控不要那麼靈敏！慢慢移！」; devices/touch TOUCH_FEEL).
-  controls.rotateSpeed = TOUCH_FEEL.rotateSpeed; controls.zoomSpeed = TOUCH_FEEL.zoomSpeed;
-  controls.enablePan = false;
-  controls.minPolarAngle = ORBIT.minPolar;
-  controls.maxPolarAngle = ORBIT.maxPolar;
-  controls.addEventListener('start', onUserOrbit);
+  renderer.domElement.style.touchAction = 'none'; // the fingers are the stage's (devices/touch), not the page's
+  const controls = createAim(camera);
   const lights = setupStageLighting(THREE, { renderer, scene, RoomEnvironment, lowPower });
   coachStage.add(createPracticeMat());
   return { renderer, scene, coachStage, camera, controls, lights, gpuBytes };

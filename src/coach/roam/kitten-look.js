@@ -3,6 +3,7 @@
 // anywhere else, and the camera is back where it was. In the town she walks up to a far one first (issue 789: 「點太遠的貓咪，
 // 要走過去進到一公尺先」); it waits for her. While it looks, the camera follows the source 'kitten' (devices/stage-camera), so the map and the lesson leave it alone.
 import * as THREE from 'three';
+import { lineIsClear } from '../../show-kit/sight.js?v=0.18.21';
 import { NEAR, TOO_NEAR } from './play-kittens.js?v=0.18.21';
 
 const GLIDE = .7, REACH = 20;                       // seconds there and back; how near a finger must come, in pixels
@@ -19,8 +20,7 @@ export function createKittenLook({ camera, controls, stageCamera, places, height
   let look = null; // { cats, index, key, from, to, start, back }
   let low = 0, last = null; // how far down she is, 0…1
   let going = null; // { cats, index, key }: she is on her way to this one
-  const v = new THREE.Vector3(), ray = new THREE.Raycaster(), ease = k => k * k * (3 - 2 * k);
-  const clear = (a, b, blockers, skip) => { const d = a.distanceTo(b); ray.set(a, v.copy(b).sub(a).normalize()); ray.near = .02; ray.far = d; return !ray.intersectObjects(blockers, true).some(h => { for (let o = h.object; o; o = o.parent) { if (o === skip) return false; if (!o.visible) return false; } return true; }); };
+  const v = new THREE.Vector3(), ease = k => k * k * (3 - 2 * k);
   const free = () => places().filter(p => !p.busy);
   function hit(x, y) {
     const high = height(), wide = high * camera.aspect; let best = null;
@@ -28,7 +28,7 @@ export function createKittenLook({ camera, controls, stageCamera, places, height
       const p = new THREE.Vector3(s.x, s.y + .2 * s.size, s.z), far = p.distanceTo(camera.position), q = p.clone().project(camera); if (q.z > 1 || q.z < -1) return;
       const px = .24 * s.size / far / Math.tan(camera.fov * Math.PI / 360) * high / 2, off = Math.hypot((q.x - x) * wide / 2, (q.y - y) * high / 2);
       if (off > Math.max(REACH, px) || (best && best.off <= off)) return;
-      if (!clear(p, camera.position, place.blockers, place.cats.group)) return; // behind a house
+      if (!lineIsClear(p, camera.position, place.blockers, { skip: place.cats.group })) return; // behind a house
       best = { place, index, s, off };
     });
     return best;

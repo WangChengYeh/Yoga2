@@ -52,7 +52,7 @@ test('a press for a finger still down ends the earlier one as a tap', () => {
 
 // Issue 663, second review: the real stage owner in front of the real lesson camera gestures. Only a real double tap
 // resets; a cancel, a long press, a short move or a finger whose lift never came, each followed by a tap, does not.
-import { setupCameraGestures } from '../src/devices/touch/lesson-gestures.js';
+import { setupCameraGestures } from '../src/devices/touch/camera-gestures.js';
 import { TAP } from '../src/devices/touch/taps.js';
 const wired = () => {
   const front = {}, back = {}; let t = 0;
