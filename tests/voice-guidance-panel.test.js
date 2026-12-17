@@ -556,3 +556,16 @@ test('a line waiting for her to finish (sayAfter) is dropped by quiet and silenc
   }finally{h.close();}
  }
 });
+
+// Issue 861 (the random person, 2026-12-17): with the ⋯ menu open she answered 「好，走去第 2 關」 and stood still: the menu
+// holds the pause. Told to move or to go on, the panel says so (app.js closes the menu); a setting leaves it open.
+test('issue 861: told to move or to go on, the menu closes first; a question or a setting leaves it open',async()=>{
+  const did=[],play={setMode:on=>(did.push(`mode ${on}`),'好。'),active:()=>true,run:()=>(did.push('run'),'好。'),level:()=>(did.push('level'),'好。'),levels:()=>[],inLevel:()=>false,speech(){}};
+  const h=harness(undefined,undefined,undefined,undefined,{play,onMove:()=>did.push('menu closes')});
+  try{
+    for(const [text,what] of [['去第二關','level'],['跳三下','run'],['回瑜伽館','mode false']]){did.length=0;ask(h,text);await Promise.resolve();assert.deepEqual(did,['menu closes',what],text);}
+    did.length=0;ask(h,'你會什麼');ask(h,'關閉聆聽');assert.deepEqual(did,[]);
+  }finally{h.close();}
+  const l=harness(undefined,undefined,undefined,undefined,{onMove:()=>did.push('menu closes')});
+  try{for(const text of ['開始','從頭開始']){did.length=0;ask(l,text);assert.ok(did.includes('menu closes'),text);}}finally{l.close();}
+});
