@@ -8,7 +8,7 @@
 // pauses for a choice of three weapon upgrades. A yoga lesson first doubles the count.
 // This is a live show (flow/live-game.js), not a play(): the simulation below is pure and seeded,
 // the venue (venues/gates.js) draws it, and the flow owns the fingers and the lesson round-trip.
-import { POSES } from '../show-kit/poses.js?v=0.18.9';
+import { POSES } from '../show-kit/poses.js?v=0.18.10';
 
 export const TRACK = Object.freeze({ half: 2.2, gateX: 1.15, start: 10, depth: 38, runSeconds: 150, bossAt: 132, lineZ: 0 });
 /** Big glowing bullets: radius in world units, growing with damage upgrades. */

@@ -1,7 +1,7 @@
 // 場景鏡頭・上課的視角 (docs/MODULES.md): the practice room's own view of the coach: front / side / back at the
 // distance that shows her whole body with raised hands, and the picture's size when the page changes size.
-import { practiceLayout } from '../display/practice-layout.js?v=0.18.9';
-import { el, all } from '../display/dom.js?v=0.18.9';
+import { practiceLayout } from '../display/practice-layout.js?v=0.18.10';
+import { el, all } from '../display/dom.js?v=0.18.10';
 
 /**
  * zoom(): 相機遠近 (issue 222). resets(): whether a resize may put the camera back to the practice view (not in
