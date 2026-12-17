@@ -1,13 +1,29 @@
-// Writes src/levels/index.js from the level, venue and show files, so the app reads one small
+// The app's lists of its buildings, all made here and nowhere else (issue 856: two people who build at the same time
+// may not share a file): src/levels/chapters.js (a new level goes after the last one), and the two index.js. A pull
+// request with a building leaves them alone; npm run check and scripts/release.sh make them again.
+// src/levels/index.js is written from the level, venue and show files, so the app reads one small
 // file at start: every level's data inline, venues and shows as loaders (loaded on entering).
 //   node scripts/build-levels-index.mjs           (also run by npm test's check and new-level)
 //   node scripts/build-levels-index.mjs --check   exit 1 if index.js is out of date
 import { readdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
+import { GATES_PER_MAP } from '../src/coach/roam/level-layout.js';
 
 const root = new URL('../', import.meta.url);
 const SKIP = new Set(['index.js', 'chapters.js']);
 const ids = async dir => (await readdir(new URL(dir, root))).filter(f => f.endsWith('.js') && !SKIP.has(f)).map(f => f.slice(0, -3)).sort();
+
+/** chapters.js with every level in it: those not there yet go to the end, by id; a full map is followed by a new chapter. */
+export function withLevels(text, all) {
+  const listed = new Set([...text.matchAll(/levels: Object\.freeze\(\[([^\]]*)\]\)/g)].flatMap(m => [...m[1].matchAll(/'([\w-]+)'/g)].map(x => x[1])));
+  for (const id of all.filter(x => !listed.has(x)).sort()) {
+    const lists = [...text.matchAll(/levels: Object\.freeze\(\[([^\]]*)\]\)/g)], last = lists.at(-1), count = last[1].split(',').filter(s => s.trim()).length;
+    if (count < GATES_PER_MAP - 1) { const end = last.index + last[0].lastIndexOf('])'); text = `${text.slice(0, end)}${count ? ', ' : ''}'${id}'${text.slice(end)}`; }
+    else { const n = lists.length + 1, end = text.lastIndexOf(']);'); text = `${text.slice(0, end)}  Object.freeze({ id: 'c${n}', name: '第${'一二三四五六七八九十'[n - 1] || n}章', levels: Object.freeze(['${id}']) }),\n${text.slice(end)}`; }
+  }
+  return text;
+}
+const chapters = async () => withLevels(await readFile(new URL('src/levels/chapters.js', root), 'utf8'), await ids('src/levels/'));
 
 export async function levelIndex() {
   const { version } = JSON.parse(await readFile(new URL('package.json', root), 'utf8'));
@@ -45,14 +61,19 @@ ${list.map(id => `  ${JSON.stringify(id)}: ${name(id)},`).join('\n')}
 }
 const name = id => id.replace(/-([a-z0-9])/g, (_, c) => c.toUpperCase()) + 'Building';
 
+const MAKE = [['src/levels/chapters.js', chapters], ['src/levels/index.js', levelIndex], ['src/buildings/index.js', buildingIndex]];
+/** Writes the lists (those that changed). */
+export async function writeLists() {
+  for (const [file, make] of MAKE) { const text = await make(), path = new URL(file, root); if (text !== await readFile(path, 'utf8').catch(() => '')) { await writeFile(path, text); console.log(`Wrote ${file}`); } }
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  for (const [file, make] of [['src/levels/index.js', levelIndex], ['src/buildings/index.js', buildingIndex]]) {
+  if (!process.argv.includes('--check')) await writeLists();
+  else for (const [file, make] of MAKE) {
     const text = await make(), path = new URL(file, root);
-    if (process.argv.includes('--check')) {
-      const now = await readFile(path, 'utf8').catch(() => '');
-      // The ?v= stamps change with every release: compare without them.
-      const strip = s => s.replace(/\?v=[\w.-]+/g, '');
-      if (strip(now) !== strip(text)) { console.error(`${file} is out of date: run npm run levels`); process.exitCode = 1; }
-    } else { await writeFile(path, text); console.log(`Wrote ${file}`); }
+    const now = await readFile(path, 'utf8').catch(() => '');
+    // The ?v= stamps change with every release: compare without them.
+    const strip = s => s.replace(/\?v=[\w.-]+/g, '');
+    if (strip(now) !== strip(text)) { console.error(`${file} is out of date: run npm run levels`); process.exitCode = 1; }
   }
 }

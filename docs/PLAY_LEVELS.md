@@ -59,7 +59,7 @@
 
 ```
 src/levels/<id>.js        一關一個檔（資料：哪個場地、哪場表演、教哪些動作）；這個資料夾只放關卡
-src/levels/chapters.js    章：每一章有哪幾關、照什麼順序（唯一要手動排順序的地方）
+src/levels/chapters.js    章：每一章有哪幾關、照什麼順序（新的關卡由 `npm run levels` 接在最後；要換順序才手動改）
 src/levels/index.js       自動產生（scripts/build-levels-index.mjs，npm run levels；build 前也會跑），不手改
 src/levels/README.md      加一關的步驟
 src/coach/roam/level-layout.js       純函式：號碼、分章、小鎮的路和樓的位置、走到門口的路線、哪一關開了

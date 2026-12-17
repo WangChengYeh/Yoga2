@@ -11,16 +11,17 @@ function world({ login = 'Mei', branch = 'building-aquarium', dirty = '', fork =
   const run = (...c) => {
     const line = c.join(' '); done.push(line);
     if (line === 'gh auth status') return ok(); if (line.startsWith('gh api user')) return ok(login);
-    if (line.startsWith('git rev-parse --abbrev')) return ok(branch); if (line === 'git rev-parse HEAD') return ok('abc'); if (line.startsWith('git status')) return ok(dirty);
+    if (line.startsWith('git rev-parse --abbrev')) return ok(branch); if (line.startsWith('git stash create')) return ok('abc'); if (line.startsWith('git status')) return ok(dirty);
     if (line === 'git remote get-url fork') return fork ? ok(fork) : no('none'); if (line.startsWith('gh repo fork')) { fork = `https://github.com/${login}/Yoga2.git`; return ok(); }
     if (line.endsWith('/pages')) return pages ? ok('{}') : no('404'); if (line.includes('builds/latest')) return ok(builds.length > 1 ? builds.shift() : builds[0]);
     return ok();
   };
   return { done, run, say() {}, wait: async () => {}, tries: 5 };
 }
-test('a first time: the fork, the push, Pages on this branch, then the address', async () => {
+test('a first time: the fork, the push, Pages on the site\'s own branch, then the address', async () => {
   const w = world(); assert.equal(await publish(w), 'https://mei.github.io/Yoga2/'); const at = part => w.done.findIndex(l => l.includes(part));
-  assert.ok(at('gh repo fork') < at('git push -u fork building-aquarium')); assert.ok(at('git push') < at('-X POST repos/Mei/Yoga2/pages -f source[branch]=building-aquarium -f source[path]=/')); assert.ok(!w.done.some(l => l.includes('release')));
+  assert.ok(at('gh repo fork') < at('git push -u fork building-aquarium')); assert.ok(at('build-levels-index') < at('git stash create') && at('git stash create') < at('git push -f fork abc:refs/heads/town-site')); // the lists are in the site, not in the branch a pull request comes from (issue 856)
+  assert.ok(at('git push -f') < at('-X POST repos/Mei/Yoga2/pages -f source[branch]=town-site -f source[path]=/')); assert.ok(!w.done.some(l => l.includes('release')));
 });
 test('again, with a release: the site moves to this branch and the tag is in the fork', async () => {
   const w = world({ fork: 'git@github.com:Mei/Yoga2.git', pages: true }); await publish({ ...w, tag: 'aquarium-1' });

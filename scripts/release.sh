@@ -53,6 +53,7 @@ if [ -n "$BUMP" ]; then
   grep -q "^## v$VERSION" CHANGELOG.md || { echo "CHANGELOG.md has no '## v$VERSION' section."; exit 1; }
   git fetch -q origin main && git checkout -q -b "release/v$VERSION" origin/main
   npm version "$VERSION" --no-git-tag-version --allow-same-version >/dev/null
+  node scripts/build-levels-index.mjs   # buildings merged since the last release go on the map now (issue 856)
   node scripts/prepare-release.mjs && node scripts/sync-pages.mjs
   # Every file the page fetches carries this version, or an update mixes new files with old ones (the person,
   # 2026-12-16: 「release check 要加」). Before the pull request: merging it already publishes the site. About a minute.

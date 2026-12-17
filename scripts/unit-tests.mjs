@@ -3,5 +3,5 @@
 import { spawnSync } from 'node:child_process';
 import { readdirSync } from 'node:fs';
 
-const limit = process.env.GITHUB_ACTIONS ? 20000 : 5000, files = readdirSync('tests').filter(f => f.endsWith('.test.js')).sort().map(f => `tests/${f}`);
+const limit = process.env.GITHUB_ACTIONS ? 20000 : 5000, files = ['tests', 'tests/buildings'].flatMap(dir => readdirSync(dir).filter(f => f.endsWith('.test.js')).sort().map(f => `${dir}/${f}`)) /* tests/buildings/<id>.test.js: a building's own */;
 process.exit(spawnSync(process.execPath, ['--test', `--test-timeout=${limit}`, ...process.argv.slice(2), ...files], { stdio: 'inherit' }).status ?? 1);

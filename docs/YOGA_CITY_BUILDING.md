@@ -56,7 +56,7 @@ export default function forest(paint) {
 }
 ```
 
-檔名就是場地 id；`src/buildings/index.js` 由 `npm run levels` 產生。每個場地都要有自己的樓，測試會擋。
+檔名就是場地 id；`src/buildings/index.js` 由 `npm run levels` 產生，不放進蓋樓的 PR（issue 856：同時蓋才不會衝突）。每個場地都要有自己的樓，測試會擋。
 
 ### 3.3 場地 `src/venues/<venue>.js`
 
