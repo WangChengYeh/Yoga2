@@ -5,7 +5,7 @@
 // one over the number plate. Nine tiles, as they lie round the car; in the middle one the taxi itself, from above.
 // It is cheap: each frame draws `each` small tiles in turn, not all nine, and the shadows are those of the frame itself.
 import * as THREE from 'three';
-import { tapped } from './tap-box.js?v=0.18.22';
+import { tapped } from './tap-box.js?v=0.18.23';
 
 // at: metres from the middle of the car on the road (left is +x, up, ahead is +z); yaw: degrees from straight ahead to
 // the left; down: degrees below level; wide: its picture's width in degrees; tile: column and row.
