@@ -25,6 +25,7 @@
     "new-coach": "node scripts/new-coach.mjs",
     "coach": "node scripts/coach.mjs",
     "coach-photo": "node scripts/coach-photo.mjs",
+    "outfit-photo": "node scripts/outfit-photo.mjs",
     "coach-assets": "node scripts/coach/assets.mjs",
     "my-town": "node scripts/my-town.mjs",
     "building-issue": "node scripts/building-issue.mjs",

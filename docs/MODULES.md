@@ -219,7 +219,7 @@
 | `scores` | 上面，左邊 | 瑜伽課的兩個數字（在鏡頭、像教練），站在一公尺外的瑜伽墊上要看得到。`when(…)` 決定現在給不給：只有瑜伽課有；小鎮、表演、過關畫面時這個位置空出來，可以放別的。 |
 | `caption` | 下面，訊息行 | 表演的字幕 |
 | `barTitle` | 下面，第二行 | 這一列在講什麼（課程，或第 N 關） |
-| `choices` | 下面，訊息行上面 | 互動表演的問題和選項、Cosplay 館的教練、結局 |
+| `choices` | 下面，訊息行上面 | 互動表演的問題和選項、Cosplay 館的教練、衣服和褲子、結局 |
 | `hint` | 下面，提示行 | 瑜伽課的提示和下面的數字（`devices/bars/hint.js` 每秒畫 4 次；issue 656 併進來） |
 
 要顯示新的東西，就在這裡加一個位置；不新增浮在 3D 上的卡片、框或面板。
@@ -263,7 +263,7 @@
 | `coach/roam/` | `play-mode.js`（地圖上的教練）、`play-motion.js`（走、轉、跳、舞的姿勢）、`play-world.js`、`play-decor.js`、`level-layout.js`（小鎮的街道和建築位置）、`town-look.js`（小鎮的樣子：草地、影子、樹叢、天空）、`town-garden.js`（櫻花樹和花瓣、彩旗燈串、路口的拼花地磚）、`road.js`（ㄇ 形馬路）、`play-car.js`（計程車）、`car-cameras.js`（九宮格：八個自駕鏡頭和看駕駛的鏡頭）、`taxi-driver.js`（車裡和駕駛）、`taxi-stops.js`（兩個站牌）、`taxi-ride.js`（坐計程車：從點站牌到下車，只有它管）、`mountains.js`（山壁）、`hill.js`（鐵塔的山：路怎麼走、多高、山頂在哪）、`hill-road.js`（把那條路畫出來）、`play-kittens.js`（小鎮和瑜伽館的貓）、`kitten-look.js`（點貓，從教練的眼睛看）、`tap-box.js`（手指有沒有點到小鎮裡的東西） |
 | `coach/talk/` | `voice-panel.js`、`voice-session.js`（一段對話）、`voice-controls.js`、`voice-intents.js`（聽到的話是什麼意思）、`coach-tools.js`、`local-ai.js`（要問語言模型什麼）、`coach-context.js`、`coach-background.js`、`hint-manager.js`、`hint-speech.js` |
 | `coach/watch/` | `pose-*.js`（相機看到的姿勢、分數、規則，含它的 worker）、`framing-hint.js`（手機要往哪移）、`skeleton.js`、`mouth.js`、`mouth-activity.js` |
-| `coach/model/` | `coaches.js`（有哪些教練、現在叫什麼）、`glb-avatar.js`、`glb-file.js`（檢查一個模型檔）、`coach-glb.js`（換教練；讀不到就重新下載）、`coach-store.js`（存在瀏覽器）、`outfit.js`（Luna 的運動裝）、`head-tilt.js`（檢查用：頭仰幾度） |
+| `coach/model/` | `coaches.js`（有哪些教練、現在叫什麼）、`glb-avatar.js`、`glb-file.js`（檢查一個模型檔）、`coach-glb.js`（換教練；讀不到就重新下載）、`coach-store.js`（存在瀏覽器）、`clothes.js`（穿哪件衣服、哪條褲子：只有它決定、下載、記住，哪位教練來都穿上）、`wear.js`（布料怎麼貼在身上：照每位教練的骨架量身，一件衣服＝一張布料圖＋幾個尺寸，`AT_LEAST` 是最少要遮住的範圍；著色器在她第一次畫出來之前就準備好，換衣服不重新編譯）、`outfit.js`（Luna 的運動裝）、`head-tilt.js`（檢查用：頭仰幾度） |
 
 表演共用的工具（`src/show-kit/`）：
 
@@ -286,7 +286,7 @@
 | `flow/tour.js` | 選單的 Tour：一關一關走過去。 |
 | `flow/play-levels.js`、`play-levels-state.js` | 關卡流程：地圖 → 進場 → 表演 → 上墊 → 上課 → 結果。只決定順序和每一步要叫誰；規則是純函式。 |
 | `flow/level-venue.js`、`place-behind.js`（她身後的天空、霧、光，鏡頭最遠退到哪）、`curtain.js`（換場的黑幕）、`level-door.js`、`level-panel.js`、`level-gates.js`、`level-buildings.js`（樓本身一棟一個檔，在 `src/buildings/`）、`level-prefetch.js`、`level-progress.js`、`level-course.js` | 關卡用到的零件：場地載入和預熱、開門、上下兩條裡關卡的字和按鈕（只畫不決定）、地圖上的建築、預先下載、進度、這一關教哪一課。關卡內容在 `levels/`、場地在 `venues/`。 |
-| `flow/wardrobe.js` | Cosplay 館：可以當教練的有誰（名單在 `coach/model/coaches.js`），點了就下載（`devices/net`）、換上、重新開始。換教練這件事只有 `coach/model/coach-glb.js` 的 `createCoachSwitch` 做，「換教練」卡片也用它。 |
+| `flow/wardrobe.js` | Cosplay 館：可以當教練的有誰（名單在 `coach/model/coaches.js`），點了就下載（`devices/net`）、換上、重新開始。換教練這件事只有 `coach/model/coach-glb.js` 的 `createCoachSwitch` 做，「換教練」卡片也用它。「換衣服」「換褲子」是同一條面板的另外兩頁，穿脫都交給 `coach/model/clothes.js`。 |
 | `flow/pause.js` | 暫停：誰按住、哪些事要停（issue 578）。 |
 | `flow/show-said.js` | 表演的按鈕用講的：暫停、繼續、跳過、快一點、拍照。 |
 | `flow/overlook.js`、`photo.js` | 瞭望鐵塔：把真的小鎮搬到腳下；拍整個城市的照片、顯示、存檔。 |

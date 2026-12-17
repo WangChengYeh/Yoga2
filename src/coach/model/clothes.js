@@ -1,0 +1,38 @@
+// 衣服和褲子 (docs/MODULES.md; the person, 2026-12-18: 「Cosplay 館需要換衣服換褲子」): which top and which trousers the coach has on, each
+// changed for itself, kept on this device and put on again whenever a coach comes, whoever that is. The garments are src/outfits/*.json
+// (made from a photo: npm run outfit-photo, src/outfits/README.md); how cloth lies on a body is wear.js's. null: what she came in.
+import * as THREE from 'three';
+import { net as theNet } from '../../devices/net/index.js?v=0.18.51';
+import { versioned } from '../../versioned.js?v=0.18.51';
+import { OUTFITS } from '../../outfits/index.js?v=0.18.51';
+import { createWear } from './wear.js?v=0.18.51';
+
+export const CLOTHES_KEY = 'yoga2.clothes.v1', KINDS = Object.freeze(['top', 'bottom']);
+/** Where public/outfits/ is: beside the models, on the website and in the apps. */
+export const outfitFile = (g, document = globalThis.document) => versioned(new URL(`../outfits/${g.id}.webp`, new URL(document?.documentElement?.dataset?.modelUrl || './models/luna-v2.glb', globalThis.location?.href || 'http://localhost/')).href, `h-${g.sha}`);
+// An <img>, not an ImageBitmap: after a lost 3D it is read again by itself.
+const decodePicture = async data => {
+  const url = URL.createObjectURL(new Blob([data], { type: 'image/webp' }));
+  try { const image = new Image(); image.src = url; await image.decode(); const map = new THREE.Texture(image); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4; map.needsUpdate = true; return map; } finally { URL.revokeObjectURL(url); }
+};
+
+export function createClothes({ outfits = OUTFITS, storage = globalThis.localStorage, net = theNet, decode = decodePicture, dress = createWear, onRuntime = () => {}, onFailure = () => {} } = {}) {
+  let body = null; const on = { top: null, bottom: null }, maps = { top: null, bottom: null }, asked = { top: 0, bottom: 0 };
+  const find = (kind, id) => outfits.find(g => g.kind === kind && g.id === id) || null;
+  const read = () => { try { return JSON.parse(storage?.getItem(CLOTHES_KEY)) || {}; } catch { return {}; } };
+  const keep = () => { try { storage?.setItem(CLOTHES_KEY, JSON.stringify({ top: on.top?.id || null, bottom: on.bottom?.id || null })); } catch { /* blocked: until the page closes */ } };
+  const put = (kind, g, map) => { maps[kind]?.dispose?.(); maps[kind] = map; on[kind] = g; body?.wear(kind, g ? { ...g, map } : null); };
+  async function change(kind, g) {
+    const mine = ++asked[kind];
+    try { const map = g ? await decode(await net.get(outfitFile(g), { bytes: g.bytes, what: 'Picture' })) : null; if (mine !== asked[kind]) { map?.dispose?.(); return false; } put(kind, g, map); onRuntime('clothes', { phase: 'changed', code: `${kind}:${g?.id || 'own'}` }); return true; }
+    catch (error) { onFailure('scene', 'CLOTHES_FAILED', { stage: g?.id || kind, error }); return false; }
+  }
+  return {
+    all: kind => outfits.filter(g => g.kind === kind),
+    worn: kind => on[kind],
+    /** The garment's id, or null for her own. False: it would not come, and she keeps what she has on. */
+    async wear(kind, id = null) { const g = id ? find(kind, id) : null; if (id && !g) return false; if (g === on[kind]) return true; const done = await change(kind, g); if (done) keep(); return done; },
+    /** A coach has come, before she is drawn (her materials are made ready once, so changing clothes compiles nothing): in what was worn last time. */
+    async arrive(model) { const began = performance.now(); body = dress(model); onRuntime('clothes', { phase: 'measured', code: `${Math.round(performance.now() - began)}ms` }); const last = read(); return Promise.all(KINDS.map(kind => { const g = find(kind, last[kind]); return g ? change(kind, g) : false; })); },
+  };
+}
