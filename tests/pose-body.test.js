@@ -4,8 +4,8 @@ import { loadCharacter, position } from './helpers/character.js';
 import { prepareStandingCoach } from '../src/coach/lesson/rig.js';
 import { ALL_LESSONS } from '../src/coach/lesson/course.js';
 import { evaluatePose } from '../src/coach/watch/pose-evaluation.js';
-import { poseScores } from '../src/coach/watch/pose-score.js';
-import { bodyMetrics } from '../src/coach/watch/pose-body.js';
+import { poseScores, learnStanding } from '../src/coach/watch/pose-score.js';
+import { bodyMetrics, Standing, LEGS } from '../src/coach/watch/pose-body.js';
 
 // The coach as the camera would see her: her bones as MediaPipe joints (image points and 3D world
 // points: x toward her left, y down, z away from the camera).
@@ -19,9 +19,12 @@ async function camera() {
     for (let i = 0; i < 33; i++) { image.push({ x: .5, y: .5, z: 0, visibility: 0 }); world.push({ x: 0, y: 0, z: 0, visibility: 0 }); }
     for (const [i, bone] of Object.entries(BONES)) {
       const v = position(model, bone);
-      image[i] = { x: .5 + v.x * .35, y: .95 - v.y * .45, z: -v.z, visibility: 1, presence: 1 };
+      image[i] = { x: .5 + v.x * .35, y: .95 - v.y * .45, z: -v.z * .35, visibility: 1, presence: 1 };
       world[i] = { x: v.x, y: -v.y, z: -v.z, visibility: 1 };
     }
+    // Her nose is 11 cm in front of her head, and goes round with her shoulders.
+    const left = position(model, 'LeftArm'), right = position(model, 'RightArm'), across = Math.hypot(left.x - right.x, left.z - right.z);
+    image[0].x += .35 * .11 * (right.z - left.z) / across;
     return { image, world };
   };
 }
@@ -49,11 +52,35 @@ test('a twist the wrong way is told which way to turn; the person\'s own left an
   const see = await camera(), t = holdMid('y1-twist-both', 1), other = see('y1-twist-both', holdMid('y1-twist-both', 0));
   const result = judge('y1-twist-both', t, other), hint = result.hints.find((h) => h.code === 'twist-direction');
   assert.ok(hint, 'turned the other way'); assert.match(hint.message, /往你的(左|右)邊轉/);
-  assert.equal(Math.sign(bodyMetrics(see('y1-twist-both', t).world).twist), Math.sign(ALL_LESSONS['y1-twist-both'].motion(t).twist));
+  assert.equal(Math.sign(bodyMetrics(null, { points: see('y1-twist-both', t).image }).twist), Math.sign(ALL_LESSONS['y1-twist-both'].motion(t).twist));
 });
 
 test('without 3D joints (an older camera engine) the new checks rest instead of guessing', async () => {
   const see = await camera(), t = holdMid('y1-squat'), { image } = see('y1-squat', t);
   const result = evaluatePose({ capturedAt: 1000, landmarks: [image] }, { lesson: ALL_LESSONS['y1-squat'], localTime: t, complete: false }, { now: 1000, playing: true, aspect: 1 });
   assert.equal(result.valid, true); assert.deepEqual(result.hints.filter((h) => BODY.test(h.code)), []);
+});
+
+// Issue 903: the number says how much of the pose is done. The same question is asked of the real camera by scripts/score-check.mjs.
+const part = (a, b, k) => typeof b === 'number' ? (a ?? 0) + (b - (a ?? 0)) * k : b && typeof b === 'object' ? Object.fromEntries(Object.entries(b).map(([n, v]) => [n, part(a?.[n], v, k)])) : b;
+test('issue 903: like the coach is high, half of the pose is in between, standing still while she moves is low', async () => {
+  const see = await camera(), standing = ALL_LESSONS.reach.motion(0), person = new Standing(), first = see('reach', 0).image;
+  for (let i = 0; i < 9; i++) learnStanding(person, first, { lesson: ALL_LESSONS.reach, localTime: 0 }, 1);
+  for (const id of ['reach', 'side', 'open', 'cactus', 'alternate', 'star', 'reach-behind', 'lunge', 'y1-deep-fold', 'y1-twist', 'y1-squat', 'y1-warrior-1']) {
+    const t = holdMid(id), target = ALL_LESSONS[id].motion(t);
+    const [all, half, none] = [1, .5, 0].map((k) => { const { image, world } = see(id, t, part(standing, target, k)); return poseScores(image, { lesson: ALL_LESSONS[id], localTime: t }, 1, world, person).match; });
+    assert.ok(all >= 7, `${id}: as she does it ${all}`); assert.ok(none <= 3, `${id}: standing still ${none}`);
+    // The lunge's measures are set for the real camera, which sees only part of its depth; these joints are perfect.
+    assert.ok((id === 'lunge' ? half <= all : half < all) && half > none, `${id}: half way ${half}, between ${none} and ${all}`);
+  }
+});
+
+test('the standing leg height is the person\'s own, learned only while the lesson has her standing', async () => {
+  const see = await camera(), person = new Standing(), { image } = see('reach', 0);
+  const tall = image.map((p, i) => [25, 26, 27, 28].includes(i) ? { ...p, y: image[23].y + (p.y - image[23].y) * .85 } : p);
+  for (let i = 0; i < 9; i++) learnStanding(person, tall, { lesson: ALL_LESSONS['y1-squat'], localTime: holdMid('y1-squat') }, 1);
+  assert.equal(person.legs, LEGS, 'not while she should be squatting');
+  for (let i = 0; i < 9; i++) learnStanding(person, tall, { lesson: ALL_LESSONS.reach, localTime: 0 }, 1);
+  assert.notEqual(person.legs, LEGS); const squat = { lesson: ALL_LESSONS['y1-squat'], localTime: holdMid('y1-squat') };
+  assert.ok(poseScores(tall, squat, 1, null, person).match <= 1, 'short legs, standing: no squat');
 });

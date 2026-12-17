@@ -17,8 +17,7 @@ test('every app file that a script names is where it says', () => {
   assert.ok(seen > 40, `only ${seen} names found`); assert.deepEqual(lost, []);
 });
 // The closed loop's page had half a deleted function in it from 2026-12-10 and could not even be read.
-test('the closed loop page is JavaScript that can be read', async () => {
-  const { script } = await import('../scripts/prepare-loop-qa.mjs');
-  const { spawnSync } = await import('node:child_process'), r = spawnSync(process.execPath, ['--input-type=module', '--check', '-'], { input: script, encoding: 'utf8' });
-  assert.equal(r.status, 0, r.stderr);
+test('the closed loop page and the score check page are JavaScript that can be read', async () => {
+  const { script } = await import('../scripts/prepare-loop-qa.mjs'), { page } = await import('../scripts/score-check.mjs'), { spawnSync } = await import('node:child_process');
+  for (const input of [script, page]) { const r = spawnSync(process.execPath, ['--input-type=module', '--check', '-'], { input, encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr); }
 });
