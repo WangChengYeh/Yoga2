@@ -5,13 +5,13 @@
 // Map: x to the east, z to the south (towards the first camera), metres; the mat is at 0,0.
 // heading 0 = facing south (the camera); the coach's left is then the east (+x).
 // Turning left raises the heading; forward = (sin heading, cos heading).
-import { LIMITS } from '../talk/coach-tools.js?v=0.18.7';
+import { WALK } from './road.js?v=0.18.7';
 
 export const SPEED = Object.freeze({ walk: .9, turn: Math.PI, stride: .6, jump: .7, town: 2.8 });
 const COMPASS = Object.freeze({ south: 0, east: Math.PI / 2, north: Math.PI, west: -Math.PI / 2 });
 const TAU = Math.PI * 2;
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
-const clampMap = v => Math.max(-LIMITS.mapHalfM, Math.min(LIMITS.mapHalfM, v));
+const clampX = v => Math.max(-WALK.x, Math.min(WALK.x, v)), clampZ = v => Math.max(WALK.north, Math.min(WALK.south, v));
 const REST = Object.freeze({ armAngle: .12, lean: 0, depth: 0 });
 
 /** She crouches: how far down (0…1), on top of what she is doing. Hands together before her knees (issue 795). */
@@ -53,7 +53,7 @@ export function createPlayCoach() {
     }
     if (action.type === 'walk') {
       const dir = action.back ? -1 : 1;
-      const tx = clampMap(me.x + dir * Math.sin(me.heading) * action.metres), tz = clampMap(me.z + dir * Math.cos(me.heading) * action.metres);
+      const tx = clampX(me.x + dir * Math.sin(me.heading) * action.metres), tz = clampZ(me.z + dir * Math.cos(me.heading) * action.metres);
       const metres = Math.hypot(tx - me.x, tz - me.z);
       return { ...action, fromX: me.x, fromZ: me.z, tx, tz, t: 0, duration: metres / (action.speed || SPEED.walk) };
     }

@@ -347,7 +347,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
     return loading.done < loading.total ? `下載場地中… ${loading.done} / ${loading.total}（${secs} 秒）` : `蓋場地中…（${secs} 秒）`;
   };
   function update() {
-    doorway.step(); player.step(); if (pausedAt == null && state.phase === 'show') game.step();
+    doorway.step(); if (state.phase === 'map' || doorway.opening) gates.lookFrom(camera.position); player.step(); if (pausedAt == null && state.phase === 'show') game.step();
     if (controls && playMode.active() && !player.playing) { const most = state.phase === 'map' ? MAP_ZOOM_OUT : LEVEL_ZOOM_OUT; if (controls.maxDistance !== most) stageCamera.limits.maxDistance = most; overview(); }
     // Out of the town (the yoga hall): the practice room's own angles again.
     else if (controls && !playMode.active() && !player.playing && mapCam.known) polarLimits(false);
@@ -538,6 +538,8 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
       return true;
     },
     inLevel: () => state.phase !== 'map', stockNext,
+    /** In the Cosplay 館, where one changes: the coach, and Luna her clothes (issue 811). */
+    changing: () => state.phase === 'choose', tellChanging: text => wardrobe.tell(text),
     /** Where she is on the map (in a level: in the street before its door), or null in the yoga room; and putting her there (issue 787). */
     whereOnMap() {
       const gate = state.phase !== 'map' && town?.gates.find(g => g.id === state.level); if (gate && gate.kind !== 'hall') return { x: standAt(gate).x, z: gate.spot.street, heading: gate.spot.heading }; // the street's middle, as when she walks out: at a door that faces north the house hides her

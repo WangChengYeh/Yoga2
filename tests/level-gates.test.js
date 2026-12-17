@@ -52,3 +52,17 @@ test('issue 703: doors open inward in two leaves, never towards where she stands
     assert.ok(stand.z - at.z >= CLEAR - 1e-6, 'she stands on the street side, clear of the hinge line');
   }
 });
+
+// Issue 847 (a random walk): at the beach's door the camera stood inside the gym across the street and saw its wall.
+test('issue 847: the house the camera is in is not drawn; from outside all are', async () => {
+  const { createGates } = await import('../src/flow/level-gates.js'), { createDoor } = await import('../src/flow/level-door.js'), { levelOrder, chapterMap } = await import('../src/coach/roam/level-layout.js');
+  const { LEVELS } = await import('../src/levels/index.js'), { CHAPTERS } = await import('../src/levels/chapters.js'), gates = createGates(), order = levelOrder(LEVELS, CHAPTERS), map = chapterMap(order, CHAPTERS[0].id, {}, { all: true }); gates.show(map);
+  const drawn = () => gates.group.children.filter(h => h.visible).length, all = gates.group.children.length; let inside = 0;
+  for (const gate of map.gates) {
+    const camera = { position: new THREE.Vector3(0, 28, 0) }, controls = { target: new THREE.Vector3() }, clock = performance.now; let t = 0; performance.now = () => t;
+    try { const door = createDoor({ camera, controls, stageCamera: { lerpPosition: (a, b, e) => camera.position.lerpVectors(a, b, e), lerpTarget: (a, b, e) => controls.target.lerpVectors(a, b, e), update() {} } }); door.open(gates.door(gate.id), gates.stand(gate)); t = 1000; door.step(); } finally { performance.now = clock; }
+    gates.lookFrom(camera.position); const eye = camera.position, to = controls.target, ray = new THREE.Raycaster(eye, to.clone().sub(eye).normalize()); if (drawn() < all) inside++;
+    const first = ray.intersectObjects(gates.group.children.filter(h => h.visible), true)[0]; assert.equal(first?.object.userData.level, gate.id, `${gate.id}: something stands before its door`);
+  }
+  assert.ok(inside > 0); gates.lookFrom(new THREE.Vector3(0, 28, 8)); assert.equal(drawn(), all);
+});

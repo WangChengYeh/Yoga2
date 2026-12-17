@@ -3,7 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { kitten, kittens, along } from '../src/show-kit/kitten.js';
 import { TOWN_KITTENS, HALL_KITTENS } from '../src/coach/roam/play-kittens.js';
-import { TOWN, ROAD } from '../src/coach/roam/level-layout.js';
+import { TOWN } from '../src/coach/roam/level-layout.js';
+import { ROAD } from '../src/coach/roam/road.js';
 import * as THREE from 'three';
 
 test('each kitten stands on the ground, is light for a phone, and moves without breaking', () => {

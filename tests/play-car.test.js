@@ -2,8 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { createCar, carAt, CAR, CAR_LOOP, touches } from '../src/coach/roam/play-car.js';
-import { TOWN, ROAD, gateSpots, GATES_PER_MAP } from '../src/coach/roam/level-layout.js';
-import { LIMITS } from '../src/coach/talk/coach-tools.js';
+import { TOWN, SHORE_Z, gateSpots, GATES_PER_MAP } from '../src/coach/roam/level-layout.js';
+import { ROAD, WALK, offRoad, roadAt, roadLength } from '../src/coach/roam/road.js';
+import { FOOT, PINES, createMountains, heightAt, inMountain } from '../src/coach/roam/mountains.js';
 
 // The person, 2026-12-15: 「做一台車子，把街道擴張到可以來回」.
 const corners = p => [[-1, -1], [-1, 1], [1, -1], [1, 1]].map(([a, b]) => {
@@ -19,36 +20,55 @@ test('town: the streets are 3.6 m walkways, the doors on the sidewalk', () => {
   }
 });
 
-// 「最下面真的開一條柏油道路，給車子開」「車子不要開在紅磚路上」.
-test('the car stays on its asphalt road at the bottom of the map, up one lane and back the other', () => {
-  const lanes = new Set();
+// 「車子不要開在紅磚路上」; issue 846: 「這條馬路有ㄇ型在city 外圍，車子就是沿著ㄇ開」.
+test('the road goes round the city on three sides, open to the sea, without a jump or a kink', () => {
+  for (const out of [-1.5, 0, 1.5]) { let was = roadAt(0, out); for (let d = .1; d <= roadLength(out); d += .1) { const p = roadAt(d, out); assert.ok(Math.abs(Math.hypot(p.x - was.x, p.z - was.z) - .1) < .003, `${out} ${d}`); assert.ok(p.heading >= was.heading - 1e-9 && p.heading - was.heading < .04); assert.ok(Math.abs(offRoad(p.x, p.z) - Math.abs(out)) < 1e-6); was = p; } }
+  const west = roadAt(0), bottom = roadAt(roadLength() / 2), east = roadAt(roadLength());
+  assert.ok(west.x < -TOWN.halfStreet - 2 && east.x === -west.x && bottom.z > 1.6 && Math.abs(bottom.x) < 1e-9);
+  for (const end of [west, east]) assert.ok(end.z - ROAD.width / 2 > SHORE_Z && end.z - ROAD.width / 2 - SHORE_Z < 2, 'it ends at the sand');
+});
+test('the car stays on the road all the way round, on the right both ways, and turns only by the sea', () => {
+  let outer = 0, inner = 0, was = carAt(0);
   for (let s = 0; s < CAR_LOOP; s += .2) {
     const p = carAt(s);
-    for (const [x, z] of corners(p)) assert.ok(Math.abs(z - ROAD.z) <= ROAD.width / 2 && Math.abs(x) <= ROAD.half, `off the road at s=${s.toFixed(1)}: ${x.toFixed(2)},${z.toFixed(2)}`);
-    if (Math.abs(p.x) < CAR.ends - 2) lanes.add(`${Math.sign(p.z - CAR.road)}${Math.sign(Math.sin(p.heading))}`);
-    // It turns round only out of the map (±24 m).
-    if (Math.abs(Math.sin(p.heading)) < .99) assert.ok(Math.abs(p.x) > LIMITS.mapHalfM, `turning at x=${p.x.toFixed(1)}`);
+    for (const [x, z] of corners(p)) assert.ok(offRoad(x, z) <= ROAD.width / 2 + .01, `off the road at s=${s.toFixed(1)}: ${x.toFixed(2)},${z.toFixed(2)}`);
+    assert.ok(Math.hypot(p.x - was.x, p.z - was.z) < .21 && Math.cos(p.heading - was.heading) > .98, `a jump at ${s.toFixed(1)}`);
+    if (s) { const go = Math.atan2(p.x - was.x, p.z - was.z); assert.ok(Math.cos(go - p.heading) > .98, `sideways at ${s.toFixed(1)}`); }
+    // Round the city by the west, south and east in the outer lane, back in the inner one.
+    if (p.z > ROAD.end) { const a = Math.abs(p.x) - ROAD.x + ROAD.corner, b = p.z - ROAD.z + ROAD.corner, out = (a > 0 && b > 0 ? Math.hypot(a, b) : Math.max(a, b)) > ROAD.corner; if (out) outer++; else inner++; }
+    was = p;
   }
-  // East (sin heading > 0) in the south lane (z > the road's middle), west in the north lane: it drives on the right.
-  assert.deepEqual([...lanes].sort(), ['-1-1', '11']);
-  for (const s of [1, 10, CAR_LOOP / 2 + 1]) { const a = carAt(s), b = carAt(s + .05); assert.ok(Math.hypot(b.x - a.x, b.z - a.z) > .04, 'it moves on'); }
+  assert.ok(outer > inner && inner > 400, `${outer} ${inner}`); assert.ok(Math.hypot(carAt(CAR_LOOP - .05).x - carAt(0).x, carAt(CAR_LOOP - .05).z - carAt(0).z) < .06, 'round again');
 });
 
-test('the road lies south of the town and the mat, clear of trees, stones, lamps, flowers and buildings', async () => {
+test('the road is clear of the town, the mat, trees, stones, lamps and flowers', async () => {
   const { LAMPS, ROUND_TREES, FLOWERS } = await import('../src/coach/roam/play-decor.js');
-  const { TREES, STONES } = await import('../src/coach/roam/play-world.js');
-  const edge = ROAD.z - ROAD.width / 2;
-  for (const s of gateSpots(GATES_PER_MAP)) assert.ok(s.cz + TOWN.building.d / 2 < edge - 1, 'a building on the road');
-  assert.ok(edge > 1, 'the road south of the mat');
-  for (const [x, z] of [...TREES, ...ROUND_TREES]) assert.ok(Math.abs(z - ROAD.z) > ROAD.width / 2 + 1.3, `tree at ${x},${z} on the road`);
-  for (const [x, z] of [...STONES, ...LAMPS, ...FLOWERS]) assert.ok(Math.abs(z - ROAD.z) > ROAD.width / 2 + .6, `${x},${z} on the road`);
+  const { TREES, STONES } = await import('../src/coach/roam/play-world.js'), edge = ROAD.width / 2;
+  for (const s of gateSpots(GATES_PER_MAP)) for (const a of [-1, 1]) for (const b of [-1, 1]) assert.ok(offRoad(s.cx + a * TOWN.building.w / 2, s.cz + b * TOWN.building.d / 2) > edge + 1, 'a building on the road');
+  assert.ok(ROAD.z - edge > 1, 'the road south of the mat');
+  for (const [x, z] of [...TREES, ...ROUND_TREES]) assert.ok(offRoad(x, z) > edge + 1.2, `tree at ${x},${z} on the road`);
+  for (const [x, z] of [...STONES, ...LAMPS, ...FLOWERS]) assert.ok(offRoad(x, z) > edge + .6, `${x},${z} on the road`);
+});
+
+// Issue 844: 「馬路另一邊是山壁，city 一邊有山一邊面海」.
+test('mountains stand along the road\'s outer side, off the road, down to the beach; she cannot walk into them', () => {
+  for (let d = 4; d < roadLength() - 4; d += 1) { assert.ok(heightAt(d, FOOT + 1.2) > 2.5, `no rock at ${d}`); assert.ok(heightAt(d, FOOT + 22) > 8); }
+  assert.ok(heightAt(-10, 12) < .01 && heightAt(roadLength() + 10, 12) < .01);
+  for (const low of [false, true]) {
+    const rock = createMountains({ lowPower: low }).getObjectByName('Yoga2Rock'), p = rock.geometry.attributes.position, n = rock.geometry.attributes.normal; let up = 0;
+    for (let i = 0; i < p.count; i++) { if (n.getY(i) >= 0) up++; if (p.getY(i) > 0) assert.ok(offRoad(p.getX(i), p.getZ(i)) > ROAD.width / 2 + .3 && !(Math.abs(p.getX(i)) < ROAD.x && p.getZ(i) < ROAD.z), 'rock on the road or in the city'); }
+    assert.ok(up / p.count > .97, 'its front is the upper side');
+  }
+  for (const [x, , z] of PINES) assert.ok(offRoad(x, z) > FOOT + 2);
+  for (const [x, z] of [[WALK.x, 0], [-WALK.x, -10], [0, WALK.south]]) assert.ok(offRoad(x, z) < ROAD.width / 2);
+  assert.ok(inMountain({ x: 0, y: 6, z: 25 }) && !inMountain({ x: 0, y: 28, z: 8 }) && !inMountain({ x: 0, y: 2, z: -7 }) && !inMountain({ x: ROAD.x, y: 1.3, z: 0 }));
 });
 
 test('the car goes round on its own and gives way to her: it stops before her and goes on once she is clear', () => {
   const car = createCar();
   let s0 = car.state; car.update(2); assert.ok(Math.hypot(car.state.x - s0.x, car.state.z - s0.z) > 3, 'it drives');
   // She stands on the road's middle line: it goes by her, slowly, without touching her.
-  { const her = { x: -2, z: CAR.road }; let slowest = 9; for (let k = 0; k < 300; k++) { car.update(.1, her); assert.ok(!touches(car.state, her), 'it touched her on the middle line'); if (Math.abs(car.state.x - her.x) < 1) slowest = Math.min(slowest, car.state.speed); }
+  { const her = { x: -2, z: ROAD.z }; let slowest = 9; for (let k = 0; k < 300; k++) { car.update(.1, her); assert.ok(!touches(car.state, her), 'it touched her on the middle line'); if (Math.abs(car.state.x - her.x) < 1) slowest = Math.min(slowest, car.state.speed); }
     assert.ok(slowest > 0 && slowest <= CAR.slow + 1e-9, `passing her at ${slowest} m/s`); }
   // She stands in its lane, 6 m ahead.
   const p = car.state, her = { x: p.x + 6 * Math.sin(p.heading), z: p.z + 6 * Math.cos(p.heading) };

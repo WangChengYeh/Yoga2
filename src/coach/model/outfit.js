@@ -1,5 +1,5 @@
 // Luna's other clothes (issue 811: 「要連續按幾下…Luna 也要按好幾下」): seven quick taps on her and she has changed, seven
-// more and she is back. Her clothes are painted on her body's picture, so an outfit is another picture for the material
+// more and she is back, only in the Cosplay 館 (「只有在cosplay 館點 Luna 才會切換」): room() is true there. Her clothes are painted on her body's picture, so an outfit is another picture for the material
 // 'Body', nothing else of her changes. This module owns which one she wears: counting the taps, the picture, and
 // remembering it on this device. Only Luna has it; another coach is left alone (coach() is null).
 import * as THREE from 'three';
@@ -11,8 +11,8 @@ export const TAPS = 7, GAP = 1500, OUTFIT_KEY = 'yoga2.outfit.v1'; // how many, 
 const HINT_FROM = 4, SLOTS = ['map', 'emissiveMap'], BONES = ['Head', 'Hips', 'LeftArm', 'RightArm', 'LeftFoot', 'RightFoot'];
 const decodePicture = data => createImageBitmap(new Blob([data], { type: 'image/jpeg' }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); // as GLTFLoader does
 
-/** coach() → Luna's model, or null. limit(): the longest side a picture may have here. tell(text): a line for the person, '' takes it away. */
-export function createOutfit({ camera, coach, height = () => globalThis.innerHeight || 800, limit = () => Infinity, tell = () => {}, storage = globalThis.localStorage, net = theNet, decode = decodePicture,
+/** coach() → Luna's model, or null. room(): where she changes. limit(): the longest side a picture may have here. tell(text): a line for the person, '' takes it away. */
+export function createOutfit({ camera, coach, room = () => true, height = () => globalThis.innerHeight || 800, limit = () => Infinity, tell = () => {}, storage = globalThis.localStorage, net = theNet, decode = decodePicture,
   now = () => performance.now(), later = setTimeout, onRuntime = () => {}, onFailure = () => {} }) {
   let count = 0, last = -Infinity, plain = null, worn = false, busy = null, line = 0;
   const say = (text, ms = 2500) => { const mine = ++line; tell(text); if (text) later(() => { if (mine === line) tell(''); }, ms); };
@@ -52,7 +52,7 @@ export function createOutfit({ camera, coach, height = () => globalThis.innerHei
     get sporty() { return worn; },
     /** A tap at −1…1 across and up. True: it was for her clothes. The first is left to whatever else is there (a door behind her). */
     tap(x, y) {
-      if (!on(x, y)) { count = 0; return false; }
+      if (!room() || !on(x, y)) { count = 0; return false; }
       const t = now(); count = t - last > GAP ? 1 : count + 1; last = t;
       if (count >= TAPS) { count = 0; if (!busy) toggle(); return true; }
       if (count >= HINT_FROM && !busy) say(`再點 ${TAPS - count} 下，${worn ? '換回原本的衣服' : 'Luna 換運動裝'}`);

@@ -40,6 +40,8 @@ export function createWardrobe({ current = () => null, changed = () => {}, say =
   return {
     /** Who stands in the room (venues/cosplay.js): the coach's name, and the two beside her with their pictures. */
     async people(THREE) { const me = now(); return { me: me?.name || '你的教練', others: await Promise.all(coaches.filter(c => c !== me).slice(0, 2).map(async c => ({ id: c.id, name: c.name, ready: c.ready, map: await picture(c, THREE) }))) }; },
+    /** A line of the room's own on the bar (Luna's clothes, coach/model/outfit.js); '' takes it away. */
+    tell: text => { if (!busy) tell(text); },
     choose, chooseById: id => choose(coaches.findIndex(c => c.id === id)),
     enter() { line = ''; say('想讓誰當教練？點一下就換。'); },
     /** What the bottom bar asks (devices/bars choices). */

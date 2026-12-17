@@ -40,10 +40,6 @@ export function currentChapter(order, done) {
 // streets across the avenue are 3.6 m wide (「把街道擴張到可以來回」), a sidewalk on each side. 3.6 m: the rows
 // back to back between the two streets keep half a metre apart (13 m between the streets).
 const STREET = 3.6, SIDE = .7;
-// The car's road (the person, 2026-12-15: 「最下面真的開一條柏油道路，給車子開」「車子不要開在紅磚路上」): asphalt,
-// two lanes, east–west across the bottom of the map's view (just south of the mat; the flower beds beyond it), running on past the
-// map's edges both ways; the car turns round out there.
-export const ROAD = Object.freeze({ z: 4.6, width: 6, lane: 3, half: 80 });
 export const TOWN = Object.freeze({
   road: 2.4,                        // the avenue's width (a walkway)
   street: STREET,                   // a street's width (a walkway)
