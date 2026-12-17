@@ -10,7 +10,7 @@ const GLIDE = .7, REACH = 20;                       // seconds there and back; h
 
 // In front of her face, so that nothing of her own head is in the picture; how much of the screen the kitten may fill (issue 802:
 // 「要可以看到貓全身」: all of it, ears, paws and tail, on any shape of screen); and no wider a lens than this, in degrees.
-const FACE = .16, FILL = .86, WIDEST = 88;
+const INSIDE = .6, FACE = .16, FILL = .86, WIDEST = 88;
 
 /** places() → [{ cats (show-kit/kitten.js kittens()), blockers: [Object3D], eyes: { x, y, z } (the coach's), key, busy }]: where kittens are to be seen now.
  *  busy: the picture is the coach's (a lesson runs, she walks somewhere): no look begins, and one that was on ends.
@@ -65,6 +65,8 @@ export function createKittenLook({ camera, controls, stageCamera, places, height
     get at() { return look?.s || null; },
     /** True while the camera is at a kitten: false at once when the picture is somebody else's again. */
     get on() { return Boolean(look) && free().some(p => p.key === look.key); },
+    /** The camera has come to her eyes: she is not drawn, as nobody sees their own head (阿橘's paw was before the kitten, issue 930). */
+    get inside() { return Boolean(look) && camera.position.distanceTo(look.to.pos) < INSIDE && !look.back; },
     /** What a tap there would reach, without tapping (scripts/random-person.mjs looks before it chooses). */
     what(x, y) { const found = look ? null : hit(x, y); return found && { kind: 'kitten', name: `${found.place.key}:${found.index}` }; },
     /** A tap at −1…1 across and up. True: it was for a kitten (or ended looking at one), and for nothing else. */

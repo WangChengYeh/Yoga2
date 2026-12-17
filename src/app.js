@@ -377,7 +377,7 @@ function animate(now) {
   // The yoga hall's kittens are in the hall only (not on the map, not in a level).
   hallCats.group.visible = Boolean(coachModel) && !playMode?.active() && !levels?.inLevel();
   if (hallCats.group.visible) hallCats.update(now / 1000);
-  kittenLook?.update(performance.now() / 1000);
+  kittenLook?.update(performance.now() / 1000); if (coachModel && coachModel.visible === Boolean(kittenLook?.inside)) coachModel.visible = !kittenLook?.inside;
   // May the person move the camera: decided here and nowhere else, the same in every place (issues 579, 907): always, unless
   // everything is paused, a kitten is looked at, or the camera glides from a show to the lesson.
   const mine = state.ready && !pause.paused && !kittenLook?.on && (!levels?.holdsCamera() || levels.drivesCoach());
