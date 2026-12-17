@@ -161,7 +161,9 @@ export function createGates() {
       const at = stands.get(data.level ?? `chapter:${data.chapter}`);
       const ring = new THREE.Mesh(mark, new THREE.MeshBasicMaterial({ color: c.sign, transparent: true, opacity: .85, depthWrite: false })); ring.position.set(at.x, .012, at.z);
       const placed = new THREE.Group(); placed.add(house, ring);
-      placed.traverse(o => { o.userData = { ...data }; });
+      // No shadow from a house: the light's shadow reaches 2.5 m round her (devices/display/lighting.js), so a house's was cut off
+      // and changed shape as she walked by (issue 874). She, the taxi and the kittens have theirs.
+      placed.traverse(o => { o.userData = { ...data }; o.castShadow = false; });
       placed.name = data.level ? `Yoga2Gate-${data.level}` : `Yoga2Door-${data.chapter}`;
       group.add(placed);
     };
