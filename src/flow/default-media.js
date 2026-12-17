@@ -1,6 +1,6 @@
-import { mediaActions, mediaWishStore, deviceLook } from '../devices/media-wish.js?v=0.18.16';
-import { onDocument } from '../devices/touch/index.js?v=0.18.16';
-import { el } from '../devices/display/dom.js?v=0.18.16';
+import { mediaActions, mediaWishStore, deviceLook } from '../devices/media-wish.js?v=0.18.17';
+import { onDocument } from '../devices/touch/index.js?v=0.18.17';
+import { el } from '../devices/display/dom.js?v=0.18.17';
 // Camera and microphone follow the person's wish (issue 219, media-wish.js): one wish for both,
 // saved; checked now, on every return to the front, and every few seconds. The person's camera or
 // microphone button sets the wish for both. Refused permission leaves the wish on: the button shows a mark, and
