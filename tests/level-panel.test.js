@@ -47,3 +47,9 @@ test('report 699: the show ending, skipped or left lets go of its pause (play-le
   assert.match(src, /if \(state\.phase !== 'show'\) pause\?\.release\(SHOW_PAUSE\);/);
   assert.match(readFileSync('src/app.js', 'utf8'), /setupLevels\(\{ pause, /);
 });
+
+test('at an ending the one on the screen counts as seen, also when a live game says 0 (數字門, lost)', () => {
+  let shown = null; const game = { acting: false, ended: true, badges: [], title: '輸了', ask: '再來', points: 5, meters: [], seen: 0, of: 2 }, none = { set() {}, hide() {}, when() {}, refresh() {} };
+  const panel = createLevelPanel({ document: { ...fakeDocument(), documentElement: { dataset: {} } }, act: {}, slots: { choices: { set: v => { shown = v; } }, barTitle: none, caption: none, scores: none }, look: () => ({ phase: 'show', inLevel: true, playMode: true, here: { number: 9, name: '數字門' }, game }) });
+  panel.render(); assert.equal(shown.note, '5 分 · 看過 1 / 2 種結局'); game.seen = 2; panel.render(); assert.equal(shown.note, '5 分 · 看過 2 / 2 種結局');
+});
