@@ -14,6 +14,7 @@ import { createTownKittens, besideKitten } from './play-kittens.js?v=0.18.21';
 import { routeTo, walkLength } from './level-layout.js?v=0.18.21';
 import { STREET, EYE_Y, CLOSE_TURNS, nearness, PLAY_FOV, REACH, closeShot, rideShot, rowShot, shotForSteps, onShot, createStageCamera, changeTo, seen } from '../../devices/stage-camera/index.js?v=0.18.21';
 import { cameraZoom } from '../../devices/stage-camera/camera-settings.js?v=0.18.21';
+import { solids, seesHer } from '../../show-kit/sight.js?v=0.18.21';
 import { el } from '../../devices/display/dom.js?v=0.18.21';
 
 const SKY = 0xcfe3ee;
@@ -117,19 +118,13 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
   const glideOn = () => { glide = { from: offsets(), start: performance.now() }; };
   // The close shot with nothing of the town between the camera and her (the first clear one of
   // CLOSE_TURNS); in a level the town is hidden and the venue says what is open (a net post stood before her face).
-  const ray = new THREE.Raycaster(), from = new THREE.Vector3(), to = new THREE.Vector3();
   let open = null; // what the place she has come into says is open (flow/place-behind.js)
   function clearClose() {
     const h = coach.state.heading, [x, , z] = feet();
     const there = turn => { const shot = closeShot(h + turn, camera.fov); return { shot, pos: laid(shot).pos }; };
     if (!world.visible) return (open && [0, .3, -.3, .6, -.6, 1.2, -1.2].map(there).find(({ pos }) => open({ x, z }, new THREE.Vector3(x + pos[0], pos[1], z + pos[2]))))?.shot || closeShot(h, camera.fov);
-    for (const turn of CLOSE_TURNS) {
-      const { shot, pos } = there(turn);
-      from.set(x, 1.2, z); to.set(x + pos[0], pos[1], z + pos[2]);
-      const length = from.distanceTo(to); ray.set(from, to.sub(from).normalize()); ray.far = length + .4;
-      if (!ray.intersectObject(world, true).length) return shot;
-    }
-    return closeShot(h, camera.fov);
+    const things = solids(world); // a house across the street, a cat before her legs
+    return CLOSE_TURNS.map(there).find(({ pos }) => seesHer(new THREE.Vector3(x + pos[0], pos[1], z + pos[2]), { x, z }, things))?.shot || closeShot(h, camera.fov);
   }
   const adjustSaid = () => { const a = person.value; return { turnDeg: Math.round(a.turnDeg) + 0, upDeg: Math.round(a.upDeg) + 0, zoom: +(1 / a.zoom).toFixed(2) }; };
   // kind: 'street' | 'close' | 'row' | 'ride' | 'keep'; now: jump there (a new place) instead of gliding.

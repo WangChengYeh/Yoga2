@@ -2,7 +2,7 @@
 // its music goes to the sound-out device, its subtitle to the display's bottom bar. It knows nothing about levels:
 // the flow (play-levels.js) tells it which show and venue, and asks whether it is over.
 import * as THREE from 'three';
-import { viewIsClear } from './clear-view.js?v=0.18.21';
+import { seesHer } from '../../show-kit/sight.js?v=0.18.21';
 import { createShowRig } from './show-rig.js?v=0.18.21';
 import { showDistance, SHOW_MAX_SPAN, EYES_OVER_HEAD } from '../../devices/stage-camera/index.js?v=0.18.21';
 import { onDocument } from '../../devices/touch/index.js?v=0.18.21';
@@ -252,9 +252,9 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
       hall.group.position.x -= end.x; hall.group.position.z -= end.z; hall.group.updateMatrixWorld(true);
       // A wall or a window would stand before her there (the house's bathroom): the place's own lesson spot, with a cut
       // instead of the glide, as nothing leads from one to the other.
-      if (front && !viewIsClear(hall.group, front.pos)) {
+      if (front && !seesHer(front.pos, { x: 0, z: 0 }, hall.group)) {
         const spot = hall.mat || { x: 0, z: 0 }, there = hall.group.position.clone(); hall.group.position.set(-spot.x, was.y, -spot.z);
-        if (viewIsClear(hall.group, front.pos)) { onRuntime('show', { phase: 'lesson-spot', code: 'view-blocked' }); settle = { start: -Infinity, shot: { pos: front.pos, target: front.target, fov: front.fov }, view: front, stage, heading: 0 }; settleStep(); unrollMat(); return; }
+        if (seesHer(front.pos, { x: 0, z: 0 }, hall.group)) { onRuntime('show', { phase: 'lesson-spot', code: 'view-blocked' }); settle = { start: -Infinity, shot: { pos: front.pos, target: front.target, fov: front.fov }, view: front, stage, heading: 0 }; settleStep(); unrollMat(); return; }
         hall.group.position.copy(there); hall.group.updateMatrixWorld(true);
       }
       shot.pos.x -= end.x; shot.pos.z -= end.z; shot.target.x -= end.x; shot.target.z -= end.z;
