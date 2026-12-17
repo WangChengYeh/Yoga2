@@ -1,10 +1,10 @@
 // 機器人訓練館: a white workshop; on its roof a robot's head looks over the town, an egg between its two hands.
 import * as THREE from 'three';
-import { box, windowsOn, V, B, rod, roof, W, D } from './kit.js?v=0.18.34';
+import { box, windowsOn, V, B, rod, roof, W, D, windowsRound } from './kit.js?v=0.18.34';
 
 export default function robots(paint) {
   const g = new THREE.Group(), h = 2.6, z = -.3;
-  g.add(box(paint, 0xeef2f4, W - .4, h, D - .6, 0, h / 2, z));                     // walls
+  g.add(box(paint, 0xeef2f4, W - .4, h, D - .6, 0, h / 2, z)); windowsRound(paint, g, { w: W - .4, d: D - .6, z, frame: 0x2d9aa8, box: 0x2d9aa8, blooms: 0xffd23e });                     // walls
   g.add(box(paint, 0x2d9aa8, W - .36, .34, D - .56, 0, .17, z));                  // a band at the foot
   windowsOn(paint, g, 1.5, [-1.5, 1.5], D / 2 - .588);
   const k = roof(paint), top = h + .16;

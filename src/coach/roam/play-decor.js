@@ -42,7 +42,7 @@ export function addDecor(world, { lowPower = false } = {}) {
   };
   // Sidewalks along the avenue and both sides of each street, open where the roads meet.
   const walk = new THREE.MeshStandardMaterial({ color: 0xd3cbb8, roughness: 1 });
-  const gaps = TOWN.streets.map(z => [z - TOWN.street / 2 - SIDE, z + TOWN.street / 2 + SIDE]);
+  const gaps = TOWN.streets.map(z => [z - TOWN.street / 2, z + TOWN.street / 2] /* up to the street: the corners are paved too */);
   let south = -.6;
   for (const [n, s] of [...gaps, [far - SIDE, far - SIDE]]) {
     if (s < south) for (const x of [-sideMid, sideMid]) flat(x, (south + s) / 2, SIDE, south - s, walk, -.0017);

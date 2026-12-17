@@ -7,6 +7,7 @@ import { ROAD, WALK, roadAt, roadLength } from './road.js?v=0.18.34';
 import { createHillRoad } from './hill-road.js?v=0.18.34';
 import { createMountains } from './mountains.js?v=0.18.34';
 import { grassOn, shadeUnder, plant, pineCrown, skyAndSea, seaStrip, SHALLOWS, WATER } from './town-look.js?v=0.18.34';
+import { createGarden, BLOSSOMS } from './town-garden.js?v=0.18.34';
 import { addDecor, ROUND_TREES, LAMPS, PALMS } from './play-decor.js?v=0.18.34';
 
 // Fixed places (metres; x east, z south), so the map looks the same every time.
@@ -136,7 +137,7 @@ export function createPlayWorld({ lowPower = false } = {}) {
   }
   world.add(createMountains({ lowPower }), createHillRoad({ lowPower }));
   addDecor(world, { lowPower });
-  skyAndSea(world); if (!lowPower) plant(world);
-  const under = shadeUnder().trees([...TREES.map(([x, z]) => [x, z, 1.15]), ...ROUND_TREES.map(([x, z]) => [x, z, 1.35]), ...PALMS.map(([x, z]) => [x, z, 1.4]), ...LAMPS.map(([x, z]) => [x, z, .3])]); if (under) world.add(under);
+  skyAndSea(world); if (!lowPower) plant(world); const garden = createGarden(world, { layer, lowPower }); world.userData.update = garden.update; // what moves by itself (play-mode.js)
+  const under = shadeUnder().trees([...TREES.map(([x, z]) => [x, z, 1.15]), ...ROUND_TREES.map(([x, z]) => [x, z, 1.35]), ...PALMS.map(([x, z]) => [x, z, 1.4]), ...LAMPS.map(([x, z]) => [x, z, .3]), ...BLOSSOMS.map(([x, z, s]) => [x, z, 1.3 * s])]); if (under) world.add(under);
   return world;
 }

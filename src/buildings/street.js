@@ -1,10 +1,10 @@
 // 夜市格鬥: night-market stalls under red awnings and a string of lanterns.
 import * as THREE from 'three';
-import { box, V, B, rod, roof, W, D } from './kit.js?v=0.18.34';
+import { box, V, B, rod, roof, W, D, windowsRound } from './kit.js?v=0.18.34';
 
 export default function street(paint) {
   const g = new THREE.Group(), h = 2.5;
-  g.add(box(paint, 0x4a3a3a, W - .2, h, D - 1.2, 0, h / 2, -.6));
+  g.add(box(paint, 0x4a3a3a, W - .2, h, D - 1.2, 0, h / 2, -.6)); windowsRound(paint, g, { w: W - .2, d: D - 1.2, z: -.6, frame: 0xd63a2f, glass: 0xffdf9a, blooms: 0xff8a3c, sides: 1, back: 2 });
   for (const x of [-1.4, 1.4]) {
     g.add(box(paint, 0xa0522d, 1.3, .9, .7, x, .45, D / 2 - .7));
     const awning = new THREE.Mesh(new THREE.BoxGeometry(1.5, .08, 1.1), paint(0xd63a2f)); awning.position.set(x, 2.1, D / 2 - .6); awning.rotation.x = .3; awning.castShadow = true; g.add(awning);

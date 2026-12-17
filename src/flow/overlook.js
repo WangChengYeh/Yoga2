@@ -5,8 +5,9 @@ import * as THREE from 'three';
 import { TOWN } from '../coach/roam/level-layout.js?v=0.18.34';
 
 export const AHEAD = Object.freeze({ x: -2, z: TOWN.streets.at(-1) - 21 }); // over the town's far corner to the sea: the houses to the left, the sea to the right
-// The photo of the city: from the south-west, over the mountains, to the sea and the tower on its hill. In the town's own metres.
-const CITY = Object.freeze({ pos: [-34, 46, 20], look: [12, 6, -17], fov: 60 });
+// The photo of the city: from where she stands on the tower, over the whole town to the mountains, the sea on the right; the tower is not in it
+// (the person, 2026-12-17: 「為什麼在鐵塔上拍照會看到鐵塔」). In the town's own metres.
+export const CITY = Object.freeze({ pos: [38, 39, -17.4], look: [-3, 0, -18], fov: 56 });
 /** Where the town goes: { x, y, z, turn }, for her standing `up` metres over that house's lot. */
 export function under(spot, up) {
   const turn = Math.PI - Math.atan2(AHEAD.x - spot.cx, AHEAD.z - spot.cz), c = Math.cos(turn), s = Math.sin(turn);
@@ -26,7 +27,7 @@ export function createOverlook({ world, houses, alive = () => {} }) {
     /** Back on the map, or in another level: the town is where it was. */
     leave() { if (!mine) return; mine.visible = true; mine = null; whole(false); world.visible = false; world.position.set(0, 0, 0); world.rotation.y = 0; },
     get on() { return Boolean(mine); },
-    /** Where the whole town is seen from, with the tower before it (flow/photo.js): { pos, look, fov }; null: no view over it. */
+    /** Where the whole town is seen from, from the tower (flow/photo.js): { pos, look, fov }; null: no view over it. */
     city() {
       if (!mine) return null; world.updateMatrixWorld(true); const at = (...p) => world.localToWorld(new THREE.Vector3(...p)).toArray();
       return { pos: at(...CITY.pos), look: at(...CITY.look), fov: CITY.fov };
