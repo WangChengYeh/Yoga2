@@ -2,9 +2,11 @@
 // what its eight self-driving cameras see while it drives, live, in one picture in the middle of the screen; the next tap,
 // or going anywhere else, and it is gone. The places are those of a Tesla (Autopilot hardware 3): three behind the
 // windscreen (narrow, main, wide), one in each door pillar looking ahead to the side, one in each front wing looking back,
-// one over the number plate. Nine tiles, as they lie round the car; in the middle one the taxi itself, from above.
+// one over the number plate. Nine tiles, as they lie round the car; in the middle one the ninth, over the mirror, that looks
+// at the driver (issue 927, 「中間那個鏡頭應該是看駕駛？」).
 // It is cheap: each frame draws `each` small tiles in turn, not all nine, and the shadows are those of the frame itself.
 import * as THREE from 'three';
+import { createDriver } from './taxi-driver.js?v=0.18.28';
 import { tapped } from './tap-box.js?v=0.18.28';
 
 // at: metres from the middle of the car on the road (left is +x, up, ahead is +z); yaw: degrees from straight ahead to
@@ -19,8 +21,8 @@ export const CAMERAS = Object.freeze([
   { id: 'rear', name: '後方', at: [0, .85, -1.38], yaw: 180, down: 12, wide: 120, tile: [1, 2] },
   { id: 'wing-right', name: '右後方', at: [-.8, .8, .85], yaw: -152, down: 6, wide: 75, tile: [2, 2] },
 ].map(Object.freeze));
-const ABOVE = Object.freeze({ id: 'car', name: '計程車', tile: [1, 1] });
-export const TILES = Object.freeze([...CAMERAS, ABOVE]);
+export const CABIN = Object.freeze({ id: 'cabin', name: '駕駛', at: [-.02, 1.2, .6], yaw: 149, down: 13, wide: 74, tile: [1, 1] });
+export const TILES = Object.freeze([...CAMERAS, CABIN]);
 const RATIO = 4 / 3, GAP = .012; // a tile's shape; the line between tiles
 
 /** One of the eight, placed for a car at { x, z, heading }. */
@@ -52,20 +54,21 @@ export function createCarCameras({ camera, scene, picture, place, height = () =>
     const flat = new THREE.Scene(), quad = new THREE.PlaneGeometry(1, 1), text = names(TILES, W);
     const mesh = (map, z, extra) => { const m = new THREE.Mesh(quad, new THREE.MeshBasicMaterial({ depthTest: false, depthWrite: false, ...(map ? { map } : {}), ...extra })); m.renderOrder = z; flat.add(m); return m; };
     const back = mesh(null, 0, { color: 0x16352e, toneMapped: false }), shown = mesh(target.texture, 1), label = text && mesh(text, 2, { transparent: true, toneMapped: false });
-    view = { target, flat, quad, text, back, shown, label, lens: new THREE.OrthographicCamera(-.5, .5, .5, -.5, 0, 2) }; view.lens.position.z = 1; turn = 0;
+    const driver = createDriver(); driver.group.visible = false; scene.add(driver.group);
+    view = { driver, target, flat, quad, text, back, shown, label, lens: new THREE.OrthographicCamera(-.5, .5, .5, -.5, 0, 2) }; view.lens.position.z = 1; turn = 0;
     for (let i = 0; i < TILES.length; i++) tile(i); // all of them at once, so no tile is empty
     onRuntime('car-cameras', { phase: 'open' });
   }
   function close() {
-    if (!view) return; const { target, flat, quad, text } = view; view = null;
+    if (!view) return; const { target, flat, quad, text, driver } = view; view = null; scene.remove(driver.group); driver.dispose();
     for (const m of flat.children) m.material.dispose(); quad.dispose(); text?.dispose(); target.dispose(); onRuntime('car-cameras', { phase: 'closed' });
   }
   function tile(i) {
-    const now = place(), c = TILES[i]; if (!now) return; const { x, z, heading } = now.state, shown = now.car.visible;
-    if (c === ABOVE) { eye.fov = 40; eye.aspect = RATIO; eye.updateProjectionMatrix(); eye.position.set(x, 9, z); eye.up.set(Math.sin(heading), 0, Math.cos(heading)); eye.lookAt(x, 0, z); eye.updateMatrixWorld(true); }
-    else { placeCamera(eye, c, now.state); now.car.visible = false; } // its own roof and glass are not in its pictures
+    const now = place(), c = TILES[i]; if (!now) return; const shown = now.car.visible;
+    placeCamera(eye, c, now.state); now.car.visible = false; // its own roof and glass are not in its pictures
+    if (c === CABIN) view.driver.sit(now.state);
     const gap = Math.round(W * GAP); view.target.scissor.set(c.tile[0] * W + gap, (2 - c.tile[1]) * H + gap, W - 2 * gap, H - 2 * gap); view.target.viewport.set(c.tile[0] * W, (2 - c.tile[1]) * H, W, H);
-    try { picture.drawInto(view.target, scene, eye, { shadows: false }); } finally { now.car.visible = shown; }
+    try { picture.drawInto(view.target, scene, eye, { shadows: false }); } finally { now.car.visible = shown; view.driver.group.visible = false; }
   }
   return {
     get on() { return Boolean(view); },

@@ -4,14 +4,22 @@
 import { loadUploadedAvatar } from './glb-avatar.js?v=0.18.28';
 import { el } from '../../devices/display/dom.js?v=0.18.28';
 import { createCoachStore } from './coach-store.js?v=0.18.28';
+import { coachFile, coachNow } from './coaches.js?v=0.18.28';
+import { net } from '../../devices/net/index.js?v=0.18.28';
 export { createCoachStore } from './coach-store.js?v=0.18.28';
 
 // The model to use as coach: the saved GLB, checked again, or null for Luna.
-export async function loadSavedCoach({ store = createCoachStore(), load = loadUploadedAvatar } = {}) {
+export async function loadSavedCoach({ store = createCoachStore(), load = loadUploadedAvatar, again = fetchAgain, onAgain = () => {} } = {}) {
   const saved = await store.load().catch(() => null);
   if (!saved) return null;
-  return { model: await load({ schema: 3, glb: saved.glb, name: saved.name }), name: saved.name, glb: saved.glb };
+  const made = async glb => ({ model: await load({ schema: 3, glb, name: saved.name }), name: saved.name, glb });
+  try { return await made(saved.glb); } catch (error) {
+    // What was kept cannot be read (issue 926). One of the app's own coaches is fetched once more and kept again.
+    const glb = await again(saved.name).catch(() => null); if (!glb) throw error;
+    const coach = await made(glb); onAgain(error); await store.save(glb, saved.name).catch(() => {}); return coach;
+  }
 }
+async function fetchAgain(name) { const c = coachNow(name); return c?.file ? new Blob([await net.get(coachFile(c.file, c.sha), { bytes: c.bytes, what: 'Coach' })], { type: 'model/gltf-binary' }) : null; }
 
 // Changing the coach, for whoever asks (the 「換教練」 card, the Cosplay 館): checked, kept, and the page starts again with
 // it. checked: one of the app's own files, checked when it was made; loadSavedCoach() looks at every file again anyway, and
