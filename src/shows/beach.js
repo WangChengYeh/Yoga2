@@ -98,7 +98,7 @@ const SHOTS = [[0, (s) => ({ pos: [-7.5 + .75 * s, 3.4 - .25 * s, 10.5 - .5 * s]
         // Upright: the camera slides towards her (the rally's far side may leave the picture).
         if (aspect < 1) { const d = (A.x - c.look[0]) * .5; c.look = [c.look[0] + d, c.look[1], c.look[2]]; c.pos = [c.pos[0] + d * .6, c.pos[1], c.pos[2]]; }
         if (aspect < 1) { const h = 2 * Math.atan(Math.tan(rad(fov) / 2) * 16 / 9); fov = Math.min(80, THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(h / 2) * .62 / aspect))); }
-        const n = POINTS.filter((p) => t > p + .2).length, board = smooth(7.6, 8.2, t) * smooth(52.6, 52.2, t) > .5 ? `她 ${n}　：　0 分身` : '';
+        const n = POINTS.filter((p) => t > p + .2).length, board = smooth(7.6, 8.2, t) * smooth(52.6, 52.2, t) > .5 ? `教練 ${n}　：　0 分身` : '';
         let caption = '';
         POINTS.forEach((p, i) => { const a = t - p - .25; if (a > 0 && a < 2) caption = CALL[i]; });
         if (t > 43.1 && t < 44.6) caption = '救到了！';

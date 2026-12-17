@@ -37,7 +37,8 @@
 }
 
 .stage-playback{display:none}.studio-top{z-index:6}
-body.practice-fullscreen{overflow:hidden;overscroll-behavior:none}
+/* One screen high and nothing to scroll: a finger that began on a button or the panel pulled the long page under the 3D (issue 865). */
+html:has(body.practice-fullscreen){overflow:hidden;overscroll-behavior:none}body.practice-fullscreen{position:fixed;inset:0;overflow:hidden;overscroll-behavior:none}
 body.practice-fullscreen .practice-column .studio{position:fixed;inset:0;z-index:10000;width:100vw;height:100vh;height:100dvh;max-height:none;min-height:0;aspect-ratio:auto;border:0;border-radius:0}
 body.practice-fullscreen .studio-top{top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));gap:10px}
 body.practice-fullscreen .stage-playback{position:absolute;z-index:6;display:flex;align-items:center;gap:12px;bottom:max(16px,env(safe-area-inset-bottom));right:max(16px,env(safe-area-inset-right));background:#fffffff0;border:1px solid #d2dfcd;border-radius:15px;padding:8px 10px;max-width:55%;font-size:14px}
