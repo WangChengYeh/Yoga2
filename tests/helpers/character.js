@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
+import { inspectHumanoidRig } from '../../src/coach/lesson/humanoid-rig.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 export async function loadCharacter(path = 'public/models/luna-v2.glb') {
@@ -20,6 +21,9 @@ export async function loadCharacter(path = 'public/models/luna-v2.glb') {
   const buffer = Buffer.concat([header, jsonBytes, binChunk]);
   const gltf = await new GLTFLoader().parseAsync(buffer.buffer.slice(buffer.byteOffset, buffer.byteOffset + buffer.byteLength), '');
 
+  // A coach one changes to comes into the app through glb-avatar.js, which gives her joints their plain names, and only
+  // those. Tested without it, 阿中's fingers were found here and not in the app (issue 910).
+  if (path.includes('/coaches/')) for (const [name, bone] of inspectHumanoidRig(gltf.scene).bones) bone.name = name;
   return gltf.scene;
 }
 export function position(model, suffix) {

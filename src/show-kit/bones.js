@@ -4,7 +4,9 @@
 /** { plain name: bone } of a model; the first one where two share a name. */
 export function bonesOf(model) {
   const all = []; model?.traverse(o => { if (o.isBone) all.push(o); });
-  const before = all.map(b => /^(.*?)Hips$/.exec(b.name)?.[1]).find(p => p !== undefined) ?? '', out = {};
-  for (const b of all) { const name = (before && b.name.startsWith(before) ? b.name.slice(before.length) : b.name).replace(/^.*[:|]/, ''); out[name] ??= b; }
+  // From the knuckles too: a coach one changes to has her 22 joints renamed (glb-avatar.js) and her fingers not, so her
+  // hips tell nothing of the name before a finger, and 阿中's hands stayed open in the app (issue 910 again).
+  const before = [...new Set(all.map(b => /^(.+?)(?:Hips|(?:Left|Right)Hand(?:Thumb|Index|Middle|Ring|Pinky)1)$/.exec(b.name)?.[1]).filter(Boolean))], out = {};
+  for (const b of all) { const own = before.find(p => b.name.startsWith(p)), name = (own ? b.name.slice(own.length) : b.name).replace(/^.*[:|]/, ''); out[name] ??= b; }
   return out;
 }

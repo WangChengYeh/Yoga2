@@ -67,8 +67,8 @@ export function poseQuat(turns) {
 export function createShowRig({ model, stage, rest }) {
   const all = []; model.traverse(o => { if (o.isBone) all.push(o); });
   const BONES = bonesOf(model); // by their plain names, as the demos name them
-  const FINGER = /Hand(Thumb|Index|Middle|Ring|Pinky)\d$/; // an animal's paw has none
-  const missing = new Set(); // bones that a pose turns and this coach has not: they stay still (issue 914), so the player writes it down
+  const FINGER = /Hand(Thumb|Index|Middle|Ring|Pinky)\d$/; // an animal's paw has none: then they are not missed
+  const fingers = all.some(b => FINGER.test(b.name) && !/1$/.test(b.name)), missing = new Set(); // bones that a pose turns and this coach has not: they stay still (issue 914), so the player writes it down
   const REST = {}, W = {}, WINV = {}, HIPS0 = new THREE.Vector3();
   let saved = null, ready = false;
   const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), stageInv = new THREE.Quaternion();
@@ -99,7 +99,7 @@ export function createShowRig({ model, stage, rest }) {
 
   // Pose tables → per-bone quaternions (Avatar's POSE_Q). Arms raised high share the raise with the
   // collarbone first (shareShoulder, issue 217).
-  const compile = poses => Object.fromEntries(Object.entries(poses).map(([k, p]) => { p = shareShoulder(p); for (const b of Object.keys(p)) if (!BONES[b] && Array.isArray(p[b]) && p[b].length && !FINGER.test(b)) missing.add(b); return [k, Object.fromEntries(Object.keys(BONES).map(b => [b, poseQuat(p[b])]))]; }));
+  const compile = poses => Object.fromEntries(Object.entries(poses).map(([k, p]) => { p = shareShoulder(p); for (const b of Object.keys(p)) if (!BONES[b] && Array.isArray(p[b]) && p[b].length && (fingers || !FINGER.test(b))) missing.add(b); return [k, Object.fromEntries(Object.keys(BONES).map(b => [b, poseQuat(p[b])]))]; }));
   const FEET = ['LeftFoot', 'RightFoot', 'LeftToeBase', 'RightToeBase'];
   const TOUCH = { LeftHand: .03, RightHand: .03, LeftHandMiddle1: .025, RightHandMiddle1: .025, LeftLeg: .055, RightLeg: .055, LeftForeArm: .04, RightForeArm: .04, Hips: .13, Spine2: .12, Head: .12 };
   const qy = new THREE.Quaternion(), qp = new THREE.Quaternion(), qt = new THREE.Quaternion(), VX = new THREE.Vector3(1, 0, 0), VY = new THREE.Vector3(0, 1, 0), rad = Math.PI / 180;
