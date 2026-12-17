@@ -19,6 +19,7 @@ import { el } from '../devices/display/dom.js?v=0.18.19';
 import { createPicture } from '../devices/display/picture.js?v=0.18.19';
 import { createMapView } from '../devices/stage-camera/map-view.js?v=0.18.19';
 import { createShowPlayer, showNeedsTap, SHOW_END, showEndHold } from '../coach/show/player.js?v=0.18.19';
+import { createCurtain } from './curtain.js?v=0.18.19';
 import { createPlaceBehind } from './place-behind.js?v=0.18.19';
 import { createVenueLoader } from './level-venue.js?v=0.18.19';
 import { createDoor } from './level-door.js?v=0.18.19';
@@ -34,7 +35,6 @@ export { showNeedsTap, SHOW_END, showEndHold };
 // Every level open from the start (the person's choice, docs/PLAY_LEVELS.md): false = one after another.
 // Beta (the person, 2026-12-11: 「Beta 版本，每個gate 都可以直接去，不卡gate dependency」): all open.
 export const ALL_OPEN = true;
-const FADE_MS = 250;
 // The reason the show's 暫停 button holds the one pause under (flow/pause.js; report 699: 「表演可以跳過也要可以暫停」).
 export const SHOW_PAUSE = 'show-button';
 
@@ -52,7 +52,6 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
   const practiceBackground = scene.background;
   const mode = on => { if (on && !playMode.active()) scene.background = practiceBackground; driving = true; try { playMode.setMode(on); } finally { driving = false; } };
   const gates = createGates(); playMode.world.add(gates.group);
-  const fade = el(document, 'level-fade');
   // The show of the level on screen (coach/show/player.js): it owns the coach and the camera while it plays.
   const behind = createPlaceBehind({ scene, stageCamera, practiceView });
   const player = createShowPlayer({ document, scene, camera, controls, practiceView, wayBack: behind.wayBack, stageCamera, picture, sound, voice, getCoach, show: () => show, venue: () => venue, onRuntime, sayInTurn, changed: () => render() });
@@ -158,10 +157,10 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
   // (work and door are 0 when she did not come in by a door).
   function reportEnter() { const t = enterTimes; if (t) onRuntime('level-time', { phase: 'enter', code: [t.level, t.shown, t.ready ?? 0, t.opened ?? 0, t.faded, t.built, t.compiled - t.built, t.shown - t.compiled].join(':') }); }
   const wait = ms => new Promise(done => setTimeout(done, ms));
-  async function fadeTo(dark) { fade?.classList.toggle('dark', dark); await wait(FADE_MS); }
-  // The dark is lifted on the show's own first picture. Lifted before, it was a moment of her back, or of a net post before her face.
-  // 暫停 was pressed before it: the show stands still at that picture (it ran on by itself, with its music).
-  function lift() { if (player.playing) { player.frame(); if (pausedAt != null) { pausedShow = player.pause() || pausedShow; try { picture.draw(scene, camera); } catch {} } } if (fade?.classList.contains('dark')) fadeTo(false); mark('shown'); }
+  const curtain = createCurtain({ element: el(document, 'level-fade'), onLift: () => mark('shown'), firstPicture: () => {
+    if (!player.playing) return; player.frame(); // 暫停 was pressed before it: the show stands still there (it ran on by itself, with its music)
+    if (pausedAt != null) { pausedShow = player.pause() || pausedShow; try { picture.draw(scene, camera); } catch {} }
+  } }), fadeTo = dark => curtain.fadeTo(dark), lift = () => curtain.lift();
 
   function leaveVenue() {
     player.stop(); player.until = 0; game.stop(); live.stop();
@@ -526,7 +525,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
       if (driving) return false;
       // The person left play mode in a level, or turned it on during the lesson: the level ends.
       if (state.phase !== 'map' && (!on || state.phase === 'lesson')) {
-        token++; way.end(); player.until = 0; leaveVenue(); course.leave(); state = initialLevelState(); fade?.classList.remove('dark');
+        token++; way.end(); player.until = 0; leaveVenue(); course.leave(); state = initialLevelState(); curtain.open();
         onRuntime('level', { phase: 'map', code: 'left' }); onPhase('map', null);
         if (on) { playMode.setWorld(true); drawMap(); } else scene.background = practiceBackground;
       }
