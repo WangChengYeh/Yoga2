@@ -5,7 +5,7 @@ import { readFile, writeFile, mkdir, copyFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
-import { levelIndex, buildingIndex } from './build-levels-index.mjs';
+import { writeLists } from './build-levels-index.mjs';
 import { judge, changedHere } from './building-scope.mjs';
 import { buildingSound, musicOf } from './building-sound.mjs';
 
@@ -21,7 +21,7 @@ const api = existsSync(file) ? Number((await readFile(file, 'utf8')).match(/\bap
 if (api > Number(now.split('.')[0])) fail(`this building is written to interface ${api}, this app has ${now}: get the newest app (git pull)`); else say(true, `interface ${api} (this app: ${now})`);
 // Only its own files are changed. --app: for the app's author, who changes both at once.
 if (!args.includes('--app')) { const files = changedHere(root), found = files && judge(files); if (!files) console.log('  note which files are changed could not be looked at (no link to the app\'s main here); the pull request looks again'); if (found?.ids.includes(id)) { for (const [path, why] of found.outside) fail(`${path}: ${why}`); if (!found.outside.length) say(true, 'only its own files are changed'); } }
-await writeFile(new URL('src/levels/index.js', root), await levelIndex()); await writeFile(new URL('src/buildings/index.js', root), await buildingIndex());
+await writeLists();
 
 // The show, checked without drawing it: what a phone would show is worked out from her bones.
 const { checkStory } = await import('../tests/helpers/story-check.js'), { SHOWS } = await import('../src/levels/index.js');
@@ -43,12 +43,13 @@ if (show.music) {
       const m = await buildingSound(id, musicOf(show)), bytes = await readFile(mp3);
       const files = [{ file: `${id}/audio.mp3`, bytes: bytes.length, sha256: createHash('sha256').update(bytes).digest('hex'), source: 'scripts/building-sound.mjs, synthesized from the show\'s music; no recording', music: key }];
       await writeFile(manifest, JSON.stringify({ id, kind: 'show', bundled: true, bytes: bytes.length, files, smallBytes: bytes.length }, null, 2) + '\n');
-      const { packBundles } = await import('./pack-bundles.mjs'); await packBundles(); say(true, `the music: made, ${m.phone} LUFS on a phone`);
+      const { packBundles } = await import('./pack-bundles.mjs'); await packBundles('public/shows', 'packs', [id]); say(true, `the music: made, ${m.phone} LUFS on a phone`);
     } catch (error) { fail(`the music: ${error.message}`); }
   } else say(true, 'the music: not changed');
 }
+await writeLists(); // again: the first sound has just made its list of files
 // The building and the place, and the app's own rules for every level.
-const t = spawnSync(process.execPath, ['--test', '--test-reporter=tap', 'tests/levels.test.js', 'tests/level-gates.test.js', 'tests/level-prefetch.test.js', 'tests/shows.test.js', 'tests/buildings.test.js', 'tests/layers.test.js', 'tests/versioned-imports.test.js'].filter(f => !f.startsWith('tests/') || existsSync(new URL(f, root))), { cwd: root, encoding: 'utf8' });
+const t = spawnSync(process.execPath, ['--test', '--test-reporter=tap', 'tests/levels.test.js', 'tests/level-gates.test.js', 'tests/level-prefetch.test.js', 'tests/shows.test.js', 'tests/buildings.test.js', 'tests/layers.test.js', 'tests/versioned-imports.test.js', `tests/buildings/${id}.test.js`].filter(f => !f.startsWith('tests/') || existsSync(new URL(f, root))), { cwd: root, encoding: 'utf8' });
 const wrong = [...t.stdout.matchAll(/^not ok \d+ - (.*)\n[\s\S]*?error: (?:\|-\n)?([\s\S]*?)\n\s+(?:code|name|stack):/gm)]; for (const [, name, why] of wrong) fail(`${name}: ${why.trim().split('\n').slice(0, 3).join(' ').slice(0, 260)}`);
 const ran = Number(t.stdout.match(/^# pass (\d+)/m)?.[1] || 0);
 if (!wrong.length) (t.status || !ran ? fail : s => say(true, s))(t.status || !ran ? `the app's tests did not run to the end: ${(t.stdout + t.stderr).slice(-400)}` : 'the app\'s rules for levels, buildings, shows and their files');
@@ -57,4 +58,4 @@ if (!args.includes('--no-pictures')) {
   // A copy that goes with the pull request.
   else if (!bad && !when) { await mkdir(new URL('docs/buildings/', root), { recursive: true }); await copyFile(new URL(`test-results/building/${id}/sheet.jpg`, root), new URL(`docs/buildings/${id}.jpg`, root)); }
 }
-console.log(bad ? `\n${bad} to fix.` : '\nAll good. Look at the pictures before saying it is done.'); process.exit(bad ? 1 : 0);
+console.log(bad ? `\n${bad} to fix.` : `\nAll good. Look at the pictures before saying it is done. Then: npm run building-commit -- ${id}`); process.exit(bad ? 1 : 0);

@@ -28,11 +28,11 @@ export async function packOne(root, list) {
   return Buffer.concat([Buffer.from(MAGIC), len, head, ...parts]);
 }
 
-export async function packBundles(out = 'public/shows', packs = 'packs') {
+export async function packBundles(out = 'public/shows', packs = 'packs', only = null) {
   await mkdir(packs, { recursive: true });
   const ids = (await readdir(out, { withFileTypes: true })).filter(d => d.isDirectory() && d.name !== 'pool').map(d => d.name);
   const lines = [];
-  for (const id of ids.sort()) {
+  for (const id of only || ids.sort()) {
     const path = `${out}/${id}/manifest.json`;
     if (!existsSync(path)) continue;
     const m = JSON.parse(await readFile(path, 'utf8'));

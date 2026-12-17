@@ -6,10 +6,10 @@ import assert from 'node:assert/strict';
 import gates, {
   createGatesSim, createGatesGame, gateMath, gateLabel, improveGate,
   ENEMY_TYPES, UPGRADES, pressureAt, xpForLevel, TRACK, BULLET,
-} from '../src/shows/gates.js';
-import { createLiveGame } from '../src/flow/live-game.js';
+} from '../../src/shows/gates.js';
+import { createLiveGame } from '../../src/flow/live-game.js';
 import { readFileSync } from 'node:fs';
-import { onLiveInput } from '../src/devices/touch/live-input.js';
+import { onLiveInput } from '../../src/devices/touch/live-input.js';
 
 const run = (game, seconds, steer) => {
   for (let t = 0; t < seconds && !game.ended; t += 1 / 30) {
@@ -154,7 +154,7 @@ test('gates: enemies rush fast, and any one crossing the defence line loses at o
 
 test('gates: bullets are big, and only Luna is drawn on her side (no soldier figures)', () => {
   assert.ok(BULLET.radius >= .15, `bullet radius ${BULLET.radius}`);
-  const venue = readFileSync(new URL('../src/venues/gates.js', import.meta.url), 'utf8');
+  const venue = readFileSync(new URL('../../src/venues/gates.js', import.meta.url), 'utf8');
   assert.ok(!/soldierBody|SOLDIERS|soldierHome/.test(venue), 'no friendly soldier figures in the venue');
   assert.ok(/aura|defence line|barrier/i.test(venue), 'Luna aura and defence line are drawn');
 });
@@ -264,8 +264,8 @@ test('gates: live input drags and keys, ignores buttons, and removes itself', ()
 });
 // The app's own: the panel's names follow the run (it stayed at 「Lv.1」), and the level has music like the others.
 test('gates: the meters are named anew as the run goes on, and the show brings its music', async () => {
-  const { default: show } = await import('../src/shows/gates.js'), { readFileSync, existsSync } = await import('node:fs');
-  assert.equal(show.assets.audio, 'gates'); assert.ok(existsSync(new URL('../public/shows/gates/audio.mp3', import.meta.url)));
+  const { default: show } = await import('../../src/shows/gates.js'), { readFileSync, existsSync } = await import('node:fs');
+  assert.equal(show.assets.audio, 'gates'); assert.ok(existsSync(new URL('../../public/shows/gates/audio.mp3', import.meta.url)));
   const game = show.live.create({ seed: 3 }); game.choose(1); assert.equal(game.view().meters[1].name, 'Lv.1'); game.sim.level = 7; assert.equal(game.view().meters[1].name, 'Lv.7');
-  assert.match(readFileSync(new URL('../src/devices/bars/index.js', import.meta.url), 'utf8'), /name\.textContent = m\.name/);
+  assert.match(readFileSync(new URL('../../src/devices/bars/index.js', import.meta.url), 'utf8'), /name\.textContent = m\.name/);
 });

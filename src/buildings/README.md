@@ -89,7 +89,7 @@ npm run building -- aquarium               # 每改一次就跑：做音樂、�
 
 `https://<GitHub 帳號>.github.io/Yoga2/`
 
-**先問人**：「要不要放到你自己的網址，用手機看？網址是公開的，會顯示你的 GitHub 帳號。」他說好，把改的東西 commit 好，再跑（還沒登入 GitHub 就照第五步）：
+**先問人**：「要不要放到你自己的網址，用手機看？網址是公開的，會顯示你的 GitHub 帳號。」他說好，先 `npm run building-commit -- <id>`，再跑（還沒登入 GitHub 就照第五步）：
 
 ```sh
 npm run my-town                             # 推到他的 fork、打開 GitHub Pages、等好、印出網址
@@ -98,7 +98,7 @@ npm run my-town -- --release aquarium-1     # 同上，再打一個 tag、出一
 
 - 網站放的是**最後一次推上去的內容**。改了就 commit、再跑一次。tag 和 Release 是留紀錄用的，不打也看得到網站。
 - tag 取自己的名字（`aquarium-1`、`aquarium-2`），不要用 `v0.17.100` 這種，那是原本專案的版號，fork 時已經帶過去了。
-- 沒有終端機也可以：在自己的 fork 的 **Settings → Pages**，Source 選 **Deploy from a branch**，Branch 選自己的分支和 **/ (root)**，按 Save，等 1 到 10 分鐘。Release 在 **Releases → Draft a new release**。
+- 沒有終端機也可以：在自己的 fork 的 **Settings → Pages**，Source 選 **Deploy from a branch**，Branch 選 **town-site**（`npm run my-town` 推上去的）和 **/ (root)**，按 Save，等 1 到 10 分鐘。Release 在 **Releases → Draft a new release**。
 - 過了 10 分鐘還沒出現：到 fork 的 **Actions** 頁面，有問就按同意（fork 的自動工作預設是關的），再推一次。
 - 剛更新卻看到舊的：瀏覽器會留 10 分鐘，等一下或開無痕視窗。
 - 這個網站是試看用的：傳給別人時說明是你改過的 fork，不要說成官方網站（[Luna 可以怎麼用](../../LICENSE-LUNA.md)）。在上面按「回報問題」會送到原本的專案；自己改壞的不用報。
@@ -112,8 +112,7 @@ npm run my-town -- --release aquarium-1     # 同上，再打一個 tag、出一
 ```sh
 npm run building -- aquarium     # 要顯示 All good
 npm run check                    # 全部測試
-git add src packs public/shows docs/buildings
-git commit -m "Add a building: aquarium 水族館"
+npm run building-commit -- aquarium   # 只 commit 這棟樓自己的檔案
 gh repo fork --remote --remote-name fork   # 已經有 fork 也可以跑
 git push -u fork building-aquarium
 gh pr create --repo WangChengYeh/Yoga2 --title "新建築：水族館" --body-file <寫好的說明>
@@ -129,7 +128,7 @@ PR 說明要有：
 
 送出後把 PR 的網址給人。之後有人留言要改，改好再推同一個分支。
 
-和別人同時加樓，`src/levels/chapters.js`、`index.js` 可能衝突：`git fetch origin && git rebase origin/main`，`chapters.js` 兩邊的 id 都留著，再跑 `npm run levels` 重新產生 `index.js`。
+**和別人同時蓋不會衝突**：每棟樓只有自己的檔案。三個名單檔（`src/levels/chapters.js` 和兩個 `index.js`）由 App 產生，在你的電腦上會跟著變，但不放進 PR；`npm run building-commit` 會處理好，不要用 `git add src`。合併後由作者在發版時放上地圖，接在最後一棟後面。
 
 ### 卡住了：問人要不要回報
 
@@ -231,14 +230,14 @@ play({ id, venue, name,
 
 | 檔案 | 交出什麼 | 誰來用 |
 |---|---|---|
-| `src/levels/<id>.js` | `{ id, name, venue, show }` | 地圖：第幾關、招牌、用說的去那裡。順序在 `chapters.js`，號碼自動算 |
+| `src/levels/<id>.js` | `{ id, name, venue, show }` | 地圖：第幾關、招牌、用說的去那裡。號碼自動算，新的樓接在最後 |
 | `src/buildings/<id>.js` | `export default function (paint)` → `{ group, sign, top, doorZ, doorH }` | 地圖：樓、招牌的高度、門的位置。顏色一定經過 `paint(顏色)` |
 | `src/venues/<id>.js` | `{ id, name, build({ THREE, quality }) }`，最後 `return p.done({ sky, update })` | 走進門之後；表演完瑜伽墊在 `0, 0` 打開 |
 | `src/shows/<id>.js` | `story({ id, venue, name, keys, parts, props, music })`，互動的是 `play({ … })` | 每一格畫面的動作、鏡頭、字幕、口白、聲音 |
 
 **照這裡寫的樓，以後的 App 都能用。** 這套介面有版號（`npm run building` 會印出 `interface 1`）：以後只會增加，不會改掉或拿掉現在有的，所以還沒送出、放在自己 fork 裡的樓也不會壞。寫在關卡檔的 `api: 1` 就是這個版號，不用改。前提是只用範本和積木；直接用到 App 裡面的程式就沒有這個保證（[說明](../../docs/YOGA_CITY_BUILDING.md#4-相容介面的版號)）。
 
-`index.js` 是產生的，不要手改。開門、下載、暫停、跳過、表演完接瑜伽課、離開時清掉，都是 App 做的。
+`chapters.js` 和 `index.js` 是產生的，不要手改，也不放進 PR。這棟樓想要自己的測試，寫在 `tests/buildings/<id>.test.js`。開門、下載、暫停、跳過、表演完接瑜伽課、離開時清掉，都是 App 做的。
 
 ### 模型怎麼來
 

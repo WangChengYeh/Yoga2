@@ -7,7 +7,7 @@
   "scripts": {
     "prebuild": "node scripts/build-levels-index.mjs && node scripts/prepare-release.mjs && node scripts/sync-pages.mjs && node scripts/prepare-model.mjs && node scripts/prepare-pose.mjs",
     "build": "node scripts/build.mjs",
-    "test": "node scripts/prepare-model.mjs && node scripts/unit-tests.mjs",
+    "test": "node scripts/build-levels-index.mjs && node scripts/prepare-model.mjs && node scripts/unit-tests.mjs",
     "test:slow": "node scripts/prepare-model.mjs && node --test tests/slow/*.test.js",
     "check": "node scripts/check-syntax.mjs && npm test",
     "qa:voice-ai": "node scripts/run-voice-ai-qa.mjs",
@@ -21,6 +21,7 @@
     "new-level": "node scripts/new-level.mjs",
     "new-building": "node scripts/new-building.mjs",
     "building": "node scripts/building.mjs",
+    "building-commit": "node scripts/building-commit.mjs",
     "new-coach": "node scripts/new-coach.mjs",
     "coach": "node scripts/coach.mjs",
     "coach-assets": "node scripts/coach/assets.mjs",
