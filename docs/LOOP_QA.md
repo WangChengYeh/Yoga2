@@ -18,25 +18,32 @@ node scripts/run-loop-qa.mjs --cases tests/loop-qa/cases.json
 - `local:NAME` 的 case 用本機的 GLB（環境變數 `YOGA_LOOP_<NAME>`），不在 repo 裡；沒設就跳過。這些 avatar 的貼圖來自真人照片，不上傳 GLB 和圖，只記數字。
 - 只跑一個：`--only luna`；自己的 GLB：`--coach path.glb`。
 
-## 結果（Tasks Vision 1.3.0，2026-12-09）
+## 結果（v0.18.5 加修正，2026-12-17）
 
-每個 case 139 個時間點。欄位：
-- **停留姿勢判對**：教練停留時被判「接近目標」的次數／停留的次數。
+這個檢查從 2026-12-10 拿掉學員後自己壞了（頁面讀不起來），2026-12-17 才發現並修好；現在 `tests/script-pages.test.js` 每個 PR 都看它讀不讀得起來，頁面一出錯就停。修好後第一次跑就找到：左右側伸時教練自己 0/16 被判對（issue 831：要求 28.6 度，她看起來是 16 度）。
+
+- **停留姿勢判對**：教練停留時被判「接近目標」的次數／停留的次數。即時（realtime）那幾列少的幾次，是剛停下來、還在確認動作的半秒。
 - **教練被糾正**：教練自己被說的毛病（應該沒有）。
-- **avatar 點 vs MediaPipe 點**：avatar 骨頭算出的 17 點和 MediaPipe 找到的點，平均差多少（佔畫面高度 %）。
+- **avatar 點 vs MediaPipe 點**：avatar 骨頭算出的點和 MediaPipe 找到的點，平均差多少（佔畫面高度 %）。
+- 用顯示卡跑快很多：`YOGA2_GPU=1`，一個 case 約 7 秒（不用的話 10 分鐘以上）。
 
-| case | group | held poses matched (reach · side · open) | hints on the coach | frames without one person | avatar point vs MediaPipe (% of height) |
+| case | group | held poses matched (each lesson in order) | hints on the coach | frames without one person | avatar point vs MediaPipe (% of height) |
 |---|---|---|---|---|---|
-| luna | avatar | 8/8 · 8/16 · 16/16 | side: arm-asymmetry | 0/139 | 1.3% (worst L heel 2.1%) |
-| chatgpt-avatar-001 | avatar | 8/8 · 8/16 · 16/16 | side: arm-asymmetry | 0/139 | 1% (worst R ankle 1.7%) |
-| gemini-avatar-001 | avatar | 8/8 · 16/16 · 16/16 | — | 0/139 | 0.9% (worst R ankle 1.9%) |
-| luna-full | model | 8/8 · 8/16 · 16/16 | side: arm-asymmetry | 0/139 | 1.1% (worst L toe 1.9%) |
-| luna-heavy | model | 8/8 · 8/16 · 16/16 | side: arm-asymmetry | 0/139 | 1% (worst R heel 1.6%) |
-| luna-yaw15 | camera | 8/8 · 8/16 · 16/16 | side: arm-asymmetry, torso-direction | 0/139 | 1.3% (worst R shoulder 2.2%) |
-| luna-yaw30 | camera | 8/8 · 8/16 · 0/16 | side: arm-asymmetry, torso-direction; open: right-arm-elevation, arm-asymmetry | 0/139 | 1.3% (worst R shoulder 2.4%) |
-| luna-floor | camera | 8/8 · 8/16 · 16/16 | side: right-arm-elevation, arm-asymmetry | 0/139 | 1.2% (worst L heel 2.4%) |
-| luna-far | camera | 8/8 · 16/16 · 16/16 | — | 0/139 | 0.7% (worst L heel 1.4%) |
-| luna-landscape | camera | 8/8 · 8/16 · 16/16 | side: arm-asymmetry | 0/139 | 1.2% (worst L heel 2.1%) |
+| luna | avatar | 8/8 · 16/16 · 16/16 | — | 0/139 | 1.1% (worst R ankle 1.8%) |
+| luna-yaw15 | camera | 8/8 · 16/16 · 16/16 | — | 0/139 | 1.1% (worst L hip 1.9%) |
+| luna-yaw30 | camera | 8/8 · 15/16 · 16/16 | side: right-arm-elevation | 0/139 | 1% (worst L hip 1.8%) |
+| luna-floor | camera | 8/8 · 16/16 · 16/16 | — | 0/139 | 1.3% (worst L heel 2.8%) |
+| luna-far | camera | 8/8 · 16/16 · 16/16 | — | 0/139 | 0.7% (worst L heel 1.3%) |
+| luna-landscape | camera | 8/8 · 16/16 · 16/16 | — | 0/139 | 1.1% (worst R shoulder 1.8%) |
+| luna-realtime-1x | speed | 53/60 · 106/120 · 113/120 | — | 0/1023 | 1.1% (worst R ankle 1.8%) |
+| luna-realtime-slow2x | speed | 113/120 · 226/240 · 233/240 | — | 0/2043 | 1.1% (worst R ankle 1.8%) |
+| luna-realtime-slow4x | speed | 233/240 · 466/480 · 473/480 | — | 0/4083 | 1.1% (worst R ankle 1.8%) |
+| luna-course2 | course2 | 16/16 · 20/20 · 20/20 | — | 0/131 | 1.1% (worst R ankle 1.9%) |
+| luna-course2-realtime-1x | course2 | 113/120 · 136/150 · 143/150 | — | 0/963 | 1.1% (worst R ankle 1.9%) |
+| luna-course2-yaw15 | course2 | 16/16 · 20/20 · 20/20 | — | 0/131 | 1% (worst L hip 1.8%) |
+| luna-course2-far | course2 | 16/16 · 20/20 · 20/20 | — | 0/131 | 0.7% (worst R ankle 1.2%) |
+| luna-course2-landscape | course2 | 16/16 · 20/20 · 20/20 | — | 0/131 | 1% (worst L hip 1.6%) |
+| luna-course2-oldphone | course2 | 60/64 · 72/80 · 76/80 | — | 0/515 | 1% (worst R ankle 1.9%) |
 
 ## 慢動作（1×、慢 2×、慢 4×，2026-12-09）
 
