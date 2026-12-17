@@ -5,6 +5,17 @@ import { staleFiles } from '../versioned.js?v=0.18.5';
 import { el } from '../devices/display/dom.js?v=0.18.5';
 
 const toBlob=canvas=>new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error('截圖編碼失敗')),'image/png'));
+// The buttons' pictures are a colour seen through a mask; the screenshot library knows no masks and drew the whole square
+// (issue 833). In its copy of the page each becomes a picture in that colour.
+export function drawMasks(clone) {
+  for(const el of clone.querySelectorAll?.('html2canvaspseudoelement')||[]){
+    const mask=el.style.maskImage||el.style.webkitMaskImage||'',color=el.style.backgroundColor;
+    if(!/^url\(.*svg/.test(mask)||!color)continue;
+    const fill=color.replace(/[(), ]/g,c=>({'(':'%28',')':'%29',',':'%2C',' ':'%20'})[c]);
+    el.style.backgroundImage=mask.replace(/svg(?= |%20)/,`svg width='96' height='96' fill='${fill}'`);
+    el.style.backgroundColor='transparent';el.style.backgroundSize='contain';el.style.backgroundPosition='center';el.style.backgroundRepeat='no-repeat';
+  }
+}
 export async function captureReport({stage, human, render, diagnostics, screenshot, win=window, doc=document, id=crypto.randomUUID(),images=true,camera=true,fallbackReason=null,memory=()=>null}) {
   // camera:false (reports uploaded to the public Issue) never takes a camera picture.
   if(!images){
@@ -32,6 +43,7 @@ export async function captureReport({stage, human, render, diagnostics, screensh
     scene=await screenshot(stage,{scale,backgroundColor:'#e6eee5',logging:false,allowTaint:false,useCORS:true,ignoreElements:node=>!camera&&(node.id==='camera-preview'||node.id==='camera-debug-frame'||node.tagName==='VIDEO'),onclone:clone=>{
       for(const selector of ['#report-local-controls','#practice-settings']){const menu=clone.querySelector(selector);if(menu)menu.open=false;}
       if(!camera)for(const selector of ['#camera-preview','#camera-debug-frame','#camera-video','#camera-overlay','video']){for(const el of clone.querySelectorAll(selector))el.remove();}
+      drawMasks(clone);
       const notice=clone.querySelector('.report-notice');if(notice){notice.hidden=true;notice.style.setProperty('display','none','important');}
       const target=clone.querySelector('#viewport canvas');if(target&&frozen){const replacement=clone.createElement('canvas');replacement.width=frozen.width;replacement.height=frozen.height;replacement.style.cssText=target.style.cssText;replacement.getContext('2d').drawImage(frozen,0,0);target.replaceWith(replacement);}}});
     data.screenshot={width:scene.width,height:scene.height,scope:'practice-stage-with-controls',omittedTransientUi:['download-menu','settings-menu','report-notice']};
