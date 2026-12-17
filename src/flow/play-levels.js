@@ -26,7 +26,7 @@ import { createWayOut } from './way-out.js?v=0.18.9';
 import { createTour } from './tour.js?v=0.18.9';
 import { createWardrobe } from './wardrobe.js?v=0.18.9';
 import { createLevelGame } from './level-game.js?v=0.18.9';
-
+import { createLiveGame } from './live-game.js?v=0.18.9';
 // The show's own rules live with its player; the tests and app.js read them from here as before.
 export { showNeedsTap, SHOW_END, showEndHold };
 
@@ -56,6 +56,8 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
   const player = createShowPlayer({ document, scene, camera, controls, practiceView, stageCamera, picture, sound, voice, getCoach, show: () => show, venue: () => venue, onRuntime, sayInTurn, changed: () => render() });
   // A show that asks (level-game.js): it answers for the question, the choice and the ending.
   const game = createLevelGame({ stage: () => player.stage, say: sayInTurn, speaking: () => Boolean(speaking()), more: () => sayMore(), hush: () => voice?.pause?.(), changed: () => render(), lesson: () => dispatch({ type: 'game-lesson' }), ended: () => dispatch({ type: 'show-done' }), storage, onRuntime });
+  const live /* a live show (real-time game, live-game.js); cur() is whichever game is on */ = createLiveGame({ document, changed: () => render(), lesson: () => dispatch({ type: 'game-lesson' }), ended: () => dispatch({ type: 'show-done' }), onRuntime });
+  const cur = () => live.on ? live : game, startGame = (here, opts) => (show.live ? live : game).start(show, here.id, opts);
   // The Cosplay 館 (wardrobe.js): who can be the coach, and changing to them.
   const wardrobe = createWardrobe({ current: coachName, say: text => say(text), changed: () => render(), onRuntime, onFailure });
   // The door of the building she goes in by (level-door.js).
@@ -160,7 +162,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
   // What a venue changes outside its own group (fog), put back when it goes.
   let sceneBefore = null;
   function leaveVenue() {
-    player.stop(); player.until = 0; game.stop();
+    player.stop(); player.until = 0; game.stop(); live.stop();
     if (venue) { scene.remove(venue.group); venue.dispose?.(); ledger?.release('venue'); }
     if (sceneBefore) { scene.fog = sceneBefore.fog; scene.environment = sceneBefore.environment; scene.environmentIntensity = sceneBefore.environmentIntensity; sceneBefore = null; }
     venue = null; venueSky = null; show = null;
@@ -289,8 +291,8 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
         course.leave(); mode(false); mode(true); playMode.setWorld(false); setBackground();
         const spot = venue.mat || { x: 0, z: 0 }; venue.group.position.set(-spot.x, 0, -spot.z); fadeTo(false);
       }
-      if (player.stage && before.phase === 'show') { game.start(show, here.id); return; } // 再玩一次: she is on stage already
-      if (show.interactive && await player.start(() => my === token)) { if (my === token) { game.start(show, here.id, { tour: tour.on }); mark('playing'); requestAnimationFrame(() => requestAnimationFrame(() => { mark('drawn'); reportEnter(); })); } return; }
+      if (player.stage && before.phase === 'show') { startGame(here); return; } // 再玩一次: she is on stage already
+      if (show.interactive && await player.start(() => my === token)) { if (my === token) { startGame(here, { tour: tour.on }); mark('playing'); requestAnimationFrame(() => requestAnimationFrame(() => { mark('drawn'); reportEnter(); })); } return; }
       if (show.build && !show.interactive && await player.start(() => my === token)) { mark('playing'); requestAnimationFrame(() => requestAnimationFrame(() => { mark('drawn'); reportEnter(); })); return; }
       // A dance show (or a ported one that could not start): the coach's own dance.
       playMode.run([{ name: 'dance', arguments: { style: show.dance || 'happy', seconds: show.seconds || 10 } }]);
@@ -349,7 +351,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
     return loading.done < loading.total ? `下載場地中… ${loading.done} / ${loading.total}（${secs} 秒）` : `蓋場地中…（${secs} 秒）`;
   };
   function update() {
-    doorway.step(); player.step(); if (pausedAt == null && state.phase === 'show') game.step();
+    doorway.step(); player.step(); if (pausedAt == null && state.phase === 'show') { cur().step(); if (live.on) player.resetAdjust(); }
     if (controls && playMode.active() && !player.playing) { const most = state.phase === 'map' ? MAP_ZOOM_OUT : LEVEL_ZOOM_OUT; if (controls.maxDistance !== most) stageCamera.limits.maxDistance = most; overview(); }
     // Out of the town (the yoga hall): the practice room's own angles again.
     else if (controls && !playMode.active() && !player.playing && mapCam.known) polarLimits(false);
@@ -383,9 +385,9 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
       get gates() { return chapterMap(order, chapter, progress.done, { all: ALL_OPEN }).gates; },
       hasNext: Boolean(after(level())), waitsForTap: player.waitsForTap, soundBlocked: Boolean(sound?.blocked),
       canPause: Boolean(pause), showPaused: Boolean(pause?.reasons.includes(SHOW_PAUSE)),
-      game: game.view, wardrobe: state.phase === 'choose' ? wardrobe.view : null, taught: Boolean(state.taught), canReplay: Boolean(show?.interactive),
+      game: cur().view, wardrobe: state.phase === 'choose' ? wardrobe.view : null, taught: Boolean(state.taught) || cur().taught, canReplay: Boolean(show?.interactive),
     }),
-    act: { showPause: () => { if (state.phase !== 'show' || !pause) return; if (pause.reasons.includes(SHOW_PAUSE)) pause.release(SHOW_PAUSE); else pause.hold(SHOW_PAUSE); render(); }, top: () => { if (inLevel()) dispatch({ type: 'map', by: 'top-button' }); else playMode.setMode(!playMode.active()); }, choose: i => { if (state.phase === 'choose') { void wardrobe.choose(i); return; } if (!pause?.reasons.includes(SHOW_PAUSE)) game.choose(i); }, hurry: () => game.hurry(), dispatch: event => dispatch(event), walk: id => { if (!playMode.active()) mode(true); walkTo(id); }, begin: () => player.begin(), sound: () => { sound.resume(); render(); } },
+    act: { showPause: () => { if (state.phase !== 'show' || !pause) return; if (pause.reasons.includes(SHOW_PAUSE)) pause.release(SHOW_PAUSE); else pause.hold(SHOW_PAUSE); render(); }, top: () => { if (inLevel()) dispatch({ type: 'map', by: 'top-button' }); else playMode.setMode(!playMode.active()); }, choose: i => { if (state.phase === 'choose') { void wardrobe.choose(i); return; } if (!pause?.reasons.includes(SHOW_PAUSE)) cur().choose(i); }, hurry: () => cur().hurry(), dispatch: event => dispatch(event), walk: id => { if (!playMode.active()) mode(true); walkTo(id); }, begin: () => player.begin(), sound: () => { sound.resume(); render(); } },
   });
   function render(scores) { ui.render(scores); }
 
@@ -509,7 +511,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
     // Where the show is now, in seconds (null outside a show): the checks.
     get showTime() { return player.time; },
     // Tests and checks: the show that asks, if one is on (view, choose, hurry).
-    get game() { return game.on ? game : null; },
+    get game() { return cur().on ? cur() : null; },
     get stage() { return player.stage; },
     // Tests and checks: hold the show at s seconds (null lets it run on).
     holdShow(s) { return player.hold(s); },

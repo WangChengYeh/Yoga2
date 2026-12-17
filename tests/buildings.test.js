@@ -9,7 +9,7 @@ import { POSES, mirror } from '../src/show-kit/poses.js';
 
 // Buildings people add (src/buildings/README.md): every show written as a list is checked the same way.
 test('every show written with show-kit/story.js can be seen and followed on an upright phone', async () => {
-  for (const load of Object.values(SHOWS)) { const show = (await load()).default; if (show.story) assert.deepEqual(await checkStory(show), [], show.id); if (show.interactive) assert.deepEqual((await checkPlay(show)).wrong, [], show.id); }
+  for (const load of Object.values(SHOWS)) { const show = (await load()).default; if (show.story) assert.deepEqual(await checkStory(show), [], show.id); if (show.interactive && show.play) assert.deepEqual((await checkPlay(show)).wrong, [], show.id); } // a live show (show.live) is checked by its own tests
 });
 // A merged building is on the live site at once: it brings its own shapes and sound, and reaches for nothing outside.
 test('a building, its place and its show fetch nothing, store nothing and run nothing of their own', () => {
