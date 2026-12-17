@@ -26,7 +26,7 @@ test('the top button says where its press goes and does it: 回地圖 in a level
 // (flow/pause.js) and says 繼續 while held; the show ending lets go.
 test('report 699: a show can be paused and resumed beside 跳過, through the one pause', async () => {
   const { createPause } = await import('../src/flow/pause.js');
-  const { SHOW_PAUSE } = await import('../src/flow/play-levels.js');
+  const { SHOW_PAUSE } = await import('../src/flow/show-said.js');
   const document = { ...fakeDocument(), documentElement: { dataset: {} } }, pause = createPause({ now: () => 0 }); let stood = 0;
   pause.register('levels', { pause: () => stood++, resume: () => stood-- });
   let ui;

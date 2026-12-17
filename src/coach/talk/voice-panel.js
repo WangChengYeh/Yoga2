@@ -9,7 +9,7 @@ import { VoiceSession } from './voice-session.js?v=0.18.48';
 import { createLines } from './lines.js?v=0.18.48';
 import { respondToUtterance, classifyUtterance } from './voice-intents.js?v=0.18.48';
 import { classifyControl, runControl, isYes, reportPending, phraseOfCommand } from './voice-controls.js?v=0.18.48';
-import { parseMovement, parseLevelPhrase, describeTool, LEVEL_TOOLS } from './coach-tools.js?v=0.18.48';
+import { parseMovement, parseLevelPhrase, parseShowPhrase, describeTool, LEVEL_TOOLS } from './coach-tools.js?v=0.18.48';
 import { createMouthMotion, mouthAmount } from '../watch/mouth.js?v=0.18.48';
 import { el, all } from '../../devices/display/dom.js?v=0.18.48';
 
@@ -212,7 +212,13 @@ export function setupVoicePanel({ onListenOff=()=>{} /* said 「停止聆聽」:
     // In a level's show or lesson, nothing heard moves her: the AI took a sound in the room for 「走路」 and walked
     // her out of 第 2 關's lesson (Android app full test, 2026-12-14). The level phrases above still work
     // (回地圖, 下一關); everything else is the lesson's (暫停, 慢一點…).
-    if(play.inLevel?.())return null;
+    if(play.inLevel?.()){
+      // While the show plays, its own buttons can be said; the lesson's words would work the lesson behind it.
+      if(!play.showing?.())return null;
+      const asked=parseShowPhrase(text),done=asked&&play.level?go.level(asked):null;
+      if(done!=null){shown(describeTool(asked),'rule');onRuntime('voice-play',{phase:'rule',code:asked.name});return done;}
+      return isFixedPhrase(text)&&!/看/.test(said)?'現在是表演時間，可以說「暫停」「繼續」或「跳過」。':null;
+    }
     const steps=parseMovement(text);
     if(steps){shown(steps.map(describeTool).join('；'),'rule');onRuntime('voice-play',{phase:'rule',code:steps.map(s=>s.name).join('+')});return go.run(steps,text);}
     // Slow down / pause / go on / a view are fixed phrases on the map too (Android web test, issue 406: with the AI

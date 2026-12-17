@@ -30,6 +30,7 @@ import { createWardrobe } from './wardrobe.js?v=0.18.48';
 import { createLevelGame } from './level-game.js?v=0.18.48';
 import { named } from '../show-kit/name.js?v=0.18.48';
 import { createOverlook } from './overlook.js?v=0.18.48';
+import { createShowSaid, SHOW_PAUSE } from './show-said.js?v=0.18.48';
 import { createPhoto } from './photo.js?v=0.18.48';
 import { createLiveGame } from './live-game.js?v=0.18.48';
 // The show's own rules live with its player; the tests and app.js read them from here as before.
@@ -38,8 +39,6 @@ export { showNeedsTap, SHOW_END, showEndHold };
 // Every level open from the start (the person's choice, docs/PLAY_LEVELS.md): false = one after another.
 // Beta (the person, 2026-12-11: 「Beta 版本，每個gate 都可以直接去，不卡gate dependency」): all open.
 export const ALL_OPEN = true;
-// The reason the show's 暫停 button holds the one pause under (flow/pause.js; report 699: 「表演可以跳過也要可以暫停」).
-export const SHOW_PAUSE = 'show-button';
 
 export function setupLevels({ pause = null /* flow/pause.js: the one pause; the show's 暫停 button holds it (report 699) */, document, scene, coachName = () => null /* the name her GLB is kept under; null: Luna */, practiceView = null, code = null /* devices/code: the app's code files (issue 627) */, onFailure = () => {}, selfProbe = null /* the self-test's look at the devices during a show (app.js) */, ledger = null, venueBytes = () => 0, renderer = null, picture = renderer ? createPicture(renderer) : null, sound = null, voice = { pause: () => false, resume() {} }, quality = () => 'normal', camera, controls, stageCamera = createStageCamera({ camera, controls }), getCoach = () => null, playMode, course, getScores = () => null, storage = globalThis.localStorage, onRuntime = () => {}, onPhase = () => {}, say = () => {}, sayInTurn = say, sayMore = () => {} /* a story is told: more lines are coming (sound-out speech.expect) */, speaking = () => false }) {
   const order = levelOrder(LEVELS, CHAPTERS);
@@ -416,6 +415,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
     if (state.phase === 'map' && !way.out) { const me = playMode.state; if (Math.hypot(me.x - standAt(hall).x, me.z - standAt(hall).z) < TOWN.reach) return null; }
     return viaMap(id) ? '好，走回瑜伽館。' : null;
   });
+  const showSaid = createShowSaid({ phase: () => state.phase, player, photo, game: cur, pause, dispatch: event => dispatch(event), render: () => render() });
   const flow = {
     // A level tool or phrase (coach-tools.js): what the coach says back, or null when it does not
     // apply now (then the phrase means something else, e.g. 「再一次」 in the lesson repeats the movement).
@@ -445,7 +445,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
         case 'again_level':
           if (at !== 'result') return null;
           dispatch({ type: show?.interactive ? 'replay' : 'again' }); return '好，這一關再做一次。';
-        default: return null;
+        default: return showSaid(step.name);
       }
     },
     showNeedsTap,

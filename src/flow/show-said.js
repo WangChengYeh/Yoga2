@@ -1,0 +1,17 @@
+// 流程層・關卡 (docs/MODULES.md): a show's buttons, said (issue 984): 暫停, 繼續, 跳過, 快一點, and 拍照 up in the tower. The words are
+// coach-tools.js parseShowPhrase()'s; what each does is the button's own (level-panel.js).
+
+/** The one reason in the one pause (pause.js) that the show's button, and the word for it, hold (report 699: 「表演可以跳過也要可以暫停」). */
+export const SHOW_PAUSE = 'show-button';
+
+/** → said(name): what she answers, or null when it does not apply now. */
+export function createShowSaid({ phase, player, photo, game, pause, dispatch, render }) {
+  const does = {
+    show_pause() { if (!pause) return null; pause.hold(SHOW_PAUSE); render(); return '好，先停在這裡，想看再說「繼續」。'; },
+    show_resume() { if (player.waitsForTap) { player.begin(); return '好，開始。'; } pause?.release(SHOW_PAUSE); render(); return '好，繼續。'; },
+    show_skip() { dispatch({ type: game().view?.ended ? 'show-done' : 'skip' }); return '好，我們去上課。'; },
+    show_photo() { if (!photo.view.can) return '要到鐵塔上面才能拍照。'; photo.press('take'); return '好，拍一張！'; },
+    show_faster() { if (!game().view?.acting) return null; game().hurry(); return '好。'; },
+  };
+  return name => (phase() === 'show' && does[name] ? does[name]() : null);
+}
