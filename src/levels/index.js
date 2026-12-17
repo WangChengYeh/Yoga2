@@ -73,28 +73,28 @@ export const LEVELS = Object.freeze([
   }
 ].map(level => Object.freeze(level)));
 export const VENUES = Object.freeze({
-  "arena": () => import('../venues/arena.js?v=0.18.24'),
-  "cabin": () => import('../venues/cabin.js?v=0.18.24'),
-  "cosplay": () => import('../venues/cosplay.js?v=0.18.24'),
-  "gates": () => import('../venues/gates.js?v=0.18.24'),
-  "gym": () => import('../venues/gym.js?v=0.18.24'),
-  "house": () => import('../venues/house.js?v=0.18.24'),
-  "ring": () => import('../venues/ring.js?v=0.18.24'),
-  "robots": () => import('../venues/robots.js?v=0.18.24'),
-  "shore": () => import('../venues/shore.js?v=0.18.24'),
-  "street": () => import('../venues/street.js?v=0.18.24'),
+  "arena": () => import('../venues/arena.js?v=0.18.25'),
+  "cabin": () => import('../venues/cabin.js?v=0.18.25'),
+  "cosplay": () => import('../venues/cosplay.js?v=0.18.25'),
+  "gates": () => import('../venues/gates.js?v=0.18.25'),
+  "gym": () => import('../venues/gym.js?v=0.18.25'),
+  "house": () => import('../venues/house.js?v=0.18.25'),
+  "ring": () => import('../venues/ring.js?v=0.18.25'),
+  "robots": () => import('../venues/robots.js?v=0.18.25'),
+  "shore": () => import('../venues/shore.js?v=0.18.25'),
+  "street": () => import('../venues/street.js?v=0.18.25'),
 });
 export const SHOWS = Object.freeze({
-  "athlete": () => import('../shows/athlete.js?v=0.18.24'),
-  "beach": () => import('../shows/beach.js?v=0.18.24'),
-  "cabin": () => import('../shows/cabin.js?v=0.18.24'),
-  "fighter": () => import('../shows/fighter.js?v=0.18.24'),
-  "gates": () => import('../shows/gates.js?v=0.18.24'),
-  "house": () => import('../shows/house.js?v=0.18.24'),
-  "robots": () => import('../shows/robots.js?v=0.18.24'),
-  "workout": () => import('../shows/workout.js?v=0.18.24'),
-  "wrestle": () => import('../shows/wrestle.js?v=0.18.24'),
-  "yoga": () => import('../shows/yoga.js?v=0.18.24'),
+  "athlete": () => import('../shows/athlete.js?v=0.18.25'),
+  "beach": () => import('../shows/beach.js?v=0.18.25'),
+  "cabin": () => import('../shows/cabin.js?v=0.18.25'),
+  "fighter": () => import('../shows/fighter.js?v=0.18.25'),
+  "gates": () => import('../shows/gates.js?v=0.18.25'),
+  "house": () => import('../shows/house.js?v=0.18.25'),
+  "robots": () => import('../shows/robots.js?v=0.18.25'),
+  "workout": () => import('../shows/workout.js?v=0.18.25'),
+  "wrestle": () => import('../shows/wrestle.js?v=0.18.25'),
+  "yoga": () => import('../shows/yoga.js?v=0.18.25'),
 });
 // Those with files of their own (public/shows/<id>/manifest.json); the others are drawn by code and ask for nothing.
 export const WITH_FILES = Object.freeze(["arena","athlete","beach","fighter","gates","gym","house","ring","robots","shore","street","workout","wrestle","yoga"]);
