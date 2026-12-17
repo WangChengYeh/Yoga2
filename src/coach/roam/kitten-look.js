@@ -13,6 +13,7 @@ const FACE = .16, FILL = .86, WIDEST = 88;
 
 /** places() → [{ cats (show-kit/kitten.js kittens()), blockers: [Object3D], eyes: { x, y, z } (the coach's), key, busy }]: where kittens are to be seen now.
  *  busy: the picture is the coach's (a lesson runs, she walks somewhere): no look begins, and one that was on ends.
+ *  bare: nothing stands between her and the kittens but her mat.
  *  Where she can walk also far(spot) metres, still, walk(spot), face(spot) (play-mode.js kittens). */
 export function createKittenLook({ camera, controls, stageCamera, places, height = () => globalThis.innerHeight || 800, onRuntime = () => {} }) {
   let look = null; // { cats, index, key, from, to, start, back }
@@ -36,16 +37,17 @@ export function createKittenLook({ camera, controls, stageCamera, places, height
   function shot(place, index) {
     const box = place.cats.box(index), target = box.getCenter(new THREE.Vector3()), eyes = new THREE.Vector3(place.eyes.x, place.eyes.y, place.eyes.z), pos = eyes.clone().add(v.copy(target).sub(eyes).setLength(FACE));
     // The lens that just holds every corner of it, seen from here.
-    const view = new THREE.Matrix4().lookAt(pos, target, camera.up).setPosition(pos).invert(); let need = 0;
-    for (let i = 0; i < 8; i++) { v.set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).applyMatrix4(view); const far = Math.max(.05, -v.z); need = Math.max(need, Math.abs(v.y) / far / FILL, Math.abs(v.x) / far / camera.aspect / FILL); }
-    return { pos, target, magnify: Math.tan(camera.fov * Math.PI / 360) / Math.min(need, Math.tan(WIDEST * Math.PI / 360)) };
+    const view = new THREE.Matrix4().lookAt(pos, target, camera.up).setPosition(pos).invert(); let need = 0, nearest = Infinity;
+    for (let i = 0; i < 8; i++) { v.set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).applyMatrix4(view); const far = Math.max(.05, -v.z); nearest = Math.min(nearest, far); need = Math.max(need, Math.abs(v.y) / far / FILL, Math.abs(v.x) / far / camera.aspect / FILL); }
+    // In the yoga hall only her own mat lies between them: a dark green strip along the bottom of the screen. It is left out.
+    return { pos, target, near: place.bare ? nearest * .9 : camera.near, magnify: Math.tan(camera.fov * Math.PI / 360) / Math.min(need, Math.tan(WIDEST * Math.PI / 360)) };
   }
   const lens = value => { stageCamera.magnify = value; stageCamera.project(); };
-  function end() { if (!look) return; look.cats.notice(look.index, null); look = null; stageCamera.lend(null); lens(1); onRuntime('kitten', { phase: 'left' }); }
+  function end() { if (!look) return; look.cats.notice(look.index, null); stageCamera.near = look.from.near; look = null; stageCamera.lend(null); lens(1); onRuntime('kitten', { phase: 'left' }); }
   // The camera as it was before the look, at once.
   const giveBack = () => { if (!look) return; stageCamera.copyTarget(look.from.target); stageCamera.copyPosition(look.from.pos); stageCamera.lookAt(controls.target); end(); };
   function begin(place, index, s, now) {
-    place.face?.(s); look = { cats: place.cats, index, s, key: place.key, start: now, back: false, from: { pos: camera.position.clone(), target: controls.target.clone() }, to: shot(place, index) };
+    place.face?.(s); look = { cats: place.cats, index, s, key: place.key, start: now, back: false, from: { pos: camera.position.clone(), target: controls.target.clone(), near: camera.near }, to: shot(place, index) };
     stageCamera.lend(giveBack); place.cats.notice(index, look.to.pos); onRuntime('kitten', { phase: 'look', code: `${place.key}:${index}` });
   }
   const leave = () => { if (going) going.cats.notice(going.index, null); going = null; };
@@ -67,7 +69,7 @@ export function createKittenLook({ camera, controls, stageCamera, places, height
     what(x, y) { const found = look ? null : hit(x, y); return found && { kind: 'kitten', name: `${found.place.key}:${found.index}` }; },
     /** A tap at −1…1 across and up. True: it was for a kitten (or ended looking at one), and for nothing else. */
     tap(x, y, now) {
-      if (look) { if (!look.back) { look.back = true; look.start = now; look.cats.notice(look.index, null); look.to = { pos: camera.position.clone(), target: controls.target.clone(), magnify: camera.zoom }; } return true; }
+      if (look) { if (!look.back) { look.back = true; look.start = now; look.cats.notice(look.index, null); look.to = { pos: camera.position.clone(), target: controls.target.clone(), near: camera.near, magnify: camera.zoom }; } return true; }
       const found = hit(x, y); if (!found) return false;
       leave(); const { place, index, s } = found;
       if (place.walk && (place.far(s) > NEAR || place.far(s) < TOO_NEAR)) { if (!place.walk(s)) return false; going = { cats: place.cats, index, key: place.key }; place.cats.notice(index, place.eyes); onRuntime('kitten', { phase: 'walk', code: `${place.key}:${index}` }); }
@@ -84,7 +86,7 @@ export function createKittenLook({ camera, controls, stageCamera, places, height
       if (place.busy) return giveBack();
       if (!look.back) look.to = shot(place, look.index); // her eyes, on their way down
       const k = ease(Math.min(1, Math.max(0, (now - look.start) / GLIDE))), t = look.back ? 1 - k : k, cam = stageCamera.as('kitten');
-      cam.lerpTarget(look.from.target, look.to.target, t); cam.lerpPosition(look.from.pos, look.to.pos, t); cam.lookAt(controls.target); lens(look.to.magnify ** t);
+      cam.lerpTarget(look.from.target, look.to.target, t); cam.lerpPosition(look.from.pos, look.to.pos, t); cam.lookAt(controls.target); cam.near = look.from.near + (look.to.near - look.from.near) * t; lens(look.to.magnify ** t);
       if (look.back && k >= 1) end();
     },
     end,
