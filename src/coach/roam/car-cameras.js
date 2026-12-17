@@ -5,6 +5,7 @@
 // one over the number plate. Nine tiles, as they lie round the car; in the middle one the taxi itself, from above.
 // It is cheap: each frame draws `each` small tiles in turn, not all nine, and the shadows are those of the frame itself.
 import * as THREE from 'three';
+import { tapped } from './tap-box.js?v=0.18.14';
 
 // at: metres from the middle of the car on the road (left is +x, up, ahead is +z); yaw: degrees from straight ahead to
 // the left; down: degrees below level; wide: its picture's width in degrees; tile: column and row.
@@ -20,7 +21,7 @@ export const CAMERAS = Object.freeze([
 ].map(Object.freeze));
 const ABOVE = Object.freeze({ id: 'car', name: '計程車', tile: [1, 1] });
 export const TILES = Object.freeze([...CAMERAS, ABOVE]);
-const RATIO = 4 / 3, GAP = .012, MARGIN = 8, REACH = 40; // a tile's shape; the line between tiles; round the car and at least, in pixels
+const RATIO = 4 / 3, GAP = .012; // a tile's shape; the line between tiles
 
 /** One of the eight, placed for a car at { x, z, heading }. */
 export function placeCamera(lens, c, car) {
@@ -37,21 +38,14 @@ export function pictureSize(aspect) { const w = Math.min(.94, .62 * RATIO / aspe
  *  picture: devices/display/picture.js. names(tiles, size): a texture with the tiles' names; none in a test. */
 export function createCarCameras({ camera, scene, picture, place, height = () => globalThis.innerHeight || 800, small = false, each = 2, names = nameTexture, onRuntime = () => {} }) {
   let view = null, turn = 0; // view: { target, quads, flat, tiles }: only while it is on
-  const eye = new THREE.PerspectiveCamera(50, RATIO, .05, 120), ray = new THREE.Raycaster(), p = new THREE.Vector3(), v = new THREE.Vector3(), size = new THREE.Vector2();
+  const eye = new THREE.PerspectiveCamera(50, RATIO, .05, 120), p = new THREE.Vector3();
   const W = small ? 224 : 320, H = W / RATIO;
   // On the car's outline on the screen, or within a finger of it; not through a house.
   function hit(x, y) {
     const now = place(); if (!now) return false;
-    const high = height(), wide = high * camera.aspect, sin = Math.sin(now.state.heading), cos = Math.cos(now.state.heading), box = new THREE.Box2();
-    for (let i = 0; i < 8; i++) {
-      const a = i & 1 ? .7 : -.7, b = i & 4 ? 1.3 : -1.3; v.set(now.state.x + a * cos + b * sin, i & 2 ? 1.4 : 0, now.state.z - a * sin + b * cos).project(camera);
-      if (v.z > 1 || v.z < -1) return false; box.expandByPoint({ x: v.x * wide / 2, y: v.y * high / 2 });
-    }
-    if (box.expandByScalar(MARGIN).getSize(size).x < REACH) box.expandByScalar(REACH / 2);
-    if (!box.containsPoint({ x: x * wide / 2, y: y * high / 2 })) return false;
-    p.set(now.state.x, 1, now.state.z); const far = p.distanceTo(camera.position);
-    ray.set(camera.position, v.copy(p).sub(camera.position).normalize()); ray.near = .02; ray.far = far - 1.6;
-    return !ray.intersectObjects(now.blockers, true).some(h => { for (let o = h.object; o; o = o.parent) if (!o.visible || o === now.car) return false; return true; });
+    const { x: cx, z: cz, heading } = now.state, sin = Math.sin(heading), cos = Math.cos(heading);
+    return tapped({ camera, x, y, high: height(), middle: p.set(cx, 1, cz), near: 1.6, blockers: now.blockers, itself: now.car,
+      corner: (i, v) => { const a = i & 1 ? .7 : -.7, b = i & 4 ? 1.3 : -1.3; v.set(cx + a * cos + b * sin, i & 2 ? 1.4 : 0, cz - a * sin + b * cos); } });
   }
   function open() {
     const target = new THREE.WebGLRenderTarget(W * 3, H * 3, { colorSpace: THREE.SRGBColorSpace }); target.scissorTest = true;

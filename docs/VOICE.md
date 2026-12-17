@@ -169,6 +169,7 @@ Mac 的合成語音、音量又小，兩種設定都聽錯字，這是聲音來�
 | `dance` | `style`：happy／arms／spin；`seconds` | 2～30 秒 |
 | `camera` | `action`：closer／farther（每次約三成）、front／side／back（從教練的正面、側面、背面看） | 1.2～14 公尺 |
 | `back_to_mat`、`stop` | 無 | |
+| `take_taxi` | 無 | 「坐計程車」「我要搭計程車」「叫小黃」：去最近的站牌，坐到另一站（issue 864） |
 | `set_play_mode` | `on` | 只在 `window.__yoga2Tools` |
 
 一句話怎麼變成動作：

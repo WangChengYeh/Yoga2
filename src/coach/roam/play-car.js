@@ -37,14 +37,16 @@ export function carAt(s) {
   return turning(-ROAD.x, Math.PI + (s - BACK) / R);
 }
 export const CAR_LOOP = LOOP;
+/** Where along the loop the car stands at z on the west (−1) or east (1) side, in the inner lane: there its right side is the town's. */
+export const STOP_AT = (side, z) => (side < 0 ? OUT + TURN + BACK - (z - ROAD.end) : OUT + TURN + (z - ROAD.end));
 
 // Where someone at (x, z) is from the car: how far in front of its middle, how far beside it.
 const seen = (car, who) => { const fx = Math.sin(car.heading), fz = Math.cos(car.heading), dx = who.x - car.x, dz = who.z - car.z; return { front: dx * fx + dz * fz, beside: Math.abs(dx * fz - dz * fx) }; };
 // In its way: in its lane (her body within its width), from its tail to CAR.ahead in front of its nose.
-export function inTheWay(car, who) {
+export function inTheWay(car, who, ahead = CAR.ahead) {
   if (!who) return false;
   const { front, beside } = seen(car, who);
-  return beside < CAR.w / 2 + BODY && front > -CAR.l / 2 - BODY && front < CAR.l / 2 + CAR.ahead;
+  return beside < CAR.w / 2 + BODY && front > -CAR.l / 2 - BODY && front < CAR.l / 2 + ahead;
 }
 // Near: beside its lane within 2 m, from its tail to 2 m in front: it slows down to pass her.
 const near = (car, who) => { if (!who) return false; const { front, beside } = seen(car, who); return beside < 2 && front > -CAR.l / 2 && front < CAR.l / 2 + 2; };
@@ -95,6 +97,7 @@ export function createCar({ lowPower = false, start = 0, url = null, onRuntime =
     car.remove(boxes); free(boxes); car.add(taxi); look = taxi; onRuntime('car-model', { phase: 'ready', code: 'taxi' });
   }).catch(error => disposed || onRuntime('car-model', { phase: 'failed', code: String(error?.message || error).slice(0, 80) }));
   let s = start, speed = CAR.speed, waiting = false;
+  let goal = null; // { to, top, left }: a stop along the loop it was sent to (the taxi ride, taxi-ride.js), how fast, how far still
   const place = () => { const p = carAt(s); car.position.set(p.x, 0, p.z); car.rotation.y = p.heading; return p; };
   place();
   return {
@@ -103,16 +106,25 @@ export function createCar({ lowPower = false, start = 0, url = null, onRuntime =
     update(dt, who = null) {
       for (; dt > 0; dt -= .1) {
         const step = Math.min(dt, .1), now = carAt(s);
-        waiting = inTheWay(now, who);
-        const top = waiting ? 0 : near(now, who) ? CAR.slow : CAR.speed;
+        waiting = inTheWay(now, who, Math.max(CAR.ahead, speed * speed / (4 * CAR.accel) + 2)); // the faster, the sooner it brakes
+        // Sent to a stop: as fast as it was told, and slower and slower up to it.
+        const most = goal ? Math.min(goal.top, Math.sqrt(2 * CAR.accel * goal.left) + .15) : CAR.speed;
+        const top = waiting ? 0 : near(now, who) ? Math.min(most, CAR.slow) : most;
         speed = speed > top ? Math.max(top, speed - CAR.accel * 2 * step) : Math.min(top, speed + CAR.accel * step);
         // It never moves into her (she may walk in front of it at once): the step is checked first.
-        if (touches(carAt(s + speed * step), who) && !touches(now, who)) speed = 0; else s += speed * step;
+        if (goal && speed * step >= goal.left) { s = goal.to; goal.left = speed = 0; }
+        else if (touches(carAt(s + speed * step), who) && !touches(now, who)) speed = 0; else { s += speed * step; if (goal) goal.left -= speed * step; }
         for (const w of wheels) w.rotation.x += speed * step / .3;
       }
       return { ...place(), speed, waiting };
     },
     get state() { return { ...carAt(s), speed, waiting }; },
+    /** To `to` metres along the loop, at most `top` m/s, and there it stands (arrived) until free() or the next drive(). */
+    drive({ to, top = CAR.speed }) { const left = (((to - s) % LOOP) + LOOP) % LOOP; goal = { to, top, left: left < .01 || LOOP - left < .01 ? 0 : left }; },
+    free() { goal = null; },
+    get arrived() { return Boolean(goal) && goal.left === 0; },
+    /** On the road beside it, on the side of the town, facing the town: where someone getting out of it stands. */
+    townSide() { const p = carAt(s), out = [-1, 1].map(k => ({ x: p.x + k * Math.cos(p.heading) * 1.5, z: p.z - k * Math.sin(p.heading) * 1.5, heading: p.heading + k * Math.PI / 2 })); return Math.hypot(out[0].x, out[0].z + 13) < Math.hypot(out[1].x, out[1].z + 13) ? out[0] : out[1]; },
     /** Takes the car off the town and frees its look; a taxi still loading is freed when it comes. */
     dispose() { if (disposed) return; disposed = true; car.removeFromParent(); free(look); wheels = []; },
   };

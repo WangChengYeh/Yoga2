@@ -18,7 +18,7 @@ export const LAMPS = Object.freeze([
   ...TOWN.streets.flatMap(z => [-14.2, -8.3, 8.3, 14.2].flatMap(x => [[x, z - streetMid - .2], [x, z + streetMid + .2]])),
 ]);
 // Round trees (the pines are play-world.js TREES): beside the town, off the roads and lots.
-export const ROUND_TREES = Object.freeze([[-16.7, -13.2], [16.8, -6.4], [-16.7, -5.2], [16.8, -21.5], [-16.8, -26.4], [16.7, -25.8]]);
+export const ROUND_TREES = Object.freeze([[-16.7, -13.2], [16.8, -6.4], [-16.7, -5.2], [16.8, -21.5], [-16.6, -24], [16.6, -24]]);
 // Flower beds between the near buildings and the car's road (never behind the coach).
 export const FLOWERS = Object.freeze([[-4.5, .6], [4.5, .6], [-7.2, .5], [7.2, .5], [-9.9, .6], [9.9, .6]]);
 // The beach: palms and umbrellas on the sand, a pier into the sea, boats out on it.

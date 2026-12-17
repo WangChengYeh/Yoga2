@@ -4,13 +4,15 @@
 // window.__yoga2Tools (list / call), in the MCP tool shape, for any AI that drives the page.
 import * as THREE from 'three';
 import { COACH_TOOLS, LEVEL_TOOLS, checkTool, describeTool } from '../talk/coach-tools.js?v=0.18.14';
-import { createPlayCoach } from './play-motion.js?v=0.18.14';
+import { createPlayCoach, crouched } from './play-motion.js?v=0.18.14';
 import { CHEERS } from '../../devices/sound-out/index.js?v=0.18.14';
 import { createPlayWorld } from './play-world.js?v=0.18.14';
 import { createCar } from './play-car.js?v=0.18.14';
+import { STOPS, createTaxiStops } from './taxi-stops.js?v=0.18.14';
+import { createTaxiRide } from './taxi-ride.js?v=0.18.14';
 import { createTownKittens, besideKitten } from './play-kittens.js?v=0.18.14';
-import { routeTo } from './level-layout.js?v=0.18.14';
-import { STREET, EYE_Y, CLOSE_TURNS, nearness, PLAY_FOV, closeShot, rowShot, zoomShot, shotForSteps, onShot, createStageCamera } from '../../devices/stage-camera/index.js?v=0.18.14';
+import { routeTo, walkLength } from './level-layout.js?v=0.18.14';
+import { STREET, EYE_Y, CLOSE_TURNS, nearness, PLAY_FOV, closeShot, rideShot, rowShot, zoomShot, shotForSteps, onShot, createStageCamera } from '../../devices/stage-camera/index.js?v=0.18.14';
 import { cameraZoom } from '../../devices/stage-camera/camera-settings.js?v=0.18.14';
 import { el } from '../../devices/display/dom.js?v=0.18.14';
 
@@ -18,7 +20,7 @@ const SKY = 0xcfe3ee;
 export const PLAY_TOOL = Object.freeze({ name: 'set_play_mode', description: '打開或關閉娛樂模式；只有打開時教練才會離開瑜伽墊走動。', inputSchema: { type: 'object', properties: { on: { type: 'boolean' } }, required: ['on'] } });
 // No sound-out device given (a test): the cheer dances run silent.
 const NO_CHEER = Object.freeze({ start() {}, stop() {}, prime() {}, setMuted() {}, resume() {}, suspend() {}, state: 'none', playing: false, muted: false });
-export function setupPlayMode({ document, scene, coachStage, camera, controls, stageCamera = createStageCamera({ camera, controls }), lights, cheer = NO_CHEER, lowPower = false, carUrl = null, onChange = () => {}, onRuntime = () => {} }) {
+export function setupPlayMode({ document, scene, coachStage, camera, controls, stageCamera = createStageCamera({ camera, controls }), lights, cheer = NO_CHEER, lowPower = false, carUrl = null, onChange = () => {}, onRuntime = () => {}, say = () => {} }) {
   const coach = createPlayCoach();
   // The baseball cheer dances have their own music (devices/sound-out/cheer.js), from her first step to her last.
   let cheering = null; // `cheer`: the sound-out device's cheer music, given by app.js
@@ -64,6 +66,20 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
   const world = createPlayWorld({ lowPower }); scene.add(world);
   // The car on the near street (play-car.js): it moves with the frames while the town is shown and gives way to her.
   const car = createCar({ lowPower, url: carUrl, onRuntime }); world.add(car.object);
+  // The two taxi stops and the ride between them (issue 864): taxi-ride.js has her while it is on; whatever else she is asked to do ends it (go, run, place, setMode, setWorld).
+  const stops = createTaxiStops({ lowPower }); world.add(stops.group);
+  const ride = createTaxiRide({ coach, car, onStep(phase, { from, to, reason }) {
+    mark('taxi', { phase, from, to, ...(reason ? { reason } : {}) }); onRuntime('taxi', { phase, code: `${from}-${to}`, ...(reason ? { source: reason } : {}) });
+    if (phase === 'door') { yaw = rideYaw(); aim('ride'); }
+    if (phase === 'out') say(`${STOPS[to].name}到了，下車囉！`);
+    if (phase === 'done' && base?.kind === 'ride') aim('street');
+  } });
+  // The way the camera behind the taxi looks: along the road and a little towards the town (straight on it saw only rock),
+  // following the car a little late.
+  const TO_TOWN = .42; let yaw = 0;
+  const rideYaw = () => { const h = car.state.heading, town = car.townSide().heading - h; return h + TO_TOWN * Math.sign(Math.sin(town)); };
+  const takeTaxi = id => { if (!active || !worldShown) return null; const at = STOPS[id]; return ride.call(id) ? `好，到${at.name}坐計程車，去${at.id === 'west' ? '東' : '西'}站。` : ride.riding ? '已經在計程車上了。' : `好，正要去${at.name}坐計程車。`; };
+  const nearestStop = () => Object.values(STOPS).reduce((a, b) => (walkLength(coach.state, b) < walkLength(coach.state, a) ? b : a)).id;
   const cats = createTownKittens({ lowPower }); world.add(cats.group);
   const mat = coachStage.getObjectByName('Yoga2PracticeMat');
   const keyBase = lights?.key ? lights.key.position.clone() : null;
@@ -149,7 +165,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
     if (now) { person.reset(); from0 = null; settling = null; } else takeAdjust();
     manual = !now && finger; lead = null; if (manual) from0 = seen(); else settling = null;
     if (kind === 'keep' || !kind) return true;
-    base = kind === 'street' ? zoomShot(STREET.pos, STREET.target, Math.max(1, cameraZoom())) /* only farther, never closer (0.5x put it on a roof) */ : kind === 'row' ? rowShot(camera.fov, camera.aspect) : clearClose();
+    base = kind === 'street' ? zoomShot(STREET.pos, STREET.target, Math.max(1, cameraZoom())) /* only farther, never closer (0.5x put it on a roof) */ : kind === 'ride' ? rideShot(yaw, cameraZoom()) : kind === 'row' ? rowShot(camera.fov, camera.aspect) : clearClose();
     base.kind = kind; want = withAdjust(base);
     mark('camera-shot', { kind, now, adjust: adjustSaid(), ...(now ? relative() : {}) });
     glide = now || manual ? null : { from: offsets(), start: performance.now() };
@@ -158,10 +174,17 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
   }
   function direct() {
     if (!active || manual || !want || hold()) return;
+    if (!glide && base?.kind === 'ride') return put(want); // it turns with the road all the time
     if (!glide) { if (onShot(offsets(), want)) return; glide = { from: offsets(), start: performance.now() }; }
     const k = Math.min(1, (performance.now() - glide.start) / GLIDE_MS), e = k * k * (3 - 2 * k), mix = (a, b) => a.map((v, i) => v + (b[i] - v) * e);
     put({ pos: mix(glide.from.pos, want.pos), target: mix(glide.from.target, want.target) });
     if (k >= 1) { glide = null; mark('camera-shot-done', { kind: want.kind, ...relative() }); }
+  }
+  // Behind the taxi: as the road turns, the shot turns after it.
+  function behindTaxi(dt) {
+    if (base?.kind !== 'ride' || !ride.riding) return;
+    const off = rideYaw() - yaw; yaw += Math.atan2(Math.sin(off), Math.cos(off)) * (1 - Math.exp(-dt * 1.8));
+    base = { ...rideShot(yaw, cameraZoom()), kind: 'ride' }; want = withAdjust(base);
   }
   // A camera command (「近一點」「左邊」…) is about her: the pivot moves onto her eyes first, and from
   // farther than CAMERA.max the camera comes close (issue 305). A touch does none of this (below).
@@ -257,6 +280,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
     stageCamera.takeBack(); // a kitten was looked at: first the camera is where this place had it
     if (on === active) return on ? '已經在外面的小鎮了，可以叫我走路、轉身、跳或跳舞。' : '';
     active = on;
+    ride.cancel('play-mode', { place: false }); coachStage.visible = true;
     held = null; coach.reset(); cheerFollows(null);
     manual = false; want = null; glide = null; base = null; settling = null; from0 = null; finger = false; person.reset();
     // The stage goes back to the mat first, so the mat keeps its place when it is attached back.
@@ -288,6 +312,8 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
     if (level) return levelTool ? levelTool(level) : null;
     if (!active || !steps?.length) return null;
     for (const step of steps) if (step.name === 'camera') { takeAdjust(); manual = true; from0 = null; glide = null; moveCamera(step.arguments.action); }
+    if (steps.some(step => step.name === 'take_taxi')) { mark('command', { said, steps: ['坐計程車到另一站'] }); release('next-command'); const on = ride.on, text = takeTaxi(nearestStop()); if (text && !on) aim('street'); return text; }
+    if (ride.on && steps.some(step => step.name !== 'camera')) { ride.cancel('command'); coach.run([{ name: 'stop' }]); }
     const shot = shotForSteps(steps);
     if (shot) aim(shot);
     const moves = steps.filter(step => step.name !== 'camera');
@@ -309,14 +335,16 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
   // Each frame while active: move the stage, keep the camera and the shadow with the coach.
   function update(dt) {
     if (!active) return null;
-    if (worldShown) { car.update(Math.min(dt, 1), { x: coach.state.x, z: coach.state.z }); cats.update(clock()); }
+    if (worldShown) { car.update(Math.min(dt, 1), ride.inside || ride.boarding ? null : { x: coach.state.x, z: coach.state.z }); ride.update(Math.min(dt, 1)); cats.update(clock()); }
+    if (coachStage.visible === ride.inside) coachStage.visible = !ride.inside; // in the car she is not seen
+    behindTaxi(dt);
     if (held && clock() > held.deadline) release(speaking ? 'speech-too-long' : 'no-speech');
     // A cheer dance keeps time with its music (the audio clock), not with the frames: slow frames
     // (a busy phone, a hidden page) made her fall seconds behind the music.
     const d = coach.state.dance;
     if (cheering != null && d?.id === cheering) dt = Math.max(dt, Math.min(d.seconds - d.t, clock() - cheerStart - d.t));
     for (; dt > .25; dt -= .25) coach.update(.25); // the coach takes at most 0.25 s a step
-    const motion = coach.update(dt), s = coach.state;
+    const motion = crouched(coach.update(dt), ride.stoop), s = coach.state;
     cheerFollows(s.dance);
     coachStage.position.set(s.x, s.y, s.z); coachStage.rotation.y = s.heading;
     now.set(s.x, 0, s.z);
@@ -341,9 +369,11 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
       return { ok: true, text: run([step]), arguments: step.arguments };
     },
     get timeline() { return timeline.map(e => ({ ...e })); },
-    get state() { return { active, waiting: Boolean(held), ...coach.state, cheer: cheer.playing, cameraDistance: camera.position.distanceTo(controls.target), camera: relative(), adjust: adjustSaid(), shot: manual ? 'person' : want?.kind || null }; },
+    get state() { return { active, waiting: Boolean(held), ...coach.state, cheer: cheer.playing, ride: ride.state?.phase ?? null, cameraDistance: camera.position.distanceTo(controls.target), camera: relative(), adjust: adjustSaid(), shot: manual ? 'person' : want?.kind || null }; },
     // Checks: where the camera is and what it looks at (not in state: state is read every frame).
     get car() { return car.state; },
+    /** The taxi ride she is on ({ phase, from, to }), or null. */
+    get ride() { return ride.state; },
     // The taxi and what can stand before it (car-cameras.js), while the open town is shown.
     get taxi() { return active && worldShown ? { car: car.object, state: car.state, blockers: [world] } : null; },
     // The town's kittens and what can stand before them (kitten-look.js), while the open town is shown.
@@ -353,16 +383,20 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
     cameraView: () => ({ camera: camera.position.toArray().map(v => +v.toFixed(2)), target: controls.target.toArray().map(v => +v.toFixed(2)) }),
   };
   // The open map shown or hidden while playing; shown again, its sky comes back too.
-  const setWorld = shown => { worldShown = Boolean(shown); world.visible = active && worldShown; if (active && worldShown) scene.background = new THREE.Color(SKY); };
+  const setWorld = shown => { if (!shown) ride.cancel('level', { place: false }); coachStage.visible = true; worldShown = Boolean(shown); world.visible = active && worldShown; if (active && worldShown) scene.background = new THREE.Color(SKY); };
   // Walks her along the points (the town's roads) at once, instead of what she was doing.
-  const go = points => { if (active) { coach.go(points); aim('street'); } return active; };
+  const go = points => { if (active) { ride.cancel('walk'); coach.go(points); aim('street'); } return active; };
   // Stands her at x, z at once (the camera is set by whoever calls this).
-  const place = (x, z, heading = 0) => { if (!active) return false; coach.place(x, z, heading); coachStage.position.set(x, 0, z); coachStage.rotation.y = heading; last.set(x, 0, z); return true; };
-  return { setMode, run, speech, cheer, get timeline() { return timeline.map(e => ({ ...e })); }, go, place, update, setWorld, world, setLevelTool: fn => { levelTool = fn; }, setLeave: fn => { leave = fn; }, active: () => active,
+  const place = (x, z, heading = 0) => { if (!active) return false; ride.cancel('placed', { place: false }); coachStage.visible = true; coach.place(x, z, heading); coachStage.position.set(x, 0, z); coachStage.rotation.y = heading; last.set(x, 0, z); return true; };
+  // A tap on a taxi stop's sign: she takes the taxi from there (high: the screen's height in pixels).
+  const stopAt = (x, y, high) => (active && worldShown ? stops.hit(x, y, camera, high, [world]) : null);
+  const taxiStops = { what: (x, y, high) => { const id = stopAt(x, y, high); return id ? { kind: 'taxi-stop', name: id } : null; },
+    tap(x, y, high) { const id = stopAt(x, y, high); if (!id) return false; onRuntime('tap', { phase: 'taxi-stop', code: id }); const on = ride.on, text = takeTaxi(id); if (!on || ride.state?.phase === 'walk') aim('street'); say(text); return true; } };
+  return { taxiStops, setMode, run, speech, cheer, get timeline() { return timeline.map(e => ({ ...e })); }, go, place, update, setWorld, world, setLevelTool: fn => { levelTool = fn; }, setLeave: fn => { leave = fn; }, active: () => active,
     // The camera (issue 206): aim at a shot; hold the director while something else moves the camera
     // (a door opening); the bird's-eye view (「俯瞰街景」) is the map's; directing: the program has it.
     // 相機遠近 changed (issue 222): the program's shot again at the new distance; a view the person
     // set by hand stays theirs.
-    rezoom: () => { if (active && !manual && (want?.kind === 'street' || want?.kind === 'close' || want?.kind === 'row')) aim(want.kind); },
+    rezoom: () => { if (active && !manual && (want?.kind === 'street' || want?.kind === 'close' || want?.kind === 'ride' || want?.kind === 'row')) aim(want.kind); },
     aim, setHold: fn => { hold = fn; }, setOverview: fn => { overviewHook = fn; }, directing: () => Boolean(active && !manual && want), api, get state() { return api.state; } };
 }

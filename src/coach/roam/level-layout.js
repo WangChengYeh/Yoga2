@@ -102,6 +102,12 @@ export function gateSpots(count, wants = []) {
 
 export function routeTo(from, spot) {
   const near = TOWN.road / 2 + .6, across = TOWN.street / 2 + .6, points = [];
+  // Out on the car's road beside the town (got out of the taxi, issue 864): along it to the end of the nearest street,
+  // not straight through the houses. South of the houses the way to the avenue is open.
+  if (Math.abs(from.x) > TOWN.halfStreet + near && from.z < TOWN.streets[0] + TOWN.street / 2 + TOWN.gap + TOWN.building.d) {
+    const z = TOWN.streets.reduce((a, b) => (Math.abs(b - from.z) < Math.abs(a - from.z) ? b : a)), end = [Math.sign(from.x) * TOWN.halfStreet, z];
+    return [[from.x, z], end, ...routeTo({ x: end[0], z }, spot)].filter((p, i, all) => { const was = i ? all[i - 1] : [from.x, from.z]; return Math.hypot(p[0] - was[0], p[1] - was[1]) > .05; });
+  }
   const onStreet = TOWN.streets.find(z => Math.abs(from.z - z) < across && Math.abs(from.x) <= TOWN.halfStreet + near);
   const onAvenue = Math.abs(from.x) < near && from.z < near && from.z > TOWN.streets.at(-1) - across;
   // Off the street's middle (at a door): back to the middle first, so she does not cut past other doors.
