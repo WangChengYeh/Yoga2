@@ -10,6 +10,7 @@ import ringBuilding from './ring.js?v=0.18.25';
 import robotsBuilding from './robots.js?v=0.18.25';
 import shoreBuilding from './shore.js?v=0.18.25';
 import streetBuilding from './street.js?v=0.18.25';
+import towerBuilding from './tower.js?v=0.18.25';
 
 export const BUILDINGS = Object.freeze({
   "arena": arenaBuilding,
@@ -23,4 +24,5 @@ export const BUILDINGS = Object.freeze({
   "robots": robotsBuilding,
   "shore": shoreBuilding,
   "street": streetBuilding,
+  "tower": towerBuilding,
 });
