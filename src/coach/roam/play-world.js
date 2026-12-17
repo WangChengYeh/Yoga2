@@ -12,8 +12,8 @@ import { addDecor } from './play-decor.js?v=0.18.7';
 // mat) nowhere (behindClear), and off the town's roads and lots (level-layout.js TOWN); the
 // town itself lies north, up the avenue, which stays open.
 export const behindClear = (x, z) => !(z < 0 && Math.abs(x) < 3 + .35 * -z);
-export const TREES = [[-15.5, -1.2], [15.5, -1.4], [-15.6, -13.5], [15.6, -13.2], [-15.5, -25], [13.6, -25.4]];
-export const STONES = [[-13.4, .6], [12.6, .7], [-15.2, -17], [15.4, -10.4], [-15.9, -5.6], [14.9, -23.2]];
+export const TREES = [[-16.8, -1.5], [16.8, -1.8], [-16.9, -17.4], [16.9, -17], [-16.8, -31], [16, -33.2]];
+export const STONES = [[-14.6, .6], [13.8, .7], [-16.2, -21.6], [16.4, -12], [-16.6, -8.6], [16, -29.8]];
 
 // The walkways' paving (the person, 2026-12-12: 「街道面太素了，可以rendering?」): warm clay bricks in
 // a running bond, each a little lighter or darker, with mortar joints and a soft shade on the lower
@@ -122,7 +122,7 @@ export function createPlayWorld({ lowPower = false } = {}) {
   for (const [x, z] of STONES) { const s = new THREE.Mesh(stone, rock); s.position.set(x, .12, z); s.scale.set(1, .5, 1); s.castShadow = !lowPower; s.receiveShadow = true; world.add(s); }
   // Compass signs at the map's edge, facing the mat.
   const post = new THREE.CylinderGeometry(.06, .06, 1.6, 6), board = new THREE.PlaneGeometry(1.1, 1.1);
-  for (const [text, x, z] of [['北', -16, -25], ['南', 0, WALK.south + .75], ['東', WALK.x + .75, 0], ['西', -WALK.x - .75, 0]]) {
+  for (const [text, x, z] of [['北', -17.2, -34], ['南', 0, WALK.south + .75], ['東', WALK.x + .75, 0], ['西', -WALK.x - .75, 0]]) {
     const sign = new THREE.Group(); sign.name = `Yoga2Sign${text}`; sign.position.set(x, 0, z); sign.lookAt(0, 0, 0);
     const p = new THREE.Mesh(post, bark); p.position.y = .8;
     const map = signTexture(text);

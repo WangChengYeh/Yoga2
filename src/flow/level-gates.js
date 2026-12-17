@@ -94,7 +94,7 @@ export function createGates() {
     const box = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
     return { slab: box(LEAF, 1, .05, LEAF / 2, .5, 0), panels: [box(.38, .3, .07, LEAF / 2, .3, 0), box(.38, .22, .07, LEAF / 2, .62, 0)], glass: box(.34, .12, .06, LEAF / 2, .86, 0), knob: new THREE.SphereGeometry(.045, 10, 8).scale(1, .55, 1).translate(LEAF - .08, .48, .05) };
   })();
-  const doors = new Map(), stands = new Map(), insides = [];
+  const doors = new Map(), stands = new Map();
   const poleMaterial = new THREE.MeshStandardMaterial({ color: 0x5a4a3a, roughness: .9 });
   const brass = new THREE.MeshStandardMaterial({ color: 0xd8a540, metalness: .7, roughness: .35 }), glassMat = new THREE.MeshStandardMaterial({ color: 0xbfe0f0, emissive: 0x3a5a6a, roughness: .2 });
   const shared = new Set([sign, pole, mark, poleMaterial, doorway, dark, brass, glassMat, leafParts.slab, leafParts.glass, leafParts.knob, ...leafParts.panels]);
@@ -103,7 +103,7 @@ export function createGates() {
     const free = new Set();
     group.traverse(o => { if (o.geometry && !shared.has(o.geometry)) free.add(o.geometry); for (const m of [o.material].flat()) if (m && !shared.has(m)) { free.add(m); if (m.map) free.add(m.map); } });
     for (const x of free) x.dispose();
-    group.clear(); doors.clear(); stands.clear(); insides.length = 0;
+    group.clear(); doors.clear(); stands.clear();
   }
   // map: level-layout.js chapterMap(); each building's meshes carry userData.level (or .chapter).
   function show(map) {
@@ -163,7 +163,7 @@ export function createGates() {
       const placed = new THREE.Group(); placed.add(house, ring);
       placed.traverse(o => { o.userData = { ...data }; });
       placed.name = data.level ? `Yoga2Gate-${data.level}` : `Yoga2Door-${data.chapter}`;
-      group.add(placed); placed.updateMatrixWorld(true); insides.push([placed, new THREE.Box3().setFromObject(look.group).expandByScalar(.3)]);
+      group.add(placed);
     };
     for (const gate of map.gates) add(gate.spot, [`第 ${gate.number} 關`, gate.name], gate.done ? 'done' : gate.open ? 'open' : 'closed', gate.venue, { level: gate.id, open: gate.open });
     if (map.door) add(map.door.spot, ['下一章', ''], map.door.open ? 'open' : 'closed', 'house', { chapter: map.door.chapter, open: map.door.open });
@@ -172,13 +172,10 @@ export function createGates() {
   // A tap on the canvas (x, y in -1…1): the building under it, or null.
   function hit(x, y, camera) {
     at.set(x, y); pick.setFromCamera(at, camera);
-    return pick.intersectObjects(group.children.filter(house => house.visible), true)[0]?.object.userData ?? null;
+    return pick.intersectObjects(group.children, true)[0]?.object.userData ?? null;
   }
   // A level's door: { set(p) } turns both leaves inward, p 0 (shut) to 1 (open). stand(place): where she stands to go
   // in (a gate, or the map's next-chapter door), or null before show().
   const stand = place => (place ? stands.get(place.id ?? `chapter:${place.chapter}`) ?? null : null);
-  // Each frame: a house the camera is in is not drawn. At a door the camera stands back across the street, inside the
-  // house over there, and its wall hid the door (issue 847); the same when the person turns the camera into one.
-  const lookFrom = eye => { for (const [house, box] of insides) house.visible = !box.containsPoint(eye); };
-  return { group, show, hit, stand, lookFrom, door: id => doors.get(id) || null, dispose: () => { clear(); for (const x of shared) x.dispose(); } };
+  return { group, show, hit, stand, door: id => doors.get(id) || null, dispose: () => { clear(); for (const x of shared) x.dispose(); } };
 }

@@ -2,7 +2,7 @@
 // 車子就是沿著ㄇ開」): asphalt, two lanes, round the city on three sides, open to the sea in the north. Only the way it
 // runs, no drawing: the car (play-car.js), the asphalt (play-world.js), the mountains beyond it (mountains.js) and how
 // far she may walk (play-motion.js) all ask here. Metres; x east, z south.
-export const ROAD = Object.freeze({ x: 20, z: 4.6, end: -23, corner: 6, width: 6, lane: 3 }); // x: the two sides; z: the side below the map; end: where it stops at the sand
+export const ROAD = Object.freeze({ x: 21.5, z: 4.6, end: -31.5, corner: 6, width: 6, lane: 3 }); // x: the two sides; z: the side below the map; end: where it stops at the sand
 const { x: X, z: Z, end: END, corner: C } = ROAD, LEG = Z - C - END, BASE = 2 * (X - C);
 /** How long the line `out` metres outside the road's middle is. */
 export const roadLength = (out = 0) => 2 * LEG + BASE + Math.PI * (C + out);
@@ -27,4 +27,4 @@ export function offRoad(x, z) {
   return Math.min(Math.hypot(a - X, Math.max(0, END - z, z - Z + C)), Math.hypot(Math.max(0, a - X + C), z - Z));
 }
 /** She walks as far as the road's outer edge, not into the mountain. */
-export const WALK = Object.freeze({ x: X + ROAD.width / 2 - .3, south: Z + ROAD.width / 2 - .3, north: -24 });
+export const WALK = Object.freeze({ x: X + ROAD.width / 2 - .3, south: Z + ROAD.width / 2 - .3, north: -33 });

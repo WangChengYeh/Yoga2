@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { createCar, carAt, CAR, CAR_LOOP, touches } from '../src/coach/roam/play-car.js';
 import { TOWN, SHORE_Z, gateSpots, GATES_PER_MAP } from '../src/coach/roam/level-layout.js';
 import { ROAD, WALK, offRoad, roadAt, roadLength } from '../src/coach/roam/road.js';
-import { FOOT, PINES, createMountains, heightAt, inMountain } from '../src/coach/roam/mountains.js';
+import { FOOT, PINES, createMountains, heightAt, sideOver } from '../src/coach/roam/mountains.js';
 
 // The person, 2026-12-15: 「做一台車子，把街道擴張到可以來回」.
 const corners = p => [[-1, -1], [-1, 1], [1, -1], [1, 1]].map(([a, b]) => {
@@ -12,7 +12,7 @@ const corners = p => [[-1, -1], [-1, 1], [1, -1], [1, 1]].map(([a, b]) => {
   return [p.x + f * fx + s * fz, p.z + f * fz - s * fx];
 });
 
-test('town: the streets are 3.6 m walkways, the doors on the sidewalk', () => {
+test('town: the streets are walkways, the doors on the sidewalk', () => {
   for (const spot of gateSpots(GATES_PER_MAP)) {
     const off = Math.abs(spot.z - spot.street);
     assert.ok(off > TOWN.street / 2 + .2, `door ${spot.x},${spot.z} is on the street`);
@@ -55,13 +55,16 @@ test('mountains stand along the road\'s outer side, off the road, down to the be
   for (let d = 4; d < roadLength() - 4; d += 1) { assert.ok(heightAt(d, FOOT + 1.2) > 2.5, `no rock at ${d}`); assert.ok(heightAt(d, FOOT + 22) > 8); }
   assert.ok(heightAt(-10, 12) < .01 && heightAt(roadLength() + 10, 12) < .01);
   for (const low of [false, true]) {
-    const rock = createMountains({ lowPower: low }).getObjectByName('Yoga2Rock'), p = rock.geometry.attributes.position, n = rock.geometry.attributes.normal; let up = 0;
-    for (let i = 0; i < p.count; i++) { if (n.getY(i) >= 0) up++; if (p.getY(i) > 0) assert.ok(offRoad(p.getX(i), p.getZ(i)) > ROAD.width / 2 + .3 && !(Math.abs(p.getX(i)) < ROAD.x && p.getZ(i) < ROAD.z), 'rock on the road or in the city'); }
-    assert.ok(up / p.count > .97, 'its front is the upper side');
+    const rocks = createMountains({ lowPower: low }).children.filter(o => o.name === 'Yoga2Rock'); let up = 0, all = 0; assert.equal(rocks.length, 3);
+    for (const rock of rocks) { const p = rock.geometry.attributes.position, n = rock.geometry.attributes.normal; all += p.count;
+      for (let i = 0; i < p.count; i++) { if (n.getY(i) >= 0) up++; if (p.getY(i) > 0) assert.ok(offRoad(p.getX(i), p.getZ(i)) > ROAD.width / 2 + .3 && !(Math.abs(p.getX(i)) < ROAD.x && p.getZ(i) < ROAD.z), 'rock on the road or in the city'); } }
+    assert.ok(up / all > .97, 'its front is the upper side');
+    const [west, south] = rocks; south.onBeforeRender(null, null, { position: { x: 0, y: 6, z: 25 } }); west.onBeforeRender(null, null, { position: { x: 0, y: 6, z: 25 } }); assert.equal(south.geometry.drawRange.count, 0); assert.equal(west.geometry.drawRange.count, Infinity);
+    south.onBeforeRender(null, null, { position: { x: 0, y: 28, z: 8 } }); assert.equal(south.geometry.drawRange.count, Infinity);
   }
   for (const [x, , z] of PINES) assert.ok(offRoad(x, z) > FOOT + 2);
   for (const [x, z] of [[WALK.x, 0], [-WALK.x, -10], [0, WALK.south]]) assert.ok(offRoad(x, z) < ROAD.width / 2);
-  assert.ok(inMountain({ x: 0, y: 6, z: 25 }) && !inMountain({ x: 0, y: 28, z: 8 }) && !inMountain({ x: 0, y: 2, z: -7 }) && !inMountain({ x: ROAD.x, y: 1.3, z: 0 }));
+assert.deepEqual([[0, 6, 25], [-40, 6, -10], [40, 6, -10], [0, 28, 8], [0, 2, -7], [ROAD.x, 1.3, 0]].map(([x, y, z]) => sideOver({ x, y, z })), [1, 0, 2, -1, -1, -1]);
 });
 
 test('the car goes round on its own and gives way to her: it stops before her and goes on once she is clear', () => {

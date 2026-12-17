@@ -347,7 +347,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
     return loading.done < loading.total ? `下載場地中… ${loading.done} / ${loading.total}（${secs} 秒）` : `蓋場地中…（${secs} 秒）`;
   };
   function update() {
-    doorway.step(); if (state.phase === 'map' || doorway.opening) gates.lookFrom(camera.position); player.step(); if (pausedAt == null && state.phase === 'show') game.step();
+    doorway.step(); player.step(); if (pausedAt == null && state.phase === 'show') game.step();
     if (controls && playMode.active() && !player.playing) { const most = state.phase === 'map' ? MAP_ZOOM_OUT : LEVEL_ZOOM_OUT; if (controls.maxDistance !== most) stageCamera.limits.maxDistance = most; overview(); }
     // Out of the town (the yoga hall): the practice room's own angles again.
     else if (controls && !playMode.active() && !player.playing && mapCam.known) polarLimits(false);
