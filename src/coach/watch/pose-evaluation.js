@@ -23,17 +23,19 @@ export const STAR_FEET_MIN = 1.3;
 export const TRUNK_SHOWN = .56;
 /** How far a trunk is from the target: 0 anywhere from what she shows to what she bends. */
 export const trunkError = (lean, target) => { const [low, high] = [target.torsoLean, target.chestLean].sort((a, b) => a - b); return Math.max(low - lean, lean - high, 0); };
+// An elbow is never more than straight or less than shut: 4.18 − .3 rad is the same bend as the short way round (issue 903: it was −42°).
+const elbowOf = side => { const turn=Math.abs(side.forearm-side.arm)*deg%360; return Math.abs(180-turn); };
 export function coursePoseTarget(frame) {
   const phase=feedbackWindow(frame),motion=motionAt(frame.lesson.id,frame.localTime),d=v=>round(v*deg);
   return {lesson:frame.lesson.id,phase,armElevation:d(motion.armAngle),
     leftArmElevation:d(motion.left.arm),rightArmElevation:d(motion.right.arm),
-    leftElbow:round(180-Math.abs(motion.left.forearm-motion.left.arm)*deg),rightElbow:round(180-Math.abs(motion.right.forearm-motion.right.arm)*deg),
+    leftElbow:round(elbowOf(motion.left)),rightElbow:round(elbowOf(motion.right)),
     elbow:180,torsoLean:d(motion.lean*TRUNK_SHOWN),chestLean:d(motion.lean),symmetry:round(Math.abs(motion.left.arm-motion.right.arm)*deg),
     feetWidth:motion.legSpread>0&&!(motion.knee>.2)?STAR_FEET_MIN:motion.lunge?.wide&&motion.lunge.stride>.1?STAR_FEET_MIN:null,
     body:bodyTarget(motion),coordinates:'frontal-image-2d',depthEvaluated:false};
 }
 const unknown = (code,message,now) => ({schema:1,source:'original-mediapipe',status:'unknown',code,message,kind:'setup',valid:false,confidence:0,capturedAt:null,evaluatedAt:now,expiresAt:null,target:null,metrics:null,hints:[]});
-export function evaluatePose(data,frame,{now,playing=false,aspect=1,activeCodes=new Set()}={}) {
+export function evaluatePose(data,frame,{now,playing=false,aspect=1,activeCodes=new Set(),standing=null}={}) {
   if(!Number.isFinite(now)||!Number.isFinite(data?.capturedAt)||data.capturedAt>now||now-data.capturedAt>POSE_TTL_MS)
     return unknown('stale','相機關節資料已過期，等待新的觀察。',now);
   if(!Number.isFinite(aspect)||aspect<=0)return unknown('invalid-aspect','相機尺寸尚未就緒，暫停動作判斷。',now);
@@ -59,7 +61,7 @@ export function evaluatePose(data,frame,{now,playing=false,aspect=1,activeCodes=
   if(Object.values(metrics).some(v=>v===null||!Number.isFinite(v)))return unknown('degenerate','部分骨段無法量測，暫停動作判斷。',now);
   metrics.armAsymmetry=Math.abs(metrics.leftArmElevation-metrics.rightArmElevation);
   const confidence=Math.min(...REQUIRED_POINTS.map(i=>Math.min(points[i].visibility,points[i].presence??1)));
-  const body=bodyMetrics(data.worldLandmarks?.[0]);
+  const body=bodyMetrics(data.worldLandmarks?.[0],{points,aspect,standing,target:target.body});
   if(body)for(const [k,v] of Object.entries(body))if(Number.isFinite(v))metrics[k]=v;
   const base={schema:1,source:'original-mediapipe',inputMirrored:Boolean(data.mirrored),confidence:Math.min(1,confidence),capturedAt:data.capturedAt,evaluatedAt:now,
     expiresAt:data.capturedAt+POSE_TTL_MS,target,metrics:Object.fromEntries(Object.entries(metrics).map(([k,v])=>[k,round(v)])),hints:[]};

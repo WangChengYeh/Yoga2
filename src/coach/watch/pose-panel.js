@@ -9,7 +9,8 @@ import { humanObservation, humanContext } from '../talk/coach-context.js?v=0.18.
 import { CameraSession, createBodyCamera } from '../../devices/body-camera/index.js?v=0.18.21';
 import { createPoseEngine } from './pose-engine.js?v=0.18.21';
 import { feedbackKey, isFreshResult } from './pose-rules.js?v=0.18.21';
-import { poseScores, ScoreDisplay } from './pose-score.js?v=0.18.21';
+import { poseScores, learnStanding, ScoreDisplay } from './pose-score.js?v=0.18.21';
+import { Standing } from './pose-body.js?v=0.18.21';
 import { createMouthActivity } from './mouth-activity.js?v=0.18.21';
 import { el, one } from '../../devices/display/dom.js?v=0.18.21';
 
@@ -24,7 +25,7 @@ export function setupPosePanel({ bodyCamera=createBodyCamera() /* 手機相機 (
   const bars=createBars(document);
   const evaluator = new PoseEvaluationEngine();
   const hints=new HintManager({now});
-  const scoreDisplay=new ScoreDisplay();let latestScores=null;
+  const scoreDisplay=new ScoreDisplay(),standing=new Standing() /* how this person looks standing */;let latestScores=null;
   // The two numbers go to the top bar's scores place (devices/bars): it decides whether they show now.
   function showScores(scores){
     if(!scores){scoreDisplay.reset();latestScores=null;bars.scores.set(null);return;}
@@ -86,10 +87,11 @@ export function setupPosePanel({ bodyCamera=createBodyCamera() /* 手機相機 (
       }
       debugOverlay.update(data,now);
       const people=data.landmarks||[];
-      showScores(people.length===1?poseScores(people[0],data.context?.frame,video.videoWidth/video.videoHeight||1,data.worldLandmarks?.[0]):{inFrame:0,match:0,parts:{}});
+      const aspect=video.videoWidth/video.videoHeight||1;if(people.length===1&&data.context?.frame)learnStanding(standing,people[0],data.context.frame,aspect);
+      showScores(people.length===1?poseScores(people[0],data.context?.frame,aspect,data.worldLandmarks?.[0],standing):{inFrame:0,match:0,parts:{}});
       if (!isFreshResult(data, getKey(), now)) { resetEvaluation(); feedback('等待目前課程的新關節資料。'); return; }
       const started=performance.now();
-      const stable=evaluator.update(data,data.context.frame,{now,playing:data.context.playing,aspect:video.videoWidth/video.videoHeight});
+      const stable=evaluator.update(data,data.context.frame,{now,playing:data.context.playing,aspect:video.videoWidth/video.videoHeight,standing});
       const observation=evaluator.raw||stable;
       const finished=performance.now();onEvaluationTiming(started,finished);
       clearTimer(evaluationTimer);
