@@ -1,3 +1,4 @@
+import { coachCalled, spaced } from '../coach/model/coaches.js?v=0.18.18';
 import { mediaActions, mediaWishStore, deviceLook } from '../devices/media-wish.js?v=0.18.18';
 import { onDocument } from '../devices/touch/index.js?v=0.18.18';
 import { el } from '../devices/display/dom.js?v=0.18.18';
@@ -5,6 +6,7 @@ import { el } from '../devices/display/dom.js?v=0.18.18';
 // saved; checked now, on every return to the front, and every few seconds. The person's camera or
 // microphone button sets the wish for both. Refused permission leaves the wish on: the button shows a mark, and
 // the app asks again when the person comes back to it or taps (media-wish.js).
+const who=()=>spaced(coachCalled()).trimStart(),hi=()=>`和${spaced(coachCalled())}打招呼`;
 export function setupDefaultMedia({need=()=>({camera:true,mic:true}) /* does the program have a use for them now? */,soundWanted=()=>true,document,camera,voice,onError=()=>{},wishStore=mediaWishStore(),everyMs=3000,setInterval=globalThis.setInterval}){
  const audioRetry=el(document, 'audio-retry'),hello=el(document, 'coach-hello'),root=el(document, 'media-startup'),button=el(document, 'media-start'),status=el(document, 'media-start-status');
  let attempted=false,disposed=false;
@@ -12,8 +14,8 @@ export function setupDefaultMedia({need=()=>({camera:true,mic:true}) /* does the
   if(disposed)return;
   const c=camera.mediaStatus,v=voice.mediaStatus;
   audioRetry.hidden=true; // issue 219: no button to tap; the app retries itself, a tap anywhere replays
- audioRetry.textContent=v.needsGesture?(v.activationWelcome?'和 Luna 打招呼':'開啟聲音'):'重試聲音';
-  hello.hidden=!v.welcomePending||Boolean(v.audioRetry);hello.disabled=Boolean(v.welcoming||v.welcomePreparing);hello.textContent=v.welcomePreparing?'Luna 正在準備招呼…':v.welcoming?'Luna 正在打招呼…':'和 Luna 打招呼';
+ audioRetry.textContent=v.needsGesture?(v.activationWelcome?hi():'開啟聲音'):'重試聲音';
+  hello.hidden=!v.welcomePending||Boolean(v.audioRetry);hello.disabled=Boolean(v.welcoming||v.welcomePreparing);hello.textContent=v.welcomePreparing?`${who()}正在準備招呼…`:v.welcoming?`${who()}正在打招呼…`:hi();
   root.hidden=Boolean(c.open&&v.active&&!v.outputBlocked);
   status.textContent=[c.open?'相機已開啟':c.phase==='requesting'?'等待相機權限':c.phase==='loading'?'相機準備中':'相機尚未啟用',v.active?'語音輸入已開啟':v.phase==='starting'?'語音等待啟用':v.phase==='unsupported'?'此瀏覽器不支援語音輸入':'語音輸入尚未啟用',...(v.outputBlocked?['語音輸出待啟用']:[])].join(' · ');
   button.textContent='啟用相機與語音';

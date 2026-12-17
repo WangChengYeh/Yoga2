@@ -69,8 +69,8 @@
         <p id="voice-input-error" role="status" aria-live="polite" hidden></p>
         <p id="voice-audio-status" role="status" aria-live="polite" hidden></p>
         <details id="audio-details" hidden><summary>聲音播放診斷</summary><button id="audio-copy" type="button">複製聲音診斷</button><span id="audio-copy-status" role="status"></span><pre id="audio-diagnostic" tabindex="0"></pre></details>
-        <p id="voice-status" role="status" aria-live="polite">Luna 正在準備和你說話；若沒有聲音，請點「啟用相機與語音」。</p>
-        <div class="voice-dialogue"><p><span>你說</span><span id="voice-transcript">還沒收到指令</span></p><p><span>教練</span><span id="voice-reply">嗨，我是 Luna。想先聊聊，還是一起伸展？</span></p></div>
+        <p id="voice-status" role="status" aria-live="polite">教練正在準備和你說話；若沒有聲音，請點「啟用相機與語音」。</p>
+        <div class="voice-dialogue"><p><span>你說</span><span id="voice-transcript">還沒收到指令</span></p><p><span>教練</span><span id="voice-reply">嗨，想先聊聊，還是一起伸展？</span></p></div>
         <div class="voice-commands" role="group" aria-label="語音指令的觸控替代"><button type="button" data-voice-text="慢一點">慢一點</button><button type="button" data-voice-text="再一次">再一次</button><button type="button" data-voice-text="暫停">暫停</button><button type="button" data-voice-text="繼續">繼續</button></div>
         <form id="voice-form"><label class="sr-only" for="voice-input">輸入課程問題</label><input id="voice-input" maxlength="120" placeholder="例如：你好、準備好了、今天怎麼練" autocomplete="off"><button type="submit">問教練</button></form>
         <div class="voice-options"><label><input id="voice-output" type="checkbox" checked>教練語音回覆</label><button id="voice-stop" type="button">停止語音</button></div>

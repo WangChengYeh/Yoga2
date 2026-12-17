@@ -79,10 +79,14 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
     if (k >= 1) settle = null;
   }
   // The mat is put away while a show plays and opens from under her feet when it ends.
+  // Only here is it said whether it lies there. A show hides it while it builds and puts back what it found when it goes,
+  // and one skipped while it was still loading went after the lesson had begun: no mat from then on, also in the yoga hall.
   const practiceMat = () => scene.getObjectByName('Yoga2PracticeMat');
+  let building = null;
+  const layMat = () => { const mat = practiceMat(); if (mat) mat.visible = !playing && !building; };
   function unrollMat() {
     const mat = practiceMat(); if (!mat) return;
-    mat.visible = true; unroll = { mat, start: now(), scale: mat.userData.levelScale ||= mat.scale.clone() };
+    building = null; layMat(); unroll = { mat, start: now(), scale: mat.userData.levelScale ||= mat.scale.clone() };
     unrollStep();
   }
   function unrollStep() {
@@ -162,7 +166,8 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
       if (!coach?.model || !coach.rest) return false;
       const rig = createShowRig(coach);
       rig.begin();
-      const mat = practiceMat(); if (mat) mat.visible = false; // opens again where the show ends
+      const mine = building = {}; layMat(); // opens again where the show ends
+      const gone = () => { if (building === mine) building = null; layMat(); };
       rig.setOffset(hall?.mat?.x || 0, hall?.mat?.z || 0);
       let player; const stage = rig.stage?.parent, there = new Set(stage?.children);
       // The show's music is fetched and decoded while the show builds, and the show waits for it (at most 4 s): it then
@@ -172,12 +177,12 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
       const musicSrc = theShow.assets?.audio ? soundFile(base, theShow.id) : null;
       const musicReady = musicSrc && sound?.prepare ? sound.prepare(musicSrc) : null;
       try { player = await theShow.build({ THREE, rig, venue: hall }); }
-      catch (error) { rig.end(); onRuntime('level-error', { code: `show: ${String(error?.message || error).slice(0, 100)}` }); return false; }
+      catch (error) { rig.end(); gone(); onRuntime('level-error', { code: `show: ${String(error?.message || error).slice(0, 100)}` }); return false; }
       // Who the show brings (a foe, a double) stands in her place with arms spread until its first frame: unseen until then.
       const brought = (stage?.children || []).filter(o => !there.has(o) && o.visible); for (const o of brought) o.visible = false;
       if (musicReady) { await Promise.race([musicReady, new Promise(r => setTimeout(r, 4000))]); }
       for (const o of brought) o.visible = true;
-      if (!alive()) { rig.end(); player.dispose?.(); return true; }
+      if (!alive()) { rig.end(); player.dispose?.(); gone(); return true; }
       // The show's soundtrack (public/shows/<id>/audio.mp3: MP3 plays in every browser; the open-source Chromium
       // on the Android test phone has no AAC, so the .m4a played nothing there, 2026-12-13 「沒聲音不對，立刻改」).
       let audio = null;
@@ -218,7 +223,7 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
       if (audio) { audio.pause(); audio.removeAttribute('src'); audio.load?.(); }
       voice.resume(listening); // always: it lets go of the microphone hold (issue 219); the wish decides
       player.dispose?.(); rig.end();
-      const mat = practiceMat(); if (mat) { mat.visible = true; if (mat.userData.levelScale) mat.scale.copy(mat.userData.levelScale); }
+      const mat = practiceMat(); building = null; layMat(); if (mat) { if (mat.userData.levelScale) mat.scale.copy(mat.userData.levelScale); }
       slots.caption.hide();
     },
 
@@ -263,7 +268,7 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
     },
     settleAt({ end, stage, shot }) {
       const hall = venue();
-      if (!end || !hall) return;
+      if (!end || !hall) { building = null; layMat(); return; }
       const front = practiceView?.(), was = hall.group.position.clone();
       hall.group.position.x -= end.x; hall.group.position.z -= end.z; hall.group.updateMatrixWorld(true);
       // A wall or a window would stand before her there (the house's bathroom): the place's own lesson spot, with a cut
