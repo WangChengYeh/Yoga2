@@ -3,7 +3,7 @@
 // level's lessons) → result → map. The steps are a pure reducer (play-levels-state.js); this
 // file does what each step needs. Venues and shows are loaded only on entering a level.
 import * as THREE from 'three';
-import { LEVELS, VENUES, SHOWS } from '../levels/index.js?v=0.18.0';
+import { LEVELS, VENUES, SHOWS, WITH_FILES } from '../levels/index.js?v=0.18.0';
 import { CHAPTERS } from '../levels/chapters.js?v=0.18.0';
 import { levelOrder, isLesson, isOpen, currentChapter, chapterMap, routeTo, TOWN } from '../coach/roam/level-layout.js?v=0.18.0';
 import { loadProgress, saveProgress, recordDone } from './level-progress.js?v=0.18.0';
@@ -83,7 +83,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
   small.on = isPhone(document.defaultView || globalThis);
   // On the website each venue / show comes as one pack (data-packs-url, packs/; the apps read their
   // own files one by one).
-  const prefetch = levelPrefetch({ base: document.documentElement?.dataset?.showsUrl || './shows/', packs: document.documentElement?.dataset?.packsUrl || null, small: () => small.on, register, forget });
+  const prefetch = levelPrefetch({ withFiles: WITH_FILES, base: document.documentElement?.dataset?.showsUrl || './shows/', packs: document.documentElement?.dataset?.packsUrl || null, small: () => small.on, register, forget });
   // On the map the next two levels she has not done download ahead (the person, 2026-12-12:
   // 「進地圖就抓第一關，預抓兩關」), with their code; the one she walks to goes first.
   // The button at the top (level-panel.js owns it, issue 656): inside a level back to the map, else into or out of the town (act.top).

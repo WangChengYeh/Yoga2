@@ -13,10 +13,11 @@ import { net as theNet, createNet, NOW, LATER } from '../devices/net/index.js?v=
 // The blob: URLs a pack made are this file's (issue 678: nothing ever let them go, so every level played stayed in
 // memory): keep(levels) frees every pack not of those levels and not of the level last asked for (forget(urls),
 // show-kit/packed.js); a level freed is downloaded again when she walks to it.
-export function levelPrefetch({ base, packs = null, wait = null, fetch = null, net = fetch ? createNet({ fetch, caches: null, waits: [1000, 2000], ...(wait ? { wait } : {}) }) : theNet, parallel = 20, small = () => false, register = () => {}, forget = () => {}, Blob = globalThis.Blob, URL = globalThis.URL } = {}) {
+// withFiles: the ids that have a manifest (levels/index.js WITH_FILES); another one is never asked for (issue 814).
+export function levelPrefetch({ base, packs = null, withFiles = null, wait = null, fetch = null, net = fetch ? createNet({ fetch, caches: null, waits: [1000, 2000], ...(wait ? { wait } : {}) }) : theNet, parallel = 20, small = () => false, register = () => {}, forget = () => {}, Blob = globalThis.Blob, URL = globalThis.URL } = {}) {
   const jobs = new Map(), queue = [];
   let running = null, current = [];
-  const idsOf = level => [...new Set([level?.venue, level?.show].filter(Boolean))];
+  const idsOf = level => [...new Set([level?.venue, level?.show].filter(id => id && (!withFiles || withFiles.includes(id))))];
   function job(id) {
     if (!jobs.has(id)) {
       const j = { id, got: 0, total: 0, done: false, controller: null };
