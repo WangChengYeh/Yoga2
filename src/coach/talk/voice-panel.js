@@ -31,7 +31,7 @@ export function isFixedPhrase(text){
   return Boolean(c&&(FIXED_OPS.has(c.op)||(c.op==='click'&&c.id==='voice-stop')));
 }
 export const AI_TOO_SLOW='我想得太久，沒來得及回答，請再說一次。';
-export function setupVoicePanel({ onMove=()=>{} /* told to move or to go on: the menu, which stops everything, closes (issue 861) */, aiMayLoad=()=>true /* is there room for the browser's model? (app.js asks the graphics card's ledger) */, hearing={started(){},ended(){}} /* rule 3 (devices/mic/rules.js): input stops output */, mic={Recognition:null,supported:false} /* the microphone device (app.js gives it); none given, she cannot hear */, speech={synthesis:null,Utterance:null,supported:false} /* her voice: the sound-out device's (app.js gives it); none given, she is silent */, soundWanted=()=>true, getState, dispatch, getPose, getHint=()=>null,getBudget=()=>({optionalLLM:true,cooldownScale:1}),publishHint=()=>false, getContext=()=>null, scheduler=null, onGPUCompletion=()=>{}, responseDeadlineMs=30000, conversationResumeMs=12000, conversationStuckMs=90000, mouthOpen=()=>true, onMemoryEvent=()=>{}, failureLog=null, createAI=options=>new LocalCoachAI(options), onMediaState=()=>{},onRuntime=()=>{}, play=null }) {
+export function setupVoicePanel({ onListenOff=()=>{} /* said 「停止聆聽」: the person's wish is turned off where the buttons turn it (flow/default-media.js) */, onMove=()=>{} /* told to move or to go on: the menu, which stops everything, closes (issue 861) */, aiMayLoad=()=>true /* is there room for the browser's model? (app.js asks the graphics card's ledger) */, hearing={started(){},ended(){}} /* rule 3 (devices/mic/rules.js): input stops output */, mic={Recognition:null,supported:false} /* the microphone device (app.js gives it); none given, she cannot hear */, speech={synthesis:null,Utterance:null,supported:false} /* her voice: the sound-out device's (app.js gives it); none given, she is silent */, soundWanted=()=>true, getState, dispatch, getPose, getHint=()=>null,getBudget=()=>({optionalLLM:true,cooldownScale:1}),publishHint=()=>false, getContext=()=>null, scheduler=null, onGPUCompletion=()=>{}, responseDeadlineMs=30000, conversationResumeMs=12000, conversationStuckMs=90000, mouthOpen=()=>true, onMemoryEvent=()=>{}, failureLog=null, createAI=options=>new LocalCoachAI(options), onMediaState=()=>{},onRuntime=()=>{}, play=null }) {
   const $=(id)=>el(document, id);
   const preference=contextPreference();for(const option of $('ai-context-window').options||[])if(Number(option.value)===DEFAULT_CONTEXT_WINDOW)option.textContent+=' · 預設';$('ai-context-window').value=String(preference.value);
   $('ai-context-status').textContent=`已選擇 ${contextLabel(preference.value)}，等待載入。`;
@@ -246,7 +246,7 @@ export function setupVoicePanel({ onMove=()=>{} /* told to move or to go on: the
       if(['restart','lesson','course','view'].includes(command.op))onMove();
       if(command.op==='restart'&&conversation)conversation.resume=true;
       return {done:true,reply:runControl(command,{document,getState,dispatch:action=>{conversationDispatch(action);if(action.type==='restart')conversationDispatch({type:'pause',by:'voice-restart'});},
-        listenOff:()=>{welcomeEngaged=true;session.disableListening();}})||'好。',said:phraseOfCommand(command)};
+        listenOff:()=>{welcomeEngaged=true;session.disableListening();onListenOff();}})||'好。',said:phraseOfCommand(command)};
     }
     if(response.action){
       if(['play','repeat','restart'].includes(response.action.type)){
@@ -320,7 +320,6 @@ export function setupVoicePanel({ onMove=()=>{} /* told to move or to go on: the
   function activateAudio(){if(session.retryAudio())return;if(!welcome({gesture:true}))session.primeAudio();}
   guidanceToggle.addEventListener('change',()=>{hintSpeech.invalidate();narrator.setEnabled(guidanceToggle.checked,getState());if(!guidanceToggle.checked)guidanceStatus.textContent='帶練語音已關閉。';});
   if(!Recognition){$('voice-toggle').disabled=true;$('voice-status').textContent='此瀏覽器不支援語音辨識，仍可使用按鈕或輸入問題。';}
-  $('voice-toggle').addEventListener('click',()=>{if(session.wanted){welcomeEngaged=true;session.disableListening();}else {session.enable();activateAudio();}});
   $('voice-stop').addEventListener('click',()=>{guidanceToggle.checked=false;narrator.setEnabled(false);hintSpeech.invalidate();session.stop();guidanceStatus.textContent='帶練語音已關閉。';welcomeEngaged=true;ai.cancelReply?.();});
   $('voice-output').addEventListener('change',()=>{if(!$('voice-output').checked){session.cancelSpeech('reply');session.cancelSpeech('welcome');}else activateAudio();onMediaState();});
   for(const button of all(document, '[data-voice-text]'))button.addEventListener('click',()=>session.acceptText(button.dataset.voiceText));

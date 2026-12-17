@@ -101,3 +101,32 @@ test('a refusal keeps the wish on; back in the app it asks again, and so does a 
  c.check();assert.equal(c.wish,true,'refused again: still the person\'s wish');
  c.dispose();
 });
+
+// Issue 905 (「點相機不允許，還是無法禁止」), issue 907: every button turns the same wish over, whatever the device does.
+function refusing(){
+ const nodes=new Map(),events={},calls=[];let cam={phase:'idle',open:false},mic={phase:'off',active:false};
+ const node=id=>{if(!nodes.has(id))nodes.set(id,{listeners:{},attributes:{},addEventListener(type,fn){this.listeners[type]=fn;},setAttribute(k,v){this.attributes[k]=v;}});return nodes.get(id);};
+ const document={hidden:false,getElementById:node,addEventListener:(type,fn)=>events[type]=fn};
+ const camera={get mediaStatus(){return cam;},start(){calls.push('camera');cam={phase:'error',open:false,error:'NotAllowedError'};return Promise.resolve();},stop(){cam={phase:'idle',open:false};}};
+ const voice={get mediaStatus(){return mic;},enableListening(){calls.push('voice');mic={phase:'error',active:false,denied:true};},disableListening(){mic={phase:'off',active:false};}};
+ const c=setupDefaultMedia({document,camera,voice,wishStore:mediaWishStore(()=>({getItem:()=>'off',setItem(){}})),setInterval:()=>null});
+ const tap=(id,target={closest:()=>null})=>{events.click({target:id?{closest:q=>q.includes('#'+id)}:target});if(id)node(id).listeners.click();};
+ return {c,calls,node,tap};
+}
+test('refused: the same button turns it off again, for all three buttons, and nothing is asked',()=>{
+ for(const id of ['camera-toggle','mic-toggle','voice-toggle']){
+  const h=refusing();assert.deepEqual(h.calls,[]);
+  h.tap(id);assert.equal(h.c.wish,true);const asked=h.calls.length;assert.ok(asked>=1);assert.equal(h.node('camera-toggle').dataset.look,'blocked');
+  h.tap(id);assert.equal(h.c.wish,false,`${id}: off`);assert.equal(h.calls.length,asked,`${id}: not asked again`);assert.equal(h.node('camera-toggle').dataset.look,'off');assert.equal(h.node('camera-toggle').attributes['aria-pressed'],'false');
+  h.tap(id);assert.equal(h.c.wish,true);assert.ok(h.calls.length>asked,`${id}: turned on again it asks`);h.c.dispose();
+ }
+});
+test('「不允許」 is an answer: taps anywhere else never ask again',()=>{
+ const h=refusing();h.tap('camera-toggle');h.c.check();const asked=h.calls.length;
+ const was=Date.now;try{for(const s of [4,12,40,300]){const at=was()+s*1000;Date.now=()=>at;h.tap(null);h.c.check();}}finally{Date.now=was;}
+ assert.equal(h.calls.length,asked);assert.equal(h.c.wish,true);h.c.dispose();
+});
+test('said 「停止聆聽」 it stays closed: the wish is turned off, not the microphone alone',()=>{
+ const h=harness();h.setVoice({phase:'listening',active:true});h.setCamera({phase:'active',open:true});h.controller.set(false);h.setVoice({phase:'off',active:false});h.setCamera({phase:'idle',open:false});const n=h.calls.length;
+ h.controller.check();h.controller.check();assert.equal(h.calls.length,n);assert.equal(h.controller.wish,false);h.controller.dispose();
+});

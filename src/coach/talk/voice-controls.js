@@ -128,7 +128,7 @@ export function runControl(command, { document: doc, dispatch, getState, navigat
     note.value = command.note; send.click();
     return `好，回報：「${command.note}」。拍下這一刻的畫面送出。`;
   }
-  if (command.op === 'listen-off') { listenOff(); return '好，先不聽了。要再用語音，請點開啟聆聽。'; }
+  if (command.op === 'listen-off') { listenOff(); return '好，先不聽了，相機也一起關掉。要再用，請點麥克風。'; }
   if (command.op === 'view') {
     const control = one(doc, `[data-view="${command.view}"]`);
     if (!control) return '現在不能切換視角。';
