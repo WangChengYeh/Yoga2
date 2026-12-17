@@ -1,0 +1,3674 @@
+{
+  "schema": 1,
+  "id": "2e0b7773-84c4-4d5d-b118-b375310a1db3",
+  "version": "0.18.26",
+  "createdAt": "2026-12-17T13:31:18.646Z",
+  "captureMode": "full",
+  "staleFiles": [],
+  "captureTime": 15424,
+  "page": {
+    "origin": "https://wangchengyeh.github.io",
+    "path": "/Yoga2/"
+  },
+  "localServer": null,
+  "userAgent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Mobile/15E148 Safari/604.1",
+  "viewport": {
+    "screen": {
+      "width": 428,
+      "height": 926,
+      "availWidth": 428,
+      "availHeight": 926
+    },
+    "window": {
+      "width": 428,
+      "height": 879
+    },
+    "visualViewport": {
+      "width": 428,
+      "height": 879,
+      "scale": 1,
+      "offsetLeft": 0,
+      "offsetTop": 0
+    },
+    "dpr": 3,
+    "orientation": "portrait-primary",
+    "fullscreen": {
+      "native": false,
+      "css": true
+    },
+    "stage": {
+      "width": 428,
+      "height": 879
+    },
+    "drawingBuffer": {
+      "width": 535,
+      "height": 1098
+    }
+  },
+  "frame": null,
+  "cameraSource": "omitted",
+  "missingCamera": true,
+  "failures": {
+    "schema": 1,
+    "persistence": true,
+    "limit": 12,
+    "failures": [
+      {
+        "at": "2026-12-16T15:15:25.673Z",
+        "version": "0.17.110",
+        "module": "speech",
+        "code": "start-timeout",
+        "stage": "speak",
+        "error": null,
+        "context": {
+          "audio": {
+            "event": "start-timeout",
+            "at": "2026-12-16T15:15:25.671Z",
+            "chars": 21,
+            "kind": "reply",
+            "userActivation": {
+              "active": false,
+              "hasBeenActive": true
+            },
+            "requestedVoiceLanguage": "zh-TW",
+            "language": "zh-TW",
+            "paused": false,
+            "speaking": true,
+            "pending": false,
+            "voiceCount": 69,
+            "voiceMode": "preferred-local",
+            "recognitionAttached": false,
+            "wanted": false,
+            "characters": 21
+          },
+          "rate": 0.95
+        }
+      },
+      {
+        "at": "2026-12-16T15:15:27.709Z",
+        "version": "0.17.110",
+        "module": "voice",
+        "code": "not-allowed",
+        "stage": "recognition",
+        "error": null,
+        "context": {
+          "native": true,
+          "microphone": {
+            "wanted": false,
+            "recognitionAttached": false,
+            "phase": "error",
+            "observed": {
+              "audioActive": null,
+              "soundActive": null,
+              "speechActive": null
+            },
+            "counts": {
+              "starts": 0,
+              "audioStarts": 0,
+              "soundStarts": 0,
+              "speechStarts": 0,
+              "resultEvents": 0,
+              "acceptedFinals": 0,
+              "echoResults": 0,
+              "manualInputs": 0,
+              "noMatches": 0,
+              "errors": 5,
+              "reconnects": 0
+            },
+            "eventHandlersExposed": {
+              "onaudiostart": true,
+              "onaudioend": true,
+              "onsoundstart": true,
+              "onsoundend": true,
+              "onspeechstart": true,
+              "onspeechend": true,
+              "onnomatch": true,
+              "onresult": true
+            },
+            "lastNativeEventAt": "2026-12-16T15:15:27.708Z",
+            "lastEvents": {
+              "starting": "2026-12-16T15:15:27.689Z",
+              "detached": "2026-12-16T15:15:27.708Z",
+              "disabled": "2026-12-16T15:15:27.708Z",
+              "error": "2026-12-16T15:15:27.708Z",
+              "stopped": "2026-12-16T15:13:53.907Z"
+            },
+            "lastError": {
+              "code": "not-allowed",
+              "at": "2026-12-16T15:15:27.708Z"
+            },
+            "history": [
+              "[…]",
+              "[…]",
+              "[…]",
+              "[…]",
+              "[…]",
+              "[…]",
+              "[…]",
+              "[…]",
+              "[…]",
+              "[…]",
+              "[…]",
+              "[…]",
+              "[…]",
+              "[…]",
+              "[…]",
+              "[…]"
+            ],
+            "note": "Recognition events only; no microphone waveform, level meter, recording or transcript. Missing events do not prove silence or a working microphone."
+          }
+        },
+        "repeats": 2,
+        "lastAt": "2026-12-16T15:15:56.483Z"
+      },
+      {
+        "at": "2026-12-16T15:16:10.400Z",
+        "version": "0.17.110",
+        "module": "speech",
+        "code": "canceled",
+        "stage": "speak",
+        "error": null,
+        "context": {
+          "audio": {
+            "event": "canceled",
+            "at": "2026-12-16T15:16:10.400Z",
+            "chars": 10,
+            "kind": "guidance",
+            "userActivation": {
+              "active": true,
+              "hasBeenActive": true
+            },
+            "requestedVoiceLanguage": null,
+            "language": "zh-TW",
+            "paused": false,
+            "speaking": false,
+            "pending": false,
+            "voiceCount": 69,
+            "voiceMode": "system-default",
+            "recognitionAttached": true,
+            "wanted": true,
+            "characters": 10
+          },
+          "rate": 0.95
+        }
+      },
+      {
+        "at": "2026-12-16T15:16:10.401Z",
+        "version": "0.17.110",
+        "module": "voice",
+        "code": "not-allowed",
+        "stage": "recognition",
+        "error": null,
+        "context": {
+          "native": true,
+          "microphone": {
+            "wanted": false,
+            "recognitionAttached": false,
+            "phase": "error",
+            "observed": {
+              "audioActive": null,
+              "soundActive": null,
+              "speechActive": null
+            },
+            "counts": {
+              "starts": 0,
+              "audioStarts": 0,
+              "soundStarts": 0,
+              "speechStarts": 0,
+              "resultEvents": 0,
+              "acceptedFinals": 0,
+              "echoResults": 0,
+              "manualInputs": 0,
+              "noMatches": 0,
+              "errors": 7,
+              "reconnects": 0
+            },
+            "eventHandlersExposed": {
+              "onaudiostart": true,
+              "onaudioend": true,
+              "onsoundstart": true,
+              "onsoundend": true,
+              "onspeechstart": true,
+              "onspeechend": true,
+              "onnomatch": true,
+              "onresult": true
+            },
+            "lastNativeEventAt": "2026-12-16T15:16:10.401Z",
+            "lastEvents": {
+              "starting": "2026-12-16T15:16:10.397Z",
+              "detached": "2026-12-16T15:16:10.401Z",
+              "disabled": "2026-12-16T15:16:10.401Z",
+              "error": "2026-12-16T15:16:10.401Z",
+              "stopped": "2026-12-16T15:13:53.907Z"
+            },
+            "lastError": {
+              "code": "not-allowed",
+              "at": "2026-12-16T15:16:10.401Z"
+            },
+            "history": [
+              "[…]",
+              "[…]",
+              "[…]",
+              "[…]",
+              "[…]",
+              "[…]",
+              "[…]",
+              "[…]",
+              "[…]",
+              "[…]",
+              "[…]",
+              "[…]",
+              "[…]",
+              "[…]",
+              "[…]",
+              "[…]"
+            ],
+            "note": "Recognition events only; no microphone waveform, level meter, recording or transcript. Missing events do not prove silence or a working microphone."
+          }
+        }
+      },
+      {
+        "at": "2026-12-16T15:17:08.328Z",
+        "version": "0.17.110",
+        "module": "ai",
+        "code": "IOS_USE_APP",
+        "stage": "environment",
+        "error": {
+          "name": "Error",
+          "message": "iPhone web: the AI runs in the Yoga2 app",
+          "stack": "enable@https://wangchengyeh.github.io/Yoga2/src/devices/ai/runner.js:120:94\nstartAI@https://wangchengyeh.github.io/Yoga2/src/coach/talk/voice-panel.js:273:177\n@https://wangchengyeh.github.io/Yoga2/src/coach/talk/voice-panel.js:328:100"
+        },
+        "context": {
+          "model": null,
+          "modelStore": null,
+          "lastProgress": null,
+          "failedResource": null,
+          "webChoice": null,
+          "webEngineFailure": null,
+          "firstFailure": null,
+          "context": {
+            "selected": 1024,
+            "loading": 1024,
+            "active": null,
+            "status": "loading"
+          },
+          "gpu": null,
+          "events": [
+            {
+              "stage": "environment",
+              "at": "2026-12-16T15:17:08.322Z"
+            }
+          ],
+          "online": true,
+          "native": false
+        },
+        "repeats": 14,
+        "lastAt": "2026-12-16T21:01:00.243Z"
+      },
+      {
+        "at": "2026-12-16T21:25:42.916Z",
+        "version": "0.17.112",
+        "module": "speech",
+        "code": "end-lost",
+        "stage": "speak",
+        "error": null,
+        "context": {
+          "audio": {
+            "event": "end-lost",
+            "at": "2026-12-16T21:25:42.915Z",
+            "chars": 12,
+            "kind": "reply",
+            "userActivation": {
+              "active": false,
+              "hasBeenActive": true
+            },
+            "requestedVoiceLanguage": "zh-TW",
+            "language": "zh-TW",
+            "paused": false,
+            "speaking": true,
+            "pending": false,
+            "voiceCount": 69,
+            "voiceMode": "preferred-local",
+            "recognitionAttached": false,
+            "wanted": false,
+            "characters": 12
+          },
+          "rate": 0.95
+        },
+        "repeats": 3,
+        "lastAt": "2026-12-17T12:00:27.627Z"
+      },
+      {
+        "at": "2026-12-17T12:00:29.962Z",
+        "version": "0.18.22",
+        "module": "voice",
+        "code": "audio-capture",
+        "stage": "recognition",
+        "error": null,
+        "context": {
+          "native": true,
+          "microphone": {
+            "wanted": false,
+            "recognitionAttached": false,
+            "phase": "error",
+            "observed": {
+              "audioActive": null,
+              "soundActive": null,
+              "speechActive": null
+            },
+            "counts": {
+              "starts": 6,
+              "audioStarts": 6,
+              "soundStarts": 0,
+              "speechStarts": 2,
+              "resultEvents": 25,
+              "acceptedFinals": 0,
+              "echoResults": 0,
+              "manualInputs": 0,
+              "noMatches": 0,
+              "errors": 1,
+              "reconnects": 1
+            },
+            "eventHandlersExposed": {
+              "onaudiostart": true,
+              "onaudioend": true,
+              "onsoundstart": true,
+              "onsoundend": true,
+              "onspeechstart": true,
+              "onspeechend": true,
+              "onnomatch": true,
+              "onresult": true
+            },
+            "lastNativeEventAt": "2026-12-17T12:00:29.961Z",
+            "lastEvents": {
+              "starting": "2026-12-17T12:00:27.629Z",
+              "started": "2026-12-17T12:00:27.646Z",
+              "audio-start": "2026-12-17T12:00:27.647Z",
+              "detached": "2026-12-17T12:00:29.961Z",
+              "disabled": "2026-12-17T12:00:29.961Z",
+              "speech-start": "2026-12-17T11:59:34.608Z",
+              "mouth-still": "2026-12-17T11:59:59.309Z",
+              "result": "2026-12-17T11:59:59.309Z",
+              "stopped": "2026-12-17T11:56:29.581Z",
+              "reconnect": "2026-12-17T12:00:27.629Z",
+              "error": "2026-12-17T12:00:29.961Z"
+            },
+            "lastError": {
+              "code": "audio-capture",
+              "at": "2026-12-17T12:00:29.961Z"
+            },
+            "history": [
+              "[…]",
+              "[…]",
+              "[…]",
+              "[…]",
+              "[…]",
+              "[…]",
+              "[…]",
+              "[…]",
+              "[…]",
+              "[…]",
+              "[…]",
+              "[…]",
+              "[…]",
+              "[…]",
+              "[…]",
+              "[…]"
+            ],
+            "note": "Recognition events only; no microphone waveform, level meter, recording or transcript. Missing events do not prove silence or a working microphone."
+          }
+        },
+        "repeats": 4,
+        "lastAt": "2026-12-17T12:12:20.147Z"
+      },
+      {
+        "at": "2026-12-17T12:47:24.631Z",
+        "version": "0.18.22",
+        "module": "camera",
+        "code": "TypeError",
+        "stage": "start",
+        "error": {
+          "name": "TypeError",
+          "message": "Importing a module script failed."
+        },
+        "context": {
+          "message": "姿勢觀察無法啟動或已中斷，請重試；一般帶練仍可使用。",
+          "pipeline": {
+            "fps": {
+              "requested": 20,
+              "negotiated": null,
+              "status": "next-start",
+              "error": null
+            },
+            "waitingForSchedule": false,
+            "scheduleWaitMs": null,
+            "lastScheduleWaitMs": 0,
+            "attemptFPSAverage": 0.01,
+            "acceptedFPSAverage": 0.01,
+            "attempts": 23,
+            "accepted": 23,
+            "slow": 0,
+            "dropped": 0,
+            "inFlight": false,
+            "inFlightAgeMs": null,
+            "activeAgeMs": 2075704,
+            "lastAcceptedAgeMs": 2063959,
+            "lastInferenceMs": 549,
+            "lastVideoTime": 12.219371083308943,
+            "videoCurrentTime": 0,
+            "videoPaused": true,
+            "lastError": "TypeError",
+            "engine": null,
+            "tracks": []
+          },
+          "secure": true
+        }
+      },
+      {
+        "at": "2026-12-17T12:49:56.765Z",
+        "version": "0.18.23",
+        "module": "speech",
+        "code": "end-lost",
+        "stage": "speak",
+        "error": null,
+        "context": {
+          "audio": {
+            "event": "end-lost",
+            "at": "2026-12-17T12:49:56.764Z",
+            "chars": 5,
+            "kind": "reply",
+            "userActivation": {
+              "active": false,
+              "hasBeenActive": true
+            },
+            "requestedVoiceLanguage": "zh-TW",
+            "language": "zh-TW",
+            "paused": false,
+            "speaking": true,
+            "pending": false,
+            "voiceCount": 69,
+            "voiceMode": "preferred-local",
+            "recognitionAttached": false,
+            "wanted": false,
+            "characters": 5
+          },
+          "rate": 0.95
+        }
+      },
+      {
+        "at": "2026-12-17T12:55:26.201Z",
+        "version": "0.18.23",
+        "module": "voice",
+        "code": "audio-capture",
+        "stage": "recognition",
+        "error": null,
+        "context": {
+          "native": true,
+          "microphone": {
+            "wanted": false,
+            "recognitionAttached": false,
+            "phase": "error",
+            "observed": {
+              "audioActive": null,
+              "soundActive": null,
+              "speechActive": null
+            },
+            "counts": {
+              "starts": 3,
+              "audioStarts": 3,
+              "soundStarts": 0,
+              "speechStarts": 1,
+              "resultEvents": 8,
+              "acceptedFinals": 0,
+              "echoResults": 0,
+              "manualInputs": 0,
+              "noMatches": 0,
+              "errors": 1,
+              "reconnects": 0
+            },
+            "eventHandlersExposed": {
+              "onaudiostart": true,
+              "onaudioend": true,
+              "onsoundstart": true,
+              "onsoundend": true,
+              "onspeechstart": true,
+              "onspeechend": true,
+              "onnomatch": true,
+              "onresult": true
+            },
+            "lastNativeEventAt": "2026-12-17T12:55:26.200Z",
+            "lastEvents": {
+              "starting": "2026-12-17T12:54:28.916Z",
+              "started": "2026-12-17T12:54:29.574Z",
+              "audio-start": "2026-12-17T12:54:29.574Z",
+              "detached": "2026-12-17T12:55:26.199Z",
+              "disabled": "2026-12-17T12:55:26.199Z",
+              "stopped": "2026-12-17T12:49:57.920Z",
+              "speech-start": "2026-12-17T12:54:35.233Z",
+              "mouth-still": "2026-12-17T12:55:13.397Z",
+              "result": "2026-12-17T12:55:13.397Z",
+              "error": "2026-12-17T12:55:26.200Z"
+            },
+            "lastError": {
+              "code": "audio-capture",
+              "at": "2026-12-17T12:55:26.199Z"
+            },
+            "history": [
+              "[…]",
+              "[…]",
+              "[…]",
+              "[…]",
+              "[…]",
+              "[…]",
+              "[…]",
+              "[…]",
+              "[…]",
+              "[…]",
+              "[…]",
+              "[…]",
+              "[…]",
+              "[…]",
+              "[…]",
+              "[…]"
+            ],
+            "note": "Recognition events only; no microphone waveform, level meter, recording or transcript. Missing events do not prove silence or a working microphone."
+          }
+        },
+        "repeats": 3,
+        "lastAt": "2026-12-17T13:00:04.656Z"
+      },
+      {
+        "at": "2026-12-17T13:10:43.397Z",
+        "version": "0.18.23",
+        "module": "camera",
+        "code": "NotAllowedError",
+        "stage": "start",
+        "error": {
+          "name": "NotAllowedError",
+          "message": "The request is not allowed by the user agent or the platform in the current context, possibly because the user denied permission."
+        },
+        "context": {
+          "message": "未取得相機權限。請在瀏覽器允許相機，或繼續使用不開相機的帶練。",
+          "pipeline": {
+            "fps": {
+              "requested": 20,
+              "negotiated": null,
+              "status": "next-start",
+              "error": null
+            },
+            "waitingForSchedule": false,
+            "scheduleWaitMs": null,
+            "lastScheduleWaitMs": 0,
+            "attemptFPSAverage": 0.01,
+            "acceptedFPSAverage": 0.01,
+            "attempts": 4,
+            "accepted": 4,
+            "slow": 0,
+            "dropped": 0,
+            "inFlight": false,
+            "inFlightAgeMs": null,
+            "activeAgeMs": 639126,
+            "lastAcceptedAgeMs": 636724,
+            "lastInferenceMs": 381,
+            "lastVideoTime": 2.5633570833015256,
+            "videoCurrentTime": 0,
+            "videoPaused": true,
+            "lastError": "NotAllowedError",
+            "engine": null,
+            "tracks": []
+          },
+          "secure": true
+        }
+      },
+      {
+        "at": "2026-12-17T13:30:51.689Z",
+        "version": "0.18.26",
+        "module": "scene",
+        "code": "COACH_GLB_ERROR",
+        "stage": "saved-coach",
+        "error": {
+          "name": "NotReadableError",
+          "message": "The I/O read operation failed.",
+          "stack": "arrayBuffer@[native code]\nloadUploadedAvatar@https://wangchengyeh.github.io/Yoga2/src/coach/model/glb-avatar.js:6:75\nloadSavedCoach@https://wangchengyeh.github.io/Yoga2/src/coach/model/coach-glb.js:13:29\nasync init@https://wangchengyeh.github.io/Yoga2/src/app.js:282:45\nasync run@https://wangchengyeh.github.io/Yoga2/src/devices/gpu/scheduler.js:20:137"
+        },
+        "context": {}
+      }
+    ],
+    "inflight": {},
+    "note": "Full failures (message, stack, stage, context) kept across reloads, newest last. URL queries and tokens are removed; speech and answers are never recorded. INTERRUPTED: the page closed during a load with no error."
+  },
+  "network": {
+    "storing": true,
+    "files": [
+      {
+        "file": "taxi.glb",
+        "priority": 1,
+        "asked": 1523,
+        "got": 175608,
+        "total": 175608,
+        "tries": 1,
+        "last": "done",
+        "at": 1684,
+        "began": 1523
+      },
+      {
+        "file": "shore.s.bin",
+        "priority": 2,
+        "asked": 2361,
+        "got": 2643876,
+        "total": 2643876,
+        "tries": 0,
+        "last": "kept",
+        "at": 2411
+      },
+      {
+        "file": "beach.s.bin",
+        "priority": 2,
+        "asked": 2415,
+        "got": 421172,
+        "total": 421172,
+        "tries": 0,
+        "last": "kept",
+        "at": 2428
+      },
+      {
+        "file": "arena.s.bin",
+        "priority": 2,
+        "asked": 2429,
+        "got": 23046,
+        "total": 23046,
+        "tries": 0,
+        "last": "kept",
+        "at": 2431
+      },
+      {
+        "file": "athlete.s.bin",
+        "priority": 2,
+        "asked": 2432,
+        "got": 421174,
+        "total": 421174,
+        "tries": 0,
+        "last": "kept",
+        "at": 2434
+      }
+    ]
+  },
+  "soundOutput": {
+    "wish": "off",
+    "applied": false,
+    "cheer": "running",
+    "checks": 5,
+    "last": {
+      "action": "silence",
+      "at": 1797514264529,
+      "cheer": "none"
+    },
+    "showMusicBlocked": false,
+    "unlocked": true,
+    "speaking": false,
+    "muted": true
+  },
+  "play": {
+    "state": {
+      "active": true,
+      "waiting": false,
+      "x": 11.4,
+      "z": -9.6,
+      "heading": 3.141592653589793,
+      "y": 0,
+      "busy": false,
+      "doing": null,
+      "dance": null,
+      "cheer": null,
+      "ride": null,
+      "cameraDistance": 30.886890422961002,
+      "camera": {
+        "horizontalDeg": 0,
+        "heightDeg": 61,
+        "distance": 30.9
+      },
+      "adjust": {
+        "turnDeg": 0,
+        "upDeg": 0,
+        "zoom": 1
+      },
+      "shot": "street"
+    },
+    "timeline": [
+      {
+        "at": 2.07,
+        "time": "2026-12-17T13:31:05.280Z",
+        "event": "camera-shot",
+        "doing": null,
+        "dance": null,
+        "shot": "street",
+        "music": null,
+        "speaking": false,
+        "kind": "street",
+        "now": true,
+        "adjust": {
+          "turnDeg": 0,
+          "upDeg": 0,
+          "zoom": 1
+        },
+        "horizontalDeg": 0,
+        "heightDeg": 61,
+        "distance": 30.9
+      },
+      {
+        "at": 2.07,
+        "time": "2026-12-17T13:31:05.280Z",
+        "event": "camera-shot",
+        "doing": null,
+        "dance": null,
+        "shot": "street",
+        "music": null,
+        "speaking": false,
+        "kind": "street",
+        "now": true,
+        "adjust": {
+          "turnDeg": 0,
+          "upDeg": 0,
+          "zoom": 1
+        },
+        "horizontalDeg": 0,
+        "heightDeg": 61,
+        "distance": 30.9
+      }
+    ]
+  },
+  "sceneStartup": {
+    "phase": "ready",
+    "error": null
+  },
+  "taskPerformance": {
+    "schema": 2,
+    "retentionMs": 1800000,
+    "bucketMs": 1000,
+    "scope": "CPU/GPU task class elapsed intervals; GPU task intervals end only at completion notification: WebGL fence or WebGPU queue checkpoint. API/load/reply intervals remain separate and do not count as confirmed GPU time. Notification includes queue and host delay, not pure GPU execution. CPU parallel durations add (may exceed 100%); GPU task overlaps unioned; CPU/GPU can overlap. Not device/core hardware utilization. At most 64 GPU union intervals/second; dense interval gaps may be merged. Per-task window edges approximate to one second.",
+    "windows": [
+      {
+        "windowMs": 60000,
+        "startMs": 1297,
+        "endMs": 15442,
+        "foregroundMs": 14145,
+        "tasks": [
+          {
+            "kind": "monitor.cpu",
+            "label": "效能面板更新",
+            "channel": "cpu-main",
+            "ms": 0,
+            "count": 0,
+            "averageMs": null,
+            "maxMs": null,
+            "foregroundPercent": 0,
+            "rate": 0
+          },
+          {
+            "kind": "render.cpu",
+            "label": "3D 更新／提交",
+            "channel": "cpu-main",
+            "ms": 19.406,
+            "count": 23.921,
+            "averageMs": 0.8112537101291751,
+            "maxMs": 3,
+            "foregroundPercent": 0.13719335454224107,
+            "rate": 1.6911276069282433
+          },
+          {
+            "kind": "framing.cpu",
+            "label": "Avatar 自動取景",
+            "channel": "cpu-main",
+            "ms": 1,
+            "count": 23.921,
+            "averageMs": 0.04180427239663894,
+            "maxMs": 1,
+            "foregroundPercent": 0.007069635913750442,
+            "rate": 1.6911276069282433
+          },
+          {
+            "kind": "evaluation.cpu",
+            "label": "姿勢角度評估",
+            "channel": "cpu-main",
+            "ms": 0,
+            "count": 0,
+            "averageMs": null,
+            "maxMs": null,
+            "foregroundPercent": 0,
+            "rate": 0
+          },
+          {
+            "kind": "pose.cpu",
+            "label": "骨架辨識",
+            "channel": "cpu-worker",
+            "ms": 0,
+            "count": 0,
+            "averageMs": null,
+            "maxMs": null,
+            "foregroundPercent": 0,
+            "rate": 0
+          },
+          {
+            "kind": "render.submit",
+            "label": "3D 提交 API",
+            "channel": "gpu-submit",
+            "ms": 385.567,
+            "count": 23.921,
+            "averageMs": 16.118347895154887,
+            "maxMs": 264,
+            "foregroundPercent": 2.725818310357017,
+            "rate": 1.6911276069282433
+          },
+          {
+            "kind": "render.gpu",
+            "label": "3D GPU 完成通知",
+            "channel": "gpu-task",
+            "ms": 790.3879999999999,
+            "count": 23.921,
+            "averageMs": 33.04159525103465,
+            "maxMs": 287,
+            "foregroundPercent": 5.587755390597383,
+            "rate": 1.6911276069282433
+          },
+          {
+            "kind": "ai.load",
+            "label": "LLM 載入往返",
+            "channel": "gpu-wall",
+            "ms": 0,
+            "count": 0,
+            "averageMs": null,
+            "maxMs": null,
+            "foregroundPercent": 0,
+            "rate": 0
+          },
+          {
+            "kind": "ai.wall",
+            "label": "LLM 回覆往返",
+            "channel": "gpu-wall",
+            "ms": 0,
+            "count": 0,
+            "averageMs": null,
+            "maxMs": null,
+            "foregroundPercent": 0,
+            "rate": 0
+          },
+          {
+            "kind": "ai.gpu",
+            "label": "LLM GPU 完成通知",
+            "channel": "gpu-task",
+            "ms": 0,
+            "count": 0,
+            "averageMs": null,
+            "maxMs": null,
+            "foregroundPercent": 0,
+            "rate": 0
+          },
+          {
+            "kind": "vision.wall",
+            "label": "相機整體往返",
+            "channel": "wall",
+            "ms": 0,
+            "count": 0,
+            "averageMs": null,
+            "maxMs": null,
+            "foregroundPercent": 0,
+            "rate": 0
+          },
+          {
+            "kind": "vision.wait",
+            "label": "相機排隊",
+            "channel": "wait",
+            "ms": 0,
+            "count": 0,
+            "averageMs": null,
+            "maxMs": null,
+            "foregroundPercent": 0,
+            "rate": 0
+          },
+          {
+            "kind": "ai.wait",
+            "label": "LLM 排隊",
+            "channel": "wait",
+            "ms": 0,
+            "count": 0,
+            "averageMs": null,
+            "maxMs": null,
+            "foregroundPercent": 0,
+            "rate": 0
+          },
+          {
+            "kind": "load.wall",
+            "label": "模型／場景載入",
+            "channel": "wall",
+            "ms": 550.04,
+            "count": 1,
+            "averageMs": 550.04,
+            "maxMs": 752,
+            "foregroundPercent": 3.8885825379992927,
+            "rate": 0.07069635913750442
+          },
+          {
+            "kind": "render.frame",
+            "label": "3D 實際更新",
+            "channel": "counter",
+            "ms": 0,
+            "count": 23.921,
+            "averageMs": 0,
+            "maxMs": 0,
+            "foregroundPercent": 0,
+            "rate": 1.6911276069282433
+          },
+          {
+            "kind": "vision.frame",
+            "label": "辨識完成",
+            "channel": "counter",
+            "ms": 0,
+            "count": 0,
+            "averageMs": null,
+            "maxMs": null,
+            "foregroundPercent": 0,
+            "rate": 0
+          },
+          {
+            "kind": "camera.frame",
+            "label": "相機影格回呼",
+            "channel": "counter",
+            "ms": 0,
+            "count": 0,
+            "averageMs": null,
+            "maxMs": null,
+            "foregroundPercent": 0,
+            "rate": 0
+          }
+        ],
+        "loading": {
+          "cpuMs": 20.406,
+          "gpuMs": 835,
+          "cpuPercent": 0.1442629904559915,
+          "gpuPercent": 5.903145987981619
+        }
+      },
+      {
+        "windowMs": 300000,
+        "startMs": 1297,
+        "endMs": 15442,
+        "foregroundMs": 14145,
+        "tasks": [
+          {
+            "kind": "monitor.cpu",
+            "label": "效能面板更新",
+            "channel": "cpu-main",
+            "ms": 0,
+            "count": 0,
+            "averageMs": null,
+            "maxMs": null,
+            "foregroundPercent": 0,
+            "rate": 0
+          },
+          {
+            "kind": "render.cpu",
+            "label": "3D 更新／提交",
+            "channel": "cpu-main",
+            "ms": 19.406,
+            "count": 23.921,
+            "averageMs": 0.8112537101291751,
+            "maxMs": 3,
+            "foregroundPercent": 0.13719335454224107,
+            "rate": 1.6911276069282433
+          },
+          {
+            "kind": "framing.cpu",
+            "label": "Avatar 自動取景",
+            "channel": "cpu-main",
+            "ms": 1,
+            "count": 23.921,
+            "averageMs": 0.04180427239663894,
+            "maxMs": 1,
+            "foregroundPercent": 0.007069635913750442,
+            "rate": 1.6911276069282433
+          },
+          {
+            "kind": "evaluation.cpu",
+            "label": "姿勢角度評估",
+            "channel": "cpu-main",
+            "ms": 0,
+            "count": 0,
+            "averageMs": null,
+            "maxMs": null,
+            "foregroundPercent": 0,
+            "rate": 0
+          },
+          {
+            "kind": "pose.cpu",
+            "label": "骨架辨識",
+            "channel": "cpu-worker",
+            "ms": 0,
+            "count": 0,
+            "averageMs": null,
+            "maxMs": null,
+            "foregroundPercent": 0,
+            "rate": 0
+          },
+          {
+            "kind": "render.submit",
+            "label": "3D 提交 API",
+            "channel": "gpu-submit",
+            "ms": 385.567,
+            "count": 23.921,
+            "averageMs": 16.118347895154887,
+            "maxMs": 264,
+            "foregroundPercent": 2.725818310357017,
+            "rate": 1.6911276069282433
+          },
+          {
+            "kind": "render.gpu",
+            "label": "3D GPU 完成通知",
+            "channel": "gpu-task",
+            "ms": 790.3879999999999,
+            "count": 23.921,
+            "averageMs": 33.04159525103465,
+            "maxMs": 287,
+            "foregroundPercent": 5.587755390597383,
+            "rate": 1.6911276069282433
+          },
+          {
+            "kind": "ai.load",
+            "label": "LLM 載入往返",
+            "channel": "gpu-wall",
+            "ms": 0,
+            "count": 0,
+            "averageMs": null,
+            "maxMs": null,
+            "foregroundPercent": 0,
+            "rate": 0
+          },
+          {
+            "kind": "ai.wall",
+            "label": "LLM 回覆往返",
+            "channel": "gpu-wall",
+            "ms": 0,
+            "count": 0,
+            "averageMs": null,
+            "maxMs": null,
+            "foregroundPercent": 0,
+            "rate": 0
+          },
+          {
+            "kind": "ai.gpu",
+            "label": "LLM GPU 完成通知",
+            "channel": "gpu-task",
+            "ms": 0,
+            "count": 0,
+            "averageMs": null,
+            "maxMs": null,
+            "foregroundPercent": 0,
+            "rate": 0
+          },
+          {
+            "kind": "vision.wall",
+            "label": "相機整體往返",
+            "channel": "wall",
+            "ms": 0,
+            "count": 0,
+            "averageMs": null,
+            "maxMs": null,
+            "foregroundPercent": 0,
+            "rate": 0
+          },
+          {
+            "kind": "vision.wait",
+            "label": "相機排隊",
+            "channel": "wait",
+            "ms": 0,
+            "count": 0,
+            "averageMs": null,
+            "maxMs": null,
+            "foregroundPercent": 0,
+            "rate": 0
+          },
+          {
+            "kind": "ai.wait",
+            "label": "LLM 排隊",
+            "channel": "wait",
+            "ms": 0,
+            "count": 0,
+            "averageMs": null,
+            "maxMs": null,
+            "foregroundPercent": 0,
+            "rate": 0
+          },
+          {
+            "kind": "load.wall",
+            "label": "模型／場景載入",
+            "channel": "wall",
+            "ms": 550.04,
+            "count": 1,
+            "averageMs": 550.04,
+            "maxMs": 752,
+            "foregroundPercent": 3.8885825379992927,
+            "rate": 0.07069635913750442
+          },
+          {
+            "kind": "render.frame",
+            "label": "3D 實際更新",
+            "channel": "counter",
+            "ms": 0,
+            "count": 23.921,
+            "averageMs": 0,
+            "maxMs": 0,
+            "foregroundPercent": 0,
+            "rate": 1.6911276069282433
+          },
+          {
+            "kind": "vision.frame",
+            "label": "辨識完成",
+            "channel": "counter",
+            "ms": 0,
+            "count": 0,
+            "averageMs": null,
+            "maxMs": null,
+            "foregroundPercent": 0,
+            "rate": 0
+          },
+          {
+            "kind": "camera.frame",
+            "label": "相機影格回呼",
+            "channel": "counter",
+            "ms": 0,
+            "count": 0,
+            "averageMs": null,
+            "maxMs": null,
+            "foregroundPercent": 0,
+            "rate": 0
+          }
+        ],
+        "loading": {
+          "cpuMs": 20.406,
+          "gpuMs": 835,
+          "cpuPercent": 0.1442629904559915,
+          "gpuPercent": 5.903145987981619
+        }
+      },
+      {
+        "windowMs": 900000,
+        "startMs": 1297,
+        "endMs": 15442,
+        "foregroundMs": 14145,
+        "tasks": [
+          {
+            "kind": "monitor.cpu",
+            "label": "效能面板更新",
+            "channel": "cpu-main",
+            "ms": 0,
+            "count": 0,
+            "averageMs": null,
+            "maxMs": null,
+            "foregroundPercent": 0,
+            "rate": 0
+          },
+          {
+            "kind": "render.cpu",
+            "label": "3D 更新／提交",
+            "channel": "cpu-main",
+            "ms": 19.406,
+            "count": 23.921,
+            "averageMs": 0.8112537101291751,
+            "maxMs": 3,
+            "foregroundPercent": 0.13719335454224107,
+            "rate": 1.6911276069282433
+          },
+          {
+            "kind": "framing.cpu",
+            "label": "Avatar 自動取景",
+            "channel": "cpu-main",
+            "ms": 1,
+            "count": 23.921,
+            "averageMs": 0.04180427239663894,
+            "maxMs": 1,
+            "foregroundPercent": 0.007069635913750442,
+            "rate": 1.6911276069282433
+          },
+          {
+            "kind": "evaluation.cpu",
+            "label": "姿勢角度評估",
+            "channel": "cpu-main",
+            "ms": 0,
+            "count": 0,
+            "averageMs": null,
+            "maxMs": null,
+            "foregroundPercent": 0,
+            "rate": 0
+          },
+          {
+            "kind": "pose.cpu",
+            "label": "骨架辨識",
+            "channel": "cpu-worker",
+            "ms": 0,
+            "count": 0,
+            "averageMs": null,
+            "maxMs": null,
+            "foregroundPercent": 0,
+            "rate": 0
+          },
+          {
+            "kind": "render.submit",
+            "label": "3D 提交 API",
+            "channel": "gpu-submit",
+            "ms": 385.567,
+            "count": 23.921,
+            "averageMs": 16.118347895154887,
+            "maxMs": 264,
+            "foregroundPercent": 2.725818310357017,
+            "rate": 1.6911276069282433
+          },
+          {
+            "kind": "render.gpu",
+            "label": "3D GPU 完成通知",
+            "channel": "gpu-task",
+            "ms": 790.3879999999999,
+            "count": 23.921,
+            "averageMs": 33.04159525103465,
+            "maxMs": 287,
+            "foregroundPercent": 5.587755390597383,
+            "rate": 1.6911276069282433
+          },
+          {
+            "kind": "ai.load",
+            "label": "LLM 載入往返",
+            "channel": "gpu-wall",
+            "ms": 0,
+            "count": 0,
+            "averageMs": null,
+            "maxMs": null,
+            "foregroundPercent": 0,
+            "rate": 0
+          },
+          {
+            "kind": "ai.wall",
+            "label": "LLM 回覆往返",
+            "channel": "gpu-wall",
+            "ms": 0,
+            "count": 0,
+            "averageMs": null,
+            "maxMs": null,
+            "foregroundPercent": 0,
+            "rate": 0
+          },
+          {
+            "kind": "ai.gpu",
+            "label": "LLM GPU 完成通知",
+            "channel": "gpu-task",
+            "ms": 0,
+            "count": 0,
+            "averageMs": null,
+            "maxMs": null,
+            "foregroundPercent": 0,
+            "rate": 0
+          },
+          {
+            "kind": "vision.wall",
+            "label": "相機整體往返",
+            "channel": "wall",
+            "ms": 0,
+            "count": 0,
+            "averageMs": null,
+            "maxMs": null,
+            "foregroundPercent": 0,
+            "rate": 0
+          },
+          {
+            "kind": "vision.wait",
+            "label": "相機排隊",
+            "channel": "wait",
+            "ms": 0,
+            "count": 0,
+            "averageMs": null,
+            "maxMs": null,
+            "foregroundPercent": 0,
+            "rate": 0
+          },
+          {
+            "kind": "ai.wait",
+            "label": "LLM 排隊",
+            "channel": "wait",
+            "ms": 0,
+            "count": 0,
+            "averageMs": null,
+            "maxMs": null,
+            "foregroundPercent": 0,
+            "rate": 0
+          },
+          {
+            "kind": "load.wall",
+            "label": "模型／場景載入",
+            "channel": "wall",
+            "ms": 550.04,
+            "count": 1,
+            "averageMs": 550.04,
+            "maxMs": 752,
+            "foregroundPercent": 3.8885825379992927,
+            "rate": 0.07069635913750442
+          },
+          {
+            "kind": "render.frame",
+            "label": "3D 實際更新",
+            "channel": "counter",
+            "ms": 0,
+            "count": 23.921,
+            "averageMs": 0,
+            "maxMs": 0,
+            "foregroundPercent": 0,
+            "rate": 1.6911276069282433
+          },
+          {
+            "kind": "vision.frame",
+            "label": "辨識完成",
+            "channel": "counter",
+            "ms": 0,
+            "count": 0,
+            "averageMs": null,
+            "maxMs": null,
+            "foregroundPercent": 0,
+            "rate": 0
+          },
+          {
+            "kind": "camera.frame",
+            "label": "相機影格回呼",
+            "channel": "counter",
+            "ms": 0,
+            "count": 0,
+            "averageMs": null,
+            "maxMs": null,
+            "foregroundPercent": 0,
+            "rate": 0
+          }
+        ],
+        "loading": {
+          "cpuMs": 20.406,
+          "gpuMs": 835,
+          "cpuPercent": 0.1442629904559915,
+          "gpuPercent": 5.903145987981619
+        }
+      },
+      {
+        "windowMs": 1800000,
+        "startMs": 1297,
+        "endMs": 15442,
+        "foregroundMs": 14145,
+        "tasks": [
+          {
+            "kind": "monitor.cpu",
+            "label": "效能面板更新",
+            "channel": "cpu-main",
+            "ms": 0,
+            "count": 0,
+            "averageMs": null,
+            "maxMs": null,
+            "foregroundPercent": 0,
+            "rate": 0
+          },
+          {
+            "kind": "render.cpu",
+            "label": "3D 更新／提交",
+            "channel": "cpu-main",
+            "ms": 19.406,
+            "count": 23.921,
+            "averageMs": 0.8112537101291751,
+            "maxMs": 3,
+            "foregroundPercent": 0.13719335454224107,
+            "rate": 1.6911276069282433
+          },
+          {
+            "kind": "framing.cpu",
+            "label": "Avatar 自動取景",
+            "channel": "cpu-main",
+            "ms": 1,
+            "count": 23.921,
+            "averageMs": 0.04180427239663894,
+            "maxMs": 1,
+            "foregroundPercent": 0.007069635913750442,
+            "rate": 1.6911276069282433
+          },
+          {
+            "kind": "evaluation.cpu",
+            "label": "姿勢角度評估",
+            "channel": "cpu-main",
+            "ms": 0,
+            "count": 0,
+            "averageMs": null,
+            "maxMs": null,
+            "foregroundPercent": 0,
+            "rate": 0
+          },
+          {
+            "kind": "pose.cpu",
+            "label": "骨架辨識",
+            "channel": "cpu-worker",
+            "ms": 0,
+            "count": 0,
+            "averageMs": null,
+            "maxMs": null,
+            "foregroundPercent": 0,
+            "rate": 0
+          },
+          {
+            "kind": "render.submit",
+            "label": "3D 提交 API",
+            "channel": "gpu-submit",
+            "ms": 385.567,
+            "count": 23.921,
+            "averageMs": 16.118347895154887,
+            "maxMs": 264,
+            "foregroundPercent": 2.725818310357017,
+            "rate": 1.6911276069282433
+          },
+          {
+            "kind": "render.gpu",
+            "label": "3D GPU 完成通知",
+            "channel": "gpu-task",
+            "ms": 790.3879999999999,
+            "count": 23.921,
+            "averageMs": 33.04159525103465,
+            "maxMs": 287,
+            "foregroundPercent": 5.587755390597383,
+            "rate": 1.6911276069282433
+          },
+          {
+            "kind": "ai.load",
+            "label": "LLM 載入往返",
+            "channel": "gpu-wall",
+            "ms": 0,
+            "count": 0,
+            "averageMs": null,
+            "maxMs": null,
+            "foregroundPercent": 0,
+            "rate": 0
+          },
+          {
+            "kind": "ai.wall",
+            "label": "LLM 回覆往返",
+            "channel": "gpu-wall",
+            "ms": 0,
+            "count": 0,
+            "averageMs": null,
+            "maxMs": null,
+            "foregroundPercent": 0,
+            "rate": 0
+          },
+          {
+            "kind": "ai.gpu",
+            "label": "LLM GPU 完成通知",
+            "channel": "gpu-task",
+            "ms": 0,
+            "count": 0,
+            "averageMs": null,
+            "maxMs": null,
+            "foregroundPercent": 0,
+            "rate": 0
+          },
+          {
+            "kind": "vision.wall",
+            "label": "相機整體往返",
+            "channel": "wall",
+            "ms": 0,
+            "count": 0,
+            "averageMs": null,
+            "maxMs": null,
+            "foregroundPercent": 0,
+            "rate": 0
+          },
+          {
+            "kind": "vision.wait",
+            "label": "相機排隊",
+            "channel": "wait",
+            "ms": 0,
+            "count": 0,
+            "averageMs": null,
+            "maxMs": null,
+            "foregroundPercent": 0,
+            "rate": 0
+          },
+          {
+            "kind": "ai.wait",
+            "label": "LLM 排隊",
+            "channel": "wait",
+            "ms": 0,
+            "count": 0,
+            "averageMs": null,
+            "maxMs": null,
+            "foregroundPercent": 0,
+            "rate": 0
+          },
+          {
+            "kind": "load.wall",
+            "label": "模型／場景載入",
+            "channel": "wall",
+            "ms": 550.04,
+            "count": 1,
+            "averageMs": 550.04,
+            "maxMs": 752,
+            "foregroundPercent": 3.8885825379992927,
+            "rate": 0.07069635913750442
+          },
+          {
+            "kind": "render.frame",
+            "label": "3D 實際更新",
+            "channel": "counter",
+            "ms": 0,
+            "count": 23.921,
+            "averageMs": 0,
+            "maxMs": 0,
+            "foregroundPercent": 0,
+            "rate": 1.6911276069282433
+          },
+          {
+            "kind": "vision.frame",
+            "label": "辨識完成",
+            "channel": "counter",
+            "ms": 0,
+            "count": 0,
+            "averageMs": null,
+            "maxMs": null,
+            "foregroundPercent": 0,
+            "rate": 0
+          },
+          {
+            "kind": "camera.frame",
+            "label": "相機影格回呼",
+            "channel": "counter",
+            "ms": 0,
+            "count": 0,
+            "averageMs": null,
+            "maxMs": null,
+            "foregroundPercent": 0,
+            "rate": 0
+          }
+        ],
+        "loading": {
+          "cpuMs": 20.406,
+          "gpuMs": 835,
+          "cpuPercent": 0.1442629904559915,
+          "gpuPercent": 5.903145987981619
+        }
+      }
+    ],
+    "baseline": null,
+    "recentSpans": [
+      {
+        "kind": "render.gpu",
+        "startMs": 3002,
+        "endMs": 3013,
+        "durationMs": 11,
+        "submittedMs": 3005,
+        "completionLatencyMs": 8,
+        "source": "webgl-fence"
+      },
+      {
+        "kind": "render.submit",
+        "startMs": 3002,
+        "endMs": 3005,
+        "durationMs": 3
+      },
+      {
+        "kind": "render.frame",
+        "startMs": 3005,
+        "endMs": 3005,
+        "durationMs": 0
+      },
+      {
+        "kind": "framing.cpu",
+        "startMs": 3002,
+        "endMs": 3002,
+        "durationMs": 0
+      },
+      {
+        "kind": "render.cpu",
+        "startMs": 3001,
+        "endMs": 3002,
+        "durationMs": 1
+      },
+      {
+        "kind": "render.gpu",
+        "startMs": 2917,
+        "endMs": 2929,
+        "durationMs": 12,
+        "submittedMs": 2920,
+        "completionLatencyMs": 9,
+        "source": "webgl-fence"
+      },
+      {
+        "kind": "render.submit",
+        "startMs": 2917,
+        "endMs": 2920,
+        "durationMs": 3
+      },
+      {
+        "kind": "render.frame",
+        "startMs": 2920,
+        "endMs": 2920,
+        "durationMs": 0
+      },
+      {
+        "kind": "framing.cpu",
+        "startMs": 2917,
+        "endMs": 2917,
+        "durationMs": 0
+      },
+      {
+        "kind": "render.cpu",
+        "startMs": 2917,
+        "endMs": 2917,
+        "durationMs": 0
+      },
+      {
+        "kind": "render.gpu",
+        "startMs": 2884,
+        "endMs": 2905,
+        "durationMs": 21,
+        "submittedMs": 2887,
+        "completionLatencyMs": 18,
+        "source": "webgl-fence"
+      },
+      {
+        "kind": "render.submit",
+        "startMs": 2884,
+        "endMs": 2887,
+        "durationMs": 3
+      },
+      {
+        "kind": "render.frame",
+        "startMs": 2887,
+        "endMs": 2887,
+        "durationMs": 0
+      },
+      {
+        "kind": "framing.cpu",
+        "startMs": 2884,
+        "endMs": 2884,
+        "durationMs": 0
+      },
+      {
+        "kind": "render.cpu",
+        "startMs": 2883,
+        "endMs": 2884,
+        "durationMs": 1
+      },
+      {
+        "kind": "render.gpu",
+        "startMs": 2851,
+        "endMs": 2862,
+        "durationMs": 11,
+        "submittedMs": 2853,
+        "completionLatencyMs": 9,
+        "source": "webgl-fence"
+      },
+      {
+        "kind": "render.submit",
+        "startMs": 2851,
+        "endMs": 2853,
+        "durationMs": 2
+      },
+      {
+        "kind": "render.frame",
+        "startMs": 2853,
+        "endMs": 2853,
+        "durationMs": 0
+      },
+      {
+        "kind": "framing.cpu",
+        "startMs": 2851,
+        "endMs": 2851,
+        "durationMs": 0
+      },
+      {
+        "kind": "render.cpu",
+        "startMs": 2850,
+        "endMs": 2851,
+        "durationMs": 1
+      },
+      {
+        "kind": "render.gpu",
+        "startMs": 2818,
+        "endMs": 2829,
+        "durationMs": 11,
+        "submittedMs": 2820,
+        "completionLatencyMs": 9,
+        "source": "webgl-fence"
+      },
+      {
+        "kind": "render.submit",
+        "startMs": 2818,
+        "endMs": 2820,
+        "durationMs": 2
+      },
+      {
+        "kind": "render.frame",
+        "startMs": 2820,
+        "endMs": 2820,
+        "durationMs": 0
+      },
+      {
+        "kind": "framing.cpu",
+        "startMs": 2818,
+        "endMs": 2818,
+        "durationMs": 0
+      },
+      {
+        "kind": "render.cpu",
+        "startMs": 2817,
+        "endMs": 2818,
+        "durationMs": 1
+      },
+      {
+        "kind": "render.gpu",
+        "startMs": 2784,
+        "endMs": 2796,
+        "durationMs": 12,
+        "submittedMs": 2787,
+        "completionLatencyMs": 9,
+        "source": "webgl-fence"
+      },
+      {
+        "kind": "render.submit",
+        "startMs": 2784,
+        "endMs": 2787,
+        "durationMs": 3
+      },
+      {
+        "kind": "render.frame",
+        "startMs": 2787,
+        "endMs": 2787,
+        "durationMs": 0
+      },
+      {
+        "kind": "framing.cpu",
+        "startMs": 2784,
+        "endMs": 2784,
+        "durationMs": 0
+      },
+      {
+        "kind": "render.cpu",
+        "startMs": 2783,
+        "endMs": 2784,
+        "durationMs": 1
+      },
+      {
+        "kind": "render.gpu",
+        "startMs": 2751,
+        "endMs": 2762,
+        "durationMs": 11,
+        "submittedMs": 2753,
+        "completionLatencyMs": 9,
+        "source": "webgl-fence"
+      },
+      {
+        "kind": "render.submit",
+        "startMs": 2751,
+        "endMs": 2753,
+        "durationMs": 2
+      },
+      {
+        "kind": "render.frame",
+        "startMs": 2753,
+        "endMs": 2753,
+        "durationMs": 0
+      },
+      {
+        "kind": "framing.cpu",
+        "startMs": 2751,
+        "endMs": 2751,
+        "durationMs": 0
+      },
+      {
+        "kind": "render.cpu",
+        "startMs": 2750,
+        "endMs": 2751,
+        "durationMs": 1
+      },
+      {
+        "kind": "render.gpu",
+        "startMs": 2718,
+        "endMs": 2728,
+        "durationMs": 10,
+        "submittedMs": 2720,
+        "completionLatencyMs": 8,
+        "source": "webgl-fence"
+      },
+      {
+        "kind": "render.submit",
+        "startMs": 2718,
+        "endMs": 2720,
+        "durationMs": 2
+      },
+      {
+        "kind": "render.frame",
+        "startMs": 2720,
+        "endMs": 2720,
+        "durationMs": 0
+      },
+      {
+        "kind": "framing.cpu",
+        "startMs": 2718,
+        "endMs": 2718,
+        "durationMs": 0
+      },
+      {
+        "kind": "render.cpu",
+        "startMs": 2717,
+        "endMs": 2718,
+        "durationMs": 1
+      },
+      {
+        "kind": "render.gpu",
+        "startMs": 2684,
+        "endMs": 2696,
+        "durationMs": 12,
+        "submittedMs": 2687,
+        "completionLatencyMs": 9,
+        "source": "webgl-fence"
+      },
+      {
+        "kind": "render.submit",
+        "startMs": 2684,
+        "endMs": 2687,
+        "durationMs": 3
+      },
+      {
+        "kind": "render.frame",
+        "startMs": 2687,
+        "endMs": 2687,
+        "durationMs": 0
+      },
+      {
+        "kind": "framing.cpu",
+        "startMs": 2684,
+        "endMs": 2684,
+        "durationMs": 0
+      },
+      {
+        "kind": "render.cpu",
+        "startMs": 2684,
+        "endMs": 2684,
+        "durationMs": 0
+      },
+      {
+        "kind": "render.gpu",
+        "startMs": 2651,
+        "endMs": 2663,
+        "durationMs": 12,
+        "submittedMs": 2654,
+        "completionLatencyMs": 9,
+        "source": "webgl-fence"
+      },
+      {
+        "kind": "render.submit",
+        "startMs": 2651,
+        "endMs": 2654,
+        "durationMs": 3
+      },
+      {
+        "kind": "render.frame",
+        "startMs": 2654,
+        "endMs": 2654,
+        "durationMs": 0
+      },
+      {
+        "kind": "framing.cpu",
+        "startMs": 2651,
+        "endMs": 2651,
+        "durationMs": 0
+      },
+      {
+        "kind": "render.cpu",
+        "startMs": 2650,
+        "endMs": 2651,
+        "durationMs": 1
+      },
+      {
+        "kind": "render.gpu",
+        "startMs": 2618,
+        "endMs": 2630,
+        "durationMs": 12,
+        "submittedMs": 2621,
+        "completionLatencyMs": 9,
+        "source": "webgl-fence"
+      },
+      {
+        "kind": "render.submit",
+        "startMs": 2618,
+        "endMs": 2621,
+        "durationMs": 3
+      },
+      {
+        "kind": "render.frame",
+        "startMs": 2621,
+        "endMs": 2621,
+        "durationMs": 0
+      },
+      {
+        "kind": "framing.cpu",
+        "startMs": 2618,
+        "endMs": 2618,
+        "durationMs": 0
+      },
+      {
+        "kind": "render.cpu",
+        "startMs": 2617,
+        "endMs": 2618,
+        "durationMs": 1
+      },
+      {
+        "kind": "render.gpu",
+        "startMs": 2584,
+        "endMs": 2600,
+        "durationMs": 16,
+        "submittedMs": 2592,
+        "completionLatencyMs": 8,
+        "source": "webgl-fence"
+      },
+      {
+        "kind": "render.submit",
+        "startMs": 2584,
+        "endMs": 2592,
+        "durationMs": 8
+      },
+      {
+        "kind": "render.frame",
+        "startMs": 2592,
+        "endMs": 2592,
+        "durationMs": 0
+      },
+      {
+        "kind": "framing.cpu",
+        "startMs": 2584,
+        "endMs": 2584,
+        "durationMs": 0
+      },
+      {
+        "kind": "render.cpu",
+        "startMs": 2583,
+        "endMs": 2584,
+        "durationMs": 1
+      },
+      {
+        "kind": "render.gpu",
+        "startMs": 2551,
+        "endMs": 2562,
+        "durationMs": 11,
+        "submittedMs": 2554,
+        "completionLatencyMs": 8,
+        "source": "webgl-fence"
+      },
+      {
+        "kind": "render.submit",
+        "startMs": 2551,
+        "endMs": 2554,
+        "durationMs": 3
+      },
+      {
+        "kind": "render.frame",
+        "startMs": 2554,
+        "endMs": 2554,
+        "durationMs": 0
+      },
+      {
+        "kind": "framing.cpu",
+        "startMs": 2551,
+        "endMs": 2551,
+        "durationMs": 0
+      },
+      {
+        "kind": "render.cpu",
+        "startMs": 2550,
+        "endMs": 2551,
+        "durationMs": 1
+      },
+      {
+        "kind": "render.gpu",
+        "startMs": 2518,
+        "endMs": 2529,
+        "durationMs": 11,
+        "submittedMs": 2520,
+        "completionLatencyMs": 9,
+        "source": "webgl-fence"
+      },
+      {
+        "kind": "render.submit",
+        "startMs": 2518,
+        "endMs": 2520,
+        "durationMs": 2
+      },
+      {
+        "kind": "render.frame",
+        "startMs": 2520,
+        "endMs": 2520,
+        "durationMs": 0
+      },
+      {
+        "kind": "framing.cpu",
+        "startMs": 2517,
+        "endMs": 2518,
+        "durationMs": 1
+      },
+      {
+        "kind": "render.cpu",
+        "startMs": 2517,
+        "endMs": 2517,
+        "durationMs": 0
+      },
+      {
+        "kind": "render.gpu",
+        "startMs": 2484,
+        "endMs": 2496,
+        "durationMs": 12,
+        "submittedMs": 2487,
+        "completionLatencyMs": 9,
+        "source": "webgl-fence"
+      },
+      {
+        "kind": "render.submit",
+        "startMs": 2484,
+        "endMs": 2487,
+        "durationMs": 3
+      },
+      {
+        "kind": "render.frame",
+        "startMs": 2487,
+        "endMs": 2487,
+        "durationMs": 0
+      },
+      {
+        "kind": "framing.cpu",
+        "startMs": 2484,
+        "endMs": 2484,
+        "durationMs": 0
+      },
+      {
+        "kind": "render.cpu",
+        "startMs": 2483,
+        "endMs": 2484,
+        "durationMs": 1
+      },
+      {
+        "kind": "render.gpu",
+        "startMs": 2451,
+        "endMs": 2464,
+        "durationMs": 13,
+        "submittedMs": 2455,
+        "completionLatencyMs": 9,
+        "source": "webgl-fence"
+      },
+      {
+        "kind": "render.submit",
+        "startMs": 2451,
+        "endMs": 2455,
+        "durationMs": 4
+      },
+      {
+        "kind": "render.frame",
+        "startMs": 2455,
+        "endMs": 2455,
+        "durationMs": 0
+      },
+      {
+        "kind": "framing.cpu",
+        "startMs": 2451,
+        "endMs": 2451,
+        "durationMs": 0
+      },
+      {
+        "kind": "render.cpu",
+        "startMs": 2450,
+        "endMs": 2451,
+        "durationMs": 1
+      },
+      {
+        "kind": "render.gpu",
+        "startMs": 2418,
+        "endMs": 2431,
+        "durationMs": 13,
+        "submittedMs": 2422,
+        "completionLatencyMs": 9,
+        "source": "webgl-fence"
+      },
+      {
+        "kind": "render.frame",
+        "startMs": 2423,
+        "endMs": 2423,
+        "durationMs": 0
+      },
+      {
+        "kind": "render.submit",
+        "startMs": 2418,
+        "endMs": 2422,
+        "durationMs": 4
+      },
+      {
+        "kind": "framing.cpu",
+        "startMs": 2418,
+        "endMs": 2418,
+        "durationMs": 0
+      },
+      {
+        "kind": "render.cpu",
+        "startMs": 2417,
+        "endMs": 2418,
+        "durationMs": 1
+      },
+      {
+        "kind": "render.gpu",
+        "startMs": 2369,
+        "endMs": 2383,
+        "durationMs": 14,
+        "submittedMs": 2375,
+        "completionLatencyMs": 8,
+        "source": "webgl-fence"
+      },
+      {
+        "kind": "render.submit",
+        "startMs": 2369,
+        "endMs": 2375,
+        "durationMs": 6
+      },
+      {
+        "kind": "render.frame",
+        "startMs": 2375,
+        "endMs": 2375,
+        "durationMs": 0
+      },
+      {
+        "kind": "framing.cpu",
+        "startMs": 2369,
+        "endMs": 2369,
+        "durationMs": 0
+      },
+      {
+        "kind": "render.cpu",
+        "startMs": 2368,
+        "endMs": 2369,
+        "durationMs": 1
+      },
+      {
+        "kind": "render.gpu",
+        "startMs": 2079,
+        "endMs": 2366,
+        "durationMs": 287,
+        "submittedMs": 2343,
+        "completionLatencyMs": 23,
+        "source": "webgl-fence"
+      },
+      {
+        "kind": "render.frame",
+        "startMs": 2353,
+        "endMs": 2353,
+        "durationMs": 0
+      },
+      {
+        "kind": "render.submit",
+        "startMs": 2079,
+        "endMs": 2343,
+        "durationMs": 264
+      },
+      {
+        "kind": "framing.cpu",
+        "startMs": 2079,
+        "endMs": 2079,
+        "durationMs": 0
+      },
+      {
+        "kind": "render.cpu",
+        "startMs": 2076,
+        "endMs": 2079,
+        "durationMs": 3
+      },
+      {
+        "kind": "load.wall",
+        "startMs": 1320,
+        "endMs": 2072,
+        "durationMs": 752
+      },
+      {
+        "kind": "render.gpu",
+        "startMs": 1940,
+        "endMs": 1950,
+        "durationMs": 10,
+        "submittedMs": 1941,
+        "completionLatencyMs": 9,
+        "source": "webgl-fence"
+      },
+      {
+        "kind": "render.submit",
+        "startMs": 1940,
+        "endMs": 1941,
+        "durationMs": 1
+      },
+      {
+        "kind": "render.frame",
+        "startMs": 1941,
+        "endMs": 1941,
+        "durationMs": 0
+      },
+      {
+        "kind": "framing.cpu",
+        "startMs": 1940,
+        "endMs": 1940,
+        "durationMs": 0
+      },
+      {
+        "kind": "render.cpu",
+        "startMs": 1940,
+        "endMs": 1940,
+        "durationMs": 0
+      },
+      {
+        "kind": "render.gpu",
+        "startMs": 1929,
+        "endMs": 1940,
+        "durationMs": 11,
+        "submittedMs": 1930,
+        "completionLatencyMs": 10,
+        "source": "webgl-fence"
+      },
+      {
+        "kind": "render.gpu",
+        "startMs": 1799,
+        "endMs": 1939,
+        "durationMs": 140,
+        "submittedMs": 1800,
+        "completionLatencyMs": 139,
+        "source": "webgl-fence"
+      },
+      {
+        "kind": "render.gpu",
+        "startMs": 1876,
+        "endMs": 1939,
+        "durationMs": 63,
+        "submittedMs": 1878,
+        "completionLatencyMs": 61,
+        "source": "webgl-fence"
+      },
+      {
+        "kind": "render.submit",
+        "startMs": 1929,
+        "endMs": 1930,
+        "durationMs": 1
+      },
+      {
+        "kind": "render.frame",
+        "startMs": 1930,
+        "endMs": 1930,
+        "durationMs": 0
+      },
+      {
+        "kind": "framing.cpu",
+        "startMs": 1929,
+        "endMs": 1929,
+        "durationMs": 0
+      },
+      {
+        "kind": "render.cpu",
+        "startMs": 1929,
+        "endMs": 1929,
+        "durationMs": 0
+      },
+      {
+        "kind": "render.submit",
+        "startMs": 1876,
+        "endMs": 1878,
+        "durationMs": 2
+      },
+      {
+        "kind": "render.frame",
+        "startMs": 1878,
+        "endMs": 1878,
+        "durationMs": 0
+      },
+      {
+        "kind": "framing.cpu",
+        "startMs": 1876,
+        "endMs": 1876,
+        "durationMs": 0
+      },
+      {
+        "kind": "render.cpu",
+        "startMs": 1875,
+        "endMs": 1876,
+        "durationMs": 1
+      },
+      {
+        "kind": "render.submit",
+        "startMs": 1799,
+        "endMs": 1800,
+        "durationMs": 1
+      },
+      {
+        "kind": "render.frame",
+        "startMs": 1800,
+        "endMs": 1800,
+        "durationMs": 0
+      },
+      {
+        "kind": "framing.cpu",
+        "startMs": 1799,
+        "endMs": 1799,
+        "durationMs": 0
+      },
+      {
+        "kind": "render.cpu",
+        "startMs": 1799,
+        "endMs": 1799,
+        "durationMs": 0
+      },
+      {
+        "kind": "render.gpu",
+        "startMs": 1729,
+        "endMs": 1771,
+        "durationMs": 42,
+        "submittedMs": 1738,
+        "completionLatencyMs": 33,
+        "source": "webgl-fence"
+      },
+      {
+        "kind": "render.submit",
+        "startMs": 1729,
+        "endMs": 1738,
+        "durationMs": 9
+      },
+      {
+        "kind": "render.frame",
+        "startMs": 1738,
+        "endMs": 1738,
+        "durationMs": 0
+      },
+      {
+        "kind": "framing.cpu",
+        "startMs": 1729,
+        "endMs": 1729,
+        "durationMs": 0
+      },
+      {
+        "kind": "render.cpu",
+        "startMs": 1729,
+        "endMs": 1729,
+        "durationMs": 0
+      }
+    ],
+    "buckets": [
+      {
+        "atMs": 1000,
+        "tasks": {
+          "framing.cpu": {
+            "ms": 0,
+            "count": 7,
+            "maxMs": 0,
+            "firstStartMs": 1598,
+            "lastEndMs": 1940
+          },
+          "render.cpu": {
+            "ms": 2,
+            "count": 7,
+            "maxMs": 1,
+            "firstStartMs": 1597,
+            "lastEndMs": 1940
+          },
+          "render.submit": {
+            "ms": 89,
+            "count": 7,
+            "maxMs": 55,
+            "firstStartMs": 1598,
+            "lastEndMs": 1941
+          },
+          "render.frame": {
+            "ms": 0,
+            "count": 7,
+            "maxMs": 0,
+            "firstStartMs": 1654,
+            "lastEndMs": 1941
+          },
+          "render.gpu": {
+            "ms": 396,
+            "count": 7,
+            "maxMs": 140,
+            "firstStartMs": 1598,
+            "lastEndMs": 1950
+          },
+          "@gpu": [
+            [
+              1598,
+              1687
+            ],
+            [
+              1688,
+              1771
+            ],
+            [
+              1799,
+              1950
+            ]
+          ],
+          "load.wall": {
+            "ms": 680,
+            "count": 0,
+            "maxMs": 0,
+            "firstStartMs": 1320,
+            "lastEndMs": 2072
+          }
+        }
+      },
+      {
+        "atMs": 2000,
+        "tasks": {
+          "load.wall": {
+            "ms": 72,
+            "count": 1,
+            "maxMs": 752,
+            "firstStartMs": 1320,
+            "lastEndMs": 2072
+          },
+          "framing.cpu": {
+            "ms": 1,
+            "count": 18,
+            "maxMs": 1,
+            "firstStartMs": 2079,
+            "lastEndMs": 2917
+          },
+          "render.cpu": {
+            "ms": 17,
+            "count": 18,
+            "maxMs": 3,
+            "firstStartMs": 2076,
+            "lastEndMs": 2917
+          },
+          "render.submit": {
+            "ms": 320,
+            "count": 18,
+            "maxMs": 264,
+            "firstStartMs": 2079,
+            "lastEndMs": 2920
+          },
+          "render.frame": {
+            "ms": 0,
+            "count": 18,
+            "maxMs": 0,
+            "firstStartMs": 2353,
+            "lastEndMs": 2920
+          },
+          "render.gpu": {
+            "ms": 501,
+            "count": 18,
+            "maxMs": 287,
+            "firstStartMs": 2079,
+            "lastEndMs": 2929
+          },
+          "@gpu": [
+            [
+              2079,
+              2366
+            ],
+            [
+              2369,
+              2383
+            ],
+            [
+              2418,
+              2431
+            ],
+            [
+              2451,
+              2464
+            ],
+            [
+              2484,
+              2496
+            ],
+            [
+              2518,
+              2529
+            ],
+            [
+              2551,
+              2562
+            ],
+            [
+              2584,
+              2600
+            ],
+            [
+              2618,
+              2630
+            ],
+            [
+              2651,
+              2663
+            ],
+            [
+              2684,
+              2696
+            ],
+            [
+              2718,
+              2728
+            ],
+            [
+              2751,
+              2762
+            ],
+            [
+              2784,
+              2796
+            ],
+            [
+              2818,
+              2829
+            ],
+            [
+              2851,
+              2862
+            ],
+            [
+              2884,
+              2905
+            ],
+            [
+              2917,
+              2929
+            ]
+          ]
+        }
+      },
+      {
+        "atMs": 3000,
+        "tasks": {
+          "framing.cpu": {
+            "ms": 0,
+            "count": 1,
+            "maxMs": 0,
+            "firstStartMs": 3002,
+            "lastEndMs": 3002
+          },
+          "render.cpu": {
+            "ms": 1,
+            "count": 1,
+            "maxMs": 1,
+            "firstStartMs": 3001,
+            "lastEndMs": 3002
+          },
+          "render.submit": {
+            "ms": 3,
+            "count": 1,
+            "maxMs": 3,
+            "firstStartMs": 3002,
+            "lastEndMs": 3005
+          },
+          "render.frame": {
+            "ms": 0,
+            "count": 1,
+            "maxMs": 0,
+            "firstStartMs": 3005,
+            "lastEndMs": 3005
+          },
+          "render.gpu": {
+            "ms": 11,
+            "count": 1,
+            "maxMs": 11,
+            "firstStartMs": 3002,
+            "lastEndMs": 3013
+          },
+          "@gpu": [
+            [
+              3002,
+              3013
+            ]
+          ]
+        }
+      }
+    ],
+    "gpuCompletion": {
+      "render": {
+        "supported": true,
+        "status": "observing",
+        "submitted": 26,
+        "completed": 26,
+        "pending": 0,
+        "oldestPendingMs": null,
+        "skipped": 0,
+        "failed": 0,
+        "aborted": 0,
+        "pollIntervalMs": 8,
+        "timeoutMs": 10000,
+        "limit": 4,
+        "source": "webgl-fence",
+        "scope": "First observation of completion, not exact GPU execution time. Zero-timeout checks; no blocking finish."
+      },
+      "llm": {
+        "status": "initializing"
+      }
+    }
+  },
+  "scheduler": {
+    "scope": "Application tasks serialized; rendering capped separately. Does not preempt native GPU commands or prove lower memory usage.",
+    "mode": "practice",
+    "renderFPS": 30,
+    "visionPaused": false,
+    "active": null,
+    "queued": [],
+    "completed": 1,
+    "cancelled": 0,
+    "dropped": 0,
+    "blockedReason": null,
+    "history": [
+      {
+        "atMs": 1297,
+        "phase": "foreground",
+        "kind": "policy",
+        "id": null
+      },
+      {
+        "atMs": 1320,
+        "phase": "start",
+        "kind": "scene-load",
+        "id": 1,
+        "queuedAt": 1320,
+        "startedAt": 1320
+      },
+      {
+        "atMs": 2072,
+        "phase": "finish",
+        "kind": "scene-load",
+        "id": 1,
+        "queuedAt": 1320,
+        "startedAt": 1320
+      }
+    ],
+    "preferences": {
+      "renderFPS": 30,
+      "responseSeconds": 30,
+      "auto": true,
+      "cpuFactor": 1,
+      "gpuFactor": 1
+    },
+    "adaptive": {
+      "enabled": true,
+      "cpuFactor": 1,
+      "gpuFactor": 1,
+      "limits": {
+        "cpu": 1,
+        "gpu": 1
+      },
+      "cpu": {
+        "scale": 1,
+        "bad": 0,
+        "good": 13,
+        "changed": null,
+        "pressure": null,
+        "reason": "initial"
+      },
+      "gpu": {
+        "scale": 1,
+        "bad": 0,
+        "good": 5,
+        "changed": null,
+        "pressure": 2362,
+        "reason": "initial"
+      },
+      "caps": {
+        "cpuFactor": 1,
+        "gpuFactor": 1,
+        "render": 60,
+        "camera": 60,
+        "analysis": 15,
+        "hintMs": 250,
+        "optionalLLM": true,
+        "cooldownScale": 1,
+        "pixelScale": 1
+      },
+      "windows": 13,
+      "lastSample": {
+        "atMs": 14515,
+        "elapsedMs": 1020,
+        "cpuTaskRatio": 0,
+        "loopDelayMs": 21,
+        "renderRatio": null,
+        "memoryRatio": null,
+        "gpuLatencyMs": null,
+        "gpuKnown": true,
+        "gpuPending": 0,
+        "oldestPendingMs": null
+      },
+      "history": [],
+      "measurement": "CPU task elapsed sums, event-loop delay, JS heap ratio and GPU completion notification proxies; not hardware utilization, physical RAM or thermal measurement."
+    }
+  },
+  "runtime": {
+    "schema": 1,
+    "persistence": true,
+    "previousSessionUnclean": false,
+    "previous": {
+      "version": "0.18.26",
+      "unclean": false,
+      "events": [
+        {
+          "at": "2026-12-17T13:30:52.137Z",
+          "type": "app-start"
+        },
+        {
+          "at": "2026-12-17T13:30:52.138Z",
+          "type": "scheduler",
+          "phase": "foreground",
+          "source": "policy"
+        },
+        {
+          "at": "2026-12-17T13:30:52.138Z",
+          "type": "workload",
+          "phase": "factor-change",
+          "code": "cpu-1-gpu-1"
+        },
+        {
+          "at": "2026-12-17T13:30:52.149Z",
+          "type": "hint_displayed",
+          "code": "course"
+        },
+        {
+          "at": "2026-12-17T13:30:52.150Z",
+          "type": "scheduler",
+          "phase": "start",
+          "source": "scene-load"
+        },
+        {
+          "at": "2026-12-17T13:30:52.151Z",
+          "type": "sound-wish",
+          "phase": "silence"
+        },
+        {
+          "at": "2026-12-17T13:30:52.151Z",
+          "type": "ai",
+          "phase": "off",
+          "code": "none",
+          "source": "idle",
+          "selected": 1024,
+          "loading": null,
+          "active": null
+        },
+        {
+          "at": "2026-12-17T13:30:52.153Z",
+          "type": "ai",
+          "phase": "off",
+          "code": "none",
+          "source": "environment",
+          "selected": 1024,
+          "loading": null,
+          "active": null
+        },
+        {
+          "at": "2026-12-17T13:30:52.153Z",
+          "type": "ai",
+          "phase": "error",
+          "code": "IOS_USE_APP",
+          "source": "environment",
+          "selected": 1024,
+          "loading": null,
+          "active": null
+        },
+        {
+          "at": "2026-12-17T13:30:52.156Z",
+          "type": "keyboard",
+          "phase": "down",
+          "code": "0"
+        },
+        {
+          "at": "2026-12-17T13:30:52.156Z",
+          "type": "scene-start",
+          "phase": "webgl-context"
+        },
+        {
+          "at": "2026-12-17T13:30:52.308Z",
+          "type": "net",
+          "phase": "start",
+          "code": "taxi.glb:0:0:0:634"
+        },
+        {
+          "at": "2026-12-17T13:30:52.675Z",
+          "type": "gpu-ledger",
+          "phase": "fits",
+          "code": "coach:24:24"
+        },
+        {
+          "at": "2026-12-17T13:30:52.676Z",
+          "type": "coach-textures",
+          "phase": "kept",
+          "code": "2048:0:24:24"
+        },
+        {
+          "at": "2026-12-17T13:30:52.901Z",
+          "type": "scene-ready"
+        },
+        {
+          "at": "2026-12-17T13:30:52.903Z",
+          "type": "play-mode",
+          "phase": "on"
+        },
+        {
+          "at": "2026-12-17T13:30:52.904Z",
+          "type": "play-mode",
+          "phase": "kept-place"
+        },
+        {
+          "at": "2026-12-17T13:30:52.904Z",
+          "type": "scheduler",
+          "phase": "finish",
+          "source": "scene-load"
+        },
+        {
+          "at": "2026-12-17T13:30:53.203Z",
+          "type": "net",
+          "phase": "done",
+          "code": "taxi.glb:175608:175608:1:1529"
+        },
+        {
+          "at": "2026-12-17T13:30:53.238Z",
+          "type": "car-model",
+          "phase": "ready",
+          "code": "taxi"
+        },
+        {
+          "at": "2026-12-17T13:30:53.275Z",
+          "type": "net",
+          "phase": "kept",
+          "code": "shore.s.bin:2643876:2643876:0:1601"
+        },
+        {
+          "at": "2026-12-17T13:30:53.281Z",
+          "type": "net",
+          "phase": "kept",
+          "code": "beach.s.bin:421172:421172:0:1607"
+        },
+        {
+          "at": "2026-12-17T13:30:53.283Z",
+          "type": "net",
+          "phase": "kept",
+          "code": "arena.s.bin:23046:23046:0:1609"
+        },
+        {
+          "at": "2026-12-17T13:30:53.287Z",
+          "type": "net",
+          "phase": "kept",
+          "code": "athlete.s.bin:421174:421174:0:1612"
+        },
+        {
+          "at": "2026-12-17T13:30:54.118Z",
+          "type": "touch",
+          "phase": "tap",
+          "code": "0:0:112:1"
+        },
+        {
+          "at": "2026-12-17T13:30:54.122Z",
+          "type": "tap",
+          "phase": "level",
+          "code": "cosplay"
+        },
+        {
+          "at": "2026-12-17T13:30:55.835Z",
+          "type": "level",
+          "phase": "enter",
+          "code": "cosplay"
+        },
+        {
+          "at": "2026-12-17T13:30:55.844Z",
+          "type": "level-step",
+          "code": "unknown"
+        },
+        {
+          "at": "2026-12-17T13:30:55.849Z",
+          "type": "net",
+          "phase": "start",
+          "code": "luna.webp:0:0:0:4175"
+        },
+        {
+          "at": "2026-12-17T13:30:55.851Z",
+          "type": "net",
+          "phase": "done",
+          "code": "luna.webp:13084:13084:1:4177"
+        },
+        {
+          "at": "2026-12-17T13:30:55.851Z",
+          "type": "net",
+          "phase": "start",
+          "code": "man.webp:0:0:0:4177"
+        },
+        {
+          "at": "2026-12-17T13:30:55.854Z",
+          "type": "net",
+          "phase": "done",
+          "code": "man.webp:14090:14090:1:4180"
+        },
+        {
+          "at": "2026-12-17T13:30:56.778Z",
+          "type": "level-step",
+          "code": "unknown"
+        },
+        {
+          "at": "2026-12-17T13:30:57.657Z",
+          "type": "gpu-ledger",
+          "phase": "fits",
+          "code": "venue:10:34"
+        },
+        {
+          "at": "2026-12-17T13:30:57.674Z",
+          "type": "play-mode",
+          "phase": "off"
+        },
+        {
+          "at": "2026-12-17T13:30:57.675Z",
+          "type": "play-mode",
+          "phase": "on"
+        },
+        {
+          "at": "2026-12-17T13:30:57.675Z",
+          "type": "level-step",
+          "code": "unknown"
+        },
+        {
+          "at": "2026-12-17T13:30:57.682Z",
+          "type": "level",
+          "phase": "choose",
+          "code": "cosplay"
+        },
+        {
+          "at": "2026-12-17T13:30:57.684Z",
+          "type": "level-step",
+          "code": "unknown"
+        },
+        {
+          "at": "2026-12-17T13:30:57.684Z",
+          "type": "voice",
+          "phase": "text",
+          "code": "none"
+        },
+        {
+          "at": "2026-12-17T13:30:57.685Z",
+          "type": "voice",
+          "phase": "off",
+          "code": "none"
+        },
+        {
+          "at": "2026-12-17T13:30:57.685Z",
+          "type": "level-step",
+          "code": "unknown"
+        },
+        {
+          "at": "2026-12-17T13:30:57.685Z",
+          "type": "level-time",
+          "phase": "enter",
+          "code": "cosplay:1847:941:1568:1819:1819:25:3"
+        },
+        {
+          "at": "2026-12-17T13:30:59.426Z",
+          "type": "touch",
+          "phase": "tap",
+          "code": "0:0:139:1"
+        },
+        {
+          "at": "2026-12-17T13:30:59.426Z",
+          "type": "sound",
+          "phase": "unlocked"
+        },
+        {
+          "at": "2026-12-17T13:30:59.694Z",
+          "type": "camera-reset"
+        },
+        {
+          "at": "2026-12-17T13:30:59.695Z",
+          "type": "touch",
+          "phase": "tap",
+          "code": "0:0:132:1"
+        },
+        {
+          "at": "2026-12-17T13:31:00.010Z",
+          "type": "touch",
+          "phase": "tap",
+          "code": "0:0:112:1"
+        },
+        {
+          "at": "2026-12-17T13:31:00.761Z",
+          "type": "touch",
+          "phase": "tap",
+          "code": "0:0:128:1"
+        },
+        {
+          "at": "2026-12-17T13:31:01.011Z",
+          "type": "camera-reset"
+        },
+        {
+          "at": "2026-12-17T13:31:01.011Z",
+          "type": "touch",
+          "phase": "tap",
+          "code": "0:0:109:1"
+        },
+        {
+          "at": "2026-12-17T13:31:01.244Z",
+          "type": "touch",
+          "phase": "tap",
+          "code": "0:0:112:1"
+        },
+        {
+          "at": "2026-12-17T13:31:01.511Z",
+          "type": "camera-reset"
+        },
+        {
+          "at": "2026-12-17T13:31:01.511Z",
+          "type": "touch",
+          "phase": "tap",
+          "code": "0:0:109:1"
+        },
+        {
+          "at": "2026-12-17T13:31:01.777Z",
+          "type": "touch",
+          "phase": "tap",
+          "code": "0:0:75:1"
+        },
+        {
+          "at": "2026-12-17T13:31:02.911Z",
+          "type": "touch",
+          "phase": "tap",
+          "code": "0:0:130:1"
+        },
+        {
+          "at": "2026-12-17T13:31:02.911Z",
+          "type": "coach-change",
+          "phase": "start",
+          "code": "man"
+        },
+        {
+          "at": "2026-12-17T13:31:02.954Z",
+          "type": "net",
+          "phase": "kept",
+          "code": "man.glb:6688396:6688396:0:11280"
+        },
+        {
+          "at": "2026-12-17T13:31:02.975Z",
+          "type": "coach-change",
+          "phase": "done",
+          "code": "man"
+        },
+        {
+          "at": "2026-12-17T13:31:03.161Z",
+          "type": "camera-reset"
+        },
+        {
+          "at": "2026-12-17T13:31:03.161Z",
+          "type": "touch",
+          "phase": "tap",
+          "code": "0:0:97:1"
+        },
+        {
+          "at": "2026-12-17T13:31:03.161Z",
+          "type": "coach-change",
+          "phase": "start",
+          "code": "man"
+        },
+        {
+          "at": "2026-12-17T13:31:03.188Z",
+          "type": "net",
+          "phase": "kept",
+          "code": "man.glb:6688396:6688396:0:11514"
+        },
+        {
+          "at": "2026-12-17T13:31:03.200Z",
+          "type": "coach-change",
+          "phase": "done",
+          "code": "man"
+        },
+        {
+          "at": "2026-12-17T13:31:03.471Z",
+          "type": "background"
+        },
+        {
+          "at": "2026-12-17T13:31:03.472Z",
+          "type": "scheduler",
+          "phase": "background",
+          "source": "policy"
+        },
+        {
+          "at": "2026-12-17T13:31:03.485Z",
+          "type": "ai",
+          "phase": "off",
+          "code": "none",
+          "source": "environment",
+          "selected": 1024,
+          "loading": null,
+          "active": null
+        },
+        {
+          "at": "2026-12-17T13:31:03.487Z",
+          "type": "pagehide"
+        },
+        {
+          "at": "2026-12-17T13:31:03.487Z",
+          "type": "camera",
+          "phase": "idle"
+        },
+        {
+          "at": "2026-12-17T13:31:03.494Z",
+          "type": "ai",
+          "phase": "off",
+          "code": "none",
+          "source": "environment",
+          "selected": 1024,
+          "loading": null,
+          "active": null
+        }
+      ]
+    },
+    "current": {
+      "version": "0.18.26",
+      "active": true,
+      "events": [
+        {
+          "at": "2026-12-17T13:31:04.504Z",
+          "type": "app-start"
+        },
+        {
+          "at": "2026-12-17T13:31:04.506Z",
+          "type": "scheduler",
+          "phase": "foreground",
+          "source": "policy"
+        },
+        {
+          "at": "2026-12-17T13:31:04.506Z",
+          "type": "workload",
+          "phase": "factor-change",
+          "code": "cpu-1-gpu-1"
+        },
+        {
+          "at": "2026-12-17T13:31:04.527Z",
+          "type": "hint_displayed",
+          "code": "course"
+        },
+        {
+          "at": "2026-12-17T13:31:04.529Z",
+          "type": "scheduler",
+          "phase": "start",
+          "source": "scene-load"
+        },
+        {
+          "at": "2026-12-17T13:31:04.529Z",
+          "type": "sound-wish",
+          "phase": "silence"
+        },
+        {
+          "at": "2026-12-17T13:31:04.531Z",
+          "type": "ai",
+          "phase": "off",
+          "code": "none",
+          "source": "idle",
+          "selected": 1024,
+          "loading": null,
+          "active": null
+        },
+        {
+          "at": "2026-12-17T13:31:04.533Z",
+          "type": "ai",
+          "phase": "off",
+          "code": "none",
+          "source": "environment",
+          "selected": 1024,
+          "loading": null,
+          "active": null
+        },
+        {
+          "at": "2026-12-17T13:31:04.533Z",
+          "type": "ai",
+          "phase": "error",
+          "code": "IOS_USE_APP",
+          "source": "environment",
+          "selected": 1024,
+          "loading": null,
+          "active": null
+        },
+        {
+          "at": "2026-12-17T13:31:04.537Z",
+          "type": "keyboard",
+          "phase": "down",
+          "code": "0"
+        },
+        {
+          "at": "2026-12-17T13:31:04.538Z",
+          "type": "scene-start",
+          "phase": "webgl-context"
+        },
+        {
+          "at": "2026-12-17T13:31:04.732Z",
+          "type": "net",
+          "phase": "start",
+          "code": "taxi.glb:0:0:0:1523"
+        },
+        {
+          "at": "2026-12-17T13:31:04.894Z",
+          "type": "net",
+          "phase": "done",
+          "code": "taxi.glb:175608:175608:1:1685"
+        },
+        {
+          "at": "2026-12-17T13:31:04.928Z",
+          "type": "car-model",
+          "phase": "ready",
+          "code": "taxi"
+        },
+        {
+          "at": "2026-12-17T13:31:05.133Z",
+          "type": "gpu-ledger",
+          "phase": "fits",
+          "code": "coach:46:46"
+        },
+        {
+          "at": "2026-12-17T13:31:05.133Z",
+          "type": "coach-textures",
+          "phase": "kept",
+          "code": "2048:0:46:46"
+        },
+        {
+          "at": "2026-12-17T13:31:05.277Z",
+          "type": "scene-ready"
+        },
+        {
+          "at": "2026-12-17T13:31:05.280Z",
+          "type": "play-mode",
+          "phase": "on"
+        },
+        {
+          "at": "2026-12-17T13:31:05.280Z",
+          "type": "play-mode",
+          "phase": "kept-place"
+        },
+        {
+          "at": "2026-12-17T13:31:05.281Z",
+          "type": "scheduler",
+          "phase": "finish",
+          "source": "scene-load"
+        },
+        {
+          "at": "2026-12-17T13:31:05.620Z",
+          "type": "net",
+          "phase": "kept",
+          "code": "shore.s.bin:2643876:2643876:0:2411"
+        },
+        {
+          "at": "2026-12-17T13:31:05.637Z",
+          "type": "net",
+          "phase": "kept",
+          "code": "beach.s.bin:421172:421172:0:2428"
+        },
+        {
+          "at": "2026-12-17T13:31:05.640Z",
+          "type": "net",
+          "phase": "kept",
+          "code": "arena.s.bin:23046:23046:0:2431"
+        },
+        {
+          "at": "2026-12-17T13:31:05.643Z",
+          "type": "net",
+          "phase": "kept",
+          "code": "athlete.s.bin:421174:421174:0:2434"
+        },
+        {
+          "at": "2026-12-17T13:31:06.250Z",
+          "type": "sound",
+          "phase": "unlocked"
+        },
+        {
+          "at": "2026-12-17T13:31:06.251Z",
+          "type": "pause",
+          "phase": "on",
+          "code": "menu"
+        },
+        {
+          "at": "2026-12-17T13:31:06.251Z",
+          "type": "menu",
+          "phase": "open"
+        }
+      ]
+    },
+    "note": "Unclean does not prove a crash. Browser/OS termination may leave no final event; no dump or image can be captured after termination."
+  },
+  "activity": {
+    "schema": 1,
+    "sampleIntervalMs": 1000,
+    "limits": {
+      "events": 256,
+      "poses": 120
+    },
+    "storage": "memory-only",
+    "note": "Recent sampled image-space body joints, not video or a safety assessment. Missing joints are unknown. UTC timestamps and elapsedMs align with voice logs; camera-off/stale events mark gaps. Cleared on reload.",
+    "events": [
+      {
+        "sequence": 1,
+        "at": "2026-12-17T13:31:04.531Z",
+        "elapsedMs": 1322,
+        "courseTime": 0,
+        "playing": false,
+        "speed": 1,
+        "type": "ai",
+        "phase": "off",
+        "code": "none",
+        "source": "idle",
+        "selected": 1024
+      },
+      {
+        "sequence": 2,
+        "at": "2026-12-17T13:31:04.533Z",
+        "elapsedMs": 1324,
+        "courseTime": 0,
+        "playing": false,
+        "speed": 1,
+        "type": "ai",
+        "phase": "off",
+        "code": "none",
+        "source": "environment",
+        "selected": 1024
+      },
+      {
+        "sequence": 3,
+        "at": "2026-12-17T13:31:04.534Z",
+        "elapsedMs": 1325,
+        "courseTime": 0,
+        "playing": false,
+        "speed": 1,
+        "type": "ai",
+        "phase": "error",
+        "code": "IOS_USE_APP",
+        "source": "environment",
+        "selected": 1024
+      },
+      {
+        "sequence": 4,
+        "at": "2026-12-17T13:31:05.279Z",
+        "elapsedMs": 2070,
+        "courseTime": 0,
+        "playing": false,
+        "speed": 1,
+        "type": "course-phase",
+        "phase": "reach-transition",
+        "lesson": "reach"
+      }
+    ],
+    "poses": []
+  },
+  "hintDisplay": {
+    "updates": 52,
+    "textUpdates": 1,
+    "valueUpdates": 0,
+    "expired": 0,
+    "lastLatencyMs": null,
+    "maxLatencyMs": 0,
+    "lastCameraLatencyMs": null,
+    "rateHz": 3.6814159292035398,
+    "cadenceMs": 250,
+    "queueSize": 0
+  },
+  "autoFraming": {
+    "enabled": true,
+    "frames": 0,
+    "distance": null,
+    "requiredDistance": null,
+    "points": 0,
+    "fill": 0.97,
+    "expansion": "immediate",
+    "contraction": "exponential",
+    "bounds": "current-avatar-skin-envelope",
+    "personZoom": 1,
+    "camera": {
+      "horizontalDeg": 0,
+      "heightDeg": 61,
+      "distance": 30.89,
+      "fov": 35,
+      "y": 28.5,
+      "flat": 15
+    }
+  },
+  "voice": {
+    "welcomeDelivered": false,
+    "welcomeCompleted": false,
+    "welcomePreparing": false,
+    "welcomeEngaged": false,
+    "conversationPaused": false,
+    "resumeAfterReply": false,
+    "localAI": "error",
+    "contextPreference": {
+      "selected": 1024,
+      "persistent": true
+    },
+    "localAIDiagnostics": {
+      "environment": {
+        "version": "0.18.26",
+        "userAgent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Mobile/15E148 Safari/604.1",
+        "secureContext": true,
+        "webgpu": true,
+        "worker": true,
+        "online": true,
+        "deviceMemoryGB": null,
+        "screen": {
+          "width": 428,
+          "height": 879,
+          "dpr": 3
+        }
+      },
+      "stage": "environment",
+      "events": [
+        {
+          "stage": "environment",
+          "at": "2026-12-17T13:31:04.532Z"
+        },
+        {
+          "stage": "environment",
+          "at": "2026-12-17T13:31:04.533Z"
+        }
+      ],
+      "context": {
+        "selected": 1024,
+        "loading": null,
+        "active": null,
+        "status": "error"
+      },
+      "failure": {
+        "code": "IOS_USE_APP",
+        "stage": "environment",
+        "error": {
+          "name": "Error",
+          "message": "iPhone web: the AI runs in the Yoga2 app",
+          "stack": "enable@https://wangchengyeh.github.io/Yoga2/src/devices/ai/runner.js:120:94\nstartAI@https://wangchengyeh.github.io/Yoga2/src/coach/talk/voice-panel.js:276:177\nstart@https://wangchengyeh.github.io/Yoga2/src/flow/default-media.js:66:24\nsetupDefaultMedia@https://wangchengyeh.github.io/Yoga2/src/flow/default-media.js:104:17\nmodule code@https://wangchengyeh.github.io/Yoga2/src/app.js:429:31"
+        },
+        "resource": null
+      }
+    },
+    "lastAudioError": null,
+    "lastRecognitionError": null,
+    "microphone": {
+      "wanted": false,
+      "recognitionAttached": false,
+      "phase": "off",
+      "observed": {
+        "audioActive": null,
+        "soundActive": null,
+        "speechActive": null
+      },
+      "counts": {
+        "starts": 0,
+        "audioStarts": 0,
+        "soundStarts": 0,
+        "speechStarts": 0,
+        "resultEvents": 0,
+        "acceptedFinals": 0,
+        "echoResults": 0,
+        "manualInputs": 0,
+        "noMatches": 0,
+        "errors": 0,
+        "reconnects": 0
+      },
+      "eventHandlersExposed": null,
+      "lastNativeEventAt": null,
+      "lastEvents": {},
+      "lastError": null,
+      "history": [],
+      "note": "Recognition events only; no microphone waveform, level meter, recording or transcript. Missing events do not prove silence or a working microphone."
+    },
+    "audioNeedsGesture": false,
+    "audioBlocked": false,
+    "audioEngine": null,
+    "audioEvents": [],
+    "audioRetryAvailable": false,
+    "guidanceSource": "基本口令",
+    "guidanceEnabled": true,
+    "hintSpeech": {
+      "generated": 0,
+      "merged": 0,
+      "dropped": 0,
+      "llmTriggered": 0,
+      "llmSkipped": 0,
+      "ttsSubmitted": 0,
+      "ttsPlayed": 0,
+      "ttsDropped": 0,
+      "lastLLMLatencyMs": null,
+      "lastSpeechLatencyMs": null,
+      "pendingLLM": false,
+      "pendingSpeech": false,
+      "queueSize": 0,
+      "aggregate": null,
+      "policy": {
+        "intervalMs": 15000,
+        "cooldownMs": 20000
+      }
+    },
+    "lastCue": null,
+    "speaking": false,
+    "kind": null,
+    "listening": false,
+    "recognitionAttached": false,
+    "bargeInMode": "transcript-echo-filter",
+    "status": "教練正在準備和你說話；若沒有聲音，請點「啟用相機與語音」。",
+    "guidanceStatus": "聲音會跟著上舉、換邊、收回等階段播放。"
+  },
+  "camera": {
+    "mouth": {
+      "swing": 0,
+      "swingMax30s": 0,
+      "needs": 0.03,
+      "jaw": [],
+      "talking": false,
+      "lastMoveMs": null,
+      "faceSeenMs": null,
+      "samples": 0
+    },
+    "scores": null,
+    "settings": {
+      "cameraFPS": 20,
+      "analysisFPS": 3,
+      "zoom": 1,
+      "persistent": true
+    },
+    "effective": {
+      "camera": 20,
+      "analysis": 3
+    },
+    "processingFPSCap": 3,
+    "phase": "idle",
+    "mode": null,
+    "pipeline": {
+      "fps": {
+        "requested": 20,
+        "negotiated": null,
+        "status": "next-start",
+        "error": null
+      },
+      "waitingForSchedule": false,
+      "scheduleWaitMs": null,
+      "lastScheduleWaitMs": null,
+      "attemptFPSAverage": null,
+      "acceptedFPSAverage": null,
+      "attempts": 0,
+      "accepted": 0,
+      "slow": 0,
+      "dropped": 0,
+      "inFlight": false,
+      "inFlightAgeMs": null,
+      "activeAgeMs": null,
+      "lastAcceptedAgeMs": null,
+      "lastInferenceMs": null,
+      "lastVideoTime": null,
+      "videoCurrentTime": 0,
+      "videoPaused": true,
+      "lastError": null,
+      "engine": null,
+      "tracks": []
+    },
+    "summary": {
+      "valid": false,
+      "message": "",
+      "updatedAt": 0
+    },
+    "evaluation": {
+      "schema": 1,
+      "source": "original-mediapipe",
+      "status": "unknown",
+      "code": "unavailable-or-stale",
+      "message": "等待新的相機關節資料。",
+      "kind": "setup",
+      "valid": false,
+      "confidence": 0,
+      "capturedAt": null,
+      "evaluatedAt": 15443,
+      "expiresAt": null,
+      "target": null,
+      "metrics": null,
+      "hints": []
+    },
+    "hints": {
+      "displayed": 0,
+      "replaced": 0,
+      "expired": 0,
+      "suppressed": 0,
+      "numericUpdates": 0,
+      "pending": 0,
+      "capacity": 16,
+      "scope": null,
+      "generation": 1,
+      "current": null
+    },
+    "video": {
+      "width": 0,
+      "height": 0,
+      "readyState": 0
+    }
+  },
+  "course": {
+    "time": 0,
+    "playing": false,
+    "speed": 1,
+    "ready": true,
+    "powerSaving": false,
+    "lesson": "reach"
+  },
+  "skeleton": {
+    "coach": false
+  },
+  "models": {
+    "coach": "luna-v2",
+    "pose": "pose_landmarker_lite/float16/1",
+    "segmentation": "disabled-default",
+    "mediapipe": "0.10.32"
+  },
+  "errors": [
+    "開啟相機，AI 看骨架給提示；影像只在本機。姿勢觀察需要頭、雙手與雙腳完整入鏡。"
+  ],
+  "captureErrors": [],
+  "screenshot": {
+    "width": 642,
+    "height": 1318,
+    "scope": "practice-stage-with-controls",
+    "omittedTransientUi": [
+      "download-menu",
+      "settings-menu",
+      "report-notice"
+    ]
+  },
+  "missingScene": false
+}
