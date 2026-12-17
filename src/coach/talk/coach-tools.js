@@ -69,7 +69,7 @@ export function describeTool({ name, arguments: a }) {
     case 'stop': return '停下來';
     case 'back_to_practice': return '回到練習';
     case 'go_level': return `去第 ${a.number} 關`;
-    case 'show_pause': return '表演暫停'; case 'show_resume': return '表演繼續'; case 'show_skip': return '跳過表演'; case 'show_photo': return '拍照'; case 'show_faster': return '快一點';
+    case 'show_pause': return '表演暫停'; case 'show_resume': return '表演繼續'; case 'show_skip': return '跳過表演'; case 'show_photo': return '拍照'; case 'show_faster': return '快一點'; case 'show_choose': return `選「${a.said}」`;
     case 'next_level': return '去下一關';
     case 'back_to_map': return '回到關卡地圖';
     case 'again_level': return '這一關再做一次';
@@ -177,6 +177,16 @@ export function parseShowPhrase(raw) {
     ['show_skip', /^(?:跳過|跳过|略過|略过|不看|不要看|不想看)(?:表演|這段|这段)?$|^(?:直接|去|開始|开始)?(?:上課|上课|做瑜伽|練瑜伽|练瑜伽)$/], ['show_photo', /^(?:再)?(?:拍照|照相|拍張照|拍张照|拍一張|拍一张|拍)(?:片|照|照片)?$/], ['show_faster', /^(?:講|说|說|演)?(?:快一點|快一点|快點|快点|快)$/],
   ]) if (words.test(said)) return { name, arguments: {} };
   return null;
+}
+
+const bare = text => String(text || '').replace(/[（(][^）)]*[）)]/g, '').replace(/[^\p{L}\p{N}]/gu, '').toLowerCase();
+/** The choice somebody means among those on the screen: 「第二個」, or words of its text (「換新玻璃」, 「換阿橘」). options: [{ text, … }]. Two that fit: null. */
+export function choiceSaid(raw, options = []) {
+  const said = bare(raw).replace(/^(?:我要選|我要选|我選|我选|選擇|选择|選|选|我要|我想|我)+/, '').replace(/(?:吧|好了|好)$/, ''), nth = said.match(new RegExp(`^第?(${NUM})(?:個|个|項|项|號|号)(?:選項|选项)?$`));
+  if (nth) return options[chineseNumber(nth[1]) - 1] || null;
+  if (said === '最後一個' || said === '最后一个') return options.at(-1) || null;
+  const fits = options.filter(o => { const text = bare(o.text); return text && (text === said || (said.length >= 2 && text.includes(said)) || (text.length >= 2 && said.length <= text.length + 4 && said.includes(text))); });
+  return fits.length === 1 ? fits[0] : null;
 }
 
 // ---- fixed phrases (no AI needed): 「向左轉九十度」「往前走兩公尺」「跳三下」「跳舞」「回到墊子」 ----
