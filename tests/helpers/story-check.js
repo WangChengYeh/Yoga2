@@ -26,18 +26,19 @@ export async function checkStory(show) {
   const said = parts.filter(p => p.say); said.forEach((p, i) => { const room = (said[i + 1]?.from ?? show.seconds) - p.from, need = [...p.say].length * .24 + .4; if (need > room) say(`${p.from} s: 「${p.say}」 takes about ${need.toFixed(1)} s to say and there are ${room.toFixed(1)} s`); });
   if (out.length) return out;
 
-  // Played on her real bones, ten times a second.
+  // Played on her real bones, five times a second (ten took the unit tests over their 5 seconds on a busy computer).
+  const STEP = .2;
   const model = await loadCharacter(), world = new THREE.Group(), stage = new THREE.Group(); stage.add(model); world.add(stage); const rig = createShowRig({ model, stage, rest: captureRest(model) }); rig.begin();
   let player; try { player = await show.build({ THREE, rig }); } catch (error) { return [`the show does not build: ${error.message}`]; }
   const cam = new THREE.PerspectiveCamera(40, ASPECT, .05, 100), v = new THREE.Vector3(), lost = new Map(), small = new Map();
   try {
-    for (let s = 0; s < show.seconds; s += .1) {
+    for (let s = 0; s < show.seconds; s += STEP) {
       const f = player.frame(s, ASPECT); if (!f.camera.pos.every(Number.isFinite) || !f.camera.look.every(Number.isFinite)) { say(`${s.toFixed(1)} s: the camera has no place (NaN)`); break; }
       cam.fov = f.camera.fov; cam.position.set(...f.camera.pos); cam.lookAt(...f.camera.look); cam.updateProjectionMatrix(); cam.updateMatrixWorld(true); world.updateMatrixWorld(true);
       const part = parts.reduce((p, n) => (s >= n.from ? n : p), parts[0]), head = rig.where('Head', v).clone().add({ x: 0, y: .1, z: 0 }), n = head.clone().project(cam), feet = rig.where('LeftFoot', new THREE.Vector3()).project(cam);
-      if (Math.abs(n.x) > .95 || n.y > .95 || n.y < -.6 || n.z > 1) lost.set(part, (lost.get(part) || 0) + .1);                         // below -.6 the panel covers her
+      if (Math.abs(n.x) > .95 || n.y > .95 || n.y < -.6 || n.z > 1) lost.set(part, (lost.get(part) || 0) + STEP);                         // below -.6 the panel covers her
       else if (head.distanceTo(cam.position) < .7) say(`${s.toFixed(1)} s: the camera is ${head.distanceTo(cam.position).toFixed(1)} m from her face`);
-      else if (Math.abs(n.y - feet.y) < .35 && head.distanceTo(cam.position) > 7) small.set(part, (small.get(part) || 0) + .1);
+      else if (Math.abs(n.y - feet.y) < .35 && head.distanceTo(cam.position) > 7) small.set(part, (small.get(part) || 0) + STEP);
     }
   } catch (error) { say(`the show stops with an error: ${error.message}`); }
   for (const [p, s] of lost) if (s > .6) say(`「${p.caption}」 (from ${p.from} s): her face is out of an upright phone's picture for ${s.toFixed(1)} s: look: 'her', or move the camera`);

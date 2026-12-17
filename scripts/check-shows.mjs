@@ -9,7 +9,7 @@
 // node scripts/check-shows.mjs --fix    brings each soundtrack to TARGET (gain, then a limiter),
 //                                       rewrites its manifest entry, then repacks (pack-bundles.mjs)
 import { execFileSync, spawnSync } from 'node:child_process';
-import { readdir, readFile, writeFile, rename, rm } from 'node:fs/promises';
+import { readdir, readFile, writeFile, rename } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';

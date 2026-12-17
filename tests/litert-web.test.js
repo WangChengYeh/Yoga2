@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { runInNewContext } from 'node:vm';
 import { createNet } from '../src/devices/net/index.js';
-import { cachedModel, keepStorage, litertGenerate, loadLitert, corruptModel, forgetModel, PART_BYTES } from '../src/devices/ai/litert-web.js';
+import { cachedModel, keepStorage, litertGenerate, loadLitert, corruptModel, forgetModel } from '../src/devices/ai/litert-web.js';
 import { webCandidates } from '../src/devices/ai/choice.js';
 import { generationOptions } from '../src/devices/ai/native.js';
 import { aiErrorDetail, aiErrorCode, cleanAIText } from '../src/devices/ai/diagnostics.js';

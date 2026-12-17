@@ -11,8 +11,7 @@ import { createCarCameras } from './coach/roam/car-cameras.js?v=0.18.29';
 import { createKittenLook } from './coach/roam/kitten-look.js?v=0.18.29';
 import { createOutfit } from './coach/model/outfit.js?v=0.18.29';
 import { createAvatarEnvelope, createAutoFraming, observeStageInsets, createStageCamera, EYES_OVER_HEAD } from './devices/stage-camera/index.js?v=0.18.29';
-import { cameraZoom } from './devices/stage-camera/camera-settings.js?v=0.18.29';
-import { setupCameraGestures, onDocument, createStageGestures, createStageOwner } from './devices/touch/index.js?v=0.18.29';
+import { setupCameraGestures, createStageGestures, createStageOwner } from './devices/touch/index.js?v=0.18.29';
 import { setupKeyboardRoom } from './devices/display/keyboard-room.js?v=0.18.29';
 import { createPause } from './flow/pause.js?v=0.18.29';
 import { textureLimit, onContext, createLedger, ledgerLimit, groupTextureBytes, createDrawnPictures } from './devices/gpu/index.js?v=0.18.29';
@@ -331,6 +330,13 @@ async function init() {
     console.info(`Yoga2: model ready in ${((performance.now() - started) / 1000).toFixed(2)}s`);
   }
 }
+// May the person move the camera: decided here and nowhere else, the same in every place (issues 579, 907): always, unless
+// everything is paused, a kitten is looked at, or the camera glides from a show to the lesson. Asked each frame, also while
+// the picture stands still: it was not, and a drag behind the open menu turned the view once the menu closed.
+function whoMoves() {
+  const mine = state.ready && !pause.paused && !kittenLook?.on && (!levels?.holdsCamera() || levels.drivesCoach());
+  stageCamera.personCanMove = mine;
+}
 function animate(now) {
   if (framePending) return;
   framePending = true;
@@ -352,7 +358,7 @@ function animate(now) {
 
   lastRender = now-(now-lastRender)%interval;
   // The menu is open, a show is paused: the last frame stays (issue 618); one that was lost is drawn again, nobody moving (issue 834).
-  if (pause.isPaused('picture')) { if (picture.owes) { framesDrawn++; drawn.look(scene); picture.draw(scene, camera); } return; }
+  if (pause.isPaused('picture')) { whoMoves(); if (picture.owes) { framesDrawn++; drawn.look(scene); picture.draw(scene, camera); } return; }
   const cpuStarted=performance.now();
   if (levels?.drivesCoach()) {
     // A level's show (show-rig.js): the show poses the coach and moves the camera.
@@ -378,10 +384,7 @@ function animate(now) {
   hallCats.group.visible = Boolean(coachModel) && !playMode?.active() && !levels?.inLevel();
   if (hallCats.group.visible) hallCats.update(now / 1000);
   kittenLook?.update(performance.now() / 1000); if (coachModel && coachModel.visible === Boolean(kittenLook?.inside)) coachModel.visible = !kittenLook?.inside;
-  // May the person move the camera: decided here and nowhere else, the same in every place (issues 579, 907): always, unless
-  // everything is paused, a kitten is looked at, or the camera glides from a show to the lesson.
-  const mine = state.ready && !pause.paused && !kittenLook?.on && (!levels?.holdsCamera() || levels.drivesCoach());
-  stageCamera.personCanMove = mine;
+  whoMoves();
   if (!kittenLook?.on) stageCamera.update();
   if (!pause.isPaused('voice')) voicePanel?.update(now);
   bars.scores.refresh();

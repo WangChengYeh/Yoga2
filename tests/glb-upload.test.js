@@ -1,12 +1,7 @@
 import test from 'node:test';
 import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
-import {GLTFExporter} from 'three/addons/exporters/GLTFExporter.js';
 import {inspectGLBBytes,validateGLBProfile,MAX_GLB_BYTES} from '../src/coach/model/glb-file.js';
-import {loadUploadedAvatar} from '../src/coach/model/glb-avatar.js';
-import {prepareStandingCoach} from '../src/coach/lesson/rig.js';
-import {worldSample} from './helpers/world-pose-samples.js';
-import {inspectHumanoidRig} from '../src/coach/lesson/humanoid-rig.js';
 import * as THREE from 'three';
 globalThis.FileReader=class{readAsArrayBuffer(blob){blob.arrayBuffer().then(value=>{this.result=value;this.onloadend?.();});}};
 function bytes(json){const text=new TextEncoder().encode(JSON.stringify(json)),n=Math.ceil(text.length/4)*4,buffer=new ArrayBuffer(20+n),v=new DataView(buffer);v.setUint32(0,0x46546c67,true);v.setUint32(4,2,true);v.setUint32(8,buffer.byteLength,true);v.setUint32(12,n,true);v.setUint32(16,0x4e4f534a,true);new Uint8Array(buffer,20).fill(32);new Uint8Array(buffer,20,text.length).set(text);return buffer;}

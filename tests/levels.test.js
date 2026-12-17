@@ -9,7 +9,7 @@ import { ALL_LESSONS, PACK_LIST } from '../src/coach/lesson/course.js';
 import { levelOrder, isOpen, currentChapter, gateSpots, chapterMap, routeTo, GATES_PER_MAP, TOWN } from '../src/coach/roam/level-layout.js';
 import { WALK } from '../src/coach/roam/road.js';
 import { loadProgress, saveProgress, recordDone, PROGRESS_KEY } from '../src/flow/level-progress.js';
-import { behindClear, TREES, STONES } from '../src/coach/roam/play-world.js';
+import { TREES, STONES } from '../src/coach/roam/play-world.js';
 
 test('index.js matches the level, venue and show files (npm run levels after adding one)', async () => {
   execFileSync(process.execPath, ['scripts/build-levels-index.mjs', '--check']);

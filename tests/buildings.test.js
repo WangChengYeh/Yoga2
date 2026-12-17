@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { SHOWS, LEVELS } from '../src/levels/index.js';
+import { SHOWS } from '../src/levels/index.js';
 import { checkStory } from './helpers/story-check.js';
 import { checkPlay } from './helpers/play-check.js';
 import { story, at, fillKeys } from '../src/show-kit/story.js';
@@ -19,7 +19,7 @@ test('a building, its place and its show fetch nothing, store nothing and run no
       .replace(/'window'/g, "'glass'"); // a play may call a thing that happened 'window' (its guide does): a word, not the browser's window
     const found = text.match(/https?:|\bfetch\b|XMLHttpRequest|WebSocket|EventSource|sendBeacon|\bnavigator\b|\blocalStorage\b|sessionStorage|indexedDB|\bcookie\b|\beval\b|\bFunction\s*\(|\bimport\s*\(|\bwindow\b|globalThis|\blocation\b|innerHTML|setInterval|setTimeout|\bparent\b|\bpostMessage\b/);
     assert.equal(found, null, `src/${dir}/${f}: 「${found?.[0]}」 is not for a building`);
-    for (const [, from] of text.matchAll(/from\s+'([^']+)'/g)) assert.match(from, /^three$|^three\/addons\/|^\.\/kit\.js|^\.\.\/show-kit\/(story|play|poses|place|dispose)\.js/, `src/${dir}/${f} imports ${from}`);
+    for (const [, from] of text.matchAll(/from\s+'([^']+)'/g)) assert.match(from, /^three$|^three\/addons\/|^\.\/kit\.js|^\.\.\/show-kit\/(story|play|poses|place|dispose|name)\.js/, `src/${dir}/${f} imports ${from}`);
   }
 });
 test('a story: what a key does not say stays, turns go the short way, a mistake is told in words', async () => {

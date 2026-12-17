@@ -42,5 +42,6 @@ test('on a phone\'s browser a photo goes to the share sheet; closed, it is not s
 
 test('the button comes when she is up there; the show takes one by itself, once', async () => {
   const p = page(), show = { photoAt: 5 }; p.photo.step({ show, time: 1 }); assert.equal(p.bar, 0); assert.equal(p.photo.view.can, false); p.place.up = true; p.photo.step({ show, time: 2 }); assert.equal(p.bar, 1); assert.equal(p.photo.view.can, true);
-  p.photo.step({ show, time: 5.1 }); p.photo.step({ show, time: 5.2 }); await new Promise(r => setTimeout(r, 5)); assert.equal(p.drawn.length, 2, 'one photo: the city and her'); assert.equal(p.photo.view.open, true); p.photo.leave();
+  p.photo.step({ show, time: 5.1 }); p.photo.step({ show, time: 5.2 }); await new Promise(r => setTimeout(r, 5)); assert.equal(p.drawn.length, 2, 'one photo: the city and her'); assert.equal(p.photo.view.open, true);
+  p.place.up = false; p.photo.step({}); assert.equal(p.photo.view.open, false, 'the lesson begins: the photo is not over her'); p.photo.leave();
 });

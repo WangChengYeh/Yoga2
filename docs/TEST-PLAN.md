@@ -54,10 +54,11 @@
 
 | 在哪裡 | 什麼時候 | 跑什麼 |
 |---|---|---|
-| 單元測試 | 每次改程式 | `node --test tests/*.test.js` |
-| 桌機 Chrome full test 的 issue 段 | 每次網頁發版 | `node scripts/release-test.mjs --issues` |
-| **Android 真機 Chrome 網頁版** | **每次網頁發版**（新加） | 手機 Chrome 開網頁版 → `adb forward tcp:9333 localabstract:chrome_devtools_remote` → `node scripts/release-test.mjs --attach=9333` |
-| iPhone 模擬器 Safari | 每次網頁發版（要做） | 介面那幾項（版面、放大、聲音規則）；記憶體不準 |
+| 單元測試 | 每次改程式 | `npm run check` |
+| 隨機的人 | 每次網頁發版後、沒有事的時候 | `npm run test:random`，照片 Claude 一張一張看 |
+| 桌機 Chrome full test 的 issue 段 | 加了新的 case 時（網頁發版不跑，人：「web release 就是要快」） | `node scripts/release-test.mjs --issues` |
+| **Android 真機的網頁版和 App** | 測試機常駐：`main` 有新的就測 | `scripts/android-tester.mjs`（網頁版用手機的 Chromium，`scripts/android-web-test.sh`），有失敗就開「[Android 測試]」issue |
+| iPhone 模擬器 Safari | 有 iPhone 才有的問題時，手動 | 介面那幾項（版面、放大、聲音規則）；記憶體不準 |
 | 真的 iPhone | 人在用的時候 | 回報問題的除錯包；每個 issue 的回覆說明哪些還沒在 iPhone 確認 |
 | 完整 full test（每一關走一遍） | 穩定版（0.X.0） | `node scripts/release-test.mjs` |
 
@@ -69,7 +70,6 @@
 
 ## 還沒做到的
 
-- Android 真機跑網頁版：接著的手機（PJZ110）沒有 Google Chrome，只有手機廠商的瀏覽器（不能遠端除錯）。要先在手機裝 Chrome。
 - iPhone 模擬器 Safari 的自動測試：還沒有工具（要用 Safari 的遠端除錯），先手動。
 - 回報流程的「伺服器沒開」「沒網路」兩個 case（issue 348）。
-- 記憶體上限的自動量測。
+- iPhone 的記憶體上限沒有自動量測（Android 測試機每 30 秒記一次）。

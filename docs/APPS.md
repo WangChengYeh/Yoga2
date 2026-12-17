@@ -28,7 +28,7 @@
 - The order of what to try is in one place: `src/devices/ai/choice.js`, with the model
   files (address, size, checksum, chat format) in `src/devices/ai/llm-models.json`.
 - **Web** (browser, `github.io`): **Qwen3.5 0.8B** (487 MB, thinking off) through LiteRT-LM.js
-  (`@litert-lm/core` 0.20.1) on WebGPU, `src/litert-web.js` (issue 328, the person 2026-12-13:
+  (`@litert-lm/core` 0.20.1) on WebGPU, `src/devices/ai/litert-web.js` (issue 328, the person 2026-12-13:
   「直接用 Qwen3.5 0.8B 發網頁版」: the 2 GB Gemma 4 got the iPhone page killed). It needs WebGPU with
   16-bit math (`shader-f16`); without it the page says so (`GEMMA_NO_F16`). The model downloads once
   into the browser's Cache API. Tests read it from `.cache/models/` (`run-voice-ai-qa.mjs`). A load failure is remembered

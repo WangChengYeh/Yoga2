@@ -2,14 +2,14 @@
 
 整體的測試計畫（測什麼、在哪台裝置、什麼時候）：[TEST-PLAN.md](TEST-PLAN.md)。
 
-v0.13.1。以前的測試表與各版數量在 [archive/TESTING-history.md](archive/TESTING-history.md)；執行紀錄見 [VALIDATION](logs/VALIDATION.md)。
+以前的測試表與各版數量在 [archive/TESTING-history.md](archive/TESTING-history.md)；執行紀錄見 [VALIDATION](logs/VALIDATION.md)。
 
 ## 兩種測試（2026-12-16：「要真的UT, 不能跑太久！」）
 
 **單元測試**：`npm run check`，本機約 5 秒。每個 PR 只等這個（和 `npm run build`）。
 
 - 只測一個模組，別的東西用替身。不開瀏覽器、不複製整個 App、不真的等時間：時間用 `t.mock.timers` 或把等待的函式傳進去。
-- 一個檔超過 5 秒就失敗（`scripts/unit-tests.mjs`；GitHub 的機器有時慢五倍以上，那裡是 20 秒，只抓卡住的）。慢的改寫，或搬到 `tests/slow/`。
+- 一個檔超過 5 秒就失敗（`scripts/unit-tests.mjs`；GitHub 的機器有時慢五倍以上，那裡是 20 秒，只抓卡住的）。電腦正忙時超過的檔，會自動單獨再跑一次，還是太慢才算失敗。慢的改寫，或搬到 `tests/slow/`。
 - 要等時間的測試用 `tests/own-time.js` 的假時鐘，不要真的等。
 
 **整個 App 的檢查**：合併到 `main` 之後 GitHub 才跑（`.github/workflows/pages.yml` 的 `whole-app`），不擋 PR。失敗了就接著修。
@@ -47,7 +47,8 @@ Windows 版可以在 Mac 上用 `windows/package.sh` 建置；在真的 Windows 
 | `YOGA2_GPU=1 node scripts/release-test.mjs`（full test；一次只跑一個，不和別的測試搶機器） | 整個網頁照人的走法：瑜伽館帶練、issue 段（每個修好的 issue 一個 case：219 沒有重試聲音按鈕、說「重試聲音」有用、聲音按鈕關開；285 教練骨架肩膀；241 瑜伽館縮放與點兩下復原、小鎮拖曳以 Luna 為中心；250 回報問題的訊息在按鈕下方；227 應援舞有音樂、準時結束；251、266 在這裡做不到，看單元測試）、每一關表演和瑜伽、回瑜伽館，約 15 分鐘；`--issues` 只跑到 issue 段。App 的 0.X.0 版發布前跑，網頁版不跑 |
 | `node scripts/check-file-versions.mjs` | 發版前自動跑（`scripts/release.sh`，約半分鐘）：開網頁走過瑜伽館、小鎮和一個關卡，每個從自己網站抓的檔案都要帶這一版的版本號；沒有就擋下不發，並列出是哪支程式、哪一行要的 |
 | `node scripts/prepare-loop-qa.mjs && YOGA2_GPU=1 node scripts/run-loop-qa.mjs --cases tests/loop-qa/cases.json`（先 `npm run build`） | 教練跑完課程，畫面交給真的 MediaPipe，正式的姿勢判斷讀結果（[LOOP_QA.md](LOOP_QA.md)） |
-| `YOGA2_GPU=1 node scripts/score-check.mjs`（先 `npm run build`）：「像教練」的分數和實際差幾度對不對得上 |
+| `YOGA2_GPU=1 node scripts/score-check.mjs`（先 `npm run build`） | 「像教練」的分數和實際差幾度對不對得上（issue 903） |
+| `npm run test:random` | 隨機的人：走 40 步、拍照，Claude 一張一張看（[BUILD-TEST.md](BUILD-TEST.md)「隨機的人」） |
 
 iPhone：`ios/test.sh` 在模擬器跑自我測試；`.ipa` 只能裝在登記過的手機上。各 App 的建置和測試指令見 [BUILD-TEST.md](BUILD-TEST.md)。
 
@@ -61,6 +62,10 @@ iPhone：`ios/test.sh` 在模擬器跑自我測試；`.ipa` 只能裝在登記�
 | 語音 | `voice-controls`、`voice-intents`、`voice-session`、`voice-guidance-panel`、`hint-speech`、`hint-display`、`hint-manager`、`guidance`、`default-media` |
 | 本機 AI | `local-ai`、`native-llm`、`litert-web`、`llm-choice`、`ai-context-settings` |
 | 效能與診斷 | `workload-scheduler`、`workload-budget`、`performance-policy`、`task-performance`、`task-performance-panel`、`gpu-completion`、`gpu-memory-tracker`、`webgl-memory`、`memory-diagnostics`、`runtime-log`、`activity-log` |
+| 小鎮、關卡、表演 | `levels`、`play-levels-state`、`level-gates`、`level-venue`、`level-prefetch`、`level-panel`、`level-game`、`shows`、`show-*`、`buildings`、`building-api`、`cabin`、`play-*`、`taxi-ride`、`car-cameras`、`kitten`、`kitten-look`、`overlook`、`photo`、`town-look`、`name`、`wardrobe`、`tour`、`way-out` |
+| 鏡頭、手指、畫面 | `round-eyes`、`stage-gestures`、`camera-gestures`、`taps`、`sight`、`way-back`、`front`、`bars`、`picture`、`layers` |
+| 聲音 | `sound-out`、`sound-unlock`、`sound-wish`、`cheer-music`、`lines`、`story-sound`、`story-voice`、`mic-rules` |
+| 下載與程式檔 | `net`、`net-file`、`code-files`、`file-versions`、`versioned-imports`、`killed-load` |
 | 回報與更新 | `report`、`report-panel`、`github-app-report`、`update`、`update-entry`、`fullscreen`、`fullscreen-tools` |
 
 還沒有直接測試：`coach/watch/pose-worker.js`（背景執行緒的接線）。
