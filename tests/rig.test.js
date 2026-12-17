@@ -229,3 +229,8 @@ test('issue 217: an arm raised high shares the raise with the collarbone; the ha
   const fwd = { LeftArm: [[Z, 60], [X, -30]] }; assert.equal(shareShoulder(fwd), fwd);
   assert.equal(shareShoulder({ LeftArm: [[Z, 175]] }).LeftShoulder[0][1], 30, 'at most 30°');
 });
+
+test('issue 942: loaded while the stage is turned about out in the town, she stands on it as always', async () => {
+  const placed = async turn => { const model = await loadCharacter('public/coaches/orange.glb'), stage = new THREE.Group(), world = new THREE.Group(); world.add(stage); stage.add(model); stage.position.set(turn * 4, 0, -9 * turn); stage.rotation.y = turn * Math.PI; stage.updateMatrixWorld(true); prepareStandingCoach(model); assert.ok(stage.quaternion.angleTo(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), turn * Math.PI)) < 1e-6 && stage.position.x === turn * 4, 'the stage is where it was'); return model; };
+  const a = await placed(0), b = await placed(1); assert.ok(a.position.distanceTo(b.position) < .01, b.position.toArray().join()); assert.ok(a.quaternion.angleTo(b.quaternion) < .01, 'back to front');
+});

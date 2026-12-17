@@ -10,6 +10,11 @@ export function prepareStandingCoach(model, {boneMap={},life=null}={}) {
   model.traverse((object) => {
     if (object.isBone) bones.push(object);
   });
+  // She is turned to the front and put on her mat as her own stage has it, wherever the stage stands meanwhile: on a phone one
+  // can be out in the town before she has loaded, the stage was turned about there, and she stood on it back to front from
+  // then on: her head and feet one way, every pose the other (issue 942).
+  const stage = model.parent, was = stage && { position: stage.position.clone(), quaternion: stage.quaternion.clone() };
+  if (stage) { stage.position.set(0, 0, 0); stage.quaternion.identity(); stage.updateMatrixWorld(true); }
   // Keep the GLB's authored local rest transforms. This asset has a rotated,
   // scaled Character parent; Skeleton.pose() reconstructs the root from glTF
   // inverse-bind matrices in a different space and tips the body onto its back.
@@ -31,6 +36,7 @@ export function prepareStandingCoach(model, {boneMap={},life=null}={}) {
   box.setFromObject(model, true);
   const center = box.getCenter(new THREE.Vector3());
   model.position.add(new THREE.Vector3(-center.x, .02 - box.min.y, -center.z));
+  if (stage) { stage.position.copy(was.position); stage.quaternion.copy(was.quaternion); stage.updateMatrixWorld(true); }
   pose(0);
   return pose;
 }
