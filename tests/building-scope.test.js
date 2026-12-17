@@ -44,7 +44,7 @@ test('a new level goes to the end of the order, by id, and a full map is followe
   const { withLevels } = await import('../scripts/build-levels-index.mjs'), now = readFileSync(new URL('../src/levels/chapters.js', import.meta.url), 'utf8');
   const read = t => [...t.matchAll(/levels: Object\.freeze\(\[([^\]]*)\]\)/g)].map(m => [...m[1].matchAll(/'([\w-]+)'/g)].map(x => x[1])), was = read(now).flat();
   assert.equal(withLevels(now, was), now);
-  const both = read(withLevels(now, ['tea-house', ...was, 'aquarium'])); assert.deepEqual(both.flat(), [...was, 'aquarium', 'tea-house']);
+  const both = read(withLevels(now, ['x-b', ...was, 'x-a'])); assert.deepEqual(both.flat(), [...was, 'x-a', 'x-b']);
   const many = Array.from({ length: 40 }, (_, i) => `x${String(i).padStart(2, '0')}`), maps = read(withLevels(now, [...was, ...many]));
   assert.deepEqual(maps.flat(), [...was, ...many]); assert.ok(maps.length > 2 && maps.every(m => m.length <= GATES_PER_MAP - 1));
 });

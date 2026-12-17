@@ -47,6 +47,7 @@ if (show.music) {
     } catch (error) { fail(`the music: ${error.message}`); }
   } else say(true, 'the music: not changed');
 }
+await writeLists(); // again: the first sound has just made its list of files
 // The building and the place, and the app's own rules for every level.
 const t = spawnSync(process.execPath, ['--test', '--test-reporter=tap', 'tests/levels.test.js', 'tests/level-gates.test.js', 'tests/level-prefetch.test.js', 'tests/shows.test.js', 'tests/buildings.test.js', 'tests/layers.test.js', 'tests/versioned-imports.test.js', `tests/buildings/${id}.test.js`].filter(f => !f.startsWith('tests/') || existsSync(new URL(f, root))), { cwd: root, encoding: 'utf8' });
 const wrong = [...t.stdout.matchAll(/^not ok \d+ - (.*)\n[\s\S]*?error: (?:\|-\n)?([\s\S]*?)\n\s+(?:code|name|stack):/gm)]; for (const [, name, why] of wrong) fail(`${name}: ${why.trim().split('\n').slice(0, 3).join(' ').slice(0, 260)}`);
