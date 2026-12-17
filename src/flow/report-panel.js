@@ -1,8 +1,8 @@
-import { APP_VERSION } from '../release.js?v=0.18.34';
-import { pairedFrame, viewportDiagnostics, reportFiles, reportIsLocal } from './report-core.js?v=0.18.34';
-import { nativeSaver, saveFile, savedMessage } from './save-file.js?v=0.18.34';
-import { staleFiles } from '../versioned.js?v=0.18.34';
-import { el } from '../devices/display/dom.js?v=0.18.34';
+import { APP_VERSION } from '../release.js?v=0.18.35';
+import { pairedFrame, viewportDiagnostics, reportFiles, reportIsLocal } from './report-core.js?v=0.18.35';
+import { nativeSaver, saveFile, savedMessage } from './save-file.js?v=0.18.35';
+import { staleFiles } from '../versioned.js?v=0.18.35';
+import { el } from '../devices/display/dom.js?v=0.18.35';
 
 const toBlob=canvas=>new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error('截圖編碼失敗')),'image/png'));
 // The buttons' pictures are a colour seen through a mask; the screenshot library knows no masks and drew the whole square
