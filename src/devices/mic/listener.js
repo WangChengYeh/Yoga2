@@ -22,7 +22,7 @@ export function isNoise(text) {
   return false;
 }
 
-import { mayHear } from './rules.js?v=0.18.33';
+import { mayHear } from './rules.js?v=0.18.34';
 
 export class Listener {
   /** ports: what it needs from the conversation (voice-session.js), by name, nothing else (issue 657). */
