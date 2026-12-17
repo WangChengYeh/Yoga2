@@ -291,7 +291,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
     /** The taxi ride she is on ({ phase, from, to }), or null. */
     get ride() { return ride.state; },
     // The taxi and what can stand before it (car-cameras.js), while the open town is shown.
-    get taxi() { return active && worldShown ? { car: car.object, state: car.state, blockers: [world] } : null; },
+    get taxi() { return active && worldShown ? { car: car.object, state: car.state, blockers: [world], riding: ride.riding } : null; },
     // The town's kittens and what can stand before them (kitten-look.js), while the open town is shown.
     get kittens() { return active && worldShown ? { key: 'town', cats, blockers: [world], busy: coach.state.doing === 'walk',
       // How far she is from one, whether she stands still, walking up to it and turning to it.
