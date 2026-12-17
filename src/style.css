@@ -302,6 +302,8 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea,select{f
   body.practice-fullscreen .studio:has(.show-caption:not([hidden])) .stage-hint{visibility:hidden}
   body.practice-fullscreen #stage-hint-values{display:none}
   body.practice-fullscreen .level-panel:is([data-phase="to-mat"],[data-phase="lesson"]){display:none}
+  /* The result stands on the message line over the buttons: beside a long name it was one word wide, down out of the bar. */
+  body.practice-fullscreen .level-panel[data-phase="result"] span{position:absolute;left:14px;right:14px;bottom:100%;height:var(--bar-line);display:flex;align-items:center;font-size:14px;z-index:1}
   body.practice-fullscreen .coach-hello{bottom:calc(var(--bar-bottom) + var(--bar-row) + 4px);padding:8px 18px;font-size:14px;box-shadow:none;z-index:15}
   body.practice-fullscreen .view-tools{display:none}
 }
@@ -327,6 +329,8 @@ html[data-play-mode="on"]:is([data-level-phase="map"],:not([data-level-phase])) 
 
 /* What a show that asks (show-kit/play.js) wants to know: it opens upwards out of the bottom bar and is gone while she
    acts. The choices stand side by side, so the 3D keeps the rest of the picture and there is nothing to scroll. */
+/* The photo from the tower (flow/photo.js): between the two bars, whole, whatever the screen's shape. */
+.city-photo{position:absolute;z-index:12;left:50%;top:calc(50% - 22px);transform:translate(-50%,-50%);max-width:88%;box-sizing:border-box;max-height:calc(100% - 250px);border:10px solid #fffdf7;border-radius:6px;box-shadow:0 14px 44px rgba(12,28,34,.45);cursor:pointer}
 .show-choices{position:absolute;z-index:15;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));bottom:calc(max(16px,env(safe-area-inset-bottom)) + 58px);display:flex;flex-wrap:wrap;gap:8px;padding:10px 12px;box-sizing:border-box;border:1px solid #d2dfcd;border-bottom:0;border-radius:15px 15px 0 0;background:#fffffff5;color:#294d3e}
 .show-choices[hidden]{display:none}
 .choice-ask,.choice-meters{flex:0 0 100%}

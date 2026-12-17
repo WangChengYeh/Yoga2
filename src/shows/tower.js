@@ -9,7 +9,7 @@ const far = { ...POSES.stand, RightArm: [[Z, -33], [Y, 29]], RightForeArm: [[Y, 
 const there = { LeftArm: [[Z, -75]], RightArm: [[Y, 78], [X, -14]] };
 const yeah = { LeftArm: [[Z, 62]], RightArm: [[Z, -62]], Neck: [[X, -3]] };
 const cabin = { at: [x + 1.15, 1.75, z + 3.7], look: [x + .35, 1.0, z] };
-export default story({
+export default { photoAt: POINT.flash + .15, ...story({
   id: 'tower', venue: 'tower', name: '瞭望鐵塔',
   keys: [
     at(0, 'stand', { x: -.5, z: .9, face: 10 }), at(.7, 'wave'), at(1.2, 'wave2'), at(1.7, 'wave'), at(2.2, 'wave2'), at(2.8, 'stand'), at(3.3, 'stand', { face: -90 }),
@@ -42,4 +42,4 @@ export default story({
     return { update(second) { stand.visible = second > LIFT.up; const u = (second - POINT.flash) / .45, on = u >= 0 && u < 1; flash.scale.setScalar(on ? 1 + 5 * Math.sin(Math.PI * u) : 1); flash.material.opacity = on ? .95 : .35; } };
   },
   music: { mood: 'bright', hits: [[2.4, 'bell'], [6.2, 'bell'], [7.9, 'sparkle'], [9.4, 'whoosh'], [14.7, 'bell'], [17.5, 'sparkle'], [21.3, 'sparkle'], [POINT.flash, 'pop'], [26.9, 'cheer']] },
-});
+}) };

@@ -59,6 +59,6 @@ export default {
     const venue = p.done({ sky: 0xbfe0f2, fog: [70, 260], mat: { x: 0, z: 0, heading: 0 } }), { dispose } = venue;
     return { ...venue, dispose, update({ t = null } = {}) { show(t); },
       /** How high she is over the town's streets now (flow/overlook.js). */
-      get overTown() { return up; } };
+      get overTown() { return up; }, get high() { return up > HIGH - .5; } };
   },
 };
