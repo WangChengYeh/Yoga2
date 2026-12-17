@@ -146,6 +146,7 @@ export function setupVoicePanel({ aiMayLoad=()=>true /* is there room for the br
     },
     onSpeaking:(value)=>{play?.speech?.(value);if(value&&session.speechKind==='correction')hintSpeech?.speechStarted();if(value&&session.speechKind==='welcome')welcomeDelivered=true;speaking=value;speechStart=performance.now()/1000;if(!value)mouth?.setAmount(0);},
   });
+  speech.spokenBy?.(()=>{if(session.utterance)session.cancelSpeech();}); // 「聲音：關」 in the middle of a sentence (issue 835)
   function handleText(text){
         // A yes to the AI's "你是要「…」嗎？" within 15 s runs that command.
         // AI control (the Mac app, or ?voice=ai): every sentence goes to the AI, no fixed rules.

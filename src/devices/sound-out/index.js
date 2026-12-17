@@ -19,7 +19,7 @@ export function createSoundOut({ window: w = globalThis.window, onRuntime = () =
   const music = makeMusic({ window: w, onRuntime, floor });
   // One audio clock for the page: the cheer music plays on the shows' (where there is Web Audio at all).
   const cheer = makeCheer(music.audioContext ? { shared: () => music.audioContext(), wake: () => music.wake?.() } : {}); floor.wants(() => Boolean(cheer.wants));
-  let muted = false, cheerHeld = false;
+  let muted = false, cheerHeld = false, speaker = null;
   const speech = {
     /** What voice-session.js speaks with (it keeps one sentence at a time, the queue and the echo). */
     synthesis, Utterance,
@@ -29,8 +29,10 @@ export function createSoundOut({ window: w = globalThis.window, onRuntime = () =
     expect(ms) { floor.expect(ms); },
     /** So many ms a sentence must wait, because the music has just been started again (floor.js). */
     get settles() { return floor.settles; },
+    /** Who speaks with it (speaker.js) says how a sentence is stopped, so it knows that it is over (issue 835). */
+    spokenBy(stop) { speaker = stop; },
     /** Whatever she is saying stops now. */
-    cancel() { try { synthesis?.cancel(); } catch { /* already quiet */ } },
+    cancel() { if (speaker) return void speaker(); try { synthesis?.cancel(); } catch { /* already quiet */ } },
   };
   return {
     music, cheer, speech, floor,

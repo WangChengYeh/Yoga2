@@ -258,9 +258,9 @@ async function init() {
     restored: () => {
     clearTimeout(contextLostTimer);contextLostTimer=null;runtimeLog.record('webgl-context-restored');
     runtimeLog.record('webgl-drawn',{count:drawn.restore()}); // the street, the signs: before the next frame uploads them (issue 796)
-    if(state.ready)loadingScreen.hide();resize(true);
+    if(state.ready)loadingScreen.hide();resize(true);picture.wiped(2);
     // Her pictures again (issue 533: on the iPhone she came back black).
-    if(coachModel)refreshCoachTextures(coachModel,coachSource,{textureLimit:coachTextureLimit()}).then(count=>{runtimeLog.record('webgl-coach-textures',{count});return outfit?.refreshed();}).catch(error=>{runtimeLog.record('webgl-coach-textures',{error:String(error?.message||error)});failureLog.record('webgl','COACH_TEXTURES',{stage:scenePhase,error});});
+    if(coachModel)refreshCoachTextures(coachModel,coachSource,{textureLimit:coachTextureLimit()}).then(count=>{runtimeLog.record('webgl-coach-textures',{count});picture.wiped();return outfit?.refreshed();}).catch(error=>{runtimeLog.record('webgl-coach-textures',{error:String(error?.message||error)});failureLog.record('webgl','COACH_TEXTURES',{stage:scenePhase,error});});
     },
   });
   resize(true);
@@ -346,7 +346,8 @@ function animate(now) {
   if (now - lastRender < interval) return;
 
   lastRender = now-(now-lastRender)%interval;
-  if (pause.isPaused('picture')) return; // the menu is open: the last frame stays (issue 618)
+  // The menu is open, a show is paused: the last frame stays (issue 618); one that was lost is drawn again, nobody moving (issue 834).
+  if (pause.isPaused('picture')) { if (picture.owes) { framesDrawn++; drawn.look(scene); picture.draw(scene, camera); } return; }
   const cpuStarted=performance.now();
   if (levels?.drivesCoach()) {
     // A level's show (show-rig.js): the show poses the coach and moves the camera.
