@@ -6,7 +6,8 @@
 // A device is open when all three say so. The button shows the wish, and a mark when the system has not given
 // the permission; the program not needing it for a while changes nothing the person sees.
 // - Refused permission does NOT turn the wish off: the button stays on with its mark, and the app asks again
-//   when the person comes back to it (「app 切換回來，就要看權限回來沒，沒有就去要」) or taps.
+//   when the person comes back to it (「app 切換回來，就要看權限回來沒，沒有就去要」) or turns the button on again.
+//   「不允許」 is an answer: no other tap asks (issue 905: 「點相機不允許，還是無法禁止」).
 // - One wish for the camera and the microphone (issue 219: 「相機麥克風是一體的」; and by the sound rules the
 //   microphone is read only while the camera sees the mouth).
 // Pure: what to do now. `denied`: refused just now, do not ask again until asked to (`retry`).

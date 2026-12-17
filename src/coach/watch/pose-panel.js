@@ -68,9 +68,7 @@ export function setupPosePanel({ bodyCamera=createBodyCamera() /* 手機相機 (
       if(phase==='requesting')models.ahead();
       onRuntime('camera',{phase});fpsStatus();
       if(phase==='error')try{onFailure('camera',session.lastError||'CameraError',{stage:session.lastFailure?.stage||null,error:session.lastFailure?.error||null,context:{message,pipeline:session.diagnostics??null,secure:window.isSecureContext}});}catch{/* diagnostics only */}
-      const running = ['requesting', 'loading', 'active'].includes(phase);
-      $('camera-toggle').textContent = running ? '關閉相機' : phase === 'error' ? '重試開啟相機' : '開啟相機';
-      $('camera-toggle').setAttribute('aria-pressed', running);
+      // The button itself (its look, its tap) is flow/default-media.js's alone (issue 907).
       $('camera-status').textContent = phase === 'active' ? '本機觀察中' : phase === 'requesting' ? '等待相機權限' : phase === 'loading' ? '準備辨識中' : phase === 'error' ? '暫時無法啟用' : '相機未開啟';
       preview.hidden = !showPreview;
       if (phase !== 'active') { latestObservation=null; clear(); resetEvaluation(); key = null; showScores(null); }
@@ -107,10 +105,6 @@ export function setupPosePanel({ bodyCamera=createBodyCamera() /* 手機相機 (
   $('camera-zoom')?.addEventListener('change',()=>{preference.set({zoom:$('camera-zoom').value});$('camera-zoom').value=String(preference.value.zoom);onRuntime('camera-zoom',{phase:'updated',value:preference.value.zoom});onZoomChange(preference.value.zoom);});
   $('analysis-fps').addEventListener('change',()=>{preference.set({analysisFPS:$('analysis-fps').value});$('analysis-fps').value=String(preference.value.analysisFPS);fpsStatus();onRuntime('camera-fps',{phase:'analysis-updated',requestedFPS:preference.value.cameraFPS,negotiatedFPS:session.fpsDiagnostics.negotiated,analysisFPS:preference.value.analysisFPS});});
   fpsStatus();
-  $('camera-toggle').addEventListener('click', () => {
-    if (['requesting', 'loading', 'active'].includes(session.phase)) session.stop();
-    else void session.start();
-  });
   document.addEventListener('visibilitychange', () => { if (document.hidden && ['requesting', 'loading', 'active'].includes(session.phase)) session.stop('切到背景已關閉相機，回來後可重新開啟。'); });
   window.addEventListener('pagehide', () => session.stop());
   return {
