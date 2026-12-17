@@ -61,14 +61,15 @@ export function createStageCamera({ camera, controls = null }) {
      * A source's own shot ({ pos, target }) with the person's change on it, the same way for every source (round-eyes.js): where
      * the camera stands now. eyes: hers, [x, y, z]. What a place says about itself: reach ({ min, max }: how near and how far,
      * in metres from her eyes), lowest (round-eyes.js), setting (the distance chosen in the settings), wall(eyes, pos, { own, r,
-     * changed }): how far from her eyes the camera may stand that way. cut: how much of the way it stands when a wall is nearer.
+     * changed }): how far from her eyes the camera may stand that way. cut: how much of the way it stands when a wall is nearer;
+     * whole: where it would stand without the wall.
      */
     laid(shot, eyes, { reach = null, lowest, setting = cameraZoom(), wall = null } = {}) {
       const own = seen(shot, eyes).r, change = this.person.value, times = reach ? { min: Math.min(reach.min / own / setting, 1), max: Math.max(reach.max / own / setting, 1) } : REACH_TIMES;
       change.zoom = setting * Math.max(times.min, Math.min(times.max, change.zoom));
       const out = roundEyes(shot, eyes, change, { fov: camera.fov, lowest }); this.person.showed(out.upDeg, times); out.cut = 1;
       const far = wall ? wall(eyes, out.pos, { own, r: out.r, changed: !this.person.none }) : Infinity;
-      if (far < out.r) { out.cut = far / out.r; const back = out.pos.map((v, i) => (eyes[i] - v) * (1 - out.cut)); for (const at of [out.pos, out.target]) back.forEach((v, i) => { at[i] += v; }); out.r = far; }
+      if (far < out.r) { out.cut = far / out.r; out.whole = { pos: [...out.pos], target: [...out.target] }; const back = out.pos.map((v, i) => (eyes[i] - v) * (1 - out.cut)); for (const at of [out.pos, out.target]) back.forEach((v, i) => { at[i] += v; }); out.r = far; }
       return out;
     },
     /** Puts the camera there. */

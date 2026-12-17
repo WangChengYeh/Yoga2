@@ -2,7 +2,7 @@
 // distance that shows her whole body with raised hands, and the picture's size when the page changes size.
 import { practiceLayout } from '../display/practice-layout.js?v=0.18.41';
 import { el, all } from '../display/dom.js?v=0.18.41';
-import { lensFor } from './framing.js?v=0.18.41';
+import { standBefore } from './framing.js?v=0.18.41';
 import { EYE_Y } from './director.js?v=0.18.41';
 
 /**
@@ -24,7 +24,7 @@ export function createPracticeView({ document, picture, stageCamera, camera, eye
     // The person turned the camera themselves: no view button is the current one.
     unset() { press(null); },
     /** Each frame of a lesson whose camera does not follow her size (自動取景 is off). */
-    step() { const at = laid({ wall }); lensFor(stageCamera, at.cut); stageCamera.stand(at); },
+    step() { const e = eyes(); standBefore(stageCamera, laid({ wall }), e ? [e.x, e.y, e.z] : [0, EYE_Y, 0]); },
     // The page changed size. resetCamera: at once the practice view at its distance.
     resize(resetCamera = false) {
       const { width, height } = el(document, 'viewport').getBoundingClientRect();
