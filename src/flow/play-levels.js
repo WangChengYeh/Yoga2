@@ -28,6 +28,7 @@ import { createWayOut } from './way-out.js?v=0.18.24';
 import { createTour } from './tour.js?v=0.18.24';
 import { createWardrobe } from './wardrobe.js?v=0.18.24';
 import { createLevelGame } from './level-game.js?v=0.18.24';
+import { named } from '../show-kit/name.js?v=0.18.24';
 import { createLiveGame } from './live-game.js?v=0.18.24';
 // The show's own rules live with its player; the tests and app.js read them from here as before.
 export { showNeedsTap, SHOW_END, showEndHold };
@@ -380,7 +381,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
       get gates() { return chapterMap(order, chapter, progress.done, { all: ALL_OPEN }).gates; },
       hasNext: Boolean(after(level())), waitsForTap: player.waitsForTap, soundBlocked: Boolean(sound?.blocked),
       canPause: Boolean(pause), showPaused: Boolean(pause?.reasons.includes(SHOW_PAUSE)),
-      game: cur().view, wardrobe: state.phase === 'choose' ? wardrobe.view : null, taught: Boolean(state.taught) || cur().taught, canReplay: Boolean(show?.interactive),
+      game: named(cur().view) /* both kinds of game (show-kit/name.js) */, wardrobe: state.phase === 'choose' ? wardrobe.view : null, taught: Boolean(state.taught) || cur().taught, canReplay: Boolean(show?.interactive),
     }),
     act: { showPause: () => { if (state.phase !== 'show' || !pause) return; if (pause.reasons.includes(SHOW_PAUSE)) pause.release(SHOW_PAUSE); else pause.hold(SHOW_PAUSE); render(); }, top: () => { if (inLevel()) dispatch({ type: 'map', by: 'top-button' }); else playMode.setMode(!playMode.active()); }, choose: i => { if (state.phase === 'choose') { void wardrobe.choose(i); return; } if (!pause?.reasons.includes(SHOW_PAUSE)) cur().choose(i); }, hurry: () => cur().hurry(), dispatch: event => dispatch(event), walk: id => { if (!playMode.active()) mode(true); walkTo(id); }, begin: () => player.begin(), sound: () => { sound.resume(); render(); } },
   });

@@ -243,6 +243,7 @@ play({ id, venue, name,
 
 - **樓、場地、道具**：用積木的基本形狀（方塊、球、圓柱、圓錐、圓環）組出來，不用 3D 檔。很多個一樣的用 `many`。形狀不夠就用 three.js 的幾何（`ExtrudeGeometry`、`TubeGeometry`…）。先求一眼認得出來，再加細節。
 - **Luna**：不用帶，模型已經在專案裡（`public/models/luna-v2.glb`）。表演只寫姿勢，不改她的臉、衣服、頭髮。
+- **教練的名字**：一律寫 `Luna`。有人換成阿橘或阿中時，字幕、口白、問題、結局和 `p.sign()` 的招牌，App 會自己換成現在的教練。只有自己用 canvas 畫的字要問一下：`import { named } from '../show-kit/name.js'`，`g.fillText(named('LUNA'), x, y)`。
 - **音樂**：`music: { mood, hits }` 由程式合成。`mood` 有 `bright`、`calm`、`exciting`、`mystery`；`hits` 是第幾秒發出什麼聲音：`whistle`、`bell`、`sparkle`、`clap`、`thud`、`drum`、`splash`、`whoosh`、`pop`、`cheer`。
 
 ### 說話怎麼設計
