@@ -3,7 +3,7 @@
 // the flow (play-levels.js) tells it which show and venue, and asks whether it is over.
 import { named } from '../../show-kit/name.js?v=0.18.43';
 import * as THREE from 'three';
-import { seesHer } from '../../show-kit/sight.js?v=0.18.43';
+import { seesHer, HER } from '../../show-kit/sight.js?v=0.18.43';
 import { createShowRig } from './show-rig.js?v=0.18.43';
 import { showDistance, SHOW_MAX_SPAN, EYES_OVER_HEAD, CROWN_OVER_HEAD, leastShift } from '../../devices/stage-camera/index.js?v=0.18.43';
 import { onDocument } from '../../devices/touch/index.js?v=0.18.43';
@@ -258,9 +258,12 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
       hall.group.position.x -= end.x; hall.group.position.z -= end.z; hall.group.updateMatrixWorld(true);
       // A wall or a window would stand before her there (the house's bathroom): the place's own lesson spot, with a cut
       // instead of the glide, as nothing leads from one to the other.
+      // Glass before her in both (the tower's lift, skipped on its way up, and the railing on top): where the camera can stand farther back.
+      const room = () => (wayBack && front ? wayBack(new THREE.Vector3(0, HER[0][1], 0), front.pos) : Infinity);
       if (front && !seesHer(front.pos, { x: 0, z: 0 }, hall.group)) {
+        const here = room();
         const spot = hall.mat || { x: 0, z: 0 }, there = hall.group.position.clone(); hall.group.position.set(-spot.x, was.y, -spot.z);
-        if (seesHer(front.pos, { x: 0, z: 0 }, hall.group)) { onRuntime('show', { phase: 'lesson-spot', code: 'view-blocked' }); settle = { start: -Infinity, shot: { pos: front.pos, target: front.target, fov: front.fov }, view: front, stage, heading: 0 }; settleStep(); unrollMat(); return; }
+        if (seesHer(front.pos, { x: 0, z: 0 }, hall.group) || room() > here + 1) { onRuntime('show', { phase: 'lesson-spot', code: 'view-blocked' }); settle = { start: -Infinity, shot: { pos: front.pos, target: front.target, fov: front.fov }, view: front, stage, heading: 0 }; settleStep(); unrollMat(); return; }
         hall.group.position.copy(there); hall.group.updateMatrixWorld(true);
       }
       shot.pos.x -= end.x; shot.pos.z -= end.z; shot.target.x -= end.x; shot.target.z -= end.z;
