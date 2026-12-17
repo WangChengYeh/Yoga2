@@ -3,9 +3,9 @@
 // 'Body', nothing else of her changes. This module owns which one she wears: counting the taps, the picture, and
 // remembering it on this device. Only Luna has it; another coach is left alone (coach() is null).
 import * as THREE from 'three';
-import { net as theNet } from '../../devices/net/index.js?v=0.18.50';
-import { SPORTY, coachFile } from './coaches.js?v=0.18.50';
-import { fitModelTextures } from '../../devices/gpu/textures.js?v=0.18.50';
+import { net as theNet } from '../../devices/net/index.js?v=0.18.51';
+import { SPORTY, coachFile } from './coaches.js?v=0.18.51';
+import { fitModelTextures } from '../../devices/gpu/textures.js?v=0.18.51';
 
 export const TAPS = 7, GAP = 1500, OUTFIT_KEY = 'yoga2.outfit.v1'; // how many, how soon after each other (ms)
 const HINT_FROM = 4, SLOTS = ['map', 'emissiveMap'], BONES = ['Head', 'Hips', 'LeftArm', 'RightArm', 'LeftFoot', 'RightFoot'];
