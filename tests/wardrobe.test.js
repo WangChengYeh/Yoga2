@@ -21,7 +21,7 @@ const make = (opts = {}) => {
 };
 test('a tap on 阿橘 downloads it (how far it is shows), keeps it and starts again; on Luna, back to her', async () => {
   const a = make(); a.w.enter();
-  assert.deepEqual(a.w.view.options.map(o => [o.text, o.lacks || null]), [['Luna', '現在的教練'], ['阿橘', null], ['男教練', null]]);
+  assert.deepEqual(a.w.view.options.map(o => [o.text, o.lacks || null]), [['Luna', '現在的教練'], ['阿橘', null], ['阿中', null]]);
   assert.equal(await a.w.chooseById('orange'), true);
   assert.deepEqual(a.did, [`coaches/orange.glb?v=h-${COACHES[1].sha}`, 'save 阿橘', 'reload']);
   assert.ok(a.lines.some(l => /下載阿橘… 3\.0 \/ 6\.7 MB/.test(l)), a.lines.join('|'));
