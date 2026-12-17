@@ -1,8 +1,9 @@
 // 流程層・關卡 (docs/MODULES.md): the door opening at a building while its level loads (the person, 2026-12-11:
 // 「走路順，門口等久一點 -> 門慢慢打開，5sec（這時候就在努力算）」): DOOR_MS when the work is slow; once the
-// work is done the door finishes within DOOR_FINISH_MS. The stage camera turns to the door in CAM_MS: half the
-// buildings face away from the map's camera.
-const DOOR_MS = 5000, DOOR_FINISH_MS = 600, CAM_MS = 900;   // the leaves and how far they turn: level-gates.js
+// work is done the door finishes within DOOR_FINISH_MS. The stage camera is set anew at the door (issue 847, the person:
+// 「進門時就要重設相機」): from wherever the person had turned it, the way there went through the houses. It starts over
+// the street in front of the door, RISE up, and comes straight down to it in CAM_MS.
+const DOOR_MS = 5000, DOOR_FINISH_MS = 600, CAM_MS = 900, RISE = 3;   // the leaves and how far they turn: level-gates.js
 
 export function createDoor({ camera, controls, stageCamera }) {
   let opening = null;
@@ -15,7 +16,8 @@ export function createDoor({ camera, controls, stageCamera }) {
       if (spot && camera && controls) {
         const fx = Math.sin(spot.heading), fz = Math.cos(spot.heading);
         const toX = spot.x + fx * 5.5 + fz * 1.6, toZ = spot.z + fz * 5.5 - fx * 1.6;
-        cam = { p0: camera.position.clone(), t0: controls.target.clone(), p1: new camera.position.constructor(toX, 3.2, toZ), t1: new camera.position.constructor((spot.x + spot.cx) / 2, 1.3, (spot.z + spot.cz) / 2) };
+        const V = camera.position.constructor, look = new V((spot.x + spot.cx) / 2, 1.3, (spot.z + spot.cz) / 2);
+        cam = { p0: new V(toX, 3.2 + RISE, toZ), t0: look, p1: new V(toX, 3.2, toZ), t1: look };
       }
       opening = { door, cam, start: performance.now(), workDone: null, at: 0, resolve };
       return { done, workDone: () => { if (opening) { opening.workDone = performance.now(); opening.from = opening.at; } } };
