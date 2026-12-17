@@ -25,7 +25,7 @@
 | 人想要的 | 走哪條路 | 大約多久 |
 |---|---|---|
 | 用說的描述一個教練 | **A. 照配方做**（這份文件） | 電腦做一次約 10 秒，改幾次就好 |
-| 一張寵物的照片（現在會做**貓**） | **D. 照照片做動物教練**（見下面） | 電腦做一次約 2 分鐘 |
+| 一張寵物的照片（現在會做**貓**） | **D. 照照片做動物教練**（見下面） | 一個指令，約 1 分鐘 |
 | 一張人的照片（本人，或本人答應了） | **A**，照片裡的年齡、髮型、髮色、衣服顏色、身材填進配方。是「像他的遊戲人物」，不是一模一樣 | 同上 |
 | 一張人的照片，要**非常像** | **B.** [Avatar 專案](https://github.com/WangChengYeh/Avatar)：照 [docs/Agent-Setup.md](https://github.com/WangChengYeh/Avatar/blob/main/docs/Agent-Setup.md) | 好幾天，還需要會畫圖的 AI |
 | 已經有 GLB（別處做的、買的） | **C. 檢查和修**（見下面） | 看檔案 |
@@ -121,16 +121,22 @@ npm run coach -- mei-ling                   # 做出 GLB、檢查、拍照。每
 人給一張寵物的照片，就做一隻**用兩隻腳站著、會做瑜伽**的牠。App 的課程是給人的動作，所以牠像布偶裝，不會四隻腳走路；先跟人說清楚。現在只會做貓；別的動物跟人說還不會，照「卡住了」問他要不要回報想要的動物。
 
 ```sh
-sh scripts/ready.sh animal                # 只要 Blender，不用 MakeHuman 和素材
-npm run new-coach -- orange 阿橘 cat       # 產生 coaches/orange.json
-npm run coach -- orange
+sh scripts/ready.sh animal                                 # 只要 Blender，不用 MakeHuman 和素材
+npm run coach-photo -- ~/Downloads/cat.jpg orange 阿橘      # 讀照片、寫配方、做 GLB、拍照，約 1 分鐘
 ```
 
-**看著照片填配方**（照片只在人的電腦上看，不要放進專案、PR 或 issue）：
+一個指令做完：找到眼睛、鼻子和耳朵，讀出毛色、斑紋、眼睛和臉型，寫成 `coaches/orange.json`，做出 GLB，再把照片和成品並排在 `test-results/coach/orange/compare.jpg`。**照片只在人的電腦上看**：全部在這台電腦上做，不會上傳，也不要放進專案、PR 或 issue。
+
+- 找五官用的是 Mac 內建的辨識（要有 Xcode 的指令工具）。別的電腦，或它說找不到、找錯了：自己看照片，指出眼睛和鼻子在哪裡（從左上角算，0 到 1）：
+  `npm run coach-photo -- cat.jpg orange 阿橘 --eyes .45,.30 .70,.34 --nose .59,.38`
+- 照片要正面、整張臉、白天拍的最準。側臉和太暗的，它會在 `note` 說哪一項是猜的。
+- 重讀同一隻加 `--again`；只要配方、先不做 GLB 加 `--read`。
+
+**打開 `compare.jpg` 看**，哪裡最不像就改 `coaches/<id>.json` 的那一項，再跑 `npm run coach -- <id>`：
 
 | 欄位 | 看照片的哪裡 |
 |---|---|
-| `colors` | `fur` 主要的毛色、`light` 嘴邊和胸口、`dark` 斑紋、`eyes` 眼睛、`nose` 鼻子。照片常常偏暗：選牠在白天看起來的顏色，比量到的亮 |
+| `colors` | `fur` 主要的毛色、`light` 嘴邊和胸口、`dark` 斑紋、`eyes` 眼睛、`nose` 鼻子。照片常常偏暗：選牠在白天看起來的顏色 |
 | `pattern` | `tabby` 有虎斑（額頭的 M、腿上的圈）；`plain` 沒有 |
 | `shape.flat` | 臉多扁：一般的貓 0.2，加菲貓、波斯貓 0.9 |
 | `shape.lids` | 眼皮多厚：圓滾滾的大眼 0.1，愛睏、臭臉 0.4 |
@@ -145,7 +151,7 @@ npm run coach -- orange
   "shape": { "flat": 0.9, "lids": 0.4, "cheeks": 0.7, "plump": 0.5, "ears": 0.5, "tail": 0.6 } }
 ```
 
-做好後把 `confirm.jpg` 和照片放在一起比：臉型、眼神、毛色、斑紋，哪裡最不像就先改哪裡。再照「四」給人確認五張，照「五」放進 App。
+像了之後，照「四」給人確認五張，照「五」放進 App。
 
 ## C. 已經有 GLB
 

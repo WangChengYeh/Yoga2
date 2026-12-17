@@ -90,17 +90,17 @@ try {
   done({ sheet: cv.toDataURL('image/jpeg', .88), confirm: five.toDataURL('image/jpeg', .9) });
 } catch (error) { done({ error: String(error?.message || error) }); }
 </script>`;
-const types = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.glb': 'model/gltf-binary', '.png': 'image/png', '.wasm': 'application/wasm' }, port = 48320 + Math.floor(Math.random() * 60), debugPort = 9720 + Math.floor(Math.random() * 60);
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.glb': 'model/gltf-binary', '.png': 'image/png', '.wasm': 'application/wasm' };
 const server = createServer(async (q, r) => {
   const path = decodeURIComponent(new URL(q.url, 'http://x').pathname); if (path === '/__coach.html') { r.writeHead(200, { 'content-type': 'text/html' }); return r.end(PAGE); }
   if (path.includes('..')) { r.writeHead(400); return r.end(); }
   try { const data = path === '/__coach.glb' ? bytes : await readFile(join(root, path)); r.writeHead(200, { 'content-type': types[extname(path)] || 'application/octet-stream' }); r.end(data); } catch { r.writeHead(404); r.end(); }
-}).listen(port, '127.0.0.1');
+}); await new Promise(ok => server.listen(0, '127.0.0.1', ok)); const port = server.address().port; // free ones, here and for Chrome: two coaches made at once drew each other
 const chrome = findChrome(); if (!chrome) stop('No Chrome found: sh scripts/ready.sh coach');
 const profile = await mkdtemp(join(tmpdir(), 'yoga2-coach-')), drawing = process.platform === 'darwin' ? ['--use-angle=metal'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
-const browser = spawn(chrome, ['--headless=new', `--user-data-dir=${profile}`, `--remote-debugging-port=${debugPort}`, '--no-first-run', '--no-sandbox', '--disable-dev-shm-usage', ...drawing, 'about:blank'], { stdio: 'ignore' }), sleep = ms => new Promise(ok => setTimeout(ok, ms));
+const browser = spawn(chrome, ['--headless=new', `--user-data-dir=${profile}`, `--remote-debugging-port=0`, '--no-first-run', '--no-sandbox', '--disable-dev-shm-usage', ...drawing, 'about:blank'], { stdio: 'ignore' }), sleep = ms => new Promise(ok => setTimeout(ok, ms));
 try {
-  let target; for (let i = 0; i < 60 && !target; i++) { await sleep(500); try { target = (await (await fetch(`http://127.0.0.1:${debugPort}/json`)).json()).find(t => t.type === 'page'); } catch { /* starting */ } }
+  let target; for (let i = 0; i < 60 && !target; i++) { await sleep(500); try { const debugPort = (await readFile(join(profile, 'DevToolsActivePort'), 'utf8')).split('\n')[0]; target = (await (await fetch(`http://127.0.0.1:${debugPort}/json`)).json()).find(t => t.type === 'page'); } catch { /* starting */ } }
   if (!target) throw new Error('Chrome did not start');
   const ws = new WebSocket(target.webSocketDebuggerUrl); await new Promise((ok, no) => { ws.addEventListener('open', ok, { once: true }); ws.addEventListener('error', no, { once: true }); });
   let n = 0, thrown = null; const waiting = new Map(); ws.addEventListener('message', e => { const m = JSON.parse(e.data); if (m.id) waiting.get(m.id)?.(m); else if (m.method === 'Runtime.exceptionThrown') thrown = m.params.exceptionDetails?.exception?.description || 'the page threw'; });

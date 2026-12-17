@@ -31,8 +31,12 @@ mix = lambda a, b, t: a + (b - a) * t
 
 # ---- the skeleton: the Mixamo names and tree, a mascot's lengths ----
 J = {'Hips': v(0, .76, 0), 'Spine': v(0, .84, .005), 'Spine1': v(0, .93, .005), 'Spine2': v(0, 1.02, -.005), 'Neck': v(0, 1.185, 0), 'Head': v(0, 1.235, .005), 'HeadTop': v(0, 1.6, .01)}
+# The arms are made held out, half way between hanging and overhead: made hanging (43 degrees down), an arm overhead was turned
+# 130 degrees and the shoulder folded into creases with gaps (the person, 2026-12-18: 「阿橘的模型修」).
+ARM_DOWN = 0.; ALONG = {s: v(math.cos(ARM_DOWN) * s, -math.sin(ARM_DOWN), 0) for s in (1, -1)}
 for side, s in (('Left', 1), ('Right', -1)):
-    J.update({f'{side}Shoulder': v(.04 * s, 1.145, 0), f'{side}Arm': v(.155 * s, 1.125, 0), f'{side}ForeArm': v(.335 * s, .955, .004), f'{side}Hand': v(.495 * s, .805, .02), f'{side}Tip': v(.57 * s, .735, .025),
+    arm_ = v(.155 * s, 1.125, 0); out_ = lambda far_, z: arm_ + ALONG[s] * far_ + v(0, 0, z)
+    J.update({f'{side}Shoulder': v(.04 * s, 1.145, 0), f'{side}Arm': arm_, f'{side}ForeArm': out_(.2476, .004), f'{side}Hand': out_(.4669, .02), f'{side}Tip': out_(.5695, .025),
               f'{side}UpLeg': v(.088 * s, .72, 0), f'{side}Leg': v(.108 * s, .40, .012), f'{side}Foot': v(.118 * s, .085, -.01), f'{side}ToeBase': v(.122 * s, .035, .085), f'{side}ToeTip': v(.124 * s, .035, .16)})
 TREE = [('Hips', None, 'Spine'), ('Spine', 'Hips', 'Spine1'), ('Spine1', 'Spine', 'Spine2'), ('Spine2', 'Spine1', 'Neck'), ('Neck', 'Spine2', 'Head'), ('Head', 'Neck', 'HeadTop')]
 for s in ('Left', 'Right'):
@@ -79,9 +83,10 @@ cone('Neck', J['Neck'] - v(0, .05, 0), J['Head'] + v(0, .04, 0), .105, .120, .06
 PADS = {}
 for side, s in (('Left', 1), ('Right', -1)):
     j = lambda n: J[side + n]
+    ball('Spine2', (.106 * s, 1.045, 0), (.034, .060, .062), .03)  # the fold of the armpit: filled, so that nothing is seen through it when the arm hangs
     cone(side + 'Shoulder', j('Shoulder'), j('Arm'), .07, .062, .04); cone(side + 'Arm', j('Arm'), j('ForeArm'), .062, .05, .03); cone(side + 'ForeArm', j('ForeArm'), j('Hand'), .05, .044, .02)
     # A paw with four fingers and a thumb, apart from each other (issue 931, 「貓咪沒有手指？」), and pads in its palm.
-    along = (j('Tip') - j('Hand')) / np.linalg.norm(j('Tip') - j('Hand')); z = v(0, 0, 1); paw = j('Hand') + along * .022; palm = v(-.70 * s, -.71, 0)
+    along = (j('Tip') - j('Hand')) / np.linalg.norm(j('Tip') - j('Hand')); z = v(0, 0, 1); paw = j('Hand') + along * .022; palm = v(-math.sin(ARM_DOWN) * s, -math.cos(ARM_DOWN), 0)
     ball(side + 'Hand', paw, (.050, .050, .050), .022); pads = PADS[side] = [(paw + along * .004 + palm * .050, .021)]
     for off, far_ in ((.0405, .030), (.0138, .041), (-.0135, .040), (-.0395, .028)):  # short and round: as thick as the paw, thin only side by side
         toe_ = paw + z * off + along * far_; ball(side + 'Hand', toe_, (.041, .041, .0168), .011); pads.append((toe_ + along * .020 + palm * .035, .0098))
@@ -133,7 +138,7 @@ def carve(p, total):
 
 
 # ---- mesh ----
-STEP, low, high = .003, v(-.66, -.03, -.62), v(.66, 1.70, .27)
+STEP, low, high = .003, v(-.80, -.03, -.62), v(.80, 1.70, .27)
 n = np.ceil((high - low) / STEP).astype(int); volume = np.full(n, 3 * STEP, np.float32); axes = [low[i] + np.arange(n[i]) * STEP for i in range(3)]; B = 40
 for i in range(0, n[0], B):
     for j in range(0, n[1], B):
@@ -192,7 +197,8 @@ def segment(a, b):
 h = q - HC; head = smooth(1.235, 1.27, q[:, 1] + .10 * np.clip(q[:, 2], 0, .2)); ax = np.abs(q[:, 0]); hx = np.abs(h[:, 0]); front = smooth(-.01, .07, q[:, 2])
 # which way the hair lies: away from the nose on the head, down everywhere else
 away = h - (NOSE - HC); away /= np.linalg.norm(away, axis=1)[:, None] + 1e-6; way = mix(np.broadcast_to(v(0, -1, 0), q.shape), away, head[:, None])
-limb = (ax > .16) & (q[:, 1] < 1.15) & (q[:, 1] > .7) & (head < .5); way = np.where(limb[:, None], np.stack([np.sign(q[:, 0]) * .73, np.full(len(q), -.68), np.zeros(len(q))], -1), way)
+reach_ = (ax - .155) * math.cos(ARM_DOWN) - (q[:, 1] - 1.125) * math.sin(ARM_DOWN)  # metres along the arm from the shoulder joint
+limb = (reach_ > .012) & (ax > .16) & (q[:, 1] > .7) & (head < .5); way = np.where(limb[:, None], np.stack([np.sign(q[:, 0]) * math.cos(ARM_DOWN), np.full(len(q), -math.sin(ARM_DOWN)), np.zeros(len(q))], -1), way)
 hair = sum(noise(q + way * s * .0016, .0016) for s in range(-5, 6)) / 11; hair = (hair - hair.mean()) / hair.std(); tuft = sum(noise(q + way * s * .004, .006) for s in range(-3, 4)) / 7; tuft = (tuft - tuft.mean()) / tuft.std()
 wave = (noise(q, .05) - .5) * 2; ragged = .10 * hair + .10 * tuft
 fur, light, dark, nose = (linear(C[k]) for k in ('fur', 'light', 'dark', 'nose'))
@@ -287,6 +293,13 @@ bpy.ops.object.mode_set(mode='OBJECT')
 near = field(P)[1]; names = [b for b, *_ in TREE if b in near]; D = np.stack([near[b] for b in names], 1); W = np.exp(-(D - D.min(1, keepdims=True)) / .014)
 edges = np.array([e.vertices[:] for e in body.data.edges]); count = np.bincount(edges.ravel(), minlength=len(P))[:, None]
 for _ in range(12): s_ = np.zeros_like(W); np.add.at(s_, edges[:, 0], W[edges[:, 1]]); np.add.at(s_, edges[:, 1], W[edges[:, 0]]); W = .5 * W + .5 * s_ / np.maximum(count, 1)
+for side, sx in (('Left', 1), ('Right', -1)):  # round the shoulder the skin goes over from the body to the arm little by little
+    w_ = P - J[side + 'Arm']; far_ = w_ @ ALONG[sx]; off_ = np.linalg.norm(w_ - far_[:, None] * ALONG[sx], axis=1); limbs = [names.index(side + b) for b in ('Arm', 'ForeArm', 'Hand')]
+    trunk_ = [names.index(b) for b in ('Spine1', 'Spine2', side + 'Shoulder')]; rest_ = [i for i in range(len(names)) if i not in limbs]
+    here = ((P[:, 0] * sx > 0) * smooth(.19, .10, off_) * smooth(-.14, -.06, far_) * smooth(.19, .13, far_) * (1 - smooth(.05, .5, W[:, names.index('Head')] + .6 * W[:, names.index('Neck')])))[:, None]  # 1 round the joint, 0 away from it and on the head
+    body_ = np.exp(-(D[:, trunk_] - D[:, trunk_].min(1, keepdims=True)) / .04); body_ /= body_.sum(1, keepdims=True); share = smooth(-.08, .10, far_ - .03 * smooth(.0, .05, -w_[:, 1]))[:, None]  # under the arm the skin stays longer with the body: no slit there when the arm hangs
+    new = np.zeros_like(W); new[:, limbs[0]] = share[:, 0]; new[:, trunk_] = (1 - share) * body_; W = W * (1 - here) + new * here
+for _ in range(4): s_ = np.zeros_like(W); np.add.at(s_, edges[:, 0], W[edges[:, 1]]); np.add.at(s_, edges[:, 1], W[edges[:, 0]]); W = .5 * W + .5 * s_ / np.maximum(count, 1)
 W[W < np.sort(W, 1)[:, -4:-3]] = 0; W /= W.sum(1, keepdims=True)
 for k, b in enumerate(names):
     g = body.vertex_groups.new(name='mixamorig:' + b)
