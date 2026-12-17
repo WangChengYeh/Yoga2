@@ -78,3 +78,13 @@ test('scripts/building-issue.mjs: nothing private in it, and an unfinished one i
   assert.doesNotMatch(text, /mei|ghp_|example/i); assert.match(text, /src\/shows\/a\.js/);
   assert.match(notReady(`# [蓋樓] x\n\n${MARK}想做到什麼）`), /沒填/); assert.match(notReady('# x\n\ny'), /蓋樓/); assert.equal(notReady('# [蓋樓] 跳下來\n\n穿過地板'), null); assert.match(notReady(`# [蓋樓] x\n${'字'.repeat(70000)}`), /太長/);
 });
+// Issue 845: 「機器人在拿雞蛋從左邊蛋架放到右邊蛋架，有時候會太大力，就會壓爆，有時候就剛好」.
+test('機器人訓練館: the robot breaks some eggs and puts the others whole on the right rack', async () => {
+  const { default: show, BREAKS, LANDS } = await import('../src/shows/robots.js'), THREE = await import('three'), group = new THREE.Group();
+  assert.equal(BREAKS.length, 2); assert.equal(LANDS.length, 3); assert.ok(BREAKS[0] < LANDS[0] && LANDS[0] < BREAKS[1] && BREAKS[1] < LANDS[1], 'sometimes too hard, sometimes right');
+  const { createShowRig, captureRest } = await import('../src/coach/show/show-rig.js'), { loadCharacter } = await import('./helpers/character.js'), model = await loadCharacter(), stage = new THREE.Group(); stage.add(model); group.add(stage);
+  const rig = createShowRig({ model, stage, rest: captureRest(model) }); rig.begin(); const player = await show.build({ THREE, rig });
+  const whole = () => { const out = []; group.traverse(o => { if (o.isMesh && o.visible && o.geometry.type === 'SphereGeometry' && o.geometry.parameters.radius === .062) out.push(o.position.x); }); return out; };
+  player.frame(3, .5); assert.equal(whole().length, 6); assert.ok(whole().every(x => x < .3), 'all on the left'); player.frame(29.9, .5);
+  assert.equal(whole().length, 4); assert.equal(whole().filter(x => x > .5).length, 3, 'three on the right rack, one in her hands'); player.dispose(); rig.end();
+});

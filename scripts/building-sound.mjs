@@ -56,10 +56,10 @@ export function render(music = {}) {
 
 /** Makes the file, as loud as the others. Returns what a phone's speaker gives (LUFS). */
 export async function buildingSound(id, music, root = 'public/shows') {
-  const wav = `${tmpdir()}/yoga2-${id}-${process.pid}.wav`, mp3 = wav.replace('.wav', '.mp3'); await writeFile(wav, render(music)); let gain = 0, m;
+  const wav = `${tmpdir()}/yoga2-${id}-${process.pid}.wav`, mp3 = wav.replace('.wav', '.mp3'); await writeFile(wav, render(music)); let gain = 0, limit = PEAK - 1.5, m;
   for (let i = 0; i < 5; i++) {
-    execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', wav, '-af', `volume=${gain.toFixed(2)}dB,alimiter=limit=${10 ** ((PEAK - 1.5) / 20)}:level=false:attack=3:release=60`, '-t', String(SECONDS), '-map_metadata', '-1', '-c:a', 'libmp3lame', '-b:a', '112k', mp3]);
-    m = measure(mp3); if (Math.abs(m.phone - TARGET) <= .5) break; gain += TARGET - m.phone;
+    execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', wav, '-af', `volume=${gain.toFixed(2)}dB,alimiter=limit=${10 ** (limit / 20)}:level=false:attack=3:release=60`, '-t', String(SECONDS), '-map_metadata', '-1', '-c:a', 'libmp3lame', '-b:a', '112k', mp3]);
+    m = measure(mp3); if (Math.abs(m.phone - TARGET) <= .5 && m.peak <= PEAK) break; gain += TARGET - m.phone; if (m.peak > PEAK) limit -= m.peak - PEAK + .2; // the mp3's own ringing goes over the limiter
   }
   const bad = verdict(m); if (bad.length) throw new Error(`${id}: ${bad.join('；')}`);
   await mkdir(`${root}/${id}`, { recursive: true }); await rename(mp3, `${root}/${id}/audio.mp3`).catch(async () => { const { copyFile } = await import('node:fs/promises'); await copyFile(mp3, `${root}/${id}/audio.mp3`); await rm(mp3, { force: true }); }); await rm(wav, { force: true }); return m;
