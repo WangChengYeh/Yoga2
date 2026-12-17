@@ -29,6 +29,7 @@ import { createTour } from './tour.js?v=0.18.25';
 import { createWardrobe } from './wardrobe.js?v=0.18.25';
 import { createLevelGame } from './level-game.js?v=0.18.25';
 import { named } from '../show-kit/name.js?v=0.18.25';
+import { createOverlook } from './overlook.js?v=0.18.25';
 import { createLiveGame } from './live-game.js?v=0.18.25';
 // The show's own rules live with its player; the tests and app.js read them from here as before.
 export { showNeedsTap, SHOW_END, showEndHold };
@@ -53,6 +54,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
   const practiceBackground = scene.background;
   const mode = on => { if (on && !playMode.active()) scene.background = practiceBackground; driving = true; try { playMode.setMode(on); } finally { driving = false; } };
   const gates = createGates(); playMode.world.add(gates.group);
+  const overlook = createOverlook({ world: playMode.world, houses: gates.group, alive: playMode.alive });
   // The show of the level on screen (coach/show/player.js): it owns the coach and the camera while it plays.
   const behind = createPlaceBehind({ scene, stageCamera, practiceView });
   const player = createShowPlayer({ document, scene, camera, controls, practiceView, wayBack: behind.wayBack, stageCamera, picture, sound, voice, getCoach, onFailure: (...a) => onFailure(...a), show: () => show, venue: () => venue, onRuntime, sayInTurn, changed: () => render() });
@@ -166,7 +168,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
   function leaveVenue() {
     player.stop(); player.until = 0; game.stop(); live.stop();
     if (venue) { scene.remove(venue.group); venue.dispose?.(); ledger?.release('venue'); }
-    behind.leave(); venue = null; show = null;
+    behind.leave(); overlook.leave(); venue = null; show = null;
   }
 
   function dispatch(event) {
@@ -357,6 +359,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
     doors();
     // The venue alive around the lesson too (crowd, boards), on its own clock.
     if (venue && !player.playing) { venue.update?.({ idle: performance.now() / 1000 }); if (venue.environment?.texture) scene.environmentIntensity = venue.environment.intensity; }
+    if (venue) overlook.step(venue, town?.gates.find(g => g.id === state.level), { still: pausedAt != null });
     // The show is over, but she may still be saying its last line (a phone speaks slower than the show's clock):
     // the screen waits for the sentence to end, then one breath more, before it changes to the lesson (issue 420,
     // the person: 「一句話沒講完整，就切畫面，很趕，要停一下」). Never longer than SHOW_END.wait after the end.

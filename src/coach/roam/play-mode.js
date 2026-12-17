@@ -294,7 +294,10 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
   const stopAt = (x, y, high) => (active && worldShown ? stops.hit(x, y, camera, high, [world]) : null);
   const taxiStops = { what: (x, y, high) => { const id = stopAt(x, y, high); return id ? { kind: 'taxi-stop', name: id } : null; },
     tap(x, y, high) { const id = stopAt(x, y, high); if (!id) return false; onRuntime('tap', { phase: 'taxi-stop', code: id }); const on = ride.on, text = takeTaxi(id); if (!on || ride.state?.phase === 'walk') aim('street'); say(text); return true; } };
-  return { taxiStops, setMode, run, speech, cheer, get timeline() { return timeline.map(e => ({ ...e })); }, go, place, update, setWorld, world, setLevelTool: fn => { levelTool = fn; }, setLeave: fn => { leave = fn; }, active: () => active,
+  // The town seen from above, out of a level (flow/overlook.js): its taxi drives and its cats move, she is not in it.
+  let aliveAt = 0;
+  const alive = () => { const t = clock(), dt = Math.min(.25, Math.max(0, t - aliveAt)); aliveAt = t; car.update(dt, null); cats.update(t); };
+  return { taxiStops, alive, setMode, run, speech, cheer, get timeline() { return timeline.map(e => ({ ...e })); }, go, place, update, setWorld, world, setLevelTool: fn => { levelTool = fn; }, setLeave: fn => { leave = fn; }, active: () => active,
     // The camera (issue 206): aim at a shot; hold the director while something else moves the camera
     // (a door opening); the bird's-eye view (「俯瞰街景」) and how far and how low it may go are the map's.
     // 相機遠近 changed (issue 222): it glides to the new distance.

@@ -109,13 +109,14 @@ export function createMountains({ lowPower = false } = {}) {
   const shared = new THREE.BufferGeometry(); for (const [name, list, n] of [['position', at, 3], ['uv', uv, 2], ['color', tint, 3], ['grass', grass, 1]]) shared.setAttribute(name, new THREE.Float32BufferAttribute(list, n));
   shared.setIndex(sides.flat()); shared.computeVertexNormals();
   const group = new THREE.Group(), ground = groundMaterial(), plant = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95, flatShading: true }), m = new THREE.Matrix4(), turn = new THREE.Matrix4(), shade = new THREE.Color(), shapes = KINDS.map(make => make()); group.name = 'Yoga2Mountains';
+  const seenFrom = new THREE.Vector3(), from = camera => group.worldToLocal(seenFrom.copy(camera.position)); // the town may lie deep under the camera (flow/overlook.js)
   sides.forEach((index, side) => {
     const geometry = new THREE.BufferGeometry(); for (const [name, attribute] of Object.entries(shared.attributes)) geometry.setAttribute(name, attribute); geometry.setIndex(index);
-    const rock = new THREE.Mesh(geometry, ground); rock.name = 'Yoga2Rock'; rock.onBeforeRender = (_, __, camera) => geometry.setDrawRange(0, sideOver(camera.position) === side ? 0 : Infinity); group.add(rock);
+    const rock = new THREE.Mesh(geometry, ground); rock.name = 'Yoga2Rock'; rock.onBeforeRender = (_, __, camera) => geometry.setDrawRange(0, sideOver(from(camera)) === side ? 0 : Infinity); group.add(rock);
     shapes.forEach((shape, kind) => {
       const mine = GROWS.filter((g, i) => g[4] === side && g[5] === kind && (!lowPower || i % 2 === 0)), all = new THREE.InstancedMesh(shape, plant, mine.length);
       mine.forEach(([x, y, z, s], i) => { all.setMatrixAt(i, m.makeScale(s, s * (.9 + .3 * hash(i, 2)), s).premultiply(turn.makeRotationY(i * 2.4)).setPosition(x, y, z)); const k = .82 + .36 * hash(i, 5); all.setColorAt(i, shade.setRGB(k * (kind === 3 ? 1 : .92 + .25 * hash(i, 6)), k, k)); });
-      all.onBeforeRender = (_, __, camera) => { all.count = sideOver(camera.position) === side ? 0 : mine.length; }; group.add(all);
+      all.onBeforeRender = (_, __, camera) => { all.count = sideOver(from(camera)) === side ? 0 : mine.length; }; group.add(all);
     });
   });
   return group;
