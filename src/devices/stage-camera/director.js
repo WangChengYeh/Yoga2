@@ -13,14 +13,14 @@
 // as it is, and turning or pinching goes around her, with no move by the program.
 // Her eyes (m above her feet, standing): what the camera aims at (issue 713: 「相機對準眼睛，zoom in 眼對眼才是對的」).
 // Measured on the coach's GLB; EYES_OVER_HEAD is how far above her Head bone they are, for a show's moving head.
-export const EYE_Y = 1.5, EYES_OVER_HEAD = .085;
+export const EYE_Y = 1.5, EYES_OVER_HEAD = .085, CROWN_OVER_HEAD = .22; // (and the top of her head)
 export const STREET = Object.freeze({ pos: Object.freeze([0, 27 + EYE_Y, 15]), target: Object.freeze([0, EYE_Y, 0]) });
 // Her height (m) and how much of the screen's height she fills in the close shot.
 export const BODY = 1.75, CLOSE_FILL = .75;
 // A show's coach: standing, at least half the screen's height (NDC span of 2 is all of it).
 // Taller than SHOW_MAX_SPAN on the screen is the show's own close-up (the face in the yoga show),
 // kept as it is; below it her head and feet stay on the screen.
-export const SHOW_MIN_SPAN = 2 * .5, SHOW_MAX_SPAN = 2 * .85, SHOW_MIN_DISTANCE = 2.2;
+export const SHOW_MIN_SPAN = 2 * .5, SHOW_MAX_SPAN = 2 * .95, SHOW_MIN_DISTANCE = 2.2;
 
 // How near a shot has come to her, 0 (the program's own distance, or far away) to 1 (eye to eye): at half the
 // program's distance for a shot near her; for a far one (the street) between
@@ -78,6 +78,13 @@ export function onShot(now, want, tol = .25) {
 // camera may be for her full height (BODY, standing) to fill SHOW_MIN_SPAN of the screen, or null
 // when it is that close already. By distance, not by how tall she looks: crouched, lying or in the
 // air she looks short and the camera would chase her.
+// How far a show's aim is moved to the middle of her, 0…1, so that she is on the screen: no more than needed, or the picture
+// jumps the moment it begins. fits(k): aims there and says whether she is.
+export function leastShift(fits) {
+  if (fits(0)) return 0; if (!fits(1)) return 1;
+  let no = 0, yes = 1; for (let i = 0; i < 7; i++) { const k = (no + yes) / 2; if (fits(k)) yes = k; else no = k; }
+  fits(yes); return yes;
+}
 export function showDistance(distance, fov = 35) {
   if (!(distance > 0) || !(fov > 0)) return null;
   const far = Math.max(SHOW_MIN_DISTANCE, BODY / ((SHOW_MIN_SPAN / 2) * 2 * Math.tan((fov * Math.PI) / 360)));

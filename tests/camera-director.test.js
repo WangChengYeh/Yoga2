@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { STREET, BODY, CLOSE_FILL, closeShot, shotForSteps, onShot, showDistance, SHOW_MIN_SPAN, SHOW_MAX_SPAN, SHOW_MIN_DISTANCE } from '../src/devices/stage-camera/director.js';
+import { STREET, BODY, CLOSE_FILL, closeShot, shotForSteps, onShot, showDistance, SHOW_MIN_SPAN, SHOW_MAX_SPAN, SHOW_MIN_DISTANCE, leastShift } from '../src/devices/stage-camera/director.js';
 
 const step = (name, args = {}) => ({ name, arguments: args });
 
@@ -41,3 +41,9 @@ test('a show: the camera comes no farther than where she stands half the screen 
   assert.equal(showDistance(0, fov), null); assert.equal(showDistance(5, 0), null);
 });
 
+
+test('issue 911: a show aims at her middle only as far as her head and feet need, and goes there without a jump', () => {
+  const at = []; const ask = need => leastShift(k => { at.push(k); return k >= need; });
+  assert.equal(ask(0), 0); assert.ok(Math.abs(ask(.004) - .004) < .01, 'just over the edge: hardly moved'); assert.ok(Math.abs(ask(.6) - .6) < .01); assert.ok(at.at(-1) >= .6, 'it is left aimed where she fits');
+  assert.equal(ask(2), 1, 'never all in: her middle');
+});
