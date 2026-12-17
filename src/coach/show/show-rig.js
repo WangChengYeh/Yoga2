@@ -11,9 +11,8 @@ import { bonesOf } from '../../show-kit/bones.js?v=0.18.26';
 // [bone, child, direction in the root frame] of the Avatar rest pose (chatgpt.glb, measured
 // 2026-12-11 with node; left side; the right side mirrors x). Parents before children.
 export const AVATAR_REST = Object.freeze([
-  ['Hips', 'Spine', [-0.003, 0.999, -0.036]],
-  ['Spine', 'Spine1', [0.013, 0.989, -0.146]],
-  ['Spine2', 'Neck', [0.011, 0.997, -0.08]],
+  // Her hips and back stay her own, as her file stands her: upright. They were aimed at the Avatar's too; 阿中's hip bone is
+  // tipped 11° forward in him, so aiming it tipped his legs with it and he leant back in every show (issue 921, 「站直」).
   // Measured [-0.011, 0.917, 0.399]: the Avatar's head sits 23° ahead of its neck. Luna's neck is
   // upright (under 1°), so aiming her into that rest pushed her head forward in every show, a
   // hunched look in many moves (the person, 2026-12-12: 「人不能駝背」「很多動作都有駝背」).
