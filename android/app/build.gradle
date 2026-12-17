@@ -8,7 +8,8 @@ android {
     applicationId 'io.github.wangchengyeh.yoga2'
     minSdk 31            // Android 12: WebGPU in WebView needs a recent system
     targetSdk 36
-    versionCode parts[0] * 10000 + parts[1] * 100 + parts[2]
+    // Three digits for each part: with two, 0.17.116 was 1816 and 0.18.7 was 1807, and a phone refuses an update that is smaller (issue 842).
+    versionCode parts[0] * 1000000 + parts[1] * 1000 + parts[2]
     versionName pkg.version
     // 64-bit only: speech recognition (sherpa-onnx) ships for arm64 alone, and a phone with Android 12 is 64-bit.
     // x86_64 stays for emulators and Chromebooks.
