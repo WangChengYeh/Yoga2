@@ -20,7 +20,7 @@ Before 2026-12-13 the coach was made from Grab3D's [Woman Base Mesh](https://gra
 ## The coaches in the Cosplay 館
 
 - 橘子 (`public/coaches/orange.glb`): a MakeHuman body (core assets, CC0) reshaped by the author's program (`scripts/coach/`); the fur is drawn by the program.
-- 男教練 (`public/coaches/man.webp`): only an outline of a MakeHuman body (CC0); he is still being made.
+- 男教練 (`public/coaches/man.glb`): nobody real. A MakeHuman body, skin and hair (`young_asian_male`, `short02`: core and system assets, CC0); the face and the strands of the hair come from pictures of an invented man made with ChatGPT for this project (issue 805); the tank top and shorts are cut from the body by the author's program.
 
 ## Scans in the venues
 
