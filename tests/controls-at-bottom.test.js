@@ -30,3 +30,9 @@ test('the top bar shows the microphone, the camera and the sound as pictures wit
   assert.match(css, /\[data-look=off\]::after\{/); assert.match(css, /\[data-look=blocked\]::after\{content:"!"/);
   assert.match(css, /#mic-toggle,#camera-toggle,#sound-toggle\{[^}]*font-size:0/, 'the words are not drawn');
 });
+
+test('on a narrow phone the top bar is smaller, so that the menu stays on the screen beside the scores', async () => {
+  const { readFile } = await import('node:fs/promises'), css = await readFile(new URL('../src/style.css', import.meta.url), 'utf8'), NEEDS = 356; // px: the margins, two scores and five buttons side by side in a lesson
+  for (const [, wide, zoom] of css.matchAll(/max-width:(\d+)px\)\{body\.practice-fullscreen \.studio-top\{zoom:([.\d]+)\}\}/g)) assert.ok(NEEDS * zoom <= (wide === '345' ? 320 : 346), `${wide}: ${zoom}`);
+  assert.equal([...css.matchAll(/\.studio-top\{zoom:/g)].length, 2);
+});
