@@ -3,7 +3,7 @@
 // face towards +z. doing: 'sit' (tail and head move, it blinks), 'sleep' (curled up, breathing), 'walk' (legs go; who
 // puts it along a path is kittens()). Each moving part is one mesh with its colours in the points: 5 draw calls at most.
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { part, ball, limb, mesh } from './shapes.js?v=0.18.33';
 
 export const LOOKS = Object.freeze({
   orange: { fur: 0xe0954a, dark: 0xb9672a, light: 0xf9ead2, eye: 0x7fa03c },
@@ -12,19 +12,6 @@ export const LOOKS = Object.freeze({
   black: { fur: 0x3a3840, dark: 0x2b2930, light: 0xf2efe9, eye: 0xe2b93b },
 });
 const PINK = 0xe79a94, INK = 0x1c1715;
-let material = null;
-const fur = () => (material ||= new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .92 }));
-
-// One shape, moved to its place, each point coloured by color(x, y, z) where it then is (or one colour).
-const c = new THREE.Color(), part = (geometry, color, [x, y, z] = [0, 0, 0], { turn = [0, 0, 0], scale = [1, 1, 1] } = {}) => {
-  const g = geometry.index ? geometry.toNonIndexed() : geometry; g.deleteAttribute('uv');
-  g.scale(...scale).rotateX(turn[0]).rotateY(turn[1]).rotateZ(turn[2]).translate(x, y, z);
-  const p = g.attributes.position, out = new Float32Array(p.count * 3);
-  for (let i = 0; i < p.count; i++) { c.setHex(typeof color === 'function' ? color(p.getX(i), p.getY(i), p.getZ(i)) : color); c.toArray(out, i * 3); }
-  g.setAttribute('color', new THREE.BufferAttribute(out, 3)); return g;
-};
-const ball = (r = 1, w = 10, h = 7) => new THREE.SphereGeometry(r, w, h), limb = (r, l) => new THREE.CapsuleGeometry(r, l, 3, 7);
-const mesh = list => { const m = new THREE.Mesh(mergeGeometries(list), fur()); m.castShadow = m.receiveShadow = true; return m; };
 
 function head(k, asleep) {
   const g = new THREE.Group(), stripes = (x, y, z) => (y > .045 && z < .075 && Math.abs(Math.sin(x * 95)) > .8) ? k.dark : (z > .045 && y < -.012 ? k.light : k.fur);

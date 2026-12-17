@@ -1,0 +1,26 @@
+{
+  "id": "ocean",
+  "kind": "show",
+  "bundled": true,
+  "bytes": 420981,
+  "files": [
+    {
+      "file": "ocean/audio.mp3",
+      "bytes": 420981,
+      "sha256": "1d3ad765af43c14cffe4cb12c99d0844529946374e1e02e84f781468333bbe61",
+      "source": "scripts/building-sound.mjs, synthesized from the show's music; no recording",
+      "music": "455f8b8767222ef6"
+    }
+  ],
+  "smallBytes": 420981,
+  "pack": {
+    "file": "ocean.bin",
+    "bytes": 421073,
+    "sha256": "9f83eddf6badb6c068381aa7a72f9cb68ea412dd51cffc1763a53e6cde8ddb9f"
+  },
+  "packSmall": {
+    "file": "ocean.s.bin",
+    "bytes": 421073,
+    "sha256": "9f83eddf6badb6c068381aa7a72f9cb68ea412dd51cffc1763a53e6cde8ddb9f"
+  }
+}
