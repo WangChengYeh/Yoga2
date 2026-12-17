@@ -79,7 +79,8 @@ export class Speaker {
     this.speaking=false;this.p.onSpeaking(false);
     this.speechKind=kind;this.p.onReply(text,kind);
     if(this.audioBlocked&&!this.waitsForTap)this.audioBlocked=false;
-    if(this.audioBlocked||!this.p.audioEnabled(kind)||!this.p.synthesis||!this.p.Utterance){
+    // Nothing to say is not said (a walk found it: 「回瑜伽館」 in the 瑜伽館 answered '', and a sentence of no words never starts: start-timeout after 10 s).
+    if(this.audioBlocked||!String(text??'').trim()||!this.p.audioEnabled(kind)||!this.p.synthesis||!this.p.Utterance){
       if(this.audioBlocked&&this.p.audioEnabled(kind))this.failedSpeech={text:String(text),kind,rate,at:Date.now()};
       this.speechKind=null;if(kind==='reply')this.p.finishInput('text');this.p.emit('text','已顯示文字回覆。');this.p.scheduleListen();return;
     }
