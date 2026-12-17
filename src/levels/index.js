@@ -59,24 +59,24 @@ export const LEVELS = Object.freeze([
   }
 ].map(level => Object.freeze(level)));
 export const VENUES = Object.freeze({
-  "arena": () => import('../venues/arena.js?v=0.18.2'),
-  "cabin": () => import('../venues/cabin.js?v=0.18.2'),
-  "cosplay": () => import('../venues/cosplay.js?v=0.18.2'),
-  "gym": () => import('../venues/gym.js?v=0.18.2'),
-  "house": () => import('../venues/house.js?v=0.18.2'),
-  "ring": () => import('../venues/ring.js?v=0.18.2'),
-  "shore": () => import('../venues/shore.js?v=0.18.2'),
-  "street": () => import('../venues/street.js?v=0.18.2'),
+  "arena": () => import('../venues/arena.js?v=0.18.3'),
+  "cabin": () => import('../venues/cabin.js?v=0.18.3'),
+  "cosplay": () => import('../venues/cosplay.js?v=0.18.3'),
+  "gym": () => import('../venues/gym.js?v=0.18.3'),
+  "house": () => import('../venues/house.js?v=0.18.3'),
+  "ring": () => import('../venues/ring.js?v=0.18.3'),
+  "shore": () => import('../venues/shore.js?v=0.18.3'),
+  "street": () => import('../venues/street.js?v=0.18.3'),
 });
 export const SHOWS = Object.freeze({
-  "athlete": () => import('../shows/athlete.js?v=0.18.2'),
-  "beach": () => import('../shows/beach.js?v=0.18.2'),
-  "cabin": () => import('../shows/cabin.js?v=0.18.2'),
-  "fighter": () => import('../shows/fighter.js?v=0.18.2'),
-  "house": () => import('../shows/house.js?v=0.18.2'),
-  "workout": () => import('../shows/workout.js?v=0.18.2'),
-  "wrestle": () => import('../shows/wrestle.js?v=0.18.2'),
-  "yoga": () => import('../shows/yoga.js?v=0.18.2'),
+  "athlete": () => import('../shows/athlete.js?v=0.18.3'),
+  "beach": () => import('../shows/beach.js?v=0.18.3'),
+  "cabin": () => import('../shows/cabin.js?v=0.18.3'),
+  "fighter": () => import('../shows/fighter.js?v=0.18.3'),
+  "house": () => import('../shows/house.js?v=0.18.3'),
+  "workout": () => import('../shows/workout.js?v=0.18.3'),
+  "wrestle": () => import('../shows/wrestle.js?v=0.18.3'),
+  "yoga": () => import('../shows/yoga.js?v=0.18.3'),
 });
 // Those with files of their own (public/shows/<id>/manifest.json); the others are drawn by code and ask for nothing.
 export const WITH_FILES = Object.freeze(["arena","athlete","beach","fighter","gym","house","ring","shore","street","workout","wrestle","yoga"]);
