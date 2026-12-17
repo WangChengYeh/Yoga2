@@ -8,8 +8,8 @@
 //   - pieces go to the store as they arrive (store.js), so a page started again goes on too;
 //   - a file put together from parts is checked against its hash before anyone gets it.
 // The first request asks for the whole file, not a part: GitHub Pages zips whole files only (5.9 MB for Luna's 7.9).
-import { frontOf } from '../display/front.js?v=0.18.39';
-import { PIECE } from './store.js?v=0.18.39';
+import { frontOf } from '../display/front.js?v=0.18.40';
+import { PIECE } from './store.js?v=0.18.40';
 export const STALL_MS = 20000;
 export const WAITS = Object.freeze([500, 1000, 2000, 4000, 8000, 8000]);  // between tries that brought nothing new
 /** The hash in the address (version `h-…`), or null: the address changes when the content does. */
