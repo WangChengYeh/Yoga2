@@ -198,3 +198,13 @@ test('issue 914: in every show, every coach of the app moves arms and legs as Lu
     }
   } finally { globalThis.document = had; }
 });
+
+test('issue 921: every coach of the app stands straight in a show: feet, hips and neck over each other', async () => {
+  const { loadCharacter } = await import('./helpers/character.js'), { COACHES } = await import('../src/coach/model/coaches.js'), { POSES } = await import('../src/show-kit/poses.js');
+  for (const c of COACHES) {
+    const model = await loadCharacter(c.file ? `public/coaches/${c.file}` : undefined), stage = new THREE.Group(), world = new THREE.Group(); stage.add(model); world.add(stage);
+    const rig = createShowRig({ model, stage, rest: captureRest(model) }); rig.begin(); rig.stand(rig.compile({ a: { ...POSES.stand } }), 'a', 'a', 0, 0, 0, 0);
+    for (const [from, to] of [['LeftFoot', 'Neck'], ['LeftFoot', 'LeftUpLeg'], ['Hips', 'Neck']]) { const d = dir(rig, from, to), lean = Math.atan2(d.z, d.y) * 180 / Math.PI; assert.ok(Math.abs(lean) < 5, `${c.name}: ${from} to ${to} leans ${lean.toFixed(0)} degrees`); }
+    rig.end();
+  }
+});
