@@ -343,6 +343,8 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
     get state() { return { active, waiting: Boolean(held), ...coach.state, cheer: cheer.playing, cameraDistance: camera.position.distanceTo(controls.target), camera: relative(), adjust: adjustSaid(), shot: manual ? 'person' : want?.kind || null }; },
     // Checks: where the camera is and what it looks at (not in state: state is read every frame).
     get car() { return car.state; },
+    // The taxi and what can stand before it (car-cameras.js), while the open town is shown.
+    get taxi() { return active && worldShown ? { car: car.object, state: car.state, blockers: [world] } : null; },
     // The town's kittens and what can stand before them (kitten-look.js), while the open town is shown.
     get kittens() { return active && worldShown ? { key: 'town', cats, blockers: [world], busy: coach.state.doing === 'walk',
       // How far she is from one, whether she stands still, walking up to it and turning to it.

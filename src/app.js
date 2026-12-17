@@ -6,6 +6,7 @@ import { net, createNet } from './devices/net/index.js?v=0.18.3';
 import { coachUrl } from './flow/early.js?v=0.18.3';
 import { loadSavedCoach, setupCoachPanel } from './coach/model/coach-glb.js?v=0.18.3';
 import { createHallKittens } from './coach/roam/play-kittens.js?v=0.18.3';
+import { createCarCameras } from './coach/roam/car-cameras.js?v=0.18.3';
 import { createKittenLook } from './coach/roam/kitten-look.js?v=0.18.3';
 import { createAvatarEnvelope, createAutoFraming, observeStageInsets, createStageCamera, EYES_OVER_HEAD } from './devices/stage-camera/index.js?v=0.18.3';
 import { cameraZoom } from './devices/stage-camera/camera-settings.js?v=0.18.3';
@@ -111,7 +112,7 @@ let voicePanel,defaultMedia;
 let coachStage,coachEnvelope,autoFraming,autoInsets;
 let coachSkeleton,coachSkeletonSource;
 const herEyes = () => { const m = coachStage?.getObjectByName('Head')?.matrixWorld.elements; return m ? { x: m[12], y: m[13] + EYES_OVER_HEAD, z: m[14] } : null; }; // where the coach's eyes are now, in the world
-let hallCats = { group: {}, update() {} }, kittenLook = null, kittenTurn = 0;
+let hallCats = { group: {}, update() {} }, kittenLook = null, carCameras = null, kittenTurn = 0;
 let lights, playMode, levels, coachRest, coachModel, coachSource = null, lastPlay = 0, turn = 0; // coachSource: her GLB's url or saved Blob (issue 652)
 let coachName = null; // the name the person's coach GLB is kept under (coach-glb.js); null: Luna
 let cameraGestures=null,soundWish=null;
@@ -240,7 +241,8 @@ async function init() {
   // The fingers on the stage (devices/touch): a move only past MOVE, a tap otherwise; every gesture to the run log.
   kittenLook = createKittenLook({ camera, controls, stageCamera, onRuntime: (type, data) => runtimeLog.record(type, data), height: () => picture.canvas.clientHeight || innerHeight,
     places: () => [hallCats.group.visible && !playMode?.active() && !levels?.inLevel() && { key: 'hall', cats: hallCats, blockers: [], busy: state.playing }, !levels?.inLevel() && playMode?.api.kittens].filter(Boolean).map(p => ({ ...p, eyes: herEyes() ?? { x: 0, y: 1.5, z: 0 } })) });
-  createStageGestures({ element: picture.canvas, onTap: (x, y) => menu.close() || kittenLook?.tap(x, y, performance.now() / 1000) || levels?.tap(x, y), onRuntime: (type, data) => runtimeLog.record(type, data) });
+  carCameras = createCarCameras({ camera, scene, picture, small: Boolean(state.powerSaving), each: state.powerSaving ? 1 : 2, height: () => picture.canvas.clientHeight || innerHeight, onRuntime: (type, data) => runtimeLog.record(type, data), place: () => (!levels?.inLevel() && !kittenLook?.on && playMode?.api.taxi) || null });
+  createStageGestures({ element: picture.canvas, onTap: (x, y) => menu.close() || (carCameras?.on && carCameras.tap(x, y)) || kittenLook?.tap(x, y, performance.now() / 1000) || carCameras?.tap(x, y) || levels?.tap(x, y), onRuntime: (type, data) => runtimeLog.record(type, data) });
   // 顯示卡 (devices/gpu): the system took the 3D away, and gave it back.
   onContext(picture.canvas, {
     lost: () => {
@@ -387,7 +389,7 @@ function animate(now) {
   if(state.ready&&$('auto-frame')?.checked&&stageCamera.source==='lesson'){stageCamera.limits.enableZoom=false;stageCamera.limits.enablePan=false;stageCamera.limits.minDistance=.05;stageCamera.limits.maxDistance=100;autoFraming?.update(now);}else{stageCamera.limits.enableZoom=true;stageCamera.limits.enablePan=!playMode?.active();}
   taskLog.record('framing.cpu',fitStarted,performance.now());
   const submitAt=performance.now();
-  framesDrawn++;drawn.look(scene);try{picture.draw(scene,camera);}finally{const ended=performance.now();taskLog.record('render.cpu',cpuStarted,sceneStart);taskLog.record('render.submit',submitAt,ended);adaptive.recordCPU(ended-cpuStarted);}
+  framesDrawn++;drawn.look(scene);try{picture.draw(scene,camera);carCameras?.draw();}finally{const ended=performance.now();taskLog.record('render.cpu',cpuStarted,sceneStart);taskLog.record('render.submit',submitAt,ended);adaptive.recordCPU(ended-cpuStarted);}
   renderCompletion?.capture(submitAt,performance.now());taskLog.point('render.frame');
 }
 document.addEventListener('visibilitychange', () => {
@@ -412,7 +414,7 @@ function getCoachContext(){
 }
 voicePanel = setupVoicePanel({aiMayLoad:()=>gpuLedger.free>=WEB_MODEL_BYTES,hearing:createHearing({hold:r=>pause.hold(r),release:r=>pause.release(r)}),mic,speech:soundOut.speech,mouthOpen:()=>Boolean(posePanel?.mouthTalking?.()),soundWanted:()=>soundWish?.value!==false,failureLog,play:{setMode:on=>playMode?playMode.setMode(on):'3D 還在準備，好了再試一次。',active:()=>Boolean(playMode?.active()),run:(steps,said)=>playMode?.run(steps,{afterSpeech:true,said})??null,speech:on=>playMode?.speech(on),level:step=>levels?.command(step)??null,levels:()=>levels?.state.levels||[],inLevel:()=>Boolean(levels&&levels.state.phase!=='map')},getBudget:()=>({...adaptive.caps,optionalLLM:adaptive.caps.optionalLLM&&!(renderCompletion?.diagnostics.pending>=2)}),getHint:()=>posePanel?.displayHint,publishHint:(hint,token)=>posePanel?.publishHint(hint,token),scheduler,onGPUCompletion:event=>{if(event?.clock!=='epoch-ms')return;for(const s of (event.samples||[]).slice(0,64)){const start=s.startMs-performance.timeOrigin,end=s.completedMs-performance.timeOrigin,submitted=s.submittedMs-performance.timeOrigin;adaptive.recordGPU({submittedMs:submitted,completedMs:end});taskLog.record('ai.gpu',start,end,{submittedMs:submitted,source:'webgpu-queue'});}},responseDeadlineMs:performancePreference.value.responseSeconds*1000,onMemoryEvent:({phase,code})=>{aiOnLedger();if(['LLM_RESPONSE_DEADLINE','GPU_MEMORY_ERROR','GPU_DEVICE_LOST'].includes(code))adaptive.pressure('gpu',code);memoryLog.mark(phase==='error'?'error':'boundary',{module:'ai',phase,code});},getContext:getCoachContext, onMediaState:()=>defaultMedia?.refresh(),onRuntime:recordActivity, getState: () => state, dispatch, getPose: () => posePanel?.summary });
 // The same bundle as 回報問題, for the Android tester to pull after each run (issue 338: 「測試的過程有相關的log，要抓回來分析」).
-const reportCapture=(id,options)=>captureReport({id,...options,memory:()=>{memoryLog.mark('boundary',{module:'report',phase:'capture-ready'});return memoryLog.diagnostics;},stage:one(document, '.studio'),render:()=>{if(renderer&&scene&&camera){picture.draw(scene,camera);return picture.canvas;}return null;},screenshot:html2canvas,diagnostics:()=>({failures:failureLog.diagnostics,network:net.diagnostics,soundOutput:{...(soundWish?.diagnostics||{}),showMusicBlocked:sound.blocked,unlocked:sound.unlocked,speaking:soundOut.speech.speaking,muted:soundOut.muted},play:{state:playMode?.active()?playMode.state:null,timeline:playMode?.timeline||[]},sceneStartup:{phase:scenePhase,error:sceneErrorInfo},taskPerformance:{...taskLog.exportTimeline(),gpuCompletion:gpuCompletionState()},scheduler:{...scheduler.diagnostics,preferences:performancePreference.value,adaptive:adaptive.diagnostics},runtime:runtimeLog.diagnostics,activity:activityLog.diagnostics,hintDisplay:hintDisplay?.diagnostics,autoFraming:$('auto-frame')?.checked?autoFraming?.diagnostics:{enabled:false},voice:voicePanel.diagnostics,camera:posePanel.diagnostics,course:{...state,lesson:courseFrame(state.time).lesson.id},skeleton:{coach:$('coach-skeleton-toggle').checked},models:{coach:'luna-v2',pose:'pose_landmarker_lite/float16/1',segmentation:'disabled-default',mediapipe:'0.10.32'},errors:[$('loading').hidden?null:$('loading-title').textContent,$('camera-feedback').textContent].filter(Boolean)})});window.__yoga2Capture=(options={images:false})=>reportCapture(crypto.randomUUID(),options);
+const reportCapture=(id,options)=>captureReport({id,...options,memory:()=>{memoryLog.mark('boundary',{module:'report',phase:'capture-ready'});return memoryLog.diagnostics;},stage:one(document, '.studio'),render:()=>{if(renderer&&scene&&camera){picture.draw(scene,camera);carCameras?.draw();return picture.canvas;}return null;},screenshot:html2canvas,diagnostics:()=>({failures:failureLog.diagnostics,network:net.diagnostics,soundOutput:{...(soundWish?.diagnostics||{}),showMusicBlocked:sound.blocked,unlocked:sound.unlocked,speaking:soundOut.speech.speaking,muted:soundOut.muted},play:{state:playMode?.active()?playMode.state:null,timeline:playMode?.timeline||[]},sceneStartup:{phase:scenePhase,error:sceneErrorInfo},taskPerformance:{...taskLog.exportTimeline(),gpuCompletion:gpuCompletionState()},scheduler:{...scheduler.diagnostics,preferences:performancePreference.value,adaptive:adaptive.diagnostics},runtime:runtimeLog.diagnostics,activity:activityLog.diagnostics,hintDisplay:hintDisplay?.diagnostics,autoFraming:$('auto-frame')?.checked?autoFraming?.diagnostics:{enabled:false},voice:voicePanel.diagnostics,camera:posePanel.diagnostics,course:{...state,lesson:courseFrame(state.time).lesson.id},skeleton:{coach:$('coach-skeleton-toggle').checked},models:{coach:'luna-v2',pose:'pose_landmarker_lite/float16/1',segmentation:'disabled-default',mediapipe:'0.10.32'},errors:[$('loading').hidden?null:$('loading-title').textContent,$('camera-feedback').textContent].filter(Boolean)})});window.__yoga2Capture=(options={images:false})=>reportCapture(crypto.randomUUID(),options);
 setupReportPanel({onEvent:(type,data)=>{runtimeLog.record(type,data);memoryLog.mark(type.includes('error')?'error':'boundary',{module:'report',phase:type});},endpoint:reportEndpoint({search:location.search,fallback:document.documentElement.dataset.reportUrl||''}),capture:reportCapture});
 startScene();
 soundWish=soundOut.wish({document,button:$('sound-toggle')});
@@ -438,7 +440,7 @@ window.addEventListener('pageshow',()=>taskPanel?.start());
 
 // The ⋯ menu (menu.js): open, it holds the one pause; its Tour button.
 const menu = setupMenu({ document, pause, levels: () => levels, say: text => voicePanel?.say(text), onRuntime: (type, data) => runtimeLog.record(type, data), onFailure: (module, code, data) => failureLog.record(module, code, data) });
-window.__yoga2At = (x, y) => kittenLook?.what(x, y) || levels?.what(x, y) || null; // what is there to tap in the 3D (scripts/random-person.mjs)
+window.__yoga2At = (x, y) => kittenLook?.what(x, y) || carCameras?.what(x, y) || levels?.what(x, y) || null; // what is there to tap in the 3D (scripts/random-person.mjs)
 window.__yoga2MenuOpen = () => menu.open;
 window.__yoga2Pause = () => ({ paused: pause.paused, reasons: pause.reasons, parts: pause.parts, pausedMs: Math.round(pause.pausedMs) }); // checks, the debug bundle
 window.__yoga2Controls = () => controls ? Boolean(controls.enabled) : null; // the person can turn the camera (checks, issue 579)
