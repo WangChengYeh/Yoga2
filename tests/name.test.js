@@ -38,4 +38,5 @@ test('issue 915: what a show tells goes out through named(): the captions, the h
   assert.match(player, /slots\.caption\.set\(named\(/); assert.doesNotMatch(player, /sayInTurn\((?!named)/);
   assert.match(await read('flow/play-levels.js'), /game: named\(cur\(\)\.view\)/);
   assert.match(await read('venues/arena.js'), /named\(ATHLETE\)/); assert.match(await read('show-kit/place.js'), /text = named\(text\)/);
+  assert.match(await read('venues/cosplay.js'), /c\.name[^\n]*asWritten: true/, 'on the stands each has their own name, whoever is the coach (the sign over Luna read 阿中)');
 });

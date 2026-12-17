@@ -33,8 +33,8 @@ export function place({ THREE, quality = 'normal', name }) {
     },
     merge: list => mergeGeometries(list),
     /** Words on a board. */
-    sign(text, [w, h], where, { color = '#1d5145', ink = '#ffffff', turn = [0, 0, 0], glow = false } = {}) {
-      text = named(text);
+    sign(text, [w, h], where, { color = '#1d5145', ink = '#ffffff', turn = [0, 0, 0], glow = false, asWritten = false /* Luna herself is meant, not whoever is the coach */ } = {}) {
+      if (!asWritten) text = named(text);
       const c = document.createElement('canvas'); c.width = 1024; c.height = Math.round(1024 * h / w); const g = c.getContext('2d'); g.fillStyle = color; g.fillRect(0, 0, c.width, c.height); g.fillStyle = ink;
       let size = c.height * .6; g.textAlign = 'center'; g.textBaseline = 'middle'; do g.font = `800 ${size *= .95}px "PingFang TC","Noto Sans TC",sans-serif`; while (g.measureText(text).width > c.width * .9); g.fillText(text, c.width / 2, c.height / 2);
       const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8;

@@ -26,7 +26,7 @@ export default {
       const x = (i ? 1 : -1) * BESIDE, z = -.35, { map } = c;
       p.post(0xffffff, .36, .05, [x, .025, z]);
       const figure = p.put(new THREE.PlaneGeometry(W, H), new THREE.MeshBasicMaterial({ map, transparent: true, alphaTest: .4, opacity: map ? 1 : 0 }), [x, H / 2 - FEET + .05, z], { shadow: false });
-      const name = p.sign(c.ready ? c.name : `${c.name}・準備中`, [.72, .17], [x, 2.12, z], { color: c.ready ? '#1d5145' : '#7a7470' });
+      const name = p.sign(c.ready ? c.name : `${c.name}・準備中`, [.72, .17], [x, 2.12, z], { color: c.ready ? '#1d5145' : '#7a7470', asWritten: true });
       for (const o of [figure, name]) { o.userData.coach = c.id; stands.push(o); }
     });
     if (me) p.sign(me, [.72, .17], [0, 2.12, -.35], { color: '#b84a62' });
