@@ -47,6 +47,26 @@ for name, value in R.get('targets', {}).items():  # 'eye-height2-incr' is both e
     for f in sorted(set(found)): Target.load_target(body, f, weight=value)
 rig = Human.add_builtin_rig(body, 'mixamo')
 
+
+def ease_shoulders(o, reach=.26, turns=160):
+    """The arm bone's hold on the skin fades over the shoulder instead of ending at a line, so a lifted arm makes no corner (issue 822)."""
+    me = o.data; names = [g.name for g in o.vertex_groups]; W = np.zeros((len(me.vertices), len(names)), np.float64); co = np.array([v.co for v in me.vertices])
+    for v in me.vertices:
+        for g in v.groups: W[v.index, g.group] = g.weight
+    bones = [i for i, n in enumerate(names) if n.startswith('mixamorig:')]; e = np.array([x.vertices for x in me.edges]); n = np.bincount(e.ravel(), minlength=len(co))[:, None]
+    for side in ('Left', 'Right'):
+        c = np.array(rig.matrix_world @ rig.data.bones[f'mixamorig:{side}Arm'].head_local); k = np.clip(1.25 * (1 - np.linalg.norm(co - c, axis=1) / reach), 0, 1)[:, None] * .6
+        for _ in range(turns):
+            B = W[:, bones]; s = np.zeros_like(B); np.add.at(s, e[:, 0], B[e[:, 1]]); np.add.at(s, e[:, 1], B[e[:, 0]]); W[:, bones] = B * (1 - k) + s / np.maximum(n, 1) * k
+        for i in np.nonzero(k[:, 0] > 0)[0]:
+            w = W[i, bones]; top = np.argsort(-w)[:4]; w = {bones[j]: w[j] for j in top if w[j] > .005}; t = sum(w.values())
+            for j in bones:
+                if j in w: o.vertex_groups[j].add([int(i)], w[j] / t, 'REPLACE')
+                else: o.vertex_groups[j].remove([int(i)])
+
+
+ease_shoulders(body)
+
 Human.set_character_skin(asset('skins', R['skin'], '.mhmat'), body, skin_type='MAKESKIN')
 tints, seen = {}, set()
 

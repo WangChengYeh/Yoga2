@@ -8,6 +8,7 @@ import { loadSavedCoach, setupCoachPanel } from './coach/model/coach-glb.js?v=0.
 import { createHallKittens } from './coach/roam/play-kittens.js?v=0.18.4';
 import { createCarCameras } from './coach/roam/car-cameras.js?v=0.18.4';
 import { createKittenLook } from './coach/roam/kitten-look.js?v=0.18.4';
+import { createOutfit } from './coach/model/outfit.js?v=0.18.4';
 import { createAvatarEnvelope, createAutoFraming, observeStageInsets, createStageCamera, EYES_OVER_HEAD } from './devices/stage-camera/index.js?v=0.18.4';
 import { cameraZoom } from './devices/stage-camera/camera-settings.js?v=0.18.4';
 import { setupCameraGestures, onDocument, createStageGestures, createStageOwner } from './devices/touch/index.js?v=0.18.4';
@@ -112,7 +113,7 @@ let voicePanel,defaultMedia;
 let coachStage,coachEnvelope,autoFraming,autoInsets;
 let coachSkeleton,coachSkeletonSource;
 const herEyes = () => { const m = coachStage?.getObjectByName('Head')?.matrixWorld.elements; return m ? { x: m[12], y: m[13] + EYES_OVER_HEAD, z: m[14] } : null; }; // where the coach's eyes are now, in the world
-let hallCats = { group: {}, update() {} }, kittenLook = null, carCameras = null, kittenTurn = 0;
+let hallCats = { group: {}, update() {} }, kittenLook = null, carCameras = null, outfit = null, kittenTurn = 0;
 let lights, playMode, levels, coachRest, coachModel, coachSource = null, lastPlay = 0, turn = 0; // coachSource: her GLB's url or saved Blob (issue 652)
 let coachName = null; // the name the person's coach GLB is kept under (coach-glb.js); null: Luna
 let cameraGestures=null,soundWish=null;
@@ -242,7 +243,8 @@ async function init() {
   kittenLook = createKittenLook({ camera, controls, stageCamera, onRuntime: (type, data) => runtimeLog.record(type, data), height: () => picture.canvas.clientHeight || innerHeight,
     places: () => [hallCats.group.visible && !playMode?.active() && !levels?.inLevel() && { key: 'hall', cats: hallCats, blockers: [], busy: state.playing }, !levels?.inLevel() && playMode?.api.kittens].filter(Boolean).map(p => ({ ...p, eyes: herEyes() ?? { x: 0, y: 1.5, z: 0 } })) });
   carCameras = createCarCameras({ camera, scene, picture, small: Boolean(state.powerSaving), each: state.powerSaving ? 1 : 2, height: () => picture.canvas.clientHeight || innerHeight, onRuntime: (type, data) => runtimeLog.record(type, data), place: () => (!levels?.inLevel() && !kittenLook?.on && playMode?.api.taxi) || null });
-  createStageGestures({ element: picture.canvas, onTap: (x, y) => menu.close() || (carCameras?.on && carCameras.tap(x, y)) || kittenLook?.tap(x, y, performance.now() / 1000) || carCameras?.tap(x, y) || levels?.tap(x, y), onRuntime: (type, data) => runtimeLog.record(type, data) });
+  outfit = createOutfit({ camera, coach: () => (!coachName && !levels?.inLevel() && !kittenLook?.on ? coachModel : null), height: () => picture.canvas.clientHeight || innerHeight, limit: coachTextureLimit, tell: text => (text ? bars.caption.set(text) : bars.caption.hide()), onRuntime: (type, data) => runtimeLog.record(type, data), onFailure: (module, code, data) => failureLog.record(module, code, data) });
+  createStageGestures({ element: picture.canvas, onTap: (x, y) => menu.close() || (carCameras?.on && carCameras.tap(x, y)) || outfit?.tap(x, y) || kittenLook?.tap(x, y, performance.now() / 1000) || carCameras?.tap(x, y) || levels?.tap(x, y), onRuntime: (type, data) => runtimeLog.record(type, data) });
   // 顯示卡 (devices/gpu): the system took the 3D away, and gave it back.
   onContext(picture.canvas, {
     lost: () => {
@@ -258,7 +260,7 @@ async function init() {
     runtimeLog.record('webgl-drawn',{count:drawn.restore()}); // the street, the signs: before the next frame uploads them (issue 796)
     if(state.ready)loadingScreen.hide();resize(true);
     // Her pictures again (issue 533: on the iPhone she came back black).
-    if(coachModel)refreshCoachTextures(coachModel,coachSource,{textureLimit:coachTextureLimit()}).then(count=>runtimeLog.record('webgl-coach-textures',{count})).catch(error=>{runtimeLog.record('webgl-coach-textures',{error:String(error?.message||error)});failureLog.record('webgl','COACH_TEXTURES',{stage:scenePhase,error});});
+    if(coachModel)refreshCoachTextures(coachModel,coachSource,{textureLimit:coachTextureLimit()}).then(count=>{runtimeLog.record('webgl-coach-textures',{count});return outfit?.refreshed();}).catch(error=>{runtimeLog.record('webgl-coach-textures',{error:String(error?.message||error)});failureLog.record('webgl','COACH_TEXTURES',{stage:scenePhase,error});});
     },
   });
   resize(true);
@@ -289,7 +291,7 @@ async function init() {
     scenePhase='shader-compile';
     if (renderer.compileAsync) await picture.compileAsync(model, camera, scene).catch(error => { runtimeLog.record('shader-compile-async', { message: String(error?.message || error).slice(0, 120) }); failureLog.record('scene', 'SHADER_COMPILE_ASYNC', { stage: 'shader-compile', error }); });
     coachStage.add(model);
-    coachRest = captureRest(model); coachModel = model; // the show rig calibrates from the loaded pose (show-rig.js)
+    coachRest = captureRest(model); coachModel = model; outfit?.arrive(); // the show rig calibrates from the loaded pose (show-rig.js)
     // She breathes and keeps her balance (coach/lesson/life.js). Issue 640: in v0.17.75 this note sat on the same line
     // as the envelope below and turned it into a comment: no envelope, no automatic framing, the camera left close up.
     pose = prepareStandingCoach(model, { life: lifeClock });

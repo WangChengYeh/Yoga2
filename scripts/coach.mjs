@@ -18,12 +18,13 @@ import { inspectGLBBytes } from '../src/coach/model/glb-file.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url)), arg = process.argv[2], stop = text => { console.error(text); process.exit(1); };
 if (!arg) stop('usage: npm run coach -- <id>   or   npm run coach -- <file.glb>');
-let bad = 0; const say = (ok, text) => { if (!ok) bad++; console.log(`${ok ? '  ok   ' : '  FAIL '}${text}`); };
+let person = false; let bad = 0; const say = (ok, text) => { if (!ok) bad++; console.log(`${ok ? '  ok   ' : '  FAIL '}${text}`); };
 const own = !arg.endsWith('.glb'), id = own ? arg : basename(arg, '.glb').replace(/[^\w-]+/g, '-'), out = join(root, 'test-results/coach', id), glb = own ? join(out, `${id}.glb`) : resolve(process.env.INIT_CWD || '.', arg);
 if (own) {
   const file = join(root, 'coaches', `${id}.json`); if (!existsSync(file)) stop(`No coaches/${id}.json: npm run new-coach -- ${id} <name> makes one.`);
   let recipe; try { recipe = JSON.parse(await readFile(file, 'utf8')); } catch (error) { stop(`coaches/${id}.json is not right JSON: ${error.message}`); }
   const wrong = checkRecipe(recipe, PACK); if (wrong.length) { for (const w of wrong) say(false, w); process.exit(1); }
+  person = !recipe.animal; // a person made here: the shoulders are held to 45 degrees (Luna: 30); an animal's thick arms are not
   const blender = findBlender(); if (!blender || (!recipe.animal && !existsSync(join(PACK, 'hair')))) stop(`Something is not installed yet: sh scripts/ready.sh ${recipe.animal ? 'animal' : 'coach'}`);
   await rm(out, { recursive: true, force: true }); await mkdir(out, { recursive: true });
   const r = spawnSync(blender, ['-b', '--factory-startup', '--python-exit-code', '1', '--python', join(root, `scripts/coach/${recipe.animal ? 'make_animal' : 'make_coach'}.py`), '--', file, ...(recipe.animal ? [] : [PACK]), glb], { encoding: 'utf8', maxBuffer: 1 << 28 });
@@ -58,6 +59,15 @@ try {
   const frames = poseFrames(ALL_LESSONS);
   for (const f of frames) { pose(f.time, f.id); model.updateMatrixWorld(true); const now = points(); let most = 0, where = ''; parts.forEach(({ o, n, edges }, i) => { for (const e of edges) { const a = Math.floor(e / n), b = e % n, d = far(now[i], a, b) - far(rest[i], a, b); if (d > most) { most = d; where = o.material?.name || o.name; } } }); if (most > .4) torn.push(f.name + ' ' + (most * 100).toFixed(0) + ' cm (' + where + ')'); }
   found.push([!torn.length, torn.length ? 'skin or cloth is drawn out: ' + [...new Set(torn)].slice(0, 6).join(', ') : 'no torn skin or cloth in ' + frames.length + ' lesson poses']);
+  // Round shoulders with the arms up (issue 822: the male coach's upper arm met his shoulder in a corner). How sharply the
+  // skin or cloth round the shoulder folds outward there: the corner between two triangles side by side, in a lifted arm against the hanging one.
+  const folds = parts.map(({ o }) => { const ix = o.geometry.index, at = o.geometry.attributes.position, count = ix ? ix.count : at.count, same = new Map(), id = i => { const k = [at.getX(i), at.getY(i), at.getZ(i)].map(v => Math.round(v * 1e5)).join(); if (!same.has(k)) same.set(k, i); return same.get(k); }, by = new Map(), out = [];
+    for (let t = 0; t < count; t += 3) { const q = [0, 1, 2].map(k => id(ix ? ix.getX(t + k) : t + k)); for (let k = 0; k < 3; k++) { const a = q[k], b = q[(k + 1) % 3], c = q[(k + 2) % 3], e = a < b ? a + '_' + b : b + '_' + a; if (by.has(e)) out.push([...by.get(e), c]); else by.set(e, [a, b, c]); } } return out; });
+  const corner = (p, [a, b, c, d]) => { const P = i => new THREE.Vector3(p[i * 3], p[i * 3 + 1], p[i * 3 + 2]), A = P(a), B = P(b), n1 = B.clone().sub(A).cross(P(c).sub(A)).normalize(), n2 = P(d).sub(A).cross(B.clone().sub(A)).normalize(); return n1.angleTo(n2) * 180 / Math.PI; };
+  const sharp = [];
+  for (const side of ['Left', 'Right']) { pose(0); model.updateMatrixWorld(true); const c = bone(side + 'Arm'), near = parts.map((_, i) => folds[i].filter(([a]) => Math.hypot(rest[i][a * 3] - c.x, rest[i][a * 3 + 1] - c.y, rest[i][a * 3 + 2] - c.z) < .13)), before = near.map((l, i) => l.map(q => corner(rest[i], q)));
+    for (const f of frames.filter(f => /reach|side|warrior-1|up/.test(f.id))) { pose(f.time, f.id); model.updateMatrixWorld(true); if (bone(side + 'Hand').y < bone('Head').y) continue; const now = points(); near.forEach((l, i) => { const r = l.map((q, k) => corner(now[i], q) - before[i][k]).sort((x, y) => y - x); if (r.length > 40) sharp.push({ f: f.id, side, part: parts[i].o.material?.name || parts[i].o.name, top: r.slice(0, 12).reduce((x, y) => x + y, 0) / 12 }); }); } }
+  sharp.sort((a, b) => b.top - a.top); if (sharp[0]) found.push([!${person} || sharp[0].top < 45, 'arms up, the shoulder folds ' + sharp.slice(0, 3).map(s => s.top.toFixed(0) + ' degrees (' + s.part + ', ' + s.f + ')').join(', ')]);
   // The sheet.
   const pick = ids => ids.map(i => frames.find(f => f.id === i)).filter(Boolean), poses = pick(['reach', 'side', 'open', 'y1-squat', 'y1-fold', 'y1-twist', 'y1-warrior-1', 'y1-warrior-2']);
   const tiles = [], rad = d => d * Math.PI / 180, look = (name, at, size, deg) => tiles.push({ name, shoot: () => { const c = at(); camera.fov = 25; camera.aspect = W / H; camera.near = .02; camera.updateProjectionMatrix(); const d = size / 2 / Math.tan(rad(12.5)); camera.position.set(c.x + d * Math.sin(rad(deg)), c.y + size * .04, c.z + d * Math.cos(rad(deg))); camera.lookAt(c); renderer.render(scene, camera); } });
@@ -67,6 +77,7 @@ try {
   const headTall = headBox.isEmpty() ? 0 : headBox.max.y - headBox.min.y, big = headTall > .36, headSize = big ? headTall * 1.35 : .42, headAt = up => big ? headBox.getCenter(new THREE.Vector3()) : bone('Head').add(new THREE.Vector3(0, up, 0));
   const jobs = []; for (const [n, d] of [['臉 正面', 0], ['臉 45 度', 45], ['臉 側面', 90], ['臉 背面', 180]]) { look(n, () => headAt(.07), headSize * 1.24, d); jobs.push(stand); } for (const [n, d] of [['全身 正面', 0], ['全身 45 度', 45], ['全身 側面', 90], ['全身 背面', 180]]) { look(n, middle, 2.05, d); jobs.push(stand); }
   for (const f of poses) { look(f.name, middle, 2.5, 25); jobs.push(f); }
+  const up = poses.find(f => f.id === 'reach') || frames.find(f => f.id === 'reach'); for (const [n, d] of [['舉手時的肩膀 正面', 0], ['45 度', 45], ['側面', 90], ['背面', 180]]) { look(n, () => bone('Neck').add(new THREE.Vector3(0, .06, 0)), .78, d); jobs.push(up); }
   const cv = document.createElement('canvas'), cols = 4, rows = Math.ceil(tiles.length / cols); cv.width = W * cols; cv.height = (H + 28) * rows; const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height);
   tiles.forEach((t, i) => { set(jobs[i]); t.shoot(); const x = i % cols * W, y = Math.floor(i / cols) * (H + 28); g.fillStyle = '#e8eee8'; g.fillRect(x + 2, y + 28, W - 4, H - 2); g.drawImage(renderer.domElement, x, y + 28); g.fillStyle = '#123'; g.font = '600 17px sans-serif'; g.fillText(t.name, x + 8, y + 20); });
   // The five the person decides from, always these (CONFIRM in scripts/coach/confirm.mjs), big enough for a phone held upright.

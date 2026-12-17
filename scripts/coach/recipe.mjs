@@ -30,7 +30,7 @@ export function checkRecipe(r, assets) {
   for (const k of ['eyebrows', 'eyelashes']) if (r[k] != null) has(k, r[k]);
   if (r.hair) { has('hair', r.hair.style); need(!r.hair.color || COLOUR.test(r.hair.color), 'hair.color: 像 #5a3523'); }
   // A teacher of yoga in front of everybody: always dressed, top and bottom.
-  const clothes = Array.isArray(r.clothes) ? r.clothes : []; need(clothes.some(c => /suit/.test(c?.name || '')), 'clothes: 至少要有一套衣服（名稱有 suit 的）');
+  const clothes = Array.isArray(r.clothes) ? r.clothes : []; const worn = k => clothes.some(c => k.test(c?.name || '')); need(worn(/suit/) || (worn(/shirt|sweater/) && worn(/pants/)), 'clothes: 至少要有一套衣服（名稱有 suit 的），或一件上衣（shirt、sweater）加一條褲子（pants）');
   for (const c of clothes) { has('clothes', c?.name); for (const x of [c?.color, ...(c?.colors || [])]) need(x == null || COLOUR.test(x), `clothes ${c?.name}: 顏色像 #2f7f8f`); }
   return wrong;
 }
