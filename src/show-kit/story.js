@@ -9,8 +9,8 @@
 //   parts  [{ from, caption, say, camera: { at: [x, y, z], look: [x, y, z] | 'her', follow, wide } }, …]   the first from 0.
 //          look 'her': at her, wherever she is. follow: at is measured from her. wide: degrees of view (40).
 //   props  ({ THREE, group, hand, where }) => ({ update(second) {} })   things added to group, freed by themselves.
-import { POSES } from './poses.js?v=0.18.42';
-import { performer, AIR } from './perform.js?v=0.18.42';
+import { POSES } from './poses.js?v=0.18.43';
+import { performer, AIR } from './perform.js?v=0.18.43';
 
 export const SECONDS = 30;
 export { AIR };
