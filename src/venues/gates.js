@@ -3,7 +3,7 @@
 // behind an energy defence line — any enemy crossing it loses. Enemies rush in fast, in large
 // numbers. It only draws what the simulation says. Enemies, big glowing bullets and particles
 // are instanced/pooled so 100+ enemies draw cheaply on a phone.
-import { place } from '../show-kit/place.js?v=0.18.53';
+import { place } from '../show-kit/place.js?v=0.18.54';
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
