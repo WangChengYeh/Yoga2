@@ -47,7 +47,7 @@ export function createLevelPanel({ document, look, act, slots = createSlots(docu
     const at = look(), game = at.phase === 'show' && !at.waitsForTap ? at.game : null; // before the tap nothing is asked
     const badges = game?.acting ? [] : game?.badges || [], count = `${badges.filter(b => b.won).length} / ${badges.length}`; won &&= badges.length > 0;
     slots.choices?.set(at.wardrobe ? at.wardrobe : !game || game.acting ? null : won ? { ask: `成就 ${count}`, meters: [], options: [], list: badges }
-      : game.ended ? { ask: `${game.title}：${game.ask}`, note: `${game.points == null ? '' : `${game.points} 分 · `}看過 ${game.seen} / ${game.of} 種結局`, meters: game.meters, options: [] }
+      : game.ended ? { ask: `${game.title}：${game.ask}`, note: `${game.points == null ? '' : `${game.points} 分 · `}看過 ${Math.max(1, game.seen) /* the one on the screen too: a lost 數字門 said 0 */} / ${game.of} 種結局`, meters: game.meters, options: [] }
         : { ask: game.ask, warning: game.warning, note: `${game.step} / ${game.steps}`, meters: game.meters, options: game.options }, i => act.choose(i));
     const { phase, here } = at, title = $('level-title'), status = $('level-status'), buttons = $('level-buttons');
     // The bottom bar's title: in a level's lesson it is the level, not a card of its own over the stage (the person,
