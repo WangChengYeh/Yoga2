@@ -2,6 +2,7 @@
 // its music goes to the sound-out device, its subtitle to the display's bottom bar. It knows nothing about levels:
 // the flow (play-levels.js) tells it which show and venue, and asks whether it is over.
 import * as THREE from 'three';
+import { viewIsClear } from './clear-view.js?v=0.18.15';
 import { createShowRig } from './show-rig.js?v=0.18.15';
 import { showDistance, zoomShot, SHOW_MAX_SPAN, EYES_OVER_HEAD, createPersonAdjust } from '../../devices/stage-camera/index.js?v=0.18.15';
 import { cameraZoom } from '../../devices/stage-camera/camera-settings.js?v=0.18.15';
@@ -246,12 +247,19 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
     settleAt({ end, stage, shot }) {
       const hall = venue();
       if (!end || !hall) return;
+      const front = practiceView?.(), was = hall.group.position.clone();
       hall.group.position.x -= end.x; hall.group.position.z -= end.z; hall.group.updateMatrixWorld(true);
+      // A wall or a window would stand before her there (the house's bathroom): the place's own lesson spot, with a cut
+      // instead of the glide, as nothing leads from one to the other.
+      if (front && !viewIsClear(hall.group, front.pos)) {
+        const spot = hall.mat || { x: 0, z: 0 }, there = hall.group.position.clone(); hall.group.position.set(-spot.x, was.y, -spot.z);
+        if (viewIsClear(hall.group, front.pos)) { onRuntime('show', { phase: 'lesson-spot', code: 'view-blocked' }); settle = { start: -Infinity, shot: { pos: front.pos, target: front.target, fov: front.fov }, view: front, stage, heading: 0 }; settleStep(); unrollMat(); return; }
+        hall.group.position.copy(there); hall.group.updateMatrixWorld(true);
+      }
       shot.pos.x -= end.x; shot.pos.z -= end.z; shot.target.x -= end.x; shot.target.z -= end.z;
       // Issue 640: the glide ends at the lesson's own front view. It used to end where the camera was, but while the show
       // still has the camera the lesson cannot put its view there first, and the glide went from the show's close-up to
       // the same close-up.
-      const front = practiceView?.();
       settle = { start: now(), shot, view: front ? { pos: front.pos, target: front.target, fov: front.fov } : { pos: camera.position.clone(), target: controls ? controls.target.clone() : new THREE.Vector3(), fov: camera.fov }, stage, heading: end.heading };
       settleStep();
       unrollMat();

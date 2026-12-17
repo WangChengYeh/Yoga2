@@ -91,6 +91,8 @@ export default {
       new THREE.MeshBasicMaterial({ color: 0x3ec6ff, transparent: true, opacity: .9, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
     aura.rotation.x = -Math.PI / 2; aura.position.set(0, .07, .55); p.group.add(aura);
     const auraPool = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0x3ec6ff, transparent: true, opacity: .4, depthWrite: false, blending: THREE.AdditiveBlending }));
+    // The glow stands upright where she stands: drawn .7 m deeper than it is, so it is behind her and not half over her legs.
+    auraPool.material.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('gl_Position = projectionMatrix * mvPosition;', 'mvPosition.z -= .7; gl_Position = projectionMatrix * mvPosition;'); };
     auraPool.scale.set(3.2, 1.6, 1); auraPool.position.set(0, .5, .55); p.group.add(auraPool);
     const heroLight = p.lamp(0x9be7ff, 8, [0, 3.2, 2.5], 9); heroLight.intensity = 8;
     // The defence line: an energy barrier across the lane. Red pulse when an enemy is close.

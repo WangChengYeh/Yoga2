@@ -447,6 +447,13 @@ try {
       return {during,menuOpen,leftWithMenu,after,phase:L.state.phase};`);
     check('issue 579: the person has the camera again after a menu opened in a show', i579.phase === 'map' && i579.during === false && i579.after === true, i579);
   }
+  // Issue 864 「馬路上有兩個計程車站站牌，一左一右，人可以坐入車子，到另一端再下來」: to a stop, in, round the city, out at the other one.
+  {
+    const i864 = await page(`${H} await until(()=>L.state.phase==='map'&&!T.state.busy,60000); const seen=[], mark=()=>{const p=T.ride?.phase; if(p&&p!==seen.at(-1)) seen.push(p);};
+      const said=T.call('take_taxi').text, from=T.ride?.from, to=T.ride?.to; await until(()=>{mark(); return !T.ride;},120000); await until(()=>!T.state.busy,10000); const s=T.state;
+      return {said,from,to,seen,x:+s.x.toFixed(1),z:+s.z.toFixed(1),shot:s.shot,phase:L.state.phase};`);
+    check('issue 864: she takes the taxi from one stop and gets out at the other', i864.phase === 'map' && i864.seen.includes('ride') && i864.from !== i864.to && Math.abs(i864.x - (i864.to === 'west' ? -17.8 : 17.8)) < .2, i864);
+  }
   // Issue 583 「控制應該都在下方，跳過應該跟暫停是都在下面」: in a show 跳過 is at the bottom right, where the lesson's 暫停 is.
   {
     const a = levels[0];
