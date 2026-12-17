@@ -38,6 +38,10 @@ const outside = (x, z) => { const a = Math.max(0, Math.abs(x - MID.x) - HALF.x +
 export const onHill = ({ x, z }) => outside(x, z) < .6;
 /** How high the ground is where she or the car can be: the town 0, the top, the road between. */
 export function groundAt(x, z) { if (onHill({ x, z })) return TOP; if (x < ROAD.x - ROAD.width / 2) return 0; const n = nearest(x, z); return n.far < 3 ? n.y : 0; }
+/** Her soles lie on the yoga mat's top, 3.4 cm over the town's paving: off the mat she stands that much lower (she floated over the street). On the hill the
+ *  paving is as high as a mat. → metres to add. */
+export const MAT = Object.freeze({ x: .4, z: .87, over: .034 });
+export function offMat(x, z) { if (groundAt(x, z) > 0) return 0; const out = Math.hypot(Math.max(0, Math.abs(x) - MAT.x), Math.max(0, Math.abs(z) - MAT.z)); return -MAT.over * Math.min(1, out / .25); }
 const smooth = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
 /** The mountain's height there, `y` as it grew: cut and filled for the road and the top, a little under them. */
 export function levelled(x, z, y) {

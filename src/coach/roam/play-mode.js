@@ -9,7 +9,7 @@ import { CHEERS } from '../../devices/sound-out/index.js?v=0.18.40';
 import { createPlayWorld } from './play-world.js?v=0.18.40';
 import { createCar } from './play-car.js?v=0.18.40';
 import { STOPS, otherStop, createTaxiStops } from './taxi-stops.js?v=0.18.40';
-import { onHill, groundAt } from './hill.js?v=0.18.40';
+import { onHill, groundAt, offMat } from './hill.js?v=0.18.40';
 import { createTaxiRide } from './taxi-ride.js?v=0.18.40';
 import { createTownKittens, besideKitten } from './play-kittens.js?v=0.18.40';
 import { routeTo, walkLength } from './level-layout.js?v=0.18.40';
@@ -262,7 +262,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
     const motion = crouched(coach.update(dt), ride.stoop), s = coach.state;
     cheerFollows(s.dance);
     const high = ground(); mountains.userData.whole = high > .5 || car.state.y > .5;
-    coachStage.position.set(s.x, high + s.y, s.z); coachStage.rotation.set(0, s.heading, 0);
+    coachStage.position.set(s.x, high + s.y + (ride.inside || ride.boarding ? 0 : offMat(s.x, s.z)), s.z); coachStage.rotation.set(0, s.heading, 0);
     now.set(s.x, high, s.z);
     const moved = now.clone().sub(last);
     if (moved.lengthSq() > 0) { stageCamera.addPosition(moved); stageCamera.addTarget(moved); last.copy(now); }
@@ -303,7 +303,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
   // Walks her along the points (the town's roads) at once, instead of what she was doing.
   const go = points => { if (active) { ride.cancel('walk'); coach.go(points); aim('street'); } return active; };
   // Stands her at x, z at once (the camera is set by whoever calls this).
-  const place = (x, z, heading = 0) => { if (!active) return false; ride.cancel('placed', { place: false }); coachStage.visible = true; coach.place(x, z, heading); coachStage.position.set(x, groundAt(x, z), z); coachStage.rotation.set(0, heading, 0); last.set(x, groundAt(x, z), z); return true; };
+  const place = (x, z, heading = 0) => { if (!active) return false; ride.cancel('placed', { place: false }); coachStage.visible = true; coach.place(x, z, heading); coachStage.position.set(x, groundAt(x, z) + offMat(x, z), z); coachStage.rotation.set(0, heading, 0); last.set(x, groundAt(x, z), z); return true; };
   // A tap on a taxi stop's sign: she takes the taxi from there (high: the screen's height in pixels).
   const stopAt = (x, y, high) => (active && worldShown ? stops.hit(x, y, camera, high, [world]) : null);
   const taxiStops = { what: (x, y, high) => { const id = stopAt(x, y, high); return id ? { kind: 'taxi-stop', name: id } : null; },
