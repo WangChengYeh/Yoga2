@@ -65,8 +65,8 @@ try {
   await run("T.call('set_play_mode', { on: true }); await until(() => L.state.phase === 'map', 30000); T.call('camera', { action: 'overview' }); await wait(2500);"); await snap('town');
   if (!await run(`T.call('go_level', { number: ${level.number} }); return until(() => L.drivesCoach(), 150000);`, 200000)) throw new Error(`the show does not begin: ${errors[0] || 'no error told'}`);
   // A show that asks: its questions on the way of the first choice each time, to an ending; then every act.
-  const asks = [], acts = show.interactive ? Object.entries(show.play.acts).filter(([a]) => a !== 'rest') : [];
-  if (show.interactive) {
+  const asks = [], acts = show.play ? Object.entries(show.play.acts).filter(([a]) => a !== 'rest') : [];
+  if (show.play) {
     for (let i = 1; i <= show.play.rounds.length + 1; i++) {
       const v = await run("await until(() => L.game?.view && !L.game.view.acting, 20000); await wait(800); return L.game.view;"); if (!v) throw new Error('it does not ask'); const name = `ask-${String(i).padStart(2, '0')}`; await snap(name); asks.push([name, v.ended ? `結局：${v.title}` : v.ask]); if (v.ended) break;
       await run("const o = L.game.view.options.filter(o => !o.lacks), c = o.find(o => !o.lesson); if (c) { L.game.choose(c.index); for (let i = 0; i < 4 && L.game.view.acting; i++) { await wait(250); L.game.hurry(); } }"); if (!v.options.some(o => !o.lacks && !o.lesson)) break;

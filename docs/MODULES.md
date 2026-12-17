@@ -137,7 +137,7 @@
 | `firstTap`：人點過螢幕了沒 | 給聲音輸出解鎖用。 |
 | `pause()` / `resume()` | 暫停時手勢不交給任何人。 |
 
-**狀態：第一部分完成（步驟 4）。** 現在是 `src/devices/touch/`：`index.js`（`onDocument()`：整個頁面的點擊、按下、按鍵；`onStageTap()`：點 3D 畫面，換成 −1…1 的座標；`touched()`）、`lesson-gestures.js`（原 `camera-gestures.js`）、`show-gestures.js`（原 `show-camera.js` 的手勢那一半；另一半「把調整量疊到分鏡上」搬到 `devices/stage-camera/adjust.js`）。指標、滾輪、觸控事件和整頁的點擊／按鍵在 `src/` 裡只出現在這個資料夾。
+**狀態：第一部分完成（步驟 4）。** 現在是 `src/devices/touch/`：`index.js`（`onDocument()`：整個頁面的點擊、按下、按鍵；`onStageTap()`：點 3D 畫面，換成 −1…1 的座標；`touched()`）、`lesson-gestures.js`（原 `camera-gestures.js`）、`show-gestures.js`（原 `show-camera.js` 的手勢那一半；另一半「把調整量疊到分鏡上」搬到 `devices/stage-camera/adjust.js`）、`live-input.js`（即時遊戲的左右拖曳和方向鍵）。指標、滾輪、觸控事件和整頁的點擊／按鍵在 `src/` 裡只出現在這個資料夾。
 
 畫面上的手指只有一個入口：`createStageGestures()`（人 2026-12-15：「往上下移，移動多少以上才是移，往左移也是，如果移動太少，就是點擊」）。手指左右、上下都沒超過 `MOVE`（20 像素）就是點擊，後面的鏡頭和手勢完全看不到移動；超過了才從那一刻交給它們。每個手勢都記進回報包（`touch`：點、拖、縮放，移多少、多久、幾根手指）。單一主人：`createStageOwner(who)`。畫面上的手指現在歸誰，和場景鏡頭跟隨的來源是同一個答案（`lesson`、`map`、`show`）；上課的手勢只在 `lesson` 時反應，表演的手勢只在 `show` 時反應，所以一次拖動不會同時動到兩樣東西。個別按鈕的 `click` 屬於顯示它的模組。
 
@@ -270,7 +270,8 @@
 
 | 檔案 | 做什麼 |
 |---|---|
-| `flow/level-game.js` | 互動表演（`show-kit/play.js`）：現在第幾題、演完接什麼、中間上課再回來、看過的結局。規則在 `show-kit/play-rules.js`，畫面是 `devices/bars` 的 `choices`。 |
+| `flow/level-game.js` | 互動表演（`show-kit/play.js`，破屋翻修）：現在第幾題、演完接什麼、中間上課再回來、看過的結局。規則在 `show-kit/play-rules.js`，畫面是 `devices/bars` 的 `choices`。 |
+| `flow/live-game.js` | 即時遊戲（數字門大作戰）：show 給 `show.live.create({ lesson, seed, tour })` 回傳控制器（`view/choose/drag/key/hurry/backFromLesson`），show 自己的 `frame()` 推進模擬；這裡管手指（`devices/touch` 的 `onLiveInput`）、中間上課再回來、面板重畫、Tour 結束後往下走。面板形狀和 `level-game.js` 的 view 相同。 |
 | `flow/tour.js` | 選單的 Tour：一關一關走過去。 |
 | `flow/play-levels.js`、`play-levels-state.js` | 關卡流程：地圖 → 進場 → 表演 → 上墊 → 上課 → 結果。只決定順序和每一步要叫誰；規則是純函式。 |
 | `flow/level-venue.js`、`level-door.js`、`level-panel.js`、`level-gates.js`、`level-buildings.js`（樓本身一棟一個檔，在 `src/buildings/`）、`level-prefetch.js`、`level-progress.js`、`level-course.js` | 關卡用到的零件：場地載入和預熱、開門、上下兩條裡關卡的字和按鈕（只畫不決定）、地圖上的建築、預先下載、進度、這一關教哪一課。關卡內容在 `levels/`、場地在 `venues/`。 |

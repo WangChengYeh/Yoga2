@@ -2,6 +2,7 @@
 import arenaBuilding from './arena.js?v=0.18.9';
 import cabinBuilding from './cabin.js?v=0.18.9';
 import cosplayBuilding from './cosplay.js?v=0.18.9';
+import gatesBuilding from './gates.js?v=0.18.9';
 import gymBuilding from './gym.js?v=0.18.9';
 import hallBuilding from './hall.js?v=0.18.9';
 import houseBuilding from './house.js?v=0.18.9';
@@ -14,6 +15,7 @@ export const BUILDINGS = Object.freeze({
   "arena": arenaBuilding,
   "cabin": cabinBuilding,
   "cosplay": cosplayBuilding,
+  "gates": gatesBuilding,
   "gym": gymBuilding,
   "hall": hallBuilding,
   "house": houseBuilding,

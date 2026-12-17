@@ -22,6 +22,13 @@ export const LEVELS = Object.freeze([
     "venue": "cosplay"
   },
   {
+    "id": "gates",
+    "name": "數字門大作戰",
+    "api": 1,
+    "venue": "gates",
+    "show": "gates"
+  },
+  {
     "id": "gym-1",
     "name": "健身房",
     "venue": "gym",
@@ -69,6 +76,7 @@ export const VENUES = Object.freeze({
   "arena": () => import('../venues/arena.js?v=0.18.9'),
   "cabin": () => import('../venues/cabin.js?v=0.18.9'),
   "cosplay": () => import('../venues/cosplay.js?v=0.18.9'),
+  "gates": () => import('../venues/gates.js?v=0.18.9'),
   "gym": () => import('../venues/gym.js?v=0.18.9'),
   "house": () => import('../venues/house.js?v=0.18.9'),
   "ring": () => import('../venues/ring.js?v=0.18.9'),
@@ -81,6 +89,7 @@ export const SHOWS = Object.freeze({
   "beach": () => import('../shows/beach.js?v=0.18.9'),
   "cabin": () => import('../shows/cabin.js?v=0.18.9'),
   "fighter": () => import('../shows/fighter.js?v=0.18.9'),
+  "gates": () => import('../shows/gates.js?v=0.18.9'),
   "house": () => import('../shows/house.js?v=0.18.9'),
   "robots": () => import('../shows/robots.js?v=0.18.9'),
   "workout": () => import('../shows/workout.js?v=0.18.9'),
@@ -88,4 +97,4 @@ export const SHOWS = Object.freeze({
   "yoga": () => import('../shows/yoga.js?v=0.18.9'),
 });
 // Those with files of their own (public/shows/<id>/manifest.json); the others are drawn by code and ask for nothing.
-export const WITH_FILES = Object.freeze(["arena","athlete","beach","fighter","gym","house","ring","robots","shore","street","workout","wrestle","yoga"]);
+export const WITH_FILES = Object.freeze(["arena","athlete","beach","fighter","gates","gym","house","ring","robots","shore","street","workout","wrestle","yoga"]);

@@ -70,7 +70,7 @@ export function createBars(document) {
           const side = o.lacks || o.side; if (side) b.append(make('small', '', side)); b.addEventListener('click', () => pick(o.index)); return b;
         });
         box.replaceChildren(ask, row, ...warning, ...list, ...buttons);
-        asked.meters.forEach((m, i) => { const [, bar, n] = row.children[i].children, min = m.min || 0; n.textContent = String(m.value); const set = () => { bar.children[0].style.width = `${Math.round((m.value - min) / (m.max - min) * 100)}%`; }; (globalThis.requestAnimationFrame || (f => f()))(set); });
+        asked.meters.forEach((m, i) => { const [name, bar, n] = row.children[i].children, min = m.min || 0; name.textContent = m.name; n.textContent = String(m.value); const set = () => { bar.children[0].style.width = `${Math.round((m.value - min) / (m.max - min) * 100)}%`; }; (globalThis.requestAnimationFrame || (f => f()))(set); });
       },
     },
     barTitle: { set: value => barTitle.set(value || '課程'), get value() { return barTitle.value; } },
