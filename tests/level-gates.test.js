@@ -69,3 +69,7 @@ test('issue 847: the houses stand so far apart that the camera at a door is in t
   const { w, d } = TOWN.building, apart = TOWN.lots.slice(1).map((x, i) => x - TOWN.lots[i] - w); assert.ok(Math.min(...apart) > 1.7);
   assert.ok(Math.abs(TOWN.streets[0] - TOWN.streets[1]) - TOWN.street - 2 * (TOWN.gap + d) > 1.9, 'back to back');
 });
+test('issue 874: no house throws a shadow: the light\'s shadow is smaller than a house, and cut it off', async () => {
+  const { createGates } = await import('../src/flow/level-gates.js'), { levelOrder, chapterMap } = await import('../src/coach/roam/level-layout.js'), { LEVELS } = await import('../src/levels/index.js'), { CHAPTERS } = await import('../src/levels/chapters.js');
+  const gates = createGates(); gates.show(chapterMap(levelOrder(LEVELS, CHAPTERS), CHAPTERS[0].id, {}, { all: true })); let n = 0; gates.group.traverse(o => { if (o.isMesh) { n++; assert.equal(o.castShadow, false); } }); assert.ok(n > 50); gates.dispose();
+});
