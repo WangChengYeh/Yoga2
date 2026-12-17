@@ -49,7 +49,7 @@ test('issue 627: the levels and the camera load through it; the bundle keeps the
 });
 
 test('issue 787: where she stands in the town is kept over an update, once; from the yoga room nothing is', () => {
-  const storage = store(), on = {}, page = { addEventListener: (e, f) => { on[e] = f; } }; let at = { x: 4.5, z: -7, heading: 1 };
+  const storage = store(), on = {}, page = { document: {}, addEventListener: (e, f) => { on[e] = f; } }; let at = { x: 4.5, z: -7, heading: 1 };
   createCodeFiles({ storage }).keepPlace(() => at, page); on.pagehide();
   const after = createCodeFiles({ storage }); assert.deepEqual(after.takePlace(), at); assert.equal(after.takePlace(), null);
   on.pagehide(); at = null; on.pagehide(); assert.equal(after.takePlace(), null);

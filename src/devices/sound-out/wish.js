@@ -1,3 +1,4 @@
+import { frontOf } from '../display/front.js?v=0.18.22';
 import { soundActions, mediaWishStore, SOUND_KEY } from '../media-wish.js?v=0.18.22';
 import { onDocument } from '../touch/index.js?v=0.18.22';
 // The sound output wish (issue 219, media-wish.js soundActions): the 「聲音」 button in the top bar,
@@ -26,7 +27,7 @@ export function setupSoundWish({ document, button, outputs, store = mediaWishSto
     button.setAttribute('aria-pressed', String(store.value));
   }
   button?.addEventListener('click', () => { store.set(!store.value); check(); });
-  document.addEventListener?.('visibilitychange', check);
+  frontOf(document).on({ away: check, back: check });
   if (document.addEventListener) for (const e of ['touchend', 'click', 'keydown']) onDocument(document, e, () => { outputs.cheerPrime?.(); if (store.value) check(); }, true);
   setInterval?.(check, everyMs);
   check();

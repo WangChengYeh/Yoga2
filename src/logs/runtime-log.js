@@ -1,3 +1,4 @@
+import { frontOf } from '../devices/display/front.js?v=0.18.22';
 import { APP_VERSION } from '../release.js?v=0.18.22';
 const KEY='yoga2.runtime.v1',LIMIT=300; // 32 held 20 seconds of events: the show that vanished (issue 575) was no longer in the report
 // Persist only allowlisted breadcrumbs, never error messages, stack, transcripts or images.
@@ -25,10 +26,8 @@ export function setupRuntimeLog({win=window,doc=document,getStorage=()=>win.loca
   let source='unknown';try{const name=new URL(event.filename||'',win.location?.href).pathname.split('/').pop();if(/^[\w.-]+\.(?:m?js|wasm|html)$/.test(name))source=name;}catch{/* no source */}
   record(event.type==='unhandledrejection'?'unhandled-rejection':'js-error',{name:value?.name||'Error',hint,source,line:event.lineno,column:event.colno});
  }
- const hide=()=>{active=false;record('pagehide');};
- const show=()=>{active=!doc.hidden;record('pageshow');};
- const visibility=()=>{active=!doc.hidden;record(active?'foreground':'background');};
- win.addEventListener('error',error);win.addEventListener('unhandledrejection',error);win.addEventListener('pagehide',hide);win.addEventListener('pageshow',show);doc.addEventListener('visibilitychange',visibility);
+ const unwatch=frontOf(doc,win).on({away(){active=false;record('background');},back(){active=true;record('foreground');},gone(){active=false;record('pagehide');}});
+ win.addEventListener('error',error);win.addEventListener('unhandledrejection',error);
  record('app-start');
- return {record,get diagnostics(){return {schema:1,persistence,previousSessionUnclean:Boolean(previous?.unclean),previous,current:{version:APP_VERSION,active,events:events.map(e=>({...e}))},note:'Unclean does not prove a crash. Browser/OS termination may leave no final event; no dump or image can be captured after termination.'};},dispose(){if(disposed)return;active=false;record('disposed');disposed=true;win.removeEventListener('error',error);win.removeEventListener('unhandledrejection',error);win.removeEventListener('pagehide',hide);win.removeEventListener('pageshow',show);doc.removeEventListener('visibilitychange',visibility);}};
+ return {record,get diagnostics(){return {schema:1,persistence,previousSessionUnclean:Boolean(previous?.unclean),previous,current:{version:APP_VERSION,active,events:events.map(e=>({...e}))},note:'Unclean does not prove a crash. Browser/OS termination may leave no final event; no dump or image can be captured after termination.'};},dispose(){if(disposed)return;active=false;record('disposed');disposed=true;win.removeEventListener('error',error);win.removeEventListener('unhandledrejection',error);unwatch();}};
 }

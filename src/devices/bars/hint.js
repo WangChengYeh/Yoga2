@@ -1,5 +1,6 @@
 // The bottom bar's hint place (bars.hint, index.js; issue 656: it was a display file of its own that looked its
 // elements up itself). 4 Hz display state, independent of rendering, pose inference and speech.
+import { frontOf } from '../display/front.js?v=0.18.22';
 import { createBars } from './index.js?v=0.18.22';
 export function setupHintDisplay({document,getHint,getFrame,isPlaying,isCameraActive,now=()=>performance.now(),setTimer=(fn,ms)=>setTimeout(fn,ms),clearTimer=id=>clearTimeout(id),onEvent=()=>{},getInterval=()=>250}){
  const place=createBars(document).hint,box=place.box(),text=place.message(),values=place.values();
@@ -21,7 +22,7 @@ export function setupHintDisplay({document,getHint,getFrame,isPlaying,isCameraAc
   const latency=hint?Math.max(0,now()-hint.timestamp):null;counts.lastCameraLatencyMs=Number.isFinite(hint?.capturedAt)?Math.max(0,now()-hint.capturedAt):null;counts.lastLatencyMs=latency;if(latency!==null)counts.maxLatencyMs=Math.max(counts.maxLatencyMs,latency);
  }
  function schedule(){if(stopped||document.hidden||timer!==null)return;timer=setTimer(()=>{timer=null;refresh();schedule();},getInterval());timer?.unref?.();}
- function visibility(){clearTimer(timer);timer=null;identity=null;if(document.hidden){if(box)box.hidden=true;}else{refresh();schedule();}}
- document.addEventListener('visibilitychange',visibility);refresh();schedule();
- return {refresh,get diagnostics(){return {...counts,rateHz:counts.updates*1000/Math.max(1,now()-started),cadenceMs:getInterval(),queueSize:0};},dispose(){stopped=true;clearTimer(timer);document.removeEventListener?.('visibilitychange',visibility);if(box)box.hidden=true;}};
+ const still=()=>{clearTimer(timer);timer=null;identity=null;},unwatch=frontOf(document).on({away(){still();if(box)box.hidden=true;},back(){still();refresh();schedule();}});
+ refresh();schedule();
+ return {refresh,get diagnostics(){return {...counts,rateHz:counts.updates*1000/Math.max(1,now()-started),cadenceMs:getInterval(),queueSize:0};},dispose(){stopped=true;clearTimer(timer);unwatch();if(box)box.hidden=true;}};
 }

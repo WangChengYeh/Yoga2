@@ -1,3 +1,4 @@
+import { frontOf } from './devices/display/front.js?v=0.18.22';
 import { createPracticeScene, loadCoachModel, fitCoachModel, refreshCoachTextures, downloadText, createPicture, ORBIT } from './devices/display/index.js?v=0.18.22';
 const coachModelUrl = coachUrl(); // early.js asked for it already
 // The town's taxi lies beside the coach's model (public/models/taxi/).
@@ -399,10 +400,10 @@ function animate(now) {
   framesDrawn++;drawn.look(scene);try{picture.draw(scene,camera);carCameras?.draw();}finally{const ended=performance.now();taskLog.record('render.cpu',cpuStarted,sceneStart);taskLog.record('render.submit',submitAt,ended);adaptive.recordCPU(ended-cpuStarted);}
   renderCompletion?.capture(submitAt,performance.now());taskLog.point('render.frame');
 }
-document.addEventListener('visibilitychange', () => {
-  if(document.hidden)renderCompletion?.suspend();taskLog.setActive(!document.hidden);scheduler.setHidden(document.hidden);adaptive.setHidden(document.hidden);if(!document.hidden)startScene();
-  lastFrame = 0;
-  if (document.hidden && state.playing) dispatch({ type: 'pause', by: 'hidden' });
+frontOf(document, window).on({ // in front or in the background (devices/display/front.js)
+  away() { renderCompletion?.suspend(); taskLog.setActive(false); lastFrame = 0; if (state.playing) dispatch({ type: 'pause', by: 'hidden' }); },
+  back() { taskLog.setActive(true); taskPanel?.start(); lastFrame = 0; startScene(); },
+  gone() { taskPanel?.stop(); },
 });
 $('coach-skeleton-toggle').addEventListener('change',()=>{if(!$('coach-skeleton-toggle').checked){coachSkeleton?.dispose();coachSkeleton=null;}});
 setupPackPanel();
@@ -441,9 +442,6 @@ function startScene(){
 
 
 taskPanel=setupTaskPerformancePanel({log:taskLog,getSettings:()=>({preferences:performancePreference.value,scheduler:renderProfile(),budget:adaptive.diagnostics,currentTask:scheduler.diagnostics.active,camera:posePanel?.diagnostics?.settings,effectiveCamera:posePanel?.diagnostics?.pipeline?.fps,gpuCompletion:gpuCompletionState()})});
-window.addEventListener('pagehide',()=>{renderCompletion?.suspend();taskPanel.stop();});
-
-window.addEventListener('pageshow',()=>taskPanel?.start());
 
 // The ⋯ menu (menu.js): open, it holds the one pause; its Tour button.
 const menu = setupMenu({ document, pause, levels: () => levels, say: text => voicePanel?.say(text), onRuntime: (type, data) => runtimeLog.record(type, data), onFailure: (module, code, data) => failureLog.record(module, code, data) });

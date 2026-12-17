@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { seesHer } from '../../show-kit/sight.js?v=0.18.22';
 import { createShowRig } from './show-rig.js?v=0.18.22';
-import { showDistance, SHOW_MAX_SPAN, EYES_OVER_HEAD } from '../../devices/stage-camera/index.js?v=0.18.22';
+import { showDistance, SHOW_MAX_SPAN, EYES_OVER_HEAD, CROWN_OVER_HEAD, leastShift } from '../../devices/stage-camera/index.js?v=0.18.22';
 import { onDocument } from '../../devices/touch/index.js?v=0.18.22';
 import { versioned } from '../../versioned.js?v=0.18.22';
 import { fromPack } from '../../show-kit/packed.js?v=0.18.22';
@@ -43,7 +43,7 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
   // The show playing (null: none). until: when it is over on the clock (0: no show; Infinity: held or waiting).
   let playing = null, until = 0;
   const look = new THREE.Vector3();
-  const B = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()], P = new THREE.Vector3();
+  const B = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()], P = new THREE.Vector3(), top = new THREE.Vector3(), aimed = new THREE.Vector3(), middle = new THREE.Vector3();
   const L = new THREE.Vector3(), R = new THREE.Vector3(), H = new THREE.Vector3();
   const person = stageCamera.person;
   const now = () => performance.now();
@@ -117,13 +117,16 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
     const [head, left, right, hips] = B;
     playing.rig.where('Head', head); playing.rig.where('LeftFoot', left); playing.rig.where('RightFoot', right); playing.rig.where('Hips', hips);
     camera.updateMatrixWorld(true);
-    const ndc = () => [head, left, right].map(v => { P.copy(v).project(camera); return [P.x, P.y]; });
+    playing.rig.where('Neck', P); top.subVectors(head, P).setLength(CROWN_OVER_HEAD).add(head); // the top of her head, whichever way it is turned (issue 911)
+    const ndc = () => [top, left, right].map(v => { P.copy(v).project(camera); return [P.x, P.y]; });
     let pts = ndc();
     const d = showDistance(camera.position.distanceTo(hips), camera.fov);
     if (d != null) { P.subVectors(camera.position, hips).setLength(d).add(hips); look.add(P).sub(camera.position); stageCamera.copyPosition(P); camera.updateMatrixWorld(true); pts = ndc(); }
     const tall = Math.max(...pts.map(p => p[1])) - Math.min(...pts.map(p => p[1]));
-    if (tall <= SHOW_MAX_SPAN && pts.some(([x, y]) => Math.abs(x) > .95 || Math.abs(y) > .95)) {
-      look.set(hips.x, (head.y + Math.min(left.y, right.y)) / 2, hips.z); stageCamera.lookAt(look); camera.updateMatrixWorld(true);
+    if (tall <= SHOW_MAX_SPAN) {
+      middle.set(hips.x, (top.y + Math.min(left.y, right.y)) / 2, hips.z);
+      leastShift(k => { aimed.lerpVectors(look, middle, k); stageCamera.lookAt(aimed); camera.updateMatrixWorld(true); pts = ndc(); return pts.every(([x, y]) => Math.abs(x) <= .95 && Math.abs(y) <= .95); });
+      look.copy(aimed);
     }
     if (playing) playing.fit = { span: +(Math.max(...pts.map(p => p[1])) - Math.min(...pts.map(p => p[1]))).toFixed(2), moved: d != null };
   }

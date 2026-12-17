@@ -37,7 +37,7 @@ test('layers: fingers and keys come in only through devices/touch (step 4)', () 
   // ?. on either side counts too (issue 655: `document?.addEventListener?.(e, …)` slipped past).
   assert.deepEqual(outside(/\b(document|doc|window|win)\??\.addEventListener(?:\?\.)?\(\s*'(click|pointerdown|keydown|keyup)'/, 'devices/touch/'), [], 'clicks and keys on the whole page');
   // …and not by a name kept in a variable either (play-levels.js listened for its show's first tap that way).
-  assert.deepEqual(outside(/\b(document|doc)\??\.addEventListener(?:\?\.)?\(\s*(?!'visibilitychange'|'yoga2-)[a-zA-Z_$][\w$]*\s*,/, 'devices/touch/'), [], 'page-wide listeners by a variable name');
+  assert.deepEqual(outside(/\b(document|doc)\??\.addEventListener(?:\?\.)?\(\s*(?!'yoga2-)[a-zA-Z_$][\w$]*\s*,/, 'devices/touch/'), [], 'page-wide listeners by a variable name');
   assert.deepEqual(outside(/renderer\.domElement\.addEventListener\(\s*'(click|dblclick)'/, 'devices/touch/'), [], 'taps on the 3D picture');
 });
 
@@ -72,7 +72,7 @@ test('layers: the language model is run only in devices/ai (step 6b)', () => {
 test('layers: files come down only through devices/net', () => {
   const may = ['update.js', 'update-entry.js', 'devices/code/index.js', 'devices/ai/worker.js', 'devices/sound-out/music.js', 'flow/report-panel.js'];
   assert.deepEqual(outside(/\bfetch\(|\bXMLHttpRequest\b|\.loadAsync\(/, 'devices/net/').filter(f => !may.includes(f) && f !== 'show-kit/scan.js'), []);
-  for (const f of ['devices/net/index.js', 'devices/net/file.js', 'devices/net/store.js', 'devices/net/model-file.js']) assert.doesNotMatch(code(f), /from '\.\.\//, `${f}: the net imports nothing outside itself (flow/early.js runs it first)`);
+  for (const f of ['devices/net/index.js', 'devices/net/file.js', 'devices/net/store.js', 'devices/net/model-file.js']) assert.doesNotMatch(code(f).replace(/from '\.\.\/display\/front\.js[^']*'/, '') /* it imports nothing either */, /from '\.\.\//, `${f}: the net imports nothing outside itself (flow/early.js runs it first)`);
 });
 
 test('layers: elements are found only through devices/display/dom.js', () => {
@@ -171,4 +171,8 @@ test('issue 675: spans() puts names in as plain text; innerHTML is only for the 
   const walk = d => { for (const f of readdirSync(d)) { const p = join(d, f); if (statSync(p).isDirectory()) walk(p); else if (p.endsWith('.js') && /\.innerHTML\s*=|insertAdjacentHTML|outerHTML\s*=/.test(readFileSync(p, 'utf8'))) offenders.push(p.slice(root.length).replaceAll('\\', '/')); } };
   walk(root);
   assert.deepEqual(offenders, ['logs/task-performance-panel.js'], 'only the task chart (its own numbers and labels) writes markup');
+});
+
+test('issue 907: only devices/display/front.js listens for the app going to the background and coming back', () => {
+  assert.deepEqual(outside(/['"`](visibilitychange|pagehide|pageshow|focus|blur)['"`]\s*,/, 'devices/display/front.js').filter(f => f !== 'update.js'), []);
 });

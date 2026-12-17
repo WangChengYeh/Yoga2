@@ -78,7 +78,7 @@ test('issue 219: the person turning the camera off turns both off and keeps them
  const c=setupDefaultMedia({document,camera,voice,wishStore,setInterval:()=>null});
  assert.deepEqual(calls,[]);
  node('camera-toggle').listeners.click();camera.stop();c.check();assert.equal(c.wish,false);assert.ok(calls.includes('voice-stop'));
- events.visibilitychange();assert.ok(!calls.includes('camera'),'off stays off');
+ document.hidden=true;events.visibilitychange();document.hidden=false;events.visibilitychange();assert.ok(!calls.includes('camera'),'off stays off');
  node('media-start').listeners.click({type:'click'});assert.equal(c.wish,true);assert.deepEqual(calls.slice(-2),['camera','voice']);
  cam={phase:'error',open:false,error:'NotAllowedError'};c.check();assert.equal(c.wish,true,'refused: the person still wants it');
  assert.equal(node('camera-toggle').dataset.look,'blocked','the button says the system has not given the permission');
@@ -95,7 +95,7 @@ test('a refusal keeps the wish on; back in the app it asks again, and so does a 
  assert.deepEqual(calls,['camera','voice'],'the page load tries once');
  c.check();c.check();assert.equal(c.wish,true,'refused: the wish stays');
  assert.deepEqual(calls,['camera','voice'],'and the regular check does not ask again');
- events.visibilitychange();
+ const leave=()=>{document.hidden=true;events.visibilitychange();},comeBack=()=>{document.hidden=false;events.visibilitychange();};leave();comeBack();
  assert.deepEqual(calls,['camera','voice','camera','voice'],'back in the app: the permission is asked for again');
  events.visibilitychange();c.check();assert.equal(calls.length,4,'once per return, not once per event');
  c.check();assert.equal(c.wish,true,'refused again: still the person\'s wish');

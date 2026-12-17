@@ -1,3 +1,4 @@
+import { frontOf } from '../../devices/display/front.js?v=0.18.22';
 import { poseFiles } from './pose-files.js?v=0.18.22';
 import { setupCameraPreviewLayout } from '../../devices/display/camera-preview-layout.js?v=0.18.22';
 import { createBars } from '../../devices/bars/index.js?v=0.18.22';
@@ -105,8 +106,7 @@ export function setupPosePanel({ bodyCamera=createBodyCamera() /* 手機相機 (
   $('camera-zoom')?.addEventListener('change',()=>{preference.set({zoom:$('camera-zoom').value});$('camera-zoom').value=String(preference.value.zoom);onRuntime('camera-zoom',{phase:'updated',value:preference.value.zoom});onZoomChange(preference.value.zoom);});
   $('analysis-fps').addEventListener('change',()=>{preference.set({analysisFPS:$('analysis-fps').value});$('analysis-fps').value=String(preference.value.analysisFPS);fpsStatus();onRuntime('camera-fps',{phase:'analysis-updated',requestedFPS:preference.value.cameraFPS,negotiatedFPS:session.fpsDiagnostics.negotiated,analysisFPS:preference.value.analysisFPS});});
   fpsStatus();
-  document.addEventListener('visibilitychange', () => { if (document.hidden && ['requesting', 'loading', 'active'].includes(session.phase)) session.stop('切到背景已關閉相機，回來後可重新開啟。'); });
-  window.addEventListener('pagehide', () => session.stop());
+  frontOf(document, window).on({ away() { if (['requesting', 'loading', 'active'].includes(session.phase)) session.stop('切到背景已關閉相機，回來後可重新開啟。'); }, gone() { session.stop(); } });
   return {
     updatePolicy,
     start:()=>session.start(),
