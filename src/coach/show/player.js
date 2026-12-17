@@ -74,7 +74,7 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
     stageCamera.lerpPosition(shot.pos, view.pos, e); stageCamera.fov = shot.fov + (view.fov - shot.fov) * e; stageCamera.project();
     look.lerpVectors(shot.target, view.target, e);
     if (controls) { stageCamera.copyTarget(look); stageCamera.update(); } else stageCamera.lookAt(look);
-    if (settle.stage) { const turn = Math.min(1, k * 1.6), t = turn * turn * (3 - 2 * turn); settle.stage.rotation.y = wrapAngle(settle.heading) * (1 - t); settle.stage.updateMatrixWorld(true); }
+    if (settle.stage) { const turn = Math.min(1, k * 1.6), t = turn * turn * (3 - 2 * turn); settle.stage.rotation.set(0, wrapAngle(settle.heading) * (1 - t), 0); settle.stage.updateMatrixWorld(true); }
     if (k >= 1) settle = null;
   }
   // The mat is put away while a show plays and opens from under her feet when it ends.
