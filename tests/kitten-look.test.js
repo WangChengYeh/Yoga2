@@ -89,3 +89,8 @@ test('in the yoga hall her own mat is not in the picture of the kitten, and the 
   t.look.tap(.9, .9, 3); t.run(3, 1); assert.equal(cam.near, .1);
   const out = town(); out.look.tap(...out.where(0), 0); out.run(0, 2); assert.equal(out.camera.near, .1, 'in the town the street goes on to her feet');
 });
+
+test('at the kitten the camera is in the coach\'s head: she is not drawn (issue 930); before and after it she is', () => {
+  const t = town(); assert.equal(t.look.inside, false); t.look.tap(...t.where(0), 0); t.look.update(.05); assert.equal(t.look.inside, false, 'still on its way');
+  t.run(.1, 2); assert.equal(t.look.inside, true); t.look.tap(0, 0, 3); t.look.update(3); assert.equal(t.look.inside, false, 'back again'); t.run(3, 2); assert.equal(t.look.inside, false);
+});
