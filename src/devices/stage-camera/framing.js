@@ -69,6 +69,9 @@ export function observeStageInsets({document,viewport,Observer=globalThis.Resize
  const observer=Observer?new Observer(refresh):null;observer?.observe(viewport);overlays.forEach(e=>observer?.observe(e));document.addEventListener?.('scroll',refresh,{capture:true,passive:true});refresh();
  return {refresh,get value(){return {...current};},get size(){return {...size};},dispose(){observer?.disconnect();document.removeEventListener?.('scroll',refresh,true);}};
 }
+const WIDEST=.22;
+/** The lens of a lesson's camera that a wall keeps nearer: cut = how much of the way it stands (stageCamera.laid), 1 without a wall. 自動取景 or not. */
+export function lensFor(stageCamera,cut){const k=Math.max(WIDEST,cut);if(Math.abs((stageCamera.camera.zoom??1)-k)>1e-3){stageCamera.magnify=k;stageCamera.project();}}
 // The lesson's own shot: in front of her, her whole body as large as the picture allows between the bars (getInsets), from
 // whichever side the person looks (issue 305). The person's change is laid over it as everywhere (round-eyes.js).
 // getEyes: where hers are. getFarthest: a wall of the place she is in.
@@ -77,7 +80,7 @@ export function createAutoFraming({stageCamera,getPoints,getSize,getInsets=()=>(
  let initialized=false,last=null,frames=0,fitted=null,lastRequired=null,lastCount=0,out=null,zoomed=1;
  const relative=()=>{const o=camera.position.clone().sub(stageCamera.target),flat=Math.hypot(o.x,o.z),deg=r=>Math.round(r*180/Math.PI);return {horizontalDeg:deg(Math.atan2(o.x,o.z)),heightDeg:deg(Math.atan2(o.y,flat)),distance:+o.length().toFixed(2),fov:camera.fov,y:+camera.position.y.toFixed(2),flat:+flat.toFixed(2)};}; // fov, y, flat: how far below her face the lens is (issue 457)
  // A wall is nearer than the distance she needs: the camera stays before it and the lens is wider, so she is as large as was asked.
- const WIDEST=.22,lens=k=>{if(Math.abs((camera.zoom??1)-k)>1e-3){stageCamera.magnify=k;stageCamera.project();}};
+ const lens=k=>lensFor(stageCamera,k);
  // So far from her eyes, that way, that the camera is d from her middle.
  const fromEyes=(way,d)=>{offset.subVectors(eyes,middle);const b=offset.dot(way);return Math.max(.1,-b+Math.sqrt(Math.max(0,b*b-offset.lengthSq()+d*d)));};
  return {reset(){initialized=false;last=null;lens(1);},update(now){
@@ -96,7 +99,7 @@ export function createAutoFraming({stageCamera,getPoints,getSize,getInsets=()=>(
   let required=0;for(let i=0;i<6;i++){required=fit();front.set(middle.x,middle.y,middle.z+required).sub(eyes).normalize();const el=Math.max(-1.5,Math.min(1.5,Math.asin(front.y)+tilt)),az=Math.atan2(front.x,front.z)+side;way.set(Math.cos(el)*Math.sin(az),Math.sin(el),Math.cos(el)*Math.cos(az));back.copy(way).multiplyScalar(fromEyes(way,required)).add(eyes).sub(middle).normalize();}
   fitted=!initialized||required>fitted?required:fitted+(required-fitted)*(1-Math.exp(-dt*3));const far=fromEyes(way,fitted);
   out=stageCamera.laid({pos:at.map((v,i)=>v+front.getComponent(i)*far),target:middle.toArray(),aim:middle.toArray()},at,{wall:(from,pos,{r})=>getFarthest(want.fromArray(from),offset.fromArray(pos),r)});zoomed=out.r/out.cut/far;
-  lens(Math.max(WIDEST,out.cut));stageCamera.stand(out);const deep=out.r+box.getSize(size3).length()+2;if(deep>camera.far){stageCamera.far=deep;stageCamera.project();}camera.updateMatrixWorld(true);initialized=true;frames++;lastRequired=required;lastCount=points.length;
+  lens(out.cut);stageCamera.stand(out);const deep=out.r+box.getSize(size3).length()+2;if(deep>camera.far){stageCamera.far=deep;stageCamera.project();}camera.updateMatrixWorld(true);initialized=true;frames++;lastRequired=required;lastCount=points.length;
   return true;
  },get diagnostics(){return {enabled:true,frames,distance:out&&out.r,requiredDistance:lastRequired,points:lastCount,fill,expansion:'immediate',contraction:'exponential',bounds:'current-avatar-skin-envelope',personZoom:+(1/zoomed).toFixed(2),camera:relative()};}};
 }
