@@ -1,9 +1,9 @@
 // 流程層・Cosplay 館 (docs/MODULES.md): who one can have as the coach, and changing to them. It says what the bottom bar
 // asks (view), and choose(i) downloads that coach (devices/net), keeps it (coach-glb.js, the one that changes the coach)
 // and starts the page again; she comes back at this building's door (devices/code keepPlace).
-import { COACHES, coachFile, coachNow } from '../coach/model/coaches.js?v=0.18.35';
-import { net as theNet } from '../devices/net/index.js?v=0.18.35';
-import { createCoachSwitch } from '../coach/model/coach-glb.js?v=0.18.35';
+import { COACHES, coachFile, coachNow } from '../coach/model/coaches.js?v=0.18.36';
+import { net as theNet } from '../devices/net/index.js?v=0.18.36';
+import { createCoachSwitch } from '../coach/model/coach-glb.js?v=0.18.36';
 
 const MB = n => (n / 1e6).toFixed(1);
 /** current(): the name the coach's GLB is kept under, or null for Luna. changed(): draw the bar again. */

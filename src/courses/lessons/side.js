@@ -1,5 +1,5 @@
-import { lesson, ease, BASE, DOWN, symmetric } from '../kit.js?v=0.18.35';
-import { sourced } from '../references.js?v=0.18.35';
+import { lesson, ease, BASE, DOWN, symmetric } from '../kit.js?v=0.18.36';
+import { sourced } from '../references.js?v=0.18.36';
 
 export default lesson({
   id: 'side', name: '左右側伸展', english: 'Standing side stretch', duration: 32,
