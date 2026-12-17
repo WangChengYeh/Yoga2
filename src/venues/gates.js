@@ -59,7 +59,8 @@ export default {
 
     // Static field: dark glossy ground, a neon defence lane, grid glow, pillars, the line.
     p.floor(0x1d1838, [70, 90]);
-    const lane = p.box(0x241b4d, [5.4, .05, 46], [0, .025, -17], { shadow: false });
+    // Its top is the ground she stands on (4 mm over the floor): it was 5 cm higher, and her feet and the yoga mat were in it.
+    const lane = p.box(0x241b4d, [5.4, .05, 46], [0, -.021, -17], { shadow: false });
     lane.material = new THREE.MeshStandardMaterial({ color: 0x241b4d, roughness: .25, metalness: .35, emissive: 0x120a33, emissiveIntensity: .7 });
     for (const s of [-1, 1]) p.box(0x3ec6ff, [.12, .07, 46], [s * 2.68, .04, -17], { emissive: 0x3ec6ff, emissiveIntensity: 1.6, shadow: false });
     const dummy = new THREE.Object3D();
@@ -67,7 +68,7 @@ export default {
     const dashes = new THREE.InstancedMesh(dashGeo, new THREE.MeshBasicMaterial({ color: 0x6fd8ff, transparent: true, opacity: .65 }), 3 * 24);
     let di = 0;
     for (const lx of [-1.7, 0, 1.7]) for (let i = 0; i < 24; i++) {
-      dummy.position.set(lx, .06, 4 - i * 1.8); dummy.rotation.set(0, 0, 0); dummy.scale.setScalar(1);
+      dummy.position.set(lx, -.003, 4 - i * 1.8); dummy.rotation.set(0, 0, 0); dummy.scale.setScalar(1);
       dummy.updateMatrix(); dashes.setMatrixAt(di++, dummy.matrix);
     }
     p.group.add(dashes);
@@ -89,7 +90,7 @@ export default {
     // Luna alone: a glowing aura ring + soft spotlight pool under her, sized by her count.
     const aura = new THREE.Mesh(new THREE.RingGeometry(.62, .8, 40),
       new THREE.MeshBasicMaterial({ color: 0x3ec6ff, transparent: true, opacity: .9, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
-    aura.rotation.x = -Math.PI / 2; aura.position.set(0, .07, .55); p.group.add(aura);
+    aura.rotation.x = -Math.PI / 2; aura.position.set(0, .02, .55); p.group.add(aura);
     const auraPool = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0x3ec6ff, transparent: true, opacity: .4, depthWrite: false, blending: THREE.AdditiveBlending }));
     // The glow stands upright where she stands: drawn .7 m deeper than it is, so it is behind her and not half over her legs.
     auraPool.material.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('gl_Position = projectionMatrix * mvPosition;', 'mvPosition.z -= .7; gl_Position = projectionMatrix * mvPosition;'); };

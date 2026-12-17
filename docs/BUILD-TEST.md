@@ -141,6 +141,7 @@ Android 檔案只有用上傳金鑰簽名的才會上傳。
 npm run test:random                                   # 走 40 步（手機大小的 Chrome，約 3 分鐘）
 node scripts/random-person.mjs --steps 80 --seed 12   # 同一個 seed 擲一樣的骰子
 node scripts/random-person.mjs --again test-results/random/12   # 照上次的步驟再走一次
+node scripts/random-person.mjs --size 880x412         # 手機橫放；平板 820x1180
 ```
 
 - 每一步先看現在有什麼：看得到的按鈕和清單、3D 裡點得到的門和貓咪，再加上轉、拉近、對 Luna 說話、看一下、什麼都不做。隨機選一個，常做過的少選。偶爾遇到：3D 記憶體被系統收走、網路變慢、重新整理。

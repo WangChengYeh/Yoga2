@@ -44,7 +44,7 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
   // The show playing (null: none). until: when it is over on the clock (0: no show; Infinity: held or waiting).
   let playing = null, until = 0;
   let showGestures = null, adjustLogged = null;
-  const look = new THREE.Vector3();
+  const look = new THREE.Vector3(), from = new THREE.Vector3();
   const B = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()], P = new THREE.Vector3();
   const L = new THREE.Vector3(), R = new THREE.Vector3(), H = new THREE.Vector3();
   const person = stageCamera.person || createPersonAdjust();
@@ -62,6 +62,13 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
     return { x: H.x, z: H.z, heading: Math.hypot(rx, rz) > 1e-4 ? Math.atan2(rz, -rx) : 0 };
   }
   let settle = null, unroll = null;
+  // On its side a phone's bottom bar lies over the picture (it hid her feet and the ball): the shot is framed above it.
+  let barAt = -Infinity, bar = 0;
+  function aboveBar() {
+    const canvas = picture?.canvas; if (!canvas?.clientHeight) return;
+    if (now() - barAt > 500) { barAt = now(); bar = slots.covers?.(canvas) || 0; } stageCamera.underBar?.(bar, { width: canvas.clientWidth, height: canvas.clientHeight });
+  }
+  function wholePicture() { const canvas = picture?.canvas; barAt = -Infinity; if (canvas?.clientHeight) stageCamera.underBar?.(0, { width: canvas.clientWidth, height: canvas.clientHeight }); }
   function settleStep() {
     if (!settle) return;
     const k = Math.min(1, (now() - settle.start) / SETTLE_MS), e = k * k * (3 - 2 * k), { shot, view } = settle;
@@ -114,7 +121,13 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
     // The point it looks at moves with it (the same view direction: the orbit's lookAt each frame keeps it).
     // Below 1x (issue 222) the camera already looks at her face: it comes in along that line instead,
     // so the face stays in the middle (along the line to her hips it slid down to her chest).
-    if (d != null && zoom < 1) { P.subVectors(camera.position, look).setLength(d).add(look); stageCamera.copyPosition(P); stageCamera.lookAt(look); camera.updateMatrixWorld(true); pts = ndc(); }
+    // Only a little nearer, the shot may still look past her (a serve): then it comes in to her face, not to where it
+    // looks, or she leaves the picture.
+    if (zoom < 1) {
+      const come = () => { if (d != null) { P.subVectors(camera.position, look).setLength(d).add(look); stageCamera.copyPosition(P); } stageCamera.lookAt(look); camera.updateMatrixWorld(true); pts = ndc(); };
+      from.copy(camera.position); come();
+      if (Math.abs(pts[0][0]) > .8 || Math.abs(pts[0][1]) > .8) { look.copy(head); stageCamera.copyPosition(from); come(); }
+    }
     else if (d != null) { P.subVectors(camera.position, hips).setLength(d).add(hips); look.add(P).sub(camera.position); stageCamera.copyPosition(P); camera.updateMatrixWorld(true); pts = ndc(); }
     const tall = Math.max(...pts.map(p => p[1])) - Math.min(...pts.map(p => p[1]));
     if (zoom >= 1 && tall <= SHOW_MAX_SPAN && pts.some(([x, y]) => Math.abs(x) > .95 || Math.abs(y) > .95)) {
@@ -151,7 +164,7 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
       rig.begin();
       const mat = practiceMat(); if (mat) mat.visible = false; // opens again where the show ends
       rig.setOffset(hall?.mat?.x || 0, hall?.mat?.z || 0);
-      let player;
+      let player; const stage = rig.stage?.parent, there = new Set(stage?.children);
       // The show's music is fetched and decoded while the show builds, and the show waits for it (at most 4 s): it then
       // starts with its music from 0. It used to start the music when it was decoded, at the show's time by then, and
       // the first 0.1–1.2 s of every show's music were never heard (the sound check on the phone, 2026-12-14).
@@ -160,7 +173,10 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
       const musicReady = musicSrc && sound?.prepare ? sound.prepare(musicSrc) : null;
       try { player = await theShow.build({ THREE, rig, venue: hall }); }
       catch (error) { rig.end(); onRuntime('level-error', { code: `show: ${String(error?.message || error).slice(0, 100)}` }); return false; }
+      // Who the show brings (a foe, a double) stands in her place with arms spread until its first frame: unseen until then.
+      const brought = (stage?.children || []).filter(o => !there.has(o) && o.visible); for (const o of brought) o.visible = false;
       if (musicReady) { await Promise.race([musicReady, new Promise(r => setTimeout(r, 4000))]); }
+      for (const o of brought) o.visible = true;
       if (!alive()) { rig.end(); player.dispose?.(); return true; }
       // The show's soundtrack (public/shows/<id>/audio.mp3: MP3 plays in every browser; the open-source Chromium
       // on the Android test phone has no AAC, so the .m4a played nothing there, 2026-12-13 「沒聲音不對，立刻改」).
@@ -197,7 +213,7 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
       // The camera goes back where the show found it, while it is still the show's (after this it is not).
       stageCamera.copyPosition(was.position); stageCamera.fov = was.fov; stageCamera.near = was.near; stageCamera.project();
       if (controls) { if (was.target) stageCamera.copyTarget(was.target); stageCamera.update(); }
-      playing = null;
+      playing = null; wholePicture();
       sound?.stop?.();
       if (audio) { audio.pause(); audio.removeAttribute('src'); audio.load?.(); }
       voice.resume(listening); // always: it lets go of the microphone hold (issue 219); the wish decides
@@ -210,6 +226,7 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
     frame() {
       if (!playing) return false;
       const theShow = show(), place = venue();
+      aboveBar();
       const s = seconds(), aspect = camera.aspect || 1;
       const { camera: c, caption, banner, venue: hall } = playing.player.frame(s, aspect);
       if (hall) place?.update?.(hall);

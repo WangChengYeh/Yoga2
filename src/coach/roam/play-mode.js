@@ -12,7 +12,7 @@ import { STOPS, createTaxiStops } from './taxi-stops.js?v=0.18.17';
 import { createTaxiRide } from './taxi-ride.js?v=0.18.17';
 import { createTownKittens, besideKitten } from './play-kittens.js?v=0.18.17';
 import { routeTo, walkLength } from './level-layout.js?v=0.18.17';
-import { STREET, EYE_Y, CLOSE_TURNS, nearness, PLAY_FOV, closeShot, rideShot, rowShot, zoomShot, shotForSteps, onShot, createStageCamera } from '../../devices/stage-camera/index.js?v=0.18.17';
+import { STREET, EYE_Y, CLOSE_TURNS, nearness, PLAY_FOV, REACH, closeShot, rideShot, rowShot, zoomShot, shotForSteps, onShot, createStageCamera } from '../../devices/stage-camera/index.js?v=0.18.17';
 import { cameraZoom } from '../../devices/stage-camera/camera-settings.js?v=0.18.17';
 import { el } from '../../devices/display/dom.js?v=0.18.17';
 
@@ -90,7 +90,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
   let worldShown = true;
   // headY: her eyes; the camera aims at them the closer it comes.
   const CAMERA = { min: 1.2, max: 14, step: .7, headY: EYE_Y };
-  const MAP_FAR = 400; let savedFar = null, savedFov = null;
+  let savedFov = null;
   // The camera tool: closer / farther along the line to the coach, or to her front / side / back.
   function moveCamera(action) {
     if (action === 'overview') return overviewHook?.();
@@ -291,12 +291,12 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
     coachStage.position.set(0, 0, 0); coachStage.rotation.y = 0; last.set(0, 0, 0);
     if (lights?.key && keyBase) { lights.key.position.copy(keyBase); lights.key.target.position.set(0, 0, 0); }
     // Closer and farther than the practice view allows while playing; back to the practice limits after.
-    // The practice room draws only 40 m ahead (devices/display/scene.js ORBIT.far); the town reaches past
+    // The practice room draws only 40 m ahead (devices/stage-camera REACH); the town reaches past
     // 100 m. With the practice far plane a low view cut the far houses and the grass away, leaving
     // a piece of roof floating at 第 2 關 (the person, 2026-12-12: 「看起來3d 多一個東西在第二關」).
     // The town keeps its 35° lens; the yoga room's is longer (issue 457) and comes back after.
-    if (on) { savedFar = camera.far; savedFov = camera.fov; stageCamera.far = Math.max(camera.far, MAP_FAR); stageCamera.fov = PLAY_FOV; stageCamera.project(); }
-    else if (savedFar != null) { stageCamera.far = savedFar; savedFar = null; if (savedFov != null) stageCamera.fov = savedFov; savedFov = null; stageCamera.project(); }
+    if (on) { savedFov = camera.fov; stageCamera.far = REACH.open; stageCamera.fov = PLAY_FOV; stageCamera.project(); }
+    else if (savedFov != null) { stageCamera.far = REACH.room; stageCamera.fov = savedFov; savedFov = null; stageCamera.project(); }
     if (on) { savedLimits = { min: controls.minDistance, max: controls.maxDistance }; stageCamera.limits.minDistance = CAMERA.min; stageCamera.limits.maxDistance = CAMERA.max; startView = { distance: camera.position.distanceTo(controls.target), y: controls.target.y }; }
     else if (savedLimits) { stageCamera.limits.minDistance = savedLimits.min; stageCamera.limits.maxDistance = savedLimits.max; }
     const place = el(document, 'place-name'); if (place) place.textContent = on ? '小鎮' : '瑜伽館';

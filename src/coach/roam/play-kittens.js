@@ -16,7 +16,7 @@ export const TOWN_KITTENS = Object.freeze([
 /** Where she stands to look at a kitten: BESIDE metres from it (issue 789: 「要走過去」; a metre was too near for one a metre long, issue 802:
  *  「Luna跟貓咪的距離要可以看到貓全身」), on its street's side, or
  *  for one in the middle of the street on the side she comes from. → a spot for level-layout.js routeTo(). */
-export const NEAR = 2.1, BESIDE = 2;
+export const NEAR = 2.1, BESIDE = 2, TOO_NEAR = .7; // nearer than that she looks down through her own body
 export function besideKitten(cat, from) {
   const street = [...TOWN.streets].sort((a, b) => Math.abs(a - cat.z) - Math.abs(b - cat.z))[0], off = street - cat.z;
   if (Math.abs(off) >= 1) return { x: cat.x, z: cat.z + Math.sign(off) * BESIDE, street };
