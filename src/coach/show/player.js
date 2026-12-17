@@ -176,7 +176,7 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
       if (controls) {
         // Who has the camera is decided in one place (app.js: the person, unless a show runs or everything is paused).
         // The show's camera is its own: the orbit's limits (angle, distance) would push it off her.
-        playing.limits = { minPolarAngle: controls.minPolarAngle, maxPolarAngle: controls.maxPolarAngle, minDistance: controls.minDistance, maxDistance: controls.maxDistance };
+        playing.limits = { minPolarAngle: controls.minPolarAngle, maxPolarAngle: stageCamera.limits.maxPolarAngle, minDistance: controls.minDistance, maxDistance: controls.maxDistance };
         Object.assign(stageCamera.limits, { minPolarAngle: 0, maxPolarAngle: Math.PI, minDistance: 0, maxDistance: Infinity });
       }
       // The person's turn and zoom on top of the show's shots (issue 332), from zero for each show.

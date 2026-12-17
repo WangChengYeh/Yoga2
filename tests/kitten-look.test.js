@@ -73,3 +73,11 @@ test('she crouches before it, the camera comes down with her eyes, and she stand
 test('crouched: the knees bend, and standing up she is as before', () => {
   const still = { armAngle: .12, lean: 0, depth: 0 }; assert.equal(crouched(still, 0), still); const down = crouched(still, 1); assert.ok(down.knee > 1.4); assert.ok(crouched(still, .5).knee < down.knee); assert.equal(down.armAngle, .12);
 });
+
+// Found by the random walk, 2026-12-17: 「回地圖」 during a look, and the town took the kitten's close view for its own.
+test('a place that is left takes the camera back first: it stands where it stood before the look, lens and all', () => {
+  const t = town(), before = t.camera.position.clone(), aim = t.controls.target.clone(); assert.equal(t.look.tap(...t.where(0), 0), true); t.run(0, 2);
+  assert.equal(t.look.on, true); assert.ok(t.camera.position.distanceTo(before) > 1);
+  t.stage.takeBack(); assert.equal(t.look.on, false); assert.ok(t.camera.position.distanceTo(before) < 1e-6); assert.ok(t.controls.target.distanceTo(aim) < 1e-6); assert.equal(t.camera.zoom, 1);
+  t.camera.position.set(1, 2, 3); t.stage.takeBack(); assert.deepEqual(t.camera.position.toArray(), [1, 2, 3], 'given back once');
+});

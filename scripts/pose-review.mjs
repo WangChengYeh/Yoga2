@@ -19,25 +19,25 @@ assert.ok(chrome, 'Set CHROMIUM_BIN to an installed Chromium/Chrome executable.'
 
 // The built files import each other with ?v=<version>: use the same, or the
 // lessons would load twice.
-const V = (await readFile(join(root, 'rig.js'), 'utf8')).match(/course\.js(\?v=[^'"]*)/)?.[1] || '';
+const V = (await readFile(join(root, 'coach/lesson/rig.js'), 'utf8')).match(/course\.js(\?v=[^'"]*)/)?.[1] || '';
 const PAGE = `<!doctype html><meta charset="utf-8"><body style="margin:0;background:#eef2ec">
 <script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/addons/"}}</script>
 <script type="module">
 import * as THREE from 'three';
 import { createPracticeScene, loadCoachModel } from './devices/display/scene.js${V}';
-import { prepareStandingCoach } from './rig.js${V}';
-import { ALL_LESSONS } from './course.js${V}';
+import { prepareStandingCoach } from './coach/lesson/rig.js${V}';
+import { ALL_LESSONS } from './coach/lesson/course.js${V}';
 ${(await readFile('tests/helpers/pose-frames.js', 'utf8')).replace('export function', 'function')}
 const W = 300, H = 420;
 const { renderer, scene, coachStage, camera } = createPracticeScene({});
 renderer.setPixelRatio(1); renderer.setSize(W, H);
 const model = await loadCoachModel('./models/luna-v2.glb'); coachStage.add(model);
 const stand = prepareStandingCoach(model);
-const C = await import('./course.js${V}');
+const C = await import('./coach/lesson/course.js${V}');
 
 const K = ${Number(process.env.ZOOM) || 1}, W2 = 240 * K, H2 = 330 * K;
 renderer.setSize(W2, H2);
-const { measurePose, MEASURES } = await import('./pose-measure.js${V}');
+const { measurePose, MEASURES } = await import('./coach/watch/pose-measure.js${V}');
 const only = ${JSON.stringify(process.env.ONLY || '')};
 const sheets = [], all = {};
 const views = [['手機', null], ['正面', [0, .05, 1]], ['斜前', [1, .1, 1]], ['側面', [1, .05, 0]], ['背面', [0, .05, -1]]];

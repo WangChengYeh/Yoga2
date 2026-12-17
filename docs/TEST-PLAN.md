@@ -38,7 +38,7 @@
 | AI 聽懂中文指令 | 38 句＋娛樂模式句子：對的數、**做錯動作的數**（比答不出來更糟）、每句時間 | Mac 網頁（`run-voice-ai-qa.mjs`）＋ Android 真機網頁；換模型前後都跑 |
 | AI 能不能在這台裝置上載入 | 載完、或被關前讀到幾 MB（除錯包已記） | Android 真機網頁、iPhone（人，除錯包） |
 | 教練動作與身體 | 骨架肩膀、手臂粗細、腳不穿地；表演和課程對應 | 桌機 full test 截圖＋數字；`run-loop-qa.mjs` |
-| 人物美不美（人 2026-12-13，issue 454、338：「人物要美美的，標準如下，全場景都要遵守」「美不美，AI要把每個動作都確認」） | 標準是 `docs/images/luna-front-studio.jpg`（[LUNA_FRONT_RENDER.md](LUNA_FRONT_RENDER.md)）。程式：`npm run test:luna-front` 在練習空間和每個場地的霧、環境光下都和標準比，平均色差 15 以內；也用 App 自己的鏡頭比，臉不能從下往上超過 5 度（issue 457）；`npm run test:pose-sheet` 畫出每個動作（正面、左前 45°、側面、胸口或背面）。AI（Claude）把每個動作逐張看過，寫下哪些不美、是哪裡（變形、穿模、顏色），沒看過的動作不算通過 | 每個改到人物、動作或光的版本；formal release 前全部 |
+| 人物美不美（人 2026-12-13，issue 454、338：「人物要美美的，標準如下，全場景都要遵守」「美不美，AI要把每個動作都確認」） | 標準是 `docs/images/luna-front-studio.jpg`（[LUNA_FRONT_RENDER.md](LUNA_FRONT_RENDER.md)）。程式：`npm run test:luna-front` 看每個場地的霧、環境光下的她都和攝影棚裡的一樣，平均色差 15 以內；也用 App 自己的鏡頭比，臉不能從下往上超過 5 度（issue 457）；`npm run test:pose-sheet` 畫出每個動作（正面、左前 45°、側面、胸口或背面）。AI（Claude）把每個動作逐張看過，寫下哪些不美、是哪裡（變形、穿模、顏色），沒看過的動作不算通過 | 每個改到人物、動作或光的版本；formal release 前全部 |
 | 相機取景 | 教練全身在畫面內、不從地底看、不被東西擋 | 桌機 full test 每一關截圖 |
 
 ### 三、系統的複雜度

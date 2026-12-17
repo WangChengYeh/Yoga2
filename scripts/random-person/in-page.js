@@ -23,11 +23,13 @@
     return [...out, ...things.values()];
   };
   me.state = () => { const L = window.__yoga2Levels?.state || {}, play = window.__yoga2Tools?.state; return { phase: L.phase, level: L.level || null, town: Boolean(play?.active), doing: play?.doing || null, menu: Boolean(window.__yoga2MenuOpen?.()), paused: window.__yoga2Pause?.().reasons || [], camera: window.__yoga2CameraSource?.().source, loading: !document.getElementById('loading')?.hidden, frames: window.__yoga2FramesDrawn?.(), sound: window.__yoga2SoundContext?.() }; };
+  // As much of it as its list lets through: what is scrolled away under the bottom bar lies on nothing.
+  const shown = (e, r) => { let [l, t, right, b] = [r.x, r.y, r.right, r.bottom]; for (let p = e.parentElement; p; p = p.parentElement) if (getComputedStyle(p).overflowY !== 'visible') { const q = p.getBoundingClientRect(); l = Math.max(l, q.x); t = Math.max(t, q.y); right = Math.min(right, q.right); b = Math.min(b, q.bottom); } return { x: l, y: t, right, bottom: b }; };
   /** Buttons on top of each other, or with words cut off. */
   me.layout = () => {
     const b = [...document.querySelectorAll('button,summary')].map(e => ({ e, at: seen(e) })).filter(x => x.at), out = [];
     for (let i = 0; i < b.length; i++) { const { e, at: { r } } = b[i]; if (e.scrollWidth > e.clientWidth + 3 && getComputedStyle(e).overflow !== 'visible') out.push(`字被切掉：${name(e)}`); if (r.right > innerWidth + 2 || r.x < -2) out.push(`超出畫面：${name(e)}`);
-      for (let j = i + 1; j < b.length; j++) { const q = b[j].at.r; if (e.contains(b[j].e) || b[j].e.contains(e)) continue; const w = Math.min(r.right, q.right) - Math.max(r.x, q.x), h = Math.min(r.bottom, q.bottom) - Math.max(r.y, q.y); if (w > 6 && h > 6) out.push(`按鈕疊在一起：${name(e)}／${name(b[j].e)}`); } }
+      for (let j = i + 1; j < b.length; j++) { const q = shown(b[j].e, b[j].at.r), r = shown(e, b[i].at.r); if (e.contains(b[j].e) || b[j].e.contains(e)) continue; const w = Math.min(r.right, q.right) - Math.max(r.x, q.x), h = Math.min(r.bottom, q.bottom) - Math.max(r.y, q.y); if (w > 6 && h > 6) out.push(`按鈕疊在一起：${name(e)}／${name(b[j].e)}`); } }
     return out;
   };
   /** The system takes the graphics memory and gives it back. */

@@ -7,13 +7,13 @@ const html = `<!doctype html><html><head><meta charset="utf-8"><title>Yoga2 loop
 <script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/addons/"}}</script>
 <style>body{margin:0;font:14px sans-serif;background:#eef1ec}canvas{display:block}</style></head>
 <body><div id="status">loading</div><script type="module" src="./loop-qa.js"></script></body></html>`;
-const script = `import * as THREE from 'three';
+export const script = `import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {prepareStandingCoach} from './rig.js';
-import {LESSONS} from './course.js';
-import {evaluatePose,PoseEvaluationEngine} from './pose-evaluation.js';
-import {feedbackWindow} from './pose-rules.js';
-import {createAvatarCameraPointSource,AI_EDGES} from './skeleton.js';
+import {prepareStandingCoach} from './coach/lesson/rig.js';
+import {LESSONS} from './coach/lesson/course.js';
+import {evaluatePose,PoseEvaluationEngine} from './coach/watch/pose-evaluation.js';
+import {feedbackWindow} from './coach/watch/pose-rules.js';
+import {createAvatarCameraPointSource,AI_EDGES} from './coach/watch/skeleton.js';
 const q=new URLSearchParams(location.search),W=Number(q.get('w')||480),H=Number(q.get('h')||640),step=Number(q.get('step')||.5);
 const speed=q.get('speed')===null?null:Number(q.get('speed')),fps=Number(q.get('fps')||15),yaw=Number(q.get('yaw')||0),dist=Number(q.get('dist')||1),camHeight=q.get('camh'),poseModel=q.get('model')||'./models/pose_landmarker_lite.task';
 const coachURL=q.get('coach')||'./models/luna-v2.glb';
@@ -33,8 +33,6 @@ const coachPoints=createAvatarCameraPointSource(coach,scene);
 const sdk='./vendor/mediapipe/',{FilesetResolver,PoseLandmarker}=await import(sdk+'vision_bundle.mjs');
 const detector=await PoseLandmarker.createFromOptions(await FilesetResolver.forVisionTasks(sdk+'wasm'),{baseOptions:{modelAssetPath:poseModel,delegate:'CPU'},
   runningMode:'VIDEO',numPoses:2,minPoseDetectionConfidence:.6,minPosePresenceConfidence:.6,minTrackingConfidence:.6,outputSegmentationMasks:false});
-const bone=(model,name)=>{let b=null;model.traverse(o=>{if(!b&&o.isBone&&(o.name===name||o.name.endsWith(name)))b=o;});return b;};
-  const inv=model.matrixWorld.clone().invert(),x=p.getWorldPosition(new THREE.Vector3()).applyMatrix4(inv),y=c.getWorldPosition(new THREE.Vector3()).applyMatrix4(inv);return y.sub(x).normalize();};
 const project=p=>{const v=new THREE.Vector3(...p).project(camera);return [(v.x+1)/2,(1-v.y)/2];};
 const round=v=>Math.round(v*10)/10,samples=[],shots=[];let clock=1000;
 // Pictures at the start of each lesson and in the middle of each hold.
@@ -69,6 +67,8 @@ for(const [lesson,t] of frames){
 }
 window.__loop={coachURL,size:[W,H],step,speed,fps,yaw,dist,camHeight,poseModel,samples,shots};status('done');
 `;
-await writeFile('dist/loop-qa.html', html);
-await writeFile('dist/loop-qa.js', script);
-console.log('Prepared closed-loop QA: dist/loop-qa.html');
+if (process.argv[1]?.endsWith('prepare-loop-qa.mjs')) {
+  await writeFile('dist/loop-qa.html', html);
+  await writeFile('dist/loop-qa.js', script);
+  console.log('Prepared closed-loop QA: dist/loop-qa.html');
+}

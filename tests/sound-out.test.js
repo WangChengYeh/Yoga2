@@ -55,3 +55,9 @@ test('sound out: the device hands the cheer music the shows\' clock', () => {
   const out = createSoundOut({ window: {}, makeMusic: () => ({ setMuted() {}, audioContext: () => clock }), makeCheer: options => { got = options; return { setMuted() {} }; } });
   assert.equal(got.shared(), clock); assert.ok(out);
 });
+
+test('issue 835: 聲音：關 in the middle of a sentence ends it at the speaker, who then knows that it is over', () => {
+  const win = { speechSynthesis: { cancel: () => said.push('cancel'), speaking: true }, SpeechSynthesisUtterance: class {} }, said = [];
+  const { out } = device(win); out.speech.spokenBy(() => said.push('the speaker stops'));
+  out.setMuted(true); assert.deepEqual(said, ['the speaker stops'], 'not cut behind its back');
+});

@@ -34,16 +34,16 @@ async function runCase(c, out) {
   if (coach) query.set('coach', './qa-coach.glb'); if (model) query.set('model', './qa-pose.task');
   for (const key of ['course', 'yaw', 'dist', 'camh', 'w', 'h', 'step', 'speed', 'fps']) if (c[key] !== undefined) query.set(key, String(c[key]));
   const debug = 9400 + Math.floor(Math.random() * 400);
-  const chrome = spawn(chromePath, ['--headless=new', `--user-data-dir=${resolve(out)}/.chrome`, '--use-angle=swiftshader', '--enable-unsafe-swiftshader', `--remote-debugging-port=${debug}`, 'about:blank'], { stdio: 'ignore' });
+  const chrome = spawn(chromePath, ['--headless=new', `--user-data-dir=${resolve(out)}/.chrome`, ...(process.env.YOGA2_GPU ? ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']), `--remote-debugging-port=${debug}`, 'about:blank'], { stdio: 'ignore' });
   try {
     let tabs = []; for (let i = 0; i < 80 && !tabs.length; i++) { try { tabs = (await (await fetch(`http://127.0.0.1:${debug}/json`)).json()).filter(t => t.type === 'page'); } catch { /* starting */ } await sleep(250); }
     const ws = new WebSocket(tabs[0].webSocketDebuggerUrl); await new Promise(r => ws.onopen = r);
-    let id = 0; const waiting = new Map();
-    ws.onmessage = e => { const m = JSON.parse(e.data); if (m.id && waiting.has(m.id)) { waiting.get(m.id)(m); waiting.delete(m.id); } if (m.method === 'Runtime.exceptionThrown') console.error(`  page error (${c.name}):`, m.params.exceptionDetails?.exception?.description || m.params.exceptionDetails?.text); };
+    let id = 0, broken = false; const waiting = new Map();
+    ws.onmessage = e => { const m = JSON.parse(e.data); if (m.id && waiting.has(m.id)) { waiting.get(m.id)(m); waiting.delete(m.id); } if (m.method === 'Runtime.exceptionThrown') broken = true, console.error(`  page error (${c.name}):`, m.params.exceptionDetails?.exception?.description || m.params.exceptionDetails?.text); };
     const send = (method, params = {}) => new Promise(r => { const i = ++id; waiting.set(i, r); ws.send(JSON.stringify({ id: i, method, params })); });
     const value = async expression => (await send('Runtime.evaluate', { expression, returnByValue: true })).result?.result?.value;
     await send('Runtime.enable'); await send('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/loop-qa.html?${query}` });
-    let state = ''; for (let i = 0; i < 2400 && state !== 'done'; i++) { await sleep(500); state = await value("document.getElementById('status')?.textContent") || ''; }
+    let state = ''; for (let i = 0; i < 2400 && state !== 'done' && !broken; i++) { await sleep(500); state = await value("document.getElementById('status')?.textContent") || ''; }
     const result = await value('window.__loop'); ws.close();
     if (!result) throw new Error(`did not finish; last status: ${state}`);
     await mkdir(out, { recursive: true });

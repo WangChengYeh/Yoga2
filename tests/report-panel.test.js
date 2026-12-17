@@ -124,3 +124,10 @@ test('issue 297: the picture is taken at the press, before the server address is
 test('issue 297: the display screen picture is its own capture, not the report bundle',async()=>{
  const h=harness();try{await h.click('screen-shot');assert.deepEqual(h.captures[0].options,{images:true});}finally{h.panel.dispose();}
 });
+test('issue 833: in the screenshot a button\'s picture is drawn in its colour, not as a square',async()=>{
+ const {drawMasks}=await import('../src/flow/report-panel.js');
+ const icon={style:{maskImage:`url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3C/svg%3E")`,backgroundColor:'rgb(255, 255, 255)'}},plain={style:{maskImage:'none',backgroundColor:'red'}};
+ drawMasks({querySelectorAll:()=>[icon,plain]});
+ assert.equal(icon.style.backgroundImage,`url("data:image/svg+xml,%3Csvg width='96' height='96' fill='rgb%28255%2C%20255%2C%20255%29' xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3C/svg%3E")`);
+ assert.equal(icon.style.backgroundColor,'transparent');assert.equal(plain.style.backgroundColor,'red');assert.doesNotThrow(()=>drawMasks({}));
+});

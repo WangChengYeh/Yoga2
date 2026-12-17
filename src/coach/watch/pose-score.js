@@ -1,4 +1,4 @@
-import { coursePoseTarget, jointAngle2D } from './pose-evaluation.js?v=0.18.5';
+import { coursePoseTarget, jointAngle2D, trunkError } from './pose-evaluation.js?v=0.18.5';
 import { REQUIRED_POINTS } from './pose-rules.js?v=0.18.5';
 import { bodyMetrics, bodyChecks } from './pose-body.js?v=0.18.5';
 import { usableJoint } from './skeleton.js?v=0.18.5';
@@ -54,7 +54,7 @@ export function poseScores(points,frame,aspect=1,world=null){
       const shoulder=mid(points[11],points[12]),hip=mid(points[23],points[24]);down=vec(shoulder,hip,aspect);
       const rightSign=Math.sign(points[12].x-points[11].x)||1;
       const lean=Math.atan2((shoulder.x-hip.x)*aspect*rightSign,hip.y-shoulder.y)*deg;
-      parts.torso=part(Math.abs(lean-target.torsoLean),30);
+      parts.torso=part(trunkError(lean,target),30);
       advice.torso=Math.abs(target.torsoLean)<5?'上身打直':Math.abs(lean)<Math.abs(target.torsoLean)?'上身再多傾一點':'上身少傾一點';
     }else{const [x,y]=vec(points[11],points[12],aspect);down=x>=0?[-y,x]:[y,-x];if(down[1]<0)down=[-down[0],-down[1]];}
     for(const [side,s,e] of [['left',11,13],['right',12,14]]){
@@ -81,7 +81,7 @@ export function poseScores(points,frame,aspect=1,world=null){
   if(!Object.keys(parts).length&&all(11,12)){
     const rightSign=Math.sign(points[12].x-points[11].x)||1;
     const tilt=Math.atan2((points[11].y-points[12].y)*rightSign,Math.abs(points[12].x-points[11].x)*aspect)*deg;
-    parts.shoulders=part(Math.abs(tilt-target.torsoLean),30);advice.shoulders=Math.abs(target.torsoLean)<5?'肩膀放平':'肩膀跟著教練傾斜';
+    parts.shoulders=part(Math.abs(tilt-target.chestLean),30);advice.shoulders=Math.abs(target.torsoLean)<5?'肩膀放平':'肩膀跟著教練傾斜';
   }
   const values=Object.values(parts);
   // The arms carry the course; without both upper arms there is no fair match number.

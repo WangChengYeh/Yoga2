@@ -17,12 +17,18 @@ export const jointAngle2D = (a,b,c,aspect=1) => angle(vector(b,a,aspect),vector(
 // Feet apart, as ankle distance over shoulder distance in the image. Standing
 // with feet together is about 0.6; the star-pose coach measures about 2.
 export const STAR_FEET_MIN = 1.3;
+// Luna bends along her whole spine (coach/lesson/rig.js: half of it in the lowest bone), so her shoulders stand over her
+// hips at this much of the angle her chest leans: 16° of 28.6° in the side stretch. Who looks as she looks is right, and so is
+// everyone between that and the whole angle (found by the closed loop, 2026-12-17: she herself was corrected all the time).
+export const TRUNK_SHOWN = .56;
+/** How far a trunk is from the target: 0 anywhere from what she shows to what she bends. */
+export const trunkError = (lean, target) => { const [low, high] = [target.torsoLean, target.chestLean].sort((a, b) => a - b); return Math.max(low - lean, lean - high, 0); };
 export function coursePoseTarget(frame) {
   const phase=feedbackWindow(frame),motion=motionAt(frame.lesson.id,frame.localTime),d=v=>round(v*deg);
   return {lesson:frame.lesson.id,phase,armElevation:d(motion.armAngle),
     leftArmElevation:d(motion.left.arm),rightArmElevation:d(motion.right.arm),
     leftElbow:round(180-Math.abs(motion.left.forearm-motion.left.arm)*deg),rightElbow:round(180-Math.abs(motion.right.forearm-motion.right.arm)*deg),
-    elbow:180,torsoLean:d(motion.lean),symmetry:round(Math.abs(motion.left.arm-motion.right.arm)*deg),
+    elbow:180,torsoLean:d(motion.lean*TRUNK_SHOWN),chestLean:d(motion.lean),symmetry:round(Math.abs(motion.left.arm-motion.right.arm)*deg),
     feetWidth:motion.legSpread>0&&!(motion.knee>.2)?STAR_FEET_MIN:motion.lunge?.wide&&motion.lunge.stride>.1?STAR_FEET_MIN:null,
     body:bodyTarget(motion),coordinates:'frontal-image-2d',depthEvaluated:false};
 }
@@ -78,7 +84,7 @@ export function evaluatePose(data,frame,{now,playing=false,aspect=1,activeCodes=
       oneUp?`舉起你自己的${label}手，往上延伸。`:wantArm<45&&target.symmetry>60?`${label}手輕鬆放在身側。`:`留意你的${label}上臂高度，跟隨教練並維持舒適幅度。`);
   }
   if(target.body.armsInPicture&&target.symmetry<=60)add('arm-asymmetry','shoulders',metrics.armAsymmetry,target.symmetry,Math.abs(metrics.armAsymmetry-target.symmetry),25,18,'畫面中雙臂高度有落差，請留意左右手。');
-  if(target.body.fold===null&&target.body.knee===null)add('torso-direction','torso',metrics.torsoLean,target.torsoLean,Math.abs(metrics.torsoLean-target.torsoLean),12,8,
+  if(target.body.fold===null&&target.body.knee===null)add('torso-direction','torso',metrics.torsoLean,target.torsoLean,trunkError(metrics.torsoLean,target),12,8,
     target.phase.startsWith('side-')?`目前目標是向你的${target.torsoLean>0?'右':'左'}側輕輕伸展。`:'畫面中身體有側傾，請留意回到舒適站姿。');
   if(target.feetWidth)add('feet-width','ankles',metrics.feetWidth,target.feetWidth,target.feetWidth-metrics.feetWidth,0,-.15,'雙腳再往兩側打開一些，踩穩地面。');
   const first=hints[0];

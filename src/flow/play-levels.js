@@ -22,6 +22,7 @@ import { createShowPlayer, showNeedsTap, SHOW_END, showEndHold } from '../coach/
 import { createVenueLoader } from './level-venue.js?v=0.18.5';
 import { createDoor } from './level-door.js?v=0.18.5';
 import { createLevelPanel } from './level-panel.js?v=0.18.5';
+import { createWayOut } from './way-out.js?v=0.18.5';
 import { createTour } from './tour.js?v=0.18.5';
 import { createWardrobe } from './wardrobe.js?v=0.18.5';
 import { createLevelGame } from './level-game.js?v=0.18.5';
@@ -108,13 +109,14 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
   // One rule for every move (the person, 2026-12-12: 「所有的邏輯要一致，離開某一關，要到地圖，再去
   // 另一關，去瑜伽館，也是先去地圖」): out of a level she first comes out on the map at its door,
   // then walks to the next building's door (a level, or the 瑜伽館) and goes in there.
-  let afterMap = null;
+  const way = createWayOut();
   function viaMap(id) {
     if (state.phase === 'map') return walkTo(id);
-    afterMap = id; dispatch({ type: 'map', by: 'to-another-level' }); return true;
+    way.ask(id); dispatch({ type: 'map', by: 'to-another-level' }); return true;
   }
   const hallId = () => order.find(l => l.kind === 'hall')?.id;
   function walkTo(id) {
+    if (way.out) return way.ask(id);
     const place = id.chapter ? town?.door : town?.gates.find(g => g.id === id);
     if (!place || !playMode.go(routeTo(playMode.state, standAt(place)))) return false;
     if (!id.chapter && LEVELS.find(l => l.id === id)?.kind !== 'hall') {
@@ -132,7 +134,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
   let waiting = false, slow = 0;   // slow: how many times the files did not come
   // Each frame on the map: she stands at a door → in (or, closed, she says so once).
   function doors() {
-    if (state.phase !== 'map' || !playMode.active() || !town) return;
+    if (state.phase !== 'map' || way.out || !playMode.active() || !town) return;
     const me = playMode.state, near = [...town.gates, ...(town.door ? [town.door] : [])].find(p => Math.hypot(me.x - standAt(p).x, me.z - standAt(p).z) < TOWN.reach) || null;
     if (fresh) { fresh = false; atDoor = near; return; }
     if (near === atDoor) return;
@@ -187,9 +189,10 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
     const my = ++token, here = level();
     render();
     onPhase(state.phase, here);
+    if (state.phase !== 'map') way.end();
     if (state.phase === 'map') {
       if (before.phase !== 'map') {
-        await fadeTo(true); if (my !== token) return;
+        way.begin(); await fadeTo(true); if (my !== token) return;
         leaveVenue(); course.leave();
         mode(true); playMode.setWorld(true); drawMap();
         // Out of a level: she comes out of its building's door onto the street in front of it,
@@ -200,7 +203,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
         if (door) playMode.place(standAt(door).x, door.spot.street, door.spot.heading);
         mapView();
         await fadeTo(false); if (my !== token) return;
-        if (afterMap) { const id = afterMap; afterMap = null; if (!walkTo(id)) dispatch({ type: 'go', id }); }
+        const id = way.end(); if (id && !walkTo(id)) dispatch({ type: 'go', id });
       }
       return;
     }
@@ -405,8 +408,8 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
   // door and goes in there; already at that door, straight in. Not when a level switches play mode itself.
   playMode.setLeave?.(() => {
     const id = hallId(), hall = town?.gates.find(g => g.id === id);
-    if (driving || !hall || (state.phase === 'map' && !playMode.active())) return null;
-    if (state.phase === 'map') { const me = playMode.state; if (Math.hypot(me.x - standAt(hall).x, me.z - standAt(hall).z) < TOWN.reach) return null; }
+    if (driving || !hall || (state.phase === 'map' && !playMode.active() && !way.out)) return null;
+    if (state.phase === 'map' && !way.out) { const me = playMode.state; if (Math.hypot(me.x - standAt(hall).x, me.z - standAt(hall).z) < TOWN.reach) return null; }
     return viaMap(id) ? '好，走回瑜伽館。' : null;
   });
   const flow = {
@@ -420,7 +423,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
         if (!open(order.indexOf(level))) return `第 ${level.number} 關還沒開，先完成第 ${level.number - 1} 關。`;
         // In a level: out to the map first, then she walks to the building's door.
         if (inLevel) { viaMap(level.id); return `好，先回地圖，再走去第 ${level.number} 關：${level.name}。`; }
-        if (!playMode.active()) mode(true);
+        if (!playMode.active() && !way.out) mode(true);
         if (!walkTo(level.id)) { dispatch({ type: 'go', id: level.id }); return `好，去第 ${level.number} 關：${level.name}。`; }
         return `好，走去第 ${level.number} 關：${level.name}。`;
       };
@@ -431,6 +434,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
           if (!inLevel) return goTo(firstOpen());
           return null;
         case 'back_to_map':
+          if (way.out) { way.ask(null); return '好，回到關卡地圖。'; }
           if (!inLevel) { if (!playMode.active()) mode(true); render(); return playMode.active() ? '已經在關卡地圖了。' : null; }
           dispatch({ type: 'map', by: `command:${by}` }); return '好，回到關卡地圖。';
         case 'again_level':
@@ -517,7 +521,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
       if (driving) return false;
       // The person left play mode in a level, or turned it on during the lesson: the level ends.
       if (state.phase !== 'map' && (!on || state.phase === 'lesson')) {
-        token++; player.until = 0; leaveVenue(); course.leave(); state = initialLevelState(); fade?.classList.remove('dark');
+        token++; way.end(); player.until = 0; leaveVenue(); course.leave(); state = initialLevelState(); fade?.classList.remove('dark');
         onRuntime('level', { phase: 'map', code: 'left' }); onPhase('map', null);
         if (on) { playMode.setWorld(true); drawMap(); } else scene.background = practiceBackground;
       }

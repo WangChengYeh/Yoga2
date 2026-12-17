@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { courseFrame } from '../src/coach/lesson/course.js';
-import { evaluatePose, PoseEvaluationEngine, jointAngle2D, coursePoseTarget } from '../src/coach/watch/pose-evaluation.js';
+import { evaluatePose, PoseEvaluationEngine, jointAngle2D, coursePoseTarget, trunkError } from '../src/coach/watch/pose-evaluation.js';
 import { REQUIRED_POINTS } from '../src/coach/watch/pose-rules.js';
 import { poseSample } from './helpers/pose-samples.js';
 const evaluate=(time=8,settings={},options={})=>evaluatePose(poseSample(time,settings),courseFrame(time),{playing:true,now:0,aspect:settings.aspect||.75,...options});
@@ -11,7 +11,7 @@ test('three course targets match the course motion, with anatomical mirrored sid
   const result=evaluate(time,{mirror});assert.equal(result.status,'matched',`${time} mirror=${mirror}`);assert.equal(result.hints.length,0);assert.equal(result.source,'original-mediapipe');
   assert.ok(Math.abs(result.metrics.leftArmElevation-result.target.armElevation)<.2);assert.equal(result.target.depthEvaluated,false);
  }
- assert.equal(coursePoseTarget(courseFrame(26)).torsoLean,28.6);assert.equal(coursePoseTarget(courseFrame(38)).torsoLean,-28.6);
+ assert.deepEqual([26,38].map(t=>{const {torsoLean,chestLean}=coursePoseTarget(courseFrame(t));return [torsoLean,chestLean];}),[[16,28.6],[-16,-28.6]]);
  assert.match(evaluate(58).message,/無法確認/);
 });
 test('angles compensate camera aspect; zero-length bones never produce a verdict',()=>{
@@ -63,4 +63,14 @@ test('unknown, expiry, duplicate frames, backward clocks, gaps and target change
  assert.equal(engine.update(poseSample(58,{capturedAt:1300}),courseFrame(58),{now:1300,playing:true,aspect:.75}).status,'stabilizing');
  assert.equal(engine.update(poseSample(58,{capturedAt:3000}),courseFrame(58),{now:3000,playing:true,aspect:.75}).status,'stabilizing');
  assert.equal(engine.update(poseSample(58,{capturedAt:2000}),courseFrame(58),{now:2000,playing:true,aspect:.75}).status,'stabilizing');
+});
+
+// Issue 831: in the side stretch Luna herself was told to lean to the side: the program wanted 28.6°, her shoulders show 16°.
+test('the side stretch asks for the lean that Luna shows; who leans as she does, or on to the whole angle, is right',async()=>{
+ const THREE=await import('three'),{loadCharacter}=await import('./helpers/character.js'),{prepareStandingCoach}=await import('../src/coach/lesson/rig.js');
+ const model=await loadCharacter('public/models/luna-v2.glb'),pose=prepareStandingCoach(model),at=n=>model.getObjectByName(n).getWorldPosition(new THREE.Vector3());
+ for(const t of [8,10,20,22]){pose(t,'side');model.updateMatrixWorld(true);const s=at('LeftArm').add(at('RightArm')).multiplyScalar(.5),h=at('LeftUpLeg').add(at('RightUpLeg')).multiplyScalar(.5);
+  const shown=Math.atan2(h.x-s.x,s.y-h.y)*180/Math.PI,{torsoLean}=coursePoseTarget(courseFrame(16+t));assert.ok(Math.abs(shown-torsoLean)<2,`${t} s: shows ${shown.toFixed(1)}, asked ${torsoLean}`);}
+ for(const lean of [16,22,28.6])assert.equal(trunkError(lean,{torsoLean:16,chestLean:28.6}),0);assert.equal(trunkError(4,{torsoLean:16,chestLean:28.6}),12);assert.equal(Math.round(trunkError(-40,{torsoLean:-16,chestLean:-28.6})*10)/10,11.4);
+ const half=(28.6-16)*Math.PI/180;assert.equal(evaluate(26,{leanOffset:-half}).status,'matched');assert.ok(evaluate(26,{leanOffset:-.5}).hints.some(h=>h.code==='torso-direction'));
 });

@@ -1,10 +1,10 @@
-// Compares the coach as the app draws her with the Blender Workbench "Studio" picture the person chose
-// (docs/images/luna-front-studio.jpg, made by scripts/render-luna-front.py), with the same camera:
-// the GLB's own pose, orthographic, 2 m tall, centred 0.95 m up, from the front, light background.
+// The coach looks the same in every scene as in the studio: the GLB's own pose, orthographic, 2 m tall, centred 0.95 m up, from
+// the front, light background. (Until 2026-12-17 against docs/images/luna-front-studio.jpg, which shows the Luna before the
+// present one — other face, other clothes — so it could only fail.)
 //   npm run build && node scripts/compare-luna-front.mjs   (CHROMIUM_BIN to pick Chrome)
-// Writes test-results/luna-front/compare.png (the app above, Blender in the middle, the app's own lens below) and result.json, and fails
-// when the mean colour error over her is 15 or more (of 255; it was 51 before coach-look.js), in the
-// studio or under any venue's fog and environment (issue 454: every scene).
+// Writes test-results/luna-front/compare.png (the studio above, the scene furthest from it in the middle, the app's own lens below) and result.json, and fails
+// when the mean colour error over her is 15 or more (of 255) under any venue's fog and environment (issue 454:
+// every scene) or through the app's lens.
 import { createServer } from 'node:http';
 import { readFile, writeFile, mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
@@ -14,7 +14,7 @@ import { tmpdir } from 'node:os';
 import assert from 'node:assert/strict';
 
 const LIMIT = 15;
-const root = resolve('dist'), ref = resolve('docs/images/luna-front-studio.jpg'), out = resolve('test-results/luna-front');
+const root = resolve('dist'), out = resolve('test-results/luna-front');
 const port = 48030 + Math.floor(Math.random() * 8), debugPort = 9540 + Math.floor(Math.random() * 30);
 const chrome = findChrome();
 assert.ok(chrome, 'Set CHROMIUM_BIN to an installed Chromium/Chrome executable.');
@@ -34,11 +34,10 @@ renderer.toneMapping = THREE[STAGE_LIGHTS.toneMapping]; renderer.toneMappingExpo
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0xe3e4e2);
 const camera = new THREE.OrthographicCamera(-.75, .75, 1, -1, .1, 20); camera.position.set(0, .95, 5); camera.lookAt(0, .95, 0);
 scene.add(await loadCoachModel('./models/luna-v2.glb'));
-const img = new Image(); img.src = './__ref.jpg'; await img.decode();
 const cv = document.createElement('canvas'); cv.width = W; cv.height = H * 3; const g = cv.getContext('2d', { willReadFrequently: true });
-g.drawImage(img, 0, H, W, H);
-const b = g.getImageData(0, H, W, H).data, bg = [b[0], b[1], b[2]];
-// Her colour error against the picture, over her pixels in the picture.
+renderer.render(scene, camera); g.drawImage(renderer.domElement, 0, 0);
+const b = g.getImageData(0, 0, W, H).data, bg = [b[0], b[1], b[2]];
+// Her colour error against the studio, over her pixels there.
 const measure = (view = camera) => {
   renderer.render(scene, view); g.drawImage(renderer.domElement, 0, 0); const a = g.getImageData(0, 0, W, H).data;
   let n = 0, err = 0; const mean = [0, 0, 0], refMean = [0, 0, 0];
@@ -55,7 +54,7 @@ const scenes = [{ id: 'studio', ...measure() }];
 for (const id of VENUES) {
   const venue = await (await import('./venues/' + id + '.js${V}')).default.build({ THREE, renderer, quality: 'low' });
   scene.fog = venue.fog || null; scene.environment = venue.environment?.texture || null;
-  scenes.push({ id, ...measure() });
+  scenes.push({ id, ...measure() }); if (scenes.at(-1).error >= Math.max(...scenes.map(s => s.error))) g.drawImage(renderer.domElement, 0, H);
   scene.fog = null; scene.environment = null;
 }
 // The app's own lens (issue 457: 「Yoga vs 原始圖」): a perspective camera with the yoga room's field
@@ -73,7 +72,7 @@ const types = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'applic
 const server = createServer(async (q, r) => {
   const path = decodeURIComponent(new URL(q.url, 'http://x').pathname);
   if (path === '/__compare.html') { r.writeHead(200, { 'content-type': 'text/html' }); return r.end(PAGE); }
-  try { const data = await readFile(path === '/__ref.jpg' ? ref : join(root, path)); r.writeHead(200, { 'content-type': types[extname(path)] || 'application/octet-stream' }); r.end(data); }
+  try { const data = await readFile(join(root, path)); r.writeHead(200, { 'content-type': types[extname(path)] || 'application/octet-stream' }); r.end(data); }
   catch { r.writeHead(404); r.end(); }
 }).listen(port, '127.0.0.1');
 const profile = await mkdtemp(join(tmpdir(), 'yoga2-luna-front-'));
@@ -99,8 +98,9 @@ assert.ok(result, 'nothing was drawn');
 await mkdir(out, { recursive: true });
 await writeFile(join(out, 'compare.png'), Buffer.from(result.png.split(',')[1], 'base64'));
 const { png, ...numbers } = result; await writeFile(join(out, 'result.json'), JSON.stringify(numbers, null, 1));
-for (const r of result.scenes) console.log(`  ${r.error < LIMIT ? 'ok  ' : 'FAIL'} ${r.id.padEnd(7)} mean colour error ${r.error.toFixed(1)} (limit ${LIMIT}); app ${r.mean} vs Blender ${r.refMean}`);
+for (const r of result.scenes) console.log(`  ${r.error < LIMIT ? 'ok  ' : 'FAIL'} ${r.id.padEnd(7)} mean colour error ${r.error.toFixed(1)} (limit ${LIMIT}); app ${r.mean} vs studio ${r.refMean}`);
 console.log(`luna front — ${result.scenes.length} scenes: ${join(out, 'compare.png')}`);
-assert.deepEqual(result.scenes.filter(r => !(r.error < LIMIT)).map(r => r.id), [], 'the coach does not look like the Blender Studio render in these scenes');
+assert.ok(result.scenes[0].pixels > 50000, `she is not drawn in the studio (${result.scenes[0].pixels} pixels)`);
+assert.deepEqual(result.scenes.filter(r => !(r.error < LIMIT)).map(r => r.id), [], 'the coach does not look as in the studio in these scenes');
 const lensView = result.scenes.find(r => r.id === 'lens');
 assert.ok(lensView.faceBelowDeg < 5, `the app's lens sees her face ${lensView.faceBelowDeg}° from below (issue 457)`);
