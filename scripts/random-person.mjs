@@ -54,7 +54,7 @@ try {
   const picked = new Map(); let heardAt = 0, slowUntil = 0;
   for (step = 1; step <= steps; step++) {
     let before, seen; try { before = await page('return window.__person.state()'); seen = await page('return window.__person.look()'); } catch (error) { found(`看不到畫面上的選項：${error.message.slice(0, 120)}`); await ready(30000, '等畫面'); continue; }
-    const old = again?.steps[step - 1], does = old ? (['kitten', 'level', 'chapter', 'button', 'select'].includes(old.kind) ? seen.find(s => s.kind === old.kind && s.name === old.name) && { ...seen.find(s => s.kind === old.kind && s.name === old.name), value: old.value } : old) : choose(seen, roll, picked);
+    const old = again?.steps[step - 1], does = old ? (['kitten', 'car', 'level', 'chapter', 'button', 'select'].includes(old.kind) ? seen.find(s => s.kind === old.kind && s.name === old.name) && { ...seen.find(s => s.kind === old.kind && s.name === old.name), value: old.value } : old) : choose(seen, roll, picked);
     if (!does) { console.log(`   ${step} （不在畫面上）${old.kind} ${old.name}`); continue; }
     const did = { step, kind: does.kind, name: does.name, at: new Date().toISOString(), in: [before.level || (before.town ? '小鎮' : '瑜伽館'), before.phase].filter(Boolean).join('／'), options: seen.map(s => `${s.kind}:${s.name}`) };
     if (slowUntil && step >= slowUntil) { slowUntil = 0; await send('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 }); }
@@ -76,7 +76,7 @@ try {
       else if (!after.menu && !after.paused.length) { const f = after.frames; await sleep(1500); const then = await page('return window.__person.state()'); if (then.frames === f && !then.menu && !then.paused.length) found(`畫面停住不動（第 ${step} 步，${does.kind} ${does.name}）`); }
       for (const w of await page('return window.__person.layout()')) if (found(`${w}（${did.after}）`, false)) did.photo = true;
       const heard = await page('return window.__person.heard'); for (const h of heard.slice(heardAt)) { if (h.said) (did.said ||= []).push(h.said); if (h.problem) found(h.problem); } heardAt = heard.length;
-      if (did.photo || does.kind === 'memory' || does.kind === 'kitten' || roll() < .4) did.photo = await photo(did.after);
+      if (did.photo || does.kind === 'memory' || does.kind === 'kitten' || does.kind === 'car' || roll() < .4) did.photo = await photo(did.after);
     } catch (error) { found(`第 ${step} 步後頁面沒有回應：${error.message.slice(0, 120)}`); await ready(30000, '等畫面'); }
     walk.steps.push(did); console.log(`   ${step} ${did.in} → ${did.kind} ${did.name}${did.value ? `=${did.value}` : ''} → ${did.after || ''}${did.photo?.name ? `  [${did.photo.name}]` : ''}`);
   }
