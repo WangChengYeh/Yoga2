@@ -3,20 +3,20 @@
 // The course pauses; the practice AI is unchanged. The same tools are on the page as
 // window.__yoga2Tools (list / call), in the MCP tool shape, for any AI that drives the page.
 import * as THREE from 'three';
-import { COACH_TOOLS, LEVEL_TOOLS, checkTool, describeTool } from '../talk/coach-tools.js?v=0.18.51';
-import { createPlayCoach, crouched } from './play-motion.js?v=0.18.51';
-import { CHEERS } from '../../devices/sound-out/index.js?v=0.18.51';
-import { createPlayWorld } from './play-world.js?v=0.18.51';
-import { createCar } from './play-car.js?v=0.18.51';
-import { STOPS, otherStop, createTaxiStops } from './taxi-stops.js?v=0.18.51';
-import { onHill, groundAt, offMat } from './hill.js?v=0.18.51';
-import { createTaxiRide } from './taxi-ride.js?v=0.18.51';
-import { createTownKittens, besideKitten } from './play-kittens.js?v=0.18.51';
-import { routeTo, walkLength } from './level-layout.js?v=0.18.51';
-import { STREET, EYE_Y, CLOSE_TURNS, nearness, PLAY_FOV, REACH, closeShot, rideShot, rowShot, shotForSteps, onShot, createStageCamera, changeTo, seen } from '../../devices/stage-camera/index.js?v=0.18.51';
-import { cameraZoom } from '../../devices/stage-camera/camera-settings.js?v=0.18.51';
-import { solids, seesHer } from '../../show-kit/sight.js?v=0.18.51';
-import { el } from '../../devices/display/dom.js?v=0.18.51';
+import { COACH_TOOLS, LEVEL_TOOLS, checkTool, describeTool } from '../talk/coach-tools.js?v=0.18.52';
+import { createPlayCoach, crouched } from './play-motion.js?v=0.18.52';
+import { CHEERS } from '../../devices/sound-out/index.js?v=0.18.52';
+import { createPlayWorld } from './play-world.js?v=0.18.52';
+import { createCar } from './play-car.js?v=0.18.52';
+import { STOPS, otherStop, createTaxiStops } from './taxi-stops.js?v=0.18.52';
+import { onHill, groundAt, offMat } from './hill.js?v=0.18.52';
+import { createTaxiRide } from './taxi-ride.js?v=0.18.52';
+import { createTownKittens, besideKitten } from './play-kittens.js?v=0.18.52';
+import { routeTo, walkLength } from './level-layout.js?v=0.18.52';
+import { STREET, EYE_Y, CLOSE_TURNS, nearness, PLAY_FOV, REACH, closeShot, rideShot, rowShot, shotForSteps, onShot, createStageCamera, changeTo, seen } from '../../devices/stage-camera/index.js?v=0.18.52';
+import { cameraZoom } from '../../devices/stage-camera/camera-settings.js?v=0.18.52';
+import { solids, seesHer } from '../../show-kit/sight.js?v=0.18.52';
+import { el } from '../../devices/display/dom.js?v=0.18.52';
 
 const SKY = 0xcfe3ee;
 export const PLAY_TOOL = Object.freeze({ name: 'set_play_mode', description: '打開或關閉娛樂模式；只有打開時教練才會離開瑜伽墊走動。', inputSchema: { type: 'object', properties: { on: { type: 'boolean' } }, required: ['on'] } });
