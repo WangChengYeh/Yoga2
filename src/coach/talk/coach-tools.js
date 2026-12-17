@@ -8,7 +8,7 @@
 // (north is into the screen at first, a sign 「北」 shows it).
 import { COACH_BACKGROUND } from './coach-background.js?v=0.18.7';
 
-export const LIMITS = Object.freeze({ distanceCm: [10, 2000], degrees: [5, 1080], times: [1, 10], seconds: [2, 30], mapHalfM: 24 });
+export const LIMITS = Object.freeze({ distanceCm: [10, 2000], degrees: [5, 1080], times: [1, 10], seconds: [2, 30] });
 export const DIRECTIONS = Object.freeze(['forward', 'backward', 'left', 'right', 'north', 'south', 'east', 'west']);
 export const DANCES = Object.freeze(['happy', 'arms', 'spin', 'strikeout', 'hit', 'homerun']);
 

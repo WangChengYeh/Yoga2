@@ -7,6 +7,7 @@ import { CHAPTERS } from '../src/levels/chapters.js';
 import { levelCourse } from '../src/flow/level-course.js';
 import { ALL_LESSONS, PACK_LIST } from '../src/coach/lesson/course.js';
 import { levelOrder, isOpen, currentChapter, gateSpots, chapterMap, routeTo, GATES_PER_MAP, TOWN } from '../src/coach/roam/level-layout.js';
+import { WALK } from '../src/coach/roam/road.js';
 import { loadProgress, saveProgress, recordDone, PROGRESS_KEY } from '../src/flow/level-progress.js';
 import { behindClear, TREES, STONES } from '../src/coach/roam/play-world.js';
 
@@ -54,7 +55,7 @@ test('100 levels: numbered in chapter order, each chapter on its own map with a 
     const spots = [...map.gates.map(g => g.spot), ...(map.door ? [map.door.spot] : [])];
     for (const [i, a] of spots.entries()) {
       // The door's spot is inside the map's limits (she could not reach it otherwise).
-      assert.ok(Math.abs(a.x) <= 24 && Math.abs(a.z) <= 24, `door ${i} outside the map`);
+      assert.ok(Math.abs(a.x) < TOWN.halfStreet && a.z > WALK.north, `door ${i} outside the map`);
       // Buildings keep the avenue (the view north from the mat) and each other clear.
       const { w, d } = TOWN.building;
       assert.ok(Math.abs(a.cx) - w / 2 >= TOWN.road / 2 + 1, `building ${i} on the avenue`);

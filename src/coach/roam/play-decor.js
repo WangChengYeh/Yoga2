@@ -14,13 +14,13 @@ const SEA_Z = SHORE_Z - 7;                         // the water's edge (play-wor
 
 // Street lamps: on the sidewalks' outer edge, between the buildings, never on a door's spot.
 export const LAMPS = Object.freeze([
-  ...[-3.5, -12.5, -15.5].flatMap(z => [[-(sideMid + .2), z], [sideMid + .2, z]]),
-  ...TOWN.streets.flatMap(z => [-13, -7.3, 7.3, 13].flatMap(x => [[x, z - streetMid - .2], [x, z + streetMid + .2]])),
+  ...[-4.5, -16.6, -20].flatMap(z => [[-(sideMid + .2), z], [sideMid + .2, z]]),
+  ...TOWN.streets.flatMap(z => [-14.2, -8.3, 8.3, 14.2].flatMap(x => [[x, z - streetMid - .2], [x, z + streetMid + .2]])),
 ]);
 // Round trees (the pines are play-world.js TREES): beside the town, off the roads and lots.
-export const ROUND_TREES = Object.freeze([[-17, -3], [19.5, -5.5], [-17.5, -10.5], [17.5, -15], [-17, -17], [17, -1.5], [-12, 10.5], [13, 15.5], [-8, 16], [9, 14]]);
-// Flower beds south of the car's road (never behind the coach).
-export const FLOWERS = Object.freeze([[-4.5, 9.6], [4.5, 9.6], [-2.6, 11.5], [2.6, 11.5], [-6.5, 11.2], [6.8, 11]]);
+export const ROUND_TREES = Object.freeze([[-16.7, -13.2], [16.8, -6.4], [-16.7, -5.2], [16.8, -21.5], [-16.8, -26.4], [16.7, -25.8]]);
+// Flower beds between the near buildings and the car's road (never behind the coach).
+export const FLOWERS = Object.freeze([[-4.5, .6], [4.5, .6], [-7.2, .5], [7.2, .5], [-9.9, .6], [9.9, .6]]);
 // The beach: palms and umbrellas on the sand, a pier into the sea, boats out on it.
 export const PALMS = Object.freeze([[-19, SHORE_Z - 2], [-13, SHORE_Z - 3.5], [-8.5, SHORE_Z - 1.8], [9.5, SHORE_Z - 2.2], [15, SHORE_Z - 3.6], [20, SHORE_Z - 1.6]]);
 export const UMBRELLAS = Object.freeze([[-16, SHORE_Z - 4.6, 0xe4573d], [-10.5, SHORE_Z - 5, 0x2f8fd0], [12, SHORE_Z - 4.8, 0xf2b632], [17.5, SHORE_Z - 5.2, 0x3aa37a]]);

@@ -52,3 +52,19 @@ test('issue 703: doors open inward in two leaves, never towards where she stands
     assert.ok(stand.z - at.z >= CLEAR - 1e-6, 'she stands on the street side, clear of the hinge line');
   }
 });
+
+// Issue 847 (a random walk): at the beach's door the camera stood inside the gym across the street and saw its wall. The
+// person: 「房子跟房子距離太近」.
+test('issue 847: the houses stand so far apart that the camera at a door is in the street, and sees the door', async () => {
+  const { createGates } = await import('../src/flow/level-gates.js'), { createDoor } = await import('../src/flow/level-door.js'), { levelOrder, chapterMap, TOWN } = await import('../src/coach/roam/level-layout.js');
+  const { LEVELS } = await import('../src/levels/index.js'), { CHAPTERS } = await import('../src/levels/chapters.js'), gates = createGates(), map = chapterMap(levelOrder(LEVELS, CHAPTERS), CHAPTERS[0].id, {}, { all: true }); gates.show(map); gates.group.updateMatrixWorld(true);
+  for (const gate of map.gates) {
+    const camera = { position: new THREE.Vector3(0, 28, 0) }, controls = { target: new THREE.Vector3() }, clock = performance.now; let t = 0; performance.now = () => t;
+    try { const door = createDoor({ camera, controls, stageCamera: { lerpPosition: (a, b, e) => camera.position.lerpVectors(a, b, e), lerpTarget: (a, b, e) => controls.target.lerpVectors(a, b, e), update() {} } }); door.open(gates.door(gate.id), gates.stand(gate)); t = 1000; door.step(); } finally { performance.now = clock; }
+    const eye = camera.position; assert.ok(Math.abs(eye.z - gate.spot.street) < TOWN.street / 2 + TOWN.side, `${gate.id}: the camera is off the street`);
+    for (const other of map.gates) assert.ok(Math.abs(eye.x - other.spot.cx) > TOWN.building.w / 2 || Math.abs(eye.z - other.spot.cz) > TOWN.building.d / 2 + .5, `${gate.id}: the camera is in ${other.id}`);
+    assert.equal(new THREE.Raycaster(eye, controls.target.clone().sub(eye).normalize()).intersectObjects(gates.group.children, true)[0]?.object.userData.level, gate.id, `${gate.id}: something stands before its door`);
+  }
+  const { w, d } = TOWN.building, apart = TOWN.lots.slice(1).map((x, i) => x - TOWN.lots[i] - w); assert.ok(Math.min(...apart) > 1.7);
+  assert.ok(Math.abs(TOWN.streets[0] - TOWN.streets[1]) - TOWN.street - 2 * (TOWN.gap + d) > 1.9, 'back to back');
+});

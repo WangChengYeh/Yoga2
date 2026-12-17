@@ -5,12 +5,13 @@
 import { kittens } from '../../show-kit/kitten.js?v=0.18.7';
 import { TOWN } from './level-layout.js?v=0.18.7';
 
+const [NEAR_ST, FAR_ST] = TOWN.streets, WALKWAY = NEAR_ST - TOWN.stand; // the near street's north sidewalk
 export const TOWN_KITTENS = Object.freeze([
-  { look: 'orange', size: 2, speed: .7, path: [[-7.6, -7.9], [-4.4, -7.6], [-1.4, -8.1]] },
-  { look: 'grey', size: 2, doing: 'sit', at: [-6.5, 0, -9.1], turn: 25 },
-  { look: 'cream', size: 2, doing: 'sleep', at: [-2.5, 0, -9.1], turn: -20 },
-  { look: 'black', size: 2, speed: .6, path: [[-7, -19.5], [-1, -20.3], [6.5, -19.6]] },
-  { look: 'cream', size: 2, doing: 'sit', at: [6.7, 0, -9.1], turn: -20 },
+  { look: 'orange', size: 2, speed: .7, path: [[-7.8, NEAR_ST - 1.2], [-4.6, NEAR_ST - .8], [-1.4, NEAR_ST - 1.4]] },
+  { look: 'grey', size: 2, doing: 'sit', at: [-7.2, 0, WALKWAY], turn: 25 },
+  { look: 'cream', size: 2, doing: 'sleep', at: [-3, 0, WALKWAY], turn: -20 },
+  { look: 'black', size: 2, speed: .6, path: [[-7, FAR_ST + .6], [-1, FAR_ST - .3], [6.5, FAR_ST + .5]] },
+  { look: 'cream', size: 2, doing: 'sit', at: [7.3, 0, WALKWAY], turn: -20 },
 ]);
 /** Where she stands to look at a kitten: BESIDE metres from it (issue 789: 「要走過去」; a metre was too near for one a metre long, issue 802:
  *  「Luna跟貓咪的距離要可以看到貓全身」), on its street's side, or

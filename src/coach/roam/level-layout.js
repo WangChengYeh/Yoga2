@@ -37,22 +37,19 @@ export function currentChapter(order, done) {
 // across it; a building per level on a lot beside a street, its door on the street. Metres;
 // x east, z south; the camera first looks north, up the avenue.
 // Every way in the town is a red-brick walkway (the person, 2026-12-15: 「不要柏油，全部都要紅磚步道」); the
-// streets across the avenue are 3.6 m wide (「把街道擴張到可以來回」), a sidewalk on each side. 3.6 m: the rows
-// back to back between the two streets keep half a metre apart (13 m between the streets).
-const STREET = 3.6, SIDE = .7;
-// The car's road (the person, 2026-12-15: 「最下面真的開一條柏油道路，給車子開」「車子不要開在紅磚路上」): asphalt,
-// two lanes, east–west across the bottom of the map's view (just south of the mat; the flower beds beyond it), running on past the
-// map's edges both ways; the car turns round out there.
-export const ROAD = Object.freeze({ z: 4.6, width: 6, lane: 3, half: 80 });
+// streets across the avenue are wide enough to go up and down (「把街道擴張到可以來回」), a sidewalk on each side. The houses
+// stand apart (issue 847, 「房子跟房子距離太近」): 8.2 m from front to front across a street, so the camera that shows her at a
+// door stands in the street (it stood inside the house over there when that was 5.2 m); 1.8 m side by side, 2 m back to back.
+const STREET = 5, SIDE = .7;
 export const TOWN = Object.freeze({
   road: 2.4,                        // the avenue's width (a walkway)
   street: STREET,                   // a street's width (a walkway)
   side: SIDE,                       // a sidewalk's width, on both sides of the avenue and the streets
-  streets: Object.freeze([-7, -20]), // z of each street (east–west); the avenue joins them to the mat
-  halfStreet: 14,                   // streets run from x = -14 to 14
-  lots: Object.freeze([-10, -4.6, 4.6, 10]), // x of the buildings along a street
+  streets: Object.freeze([-9.6, -27]), // z of each street (east–west); the avenue joins them to the mat
+  halfStreet: 15,                   // streets run from x = -15 to 15
+  lots: Object.freeze([-11.4, -5.2, 5.2, 11.4]), // x of the buildings along a street
   building: Object.freeze({ w: 4.4, d: 3.6, h: 3 }),
-  gap: .8,                          // between the road's edge and a building's front
+  gap: 1.6,                         // between the road's edge and a building's front
   stand: STREET / 2 + SIDE / 2,     // the door's spot (where she must stand): on the sidewalk, this far from the street's middle
   reach: .8,                        // she is at a door within this distance of its spot
 });

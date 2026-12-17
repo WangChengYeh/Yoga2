@@ -1,9 +1,7 @@
-// The town's car (the person, 2026-12-15: 「做一台車子，把街道擴張到可以來回」): one car goes up and back on
-// its asphalt road across the bottom of the map (level-layout.js ROAD; 「最下面真的開一條柏油道路，給車子開」
-// 「車子不要開在紅磚路上」), east in the south lane, west in the north lane (drives on the right), turning
-// round out past the map's edges. It gives way to the coach: anyone on the road ahead of it, it slows and
-// waits until she is clear. Moved by update(dt) only (no clock of its own), so the same steps give the
-// same places; the town calls it each frame while it is shown.
+// The town's car (the person, 2026-12-15: 「做一台車子，把街道擴張到可以來回」): one car goes round the city on its ㄇ road
+// (road.js, issue 846) to the sea, turns there and comes back, on the right both ways. It gives way to the coach: anyone
+// on the road ahead of it, it slows and waits until she is clear. Moved by update(dt) only (no clock of its own), so the
+// same steps give the same places; the town calls it each frame while it is shown.
 // Its look (the person, 2026-12-15: 「車子太陽春了，可以找個GLB?」「黄色计程车」): Kenney's Car Kit taxi
 // (CC0, public/models/taxi/), loaded from url; until it has come (or if it cannot), a car of boxes.
 // What it puts on the graphics card is its own (issue 665): the boxes are freed once the taxi is in, dispose()
@@ -13,33 +11,30 @@ import { versioned } from '../../versioned.js?v=0.18.7';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { net, SOON } from '../../devices/net/index.js?v=0.18.7';
-import { ROAD } from './level-layout.js?v=0.18.7';
+import { ROAD, roadAt, roadLength } from './road.js?v=0.18.7';
 
 export const CAR = Object.freeze({
-  road: ROAD.z,                      // the middle of its road
   w: 1.4, l: 2.6, h: 1.4,           // body width and length, roof height (she is 1.65 m): the taxi, scaled to 1.4 m wide
   speed: 4.5,                       // metres a second (about 16 km/h)
   accel: 3,                         // how fast it starts and stops, m/s²
-  ends: 30,                         // x where it turns round, past the map's edges (±24 m)
   offset: ROAD.lane / 2,            // its middle runs in the middle of its lane
   ahead: 4.5,                       // it stops for her when she is in its lane this far in front of its nose, or nearer
   slow: 1.2,                        // passing near her (on the middle line) it goes no faster than this, m/s
 });
 const BODY = .3;                    // her body's radius
 
-// The loop: east in the south lane, a half circle at the east end, west in the north lane, a half
-// circle at the west end. s: metres along it from the west end of the south lane.
-const R = CAR.offset, STRAIGHT = CAR.ends * 2, LOOP = 2 * STRAIGHT + 2 * Math.PI * R;
+// The loop: round the city in the outer lane from the west end to the east end, a half circle by the sea, back in the
+// inner lane, a half circle at the west end. s: metres along it from the west end.
+const R = CAR.offset, OUT = roadLength(R), BACK = roadLength(-R), TURN = Math.PI * R, LOOP = OUT + BACK + 2 * TURN;
+const turning = (x, a) => ({ x: x - R * Math.cos(a), z: ROAD.end + R * Math.sin(a), heading: a });
 export function carAt(s) {
   s = ((s % LOOP) + LOOP) % LOOP;
-  const z0 = CAR.road;
-  if (s < STRAIGHT) return { x: -CAR.ends + s, z: z0 + R, heading: Math.PI / 2 };
-  s -= STRAIGHT;
-  if (s < Math.PI * R) { const a = s / R; return { x: CAR.ends + R * Math.sin(a), z: z0 + R * Math.cos(a), heading: Math.PI / 2 + a }; }
-  s -= Math.PI * R;
-  if (s < STRAIGHT) return { x: CAR.ends - s, z: z0 - R, heading: -Math.PI / 2 };
-  s -= STRAIGHT;
-  const a = s / R; return { x: -CAR.ends - R * Math.sin(a), z: z0 - R * Math.cos(a), heading: -Math.PI / 2 + a };
+  if (s < OUT) return roadAt(s, R);
+  s -= OUT;
+  if (s < TURN) return turning(ROAD.x, Math.PI + s / R);
+  s -= TURN;
+  if (s < BACK) { const p = roadAt(BACK - s, -R); return { ...p, heading: p.heading + Math.PI }; }
+  return turning(-ROAD.x, Math.PI + (s - BACK) / R);
 }
 export const CAR_LOOP = LOOP;
 

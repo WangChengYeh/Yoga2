@@ -9,10 +9,10 @@ export function createMapView({ stageCamera, playMode, phase, opening = () => fa
   const { camera, controls } = stageCamera;
   // On the map the camera stands high behind her, looking up the avenue, so the town shows as
   // streets and blocks (it follows her as she walks, play-mode.js).
-  const MAP_ZOOM_OUT = 120, LEVEL_ZOOM_OUT = 40;
+  const MAP_ZOOM_OUT = 170, LEVEL_ZOOM_OUT = 40;
   // Pinching out on the map reaches the whole town, even on an upright phone (the person, 2026-12-12:
   // 「Zoom out 看不到全景圖」): the camera's 35° field is only about 16° wide there, and the town is
-  // about 32 m across, so 120 m. Inside a level the old 40 m (beyond that is past the venue).
+  // about 49 m across with the car's road round it (issue 846), so 170 m (it was 120). Inside a level the old 40 m (beyond that is past the venue).
   // Farther than the usual map view, the camera also rises and looks down on the middle of the town,
   // so a pinch out ends in a bird's-eye view of every building, not more field in front of her.
   const TOWN_MIDDLE = middle, NEAR_VIEW = 32;

@@ -538,6 +538,8 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
       return true;
     },
     inLevel: () => state.phase !== 'map', stockNext,
+    /** In the Cosplay 館, where one changes: the coach, and Luna her clothes (issue 811). */
+    changing: () => state.phase === 'choose', tellChanging: text => wardrobe.tell(text),
     /** Where she is on the map (in a level: in the street before its door), or null in the yoga room; and putting her there (issue 787). */
     whereOnMap() {
       const gate = state.phase !== 'map' && town?.gates.find(g => g.id === state.level); if (gate && gate.kind !== 'hall') return { x: standAt(gate).x, z: gate.spot.street, heading: gate.spot.heading }; // the street's middle, as when she walks out: at a door that faces north the house hides her
