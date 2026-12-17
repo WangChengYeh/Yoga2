@@ -76,12 +76,16 @@ fat = .85 + .3 * F['plump']; flat = F['flat']; HC = v(0, 1.380, .01)  # the midd
 ball('Spine2', (0, 1.075, 0), (.128 * fat, .12, .105 * fat), .05); ball('Spine1', (0, .96, .012), (.138 * fat, .13, .125 * fat), .05)
 ball('Spine', (0, .87, .018), (.155 * fat, .13, .135 * fat), .05); ball('Hips', (0, .77, .005), (.155 * fat, .12, .135 * fat), .05)
 cone('Neck', J['Neck'] - v(0, .05, 0), J['Head'] + v(0, .04, 0), .105, .120, .06)
+PADS = {}
 for side, s in (('Left', 1), ('Right', -1)):
     j = lambda n: J[side + n]
     cone(side + 'Shoulder', j('Shoulder'), j('Arm'), .07, .062, .04); cone(side + 'Arm', j('Arm'), j('ForeArm'), .062, .05, .03); cone(side + 'ForeArm', j('ForeArm'), j('Hand'), .05, .044, .02)
-    along = (j('Tip') - j('Hand')) / np.linalg.norm(j('Tip') - j('Hand')); across = np.cross(along, v(0, 0, 1)); paw = j('Hand') + along * .035
-    ball(side + 'Hand', paw, (.056, .056, .05), .025)
-    for k in (-1, 0, 1): ball(side + 'Hand', paw + along * (.036 - .006 * abs(k)) + v(0, 0, 1) * k * .027, (.024, .024, .02), .008)
+    # A paw with four fingers and a thumb, apart from each other (issue 931, 「貓咪沒有手指？」), and pads in its palm.
+    along = (j('Tip') - j('Hand')) / np.linalg.norm(j('Tip') - j('Hand')); z = v(0, 0, 1); paw = j('Hand') + along * .022; palm = v(-.70 * s, -.71, 0)
+    ball(side + 'Hand', paw, (.050, .050, .050), .022); pads = PADS[side] = [(paw + along * .004 + palm * .050, .021)]
+    for off, far_ in ((.0405, .030), (.0138, .041), (-.0135, .040), (-.0395, .028)):  # short and round: as thick as the paw, thin only side by side
+        toe_ = paw + z * off + along * far_; ball(side + 'Hand', toe_, (.041, .041, .0168), .011); pads.append((toe_ + along * .020 + palm * .035, .0098))
+    ball(side + 'Hand', paw + z * .056 + along * .004 + palm * .030, (.023, .023, .017), .014)
     cone(side + 'UpLeg', j('UpLeg'), j('Leg'), .094 * fat, .064, .025); cone(side + 'Leg', j('Leg'), j('Foot'), .064, .05, .025)
     cone(side + 'Foot', j('Foot') + v(0, -.028, 0), j('ToeBase') + v(0, .012, -.01), .052, .05, .03)
     for k in (-1, 0, 1): ball(side + 'ToeBase', j('ToeBase') + v(k * .031, 0, .036 - .008 * abs(k)), (.024, .03, .038), .01)
@@ -218,6 +222,12 @@ if R.get('pattern', 'tabby') == 'tabby':
 col = fur * (1 + .05 * wave[:, None]); col = mix(col, light, pale[:, None] * .9); col = mix(col, dark, np.clip(line * (1 - .55 * pale), 0, 1)[:, None] * .82)
 col = mix(col, fur, (np.clip(-hair, 0, 2) * .16 * pale)[:, None]); col = col * (1 + (.075 * hair + .035 * tuft) * (1 - .65 * pale))[:, None]; col = mix(col, light, np.clip(hair - 1.5, 0, 1)[:, None] * .35)
 put = lambda colour, k: mix(col, colour, np.clip(k, 0, 1)[:, None].astype(np.float32))
+for side, s in (('Left', 1), ('Right', -1)):  # between the fingers and the toes a darker line; the pads of the palm
+    al = (J[side + 'Tip'] - J[side + 'Hand']) / np.linalg.norm(J[side + 'Tip'] - J[side + 'Hand']); w = q - J[side + 'Hand'] - al * .022; ahead = w @ al; near_ = (np.linalg.norm(w, axis=1) < .12) & (ax > .3)
+    for mid in (.0272, .0002, -.0265): col = put(mix(fur, dark, .6), near_ * .75 * smooth(.030, .046, ahead) * smooth(.0040, .0014, np.abs(w[:, 2] - mid)))
+    for pad, r in PADS[side]: col = put(nose * (1 + .03 * wave[:, None]), smooth(1.15, .9, np.linalg.norm(q - pad, axis=1) / r))
+    toe = q - J[side + 'ToeBase']; foot = (np.linalg.norm(toe, axis=1) < .10) & (toe[:, 2] > .028)
+    for mid in (-.0155, .0155): col = put(mix(fur, dark, .6), foot * .75 * smooth(.028, .042, toe[:, 2]) * smooth(.0042, .0016, np.abs(toe[:, 0] - mid)))
 for (a, b), s in zip(EARS, (1, -1)):  # inside an ear
     ab = b - a; w = q - a; tt = np.clip(w @ ab / (ab @ ab), 0, 1); off = w - tt[:, None] * ab; inside = (off[:, 2] > -.002) & (np.abs(off[:, 0]) < mix(.036, .008, tt) * size) & (q[:, 0] * s > 0) & (q[:, 1] > HC[1] + .11)
     col = put(mix(light, nose, .55) * (1 + .05 * hair[:, None]), inside * .85 * smooth(0, .014, mix(.040, .010, tt) * size - np.abs(off[:, 0])))
