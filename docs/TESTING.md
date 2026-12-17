@@ -9,7 +9,8 @@ v0.13.1。以前的測試表與各版數量在 [archive/TESTING-history.md](arch
 **單元測試**：`npm run check`，本機約 5 秒。每個 PR 只等這個（和 `npm run build`）。
 
 - 只測一個模組，別的東西用替身。不開瀏覽器、不複製整個 App、不真的等時間：時間用 `t.mock.timers` 或把等待的函式傳進去。
-- 一項超過 5 秒就失敗（`--test-timeout`）。慢的改寫，或搬到 `tests/slow/`。
+- 一個檔超過 5 秒就失敗（`scripts/unit-tests.mjs`；GitHub 的機器有時慢五倍以上，那裡是 20 秒，只抓卡住的）。慢的改寫，或搬到 `tests/slow/`。
+- 要等時間的測試用 `tests/own-time.js` 的假時鐘，不要真的等。
 
 **整個 App 的檢查**：合併到 `main` 之後 GitHub 才跑（`.github/workflows/pages.yml` 的 `whole-app`），不擋 PR。失敗了就接著修。
 
