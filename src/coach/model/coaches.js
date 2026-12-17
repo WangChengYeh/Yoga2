@@ -6,7 +6,7 @@ import { versioned } from '../../versioned.js?v=0.18.1';
 export const COACHES = Object.freeze([
   Object.freeze({ id: 'luna', name: 'Luna', picture: 'luna.webp', ready: true }),
   Object.freeze({ id: 'orange', name: '橘子', picture: 'orange.webp', ready: true, file: 'orange.glb', sha: 'dfed0def1e2b', bytes: 6680056 }),
-  Object.freeze({ id: 'man', name: '男教練', picture: 'man.webp', ready: false }),
+  Object.freeze({ id: 'man', name: '男教練', picture: 'man.webp', ready: true, file: 'man.glb', sha: 'e210dab74420', bytes: 6688396 }),
 ]);
 /** Where public/coaches/ is: beside the models, on the website and in the apps. */
 export const coachFile = (file, sha = null, document = globalThis.document) => versioned(new URL(`../coaches/${file}`, new URL(document?.documentElement?.dataset?.modelUrl || './models/luna-v2.glb', globalThis.location?.href || 'http://localhost/')).href, ...(sha ? [`h-${sha}`] : []));

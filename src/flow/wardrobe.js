@@ -9,7 +9,7 @@ const MB = n => (n / 1e6).toFixed(1);
 /** current(): the name the coach's GLB is kept under, or null for Luna. changed(): draw the bar again. */
 export function createWardrobe({ current = () => null, changed = () => {}, say = () => {}, onRuntime = () => {}, onFailure = () => {}, coaches = COACHES, net = theNet, change = createCoachSwitch() } = {}) {
   let busy = null, line = '';
-  const now = () => coachNow(current());
+  const now = () => { const id = coachNow(current())?.id; return coaches.find(c => c.id === id) || null; };
   const tell = text => { if (line !== text) { line = text; changed(); } };
   async function choose(i) {
     const c = coaches[i]; if (!c || busy) return false;
