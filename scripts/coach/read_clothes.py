@@ -83,25 +83,26 @@ if worn:
     trunk = lambda h: neck + (hips - neck) * (1 - h); head_ = J('nose') if sure('nose') else neck + (neck - hips) * .25
     feet = [J(s + '_foot') if sure(s + '_foot') else J(s + '_upLeg') + (J(s + '_leg') - J(s + '_upLeg')) * 2 if sure(s + '_leg') else None for s in sides]; thigh = [(J(s + '_upLeg'), f) for s, f in zip(sides, feet) if f is not None]
     # What is skin (or fur): the colours of the face and the hands here, and, of a coach's own picture, of all that is bare in it.
-    ring = np.array([[0, 0], [1, 0], [-1, 0], [0, -1], [.8, -.8], [-.8, -.8]]); face_ = neck + (neck - hips) * .34 if not sure('nose') else head_; bare = [at(*(face_ + d * half * .1)[:, None])[0] for d in ring]
+    ring = np.array([[0, 0], [1, 0], [-1, 0], [0, -1], [.8, -.8], [-.8, -.8]]); face_ = neck + (neck - hips) * .34 if not sure('nose') else head_; known = bool(more) and os.path.exists(os.path.join(folder, 'ref.jpg')); bare = [] if known else [at(*(face_ + d * half * .1)[:, None])[0] for d in ring]  # of a coach's own picture the skin is known from its arms and legs: a face has lips, and a pink top was taken for them
     for s in sides:
         if sure(s + '_hand', s + '_forearm'): bare += [at(*(J(s + '_hand') + (J(s + '_hand') - J(s + '_forearm')) * k)[:, None])[0] for k in (.4, .55)]  # past the wrist: a long sleeve ends there
-    if more and os.path.exists(os.path.join(folder, 'ref.jpg')):
+    if known:
         own = load('ref.jpg')[..., :3]; RH, RW = own.shape[:2]; R = lambda n: np.array(ref['joints'][n + '_joint'][:2]) * (RW, RH); rat = lambda q: own[int(clip(q[1], 0, RH - 1)), int(clip(q[0], 0, RW - 1))]; rhalf = abs(R('left_shoulder_1')[0] - R('right_shoulder_1')[0]) / 2
         for s in ('left', 'right'):
             bare += [rat(R(s + '_shoulder_1') + (R(s + '_hand') - R(s + '_shoulder_1')) * k + (0, o)) for k in np.linspace(.25, 1.1, 9) for o in (-rhalf * .04, rhalf * .04)] + [rat(R(s + '_upLeg') + (R(s + '_foot') - R(s + '_upLeg')) * k + (o, 0)) for k in np.linspace(.5, 1, 8) for o in (-rhalf * .08, 0, rhalf * .08)]
         rneck, rhips = R('neck_1'), (R('left_upLeg') + R('right_upLeg')) / 2; chest = [rat(rneck + (rhips - rneck) * k + (o * rhalf, 0)) for k in np.linspace(.2, .9, 8) for o in (-.4, 0, .4)]; arm_ = lab(np.array(bare[-40:]))
-        if np.median([apart(lab(c), arm_).min() for c in chest]) < 12: bare += chest + [rat(R('neck_1') + (R('head') - R('neck_1')) * k + (o * rhalf, 0)) for k in np.linspace(1.5, 4, 6) for o in (-.5, 0, .5)]  # it wears nothing there: fur
+        if np.percentile([apart(lab(c), arm_).min() for c in chest], 90) < 9: bare += chest + [rat(R('neck_1') + (R('head') - R('neck_1')) * k + (o * rhalf, 0)) for k in np.linspace(1.5, 4, 6) for o in (-.5, 0, .5)]  # it wears nothing there: fur
     skins = lab(np.array(bare)); isskin = lambda c: np.min(np.stack([apart(lab(c), k) for k in skins]), 0); cloth = lambda c: isskin(c) > 15
     across = lambda p, w, n=41: at(p[0] + np.linspace(-w, w, n), np.full(n, p[1])); share = lambda p, w, test: float(np.mean(test(across(p, w))))
     def row(h):  # the cloth across the body at a height: how much of it there is, and its colour
         c = across(trunk(h), half * .4) if h >= 0 else np.concatenate([across(a + (f - a) * -h, half * .13) for a, f in thigh]); on = cloth(c); return float(on.mean()), lab(np.median(c[on], 0)) if on.sum() > 4 else None
-    hs = np.linspace(.75, -.5, 126); seen = [row(h) for h in hs]; chest_ = [c for (n, c), h in zip(seen, hs) if h > .45 and n > .5]; low_ = [c for (n, c), h in zip(seen, hs) if -.14 < h < -.03 and n > .5]
-    ref_top = np.median(chest_, 0) if len(chest_) > 5 else None; ref_low = np.median(low_, 0) if len(low_) > 3 else None; same = ref_top is not None and ref_low is not None and apart(ref_top, ref_low) < 9
+    # Rows from the shoulders down: a short top ends above the ribs.
+    hs = np.linspace(.95, -.5, 146); seen = [row(h) for h in hs]; chest_ = [c for (n, c), h in zip(seen, hs) if h > .45 and n > .5]; low_ = [c for (n, c), h in zip(seen, hs) if -.14 < h < -.03 and n > .5]
+    ref_top = np.median(chest_, 0) if len(chest_) > 3 else None; ref_low = np.median(low_, 0) if len(low_) > 3 else None; same = ref_top is not None and ref_low is not None and apart(ref_top, ref_low) < 9
     if kind == 'top' and ref_top is None: raise SystemExit('COACH_FAIL no top is worn in the picture')
     if kind == 'bottom' and ref_low is None: raise SystemExit('COACH_FAIL no trousers are worn in the picture')
     # Where the top ends: from there down it is the trousers' colour, or skin, for good.
-    below = [n < .5 or (ref_low is not None and c is not None and apart(c, ref_low) < 10) for n, c in seen]; hem_ = next((hs[k] for k in range(len(hs) - 4) if hs[k] < .62 and all(below[k:k + 5])), -.2) if not same else .1
+    below = [n < .5 or (ref_low is not None and c is not None and (apart(c, ref_low) < 10 or (ref_top is not None and apart(c, ref_low) < apart(c, ref_top)))) for n, c in seen]; last = max((k for k in range(len(hs)) if not below[k] and hs[k] > -.3), default=None); hem_ = (hs[min(last + 1, len(hs) - 1)] if last is not None else .1) if not same else .1  # under the lowest row of the top's own colour: a print the colour of skin makes holes higher up
     waist_ = next((hs[k] for k in range(len(hs)) if hs[k] <= hem_ + .001 and seen[k][0] > .5), 0.) if ref_low is not None else 0.; waist_ = float(clip(waist_ + (.04 if hem_ - waist_ < .03 else 0), .05, .45))
     if same: notes.append('the top and the trousers are of one colour: where the top ends was not seen, the hips were taken')
     TOP = LOW = cloth
@@ -115,7 +116,7 @@ if worn:
             on = np.array([np.mean(TOP(at(q[0] + np.linspace(-3, 3, 5), q[1] + np.linspace(-3, 3, 5)))) > .5 for q in p]); k = np.convolve(on[3:], np.ones(7) / 7, 'same') > .5; sleeves.append((float(f[3:][np.argmin(k)]) if not k.all() else 1., p, la + lb))
         sleeve = max((x[0] for x in sleeves), default=0); sleeve = 0 if sleeve < .12 else sleeve
         lengths = dict(hem=round(float(hem), 3), sleeve=round(sleeve, 2), neck=round(float(clip(1.03 - deep, 0, .3)), 3), wide=round(float(clip(wide, .2, .6)), 2))
-        h = hem + (1.05 - hem) * rows; X = (U - .5) / .42; px = np.array([trunk(min(q, 1.)) for q in h]); x = px[:, :1] + X[None] * half; y = np.repeat(px[:, 1:], N, 1) - (np.maximum(h, 1.) - 1)[:, None] * np.hypot(*(hips - neck)); c = at(x, y); front = filled(c, inside(x, y) & well(TOP, x, y))
+        h = hem + (1.05 - hem) * rows; X = (U - .5) / .42; px = np.array([trunk(min(q, 1.)) for q in h]); x = px[:, :1] + X[None] * half; y = np.repeat(px[:, 1:], N, 1) - (np.maximum(h, 1.) - 1)[:, None] * np.hypot(*(hips - neck)); c = at(x, y); got = inside(x, y) & well(TOP, x, y); o = np.maximum.accumulate; got = got | (inside(x, y) & o(got, 1) & o(got[:, ::-1], 1)[:, ::-1] & o(got, 0) & o(got[::-1], 0)[::-1]); front = filled(c, got)  # skin's colour with cloth on all four sides is a print
         if sleeve and sleeves:
             _, p, long = max(sleeves, key=lambda q: q[0]); p = np.array(p); t = (1 - rows) * sleeve * 100; line = np.stack([np.interp(t, np.arange(101), p[:, i]) for i in (0, 1)], 1); d = np.gradient(line, axis=0); d = d / np.maximum(np.hypot(*d.T), 1e-6)[:, None]; o = np.stack([-d[:, 1], d[:, 0]], 1); w = (U - .5) * half * .62
             x, y = line[:, :1] + o[:, :1] * w[None], line[:, 1:] + o[:, 1:] * w[None]; c = at(x, y); arm = filled(c, inside(x, y) & well(TOP, x, y))
