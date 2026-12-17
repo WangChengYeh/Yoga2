@@ -55,7 +55,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
   const fade = el(document, 'level-fade');
   // The show of the level on screen (coach/show/player.js): it owns the coach and the camera while it plays.
   const behind = createPlaceBehind({ scene, stageCamera, practiceView });
-  const player = createShowPlayer({ document, scene, camera, controls, practiceView, stageCamera, picture, sound, voice, getCoach, show: () => show, venue: () => venue, onRuntime, sayInTurn, changed: () => render() });
+  const player = createShowPlayer({ document, scene, camera, controls, practiceView, wayBack: behind.wayBack, stageCamera, picture, sound, voice, getCoach, show: () => show, venue: () => venue, onRuntime, sayInTurn, changed: () => render() });
   // A show that asks (level-game.js): it answers for the question, the choice and the ending.
   const game = createLevelGame({ stage: () => player.stage, say: sayInTurn, speaking: () => Boolean(speaking()), more: () => sayMore(), hush: () => voice?.pause?.(), changed: () => render(), lesson: () => dispatch({ type: 'game-lesson' }), ended: () => dispatch({ type: 'show-done' }), storage, onRuntime });
   const live /* a live show (real-time game, live-game.js); cur() is whichever game is on */ = createLiveGame({ document, changed: () => render(), lesson: () => dispatch({ type: 'game-lesson' }), ended: () => dispatch({ type: 'show-done' }), onRuntime });
@@ -159,6 +159,8 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
   function reportEnter() { const t = enterTimes; if (t) onRuntime('level-time', { phase: 'enter', code: [t.level, t.shown, t.ready ?? 0, t.opened ?? 0, t.faded, t.built, t.compiled - t.built, t.shown - t.compiled].join(':') }); }
   const wait = ms => new Promise(done => setTimeout(done, ms));
   async function fadeTo(dark) { fade?.classList.toggle('dark', dark); await wait(FADE_MS); }
+  // The dark is lifted on the show's own first picture. Lifted before, it was a moment of her back, or of a net post before her face.
+  function lift() { if (fade?.classList.contains('dark')) fadeTo(false); mark('shown'); }
 
   function leaveVenue() {
     player.stop(); player.until = 0; game.stop(); live.stop();
@@ -190,6 +192,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
     render();
     onPhase(state.phase, here);
     if (state.phase !== 'map') way.end();
+    if (['to-mat', 'lesson', 'choose', 'result'].includes(state.phase)) lift(); // 跳過 while the show was still getting ready
     if (state.phase === 'map') {
       if (before.phase !== 'map') {
         way.begin(); await fadeTo(true); if (my !== token) return;
@@ -261,15 +264,13 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
       // A new place, a new camera (issue 206: 「離開一個場域，相機位置要重設」): close in front of
       // her at the venue's centre, not where the door left it in the town. A show takes it from here;
       // after the show the glide to the mat ends here too.
-      playMode.aim?.('close', { now: true });
+      playMode.aim?.('close', { now: true, open: behind.clear });
       progress = { ...progress, last: here.id }; saveProgress(progress, storage);
       mark('placed');
       // Draw the venue once while the screen is still dark: its first frame (shaders, textures)
       // is the slow one, and the fade-in after it then runs smoothly.
       try { picture.draw(scene, camera); } catch {}
       mark('compiled');
-      await fadeTo(false); if (my !== token) return;
-      mark('shown');
       dispatch({ type: 'entered' });
       return;
     }
@@ -284,12 +285,13 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
       if (before.phase === 'lesson' || before.phase === 'result') {
         await fadeTo(true); if (my !== token) return;
         course.leave(); mode(false); mode(true); playMode.setWorld(false); behind.show();
-        const spot = venue.mat || { x: 0, z: 0 }; venue.group.position.set(-spot.x, 0, -spot.z); fadeTo(false);
+        const spot = venue.mat || { x: 0, z: 0 }; venue.group.position.set(-spot.x, 0, -spot.z);
       }
       if (player.stage && before.phase === 'show') { startGame(here); return; } // 再玩一次: she is on stage already
-      if (show.interactive && await player.start(() => my === token)) { if (my === token) { startGame(here, { tour: tour.on }); mark('playing'); requestAnimationFrame(() => requestAnimationFrame(() => { mark('drawn'); reportEnter(); })); } return; }
-      if (show.build && !show.interactive && await player.start(() => my === token)) { mark('playing'); requestAnimationFrame(() => requestAnimationFrame(() => { mark('drawn'); reportEnter(); })); return; }
+      if (show.interactive && await player.start(() => my === token)) { if (my === token) { lift(); startGame(here, { tour: tour.on }); mark('playing'); requestAnimationFrame(() => requestAnimationFrame(() => { mark('drawn'); reportEnter(); })); } return; }
+      if (show.build && !show.interactive && await player.start(() => my === token)) { if (my !== token) return; lift(); mark('playing'); requestAnimationFrame(() => requestAnimationFrame(() => { mark('drawn'); reportEnter(); })); return; }
       // A dance show (or a ported one that could not start): the coach's own dance.
+      if (my !== token) return; lift();
       playMode.run([{ name: 'dance', arguments: { style: show.dance || 'happy', seconds: show.seconds || 10 } }]);
       player.until = performance.now() + (show.seconds || 10) * 1000;
       return;
@@ -319,7 +321,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
       if (!tour.on) { progress = recordDone(progress, here.id, scores); saveProgress(progress, storage); }
       chapter = currentChapter(order, progress.done);
       mode(true); playMode.setWorld(false); behind.show();
-      playMode.aim?.('close', { now: true });
+      playMode.aim?.('close', { now: true, open: behind.clear });
       playMode.run([{ name: 'jump', arguments: { times: 2 } }]);
       render(scores);
       const next = after(here);
@@ -490,6 +492,8 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
     drivesCoach: () => player.playing,
     // The show has the camera: while it plays, and while the camera glides from its last shot to the mat.
     holdsCamera: () => player.busy,
+    // The lesson's camera in a level: how far back it may go there (place-behind.js).
+    farthest: (...at) => behind.farthest(...at),
     // Checks: where the coach's head and feet are on the screen now, during a show.
     showProbe: () => player.probe(),
     // Everything is paused (pause.js, issue 578): a show stands still where it is, its music too; a dance show's

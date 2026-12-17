@@ -38,7 +38,7 @@ const wrapAngle = a => Math.atan2(Math.sin(a), Math.cos(a));
 // The music came with the level's pack (devices/net): never asked for a second time at the start of the show.
 const soundFile = (base, id) => { const url = `${base}${id}/audio.mp3`, held = fromPack(url); return held === url ? versioned(url) : held; };
 
-export function createShowPlayer({ document, scene, camera, controls, practiceView = null /* () => the lesson's front view (devices/stage-camera/practice-view.js) */, stageCamera: stage, picture = null, slots = createSlots(document), sound = null, voice = { pause: () => false, resume() {} }, getCoach = () => null, show, venue, onRuntime = () => {}, sayInTurn = () => {}, changed = () => {} }) {
+export function createShowPlayer({ document, scene, camera, controls, practiceView = null /* () => the lesson's front view (devices/stage-camera/practice-view.js) */, wayBack = null /* how far back the camera may go (flow/place-behind.js) */, stageCamera: stage, picture = null, slots = createSlots(document), sound = null, voice = { pause: () => false, resume() {} }, getCoach = () => null, show, venue, onRuntime = () => {}, sayInTurn = () => {}, changed = () => {} }) {
   // The camera as the show's (devices/stage-camera): its shots go in only while the camera follows the show.
   const stageCamera = stage.as ? stage.as('show') : stage;
   // The show playing (null: none). until: when it is over on the clock (0: no show; Infinity: held or waiting).
@@ -245,8 +245,11 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
       const adj = person.value, zoom = cameraZoom() * adj.zoom, head = zoom < 1 ? (playing.rig.where('Head', B[0]), [B[0].x, B[0].y + EYES_OVER_HEAD, B[0].z]) : null; // her eyes now
       const z = zoomShot([c.pos[0] - ox, c.pos[1], c.pos[2] - oz], [c.look[0] - ox, c.look[1], c.look[2] - oz], zoom, head);
       if (adj.turnDeg || adj.upDeg) z.pos = person.apply(z.pos, z.target, { withZoom: false }).pos;
-      stageCamera.setPosition(...z.pos); stageCamera.fov = c.fov; stageCamera.near = Math.min(camera.near, .05); stageCamera.project();
-      look.set(...z.target); stageCamera.lookAt(look);
+      // Farther than the show's own shot, or turned: no farther than the wall (the show's own is where its maker put it).
+      const turned = adj.turnDeg || adj.upDeg; P.set(...z.pos); look.set(...z.target);
+      if (wayBack && (zoom > 1 || turned)) { const r = P.distanceTo(look), way = wayBack(look, P, { from: turned ? .6 : r / zoom, most: Math.max(40, r) }); if (way < r) P.sub(look).setLength(way).add(look); }
+      stageCamera.copyPosition(P); stageCamera.fov = c.fov; stageCamera.near = Math.min(camera.near, .05); stageCamera.project();
+      stageCamera.lookAt(look);
       if (!playing.player.live) keepBig(); // a live game's camera is its own (it looks down a track)
       if (controls) stageCamera.copyTarget(look);
       if (place?.environment?.texture) scene.environmentIntensity = place.environment.intensity;

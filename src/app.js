@@ -309,7 +309,7 @@ async function init() {
     picture.compile(scene, camera);
     autoInsets?.dispose();autoInsets=observeStageInsets({document,viewport:$('viewport')});
     cameraGestures?.dispose();cameraGestures=setupCameraGestures(picture.canvas,{person:stageCamera.person,enabled:()=>Boolean($('auto-frame')?.checked&&stageOwner.is('lesson')&&!$('practice-settings')?.open),onReset:()=>{setView('front');autoFraming?.reset();runtimeLog.record('camera-reset',{place:'hall',reason:'double-tap'});},onGesture:()=>runtimeLog.record('camera-person',{place:'hall',...autoFraming?.diagnostics.camera,zoom:cameraGestures?.zoom})});
-    autoFraming=createAutoFraming({fill:.97,getEyes:herEyes,getZoom:()=>Math.max(.5,cameraZoom()*stageCamera.person.value.zoom) /* up to twice as close as her whole body; it was never closer (issue 341) until 2026-12-14: 「都可以再zoom in 一點，之前是怕圖不漂亮」 */,camera,controls,getPoints:()=>coachEnvelope?.update().points||[],getSize:()=>autoInsets.size,getInsets:()=>autoInsets.value});
+    autoFraming=createAutoFraming({fill:.97,getEyes:herEyes,getFarthest:(...at)=>levels?.farthest(...at)??at[2],getZoom:()=>Math.max(.5,cameraZoom()*stageCamera.person.value.zoom) /* up to twice as close as her whole body; it was never closer (issue 341) until 2026-12-14: 「都可以再zoom in 一點，之前是怕圖不漂亮」 */,camera,controls,getPoints:()=>coachEnvelope?.update().points||[],getSize:()=>autoInsets.size,getInsets:()=>autoInsets.value});
     drawn.look(scene,{all:true});scenePhase='ready';runtimeLog.record('scene-ready');
     state.ready = true;
     loadingScreen.hide();

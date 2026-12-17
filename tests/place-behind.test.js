@@ -37,3 +37,11 @@ test('回地圖 said in the yoga hall is the button\'s way out: out of its door,
   const flow = readFileSync(new URL('../src/flow/play-levels.js', import.meta.url), 'utf8'), at = flow.slice(flow.indexOf("case 'back_to_map':"), flow.indexOf("case 'again_level':"));
   assert.match(at, /playMode\.setMode\(true\)/); assert.doesNotMatch(at, /[^.]mode\(true\)/);
 });
+test('a lesson made smaller: no farther than the wall, and in the open the fog stays behind her', () => {
+  const { scene, behind } = setUp(), target = new THREE.Vector3(0, 1, 0), back = new THREE.Vector3(0, 1, 1), wall = new THREE.Mesh(new THREE.BoxGeometry(30, 8, .2), new THREE.MeshBasicMaterial()); wall.position.z = 14;
+  const group = new THREE.Group(); group.add(wall); assert.equal(behind.farthest(target, back, 25), 25, 'the yoga hall');
+  behind.enter({ group, sky: 0, fog: new THREE.Fog(0, 4, 15) }); behind.show({ lesson: true });
+  const way = behind.farthest(target, back, 25); assert.ok(way > 13 && way < 14, `${way}`); assert.equal(behind.farthest(target, back, 9), 9);
+  assert.ok(behind.farthest(target, new THREE.Vector3(0, 1, -1), 25) === 25 && scene.fog.near >= 25);
+  wall.position.z = 1.5; behind.enter({ group, sky: 0 }); behind.show({ lesson: true }); assert.equal(behind.farthest(target, new THREE.Vector3(.1, 1, 1), 25), 2, 'a wall at her nose does not put the camera in her face');
+});
