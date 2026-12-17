@@ -28,6 +28,7 @@ export const COACH_TOOLS = Object.freeze([
   { name: 'back_to_mat', description: '教練走回瑜伽墊，面向鏡頭。', inputSchema: { type: 'object', properties: {} } },
   { name: 'stop', description: '教練停下來站好（取消還沒做完的動作）。', inputSchema: { type: 'object', properties: {} } },
   { name: 'back_to_practice', description: '回到瑜伽館（離開娛樂模式），繼續瑜伽練習。', inputSchema: { type: 'object', properties: {} } },
+  { name: 'take_taxi', description: '去最近的計程車站牌坐計程車，繞小鎮一圈到另一邊的站牌下車。', inputSchema: { type: 'object', properties: {} } },
   // The levels of 娛樂模式 (play-levels.js).
   { name: 'go_level', description: '去第幾關（娛樂模式的關卡；要已經打開的關）。', inputSchema: { type: 'object', properties: { number: { type: 'integer', minimum: 1, maximum: 999 } }, required: ['number'] } },
   { name: 'next_level', description: '去下一關（在地圖上：還沒過的第一關）。', inputSchema: { type: 'object', properties: {} } },
@@ -64,6 +65,7 @@ export function describeTool({ name, arguments: a }) {
     case 'dance': return `跳 ${a.seconds} 秒${SAY_DANCE[a.style]}`;
     case 'camera': return { closer: '鏡頭拉近', farther: '鏡頭拉遠', front: '從正面看', side: '從側面看', back: '從背面看', overview: '俯瞰街景' }[a.action];
     case 'back_to_mat': return '走回瑜伽墊';
+    case 'take_taxi': return '坐計程車到另一站';
     case 'stop': return '停下來';
     case 'back_to_practice': return '回到練習';
     case 'go_level': return `去第 ${a.number} 關`;
@@ -86,6 +88,7 @@ const LINE_HELP = [
   'camera closer|farther|front|side|back|overview：鏡頭拉近、拉遠，從教練正面、側面、背面看，或俯瞰整個小鎮',
   'back_to_mat：回到瑜伽墊',
   'back_to_practice：休息夠了、要回去練瑜伽、回瑜伽館（離開娛樂模式）',
+  'take_taxi：坐計程車',
   'stop：停下來',
   'go_level 號碼：去第幾關；next_level：去下一關；back_to_map：回到關卡地圖',
 ];
@@ -115,7 +118,7 @@ export function parseToolLines(output) {
     else if (name === 'jump') step = checkTool('jump', { times: nums[0] ?? 1 });
     else if (name === 'dance') step = checkTool('dance', { style: DANCES.includes(word) ? word : 'happy', seconds: nums[0] ?? 10 });
     else if (name === 'camera') step = checkTool('camera', { action: word });
-    else if (name === 'back_to_mat' || name === 'stop' || name === 'back_to_practice' || name === 'next_level' || name === 'back_to_map') step = checkTool(name, {});
+    else if (name === 'back_to_mat' || name === 'take_taxi' || name === 'stop' || name === 'back_to_practice' || name === 'next_level' || name === 'back_to_map') step = checkTool(name, {});
     else if (name === 'go_level') step = checkTool('go_level', { number: nums[0] });
     if (step) steps.push(step);
     if (steps.length >= MAX_STEPS) break;
@@ -215,6 +218,7 @@ export function parseMovement(raw) {
     // The bird's-eye view of the town, only when asked (issue 206: 「人説俯瞰街景，才 zoom out」).
     else if (/^(?:(?:我要|我想|讓我|让我)?(?:看)?(?:俯瞰|鳥瞰|鸟瞰)(?:一下)?(?:街景|小鎮|小镇|全景|整個小鎮|整个小镇|地圖|地图)?|(?:看|看看|看一下)?(?:全景|街景|整個小鎮|整个小镇)(?:圖|图)?)$/.test(part)) step = checkTool('camera', { action: 'overview' });
     else if ((m = part.match(/^(?:從|从)?(正面|側面|侧面|背面|後面|后面)(?:看)?$/))) step = checkTool('camera', { action: /正/.test(m[1]) ? 'front' : /側|侧/.test(m[1]) ? 'side' : 'back' });
+    else if (/^(?:我要|我想|去|來|来|帶我|带我|我們|我们)*(?:坐|搭|叫)(?:一下|一趟|一台|台|輛|辆)?(?:計程車|计程车|小黃|小黄|出租車|出租车|taxi|車|车|車子|车子)(?:吧|去)?$/i.test(part)) step = checkTool('take_taxi', {});
     else if (/^(?:停|停下來|停下来|停止|站好|不要動|不要动)$/.test(part)) step = checkTool('stop', {});
     if (!step) return null;
     steps.push(step);

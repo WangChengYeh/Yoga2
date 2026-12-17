@@ -220,7 +220,7 @@ async function init() {
   scenePhase='scene-setup';
   applyRenderQuality();
   hallCats = createHallKittens(); scene.add(hallCats.group);
-  playMode = setupPlayMode({ document, scene, coachStage, camera, controls, stageCamera: stageCamera.as('map'), lights, cheer: soundOut.cheer, lowPower: Boolean(state.powerSaving), carUrl: carModelUrl, onRuntime: (type, data) => runtimeLog.record(type, data),
+  playMode = setupPlayMode({ document, scene, coachStage, camera, controls, stageCamera: stageCamera.as('map'), lights, cheer: soundOut.cheer, lowPower: Boolean(state.powerSaving), carUrl: carModelUrl, say: text => voicePanel?.say(text), onRuntime: (type, data) => runtimeLog.record(type, data),
     // Back in the hall from the town (「回到瑜伽館，繼續練習」) the lesson goes on by itself.
     // A new scene: the person's adjustment goes back to zero (issue 305: 「人的調整換場景時就歸零」).
     onChange: on => { aiAroundTown(on); stageCamera.person.reset(); autoFraming?.reset(); if (on && state.playing) dispatch({ type: 'pause', by: 'play-mode' }); const own = levels ? levels.playModeChanged(on) : true; if (!on) setView('front'); /* after the room's angle limits are back (issue 457) */ if (!on && own) dispatch({ type: 'play' }); } });
@@ -244,7 +244,7 @@ async function init() {
     places: () => [hallCats.group.visible && !playMode?.active() && !levels?.inLevel() && { key: 'hall', cats: hallCats, blockers: [], busy: state.playing }, !levels?.inLevel() && playMode?.api.kittens].filter(Boolean).map(p => ({ ...p, eyes: herEyes() ?? { x: 0, y: 1.5, z: 0 } })) });
   carCameras = createCarCameras({ camera, scene, picture, small: Boolean(state.powerSaving), each: state.powerSaving ? 1 : 2, height: () => picture.canvas.clientHeight || innerHeight, onRuntime: (type, data) => runtimeLog.record(type, data), place: () => (!levels?.inLevel() && !kittenLook?.on && playMode?.api.taxi) || null });
   outfit = createOutfit({ camera, coach: () => (!coachName && !kittenLook?.on ? coachModel : null), room: () => Boolean(levels?.changing()), height: () => picture.canvas.clientHeight || innerHeight, limit: coachTextureLimit, tell: text => levels?.tellChanging(text), onRuntime: (type, data) => runtimeLog.record(type, data), onFailure: (module, code, data) => failureLog.record(module, code, data) });
-  createStageGestures({ element: picture.canvas, onTap: (x, y) => menu.close() || (carCameras?.on && carCameras.tap(x, y)) || outfit?.tap(x, y) || kittenLook?.tap(x, y, performance.now() / 1000) || carCameras?.tap(x, y) || levels?.tap(x, y), onRuntime: (type, data) => runtimeLog.record(type, data) });
+  createStageGestures({ element: picture.canvas, onTap: (x, y) => menu.close() || (carCameras?.on && carCameras.tap(x, y)) || outfit?.tap(x, y) || kittenLook?.tap(x, y, performance.now() / 1000) || carCameras?.tap(x, y) || playMode?.taxiStops.tap(x, y, picture.canvas.clientHeight || innerHeight) || levels?.tap(x, y), onRuntime: (type, data) => runtimeLog.record(type, data) });
   // 顯示卡 (devices/gpu): the system took the 3D away, and gave it back.
   onContext(picture.canvas, {
     lost: () => {
@@ -443,7 +443,7 @@ window.addEventListener('pageshow',()=>taskPanel?.start());
 
 // The ⋯ menu (menu.js): open, it holds the one pause; its Tour button.
 const menu = setupMenu({ document, pause, levels: () => levels, say: text => voicePanel?.say(text), onRuntime: (type, data) => runtimeLog.record(type, data), onFailure: (module, code, data) => failureLog.record(module, code, data) });
-window.__yoga2At = (x, y) => kittenLook?.what(x, y) || carCameras?.what(x, y) || levels?.what(x, y) || null; // what is there to tap in the 3D (scripts/random-person.mjs)
+window.__yoga2At = (x, y) => kittenLook?.what(x, y) || carCameras?.what(x, y) || playMode?.taxiStops.what(x, y, picture.canvas.clientHeight || innerHeight) || levels?.what(x, y) || null; // what is there to tap in the 3D (scripts/random-person.mjs)
 window.__yoga2MenuOpen = () => menu.open;
 window.__yoga2Pause = () => ({ paused: pause.paused, reasons: pause.reasons, parts: pause.parts, pausedMs: Math.round(pause.pausedMs) }); // checks, the debug bundle
 window.__yoga2Controls = () => controls ? Boolean(controls.enabled) : null; // the person can turn the camera (checks, issue 579)

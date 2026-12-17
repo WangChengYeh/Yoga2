@@ -156,7 +156,7 @@
 
 `follow(() => 來源)`：鏡頭一次只跟一個來源——`lesson`（上課視角和自動取景）、`map`（小鎮的導演、開門）、`show`（表演的分鏡、表演後滑向瑜伽墊）。這個答案只在 `app.js` 給一次，每次有人寫鏡頭時都會問。每個來源拿到的是 `stageCamera.as(名字)`：輪到它時才寫得進「站在哪、看哪」，其他時候寫了沒有作用，並記在 `refused`（回報包看得到誰在不該寫的時候寫）。鏡頭的焦段和限制不擋：來源離開時自己放回去。表演結束時先把鏡頭放回原處再交出去。
 
-**點 3D 的順序**（`app.js` 的 `onTap` 一處決定）：選單 → 開著的車子鏡頭 → Luna（`coach/model/outfit.js`，連點 7 下換衣服）→ 貓咪（`coach/roam/kitten-look.js`）→ 計程車（`coach/roam/car-cameras.js`）→ 關卡的門和地面。每個模組自己說「這一下是不是我的」。
+**點 3D 的順序**（`app.js` 的 `onTap` 一處決定）：選單 → 開著的車子鏡頭 → Luna（`coach/model/outfit.js`，連點 7 下換衣服）→ 貓咪（`coach/roam/kitten-look.js`）→ 計程車（`coach/roam/car-cameras.js`）→ 計程車站牌（`coach/roam/taxi-stops.js`）→ 關卡的門和地面。每個模組自己說「這一下是不是我的」。
 
 ### 手機相機 `devices/body-camera`
 
@@ -259,7 +259,7 @@
 |---|---|
 | `coach/lesson/` | `overlap.js`（關節錯開：各部位依序晚一點）、`life.js`（呼吸、重心、頭的微動，疊在姿勢上）、`course.js`（課程的時間和規則）、`rig.js`、`humanoid-rig.js`、`motion.js`（姿勢）、`guidance.js`（要領）、`panel.js`（課程清單、播放按鈕、時間和口令的畫面）；課程內容在 `courses/` |
 | `coach/show/` | `player.js`（播放一場表演）、`show-rig.js`（表演時接管教練的骨架）；表演內容在 `shows/`，共用工具在 `show-kit/` |
-| `coach/roam/` | `play-mode.js`（地圖上的教練）、`play-motion.js`（走、轉、跳、舞的姿勢）、`play-world.js`、`play-decor.js`、`level-layout.js`（小鎮的街道和建築位置）、`road.js`（ㄇ 形馬路）、`mountains.js`（山壁） |
+| `coach/roam/` | `play-mode.js`（地圖上的教練）、`play-motion.js`（走、轉、跳、舞的姿勢）、`play-world.js`、`play-decor.js`、`level-layout.js`（小鎮的街道和建築位置）、`road.js`（ㄇ 形馬路）、`play-car.js`（計程車）、`taxi-stops.js`（兩個站牌）、`taxi-ride.js`（坐計程車：從點站牌到下車，只有它管）、`mountains.js`（山壁） |
 | `coach/talk/` | `voice-panel.js`、`voice-session.js`（一段對話）、`voice-controls.js`、`voice-intents.js`（聽到的話是什麼意思）、`coach-tools.js`、`local-ai.js`（要問語言模型什麼）、`coach-context.js`、`coach-background.js`、`hint-manager.js`、`hint-speech.js` |
 | `coach/watch/` | `pose-*.js`（相機看到的姿勢、分數、規則，含它的 worker）、`skeleton.js`、`mouth.js`、`mouth-activity.js` |
 | `coach/model/` | `glb-avatar.js`、`glb-file.js`、`coach-glb.js`（教練的 3D 模型檔、換教練） |

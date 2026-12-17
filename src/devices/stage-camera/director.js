@@ -53,6 +53,11 @@ export function closeShot(heading = 0, fov = 35, zoom = 1) {
   return { ...shot, distance: d * zoom };
 }
 
+// The taxi ride (issue 864): behind the car and above its roof, looking along the road; yaw: the way it looks (0 = south).
+export function rideShot(yaw = 0, zoom = 1) {
+  const x = Math.sin(yaw), z = Math.cos(yaw); return zoomShot([-x * 9.5, 6, -z * 9.5], [x * 1.5, 1.1, z * 1.5], zoom);
+}
+
 // Three side by side, she in the middle (the Cosplay 館): as near as the picture's width allows, aimed low, so on an
 // upright phone they stand in the upper half, over the choices.
 export function rowShot(fov = 35, aspect = 1, half = 1.3) {
@@ -69,7 +74,7 @@ export const CLOSE_TURNS = Object.freeze([0, .6, -.6, 1.2, -1.2, Math.PI / 2, -M
 // person's own (null: leave the camera where they put it).
 export function shotForSteps(steps = []) {
   if (steps.some(s => s.name === 'camera')) return null;
-  if (steps.some(s => s.name === 'walk' || s.name === 'back_to_mat')) return 'street';
+  if (steps.some(s => s.name === 'take_taxi' || s.name === 'walk' || s.name === 'back_to_mat')) return 'street';
   if (steps.some(s => ['dance', 'jump', 'turn', 'face'].includes(s.name))) return 'close';
   return 'keep';
 }
