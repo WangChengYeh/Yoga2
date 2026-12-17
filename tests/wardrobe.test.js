@@ -19,13 +19,13 @@ const make = (opts = {}) => {
   w = createWardrobe({ ...(opts.coaches ? { coaches: opts.coaches } : {}), current: () => name, net, change: createCoachSwitch({ store, load: async () => did.push('checked'), reload: () => did.push('reload') }), say: t => said.push(t), changed: () => lines.push(w.view.warning), onFailure: (m, code) => did.push(code) });
   return { w, did, lines };
 };
-test('a tap on 橘子 downloads it (how far it is shows), keeps it and starts again; on Luna, back to her', async () => {
+test('a tap on 阿橘 downloads it (how far it is shows), keeps it and starts again; on Luna, back to her', async () => {
   const a = make(); a.w.enter();
-  assert.deepEqual(a.w.view.options.map(o => [o.text, o.lacks || null]), [['Luna', '現在的教練'], ['橘子', null], ['男教練', null]]);
+  assert.deepEqual(a.w.view.options.map(o => [o.text, o.lacks || null]), [['Luna', '現在的教練'], ['阿橘', null], ['男教練', null]]);
   assert.equal(await a.w.chooseById('orange'), true);
-  assert.deepEqual(a.did, [`coaches/orange.glb?v=h-${COACHES[1].sha}`, 'save 橘子', 'reload']);
-  assert.ok(a.lines.some(l => /下載橘子… 3\.0 \/ 6\.7 MB/.test(l)), a.lines.join('|'));
-  assert.equal(a.w.view.note, '現在：橘子');
+  assert.deepEqual(a.did, [`coaches/orange.glb?v=h-${COACHES[1].sha}`, 'save 阿橘', 'reload']);
+  assert.ok(a.lines.some(l => /下載阿橘… 3\.0 \/ 6\.7 MB/.test(l)), a.lines.join('|'));
+  assert.equal(a.w.view.note, '現在：阿橘');
   assert.equal(await a.w.chooseById('luna'), true); assert.deepEqual(a.did.slice(-2), ['remove', 'reload']);
 });
 test('one still being made, the coach already here, and no network: she stays, and the bar says why', async () => {
@@ -41,7 +41,7 @@ test('the files are there and are the ones named; the person’s own GLB is none
     const bytes = readFileSync(`public/coaches/${c.file}`); assert.equal(bytes.length, c.bytes);
     assert.ok(createHash('sha256').update(bytes).digest('hex').startsWith(c.sha), c.file);
   }
-  assert.equal(coachNow(null).id, 'luna'); assert.equal(coachNow('橘子').id, 'orange'); assert.equal(coachNow('mine.glb'), null); assert.equal(coachNow('男教練').id, 'man');
+  assert.equal(coachNow(null).id, 'luna'); assert.equal(coachNow('阿橘').id, 'orange'); assert.equal(coachNow('橘子').id, 'orange', 'kept under the name before (issue 818)'); assert.equal(coachNow('mine.glb'), null); assert.equal(coachNow('男教練').id, 'man');
   const page = { documentElement: { dataset: { modelUrl: 'https://x.y/app/public/models/luna-v2.glb?v=h-1' } } };
   assert.equal(coachFile('a.glb', 'ab12', page), 'https://x.y/app/public/coaches/a.glb?v=h-ab12');
 });

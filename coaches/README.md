@@ -122,7 +122,7 @@ npm run coach -- mei-ling                   # 做出 GLB、檢查、拍照。每
 
 ```sh
 sh scripts/ready.sh animal                # 只要 Blender，不用 MakeHuman 和素材
-npm run new-coach -- orange 橘子 cat       # 產生 coaches/orange.json
+npm run new-coach -- orange 阿橘 cat       # 產生 coaches/orange.json
 npm run coach -- orange
 ```
 
@@ -140,7 +140,7 @@ npm run coach -- orange
 上面那位橘貓教練的照片是一隻扁臉、愛睏的橘色虎斑貓，配方是：
 
 ```json
-{ "name": "橘子", "animal": "cat", "pattern": "tabby",
+{ "name": "阿橘", "animal": "cat", "pattern": "tabby",
   "colors": { "fur": "#cf9558", "light": "#f0d8b6", "dark": "#935427", "eyes": "#a8752c", "nose": "#d9938c" },
   "shape": { "flat": 0.9, "lids": 0.4, "cheeks": 0.7, "plump": 0.5, "ears": 0.5, "tail": 0.6 } }
 ```
