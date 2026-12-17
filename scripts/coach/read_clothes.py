@@ -84,8 +84,8 @@ if worn:
     feet = [J(s + '_foot') if sure(s + '_foot') else J(s + '_upLeg') + (J(s + '_leg') - J(s + '_upLeg')) * 2 if sure(s + '_leg') else None for s in sides]; thigh = [(J(s + '_upLeg'), f) for s, f in zip(sides, feet) if f is not None]
     # What is skin (or fur): the colours of the face and the hands here, and, of a coach's own picture, of all that is bare in it.
     ring = np.array([[0, 0], [1, 0], [-1, 0], [0, -1], [.8, -.8], [-.8, -.8]]); face_ = neck + (neck - hips) * .34 if not sure('nose') else head_; known = bool(more) and os.path.exists(os.path.join(folder, 'ref.jpg')); bare = [] if known else [at(*(face_ + d * half * .1)[:, None])[0] for d in ring]  # of a coach's own picture the skin is known from its arms and legs: a face has lips, and a pink top was taken for them
-    for s in sides:
-        if sure(s + '_hand', s + '_forearm'): bare += [at(*(J(s + '_hand') + (J(s + '_hand') - J(s + '_forearm')) * k)[:, None])[0] for k in (.4, .55)]  # past the wrist: a long sleeve ends there
+    for s in sides:  # the hand, a little past the wrist, where it is in the picture at all (further out is the wall, and white clothes were taken for it)
+        if not known and sure(s + '_hand', s + '_forearm'): bare += [at(*q[:, None])[0] for q in (J(s + '_hand') + (J(s + '_hand') - J(s + '_forearm')) * k for k in (.12, .25)) if inside(q[:1], q[1:])[0]]
     if known:
         own = load('ref.jpg')[..., :3]; RH, RW = own.shape[:2]; R = lambda n: np.array(ref['joints'][n + '_joint'][:2]) * (RW, RH); rat = lambda q: own[int(clip(q[1], 0, RH - 1)), int(clip(q[0], 0, RW - 1))]; rhalf = abs(R('left_shoulder_1')[0] - R('right_shoulder_1')[0]) / 2
         for s in ('left', 'right'):
@@ -102,9 +102,10 @@ if worn:
     if kind == 'top' and ref_top is None: raise SystemExit('COACH_FAIL no top is worn in the picture')
     if kind == 'bottom' and ref_low is None: raise SystemExit('COACH_FAIL no trousers are worn in the picture')
     # Where the top ends: from there down it is the trousers' colour, or skin, for good.
-    below = [n < .5 or (ref_low is not None and c is not None and (apart(c, ref_low) < 10 or (ref_top is not None and apart(c, ref_low) < apart(c, ref_top)))) for n, c in seen]; last = max((k for k in range(len(hs)) if not below[k] and hs[k] > -.3), default=None); hem_ = (hs[min(last + 1, len(hs) - 1)] if last is not None else .1) if not same else .1  # under the lowest row of the top's own colour: a print the colour of skin makes holes higher up
+    below = [n < .5 or (ref_low is not None and c is not None and (apart(c, ref_low) < 10 or (ref_top is not None and apart(c, ref_low) < apart(c, ref_top)))) for n, c in seen]; last = max((k for k in range(len(hs)) if not below[k] and hs[k] > -.3), default=None); first = next((k for k, (n, c) in enumerate(seen) if n > .5), 0); gap = next((k for k in range(first + 3, len(hs) - 3) if hs[k] > .02 and all(n < .5 for n, c in seen[k:k + 4])), None)
+    hem_ = (hs[min(last + 1, len(hs) - 1)] if last is not None else .1) if not same else hs[gap] if gap is not None else .1  # under the lowest row of the top's own colour: a print the colour of skin makes holes higher up
     waist_ = next((hs[k] for k in range(len(hs)) if hs[k] <= hem_ + .001 and seen[k][0] > .5), 0.) if ref_low is not None else 0.; waist_ = float(clip(waist_ + (.04 if hem_ - waist_ < .03 else 0), .05, .45))
-    if same: notes.append('the top and the trousers are of one colour: where the top ends was not seen, the hips were taken')
+    if same and gap is None: notes.append('the top and the trousers are of one colour: where the top ends was not seen, the hips were taken')
     TOP = LOW = cloth
     if kind == 'top':
         hem = hem_
