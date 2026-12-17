@@ -4,6 +4,8 @@
 
 ![Luna 正面照](images/luna-front-studio.jpg)
 
+這張是 2026-12-13 的 Luna。後來 Luna 換過臉和衣服，所以不再拿這張當比對的標準，只留著說明光和鏡頭怎麼來的。
+
 ## 這張圖怎麼來的
 
 模型和 App 用的是同一個：`public/models/luna-v2.glb`。只是算圖的方式不同：用 Blender 的 Workbench 引擎算。
@@ -52,8 +54,8 @@ Blender 5.1 的設定都在 `scripts/render-luna-front.py` 裡：
 npm run build && npm run test:luna-front
 ```
 
-`scripts/compare-luna-front.mjs` 用同一個鏡頭把 App 的教練算一張，和上面那張比，結果寫到 `test-results/luna-front/compare.png`（上面 App、中間 Blender、下面是 App 自己的長鏡頭）和 `result.json`。教練身上平均每個顏色要差 15 以內（滿分 255）。App 鏡頭那張也一樣，而且鏡頭看臉的仰角要在 5 度以內（35 度鏡頭差 17.1、仰角超過，不合格；12 度差 13.5）。改之前差 51，v0.17.13 差 11.9。
+`scripts/compare-luna-front.mjs` 先在攝影棚的光下把教練算一張當標準，再在六個場地（健身房、房子、運動場、擂台、沙灘、夜市）的霧和環境光下、以及用 App 自己的長鏡頭各算一次，每張都和標準比（人 2026-12-13，issue 454：「全場景都要遵守」）。教練身上平均每個顏色要差 15 以內（滿分 255），鏡頭看臉的仰角要在 5 度以內。結果寫到 `test-results/luna-front/compare.png`（上面攝影棚、中間差最多的場地、下面長鏡頭）和 `result.json`。每個動作美不美另外由 AI 逐張看（[TEST-PLAN.md](TEST-PLAN.md)）。
 
-所有場景都要照這張（人 2026-12-13，issue 454：「全場景都要遵守」）：同一個程式也在六個場地（健身房、房子、運動場、擂台、沙灘、夜市）的霧和環境光下各算一次、各比一次。教練用自己的光、不吃場地的霧，所以七個都是 11.8。每個動作美不美另外由 AI 逐張看（[TEST-PLAN.md](TEST-PLAN.md)）。
+當時（2026-12-13）的 App 和 Blender：
 
 ![App 和 Blender](images/luna-app-vs-blender.jpg)

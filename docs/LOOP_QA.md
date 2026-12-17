@@ -45,21 +45,11 @@ node scripts/run-loop-qa.mjs --cases tests/loop-qa/cases.json
 | luna-course2-landscape | course2 | 16/16 · 20/20 · 20/20 | — | 0/131 | 1% (worst L hip 1.6%) |
 | luna-course2-oldphone | course2 | 60/64 · 72/80 · 76/80 | — | 0/515 | 1% (worst R ankle 1.9%) |
 
-## 慢動作（1×、慢 2×、慢 4×，2026-12-09）
+## 慢動作
 
-課程照真的時間播放，手機相機每秒 15 張，用 app 裡的 `PoseEvaluationEngine` 判斷（要連續 3 張、0.45 秒一樣才算數）。
-
-| case | group | held poses matched (reach · side · open) | hints on the coach | frames without one person | avatar point vs MediaPipe (% of height) |
-|---|---|---|---|---|---|
-| luna-realtime-1x | speed | 53/60 · 53/120 · 113/120 | side: arm-asymmetry | 0/1023 | 1.3% (worst R shoulder 2.1%) |
-| luna-realtime-slow2x | speed | 113/120 · 113/240 · 233/240 | side: arm-asymmetry | 0/2043 | 1.3% (worst R shoulder 2.1%) |
-| luna-realtime-slow4x | speed | 233/240 · 233/480 · 473/480 | side: arm-asymmetry | 0/4083 | 1.3% (worst R shoulder 2.1%) |
-| chatgpt-avatar-001-realtime-1x | speed | 53/60 · 53/120 · 113/120 | side: arm-asymmetry | 0/1023 | 1% (worst R ankle 1.8%) |
-| chatgpt-avatar-001-realtime-slow2x | speed | 113/120 · 113/240 · 233/240 | side: arm-asymmetry | 0/2043 | 1% (worst R ankle 1.8%) |
-| chatgpt-avatar-001-realtime-slow4x | speed | 233/240 · 233/480 · 473/480 | side: arm-asymmetry | 0/4083 | 1% (worst R ankle 1.8%) |
+`luna-realtime-*`：課程照真的時間播放，手機相機每秒 15 張，用 app 裡的 `PoseEvaluationEngine` 判斷（要連續 3 張、0.45 秒一樣才算數）。
 
 - 速度只改變停留時「確認中」佔的比例：每次停留開頭固定約 7 張（0.45 秒）還在確認，1× 佔上舉停留的 12%，慢 2× 佔 6%，慢 4× 佔 3%。
-- 側伸停留教練自己被糾正（兩手高度差），三種速度都一樣，跟速度無關。
 - 這個測試直接設定課程時間；畫面上的「慢 2×、慢 4×」按鈕和語音「慢一點」由單元測試檢查。
 
 ## 基本課程二（仙人掌手臂、左右單手上舉、星星式，v0.11.1）
@@ -90,9 +80,9 @@ Luna（CC0）
 
 ## 看到的
 
-1. **兩套點對得上。** avatar 骨頭算出的 17 點和 MediaPipe 的點平均差 0.7%～1.3% 的畫面高度，最差的是腳跟、腳踝、鼻子（約 2%）。用 MediaPipe 的點當兩邊共同的骨架可行。
-2. **側伸停留，教練自己被糾正**（大部分 case 16 次有 8 次）：判斷用手寫的固定目標（身體斜 16°、兩手一樣高），但教練做出來身體只斜 7～8°，側伸時兩手本來就不一樣高。只有 Gemini avatar 和「鏡頭拉遠」兩組沒被糾正，是剛好落在門檻內。
-3. **鏡頭斜 30° 時，展臂全部判錯**（0/16）：判斷只看畫面平面，人沒正對手機就量不準。
+1. **兩套點對得上。** avatar 骨頭算出的 17 點和 MediaPipe 的點平均差 0.7%～1.3% 的畫面高度，最差的是腳跟、腳踝、髖（約 2%）。
+2. **側伸的目標是她看起來的角度。** 她整條脊椎一起彎，胸口斜 28.6 度，肩膀對骨盆看起來是 16 度；16 到 28.6 度都算對（`pose-evaluation.js` 的 `TRUNK_SHOWN`）。
+3. **鏡頭斜 30 度**：側伸 16 次有 1 次手臂高度被提醒，其他都對。
 
 ## 圖
 
