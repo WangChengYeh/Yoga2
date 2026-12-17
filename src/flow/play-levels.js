@@ -157,7 +157,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
   // (work and door are 0 when she did not come in by a door).
   function reportEnter() { const t = enterTimes; if (t) onRuntime('level-time', { phase: 'enter', code: [t.level, t.shown, t.ready ?? 0, t.opened ?? 0, t.faded, t.built, t.compiled - t.built, t.shown - t.compiled].join(':') }); }
   const wait = ms => new Promise(done => setTimeout(done, ms));
-  const curtain = createCurtain({ element: el(document, 'level-fade'), onLift: () => mark('shown'), firstPicture: () => {
+  const curtain = createCurtain({ element: el(document, 'level-fade'), onLift: () => { if (enterTimes?.shown == null) mark('shown'); }, firstPicture: () => {
     if (!player.playing) return; player.frame(); // 暫停 was pressed before it: the show stands still there (it ran on by itself, with its music)
     if (pausedAt != null) { pausedShow = player.pause() || pausedShow; try { picture.draw(scene, camera); } catch {} }
   } }), fadeTo = dark => curtain.fadeTo(dark), lift = () => curtain.lift();
@@ -458,11 +458,11 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
       if (!playMode.active()) mode(true);
       this.command({ name: 'go_level', arguments: { number: first.number } });
       const showOk = await wait('show', showMs); step('show starts', showOk, state.phase);
-      // How long the screen is dark or fading at the door (measured, not judged).
-      step('entering takes', Number.isFinite(enterTimes?.shown), enterSummary(enterTimes) || 'not measured');
       // The show starts once its music is decoded (at most 4 s after it is built): wait for it.
       for (const end = performance.now() + 8000; showOk && !player.playing && performance.now() < end;) await new Promise(r => setTimeout(r, 100));
       step('the show drives the coach (rig)', showOk && player.playing, show?.build ? 'ported show' : 'dance show');
+      // How long the screen is dark or fading at the door (measured, not judged): known when the show is on.
+      step('entering takes', Number.isFinite(enterTimes?.shown), enterSummary(enterTimes) || 'not measured');
       // Issue 609 (「表演沒有音樂」 on the iPhone): measured on the device itself, two seconds into the show: the audio
       // clock runs, and where an open microphone would silence the music the microphone has been let go.
       if (showOk && player.playing && selfProbe) { await new Promise(r => setTimeout(r, 2000)); let seen = null; try { seen = selfProbe(); } catch (error) { seen = { ok: false, error: String(error?.message || error) }; } step('issue 609: the show has its sound (audio clock running, microphone let go where it silences music)', Boolean(seen?.ok), seen); }
