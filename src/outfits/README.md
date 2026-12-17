@@ -46,7 +46,7 @@ npm run outfit-photo -- ~/Downloads/me.jpg my-look 我的
 1. 玩家在 Cosplay 館點「我的造型」→「① 存參考圖」：現在這位教練的正面圖（`public/coaches/<id>-ref.jpg`，`node scripts/coach/reference.mjs` 做的）。
 2. 玩家拿去自己的 AI，請它換衣服，姿勢和背景不要變。
 3. 「② 上傳新造型」：App 產生一組 64 位元的隨機碼（只存在這台裝置），把那一張圖送到主機 `POST /api/outfit`。
-4. 主機（`report-server/outfits.py`，一次做一張）跑 `node scripts/outfit-job.mjs`：去背、對照參考圖分出皮膚和衣服、讀出上衣和褲子，寫進那位教練的 GLB（`scripts/coach/glb-wear.mjs`：衣服放在檔案的 `scenes[0].extras.yoga2Wear`，App 載入時穿上）。GLB 放進 Google Drive 的 `yoga2` 資料夾（這台 Mac 的 Drive 電腦版同步），檔名就是那組碼。上傳的圖做完就刪，不進 GitHub。
+4. 主機（`report-server/outfits.py`，一次做一張）跑 `node scripts/outfit-job.mjs`：去背、對照參考圖分出皮膚和衣服、讀出上衣和褲子，寫進那位教練的 GLB（`scripts/coach/glb-wear.mjs`：衣服放在檔案的 `scenes[0].extras.yoga2Wear`，App 載入時穿上）。GLB 放進 Google Drive 的 `yoga2` 資料夾（這台 Mac 的 Drive 電腦版同步），檔名就是那組碼。做成 GLB 的圖當下就刪。讀不出來的圖留在這台 Mac 的 `~/Documents/yoga2/failed/` 一天（人，2026-12-18：「主機留下失敗的圖」，用來看讀圖哪裡錯），之後也刪。圖不進 GitHub、不進 Drive。
 5. App 每 15 秒問一次 `GET /api/outfit/<碼>`；好了就取 `…/coach.glb`，存成教練，重新開始。不知道那組碼的人拿不到。
 
 限制：每個 IP 一小時 6 張、一次最多排 8 張、圖最大 6 MB。只會做上衣和褲子。Mac 要開著、`report-server/tunnel.py` 要在跑。

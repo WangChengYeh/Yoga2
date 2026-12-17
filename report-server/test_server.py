@@ -214,6 +214,16 @@ class OutfitTests(unittest.TestCase):
         self.assertEqual(now['state'], 'failed')
         self.assertIn('衣服', now['why'])
         self.assertEqual(os.listdir(keep), [])
+        # The picture that could not be read stays a day, on this Mac only (not beside the GLBs), then goes.
+        import time
+        failed = os.path.join(made.notes, 'failed')
+        for _ in range(100):
+            if os.path.isdir(failed) and os.listdir(failed):
+                break
+            time.sleep(.01)
+        self.assertEqual(os.listdir(failed), ['0123456789abcdef.png'])
+        made.keep_failed('x', None, now=time.time() + 25 * 3600)
+        self.assertEqual(os.listdir(failed), [])
 
     def test_over_http(self):
         _, made, _, _ = self.make()
