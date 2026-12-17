@@ -2,7 +2,7 @@
 // there at once on any phone. place({ THREE, quality, name }) gives the shapes and the lights, and done() gives what a
 // venue must return (docs/PLAY_LEVELS.md). Metres; the floor's top is y = 0; the camera looks from +z; she stands round
 // 0, 0 and the yoga mat opens there after the show.
-import { disposeTree } from './dispose.js?v=0.18.8';
+import { disposeTree } from './dispose.js?v=0.18.9';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 export function place({ THREE, quality = 'normal', name }) {
