@@ -1,6 +1,6 @@
 // The picture a player takes to an AI of their own to have the coach dressed anew (src/outfits/README.md 「客製化」): each coach from the front,
 // as the GLB stands in its file (arms off the body), on white; and where its joints are in that picture, for reading the clothes of what comes back.
-//   node scripts/coach/reference.mjs          writes public/coaches/<id>-ref.jpg and src/outfits/reference.json
+//   node scripts/coach/reference.mjs          writes public/coaches/<id>-ref.jpg and scripts/coach/reference.json
 import { createServer } from 'node:http'; import { spawn } from 'node:child_process'; import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { extname, join } from 'node:path'; import { tmpdir } from 'node:os'; import { fileURLToPath } from 'node:url'; import { findChrome } from '../chrome.mjs';
 import { COACHES } from '../../src/coach/model/coaches.js';
@@ -41,6 +41,6 @@ try {
   for (let i = 0; i < 240 && !got; i++) { ws.send(JSON.stringify({ id: i + 1, method: 'Runtime.evaluate', params: { expression: 'window.result', returnByValue: true } })); await sleep(400); }
   ws.close(); if (!got?.startsWith('{')) throw new Error(got || 'no picture'); const all = JSON.parse(got), kept = {};
   for (const [id, { picture, ...rest }] of Object.entries(all)) { const bytes = Buffer.from(picture.split(',')[1], 'base64'); await writeFile(to ? join(to, `${id}.jpg`) : join(root, 'public/coaches', `${id}-ref.jpg`), bytes); kept[id] = { ...rest, bytes: bytes.length }; console.log(`public/coaches/${id}-ref.jpg: ${Math.round(bytes.length / 1024)} KB`); }
-  if (!to) await writeFile(join(root, 'src/outfits/reference.json'), JSON.stringify(kept, null, 1) + '\n');
+  if (!to) await writeFile(join(root, 'scripts/coach/reference.json'), JSON.stringify(kept, null, 1) + '\n');
 } finally { browser.kill(); server.close(); await sleep(300); await rm(profile, { recursive: true, force: true }).catch(() => {}); }
 process.exit();

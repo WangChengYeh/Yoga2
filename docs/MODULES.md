@@ -286,7 +286,8 @@
 | `flow/tour.js` | 選單的 Tour：一關一關走過去。 |
 | `flow/play-levels.js`、`play-levels-state.js` | 關卡流程：地圖 → 進場 → 表演 → 上墊 → 上課 → 結果。只決定順序和每一步要叫誰；規則是純函式。 |
 | `flow/level-venue.js`、`place-behind.js`（她身後的天空、霧、光，鏡頭最遠退到哪）、`curtain.js`（換場的黑幕）、`level-door.js`、`level-panel.js`、`level-gates.js`、`level-buildings.js`（樓本身一棟一個檔，在 `src/buildings/`）、`level-prefetch.js`、`level-progress.js`、`level-course.js` | 關卡用到的零件：場地載入和預熱、開門、上下兩條裡關卡的字和按鈕（只畫不決定）、地圖上的建築、預先下載、進度、這一關教哪一課。關卡內容在 `levels/`、場地在 `venues/`。 |
-| `flow/wardrobe.js` | Cosplay 館：可以當教練的有誰（名單在 `coach/model/coaches.js`），點了就下載（`devices/net`）、換上、重新開始。換教練這件事只有 `coach/model/coach-glb.js` 的 `createCoachSwitch` 做，「換教練」卡片也用它。「換衣服」「換褲子」是同一條面板的另外兩頁，穿脫都交給 `coach/model/clothes.js`。 |
+| `flow/wardrobe.js` | Cosplay 館：可以當教練的有誰（名單在 `coach/model/coaches.js`），點了就下載（`devices/net`）、換上、重新開始。換教練這件事只有 `coach/model/coach-glb.js` 的 `createCoachSwitch` 做，「換教練」卡片也用它。「換衣服」「換褲子」是同一條面板的另外兩頁，穿脫都交給 `coach/model/clothes.js`；「我的造型」那一頁交給 `flow/my-outfit.js`。 |
+| `flow/my-outfit.js` | 我的造型（客製化）：存教練的參考圖、選一張圖上傳給主機、記住這次的隨機碼、問主機好了沒、做好就取回 GLB 換上。跟主機講話只經過 `devices/net/host.js`，選圖只經過 `devices/display/pick-picture.js`。主機那一邊是 `report-server/outfits.py` 和 `scripts/outfit-job.mjs`。 |
 | `flow/pause.js` | 暫停：誰按住、哪些事要停（issue 578）。 |
 | `flow/show-said.js` | 表演的按鈕用講的：暫停、繼續、跳過、快一點、拍照。 |
 | `flow/overlook.js`、`photo.js` | 瞭望鐵塔：把真的小鎮搬到腳下；拍整個城市的照片、顯示、存檔。 |

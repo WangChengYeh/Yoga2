@@ -38,3 +38,15 @@ npm run outfit-photo -- ~/Downloads/me.jpg my-look 我的
 ## 不用照片
 
 自己畫也可以：上衣是三格並排（正面、背面、袖子），褲子是兩格（正面、背面），每格 384×384，上緣是領口或褲腰。存成 `public/outfits/<id>.webp`，照著現成的 `.json` 寫一份（`sha` 是檔案 SHA-256 的前 12 個字，`bytes` 是大小），再跑 `npm run levels`。
+
+## 客製化：玩家自己的造型（全自動）
+
+人，2026-12-18：「全自動、從人上傳圖片到生成新的GLB給他」。
+
+1. 玩家在 Cosplay 館點「我的造型」→「① 存參考圖」：現在這位教練的正面圖（`public/coaches/<id>-ref.jpg`，`node scripts/coach/reference.mjs` 做的）。
+2. 玩家拿去自己的 AI，請它換衣服，姿勢和背景不要變。
+3. 「② 上傳新造型」：App 產生一組 64 位元的隨機碼（只存在這台裝置），把那一張圖送到主機 `POST /api/outfit`。
+4. 主機（`report-server/outfits.py`，一次做一張）跑 `node scripts/outfit-job.mjs`：去背、對照參考圖分出皮膚和衣服、讀出上衣和褲子，寫進那位教練的 GLB（`scripts/coach/glb-wear.mjs`：衣服放在檔案的 `scenes[0].extras.yoga2Wear`，App 載入時穿上）。GLB 放進 Google Drive 的 `yoga2` 資料夾（這台 Mac 的 Drive 電腦版同步），檔名就是那組碼。上傳的圖做完就刪，不進 GitHub。
+5. App 每 15 秒問一次 `GET /api/outfit/<碼>`；好了就取 `…/coach.glb`，存成教練，重新開始。不知道那組碼的人拿不到。
+
+限制：每個 IP 一小時 6 張、一次最多排 8 張、圖最大 6 MB。只會做上衣和褲子。Mac 要開著、`report-server/tunnel.py` 要在跑。

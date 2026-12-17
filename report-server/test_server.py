@@ -163,6 +163,75 @@ class ServerTest(unittest.TestCase):
             httpd.shutdown()
 
 
+
+class OutfitTests(unittest.TestCase):
+    """客製化 (outfits.py): one picture in under an ID, the GLB out to whoever knows the ID."""
+
+    def make(self, why=None):
+        import outfits, tempfile
+        keep, notes, seen = tempfile.mkdtemp(), tempfile.mkdtemp(), []
+
+        def work(picture, folder, coach, glb):
+            seen.append((os.path.exists(picture), coach))
+            if why is None:
+                open(glb, 'wb').write(b'glTF-made')
+            return why
+        return outfits, outfits.Outfits(keep, work=work, notes=notes), keep, seen
+
+    def wait(self, made, outfit_id):
+        import time
+        for _ in range(200):
+            now = made.state(outfit_id)
+            if now['state'] in ('done', 'failed'):
+                return now
+            time.sleep(.01)
+        self.fail('never finished')
+
+    def test_made_kept_under_its_id_and_the_picture_is_deleted(self):
+        outfits, made, keep, seen = self.make()
+        self.assertEqual(made.take('0123456789abcdef', 'luna', b'\xff\xd8\xff picture')['state'], 'queued')
+        self.assertEqual(self.wait(made, '0123456789abcdef')['state'], 'done')
+        self.assertEqual(open(made.glb('0123456789abcdef'), 'rb').read(), b'glTF-made')
+        self.assertEqual(os.listdir(keep), ['0123456789abcdef.glb'])
+        self.assertEqual(seen, [(True, 'luna')])
+        import glob, tempfile
+        self.assertEqual(glob.glob(os.path.join(tempfile.gettempdir(), 'yoga2-outfit-*')), [])
+        with self.assertRaises(outfits.OutfitError) as other:
+            made.glb('fedcba9876543210')
+        self.assertEqual(other.exception.status, 404)
+
+    def test_refused(self):
+        outfits, made, _, _ = self.make()
+        for args, status in ((('short', 'luna', b'\xff\xd8\xff'), 400), (('0123456789abcdef', 'nobody', b'\xff\xd8\xff'), 400), (('0123456789abcdef', 'luna', b'PK zip'), 415), (('0123456789ABCDEF', 'luna', b'\xff\xd8\xff'), 400)):
+            with self.assertRaises(outfits.OutfitError) as error:
+                made.take(*args)
+            self.assertEqual(error.exception.status, status)
+
+    def test_a_failure_says_why(self):
+        _, made, keep, _ = self.make(why='clothes')
+        made.take('0123456789abcdef', 'man', b'\x89PNG\r\n\x1a\n picture')
+        now = self.wait(made, '0123456789abcdef')
+        self.assertEqual(now['state'], 'failed')
+        self.assertIn('衣服', now['why'])
+        self.assertEqual(os.listdir(keep), [])
+
+    def test_over_http(self):
+        _, made, _, _ = self.make()
+        httpd = ThreadingHTTPServer(('127.0.0.1', 0), server.handler(None, made))
+        threading.Thread(target=httpd.serve_forever, daemon=True).start()
+        base = f'http://127.0.0.1:{httpd.server_address[1]}'
+        request = urllib.request.Request(base + '/api/outfit', data=b'\xff\xd8\xff picture', method='POST', headers={'X-Outfit-Id': 'aaaaaaaaaaaaaaaa', 'X-Outfit-Coach': 'orange'})
+        self.assertEqual(urllib.request.urlopen(request).status, 202)
+        self.wait(made, 'aaaaaaaaaaaaaaaa')
+        got = urllib.request.urlopen(base + '/api/outfit/aaaaaaaaaaaaaaaa/coach.glb')
+        self.assertEqual(got.read(), b'glTF-made')
+        self.assertEqual(got.headers['Access-Control-Allow-Origin'], '*')
+        with self.assertRaises(urllib.error.HTTPError) as missing:
+            urllib.request.urlopen(base + '/api/outfit/bbbbbbbbbbbbbbbb/coach.glb')
+        self.assertEqual(missing.exception.code, 404)
+        httpd.shutdown()
+
+
 if __name__ == '__main__':
     unittest.main()
 
@@ -227,4 +296,3 @@ class TunnelTest(unittest.TestCase):
         result = reports.file(RID, bundle(diagnostics={'version': '0.12.0'}))
         self.assertFalse(result['reused']); self.assertEqual(len(gh.issues), 1)
         self.assertTrue(reports.file(RID, bundle())['reused'], 'the same report never makes two issues')
-

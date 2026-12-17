@@ -25,7 +25,7 @@ def well(test, x, y, d=3): return test(at(x, y)) & test(at(x - d, y)) & test(at(
 at = lambda x, y: photo[clip(np.round(y).astype(int), 0, H - 1), clip(np.round(x).astype(int), 0, W - 1)]; inside = lambda x, y: mask[clip(np.round(y).astype(int), 0, H - 1), clip(np.round(x).astype(int), 0, W - 1)] & (x >= 0) & (x < W) & (y >= 0) & (y < H)
 sure = lambda *n: all(person.get(k + '_joint', [0, 0, 0])[2] > .3 for k in n); J = lambda n: np.array(person[n + '_joint'][:2]) * (W, H)
 if more:
-    # A coach's own picture, dressed anew by an AI (scripts/outfit-job.mjs): its joints are known (src/outfits/reference.json). Where the Mac sees
+    # A coach's own picture, dressed anew by an AI (scripts/outfit-job.mjs): its joints are known (scripts/coach/reference.json). Where the Mac sees
     # no person (a cat) or not all of one, they are laid on the outline that came back.
     ref = json.load(open(more[0])); need = ('neck_1', 'left_shoulder_1', 'right_shoulder_1', 'left_upLeg', 'right_upLeg', 'left_leg', 'right_leg', 'left_foot', 'right_foot', 'left_forearm', 'right_forearm', 'left_hand', 'right_hand')
     if not all(person.get(k + '_joint', [0, 0, 0])[2] > .3 for k in need):

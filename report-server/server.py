@@ -17,6 +17,9 @@ it (branch report-url). ?report=<url> only reaches a test server on this compute
 import argparse, base64, io, json, os, re, subprocess, sys, threading, time, urllib.error, urllib.request, zipfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from outfits import MAX_PICTURE, OutfitError, Outfits, drive_folder  # noqa: E402
+
 REPO = 'WangChengYeh/Yoga2'
 LABEL = 'app-report'
 # 32 MB: a session left open for hours sent more than the 8 MB this was, and three reports in a row
@@ -259,12 +262,12 @@ class Reports:
             return {'url': url, 'reused': False}
 
 
-def handler(reports):
+def handler(reports, outfits=None):
     class Handler(BaseHTTPRequestHandler):
         def cors(self):
             self.send_header('Access-Control-Allow-Origin', '*')
             self.send_header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
-            self.send_header('Access-Control-Allow-Headers', 'Content-Type, X-Report-Id, X-Report-Note')
+            self.send_header('Access-Control-Allow-Headers', 'Content-Type, X-Report-Id, X-Report-Note, X-Outfit-Id, X-Outfit-Coach')
             self.send_header('Access-Control-Max-Age', '600')
             # Chrome asks before a public https page reaches this computer (Private Network Access).
             self.send_header('Access-Control-Allow-Private-Network', 'true')
@@ -285,10 +288,42 @@ def handler(reports):
 
         def do_GET(self):  # noqa: N802
             if self.path.split('?')[0] in ('/api/status', '/'):
-                return self.reply(200, {'ready': True, 'repo': REPO})
+                return self.reply(200, {'ready': True, 'repo': REPO, 'outfits': bool(outfits)})
+            # 客製化 (outfits.py): how far one is, and the GLB itself, for whoever knows its ID.
+            found = re.match(r'^/api/outfit/([0-9a-f]{16})(/coach\.glb)?$', self.path.split('?')[0])
+            if found and outfits:
+                try:
+                    if not found.group(2):
+                        return self.reply(200, outfits.state(found.group(1)))
+                    path = outfits.glb(found.group(1))
+                    self.send_response(200)
+                    self.cors()
+                    self.send_header('Content-Type', 'model/gltf-binary')
+                    self.send_header('Content-Length', str(os.path.getsize(path)))
+                    self.send_header('Cache-Control', 'private, max-age=86400')
+                    self.end_headers()
+                    with open(path, 'rb') as f:
+                        while chunk := f.read(1 << 20):
+                            self.wfile.write(chunk)
+                    return None
+                except OutfitError as error:
+                    return self.reply(error.status, {'error': str(error)})
             self.reply(404, {'error': 'not found'})
 
         def do_POST(self):  # noqa: N802
+            if self.path.split('?')[0] == '/api/outfit' and outfits:
+                try:
+                    length = int(self.headers.get('Content-Length') or 0)
+                    if length <= 0 or length > MAX_PICTURE:
+                        raise OutfitError(413 if length else 411, 'picture too large' if length else 'length required')
+                    return self.reply(202, outfits.take(self.headers.get('X-Outfit-Id', ''), self.headers.get('X-Outfit-Coach', ''), self.rfile.read(length), client_ip(self.headers, self.client_address[0])))
+                except OutfitError as error:
+                    return self.reply(error.status, {'error': str(error)})
+                except ReportError as error:
+                    return self.reply(error.status, {'error': 'too many, try again later'})
+                except Exception as error:  # noqa: BLE001
+                    print('outfit failed:', repr(error), file=sys.stderr)
+                    return self.reply(500, {'error': 'server error'})
             if self.path.split('?')[0] != '/api/report':
                 return self.reply(404, {'error': 'not found'})
             try:
@@ -312,12 +347,36 @@ def handler(reports):
     return Handler
 
 
+def outfit_maker():
+    """客製化, when the Drive folder yoga2 is on this Mac; its small notes go to ~/Documents/yoga2."""
+    keep = drive_folder()
+    if not keep:
+        print('No Google Drive folder yoga2 here: 客製化 is off', flush=True)
+        return None
+    print(f'客製化: GLBs go to {keep}', flush=True)
+    return Outfits(keep, limits=OutfitLimits(), notes=os.path.expanduser('~/Documents/yoga2'))
+
+
+class OutfitLimits(Limits):
+    def take(self, ip, now=None):
+        now = now or time.time()
+        with self.lock:
+            recent = [t for t in self.by_ip.get(ip, []) if now - t < 3600]
+            day = time.strftime('%Y-%m-%d', time.gmtime(now))
+            if self.day[0] != day:
+                self.day = (day, 0)
+            if len(recent) >= 6 or self.day[1] >= 200:
+                raise OutfitError(429, 'too many, try again later')
+            self.by_ip[ip] = recent + [now]
+            self.day = (day, self.day[1] + 1)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     parser.add_argument('--host', default='127.0.0.1')
     parser.add_argument('--port', type=int, default=8790)
     args = parser.parse_args()
-    server = ThreadingHTTPServer((args.host, args.port), handler(Reports(GitHub(token()))))
+    server = ThreadingHTTPServer((args.host, args.port), handler(Reports(GitHub(token())), outfit_maker()))
     print(f'Yoga2 report server on http://{args.host}:{args.port} -> {REPO}', flush=True)
     server.serve_forever()
 

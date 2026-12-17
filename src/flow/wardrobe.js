@@ -1,22 +1,25 @@
 // 流程層・Cosplay 館 (docs/MODULES.md): who one can have as the coach, and changing to them. It says what the bottom bar
 // asks (view), and choose(i) downloads that coach (devices/net), keeps it (coach-glb.js, the one that changes the coach)
 // and starts the page again; she comes back at this building's door (devices/code keepPlace).
-import { COACHES, coachFile, coachNow } from '../coach/model/coaches.js?v=0.18.53';
+import { COACHES, coachFile, coachNow, coachUnder } from '../coach/model/coaches.js?v=0.18.53';
 import { net as theNet } from '../devices/net/index.js?v=0.18.53';
 import { createCoachSwitch } from '../coach/model/coach-glb.js?v=0.18.53';
 
 const MB = n => (n / 1e6).toFixed(1);
 /** current(): the name the coach's GLB is kept under, or null for Luna. changed(): draw the bar again. */
-export function createWardrobe({ clothes = null /* coach/model/clothes.js */, current = () => null, changed = () => {}, say = () => {}, onRuntime = () => {}, onFailure = () => {}, coaches = COACHES, net = theNet, change = createCoachSwitch() } = {}) {
+export function createWardrobe({ clothes = null /* coach/model/clothes.js */, mine = null /* flow/my-outfit.js */, current = () => null, changed = () => {}, say = () => {}, onRuntime = () => {}, onFailure = () => {}, coaches = COACHES, net = theNet, change = createCoachSwitch() } = {}) {
   let busy = null, line = '', page = 'coach', gone = false; // gone: changed, and the page is starting again: a second tap would write the file once more under it (issue 926)
   const now = () => { const id = coachNow(current())?.id; return coaches.find(c => c.id === id) || null; };
+  const under = () => coachUnder(current()); // in clothes of the person's own: the coach it was made of
   const tell = text => { if (line !== text) { line = text; changed(); } };
   // The pages on the one panel: who is the coach; which top; which trousers.
   const PAGES = { top: { ask: '想穿哪件衣服？', own: '原本的衣服' }, bottom: { ask: '想穿哪條褲子？', own: '原本的褲子' } };
-  const turn = to => { page = to; line = ''; changed(); say(to === 'coach' ? '想讓誰當教練？' : PAGES[to].ask); return true; };
+  const turn = to => { page = to; line = ''; changed(); say(to === 'coach' ? '想讓誰當教練？' : to === 'mine' ? '做一套自己的造型。' : PAGES[to].ask); if (to === 'mine') mine.watch(); return true; };
   const options = () => {
     if (page === 'coach') { const me = now(); return [...coaches.map(c => ({ text: c.name, does: () => coach(c), ...(c === me ? { lacks: '現在的教練' } : c.ready ? { side: c.file ? `${MB(c.bytes)} MB` : '' } : { lacks: '準備中' }) })),
+      ...(mine ? [{ text: '我的造型', side: { sent: '製作中', failed: '沒做成' }[mine.view.state] || '', does: () => turn('mine') }] : []),
       ...(clothes ? [{ text: '換衣服', side: clothes.worn('top')?.name || '', does: () => turn('top') }, { text: '換褲子', side: clothes.worn('bottom')?.name || '', does: () => turn('bottom') }] : [])]; }
+    if (page === 'mine') return [{ text: '① 存參考圖', side: mine.view.coach, does: () => mine.reference() }, { text: '② 上傳新造型', ...(mine.view.state === 'sent' ? { lacks: '製作中' } : {}), does: () => mine.upload() }, { text: '回上一頁', does: () => turn('coach') }];
     const on = clothes.worn(page); return [...clothes.all(page).map(g => ({ text: g.name, does: () => garment(g), ...(g === on ? { lacks: '穿著' } : {}) })), { text: PAGES[page].own, does: () => garment(null), ...(on ? {} : { lacks: '穿著' }) }, { text: '回上一頁', does: () => turn('coach') }];
   };
   async function garment(g) {
@@ -52,15 +55,15 @@ export function createWardrobe({ clothes = null /* coach/model/clothes.js */, cu
   }
   return {
     /** Who stands in the room (venues/cosplay.js): the coach's name, and the two beside her with their pictures. */
-    async people(THREE) { const me = now(); return { me: me?.name || '你的教練', others: await Promise.all(coaches.filter(c => c !== me).slice(0, 2).map(async c => ({ id: c.id, name: c.name, ready: c.ready, map: await picture(c, THREE) }))) }; },
+    async people(THREE) { const me = now(); return { me: me?.name || under()?.name || '你的教練', others: await Promise.all(coaches.filter(c => c !== me).slice(0, 2).map(async c => ({ id: c.id, name: c.name, ready: c.ready, map: await picture(c, THREE) }))) }; },
     /** A line of the room's own on the bar (Luna's clothes, coach/model/outfit.js); '' takes it away. */
     tell: text => { if (!busy) tell(text); },
     choose, chooseById: id => coach(coaches.find(c => c.id === id)),
-    enter() { line = ''; page = 'coach'; say('想讓誰當教練？點一下就換。'); },
+    enter() { line = ''; page = 'coach'; mine?.watch(); say('想讓誰當教練？點一下就換。'); },
     /** What the bottom bar asks (devices/bars choices). */
     get view() {
       const me = now();
-      return { ask: page === 'coach' ? '想讓誰當教練？' : PAGES[page].ask, note: `現在：${me?.name || '你的 GLB'}`, warning: line, meters: [], options: options().map(({ does, ...o }, index) => ({ index, ...o })) };
+      return { ask: page === 'coach' ? '想讓誰當教練？' : page === 'mine' ? '存參考圖 → 請 AI 換衣服 → 上傳' : PAGES[page].ask, note: `現在：${me?.name || (under() ? `${under().name}・我的造型` : '你的 GLB')}`, warning: page === 'mine' ? mine.view.line : line, meters: [], options: options().map(({ does, ...o }, index) => ({ index, ...o })) };
     },
   };
 }
