@@ -61,8 +61,8 @@ test('issue 847: the houses stand so far apart that the camera at a door is in t
   for (const gate of map.gates) {
     const camera = { position: new THREE.Vector3(gate.spot.cx, 1.5, gate.spot.cz) }, controls = { target: new THREE.Vector3() }, clock = performance.now; let t = 0; performance.now = () => t;
     try { const door = createDoor({ camera, controls, stageCamera: { lerpPosition: (a, b, e) => camera.position.lerpVectors(a, b, e), lerpTarget: (a, b, e) => controls.target.lerpVectors(a, b, e), update() {} } }); door.open(gates.door(gate.id), gates.stand(gate)); for (t = 0; t <= 1000; t += 100) { door.step(); // all the way, not only at its end
-      const eye = camera.position; assert.ok(Math.abs(eye.z - gate.spot.street) < TOWN.street / 2 + TOWN.side, `${gate.id}: the camera is off the street`); } } finally { performance.now = clock; }
-    const eye = camera.position; assert.ok(Math.abs(eye.z - gate.spot.street) < TOWN.street / 2 + TOWN.side, `${gate.id}: the camera is off the street`);
+      const eye = camera.position; assert.ok(gate.spot.hill || Math.abs(eye.z - gate.spot.street) < TOWN.street / 2 + TOWN.side, `${gate.id}: the camera is off the street`); } } finally { performance.now = clock; }
+    const eye = camera.position; assert.ok(gate.spot.hill || Math.abs(eye.z - gate.spot.street) < TOWN.street / 2 + TOWN.side, `${gate.id}: the camera is off the street`);
     for (const other of map.gates) assert.ok(Math.abs(eye.x - other.spot.cx) > TOWN.building.w / 2 || Math.abs(eye.z - other.spot.cz) > TOWN.building.d / 2 + .5, `${gate.id}: the camera is in ${other.id}`);
     assert.equal(new THREE.Raycaster(eye, controls.target.clone().sub(eye).normalize()).intersectObjects(gates.group.children, true)[0]?.object.userData.level, gate.id, `${gate.id}: something stands before its door`);
   }

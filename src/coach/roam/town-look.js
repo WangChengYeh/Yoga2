@@ -89,7 +89,7 @@ export function skyAndSea(world) {
 }
 /** The colours of the sea, from the sand out: what play-world.js lays on the ground there. */
 export function seaStrip(deep) {
-  const g = new THREE.PlaneGeometry(400, deep, 1, 12), p = g.attributes.position, out = new Float32Array(p.count * 3), near = new THREE.Color(0x9fe0dc), off = new THREE.Color(0x3f8fb0), c = new THREE.Color();
+  const g = new THREE.PlaneGeometry(660, deep, 1, 12), p = g.attributes.position, out = new Float32Array(p.count * 3), near = new THREE.Color(0x9fe0dc), off = new THREE.Color(0x3f8fb0), c = new THREE.Color();
   for (let i = 0; i < p.count; i++) c.lerpColors(near, off, Math.pow(Math.max(0, Math.min(1, .5 + p.getY(i) / deep)), .7)).toArray(out, i * 3);
   g.setAttribute('color', new THREE.BufferAttribute(out, 3)); return g;
 }

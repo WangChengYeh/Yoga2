@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { LEVELS, VENUES, SHOWS, WITH_FILES } from '../levels/index.js?v=0.18.31';
 import { CHAPTERS } from '../levels/chapters.js?v=0.18.31';
-import { levelOrder, isLesson, isOpen, currentChapter, chapterMap, routeTo, TOWN } from '../coach/roam/level-layout.js?v=0.18.31';
+import { levelOrder, isLesson, isOpen, currentChapter, chapterMap, TOWN } from '../coach/roam/level-layout.js?v=0.18.31';
 import { loadProgress, saveProgress, recordDone } from './level-progress.js?v=0.18.31';
 import { initialLevelState, reduceLevel } from './play-levels-state.js?v=0.18.31';
 import { createGates } from './level-gates.js?v=0.18.31';
@@ -125,7 +125,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
   function walkTo(id) {
     if (way.out) return way.ask(id);
     const place = id.chapter ? town?.door : town?.gates.find(g => g.id === id);
-    if (!place || !playMode.go(routeTo(playMode.state, standAt(place)))) return false;
+    if (!place || !playMode.goTo(standAt(place))) return false;
     if (!id.chapter && LEVELS.find(l => l.id === id)?.kind !== 'hall') {
       const level = LEVELS.find(l => l.id === id);
       prefetch.start(level);

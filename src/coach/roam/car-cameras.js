@@ -28,9 +28,9 @@ const RATIO = 4 / 3, GAP = .012; // a tile's shape; the line between tiles
 /** One of the eight, placed for a car at { x, z, heading }. */
 export function placeCamera(lens, c, car) {
   const sin = Math.sin(car.heading), cos = Math.cos(car.heading), [left, up, ahead] = c.at, look = car.heading + c.yaw * Math.PI / 180, down = c.down * Math.PI / 180;
-  lens.position.set(car.x + left * cos + ahead * sin, up, car.z - left * sin + ahead * cos);
+  const high = (car.y || 0) + up, rise = Math.tan(car.pitch || 0); lens.position.set(car.x + left * cos + ahead * sin, high + ahead * rise, car.z - left * sin + ahead * cos);
   lens.up.set(0, 1, 0); lens.fov = 2 * Math.atan(Math.tan(c.wide * Math.PI / 360) / RATIO) * 180 / Math.PI; lens.aspect = RATIO; lens.updateProjectionMatrix();
-  lens.lookAt(lens.position.x + Math.sin(look) * Math.cos(down), up - Math.sin(down), lens.position.z + Math.cos(look) * Math.cos(down)); lens.updateMatrixWorld(true);
+  lens.lookAt(lens.position.x + Math.sin(look) * Math.cos(down), lens.position.y - Math.sin(down) + rise * Math.cos(c.yaw * Math.PI / 180), lens.position.z + Math.cos(look) * Math.cos(down)); lens.updateMatrixWorld(true);
   return lens;
 }
 /** The picture's size, as parts of the screen (1 × 1): as large as fits between the two bars, its tiles never stretched. */
@@ -45,9 +45,9 @@ export function createCarCameras({ camera, scene, picture, place, height = () =>
   // On the car's outline on the screen, or within a finger of it; not through a house.
   function hit(x, y) {
     const now = place(); if (!now) return false;
-    const { x: cx, z: cz, heading } = now.state, sin = Math.sin(heading), cos = Math.cos(heading);
-    return tapped({ camera, x, y, high: height(), middle: p.set(cx, 1, cz), near: 1.6, blockers: now.blockers, itself: now.car,
-      corner: (i, v) => { const a = i & 1 ? .7 : -.7, b = i & 4 ? 1.3 : -1.3; v.set(cx + a * cos + b * sin, i & 2 ? 1.4 : 0, cz - a * sin + b * cos); } });
+    const { x: cx, y: cy = 0, z: cz, heading } = now.state, sin = Math.sin(heading), cos = Math.cos(heading);
+    return tapped({ camera, x, y, high: height(), middle: p.set(cx, cy + 1, cz), near: 1.6, blockers: now.blockers, itself: now.car,
+      corner: (i, v) => { const a = i & 1 ? .7 : -.7, b = i & 4 ? 1.3 : -1.3; v.set(cx + a * cos + b * sin, cy + (i & 2 ? 1.4 : 0), cz - a * sin + b * cos); } });
   }
   function open() {
     const target = new THREE.WebGLRenderTarget(W * 3, H * 3, { colorSpace: THREE.SRGBColorSpace }); target.scissorTest = true;

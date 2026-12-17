@@ -8,7 +8,8 @@ import { createPlayCoach, crouched } from './play-motion.js?v=0.18.31';
 import { CHEERS } from '../../devices/sound-out/index.js?v=0.18.31';
 import { createPlayWorld } from './play-world.js?v=0.18.31';
 import { createCar } from './play-car.js?v=0.18.31';
-import { STOPS, createTaxiStops } from './taxi-stops.js?v=0.18.31';
+import { STOPS, otherStop, createTaxiStops } from './taxi-stops.js?v=0.18.31';
+import { onHill, groundAt } from './hill.js?v=0.18.31';
 import { createTaxiRide } from './taxi-ride.js?v=0.18.31';
 import { createTownKittens, besideKitten } from './play-kittens.js?v=0.18.31';
 import { routeTo, walkLength } from './level-layout.js?v=0.18.31';
@@ -66,7 +67,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
   }
   const world = createPlayWorld({ lowPower }); scene.add(world);
   // The car on the near street (play-car.js): it moves with the frames while the town is shown and gives way to her.
-  const car = createCar({ lowPower, url: carUrl, onRuntime }); world.add(car.object);
+  const car = createCar({ lowPower, url: carUrl, onRuntime }); world.add(car.object); const mountains = world.getObjectByName('Yoga2Mountains');
   // The two taxi stops and the ride between them (issue 864): taxi-ride.js has her while it is on; whatever else she is asked to do ends it (go, run, place, setMode, setWorld).
   const stops = createTaxiStops({ lowPower }); world.add(stops.group);
   const ride = createTaxiRide({ coach, car, onStep(phase, { from, to, reason }) {
@@ -74,13 +75,22 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
     if (phase === 'door') { yaw = rideYaw(); aim('ride'); }
     if (phase === 'out') say(`${STOPS[to].name}到了，下車囉！`);
     if (phase === 'done' && base?.kind === 'ride') aim('street');
+    if (phase === 'done') { const go_ = onward; onward = null; if (go_ && !reason) go_(); } // where she was really going
   } });
   // The way the camera behind the taxi looks: along the road and a little towards the town (straight on it saw only rock),
   // following the car a little late.
   const TO_TOWN = .42; let yaw = 0;
   const rideYaw = () => { const h = car.state.heading, town = car.townSide().heading - h; return h + TO_TOWN * Math.sign(Math.sin(town)); };
-  const takeTaxi = id => { if (!active || !worldShown) return null; const at = STOPS[id]; return ride.call(id) ? `好，到${at.name}坐計程車，去${at.id === 'west' ? '東' : '西'}站。` : ride.riding ? '已經在計程車上了。' : `好，正要去${at.name}坐計程車。`; };
-  const nearestStop = () => Object.values(STOPS).reduce((a, b) => (walkLength(coach.state, b) < walkLength(coach.state, a) ? b : a)).id;
+  // The hill is reached by taxi only: whoever sends her to a place asks goTo(spot), and she rides first where that is needed.
+  let onward = null;
+  function goTo(spot) {
+    if (!active) return false; const up = onHill(coach.state), walk = () => go(routeTo(coach.state, spot)); if (up === Boolean(spot.hill)) return walk();
+    if (ride.on) { const { phase, to } = ride.state; if (to === 'hill' && spot.hill && phase !== 'walk') { onward = walk; return true; } ride.cancel('another-way'); }
+    coach.run([{ name: 'stop' }]); const from = onHill(coach.state) ? 'hill' : nearestStop(), to = onHill(coach.state) ? 'east' : 'hill'; if (from === 'hill' && spot.hill) return walk();
+    if (!ride.call(from, to)) return false; onward = walk; aim('street'); return true;
+  }
+  const takeTaxi = id => { if (!active || !worldShown) return null; const at = STOPS[id]; return ride.call(id) ? `好，到${at.name}坐計程車，去${STOPS[otherStop(id)].name}。` : ride.riding ? '已經在計程車上了。' : `好，正要去${at.name}坐計程車。`; };
+  const nearestStop = () => onHill(coach.state) ? 'hill' : Object.values(STOPS).filter(s => !s.hill).reduce((a, b) => (walkLength(coach.state, b) < walkLength(coach.state, a) ? b : a)).id;
   const cats = createTownKittens({ lowPower }); world.add(cats.group);
   const mat = coachStage.getObjectByName('Yoga2PracticeMat');
   const keyBase = lights?.key ? lights.key.position.clone() : null;
@@ -109,7 +119,8 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
   // reset it. Shots are from her feet, so the camera goes where she goes.
   const GLIDE_MS = 700, EYES = [0, EYE_Y, 0], person = stageCamera.person;
   let base = null, glide = null, hold = () => false, away = false, range = () => ({}), overviewHook = null, edits = 0;
-  const feet = () => { const s = coach.state; return [s.x, 0, s.z]; }, eyesAt = () => [coach.state.x, EYE_Y, coach.state.z];
+  const ground = () => ride.inside || ride.boarding ? car.state.y : groundAt(coach.state.x, coach.state.z); // how high she stands: on the hill, in the taxi on its way there
+  const feet = () => { const s = coach.state; return [s.x, ground(), s.z]; }, eyesAt = () => [coach.state.x, ground() + EYE_Y, coach.state.z];
   const camNow = () => ({ pos: camera.position.toArray(), target: controls.target.toArray() });
   const offsets = () => { const at = feet(), from = v => v.map((n, i) => n - at[i]), { pos, target } = camNow(); return { pos: from(pos), target: from(target) }; };
   // On the street only farther by the setting, never closer (0.5x put it on a roof).
@@ -123,6 +134,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
     const h = coach.state.heading, [x, , z] = feet();
     const there = turn => { const shot = closeShot(h + turn, camera.fov); return { shot, pos: laid(shot).pos }; };
     if (!world.visible) return (open && [0, .3, -.3, .6, -.6, 1.2, -1.2].map(there).find(({ pos }) => open({ x, z }, new THREE.Vector3(x + pos[0], pos[1], z + pos[2]))))?.shot || closeShot(h, camera.fov);
+    if (ground() > 1) return closeShot(h, camera.fov); // on the hill it is open
     const things = solids(world); // a house across the street, a cat before her legs
     return CLOSE_TURNS.map(there).find(({ pos }) => seesHer(new THREE.Vector3(x + pos[0], pos[1], z + pos[2]), { x, z }, things))?.shot || closeShot(h, camera.fov);
   }
@@ -169,7 +181,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
   // angle above her eyes, and the distance. A swipe left/right, a swipe up/down and a pinch change
   // exactly these; as she walks the camera moves with her and keeps all three.
   function relative() {
-    const s = coach.state, o = camera.position.clone().sub(new THREE.Vector3(s.x, EYE_Y, s.z)), flat = Math.hypot(o.x, o.z);
+    const s = coach.state, o = camera.position.clone().sub(new THREE.Vector3(s.x, ground() + EYE_Y, s.z)), flat = Math.hypot(o.x, o.z);
     const around = Math.atan2(o.x, o.z), wrap = a => ((a * 180 / Math.PI + 540) % 360) - 180;
     return { horizontalDeg: Math.round(wrap(around)), heightDeg: Math.round(Math.atan2(o.y, flat) * 180 / Math.PI), distance: +o.length().toFixed(1) };
   }
@@ -248,8 +260,9 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
     for (; dt > .25; dt -= .25) coach.update(.25); // the coach takes at most 0.25 s a step
     const motion = crouched(coach.update(dt), ride.stoop), s = coach.state;
     cheerFollows(s.dance);
-    coachStage.position.set(s.x, s.y, s.z); coachStage.rotation.y = s.heading;
-    now.set(s.x, 0, s.z);
+    const high = ground(); mountains.userData.whole = high > .5 || car.state.y > .5;
+    coachStage.position.set(s.x, high + s.y, s.z); coachStage.rotation.y = s.heading;
+    now.set(s.x, high, s.z);
     const moved = now.clone().sub(last);
     if (moved.lengthSq() > 0) { stageCamera.addPosition(moved); stageCamera.addTarget(moved); last.copy(now); }
     if (lights?.key && keyBase) { lights.key.position.copy(keyBase).add(now); lights.key.target.position.copy(now); }
@@ -281,7 +294,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
     // The town's kittens and what can stand before them (kitten-look.js), while the open town is shown.
     get kittens() { return active && worldShown ? { key: 'town', cats, blockers: [world], busy: coach.state.doing === 'walk',
       // How far she is from one, whether she stands still, walking up to it and turning to it.
-      far: s => Math.hypot(s.x - coach.state.x, s.z - coach.state.z), still: !coach.state.busy, walk: s => go(routeTo(coach.state, besideKitten(s, coach.state))), face: s => coach.turnTo(Math.atan2(s.x - coach.state.x, s.z - coach.state.z)) } : null; },
+      far: s => Math.hypot(s.x - coach.state.x, s.z - coach.state.z), still: !coach.state.busy, walk: s => goTo({ ...besideKitten(s, coach.state) }), face: s => coach.turnTo(Math.atan2(s.x - coach.state.x, s.z - coach.state.z)) } : null; },
     cameraView: () => ({ camera: camera.position.toArray().map(v => +v.toFixed(2)), target: controls.target.toArray().map(v => +v.toFixed(2)) }),
   };
   // The open map shown or hidden while playing; shown again, its sky comes back too.
@@ -289,7 +302,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
   // Walks her along the points (the town's roads) at once, instead of what she was doing.
   const go = points => { if (active) { ride.cancel('walk'); coach.go(points); aim('street'); } return active; };
   // Stands her at x, z at once (the camera is set by whoever calls this).
-  const place = (x, z, heading = 0) => { if (!active) return false; ride.cancel('placed', { place: false }); coachStage.visible = true; coach.place(x, z, heading); coachStage.position.set(x, 0, z); coachStage.rotation.y = heading; last.set(x, 0, z); return true; };
+  const place = (x, z, heading = 0) => { if (!active) return false; ride.cancel('placed', { place: false }); coachStage.visible = true; coach.place(x, z, heading); coachStage.position.set(x, groundAt(x, z), z); coachStage.rotation.y = heading; last.set(x, groundAt(x, z), z); return true; };
   // A tap on a taxi stop's sign: she takes the taxi from there (high: the screen's height in pixels).
   const stopAt = (x, y, high) => (active && worldShown ? stops.hit(x, y, camera, high, [world]) : null);
   const taxiStops = { what: (x, y, high) => { const id = stopAt(x, y, high); return id ? { kind: 'taxi-stop', name: id } : null; },
@@ -297,7 +310,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
   // The town seen from above, out of a level (flow/overlook.js): its taxi drives and its cats move, she is not in it.
   let aliveAt = 0;
   const alive = () => { const t = clock(), dt = Math.min(.25, Math.max(0, t - aliveAt)); aliveAt = t; car.update(dt, null); cats.update(t); };
-  return { taxiStops, alive, setMode, run, speech, cheer, get timeline() { return timeline.map(e => ({ ...e })); }, go, place, update, setWorld, world, setLevelTool: fn => { levelTool = fn; }, setLeave: fn => { leave = fn; }, active: () => active,
+  return { taxiStops, alive, setMode, run, speech, cheer, get timeline() { return timeline.map(e => ({ ...e })); }, go, goTo, place, update, setWorld, world, setLevelTool: fn => { levelTool = fn; }, setLeave: fn => { leave = fn; }, active: () => active,
     // The camera (issue 206): aim at a shot; hold the director while something else moves the camera
     // (a door opening); the bird's-eye view (「俯瞰街景」) and how far and how low it may go are the map's.
     // 相機遠近 changed (issue 222): it glides to the new distance.

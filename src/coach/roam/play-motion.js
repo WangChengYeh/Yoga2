@@ -5,6 +5,7 @@
 // Map: x to the east, z to the south (towards the first camera), metres; the mat is at 0,0.
 // heading 0 = facing south (the camera); the coach's left is then the east (+x).
 // Turning left raises the heading; forward = (sin heading, cos heading).
+import { onHill, keepOn } from './hill.js?v=0.18.31';
 import { WALK } from './road.js?v=0.18.31';
 
 export const SPEED = Object.freeze({ walk: .9, turn: Math.PI, stride: .6, jump: .7, town: 2.8 });
@@ -53,7 +54,7 @@ export function createPlayCoach() {
     }
     if (action.type === 'walk') {
       const dir = action.back ? -1 : 1;
-      const tx = clampX(me.x + dir * Math.sin(me.heading) * action.metres), tz = clampZ(me.z + dir * Math.cos(me.heading) * action.metres);
+      const wx = me.x + dir * Math.sin(me.heading) * action.metres, wz = me.z + dir * Math.cos(me.heading) * action.metres, [tx, tz] = onHill(me) ? keepOn(wx, wz) : [clampX(wx), clampZ(wz)];
       const metres = Math.hypot(tx - me.x, tz - me.z);
       return { ...action, fromX: me.x, fromZ: me.z, tx, tz, t: 0, duration: metres / (action.speed || SPEED.walk) };
     }
