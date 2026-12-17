@@ -3,7 +3,7 @@
 // anywhere else, and the camera is back where it was. In the town she walks up to a far one first (issue 789: 「點太遠的貓咪，
 // 要走過去進到一公尺先」); it waits for her. While it looks, the camera follows the source 'kitten' (devices/stage-camera), so the map and the lesson leave it alone.
 import * as THREE from 'three';
-import { NEAR } from './play-kittens.js?v=0.18.17';
+import { NEAR, TOO_NEAR } from './play-kittens.js?v=0.18.17';
 
 const GLIDE = .7, REACH = 20;                       // seconds there and back; how near a finger must come, in pixels
 
@@ -70,7 +70,7 @@ export function createKittenLook({ camera, controls, stageCamera, places, height
       if (look) { if (!look.back) { look.back = true; look.start = now; look.cats.notice(look.index, null); look.to = { pos: camera.position.clone(), target: controls.target.clone(), magnify: camera.zoom }; } return true; }
       const found = hit(x, y); if (!found) return false;
       leave(); const { place, index, s } = found;
-      if (place.walk && place.far(s) > NEAR) { if (!place.walk(s)) return false; going = { cats: place.cats, index, key: place.key }; place.cats.notice(index, place.eyes); onRuntime('kitten', { phase: 'walk', code: `${place.key}:${index}` }); }
+      if (place.walk && (place.far(s) > NEAR || place.far(s) < TOO_NEAR)) { if (!place.walk(s)) return false; going = { cats: place.cats, index, key: place.key }; place.cats.notice(index, place.eyes); onRuntime('kitten', { phase: 'walk', code: `${place.key}:${index}` }); }
       else begin(place, index, s, now);
       return true;
     },

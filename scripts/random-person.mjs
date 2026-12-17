@@ -3,7 +3,7 @@
 // now, picks one by chance, waits a while, and goes on. Photos are taken by chance. The program notes what it can notice
 // itself; whether something looks wrong is for Claude, who reads the sheets (docs/BUILD-TEST.md 「隨機的人」).
 //
-//   node scripts/random-person.mjs [--steps 40] [--seed N] [--url https://…]     a walk
+//   node scripts/random-person.mjs [--steps 40] [--seed N] [--size 880x412] [--url https://…]     a walk
 //   node scripts/random-person.mjs --again test-results/random/<seed>            the same walk again (what is not there is left out)
 //   node scripts/random-person.mjs --issue test-results/random/<seed> --step N --title 「…」 --say 「…」   Claude has judged: an issue
 // Writes test-results/random/<seed>/: walk.json (every step), photos, sheet-N.jpg (twelve photos each, with their steps).
@@ -20,6 +20,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)), REPO = 'WangChengYeh/Yo
 if (arg('issue')) { await issue(resolve(arg('issue')), Number(arg('step')), arg('title'), arg('say')); process.exit(0); }
 
 const again = arg('again') ? JSON.parse(await readFile(join(arg('again'), 'walk.json'), 'utf8')) : null;
+const [W, H] = (again?.size || arg('size', '412x880')).split('x').map(Number); // another screen: --size 880x412 (on its side), 820x1180 (a tablet)
 const seed = again?.seed ?? Number(arg('seed', Math.floor(Math.random() * 1e6))), steps = again?.steps.length ?? Number(arg('steps', 40)), roll = dice(seed);
 const out = resolve('test-results/random', String(seed) + (again ? '-again' : '')); await rm(out, { recursive: true, force: true }); await mkdir(out, { recursive: true });
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.wasm': 'application/wasm', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.mp3': 'audio/mpeg' };
@@ -28,7 +29,7 @@ if (server) await new Promise(ok => server.listen(0, '127.0.0.1', ok));
 const url = arg('url') || `http://127.0.0.1:${server.address().port}/`, chrome = findChrome(); if (!chrome) { console.error('Set CHROMIUM_BIN to an installed Chrome/Chromium.'); process.exit(2); }
 const profile = await mkdtemp(join(tmpdir(), 'yoga2-random-')), debug = 9700 + Math.floor(Math.random() * 200);
 const browser = spawn(chrome, ['--headless=new', `--user-data-dir=${profile}`, `--remote-debugging-port=${debug}`, '--no-first-run', '--mute-audio', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', ...(process.platform === 'darwin' ? ['--use-angle=metal', '--enable-gpu'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']), 'about:blank'], { stdio: 'ignore' });
-const walk = { seed, url: arg('url') || 'local', version: JSON.parse(await readFile('version.json', 'utf8')).version, startedAt: new Date().toISOString(), steps: [], found: [] };
+const walk = { seed, size: `${W}x${H}`, url: arg('url') || 'local', version: JSON.parse(await readFile('version.json', 'utf8')).version, startedAt: new Date().toISOString(), steps: [], found: [] };
 let step = 0; const found = (what, sure = true) => { const at = { step, what, sure }; if (!walk.found.some(f => f.what === what)) { walk.found.push(at); console.log(`${sure ? '!!' : '??'} ${step} ${what}`); return true; } return false; };
 try {
   let target; for (let i = 0; i < 60 && !target; i++) { await sleep(500); try { target = (await (await fetch(`http://127.0.0.1:${debug}/json`)).json()).find(t => t.type === 'page'); } catch { /* not up yet */ } }
@@ -46,7 +47,7 @@ try {
   // No report is sent and no AI model is downloaded.
   await send('Network.setBlockedURLs', { urls: ['*api.github.com*', '*trycloudflare*', '*huggingface*', '*.litertlm*'] });
   await send('Page.addScriptToEvaluateOnNewDocument', { source: await readFile(new URL('./random-person/in-page.js', import.meta.url), 'utf8') });
-  await send('Emulation.setDeviceMetricsOverride', { width: 412, height: 880, deviceScaleFactor: 1.5, mobile: true }); await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+  await send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: 1.5, mobile: true }); await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
   const ready = async (ms, why) => { const end = Date.now() + ms; while (Date.now() < end) { try { if (await page(`return Boolean(window.__yoga2Levels && document.getElementById('loading')?.hidden)`)) return true; } catch { /* between two pages */ } await sleep(300); } found(`${why}：載入超過 ${ms / 1000} 秒`); return false; };
   await send('Page.navigate', { url }); await ready(90000, '打開網頁'); await tap(200, 300); await sleep(1200);
 
@@ -58,12 +59,12 @@ try {
     if (!does) { console.log(`   ${step} （不在畫面上）${old.kind} ${old.name}`); continue; }
     const did = { step, kind: does.kind, name: does.name, at: new Date().toISOString(), in: [before.level || (before.town ? '小鎮' : '瑜伽館'), before.phase].filter(Boolean).join('／'), options: seen.map(s => `${s.kind}:${s.name}`) };
     if (slowUntil && step >= slowUntil) { slowUntil = 0; await send('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 }); }
-    const x = 60 + roll() * 290, y = 160 + roll() * 420;
+    const x = W * (.15 + roll() * .7), y = H * (.18 + roll() * .48);
     if (does.points) { const [px, py] = does.points[Math.floor(roll() * does.points.length)]; await tap(px, py); }
     else if (does.kind === 'button') await tap(does.x, does.y);
     else if (does.kind === 'select') { did.value = does.value ?? does.options[Math.floor(roll() * does.options.length)]; await page(`const e=document.getElementById(${JSON.stringify(does.id)});if(e){e.value=${JSON.stringify(did.value)};e.dispatchEvent(new Event('change',{bubbles:true}));}`); }
     else if (does.kind === 'turn') { const dx = (roll() - .5) * 300, dy = (roll() - .5) * 260; await touch('touchStart', [[x, y]]); for (let k = 1; k <= 10; k++) { await touch('touchMove', [[x + dx * k / 10, y + dy * k / 10]]); await sleep(25); } await touch('touchEnd', []); }
-    else if (does.kind === 'zoom') { const from = 40 + roll() * 60, to = 30 + roll() * 110; for (let k = 0; k <= 10; k++) { const d = from + (to - from) * k / 10; await touch(k ? 'touchMove' : 'touchStart', [[206 - d, 420], [206 + d, 420]]); await sleep(25); } await touch('touchEnd', []); }
+    else if (does.kind === 'zoom') { const from = 40 + roll() * 60, to = 30 + roll() * 110; for (let k = 0; k <= 10; k++) { const d = from + (to - from) * k / 10; await touch(k ? 'touchMove' : 'touchStart', [[W / 2 - d, H * .48], [W / 2 + d, H * .48]]); await sleep(25); } await touch('touchEnd', []); }
     else if (does.kind === 'say') await page(`const i=document.getElementById('voice-input');i.value=${JSON.stringify(does.name)};document.getElementById('voice-form').dispatchEvent(new Event('submit',{cancelable:true,bubbles:true}));`);
     else if (does.kind === 'memory') await page('return window.__person.memory()');
     else if (does.kind === 'slow') { slowUntil = step + 4; await send('Network.emulateNetworkConditions', { offline: false, latency: 300, downloadThroughput: 60e3, uploadThroughput: 30e3 }); }
@@ -86,10 +87,10 @@ try {
   // Twelve photos to a sheet, each with what was done before it, for Claude to look at.
   const shown = walk.steps.filter(s => s.photo?.name); await send('Network.setBlockedURLs', { urls: [] }); await send('Emulation.setTouchEmulationEnabled', { enabled: false });
   for (let n = 0; n * 12 < shown.length; n++) {
-    const cells = await Promise.all(shown.slice(n * 12, n * 12 + 12).map(async s => `<figure><figcaption><b>${s.step}</b> ${s.kind} ${s.name}${s.value ? `=${s.value}` : ''}<br>${s.after || ''}</figcaption><img src="data:image/jpeg;base64,${(await readFile(join(out, s.photo.name))).toString('base64')}"></figure>`)), rows = Math.ceil(cells.length / 4);
-    await send('Emulation.setDeviceMetricsOverride', { width: 1240, height: rows * 700, deviceScaleFactor: 1, mobile: false });
+    const cells = await Promise.all(shown.slice(n * 12, n * 12 + 12).map(async s => `<figure><figcaption><b>${s.step}</b> ${s.kind} ${s.name}${s.value ? `=${s.value}` : ''}<br>${s.after || ''}</figcaption><img src="data:image/jpeg;base64,${(await readFile(join(out, s.photo.name))).toString('base64')}"></figure>`)), across = W > H ? 2 : 4, tall = Math.round((1240 - 6 * (across - 1)) / across * H / W), rows = Math.ceil(cells.length / across);
+    await send('Emulation.setDeviceMetricsOverride', { width: 1240, height: rows * (tall + 46), deviceScaleFactor: 1, mobile: false });
     await send('Page.navigate', { url: 'about:blank' }); await sleep(300); const tree = await send('Page.getFrameTree');
-    await send('Page.setDocumentContent', { frameId: tree.result.frameTree.frame.id, html: `<style>body{margin:0;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;font:15px sans-serif}figure{margin:0}figcaption{height:40px;overflow:hidden}img{width:100%;height:652px;object-fit:contain}</style>${cells.join('')}` }); await sleep(700);
+    await send('Page.setDocumentContent', { frameId: tree.result.frameTree.frame.id, html: `<style>body{margin:0;display:grid;grid-template-columns:repeat(${across},1fr);gap:6px;font:15px sans-serif}figure{margin:0}figcaption{height:40px;overflow:hidden}img{width:100%;height:${tall}px;object-fit:contain}</style>${cells.join('')}` }); await sleep(700);
     await writeFile(join(out, `sheet-${n + 1}.jpg`), Buffer.from((await send('Page.captureScreenshot', { format: 'jpeg', quality: 80 })).result.data, 'base64'));
   }
   ws.close(); console.log(`\nseed ${seed}：${walk.steps.length} 步，照片 ${shown.length} 張，程式注意到 ${walk.found.length} 件\n${out}`);

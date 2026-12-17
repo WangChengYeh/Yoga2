@@ -26,6 +26,7 @@ export function createStageCamera({ camera, controls = null }) {
   const limits = {}; let lowest = null;
   const aboveFloor = () => { if (controls && lowest === null) lowest = controls.maxPolarAngle; if (!controls?.target || !(lowest > 0)) return; controls.maxPolarAngle = who?.() === 'show' ? lowest : Math.min(lowest, floorAngle(controls.target.y, camera.position.distanceTo(controls.target))); };
   for (const key of LIMITS) Object.defineProperty(limits, key, { enumerable: true, get: () => (key === 'maxPolarAngle' ? lowest ?? controls?.[key] : controls?.[key]), set: value => { if (!controls) return; if (key === 'maxPolarAngle') { lowest = value; aboveFloor(); } else controls[key] = value; } });
+  let under = 0;
   Object.preventExtensions(limits); // a key that is not a limit is a mistake
   const base = {
     camera, controls, limits,
@@ -83,6 +84,12 @@ export function createStageCamera({ camera, controls = null }) {
     get far() { return camera.far; }, set far(value) { camera.far = value; },
     get aspect() { return camera.aspect; }, set aspect(value) { camera.aspect = value; },
     project() { camera.updateProjectionMatrix(); },
+    /** A bar covers the picture's lowest px: the shot is framed in what is above it, and the place goes on behind the bar. 0: the whole picture. */
+    underBar(px, { width, height } = {}) {
+      if (!(width > 0 && height > px)) return; if (!px) { if (under) { under = 0; camera.clearViewOffset(); camera.aspect = width / height; camera.updateProjectionMatrix(); } return; }
+      const key = `${px}:${width}:${height}`; if (under === key && camera.view?.enabled && camera.view.fullHeight === height - px) return; under = key;
+      camera.setViewOffset(width, height - px, 0, 0, width, height);
+    },
     /** The person's turning and the damping take effect (once a frame, and after a jump). */
     update() { aboveFloor(); controls?.update(); },
     /** May the person turn and zoom it? Decided in one place (app.js, issue 579). */

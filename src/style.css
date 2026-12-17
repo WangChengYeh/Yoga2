@@ -348,3 +348,11 @@ body:has(#practice-settings[open]) .pose-digits{visibility:hidden}
 /* The app did not start (index.html, boot-watch): the message has the whole page, nothing lies on its button. */
 .not-started body{overflow:hidden}.not-started body *{visibility:hidden}
 .not-started #loading{visibility:visible;position:fixed;inset:0;z-index:1000;border-radius:0;background:#eef3ea;opacity:1}.not-started #loading *{visibility:visible}
+/* On its side, and on a tablet, the bottom bar is one row over the picture: the show's line is in it, between the level's
+   name and the buttons. It lay over her body. The show's camera frames her above the bar (coach/show/player.js). */
+@media(orientation:landscape),(min-width:761px){
+  body.practice-fullscreen .level-panel[data-phase="show"]{height:60px;box-sizing:border-box}
+  body.practice-fullscreen .level-panel[data-phase="show"] strong{flex:0 1 150px}
+  body.practice-fullscreen .studio:has(.level-panel[data-phase="show"]:not([hidden])) .show-caption{left:calc(max(12px,env(safe-area-inset-left)) + 168px);right:calc(max(12px,env(safe-area-inset-right)) + 168px);bottom:max(16px,env(safe-area-inset-bottom));height:60px;transform:none;max-width:none;box-sizing:border-box;display:flex;align-items:center;justify-content:center;text-align:center;padding:3px 10px;border:0;border-radius:0;background:none;color:#294d3e;font-size:14px;line-height:1.3;white-space:normal;overflow:hidden;z-index:14}
+  body.practice-fullscreen .studio:has(.level-panel[data-phase="show"]:not([hidden])) .show-caption[hidden]{display:none}
+}

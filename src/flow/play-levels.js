@@ -19,6 +19,7 @@ import { el } from '../devices/display/dom.js?v=0.18.17';
 import { createPicture } from '../devices/display/picture.js?v=0.18.17';
 import { createMapView } from '../devices/stage-camera/map-view.js?v=0.18.17';
 import { createShowPlayer, showNeedsTap, SHOW_END, showEndHold } from '../coach/show/player.js?v=0.18.17';
+import { createPlaceBehind } from './place-behind.js?v=0.18.17';
 import { createVenueLoader } from './level-venue.js?v=0.18.17';
 import { createDoor } from './level-door.js?v=0.18.17';
 import { createLevelPanel } from './level-panel.js?v=0.18.17';
@@ -45,7 +46,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
   // 2026-12-15: 「把demo 改成tour, tour 從第一關開始」).
   const tour = createTour({ levels: () => order.filter((l, i) => l.kind === 'hall' || (isLesson(l) && open(i))), at: () => state, go: number => flow.command({ name: 'go_level', arguments: { number } }, 'tour'),
     inTown: () => playMode.active(), toTown: () => { mode(true); render(); }, dispatch: event => dispatch(event), say: text => say(text), speaking: () => speaking(), onRuntime });
-  let venue = null, venueSky = null, show = null, samples = [], token = 0, driving = false, soundBlocked = false;
+  let venue = null, show = null, samples = [], token = 0, driving = false, soundBlocked = false;
   // Play mode switched by the level itself (not by the person): playModeChanged ignores these.
   // The practice background, so play mode never keeps a venue's sky as the one to go back to.
   const practiceBackground = scene.background;
@@ -53,6 +54,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
   const gates = createGates(); playMode.world.add(gates.group);
   const fade = el(document, 'level-fade');
   // The show of the level on screen (coach/show/player.js): it owns the coach and the camera while it plays.
+  const behind = createPlaceBehind({ scene, stageCamera, practiceView });
   const player = createShowPlayer({ document, scene, camera, controls, practiceView, stageCamera, picture, sound, voice, getCoach, show: () => show, venue: () => venue, onRuntime, sayInTurn, changed: () => render() });
   // A show that asks (level-game.js): it answers for the question, the choice and the ending.
   const game = createLevelGame({ stage: () => player.stage, say: sayInTurn, speaking: () => Boolean(speaking()), more: () => sayMore(), hush: () => voice?.pause?.(), changed: () => render(), lesson: () => dispatch({ type: 'game-lesson' }), ended: () => dispatch({ type: 'show-done' }), storage, onRuntime });
@@ -158,14 +160,10 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
   const wait = ms => new Promise(done => setTimeout(done, ms));
   async function fadeTo(dark) { fade?.classList.toggle('dark', dark); await wait(FADE_MS); }
 
-  function setBackground() { if (venueSky != null) scene.background = new THREE.Color(venueSky); }
-  // What a venue changes outside its own group (fog), put back when it goes.
-  let sceneBefore = null;
   function leaveVenue() {
     player.stop(); player.until = 0; game.stop(); live.stop();
     if (venue) { scene.remove(venue.group); venue.dispose?.(); ledger?.release('venue'); }
-    if (sceneBefore) { scene.fog = sceneBefore.fog; scene.environment = sceneBefore.environment; scene.environmentIntensity = sceneBefore.environmentIntensity; sceneBefore = null; }
-    venue = null; venueSky = null; show = null;
+    behind.leave(); venue = null; show = null;
   }
 
   function dispatch(event) {
@@ -255,14 +253,11 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
         return;
       }
       if (my !== token) { leaveVenue(); return; }
-      scene.add(venue.group); venueSky = venue.sky ?? null;
-      sceneBefore = { fog: scene.fog, environment: scene.environment, environmentIntensity: scene.environmentIntensity };
-      if (venue.fog) scene.fog = venue.fog;
-      if (venue.environment?.texture) { scene.environment = venue.environment.texture; scene.environmentIntensity = venue.environment.intensity; }
+      scene.add(venue.group); behind.enter(venue);
       // The venue's lesson spot (mat) is the world's origin, where the course and the practice camera are.
       const spot = venue.mat || { x: 0, z: 0 }; venue.group.position.set(-spot.x, 0, -spot.z);
       // The coach starts at the venue's centre: play mode again, without the open map.
-      mode(false); mode(true); playMode.setWorld(false); setBackground();
+      mode(false); mode(true); playMode.setWorld(false); behind.show();
       // A new place, a new camera (issue 206: 「離開一個場域，相機位置要重設」): close in front of
       // her at the venue's centre, not where the door left it in the town. A show takes it from here;
       // after the show the glide to the mat ends here too.
@@ -288,7 +283,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
       // Back from the lesson in the middle of a show that asks, or once more from its end: the place as it was at first.
       if (before.phase === 'lesson' || before.phase === 'result') {
         await fadeTo(true); if (my !== token) return;
-        course.leave(); mode(false); mode(true); playMode.setWorld(false); setBackground();
+        course.leave(); mode(false); mode(true); playMode.setWorld(false); behind.show();
         const spot = venue.mat || { x: 0, z: 0 }; venue.group.position.set(-spot.x, 0, -spot.z); fadeTo(false);
       }
       if (player.stage && before.phase === 'show') { startGame(here); return; } // 再玩一次: she is on stage already
@@ -305,7 +300,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
       // origin, the camera glides from the show's last shot to the practice view, she turns to face
       // it and the mat opens under her feet.
       const last = player.leave();
-      mode(false); setBackground();
+      mode(false); behind.show({ lesson: true });
       player.settleAt(last);
       // The course pack's courses in order: 第 2 關 its first course, 第 3 關 the second… (level-course.js).
       const taught = levelCourse(here.number);
@@ -323,7 +318,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
       // The menu's Tour walks every level: it does not count as the person's own (their progress stays as it was).
       if (!tour.on) { progress = recordDone(progress, here.id, scores); saveProgress(progress, storage); }
       chapter = currentChapter(order, progress.done);
-      mode(true); playMode.setWorld(false); setBackground();
+      mode(true); playMode.setWorld(false); behind.show();
       playMode.aim?.('close', { now: true });
       playMode.run([{ name: 'jump', arguments: { times: 2 } }]);
       render(scores);
@@ -439,7 +434,8 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
           return null;
         case 'back_to_map':
           if (way.out) { way.ask(null); return '好，回到關卡地圖。'; }
-          if (!inLevel) { if (!playMode.active()) mode(true); render(); return playMode.active() ? '已經在關卡地圖了。' : null; }
+          // From the yoga hall it is the button's way out: out of its door, with the view over the town (said, the camera stayed where the lesson had it).
+          if (!inLevel) { const out = !playMode.active(); if (out) playMode.setMode(true); render(); return !playMode.active() ? null : out ? '好，回到關卡地圖。' : '已經在關卡地圖了。'; }
           dispatch({ type: 'map', by: `command:${by}` }); return '好，回到關卡地圖。';
         case 'again_level':
           if (at !== 'result') return null;

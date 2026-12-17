@@ -42,6 +42,11 @@ export function createBars(document) {
     }
   };
   const bars = {
+    /** How many px of the picture (its element) the level's bottom bar lies over: 0 on an upright phone, where the picture ends above it. */
+    covers(picture) {
+      const box = el(document, 'level-panel')?.getBoundingClientRect?.(), at = picture?.getBoundingClientRect?.(); if (!box?.height || !at?.height || box.top < at.top + at.height / 2) return 0;
+      return Math.max(0, Math.round(at.bottom - box.top));
+    },
     scores: {
       /** { inFrame, match } as 0–9 (null: no number yet); null: no scores, the place is empty. */
       set(scores) { last = scores || null; drawScores(); },
