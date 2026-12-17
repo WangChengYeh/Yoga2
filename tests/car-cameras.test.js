@@ -8,7 +8,7 @@ function town({ blockers = [] } = {}) {
   const camera = new THREE.PerspectiveCamera(45, 412 / 880, .1, 400); camera.position.set(0, 12, 14); camera.lookAt(0, 0, 3); camera.updateMatrixWorld(true);
   const car = new THREE.Group(), drawn = [], over = [], log = [], t = { camera, car, drawn, over, log, state: { x: 0, z: 3, heading: -Math.PI / 2 }, town: true };
   const picture = { drawInto: (target, scene, eye, o) => drawn.push({ shown: car.visible, tile: target.viewport.toArray(), o }), drawOver: (scene, lens) => over.push(scene.children.length) };
-  t.cams = createCarCameras({ camera, scene: new THREE.Scene(), picture, height: () => 880, names: () => null, place: () => (t.town ? { car, state: t.state, blockers } : null), onRuntime: (type, d) => log.push(d.phase) });
+  t.cams = createCarCameras({ camera, scene: new THREE.Scene(), picture, height: () => 880, names: () => null, place: () => (t.town ? { car, state: t.state, blockers, riding: t.riding } : null), onRuntime: (type, d) => log.push(d.phase) });
   return t;
 }
 test('eight cameras where a Tesla has them: three ahead, two to the sides ahead, two to the sides back, one behind; nine tiles, none twice', () => {
@@ -38,4 +38,9 @@ test('behind a house it is not tapped; into a level or the hall, and it is gone'
 });
 test('the picture fits the screen, upright or lying, and its tiles keep their shape', () => {
   for (const aspect of [390 / 844, 768 / 1024, 1920 / 1080]) { const { w, h } = pictureSize(aspect); assert.ok(w <= .94 && h <= .63, `${aspect}`); assert.ok(Math.abs(w * aspect / h - 4 / 3) < 1e-9); }
+});
+
+test('opened in the taxi, it goes away when she gets out; opened from the street, it stays', () => {
+  const t = town(), p = new THREE.Vector3(0, .7, 3).project(t.camera); t.riding = true; t.cams.tap(p.x, p.y); t.cams.draw(); t.cams.draw(); assert.equal(t.cams.on, true);
+  t.riding = false; t.cams.draw(); assert.equal(t.cams.on, false); t.cams.tap(p.x, p.y); t.cams.draw(); t.cams.draw(); assert.equal(t.cams.on, true);
 });

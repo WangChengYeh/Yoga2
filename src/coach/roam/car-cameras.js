@@ -78,7 +78,9 @@ export function createCarCameras({ camera, scene, picture, place, height = () =>
     tap(x, y) { if (view) { close(); return true; } if (!hit(x, y)) return false; open(); return true; },
     /** After the frame itself is drawn: the next tiles, and the picture over the frame. */
     draw() {
-      if (!view) return; if (!place()) return close();
+      if (!view) return; const now = place(); if (!now) return close();
+      // She has got out: it lay over her where she stands.
+      if (view.riding && !now.riding) return close(); view.riding = Boolean(now.riding);
       for (let i = 0; i < each; i++) { tile(turn); turn = (turn + 1) % TILES.length; }
       const { w, h } = pictureSize(camera.aspect), edge = .012;
       view.shown.scale.set(w, h, 1); view.label?.scale.set(w, h, 1); view.back.scale.set(w + edge, h + edge * camera.aspect, 1);
