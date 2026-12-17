@@ -376,7 +376,7 @@ function animate(now) {
     turn = coachTurn(motionAt(frame.lesson.id, frame.localTime));
     const down = kittenLook?.crouch || 0, cat = down && kittenLook.at; // before a kitten of the hall: she turns to it and crouches
     if (cat) kittenTurn = Math.atan2(cat.x, cat.z); if (down) turn += Math.atan2(Math.sin(kittenTurn - turn), Math.cos(kittenTurn - turn)) * down;
-    if (coachStage && !playMode?.active()) coachStage.rotation.y = turn;
+    if (coachStage && !playMode?.active()) coachStage.rotation.set(0, turn, 0);
     pose(frame.localTime, frame.lesson.id, down ? crouched(motionAt(frame.lesson.id, frame.localTime), down) : undefined);
   }
   levels?.update();
@@ -391,7 +391,7 @@ function animate(now) {
   // The need for the microphone changed (a show's music began or ended, the mouth moved): act on it now, not at the next 3 s check.
   { const need = micNeededNow(); if (need !== micNeed) { micNeed = need; runtimeLog.record('mic-need', { phase: need ? 'on' : 'off', code: levels?.drivesCoach() ? 'show' : 'none' }); defaultMedia?.check(); } }
   const sceneStart=performance.now();
-  if(coachStage&&state.ready&&!playMode?.active()){coachStage.position.set(0,0,0);coachStage.rotation.y=levels?.drivesCoach()?0:turn;}
+  if(coachStage&&state.ready&&!playMode?.active()){coachStage.position.set(0,0,0);coachStage.rotation.set(0, levels?.drivesCoach()?0:turn, 0);}
   if(state.ready&&coachSkeletonSource&&$('coach-skeleton-toggle').checked){
     coachSkeleton ||= createSkeletonLayer({parent:coachStage,color:0xb25813,name:'Yoga2CoachSkeleton'});
     coachSkeleton.update(coachSkeletonSource());

@@ -234,3 +234,11 @@ test('issue 942: loaded while the stage is turned about out in the town, she sta
   const placed = async turn => { const model = await loadCharacter('public/coaches/orange.glb'), stage = new THREE.Group(), world = new THREE.Group(); world.add(stage); stage.add(model); stage.position.set(turn * 4, 0, -9 * turn); stage.rotation.y = turn * Math.PI; stage.updateMatrixWorld(true); prepareStandingCoach(model); assert.ok(stage.quaternion.angleTo(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), turn * Math.PI)) < 1e-6 && stage.position.x === turn * 4, 'the stage is where it was'); return model; };
   const a = await placed(0), b = await placed(1); assert.ok(a.position.distanceTo(b.position) < .01, b.position.toArray().join()); assert.ok(a.quaternion.angleTo(b.quaternion) < .01, 'back to front');
 });
+
+test('issue 942: the stage is turned with all three of its angles, so it always comes back to the front', async () => {
+  const model = await loadCharacter('public/coaches/orange.glb'), stage = new THREE.Group(); stage.add(model); stage.rotation.set(0, Math.PI, 0); prepareStandingCoach(model); // out in the town, about the other way
+  stage.rotation.set(0, 0, 0); assert.ok(new THREE.Vector3(0, 0, 1).applyQuaternion(stage.quaternion).z > .999);
+  // Put back from a quaternion, half a turn reads (180°, 0, 180°): writing y alone then leaves her back to front in the lesson.
+  const { readFileSync, readdirSync } = await import('node:fs'), src = new URL('../src/', import.meta.url);
+  for (const f of readdirSync(src, { recursive: true })) if (f.endsWith('.js')) assert.doesNotMatch(readFileSync(new URL(f, src), 'utf8'), /[sS]tage\.rotation\.[xyz] ?=[^=]/, `${f}: stage.rotation.set(0, turn, 0)`);
+});

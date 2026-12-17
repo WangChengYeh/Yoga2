@@ -199,11 +199,11 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
     held = null; coach.reset(); cheerFollows(null);
     glide = null; base = null; away = false; person.reset(); edits = person.edits;
     // The stage goes back to the mat first, so the mat keeps its place when it is attached back.
-    coachStage.position.set(0, 0, 0); coachStage.rotation.y = 0; coachStage.updateMatrixWorld(true);
+    coachStage.position.set(0, 0, 0); coachStage.rotation.set(0, 0, 0); coachStage.updateMatrixWorld(true);
     if (mat) (on ? scene : coachStage).attach(mat); // the mat stays where it is while the coach walks
     world.visible = on && worldShown;
     if (on) { savedBackground = scene.background; scene.background = new THREE.Color(SKY); } else scene.background = savedBackground;
-    coachStage.position.set(0, 0, 0); coachStage.rotation.y = 0; last.set(0, 0, 0);
+    coachStage.position.set(0, 0, 0); coachStage.rotation.set(0, 0, 0); last.set(0, 0, 0);
     if (lights?.key && keyBase) { lights.key.position.copy(keyBase); lights.key.target.position.set(0, 0, 0); }
     // Closer and farther than the practice view allows while playing; back to the practice limits after.
     // The practice room draws only 40 m ahead (devices/stage-camera REACH); the town reaches past
@@ -261,7 +261,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
     const motion = crouched(coach.update(dt), ride.stoop), s = coach.state;
     cheerFollows(s.dance);
     const high = ground(); mountains.userData.whole = high > .5 || car.state.y > .5;
-    coachStage.position.set(s.x, high + s.y, s.z); coachStage.rotation.y = s.heading;
+    coachStage.position.set(s.x, high + s.y, s.z); coachStage.rotation.set(0, s.heading, 0);
     now.set(s.x, high, s.z);
     const moved = now.clone().sub(last);
     if (moved.lengthSq() > 0) { stageCamera.addPosition(moved); stageCamera.addTarget(moved); last.copy(now); }
@@ -302,7 +302,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
   // Walks her along the points (the town's roads) at once, instead of what she was doing.
   const go = points => { if (active) { ride.cancel('walk'); coach.go(points); aim('street'); } return active; };
   // Stands her at x, z at once (the camera is set by whoever calls this).
-  const place = (x, z, heading = 0) => { if (!active) return false; ride.cancel('placed', { place: false }); coachStage.visible = true; coach.place(x, z, heading); coachStage.position.set(x, groundAt(x, z), z); coachStage.rotation.y = heading; last.set(x, groundAt(x, z), z); return true; };
+  const place = (x, z, heading = 0) => { if (!active) return false; ride.cancel('placed', { place: false }); coachStage.visible = true; coach.place(x, z, heading); coachStage.position.set(x, groundAt(x, z), z); coachStage.rotation.set(0, heading, 0); last.set(x, groundAt(x, z), z); return true; };
   // A tap on a taxi stop's sign: she takes the taxi from there (high: the screen's height in pixels).
   const stopAt = (x, y, high) => (active && worldShown ? stops.hit(x, y, camera, high, [world]) : null);
   const taxiStops = { what: (x, y, high) => { const id = stopAt(x, y, high); return id ? { kind: 'taxi-stop', name: id } : null; },
