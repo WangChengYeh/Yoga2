@@ -346,3 +346,9 @@ test('the person, 2026-12-14: the microphone is read only while the camera sees 
  assert.deepEqual(h.texts,['現在做什麼'],'the mouth moving: heard');
  h.session.stop();
 });
+// A random walk, 2026-12-18: 「回瑜伽館」 said in the 瑜伽館 answered '' and the empty sentence was spoken: it never starts, start-timeout after 10 s.
+test('an answer of no words is not spoken, and leaves no failure behind',()=>{
+ const h=harness();for(const nothing of ['','   ',null]){h.session.speak(nothing,{kind:'reply'});assert.equal(h.utterances.length,0);}
+ h.run(11000);assert.equal(h.session.lastAudioError||null,null);assert.equal(h.session.speaking,false);
+ h.session.speak('好。',{kind:'reply'});assert.equal(h.utterances.length,1);
+});
