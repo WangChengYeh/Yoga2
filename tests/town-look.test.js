@@ -8,6 +8,7 @@ import { offRoad, ROAD } from '../src/coach/roam/road.js';
 import { TOWN_KITTENS } from '../src/coach/roam/play-kittens.js';
 import { LAMPS, ROUND_TREES } from '../src/coach/roam/play-decor.js';
 import { BLOSSOMS, STRINGS, createGarden } from '../src/coach/roam/town-garden.js';
+import { STOPS } from '../src/coach/roam/taxi-stops.js';
 import { TREES, STONES } from '../src/coach/roam/play-world.js';
 
 test('hedges and flowers are off every way, every door, the car\'s road, the lamps and the kittens', () => {
@@ -33,6 +34,7 @@ test('the cherry trees stand off every way, house, lamp, tree and kitten, and th
     for (const h of spots) assert.ok(Math.abs(x - h.cx) > TOWN.building.w / 2 + .2 || Math.abs(z - h.cz) > TOWN.building.d / 2 + .2, `${x},${z}: in a house`);
     for (const [a, b] of [...LAMPS, ...TREES, ...STONES, ...ROUND_TREES]) assert.ok(Math.hypot(a - x, b - z) > 1.3, `${x},${z}: on ${a},${b}`);
     for (const k of TOWN_KITTENS) for (const [kx, kz] of k.path || [[k.at[0], k.at.at(-1)]]) assert.ok(Math.hypot(kx - x, kz - z) > .6, `${x},${z}: on a kitten`);
+    for (const stop of Object.values(STOPS)) assert.ok(Math.hypot(stop.sign[0] - x, stop.sign[1] - z) > 3.5, `${x},${z}: before the sign of the ${stop.id} stop`);
     assert.ok(s > .5 && s < 1.5);
   }
   assert.equal(STRINGS.length, 3 + 8); // over the avenue between its lamps, over each street at its four pairs
