@@ -12,14 +12,21 @@ export { createAutoFraming, createAvatarEnvelope, safeStageInsets, steadyInsets,
 
 const LIMITS = ['minDistance', 'maxDistance', 'minPolarAngle', 'maxPolarAngle', 'minAzimuthAngle', 'maxAzimuthAngle', 'enableZoom', 'enablePan', 'enableRotate'];
 
+/** Nobody looks from under the floor: the lowest the camera may stand, in metres. The angle that is, depends on how far it stands
+ *  and how high the point it looks at is: the yoga room's fixed 104° was made for 3 m, and from 9 m (issue 457's long lens) it went under the mat. */
+export const FLOOR = .12;
+export const floorAngle = (targetY, distance) => Math.acos(Math.max(-1, Math.min(1, (FLOOR - targetY) / Math.max(distance, 1e-6))));
+
 export function createStageCamera({ camera, controls = null }) {
-  // What the person's fingers may do, and how far: every source sets its own and nobody restores another's.
-  const limits = {};
-  for (const key of LIMITS) Object.defineProperty(limits, key, { enumerable: true, get: () => controls?.[key], set: value => { if (controls) controls[key] = value; } });
-  Object.preventExtensions(limits); // a key that is not a limit is a mistake
   // Whom the camera follows now: 'lesson' (the practice view and its framing), 'map' (the town's director, a door)
   // 'show' (a show's shots, the glide to the mat) or 'kitten' (a close look at one, coach/roam/kitten-look.js). One function says it (app.js gives it; before that, anyone).
-  let who = null; const refused = {};
+  let who = null, lent = null; const refused = {};
+  // What the person's fingers may do, and how far: every source sets its own and nobody restores another's.
+  // limits.maxPolarAngle: as low as the source allows; controls.maxPolarAngle: that, or the floor if it comes first (a show flies where it wants).
+  const limits = {}; let lowest = null;
+  const aboveFloor = () => { if (controls && lowest === null) lowest = controls.maxPolarAngle; if (!controls?.target || !(lowest > 0)) return; controls.maxPolarAngle = who?.() === 'show' ? lowest : Math.min(lowest, floorAngle(controls.target.y, camera.position.distanceTo(controls.target))); };
+  for (const key of LIMITS) Object.defineProperty(limits, key, { enumerable: true, get: () => (key === 'maxPolarAngle' ? lowest ?? controls?.[key] : controls?.[key]), set: value => { if (!controls) return; if (key === 'maxPolarAngle') { lowest = value; aboveFloor(); } else controls[key] = value; } });
+  Object.preventExtensions(limits); // a key that is not a limit is a mistake
   const base = {
     camera, controls, limits,
     /** What the person changed, added on the program's shot; a new scene resets it (adjust.js, issue 710). */
@@ -27,6 +34,11 @@ export function createStageCamera({ camera, controls = null }) {
     /** follow(() => 'lesson' | 'map' | 'show' | 'kitten'): the one place that says whom the camera follows. */
     follow(resolve) { who = resolve; },
     get source() { return who ? who() : null; },
+    /** A close look borrows the camera from the place it is in and says how it gives it back; null: given back. A place that is
+     *  left, or begins something of its own, takes it back first, so that nobody starts from a borrowed view (a kitten's face
+     *  was taken for the yoga room's distance, and the town was all paving stones). */
+    lend(giveBack) { lent = giveBack; },
+    takeBack() { const back = lent; lent = null; back?.(); },
     /** Writes that were not let through, by source (the debug bundle: who tried while it was not theirs). */
     get refused() { return { ...refused }; },
     /**
@@ -72,7 +84,7 @@ export function createStageCamera({ camera, controls = null }) {
     get aspect() { return camera.aspect; }, set aspect(value) { camera.aspect = value; },
     project() { camera.updateProjectionMatrix(); },
     /** The person's turning and the damping take effect (once a frame, and after a jump). */
-    update() { controls?.update(); },
+    update() { aboveFloor(); controls?.update(); },
     /** May the person turn and zoom it? Decided in one place (app.js, issue 579). */
     get personCanMove() { return Boolean(controls?.enabled); },
     set personCanMove(on) { if (controls && controls.enabled !== Boolean(on)) controls.enabled = Boolean(on); },

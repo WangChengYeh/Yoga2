@@ -254,6 +254,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
   function setMode(on) {
     on = Boolean(on);
     if (!on && leave) { const text = leave(); if (text != null) return text; }
+    stageCamera.takeBack(); // a kitten was looked at: first the camera is where this place had it
     if (on === active) return on ? '已經在外面的小鎮了，可以叫我走路、轉身、跳或跳舞。' : '';
     active = on;
     held = null; coach.reset(); cheerFollows(null);

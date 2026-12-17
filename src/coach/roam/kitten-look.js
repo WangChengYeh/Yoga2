@@ -41,10 +41,12 @@ export function createKittenLook({ camera, controls, stageCamera, places, height
     return { pos, target, magnify: Math.tan(camera.fov * Math.PI / 360) / Math.min(need, Math.tan(WIDEST * Math.PI / 360)) };
   }
   const lens = value => { stageCamera.magnify = value; stageCamera.project(); };
-  function end() { if (!look) return; look.cats.notice(look.index, null); look = null; lens(1); onRuntime('kitten', { phase: 'left' }); }
+  function end() { if (!look) return; look.cats.notice(look.index, null); look = null; stageCamera.lend(null); lens(1); onRuntime('kitten', { phase: 'left' }); }
+  // The camera as it was before the look, at once.
+  const giveBack = () => { if (!look) return; stageCamera.copyTarget(look.from.target); stageCamera.copyPosition(look.from.pos); stageCamera.lookAt(controls.target); end(); };
   function begin(place, index, s, now) {
     place.face?.(s); look = { cats: place.cats, index, s, key: place.key, start: now, back: false, from: { pos: camera.position.clone(), target: controls.target.clone() }, to: shot(place, index) };
-    place.cats.notice(index, look.to.pos); onRuntime('kitten', { phase: 'look', code: `${place.key}:${index}` });
+    stageCamera.lend(giveBack); place.cats.notice(index, look.to.pos); onRuntime('kitten', { phase: 'look', code: `${place.key}:${index}` });
   }
   const leave = () => { if (going) going.cats.notice(going.index, null); going = null; };
   // On the way: it looks at her coming. She stands still: beside it, the look begins; anywhere else, she was sent elsewhere.
@@ -79,7 +81,7 @@ export function createKittenLook({ camera, controls, stageCamera, places, height
       if (!look) return;
       const place = places().find(p => p.key === look.key);
       if (!place) return end(); // another place: it has put the camera where it wants it
-      if (place.busy) { stageCamera.copyTarget(look.from.target); stageCamera.copyPosition(look.from.pos); stageCamera.lookAt(controls.target); return end(); }
+      if (place.busy) return giveBack();
       if (!look.back) look.to = shot(place, look.index); // her eyes, on their way down
       const k = ease(Math.min(1, Math.max(0, (now - look.start) / GLIDE))), t = look.back ? 1 - k : k, cam = stageCamera.as('kitten');
       cam.lerpTarget(look.from.target, look.to.target, t); cam.lerpPosition(look.from.pos, look.to.pos, t); cam.lookAt(controls.target); lens(look.to.magnify ** t);

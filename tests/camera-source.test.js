@@ -56,3 +56,13 @@ test('the show gives the camera back while it still has it', async () => {
   const stop = player.slice(player.indexOf('    stop() {'), player.indexOf('    // Each animation frame while a ported show plays'));
   assert.ok(stop.indexOf('stageCamera.copyPosition(was.position)') < stop.indexOf('playing = null;'), 'restore comes before it lets go');
 });
+
+// Found by the random walk, 2026-12-17: from the long lens's 9 m the yoga room's lowest angle was two metres under the mat.
+test('stage camera: the person never turns it under the floor, however far it stands; a show flies where it wants', () => {
+  const camera = new THREE.PerspectiveCamera(), controls = { target: new THREE.Vector3(0, .95, 0), update() {}, enabled: true, maxPolarAngle: Math.PI * .58 }, stage = createStageCamera({ camera, controls });
+  let now = 'lesson'; stage.follow(() => now);
+  for (const d of [1, 3, 9, 14]) { camera.position.set(0, .95, d); stage.update(); const y = .95 + d * Math.cos(controls.maxPolarAngle); assert.ok(y >= .119, `${d} m: ${y}`); assert.equal(stage.limits.maxPolarAngle, Math.PI * .58, 'what the source allows is not changed'); }
+  camera.position.set(0, .95, 1); stage.update(); assert.equal(controls.maxPolarAngle, Math.PI * .58, 'near her the old angle holds');
+  now = 'show'; stage.limits.maxPolarAngle = Math.PI; stage.update(); assert.equal(controls.maxPolarAngle, Math.PI);
+  now = 'lesson'; stage.limits.maxPolarAngle = Math.PI * .58; camera.position.set(0, .95, 9); stage.update(); assert.ok(controls.maxPolarAngle < Math.PI * .56);
+});

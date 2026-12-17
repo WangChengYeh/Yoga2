@@ -9,11 +9,11 @@ const html = `<!doctype html><html><head><meta charset="utf-8"><title>Yoga2 loop
 <body><div id="status">loading</div><script type="module" src="./loop-qa.js"></script></body></html>`;
 const script = `import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {prepareStandingCoach} from './rig.js';
-import {LESSONS} from './course.js';
-import {evaluatePose,PoseEvaluationEngine} from './pose-evaluation.js';
-import {feedbackWindow} from './pose-rules.js';
-import {createAvatarCameraPointSource,AI_EDGES} from './skeleton.js';
+import {prepareStandingCoach} from './coach/lesson/rig.js';
+import {LESSONS} from './coach/lesson/course.js';
+import {evaluatePose,PoseEvaluationEngine} from './coach/watch/pose-evaluation.js';
+import {feedbackWindow} from './coach/watch/pose-rules.js';
+import {createAvatarCameraPointSource,AI_EDGES} from './coach/watch/skeleton.js';
 const q=new URLSearchParams(location.search),W=Number(q.get('w')||480),H=Number(q.get('h')||640),step=Number(q.get('step')||.5);
 const speed=q.get('speed')===null?null:Number(q.get('speed')),fps=Number(q.get('fps')||15),yaw=Number(q.get('yaw')||0),dist=Number(q.get('dist')||1),camHeight=q.get('camh'),poseModel=q.get('model')||'./models/pose_landmarker_lite.task';
 const coachURL=q.get('coach')||'./models/luna-v2.glb';

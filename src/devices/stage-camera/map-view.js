@@ -25,13 +25,13 @@ export function createMapView({ stageCamera, playMode, phase, opening = () => fa
   function polarLimits(onMap) {
     const min = onMap ? Math.min(levelPolar, .1) : levelPolar, max = onMap ? Math.min(levelMaxPolar, MAP_MAX_POLAR + (Math.PI / 2 - MAP_MAX_POLAR) * nearness(camera.position.distanceTo(controls.target), 31)) : levelMaxPolar;
     if (controls.minPolarAngle !== min) stageCamera.limits.minPolarAngle = min;
-    if (controls.maxPolarAngle !== max) stageCamera.limits.maxPolarAngle = max;
+    if (stageCamera.limits.maxPolarAngle !== max) stageCamera.limits.maxPolarAngle = max;
   }
   // From far away the 0.1 m near plane leaves too little depth precision: the sea and the road strips
   // flicker in bands. The near plane moves out with the distance, back when she is close again.
   const nearPlane = n => { if (Math.abs(camera.near - n) > 1e-3) { stageCamera.near = n; stageCamera.project(); } };
   function overview() {
-    if (levelPolar === null) { levelPolar = controls.minPolarAngle; levelMaxPolar = controls.maxPolarAngle; levelNear = camera.near; }
+    if (levelPolar === null) { levelPolar = controls.minPolarAngle; levelMaxPolar = stageCamera.limits.maxPolarAngle; levelNear = camera.near; }
     const onMap = phase() === 'map' && !opening();
     // The program has the camera (issue 206, play-mode.js): no bird's-eye view unless asked.
     // (The street view looks down steeper than the practice room allows: the map's lower limit.)

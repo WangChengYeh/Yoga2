@@ -366,9 +366,11 @@ try {
   check('issue 454: every coach material has the coach look (Studio or baked-lit), untouched by venue fog', i454.length > 0 && i454.every(m => m.look && m.fog === false && !m.normalMap), i454);
   // Issue 457 (「Yoga vs 原始圖」): the yoga room's long lens sees her face nearly straight on, as her
   // straight-on picture; the old 35° lens stood 3 m away at her middle and saw it 13° from below.
-  const i457 = await page(`await new Promise(r=>setTimeout(r,500)); const c=window.__yoga2Framing?.()?.camera; return c?{...c,playMode:document.documentElement.dataset.playMode||'off',faceBelowDeg:+(Math.atan2(1.6-c.y,c.flat)*180/Math.PI).toFixed(1)}:null;`);
+  // Measured in the yoga room: until 2026-12-17 the walk stood in the town here and the check passed without looking.
+  const i457 = await page(`const wait=ms=>new Promise(r=>setTimeout(r,ms)),mode=()=>document.documentElement.dataset.playMode||'off',out=mode()==='on',door=async to=>{document.getElementById('play-mode').click();for(let i=0;i<60&&mode()!==to;i++)await wait(250);await wait(1500);};
+    if(out)await door('off'); await wait(500); const c=window.__yoga2Framing?.()?.camera,seen=c?{...c,playMode:document.documentElement.dataset.playMode||'off',faceBelowDeg:+(Math.atan2(1.6-c.y,c.flat)*180/Math.PI).toFixed(1)}:null; if(out)await door('on'); return seen;`);
   // And level: back from the town the map's limit (at least 11° above the ground) left the front view 11° from above.
-  check('issue 457: the yoga room lens sees her face under 5° from below, level (long lens, not 35°)', i457 && (i457.playMode === 'on' || (i457.fov <= 15 && i457.faceBelowDeg < 5 && Math.abs(i457.heightDeg) <= 2)), i457);
+  check('issue 457: the yoga room lens sees her face under 5° from below, level (long lens, not 35°)', i457 && i457.playMode === 'off' && i457.fov <= 15 && i457.faceBelowDeg < 5 && Math.abs(i457.heightDeg) <= 2, i457);
   // Issue 227: the cheer dance runs with its music and ends on time (the clock, not the frames).
   const i227 = await page(`${H} const n=window.__plays.length, t0=Date.now(); await T.call('dance',{style:'homerun',seconds:6});
     // She turns to the camera first (homerun-turn), as far as she faces away: the dance and its music begin after that.
@@ -403,13 +405,13 @@ try {
     const i578 = await page(`${H} if(!(L.state.phase==='show'&&L.state.level==='${a.id}')){ await T.call('go_level',{number:${a.number}}); await until(()=>L.state.phase==='show'&&L.state.level==='${a.id}',180000); }
       await until(()=>L.showTime>2,20000); const m=document.getElementById('practice-settings'); const music=()=>window.__yoga2Sound?.()?.state||null;
       const P=()=>window.__yoga2Pause?.()||{}, F=()=>window.__yoga2FramesDrawn?.()??null; const t1=L.showTime; m.open=true; await sleep(300); const tOpen=L.showTime, mOpen=music(), held=P(), f1=F(); await sleep(3000); const t2=L.showTime, drawnOpen=F()-f1;
-      m.open=false; await sleep(2500); const t3=L.showTime, phase=L.state.phase, mAfter=music(), let_go=P(), f2=F(); await sleep(1500); await until(()=>F()>f2,10000); const drawnAfter=F()-f2;
+      m.open=false; const shut=performance.now(); await sleep(2500); const t3=L.showTime, ran=+((performance.now()-shut)/1000).toFixed(2), phase=L.state.phase, mAfter=music(), let_go=P(), f2=F(); await sleep(1500); await until(()=>F()>f2,10000); const drawnAfter=F()-f2;
       // No frames after the menu closed (the Mac stress run, 2026-12-15, once in 22 rounds): what the page was doing then.
       let why=null; if(drawnAfter===0){ const f3=F(), r0=performance.now(); let ticks=0; await new Promise(ok=>{ const tick=()=>{ ticks++; if(performance.now()-r0<1500) requestAnimationFrame(tick); else ok(); }; requestAnimationFrame(tick); });
         const log=JSON.parse(localStorage.getItem('yoga2.runtime.v1')||'{}').events||[];
         why={ hidden:document.hidden, visibility:document.visibilityState, pause:P(), menuOpen:m.open, phase:L.state.phase, showTime:L.showTime, framesLater:F()-f3, rafTicks:ticks, errors:log.filter(e=>/error|fail/i.test(e.type||'')).slice(-4) }; }
-      return {t1,tOpen,t2,t3,mOpen,mAfter,phase,held,let_go,drawnOpen,drawnAfter,why};`);
-    check('issue 578: the menu open stops the show; closed, it goes on from there', i578.phase === 'show' && Math.abs(i578.t2 - i578.tOpen) < .05 && i578.t3 > i578.t2 + 1.5 && i578.t3 < i578.t2 + 3.5, i578);
+      return {t1,tOpen,t2,t3,ran,mOpen,mAfter,phase,held,let_go,drawnOpen,drawnAfter,why};`);
+    check('issue 578: the menu open stops the show; closed, it goes on from there', i578.phase === 'show' && Math.abs(i578.t2 - i578.tOpen) < .05 && i578.t3 > i578.t2 + i578.ran - 1 && i578.t3 < i578.t2 + i578.ran + 1, i578); // against the time that really went by: a busy machine's 2.5 s were 8
     check('issue 578: the menu holds the one pause (lesson, levels, voice are its parts) and lets go of it', i578.held.paused === true && String(i578.held.reasons) === 'menu' && ['lesson', 'levels', 'voice'].every(n => i578.held.parts?.includes(n)) && i578.let_go.paused === false, { held: i578.held, let_go: i578.let_go });
     // Issue 627 (「去健身房失敗」): a code file the page will not load again (iOS 27) is told apart from a server that is down.
     const i627 = await page(`const C = window.__yoga2Code; if (!C) return { missing: true };
