@@ -160,7 +160,8 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
   const wait = ms => new Promise(done => setTimeout(done, ms));
   async function fadeTo(dark) { fade?.classList.toggle('dark', dark); await wait(FADE_MS); }
   // The dark is lifted on the show's own first picture. Lifted before, it was a moment of her back, or of a net post before her face.
-  function lift() { if (fade?.classList.contains('dark')) fadeTo(false); mark('shown'); }
+  // 暫停 was pressed before it: the show stands still at that picture (it ran on by itself, with its music).
+  function lift() { if (player.playing) { player.frame(); if (pausedAt != null) { pausedShow = player.pause() || pausedShow; try { picture.draw(scene, camera); } catch {} } } if (fade?.classList.contains('dark')) fadeTo(false); mark('shown'); }
 
   function leaveVenue() {
     player.stop(); player.until = 0; game.stop(); live.stop();
