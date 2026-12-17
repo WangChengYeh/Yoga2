@@ -6,7 +6,9 @@ dressed anew by an AI of their own, under an ID only they know (64 random bits);
     GET  /api/outfit/<id>       {"state": "queued" | "working" | "done" | "failed", "why": …}
     GET  /api/outfit/<id>/coach.glb
 
-One picture is worked on at a time. The picture is deleted when its work ends; nothing of it goes to GitHub. Standard library only.
+One picture is worked on at a time. A picture that was made into a GLB is deleted at once. One that could not be read is kept for a day on this
+Mac only (the notes folder, failed/), so that what the reader got wrong can be seen and mended (the person, 2026-12-18: 「主機留下失敗的圖」); then it
+is deleted too. Nothing of a picture goes to GitHub or to the Drive. Standard library only.
 """
 import glob, json, os, re, shutil, subprocess, tempfile, threading, time
 
@@ -15,6 +17,7 @@ COACHES = ('luna', 'orange', 'man')
 MAX_PICTURE = 6 * 1024 * 1024
 KINDS = ((b'\xff\xd8\xff', 'jpg'), (b'\x89PNG\r\n\x1a\n', 'png'), (b'RIFF', 'webp'))
 PER_IP_HOUR, PER_DAY, WAITING = 6, 200, 8
+KEEP_FAILED = 24 * 3600  # seconds a picture that could not be read stays
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # What the player is told when it did not work (the job's own code → words).
 WHY = {'picture': '這個檔案讀不出來，請換一張 JPG 或 PNG。', 'background': '看不出人在哪裡，請用素色背景、全身入鏡的圖。',
@@ -49,6 +52,16 @@ class Outfits:
         self.lock, self.queue, self.wake = threading.Lock(), [], threading.Event()
         os.makedirs(self.notes, exist_ok=True)
         threading.Thread(target=self.loop, daemon=True).start()
+
+    def keep_failed(self, outfit_id, picture, now=None):
+        """The picture that could not be read, for a day; those older go."""
+        folder = os.path.join(self.notes, 'failed')
+        os.makedirs(folder, exist_ok=True)
+        for name in os.listdir(folder):
+            if (now or time.time()) - os.path.getmtime(os.path.join(folder, name)) > KEEP_FAILED:
+                os.remove(os.path.join(folder, name))
+        if picture and os.path.isfile(picture):
+            shutil.copyfile(picture, os.path.join(folder, outfit_id + os.path.splitext(picture)[1]))
 
     def path(self, outfit_id, kind='glb'):
         return os.path.join(self.keep if kind == 'glb' else self.notes, f'{outfit_id}.{kind}')
@@ -114,8 +127,10 @@ class Outfits:
                     shutil.copyfile(made, self.path(outfit_id) + '.part')
                     os.replace(self.path(outfit_id) + '.part', self.path(outfit_id))
                     self.write(outfit_id, state='done', coach=coach)
+                    self.keep_failed(outfit_id, None)  # only the tidying
                 else:
                     self.write(outfit_id, state='failed', coach=coach, why=WHY.get(why, WHY['host']))
+                    self.keep_failed(outfit_id, picture)
                 print(f'outfit {outfit_id[:4]}… {coach}: {why or "done"} in {time.time() - began:.0f} s', flush=True)
             except Exception as error:  # noqa: BLE001
                 print('outfit failed:', repr(error), flush=True)
