@@ -46,6 +46,7 @@ import { setupMenu } from './flow/menu.js?v=0.18.18';
 import { lifeClock } from './coach/lesson/life.js?v=0.18.18';
 import { prepareStandingCoach } from './coach/lesson/rig.js?v=0.18.18';
 import { setupPosePanel } from './coach/watch/pose-panel.js?v=0.18.18';
+import { callCoach } from './coach/model/coaches.js?v=0.18.18';
 import { setupVoicePanel } from './coach/talk/voice-panel.js?v=0.18.18';
 import { crouched } from './coach/roam/play-motion.js?v=0.18.18';
 import { setupPlayMode } from './coach/roam/play-mode.js?v=0.18.18';
@@ -273,7 +274,7 @@ async function init() {
     window.__yoga2CoachDownload = ({ onEvent, ...options }) => createNet(options).get(coachModelUrl, { onEvent }); // full test (issue 761): a net of its own
     // 換教練: a GLB saved in this browser replaces Luna; if it cannot load, Luna it is.
     let model = null; coachSource = coachModelUrl;
-    try { const saved = await loadSavedCoach(); if (saved) { model = saved.model; coachName = saved.name; coachSource = saved.glb; } }
+    try { const saved = await loadSavedCoach(); if (saved) { model = saved.model; coachName = saved.name; callCoach(coachName); coachSource = saved.glb; } }
     catch (error) { runtimeLog.record('coach-glb-error', { message: String(error?.message || error).slice(0, 120) }); failureLog.record('scene', 'COACH_GLB_ERROR', { stage: 'saved-coach', error }); }
     setupCoachPanel({ document, current: coachName });
     // Luna or the person's GLB: the same texture size and the same GPU ledger entry (issue 652).

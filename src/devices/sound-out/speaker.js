@@ -87,7 +87,7 @@ export class Speaker {
     if(!retry&&activation?.hasBeenActive===false){
       this.failedSpeech={text:String(text),kind,rate,at:Date.now()};this.audioBlocked=true;this.audioNeedsGesture=true;this.speechKind=null;
       this.audioSnapshot('awaiting-gesture');
-      const message=kind==='welcome'?'Luna 已準備好，點「和 Luna 打招呼」就能開始說話。':'點「開啟聲音」就能播放教練的回覆。';
+      const message=kind==='welcome'?'教練已準備好，點「打招呼」就能開始說話。':'點「開啟聲音」就能播放教練的回覆。';
       this.p.onAudioState({blocked:true,needsGesture:true,code:'activation-required',message});this.p.emit('awaiting-gesture',message);return;
     }
     const token=this.p.epoch,utterance=new this.p.Utterance(String(text));this.utterance=utterance;this.p.echo.remember(text);

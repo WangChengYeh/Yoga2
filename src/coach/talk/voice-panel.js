@@ -1,3 +1,4 @@
+import { coachIs } from '../model/coaches.js?v=0.18.18';
 import { contextPreference, contextLabel, DEFAULT_CONTEXT_WINDOW } from '../../devices/ai/context-settings.js?v=0.18.18';
 import { APP_VERSION } from '../../release.js?v=0.18.18';
 import { HintSpeechRouter, hintSpeechPreferences } from './hint-speech.js?v=0.18.18';
@@ -40,7 +41,7 @@ export function setupVoicePanel({ onMove=()=>{} /* told to move or to go on: the
   const guidanceToggle=$('guidance-toggle'),guidanceStatus=$('guidance-status');
   const aiStatus=$('local-ai-status');
   let welcomeAttempted=false,welcomeDelivered=false,welcomeCompleted=false,welcomeEngaged=false,welcomePreparing=false,welcomeSerial=0,welcomeTextReady='';
-  const welcomeText='嗨，我是 Luna。今天想先聊聊，還是一起伸展？不用急，我會陪你慢慢來。';
+  const welcomeText=()=>`嗨，${coachIs()}。今天想先聊聊，還是一起伸展？不用急，我會陪你慢慢來。`;
   const ai=createAI({mayLoad:aiMayLoad,scheduler,onGPUCompletion,responseDeadlineMs,onMemoryEvent,failureLog,onState:({phase,message})=>{
     onRuntime('ai',{selected:preference.value,loading:ai.diagnostics?.context?.loading,active:ai.diagnostics?.context?.active,phase,code:phase==='error'?ai.diagnostics?.failure?.code:'none',source:ai.diagnostics?.stage||phase});
     const context=ai.diagnostics?.context,mode=contextLabel(preference.value);
@@ -306,12 +307,12 @@ export function setupVoicePanel({ onMove=()=>{} /* told to move or to go on: the
     // Download/activation must finish before an AI-generated greeting is requested.
     Promise.resolve().then(()=>{
       if(serial!==welcomeSerial||!welcomeEligible())return null;
-      return ai.greet?.(getState(),currentContext(),currentContext)||Promise.resolve(welcomeText);
+      return ai.greet?.(getState(),currentContext(),currentContext)||Promise.resolve(welcomeText());
     }).then(text=>{
       if(serial!==welcomeSerial)return;
       welcomePreparing=false;
       if(!welcomeEligible()||!ai.ready){onMediaState();return;}
-      welcomeTextReady=String(text||welcomeText).trim().slice(0,160);
+      welcomeTextReady=String(text||welcomeText()).trim().slice(0,160);
       session.speak(welcomeTextReady,{kind:'welcome'});onMediaState();
     }).catch(()=>{if(serial===welcomeSerial){welcomePreparing=false;onMediaState();}});
     onMediaState();return false;
