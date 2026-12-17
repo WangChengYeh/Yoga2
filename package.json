@@ -7,7 +7,7 @@
   "scripts": {
     "prebuild": "node scripts/build-levels-index.mjs && node scripts/prepare-release.mjs && node scripts/sync-pages.mjs && node scripts/prepare-model.mjs && node scripts/prepare-pose.mjs",
     "build": "node scripts/build.mjs",
-    "test": "node scripts/prepare-model.mjs && node --test --test-timeout=5000 tests/*.test.js",
+    "test": "node scripts/prepare-model.mjs && node scripts/unit-tests.mjs",
     "test:slow": "node scripts/prepare-model.mjs && node --test tests/slow/*.test.js",
     "check": "node scripts/check-syntax.mjs && npm test",
     "qa:voice-ai": "node scripts/run-voice-ai-qa.mjs",
