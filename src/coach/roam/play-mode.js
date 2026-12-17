@@ -247,7 +247,8 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
   // press comes back here as setMode(), as the voice's does.
 
   // Each frame while active: move the stage, keep the camera and the shadow with the coach.
-  function update(dt) {
+  // seen: the kitten the camera is at now ({ x, z }): the light whose shadow reaches 2.5 m is over it, as she is not in the picture.
+  function update(dt, seen = null) {
     if (!active) return null;
     if (worldShown) { car.update(Math.min(dt, 1), ride.inside || ride.boarding ? null : { x: coach.state.x, z: coach.state.z }); ride.update(Math.min(dt, 1)); cats.update(clock()); world.userData.update(clock()); }
     if (coachStage.visible === ride.inside) coachStage.visible = !ride.inside; // in the car she is not seen
@@ -265,7 +266,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
     now.set(s.x, high, s.z);
     const moved = now.clone().sub(last);
     if (moved.lengthSq() > 0) { stageCamera.addPosition(moved); stageCamera.addTarget(moved); last.copy(now); }
-    if (lights?.key && keyBase) { lights.key.position.copy(keyBase).add(now); lights.key.target.position.copy(now); }
+    if (lights?.key && keyBase) { const at = lights.key.target.position; at.copy(now); if (seen) { at.x = seen.x; at.z = seen.z; } lights.key.position.copy(keyBase).add(at); }
     direct(); meet();
     return motion;
   }
