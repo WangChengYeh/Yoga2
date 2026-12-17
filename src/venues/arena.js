@@ -3,6 +3,7 @@
 // flashes, confetti. Ported from WangChengYeh/Avatar demo/athlete.js lines 25–104 @ fdd5300.
 // Contract (docs/PLAY_LEVELS.md): build({ THREE, renderer, quality }) → { group, mat, sky, fog,
 // update({ t, busy }), dispose }. quality 'low': fewer rows of stands, no moving shadows.
+import { named } from '../show-kit/name.js?v=0.18.24';
 import { buildArena } from './arena/stands.js?v=0.18.24';
 import { disposeTree } from '../show-kit/dispose.js?v=0.18.24';
 
@@ -74,7 +75,7 @@ export default {
       g.fillStyle = '#0a1a3a'; g.fillRect(0, 0, w, h); g.fillStyle = '#12306a'; g.fillRect(0, 0, w, 86);
       g.fillStyle = '#ffffff'; g.font = '700 44px "Helvetica Neue", Arial, sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillText(EVENT, 36, 46);
       g.textAlign = 'right'; g.fillStyle = '#ffd166'; g.fillText(t < 57 ? `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}` : 'SCORE', w - 36, 46);
-      g.textAlign = 'left'; g.fillStyle = '#ffffff'; g.font = '800 120px "Helvetica Neue", Arial, sans-serif'; g.fillText(ATHLETE, 36, 190);
+      g.textAlign = 'left'; g.fillStyle = '#ffffff'; g.font = '800 120px "Helvetica Neue", Arial, sans-serif'; g.fillText(named(ATHLETE), 36, 190);
       if (t >= 57) { g.textAlign = 'right'; g.fillStyle = '#ffd166'; g.font = '800 150px "Helvetica Neue", Arial, sans-serif'; g.fillText(SCORE[2], w - 36, 210); g.fillStyle = '#ffffff'; g.font = '500 38px "Helvetica Neue", Arial, sans-serif'; g.fillText(`D ${SCORE[0]}    E ${SCORE[1]}`, w - 40, 330); g.textAlign = 'left'; }
       else { g.fillStyle = '#7fd1ff'; g.font = '500 40px "Helvetica Neue", Arial, sans-serif'; g.fillText('ON THE FLOOR', 40, 350); }
       boardTex.needsUpdate = true;

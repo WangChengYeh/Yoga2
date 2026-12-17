@@ -2,6 +2,7 @@
 // there at once on any phone. place({ THREE, quality, name }) gives the shapes and the lights, and done() gives what a
 // venue must return (docs/PLAY_LEVELS.md). Metres; the floor's top is y = 0; the camera looks from +z; she stands round
 // 0, 0 and the yoga mat opens there after the show.
+import { named } from './name.js?v=0.18.24';
 import { disposeTree } from './dispose.js?v=0.18.24';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
@@ -33,6 +34,7 @@ export function place({ THREE, quality = 'normal', name }) {
     merge: list => mergeGeometries(list),
     /** Words on a board. */
     sign(text, [w, h], where, { color = '#1d5145', ink = '#ffffff', turn = [0, 0, 0], glow = false } = {}) {
+      text = named(text);
       const c = document.createElement('canvas'); c.width = 1024; c.height = Math.round(1024 * h / w); const g = c.getContext('2d'); g.fillStyle = color; g.fillRect(0, 0, c.width, c.height); g.fillStyle = ink;
       let size = c.height * .6; g.textAlign = 'center'; g.textBaseline = 'middle'; do g.font = `800 ${size *= .95}px "PingFang TC","Noto Sans TC",sans-serif`; while (g.measureText(text).width > c.width * .9); g.fillText(text, c.width / 2, c.height / 2);
       const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8;

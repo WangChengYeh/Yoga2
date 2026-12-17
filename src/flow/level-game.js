@@ -1,6 +1,7 @@
 // 流程層・關卡 (docs/MODULES.md): a show that asks (show-kit/play.js), played on the screen: the question, the person's
 // choice, the act, the yoga lesson in the middle and back, the ending. It owns where the game is; the rules are
 // show-kit/play-rules.js, the acting is the show's, the drawing is level-panel.js's and devices/bars'.
+import { named } from '../show-kit/name.js?v=0.18.24';
 import { begin, choose, choicesOf, scoreOf, badgesOf, restOf, warningOf } from '../show-kit/play-rules.js?v=0.18.24';
 
 // { level id: [endings seen] } and { level id: [badges won] }, on this device.
@@ -11,7 +12,8 @@ const KEY = 'yoga2.endings.v1', BADGES = 'yoga2.badges.v1';
  * more(): more of the story's lines are coming (each frame while one is told); speaking() → she is talking; hush(): she stops talking, and what was to be said is dropped; changed(): draw the bars again; lesson(): to the mat now, start() follows when she is back;
  * ended(): the Tour is at the ending and goes on.
  */
-export function createLevelGame({ stage, say = () => {}, more = () => {}, speaking = () => false, hush = () => {}, changed = () => {}, lesson = () => {}, ended = () => {}, storage = null, onRuntime = () => {} }) {
+export function createLevelGame({ stage, say: tellHer = () => {}, more = () => {}, speaking = () => false, hush = () => {}, changed = () => {}, lesson = () => {}, ended = () => {}, storage = null, onRuntime = () => {} }) {
+  const say = (text, how) => tellHer(named(text), how); // who the coach is now (show-kit/name.js)
   let play = null, id = null, state = null, busy = false, waiting = null, shown = false, tour = false, taught = false, opened = false, told = false, mood = '', fresh = [];
   const kept = key => { try { return JSON.parse(storage?.getItem(key) || '{}') || {}; } catch { return {}; } };
   const mine = (key, of) => { const s = kept(key)[id]; return Array.isArray(s) ? s.filter(n => of.some(x => (x.title || x.name) === n)) : []; };
@@ -41,7 +43,7 @@ export function createLevelGame({ stage, say = () => {}, more = () => {}, speaki
   function nextAct() {
     const a = acts.shift(), her = stage(); if (!a || !her) { busy = false; changed(); return; }
     busy = true; if (a.ending) keep(KEY, play.endings, [a.ending]);
-    tell(); const words = her.act(a.act, { ...a, voice }); if (words) say(words); changed();
+    tell(); const words = her.act(a.act, { ...named(a), voice }); if (words) say(words); changed();
   }
   function perform({ choice, landed, tired }) {
     acts = tale(choice, landed); const e = endingOf();

@@ -1,6 +1,7 @@
 // 教練層・表演 (docs/MODULES.md): one show playing. The rig takes the coach, the show's shots take the stage camera,
 // its music goes to the sound-out device, its subtitle to the display's bottom bar. It knows nothing about levels:
 // the flow (play-levels.js) tells it which show and venue, and asks whether it is over.
+import { named } from '../../show-kit/name.js?v=0.18.24';
 import * as THREE from 'three';
 import { seesHer } from '../../show-kit/sight.js?v=0.18.24';
 import { createShowRig } from './show-rig.js?v=0.18.24';
@@ -221,7 +222,7 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
       if (hall) place?.update?.(hall);
       // The announcer's lines at their seconds of the routine (spoken by the device).
       const says = theShow.says || [];
-      while (hall && playing.said < says.length && hall.t >= says[playing.said][0]) { if (playing.held == null && hall.t - says[playing.said][0] < 1.5) sayInTurn(says[playing.said][1]); playing.said++; }   // in turn: one never cuts the one before
+      while (hall && playing.said < says.length && hall.t >= says[playing.said][0]) { if (playing.held == null && hall.t - says[playing.said][0] < 1.5) sayInTurn(named(says[playing.said][1])); playing.said++; }   // in turn: one never cuts the one before
       // The show's coordinates are the venue's; the venue sits shifted so its mat is at the origin.
       const ox = place?.mat?.x || 0, oz = place?.mat?.z || 0;
       // The show's own shot, near enough to her; then what the person changed, round her eyes as everywhere (stageCamera.laid).
@@ -235,7 +236,7 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
       stageCamera.stand(view); look.fromArray(view.target);
       if (place?.environment?.texture) scene.environmentIntensity = place.environment.intensity;
       // The score line and the move on one bar line: kept apart, so a move is never read as the name before it (report 700).
-      slots.caption.set([banner, caption].filter(Boolean).join('　｜　'));
+      slots.caption.set(named([banner, caption].filter(Boolean).join('　｜　')));
       return true;
     },
 
