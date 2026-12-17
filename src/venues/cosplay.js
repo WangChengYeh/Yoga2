@@ -1,6 +1,6 @@
 // Cosplay 館 (the person, 2026-12-17): a bright dressing room. The coach now stands in the middle herself; the others stand
 // beside her as pictures (a few KB each, not whole GLBs: a phone's memory holds one coach), with their names over them.
-import { place } from '../show-kit/place.js?v=0.18.46';
+import { place } from '../show-kit/place.js?v=0.18.47';
 
 const H = 1.96, W = H * 448 / 1024, BESIDE = .84, FEET = .05;   // figure.mjs: 1.96 m high from 5 cm under the feet
 export default {
