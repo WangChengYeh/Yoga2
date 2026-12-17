@@ -2,7 +2,7 @@
 // far it goes, how low it comes, and what 「俯瞰街景」 is. Where the person takes it is round-eyes.js's, here as everywhere
 // (the person, 2026-12-17: 「一直都是人眼爲中心移動相機水平垂直，zoom in out」). Far out it used to rise and look at the middle of the
 // town while the fingers were down, and went back to her when they lifted: 8–10 m away and back (issues 900, 902).
-import { nearness } from './director.js?v=0.18.57';
+import { nearness } from './director.js?v=0.18.58';
 
 // Pinching out on the map reaches the whole town, even on an upright phone (the person, 2026-12-12: 「Zoom out 看不到全景圖」):
 // the camera's 35° field is only about 16° wide there, and the town is about 49 m across with the car's road round it

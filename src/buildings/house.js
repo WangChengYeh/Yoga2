@@ -1,6 +1,6 @@
 // 看房: a two-storey house with a gable roof, a chimney, windows and a little garden fence.
 import * as THREE from 'three';
-import { box, flat, windowsOn, V, B, rod, roof, W, D, windowsRound } from './kit.js?v=0.18.57';
+import { box, flat, windowsOn, V, B, rod, roof, W, D, windowsRound } from './kit.js?v=0.18.58';
 
 export default function house(paint) {
   const g = new THREE.Group(), h = 3.4;
