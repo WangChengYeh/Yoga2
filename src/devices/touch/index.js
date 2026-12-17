@@ -6,9 +6,9 @@
 //   onDocument           a click, a press or a key anywhere on the page (closing a panel, the first tap for sound)
 //   live-input.js        a live game's drag and arrow keys
 // A button's own click stays with whoever shows the button.
-export { setupCameraGestures, GESTURE_ZOOM } from './lesson-gestures.js?v=0.18.13';
-export { setupShowGestures } from './show-gestures.js?v=0.18.13';
-export { onLiveInput } from './live-input.js?v=0.18.13';
+export { setupCameraGestures, GESTURE_ZOOM } from './lesson-gestures.js?v=0.18.14';
+export { setupShowGestures } from './show-gestures.js?v=0.18.14';
+export { onLiveInput } from './live-input.js?v=0.18.14';
 
 const PAGE = new Set(['click', 'pointerdown', 'keydown', 'touchend']);
 let taps = 0;
@@ -23,8 +23,8 @@ export function onDocument(document, type, handler, options) {
   return () => document.removeEventListener(type, seen, options);
 }
 
-import { TAP } from './taps.js?v=0.18.13';
-export { TAP, createTaps } from './taps.js?v=0.18.13';
+import { TAP } from './taps.js?v=0.18.14';
+export { TAP, createTaps } from './taps.js?v=0.18.14';
 
 /**
  * A tap on the stage: handler(x, y) with −1…1 across and up, as the 3D reads the screen. Returns its removal.
