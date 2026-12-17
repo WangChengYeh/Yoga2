@@ -16,8 +16,8 @@ export function createDoor({ camera, controls, stageCamera }) {
       if (spot && camera && controls) {
         const fx = Math.sin(spot.heading), fz = Math.cos(spot.heading);
         const toX = spot.x + fx * 5.5 + fz * 1.6, toZ = spot.z + fz * 5.5 - fx * 1.6;
-        const V = camera.position.constructor, look = new V((spot.x + spot.cx) / 2, 1.3, (spot.z + spot.cz) / 2);
-        cam = { p0: new V(toX, 3.2 + RISE, toZ), t0: look, p1: new V(toX, 3.2, toZ), t1: look };
+        const V = camera.position.constructor, y = spot.y || 0, look = new V((spot.x + spot.cx) / 2, y + 1.3, (spot.z + spot.cz) / 2);
+        cam = { p0: new V(toX, y + 3.2 + RISE, toZ), t0: look, p1: new V(toX, y + 3.2, toZ), t1: look };
       }
       opening = { door, cam, start: performance.now(), workDone: null, at: 0, resolve };
       return { done, workDone: () => { if (opening) { opening.workDone = performance.now(); opening.from = opening.at; } } };

@@ -1,6 +1,8 @@
 // Pure functions over the level data: numbers, chapters, gate places, what is open.
 // They take the data as arguments, so the tests can run them on 100 made-up levels.
 
+import { HILL_SPOT } from './hill.js?v=0.18.31';
+
 // Levels in play order, each with its number (1…), chapter and place in the chapter.
 export function levelOrder(levels, chapters) {
   const byId = new Map(levels.map(level => [level.id, level]));
@@ -76,6 +78,7 @@ export const SHORE_Z = TOWN.streets.at(-1) - TOWN.street / 2 - TOWN.gap - TOWN.b
 export const walkLength = (from, spot) => { let at = [from.x, from.z], m = 0; for (const p of routeTo(from, spot)) { m += Math.hypot(p[0] - at[0], p[1] - at[1]); at = p; } return m; };
 const SPOTS = Object.freeze(SLOTS.map(spotOf));
 export const SEAFRONT = SPOTS.filter(spot => spot.sea).length;
+// wants[i] === 'hill': level i stands on the hill in the east, no lot of the town (level data: hill: true; hill.js).
 // wants[i] === 'sea': level i stands in the first row on the sea (level data: seafront: true).
 export function gateSpots(count, wants = []) {
   if (count > GATES_PER_MAP) throw new Error(`A map holds ${GATES_PER_MAP} gates; this chapter needs ${count}: split it`);
@@ -83,6 +86,7 @@ export function gateSpots(count, wants = []) {
   const free = [...SPOTS], out = [];
   let from = { x: 0, z: 0 };
   for (let k = 0; k < count; k++) {
+    if (wants[k] === 'hill') { out.push(HILL_SPOT); continue; }
     // A level that wants the sea takes a seafront lot; the others leave enough of them for the sea levels still to come.
     const seaLeft = wants.slice(k + 1).filter(w => w === 'sea').length;
     const ok = spot => wants[k] === 'sea' ? spot.sea : !spot.sea || free.filter(f => f.sea).length > seaLeft;
@@ -100,6 +104,7 @@ export function gateSpots(count, wants = []) {
 }
 
 export function routeTo(from, spot) {
+  if (spot.hill) return [[spot.x, spot.z]]; // up there it is open; from the town the taxi brings her (play-mode.js goTo)
   const near = TOWN.road / 2 + .6, across = TOWN.street / 2 + .6, points = [];
   // Out on the car's road beside the town (got out of the taxi, issue 864): along it to the end of the nearest street,
   // not straight through the houses. South of the houses the way to the avenue is open.
@@ -125,7 +130,7 @@ export function routeTo(from, spot) {
 export function chapterMap(order, chapterId, done, options) {
   const levels = order.filter(level => level.chapter === chapterId);
   const nextChapter = order.find(level => level.chapterIndex === (levels[0]?.chapterIndex ?? -1) + 1)?.chapter ?? null;
-  const spots = gateSpots(levels.length + (nextChapter ? 1 : 0), levels.map(level => (level.seafront ? 'sea' : level.kind === 'hall' ? 'hall' : null)));
+  const spots = gateSpots(levels.length + (nextChapter ? 1 : 0), levels.map(level => (level.hill ? 'hill' : level.seafront ? 'sea' : level.kind === 'hall' ? 'hall' : null)));
   return Object.freeze({
     chapter: chapterId,
     gates: Object.freeze(levels.map((level, i) => Object.freeze({ ...level, spot: spots[i], open: isOpen(order, done, order.indexOf(level), options), done: Boolean(done?.[level.id]) }))),

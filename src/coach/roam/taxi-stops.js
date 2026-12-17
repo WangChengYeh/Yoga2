@@ -5,7 +5,8 @@
 import * as THREE from 'three';
 import { TOWN } from './level-layout.js?v=0.18.31';
 import { ROAD } from './road.js?v=0.18.31';
-import { CAR, STOP_AT } from './play-car.js?v=0.18.31';
+import { HILL, HILL_STOP} from './hill.js?v=0.18.31';
+import { CAR, STOP_AT, TOP_STOP } from './play-car.js?v=0.18.31';
 import { tapped } from './tap-box.js?v=0.18.31';
 
 const STREET_Z = TOWN.streets.at(-1), KERB = ROAD.x - ROAD.width / 2, LANE = ROAD.x - CAR.offset;
@@ -17,8 +18,11 @@ const stop = (id, name, side) => Object.freeze({
   door: Object.freeze([side * (LANE - CAR.w / 2 - .42), STREET_Z]), // beside the car standing there
   s: STOP_AT(side, STREET_Z),                       // how far along the car's loop it stands here
 });
-export const STOPS = Object.freeze({ west: stop('west', '西站', -1), east: stop('east', '東站', 1) });
-export const otherStop = id => (id === 'west' ? 'east' : 'west');
+export const STOPS = Object.freeze({ west: stop('west', '西站', -1), east: stop('east', '東站', 1),
+  // On the hill, by the tower: the car stands to the east of her; from it, down to the town and round to the west stop.
+  hill: Object.freeze({ id: 'hill', name: '山頂站', side: 1, ...HILL_STOP, street: HILL_STOP.z, hill: true, y: HILL.top, s: TOP_STOP }) });
+/** Where a ride from a stop goes when nothing else is said. */
+export const otherStop = id => (id === 'east' ? 'west' : 'east');
 export const SIGN = Object.freeze({ w: 1.5, h: 1, y: 2.5, top: 3.05 });
 
 function face() {
@@ -36,18 +40,18 @@ export function createTaxiStops({ lowPower = false } = {}) {
   const map = face(), front = new THREE.MeshBasicMaterial(map ? { map } : { color: 0xffc400 }), dark = new THREE.MeshStandardMaterial({ color: 0x3b4246, roughness: .6, metalness: .4 }), yellow = new THREE.MeshBasicMaterial({ color: 0xffc400, transparent: true, opacity: .9, depthWrite: false });
   const board = new THREE.PlaneGeometry(SIGN.w, SIGN.h), back = new THREE.BoxGeometry(SIGN.w + .08, SIGN.h + .08, .06), post = new THREE.CylinderGeometry(.05, .06, SIGN.y - SIGN.h / 2, 8), ring = new THREE.RingGeometry(.42, .58, 28).rotateX(-Math.PI / 2), signs = {};
   for (const at of Object.values(STOPS)) {
-    const sign = new THREE.Group(); sign.name = `Yoga2TaxiStop-${at.id}`; sign.position.set(at.sign[0], 0, at.sign[1]);
+    const sign = new THREE.Group(); sign.name = `Yoga2TaxiStop-${at.id}`; const y = at.y || 0; sign.position.set(at.sign[0], y, at.sign[1]);
     const add = (g, m, x, y, z, turn = 0) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.rotation.y = turn; sign.add(o); return o; };
     add(post, dark, 0, (SIGN.y - SIGN.h / 2) / 2, 0).castShadow = !lowPower; add(back, dark, 0, SIGN.y, 0).castShadow = !lowPower;
     add(board, front, 0, SIGN.y, .035); add(board, front, 0, SIGN.y, -.035, Math.PI);
-    const r = new THREE.Mesh(ring, yellow); r.position.set(at.x, .012, at.z); group.add(sign, r); signs[at.id] = sign;
+    const r = new THREE.Mesh(ring, yellow); r.position.set(at.x, y + (y ? .09 : .012), at.z); group.add(sign, r); signs[at.id] = sign;
   }
   const middle = new THREE.Vector3();
   /** The stop whose sign is at x, y (−1…1) on a screen `high` pixels high, or null. */
   function hit(x, y, camera, high, blockers) {
     for (const at of Object.values(STOPS)) {
-      const [sx, sz] = at.sign; middle.set(sx, SIGN.y, sz);
-      const corner = (i, v) => v.set(sx + (i & 1 ? .5 : -.5) * SIGN.w, i & 2 ? SIGN.top : 0, sz + (i & 4 ? .1 : -.1));
+      const [sx, sz] = at.sign, foot = at.y || 0; middle.set(sx, foot + SIGN.y, sz);
+      const corner = (i, v) => v.set(sx + (i & 1 ? .5 : -.5) * SIGN.w, foot + (i & 2 ? SIGN.top : 0), sz + (i & 4 ? .1 : -.1));
       if (tapped({ camera, x, y, high, corner, middle, near: .1, blockers, itself: signs[at.id] })) return at.id;
     }
     return null;

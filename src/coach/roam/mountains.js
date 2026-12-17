@@ -3,6 +3,7 @@
 // cracks, grass growing over it, folds and peaks, pines, round trees, bushes and stones. The two pictures (rock, grass) are
 // worked out here, nothing is fetched, the same every time. Three sides: the one a camera comes to stand in is not drawn, so it looks out over the city.
 import * as THREE from 'three';
+import { levelled, bare } from './hill.js?v=0.18.31';
 import { ROAD, offRoad, roadAt, roadLength } from './road.js?v=0.18.31';
 
 const PAST = 10;                                     // it runs on this far past the road's ends, falling to the sand
@@ -26,7 +27,7 @@ export function heightAt(d, out) {
   return h <= 0 ? h : h * wave * smooth((d + PAST) / 13) * smooth((LENGTH + PAST - d) / 13);
 }
 // The rock face goes in and out: ribs, gullies, ledges.
-const place = (d, out) => { const face = smooth((out - FOOT + .6) / 1) * (1 - smooth((out - FOOT - 6) / 8)), o = out + face * (1.1 * (noise(d * .42, out * .5) - .35) + .5 * (noise(d * 1.4, out * 1.6) - .5)), p = roadAt(d); return [p.x - o * Math.cos(p.heading), heightAt(d, out), p.z + o * Math.sin(p.heading)]; };
+const place = (d, out) => { const face = smooth((out - FOOT + .6) / 1) * (1 - smooth((out - FOOT - 6) / 8)), o = out + face * (1.1 * (noise(d * .42, out * .5) - .35) + .5 * (noise(d * 1.4, out * 1.6) - .5)), p = roadAt(d); const x = p.x - o * Math.cos(p.heading), z = p.z + o * Math.sin(p.heading); return [x, levelled(x, z, heightAt(d, out)), z]; }; // cut for the road up to the tower (hill.js)
 /** Which of the three sides d metres along the road belongs to: 0 west, 1 south, 2 east (they meet in the corners). */
 const CORNERS = [(ROAD.z - ROAD.corner - ROAD.end) + ROAD.corner * Math.PI / 4, LENGTH - (ROAD.z - ROAD.corner - ROAD.end) - ROAD.corner * Math.PI / 4];
 export const sideAt = d => (d < CORNERS[0] ? 0 : d < CORNERS[1] ? 1 : 2);
@@ -40,6 +41,7 @@ const foot = d => { const p = roadAt(d), o = FOOT - .32; return [p.x - o * Math.
 export const GROWS = Object.freeze(Array.from({ length: 520 }, (_, i) => {
   const d = -6 + (((i * .618034) % 1) + .03 * (hash(i, 21) - .5)) * (LENGTH + 12), r = hash(i, 13), /* scattered, not in rows */ q = hash(i, 7), kind = i % 9 === 0 ? 3 : i % 4 === 1 ? 2 : i % 4 === 3 ? 1 : 0;
   const out = FOOT + (kind === 3 ? -.32 : kind === 2 ? 2 + r * 17 : 3.6 + r * 19), [x, y, z] = kind === 3 ? foot(d) : place(d, out);
+  if (kind < 3 && bare(x, z) || kind === 3 && z < -12 && z > -27 && x > 0) return null; // the road up, and where it leaves the other
   if (kind < 2 && noise(d * .16, out * .16 + 5) < .42) return null;
   return Object.freeze([x, y - (kind === 3 ? .04 : .25), z, [.75 + q * .75, .7 + q * .6, .35 + q * .45, .2 + q * .38][kind], sideAt(d), kind]);
 }).filter(g => g && g[1] > -.3));
@@ -97,7 +99,7 @@ const KINDS = [
 
 export function createMountains({ lowPower = false } = {}) {
   const steps = lowPower ? 96 : 168, rows = []; // rows: metres out; close together on the rock, wider up the slopes
-  for (let k = 1; k < SHAPE.length; k++) { const n = k < 4 ? (lowPower ? 2 : 4) : k < 7 ? (lowPower ? 3 : 5) : 2; for (let j = 0; j < n; j++) rows.push(SHAPE[k - 1][0] + (SHAPE[k][0] - SHAPE[k - 1][0]) * j / n); } rows.push(SHAPE.at(-1)[0]);
+  for (let k = 1; k < SHAPE.length; k++) { const n = k < 4 ? (lowPower ? 2 : 4) : k < 7 ? (lowPower ? 6 : 8) : 3 /* close enough for the road up to lie in it */; for (let j = 0; j < n; j++) rows.push(SHAPE[k - 1][0] + (SHAPE[k][0] - SHAPE[k - 1][0]) * j / n); } rows.push(SHAPE.at(-1)[0]);
   const at = [], uv = [], tint = [], grass = [], R = rows.length, d = i => -PAST + (LENGTH + 2 * PAST) * i / steps, sides = [[], [], []];
   for (let i = 0; i <= steps; i++) { let up = 0, was = null; for (const out of rows) {
     const p = place(d(i), out); if (was) up += Math.hypot(p[0] - was[0], p[1] - was[1], p[2] - was[2]); was = p; at.push(...p); uv.push(d(i), up);
@@ -108,15 +110,15 @@ export function createMountains({ lowPower = false } = {}) {
   for (let i = 0; i < steps; i++) for (let k = 0; k < R - 1; k++) { const a = i * R + k, b = a + R; sides[sideAt(d(i + .5))].push(a, a + 1, b, b, a + 1, b + 1); }
   const shared = new THREE.BufferGeometry(); for (const [name, list, n] of [['position', at, 3], ['uv', uv, 2], ['color', tint, 3], ['grass', grass, 1]]) shared.setAttribute(name, new THREE.Float32BufferAttribute(list, n));
   shared.setIndex(sides.flat()); shared.computeVertexNormals();
-  const group = new THREE.Group(), ground = groundMaterial(), plant = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95, flatShading: true }), m = new THREE.Matrix4(), turn = new THREE.Matrix4(), shade = new THREE.Color(), shapes = KINDS.map(make => make()); group.name = 'Yoga2Mountains';
+  const group = new THREE.Group(), ground = groundMaterial(), plant = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95, flatShading: true }), m = new THREE.Matrix4(), turn = new THREE.Matrix4(), shade = new THREE.Color(), shapes = KINDS.map(make => make()); group.name = 'Yoga2Mountains'; /* userData.whole: somebody is up there (play-mode.js, flow/overlook.js): no side is left out */
   const seenFrom = new THREE.Vector3(), from = camera => group.worldToLocal(seenFrom.copy(camera.position)); // the town may lie deep under the camera (flow/overlook.js)
   sides.forEach((index, side) => {
     const geometry = new THREE.BufferGeometry(); for (const [name, attribute] of Object.entries(shared.attributes)) geometry.setAttribute(name, attribute); geometry.setIndex(index);
-    const rock = new THREE.Mesh(geometry, ground); rock.name = 'Yoga2Rock'; rock.onBeforeRender = (_, __, camera) => geometry.setDrawRange(0, sideOver(from(camera)) === side ? 0 : Infinity); group.add(rock);
+    const rock = new THREE.Mesh(geometry, ground); rock.name = 'Yoga2Rock'; rock.onBeforeRender = (_, __, camera) => geometry.setDrawRange(0, !group.userData.whole && sideOver(from(camera)) === side ? 0 : Infinity); group.add(rock);
     shapes.forEach((shape, kind) => {
       const mine = GROWS.filter((g, i) => g[4] === side && g[5] === kind && (!lowPower || i % 2 === 0)), all = new THREE.InstancedMesh(shape, plant, mine.length);
       mine.forEach(([x, y, z, s], i) => { all.setMatrixAt(i, m.makeScale(s, s * (.9 + .3 * hash(i, 2)), s).premultiply(turn.makeRotationY(i * 2.4)).setPosition(x, y, z)); const k = .82 + .36 * hash(i, 5); all.setColorAt(i, shade.setRGB(k * (kind === 3 ? 1 : .92 + .25 * hash(i, 6)), k, k)); });
-      all.onBeforeRender = (_, __, camera) => { all.count = sideOver(from(camera)) === side ? 0 : mine.length; }; group.add(all);
+      all.onBeforeRender = (_, __, camera) => { all.count = !group.userData.whole && sideOver(from(camera)) === side ? 0 : mine.length; }; group.add(all);
     });
   });
   return group;

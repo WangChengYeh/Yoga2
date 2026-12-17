@@ -130,7 +130,7 @@ export function parseToolLines(output) {
 // 「再一次」 is the level's only after a level is done (in the lesson it repeats the movement).
 // levels: [{number, name}] (play-levels.js state.levels) for going by name: 「去健身房」「到運動場」「帶我去看房」.
 // A level is also called by part of its name or its place (the person, 2026-12-12: 「用語音到哪館」).
-const LEVEL_WORDS = { 沙灘排球: ['沙灘', '排球', '海邊', '沙滩'], 擂台摔角: ['擂台', '摔角', '摔跤', '摔角館'], 夜市格鬥: ['夜市', '格鬥', '格斗', '打架'], 運動場: ['运动场', '操場', '体操', '體操'], 健身房: ['健身'], 看房: ['房子', '那間房子', '那棟房子'] };
+const LEVEL_WORDS = { 瞭望鐵塔: ['鐵塔', '铁塔', '山上', '山頂', '山顶', '塔頂', '塔'], 沙灘排球: ['沙灘', '排球', '海邊', '沙滩'], 擂台摔角: ['擂台', '摔角', '摔跤', '摔角館'], 夜市格鬥: ['夜市', '格鬥', '格斗', '打架'], 運動場: ['运动场', '操場', '体操', '體操'], 健身房: ['健身'], 看房: ['房子', '那間房子', '那棟房子'] };
 export function parseLevelPhrase(raw, levels = []) {
   const said = String(raw || '').replace(/[\s，。！？!?、]/g, '').replace(/关/g, '關').replace(/图/g, '圖');
   let m;

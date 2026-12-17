@@ -15,7 +15,7 @@ export default {
     // All of it that goes down past her as she goes up: its floor at the street is y = 0 in here, the deck HIGH.
     const tower = new THREE.Group(), into = m => { tower.add(m); return m; }, mid = { x: .25, z: 1.2 }; p.group.add(tower);
     const rod = (a, b, r) => { const way = b.clone().sub(a), long = way.length(); return new THREE.CylinderGeometry(r, r, long, 6).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), way.normalize())).translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); };
-    const iron = (rods, color = IRON) => into(p.put(p.merge(rods), color, [0, 0, 0], { roughness: .55, metalness: .25 }));
+    const iron = (rods, color = IRON) => into(p.put(p.merge(rods), color, [0, 0, 0], { roughness: .55, metalness: .25, shadow: false /* it lay over the sea far below */ }));
     const corner = (y, i) => V(mid.x + half(y) * [1, 1, -1, -1][i % 4], y, mid.z + half(y) * [1, -1, -1, 1][i % 4]), levels = [0], lattice = [];
     for (let y = 2.6, up = 2.2; y < HIGH - 1; y += up, up = Math.max(1.35, up * .93)) levels.push(y); levels.push(HIGH - .2);
     for (let n = 1; n < levels.length; n++) for (let i = 0; i < 4; i++) {

@@ -21,10 +21,10 @@ export function createTaxiRide({ coach, car, onStep = () => {} }) {
   const still = () => !coach.state.busy;
   const along = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
   const inward = at => -at.side * Math.PI / 2, outward = at => at.side * Math.PI / 2; // to the town; to the road
-  /** To the stop `id` and by taxi to the other one. False: she is already in it, or on her way there. */
-  function call(id) {
-    if (!STOPS[id] || (phase && (from.id === id || !['walk', 'wait'].includes(phase)))) return false;
-    from = STOPS[id]; to = STOPS[otherStop(id)]; car.drive({ to: from.s, top: RIDE.called });
+  /** To the stop `id` and by taxi to another one (the other end of the town, if none is said). False: she is already in it, or on her way there. */
+  function call(id, going = otherStop(id)) {
+    if (!STOPS[id] || !STOPS[going] || going === id || (phase && ((from.id === id && to.id === going) || !['walk', 'wait'].includes(phase)))) return false;
+    from = STOPS[id]; to = STOPS[going]; car.drive({ to: from.s, top: RIDE.called });
     coach.go(routeTo(coach.state, from)); set('walk'); return true;
   }
   /** She is wanted for something else, or the town goes: the taxi goes its own way again. Out of it, she stands beside it
@@ -32,7 +32,8 @@ export function createTaxiRide({ coach, car, onStep = () => {} }) {
   function cancel(reason, { place = true } = {}) {
     if (!phase) return false;
     const inCar = phase === 'in' || phase === 'ride' || phase === 'out'; car.free();
-    if (place && inCar) { const p = car.townSide(); coach.place(p.x, p.z, p.heading); }
+    // On the way up or down there is nowhere to walk to from the road: she stands at the stop on top.
+    if (place && inCar) { const p = car.state.y > .5 ? { ...STOPS.hill, heading: 0 } : car.townSide(); coach.place(p.x, p.z, p.heading); }
     set(null, { reason }); return true;
   }
   function update(dt) {

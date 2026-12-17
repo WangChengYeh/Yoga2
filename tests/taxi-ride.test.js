@@ -7,27 +7,29 @@ import { createCar, carAt, CAR } from '../src/coach/roam/play-car.js';
 import { createPlayCoach } from '../src/coach/roam/play-motion.js';
 import { TOWN, SHORE_Z, gateSpots, GATES_PER_MAP, routeTo } from '../src/coach/roam/level-layout.js';
 import { ROAD, WALK, offRoad } from '../src/coach/roam/road.js';
-import { GROWS } from '../src/coach/roam/mountains.js';
+import { GROWS, createMountains } from '../src/coach/roam/mountains.js';
+import { HILL, HILL_SPOT, ROAD_UP, ROAD_DOWN, onHill, groundAt, levelled, bare } from '../src/coach/roam/hill.js';
 import { LAMPS, ROUND_TREES, FLOWERS } from '../src/coach/roam/play-decor.js';
 import { TREES, STONES } from '../src/coach/roam/play-world.js';
 import { parseMovement, parseToolLines } from '../src/coach/talk/coach-tools.js';
 
 // Issue 864: 「馬路上有兩個計程車站站牌，一左一右，人可以坐入車子，到另一端再下來」.
+const FLAT = Object.values(STOPS).filter(s => !s.hill);
 const inHouse = (x, z) => gateSpots(GATES_PER_MAP).some(s => Math.abs(x - s.cx) < TOWN.building.w / 2 + .2 && Math.abs(z - s.cz) < TOWN.building.d / 2 + .2);
 const world = (start = 0) => { const coach = createPlayCoach(), car = createCar({ start }), seen = []; const ride = createTaxiRide({ coach, car, onStep: (phase, e) => seen.push([phase, e.reason].filter(Boolean).join(':')) });
   const step = dt => { car.update(dt, ride.inside || ride.boarding ? null : coach.state); ride.update(dt); coach.update(dt); }; return { coach, car, ride, seen, step }; };
 
 test('a stop on the left and one on the right: off the road, at its edge, clear of everything in the town', () => {
-  assert.ok(STOPS.west.x < -15 && STOPS.east.x === -STOPS.west.x); assert.equal(otherStop('west'), 'east'); assert.equal(otherStop('east'), 'west');
-  for (const at of Object.values(STOPS)) for (const [x, z, r] of [[at.x, at.z, .3], [...at.sign, .1]]) {
+  assert.ok(STOPS.west.x < -15 && STOPS.east.x === -STOPS.west.x); assert.equal(otherStop('west'), 'east'); assert.equal(otherStop('east'), 'west'); assert.equal(otherStop('hill'), 'east');
+  for (const at of FLAT) for (const [x, z, r] of [[at.x, at.z, .3], [...at.sign, .1]]) {
     const off = offRoad(x, z) - ROAD.width / 2; assert.ok(off > r && off < 1.2, `${at.id} ${off}`); assert.ok(Math.abs(x) < WALK.x && z > WALK.north && z > SHORE_Z); assert.ok(!inHouse(x, z));
     for (const [tx, tz] of [...TREES, ...ROUND_TREES, ...STONES, ...LAMPS, ...FLOWERS, ...GROWS.map(g => [g[0], g[2]])]) assert.ok(Math.hypot(tx - x, tz - z) > r + .8, `${at.id}: ${tx},${tz} beside it`);
   }
-  for (const at of Object.values(STOPS)) { const p = carAt(at.s), right = [-Math.cos(p.heading), Math.sin(p.heading)]; assert.ok(Math.abs(p.z - at.z) < 1e-6, 'the car stands before her'); assert.ok(right[0] * (at.x - p.x) > 1.5, 'the kerb is on its right side');
+  for (const at of FLAT) { const p = carAt(at.s), right = [-Math.cos(p.heading), Math.sin(p.heading)]; assert.ok(Math.abs(p.z - at.z) < 1e-6, 'the car stands before her'); assert.ok(right[0] * (at.x - p.x) > 1.5, 'the kerb is on its right side');
     assert.ok(Math.abs(at.door[0] - p.x) > CAR.w / 2 + .3 && Math.abs(at.door[0] - p.x) < CAR.w / 2 + .6); }
 });
 test('she walks to a stop, and from anywhere on the road back into the town, round the houses', () => {
-  const from = [[0, 0], [-11.4, -27], [5.2, -9.6], ...[-1, 1].flatMap(k => [[k * 21.5, -30], [k * 20, -18], [k * 21.5, -6], [k * 17.8, -27], [k * 15, 4], [k * 21, 1]])], to = [...Object.values(STOPS), ...gateSpots(GATES_PER_MAP)];
+  const from = [[0, 0], [-11.4, -27], [5.2, -9.6], ...[-1, 1].flatMap(k => [[k * 21.5, -30], [k * 20, -18], [k * 21.5, -6], [k * 17.8, -27], [k * 15, 4], [k * 21, 1]])], to = [...FLAT, ...gateSpots(GATES_PER_MAP)];
   for (const a of from) for (const b of to) { let was = a; for (const p of routeTo({ x: a[0], z: a[1] }, b)) { for (let k = 0; k <= 1; k += .02) assert.ok(!inHouse(was[0] + (p[0] - was[0]) * k, was[1] + (p[1] - was[1]) * k), `${a} → ${b.x},${b.z} through a house`); was = p; } assert.deepEqual(was, [b.x, b.z]); }
 });
 test('the whole ride, from either stop, wherever the taxi is: walk, get in, round the city, get out at the other end', () => {
@@ -58,9 +60,9 @@ test('a called taxi does not run over somebody in its way', () => {
 });
 test('a tap on a sign finds its stop, with room for a finger, not through a house', () => {
   const camera = new THREE.PerspectiveCamera(35, 390 / 844, .1, 400), stops = createTaxiStops(); for (const at of Object.values(STOPS)) {
-    camera.position.set(at.x, 28, at.z + 15); camera.lookAt(at.x, 1.5, at.z); camera.updateMatrixWorld(true); const q = new THREE.Vector3(at.sign[0], SIGN.y, at.sign[1]).project(camera);
+    const foot = at.y || 0; camera.position.set(at.x, foot + 28, at.z + 15); camera.lookAt(at.x, foot + 1.5, at.z); camera.updateMatrixWorld(true); const q = new THREE.Vector3(at.sign[0], foot + SIGN.y, at.sign[1]).project(camera);
     assert.equal(stops.hit(q.x, q.y, camera, 844, [stops.group]), at.id); assert.equal(stops.hit(q.x + 18 / 195, q.y, camera, 844, [stops.group]), at.id); assert.equal(stops.hit(q.x, q.y - .5, camera, 844, []), null);
-    const house = new THREE.Mesh(new THREE.BoxGeometry(6, 6, 1)); house.position.set(at.x, 10, at.z + 5); house.updateMatrixWorld(true); assert.equal(stops.hit(q.x, q.y, camera, 844, [house]), null);
+    const house = new THREE.Mesh(new THREE.BoxGeometry(6, 6, 1)); house.position.set(at.x, foot + 10, at.z + 5); house.updateMatrixWorld(true); assert.equal(stops.hit(q.x, q.y, camera, 844, [house]), null);
   }
 });
 test('「坐計程車」 in her words, and as the AI writes it', () => {
@@ -83,4 +85,27 @@ test('in the town: 「坐計程車」 hides her while she is in it, the camera r
       play.setMode(true); play.setWorld(true); play.run(taxi); run(inCar); play.update(.033); assert.equal(coachStage.visible, false); out(); play.update(.033); assert.equal(play.api.ride, null); assert.equal(coachStage.visible, true);
     }
   } finally { globalThis.performance = real; }
+});
+
+// The person, 2026-12-17: 「把鐵塔蓋在山上，可以坐車上去」.
+test('up the hill by taxi from either side of the town, and down again', () => {
+  for (const [from, to, start] of [['east', 'hill', 0], ['west', 'hill', 90], ['hill', 'east', 0], ['hill', 'east', 200]]) {
+    const w = world(start); if (from === 'hill') w.coach.place(HILL_SPOT.x, HILL_SPOT.z); assert.equal(w.ride.call(from, to), true); let t = 0, top = 0, was = null;
+    for (; w.ride.on && t < 150; t += 1 / 30) { w.step(1 / 30); const c = w.car.state; top = Math.max(top, c.y); if (was) assert.ok(Math.hypot(c.x - was.x, c.y - was.y, c.z - was.z) < .6, `the car jumps at ${c.x.toFixed(1)},${c.z.toFixed(1)}`); was = c; }
+    assert.deepEqual(w.seen, ['walk', 'wait', 'door', 'in', 'ride', 'out', 'done'], `${from} → ${to}`); assert.ok(Math.abs(top - HILL.top) < .01); while (w.coach.state.busy) w.step(1 / 30);
+    assert.ok(Math.hypot(w.coach.state.x - STOPS[to].x, w.coach.state.z - STOPS[to].z) < .05); assert.equal(onHill(w.coach.state), to === 'hill'); for (let k = 0; k < 900; k++) w.step(.1); assert.equal(w.car.state.y, 0, 'the taxi is in the town again');
+  }
+});
+test('got out on the way up she stands on top, not on the slope', () => { const w = world(); w.ride.call('east', 'hill'); for (let k = 0; k < 9000 && w.car.state.y < 4; k++) w.step(1 / 30); w.ride.cancel('command'); assert.ok(onHill(w.coach.state)); });
+test('the road up: no steeper than a hill road, no jump in it, and the mountain lies under it everywhere', () => {
+  for (const way of [ROAD_UP, ROAD_DOWN]) for (let u = 0; u < way.long; u += .5) { const p = way.at(u); assert.ok(Math.abs(p.pitch) < .42, `${(p.pitch * 57.3).toFixed(0)} degrees at ${u}`); assert.ok(offRoad(p.x, p.z) < 3 || levelled(p.x, p.z, 9) < p.y, 'under the mountain'); if (offRoad(p.x, p.z) > 5) assert.ok(Math.abs(groundAt(p.x, p.z) - p.y) < .35, `${u}: ${groundAt(p.x, p.z)} ${p.y}`); }
+  const rock = createMountains().children.filter(o => o.name === 'Yoga2Rock'), at = new THREE.Vector3(); for (const m of rock) m.updateMatrixWorld(true); const ray = new THREE.Raycaster(); let seen = 0;
+  for (const way of [ROAD_UP, ROAD_DOWN]) for (let u = 0; u < way.long; u += 1) { const p = way.at(u); if (offRoad(p.x, p.z) < 5) continue; for (const side of [-1.5, 0, 1.5]) { const x = p.x - side * Math.cos(p.heading), z = p.z + side * Math.sin(p.heading); ray.set(at.set(x, 60, z), new THREE.Vector3(0, -1, 0)); const hit = ray.intersectObjects(rock)[0]; if (!hit) continue; seen++; assert.ok(hit.point.y < p.y + .05, `rock ${(hit.point.y - p.y).toFixed(2)} m over the road at ${x.toFixed(1)},${z.toFixed(1)}`); } }
+  assert.ok(seen > 150); for (const [x, , z] of GROWS) assert.ok(!bare(x, z) || offRoad(x, z) < 5);
+});
+
+test('out of the tower she stands clear of its door, so that a tap on it takes her in again', async () => {
+  const { createGates } = await import('../src/flow/level-gates.js'), { levelOrder, chapterMap } = await import('../src/coach/roam/level-layout.js'), { LEVELS } = await import('../src/levels/index.js'), { CHAPTERS } = await import('../src/levels/chapters.js');
+  const gates = createGates(), map = chapterMap(levelOrder(LEVELS, CHAPTERS), CHAPTERS[0].id, {}, { all: true }); gates.show(map);
+  for (const g of map.gates) { const at = gates.stand(g); assert.ok(Math.abs(at.z - g.spot.street) > TOWN.reach + .3, `${g.id}: ${(at.z - g.spot.street).toFixed(2)} m`); if (g.spot.hill) assert.ok(onHill({ x: at.x, z: g.spot.street })); }
 });

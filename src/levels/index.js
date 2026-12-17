@@ -74,6 +74,7 @@ export const LEVELS = Object.freeze([
   {
     "id": "tower",
     "name": "瞭望鐵塔",
+    "hill": true,
     "venue": "tower",
     "show": "tower"
   }

@@ -25,8 +25,8 @@ export function createDriver() {
   return {
     group,
     /** In the car where it is now, for the picture that is drawn next. It looks at the road, now and then into the camera. */
-    sit({ x, z, heading }, time = (globalThis.performance?.now?.() ?? 0) / 1000) {
-      group.visible = true; group.position.set(x, 0, z); group.rotation.y = heading; const glance = time % 9 > 6.8;
+    sit({ x, y = 0, z, heading, pitch = 0 }, time = (globalThis.performance?.now?.() ?? 0) / 1000) {
+      group.visible = true; group.position.set(x, y, z); group.rotation.set(-pitch, heading, 0, 'YXZ'); const glance = time % 9 > 6.8;
       cat.update(time, { noticed: true, toward: glance ? [-.5, .12] : [.12 * Math.sin(time * .8), 0] }); wheel.rotation.z = .12 * Math.sin(time * 1.1); group.updateMatrixWorld(true);
     },
     dispose() { for (const x of own) x.dispose(); cat.group.traverse(o => o.geometry?.dispose()); },

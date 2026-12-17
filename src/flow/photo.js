@@ -6,7 +6,7 @@ import { bonesOf } from '../show-kit/bones.js?v=0.18.31';
 import { coachName } from '../show-kit/name.js?v=0.18.31';
 import { saveFile, savedMessage } from './save-file.js?v=0.18.31';
 
-const WIDE = 1200, HIGH = 1600, PRINT = { x: 64, y: 1030, w: 400, h: 500, edge: 22, foot: 62, turn: -.07 };
+const WIDE = 1200, HIGH = 1600, PRINT = { x: 60, y: 64, w: 400, h: 500, edge: 22, foot: 62, turn: -.07 };
 
 /** The part w : h of a canvas cw × ch, from its middle, as large as it can be; and the lens (degrees) the whole canvas needs so that the part sees `fov`. */
 export function cutFrom(cw, ch, ratio, fov) {
