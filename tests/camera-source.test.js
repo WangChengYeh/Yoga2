@@ -58,11 +58,13 @@ test('the show gives the camera back while it still has it', async () => {
 });
 
 // Found by the random walk, 2026-12-17: from the long lens's 9 m the yoga room's lowest angle was two metres under the mat.
-test('stage camera: the person never turns it under the floor, however far it stands; a show flies where it wants', () => {
-  const camera = new THREE.PerspectiveCamera(), controls = { target: new THREE.Vector3(0, .95, 0), update() {}, enabled: true, maxPolarAngle: Math.PI * .58 }, stage = createStageCamera({ camera, controls });
-  let now = 'lesson'; stage.follow(() => now);
-  for (const d of [1, 3, 9, 14]) { camera.position.set(0, .95, d); stage.update(); const y = .95 + d * Math.cos(controls.maxPolarAngle); assert.ok(y >= .119, `${d} m: ${y}`); assert.equal(stage.limits.maxPolarAngle, Math.PI * .58, 'what the source allows is not changed'); }
-  camera.position.set(0, .95, 1); stage.update(); assert.equal(controls.maxPolarAngle, Math.PI * .58, 'near her the old angle holds');
-  now = 'show'; stage.limits.maxPolarAngle = Math.PI; stage.update(); assert.equal(controls.maxPolarAngle, Math.PI);
-  now = 'lesson'; stage.limits.maxPolarAngle = Math.PI * .58; camera.position.set(0, .95, 9); stage.update(); assert.ok(controls.maxPolarAngle < Math.PI * .56);
+test('stage camera: the person never turns it under the floor, however far it stands', () => {
+  const { stage } = make(), eyes = [0, 1.5, 0];
+  for (const d of [1, 3, 9, 14]) { stage.person.reset(); stage.person.add({ upDeg: -90 }); const { pos } = stage.laid({ pos: [0, .95, d], target: [0, .95, 0] }, eyes); assert.ok(pos[1] >= .119, `${d} m: ${pos[1]}`); }
+});
+test('stage camera: a wall nearer than the camera brings it along the line to her eyes, looking the same way', () => {
+  const { stage } = make(), eyes = [0, 1.5, 0], shot = { pos: [0, 1, 8], target: [0, 1, 0] }; stage.person.add({ turnDeg: 90 });
+  const free = stage.laid(shot, eyes), kept = stage.laid(shot, eyes, { wall: () => 4 }); assert.ok(Math.abs(kept.r - 4) < 1e-9 && Math.abs(kept.cut - 4 / free.r) < 1e-9);
+  const way = s => new THREE.Vector3(...s.target).sub(new THREE.Vector3(...s.pos)).normalize(); assert.ok(way(free).distanceTo(way(kept)) < 1e-9);
+  assert.ok(Math.abs(new THREE.Vector3(...kept.pos).distanceTo(new THREE.Vector3(...eyes)) - 4) < 1e-9);
 });

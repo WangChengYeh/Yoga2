@@ -77,10 +77,10 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
   // was left while it loaded): she goes in again only after stepping away.
   let fresh = true;
   function drawMap() { town = chapterMap(order, chapter, progress.done, { all: ALL_OPEN }); gates.show(town); atDoor = null; fresh = true; }
-  // The map's camera (devices/stage-camera/map-view.js): the street view behind her, the view over the town when
-  // pinched far out, and the map's own limits of turning.
-  const mapCam = createMapView({ stageCamera: stageCamera.as('map'), playMode, phase: () => state.phase, opening: () => doorway.opening, middle: new THREE.Vector3(0, 0, (TOWN.streets[0] + TOWN.streets.at(-1)) / 2) });
-  const { overview, mapView, polarLimits, MAP_ZOOM_OUT, LEVEL_ZOOM_OUT } = mapCam;
+  // The map's camera (devices/stage-camera/map-view.js): the street view behind her, 「俯瞰街景」, and how
+  // far and how low it goes there.
+  const mapCam = createMapView({ stageCamera: stageCamera.as('map'), playMode, phase: () => state.phase, opening: () => doorway.opening });
+  const { overview, mapView } = mapCam;
   // She walks to the level's door (or the next chapter's); the door does the rest (update).
   // While she walks, the level's files come down (level-prefetch.js); nothing is built until the door.
   // A phone loads the phone-size pictures (show-kit/small.js), in the download ahead and the venue.
@@ -349,9 +349,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
   };
   function update() {
     doorway.step(); player.step(); if (pausedAt == null && state.phase === 'show') { cur().step(); if (live.on) player.resetAdjust(); }
-    if (controls && playMode.active() && !player.playing) { const most = state.phase === 'map' ? MAP_ZOOM_OUT : LEVEL_ZOOM_OUT; if (controls.maxDistance !== most) stageCamera.limits.maxDistance = most; overview(); }
-    // Out of the town (the yoga hall): the practice room's own angles again.
-    else if (controls && !playMode.active() && !player.playing && mapCam.known) polarLimits(false);
+    if (!player.playing) overview();
     downloadAhead();
     ui.update();
     if (Boolean(sound?.blocked) !== soundBlocked) { soundBlocked = !soundBlocked; render(); }
@@ -519,9 +517,6 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
     // Returns true for the person's own switch, false when a level switched it (app.js: the hall's
     // lesson starts by itself only after the person's).
     playModeChanged(on) {
-      // Back in the yoga room its angle limits come back at once: the map's (at least 11° above the
-      // ground) left her front view 11° from above after a walk in the town (issue 457).
-      if (!on && mapCam.known) polarLimits(false);
       if (driving) return false;
       // The person left play mode in a level, or turned it on during the lesson: the level ends.
       if (state.phase !== 'map' && (!on || state.phase === 'lesson')) {

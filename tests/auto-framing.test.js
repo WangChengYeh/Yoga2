@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import * as THREE from 'three';
+import {createStageCamera,createAim} from '../src/devices/stage-camera/index.js';
 import {createAvatarEnvelope,createAutoFraming,safeStageInsets} from '../src/devices/stage-camera/framing.js';
 import {prepareStandingCoach} from '../src/coach/lesson/rig.js';
 import {loadCharacter} from './helpers/character.js';
@@ -12,8 +14,8 @@ test('cached skin envelopes contain every actual Luna vertex across course motio
   assert.equal(env.diagnostics.method,'skin-influence-envelope');assert.ok(env.diagnostics.vertices>100);
  }
 });
-function harness(options={}){let points=[],size={width:1200,height:620},insets={left:0,right:36,top:0,bottom:0};const camera=new THREE.PerspectiveCamera(35,size.width/size.height,.1,40),controls={target:new THREE.Vector3(0,1,0)};camera.position.set(0,1,6);camera.lookAt(controls.target);camera.updateMatrixWorld();const fit=createAutoFraming({camera,controls,getPoints:()=>points,getSize:()=>size,getInsets:()=>insets,...options});
- return {camera,controls,fit,setPoints(p){points=p;},setSize(s){size=s;},setInsets(i){insets=i;},check(){for(const p of points){const n=p.clone().project(camera);assert.ok(Math.abs(n.x)<.93&&Math.abs(n.y)<.93,`boundary ${n.toArray()}`);assert.ok(n.z>-1&&n.z<1);}}};}
+function harness(options={}){let points=[],size={width:1200,height:620},insets={left:0,right:36,top:0,bottom:0};const camera=new THREE.PerspectiveCamera(35,size.width/size.height,.1,40),controls=createAim(camera),stageCamera=createStageCamera({camera,controls});const fit=createAutoFraming({stageCamera,getPoints:()=>points,getSize:()=>size,getInsets:()=>insets,...options});
+ return {camera,controls,person:stageCamera.person,fit,setPoints(p){points=p;},setSize(s){size=s;},setInsets(i){insets=i;},check(){for(const p of points){const n=p.clone().project(camera);assert.ok(Math.abs(n.x)<.93&&Math.abs(n.y)<.93,`boundary ${n.toArray()}`);assert.ok(n.z>-1&&n.z<1);}}};}
 const body=(width,height)=>{const p=[];for(const x of [-width/2,width/2])for(const y of [.02,height])for(const z of [-.15,.15])p.push(new THREE.Vector3(x,y,z));return p;};
 test('automatic distance pulls back immediately on expansion, approaches gently on contraction, always contains both bodies',()=>{
  const h=harness();h.setPoints(body(2.6,1.74));h.fit.update(0);h.check();const standing=h.fit.diagnostics.distance;
@@ -24,7 +26,7 @@ test('automatic distance pulls back immediately on expansion, approaches gently 
 test('automatic fit adapts to orbit, portrait/landscape resize, offsets and UI-safe boundaries',()=>{
  const h=harness();h.setPoints(body(4.2,2.1));h.fit.update(0);h.check();
  for(const size of [{width:390,height:500},{width:844,height:280},{width:1536,height:622}]){
-  h.setSize(size);h.camera.position.copy(h.controls.target).add(new THREE.Vector3(3,1,4));h.camera.lookAt(h.controls.target);h.fit.reset();h.fit.update(200);h.check();
+  h.setSize(size);h.person.set({turnDeg:37,upDeg:11});h.fit.reset();h.fit.update(200);h.check();
  }
  const v={left:0,right:1200,top:0,bottom:620,width:1200,height:620};const r=safeStageInsets(v,[{left:1164,right:1500,top:12,bottom:60}]);assert.deepEqual(r,{left:0,right:44,top:0,bottom:0});
  const top=safeStageInsets(v,[{left:0,right:1200,top:0,bottom:64}]);assert.equal(top.top,72);h.setInsets(top);h.fit.update(400);h.check();
@@ -42,17 +44,18 @@ test('asymmetric toolbar/playback insets use available height and keep pixels in
  const h=harness({fill:.97}),width=1536,height=710,top=86,bottom=138;h.setSize({width,height});h.setInsets({left:0,right:0,top,bottom});h.setPoints(body(2.7,1.85));h.fit.update(0);
  const projected=body(2.7,1.85).map(p=>p.project(h.camera)),ys=projected.map(p=>(1-p.y)*height/2);assert.ok(Math.min(...ys)>top&&Math.max(...ys)<height-bottom);assert.ok(Math.max(...ys)-Math.min(...ys)>(height-top-bottom)*.83);assert.equal(h.camera.view.offsetY,(bottom-top)/2);
 });
-test('相機遠近 (issue 222): 2x stands twice as far; 0.25x comes close and looks at the top of her',()=>{
- let zoom=1;const h=harness({getZoom:()=>zoom});h.setPoints(body(.6,1.74));h.fit.update(0);const one=h.fit.diagnostics.distance,centerY=h.controls.target.y;
- zoom=2;const h2=harness({getZoom:()=>zoom});h2.setPoints(body(.6,1.74));h2.fit.update(0);assert.ok(Math.abs(h2.fit.diagnostics.distance-2*one)<1e-6);
- zoom=.25;const h3=harness({getZoom:()=>zoom});h3.setPoints(body(.6,1.74));h3.fit.update(0);assert.ok(Math.abs(h3.fit.diagnostics.distance-one/4)<1e-6);assert.ok(h3.controls.target.y>centerY+.5,'looks up at her face');
+test('相機遠近 (issue 222): 2x stands twice as far; 0.25x comes close and looks at her eyes',async()=>{
+ const {cameraPreferences}=await import(`../src/devices/stage-camera/camera-settings.js?v=${JSON.parse(readFileSync(new URL('../version.json',import.meta.url))).version}`),setting=cameraPreferences(()=>({getItem:()=>null,setItem(){}})),at=zoom=>{setting.set({zoom});const h=harness();h.setPoints(body(.6,1.74));h.fit.update(0);return h;};
+ const one=at(1),two=at(2),near=at(.25);setting.set({zoom:1});assert.ok(Math.abs(two.fit.diagnostics.distance-2*one.fit.diagnostics.distance)<1e-6);assert.ok(Math.abs(near.fit.diagnostics.distance-one.fit.diagnostics.distance/4)<1e-6);assert.ok(near.controls.target.y>one.controls.target.y+.5,'looks at her face');
 });
 test('issue 305 (hall): the program fits her and the person adjustment is added: their angle stays, their pinch multiplies the fitted distance',()=>{
- let zoom=1;const h=harness({getZoom:()=>zoom});h.setPoints(body(2.6,1.74));h.fit.update(0);
- h.camera.position.copy(h.controls.target).add(new THREE.Vector3(3,1,3)); // the person's swipe: 45° to her side
- h.fit.update(33);const set=h.fit.diagnostics.camera;assert.equal(set.horizontalDeg,45);
- h.setPoints(body(4.1,2.25));h.fit.update(66);const wide=h.fit.diagnostics.camera;
- assert.equal(wide.horizontalDeg,45,'their angle stays');assert.ok(wide.distance>set.distance,'the program still fits her: arms out, farther');
- const fitted=h.fit.diagnostics.distance;zoom=.5;for(let t=100;t<4000;t+=33)h.fit.update(t);
- assert.equal(h.fit.diagnostics.personZoom,2);assert.ok(h.fit.diagnostics.distance<fitted*.75,'their pinch (2x in) brings the fitted view closer');
+ const h=harness();h.setPoints(body(2.6,1.74));h.fit.update(0);h.person.add({turnDeg:45});h.fit.update(33);const set=h.fit.diagnostics.camera;assert.equal(set.horizontalDeg,45);
+ h.setPoints(body(4.1,2.25));h.fit.update(66);const wide=h.fit.diagnostics.camera;h.check();assert.equal(wide.horizontalDeg,45,'their angle stays');assert.ok(wide.distance>set.distance,'the program still fits her: arms out, farther');
+ const fitted=h.fit.diagnostics.distance;h.person.add({zoom:.5});for(let t=100;t<4000;t+=33)h.fit.update(t);assert.equal(h.fit.diagnostics.personZoom,2);assert.ok(h.fit.diagnostics.distance<fitted*.75);
+});
+test('issue 907: lying or standing, from every side and height, all of her is in the picture, and her eyes are what it goes round',()=>{
+ for(const [points,eyes] of [[body(.6,1.74),{x:0,y:1.6,z:0}],[body(1.9,.4),{x:-.85,y:.3,z:0}]])for(const turnDeg of [0,45,90,180,-120])for(const upDeg of [0,20,60]){
+  const h=harness({getEyes:()=>eyes});h.setPoints(points);h.person.set({turnDeg,upDeg});h.fit.update(0);h.check();const from=new THREE.Vector3(eyes.x,eyes.y,eyes.z).distanceTo(h.camera.position);assert.ok(Math.abs(from-h.fit.diagnostics.distance)<1e-6);
+  h.person.add({zoom:.5});h.fit.update(16);assert.ok(Math.abs(new THREE.Vector3(eyes.x,eyes.y,eyes.z).distanceTo(h.camera.position)/from-.5)<.02,`${turnDeg} ${upDeg}: along the line to her eyes`);
+ }
 });
