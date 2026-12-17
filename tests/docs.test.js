@@ -7,7 +7,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../', import.meta.url)), read = f => readFileSync(join(root, f), 'utf8');
-const DOCS = ['README.md', 'CLAUDE.md', ...readdirSync(join(root, 'docs')).filter(f => f.endsWith('.md')).map(f => `docs/${f}`), 'src/buildings/README.md', 'src/courses/README.md', 'src/levels/README.md', 'coaches/README.md', 'ios/README.md', 'report-server/README.md'];
+const DOCS = ['README.md', 'CLAUDE.md', ...readdirSync(join(root, 'docs')).filter(f => f.endsWith('.md')).map(f => `docs/${f}`), 'src/buildings/README.md', 'src/courses/README.md', 'src/levels/README.md', 'coaches/README.md', 'src/outfits/README.md', 'ios/README.md', 'report-server/README.md'];
 
 test('every link in the documents leads to a file that is there', () => {
   for (const f of [...DOCS, 'docs/archive/PLAY_LEVELS-plan.md']) for (const [, to] of read(f).matchAll(/\]\((?!https?:|#|mailto:)([^)#\s]+)/g)) assert.ok(existsSync(join(root, dirname(f), decodeURIComponent(to))), `${f}: ${to}`);

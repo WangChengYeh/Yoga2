@@ -68,7 +68,7 @@ export function createLevelPanel({ document, look, act, slots = createSlots(docu
       return;
     }
     title.textContent = `第 ${here.number} 關 · ${here.name}`;
-    const text = { enter: '進場中…', show: '教練表演中', 'to-mat': '走到瑜伽墊…', lesson: '上課中：跟著教練做', result: '過關！', choose: '換教練' }[phase];
+    const text = { enter: '進場中…', show: '教練表演中', 'to-mat': '走到瑜伽墊…', lesson: '上課中：跟著教練做', result: '過關！', choose: '換教練、換衣服' }[phase];
     const fmt = v => (v == null ? '–' : v.toFixed(1));
     if (phase === 'enter' && at.waiting) { status.textContent = at.loadingText; buttons.replaceChildren(); return; }
     status.textContent = phase === 'result' && scores ? `${text} 在鏡頭 ${fmt(scores.inFrame)} · 像教練 ${fmt(scores.match)}` : text;

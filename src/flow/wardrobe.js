@@ -7,12 +7,25 @@ import { createCoachSwitch } from '../coach/model/coach-glb.js?v=0.18.51';
 
 const MB = n => (n / 1e6).toFixed(1);
 /** current(): the name the coach's GLB is kept under, or null for Luna. changed(): draw the bar again. */
-export function createWardrobe({ current = () => null, changed = () => {}, say = () => {}, onRuntime = () => {}, onFailure = () => {}, coaches = COACHES, net = theNet, change = createCoachSwitch() } = {}) {
-  let busy = null, line = '', gone = false; // gone: changed, and the page is starting again: a second tap would write the file once more under it (issue 926)
+export function createWardrobe({ clothes = null /* coach/model/clothes.js */, current = () => null, changed = () => {}, say = () => {}, onRuntime = () => {}, onFailure = () => {}, coaches = COACHES, net = theNet, change = createCoachSwitch() } = {}) {
+  let busy = null, line = '', page = 'coach', gone = false; // gone: changed, and the page is starting again: a second tap would write the file once more under it (issue 926)
   const now = () => { const id = coachNow(current())?.id; return coaches.find(c => c.id === id) || null; };
   const tell = text => { if (line !== text) { line = text; changed(); } };
-  async function choose(i) {
-    const c = coaches[i]; if (!c || busy || gone) return false;
+  // The pages on the one panel: who is the coach; which top; which trousers.
+  const PAGES = { top: { ask: '想穿哪件衣服？', own: '原本的衣服' }, bottom: { ask: '想穿哪條褲子？', own: '原本的褲子' } };
+  const turn = to => { page = to; line = ''; changed(); say(to === 'coach' ? '想讓誰當教練？' : PAGES[to].ask); return true; };
+  const options = () => {
+    if (page === 'coach') { const me = now(); return [...coaches.map(c => ({ text: c.name, does: () => coach(c), ...(c === me ? { lacks: '現在的教練' } : c.ready ? { side: c.file ? `${MB(c.bytes)} MB` : '' } : { lacks: '準備中' }) })),
+      ...(clothes ? [{ text: '換衣服', side: clothes.worn('top')?.name || '', does: () => turn('top') }, { text: '換褲子', side: clothes.worn('bottom')?.name || '', does: () => turn('bottom') }] : [])]; }
+    const on = clothes.worn(page); return [...clothes.all(page).map(g => ({ text: g.name, does: () => garment(g), ...(g === on ? { lacks: '穿著' } : {}) })), { text: PAGES[page].own, does: () => garment(null), ...(on ? {} : { lacks: '穿著' }) }, { text: '回上一頁', does: () => turn('coach') }];
+  };
+  async function garment(g) {
+    if (busy || gone) return false; const kind = page, name = g?.name || PAGES[kind].own; if (clothes.worn(kind) === g) { tell(`現在穿的就是${name}。`); return false; }
+    busy = g || kind; tell('換衣服…'); const done = await clothes.wear(kind, g?.id || null); busy = null; line = done ? '' : `${name}沒有換成，網路好一點再點一次。`; changed(); return done;
+  }
+  async function choose(i) { return (await options()[i]?.does()) || false; }
+  async function coach(c) {
+    if (!c || busy || gone) return false;
     if (!c.ready) { tell(`${c.name}還在準備，好了就可以換。`); return false; }
     if (c === now()) { tell(`現在的教練就是${c.name}。`); return false; }
     busy = c; onRuntime('coach-change', { phase: 'start', code: c.id });
@@ -42,12 +55,12 @@ export function createWardrobe({ current = () => null, changed = () => {}, say =
     async people(THREE) { const me = now(); return { me: me?.name || '你的教練', others: await Promise.all(coaches.filter(c => c !== me).slice(0, 2).map(async c => ({ id: c.id, name: c.name, ready: c.ready, map: await picture(c, THREE) }))) }; },
     /** A line of the room's own on the bar (Luna's clothes, coach/model/outfit.js); '' takes it away. */
     tell: text => { if (!busy) tell(text); },
-    choose, chooseById: id => choose(coaches.findIndex(c => c.id === id)),
-    enter() { line = ''; say('想讓誰當教練？點一下就換。'); },
+    choose, chooseById: id => coach(coaches.find(c => c.id === id)),
+    enter() { line = ''; page = 'coach'; say('想讓誰當教練？點一下就換。'); },
     /** What the bottom bar asks (devices/bars choices). */
     get view() {
       const me = now();
-      return { ask: '想讓誰當教練？', note: `現在：${me?.name || '你的 GLB'}`, warning: line, meters: [], options: coaches.map((c, index) => ({ index, text: c.name, ...(c === me ? { lacks: '現在的教練' } : c.ready ? { side: c.file ? `${MB(c.bytes)} MB` : '' } : { lacks: '準備中' }) })) };
+      return { ask: page === 'coach' ? '想讓誰當教練？' : PAGES[page].ask, note: `現在：${me?.name || '你的 GLB'}`, warning: line, meters: [], options: options().map(({ does, ...o }, index) => ({ index, ...o })) };
     },
   };
 }
