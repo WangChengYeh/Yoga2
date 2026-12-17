@@ -147,3 +147,54 @@ test('issue 906: pull-ups: the hands hold the gym\'s own bar, and nothing of the
   player.dispose(); rig.end();
   assert.ok(far.bar > .03, `her body is ${(far.bar * 100).toFixed(1)} cm from the bar`); assert.ok(far.beam > .03, `and ${(far.beam * 100).toFixed(1)} cm from the beam`);
 });
+
+test('issue 910: pull-ups: the hands stay where they took the bar, closed round it, with every coach of the app', async () => {
+  const { BAR } = await import('../src/show-kit/gym-spots.js'), W = await import('../src/shows/workout.js'), { loadCharacter } = await import('./helpers/character.js');
+  for (const path of ['public/models/luna-v2.glb', 'public/coaches/man.glb', 'public/coaches/orange.glb']) {
+    const model = await loadCharacter(path), stage = new THREE.Group(), world = new THREE.Group(); stage.add(model); world.add(stage); world.updateMatrixWorld(true);
+    const rig = createShowRig({ model, stage, rest: captureRest(model) }); rig.begin(); const player = await W.default.build({ THREE, rig }), w = n => rig.where(n, new THREE.Vector3()), took = {};
+    for (let t = 1.1; t < 6.95; t += .13) {
+      player.frame(t, .5);
+      for (const side of ['Left', 'Right']) {
+        const k = w(`${side}HandMiddle1`), at = `${path} ${t.toFixed(2)} s ${side}`; assert.ok(Math.hypot(k.y - BAR.y, k.z - BAR.z) < .05, `${at}: the palm on the bar, ${Math.hypot(k.y - BAR.y, k.z - BAR.z).toFixed(3)}`);
+        took[side] ??= k.x; assert.ok(Math.abs(k.x - took[side]) < .03, `${at}: slid ${(k.x - took[side]).toFixed(3)} m`);
+        const wrist = w(`${side}Hand`), bend = k.clone().sub(wrist).angleTo(wrist.clone().sub(w(`${side}ForeArm`))) * 180 / Math.PI; assert.ok(bend < 60, `${at}: the wrist bends ${bend.toFixed(0)} degrees`);
+        if (!rig.BONES[`${side}HandMiddle3`]) continue;
+        const tip = w(`${side}HandMiddle3`); assert.ok(tip.z > BAR.z && Math.hypot(tip.y - BAR.y, tip.z - BAR.z) < .05, `${at}: the fingers go over it to the front`);
+      }
+    }
+    player.dispose(); rig.end();
+  }
+});
+test('issue 910: fists and grips are written in show-kit/hands.js only', async () => {
+  for (const f of await readdir(new URL('../src/shows/', import.meta.url), { recursive: true })) if (f.endsWith('.js')) assert.doesNotMatch(await readFile(new URL(`../src/shows/${f}`, import.meta.url), 'utf8'), /Hand(Thumb|Index|Ring|Pinky)\d?/, f);
+});
+
+test('issue 914: every coach of the app has all the bones that the shows move', async () => {
+  const { loadCharacter } = await import('./helpers/character.js'), { bonesOf } = await import('../src/show-kit/bones.js');
+  const need = ['Hips', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head', ...['Left', 'Right'].flatMap(s => ['Shoulder', 'Arm', 'ForeArm', 'Hand', 'HandMiddle1', 'UpLeg', 'Leg', 'Foot', 'ToeBase'].map(n => s + n))];
+  for (const path of ['public/models/luna-v2.glb', 'public/coaches/man.glb', 'public/coaches/orange.glb']) { const bones = bonesOf(await loadCharacter(path)); assert.deepEqual(need.filter(n => !bones[n]), [], path); }
+  for (const f of await readdir(new URL('../src/', import.meta.url), { recursive: true })) if (f.endsWith('.js') && !f.endsWith('bones.js')) assert.ok(!(await readFile(new URL(`../src/${f}`, import.meta.url), 'utf8')).includes('[:|]'), `${f}: names its bones by itself`);
+});
+
+// Every check here had only Luna: the legs of the two others stood still in every show, and nothing said so.
+test('issue 914: in every show, every coach of the app moves arms and legs as Luna does', async () => {
+  const { loadCharacter } = await import('./helpers/character.js'), { COACHES } = await import('../src/coach/model/coaches.js');
+  const LIMBS = ['Left', 'Right'].flatMap(s => [['UpLeg', 'Leg'], ['Leg', 'Foot'], ['Arm', 'ForeArm'], ['ForeArm', 'Hand']].map(([a, b]) => [s + a, s + b]));
+  const had = globalThis.document, brush = new Proxy({}, { get: (o, k) => (k in o ? o[k] : () => ({ addColorStop() {}, width: 1, data: [] })), set: (o, k, v) => { o[k] = v; return true; } });
+  globalThis.document = { createElement: () => ({ width: 1, height: 1, style: {}, getContext: () => brush }) };
+  try {
+    for (const id of Object.keys(SHOWS)) {
+      const show = (await import(`../src/shows/${id}.js`)).default; let luna = null; const times = Array.from({ length: 12 }, (_, i) => (i + .5) / 12 * Math.min(60, show.seconds || 30));
+      for (const c of COACHES) {
+        const model = await loadCharacter(c.file ? `public/coaches/${c.file}` : undefined), stage = new THREE.Group(), world = new THREE.Group(); stage.add(model); world.add(stage); world.updateMatrixWorld(true);
+        const rig = createShowRig({ model, stage, rest: captureRest(model) }); rig.begin(); const player = await show.build({ THREE, rig });
+        assert.deepEqual(rig.missing, [], `${id}, ${c.name}: bones that the show turns`);
+        const seen = times.map(t => { player.frame(t, .5); stage.updateMatrixWorld(true); return LIMBS.map(([a, b]) => dir(rig, a, b)); });
+        player.dispose?.(); rig.end(); if (!luna) { luna = seen; continue; }
+        // Most of the time the same way as Luna's (a cat's short arms reach for a hold in another way, for a moment).
+        LIMBS.forEach(([a], i) => { const off = times.map((_, n) => seen[n][i].angleTo(luna[n][i]) * 180 / Math.PI).sort((x, y) => x - y)[6]; assert.ok(off < 25, `${id}, ${c.name}: ${a} is ${off.toFixed(0)} degrees from Luna's`); });
+      }
+    }
+  } finally { globalThis.document = had; }
+});

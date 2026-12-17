@@ -6,6 +6,7 @@
 // chatgpt.glb, below), and REST / W are read there. The show moves the coach's stage for where
 // she stands, faces and flips; begin() saves every bone and the stage, end() puts them back.
 import * as THREE from 'three';
+import { bonesOf } from '../../show-kit/bones.js?v=0.18.23';
 
 // [bone, child, direction in the root frame] of the Avatar rest pose (chatgpt.glb, measured
 // 2026-12-11 with node; left side; the right side mirrors x). Parents before children.
@@ -66,11 +67,9 @@ export function poseQuat(turns) {
 // quaternion) read before anything posed her (captureRest at load).
 export function createShowRig({ model, stage, rest }) {
   const all = []; model.traverse(o => { if (o.isBone) all.push(o); });
-  const find = name => all.find(b => b.name === name) || all.find(b => b.name.endsWith(name)) || null;
-  // Every bone by its plain name (a prefix such as mixamorig: dropped), as the demos name them.
-  const BONES = {};
-  for (const b of all) { const name = b.name.replace(/^.*[:|]/, ''); if (!BONES[name]) BONES[name] = b; }
-  for (const name of REST_AIMS.flatMap(([b, c]) => [b, c])) if (!BONES[name]) { const b = find(name); if (b) BONES[name] = b; }
+  const BONES = bonesOf(model); // by their plain names, as the demos name them
+  const FINGER = /Hand(Thumb|Index|Middle|Ring|Pinky)\d$/; // an animal's paw has none
+  const missing = new Set(); // bones that a pose turns and this coach has not: they stay still (issue 914), so the player writes it down
   const REST = {}, W = {}, WINV = {}, HIPS0 = new THREE.Vector3();
   let saved = null, ready = false;
   const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), stageInv = new THREE.Quaternion();
@@ -101,7 +100,7 @@ export function createShowRig({ model, stage, rest }) {
 
   // Pose tables → per-bone quaternions (Avatar's POSE_Q). Arms raised high share the raise with the
   // collarbone first (shareShoulder, issue 217).
-  const compile = poses => Object.fromEntries(Object.entries(poses).map(([k, p]) => { p = shareShoulder(p); return [k, Object.fromEntries(Object.keys(BONES).map(b => [b, poseQuat(p[b])]))]; }));
+  const compile = poses => Object.fromEntries(Object.entries(poses).map(([k, p]) => { p = shareShoulder(p); for (const b of Object.keys(p)) if (!BONES[b] && Array.isArray(p[b]) && p[b].length && !FINGER.test(b)) missing.add(b); return [k, Object.fromEntries(Object.keys(BONES).map(b => [b, poseQuat(p[b])]))]; }));
   const FEET = ['LeftFoot', 'RightFoot', 'LeftToeBase', 'RightToeBase'];
   const TOUCH = { LeftHand: .03, RightHand: .03, LeftHandMiddle1: .025, RightHandMiddle1: .025, LeftLeg: .055, RightLeg: .055, LeftForeArm: .04, RightForeArm: .04, Hips: .13, Spine2: .12, Head: .12 };
   const qy = new THREE.Quaternion(), qp = new THREE.Quaternion(), qt = new THREE.Quaternion(), VX = new THREE.Vector3(1, 0, 0), VY = new THREE.Vector3(0, 1, 0), rad = Math.PI / 180;
@@ -149,6 +148,7 @@ export function createShowRig({ model, stage, rest }) {
       saved = null;
     },
     get ready() { return ready; },
+    get missing() { return [...missing]; },
   };
 }
 

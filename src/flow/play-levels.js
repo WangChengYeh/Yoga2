@@ -54,7 +54,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
   const gates = createGates(); playMode.world.add(gates.group);
   // The show of the level on screen (coach/show/player.js): it owns the coach and the camera while it plays.
   const behind = createPlaceBehind({ scene, stageCamera, practiceView });
-  const player = createShowPlayer({ document, scene, camera, controls, practiceView, wayBack: behind.wayBack, stageCamera, picture, sound, voice, getCoach, show: () => show, venue: () => venue, onRuntime, sayInTurn, changed: () => render() });
+  const player = createShowPlayer({ document, scene, camera, controls, practiceView, wayBack: behind.wayBack, stageCamera, picture, sound, voice, getCoach, onFailure: (...a) => onFailure(...a), show: () => show, venue: () => venue, onRuntime, sayInTurn, changed: () => render() });
   // A show that asks (level-game.js): it answers for the question, the choice and the ending.
   const game = createLevelGame({ stage: () => player.stage, say: sayInTurn, speaking: () => Boolean(speaking()), more: () => sayMore(), hush: () => voice?.pause?.(), changed: () => render(), lesson: () => dispatch({ type: 'game-lesson' }), ended: () => dispatch({ type: 'show-done' }), storage, onRuntime });
   const live /* a live show (real-time game, live-game.js); cur() is whichever game is on */ = createLiveGame({ document, changed: () => render(), lesson: () => dispatch({ type: 'game-lesson' }), ended: () => dispatch({ type: 'show-done' }), onRuntime });

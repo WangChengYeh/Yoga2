@@ -4,6 +4,7 @@
 // Ported from WangChengYeh/Avatar demo/beach.js @ fdd5300 (lines 50–52, 109–149, 161–177); the
 // timeline is in beach/timeline.js. Not ported: the swimsuit shader, lighting and close-up passes.
 // During the show the venue sits at its own coordinates (the controller's offset is undone here).
+import { bonesOf } from '../show-kit/bones.js?v=0.18.23';
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { dressTwin, TWINS } from '../show-kit/twin.js?v=0.18.23';
@@ -27,7 +28,7 @@ export default {
     const twin = cloneSkinned(rig.model), stageB = new THREE.Group(); stageB.name = 'Yoga2ShowDouble'; stageB.add(twin); world.add(stageB);
     const undress = dressTwin(THREE, twin, TWINS.beach);
     twin.traverse(o => { if (o.isSkinnedMesh) o.frustumCulled = false; });
-    B.g = stageB; B.B = {}; twin.traverse(o => { if (o.isBone) { const n = o.name.replace(/^.*[:|]/, ''); B.B[n] ??= o; } });
+    B.g = stageB; B.B = bonesOf(twin);
     // The rest pose (the rig's calibrated T-pose, stage at the origin): each bone's local and world turn and place.
     const REST = {}, WORLD = {}, RP = {};
     rig.stage.position.set(0, 0, 0); rig.stage.quaternion.identity(); rig.stage.updateMatrixWorld(true);

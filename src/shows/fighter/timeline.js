@@ -3,6 +3,7 @@
 // demo/fighter.js @ fdd5300, lines 50–189 (poses, the scripted fight, cuts, health), 231–232
 // (moments with the body's lag), 319–321 (duel camera) and 359–361 (hit stops, the slowed K.O.).
 // Poses turn each bone about the room's axes in a T-pose: x her left, y up, z forward.
+import { fingers } from '../../show-kit/hands.js?v=0.18.23';
 const ease = (u) => u * u * u * (u * (u * 6 - 15) + 10), fast = (u) => 1 - (1 - u) ** 3;
 const X = [1, 0, 0], Y = [0, 1, 0], Z = [0, 0, 1];
 const arm = (s, up, fwd, bend, twist = 60) => { const g = s === 'Left' ? 1 : -1; return { [s + 'Arm']: [[X, -twist], [Z, g * up], [Y, -g * fwd]], [s + 'ForeArm']: [[Y, -g * bend]] }; };   // up 抬高、fwd 往前、bend 手肘
@@ -69,9 +70,8 @@ for (const p of Object.values(POSE)) {                        // 手舉高時鎖
   for (const [s, g] of [[L, 1], [R, -1]]) {
     const up = p[s + 'Arm'], z = up && up[1] ? g * up[1][1] : 0, share = Math.min(28, Math.max(0, (z - 25) * 0.7));
     if (share > 0) { p[s + 'Shoulder'] = [[Z, g * share]]; up[1] = [Z, g * (z - share)]; }
-    for (const f of ['Index', 'Middle', 'Ring', 'Pinky']) for (const k of [1, 2, 3]) p[`${s}Hand${f}${k}`] = [[Z, -g * (p.open ? 6 : [72, 88, 60][k - 1])]];
-    if (!p.open) { p[s + 'HandThumb1'] = [[Y, -g * 25]]; p[s + 'HandThumb2'] = [[Y, g * 40]]; }
   }
+  Object.assign(p, fingers(p.open ? 'open' : 'fist'));
 }
 
 // ---------------------------------------------------------------- 時間表：[秒, 姿勢, { x, hip 屁股的高度（離地時才寫）, yaw 面向, snap 出招要快 }]；HITS：[秒, 高度, 傷害, 大小]；CALLS：[秒, 招式名, 幾秒]
