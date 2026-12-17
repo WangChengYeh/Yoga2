@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createSoundOut } from '../src/devices/sound-out/index.js';
 import { VoiceSession } from '../src/coach/talk/voice-session.js';
+import { ownTime } from './own-time.js';
 
 function fakeWindow({ blockMusic = false } = {}) {
   const listeners = new Map(), spoken = [], played = [];
@@ -16,12 +17,6 @@ function fakeWindow({ blockMusic = false } = {}) {
 
 // Issues 783 and 784 (「沒有聲音」「這句沒聲音」): on the iPhone a sentence that began within about 0.3 s after the music was
 // started again had no sound and no end. The phone here does the same, and a story of two lines must be heard whole.
-// Time here is the test's own: nothing waits for real (two seconds of waiting broke the 5 s limit on a slow machine).
-function ownTime(t) {
-  const real = performance.now; t.mock.timers.enable({ apis: ['setTimeout', 'setInterval', 'Date'] }); performance.now = () => Date.now(); t.after(() => { performance.now = real; });
-  const settle = () => new Promise(r => setImmediate(r));
-  return async ms => { await settle(); for (let left = ms; left > 0; left -= 10) { t.mock.timers.tick(Math.min(10, left)); await settle(); } if (!ms) { t.mock.timers.tick(0); await settle(); } };
-}
 test('a told story: the music does not come back between two lines, and a line waits while it has just come back', async t => {
   const wait = ownTime(t), w = fakeWindow(); let ctx, woke = -1e9, resumed = 0; const changed = [], lost = [], heard = [];
   w.AudioContext = class { constructor() { ctx = this; this.state = 'suspended'; } addEventListener(e, f) { changed.push(f); } resume() { resumed++; woke = performance.now(); this.state = 'running'; return Promise.resolve(); }
