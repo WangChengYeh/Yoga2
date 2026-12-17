@@ -34,7 +34,7 @@ const take = { ...POSES.stand, LeftArm: [[Y, -90], [X, 9]], Spine: [[X, 22]] }; 
 const cup = { LeftArm: [[Z, -78], [X, -8], [Y, -20]], RightArm: [[Z, 78], [X, -8], [Y, 20]], LeftForeArm: [[Y, -90]], RightForeArm: [[Y, 90]] }; // the egg between two soft hands
 const high = { LeftArm: [[Y, -90], [X, -82]], RightArm: [[Y, 90], [X, -82]] };
 // An upright phone is narrow: she stands in front on the left, the robot and its table behind her on the right.
-const wide = { at: [.1, 1.55, 3.9], look: [.02, 1.14, -.5] }, near = { at: [.25, 1.6, 3.4], look: [.08, 1.14, -.6] };
+const wide = { at: [.1, 1.55, 3.9], look: [.02, 1.14, -.5] }, near = { at: [.16, 1.6, 3.4], look: [.02, 1.14, -.6] };
 export default story({
   id: 'robots', venue: 'robots', name: '機器人訓練館',
   keys: [
@@ -97,7 +97,7 @@ export default story({
     // Over the green a whole egg, over the red one in two.
     mesh(ball(.034).scale(1, 1.3, .6), SHELL, [0, .075, .04], board); for (const h of [-1, 1]) { const half = mesh(new THREE.SphereGeometry(.034, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 1.2, .6), SHELL, [.39 + h * .03, .075, .04], board); half.rotation.z = -h * 1.3; }
 
-    return { update(second) {
+    const update = second => {
       const now = handAt(second), wrong = BREAKS.find(t => second >= t && second < t + 2.2), right = LANDS.some(t => second >= t && second < t + 1.4) || second > 26.9, watch = second > 16.2 && second < 20;
       const bob = second > 26.9 ? Math.abs(Math.sin((second - 26.9) * 5)) * .05 : 0, yaw = Math.max(-.5, Math.min(.5, (now.hand[0] - MID) * .75)); robot.position.y = bob; body.rotation.y = yaw;
       head.rotation.set(wrong ? .28 * ease((second - wrong) / .4) : .12, (watch ? -.75 * ease((second - 16.2) / .5) * ease((20 - second) / .5) : 0) - yaw * .3, right ? Math.sin(second * 7) * .1 : 0);
@@ -119,7 +119,9 @@ export default story({
         yolk.visible = on; yolk.position.set(from[0], Math.max(floor + .012, from[1] - 3 * Math.max(0, since) ** 2), from[2] + .03); yolk.scale.set(1 + lies * .5, 1 - lies * .62, 1 + lies * .5);
         white.visible = since > down; white.position.set(from[0], floor + .004, from[2] + .03); white.scale.set(.3 + lies * .9, 1, .3 + lies * .7);
       }
-    } };
+    };
+    update(0); // its place and its one face, also in the picture before the show begins
+    return { update };
   },
   music: { mood: 'bright', hits: [...BREAKS.flatMap(t => [[t, 'pop'], [t + .35, 'splash']]), ...LANDS.map(t => [t, 'sparkle']), [27.2, 'cheer'], [29.2, 'bell']] },
 });

@@ -215,6 +215,8 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
       const hinge = before.phase === 'map' && playMode.active() ? gates.door(here.id) : null;
       const ready = loader.arrive(here, { warm: Boolean(hinge), still: () => my === token, slow: n => { if (my !== token) return; slow = n; waiting = true; render(); onRuntime('level', { phase: 'waiting-network', code: here.id }); } });
       if (hinge) {
+        // The camera anew, with nothing of how the person had turned it in the town (issue 847: 「進門時就要重設相機」).
+        playMode.aim?.('street', { now: true });
         const door = doorway.open(hinge, standAt(town?.gates.find(g => g.id === here.id)));
         const settled = ready.then(() => {}, () => {});
         // The door is open and the files are still coming (a slow phone network): say so, with how
@@ -403,7 +405,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
 
   drawMap(); render();
   // While a door opens, a show plays or the camera glides to the mat, those move the camera.
-  playMode.setHold?.(() => Boolean(doorway.opening || player.busy));
+  playMode.setHold?.(() => Boolean(doorway.opening || state.phase === 'enter' || player.busy)); // 'enter': also while the picture goes dark after the door
   // 進入瑜伽館 (button, voice): she goes out to the map if she is in a level, walks to the 瑜伽館's
   // door and goes in there; already at that door, straight in. Not when a level switches play mode itself.
   playMode.setLeave?.(() => {
