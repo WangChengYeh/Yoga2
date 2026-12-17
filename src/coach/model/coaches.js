@@ -6,7 +6,7 @@ import { versioned } from '../../versioned.js?v=0.18.20';
 export const COACHES = Object.freeze([
   Object.freeze({ id: 'luna', name: 'Luna', picture: 'luna.webp', ready: true }),
   Object.freeze({ id: 'orange', name: '阿橘', was: '橘子', picture: 'orange.webp', ready: true, file: 'orange.glb', sha: 'dfed0def1e2b', bytes: 6680056 }),
-  Object.freeze({ id: 'man', name: '男教練', called: '教練', picture: 'man.webp', ready: true, file: 'man.glb', sha: '0085beabf4c2', bytes: 6688396 }),
+  Object.freeze({ id: 'man', name: '阿中', was: '男教練', picture: 'man.webp', ready: true, file: 'man.glb', sha: '0085beabf4c2', bytes: 6688396 }),
 ]);
 /** Luna's sporty outfit: the picture on her body (outfit.js), in public/coaches/ too. */
 export const SPORTY = Object.freeze({ file: 'luna-sporty.jpg', sha: '739353c90e3d', bytes: 330019 });
@@ -15,10 +15,10 @@ export const coachFile = (file, sha = null, document = globalThis.document) => v
 /** Which of them is the coach now: by the name the GLB was kept under; null: the person's own file. */
 export const coachNow = name => (name ? COACHES.find(c => c.file && (c.name === name || c.was === name)) || null : COACHES[0]);
 // What the coach is called in what is said and written: the greeting said 「我是 Luna」 with 阿橘 on the mat. The person's
-// own GLB has only a file's name, and 男教練 is what he is, not a name: those are 教練.
+// own GLB has only a file's name: that is 教練.
 let called = COACHES[0].name;
 /** app.js, when her GLB is there: the name it was kept under, or null for Luna. */
-export const callCoach = kept => { const c = coachNow(kept); return (called = c ? c.called || c.name : '教練'); };
+export const callCoach = kept => { const c = coachNow(kept); return (called = c ? c.name : '教練'); };
 export const coachCalled = () => called;
 /** 「我是 Luna」, 「我是阿橘」, 「我是你的教練」; and a name within a Chinese sentence. */
 export const coachIs = () => (called === '教練' ? '我是你的教練' : `我是${spaced(called)}`.trimEnd());
