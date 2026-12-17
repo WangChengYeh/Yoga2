@@ -307,6 +307,10 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea,select{f
   body.practice-fullscreen .coach-hello{bottom:calc(var(--bar-bottom) + var(--bar-row) + 4px);padding:8px 18px;font-size:14px;box-shadow:none;z-index:15}
   body.practice-fullscreen .view-tools{display:none}
 }
+/* A narrow phone: in a lesson the scores and the five buttons are 366 px side by side, and the menu went off the right edge (seen at 320 and 360 px).
+   The whole top bar is a little smaller there. */
+@media(orientation:portrait) and (max-width:372px){body.practice-fullscreen .studio-top{zoom:.93}}
+@media(orientation:portrait) and (max-width:345px){body.practice-fullscreen .studio-top{zoom:.83}}
 /* The way out is a picture too: a map (leave the studio, back to the map) or a house (into the studio). Its words stay
    for a screen reader and for the tests. */
 #play-mode{position:relative;width:38px;height:38px;padding:0;border-radius:50%;font-size:0;flex:none;--icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M20.5 3l-.16.03L15 5.1 9 3 3.36 4.9c-.21.07-.36.25-.36.48V20.5c0 .28.22.5.5.5l.16-.03L9 18.9l6 2.1 5.64-1.9c.21-.07.36-.25.36-.48V3.5c0-.28-.22-.5-.5-.5zM15 19l-6-2.11V5l6 2.11V19z'/%3E%3C/svg%3E")}
