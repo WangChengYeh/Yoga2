@@ -30,7 +30,7 @@ import { extname, join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { LEVELS, SHOWS } from '../src/levels/index.js';
 import { CHAPTERS } from '../src/levels/chapters.js';
-import { levelOrder, chapterMap } from '../src/coach/roam/level-layout.js';
+import { levelOrder, isLesson, chapterMap } from '../src/coach/roam/level-layout.js';
 import { loadCharacter } from '../tests/helpers/character.js';
 import { wristNotches } from '../tests/helpers/wrist.js';
 import { bellyDepth } from '../tests/helpers/belly.js';
