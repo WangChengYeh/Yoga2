@@ -1,6 +1,6 @@
-import { lifeAt } from './life.js?v=0.18.33';
+import { lifeAt } from './life.js?v=0.18.34';
 import * as THREE from 'three';
-import { motionAt } from './course.js?v=0.18.33';
+import { motionAt } from './course.js?v=0.18.34';
 
 // Normalize the actual asset's forward direction before framing it. A camera
 // on +Z must see the face even when an imported GLB uses another forward axis.
