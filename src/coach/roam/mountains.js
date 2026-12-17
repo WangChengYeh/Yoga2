@@ -2,7 +2,7 @@
 // car's road, green slopes above it, down to the beach at both ends; the sea side stays open. No textures, the same
 // every time. Three sides: the one a camera comes to stand in is not drawn, so it looks out over the city.
 import * as THREE from 'three';
-import { ROAD, offRoad, roadAt, roadLength } from './road.js?v=0.18.7';
+import { ROAD, offRoad, roadAt, roadLength } from './road.js?v=0.18.8';
 
 const PAST = 10;                                     // it runs on this far past the road's ends, falling to the sand
 export const FOOT = ROAD.width / 2 + .9;             // the rock's foot: metres from the road's middle
