@@ -61,7 +61,8 @@ test('issue 666: the native sides keep the contract (answer on close; Android re
 test('issue 666: Android save steps: only a full save and publish is a success', async t => {
   const { execFileSync } = await import('node:child_process'); const { mkdtempSync, existsSync, readFileSync } = await import('node:fs'); const { tmpdir } = await import('node:os'); const { join } = await import('node:path');
   const home = process.env.JAVA_HOME || '/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home', javac = join(home, 'bin/javac'), java = join(home, 'bin/java');
-  if (!existsSync(javac)) { t.skip('no JDK'); return; }
+  // Starting javac takes seconds on GitHub's shared machine, over the 5 s a file may take: every release runs it on the Mac.
+  if (!existsSync(javac) || process.env.GITHUB_ACTIONS) { t.skip('no JDK, or on GitHub'); return; }
   const out = mkdtempSync(join(tmpdir(), 'save-steps-'));
   execFileSync(javac, ['-d', out, 'android/app/src/main/java/io/github/wangchengyeh/yoga2/SaveSteps.java', 'tests/java/SaveStepsTest.java']);
   assert.equal(execFileSync(java, ['-cp', out, 'io.github.wangchengyeh.yoga2.SaveStepsTest']).toString().trim(), 'ok');
