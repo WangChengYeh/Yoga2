@@ -18,7 +18,7 @@ import { basename, extname, join, resolve } from 'node:path';
 import { systemTool, SYSTEM_BRIDGE } from './voice-harness.mjs';
 const argv = process.argv.slice(2), arg = (name, fallback) => { const i = argv.indexOf(name); return i >= 0 ? argv[i + 1] : fallback; };
 const chromePath = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-const types = { '.html': 'text/html', '.js': 'text/javascript', '.wasm': 'application/wasm', '.glb': 'model/gltf-binary', '.json': 'application/json', '.css': 'text/css', '.task': 'application/octet-stream' };
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.wasm': 'application/wasm', '.glb': 'model/gltf-binary', '.json': 'application/json', '.css': 'text/css', '.task': 'application/octet-stream' };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const models = arg('--models', 'web').split(','), root = arg('--out', 'test-results/voice-ai');
 // --play: the 娛樂模式 sentences (tests/voice-ai/play-cases.json): the AI turns them into the coach's tools.
