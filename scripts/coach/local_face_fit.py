@@ -12,6 +12,7 @@ REGIONS={
     "eyes": ("LEFT_EYE","RIGHT_EYE"),
     "lower": ("FACE_OVAL","LIPS"),
     "mouth": ("LIPS",),
+    "nose": ("NOSE",),
 }
 def indices(points,region):
     ids=np.unique(np.concatenate([np.asarray(facemesh.POINTS[k]) for k in REGIONS[region]]))
@@ -78,8 +79,9 @@ def candidate(model,anchor,sheet,cfg,output,region,strength,weight=.5,sigma=.10)
 # Conservative search from narrow to broader support. All parameters are generic.
 TRIALS={"eyes":((.25,.15,.09),(.25,.25,.08),(.45,.65,.09)),
         "lower":((.12,.4,.10),(.22,.4,.10),(.45,.5,.12)),
-        "mouth":((.15,.4,.08),(.24,.4,.08),(.35,.15,.09))}
+        "mouth":((.15,.4,.08),(.24,.4,.08),(.35,.15,.09)),
+        "nose":((.35,.65,.10),(.15,.2,.08))}
 def score(q,region):
-    groups={"eyes":("left_eye","right_eye"),"lower":("oval","lips"),"mouth":("lips",)}[region]
+    groups={"eyes":("left_eye","right_eye"),"lower":("oval","lips"),"mouth":("lips",),"nose":("nose",)}[region]
     if q.get("status")!="MEASURED":return float("inf")
     return sum(q[n]["groups"][g]["rmse"] for n in ("color","clay") for g in groups)/(2*len(groups))
