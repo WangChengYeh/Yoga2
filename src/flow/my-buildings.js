@@ -6,7 +6,7 @@
 import { createHost } from '../devices/net/host.js?v=0.18.89';
 import { readZip, importBundle, createBundleStore } from '../devices/code/bundle.js?v=0.18.89';
 import { addOwn, MINE } from './town-registry.js?v=0.18.89';
-import { playerId } from '../devices/net/player.js?v=0.18.89';
+import { playerId, usePlayer } from '../devices/net/player.js?v=0.18.89';
 
 // A string: a device's (16 hex) or a maker's name given by Claude (「gkmike 就是string」). → the string, or ''.
 export const stringOf = given => { const t = String(given || '').trim().toLowerCase(); return t.match(/[0-9a-f]{16}/)?.[0] || (/^[a-z][a-z0-9_-]{2,31}$/.test(t) ? t : ''); };
@@ -17,7 +17,7 @@ const base64 = async blob => { const b = new Uint8Array(await blob.arrayBuffer()
 /** free(waited): a moment when the page may start again (a new building is in the town after a start); waited: the player
  *  is waiting to walk into it (issue 1104), so a room like the 建築公司 is no reason to wait. */
 export function createMyBuildings({ host = createHost(), store = createBundleStore(), storage = globalThis.localStorage, id = newId, free = () => true, reload = () => globalThis.location?.reload(),
-  later = setTimeout, add = addOwn, me = playerId, changed = () => {}, onRuntime = () => {}, onFailure = () => {} } = {}) {
+  later = setTimeout, add = addOwn, me = playerId, use = usePlayer, changed = () => {}, onRuntime = () => {}, onFailure = () => {} } = {}) {
   const read = () => { try { const v = JSON.parse(storage?.getItem(MY_BUILDINGS_KEY)); return Array.isArray(v) ? v : []; } catch { return []; } };
   let list = read(), busy = false, watching = false, ready = false, waited = false; // list: [{ id, state: 'sent' | 'building' | 'kept' | 'failed', name?, why?, at }]
   const keep = () => { try { storage?.setItem(MY_BUILDINGS_KEY, JSON.stringify(list)); } catch { /* until the page closes */ } changed(); };
@@ -88,6 +88,25 @@ export function createMyBuildings({ host = createHost(), store = createBundleSto
     /** The name this device's string goes by, if one was given (「My string is cywang」), else ''. */
     async myName() { try { const { status, data } = await host.ask(`/api/player/${me()}/name`); return status === 200 && stringOf(data?.name) === data.name ? data.name : ''; } catch { return ''; } },
     /** The public strings (issue 1088): [{ id, count, names }], or { why } when there is none or no host. */
+    /** A binding code for this device's string (「做「綁定碼」功能」): { ok, code, minutes } or { ok: false, why }. */
+    async pairCode() {
+      try { const { status, data } = await host.send('/api/player/pair', '', {}); return status === 200 ? { ok: true, code: data.code, minutes: Math.round(data.seconds / 60) } : { ok: false, why: '主機沒有給碼，晚一點再試。' }; }
+      catch (error) { onFailure('levels', 'MY_BUILDING_FAILED', { stage: 'pair-code', error }); return { ok: false, why: '現在連不到主機，晚一點再試。' }; }
+    },
+    /** This device takes the string the code was for, brings that string's buildings in as its own, and starts again. */
+    async pair(given) {
+      const code = String(given || '').match(/[0-9]{6}/)?.[0]; if (!code) return { ok: false, why: '綁定碼是 6 個數字，在另一支手機的「綁定新手機」拿。' };
+      let player;
+      try {
+        const { status, data } = await host.send(`/api/player/pair/${code}`, '', {});
+        if (status === 404) return { ok: false, why: '這個綁定碼不對，或已經過期了（10 分鐘）。' }; if (status === 429) return { ok: false, why: '試太多次了，一小時後再試。' };
+        player = data?.player; if (status !== 200 || !/^[0-9a-f]{16}$/.test(player || '')) return { ok: false, why: '主機沒有回答，晚一點再試。' };
+      } catch (error) { onFailure('levels', 'MY_BUILDING_FAILED', { stage: 'pair', error }); return { ok: false, why: '現在連不到主機，晚一點再試。' }; }
+      if (player === me()) return { ok: false, why: '這支手機已經是這個字串了。' };
+      if (!use(player)) return { ok: false, why: '這支手機存不了字串。' };
+      try { const { status, data } = await host.ask(`/api/player/${player}/buildings`); if (status === 200 && Array.isArray(data)) for (const o of data) if (/^[0-9a-f]{16}$/.test(o?.id || '') && !list.some(m => m.id === o.id) && this.room > 0) list.push({ id: o.id, state: 'sent', claimed: true, at: Date.now() }); } catch { /* they come by ID later */ }
+      keep(); onRuntime('my-building', { phase: 'paired', code: player.slice(0, 4) }); reload(); return { ok: true };
+    },
     async players() {
       try { const { status, data } = await host.ask('/api/players/public'); const list = status === 200 && Array.isArray(data) ? data.filter(o => stringOf(o?.id) === o?.id) : [];
         return list.length ? { ok: true, list: list.map(o => ({ id: o.id, count: Number(o.count) || 0, names: (o.names || []).map(n => String(n).slice(0, 12)) })) } : { ok: false, why: '還沒有公開的字串。', list: [] };

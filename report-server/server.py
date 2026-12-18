@@ -346,6 +346,14 @@ def handler(reports, outfits=None, buildings=None):
             self.reply(404, {'error': 'not found'})
 
         def do_POST(self):  # noqa: N802
+            paired = re.match(r'^/api/player/pair(?:/([0-9]{6}))?$', self.path.split('?')[0])
+            if paired and buildings:
+                try:
+                    if paired.group(1):
+                        return self.reply(200, buildings.pair_take(paired.group(1), client_ip(self.headers, self.client_address[0])))
+                    return self.reply(200, buildings.pair_code(self.headers.get('X-Player-Id', '')))
+                except BuildingError as error:
+                    return self.reply(error.status, {'error': str(error)})
             claimed = re.match(r'^/api/building/([0-9a-f]{16})/claim$', self.path.split('?')[0])
             if claimed and buildings:
                 try:
