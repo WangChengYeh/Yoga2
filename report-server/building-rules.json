@@ -1,0 +1,13 @@
+{
+  "about": "建築公司：主機什麼時候拒絕一個蓋樓請求（issue 1007、1042）。主機每次收請求都重新讀，改了存檔就生效。",
+  "request": { "maxBytes": 6291456, "maxWords": 500 },
+  "limits": { "perIpHour": 10, "perDay": 60 },
+  "why": {
+    "id": "這個 ID 不對。",
+    "text": "先說說想要什麼樣的房子。",
+    "tooLarge": "照片太大了，換一張小一點的。",
+    "notPicture": "照片請用 JPG。",
+    "again": "這個 ID 已經送過了。",
+    "tooMany": "現在太多人在蓋，晚一點再送。"
+  }
+}

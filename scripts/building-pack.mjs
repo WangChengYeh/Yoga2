@@ -1,6 +1,8 @@
 // A building of a player's own, packed for 我的街區 (issue 1007; src/buildings/README.md 「建築公司」): its four files, as Claude made them in a
 // working tree, into one zip, with a manifest; then on our Drive where the host gives it out by the request's ID.
 //   node scripts/building-pack.mjs <request id> <level id> [--drive <folder>]       level id: own-<8 hex> (the request's first 8)
+//   node scripts/building-pack.mjs <request id> --read          print what was asked (and where its photo is), and mark it as being built
+//   node scripts/building-pack.mjs <request id> --refuse <why>  not built: the player is told why
 // The zip's entries are stored, not compressed (every phone reads them), named as in src/: levels/<id>.js, buildings/<id>.js,
 // venues/<id>.js, shows/<id>.js. Writes <drive>/buildings/<request id>/building.zip and state.json { state: 'done', name }.
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
@@ -29,6 +31,13 @@ export function driveFolder() { for (const base of [join(homedir(), 'Library/Clo
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2), at = args.indexOf('--drive'), drive = at < 0 ? driveFolder() : resolve(args.splice(at, 2)[1]), [request, id] = args;
   const stop = t => { console.error(t); process.exit(1); };
+  if (id === '--read' || id === '--refuse') {
+    if (!/^[0-9a-f]{16}$/.test(request || '') || !drive) stop('usage: node scripts/building-pack.mjs <request id> --read | --refuse <why>');
+    const folder = join(drive, 'buildings', request); if (!existsSync(join(folder, 'request.json'))) stop(`No request ${request} on the Drive.`);
+    if (id === '--refuse') { const why = args.slice(2).join(' ').trim() || '這一棟蓋不了。'; await writeFile(join(folder, 'state.json'), JSON.stringify({ state: 'failed', why })); console.log(`refused: ${why}`); process.exit(); }
+    const asked = JSON.parse(await readFile(join(folder, 'request.json'), 'utf8')); await writeFile(join(folder, 'state.json'), JSON.stringify({ state: 'building' }));
+    console.log(`asked (${asked.at || ''}): ${asked.text}`); if (existsSync(join(folder, 'photo.jpg'))) console.log(`photo: ${join(folder, 'photo.jpg')}`); console.log(`build it as own-${request.slice(0, 8)}`); process.exit();
+  }
   if (!/^[0-9a-f]{16}$/.test(request || '') || !/^own-[0-9a-f]{8}$/.test(id || '') || id.slice(4) !== request.slice(0, 8)) stop('usage: node scripts/building-pack.mjs <request id: 16 hex> own-<its first 8> [--drive <folder>]');
   if (!drive) stop('No Google Drive folder yoga2 on this computer.');
   const level = (await import(pathToFileURL(join(root, 'src/levels', `${id}.js`)).href)).default; if (level.id !== id || level.venue !== id) stop(`src/levels/${id}.js: its id and venue must be ${id}`);

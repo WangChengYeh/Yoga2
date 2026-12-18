@@ -267,6 +267,67 @@ class OutfitTests(unittest.TestCase):
         httpd.shutdown()
 
 
+
+class BuildingTests(unittest.TestCase):
+    """建築公司 (buildings.py): a request kept with only its ID on GitHub; its state and zip for whoever knows the ID."""
+
+    def make(self):
+        import buildings, tempfile
+        keep, filed = tempfile.mkdtemp(), []
+        return buildings, buildings.Buildings(keep, lambda title, body: filed.append((title, body)) or 'https://github.com/x/y/issues/1'), keep, filed
+
+    def test_kept_on_the_drive_and_only_the_id_on_github(self):
+        b, made, keep, filed = self.make()
+        jpeg = base64.b64encode(b'\xff\xd8\xff photo').decode()
+        self.assertEqual(made.take('0123456789abcdef', json.dumps({'text': '海邊的紅色燈塔', 'photo': jpeg}).encode()), {'state': 'queued'})
+        folder = os.path.join(keep, 'buildings', '0123456789abcdef')
+        self.assertEqual(json.load(open(os.path.join(folder, 'request.json')))['text'], '海邊的紅色燈塔')
+        self.assertEqual(open(os.path.join(folder, 'photo.jpg'), 'rb').read(), b'\xff\xd8\xff photo')
+        self.assertEqual(filed[0][0], '[蓋樓請求] 0123456789abcdef')
+        self.assertNotIn('燈塔', filed[0][1])
+        self.assertEqual(made.state('0123456789abcdef'), {'state': 'queued'})
+        with self.assertRaises(b.BuildingError) as again:
+            made.take('0123456789abcdef', b'{"text":"x"}')
+        self.assertEqual(again.exception.status, 409)
+
+    def test_refused(self):
+        b, made, _, _ = self.make()
+        for args, status in ((('short', b'{"text":"x"}'), 400), (('aaaaaaaaaaaaaaaa', b'{"text":"  "}'), 400), (('bbbbbbbbbbbbbbbb', b'not json'), 400),
+                             (('cccccccccccccccc', json.dumps({'text': 'x', 'photo': base64.b64encode(b'PNG').decode()}).encode()), 415)):
+            with self.assertRaises(b.BuildingError) as error:
+                made.take(*args)
+            self.assertEqual(error.exception.status, status)
+        for i in range(b.rules()['limits']['perIpHour']):
+            made.take(f'{i:016x}', b'{"text":"x"}', ip='1.2.3.4')
+        with self.assertRaises(b.BuildingError) as many:
+            made.take('ffffffffffffffff', b'{"text":"x"}', ip='1.2.3.4')
+        self.assertEqual(many.exception.status, 429)
+
+    def test_over_http_state_and_zip(self):
+        _, made, keep, _ = self.make()
+        httpd = ThreadingHTTPServer(('127.0.0.1', 0), server.handler(None, None, made))
+        threading.Thread(target=httpd.serve_forever, daemon=True).start()
+        base = f'http://127.0.0.1:{httpd.server_address[1]}'
+        sent = urllib.request.Request(base + '/api/building', data=json.dumps({'text': '燈塔'}).encode(), method='POST', headers={'X-Building-Id': 'abcdefabcdefabcd', 'Content-Type': 'application/json'})
+        self.assertEqual(urllib.request.urlopen(sent).status, 202)
+        self.assertEqual(json.load(urllib.request.urlopen(base + '/api/building/abcdefabcdefabcd'))['state'], 'queued')
+        with self.assertRaises(urllib.error.HTTPError) as early:
+            urllib.request.urlopen(base + '/api/building/abcdefabcdefabcd/building.zip')
+        self.assertEqual(early.exception.code, 404)
+        folder = os.path.join(keep, 'buildings', 'abcdefabcdefabcd')
+        open(os.path.join(folder, 'building.zip'), 'wb').write(b'PK zip')
+        json.dump({'state': 'done', 'name': '海邊燈塔'}, open(os.path.join(folder, 'state.json'), 'w'))
+        self.assertEqual(json.load(urllib.request.urlopen(base + '/api/building/abcdefabcdefabcd')), {'state': 'done', 'name': '海邊燈塔'})
+        got = urllib.request.urlopen(base + '/api/building/abcdefabcdefabcd/building.zip')
+        self.assertEqual(got.read(), b'PK zip')
+        self.assertEqual(got.headers['Access-Control-Allow-Origin'], '*')
+        with self.assertRaises(urllib.error.HTTPError) as unknown:
+            urllib.request.urlopen(base + '/api/building/0000000000000000')
+        self.assertEqual(unknown.exception.code, 404)
+        httpd.shutdown()
+
+
+
 if __name__ == '__main__':
     unittest.main()
 
