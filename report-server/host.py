@@ -64,12 +64,16 @@ def install(domain, plist, log):
         return
     if port_in_use():
         raise SystemExit('Port 8790 already in use. Stop the old manual host first, then install again.')
-    tools = {name: shutil.which(name) for name in ('gh', 'cloudflared', 'node')}
+    tools = {name: shutil.which(name) for name in ('gh', 'cloudflared', 'node', 'python3')}
     if not all(tools.values()):
         raise SystemExit('Missing required tool(s): ' + ', '.join(k for k, v in tools.items() if not v))
     # Launchd does not read shell profiles. Capture executable directories, not tokens.
     path = os.pathsep.join(dict.fromkeys([str(Path(v).parent) for v in tools.values()] +
                                         os.environ.get('PATH', os.defpath).split(os.pathsep)))
+    # The default Luna bake path runs python3 through the LaunchAgent PATH.
+    if subprocess.run([tools['python3'], '-c', 'import numpy, scipy, PIL'],
+                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False).returncode:
+        raise SystemExit('The host python3 needs NumPy, SciPy and Pillow; install them before enabling the host.')
     # Test the saved gh credentials, not a temporary token from this shell.
     env = {k: v for k, v in os.environ.items()
            if k not in ('GH_TOKEN', 'GITHUB_TOKEN', 'GH_ENTERPRISE_TOKEN', 'GITHUB_ENTERPRISE_TOKEN', 'GH_CONFIG_DIR')}
