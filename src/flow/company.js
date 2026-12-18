@@ -23,7 +23,7 @@ export function createCompany({ mine, pick = pickPicture, say = () => {}, change
     if (done.ok) { text = ''; photo = null; onRuntime('company', { phase: 'sent' }); tell('收到了！蓋好會出現在「我的街區」，關掉 App 也沒關係。'); } else tell(done.why); return done.ok;
   }
   return {
-    get view() { return { doing: '蓋一棟自己的房子', ask: page === 'mine' ? '我的街區' : '想蓋什麼樣的房子？', note: `還可以蓋 ${Math.max(0, mine.room)} 棟`, warning: line, meters: [], options: options().map(({ does, ...o }, index) => ({ index, ...o })) }; },
+    get view() { return { doing: '蓋一棟自己的房子', ask: page === 'mine' ? '我的街區' : '想蓋什麼樣的房子？', note: `還可以蓋 ${Math.max(0, mine.room)} 棟`, warning: line, meters: [], ...(listening ? { write: '例如：海邊的紅色燈塔' } : {}), options: options().map(({ does, ...o }, index) => ({ index, ...o })) }; },
     async choose(i) { return (await options()[i]?.does()) || false; },
     chooseById: async () => false,
     /** What was said in the room: the description, while it is listened for. → the answer, or null when it was not for this. */
