@@ -150,6 +150,31 @@ class FlowTest(unittest.TestCase):
                 f.dense_rounds(p/"photo.jpg",model,clay,None,None,report,1)
             self.assertTrue(report["best_model"].endswith("-dense-01-2.glb"))
             self.assertEqual(sum(row["accepted"] for row in report["dense_rounds"]),1)
+    def test_appearance_rollback_when_geometry_regresses(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            p=Path(tmp);model=p/"model.glb"
+            report={"best_model":str(model),"best_aligned":str(p/"aligned.jpg"),
+                    "best_confirm":str(p/"confirm.jpg"),"best_face_mesh":{"status":"MEASURED"}}
+            before={"error_ab":10.,"error_l":2.,"error_inner_l75":12.}
+            after={"error_ab":2.,"error_l":1.,"error_inner_l75":5.}
+            with patch.object(f,"alignment_geometry",return_value=(None,{})),patch.object(f.appearance,"measure",side_effect=[before,after,after]),patch.object(f.appearance,"eye_measure",side_effect=ValueError("unmeasured")),patch.object(f.appearance,"candidate",return_value={}),patch.object(f,"GLB"),patch.object(f,"save_clay"),patch.object(f,"aligned_comparison",return_value=p/"candidate.jpg"),patch.object(f,"compare_aligned",return_value={"status":"MEASURED"}),patch.object(f,"non_regression",return_value=False),patch.object(f,"render_review") as review:
+                f.appearance_rounds(p/"photo.jpg",model,None,None,report,1)
+            self.assertEqual(report["best_model"],str(model))
+            self.assertEqual(report["appearance_status"],"NO_SAFE_IMPROVEMENT")
+            self.assertEqual(report["appearance_rounds"][0]["reason"],"Face geometry regression")
+            review.assert_not_called()
+    def test_appearance_accepts_only_after_pose_and_visual_gates(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            p=Path(tmp);model=p/"model.glb"
+            report={"best_model":str(model),"best_aligned":str(p/"aligned.jpg"),
+                    "best_confirm":str(p/"confirm.jpg"),"best_face_mesh":{"status":"MEASURED"}}
+            before={"error_ab":10.,"error_l":2.,"error_inner_l75":12.}
+            after={"error_ab":2.,"error_l":1.,"error_inner_l75":5.}
+            with patch.object(f,"alignment_geometry",return_value=(None,{})),patch.object(f.appearance,"measure",side_effect=[before,after,after]),patch.object(f.appearance,"eye_measure",side_effect=ValueError("unmeasured")),patch.object(f.appearance,"candidate",return_value={}),patch.object(f,"GLB"),patch.object(f,"save_clay"),patch.object(f,"aligned_comparison",return_value=p/"candidate.jpg"),patch.object(f,"compare_aligned",return_value={"status":"MEASURED"}),patch.object(f,"non_regression",return_value=True),patch.object(f,"render_review",return_value={"status":"PASS","confirm":str(p/"new.jpg")}) as review,patch.object(f,"ai_json",side_effect=[{"preference":"previous","reason":"veto"},{"preference":"candidate","reason":"test"}]):
+                f.appearance_rounds(p/"photo.jpg",model,None,None,report,1)
+            self.assertTrue(report["best_model"].endswith("-appearance-mouth-2.glb"))
+            self.assertEqual(report["appearance_status"],"COMPLETED")
+            self.assertEqual(review.call_count,4)
     def test_bad_analysis_writes_failure_report(self):
         with tempfile.TemporaryDirectory() as tmp:
             p=Path(tmp);photo=p/"photo.jpg";output=p/"model.glb";Image.new("RGB",(500,500)).save(photo)
