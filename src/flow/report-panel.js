@@ -3,6 +3,7 @@ import { pairedFrame, viewportDiagnostics, reportFiles, reportIsLocal } from './
 import { nativeSaver, saveFile, savedMessage } from './save-file.js?v=0.18.99';
 import { staleFiles } from '../versioned.js?v=0.18.99';
 import { el } from '../devices/display/dom.js?v=0.18.99';
+import { hostHeaders } from '../devices/net/host.js?v=0.18.99';
 
 const toBlob=canvas=>new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error('截圖編碼失敗')),'image/png'));
 // The buttons' pictures are a colour seen through a mask; the screenshot library knows no masks and drew the whole square
@@ -161,7 +162,7 @@ export function setupReportPanel({capture,endpoint,addressFile=REPORT_URL_FILE,w
       if(!target){message('回報服務現在沒有開。請按「下載除錯包」，再自己附到 GitHub issue。');finish();return;}
       const zip=report.files.find(file=>file.name==='report.zip')?.blob;if(!zip)throw new Error('回報缺少 ZIP');
       message(reportIsLocal(target)?`正在傳送回報（測試：送到這台電腦的 ${new URL(target).host}）…`:'正在傳送回報…');onEvent('report-send',{phase:'start'});
-      const response=await win.fetch(`${target.replace(/\/$/,'')}/api/report`,{method:'POST',headers:{'Content-Type':'application/zip','X-Report-Id':report.id,...(note?{'X-Report-Note':encodeURIComponent(note)}:{})},body:zip});
+      const response=await win.fetch(`${target.replace(/\/$/,'')}/api/report`,{method:'POST',headers:{...hostHeaders(target),'Content-Type':'application/zip','X-Report-Id':report.id,...(note?{'X-Report-Note':encodeURIComponent(note)}:{})},body:zip});
       const result=await response.json().catch(()=>({}));
       if(response.status===429)retryAt=Date.now()+600000;
       if(!response.ok)throw new Error(result.error||`HTTP ${response.status}`);

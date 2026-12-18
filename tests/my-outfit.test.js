@@ -109,3 +109,10 @@ test('issue 1087: 「輸入別人的 string 就可以拿他的東西」: a strin
   const kept = JSON.parse(store.get(MADE_KEY)); assert.equal(kept[0].id, 'd'.repeat(16)); assert.equal(kept[0].claimed, 'other', 'joins 我的造型, never claimed as this player\'s');
   assert.equal(w.heard('again'), null, 'not listening any more');
 });
+test('ngrok (「Add ngrok」): requests to an ngrok address carry the header that skips its warning page; others do not', async () => {
+  const { createHost, hostHeaders } = await import('../src/devices/net/host.js');
+  assert.deepEqual(hostHeaders('https://calm-otter-1.ngrok-free.app'), { 'ngrok-skip-browser-warning': '1' }); assert.deepEqual(hostHeaders('https://a-b.trycloudflare.com'), {}); assert.deepEqual(hostHeaders('nonsense'), {});
+  const seen = []; const host = createHost({ fixed: 'https://calm-otter-1.ngrok-free.app/', player: () => 'a'.repeat(16), fetch: async (url, o) => { seen.push([url, o.headers]); return new Response('{}', { status: 200 }); } });
+  await host.ask('/api/status'); await host.send('/api/x', '', { 'X-Outfit-Id': '1' });
+  assert.deepEqual(seen, [['https://calm-otter-1.ngrok-free.app/api/status', { 'ngrok-skip-browser-warning': '1' }], ['https://calm-otter-1.ngrok-free.app/api/x', { 'ngrok-skip-browser-warning': '1', 'X-Player-Id': 'a'.repeat(16), 'X-Outfit-Id': '1' }]]);
+});

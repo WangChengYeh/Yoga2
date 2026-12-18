@@ -110,7 +110,7 @@ Claude Code 的 `/goal` 會讓 Claude 一輪接一輪做下去，直到條件達
 
   造型是誰的（玩家字串）不在這一段：`report-server/outfit_owners.py` 和它的測試 `test_issue_1087_whose_outfit_by_player_string` 是 Claude 的（人 2026-12-19，#1087：「這都是Claude 要做，ChatGPT 負責從照片到GLB」）。
 
-  Claude 看到這一段的問題（玩家回報、主機留下的失敗圖 `~/Documents/yoga2/failed/`、測試失敗）就**發 issue 交給 ChatGPT**，標題開頭寫 `[主機]`。issue 裡寫清楚：什麼圖、哪一步錯、看到什麼、期望什麼，不放玩家的照片。Claude 不修，PR 也不由 Claude 開。**主機預設開啟也由 ChatGPT 負責**（issue 1033，人：「Default 這段 ChatGPT 負責」）：ChatGPT 負責自動啟動機制、在指定 Mac 安裝 `python3 report-server/host.py install`、確認本機及公開網址的 `/api/status`、故障復原及回報。Claude 若看到主機未開啟或服務異常，開 `[主機]` issue 交給 ChatGPT，不接手啟動或維護。人另指定「所有的改變都是預設打開」：合併的主機功能預設生效，不要求玩家手動開旗標；未驗收的功能先修好與測試再合併。對不適用的輸入保留既有處理方式。人指定「預設開啟、直接merge」：ChatGPT 負責的主機 PR 在必要測試通過後直接合併，不再等人逐次確認 Merge；測試有失敗或衝突先修正，並如實回報尚未完成的實機部署與驗收。實機操作需能存取指定 Mac；詳細步驟見 [report-server/README.md](report-server/README.md)。App 這一邊仍由 Claude 改：`src/flow/my-outfit.js`、`src/coach/model/wear.js`、`src/coach/model/clothes.js`、`src/devices/net/host.js`、`src/flow/wardrobe.js`。兩邊之間的介面（上傳和取回的網址、`scenes[0].extras.yoga2Wear` 的格式）要改的話，先在 issue 講好再動。
+  Claude 看到這一段的問題（玩家回報、主機留下的失敗圖 `~/Documents/yoga2/failed/`、測試失敗）就**發 issue 交給 ChatGPT**，標題開頭寫 `[主機]`。issue 裡寫清楚：什麼圖、哪一步錯、看到什麼、期望什麼，不放玩家的照片。Claude 不修，PR 也不由 Claude 開。**主機的開啟、公開網址和掛掉後重開是 Claude 的**（#1033，人 2026-12-19：「ChatGPT 只負責照片到GLB」）：`report-server/tunnel.py`、`host.py`、`server.py` 的路由由 Claude 改和維護。公開網址先用 ngrok 的固定網址（人：「Add ngrok」；`~/Documents/yoga2/ngrok.json`），沒有設定或一直停才用 Cloudflare 臨時網址。實機操作需能存取指定 Mac；詳細步驟見 [report-server/README.md](report-server/README.md)。App 這一邊仍由 Claude 改：`src/flow/my-outfit.js`、`src/coach/model/wear.js`、`src/coach/model/clothes.js`、`src/devices/net/host.js`、`src/flow/wardrobe.js`。兩邊之間的介面（上傳和取回的網址、`scenes[0].extras.yoga2Wear` 的格式）要改的話，先在 issue 講好再動。
 
 ## Issue
 

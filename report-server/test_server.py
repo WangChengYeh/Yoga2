@@ -429,6 +429,17 @@ class TitleTest(unittest.TestCase):
 
 
 class TunnelTest(unittest.TestCase):
+    def test_ngrok_address_only_when_set_and_installed(self):
+        import tunnel, tempfile
+        file = os.path.join(tempfile.mkdtemp(), 'ngrok.json')
+        here = lambda name: '/opt/homebrew/bin/ngrok'
+        self.assertEqual(tunnel.ngrok_url(file, here), '', 'nothing set: the Quick Tunnel')
+        json.dump({'url': 'https://calm-otter-1.ngrok-free.app/'}, open(file, 'w'))
+        self.assertEqual(tunnel.ngrok_url(file, here), 'https://calm-otter-1.ngrok-free.app')
+        self.assertEqual(tunnel.ngrok_url(file, lambda name: None), '', 'ngrok not installed')
+        json.dump({'url': 'https://evil.example.com'}, open(file, 'w'))
+        self.assertEqual(tunnel.ngrok_url(file, here), '', 'only an ngrok address')
+
     def test_publish_writes_one_file_on_its_own_branch(self):
         import tunnel
         calls = []
