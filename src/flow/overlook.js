@@ -2,7 +2,7 @@
 // streets (overTown, venues/tower.js), the town itself stands under her: the same houses, signs, taxi and cats, nothing made twice.
 // It is turned so that the street by the sea lies behind her, as the lesson's camera looks: the sea is her background. One place moves the town and puts it back.
 import * as THREE from 'three';
-import { TOWN } from '../coach/roam/level-layout.js?v=0.18.107';
+import { TOWN } from '../coach/roam/level-layout.js?v=0.18.108';
 
 export const AHEAD = Object.freeze({ x: -2, z: TOWN.streets.at(-1) - 21 }); // over the town's far corner to the sea: the houses to the left, the sea to the right
 // The photo of the city: from where she stands on the tower, over the whole town to the mountains, the sea on the right; the tower is not in it
