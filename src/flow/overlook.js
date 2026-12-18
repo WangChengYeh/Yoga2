@@ -15,7 +15,7 @@ export function under(spot, up) {
 }
 /** world: the town (play-world.js); houses: its gates' group; alive(): its taxi and cats go on. */
 export function createOverlook({ world, houses, alive = () => {} }) {
-  let mine = null; const whole = on => { const m = world.getObjectByName('Yoga2Mountains'); if (m) m.userData.whole = on; }; // the tower stands on them
+  let mine = null; const whole = on => { const m = world.getObjectByName('Yoga2Mountains'); if (m) { m.userData.whole = on; if (on) m.userData.follow?.(null); } }; // the tower stands on them
   return {
     /** Each frame in a level: venue, and its gate on the map. Without a view over the town: nothing. */
     step(venue, gate, { still = false } = {}) {
