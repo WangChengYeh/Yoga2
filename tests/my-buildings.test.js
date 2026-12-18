@@ -82,7 +82,7 @@ test('issue 1056: while it listens the panel has a box to type in; what is typed
 
 test('我的街區 with none yet says so, and how to begin', async () => {
   const c = createCompany({ mine: { list: [], room: 16, ask: async () => ({ ok: true }), watch() {} } }); c.enter();
-  await c.choose(c.view.options.findIndex(o => o.text === '我的街區')); assert.match(c.view.ask, /還沒有房子/); assert.deepEqual(c.view.options.map(o => o.text), ['回上一頁']);
+  await c.choose(c.view.options.findIndex(o => o.text === '我的街區')); assert.match(c.view.ask, /還沒有房子/); assert.deepEqual(c.view.options.map(o => o.text), ['用 ID 加別人的房子', '回上一頁']);
 });
 
 test('issue 1066: one kept in 我的街區 is a choice that walks her there', async () => {
@@ -108,4 +108,18 @@ test('issue 1076: a kept one is taken again at the start when Claude packed a ne
   start(); while (timers.length) await timers.shift()(); assert.equal(took.length, 1); assert.equal(reloads, 1);
   start(); while (timers.length) await timers.shift()(); assert.equal(took.length, 1, 'the same version: not again'); assert.equal(reloads, 1);
   version = 'v2'; const mine = start(); while (timers.length) await timers.shift()(); assert.equal(took.length, 2); assert.equal(mine.list[0].version, 'v2'); assert.equal(mine.list[0].state, 'kept');
+});
+
+test('issue 1075: a friend\'s building comes in by its ID, looked up first; mine are given by their IDs', async () => {
+  const storage = memory(), timers = [], asked = []; const ids = { '637502eb60b8d988': { state: 'done', name: '歷史課堂', version: 'v1' }, ['c'.repeat(16)]: { state: 'failed' } };
+  const h = { ask: async path => { const one = path.split('/').pop(); asked.push(one); return ids[one] ? { status: 200, data: ids[one] } : { status: 404, data: {} }; }, take: async () => new Uint8Array([1]) };
+  const mine = createMyBuildings({ host: h, store: { put: async () => {}, get: async () => null }, storage, free: () => false, later: fn => timers.push(fn) });
+  assert.match((await mine.take('hello')).why, /16 個/);
+  assert.match((await mine.take('d'.repeat(16))).why, /找不到/); assert.match((await mine.take('c'.repeat(16))).why, /沒有蓋成/); assert.equal(mine.list.length, 0, 'nothing kept for a wrong ID');
+  assert.equal((await mine.take('ID：637502EB60B8D988')).ok, true); while (timers.length) await timers.shift()();
+  assert.deepEqual(mine.list.map(o => [o.id, o.state, o.from, o.name]), [['637502eb60b8d988', 'kept', 'other', '歷史課堂']]);
+  assert.match((await mine.take('637502eb60b8d988')).why, /已經在/);
+  const said = [], c = createCompany({ mine }); c.enter(); await c.choose(c.view.options.findIndex(o => o.text === '我的街區'));
+  await c.choose(c.view.options.findIndex(o => o.text === '房子的 ID')); assert.match(c.view.line || JSON.stringify(c.view), /歷史課堂：637502eb60b8d988/);
+  await c.choose(c.view.options.findIndex(o => o.text === '用 ID 加別人的房子')); assert.match(c.heard('d'.repeat(16)), /主機/); await new Promise(r => setTimeout(r, 0)); assert.match(JSON.stringify(c.view), /找不到/);
 });
