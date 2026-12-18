@@ -59,6 +59,8 @@ python3 report-server/tunnel.py
 
 ### 主機預設開啟（issue 1033）
 
+**由 ChatGPT 負責預設啟動、安裝、狀態確認及故障恢復。** Claude 發現異常時開 `[主機]` issue 交給 ChatGPT；不接手主機操作。ChatGPT 需能存取指定的 Mac 才能完成實機操作。
+
 指定的 Mac 主機以平常登入的使用者執行一次（先完成 gh 登入、安裝 cloudflared、Node、Blender 並設定 Google Drive 的 yoga2 資料夾）：
 
 ```sh
