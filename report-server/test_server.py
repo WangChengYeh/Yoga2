@@ -354,6 +354,12 @@ class BuildingTests(unittest.TestCase):
         self.assertEqual(post('/api/building/bbbbbbbbbbbbbbbb/claim', b'', {'X-Player-Id': me}).status, 200, 'its own again: fine')
         self.assertEqual(get(f'/api/player/{other}/buildings'), [])
         self.assertEqual(get('/api/players/public'), [{'id': me, 'count': 2, 'names': ['燈塔', '舊屋']}], 'issue 1088: the strings, how many, their names')
+        # A maker's name as the string (the person: 「gkmike 就是string」): set by hand, listed like a device's; never sent or claimed.
+        json.dump({'owner': 'gkmike'}, open(os.path.join(keep, 'buildings', 'aaaaaaaaaaaaaaaa', 'owner.json'), 'w'))
+        self.assertEqual(get('/api/player/gkmike/buildings'), [{'id': 'aaaaaaaaaaaaaaaa', 'name': '燈塔'}])
+        with self.assertRaises(urllib.error.HTTPError) as named:
+            post('/api/building/bbbbbbbbbbbbbbbb/claim', b'', {'X-Player-Id': 'gkmike'})
+        self.assertEqual(named.exception.code, 400)
         with self.assertRaises(urllib.error.HTTPError) as none:
             urllib.request.urlopen(base + '/api/building/aaaaaaaaaaaaaaaa/look.jpg')
         self.assertEqual(none.exception.code, 404)

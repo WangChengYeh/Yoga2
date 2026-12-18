@@ -1,9 +1,10 @@
 // 流程層・建築公司 (docs/MODULES.md; issue 1007): the room where the player asks for a building of their own. It says what the bottom bar asks
 // (view), takes what is said there as the description (heard), and asks flow/my-buildings.js to send it. Like the Cosplay 館 (wardrobe.js).
 import { pickPicture } from '../devices/display/pick-picture.js?v=0.18.83';
+import { stringOf } from './my-buildings.js?v=0.18.83';
 import { copyText } from '../devices/display/copy-text.js?v=0.18.83';
 
-const LONG = 18, cut = t => (t.length > LONG ? `${t.slice(0, LONG)}…` : t);
+const shown = s => (/^[0-9a-f]{16}$/.test(s) ? `#${s.slice(0, 8)}` : s), LONG = 18, cut = t => (t.length > LONG ? `${t.slice(0, LONG)}…` : t);
 const STATE = { sent: '排隊中', building: '蓋房子中', kept: '在你的街區', failed: '沒蓋成' };
 export function createCompany({ mine, pick = pickPicture, copy = copyText, say = () => {}, changed = () => {}, onRuntime = () => {}, go = () => null /* walk to a level by id (play-levels.js) → what she says, or null */ } = {}) {
   let page = 'main', found = { title: '', list: [] }, people = [], text = '', photo = null, listening = false /* false | 'words' | 'id' */, line = '', busy = false;
@@ -19,7 +20,7 @@ export function createCompany({ mine, pick = pickPicture, copy = copyText, say =
       return { text: o.name || `#${o.id.slice(0, 4)}`, ...(o.picture ? { picture: o.picture } : {}), ...(here ? { lacks: '已在你的街區' } : mine.room <= 0 ? { lacks: '街區滿了' } : { side: '按一下加進來' }),
         does: async () => { tell('加入中…'); const done = await mine.take(o.id); tell(done.ok ? `加好了「${o.name || '這一棟'}」，一會兒就會出現在你的街區。` : done.why); return done.ok; } }; }), { text: '回上一頁', does: () => turn(found.back) }];
     // Issue 1088: the public strings; a tap shows that one's buildings.
-    if (page === 'strings') return [...people.map(p => ({ text: `#${p.id.slice(0, 8)}${p.id === mine.me ? '（你）' : ''}`, side: `${p.count} 棟：${p.names.slice(0, 2).join('、')}`, does: () => browse(p.id, 'strings') })), { text: '回上一頁', does: () => turn('mine') }];
+    if (page === 'strings') return [...people.map(p => ({ text: `${shown(p.id)}${p.id === mine.me ? '（你）' : ''}`, side: `${p.count} 棟：${p.names.slice(0, 2).join('、')}`, does: () => browse(p.id, 'strings') })), { text: '回上一頁', does: () => turn('mine') }];
     if (page === 'remove') return [...mine.list.map(o => ({ text: o.name || `#${o.id.slice(0, 4)}`, side: '按一下移走', does: async () => { await mine.remove(o.id); tell(`移走了「${o.name || '這一棟'}」。要加回來，用 ID：${o.id}`); page = 'mine'; changed(); return true; } })), { text: '回上一頁', does: () => turn('mine') }];
     if (page === 'mine') return [...mine.list.map(o => (o.state === 'kept' ? { text: o.name || `#${o.id.slice(0, 4)}`, side: '按一下走過去', does: () => { const said = go(`own-${o.id.slice(0, 8)}`); if (said) say(said); return Boolean(said); } }
       : { text: o.name || `#${o.id.slice(0, 4)}`, lacks: STATE[o.state] || o.state, does: () => (o.why ? (tell(o.why), true) : false) })),
@@ -45,7 +46,7 @@ export function createCompany({ mine, pick = pickPicture, copy = copyText, say =
   async function browse(given, back = 'mine') {
     tell(given ? '找這個字串的房子…' : '找公開的房子…'); const got = await mine.browse(given);
     if (!got.ok) { tell(got.why); return false; }
-    found = { title: given ? `#${(String(given).toLowerCase().match(/[0-9a-f]{16}/)?.[0] || given).slice(0, 8)} 的房子` : '公開的房子', list: got.list.slice(-12).reverse(), back }; page = 'browse'; line = ''; changed();
+    found = { title: given ? `${shown(stringOf(given) || given)} 的房子` : '公開的房子', list: got.list.slice(-12).reverse(), back }; page = 'browse'; line = ''; changed();
     for (const o of found.list) { const at = found; mine.look(o.id).then(url => { if (url && found === at) { o.picture = url; changed(); } }); } // pictures come as they come
     return true;
   }

@@ -305,7 +305,7 @@ def handler(reports, outfits=None, buildings=None):
             # A player's and the public list (issues 1084, 1075): names and IDs only.
             if self.path.split('?')[0] == '/api/players/public' and buildings:
                 return self.reply(200, buildings.players())
-            listed = re.match(r'^/api/(?:player/([0-9a-f]{16})/buildings|buildings/public)$', self.path.split('?')[0])
+            listed = re.match(r'^/api/(?:player/([0-9a-f]{16}|[a-z][a-z0-9_-]{2,31})/buildings|buildings/public)$', self.path.split('?')[0])
             if listed and buildings:
                 try:
                     return self.reply(200, buildings.made(listed.group(1)))

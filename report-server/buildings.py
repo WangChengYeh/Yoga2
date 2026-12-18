@@ -20,6 +20,9 @@ When it is refused: building-rules.json, read anew each time. Standard library o
 import base64, binascii, json, os, re, threading, time
 
 ID_RE = re.compile(r'^[0-9a-f]{16}$')
+# A string to list by: a device's (16 hex), or a name Claude gives a maker's buildings when packing them (the person: 「gkmike 就是string」).
+# Only a device's can be sent as X-Player-Id or claim; a name is set in owner.json by hand.
+OWNER_RE = re.compile(r'^(?:[0-9a-f]{16}|[a-z][a-z0-9_-]{2,31})$')
 RULES = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'building-rules.json')
 STATES = ('queued', 'building', 'done', 'failed')
 
@@ -140,7 +143,7 @@ class Buildings:
 
     def made(self, owner=None):
         """The made ones, oldest first: every one, or only one player's."""
-        if owner is not None and not ID_RE.match(owner):
+        if owner is not None and not OWNER_RE.match(owner):
             raise BuildingError(400, rules()['why']['id'])
         found = []
         for building_id in sorted(os.listdir(self.root)):

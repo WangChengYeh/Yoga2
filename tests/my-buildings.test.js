@@ -162,7 +162,7 @@ test('issue 1084: one string per device goes with every request; a friend\'s str
   mine.watch(); while (timers.length) await timers.shift()();
   assert.deepEqual(posted.filter(p => p.endsWith('/claim')), ['/api/building/637502eb60b8d988/claim', `/api/building/${'b'.repeat(16)}/claim`], 'only its own, not one taken from a friend');
   assert.deepEqual(mine.list.map(o => o.claimed), [true, 'other', undefined]); posted.length = 0; mine.watch(); while (timers.length) await timers.shift()(); assert.equal(posted.filter(p => p.endsWith('/claim')).length, 0, 'once');
-  assert.match((await mine.browse('hello')).why, /16 個/);
+  assert.match((await mine.browse('a b')).why, /16 個/); assert.match((await mine.browse('nobody')).why, /還沒有蓋好/);
   const c = createCompany({ mine, copy: async () => true }); c.enter(); await c.choose(c.view.options.findIndex(o => o.text === '我的街區'));
   await c.choose(c.view.options.findIndex(o => o.text === '我的字串')); assert.match(c.view.warning, /1111222233334444/);
   await c.choose(c.view.options.findIndex(o => o.text === '看別人的房子')); c.heard(`他的字串是 ${friend}`); for (let i = 0; i < 8; i++) await new Promise(r => setTimeout(r, 0));
@@ -181,4 +181,14 @@ test('issue 1088: the public strings, each with how many and a few names; a tap 
   const [first, second] = c.view.options; assert.equal(first.text, '#99998888'); assert.equal(first.side, '3 棟：燈塔、書店'); assert.equal(second.text, '#11112222（你）');
   await c.choose(0); assert.deepEqual(asked, [friend]); assert.equal(c.view.ask, '#99998888 的房子'); assert.equal(c.view.options[0].text, '燈塔');
   await c.choose(c.view.options.findIndex(o => o.text === '回上一頁')); assert.match(c.view.ask, /公開的字串/);
+});
+
+test('the person: 「gkmike 就是string」: a maker\'s name is a string to look up and is shown as it is', async () => {
+  const { stringOf } = await import('../src/flow/my-buildings.js'); assert.equal(stringOf(' GKMike '), 'gkmike'); assert.equal(stringOf('字串 637502EB60B8D988'), '637502eb60b8d988'); assert.equal(stringOf('a b'), ''); assert.equal(stringOf('hi'), '');
+  const asked = []; const mine = { list: [], room: 16, me: '1111222233334444', watch() {}, look: async () => '', take: async () => ({ ok: true }),
+    players: async () => ({ ok: true, list: [{ id: 'gkmike', count: 3, names: ['破屋翻修', '數字門大作戰'] }] }), browse: async g => { asked.push(g); return { ok: true, list: [{ id: 'c'.repeat(16), name: '破屋翻修' }] }; } };
+  const c = createCompany({ mine }); c.enter(); await c.choose(c.view.options.findIndex(o => o.text === '我的街區')); await c.choose(c.view.options.findIndex(o => o.text === '公開的字串'));
+  assert.equal(c.view.options[0].text, 'gkmike'); await c.choose(0); assert.equal(c.view.ask, 'gkmike 的房子');
+  await c.choose(c.view.options.findIndex(o => o.text === '回上一頁')); await c.choose(c.view.options.findIndex(o => o.text === '回上一頁'));
+  await c.choose(c.view.options.findIndex(o => o.text === '看別人的房子')); c.heard('gkmike'); for (let i = 0; i < 5; i++) await new Promise(r => setTimeout(r, 0)); assert.deepEqual(asked, ['gkmike', 'gkmike']);
 });
