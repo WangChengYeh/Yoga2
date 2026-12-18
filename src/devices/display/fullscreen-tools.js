@@ -1,4 +1,4 @@
-import { el, one } from './dom.js?v=0.18.112'; // every element through dom.js (issue 656)
+import { el, one } from './dom.js?v=0.18.113'; // every element through dom.js (issue 656)
 // Move the original controls (and their listeners/state), never duplicate them.
 // Full screen (the standard mode): the ⋯ menu holds 退出全螢幕 at the top, then the controls in
 // groups that open on a tap, like 效能監測 (the person, 2026-12-12: 「把退出全螢幕放進 ⋯ 內，另外 ⋯
