@@ -462,7 +462,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
       this.command({ name: 'go_level', arguments: { number: first.number } });
       const showOk = await wait('show', showMs); step('show starts', showOk, state.phase);
       // The show starts once its music is decoded (at most 4 s after it is built): wait for it.
-      for (const end = performance.now() + 8000; showOk && !player.playing && performance.now() < end;) await new Promise(r => setTimeout(r, 100));
+      for (const end = performance.now() + showMs; showOk && !player.playing && performance.now() < end;) await new Promise(r => setTimeout(r, 100)); for (const end = performance.now() + 10000; player.playing && !Number.isFinite(enterTimes?.shown) && performance.now() < end;) await new Promise(r => setTimeout(r, 100)); // as long as it may take to start, then its fade-in (8 s was too short on the CPU renderer)
       step('the show drives the coach (rig)', showOk && player.playing, show?.build ? 'ported show' : 'dance show');
       // How long the screen is dark or fading at the door (measured, not judged): known when the show is on.
       step('entering takes', Number.isFinite(enterTimes?.shown), enterSummary(enterTimes) || 'not measured');
