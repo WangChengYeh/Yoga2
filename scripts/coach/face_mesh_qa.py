@@ -103,8 +103,8 @@ def compare_aligned(sheet, overlay):
         result["status"]="MEASURED"
     return result
 
-def improves(previous, candidate):
-    """Require measurable oval and overall improvement without large regional regression."""
+def non_regression(previous, candidate):
+    """Require measurable render geometry without material regional regression."""
     if previous.get("status")!="MEASURED" or candidate.get("status")!="MEASURED":
         return False
     for name in ("color","clay"):
@@ -115,5 +115,10 @@ def improves(previous, candidate):
             return False
         if any(b["groups"][g]["rmse"] > a["groups"][g]["rmse"]+.025 for g in GROUPS):
             return False
+    return True
+
+def improves(previous, candidate):
+    """Also require meaningful oval or whole face improvement."""
+    if not non_regression(previous,candidate):return False
     return any(candidate[n]["groups"]["oval"]["rmse"] < previous[n]["groups"]["oval"]["rmse"]-.0005
                or candidate[n]["all"]["rmse"] < previous[n]["all"]["rmse"]-.0005 for n in ("color","clay"))
