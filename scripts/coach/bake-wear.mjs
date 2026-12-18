@@ -23,12 +23,16 @@ try {
   const out = {};
   for (const [image, { map, materials }] of by) {
     const W = map.image.width, H = map.image.height, target = new THREE.WebGLRenderTarget(W, H); for (const m of all) { m.visible = materials.has(m); m.side = THREE.DoubleSide; m.blending = THREE.NoBlending; m.depthTest = false; m.transparent = false; m.needsUpdate = true; }
-    renderer.setRenderTarget(target); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(scene, camera); const baked = new Uint8Array(W * H * 4); renderer.readRenderTargetPixels(target, 0, 0, W, H, baked); renderer.setRenderTarget(null); target.dispose();
-    // Her own picture, and the clothes laid over it; at the edges of each piece a few points more, so no thread of her old clothes shows at a seam.
+    const draw = () => { renderer.setRenderTarget(target); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(scene, camera); const px = new Uint8Array(W * H * 4); renderer.readRenderTargetPixels(target, 0, 0, W, H, px); renderer.setRenderTarget(null); return px; };
+    const baked = draw(); wear.bake('used'); const usedPx = draw(); wear.bake(true); target.dispose();
+    // Her own picture, and the clothes laid over it wholly (half-drawn, her old clothes' seams showed through). Around each piece of the picture is
+    // a margin the phone reads from when she is small on the screen: there the clothes' colour goes on outwards, so no line of her old clothes shows.
     const canvas = document.createElement('canvas'); canvas.width = W; canvas.height = H; const g = canvas.getContext('2d'); g.drawImage(map.image, 0, 0, W, H); const own = g.getImageData(0, 0, W, H), px = own.data;
-    const a = new Float32Array(W * H), c = new Uint8ClampedArray(W * H * 3); for (let i = 0; i < W * H; i++) { a[i] = baked[i * 4 + 3] / 255; c[i * 3] = baked[i * 4]; c[i * 3 + 1] = baked[i * 4 + 1]; c[i * 3 + 2] = baked[i * 4 + 2]; }
-    for (let pass = 0; pass < 4; pass++) { const na = a.slice(), nc = c.slice(); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; if (a[i] > 0) continue; let best = 0, j = -1; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue; const k = yy * W + xx; if (a[k] > best) { best = a[k]; j = k; } } if (j >= 0) { na[i] = best; nc[i * 3] = c[j * 3]; nc[i * 3 + 1] = c[j * 3 + 1]; nc[i * 3 + 2] = c[j * 3 + 2]; } } a.set(na); c.set(nc); }
-    let changed = 0; for (let i = 0; i < W * H; i++) { if (!a[i]) continue; changed++; for (let k = 0; k < 3; k++) px[i * 4 + k] = px[i * 4 + k] * (1 - a[i]) + c[i * 3 + k] * a[i]; }
+    const a = new Uint8Array(W * H), used = new Uint8Array(W * H), c = new Uint8ClampedArray(W * H * 3); let front = [];
+    for (let i = 0; i < W * H; i++) { used[i] = usedPx[i * 4 + 3] > 8 ? 1 : 0; if (baked[i * 4 + 3] > 8) { a[i] = 1; front.push(i); c[i * 3] = baked[i * 4]; c[i * 3 + 1] = baked[i * 4 + 1]; c[i * 3 + 2] = baked[i * 4 + 2]; } }
+    const reach = Math.ceil(Math.max(W, H) / 128);
+    for (let step = 0; step < reach && front.length; step++) { const next = []; for (const i of front) { const x = i % W, y = (i - x) / W; for (const k of [x > 0 ? i - 1 : -1, x < W - 1 ? i + 1 : -1, y > 0 ? i - W : -1, y < H - 1 ? i + W : -1]) { if (k < 0 || a[k] || (used[k] && step > 2)) continue; a[k] = 1; c[k * 3] = c[i * 3]; c[k * 3 + 1] = c[i * 3 + 1]; c[k * 3 + 2] = c[i * 3 + 2]; next.push(k); } } front = next; }
+    let changed = 0; for (let i = 0; i < W * H; i++) { if (!a[i]) continue; changed++; for (let k = 0; k < 3; k++) px[i * 4 + k] = c[i * 3 + k]; }
     g.putImageData(own, 0, 0); const mime = gltf.parser.json.images[image].mimeType || 'image/png'; out[image] = { mime, data: canvas.toDataURL(mime === 'image/jpeg' ? 'image/jpeg' : 'image/png', .93).split(',')[1], changed, size: [W, H] };
   }
   for (const [m, visible, side, blending, depthTest, transparent] of kept) Object.assign(m, { visible, side, blending, depthTest, transparent });
