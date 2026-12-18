@@ -2,13 +2,13 @@
 // shows, and the four compass signs (北 into the screen at first). Cheap on purpose: shared
 // geometries and materials, no textures but the four small sign labels.
 import * as THREE from 'three';
-import { TOWN, SHORE_Z, BLOCKS } from './level-layout.js?v=0.18.82';
-import { ROAD, WALK, roadAt, roadLength } from './road.js?v=0.18.82';
-import { createHillRoad } from './hill-road.js?v=0.18.82';
-import { createMountains } from './mountains.js?v=0.18.82';
-import { grassOn, shadeUnder, plant, pineCrown, skyAndSea, seaStrip, SHALLOWS, WATER } from './town-look.js?v=0.18.82';
-import { createGarden, BLOSSOMS } from './town-garden.js?v=0.18.82';
-import { addDecor, ROUND_TREES, LAMPS, PALMS } from './play-decor.js?v=0.18.82';
+import { TOWN, SHORE_Z, BLOCKS } from './level-layout.js?v=0.18.83';
+import { ROAD, WALK, roadAt, roadLength } from './road.js?v=0.18.83';
+import { createHillRoad } from './hill-road.js?v=0.18.83';
+import { createMountains } from './mountains.js?v=0.18.83';
+import { grassOn, shadeUnder, plant, pineCrown, skyAndSea, seaStrip, SHALLOWS, WATER } from './town-look.js?v=0.18.83';
+import { createGarden, BLOSSOMS } from './town-garden.js?v=0.18.83';
+import { addDecor, ROUND_TREES, LAMPS, PALMS } from './play-decor.js?v=0.18.83';
 
 // Fixed places (metres; x east, z south), so the map looks the same every time.
 // Trees and stones stand right behind the coach as the camera first sees her (north of the
