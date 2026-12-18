@@ -12,6 +12,7 @@ import { createKittenLook } from './coach/roam/kitten-look.js?v=0.18.66';
 import { createOutfit } from './coach/model/outfit.js?v=0.18.66';
 import { createClothes } from './coach/model/clothes.js?v=0.18.66';
 import { createMyOutfit } from './flow/my-outfit.js?v=0.18.66';
+import { createMyBuildings } from './flow/my-buildings.js?v=0.18.66';
 import { createHost } from './devices/net/host.js?v=0.18.66';
 import { coachNow, coachUnder } from './coach/model/coaches.js?v=0.18.66';
 import { createAvatarEnvelope, createAutoFraming, observeStageInsets, createStageCamera, EYES_OVER_HEAD } from './devices/stage-camera/index.js?v=0.18.66';
@@ -122,7 +123,11 @@ const herEyes = () => { const m = coachStage?.getObjectByName('Head')?.matrixWor
 let hallCats = { group: {}, update() {} }, kittenLook = null, carCameras = null, outfit = null, kittenTurn = 0;
 const clothes = createClothes({ onRuntime: (type, data) => runtimeLog.record(type, data), onFailure: (module, code, data) => failureLog.record(module, code, data) }); // her top and her trousers
 // 我的造型 (flow/my-outfit.js): the coach in clothes of the person's own, made by our host.
-const myOutfit = createMyOutfit({ clothes, free: () => !state.playing && !levels?.drivesCoach() && (!levels?.inLevel() || Boolean(levels?.changing())), base: () => (coachNow(coachName) || coachUnder(coachName))?.id || 'luna', host: createHost({ fixed: reportEndpoint({ search: location.search, fallback: document.documentElement.dataset.reportUrl || '' }) }), changed: () => levels?.redraw?.(), onRuntime: (type, data) => runtimeLog.record(type, data), onFailure: (module, code, data) => failureLog.record(module, code, data) });
+const freeNow = () => !state.playing && !levels?.drivesCoach() && (!levels?.inLevel() || Boolean(levels?.changing())); // a moment when the page may start again
+const host = createHost({ fixed: reportEndpoint({ search: location.search, fallback: document.documentElement.dataset.reportUrl || '' }) });
+// 我的街區 (flow/my-buildings.js): buildings of the player's own, made by Claude, fetched by their ID.
+const myBuildings = createMyBuildings({ host, free: freeNow, changed: () => levels?.redraw?.(), onRuntime: (type, data) => runtimeLog.record(type, data), onFailure: (module, code, data) => failureLog.record(module, code, data) });
+const myOutfit = createMyOutfit({ clothes, free: freeNow, base: () => (coachNow(coachName) || coachUnder(coachName))?.id || 'luna', host, changed: () => levels?.redraw?.(), onRuntime: (type, data) => runtimeLog.record(type, data), onFailure: (module, code, data) => failureLog.record(module, code, data) });
 let lights, playMode, levels, coachRest, coachModel, coachSource = null, lastPlay = 0, turn = 0; // coachSource: her GLB's url or saved Blob (issue 652)
 let coachName = null; // the name the person's coach GLB is kept under (coach-glb.js); null: Luna
 let soundWish=null;
@@ -236,7 +241,8 @@ async function init() {
   window.__yoga2Tools = playMode.api; window.__yoga2PlayTimeline = () => playMode.timeline;
   if (soundWish && !soundWish.value) playMode.cheer.setMuted(true); // the sound wish is off (issue 219)
   // 娛樂模式的關卡: a level teaches its own lessons through the same course engine.
-  levels = setupLevels({ pause, document, scene, clothes, mine: myOutfit, coachName: () => coachName, practiceView: () => practiceView?.front(ORBIT.fov), code: codeFiles, onFailure: (module, code, data) => failureLog.record(module, code, data), selfProbe: showSoundProbe, ledger: gpuLedger, venueBytes: groupTextureBytes, renderer, picture, sound, stageCamera, voice: { /* rule 1 (devices/mic/rules.js): the microphone stays on through a show; only her lesson talk stops for it */ pause: () => { voicePanel?.quiet(); return true; }, resume: () => { voicePanel?.unquiet(); } }, quality: () => (state.powerSaving ? 'low' : 'normal'), camera, controls, getCoach: () => (coachModel ? { model: coachModel, stage: coachStage, rest: coachRest } : null), playMode, getScores: () => posePanel?.latestScores, onRuntime: (type, data) => runtimeLog.record(type, data), say: text => voicePanel?.say(text), sayInTurn: (text, how) => voicePanel?.sayInTurn(text, how), sayMore: () => soundOut.speech.expect(), speaking: () => Boolean(voicePanel?.speaking),
+  await myBuildings.restore().catch(() => 0); // the player's own buildings, in the town before it is laid out
+  levels = setupLevels({ pause, document, scene, clothes, mine: myOutfit, buildings: myBuildings, coachName: () => coachName, practiceView: () => practiceView?.front(ORBIT.fov), code: codeFiles, onFailure: (module, code, data) => failureLog.record(module, code, data), selfProbe: showSoundProbe, ledger: gpuLedger, venueBytes: groupTextureBytes, renderer, picture, sound, stageCamera, voice: { /* rule 1 (devices/mic/rules.js): the microphone stays on through a show; only her lesson talk stops for it */ pause: () => { voicePanel?.quiet(); return true; }, resume: () => { voicePanel?.unquiet(); } }, quality: () => (state.powerSaving ? 'low' : 'normal'), camera, controls, getCoach: () => (coachModel ? { model: coachModel, stage: coachStage, rest: coachRest } : null), playMode, getScores: () => posePanel?.latestScores, onRuntime: (type, data) => runtimeLog.record(type, data), say: text => voicePanel?.say(text), sayInTurn: (text, how) => voicePanel?.sayInTurn(text, how), sayMore: () => soundOut.speech.expect(), speaking: () => Boolean(voicePanel?.speaking),
     course: {
       use: c => { dispatch({ type: 'pause', by: 'level-course' }); useCourse(c); renderCourse(); dispatch({ type: 'seek', time: 0, pause: true }); stageCamera.person.reset(); setView('front'); /* a new scene */ },
       leave: () => { dispatch({ type: 'pause', by: 'level-leave' }); useCourse(null); renderCourse(); dispatch({ type: 'seek', time: 0, pause: true }); },
@@ -246,7 +252,7 @@ async function init() {
       complete: () => state.time >= COURSE_DURATION && !state.playing,
     } });
   window.__yoga2Levels = levels;
-  myOutfit.watch(); // one sent before and made while the app was closed: looked for now, worn at the first free moment (the person: 「10 mins 回來就有新的GLB」)
+  myOutfit.watch(); myBuildings.watch(); // one sent before and made while the app was closed: looked for now, worn at the first free moment (the person: 「10 mins 回來就有新的GLB」)
   playMode.setLevelTool(step => levels.command(step, 'tool'));
   $('viewport').appendChild(picture.canvas);
   // The fingers on the stage (devices/touch): a move only past MOVE, a tap otherwise; every gesture to the run log.

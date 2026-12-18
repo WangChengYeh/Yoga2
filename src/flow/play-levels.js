@@ -3,8 +3,7 @@
 // level's lessons) → result → map. The steps are a pure reducer (play-levels-state.js); this
 // file does what each step needs. Venues and shows are loaded only on entering a level.
 import * as THREE from 'three';
-import { LEVELS, VENUES, SHOWS, WITH_FILES } from '../levels/index.js?v=0.18.66';
-import { CHAPTERS } from '../levels/chapters.js?v=0.18.66';
+import { LEVELS, VENUES, SHOWS, WITH_FILES, CHAPTERS } from './town-registry.js?v=0.18.66';
 import { levelOrder, isLesson, isOpen, currentChapter, chapterMap, TOWN } from '../coach/roam/level-layout.js?v=0.18.66';
 import { loadProgress, saveProgress, recordDone } from './level-progress.js?v=0.18.66';
 import { initialLevelState, reduceLevel } from './play-levels-state.js?v=0.18.66';
@@ -26,7 +25,7 @@ import { createDoor } from './level-door.js?v=0.18.66';
 import { createLevelPanel } from './level-panel.js?v=0.18.66';
 import { createWayOut } from './way-out.js?v=0.18.66';
 import { createTour } from './tour.js?v=0.18.66';
-import { createWardrobe } from './wardrobe.js?v=0.18.66';
+import { createWardrobe } from './wardrobe.js?v=0.18.66'; import { createCompany } from './company.js?v=0.18.66'; import { createRooms } from './rooms.js?v=0.18.66';
 import { createLevelGame } from './level-game.js?v=0.18.66';
 import { named } from '../show-kit/name.js?v=0.18.66';
 import { createOverlook } from './overlook.js?v=0.18.66';
@@ -40,7 +39,7 @@ export { showNeedsTap, SHOW_END, showEndHold };
 // Beta (the person, 2026-12-11: 「Beta 版本，每個gate 都可以直接去，不卡gate dependency」): all open.
 export const ALL_OPEN = true;
 
-export function setupLevels({ pause = null /* flow/pause.js: the one pause; the show's 暫停 button holds it (report 699) */, document, scene, clothes = null /* coach/model/clothes.js */, mine = null /* flow/my-outfit.js */, coachName = () => null /* the name her GLB is kept under; null: Luna */, practiceView = null, code = null /* devices/code: the app's code files (issue 627) */, onFailure = () => {}, selfProbe = null /* the self-test's look at the devices during a show (app.js) */, ledger = null, venueBytes = () => 0, renderer = null, picture = renderer ? createPicture(renderer) : null, sound = null, voice = { pause: () => false, resume() {} }, quality = () => 'normal', camera, controls, stageCamera = createStageCamera({ camera, controls }), getCoach = () => null, playMode, course, getScores = () => null, storage = globalThis.localStorage, onRuntime = () => {}, onPhase = () => {}, say = () => {}, sayInTurn = say, sayMore = () => {} /* a story is told: more lines are coming (sound-out speech.expect) */, speaking = () => false }) {
+export function setupLevels({ pause = null /* flow/pause.js: the one pause; the show's 暫停 button holds it (report 699) */, document, scene, clothes = null /* coach/model/clothes.js */, buildings = null /* flow/my-buildings.js */, mine = null /* flow/my-outfit.js */, coachName = () => null /* the name her GLB is kept under; null: Luna */, practiceView = null, code = null /* devices/code: the app's code files (issue 627) */, onFailure = () => {}, selfProbe = null /* the self-test's look at the devices during a show (app.js) */, ledger = null, venueBytes = () => 0, renderer = null, picture = renderer ? createPicture(renderer) : null, sound = null, voice = { pause: () => false, resume() {} }, quality = () => 'normal', camera, controls, stageCamera = createStageCamera({ camera, controls }), getCoach = () => null, playMode, course, getScores = () => null, storage = globalThis.localStorage, onRuntime = () => {}, onPhase = () => {}, say = () => {}, sayInTurn = say, sayMore = () => {} /* a story is told: more lines are coming (sound-out speech.expect) */, speaking = () => false }) {
   const order = levelOrder(LEVELS, CHAPTERS);
   let progress = loadProgress(storage), state = initialLevelState(), chapter = currentChapter(order, progress.done);
   let showQuiet = null;
@@ -62,8 +61,8 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
   const game = createLevelGame({ stage: () => player.stage, say: sayInTurn, speaking: () => Boolean(speaking()), more: () => sayMore(), hush: () => voice?.pause?.(), changed: () => render(), lesson: () => dispatch({ type: 'game-lesson' }), ended: () => dispatch({ type: 'show-done' }), storage, onRuntime });
   const live /* a live show (real-time game, live-game.js); cur() is whichever game is on */ = createLiveGame({ document, changed: () => render(), lesson: () => dispatch({ type: 'game-lesson' }), ended: () => dispatch({ type: 'show-done' }), onRuntime });
   const cur = () => live.on ? live : game, startGame = (here, opts) => (show.live ? live : game).start(show, here.id, opts);
-  // The Cosplay 館 (wardrobe.js): who can be the coach, and changing to them.
-  const wardrobe = createWardrobe({ clothes, mine, current: coachName, say: text => say(text), changed: () => render(), onRuntime, onFailure });
+  // The rooms (rooms.js): the Cosplay 館 (wardrobe.js), who can be the coach and what they wear; the 建築公司 (company.js), a building of one's own.
+  const wardrobe = createRooms({ kind: () => level()?.kind, wardrobe: createWardrobe({ clothes, mine, current: coachName, say: text => say(text), changed: () => render(), onRuntime, onFailure }), company: createCompany({ mine: buildings, say: text => say(text), changed: () => render(), onRuntime }) });
   // The door of the building she goes in by (level-door.js).
   const doorway = createDoor({ camera, controls, stageCamera: stageCamera.as('map') });
   const level = () => order.find(l => l.id === state.level) || null;

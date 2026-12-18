@@ -63,7 +63,7 @@ export function createWardrobe({ clothes = null /* coach/model/clothes.js */, mi
     /** What the bottom bar asks (devices/bars choices). */
     get view() {
       const me = now();
-      return { ask: page === 'coach' ? '想讓誰當教練？' : page === 'mine' ? '存參考圖 → 請 AI 換衣服 → 上傳' : PAGES[page].ask, note: `現在：${me?.name || (under() ? `${under().name}・我的造型` : '你的 GLB')}`, warning: page === 'mine' ? mine.view.line : line, meters: [], options: options().map(({ does, ...o }, index) => ({ index, ...o })) };
+      return { doing: '換教練、換衣服', ask: page === 'coach' ? '想讓誰當教練？' : page === 'mine' ? '存參考圖 → 請 AI 換衣服 → 上傳' : PAGES[page].ask, note: `現在：${me?.name || (under() ? `${under().name}・我的造型` : '你的 GLB')}`, warning: page === 'mine' ? mine.view.line : line, meters: [], options: options().map(({ does, ...o }, index) => ({ index, ...o })) };
     },
   };
 }
