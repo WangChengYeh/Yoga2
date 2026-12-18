@@ -81,6 +81,7 @@ function cloth(material, uniforms, unit) {
         vec3 cb = pb.rgb * mix(mix(.80, 1., smoothstep(.006, .012, b)), 1., shaped.y), ct = pt.rgb * mix(mix(.80, 1., smoothstep(.006, .012, t)), 1., shaped.x);
         cb *= mix(1., mix(.82, 1., smoothstep(0., .05, topCut.x - vWear.x)), worn.x * (1. - shaped.x));
         diffuseColor.rgb = mix(mix(diffuseColor.rgb, cb, onB), ct, onT);
+        if (uvBake > 1.5) { gl_FragColor = vec4(1.); return; } // where her picture is used at all
         if (uvBake > .5) { vec3 c = clamp(diffuseColor.rgb / max(diffuse, vec3(1e-4)), 0., 1.); c = mix(c * 12.92, 1.055 * pow(c, vec3(1. / 2.4)) - .055, step(.0031308, c)); gl_FragColor = vec4(c, max(onT, onB)); return; } }`);
   };
   material.customProgramCacheKey = () => `${key ? key.call(material) : ''}|wear-3`; material.needsUpdate = true;
@@ -93,7 +94,7 @@ export function createWear(model) {
   for (const mesh of measure(model)) for (const m of [mesh.material].flat()) if (!/lash|brow|eye|hair|whisker/i.test(m?.name || '')) cloth(m, u, mesh.userData.wearUnit);
   return {
     /** On: what is drawn is the coach's own picture with the clothes in it, laid out flat (bake-wear.mjs); off: as always. */
-    bake(on) { u.uvBake.value = on ? 1 : 0; },
+    bake(on) { u.uvBake.value = on === 'used' ? 2 : on ? 1 : 0; },
     wear(kind, garment) {
       const top = kind === 'top'; u.worn.value[top ? 'x' : 'y'] = garment ? 1 : 0; u[`${kind}Map`].value = garment?.map || NONE; u.shaped.value[top ? 'x' : 'y'] = garment?.shaped ? 1 : 0; if (!garment) return;
       const g = fitted(kind, garment); if (top) u.topCut.value.set(g.hem, g.sleeve, g.neck, g.wide); else u.bottomCut.value.set(g.waist, g.length, 0, 0); u.loose.value[top ? 'x' : 'y'] = g.loose;
