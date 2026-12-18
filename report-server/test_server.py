@@ -274,9 +274,11 @@ class OutfitTests(unittest.TestCase):
         get = lambda path: json.load(urllib.request.urlopen(base + path))
         post = lambda path, headers, body=b'': urllib.request.urlopen(urllib.request.Request(base + path, data=body, method='POST', headers=headers))
         post('/api/outfit', {'X-Outfit-Id': 'aaaaaaaaaaaaaaaa', 'X-Outfit-Coach': 'orange', 'X-Player-Id': me}, b'\xff\xd8\xff picture')
-        self.assertEqual(self.wait(made, 'aaaaaaaaaaaaaaaa')['state'], 'done')
+        import time
+        made_ = lambda one: next((True for _ in range(300) if os.path.isfile(made.path(one)) and made.state(one)['state'] == 'done' or time.sleep(.01)), False)
+        self.assertTrue(made_('aaaaaaaaaaaaaaaa'))  # the GLB, not the state: between queue and work it reads 'failed' for a moment (#1064)
         post('/api/outfit', {'X-Outfit-Id': 'bbbbbbbbbbbbbbbb', 'X-Outfit-Coach': 'luna'}, b'\xff\xd8\xff picture')
-        self.wait(made, 'bbbbbbbbbbbbbbbb')
+        self.assertTrue(made_('bbbbbbbbbbbbbbbb'))
         self.assertEqual(get(f'/api/player/{me}/outfits'), [{'id': 'aaaaaaaaaaaaaaaa', 'coach': 'orange'}])
         self.assertEqual(get(f'/api/player/{other}/outfits'), [])
         # made before owners: claimed once, then it is that player's; another's claim is refused
@@ -440,6 +442,16 @@ class TunnelTest(unittest.TestCase):
         json.dump({'url': 'https://evil.example.com'}, open(file, 'w'))
         self.assertEqual(tunnel.ngrok_url(file, here), '', 'only an ngrok address')
 
+    def test_two_tunnels_both_published_ngrok_first(self):
+        import tunnel
+        sent = []
+        both = tunnel.Addresses(None, publish=lambda github, urls: sent.append(urls))
+        both.set('cloudflare', 'https://a-b.trycloudflare.com')
+        both.set('ngrok', 'https://calm-otter-1.ngrok-free.app')
+        both.set('ngrok', 'https://calm-otter-1.ngrok-free.app')  # the same again: nothing new to publish
+        both.set('cloudflare', '')
+        self.assertEqual(sent, [['https://a-b.trycloudflare.com'], ['https://calm-otter-1.ngrok-free.app', 'https://a-b.trycloudflare.com'], ['https://calm-otter-1.ngrok-free.app']])
+
     def test_publish_writes_one_file_on_its_own_branch(self):
         import tunnel
         calls = []
@@ -452,7 +464,7 @@ class TunnelTest(unittest.TestCase):
                 return {'sha': f'sha{len(calls)}'}
         tunnel.publish(Fake(), 'https://abc-def.trycloudflare.com', now='2026-12-13T00:00:00Z')
         blob = next(b for p, m, b in calls if p == 'git/blobs')
-        self.assertEqual(json.loads(base64.b64decode(blob['content'])), {'url': 'https://abc-def.trycloudflare.com', 'at': '2026-12-13T00:00:00Z'})
+        self.assertEqual(json.loads(base64.b64decode(blob['content'])), {'url': 'https://abc-def.trycloudflare.com', 'urls': ['https://abc-def.trycloudflare.com'], 'at': '2026-12-13T00:00:00Z'})
         self.assertEqual(next(b for p, m, b in calls if p == 'git/commits')['parents'], [])
         self.assertEqual(calls[-1], ('git/refs', 'POST', {'ref': 'refs/heads/report-url', 'sha': 'sha3'}))
 

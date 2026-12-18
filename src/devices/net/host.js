@@ -10,20 +10,34 @@ const FRESH = 3 * 60 * 1000;
 export const hostHeaders = base => { try { return /(^|\.)ngrok(-free)?\.(app|dev|io)$/.test(new URL(base).hostname) ? { 'ngrok-skip-browser-warning': '1' } : {}; } catch { return {}; } };
 
 export function createHost({ fixed = '', file = HOST_FILE, fetch = (...a) => globalThis.fetch(...a), atob = s => globalThis.atob(s), now = () => Date.now(), player = () => playerId() } = {}) {
-  let known = '', at = -Infinity;
-  async function address(again = false) {
-    if (fixed) return fixed.replace(/\/$/, ''); if (known && !again && now() - at < FRESH) return known;
-    try { const r = await fetch(file, { cache: 'no-store' }); if (!r.ok) return known; const j = await r.json(), u = new URL(JSON.parse(decodeURIComponent(escape(atob(String(j.content || '').replace(/\s/g, ''))))).url); if (u.protocol === 'https:') { known = u.origin; at = now(); } } catch { /* keeps the last one */ }
+  // known: the addresses that answered when last published (report-url.json urls, ngrok first; url alone from an older host), issue 「2 tunnels」.
+  let known = [], at = -Infinity, answered = '';
+  async function addresses(again = false) {
+    if (fixed) return [fixed.replace(/\/$/, '')]; if (known.length && !again && now() - at < FRESH) return known;
+    try {
+      const r = await fetch(file, { cache: 'no-store' }); if (!r.ok) return known; const j = JSON.parse(decodeURIComponent(escape(atob(String((await r.json()).content || '').replace(/\s/g, '')))));
+      const list = (Array.isArray(j.urls) && j.urls.length ? j.urls : [j.url]).map(u => { try { const x = new URL(u); return x.protocol === 'https:' ? x.origin : ''; } catch { return ''; } }).filter(Boolean);
+      if (list.length) { known = list; at = now(); }
+    } catch { /* keeps the last ones */ }
     return known;
   }
-  // One try at the address known, one more at the address read anew: the tunnel may have started again in between.
+  const address = async (again = false) => (await addresses(again))[0] || '';
+  // Each address known, in order; then each read anew: a tunnel may have gone, or started again under a new name, in between.
+  const gone = r => [502, 503, 504, 530].includes(r.status) || Boolean(r.headers?.get?.('ngrok-error-code'));
   async function reach(path, options) {
-    let last = null;
-    for (const again of [false, true]) { const base = await address(again); if (!base) continue; try { return await fetch(base + path, { ...options, headers: { ...hostHeaders(base), ...(options.headers || {}) } }); } catch (error) { last = error; } }
+    let last = null; const tried = new Set();
+    for (const again of [false, true]) {
+      for (const base of await addresses(again)) {
+        if (tried.has(base)) continue; tried.add(base);
+        try { const r = await fetch(base + path, { ...options, headers: { ...hostHeaders(base), ...(options.headers || {}) } }); if (!gone(r)) { answered = base; return r; } last = new Error(`HTTP ${r.status} from ${base}`); } catch (error) { last = error; }
+      }
+    }
     throw last || new Error('the host is not there');
   }
   return {
     address,
+    /** The first address whose host answers now (for 回報問題, which sends once); '' when none does. */
+    async live() { try { await reach('/api/status', { cache: 'no-store' }); return answered; } catch { return ''; } },
     /** → { status, data } (data: what it answered, {} when that was no JSON). Every request says whose it is (X-Player-Id, issue 1084). */
     async send(path, body, headers = {}) { const me = player(); const r = await reach(path, { method: 'POST', body, headers: { ...(me ? { 'X-Player-Id': me } : {}), ...headers } }); return { status: r.status, data: await r.json().catch(() => ({})) }; },
     async ask(path) { const r = await reach(path, { cache: 'no-store' }); return { status: r.status, data: await r.json().catch(() => ({})) }; },

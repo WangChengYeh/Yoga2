@@ -4,6 +4,7 @@
 
 ## v0.18.100
 
+- 主機同時開兩條通道：ngrok（固定網址）和 Cloudflare（人：「2 tunnels, cloud flare and ngrok」）。兩個網址都公布，App 先試 ngrok，接不上就用 Cloudflare；回報問題也一樣。
 - 主機的公開網址可以用 ngrok 的固定網址（人：「Add ngrok」）：設定好之後網址不會再變；App 送給 ngrok 網址的請求會帶它要的標頭。沒設定時照舊用 Cloudflare 臨時網址。
 
 ## v0.18.99

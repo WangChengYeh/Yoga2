@@ -3,7 +3,7 @@ import { pairedFrame, viewportDiagnostics, reportFiles, reportIsLocal } from './
 import { nativeSaver, saveFile, savedMessage } from './save-file.js?v=0.18.99';
 import { staleFiles } from '../versioned.js?v=0.18.99';
 import { el } from '../devices/display/dom.js?v=0.18.99';
-import { hostHeaders } from '../devices/net/host.js?v=0.18.99';
+import { hostHeaders, createHost } from '../devices/net/host.js?v=0.18.99';
 
 const toBlob=canvas=>new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error('截圖編碼失敗')),'image/png'));
 // The buttons' pictures are a colour seen through a mask; the screenshot library knows no masks and drew the whole square
@@ -58,12 +58,8 @@ export async function captureReport({stage, human, render, diagnostics, screensh
 // it): report-server/tunnel.py writes the new one to report-url.json on the branch report-url, and
 // 回報問題 reads it there when no address is set. A new address needs no new version.
 export const REPORT_URL_FILE='https://api.github.com/repos/WangChengYeh/Yoga2/contents/report-url.json?ref=report-url';
-export async function publishedEndpoint(win,file=REPORT_URL_FILE){
-  try{
-    const r=await win.fetch(file,{cache:'no-store'});if(!r.ok)return '';
-    const j=await r.json(),data=JSON.parse(decodeURIComponent(escape(win.atob(String(j.content||'').replace(/\s/g,'')))));
-    const u=new URL(data.url);return u.protocol==='https:'?u.origin:'';
-  }catch{return '';}
+export async function publishedEndpoint(win,file=REPORT_URL_FILE){ // the one reading of the published addresses is host.js's (「2 tunnels」)
+  return createHost({file,fetch:(...a)=>win.fetch(...a),atob:s=>win.atob(s),player:()=>''}).live();
 }
 export function setupReportPanel({capture,endpoint,addressFile=REPORT_URL_FILE,win=window,doc=document,onEvent=()=>{}}) {
   const download=el(doc, 'report-download'),link=el(doc, 'report-local-link');
