@@ -74,3 +74,19 @@ test('coach confirmation and figure scripts actually apply the outfit embedded i
     assert.match(text, /await clothes\.arrive\(model\)/);
   }
 });
+
+test('issue 1118: 「我有做GLB怎麼沒得選」: each one made for this device is listed in 我的造型 and chosen again from the host by its ID', async () => {
+  const { createMyOutfit, MADE_KEY, MY_OUTFIT_KEY } = await import('../src/flow/my-outfit.js'); const { createWardrobe } = await import('../src/flow/wardrobe.js');
+  const store = new Map([[MY_OUTFIT_KEY, JSON.stringify({ base: 'luna', id: 'a'.repeat(16), state: 'worn' })]]), storage = { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, v), removeItem: k => store.delete(k) };
+  const asked = [], worn = []; let current = 'Luna・我的造型';
+  const host = { ask: async () => ({ status: 200, data: { state: 'done' } }), take: async path => { asked.push(path); if (path.includes('c'.repeat(16))) throw new Error('HTTP 404'); return new Uint8Array([1]); } };
+  const change = { use: async (glb, name) => { worn.push(name); current = name; return true; } };
+  const mine = createMyOutfit({ host, storage, change, later: () => {} });
+  assert.deepEqual(mine.made.map(o => [o.id, o.number, o.worn]), [['a'.repeat(16), 1, true]], 'the one worn before there was a list is in it');
+  store.set(MADE_KEY, JSON.stringify([{ id: 'b'.repeat(16), coach: 'man' }, { id: 'a'.repeat(16), coach: 'luna' }, { id: 'c'.repeat(16), coach: 'orange' }]));
+  const m2 = createMyOutfit({ host, storage, change, later: () => {} }), w = createWardrobe({ mine: m2, current: () => current, change });
+  w.enter(); await w.choose(w.view.options.findIndex(o => o.text === '我的造型'));
+  assert.deepEqual(w.view.options.slice(0, 3).map(o => [o.text, o.side ?? o.lacks]), [['造型 3', '阿中'], ['造型 2', '穿著'], ['造型 1', '阿橘']]);
+  assert.equal(await m2.again('b'.repeat(16)), true); assert.deepEqual(worn, ['阿中・我的造型']); assert.equal(asked.at(-1), `/api/outfit/${'b'.repeat(16)}/coach.glb`);
+  assert.equal(await m2.again('c'.repeat(16)), false); assert.match(m2.view.line, /已經沒有這一套/); assert.equal(m2.made.length, 2, 'one the host has no more leaves the list');
+});

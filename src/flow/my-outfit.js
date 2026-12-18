@@ -9,7 +9,8 @@ import { pickPicture } from '../devices/display/pick-picture.js?v=0.18.94';
 import { saveFile, savedMessage } from './save-file.js?v=0.18.94';
 import { createCoachSwitch } from '../coach/model/coach-glb.js?v=0.18.94';
 
-export const MY_OUTFIT_KEY = 'yoga2.my-outfit.v1', EVERY = 15000;
+// MADE_KEY: every one made for this device, newest first (issue 1118: 「我有做GLB怎麼沒得選」), to be chosen again; the host keeps each by its ID.
+export const MY_OUTFIT_KEY = 'yoga2.my-outfit.v1', MADE_KEY = 'yoga2.my-outfits.v1', MOST = 12, EVERY = 15000;
 const newId = () => [...crypto.getRandomValues(new Uint8Array(8))].map(b => b.toString(16).padStart(2, '0')).join('');
 
 /** base(): the id of the coach the person has now (luna, orange, man; of a coach of their own making, the one it was made of). */
@@ -19,14 +20,21 @@ export function createMyOutfit({ clothes = null /* coach/model/clothes.js */, fr
   const read = () => { try { return JSON.parse(storage?.getItem(MY_OUTFIT_KEY)) || {}; } catch { return {}; } };
   let kept = read(), line = '', busy = false, watching = false, gone = false; // kept: { id, coach, state: 'sent' | 'failed', why }
   const keep = next => { kept = next; try { storage?.setItem(MY_OUTFIT_KEY, JSON.stringify(kept)); } catch { /* until the page closes */ } };
+  const ID = /^[0-9a-f]{16}$/, readMade = () => { try { const l = JSON.parse(storage?.getItem(MADE_KEY)); return Array.isArray(l) ? l.filter(o => ID.test(o?.id || '')) : []; } catch { return []; } };
+  let made = readMade();
+  const keepMade = next => { made = next.slice(0, MOST); try { storage?.setItem(MADE_KEY, JSON.stringify(made)); } catch { /* until the page closes */ } };
+  const remember = (id, coach) => { if (ID.test(id || '') && !made.some(o => o.id === id)) keepMade([{ id, coach, at: Date.now() }, ...made]); };
+  if (kept.state === 'worn') remember(kept.id, kept.base); // one worn before there was a list
   const tell = text => { line = text; changed(); };
   const who = () => COACHES.find(c => c.id === base()) || COACHES[0];
-  async function take() {
-    const c = COACHES.find(x => x.id === kept.coach) || who(); tell(`新造型做好了，下載中…`);
-    const glb = await host.take(`/api/outfit/${kept.id}/coach.glb`, { onProgress: ({ got, total }) => tell(`新造型做好了，下載中… ${(got / 1e6).toFixed(1)}${total ? ` / ${(total / 1e6).toFixed(1)}` : ''} MB`) });
-    keep({ base: c.id, id: kept.id, state: 'worn' }); gone = true; tell('換上新造型，馬上就好…'); onRuntime('my-outfit', { phase: 'worn', code: c.id });
-    if (await change.use(glb, `${c.name}${MINE}`, { before: () => clothes?.forget() })) { gone = false; tell('換上新造型了。'); } // the new clothes are seen, not those chosen before; the page stays (issue 1107)
+  // One made for this device, from the host by its ID, becomes the coach: the new one when it is made, or one chosen again (issue 1118).
+  async function wear(id, coach, what = '新造型做好了，下載中') {
+    const c = COACHES.find(x => x.id === coach) || who(); tell(`${what}…`);
+    const glb = await host.take(`/api/outfit/${id}/coach.glb`, { onProgress: ({ got, total }) => tell(`${what}… ${(got / 1e6).toFixed(1)}${total ? ` / ${(total / 1e6).toFixed(1)}` : ''} MB`) });
+    remember(id, c.id); keep({ base: c.id, id, state: 'worn' }); gone = true; tell('換上造型，馬上就好…'); onRuntime('my-outfit', { phase: 'worn', code: c.id });
+    if (await change.use(glb, `${c.name}${MINE}`, { before: () => clothes?.forget() })) { gone = false; tell('換上造型了。'); } // the new clothes are seen, not those chosen before; the page stays (issue 1107)
   }
+  const take = () => wear(kept.id, kept.coach);
   /** How far it is; takes it when it is made. True: something changed. */
   async function look() {
     if (kept.state !== 'sent' || busy || gone) return false; busy = true;
@@ -58,6 +66,17 @@ export function createMyOutfit({ clothes = null /* coach/model/clothes.js */, fr
         if (status !== 202) { tell(status === 429 ? '現在太多人在做，晚一點再試。' : status === 413 ? '這張圖太大了，請換小一點的。' : `主機沒有收下這張圖（${data.error || status}）。`); return false; }
         keep({ id: mine, coach: c.id, state: 'sent', at: Date.now() }); tell('收到了！大約幾分鐘。可以先去玩，做好會自動換上。'); onRuntime('my-outfit', { phase: 'sent', code: c.id }); busy = false; watch(); return true;
       } catch (error) { onFailure('levels', 'MY_OUTFIT_FAILED', { stage: 'upload', error }); tell('沒有傳出去：主機現在連不到，晚一點再試。'); return false; } finally { busy = false; }
+    },
+    /** Those made for this device, newest first: { id, coach (its name), number, worn } (issue 1118). */
+    get made() { const on = kept.state === 'worn' ? kept.id : null; return made.map((o, i) => ({ id: o.id, coach: (COACHES.find(c => c.id === o.coach) || COACHES[0]).name, number: made.length - i, worn: o.id === on })); },
+    /** One of them again (from a tap). */
+    async again(id) {
+      const o = made.find(m => m.id === id); if (!o || busy || gone) return false; busy = true;
+      try { await wear(o.id, o.coach, '拿回這套造型中'); return true; }
+      catch (error) {
+        if (/HTTP 404/.test(error?.message || '')) { keepMade(made.filter(m => m.id !== id)); tell('主機上已經沒有這一套了。'); return false; }
+        onFailure('levels', 'MY_OUTFIT_FAILED', { stage: 'again', error }); gone = false; tell('這套造型沒有拿回來，網路好一點再試一次。'); return false;
+      } finally { busy = false; }
     },
     look, watch,
     stop() { watching = false; },
