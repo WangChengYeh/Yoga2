@@ -196,11 +196,11 @@ test('the person: 「gkmike 就是string」: a maker\'s name is a string to look
 
 test('the person: 「這三棟先在core 內」: a string\'s building that is still in the town walks her there, and is not taken twice', async () => {
   const went = [], took = []; const mine = { list: [], room: 16, me: '1111222233334444', watch() {}, look: async () => '', take: async id => (took.push(id), { ok: true }),
-    browse: async () => ({ ok: true, list: [{ id: 'f'.repeat(16), name: '破屋翻修', core: 'cabin' }, { id: 'e'.repeat(16), name: '舊的', core: 'gone-from-town' }] }) };
+    browse: async () => ({ ok: true, list: [{ id: 'f'.repeat(16), name: '破屋翻修', core: 'house-1' }, { id: 'e'.repeat(16), name: '舊的', core: 'gone-from-town' }] }) };
   const c = createCompany({ mine, go: id => { went.push(id); return '好，走去第 8 關：破屋翻修。'; } }); c.enter(); await c.choose(c.view.options.findIndex(o => o.text === '我的街區'));
   await c.choose(c.view.options.findIndex(o => o.text === '看別人的房子')); c.heard('gkmike'); for (let i = 0; i < 5; i++) await new Promise(r => setTimeout(r, 0));
   const cabin = c.view.options.find(o => o.text === '破屋翻修'), gone = c.view.options.find(o => o.text === '舊的'); assert.equal(cabin.side, '在小鎮裡，按一下走過去'); assert.match(gone.side, /加進來/);
-  await c.choose(cabin.index); assert.deepEqual(went, ['cabin']); assert.deepEqual(took, []);
+  await c.choose(cabin.index); assert.deepEqual(went, ['house-1']); assert.deepEqual(took, []);
 });
 
 test('the person: 「My string is cywang」: a name given to this device\'s string is what 我的字串 copies, and marks it in the public list', async () => {

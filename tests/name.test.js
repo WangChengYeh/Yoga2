@@ -23,7 +23,7 @@ test('issue 915: Luna: not a letter changes; another coach: the name, and the sp
 });
 
 test('issue 915: a show that asks: what is told and said names the coach of now; what is kept stays as written', async () => {
-  const show = (await import('../src/shows/cabin.js')).default, said = [], lines = [], had = new Map();
+  const show = (await import('./fixtures/story-show.js')).default, said = [], lines = [], had = new Map();
   as('阿中', () => {
     const her = { acting: false, know() {}, finish() {}, act(n, w) { lines.push(...(w.lines || []).map(l => l.text)); return w.say || ''; } };
     const game = createLevelGame({ stage: () => her, say: t => said.push(t), storage: { getItem: k => had.get(k) ?? null, setItem: (k, v) => had.set(k, v) } });

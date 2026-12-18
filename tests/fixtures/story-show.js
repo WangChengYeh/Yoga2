@@ -1,9 +1,10 @@
+// A story show kept as test data (it was 破屋翻修's, moved out of the town on 2026-12-19, the person: 「Mike 的三棟搬出小鎮」).
 // 破屋翻修, by gkmike (pull request 742): the 八點檔 of an heiress, a broken cabin and a stepmother, played as one chooses.
 // Their story as they wrote it: every question, choice, line, number, late consequence, ending and badge, and their acting;
 // written as a play (show-kit/play.js), so the app asks, goes to the yoga lessons and back, and remembers what was seen.
 // tests/cabin.test.js plays it against their own game. Her face cannot move (the GLB has no face bones), so a feeling is acted with the
 // head, the shoulders and the whole body.
-import { play, at } from '../show-kit/play.js?v=0.18.97';
+import { play, at } from '../../src/show-kit/play.js';
 
 const X = [1, 0, 0], Y = [0, 1, 0], Z = [0, 0, 1], L = 'Left', R = 'Right';
 const arm = (s, up, fwd, bend, twist = 40) => {
