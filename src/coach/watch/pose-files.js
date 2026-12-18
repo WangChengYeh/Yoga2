@@ -2,7 +2,7 @@
 // another site: asked for when the camera is asked for, not when its permission has come, after Luna in the queue, and
 // kept in this browser (their addresses name a version and never change). MediaPipe then reads them from memory
 // (blob:). In the apps they are files on the device, read by MediaPipe itself.
-import { net, SOON } from '../../devices/net/index.js?v=0.18.69';
+import { net, SOON } from '../../devices/net/index.js?v=0.18.70';
 const ASK = { priority: SOON, keep: true, what: 'Pose model' };
 export function poseFiles(urls, { ask = net, here = globalThis.location?.href, URL: Url = globalThis.URL } = {}) {
   const away = u => { try { return new Url(u, here).origin !== new Url(here).origin; } catch { return false; } };
