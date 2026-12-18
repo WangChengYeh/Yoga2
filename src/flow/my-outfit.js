@@ -13,7 +13,7 @@ export const MY_OUTFIT_KEY = 'yoga2.my-outfit.v1', EVERY = 15000;
 const newId = () => [...crypto.getRandomValues(new Uint8Array(8))].map(b => b.toString(16).padStart(2, '0')).join('');
 
 /** base(): the id of the coach the person has now (luna, orange, man; of a coach of their own making, the one it was made of). */
-export function createMyOutfit({ base = () => 'luna', host = createHost(), net = theNet, pick = pickPicture, save = saveFile, change = createCoachSwitch(), storage = globalThis.localStorage, id = newId, later = setTimeout,
+export function createMyOutfit({ clothes = null /* coach/model/clothes.js */, base = () => 'luna', host = createHost(), net = theNet, pick = pickPicture, save = saveFile, change = createCoachSwitch(), storage = globalThis.localStorage, id = newId, later = setTimeout,
   changed = () => {}, onRuntime = () => {}, onFailure = () => {} } = {}) {
   const read = () => { try { return JSON.parse(storage?.getItem(MY_OUTFIT_KEY)) || {}; } catch { return {}; } };
   let kept = read(), line = '', busy = false, watching = false, gone = false; // kept: { id, coach, state: 'sent' | 'failed', why }
@@ -24,7 +24,7 @@ export function createMyOutfit({ base = () => 'luna', host = createHost(), net =
     const c = COACHES.find(x => x.id === kept.coach) || who(); tell(`新造型做好了，下載中…`);
     const glb = await host.take(`/api/outfit/${kept.id}/coach.glb`, { onProgress: ({ got, total }) => tell(`新造型做好了，下載中… ${(got / 1e6).toFixed(1)}${total ? ` / ${(total / 1e6).toFixed(1)}` : ''} MB`) });
     keep({ base: c.id, id: kept.id, state: 'worn' }); gone = true; tell('換上新造型，馬上就好…'); onRuntime('my-outfit', { phase: 'worn', code: c.id });
-    await change.use(new Blob([glb], { type: 'model/gltf-binary' }), `${c.name}${MINE}`);
+    await change.use(new Blob([glb], { type: 'model/gltf-binary' }), `${c.name}${MINE}`, { before: () => clothes?.forget() }); // the new clothes are seen, not those chosen before
   }
   /** How far it is; takes it when it is made. True: something changed. */
   async function look() {
