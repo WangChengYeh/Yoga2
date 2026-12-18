@@ -2,6 +2,10 @@
 
 
 
+## v0.18.106
+
+- 文件更新（人：「更新文件」）：主機由 Claude 手動開（指令、為什麼不用開機自動啟動）寫進 report-server/README 和 CLAUDE.md；Google Play（帳號已核准、v0.18.105 AAB）和 App Store（還沒加入開發者計畫）的現況；我的造型的清單、小圖、移除、看別人的造型寫進 src/outfits/README。
+
 ## v0.18.105
 
 - 隱私權政策補上「我的造型」（你選的圖送到主機做成 3D 造型，做好就刪圖）、「建築公司」（描述和照片存在主機）、玩家字串；Google Play 資料安全表單的答案（docs/STORE_ANDROID.md）跟著改。上架前要一致。

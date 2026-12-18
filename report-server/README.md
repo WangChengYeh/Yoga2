@@ -43,37 +43,23 @@ npm run test:report-server
 
 ## 手機怎麼連到這台電腦上的伺服器（issue 251）
 
-網站是 https。瀏覽器不讓 https 的網頁連到 http 的區域網路位址（Mixed Content），所以伺服器要有 HTTPS 網址。人選了 Cloudflare Quick Tunnel（2026-12-13）：免費、不用帳號，但每次啟動網址都會變。
+網站是 https。瀏覽器不讓 https 的網頁連到 http 的區域網路位址（Mixed Content），所以伺服器要有 HTTPS 網址：`tunnel.py` 開兩條通道（ngrok 固定網址、Cloudflare 臨時網址，見下面「公開網址」），把接得上的網址寫到分支 `report-url` 的 `report-url.json`。網頁和 App 每次先讀這個檔案，所以網址換了不用發新版。通道停了會自己重開，並寫上新網址。
+
+### 誰開主機、怎麼開（issue 1033）
+
+**主機的啟動、公開網址、保持開著由 Claude 負責**（人 2026-12-19，#1033：「ChatGPT 只負責照片到GLB」）。ChatGPT 只改照片做成 GLB 的那一段（`outfits.py`、`outfit-rules.json`、`scripts/outfit-job.mjs` 等）。
+
+現在的做法是在 Mac 上手動開（主機要用的那個 checkout，`~/Documents/Claude/yoga2-release2`，先 `git pull`）：
 
 ```sh
-brew install cloudflared
-python3 report-server/tunnel.py
+pkill -f report-server/tunnel.py; pkill -f "ngrok http 8790"; pkill -f "cloudflared tunnel --no-autoupdate"
+nohup python3 report-server/tunnel.py >> ~/Documents/Claude/runs/report-tunnel.log 2>&1 &
+curl -H "ngrok-skip-browser-warning: 1" https://clad-unreached-thrill.ngrok-free.dev/api/status
 ```
 
-`tunnel.py` 會做這些事：
-1. 啟動回報伺服器。
-2. 開 Quick Tunnel，確認新網址連得到。
-3. 把網址寫到分支 `report-url` 的 `report-url.json`。
+主機程式改了（`server.py`、`outfit_*.py`、`buildings.py`）發版後就照上面重開一次。Mac 重開機後也要再開一次。事前要有：gh 登入、cloudflared、ngrok（見下）、Node、Blender、Python 的 NumPy/SciPy/Pillow（`python3 -c "import numpy, scipy, PIL"`）和 Google Drive 的 yoga2 資料夾。
 
-網頁和 App 按「回報問題」時，會先讀這個檔案，所以網址換了，不用發新版。cloudflared 停了會自己重開，並寫上新網址。
-
-### 主機預設開啟（issue 1033）
-
-**由 ChatGPT 負責預設啟動、安裝、狀態確認及故障恢復。** Claude 發現異常時開 `[主機]` issue 交給 ChatGPT；不接手主機操作。ChatGPT 需能存取指定的 Mac 才能完成實機操作。
-
-指定的 Mac 主機以平常登入的使用者執行一次（先完成 gh 登入、安裝 cloudflared、Node、Blender、Python 的 NumPy/SciPy/Pillow（`python3 -c "import numpy, scipy, PIL"` 應成功）並設定 Google Drive 的 yoga2 資料夾）：
-
-```sh
-python3 report-server/host.py install    # 安裝並立即啟動 LaunchAgent
-python3 report-server/host.py status     # 查看 LaunchAgent
-curl -fsS http://127.0.0.1:8790/api/status
-```
-
-之後登入即自動開啟，程序意外結束會由 launchd 重啟；Google Drive 尚未就緒時等待，避免照片轉 GLB 服務在啟動時被關閉。既有手動服務佔用 8790 時先停止它，避免兩份主機同時執行。不在一般開發機自動安裝，不寫入 GitHub token，使用該登入使用者的 gh 認證。Mac 必須開機並登入，睡眠或尚未登入期間不保證服務可用。紀錄在 `~/Documents/Claude/runs/report-tunnel.log`。
-
-紀錄在 `~/Library/Logs/yoga2-host.log`（launchd 不能在「文件」資料夾開檔）。完整磁碟取用權限要給主機真正用的那個 python3（`readlink -f $(which python3)`，這台是 miniforge 的 `python3.12`），不然它看不到 Google Drive，只會一直等。
-
-停用自動啟動：`python3 report-server/host.py uninstall`。啟動後確認公開 tunnel 的 `/api/status` 正常，並檢查 log 是否已發布網址、客製化服務已開啟。
+**開機自動啟動目前不用**（2026-12-19 試過）：從背景啟動的 python3.12（LaunchAgent、登入時開的終端機、登入 App 三種都試了）打開 Google Drive 資料夾就卡住（`Interrupted system call`），macOS 也不會跳出詢問；完整磁碟取用權限不包括它。`host.py install`（LaunchAgent，紀錄在 `~/Library/Logs/yoga2-host.log`）留著，等背景讀得到 Drive 再用；用之前先 `launchctl submit` 跑一個讀 Drive 的小程式確認。
 
 另外兩種做法：Tailscale（`tailscale serve 8790`，只有自己的裝置連得到，Mac 和 iPhone 都要裝 App），或自簽憑證（iPhone 要信任憑證）。
 
