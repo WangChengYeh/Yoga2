@@ -51,6 +51,11 @@ test('the program: how to use it, and the photo stays on the computer', () => {
   assert.match(run().stderr, /usage: npm run outfit-photo/); assert.match(run('no-such.jpg', 'x', '一件', '--top').stderr, /No such photo/); assert.match(run('a.jpg', 'x', '一件', '--sleeve', 'long').stderr, /--sleeve: a number/);
   for (const f of ['scripts/outfit-photo.mjs', 'scripts/coach/read_clothes.py', 'scripts/coach/find_clothes.swift']) assert.doesNotMatch(read(f), /https?:|fetch\(|urllib|URLSession|requests/, f);
 });
+test('a garment with a shape of its own: the mask in its picture is used, and it lies on the skin (issue 1016)', async () => {
+  const model = await loadCharacter('public/models/luna-v2.glb'), wear = createWear(model); let u = null;
+  model.traverse(o => { for (const m of [o.material].flat()) if (m?.userData?.wear && !u) { const shader = { uniforms: {}, vertexShader: '#include <common>\n#include <begin_vertex>', fragmentShader: '#include <common>\n#include <map_fragment>' }; m.onBeforeCompile(shader, null); u = shader; } });
+  assert.match(u.fragmentShader, /shaped\.x/); assert.match(u.vertexShader, /1\. - shaped\.x/); wear.wear('top', { map: null, shaped: 1 }); assert.equal(u.uniforms.shaped.value.x, 1); wear.wear('top', { map: null }); assert.equal(u.uniforms.shaped.value.x, 0);
+});
 test('forget(): what was chosen is put away, and the next coach comes in her own', async () => {
   const a = make(); await a.clothes.arrive({}); await a.clothes.wear('top', a.clothes.all('top')[0].id); a.clothes.forget(); assert.equal(a.storage.data[CLOTHES_KEY], undefined);
 });

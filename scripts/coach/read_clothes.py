@@ -78,6 +78,7 @@ def back_of(front, label, kind):
     return (filled(front, ~drawn) if drawn.any() else front)[:, ::-1]
 
 
+shaped = False
 rows, U = np.linspace(1, 0, N), (np.arange(N) + .5) / N  # a picture's rows from its top; its columns
 if worn:
     neck, hips = J('neck_1'), (J('left_upLeg') + J('right_upLeg')) / 2; sides = sorted(('left', 'right'), key=lambda s: J(s + '_shoulder_1')[0]); half = abs(J('left_shoulder_1')[0] - J('right_shoulder_1')[0]) / 2
@@ -109,6 +110,42 @@ if worn:
     waist_ = next((hs[k] for k in range(len(hs)) if hs[k] <= hem_ + .001 and seen[k][0] > .5), 0.) if ref_low is not None else 0.; waist_ = float(clip(waist_ + (.04 if hem_ - waist_ < .03 else 0), .05, .45))
     if same and gap is None: notes.append('the top and the trousers are of one colour: where the top ends was not seen, the hips were taken')
     TOP = LOW = cloth
+    # 形狀 (issue 1016: 「quality 不夠好」: a strap top came out as a winged vest): of a coach's own picture the garment's outline is taken as it is, a
+    # mask beside the cloth (white: cloth). What the coach herself wears there is added to it, so her own clothes never show from under the new ones.
+    def grown(m, r, up=None):  # wider by r places to the sides and `up` rows up and down (padded: nothing comes round from the other edge)
+        up = r if up is None else up; big = np.pad(m, max(r, up)); out = np.zeros_like(big); p_ = max(r, up)
+        for a in range(-up, up + 1):
+            for b in range(-r, r + 1): out |= np.roll(np.roll(big, a, 0), b, 1)
+        return out[p_:-p_, p_:-p_]
+    # Her own clothes are painted on her a little off where her picture has them (3 or 4 in 100 of her trunk): that much further.
+    off = lambda span: int(np.ceil(.04 / (span / N)))
+    def cleaned(m, r=2):  # without the specks: what is left after taking r places off all round, grown back
+        big = np.pad(m, r); out = np.ones_like(big)
+        for a in range(-r, r + 1):
+            for b in range(-r, r + 1): out &= np.roll(np.roll(big, a, 0), b, 1)
+        return grown(out[r:-r, r:-r], r) & m
+    def round_her(m):  # cloth that reaches the side of the body goes on round it: to the sheet's edge
+        out = m.copy(); n = m.shape[1]
+        for r in np.nonzero(m.any(1))[0]: on = np.nonzero(m[r])[0]; out[r, :on[0]] |= on[0] < n * .3; out[r, on[-1]:] |= on[-1] > n * .7
+        return out
+    def behind(m):  # a back is not cut out at the neck as a front is: each row whole, from side to side
+        out = m.copy()
+        for r in np.nonzero(m.any(1))[0]: on = np.nonzero(m[r])[0]; out[r, on[0]:on[-1] + 1] = True
+        return out
+    shaped = known; soft = lambda m: sum(np.roll(np.roll(m.astype(np.float32), a, 0), b, 1) for a in (-1, 0, 1) for b in (-1, 0, 1)) / 9
+    if shaped:
+        rneck, rhips = R('neck_1'), (R('left_upLeg') + R('right_upLeg')) / 2; rsides = sorted(('left', 'right'), key=lambda q: R(q + '_shoulder_1')[0]); rthigh = [(R(q + '_upLeg'), R(q + '_foot')) for q in rsides]; rtrunk = lambda h: rneck + (rhips - rneck) * (1 - h)
+        rat2 = lambda x, y: own[clip(np.round(y).astype(int), 0, RH - 1), clip(np.round(x).astype(int), 0, RW - 1)]; hers = lambda x, y: cloth(rat2(x, y)) & (rat2(x, y).sum(-1) < 2.9)  # not the white wall behind her
+        def rrow(h):
+            pts = [(rtrunk(h), rhalf * .4)] if h >= 0 else [(a + (f - a) * -h, rhalf * .13) for a, f in rthigh]; c = np.concatenate([rat2(q[0] + np.linspace(-w, w, 41), np.full(41, q[1])) for q, w in pts]); on = cloth(c) & (c.sum(-1) < 2.9); return float(on.mean()), lab(np.median(c[on], 0)) if on.sum() > 4 else None
+        rseen = [rrow(h) for h in hs]; like = lambda lo, hi: (lambda cs: np.median(cs, 0) if len(cs) > 2 else None)([c for (n, c), h in zip(rseen, hs) if lo < h < hi and n > .5])
+        her_top, her_low = like(.45, 1), like(-.14, -.03); marks = lambda col: [h for (n, c), h in zip(rseen, hs) if col is not None and n > .5 and c is not None and apart(c, col) < 12]
+        her_hem = min([h for h in marks(her_top) if h > -.1], default=1.05); her_waist = max([h for h in marks(her_low) if h < .5], default=-1.); her_length = -min([h for h in marks(her_low)], default=0.)
+        # Where skin shows between her top and her trousers, each ends there, whatever the colour of its hem.
+        thin = [n < .3 for n, c in rseen]; k0 = next((k for k, (n, c) in enumerate(rseen) if n > .5), None); crotch = int(np.argmin(np.abs(hs + .05)))
+        if k0 is not None: end = next((k for k in range(k0, len(hs)) if thin[k]), None); her_hem = float(hs[end]) if end is not None and hs[end] > .0 else her_hem
+        if rseen[crotch][0] > .5: top_ = next((k for k in range(crotch, -1, -1) if thin[k]), None); her_waist = float(hs[top_]) if top_ is not None and hs[top_] < .6 else her_waist
+        between = (her_hem + her_waist) / 2 if her_waist > -1 and her_hem < 1.05 and her_waist < her_hem else her_hem - .02 if her_hem < 1.05 else her_waist + .02  # her top above this height, her trousers below
     if kind == 'top':
         hem = hem_
         ns = np.linspace(1.08, .6, 97); deep = next((h for h in ns if share(trunk(h), half * .05, TOP) > .5), .9); wide = next((w for w in np.linspace(.15, .75, 25) if np.mean([TOP(at(*(trunk(.97) + (s * w * half, 0))[:, None]))[0] for s in (-1, 1)]) > .5), .5)
@@ -118,8 +155,11 @@ if worn:
             a, e, h_ = J(s + '_shoulder_1'), J(s + '_forearm'), J(s + '_hand'); la, lb = np.hypot(*(e - a)), np.hypot(*(h_ - e)); f = np.linspace(0, 1, 101); p = [a + (e - a) * (t * (la + lb) / la) if t * (la + lb) < la else e + (h_ - e) * ((t * (la + lb) - la) / lb) for t in f]
             on = np.array([np.mean(TOP(at(q[0] + np.linspace(-3, 3, 5), q[1] + np.linspace(-3, 3, 5)))) > .5 for q in p]); k = np.convolve(on[3:], np.ones(7) / 7, 'same') > .5; sleeves.append((float(f[3:][np.argmin(k)]) if not k.all() else 1., p, la + lb))
         sleeve = max((x[0] for x in sleeves), default=0); sleeve = 0 if sleeve < .12 else sleeve
-        lengths = dict(hem=round(float(hem), 3), sleeve=round(sleeve, 2), neck=round(float(clip(1.03 - deep, 0, .3)), 3), wide=round(float(clip(wide, .2, .6)), 2))
-        h = hem + (1.05 - hem) * rows; X = (U - .5) / .42; px = np.array([trunk(min(q, 1.)) for q in h]); x = px[:, :1] + X[None] * half; y = np.repeat(px[:, 1:], N, 1) - (np.maximum(h, 1.) - 1)[:, None] * np.hypot(*(hips - neck)); c = at(x, y); got = inside(x, y) & well(TOP, x, y); o = np.maximum.accumulate; got = got | (inside(x, y) & o(got, 1) & o(got[:, ::-1], 1)[:, ::-1] & o(got, 0) & o(got[::-1], 0)[::-1]); front = filled(c, got)  # skin's colour with cloth on all four sides is a print
+        lengths = dict(hem=round(float(hem), 3), sleeve=round(sleeve, 2), neck=round(float(clip(1.03 - deep, 0, .3)), 3), wide=round(float(clip(wide, .2, .6)), 2)); worn_hem = hem
+        if shaped: hem = float(clip(min(hem, her_hem) - .02, .02, .40)); lengths.update(hem=round(hem, 3), neck=-.04, shaped=1)  # the sheet reaches as far down as either top; the mask says where cloth is
+        h = hem + (1.05 - hem) * rows; X = (U - .5) / .42; px = np.array([trunk(min(q, 1.)) for q in h]); x = px[:, :1] + X[None] * half; y = np.repeat(px[:, 1:], N, 1) - (np.maximum(h, 1.) - 1)[:, None] * np.hypot(*(hips - neck)); c = at(x, y); got = inside(x, y) & well(TOP, x, y); o = np.maximum.accumulate; got = got | (inside(x, y) & o(got, 1) & o(got[:, ::-1], 1)[:, ::-1] & o(got, 0) & o(got[::-1], 0)[::-1])
+        if shaped: got = got & (h >= worn_hem - .01)[:, None]; rp = np.array([rtrunk(min(q, 1.)) for q in h]); xr = rp[:, :1] + X[None] * rhalf; yr = np.repeat(rp[:, 1:], N, 1) - (np.maximum(h, 1.) - 1)[:, None] * np.hypot(*(rhips - rneck)); both = cleaned(got) | grown(hers(xr, yr) & (h >= between)[:, None], 6, off(1.05 - hem)); under = h < .78; both[under] = round_her(both[under]); mask_ = soft(both); back_ = soft(behind(both))  # round the body under the arms only: at the shoulders a strap is a strap
+        front = filled(c, got)  # skin's colour with cloth on all four sides is a print
         if sleeve and sleeves:
             _, p, long = max(sleeves, key=lambda q: q[0]); p = np.array(p); t = (1 - rows) * sleeve * 100; line = np.stack([np.interp(t, np.arange(101), p[:, i]) for i in (0, 1)], 1); d = np.gradient(line, axis=0); d = d / np.maximum(np.hypot(*d.T), 1e-6)[:, None]; o = np.stack([-d[:, 1], d[:, 0]], 1); w = (U - .5) * half * .62
             x, y = line[:, :1] + o[:, :1] * w[None], line[:, 1:] + o[:, 1:] * w[None]; c = at(x, y); arm = filled(c, inside(x, y) & well(TOP, x, y))
@@ -128,9 +168,16 @@ if worn:
         if ref_low is None: raise SystemExit('COACH_FAIL the legs are not in the photo')
         waist = waist_; ends = []
         for a, f in thigh: t = np.linspace(.05, 1, 96); on = np.array([share(a + (f - a) * q, half * .12, LOW) > .5 for q in t]); k = np.convolve(on, np.ones(5) / 5, 'same') > .5; ends.append(float(t[np.argmin(k)]) if not k.all() else 1.)
-        length = max(ends); lengths = dict(waist=round(float(waist), 3), length=round(float(clip(length, .1, .97)), 2)); h = -length + (waist + length) * rows; X = (U - .5) / .38; left, right = thigh[0], thigh[1]
-        side_ = U * 2 - 1; own = np.sin(np.where(side_ < 0, side_ + .5, side_ - .5) * np.pi) * .34 * half; t = clip(-h, 0, 1)[:, None]; leg = np.where(X[None] < 0, left[0][0] + (left[1][0] - left[0][0]) * t, right[0][0] + (right[1][0] - right[0][0]) * t) + own[None]; legy = np.where(X[None] < 0, left[0][1] + (left[1][1] - left[0][1]) * t, right[0][1] + (right[1][1] - right[0][1]) * t)
-        up = np.array([trunk(q) for q in np.maximum(h, 0)]); k = smooth(.02, .16, -h)[:, None]; x = (up[:, :1] + X[None] * half) * (1 - k) + leg * k; y = np.repeat(up[:, 1:], N, 1) * (1 - k) + legy * k; c = at(x, y); front = filled(c, inside(x, y) & well(LOW, x, y))
+        length = max(ends); lengths = dict(waist=round(float(waist), 3), length=round(float(clip(length, .1, .97)), 2)); worn_waist = waist
+        if shaped: waist = float(clip(max(waist, her_waist) + .02, .27, .45)); length = float(clip(max(length, her_length, .32) + .02, .32, .97)); lengths.update(waist=round(waist, 3), length=round(length, 2), shaped=1)
+        h = -length + (waist + length) * rows; X = (U - .5) / .38; left, right = thigh[0], thigh[1]
+        side_ = U * 2 - 1; own_ = (np.sin(np.where(side_ < 0, side_ + .5, side_ - .5) * np.pi) * .34 * half)[None]; t = clip(-h, 0, 1)[:, None]; leg = np.where(X[None] < 0, left[0][0] + (left[1][0] - left[0][0]) * t, right[0][0] + (right[1][0] - right[0][0]) * t) + own_; legy = np.where(X[None] < 0, left[0][1] + (left[1][1] - left[0][1]) * t, right[0][1] + (right[1][1] - right[0][1]) * t)
+        up = np.array([trunk(q) for q in np.maximum(h, 0)]); k = smooth(.02, .16, -h)[:, None]; x = (up[:, :1] + X[None] * half) * (1 - k) + leg * k; y = np.repeat(up[:, 1:], N, 1) * (1 - k) + legy * k; c = at(x, y); got = inside(x, y) & well(LOW, x, y)
+        if shaped:
+            # The shape: each leg whole from side to side and round its sides (a stripe the colour of skin is no hole).
+            got = got & (h <= min(worn_waist, hem_) + .01)[:, None]; rl, rr = rthigh; rleg = np.where(X[None] < 0, rl[0][0] + (rl[1][0] - rl[0][0]) * t, rr[0][0] + (rr[1][0] - rr[0][0]) * t) + own_ / half * rhalf; rlegy = np.where(X[None] < 0, rl[0][1] + (rl[1][1] - rl[0][1]) * t, rr[0][1] + (rr[1][1] - rr[0][1]) * t)
+            rup = np.array([rtrunk(q) for q in np.maximum(h, 0)]); xr = (rup[:, :1] + X[None] * rhalf) * (1 - k) + rleg * k; yr = np.repeat(rup[:, 1:], N, 1) * (1 - k) + rlegy * k; both = cleaned(got); half_ = N // 2; both[:, :half_] = round_her(behind(both[:, :half_])); both[:, half_:] = round_her(behind(both[:, half_:])); both = both | grown(hers(xr, yr) & (h <= between)[:, None], 6, off(waist + length)); both[h > -.04] = round_her(behind(both[h > -.04])); mask_ = soft(both); back_ = soft(behind(both) if False else both)
+        front = filled(c, got)
 else:
     # By itself: its outline. Lengths are told in its own width, as a coach's are in hers (her trunk is 1.45 shoulders' widths long, her arm too, her leg 2.4).
     ys = np.nonzero(mask.sum(1) > W * .02)[0]; top_, end = ys[0], ys[-1]; tall = end - top_; runs = lambda r: (lambda e: list(zip(e[::2], e[1::2])))(np.nonzero(np.diff(np.concatenate([[0], mask[r].astype(int), [0]])))[0]); good = lambda c: np.ones(c.shape[:-1], bool)
@@ -160,7 +207,9 @@ else:
 front, label = only_cloth(front, .6 if worn else .85)
 if kind == 'top': arm = only_cloth(arm, .6 if worn else .85)[0] if lengths['sleeve'] else np.broadcast_to(np.median(front.reshape(-1, 3), 0), arm.shape)
 if worn and label.max() > 0: notes.append('read from somebody wearing it: where the cloth is in folds its pattern may be broken; a photo of it lying flat is better')
-gain = float(clip(.93 / max(np.percentile(lum(photo.reshape(-1, 3)[::7]), 97), .05), 1, 1.3)); parts = [front, back_of(front, label, kind)] + ([arm] if kind == 'top' else []); sheet = np.ones((N, N * len(parts), 4), np.float32); sheet[..., :3] = clip(np.concatenate(parts, 1) * gain, 0, 1)
+gain = float(clip(.93 / max(np.percentile(lum(photo.reshape(-1, 3)[::7]), 97), .05), 1, 1.3)); parts = [front, back_of(front, label, kind)] + ([arm] if kind == 'top' else [])
+if worn and shaped: parts += [np.repeat(m[..., None], 3, 2) / gain for m in ((mask_, back_) if kind == 'top' else (mask_,))]  # the shape: white where there is cloth
+sheet = np.ones((N, N * len(parts), 4), np.float32); sheet[..., :3] = clip(np.concatenate(parts, 1) * gain, 0, 1)
 i = bpy.data.images.new('cloth', sheet.shape[1], N); i.pixels.foreach_set(sheet[::-1].ravel()); i.filepath_raw = os.path.join(folder, f'{kind}.webp'); i.file_format = 'WEBP'; bpy.context.scene.render.image_settings.quality = 82; i.save(quality=82)
 json.dump({'lengths': lengths, 'worn': bool(worn), 'notes': notes}, open(os.path.join(folder, f'{kind}.json'), 'w'), indent=1, default=float)
 print('CLOTHES_OK', json.dumps(lengths, default=float), notes)
