@@ -3,7 +3,7 @@
 // written as a play (show-kit/play.js), so the app asks, goes to the yoga lessons and back, and remembers what was seen.
 // tests/cabin.test.js plays it against their own game. Her face cannot move (the GLB has no face bones), so a feeling is acted with the
 // head, the shoulders and the whole body.
-import { play, at } from '../show-kit/play.js?v=0.18.87';
+import { play, at } from '../show-kit/play.js?v=0.18.88';
 
 const X = [1, 0, 0], Y = [0, 1, 0], Z = [0, 0, 1], L = 'Left', R = 'Right';
 const arm = (s, up, fwd, bend, twist = 40) => {
