@@ -23,6 +23,12 @@ test('the picture goes up under an ID of 64 random bits made here; when the host
   await a.run(); assert.deepEqual(a.did.slice(-3), [['take', `/api/outfit/${id}/coach.glb`], ['forget'], ['use', `阿中${MINE}`, 2]], 'what was chosen before is put away: issue 1013, the new clothes were under them'); assert.equal(a.mine.view.state, 'worn');
   const b = make(); await b.mine.upload(); assert.notEqual(b.did[0][2], id, 'another ID each time');
 });
+test('made while the player is busy: not worn in the middle of a lesson or a show, but at the first free moment', async () => {
+  let busy = true; const a = make({ states: ['done', 'done'] }); const mine = createMyOutfit({ host: { send: async () => ({ status: 202, data: {} }), ask: async () => ({ status: 200, data: { state: 'done' } }), take: async () => new Uint8Array([1]) }, pick: async () => new Blob(['x']),
+    change: { use: async () => a.did.push(['use']) }, storage: a.storage, free: () => !busy, later: fn => a.timers.push(fn) });
+  await mine.upload(); await a.timers.shift()(); assert.equal(a.did.length, 0); assert.match(mine.view.line, /結束就換上/); assert.equal(mine.view.state, 'sent');
+  busy = false; await a.timers.shift()(); assert.deepEqual(a.did, [['use']]); assert.equal(mine.view.state, 'worn');
+});
 test('back later: what was sent is remembered, looked for again, and a failure is told with its reason', async () => {
   const a = make({ states: ['working'] }); await a.mine.upload(); const again = make({ storage: a.storage, states: ['done'] }); assert.equal(again.mine.view.state, 'sent'); again.mine.watch(); await again.run(); assert.equal(again.did.at(-1)[0], 'use');
   const lost = make({ storage: memory({ [MY_OUTFIT_KEY]: JSON.stringify({ id: 'a'.repeat(16), coach: 'luna', state: 'sent' }) }), states: [] }); lost.did.length = 0;
