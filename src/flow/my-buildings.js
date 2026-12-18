@@ -61,6 +61,14 @@ export function createMyBuildings({ host = createHost(), store = createBundleSto
       } catch (error) { onFailure('levels', 'MY_BUILDING_FAILED', { stage: 'take', error }); return { ok: false, why: '現在連不到主機，晚一點再加。' }; }
       list = list.filter(o => o.id !== one); list.push({ id: one, state: 'sent', from: 'other', at: Date.now() }); keep(); onRuntime('my-building', { phase: 'taken', code: one.slice(0, 4) }); this.watch(); return { ok: true };
     },
+    /** Out of the block (issue 1075): off this device; it stays on our Drive, so its ID brings it back. The town is laid out again at a free moment. */
+    async remove(gone) {
+      const one = list.find(o => o.id === gone); if (!one) return false;
+      list = list.filter(o => o.id !== gone); keep(); onRuntime('my-building', { phase: 'removed', code: gone.slice(0, 4) });
+      try { await store.remove?.(gone); } catch (error) { onFailure('levels', 'MY_BUILDING_FAILED', { stage: 'remove', error }); }
+      if (one.state === 'kept') { if (free()) reload(); else ready = true; }
+      return true;
+    },
     watch() { if (watching) return; watching = true; let first = true; const again = async () => { await round(first); first = false; if (list.some(o => o.state === 'sent' || o.state === 'building')) later(again, EVERY); else watching = false; }; later(again, 0); },
     /** At the start, before the town is laid out: every one kept on this device, in the town. → how many. */
     async restore() {
