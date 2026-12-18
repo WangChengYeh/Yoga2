@@ -4,7 +4,7 @@ Google Drive folder yoga2 on this Mac, never on GitHub; an issue is filed that c
 building.zip and state.json beside the request (scripts/building-pack.mjs); the app asks how far it is and takes the zip by the ID.
 
     POST /api/building            X-Building-Id: 16 hex digits; JSON { "text": "...", "photo": "<JPEG base64>"? }
-    GET  /api/building/<id>       {"state": "queued" | "building" | "done" | "failed", "why"?, "name"?}
+    GET  /api/building/<id>       {"state": "queued" | "building" | "done" | "failed", "why"?, "name"?, "version"?}  (version: when it was packed; a new one is taken again)
     GET  /api/building/<id>/building.zip
 
 When it is refused: building-rules.json, read anew each time. Standard library only.
@@ -103,7 +103,7 @@ class Buildings:
                 now = json.load(f)
         except (OSError, ValueError):
             now = {'state': 'queued'}
-        return {k: v for k, v in now.items() if k in ('state', 'why', 'name') and (k != 'state' or v in STATES)} or {'state': 'queued'}
+        return {k: v for k, v in now.items() if k in ('state', 'why', 'name', 'version') and (k != 'state' or v in STATES)} or {'state': 'queued'}
 
     def zip(self, building_id):
         path = os.path.join(self.folder(building_id), 'building.zip')

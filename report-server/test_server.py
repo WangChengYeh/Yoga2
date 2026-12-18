@@ -318,6 +318,9 @@ class BuildingTests(unittest.TestCase):
         open(os.path.join(folder, 'building.zip'), 'wb').write(b'PK zip')
         json.dump({'state': 'done', 'name': '海邊燈塔'}, open(os.path.join(folder, 'state.json'), 'w'))
         self.assertEqual(json.load(urllib.request.urlopen(base + '/api/building/abcdefabcdefabcd')), {'state': 'done', 'name': '海邊燈塔'})
+        # Issue 1076: packed again, a version the app compares; other keys stay home.
+        json.dump({'state': 'done', 'name': '海邊燈塔', 'version': '2026-12-18T10:30:00Z', 'note': 'x'}, open(os.path.join(folder, 'state.json'), 'w'))
+        self.assertEqual(json.load(urllib.request.urlopen(base + '/api/building/abcdefabcdefabcd')), {'state': 'done', 'name': '海邊燈塔', 'version': '2026-12-18T10:30:00Z'})
         got = urllib.request.urlopen(base + '/api/building/abcdefabcdefabcd/building.zip')
         self.assertEqual(got.read(), b'PK zip')
         self.assertEqual(got.headers['Access-Control-Allow-Origin'], '*')

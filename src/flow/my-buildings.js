@@ -24,14 +24,15 @@ export function createMyBuildings({ host = createHost(), store = createBundleSto
       if (status === 404) return set(one, { state: 'failed', why: '主機沒有這一棟的紀錄，請再送一次。' });
       if (data.state === 'failed') return set(one, { state: 'failed', why: data.why || '這一棟沒有蓋成。' });
       if (data.state === 'building' && one.state !== 'building') set(one, { state: 'building' });
-      if (data.state !== 'done') return;
+      if (data.state !== 'done' || (one.state === 'kept' && data.version === one.version)) return;
       const zip = await host.take(`/api/building/${one.id}/building.zip`); await store.put(one.id, zip);
-      set(one, { state: 'kept', name: data.name || one.name }); onRuntime('my-building', { phase: 'kept', code: one.id.slice(0, 4) }); ready = true;
+      set(one, { state: 'kept', name: data.name || one.name, version: data.version }); onRuntime('my-building', { phase: 'kept', code: one.id.slice(0, 4) }); ready = true;
     } catch (error) { onFailure('levels', 'MY_BUILDING_FAILED', { stage: 'look', error }); }
   }
-  async function round() {
+  // Kept ones too, once at each start (issue 1076: Claude changed a kept one; the device had kept the first version for ever).
+  async function round(kept = false) {
     if (busy) return; busy = true;
-    try { for (const one of list.filter(o => o.state === 'sent' || o.state === 'building')) await look(one); } finally { busy = false; }
+    try { for (const one of list.filter(o => o.state === 'sent' || o.state === 'building' || (kept && o.state === 'kept'))) await look(one); } finally { busy = false; }
     if (ready && free()) { ready = false; reload(); } // a new one stands in the town after a start; never in a lesson or a show
   }
   return {
@@ -48,7 +49,7 @@ export function createMyBuildings({ host = createHost(), store = createBundleSto
       } catch (error) { onFailure('levels', 'MY_BUILDING_FAILED', { stage: 'ask', error }); return { ok: false, why: '現在連不到主機，晚一點再送。' }; }
       list.push({ id: mine, state: 'sent', at: Date.now() }); keep(); onRuntime('my-building', { phase: 'sent', code: mine.slice(0, 4) }); this.watch(); return { ok: true };
     },
-    watch() { if (watching) return; watching = true; const again = async () => { await round(); if (list.some(o => o.state === 'sent' || o.state === 'building')) later(again, EVERY); else watching = false; }; later(again, 0); },
+    watch() { if (watching) return; watching = true; let first = true; const again = async () => { await round(first); first = false; if (list.some(o => o.state === 'sent' || o.state === 'building')) later(again, EVERY); else watching = false; }; later(again, 0); },
     /** At the start, before the town is laid out: every one kept on this device, in the town. → how many. */
     async restore() {
       let n = 0;
