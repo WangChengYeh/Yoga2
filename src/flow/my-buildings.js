@@ -23,14 +23,19 @@ async function unpackBuilding(bytes) {
 export function createMyBuildings({ host = createHost(), store = createBundleStore(), storage = globalThis.localStorage, id = newId, free = () => true, reload = () => globalThis.location?.reload(),
   later = setTimeout, add = addOwn, unpack = unpackBuilding, grown = () => {}, me = playerId, use = usePlayer, changed = () => {}, onRuntime = () => {}, onFailure = () => {} } = {}) {
   const read = () => { try { const v = JSON.parse(storage?.getItem(MY_BUILDINGS_KEY)); return Array.isArray(v) ? v : []; } catch { return []; } };
-  let list = read(), busy = false, watching = false, ready = false; // list: [{ id, state: 'sent' | 'building' | 'kept' | 'failed', name?, why?, at }]
-  const keep = () => { try { storage?.setItem(MY_BUILDINGS_KEY, JSON.stringify(list)); } catch { /* until the page closes */ } changed(); };
+  // Each one has a lot of its own in the block, kept for good (the person: 「新房子就是選一個空地蓋」, chose 「自動挑空地，已蓋好的不動」):
+  // a new one takes the first empty lot; one taken away leaves its lot empty; one that failed holds none. Those from before
+  // there were lots get them in the order they had, so nothing moves.
+  const placed = () => { for (const o of list) if (o.state === 'failed') delete o.lot; const used = new Set(list.map(o => o.lot)); for (const o of list) if (o.state !== 'failed' && !Number.isInteger(o.lot)) { let n = 0; while (used.has(n)) n++; o.lot = n; used.add(n); } };
+  let list = read(), busy = false, watching = false, ready = false; // list: [{ id, state: 'sent' | 'building' | 'kept' | 'failed', lot, name?, why?, at }]
+  placed();
+  const keep = () => { placed(); try { storage?.setItem(MY_BUILDINGS_KEY, JSON.stringify(list)); } catch { /* until the page closes */ } changed(); };
   const set = (one, change) => { Object.assign(one, change); keep(); };
   /** Its code from the device, into the town. → true: it stands there now. */
   async function bring(one, got = null) {
     try {
       const bytes = got || await store.get(one.id); if (!bytes) { set(one, { state: 'sent' }); return false; }
-      return add(await unpack(bytes));
+      return add({ ...await unpack(bytes), lot: one.lot });
     } catch (error) { onFailure('levels', 'MY_BUILDING_FAILED', { stage: 'restore', error }); return false; }
   }
   async function look(one) {
