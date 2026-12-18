@@ -62,9 +62,58 @@ class GLB:
         e={'bufferView':v,'componentType':component,'count':len(a),'type':typ}
         if typ=='VEC3' and component==5126:e.update(min=a.min(0).astype(float).tolist(),max=a.max(0).astype(float).tolist())
         self.j['accessors'].append(e);return len(self.j['accessors'])-1
+    def compact_buffers(self):
+        """Drop unreachable packed buffer views after replacing a texture.
+        
+        Only the single, embedded, extension-free GLB layout is supported.
+        Preserve all live payloads byte-for-byte and every accessor index.
+        """
+        if len(self.j.get("buffers", [])) != 1 or self.j["buffers"][0].get("uri"):
+            return
+        refs = []
+        def visit(x):
+            if isinstance(x, dict):
+                if x.get("extensions") or x.get("extensionsUsed") or x.get("extensionsRequired"):
+                    raise ValueError("Cannot compact extension-specific references")
+                for k, v in x.items():
+                    if k == "bufferView":
+                        refs.append((x, k, v))
+                    elif k not in ("bufferViews", "extras"):
+                        visit(v)
+            elif isinstance(x, list):
+                for v in x:
+                    visit(v)
+        try:
+            visit(self.j)
+        except ValueError:
+            return
+        old = self.j["bufferViews"]
+        used = sorted({i for _, _, i in refs})
+        if len(used) == len(old):
+            return
+        data = bytearray()
+        views = []
+        remap = {}
+        for i in used:
+            v = dict(old[i])
+            start = v.get("byteOffset", 0)
+            end = start + v["byteLength"]
+            if v["buffer"] != 0 or not 0 <= start <= end <= len(self.binary):
+                raise ValueError("Invalid embedded buffer view")
+            data.extend(b"\0" * (-len(data) % 4))
+            v["byteOffset"] = len(data)
+            data.extend(self.binary[start:end])
+            remap[i] = len(views)
+            views.append(v)
+        for obj, key, i in refs:
+            obj[key] = remap[i]
+        self.j["bufferViews"] = views
+        self.binary = data
+
     def save(self, output):
-        self.j["buffers"][0]["byteLength"] = len(self.binary)
+        self.compact_buffers()
         self.binary.extend(b"\0" * (-len(self.binary) % 4))
+        self.j["buffers"][0]["byteLength"] = len(self.binary)
         data = json.dumps(self.j, separators=(",", ":")).encode()
         data += b" " * (-len(data) % 4)
         output = Path(output)
