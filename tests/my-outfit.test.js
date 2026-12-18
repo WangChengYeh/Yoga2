@@ -13,7 +13,7 @@ const make = ({ states = ['queued', 'working', 'done'], storage = memory(), stat
   const did = [], timers = [];
   const host = { send: async (path, body, headers) => { did.push(['send', path, headers['X-Outfit-Id'], headers['X-Outfit-Coach']]); return { status, data: {} }; }, ask: async path => { did.push(['ask', path]); return { status: 200, data: { state: states.shift() || 'done' } }; }, take: async path => { did.push(['take', path]); return new Uint8Array([1, 2]); } };
   const mine = createMyOutfit({ base: () => 'man', host, pick: async () => new Blob(['x']), save: async () => 'download', net: { get: async url => { did.push(['ref', url.replace(/^.*coaches\//, '').replace(/\?.*/, '')]); return new Uint8Array([1]); } },
-    clothes: { forget: () => did.push(['forget']) }, change: { use: async (glb, name, { before } = {}) => { before?.(); did.push(['use', name, glb.size]); } }, storage, later: fn => timers.push(fn) });
+    clothes: { forget: () => did.push(['forget']) }, change: { use: async (glb, name, { before } = {}) => { before?.(); did.push(['use', name, glb.byteLength ?? glb.size]); } }, storage, later: fn => timers.push(fn) });
   return { mine, did, storage, timers, run: async () => { while (timers.length) await timers.shift()(); } };
 };
 test('the picture goes up under an ID of 64 random bits made here; when the host is done the GLB is fetched by it and becomes the coach', async () => {

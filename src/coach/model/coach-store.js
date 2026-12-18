@@ -1,6 +1,15 @@
 // Where the person's own coach GLB is kept (IndexedDB). Apart from coach-glb.js so that early.js can ask, before the
 // app's code is here, whether Luna is needed at all.
 const DB = 'yoga2.coach', STORE = 'files', KEY = 'current';
+// A GLB in memory is its bytes (an ArrayBuffer); a Blob is only the file the person picked, read once, here (issue 1100:
+// an iPhone could not read a Blob made in memory again: NotReadableError, and the coach did not change). Here, not in
+// glb-file.js, so that early.js still needs few files.
+export async function glbBytes(glb) {
+  if (glb instanceof Blob) return glb.arrayBuffer();
+  if (glb instanceof ArrayBuffer) return glb;
+  if (ArrayBuffer.isView(glb)) return glb.byteOffset === 0 && glb.byteLength === glb.buffer.byteLength ? glb.buffer : glb.buffer.slice(glb.byteOffset, glb.byteOffset + glb.byteLength);
+  throw new Error('GLB 請使用 30 MB 以內的完整模型檔。');
+}
 export function createCoachStore({ indexedDB = globalThis.indexedDB } = {}) {
   let db = null;
   const open = () => db ||= new Promise((resolve, reject) => {
@@ -15,10 +24,10 @@ export function createCoachStore({ indexedDB = globalThis.indexedDB } = {}) {
     request.onsuccess = () => { value = request.result; }; tx.oncomplete = () => resolve(value); tx.onerror = tx.onabort = () => reject(tx.error || new Error('模型儲存失敗。'));
   }); };
   return {
-    // The bytes themselves, not a Blob: an iPhone keeps a Blob as a file beside the data base, and a page that started
-    // again while it was being written could not read it any more (issue 926: NotReadableError, and Luna was back).
-    load: () => run('readonly', s => s.get(KEY)).then(v => v?.glb instanceof Blob ? v : v?.glb?.byteLength ? { ...v, glb: new Blob([v.glb], { type: 'model/gltf-binary' }) } : null),
-    save: async (file, name) => { const glb = file instanceof Blob ? await file.arrayBuffer() : file; return run('readwrite', s => s.put({ glb, name: String(name || 'coach.glb').slice(0, 160) }, KEY)); },
+    // The bytes themselves, in and out, never a Blob: an iPhone keeps a Blob as a file beside the data base, and could
+    // not read it any more (issue 926), nor one made in memory (issue 1100). A Blob kept by an older version is given as it is.
+    load: () => run('readonly', s => s.get(KEY)).then(async v => v?.glb instanceof Blob ? v : v?.glb?.byteLength ? { ...v, glb: await glbBytes(v.glb) } : null),
+    save: async (file, name) => { const glb = await glbBytes(file); return run('readwrite', s => s.put({ glb, name: String(name || 'coach.glb').slice(0, 160) }, KEY)); },
     remove: () => run('readwrite', s => s.delete(KEY)),
   };
 }
