@@ -3,7 +3,7 @@
 // and used on every visit until it is removed. It never leaves the device.
 import { loadUploadedAvatar } from './glb-avatar.js?v=0.18.86';
 import { el } from '../../devices/display/dom.js?v=0.18.86';
-import { createCoachStore } from './coach-store.js?v=0.18.86';
+import { createCoachStore, glbBytes } from './coach-store.js?v=0.18.86';
 import { coachFile, coachNow } from './coaches.js?v=0.18.86';
 import { net } from '../../devices/net/index.js?v=0.18.86';
 export { createCoachStore } from './coach-store.js?v=0.18.86';
@@ -19,14 +19,15 @@ export async function loadSavedCoach({ store = createCoachStore(), load = loadUp
     const coach = await made(glb); onAgain(error); await store.save(glb, saved.name).catch(() => {}); return coach;
   }
 }
-async function fetchAgain(name) { const c = coachNow(name); return c?.file ? new Blob([await net.get(coachFile(c.file, c.sha), { bytes: c.bytes, what: 'Coach' })], { type: 'model/gltf-binary' }) : null; }
+async function fetchAgain(name) { const c = coachNow(name); return c?.file ? net.get(coachFile(c.file, c.sha), { bytes: c.bytes, what: 'Coach' }) : null; }
 
 // Changing the coach, for whoever asks (the 「換教練」 card, the Cosplay 館): checked, kept, and the page starts again with
 // it. checked: one of the app's own files, checked when it was made; loadSavedCoach() looks at every file again anyway, and
 // a phone's memory does not have to hold a second coach.
 export function createCoachSwitch({ store = createCoachStore(), load = loadUploadedAvatar, reload = () => globalThis.location.reload() } = {}) {
   return {
-    async use(glb, name, { checked = false, before = () => {} } = {}) { if (!checked) await load({ schema: 3, glb, name }); await store.save(glb, name); before(); reload(); },
+    // glb: its bytes, or the file the person picked (read once, here).
+    async use(glb, name, { checked = false, before = () => {} } = {}) { const bytes = await glbBytes(glb); if (!checked) await load({ schema: 3, glb: bytes, name }); await store.save(bytes, name); before(); reload(); },
     async luna({ before = () => {} } = {}) { await store.remove(); before(); reload(); },
   };
 }

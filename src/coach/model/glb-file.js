@@ -1,7 +1,9 @@
 // File checks run before GLTFLoader can allocate GPU resources or fetch URLs.
 export const MAX_GLB_BYTES=30*1024*1024;
+// A GLB in memory is its bytes (coach-store.js glbBytes, issue 1100); a Blob is only the file the person picked.
+const sizeOf=glb=>glb instanceof Blob?glb.size:glb instanceof ArrayBuffer||ArrayBuffer.isView(glb)?glb.byteLength:-1;
 export function validateGLBProfile(value){
- if(value?.schema!==3||!(value.glb instanceof Blob)||value.glb.size<20||value.glb.size>MAX_GLB_BYTES)throw new GLBImportError('GLB 請使用 30 MB 以內的完整模型檔。');
+ if(value?.schema!==3||sizeOf(value.glb)<20||sizeOf(value.glb)>MAX_GLB_BYTES)throw new GLBImportError('GLB 請使用 30 MB 以內的完整模型檔。');
  const boneMap=value.boneMap||{};if(typeof boneMap!=='object'||Array.isArray(boneMap)||Object.entries(boneMap).some(([k,v])=>k.length>80||typeof v!=='string'||v.length>160))throw new GLBImportError('骨架對照必須是 JSON 名稱對照表。');
  return {schema:3,glb:value.glb,name:String(value.name||'avatar.glb').slice(0,160),boneMap:{...boneMap}};
 }

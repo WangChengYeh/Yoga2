@@ -63,7 +63,7 @@ export async function refreshCoachTextures(model, source, { download = net.get, 
   let data, folder = '';
   if (typeof source === 'string') {
     data = await download(source, { what: 'Model' }); folder = new URL('.', new URL(source, base)).href;
-  } else data = await source.arrayBuffer();
+  } else data = typeof source?.arrayBuffer === 'function' ? await source.arrayBuffer() : ArrayBuffer.isView(source) ? source.buffer.slice(source.byteOffset, source.byteOffset + source.byteLength) : source; // saved bytes (issue 1100)
   const fresh = parse ? await parse(data, folder) : (await new GLTFLoader().parseAsync(data, folder)).scene;
   if (Number.isFinite(textureLimit)) fitModelTextures(fresh, textureLimit); // the same size as at the start (issue 585)
   const SLOTS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap', 'alphaMap'], pictures = new Map();

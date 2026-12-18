@@ -25,7 +25,7 @@ export function createMyOutfit({ clothes = null /* coach/model/clothes.js */, fr
     const c = COACHES.find(x => x.id === kept.coach) || who(); tell(`新造型做好了，下載中…`);
     const glb = await host.take(`/api/outfit/${kept.id}/coach.glb`, { onProgress: ({ got, total }) => tell(`新造型做好了，下載中… ${(got / 1e6).toFixed(1)}${total ? ` / ${(total / 1e6).toFixed(1)}` : ''} MB`) });
     keep({ base: c.id, id: kept.id, state: 'worn' }); gone = true; tell('換上新造型，馬上就好…'); onRuntime('my-outfit', { phase: 'worn', code: c.id });
-    await change.use(new Blob([glb], { type: 'model/gltf-binary' }), `${c.name}${MINE}`, { before: () => clothes?.forget() }); // the new clothes are seen, not those chosen before
+    await change.use(glb, `${c.name}${MINE}`, { before: () => clothes?.forget() }); // the new clothes are seen, not those chosen before
   }
   /** How far it is; takes it when it is made. True: something changed. */
   async function look() {

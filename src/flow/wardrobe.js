@@ -38,7 +38,7 @@ export function createWardrobe({ clothes = null /* coach/model/clothes.js */, mi
         tell(`下載${c.name}… 0 / ${MB(c.bytes)} MB`);
         const data = await net.get(coachFile(c.file, c.sha), { bytes: c.bytes, what: 'Coach', onProgress: ({ got }) => tell(`下載${c.name}… ${MB(got)} / ${MB(c.bytes)} MB`) });
         tell(`換成${c.name}，馬上就好…`);
-        await change.use(new Blob([data], { type: 'model/gltf-binary' }), c.name, { checked: true });
+        await change.use(data, c.name, { checked: true });
       }
       onRuntime('coach-change', { phase: 'done', code: c.id }); gone = true; return true;
     } catch (error) {
