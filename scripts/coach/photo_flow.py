@@ -10,8 +10,9 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageOps, ImageDraw
 from photo_coach import build, generate_reference, render_review, GLB, save_clay, fit_adjustment, welded_normals
-from fit_photo_coach import fit, model_landmarks, project, NAMES, ORIGIN
+from fit_photo_coach import fit, project, NAMES, ORIGIN
 from scipy.spatial.transform import Rotation
+from photo_refine import candidate, landmark_ids, landmark_points, validate_edits, PARAMS
 
 PROMPT = """Analyze the main adult subject in the input image. Return JSON only:
 {"usable": true, "glasses": true, "keep_hair": false, "landmarks": { ... }, "warnings": []}.
@@ -71,7 +72,7 @@ def validate_analysis(data, size):
 def guarded_fit(model,target):
     """Single fixed camera for before/after fit. Only accept bounded, non-flipping edits."""
     g=GLB(model,require_base=False)
-    points=model_landmarks(model);result=fit(points,target)
+    ids=landmark_ids(model);points=landmark_points(g,ids);result=fit(points,target)
     cam=np.array(result["camera"]); proposed=np.array(result["shape"])
     eye_dist=float(np.linalg.norm(target[1]-target[0]))
     def metric(q):
@@ -80,7 +81,9 @@ def guarded_fit(model,target):
     best=None
     for scale in (1.,.75,.5,.25):
         delta=proposed*scale
-        projected=fit_adjustment(points,delta)
+        projected=points.copy()
+        editable=[i for i,(part,_) in enumerate(ids) if tuple(part) in ((5,0),(5,1),(5,4),(2,0))]
+        projected[editable]=fit_adjustment(points[editable],delta).astype("<f4")
         error=metric(projected)
         if error>=baseline or error>baseline*.995:continue
         changes=[]; max_mm=0.; valid=True
@@ -104,8 +107,8 @@ def guarded_fit(model,target):
         for pr,new,normal in changes:
             g.write_acc(pr["attributes"]["POSITION"],new);g.write_acc(pr["attributes"]["NORMAL"],normal)
         g.save(model)
-        return {"accepted":True,"before_normalized_rmse":baseline,"after_normalized_rmse":error,"max_displacement_mm":max_mm,"shape":delta.tolist(),"camera":cam.tolist()}
-    return {"accepted":False,"before_normalized_rmse":baseline,"after_normalized_rmse":baseline,"camera":cam.tolist(),"reason":"No safe improvement"}
+        return {"accepted":True,"before_normalized_rmse":baseline,"after_normalized_rmse":error,"max_displacement_mm":max_mm,"shape":delta.tolist(),"camera":cam.tolist(),"landmark_ids":ids}
+    return {"accepted":False,"before_normalized_rmse":baseline,"after_normalized_rmse":baseline,"camera":cam.tolist(),"landmark_ids":ids,"reason":"No safe improvement"}
 
 def aligned_comparison(photo, model, clay, target, camera, output):
     """Crop around the observed face; match the projection used for fitting."""
@@ -132,7 +135,67 @@ def aligned_comparison(photo, model, clay, target, camera, output):
         sheet.save(output,quality=94)
     return str(output)
 
-def run(photo, output, base, *, reference=None):
+REFINE_PROMPT = """Propose bounded corrections to the existing GLB using the original and its actual renders.
+Return JSON only: {"edits": {"parameter": 0.0}, "reason": "observable differences"}.
+Use only these parameters: """ + ", ".join(PARAMS) + """.
+Magnitude from -1 to +1; positive increases the named feature (height moves upward, depth forward).
+Use an empty edits object when no reliable change is visible. Only suggest changes to visible anatomy;
+do not invent hidden anatomy or try to identify the person. No code, no similarity score."""
+
+COMPARE_PROMPT = """The inputs are: original photo, previous aligned sheet, candidate aligned sheet,
+previous five-view render, candidate five-view render. Compare observable shape and naturalness, including side profile.
+Return JSON only: {"preference": "candidate" | "previous" | "uncertain", "reason": "visible evidence"}.
+Prefer candidate only for a clear visual improvement without new defects. This is not identity verification;
+do not claim a similarity percentage or final acceptance."""
+
+def model_round_paths(model):
+    return [model,model.with_name(model.stem+"-clay.glb")]+[model.with_name(model.stem+s) for s in ("-confirm.jpg","-pose-check.jpg","-clay-confirm.jpg","-clay-pose-check.jpg","-aligned.jpg")]
+
+def refine_rounds(photo, output, clay, target, camera, report, max_rounds):
+    """Retain every rendered candidate; only advance the best pointer after both gates."""
+    best=output;best_aligned=Path(report["aligned_comparison"]);best_confirm=Path(report["reviews"][0]["confirm"])
+    report["best_model"]=str(best);report["best_clay"]=str(clay);report["best_aligned"]=str(best_aligned);report["best_confirm"]=str(best_confirm)
+    report["rounds"]=[];report["refinement_status"]="DISABLED" if max_rounds==0 else "ROUND_LIMIT"
+    if not max_rounds:return
+    ids=report.get("fit",{}).get("landmark_ids") or landmark_ids(output)
+    for number in range(1,max_rounds+1):
+        record={"round":number,"previous_model":str(best),"accepted":False}
+        report["rounds"].append(record)
+        try:
+            proposal=ai_json("refine",[photo,best_aligned,best_confirm],REFINE_PROMPT)
+            if not isinstance(proposal,dict) or not isinstance(proposal.get("edits"),dict) or not isinstance(proposal.get("reason"),str):
+                raise ValueError("Invalid AI refinement proposal")
+            record["proposal"]=proposal
+            if not proposal["edits"]:
+                report["refinement_status"]="NO_PROPOSAL";break
+            edits=validate_edits(proposal["edits"])
+            model=output.with_name(output.stem+f"-round-{number:02d}.glb")
+            paths=model_round_paths(model)
+            if any(p.exists() for p in paths):raise ValueError("Refinement outputs already exist")
+            fit_result=candidate(best,output,ids,target,camera,edits,model)
+            record["geometry"]=fit_result
+            if not fit_result["candidate_written"]:
+                record["reason"]="No safe geometric improvement";report["refinement_status"]="GEOMETRY_REJECTED";break
+            new_clay=paths[1];save_clay(GLB(model,require_base=False),new_clay)
+            record["model"]=str(model);record["clay"]=str(new_clay)
+            reviews=[render_review(p) for p in (model,new_clay)];record["reviews"]=reviews
+            if any(r["status"]!="PASS" for r in reviews):
+                record["reason"]="Render/pose regression";report["refinement_status"]="TECHNICAL_REJECTED";break
+            aligned=Path(aligned_comparison(photo,model,new_clay,target,camera,paths[-1]))
+            confirm=Path(reviews[0]["confirm"]);record["aligned"]=str(aligned)
+            opinion=ai_json("compare",[photo,best_aligned,aligned,best_confirm,confirm],COMPARE_PROMPT)
+            if not isinstance(opinion,dict) or opinion.get("preference") not in ("candidate","previous","uncertain") or not isinstance(opinion.get("reason"),str):
+                raise ValueError("Invalid AI comparison")
+            record["visual_comparison"]=opinion
+            if opinion["preference"]!="candidate":
+                record["reason"]="Visual improvement not established";report["refinement_status"]="VISUAL_REJECTED";break
+            record["accepted"]=True;best=model;best_aligned=aligned;best_confirm=confirm
+            report.update(best_model=str(best),best_clay=str(new_clay),best_aligned=str(aligned),best_confirm=str(confirm))
+        except Exception as exc:
+            record["error"]=type(exc).__name__;report["refinement_status"]="ERROR";break
+
+def run(photo, output, base, *, reference=None, max_rounds=3):
+    if type(max_rounds) is not int or not 0<=max_rounds<=5:raise ValueError("max_rounds must be 0..5")
     photo=Path(photo).resolve();output=Path(output).resolve()
     if output.suffix.lower()!=".glb":raise ValueError("Output must be .glb")
     stem=output.stem
@@ -141,6 +204,8 @@ def run(photo, output, base, *, reference=None):
     report_path=output.with_name(stem+"-flow.json")
     paths=[output,clay,report_path]+[output.with_name(stem+s) for s in ("-confirm.jpg","-pose-check.jpg","-clay-confirm.jpg","-clay-pose-check.jpg","-aligned.jpg")]
     if not reference:paths.append(ref)
+    for number in range(1,max_rounds+1):
+        paths.extend(model_round_paths(output.with_name(stem+f"-round-{number:02d}.glb")))
     inputs={photo,Path(base).resolve()}|({ref} if reference else set())
     if len(set(paths))!=len(paths) or inputs.intersection(paths):raise ValueError("Outputs must not overwrite inputs")
     output.parent.mkdir(parents=True,exist_ok=True)
@@ -172,6 +237,8 @@ def run(photo, output, base, *, reference=None):
                     if not isinstance(observations,dict) or any(not isinstance(observations.get(k),list) or any(not isinstance(v,str) for v in observations[k]) for k in ("observations","uncertain","recommendations")):
                         raise ValueError("Invalid AI review")
                     report["ai_review"]={k:observations[k] for k in ("observations","uncertain","recommendations")}
+                    report["stage"]="refinement"
+                    refine_rounds(normalized,output,clay,target,report["fit"]["camera"],report,max_rounds)
                     report["stage"]="human_review"
                 except Exception as error:
                     report["ai_review_error"]=type(error).__name__
@@ -186,10 +253,11 @@ def main():
     p.add_argument("--photo",required=True,type=Path);p.add_argument("--output",required=True,type=Path)
     p.add_argument("--base",type=Path,default=Path(__file__).resolve().parents[2]/"public/coaches/man.glb")
     p.add_argument("--reference",type=Path,help="Optional cached AI reference for reproducing a run")
+    p.add_argument("--max-rounds",type=int,default=3,help="Bounded automatic refinement rounds (0..5; default 3)")
     a=p.parse_args()
-    try:r=run(a.photo,a.output,a.base,reference=a.reference)
+    try:r=run(a.photo,a.output,a.base,reference=a.reference,max_rounds=a.max_rounds)
     except (OSError,ValueError) as e:p.error(str(e))
     print(json.dumps(r,indent=2,ensure_ascii=False))
-    return 0 if r["technical_status"]=="PASS" and r["stage"]=="human_review" else 1
+    return 0 if r["technical_status"]=="PASS" and r["stage"]=="human_review" and r.get("refinement_status")!="ERROR" else 1
 
 if __name__=="__main__":raise SystemExit(main())
