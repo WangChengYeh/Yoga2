@@ -85,15 +85,17 @@ class Outfits:
     def state(self, outfit_id):
         if not ID_RE.match(outfit_id or ''):
             raise OutfitError(400, 'bad id')
-        try:
-            with open(self.path(outfit_id, 'json'), encoding='utf-8') as f:
-                now = json.load(f)
-        except (OSError, ValueError):
-            raise OutfitError(404, 'not found') from None
-        if now.get('state') in ('queued', 'working') and not any(q[0] == outfit_id for q in self.queue):
-            now = {'state': 'failed', 'why': why('host')}  # the host started again while it waited: the picture is gone
+        # Its file and the queue read together (issue 1064): the job's end writes its last state and leaves the queue under
+        # the same lock, so a job just finished is never taken for one lost when the host started again.
         with self.lock:
+            try:
+                with open(self.path(outfit_id, 'json'), encoding='utf-8') as f:
+                    now = json.load(f)
+            except (OSError, ValueError):
+                raise OutfitError(404, 'not found') from None
             ahead = next((i for i, q in enumerate(self.queue) if q[0] == outfit_id), None)
+        if now.get('state') in ('queued', 'working') and ahead is None:
+            now = {'state': 'failed', 'why': why('host')}  # the host started again while it waited: the picture is gone
         return {k: v for k, v in {**now, 'ahead': ahead}.items() if k in ('state', 'why', 'coach', 'ahead') and v is not None}
 
     def take(self, outfit_id, coach, data, ip='?'):
@@ -133,6 +135,7 @@ class Outfits:
                     continue
             outfit_id, coach, folder, picture = job
             began = time.time()
+            end = {'state': 'failed', 'coach': coach, 'why': why('host')}
             try:
                 self.write(outfit_id, state='working', coach=coach)
                 made = os.path.join(folder, 'coach.glb')
@@ -140,21 +143,22 @@ class Outfits:
                 if code is None:
                     shutil.copyfile(made, self.path(outfit_id) + '.part')
                     os.replace(self.path(outfit_id) + '.part', self.path(outfit_id))
-                    self.write(outfit_id, state='done', coach=coach)
+                    end = {'state': 'done', 'coach': coach}
                     self.keep_failed(outfit_id, None)  # only the tidying
                 else:
-                    self.write(outfit_id, state='failed', coach=coach, why=why(code))
+                    end = {'state': 'failed', 'coach': coach, 'why': why(code)}
                     self.keep_failed(outfit_id, picture)
                 print(f'outfit {outfit_id[:4]}… {coach}: {code or "done"} in {time.time() - began:.0f} s', flush=True)
             except Exception as error:  # noqa: BLE001
                 print('outfit failed:', repr(error), flush=True)
-                try:
-                    self.write(outfit_id, state='failed', coach=coach, why=why('host'))
-                except OSError:
-                    pass
             finally:
+                # Done (or failed) is said only when all is tidied (issue 1064: the test saw done with the picture's folder still there).
                 shutil.rmtree(folder, ignore_errors=True)  # the picture with it
                 with self.lock:
+                    try:
+                        self.write(outfit_id, **end)
+                    except OSError:
+                        pass
                     self.queue.remove(job)
 
     def glb(self, outfit_id):
