@@ -119,8 +119,10 @@ test('issue 1075: a friend\'s building comes in by its ID, looked up first; mine
   assert.equal((await mine.take('ID：637502EB60B8D988')).ok, true); while (timers.length) await timers.shift()();
   assert.deepEqual(mine.list.map(o => [o.id, o.state, o.from, o.name]), [['637502eb60b8d988', 'kept', 'other', '歷史課堂']]);
   assert.match((await mine.take('637502eb60b8d988')).why, /已經在/);
-  const said = [], c = createCompany({ mine }); c.enter(); await c.choose(c.view.options.findIndex(o => o.text === '我的街區'));
-  await c.choose(c.view.options.findIndex(o => o.text === '房子的 ID')); assert.match(c.view.line || JSON.stringify(c.view), /歷史課堂：637502eb60b8d988/);
+  const copied = [], c = createCompany({ mine, copy: async t => (copied.push(t), true) }); c.enter(); await c.choose(c.view.options.findIndex(o => o.text === '我的街區'));
+  await c.choose(c.view.options.findIndex(o => o.text === '房子的 ID')); assert.equal(c.view.ask, '複製哪一棟的 ID？');
+  await c.choose(c.view.options.findIndex(o => o.text === '歷史課堂')); assert.deepEqual(copied, ['637502eb60b8d988']); assert.match(c.view.warning, /已複製「歷史課堂」的 ID/);
+  await c.choose(c.view.options.findIndex(o => o.text === '回上一頁'));
   await c.choose(c.view.options.findIndex(o => o.text === '用 ID 加別人的房子')); assert.match(c.heard('d'.repeat(16)), /主機/); await new Promise(r => setTimeout(r, 0)); assert.match(JSON.stringify(c.view), /找不到/);
 });
 
@@ -133,4 +135,13 @@ test('issue 1075: one moves out of the block; its ID is said so it comes back; t
   free = true; await c.choose(c.view.options.findIndex(o => o.text === '歷史課堂'));
   assert.deepEqual(gone, [id]); assert.equal(reloads, 1); assert.deepEqual(mine.list.map(o => o.id), ['b'.repeat(16)]); assert.match(c.view.warning, /ID：637502eb60b8d988/); assert.equal(c.view.ask, '我的街區');
   assert.equal(mine.room, 15); assert.equal(await mine.remove('nope'), false);
+});
+
+test('issue 1083: copyText puts text on the clipboard; where that is refused, the hidden box copies it', async () => {
+  const { copyText } = await import('../src/devices/display/copy-text.js'); const put = [];
+  assert.equal(await copyText('637502eb60b8d988', { win: { navigator: { clipboard: { writeText: async t => put.push(t) } } } }), true); assert.deepEqual(put, ['637502eb60b8d988']);
+  let removed = 0; const box = { style: {}, setAttribute() {}, select() {}, remove: () => removed++ };
+  const doc = { createElement: () => box, body: { appendChild() {} }, execCommand: what => what === 'copy' };
+  assert.equal(await copyText('abc', { win: { navigator: {}, document: doc } }), true); assert.equal(box.value, 'abc'); assert.equal(removed, 1);
+  assert.equal(await copyText('abc', { win: { navigator: {} } }), false);
 });
