@@ -17,8 +17,10 @@ export function createShowSaid({ phase, player, photo, game, pause, dispatch, re
   };
   const choose = said => {
     const room = phase() === 'choose', at = room ? wardrobe?.view : phase() === 'show' ? game().view : null; if (!at || at.acting) return null;
-    if (room) { const took = wardrobe?.heard?.(said); if (took) return took; } // what is said in a room may be for the room itself (the 建築公司's description)
-    const one = choiceSaid(said, at.options || []); if (!one) return null; if (one.lacks) return `${one.text}：${one.lacks}。`;
+    // One rule: words that name a choice on the screen choose it; anything else said in a room may be for the room itself (the 建築公司's
+    // description). Choices first, so 「照片」「送出」 said while it listens are the choices, not a house called 「照片」.
+    const one = choiceSaid(said, at.options || []);
+    if (!one) return room ? wardrobe?.heard?.(said) || null : null; if (one.lacks) return `${one.text}：${one.lacks}。`;
     if (room) void wardrobe.choose(one.index); else { if (pause?.reasons.includes(SHOW_PAUSE)) return null; game().choose(one.index); }
     return '好。';
   };
