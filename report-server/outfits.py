@@ -14,14 +14,25 @@ import glob, json, os, re, shutil, subprocess, tempfile, threading, time
 
 ID_RE = re.compile(r'^[0-9a-f]{16}$')
 COACHES = ('luna', 'orange', 'man')
-MAX_PICTURE = 6 * 1024 * 1024
 KINDS = ((b'\xff\xd8\xff', 'jpg'), (b'\x89PNG\r\n\x1a\n', 'png'), (b'RIFF', 'webp'))
-PER_IP_HOUR, PER_DAY, WAITING = 6, 200, 8
-KEEP_FAILED = 24 * 3600  # seconds a picture that could not be read stays
+RULES = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'outfit-rules.json')
+
+
+def rules():
+    """When a picture is refused (the person, 2026-12-18: 「把拒絕的criteria獨立一個json file」): outfit-rules.json, read anew each time, so a
+    number changed there counts at once."""
+    with open(RULES, encoding='utf-8') as f:
+        return json.load(f)
+
+
+MAX_PICTURE = rules()['picture']['maxBytes']  # for the server's first look at Content-Length
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-# What the player is told when it did not work (the job's own code → words).
-WHY = {'picture': '這個檔案讀不出來，請換一張 JPG 或 PNG。', 'background': '看不出人在哪裡，請用素色背景、全身入鏡的圖。',
-       'clothes': '圖裡沒有看到新的衣服，請讓 AI 換上衣服再傳一次。', 'coach': '沒有這位教練。', 'host': '主機現在不能處理，晚一點再試。'}
+
+
+def why(code):
+    """What the player is told when it did not work (the job's own code → words)."""
+    words = rules()['why']
+    return words.get(code, words['host'])
 
 
 class OutfitError(Exception):
@@ -58,7 +69,7 @@ class Outfits:
         folder = os.path.join(self.notes, 'failed')
         os.makedirs(folder, exist_ok=True)
         for name in os.listdir(folder):
-            if (now or time.time()) - os.path.getmtime(os.path.join(folder, name)) > KEEP_FAILED:
+            if (now or time.time()) - os.path.getmtime(os.path.join(folder, name)) > rules()['keepFailedHours'] * 3600:
                 os.remove(os.path.join(folder, name))
         if picture and os.path.isfile(picture):
             shutil.copyfile(picture, os.path.join(folder, outfit_id + os.path.splitext(picture)[1]))
@@ -80,7 +91,7 @@ class Outfits:
         except (OSError, ValueError):
             raise OutfitError(404, 'not found') from None
         if now.get('state') in ('queued', 'working') and not any(q[0] == outfit_id for q in self.queue):
-            now = {'state': 'failed', 'why': WHY['host']}  # the host started again while it waited: the picture is gone
+            now = {'state': 'failed', 'why': why('host')}  # the host started again while it waited: the picture is gone
         with self.lock:
             ahead = next((i for i, q in enumerate(self.queue) if q[0] == outfit_id), None)
         return {k: v for k, v in {**now, 'ahead': ahead}.items() if k in ('state', 'why', 'coach', 'ahead') and v is not None}
@@ -90,16 +101,19 @@ class Outfits:
             raise OutfitError(400, 'bad id')
         if coach not in COACHES:
             raise OutfitError(400, 'bad coach')
+        rule = rules()
+        if len(data) > rule['picture']['maxBytes']:
+            raise OutfitError(413, rule['why']['tooLarge'])
         kind = next((ext for magic, ext in KINDS if data.startswith(magic)), None)
-        if not kind or (kind == 'webp' and data[8:12] != b'WEBP'):
-            raise OutfitError(415, 'a JPEG, PNG or WebP picture, please')
+        if kind not in rule['picture']['kinds'] or (kind == 'webp' and data[8:12] != b'WEBP'):
+            raise OutfitError(415, rule['why']['notPicture'])
         with self.lock:
             if any(q[0] == outfit_id for q in self.queue):
                 raise OutfitError(409, 'this one is being made already')
-            if len(self.queue) >= WAITING:
-                raise OutfitError(429, 'too many are waiting, try again later')
+            if len(self.queue) >= rule['limits']['waiting']:
+                raise OutfitError(429, rule['why']['tooMany'])
             if self.limits:
-                self.limits.take(ip)
+                self.limits.take(ip, rule['limits'])
             folder = tempfile.mkdtemp(prefix='yoga2-outfit-')
             picture = os.path.join(folder, f'picture.{kind}')
             with open(picture, 'wb') as f:
@@ -122,20 +136,20 @@ class Outfits:
             try:
                 self.write(outfit_id, state='working', coach=coach)
                 made = os.path.join(folder, 'coach.glb')
-                why = self.work(picture, os.path.join(folder, 'work'), coach, made)
-                if why is None:
+                code = self.work(picture, os.path.join(folder, 'work'), coach, made)
+                if code is None:
                     shutil.copyfile(made, self.path(outfit_id) + '.part')
                     os.replace(self.path(outfit_id) + '.part', self.path(outfit_id))
                     self.write(outfit_id, state='done', coach=coach)
                     self.keep_failed(outfit_id, None)  # only the tidying
                 else:
-                    self.write(outfit_id, state='failed', coach=coach, why=WHY.get(why, WHY['host']))
+                    self.write(outfit_id, state='failed', coach=coach, why=why(code))
                     self.keep_failed(outfit_id, picture)
-                print(f'outfit {outfit_id[:4]}… {coach}: {why or "done"} in {time.time() - began:.0f} s', flush=True)
+                print(f'outfit {outfit_id[:4]}… {coach}: {code or "done"} in {time.time() - began:.0f} s', flush=True)
             except Exception as error:  # noqa: BLE001
                 print('outfit failed:', repr(error), flush=True)
                 try:
-                    self.write(outfit_id, state='failed', coach=coach, why=WHY['host'])
+                    self.write(outfit_id, state='failed', coach=coach, why=why('host'))
                 except OSError:
                     pass
             finally:
