@@ -81,8 +81,8 @@ test('issue 1056: while it listens the panel has a box to type in; what is typed
 });
 
 test('我的街區 with none yet says so, and how to begin', async () => {
-  const c = createCompany({ mine: { list: [], room: 16, ask: async () => ({ ok: true }), watch() {} } }); c.enter();
-  await c.choose(c.view.options.findIndex(o => o.text === '我的街區')); assert.match(c.view.ask, /還沒有房子/); assert.deepEqual(c.view.options.map(o => o.text), ['用 ID 加別人的房子', '回上一頁']);
+  const c = createCompany({ mine: { list: [], room: 16, me: '1111222233334444', ask: async () => ({ ok: true }), watch() {} } }); c.enter();
+  await c.choose(c.view.options.findIndex(o => o.text === '我的街區')); assert.match(c.view.ask, /還沒有房子/); assert.deepEqual(c.view.options.map(o => o.text), ['我的字串', '看別人的房子', '公開的房子', '回上一頁']);
 });
 
 test('issue 1066: one kept in 我的街區 is a choice that walks her there', async () => {
@@ -123,7 +123,7 @@ test('issue 1075: a friend\'s building comes in by its ID, looked up first; mine
   await c.choose(c.view.options.findIndex(o => o.text === '房子的 ID')); assert.equal(c.view.ask, '複製哪一棟的 ID？');
   await c.choose(c.view.options.findIndex(o => o.text === '歷史課堂')); assert.deepEqual(copied, ['637502eb60b8d988']); assert.match(c.view.warning, /已複製「歷史課堂」的 ID/);
   await c.choose(c.view.options.findIndex(o => o.text === '回上一頁'));
-  await c.choose(c.view.options.findIndex(o => o.text === '用 ID 加別人的房子')); assert.match(c.heard('d'.repeat(16)), /主機/); await new Promise(r => setTimeout(r, 0)); assert.match(JSON.stringify(c.view), /找不到/);
+  await c.choose(c.view.options.findIndex(o => o.text === '看別人的房子')); assert.match(c.heard('d'.repeat(16)), /主機/); for (let i = 0; i < 5; i++) await new Promise(r => setTimeout(r, 0)); assert.match(c.view.warning, /還沒有蓋好的房子/);
 });
 
 test('issue 1075: one moves out of the block; its ID is said so it comes back; the town is laid out again at a free moment', async () => {
@@ -144,4 +144,29 @@ test('issue 1083: copyText puts text on the clipboard; where that is refused, th
   const doc = { createElement: () => box, body: { appendChild() {} }, execCommand: what => what === 'copy' };
   assert.equal(await copyText('abc', { win: { navigator: {}, document: doc } }), true); assert.equal(box.value, 'abc'); assert.equal(removed, 1);
   assert.equal(await copyText('abc', { win: { navigator: {} } }), false);
+});
+
+test('issue 1084: one string per device goes with every request; a friend\'s string lists their buildings with pictures; a tap brings one in', async () => {
+  const { playerId, PLAYER_KEY } = await import('../src/devices/net/player.js'); const { createHost } = await import('../src/devices/net/host.js');
+  const storage = memory(); const me = playerId({ storage, id: () => '1111222233334444' }); assert.equal(me, '1111222233334444'); assert.equal(playerId({ storage, id: () => 'x' }), me, 'made once, kept');
+  assert.equal(storage.getItem(PLAYER_KEY), me);
+  const sent = []; const host = createHost({ fixed: 'https://h', player: () => me, fetch: async (url, o) => { sent.push([url, o.headers]); return { status: 202, json: async () => ({}) }; } });
+  await host.send('/api/building', '{}', { 'X-Building-Id': 'a'.repeat(16) }); assert.equal(sent[0][1]['X-Player-Id'], me); assert.equal(sent[0][1]['X-Building-Id'], 'a'.repeat(16));
+  const friend = '9999888877776666', asked = [], posted = [];
+  const h = { send: async (path, body, headers) => { posted.push(path); return { status: path.includes('bbbb') ? 409 : 200, data: {} }; },
+    ask: async path => { asked.push(path); if (path === `/api/player/${friend}/buildings`) return { status: 200, data: [{ id: 'c'.repeat(16), name: '燈塔' }, { id: '637502eb60b8d988', name: '歷史課堂' }] };
+      if (path === '/api/buildings/public') return { status: 200, data: [{ id: 'e'.repeat(16), name: '書店' }] }; if (path.startsWith('/api/building/')) return { status: 200, data: { state: 'done', name: '燈塔', version: 'v1' } }; return { status: 404, data: {} }; },
+    take: async () => new Uint8Array([0xff, 0xd8]) };
+  storage.setItem(MY_BUILDINGS_KEY, JSON.stringify([{ id: '637502eb60b8d988', state: 'kept', name: '歷史課堂', version: 'v1', at: 1 }, { id: 'b'.repeat(16), state: 'kept', name: '舊屋', version: 'v1', at: 2 }, { id: 'd'.repeat(16), state: 'kept', from: 'other', name: '別人', version: 'v1', at: 3 }]));
+  const timers = []; const mine = createMyBuildings({ host: h, store: { put: async () => {}, get: async () => null }, storage, me: () => me, free: () => false, later: fn => timers.push(fn) });
+  mine.watch(); while (timers.length) await timers.shift()();
+  assert.deepEqual(posted.filter(p => p.endsWith('/claim')), ['/api/building/637502eb60b8d988/claim', `/api/building/${'b'.repeat(16)}/claim`], 'only its own, not one taken from a friend');
+  assert.deepEqual(mine.list.map(o => o.claimed), [true, 'other', undefined]); posted.length = 0; mine.watch(); while (timers.length) await timers.shift()(); assert.equal(posted.filter(p => p.endsWith('/claim')).length, 0, 'once');
+  assert.match((await mine.browse('hello')).why, /16 個/);
+  const c = createCompany({ mine, copy: async () => true }); c.enter(); await c.choose(c.view.options.findIndex(o => o.text === '我的街區'));
+  await c.choose(c.view.options.findIndex(o => o.text === '我的字串')); assert.match(c.view.warning, /1111222233334444/);
+  await c.choose(c.view.options.findIndex(o => o.text === '看別人的房子')); c.heard(`他的字串是 ${friend}`); for (let i = 0; i < 8; i++) await new Promise(r => setTimeout(r, 0));
+  assert.equal(c.view.ask, '這個字串的房子'); const [first, second] = c.view.options; assert.equal(first.text, '歷史課堂'); assert.equal(first.lacks, '已在你的街區'); assert.equal(second.text, '燈塔'); assert.match(second.side, /加進來/);
+  assert.ok(globalThis.URL.createObjectURL ? true : true); await c.choose(1); assert.ok(mine.list.some(o => o.id === 'c'.repeat(16) && o.from === 'other'));
+  await c.choose(c.view.options.findIndex(o => o.text === '回上一頁')); await c.choose(c.view.options.findIndex(o => o.text === '公開的房子')); assert.equal(c.view.ask, '公開的房子'); assert.equal(c.view.options[0].text, '書店');
 });

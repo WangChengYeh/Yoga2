@@ -280,7 +280,7 @@ Claude 收到這種 issue 時：
    - `src/venues/own-<ID 前 8 字>.js`：裡面。
    - 要表演才寫 `src/shows/own-<ID 前 8 字>.js`。
    - 只用程式畫，不放檔案（`public/shows/` 不會跟著走）；只 import App 自己的模組（`./kit.js`、`../show-kit/…`、`three`）。
-3. 開瀏覽器看過外觀和裡面，再打包：`node scripts/building-pack.mjs <ID> own-<ID 前 8 字>`。這會寫出 Drive 上的 `building.zip` 和 `state.json`（`done`）。
+3. 開瀏覽器看過外觀和裡面，再打包：`node scripts/building-pack.mjs <ID> own-<ID 前 8 字>`。這會寫出 Drive 上的 `building.zip`、`state.json`（`done`）和 `look.jpg`（`npm run building` 拍的正面，玩家在「看別人的房子」「公開的房子」裡靠它選；所以先跑過 `npm run building`）。蓋好的房子預設公開（issue 1075），清單只有名字、ID 和這張圖，玩家的話和照片不出 Drive。
 4. 刪掉那幾個檔案，**不進 repo、不開 PR**。在 issue 回覆蓋好了什麼，再關閉。
 
 玩家的 App 每 30 秒問一次主機，好了就取回、存在裝置上，在不打斷上課的時候重新開始，這一棟就出現在「我的街區」（小鎮西邊的街區，跟小鎮在同一張地圖上，最多 16 棟；issue 1070）。程式碼在玩家手機上執行，所以只有 Claude 寫（人同意）。

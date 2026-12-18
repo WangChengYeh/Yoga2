@@ -6,7 +6,7 @@ import { copyText } from '../devices/display/copy-text.js?v=0.18.81';
 const LONG = 18, cut = t => (t.length > LONG ? `${t.slice(0, LONG)}…` : t);
 const STATE = { sent: '排隊中', building: '蓋房子中', kept: '在你的街區', failed: '沒蓋成' };
 export function createCompany({ mine, pick = pickPicture, copy = copyText, say = () => {}, changed = () => {}, onRuntime = () => {}, go = () => null /* walk to a level by id (play-levels.js) → what she says, or null */ } = {}) {
-  let page = 'main', text = '', photo = null, listening = false /* false | 'words' | 'id' */, line = '', busy = false;
+  let page = 'main', found = { title: '', list: [] }, text = '', photo = null, listening = false /* false | 'words' | 'id' */, line = '', busy = false;
   const tell = t => { line = t; changed(); };
   const turn = to => { page = to; line = ''; listening = false; changed(); return true; };
   const options = () => {
@@ -14,13 +14,19 @@ export function createCompany({ mine, pick = pickPicture, copy = copyText, say =
     // Issue 1075: one out of the block; its ID is said, so it can come back.
     // Issue 1083: a tap copies that one's ID, to paste in a message to a friend.
     if (page === 'ids') return [...mine.list.filter(o => o.state === 'kept').map(o => ({ text: o.name || `#${o.id.slice(0, 4)}`, side: '按一下複製 ID', does: async () => { const done = await copy(o.id); tell(done ? `已複製「${o.name || '這一棟'}」的 ID：${o.id}，貼給朋友就好。` : `沒辦法自動複製，請長按選取：${o.id}`); return done; } })), { text: '回上一頁', does: () => turn('mine') }];
+    // Issues 1084, 1075: what a string has, or the public list; each with its picture; a tap brings it into the block.
+    if (page === 'browse') return [...found.list.map(o => { const here = mine.list.some(m => m.id === o.id && m.state !== 'failed');
+      return { text: o.name || `#${o.id.slice(0, 4)}`, ...(o.picture ? { picture: o.picture } : {}), ...(here ? { lacks: '已在你的街區' } : mine.room <= 0 ? { lacks: '街區滿了' } : { side: '按一下加進來' }),
+        does: async () => { tell('加入中…'); const done = await mine.take(o.id); tell(done.ok ? `加好了「${o.name || '這一棟'}」，一會兒就會出現在你的街區。` : done.why); return done.ok; } }; }), { text: '回上一頁', does: () => turn('mine') }];
     if (page === 'remove') return [...mine.list.map(o => ({ text: o.name || `#${o.id.slice(0, 4)}`, side: '按一下移走', does: async () => { await mine.remove(o.id); tell(`移走了「${o.name || '這一棟'}」。要加回來，用 ID：${o.id}`); page = 'mine'; changed(); return true; } })), { text: '回上一頁', does: () => turn('mine') }];
     if (page === 'mine') return [...mine.list.map(o => (o.state === 'kept' ? { text: o.name || `#${o.id.slice(0, 4)}`, side: '按一下走過去', does: () => { const said = go(`own-${o.id.slice(0, 8)}`); if (said) say(said); return Boolean(said); } }
       : { text: o.name || `#${o.id.slice(0, 4)}`, lacks: STATE[o.state] || o.state, does: () => (o.why ? (tell(o.why), true) : false) })),
       // Issue 1075: a building goes to a friend by its ID; one of theirs comes in by the ID they give.
+      { text: '我的字串', side: '複製給朋友', does: async () => { const done = await copy(mine.me); tell(done ? `已複製你的字串：${mine.me}。朋友輸入它，就能看到你所有的房子。` : `沒辦法自動複製，請長按選取：${mine.me}`); return done; } },
       ...(mine.list.some(o => o.state === 'kept') ? [{ text: '房子的 ID', side: '複製給朋友', does: () => turn('ids') }] : []),
       ...(mine.list.length ? [{ text: '移走一棟', side: '可以用 ID 加回來', does: () => turn('remove') }] : []),
-      { text: '用 ID 加別人的房子', ...(mine.room <= 0 ? { lacks: '街區滿了' } : {}), does: () => { listening = 'id'; tell('請說或打朋友給你的 ID（16 個英文字母和數字）'); return true; } },
+      { text: '看別人的房子', side: '輸入字串或 ID', does: () => { listening = 'id'; tell('請說或打朋友給你的字串或房子的 ID（16 個英文字母和數字）'); return true; } },
+      { text: '公開的房子', side: '大家蓋的', does: () => browse('') },
       { text: '回上一頁', does: () => turn('main') }];
     return [
       { text: '① 說說想要的房子', side: text ? cut(text) : '還沒說', does: () => { listening = 'words'; tell('請直接說或打字，例如：「海邊的紅色燈塔，裡面有海豚表演」'); return true; } },
@@ -29,19 +35,26 @@ export function createCompany({ mine, pick = pickPicture, copy = copyText, say =
       { text: '我的街區', side: `${mine.list.filter(o => o.state === 'kept').length} 棟`, does: () => turn('mine') },
     ];
   };
+  async function browse(given) {
+    tell(given ? '找這個字串的房子…' : '找公開的房子…'); const got = await mine.browse(given);
+    if (!got.ok) { tell(got.why); return false; }
+    found = { title: given ? '這個字串的房子' : '公開的房子', list: got.list.slice(-12).reverse() }; page = 'browse'; line = ''; changed();
+    for (const o of found.list) { const at = found; mine.look(o.id).then(url => { if (url && found === at) { o.picture = url; changed(); } }); } // pictures come as they come
+    return true;
+  }
   async function send() {
     if (busy || !text) return false; busy = true; tell('送出中…');
     const done = await mine.ask({ text, photo }); busy = false;
     if (done.ok) { text = ''; photo = null; onRuntime('company', { phase: 'sent' }); tell('收到了！蓋好會出現在「我的街區」，關掉 App 也沒關係。'); } else tell(done.why); return done.ok;
   }
   return {
-    get view() { return { doing: '蓋一棟自己的房子', ask: page === 'ids' ? '複製哪一棟的 ID？' : page === 'remove' ? '要移走哪一棟？' : page !== 'mine' ? '想蓋什麼樣的房子？' : mine.list.length ? '我的街區' : '我的街區還沒有房子：回上一頁說說想要的房子，或用朋友給的 ID 加一棟', note: `還可以蓋 ${Math.max(0, mine.room)} 棟`, warning: line, meters: [], ...(listening ? { write: listening === 'id' ? '例如：637502eb60b8d988' : '例如：海邊的紅色燈塔' } : {}), options: options().map(({ does, ...o }, index) => ({ index, ...o })) }; },
+    get view() { return { doing: '蓋一棟自己的房子', ask: page === 'browse' ? found.title : page === 'ids' ? '複製哪一棟的 ID？' : page === 'remove' ? '要移走哪一棟？' : page !== 'mine' ? '想蓋什麼樣的房子？' : mine.list.length ? '我的街區' : '我的街區還沒有房子：回上一頁說說想要的房子，或看看別人的房子', note: `還可以蓋 ${Math.max(0, mine.room)} 棟`, warning: line, meters: [], ...(listening ? { write: listening === 'id' ? '例如：637502eb60b8d988' : '例如：海邊的紅色燈塔' } : {}), options: options().map(({ does, ...o }, index) => ({ index, ...o })) }; },
     async choose(i) { return (await options()[i]?.does()) || false; },
     chooseById: async () => false,
     /** What was said in the room: the description, while it is listened for. → the answer, or null when it was not for this. */
     heard(said) {
       if (!listening || !String(said || '').trim()) return null;
-      if (listening === 'id') { listening = false; tell('加入中…'); mine.take(said).then(done => tell(done.ok ? '加好了！一會兒就會出現在「我的街區」。' : done.why)); return '好，我去主機找這一棟。'; }
+      if (listening === 'id') { listening = false; void browse(said); return '好，我去主機找。'; }
       text = String(said).trim().slice(0, 500); listening = false; tell(''); return `好，我記下來了：「${cut(text)}」。要送出就說「送出」。`; },
     tell: t => { if (!busy) tell(t); },
     enter() { turn('main'); say('想蓋什麼樣的房子？先說說看。'); mine.watch(); },

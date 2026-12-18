@@ -1,0 +1,8 @@
+// 網路・玩家字串 (docs/MODULES.md; issue 1084 「我可以輸入一個string, 就可以拿到這個string 的所有資源，building and 教練」): this device's
+// player string, 64 random bits made once and kept. It goes with every request to our host (host.js: X-Player-Id), so the host knows whose a
+// building or a coach is; a friend who is given it can list them and choose. It only lists: it never removes or changes anything.
+export const PLAYER_KEY = 'yoga2.player.v1';
+const make = () => [...crypto.getRandomValues(new Uint8Array(8))].map(b => b.toString(16).padStart(2, '0')).join('');
+export function playerId({ storage = globalThis.localStorage, id = make } = {}) {
+  try { const kept = storage?.getItem(PLAYER_KEY); if (/^[0-9a-f]{16}$/.test(kept || '')) return kept; const made = id(); storage?.setItem(PLAYER_KEY, made); return made; } catch { return ''; }
+}
