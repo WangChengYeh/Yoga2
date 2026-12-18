@@ -1,9 +1,9 @@
 // What is behind her in a level (docs/PLAY_LEVELS.md): the venue's sky, its fog and the light of its surroundings, and how far
 // the camera draws. One place puts them on the scene and takes them off again when she leaves.
 import * as THREE from 'three';
-import { createWayBack } from '../coach/show/way-back.js?v=0.18.84';
-import { REACH } from '../devices/stage-camera/index.js?v=0.18.84';
-import { solids, seesHer } from '../show-kit/sight.js?v=0.18.84';
+import { createWayBack } from '../coach/show/way-back.js?v=0.18.85';
+import { REACH } from '../devices/stage-camera/index.js?v=0.18.85';
+import { solids, seesHer } from '../show-kit/sight.js?v=0.18.85';
 
 // A venue's fog is made for a show's camera, some 4 m from her. The lesson's long lens stands 10 m off, and all behind her was
 // one dark wall (第 6 關): there the fog begins as much farther away, and farther still when the person makes the picture smaller.
