@@ -78,7 +78,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
   // A fresh map counts the door she may still stand at as already used (back from a level that
   // was left while it loaded): she goes in again only after stepping away.
   let fresh = true;
-  function drawMap() { town = chapterMap(order, chapter, progress.done, { all: ALL_OPEN }); gates.show(town); atDoor = null; fresh = true; }
+  function drawMap() { if (town?.chapter !== chapter) onRuntime('chapter', { phase: 'map', code: chapter }); town = chapterMap(order, chapter, progress.done, { all: ALL_OPEN }); gates.show(town); atDoor = null; fresh = true; }
   // The map's camera (devices/stage-camera/map-view.js): the street view behind her, 「俯瞰街景」, and how
   // far and how low it goes there.
   const mapCam = createMapView({ stageCamera: stageCamera.as('map'), playMode, phase: () => state.phase, opening: () => doorway.opening });
@@ -122,6 +122,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
   const hallId = () => order.find(l => l.kind === 'hall')?.id;
   function walkTo(id) {
     if (way.out) return way.ask(id);
+    const its = !id.chapter && order.find(l => l.id === id)?.chapter; if (its && its !== chapter && state.phase === 'map') { chapter = its; drawMap(); render(); } // on another map (issue 1069): that map, then her walk
     const place = id.chapter ? town?.door : town?.gates.find(g => g.id === id);
     if (!place || !playMode.goTo(standAt(place))) return false;
     if (!id.chapter && LEVELS.find(l => l.id === id)?.kind !== 'hall') {
@@ -147,7 +148,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
     if (!near) return;
     if (!near.open) { say(near.id ? `第 ${near.number} 關還沒開，先完成前一關。` : '下一章還沒開。'); return; }
     if (near.id) dispatch({ type: 'go', id: near.id });
-    else { chapter = near.chapter; drawMap(); render(); }
+    else { chapter = near.chapter; drawMap(); playMode.place(0, 0); mapView(); render(); } // a new map: she comes onto it at its mat (issue 1069)
   }
   // How long entering a level takes, step by step (ms from the door; levels.enterTimes).
   let enterTimes = null;
@@ -199,7 +200,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
       if (before.phase !== 'map') {
         way.begin(); await fadeTo(true); if (my !== token) return;
         leaveVenue(); course.leave();
-        mode(true); playMode.setWorld(true); drawMap();
+        chapter = order.find(l => l.id === before.level)?.chapter || chapter; mode(true); playMode.setWorld(true); drawMap(); // out on its own map (issue 1069)
         // Out of a level: she comes out of its building's door onto the street in front of it,
         // facing away from the door (the person, 2026-12-11: 「出gate 居然回到地圖原點，應該是離開
         // building , 回到當初的入口」). The street's middle, not the door's ring: a building facing

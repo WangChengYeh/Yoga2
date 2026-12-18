@@ -129,10 +129,12 @@ export function routeTo(from, spot) {
 }
 
 // A chapter's map: its levels with gate places, open / done, and the door to the next chapter.
+// A map's first building stands nearest the mat, where she comes onto the map (the yoga hall on the first; the first house of
+// 我的街區, issue 1069: it stood 20 m off, out of sight, 「不知道我的房子在哪裡」).
 export function chapterMap(order, chapterId, done, options) {
   const levels = order.filter(level => level.chapter === chapterId);
   const nextChapter = order.find(level => level.chapterIndex === (levels[0]?.chapterIndex ?? -1) + 1)?.chapter ?? null;
-  const spots = gateSpots(levels.length + (nextChapter ? 1 : 0), levels.map(level => (level.hill ? 'hill' : level.seafront ? 'sea' : level.kind === 'hall' ? 'hall' : null)));
+  const spots = gateSpots(levels.length + (nextChapter ? 1 : 0), levels.map((level, i) => (level.hill ? 'hill' : level.seafront ? 'sea' : level.kind === 'hall' || i === 0 ? 'hall' : null)));
   return Object.freeze({
     chapter: chapterId,
     gates: Object.freeze(levels.map((level, i) => Object.freeze({ ...level, spot: spots[i], open: isOpen(order, done, order.indexOf(level), options), done: Boolean(done?.[level.id]) }))),

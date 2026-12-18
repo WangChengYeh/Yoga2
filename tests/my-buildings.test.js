@@ -88,3 +88,11 @@ test('issue 1066: one kept in 我的街區 is a choice that walks her there', as
   const [kept, building] = c.view.options; assert.equal(kept.lacks, undefined); assert.match(kept.side, /走過去/); assert.equal(building.lacks, '蓋房子中');
   assert.equal(await c.choose(0), true); assert.deepEqual(went, ['own-637502eb']);
 });
+
+test('issue 1069: a map\'s first building stands nearest the mat, so the first house of 我的街區 is in sight', async () => {
+  const { chapterMap, gateSpots, walkLength, levelOrder } = await import('../src/coach/roam/level-layout.js');
+  const order = levelOrder([{ id: 'own-637502eb', name: '歷史課堂' }], [{ id: 'mine', name: '我的街區', levels: ['own-637502eb'] }]);
+  const spot = chapterMap(order, 'mine', {}).gates[0].spot, from = { x: 0, z: 0 };
+  const nearest = Math.min(...gateSpots(16).map(s => walkLength(from, s)));
+  assert.equal(walkLength(from, spot), nearest);
+});
