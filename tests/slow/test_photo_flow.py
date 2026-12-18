@@ -27,7 +27,7 @@ class FlowTest(unittest.TestCase):
         import shutil
         with tempfile.TemporaryDirectory() as tmp:
             dest=Path(tmp)/"model.glb";shutil.copyfile(ROOT/"public/coaches/man.glb",dest)
-            points=f.model_landmarks(dest)
+            points=refine.model_landmarks(dest)
             target=f.project(points,[20,0,0,np.log(3000),300,300])
             result=f.guarded_fit(dest,target)
             self.assertLessEqual(result["after_normalized_rmse"],result["before_normalized_rmse"])
