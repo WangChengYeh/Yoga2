@@ -6,13 +6,13 @@
 //   adjust.js     the person's turn, tilt and zoom, kept once (stageCamera.person)
 //   round-eyes.js how it is laid over every source's shot: round her eyes, the one rule (lay() below)
 // Reading (position, target, distances, projecting a point) is free: `camera` and `controls` are given for that.
-export * from './director.js?v=0.18.66';
-import { roundEyes, seen } from './round-eyes.js?v=0.18.66';
-import { cameraZoom } from './camera-settings.js?v=0.18.66';
-import { createPersonAdjust, REACH_TIMES } from './adjust.js?v=0.18.66';
-export { roundEyes, changeTo, seen, FLOOR } from './round-eyes.js?v=0.18.66';
-export { REACH_TIMES, createPersonAdjust } from './adjust.js?v=0.18.66';
-export { createAutoFraming, createAvatarEnvelope, safeStageInsets, steadyInsets, observeStageInsets, INSET_HOLD_MS } from './framing.js?v=0.18.66';
+export * from './director.js?v=0.18.67';
+import { roundEyes, seen } from './round-eyes.js?v=0.18.67';
+import { cameraZoom } from './camera-settings.js?v=0.18.67';
+import { createPersonAdjust, REACH_TIMES } from './adjust.js?v=0.18.67';
+export { roundEyes, changeTo, seen, FLOOR } from './round-eyes.js?v=0.18.67';
+export { REACH_TIMES, createPersonAdjust } from './adjust.js?v=0.18.67';
+export { createAutoFraming, createAvatarEnvelope, safeStageInsets, steadyInsets, observeStageInsets, INSET_HOLD_MS } from './framing.js?v=0.18.67';
 
 /** What the camera looks at: the point the kittens, the door and the checks read. The fingers are devices/touch's; nothing here listens. */
 export function createAim(camera) { const target = camera.position.clone().set(0, 0, 0); return { target, enabled: true, update() { camera.lookAt(target); } }; }
