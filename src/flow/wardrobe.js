@@ -8,6 +8,7 @@ import { createCoachSwitch } from '../coach/model/coach-glb.js?v=0.18.95';
 const MB = n => (n / 1e6).toFixed(1);
 /** current(): the name the coach's GLB is kept under, or null for Luna. changed(): draw the bar again. */
 export function createWardrobe({ clothes = null /* coach/model/clothes.js */, mine = null /* flow/my-outfit.js */, current = () => null, changed = () => {}, say = () => {}, onRuntime = () => {}, onFailure = () => {}, coaches = COACHES, net = theNet, change = createCoachSwitch() } = {}) {
+  let redraw = null, drawnFor; // the room's people, drawn again when the coach is no longer the one they were drawn for (issue 1126)
   let busy = null, line = '', page = 'coach', gone = false; // gone: changed, and the page is starting again: a second tap would write the file once more under it (issue 926)
   const now = () => { const id = coachNow(current())?.id; return coaches.find(c => c.id === id) || null; };
   const under = () => coachUnder(current()); // in clothes of the person's own: the coach it was made of
@@ -55,13 +56,14 @@ export function createWardrobe({ clothes = null /* coach/model/clothes.js */, mi
   }
   return {
     /** Who stands in the room (venues/cosplay.js): the coach's name, and the two beside her with their pictures. */
-    async people(THREE) { const me = now(); return { me: me?.name || under()?.name || '你的教練', others: await Promise.all(coaches.filter(c => c !== me).slice(0, 2).map(async c => ({ id: c.id, name: c.name, ready: c.ready, map: await picture(c, THREE) }))) }; },
+    async people(THREE) { const me = now(); drawnFor = current(); return { whenChanged: fn => { redraw = fn; }, me: me?.name || under()?.name || '你的教練', others: await Promise.all(coaches.filter(c => c !== me).slice(0, 2).map(async c => ({ id: c.id, name: c.name, ready: c.ready, map: await picture(c, THREE) }))) }; },
     /** A line of the room's own on the bar (Luna's clothes, coach/model/outfit.js); '' takes it away. */
     tell: text => { if (!busy) tell(text); },
     choose, chooseById: id => coach(coaches.find(c => c.id === id)),
     enter() { line = ''; page = 'coach'; mine?.watch(); say('想讓誰當教練？點一下就換。'); },
     /** What the bottom bar asks (devices/bars choices). */
     get view() {
+      if (redraw && current() !== drawnFor) { drawnFor = current(); const again = redraw; redraw = null; void again(); }
       const me = now();
       return { doing: '換教練、換衣服', ask: page === 'coach' ? '想讓誰當教練？' : page === 'mine' ? '存參考圖 → 請 AI 換衣服 → 上傳' : PAGES[page].ask, note: `現在：${me?.name || (under() ? `${under().name}・我的造型` : '你的 GLB')}`, warning: page === 'mine' ? mine.view.line : line, meters: [], options: options().map(({ does, ...o }, index) => ({ index, ...o })) };
     },
