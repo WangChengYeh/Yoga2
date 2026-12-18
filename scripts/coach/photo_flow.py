@@ -13,6 +13,7 @@ from photo_coach import build, generate_reference, render_review, GLB, save_clay
 from fit_photo_coach import fit, project, NAMES, ORIGIN
 from scipy.spatial.transform import Rotation
 from face_mesh_qa import source_landmarks, compare_aligned, improves
+from dense_face_fit import safe_candidate, objective, admissible, TRIALS, LATER_TRIALS
 from photo_refine import candidate, landmark_ids, landmark_points, validate_edits, PARAMS
 
 PROMPT = """Analyze the main adult subject in the input image. Return JSON only:
@@ -111,8 +112,8 @@ def guarded_fit(model,target):
         return {"accepted":True,"before_normalized_rmse":baseline,"after_normalized_rmse":error,"max_displacement_mm":max_mm,"shape":delta.tolist(),"camera":cam.tolist(),"landmark_ids":ids}
     return {"accepted":False,"before_normalized_rmse":baseline,"after_normalized_rmse":baseline,"camera":cam.tolist(),"landmark_ids":ids,"reason":"No safe improvement"}
 
-def aligned_comparison(photo, model, clay, target, camera, output):
-    """Crop around the observed face; match the projection used for fitting."""
+def alignment_geometry(photo, target, camera):
+    """Shared exact camera/crop for rendering and screen-space deformation."""
     yaw,pitch,roll,log_scale,tx,ty=camera
     rot=Rotation.from_euler("yxz",[-yaw,pitch,roll],degrees=True)
     eye=float(np.linalg.norm(target[1]-target[0]))
@@ -126,6 +127,11 @@ def aligned_comparison(photo, model, clay, target, camera, output):
     zoom=min(4.,850/max(w,h));width,height=max(1,round(w*zoom)),max(1,round(h*zoom))
     scale=np.exp(log_scale);center=np.array([(box[0]+w/2-tx)/scale,(ty-box[1]-h/2)/scale,2.])
     cfg={"width":width,"height":height,"scale":scale*zoom,"position":(ORIGIN+rot.inv().apply(center)).tolist(),"quaternion":rot.inv().as_quat().tolist()}
+    return crop, cfg
+
+def aligned_comparison(photo, model, clay, target, camera, output):
+    crop,cfg=alignment_geometry(photo,target,camera)
+    width,height=cfg["width"],cfg["height"]
     with tempfile.TemporaryDirectory(prefix="photo-flow-alignment-") as tmp:
         tmp=Path(tmp);config=tmp/"camera.json";config.write_text(json.dumps(cfg))
         subprocess.run(["node",str(Path(__file__).with_name("render_photo_alignment.mjs")),str(Path(model).resolve()),str(Path(clay).resolve()),str(config),str(tmp)],check=True,timeout=150)
@@ -152,11 +158,62 @@ do not claim a similarity percentage or final acceptance."""
 def model_round_paths(model):
     return [model,model.with_name(model.stem+"-clay.glb")]+[model.with_name(model.stem+s) for s in ("-confirm.jpg","-pose-check.jpg","-clay-confirm.jpg","-clay-pose-check.jpg","-face-landmarks.jpg","-aligned.jpg")]
 
+def dense_rounds(photo, output, clay, target, camera, report, max_rounds):
+    """Try bounded MediaPipe residual fields, then verify actual GLB renders.
+    Intermediate trials retain alignment overlays; every selected best gets
+    full color/clay five-view and pose QA. Human appearance review is mandatory.
+    """
+    best=output;best_clay=clay
+    sheet=Path(report["aligned_comparison"]);confirm=Path(report["reviews"][0]["confirm"])
+    previous=report["face_mesh"]
+    report.update(best_model=str(best),best_clay=str(best_clay),best_aligned=str(sheet),
+                  best_confirm=str(confirm),best_face_mesh=previous,dense_rounds=[],
+                  dense_status="DISABLED" if not max_rounds else "ROUND_LIMIT")
+    if not max_rounds:return
+    _,cfg=alignment_geometry(photo,target,camera)
+    for number in range(1,max_rounds+1):
+        candidates=[]
+        for trial,(strength,sigma,cw,mg) in enumerate(TRIALS if number==1 else LATER_TRIALS,1):
+            model=output.with_name(output.stem+f"-dense-{number:02d}-{trial}.glb")
+            paths=model_round_paths(model)
+            if any(p.exists() for p in paths):raise ValueError("Dense outputs already exist")
+            record={"round":number,"trial":trial,"model":str(model),"accepted":False,
+                    "strength":strength,"sigma":sigma,"color_weight":cw,"mouth_gain":mg}
+            report["dense_rounds"].append(record)
+            record["geometry"]=safe_candidate(best,output,sheet,cfg,model,strength,sigma=sigma,color_weight=cw,mouth_gain=mg)
+            if not record["geometry"]["candidate_written"]:
+                record["reason"]="Unsafe geometry";continue
+            new_clay=paths[1];save_clay(GLB(model,require_base=False),new_clay)
+            aligned=Path(aligned_comparison(photo,model,new_clay,target,camera,paths[-1]))
+            record.update(clay=str(new_clay),aligned=str(aligned))
+            record["face_mesh"]=compare_aligned(aligned,model.with_name(model.stem+"-face-landmarks.jpg"))
+            if admissible(previous,record["face_mesh"]):
+                record["objective"]=objective(record["face_mesh"]);candidates.append(record)
+            else:record["reason"]="Measured regression or no meaningful improvement"
+        for record in sorted(candidates,key=lambda r:r["objective"]):
+            reviews=[render_review(Path(record[k])) for k in ("model","clay")]
+            record["reviews"]=reviews
+            if any(r["status"]!="PASS" for r in reviews):
+                record["reason"]="Render/pose regression";continue
+            opinion=ai_json("compare",[photo,sheet,Path(record["aligned"]),confirm,Path(reviews[0]["confirm"])],COMPARE_PROMPT)
+            if not isinstance(opinion,dict) or opinion.get("preference") not in ("candidate","previous","uncertain") or not isinstance(opinion.get("reason"),str):
+                raise ValueError("Invalid dense visual comparison")
+            record["visual_comparison"]=opinion
+            if opinion["preference"]!="candidate":
+                record["reason"]="Visual improvement not established";continue
+            best=Path(record["model"]);best_clay=Path(record["clay"]);sheet=Path(record["aligned"])
+            previous=record["face_mesh"];confirm=Path(reviews[0]["confirm"]);record["accepted"]=True
+            report.update(best_model=str(best),best_clay=str(best_clay),best_aligned=str(sheet),
+                          best_confirm=str(confirm),best_face_mesh=previous)
+            break
+        else:
+            report["dense_status"]="NO_SAFE_IMPROVEMENT";break
+
 def refine_rounds(photo, output, clay, target, camera, report, max_rounds):
     """Retain every rendered candidate; only advance the best pointer after both gates."""
-    best=output;best_aligned=Path(report["aligned_comparison"]);best_confirm=Path(report["reviews"][0]["confirm"])
-    report["best_model"]=str(best);report["best_clay"]=str(clay);report["best_aligned"]=str(best_aligned);report["best_confirm"]=str(best_confirm)
-    report["best_face_mesh"]=report.get("face_mesh");report["rounds"]=[];report["refinement_status"]="DISABLED" if max_rounds==0 else "ROUND_LIMIT"
+    best=Path(report.get("best_model",output));best_aligned=Path(report.get("best_aligned",report["aligned_comparison"]));best_confirm=Path(report.get("best_confirm",report["reviews"][0]["confirm"]))
+    report["best_model"]=str(best);report["best_clay"]=report.get("best_clay",str(clay));report["best_aligned"]=str(best_aligned);report["best_confirm"]=str(best_confirm)
+    report["best_face_mesh"]=report.get("best_face_mesh",report.get("face_mesh"));report["rounds"]=[];report["refinement_status"]="DISABLED" if max_rounds==0 else "ROUND_LIMIT"
     if not max_rounds:return
     ids=report.get("fit",{}).get("landmark_ids") or landmark_ids(output)
     for number in range(1,max_rounds+1):
@@ -210,6 +267,8 @@ def run(photo, output, base, *, reference=None, max_rounds=3):
     if not reference:paths.append(ref)
     for number in range(1,max_rounds+1):
         paths.extend(model_round_paths(output.with_name(stem+f"-round-{number:02d}.glb")))
+        for trial in range(1,len(TRIALS)+1):
+            paths.extend(model_round_paths(output.with_name(stem+f"-dense-{number:02d}-{trial}.glb")))
     inputs={photo,Path(base).resolve()}|({ref} if reference else set())
     if len(set(paths))!=len(paths) or inputs.intersection(paths):raise ValueError("Outputs must not overwrite inputs")
     output.parent.mkdir(parents=True,exist_ok=True)
@@ -240,8 +299,12 @@ def run(photo, output, base, *, reference=None, max_rounds=3):
                 if report["face_mesh"]["status"]!="MEASURED":
                     report["stage"]="face_mesh_unmeasured"
                     return report
+                report["stage"]="dense_refinement"
+                dense_rounds(normalized,output,clay,target,report["fit"]["camera"],report,max_rounds)
+                report["stage"]="visual_review"
                 try:
-                    observations=ai_json("review",[normalized,Path(report["reviews"][0]["confirm"]),Path(report["reviews"][1]["confirm"]),Path(report["aligned_comparison"])],REVIEW_PROMPT)
+                    best_clay_confirm=Path(report["best_clay"]).with_name(Path(report["best_clay"]).stem+"-confirm.jpg")
+                    observations=ai_json("review",[normalized,Path(report["best_confirm"]),best_clay_confirm,Path(report["best_aligned"])],REVIEW_PROMPT)
                     if not isinstance(observations,dict) or any(not isinstance(observations.get(k),list) or any(not isinstance(v,str) for v in observations[k]) for k in ("observations","uncertain","recommendations")):
                         raise ValueError("Invalid AI review")
                     report["ai_review"]={k:observations[k] for k in ("observations","uncertain","recommendations")}

@@ -13,6 +13,7 @@ sys.path.insert(0,str(ROOT/"scripts/coach"))
 import photo_flow as f
 import photo_refine as refine
 import face_mesh_qa as meshqa
+import dense_face_fit as dense
 
 def analysis():
     p=[[.35,.35],[.65,.35],[.5,.48],[.5,.52],[.4,.62],[.6,.62],[.5,.60],[.5,.65],[.5,.8]]
@@ -112,6 +113,43 @@ class FlowTest(unittest.TestCase):
             self.assertEqual(report["refinement_status"],"FACE_MESH_REJECTED")
             self.assertEqual(report["best_model"],str(model))
             self.assertEqual(ai.call_count,1)
+    def test_dense_field_has_bounded_screen_plane_motion(self):
+        rng=np.random.default_rng(44)
+        q=rng.uniform([100,100],[300,300],(468,2))
+        q[[33,133,159,145]]=[140,180];q[[263,362,386,374]]=[240,180]
+        fn=dense.field([q+[5,0],q,q])
+        self.assertGreater(float(fn(q[[1]])[0,0]),0)
+        cfg={"quaternion":[0,0,0,1],"position":[0,1.7,2],"scale":1000,"width":400,"height":400}
+        vertices=np.array([[0,1.7,.14],[0,1.0,.14],[0,1.7,-.1]])
+        out=dense.displace(vertices,cfg,lambda xy:np.full_like(xy,1000.),1.)
+        self.assertLessEqual(np.linalg.norm(out[0]-vertices[0]),.008001)
+        np.testing.assert_allclose(out[1:],vertices[1:],atol=1e-7)
+        np.testing.assert_allclose(out[:,2],vertices[:,2],atol=1e-7)
+    def test_dense_loop_does_not_promote_unmeasured_model(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            p=Path(tmp);model=p/"model.glb";clay=p/"model-clay.glb"
+            report={"aligned_comparison":"base.jpg","reviews":[{"confirm":"base-confirm.jpg"}],"face_mesh":{"status":"MEASURED"}}
+            with patch.object(f,"alignment_geometry",return_value=(None,{})),patch.object(f,"safe_candidate",return_value={"candidate_written":True}),patch.object(f,"GLB"),patch.object(f,"save_clay"),patch.object(f,"aligned_comparison",return_value="aligned.jpg"),patch.object(f,"compare_aligned",return_value={"status":"UNMEASURED"}),patch.object(f,"render_review") as reviews:
+                f.dense_rounds(p/"photo.jpg",model,clay,None,None,report,1)
+            self.assertEqual(report["dense_status"],"NO_SAFE_IMPROVEMENT")
+            self.assertEqual(report["best_model"],str(model));reviews.assert_not_called()
+    def test_dense_loop_preserves_best_on_visual_veto(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            p=Path(tmp);model=p/"base.glb";clay=p/"base-clay.glb"
+            report={"aligned_comparison":"base.jpg","reviews":[{"confirm":"base-confirm.jpg"}],"face_mesh":{"status":"MEASURED"}}
+            candidate_report={"status":"MEASURED"}
+            with patch.object(f,"alignment_geometry",return_value=(None,{})),patch.object(f,"safe_candidate",return_value={"candidate_written":True}),patch.object(f,"GLB"),patch.object(f,"save_clay"),patch.object(f,"aligned_comparison",return_value="aligned.jpg"),patch.object(f,"compare_aligned",return_value=candidate_report),patch.object(f,"admissible",return_value=True),patch.object(f,"objective",return_value=.03),patch.object(f,"render_review",return_value={"status":"PASS","confirm":"candidate.jpg"}),patch.object(f,"ai_json",return_value={"preference":"uncertain","reason":"not natural"}):
+                f.dense_rounds(p/"photo.jpg",model,clay,None,None,report,1)
+            self.assertEqual(report["best_model"],str(model))
+            self.assertTrue(all(row["reason"]=="Visual improvement not established" for row in report["dense_rounds"]))
+    def test_dense_loop_selects_real_render_review_best_pointer(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            p=Path(tmp);model=p/"base.glb";clay=p/"base-clay.glb"
+            report={"aligned_comparison":"base.jpg","reviews":[{"confirm":"base-confirm.jpg"}],"face_mesh":{"status":"MEASURED"}}
+            with patch.object(f,"alignment_geometry",return_value=(None,{})),patch.object(f,"safe_candidate",return_value={"candidate_written":True}),patch.object(f,"GLB"),patch.object(f,"save_clay"),patch.object(f,"aligned_comparison",return_value="aligned.jpg"),patch.object(f,"compare_aligned",return_value={"status":"MEASURED"}),patch.object(f,"admissible",return_value=True),patch.object(f,"objective",side_effect=[.04,.03,.05]),patch.object(f,"render_review",return_value={"status":"PASS","confirm":"candidate.jpg"}),patch.object(f,"ai_json",return_value={"preference":"candidate","reason":"test"}):
+                f.dense_rounds(p/"photo.jpg",model,clay,None,None,report,1)
+            self.assertTrue(report["best_model"].endswith("-dense-01-2.glb"))
+            self.assertEqual(sum(row["accepted"] for row in report["dense_rounds"]),1)
     def test_bad_analysis_writes_failure_report(self):
         with tempfile.TemporaryDirectory() as tmp:
             p=Path(tmp);photo=p/"photo.jpg";output=p/"model.glb";Image.new("RGB",(500,500)).save(photo)
