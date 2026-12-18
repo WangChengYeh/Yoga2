@@ -266,6 +266,30 @@ class OutfitTests(unittest.TestCase):
         self.assertEqual(missing.exception.code, 404)
         httpd.shutdown()
 
+    def test_issue_1087_whose_outfit_by_player_string(self):
+        _, made, keep, _ = self.make()
+        httpd = ThreadingHTTPServer(('127.0.0.1', 0), server.handler(None, made))
+        threading.Thread(target=httpd.serve_forever, daemon=True).start()
+        base, me, other = f'http://127.0.0.1:{httpd.server_address[1]}', '1111222233334444', '9999888877776666'
+        get = lambda path: json.load(urllib.request.urlopen(base + path))
+        post = lambda path, headers, body=b'': urllib.request.urlopen(urllib.request.Request(base + path, data=body, method='POST', headers=headers))
+        post('/api/outfit', {'X-Outfit-Id': 'aaaaaaaaaaaaaaaa', 'X-Outfit-Coach': 'orange', 'X-Player-Id': me}, b'\xff\xd8\xff picture')
+        self.assertEqual(self.wait(made, 'aaaaaaaaaaaaaaaa')['state'], 'done')
+        post('/api/outfit', {'X-Outfit-Id': 'bbbbbbbbbbbbbbbb', 'X-Outfit-Coach': 'luna'}, b'\xff\xd8\xff picture')
+        self.wait(made, 'bbbbbbbbbbbbbbbb')
+        self.assertEqual(get(f'/api/player/{me}/outfits'), [{'id': 'aaaaaaaaaaaaaaaa', 'coach': 'orange'}])
+        self.assertEqual(get(f'/api/player/{other}/outfits'), [])
+        # made before owners: claimed once, then it is that player's; another's claim is refused
+        self.assertEqual(json.load(post('/api/outfit/bbbbbbbbbbbbbbbb/claim', {'X-Player-Id': other})), {'owner': True})
+        self.assertEqual(json.load(post('/api/outfit/bbbbbbbbbbbbbbbb/claim', {'X-Player-Id': other})), {'owner': True})
+        for one, who, code in (('bbbbbbbbbbbbbbbb', me, 409), ('cccccccccccccccc', me, 404), ('bbbbbbbbbbbbbbbb', 'x', 400)):
+            with self.assertRaises(urllib.error.HTTPError) as refused:
+                post(f'/api/outfit/{one}/claim', {'X-Player-Id': who})
+            self.assertEqual(refused.exception.code, code, one)
+        self.assertEqual(get(f'/api/player/{other}/outfits'), [{'id': 'bbbbbbbbbbbbbbbb', 'coach': 'luna'}])
+        self.assertEqual(json.load(open(os.path.join(keep, 'outfit-owners.json'))), {'aaaaaaaaaaaaaaaa': me, 'bbbbbbbbbbbbbbbb': other})
+        httpd.shutdown()
+
 
 
 class BuildingTests(unittest.TestCase):

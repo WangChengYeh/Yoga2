@@ -90,3 +90,22 @@ test('issue 1118: 「我有做GLB怎麼沒得選」: each one made for this devi
   assert.equal(await m2.again('b'.repeat(16)), true); assert.deepEqual(worn, ['阿中・我的造型']); assert.equal(asked.at(-1), `/api/outfit/${'b'.repeat(16)}/coach.glb`);
   assert.equal(await m2.again('c'.repeat(16)), false); assert.match(m2.view.line, /已經沒有這一套/); assert.equal(m2.made.length, 2, 'one the host has no more leaves the list');
 });
+test('issue 1087: 「輸入別人的 string 就可以拿他的東西」: a string lists its 造型 in the Cosplay 館, a tap puts one on; those made before owners are claimed once', async () => {
+  const { createMyOutfit, MADE_KEY } = await import('../src/flow/my-outfit.js'); const { createWardrobe } = await import('../src/flow/wardrobe.js');
+  const store = new Map([[MADE_KEY, JSON.stringify([{ id: 'a'.repeat(16), coach: 'luna' }, { id: 'b'.repeat(16), coach: 'man', claimed: true }])]]), storage = { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) };
+  const sent = [], asked = [], worn = []; let current = null;
+  const host = { send: async path => { sent.push(path); return { status: 200, data: { owner: true } }; },
+    ask: async path => { asked.push(path); return { status: 200, data: path.includes('gkmike') ? [{ id: 'd'.repeat(16), coach: 'orange' }, { id: 'nope' }] : [] }; }, take: async () => new Uint8Array([1]) };
+  const change = { use: async (glb, name) => { worn.push(name); current = name; return true; } };
+  const mine = createMyOutfit({ host, storage, change, later: () => {} }), w = createWardrobe({ mine, current: () => current, change });
+  w.enter(); await new Promise(r => setTimeout(r, 0));
+  assert.deepEqual(sent, [`/api/outfit/${'a'.repeat(16)}/claim`], 'only the one not claimed yet'); assert.equal(JSON.parse(store.get(MADE_KEY))[0].claimed, true);
+  await w.choose(w.view.options.findIndex(o => o.text === '我的造型')); await w.choose(w.view.options.findIndex(o => o.text === '看別人的造型'));
+  assert.ok(w.view.write, 'a box to write the string in'); assert.equal(w.heard('nobody here!'), '好，我去主機找。'); await new Promise(r => setTimeout(r, 0)); assert.match(w.view.warning, /不是一個字串/);
+  await w.choose(w.view.options.findIndex(o => o.text === '看別人的造型')); w.heard('gkmike'); await new Promise(r => setTimeout(r, 0));
+  assert.equal(asked.at(-1), '/api/player/gkmike/outfits'); assert.match(w.view.ask, /gkmike 的造型/);
+  assert.deepEqual(w.view.options.map(o => [o.text, o.side ?? o.lacks ?? null]), [['造型 1', '阿橘'], ['回上一頁', null]], 'a bad ID from the host is left out');
+  assert.equal(await w.choose(0), true); assert.deepEqual(worn, ['阿橘・我的造型']);
+  const kept = JSON.parse(store.get(MADE_KEY)); assert.equal(kept[0].id, 'd'.repeat(16)); assert.equal(kept[0].claimed, 'other', 'joins 我的造型, never claimed as this player\'s');
+  assert.equal(w.heard('again'), null, 'not listening any more');
+});
