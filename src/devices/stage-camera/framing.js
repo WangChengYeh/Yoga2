@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { all } from '../display/dom.js?v=0.18.95';
+import { all } from '../display/dom.js?v=0.18.96';
 const corners=box=>{const out=[];for(const x of [box.min.x,box.max.x])for(const y of [box.min.y,box.max.y])for(const z of [box.min.z,box.max.z])out.push(new THREE.Vector3(x,y,z));return out;};
 // A linear blend of non-negative normalized skin influences is inside the
 // union's convex envelope. Cache influence-local boxes once, then transform
