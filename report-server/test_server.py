@@ -442,6 +442,14 @@ class TunnelTest(unittest.TestCase):
         json.dump({'url': 'https://evil.example.com'}, open(file, 'w'))
         self.assertEqual(tunnel.ngrok_url(file, here), '', 'only an ngrok address')
 
+    def test_cloudflare_backs_off_when_nothing_comes(self):
+        import tunnel
+        waits, pause = [], 5
+        for worked in (False, False, False, False, False, False, False, True):
+            pause = tunnel.backoff(pause, worked)
+            waits.append(pause)
+        self.assertEqual(waits, [30, 60, 120, 240, 480, 600, 600, 5])
+
     def test_two_tunnels_both_published_ngrok_first(self):
         import tunnel
         sent = []

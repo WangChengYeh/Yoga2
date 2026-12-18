@@ -2,6 +2,10 @@
 
 
 
+## v0.18.101
+
+- 主機的 Cloudflare 通道：新網址等 5 分鐘再放棄；連不上就越等越久再重開（最多 10 分鐘），不再每分鐘重開被 Cloudflare 擋（429）。
+
 ## v0.18.100
 
 - 主機同時開兩條通道：ngrok（固定網址）和 Cloudflare（人：「2 tunnels, cloud flare and ngrok」）。兩個網址都公布，App 先試 ngrok，接不上就用 Cloudflare；回報問題也一樣。

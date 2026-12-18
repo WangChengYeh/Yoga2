@@ -134,7 +134,10 @@ def run_ngrok(fixed, port, addresses):
 
 
 def run_cloudflare(cloudflared, port, addresses):
-    """cloudflared stopped (network change, sleep): start again, publish the new address."""
+    """cloudflared stopped (network change, sleep): start again, publish the new address. A new name may take minutes to resolve, so
+    it is given 5 minutes; and each start that comes to nothing waits longer before the next (Cloudflare answers 429 to one that asks
+    every minute, 2026-12-19), up to 10 minutes."""
+    pause = 5
     while True:
         tunnel = subprocess.Popen([cloudflared, 'tunnel', '--no-autoupdate', '--url', f'http://127.0.0.1:{port}'],
                                   stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
@@ -145,7 +148,7 @@ def run_cloudflare(cloudflared, port, addresses):
             match = URL_RE.search(line)
             if match and not published:
                 url = match.group(0)
-                if reachable(url):
+                if reachable(url, tries=150):
                     addresses.set('cloudflare', url)
                     published = True
                 else:
@@ -153,8 +156,14 @@ def run_cloudflare(cloudflared, port, addresses):
                     tunnel.terminate()
         tunnel.wait()
         addresses.set('cloudflare', '')
-        print(f'cloudflared exited ({tunnel.returncode}); restarting in 5 s', flush=True)
-        time.sleep(5)
+        pause = backoff(pause, published)
+        print(f'cloudflared exited ({tunnel.returncode}); restarting in {pause} s', flush=True)
+        time.sleep(pause)
+
+
+def backoff(pause, worked):
+    """The wait before starting again: 5 s after a tunnel that worked; after one that came to nothing, twice the last, at most 10 minutes."""
+    return 5 if worked else min(600, max(30, pause * 2))
 
 if __name__ == '__main__':
     main()
