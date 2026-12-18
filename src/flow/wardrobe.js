@@ -19,7 +19,7 @@ export function createWardrobe({ clothes = null /* coach/model/clothes.js */, mi
     if (page === 'coach') { const me = now(); return [...coaches.map(c => ({ text: c.name, does: () => coach(c), ...(c === me ? { lacks: '現在的教練' } : c.ready ? { side: c.file ? `${MB(c.bytes)} MB` : '' } : { lacks: '準備中' }) })),
       ...(mine ? [{ text: '我的造型', side: { sent: '製作中', failed: '沒做成' }[mine.view.state] || '', does: () => turn('mine') }] : []),
       ...(clothes ? [{ text: '換衣服', side: clothes.worn('top')?.name || '', does: () => turn('top') }, { text: '換褲子', side: clothes.worn('bottom')?.name || '', does: () => turn('bottom') }] : [])]; }
-    if (page === 'mine') return [{ text: '① 存參考圖', side: mine.view.coach, does: () => mine.reference() }, { text: '② 上傳新造型', ...(mine.view.state === 'sent' ? { lacks: '製作中' } : {}), does: () => mine.upload() }, { text: '回上一頁', does: () => turn('coach') }];
+    if (page === 'mine') return [...(mine.made || []).map(o => ({ text: `造型 ${o.number}`, does: () => mine.again(o.id), ...(o.worn && under() ? { lacks: '穿著' } : { side: o.coach }) })), { text: '① 存參考圖', side: mine.view.coach, does: () => mine.reference() }, { text: '② 上傳新造型', ...(mine.view.state === 'sent' ? { lacks: '製作中' } : {}), does: () => mine.upload() }, { text: '回上一頁', does: () => turn('coach') }];
     const on = clothes.worn(page); return [...clothes.all(page).map(g => ({ text: g.name, does: () => garment(g), ...(g === on ? { lacks: '穿著' } : {}) })), { text: PAGES[page].own, does: () => garment(null), ...(on ? {} : { lacks: '穿著' }) }, { text: '回上一頁', does: () => turn('coach') }];
   };
   async function garment(g) {
