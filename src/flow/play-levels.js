@@ -419,7 +419,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
   const flow = {
     // A level tool or phrase (coach-tools.js): what the coach says back, or null when it does not
     // apply now (then the phrase means something else, e.g. 「再一次」 in the lesson repeats the movement).
-    known: id => order.some(l => l.id === id), command(step, by = 'voice') { // known: in the town now (a player's own one comes a moment after the start)
+    command(step, by = 'voice') {
       const at = state.phase, inLevel = at !== 'map';
       const firstOpen = () => order.find((l, i) => isLesson(l) && open(i) && !progress.done[l.id]) || order.find((l, i) => isLesson(l) && open(i));
       const goTo = level => {

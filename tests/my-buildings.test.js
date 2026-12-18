@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs';
 // 建築公司、我的街區 (issue 1007; the person, 2026-12-18: 「客人講幾句話…做一個building, 弄成zip, 放入app 內」「每個人一個block,16個building」
 // 「就是變成一個issue, 你要收issue, 建building, 跟GLB 一樣放Google drive」).
 import test from 'node:test';
@@ -211,28 +210,6 @@ test('the person: 「My string is cywang」: a name given to this device\'s stri
   await c.choose(c.view.options.findIndex(o => o.text === '公開的字串')); assert.equal(c.view.options[0].text, 'luna-fan（你）');
 });
 
-test('issue 1104: 「點一下加入我的building，再點一下才是go」: one tap adds it, the page starts again once it is here even in the 建築公司, and she walks in', async () => {
-  const went = [], reloads = [], timers = [], frees = [], storage = memory(); let state = 'building';
-  const h = { send: async () => ({ status: 200, data: {} }), take: async () => new Uint8Array([1]),
-    ask: async path => path === '/api/player/cywang/buildings' ? { status: 200, data: [{ id: 'a'.repeat(16), name: '燈塔' }] } : path.startsWith('/api/building/') ? { status: 200, data: { state, name: '燈塔', version: 'v1' } } : { status: 404, data: {} } };
-  const mine = createMyBuildings({ host: h, store: { put: async () => {}, get: async () => null }, storage, me: () => '1111222233334444', free: waited => (frees.push(waited), waited), reload: () => reloads.push(1), later: fn => timers.push(fn) });
-  const c = createCompany({ mine, go: id => (went.push(id), '好') }); c.enter(); await c.choose(c.view.options.findIndex(o => o.text === '我的街區'));
-  await c.choose(c.view.options.findIndex(o => o.text === '看別人的房子')); c.heard('cywang'); for (let i = 0; i < 6; i++) await new Promise(r => setTimeout(r, 0));
-  const tower = () => c.view.options.find(o => o.text === '燈塔');
-  assert.match(tower().side, /加進來，走過去/); await c.choose(tower().index); assert.match(c.view.warning, /下載好就帶你走過去/);
-  assert.equal(tower().side, '蓋好就帶你過去', 'on its way: a tap does not add it twice');
-  while (timers.length) { await timers.shift()(); if (state === 'building') state = 'done'; }
-  assert.equal(reloads.length, 1, 'started again for it'); assert.ok(frees.includes(true), 'even in a room: she waits for it');
-  assert.equal(mine.arrived(), `own-${'a'.repeat(8)}`, 'after the start: walk in'); assert.equal(mine.arrived(), null, 'once');
-  assert.equal(tower().side, '按一下走過去'); await c.choose(tower().index); assert.deepEqual(went, [`own-${'a'.repeat(8)}`]);
-});
-
-test('issue 1104: after the start, the one she tapped is walked into only once it stands in the town', async () => {
-  const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8'), levels = readFileSync(new URL('../src/flow/play-levels.js', import.meta.url), 'utf8');
-  assert.match(app, /myBuildings\.arrived\(\)[^\n]*levels\.known\?\.\(own\)[^\n]*setTimeout\(walk/, 'asked again until it is there');
-  assert.match(levels, /known: id => order\.some\(l => l\.id === id\)/);
-});
-
 test('the person: 「做「綁定碼」功能」: one phone gives a code, the new one takes its string and its buildings, then starts again', async () => {
   const storage = memory(), reloads = [], sent = []; let me = '1111222233334444';
   const h = { send: async (path, body, headers) => { sent.push(path); if (path === '/api/player/pair') return { status: 200, data: { code: '123456', seconds: 600 } }; if (path === '/api/player/pair/123456') return { status: 200, data: { player: 'a'.repeat(16) } }; return { status: 404, data: {} }; },
@@ -243,4 +220,18 @@ test('the person: 「做「綁定碼」功能」: one phone gives a code, the ne
   assert.match((await mine.pair('12')).why, /6 個數字/); assert.match((await mine.pair('999999')).why, /不對，或已經過期/);
   await c.choose(c.view.options.findIndex(o => o.text === '輸入綁定碼')); assert.match(c.heard('碼是 123456'), /綁定中/); for (let i = 0; i < 6; i++) await new Promise(r => setTimeout(r, 0));
   assert.equal(me, 'a'.repeat(16), 'this phone has that string now'); assert.deepEqual(mine.list.map(o => [o.id, o.state, o.claimed]), [['b'.repeat(16), 'sent', true]], 'its buildings come in as its own'); assert.equal(reloads.length, 1);
+});
+
+test('issue 1104: 「改成：第一次加進來，第二次才走過去」: the first tap adds it and she stays; once it is here the next tap walks her there', async () => {
+  const went = [], timers = [], storage = memory();
+  const h = { send: async () => ({ status: 200, data: {} }), take: async () => new Uint8Array([1]),
+    ask: async path => path === '/api/player/cywang/buildings' ? { status: 200, data: [{ id: 'a'.repeat(16), name: '燈塔' }] } : path.startsWith('/api/building/') ? { status: 200, data: { state: 'done', name: '燈塔', version: 'v1' } } : { status: 404, data: {} } };
+  const mine = createMyBuildings({ host: h, store: { put: async () => {}, get: async () => null }, storage, me: () => '1111222233334444', free: () => false, later: fn => timers.push(fn) });
+  const c = createCompany({ mine, go: id => (went.push(id), '好') }); c.enter(); await c.choose(c.view.options.findIndex(o => o.text === '我的街區'));
+  await c.choose(c.view.options.findIndex(o => o.text === '看別人的房子')); c.heard('cywang'); for (let i = 0; i < 6; i++) await new Promise(r => setTimeout(r, 0));
+  const tower = () => c.view.options.find(o => o.text === '燈塔');
+  assert.equal(tower().side, '按一下加進來'); await c.choose(tower().index); assert.match(c.view.warning, /再按一下就走過去/); assert.deepEqual(went, [], 'the first tap only adds it');
+  assert.equal(tower().lacks, '下載中，好了再按一下');
+  while (timers.length) await timers.shift()();
+  assert.equal(tower().side, '按一下走過去'); await c.choose(tower().index); assert.deepEqual(went, [`own-${'a'.repeat(8)}`], 'the second walks her there');
 });
