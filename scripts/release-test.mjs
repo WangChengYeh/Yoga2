@@ -443,7 +443,7 @@ try {
   {
     const i579 = await page(`${H} const m=document.getElementById('practice-settings'); const on=()=>window.__yoga2Controls?.();
       if(L.state.phase!=='show'){ await T.call('go_level',{number:${levels[0].number}}); await until(()=>L.state.phase==='show',180000); }
-      await until(()=>L.drivesCoach(),60000); /* the show itself has begun: its phase comes first, while it loads */ const F=()=>window.__yoga2FramesDrawn?.()??0, f0=F(); await until(()=>F()>f0+1,20000); /* who has the camera is decided each frame */ const during=on(); m.open=true; await sleep(300); const menuOpen=on();
+      await until(()=>L.drivesCoach(),60000); /* the show itself has begun: its phase comes first, while it loads */ const F=()=>window.__yoga2FramesDrawn?.()??0, f0=F(); await until(()=>F()>f0+1,20000); /* who has the camera is decided each frame */ const during=on(); m.open=true; const fm=F(); await until(()=>F()>fm+1,20000); /* decided each frame: two drawn (300 ms was less than one frame on the CPU renderer, 0.19.0 test) */ const menuOpen=on();
       document.getElementById('play-mode').click(); await until(()=>L.state.phase==='map',30000); await sleep(1500); const leftWithMenu=on();
       const f1=F(); m.open=false; await until(()=>F()>f1+1,20000); const after=on();
       return {during,menuOpen,leftWithMenu,after,phase:L.state.phase};`);
@@ -489,7 +489,7 @@ try {
       const ok=await until(()=>{const p=L.state.phase+':'+(L.state.level||''); if(seen.at(-1)!==p)seen.push(p); return L.state.phase==='show'&&L.state.level==='${level.id}';},180000);
       await sleep(4000);
       // By the show's name, not the address: from a place's pack the address is a blob (2026-12-17: every level failed here while its music played).
-      await until(()=>window.__yoga2Sound?.()?.name==='${level.show}',${music.has(level.show) ? 15000 : 1000}); const wa=window.__yoga2Sound?.(), t1=wa?.time; await sleep(400); const plays=wa?{name:wa.name,via:wa.via,state:wa.state,moves:wa.time>t1}:null;
+      const w0=performance.now(); await until(()=>window.__yoga2Sound?.()?.name==='${level.show}',${music.has(level.show) ? 15000 : 1000}); const waited=Math.round(performance.now()-w0), wa=window.__yoga2Sound?.(), t1=wa?.time, s1=L.showTime, f1=window.__yoga2FramesDrawn?.(); await sleep(400); const t2=wa?.time; const plays=wa?{name:wa.name,via:wa.via,state:wa.state,moves:t2>t1,t1:+(t1??-1).toFixed(2),t2:+(t2??-1).toFixed(2),waited,show:[s1,L.showTime],frames:(window.__yoga2FramesDrawn?.()??0)-(f1??0),waitsTap:L.showWaitsForTap??null}:null; /* numbers to tell a stuck clock from a slow page (0.19.0 test) */
       return {ok,said:r.text,seen,secs:Math.round((performance.now()-t0)/100)/10,top:top(),bar:bar(),panel:panel(),driven:L.drivesCoach(),plays};`);
     check(`${tag}: walk in, the show starts (${byNext ? '下一關 from the last level' : 'from the map'})`, go.ok, `${go.secs} s, ${go.seen.join(' > ')}`);
     if (!go.ok) { await shot(`${level.id}-stuck`); break; }
