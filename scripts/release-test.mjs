@@ -270,6 +270,7 @@ try {
   // camera image (the camera is on here, a fake device), and no camera.png. The server is stubbed.
   const i297 = await page(`${H} const real=window.fetch; let body=null;
     window.fetch=async(u,o)=>{u=String(u); if(/report-url/.test(u))return new Response(JSON.stringify({content:btoa(JSON.stringify({url:'https://reports.test'}))}));
+      if(u.startsWith('https://reports.test/api/status'))return new Response(JSON.stringify({ready:true})); // the host is asked first whether it answers (v0.18.100, two addresses)
       if(u.startsWith('https://reports.test/'))return (body=new Uint8Array(await o.body.arrayBuffer()), new Response(JSON.stringify({url:'https://github.com/WangChengYeh/Yoga2/issues/1'})));
       return real(u,o);};
     try{ const cameraOn=Boolean(document.getElementById('camera-video')?.srcObject); document.getElementById('report-note').value='full test 297';
@@ -284,6 +285,7 @@ try {
   // Issue 297 (third ask): the line can be said: 「回報問題」, then the next sentence.
   const i297v = await page(`${H} const $=id=>document.getElementById(id), real=window.fetch; let note=null;
     window.fetch=async(u,o)=>{u=String(u); if(/report-url/.test(u))return new Response(JSON.stringify({content:btoa(JSON.stringify({url:'https://reports.test'}))}));
+      if(u.startsWith('https://reports.test/api/status'))return new Response(JSON.stringify({ready:true})); // the host is asked first whether it answers (v0.18.100, two addresses)
       if(u.startsWith('https://reports.test/'))return (note=decodeURIComponent(o.headers['X-Report-Note']||''), new Response(JSON.stringify({url:'https://github.com/WangChengYeh/Yoga2/issues/1'})));
       return real(u,o);};
     try{ const say=async t=>{$('voice-reply').textContent='';$('voice-input').value=t;$('voice-form').requestSubmit();await until(()=>$('voice-reply').textContent,8000);return $('voice-reply').textContent;};
