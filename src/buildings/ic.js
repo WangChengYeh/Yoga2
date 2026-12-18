@@ -2,7 +2,7 @@
 // facade with horizontal mullions, taller slab tower on the right, low annex on the left,
 // entrance canopy, a generic IC sign block, lawn and trees. No company name or logo.
 import * as THREE from 'three';
-import { flat, B, roof, W, D } from './kit.js?v=0.18.92';
+import { flat, B, roof, W, D } from './kit.js?v=0.18.93';
 
 export default function ic(paint) {
   const g = new THREE.Group(), k = roof(paint);
