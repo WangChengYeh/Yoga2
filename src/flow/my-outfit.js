@@ -2,12 +2,12 @@
 // saves the coach's picture, has an AI of their own dress it anew, sends that one picture to our host under an ID made here (64 random bits, kept
 // on this device only), and when the host has made the GLB (minutes) it is fetched by that ID and becomes the coach. This module owns that job:
 // what was sent, how far it is, taking the result. Changing the coach is coach-glb.js's.
-import { COACHES, coachFile, MINE } from '../coach/model/coaches.js?v=0.18.68';
-import { net as theNet } from '../devices/net/index.js?v=0.18.68';
-import { createHost } from '../devices/net/host.js?v=0.18.68';
-import { pickPicture } from '../devices/display/pick-picture.js?v=0.18.68';
-import { saveFile, savedMessage } from './save-file.js?v=0.18.68';
-import { createCoachSwitch } from '../coach/model/coach-glb.js?v=0.18.68';
+import { COACHES, coachFile, MINE } from '../coach/model/coaches.js?v=0.18.69';
+import { net as theNet } from '../devices/net/index.js?v=0.18.69';
+import { createHost } from '../devices/net/host.js?v=0.18.69';
+import { pickPicture } from '../devices/display/pick-picture.js?v=0.18.69';
+import { saveFile, savedMessage } from './save-file.js?v=0.18.69';
+import { createCoachSwitch } from '../coach/model/coach-glb.js?v=0.18.69';
 
 export const MY_OUTFIT_KEY = 'yoga2.my-outfit.v1', EVERY = 15000;
 const newId = () => [...crypto.getRandomValues(new Uint8Array(8))].map(b => b.toString(16).padStart(2, '0')).join('');
