@@ -1,11 +1,11 @@
-import { net } from '../net/index.js?v=0.18.101';
-import { trackWebGPUCompletion } from '../gpu/completion.js?v=0.18.101';
-import { trackWebGPU } from '../gpu/tracker.js?v=0.18.101';
-import { normalizeContextWindow } from './context-settings.js?v=0.18.101';
-import { aiErrorDetail, aiErrorCode, cleanAIText } from './diagnostics.js?v=0.18.101';
-import { generationOptions } from './native.js?v=0.18.101';
-import { webCandidates } from './choice.js?v=0.18.101';
-import { loadLitert, litertGenerate, importModelFile, corruptModel, forgetModel } from './litert-web.js?v=0.18.101';
+import { net } from '../net/index.js?v=0.18.102';
+import { trackWebGPUCompletion } from '../gpu/completion.js?v=0.18.102';
+import { trackWebGPU } from '../gpu/tracker.js?v=0.18.102';
+import { normalizeContextWindow } from './context-settings.js?v=0.18.102';
+import { aiErrorDetail, aiErrorCode, cleanAIText } from './diagnostics.js?v=0.18.102';
+import { generationOptions } from './native.js?v=0.18.102';
+import { webCandidates } from './choice.js?v=0.18.102';
+import { loadLitert, litertGenerate, importModelFile, corruptModel, forgetModel } from './litert-web.js?v=0.18.102';
 const gpuCompletion=trackWebGPUCompletion({onEvent:event=>self.postMessage({type:'gpu-completion',event})});
 const gpuMemory=trackWebGPU({onEvent:event=>{sendMemory();self.postMessage({type:'gpu-event',event});}});
 function sendMemory(){gpuCompletion.flush();self.postMessage({type:'gpu-memory',snapshot:{at:new Date().toISOString(),stage,completion:gpuCompletion.snapshot,buffers:gpuMemory.snapshot,workerHeap:globalThis.performance?.memory?{usedBytes:performance.memory.usedJSHeapSize,totalBytes:performance.memory.totalJSHeapSize}:null}});}
@@ -47,7 +47,7 @@ self.onmessage=async({data})=>{
    // Gemma 4 when the GPU has 16-bit math and it has not failed here before (llm-choice.js);
    // otherwise there is no AI in the browser.
    // With the version and no cached copy (issue 359: v0.16.39 got the old list, still Gemma 4, and never tried Qwen).
-   const manifest=await net.json(new URL('./llm-models.json?v=0.18.101',self.location.href),{init:{cache:'no-cache'}}).then(m=>m||{web:[]}).catch(()=>({web:[]}));
+   const manifest=await net.json(new URL('./llm-models.json?v=0.18.102',self.location.href),{init:{cache:'no-cache'}}).then(m=>m||{web:[]}).catch(()=>({web:[]}));
    if(data.modelFile){
     try{await importModelFile(data.modelFile,manifest,{progress:(progress,text)=>self.postMessage({type:'progress',progress,detail:cleanAIText(text||'')})});}
     catch(error){self.postMessage({type:'error',stage,code:error?.code==='MODEL_FILE_WRONG'?'MODEL_FILE_WRONG':'MODEL_FILE_SAVE',error:aiErrorDetail(error)});return;}

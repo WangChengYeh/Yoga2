@@ -3,7 +3,7 @@
 // coach. A ray through a beach of a million triangles takes a third of a second, so the place is drawn once, when she comes
 // in, on a coarse map: how much surface there is in each half metre. A wall fills its squares; a rope, a lamp post or grass does not.
 import * as THREE from 'three';
-import { solids, HER } from '../../show-kit/sight.js?v=0.18.101';
+import { solids, HER } from '../../show-kit/sight.js?v=0.18.102';
 
 const CELL = .5, WIDE = 40, LOW = .35, HIGH = 8.35, SIDE = Math.ceil(2 * WIDE / CELL), LAYERS = Math.ceil((HIGH - LOW) / CELL), WALL = .2; // m², of the .25 a wall has in a square
 const LINES = [-.5, 0, .5].flatMap(x => [-.3, .1, .5].map(y => [x, y])), STOPS = 4, STEP = .25, BEFORE = .5;

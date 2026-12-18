@@ -2,9 +2,9 @@
 // city, and the coach as she stands up there in a small print on it. It is taken from the 3D itself, laid out here, shown
 // in the middle of the screen and kept by the phone when the person says so. Nothing is sent anywhere.
 import * as THREE from 'three';
-import { bonesOf } from '../show-kit/bones.js?v=0.18.101';
-import { coachName } from '../show-kit/name.js?v=0.18.101';
-import { saveFile, savedMessage } from './save-file.js?v=0.18.101';
+import { bonesOf } from '../show-kit/bones.js?v=0.18.102';
+import { coachName } from '../show-kit/name.js?v=0.18.102';
+import { saveFile, savedMessage } from './save-file.js?v=0.18.102';
 
 const WIDE = 1200, HIGH = 1600, PRINT = { x: 60, y: 64, w: 400, h: 500, edge: 22, foot: 62, turn: -.07 };
 
