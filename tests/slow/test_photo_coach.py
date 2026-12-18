@@ -63,6 +63,29 @@ class PhotoCoachTests(unittest.TestCase):
             self.assertEqual(result["status"], "FAIL")
             self.assertFalse(any(p.exists() for p in coach.review_paths(output)))
 
+    def test_compact_drops_only_dead_image_views(self):
+        glb = coach.GLB(BASE)
+        image = glb.j["images"][5]
+        old = glb.j["bufferViews"][image["bufferView"]]
+        start, size = old["byteOffset"], old["byteLength"]
+        payload = bytes(glb.binary[start:start+size])
+        image["bufferView"] = glb.add_buffer(payload)
+        before = [glb.read_acc(i) for i in range(len(glb.j["accessors"]))]
+        size_before = len(glb.binary)
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "compact.glb"
+            glb.save(out)
+            reload = coach.GLB(out, require_base=False)
+            self.assertLess(len(reload.binary), size_before)
+            for i, old in enumerate(before):
+                np.testing.assert_array_equal(reload.read_acc(i), old)
+            view = reload.j["bufferViews"][reload.j["images"][5]["bufferView"]]
+            start = view["byteOffset"]
+            self.assertEqual(reload.binary[start:start+view["byteLength"]], payload)
+            packed = out.read_bytes()
+            reload.save(out)
+            self.assertEqual(out.read_bytes(), packed)
+
     def test_reject_unknown_base_and_reference(self):
         with tempfile.TemporaryDirectory() as tmp:
             p = Path(tmp) / "fake.glb"
