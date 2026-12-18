@@ -12,6 +12,7 @@ from PIL import Image, ImageOps, ImageDraw
 from photo_coach import build, generate_reference, render_review, GLB, save_clay, fit_adjustment, welded_normals
 from fit_photo_coach import fit, project, NAMES, ORIGIN
 from scipy.spatial.transform import Rotation
+from face_mesh_qa import source_landmarks, compare_aligned, improves
 from photo_refine import candidate, landmark_ids, landmark_points, validate_edits, PARAMS
 
 PROMPT = """Analyze the main adult subject in the input image. Return JSON only:
@@ -149,20 +150,20 @@ Prefer candidate only for a clear visual improvement without new defects. This i
 do not claim a similarity percentage or final acceptance."""
 
 def model_round_paths(model):
-    return [model,model.with_name(model.stem+"-clay.glb")]+[model.with_name(model.stem+s) for s in ("-confirm.jpg","-pose-check.jpg","-clay-confirm.jpg","-clay-pose-check.jpg","-aligned.jpg")]
+    return [model,model.with_name(model.stem+"-clay.glb")]+[model.with_name(model.stem+s) for s in ("-confirm.jpg","-pose-check.jpg","-clay-confirm.jpg","-clay-pose-check.jpg","-face-landmarks.jpg","-aligned.jpg")]
 
 def refine_rounds(photo, output, clay, target, camera, report, max_rounds):
     """Retain every rendered candidate; only advance the best pointer after both gates."""
     best=output;best_aligned=Path(report["aligned_comparison"]);best_confirm=Path(report["reviews"][0]["confirm"])
     report["best_model"]=str(best);report["best_clay"]=str(clay);report["best_aligned"]=str(best_aligned);report["best_confirm"]=str(best_confirm)
-    report["rounds"]=[];report["refinement_status"]="DISABLED" if max_rounds==0 else "ROUND_LIMIT"
+    report["best_face_mesh"]=report.get("face_mesh");report["rounds"]=[];report["refinement_status"]="DISABLED" if max_rounds==0 else "ROUND_LIMIT"
     if not max_rounds:return
     ids=report.get("fit",{}).get("landmark_ids") or landmark_ids(output)
     for number in range(1,max_rounds+1):
         record={"round":number,"previous_model":str(best),"accepted":False}
         report["rounds"].append(record)
         try:
-            proposal=ai_json("refine",[photo,best_aligned,best_confirm],REFINE_PROMPT)
+            proposal=ai_json("refine",[photo,best_aligned,best_confirm],REFINE_PROMPT+"\nMediaPipe measured differences: "+json.dumps(report["best_face_mesh"]))
             if not isinstance(proposal,dict) or not isinstance(proposal.get("edits"),dict) or not isinstance(proposal.get("reason"),str):
                 raise ValueError("Invalid AI refinement proposal")
             record["proposal"]=proposal
@@ -183,6 +184,9 @@ def refine_rounds(photo, output, clay, target, camera, report, max_rounds):
                 record["reason"]="Render/pose regression";report["refinement_status"]="TECHNICAL_REJECTED";break
             aligned=Path(aligned_comparison(photo,model,new_clay,target,camera,paths[-1]))
             confirm=Path(reviews[0]["confirm"]);record["aligned"]=str(aligned)
+            record["face_mesh"]=compare_aligned(aligned,model.with_name(model.stem+"-face-landmarks.jpg"))
+            if not improves(report["best_face_mesh"],record["face_mesh"]):
+                record["reason"]="MediaPipe contour/landmark improvement not established";report["refinement_status"]="FACE_MESH_REJECTED";break
             opinion=ai_json("compare",[photo,best_aligned,aligned,best_confirm,confirm],COMPARE_PROMPT)
             if not isinstance(opinion,dict) or opinion.get("preference") not in ("candidate","previous","uncertain") or not isinstance(opinion.get("reason"),str):
                 raise ValueError("Invalid AI comparison")
@@ -190,7 +194,7 @@ def refine_rounds(photo, output, clay, target, camera, report, max_rounds):
             if opinion["preference"]!="candidate":
                 record["reason"]="Visual improvement not established";report["refinement_status"]="VISUAL_REJECTED";break
             record["accepted"]=True;best=model;best_aligned=aligned;best_confirm=confirm
-            report.update(best_model=str(best),best_clay=str(new_clay),best_aligned=str(aligned),best_confirm=str(confirm))
+            report.update(best_model=str(best),best_clay=str(new_clay),best_aligned=str(aligned),best_confirm=str(confirm),best_face_mesh=record["face_mesh"])
         except Exception as exc:
             record["error"]=type(exc).__name__;report["refinement_status"]="ERROR";break
 
@@ -202,7 +206,7 @@ def run(photo, output, base, *, reference=None, max_rounds=3):
     clay=output.with_name(stem+"-clay.glb")
     ref=Path(reference).resolve() if reference else output.with_name(stem+"-reference.png")
     report_path=output.with_name(stem+"-flow.json")
-    paths=[output,clay,report_path]+[output.with_name(stem+s) for s in ("-confirm.jpg","-pose-check.jpg","-clay-confirm.jpg","-clay-pose-check.jpg","-aligned.jpg")]
+    paths=[output,clay,report_path]+[output.with_name(stem+s) for s in ("-confirm.jpg","-pose-check.jpg","-clay-confirm.jpg","-clay-pose-check.jpg","-face-landmarks.jpg","-aligned.jpg")]
     if not reference:paths.append(ref)
     for number in range(1,max_rounds+1):
         paths.extend(model_round_paths(output.with_name(stem+f"-round-{number:02d}.glb")))
@@ -217,7 +221,7 @@ def run(photo, output, base, *, reference=None, max_rounds=3):
             with Image.open(photo) as im:
                 im=ImageOps.exif_transpose(im).convert("RGB");im.thumbnail((2048,2048));size=im.size;im.save(normalized,quality=95)
             analysis=ai_json("analysis",[normalized],PROMPT)
-            target=validate_analysis(analysis,size)
+            target=source_landmarks(normalized,validate_analysis(analysis,size))
             report["analysis"]=analysis;report["stage"]="reference"
             report["reference_provider"]="caller_supplied_estimate" if reference else generate_reference(normalized,ref)
             report["stage"]="build"
@@ -231,7 +235,11 @@ def run(photo, output, base, *, reference=None, max_rounds=3):
             if report["technical_status"]=="PASS":
                 report["stage"]="alignment"
                 report["aligned_comparison"]=aligned_comparison(normalized,output,clay,target,report["fit"]["camera"],output.with_name(stem+"-aligned.jpg"))
+                report["face_mesh"]=compare_aligned(report["aligned_comparison"],output.with_name(stem+"-face-landmarks.jpg"))
                 report["stage"]="visual_review"
+                if report["face_mesh"]["status"]!="MEASURED":
+                    report["stage"]="face_mesh_unmeasured"
+                    return report
                 try:
                     observations=ai_json("review",[normalized,Path(report["reviews"][0]["confirm"]),Path(report["reviews"][1]["confirm"]),Path(report["aligned_comparison"])],REVIEW_PROMPT)
                     if not isinstance(observations,dict) or any(not isinstance(observations.get(k),list) or any(not isinstance(v,str) for v in observations[k]) for k in ("observations","uncertain","recommendations")):

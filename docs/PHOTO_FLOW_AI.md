@@ -4,7 +4,7 @@
 
 ## 執行
 
-需要 Node.js、Chrome、Python、NumPy、Pillow、SciPy、專案的既有男性 MakeHuman Base。若使用 OpenAI，另需 OpenAI SDK、自有 API key 和支援影像輸入的模型。此路徑會將去除 EXIF 的照片和渲染圖傳給使用者配置的 AI 服務，可能計費。只處理本人或已獲同意的照片。照片、GLB、比對與報告留在私有目錄，不提交 Git。
+需要 Node.js、Chrome、Python、NumPy、Pillow、SciPy、MediaPipe、OpenCV、專案的既有男性 MakeHuman Base。若使用 OpenAI，另需 OpenAI SDK、自有 API key 和支援影像輸入的模型。此路徑會將去除 EXIF 的照片和渲染圖傳給使用者配置的 AI 服務，可能計費。只處理本人或已獲同意的照片。照片、GLB、比對與報告留在私有目錄，不提交 Git。
 
 ```sh
 python3 scripts/coach/photo_flow.py --photo ~/coach-private/person.jpg --output ~/coach-private/r1.glb
@@ -12,14 +12,22 @@ python3 scripts/coach/photo_flow.py --photo ~/coach-private/person.jpg --output 
 
 此命令的 AI 分析及 AI 外觀檢查均預設啟用；若沒有 AI 服務則明確失敗，不能用未驗證的推估代替。參考圖使用現有 photo_coach.py 的 provider；可用 `--reference` 讀取已生成的雙視圖以重現測試。新輸出檔名必須與舊輪次不同。
 
+先在獲得同意後安裝相容的 Python 套件（本次實測 Python 3.12、MediaPipe 0.10.21）：
+
+```sh
+python3 -m pip install -r scripts/coach/requirements-face.txt
+```
+
+`facemesh.py` 直接複製自 [Avatar/body3d/facemesh.py](https://github.com/WangChengYeh/Avatar/blob/main/body3d/facemesh.py)（blob `52f454b07c83e6a19fc3191719ed1cb0d0fac811`），共用 468 點編號、36 點臉型及五官群組。使用新版 Tasks backend 時，將 Avatar 的 [face_landmarker.task](https://github.com/WangChengYeh/Avatar/blob/main/body3d/data/face_landmarker.task) 放在 `scripts/coach/data/face_landmarker.task`（已含舊版 Solutions 的套件不需額外檔案）。
+
 ## 各 stage
 
-1. AI 分析原圖：判斷主體五官可見性、九個 2D 特徵點、眼鏡、頭髮。若不可定位則停止。
+1. AI 分析原圖：判斷主體五官可見性、眼鏡、頭髮及臉部裁切提示。MediaPipe 在真實原照抓 468 點，從眼瞼、鼻、嘴及下巴取九個錨點供擬合。媒體缺失或不可定位則停止。
 2. AI 生成正側頭部參考（未觀測面為估計），用 MakeHuman Base 建立 rigged GLB。
 3. 以同一個擬合相機比較原圖特徵點；僅接受降低眼距正規化 RMSE、局部位移不超過 8 mm、沒有反向三角面且不改骨架的候選。若沒有安全改善，保留初版。這只是同圖擬合，非獨立相似度證明。
 4. 真實 Three.js 載入彩色與灰模 GLB，各跑全部課程姿勢、五合一圖。未通過不得標記技術 PASS。
-5. 使用擬合相機渲染原照同角度彩色、灰模並排圖（-aligned.jpg）。再由 AI 看原照、彩色與灰模渲染，指出差異、不確定部位、下一輪建議。AI 不輸出身份辨識、相似度百分比或 PASS；最後由人確認。
-6. 預設最多 3 輪（--max-rounds 0..5）AI 提議有界五官修正；同一相機與頂點 ID 評估。每輪保留候選 GLB、灰模和實際渲染。只有固定點誤差改善、個別點無重大退步、無反向或過度壓縮三角面、最大局部位移 8 mm（累計最多 12 mm，相對第一輪）、技術驗收 PASS，且 AI 配對比較偏好候選時，才更新報告的 best_model。否則保留上一輪，停止或進入人工複查。AI 評語仍不是身分或外觀合格判定。
+5. 使用擬合相機渲染原照同角度彩色、灰模並排圖（-aligned.jpg）。同時用 Avatar MediaPipe 在原照、彩色及灰模同角度影像抓 468 點，輸出 -face-landmarks.jpg（青色臉部外輪廓、黃色五官）與各群組 RMSE、P90、臉寬有號偏差，單位皆是原照眼距。三張皆量到才進入修正，不能把偵測失敗當作 0 誤差。再由 AI 看原照、彩色與灰模渲染，指出差異、不確定部位、下一輪建議。AI 不輸出身份辨識、相似度百分比或 PASS；最後由人確認。
+6. 預設最多 3 輪（--max-rounds 0..5）AI 提議有界五官修正；同一相機與頂點 ID 評估。每輪保留候選 GLB、灰模和實際渲染。只有固定點誤差改善、個別點無重大退步、無反向或過度壓縮三角面、最大局部位移 8 mm（累計最多 12 mm，相對第一輪）、技術驗收 PASS，且 MediaPipe 彩色／灰模全臉及輪廓無顯著退步、有可量化改善、AI 配對比較偏好候選時，才更新報告的 best_model。否則保留上一輪，停止或進入人工複查。AI 評語仍不是身分或外觀合格判定。
 
 ## AI provider
 
@@ -31,5 +39,5 @@ python3 scripts/coach/photo_flow.py --photo ~/coach-private/person.jpg --output 
 - 各 GLB 都有實際渲染、灰模、姿勢檢查、原照同角度比對及報告。
 - 3D 技術 PASS、幾何無異常、人工外觀驗收通過。
 - 至少對清楚正面、斜側、戴眼鏡與較差光線等不同條件驗證；不適用或遮擋時明確拒絕或標註不確定。
-- 不把合成參考圖當作真實量測，不把 AI 評語當作外觀合格。
+- 不把合成參考圖當作真實量測，不把 AI 評語當作外觀合格。單張照片不能校準實際毫米或觀測背面；Avatar 多視角 MakeHuman barycentric mapping 與毫米輪廓校正不能直接套到 Yoga2 的不同 GLB 拓撲。此版在真實渲染上直接量可見輪廓，不做相機二次對齊。
 - 目前版本仍須進行真正 AI provider 的端到端驗證，且外觀修正候選還不涵蓋全部髮型、五官和體型。原始指定 GLB 保留第一輪，最終採用報告的 best_model；每個候選及拒絕原因也保留。
