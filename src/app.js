@@ -123,7 +123,7 @@ const herEyes = () => { const m = coachStage?.getObjectByName('Head')?.matrixWor
 let hallCats = { group: {}, update() {} }, kittenLook = null, carCameras = null, outfit = null, kittenTurn = 0;
 const clothes = createClothes({ onRuntime: (type, data) => runtimeLog.record(type, data), onFailure: (module, code, data) => failureLog.record(module, code, data) }); // her top and her trousers
 // 我的造型 (flow/my-outfit.js): the coach in clothes of the person's own, made by our host.
-const freeNow = (waited = false) => !state.playing && !levels?.drivesCoach() && (waited || !levels?.inLevel() || Boolean(levels?.changing())); // a moment when the page may start again; waited: she waits for it (issue 1104)
+const freeNow = () => !state.playing && !levels?.drivesCoach() && (!levels?.inLevel() || Boolean(levels?.changing())); // a moment when the page may start again
 const host = createHost({ fixed: reportEndpoint({ search: location.search, fallback: document.documentElement.dataset.reportUrl || '' }) });
 // 我的街區 (flow/my-buildings.js): buildings of the player's own, made by Claude, fetched by their ID.
 const myBuildings = createMyBuildings({ host, free: freeNow, changed: () => levels?.redraw?.(), onRuntime: (type, data) => runtimeLog.record(type, data), onFailure: (module, code, data) => failureLog.record(module, code, data) });
@@ -252,8 +252,6 @@ async function init() {
       complete: () => state.time >= COURSE_DURATION && !state.playing,
     } });
   window.__yoga2Levels = levels;
-  // The one she tapped (issue 1104), walked into once it stands in the town: a moment after the start, so asked until it is there.
-  { const own = myBuildings.arrived(), at = Date.now(); const walk = () => { if (!own || Date.now() - at > 30000) return; if (!levels.known?.(own)) { setTimeout(walk, 500); return; } levels.command({ name: 'go_level', arguments: { id: own } }, 'my-building'); }; walk(); }
   myOutfit.watch(); myBuildings.watch(); // one sent before and made while the app was closed: looked for now, worn at the first free moment (the person: 「10 mins 回來就有新的GLB」)
   playMode.setLevelTool(step => levels.command(step, 'tool'));
   $('viewport').appendChild(picture.canvas);

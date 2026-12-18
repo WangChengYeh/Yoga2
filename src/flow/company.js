@@ -20,12 +20,12 @@ export function createCompany({ mine, pick = pickPicture, copy = copyText, say =
     if (page === 'browse') return [...found.list.map(o => { const here = mine.list.some(m => m.id === o.id && m.state !== 'failed');
       // Still in the town (the person: 「這三棟先在core 內」): a tap walks there, no second copy.
       if (o.core && LEVELS.some(l => l.id === o.core)) return { text: o.name, ...(o.picture ? { picture: o.picture } : {}), side: '在小鎮裡，按一下走過去', does: () => { const said = go(o.core); if (said) say(said); return Boolean(said); } };
-      // One tap (issue 1104: 「點一下加入我的building，再點一下才是go」): hers → she walks in; not yet → added, and walked into once it is here.
+      // Two taps (issue 1104: 「改成：第一次加進來，第二次才走過去」): the first adds it, the next (once it is here) walks her there.
       const name = o.name || `#${o.id.slice(0, 4)}`, pic = o.picture ? { picture: o.picture } : {}, kept = mine.list.find(m => m.id === o.id && m.state === 'kept');
       if (kept) return { text: name, ...pic, side: '按一下走過去', does: () => { const said = go(`own-${o.id.slice(0, 8)}`); if (said) say(said); return Boolean(said); } };
-      if (here) return { text: name, ...pic, side: '蓋好就帶你過去', does: () => { mine.goSoon?.(o.id); tell(`「${name}」還在路上，到了就帶你過去。`); return true; } };
-      return { text: name, ...pic, ...(mine.room <= 0 ? { lacks: '街區滿了' } : { side: '按一下加進來，走過去' }),
-        does: async () => { tell('加入中…'); const done = await mine.take(o.id, { go: true }); tell(done.ok ? `加好了「${name}」，下載好就帶你走過去。` : done.why); return done.ok; } }; }), { text: '回上一頁', does: () => turn(found.back) }];
+      if (here) return { text: name, ...pic, lacks: '下載中，好了再按一下' };
+      return { text: name, ...pic, ...(mine.room <= 0 ? { lacks: '街區滿了' } : { side: '按一下加進來' }),
+        does: async () => { tell('加入中…'); const done = await mine.take(o.id); tell(done.ok ? `加好了「${name}」，下載好之後再按一下就走過去。` : done.why); return done.ok; } }; }), { text: '回上一頁', does: () => turn(found.back) }];
     // Issue 1088: the public strings; a tap shows that one's buildings.
     if (page === 'strings') return [...people.map(p => ({ text: `${shown(p.id)}${p.id === mine.me || (named && p.id === named) ? '（你）' : ''}`, side: `${p.count} 棟：${p.names.slice(0, 2).join('、')}`, does: () => browse(p.id, 'strings') })), { text: '回上一頁', does: () => turn('mine') }];
     if (page === 'remove') return [...mine.list.map(o => ({ text: o.name || `#${o.id.slice(0, 4)}`, side: '按一下移走', does: async () => { await mine.remove(o.id); tell(`移走了「${o.name || '這一棟'}」。要加回來，用 ID：${o.id}`); page = 'mine'; changed(); return true; } })), { text: '回上一頁', does: () => turn('mine') }];
