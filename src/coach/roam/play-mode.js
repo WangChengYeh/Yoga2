@@ -95,11 +95,16 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
   const nearestStop = () => onHill(coach.state) ? 'hill' : Object.values(STOPS).filter(s => !s.hill).reduce((a, b) => (walkLength(coach.state, b) < walkLength(coach.state, a) ? b : a)).id;
   const cats = createTownKittens({ lowPower }); world.add(cats.group);
   // What stops the camera in the town, the same rule as in a venue (stageCamera.walls; the person, 2026-12-19: 「統一成一套規則」): the
-  // town's houses, trees and slopes on a map drawn when first asked and again when the town has changed (a house added); the car and
-  // the cats move and are no wall. The ground under the camera: the slope and the hill outside the road, the street inside it.
-  let townWay = null, townKey = '';
-  const shape = () => world.children.map(c => c.children.length).join();
-  stageCamera.walls = (at, toward, options) => { if (!world.visible) return Infinity; const key = shape(); if (!townWay || key !== townKey) { townKey = key; townWay = createWayBack(world, { wide: TOWN_WIDE, skip: [car.object, cats.group] }); } return townWay(new THREE.Vector3(...at), new THREE.Vector3(...toward), options); };
+  // town's houses, trees and slopes on a map drawn when first asked (about 0.2 s on a Mac) and again when the town has changed (a house
+  // added or its GLB come: how many things it has, looked at once a second); the car and the cats move and are no wall.
+  // The ground under the camera: the slope and the hill outside the road, the street inside it.
+  let townWay = null, townKey = -1, lookedAt = -Infinity;
+  const things = () => { let n = 0; world.traverseVisible(o => { if (o.isMesh) n++; }); return n; };
+  stageCamera.walls = (at, toward, options) => {
+    if (!world.visible) return Infinity;
+    const now = performance.now(); if (!townWay || now - lookedAt > 1000) { lookedAt = now; const key = things(); if (key !== townKey) { townKey = key; townWay = createWayBack(world, { wide: TOWN_WIDE, skip: [car.object, cats.group] }); } }
+    return townWay(new THREE.Vector3(...at), new THREE.Vector3(...toward), options);
+  };
   stageCamera.ground = (x, z) => (inCity(x, z) ? groundAt(x, z) : Math.max(groundAt(x, z), groundOut(x, z)));
   const mat = coachStage.getObjectByName('Yoga2PracticeMat');
   const keyBase = lights?.key ? lights.key.position.clone() : null;

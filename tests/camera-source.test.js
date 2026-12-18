@@ -70,10 +70,18 @@ test('stage camera: a wall of the place she is in (stageCamera.walls, the same f
 });
 
 test('「統一成一套規則」: a shot its maker placed stays where it is; turned, or pinched out past it, a wall stops it; the lens widens by as much and she stays where she was', () => {
-  const { stage, camera } = make(), eyes = [0, 1.5, 0], shot = { pos: [0, 1.5, 8], target: [0, 1.5, 0], placed: true }; stage.walls = () => 3;
+  const { stage, camera } = make(), eyes = [0, 1.5, 0], shot = { pos: [0, 1.5, 8], target: [0, 1.5, 0], placed: true }; camera.fov = 12; stage.walls = () => 3;
   assert.equal(stage.laid(shot, eyes).cut, 1, 'its own shot: where its maker put it');
   stage.person.add({ zoom: 2 }); const out = stage.laid(shot, eyes); assert.ok(Math.abs(out.cut - 8 / 16) < 1e-9, 'pinched out: no farther than its own shot, then the wall');
   stage.person.reset(); stage.person.add({ turnDeg: 30 }); assert.ok(Math.abs(stage.laid(shot, eyes).r - 3) < 1e-9, 'turned: from before her');
   stage.stand(stage.laid(shot, eyes)); assert.ok(Math.abs(camera.zoom - 3 / 8) < 1e-9, 'the lens widens as the wall cuts');
   stage.walls = null; stage.person.reset(); stage.stand(stage.laid(shot, eyes)); assert.equal(camera.zoom, 1, 'and back when there is none');
+  camera.fov = 35; stage.walls = () => 1; stage.person.add({ turnDeg: 30 }); stage.stand(stage.laid(shot, eyes)); assert.ok(Math.abs(camera.zoom - Math.tan(17.5 * Math.PI / 180) / Math.tan(25.5 * Math.PI / 180)) < 1e-9, 'no wider than 51° whatever the lens (the town\'s 35° widens less)');
+});
+test('pinched out past a wall: the person\'s value stops where the picture stops, so pinching in answers at once', () => {
+  const { stage, camera } = make(), eyes = [0, 1.5, 0], shot = { pos: [0, 1.5, 4], target: [0, 1.5, 0] }; camera.fov = 35; stage.walls = () => 3;
+  for (let i = 0; i < 40; i++) { stage.person.add({ zoom: 1.2 }); stage.laid(shot, eyes, { far: 170 }); }
+  const picture = () => { stage.stand(stage.laid(shot, eyes, { far: 170 })); return [camera.zoom, ...camera.position.toArray()]; };
+  const before = picture(); stage.person.add({ zoom: 1 / 1.2 }); const after = picture();
+  assert.ok(before.some((v, i) => Math.abs(v - after[i]) > .01), `the picture changes: ${before} → ${after}`);
 });

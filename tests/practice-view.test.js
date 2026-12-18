@@ -9,7 +9,7 @@ test('issue 956: without 自動取景 the lesson\'s camera also stays before a w
   const document = { getElementById: () => null, querySelector: () => null, querySelectorAll: () => [], documentElement: { clientWidth: 400, clientHeight: 860 } }, picture = { getBoundingClientRect: () => ({ left: 0, top: 0, width: 400, height: 860, right: 400, bottom: 860 }), clientWidth: 400, clientHeight: 860 };
   const view = createPracticeView({ document, picture, stageCamera, camera }); const from = () => camera.position.distanceTo(new THREE.Vector3(0, EYE_Y, 0));
   view.step(); const r = from(); assert.equal(camera.zoom, 1);
-  far = r / 2; view.step(); assert.ok(Math.abs(camera.zoom - .5) < .02 && from() < r * .75, `${camera.zoom} ${from()}`);
+  far = r * .7; view.step(); assert.ok(Math.abs(camera.zoom - .7) < .02 && from() < r * .85, `${camera.zoom} ${from()}`);
   far = Infinity; view.step(); assert.equal(camera.zoom, 1); assert.ok(Math.abs(from() - r) < 1e-6);
 });
 
