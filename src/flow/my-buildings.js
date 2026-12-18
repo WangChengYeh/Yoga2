@@ -14,13 +14,25 @@ export const MY_BUILDINGS_KEY = 'yoga2.my-buildings.v1', EVERY = 30000, MOST_WOR
 const newId = () => [...crypto.getRandomValues(new Uint8Array(8))].map(b => b.toString(16).padStart(2, '0')).join('');
 const base64 = async blob => { const b = new Uint8Array(await blob.arrayBuffer()); let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000)); return btoa(s); };
 
+/** A building's zip → its four modules' defaults { level, building, venue, show }. */
+async function unpackBuilding(bytes) {
+  const files = await readZip(bytes), manifest = JSON.parse(new TextDecoder().decode(files.get('manifest.json'))), mods = await importBundle(files), def = name => (name ? mods.get(name)?.default : null);
+  return { level: def(manifest.level), building: def(manifest.building), venue: def(manifest.venue), show: def(manifest.show) };
+}
 /** free(): a moment when the page may start again (a new building is in the town after a start). */
 export function createMyBuildings({ host = createHost(), store = createBundleStore(), storage = globalThis.localStorage, id = newId, free = () => true, reload = () => globalThis.location?.reload(),
-  later = setTimeout, add = addOwn, me = playerId, use = usePlayer, changed = () => {}, onRuntime = () => {}, onFailure = () => {} } = {}) {
+  later = setTimeout, add = addOwn, unpack = unpackBuilding, grown = () => {}, me = playerId, use = usePlayer, changed = () => {}, onRuntime = () => {}, onFailure = () => {} } = {}) {
   const read = () => { try { const v = JSON.parse(storage?.getItem(MY_BUILDINGS_KEY)); return Array.isArray(v) ? v : []; } catch { return []; } };
   let list = read(), busy = false, watching = false, ready = false; // list: [{ id, state: 'sent' | 'building' | 'kept' | 'failed', name?, why?, at }]
   const keep = () => { try { storage?.setItem(MY_BUILDINGS_KEY, JSON.stringify(list)); } catch { /* until the page closes */ } changed(); };
   const set = (one, change) => { Object.assign(one, change); keep(); };
+  /** Its code from the device, into the town. → true: it stands there now. */
+  async function bring(one, got = null) {
+    try {
+      const bytes = got || await store.get(one.id); if (!bytes) { set(one, { state: 'sent' }); return false; }
+      return add(await unpack(bytes));
+    } catch (error) { onFailure('levels', 'MY_BUILDING_FAILED', { stage: 'restore', error }); return false; }
+  }
   async function look(one) {
     try {
       const { status, data } = await host.ask(`/api/building/${one.id}`);
@@ -28,8 +40,11 @@ export function createMyBuildings({ host = createHost(), store = createBundleSto
       if (data.state === 'failed') return set(one, { state: 'failed', why: data.why || '這一棟沒有蓋成。' });
       if (data.state === 'building' && one.state !== 'building') set(one, { state: 'building' });
       if (data.state !== 'done' || (one.state === 'kept' && data.version === one.version)) return;
-      const zip = await host.take(`/api/building/${one.id}/building.zip`); await store.put(one.id, zip);
-      set(one, { state: 'kept', name: data.name || one.name, version: data.version }); onRuntime('my-building', { phase: 'kept', code: one.id.slice(0, 4) }); ready = true;
+      const zip = await host.take(`/api/building/${one.id}/building.zip`), was = one.state; await store.put(one.id, zip);
+      set(one, { state: 'kept', name: data.name || one.name, version: data.version }); onRuntime('my-building', { phase: 'kept', code: one.id.slice(0, 4) });
+      // A new one goes into the town where she is (issue 1104: she stays, and the next tap walks her there); a new version of
+      // one already standing there needs a start, at a free moment.
+      if (was !== 'kept' && await bring(one, zip)) grown(); else ready = true;
     } catch (error) { onFailure('levels', 'MY_BUILDING_FAILED', { stage: 'look', error }); }
   }
   // Kept ones too, once at each start (issue 1076: Claude changed a kept one; the device had kept the first version for ever).
@@ -124,13 +139,7 @@ export function createMyBuildings({ host = createHost(), store = createBundleSto
     /** At the start, before the town is laid out: every one kept on this device, in the town. → how many. */
     async restore() {
       let n = 0;
-      for (const one of list.filter(o => o.state === 'kept')) {
-        try {
-          const bytes = await store.get(one.id); if (!bytes) { set(one, { state: 'sent' }); continue; }
-          const files = await readZip(bytes), manifest = JSON.parse(new TextDecoder().decode(files.get('manifest.json'))), mods = await importBundle(files), def = name => (name ? mods.get(name)?.default : null);
-          if (add({ level: def(manifest.level), building: def(manifest.building), venue: def(manifest.venue), show: def(manifest.show) })) n++;
-        } catch (error) { onFailure('levels', 'MY_BUILDING_FAILED', { stage: 'restore', error }); }
-      }
+      for (const one of list.filter(o => o.state === 'kept')) if (await bring(one)) n++;
       return n;
     },
   };
