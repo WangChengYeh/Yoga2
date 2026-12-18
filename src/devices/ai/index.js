@@ -8,7 +8,7 @@
 //   context-settings.js  how much the model is given to read
 //   diagnostics.js       what went wrong, in words
 // local-ai.js (the coach layer's talk) drives it: what to ask, and what to do with the answer.
-export { nativeLLM } from './native.js?v=0.18.70';
+export { nativeLLM } from './native.js?v=0.18.71';
 
 /** Can this page run a model in the browser at all? (The apps do not need it: they have native.js.) */
 export function webGpu({ navigator: n = globalThis.navigator } = {}) { return n?.gpu || null; }

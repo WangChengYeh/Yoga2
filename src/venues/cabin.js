@@ -1,7 +1,7 @@
 // 破屋翻修's venue, by gkmike (pull request 742): the inside of a broken cabin in a cold wind, out of plain shapes. The
 // show (shows/cabin.js) says what has happened; the place follows: broken window or new glass, fireplace or stove, roof,
 // cat, grandma, neighbours… The warmer the house, the warmer the light and the less snow.
-import { place } from '../show-kit/place.js?v=0.18.70';
+import { place } from '../show-kit/place.js?v=0.18.71';
 
 export default {
   id: 'cabin', name: '破屋翻修',
