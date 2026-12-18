@@ -49,3 +49,11 @@ test('a coach in clothes of one’s own keeps the coach’s name; every coach ha
   const ref = JSON.parse(readFileSync('scripts/coach/reference.json', 'utf8'));
   for (const c of COACHES.filter(c => c.ready)) { assert.ok(readFileSync(`public/coaches/${c.id}-ref.jpg`).length < 200_000, c.id); assert.equal(ref[c.id].box.length, 4); for (const j of ['neck_1', 'left_hand', 'right_foot']) assert.equal(ref[c.id].joints[`${j}_joint`].length, 3, `${c.id} ${j}`); }
 });
+
+test('coach confirmation and figure scripts actually apply the outfit embedded in the GLB', () => {
+  for (const path of ['scripts/coach.mjs', 'scripts/coach/figure.mjs']) {
+    const text = readFileSync(path, 'utf8');
+    assert.match(text, /createClothes/);
+    assert.match(text, /await clothes\.arrive\(model\)/);
+  }
+});

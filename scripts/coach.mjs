@@ -47,7 +47,10 @@ const found = [], done = r => { window.result = { found, ...r }; };
 try {
   const model = fitCoachModel(await loadUploadedAvatar({ schema: 3, glb: await (await fetch('/__coach.glb')).blob(), name: 'coach.glb' }));
   const W = 300, H = 420, { renderer, scene, coachStage, camera } = createPracticeScene({}); renderer.setPixelRatio(1); renderer.setSize(W, H); coachStage.add(model);
-  const pose = prepareStandingCoach(model), bone = n => model.getObjectByName(n).getWorldPosition(new THREE.Vector3());
+  const { createClothes } = await load('/src/coach/model/clothes.js'); let wearError;
+  const clothes = createClothes({ storage: { getItem: () => null }, onFailure: (...args) => { wearError = args.at(-1)?.error || new Error('clothing failed'); } });
+  const pose = prepareStandingCoach(model); await clothes.arrive(model); if (wearError) throw wearError;
+  const bone = n => model.getObjectByName(n).getWorldPosition(new THREE.Vector3());
   pose(0); model.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(model, true), tall = box.max.y - box.min.y; found.push([tall > 1.5 && tall < 2.1, 'stands ' + tall.toFixed(2) + ' m tall in the app']);
   found.push([bone('LeftToeBase').z > bone('LeftFoot').z && bone('LeftArm').x > bone('RightArm').x, 'faces you, left is left']);
