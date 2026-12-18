@@ -1,6 +1,6 @@
 // 建築公司 on the town map: a glass-fronted office of two storeys, a blue band with the company's name, and a small yellow crane on the roof.
 import * as THREE from 'three';
-import { box, flat, B, roof, W, D, windowsOn, windowsRound } from './kit.js?v=0.18.80';
+import { box, flat, B, roof, W, D, windowsOn, windowsRound } from './kit.js?v=0.18.81';
 
 export default function company(paint) {
   const g = new THREE.Group(), h = 3.3, z = D / 2 - .5, k = roof(paint);
