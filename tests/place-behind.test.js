@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
-import { createPlaceBehind } from '../src/flow/place-behind.js';
+import { createPlaceBehind, onMat } from '../src/flow/place-behind.js';
 import { createStageCamera, REACH, roundEyes } from '../src/devices/stage-camera/index.js';
 import { createBars } from '../src/devices/bars/index.js';
 import { ORBIT } from '../src/devices/display/scene.js';
@@ -43,4 +43,28 @@ test('a lesson made smaller: no farther than the wall, and in the open the fog s
   const way = behind.farthest(target, back, 25); assert.ok(way > 13 && way < 14, `${way}`); assert.equal(behind.farthest(target, back, 9), 9);
   assert.ok(behind.farthest(target, new THREE.Vector3(0, 1, -1), 25) === 25 && scene.fog.near >= 25);
   wall.position.z = 1.5; behind.enter({ group, sky: 0 }); behind.show({ lesson: true }); assert.equal(behind.farthest(target, new THREE.Vector3(.1, 1, 1), 25), 2, 'a wall at her nose does not put the camera in her face');
+});
+
+// The mat is hers: what of a venue stands on it is put away for the lesson, and back after it (IC設計龍頭's train).
+const box = (w, h, d, at) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial()); m.position.set(...at); return m; };
+function place() {
+  const group = new THREE.Group(), train = new THREE.Group(), hall = new THREE.Group();
+  train.add(box(1.7, .95, 2.6, [0, .78, -1.7]), box(2.1, .55, 2.4, [0, .62, .85])); train.position.set(0, 0, 2.2); // IC設計龍頭's: its engine round her
+  hall.add(box(30, .2, 30, [0, -.1, 0]), box(.4, 3, .4, [0, 1.5, .4]), box(1, 2, 1, [6, 1, -6]), box(.3, .3, .3, [.4, .15, -.3])); // a floor, a post on the mat before her, a thing aside, a kitten by her feet
+  group.add(train, hall, box(1, 1, 1, [3, .5, 0]));
+  return { group, train, hall };
+}
+
+test('what stands on her mat and hides her: a small thing whole, a big one looked into; the floor, what is aside and the kitten by her stay', () => {
+  const { group, train, hall } = place(), found = onMat(group);
+  assert.deepEqual(found, [train, hall.children[1]]);
+});
+
+test('put away for the lesson, back for the show and when she leaves', () => {
+  const { group, train } = place(), scene = new THREE.Scene(), camera = { far: 0, project() {} };
+  const behind = createPlaceBehind({ scene, stageCamera: camera });
+  behind.enter({ group }); assert.equal(train.visible, true, 'the show has its train');
+  behind.show({ lesson: true }); assert.equal(train.visible, false, 'the lesson does not');
+  behind.show(); assert.equal(train.visible, true);
+  behind.show({ lesson: true }); behind.leave(); assert.equal(train.visible, true, 'the venue is left as it was');
 });
