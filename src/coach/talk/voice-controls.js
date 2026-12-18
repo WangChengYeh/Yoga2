@@ -1,6 +1,6 @@
-import { coachBackground } from './coach-background.js?v=0.18.101';
-import { COURSES, COURSE, LESSONS, lessonStart, courseFrame } from '../lesson/course.js?v=0.18.101';
-import { el, one } from '../../devices/display/dom.js?v=0.18.101';
+import { coachBackground } from './coach-background.js?v=0.18.102';
+import { COURSES, COURSE, LESSONS, lessonStart, courseFrame } from '../lesson/course.js?v=0.18.102';
+import { el, one } from '../../devices/display/dom.js?v=0.18.102';
 
 // Every control used while practising can be said instead of tapped. Matching
 // is on the whole utterance after polite words are removed, so a sentence that
