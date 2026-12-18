@@ -32,6 +32,8 @@ python3 -m pip install -r scripts/coach/requirements-face.txt
 
 8. 預設追加嘴部相對色彩及眼瞼開合校正（--max-rounds 0 停用）。原照與實際彩色渲染沿同一相機裁切：以鄰近皮膚為 LAB 基準，限制嘴唇色彩與口內亮部調整；保護暗部，不將原照直接貼到皮膚。眼瞼僅在雙眼偏差方向一致時嘗試受限變形。兩種強度均重渲染並執行 MediaPipe 全臉、輪廓及局部回歸檢查。只有局部指標改善、全臉不顯著退步、彩色與灰模姿勢 PASS、AI 配對比較偏好候選才採用。保留拒絕候選及同角度圖；最佳模型仍需要人工審核。
 
+9. 戴眼鏡時預設啟用獨立眼鏡框擬合（--max-rounds 0 停用）。僅調整已知薄框 mesh 的寬高、垂直位置、框距與下緣收窄；固定相機下使用原照局部暗邊，保留交錯角度區段作檢查。候選須有雙框證據、無翻面、實際渲染框仍可見、MediaPipe 全臉與輪廓回歸門檻通過、兩套姿勢通過及 AI 比對偏好才可採用。未觀測到的框形及鏡腳保留估計，照片邊緣分數不是身份相似度。
+
 ## AI provider
 
 設定 `PHOTO_COACH_AI_COMMAND` 時，命令會接收階段名稱（analysis、review、refine 或 compare）、request JSON 路徑及 response JSON 路徑。Request 含 prompt 和本機 images 路徑；response 必須符合 prompt 的 JSON 格式。未配置命令時使用已配置的 OPENAI_API_KEY、OpenAI SDK，`PHOTO_COACH_VISION_MODEL` 可設定 vision model。圖像生成服務另依 [PHOTO_COACH.md](PHOTO_COACH.md) 配置。不自動安裝套件、不自動下載模型或向未知服務傳資料。
