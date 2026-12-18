@@ -68,8 +68,12 @@ export async function measure({ load }) {
   const rig = createShowRig({ model, stage, rest: captureRest(model) }); rig.begin(); const player = await show.build({ THREE, rig }), v = new THREE.Vector3();
   out.show = { id: show.id, venue: show.venue, name: show.name, seconds: show.seconds, assets: show.assets, says: show.says, frames: {} };
   // A show that asks: each act after the other, and what is asked. The clock goes on; `at` is where the act is.
-  const marks = show.interactive ? Object.entries(show.play.acts).flatMap(([n, a], i) => Array.from({ length: Math.ceil(a.seconds * 2) }, (_, j) => ({ name: `${n} ${j / 2}`, s: i * 100 + j / 2, start: j ? null : n }))) : Array.from({ length: 61 }, (_, i) => ({ name: String(i / 2), s: i / 2 }));
-  if (show.interactive) { out.show.play = JSON.parse(JSON.stringify({ meters: show.play.meters, rounds: show.play.rounds, endings: show.play.endings })); player.know({ has: ['done'], meters: { one: 4 } }); }
+  // A live show (1.6): its game played by the controller as the app would, every step written down; its frames over half a minute.
+  if (show.live) { const kept = {}, storage = { getItem: k => kept[k] ?? null, setItem: (k, v) => { kept[k] = String(v); } }, game = show.live.create({ seed: 7, tour: false, lesson: () => {}, storage }), seen = [];
+    const snap = () => { const v = game.view(); seen.push({ phase: game.phase, taught: game.taught, ended: game.ended, endedFor: game.endedFor, ask: v.ask || null, options: (v.options || []).map(o => o.text), meters: (v.meters || []).map(m => [m.id, m.value]) }); };
+    snap(); game.drag(40, 400); snap(); game.choose(3); game.backFromLesson(); snap(); for (const dir of [-1, 0, 1]) { game.key(dir); snap(); } game.hurry(); snap(); out.show.live = { steps: seen, kept }; }
+  const marks = show.live ? Array.from({ length: 61 }, (_, i) => ({ name: String(i / 2), s: i / 2 })) : show.interactive ? Object.entries(show.play.acts).flatMap(([n, a], i) => Array.from({ length: Math.ceil(a.seconds * 2) }, (_, j) => ({ name: `${n} ${j / 2}`, s: i * 100 + j / 2, start: j ? null : n }))) : Array.from({ length: 61 }, (_, i) => ({ name: String(i / 2), s: i / 2 }));
+  if (show.interactive && !show.live) { out.show.play = JSON.parse(JSON.stringify({ meters: show.play.meters, rounds: show.play.rounds, endings: show.play.endings })); player.know({ has: ['done'], meters: { one: 4 } }); }
   for (const { name, s, start } of marks) {
     if (start) player.act(start);
     const f = player.frame(s, 428 / 800); world.updateMatrixWorld(true);
