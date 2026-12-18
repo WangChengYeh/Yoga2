@@ -28,6 +28,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check
+      - run: npm run test:report-server
       - run: npm run build
       - name: Verify Pages entry stays in sync
         run: git diff --exit-code -- index.html
