@@ -122,7 +122,7 @@ const herEyes = () => { const m = coachStage?.getObjectByName('Head')?.matrixWor
 let hallCats = { group: {}, update() {} }, kittenLook = null, carCameras = null, outfit = null, kittenTurn = 0;
 const clothes = createClothes({ onRuntime: (type, data) => runtimeLog.record(type, data), onFailure: (module, code, data) => failureLog.record(module, code, data) }); // her top and her trousers
 // 我的造型 (flow/my-outfit.js): the coach in clothes of the person's own, made by our host.
-const myOutfit = createMyOutfit({ clothes, base: () => (coachNow(coachName) || coachUnder(coachName))?.id || 'luna', host: createHost({ fixed: reportEndpoint({ search: location.search, fallback: document.documentElement.dataset.reportUrl || '' }) }), changed: () => levels?.redraw?.(), onRuntime: (type, data) => runtimeLog.record(type, data), onFailure: (module, code, data) => failureLog.record(module, code, data) });
+const myOutfit = createMyOutfit({ clothes, free: () => !state.playing && !levels?.drivesCoach() && (!levels?.inLevel() || Boolean(levels?.changing())), base: () => (coachNow(coachName) || coachUnder(coachName))?.id || 'luna', host: createHost({ fixed: reportEndpoint({ search: location.search, fallback: document.documentElement.dataset.reportUrl || '' }) }), changed: () => levels?.redraw?.(), onRuntime: (type, data) => runtimeLog.record(type, data), onFailure: (module, code, data) => failureLog.record(module, code, data) });
 let lights, playMode, levels, coachRest, coachModel, coachSource = null, lastPlay = 0, turn = 0; // coachSource: her GLB's url or saved Blob (issue 652)
 let coachName = null; // the name the person's coach GLB is kept under (coach-glb.js); null: Luna
 let soundWish=null;
@@ -246,6 +246,7 @@ async function init() {
       complete: () => state.time >= COURSE_DURATION && !state.playing,
     } });
   window.__yoga2Levels = levels;
+  myOutfit.watch(); // one sent before and made while the app was closed: looked for now, worn at the first free moment (the person: 「10 mins 回來就有新的GLB」)
   playMode.setLevelTool(step => levels.command(step, 'tool'));
   $('viewport').appendChild(picture.canvas);
   // The fingers on the stage (devices/touch): a move only past MOVE, a tap otherwise; every gesture to the run log.
