@@ -5,6 +5,9 @@
 
 ## 一、只有人能做的
 
+**現況（2026-12-19）**：還沒有加入 Apple Developer Program（這台 Mac 只有免費的 Apple Development 憑證），所以還不能打包上架版。人加入後給新的 Team ID，再跑 `ios/package.sh --store --team <TEAMID>`、重拍截圖。
+
+
 1. **加入 Apple Developer Program**：<https://developer.apple.com/programs/enroll/>，一年 99 美元，用自己的 Apple 帳號登入並付款，可能要驗證身分。現在 Xcode 裡的是免費的個人團隊：只能裝到自己的 iPhone，不能上架，也不能用 TestFlight。
 2. 在 [App Store Connect](https://appstoreconnect.apple.com) 同意合約，按「＋ → 新增 App」：平台 iOS、主要語言 繁體中文、套件 ID `io.github.wangchengyeh.yoga2`、SKU `yoga2-ios`。
 3. 填「App 隱私權」「年齡分級」和歐盟的「交易者身分」（見三）。
