@@ -4,12 +4,14 @@ import { pickPicture } from '../devices/display/pick-picture.js?v=0.18.74';
 
 const LONG = 18, cut = t => (t.length > LONG ? `${t.slice(0, LONG)}…` : t);
 const STATE = { sent: '排隊中', building: '蓋房子中', kept: '在你的街區', failed: '沒蓋成' };
-export function createCompany({ mine, pick = pickPicture, say = () => {}, changed = () => {}, onRuntime = () => {} } = {}) {
+export function createCompany({ mine, pick = pickPicture, say = () => {}, changed = () => {}, onRuntime = () => {}, go = () => null /* walk to a level by id (play-levels.js) → what she says, or null */ } = {}) {
   let page = 'main', text = '', photo = null, listening = false, line = '', busy = false;
   const tell = t => { line = t; changed(); };
   const turn = to => { page = to; line = ''; listening = false; changed(); return true; };
   const options = () => {
-    if (page === 'mine') return [...mine.list.map(o => ({ text: o.name || `#${o.id.slice(0, 4)}`, lacks: STATE[o.state] || o.state, does: () => (o.why ? (tell(o.why), true) : false) })), { text: '回上一頁', does: () => turn('main') }];
+    // One kept is one to go to (issue 1066: 「不知道我的房子在哪裡？」): a tap walks her there, as 「去<its name>」 does.
+    if (page === 'mine') return [...mine.list.map(o => (o.state === 'kept' ? { text: o.name || `#${o.id.slice(0, 4)}`, side: '按一下走過去', does: () => { const said = go(`own-${o.id.slice(0, 8)}`); if (said) say(said); return Boolean(said); } }
+      : { text: o.name || `#${o.id.slice(0, 4)}`, lacks: STATE[o.state] || o.state, does: () => (o.why ? (tell(o.why), true) : false) })), { text: '回上一頁', does: () => turn('main') }];
     return [
       { text: '① 說說想要的房子', side: text ? cut(text) : '還沒說', does: () => { listening = true; tell('請直接說或打字，例如：「海邊的紅色燈塔，裡面有海豚表演」'); return true; } },
       { text: '② 加一張照片', side: photo ? '已加一張' : '可以不加', does: async () => { const got = await pick(); if (got) { photo = got; tell('照片加好了。'); } return Boolean(got); } },

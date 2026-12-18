@@ -81,3 +81,10 @@ test('我的街區 with none yet says so, and how to begin', async () => {
   const c = createCompany({ mine: { list: [], room: 16, ask: async () => ({ ok: true }), watch() {} } }); c.enter();
   await c.choose(c.view.options.findIndex(o => o.text === '我的街區')); assert.match(c.view.ask, /還沒有房子/); assert.deepEqual(c.view.options.map(o => o.text), ['回上一頁']);
 });
+
+test('issue 1066: one kept in 我的街區 is a choice that walks her there', async () => {
+  const went = [], c = createCompany({ mine: { list: [{ id: '637502eb60b8d988', state: 'kept', name: '歷史課堂' }, { id: 'b'.repeat(16), state: 'building' }], room: 14, ask: async () => ({ ok: true }), watch() {} }, go: id => { went.push(id); return '好，走去第 16 關：歷史課堂。'; } });
+  c.enter(); await c.choose(c.view.options.findIndex(o => o.text === '我的街區'));
+  const [kept, building] = c.view.options; assert.equal(kept.lacks, undefined); assert.match(kept.side, /走過去/); assert.equal(building.lacks, '蓋房子中');
+  assert.equal(await c.choose(0), true); assert.deepEqual(went, ['own-637502eb']);
+});
