@@ -8,6 +8,8 @@ import { readZip, importBundle, createBundleStore } from '../devices/code/bundle
 import { addOwn, MINE } from './town-registry.js?v=0.18.83';
 import { playerId } from '../devices/net/player.js?v=0.18.83';
 
+// A string: a device's (16 hex) or a maker's name given by Claude (「gkmike 就是string」). → the string, or ''.
+export const stringOf = given => { const t = String(given || '').trim().toLowerCase(); return t.match(/[0-9a-f]{16}/)?.[0] || (/^[a-z][a-z0-9_-]{2,31}$/.test(t) ? t : ''); };
 export const MY_BUILDINGS_KEY = 'yoga2.my-buildings.v1', EVERY = 30000, MOST_WORDS = 500;
 const newId = () => [...crypto.getRandomValues(new Uint8Array(8))].map(b => b.toString(16).padStart(2, '0')).join('');
 const base64 = async blob => { const b = new Uint8Array(await blob.arrayBuffer()); let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000)); return btoa(s); };
@@ -72,18 +74,18 @@ export function createMyBuildings({ host = createHost(), store = createBundleSto
     get me() { return me(); },
     /** What a string has (issue 1084): a player's made ones, or the one building with that ID; no string: the public list (issue 1075). → [{ id, name }] */
     async browse(given = '') {
-      const one = String(given || '').toLowerCase().match(/[0-9a-f]{16}/)?.[0];
-      if (given && !one) return { ok: false, why: '字串是 16 個英文字母和數字，例如 637502eb60b8d988。', list: [] };
+      const one = stringOf(given);
+      if (given && !one) return { ok: false, why: '字串是 16 個英文字母和數字（例如 637502eb60b8d988），或是一個名字（例如 gkmike）。', list: [] };
       try {
         const { status, data } = await host.ask(one ? `/api/player/${one}/buildings` : '/api/buildings/public');
         if (status === 200 && Array.isArray(data) && data.length) return { ok: true, list: data.filter(o => /^[0-9a-f]{16}$/.test(o?.id || '')).map(o => ({ id: o.id, name: String(o.name || '').slice(0, 24) })) };
-        if (one) { const it = await host.ask(`/api/building/${one}`); if (it.status === 200 && it.data.state === 'done') return { ok: true, list: [{ id: one, name: String(it.data.name || '') }] }; }
+        if (/^[0-9a-f]{16}$/.test(one)) { const it = await host.ask(`/api/building/${one}`); if (it.status === 200 && it.data.state === 'done') return { ok: true, list: [{ id: one, name: String(it.data.name || '') }] }; }
         return { ok: false, why: one ? '這個字串還沒有蓋好的房子。' : '還沒有公開的房子。', list: [] };
       } catch (error) { onFailure('levels', 'MY_BUILDING_FAILED', { stage: 'browse', error }); return { ok: false, why: '現在連不到主機，晚一點再看。', list: [] }; }
     },
     /** The public strings (issue 1088): [{ id, count, names }], or { why } when there is none or no host. */
     async players() {
-      try { const { status, data } = await host.ask('/api/players/public'); const list = status === 200 && Array.isArray(data) ? data.filter(o => /^[0-9a-f]{16}$/.test(o?.id || '')) : [];
+      try { const { status, data } = await host.ask('/api/players/public'); const list = status === 200 && Array.isArray(data) ? data.filter(o => stringOf(o?.id) === o?.id) : [];
         return list.length ? { ok: true, list: list.map(o => ({ id: o.id, count: Number(o.count) || 0, names: (o.names || []).map(n => String(n).slice(0, 12)) })) } : { ok: false, why: '還沒有公開的字串。', list: [] };
       } catch (error) { onFailure('levels', 'MY_BUILDING_FAILED', { stage: 'players', error }); return { ok: false, why: '現在連不到主機，晚一點再看。', list: [] }; }
     },
