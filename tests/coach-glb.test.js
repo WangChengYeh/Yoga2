@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { loadSavedCoach, setupCoachPanel } from '../src/coach/model/coach-glb.js';
 
 function fakeDocument() {
@@ -45,4 +46,17 @@ test('issue 1100: 「照片跟model 完全不行」: a coach in memory is its by
   const db = new Map(), idb = { open() { const r = {}; setTimeout(() => { r.result = { createObjectStore() {}, transaction() { const tx = {}; tx.objectStore = () => ({ get: k => { const q = {}; setTimeout(() => { q.result = db.get(k); q.onsuccess?.(); tx.oncomplete?.(); }); return q; }, put: (v, k) => { const q = {}; setTimeout(() => { db.set(k, v); q.onsuccess?.(); tx.oncomplete?.(); }); return q; } }); return tx; } }; r.onsuccess?.(); }); return r; } };
   const kept = createCoachStore({ indexedDB: idb }); await kept.save(new Uint8Array([9, 8, 7]), 'x'); const back = await kept.load();
   assert.ok(back.glb instanceof ArrayBuffer); assert.deepEqual([...new Uint8Array(back.glb)], [9, 8, 7]);
+});
+
+test('issue 1107: 「換GLB 不需要退出，可能要久一點」: with a wearer the coach is changed where she is, the page is not started again', async () => {
+  const { createCoachSwitch } = await import('../src/coach/model/coach-glb.js'); const saved = [], worn = [], reloads = [];
+  const store = { save: async (b, n) => saved.push(n), remove: async () => saved.push(null) };
+  const change = createCoachSwitch({ store, load: async () => ({}), reload: () => reloads.push(1), wear: () => async () => worn.push(saved.at(-1)) });
+  assert.equal(await change.use(new Uint8Array([1]), '阿中', { checked: true }), true); assert.equal(await change.luna(), true);
+  assert.deepEqual(worn, ['阿中', null]); assert.equal(reloads.length, 0);
+  const old = createCoachSwitch({ store, load: async () => ({}), reload: () => reloads.push(1), wear: () => null });
+  assert.equal(await old.luna(), false); assert.equal(reloads.length, 1, 'without one (a check of its own) the page starts again');
+  const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  assert.match(app, /await wearCoach\(\); setCoachWearer\(wearCoach\)/, 'the start and every change put her on the stage the same way');
+  assert.match(app, /const old = coachModel; if \(old\) \{[^\n]*disposeAvatar\(old\)/, 'the one there goes first: a phone holds one coach');
 });

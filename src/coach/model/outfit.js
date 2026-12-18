@@ -59,7 +59,7 @@ export function createOutfit({ camera, coach, room = () => true, height = () => 
       return count > 1;
     },
     /** She has just come: in what she wore last time. */
-    async arrive() { return read() && !worn ? doing(() => change(true)) : false; },
+    async arrive() { worn = false; plain = null; return read() ? doing(() => change(true)) : false; }, // a new model is in its own picture (issue 1107: changed where she is)
     /** Her pictures were read again after a lost 3D (scene.js refreshCoachTextures): those are the plain ones. */
     async refreshed() { if (!worn) return false; worn = false; return doing(() => change(true)); },
   };
