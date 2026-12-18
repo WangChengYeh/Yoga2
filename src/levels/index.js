@@ -16,6 +16,12 @@ export const LEVELS = Object.freeze([
     "show": "cabin"
   },
   {
+    "id": "company",
+    "name": "建築公司",
+    "kind": "company",
+    "venue": "company"
+  },
+  {
     "id": "cosplay",
     "name": "Cosplay 館",
     "kind": "wardrobe",
@@ -89,6 +95,7 @@ export const LEVELS = Object.freeze([
 export const VENUES = Object.freeze({
   "arena": () => import('../venues/arena.js?v=0.18.66'),
   "cabin": () => import('../venues/cabin.js?v=0.18.66'),
+  "company": () => import('../venues/company.js?v=0.18.66'),
   "cosplay": () => import('../venues/cosplay.js?v=0.18.66'),
   "gates": () => import('../venues/gates.js?v=0.18.66'),
   "gym": () => import('../venues/gym.js?v=0.18.66'),

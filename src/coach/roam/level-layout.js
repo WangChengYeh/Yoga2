@@ -24,6 +24,8 @@ export function levelOrder(levels, chapters) {
 // The yoga hall (kind 'hall') is always open and never blocks the level after it.
 // A level with a show and a lesson; a building of another kind (the hall, the Cosplay 館) is never the next level to do,
 // to download ahead or to finish, and it is always open.
+/** The kinds of level that are a room to choose things in, no show and no lesson (flow/rooms.js). */
+export const ROOMS = Object.freeze(['wardrobe', 'company']);
 export const isLesson = level => Boolean(level) && !level.kind;
 export const isOpen = (order, done, index, { all = false } = {}) => all || index === 0 || !isLesson(order[index]) || !isLesson(order[index - 1]) || Boolean(done?.[order[index - 1]?.id]);
 
