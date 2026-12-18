@@ -4,8 +4,8 @@ let processor;
 self.onmessage = async ({ data }) => {
   try {
     if (data.type === 'init') {
-      const { createDetector, createFaceDetector } = await import('./pose-core.js?v=0.18.61');
-      const { createFrameProcessor } = await import('./pose-frame.js?v=0.18.61');
+      const { createDetector, createFaceDetector } = await import('./pose-core.js?v=0.18.62');
+      const { createFrameProcessor } = await import('./pose-frame.js?v=0.18.62');
       const face = data.config.faceModelUrl ? await createFaceDetector(data.config).catch(() => null) : null;
       processor = createFrameProcessor({detector:await createDetector(data.config),face,onStage:stage=>self.postMessage({type:'pose-stage',stage,resources:processor?.diagnostics})});
       self.postMessage({ id: data.id, ready: true });

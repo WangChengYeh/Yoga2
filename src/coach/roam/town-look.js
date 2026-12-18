@@ -3,7 +3,7 @@
 // it, the sea light near the sand. Everything is worked out here, nothing is fetched; each kind is one draw call.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { TOWN, SHORE_Z, gateSpots, GATES_PER_MAP } from './level-layout.js?v=0.18.61';
+import { TOWN, SHORE_Z, gateSpots, GATES_PER_MAP } from './level-layout.js?v=0.18.62';
 
 const random = seed => () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 function picture(w, h, draw, { repeat = false, color = true } = {}) {
