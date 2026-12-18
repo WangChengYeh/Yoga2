@@ -175,6 +175,30 @@ class FlowTest(unittest.TestCase):
             self.assertTrue(report["best_model"].endswith("-appearance-mouth-2.glb"))
             self.assertEqual(report["appearance_status"],"COMPLETED")
             self.assertEqual(review.call_count,4)
+    def test_glasses_adjustment_is_accessory_only_and_bounded(self):
+        import glasses_fit as gf
+        from photo_coach import GLB,add_glasses
+        g=GLB(ROOT/"public/coaches/man.glb",require_base=False)
+        add_glasses(g);p,v=gf.frame(g)
+        old=v.copy()
+        np.testing.assert_allclose(gf.transform(v,gf.IDENTITY),v,atol=1e-8)
+        new=gf.transform(v,[.87,.93,.0007,-.0019,.025])
+        np.testing.assert_array_equal(v,old)
+        np.testing.assert_allclose(new[544:552],old[544:552])
+        np.testing.assert_allclose(new[1096:1104],old[1096:1104])
+        self.assertGreater(np.max(np.abs(new-old)),.001)
+        with self.assertRaises(ValueError):gf.transform(v,[.5,1,0,0,0])
+        with self.assertRaises(ValueError):gf.transform(v,[float("nan"),1,0,0,0])
+    def test_glasses_stage_rejects_face_regression_then_accepts(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            p=Path(tmp);model=p/"model.glb"
+            report={"analysis":{"glasses":True},"best_model":str(model),"best_aligned":str(p/"aligned.jpg"),"best_confirm":str(p/"confirm.jpg"),"best_face_mesh":{"status":"MEASURED"}}
+            with patch.object(f,"alignment_geometry",return_value=(None,{})),patch.object(f.glasses_fit,"fit",return_value=None),patch.object(f.glasses_fit,"visibility",return_value={"per_lens":[.2,.2]}),patch.object(f.glasses_fit,"candidate",return_value={"candidate_written":True}),patch.object(f,"GLB"),patch.object(f,"save_clay"),patch.object(f,"aligned_comparison",return_value=p/"candidate.jpg"),patch.object(f,"compare_aligned",return_value={"status":"MEASURED"}),patch.object(f,"non_regression",side_effect=[False,True]),patch.object(f,"render_review",return_value={"status":"PASS","confirm":str(p/"new.jpg")}) as review,patch.object(f,"ai_json",return_value={"preference":"candidate","reason":"test"}):
+                f.glasses_rounds(p/"photo.jpg",model,None,None,report,1)
+            self.assertEqual(report["glasses_status"],"COMPLETED")
+            self.assertTrue(report["best_model"].endswith("-glasses-2.glb"))
+            self.assertEqual(report["glasses_rounds"][0]["reason"],"Face landmark regression")
+            self.assertEqual(review.call_count,2)
     def test_bad_analysis_writes_failure_report(self):
         with tempfile.TemporaryDirectory() as tmp:
             p=Path(tmp);photo=p/"photo.jpg";output=p/"model.glb";Image.new("RGB",(500,500)).save(photo)
