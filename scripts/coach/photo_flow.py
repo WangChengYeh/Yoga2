@@ -12,7 +12,8 @@ from PIL import Image, ImageOps, ImageDraw
 from photo_coach import build, generate_reference, render_review, GLB, save_clay, fit_adjustment, welded_normals
 from fit_photo_coach import fit, project, NAMES, ORIGIN
 from scipy.spatial.transform import Rotation
-from face_mesh_qa import source_landmarks, compare_aligned, improves
+from face_mesh_qa import source_landmarks, compare_aligned, improves, non_regression
+import face_appearance_fit as appearance
 from dense_face_fit import safe_candidate, objective, admissible, TRIALS, LATER_TRIALS
 from photo_refine import candidate, landmark_ids, landmark_points, validate_edits, PARAMS
 
@@ -255,6 +256,66 @@ def refine_rounds(photo, output, clay, target, camera, report, max_rounds):
         except Exception as exc:
             record["error"]=type(exc).__name__;report["refinement_status"]="ERROR";break
 
+def appearance_rounds(photo, output, target, camera, report, max_rounds):
+    """Local appearance optimization, with the same fixed-camera and pose gates."""
+    report["appearance_rounds"]=[]
+    report["appearance_status"]="DISABLED" if not max_rounds else "REVIEW_REQUIRED"
+    if not max_rounds:return
+    _,cfg=alignment_geometry(photo,target,camera)
+    for stage,measure_fn in (("mouth",appearance.measure),("eye",appearance.eye_measure)):
+        best=Path(report["best_model"]);sheet=Path(report["best_aligned"]);confirm=Path(report["best_confirm"])
+        previous=report["best_face_mesh"]
+        try:before=measure_fn(sheet)
+        except (ValueError,RuntimeError) as exc:
+            report["appearance_rounds"].append({"stage":stage,"status":"UNMEASURED","reason":str(exc)})
+            continue
+        candidates=[]
+        for trial,strength in enumerate((1.,.7),1):
+            model=output.with_name(output.stem+f"-appearance-{stage}-{trial}.glb");paths=model_round_paths(model)
+            if any(p.exists() for p in paths):raise ValueError("Appearance outputs already exist")
+            rec={"stage":stage,"trial":trial,"before":before,"accepted":False,"model":str(model)}
+            report["appearance_rounds"].append(rec)
+            try:
+                if stage=="mouth":
+                    rec["edit"]=appearance.candidate(best,sheet,cfg,model,strength=1.,tooth_gain=strength)
+                else:
+                    rec["edit"]=appearance.eye_candidate(best,output,sheet,model,strength)
+                    if not rec["edit"]["candidate_written"]:
+                        rec["reason"]=rec["edit"]["reason"];continue
+                new_clay=paths[1];save_clay(GLB(model,require_base=False),new_clay)
+                aligned=Path(aligned_comparison(photo,model,new_clay,target,camera,paths[-1]))
+                rec.update(clay=str(new_clay),aligned=str(aligned))
+                face=compare_aligned(aligned,model.with_name(model.stem+"-face-landmarks.jpg"))
+                rec["face_mesh"]=face;after=measure_fn(aligned);rec["after"]=after
+            except (ValueError,RuntimeError) as exc:
+                rec["reason"]=str(exc);continue
+            if not non_regression(previous,face):
+                rec["reason"]="Face geometry regression";continue
+            if stage=="mouth":
+                if after["error_ab"]>before["error_ab"]-.5 or after["error_l"]>before["error_l"]+1 or after["error_inner_l75"]>before["error_inner_l75"]+1:
+                    rec["reason"]="No safe mouth appearance improvement";continue
+                rec["score"]=after["error_ab"]+.5*after["error_inner_l75"]
+            else:
+                if after["rmse"]>before["rmse"]-.002:
+                    rec["reason"]="No safe eye opening improvement";continue
+                rec["score"]=after["rmse"]
+            candidates.append(rec)
+        for rec in sorted(candidates,key=lambda q:q["score"]):
+            reviews=[render_review(Path(rec[k])) for k in ("model","clay")];rec["reviews"]=reviews
+            if any(r["status"]!="PASS" for r in reviews):
+                rec["reason"]="Render/pose regression";continue
+            opinion=ai_json("compare",[photo,sheet,Path(rec["aligned"]),confirm,Path(reviews[0]["confirm"])],COMPARE_PROMPT)
+            if not isinstance(opinion,dict) or opinion.get("preference") not in ("candidate","previous","uncertain") or not isinstance(opinion.get("reason"),str):
+                raise ValueError("Invalid appearance visual comparison")
+            rec["visual_comparison"]=opinion
+            if opinion["preference"]!="candidate":
+                rec["reason"]="Visual improvement not established";continue
+            rec["accepted"]=True
+            report.update(best_model=rec["model"],best_clay=rec["clay"],best_aligned=rec["aligned"],
+                          best_confirm=reviews[0]["confirm"],best_face_mesh=rec["face_mesh"])
+            break
+    report["appearance_status"]="COMPLETED" if any(r.get("accepted") for r in report["appearance_rounds"]) else "NO_SAFE_IMPROVEMENT"
+
 def run(photo, output, base, *, reference=None, max_rounds=3):
     if type(max_rounds) is not int or not 0<=max_rounds<=5:raise ValueError("max_rounds must be 0..5")
     photo=Path(photo).resolve();output=Path(output).resolve()
@@ -269,6 +330,9 @@ def run(photo, output, base, *, reference=None, max_rounds=3):
         paths.extend(model_round_paths(output.with_name(stem+f"-round-{number:02d}.glb")))
         for trial in range(1,len(TRIALS)+1):
             paths.extend(model_round_paths(output.with_name(stem+f"-dense-{number:02d}-{trial}.glb")))
+    if max_rounds:
+        for stage in ("mouth","eye"):
+            for trial in (1,2):paths.extend(model_round_paths(output.with_name(stem+f"-appearance-{stage}-{trial}.glb")))
     inputs={photo,Path(base).resolve()}|({ref} if reference else set())
     if len(set(paths))!=len(paths) or inputs.intersection(paths):raise ValueError("Outputs must not overwrite inputs")
     output.parent.mkdir(parents=True,exist_ok=True)
@@ -310,6 +374,8 @@ def run(photo, output, base, *, reference=None, max_rounds=3):
                     report["ai_review"]={k:observations[k] for k in ("observations","uncertain","recommendations")}
                     report["stage"]="refinement"
                     refine_rounds(normalized,output,clay,target,report["fit"]["camera"],report,max_rounds)
+                    report["stage"]="appearance_refinement"
+                    appearance_rounds(normalized,output,target,report["fit"]["camera"],report,max_rounds)
                     report["stage"]="human_review"
                 except Exception as error:
                     report["ai_review_error"]=type(error).__name__
