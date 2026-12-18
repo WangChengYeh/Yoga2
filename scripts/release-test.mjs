@@ -443,7 +443,7 @@ try {
   {
     const i579 = await page(`${H} const m=document.getElementById('practice-settings'); const on=()=>window.__yoga2Controls?.();
       if(L.state.phase!=='show'){ await T.call('go_level',{number:${levels[0].number}}); await until(()=>L.state.phase==='show',180000); }
-      await until(()=>L.drivesCoach(),60000); /* the show itself has begun: its phase comes first, while it loads */ const F=()=>window.__yoga2FramesDrawn?.()??0, f0=F(); await until(()=>F()>f0+1,20000); /* who has the camera is decided each frame */ const during=on(); m.open=true; await sleep(300); const menuOpen=on();
+      await until(()=>L.drivesCoach(),60000); /* the show itself has begun: its phase comes first, while it loads */ const F=()=>window.__yoga2FramesDrawn?.()??0, f0=F(); await until(()=>F()>f0+1,20000); /* who has the camera is decided each frame */ const during=on(); m.open=true; const fm=F(); await until(()=>F()>fm+1,20000); /* decided each frame: two drawn (300 ms was less than one frame on the CPU renderer, 0.19.0 test) */ const menuOpen=on();
       document.getElementById('play-mode').click(); await until(()=>L.state.phase==='map',30000); await sleep(1500); const leftWithMenu=on();
       const f1=F(); m.open=false; await until(()=>F()>f1+1,20000); const after=on();
       return {during,menuOpen,leftWithMenu,after,phase:L.state.phase};`);
