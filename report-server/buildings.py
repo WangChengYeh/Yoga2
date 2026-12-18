@@ -8,7 +8,7 @@ building.zip and state.json beside the request (scripts/building-pack.mjs); the 
     GET  /api/building/<id>/building.zip
     GET  /api/building/<id>/look.jpg   a small picture of it, to choose by (packed beside the zip)
     POST /api/building/<id>/claim      X-Player-Id: an old one (asked before owners) becomes this player's, once
-    GET  /api/player/<player id>/buildings   [{"id", "name"}]: the made ones that player asked for (issue 1084)
+    GET  /api/player/<player id>/buildings   [{"id", "name", "core"?}]: the made ones that player asked for (issue 1084); core: the town's level it is a copy of
     GET  /api/buildings/public         [{"id", "name"}]: every made one (issue 1075: public unless told otherwise)
     GET  /api/players/public           [{"id", "count", "names"}]: every player string with made ones, newest last (issue 1088)
 
@@ -122,6 +122,14 @@ class Buildings:
         with open(os.path.join(self.folder(building_id), 'owner.json'), 'w', encoding='utf-8') as f:
             json.dump({'owner': owner}, f)
 
+    def core(self, building_id):
+        """The level of the town this one is a copy of (a maker's building packed under their name while it is still in the town), or ''."""
+        try:
+            with open(os.path.join(self.folder(building_id), 'owner.json'), encoding='utf-8') as f:
+                return str(json.load(f).get('core') or '')
+        except (OSError, ValueError):
+            return ''
+
     def owner(self, building_id):
         try:
             with open(os.path.join(self.folder(building_id), 'owner.json'), encoding='utf-8') as f:
@@ -154,7 +162,7 @@ class Buildings:
             except BuildingError:
                 continue
             if now.get('state') == 'done':
-                found.append((os.path.getmtime(os.path.join(self.root, building_id, 'request.json')) if os.path.exists(os.path.join(self.root, building_id, 'request.json')) else 0, {'id': building_id, 'name': now.get('name') or ''}))
+                found.append((os.path.getmtime(os.path.join(self.root, building_id, 'request.json')) if os.path.exists(os.path.join(self.root, building_id, 'request.json')) else 0, {'id': building_id, 'name': now.get('name') or '', **({'core': self.core(building_id)} if self.core(building_id) else {})}))
         return [one for _, one in sorted(found, key=lambda pair: pair[0])]
 
     def players(self):

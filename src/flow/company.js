@@ -2,6 +2,7 @@
 // (view), takes what is said there as the description (heard), and asks flow/my-buildings.js to send it. Like the Cosplay 館 (wardrobe.js).
 import { pickPicture } from '../devices/display/pick-picture.js?v=0.18.84';
 import { stringOf } from './my-buildings.js?v=0.18.84';
+import { LEVELS } from '../levels/index.js?v=0.18.84';
 import { copyText } from '../devices/display/copy-text.js?v=0.18.84';
 
 const shown = s => (/^[0-9a-f]{16}$/.test(s) ? `#${s.slice(0, 8)}` : s), LONG = 18, cut = t => (t.length > LONG ? `${t.slice(0, LONG)}…` : t);
@@ -17,6 +18,8 @@ export function createCompany({ mine, pick = pickPicture, copy = copyText, say =
     if (page === 'ids') return [...mine.list.filter(o => o.state === 'kept').map(o => ({ text: o.name || `#${o.id.slice(0, 4)}`, side: '按一下複製 ID', does: async () => { const done = await copy(o.id); tell(done ? `已複製「${o.name || '這一棟'}」的 ID：${o.id}，貼給朋友就好。` : `沒辦法自動複製，請長按選取：${o.id}`); return done; } })), { text: '回上一頁', does: () => turn('mine') }];
     // Issues 1084, 1075: what a string has, or the public list; each with its picture; a tap brings it into the block.
     if (page === 'browse') return [...found.list.map(o => { const here = mine.list.some(m => m.id === o.id && m.state !== 'failed');
+      // Still in the town (the person: 「這三棟先在core 內」): a tap walks there, no second copy.
+      if (o.core && LEVELS.some(l => l.id === o.core)) return { text: o.name, ...(o.picture ? { picture: o.picture } : {}), side: '在小鎮裡，按一下走過去', does: () => { const said = go(o.core); if (said) say(said); return Boolean(said); } };
       return { text: o.name || `#${o.id.slice(0, 4)}`, ...(o.picture ? { picture: o.picture } : {}), ...(here ? { lacks: '已在你的街區' } : mine.room <= 0 ? { lacks: '街區滿了' } : { side: '按一下加進來' }),
         does: async () => { tell('加入中…'); const done = await mine.take(o.id); tell(done.ok ? `加好了「${o.name || '這一棟'}」，一會兒就會出現在你的街區。` : done.why); return done.ok; } }; }), { text: '回上一頁', does: () => turn(found.back) }];
     // Issue 1088: the public strings; a tap shows that one's buildings.
