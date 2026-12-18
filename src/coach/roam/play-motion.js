@@ -5,8 +5,8 @@
 // Map: x to the east, z to the south (towards the first camera), metres; the mat is at 0,0.
 // heading 0 = facing south (the camera); the coach's left is then the east (+x).
 // Turning left raises the heading; forward = (sin heading, cos heading).
-import { onHill, keepOn } from './hill.js?v=0.18.72';
-import { WALK } from './road.js?v=0.18.72';
+import { onHill, keepOn } from './hill.js?v=0.18.73';
+import { WALK } from './road.js?v=0.18.73';
 
 export const SPEED = Object.freeze({ walk: .9, turn: Math.PI, stride: .6, jump: .7, town: 2.8 });
 const COMPASS = Object.freeze({ south: 0, east: Math.PI / 2, north: Math.PI, west: -Math.PI / 2 });
