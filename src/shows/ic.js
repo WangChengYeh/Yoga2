@@ -5,7 +5,7 @@
 // someone quits (farewell party) or funds fall to -20 (bankrupt) and the run ends.
 // A yoga lesson first is team yoga: everyone's mood up, pressure down.
 // Live show (flow/live-game.js): pure seeded simulation here, venue draws it.
-import { POSES } from '../show-kit/poses.js?v=0.18.90';
+import { POSES } from '../show-kit/poses.js?v=0.18.91';
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 export const rngOf = seed => { let s = (seed >>> 0) || 1; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; };
