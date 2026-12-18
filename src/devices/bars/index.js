@@ -57,7 +57,7 @@ export function createBars(document) {
       get shown() { const box = el(document, 'pose-digits'); return Boolean(box && !box.hidden); },
     },
     caption: { ...caption, set(value) { const n = caption.node(); if (!n) return; const t = caption.set(value); n.hidden = !t; }, hide() { const n = caption.node(); if (n) n.hidden = true; } },
-    // { ask, warning?, meters: [{ id, name, value, max, min? }], options: [{ index, text, side, lacks, lesson }], note,
+    // { ask, warning?, meters: [{ id, name, value, max, min? }], options: [{ index, text, side, lacks, lesson, picture? }], note,
     //   list: [{ name, hint, won }]: what can be won, write: the example in a box to type in, when it listens for words
     //   (issue 1056: the mic off, 「請直接說或打字」 had nowhere to type) } or null: nothing asked. What is typed is said (wrote).
     choices: {
@@ -73,7 +73,9 @@ export function createBars(document) {
         const warning = asked.warning ? [make('p', 'choice-warning', asked.warning)] : [], list = (asked.list || []).map(x => { const n = make('p', 'choice-item', x.name); n.dataset.won = x.won ? '1' : ''; n.append(make('small', '', x.hint)); return n; });
         const buttons = asked.options.map(o => {
           const b = make('button', 'choice', o.text); b.type = 'button'; b.dataset.choice = o.index; b.disabled = Boolean(o.lacks); if (o.lesson) b.dataset.lesson = '1';
-          const side = o.lacks || o.side; if (side) b.append(make('small', '', side)); b.addEventListener('click', () => pick(o.index)); return b;
+          const side = o.lacks || o.side; if (side) b.append(make('small', '', side));
+          if (o.picture) { const pic = make('img', 'choice-pic'); pic.src = o.picture; pic.alt = ''; b.prepend(pic); } // a small picture to choose by (issue 1084)
+          b.addEventListener('click', () => pick(o.index)); return b;
         });
         const form = asked.write ? [make('form', 'choice-write')] : [];
         if (form.length) { const input = make('input', ''); input.placeholder = asked.write; input.maxLength = 500; input.setAttribute('aria-label', asked.write); input.autocomplete = 'off'; const send = make('button', '', '好了'); send.type = 'submit';

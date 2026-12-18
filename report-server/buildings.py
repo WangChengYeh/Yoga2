@@ -6,6 +6,13 @@ building.zip and state.json beside the request (scripts/building-pack.mjs); the 
     POST /api/building            X-Building-Id: 16 hex digits; JSON { "text": "...", "photo": "<JPEG base64>"? }
     GET  /api/building/<id>       {"state": "queued" | "building" | "done" | "failed", "why"?, "name"?, "version"?}  (version: when it was packed; a new one is taken again)
     GET  /api/building/<id>/building.zip
+    GET  /api/building/<id>/look.jpg   a small picture of it, to choose by (packed beside the zip)
+    POST /api/building/<id>/claim      X-Player-Id: an old one (asked before owners) becomes this player's, once
+    GET  /api/player/<player id>/buildings   [{"id", "name"}]: the made ones that player asked for (issue 1084)
+    GET  /api/buildings/public         [{"id", "name"}]: every made one (issue 1075: public unless told otherwise)
+
+The owner is a player string (16 hex, X-Player-Id), kept in owner.json beside the request: never in state.json, which packing rewrites. The
+lists carry names and IDs only; the words and the photo stay on the Drive.
 
 When it is refused: building-rules.json, read anew each time. Standard library only.
 """
@@ -49,7 +56,7 @@ class Buildings:
                 raise BuildingError(429, rules()['why']['tooMany'])
             self.seen[ip] = recent + [now]
 
-    def take(self, building_id, data, ip='?'):
+    def take(self, building_id, data, ip='?', owner=''):
         rule, folder = rules(), self.folder(building_id)
         if len(data) > rule['request']['maxBytes']:
             raise BuildingError(413, rule['why']['tooLarge'])
@@ -79,6 +86,8 @@ class Buildings:
             with open(os.path.join(folder, 'photo.jpg'), 'wb') as f:
                 f.write(photo)
         self.write(building_id, 'queued')
+        if ID_RE.match(owner or ''):
+            self.own(building_id, owner)
         # Only the ID goes to GitHub: the words and the photo stay here (the person chose so).
         try:
             url = self.file(f'[蓋樓請求] {building_id}', f'建築公司收到一個蓋樓請求（{when}，台灣時間）。\n\nID：`{building_id}`\n\n描述和照片在主機 Drive 的 `yoga2/buildings/{building_id}/`，不放在這裡。照 `src/buildings/README.md`「建築公司」蓋。')
@@ -104,6 +113,51 @@ class Buildings:
         except (OSError, ValueError):
             now = {'state': 'queued'}
         return {k: v for k, v in now.items() if k in ('state', 'why', 'name', 'version') and (k != 'state' or v in STATES)} or {'state': 'queued'}
+
+    def own(self, building_id, owner):
+        with open(os.path.join(self.folder(building_id), 'owner.json'), 'w', encoding='utf-8') as f:
+            json.dump({'owner': owner}, f)
+
+    def owner(self, building_id):
+        try:
+            with open(os.path.join(self.folder(building_id), 'owner.json'), encoding='utf-8') as f:
+                return json.load(f).get('owner') or ''
+        except (OSError, ValueError):
+            return ''
+
+    def claim(self, building_id, owner):
+        if not ID_RE.match(owner or ''):
+            raise BuildingError(400, rules()['why']['id'])
+        self.state(building_id)  # 404 when there is none
+        with self.lock:
+            now = self.owner(building_id)
+            if now and now != owner:
+                raise BuildingError(409, 'taken')
+            if not now:
+                self.own(building_id, owner)
+        return {'owner': True}
+
+    def made(self, owner=None):
+        """The made ones, oldest first: every one, or only one player's."""
+        if owner is not None and not ID_RE.match(owner):
+            raise BuildingError(400, rules()['why']['id'])
+        found = []
+        for building_id in sorted(os.listdir(self.root)):
+            if not ID_RE.match(building_id) or (owner is not None and self.owner(building_id) != owner):
+                continue
+            try:
+                now = self.state(building_id)
+            except BuildingError:
+                continue
+            if now.get('state') == 'done':
+                found.append((os.path.getmtime(os.path.join(self.root, building_id, 'request.json')) if os.path.exists(os.path.join(self.root, building_id, 'request.json')) else 0, {'id': building_id, 'name': now.get('name') or ''}))
+        return [one for _, one in sorted(found, key=lambda pair: pair[0])]
+
+    def look(self, building_id):
+        path = os.path.join(self.folder(building_id), 'look.jpg')
+        if not os.path.isfile(path):
+            raise BuildingError(404, 'not found')
+        return path
 
     def zip(self, building_id):
         path = os.path.join(self.folder(building_id), 'building.zip')

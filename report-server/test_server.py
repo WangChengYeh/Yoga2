@@ -330,6 +330,37 @@ class BuildingTests(unittest.TestCase):
         httpd.shutdown()
 
 
+    def test_issue_1084_owner_lists_claim_public_and_look(self):
+        _, made, keep, _ = self.make()
+        httpd = ThreadingHTTPServer(('127.0.0.1', 0), server.handler(None, None, made))
+        threading.Thread(target=httpd.serve_forever, daemon=True).start()
+        base, me, other = f'http://127.0.0.1:{httpd.server_address[1]}', '1111222233334444', '9999888877776666'
+        get = lambda path: json.load(urllib.request.urlopen(base + path))
+        post = lambda path, body, headers: urllib.request.urlopen(urllib.request.Request(base + path, data=body, method='POST', headers=headers))
+        post('/api/building', json.dumps({'text': '燈塔'}).encode(), {'X-Building-Id': 'aaaaaaaaaaaaaaaa', 'X-Player-Id': me, 'Content-Type': 'application/json'})
+        post('/api/building', json.dumps({'text': '舊的'}).encode(), {'X-Building-Id': 'bbbbbbbbbbbbbbbb', 'Content-Type': 'application/json'})
+        self.assertEqual(get(f'/api/player/{me}/buildings'), [], 'not made yet')
+        for one, name in (('aaaaaaaaaaaaaaaa', '燈塔'), ('bbbbbbbbbbbbbbbb', '舊屋')):
+            # packed as building-pack.mjs does: state.json written whole, owner kept apart
+            json.dump({'state': 'done', 'name': name, 'version': 'v1'}, open(os.path.join(keep, 'buildings', one, 'state.json'), 'w'))
+        self.assertEqual(get(f'/api/player/{me}/buildings'), [{'id': 'aaaaaaaaaaaaaaaa', 'name': '燈塔'}])
+        self.assertEqual({o['id'] for o in get('/api/buildings/public')}, {'aaaaaaaaaaaaaaaa', 'bbbbbbbbbbbbbbbb'})
+        self.assertNotIn('燈塔的', json.dumps(get('/api/buildings/public'), ensure_ascii=False))
+        self.assertEqual(post('/api/building/bbbbbbbbbbbbbbbb/claim', b'', {'X-Player-Id': me}).status, 200)
+        self.assertEqual(len(get(f'/api/player/{me}/buildings')), 2)
+        with self.assertRaises(urllib.error.HTTPError) as taken:
+            post('/api/building/bbbbbbbbbbbbbbbb/claim', b'', {'X-Player-Id': other})
+        self.assertEqual(taken.exception.code, 409)
+        self.assertEqual(post('/api/building/bbbbbbbbbbbbbbbb/claim', b'', {'X-Player-Id': me}).status, 200, 'its own again: fine')
+        self.assertEqual(get(f'/api/player/{other}/buildings'), [])
+        with self.assertRaises(urllib.error.HTTPError) as none:
+            urllib.request.urlopen(base + '/api/building/aaaaaaaaaaaaaaaa/look.jpg')
+        self.assertEqual(none.exception.code, 404)
+        open(os.path.join(keep, 'buildings', 'aaaaaaaaaaaaaaaa', 'look.jpg'), 'wb').write(b'\xff\xd8\xffjpg')
+        got = urllib.request.urlopen(base + '/api/building/aaaaaaaaaaaaaaaa/look.jpg')
+        self.assertEqual((got.headers['Content-Type'], got.read()), ('image/jpeg', b'\xff\xd8\xffjpg'))
+        httpd.shutdown()
+
 
 if __name__ == '__main__':
     unittest.main()

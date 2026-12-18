@@ -6,6 +6,13 @@
 // The zip's entries are stored, not compressed (every phone reads them), named as in src/: levels/<id>.js, buildings/<id>.js,
 // venues/<id>.js, shows/<id>.js. Writes <drive>/buildings/<request id>/building.zip and state.json { state: 'done', name, version }.
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { execFileSync } from 'node:child_process';
+// look.jpg: the front of the building from `npm run building` (its first third), for the lists a player chooses from (issues 1084, 1075).
+async function look(id, to) {
+  const from = join(root, 'test-results', 'building', id, 'building.jpg'); if (!existsSync(from)) { console.log(`  no picture to choose by: run npm run building -- ${id} first`); return; }
+  try { const tall = Number(/pixelHeight: (\d+)/.exec(execFileSync('sips', ['-g', 'pixelHeight', from], { encoding: 'utf8' }))[1]); execFileSync('sips', ['-c', String(tall), String(tall), '--cropOffset', '0', '0', from, '--out', to], { stdio: 'ignore' }); }
+  catch { await writeFile(to, await readFile(from)); }
+}
 import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -45,6 +52,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const manifest = { id, name: level.name, level: `levels/${id}.js`, building: `buildings/${id}.js`, venue: `venues/${id}.js`, show: level.show ? `shows/${id}.js` : null };
   const zip = storedZip([['manifest.json', Buffer.from(JSON.stringify(manifest))], ...await Promise.all(files.map(async ([name, p]) => [name, await readFile(p)]))]);
   const out = join(drive, 'buildings', request); await mkdir(out, { recursive: true });
+  await look(id, join(out, 'look.jpg'));
   await writeFile(join(out, 'building.zip'), zip); await writeFile(join(out, 'state.json'), JSON.stringify({ state: 'done', name: level.name, version: new Date().toISOString() })); // a new version: the app takes it again (issue 1076)
   console.log(`${join('buildings', request, 'building.zip')}: ${(zip.length / 1024).toFixed(0)} KB, ${level.name}`);
 }

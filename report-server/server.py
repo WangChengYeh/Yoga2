@@ -268,7 +268,7 @@ def handler(reports, outfits=None, buildings=None):
         def cors(self):
             self.send_header('Access-Control-Allow-Origin', '*')
             self.send_header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
-            self.send_header('Access-Control-Allow-Headers', 'Content-Type, X-Report-Id, X-Report-Note, X-Outfit-Id, X-Outfit-Coach, X-Building-Id')
+            self.send_header('Access-Control-Allow-Headers', 'Content-Type, X-Report-Id, X-Report-Note, X-Outfit-Id, X-Outfit-Coach, X-Building-Id, X-Player-Id')
             self.send_header('Access-Control-Max-Age', '600')
             # Chrome asks before a public https page reaches this computer (Private Network Access).
             self.send_header('Access-Control-Allow-Private-Network', 'true')
@@ -302,11 +302,20 @@ def handler(reports, outfits=None, buildings=None):
             if self.path.split('?')[0] in ('/api/status', '/'):
                 return self.reply(200, {'ready': True, 'repo': REPO, 'outfits': bool(outfits), 'buildings': bool(buildings)})
             # 建築公司 (buildings.py): how far one is, and its zip, for whoever knows its ID.
-            asked = re.match(r'^/api/building/([0-9a-f]{16})(/building\.zip)?$', self.path.split('?')[0])
+            # A player's and the public list (issues 1084, 1075): names and IDs only.
+            listed = re.match(r'^/api/(?:player/([0-9a-f]{16})/buildings|buildings/public)$', self.path.split('?')[0])
+            if listed and buildings:
+                try:
+                    return self.reply(200, buildings.made(listed.group(1)))
+                except BuildingError as error:
+                    return self.reply(error.status, {'error': str(error)})
+            asked = re.match(r'^/api/building/([0-9a-f]{16})(/building\.zip|/look\.jpg)?$', self.path.split('?')[0])
             if asked and buildings:
                 try:
                     if not asked.group(2):
                         return self.reply(200, buildings.state(asked.group(1)))
+                    if asked.group(2) == '/look.jpg':
+                        return self.send_file(buildings.look(asked.group(1)), 'image/jpeg')
                     return self.send_file(buildings.zip(asked.group(1)), 'application/zip')
                 except BuildingError as error:
                     return self.reply(error.status, {'error': str(error)})
@@ -332,12 +341,18 @@ def handler(reports, outfits=None, buildings=None):
             self.reply(404, {'error': 'not found'})
 
         def do_POST(self):  # noqa: N802
+            claimed = re.match(r'^/api/building/([0-9a-f]{16})/claim$', self.path.split('?')[0])
+            if claimed and buildings:
+                try:
+                    return self.reply(200, buildings.claim(claimed.group(1), self.headers.get('X-Player-Id', '')))
+                except BuildingError as error:
+                    return self.reply(error.status, {'error': str(error)})
             if self.path.split('?')[0] == '/api/building' and buildings:
                 try:
                     length = int(self.headers.get('Content-Length') or 0)
                     if length <= 0 or length > 8 * 1024 * 1024:
                         raise BuildingError(413 if length else 411, 'too large' if length else 'length required')
-                    return self.reply(202, buildings.take(self.headers.get('X-Building-Id', ''), self.rfile.read(length), client_ip(self.headers, self.client_address[0])))
+                    return self.reply(202, buildings.take(self.headers.get('X-Building-Id', ''), self.rfile.read(length), client_ip(self.headers, self.client_address[0]), self.headers.get('X-Player-Id', '')))
                 except BuildingError as error:
                     return self.reply(error.status, {'error': str(error)})
                 except Exception as error:  # noqa: BLE001

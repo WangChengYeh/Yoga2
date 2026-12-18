@@ -6,6 +6,7 @@
 import { createHost } from '../devices/net/host.js?v=0.18.81';
 import { readZip, importBundle, createBundleStore } from '../devices/code/bundle.js?v=0.18.81';
 import { addOwn, MINE } from './town-registry.js?v=0.18.81';
+import { playerId } from '../devices/net/player.js?v=0.18.81';
 
 export const MY_BUILDINGS_KEY = 'yoga2.my-buildings.v1', EVERY = 30000, MOST_WORDS = 500;
 const newId = () => [...crypto.getRandomValues(new Uint8Array(8))].map(b => b.toString(16).padStart(2, '0')).join('');
@@ -13,7 +14,7 @@ const base64 = async blob => { const b = new Uint8Array(await blob.arrayBuffer()
 
 /** free(): a moment when the page may start again (a new building is in the town after a start). */
 export function createMyBuildings({ host = createHost(), store = createBundleStore(), storage = globalThis.localStorage, id = newId, free = () => true, reload = () => globalThis.location?.reload(),
-  later = setTimeout, add = addOwn, changed = () => {}, onRuntime = () => {}, onFailure = () => {} } = {}) {
+  later = setTimeout, add = addOwn, me = playerId, changed = () => {}, onRuntime = () => {}, onFailure = () => {} } = {}) {
   const read = () => { try { const v = JSON.parse(storage?.getItem(MY_BUILDINGS_KEY)); return Array.isArray(v) ? v : []; } catch { return []; } };
   let list = read(), busy = false, watching = false, ready = false; // list: [{ id, state: 'sent' | 'building' | 'kept' | 'failed', name?, why?, at }]
   const keep = () => { try { storage?.setItem(MY_BUILDINGS_KEY, JSON.stringify(list)); } catch { /* until the page closes */ } changed(); };
@@ -30,9 +31,15 @@ export function createMyBuildings({ host = createHost(), store = createBundleSto
     } catch (error) { onFailure('levels', 'MY_BUILDING_FAILED', { stage: 'look', error }); }
   }
   // Kept ones too, once at each start (issue 1076: Claude changed a kept one; the device had kept the first version for ever).
+  // Asked for before there were owners (issue 1084): the host is told they are this player's, once, so they list under its string.
+  async function claim() {
+    for (const one of list.filter(o => o.state === 'kept' && o.from !== 'other' && !o.claimed)) {
+      try { const { status } = await host.send(`/api/building/${one.id}/claim`, '', {}); if (status === 200 || status === 409) set(one, { claimed: status === 200 ? true : 'other' }); } catch { /* next start */ }
+    }
+  }
   async function round(kept = false) {
     if (busy) return; busy = true;
-    try { for (const one of list.filter(o => o.state === 'sent' || o.state === 'building' || (kept && o.state === 'kept'))) await look(one); } finally { busy = false; }
+    try { if (kept) await claim(); for (const one of list.filter(o => o.state === 'sent' || o.state === 'building' || (kept && o.state === 'kept'))) await look(one); } finally { busy = false; }
     if (ready && free()) { ready = false; reload(); } // a new one stands in the town after a start; never in a lesson or a show
   }
   return {
@@ -61,6 +68,21 @@ export function createMyBuildings({ host = createHost(), store = createBundleSto
       } catch (error) { onFailure('levels', 'MY_BUILDING_FAILED', { stage: 'take', error }); return { ok: false, why: '現在連不到主機，晚一點再加。' }; }
       list = list.filter(o => o.id !== one); list.push({ id: one, state: 'sent', from: 'other', at: Date.now() }); keep(); onRuntime('my-building', { phase: 'taken', code: one.slice(0, 4) }); this.watch(); return { ok: true };
     },
+    /** This device's player string (issue 1084): given to a friend, it lists what is made here. */
+    get me() { return me(); },
+    /** What a string has (issue 1084): a player's made ones, or the one building with that ID; no string: the public list (issue 1075). → [{ id, name }] */
+    async browse(given = '') {
+      const one = String(given || '').toLowerCase().match(/[0-9a-f]{16}/)?.[0];
+      if (given && !one) return { ok: false, why: '字串是 16 個英文字母和數字，例如 637502eb60b8d988。', list: [] };
+      try {
+        const { status, data } = await host.ask(one ? `/api/player/${one}/buildings` : '/api/buildings/public');
+        if (status === 200 && Array.isArray(data) && data.length) return { ok: true, list: data.filter(o => /^[0-9a-f]{16}$/.test(o?.id || '')).map(o => ({ id: o.id, name: String(o.name || '').slice(0, 24) })) };
+        if (one) { const it = await host.ask(`/api/building/${one}`); if (it.status === 200 && it.data.state === 'done') return { ok: true, list: [{ id: one, name: String(it.data.name || '') }] }; }
+        return { ok: false, why: one ? '這個字串還沒有蓋好的房子。' : '還沒有公開的房子。', list: [] };
+      } catch (error) { onFailure('levels', 'MY_BUILDING_FAILED', { stage: 'browse', error }); return { ok: false, why: '現在連不到主機，晚一點再看。', list: [] }; }
+    },
+    /** Its picture to choose by: a URL, or '' when it has none. */
+    async look(one) { try { const bytes = await host.take(`/api/building/${one}/look.jpg`); return URL.createObjectURL(new Blob([bytes], { type: 'image/jpeg' })); } catch { return ''; } },
     /** Out of the block (issue 1075): off this device; it stays on our Drive, so its ID brings it back. The town is laid out again at a free moment. */
     async remove(gone) {
       const one = list.find(o => o.id === gone); if (!one) return false;
