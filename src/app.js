@@ -5,7 +5,8 @@ const coachModelUrl = coachUrl(); // early.js asked for it already
 const carModelUrl = versioned(new URL('taxi/taxi.glb', new URL(document.documentElement.dataset.modelUrl || './models/luna-v2.glb', location.href)).href);
 import { net, createNet } from './devices/net/index.js?v=0.18.93';
 import { coachUrl } from './flow/early.js?v=0.18.93';
-import { loadSavedCoach, setupCoachPanel } from './coach/model/coach-glb.js?v=0.18.93';
+import { loadSavedCoach, setupCoachPanel, setCoachWearer } from './coach/model/coach-glb.js?v=0.18.93';
+import { disposeAvatar } from './coach/model/glb-avatar.js?v=0.18.93';
 import { createHallKittens } from './coach/roam/play-kittens.js?v=0.18.93';
 import { createCarCameras } from './coach/roam/car-cameras.js?v=0.18.93';
 import { createKittenLook } from './coach/roam/kitten-look.js?v=0.18.93';
@@ -128,7 +129,7 @@ const host = createHost({ fixed: reportEndpoint({ search: location.search, fallb
 // 我的街區 (flow/my-buildings.js): buildings of the player's own, made by Claude, fetched by their ID.
 const myBuildings = createMyBuildings({ host, free: freeNow, grown: () => levels?.grown?.(), changed: () => levels?.redraw?.(), onRuntime: (type, data) => runtimeLog.record(type, data), onFailure: (module, code, data) => failureLog.record(module, code, data) });
 const myOutfit = createMyOutfit({ clothes, free: freeNow, base: () => (coachNow(coachName) || coachUnder(coachName))?.id || 'luna', host, changed: () => levels?.redraw?.(), onRuntime: (type, data) => runtimeLog.record(type, data), onFailure: (module, code, data) => failureLog.record(module, code, data) });
-let lights, playMode, levels, coachRest, coachModel, coachSource = null, lastPlay = 0, turn = 0; // coachSource: her GLB's url or saved Blob (issue 652)
+let lights, playMode, levels, coachRest, coachModel, wearCoach, coachSource = null, lastPlay = 0, turn = 0; // coachSource: her GLB's url or saved Blob (issue 652)
 let coachName = null; // the name the person's coach GLB is kept under (coach-glb.js); null: Luna
 let soundWish=null;
 // iPhone/iPad web page (not an app): the AI and the 3D share about 1.5 GB (issue 372).
@@ -292,10 +293,13 @@ async function init() {
     scenePhase='model-download';
     window.__yoga2CoachDownload = ({ onEvent, ...options }) => createNet(options).get(coachModelUrl, { onEvent }); // full test (issue 761): a net of its own
     // 換教練: a GLB saved in this browser replaces Luna; if it cannot load, Luna it is.
-    let model = null; coachSource = coachModelUrl;
-    try { const saved = await loadSavedCoach({ onAgain: error => { runtimeLog.record('coach-glb-again', {}); failureLog.record('scene', 'COACH_GLB_FETCHED_AGAIN', { stage: 'saved-coach', error }); } }); if (saved) { model = saved.model; coachName = saved.name; callCoach(coachName); coachSource = saved.glb; } }
+    // One way to put a coach on the stage, at the start and at every change (issue 1107: 「換GLB 不需要退出，可能要久一點」):
+    // the one there goes first (a phone holds one coach), then the saved GLB or Luna comes as at the start; the page stays.
+    wearCoach = async () => {
+    const old = coachModel; if (old) { coachModel = null; pose = null; coachEnvelope = null; coachSkeletonSource = null; disposeAvatar(old); runtimeLog.record('coach-change', { phase: 'in-place' }); }
+    let model = null, name = null; coachSource = coachModelUrl;
+    try { const saved = await loadSavedCoach({ onAgain: error => { runtimeLog.record('coach-glb-again', {}); failureLog.record('scene', 'COACH_GLB_FETCHED_AGAIN', { stage: 'saved-coach', error }); } }); if (saved) { model = saved.model; name = saved.name; coachSource = saved.glb; } }
     catch (error) { runtimeLog.record('coach-glb-error', { message: String(error?.message || error).slice(0, 120) }); failureLog.record('scene', 'COACH_GLB_ERROR', { stage: 'saved-coach', error }); }
-    setupCoachPanel({ document, current: coachName });
     // Luna or the person's GLB: the same texture size and the same GPU ledger entry (issue 652).
     const coachFit = { textureLimit: coachTextureLimit(), onTextures: r => (window.__yoga2CoachTextures = () => ({ ...r }) /* checks, issue 585 */, gpuLedger.reserve('coach', r.bytesAfter), runtimeLog.record('coach-textures', { phase: r.cut ? 'cut' : 'kept', code: `${r.limit}:${r.cut}:${Math.round(r.bytesBefore / 1e6)}:${Math.round(r.bytesAfter / 1e6)}` })) };
     if (!model) {
@@ -308,7 +312,7 @@ async function init() {
     // Compiled in one blocking call, Safari gives up and drops the 3D ("3D 畫面已暫停"); the
     // iPhone sat on 「正在準備你的練習空間」. Compile it in the background first
     // (KHR_parallel_shader_compile), with the stage's lights, and only then add her.
-    clothes.arrive(model);
+    coachName = name; callCoach(name); clothes.arrive(model);
     scenePhase='shader-compile';
     if (renderer.compileAsync) await picture.compileAsync(model, camera, scene).catch(error => { runtimeLog.record('shader-compile-async', { message: String(error?.message || error).slice(0, 120) }); failureLog.record('scene', 'SHADER_COMPILE_ASYNC', { stage: 'shader-compile', error }); });
     coachStage.add(model);
@@ -323,6 +327,8 @@ async function init() {
     window.__yoga2HeadTilt=()=>headTilt(coachModel);window.__yoga2ChestUpright=()=>chestUpright(coachModel);
     window.__yoga2CoachSkeleton=()=>coachSkeletonSource?{...coachSkeletonSource(),arms:coachSkeletonSource.armJoints()}:null; // full test (issue 285)
     voicePanel?.attachModel(model);
+    };
+    await wearCoach(); setCoachWearer(wearCoach); setupCoachPanel({ document, current: coachName });
     state.time = 0; state.playing = false;
     setView('front');
     scenePhase='shader-compile';

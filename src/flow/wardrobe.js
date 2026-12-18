@@ -33,14 +33,14 @@ export function createWardrobe({ clothes = null /* coach/model/clothes.js */, mi
     if (c === now()) { tell(`現在的教練就是${c.name}。`); return false; }
     busy = c; onRuntime('coach-change', { phase: 'start', code: c.id });
     try {
-      if (!c.file) { tell(`換回${c.name}…`); await change.luna(); }
+      if (!c.file) { tell(`換回${c.name}，要等一下…`); gone = !(await change.luna()); }
       else {
         tell(`下載${c.name}… 0 / ${MB(c.bytes)} MB`);
         const data = await net.get(coachFile(c.file, c.sha), { bytes: c.bytes, what: 'Coach', onProgress: ({ got }) => tell(`下載${c.name}… ${MB(got)} / ${MB(c.bytes)} MB`) });
         tell(`換成${c.name}，馬上就好…`);
-        await change.use(data, c.name, { checked: true });
+        gone = !(await change.use(data, c.name, { checked: true })); // the page stays (issue 1107); gone: it starts again
       }
-      onRuntime('coach-change', { phase: 'done', code: c.id }); gone = true; return true;
+      onRuntime('coach-change', { phase: 'done', code: c.id }); tell(`換好了，現在是${c.name}。`); return true;
     } catch (error) {
       onFailure('levels', 'COACH_CHANGE_FAILED', { stage: c.id, error }); onRuntime('coach-change', { phase: 'failed', code: c.id });
       tell(`${c.name}沒有換成，網路好一點再點一次。`); return false;

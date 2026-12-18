@@ -21,14 +21,18 @@ export async function loadSavedCoach({ store = createCoachStore(), load = loadUp
 }
 async function fetchAgain(name) { const c = coachNow(name); return c?.file ? net.get(coachFile(c.file, c.sha), { bytes: c.bytes, what: 'Coach' }) : null; }
 
-// Changing the coach, for whoever asks (the 「換教練」 card, the Cosplay 館): checked, kept, and the page starts again with
-// it. checked: one of the app's own files, checked when it was made; loadSavedCoach() looks at every file again anyway, and
-// a phone's memory does not have to hold a second coach.
-export function createCoachSwitch({ store = createCoachStore(), load = loadUploadedAvatar, reload = () => globalThis.location.reload() } = {}) {
+// Changing the coach, for whoever asks (the 「換教練」 card, the Cosplay 館): checked, kept, and put on the stage where she is
+// (issue 1107: 「換GLB 不需要退出，可能要久一點」) by the one way app.js puts a coach there, at the start and now (setCoachWearer).
+// Without it (a check of its own) the page starts again with it. checked: one of the app's own files, checked when it was
+// made; loadSavedCoach() looks at every file again anyway. → true: she was changed and the page stays.
+let wearer = null;
+export const setCoachWearer = fn => { wearer = fn; };
+export function createCoachSwitch({ store = createCoachStore(), load = loadUploadedAvatar, reload = () => globalThis.location.reload(), wear = () => wearer } = {}) {
+  const put = async () => { const w = wear(); if (w) { await w(); return true; } reload(); return false; };
   return {
     // glb: its bytes, or the file the person picked (read once, here).
-    async use(glb, name, { checked = false, before = () => {} } = {}) { const bytes = await glbBytes(glb); if (!checked) await load({ schema: 3, glb: bytes, name }); await store.save(bytes, name); before(); reload(); },
-    async luna({ before = () => {} } = {}) { await store.remove(); before(); reload(); },
+    async use(glb, name, { checked = false, before = () => {} } = {}) { const bytes = await glbBytes(glb); if (!checked) await load({ schema: 3, glb: bytes, name }); await store.save(bytes, name); before(); return put(); },
+    async luna({ before = () => {} } = {}) { await store.remove(); before(); return put(); },
   };
 }
 
@@ -43,11 +47,11 @@ export function setupCoachPanel({ document, store = createCoachStore(), load = l
     if (!file) return;
     say(`正在檢查 ${file.name}…`);
     try {
-      await change.use(file, file.name, { before: () => say(`已換成 ${file.name}，重新載入畫面…`) });
+      await change.use(file, file.name, { before: () => say(`正在換成 ${file.name}…`) }); say(`目前教練：${file.name}（你的 GLB）。`);
     } catch (error) { say(`不能用這個檔案：${error?.message || error}`); }
   });
   $('coach-reset')?.addEventListener('click', async () => {
-    try { await change.luna({ before: () => say('已還原 Luna，重新載入畫面…') }); }
+    try { await change.luna({ before: () => say('正在換回 Luna…') }); say('目前教練：Luna（預設）。'); }
     catch (error) { say(`還原失敗：${error?.message || error}`); }
   });
 }
