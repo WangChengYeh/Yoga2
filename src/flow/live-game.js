@@ -10,7 +10,7 @@ import { onLiveInput } from '../devices/touch/index.js?v=0.18.65';
  * document: the page (for the fingers); changed(): draw the bars again; lesson(): to the mat now,
  * start() follows when she is back; ended(): the Tour is at the ending and goes on.
  */
-export function createLiveGame({ document, changed = () => {}, lesson = () => {}, ended = () => {}, onRuntime = () => {}, seed = () => Math.floor(Math.random() * 1e9) }) {
+export function createLiveGame({ document, changed = () => {}, lesson = () => {}, ended = () => {}, onRuntime = () => {}, storage = null, seed = () => Math.floor(Math.random() * 1e9) }) {
   let game = null, id = null, tour = false, waiting = false, off = null, lastKey = '', lastDraw = 0;
   const draw = force => {
     if (!game) return;
@@ -31,7 +31,7 @@ export function createLiveGame({ document, changed = () => {}, lesson = () => {}
       if (!show?.live) { this.stop(); return; }
       if (waiting && game) { waiting = false; game.backFromLesson(); listen(); draw(true); return; }
       tour = walking; id = levelId;
-      game = show.live.create({ seed: seed(), tour, lesson: () => { waiting = true; off?.(); off = null; changed(); lesson(); } });
+      game = show.live.create({ seed: seed(), tour, storage, lesson: () => { waiting = true; off?.(); off = null; changed(); lesson(); } });
       onRuntime('game', { phase: 'live-start', code: id });
       listen(); draw(true);
     },

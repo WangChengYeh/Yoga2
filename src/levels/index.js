@@ -47,6 +47,13 @@ export const LEVELS = Object.freeze([
     "show": "house"
   },
   {
+    "id": "ic",
+    "name": "IC設計龍頭",
+    "api": 1,
+    "venue": "ic",
+    "show": "ic"
+  },
+  {
     "id": "ocean",
     "name": "海洋生物館",
     "seafront": true,
@@ -93,6 +100,7 @@ export const VENUES = Object.freeze({
   "gates": () => import('../venues/gates.js?v=0.18.65'),
   "gym": () => import('../venues/gym.js?v=0.18.65'),
   "house": () => import('../venues/house.js?v=0.18.65'),
+  "ic": () => import('../venues/ic.js?v=0.18.65'),
   "ocean": () => import('../venues/ocean.js?v=0.18.65'),
   "ring": () => import('../venues/ring.js?v=0.18.65'),
   "robots": () => import('../venues/robots.js?v=0.18.65'),
@@ -107,6 +115,7 @@ export const SHOWS = Object.freeze({
   "fighter": () => import('../shows/fighter.js?v=0.18.65'),
   "gates": () => import('../shows/gates.js?v=0.18.65'),
   "house": () => import('../shows/house.js?v=0.18.65'),
+  "ic": () => import('../shows/ic.js?v=0.18.65'),
   "ocean": () => import('../shows/ocean.js?v=0.18.65'),
   "robots": () => import('../shows/robots.js?v=0.18.65'),
   "tower": () => import('../shows/tower.js?v=0.18.65'),

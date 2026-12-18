@@ -9,7 +9,7 @@ import { levelOrder } from '../src/coach/roam/level-layout.js';
 const levels = levelOrder(LEVELS, CHAPTERS), SAID = {
   看房: ['看房', '房子', '看房子'], 沙灘排球: ['沙灘', '海邊', '打排球', '排球場'], 運動場: ['運動場', '操場', '體育館'], 健身房: ['健身房', '重訓'], 夜市格鬥: ['夜市', '格鬥'], 擂台摔角: ['擂台', '看摔角', '摔角場'],
   破屋翻修: ['破屋', '小木屋', '修房子'], 數字門大作戰: ['數字門', '數字門大作戰', '打怪'], 'Cosplay 館': ['Cosplay 館', 'cosplay', '換裝', '換教練'], 機器人訓練館: ['機器人', '機器人館', '看機器人'],
-  瞭望鐵塔: ['鐵塔', '山上', '瞭望台', '看風景'], 海洋生物館: ['海洋館', '水族館', '看企鵝', '看水母', '看鯨魚', '看魚'],
+  IC設計龍頭: ['IC設計龍頭', '晶片', 'ic設計'], 瞭望鐵塔: ['鐵塔', '山上', '瞭望台', '看風景'], 海洋生物館: ['海洋館', '水族館', '看企鵝', '看水母', '看鯨魚', '看魚'],
 };
 test('each building by its name and by short words, however one says to go', () => {
   for (const level of levels.filter(l => !/瑜伽/.test(l.name))) {

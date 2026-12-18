@@ -6,6 +6,7 @@ import gatesBuilding from './gates.js?v=0.18.65';
 import gymBuilding from './gym.js?v=0.18.65';
 import hallBuilding from './hall.js?v=0.18.65';
 import houseBuilding from './house.js?v=0.18.65';
+import icBuilding from './ic.js?v=0.18.65';
 import oceanBuilding from './ocean.js?v=0.18.65';
 import ringBuilding from './ring.js?v=0.18.65';
 import robotsBuilding from './robots.js?v=0.18.65';
@@ -21,6 +22,7 @@ export const BUILDINGS = Object.freeze({
   "gym": gymBuilding,
   "hall": hallBuilding,
   "house": houseBuilding,
+  "ic": icBuilding,
   "ocean": oceanBuilding,
   "ring": ringBuilding,
   "robots": robotsBuilding,
