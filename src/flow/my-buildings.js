@@ -3,9 +3,9 @@
 // photo); it goes to our host under an ID made here (64 random bits, kept on this device). The host files an issue that carries only the ID;
 // Claude builds it, packs it and puts it on our Drive; it is fetched by that ID, kept on the device and put in the player's own block. This
 // module owns that: what was asked, how far each is, taking it, and adding what is kept to the town at the start (town-registry.js).
-import { createHost } from '../devices/net/host.js?v=0.18.71';
-import { readZip, importBundle, createBundleStore } from '../devices/code/bundle.js?v=0.18.71';
-import { addOwn, MINE } from './town-registry.js?v=0.18.71';
+import { createHost } from '../devices/net/host.js?v=0.18.72';
+import { readZip, importBundle, createBundleStore } from '../devices/code/bundle.js?v=0.18.72';
+import { addOwn, MINE } from './town-registry.js?v=0.18.72';
 
 export const MY_BUILDINGS_KEY = 'yoga2.my-buildings.v1', EVERY = 30000, MOST_WORDS = 500;
 const newId = () => [...crypto.getRandomValues(new Uint8Array(8))].map(b => b.toString(16).padStart(2, '0')).join('');
