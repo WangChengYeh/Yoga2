@@ -3,6 +3,8 @@ import json
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
+from types import SimpleNamespace
 from pathlib import Path
 
 import numpy as np
@@ -17,6 +19,50 @@ BASE = ROOT / "public/coaches/man.glb"
 
 
 class PhotoCoachTests(unittest.TestCase):
+    def test_one_photo_cli_generates_and_reviews_by_default(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            photo = Path(tmp) / "source.jpg"
+            output = Path(tmp) / "person.glb"
+            Image.new("RGB", (300, 300)).save(photo)
+            def reference(source, target):
+                self.assertEqual(source, photo)
+                Image.new("RGB", (1024, 512)).save(target)
+                return "test-provider"
+            def build(base, ref, out, **kwargs):
+                self.assertEqual(ref, output.with_name("person-reference.png"))
+                self.assertIsNone(kwargs["photo"])
+                out.write_bytes(b"GLB")
+                return {"identity_status": "UNVERIFIED_REVIEW_REQUIRED"}
+            with patch.object(coach, "generate_reference", side_effect=reference), \
+                 patch.object(coach, "build", side_effect=build), \
+                 patch.object(coach, "render_review", return_value={"status": "PASS"}) as review:
+                self.assertEqual(coach.main(["--photo", str(photo), "--output", str(output)]), 0)
+                review.assert_called_once_with(output)
+            report = json.loads(output.with_name("person-build.json").read_text())
+            self.assertEqual(report["technical_status"], "PASS")
+            self.assertEqual(report["reference_provider"], "test-provider")
+            self.assertEqual(report["identity_status"], "UNVERIFIED_REVIEW_REQUIRED")
+
+    def test_review_real_paths_and_stale_artifact_failure(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            output = Path(tmp) / "person.glb"
+            output.write_bytes(b"GLB")
+            def render(args, **kwargs):
+                self.assertEqual(args[-2], "--review-dir")
+                self.assertEqual(Path(args[-3]), output)
+                directory = Path(args[-1])
+                Image.new("RGB", (1200, 2740)).save(directory / "confirm.jpg")
+                Image.new("RGB", (100, 100)).save(directory / "sheet.jpg")
+                return SimpleNamespace(returncode=0)
+            with patch.object(coach.subprocess, "run", side_effect=render):
+                result = coach.render_review(output)
+            self.assertEqual(result["status"], "PASS")
+            self.assertTrue(all(p.exists() for p in coach.review_paths(output)))
+            with patch.object(coach.subprocess, "run", return_value=SimpleNamespace(returncode=1)):
+                result = coach.render_review(output)
+            self.assertEqual(result["status"], "FAIL")
+            self.assertFalse(any(p.exists() for p in coach.review_paths(output)))
+
     def test_reject_unknown_base_and_reference(self):
         with tempfile.TemporaryDirectory() as tmp:
             p = Path(tmp) / "fake.glb"
