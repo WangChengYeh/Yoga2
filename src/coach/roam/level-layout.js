@@ -13,7 +13,7 @@ export function levelOrder(levels, chapters) {
     if (!level) throw new Error(`Chapter ${chapter.id} lists an unknown level: ${id}`);
     if (seen.has(id)) throw new Error(`Level ${id} is in more than one place`);
     seen.add(id);
-    order.push(Object.freeze({ ...level, number: order.length + 1, chapter: chapter.id, chapterName: chapter.name, chapterIndex, indexInChapter }));
+    order.push(Object.freeze({ ...level, number: order.length + 1, chapter: chapter.id, chapterName: chapter.name, chapterIndex, indexInChapter, block: chapter.block || 0 }));
   }));
   const loose = levels.filter(level => !seen.has(level.id)).map(level => level.id);
   if (loose.length) throw new Error(`Levels in no chapter: ${loose.join(', ')}`);
@@ -32,7 +32,7 @@ export const isOpen = (order, done, index, { all = false } = {}) => all || index
 // The chapter to show: the one with the first level not done yet (the last chapter when all are done).
 export function currentChapter(order, done) {
   const next = order.find(level => isLesson(level) && !done?.[level.id]);
-  return (next || order.at(-1))?.chapter ?? null;
+  return mapOf(order, (next || order.at(-1))?.chapter ?? null);
 }
 
 // The map is a small town (the person, 2026-12-11: 「地圖上是一個一個building, 有道路, 2D 排列,
@@ -50,7 +50,10 @@ export const TOWN = Object.freeze({
   side: SIDE,                       // a sidewalk's width, on both sides of the avenue and the streets
   streets: Object.freeze([-9.6, -27]), // z of each street (east–west); the avenue joins them to the mat
   halfStreet: 15,                   // streets run from x = -15 to 15
-  lots: Object.freeze([-11.4, -5.2, 5.2, 11.4]), // x of the buildings along a street
+  lots: Object.freeze([-11.4, -5.2, 5.2, 11.4]), // x of the buildings along a street (from its block's avenue)
+  // The block west of the town (issue 1070: 「要在左邊再建一個16 building 的block, 所有建設公司新增的都在左邊」): the same 16 lots
+  // round its own avenue at this x; the streets run on from the town into it, and the car's road goes round both (road.js).
+  left: -36,
   building: Object.freeze({ w: 4.4, d: 3.6, h: 3 }),
   gap: 1.6,                         // between the road's edge and a building's front
   stand: STREET / 2 + SIDE / 2,     // the door's spot (where she must stand): on the sidewalk, this far from the street's middle
@@ -68,24 +71,28 @@ export const GATES_PER_MAP = SLOTS.length;
 // first), so no two levels in a row stand side by side and there is time to walk (the person,
 // 2026-12-11: 「每個大門不要相鄰，這樣才有走的時間」). None far enough: the farthest.
 export const MIN_WALK = 20;
-const spotOf = ([street, side, lot]) => {
-  const { street: road, building, gap, stand } = TOWN, x = TOWN.lots[lot], sz = TOWN.streets[street];
+const spotOf = ([street, side, lot], block = 0) => {
+  const { street: road, building, gap, stand } = TOWN, x = block + TOWN.lots[lot], sz = TOWN.streets[street];
   // x, z: the door's spot on the street; cx, cz: the building's middle; heading: the way its front faces.
   // sea: the first row on the sea (north of the far street; the sea lies behind it, play-world.js).
-  return Object.freeze({ x, z: sz + side * stand, cx: x, cz: sz + side * (road / 2 + gap + building.d / 2), heading: side < 0 ? 0 : Math.PI, street: sz, sea: street === TOWN.streets.length - 1 && side < 0 });
+  return Object.freeze({ x, z: sz + side * stand, cx: x, cz: sz + side * (road / 2 + gap + building.d / 2), heading: side < 0 ? 0 : Math.PI, street: sz, sea: street === TOWN.streets.length - 1 && side < 0, block });
 };
 // Where the sand begins: just behind the seafront buildings (the person, 2026-12-12: 「地图改成在海边，
 // 沙滩排球馆在海边的第一排」).
 export const SHORE_Z = TOWN.streets.at(-1) - TOWN.street / 2 - TOWN.gap - TOWN.building.d - .4;
 export const walkLength = (from, spot) => { let at = [from.x, from.z], m = 0; for (const p of routeTo(from, spot)) { m += Math.hypot(p[0] - at[0], p[1] - at[1]); at = p; } return m; };
-const SPOTS = Object.freeze(SLOTS.map(spotOf));
+const SPOTS = Object.freeze(SLOTS.map(slot => spotOf(slot))), LEFT_SPOTS = Object.freeze(SLOTS.map(slot => spotOf(slot, TOWN.left)));
+/** The x of the avenue of the block x stands in (the town's, or the one to its west). */
+/** The avenues' x: the town's and the block west of it (issue 1070). */
+export const BLOCKS = Object.freeze([0, TOWN.left]);
+export const blockAt = x => (x < TOWN.left / 2 ? TOWN.left : 0);
 export const SEAFRONT = SPOTS.filter(spot => spot.sea).length;
 // wants[i] === 'hill': level i stands on the hill in the east, no lot of the town (level data: hill: true; hill.js).
 // wants[i] === 'sea': level i stands in the first row on the sea (level data: seafront: true).
-export function gateSpots(count, wants = []) {
+export function gateSpots(count, wants = [], block = 0) {
   if (count > GATES_PER_MAP) throw new Error(`A map holds ${GATES_PER_MAP} gates; this chapter needs ${count}: split it`);
   if (wants.filter(w => w === 'sea').length > SEAFRONT) throw new Error(`Only ${SEAFRONT} buildings stand on the sea`);
-  const free = [...SPOTS], out = [];
+  const free = [...(block ? LEFT_SPOTS : SPOTS)], out = [];
   let from = { x: 0, z: 0 };
   for (let k = 0; k < count; k++) {
     if (wants[k] === 'hill') { out.push(HILL_SPOT); continue; }
@@ -107,37 +114,54 @@ export function gateSpots(count, wants = []) {
 
 export function routeTo(from, spot) {
   if (spot.hill) return [[spot.x, spot.z]]; // up there it is open; from the town the taxi brings her (play-mode.js goTo)
-  const near = TOWN.road / 2 + .6, across = TOWN.street / 2 + .6, points = [];
+  const near = TOWN.road / 2 + .6, across = TOWN.street / 2 + .6, points = [], west = TOWN.left - TOWN.halfStreet, east = TOWN.halfStreet;
   // Out on the car's road beside the town (got out of the taxi, issue 864): along it to the end of the nearest street,
   // not straight through the houses. South of the houses the way to the avenue is open.
-  if (Math.abs(from.x) > TOWN.halfStreet + near && from.z < TOWN.streets[0] + TOWN.street / 2 + TOWN.gap + TOWN.building.d) {
-    const z = TOWN.streets.reduce((a, b) => (Math.abs(b - from.z) < Math.abs(a - from.z) ? b : a)), end = [Math.sign(from.x) * TOWN.halfStreet, z];
+  if ((from.x > east + near || from.x < west - near) && from.z < TOWN.streets[0] + TOWN.street / 2 + TOWN.gap + TOWN.building.d) {
+    const z = TOWN.streets.reduce((a, b) => (Math.abs(b - from.z) < Math.abs(a - from.z) ? b : a)), end = [from.x > 0 ? east : west, z];
     return [[from.x, z], end, ...routeTo({ x: end[0], z }, spot)].filter((p, i, all) => { const was = i ? all[i - 1] : [from.x, from.z]; return Math.hypot(p[0] - was[0], p[1] - was[1]) > .05; });
   }
-  const onStreet = TOWN.streets.find(z => Math.abs(from.z - z) < across && Math.abs(from.x) <= TOWN.halfStreet + near);
-  const onAvenue = Math.abs(from.x) < near && from.z < near && from.z > TOWN.streets.at(-1) - across;
+  // The streets run on through both blocks (issue 1070); each block has its avenue up from the south.
+  const avenue = blockAt(from.x);
+  const onStreet = TOWN.streets.find(z => Math.abs(from.z - z) < across && from.x <= east + near && from.x >= west - near);
+  const onAvenue = Math.abs(from.x - avenue) < near && from.z < near && from.z > TOWN.streets.at(-1) - across;
   // Off the street's middle (at a door): back to the middle first, so she does not cut past other doors.
   if (onStreet != null && Math.abs(from.z - onStreet) > .3) points.push([from.x, onStreet]);
   if (onStreet !== spot.street) {
-    // To the avenue first (along her street, or straight across), then up or down it.
-    if (!onAvenue) points.push([0, onStreet ?? from.z]);
-    points.push([0, spot.street]);
+    // To her block's avenue first (along her street, or straight across), then up or down it.
+    if (!onAvenue) points.push([avenue, onStreet ?? from.z]);
+    points.push([avenue, spot.street]);
   }
   points.push([spot.x, spot.street], [spot.x, spot.z]);
   let last = [from.x, from.z];
   return points.filter(p => { const far = Math.hypot(p[0] - last[0], p[1] - last[1]) > .05; if (far) last = p; return far; });
 }
 
-// A chapter's map: its levels with gate places, open / done, and the door to the next chapter.
-// A map's first building stands nearest the mat, where she comes onto the map (the yoga hall on the first; the first house of
-// 我的街區, issue 1069: it stood 20 m off, out of sight, 「不知道我的房子在哪裡」).
+/** The chapter whose map a chapter is drawn on: a chapter with a block of its own (我的街區, issue 1070) stands beside the one before it. */
+export function mapOf(order, chapterId) {
+  let index = order.find(level => level.chapter === chapterId)?.chapterIndex;
+  if (index == null) return chapterId;
+  while (index > 0 && order.find(level => level.chapterIndex === index)?.block) index--;
+  return order.find(level => level.chapterIndex === index)?.chapter ?? chapterId;
+}
+
+// A chapter's map: its levels with gate places, open / done, and the door to the next chapter; the chapters with a block of
+// their own after it stand beside it, on the same map (issue 1070). A block's first building stands nearest the mat, where she comes
+// onto the map (the yoga hall in the town; the first house of 我的街區, issue 1069).
 export function chapterMap(order, chapterId, done, options) {
-  const levels = order.filter(level => level.chapter === chapterId);
-  const nextChapter = order.find(level => level.chapterIndex === (levels[0]?.chapterIndex ?? -1) + 1)?.chapter ?? null;
-  const spots = gateSpots(levels.length + (nextChapter ? 1 : 0), levels.map((level, i) => (level.hill ? 'hill' : level.seafront ? 'sea' : level.kind === 'hall' || i === 0 ? 'hall' : null)));
+  const host = mapOf(order, chapterId), first = order.find(level => level.chapter === host)?.chapterIndex ?? -1;
+  let last = first; while (order.some(level => level.chapterIndex === last + 1 && level.block)) last++;
+  const nextChapter = order.find(level => level.chapterIndex === last + 1)?.chapter ?? null, gates = [];
+  let doorSpot = null;
+  for (let index = first; index <= last; index++) {
+    const levels = order.filter(level => level.chapterIndex === index), block = levels[0]?.block || 0, door = index === first && nextChapter;
+    const spots = gateSpots(levels.length + (door ? 1 : 0), levels.map((level, i) => (level.hill ? 'hill' : level.seafront ? 'sea' : level.kind === 'hall' || i === 0 ? 'hall' : null)), block);
+    levels.forEach((level, i) => gates.push(Object.freeze({ ...level, spot: spots[i], open: isOpen(order, done, order.indexOf(level), options), done: Boolean(done?.[level.id]) })));
+    if (door) doorSpot = spots.at(-1);
+  }
   return Object.freeze({
-    chapter: chapterId,
-    gates: Object.freeze(levels.map((level, i) => Object.freeze({ ...level, spot: spots[i], open: isOpen(order, done, order.indexOf(level), options), done: Boolean(done?.[level.id]) }))),
-    door: nextChapter ? Object.freeze({ chapter: nextChapter, spot: spots.at(-1), open: isOpen(order, done, order.findIndex(l => l.chapter === nextChapter), options) }) : null,
+    chapter: host,
+    gates: Object.freeze(gates),
+    door: nextChapter ? Object.freeze({ chapter: nextChapter, spot: doorSpot, open: isOpen(order, done, order.findIndex(l => l.chapter === nextChapter), options) }) : null,
   });
 }

@@ -12,7 +12,7 @@ export const SPEED = Object.freeze({ walk: .9, turn: Math.PI, stride: .6, jump: 
 const COMPASS = Object.freeze({ south: 0, east: Math.PI / 2, north: Math.PI, west: -Math.PI / 2 });
 const TAU = Math.PI * 2;
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
-const clampX = v => Math.max(-WALK.x, Math.min(WALK.x, v)), clampZ = v => Math.max(WALK.north, Math.min(WALK.south, v));
+const clampX = v => Math.max(-WALK.west, Math.min(WALK.x, v)), clampZ = v => Math.max(WALK.north, Math.min(WALK.south, v));
 const REST = Object.freeze({ armAngle: .12, lean: 0, depth: 0 });
 
 /** She crouches: how far down (0…1), on top of what she is doing. Hands together before her knees (issue 795). */

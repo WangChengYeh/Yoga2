@@ -5,10 +5,11 @@
 import { LEVELS as THEIRS, VENUES as THEIR_VENUES, SHOWS as THEIR_SHOWS, WITH_FILES } from '../levels/index.js?v=0.18.76';
 import { CHAPTERS as THEIR_CHAPTERS } from '../levels/chapters.js?v=0.18.76';
 import { BUILDINGS as THEIR_BUILDINGS } from '../buildings/index.js?v=0.18.76';
-import { GATES_PER_MAP } from '../coach/roam/level-layout.js?v=0.18.76';
+import { GATES_PER_MAP, TOWN } from '../coach/roam/level-layout.js?v=0.18.76';
 
 /** The player's own block: one map of its own (the person, 2026-12-18: 「每個人一個block,16個building」). */
-export const MINE = Object.freeze({ id: 'mine', name: '我的街區', most: GATES_PER_MAP });
+// It stands west of the town on the same map (issue 1070: 「要在左邊再建一個16 building 的block」): a chapter with a block of its own.
+export const MINE = Object.freeze({ id: 'mine', name: '我的街區', most: GATES_PER_MAP, block: TOWN.left });
 export const LEVELS = [...THEIRS], CHAPTERS = [...THEIR_CHAPTERS], VENUES = { ...THEIR_VENUES }, SHOWS = { ...THEIR_SHOWS }, BUILDINGS = { ...THEIR_BUILDINGS };
 export { WITH_FILES };
 const ID = /^own-[0-9a-f]{8}$/;
@@ -21,7 +22,7 @@ export function addOwn({ level, building, venue, show = null }) {
   if (LEVELS.some(l => l.id === level.id)) return false;
   let mine = CHAPTERS.find(c => c.id === MINE.id);
   if (mine && mine.levels.length >= MINE.most) return false;
-  if (!mine) { mine = { id: MINE.id, name: MINE.name, levels: [] }; CHAPTERS.push(mine); }
+  if (!mine) { mine = { id: MINE.id, name: MINE.name, block: MINE.block, levels: [] }; CHAPTERS.push(mine); }
   LEVELS.push(Object.freeze({ id: level.id, name: String(level.name || '我的房子').slice(0, 20), venue: level.id, show: level.show && show ? level.id : null, own: true }));
   mine.levels.push(level.id); VENUES[level.id] = async () => ({ default: venue }); BUILDINGS[level.id] = building;
   if (level.show && show) SHOWS[level.id] = async () => ({ default: show });

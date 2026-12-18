@@ -24,7 +24,8 @@ test('town: the streets are walkways, the doors on the sidewalk', () => {
 test('the road goes round the city on three sides, open to the sea, without a jump or a kink', () => {
   for (const out of [-1.5, 0, 1.5]) { let was = roadAt(0, out); for (let d = .1; d <= roadLength(out); d += .1) { const p = roadAt(d, out); assert.ok(Math.abs(Math.hypot(p.x - was.x, p.z - was.z) - .1) < .003, `${out} ${d}`); assert.ok(p.heading >= was.heading - 1e-9 && p.heading - was.heading < .04); assert.ok(Math.abs(offRoad(p.x, p.z) - Math.abs(out)) < 1e-6); was = p; } }
   const west = roadAt(0), bottom = roadAt(roadLength() / 2), east = roadAt(roadLength());
-  assert.ok(west.x < -TOWN.halfStreet - 2 && east.x === -west.x && bottom.z > 1.6 && Math.abs(bottom.x) < 1e-9);
+  // Round both blocks (issue 1070): its west side beyond the block west of the town.
+  assert.ok(west.x < TOWN.left - TOWN.halfStreet - 2 && west.x === -ROAD.west && east.x === ROAD.x && bottom.z > 1.6);
   for (const end of [west, east]) assert.ok(end.z - ROAD.width / 2 > SHORE_Z && end.z - ROAD.width / 2 - SHORE_Z < 2, 'it ends at the sand');
 });
 test('the car stays on the road all the way round, on the right both ways, and turns only by the sea', () => {
@@ -35,7 +36,7 @@ test('the car stays on the road all the way round, on the right both ways, and t
     assert.ok(Math.hypot(p.x - was.x, p.z - was.z) < .21 && Math.cos(p.heading - was.heading) > .98, `a jump at ${s.toFixed(1)}`);
     if (s) { const go = Math.atan2(p.x - was.x, p.z - was.z); assert.ok(Math.cos(go - p.heading) > .98, `sideways at ${s.toFixed(1)}`); }
     // Round the city by the west, south and east in the outer lane, back in the inner one.
-    if (p.z > ROAD.end) { const a = Math.abs(p.x) - ROAD.x + ROAD.corner, b = p.z - ROAD.z + ROAD.corner, out = (a > 0 && b > 0 ? Math.hypot(a, b) : Math.max(a, b)) > ROAD.corner; if (out) outer++; else inner++; }
+    if (p.z > ROAD.end) { const a = Math.abs(p.x) - (p.x < 0 ? ROAD.west : ROAD.x) + ROAD.corner, b = p.z - ROAD.z + ROAD.corner, out = (a > 0 && b > 0 ? Math.hypot(a, b) : Math.max(a, b)) > ROAD.corner; if (out) outer++; else inner++; }
     was = p;
   }
   assert.ok(outer > inner && inner > 400, `${outer} ${inner}`); assert.ok(Math.hypot(carAt(CAR_LOOP - .05).x - carAt(0).x, carAt(CAR_LOOP - .05).z - carAt(0).z) < .06, 'round again');
@@ -58,14 +59,14 @@ test('mountains stand along the road\'s outer side, off the road, down to the be
   for (const low of [false, true]) {
     const rocks = createMountains({ lowPower: low }).children.filter(o => o.name === 'Yoga2Rock'); let up = 0, all = 0; assert.equal(rocks.length, 3);
     for (const rock of rocks) { const p = rock.geometry.attributes.position, n = rock.geometry.attributes.normal; all += p.count;
-      for (let i = 0; i < p.count; i++) { if (n.getY(i) >= 0) up++; if (p.getY(i) > 0) assert.ok(offRoad(p.getX(i), p.getZ(i)) > ROAD.width / 2 + .3 && !(Math.abs(p.getX(i)) < ROAD.x && p.getZ(i) < ROAD.z), 'rock on the road or in the city'); } }
+      for (let i = 0; i < p.count; i++) { if (n.getY(i) >= 0) up++; if (p.getY(i) > 0) assert.ok(offRoad(p.getX(i), p.getZ(i)) > ROAD.width / 2 + .3 && !(p.getX(i) < ROAD.x && p.getX(i) > -ROAD.west && p.getZ(i) < ROAD.z), 'rock on the road or in the city'); } }
     assert.ok(up / all > .97, 'its front is the upper side');
     const [west, south] = rocks; south.onBeforeRender(null, null, { position: { x: 0, y: 2, z: 25 } }); west.onBeforeRender(null, null, { position: { x: 0, y: 2, z: 25 } }); assert.equal(south.geometry.drawRange.count, 0); assert.equal(west.geometry.drawRange.count, Infinity);
     south.onBeforeRender(null, null, { position: { x: 0, y: 28, z: 8 } }); assert.equal(south.geometry.drawRange.count, Infinity);
   }
   for (const [x, , z, size, , kind] of GROWS) assert.ok(offRoad(x, z) - (kind === 3 ? size : 0) > (kind === 3 ? ROAD.width / 2 : FOOT + 1), 'a stone or a tree on the road');
-  for (const [x, z] of [[WALK.x, 0], [-WALK.x, -10], [0, WALK.south]]) assert.ok(offRoad(x, z) < ROAD.width / 2);
-assert.deepEqual([[0, 2, 25], [-40, 2, -10], [40, 2, -10], [0, 28, 8], [0, 2, -7], [ROAD.x, 1.3, 0]].map(([x, y, z]) => sideOver({ x, y, z })), [1, 0, 2, -1, -1, -1]);
+  for (const [x, z] of [[WALK.x, 0], [-WALK.west, -10], [0, WALK.south]]) assert.ok(offRoad(x, z) < ROAD.width / 2);
+assert.deepEqual([[0, 2, 25], [-76, 2, -10], [40, 2, -10], [0, 28, 8], [0, 2, -7], [ROAD.x, 1.3, 0]].map(([x, y, z]) => sideOver({ x, y, z })), [1, 0, 2, -1, -1, -1]);
   // Issue 992 (「山坡透視了」): a camera over the slope, not in it, sees it: the hill with the tower stays.
   assert.deepEqual([[0, 14, 25], [40, 17, -10], [36, 17, -12]].map(([x, y, z]) => sideOver({ x, y, z })), [-1, -1, -1]);
 });

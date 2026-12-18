@@ -20,9 +20,10 @@ const world = (start = 0) => { const coach = createPlayCoach(), car = createCar(
   const step = dt => { car.update(dt, ride.inside || ride.boarding ? null : coach.state); ride.update(dt); coach.update(dt); }; return { coach, car, ride, seen, step }; };
 
 test('a stop on the left and one on the right: off the road, at its edge, clear of everything in the town', () => {
-  assert.ok(STOPS.west.x < -15 && STOPS.east.x === -STOPS.west.x); assert.equal(otherStop('west'), 'east'); assert.equal(otherStop('east'), 'west'); assert.equal(otherStop('hill'), 'east');
+  // The west one beyond the block west of the town (issue 1070).
+  assert.ok(STOPS.west.x < TOWN.left - TOWN.halfStreet && STOPS.west.x === -(ROAD.west - ROAD.width / 2 - .7) && STOPS.east.x === ROAD.x - ROAD.width / 2 - .7); assert.equal(otherStop('west'), 'east'); assert.equal(otherStop('east'), 'west'); assert.equal(otherStop('hill'), 'east');
   for (const at of FLAT) for (const [x, z, r] of [[at.x, at.z, .3], [...at.sign, .1]]) {
-    const off = offRoad(x, z) - ROAD.width / 2; assert.ok(off > r && off < 1.2, `${at.id} ${off}`); assert.ok(Math.abs(x) < WALK.x && z > WALK.north && z > SHORE_Z); assert.ok(!inHouse(x, z));
+    const off = offRoad(x, z) - ROAD.width / 2; assert.ok(off > r && off < 1.2, `${at.id} ${off}`); assert.ok(x < WALK.x && x > -WALK.west && z > WALK.north && z > SHORE_Z); assert.ok(!inHouse(x, z));
     for (const [tx, tz] of [...TREES, ...ROUND_TREES, ...STONES, ...LAMPS, ...FLOWERS, ...GROWS.map(g => [g[0], g[2]])]) assert.ok(Math.hypot(tx - x, tz - z) > r + .8, `${at.id}: ${tx},${tz} beside it`);
   }
   for (const at of FLAT) { const p = carAt(at.s), right = [-Math.cos(p.heading), Math.sin(p.heading)]; assert.ok(Math.abs(p.z - at.z) < 1e-6, 'the car stands before her'); assert.ok(right[0] * (at.x - p.x) > 1.5, 'the kerb is on its right side');
@@ -91,8 +92,8 @@ test('in the town: 「坐計程車」 hides her while she is in it, the camera r
 test('up the hill by taxi from either side of the town, and down again', () => {
   for (const [from, to, start] of [['east', 'hill', 0], ['west', 'hill', 90], ['hill', 'east', 0], ['hill', 'east', 200]]) {
     const w = world(start); if (from === 'hill') w.coach.place(HILL_SPOT.x, HILL_SPOT.z); assert.equal(w.ride.call(from, to), true); let t = 0, top = 0, was = null;
-    for (; w.ride.on && t < 150; t += 1 / 30) { w.step(1 / 30); const c = w.car.state; top = Math.max(top, c.y); if (was) assert.ok(Math.hypot(c.x - was.x, c.y - was.y, c.z - was.z) < .6, `the car jumps at ${c.x.toFixed(1)},${c.z.toFixed(1)}`); was = c; }
-    assert.deepEqual(w.seen, ['walk', 'wait', 'door', 'in', 'ride', 'out', 'done'], `${from} → ${to}`); assert.ok(Math.abs(top - HILL.top) < .01); while (w.coach.state.busy) w.step(1 / 30);
+    for (; w.ride.on && t < 300; t += 1 / 30) { w.step(1 / 30); const c = w.car.state; top = Math.max(top, c.y); if (was) assert.ok(Math.hypot(c.x - was.x, c.y - was.y, c.z - was.z) < .6, `the car jumps at ${c.x.toFixed(1)},${c.z.toFixed(1)}`); was = c; }
+    assert.deepEqual(w.seen, ['walk', 'wait', 'door', 'in', 'ride', 'out', 'done'], `${from} → ${to}`); assert.ok(Math.abs(top - HILL.top) < .01, `${from} → ${to}: up to ${top}`); while (w.coach.state.busy) w.step(1 / 30);
     assert.ok(Math.hypot(w.coach.state.x - STOPS[to].x, w.coach.state.z - STOPS[to].z) < .05); assert.equal(onHill(w.coach.state), to === 'hill'); for (let k = 0; k < 900; k++) w.step(.1); assert.equal(w.car.state.y, 0, 'the taxi is in the town again');
   }
 });

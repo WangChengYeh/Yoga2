@@ -28,8 +28,11 @@ test('the player\'s own: a block of its own, at most 16, never one of the app\'s
   for (let i = 0; i < MINE.most; i++) { const id = `own-${String(i).padStart(8, '0')}`; assert.equal(addOwn({ level: { id, name: `第${i}棟`, venue: id }, building: build, venue }), true); }
   assert.equal(addOwn({ level: { id: 'own-ffffffff', venue: 'own-ffffffff' }, building: build, venue }), false, 'the block is full'); assert.equal(ownCount(), MINE.most);
   assert.equal(LEVELS.length, before + MINE.most); assert.equal(CHAPTERS.at(-1).id, MINE.id); assert.ok(VENUES['own-00000000'] && BUILDINGS['own-00000000']);
-  const order = levelOrder(LEVELS, CHAPTERS), map = chapterMap(order, MINE.id, {}, { all: true }); assert.equal(map.gates.length, MINE.most);
-  assert.ok(chapterMap(order, 'c1', {}, { all: true }).gates.length <= MINE.most, 'the first map still holds its own and the way to the block');
+  // Issue 1070: the block stands west of the town on the same map, no door to it; its houses on the block's own lots.
+  const order = levelOrder(LEVELS, CHAPTERS), map = chapterMap(order, MINE.id, {}, { all: true }), mine = map.gates.filter(g => g.chapter === MINE.id);
+  assert.equal(mine.length, MINE.most); assert.equal(map.chapter, 'c1'); assert.equal(map.door, null);
+  assert.ok(mine.every(g => g.spot.block === MINE.block) && map.gates.filter(g => g.chapter !== MINE.id).every(g => !g.spot.block));
+  assert.equal(new Set(map.gates.map(g => `${g.spot.x},${g.spot.z}`)).size, map.gates.length, 'no two on one lot');
 });
 test('建築公司 is a room: no show, no lesson; in by its door to choosing', () => {
   assert.ok(ROOMS.includes('company') && ROOMS.includes('wardrobe')); const company = LEVELS.find(l => l.id === 'company'); assert.equal(company.kind, 'company');

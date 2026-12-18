@@ -2,7 +2,7 @@
 // shows, and the four compass signs (北 into the screen at first). Cheap on purpose: shared
 // geometries and materials, no textures but the four small sign labels.
 import * as THREE from 'three';
-import { TOWN, SHORE_Z } from './level-layout.js?v=0.18.76';
+import { TOWN, SHORE_Z, BLOCKS } from './level-layout.js?v=0.18.76';
 import { ROAD, WALK, roadAt, roadLength } from './road.js?v=0.18.76';
 import { createHillRoad } from './hill-road.js?v=0.18.76';
 import { createMountains } from './mountains.js?v=0.18.76';
@@ -16,7 +16,7 @@ import { addDecor, ROUND_TREES, LAMPS, PALMS } from './play-decor.js?v=0.18.76';
 // town itself lies north, up the avenue, which stays open.
 export const behindClear = (x, z) => !(z < 0 && Math.abs(x) < 3 + .35 * -z);
 export const TREES = [[-16.8, -1.5], [16.8, -1.8], [-16.9, -17.4], [16.9, -17], [-16.8, -31], [16, -33.2]];
-export const STONES = [[-14.6, .6], [13.8, .7], [-16.2, -21.6], [16.4, -12], [-16.6, -8.6], [16, -29.8]];
+export const STONES = [[-14.6, .6], [13.8, .7], [-16.2, -21.6], [16.4, -12], [-18.8, -15], [16, -29.8]]; // none on the streets that run on west (issue 1070)
 
 // The walkways' paving (the person, 2026-12-12: 「街道面太素了，可以rendering?」): warm clay bricks in
 // a running bond, each a little lighter or darker, with mortar joints and a soft shade on the lower
@@ -83,7 +83,7 @@ export function createPlayWorld({ lowPower = false } = {}) {
     m.position.set((x0 + x1) / 2, .02, (z0 + z1) / 2); m.receiveShadow = true; world.add(m);
   };
   const half = TOWN.road / 2, edge = half + .07, streetHalf = TOWN.street / 2, streets = [...TOWN.streets].sort((p, q) => q - p);
-  strip(0, far / 2 + .3, TOWN.road, -far + .6, road, -.02);
+  for (const b of BLOCKS) strip(b, far / 2 + .3, TOWN.road, -far + .6, road, -.02); // each block's avenue (issue 1070)
   // The car's road (road.js, issue 846), round the city: asphalt with a round end at the sea, a light line along each edge, a dashed one in the middle.
   const asphalt = new THREE.MeshStandardMaterial({ color: 0x55595e, roughness: .9 }), paint = new THREE.MeshBasicMaterial({ color: 0xf1eee6 });
   const band = (pieces, material, y) => { // pieces: [from, to (metres along), the two edges (metres outside the middle)]
@@ -96,16 +96,20 @@ export function createPlayWorld({ lowPower = false } = {}) {
   };
   const LONG = roadLength(), side = ROAD.width / 2, line = side - .25, dashes = [];
   for (let d = 1.5; d < LONG; d += 4) dashes.push([d, Math.min(LONG, d + 2), -.07, .07]);
-  band([[0, LONG, -side, side]], asphalt, -.012).end(-ROAD.x, 0, side).end(ROAD.x, 0, side).mesh();
-  band([[0, LONG, line - .07, line + .07], [0, LONG, -line - .07, -line + .07], ...dashes], paint, -.008).end(-ROAD.x, line - .07, line + .07).end(ROAD.x, line - .07, line + .07).mesh();
-  for (const z of TOWN.streets) strip(0, z, TOWN.halfStreet * 2, TOWN.street, road, -.016);
+  band([[0, LONG, -side, side]], asphalt, -.012).end(-ROAD.west, 0, side).end(ROAD.x, 0, side).mesh();
+  band([[0, LONG, line - .07, line + .07], [0, LONG, -line - .07, -line + .07], ...dashes], paint, -.008).end(-ROAD.west, line - .07, line + .07).end(ROAD.x, line - .07, line + .07).mesh();
+  const west = TOWN.left - TOWN.halfStreet; // the streets run on from the town through the block west of it (issue 1070)
+  for (const z of TOWN.streets) strip((west + TOWN.halfStreet) / 2, z, TOWN.halfStreet - west, TOWN.street, road, -.016);
   if (!lowPower) {
     // The avenue, from the mat north: its two sides, broken at each street.
-    let from = .3;
-    for (const z of streets) { for (const s of [-1, 1]) curbLine(s * edge, from, s * edge, z + streetHalf); from = z - streetHalf; }
-    for (const s of [-1, 1]) curbLine(s * edge, from, s * edge, far + .3);
+    for (const b of BLOCKS) {
+      let from = .3;
+      for (const z of streets) { for (const s of [-1, 1]) curbLine(b + s * edge, from, b + s * edge, z + streetHalf); from = z - streetHalf; }
+      for (const s of [-1, 1]) curbLine(b + s * edge, from, b + s * edge, far + .3);
+    }
     // The streets: both sides, broken at the avenue.
-    for (const z of TOWN.streets) for (const sz of [-1, 1]) { const e = streetHalf + .07, end = TOWN.halfStreet; curbLine(-end, z + sz * e, -half, z + sz * e); curbLine(half, z + sz * e, end, z + sz * e); }
+    const breaks = [...BLOCKS].sort((p, q) => p - q);
+    for (const z of TOWN.streets) for (const sz of [-1, 1]) { const e = streetHalf + .07; let from = west; for (const b of breaks) { curbLine(from, z + sz * e, b - half, z + sz * e); from = b + half; } curbLine(from, z + sz * e, TOWN.halfStreet, z + sz * e); }
   }
   // The town is on the sea (the person, 2026-12-12): sand behind the seafront row, then the sea to the
   // horizon, north (up the screen on the map). Flat planes, no waves: cheap on every phone.
@@ -126,7 +130,7 @@ export function createPlayWorld({ lowPower = false } = {}) {
   for (const [x, z] of STONES) { const s = new THREE.Mesh(stone, rock); s.position.set(x, .12, z); s.scale.set(1, .5, 1); s.castShadow = !lowPower; s.receiveShadow = true; world.add(s); }
   // Compass signs at the map's edge, facing the mat.
   const post = new THREE.CylinderGeometry(.06, .06, 1.6, 6), board = new THREE.PlaneGeometry(1.1, 1.1);
-  for (const [text, x, z] of [['北', -17.2, -34], ['南', 0, WALK.south + .75], ['東', WALK.x + .75, 0], ['西', -WALK.x - .75, 0]]) {
+  for (const [text, x, z] of [['北', -17.2, -34], ['南', 0, WALK.south + .75], ['東', WALK.x + .75, 0], ['西', -WALK.west - .75, 0]]) {
     const sign = new THREE.Group(); sign.name = `Yoga2Sign${text}`; sign.position.set(x, 0, z); sign.lookAt(0, 0, 0);
     const p = new THREE.Mesh(post, bark); p.position.y = .8;
     const map = signTexture(text);

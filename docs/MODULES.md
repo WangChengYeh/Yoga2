@@ -291,7 +291,7 @@
 | `flow/rooms.js` | 可以走進去選東西的房間（Cosplay 館、建築公司）：哪一關的房間就問哪一個，介面一樣（底下那條面板、點的和說的都可以）。 |
 | `flow/company.js` | 建築公司（issue 1007）：說說想要的房子、加一張照片、送出、看我的街區。說的話在描述時當描述（`heard`），送出交給 `flow/my-buildings.js`。 |
 | `flow/my-buildings.js` | 我的街區：送出蓋樓請求（只有這台裝置知道的 64 位元 ID）、問主機蓋好了沒、取回 zip 存在裝置上（`devices/code/bundle.js`）、啟動時把存著的樓加進小鎮（`flow/town-registry.js`），蓋好時在空檔重新開始。 |
-| `flow/town-registry.js` | 小鎮的名單：關卡、章節、場地、表演、外觀。內建的（產生的 `src/levels/index.js` 等）加上玩家自己的（`addOwn`，id 一律 `own-<8 位十六進位>`，放在自己的一張地圖「我的街區」，最多 16 棟）。要問有哪些樓的都來這裡問。 |
+| `flow/town-registry.js` | 小鎮的名單：關卡、章節、場地、表演、外觀。內建的（產生的 `src/levels/index.js` 等）加上玩家自己的（`addOwn`，id 一律 `own-<8 位十六進位>`，放在「我的街區」：小鎮西邊同一張地圖上的街區，最多 16 棟，issue 1070）。要問有哪些樓的都來這裡問。 |
 | `flow/pause.js` | 暫停：誰按住、哪些事要停（issue 578）。 |
 | `flow/show-said.js` | 表演的按鈕用講的：暫停、繼續、跳過、快一點、拍照。 |
 | `flow/overlook.js`、`photo.js` | 瞭望鐵塔：把真的小鎮搬到腳下；拍整個城市的照片、顯示、存檔。 |

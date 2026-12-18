@@ -37,7 +37,7 @@ test('the cherry trees stand off every way, house, lamp, tree and kitten, and th
     for (const stop of Object.values(STOPS)) assert.ok(Math.hypot(stop.sign[0] - x, stop.sign[1] - z) > 3.5, `${x},${z}: before the sign of the ${stop.id} stop`);
     assert.ok(s > .5 && s < 1.5);
   }
-  assert.equal(STRINGS.length, 3 + 8); // over the avenue between its lamps, over each street at its four pairs
+  assert.equal(STRINGS.length, 2 * (3 + 8)); // in each block (issue 1070): over the avenue between its lamps, over each street at its four pairs
   const world = new THREE.Group(), garden = createGarden(world, { layer: (m, y) => { m.position.y = y; world.add(m); } }); garden.update(12.3); world.updateMatrixWorld(true);
   let low = Infinity; world.traverse(o => { if (o.isInstancedMesh && o.material.side === THREE.DoubleSide && o.name !== 'Yoga2Petals') low = Math.min(low, new THREE.Box3().setFromObject(o).min.y); }); assert.ok(low > 1.95, `a flag hangs at ${low}`);
   assert.ok(world.children.length < 14, 'a draw call for each kind');
