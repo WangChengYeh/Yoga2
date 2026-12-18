@@ -14,6 +14,7 @@ from fit_photo_coach import fit, project, NAMES, ORIGIN
 from scipy.spatial.transform import Rotation
 from face_mesh_qa import source_landmarks, compare_aligned, improves, non_regression
 import face_appearance_fit as appearance
+import glasses_fit
 from dense_face_fit import safe_candidate, objective, admissible, TRIALS, LATER_TRIALS
 from photo_refine import candidate, landmark_ids, landmark_points, validate_edits, PARAMS
 
@@ -316,6 +317,50 @@ def appearance_rounds(photo, output, target, camera, report, max_rounds):
             break
     report["appearance_status"]="COMPLETED" if any(r.get("accepted") for r in report["appearance_rounds"]) else "NO_SAFE_IMPROVEMENT"
 
+
+def glasses_rounds(photo, output, target, camera, report, max_rounds):
+    """Bounded accessory-only fit, using held-out photo edges and actual renders."""
+    report["glasses_rounds"]=[]
+    report["glasses_status"]="DISABLED" if not max_rounds else "NOT_APPLICABLE"
+    if not max_rounds or not report.get("analysis",{}).get("glasses"):return
+    best=Path(report["best_model"]);sheet=Path(report["best_aligned"]);confirm=Path(report["best_confirm"])
+    _,cfg=alignment_geometry(photo,target,camera)
+    try:
+        plan=glasses_fit.fit(best,sheet,cfg)
+        visible=glasses_fit.visibility(best,sheet,cfg)
+    except (ValueError,RuntimeError) as exc:
+        report["glasses_status"]="UNMEASURED";report["glasses_reason"]=str(exc);return
+    report["glasses_status"]="NO_SAFE_IMPROVEMENT"
+    for trial,strength in enumerate((1.,.95,.9,.85),1):
+        model=output.with_name(output.stem+f"-glasses-{trial}.glb");paths=model_round_paths(model)
+        if any(p.exists() for p in paths):raise ValueError("Glasses outputs already exist")
+        rec={"trial":trial,"strength":strength,"model":str(model),"accepted":False}
+        report["glasses_rounds"].append(rec)
+        try:
+            rec["edit"]=glasses_fit.candidate(best,sheet,cfg,model,strength,plan=plan)
+            if not rec["edit"]["candidate_written"]:rec["reason"]=rec["edit"]["reason"];continue
+            new_clay=paths[1];save_clay(GLB(model,require_base=False),new_clay)
+            aligned=Path(aligned_comparison(photo,model,new_clay,target,camera,paths[-1]))
+            rec.update(clay=str(new_clay),aligned=str(aligned))
+            rec["face_mesh"]=compare_aligned(aligned,model.with_name(model.stem+"-face-landmarks.jpg"))
+            if not non_regression(report["best_face_mesh"],rec["face_mesh"]):
+                rec["reason"]="Face landmark regression";continue
+            rec["visibility"]=glasses_fit.visibility(model,aligned,cfg)
+            if any(a<.8*b for a,b in zip(rec["visibility"]["per_lens"],visible["per_lens"])):
+                rec["reason"]="Rendered rim visibility regression";continue
+        except (ValueError,RuntimeError) as exc:
+            rec["reason"]=str(exc);continue
+        reviews=[render_review(Path(rec[k])) for k in ("model","clay")];rec["reviews"]=reviews
+        if any(x["status"]!="PASS" for x in reviews):rec["reason"]="Render/pose regression";continue
+        opinion=ai_json("compare",[photo,sheet,aligned,confirm,Path(reviews[0]["confirm"])],COMPARE_PROMPT)
+        if not isinstance(opinion,dict) or opinion.get("preference") not in ("candidate","previous","uncertain") or not isinstance(opinion.get("reason"),str):
+            raise ValueError("Invalid glasses visual comparison")
+        rec["visual_comparison"]=opinion
+        if opinion["preference"]!="candidate":rec["reason"]="Visual improvement not established";continue
+        rec["accepted"]=True
+        report.update(best_model=str(model),best_clay=str(new_clay),best_aligned=str(aligned),best_confirm=reviews[0]["confirm"],best_face_mesh=rec["face_mesh"],glasses_status="COMPLETED")
+        break
+
 def run(photo, output, base, *, reference=None, max_rounds=3):
     if type(max_rounds) is not int or not 0<=max_rounds<=5:raise ValueError("max_rounds must be 0..5")
     photo=Path(photo).resolve();output=Path(output).resolve()
@@ -333,6 +378,7 @@ def run(photo, output, base, *, reference=None, max_rounds=3):
     if max_rounds:
         for stage in ("mouth","eye"):
             for trial in (1,2):paths.extend(model_round_paths(output.with_name(stem+f"-appearance-{stage}-{trial}.glb")))
+        for trial in (1,2,3,4):paths.extend(model_round_paths(output.with_name(stem+f"-glasses-{trial}.glb")))
     inputs={photo,Path(base).resolve()}|({ref} if reference else set())
     if len(set(paths))!=len(paths) or inputs.intersection(paths):raise ValueError("Outputs must not overwrite inputs")
     output.parent.mkdir(parents=True,exist_ok=True)
@@ -376,6 +422,8 @@ def run(photo, output, base, *, reference=None, max_rounds=3):
                     refine_rounds(normalized,output,clay,target,report["fit"]["camera"],report,max_rounds)
                     report["stage"]="appearance_refinement"
                     appearance_rounds(normalized,output,target,report["fit"]["camera"],report,max_rounds)
+                    report["stage"]="glasses_refinement"
+                    glasses_rounds(normalized,output,target,report["fit"]["camera"],report,max_rounds)
                     report["stage"]="human_review"
                 except Exception as error:
                     report["ai_review_error"]=type(error).__name__
