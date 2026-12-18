@@ -1,6 +1,7 @@
-"""Experimental two-piece garment UV baking for the existing Luna rig.
+"""Two-piece garment UV baking for the existing Luna rig.
 
 Usage: python3 scripts/coach/bake_wear.py PREPARED_FOLDER BASE.glb OUTPUT.glb
+Pass --auto to select only confidently supported narrow two-piece styles; exit 3 if not supported.
 PREPARED_FOLDER: photo.jpg, mask.png, reference.json and ref.jpg produced by outfit-job.
 Requires numpy, scipy and Pillow. Front view with arms away from torso; inferred back.
 This does not modify geometry or skin weights. Not a general-purpose clothing mesh fitter.
@@ -11,6 +12,10 @@ import numpy as np
 from PIL import Image
 from scipy.ndimage import distance_transform_edt, gaussian_filter, label, binary_fill_holes
 from scipy.spatial import cKDTree
+auto='--auto' in sys.argv[4:]
+def unsupported(reason):
+ print('BAKE_UNSUPPORTED '+reason, flush=True)
+ raise SystemExit(3 if auto else 1)
 folder=Path(sys.argv[1]); dst=Path(sys.argv[3]); base=Path(sys.argv[2]).read_bytes()
 n=struct.unpack_from('<I',base,12)[0];j=json.loads(base[20:20+n]);bin=base[28+n:]
 def a(i):
@@ -55,7 +60,7 @@ torso=(np.abs(X-phips[0])<pshoulder*1.35)&(height<1.12)&(height>-.35)
 arm_zone=(np.abs(X-phips[0])>pshoulder*1.55)&(height>.40)&(height<1.1)
 leg_zone=(height<-.36)&(height>-.75)
 samples=image[(arm_zone|leg_zone)&mask]
-if len(samples)<100: raise SystemExit('Not enough visible skin for colour registration')
+if len(samples)<100: unsupported('not enough visible skin for colour registration')
 target_skin=np.median(lab(samples[::8].astype(float)/255),axis=0)
 newd=lab(image.astype(np.float32)/255)-target_skin
 distance_new=np.sqrt(np.sum((newd*np.array([.20,1,1]))**2,axis=-1))
@@ -63,10 +68,10 @@ raw=(distance_new>13)&mask&torso
 def component(m,region):
  labels,n=label(m&region)
  counts=np.bincount(labels.ravel());counts[0]=0
- if n==0: raise RuntimeError('no garment')
+ if n==0: unsupported('no garment')
  # component that carries the central clothing, retain independent fine straps that touch the main panel.
  k=counts.argmax(); picked=labels==k
- if picked.sum()<max(250,W*H*.001): raise RuntimeError('too little cloth')
+ if picked.sum()<max(250,W*H*.001): unsupported('too little cloth')
  return binary_fill_holes(picked)
 topmask=component(raw,height>.36)
 botmask=component(raw,height<.36)
@@ -87,10 +92,22 @@ strap_top=np.where(topmask)[0].min()
 shoulder_y=(bones['LeftArm'][1]+bones['RightArm'][1])/2
 crotch=pos[(np.abs(pos[:,0])<.008)&(pos[:,1]<hips[1]),1].min()
 crotch_rows=np.where(~mask[int(phips[1]-.11*(b-t)*H):,int(phips[0])])[0]
-if len(crotch_rows)==0: raise SystemExit('Cannot locate crotch silhouette')
+if len(crotch_rows)==0: unsupported('cannot locate crotch silhouette')
 photo_crotch=int(phips[1]-.11*(b-t)*H)+crotch_rows[0]
 strap_row=topmask[min(H-1,strap_top+int(.03*(b-t)*H))]; thin_strap=strap_row.sum()<pshoulder*.28
 triangle=np.count_nonzero(botmask[max(0,photo_crotch-8)]) < pshoulder*.35
+if auto:
+ # This projection deliberately handles compact, sleeveless two-piece garments only.
+ # Reject candidates that might actually be sleeves, long trousers or a connected dress.
+ arm=arm_zone&mask; leg=leg_zone&mask
+ skin_match=np.linalg.norm((target_skin-skinref)*[.20,1,1])<10
+ bare_arms=arm.sum()>100 and np.mean(distance_new[arm]<13)>.85
+ bare_legs=leg.sum()>100 and np.mean(distance_new[leg]<13)>.85
+ separated=height[topmask].min()>.43 and height[botmask].max()<.34
+ short_bottom=height[botmask].min()>-.18
+ if not (skin_match and bare_arms and bare_legs and separated and short_bottom and thin_strap):
+  unsupported('not a confidently identified narrow two-piece outfit')
+ print('BAKE_SELECTED narrow two-piece outfit', flush=True)
 if thin_strap or triangle:
  py=np.interp(pos[:,1],[foot[1],crotch,hips[1]+.16,shoulder_y+.045,neck[1]], [pfoot[1],photo_crotch-6,phips[1]-.16/(neck[1]-hips[1])*(phips[1]-pneck[1]),strap_top+5,strap_top-19])
 coords=np.column_stack((px,py))

@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { findBlender } from './coach/tools.mjs';
 import { withWear } from './coach/glb-wear.mjs';
 import { bakeWear } from './coach/bake-wear.mjs';
+import { narrowBakeArgs, narrowBakeResult } from './coach/narrow-bake.mjs';
 import { COACHES } from '../src/coach/model/coaches.js';
 
 const bake = process.argv.includes('--bake'); if (bake) process.argv.splice(process.argv.indexOf('--bake'), 1);
@@ -22,12 +23,18 @@ const found = spawnSync('xcrun', ['swift', join(root, 'scripts/coach/find_clothe
 try { const read = JSON.parse(found.stdout.trim().split('\n').at(-1)); if (read.error) stop('picture', 'that file is no picture'); person = read.person; } catch { stop('picture', 'the picture could not be read'); }
 if (!existsSync(join(out, 'mask.png'))) stop('background', 'nobody stands out from the background');
 await copyFile(join(root, 'public/coaches', `${coach}-ref.jpg`), join(out, 'ref.jpg')); await writeFile(join(out, 'person.json'), JSON.stringify(person)); await writeFile(join(out, 'reference.json'), JSON.stringify(reference));
-// Experimental baked-body route: do not silently fall back to larger shader clothes.
-if (bake) {
-  const made = spawnSync('python3', [join(root, 'scripts/coach/bake_wear.py'), out, join(root, 'public/models/luna-v2.glb'), resolve(glb)], { encoding: 'utf8', timeout: 240000 });
-  if (made.status !== 0 || !existsSync(resolve(glb))) stop('clothes', (made.stderr || made.stdout || 'bake failed').trim().split('\n').at(-1));
-  await writeFile(join(out, 'result.json'), JSON.stringify({ baked: true, notes: ['experimental: back inferred from front; mesh unchanged'] }));
-  console.log('JOB_OK baked top bottom'); process.exit(0);
+// Default narrow two-piece route for Luna GLBs. A clear unsupported style uses the regular reader.
+const narrowArgs = narrowBakeArgs({ coach, glb: glb && resolve(glb), force: bake, script: join(root, 'scripts/coach/bake_wear.py'), folder: out, base: join(root, 'public/models/luna-v2.glb') });
+if (narrowArgs) {
+  const made = spawnSync('python3', narrowArgs, { encoding: 'utf8', timeout: 240000 });
+  const disposition = narrowBakeResult(made, bake, existsSync(resolve(glb)));
+  if (disposition === 'unsupported') {
+    console.log('  narrow bake not applicable; using regular clothing reader');
+  } else {
+    if (disposition === 'failed') stop('host', (made.stderr || made.stdout || 'bake failed').trim().split('\n').at(-1));
+    await writeFile(join(out, 'result.json'), JSON.stringify({ baked: true, notes: ['back inferred from front; mesh unchanged'] }));
+    console.log('JOB_OK baked top bottom'); process.exit(0);
+  }
 }
 const result = { notes: [] };
 for (const kind of ['top', 'bottom']) {

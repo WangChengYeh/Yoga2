@@ -51,12 +51,12 @@ npm run outfit-photo -- ~/Downloads/me.jpg my-look 我的
 
 **什麼時候拒絕一張圖，全部寫在 `report-server/outfit-rules.json`**（人，2026-12-18：「把拒絕的criteria獨立一個json file」）：圖多大、哪些格式、每個 IP 一小時幾張、一天幾張、最多排幾張、失敗的圖留幾小時、讀圖時多像皮膚算皮膚、一排要多少布料才算有穿、每種拒絕要跟玩家說的話。主機每次收圖都重新讀它，改了存檔就生效，不用重開、不用發版。只會做上衣和褲子。Mac 要開著、`report-server/tunnel.py` 要在跑。
 
-### 實驗：Luna 的細肩帶與三角褲（GLB 貼圖烘焙）
+### Luna 的細肩帶與三角褲（預設自動選擇 GLB 貼圖烘焙）
 
-原本的布料疊加仍維持原有衣服的覆蓋範圍。想試較短的運動內衣、細肩帶或三角褲，可使用實驗性的 UV 貼圖烘焙；它不會改動骨架、頂點或權重。需先準備含 NumPy、SciPy、Pillow 的 Python 3 環境。
+原本的布料疊加仍維持原有衣服的覆蓋範圍。想試較短的運動內衣、細肩帶或三角褲，主機預設自動辨識並使用 UV 貼圖烘焙；它不會改動骨架、頂點或權重。需先準備含 NumPy、SciPy、Pillow 的 Python 3 環境。
 
 ```sh
-node scripts/outfit-job.mjs photo.jpg work luna --glb new.glb --bake
+node scripts/outfit-job.mjs photo.jpg work luna --glb new.glb
 ```
 
 若已準備好去背圖（work 內的 photo.jpg、mask.png、ref.jpg、reference.json），亦可直接重跑烘焙：
@@ -65,4 +65,4 @@ node scripts/outfit-job.mjs photo.jpg work luna --glb new.glb --bake
 python3 scripts/coach/bake_wear.py work public/models/luna-v2.glb new.glb
 ```
 
-目前只針對原版 Luna 的 Body UV、正面全身、手離開身體、明顯區分皮膚的兩件式貼身服裝。背面是從正面推估，原本衣物的網格立體輪廓仍在；細帶、側面、褲底以及瑜伽動作必須逐一驗收。此為實驗旗標，主機自動流程暫不啟用。
+目前只針對原版 Luna 的 Body UV、正面全身、手離開身體、明顯區分皮膚的兩件式貼身服裝。背面是從正面推估，原本衣物的網格立體輪廓仍在；細帶、側面、褲底以及瑜伽動作必須逐一驗收。不需手動開啟旗標；不符合窄版兩件式服裝的照片、其他教練及僅讀服裝資料的請求，仍走原本的服裝流程。主機在啟用前須安裝 Python 依賴，預設烘焙失敗會回報主機錯誤，不會靜默以較大片衣物替代。舊衣物輪廓與接縫的視覺修復仍需驗收。
