@@ -55,7 +55,7 @@ export function shadeUnder() {
 const { w: W, d: D } = TOWN.building;
 export const PLANTS = Object.freeze((() => {
   const bushes = [], flowers = [], rnd = random(23);
-  for (const s of gateSpots(GATES_PER_MAP)) {
+  for (const s of [...gateSpots(GATES_PER_MAP), ...gateSpots(GATES_PER_MAP, [], TOWN.left)]) { // both blocks' lots (issue 1070)
     const front = Math.cos(s.heading); // +1: its door is to the south
     for (let i = 0; i < 5; i++) bushes.push([s.cx + (i - 2) * (W / 4.4) + (rnd() - .5) * .2, s.cz - front * (D / 2 + .42), .34 + rnd() * .16]);
     for (const side of [-1, 1]) { bushes.push([s.cx + side * (W / 2 + .38), s.cz - front * .9, .33 + rnd() * .12]); for (let i = 0; i < 7; i++) flowers.push([s.cx + side * (W / 2 - .35 + rnd() * .75), s.cz + front * (D / 2 + .35 + rnd() * .55), rnd()]); }

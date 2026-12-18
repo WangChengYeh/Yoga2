@@ -3,14 +3,14 @@
 // each kind is one draw call; update(second) moves the petals.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { TOWN } from './level-layout.js?v=0.18.76';
+import { TOWN, blockAt } from './level-layout.js?v=0.18.76';
 import { LAMPS } from './play-decor.js?v=0.18.76';
 import { roundCrown } from './town-look.js?v=0.18.76';
 
 /** The cherry trees: [x, z, size], between the backs of the houses and beside the town. Their trunks stand in nobody's way; their crowns begin over her head. */
 export const BLOSSOMS = Object.freeze([[-2.95, -18.3, .86], [2.95, -18.3, .86], [-8.3, -18.3, 1], [8.3, -18.3, 1], [-14.6, -18.3, 1.05], [14.6, -18.3, 1.05], [-14.9, -2.6, 1.05], [14.9, -3.4, 1.05], [17, -14.4, 1.1]].map(Object.freeze));
 /** The strings: [x, z, x, z], each from one lamp to the one over the way. */
-export const STRINGS = Object.freeze(LAMPS.flatMap(([x, z], i) => LAMPS.slice(i + 1).filter(([a, b]) => (a === -x && b === z && Math.abs(x) < 3) || (a === x && Math.abs(b - z) > TOWN.street && Math.abs(b - z) < TOWN.street + 2 * TOWN.side + 1)).map(([a, b]) => Object.freeze([x, z, a, b]))));
+export const STRINGS = Object.freeze(LAMPS.flatMap(([x, z], i) => LAMPS.slice(i + 1).filter(([a, b]) => (Math.abs(a + x - 2 * blockAt(x)) < 1e-6 && b === z && Math.abs(x - blockAt(x)) < 3) || (a === x && Math.abs(b - z) > TOWN.street && Math.abs(b - z) < TOWN.street + 2 * TOWN.side + 1)).map(([a, b]) => Object.freeze([x, z, a, b]))));
 const PINK = [0xf7a6c2, 0xfbc4d6, 0xf48fb2, 0xfddbe6], FLAG = [0xff6f7d, 0xffc94d, 0x58b7e8, 0x7ccf7a, 0xffffff, 0xb784e8], HIGH = 2.62, SAG = .32, FALLING = 110;
 const rnd = (i, k) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); };
 

@@ -4,7 +4,7 @@
 // file does what each step needs. Venues and shows are loaded only on entering a level.
 import * as THREE from 'three';
 import { LEVELS, VENUES, SHOWS, WITH_FILES, CHAPTERS } from './town-registry.js?v=0.18.76';
-import { levelOrder, isLesson, isOpen, currentChapter, chapterMap, TOWN } from '../coach/roam/level-layout.js?v=0.18.76';
+import { levelOrder, isLesson, isOpen, currentChapter, chapterMap, mapOf, TOWN } from '../coach/roam/level-layout.js?v=0.18.76';
 import { loadProgress, saveProgress, recordDone } from './level-progress.js?v=0.18.76';
 import { initialLevelState, reduceLevel } from './play-levels-state.js?v=0.18.76';
 import { createGates } from './level-gates.js?v=0.18.76';
@@ -122,7 +122,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
   const hallId = () => order.find(l => l.kind === 'hall')?.id;
   function walkTo(id) {
     if (way.out) return way.ask(id);
-    const its = !id.chapter && order.find(l => l.id === id)?.chapter; if (its && its !== chapter && state.phase === 'map') { chapter = its; drawMap(); render(); } // on another map (issue 1069): that map, then her walk
+    const its = !id.chapter && mapOf(order, order.find(l => l.id === id)?.chapter); if (its && its !== chapter && state.phase === 'map') { chapter = its; drawMap(); render(); } // on another map (issue 1069): that map, then her walk
     const place = id.chapter ? town?.door : town?.gates.find(g => g.id === id);
     if (!place || !playMode.goTo(standAt(place))) return false;
     if (!id.chapter && LEVELS.find(l => l.id === id)?.kind !== 'hall') {
@@ -200,7 +200,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
       if (before.phase !== 'map') {
         way.begin(); await fadeTo(true); if (my !== token) return;
         leaveVenue(); course.leave();
-        chapter = order.find(l => l.id === before.level)?.chapter || chapter; mode(true); playMode.setWorld(true); drawMap(); // out on its own map (issue 1069)
+        chapter = mapOf(order, order.find(l => l.id === before.level)?.chapter) || chapter; mode(true); playMode.setWorld(true); drawMap(); // out on its own map (issue 1069)
         // Out of a level: she comes out of its building's door onto the street in front of it,
         // facing away from the door (the person, 2026-12-11: 「出gate 居然回到地圖原點，應該是離開
         // building , 回到當初的入口」). The street's middle, not the door's ring: a building facing

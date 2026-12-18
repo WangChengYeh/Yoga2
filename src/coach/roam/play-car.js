@@ -35,7 +35,7 @@ export function carAt(s) {
   if (s < TURN) return turning(ROAD.x, Math.PI + s / R);
   s -= TURN;
   if (s < BACK) { const p = roadAt(BACK - s, -R); return { ...p, heading: p.heading + Math.PI }; }
-  return turning(-ROAD.x, Math.PI + (s - BACK) / R);
+  return turning(-ROAD.west, Math.PI + (s - BACK) / R);
 }
 export const CAR_LOOP = LOOP;
 /** Where along the loop the car stands at z on the west (−1) or east (1) side, in the inner lane: there its right side is the town's. */
@@ -141,7 +141,7 @@ export function createCar({ lowPower = false, start = 0, url = null, onRuntime =
     },
     get state() { return { ...whereOn(at), speed, waiting }; },
     /** To `to` metres along the loop, or up to TOP_STOP, at most `top` m/s, and there it stands (arrived) until free() or the next drive(). */
-    drive({ to, top = CAR.speed }) { const left = wayTo(at, to); goal = { to, top, left: left < .01 || (at.on === 'loop' && LOOP - left < .01) ? 0 : left }; },
+    drive({ to, top = CAR.speed }) { const left = wayTo(at, to); goal = { to, top, left: left < .01 || (at.on === 'loop' && to !== TOP_STOP && LOOP - left < .01) ? 0 : left }; }, // round the loop once = there; up the hill is never that (it took a car below for one up there when the two lengths happened to add up to the loop's)
     free() { goal = null; },
     get arrived() { return Boolean(goal) && goal.left === 0; },
     /** On the road beside it, on the side of the town, facing the town: where someone getting out of it stands. */

@@ -35,7 +35,7 @@ export const sideAt = d => (d < CORNERS[0] ? 0 : d < CORNERS[1] ? 1 : 2);
 // Where along the road a place is nearest: d, metres (for heightAt).
 const ALONG = Array.from({ length: Math.ceil(LENGTH) + 1 }, (_, d) => { const p = roadAt(d); return [p.x, p.z]; });
 const alongAt = (x, z) => { let best = Infinity, at = 0; ALONG.forEach(([a, b], d) => { const k = (a - x) ** 2 + (b - z) ** 2; if (k < best) { best = k; at = d; } }); return at; };
-const inCity = (x, z) => Math.abs(x) < ROAD.x && z < ROAD.z;
+const inCity = (x, z) => x < ROAD.x && x > -ROAD.west && z < ROAD.z;
 /** The ground's height at (x, z) outside the road: the slope, and the hill with the tower cut into it. */
 export const groundOut = (x, z) => levelled(x, z, heightAt(alongAt(x, z), offRoad(x, z)));
 const MIDDLE = Object.freeze({ x: 0, y: 0, z: -10 }), STEPS = 24; let asked = null, said = -1;
@@ -47,7 +47,7 @@ export function sideOver(p) {
   for (let k = 0; k < STEPS; k++) {
     const t = k / STEPS, x = p.x + (MIDDLE.x - p.x) * t, y = p.y + (MIDDLE.y - p.y) * t, z = p.z + (MIDDLE.z - p.z) * t;
     if (offRoad(x, z) < FOOT || inCity(x, z)) break;
-    if (groundOut(x, z) > y - .3) { said = z - ROAD.z > Math.abs(x) - ROAD.x ? 1 : x < 0 ? 0 : 2; break; }
+    if (groundOut(x, z) > y - .3) { said = z - ROAD.z > Math.abs(x) - (x < 0 ? ROAD.west : ROAD.x) ? 1 : x < 0 ? 0 : 2; break; }
   }
   return said;
 }

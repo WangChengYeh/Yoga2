@@ -9,13 +9,13 @@ import { HILL, HILL_STOP} from './hill.js?v=0.18.76';
 import { CAR, STOP_AT, TOP_STOP } from './play-car.js?v=0.18.76';
 import { tapped } from './tap-box.js?v=0.18.76';
 
-const STREET_Z = TOWN.streets.at(-1), KERB = ROAD.x - ROAD.width / 2, LANE = ROAD.x - CAR.offset;
+const STREET_Z = TOWN.streets.at(-1), KERB = side => (side < 0 ? ROAD.west : ROAD.x) - ROAD.width / 2, LANE = side => (side < 0 ? ROAD.west : ROAD.x) - CAR.offset;
 const stop = (id, name, side) => Object.freeze({
-  id, name, side,                                   // side: −1 west, 1 east
-  x: side * (KERB - .7), z: STREET_Z,               // where she waits: at the kerb, at the end of the far street
+  id, name, side,                                   // side: −1 west, 1 east (the road's two sides are not as far out: road.js)
+  x: side * (KERB(side) - .7), z: STREET_Z,         // where she waits: at the kerb, at the end of the far street
   street: STREET_Z,                                 // as a door's spot has it (level-layout.js routeTo)
-  sign: Object.freeze([side * (KERB - .45), STREET_Z - 1.4]),
-  door: Object.freeze([side * (LANE - CAR.w / 2 - .42), STREET_Z]), // beside the car standing there
+  sign: Object.freeze([side * (KERB(side) - .45), STREET_Z - 1.4]),
+  door: Object.freeze([side * (LANE(side) - CAR.w / 2 - .42), STREET_Z]), // beside the car standing there
   s: STOP_AT(side, STREET_Z),                       // how far along the car's loop it stands here
 });
 export const STOPS = Object.freeze({ west: stop('west', '西站', -1), east: stop('east', '東站', 1),
