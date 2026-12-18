@@ -432,7 +432,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
         return `好，走去第 ${level.number} 關：${level.name}。`;
       };
       switch (step.name) {
-        case 'go_level': { const level = order[step.arguments.number - 1]; return level ? goTo(level) : `沒有第 ${step.arguments.number} 關，現在有 ${order.length} 關。`; }
+        case 'go_level': { const level = step.arguments.id ? order.find(l => l.id === step.arguments.id) : order[step.arguments.number - 1]; return level ? goTo(level) : `沒有第 ${step.arguments.number} 關，現在有 ${order.length} 關。`; }
         case 'next_level':
           if (at === 'result') { const next = after(level()); if (!next) return '這是最後一關了，可以說「回地圖」。'; dispatch({ type: 'next' }); return `好，先回地圖，再走去第 ${next.number} 關：${next.name}。`; }
           if (!inLevel) return goTo(firstOpen());

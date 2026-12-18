@@ -166,7 +166,7 @@ test('issue 1084: one string per device goes with every request; a friend\'s str
   const c = createCompany({ mine, copy: async () => true }); c.enter(); await c.choose(c.view.options.findIndex(o => o.text === '我的街區'));
   await c.choose(c.view.options.findIndex(o => o.text === '我的字串')); assert.match(c.view.warning, /1111222233334444/);
   await c.choose(c.view.options.findIndex(o => o.text === '看別人的房子')); c.heard(`他的字串是 ${friend}`); for (let i = 0; i < 8; i++) await new Promise(r => setTimeout(r, 0));
-  assert.equal(c.view.ask, `#${friend.slice(0, 8)} 的房子`); const [first, second] = c.view.options; assert.equal(first.text, '歷史課堂'); assert.equal(first.lacks, '已在你的街區'); assert.equal(second.text, '燈塔'); assert.match(second.side, /加進來/);
+  assert.equal(c.view.ask, `#${friend.slice(0, 8)} 的房子`); const [first, second] = c.view.options; assert.equal(first.text, '歷史課堂'); assert.equal(first.side, '按一下走過去'); assert.equal(second.text, '燈塔'); assert.match(second.side, /加進來/);
   assert.ok(globalThis.URL.createObjectURL ? true : true); await c.choose(1); assert.ok(mine.list.some(o => o.id === 'c'.repeat(16) && o.from === 'other'));
   await c.choose(c.view.options.findIndex(o => o.text === '回上一頁')); await c.choose(c.view.options.findIndex(o => o.text === '公開的房子')); assert.equal(c.view.ask, '公開的房子'); assert.equal(c.view.options[0].text, '書店');
 });
@@ -208,4 +208,20 @@ test('the person: 「My string is cywang」: a name given to this device\'s stri
   const c = createCompany({ mine, copy: async t => (copied.push(t), true) }); c.enter(); await new Promise(r => setTimeout(r, 0)); await c.choose(c.view.options.findIndex(o => o.text === '我的街區'));
   const mineString = c.view.options.find(o => o.text === '我的字串'); assert.equal(mineString.side, 'luna-fan'); await c.choose(mineString.index); assert.deepEqual(copied, ['luna-fan']); assert.match(c.view.warning, /luna-fan/);
   await c.choose(c.view.options.findIndex(o => o.text === '公開的字串')); assert.equal(c.view.options[0].text, 'luna-fan（你）');
+});
+
+test('issue 1104: 「點一下加入我的building，再點一下才是go」: one tap adds it, the page starts again once it is here even in the 建築公司, and she walks in', async () => {
+  const went = [], reloads = [], timers = [], frees = [], storage = memory(); let state = 'building';
+  const h = { send: async () => ({ status: 200, data: {} }), take: async () => new Uint8Array([1]),
+    ask: async path => path === '/api/player/cywang/buildings' ? { status: 200, data: [{ id: 'a'.repeat(16), name: '燈塔' }] } : path.startsWith('/api/building/') ? { status: 200, data: { state, name: '燈塔', version: 'v1' } } : { status: 404, data: {} } };
+  const mine = createMyBuildings({ host: h, store: { put: async () => {}, get: async () => null }, storage, me: () => '1111222233334444', free: waited => (frees.push(waited), waited), reload: () => reloads.push(1), later: fn => timers.push(fn) });
+  const c = createCompany({ mine, go: id => (went.push(id), '好') }); c.enter(); await c.choose(c.view.options.findIndex(o => o.text === '我的街區'));
+  await c.choose(c.view.options.findIndex(o => o.text === '看別人的房子')); c.heard('cywang'); for (let i = 0; i < 6; i++) await new Promise(r => setTimeout(r, 0));
+  const tower = () => c.view.options.find(o => o.text === '燈塔');
+  assert.match(tower().side, /加進來，走過去/); await c.choose(tower().index); assert.match(c.view.warning, /下載好就帶你走過去/);
+  assert.equal(tower().side, '蓋好就帶你過去', 'on its way: a tap does not add it twice');
+  while (timers.length) { await timers.shift()(); if (state === 'building') state = 'done'; }
+  assert.equal(reloads.length, 1, 'started again for it'); assert.ok(frees.includes(true), 'even in a room: she waits for it');
+  assert.equal(mine.arrived(), `own-${'a'.repeat(8)}`, 'after the start: walk in'); assert.equal(mine.arrived(), null, 'once');
+  assert.equal(tower().side, '按一下走過去'); await c.choose(tower().index); assert.deepEqual(went, [`own-${'a'.repeat(8)}`]);
 });
