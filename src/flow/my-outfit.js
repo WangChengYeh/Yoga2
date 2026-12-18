@@ -11,7 +11,7 @@ import { createCoachSwitch } from '../coach/model/coach-glb.js?v=0.18.103';
 import { stringOf, playerId } from '../devices/net/player.js?v=0.18.103';
 
 // MADE_KEY: every one made for this device, newest first (issue 1118: 「我有做GLB怎麼沒得選」), to be chosen again; the host keeps each by its ID.
-export const MY_OUTFIT_KEY = 'yoga2.my-outfit.v1', MADE_KEY = 'yoga2.my-outfits.v1', MOST = 40, EVERY = 15000;
+export const MY_OUTFIT_KEY = 'yoga2.my-outfit.v1', MADE_KEY = 'yoga2.my-outfits.v1', REMOVED_KEY = 'yoga2.my-outfits-removed.v1', PICTURES_KEY = 'yoga2.outfit-pictures.v1', MOST = 40, EVERY = 15000;
 const newId = () => [...crypto.getRandomValues(new Uint8Array(8))].map(b => b.toString(16).padStart(2, '0')).join('');
 
 /** base(): the id of the coach the person has now (luna, orange, man; of a coach of their own making, the one it was made of). */
@@ -23,6 +23,19 @@ export function createMyOutfit({ clothes = null /* coach/model/clothes.js */, fr
   const keep = next => { kept = next; try { storage?.setItem(MY_OUTFIT_KEY, JSON.stringify(kept)); } catch { /* until the page closes */ } };
   const ID = /^[0-9a-f]{16}$/, readMade = () => { try { const l = JSON.parse(storage?.getItem(MADE_KEY)); return Array.isArray(l) ? l.filter(o => ID.test(o?.id || '')) : []; } catch { return []; } };
   let made = readMade();
+  // Taken off the list (issue 1146, 「不滿意的要移除」): never listed again here, even when the host still has it under this string.
+  const readList = key => { try { const l = JSON.parse(storage?.getItem(key)); return l && typeof l === 'object' ? l : null; } catch { return null; } };
+  let removed = new Set(Array.isArray(readList(REMOVED_KEY)) ? readList(REMOVED_KEY) : []);
+  made = made.filter(o => !removed.has(o.id));
+  // Each one's small picture (issue 1147, 「造型要給小圖」): drawn by the host once, fetched one at a time, kept here as a data URL.
+  let pictures = readList(PICTURES_KEY) || {}, fetching = false; const wanted = [];
+  const keepPictures = () => { const live = new Set([...made.map(o => o.id), ...wanted]); pictures = Object.fromEntries(Object.entries(pictures).filter(([k]) => live.has(k))); try { storage?.setItem(PICTURES_KEY, JSON.stringify(pictures)); } catch { /* until the page closes */ } };
+  const toUrl = bytes => { let text = ''; for (let i = 0; i < bytes.length; i += 0x8000) text += String.fromCharCode(...bytes.subarray(i, i + 0x8000)); return `data:image/jpeg;base64,${btoa(text)}`; };
+  async function fetchPictures() {
+    if (fetching) return; fetching = true;
+    try { while (wanted.length) { const one = wanted[0]; try { pictures[one] = toUrl(await host.take(`/api/outfit/${one}/thumb.jpg`)); keepPictures(); changed(); } catch { pictures[one] = ''; } wanted.shift(); } } finally { fetching = false; }
+  }
+  const picture = one => { if (one in pictures) return pictures[one] || undefined; if (!wanted.includes(one)) { wanted.push(one); void fetchPictures(); } return undefined; };
   const keepMade = next => { made = next.slice(0, MOST); try { storage?.setItem(MADE_KEY, JSON.stringify(made)); } catch { /* until the page closes */ } };
   const remember = (id, coach, other = false) => { if (ID.test(id || '') && !made.some(o => o.id === id)) keepMade([{ id, coach, at: Date.now(), ...(other ? { claimed: 'other' } : {}) }, ...made]); };
   if (kept.state === 'worn') remember(kept.id, kept.base); // one worn before there was a list
@@ -54,7 +67,7 @@ export function createMyOutfit({ clothes = null /* coach/model/clothes.js */, fr
     // Those the host has under this player's string (and its name: the person, 「我的造型？cywang」), made on another phone or before the list.
     try {
       const me = player(); if (!ID.test(me || '')) return; const { status, data } = await host.ask(`/api/player/${me}/outfits`); if (status !== 200 || !Array.isArray(data)) return;
-      const more = data.filter(o => ID.test(o?.id || '') && !made.some(m => m.id === o.id)).reverse().map(o => ({ id: o.id, coach: COACHES.some(c => c.id === o.coach) ? o.coach : 'luna', claimed: true }));
+      const more = data.filter(o => ID.test(o?.id || '') && !removed.has(o.id) && !made.some(m => m.id === o.id)).reverse().map(o => ({ id: o.id, coach: COACHES.some(c => c.id === o.coach) ? o.coach : 'luna', claimed: true }));
       if (more.length) { keepMade([...made, ...more]); changed(); }
     } catch { /* next time in the room */ }
   }
@@ -81,7 +94,17 @@ export function createMyOutfit({ clothes = null /* coach/model/clothes.js */, fr
       } catch (error) { onFailure('levels', 'MY_OUTFIT_FAILED', { stage: 'upload', error }); tell('沒有傳出去：主機現在連不到，晚一點再試。'); return false; } finally { busy = false; }
     },
     /** Those made for this device, newest first: { id, coach (its name), number, worn } (issue 1118). */
-    get made() { const on = kept.state === 'worn' ? kept.id : null; return made.map((o, i) => ({ id: o.id, coach: (COACHES.find(c => c.id === o.coach) || COACHES[0]).name, number: made.length - i, worn: o.id === on })); },
+    get made() { const on = kept.state === 'worn' ? kept.id : null; return made.map((o, i) => ({ id: o.id, coach: (COACHES.find(c => c.id === o.coach) || COACHES[0]).name, number: made.length - i, worn: o.id === on, picture: picture(o.id) })); },
+    /** Its small picture (a data URL), once the host has sent it; asked for when first wanted. */
+    picture,
+    /** Off this list for good (issue 1146); the host takes it off this string's list too. The GLB stays on the host. */
+    async remove(id) {
+      if (!made.some(m => m.id === id)) return false;
+      removed.add(id); try { storage?.setItem(REMOVED_KEY, JSON.stringify([...removed])); } catch { /* until the page closes */ }
+      keepMade(made.filter(m => m.id !== id)); keepPictures(); tell('拿掉了。'); onRuntime('my-outfit', { phase: 'removed', code: id.slice(0, 4) });
+      try { await host.send(`/api/outfit/${id}/remove`, '', {}); } catch { /* it stays off this list; the host's list may still show it to friends */ }
+      return true;
+    },
     /** What a player string has made (issue 1087: 「輸入別人的 string 就可以拿他的東西」), oldest first. → { ok, list: [{ id, coach (its name), coachId }] } */
     async browse(given) {
       const one = stringOf(given); if (!one) return { ok: false, why: '這不是一個字串（16 個英文字母和數字，或一個名字）。', list: [] };

@@ -11,7 +11,7 @@ import { withWear, wearOf } from '../scripts/coach/glb-wear.mjs';
 const memory = (data = {}) => ({ data, getItem: k => data[k] ?? null, setItem: (k, v) => { data[k] = v; } });
 const make = ({ states = ['queued', 'working', 'done'], storage = memory(), status = 202 } = {}) => {
   const did = [], timers = [];
-  const host = { send: async (path, body, headers) => { did.push(['send', path, headers['X-Outfit-Id'], headers['X-Outfit-Coach']]); return { status, data: {} }; }, ask: async path => { did.push(['ask', path]); return { status: 200, data: { state: states.shift() || 'done' } }; }, take: async path => { did.push(['take', path]); return new Uint8Array([1, 2]); } };
+  const host = { send: async (path, body, headers) => { did.push(['send', path, headers['X-Outfit-Id'], headers['X-Outfit-Coach']]); return { status, data: {} }; }, ask: async path => { did.push(['ask', path]); return { status: 200, data: { state: states.shift() || 'done' } }; }, take: async path => { if (path.endsWith('/thumb.jpg')) return new Uint8Array([1]); did.push(['take', path]); return new Uint8Array([1, 2]); } };
   const mine = createMyOutfit({ base: () => 'man', host, pick: async () => new Blob(['x']), save: async () => 'download', net: { get: async url => { did.push(['ref', url.replace(/^.*coaches\//, '').replace(/\?.*/, '')]); return new Uint8Array([1]); } },
     clothes: { forget: () => did.push(['forget']) }, change: { use: async (glb, name, { before } = {}) => { before?.(); did.push(['use', name, glb.byteLength ?? glb.size]); } }, storage, later: fn => timers.push(fn) });
   return { mine, did, storage, timers, run: async () => { while (timers.length) await timers.shift()(); } };
@@ -79,7 +79,7 @@ test('issue 1118: 「我有做GLB怎麼沒得選」: each one made for this devi
   const { createMyOutfit, MADE_KEY, MY_OUTFIT_KEY } = await import('../src/flow/my-outfit.js'); const { createWardrobe } = await import('../src/flow/wardrobe.js');
   const store = new Map([[MY_OUTFIT_KEY, JSON.stringify({ base: 'luna', id: 'a'.repeat(16), state: 'worn' })]]), storage = { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, v), removeItem: k => store.delete(k) };
   const asked = [], worn = []; let current = 'Luna・我的造型';
-  const host = { ask: async () => ({ status: 200, data: { state: 'done' } }), take: async path => { asked.push(path); if (path.includes('c'.repeat(16))) throw new Error('HTTP 404'); return new Uint8Array([1]); } };
+  const host = { ask: async () => ({ status: 200, data: { state: 'done' } }), take: async path => { if (path.endsWith("/thumb.jpg")) return new Uint8Array([1]); asked.push(path); if (path.includes('c'.repeat(16))) throw new Error('HTTP 404'); return new Uint8Array([1]); } };
   const change = { use: async (glb, name) => { worn.push(name); current = name; return true; } };
   const mine = createMyOutfit({ host, storage, change, later: () => {} });
   assert.deepEqual(mine.made.map(o => [o.id, o.number, o.worn]), [['a'.repeat(16), 1, true]], 'the one worn before there was a list is in it');
@@ -135,4 +135,20 @@ test('「我的造型？cywang」: 我的造型 also lists what the host has und
   mine.watch(); await new Promise(r => setTimeout(r, 0));
   assert.deepEqual(asked, [`/api/player/${'f'.repeat(16)}/outfits`]);
   assert.deepEqual(mine.made.map(o => [o.id[0], o.coach]), [['a', 'Luna'], ['c', 'Luna'], ['b', '阿橘']], 'the ones here first, then the host\'s newest first; none twice'); assert.ok(drawn > 0);
+});
+test('issue 1146 「不滿意的要移除」 and 1147 「造型要給小圖」: one taken off stays off; each has the host\'s small picture', async () => {
+  const { createMyOutfit, MADE_KEY } = await import('../src/flow/my-outfit.js');
+  const a = 'a'.repeat(16), b = 'b'.repeat(16);
+  const store = new Map([[MADE_KEY, JSON.stringify([{ id: a, coach: 'luna', claimed: true }, { id: b, coach: 'luna', claimed: true }])]]), storage = { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) };
+  const sent = [], taken = [];
+  const host = { send: async path => { sent.push(path); return { status: 200, data: {} }; }, ask: async () => ({ status: 200, data: [{ id: a, coach: 'luna' }, { id: b, coach: 'luna' }] }), take: async path => { taken.push(path); return new Uint8Array([0xff, 0xd8, 1]); } };
+  const make = () => createMyOutfit({ host, storage, later: () => {}, player: () => 'f'.repeat(16) });
+  const mine = make();
+  assert.equal(mine.made[0].picture, undefined, 'asked for, not here yet'); await new Promise(r => setTimeout(r, 0));
+  assert.deepEqual(taken, [`/api/outfit/${a}/thumb.jpg`, `/api/outfit/${b}/thumb.jpg`], 'one at a time, each once');
+  assert.equal(mine.made[0].picture, 'data:image/jpeg;base64,/9gB');
+  assert.equal(await mine.remove(b), true); assert.deepEqual(sent.at(-1), `/api/outfit/${b}/remove`);
+  assert.deepEqual(mine.made.map(o => o.id), [a]);
+  const later = make(); later.watch(); await new Promise(r => setTimeout(r, 0));
+  assert.deepEqual(later.made.map(o => o.id), [a], 'not put back from the host\'s list'); assert.equal(later.made[0].picture, 'data:image/jpeg;base64,/9gB', 'kept, not fetched again'); assert.equal(taken.length, 2);
 });
