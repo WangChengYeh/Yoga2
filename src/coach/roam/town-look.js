@@ -2,7 +2,7 @@
 // walls darker at the foot with a little grain, hedges and flowers round the houses, a sky that is deeper above with clouds in
 // it, the sea light near the sand. Everything is worked out here, nothing is fetched; each kind is one draw call.
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { TOWN, SHORE_Z, gateSpots, GATES_PER_MAP } from './level-layout.js?v=0.18.65';
 
 const random = seed => () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
@@ -65,16 +65,16 @@ export const PLANTS = Object.freeze((() => {
 const FLOWER = [0xff6f91, 0xffc94d, 0xffffff, 0xb784e8, 0xff9a5c];
 export function plant(world) {
   const o = new THREE.Object3D(), c = new THREE.Color(), many = (g, material, places, set) => { const m = new THREE.InstancedMesh(g, material, places.length); places.forEach((p, i) => { o.rotation.set(0, i * 2.4, 0); set(p, i, m); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }); world.add(m); return m; };
-  const ball = (r, x, y, z) => new THREE.IcosahedronGeometry(r, 1).scale(1, .85, 1).translate(x, y, z);
-  many(mergeGeometries([ball(1, 0, .62, 0), ball(.72, .72, .45, .25), ball(.66, -.62, .42, -.3)]), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .95, flatShading: true }), PLANTS.bushes, ([x, z, r], i, m) => { o.position.set(x, 0, z); o.scale.setScalar(r); m.setColorAt(i, c.setHex([0x5f9447, 0x73a852, 0x4f8544][i % 3])); });
+  const ball = (r, x, y, z) => new THREE.IcosahedronGeometry(r, 2).scale(1, .85, 1).translate(x, y, z);
+  many(mergeGeometries([ball(1, 0, .62, 0), ball(.72, .72, .45, .25), ball(.66, -.62, .42, -.3)]), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .95 }), PLANTS.bushes, ([x, z, r], i, m) => { o.position.set(x, 0, z); o.scale.setScalar(r); m.setColorAt(i, c.setHex([0x5f9447, 0x73a852, 0x4f8544][i % 3])); });
   const petals = []; for (let i = 0; i < 5; i++) petals.push(new THREE.IcosahedronGeometry(.05, 0).scale(1, .5, 1).translate(Math.cos(i * 1.257) * .062, .2, Math.sin(i * 1.257) * .062));
   many(mergeGeometries(petals), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .8, flatShading: true }), PLANTS.flowers, ([x, z, k], i, m) => { o.position.set(x, 0, z); o.scale.setScalar(.85 + k * .6); m.setColorAt(i, c.setHex(FLOWER[i % 5])); });
   many(new THREE.ConeGeometry(.11, .2, 5).translate(0, .1, 0), new THREE.MeshStandardMaterial({ color: 0x5f9447, roughness: 1, flatShading: true }), PLANTS.flowers, ([x, z, k]) => { o.position.set(x, 0, z); o.scale.setScalar(.85 + k * .6); });
 }
 
 /** Trees of more than one shape: a pine in three storeys, a round tree of four balls. Their foot at y = 0. */
-export const pineCrown = sides => mergeGeometries([[1, 1.35, 1.75], [.78, 1.2, 2.5], [.5, 1.05, 3.2]].map(([r, h, y]) => new THREE.ConeGeometry(r, h, sides).rotateY(y).translate(0, y, 0)));
-export const roundCrown = detail => mergeGeometries([[.95, 0, 2.2, 0], [.68, .62, 1.95, .2], [.62, -.58, 2.0, -.25], [.6, .05, 2.85, -.1]].map(([r, x, y, z]) => new THREE.IcosahedronGeometry(r, detail).translate(x, y, z)));
+export const pineCrown = sides => mergeGeometries([[1, 1.35, 1.75], [.78, 1.2, 2.5], [.5, 1.05, 3.2]].map(([r, h, y]) => new THREE.ConeGeometry(r, h, sides * 2).rotateY(y).translate(0, y, 0)));
+export const roundCrown = detail => mergeVertices(mergeGeometries([[.95, 0, 2.2, 0], [.68, .62, 1.95, .2], [.62, -.58, 2.0, -.25], [.6, .05, 2.85, -.1]].map(([r, x, y, z]) => new THREE.IcosahedronGeometry(r, detail + 1).translate(x, y, z))));
 
 /** The sky round the town, deeper blue above, pale at the horizon, with clouds; the sea's shallows. */
 export function skyAndSea(world) {

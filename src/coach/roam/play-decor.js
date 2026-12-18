@@ -67,7 +67,7 @@ export function addDecor(world, { lowPower = false } = {}) {
   }
   // Round trees: a trunk and a ball of leaves, lighter than the pines.
   const trunk = instanced(new THREE.CylinderGeometry(.13, .18, 1.6, 6), new THREE.MeshStandardMaterial({ color: 0x7a5a3c, roughness: 1 }), ROUND_TREES, ([x, z], p) => p.set(x, .8, z));
-  const crown = instanced(roundCrown(lowPower ? 0 : 1), new THREE.MeshStandardMaterial({ color: 0x6f9e4f, roughness: .9, flatShading: true }), ROUND_TREES, ([x, z], p, q, s) => { p.set(x, 0, z); });
+  const crown = instanced(roundCrown(lowPower ? 0 : 1), new THREE.MeshStandardMaterial({ color: 0x6f9e4f, roughness: .9 }), ROUND_TREES, ([x, z], p, q, s) => { p.set(x, 0, z); });
   trunk.castShadow = crown.castShadow = !lowPower; world.add(trunk, crown);
   // Palms: a leaning trunk and a flat star of leaves.
   const palmTrunk = instanced(new THREE.CylinderGeometry(.1, .16, 3.2, 6), new THREE.MeshStandardMaterial({ color: 0x9c7b55, roughness: 1 }), PALMS, ([x, z], p, q) => {
