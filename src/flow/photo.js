@@ -53,7 +53,8 @@ export function createPhoto({ document, scene, picture, city, near = () => [], c
   }
   const photo = {
     /** For the bottom bar (level-panel.js). */
-    get view() { return { can: up(), open: Boolean(shown), said }; },
+    // Only up there (the same answer as the button's): in the lesson there is none, also in the frame it begins (the panel asked before update() put it away).
+    get view() { const can = up(); return { can, open: can && Boolean(shown), said }; },
     press: what => (what === 'take' ? photo.take() : what === 'save' ? photo.save() : hide()),
     /** Each frame in a level; show and time while a show plays: it takes one at its photoAt. */
     step({ show = null, time = 0 } = {}) {
