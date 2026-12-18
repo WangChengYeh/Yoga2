@@ -71,6 +71,8 @@ curl -fsS http://127.0.0.1:8790/api/status
 
 之後登入即自動開啟，程序意外結束會由 launchd 重啟；Google Drive 尚未就緒時等待，避免照片轉 GLB 服務在啟動時被關閉。既有手動服務佔用 8790 時先停止它，避免兩份主機同時執行。不在一般開發機自動安裝，不寫入 GitHub token，使用該登入使用者的 gh 認證。Mac 必須開機並登入，睡眠或尚未登入期間不保證服務可用。紀錄在 `~/Documents/Claude/runs/report-tunnel.log`。
 
+紀錄在 `~/Library/Logs/yoga2-host.log`（launchd 不能在「文件」資料夾開檔）。完整磁碟取用權限要給主機真正用的那個 python3（`readlink -f $(which python3)`，這台是 miniforge 的 `python3.12`），不然它看不到 Google Drive，只會一直等。
+
 停用自動啟動：`python3 report-server/host.py uninstall`。啟動後確認公開 tunnel 的 `/api/status` 正常，並檢查 log 是否已發布網址、客製化服務已開啟。
 
 另外兩種做法：Tailscale（`tailscale serve 8790`，只有自己的裝置連得到，Mac 和 iPhone 都要裝 App），或自簽憑證（iPhone 要信任憑證）。
