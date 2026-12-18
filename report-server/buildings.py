@@ -10,6 +10,7 @@ building.zip and state.json beside the request (scripts/building-pack.mjs); the 
     POST /api/building/<id>/claim      X-Player-Id: an old one (asked before owners) becomes this player's, once
     GET  /api/player/<player id>/buildings   [{"id", "name"}]: the made ones that player asked for (issue 1084)
     GET  /api/buildings/public         [{"id", "name"}]: every made one (issue 1075: public unless told otherwise)
+    GET  /api/players/public           [{"id", "count", "names"}]: every player string with made ones, newest last (issue 1088)
 
 The owner is a player string (16 hex, X-Player-Id), kept in owner.json beside the request: never in state.json, which packing rewrites. The
 lists carry names and IDs only; the words and the photo stay on the Drive.
@@ -152,6 +153,15 @@ class Buildings:
             if now.get('state') == 'done':
                 found.append((os.path.getmtime(os.path.join(self.root, building_id, 'request.json')) if os.path.exists(os.path.join(self.root, building_id, 'request.json')) else 0, {'id': building_id, 'name': now.get('name') or ''}))
         return [one for _, one in sorted(found, key=lambda pair: pair[0])]
+
+    def players(self):
+        """Every player string that has made ones: how many, and their names (oldest first), in the order of each one's newest."""
+        by = {}
+        for one in self.made():
+            owner = self.owner(one['id'])
+            if owner:
+                by.setdefault(owner, []).append(one['name'])
+        return [{'id': owner, 'count': len(names), 'names': names[:5]} for owner, names in by.items()]
 
     def look(self, building_id):
         path = os.path.join(self.folder(building_id), 'look.jpg')

@@ -303,6 +303,8 @@ def handler(reports, outfits=None, buildings=None):
                 return self.reply(200, {'ready': True, 'repo': REPO, 'outfits': bool(outfits), 'buildings': bool(buildings)})
             # 建築公司 (buildings.py): how far one is, and its zip, for whoever knows its ID.
             # A player's and the public list (issues 1084, 1075): names and IDs only.
+            if self.path.split('?')[0] == '/api/players/public' and buildings:
+                return self.reply(200, buildings.players())
             listed = re.match(r'^/api/(?:player/([0-9a-f]{16})/buildings|buildings/public)$', self.path.split('?')[0])
             if listed and buildings:
                 try:
