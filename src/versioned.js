@@ -3,7 +3,7 @@
 // coach GLB, the show manifests, the packs and the show music did not, and the browser kept them up to 10 min
 // (GitHub Pages: max-age=600), so a new page could run with an old coach or an old venue. Other sites' files
 // (the AI model, MediaPipe) are left as they are.
-import { APP_VERSION } from './release.js?v=0.18.83';
+import { APP_VERSION } from './release.js?v=0.18.84';
 export function versioned(url, version = APP_VERSION, here = globalThis.location?.href) {
   const text = String(url);
   if (/^(blob|data):/i.test(text)) return text;
