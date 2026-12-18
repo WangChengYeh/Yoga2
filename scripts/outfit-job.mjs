@@ -11,14 +11,23 @@ import { findBlender } from './coach/tools.mjs';
 import { withWear } from './coach/glb-wear.mjs';
 import { COACHES } from '../src/coach/model/coaches.js';
 
+const bake = process.argv.includes('--bake'); if (bake) process.argv.splice(process.argv.indexOf('--bake'), 1);
 const root = fileURLToPath(new URL('../', import.meta.url)), at = process.argv.indexOf('--glb'), glb = at < 0 ? null : process.argv.splice(at, 2)[1], [photo, folder, coach] = process.argv.slice(2), stop = (code, text) => { console.log(`JOB_FAIL ${code} ${text}`); process.exit(1); };
 if (!photo || !folder || !coach) stop('usage', 'node scripts/outfit-job.mjs <picture> <folder> <coach id>');
+if (bake && (!glb || coach !== 'luna')) stop('usage', '--bake needs --glb and the Luna coach');
 const reference = JSON.parse(await readFile(join(root, 'scripts/coach/reference.json'), 'utf8'))[coach]; if (!reference) stop('coach', `no such coach: ${coach}`);
 const out = resolve(folder), blender = findBlender(); if (!blender) stop('host', 'Blender is not installed'); if (process.platform !== 'darwin') stop('host', 'needs a Mac'); await mkdir(out, { recursive: true });
 const found = spawnSync('xcrun', ['swift', join(root, 'scripts/coach/find_clothes.swift'), resolve(photo), out], { encoding: 'utf8', timeout: 120000 }); let person = {};
 try { const read = JSON.parse(found.stdout.trim().split('\n').at(-1)); if (read.error) stop('picture', 'that file is no picture'); person = read.person; } catch { stop('picture', 'the picture could not be read'); }
 if (!existsSync(join(out, 'mask.png'))) stop('background', 'nobody stands out from the background');
 await copyFile(join(root, 'public/coaches', `${coach}-ref.jpg`), join(out, 'ref.jpg')); await writeFile(join(out, 'person.json'), JSON.stringify(person)); await writeFile(join(out, 'reference.json'), JSON.stringify(reference));
+// Experimental baked-body route: do not silently fall back to larger shader clothes.
+if (bake) {
+  const made = spawnSync('python3', [join(root, 'scripts/coach/bake_wear.py'), out, join(root, 'public/models/luna-v2.glb'), resolve(glb)], { encoding: 'utf8', timeout: 240000 });
+  if (made.status !== 0 || !existsSync(resolve(glb))) stop('clothes', (made.stderr || made.stdout || 'bake failed').trim().split('\n').at(-1));
+  await writeFile(join(out, 'result.json'), JSON.stringify({ baked: true, notes: ['experimental: back inferred from front; mesh unchanged'] }));
+  console.log('JOB_OK baked top bottom'); process.exit(0);
+}
 const result = { notes: [] };
 for (const kind of ['top', 'bottom']) {
   const r = spawnSync(blender, ['-b', '--factory-startup', '--python-exit-code', '1', '--python', join(root, 'scripts/coach/read_clothes.py'), '--', out, kind, join(out, 'reference.json')], { encoding: 'utf8', timeout: 150000 });

@@ -50,3 +50,19 @@ npm run outfit-photo -- ~/Downloads/me.jpg my-look 我的
 5. App 每 15 秒問一次 `GET /api/outfit/<碼>`，App 關掉再打開也會接著問（不用走進 Cosplay 館）。好了就取 `…/coach.glb`，存成教練，重新開始；正在上課、看表演或在關卡裡時先不換，等那一段結束（Cosplay 館裡可以馬上換）。不知道那組碼的人拿不到。
 
 **什麼時候拒絕一張圖，全部寫在 `report-server/outfit-rules.json`**（人，2026-12-18：「把拒絕的criteria獨立一個json file」）：圖多大、哪些格式、每個 IP 一小時幾張、一天幾張、最多排幾張、失敗的圖留幾小時、讀圖時多像皮膚算皮膚、一排要多少布料才算有穿、每種拒絕要跟玩家說的話。主機每次收圖都重新讀它，改了存檔就生效，不用重開、不用發版。只會做上衣和褲子。Mac 要開著、`report-server/tunnel.py` 要在跑。
+
+### 實驗：Luna 的細肩帶與三角褲（GLB 貼圖烘焙）
+
+原本的布料疊加仍維持原有衣服的覆蓋範圍。想試較短的運動內衣、細肩帶或三角褲，可使用實驗性的 UV 貼圖烘焙；它不會改動骨架、頂點或權重。需先準備含 NumPy、SciPy、Pillow 的 Python 3 環境。
+
+```sh
+node scripts/outfit-job.mjs photo.jpg work luna --glb new.glb --bake
+```
+
+若已準備好去背圖（work 內的 photo.jpg、mask.png、ref.jpg、reference.json），亦可直接重跑烘焙：
+
+```sh
+python3 scripts/coach/bake_wear.py work public/models/luna-v2.glb new.glb
+```
+
+目前只針對原版 Luna 的 Body UV、正面全身、手離開身體、明顯區分皮膚的兩件式貼身服裝。背面是從正面推估，原本衣物的網格立體輪廓仍在；細帶、側面、褲底以及瑜伽動作必須逐一驗收。此為實驗旗標，主機自動流程暫不啟用。
