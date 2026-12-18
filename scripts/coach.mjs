@@ -17,9 +17,10 @@ import { CONFIRM, CONFIRM_SIZE } from './coach/confirm.mjs';
 import { inspectGLBBytes } from '../src/coach/model/glb-file.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url)), arg = process.argv[2], stop = text => { console.error(text); process.exit(1); };
-if (!arg) stop('usage: npm run coach -- <id>   or   npm run coach -- <file.glb>');
+const args = process.argv.slice(3);
+if (!arg || (args.length && (args.length !== 2 || args[0] !== '--review-dir' || !args[1] || !arg.endsWith('.glb')))) stop('usage: npm run coach -- <id>   or   npm run coach -- <file.glb> [--review-dir <directory>]');
 let person = false; let bad = 0; const say = (ok, text) => { if (!ok) bad++; console.log(`${ok ? '  ok   ' : '  FAIL '}${text}`); };
-const own = !arg.endsWith('.glb'), id = own ? arg : basename(arg, '.glb').replace(/[^\w-]+/g, '-'), out = join(root, 'test-results/coach', id), glb = own ? join(out, `${id}.glb`) : resolve(process.env.INIT_CWD || '.', arg);
+const own = !arg.endsWith('.glb'), id = own ? arg : basename(arg, '.glb').replace(/[^\w-]+/g, '-'), out = args.length ? resolve(process.env.INIT_CWD || '.', args[1]) : join(root, 'test-results/coach', id), glb = own ? join(out, `${id}.glb`) : resolve(process.env.INIT_CWD || '.', arg);
 if (own) {
   const file = join(root, 'coaches', `${id}.json`); if (!existsSync(file)) stop(`No coaches/${id}.json: npm run new-coach -- ${id} <name> makes one.`);
   let recipe; try { recipe = JSON.parse(await readFile(file, 'utf8')); } catch (error) { stop(`coaches/${id}.json is not right JSON: ${error.message}`); }
@@ -112,7 +113,7 @@ try {
   let result; for (let i = 0; i < 600 && !result && !thrown; i++) { await sleep(500); result = (await send('Runtime.evaluate', { expression: 'window.result', returnByValue: true })).result?.result?.value; }
   ws.close(); if (!result) throw new Error(thrown || 'it took too long');
   for (const [ok, text] of result.found) say(ok, text); if (result.error) say(false, `the app does not take it: ${result.error}`);
-  for (const [name, what] of [['sheet', 'pictures to check it yourself'], ['confirm', 'the five for the person']]) if (result[name]) { await writeFile(join(out, `${name}.jpg`), Buffer.from(result[name].split(',')[1], 'base64')); say(true, `${what}: test-results/coach/${id}/${name}.jpg`); }
+  for (const [name, what] of [['sheet', 'pictures to check it yourself'], ['confirm', 'the five for the person']]) if (result[name]) { await writeFile(join(out, `${name}.jpg`), Buffer.from(result[name].split(',')[1], 'base64')); say(true, `${what}: ${join(out, name + '.jpg')}`); }
 } catch (error) { say(false, `pictures: ${error.message}`); }
 finally { browser.kill(); server.close(); await rm(profile, { recursive: true, force: true, maxRetries: 3, retryDelay: 300 }).catch(() => {}); }
 console.log(bad ? `\n${bad} to fix.` : '\nAll good. Look at sheet.jpg yourself, then show the person confirm.jpg and ask.'); process.exit(bad ? 1 : 0);

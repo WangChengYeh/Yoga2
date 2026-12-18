@@ -6,10 +6,30 @@
 
 - 目前使用 `public/coaches/man.glb` 的 MakeHuman 男性 Base（52 根骨骼、既有運動服）。程式以 SHA-256 驗證這版 Base，避免讀錯其他拓撲。不是任意人的全身 3D 掃描。
 - Python 3、NumPy、Pillow、SciPy；另依 [教練工具](../coaches/README.md) 準備 Chrome 和 Node.js。先檢查已有工具，不擅自安裝。
-- 需由人或影像工具先製作兩張同一人的頭部參考。只給一張照片時，側臉、後腦以及被遮住的形狀是推估，不是真實量測。髮型目前只針對黑色短髮；其他樣式可先保留 Base 髮型。
+- 預設可由一張照片經配置好的圖像生成服務自動製作頭部參考；也可指定既有雙視圖。只給一張照片時，側臉、後腦以及被遮住的形狀是推估，不是真實量測。髮型目前只針對黑色短髮；其他樣式可先保留 Base 髮型。
 - 牙齒是嘴部貼圖，不是可獨立活動的 3D 牙齒；眼鏡是獨立 3D 鏡框，沒有折射鏡片。模型的身高與服裝不是從臉部照片量測出來的。
 
-## 1. 參考圖（先驗收）
+## 一張照片直接輸出（預設流程）
+
+先準備 Node.js、Chrome、Python 相依套件。影像生成可使用 OpenAI SDK（另安裝 openai、在環境設定自己的 OPENAI_API_KEY），或設定本機/自有圖像服務命令 PHOTO_COACH_REFERENCE_COMMAND。後者接收兩個附加參數：去除 EXIF 的輸入 JPEG 和應寫入的 2:1 雙視圖 PNG 路徑；失敗返回非零。未設定任何服務時明確報錯，不生成冒充真人的模型。使用 OpenAI provider 時會將標準化人像送到其 Image API，可能計費；需先確認本人許可和服務資料政策，不要把金鑰寫進程式或 Git。可用 PHOTO_COACH_IMAGE_MODEL 指定其他支援 2:1 尺寸的影像編輯模型。
+
+```sh
+python3 scripts/coach/photo_coach.py \
+  --photo ~/coach-private/person.jpg \
+  --output ~/coach-private/person-r1.glb
+```
+
+只有一張照片是必要的人像輸入；Base 預設為既有男性教練。眼鏡可加 --glasses，不適合短髮的參考可加 --keep-hair。每輪自動寫出：
+
+- person-r1-reference.png：AI 推估頭部正面與側面（不是渲染結果）。
+- person-r1.glb：實際有骨架模型。
+- person-r1-confirm.jpg：GLB 在 Yoga2 Three.js 實際渲染的五合一（全身正面、全身背面、頭部正面、側面、45°；1200×2740）。
+- person-r1-pose-check.jpg：實際課程姿勢與多視圖。
+- person-r1-build.json：技術驗收結果、產物路徑、來源及相似度待確認。
+
+如有 --clay-output，灰模也自動輸出自己的兩張驗收圖。每次清除同名舊驗收圖；渲染失敗時返回非零，不以舊結果充數。技術 PASS 不代表真人相似度 PASS。以不同輪次檔名保留歷史。若照片有多個人、臉被遮住或參考圖構圖有誤，先檢視參考圖再使用進階雙視圖流程修正。背面、遮擋及人體體型皆為推估或 Base，不是單張照片的真實深度量測。
+
+## 1. 進階：既有參考圖（先驗收）
 
 準備左右兩個正方形頭部近照並排的 RGB 圖（2:1），左圖正面，右圖鼻尖朝左的側面，背景淺色、相同比例、無遮擋。程式統一到 1774×887。
 
@@ -53,12 +73,13 @@ python3 scripts/coach/fit_photo_coach.py \
 
 ## 4. 用 Yoga2 實際驗收
 
+上述每次重建命令預設自動執行 Yoga2 匯入、全部課程姿勢檢查、五視圖渲染；不需要額外執行。獨立重驗已有 GLB 時可使用：
+
 ```sh
-npm run coach -- ~/coach-private/coach-r1-clay.glb
-npm run coach -- ~/coach-private/coach-r1.glb
+npm run coach -- ~/coach-private/coach-r1.glb --review-dir ~/coach-private/recheck-r1
 ```
 
-既有 `scripts/coach.mjs` 負責實際匯入、課程姿勢、五視圖；確認 `test-results/coach/<檔名>/sheet.jpg` 和 `confirm.jpg`。它只驗證技術相容，不保證真人相似度。拿五視圖給使用者驗收，使用者確認後才視為完成。照片與輸出不要提交，也不要自動切換既有教練。
+獨立重驗會在指定資料夾輸出 confirm.jpg、sheet.jpg。未指定資料夾仍使用原本的 test-results/coach/<檔名>/。這只驗證技術相容，不保證真人相似度。使用者確認五視圖後才視為完成；照片與輸出不要提交，也不要自動切換既有教練。
 
 ## 回歸測試
 
