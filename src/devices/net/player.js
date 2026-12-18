@@ -3,6 +3,10 @@
 // building or a coach is; a friend who is given it can list them and choose. It only lists: it never removes or changes anything.
 export const PLAYER_KEY = 'yoga2.player.v1';
 const make = () => [...crypto.getRandomValues(new Uint8Array(8))].map(b => b.toString(16).padStart(2, '0')).join('');
+/** Binding a new phone (the person: 「做「綁定碼」功能」): this device takes the string a binding code was for. */
+export function usePlayer(id, { storage = globalThis.localStorage } = {}) {
+  if (!/^[0-9a-f]{16}$/.test(id || '')) return false; try { storage?.setItem(PLAYER_KEY, id); return true; } catch { return false; }
+}
 export function playerId({ storage = globalThis.localStorage, id = make } = {}) {
   try { const kept = storage?.getItem(PLAYER_KEY); if (/^[0-9a-f]{16}$/.test(kept || '')) return kept; const made = id(); storage?.setItem(PLAYER_KEY, made); return made; } catch { return ''; }
 }

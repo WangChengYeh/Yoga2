@@ -363,11 +363,26 @@ class BuildingTests(unittest.TestCase):
             post('/api/building/bbbbbbbbbbbbbbbb/claim', b'', {'X-Player-Id': 'gkmike'})
         self.assertEqual(named.exception.code, 400)
         # A device's string with a name (buildings/names.json): listed and shown by it, both ways find the same.
+        # Binding a new phone (「做「綁定碼」功能」): a code for this string, once, then gone; wrong codes are counted.
+        given = json.load(post('/api/player/pair', b'', {'X-Player-Id': me}))
+        self.assertRegex(given['code'], r'^[0-9]{6}$')
+        self.assertEqual(json.load(post(f"/api/player/pair/{given['code']}", b'', {})), {'player': me})
+        with self.assertRaises(urllib.error.HTTPError) as gone:
+            post(f"/api/player/pair/{given['code']}", b'', {})
+        self.assertEqual(gone.exception.code, 404)
+        with self.assertRaises(urllib.error.HTTPError) as nobody:
+            post('/api/player/pair', b'', {'X-Player-Id': 'gkmike'})
+        self.assertEqual(nobody.exception.code, 400)
         self.assertEqual(get(f'/api/player/{me}/name'), {'name': ''})
         json.dump({'luna-fan': me, 'BAD NAME': me}, open(os.path.join(keep, 'buildings', 'names.json'), 'w'))
         self.assertEqual(get(f'/api/player/{me}/name'), {'name': 'luna-fan'})
         self.assertEqual(get('/api/player/luna-fan/buildings'), get(f'/api/player/{me}/buildings'))
         self.assertEqual(sorted(p['id'] for p in get('/api/players/public')), ['gkmike', 'luna-fan'])
+        # One name, several devices (「18a7f9dab915e912 就是 cywang」): each is shown by the name, the name lists them all.
+        other = 'f' * 16
+        json.dump({'luna-fan': [me, other]}, open(os.path.join(keep, 'buildings', 'names.json'), 'w'))
+        self.assertEqual(get(f'/api/player/{other}/name'), {'name': 'luna-fan'})
+        self.assertEqual(get('/api/player/luna-fan/buildings'), get(f'/api/player/{me}/buildings'))
         with self.assertRaises(urllib.error.HTTPError) as none:
             urllib.request.urlopen(base + '/api/building/aaaaaaaaaaaaaaaa/look.jpg')
         self.assertEqual(none.exception.code, 404)

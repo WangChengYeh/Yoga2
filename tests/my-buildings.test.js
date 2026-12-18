@@ -83,7 +83,7 @@ test('issue 1056: while it listens the panel has a box to type in; what is typed
 
 test('我的街區 with none yet says so, and how to begin', async () => {
   const c = createCompany({ mine: { list: [], room: 16, me: '1111222233334444', ask: async () => ({ ok: true }), watch() {} } }); c.enter();
-  await c.choose(c.view.options.findIndex(o => o.text === '我的街區')); assert.match(c.view.ask, /還沒有房子/); assert.deepEqual(c.view.options.map(o => o.text), ['我的字串', '看別人的房子', '公開的房子', '公開的字串', '回上一頁']);
+  await c.choose(c.view.options.findIndex(o => o.text === '我的街區')); assert.match(c.view.ask, /還沒有房子/); assert.deepEqual(c.view.options.map(o => o.text), ['我的字串', '綁定新手機', '輸入綁定碼', '看別人的房子', '公開的房子', '公開的字串', '回上一頁']);
 });
 
 test('issue 1066: one kept in 我的街區 is a choice that walks her there', async () => {
@@ -231,4 +231,16 @@ test('issue 1104: after the start, the one she tapped is walked into only once i
   const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8'), levels = readFileSync(new URL('../src/flow/play-levels.js', import.meta.url), 'utf8');
   assert.match(app, /myBuildings\.arrived\(\)[^\n]*levels\.known\?\.\(own\)[^\n]*setTimeout\(walk/, 'asked again until it is there');
   assert.match(levels, /known: id => order\.some\(l => l\.id === id\)/);
+});
+
+test('the person: 「做「綁定碼」功能」: one phone gives a code, the new one takes its string and its buildings, then starts again', async () => {
+  const storage = memory(), reloads = [], sent = []; let me = '1111222233334444';
+  const h = { send: async (path, body, headers) => { sent.push(path); if (path === '/api/player/pair') return { status: 200, data: { code: '123456', seconds: 600 } }; if (path === '/api/player/pair/123456') return { status: 200, data: { player: 'a'.repeat(16) } }; return { status: 404, data: {} }; },
+    ask: async path => path === `/api/player/${'a'.repeat(16)}/buildings` ? { status: 200, data: [{ id: 'b'.repeat(16), name: '燈塔' }] } : { status: 404, data: {} }, take: async () => new Uint8Array([1]) };
+  const mine = createMyBuildings({ host: h, store: { put: async () => {}, get: async () => null }, storage, me: () => me, use: id => (me = id, true), reload: () => reloads.push(1), later: () => {} });
+  const c = createCompany({ mine }); c.enter(); await c.choose(c.view.options.findIndex(o => o.text === '我的街區'));
+  await c.choose(c.view.options.findIndex(o => o.text === '綁定新手機')); assert.match(c.view.warning, /綁定碼：123456（10 分鐘內有效/);
+  assert.match((await mine.pair('12')).why, /6 個數字/); assert.match((await mine.pair('999999')).why, /不對，或已經過期/);
+  await c.choose(c.view.options.findIndex(o => o.text === '輸入綁定碼')); assert.match(c.heard('碼是 123456'), /綁定中/); for (let i = 0; i < 6; i++) await new Promise(r => setTimeout(r, 0));
+  assert.equal(me, 'a'.repeat(16), 'this phone has that string now'); assert.deepEqual(mine.list.map(o => [o.id, o.state, o.claimed]), [['b'.repeat(16), 'sent', true]], 'its buildings come in as its own'); assert.equal(reloads.length, 1);
 });

@@ -35,6 +35,9 @@ export function createCompany({ mine, pick = pickPicture, copy = copyText, say =
       { text: '我的字串', side: named || '複製給朋友', does: async () => { const mine_ = named || mine.me, done = await copy(mine_); tell(done ? `已複製你的字串：${mine_}。朋友輸入它，就能看到你所有的房子。` : `沒辦法自動複製，請長按選取：${mine_}`); return done; } },
       ...(mine.list.some(o => o.state === 'kept') ? [{ text: '房子的 ID', side: '複製給朋友', does: () => turn('ids') }] : []),
       ...(mine.list.length ? [{ text: '移走一棟', side: '可以用 ID 加回來', does: () => turn('remove') }] : []),
+      // Binding a new phone (「做「綁定碼」功能」): a code here, given on the new one, and it has this string and its buildings.
+      { text: '綁定新手機', side: '給一個綁定碼', does: async () => { tell('拿綁定碼中…'); const got = await mine.pairCode(); tell(got.ok ? `綁定碼：${got.code}（${got.minutes} 分鐘內有效，只能用一次）。在新手機的建築公司 → 我的街區 → 輸入綁定碼。` : got.why); return got.ok; } },
+      { text: '輸入綁定碼', side: '這支手機用同一個字串', does: () => { listening = 'pair'; tell('請說或打另一支手機給的 6 位數綁定碼'); return true; } },
       { text: '看別人的房子', side: '輸入字串或 ID', does: () => { listening = 'id'; tell('請說或打朋友給你的字串或房子的 ID（16 個英文字母和數字）'); return true; } },
       { text: '公開的房子', side: '大家蓋的', does: () => browse('') },
       { text: '公開的字串', side: '每個人蓋的', does: strings },
@@ -70,6 +73,7 @@ export function createCompany({ mine, pick = pickPicture, copy = copyText, say =
     heard(said) {
       if (!listening || !String(said || '').trim()) return null;
       if (listening === 'id') { listening = false; void browse(said); return '好，我去主機找。'; }
+      if (listening === 'pair') { listening = false; void mine.pair(said).then(got => { if (!got.ok) tell(got.why); }); return '好，綁定中，好了會重新開始。'; }
       text = String(said).trim().slice(0, 500); listening = false; tell(''); return `好，我記下來了：「${cut(text)}」。要送出就說「送出」。`; },
     tell: t => { if (!busy) tell(t); },
     enter() { turn('main'); say('想蓋什麼樣的房子？先說說看。'); mine.watch(); mine.myName?.().then(n => { if (n && n !== named) { named = n; changed(); } }); },

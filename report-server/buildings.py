@@ -10,6 +10,8 @@ building.zip and state.json beside the request (scripts/building-pack.mjs); the 
     POST /api/building/<id>/claim      X-Player-Id: an old one (asked before owners) becomes this player's, once
     GET  /api/player/<player id>/buildings   [{"id", "name", "core"?}]: the made ones that player asked for (issue 1084); core: the town's level it is a copy of
     GET  /api/buildings/public         [{"id", "name"}]: every made one (issue 1075: public unless told otherwise)
+    POST /api/player/pair             {"code", "seconds"}: a binding code for the X-Player-Id string
+    POST /api/player/pair/<6 digits>  {"player"}: the string that code was for, once; wrong codes are counted per address
     GET  /api/player/<16 hex>/name    {"name"}: the name that string goes by ('' when none; names.json)
     GET  /api/players/public           [{"id", "count", "names"}]: every player string with made ones, newest last (issue 1088)
 
@@ -18,7 +20,7 @@ lists carry names and IDs only; the words and the photo stay on the Drive.
 
 When it is refused: building-rules.json, read anew each time. Standard library only.
 """
-import base64, binascii, json, os, re, threading, time
+import base64, binascii, json, os, re, secrets, threading, time
 
 ID_RE = re.compile(r'^[0-9a-f]{16}$')
 # A string to list by: a device's (16 hex), or a name Claude gives a maker's buildings when packing them (the person: 「gkmike 就是string」).
@@ -44,7 +46,34 @@ class Buildings:
 
     def __init__(self, keep, file, now=time.time):
         self.root, self.file, self.now, self.lock, self.seen = os.path.join(keep, 'buildings'), file, now, threading.Lock(), {}
+        self.codes, self.wrong = {}, {}  # binding codes: code → (player, until); wrong tries by address → times
         os.makedirs(self.root, exist_ok=True)
+
+    # Binding a new phone to a player's string (the person: 「做「綁定碼」功能」): the phone that has the string asks for a
+    # code, six digits for ten minutes, once; the new phone gives the code and is told the string. Kept in memory only.
+    PAIR_SECONDS, PAIR_WRONG = 600, 8
+
+    def pair_code(self, player):
+        if not ID_RE.match(player or ''):
+            raise BuildingError(400, rules()['why']['id'])
+        now = self.now()
+        with self.lock:
+            self.codes = {c: v for c, v in self.codes.items() if v[1] > now and v[0] != player}
+            code = next(c for c in iter(lambda: f'{secrets.randbelow(10 ** 6):06d}', None) if c not in self.codes)
+            self.codes[code] = (player, now + self.PAIR_SECONDS)
+        return {'code': code, 'seconds': self.PAIR_SECONDS}
+
+    def pair_take(self, code, ip):
+        now = self.now()
+        with self.lock:
+            tries = [t for t in self.wrong.get(ip, []) if now - t < 3600]
+            if len(tries) >= self.PAIR_WRONG:
+                raise BuildingError(429, 'too many tries')
+            got = self.codes.pop(code or '', None)
+            if not got or got[1] <= now:
+                self.wrong[ip] = tries + [now]
+                raise BuildingError(404, 'no such code')
+        return {'player': got[0]}
 
     def folder(self, building_id):
         if not ID_RE.match(building_id or ''):
@@ -151,23 +180,24 @@ class Buildings:
         return {'owner': True}
 
     def names(self):
-        """A player's chosen name for their device's string (the person: 「My string is cywang」): buildings/names.json { name: 16 hex },
-        set by Claude on the Drive, never in the repo. A name lists that device's buildings and is shown in its place."""
+        """A player's chosen name for their devices' strings (the person: 「My string is cywang」, 「18a7f9dab915e912 就是 cywang」):
+        buildings/names.json { name: 16 hex, or a list of them }, set by Claude on the Drive, never in the repo. A name lists
+        the buildings of all its devices and is shown in their place. → { name: [16 hex, …] }"""
         try:
             with open(os.path.join(self.root, 'names.json'), encoding='utf-8') as f:
                 got = json.load(f)
-            return {k: v for k, v in got.items() if OWNER_RE.match(k) and not ID_RE.match(k) and ID_RE.match(str(v))}
+            return {k: [s for s in (v if isinstance(v, list) else [v]) if ID_RE.match(str(s))] for k, v in got.items() if OWNER_RE.match(k) and not ID_RE.match(k)}
         except (OSError, ValueError, AttributeError):
             return {}
 
     def name_of(self, device):
-        return next((name for name, owner in self.names().items() if owner == device), '')
+        return next((name for name, owners in self.names().items() if device in owners), '')
 
     def made(self, owner=None):
         """The made ones, oldest first: every one, or only one player's (by a device's string or a name)."""
         if owner is not None and not OWNER_RE.match(owner):
             raise BuildingError(400, rules()['why']['id'])
-        whose = {owner, self.names().get(owner)} - {None} if owner is not None else None
+        whose = {owner, *self.names().get(owner, [])} if owner is not None else None
         found = []
         for building_id in sorted(os.listdir(self.root)):
             if not ID_RE.match(building_id) or (whose is not None and self.owner(building_id) not in whose):
