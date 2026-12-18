@@ -3,8 +3,10 @@
 //   scene.js       the 3D scene: renderer, camera, controls, lights, the coach's model
 //   picture.js     drawing a frame; the canvas
 //   dom.js         el / one / all: the one way to an element
+//   copy-text.js   copyText: the one way to the clipboard
 //   fullscreen.js, fullscreen-tools.js, keyboard-room.js, practice-layout.js, camera-preview-layout.js (the hint is the bars' own: devices/bars/hint.js)
 export { createPracticeScene, loadCoachModel, fitCoachModel, prepareCoachMeshes, refreshCoachTextures, ORBIT } from './scene.js?v=0.18.80';
 export { downloadText } from './loading-screen.js?v=0.18.80';
 export { createPicture } from './picture.js?v=0.18.80';
 export { el, one, all } from './dom.js?v=0.18.80';
+export { copyText } from './copy-text.js?v=0.18.80';

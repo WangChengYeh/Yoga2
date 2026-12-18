@@ -7,6 +7,7 @@ import { BUILT_IN_PACKS } from '../courses/index.js?v=0.18.80';
 import { saveFile, savedMessage } from './save-file.js?v=0.18.80';
 import { savedPacks, keepPack, dropPack, PACK_MAX_BYTES } from '../courses/pack.js?v=0.18.80';
 import { el } from '../devices/display/dom.js?v=0.18.80';
+import { copyText } from '../devices/display/copy-text.js?v=0.18.80';
 
 export const packText = (id) => savedPacks().find((t) => { try { return JSON.parse(t).id === id; } catch { return false; } })
   ?? (BUILT_IN_PACKS.find((p) => p.id === id) ? `${JSON.stringify(BUILT_IN_PACKS.find((p) => p.id === id), null, 2)}\n` : null);
@@ -32,8 +33,8 @@ export function setupPackPanel({ doc = document, win = window, reload = (course)
     say(result === 'download' ? `已下載${what}。` : savedMessage(result, name));
   }
   async function copy(text, what) {
-    try { await win.navigator.clipboard.writeText(text); say(`已複製${what}，可以貼給 AI 或貼到文字檔。`); }
-    catch { $('pack-paste').open = true; $('pack-text').value = text; $('pack-text').select?.(); say(`無法自動複製：${what}已放在下面的框裡，請全選複製。`); }
+    if (await copyText(text, { win })) say(`已複製${what}，可以貼給 AI 或貼到文字檔。`);
+    else { $('pack-paste').open = true; $('pack-text').value = text; $('pack-text').select?.(); say(`無法自動複製：${what}已放在下面的框裡，請全選複製。`); }
   }
   $('pack-file').addEventListener('change', async (event) => {
     const file = event.target.files?.[0]; event.target.value = '';

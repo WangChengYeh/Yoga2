@@ -122,6 +122,7 @@
 | `stage`：3D 畫布、`render(scene, camera)`、畫面大小和更新率 | 唯一碰 `renderer` 的地方。 |
 | `layout`：可用範圍、四邊被面板佔掉多少、鍵盤佔掉多少、是否全螢幕 | 取景和面板位置都問這裡；鍵盤（issue 566）、提示框（issue 211）是同一件事。 |
 | `slots`（現在是 `devices/bars`）：畫面上固定的幾個位置（上方按鈕列、下方控制列、提示、字幕、分數） | 第 2、3 層把要顯示的東西交給位置，不自己 `getElementById`。issue 583（控制都在下方）就是「下方控制列」這個位置的規則。 |
+| `copyText(text)`（`copy-text.js`）：放到剪貼簿，成功回 true | 唯一碰剪貼簿的地方（issue 1083）：先用瀏覽器的剪貼簿，不准時用隱藏的文字框。複製不了時由呼叫的人顯示文字讓人長按。 |
 | 通知：`onResize`、`onHidden` | |
 
 **狀態：第一部分完成（步驟 5）。** 現在是 `src/devices/display/`：`scene.js`（原 `practice-scene.js`：建立 renderer、鏡頭、燈光、教練模型）、`picture.js`（`createPicture()`：畫一格、畫面大小和解析度、局部視窗、離屏畫一張圖、`canvas`）、`dom.js`（`el` / `one` / `all`：查找畫面元素唯一的入口）、`lighting.js`、`stage.js`、`coach-look.js`、`practice-layout.js`、`fullscreen.js`、`fullscreen-tools.js`、`keyboard-room.js`、`loading-screen.js`、`front.js`（在前面還是在背景）、`camera-preview-layout.js`。別處不能再直接向 `document` 查元素、不能直接叫 renderer 畫圖或改大小、不能自己建立 renderer 和 OrbitControls（`tests/layers.test.js`）。
@@ -289,7 +290,7 @@
 | `flow/wardrobe.js` | Cosplay 館：可以當教練的有誰（名單在 `coach/model/coaches.js`），點了就下載（`devices/net`）、換上、重新開始。換教練這件事只有 `coach/model/coach-glb.js` 的 `createCoachSwitch` 做，「換教練」卡片也用它。「換衣服」「換褲子」是同一條面板的另外兩頁，穿脫都交給 `coach/model/clothes.js`；「我的造型」那一頁交給 `flow/my-outfit.js`。 |
 | `flow/my-outfit.js` | 我的造型（客製化）：存教練的參考圖、選一張圖上傳給主機、記住這次的隨機碼、問主機好了沒、做好就取回 GLB 換上。跟主機講話只經過 `devices/net/host.js`，選圖只經過 `devices/display/pick-picture.js`。主機那一邊是 `report-server/outfits.py` 和 `scripts/outfit-job.mjs`。 |
 | `flow/rooms.js` | 可以走進去選東西的房間（Cosplay 館、建築公司）：哪一關的房間就問哪一個，介面一樣（底下那條面板、點的和說的都可以）。 |
-| `flow/company.js` | 建築公司（issue 1007）：說說想要的房子、加一張照片、送出、看我的街區；在我的街區看房子的 ID、用朋友給的 ID 加一棟、移走一棟（issue 1075）。說的話在描述時當描述（`heard`），送出交給 `flow/my-buildings.js`。 |
+| `flow/company.js` | 建築公司（issue 1007）：說說想要的房子、加一張照片、送出、看我的街區；在我的街區按一下複製房子的 ID、用朋友給的 ID 加一棟、移走一棟（issue 1075）。說的話在描述時當描述（`heard`），送出交給 `flow/my-buildings.js`。 |
 | `flow/my-buildings.js` | 我的街區：送出蓋樓請求（只有這台裝置知道的 64 位元 ID）、問主機蓋好了沒、取回 zip 存在裝置上（`devices/code/bundle.js`）、啟動時把存著的樓加進小鎮（`flow/town-registry.js`）；`take(id)` 用別人給的 ID 先問主機有這一棟，再跟自己的一樣收下；`remove(id)` 從這台裝置移走（Drive 上還在，用 ID 能加回來）；已收下的有新版本就重新取回，蓋好時在空檔重新開始。 |
 | `flow/town-registry.js` | 小鎮的名單：關卡、章節、場地、表演、外觀。內建的（產生的 `src/levels/index.js` 等）加上玩家自己的（`addOwn`，id 一律 `own-<8 位十六進位>`，放在「我的街區」：小鎮西邊同一張地圖上的街區，最多 16 棟，issue 1070）。要問有哪些樓的都來這裡問。 |
 | `flow/pause.js` | 暫停：誰按住、哪些事要停（issue 578）。 |

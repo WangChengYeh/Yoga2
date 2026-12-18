@@ -12,6 +12,7 @@ import { classifyControl, runControl, isYes, reportPending, phraseOfCommand } fr
 import { parseMovement, parseLevelPhrase, parseShowPhrase, describeTool, LEVEL_TOOLS } from './coach-tools.js?v=0.18.80';
 import { createMouthMotion, mouthAmount } from '../watch/mouth.js?v=0.18.80';
 import { el, all } from '../../devices/display/dom.js?v=0.18.80';
+import { copyText } from '../../devices/display/copy-text.js?v=0.18.80';
 
 // The Mac app sets window.__yoga2AIControl; a browser can use ?voice=ai.
 export function aiControlMode(source=globalThis){
@@ -66,8 +67,8 @@ export function setupVoicePanel({ onListenOff=()=>{} /* said 「停止聆聽」:
   $('local-ai-redownload').addEventListener('click',()=>{hintSpeech?.invalidate();session.cancelSpeech();void ai.enable({reset:true,contextWindow:preference.value});});
   $('local-ai-copy').addEventListener('click',async()=>{
     const text=JSON.stringify(ai.diagnostics,null,2);$('local-ai-diagnostic').textContent=text;
-    try{await navigator.clipboard.writeText(text);$('local-ai-copy-status').textContent='診斷已複製，可貼回對話。';}
-    catch{$('local-ai-details').open=true;$('local-ai-copy-status').textContent='瀏覽器不允許自動複製，請長按下方診斷文字複製。';}
+    if(await copyText(text))$('local-ai-copy-status').textContent='診斷已複製，可貼回對話。';
+    else{$('local-ai-details').open=true;$('local-ai-copy-status').textContent='瀏覽器不允許自動複製，請長按下方診斷文字複製。';}
   });
   function conversationDispatch(action){managedPlayback=true;try{dispatch(action);}finally{managedPlayback=false;}}
   // A lesson the conversation paused never stays paused for ever (the full test, 2026-12-14: the 沙灘排球 lesson
@@ -269,8 +270,8 @@ export function setupVoicePanel({ onListenOff=()=>{} /* said 「停止聆聽」:
   function audioDiagnostic(){return {version:APP_VERSION,userAgent:window.navigator?.userAgent||globalThis.navigator?.userAgent||'unavailable',lastAudioError:session.lastAudioError||null,lastRecognitionError:session.lastRecognitionError||null,microphone:session.microphoneDiagnostics,blocked:audioBlocked,needsGesture:Boolean(session.audioNeedsGesture),engine:session.lastAudioSnapshot||null,events:session.audioEvents||[]};}
   $('audio-copy').addEventListener('click',async()=>{
     const text=JSON.stringify(audioDiagnostic(),null,2);$('audio-diagnostic').textContent=text;
-    try{await navigator.clipboard.writeText(text);$('audio-copy-status').textContent='聲音診斷已複製，可貼回對話。';}
-    catch{$('audio-details').open=true;$('audio-copy-status').textContent='請長按診斷文字複製。';}
+    if(await copyText(text))$('audio-copy-status').textContent='聲音診斷已複製，可貼回對話。';
+    else{$('audio-details').open=true;$('audio-copy-status').textContent='請長按診斷文字複製。';}
   });
   let guidanceSource='基本口令';
   const speechPreference=hintSpeechPreferences();
