@@ -3,8 +3,8 @@
 // cracks, grass growing over it, folds and peaks, pines, round trees, bushes and stones. The two pictures (rock, grass) are
 // worked out here, nothing is fetched, the same every time. Three sides: the one a camera comes to stand in is not drawn, so it looks out over the city.
 import * as THREE from 'three';
-import { levelled, bare } from './hill.js?v=0.18.60';
-import { ROAD, offRoad, roadAt, roadLength } from './road.js?v=0.18.60';
+import { levelled, bare } from './hill.js?v=0.18.61';
+import { ROAD, offRoad, roadAt, roadLength } from './road.js?v=0.18.61';
 
 const PAST = 10;                                     // it runs on this far past the road's ends, falling to the sand
 export const FOOT = ROAD.width / 2 + .9;             // the rock's foot: metres from the road's middle
