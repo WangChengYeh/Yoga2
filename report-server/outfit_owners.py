@@ -59,7 +59,10 @@ class OutfitOwners:
         """One player's made ones (by a device's string or a name), oldest GLB first."""
         if not (ID_RE.match(owner or '') or NAME_RE.match(owner or '')):
             raise OutfitError(400, 'bad player')
-        whose = {owner, *self.names().get(owner, [])}
+        names = self.names()
+        # A device's string that goes by a name (names.json) is that name: its outfits are those of all the name's devices (「我的造型？cywang」).
+        named = next((n for n, devices in names.items() if owner in devices), owner)
+        whose = {owner, named, *names.get(named, [])}
         found = []
         for outfit_id, player in self.read().items():
             if player not in whose:

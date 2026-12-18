@@ -126,3 +126,13 @@ test('two tunnels (「2 tunnels, cloud flare and ngrok」): ngrok first; when it
   const old = createHost({ atob: s => Buffer.from(s, 'base64').toString('binary'), player: () => '', fetch: async u => (String(u).includes('api.github.com') ? file({ url: 'https://c-d.trycloudflare.com' }) : new Response('{}', { status: 200 })) });
   assert.equal(await old.address(), 'https://c-d.trycloudflare.com');
 });
+test('「我的造型？cywang」: 我的造型 also lists what the host has under this player\'s string (made on another phone or before the list)', async () => {
+  const { createMyOutfit, MADE_KEY } = await import('../src/flow/my-outfit.js');
+  const store = new Map([[MADE_KEY, JSON.stringify([{ id: 'a'.repeat(16), coach: 'luna', claimed: true }])]]), storage = { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) };
+  const asked = []; let drawn = 0;
+  const host = { send: async () => ({ status: 200, data: {} }), ask: async path => { asked.push(path); return { status: 200, data: [{ id: 'b'.repeat(16), coach: 'orange' }, { id: 'a'.repeat(16), coach: 'luna' }, { id: 'c'.repeat(16), coach: 'luna' }] }; } };
+  const mine = createMyOutfit({ host, storage, later: () => {}, player: () => 'f'.repeat(16), changed: () => drawn++ });
+  mine.watch(); await new Promise(r => setTimeout(r, 0));
+  assert.deepEqual(asked, [`/api/player/${'f'.repeat(16)}/outfits`]);
+  assert.deepEqual(mine.made.map(o => [o.id[0], o.coach]), [['a', 'Luna'], ['c', 'Luna'], ['b', '阿橘']], 'the ones here first, then the host\'s newest first; none twice'); assert.ok(drawn > 0);
+});
