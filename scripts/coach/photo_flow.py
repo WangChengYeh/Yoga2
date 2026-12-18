@@ -12,7 +12,7 @@ from PIL import Image, ImageOps, ImageDraw
 from photo_coach import build, generate_reference, render_review, GLB, save_clay, fit_adjustment, welded_normals
 from fit_photo_coach import fit, project, NAMES, ORIGIN
 from scipy.spatial.transform import Rotation
-from face_mesh_qa import source_landmarks, compare_aligned, improves, non_regression
+from face_mesh_qa import source_landmarks, compare_aligned, improves, non_regression, geometry_score
 import face_appearance_fit as appearance
 import glasses_fit
 import local_face_fit
@@ -391,6 +391,8 @@ def regional_rounds(photo, output, target, camera, report, max_rounds):
                 rec["face_mesh"]=q;rec["score"]=local_face_fit.score(q,region)
                 if not non_regression(prev,q) or rec["score"]>=baseline-.0005:
                     rec["reason"]="Regional or global landmark regression";continue
+                if region=="nose" and (geometry_score(q)["score"] is None or geometry_score(prev)["score"] is None or geometry_score(q)["score"]<geometry_score(prev)["score"]):
+                    rec["reason"]="Overall geometry score regression";continue
                 if region=="eyes":
                     rec["eye_before"]=eye_before;rec["eye_after"]=appearance.eye_measure(aligned)["rmse"]
                     if rec["eye_after"]>=eye_before-.002:rec["reason"]="Eye opening not improved";continue
@@ -511,6 +513,7 @@ def run(photo, output, base, *, reference=None, max_rounds=3):
     except Exception as error:
         report["error"]=str(error)
     finally:
+        report["geometry_score"]=geometry_score(report.get("best_face_mesh",report.get("face_mesh",{})))
         report_path.write_text(json.dumps(report,indent=2,ensure_ascii=False)+"\n")
     return report
 

@@ -20,6 +20,17 @@ def analysis():
     return {"usable":True,"glasses":True,"keep_hair":False,"landmarks":dict(zip(f.NAMES,p)),"warnings":[]}
 
 class FlowTest(unittest.TestCase):
+    def test_geometry_score_is_explicit_and_unmeasured_is_not_zero(self):
+        def report(err):
+            panel={"all":{"rmse":err},"groups":{g:{"rmse":err} for g in meshqa.GROUPS}}
+            return {"status":"MEASURED","color":panel,"clay":panel}
+        self.assertEqual(meshqa.geometry_score(report(.02))["score"],90)
+        self.assertEqual(meshqa.geometry_score(report(0))["score"],100)
+        self.assertEqual(meshqa.geometry_score(report(.25))["score"],0)
+        self.assertIsNone(meshqa.geometry_score(report(float("nan")))["score"])
+        self.assertIsNone(meshqa.geometry_score({})["score"])
+        self.assertIsNone(meshqa.geometry_score(report(.02))["human_quality_score"])
+
     def test_invalid_landmarks_fail(self):
         x=analysis();x["landmarks"]["chin"]=[1.1,0]
         with self.assertRaises(ValueError):f.validate_analysis(x,(600,600))
@@ -226,6 +237,18 @@ class FlowTest(unittest.TestCase):
             with patch.object(f,"alignment_geometry",return_value=(None,{})),patch.object(f.local_face_fit,"TRIALS",{"mouth":((.2,.5,.1),)}),patch.object(f.local_face_fit,"score",side_effect=[.1,.05]),patch.object(f.local_face_fit,"candidate",return_value={"candidate_written":True}),patch.object(f,"GLB"),patch.object(f,"save_clay"),patch.object(f,"aligned_comparison",return_value=p/"candidate.jpg"),patch.object(f,"compare_aligned",return_value={}),patch.object(f,"non_regression",return_value=False),patch.object(f,"render_review") as review:
                 f.regional_rounds(p/"photo.jpg",p/"anchor.glb",None,None,report,1)
             self.assertEqual(report["regional_status"],"NO_SAFE_IMPROVEMENT");review.assert_not_called()
+    def test_nose_stage_rejects_overall_score_regression(self):
+        def report(err):
+            panel={"all":{"rmse":err},"groups":{g:{"rmse":err} for g in meshqa.GROUPS}}
+            return {"status":"MEASURED","color":panel,"clay":panel}
+        before, after=report(.03),report(.031)
+        with tempfile.TemporaryDirectory() as tmp:
+            p=Path(tmp);state={"best_model":str(p/"model.glb"),"best_aligned":str(p/"aligned.jpg"),"best_confirm":str(p/"confirm.jpg"),"best_face_mesh":before}
+            with patch.object(f,"alignment_geometry",return_value=(None,{})),patch.object(f.local_face_fit,"TRIALS",{"nose":((.35,.65,.10),)}),patch.object(f.local_face_fit,"score",side_effect=[.1,.05]),patch.object(f.local_face_fit,"candidate",return_value={"candidate_written":True}),patch.object(f,"GLB"),patch.object(f,"save_clay"),patch.object(f,"aligned_comparison",return_value=p/"candidate.jpg"),patch.object(f,"compare_aligned",return_value=after),patch.object(f,"non_regression",return_value=True),patch.object(f,"render_review") as review:
+                f.regional_rounds(p/"photo.jpg",p/"anchor.glb",None,None,state,1)
+            self.assertEqual(state["regional_rounds"][0]["reason"],"Overall geometry score regression")
+            review.assert_not_called()
+
     def test_bad_analysis_writes_failure_report(self):
         with tempfile.TemporaryDirectory() as tmp:
             p=Path(tmp);photo=p/"photo.jpg";output=p/"model.glb";Image.new("RGB",(500,500)).save(photo)
