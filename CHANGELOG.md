@@ -2,6 +2,11 @@
 
 
 
+## v0.18.86
+
+- 你的字串可以有一個名字：「我的字串」顯示並複製名字，「公開的字串」也用名字，標「（你）」。用名字或原來那串都查得到。名字由 Claude 在主機設定（人：「My string is cywang」）。
+- 主機：`/api/player/<字串>/name`，名字表 `buildings/names.json` 在 Drive 上。
+
 ## v0.18.85
 
 - 字串 `gkmike`：破屋翻修、數字門大作戰、IC設計龍頭三棟。三棟先留在小鎮裡，所以在 gkmike 的清單上按它們是走過去，不會再加一棟（人：「把Mike 的變成一個string」「gkmike 就是string」「這三棟先在core 內」）。

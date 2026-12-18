@@ -362,6 +362,12 @@ class BuildingTests(unittest.TestCase):
         with self.assertRaises(urllib.error.HTTPError) as named:
             post('/api/building/bbbbbbbbbbbbbbbb/claim', b'', {'X-Player-Id': 'gkmike'})
         self.assertEqual(named.exception.code, 400)
+        # A device's string with a name (buildings/names.json): listed and shown by it, both ways find the same.
+        self.assertEqual(get(f'/api/player/{me}/name'), {'name': ''})
+        json.dump({'luna-fan': me, 'BAD NAME': me}, open(os.path.join(keep, 'buildings', 'names.json'), 'w'))
+        self.assertEqual(get(f'/api/player/{me}/name'), {'name': 'luna-fan'})
+        self.assertEqual(get('/api/player/luna-fan/buildings'), get(f'/api/player/{me}/buildings'))
+        self.assertEqual(sorted(p['id'] for p in get('/api/players/public')), ['gkmike', 'luna-fan'])
         with self.assertRaises(urllib.error.HTTPError) as none:
             urllib.request.urlopen(base + '/api/building/aaaaaaaaaaaaaaaa/look.jpg')
         self.assertEqual(none.exception.code, 404)

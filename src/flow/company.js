@@ -8,7 +8,7 @@ import { copyText } from '../devices/display/copy-text.js?v=0.18.85';
 const shown = s => (/^[0-9a-f]{16}$/.test(s) ? `#${s.slice(0, 8)}` : s), LONG = 18, cut = t => (t.length > LONG ? `${t.slice(0, LONG)}…` : t);
 const STATE = { sent: '排隊中', building: '蓋房子中', kept: '在你的街區', failed: '沒蓋成' };
 export function createCompany({ mine, pick = pickPicture, copy = copyText, say = () => {}, changed = () => {}, onRuntime = () => {}, go = () => null /* walk to a level by id (play-levels.js) → what she says, or null */ } = {}) {
-  let page = 'main', found = { title: '', list: [] }, people = [], text = '', photo = null, listening = false /* false | 'words' | 'id' */, line = '', busy = false;
+  let page = 'main', found = { title: '', list: [] }, people = [], named = '' /* this device's string's name */, text = '', photo = null, listening = false /* false | 'words' | 'id' */, line = '', busy = false;
   const tell = t => { line = t; changed(); };
   const turn = to => { page = to; line = ''; listening = false; changed(); return true; };
   const options = () => {
@@ -23,12 +23,12 @@ export function createCompany({ mine, pick = pickPicture, copy = copyText, say =
       return { text: o.name || `#${o.id.slice(0, 4)}`, ...(o.picture ? { picture: o.picture } : {}), ...(here ? { lacks: '已在你的街區' } : mine.room <= 0 ? { lacks: '街區滿了' } : { side: '按一下加進來' }),
         does: async () => { tell('加入中…'); const done = await mine.take(o.id); tell(done.ok ? `加好了「${o.name || '這一棟'}」，一會兒就會出現在你的街區。` : done.why); return done.ok; } }; }), { text: '回上一頁', does: () => turn(found.back) }];
     // Issue 1088: the public strings; a tap shows that one's buildings.
-    if (page === 'strings') return [...people.map(p => ({ text: `${shown(p.id)}${p.id === mine.me ? '（你）' : ''}`, side: `${p.count} 棟：${p.names.slice(0, 2).join('、')}`, does: () => browse(p.id, 'strings') })), { text: '回上一頁', does: () => turn('mine') }];
+    if (page === 'strings') return [...people.map(p => ({ text: `${shown(p.id)}${p.id === mine.me || (named && p.id === named) ? '（你）' : ''}`, side: `${p.count} 棟：${p.names.slice(0, 2).join('、')}`, does: () => browse(p.id, 'strings') })), { text: '回上一頁', does: () => turn('mine') }];
     if (page === 'remove') return [...mine.list.map(o => ({ text: o.name || `#${o.id.slice(0, 4)}`, side: '按一下移走', does: async () => { await mine.remove(o.id); tell(`移走了「${o.name || '這一棟'}」。要加回來，用 ID：${o.id}`); page = 'mine'; changed(); return true; } })), { text: '回上一頁', does: () => turn('mine') }];
     if (page === 'mine') return [...mine.list.map(o => (o.state === 'kept' ? { text: o.name || `#${o.id.slice(0, 4)}`, side: '按一下走過去', does: () => { const said = go(`own-${o.id.slice(0, 8)}`); if (said) say(said); return Boolean(said); } }
       : { text: o.name || `#${o.id.slice(0, 4)}`, lacks: STATE[o.state] || o.state, does: () => (o.why ? (tell(o.why), true) : false) })),
       // Issue 1075: a building goes to a friend by its ID; one of theirs comes in by the ID they give.
-      { text: '我的字串', side: '複製給朋友', does: async () => { const done = await copy(mine.me); tell(done ? `已複製你的字串：${mine.me}。朋友輸入它，就能看到你所有的房子。` : `沒辦法自動複製，請長按選取：${mine.me}`); return done; } },
+      { text: '我的字串', side: named || '複製給朋友', does: async () => { const mine_ = named || mine.me, done = await copy(mine_); tell(done ? `已複製你的字串：${mine_}。朋友輸入它，就能看到你所有的房子。` : `沒辦法自動複製，請長按選取：${mine_}`); return done; } },
       ...(mine.list.some(o => o.state === 'kept') ? [{ text: '房子的 ID', side: '複製給朋友', does: () => turn('ids') }] : []),
       ...(mine.list.length ? [{ text: '移走一棟', side: '可以用 ID 加回來', does: () => turn('remove') }] : []),
       { text: '看別人的房子', side: '輸入字串或 ID', does: () => { listening = 'id'; tell('請說或打朋友給你的字串或房子的 ID（16 個英文字母和數字）'); return true; } },
@@ -68,7 +68,7 @@ export function createCompany({ mine, pick = pickPicture, copy = copyText, say =
       if (listening === 'id') { listening = false; void browse(said); return '好，我去主機找。'; }
       text = String(said).trim().slice(0, 500); listening = false; tell(''); return `好，我記下來了：「${cut(text)}」。要送出就說「送出」。`; },
     tell: t => { if (!busy) tell(t); },
-    enter() { turn('main'); say('想蓋什麼樣的房子？先說說看。'); mine.watch(); },
+    enter() { turn('main'); say('想蓋什麼樣的房子？先說說看。'); mine.watch(); mine.myName?.().then(n => { if (n && n !== named) { named = n; changed(); } }); },
     people: async () => ({ me: '', others: [] }),
   };
 }

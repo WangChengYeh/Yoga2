@@ -201,3 +201,11 @@ test('the person: 「這三棟先在core 內」: a string\'s building that is st
   const cabin = c.view.options.find(o => o.text === '破屋翻修'), gone = c.view.options.find(o => o.text === '舊的'); assert.equal(cabin.side, '在小鎮裡，按一下走過去'); assert.match(gone.side, /加進來/);
   await c.choose(cabin.index); assert.deepEqual(went, ['cabin']); assert.deepEqual(took, []);
 });
+
+test('the person: 「My string is cywang」: a name given to this device\'s string is what 我的字串 copies, and marks it in the public list', async () => {
+  const copied = []; const mine = { list: [], room: 16, me: '1111222233334444', watch() {}, look: async () => '', myName: async () => 'luna-fan',
+    players: async () => ({ ok: true, list: [{ id: 'luna-fan', count: 1, names: ['歷史課堂'] }] }) };
+  const c = createCompany({ mine, copy: async t => (copied.push(t), true) }); c.enter(); await new Promise(r => setTimeout(r, 0)); await c.choose(c.view.options.findIndex(o => o.text === '我的街區'));
+  const mineString = c.view.options.find(o => o.text === '我的字串'); assert.equal(mineString.side, 'luna-fan'); await c.choose(mineString.index); assert.deepEqual(copied, ['luna-fan']); assert.match(c.view.warning, /luna-fan/);
+  await c.choose(c.view.options.findIndex(o => o.text === '公開的字串')); assert.equal(c.view.options[0].text, 'luna-fan（你）');
+});
