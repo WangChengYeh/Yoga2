@@ -2,7 +2,7 @@
 // Only where things are, no drawing: the mountain is levelled by it (mountains.js), the road is laid along it (hill-road.js), the
 // taxi drives it (play-car.js), the tower and the stop stand on it, and she stands as high as it is (play-mode.js). Metres; x east,
 // z south, y up; the town's ground is 0.
-import { ROAD } from './road.js?v=0.18.60';
+import { ROAD } from './road.js?v=0.18.61';
 
 const TOP = 11, MID = { x: 40.4, z: -10.4 }, HALF = { x: 6.2, z: 10 }; // the level ground on top
 const ISLAND = { x: 40.4, z: -6.8, r: 3.4 };                        // where the road turns round, the stop in its middle

@@ -1,7 +1,7 @@
 // 數字門大作戰 on the town map, by gkmike: a runner track with two number gates — blue + on the left,
 // red − on the right — and a little squad of blue figures running at them, red enemies beyond.
 import * as THREE from 'three';
-import { flat, B, roof, W, D } from './kit.js?v=0.18.60';
+import { flat, B, roof, W, D } from './kit.js?v=0.18.61';
 
 export default function gates(paint) {
   const g = new THREE.Group(), k = roof(paint);
