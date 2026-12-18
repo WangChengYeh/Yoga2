@@ -57,7 +57,19 @@ python3 report-server/tunnel.py
 
 網頁和 App 按「回報問題」時，會先讀這個檔案，所以網址換了，不用發新版。cloudflared 停了會自己重開，並寫上新網址。
 
-Mac 要開著、`tunnel.py` 要在跑，「回報問題」才能用；沒在跑時，頁面會請人下載精簡日誌。紀錄在 `~/Documents/Claude/runs/report-tunnel.log`。
+### 主機預設開啟（issue 1033）
+
+指定的 Mac 主機以平常登入的使用者執行一次（先完成 gh 登入、安裝 cloudflared、Node、Blender 並設定 Google Drive 的 yoga2 資料夾）：
+
+```sh
+python3 report-server/host.py install    # 安裝並立即啟動 LaunchAgent
+python3 report-server/host.py status     # 查看 LaunchAgent
+curl -fsS http://127.0.0.1:8790/api/status
+```
+
+之後登入即自動開啟，程序意外結束會由 launchd 重啟；Google Drive 尚未就緒時等待，避免照片轉 GLB 服務在啟動時被關閉。既有手動服務佔用 8790 時先停止它，避免兩份主機同時執行。不在一般開發機自動安裝，不寫入 GitHub token，使用該登入使用者的 gh 認證。Mac 必須開機並登入，睡眠或尚未登入期間不保證服務可用。紀錄在 `~/Documents/Claude/runs/report-tunnel.log`。
+
+停用自動啟動：`python3 report-server/host.py uninstall`。啟動後確認公開 tunnel 的 `/api/status` 正常，並檢查 log 是否已發布網址、客製化服務已開啟。
 
 另外兩種做法：Tailscale（`tailscale serve 8790`，只有自己的裝置連得到，Mac 和 iPhone 都要裝 App），或自簽憑證（iPhone 要信任憑證）。
 

@@ -331,3 +331,59 @@ class TunnelTest(unittest.TestCase):
         result = reports.file(RID, bundle(diagnostics={'version': '0.12.0'}))
         self.assertFalse(result['reused']); self.assertEqual(len(gh.issues), 1)
         self.assertTrue(reports.file(RID, bundle())['reused'], 'the same report never makes two issues')
+
+
+class HostLaunchAgentTests(unittest.TestCase):
+    def test_enabled_by_default_without_credentials(self):
+        import host
+        import plistlib
+        from pathlib import Path
+        root = Path('/Users/owner/Yoga2')
+        data = host.configuration(root, '/usr/local/bin/python3', '/opt/homebrew/bin:/usr/bin', '/tmp/host.log')
+        self.assertTrue(data['RunAtLoad'])
+        self.assertTrue(data['KeepAlive'])
+        self.assertEqual(data['ProgramArguments'], ['/usr/local/bin/python3', str(root / 'report-server/host.py'), 'run'])
+        self.assertEqual(data['EnvironmentVariables'], {'PATH': '/opt/homebrew/bin:/usr/bin'})
+        self.assertEqual(plistlib.loads(plistlib.dumps(data)), data)
+
+    def test_refuses_duplicate_manual_host(self):
+        import host
+        from unittest.mock import patch
+        with patch.object(host, 'loaded', return_value=False), patch.object(host, 'port_in_use', return_value=True):
+            with self.assertRaisesRegex(SystemExit, 'already in use'):
+                host.install('gui/501', None, None)
+
+    def test_waits_for_drive_then_executes_existing_tunnel(self):
+        import host
+        from unittest.mock import patch
+        with patch.object(host, 'drive_folder', side_effect=[None, '/drive/yoga2']), patch.object(host.time, 'sleep') as sleep, patch.object(host.os, 'execv') as execute:
+            host.run()
+            sleep.assert_called_once_with(30)
+            execute.assert_called_once_with(host.sys.executable, [host.sys.executable, str(host.ROOT / 'report-server/tunnel.py')])
+
+    def test_install_bootstraps_enabled_agent_and_does_not_save_token(self):
+        import host
+        import tempfile
+        import plistlib
+        from pathlib import Path
+        from unittest.mock import patch, call
+        with tempfile.TemporaryDirectory() as folder:
+            plist = Path(folder) / 'Agents' / 'host.plist'
+            log = Path(folder) / 'Logs' / 'host.log'
+            with patch.object(host, 'loaded', return_value=False), patch.object(host, 'port_in_use', return_value=False), \
+                 patch.object(host.shutil, 'which', side_effect=lambda name: '/tools/' + name), \
+                 patch.dict(os.environ, {'GITHUB_TOKEN': 'temporary-test-token'}), \
+                 patch.object(host.subprocess, 'run') as process, patch.object(host, 'launchctl') as launch:
+                process.return_value.returncode = 0
+                host.install('gui/501', plist, log)
+                self.assertNotIn('GITHUB_TOKEN', process.call_args.kwargs['env'])
+                launch.assert_has_calls([call('enable', 'gui/501/' + host.LABEL), call('bootstrap', 'gui/501', str(plist))])
+                self.assertNotIn(b'temporary-test-token', plist.read_bytes())
+                self.assertTrue(plistlib.loads(plist.read_bytes())['RunAtLoad'])
+
+    def test_already_loaded_does_not_start_another_agent(self):
+        import host
+        from unittest.mock import patch
+        with patch.object(host, 'loaded', return_value=True), patch.object(host, 'launchctl') as launch:
+            host.install('gui/501', None, None)
+            launch.assert_not_called()
