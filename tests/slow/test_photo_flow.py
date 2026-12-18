@@ -199,6 +199,33 @@ class FlowTest(unittest.TestCase):
             self.assertTrue(report["best_model"].endswith("-glasses-2.glb"))
             self.assertEqual(report["glasses_rounds"][0]["reason"],"Face landmark regression")
             self.assertEqual(review.call_count,2)
+    def test_local_face_field_preserves_distant_points(self):
+        import local_face_fit as lf
+        rng=np.random.default_rng(21);q=rng.uniform(100,600,(468,2))
+        q[33]=[200,250];q[133]=[250,250];q[159]=[225,240];q[145]=[225,260]
+        q[263]=[400,250];q[362]=[350,250];q[386]=[375,240];q[374]=[375,260]
+        a=q.copy();a[lf.indices(q,"eyes"),1]+=3
+        fun=lf.field(np.array([a,q,q]),"eyes",.15,.09)
+        np.testing.assert_allclose(fun([[5000,5000]]),0,atol=1e-9)
+        self.assertGreater(np.max(np.abs(fun(q[lf.indices(q,"eyes")]))),.01)
+        with self.assertRaises(ValueError):lf.field(np.zeros((3,467,2)),"eyes")
+    def test_stock_hair_seam_only_changes_texture_and_keeps_alpha(self):
+        import hair_seam
+        from photo_coach import GLB
+        src=ROOT/"public/coaches/man.glb"
+        with tempfile.TemporaryDirectory() as tmp:
+            dst=Path(tmp)/"hair.glb";r=hair_seam.candidate(src,dst)
+            self.assertTrue(r["candidate_written"]);self.assertTrue(r["alpha_unchanged"])
+            self.assertLess(r["after"],r["before"])
+            a,b=GLB(src,require_base=False),GLB(dst,require_base=False)
+            self.assertEqual(a.j["skins"],b.j["skins"])
+            for n in range(len(a.j["accessors"])):np.testing.assert_array_equal(a.read_acc(n),b.read_acc(n))
+    def test_regional_stage_rollback_on_global_regression(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            p=Path(tmp);report={"best_model":str(p/"model.glb"),"best_aligned":str(p/"aligned.jpg"),"best_confirm":str(p/"confirm.jpg"),"best_face_mesh":{}}
+            with patch.object(f,"alignment_geometry",return_value=(None,{})),patch.object(f.local_face_fit,"TRIALS",{"mouth":((.2,.5,.1),)}),patch.object(f.local_face_fit,"score",side_effect=[.1,.05]),patch.object(f.local_face_fit,"candidate",return_value={"candidate_written":True}),patch.object(f,"GLB"),patch.object(f,"save_clay"),patch.object(f,"aligned_comparison",return_value=p/"candidate.jpg"),patch.object(f,"compare_aligned",return_value={}),patch.object(f,"non_regression",return_value=False),patch.object(f,"render_review") as review:
+                f.regional_rounds(p/"photo.jpg",p/"anchor.glb",None,None,report,1)
+            self.assertEqual(report["regional_status"],"NO_SAFE_IMPROVEMENT");review.assert_not_called()
     def test_bad_analysis_writes_failure_report(self):
         with tempfile.TemporaryDirectory() as tmp:
             p=Path(tmp);photo=p/"photo.jpg";output=p/"model.glb";Image.new("RGB",(500,500)).save(photo)
