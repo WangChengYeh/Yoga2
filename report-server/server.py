@@ -270,7 +270,7 @@ def handler(reports, outfits=None, buildings=None):
         def cors(self):
             self.send_header('Access-Control-Allow-Origin', '*')
             self.send_header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
-            self.send_header('Access-Control-Allow-Headers', 'Content-Type, X-Report-Id, X-Report-Note, X-Outfit-Id, X-Outfit-Coach, X-Building-Id, X-Player-Id')
+            self.send_header('Access-Control-Allow-Headers', 'Content-Type, X-Report-Id, X-Report-Note, X-Outfit-Id, X-Outfit-Coach, X-Building-Id, X-Player-Id, ngrok-skip-browser-warning')
             self.send_header('Access-Control-Max-Age', '600')
             # Chrome asks before a public https page reaches this computer (Private Network Access).
             self.send_header('Access-Control-Allow-Private-Network', 'true')

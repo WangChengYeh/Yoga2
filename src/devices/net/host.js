@@ -5,6 +5,9 @@ import { playerId } from './player.js?v=0.18.99';
 
 export const HOST_FILE = 'https://api.github.com/repos/WangChengYeh/Yoga2/contents/report-url.json?ref=report-url';
 const FRESH = 3 * 60 * 1000;
+/** What every request to the host carries because of where it is: behind ngrok (the person, 2026-12-19: 「Add ngrok」), a header so ngrok's free
+ *  plan answers with the host and not its warning page. The one rule, for 回報問題 too. */
+export const hostHeaders = base => { try { return /(^|\.)ngrok(-free)?\.(app|dev|io)$/.test(new URL(base).hostname) ? { 'ngrok-skip-browser-warning': '1' } : {}; } catch { return {}; } };
 
 export function createHost({ fixed = '', file = HOST_FILE, fetch = (...a) => globalThis.fetch(...a), atob = s => globalThis.atob(s), now = () => Date.now(), player = () => playerId() } = {}) {
   let known = '', at = -Infinity;
@@ -16,7 +19,7 @@ export function createHost({ fixed = '', file = HOST_FILE, fetch = (...a) => glo
   // One try at the address known, one more at the address read anew: the tunnel may have started again in between.
   async function reach(path, options) {
     let last = null;
-    for (const again of [false, true]) { const base = await address(again); if (!base) continue; try { return await fetch(base + path, options); } catch (error) { last = error; } }
+    for (const again of [false, true]) { const base = await address(again); if (!base) continue; try { return await fetch(base + path, { ...options, headers: { ...hostHeaders(base), ...(options.headers || {}) } }); } catch (error) { last = error; } }
     throw last || new Error('the host is not there');
   }
   return {

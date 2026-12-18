@@ -87,3 +87,7 @@ curl -fsS http://127.0.0.1:8790/api/status
 `state.json` 和 `building.zip` 由 Claude 蓋樓時用 `scripts/building-pack.mjs` 寫進 Drive。拒絕的條件在 `building-rules.json`，每次收請求都重新讀。程式在 `buildings.py`，測試在 `test_server.py` 的 `BuildingTests`。
 
 造型是誰的（issue 1087，`outfit_owners.py`，Claude 的；做 GLB 的 `outfits.py` 是 ChatGPT 的）：`POST /api/outfit` 帶 `X-Player-Id` 就記成那個字串的；`POST /api/outfit/<id>/claim` 讓以前做的認領一次（別人的回 409）；`GET /api/player/<16 位或名字>/outfits` 回 `[{"id","coach"}]`，只列做好的。記在 Drive `yoga2/outfit-owners.json`，不放進造型自己的狀態檔。
+
+## 公開網址：ngrok（固定）或 Cloudflare 臨時網址
+
+`tunnel.py` 先用 ngrok（人 2026-12-19：「Add ngrok」）：免費方案有一個不會變的網址。要三樣：`brew install ngrok`；人在 ngrok 註冊後在這台 Mac 打 `ngrok config add-authtoken <token>`（Claude 不代打）；把 ngrok 後台 Domains 的網址寫進 `~/Documents/yoga2/ngrok.json`：`{"url": "https://<名字>.ngrok-free.app"}`。少一樣，或 ngrok 連續三次一啟動就停，就改用 Cloudflare 臨時網址。App 送到 ngrok 網址的請求都帶 `ngrok-skip-browser-warning`（`src/devices/net/host.js` `hostHeaders`），不然免費方案會回它的警告頁。
