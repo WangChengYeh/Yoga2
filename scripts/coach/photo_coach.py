@@ -8,12 +8,18 @@ import hashlib
 import io
 import json
 import math
+import os
+import shlex
+import shutil
+import subprocess
+import tempfile
+import base64
 import struct
 import sys
 from pathlib import Path
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageOps
 from scipy.ndimage import distance_transform_edt, gaussian_filter, map_coordinates
 from scipy.interpolate import RBFInterpolator
 
@@ -462,34 +468,147 @@ def build(base, reference, output, *, glasses=False, keep_hair=False, photo=None
     report["bytes"] = Path(output).stat().st_size
     return report
 
+REFERENCE_PROMPT = """Create a photorealistic two-view head reference of the main adult in the supplied
+photo, not a different person. Preserve apparent age, face shape, hairstyle, skin tone and expression.
+No other people, original background, hood, accessories covering the face, or labels. Neutral diffuse
+lighting, plain light gray background. Two equal square panels side by side, no gap: left is exactly
+frontal, right is a strict profile facing left. Both show the entire head and neck. In each square
+head fills the frame. In left panel eyes at x=41.7%,62.0%, y=45.3%, nose tip at x=51.9%, y=56.9%,
+mouth center x=51.9%, y=67.4%, chin y=83.4%. Match the head scale and vertical position in the profile.
+The unseen side is an estimate. Keep the person recognizable; do not beautify or change age."""
+
+
+def generate_reference(photo, output):
+    """One image in, two estimated views out. Only configured providers receive the photo."""
+    with Image.open(photo) as source:
+        source = ImageOps.exif_transpose(source).convert("RGB")
+        source.thumbnail((2048, 2048))
+        if min(source.size) < 128:
+            raise ValueError("Photo is too small; use a clear image with a visible face")
+        # Remove EXIF and normalize orientation before sending to the configured provider.
+        with tempfile.TemporaryDirectory(prefix="photo-coach-input-") as tmp:
+            normalized = Path(tmp) / "photo.jpg"
+            source.save(normalized, quality=95)
+            command = os.environ.get("PHOTO_COACH_REFERENCE_COMMAND")
+            if command:
+                subprocess.run([*shlex.split(command), str(normalized), str(output)],
+                               check=True, timeout=600)
+                provider = "configured_reference_command"
+            else:
+                if not os.environ.get("OPENAI_API_KEY"):
+                    raise ValueError("Set OPENAI_API_KEY and install the OpenAI SDK, or configure PHOTO_COACH_REFERENCE_COMMAND")
+                try:
+                    from openai import OpenAI
+                except ImportError as exc:
+                    raise ValueError("Install the OpenAI SDK in the Python environment: pip install openai") from exc
+                model = os.environ.get("PHOTO_COACH_IMAGE_MODEL", "gpt-image-2.5-sunburst")
+                with normalized.open("rb") as image:
+                    response = OpenAI(timeout=600, max_retries=0).images.edit(
+                        model=model, image=image, prompt=REFERENCE_PROMPT,
+                        size="1536x768", quality="high", output_format="png")
+                output.write_bytes(base64.b64decode(response.data[0].b64_json))
+                provider = model
+    with Image.open(output) as image:
+        if min(image.size) < 512 or not 1.85 <= image.width / image.height <= 2.15:
+            raise ValueError("Generated reference must contain two equal square panels at sufficient resolution")
+        image.verify()
+    return provider
+
+
+def review_paths(output):
+    output = Path(output)
+    return [output.with_name(output.stem + suffix) for suffix in ("-confirm.jpg", "-pose-check.jpg")]
+
+
+def render_review(output):
+    """Render the real GLB through Yoga2; do not substitute reference artwork."""
+    output = Path(output).resolve()
+    root = Path(__file__).resolve().parents[2]
+    destinations = review_paths(output)
+    result = {"status": "FAIL", "confirm": None, "pose_check": None}
+    for dest in destinations:
+        dest.unlink(missing_ok=True)
+    with tempfile.TemporaryDirectory(prefix="photo-coach-review-", dir=output.parent) as tmp:
+        try:
+            run = subprocess.run(["node", str(root / "scripts/coach.mjs"), str(output),
+                                  "--review-dir", tmp], cwd=root, check=False)
+            result["exit_code"] = run.returncode
+        except OSError as exc:
+            result["error"] = str(exc)
+            return result
+        for source, dest, key in zip(("confirm.jpg", "sheet.jpg"), destinations, ("confirm", "pose_check")):
+            try:
+                image = Path(tmp) / source
+                with Image.open(image) as img:
+                    if img.format != "JPEG" or (key == "confirm" and img.size != (1200, 2740)):
+                        raise ValueError("Unexpected review image format or size")
+                    img.verify()
+                shutil.copyfile(image, dest)
+                result[key] = str(dest)
+            except (OSError, ValueError) as exc:
+                result[key + "_error"] = str(exc)
+        if run.returncode == 0 and all(result[k] for k in ("confirm", "pose_check")):
+            result["status"] = "PASS"
+    return result
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--base", type=Path, default=Path(__file__).resolve().parents[2] / "public/coaches/man.glb")
-    p.add_argument("--reference", required=True, type=Path, help="aligned two-view head reference (front + left-facing side)")
+    p.add_argument("--reference", type=Path, help="optional prealigned two-view head reference; bypasses image generation")
     p.add_argument("--output", required=True, type=Path)
-    p.add_argument("--photo", type=Path, help="optional local face crop, used only for texture detail")
+    p.add_argument("--photo", type=Path, help="single source photo; with --reference and --registration, used for texture detail")
     p.add_argument("--registration", type=Path, help="local JSON with paired normalized reference_points / photo_points")
     p.add_argument("--glasses", action="store_true", help="add independent 3D glasses to a glasses-wearing subject")
     p.add_argument("--keep-hair", action="store_true", help="keep stock short hair if photo hair cannot be sampled")
     p.add_argument("--strength", type=float, default=1.0)
     p.add_argument("--adjustment", nargs=5, type=float, metavar=("ELONGATION", "WIDTH", "NOSE_M", "CHIN_M", "CHEEKS"))
     p.add_argument("--clay-output", type=Path, help="optional separate gray geometry-review GLB")
-    p.add_argument("--report", type=Path, help="save local JSON report; identity is always unverified")
+    p.add_argument("--report", type=Path, help="local JSON report (default: <output stem>-build.json); identity is always unverified")
     a = p.parse_args(argv)
     try:
+        if not a.reference and not a.photo:
+            raise ValueError("Provide one --photo, or an existing --reference")
+        if a.registration and not (a.reference and a.photo):
+            raise ValueError("--registration requires an existing --reference and --photo")
+        if a.reference and a.photo and not a.registration:
+            raise ValueError("With --reference, --photo requires --registration")
+        a.report = a.report or a.output.with_name(a.output.stem + "-build.json")
+        models = [x for x in (a.output, a.clay_output) if x]
+        if any(x.suffix != ".glb" for x in models):
+            raise ValueError("Model outputs must use .glb")
+        generated = None if a.reference else a.output.with_name(a.output.stem + "-reference.png")
         inputs = {x.resolve() for x in (a.base,a.reference,a.photo,a.registration) if x}
-        outputs = [x.resolve() for x in (a.output,a.report,a.clay_output) if x]
+        derived = [p for m in models for p in review_paths(m)]
+        outputs = [x.resolve() for x in [*models, a.report, generated, *derived] if x]
         if len(set(outputs)) != len(outputs) or inputs.intersection(outputs):
             raise ValueError("Outputs must be distinct and must not overwrite any input")
-        report = build(a.base, a.reference, a.output, glasses=a.glasses, keep_hair=a.keep_hair, photo=a.photo, registration=a.registration, strength=a.strength, adjustment=a.adjustment, clay_output=a.clay_output)
+        for path in [a.report, *derived]:
+            path.unlink(missing_ok=True)
+        provider = "caller_supplied_reference"
+        if generated:
+            generated.parent.mkdir(parents=True, exist_ok=True)
+            generated.unlink(missing_ok=True)
+            with tempfile.TemporaryDirectory(prefix="photo-coach-reference-", dir=generated.parent) as tmp:
+                temporary = Path(tmp) / "reference.png"
+                provider = generate_reference(a.photo, temporary)
+                temporary.replace(generated)
+        report = build(a.base, a.reference or generated, a.output, glasses=a.glasses,
+                       keep_hair=a.keep_hair, photo=a.photo if a.registration else None,
+                       registration=a.registration, strength=a.strength, adjustment=a.adjustment,
+                       clay_output=a.clay_output)
+        report["reference_provider"] = provider
+        report["reference_status"] = "estimated head views; not measured multi-view geometry"
+        report["reviews"] = [dict(model=str(model.resolve()), **render_review(model)) for model in models]
+        report["technical_status"] = "PASS" if all(r["status"] == "PASS" for r in report["reviews"]) else "FAIL"
         result = json.dumps(report, indent=2)
-        if a.report:
-            a.report.parent.mkdir(parents=True, exist_ok=True)
-            a.report.write_text(result + "\n")
+        a.report.parent.mkdir(parents=True, exist_ok=True)
+        a.report.write_text(result + "\n")
         print(result)
-    except (OSError, ValueError, KeyError) as exc:
+        return 0 if report["technical_status"] == "PASS" else 1
+    except (OSError, ValueError, KeyError, subprocess.SubprocessError) as exc:
         p.error(str(exc))
-    return 0
+
 
 if __name__ == "__main__":
     sys.exit(main())
