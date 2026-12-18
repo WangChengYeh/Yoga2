@@ -78,7 +78,7 @@ export function createMyBuildings({ host = createHost(), store = createBundleSto
       if (given && !one) return { ok: false, why: '字串是 16 個英文字母和數字（例如 637502eb60b8d988），或是一個名字（例如 gkmike）。', list: [] };
       try {
         const { status, data } = await host.ask(one ? `/api/player/${one}/buildings` : '/api/buildings/public');
-        if (status === 200 && Array.isArray(data) && data.length) return { ok: true, list: data.filter(o => /^[0-9a-f]{16}$/.test(o?.id || '')).map(o => ({ id: o.id, name: String(o.name || '').slice(0, 24) })) };
+        if (status === 200 && Array.isArray(data) && data.length) return { ok: true, list: data.filter(o => /^[0-9a-f]{16}$/.test(o?.id || '')).map(o => ({ id: o.id, name: String(o.name || '').slice(0, 24), ...(o.core ? { core: String(o.core) } : {}) })) };
         if (/^[0-9a-f]{16}$/.test(one)) { const it = await host.ask(`/api/building/${one}`); if (it.status === 200 && it.data.state === 'done') return { ok: true, list: [{ id: one, name: String(it.data.name || '') }] }; }
         return { ok: false, why: one ? '這個字串還沒有蓋好的房子。' : '還沒有公開的房子。', list: [] };
       } catch (error) { onFailure('levels', 'MY_BUILDING_FAILED', { stage: 'browse', error }); return { ok: false, why: '現在連不到主機，晚一點再看。', list: [] }; }
