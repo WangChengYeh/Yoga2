@@ -49,6 +49,18 @@ export function createMyBuildings({ host = createHost(), store = createBundleSto
       } catch (error) { onFailure('levels', 'MY_BUILDING_FAILED', { stage: 'ask', error }); return { ok: false, why: '現在連不到主機，晚一點再送。' }; }
       list.push({ id: mine, state: 'sent', at: Date.now() }); keep(); onRuntime('my-building', { phase: 'sent', code: mine.slice(0, 4) }); this.watch(); return { ok: true };
     },
+    /** Someone else's, by the ID they gave (issue 1075: 「別人造的(有ID就可加)」): looked up first, then kept like one's own. → { ok, why? } */
+    async take(given) {
+      const one = String(given || '').toLowerCase().match(/[0-9a-f]{16}/)?.[0]; if (!one) return { ok: false, why: 'ID 是 16 個英文字母和數字，例如 637502eb60b8d988。' };
+      if (list.some(o => o.id === one && o.state !== 'failed')) return { ok: false, why: '這一棟已經在你的街區了。' };
+      if (this.room <= 0) return { ok: false, why: `你的街區已經有 ${MINE.most} 棟了。` };
+      try {
+        const { status, data } = await host.ask(`/api/building/${one}`);
+        if (status === 404) return { ok: false, why: '主機找不到這個 ID，請再確認一次。' };
+        if (data.state === 'failed') return { ok: false, why: '這一棟沒有蓋成，不能加。' };
+      } catch (error) { onFailure('levels', 'MY_BUILDING_FAILED', { stage: 'take', error }); return { ok: false, why: '現在連不到主機，晚一點再加。' }; }
+      list = list.filter(o => o.id !== one); list.push({ id: one, state: 'sent', from: 'other', at: Date.now() }); keep(); onRuntime('my-building', { phase: 'taken', code: one.slice(0, 4) }); this.watch(); return { ok: true };
+    },
     watch() { if (watching) return; watching = true; let first = true; const again = async () => { await round(first); first = false; if (list.some(o => o.state === 'sent' || o.state === 'building')) later(again, EVERY); else watching = false; }; later(again, 0); },
     /** At the start, before the town is laid out: every one kept on this device, in the town. → how many. */
     async restore() {

@@ -5,15 +5,19 @@ import { pickPicture } from '../devices/display/pick-picture.js?v=0.18.78';
 const LONG = 18, cut = t => (t.length > LONG ? `${t.slice(0, LONG)}…` : t);
 const STATE = { sent: '排隊中', building: '蓋房子中', kept: '在你的街區', failed: '沒蓋成' };
 export function createCompany({ mine, pick = pickPicture, say = () => {}, changed = () => {}, onRuntime = () => {}, go = () => null /* walk to a level by id (play-levels.js) → what she says, or null */ } = {}) {
-  let page = 'main', text = '', photo = null, listening = false, line = '', busy = false;
+  let page = 'main', text = '', photo = null, listening = false /* false | 'words' | 'id' */, line = '', busy = false;
   const tell = t => { line = t; changed(); };
   const turn = to => { page = to; line = ''; listening = false; changed(); return true; };
   const options = () => {
     // One kept is one to go to (issue 1066: 「不知道我的房子在哪裡？」): a tap walks her there, as 「去<its name>」 does.
     if (page === 'mine') return [...mine.list.map(o => (o.state === 'kept' ? { text: o.name || `#${o.id.slice(0, 4)}`, side: '按一下走過去', does: () => { const said = go(`own-${o.id.slice(0, 8)}`); if (said) say(said); return Boolean(said); } }
-      : { text: o.name || `#${o.id.slice(0, 4)}`, lacks: STATE[o.state] || o.state, does: () => (o.why ? (tell(o.why), true) : false) })), { text: '回上一頁', does: () => turn('main') }];
+      : { text: o.name || `#${o.id.slice(0, 4)}`, lacks: STATE[o.state] || o.state, does: () => (o.why ? (tell(o.why), true) : false) })),
+      // Issue 1075: a building goes to a friend by its ID; one of theirs comes in by the ID they give.
+      ...(mine.list.some(o => o.state === 'kept') ? [{ text: '房子的 ID', side: '給朋友加', does: () => (tell(mine.list.filter(o => o.state === 'kept').map(o => `${o.name || '#'}：${o.id}`).join('　')), true) }] : []),
+      { text: '用 ID 加別人的房子', ...(mine.room <= 0 ? { lacks: '街區滿了' } : {}), does: () => { listening = 'id'; tell('請說或打朋友給你的 ID（16 個英文字母和數字）'); return true; } },
+      { text: '回上一頁', does: () => turn('main') }];
     return [
-      { text: '① 說說想要的房子', side: text ? cut(text) : '還沒說', does: () => { listening = true; tell('請直接說或打字，例如：「海邊的紅色燈塔，裡面有海豚表演」'); return true; } },
+      { text: '① 說說想要的房子', side: text ? cut(text) : '還沒說', does: () => { listening = 'words'; tell('請直接說或打字，例如：「海邊的紅色燈塔，裡面有海豚表演」'); return true; } },
       { text: '② 加一張照片', side: photo ? '已加一張' : '可以不加', does: async () => { const got = await pick(); if (got) { photo = got; tell('照片加好了。'); } return Boolean(got); } },
       { text: '③ 送出', ...(busy ? { lacks: '送出中' } : !text ? { lacks: '先說想要什麼' } : mine.room <= 0 ? { lacks: '街區滿了' } : {}), does: send },
       { text: '我的街區', side: `${mine.list.filter(o => o.state === 'kept').length} 棟`, does: () => turn('mine') },
@@ -25,11 +29,14 @@ export function createCompany({ mine, pick = pickPicture, say = () => {}, change
     if (done.ok) { text = ''; photo = null; onRuntime('company', { phase: 'sent' }); tell('收到了！蓋好會出現在「我的街區」，關掉 App 也沒關係。'); } else tell(done.why); return done.ok;
   }
   return {
-    get view() { return { doing: '蓋一棟自己的房子', ask: page !== 'mine' ? '想蓋什麼樣的房子？' : mine.list.length ? '我的街區' : '我的街區還沒有房子：回上一頁，說說想要的房子', note: `還可以蓋 ${Math.max(0, mine.room)} 棟`, warning: line, meters: [], ...(listening ? { write: '例如：海邊的紅色燈塔' } : {}), options: options().map(({ does, ...o }, index) => ({ index, ...o })) }; },
+    get view() { return { doing: '蓋一棟自己的房子', ask: page !== 'mine' ? '想蓋什麼樣的房子？' : mine.list.length ? '我的街區' : '我的街區還沒有房子：回上一頁說說想要的房子，或用朋友給的 ID 加一棟', note: `還可以蓋 ${Math.max(0, mine.room)} 棟`, warning: line, meters: [], ...(listening ? { write: '例如：海邊的紅色燈塔' } : {}), options: options().map(({ does, ...o }, index) => ({ index, ...o })) }; },
     async choose(i) { return (await options()[i]?.does()) || false; },
     chooseById: async () => false,
     /** What was said in the room: the description, while it is listened for. → the answer, or null when it was not for this. */
-    heard(said) { if (!listening || !String(said || '').trim()) return null; text = String(said).trim().slice(0, 500); listening = false; tell(''); return `好，我記下來了：「${cut(text)}」。要送出就說「送出」。`; },
+    heard(said) {
+      if (!listening || !String(said || '').trim()) return null;
+      if (listening === 'id') { listening = false; tell('加入中…'); mine.take(said).then(done => tell(done.ok ? '加好了！一會兒就會出現在「我的街區」。' : done.why)); return '好，我去主機找這一棟。'; }
+      text = String(said).trim().slice(0, 500); listening = false; tell(''); return `好，我記下來了：「${cut(text)}」。要送出就說「送出」。`; },
     tell: t => { if (!busy) tell(t); },
     enter() { turn('main'); say('想蓋什麼樣的房子？先說說看。'); mine.watch(); },
     people: async () => ({ me: '', others: [] }),
