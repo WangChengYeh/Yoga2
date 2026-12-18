@@ -76,3 +76,8 @@ test('issue 1056: while it listens the panel has a box to type in; what is typed
   form.children[0].value = ' 海邊的紅色燈塔 '; form.listeners.submit({ preventDefault() {} }); assert.deepEqual(typed, ['海邊的紅色燈塔']);
   assert.match(c.heard(typed[0]), /記下來了/); assert.equal(c.view.write, undefined, 'the box goes once it is heard');
 });
+
+test('我的街區 with none yet says so, and how to begin', async () => {
+  const c = createCompany({ mine: { list: [], room: 16, ask: async () => ({ ok: true }), watch() {} } }); c.enter();
+  await c.choose(c.view.options.findIndex(o => o.text === '我的街區')); assert.match(c.view.ask, /還沒有房子/); assert.deepEqual(c.view.options.map(o => o.text), ['回上一頁']);
+});
