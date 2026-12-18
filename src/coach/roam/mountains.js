@@ -1,14 +1,15 @@
-// The mountains round the city (issue 844: 「馬路另一邊是山壁，city 一邊有山一邊面海」): a rock face along the outer side of the
-// car's road, green slopes above it, down to the beach at both ends; the sea side stays open. Issue 853 (「山的貼圖太陽春」): layered rock with
+// The hills round the city (issue 844: 「city 一邊有山一邊面海」; issue 990: 「馬路後面就是平緩的山坡、漂亮的草地」): behind the car's road the
+// ground rises gently, grass all the way up, down to the beach at both ends; the sea side stays open. Issue 853's rock is left in a few stones. Issue 853 (「山的貼圖太陽春」): layered rock with
 // cracks, grass growing over it, folds and peaks, pines, round trees, bushes and stones. The two pictures (rock, grass) are
 // worked out here, nothing is fetched, the same every time. Three sides: the one a camera comes to stand in is not drawn, so it looks out over the city.
 import * as THREE from 'three';
+import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { levelled, bare } from './hill.js?v=0.18.65';
 import { ROAD, offRoad, roadAt, roadLength } from './road.js?v=0.18.65';
 
 const PAST = 10;                                     // it runs on this far past the road's ends, falling to the sand
 export const FOOT = ROAD.width / 2 + .9;             // the rock's foot: metres from the road's middle
-const SHAPE = [[FOOT, -.15], [FOOT + .5, 2.4], [FOOT + 1.2, 5], [FOOT + 3, 6.2], [FOOT + 7, 9], [FOOT + 13, 12.5], [FOOT + 22, 15], [FOOT + 38, 9], [FOOT + 55, -.5]];
+const SHAPE = [[FOOT, -.15], [FOOT + 1, .2], [FOOT + 4, 1.1], [FOOT + 9, 2.8], [FOOT + 16, 5.3], [FOOT + 25, 8.6], [FOOT + 36, 11.8], [FOOT + 48, 10], [FOOT + 62, -.5]]; // a gentle slope, no wall
 const LENGTH = roadLength();
 const smooth = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
 // Smooth noise, 0 to 1, the same every time; with `every` it comes round again after that many steps (a picture that tiles).
@@ -22,19 +23,33 @@ function noise(x, y, every = 0) {
 export function heightAt(d, out) {
   let i = 1; while (i < SHAPE.length - 1 && SHAPE[i][0] < out) i++;
   const [a, ha] = SHAPE[i - 1], [b, hb] = SHAPE[i], h = ha + (hb - ha) * Math.max(0, Math.min(1, (out - a) / (b - a)));
-  const high = smooth((out - FOOT - 2) / 12); // peaks and folds grow with the height; the rock by the road keeps its own
-  const wave = 1 + .13 * Math.sin(d * .23 + 1) + .1 * (noise(d * .5, 3) - .5) * (1 - high) * 2 + high * (.42 * (noise(d * .085, out * .07) - .5) + .3 * (1 - Math.abs(noise(d * .2 + 9, out * .16) * 2 - 1) - .5) + .07 * (noise(d * .9, out * .8) - .5));
+  const high = smooth((out - FOOT - 4) / 20); // soft swells further up, the meadow by the road smooth
+  const wave = 1 + .08 * Math.sin(d * .17 + 1) + high * (.3 * (noise(d * .06, out * .05) - .5) + .12 * (noise(d * .15 + 9, out * .12) - .5));
   return h <= 0 ? h : h * wave * smooth((d + PAST) / 13) * smooth((LENGTH + PAST - d) / 13);
 }
 // The rock face goes in and out: ribs, gullies, ledges.
-const place = (d, out) => { const face = smooth((out - FOOT + .6) / 1) * (1 - smooth((out - FOOT - 6) / 8)), o = out + face * (1.1 * (noise(d * .42, out * .5) - .35) + .5 * (noise(d * 1.4, out * 1.6) - .5)), p = roadAt(d); const x = p.x - o * Math.cos(p.heading), z = p.z + o * Math.sin(p.heading); return [x, levelled(x, z, heightAt(d, out)), z]; }; // cut for the road up to the tower (hill.js)
+const place = (d, out) => { const o = out, p = roadAt(d); const x = p.x - o * Math.cos(p.heading), z = p.z + o * Math.sin(p.heading); return [x, levelled(x, z, heightAt(d, out)), z]; }; // cut for the road up to the tower (hill.js)
 /** Which of the three sides d metres along the road belongs to: 0 west, 1 south, 2 east (they meet in the corners). */
 const CORNERS = [(ROAD.z - ROAD.corner - ROAD.end) + ROAD.corner * Math.PI / 4, LENGTH - (ROAD.z - ROAD.corner - ROAD.end) - ROAD.corner * Math.PI / 4];
 export const sideAt = d => (d < CORNERS[0] ? 0 : d < CORNERS[1] ? 1 : 2);
-/** The side a camera stands in, or low over the slopes of: it would stand between the camera and the city. -1: none. */
+// Where along the road a place is nearest: d, metres (for heightAt).
+const ALONG = Array.from({ length: Math.ceil(LENGTH) + 1 }, (_, d) => { const p = roadAt(d); return [p.x, p.z]; });
+const alongAt = (x, z) => { let best = Infinity, at = 0; ALONG.forEach(([a, b], d) => { const k = (a - x) ** 2 + (b - z) ** 2; if (k < best) { best = k; at = d; } }); return at; };
+const inCity = (x, z) => Math.abs(x) < ROAD.x && z < ROAD.z;
+/** The ground's height at (x, z) outside the road: the slope, and the hill with the tower cut into it. */
+export const groundOut = (x, z) => levelled(x, z, heightAt(alongAt(x, z), offRoad(x, z)));
+const MIDDLE = Object.freeze({ x: 0, y: 0, z: -10 }), STEPS = 24; let asked = null, said = -1;
+/** The side that stands between a camera and the town: its ground rises over the line from the camera down to the town's middle. That side is
+ *  not drawn; -1: none. Issue 992 (「山坡透視了」): the whole side was hidden whenever the camera was over it, the hill with the tower too; now one
+ *  over the slope that sees the town over it sees the slope as well. */
 export function sideOver(p) {
-  if (p.y > 22 || offRoad(p.x, p.z) < FOOT || !(Math.abs(p.x) > ROAD.x || p.z > ROAD.z)) return -1;
-  return p.z - ROAD.z > Math.abs(p.x) - ROAD.x ? 1 : p.x < 0 ? 0 : 2;
+  if (asked && asked.x === p.x && asked.y === p.y && asked.z === p.z) return said; asked = { x: p.x, y: p.y, z: p.z }; said = -1;
+  for (let k = 0; k < STEPS; k++) {
+    const t = k / STEPS, x = p.x + (MIDDLE.x - p.x) * t, y = p.y + (MIDDLE.y - p.y) * t, z = p.z + (MIDDLE.z - p.z) * t;
+    if (offRoad(x, z) < FOOT || inCity(x, z)) break;
+    if (groundOut(x, z) > y - .3) { said = z - ROAD.z > Math.abs(x) - ROAD.x ? 1 : x < 0 ? 0 : 2; break; }
+  }
+  return said;
 }
 const foot = d => { const p = roadAt(d), o = FOOT - .32; return [p.x - o * Math.cos(p.heading), 0, p.z + o * Math.sin(p.heading)]; };
 /** What grows there: [x, y, z, size, side, kind]; kind 0 a pine, 1 a round tree, 2 a bush, 3 a stone at the foot. In groups, with meadows between. */
@@ -87,11 +102,12 @@ function shaped(parts) {
     const g = geometry.index ? geometry.toNonIndexed() : geometry, p = g.attributes.position; g.computeBoundingBox(); const { min, max } = g.boundingBox;
     for (let i = 0; i < p.count; i++) { at.push(p.getX(i), p.getY(i), p.getZ(i)); c.setHex(low).lerp(new THREE.Color(high), (p.getY(i) - min.y) / (max.y - min.y)); tint.push(c.r, c.g, c.b); }
   }
-  const out = new THREE.BufferGeometry(); out.setAttribute('position', new THREE.Float32BufferAttribute(at, 3)); out.setAttribute('color', new THREE.Float32BufferAttribute(tint, 3)); out.computeVertexNormals(); return out;
+  // Points in one place are one point: the light goes round a crown smoothly, not in facets (issue 991: 「一塊一塊」).
+  const out = new THREE.BufferGeometry(); out.setAttribute('position', new THREE.Float32BufferAttribute(at, 3)); out.setAttribute('color', new THREE.Float32BufferAttribute(tint, 3)); const one = mergeVertices(out, 1e-4); one.computeVertexNormals(); return one;
 }
-const lumpy = (r, squash, seed) => { const g = new THREE.IcosahedronGeometry(r, 1), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const k = .82 + .36 * noise(p.getX(i) / r * 1.7 + seed, p.getY(i) / r * 1.7 + p.getZ(i) / r * 2.3 + 9); p.setXYZ(i, p.getX(i) * k, p.getY(i) * k * squash, p.getZ(i) * k); } return g; };
+const lumpy = (r, squash, seed) => { const g = new THREE.IcosahedronGeometry(r, 3), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const k = .82 + .36 * noise(p.getX(i) / r * 1.7 + seed, p.getY(i) / r * 1.7 + p.getZ(i) / r * 2.3 + 9); p.setXYZ(i, p.getX(i) * k, p.getY(i) * k * squash, p.getZ(i) * k); } return g; };
 const KINDS = [
-  () => shaped([[new THREE.CylinderGeometry(.1, .15, .9, 5).translate(0, .45, 0), 0x4d3a2a, 0x6b5138], ...[[1, 1.5, .6], [.78, 1.35, 1.35], [.52, 1.2, 2.1]].map(([r, h, y], i) => [new THREE.ConeGeometry(r, h, 7).rotateY(i * .5).translate(0, y + h / 2, 0), 0x2f5237, 0x5d8a56])]),
+  () => shaped([[new THREE.CylinderGeometry(.1, .15, .9, 5).translate(0, .45, 0), 0x4d3a2a, 0x6b5138], ...[[1, 1.5, .6], [.78, 1.35, 1.35], [.52, 1.2, 2.1]].map(([r, h, y], i) => [new THREE.ConeGeometry(r, h, 14).rotateY(i * .5).translate(0, y + h / 2, 0), 0x2f5237, 0x5d8a56])]),
   () => shaped([[new THREE.CylinderGeometry(.1, .16, 1.2, 5).translate(0, .6, 0), 0x5a4633, 0x75593f], [lumpy(.95, .9, 2).translate(0, 1.85, 0), 0x4c7138, 0x8aae5c], [lumpy(.6, .9, 5).translate(.6, 1.45, .2), 0x4c7138, 0x7da152]]),
   () => shaped([[lumpy(.8, .7, 8).translate(0, .4, 0), 0x47693a, 0x87a65a]]),
   () => shaped([[lumpy(.8, .7, 12).translate(0, .25, 0), 0x6f675c, 0xb0a594]]),
@@ -104,13 +120,14 @@ export function createMountains({ lowPower = false } = {}) {
   for (let i = 0; i <= steps; i++) { let up = 0, was = null; for (const out of rows) {
     const p = place(d(i), out); if (was) up += Math.hypot(p[0] - was[0], p[1] - was[1], p[2] - was[2]); was = p; at.push(...p); uv.push(d(i), up);
     // Grass above the rock, and down into its gullies; bare stone here and there on the slopes; deep folds are darker.
-    const fold = noise(d(i) * .2 + 9, out * .16), bare = smooth((noise(d(i) * .22, out * .2 + 40) - .66) / .12); grass.push(Math.max(0, smooth((out - FOOT - .9 - 2.2 * noise(d(i) * .5, 20)) / 1.6) - bare * .75));
-    const k = .8 + .3 * fold + .14 * noise(d(i) * .7, out * .6); tint.push(k * 1.04, k, k * .95); // a little warmer than grey
+    // Grass from the road's edge up; a meadow's light and darker patches, no bare rock.
+    const fold = noise(d(i) * .12 + 9, out * .1); grass.push(smooth((out - FOOT + .2) / .6));
+    const k = .9 + .16 * fold + .06 * noise(d(i) * .5, out * .4); tint.push(k, k, k * .97);
   } }
   for (let i = 0; i < steps; i++) for (let k = 0; k < R - 1; k++) { const a = i * R + k, b = a + R; sides[sideAt(d(i + .5))].push(a, a + 1, b, b, a + 1, b + 1); }
   const shared = new THREE.BufferGeometry(); for (const [name, list, n] of [['position', at, 3], ['uv', uv, 2], ['color', tint, 3], ['grass', grass, 1]]) shared.setAttribute(name, new THREE.Float32BufferAttribute(list, n));
   shared.setIndex(sides.flat()); shared.computeVertexNormals();
-  const group = new THREE.Group(), ground = groundMaterial(), plant = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95, flatShading: true }), m = new THREE.Matrix4(), turn = new THREE.Matrix4(), shade = new THREE.Color(), shapes = KINDS.map(make => make()); group.name = 'Yoga2Mountains'; /* userData.whole: somebody is up there (play-mode.js, flow/overlook.js): no side is left out */
+  const group = new THREE.Group(), ground = groundMaterial(), plant = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95 }), m = new THREE.Matrix4(), turn = new THREE.Matrix4(), shade = new THREE.Color(), shapes = KINDS.map(make => make()); group.name = 'Yoga2Mountains'; /* userData.whole: somebody is up there (play-mode.js, flow/overlook.js): no side is left out */
   const seenFrom = new THREE.Vector3(), from = camera => group.worldToLocal(seenFrom.copy(camera.position)); // the town may lie deep under the camera (flow/overlook.js)
   sides.forEach((index, side) => {
     const geometry = new THREE.BufferGeometry(); for (const [name, attribute] of Object.entries(shared.attributes)) geometry.setAttribute(name, attribute); geometry.setIndex(index);

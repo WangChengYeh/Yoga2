@@ -35,11 +35,11 @@ export function createGarden(world, { layer, lowPower = false } = {}) {
   lay(medallion(), 4.4, TOWN.streets.map(z => [0, z]), -.0145);
   const trunk = mergeGeometries([new THREE.CylinderGeometry(.09, .16, 1.7, 7).translate(0, .85, 0), new THREE.CylinderGeometry(.04, .07, .9, 5).rotateZ(-.7).translate(.3, 1.85, .05), new THREE.CylinderGeometry(.04, .07, .9, 5).rotateZ(.75).translate(-.3, 1.8, -.08)]);
   many(trunk, new THREE.MeshStandardMaterial({ color: 0x6b4a3e, roughness: 1 }), BLOSSOMS.length, i => { const [x, z, s] = BLOSSOMS[i]; o.position.set(x, 0, z); o.rotation.y = i * 1.9; o.scale.setScalar(s); });
-  const crown = many(roundCrown(lowPower ? 0 : 1), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .95, flatShading: true, emissive: 0xf7a6c2, emissiveIntensity: .12 }), BLOSSOMS.length, (i, m) => { const [x, z, s] = BLOSSOMS[i]; o.position.set(x, .1, z); o.rotation.y = i * 1.9; o.scale.set(s, s * .86, s); m.setColorAt(i, c.setHex(PINK[i % 3])); });
+  const crown = many(roundCrown(lowPower ? 0 : 1), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .95, emissive: 0xf7a6c2, emissiveIntensity: .12 }), BLOSSOMS.length, (i, m) => { const [x, z, s] = BLOSSOMS[i]; o.position.set(x, .1, z); o.rotation.y = i * 1.9; o.scale.set(s, s * .86, s); m.setColorAt(i, c.setHex(PINK[i % 3])); });
   if (lowPower) return { update() {} };
   // Tufts of lighter blossom over each crown.
   const tufts = BLOSSOMS.flatMap(([x, z, s], i) => Array.from({ length: 13 }, (_, k) => { const a = k * 2.4 + i, up = 1.75 + 1.35 * rnd(i * 13 + k, 4), r = s * (1.12 - .55 * Math.max(0, up - 2.2)); return [x + Math.cos(a) * r, up * s, z + Math.sin(a) * r, s * (.24 + .16 * rnd(i * 13 + k, 5))]; }));
-  many(new THREE.IcosahedronGeometry(1, 1), crown.material, tufts.length, (i, m) => { const [x, y, z, s] = tufts[i]; o.position.set(x, y, z); o.scale.set(s, s * .8, s); m.setColorAt(i, c.setHex(PINK[(i * 7) % 4])); });
+  many(new THREE.IcosahedronGeometry(1, 2), crown.material, tufts.length, (i, m) => { const [x, y, z, s] = tufts[i]; o.position.set(x, y, z); o.scale.set(s, s * .8, s); m.setColorAt(i, c.setHex(PINK[(i * 7) % 4])); });
   lay(fallen(), 3.1, BLOSSOMS, -.0143);
   // The strings: a thin cord that hangs a little, flags on it and bulbs between them.
   const cords = [], flags = [], bulbs = [];

@@ -52,19 +52,22 @@ test('the road is clear of the town, the mat, trees, stones, lamps and flowers',
 
 // Issue 844: 「馬路另一邊是山壁，city 一邊有山一邊面海」.
 test('mountains stand along the road\'s outer side, off the road, down to the beach; she cannot walk into them', () => {
-  for (let d = 4; d < roadLength() - 4; d += 1) { assert.ok(heightAt(d, FOOT + 1.2) > 2.5, `no rock at ${d}`); assert.ok(heightAt(d, FOOT + 22) > 8); }
+  // Issue 990 (「馬路後面就是平緩的山坡、漂亮的草地」): a gentle slope behind the road, rising, no wall: never steeper than about 1 in 2.
+  for (let d = 4; d < roadLength() - 4; d += 1) { assert.ok(heightAt(d, FOOT + 22) > 5, `no slope at ${d}`); for (let out = FOOT; out < FOOT + 30; out += 1) assert.ok(heightAt(d, out + 1) - heightAt(d, out) < .55, `a wall at ${d}, ${out}`); }
   assert.ok(heightAt(-10, 12) < .01 && heightAt(roadLength() + 10, 12) < .01);
   for (const low of [false, true]) {
     const rocks = createMountains({ lowPower: low }).children.filter(o => o.name === 'Yoga2Rock'); let up = 0, all = 0; assert.equal(rocks.length, 3);
     for (const rock of rocks) { const p = rock.geometry.attributes.position, n = rock.geometry.attributes.normal; all += p.count;
       for (let i = 0; i < p.count; i++) { if (n.getY(i) >= 0) up++; if (p.getY(i) > 0) assert.ok(offRoad(p.getX(i), p.getZ(i)) > ROAD.width / 2 + .3 && !(Math.abs(p.getX(i)) < ROAD.x && p.getZ(i) < ROAD.z), 'rock on the road or in the city'); } }
     assert.ok(up / all > .97, 'its front is the upper side');
-    const [west, south] = rocks; south.onBeforeRender(null, null, { position: { x: 0, y: 6, z: 25 } }); west.onBeforeRender(null, null, { position: { x: 0, y: 6, z: 25 } }); assert.equal(south.geometry.drawRange.count, 0); assert.equal(west.geometry.drawRange.count, Infinity);
+    const [west, south] = rocks; south.onBeforeRender(null, null, { position: { x: 0, y: 2, z: 25 } }); west.onBeforeRender(null, null, { position: { x: 0, y: 2, z: 25 } }); assert.equal(south.geometry.drawRange.count, 0); assert.equal(west.geometry.drawRange.count, Infinity);
     south.onBeforeRender(null, null, { position: { x: 0, y: 28, z: 8 } }); assert.equal(south.geometry.drawRange.count, Infinity);
   }
   for (const [x, , z, size, , kind] of GROWS) assert.ok(offRoad(x, z) - (kind === 3 ? size : 0) > (kind === 3 ? ROAD.width / 2 : FOOT + 1), 'a stone or a tree on the road');
   for (const [x, z] of [[WALK.x, 0], [-WALK.x, -10], [0, WALK.south]]) assert.ok(offRoad(x, z) < ROAD.width / 2);
-assert.deepEqual([[0, 6, 25], [-40, 6, -10], [40, 6, -10], [0, 28, 8], [0, 2, -7], [ROAD.x, 1.3, 0]].map(([x, y, z]) => sideOver({ x, y, z })), [1, 0, 2, -1, -1, -1]);
+assert.deepEqual([[0, 2, 25], [-40, 2, -10], [40, 2, -10], [0, 28, 8], [0, 2, -7], [ROAD.x, 1.3, 0]].map(([x, y, z]) => sideOver({ x, y, z })), [1, 0, 2, -1, -1, -1]);
+  // Issue 992 (「山坡透視了」): a camera over the slope, not in it, sees it: the hill with the tower stays.
+  assert.deepEqual([[0, 14, 25], [40, 17, -10], [36, 17, -12]].map(([x, y, z]) => sideOver({ x, y, z })), [-1, -1, -1]);
 });
 
 test('the car goes round on its own and gives way to her: it stops before her and goes on once she is clear', () => {

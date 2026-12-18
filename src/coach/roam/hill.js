@@ -46,8 +46,8 @@ const smooth = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t
 /** The mountain's height there, `y` as it grew: cut and filled for the road and the top, a little under them. */
 export function levelled(x, z, y) {
   if (x < 23 || x > 52 || z < -34 || z > 13) return y;
-  const n = nearest(x, z), road = 1 - smooth((n.far - 3.3) / 2.6); y += (n.y - .3 - y) * road;
-  return y + (TOP - .06 - y) * (1 - smooth(outside(x, z) / 3.4));
+  y += (TOP - .06 - y) * (1 - smooth(outside(x, z) / (3.4 + 1.4 * Math.max(0, TOP - y)))); // the top; the lower the slope round it, the wider its sides
+  const n = nearest(x, z), road = 1 - smooth((n.far - 3.3) / 2.6); return y + (n.y - .3 - y) * road; // and the road cut into it, last
 }
 /** Nothing grows on the road, on the top or beside them. */
 export const bare = (x, z) => outside(x, z) < 2.2 || nearest(x, z).far < 3.4;
