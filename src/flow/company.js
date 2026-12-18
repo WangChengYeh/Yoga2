@@ -1,7 +1,7 @@
 // 流程層・建築公司 (docs/MODULES.md; issue 1007): the room where the player asks for a building of their own. It says what the bottom bar asks
 // (view), takes what is said there as the description (heard), and asks flow/my-buildings.js to send it. Like the Cosplay 館 (wardrobe.js).
-import { pickPicture } from '../devices/display/pick-picture.js?v=0.18.81';
-import { copyText } from '../devices/display/copy-text.js?v=0.18.81';
+import { pickPicture } from '../devices/display/pick-picture.js?v=0.18.82';
+import { copyText } from '../devices/display/copy-text.js?v=0.18.82';
 
 const LONG = 18, cut = t => (t.length > LONG ? `${t.slice(0, LONG)}…` : t);
 const STATE = { sent: '排隊中', building: '蓋房子中', kept: '在你的街區', failed: '沒蓋成' };

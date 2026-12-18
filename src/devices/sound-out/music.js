@@ -3,9 +3,9 @@
 // end or error, and Audio.play() rejects with NotAllowedError). On the first tap, key or click anywhere:
 // one empty utterance (after it, the coach's voice speaks at any time) and one silent play of the one
 // music player the shows reuse (an element once played in a tap may play later with a new src).
-import { createFloor } from './floor.js?v=0.18.81';
-import { net } from '../net/index.js?v=0.18.81';
-import { onDocument } from '../touch/index.js?v=0.18.81';
+import { createFloor } from './floor.js?v=0.18.82';
+import { net } from '../net/index.js?v=0.18.82';
+import { onDocument } from '../touch/index.js?v=0.18.82';
 const SILENT_WAV = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=';
 // Only the events that give the page a user activation on iPhone: touchend, click, keydown. pointerdown
 // comes at the start of a touch, before the activation: unlocking there did nothing and used up the try.
