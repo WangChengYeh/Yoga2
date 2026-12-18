@@ -30,6 +30,8 @@ python3 -m pip install -r scripts/coach/requirements-face.txt
 6. 預設啟用 MediaPipe 密集修臉：同一相機下將實際彩色、灰模 468 點與原照的有號差值擬合成平滑高斯位移場，加權 36 點外輪廓，轉回 GLB 相機平面並衰減至背面、脖子、頭皮及嘴部（保護表情）。每輪最多三個不同強度候選；單步位移 ≤ 8 mm、累計 ≤ 12 mm，禁止翻面與面積過度變化。每個候選實際重渲染，彩色與灰模全臉、輪廓及各區均須通過既有回歸檢查，平均四項 RMSE 必須改善，再跑兩套 40 動作、五合一及 AI 配對外觀檢查。若無安全改善停止，不用數字強迫變形。沒有觀測到的深度或側後面不當成量測結果。
 7. 預設最多 3 輪（--max-rounds 0..5）AI 提議有界五官修正；同一相機與頂點 ID 評估。密集修臉及 AI 參數修正各最多 --max-rounds 輪，0 皆停用；AI 階段從密集修臉選出的最佳模型開始。每輪保留候選 GLB、灰模和實際渲染。只有固定點誤差改善、個別點無重大退步、無反向或過度壓縮三角面、最大局部位移 8 mm（累計最多 12 mm，相對第一輪）、技術驗收 PASS，且 MediaPipe 彩色／灰模全臉及輪廓無顯著退步、有可量化改善、AI 配對比較偏好候選時，才更新報告的 best_model。否則保留上一輪，停止或進入人工複查。AI 評語仍不是身分或外觀合格判定。
 
+8. 預設追加嘴部相對色彩及眼瞼開合校正（--max-rounds 0 停用）。原照與實際彩色渲染沿同一相機裁切：以鄰近皮膚為 LAB 基準，限制嘴唇色彩與口內亮部調整；保護暗部，不將原照直接貼到皮膚。眼瞼僅在雙眼偏差方向一致時嘗試受限變形。兩種強度均重渲染並執行 MediaPipe 全臉、輪廓及局部回歸檢查。只有局部指標改善、全臉不顯著退步、彩色與灰模姿勢 PASS、AI 配對比較偏好候選才採用。保留拒絕候選及同角度圖；最佳模型仍需要人工審核。
+
 ## AI provider
 
 設定 `PHOTO_COACH_AI_COMMAND` 時，命令會接收階段名稱（analysis、review、refine 或 compare）、request JSON 路徑及 response JSON 路徑。Request 含 prompt 和本機 images 路徑；response 必須符合 prompt 的 JSON 格式。未配置命令時使用已配置的 OPENAI_API_KEY、OpenAI SDK，`PHOTO_COACH_VISION_MODEL` 可設定 vision model。圖像生成服務另依 [PHOTO_COACH.md](PHOTO_COACH.md) 配置。不自動安裝套件、不自動下載模型或向未知服務傳資料。
