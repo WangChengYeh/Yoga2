@@ -81,6 +81,12 @@ export function createMyBuildings({ host = createHost(), store = createBundleSto
         return { ok: false, why: one ? '這個字串還沒有蓋好的房子。' : '還沒有公開的房子。', list: [] };
       } catch (error) { onFailure('levels', 'MY_BUILDING_FAILED', { stage: 'browse', error }); return { ok: false, why: '現在連不到主機，晚一點再看。', list: [] }; }
     },
+    /** The public strings (issue 1088): [{ id, count, names }], or { why } when there is none or no host. */
+    async players() {
+      try { const { status, data } = await host.ask('/api/players/public'); const list = status === 200 && Array.isArray(data) ? data.filter(o => /^[0-9a-f]{16}$/.test(o?.id || '')) : [];
+        return list.length ? { ok: true, list: list.map(o => ({ id: o.id, count: Number(o.count) || 0, names: (o.names || []).map(n => String(n).slice(0, 12)) })) } : { ok: false, why: '還沒有公開的字串。', list: [] };
+      } catch (error) { onFailure('levels', 'MY_BUILDING_FAILED', { stage: 'players', error }); return { ok: false, why: '現在連不到主機，晚一點再看。', list: [] }; }
+    },
     /** Its picture to choose by: a URL, or '' when it has none. */
     async look(one) { try { const bytes = await host.take(`/api/building/${one}/look.jpg`); return URL.createObjectURL(new Blob([bytes], { type: 'image/jpeg' })); } catch { return ''; } },
     /** Out of the block (issue 1075): off this device; it stays on our Drive, so its ID brings it back. The town is laid out again at a free moment. */

@@ -353,6 +353,7 @@ class BuildingTests(unittest.TestCase):
         self.assertEqual(taken.exception.code, 409)
         self.assertEqual(post('/api/building/bbbbbbbbbbbbbbbb/claim', b'', {'X-Player-Id': me}).status, 200, 'its own again: fine')
         self.assertEqual(get(f'/api/player/{other}/buildings'), [])
+        self.assertEqual(get('/api/players/public'), [{'id': me, 'count': 2, 'names': ['燈塔', '舊屋']}], 'issue 1088: the strings, how many, their names')
         with self.assertRaises(urllib.error.HTTPError) as none:
             urllib.request.urlopen(base + '/api/building/aaaaaaaaaaaaaaaa/look.jpg')
         self.assertEqual(none.exception.code, 404)

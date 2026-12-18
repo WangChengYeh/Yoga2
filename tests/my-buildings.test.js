@@ -82,7 +82,7 @@ test('issue 1056: while it listens the panel has a box to type in; what is typed
 
 test('我的街區 with none yet says so, and how to begin', async () => {
   const c = createCompany({ mine: { list: [], room: 16, me: '1111222233334444', ask: async () => ({ ok: true }), watch() {} } }); c.enter();
-  await c.choose(c.view.options.findIndex(o => o.text === '我的街區')); assert.match(c.view.ask, /還沒有房子/); assert.deepEqual(c.view.options.map(o => o.text), ['我的字串', '看別人的房子', '公開的房子', '回上一頁']);
+  await c.choose(c.view.options.findIndex(o => o.text === '我的街區')); assert.match(c.view.ask, /還沒有房子/); assert.deepEqual(c.view.options.map(o => o.text), ['我的字串', '看別人的房子', '公開的房子', '公開的字串', '回上一頁']);
 });
 
 test('issue 1066: one kept in 我的街區 is a choice that walks her there', async () => {
@@ -166,7 +166,19 @@ test('issue 1084: one string per device goes with every request; a friend\'s str
   const c = createCompany({ mine, copy: async () => true }); c.enter(); await c.choose(c.view.options.findIndex(o => o.text === '我的街區'));
   await c.choose(c.view.options.findIndex(o => o.text === '我的字串')); assert.match(c.view.warning, /1111222233334444/);
   await c.choose(c.view.options.findIndex(o => o.text === '看別人的房子')); c.heard(`他的字串是 ${friend}`); for (let i = 0; i < 8; i++) await new Promise(r => setTimeout(r, 0));
-  assert.equal(c.view.ask, '這個字串的房子'); const [first, second] = c.view.options; assert.equal(first.text, '歷史課堂'); assert.equal(first.lacks, '已在你的街區'); assert.equal(second.text, '燈塔'); assert.match(second.side, /加進來/);
+  assert.equal(c.view.ask, `#${friend.slice(0, 8)} 的房子`); const [first, second] = c.view.options; assert.equal(first.text, '歷史課堂'); assert.equal(first.lacks, '已在你的街區'); assert.equal(second.text, '燈塔'); assert.match(second.side, /加進來/);
   assert.ok(globalThis.URL.createObjectURL ? true : true); await c.choose(1); assert.ok(mine.list.some(o => o.id === 'c'.repeat(16) && o.from === 'other'));
   await c.choose(c.view.options.findIndex(o => o.text === '回上一頁')); await c.choose(c.view.options.findIndex(o => o.text === '公開的房子')); assert.equal(c.view.ask, '公開的房子'); assert.equal(c.view.options[0].text, '書店');
+});
+
+test('issue 1088: the public strings, each with how many and a few names; a tap shows that one\'s buildings, and back returns to the strings', async () => {
+  const me = '1111222233334444', friend = '9999888877776666', asked = [];
+  const mine = { list: [], room: 16, me, watch() {}, look: async () => '', take: async () => ({ ok: true }),
+    players: async () => ({ ok: true, list: [{ id: me, count: 1, names: ['歷史課堂'] }, { id: friend, count: 3, names: ['燈塔', '書店', '茶屋'] }] }),
+    browse: async given => { asked.push(given); return { ok: true, list: [{ id: 'c'.repeat(16), name: '燈塔' }] }; } };
+  const c = createCompany({ mine }); c.enter(); await c.choose(c.view.options.findIndex(o => o.text === '我的街區'));
+  await c.choose(c.view.options.findIndex(o => o.text === '公開的字串')); assert.match(c.view.ask, /公開的字串/);
+  const [first, second] = c.view.options; assert.equal(first.text, '#99998888'); assert.equal(first.side, '3 棟：燈塔、書店'); assert.equal(second.text, '#11112222（你）');
+  await c.choose(0); assert.deepEqual(asked, [friend]); assert.equal(c.view.ask, '#99998888 的房子'); assert.equal(c.view.options[0].text, '燈塔');
+  await c.choose(c.view.options.findIndex(o => o.text === '回上一頁')); assert.match(c.view.ask, /公開的字串/);
 });
