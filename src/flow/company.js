@@ -10,10 +10,13 @@ export function createCompany({ mine, pick = pickPicture, say = () => {}, change
   const turn = to => { page = to; line = ''; listening = false; changed(); return true; };
   const options = () => {
     // One kept is one to go to (issue 1066: 「不知道我的房子在哪裡？」): a tap walks her there, as 「去<its name>」 does.
+    // Issue 1075: one out of the block; its ID is said, so it can come back.
+    if (page === 'remove') return [...mine.list.map(o => ({ text: o.name || `#${o.id.slice(0, 4)}`, side: '按一下移走', does: async () => { await mine.remove(o.id); tell(`移走了「${o.name || '這一棟'}」。要加回來，用 ID：${o.id}`); page = 'mine'; changed(); return true; } })), { text: '回上一頁', does: () => turn('mine') }];
     if (page === 'mine') return [...mine.list.map(o => (o.state === 'kept' ? { text: o.name || `#${o.id.slice(0, 4)}`, side: '按一下走過去', does: () => { const said = go(`own-${o.id.slice(0, 8)}`); if (said) say(said); return Boolean(said); } }
       : { text: o.name || `#${o.id.slice(0, 4)}`, lacks: STATE[o.state] || o.state, does: () => (o.why ? (tell(o.why), true) : false) })),
       // Issue 1075: a building goes to a friend by its ID; one of theirs comes in by the ID they give.
       ...(mine.list.some(o => o.state === 'kept') ? [{ text: '房子的 ID', side: '給朋友加', does: () => (tell(mine.list.filter(o => o.state === 'kept').map(o => `${o.name || '#'}：${o.id}`).join('　')), true) }] : []),
+      ...(mine.list.length ? [{ text: '移走一棟', side: '可以用 ID 加回來', does: () => turn('remove') }] : []),
       { text: '用 ID 加別人的房子', ...(mine.room <= 0 ? { lacks: '街區滿了' } : {}), does: () => { listening = 'id'; tell('請說或打朋友給你的 ID（16 個英文字母和數字）'); return true; } },
       { text: '回上一頁', does: () => turn('main') }];
     return [
@@ -29,7 +32,7 @@ export function createCompany({ mine, pick = pickPicture, say = () => {}, change
     if (done.ok) { text = ''; photo = null; onRuntime('company', { phase: 'sent' }); tell('收到了！蓋好會出現在「我的街區」，關掉 App 也沒關係。'); } else tell(done.why); return done.ok;
   }
   return {
-    get view() { return { doing: '蓋一棟自己的房子', ask: page !== 'mine' ? '想蓋什麼樣的房子？' : mine.list.length ? '我的街區' : '我的街區還沒有房子：回上一頁說說想要的房子，或用朋友給的 ID 加一棟', note: `還可以蓋 ${Math.max(0, mine.room)} 棟`, warning: line, meters: [], ...(listening ? { write: '例如：海邊的紅色燈塔' } : {}), options: options().map(({ does, ...o }, index) => ({ index, ...o })) }; },
+    get view() { return { doing: '蓋一棟自己的房子', ask: page === 'remove' ? '要移走哪一棟？' : page !== 'mine' ? '想蓋什麼樣的房子？' : mine.list.length ? '我的街區' : '我的街區還沒有房子：回上一頁說說想要的房子，或用朋友給的 ID 加一棟', note: `還可以蓋 ${Math.max(0, mine.room)} 棟`, warning: line, meters: [], ...(listening ? { write: listening === 'id' ? '例如：637502eb60b8d988' : '例如：海邊的紅色燈塔' } : {}), options: options().map(({ does, ...o }, index) => ({ index, ...o })) }; },
     async choose(i) { return (await options()[i]?.does()) || false; },
     chooseById: async () => false,
     /** What was said in the room: the description, while it is listened for. → the answer, or null when it was not for this. */
