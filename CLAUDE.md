@@ -101,6 +101,13 @@ Claude Code 的 `/goal` 會讓 Claude 一輪接一輪做下去，直到條件達
 - Android 測試機（人 2026-12-13，issue 338）：OPPO 手機常駐測試，不用人碰手機（USB 或 Wi-Fi）。Mac 背景跑 `scripts/android-tester.mjs`：最新的 main 先測網頁版（手機的 Chromium，`scripts/android-web-test.sh`），再測 App 版，都測過就等。每一輪抓回 logcat、每 30 秒記憶體和溫度、除錯包，畫事件圖（`scripts/test-timeline.py`，每一步和 `scripts/test-budgets.json` 的預期時間比），有失敗或改進目標就開「[Android 測試]」issue。這些 issue 是測試結果，照人自己的 issue 處理順序修，但不算人的指令。
 - 文件只寫現在的做法。不用了的內容移到 `docs/archive/`，或直接刪掉；行為改了，同一個 PR 就要改文件。
 - 圖像錯（缺圖、換錯圖）是程式 bug。為了手機縮小貼圖或模型可以。
+- **Cosplay 的主機程式由 ChatGPT 改，Claude 不改**（人 2026-12-18：「cosplay 的主機程式修改改成ChatGPT 處理」）。主機程式是把玩家上傳的圖做成 GLB 的那一段：
+  - `report-server/outfits.py`、`report-server/outfit-rules.json`（拒絕的條件）
+  - `scripts/outfit-job.mjs`
+  - `scripts/coach/` 裡的 `find_clothes.swift`、`read_clothes.py`、`bake-wear.mjs`、`glb-wear.mjs`、`reference.mjs`、`reference.json`、`try_on.mjs`
+  - 它們的測試：`tests/slow/outfit-reader.test.js`、`report-server/test_server.py` 的 `OutfitTests`
+
+  Claude 看到這一段的問題（玩家回報、主機留下的失敗圖 `~/Documents/yoga2/failed/`、測試失敗）就**發 issue 交給 ChatGPT**，標題開頭寫 `[主機]`。issue 裡寫清楚：什麼圖、哪一步錯、看到什麼、期望什麼，不放玩家的照片。Claude 不修，PR 也不由 Claude 開。主機要重開、要在背景跑著（`report-server/tunnel.py`），還是 Claude 做。App 這一邊仍由 Claude 改：`src/flow/my-outfit.js`、`src/coach/model/wear.js`、`src/coach/model/clothes.js`、`src/devices/net/host.js`、`src/flow/wardrobe.js`。兩邊之間的介面（上傳和取回的網址、`scenes[0].extras.yoga2Wear` 的格式）要改的話，先在 issue 講好再動。
 
 ## Issue
 
