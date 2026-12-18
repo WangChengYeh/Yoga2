@@ -290,6 +290,10 @@ class OutfitTests(unittest.TestCase):
             self.assertEqual(refused.exception.code, code, one)
         self.assertEqual(get(f'/api/player/{other}/outfits'), [{'id': 'bbbbbbbbbbbbbbbb', 'coach': 'luna'}])
         self.assertEqual(json.load(open(os.path.join(keep, 'outfit-owners.json'))), {'aaaaaaaaaaaaaaaa': me, 'bbbbbbbbbbbbbbbb': other})
+        import outfit_owners
+        both = outfit_owners.OutfitOwners(made, lambda: {'cywang': [me, other]})
+        self.assertEqual([o['id'] for o in both.made(me)], ['aaaaaaaaaaaaaaaa', 'bbbbbbbbbbbbbbbb'], 'a device with a name lists all the name has')
+        self.assertEqual([o['id'] for o in both.made('cywang')], ['aaaaaaaaaaaaaaaa', 'bbbbbbbbbbbbbbbb'])
         httpd.shutdown()
 
 

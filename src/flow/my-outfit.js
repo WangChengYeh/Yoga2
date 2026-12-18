@@ -8,15 +8,15 @@ import { createHost } from '../devices/net/host.js?v=0.18.102';
 import { pickPicture } from '../devices/display/pick-picture.js?v=0.18.102';
 import { saveFile, savedMessage } from './save-file.js?v=0.18.102';
 import { createCoachSwitch } from '../coach/model/coach-glb.js?v=0.18.102';
-import { stringOf } from '../devices/net/player.js?v=0.18.102';
+import { stringOf, playerId } from '../devices/net/player.js?v=0.18.102';
 
 // MADE_KEY: every one made for this device, newest first (issue 1118: 「我有做GLB怎麼沒得選」), to be chosen again; the host keeps each by its ID.
-export const MY_OUTFIT_KEY = 'yoga2.my-outfit.v1', MADE_KEY = 'yoga2.my-outfits.v1', MOST = 12, EVERY = 15000;
+export const MY_OUTFIT_KEY = 'yoga2.my-outfit.v1', MADE_KEY = 'yoga2.my-outfits.v1', MOST = 40, EVERY = 15000;
 const newId = () => [...crypto.getRandomValues(new Uint8Array(8))].map(b => b.toString(16).padStart(2, '0')).join('');
 
 /** base(): the id of the coach the person has now (luna, orange, man; of a coach of their own making, the one it was made of). */
 // free(): a moment when the page may start again (not in a lesson, a show or a level, except the Cosplay 館): putting the new coach on starts the page again.
-export function createMyOutfit({ clothes = null /* coach/model/clothes.js */, free = () => true, base = () => 'luna', host = createHost(), net = theNet, pick = pickPicture, save = saveFile, change = createCoachSwitch(), storage = globalThis.localStorage, id = newId, later = setTimeout,
+export function createMyOutfit({ clothes = null /* coach/model/clothes.js */, free = () => true, base = () => 'luna', host = createHost(), net = theNet, pick = pickPicture, save = saveFile, change = createCoachSwitch(), storage = globalThis.localStorage, id = newId, later = setTimeout, player = playerId,
   changed = () => {}, onRuntime = () => {}, onFailure = () => {} } = {}) {
   const read = () => { try { return JSON.parse(storage?.getItem(MY_OUTFIT_KEY)) || {}; } catch { return {}; } };
   let kept = read(), line = '', busy = false, watching = false, gone = false; // kept: { id, coach, state: 'sent' | 'failed', why }
@@ -51,6 +51,12 @@ export function createMyOutfit({ clothes = null /* coach/model/clothes.js */, fr
   async function claim() {
     if (claiming) return; claiming = true;
     for (const o of made.filter(m => !m.claimed)) { try { const { status } = await host.send(`/api/outfit/${o.id}/claim`, '', {}); if (status === 200 || status === 409 || status === 404) keepMade(made.map(m => (m.id === o.id ? { ...m, claimed: status === 200 || 'other' } : m))); } catch { claiming = false; return; } }
+    // Those the host has under this player's string (and its name: the person, 「我的造型？cywang」), made on another phone or before the list.
+    try {
+      const me = player(); if (!ID.test(me || '')) return; const { status, data } = await host.ask(`/api/player/${me}/outfits`); if (status !== 200 || !Array.isArray(data)) return;
+      const more = data.filter(o => ID.test(o?.id || '') && !made.some(m => m.id === o.id)).reverse().map(o => ({ id: o.id, coach: COACHES.some(c => c.id === o.coach) ? o.coach : 'luna', claimed: true }));
+      if (more.length) { keepMade([...made, ...more]); changed(); }
+    } catch { /* next time in the room */ }
   }
   function watch() { void claim(); if (watching) return; watching = true; const again = async () => { if (kept.state !== 'sent' || gone || !watching) { watching = false; return; } await look(); later(again, EVERY); }; later(again, 0); }
   return {
