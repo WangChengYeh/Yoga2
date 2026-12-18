@@ -1,7 +1,7 @@
 // IC設計龍頭's venue, by gkmike: a curved-glass IC design HQ behind a circuit-board
 // three-way fork. Luna drives a little train carrying five employees; each month it
 // speeds at three gates named for the decision cards. Only draws the simulation.
-import { place } from '../show-kit/place.js?v=0.18.78';
+import { place } from '../show-kit/place.js?v=0.18.79';
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const RARITY_COLOR = { N: '#8fb8d8', R: '#3ec6ff', SR: '#b478ff', SSR: '#ffb52e', EX: '#ff5a3c', '☠': '#ff2e4d' };
