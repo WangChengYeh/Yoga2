@@ -294,7 +294,38 @@ class OutfitTests(unittest.TestCase):
         both = outfit_owners.OutfitOwners(made, lambda: {'cywang': [me, other]})
         self.assertEqual([o['id'] for o in both.made(me)], ['aaaaaaaaaaaaaaaa', 'bbbbbbbbbbbbbbbb'], 'a device with a name lists all the name has')
         self.assertEqual([o['id'] for o in both.made('cywang')], ['aaaaaaaaaaaaaaaa', 'bbbbbbbbbbbbbbbb'])
+        # issue 1146 「不滿意的要移除」: off the owner's list, by the owner only; the GLB stays
+        with self.assertRaises(urllib.error.HTTPError) as refused:
+            post('/api/outfit/bbbbbbbbbbbbbbbb/remove', {'X-Player-Id': me})
+        self.assertEqual(refused.exception.code, 409, 'not yours')
+        self.assertEqual(json.load(post('/api/outfit/bbbbbbbbbbbbbbbb/remove', {'X-Player-Id': other})), {'removed': True})
+        self.assertEqual(get(f'/api/player/{other}/outfits'), [])
+        self.assertEqual([o['id'] for o in both.made('cywang')], ['aaaaaaaaaaaaaaaa'], 'a name does not list it either')
+        self.assertTrue(os.path.isfile(made.path('bbbbbbbbbbbbbbbb')), 'the GLB is kept')
         httpd.shutdown()
+
+    def test_issue_1147_small_picture_drawn_once(self):
+        _, made, keep, _ = self.make()
+        import outfit_thumbs
+        ran = []
+        def run(args, **_):
+            ran.append(args)
+            open(args[args.index('--') + 2], 'wb').write(b'\xff\xd8 small')
+        glb = made.path('aaaaaaaaaaaaaaaa')
+        open(glb, 'wb').write(b'glTF')
+        thumbs = outfit_thumbs.OutfitThumbs(made, blender=lambda: '/x/blender', run=run)
+        self.assertEqual(thumbs.get('aaaaaaaaaaaaaaaa'), b'\xff\xd8 small')
+        self.assertEqual(thumbs.get('aaaaaaaaaaaaaaaa'), b'\xff\xd8 small')
+        self.assertEqual(len(ran), 1, 'drawn once, kept beside the GLBs')
+        self.assertTrue(os.path.isfile(os.path.join(keep, 'thumbs', 'aaaaaaaaaaaaaaaa.jpg')))
+        for one, code in (('bbbbbbbbbbbbbbbb', 404), ('nope', 400)):
+            with self.assertRaises(server.OutfitError) as refused:
+                thumbs.get(one)
+            self.assertEqual(refused.exception.status, code)
+        os.remove(os.path.join(keep, 'thumbs', 'aaaaaaaaaaaaaaaa.jpg'))
+        with self.assertRaises(server.OutfitError) as none:
+            outfit_thumbs.OutfitThumbs(made, blender=lambda: None, run=run).get('aaaaaaaaaaaaaaaa')
+        self.assertEqual(none.exception.status, 503, 'no Blender here')
 
 
 

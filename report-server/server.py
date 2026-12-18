@@ -21,6 +21,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from outfits import MAX_PICTURE, OutfitError, Outfits, drive_folder  # noqa: E402
 from buildings import BuildingError, Buildings  # noqa: E402
 from outfit_owners import OutfitOwners  # noqa: E402
+from outfit_thumbs import OutfitThumbs  # noqa: E402
 
 REPO = 'WangChengYeh/Yoga2'
 LABEL = 'app-report'
@@ -266,6 +267,7 @@ class Reports:
 
 def handler(reports, outfits=None, buildings=None):
     owners = OutfitOwners(outfits, buildings.names if buildings else dict) if outfits else None  # whose each 造型 is (issue 1087)
+    thumbs = OutfitThumbs(outfits) if outfits else None  # each 造型's small picture (issue 1147)
     class Handler(BaseHTTPRequestHandler):
         def cors(self):
             self.send_header('Access-Control-Allow-Origin', '*')
@@ -334,6 +336,20 @@ def handler(reports, outfits=None, buildings=None):
                 except OutfitError as error:
                     return self.reply(error.status, {'error': str(error)})
             # 客製化 (outfits.py): how far one is, and the GLB itself, for whoever knows its ID.
+            drawn = re.match(r'^/api/outfit/([0-9a-f]{16})/thumb\.jpg$', self.path.split('?')[0])
+            if drawn and thumbs:
+                try:
+                    picture = thumbs.get(drawn.group(1))
+                    self.send_response(200)
+                    self.cors()
+                    self.send_header('Content-Type', 'image/jpeg')
+                    self.send_header('Content-Length', str(len(picture)))
+                    self.send_header('Cache-Control', 'private, max-age=86400')
+                    self.end_headers()
+                    self.wfile.write(picture)
+                    return None
+                except OutfitError as error:
+                    return self.reply(error.status, {'error': str(error)})
             found = re.match(r'^/api/outfit/([0-9a-f]{16})(/coach\.glb)?$', self.path.split('?')[0])
             if found and outfits:
                 try:
@@ -380,10 +396,10 @@ def handler(reports, outfits=None, buildings=None):
                 except Exception as error:  # noqa: BLE001
                     print('building failed:', repr(error), file=sys.stderr)
                     return self.reply(500, {'error': 'server error'})
-            wearer = re.match(r'^/api/outfit/([0-9a-f]{16})/claim$', self.path.split('?')[0])
+            wearer = re.match(r'^/api/outfit/([0-9a-f]{16})/(claim|remove)$', self.path.split('?')[0])
             if wearer and owners:
                 try:
-                    return self.reply(200, owners.claim(wearer.group(1), self.headers.get('X-Player-Id', '')))
+                    return self.reply(200, getattr(owners, wearer.group(2))(wearer.group(1), self.headers.get('X-Player-Id', '')))
                 except OutfitError as error:
                     return self.reply(error.status, {'error': str(error)})
             if self.path.split('?')[0] == '/api/outfit' and outfits:

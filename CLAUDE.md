@@ -108,7 +108,7 @@ Claude Code 的 `/goal` 會讓 Claude 一輪接一輪做下去，直到條件達
   - `scripts/coach/` 裡的 `find_clothes.swift`、`read_clothes.py`、`bake-wear.mjs`、`glb-wear.mjs`、`reference.mjs`、`reference.json`、`try_on.mjs`
   - 它們的測試：`tests/slow/outfit-reader.test.js`、`report-server/test_server.py` 的 `OutfitTests`
 
-  造型是誰的（玩家字串）不在這一段：`report-server/outfit_owners.py` 和它的測試 `test_issue_1087_whose_outfit_by_player_string` 是 Claude 的（人 2026-12-19，#1087：「這都是Claude 要做，ChatGPT 負責從照片到GLB」）。
+  造型是誰的（玩家字串）不在這一段：`report-server/outfit_owners.py` 和它的測試 `test_issue_1087_whose_outfit_by_player_string` 是 Claude 的；造型小圖 `report-server/outfit_thumbs.py`、`outfit_thumb_blender.py` 也是 Claude 的（人 2026-12-19，#1087：「這都是Claude 要做，ChatGPT 負責從照片到GLB」）。
 
   Claude 看到這一段的問題（玩家回報、主機留下的失敗圖 `~/Documents/yoga2/failed/`、測試失敗）就**發 issue 交給 ChatGPT**，標題開頭寫 `[主機]`。issue 裡寫清楚：什麼圖、哪一步錯、看到什麼、期望什麼，不放玩家的照片。Claude 不修，PR 也不由 Claude 開。**主機的開啟、公開網址和掛掉後重開是 Claude 的**（#1033，人 2026-12-19：「ChatGPT 只負責照片到GLB」）：`report-server/tunnel.py`、`host.py`、`server.py` 的路由由 Claude 改和維護。公開網址兩條一起開：ngrok 的固定網址（人：「Add ngrok」；`~/Documents/yoga2/ngrok.json`）和 Cloudflare 臨時網址（人：「2 tunnels, cloud flare and ngrok」），App 先試 ngrok。實機操作需能存取指定 Mac；詳細步驟見 [report-server/README.md](report-server/README.md)。App 這一邊仍由 Claude 改：`src/flow/my-outfit.js`、`src/coach/model/wear.js`、`src/coach/model/clothes.js`、`src/devices/net/host.js`、`src/flow/wardrobe.js`。兩邊之間的介面（上傳和取回的網址、`scenes[0].extras.yoga2Wear` 的格式）要改的話，先在 issue 講好再動。
 

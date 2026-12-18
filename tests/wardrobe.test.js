@@ -76,3 +76,16 @@ test('issue 1126: 「Bug. 人與人名」: changed where she stands, the room dr
   current = '阿中'; w.view; await new Promise(r => setTimeout(r, 0)); assert.equal(drawn.length, 2, 'the coach changed: drawn again'); assert.equal(drawn[1], '阿中');
   w.view; await new Promise(r => setTimeout(r, 0)); assert.equal(drawn.length, 2, 'once');
 });
+test('issue 1146: 我的造型 has 移除造型; then a tap takes one off until 好了; issue 1147: each button has its small picture', async () => {
+  const { createWardrobe } = await import('../src/flow/wardrobe.js');
+  let list = [{ id: 'a'.repeat(16), coach: 'Luna', number: 2, worn: false, picture: 'data:x' }, { id: 'b'.repeat(16), coach: 'Luna', number: 1, worn: false }]; const removed = [];
+  const mine = { view: { state: 'none', line: '', coach: 'Luna' }, get made() { return list; }, watch() {}, picture: () => undefined, remove: async id => { removed.push(id); list = list.filter(o => o.id !== id); return true; }, again: async () => true };
+  const w = createWardrobe({ mine, clothes: null });
+  const view = () => w.view, pick = text => view().options.find(o => o.text === text).index;
+  await w.choose(view().options.find(o => o.text === '我的造型').index);
+  assert.equal(view().options[0].picture, 'data:x');
+  await w.choose(pick('移除造型')); assert.equal(view().ask, '要拿掉哪一套？');
+  assert.deepEqual(view().options.map(o => o.text), ['造型 2', '造型 1', '好了']);
+  await w.choose(pick('造型 1')); assert.deepEqual(removed, ['b'.repeat(16)]);
+  await w.choose(pick('好了')); assert.ok(view().options.some(o => o.text === '① 存參考圖'));
+});

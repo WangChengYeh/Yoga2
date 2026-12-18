@@ -9,21 +9,23 @@ const MB = n => (n / 1e6).toFixed(1);
 /** current(): the name the coach's GLB is kept under, or null for Luna. changed(): draw the bar again. */
 export function createWardrobe({ clothes = null /* coach/model/clothes.js */, mine = null /* flow/my-outfit.js */, current = () => null, changed = () => {}, say = () => {}, onRuntime = () => {}, onFailure = () => {}, coaches = COACHES, net = theNet, change = createCoachSwitch() } = {}) {
   let redraw = null, drawnFor; // the room's people, drawn again when the coach is no longer the one they were drawn for (issue 1126)
-  let busy = null, line = '', page = 'coach', gone = false, listening = false, theirs = { who: '', list: [] }; // theirs: another string's 造型 (issue 1087) // gone: changed, and the page is starting again: a second tap would write the file once more under it (issue 926)
+  let busy = null, line = '', page = 'coach', gone = false, listening = false, theirs = { who: '', list: [] }, removing = false; // theirs: another string's 造型 (issue 1087) // gone: changed, and the page is starting again: a second tap would write the file once more under it (issue 926)
   const now = () => { const id = coachNow(current())?.id; return coaches.find(c => c.id === id) || null; };
   const under = () => coachUnder(current()); // in clothes of the person's own: the coach it was made of
   const tell = text => { if (line !== text) { line = text; changed(); } };
   // The pages on the one panel: who is the coach; which top; which trousers.
   const PAGES = { top: { ask: '想穿哪件衣服？', own: '原本的衣服' }, bottom: { ask: '想穿哪條褲子？', own: '原本的褲子' } };
-  const turn = to => { page = to; line = ''; listening = false; changed(); say(to === 'coach' ? '想讓誰當教練？' : to === 'mine' ? '做一套自己的造型。' : to === 'theirs' ? '按一下就穿上。' : PAGES[to].ask); if (to === 'mine') mine.watch(); return true; };
+  const turn = to => { page = to; line = ''; listening = false; removing = false; changed(); say(to === 'coach' ? '想讓誰當教練？' : to === 'mine' ? '做一套自己的造型。' : to === 'theirs' ? '按一下就穿上。' : PAGES[to].ask); if (to === 'mine') mine.watch(); return true; };
   const options = () => {
     if (page === 'coach') { const me = now(); return [...coaches.map(c => ({ text: c.name, does: () => coach(c), ...(c === me ? { lacks: '現在的教練' } : c.ready ? { side: c.file ? `${MB(c.bytes)} MB` : '' } : { lacks: '準備中' }) })),
       ...(mine ? [{ text: '我的造型', side: { sent: '製作中', failed: '沒做成' }[mine.view.state] || '', does: () => turn('mine') }] : []),
       ...(clothes ? [{ text: '換衣服', side: clothes.worn('top')?.name || '', does: () => turn('top') }, { text: '換褲子', side: clothes.worn('bottom')?.name || '', does: () => turn('bottom') }] : [])]; }
-    if (page === 'mine') return [...(mine.made || []).map(o => ({ text: `造型 ${o.number}`, does: () => mine.again(o.id), ...(o.worn && under() ? { lacks: '穿著' } : { side: o.coach }) })), { text: '① 存參考圖', side: mine.view.coach, does: () => mine.reference() }, { text: '② 上傳新造型', ...(mine.view.state === 'sent' ? { lacks: '製作中' } : {}), does: () => mine.upload() },
+    // 移除造型 (issue 1146): a tap then takes one off, until 好了.
+    if (page === 'mine' && removing) return [...(mine.made || []).map(o => ({ text: `造型 ${o.number}`, picture: o.picture, side: '按一下拿掉', does: () => mine.remove(o.id) })), { text: '好了', side: '不再移除', does: () => { removing = false; line = ''; changed(); return true; } }];
+    if (page === 'mine') return [...(mine.made || []).map(o => ({ text: `造型 ${o.number}`, picture: o.picture, does: () => mine.again(o.id), ...(o.worn && under() ? { lacks: '穿著' } : { side: o.coach }) })), ...(mine.made?.length ? [{ text: '移除造型', side: '不滿意的拿掉', does: () => { removing = true; tell('按一下要拿掉的造型；只從你的清單拿掉。'); return true; } }] : []), { text: '① 存參考圖', side: mine.view.coach, does: () => mine.reference() }, { text: '② 上傳新造型', ...(mine.view.state === 'sent' ? { lacks: '製作中' } : {}), does: () => mine.upload() },
       { text: '看別人的造型', side: '輸入字串', does: () => { listening = true; tell('請說或打朋友給你的字串（16 個英文字母和數字，或一個名字）'); return true; } }, { text: '回上一頁', does: () => turn('coach') }];
     // Another string's (issue 1087: 「輸入別人的 string 就可以拿他的東西」): a tap puts it on, and it joins 我的造型.
-    if (page === 'theirs') { const on = mine.made.find(o => o.worn && under()); return [...theirs.list.map((o, i) => ({ text: `造型 ${i + 1}`, does: () => mine.again(o.id, o.coachId), ...(on?.id === o.id ? { lacks: '穿著' } : { side: o.coach }) })), { text: '回上一頁', does: () => turn('mine') }]; }
+    if (page === 'theirs') { const on = mine.made.find(o => o.worn && under()); return [...theirs.list.map((o, i) => ({ text: `造型 ${i + 1}`, picture: mine.picture?.(o.id), does: () => mine.again(o.id, o.coachId), ...(on?.id === o.id ? { lacks: '穿著' } : { side: o.coach }) })), { text: '回上一頁', does: () => turn('mine') }]; }
     const on = clothes.worn(page); return [...clothes.all(page).map(g => ({ text: g.name, does: () => garment(g), ...(g === on ? { lacks: '穿著' } : {}) })), { text: PAGES[page].own, does: () => garment(null), ...(on ? {} : { lacks: '穿著' }) }, { text: '回上一頁', does: () => turn('coach') }];
   };
   async function garment(g) {
@@ -74,7 +76,7 @@ export function createWardrobe({ clothes = null /* coach/model/clothes.js */, mi
     get view() {
       if (redraw && current() !== drawnFor) { drawnFor = current(); const again = redraw; redraw = null; void again(); }
       const me = now();
-      return { doing: '換教練、換衣服', ask: page === 'coach' ? '想讓誰當教練？' : page === 'mine' ? '存參考圖 → 請 AI 換衣服 → 上傳' : page === 'theirs' ? `${theirs.who} 的造型：按一下穿上` : PAGES[page].ask, note: `現在：${me?.name || (under() ? `${under().name}・我的造型` : '你的 GLB')}`, warning: page === 'mine' ? line || mine.view.line : line, meters: [], ...(listening ? { write: '例如：637502eb60b8d988' } : {}), options: options().map(({ does, ...o }, index) => ({ index, ...o })) };
+      return { doing: '換教練、換衣服', ask: page === 'coach' ? '想讓誰當教練？' : page === 'mine' ? (removing ? '要拿掉哪一套？' : '存參考圖 → 請 AI 換衣服 → 上傳') : page === 'theirs' ? `${theirs.who} 的造型：按一下穿上` : PAGES[page].ask, note: `現在：${me?.name || (under() ? `${under().name}・我的造型` : '你的 GLB')}`, warning: page === 'mine' ? line || mine.view.line : line, meters: [], ...(listening ? { write: '例如：637502eb60b8d988' } : {}), options: options().map(({ does, ...o }, index) => ({ index, ...o })) };
     },
   };
 }
