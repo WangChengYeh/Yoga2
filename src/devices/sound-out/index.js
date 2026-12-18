@@ -6,10 +6,10 @@
 //   floor   who has the phone's sound now, her voice or the music: one place decides (floor.js)
 //   wish    「聲音：開／關」 (wish.js)
 // setMuted(on) silences all three at once; pause() / resume() are for pause.js.
-import { setupSoundUnlock } from './music.js?v=0.18.108';
-import { createFloor } from './floor.js?v=0.18.108';
-import { createCheerMusic, CHEERS, cheerScore } from './cheer.js?v=0.18.108';
-import { setupSoundWish } from './wish.js?v=0.18.108';
+import { setupSoundUnlock } from './music.js?v=0.18.109';
+import { createFloor } from './floor.js?v=0.18.109';
+import { createCheerMusic, CHEERS, cheerScore } from './cheer.js?v=0.18.109';
+import { setupSoundWish } from './wish.js?v=0.18.109';
 
 export { CHEERS, cheerScore };
 
