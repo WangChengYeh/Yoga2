@@ -58,9 +58,10 @@ export function createBars(document) {
     },
     caption: { ...caption, set(value) { const n = caption.node(); if (!n) return; const t = caption.set(value); n.hidden = !t; }, hide() { const n = caption.node(); if (n) n.hidden = true; } },
     // { ask, warning?, meters: [{ id, name, value, max, min? }], options: [{ index, text, side, lacks, lesson }], note,
-    //   list: [{ name, hint, won }]: what can be won } or null: nothing asked.
+    //   list: [{ name, hint, won }]: what can be won, write: the example in a box to type in, when it listens for words
+    //   (issue 1056: the mic off, 「請直接說或打字」 had nowhere to type) } or null: nothing asked. What is typed is said (wrote).
     choices: {
-      set(asked, pick = () => {}) {
+      set(asked, pick = () => {}, wrote = () => {}) {
         const box = el(document, 'show-choices'); if (!box) return;
         const key = asked ? JSON.stringify(asked) : ''; if (box.dataset.asked === key) return; box.dataset.asked = key;
         box.hidden = !asked; if (!asked) return;
@@ -74,7 +75,10 @@ export function createBars(document) {
           const b = make('button', 'choice', o.text); b.type = 'button'; b.dataset.choice = o.index; b.disabled = Boolean(o.lacks); if (o.lesson) b.dataset.lesson = '1';
           const side = o.lacks || o.side; if (side) b.append(make('small', '', side)); b.addEventListener('click', () => pick(o.index)); return b;
         });
-        box.replaceChildren(ask, row, ...warning, ...list, ...buttons);
+        const form = asked.write ? [make('form', 'choice-write')] : [];
+        if (form.length) { const input = make('input', ''); input.placeholder = asked.write; input.maxLength = 500; input.setAttribute('aria-label', asked.write); input.autocomplete = 'off'; const send = make('button', '', '好了'); send.type = 'submit';
+          form[0].append(input, send); form[0].addEventListener('submit', e => { e.preventDefault(); const t = input.value.trim(); if (t) wrote(t); }); }
+        box.replaceChildren(ask, row, ...warning, ...form, ...list, ...buttons);
         asked.meters.forEach((m, i) => { const [name, bar, n] = row.children[i].children, min = m.min || 0; name.textContent = m.name; n.textContent = String(m.value); const set = () => { bar.children[0].style.width = `${Math.round((m.value - min) / (m.max - min) * 100)}%`; }; (globalThis.requestAnimationFrame || (f => f()))(set); });
       },
     },

@@ -64,3 +64,15 @@ test('建築公司 said: a choice\'s name chooses it even while it listens; anyt
   assert.equal(picked, 1, 'said while it listens, 「照片」 is the photo choice'); assert.equal(c.view.options[0].side, '一棟有照片牆的綠色小屋');
   said('show_choose', { said: '送出' }); await wait(); assert.equal(sent[0]?.text, '一棟有照片牆的綠色小屋', '「送出」 sends, it is not a house called 送出');
 });
+
+test('issue 1056: while it listens the panel has a box to type in; what is typed is said, by the same one rule', async () => {
+  const { createBars } = await import('../src/devices/bars/index.js'), mine = { list: [], room: 16, ask: async () => ({ ok: true }), watch() {} };
+  const c = createCompany({ mine }); c.enter(); assert.equal(c.view.write, undefined, 'no box before ①');
+  await c.choose(0); assert.match(c.view.write, /例如/);
+  const made = []; const node = tag => { const n = { tagName: tag, children: [], dataset: {}, style: {}, listeners: {}, append(...k) { n.children.push(...k); }, replaceChildren(...k) { n.children = k; }, addEventListener(t, f) { n.listeners[t] = f; }, setAttribute() {} }; made.push(n); return n; };
+  const box = node('div'), document = { getElementById: id => (id === 'show-choices' ? box : null), createElement: node };
+  const typed = []; createBars(document).choices.set(c.view, () => {}, t => typed.push(t));
+  const form = box.children.find(n => n.className === 'choice-write'); assert.ok(form, 'the box is in the same panel');
+  form.children[0].value = ' 海邊的紅色燈塔 '; form.listeners.submit({ preventDefault() {} }); assert.deepEqual(typed, ['海邊的紅色燈塔']);
+  assert.match(c.heard(typed[0]), /記下來了/); assert.equal(c.view.write, undefined, 'the box goes once it is heard');
+});
