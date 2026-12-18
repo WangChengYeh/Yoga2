@@ -2,8 +2,8 @@
 // lesson, a show): one finger goes round her and up and down, two fingers (or the wheel) nearer and farther, a double tap
 // (taps.js, issue 663) puts it back. They change the person's value and nothing else (devices/stage-camera/adjust.js);
 // where that takes the camera is round-eyes.js's.
-import { createTaps } from './taps.js?v=0.18.78';
-import { createPersonAdjust } from '../stage-camera/adjust.js?v=0.18.78';
+import { createTaps } from './taps.js?v=0.18.79';
+import { createPersonAdjust } from '../stage-camera/adjust.js?v=0.18.79';
 
 /**
  * How strongly a finger moves the camera (the person, 2026-12-15: 「觸控不要那麼靈敏！慢慢移！」): degrees per pixel of drag, and
