@@ -89,12 +89,16 @@ export const blockAt = x => (x < TOWN.left / 2 ? TOWN.left : 0);
 export const SEAFRONT = SPOTS.filter(spot => spot.sea).length;
 // wants[i] === 'hill': level i stands on the hill in the east, no lot of the town (level data: hill: true; hill.js).
 // wants[i] === 'sea': level i stands in the first row on the sea (level data: seafront: true).
+// wants[i] = { lot: n }: level i stands on lot n for good (a player's own, the person: 「新房子就是選一個空地蓋」); lot n is
+// where the n-th level would stand on a block without them (lotsOf), so nothing moves when the lots came.
 export function gateSpots(count, wants = [], block = 0) {
   if (count > GATES_PER_MAP) throw new Error(`A map holds ${GATES_PER_MAP} gates; this chapter needs ${count}: split it`);
   if (wants.filter(w => w === 'sea').length > SEAFRONT) throw new Error(`Only ${SEAFRONT} buildings stand on the sea`);
-  const free = [...(block ? LEFT_SPOTS : SPOTS)], out = [];
+  const free = [...(block ? LEFT_SPOTS : SPOTS)], out = [], fixed = k => (Number.isInteger(wants[k]?.lot) ? lotsOf(block)[wants[k].lot] : null);
+  for (let k = 0; k < count; k++) { const s = fixed(k); if (s && free.includes(s)) free.splice(free.indexOf(s), 1); }
   let from = { x: 0, z: 0 };
   for (let k = 0; k < count; k++) {
+    if (fixed(k)) { out.push(fixed(k)); continue; }
     if (wants[k] === 'hill') { out.push(HILL_SPOT); continue; }
     // A level that wants the sea takes a seafront lot; the others leave enough of them for the sea levels still to come.
     const seaLeft = wants.slice(k + 1).filter(w => w === 'sea').length;
@@ -111,6 +115,10 @@ export function gateSpots(count, wants = [], block = 0) {
   }
   return Object.freeze(out);
 }
+
+const lots = new Map();
+/** A block's lots in a lasting order: where its levels stand, one after another, when none has a lot of its own. */
+export const lotsOf = block => { if (!lots.has(block)) lots.set(block, gateSpots(GATES_PER_MAP, ['hall'], block)); return lots.get(block); };
 
 export function routeTo(from, spot) {
   if (spot.hill) return [[spot.x, spot.z]]; // up there it is open; from the town the taxi brings her (play-mode.js goTo)
@@ -155,7 +163,7 @@ export function chapterMap(order, chapterId, done, options) {
   let doorSpot = null;
   for (let index = first; index <= last; index++) {
     const levels = order.filter(level => level.chapterIndex === index), block = levels[0]?.block || 0, door = index === first && nextChapter;
-    const spots = gateSpots(levels.length + (door ? 1 : 0), levels.map((level, i) => (level.hill ? 'hill' : level.seafront ? 'sea' : level.kind === 'hall' || i === 0 ? 'hall' : null)), block);
+    const spots = gateSpots(levels.length + (door ? 1 : 0), levels.map((level, i) => (Number.isInteger(level.lot) ? { lot: level.lot } : level.hill ? 'hill' : level.seafront ? 'sea' : level.kind === 'hall' || i === 0 ? 'hall' : null)), block);
     levels.forEach((level, i) => gates.push(Object.freeze({ ...level, spot: spots[i], open: isOpen(order, done, order.indexOf(level), options), done: Boolean(done?.[level.id]) })));
     if (door) doorSpot = spots.at(-1);
   }

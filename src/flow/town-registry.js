@@ -17,13 +17,13 @@ const ID = /^own-[0-9a-f]{8}$/;
  * One building of the player's own, its four modules' defaults: level { id, name, venue, show? }, building(paint), venue { build }, show (or
  * null). Its id and its venue's are own-<8 hex>, so nothing of the app's is ever replaced. → true: it is in the town now.
  */
-export function addOwn({ level, building, venue, show = null }) {
+export function addOwn({ level, building, venue, show = null, lot = null /* its lot in the block, kept for good (my-buildings.js) */ }) {
   if (!ID.test(level?.id || '') || level.venue !== level.id || (level.show && level.show !== level.id) || typeof building !== 'function' || typeof venue?.build !== 'function') return false;
   if (LEVELS.some(l => l.id === level.id)) return false;
   let mine = CHAPTERS.find(c => c.id === MINE.id);
   if (mine && mine.levels.length >= MINE.most) return false;
   if (!mine) { mine = { id: MINE.id, name: MINE.name, block: MINE.block, levels: [] }; CHAPTERS.push(mine); }
-  LEVELS.push(Object.freeze({ id: level.id, name: String(level.name || '我的房子').slice(0, 20), venue: level.id, show: level.show && show ? level.id : null, own: true }));
+  LEVELS.push(Object.freeze({ id: level.id, name: String(level.name || '我的房子').slice(0, 20), venue: level.id, show: level.show && show ? level.id : null, own: true, ...(Number.isInteger(lot) && lot >= 0 && lot < MINE.most ? { lot } : {}) }));
   mine.levels.push(level.id); VENUES[level.id] = async () => ({ default: venue }); BUILDINGS[level.id] = building;
   if (level.show && show) SHOWS[level.id] = async () => ({ default: show });
   return true;

@@ -246,3 +246,16 @@ test('issue 1104: a building of her own that comes in while she plays is put in 
   const levels = readFileSync(new URL('../src/flow/play-levels.js', import.meta.url), 'utf8');
   assert.match(levels, /let order = levelOrder\(LEVELS, CHAPTERS\)/); assert.match(levels, /grown: \(\) => \{ order = levelOrder\(LEVELS, CHAPTERS\);/);
 });
+
+test('the person: 「新房子就是選一個空地蓋」 (「自動挑空地，已蓋好的不動」): each has a lot for good; one taken away leaves it empty, the next new one takes it', async () => {
+  const { gateSpots, lotsOf, chapterMap } = await import('../src/coach/roam/level-layout.js'); const { TOWN } = await import('../src/coach/roam/level-layout.js');
+  const storage = memory(); storage.setItem('yoga2.my-buildings.v1', JSON.stringify([{ id: 'a'.repeat(16), state: 'kept' }, { id: 'b'.repeat(16), state: 'kept' }, { id: 'c'.repeat(16), state: 'kept' }]));
+  const h = { send: async () => ({ status: 202, data: {} }), ask: async () => ({ status: 200, data: { state: 'building' } }), take: async () => new Uint8Array([1]) };
+  const mine = createMyBuildings({ host: h, store: { put: async () => {}, get: async () => null, remove: async () => {} }, storage, me: () => '1111222233334444', later: () => {} });
+  assert.deepEqual(mine.list.map(o => o.lot), [0, 1, 2], 'those from before get lots in their order: nothing moves');
+  await mine.remove('b'.repeat(16)); assert.deepEqual(mine.list.map(o => o.lot), [0, 2], 'its lot stays empty');
+  await mine.take('d'.repeat(16)); assert.deepEqual(mine.list.map(o => [o.id[0], o.lot]), [['a', 0], ['c', 2], ['d', 1]], 'the new one takes the empty lot');
+  const at = gateSpots(3, [{ lot: 0 }, { lot: 2 }, { lot: 1 }], TOWN.left), order = lotsOf(TOWN.left);
+  assert.deepEqual(at, [order[0], order[2], order[1]], 'each stands on its own lot');
+  assert.deepEqual(gateSpots(3, [{ lot: 0 }, { lot: 2 }], TOWN.left).slice(0, 2), [order[0], order[2]]);
+});
