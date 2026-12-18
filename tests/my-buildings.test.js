@@ -54,3 +54,13 @@ test('建築公司: what is said while it listens is the description; sent; the 
   await pick('我的街區'); assert.equal(c.view.options[0].lacks, '蓋房子中');
   const rooms = createRooms({ kind: () => 'company', wardrobe: { view: 'w' }, company: c }); assert.equal(rooms.view.ask, '我的街區');
 });
+
+test('建築公司 said: a choice\'s name chooses it even while it listens; anything else is the description', async () => {
+  const { createShowSaid } = await import('../src/flow/show-said.js'), sent = [], mine = { list: [], room: 16, ask: async a => { sent.push(a); return { ok: true }; }, watch() {} };
+  let picked = 0; const c = createCompany({ mine, pick: async () => { picked++; return new Blob(['jpg']); } }); c.enter();
+  const said = createShowSaid({ phase: () => 'choose', player: {}, photo: {}, game: () => ({}), pause: { reasons: [] }, dispatch() {}, render() {}, wardrobe: c }), wait = () => new Promise(r => setTimeout(r, 0));
+  said('show_choose', { said: '說說想要的房子' }); assert.match(said('show_choose', { said: '一棟有照片牆的綠色小屋' }), /記下來了/, 'a sentence with a choice\'s word in it is still the description');
+  said('show_choose', { said: '第一個' }); said('show_choose', { said: '照片' }); await wait();
+  assert.equal(picked, 1, 'said while it listens, 「照片」 is the photo choice'); assert.equal(c.view.options[0].side, '一棟有照片牆的綠色小屋');
+  said('show_choose', { said: '送出' }); await wait(); assert.equal(sent[0]?.text, '一棟有照片牆的綠色小屋', '「送出」 sends, it is not a house called 送出');
+});
