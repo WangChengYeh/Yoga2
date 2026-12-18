@@ -32,6 +32,8 @@ const place = (d, out) => { const o = out, p = roadAt(d); const x = p.x - o * Ma
 /** Which of the three sides d metres along the road belongs to: 0 west, 1 south, 2 east (they meet in the corners). */
 const CORNERS = [(ROAD.z - ROAD.corner - ROAD.end) + ROAD.corner * Math.PI / 4, LENGTH - (ROAD.z - ROAD.corner - ROAD.end) - ROAD.corner * Math.PI / 4];
 export const sideAt = d => (d < CORNERS[0] ? 0 : d < CORNERS[1] ? 1 : 2);
+/** Which side a place outside the town is on (0 west, 1 south, 2 east): the hill with the tower is on the east one. */
+export const sideOf = (x, z) => sideAt(alongAt(x, z));
 // Where along the road a place is nearest: d, metres (for heightAt).
 const ALONG = Array.from({ length: Math.ceil(LENGTH) + 1 }, (_, d) => { const p = roadAt(d); return [p.x, p.z]; });
 const alongAt = (x, z) => { let best = Infinity, at = 0; ALONG.forEach(([a, b], d) => { const k = (a - x) ** 2 + (b - z) ** 2; if (k < best) { best = k; at = d; } }); return at; };
@@ -129,13 +131,20 @@ export function createMountains({ lowPower = false } = {}) {
   shared.setIndex(sides.flat()); shared.computeVertexNormals();
   const group = new THREE.Group(), ground = groundMaterial(), plant = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95 }), m = new THREE.Matrix4(), turn = new THREE.Matrix4(), shade = new THREE.Color(), shapes = KINDS.map(make => make()); group.name = 'Yoga2Mountains'; /* userData.whole: somebody is up there (play-mode.js, flow/overlook.js): no side is left out */
   const seenFrom = new THREE.Vector3(), from = camera => group.worldToLocal(seenFrom.copy(camera.position)); // the town may lie deep under the camera (flow/overlook.js)
+  // A side not drawn takes all on it along (issue 1159, 「山上道路不對」: the road up the hill stayed in the air before the town): its
+  // rock and trees as they are drawn, and what others put on it (alongSide: the road up the hill, the tower's house) each frame by
+  // follow(camera); follow(null): all of them (the tower's top sees everything). One answer for all: hidden().
+  const hidden = (side, camera) => Boolean(camera) && !group.userData.whole && sideOver(from(camera)) === side, along = [];
+  group.userData.alongSide = (object, side) => { along.push([object, side]); return object; };
+  group.userData.forget = object => { const i = along.findIndex(([o]) => o === object); if (i >= 0) along.splice(i, 1); };
+  group.userData.follow = camera => { for (const [object, side] of along) object.visible = !hidden(side, camera); };
   sides.forEach((index, side) => {
     const geometry = new THREE.BufferGeometry(); for (const [name, attribute] of Object.entries(shared.attributes)) geometry.setAttribute(name, attribute); geometry.setIndex(index);
-    const rock = new THREE.Mesh(geometry, ground); rock.name = 'Yoga2Rock'; rock.onBeforeRender = (_, __, camera) => geometry.setDrawRange(0, !group.userData.whole && sideOver(from(camera)) === side ? 0 : Infinity); group.add(rock);
+    const rock = new THREE.Mesh(geometry, ground); rock.name = 'Yoga2Rock'; rock.onBeforeRender = (_, __, camera) => geometry.setDrawRange(0, hidden(side, camera) ? 0 : Infinity); group.add(rock);
     shapes.forEach((shape, kind) => {
       const mine = GROWS.filter((g, i) => g[4] === side && g[5] === kind && (!lowPower || i % 2 === 0)), all = new THREE.InstancedMesh(shape, plant, mine.length);
       mine.forEach(([x, y, z, s], i) => { all.setMatrixAt(i, m.makeScale(s, s * (.9 + .3 * hash(i, 2)), s).premultiply(turn.makeRotationY(i * 2.4)).setPosition(x, y, z)); const k = .82 + .36 * hash(i, 5); all.setColorAt(i, kind === 1 && i % 3 === 0 ? shade.setRGB(...(i % 2 ? [3.3, .95, 5.2] : [3.7, 1.35, 6.8])).multiplyScalar(k) /* in blossom */ : shade.setRGB(k * (kind === 3 ? 1 : .92 + .25 * hash(i, 6)), k, k)); });
-      all.onBeforeRender = (_, __, camera) => { all.count = !group.userData.whole && sideOver(from(camera)) === side ? 0 : mine.length; }; group.add(all);
+      all.onBeforeRender = (_, __, camera) => { all.count = hidden(side, camera) ? 0 : mine.length; }; group.add(all);
     });
   });
   return group;

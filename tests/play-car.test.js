@@ -130,3 +130,14 @@ test('the taxi\'s own files carry the release version too', async () => {
   const m = carFiles(); assert.equal(m.resolveURL('./models/taxi/Textures/colormap.png'), `./models/taxi/Textures/colormap.png?v=${APP_VERSION}`);
   assert.equal(m.resolveURL(`./models/taxi/taxi.glb?v=${APP_VERSION}`), `./models/taxi/taxi.glb?v=${APP_VERSION}`); assert.equal(m.resolveURL('blob:x'), 'blob:x');
 });
+
+test('issue 1159 「山上道路不對」: the road up the hill and the tower\'s house go with their side; drawn again from where the side is', async () => {
+  const THREE = await import('three'), { createPlayWorld } = await import('../src/coach/roam/play-world.js');
+  const world = createPlayWorld(), mountains = world.getObjectByName('Yoga2Mountains'), road = world.getObjectByName('Yoga2HillRoad'); world.updateMatrixWorld(true);
+  const camera = new THREE.PerspectiveCamera(), at = (x, y, z) => { camera.position.set(x, y, z); mountains.userData.follow(camera); };
+  at(40, 2, -10); assert.equal(sideOver(camera.position), 2); assert.equal(road.visible, false, 'its side is not drawn: neither is the road on it');
+  at(0, 28, 8); assert.equal(road.visible, true, 'over the town: all of it');
+  at(40, 2, -10); mountains.userData.follow(null); assert.equal(road.visible, true, 'from the tower\'s top (follow(null)): all of it');
+  const slope = { put: (o, x, z) => mountains.userData.alongSide(o, 2), drop: o => mountains.userData.forget(o) };
+  const thing = new THREE.Group(); slope.put(thing, 40, -17); at(40, 2, -10); assert.equal(thing.visible, false); slope.drop(thing); at(0, 28, 8); at(40, 2, -10); assert.equal(thing.visible, false, 'dropped: left as it was');
+});

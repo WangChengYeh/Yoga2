@@ -5,7 +5,8 @@ import * as THREE from 'three';
 import { TOWN, SHORE_Z, BLOCKS } from './level-layout.js?v=0.18.106';
 import { ROAD, WALK, roadAt, roadLength } from './road.js?v=0.18.106';
 import { createHillRoad } from './hill-road.js?v=0.18.106';
-import { createMountains } from './mountains.js?v=0.18.106';
+import { createMountains, sideOf } from './mountains.js?v=0.18.106';
+import { HILL } from './hill.js?v=0.18.106';
 import { grassOn, shadeUnder, plant, pineCrown, skyAndSea, seaStrip, SHALLOWS, WATER } from './town-look.js?v=0.18.106';
 import { createGarden, BLOSSOMS } from './town-garden.js?v=0.18.106';
 import { addDecor, ROUND_TREES, LAMPS, PALMS } from './play-decor.js?v=0.18.106';
@@ -139,7 +140,7 @@ export function createPlayWorld({ lowPower = false } = {}) {
     const back = new THREE.Mesh(board, face); back.position.set(0, 1.9, -.01); back.rotation.y = Math.PI;
     sign.add(p, b, back); world.add(sign);
   }
-  world.add(createMountains({ lowPower }), createHillRoad({ lowPower }));
+  const mountains = createMountains({ lowPower }); world.add(mountains, mountains.userData.alongSide(createHillRoad({ lowPower }), sideOf(HILL.island.x, HILL.island.z))); // the road up the hill goes with its side (issue 1159)
   addDecor(world, { lowPower });
   skyAndSea(world); if (!lowPower) plant(world); const garden = createGarden(world, { layer, lowPower }); world.userData.update = garden.update; // what moves by itself (play-mode.js)
   const under = shadeUnder().trees([...TREES.map(([x, z]) => [x, z, 1.15]), ...ROUND_TREES.map(([x, z]) => [x, z, 1.35]), ...PALMS.map(([x, z]) => [x, z, 1.4]), ...LAMPS.map(([x, z]) => [x, z, .3]), ...BLOSSOMS.map(([x, z, s]) => [x, z, 1.3 * s])]); if (under) world.add(under);

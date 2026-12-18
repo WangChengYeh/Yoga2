@@ -10,6 +10,7 @@ import { createPlayWorld } from './play-world.js?v=0.18.106';
 import { createCar } from './play-car.js?v=0.18.106';
 import { STOPS, otherStop, createTaxiStops } from './taxi-stops.js?v=0.18.106';
 import { onHill, groundAt, offMat } from './hill.js?v=0.18.106';
+import { sideOf } from './mountains.js?v=0.18.106';
 import { createTaxiRide } from './taxi-ride.js?v=0.18.106';
 import { createTownKittens, besideKitten } from './play-kittens.js?v=0.18.106';
 import { routeTo, walkLength } from './level-layout.js?v=0.18.106';
@@ -261,7 +262,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
     for (; dt > .25; dt -= .25) coach.update(.25); // the coach takes at most 0.25 s a step
     const motion = crouched(coach.update(dt), ride.stoop), s = coach.state;
     cheerFollows(s.dance);
-    const high = ground(); mountains.userData.whole = high > .5 || car.state.y > .5;
+    const high = ground(); mountains.userData.whole = high > .5 || car.state.y > .5; mountains.userData.follow?.(camera);
     coachStage.position.set(s.x, high + s.y + (ride.inside || ride.boarding ? 0 : offMat(s.x, s.z)), s.z); coachStage.rotation.set(0, s.heading, 0);
     now.set(s.x, high, s.z);
     const moved = now.clone().sub(last);
@@ -311,7 +312,9 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
   // The town seen from above, out of a level (flow/overlook.js): its taxi drives and its cats move, she is not in it.
   let aliveAt = 0;
   const alive = () => { const t = clock(), dt = Math.min(.25, Math.max(0, t - aliveAt)); aliveAt = t; car.update(dt, null); cats.update(t); world.userData.update(t); };
-  return { taxiStops, alive, setMode, run, speech, cheer, get timeline() { return timeline.map(e => ({ ...e })); }, go, goTo, place, update, setWorld, world, setLevelTool: fn => { levelTool = fn; }, setLeave: fn => { leave = fn; }, active: () => active,
+  // What stands on a slope goes with it when that side is not drawn (issue 1159): the tower's house on the hill.
+  const slope = { put: (object, x, z) => mountains.userData.alongSide(object, sideOf(x, z)), drop: object => mountains.userData.forget(object) };
+  return { slope, taxiStops, alive, setMode, run, speech, cheer, get timeline() { return timeline.map(e => ({ ...e })); }, go, goTo, place, update, setWorld, world, setLevelTool: fn => { levelTool = fn; }, setLeave: fn => { leave = fn; }, active: () => active,
     // The camera (issue 206): aim at a shot; hold the director while something else moves the camera
     // (a door opening); the bird's-eye view (「俯瞰街景」) and how far and how low it may go are the map's.
     // 相機遠近 changed (issue 222): it glides to the new distance.

@@ -62,7 +62,7 @@ export function signSpot(look) {
   return new THREE.Vector3(x, y, z);
 }
 
-export function createGates() {
+export function createGates({ slope = null } = {}) { // slope: what stands on the hill goes with its side (issue 1159)
   const group = new THREE.Group(); group.name = 'Yoga2LevelGates';
   const sign = new THREE.PlaneGeometry(2.4, 1.2), pole = new THREE.CylinderGeometry(.05, .05, 1.2, 6);
   const mark = new THREE.RingGeometry(.5, .68, 28); mark.rotateX(-Math.PI / 2);
@@ -106,6 +106,7 @@ export function createGates() {
     const free = new Set();
     group.traverse(o => { if (o.geometry && !shared.has(o.geometry)) free.add(o.geometry); for (const m of [o.material].flat()) if (m && !shared.has(m)) { free.add(m); if (m.map) free.add(m.map); } });
     for (const x of free) x.dispose();
+    for (const placed of group.children) for (const o of placed.children) slope?.drop(o);
     group.clear(); doors.clear(); stands.clear();
   }
   // map: level-layout.js chapterMap(); each building's meshes carry userData.level (or .chapter).
@@ -168,6 +169,7 @@ export function createGates() {
       // and changed shape as she walked by (issue 874). She, the taxi and the kittens have theirs.
       placed.traverse(o => { o.userData = { ...data }; o.castShadow = false; });
       placed.name = data.level ? `Yoga2Gate-${data.level}` : `Yoga2Door-${data.chapter}`;
+      if (spot.hill) { slope?.put(house, spot.cx, spot.cz); slope?.put(ring, spot.cx, spot.cz); }
       group.add(placed);
     };
     for (const gate of map.gates) add(gate.spot, [`第 ${gate.number} 關`, gate.name], gate.done ? 'done' : gate.open ? 'open' : 'closed', gate.venue, { level: gate.id, open: gate.open });
