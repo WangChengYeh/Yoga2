@@ -76,3 +76,12 @@ curl -fsS http://127.0.0.1:8790/api/status
 另外兩種做法：Tailscale（`tailscale serve 8790`，只有自己的裝置連得到，Mac 和 iPhone 都要裝 App），或自簽憑證（iPhone 要信任憑證）。
 
 固定網址可以寫進 `index.html` 的 `data-report-url`；有設定時，就不讀 `report-url.json`。`?report=<網址>` 只接受這台電腦（`localhost`／`127.0.0.1`）的測試伺服器，只在那次開頁有效、不記住（issue 685：網頁網址不能換掉回報的收件者）。
+
+## 建築公司（issue 1007、1042，Claude 負責）
+
+玩家在 App 的建築公司說想要的房子（可以加一張照片），送到這裡：
+- `POST /api/building`：標頭 `X-Building-Id`（16 個小寫十六進位字），body 是 JSON `{ "text": "…", "photo": "JPEG 的 base64" }`（照片可以沒有）。存進 Drive 的 `yoga2/buildings/<ID>/`（`request.json`、`photo.jpg`），在 GitHub 開一個只寫 ID 的 `[蓋樓請求] <ID>` issue（標籤 `building-request`），回 202。描述和照片不上 GitHub。
+- `GET /api/building/<ID>`：`{ "state": "queued" | "building" | "done" | "failed", "why"?, "name"? }`；沒有這個 ID 回 404。
+- `GET /api/building/<ID>/building.zip`：蓋好（`done`）才給。
+
+`state.json` 和 `building.zip` 由 Claude 蓋樓時用 `scripts/building-pack.mjs` 寫進 Drive。拒絕的條件在 `building-rules.json`，每次收請求都重新讀。程式在 `buildings.py`，測試在 `test_server.py` 的 `BuildingTests`。

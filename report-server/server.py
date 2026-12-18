@@ -19,6 +19,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from outfits import MAX_PICTURE, OutfitError, Outfits, drive_folder  # noqa: E402
+from buildings import BuildingError, Buildings  # noqa: E402
 
 REPO = 'WangChengYeh/Yoga2'
 LABEL = 'app-report'
@@ -88,8 +89,8 @@ class GitHub:
             commit = self.call(f'git/ref/heads/{branch}')['object']['sha']
         return commit
 
-    def create_issue(self, title, body):
-        return self.call('issues', 'POST', {'title': title, 'body': body, 'labels': [LABEL]})
+    def create_issue(self, title, body, labels=(LABEL,)):
+        return self.call('issues', 'POST', {'title': title, 'body': body, 'labels': list(labels)})
 
 
 def read_bundle(data):
@@ -262,12 +263,12 @@ class Reports:
             return {'url': url, 'reused': False}
 
 
-def handler(reports, outfits=None):
+def handler(reports, outfits=None, buildings=None):
     class Handler(BaseHTTPRequestHandler):
         def cors(self):
             self.send_header('Access-Control-Allow-Origin', '*')
             self.send_header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
-            self.send_header('Access-Control-Allow-Headers', 'Content-Type, X-Report-Id, X-Report-Note, X-Outfit-Id, X-Outfit-Coach')
+            self.send_header('Access-Control-Allow-Headers', 'Content-Type, X-Report-Id, X-Report-Note, X-Outfit-Id, X-Outfit-Coach, X-Building-Id')
             self.send_header('Access-Control-Max-Age', '600')
             # Chrome asks before a public https page reaches this computer (Private Network Access).
             self.send_header('Access-Control-Allow-Private-Network', 'true')
@@ -281,6 +282,17 @@ def handler(reports, outfits=None):
             self.end_headers()
             self.wfile.write(body)
 
+        def send_file(self, path, kind):
+            self.send_response(200)
+            self.cors()
+            self.send_header('Content-Type', kind)
+            self.send_header('Content-Length', str(os.path.getsize(path)))
+            self.send_header('Cache-Control', 'private, max-age=86400')
+            self.end_headers()
+            with open(path, 'rb') as f:
+                while chunk := f.read(1 << 20):
+                    self.wfile.write(chunk)
+
         def do_OPTIONS(self):  # noqa: N802
             self.send_response(204)
             self.cors()
@@ -288,7 +300,16 @@ def handler(reports, outfits=None):
 
         def do_GET(self):  # noqa: N802
             if self.path.split('?')[0] in ('/api/status', '/'):
-                return self.reply(200, {'ready': True, 'repo': REPO, 'outfits': bool(outfits)})
+                return self.reply(200, {'ready': True, 'repo': REPO, 'outfits': bool(outfits), 'buildings': bool(buildings)})
+            # 建築公司 (buildings.py): how far one is, and its zip, for whoever knows its ID.
+            asked = re.match(r'^/api/building/([0-9a-f]{16})(/building\.zip)?$', self.path.split('?')[0])
+            if asked and buildings:
+                try:
+                    if not asked.group(2):
+                        return self.reply(200, buildings.state(asked.group(1)))
+                    return self.send_file(buildings.zip(asked.group(1)), 'application/zip')
+                except BuildingError as error:
+                    return self.reply(error.status, {'error': str(error)})
             # 客製化 (outfits.py): how far one is, and the GLB itself, for whoever knows its ID.
             found = re.match(r'^/api/outfit/([0-9a-f]{16})(/coach\.glb)?$', self.path.split('?')[0])
             if found and outfits:
@@ -311,6 +332,17 @@ def handler(reports, outfits=None):
             self.reply(404, {'error': 'not found'})
 
         def do_POST(self):  # noqa: N802
+            if self.path.split('?')[0] == '/api/building' and buildings:
+                try:
+                    length = int(self.headers.get('Content-Length') or 0)
+                    if length <= 0 or length > 8 * 1024 * 1024:
+                        raise BuildingError(413 if length else 411, 'too large' if length else 'length required')
+                    return self.reply(202, buildings.take(self.headers.get('X-Building-Id', ''), self.rfile.read(length), client_ip(self.headers, self.client_address[0])))
+                except BuildingError as error:
+                    return self.reply(error.status, {'error': str(error)})
+                except Exception as error:  # noqa: BLE001
+                    print('building failed:', repr(error), file=sys.stderr)
+                    return self.reply(500, {'error': 'server error'})
             if self.path.split('?')[0] == '/api/outfit' and outfits:
                 try:
                     length = int(self.headers.get('Content-Length') or 0)
@@ -347,6 +379,16 @@ def handler(reports, outfits=None):
     return Handler
 
 
+def building_maker(github):
+    """建築公司, when the Drive folder yoga2 is on this Mac: requests are kept there, an issue with only the ID is filed."""
+    keep = drive_folder()
+    if not keep:
+        print('No Google Drive folder yoga2 here: 建築公司 is off', flush=True)
+        return None
+    print(f'建築公司: requests go to {keep}/buildings', flush=True)
+    return Buildings(keep, lambda title, body: github.create_issue(title, body, labels=('building-request',)).get('html_url'))
+
+
 def outfit_maker():
     """客製化, when the Drive folder yoga2 is on this Mac; its small notes go to ~/Documents/yoga2."""
     keep = drive_folder()
@@ -379,7 +421,7 @@ def main():
     parser.add_argument('--host', default='127.0.0.1')
     parser.add_argument('--port', type=int, default=8790)
     args = parser.parse_args()
-    server = ThreadingHTTPServer((args.host, args.port), handler(Reports(GitHub(token())), outfit_maker()))
+    server = ThreadingHTTPServer((args.host, args.port), handler(Reports(github := GitHub(token())), outfit_maker(), building_maker(github)))
     print(f'Yoga2 report server on http://{args.host}:{args.port} -> {REPO}', flush=True)
     server.serve_forever()
 
