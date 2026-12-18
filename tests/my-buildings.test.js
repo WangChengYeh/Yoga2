@@ -99,3 +99,13 @@ test('issue 1069: a map\'s first building stands nearest the mat, so the first h
   const nearest = Math.min(...gateSpots(16).map(s => walkLength(from, s)));
   assert.equal(walkLength(from, spot), nearest);
 });
+
+test('issue 1076: a kept one is taken again at the start when Claude packed a new version, and only then', async () => {
+  const id = '637502eb60b8d988', storage = memory(), timers = [], kept = new Map(), took = []; let version = 'v1', reloads = 0;
+  storage.setItem(MY_BUILDINGS_KEY, JSON.stringify([{ id, state: 'kept', name: '歷史課堂', at: 1 }])); // kept before versions: taken again once
+  const h = { send: async () => ({ status: 202, data: {} }), ask: async () => ({ status: 200, data: { state: 'done', name: '歷史課堂', version } }), take: async path => { took.push(path); return new Uint8Array([1]); } };
+  const start = () => { const mine = createMyBuildings({ host: h, store: { put: async (k, b) => kept.set(k, b), get: async k => kept.get(k) }, storage, free: () => true, reload: () => reloads++, later: fn => timers.push(fn) }); mine.watch(); return mine; };
+  start(); while (timers.length) await timers.shift()(); assert.equal(took.length, 1); assert.equal(reloads, 1);
+  start(); while (timers.length) await timers.shift()(); assert.equal(took.length, 1, 'the same version: not again'); assert.equal(reloads, 1);
+  version = 'v2'; const mine = start(); while (timers.length) await timers.shift()(); assert.equal(took.length, 2); assert.equal(mine.list[0].version, 'v2'); assert.equal(mine.list[0].state, 'kept');
+});

@@ -4,7 +4,7 @@
 //   node scripts/building-pack.mjs <request id> --read          print what was asked (and where its photo is), and mark it as being built
 //   node scripts/building-pack.mjs <request id> --refuse <why>  not built: the player is told why
 // The zip's entries are stored, not compressed (every phone reads them), named as in src/: levels/<id>.js, buildings/<id>.js,
-// venues/<id>.js, shows/<id>.js. Writes <drive>/buildings/<request id>/building.zip and state.json { state: 'done', name }.
+// venues/<id>.js, shows/<id>.js. Writes <drive>/buildings/<request id>/building.zip and state.json { state: 'done', name, version }.
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -45,6 +45,6 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const manifest = { id, name: level.name, level: `levels/${id}.js`, building: `buildings/${id}.js`, venue: `venues/${id}.js`, show: level.show ? `shows/${id}.js` : null };
   const zip = storedZip([['manifest.json', Buffer.from(JSON.stringify(manifest))], ...await Promise.all(files.map(async ([name, p]) => [name, await readFile(p)]))]);
   const out = join(drive, 'buildings', request); await mkdir(out, { recursive: true });
-  await writeFile(join(out, 'building.zip'), zip); await writeFile(join(out, 'state.json'), JSON.stringify({ state: 'done', name: level.name }));
+  await writeFile(join(out, 'building.zip'), zip); await writeFile(join(out, 'state.json'), JSON.stringify({ state: 'done', name: level.name, version: new Date().toISOString() })); // a new version: the app takes it again (issue 1076)
   console.log(`${join('buildings', request, 'building.zip')}: ${(zip.length / 1024).toFixed(0)} KB, ${level.name}`);
 }
