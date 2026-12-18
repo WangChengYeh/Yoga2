@@ -11,7 +11,7 @@ import { AT_LEAST, createWear, fitted, measure } from '../src/coach/model/wear.j
 import { createWardrobe } from '../src/flow/wardrobe.js';
 import { loadCharacter } from './helpers/character.js';
 
-const read = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8'), memory = (data = {}) => ({ data, getItem: k => data[k] ?? null, setItem: (k, v) => { data[k] = v; } });
+const read = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8'), memory = (data = {}) => ({ data, getItem: k => data[k] ?? null, setItem: (k, v) => { data[k] = v; }, removeItem: k => { delete data[k]; } });
 const make = ({ storage = memory(), offline = false } = {}) => {
   const did = [], body = { wear: (kind, g) => did.push(`${kind} ${g?.id || 'own'}`) }, net = { offline, get: async url => { if (net.offline) throw new Error('offline'); return url; } };
   return { did, storage, net, clothes: createClothes({ storage, net, decode: async () => ({ dispose() {} }), dress: () => body, onFailure: (m, code) => did.push(code) }) };
@@ -50,4 +50,7 @@ test('the program: how to use it, and the photo stays on the computer', () => {
   const run = (...a) => spawnSync(process.execPath, [fileURLToPath(new URL('../scripts/outfit-photo.mjs', import.meta.url)), ...a], { encoding: 'utf8' });
   assert.match(run().stderr, /usage: npm run outfit-photo/); assert.match(run('no-such.jpg', 'x', '一件', '--top').stderr, /No such photo/); assert.match(run('a.jpg', 'x', '一件', '--sleeve', 'long').stderr, /--sleeve: a number/);
   for (const f of ['scripts/outfit-photo.mjs', 'scripts/coach/read_clothes.py', 'scripts/coach/find_clothes.swift']) assert.doesNotMatch(read(f), /https?:|fetch\(|urllib|URLSession|requests/, f);
+});
+test('forget(): what was chosen is put away, and the next coach comes in her own', async () => {
+  const a = make(); await a.clothes.arrive({}); await a.clothes.wear('top', a.clothes.all('top')[0].id); a.clothes.forget(); assert.equal(a.storage.data[CLOTHES_KEY], undefined);
 });
