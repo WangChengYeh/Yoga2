@@ -10,6 +10,7 @@ building.zip and state.json beside the request (scripts/building-pack.mjs); the 
     POST /api/building/<id>/claim      X-Player-Id: an old one (asked before owners) becomes this player's, once
     GET  /api/player/<player id>/buildings   [{"id", "name", "core"?}]: the made ones that player asked for (issue 1084); core: the town's level it is a copy of
     GET  /api/buildings/public         [{"id", "name"}]: every made one (issue 1075: public unless told otherwise)
+    GET  /api/player/<16 hex>/name    {"name"}: the name that string goes by ('' when none; names.json)
     GET  /api/players/public           [{"id", "count", "names"}]: every player string with made ones, newest last (issue 1088)
 
 The owner is a player string (16 hex, X-Player-Id), kept in owner.json beside the request: never in state.json, which packing rewrites. The
@@ -149,13 +150,27 @@ class Buildings:
                 self.own(building_id, owner)
         return {'owner': True}
 
+    def names(self):
+        """A player's chosen name for their device's string (the person: 「My string is cywang」): buildings/names.json { name: 16 hex },
+        set by Claude on the Drive, never in the repo. A name lists that device's buildings and is shown in its place."""
+        try:
+            with open(os.path.join(self.root, 'names.json'), encoding='utf-8') as f:
+                got = json.load(f)
+            return {k: v for k, v in got.items() if OWNER_RE.match(k) and not ID_RE.match(k) and ID_RE.match(str(v))}
+        except (OSError, ValueError, AttributeError):
+            return {}
+
+    def name_of(self, device):
+        return next((name for name, owner in self.names().items() if owner == device), '')
+
     def made(self, owner=None):
-        """The made ones, oldest first: every one, or only one player's."""
+        """The made ones, oldest first: every one, or only one player's (by a device's string or a name)."""
         if owner is not None and not OWNER_RE.match(owner):
             raise BuildingError(400, rules()['why']['id'])
+        whose = {owner, self.names().get(owner)} - {None} if owner is not None else None
         found = []
         for building_id in sorted(os.listdir(self.root)):
-            if not ID_RE.match(building_id) or (owner is not None and self.owner(building_id) != owner):
+            if not ID_RE.match(building_id) or (whose is not None and self.owner(building_id) not in whose):
                 continue
             try:
                 now = self.state(building_id)
@@ -170,6 +185,7 @@ class Buildings:
         by = {}
         for one in self.made():
             owner = self.owner(one['id'])
+            owner = self.name_of(owner) or owner
             if owner:
                 by.setdefault(owner, []).append(one['name'])
         return [{'id': owner, 'count': len(names), 'names': names[:5]} for owner, names in by.items()]
