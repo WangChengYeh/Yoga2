@@ -252,7 +252,8 @@ async function init() {
       complete: () => state.time >= COURSE_DURATION && !state.playing,
     } });
   window.__yoga2Levels = levels;
-  { const own = myBuildings.arrived(); if (own) levels.command({ name: 'go_level', arguments: { id: own } }, 'my-building'); } // the one she tapped, now in the town (issue 1104)
+  // The one she tapped (issue 1104), walked into once it stands in the town: a moment after the start, so asked until it is there.
+  { const own = myBuildings.arrived(), at = Date.now(); const walk = () => { if (!own || Date.now() - at > 30000) return; if (!levels.known?.(own)) { setTimeout(walk, 500); return; } levels.command({ name: 'go_level', arguments: { id: own } }, 'my-building'); }; walk(); }
   myOutfit.watch(); myBuildings.watch(); // one sent before and made while the app was closed: looked for now, worn at the first free moment (the person: 「10 mins 回來就有新的GLB」)
   playMode.setLevelTool(step => levels.command(step, 'tool'));
   $('viewport').appendChild(picture.canvas);

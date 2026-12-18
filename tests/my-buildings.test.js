@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 // 建築公司、我的街區 (issue 1007; the person, 2026-12-18: 「客人講幾句話…做一個building, 弄成zip, 放入app 內」「每個人一個block,16個building」
 // 「就是變成一個issue, 你要收issue, 建building, 跟GLB 一樣放Google drive」).
 import test from 'node:test';
@@ -224,4 +225,10 @@ test('issue 1104: 「點一下加入我的building，再點一下才是go」: on
   assert.equal(reloads.length, 1, 'started again for it'); assert.ok(frees.includes(true), 'even in a room: she waits for it');
   assert.equal(mine.arrived(), `own-${'a'.repeat(8)}`, 'after the start: walk in'); assert.equal(mine.arrived(), null, 'once');
   assert.equal(tower().side, '按一下走過去'); await c.choose(tower().index); assert.deepEqual(went, [`own-${'a'.repeat(8)}`]);
+});
+
+test('issue 1104: after the start, the one she tapped is walked into only once it stands in the town', async () => {
+  const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8'), levels = readFileSync(new URL('../src/flow/play-levels.js', import.meta.url), 'utf8');
+  assert.match(app, /myBuildings\.arrived\(\)[^\n]*levels\.known\?\.\(own\)[^\n]*setTimeout\(walk/, 'asked again until it is there');
+  assert.match(levels, /known: id => order\.some\(l => l\.id === id\)/);
 });
