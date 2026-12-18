@@ -67,3 +67,12 @@ test('issue 926: a kept coach that cannot be read any more is fetched once more 
   const coach = await loadSavedCoach(opts('阿中')); assert.equal(coach.name, '阿中'); assert.equal(coach.glb, good); assert.deepEqual(kept, [[good, '阿中']]); assert.equal(told, 1);
   await assert.rejects(loadSavedCoach(opts('mine.glb')), /I\/O read/); assert.equal(kept.length, 1);
 });
+
+test('issue 1126: 「Bug. 人與人名」: changed where she stands, the room draws the others and the names again for the new coach', async () => {
+  const { createWardrobe } = await import('../src/flow/wardrobe.js'); let current = '阿橘'; const drawn = [];
+  const w = createWardrobe({ current: () => current, net: { get: async () => new Uint8Array() } });
+  const draw = async () => { const got = await w.people({ TextureLoader: class {} , CanvasTexture: class {} }).catch(() => null); drawn.push(got?.me ?? 'x'); got?.whenChanged?.(draw); };
+  await draw(); w.view; assert.equal(drawn.length, 1, 'nothing changed: not drawn again');
+  current = '阿中'; w.view; await new Promise(r => setTimeout(r, 0)); assert.equal(drawn.length, 2, 'the coach changed: drawn again'); assert.equal(drawn[1], '阿中');
+  w.view; await new Promise(r => setTimeout(r, 0)); assert.equal(drawn.length, 2, 'once');
+});
