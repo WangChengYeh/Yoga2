@@ -4,8 +4,8 @@
 // own state; the conversation holds the three and is the only one that knows them all: each gets, by name, only
 // the conversation's steps it needs (its ports), and says what happened through them (issue 657: they used to be
 // installed on this class and read and wrote one another's fields).
-import { Speaker } from '../../devices/sound-out/speaker.js?v=0.18.103';
-import { Listener, Echo, recognitionMessage, isNoise } from '../../devices/mic/index.js?v=0.18.103';
+import { Speaker } from '../../devices/sound-out/speaker.js?v=0.18.104';
+import { Listener, Echo, recognitionMessage, isNoise } from '../../devices/mic/index.js?v=0.18.104';
 
 export { recognitionMessage, isNoise };
 
