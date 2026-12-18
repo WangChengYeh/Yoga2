@@ -24,7 +24,9 @@ def configuration(root, python, path, log):
     return {
         'Label': LABEL,
         'ProgramArguments': [str(python), str(root / 'report-server/host.py'), 'run'],
-        'WorkingDirectory': str(root),
+        # launchd itself may not open anything under ~/Documents (macOS keeps it for apps the person allows): it starts in the home
+        # folder and logs to ~/Library/Logs; python3, which has Full Disk Access, goes into the project folder (run()). 2026-12-19: exit 78.
+        'WorkingDirectory': str(Path.home()),
         'EnvironmentVariables': {'PATH': path},
         'RunAtLoad': True,
         'KeepAlive': True,
@@ -55,6 +57,7 @@ def run():
     while not drive_folder():
         print('Waiting for Google Drive yoga2 folder; host not ready yet', flush=True)
         time.sleep(30)
+    os.chdir(ROOT)
     os.execv(sys.executable, [sys.executable, str(ROOT / 'report-server/tunnel.py')])
 
 
@@ -100,7 +103,7 @@ def main():
         return
     domain = f'gui/{os.getuid()}'
     plist = Path.home() / 'Library/LaunchAgents' / f'{LABEL}.plist'
-    log = Path.home() / 'Documents/Claude/runs/report-tunnel.log'
+    log = Path.home() / 'Library/Logs/yoga2-host.log'
     if args.command == 'install':
         install(domain, plist, log)
     elif args.command == 'status':
