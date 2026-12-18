@@ -6,10 +6,10 @@
 import { createHost } from '../devices/net/host.js?v=0.18.98';
 import { readZip, importBundle, createBundleStore } from '../devices/code/bundle.js?v=0.18.98';
 import { addOwn, MINE } from './town-registry.js?v=0.18.98';
-import { playerId, usePlayer } from '../devices/net/player.js?v=0.18.98';
+import { playerId, usePlayer, stringOf } from '../devices/net/player.js?v=0.18.98';
 
 // A string: a device's (16 hex) or a maker's name given by Claude (「gkmike 就是string」). → the string, or ''.
-export const stringOf = given => { const t = String(given || '').trim().toLowerCase(); return t.match(/[0-9a-f]{16}/)?.[0] || (/^[a-z][a-z0-9_-]{2,31}$/.test(t) ? t : ''); };
+export { stringOf }; // the one rule is player.js's
 export const MY_BUILDINGS_KEY = 'yoga2.my-buildings.v1', EVERY = 30000, MOST_WORDS = 500;
 const newId = () => [...crypto.getRandomValues(new Uint8Array(8))].map(b => b.toString(16).padStart(2, '0')).join('');
 const base64 = async blob => { const b = new Uint8Array(await blob.arrayBuffer()); let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000)); return btoa(s); };

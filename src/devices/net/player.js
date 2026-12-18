@@ -2,6 +2,8 @@
 // player string, 64 random bits made once and kept. It goes with every request to our host (host.js: X-Player-Id), so the host knows whose a
 // building or a coach is; a friend who is given it can list them and choose. It only lists: it never removes or changes anything.
 export const PLAYER_KEY = 'yoga2.player.v1';
+/** What was given as a player string: a device's (16 hex, found inside what was pasted) or a name (names.json); '' when neither. */
+export const stringOf = given => { const t = String(given || '').trim().toLowerCase(); return t.match(/[0-9a-f]{16}/)?.[0] || (/^[a-z][a-z0-9_-]{2,31}$/.test(t) ? t : ''); };
 const make = () => [...crypto.getRandomValues(new Uint8Array(8))].map(b => b.toString(16).padStart(2, '0')).join('');
 /** Binding a new phone (the person: 「做「綁定碼」功能」): this device takes the string a binding code was for. */
 export function usePlayer(id, { storage = globalThis.localStorage } = {}) {

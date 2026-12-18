@@ -20,6 +20,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from outfits import MAX_PICTURE, OutfitError, Outfits, drive_folder  # noqa: E402
 from buildings import BuildingError, Buildings  # noqa: E402
+from outfit_owners import OutfitOwners  # noqa: E402
 
 REPO = 'WangChengYeh/Yoga2'
 LABEL = 'app-report'
@@ -264,6 +265,7 @@ class Reports:
 
 
 def handler(reports, outfits=None, buildings=None):
+    owners = OutfitOwners(outfits, buildings.names if buildings else dict) if outfits else None  # whose each 造型 is (issue 1087)
     class Handler(BaseHTTPRequestHandler):
         def cors(self):
             self.send_header('Access-Control-Allow-Origin', '*')
@@ -324,6 +326,13 @@ def handler(reports, outfits=None, buildings=None):
                     return self.send_file(buildings.zip(asked.group(1)), 'application/zip')
                 except BuildingError as error:
                     return self.reply(error.status, {'error': str(error)})
+            # A player's 造型 (outfit_owners.py, issue 1087): IDs and coaches only.
+            dressed = re.match(r'^/api/player/([0-9a-f]{16}|[a-z][a-z0-9_-]{2,31})/outfits$', self.path.split('?')[0])
+            if dressed and owners:
+                try:
+                    return self.reply(200, owners.made(dressed.group(1)))
+                except OutfitError as error:
+                    return self.reply(error.status, {'error': str(error)})
             # 客製化 (outfits.py): how far one is, and the GLB itself, for whoever knows its ID.
             found = re.match(r'^/api/outfit/([0-9a-f]{16})(/coach\.glb)?$', self.path.split('?')[0])
             if found and outfits:
@@ -371,12 +380,20 @@ def handler(reports, outfits=None, buildings=None):
                 except Exception as error:  # noqa: BLE001
                     print('building failed:', repr(error), file=sys.stderr)
                     return self.reply(500, {'error': 'server error'})
+            wearer = re.match(r'^/api/outfit/([0-9a-f]{16})/claim$', self.path.split('?')[0])
+            if wearer and owners:
+                try:
+                    return self.reply(200, owners.claim(wearer.group(1), self.headers.get('X-Player-Id', '')))
+                except OutfitError as error:
+                    return self.reply(error.status, {'error': str(error)})
             if self.path.split('?')[0] == '/api/outfit' and outfits:
                 try:
                     length = int(self.headers.get('Content-Length') or 0)
                     if length <= 0 or length > MAX_PICTURE:
                         raise OutfitError(413 if length else 411, 'picture too large' if length else 'length required')
-                    return self.reply(202, outfits.take(self.headers.get('X-Outfit-Id', ''), self.headers.get('X-Outfit-Coach', ''), self.rfile.read(length), client_ip(self.headers, self.client_address[0])))
+                    taken = outfits.take(self.headers.get('X-Outfit-Id', ''), self.headers.get('X-Outfit-Coach', ''), self.rfile.read(length), client_ip(self.headers, self.client_address[0]))
+                    owners.own(self.headers.get('X-Outfit-Id', ''), self.headers.get('X-Player-Id', ''))
+                    return self.reply(202, taken)
                 except OutfitError as error:
                     return self.reply(error.status, {'error': str(error)})
                 except ReportError as error:
