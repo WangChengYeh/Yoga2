@@ -17,6 +17,7 @@ export function onLiveInput(document, { drag = () => {}, key = () => {} } = {}) 
   const keys = e => {
     if (e.key === 'ArrowLeft' || e.key === 'a') key(-1);
     else if (e.key === 'ArrowRight' || e.key === 'd') key(1);
+    else if (e.key === 'ArrowUp' || e.key === 'w') key(0);
   };
   const opts = { passive: true };
   document.addEventListener('pointerdown', down, opts);
