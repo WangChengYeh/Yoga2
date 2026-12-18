@@ -4,7 +4,7 @@
 // whatever is painted or modelled there, a little off the skin. So a top and trousers are changed each for itself, and nobody
 // makes a picture for each coach. This module owns what the coach's cloth looks like; who wears what is outfit.js's.
 import * as THREE from 'three';
-import { bonesOf } from '../../show-kit/bones.js?v=0.18.92';
+import { bonesOf } from '../../show-kit/bones.js?v=0.18.93';
 
 // Heights: 1 at the neck's joint, 0 at the hips' joints, −1 at the ankles. Along an arm: 0 at the shoulder, 1 at the wrist.
 /** What every garment covers at least: the sports clothes the coaches come in. A shorter one is made as long as this. */
