@@ -16,7 +16,7 @@
 
 ```sh
 npm run build                 # 靜態網站 dist/；index.html 必須和 src 同步
-npm run test:slow             # tests/slow/：每一版蓋樓介面的範例樓整套走一次；Luna 的每個點都不穿過墊子
+npm run test:slow             # tests/slow/：每一版蓋樓介面的範例樓整套走一次；Luna 的每個點都不穿過墊子；我的造型的讀圖（要 Mac、Blender，約 1.5 分鐘；別的電腦跳過）
 npm run test:settings-layout  # Chromium：全螢幕設定選單 6 種版面
 npm run test:building-api     # Chrome：走進範例樓、看表演、接瑜伽課
 npm run test:coach-render     # Chrome：第一次開網站，教練有畫出來（截圖留在 CI）
@@ -24,7 +24,7 @@ npm run test:pose-sheet       # Chrome：Luna 擺出每一課的姿勢，畫成�
 npm run test:pose-photo       # Luna 的半身圖跑 MediaPipe 骨架（需要 Python 3.12）
 ```
 
-改到哪一塊，合併前在本機跑那一塊的就好，例如改選單跑 `test:settings-layout`，改蓋樓介面跑 `test:slow`。
+改到哪一塊，合併前在本機跑那一塊的就好，例如改選單跑 `test:settings-layout`，改蓋樓介面或主機的讀圖（`scripts/coach/read_clothes.py`）跑 `test:slow`。
 
 `test:coach-render` 用全新的瀏覽器設定檔（上次存的教練 GLB 不會換掉 Luna），等 3D 準備好，再數畫面上半中間「不是背景」的像素。教練藏起來時是 0，會失敗。也檢查沒有要求已移除的學員模型。
 
