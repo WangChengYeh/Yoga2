@@ -40,7 +40,7 @@ export { showNeedsTap, SHOW_END, showEndHold };
 export const ALL_OPEN = true;
 
 export function setupLevels({ pause = null /* flow/pause.js: the one pause; the show's 暫停 button holds it (report 699) */, document, scene, clothes = null /* coach/model/clothes.js */, buildings = null /* flow/my-buildings.js */, mine = null /* flow/my-outfit.js */, coachName = () => null /* the name her GLB is kept under; null: Luna */, practiceView = null, code = null /* devices/code: the app's code files (issue 627) */, onFailure = () => {}, selfProbe = null /* the self-test's look at the devices during a show (app.js) */, ledger = null, venueBytes = () => 0, renderer = null, picture = renderer ? createPicture(renderer) : null, sound = null, voice = { pause: () => false, resume() {} }, quality = () => 'normal', camera, controls, stageCamera = createStageCamera({ camera, controls }), getCoach = () => null, playMode, course, getScores = () => null, storage = globalThis.localStorage, onRuntime = () => {}, onPhase = () => {}, say = () => {}, sayInTurn = say, sayMore = () => {} /* a story is told: more lines are coming (sound-out speech.expect) */, speaking = () => false }) {
-  const order = levelOrder(LEVELS, CHAPTERS);
+  let order = levelOrder(LEVELS, CHAPTERS); // a new one when one of her own comes in (grown)
   let progress = loadProgress(storage), state = initialLevelState(), chapter = currentChapter(order, progress.done);
   let showQuiet = null;
   // The menu's Tour (the person, 2026-12-14: 「menu 里边有一个叫 demo 的…把每一个关都走一次，然后走完就可以结束」;
@@ -543,7 +543,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
     },
     inLevel: () => state.phase !== 'map', stockNext,
     /** In the Cosplay 館, where one changes: the coach, and Luna her clothes (issue 811). */
-    changing: () => state.phase === 'choose', redraw: () => render(), grown: () => { order.splice(0, order.length, ...levelOrder(LEVELS, CHAPTERS)); if (state.phase === 'map') drawMap(); render(); }, // grown: one of her own came in (issue 1104) tellChanging: text => wardrobe.tell(text),
+    changing: () => state.phase === 'choose', redraw: () => render(), grown: () => { order = levelOrder(LEVELS, CHAPTERS); if (state.phase === 'map') drawMap(); render(); }, // grown: one of her own came in (issue 1104) tellChanging: text => wardrobe.tell(text),
     /** Where she is on the map (in a level: in the street before its door), or null in the yoga room; and putting her there (issue 787). */
     whereOnMap() {
       const gate = state.phase !== 'map' && town?.gates.find(g => g.id === state.level); if (gate && gate.kind !== 'hall') return { x: standAt(gate).x, z: gate.spot.street, heading: gate.spot.heading }; // the street's middle, as when she walks out: at a door that faces north the house hides her
