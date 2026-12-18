@@ -2,10 +2,10 @@
 // that come with the app (src/levels/index.js, chapters.js and src/buildings/index.js, made by npm run levels) and those of the player's
 // own block (flow/my-buildings.js: made for them by Claude, kept on their device), added before the town is laid out. Everything that
 // asks which levels there are asks here, so a building of one's own is a level like any other.
-import { LEVELS as THEIRS, VENUES as THEIR_VENUES, SHOWS as THEIR_SHOWS, WITH_FILES } from '../levels/index.js?v=0.18.69';
-import { CHAPTERS as THEIR_CHAPTERS } from '../levels/chapters.js?v=0.18.69';
-import { BUILDINGS as THEIR_BUILDINGS } from '../buildings/index.js?v=0.18.69';
-import { GATES_PER_MAP } from '../coach/roam/level-layout.js?v=0.18.69';
+import { LEVELS as THEIRS, VENUES as THEIR_VENUES, SHOWS as THEIR_SHOWS, WITH_FILES } from '../levels/index.js?v=0.18.70';
+import { CHAPTERS as THEIR_CHAPTERS } from '../levels/chapters.js?v=0.18.70';
+import { BUILDINGS as THEIR_BUILDINGS } from '../buildings/index.js?v=0.18.70';
+import { GATES_PER_MAP } from '../coach/roam/level-layout.js?v=0.18.70';
 
 /** The player's own block: one map of its own (the person, 2026-12-18: 「每個人一個block,16個building」). */
 export const MINE = Object.freeze({ id: 'mine', name: '我的街區', most: GATES_PER_MAP });
