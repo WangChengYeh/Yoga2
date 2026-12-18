@@ -116,3 +116,13 @@ test('ngrok (「Add ngrok」): requests to an ngrok address carry the header tha
   await host.ask('/api/status'); await host.send('/api/x', '', { 'X-Outfit-Id': '1' });
   assert.deepEqual(seen, [['https://calm-otter-1.ngrok-free.app/api/status', { 'ngrok-skip-browser-warning': '1' }], ['https://calm-otter-1.ngrok-free.app/api/x', { 'ngrok-skip-browser-warning': '1', 'X-Player-Id': 'a'.repeat(16), 'X-Outfit-Id': '1' }]]);
 });
+test('two tunnels (「2 tunnels, cloud flare and ngrok」): ngrok first; when it does not answer, the Cloudflare one; an older host with url only still works', async () => {
+  const { createHost } = await import('../src/devices/net/host.js'); const file = j => ({ ok: true, json: async () => ({ content: Buffer.from(JSON.stringify(j)).toString('base64') }) });
+  let published = { url: 'https://calm-otter-1.ngrok-free.app', urls: ['https://calm-otter-1.ngrok-free.app', 'https://a-b.trycloudflare.com'] }, ngrokUp = false; const asked = [];
+  const host = createHost({ atob: s => Buffer.from(s, 'base64').toString('binary'), player: () => '', fetch: async u => { u = String(u); if (u.includes('api.github.com')) return file(published); asked.push(u);
+    if (u.includes('ngrok') && !ngrokUp) throw new TypeError('Failed to fetch'); return new Response('{"ok":1}', { status: 200 }); } });
+  assert.equal((await host.ask('/api/status')).status, 200); assert.deepEqual(asked, ['https://calm-otter-1.ngrok-free.app/api/status', 'https://a-b.trycloudflare.com/api/status']);
+  ngrokUp = true; asked.length = 0; await host.ask('/api/status'); assert.deepEqual(asked, ['https://calm-otter-1.ngrok-free.app/api/status']);
+  const old = createHost({ atob: s => Buffer.from(s, 'base64').toString('binary'), player: () => '', fetch: async u => (String(u).includes('api.github.com') ? file({ url: 'https://c-d.trycloudflare.com' }) : new Response('{}', { status: 200 })) });
+  assert.equal(await old.address(), 'https://c-d.trycloudflare.com');
+});

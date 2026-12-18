@@ -1,8 +1,9 @@
 """Runs the report server behind a tunnel and publishes its address (issue 251).
 
-ngrok first (the person, 2026-12-19: 「Add ngrok」, after the Quick Tunnel's new names stopped resolving): its free plan gives one address
-that never changes. It is used when ngrok is installed, has its token (ngrok config add-authtoken, typed by the person) and the address is
-in ~/Documents/yoga2/ngrok.json {"url": "https://<name>.ngrok-free.app"}. When it keeps stopping at once, the Quick Tunnel below is used.
+Two tunnels at once (the person, 2026-12-19: 「Add ngrok」「2 tunnels, cloud flare and ngrok」), so one going away leaves the other:
+ngrok, whose free plan gives one address that never changes, when ngrok is installed, has its token (ngrok config add-authtoken, typed by
+the person) and the address is in ~/Documents/yoga2/ngrok.json {"url": "https://<name>.ngrok-free.app"}; and the Quick Tunnel below.
+report-url.json lists those that answer, ngrok first; the app tries them in that order.
 
 The person chose the Quick Tunnel (2026-12-13): free, no account, but its https address changes
 every time it starts. So each new address is written to report-url.json on the branch
@@ -45,17 +46,40 @@ def ngrok_url(file=NGROK_FILE, which=shutil.which):
     return url if NGROK_RE.match(url) and which('ngrok') else ''
 
 
-def publish(github, url, now=None):
-    """Writes {url, at} to report-url.json on its own branch (one commit, no history kept)."""
-    data = json.dumps({'url': url, 'at': now or datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')}, indent=1).encode()
+def publish(github, urls, now=None):
+    """Writes {url, urls, at} to report-url.json on its own branch (one commit, no history kept): urls, every tunnel that answers, ngrok
+    first; url, the first of them (for what reads one address only)."""
+    urls = [urls] if isinstance(urls, str) else [u for u in urls if u]
+    data = json.dumps({'url': urls[0] if urls else '', 'urls': urls, 'at': now or datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')}, indent=1).encode()
     blob = github.call('git/blobs', 'POST', {'content': base64.b64encode(data).decode(), 'encoding': 'base64'})['sha']
     tree = github.call('git/trees', 'POST', {'tree': [{'path': FILE, 'mode': '100644', 'type': 'blob', 'sha': blob}]})['sha']
-    commit = github.call('git/commits', 'POST', {'message': f'Report server address {url}', 'tree': tree, 'parents': []})['sha']
+    commit = github.call('git/commits', 'POST', {'message': f'Report server address {" ".join(urls)}', 'tree': tree, 'parents': []})['sha']
     try:
         github.call(f'git/refs/heads/{BRANCH}', 'PATCH', {'sha': commit, 'force': True})
     except ReportError:
         github.call('git/refs', 'POST', {'ref': f'refs/heads/{BRANCH}', 'sha': commit})
     return commit
+
+
+class Addresses:
+    """Both tunnels at once (the person, 2026-12-19: 「2 tunnels, cloud flare and ngrok」): each says when its address answers or is gone,
+    and the list is published again, ngrok first."""
+    ORDER = ('ngrok', 'cloudflare')
+
+    def __init__(self, github, publish=publish):
+        self.github, self.publish, self.now, self.lock = github, publish, {}, threading.Lock()
+
+    def set(self, kind, url):
+        with self.lock:
+            if self.now.get(kind, '') == url:
+                return
+            self.now[kind] = url
+            urls = [self.now[k] for k in self.ORDER if self.now.get(k)]
+            try:
+                self.publish(self.github, urls)
+                print(f'Published {" ".join(urls) or "(none)"} to {BRANCH}/{FILE}', flush=True)
+            except Exception as error:  # noqa: BLE001 — GitHub away: the next change publishes again
+                print(f'publish failed: {error!r}', flush=True)
 
 
 def reachable(url, tries=45, wait=2):
@@ -82,26 +106,37 @@ def main():
     server = ThreadingHTTPServer(('127.0.0.1', args.port), handler(Reports(github), outfit_maker(), building_maker(github)))
     threading.Thread(target=server.serve_forever, daemon=True).start()
     print(f'Yoga2 report server on http://127.0.0.1:{args.port}', flush=True)
-    fixed, quick = ngrok_url(), 0
-    while fixed and quick < 3:  # ngrok stopped (network change, sleep): start again; the address stays, published once more
+    addresses = Addresses(github)
+    fixed = ngrok_url()
+    if fixed:
+        threading.Thread(target=run_ngrok, args=(fixed, args.port, addresses), daemon=True).start()
+    run_cloudflare(args.cloudflared, args.port, addresses)
+
+
+def run_ngrok(fixed, port, addresses):
+    """ngrok stopped (network change, sleep): start again; the address stays. Stopping at once again and again: tried less often."""
+    quick = 0
+    while True:
         started = time.time()
-        tunnel = subprocess.Popen(['ngrok', 'http', str(args.port), f'--url={fixed}', '--log=stdout', '--log-format=logfmt'],
+        tunnel = subprocess.Popen(['ngrok', 'http', str(port), f'--url={fixed}', '--log=stdout', '--log-format=logfmt'],
                                   stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
         threading.Thread(target=lambda t=tunnel: [print('ngrok:', l.strip()[:200], flush=True) for l in t.stdout if 'lvl=eror' in l or 'lvl=crit' in l or 'ERR_' in l], daemon=True).start()
         if reachable(fixed):
-            publish(github, fixed)
-            print(f'Published {fixed} to {BRANCH}/{FILE}', flush=True)
+            addresses.set('ngrok', fixed)
         else:
             print(f'{fixed} did not answer; restarting ngrok', flush=True)
             tunnel.terminate()
         tunnel.wait()
+        addresses.set('ngrok', '')
         quick = quick + 1 if time.time() - started < 120 else 0
-        print(f'ngrok exited ({tunnel.returncode}); restarting in 5 s', flush=True)
-        time.sleep(5)
-    if fixed:
-        print('ngrok keeps stopping: the Quick Tunnel instead', flush=True)
-    while True:  # cloudflared stopped (network change, sleep): start again, publish the new address
-        tunnel = subprocess.Popen([args.cloudflared, 'tunnel', '--no-autoupdate', '--url', f'http://127.0.0.1:{args.port}'],
+        print(f'ngrok exited ({tunnel.returncode}); restarting', flush=True)
+        time.sleep(5 if quick < 3 else 300)
+
+
+def run_cloudflare(cloudflared, port, addresses):
+    """cloudflared stopped (network change, sleep): start again, publish the new address."""
+    while True:
+        tunnel = subprocess.Popen([cloudflared, 'tunnel', '--no-autoupdate', '--url', f'http://127.0.0.1:{port}'],
                                   stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
         published = False
         for line in tunnel.stderr:
@@ -111,16 +146,15 @@ def main():
             if match and not published:
                 url = match.group(0)
                 if reachable(url):
-                    publish(github, url)
-                    print(f'Published {url} to {BRANCH}/{FILE}', flush=True)
+                    addresses.set('cloudflare', url)
                     published = True
                 else:
                     print(f'{url} did not answer; restarting the tunnel', flush=True)
                     tunnel.terminate()
         tunnel.wait()
+        addresses.set('cloudflare', '')
         print(f'cloudflared exited ({tunnel.returncode}); restarting in 5 s', flush=True)
         time.sleep(5)
-
 
 if __name__ == '__main__':
     main()

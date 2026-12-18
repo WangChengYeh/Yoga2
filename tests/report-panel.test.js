@@ -99,7 +99,7 @@ test('no address set: 回報問題 reads the server address the tunnel published
  const content=Buffer.from(JSON.stringify({url:'https://abc-def.trycloudflare.com',at:'2026-12-13T00:00:00Z'})).toString('base64');
  const fetch=async url=>{asked.push(url);if(url===file)return {ok:true,status:200,json:async()=>({content})};return {ok:true,status:200,json:async()=>({url:'https://github.com/WangChengYeh/Yoga2/issues/302'})};};
  const h=harness({addressFile:file,fetch});h.win.atob=s=>Buffer.from(s,'base64').toString('binary');
- try{await h.click('report-problem');assert.deepEqual(asked,[file,'https://abc-def.trycloudflare.com/api/report']);}finally{h.panel.dispose();}
+ try{await h.click('report-problem');assert.deepEqual(asked,[file,'https://abc-def.trycloudflare.com/api/status','https://abc-def.trycloudflare.com/api/report'],'the one that answers (「2 tunnels」: the first may be gone)');}finally{h.panel.dispose();}
  const off=harness({addressFile:file,fetch:async()=>({ok:false,status:404,json:async()=>({})})});
  try{await off.click('report-problem');assert.match(off.node('report-status').textContent,/沒有開/);}finally{off.panel.dispose();}
 });
@@ -119,7 +119,7 @@ test('issue 297: 回報問題 asks for one line first, and sends it as the issue
 test('issue 297: the picture is taken at the press, before the server address is looked up',async()=>{
  const order=[],file='https://api.github.test/report-url.json';
  const h=harness({addressFile:file,capture:(id,images,o)=>{order.push('capture');return pack(id,images,o);},fetch:async url=>{order.push(url===file?'address':'send');return {ok:false,status:404,json:async()=>({})};}});
- try{await h.click('report-problem');assert.deepEqual(order,['capture','address']);}finally{h.panel.dispose();}
+ try{await h.click('report-problem');assert.deepEqual(order.slice(0,2),['capture','address']);assert.ok(!order.includes('send'));}finally{h.panel.dispose();}
 });
 test('issue 297: the display screen picture is its own capture, not the report bundle',async()=>{
  const h=harness();try{await h.click('screen-shot');assert.deepEqual(h.captures[0].options,{images:true});}finally{h.panel.dispose();}
