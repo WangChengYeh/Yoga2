@@ -1,6 +1,6 @@
 // What is seen of the road up the hill (hill.js says where it runs): asphalt with a light line along each edge, the paved square on top, white posts on the valley's side.
 import * as THREE from 'three';
-import { HILL, HILL_SPOT, ROAD_UP, ROAD_DOWN, onHill } from './hill.js?v=0.18.99';
+import { HILL, HILL_SPOT, ROAD_UP, ROAD_DOWN, onHill } from './hill.js?v=0.18.100';
 
 export function createHillRoad({ lowPower = false } = {}) {
   const group = new THREE.Group(); group.name = 'Yoga2HillRoad';
