@@ -1,0 +1,30 @@
+{
+  "about": "客製化（我的造型）什麼時候拒絕一張圖：全部寫在這裡。主機每次收圖都重新讀這個檔，改了存檔就生效，不用重開。說明在 src/outfits/README.md。",
+  "picture": {
+    "maxBytes": 6291456,
+    "kinds": ["jpg", "png", "webp"]
+  },
+  "limits": {
+    "perIpHour": 30,
+    "perDay": 400,
+    "waiting": 8
+  },
+  "keepFailedHours": 24,
+  "reading": {
+    "minFigureShare": 0.02,
+    "skinDistance": 15,
+    "clothShare": 0.5,
+    "minTopRows": 3,
+    "minBottomRows": 3
+  },
+  "why": {
+    "picture": "這個檔案讀不出來，請換一張 JPG 或 PNG。",
+    "background": "看不出人在哪裡，請用素色背景、全身入鏡的圖。",
+    "clothes": "圖裡沒有看到新的衣服，請讓 AI 換上衣服再傳一次。",
+    "coach": "沒有這位教練。",
+    "host": "主機現在不能處理，晚一點再試。",
+    "tooMany": "今天做太多張了，晚一點再試。",
+    "tooLarge": "這張圖太大了，請換小一點的。",
+    "notPicture": "請傳 JPG、PNG 或 WebP 的圖。"
+  }
+}

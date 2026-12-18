@@ -13,6 +13,8 @@ import bpy
 import numpy as np
 
 folder, kind, *more = sys.argv[sys.argv.index('--') + 1:]
+# When what is worn counts as clothes, and when a picture is refused: report-server/outfit-rules.json (「把拒絕的criteria獨立一個json file」).
+RULE = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../report-server/outfit-rules.json'), encoding='utf-8'))['reading']
 def load(name):
     i = bpy.data.images.load(os.path.join(folder, name)); w, h = i.size; a = np.empty(w * h * i.channels, np.float32); i.pixels.foreach_get(a); return a.reshape(h, w, i.channels)[::-1]
 photo = load('photo.jpg')[..., :3].copy(); H, W = photo.shape[:2]; mask = load('mask.png')[..., 0] > .5; person = json.load(open(os.path.join(folder, 'person.json'))); notes = []; N = 384
@@ -30,7 +32,7 @@ if more:
     ref = json.load(open(more[0])); need = ('neck_1', 'left_shoulder_1', 'right_shoulder_1', 'left_upLeg', 'right_upLeg', 'left_leg', 'right_leg', 'left_foot', 'right_foot', 'left_forearm', 'right_forearm', 'left_hand', 'right_hand')
     if not all(person.get(k + '_joint', [0, 0, 0])[2] > .3 for k in need):
         ys, xs = np.nonzero(mask)
-        if len(ys) < W * H * .02: raise SystemExit('COACH_FAIL nobody stands out from the background')
+        if len(ys) < W * H * RULE['minFigureShare']: raise SystemExit('COACH_FAIL nobody stands out from the background')
         l, r, t, b = np.percentile(xs, .3) / W, np.percentile(xs, 99.7) / W, np.percentile(ys, .3) / H, np.percentile(ys, 99.7) / H; L, T, R, B = ref['box']
         person = {k: [l + (x - L) / (R - L) * (r - l), t + (y - T) / (B - T) * (b - t), 1] for k, (x, y, _) in ref['joints'].items()}; notes.append('the joints were taken from the coach\'s own picture')
 worn = sure('neck_1', 'left_shoulder_1', 'right_shoulder_1', 'left_upLeg', 'right_upLeg')
@@ -92,13 +94,13 @@ if worn:
             bare += [rat(R(s + '_shoulder_1') + (R(s + '_hand') - R(s + '_shoulder_1')) * k + (0, o)) for k in np.linspace(.25, 1.1, 9) for o in (-rhalf * .04, rhalf * .04)] + [rat(R(s + '_upLeg') + (R(s + '_foot') - R(s + '_upLeg')) * k + (o, 0)) for k in np.linspace(.5, 1, 8) for o in (-rhalf * .08, 0, rhalf * .08)]
         rneck, rhips = R('neck_1'), (R('left_upLeg') + R('right_upLeg')) / 2; chest = [rat(rneck + (rhips - rneck) * k + (o * rhalf, 0)) for k in np.linspace(.2, .9, 8) for o in (-.4, 0, .4)]; arm_ = lab(np.array(bare[-40:]))
         if np.percentile([apart(lab(c), arm_).min() for c in chest], 90) < 9: bare += chest + [rat(R('neck_1') + (R('head') - R('neck_1')) * k + (o * rhalf, 0)) for k in np.linspace(1.5, 4, 6) for o in (-.5, 0, .5)]  # it wears nothing there: fur
-    skins = lab(np.array(bare)); isskin = lambda c: np.min(np.stack([apart(lab(c), k) for k in skins]), 0); cloth = lambda c: isskin(c) > 15
+    skins = lab(np.array(bare)); isskin = lambda c: np.min(np.stack([apart(lab(c), k) for k in skins]), 0); cloth = lambda c: isskin(c) > RULE['skinDistance']
     across = lambda p, w, n=41: at(p[0] + np.linspace(-w, w, n), np.full(n, p[1])); share = lambda p, w, test: float(np.mean(test(across(p, w))))
     def row(h):  # the cloth across the body at a height: how much of it there is, and its colour
         c = across(trunk(h), half * .4) if h >= 0 else np.concatenate([across(a + (f - a) * -h, half * .13) for a, f in thigh]); on = cloth(c); return float(on.mean()), lab(np.median(c[on], 0)) if on.sum() > 4 else None
     # Rows from the shoulders down: a short top ends above the ribs.
-    hs = np.linspace(.95, -.5, 146); seen = [row(h) for h in hs]; chest_ = [c for (n, c), h in zip(seen, hs) if h > .45 and n > .5]; low_ = [c for (n, c), h in zip(seen, hs) if -.14 < h < -.03 and n > .5]
-    ref_top = np.median(chest_, 0) if len(chest_) > 3 else None; ref_low = np.median(low_, 0) if len(low_) > 3 else None; same = ref_top is not None and ref_low is not None and apart(ref_top, ref_low) < 9
+    hs = np.linspace(.95, -.5, 146); seen = [row(h) for h in hs]; chest_ = [c for (n, c), h in zip(seen, hs) if h > .45 and n > RULE['clothShare']]; low_ = [c for (n, c), h in zip(seen, hs) if -.14 < h < -.03 and n > RULE['clothShare']]
+    ref_top = np.median(chest_, 0) if len(chest_) > RULE['minTopRows'] else None; ref_low = np.median(low_, 0) if len(low_) > RULE['minBottomRows'] else None; same = ref_top is not None and ref_low is not None and apart(ref_top, ref_low) < 9
     if kind == 'top' and ref_top is None: raise SystemExit('COACH_FAIL no top is worn in the picture')
     if kind == 'bottom' and ref_low is None: raise SystemExit('COACH_FAIL no trousers are worn in the picture')
     # Where the top ends: from there down it is the trousers' colour, or skin, for good.

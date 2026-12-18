@@ -207,6 +207,31 @@ class OutfitTests(unittest.TestCase):
                 made.take(*args)
             self.assertEqual(error.exception.status, status)
 
+    def test_the_rules_are_one_file_read_anew(self):
+        import outfits, shutil, tempfile
+        rule = outfits.rules()
+        for key in ('picture', 'limits', 'keepFailedHours', 'reading', 'why'):
+            self.assertIn(key, rule)
+        for code in ('picture', 'background', 'clothes', 'coach', 'host', 'tooMany', 'tooLarge', 'notPicture'):
+            self.assertTrue(rule['why'][code])
+        kept, mine = outfits.RULES, os.path.join(tempfile.mkdtemp(), 'rules.json')
+        try:
+            changed = {**rule, 'picture': {**rule['picture'], 'maxBytes': 4}, 'why': {**rule['why'], 'clothes': '換一張'}}
+            json.dump(changed, open(mine, 'w', encoding='utf-8'), ensure_ascii=False)
+            outfits.RULES = mine
+            _, made, _, _ = self.make(why='clothes')
+            with self.assertRaises(outfits.OutfitError) as large:
+                made.take('0123456789abcdef', 'luna', b'\xff\xd8\xff picture')
+            self.assertEqual(large.exception.status, 413)
+            made.take('0123456789abcdef', 'luna', b'\xff\xd8\xff')
+            self.assertEqual(self.wait(made, '0123456789abcdef')['why'], '換一張')
+        finally:
+            outfits.RULES = kept
+        limits = server.OutfitLimits()
+        limits.take('1.2.3.4', {'perIpHour': 1, 'perDay': 9})
+        with self.assertRaises(outfits.OutfitError):
+            limits.take('1.2.3.4', {'perIpHour': 1, 'perDay': 9})
+
     def test_a_failure_says_why(self):
         _, made, keep, _ = self.make(why='clothes')
         made.take('0123456789abcdef', 'man', b'\x89PNG\r\n\x1a\n picture')

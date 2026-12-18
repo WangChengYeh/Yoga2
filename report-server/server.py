@@ -358,14 +358,17 @@ def outfit_maker():
 
 
 class OutfitLimits(Limits):
-    def take(self, ip, now=None):
+    """How many pictures one address and one day may send: the numbers are outfit-rules.json's, given with each call."""
+
+    def take(self, ip, limit=None, now=None):
+        limit = limit or {'perIpHour': 30, 'perDay': 400}
         now = now or time.time()
         with self.lock:
             recent = [t for t in self.by_ip.get(ip, []) if now - t < 3600]
             day = time.strftime('%Y-%m-%d', time.gmtime(now))
             if self.day[0] != day:
                 self.day = (day, 0)
-            if len(recent) >= 6 or self.day[1] >= 200:
+            if len(recent) >= limit['perIpHour'] or self.day[1] >= limit['perDay']:
                 raise OutfitError(429, 'too many, try again later')
             self.by_ip[ip] = recent + [now]
             self.day = (day, self.day[1] + 1)
