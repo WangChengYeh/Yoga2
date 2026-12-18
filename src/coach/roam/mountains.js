@@ -37,7 +37,7 @@ export const sideOf = (x, z) => sideAt(alongAt(x, z));
 // Where along the road a place is nearest: d, metres (for heightAt).
 const ALONG = Array.from({ length: Math.ceil(LENGTH) + 1 }, (_, d) => { const p = roadAt(d); return [p.x, p.z]; });
 const alongAt = (x, z) => { let best = Infinity, at = 0; ALONG.forEach(([a, b], d) => { const k = (a - x) ** 2 + (b - z) ** 2; if (k < best) { best = k; at = d; } }); return at; };
-const inCity = (x, z) => x < ROAD.x && x > -ROAD.west && z < ROAD.z;
+export const inCity = (x, z) => x < ROAD.x && x > -ROAD.west && z < ROAD.z;
 /** The ground's height at (x, z) outside the road: the slope, and the hill with the tower cut into it. */
 export const groundOut = (x, z) => levelled(x, z, heightAt(alongAt(x, z), offRoad(x, z)));
 const MIDDLE = Object.freeze({ x: 0, y: 0, z: -10 }), STEPS = 24; let asked = null, said = -1;

@@ -17,7 +17,7 @@ function town() {
   // What fingers do: from down to up, with frames between.
   const fingers = (change, times = 1) => { person.touching = true; for (let i = 0; i < times; i++) { person.add(change); run(1); } person.touching = false; };
   const away = () => camera.position.distanceTo(eyes()), down = () => Math.asin((camera.position.y - EYE_Y) / away()) * 180 / Math.PI;
-  return { play, camera, controls, person, run, eyes, fingers, away, down };
+  return { play, camera, controls, person, stage, run, eyes, fingers, away, down };
 }
 const tool = (name, args) => checkTool(name, args), walk = (direction, distance_cm = 300) => tool('walk', { direction, distance_cm });
 
@@ -35,7 +35,7 @@ test('issue 710: swipe after swipe adds up, also while the camera glides to anot
 });
 test('issue 713: pinching in ends eye to eye, and pinching out again is the street view', () => {
   for (const shot of ['street', 'close', 'row', 'ride']) {
-    const t = town(); t.play.aim(shot, { now: true }); t.run(5); const high = t.down(), far = t.away(); let last = Math.abs(high);
+    const t = town(); t.stage.walls = null; /* in the open: the houses' walls are the next test */ t.play.aim(shot, { now: true }); t.run(5); const high = t.down(), far = t.away(); let last = Math.abs(high);
     for (let i = 0; i < 60 && t.away() > 1.5; i++) { t.fingers({ zoom: .9 }); assert.ok(Math.abs(t.down()) <= last + 1e-6, `${shot}: it comes level as it nears`); last = Math.abs(t.down()); }
     assert.ok(Math.abs(t.down()) < .5 && t.controls.target.distanceTo(t.eyes()) < .02, shot); const at = t.camera.position.clone(); t.run(60); assert.ok(t.camera.position.distanceTo(at) < 1e-6, `${shot}: it stays there`);
     t.fingers({ zoom: 1.1 }, 60); t.run(5); assert.ok(t.away() > far && Math.abs(t.down() - high) < 1, shot);
@@ -52,4 +52,18 @@ test('issue 713: up close on the street she turns round to the person, once; the
   const away = () => { const s = t.play.state, o = t.camera.position.clone().sub(t.eyes()), a = s.heading - Math.atan2(o.x, o.z); return Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) * 180 / Math.PI; };
   assert.ok(away() > 170, 'her back to the camera'); t.fingers({ zoom: .5 }); t.run(60); assert.ok(away() > 170, 'still far: she minds her own way');
   t.fingers({ zoom: .13 }); t.run(60); assert.ok(away() < 1, `face to face (${away()})`); t.fingers({ turnDeg: 90 }); t.run(60); assert.ok(Math.abs(away() - 90) < 2, 'the person looks at her side');
+});
+
+test('「統一成一套規則」: in the town a house stops the camera as a venue\'s wall does, the lens widens and she stays in the picture; the whole town is still there from above', () => {
+  const t = town(); t.play.aim('close', { now: true }); t.run(5); t.fingers({ zoom: 1.1 }, 80); t.run(5);
+  assert.ok(t.away() < 40 && t.camera.zoom < 1, `a house behind her: ${t.away()} ${t.camera.zoom}`);
+  const her = t.eyes().project(t.camera); assert.ok(Math.abs(her.x) < 1 && Math.abs(her.y) < 1, 'she is in the picture');
+  t.play.aim('street', { now: true }); t.run(5); t.fingers({ zoom: 1.1 }, 80); t.run(5); assert.ok(Math.abs(t.away() - 170) < 1e-6 && t.camera.zoom === 1, 'over the roofs: the whole town (「Zoom out 看不到全景圖」)');
+});
+test('issue 1155: down to the ground under the camera, over the slope as on the street', async () => {
+  const { groundOut } = await import('../src/coach/roam/mountains.js'), { groundAt } = await import('../src/coach/roam/hill.js');
+  const t = town(); t.stage.walls = null; t.play.aim('street', { now: true }); t.run(5); t.fingers({ upDeg: -120 }); t.run(5);
+  const under = p => Math.max(groundAt(p.x, p.z), groundOut(p.x, p.z));
+  assert.ok(t.camera.position.y >= under(t.camera.position) + .1, `over the ground (${t.camera.position.y})`);
+  t.fingers({ zoom: 1.1 }, 60); t.fingers({ upDeg: -120 }); t.run(5); const p = t.camera.position; assert.ok(p.y >= under(p) + .1 && p.y < under(p) + 3, `far out, just over the slope: ${p.y} over ${under(p)}`);
 });

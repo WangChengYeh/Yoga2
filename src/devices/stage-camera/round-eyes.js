@@ -11,7 +11,7 @@
 // fingers and the picture after they lift are the same one (issue 902).
 import { nearness, PLAY_FOV } from './director.js?v=0.18.113';
 
-export const FLOOR = .12, HIGHEST = 89; // nobody looks from under the floor (m), nor from past straight above (degrees)
+export const FLOOR = .12, HIGHEST = 89; // nobody looks from under the ground (m over the ground under the camera), nor from past straight above (degrees)
 const RAD = Math.PI / 180, clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const angle = v => Math.asin(clamp(v, -1, 1));
 
@@ -26,14 +26,19 @@ const stand = ({ az, el, r, aim }, eyes) => ({ pos: [eyes[0] + r * Math.cos(el) 
 
 /**
  * The place's shot with the person's change on it: { pos, target, r: how far from her eyes, upDeg: what of the change up or
- * down is to be seen }. fov: the lens (degrees, up and down). lowest(r): as low as this place lets the camera come, so far
- * from her (radians over her eyes' level; a place's own shot may be lower and is left so).
+ * down is to be seen }. fov: the lens (degrees, up and down). ground(x, z): how high the ground is under a camera there (m; the
+ * town has its hill and mountains, issue 1155): it comes down to FLOOR over it and no lower, the same everywhere. A place's own
+ * shot may be lower and is left so.
  */
-export function roundEyes(shot, eyes, { turnDeg = 0, upDeg = 0, zoom = 1 } = {}, { fov = PLAY_FOV, lowest = () => -Infinity } = {}) {
+export function roundEyes(shot, eyes, { turnDeg = 0, upDeg = 0, zoom = 1 } = {}, { fov = PLAY_FOV, ground = () => 0 } = {}) {
   const s = seen(shot, eyes); if (!turnDeg && !upDeg && zoom === 1) return { pos: [...shot.pos], target: [...shot.target], r: s.r, upDeg: 0 };
   const r = s.r * zoom, lens = Math.tan(fov * RAD / 2) / Math.tan(PLAY_FOV * RAD / 2), k = zoom < 1 ? nearness(r * lens, s.r * lens) : 0, keep = zoom < 1 ? zoom * (1 - k) : 1;
-  const own = s.el * (1 - k), low = Math.max(angle((FLOOR - eyes[1]) / r), lowest(r)), el = clamp(own + upDeg * RAD, Math.min(own, low), Math.max(own, HIGHEST * RAD));
-  return { ...stand({ az: s.az + turnDeg * RAD, el, r, aim: s.aim.map((v, i) => eyes[i] + (v - eyes[i]) * keep) }, eyes), r, upDeg: (el - own) / RAD };
+  const own = s.el * (1 - k), az = s.az + turnDeg * RAD, wanted = own + upDeg * RAD;
+  // As low as the ground under the camera lets it: the ground where it would stand, found again from there (three steps reach it on a slope).
+  let low = angle((FLOOR - eyes[1]) / r);
+  for (let i = 0; i < 3; i++) { const e = Math.max(wanted, low), x = eyes[0] + r * Math.cos(e) * Math.sin(az), z = eyes[2] + r * Math.cos(e) * Math.cos(az); low = angle((ground(x, z) + FLOOR - eyes[1]) / r); }
+  const el = clamp(wanted, Math.min(own, low), Math.max(own, HIGHEST * RAD));
+  return { ...stand({ az, el, r, aim: s.aim.map((v, i) => eyes[i] + (v - eyes[i]) * keep) }, eyes), r, upDeg: (el - own) / RAD };
 }
 /** The change that puts the camera at az, el, r round her eyes, over this shot (a command: 「側面」「俯瞰街景」). */
 export function changeTo(shot, eyes, { az, el, r }, { fov = PLAY_FOV } = {}) {

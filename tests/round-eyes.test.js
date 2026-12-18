@@ -37,9 +37,11 @@ for (const [name, [shot, fov]] of Object.entries(SHOTS)) {
     for (const to of [{ az: 1, el: .3, r: 6 }, { az: -2, el: 1.2, r: 170 }, { az: 0, el: 0, r: 1.5 }]) { const now = seen(at(changeTo(shot, EYES, to, { fov })), EYES); assert.ok(Math.abs(now.az - to.az) < 1e-6 && Math.abs(now.el - to.el) < 1e-6 && Math.abs(now.r - to.r) < 1e-6); }
   });
 }
-test('a place may say how low the camera comes; its own shot may be lower', () => {
-  const s = seen(roundEyes(STREET, EYES, { upDeg: -80 }, { lowest: () => .19 }), EYES); assert.ok(Math.abs(s.el - .19) < 1e-9);
-  const low = { pos: [0, .5, 4], target: [0, 1, 0] }; assert.ok(Math.abs(seen(roundEyes(low, EYES, { turnDeg: 40 }, { lowest: () => .19 }), EYES).el - seen(low, EYES).el) < 1e-9);
+test('issue 1155: down to the ground under the camera and no lower, on flat ground and on a slope; a shot\'s own may be lower', () => {
+  const flat = roundEyes(STREET, EYES, { upDeg: -80 }); assert.ok(Math.abs(flat.pos[1] - FLOOR) < 1e-9, 'down to the floor');
+  const slope = (x, z) => Math.max(0, -z * .3); // rises behind her (the street shot is behind, at −z)
+  const up = roundEyes(STREET, EYES, { upDeg: -80 }, { ground: slope }); assert.ok(Math.abs(up.pos[1] - (slope(up.pos[0], up.pos[2]) + FLOOR)) < .02, 'over the slope, not in it');
+  const low = { pos: [0, .5, 4], target: [0, 1, 0] }; assert.ok(Math.abs(seen(roundEyes(low, EYES, { turnDeg: 40 }, { ground: () => 1 }), EYES).el - seen(low, EYES).el) < 1e-9);
 });
 // No second set of rules anywhere (「不該有例外」).
 test('only round-eyes.js lays the person over a shot, only camera-gestures.js turns fingers into it', () => {

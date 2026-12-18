@@ -34,7 +34,11 @@ export function nearness(distance, own) {
 // The town's lens. The yoga room uses a longer one (devices/display/scene.js ORBIT.fov, issue 457).
 export const PLAY_FOV = 35;
 // How far it draws, in metres: a closed room, or a place with a sky (the town, a level's venue: the beach's sky is a ball of 300 m).
-export const REACH = Object.freeze({ room: 40, open: 400 });
+// room, open: how far the camera draws (a room, the open town). nearest, venue, town: how near and how far the person may take it,
+// the same everywhere (the person, 2026-12-19: 「統一成一套規則」), in metres as the picture shows them (a long lens far away is as
+// near as a wide one close by): nearest her face, farthest the place: a venue 40 m, the open town 170 m (all of it, even on an
+// upright phone: 「Zoom out 看不到全景圖」). Walls stop it before that (stageCamera.walls).
+export const REACH = Object.freeze({ room: 40, open: 400, nearest: 1.2, venue: 40, town: 170 });
 
 export function closeShot(heading = 0, fov = 35) {
   const half = Math.tan((fov * Math.PI) / 360), d = (BODY / 2 / CLOSE_FILL) / half;

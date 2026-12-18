@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { solids, HER } from '../../show-kit/sight.js?v=0.18.113';
 
-const CELL = .5, WIDE = 40, LOW = .35, HIGH = 8.35, SIDE = Math.ceil(2 * WIDE / CELL), LAYERS = Math.ceil((HIGH - LOW) / CELL), WALL = .2; // m², of the .25 a wall has in a square
+const CELL = .5, LOW = .35, HIGH = 8.35, LAYERS = Math.ceil((HIGH - LOW) / CELL), WALL = .2; // m², of the .25 a wall has in a square (a venue: 40 m round its mat; the town is wider: createWayBack's wide)
 const LINES = [-.5, 0, .5].flatMap(x => [-.3, .1, .5].map(y => [x, y])), STOPS = 4, STEP = .25, BEFORE = .5;
 const THIN = .02;
 
@@ -17,10 +17,11 @@ function many(mesh, m, add) {
   for (let i = 0; i < mesh.count; i++) { mesh.getMatrixAt(i, one); one.premultiply(m); v.copy(middle).applyMatrix4(one); add(v.x, v.y, v.z, area * Math.abs(one.determinant()) ** (2 / 3)); }
 }
 
-function surfaces(place) {
+function surfaces(place, WIDE, SIDE, skip) {
   const map = new Float32Array(SIDE * SIDE * LAYERS), m = new THREE.Matrix4(), v = new THREE.Vector3();
   const add = (x, y, z, area) => { const i = Math.floor((x + WIDE) / CELL), j = Math.floor((y - LOW) / CELL), k = Math.floor((z + WIDE) / CELL); if (i >= 0 && k >= 0 && j >= 0 && i < SIDE && k < SIDE && j < LAYERS) map[(j * SIDE + k) * SIDE + i] += area; };
-  const meshes = solids(place).filter(o => !o.isSkinnedMesh), inverse = place.matrixWorld.clone().invert(); // somebody walking by is no wall
+  const moving = o => { for (let p = o; p; p = p.parent) if (skip.includes(p)) return true; return false; };
+  const meshes = solids(place).filter(o => !o.isSkinnedMesh && !moving(o)), inverse = place.matrixWorld.clone().invert(); // somebody walking by is no wall, nor the car
   for (const mesh of meshes) {
     const pos = mesh.geometry.attributes.position, index = mesh.geometry.index; if (!pos) continue;
     m.multiplyMatrices(inverse, mesh.matrixWorld);
@@ -44,9 +45,10 @@ function surfaces(place) {
 /**
  * The map of a place (its group; it may be moved afterwards). The answer, once a frame: how many metres from `at` (what the
  * camera looks at) it may stand in the direction of `toward`. from: what is nearer does not count (a show's own shot).
+ * wide: metres round the place's middle it knows (beyond: open); skip: what moves (the taxi, the cats), never a wall.
  */
-export function createWayBack(place) {
-  const map = surfaces(place), dir = new THREE.Vector3(), side = new THREE.Vector3(), up = new THREE.Vector3(), o = new THREE.Vector3(); let last = null;
+export function createWayBack(place, { wide: WIDE = 40, skip = [] } = {}) {
+  const SIDE = Math.ceil(2 * WIDE / CELL), map = surfaces(place, WIDE, SIDE, skip), dir = new THREE.Vector3(), side = new THREE.Vector3(), up = new THREE.Vector3(), o = new THREE.Vector3(); let last = null;
   const full = (x, y, z) => { const i = Math.floor((x + WIDE) / CELL), j = Math.floor((y - LOW) / CELL), k = Math.floor((z + WIDE) / CELL); return i >= 0 && k >= 0 && j >= 0 && i < SIDE && k < SIDE && j < LAYERS ? map[(j * SIDE + k) * SIDE + i] : 0; };
   const wayBack = (at, toward, { from = .6, most = WIDE } = {}) => {
     dir.subVectors(toward, at).normalize(); side.set(dir.z, 0, -dir.x).normalize(); up.crossVectors(dir, side);

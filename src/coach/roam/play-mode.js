@@ -3,21 +3,22 @@
 // The course pauses; the practice AI is unchanged. The same tools are on the page as
 // window.__yoga2Tools (list / call), in the MCP tool shape, for any AI that drives the page.
 import * as THREE from 'three';
-import { COACH_TOOLS, LEVEL_TOOLS, checkTool, describeTool } from '../talk/coach-tools.js?v=0.18.113';
-import { createPlayCoach, crouched } from './play-motion.js?v=0.18.113';
-import { CHEERS } from '../../devices/sound-out/index.js?v=0.18.113';
-import { createPlayWorld } from './play-world.js?v=0.18.113';
-import { createCar } from './play-car.js?v=0.18.113';
-import { STOPS, otherStop, createTaxiStops } from './taxi-stops.js?v=0.18.113';
-import { onHill, groundAt, offMat } from './hill.js?v=0.18.113';
-import { sideOf } from './mountains.js?v=0.18.113';
-import { createTaxiRide } from './taxi-ride.js?v=0.18.113';
-import { createTownKittens, besideKitten } from './play-kittens.js?v=0.18.113';
-import { routeTo, walkLength } from './level-layout.js?v=0.18.113';
-import { STREET, EYE_Y, CLOSE_TURNS, nearness, PLAY_FOV, REACH, closeShot, rideShot, rowShot, shotForSteps, onShot, createStageCamera, changeTo, seen } from '../../devices/stage-camera/index.js?v=0.18.113';
-import { cameraZoom } from '../../devices/stage-camera/camera-settings.js?v=0.18.113';
-import { solids, seesHer } from '../../show-kit/sight.js?v=0.18.113';
-import { el } from '../../devices/display/dom.js?v=0.18.113';
+import { COACH_TOOLS, LEVEL_TOOLS, checkTool, describeTool } from '../talk/coach-tools.js?v=0.18.106';
+import { createPlayCoach, crouched } from './play-motion.js?v=0.18.106';
+import { CHEERS } from '../../devices/sound-out/index.js?v=0.18.106';
+import { createPlayWorld } from './play-world.js?v=0.18.106';
+import { createCar } from './play-car.js?v=0.18.106';
+import { STOPS, otherStop, createTaxiStops } from './taxi-stops.js?v=0.18.106';
+import { onHill, groundAt, offMat } from './hill.js?v=0.18.106';
+import { groundOut, inCity, sideOf } from './mountains.js?v=0.18.106';
+import { createWayBack } from '../show/way-back.js?v=0.18.106';
+const TOWN_WIDE = 90; // m round the town's middle the camera's walls are known: the town, the west block and the slopes (beyond: open)
+import { createTaxiRide } from './taxi-ride.js?v=0.18.106';
+import { createTownKittens, besideKitten } from './play-kittens.js?v=0.18.106';
+import { routeTo, walkLength } from './level-layout.js?v=0.18.106';
+import { STREET, EYE_Y, CLOSE_TURNS, nearness, PLAY_FOV, REACH, closeShot, rideShot, rowShot, shotForSteps, onShot, createStageCamera, changeTo, seen } from '../../devices/stage-camera/index.js?v=0.18.106';
+import { solids, seesHer } from '../../show-kit/sight.js?v=0.18.106';
+import { el } from '../../devices/display/dom.js?v=0.18.106';
 
 const SKY = 0xcfe3ee;
 export const PLAY_TOOL = Object.freeze({ name: 'set_play_mode', description: '打開或關閉娛樂模式；只有打開時教練才會離開瑜伽墊走動。', inputSchema: { type: 'object', properties: { on: { type: 'boolean' } }, required: ['on'] } });
@@ -93,6 +94,13 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
   const takeTaxi = id => { if (!active || !worldShown) return null; const at = STOPS[id]; return ride.call(id) ? `好，到${at.name}坐計程車，去${STOPS[otherStop(id)].name}。` : ride.riding ? '已經在計程車上了。' : `好，正要去${at.name}坐計程車。`; };
   const nearestStop = () => onHill(coach.state) ? 'hill' : Object.values(STOPS).filter(s => !s.hill).reduce((a, b) => (walkLength(coach.state, b) < walkLength(coach.state, a) ? b : a)).id;
   const cats = createTownKittens({ lowPower }); world.add(cats.group);
+  // What stops the camera in the town, the same rule as in a venue (stageCamera.walls; the person, 2026-12-19: 「統一成一套規則」): the
+  // town's houses, trees and slopes on a map drawn when first asked and again when the town has changed (a house added); the car and
+  // the cats move and are no wall. The ground under the camera: the slope and the hill outside the road, the street inside it.
+  let townWay = null, townKey = '';
+  const shape = () => world.children.map(c => c.children.length).join();
+  stageCamera.walls = (at, toward, options) => { if (!world.visible) return Infinity; const key = shape(); if (!townWay || key !== townKey) { townKey = key; townWay = createWayBack(world, { wide: TOWN_WIDE, skip: [car.object, cats.group] }); } return townWay(new THREE.Vector3(...at), new THREE.Vector3(...toward), options); };
+  stageCamera.ground = (x, z) => (inCity(x, z) ? groundAt(x, z) : Math.max(groundAt(x, z), groundOut(x, z)));
   const mat = coachStage.getObjectByName('Yoga2PracticeMat');
   const keyBase = lights?.key ? lights.key.position.clone() : null;
   if (lights?.key) scene.add(lights.key.target);
@@ -124,9 +132,9 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
   const feet = () => { const s = coach.state; return [s.x, ground(), s.z]; }, eyesAt = () => [coach.state.x, ground() + EYE_Y, coach.state.z];
   const camNow = () => ({ pos: camera.position.toArray(), target: controls.target.toArray() });
   const offsets = () => { const at = feet(), from = v => v.map((n, i) => n - at[i]), { pos, target } = camNow(); return { pos: from(pos), target: from(target) }; };
-  // On the street only farther by the setting, never closer (0.5x put it on a roof).
-  const laid = (shot = base) => stageCamera.laid(shot, EYES, { ...range(), setting: shot.kind === 'street' ? Math.max(1, cameraZoom()) : cameraZoom() });
-  function put({ pos, target }) { const at = feet(), to = v => v.map((n, i) => n + at[i]); stageCamera.stand({ pos: to(pos), target: to(target) }); stageCamera.update(); }
+  // The setting's distance as everywhere (it was only farther on the street: 0.5x put it on a roof; now the roof stops it, as a wall does).
+  const laid = (shot = base) => stageCamera.laid(shot, EYES, { ...range(), origin: feet() });
+  function put(out) { const at = feet(), to = v => v.map((n, i) => n + at[i]); stageCamera.stand({ ...out, pos: to(out.pos), target: to(out.target), ...(out.whole ? { whole: { pos: to(out.whole.pos), target: to(out.whole.target) }, eyes: to(out.eyes) } : {}) }); stageCamera.update(); }
   const glideOn = () => { glide = { from: offsets(), start: performance.now() }; };
   // The close shot with nothing of the town between the camera and her (the first clear one of
   // CLOSE_TURNS); in a level the town is hidden and the venue says what is open (a net post stood before her face).

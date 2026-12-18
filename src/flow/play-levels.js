@@ -496,7 +496,6 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
     // The show has the camera: while it plays, and while the camera glides from its last shot to the mat.
     holdsCamera: () => player.busy,
     // The lesson's camera in a level: how far back it may go there (place-behind.js).
-    farthest: (...at) => behind.farthest(...at),
     // Checks: where the coach's head and feet are on the screen now, during a show.
     showProbe: () => player.probe(),
     // Everything is paused (pause.js, issue 578): a show stands still where it is, its music too; a dance show's

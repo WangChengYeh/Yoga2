@@ -230,9 +230,8 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
       stageCamera.copyPosition(P); stageCamera.fov = c.fov; stageCamera.near = Math.min(camera.near, .05); stageCamera.project(); stageCamera.lookAt(look);
       if (!playing.player.live) keepBig(); // a live game's camera is its own (it looks down a track)
       const eyes = playing.rig.where('Head', H).toArray(); eyes[1] += EYES_OVER_HEAD;
-      // Farther than the show's own shot, or turned: no farther than the wall (the show's own is where its maker put it).
-      const turned = Boolean(person.value.turnDeg || person.value.upDeg), wall = (at, pos, { own, r }) => (wayBack && (turned || r > own + 1e-6) ? wayBack(look.fromArray(at), P.fromArray(pos), { from: turned ? .6 : own, most: Math.max(40, r) }) : Infinity);
-      const view = stageCamera.laid({ pos: camera.position.toArray(), target: look.toArray() }, eyes, { wall });
+      // The show's own shot is where its maker placed it; what the person changed stops at a wall, as everywhere (stageCamera.laid).
+      const view = stageCamera.laid({ pos: camera.position.toArray(), target: look.toArray(), placed: true }, eyes);
       stageCamera.stand(view); look.fromArray(view.target);
       if (place?.environment?.texture) scene.environmentIntensity = place.environment.intensity;
       // The score line and the move on one bar line: kept apart, so a move is never read as the name before it (report 700).
