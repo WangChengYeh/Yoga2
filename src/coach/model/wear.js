@@ -51,7 +51,7 @@ export function measure(model) {
 // One set of uniforms for all of a coach's materials: changing clothes is changing these, no shader is made again.
 const NONE = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); NONE.needsUpdate = true;
 const CLOTH = `
-uniform sampler2D topMap, bottomMap; uniform vec4 topCut, bottomCut; uniform vec3 worn; uniform vec2 shaped; varying vec4 vWear;
+uniform sampler2D topMap, bottomMap; uniform vec4 topCut, bottomCut; uniform vec3 worn; uniform vec2 shaped; uniform float uvBake; varying vec4 vWear;
 // How far inside (more than 0) each garment a point is. topCut: hem, sleeve, how deep the neck, how wide; bottomCut: waist, length.
 float inTop(vec4 w) { float neck = 1.03 - topCut.z * (1. - smoothstep(0., topCut.w, abs(w.z))) * (w.w > 0. ? 1. : .45); return w.y > .03 && topCut.y < .02 ? -1. : min(min(w.x - topCut.x, (topCut.y < .02 ? .03 : topCut.y) - w.y), mix(neck, 1.1, smoothstep(topCut.w, topCut.w + .12, abs(w.z))) - w.x); }
 float inBottom(vec4 w) { return min(min(bottomCut.x - w.x, w.x + bottomCut.y), .04 - w.y); }
@@ -65,7 +65,9 @@ function cloth(material, uniforms, unit) {
         float t = worn.x * smoothstep(-.01, .03, inTop(wear)), b = worn.y * smoothstep(-.01, .03, inBottom(wear));
         float down = clamp((1. - wear.x) / max(1. - topCut.x, .1), 0., 1.), leg = clamp(-wear.x / max(bottomCut.y, .1), 0., 1.);
         // A garment with a shape of its own (a mask in its picture) lies on the skin: its edge is the mask's, not a row of points.
-        transformed += wearOut * wearUnit * max(t * (.016 * (1. - shaped.x) + loose.x * .07 * down + loose.x * .05 * wear.y), b * (.009 * (1. - shaped.y) + loose.y * .09 * leg)); }`);
+        transformed += wearOut * wearUnit * (1. - uvBake) * max(t * (.016 * (1. - shaped.x) + loose.x * .07 * down + loose.x * .05 * wear.y), b * (.009 * (1. - shaped.y) + loose.y * .09 * leg)); }`);
+    // uvBake: drawn where it lies in its own picture, not where it stands: the garment goes into the GLB's texture (scripts/coach/bake-wear.mjs).
+    shader.vertexShader = shader.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n#ifdef USE_MAP\n if (uvBake > .5) gl_Position = vec4(vMapUv * 2. - 1., 0., 1.);\n#endif');
     shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>\n${CLOTH}
       // A picture's columns: front | back | sleeve for a top, front | back for trousers; shaped: after them, white where there is cloth: a top's front, then its back; the trousers'.
       vec4 onTop(vec4 w) { float n = 3. + 2. * shaped.x, v = clamp((w.x - topCut.x) / (1.05 - topCut.x), .004, .996), u = clamp(.5 + w.z * .42, .01, .99); vec3 arm = texture2D(topMap, vec2((2. + clamp(.5 + w.w * .45, .02, .98)) / n, clamp(1. - w.y / max(topCut.y, .05), .004, .996))).rgb; float on = smoothstep(.035, .06, w.y);
@@ -78,17 +80,20 @@ function cloth(material, uniforms, unit) {
         // A seam along each edge that is cut straight, and the top's own shadow on the trousers.
         vec3 cb = pb.rgb * mix(mix(.80, 1., smoothstep(.006, .012, b)), 1., shaped.y), ct = pt.rgb * mix(mix(.80, 1., smoothstep(.006, .012, t)), 1., shaped.x);
         cb *= mix(1., mix(.82, 1., smoothstep(0., .05, topCut.x - vWear.x)), worn.x * (1. - shaped.x));
-        diffuseColor.rgb = mix(mix(diffuseColor.rgb, cb, onB), ct, onT); }`);
+        diffuseColor.rgb = mix(mix(diffuseColor.rgb, cb, onB), ct, onT);
+        if (uvBake > .5) { vec3 c = clamp(diffuseColor.rgb / max(diffuse, vec3(1e-4)), 0., 1.); c = mix(c * 12.92, 1.055 * pow(c, vec3(1. / 2.4)) - .055, step(.0031308, c)); gl_FragColor = vec4(c, max(onT, onB)); return; } }`);
   };
-  material.customProgramCacheKey = () => `${key ? key.call(material) : ''}|wear-2`; material.needsUpdate = true;
+  material.customProgramCacheKey = () => `${key ? key.call(material) : ''}|wear-3`; material.needsUpdate = true;
 }
 
 /** A coach that can be dressed. wear(kind, { map, …lengths }) or wear(kind, null): as she came. The caller owns the pictures. */
 export function createWear(model) {
-  const u = { topMap: { value: NONE }, bottomMap: { value: NONE }, topCut: { value: new THREE.Vector4(0, 0, .1, .4) }, bottomCut: { value: new THREE.Vector4(.2, .4, 0, 0) }, worn: { value: new THREE.Vector3() }, shaped: { value: new THREE.Vector2() }, loose: { value: new THREE.Vector2() } };
+  const u = { topMap: { value: NONE }, bottomMap: { value: NONE }, topCut: { value: new THREE.Vector4(0, 0, .1, .4) }, bottomCut: { value: new THREE.Vector4(.2, .4, 0, 0) }, worn: { value: new THREE.Vector3() }, shaped: { value: new THREE.Vector2() }, uvBake: { value: 0 }, loose: { value: new THREE.Vector2() } };
   // At once, before she is drawn: the shader is made with her, not when she changes (an iPhone takes seconds for one, and drops the 3D).
   for (const mesh of measure(model)) for (const m of [mesh.material].flat()) if (!/lash|brow|eye|hair|whisker/i.test(m?.name || '')) cloth(m, u, mesh.userData.wearUnit);
   return {
+    /** On: what is drawn is the coach's own picture with the clothes in it, laid out flat (bake-wear.mjs); off: as always. */
+    bake(on) { u.uvBake.value = on ? 1 : 0; },
     wear(kind, garment) {
       const top = kind === 'top'; u.worn.value[top ? 'x' : 'y'] = garment ? 1 : 0; u[`${kind}Map`].value = garment?.map || NONE; u.shaped.value[top ? 'x' : 'y'] = garment?.shaped ? 1 : 0; if (!garment) return;
       const g = fitted(kind, garment); if (top) u.topCut.value.set(g.hem, g.sleeve, g.neck, g.wide); else u.bottomCut.value.set(g.waist, g.length, 0, 0); u.loose.value[top ? 'x' : 'y'] = g.loose;

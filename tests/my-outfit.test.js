@@ -42,6 +42,17 @@ test('the host: its address is read anew when it does not answer (its tunnel sta
   assert.equal((await host.ask('/api/outfit/x')).data.state, 'queued'); url = 'https://two.trycloudflare.com'; assert.equal((await host.ask('/api/outfit/x')).status, 200); assert.ok(asked.at(-1).startsWith('https://two.'));
   assert.equal(await createHost({ fixed: 'http://127.0.0.1:8790/' }).address(), 'http://127.0.0.1:8790');
 });
+test('a GLB with new pictures: only those change, the rest of its bytes stay where they belong', async () => {
+  const { withImages } = await import('../scripts/coach/bake-wear.mjs'), views = [Buffer.from('ABCDEFG'), Buffer.from('mesh-data-123'), Buffer.from('PICTURE2')];
+  let at = 0; const bufferViews = views.map(v => { const pad = (4 - at % 4) % 4; at += pad; const out = { buffer: 0, byteOffset: at, byteLength: v.length }; at += v.length; return out; });
+  const bin = Buffer.alloc(Math.ceil(at / 4) * 4); bufferViews.forEach((v, i) => views[i].copy(bin, v.byteOffset));
+  const text = JSON.stringify({ asset: { version: '2.0' }, buffers: [{ byteLength: bin.length }], bufferViews, images: [{ bufferView: 0, mimeType: 'image/png' }, { bufferView: 2, mimeType: 'image/jpeg' }] }), json = Buffer.from(text.padEnd(Math.ceil(text.length / 4) * 4));
+  const head = Buffer.alloc(20); head.writeUInt32LE(0x46546c67, 0); head.writeUInt32LE(2, 4); head.writeUInt32LE(20 + json.length + 8 + bin.length, 8); head.writeUInt32LE(json.length, 12); head.writeUInt32LE(0x4e4f534a, 16); const bh = Buffer.alloc(8); bh.writeUInt32LE(bin.length, 0); bh.writeUInt32LE(0x004e4942, 4);
+  const made = withImages(Buffer.concat([head, json, bh, bin]), { 1: { mime: 'image/jpeg', data: Buffer.from('NEW-PICTURE-LONGER').toString('base64') } });
+  assert.equal(made.readUInt32LE(8), made.length); const long = made.readUInt32LE(12), j = JSON.parse(made.subarray(20, 20 + long)), b = made.subarray(28 + long);
+  const view = i => b.subarray(j.bufferViews[i].byteOffset, j.bufferViews[i].byteOffset + j.bufferViews[i].byteLength).toString();
+  assert.deepEqual([view(0), view(1), view(2)], ['ABCDEFG', 'mesh-data-123', 'NEW-PICTURE-LONGER']); for (const v of j.bufferViews) assert.equal(v.byteOffset % 4, 0); assert.equal(j.buffers[0].byteLength, b.length);
+});
 test('the GLB carries its clothes: written into its notes, read back, and put on when it comes', async () => {
   const text = JSON.stringify({ asset: { version: '2.0' }, scene: 0, scenes: [{ nodes: [], extras: { kept: 1 } }] }), json = Buffer.from(text.padEnd(Math.ceil(text.length / 4) * 4)), bin = Buffer.alloc(8, 7), head = Buffer.alloc(20);
   head.writeUInt32LE(0x46546c67, 0); head.writeUInt32LE(2, 4); head.writeUInt32LE(20 + json.length + 8 + bin.length, 8); head.writeUInt32LE(json.length, 12); head.writeUInt32LE(0x4e4f534a, 16); const chunk = Buffer.alloc(8); chunk.writeUInt32LE(bin.length, 0); chunk.writeUInt32LE(0x004e4942, 4);

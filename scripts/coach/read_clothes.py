@@ -208,10 +208,11 @@ else:
             c[r] = at(x, np.full(N, y)); ok[r] = inside(x, np.full(N, y))
         front = filled(c, ok)
 
-front, label = only_cloth(front, .6 if worn else .85)
-if kind == 'top': arm = only_cloth(arm, .6 if worn else .85)[0] if lengths['sleeve'] else np.broadcast_to(np.median(front.reshape(-1, 3), 0), arm.shape)
+# Worn: the light and shade of the body under it are no part of the cloth (the coach is lit again where she stands): little of it is kept.
+raw = front; front, label = only_cloth(raw, .2 if worn else .85); flat = only_cloth(raw, 0)[0]
+if kind == 'top': arm = only_cloth(arm, .2 if worn else .85)[0] if lengths['sleeve'] else np.broadcast_to(np.median(front.reshape(-1, 3), 0), arm.shape)
 if worn and label.max() > 0: notes.append('read from somebody wearing it: where the cloth is in folds its pattern may be broken; a photo of it lying flat is better')
-gain = float(clip(.93 / max(np.percentile(lum(photo.reshape(-1, 3)[::7]), 97), .05), 1, 1.3)); parts = [front, back_of(front, label, kind)] + ([arm] if kind == 'top' else [])
+gain = float(clip(.93 / max(np.percentile(lum(photo.reshape(-1, 3)[::7]), 97), .05), 1, 1.3)); parts = [front, back_of(flat if worn else front, label, kind)] + ([arm] if kind == 'top' else [])
 if worn and shaped: parts += [np.repeat(m[..., None], 3, 2) / gain for m in ((mask_, back_) if kind == 'top' else (mask_,))]  # the shape: white where there is cloth
 sheet = np.ones((N, N * len(parts), 4), np.float32); sheet[..., :3] = clip(np.concatenate(parts, 1) * gain, 0, 1)
 i = bpy.data.images.new('cloth', sheet.shape[1], N); i.pixels.foreach_set(sheet[::-1].ravel()); i.filepath_raw = os.path.join(folder, f'{kind}.webp'); i.file_format = 'WEBP'; bpy.context.scene.render.image_settings.quality = 82; i.save(quality=82)

@@ -46,7 +46,7 @@ npm run outfit-photo -- ~/Downloads/me.jpg my-look 我的
 1. 玩家在 Cosplay 館點「我的造型」→「① 存參考圖」：現在這位教練的正面圖（`public/coaches/<id>-ref.jpg`，`node scripts/coach/reference.mjs` 做的）。
 2. 玩家拿去自己的 AI，請它換衣服，姿勢和背景不要變。
 3. 「② 上傳新造型」：App 產生一組 64 位元的隨機碼（只存在這台裝置），把那一張圖送到主機 `POST /api/outfit`。
-4. 主機（`report-server/outfits.py`，一次做一張）跑 `node scripts/outfit-job.mjs`：去背、對照參考圖分出皮膚和衣服、讀出上衣和褲子，除了布料圖，還取出衣服的**形狀**（布料圖後面多的黑白欄：白的地方有布；教練原本衣服的範圍也算進去，所以原本的衣服不會露出來），寫進那位教練的 GLB（`scripts/coach/glb-wear.mjs`：衣服放在檔案的 `scenes[0].extras.yoga2Wear`，App 載入時穿上）。GLB 放進 Google Drive 的 `yoga2` 資料夾（這台 Mac 的 Drive 電腦版同步），檔名就是那組碼。做成 GLB 的圖當下就刪。讀不出來的圖留在這台 Mac 的 `~/Documents/yoga2/failed/` 一天（人，2026-12-18：「主機留下失敗的圖」，用來看讀圖哪裡錯），之後也刪。圖不進 GitHub、不進 Drive。
+4. 主機（`report-server/outfits.py`，一次做一張）跑 `node scripts/outfit-job.mjs`：去背、對照參考圖分出皮膚和衣服、讀出上衣和褲子，衣服會**直接畫進 GLB 的貼圖**（`scripts/coach/bake-wear.mjs`：用 App 自己的穿衣程式，畫在教練自己的貼圖上），所以這個檔案拿到任何 3D 軟體打開都穿著新衣服；另外也寫在檔案的附註裡，App 用它把衣服做出厚度。除了布料圖，還取出衣服的**形狀**（布料圖後面多的黑白欄：白的地方有布；教練原本衣服的範圍也算進去，所以原本的衣服不會露出來），寫進那位教練的 GLB（`scripts/coach/glb-wear.mjs`：衣服放在檔案的 `scenes[0].extras.yoga2Wear`，App 載入時穿上）。GLB 放進 Google Drive 的 `yoga2` 資料夾（這台 Mac 的 Drive 電腦版同步），檔名就是那組碼。做成 GLB 的圖當下就刪。讀不出來的圖留在這台 Mac 的 `~/Documents/yoga2/failed/` 一天（人，2026-12-18：「主機留下失敗的圖」，用來看讀圖哪裡錯），之後也刪。圖不進 GitHub、不進 Drive。
 5. App 每 15 秒問一次 `GET /api/outfit/<碼>`，App 關掉再打開也會接著問（不用走進 Cosplay 館）。好了就取 `…/coach.glb`，存成教練，重新開始；正在上課、看表演或在關卡裡時先不換，等那一段結束（Cosplay 館裡可以馬上換）。不知道那組碼的人拿不到。
 
 **什麼時候拒絕一張圖，全部寫在 `report-server/outfit-rules.json`**（人，2026-12-18：「把拒絕的criteria獨立一個json file」）：圖多大、哪些格式、每個 IP 一小時幾張、一天幾張、最多排幾張、失敗的圖留幾小時、讀圖時多像皮膚算皮膚、一排要多少布料才算有穿、每種拒絕要跟玩家說的話。主機每次收圖都重新讀它，改了存檔就生效，不用重開、不用發版。只會做上衣和褲子。Mac 要開著、`report-server/tunnel.py` 要在跑。

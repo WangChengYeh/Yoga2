@@ -29,6 +29,8 @@ test('what the app dressed is read back; the bare coach is refused', { skip: !ca
     }
     // Her own picture as it is: her own short pink top and yellow shorts are found (issue 1004: a top that ends above the ribs), and lie on her.
     const own = read(join(root, 'public/coaches/luna-ref.jpg'), 'luna'); assert.match(own.said, /JOB_OK top bottom/); assert.ok(own.result.top.hem >= .35, `short top: hem ${own.result.top.hem}`); assert.ok(own.result.top.loose < .1);
+    // The GLB the host makes has the clothes in its own pictures: it is not the coach's file with notes only.
+    const out = mkdtempSync(join(tmpdir(), 'yoga2-glb-')); try { const glb = join(out, 'coach.glb'); assert.equal(node('scripts/outfit-job.mjs', join(sun, 'luna.jpg'), join(out, 'work'), 'luna', '--glb', glb).status, 0); const made = readFileSync(glb), own = readFileSync(join(root, 'public/models/luna-v2.glb')); const pictures = b => { const n = b.readUInt32LE(12), j = JSON.parse(b.subarray(20, 20 + n)); return j.images.map(i => j.bufferViews[i.bufferView].byteLength); }; assert.notDeepEqual(pictures(made), pictures(own)); assert.ok(made.length > own.length * .5); } finally { rmSync(out, { recursive: true, force: true }); }
     // The cat as he is wears nothing: refused, with the reason the player is told.
     const copy = join(dir, 'bare.jpg'); copyFileSync(join(root, 'public/coaches/orange-ref.jpg'), copy); assert.match(read(copy, 'orange').said, /JOB_FAIL clothes/);
   } finally { rmSync(dir, { recursive: true, force: true }); }

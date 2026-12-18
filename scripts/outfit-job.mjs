@@ -9,6 +9,7 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { findBlender } from './coach/tools.mjs';
 import { withWear } from './coach/glb-wear.mjs';
+import { bakeWear } from './coach/bake-wear.mjs';
 import { COACHES } from '../src/coach/model/coaches.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url)), at = process.argv.indexOf('--glb'), glb = at < 0 ? null : process.argv.splice(at, 2)[1], [photo, folder, coach] = process.argv.slice(2), stop = (code, text) => { console.log(`JOB_FAIL ${code} ${text}`); process.exit(1); };
@@ -27,4 +28,7 @@ for (const kind of ['top', 'bottom']) {
 }
 if (!result.top && !result.bottom) stop('clothes', result.notes.join('; ') || 'no clothes found');
 await writeFile(join(out, 'result.json'), JSON.stringify(result));
-if (glb) { const c = COACHES.find(x => x.id === coach), { notes, ...wear } = result; await writeFile(resolve(glb), withWear(await readFile(join(root, c.file ? `public/coaches/${c.file}` : 'public/models/luna-v2.glb')), { coach, ...wear })); } console.log(`JOB_OK ${['top', 'bottom'].filter(k => result[k]).join(' ')}`);
+if (glb) { const c = COACHES.find(x => x.id === coach), { notes, ...wear } = result; const own = await readFile(join(root, c.file ? `public/coaches/${c.file}` : 'public/models/luna-v2.glb'));
+  // The clothes drawn into her own pictures, so the file shows them wherever it is opened; and written in its notes too, for the app to give them their volume.
+  let drawn = own; try { drawn = await bakeWear(own, wear); } catch (error) { console.log(`  note the clothes were not drawn into the file: ${String(error.message).slice(0, 120)}`); }
+  await writeFile(resolve(glb), withWear(drawn, { coach, ...wear })); } console.log(`JOB_OK ${['top', 'bottom'].filter(k => result[k]).join(' ')}`);
