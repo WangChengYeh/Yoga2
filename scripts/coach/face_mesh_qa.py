@@ -101,7 +101,33 @@ def compare_aligned(sheet, overlay):
                 result[name].update(metrics(points[0],points[i]))
     if all(q is not None for q in points):
         result["status"]="MEASURED"
+    result["geometry_score"] = geometry_score(result)
     return result
+
+def geometry_score(report):
+    """Provisional engineering fit score, not identity or human appearance rating.
+
+    0% eye-normalized error = 100; 2% = 90; 20% or more = 0.
+    Both render types matter, with 70% whole-face and 30% equal-weight regions.
+    """
+    missing={"status":"UNMEASURED","score":None,"target":90,"human_quality_score":None}
+    if report.get("status")!="MEASURED":return missing
+    try:
+        def value(v):
+            x=float(v)
+            if not np.isfinite(x) or x<0:raise ValueError("Invalid error")
+            return x
+        all_errors=[value(report[n]["all"]["rmse"]) for n in ("color","clay")]
+        regions={g:sum(value(report[n]["groups"][g]["rmse"]) for n in ("color","clay"))/2 for g in GROUPS}
+    except (KeyError,TypeError,ValueError):return missing
+    error=.7*np.mean(all_errors)+.3*np.mean(list(regions.values()))
+    rating=lambda v:round(float(np.clip(100-500*v,0,100)),2)
+    total=rating(error)
+    return {"status":"MEASURED","score":total,"target":90,"geometry_target_met":total>=90,
+            "whole_face":{n:rating(v) for n,v in zip(("color","clay"),all_errors)},
+            "regions":{g:rating(v) for g,v in regions.items()},
+            "method":"geometry-v1: 100 - 500 * weighted eye-normalized RMSE, clipped 0..100",
+            "human_quality_score":None}
 
 def non_regression(previous, candidate):
     """Require measurable render geometry without material regional regression."""
