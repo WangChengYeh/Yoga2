@@ -9,7 +9,7 @@
 // What the place's shot looks at (her middle, so that all of her is in the picture) stays what it looks at until then.
 // Nothing changed by the person: the place's shot exactly as it is. Nothing here remembers anything, so the picture under the
 // fingers and the picture after they lift are the same one (issue 902).
-import { nearness, PLAY_FOV } from './director.js?v=0.18.113';
+import { nearness, PLAY_FOV } from './director.js?v=0.18.114';
 
 export const FLOOR = .12, HIGHEST = 89, BODY = 1; // nobody looks from under the ground (m over the ground under the camera), nor from past straight above (degrees), nor from under her up close (BODY: m from the line she stands on, below her eyes; 1.2 m away that is her hips)
 const RAD = Math.PI / 180, clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));

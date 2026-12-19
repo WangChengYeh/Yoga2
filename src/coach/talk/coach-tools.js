@@ -6,7 +6,7 @@
 // Directions: forward / backward / left / right are the coach's own (the coach faces the camera
 // at first, so the coach's left is the screen's right); north / south / east / west are the map's
 // (north is into the screen at first, a sign 「北」 shows it).
-import { coachBackground } from './coach-background.js?v=0.18.113';
+import { coachBackground } from './coach-background.js?v=0.18.114';
 
 export const LIMITS = Object.freeze({ distanceCm: [10, 2000], degrees: [5, 1080], times: [1, 10], seconds: [2, 30] });
 export const DIRECTIONS = Object.freeze(['forward', 'backward', 'left', 'right', 'north', 'south', 'east', 'west']);
