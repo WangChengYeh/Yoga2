@@ -3,10 +3,10 @@
 // each kind is one draw call; update(second) moves the petals.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { TOWN, blockAt } from './level-layout.js?v=0.18.128';
-import { LAMPS } from './play-decor.js?v=0.18.128';
-import { roundCrown } from './town-look.js?v=0.18.128';
-import { treeSkin } from './tree-look.js?v=0.18.128';
+import { TOWN, blockAt } from './level-layout.js?v=0.19.1';
+import { LAMPS } from './play-decor.js?v=0.19.1';
+import { roundCrown } from './town-look.js?v=0.19.1';
+import { treeSkin } from './tree-look.js?v=0.19.1';
 
 /** The cherry trees: [x, z, size], between the backs of the houses and beside the town. Their trunks stand in nobody's way; their crowns begin over her head. */
 export const BLOSSOMS = Object.freeze([[-2.95, -18.3, .86], [2.95, -18.3, .86], [-8.3, -18.3, 1], [8.3, -18.3, 1], [-14.6, -18.3, 1.05], [14.6, -18.3, 1.05], [-14.9, -2.6, 1.05], [14.9, -3.4, 1.05], [17, -14.4, 1.1]].map(Object.freeze));
