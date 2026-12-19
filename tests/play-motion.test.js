@@ -18,9 +18,10 @@ test("turn left 90: the coach's left is the east (+x); then forward goes east", 
 });
 
 test('map directions, and back to the mat facing the camera', () => {
+  // The map's directions are turned (issue 1285, 「把東西南北也對調」): the sea (−z) is the east, the block beyond the town (−x) the north.
   const coach = createPlayCoach(); coach.run(parseMovement('向北走三公尺'));
-  run(coach, 6); close(coach.state.z, -3); close(Math.abs(coach.state.heading), Math.PI);
-  coach.run([checkTool('walk', { direction: 'west', distance_cm: 200 })]); run(coach, 5); close(coach.state.x, -2);
+  run(coach, 6); close(coach.state.x, -3); close(coach.state.heading, -Math.PI / 2);
+  coach.run([checkTool('walk', { direction: 'east', distance_cm: 200 })]); run(coach, 5); close(coach.state.z, -2);
   coach.run(parseMovement('回到瑜伽墊')); run(coach, 8); close(coach.state.x, 0); close(coach.state.z, 0); close(coach.state.heading, 0);
 });
 

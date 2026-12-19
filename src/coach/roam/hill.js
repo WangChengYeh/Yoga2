@@ -4,11 +4,14 @@
 // z south, y up; the town's ground is 0.
 import { ROAD } from './road.js?v=0.19.18';
 
-const TOP = 11, MID = { x: 40.4, z: -10.4 }, HALF = { x: 6.2, z: 10 }; // the level ground on top
-const ISLAND = { x: 40.4, z: -6.8, r: 3.4 };                        // where the road turns round, the stop in its middle
+// Laid out beside the corner of the car's road at x 21.5, z 4.6; it moves with the road (issue 1285: the town round the mat), by SHIFT.
+export const SHIFT = Object.freeze({ x: ROAD.x - 21.5, z: ROAD.z - 4.6 });
+const P = ([x, z]) => [x + SHIFT.x, z + SHIFT.z];
+const TOP = 11, MID = { x: 40.4 + SHIFT.x, z: -10.4 + SHIFT.z }, HALF = { x: 6.2, z: 10 }; // the level ground on top
+const ISLAND = { x: 40.4 + SHIFT.x, z: -6.8 + SHIFT.z, r: 3.4 };                        // where the road turns round, the stop in its middle
 export const HILL = Object.freeze({ top: TOP, mid: Object.freeze(MID), half: Object.freeze(HALF), island: Object.freeze(ISLAND), wide: 3.2 /* the road */ });
 /** The tower's lot, as level-layout.js has the others; y: how high it lies; hill: one gets there by taxi. */
-export const HILL_SPOT = Object.freeze({ x: 40.4, z: -13.7, cx: 40.4, cz: -17.4, heading: 0, street: -11.8, sea: false, hill: true, y: TOP });
+export const HILL_SPOT = Object.freeze({ x: 40.4 + SHIFT.x, z: -13.7 + SHIFT.z, cx: 40.4 + SHIFT.x, cz: -17.4 + SHIFT.z, heading: 0, street: -11.8 + SHIFT.z, sea: false, hill: true, y: TOP });
 
 // A line through the points, a step of STEP metres between two of its samples: [x, z, heading]. The first and the last point only say which way it begins and ends.
 const STEP = .25;
@@ -21,12 +24,12 @@ function line(points) {
   for (let i = 1; i < raw.length; i++) { const [a, b] = [raw[i - 1], raw[i]], long = Math.hypot(b[0] - a[0], b[1] - a[1]); for (; left <= long; left += STEP) out.push([a[0] + (b[0] - a[0]) * left / long, a[1] + (b[1] - a[1]) * left / long]); left -= long; }
   return out.map(([x, z], i) => { const a = out[Math.max(0, i - 1)], b = out[Math.min(out.length - 1, i + 1)]; return [x, z, Math.atan2(b[0] - a[0], b[1] - a[1])]; });
 }
-const inner = ROAD.x - ROAD.lane / 2, outer = ROAD.x + ROAD.lane / 2, I = ISLAND;
+const inner = 21.5 - ROAD.lane / 2, outer = 21.5 + ROAD.lane / 2, I = { x: 40.4, z: -6.8, r: ISLAND.r }; // as first laid out; P moves the points
 // Up: from the lane by the town, just past the east stop, over the other lane and up, a hairpin, round the island to the stop. Down: from there, into the lane to the sea.
-const UP = line([[inner, -27], [inner, -25.2], [inner + 1.2, -22.4], [24.2, -19.4], [27, -15.8], [28.6, -11], [28.9, -5], [29.8, .4], [33, 4.6], [37.4, 4.3], [38.9, .8], [I.x - I.r + .2, -3.2], [I.x - I.r, I.z], [I.x - 2.4, I.z - 2.4], [I.x, I.z - I.r], [I.x + 2.4, I.z - 2.4], [I.x + I.r, I.z], [I.x + I.r, I.z + 2]]);
-const DOWN = line([[I.x + I.r, I.z - 2], [I.x + I.r, I.z], [43, -2.6], [40.9, 1.4], [37.2, 4.5], [33, 4.5], [29.8, .4], [28.9, -5], [28.5, -12], [27, -18], [24.9, -22.8], [outer + .1, -26], [outer, -28], [outer, -30]]);
-const FROM = -23, UNTIL = 1.2;                                       // it climbs from here (z, on its first leg) to here (on its last)
-const LONG = (() => { const a = UP.findIndex(p => p[1] > FROM), b = UP.findIndex((p, i) => i > UP.length / 2 - 60 && p[0] > 38 && p[1] < UNTIL); return { a, b }; })();
+const UP = line([[inner, -27], [inner, -25.2], [inner + 1.2, -22.4], [24.2, -19.4], [27, -15.8], [28.6, -11], [28.9, -5], [29.8, .4], [33, 4.6], [37.4, 4.3], [38.9, .8], [I.x - I.r + .2, -3.2], [I.x - I.r, I.z], [I.x - 2.4, I.z - 2.4], [I.x, I.z - I.r], [I.x + 2.4, I.z - 2.4], [I.x + I.r, I.z], [I.x + I.r, I.z + 2]].map(P));
+const DOWN = line([[I.x + I.r, I.z - 2], [I.x + I.r, I.z], [43, -2.6], [40.9, 1.4], [37.2, 4.5], [33, 4.5], [29.8, .4], [28.9, -5], [28.5, -12], [27, -18], [24.9, -22.8], [outer + .1, -26], [outer, -28], [outer, -30]].map(P));
+const FROM = -23 + SHIFT.z, UNTIL = 1.2 + SHIFT.z;                                       // it climbs from here (z, on its first leg) to here (on its last)
+const LONG = (() => { const a = UP.findIndex(p => p[1] > FROM), b = UP.findIndex((p, i) => i > UP.length / 2 - 60 && p[0] > 38 + SHIFT.x && p[1] < UNTIL); return { a, b }; })();
 const climb = t => { t = Math.max(0, Math.min(1, t)); return TOP * (.6 * t + .4 * t * t * (3 - 2 * t)); };
 // How far it is to the road (up or down), and how high the road is there: the way down lies as high as the way up beside it.
 const closest = (list, x, z) => { let best = Infinity, at = 0; for (let i = 0; i < list.length; i++) { const d = (list[i][0] - x) ** 2 + (list[i][1] - z) ** 2; if (d < best) { best = d; at = i; } } return [Math.sqrt(best), at]; };
@@ -45,7 +48,7 @@ export function offMat(x, z) { if (groundAt(x, z) > 0) return 0; const out = Mat
 const smooth = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
 /** The mountain's height there, `y` as it grew: cut and filled for the road and the top, a little under them. */
 export function levelled(x, z, y) {
-  if (x < 23 || x > 52 || z < -34 || z > 13) return y;
+  if (x < 23 + SHIFT.x || x > 52 + SHIFT.x || z < -34 + SHIFT.z || z > 13 + SHIFT.z) return y;
   y += (TOP - .06 - y) * (1 - smooth(outside(x, z) / (3.4 + 1.4 * Math.max(0, TOP - y)))); // the top; the lower the slope round it, the wider its sides
   const n = nearest(x, z), road = 1 - smooth((n.far - 3.3) / 2.6); return y + (n.y - .3 - y) * road; // and the road cut into it, last
 }
@@ -64,4 +67,5 @@ const way = samples => {
 };
 export const ROAD_UP = way(UP), ROAD_DOWN = way(DOWN);
 /** The stop on top (taxi-stops.js): where she waits, on the island; the sign; where she gets in; the car stands at the end of the road up. */
-export const HILL_STOP = Object.freeze({ x: I.x + .9, z: I.z, sign: Object.freeze([I.x - .5, I.z - .9]), door: Object.freeze([I.x + I.r - 1.12, I.z]) });
+const J = ISLAND; // where it is now (moved with the road)
+export const HILL_STOP = Object.freeze({ x: J.x + .9, z: J.z, sign: Object.freeze([J.x - .5, J.z - .9]), door: Object.freeze([J.x + J.r - 1.12, J.z]) });

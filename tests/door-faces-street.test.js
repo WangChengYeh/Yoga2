@@ -1,13 +1,28 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { alongStreet, TOWN_ENDS, gateSpots, GATES_PER_MAP } from '../src/coach/roam/level-layout.js';
+import { gateSpots, GATES_PER_MAP, BLOCKS, before, TOWN } from '../src/coach/roam/level-layout.js';
+import { streetShot } from '../src/devices/stage-camera/director.js';
 
-test('out of every door she faces along the street, to its farther end (issue 1282 「門出來應該轉90度延著主街」)', () => {
-  assert.ok(TOWN_ENDS.east - TOWN_ENDS.west > 40, 'the town is long east–west');
-  for (const spot of gateSpots(GATES_PER_MAP)) {
-    const h = alongStreet(spot.x), across = Math.abs(Math.cos(h)), towards = Math.sign(Math.sin(h));
-    assert.ok(across < 1e-9, `at x ${spot.x}: along the street (east or west), not across it to the house in front`);
-    const ahead = towards > 0 ? TOWN_ENDS.east - spot.x : spot.x - TOWN_ENDS.west, behind = towards > 0 ? spot.x - TOWN_ENDS.west : TOWN_ENDS.east - spot.x;
-    assert.ok(ahead >= behind, `at x ${spot.x}: more of the town ahead (${ahead.toFixed(1)} m) than behind (${behind.toFixed(1)} m)`);
+// Issues 1282 (「門出來應該轉90度延著主街，這樣Zoom out 才會整個城市放入手機」) and 1285 (「重新規劃紅磚道，把building 轉90%門開在東西方向」):
+// every door opens east or west onto a walkway running north–south; out of it she faces the way the door does, along the town's
+// long side, with the town camera behind her.
+test('every door opens east or west; out of it she faces that way, the camera behind her (issues 1282, 1285)', () => {
+  for (const b of BLOCKS) for (const spot of gateSpots(GATES_PER_MAP, [], b)) {
+    assert.ok(Math.abs(Math.abs(spot.heading) - Math.PI / 2) < 1e-9, `${spot.cx},${spot.cz}: the door faces east or west`);
+    const at = before(spot), out = [Math.sin(spot.heading), Math.cos(spot.heading)];
+    assert.ok((at.x - spot.cx) * out[0] + (at.z - spot.cz) * out[1] > TOWN.building.d / 2, 'she stands out in front of the door, on the walkway');
+    const shot = streetShot(spot.heading);
+    assert.ok(shot.pos[0] * out[0] + shot.pos[2] * out[1] < 0 && Math.abs(shot.pos[2]) < 1e-9, 'the camera behind her');
   }
+});
+
+test('issue 1285 (「不是，四個橫+一個中豎」「瑜伽墊在城市的正中央」): four streets to the sea, two each side of the mat, one street across through it', async () => {
+  const { WAYS, onWay, SHORE_Z, footprint } = await import('../src/coach/roam/level-layout.js');
+  const toSea = WAYS.filter(w => w.ns), across = WAYS.filter(w => !w.ns);
+  assert.equal(toSea.length, 4); assert.equal(toSea.filter(w => w.x < 0).length, 2, 'two on each side of the mat');
+  assert.equal(across.length, 1); assert.ok(Math.abs(across[0].z) < 1e-9 && across[0].w > Math.max(...toSea.map(w => Math.abs(w.x))) * 2, 'across the town through the mat');
+  assert.ok(onWay(0, 0), 'the mat on it');
+  const all = BLOCKS.flatMap(b => gateSpots(GATES_PER_MAP, [], b)).map(footprint);
+  assert.ok(Math.abs(Math.max(...all.map(f => f.x1)) + Math.min(...all.map(f => f.x0))) < 1e-6 && Math.abs(Math.max(...all.map(f => f.z1)) + Math.min(...all.map(f => f.z0))) < 1e-6, 'the mat in the middle of the houses');
+  assert.ok(Math.min(...all.map(f => f.z0)) - SHORE_Z < 1, 'the last row on the sand, as before');
 });

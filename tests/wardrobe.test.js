@@ -55,7 +55,7 @@ test('the Cosplay 館 is no lesson: in by its door to choosing, out to the map, 
   assert.ok(isOpen(order, {}, order.indexOf(here))); assert.equal(isLesson(here), false); assert.equal(currentChapter(order, done), order.at(-1).chapter);
 });
 test('after the change the new coach stands in the street before the door, not behind a house (issue 787’s kept place)', () => {
-  assert.match(readFileSync('src/flow/play-levels.js', 'utf8'), /whereOnMap\(\) \{[\s\S]{0,200}z: gate\.spot\.street/);
+  assert.match(readFileSync('src/flow/play-levels.js', 'utf8'), /whereOnMap\(\) \{[\s\S]{0,200}before\(gate\.spot\)/);
 });
 test('a line of the room\'s own (Luna\'s clothes, issue 811) shows on the bar, and goes', () => {
   let drawn = 0; const w = createWardrobe({ changed: () => drawn++ }); w.tell('再點 3 下'); assert.equal(w.view.warning, '再點 3 下'); w.tell(''); assert.equal(w.view.warning, ''); assert.equal(drawn, 2);

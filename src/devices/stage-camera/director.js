@@ -40,7 +40,8 @@ export const PLAY_FOV = 35;
 // room, open: how far the camera draws (a room, the open town). nearest, venue, town: how near and how far the person may take it,
 // the same everywhere, and only what the world has (the person, 2026-12-19: 「物理世界沒有的限制通通拿掉」): nearest where the camera
 // would touch her face (m from her eyes), farthest the end of what is drawn (a venue 40 m, the open town 400 m). Walls stop it before that (stageCamera.walls).
-export const REACH = Object.freeze({ room: 40, open: 400, nearest: .3, venue: 40, town: 400 });
+// The open town draws past that by the town's breadth with its hills (issue 1285: with the mat in its middle, the far half lies beyond her).
+export const REACH = Object.freeze({ room: 40, open: 520, nearest: .3, venue: 40, town: 400 });
 
 export function closeShot(heading = 0, fov = 35) {
   const half = Math.tan((fov * Math.PI) / 360), d = (BODY / 2 / CLOSE_FILL) / half;

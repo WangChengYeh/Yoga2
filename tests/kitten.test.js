@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { kitten, kittens, along } from '../src/show-kit/kitten.js';
 import { TOWN_KITTENS, HALL_KITTENS } from '../src/coach/roam/play-kittens.js';
-import { TOWN } from '../src/coach/roam/level-layout.js';
+import { TOWN, BLOCKS, gateSpots, GATES_PER_MAP } from '../src/coach/roam/level-layout.js';
 import { ROAD } from '../src/coach/roam/road.js';
 import * as THREE from 'three';
 
@@ -21,7 +21,7 @@ test('a walk goes there and back, rests at the ends and never jumps', () => {
   assert.ok(rested > 50);
 });
 test('the town\'s kittens keep off the doors and the car\'s road; the hall\'s keep off the mat', () => {
-  const doors = TOWN.streets.flatMap(z => TOWN.lots.flatMap(x => [[x, z - TOWN.stand], [x, z + TOWN.stand]]));
+  const doors = BLOCKS.flatMap(b => gateSpots(GATES_PER_MAP, [], b)).map(s => [s.x, s.z]);
   for (const k of TOWN_KITTENS) for (const [x, , z] of (k.path ? k.path.map(([x, z]) => [x, 0, z]) : [k.at])) { assert.ok(z < ROAD.z - ROAD.width / 2, 'road'); for (const d of doors) assert.ok(Math.hypot(d[0] - x, d[1] - z) > TOWN.reach, `door ${d} ${x},${z}`); }
   for (const k of HALL_KITTENS) assert.ok(Math.abs(k.at[0]) > .5 && k.at[2] < -1.2);
   assert.equal(kittens(TOWN_KITTENS).count, TOWN_KITTENS.length);

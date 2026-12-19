@@ -230,9 +230,9 @@ export function parseMovement(raw) {
     let m, step = null;
     if ((m = part.match(new RegExp(`^(?:向|往|朝)(?:你的|妳的|你|妳)?(前面|後面|后面|左手邊|左手边|右手邊|右手边|左手|右手|左邊|左边|右邊|右边|前|後|后|左|右|東邊|东边|西邊|西边|南邊|南边|北邊|北边|東|东|西|南|北)(?:走|移動|移动|跑|退|走過去|走过去)(?:(${NUM})(公分|厘米|cm|公尺|公呎|米|m|步))?$`, 'i'))))
       step = checkTool('walk', { direction: DIR_WORD[m[1]], distance_cm: m[2] ? distanceCm(m[2], m[3]) : 100 });
-    // Towards the person (who watches from the south): 「朝我這邊走過來」「過來一點」.
+    // Towards the person (who watches from the mat's side, the west: play-motion.js COMPASS): 「朝我這邊走過來」「過來一點」.
     else if ((m = part.match(new RegExp(`^(?:朝我|向我|往我)?(?:這邊|这边|這裡|这里)?(?:走過來|走过来|過來|过来|靠過來|靠过来)(?:(${NUM})(公分|厘米|cm|公尺|公呎|米|m|步))?(?:一點|一点|一些)?$`))))
-      step = checkTool('walk', { direction: 'south', distance_cm: m[1] ? distanceCm(m[1], m[2]) : 100 });
+      step = checkTool('walk', { direction: 'west', distance_cm: m[1] ? distanceCm(m[1], m[2]) : 100 });
     else if ((m = part.match(/^(?:後退|后退|退後|退后)$/))) step = checkTool('walk', { direction: 'backward', distance_cm: 100 });
     else if ((m = part.match(new RegExp(`^(?:向|往)?(左|右)(?:轉|转)(?:(${NUM})(度|圈))?$`)))) {
       const n = m[2] ? chineseNumber(m[2]) : null;
@@ -244,8 +244,8 @@ export function parseMovement(raw) {
     }
     else if ((m = part.match(/^(?:面向|面朝|轉向|转向|朝向)(東|东|西|南|北)(?:邊|边|方)?$/))) step = checkTool('face', { direction: DIR_WORD[m[1]] });
     // The person watches from the south (the first camera): facing them is south, the back to them north.
-    else if (/^(?:轉過來|转过来)?(?:面對|面对|面向|看著|看着)(?:我|鏡頭|镜头)$|^轉過來$|^转过来$/.test(part)) step = checkTool('face', { direction: 'south' });
-    else if (/^(?:轉過去|转过去|轉過身|转过身)?(?:背對|背对)(?:我|鏡頭|镜头)$/.test(part)) step = checkTool('face', { direction: 'north' });
+    else if (/^(?:轉過來|转过来)?(?:面對|面对|面向|看著|看着)(?:我|鏡頭|镜头)$|^轉過來$|^转过来$/.test(part)) step = checkTool('face', { direction: 'west' });
+    else if (/^(?:轉過去|转过去|轉過身|转过身)?(?:背對|背对)(?:我|鏡頭|镜头)$/.test(part)) step = checkTool('face', { direction: 'east' }); // the sea's way, away from the first camera (play-motion.js COMPASS)
     else if (/^(?:轉身|转身|轉過去|转过去|轉過身|转过身|向後轉|向后转)$/.test(part)) step = checkTool('turn', { direction: 'right', degrees: 180 });
     else if ((m = part.match(new RegExp(`^跳(?:(${NUM})(?:下|次))?$`)))) step = checkTool('jump', { times: m[1] ? chineseNumber(m[1]) : 1 });
     // Baseball cheers: 「三振」「安打」「全壘打」 (with or without 舞) are the cheer dances.

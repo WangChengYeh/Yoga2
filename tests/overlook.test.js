@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { createOverlook, under, AHEAD } from '../src/flow/overlook.js';
 import { heightAt, doorAt, HIGH, LIFT, DOOR } from '../src/show-kit/tower-spots.js';
 import { HILL_SPOT, HILL } from '../src/coach/roam/hill.js';
+import { gateSpots, GATES_PER_MAP, TOWN, SHORE_Z } from '../src/coach/roam/level-layout.js';
 
 const spot = { cx: 11.4, cz: -15.5, heading: 0 };
 test('issue 918: the tower\'s lot is under her, the far corner of the town and the sea behind her, wherever the lot is', () => {
@@ -14,9 +15,10 @@ test('issue 918: the tower\'s lot is under her, the far corner of the town and t
     assert.ok(Math.hypot(lot.x, lot.y + 13, lot.z) < 1e-6, lot.toArray().join()); assert.ok(Math.abs(sea.x) < 1e-6 && sea.z < 0, sea.toArray().join());
   }
 });
-test('the tower stands on the hill: the town lies as much lower as the hill is high, the houses to her left', () => {
+test('the tower stands on the hill: the town lies as much lower as the hill is high, before her, the sea to her right', () => {
   const at = under(HILL_SPOT, 26), world = new THREE.Group(); world.position.set(at.x, at.y, at.z); world.rotation.y = at.turn; world.updateMatrixWorld(true);
-  assert.ok(Math.abs(at.y + 26 + HILL.top) < .1); for (const [x, z] of [[-11.4, -3.7], [11.4, -3.7], [5.2, -21.1]]) { const p = world.localToWorld(new THREE.Vector3(x, 0, z)); assert.ok(p.z < 0 && p.x < 0, `${x},${z}: ${p.x.toFixed(0)},${p.z.toFixed(0)}`); }
+  assert.ok(Math.abs(at.y + 26 + HILL.top) < .1); for (const { cx: x, cz: z } of [...gateSpots(GATES_PER_MAP), ...gateSpots(GATES_PER_MAP, [], TOWN.left)]) { const p = world.localToWorld(new THREE.Vector3(x, 0, z)); assert.ok(p.z < 0, `${x},${z}: ${p.x.toFixed(0)},${p.z.toFixed(0)}`); } // issue 1285: the town round the mat
+  assert.ok(world.localToWorld(new THREE.Vector3(0, 0, SHORE_Z - 4)).x > 0, 'the sea to her right');
 });
 test('issue 918: in the tower its own house is gone and the town goes on; left, all is as before', () => {
   const world = new THREE.Group(), houses = new THREE.Group(), own = new THREE.Group(), other = new THREE.Group(); own.name = 'Yoga2Gate-tower'; houses.add(other, own); world.add(houses); world.visible = false;

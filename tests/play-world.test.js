@@ -9,11 +9,11 @@ test('nothing stands right behind the coach as the camera first sees her', async
 test('the town\'s small things keep off the roads, the doors, the lots and the coach\'s back', async () => {
   const { LAMPS, ROUND_TREES, FLOWERS, PALMS, UMBRELLAS } = await import('../src/coach/roam/play-decor.js');
   const { STONES, TREES, behindClear } = await import('../src/coach/roam/play-world.js');
-  const { TOWN, SHORE_Z, gateSpots, GATES_PER_MAP, BLOCKS } = await import('../src/coach/roam/level-layout.js');
+  const { TOWN, SHORE_Z, gateSpots, GATES_PER_MAP, BLOCKS, onWay, footprint } = await import('../src/coach/roam/level-layout.js');
   // Both blocks (issue 1070): their lots, their avenues, and the streets that run on through them.
   const spots = BLOCKS.flatMap(b => gateSpots(GATES_PER_MAP, [], b)), { w, d } = TOWN.building;
-  const onRoad = (x, z) => BLOCKS.some(b => Math.abs(x - b) < TOWN.road / 2 && z < 1 && z > TOWN.streets.at(-1) - TOWN.street / 2) || TOWN.streets.some(s => Math.abs(z - s) < TOWN.street / 2 && x <= TOWN.halfStreet && x >= TOWN.left - TOWN.halfStreet);
-  const onLot = (x, z, r) => spots.some(s => Math.abs(s.cx - x) < w / 2 + r && Math.abs(s.cz - z) < d / 2 + r);
+  const onRoad = (x, z) => onWay(x, z);
+  const onLot = (x, z, r) => spots.some(s => { const f = footprint(s); return x > f.x0 - r && x < f.x1 + r && z > f.z0 - r && z < f.z1 + r; });
   for (const [x, z] of LAMPS) {
     assert.ok(!onRoad(x, z), `lamp on the road at ${x},${z}`);
     assert.ok(!onLot(x, z, .1), `lamp in a building at ${x},${z}`);

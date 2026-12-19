@@ -4,7 +4,7 @@
 // worked out here, nothing is fetched, the same every time. Three sides: the one a camera comes to stand in is not drawn, so it looks out over the city.
 import * as THREE from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
-import { levelled, bare } from './hill.js?v=0.19.18';
+import { levelled, bare, SHIFT } from './hill.js?v=0.19.18';
 import { ROAD, offRoad, roadAt, roadLength } from './road.js?v=0.19.18';
 import { treeSkin } from './tree-look.js?v=0.19.18';
 
@@ -59,7 +59,7 @@ const foot = d => { const p = roadAt(d), o = FOOT - .32; return [p.x - o * Math.
 export const GROWS = Object.freeze(Array.from({ length: 520 }, (_, i) => {
   const d = -6 + (((i * .618034) % 1) + .03 * (hash(i, 21) - .5)) * (LENGTH + 12), r = hash(i, 13), /* scattered, not in rows */ q = hash(i, 7), kind = i % 9 === 0 ? 3 : i % 4 === 1 ? 2 : i % 4 === 3 ? 1 : 0;
   const out = FOOT + (kind === 3 ? -.32 : kind === 2 ? 2 + r * 17 : 3.6 + r * 19), [x, y, z] = kind === 3 ? foot(d) : place(d, out);
-  if (kind < 3 && bare(x, z) || kind === 3 && z < -12 && z > -27 && x > 0) return null; // the road up, and where it leaves the other
+  if (kind < 3 && bare(x, z) || kind === 3 && z < -12 + SHIFT.z && z > -27 + SHIFT.z && x > 0) return null; // the road up, and where it leaves the other
   if (kind < 2 && noise(d * .16, out * .16 + 5) < .42) return null;
   return Object.freeze([x, y - (kind === 3 ? .04 : .25), z, [.75 + q * .75, .7 + q * .6, .35 + q * .45, .2 + q * .38][kind], sideAt(d), kind]);
 }).filter(g => g && g[1] > -.3));
@@ -117,7 +117,7 @@ const KINDS = [
 ];
 
 export function createMountains({ lowPower = false } = {}) {
-  const steps = lowPower ? 96 : 168, rows = []; // rows: metres out; close together on the rock, wider up the slopes
+  const steps = Math.round((lowPower ? 96 : 168) * LENGTH / 146), rows = []; // as close along the road however long it runs (issue 1285: on to the sand) // rows: metres out; close together on the rock, wider up the slopes
   for (let k = 1; k < SHAPE.length; k++) { const n = k < 4 ? (lowPower ? 2 : 4) : k < 7 ? (lowPower ? 6 : 8) : 3 /* close enough for the road up to lie in it */; for (let j = 0; j < n; j++) rows.push(SHAPE[k - 1][0] + (SHAPE[k][0] - SHAPE[k - 1][0]) * j / n); } rows.push(SHAPE.at(-1)[0]);
   const at = [], uv = [], tint = [], grass = [], R = rows.length, d = i => -PAST + (LENGTH + 2 * PAST) * i / steps, sides = [[], [], []];
   for (let i = 0; i <= steps; i++) { let up = 0, was = null; for (const out of rows) {

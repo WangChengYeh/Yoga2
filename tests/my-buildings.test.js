@@ -97,7 +97,8 @@ test('issue 1069: a map\'s first building stands nearest the mat, so the first h
   const { chapterMap, gateSpots, walkLength, levelOrder } = await import('../src/coach/roam/level-layout.js');
   const order = levelOrder([{ id: 'own-637502eb', name: '歷史課堂' }], [{ id: 'mine', name: '我的街區', levels: ['own-637502eb'] }]);
   const spot = chapterMap(order, 'mine', {}).gates[0].spot, from = { x: 0, z: 0 };
-  const nearest = Math.min(...gateSpots(16).map(s => walkLength(from, s)));
+  // Of the lots it may take: the four beside the mat are the core levels' (issues 1220, 1285).
+  const nearest = Math.min(...gateSpots(16).filter(s => !(s.inner && (s.row === 1 || s.row === 2))).map(s => walkLength(from, s)));
   assert.equal(walkLength(from, spot), nearest);
 });
 

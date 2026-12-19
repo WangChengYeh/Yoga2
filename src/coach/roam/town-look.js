@@ -3,7 +3,7 @@
 // it, the sea light near the sand. Everything is worked out here, nothing is fetched; each kind is one draw call.
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
-import { TOWN, SHORE_Z, gateSpots, GATES_PER_MAP } from './level-layout.js?v=0.19.18';
+import { TOWN, SHORE_Z, gateSpots, GATES_PER_MAP, onLot } from './level-layout.js?v=0.19.18';
 import { treeSkin } from './tree-look.js?v=0.19.18';
 
 const random = seed => () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
@@ -57,9 +57,10 @@ const { w: W, d: D } = TOWN.building;
 export const PLANTS = Object.freeze((() => {
   const bushes = [], flowers = [], rnd = random(23);
   for (const s of [...gateSpots(GATES_PER_MAP), ...gateSpots(GATES_PER_MAP, [], TOWN.left)]) { // both blocks' lots (issue 1070)
-    const front = Math.cos(s.heading); // +1: its door is to the south
-    for (let i = 0; i < 5; i++) bushes.push([s.cx + (i - 2) * (W / 4.4) + (rnd() - .5) * .2, s.cz - front * (D / 2 + .42), .34 + rnd() * .16]);
-    for (const side of [-1, 1]) { bushes.push([s.cx + side * (W / 2 + .38), s.cz - front * .9, .33 + rnd() * .12]); for (let i = 0; i < 7; i++) flowers.push([s.cx + side * (W / 2 - .35 + rnd() * .75), s.cz + front * (D / 2 + .35 + rnd() * .55), rnd()]); }
+    // In the lot's own terms (x across its front, z out of its door), turned the way it faces (issue 1285: doors east or west).
+    const put = (list, x, z, k) => { const p = onLot(s, x, z); list.push([p.x, p.z, k]); };
+    for (let i = 0; i < 5; i++) put(bushes, (i - 2) * (W / 4.4) + (rnd() - .5) * .2, -(D / 2 + .42), .34 + rnd() * .16);
+    for (const side of [-1, 1]) { put(bushes, side * (W / 2 + .38), -.9, .33 + rnd() * .12); for (let i = 0; i < 7; i++) put(flowers, side * (W / 2 - .35 + rnd() * .75), D / 2 + .35 + rnd() * .55, rnd()); }
   }
   return { bushes: Object.freeze(bushes.map(Object.freeze)), flowers: Object.freeze(flowers.map(Object.freeze)) };
 })());
