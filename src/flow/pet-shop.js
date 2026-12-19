@@ -1,7 +1,7 @@
 // 流程層・寵物店 (docs/MODULES.md; issue 1220): the room where the player sends a photo of their own pet and chooses which one walks with
 // her: their own, one of the town's, or none. It says what the bottom bar asks (view) and asks flow/my-pets.js. A room like the
 // 建築公司 (company.js) and the Cosplay 館 (wardrobe.js).
-import { pickPicture } from '../devices/display/pick-picture.js?v=0.19.25';
+import { pickPicture } from '../devices/display/pick-picture.js?v=0.19.26';
 
 const STATE = { sent: '看照片中', failed: '沒做成' };
 export function createPetShop({ pets, pick = pickPicture, say = () => {}, changed = () => {}, onRuntime = () => {} } = {}) {
