@@ -44,3 +44,14 @@ test('a story part from her eyes is not asked to show her face (the 水上樂園
   assert.match((await checkStory(show(false))).join('\n'), /out of an upright phone's picture/);
   assert.doesNotMatch((await checkStory(show(true))).join('\n'), /out of an upright phone's picture/);
 });
+
+test('看東西一律第一人稱 (the person, 2026-12-19): a look over her shoulder at a thing must be eyes; from her eyes she is not drawn', async () => {
+  const { checkStory } = await import('./helpers/story-check.js');
+  const show = eyes => story({ id: 'look-check', venue: 'look-check', name: '看',
+    keys: [at(0, 'stand', { x: 0, z: 0, face: 180 }), at(30, 'stand')],
+    parts: [{ from: 0, caption: '前面', camera: { at: [0, 1.5, -4], look: 'her' } }, { from: 10, caption: '看那邊', camera: { at: [0, 1.7, 2.5], look: [0, 1, -14], ...(eyes ? { eyes: true } : {}) } }] });
+  assert.match((await checkStory(show(false))).join('\n'), /looks with her from behind/);
+  assert.doesNotMatch((await checkStory(show(true))).join('\n'), /looks with her from behind/);
+  const player = readFileSync(new URL('../src/coach/show/player.js', import.meta.url), 'utf8'), app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  assert.match(player, /fromEyes = Boolean\(c\.eyes\)/); assert.match(app, /const ownEyes = Boolean\(kittenLook\?\.inside \|\| levels\?\.fromEyes\)/);
+});

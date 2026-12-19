@@ -410,7 +410,7 @@ function animate(now) {
   // The yoga hall's kittens are in the hall only (not on the map, not in a level).
   hallCats.group.visible = Boolean(coachModel) && !playMode?.active() && !levels?.inLevel();
   if (hallCats.group.visible) hallCats.update(now / 1000);
-  kittenLook?.update(performance.now() / 1000); if (coachModel && coachModel.visible === Boolean(kittenLook?.inside)) coachModel.visible = !kittenLook?.inside;
+  kittenLook?.update(performance.now() / 1000); const ownEyes = Boolean(kittenLook?.inside || levels?.fromEyes); if (coachModel && coachModel.visible === ownEyes) coachModel.visible = !ownEyes; // from her own eyes she is not drawn: a kitten, a show's eyes part (「看…都是第一人視角」)
   whoMoves();
   if (!kittenLook?.on) stageCamera.update();
   if (!pause.isPaused('voice')) voicePanel?.update(now);
