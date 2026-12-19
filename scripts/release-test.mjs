@@ -531,6 +531,9 @@ try {
     // Issue 1309 (「任何紅磚道都可以點，就是走過去停在那」): a tap on the paving, not on a house, sends her there.
     const i1309 = await page(`const v = new URL(document.querySelector('script[src*="app.js"]').src), get = async f => (await fetch(new URL(f + v.search, v))).text(), levels = await get('./flow/play-levels.js'), play = await get('./coach/roam/play-mode.js'); return { tap: /if \\(!hit\\) return playMode\\.tapStreet\\?\\.\\(x, y\\)/.test(levels), street: /function tapStreet\\(x, y\\)[\\s\\S]{0,400}onWay\\(at\\.x, at\\.z\\)/.test(play) };`);
     check('issue 1309: a tap on any street walks her there', i1309.tap && i1309.street, i1309);
+    // Issue 1317 (「為什麼從瑜伽館出來就沒有整個鳥瞰城市」): out of the yoga hall as out of a level, the whole town.
+    const i1317 = await page(`const v = new URL(document.querySelector('script[src*="app.js"]').src), src = await (await fetch(new URL('./flow/play-levels.js' + v.search, v))).text(); return { wide: (src.match(/mapView\\(facing, \\{ wide: true \\}\\)/g) || []).length };`);
+    check('issue 1317: out of the yoga hall the camera shows the whole town too', i1317.wide === 2, i1317);
     const i1255 = await page(`return window.__yoga2Frames?.() || null;`);
     check('issue 1255: the 3D\'s draws and the gaps between them are recorded for the debug bundle', Boolean(i1255) && i1255.drawn > 30 && Number.isFinite(i1255.worstGapMs) && Array.isArray(i1255.long), i1255 && { drawn: i1255.drawn, worst: i1255.worstGapMs, gaps: i1255.gapsMs });
   }
