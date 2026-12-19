@@ -18,6 +18,14 @@ final class SelfTest {
 
     func start() { Task { @MainActor in await run() } }
 
+    /// The app's own memory (what macOS / iOS count against it), MB; LiteRT-LM's model lives in this process.
+    static func footprintMB() -> Double {
+        var info = task_vm_info_data_t()
+        var count = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<integer_t>.size)
+        let kr = withUnsafeMutablePointer(to: &info) { $0.withMemoryRebound(to: integer_t.self, capacity: Int(count)) { task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &count) } }
+        return kr == KERN_SUCCESS ? Double(info.phys_footprint) / 1e6 : -1
+    }
+
     @MainActor private func record(_ name: String, _ ok: Bool?, _ detail: Any = "") {
         checks.append(["name": name, "status": ok == nil ? "skipped" : ok! ? "pass" : "fail", "detail": detail,
                        "seconds": Int(Date().timeIntervalSince(started))])
@@ -138,6 +146,20 @@ final class SelfTest {
         record("zh-TW speech recognizer", recognizer?.isAvailable == true, ["onDevice": recognizer?.supportsOnDeviceRecognition ?? false, "microphone": microphone.rawValue, "speechPermission": speech.rawValue])
 
         // 娛樂模式的關卡: level 1 from the map to its lesson and back (the page's own check, the same on every app).
+        // issue 1189 (「只有瑜伽的時候才需要Gemma」): with Gemma loaded, the town lets go of the model (the app's own
+        // memory falls to less than half: the model file is mapped, so its pages are not all counted; Mac 483 → 103 MB) and the hall loads it again. Skipped where Apple's AI runs (no model in the app).
+        let aiHeld = await js("return (window.__yoga2Gpu && window.__yoga2Gpu().holders.ai) || 0") as? Double ?? 0
+        if aiHeld > 1e9 {
+            let loadedMB = Self.footprintMB()
+            _ = await js("window.__yoga2Tools.call('set_play_mode', {on: true}); return true")
+            var townMB = loadedMB, ledgerAI: Double = aiHeld
+            for _ in 0..<40 { try? await Task.sleep(nanoseconds: 500_000_000); townMB = Self.footprintMB(); ledgerAI = await js("return window.__yoga2Gpu().holders.ai || 0") as? Double ?? 0; if townMB < loadedMB / 2 { break } }
+            _ = await js("window.__yoga2Tools.call('back_to_practice', {}); return true")
+            var backAI: Double = 0
+            for _ in 0..<240 { try? await Task.sleep(nanoseconds: 500_000_000); backAI = await js("return window.__yoga2Gpu().holders.ai || 0") as? Double ?? 0; if backAI > 1e9 { break } }
+            record("issue 1189: the town lets go of Gemma, the hall loads it again", townMB < loadedMB / 2 && ledgerAI == 0 && backAI > 1e9,
+                   ["loadedMB": Int(loadedMB), "townMB": Int(townMB), "ledgerInTown": ledgerAI, "ledgerBack": backAI])
+        }
         let level = await js("return window.__yoga2Levels ? await window.__yoga2Levels.selfTest() : null") as? [String: Any]
         record("level 1: show, lesson, back to the map", level?["ok"] as? Bool ?? false, level ?? "no levels")
 

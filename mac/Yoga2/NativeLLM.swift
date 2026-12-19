@@ -67,6 +67,7 @@ final class NativeLLM: NSObject, WKScriptMessageHandler {
         case "load": enqueue { await self.load(id, msg) }
         case "generate": enqueue { await self.generate(id, msg) }
         case "cancel": cancel(msg["target"] as? Int ?? -1)
+        case "unload": enqueue { self.unload() } // issue 1189: only during yoga; after a load under way
         default: break
         }
     }
@@ -150,7 +151,9 @@ final class NativeLLM: NSObject, WKScriptMessageHandler {
                 defaults.removeObject(forKey: "llm.trying")
                 // A pass that skips the system AI (self-test) must not make Gemma the app's choice.
                 if !NativeLLM.skipSystem { defaults.set("\(name)|\(backendName)|\(version)", forKey: "llm.remembered") }
-                return reply(id, ["file": name, "backend": backendName, "contextWindow": contextWindow])
+                // bytes: the file's own size, so the page's graphics-card ledger knows it for any file (issue 1189).
+                let bytes = (try? FileManager.default.attributesOfItem(atPath: file.path)[.size] as? Int) ?? 0
+                return reply(id, ["file": name, "backend": backendName, "contextWindow": contextWindow, "bytes": bytes])
             } catch {
                 defaults.removeObject(forKey: "llm.trying")
                 markFailed(key)
@@ -283,6 +286,13 @@ final class NativeLLM: NSObject, WKScriptMessageHandler {
             // Apple's guardrails and refusals land here too: the page treats it as no answer.
             fail(id, "GENERATE_FAILED", "\(error)")
         }
+    }
+
+    /// The page shut the AI off: let go of the model (Gemma, 2.6 GB on the graphics card) until the next load.
+    private func unload() {
+        let conversation: Conversation? = lock.withLock { let c = active?.conversation; active = nil; return c }
+        try? conversation?.cancel()
+        engine = nil; running = nil
     }
 
     private func cancel(_ target: Int) {

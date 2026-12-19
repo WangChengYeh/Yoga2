@@ -29,6 +29,8 @@
     load: ({ contextWindow, candidates }, onProgress) => call('load', { contextWindow, candidates }, onProgress),
     generate: request => call('generate', request, null, request?.id ?? null),
     // Only a generation still running is cancelled; one that ended (or never was) is left alone.
+    // The AI is shut off: the app lets go of the model (issue 1189). After a load still under way, in the app's order.
+    unload: () => native.post(JSON.stringify({ cmd: 'unload', id: 0 })),
     cancel: asked => { const target = running.get(asked); if (target != null) native.post(JSON.stringify({ cmd: 'cancel', target })); },
   };
 })();
