@@ -257,7 +257,7 @@ async function init() {
   createStageGestures({ element: picture.canvas, onTap: (x, y) => menu.close() || (carCameras?.on && carCameras.tap(x, y)) || outfit?.tap(x, y) || kittenLook?.tap(x, y, performance.now() / 1000) || carCameras?.tap(x, y) || playMode?.taxiStops.tap(x, y, picture.canvas.clientHeight || innerHeight) || levels?.tap(x, y), onRuntime: (type, data) => runtimeLog.record(type, data) });
   // What a move or a pinch does to the camera, in every place (devices/touch/camera-gestures.js, issue 907).
   let moved = null; const tellMoved = () => { moved ||= setTimeout(() => { moved = null; runtimeLog.record('camera-set', { place: stageCamera.source, ...stageCamera.person.value }); }, 600); };
-  setupCameraGestures(picture.canvas, { person: stageCamera.person, enabled: () => stageCamera.personCanMove, onChange: () => { practiceView?.unset(); tellMoved(); },
+  setupCameraGestures(picture.canvas, { person: stageCamera.person, enabled: () => stageCamera.personCanMove, onChange: () => { levels?.endGlide(); practiceView?.unset(); tellMoved(); },
     onReset: () => { if (stageOwner.is('lesson')) { setView('front'); autoFraming?.reset(); } runtimeLog.record('camera-reset', { place: stageCamera.source, reason: 'double-tap' }); } });
   // 顯示卡 (devices/gpu): the system took the 3D away, and gave it back.
   onContext(picture.canvas, {
@@ -346,10 +346,11 @@ async function init() {
   }
 }
 // May the person move the camera: decided here and nowhere else, the same in every place (issues 579, 907): always, unless
-// a kitten is looked at, or the camera glides from a show to the lesson. Paused too (the person, 2026-12-19: 「暫停也可以動鏡頭」). Asked each frame, also while
+// a kitten is looked at. The camera's glide from a show to the lesson gives way at their touch (the person, 2026-12-19:
+// 「這些rule 都很奇怪」). Paused too (the person, 2026-12-19: 「暫停也可以動鏡頭」). Asked each frame, also while
 // the picture stands still: it was not, and a drag behind the open menu turned the view once the menu closed.
 function whoMoves() {
-  const mine = state.ready && !kittenLook?.on && (!levels?.holdsCamera() || levels.drivesCoach());
+  const mine = state.ready && !kittenLook?.on; // the glide to the mat gives way at their touch (endGlide)
   stageCamera.personCanMove = mine;
 }
 let pausedAdjust = null; // the person's camera adjustment at the last paused frame
