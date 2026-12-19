@@ -516,6 +516,9 @@ try {
     // Issue 1295 (第幾關的牌子要南北方向可以看見): the served roof boards face south and north, whichever way the house faces.
     const i1295 = await page(`const v = new URL(document.querySelector('script[src*="app.js"]').src), src = await (await fetch(new URL('./flow/level-gates.js' + v.search, v))).text(); return { facing: /ROOF_FACING = Math\\.PI \\/ 2;/.test(src), used: /top\\.rotation\\.y = ROOF_FACING - spot\\.heading/.test(src) };`);
     check('issue 1295: the level boards on the roofs read from the south and the north', i1295.facing && i1295.used, i1295);
+    // Issue 1299 (鐵塔上「這裡的縮小倍率很低」): a venue with the town under her lets the camera out as far as the town is drawn.
+    const i1299 = await page(`const v = new URL(document.querySelector('script[src*="app.js"]').src), get = async f => (await fetch(new URL(f + v.search, v))).text(), cam = await get('./devices/stage-camera/index.js'), behind = await get('./flow/place-behind.js'); return { laid: /laid\\(shot, eyes, \\{ far = reach,/.test(cam), tower: /stageCamera\\.reach = venue\\.overTown != null \\? REACH\\.town : REACH\\.venue/.test(behind) };`);
+    check('issue 1299: on the tower the camera goes out as far as the town is drawn', i1299.laid && i1299.tower, i1299);
     const i1255 = await page(`return window.__yoga2Frames?.() || null;`);
     check('issue 1255: the 3D\'s draws and the gaps between them are recorded for the debug bundle', Boolean(i1255) && i1255.drawn > 30 && Number.isFinite(i1255.worstGapMs) && Array.isArray(i1255.long), i1255 && { drawn: i1255.drawn, worst: i1255.worstGapMs, gaps: i1255.gapsMs });
   }

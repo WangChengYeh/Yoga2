@@ -40,6 +40,8 @@ export function createPlaceBehind({ scene, stageCamera, practiceView = null }) {
     enter(at) {
       venue = at; way = venue.group ? createWayBack(venue.group) : null; before = { fog: scene.fog, environment: scene.environment, environmentIntensity: scene.environmentIntensity };
       town ??= { walls: stageCamera.walls, ground: stageCamera.ground }; stageCamera.walls = walls; stageCamera.ground = () => venue?.group?.position.y || 0;
+      // As far as it is drawn: a venue 40 m round its mat; one with the whole town under her (the tower, flow/overlook.js) as far as the town (issue 1299: 「這裡的縮小倍率很低」).
+      stageCamera.reach = venue.overTown != null ? REACH.town : REACH.venue;
       if (venue.environment?.texture) { scene.environment = venue.environment.texture; scene.environmentIntensity = venue.environment.intensity; }
       place.show();
     },
@@ -58,7 +60,7 @@ export function createPlaceBehind({ scene, stageCamera, practiceView = null }) {
     wayBack: (at, toward, options) => (way ? way(at, toward, options) : Infinity),
     /** Is there nothing in front of her from there? */
     clear: (her, camera) => !way || way.clear(her, camera),
-    leave() { putBack(); way = null; if (before) Object.assign(scene, before); before = null; venue = null; if (town) { stageCamera.walls = town.walls; stageCamera.ground = town.ground; town = null; } },
+    leave() { putBack(); way = null; if (before) Object.assign(scene, before); before = null; venue = null; if (town) { stageCamera.walls = town.walls; stageCamera.ground = town.ground; stageCamera.reach = REACH.venue; town = null; } },
   };
   return place;
 }

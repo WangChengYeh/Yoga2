@@ -24,7 +24,7 @@ export function createMapView({ stageCamera, playMode, phase, opening = () => fa
   const { camera, controls } = stageCamera; let roomNear = null;
   const onMap = () => playMode.active() && phase() === 'map' && !opening();
   const fit = () => townFit(playMode.town, camera, controls.target);
-  playMode.setRange?.(() => ({ far: phase() === 'map' ? fit() : REACH.venue }));
+  playMode.setRange?.(() => ({ far: phase() === 'map' ? fit() : stageCamera.reach }));
   // 「俯瞰街景」, only on the map: as far as it goes and nearly straight above her, on the side the camera is.
   playMode.setOverview?.(() => (phase() === 'map' ? { el: Math.PI / 2 - ABOVE, r: fit() } : null));
   return {
