@@ -1,6 +1,6 @@
 // 機器人訓練館 (issue 845): a bright workshop. Robots rest in their docks at the back, egg boxes ride on a belt, a hen looks on.
 // The robot that practises and its table are the show's (shows/robots.js): the yoga mat needs the middle of the floor.
-import { place } from '../show-kit/place.js?v=0.19.10';
+import { place } from '../show-kit/place.js?v=0.19.11';
 
 export default {
   id: 'robots', name: '機器人訓練館',
