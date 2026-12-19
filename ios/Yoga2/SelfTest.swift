@@ -2,6 +2,7 @@ import UIKit
 import AVFoundation
 import Speech
 import WebKit
+import os
 
 /// Checks the app end to end inside its own WebKit view and writes a JSON report:
 /// the page and 3D scene load, the app flags and speech bridge are in place,
@@ -55,6 +56,16 @@ final class SelfTest {
         return nil
     }
 
+    /// The report as it stands (done: the last one, which the scripts wait for; before it, self-test.partial.json).
+    @MainActor @discardableResult private func writeReport(done: Bool = false) -> Int {
+        let failed = checks.filter { $0["status"] as? String == "fail" }.count
+        let report: [String: Any] = ["url": practiceURL.absoluteString, "iOS": ProcessInfo.processInfo.operatingSystemVersionString, "device": UIDevice.current.model,
+                                     "seconds": Int(Date().timeIntervalSince(started)), "failed": failed, "checks": checks, "done": done]
+        let to = done ? output : output.deletingPathExtension().appendingPathExtension("partial.json")
+        if let data = try? JSONSerialization.data(withJSONObject: report, options: [.prettyPrinted, .sortedKeys]) { try? data.write(to: to) }
+        return failed
+    }
+
     @MainActor private func run() async {
         let loaded = await wait("return document.readyState === 'complete' && document.getElementById('play') ? location.href : null", seconds: 60)
         record("page loads", loaded != nil, loaded ?? "timeout")
@@ -77,7 +88,7 @@ final class SelfTest {
         try? await Task.sleep(nanoseconds: 3_000_000_000)
         await snapshot("self-test-scene")
         // Every file must come from the app itself; list what failed or came from elsewhere.
-        let resources = await js("const e = performance.getEntriesByType('resource'); return {count: e.length, outside: e.filter(r => !r.name.startsWith(location.origin)).map(r => r.name).slice(0, 5), failed: e.filter(r => r.responseStatus >= 400).map(r => r.name + ' ' + r.responseStatus).slice(0, 5)}") as? [String: Any]
+        let resources = await js("const e = performance.getEntriesByType('resource'); return {count: e.length, outside: e.filter(r => !r.name.startsWith(location.origin) && !window.__yoga2HostCall?.(r.name)).map(r => r.name).slice(0, 5), failed: e.filter(r => r.responseStatus >= 400).map(r => r.name + ' ' + r.responseStatus).slice(0, 5)}") as? [String: Any]
         let outside = resources?["outside"] as? [Any] ?? [], failedFiles = resources?["failed"] as? [Any] ?? []
         record("every file from inside the app", resources != nil && outside.isEmpty && failedFiles.isEmpty, resources ?? [:])
         let textures = await js("const c = [...document.querySelectorAll('canvas')]; return c.map(x => x.width + 'x' + x.height).join(',')") as? String
@@ -130,15 +141,35 @@ final class SelfTest {
         let level = await js("return window.__yoga2Levels ? await window.__yoga2Levels.selfTest() : null") as? [String: Any]
         record("level 1: show, lesson, back to the map", level?["ok"] as? Bool ?? false, level ?? "no levels")
 
+        // 穩定度 (the person, 2026-12-20: 「要測我的這台穩定度」): --rounds N walks every level N times, as the menu's Tour does,
+        // writing each level it reaches, the minutes and the phone's free memory; the report is written after every round, so a
+        // crash leaves what came before it (ios/device-test.sh).
+        let rounds = CommandLine.arguments.firstIndex(of: "--rounds").flatMap { $0 + 1 < CommandLine.arguments.count ? Int(CommandLine.arguments[$0 + 1]) : nil } ?? 0
+        for round in stride(from: 1, through: rounds, by: 1) {
+            let begun = Date(), freeBefore = os_proc_available_memory() / 1_048_576, since = await js("return new Date().toISOString()") as? String ?? ""
+            _ = await js("window.__yoga2Round = null; window.__yoga2Levels.tour().then(r => { window.__yoga2Round = r; }, e => { window.__yoga2Round = { error: String(e) }; }); return true")
+            var last = "", lowest = freeBefore, result: [String: Any]? = nil
+            while result == nil && Date().timeIntervalSince(begun) < 4 * 3600 {
+                try? await Task.sleep(nanoseconds: 10_000_000_000)
+                let free = os_proc_available_memory() / 1_048_576; lowest = min(lowest, free)
+                if let at = await js("const s = window.__yoga2Levels.state; return `${s.phase} ${s.level ?? ''}`") as? String, at != last {
+                    last = at; log("  round \(round) · \(Int(Date().timeIntervalSince(begun) / 60)) min · \(at) · free \(free) MB")
+                }
+                result = await js("return window.__yoga2Round") as? [String: Any]
+            }
+            let walked = result?["walked"] as? Int ?? -1, of = result?["of"] as? Int ?? -1
+            record("round \(round): every level", walked > 0 && walked == of && result?["stopped"] is NSNull,
+                   ["walked": walked, "of": of, "stopped": result?["stopped"] ?? "no answer in 4 h", "minutes": Int(Date().timeIntervalSince(begun) / 60), "freeMBBefore": freeBefore, "freeMBLowest": lowest,
+                    "newFailures": await js("return (window.__yoga2Failures?.() || []).filter(f => f.at >= '\(since)').map(f => `${f.module} ${f.code} ${f.stage || ''}`).slice(0, 20)") ?? NSNull()])
+            await snapshot("self-test-round-\(round)"); writeReport()
+        }
+
         // WebGL shares WebKit's GPU process with WebGPU: the coach must still be drawing at the end.
         let scene3D = await js("const c = [...document.querySelectorAll('canvas')].map(c => c.getContext('webgl2') || c.getContext('webgl')).find(Boolean); return c ? (c.isContextLost() ? 'lost' : 'drawing') : 'no canvas'") as? String
         record("3D coach still drawing at the end", scene3D == "drawing", scene3D ?? "error")
 
         await snapshot("self-test-end")
-        let failed = checks.filter { $0["status"] as? String == "fail" }.count
-        let report: [String: Any] = ["url": practiceURL.absoluteString, "iOS": ProcessInfo.processInfo.operatingSystemVersionString, "device": UIDevice.current.model,
-                                     "seconds": Int(Date().timeIntervalSince(started)), "failed": failed, "checks": checks]
-        if let data = try? JSONSerialization.data(withJSONObject: report, options: [.prettyPrinted, .sortedKeys]) { try? data.write(to: output) }
+        let failed = writeReport(done: true)
         // The simulator run (ios/test.sh) ends the app; on a real iPhone it stays open, since quitting
         // there looks like a crash to whoever holds the phone (2026-12-14 「iphone crash」 ×2 after device runs).
         #if targetEnvironment(simulator)
