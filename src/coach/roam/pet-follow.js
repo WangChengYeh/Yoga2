@@ -3,7 +3,7 @@
 // she stands, and there at once when she is put somewhere far (a door, a level). Which pet it is, is flow/my-pets.js's.
 // createPetFollow({ make }) → { group, set(pet | null), update(time, her: { x, z, heading, y? }, hidden), get spot }.
 import * as THREE from 'three';
-import { kitten } from '../../show-kit/kitten.js?v=0.19.10';
+import { kitten } from '../../show-kit/kitten.js?v=0.19.11';
 
 export const PET = Object.freeze({ side: .55, behind: .7, near: .25, walk: 1.1, run: 2.6, far: 6, size: 1.6 });
 
