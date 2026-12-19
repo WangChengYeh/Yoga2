@@ -69,3 +69,12 @@ test('put away for the lesson, back for the show and when she leaves', () => {
   behind.show(); assert.equal(train.visible, true);
   behind.show({ lesson: true }); behind.leave(); assert.equal(train.visible, true, 'the venue is left as it was');
 });
+
+test('issue 1299 (鐵塔上「這裡的縮小倍率很低」): a venue lets the camera out as far as it is drawn: 40 m round its mat; the tower, with the whole town under her, as far as the town; back on the map, the venue\'s again', () => {
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(35, .5, .1, 520), stageCamera = createStageCamera({ camera, controls: { target: new THREE.Vector3(), update() {} } });
+  const behind = createPlaceBehind({ scene, stageCamera }), eyes = [0, 1.5, 0], shot = { pos: [0, 1.2, 9], target: [0, 1, 0] };
+  const farthest = () => { stageCamera.person.set({ zoom: 1e4 }); const out = stageCamera.laid(shot, eyes, { setting: 1 }); return Math.hypot(...out.pos.map((v, i) => v - eyes[i])); };
+  behind.enter({ sky: 0xbfe0f2 }); assert.equal(stageCamera.reach, REACH.venue); assert.ok(Math.abs(farthest() - REACH.venue) < .5, 'a venue: 40 m');
+  behind.leave(); behind.enter({ sky: 0xbfe0f2, get overTown() { return 30; } }); assert.equal(stageCamera.reach, REACH.town); assert.ok(farthest() > 300, `the tower: ${farthest().toFixed(1)} m`);
+  behind.leave(); assert.equal(stageCamera.reach, REACH.venue);
+});
