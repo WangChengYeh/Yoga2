@@ -10,7 +10,7 @@ import { playerId, usePlayer, stringOf } from '../devices/net/player.js?v=0.19.9
 
 // A string: a device's (16 hex) or a maker's name given by Claude (「gkmike 就是string」). → the string, or ''.
 export { stringOf }; // the one rule is player.js's
-export const MY_BUILDINGS_KEY = 'yoga2.my-buildings.v1', EVERY = 30000, MOST_WORDS = 500;
+export const MY_BUILDINGS_KEY = 'yoga2.my-buildings.v1', EVERY = 30000, KEPT_EVERY = 5 * 60000, MOST_WORDS = 500;
 const newId = () => [...crypto.getRandomValues(new Uint8Array(8))].map(b => b.toString(16).padStart(2, '0')).join('');
 const base64 = async blob => { const b = new Uint8Array(await blob.arrayBuffer()); let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000)); return btoa(s); };
 
@@ -21,13 +21,13 @@ async function unpackBuilding(bytes) {
 }
 /** free(): a moment when the page may start again (a new building is in the town after a start). */
 export function createMyBuildings({ host = createHost(), store = createBundleStore(), storage = globalThis.localStorage, id = newId, free = () => true, reload = () => globalThis.location?.reload(),
-  later = setTimeout, add = addOwn, unpack = unpackBuilding, grown = () => {}, me = playerId, use = usePlayer, changed = () => {}, onRuntime = () => {}, onFailure = () => {} } = {}) {
+  later = setTimeout, slowly = fn => { const t = setInterval(fn, KEPT_EVERY); t?.unref?.(); return t; }, add = addOwn, unpack = unpackBuilding, grown = () => {}, me = playerId, use = usePlayer, changed = () => {}, onRuntime = () => {}, onFailure = () => {} } = {}) {
   const read = () => { try { const v = JSON.parse(storage?.getItem(MY_BUILDINGS_KEY)); return Array.isArray(v) ? v : []; } catch { return []; } };
   // Each one has a lot of its own in the block, kept for good (the person: 「新房子就是選一個空地蓋」, chose 「自動挑空地，已蓋好的不動」):
   // a new one takes the first empty lot; one taken away leaves its lot empty; one that failed holds none. Those from before
   // there were lots get them in the order they had, so nothing moves.
   const placed = () => { for (const o of list) if (o.state === 'failed') delete o.lot; const used = new Set(list.map(o => o.lot)); for (const o of list) if (o.state !== 'failed' && !Number.isInteger(o.lot)) { let n = 0; while (used.has(n)) n++; o.lot = n; used.add(n); } };
-  let list = read(), busy = false, watching = false, ready = false; // list: [{ id, state: 'sent' | 'building' | 'kept' | 'failed', lot, name?, why?, at, redo? (being made again) }]
+  let list = read(), busy = false, watching = false, ready = false, slow = null; // list: [{ id, state: 'sent' | 'building' | 'kept' | 'failed', lot, name?, why?, at, redo? (being made again) }]
   placed();
   const keep = () => { placed(); try { storage?.setItem(MY_BUILDINGS_KEY, JSON.stringify(list)); } catch { /* until the page closes */ } changed(); };
   const set = (one, change) => { Object.assign(one, change); keep(); };
@@ -153,7 +153,11 @@ export function createMyBuildings({ host = createHost(), store = createBundleSto
       if (one.state === 'kept') { if (free()) reload(); else ready = true; }
       return true;
     },
-    watch() { if (watching) return; watching = true; let first = true; const again = async () => { await round(first); first = false; if (list.some(o => o.state === 'sent' || o.state === 'building' || o.redo)) later(again, EVERY); else watching = false; }; later(again, 0); },
+    watch() {
+      // Kept ones, every few minutes while the app is open (issue 1241: 「要可以重做、然後更新」): a new version Claude packs comes
+      // without waiting for the next start, and goes into the town at a free moment.
+      if (!slow) slow = slowly(() => { if (!busy && list.some(o => o.state === 'kept')) void round(true); });
+      if (watching) return; watching = true; let first = true; const again = async () => { await round(first); first = false; if (list.some(o => o.state === 'sent' || o.state === 'building' || o.redo)) later(again, EVERY); else watching = false; }; later(again, 0); },
     /** At the start, before the town is laid out: every one kept on this device, in the town. → how many. */
     async restore() {
       let n = 0;
