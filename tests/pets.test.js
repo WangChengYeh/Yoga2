@@ -62,7 +62,7 @@ test('the kit draws a dog and a cat with colours of its own, every way it can be
   }
 });
 
-test('her pet goes into a level with her: it follows her body wherever the show puts her, the town hidden (issue 1264)', async () => {
+test('her pet goes into a level with her and sits in its seat by her mat, not running after her (issues 1264, 1274)', async () => {
   const THREE = await import('three'), { setupPlayMode } = await import('../src/coach/roam/play-mode.js');
   let now = 0; const real = globalThis.performance; globalThis.performance = { now: () => now };
   try {
@@ -73,9 +73,25 @@ test('her pet goes into a level with her: it follows her body wherever the show 
     play.setMode(true); play.setPet({ kind: 'cat', look: 'orange' }); play.setWorld(false); // into a level: the town is hidden
     coachStage.position.set(3, 0, -2); coachStage.rotation.set(0, Math.PI / 2, 0); coachStage.updateMatrixWorld(true); // the show puts her there, facing +x
     for (let i = 0; i < 90; i++) { now += 33; play.follow(); }
-    const pet = scene.getObjectByName('Yoga2Pet'), at = play.pet;
+    const pet = scene.getObjectByName('Yoga2Pet'), at = play.pet, { SEATS } = await import('../src/coach/roam/pet-follow.js'), [first] = SEATS;
     assert.equal(pet.parent, scene, 'in the scene, not the hidden town'); assert.ok(pet.visible);
-    assert.ok(at && Math.hypot(at.x - 3, at.z + 2) < 1.5, `beside her: ${at.x.toFixed(2)}, ${at.z.toFixed(2)}`); assert.ok(at.x < 3, 'behind her, as she faces +x');
-    play.setMode(false); play.follow(); assert.equal(pet.visible, false, 'out of play mode: no pet');
+    assert.ok(at && Math.abs(at.x - first.x) < .01 && Math.abs(at.z - first.z) < .01, `in its seat by her mat: ${at.x.toFixed(2)}, ${at.z.toFixed(2)}`); assert.equal(at.walking, false, 'sitting');
+    // She moves about in the show (issue 1274 「寵物坐哪裡很重要，不用跟著跑」): it stays in its seat and turns to her.
+    coachStage.position.set(-2, 0, 1); coachStage.updateMatrixWorld(true); for (let i = 0; i < 60; i++) { now += 33; play.follow(); }
+    const still = play.pet; assert.ok(Math.abs(still.x - first.x) < .01 && Math.abs(still.z - first.z) < .01 && !still.walking, 'did not run after her');
+    assert.ok(Math.abs(Math.atan2(Math.sin(still.heading - Math.atan2(-2 - first.x, 1 - first.z)), Math.cos(still.heading - Math.atan2(-2 - first.x, 1 - first.z)))) < .3, 'looks at her');
+    // Back in the town: it walks with her again.
+    play.setWorld(true); coachStage.position.set(0, 0, 0); coachStage.rotation.set(0, 0, 0); coachStage.updateMatrixWorld(true); for (let i = 0; i < 30; i++) { now += 33; play.follow(); }
+    assert.ok(Math.hypot(play.pet.x - .55, play.pet.z + .7) < .3, 'behind her on her left in the town');
+    play.setMode(false); play.follow(true); assert.equal(pet.visible, true, 'in a level\'s lesson (play mode off): still there');
+    play.follow(false); assert.equal(pet.visible, false, 'the yoga hall, not in a level: no pet');
   } finally { globalThis.performance = real; }
+});
+
+test('the pet\'s seat in a level is clear floor: never inside a sofa or a wall by her mat (issue 1274)', async () => {
+  const THREE = await import('three'), { findSeat, SEATS } = await import('../src/coach/roam/pet-follow.js');
+  const room = new THREE.Group(), sofa = new THREE.Mesh(new THREE.BoxGeometry(1.2, .5, 1.2)); sofa.position.set(SEATS[0].x, .25, SEATS[0].z); room.add(sofa); room.updateMatrixWorld(true);
+  const seat = findSeat([room]); assert.notDeepEqual(seat, SEATS[0], 'not on the sofa'); assert.deepEqual(seat, SEATS[1], 'the other side of her mat');
+  const mat = new THREE.Mesh(new THREE.BoxGeometry(8, .02, 8)); mat.position.y = .01; mat.updateMatrixWorld(true); assert.deepEqual(findSeat([mat]), SEATS[0], 'a mat or a rug is floor');
+  const walls = new THREE.Mesh(new THREE.BoxGeometry(9, 2, 9)); walls.updateMatrixWorld(true); assert.equal(findSeat([walls]), null, 'nowhere clear: no seat');
 });

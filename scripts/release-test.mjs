@@ -500,6 +500,10 @@ try {
     // Issue 1264 「貓咪沒有跟進來我的寵物」: her pet is in the scene, not in the town (hidden in a level), so it goes in with her.
     const i1264 = await page(`const m = window.__yoga2Coach?.(); let s = m; while (s?.parent) s = s.parent; const p = s?.getObjectByName('Yoga2Pet'); return { found: Boolean(p), inScene: p?.parent === s };`);
     check('issue 1264: her pet is in the scene itself, so it follows her into every level', i1264.found && i1264.inScene, i1264);
+    // Issue 1274 「寵物坐哪裡很重要，不用跟著跑」: in a level it sits on clear floor by her mat, never inside a sofa.
+    const i1274 = await page(`const v = new URL(document.querySelector('script[src*="app.js"]').src), THREE = await import('three'), { findSeat, SEATS } = await import(new URL('./coach/roam/pet-follow.js' + v.search, v).href);
+      const sofa = new THREE.Mesh(new THREE.BoxGeometry(1.2, .5, 1.2)); sofa.position.set(SEATS[0].x, .25, SEATS[0].z); sofa.updateMatrixWorld(true); const s = findSeat([sofa]); return { seat: s, first: SEATS[0] };`);
+    check('issue 1274: the pet sits on clear floor by her mat in a level, not inside what stands there', Boolean(i1274.seat) && i1274.seat.x !== i1274.first.x, i1274);
     const i1255 = await page(`return window.__yoga2Frames?.() || null;`);
     check('issue 1255: the 3D\'s draws and the gaps between them are recorded for the debug bundle', Boolean(i1255) && i1255.drawn > 30 && Number.isFinite(i1255.worstGapMs) && Array.isArray(i1255.long), i1255 && { drawn: i1255.drawn, worst: i1255.worstGapMs, gaps: i1255.gapsMs });
   }

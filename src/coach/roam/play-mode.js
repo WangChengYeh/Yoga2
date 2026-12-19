@@ -15,7 +15,7 @@ import { createWayBack } from '../show/way-back.js?v=0.19.15';
 const TOWN_WIDE = 90; // m round the town's middle the camera's walls are known: the town, the west block and the slopes (beyond: open)
 import { createTaxiRide } from './taxi-ride.js?v=0.19.15';
 import { createTownKittens, besideKitten } from './play-kittens.js?v=0.19.15';
-import { createPetFollow } from './pet-follow.js?v=0.19.15';
+import { createPetFollow, findSeat } from './pet-follow.js?v=0.19.15';
 import { routeTo, walkLength } from './level-layout.js?v=0.19.15';
 import { STREET, EYE_Y, CLOSE_TURNS, nearness, PLAY_FOV, REACH, closeShot, rideShot, rowShot, shotForSteps, onShot, createStageCamera, changeTo, seen } from '../../devices/stage-camera/index.js?v=0.19.15';
 import { solids, seesHer } from '../../show-kit/sight.js?v=0.19.15';
@@ -99,15 +99,23 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
   const nearestStop = () => onHill(coach.state) ? 'hill' : Object.values(STOPS).filter(s => !s.hill).reduce((a, b) => (walkLength(coach.state, b) < walkLength(coach.state, a) ? b : a)).id;
   const cats = createTownKittens({ lowPower }); world.add(cats.group);
   // Her own pet walks with her (issue 1220; which one: flow/my-pets.js), in the town and into every level (issue 1264: 「貓咪沒有跟
-  // 進來我的寵物」): it is in the scene, not the town, and follows her body wherever whoever moves her has put it (follow(), each frame).
+  // 進來我的寵物」): it is in the scene, not the town. In the town it walks with her; in a level it sits in its seat by her mat and watches
+  // her (issue 1274: 「寵物坐哪裡很重要，不用跟著跑」) wherever whoever moves her has put her (follow(), each frame).
   const pet = createPetFollow(); scene.add(pet.group);
-  let hips = null; const at = new THREE.Vector3(), turn = new THREE.Quaternion(), ahead = new THREE.Vector3();
-  const follow = () => {
-    if (!active) { pet.group.visible = false; return; }
+  let hips = null, seat = null, seatAt = -1; const at = new THREE.Vector3(), turn = new THREE.Quaternion(), ahead = new THREE.Vector3();
+  // In a level: a clear seat by her mat, looked for again each second (a level may move its rooms round her, as 看房 does).
+  const seatNow = () => {
+    if (clock() - seatAt > 1) { seatAt = clock(); seat = findSeat(scene.children.filter(o => o !== coachStage && o !== pet.group && o !== world && o.visible && !o.isLight && !o.isCamera)); }
+    return seat;
+  };
+  const follow = (inLevel = false /* in a level, its show or its lesson (play mode is off in the lesson) */) => {
+    if (!active && !inLevel) { pet.group.visible = false; return; }
+    const away = inLevel || !worldShown; // in a level: in its seat by her mat
+    if (!away) seatAt = -1; // the next level's seat is looked for at once
     pet.group.visible = true;
     hips ||= (() => { let h = null; coachStage.traverse(o => { if (!h && o.isBone && /hips/i.test(o.name)) h = o; }); return h; })();
     (hips || coachStage).getWorldPosition(at); coachStage.getWorldQuaternion(turn); ahead.set(0, 0, 1).applyQuaternion(turn);
-    pet.update(clock(), { x: at.x, z: at.z, heading: Math.atan2(ahead.x, ahead.z), y: worldShown ? ground() : 0 }, worldShown && (ride.inside || ride.boarding));
+    pet.update(clock(), { x: at.x, z: at.z, heading: Math.atan2(ahead.x, ahead.z), y: away ? 0 : ground() }, !away && (ride.inside || ride.boarding), pet.pet && away ? seatNow() : null);
   };
   // What stops the camera in the town, the same rule as in a venue (stageCamera.walls; the person, 2026-12-19: 「統一成一套規則」): the
   // town's houses, trees and slopes on a map drawn when first asked (about 0.2 s on a Mac) and again when the town has changed (a house
