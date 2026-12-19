@@ -14,7 +14,7 @@
 | **鏡頭碰到什麼才停** | 只有物理世界有的東西：**地面**（鏡頭離地至少 0.12 m，往上最多看 89°）、**牆**（碰到牆就改廣角，最寬 51°，不穿牆）、**她的身體**（離她至少 0.3 m，不進到她身體裡）。最遠就是場地的大小：室內 40 m、室外和小鎮 400 m。**沒有其他自訂的距離或角度** | `round-eyes.js`（`FLOOR`、`HIGHEST`、`BODY`）、`director.js`（`REACH`）、`index.js`（`WIDEST_FOV`） | 無 | `tests/round-eyes.test.js`、`tests/play-camera-pivot.test.js`、`tests/map-view.test.js` |
 | **人的調整什麼時候歸零** | 點兩下還原；重新開頁面**保留**（issue 1185）。換場景時歸零：⚠ 目前在好幾個地方各自歸零，**等人決定**：1. 只有人點兩下才歸零；2. 換場景也歸零。決定後收成一個地方 | `devices/stage-camera/adjust.js`（重開保留：`devices/code` 的 `keepView`／`takeView`） | 無 | `tests/camera-gestures.test.js`、`tests/code-files.test.js` |
 | **手指怎麼變成轉動、縮放** | 一指轉、兩指或滾輪縮放、點兩下還原；每個地方一樣快 | `devices/touch/camera-gestures.js` | 無 | `tests/camera-gestures.test.js` |
-| **現在人能不能動鏡頭** | 隨時都可以（2026-12-19「暫停也可以動鏡頭」「這些rule 都很奇怪」）：暫停也可以；表演結束滑向瑜伽墊時，人一碰，滑行馬上結束，鏡頭交給人；選單開著時表演照停住那一刻重擺鏡位，人改了才重畫。⚠ 只剩「看貓時不能動」，等人決定 | `app.js` 的 `whoMoves()`（每一格都問，畫面停住時也問） | 無 | `tests/menu-show-camera.test.js` |
+| **現在人能不能動鏡頭** | 隨時都可以（2026-12-19「暫停也可以動鏡頭」「這些rule 都很奇怪」）：暫停也可以；表演結束滑向瑜伽墊時，人一碰，滑行馬上結束，鏡頭交給人；看貓時，滑到貓面前那一段是程式的，到了之後人可以繞著貓轉、縮放，離開後人原本的角度回來（「看貓的時候，相機的移動，前面是程式決定，之後人還是可以移動」）；選單開著時表演照停住那一刻重擺鏡位，人改了才重畫。程式在動鏡頭只剩兩段滑行：滑到貓、從貓滑回 | `app.js` 的 `whoMoves()`（每一格都問，畫面停住時也問） | 無 | `tests/menu-show-camera.test.js` |
 | **擋在鏡頭前的山坡** | 鏡頭在某一邊山坡後面、那邊會擋住小鎮時，那一邊不畫；站在那邊的東西（上山的路、塔的房子）跟著一起不畫，塔頂上看全部都畫 | `coach/roam/mountains.js`（`sideOver`、`alongSide`、`follow`） | 自己站在哪一邊（`playMode.slope.put`） | `tests/play-camera-pivot.test.js` |
 | **有沒有東西擋住** | 同一組點（眼睛、胸、手臂、腳），透明和只加光的東西不算擋 | `show-kit/sight.js`（場地太大時 `coach/show/way-back.js` 用粗圖問同一組點） | 從哪看、看哪、有哪些東西 | `tests/sight.test.js` |
 | **從高處看小鎮** | 場地說自己現在多高（`overTown`），就把真的小鎮搬到腳下；不另外做一個假的。離開就放回原位 | `flow/overlook.js`（塔頂、電梯的位置：`show-kit/tower-spots.js`） | 多高 | `tests/overlook.test.js` |

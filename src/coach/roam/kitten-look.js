@@ -43,11 +43,12 @@ export function createKittenLook({ camera, controls, stageCamera, places, height
     return { pos, target, near: place.bare ? nearest * .9 : camera.near, magnify: Math.tan(camera.fov * Math.PI / 360) / Math.min(need, Math.tan(WIDEST * Math.PI / 360)) };
   }
   const lens = value => { stageCamera.magnify = value; stageCamera.project(); };
-  function end() { if (!look) return; look.cats.notice(look.index, null); stageCamera.near = look.from.near; look = null; stageCamera.lend(null); lens(1); onRuntime('kitten', { phase: 'left' }); }
+  function end() { if (!look) return; look.cats.notice(look.index, null); stageCamera.near = look.from.near; stageCamera.person.set(look.adjust); look = null; stageCamera.lend(null); lens(1); onRuntime('kitten', { phase: 'left' }); }
   // The camera as it was before the look, at once.
   const giveBack = () => { if (!look) return; stageCamera.copyTarget(look.from.target); stageCamera.copyPosition(look.from.pos); stageCamera.lookAt(controls.target); end(); };
   function begin(place, index, s, now) {
-    place.face?.(s); look = { cats: place.cats, index, s, key: place.key, start: now, back: false, from: { pos: camera.position.clone(), target: controls.target.clone(), near: camera.near }, to: shot(place, index) };
+    place.face?.(s); look = { cats: place.cats, index, s, key: place.key, start: now, back: false, from: { pos: camera.position.clone(), target: controls.target.clone(), near: camera.near }, to: shot(place, index), adjust: stageCamera.person.value, arrived: false };
+    stageCamera.person.reset(); // the person's turn and zoom round the kitten start from its own shot; theirs from before comes back after (end)
     stageCamera.lend(giveBack); place.cats.notice(index, look.to.pos); onRuntime('kitten', { phase: 'look', code: `${place.key}:${index}` });
   }
   const leave = () => { if (going) going.cats.notice(going.index, null); going = null; };
@@ -65,6 +66,9 @@ export function createKittenLook({ camera, controls, stageCamera, places, height
     get at() { return look?.s || null; },
     /** True while the camera is at a kitten: false at once when the picture is somebody else's again. */
     get on() { return Boolean(look) && free().some(p => p.key === look.key); },
+    /** The program moves the camera (the glide to the kitten and back); once there, the person may turn and zoom round it
+     *  (the person, 2026-12-19: 「看貓的時候，相機的移動，前面是程式決定，之後人還是可以移動」). */
+    get gliding() { return Boolean(look) && (look.back || !look.arrived); },
     /** The camera has come to her eyes: she is not drawn, as nobody sees their own head (阿橘's paw was before the kitten, issue 930). */
     get inside() { return Boolean(look) && camera.position.distanceTo(look.to.pos) < INSIDE && !look.back; },
     /** What a tap there would reach, without tapping (scripts/random-person.mjs looks before it chooses). */
@@ -88,6 +92,8 @@ export function createKittenLook({ camera, controls, stageCamera, places, height
       if (place.busy) return giveBack();
       if (!look.back) look.to = shot(place, look.index); // her eyes, on their way down
       const k = ease(Math.min(1, Math.max(0, (now - look.start) / GLIDE))), t = look.back ? 1 - k : k, cam = stageCamera.as('kitten');
+      // There: the person's turn and zoom round the kitten, the same rule as round her eyes everywhere (stageCamera.laid).
+      if (!look.back && k >= 1) { look.arrived = true; const c = look.to.target.toArray(); cam.stand(cam.laid({ pos: look.to.pos.toArray(), target: c }, c, { setting: 1 })); cam.near = look.to.near; lens(look.to.magnify); return; }
       cam.lerpTarget(look.from.target, look.to.target, t); cam.lerpPosition(look.from.pos, look.to.pos, t); cam.lookAt(controls.target); cam.near = look.from.near + (look.to.near - look.from.near) * t; lens(look.to.magnify ** t);
       if (look.back && k >= 1) end();
     },

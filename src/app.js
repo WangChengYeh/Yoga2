@@ -346,14 +346,14 @@ async function init() {
   }
 }
 // May the person move the camera: decided here and nowhere else, the same in every place (issues 579, 907): always, unless
-// a kitten is looked at. The camera's glide from a show to the lesson gives way at their touch (the person, 2026-12-19:
+// the camera glides to a kitten or back (there, they turn round it). The camera's glide from a show to the lesson gives way at their touch (the person, 2026-12-19:
 // 「這些rule 都很奇怪」). Paused too (the person, 2026-12-19: 「暫停也可以動鏡頭」). Asked each frame, also while
 // the picture stands still: it was not, and a drag behind the open menu turned the view once the menu closed.
 function whoMoves() {
-  const mine = state.ready && !kittenLook?.on; // the glide to the mat gives way at their touch (endGlide)
+  const mine = state.ready && !kittenLook?.gliding; // the glide to the mat gives way at their touch (endGlide)
   stageCamera.personCanMove = mine;
 }
-let pausedAdjust = null; // the person's camera adjustment at the last paused frame
+let pausedAdjust = null; // the person's camera adjustment at the last frame with the menu open (null: it is shut)
 function animate(now) {
   if (framePending) return;
   framePending = true;
@@ -378,7 +378,8 @@ function animate(now) {
   // The person may turn the camera while paused: the picture is drawn again when the camera moved.
   // The menu is open (issue 618: 「Menu 開啟的時候，沒有把畫布停下」): the last frame stays; a show lays its shot again at the
   // moment it stands, with the person's turn and zoom, only when they changed, and a frame is drawn only when the camera moved.
-  if (pause.reasons.includes('menu')) { lastPlay = 0; whoMoves(); const was = camera.matrixWorld.clone(), adj = JSON.stringify(stageCamera.person.value); if (levels?.drivesCoach() && adj !== pausedAdjust) levels.frame(); pausedAdjust = adj; if (!kittenLook?.on) stageCamera.update(); camera.updateMatrixWorld(); if (picture.owes || camera.matrixWorld.elements.some((v, i) => Math.abs(v - was.elements[i]) > 1e-6)) { framesDrawn++; drawn.look(scene); picture.draw(scene, camera); } return; }
+  if (pause.reasons.includes('menu')) { lastPlay = 0; whoMoves(); const was = camera.matrixWorld.clone(), adj = JSON.stringify(stageCamera.person.value); pausedAdjust ??= adj; /* as it was when the menu opened */ if (levels?.drivesCoach() && adj !== pausedAdjust) levels.frame(); pausedAdjust = adj; if (!kittenLook?.on) stageCamera.update(); camera.updateMatrixWorld(); if (picture.owes || camera.matrixWorld.elements.some((v, i) => Math.abs(v - was.elements[i]) > 1e-6)) { framesDrawn++; drawn.look(scene); picture.draw(scene, camera); } return; }
+  pausedAdjust = null; // the menu is shut: the next time it opens starts from what is there then (one frame was drawn at the opening, release test 618)
   const cpuStarted=performance.now();
   if (levels?.drivesCoach()) {
     // A level's show (show-rig.js): the show poses the coach and moves the camera.
