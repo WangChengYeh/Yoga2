@@ -34,11 +34,15 @@ export function createKittenLook({ camera, controls, stageCamera, places, height
     return best;
   }
   // From her eyes to the kitten; it is the lens that comes near, so a far one is as large as one at her feet.
-  function shot(place, index) {
-    const box = place.cats.box(index), target = box.getCenter(new THREE.Vector3()), eyes = new THREE.Vector3(place.eyes.x, place.eyes.y, place.eyes.z), pos = eyes.clone().add(v.copy(target).sub(eyes).setLength(FACE));
-    // The lens that just holds every corner of it, seen from here.
+  // The lens that just holds every corner of its box, seen from pos (need: the half-height it takes, as a tangent).
+  function fit(pos, target, box) {
     const view = new THREE.Matrix4().lookAt(pos, target, camera.up).setPosition(pos).invert(); let need = 0, nearest = Infinity;
     for (let i = 0; i < 8; i++) { v.set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).applyMatrix4(view); const far = Math.max(.05, -v.z); nearest = Math.min(nearest, far); need = Math.max(need, Math.abs(v.y) / far / FILL, Math.abs(v.x) / far / camera.aspect / FILL); }
+    return { need, nearest };
+  }
+  function shot(place, index) {
+    const box = place.cats.box(index), target = box.getCenter(new THREE.Vector3()), eyes = new THREE.Vector3(place.eyes.x, place.eyes.y, place.eyes.z), pos = eyes.clone().add(v.copy(target).sub(eyes).setLength(FACE));
+    const { need, nearest } = fit(pos, target, box);
     // In the yoga hall only her own mat lies between them: a dark green strip along the bottom of the screen. It is left out.
     return { pos, target, near: place.bare ? nearest * .9 : camera.near, magnify: Math.tan(camera.fov * Math.PI / 360) / Math.min(need, Math.tan(WIDEST * Math.PI / 360)) };
   }
@@ -93,7 +97,11 @@ export function createKittenLook({ camera, controls, stageCamera, places, height
       if (!look.back) look.to = shot(place, look.index); // her eyes, on their way down
       const k = ease(Math.min(1, Math.max(0, (now - look.start) / GLIDE))), t = look.back ? 1 - k : k, cam = stageCamera.as('kitten');
       // There: the person's turn and zoom round the kitten, the same rule as round her eyes everywhere (stageCamera.laid).
-      if (!look.back && k >= 1) { look.arrived = true; const c = look.to.target.toArray(); cam.stand(cam.laid({ pos: look.to.pos.toArray(), target: c }, c, { setting: 1 })); cam.near = look.to.near; lens(look.to.magnify); return; }
+      if (!look.back && k >= 1) { look.arrived = true; const c = look.to.target.toArray(); const out = cam.laid({ pos: look.to.pos.toArray(), target: c, placed: true /* its own spot was clear (lineIsClear at the tap): walls count from there, as for every placed shot */ }, c, { setting: 1 }); cam.stand(out); cam.near = look.to.near;
+        // A wall stops the camera nearer (out.cut): the lens is as much wider that the kitten is as large as it would be there, down to the
+        // widest a kitten's lens goes (WIDEST); the kitten's lens set over the wall's, it filled the screen (random walk 919918).
+        const box = place.cats.box(look.index), wide = out.cut < 1 && out.whole ? fit(v.fromArray(out.whole.pos).clone(), look.to.target, box).need / fit(camera.position.clone(), look.to.target, box).need : 1;
+        lens(Math.max(look.to.magnify * wide, Math.tan(camera.fov * Math.PI / 360) / Math.tan(WIDEST * Math.PI / 360))); return; }
       cam.lerpTarget(look.from.target, look.to.target, t); cam.lerpPosition(look.from.pos, look.to.pos, t); cam.lookAt(controls.target); cam.near = look.from.near + (look.to.near - look.from.near) * t; lens(look.to.magnify ** t);
       if (look.back && k >= 1) end();
     },
