@@ -64,6 +64,13 @@ test('all of it is in the picture, ears to tail, on a phone held upright or a wi
     assert.ok(far < .95 && far > .4, `${aspect} ${i} ${side}: ${far}`);
   }
 });
+test('all of it is in the picture also when a wall is near: its own spot is not cut, and where a turn is cut the lens is as much wider (random walk 919918, v0.18.127)', () => {
+  for (const aspect of [390 / 844, 1.6]) for (const i of [0, 1, 2]) for (const side of [-1, 1]) {
+    const spot = town().cats.spots()[i], eyes = { x: spot.x + side * 1.3, y: .75, z: spot.z + 1.3 }, t = town({ eyes }); t.stage.walls = (from, to, { most }) => most * .5; /* a house half way */ t.camera.aspect = aspect; t.camera.updateProjectionMatrix(); if (!t.look.tap(...t.where(i), 0)) assert.fail('no tap'); t.run(0, 3); t.camera.updateProjectionMatrix(); t.camera.updateMatrixWorld(true);
+    let far = 0; const p = new THREE.Vector3(); t.cats.group.children[i].traverse(o => { const a = o.geometry?.attributes.position; if (!a) return; for (let k = 0; k < a.count; k++) { p.fromBufferAttribute(a, k).applyMatrix4(o.matrixWorld).project(t.camera); far = Math.max(far, Math.abs(p.x), Math.abs(p.y)); } });
+    assert.ok(far < .95 && far > .4, `${aspect} ${i} ${side}: ${far}`);
+  }
+});
 test('she crouches before it, the camera comes down with her eyes, and she stands up again after (issue 795)', () => {
   const t = town(), eyes = t.places[0].eyes; assert.equal(t.look.crouch, 0); t.look.tap(...t.where(0), 0);
   for (let s = 0; s <= 2; s += 1 / 30) { eyes.y = 1.5 - .7 * t.look.crouch; t.cats.update(s); t.look.update(s); }
@@ -104,4 +111,11 @@ test('the program glides to the kitten; there the person turns and zooms round i
   assert.ok(now.distanceTo(at) > .1, 'it turned'); assert.ok(Math.abs(now.distanceTo(t.controls.target) - r) < .02, 'round the kitten'); assert.ok(t.controls.target.distanceTo(aim) < .05, 'the kitten stays the middle');
   t.look.tap(.9, .9, 2); assert.equal(t.look.gliding, true, 'back is the program\'s'); t.run(2, 1); assert.equal(t.look.on, false);
   assert.deepEqual(t.stage.person.value, before, 'theirs again');
+});
+
+test('turned round a kitten into a wall: the camera stops at it and the lens is as much wider (random walk 919918)', () => {
+  const t = town(); t.look.tap(...t.where(0), 0); t.run(0, 2); const lens = t.camera.zoom, aim = t.controls.target.clone();
+  t.stage.walls = (from, to, { most }) => most * .6; t.stage.person.add({ turnDeg: 90 }); t.run(2, .2);
+  const r = t.camera.position.distanceTo(aim); assert.ok(t.camera.zoom < lens - .05, `wider: ${t.camera.zoom} < ${lens}`);
+  t.stage.walls = null; t.run(2.3, .2); assert.ok(t.camera.position.distanceTo(aim) > r + .1, 'farther with no wall');
 });
