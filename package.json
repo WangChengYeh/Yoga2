@@ -5,6 +5,7 @@
   "license": "SEE LICENSE IN LICENSE",
   "type": "module",
   "scripts": {
+    "tour-video": "node scripts/tour-video.mjs",
     "prebuild": "node scripts/build-levels-index.mjs && node scripts/prepare-release.mjs && node scripts/sync-pages.mjs && node scripts/prepare-model.mjs && node scripts/prepare-pose.mjs",
     "build": "node scripts/build.mjs",
     "test": "node scripts/build-levels-index.mjs && node scripts/prepare-model.mjs && node scripts/unit-tests.mjs",
