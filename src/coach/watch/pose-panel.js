@@ -1,19 +1,19 @@
-import { frontOf } from '../../devices/display/front.js?v=0.19.37';
-import { poseFiles } from './pose-files.js?v=0.19.37';
-import { setupCameraPreviewLayout } from '../../devices/display/camera-preview-layout.js?v=0.19.37';
-import { createBars } from '../../devices/bars/index.js?v=0.19.37';
-import { HintManager } from '../talk/hint-manager.js?v=0.19.37';
-import { PoseEvaluationEngine } from './pose-evaluation.js?v=0.19.37';
-import { createPoseDebugOverlay } from './pose-debug.js?v=0.19.37';
-import { CAMERA_FPS, cameraPreferences } from '../../devices/stage-camera/camera-settings.js?v=0.19.37';
-import { humanObservation, humanContext } from '../talk/coach-context.js?v=0.19.37';
-import { CameraSession, createBodyCamera } from '../../devices/body-camera/index.js?v=0.19.37';
-import { createPoseEngine } from './pose-engine.js?v=0.19.37';
-import { feedbackKey, isFreshResult } from './pose-rules.js?v=0.19.37';
-import { poseScores, learnStanding, ScoreDisplay } from './pose-score.js?v=0.19.37';
-import { Standing } from './pose-body.js?v=0.19.37';
-import { createMouthActivity } from './mouth-activity.js?v=0.19.37';
-import { el, one } from '../../devices/display/dom.js?v=0.19.37';
+import { frontOf } from '../../devices/display/front.js?v=0.19.38';
+import { poseFiles } from './pose-files.js?v=0.19.38';
+import { setupCameraPreviewLayout } from '../../devices/display/camera-preview-layout.js?v=0.19.38';
+import { createBars } from '../../devices/bars/index.js?v=0.19.38';
+import { HintManager } from '../talk/hint-manager.js?v=0.19.38';
+import { PoseEvaluationEngine } from './pose-evaluation.js?v=0.19.38';
+import { createPoseDebugOverlay } from './pose-debug.js?v=0.19.38';
+import { CAMERA_FPS, cameraPreferences } from '../../devices/stage-camera/camera-settings.js?v=0.19.38';
+import { humanObservation, humanContext } from '../talk/coach-context.js?v=0.19.38';
+import { CameraSession, createBodyCamera } from '../../devices/body-camera/index.js?v=0.19.38';
+import { createPoseEngine } from './pose-engine.js?v=0.19.38';
+import { feedbackKey, isFreshResult } from './pose-rules.js?v=0.19.38';
+import { poseScores, learnStanding, ScoreDisplay } from './pose-score.js?v=0.19.38';
+import { Standing } from './pose-body.js?v=0.19.38';
+import { createMouthActivity } from './mouth-activity.js?v=0.19.38';
+import { el, one } from '../../devices/display/dom.js?v=0.19.38';
 
 export function setupPosePanel({ bodyCamera=createBodyCamera() /* 手機相機 (devices/body-camera) */, scheduler=null,onHintChange=()=>{},onZoomChange=()=>{} /* 3D 相機遠近 changed (issue 656: was a page-wide DOM event) */,createSession=options=>new CameraSession(options),onEvaluationTiming=()=>{},now=()=>performance.now(),setTimer=(fn,ms)=>setTimeout(fn,ms),clearTimer=id=>clearTimeout(id),getCaps=()=>({camera:60,analysis:15,maxSide:512}),onTiming=()=>{},onSourceFrame=()=>{},getFrame, isPlaying, isPowerSaving, onMediaState=()=>{},onRuntime=()=>{},onObservation=()=>{},onFailure=()=>{} }) {
   const $ = (id) => el(document, id);
