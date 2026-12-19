@@ -12,13 +12,15 @@ export const LEVELS = Object.freeze([
     "id": "company",
     "name": "建築公司",
     "kind": "company",
-    "venue": "company"
+    "venue": "company",
+    "core": true
   },
   {
     "id": "cosplay",
     "name": "Cosplay 館",
     "kind": "wardrobe",
-    "venue": "cosplay"
+    "venue": "cosplay",
+    "core": true
   },
   {
     "id": "gym-1",
@@ -30,7 +32,8 @@ export const LEVELS = Object.freeze([
     "id": "hall-1",
     "name": "瑜伽館",
     "kind": "hall",
-    "venue": "hall"
+    "venue": "hall",
+    "core": true
   },
   {
     "id": "house-1",

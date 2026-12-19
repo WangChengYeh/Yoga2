@@ -4,4 +4,5 @@ export default Object.freeze({
   id: 'cosplay', name: 'Cosplay 館',
   kind: 'wardrobe',
   venue: 'cosplay',
+  core: true,     // in the middle of the town (issue 1220)
 });

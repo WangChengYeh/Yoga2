@@ -4,4 +4,5 @@ export default Object.freeze({
   id: 'company', name: '建築公司',
   kind: 'company',
   venue: 'company',
+  core: true,     // in the middle of the town (issue 1220)
 });
