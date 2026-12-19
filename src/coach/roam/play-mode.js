@@ -179,15 +179,22 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
     return CLOSE_TURNS.map(there).find(({ pos }) => seesHer(new THREE.Vector3(x + pos[0], pos[1], z + pos[2]), { x, z }, things))?.shot || closeShot(h, camera.fov);
   }
   let streetFacing = Math.PI;
+  // Out of a building (issue 1302: 「離開這個building 的時候，要zoom out到可以點其它building」): the place's own shot is the whole
+  // town (the map's 「俯瞰街景」: as far and as high as it says), behind her the way she comes out; a walk then comes back to the street view.
+  const townShot = () => {
+    const over = overviewHook?.(); if (!over) return streetShot(streetFacing);
+    const az = streetFacing + Math.PI, { el, r } = over;
+    return { pos: [EYES[0] + r * Math.cos(el) * Math.sin(az), EYES[1] + r * Math.sin(el), EYES[2] + r * Math.cos(el) * Math.cos(az)], target: [...EYES] };
+  };
   const adjustSaid = () => { const a = person.value; return { turnDeg: Math.round(a.turnDeg) + 0, upDeg: Math.round(a.upDeg) + 0, zoom: +(1 / a.zoom).toFixed(2) }; };
-  // kind: 'street' | 'close' | 'row' | 'ride' | 'keep'; now: jump there (a new place) instead of gliding.
+  // kind: 'street' | 'town' | 'close' | 'row' | 'ride' | 'keep'; now: jump there (a new place) instead of gliding.
   // facing: the way she faces as she comes onto the map (out of a door: along its street; onto a new map: the north); the street
   // view stays behind that way until she comes onto it again (issue 1282).
   function aim(kind, { now = false, open: said = null, facing = null } = {}) {
     if (!active) return false; if (now) { open = said; edits = person.edits; } // the person's adjustment: a new scene is stageCamera.scene's
     if (facing != null) streetFacing = facing;
     if (kind === 'keep' || !kind) return true;
-    base = { ...(kind === 'street' ? streetShot(streetFacing) : kind === 'ride' ? rideShot(yaw) : kind === 'row' ? rowShot(camera.fov, camera.aspect) : clearClose()), kind };
+    base = { ...(kind === 'street' ? streetShot(streetFacing) : kind === 'town' ? townShot() : kind === 'ride' ? rideShot(yaw) : kind === 'row' ? rowShot(camera.fov, camera.aspect) : clearClose()), kind };
     if (now) { glide = null; put(laid()); } else glideOn();
     mark('camera-shot', { kind, now, adjust: adjustSaid(), ...(now ? relative() : {}) });
     return true;

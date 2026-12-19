@@ -71,3 +71,11 @@ test('issue 1155: down to the ground under the camera, over the slope as on the 
   assert.ok(t.camera.position.y >= under(t.camera.position) + .1, `over the ground (${t.camera.position.y})`);
   t.fingers({ zoom: 1.1 }, 60); t.fingers({ upDeg: -120 }); t.run(5); const p = t.camera.position; assert.ok(p.y >= under(p) + .1 && p.y < under(p) + 3, `far out, just over the slope: ${p.y} over ${under(p)}`);
 });
+
+test('issue 1302 (「離開這個building 的時候，要zoom out到可以點其它building」): out of a building the shot is the whole town above her, the person\'s change none (a new scene keeps it); a walk is the street view again', () => {
+  const t = town(); t.stage.walls = null; t.stage.scene('town|enter:level-2'); t.stage.scene('town|map:');
+  t.play.aim('town', { now: true, facing: Math.PI / 2 }); t.run(5);
+  assert.ok(Math.abs(t.away() - townFit(t.play.town, t.camera, t.controls.target)) < .5, `the whole town: ${t.away().toFixed(1)} m`); assert.ok(t.down() > 70, 'from above');
+  assert.ok(t.camera.position.x < t.eyes().x, 'behind her, the way she comes out (+x)'); assert.deepEqual(t.play.state.adjust, { turnDeg: 0, upDeg: 0, zoom: 1 });
+  t.play.run([walk('right')]); t.run(200); assert.equal(t.play.state.shot, 'street'); assert.ok(t.away() < 40, 'walking: near her again');
+});

@@ -207,7 +207,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
         // north would hide her at its door from the camera.
         const door = before.level && town?.gates.find(g => g.id === before.level);
         const facing = door ? door.spot.heading : null; if (door) { const at = doorFront(door.spot); playMode.place(at.x, at.z, facing); }
-        mapView(facing);
+        mapView(facing, { wide: true });
         await fadeTo(false); if (my !== token) return;
         const id = way.end(); if (id && !walkTo(id)) dispatch({ type: 'go', id });
       }
