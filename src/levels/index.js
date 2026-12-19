@@ -123,4 +123,4 @@ export const SHOWS = Object.freeze({
   "yoga": () => import('../shows/yoga.js?v=0.19.38'),
 });
 // Those with files of their own (public/shows/<id>/manifest.json); the others are drawn by code and ask for nothing.
-export const WITH_FILES = Object.freeze(["arena","athlete","beach","fighter","gym","house","ocean","ring","robots","shore","street","tower","workout","wrestle","yoga"]);
+export const WITH_FILES = Object.freeze(["arena","athlete","beach","fighter","gym","house","ocean","philosophy","ring","robots","shore","street","tower","workout","wrestle","yoga"]);

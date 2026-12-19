@@ -9,6 +9,15 @@ export function createPicture(renderer) {
   // size or the system taking the graphics memory: then it is empty until one is drawn (issue 834).
   let owed = 0;
   const wiped = (frames = 1) => { owed = Math.max(owed, frames); };
+  // Shaders made in the background, waited for here, not by three.js's compileAsync: a material thrown away while its shader was
+  // being made (a level left at once) has no program any more, and three.js read .isReady of nothing every time, in a timer, an
+  // error on the page that nothing could catch, and its wait never ended (the full test, 2026-12-20). One gone counts as ready.
+  const made = materials => new Promise(resolve => {
+    const left = new Set(materials || []);
+    const look = () => { for (const m of left) { let ready = true; try { ready = renderer.properties.get(m)?.currentProgram?.isReady?.() ?? true; } catch { /* gone */ } if (ready) left.delete(m); } if (left.size) setTimeout(look, 10); else resolve(); };
+    look();
+  });
+  const compileAsync = (...what) => { try { return made(renderer.compile(...what)); } catch (error) { return Promise.reject(error); } };
   return {
     /** The last frame is gone from the screen: so many must be drawn, even while everything stands still. */
     wiped, get owes() { return owed > 0; },
@@ -16,7 +25,7 @@ export function createPicture(renderer) {
     get canvas() { return renderer.domElement; },
     draw(scene, camera) { if (owed) owed--; renderer.render(scene, camera); },
     compile(...what) { return renderer.compile(...what); },
-    compileAsync(...what) { return renderer.compileAsync(...what); },
+    compileAsync,
     /**
      * Get what is in a group ready before a camera first shows it (issue 1255, 「Camera 會卡頓」): its shaders made (in the
      * background where the browser can) and its pictures on the GPU now. Otherwise the frame that first shows them does it, and
@@ -24,9 +33,9 @@ export function createPicture(renderer) {
      * the town (coach/roam/play-mode.js, when it is shown) use this one way. Only what is visible counts, as when drawn.
      */
     prepare(group, camera, scene) {
-      const made = renderer.compileAsync ? renderer.compileAsync(group, camera, scene).catch(() => {}) : (renderer.compile(group, camera, scene), Promise.resolve());
+      const done = compileAsync(group, camera, scene).catch(() => {});
       group.traverseVisible(o => { for (const m of [o.material].flat()) if (m) for (const k of TEXTURES) if (m[k]?.isTexture) renderer.initTexture(m[k]); });
-      return made;
+      return done;
     },
     setSize(...size) { renderer.setSize(...size); wiped(); },
     setPixelRatio(ratio) { renderer.setPixelRatio(ratio); wiped(); },
