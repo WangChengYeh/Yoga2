@@ -6,9 +6,15 @@
 // How far it goes is REACH's (director.js), the same rule everywhere: the open town 170 m (the whole town, even on an upright
 // phone: 「Zoom out 看不到全景圖」), a level's venue 40 m, nearest her face.
 import { REACH } from './director.js?v=0.19.19';
-export const MAP_ZOOM_OUT = REACH.town, LEVEL_ZOOM_OUT = REACH.venue, NEAREST = REACH.nearest;
-// 「俯瞰街景」 is a shot, not a limit: the whole town (about 49 m with the car's road) on an upright phone, from 170 m.
-export const TOWN_VIEW = 170;
+export const LEVEL_ZOOM_OUT = REACH.venue, NEAREST = REACH.nearest;
+/** How far the map goes, and 「俯瞰街景」 (the person, 2026-12-19: 「I expect my phone will full screen the map」): as far as the whole
+ *  town with its car's road just fits the screen, seen from above round her eyes (the middle, as always), its long side along the
+ *  screen's long side: from the mat it fills it; never past what is drawn. town: { x0, x1, z0, z1 } metres (play-mode.js town);
+ *  camera: its fov (degrees, upright) and aspect, as they are now; at: her eyes. */
+export function townFit(town, { fov, aspect }, at = { x: (town.x0 + town.x1) / 2, z: (town.z0 + town.z1) / 2 }) {
+  const t = 2 * Math.tan(fov * Math.PI / 360), tall = aspect < 1, long = 2 * Math.max(at.x - town.x0, town.x1 - at.x, 0), short = 2 * Math.max(at.z - town.z0, town.z1 - at.z, 0);
+  return Math.min(REACH.town, Math.max(long / (t * (tall ? 1 : aspect)), short / (t * (tall ? aspect : 1))));
+}
 // How low it comes is the one rule of round-eyes.js (FLOOR: down to the ground, never under it), as in every place: the map used
 // to keep it 11° over her eyes far out (issue 211), and the person wanted it lower (issue 1155: 「爲什麼相機不能在再往下，還沒到地板」).
 const ABOVE = .3; // radians from straight down
@@ -17,14 +23,15 @@ const NEAR_VIEW = 32;
 export function createMapView({ stageCamera, playMode, phase, opening = () => false }) {
   const { camera, controls } = stageCamera; let roomNear = null;
   const onMap = () => playMode.active() && phase() === 'map' && !opening();
-  playMode.setRange?.(() => ({ far: phase() === 'map' ? REACH.town : REACH.venue }));
+  const fit = () => townFit(playMode.town, camera, controls.target);
+  playMode.setRange?.(() => ({ far: phase() === 'map' ? fit() : REACH.venue }));
   // 「俯瞰街景」, only on the map: as far as it goes and nearly straight above her, on the side the camera is.
-  playMode.setOverview?.(() => (phase() === 'map' ? { el: Math.PI / 2 - ABOVE, r: TOWN_VIEW } : null));
+  playMode.setOverview?.(() => (phase() === 'map' ? { el: Math.PI / 2 - ABOVE, r: fit() } : null));
   return {
     /** Each frame, but not in a show. From far away the 0.1 m near plane leaves too little depth precision: the sea and the road
      *  strips flicker in bands. It moves out with the distance, back when she is close again. */
     overview() {
-      roomNear ??= camera.near; const d = camera.position.distanceTo(controls.target), k = onMap() ? Math.max(0, Math.min(1, (d - NEAR_VIEW) / (MAP_ZOOM_OUT - NEAR_VIEW))) : 0, n = Math.max(roomNear, d * .25 * k);
+      roomNear ??= camera.near; const d = camera.position.distanceTo(controls.target), k = onMap() ? Math.max(0, Math.min(1, (d - NEAR_VIEW) / (fit() - NEAR_VIEW))) : 0, n = Math.max(roomNear, d * .25 * k);
       if (Math.abs(camera.near - n) > 1e-3) { stageCamera.near = n; stageCamera.project(); }
     },
     /** The street view, high behind her, at once. facing: the way she faces as she comes onto the map (play-mode.js aim). */
