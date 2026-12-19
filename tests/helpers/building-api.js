@@ -55,7 +55,9 @@ export async function measure({ load }) {
   const paint = (color, options) => new THREE.MeshStandardMaterial({ color, ...options }), look = (await load('buildings'))(paint), { group, ...rest } = look;
   out.building = { ...Object.fromEntries(Object.entries(rest).map(([k, v]) => [k, round(v)])), shapes: shapes(group) };
   // A board's words are drawn on a canvas; here one that only notes what is written on it.
-  if (!had) globalThis.document = { createElement: () => ({ getContext: () => new Proxy({}, { get: (o, k) => (k === 'fillText' ? t => drawn.push(t) : k === 'measureText' ? () => ({ width: 1 }) : () => {}), set: () => true }) }) }; // any drawing (1.9 texture(): lines, curves)
+  // Any drawing (1.9 texture(): lines, curves); what a call gives back takes any call too (1.9 spray(): a gradient's addColorStop).
+  const any = new Proxy(() => any, { get: () => any, set: () => true });
+  if (!had) globalThis.document = { createElement: () => ({ getContext: () => new Proxy({}, { get: (o, k) => (k === 'fillText' ? t => drawn.push(t) : k === 'measureText' ? () => ({ width: 1 }) : () => any), set: () => true }) }) };
   try {
     const venue = await load('venues'); out.venue = {};
     for (const quality of ['normal', 'low']) {
