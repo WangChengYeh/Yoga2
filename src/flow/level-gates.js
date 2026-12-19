@@ -3,10 +3,10 @@
 // board on the roof (read from the start view too), the state (done / open / closed) on the signs
 // and the ring on the street where she must stand to go in, and a building for the next chapter.
 import * as THREE from 'three';
-import { shadeUnder, wallPicture } from '../coach/roam/town-look.js?v=0.19.27';
-import { TOWN } from '../coach/roam/level-layout.js?v=0.19.27';
-import { buildingFor } from './level-buildings.js?v=0.19.27';
-import { tapped } from '../coach/roam/tap-box.js?v=0.19.27';
+import { shadeUnder, wallPicture } from '../coach/roam/town-look.js?v=0.19.28';
+import { TOWN } from '../coach/roam/level-layout.js?v=0.19.28';
+import { buildingFor } from './level-buildings.js?v=0.19.28';
+import { tapped } from '../coach/roam/tap-box.js?v=0.19.28';
 
 // The state shows on the signs and the ring; a closed level's building is grey.
 // The roof board's face, world yaw: +x, south (the hill); its back reads from the north (issue 1295).
