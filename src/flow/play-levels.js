@@ -536,7 +536,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
       else if (on && state.phase === 'map') {
         const hall = town?.gates.find(g => g.kind === 'hall');
         const facing = hall ? hall.spot.heading : null; if (hall) { const at = doorFront(hall.spot); playMode.place(at.x, at.z, facing); atDoor = null; fresh = true; }
-        mapView(facing);
+        mapView(facing, { wide: true }); // out of the yoga hall as out of any building: the whole town (issue 1317)
       }
       render();
       return true;

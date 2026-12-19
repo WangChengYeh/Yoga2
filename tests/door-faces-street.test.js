@@ -32,3 +32,9 @@ test('issue 1292 (隨機走：從關卡出來 「before is not a function」): w
   assert.ok(src.includes('doorFront(door.spot)') && src.includes('doorFront(hall.spot)'));
   assert.doesNotMatch(src, /(?:const|let|var|function)\s+doorFront\b|[(,]\s*doorFront\s*[,)=]/, 'nothing in it is called doorFront but the import');
 });
+
+test('issue 1317 (「為什麼從瑜伽館出來就沒有整個鳥瞰城市」): every way out of a building onto the map (a level, the yoga hall) is the same: the whole town', async () => {
+  const src = (await import('node:fs')).readFileSync('src/flow/play-levels.js', 'utf8');
+  const outs = [...src.matchAll(/playMode\.place\(at\.x, at\.z, facing\);[^\n]*\n\s*mapView\(([^)]*)\)/g)].map(m => m[1]);
+  assert.equal(outs.length, 2, 'out of a level, out of the yoga hall'); for (const call of outs) assert.equal(call, 'facing, { wide: true }');
+});
