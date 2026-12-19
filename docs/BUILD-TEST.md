@@ -196,3 +196,7 @@ node scripts/random-person.mjs --size 880x412         # 手機橫放；平板 82
 7. 全程：沒有例外、沒有失敗的下載；網頁每個場地只下載一個打包檔、沒有零散的素材檔（App 的檔案在手機裡，一個一個讀，不檢查打包）。
 
 結果和每一步的畫面在 `test-results/release/<phone|desktop>/`。
+
+## iPhone 實機穩定度
+
+`ios/device-test.sh --rounds 3`（加 `--no-build` 用已裝好的版本）：手機用 Wi-Fi 或 USB 連著 Mac、保持解鎖。App 自己跑完檢查後，照選單的 Tour 把每一關走 3 輪；每分鐘拿回紀錄。報告在 `test-results/ios-device/`：每輪一張圖、每關花幾分鐘、剩多少記憶體、這一輪新出現的錯誤。App 中途不見時，會抓 iOS 寫下的當機或記憶體回收紀錄（`JetsamEvent-*.ips`：哪個程序、多大）；沒有紀錄表示是被關掉或切到背景。啟動會關掉手機上開著的 App。

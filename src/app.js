@@ -16,7 +16,7 @@ import { createClothes } from './coach/model/clothes.js?v=0.19.39';
 import { createMyOutfit } from './flow/my-outfit.js?v=0.19.39';
 import { createMyBuildings } from './flow/my-buildings.js?v=0.19.39';
 import { createMyPets } from './flow/my-pets.js?v=0.19.39';
-import { createHost } from './devices/net/host.js?v=0.19.39';
+import { createHost, isHostCall } from './devices/net/host.js?v=0.19.39';
 import { coachNow, coachUnder } from './coach/model/coaches.js?v=0.19.39';
 import { createAvatarEnvelope, createAutoFraming, observeStageInsets, createStageCamera, EYES_OVER_HEAD } from './devices/stage-camera/index.js?v=0.19.39';
 import { setupCameraGestures, createStageGestures, createStageOwner } from './devices/touch/index.js?v=0.19.39';
@@ -67,7 +67,7 @@ import { el, one, all } from './devices/display/dom.js?v=0.19.39';
 
 const runtimeLog=setupRuntimeLog({win:window,doc:document});
 // Full failures (message, stack, stage, context), kept across reloads: the debug bundle's `failures`.
-const failureLog=setupFailureLog({win:window});
+const failureLog=setupFailureLog({win:window}); window.__yoga2Failures=()=>failureLog.diagnostics.failures; // the apps' stability rounds (ios/device-test.sh)
 // Everything the coach does stops and goes on together (pause.js, issue 578: 「暫停應該是一個模組，menu 開啟時就要
 // 通知暫停，所有的事情都可以暫停」). Whoever needs it holds it by name; these are the things that stand still.
 const pause=createPause({onChange:(on,reasons)=>runtimeLog.record('pause',{phase:on?'on':'off',code:reasons.join('+')||'none'}),onError:(name,what,error)=>failureLog.record('pause','PART_FAILED',{error,stage:`${name}.${what}`})});
@@ -148,7 +148,7 @@ function showSoundProbe(){
 const micNeededNow=()=>micNeeded({silencesMusic:IOS,musicPlaying:Boolean(levels?.drivesCoach()),mouthMoving:Boolean(posePanel?.mouthTalking?.())});
 // AI 只在瑜伽時 (flow/ai-for-yoga.js, issue 1189; it took over issue 377's iPhone-web-only hold for the town): away
 // from yoga the AI is shut off and the app lets go of the model, so the 3D has the graphics card; back, it loads again.
-window.__yoga2YogaAI=()=>yogaAI.wanted; /* checks (release test, issue 1189) */
+window.__yoga2YogaAI=()=>yogaAI.wanted; /* checks (release test, issue 1189) */ window.__yoga2HostCall=isHostCall; /* the apps' self-tests: a call to our host is not a file from outside */
 const yogaAI=createYogaAI({onChange:on=>{if(!voicePanel)return;runtimeLog.record('ai-held',{reason:on?'yoga':'not-yoga'});if(on)voicePanel.startAI();else{voicePanel.stopAI('AI 只在練瑜伽時開，省下記憶體給 3D；基本指令仍可使用。');aiOnLedger();}}});
 let renderer, picture /* 顯示 (devices/display/picture.js): drawing a frame, its size, the canvas */, gpuBytes, camera, scene, controls, stageCamera /* 場景鏡頭 (devices/stage-camera): every write to the camera goes through it */, pose, lastFrame = 0,sceneTask=null,scenePhase='scheduler',sceneErrorInfo=null;
 // 顯示卡的步調 (devices/gpu/pacing.js): the scheduler, the automatic load control, the person's settings, the pixel ratio.

@@ -5,6 +5,11 @@ import { playerId } from './player.js?v=0.19.39';
 
 export const HOST_FILE = 'https://api.github.com/repos/WangChengYeh/Yoga2/contents/report-url.json?ref=report-url';
 const FRESH = 3 * 60 * 1000;
+// Every address a host was asked at, in this page: a call to our own host is not a file from outside (the iPhone self-test's
+// 「every file from inside the app」 counted the look-up of the host's address as one, 2026-12-20).
+const asked = new Set([HOST_FILE]);
+/** True for a request to our host or for its address: the app's only calls outside itself. */
+export const isHostCall = url => [...asked].some(a => String(url).startsWith(a));
 /** What every request to the host carries because of where it is: behind ngrok (the person, 2026-12-19: 「Add ngrok」), a header so ngrok's free
  *  plan answers with the host and not its warning page. The one rule, for 回報問題 too. */
 export const hostHeaders = base => { try { return /(^|\.)ngrok(-free)?\.(app|dev|io)$/.test(new URL(base).hostname) ? { 'ngrok-skip-browser-warning': '1' } : {}; } catch { return {}; } };
@@ -13,11 +18,11 @@ export function createHost({ fixed = '', file = HOST_FILE, fetch = (...a) => glo
   // known: the addresses that answered when last published (report-url.json urls, ngrok first; url alone from an older host), issue 「2 tunnels」.
   let known = [], at = -Infinity, answered = '';
   async function addresses(again = false) {
-    if (fixed) return [fixed.replace(/\/$/, '')]; if (known.length && !again && now() - at < FRESH) return known;
+    if (fixed) { asked.add(fixed.replace(/\/$/, '') + '/'); return [fixed.replace(/\/$/, '')]; } if (known.length && !again && now() - at < FRESH) return known;
     try {
       const r = await fetch(file, { cache: 'no-store' }); if (!r.ok) return known; const j = JSON.parse(decodeURIComponent(escape(atob(String((await r.json()).content || '').replace(/\s/g, '')))));
       const list = (Array.isArray(j.urls) && j.urls.length ? j.urls : [j.url]).map(u => { try { const x = new URL(u); return x.protocol === 'https:' ? x.origin : ''; } catch { return ''; } }).filter(Boolean);
-      if (list.length) { known = list; at = now(); }
+      if (list.length) { known = list; at = now(); for (const a of list) asked.add(a + '/'); }
     } catch { /* keeps the last ones */ }
     return known;
   }

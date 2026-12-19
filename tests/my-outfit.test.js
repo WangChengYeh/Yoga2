@@ -152,3 +152,13 @@ test('issue 1146 「不滿意的要移除」 and 1147 「造型要給小圖」: 
   const later = make(); later.watch(); await new Promise(r => setTimeout(r, 0));
   assert.deepEqual(later.made.map(o => o.id), [a], 'not put back from the host\'s list'); assert.equal(later.made[0].picture, 'data:image/jpeg;base64,/9gB', 'kept, not fetched again'); assert.equal(taken.length, 2);
 });
+
+test('the iPhone self-test, 2026-12-20 (「every file from inside the app」 failed on the look-up of the host): calls to our host are known as such, nothing else is', async () => {
+  const { isHostCall, HOST_FILE } = await import('../src/devices/net/host.js');
+  assert.equal(isHostCall(HOST_FILE), true, 'where the host is');
+  const host = createHost({ fetch: async () => ({ ok: true, json: async () => ({ content: btoa(JSON.stringify({ urls: ['https://a-b.ngrok-free.dev'] })) }) }), atob: s => Buffer.from(s, 'base64').toString('binary') });
+  await host.address();
+  assert.equal(isHostCall('https://a-b.ngrok-free.dev/api/status'), true, 'the host itself');
+  for (const u of ['https://cdn.example.com/model.glb', 'https://a-b.ngrok-free.dev.evil.com/x', 'https://api.github.com/repos/other/x']) assert.equal(isHostCall(u), false, u);
+  const swift = await (await import('node:fs/promises')).readFile('ios/Yoga2/SelfTest.swift', 'utf8'); assert.match(swift, /!window\.__yoga2HostCall\?\.\(r\.name\)/);
+});
