@@ -12,8 +12,32 @@ import { el } from '../display/dom.js?v=0.19.13';
  * onChange(): the automatic control changed a factor. onSetting(preferences): the person changed a setting.
  * onTask(name, start, end): a timing for the task log. completion(): the GPU's own timing of the last frames.
  */
+/**
+ * When to draw the 3D: the browser calls each screen refresh (60 or 120 times a second, or fewer when a frame takes longer);
+ * a frame is drawn once its interval has come, on a steady beat (a call a little late makes the next one that much sooner).
+ * frames: the record the debug bundle carries (issue 1255, 「Camera 會卡頓」: the bundle had no frame gaps, so a stutter could
+ * only be guessed from task times): draws, calls turned away, gaps between draws, the long ones with their time.
+ */
+export function frameGate() {
+  let last = -Infinity, drawn = 0, skipped = 0, prev = null, worst = 0;
+  const GAPS = [40, 60, 100, 250], gaps = [0, 0, 0, 0, 0], second = [], long = [];
+  return {
+    due(now, fps) {
+      const interval = 1000 / Math.max(1, fps);
+      if (now - last < interval) { skipped++; return false; }
+      last = Number.isFinite(last) ? now - (now - last) % interval : now;
+      if (prev !== null) { const gap = now - prev, i = GAPS.findIndex(g => gap < g); gaps[i < 0 ? GAPS.length : i]++; worst = Math.max(worst, gap); if (gap >= 100) { long.push([Math.round(now), Math.round(gap)]); if (long.length > 20) long.shift(); } }
+      prev = now; drawn++;
+      const s = Math.floor(now / 1000); if (second.at(-1)?.s === s) second.at(-1).n++; else { second.push({ s, n: 1 }); if (second.length > 30) second.shift(); }
+      return true;
+    },
+    get frames() { return { drawn, skipped, worstGapMs: Math.round(worst), gapsMs: Object.fromEntries(['<40', '40-60', '60-100', '100-250', '>=250'].map((k, i) => [k, gaps[i]])), perSecond: second.slice(0, -1).map(x => x.n), long: long.map(x => [...x]) }; },
+  };
+}
+
 export function createPacing({ document, window, powerSaving = () => false, iosWeb = false, onRuntime = () => {}, onTask = () => {}, onChange = () => {}, onSetting = () => {}, completion = () => null }) {
   const preferences = performancePreferences();
+  const gate = frameGate();
   const adaptive = new DualWorkload({ onChange: d => { onRuntime('workload', { phase: 'factor-change', code: `cpu-${d.cpuFactor}-gpu-${d.gpuFactor}` }); onChange(d); showStatus(); } });
   // The automatic load control may slow the 3D, but not below 15 FPS (or the person's own lower setting):
   // on a Pixel 4 it went to 5–8 FPS after the AI ran, though the phone draws 60 FPS when the AI is idle.
@@ -34,6 +58,8 @@ export function createPacing({ document, window, powerSaving = () => false, iosW
   const unwatch = frontOf(document, window).on({ away: () => hidden(true), back: () => hidden(false) });
   return {
     scheduler, adaptive, preferences, renderProfile, maxPixelRatio, showStatus,
+    /** due(now): draw the 3D this refresh (at the frame rate renderProfile gives); frames: its record for the debug bundle. */
+    due: now => gate.due(now, renderProfile().renderFPS), get frames() { return gate.frames; },
     /** Stops the 1-second controller and its page listeners (issue 656: made twice, the old one kept running). */
     dispose() { clearInterval(budgetTimer); unwatch(); },
     // The pixel ratio to draw at now.

@@ -25,7 +25,7 @@ const SKY = 0xcfe3ee;
 export const PLAY_TOOL = Object.freeze({ name: 'set_play_mode', description: '打開或關閉娛樂模式；只有打開時教練才會離開瑜伽墊走動。', inputSchema: { type: 'object', properties: { on: { type: 'boolean' } }, required: ['on'] } });
 // No sound-out device given (a test): the cheer dances run silent.
 const NO_CHEER = Object.freeze({ start() {}, stop() {}, prime() {}, setMuted() {}, resume() {}, suspend() {}, state: 'none', playing: false, muted: false });
-export function setupPlayMode({ document, scene, coachStage, camera, controls, stageCamera = createStageCamera({ camera, controls }), lights, cheer = NO_CHEER, lowPower = false, carUrl = null, onChange = () => {}, onRuntime = () => {}, say = () => {} }) {
+export function setupPlayMode({ document, scene, coachStage, camera, controls, stageCamera = createStageCamera({ camera, controls }), lights, cheer = NO_CHEER, lowPower = false, carUrl = null, onChange = () => {}, onRuntime = () => {}, say = () => {}, prepare = () => {} }) {
   const coach = createPlayCoach();
   // The baseball cheer dances have their own music (devices/sound-out/cheer.js), from her first step to her last.
   let cheering = null; // `cheer`: the sound-out device's cheer music, given by app.js
@@ -70,7 +70,10 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
   }
   const world = createPlayWorld({ lowPower }); scene.add(world);
   // The car on the near street (play-car.js): it moves with the frames while the town is shown and gives way to her.
-  const car = createCar({ lowPower, url: carUrl, onRuntime }); world.add(car.object); const mountains = world.getObjectByName('Yoga2Mountains');
+  // The town shown, or something new in it (the level buildings, the taxi's model, her pet): everything in it made ready to
+  // draw now, not in the frame a camera cut first shows it (issue 1255, 「Camera 會卡頓」; devices/display/picture.js prepare).
+  const again = () => { if (world.visible) prepare(world); };
+  const car = createCar({ lowPower, url: carUrl, onRuntime, onModel: () => again() }); world.add(car.object); const mountains = world.getObjectByName('Yoga2Mountains');
   // The two taxi stops and the ride between them (issue 864): taxi-ride.js has her while it is on; whatever else she is asked to do ends it (go, run, place, setMode, setWorld).
   const stops = createTaxiStops({ lowPower }); world.add(stops.group);
   const ride = createTaxiRide({ coach, car, onStep(phase, { from, to, reason }) {
@@ -217,7 +220,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
     // The stage goes back to the mat first, so the mat keeps its place when it is attached back.
     coachStage.position.set(0, 0, 0); coachStage.rotation.set(0, 0, 0); coachStage.updateMatrixWorld(true);
     if (mat) (on ? scene : coachStage).attach(mat); // the mat stays where it is while the coach walks
-    world.visible = on && worldShown;
+    world.visible = on && worldShown; again(); // ready before a cut shows it (issue 1255)
     if (on) { savedBackground = scene.background; scene.background = new THREE.Color(SKY); } else scene.background = savedBackground;
     coachStage.position.set(0, 0, 0); coachStage.rotation.set(0, 0, 0); last.set(0, 0, 0);
     if (lights?.key && keyBase) { lights.key.position.copy(keyBase); lights.key.target.position.set(0, 0, 0); }
@@ -316,7 +319,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
     cameraView: () => ({ camera: camera.position.toArray().map(v => +v.toFixed(2)), target: controls.target.toArray().map(v => +v.toFixed(2)) }),
   };
   // The open map shown or hidden while playing; shown again, its sky comes back too.
-  const setWorld = shown => { if (!shown) ride.cancel('level', { place: false }); coachStage.visible = true; worldShown = Boolean(shown); world.visible = active && worldShown; if (active && worldShown) scene.background = new THREE.Color(SKY); };
+  const setWorld = shown => { if (!shown) ride.cancel('level', { place: false }); coachStage.visible = true; worldShown = Boolean(shown); world.visible = active && worldShown; again(); if (active && worldShown) scene.background = new THREE.Color(SKY); };
   // Walks her along the points (the town's roads) at once, instead of what she was doing.
   const go = points => { if (active) { ride.cancel('walk'); coach.go(points); aim('street'); } return active; };
   // Stands her at x, z at once (the camera is set by whoever calls this).
@@ -330,7 +333,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
   const alive = () => { const t = clock(), dt = Math.min(.25, Math.max(0, t - aliveAt)); aliveAt = t; car.update(dt, null); cats.update(t); world.userData.update(t); };
   // What stands on a slope goes with it when that side is not drawn (issue 1159): the tower's house on the hill.
   const slope = { put: (object, x, z) => mountains.userData.alongSide(object, sideOf(x, z)), drop: object => mountains.userData.forget(object) };
-  return { setPet: next => pet.set(next) /* her pet in the town: { kind, look } or null (flow/my-pets.js says which) */, get pet() { return pet.spot; }, slope, taxiStops, alive, setMode, run, speech, cheer, get timeline() { return timeline.map(e => ({ ...e })); }, go, goTo, place, update, setWorld, world, setLevelTool: fn => { levelTool = fn; }, setLeave: fn => { leave = fn; }, active: () => active,
+  return { prepare: () => again(), setPet: next => { pet.set(next); again(); } /* her pet in the town: { kind, look } or null (flow/my-pets.js says which) */, get pet() { return pet.spot; }, slope, taxiStops, alive, setMode, run, speech, cheer, get timeline() { return timeline.map(e => ({ ...e })); }, go, goTo, place, update, setWorld, world, setLevelTool: fn => { levelTool = fn; }, setLeave: fn => { leave = fn; }, active: () => active,
     // The camera (issue 206): aim at a shot; hold the director while something else moves the camera
     // (a door opening); the bird's-eye view (「俯瞰街景」) and how far and how low it may go are the map's.
     // 相機遠近 changed (issue 222): it glides to the new distance.

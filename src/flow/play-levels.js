@@ -78,7 +78,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
   // A fresh map counts the door she may still stand at as already used (back from a level that
   // was left while it loaded): she goes in again only after stepping away.
   let fresh = true;
-  function drawMap() { if (town?.chapter !== chapter) onRuntime('chapter', { phase: 'map', code: chapter }); town = chapterMap(order, chapter, progress.done, { all: ALL_OPEN }); gates.show(town); atDoor = null; fresh = true; }
+  function drawMap() { if (town?.chapter !== chapter) onRuntime('chapter', { phase: 'map', code: chapter }); town = chapterMap(order, chapter, progress.done, { all: ALL_OPEN }); gates.show(town); playMode.prepare?.(); atDoor = null; fresh = true; }
   // The map's camera (devices/stage-camera/map-view.js): the street view behind her, 「俯瞰街景」, and how
   // far and how low it goes there.
   const mapCam = createMapView({ stageCamera: stageCamera.as('map'), playMode, phase: () => state.phase, opening: () => doorway.opening });
