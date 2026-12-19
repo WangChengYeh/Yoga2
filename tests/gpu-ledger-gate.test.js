@@ -6,7 +6,7 @@ import { createLedger, ledgerLimit, groupTextureBytes, textureBytes } from '../s
 // docs/MODULES.md 顯示卡: the ledger has the device's limit, the venue and the AI are written in it, and going over
 // changes what is loaded next.
 test('gpu ledger: the limit of the device', () => {
-  assert.equal(ledgerLimit({ iosWeb: true }), 1.5e9);
+  assert.equal(ledgerLimit({ ios: true }), 1.5e9);
   assert.equal(ledgerLimit({ deviceMemoryGB: 4 }), 2e9);
   assert.equal(ledgerLimit({}), Infinity);
 });
@@ -42,4 +42,13 @@ test('gpu ledger: the browser\'s AI model is asked for before it is loaded, and 
   await ai.enable();
   assert.equal(workers, 0, 'the model was started with no room for it'); assert.equal(ai.diagnostics.failure?.code, 'GPU_NO_ROOM'); assert.equal(states.at(-1), 'error');
   assert.match(readFileSync(new URL('../src/app.js', import.meta.url), 'utf8'), /aiMayLoad:\(\)=>gpuLedger\.free>=WEB_MODEL_BYTES/);
+});
+
+test('issue 1189: an iPhone app has the same limit as its web page, and the app\'s own AI is written in by its model file', () => {
+  const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8'), native = readFileSync(new URL('../src/devices/ai/native.js', import.meta.url), 'utf8'), runner = readFileSync(new URL('../src/devices/ai/runner.js', import.meta.url), 'utf8');
+  assert.match(app, /ledgerLimit\(\{ios:IOS,/); assert.match(app, /iosWeb:IOS \//);
+  assert.match(native, /bytes:running&&running\.backend!=='system'\?Number\(running\.bytes\)\|\|0:0/);
+  assert.match(runner, /modelBytes:d\.model\?\.bytes\|\|0/);
+  assert.match(app, /bytes=Number\(m\?\.downloadedShardBytes\)\|\|Number\(m\?\.modelBytes\)\|\|0/);
+  const ledger = createLedger({ limit: ledgerLimit({ ios: true }) }); assert.equal(ledger.reserve('ai', 2588147712), false, 'Gemma alone is past what an iPhone gives');
 });

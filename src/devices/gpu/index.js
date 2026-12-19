@@ -23,12 +23,12 @@ export function onContext(canvas, { lost = () => {}, restored = () => {} } = {})
  * `limit` is what this device can give in all (Infinity: not known, everything fits).
  */
 /**
- * How much of the graphics card the page may plan to hold. An iPhone / iPad web page: the 3D and the AI share about
- * 1.5 GB before Safari drops the page (issue 372). Elsewhere half of what the browser says the device has
+ * How much of the graphics card the page may plan to hold. An iPhone / iPad, its web page and its app alike (issue 1189:
+ * the app had no limit and Gemma took the card): the 3D and the AI share about 1.5 GB before the system takes the 3D (issue 372). Elsewhere half of what the browser says the device has
  * (navigator.deviceMemory, GB); a browser that does not say has no limit here.
  */
-export function ledgerLimit({ iosWeb = false, deviceMemoryGB = null } = {}) {
-  if (iosWeb) return 1.5e9;
+export function ledgerLimit({ ios = false, deviceMemoryGB = null } = {}) {
+  if (ios) return 1.5e9;
   return Number.isFinite(deviceMemoryGB) && deviceMemoryGB > 0 ? deviceMemoryGB * 1e9 / 2 : Infinity;
 }
 
