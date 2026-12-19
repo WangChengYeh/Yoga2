@@ -12,7 +12,8 @@ export function looks({ THREE, group, low, put, ticks }) {
   const U = { t: { value: 0 }, eve: { value: 0 } };
   ticks.push(t => { U.t.value = t; });
   let skyMesh = null;
-  const canvas = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.wrapS = map.wrapT = THREE.RepeatWrapping; map.anisotropy = 8; return map; };
+  // No page (the checks run in node): no grain, the colour alone.
+  const canvas = (w, h, draw) => { if (typeof document === 'undefined') return null; const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.wrapS = map.wrapT = THREE.RepeatWrapping; map.anisotropy = 8; return map; };
   const css = c => `#${new THREE.Color(c).getHexString()}`, shade = (c, k) => css(new THREE.Color(c).multiplyScalar(k));
   const rand = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(7);
   const GRAIN = {
@@ -65,26 +66,30 @@ export function looks({ THREE, group, low, put, ticks }) {
      */
     texture(kind, color, { second, repeat = [1, 1], roughness = .8, ...look } = {}) {
       const key = JSON.stringify([kind, color, second, repeat, roughness, look]); if (made.has(key)) return made.get(key);
-      const map = canvas(low ? 256 : 512, low ? 256 : 512, (g, w, h) => (GRAIN[kind] || GRAIN.sand)(g, w, h, color, second)); map.repeat.set(...repeat);
-      const material = new THREE.MeshStandardMaterial({ map, roughness, ...look }); made.set(key, material); return material;
+      const map = canvas(low ? 256 : 512, low ? 256 : 512, (g, w, h) => (GRAIN[kind] || GRAIN.sand)(g, w, h, color, second)); map?.repeat.set(...repeat);
+      const material = new THREE.MeshStandardMaterial(map ? { map, roughness, ...look } : { color, roughness, ...look }); made.set(key, material); return material;
     },
     /**
-     * Drops or dust that fly and fall: burst([x, y, z], { count, speed, up, spread }) throws some; each lives about a second.
+     * Drops or dust that fly and fall: burst([x, y, z], { count, speed, up, spread, at }) throws some (at: the second they are
+     * thrown, now if not given); each lives about a second.
      * color: white for water, sand for dust. → { burst, points }.
      */
     spray({ color = 0xffffff, size = .09, most = low ? 300 : 900, gravity = 9 } = {}) {
-      const pos = new Float32Array(most * 3), vel = new Float32Array(most * 3), life = new Float32Array(most), geo = new THREE.BufferGeometry();
+      // Each drop flies from where and when it was thrown, worked out from the time: right also when the show jumps to a
+      // second (a picture, a pause, the scrub) and when it goes back.
+      const pos = new Float32Array(most * 3), from = new Float32Array(most * 3), vel = new Float32Array(most * 3), born = new Float32Array(most).fill(-1e9), life = new Float32Array(most), geo = new THREE.BufferGeometry();
       geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); pos.fill(-999);
-      const points = new THREE.Points(geo, new THREE.PointsMaterial({ color, size, transparent: true, opacity: .9, depthWrite: false })); points.frustumCulled = false; group.add(points);
-      let next = 0, last = null;
+      const round = canvas(64, 64, (g, w) => { const r = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); r.addColorStop(0, '#fff'); r.addColorStop(.6, '#fff'); r.addColorStop(1, '#000'); g.fillStyle = r; g.fillRect(0, 0, w, w); }); // round drops, soft at the edge
+      const points = new THREE.Points(geo, new THREE.PointsMaterial({ color, size, transparent: true, opacity: .9, depthWrite: false, ...(round ? { alphaMap: round } : {}) })); points.frustumCulled = false; group.add(points);
+      let next = 0, now = 0;
       ticks.push(t => {
-        const dt = last == null ? 0 : Math.max(0, Math.min(.1, t - last)); last = t; if (!dt) return;
-        for (let i = 0; i < most; i++) { if (life[i] <= 0) continue; life[i] -= dt; if (life[i] <= 0) { pos[i * 3 + 1] = -999; continue; } vel[i * 3 + 1] -= gravity * dt; for (let k = 0; k < 3; k++) pos[i * 3 + k] += vel[i * 3 + k] * dt; }
+        now = t;
+        for (let i = 0; i < most; i++) { const a = t - born[i]; if (a < 0 || a > life[i]) { pos[i * 3 + 1] = -999; continue; } for (let k = 0; k < 3; k++) pos[i * 3 + k] = from[i * 3 + k] + vel[i * 3 + k] * a; pos[i * 3 + 1] -= gravity * a * a / 2; }
         geo.attributes.position.needsUpdate = true;
       });
-      return { points, burst([x, y, z], { count = 40, speed = 2.5, up = 3, spread = Math.PI, lifeTime = 1.1 } = {}) {
+      return { points, burst([x, y, z], { count = 40, speed = 2.5, up = 3, spread = Math.PI, lifeTime = 1.1, at = now } = {}) {
         for (let n = 0; n < count; n++) { const i = next; next = (next + 1) % most; const a = rand() * 2 * spread, r = speed * (.3 + rand() * .7);
-          pos.set([x, y, z], i * 3); vel.set([Math.cos(a) * r, up * (.5 + rand() * .7), Math.sin(a) * r], i * 3); life[i] = lifeTime * (.6 + rand() * .6); }
+          from.set([x, y, z], i * 3); vel.set([Math.cos(a) * r, up * (.5 + rand() * .7), Math.sin(a) * r], i * 3); born[i] = at; life[i] = lifeTime * (.6 + rand() * .6); }
       } };
     },
     /** A box with rounded edges (radius r): boats, seats, cushions, bodies of cars. */
