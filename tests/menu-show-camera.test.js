@@ -23,7 +23,9 @@ test('issue 578: the lesson, the levels (show, music, dance end) and her voice a
 
 test('issue 579: one place decides who has the camera; nobody saves and restores it', () => {
   assert.equal((app.match(/personCanMove = /g) || []).length, 1);
-  assert.match(app, /const mine = state\.ready && !pause\.paused && !kittenLook\?\.on && [^\n]+;\n\s+stageCamera\.personCanMove = mine;/);
+  assert.match(app, /const mine = state\.ready && !kittenLook\?\.on && [^\n]+;\n\s+stageCamera\.personCanMove = mine;/);
+  assert.doesNotMatch(app.match(/const mine = [^\n]+/)[0], /pause/, '「暫停也可以動鏡頭」');
+  assert.match(app, /isPaused\('picture'\)\) \{ whoMoves\(\); const was = camera\.matrixWorld\.clone\(\), adj = JSON\.stringify\(stageCamera\.person\.value\); if \(levels\?\.drivesCoach\(\) && adj !== pausedAdjust\) levels\.frame\(\); pausedAdjust = adj; if \(!kittenLook\?\.on\) stageCamera\.update\(\); camera\.updateMatrixWorld\(\); if \(picture\.owes \|\| camera\.matrixWorld\.elements\.some/);
   // While the menu is open or a show is paused no new picture is drawn: it is decided all the same, before the frame ends.
   assert.match(app, /isPaused\('picture'\)\) \{ whoMoves\(\);/); assert.equal((app.match(/\bwhoMoves\(\)/g) || []).length, 3);
   assert.doesNotMatch(app, /controls\.enabled\s*=/); assert.doesNotMatch(levels, /controls\.enabled\s*=|personCanMove\s*=/);
