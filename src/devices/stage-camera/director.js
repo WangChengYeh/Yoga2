@@ -15,6 +15,9 @@
 // Measured on the coach's GLB; EYES_OVER_HEAD is how far above her Head bone they are, for a show's moving head.
 export const EYE_Y = 1.5, EYES_OVER_HEAD = .085, CROWN_OVER_HEAD = .22; // (and the top of her head)
 export const STREET = Object.freeze({ pos: Object.freeze([0, 27 + EYE_Y, 15]), target: Object.freeze([0, EYE_Y, 0]) });
+/** The street view behind her as she faced when she came onto the map (heading: 0 is +z; π, the north, is STREET itself). Out of a
+ *  door she faces along its street, so drawn out the long town fits an upright phone (issue 1282). */
+export const streetShot = (heading = Math.PI) => { const [, y, d] = STREET.pos, s = Math.sin(heading), c = Math.cos(heading); return { pos: [-d * s, y, -d * c].map(v => Math.abs(v) < 1e-9 ? 0 : v), target: [...STREET.target] }; };
 // Her height (m) and how much of the screen's height she fills in the close shot.
 export const BODY = 1.75, CLOSE_FILL = .75;
 // A show's coach: standing, at least half the screen's height (NDC span of 2 is all of it).

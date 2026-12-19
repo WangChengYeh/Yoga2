@@ -504,6 +504,10 @@ try {
     const i1274 = await page(`const v = new URL(document.querySelector('script[src*="app.js"]').src), THREE = await import('three'), { findSeat, SEATS } = await import(new URL('./coach/roam/pet-follow.js' + v.search, v).href);
       const sofa = new THREE.Mesh(new THREE.BoxGeometry(1.2, .5, 1.2)); sofa.position.set(SEATS[0].x, .25, SEATS[0].z); sofa.updateMatrixWorld(true); const s = findSeat([sofa]); return { seat: s, first: SEATS[0] };`);
     check('issue 1274: the pet sits on clear floor by her mat in a level, not inside what stands there', Boolean(i1274.seat) && i1274.seat.x !== i1274.first.x, i1274);
+    // Issue 1282 「門出來應該轉90度延著主街，這樣Zoom out 才會整個城市放入手機」: out of a door she faces along the street, the camera behind her.
+    const i1282 = await page(`const v = new URL(document.querySelector('script[src*="app.js"]').src), L = await import(new URL('./coach/roam/level-layout.js' + v.search, v).href), C = await import(new URL('./devices/stage-camera/director.js' + v.search, v).href);
+      const spots = L.gateSpots(L.GATES_PER_MAP), h = spots.map(s => L.alongStreet(s.x)), shot = C.streetShot(h[0]); return { along: h.every(x => Math.abs(Math.cos(x)) < 1e-9), behind: Math.sign(shot.pos[0]) === -Math.sign(Math.sin(h[0])) && shot.pos[2] === 0 };`);
+    check('issue 1282: out of a door she faces along the street and the town camera is behind her', i1282.along && i1282.behind, i1282);
     const i1255 = await page(`return window.__yoga2Frames?.() || null;`);
     check('issue 1255: the 3D\'s draws and the gaps between them are recorded for the debug bundle', Boolean(i1255) && i1255.drawn > 30 && Number.isFinite(i1255.worstGapMs) && Array.isArray(i1255.long), i1255 && { drawn: i1255.drawn, worst: i1255.worstGapMs, gaps: i1255.gapsMs });
   }

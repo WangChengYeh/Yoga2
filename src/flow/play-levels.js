@@ -4,7 +4,7 @@
 // file does what each step needs. Venues and shows are loaded only on entering a level.
 import * as THREE from 'three';
 import { LEVELS, VENUES, SHOWS, WITH_FILES, CHAPTERS } from './town-registry.js?v=0.19.17';
-import { levelOrder, isLesson, isOpen, currentChapter, chapterMap, mapOf, TOWN } from '../coach/roam/level-layout.js?v=0.19.17';
+import { levelOrder, isLesson, isOpen, currentChapter, chapterMap, mapOf, TOWN, alongStreet } from '../coach/roam/level-layout.js?v=0.19.17';
 import { loadProgress, saveProgress, recordDone } from './level-progress.js?v=0.19.17';
 import { initialLevelState, reduceLevel } from './play-levels-state.js?v=0.19.17';
 import { createGates } from './level-gates.js?v=0.19.17';
@@ -148,7 +148,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
     if (!near) return;
     if (!near.open) { say(near.id ? `第 ${near.number} 關還沒開，先完成前一關。` : '下一章還沒開。'); return; }
     if (near.id) dispatch({ type: 'go', id: near.id });
-    else { chapter = near.chapter; drawMap(); playMode.place(0, 0); mapView(); render(); } // a new map: she comes onto it at its mat (issue 1069)
+    else { chapter = near.chapter; drawMap(); playMode.place(0, 0); mapView(Math.PI); render(); } // a new map: she comes onto it at its mat (issue 1069)
   }
   // How long entering a level takes, step by step (ms from the door; levels.enterTimes).
   let enterTimes = null;
@@ -202,12 +202,12 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
         leaveVenue(); course.leave();
         chapter = mapOf(order, order.find(l => l.id === before.level)?.chapter) || chapter; mode(true); playMode.setWorld(true); drawMap(); // out on its own map (issue 1069)
         // Out of a level: she comes out of its building's door onto the street in front of it,
-        // facing away from the door (the person, 2026-12-11: 「出gate 居然回到地圖原點，應該是離開
+        // facing along the street (issue 1282; level-layout.js alongStreet) (the person, 2026-12-11: 「出gate 居然回到地圖原點，應該是離開
         // building , 回到當初的入口」). The street's middle, not the door's ring: a building facing
         // north would hide her at its door from the camera.
         const door = before.level && town?.gates.find(g => g.id === before.level);
-        if (door) playMode.place(standAt(door).x, door.spot.street, door.spot.heading);
-        mapView();
+        const facing = door ? alongStreet(standAt(door).x) : null; if (door) playMode.place(standAt(door).x, door.spot.street, facing);
+        mapView(facing);
         await fadeTo(false); if (my !== token) return;
         const id = way.end(); if (id && !walkTo(id)) dispatch({ type: 'go', id });
       }
@@ -530,13 +530,13 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
         if (on) { playMode.setWorld(true); drawMap(); } else scene.background = practiceBackground;
       }
       // 娛樂模式 just turned on, on the map: she walks out of the yoga hall's door (第 1 關) onto
-      // the street in front of it, facing away from it (the person, 2026-12-12: 「離開瑜伽館的時候
+      // the street in front of it, facing along it (issue 1282) (the person, 2026-12-12: 「離開瑜伽館的時候
       // 就要從瑜伽館門口離開」), then the view over the town. Standing at that door counts as used,
       // so she does not go straight back in.
       else if (on && state.phase === 'map') {
         const hall = town?.gates.find(g => g.kind === 'hall');
-        if (hall) { playMode.place(standAt(hall).x, hall.spot.street, hall.spot.heading); atDoor = null; fresh = true; }
-        mapView();
+        const facing = hall ? alongStreet(standAt(hall).x) : null; if (hall) { playMode.place(standAt(hall).x, hall.spot.street, facing); atDoor = null; fresh = true; }
+        mapView(facing);
       }
       render();
       return true;
@@ -549,7 +549,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
       const gate = state.phase !== 'map' && town?.gates.find(g => g.id === state.level); if (gate && gate.kind !== 'hall') return { x: standAt(gate).x, z: gate.spot.street, heading: gate.spot.heading }; // the street's middle, as when she walks out: at a door that faces north the house hides her
       if (state.phase !== 'map' || !playMode.active()) return null; const { x, z, heading } = playMode.state; return { x, z, heading };
     },
-    standOnMap(at) { if (state.phase !== 'map') return false; if (!playMode.active()) playMode.setMode(true); playMode.place(at.x, at.z, at.heading); atDoor = null; fresh = true; mapView(); render(); return true; },
+    standOnMap(at) { if (state.phase !== 'map') return false; if (!playMode.active()) playMode.setMode(true); playMode.place(at.x, at.z, at.heading); atDoor = null; fresh = true; mapView(at.heading); render(); return true; },
     tour: options => tour.walk(options), stopTour: () => tour.stop(), get tourRunning() { return tour.on; },
     get enterTimes() { return enterTimes && { ...enterTimes, t0: undefined }; },
     get state() { return { ...state, chapter, showSeconds: player.playing || state.phase === 'show' ? show?.seconds ?? null : null, done: Object.keys(progress.done), levels: order.map(l => ({ id: l.id, number: l.number, name: l.name, chapter: l.chapter })) }; },
