@@ -6,7 +6,7 @@
 // chatgpt.glb, below), and REST / W are read there. The show moves the coach's stage for where
 // she stands, faces and flips; begin() saves every bone and the stage, end() puts them back.
 import * as THREE from 'three';
-import { bonesOf } from '../../show-kit/bones.js?v=0.19.33';
+import { bonesOf } from '../../show-kit/bones.js?v=0.19.34';
 
 // [bone, child, direction in the root frame] of the Avatar rest pose (chatgpt.glb, measured
 // 2026-12-11 with node; left side; the right side mirrors x). Parents before children.
