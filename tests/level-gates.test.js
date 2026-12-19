@@ -96,9 +96,22 @@ test('issue 1295 (第幾關的牌子要南北方向可以看見): every roof boa
   let boards = 0;
   for (const house of gates.group.children) {
     const faces = [];
-    house.traverse(m => { if (m.isMesh && m.geometry?.parameters?.width === 2.4 && m.parent.children.some(c => c.geometry?.type === 'CylinderGeometry')) faces.push(new THREE.Vector3(0, 0, 1).applyQuaternion(m.getWorldQuaternion(new THREE.Quaternion())).x); });
+    house.traverse(m => { if (m.isMesh && m.parent?.name === 'Yoga2RoofBoard') faces.push(new THREE.Vector3(0, 0, 1).applyQuaternion(m.getWorldQuaternion(new THREE.Quaternion())).x); });
     assert.deepEqual(faces.map(x => Math.round(x)).sort(), [-1, 1], `${house.userData.level}: one face south, one north`);
     boards++;
   }
   assert.equal(boards, spots.length);
+});
+
+test('issue 1313 (「都看不到房子上的名字」): a roof board leans towards the camera and, far off, grows as large as reads, never past the next row; on the street it is as it was', async () => {
+  const { createGates, BOARD } = await import('../src/flow/level-gates.js'), { gateSpots, GATES_PER_MAP } = await import('../src/coach/roam/level-layout.js');
+  const spots = gateSpots(GATES_PER_MAP), gates = createGates(); gates.show({ gates: spots.map((spot, i) => ({ id: `g${i}`, number: i + 1, name: `G${i}`, venue: 'house', open: true, spot })) });
+  const drawFrom = (pos, fov = 40) => { const camera = new THREE.PerspectiveCamera(fov, .46, .1, 1000); camera.position.set(...pos); camera.lookAt(0, 0, 0); camera.updateMatrixWorld(true); gates.group.updateMatrixWorld(true); const out = []; gates.group.traverse(o => { if (o.name === 'Yoga2RoofBoard') { o.children[0].onBeforeRender(null, null, camera); out.push(o); } }); return out; };
+  assert.equal(drawFrom([0, 130, 40]).length, spots.length);
+  for (const words of drawFrom([40, 130, 0])) {
+    assert.ok(words.scale.x > 1.5 && words.scale.x <= BOARD.MOST, `far off it grows, not past the next row: ${words.scale.x.toFixed(2)}`); assert.ok(2.4 * words.scale.x < 6.2);
+    const up = new THREE.Vector3(0, 0, 1).applyQuaternion(words.children[0].getWorldQuaternion(new THREE.Quaternion())), back = new THREE.Vector3(0, 0, 1).applyQuaternion(words.children[1].getWorldQuaternion(new THREE.Quaternion()));
+    assert.ok(Math.max(up.y, back.y) > .7, `the side the camera is on looks up at it: ${up.y.toFixed(2)} ${back.y.toFixed(2)}`);
+  }
+  const [near] = drawFrom([spots[0].x - 8, 1.6, spots[0].z]); assert.equal(near.scale.x, 1, 'from the street: as it was'); assert.ok(Math.abs(near.rotation.x) < .4, 'hardly leaning');
 });

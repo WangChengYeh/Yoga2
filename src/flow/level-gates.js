@@ -11,6 +11,19 @@ import { tapped } from '../coach/roam/tap-box.js?v=0.19.33';
 // The state shows on the signs and the ring; a closed level's building is grey.
 // The roof board's face, world yaw: +x, south (the hill); its back reads from the north (issue 1295).
 export const ROOF_FACING = Math.PI / 2;
+// Read from far too (issue 1313: 「都看不到房子上的名字」): from over the town a board standing up is seen edge-on and small. Each
+// frame it is drawn the board leans towards the camera (as far as straight up), and far off it is as large as READ of the
+// picture's height, up to MOST times its own: rows of houses stand 6.2 m apart, a board 2.4 m wide, so no name runs into the next.
+export const BOARD = Object.freeze({ READ: .045, MOST: 2.5, LEAN: 1.45 });
+const seenFrom = new THREE.Vector3();
+/** The roof board (face: its group, both sides, at its middle over the pole) towards the camera, and large enough to read. */
+export function boardToward(top, face, camera) {
+  seenFrom.setFromMatrixPosition(camera.matrixWorld); top.worldToLocal(seenFrom); seenFrom.y -= face.position.y;
+  const along = Math.abs(seenFrom.z), side = seenFrom.z >= 0 ? 1 : -1, far = seenFrom.length();
+  face.rotation.x = -side * Math.min(BOARD.LEAN, Math.max(0, Math.atan2(seenFrom.y, along)));
+  const k = Math.min(BOARD.MOST, Math.max(1, BOARD.READ * far * 2 * Math.tan((camera.fov || 50) * Math.PI / 360) / 1.2));
+  face.scale.setScalar(k); face.position.y = .6 + .6 * k; face.updateMatrixWorld(true);
+}
 const COLOR = Object.freeze({ done: { sign: 0x3f8f5a }, open: { sign: 0xd8a23a }, closed: { sign: 0x8c8c8c } });
 function label(lines, color) {
   const canvas = globalThis.document?.createElement('canvas');
@@ -137,10 +150,11 @@ export function createGates({ slope = null } = {}) { // slope: what stands on th
       // Its foot over the house's highest point (the beach hut's flag ran through the name).
       const top = new THREE.Group(); top.position.y = Math.max(look.top, new THREE.Box3().setFromObject(look.group).max.y - .5); top.rotation.y = ROOF_FACING - spot.heading;
       // The pole stops under the board and stands behind it: it ran up through the name (issue 208).
-      const p = new THREE.Mesh(pole, poleMaterial); p.position.set(0, 0, -.06); const board = new THREE.Mesh(sign, face); board.position.y = 1.2;
+      const p = new THREE.Mesh(pole, poleMaterial); p.position.set(0, 0, -.06); const board = new THREE.Mesh(sign, face);
       // The same words on the back, the right way round from the north.
-      const back = new THREE.Mesh(sign, face); back.position.set(0, 1.2, -.01); back.rotation.y = Math.PI;
-      top.add(p, board, back);
+      const back = new THREE.Mesh(sign, face); back.position.set(0, 0, -.01); back.rotation.y = Math.PI;
+      const words = new THREE.Group(); words.name = 'Yoga2RoofBoard'; words.position.y = 1.2; words.add(board, back); top.add(p, words);
+      board.onBeforeRender = back.onBeforeRender = (renderer, scene, camera) => boardToward(top, words, camera); // three.js: before its place on the screen is worked out
       house.add(front, top);
       const dx = look.doorX || 0, dh = look.doorH || 2.1;
       const hole = new THREE.Mesh(doorway, room(venue)); hole.position.set(dx, 0, look.doorZ + .025); hole.scale.y = dh;
