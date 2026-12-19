@@ -71,6 +71,12 @@ export const GATES_PER_MAP = SLOTS.length;
 // first), so no two levels in a row stand side by side and there is time to walk (the person,
 // 2026-12-11: 「每個大門不要相鄰，這樣才有走的時間」). None far enough: the farthest.
 export const MIN_WALK = 20;
+// The town's middle (issue 1220, the person: 「16個building, 核心的四個 building 一個是瑜伽、cosplay、建設公司、第四個是廣告公司、
+// 其它的都放外圍、廣告公司之後再做」): of its 4 × 4 lots the 2 × 2 in the middle, the inner columns of the near street's north
+// side and the far street's south side, are for the levels marked core (level data: core: true; the yoga hall is one).
+// Those stand there and nothing else does while an outer lot is free: a middle lot no core level takes stays empty.
+const CORE_SLOTS = [[0, -1], [1, 1]].flatMap(([street, side]) => [1, 2].map(lot => [street, side, lot]));
+const isCore = (spot, block) => block === 0 && CORE_SLOTS.some(([street, side, lot]) => spot.street === TOWN.streets[street] && spot.z === TOWN.streets[street] + side * TOWN.stand && spot.x === TOWN.lots[lot]);
 const spotOf = ([street, side, lot], block = 0) => {
   const { street: road, building, gap, stand } = TOWN, x = block + TOWN.lots[lot], sz = TOWN.streets[street];
   // x, z: the door's spot on the street; cx, cz: the building's middle; heading: the way its front faces.
@@ -103,13 +109,17 @@ export function gateSpots(count, wants = [], block = 0) {
     // A level that wants the sea takes a seafront lot; the others leave enough of them for the sea levels still to come.
     const seaLeft = wants.slice(k + 1).filter(w => w === 'sea').length;
     const ok = spot => wants[k] === 'sea' ? spot.sea : !spot.sea || free.filter(f => f.sea).length > seaLeft;
-    let can = free.filter(ok);
+    // A core level (the hall too) takes a middle lot of the town; the others an outer one while there is one.
+    const core = wants[k] === 'core' || wants[k] === 'hall', middle = free.filter(ok).filter(spot => isCore(spot, block));
+    let can = core && middle.length ? middle : free.filter(ok).filter(spot => !isCore(spot, block));
+    if (!can.length) can = free.filter(ok);
     // The sea level stays beside the avenue (on screen on an upright phone), even if that is a shorter walk.
     if (wants[k] === 'sea' && can.some(spot => Math.abs(spot.x) < TOWN.lots.at(-1))) can = can.filter(spot => Math.abs(spot.x) < TOWN.lots.at(-1));
     // The yoga hall (第 1 關) stands nearest the mat: she comes out of it onto the map; the levels
     // after it are laid out from the mat as before.
     if (wants[k] === 'hall') { const near = can.reduce((best, spot) => (walkLength({ x: 0, z: 0 }, spot) < walkLength({ x: 0, z: 0 }, best) ? spot : best)); free.splice(free.indexOf(near), 1); out.push(near); continue; }
     let pick = can.find(spot => walkLength(from, spot) >= MIN_WALK);
+    if (core) pick = can[0];
     if (!pick) pick = can.reduce((best, spot) => (walkLength(from, spot) > walkLength(from, best) ? spot : best));
     free.splice(free.indexOf(pick), 1); out.push(pick); from = pick;
   }
@@ -163,7 +173,7 @@ export function chapterMap(order, chapterId, done, options) {
   let doorSpot = null;
   for (let index = first; index <= last; index++) {
     const levels = order.filter(level => level.chapterIndex === index), block = levels[0]?.block || 0, door = index === first && nextChapter;
-    const spots = gateSpots(levels.length + (door ? 1 : 0), levels.map((level, i) => (Number.isInteger(level.lot) ? { lot: level.lot } : level.hill ? 'hill' : level.seafront ? 'sea' : level.kind === 'hall' || i === 0 ? 'hall' : null)), block);
+    const spots = gateSpots(levels.length + (door ? 1 : 0), levels.map((level, i) => (Number.isInteger(level.lot) ? { lot: level.lot } : level.hill ? 'hill' : level.seafront ? 'sea' : level.kind === 'hall' || i === 0 ? 'hall' : level.core ? 'core' : null)), block);
     levels.forEach((level, i) => gates.push(Object.freeze({ ...level, spot: spots[i], open: isOpen(order, done, order.indexOf(level), options), done: Boolean(done?.[level.id]) })));
     if (door) doorSpot = spots.at(-1);
   }
