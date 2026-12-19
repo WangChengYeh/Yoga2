@@ -4,14 +4,20 @@
 // in issue 533, whose pictures come from her file: display/scene.js refreshCoachTextures).
 // The light of a room (scene.environment) is a picture the graphics card itself made: the same, and without it all is darker.
 // Nobody has to ask for it: whatever is in the scene is found here, a building somebody else made too.
+// Pictures from files are the same in the iPhone app (issue 1339, 「車變黑色了？」): its web view has no "Safari" in its name, so
+// three.js decodes a model's pictures to ImageBitmaps, which live on the graphics card and are gone with it: the taxis were black.
+// Their points are kept too (after the drawn ones, in the same memory), and put back the same way.
 import * as THREE from 'three';
 
 const EVERY = 500, SIDE = 1024, KEEP = 64e6, SLICE = 12; // ms between looks; the largest side; bytes in all; ms a look may take
 
 /** renderer(): the 3D's renderer, for the rooms' light. */
-export function createDrawnPictures({ renderer = () => null, now = () => globalThis.performance.now(), everyMs = EVERY, keepBytes = KEEP } = {}) {
+export function createDrawnPictures({ renderer = () => null, now = () => globalThis.performance.now(), everyMs = EVERY, keepBytes = KEEP,
+  makeCanvas = (w, h) => { const c = globalThis.document.createElement('canvas'); c.width = w; c.height = h; return c; } } = {}) {
   const kept = new Map(), lights = new Map(); let next = 0, bytes = 0; // texture → { data, version, seen }; a room's light → its pixels
   const isCanvas = image => typeof image?.getContext === 'function';
+  // A decoded picture: an ImageBitmap (it can be closed) or an <img>.
+  const isFile = image => Boolean(image) && !isCanvas(image) && (typeof image.close === 'function' || image.tagName === 'IMG');
   const forget = event => { const k = kept.get(event.target); if (k) { bytes -= k.data?.data.length || 0; kept.delete(event.target); } };
   function save(texture) {
     const { image } = texture, had = kept.get(texture);
@@ -20,8 +26,10 @@ export function createDrawnPictures({ renderer = () => null, now = () => globalT
     // One drawn over and over (a clock) is kept once it has stood still from one look to the next.
     const still = k.seen === texture.version; k.seen = texture.version; if (k.data && !still) return;
     if (!(size > 0) || Math.max(width, height) > SIDE * 2 || size > SIDE * SIDE * 4 || bytes - (k.data?.data.length || 0) + size > keepBytes) return;
-    try { const data = image.getContext('2d')?.getImageData(0, 0, width, height); if (!data) return; bytes += size - (k.data?.data.length || 0); k.data = data; k.version = texture.version; } catch { /* a picture from elsewhere may not be read */ k.version = texture.version; }
+    try { const data = (isFile(image) ? copy(image) : image).getContext('2d')?.getImageData(0, 0, width, height); if (!data) return; bytes += size - (k.data?.data.length || 0); k.data = data; k.version = texture.version; } catch { /* a picture from elsewhere may not be read */ k.version = texture.version; }
   }
+  // A file's picture read through a canvas of its size (it never changes: read once).
+  function copy(image) { const c = makeCanvas(image.width, image.height); c.getContext('2d').drawImage(image, 0, 0); return c; }
   function saveLight(texture) {
     const target = texture?.renderTarget, r = renderer(); if (!target || lights.has(texture) || !r || texture.type !== THREE.HalfFloatType || texture.format !== THREE.RGBAFormat) return;
     const data = new Uint16Array(target.width * target.height * 4); lights.set(texture, null); if (bytes + data.byteLength > keepBytes) return;
@@ -40,9 +48,10 @@ export function createDrawnPictures({ renderer = () => null, now = () => globalT
     from.dispose(); quad.geometry.dispose(); quad.material.dispose();
   }
   function* pictures(scene) {
-    const seen = new Set(), of = function* (t) { if (t?.isTexture && isCanvas(t.image) && !seen.has(t)) { seen.add(t); yield t; } };
+    const seen = new Set(), files = [], of = function* (t) { if (!t?.isTexture || seen.has(t)) return; if (isCanvas(t.image)) { seen.add(t); yield t; } else if (isFile(t.image)) { seen.add(t); files.push(t); } };
     yield* of(scene.background); const materials = new Set(), objects = []; scene.traverse(o => objects.push(o));
     for (const o of objects) for (const m of [o.material].flat()) if (m && !materials.has(m)) { materials.add(m); for (const key in m) yield* of(m[key]); if (m.uniforms) for (const u of Object.values(m.uniforms)) yield* of(u?.value); }
+    yield* files; // after the drawn ones: those can be made again by nobody else
   }
   return {
     /** Each frame: now and then whatever is new in the scene is kept. all: everything, at once (before the AI is loaded). */
