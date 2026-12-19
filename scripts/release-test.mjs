@@ -497,6 +497,9 @@ try {
       for (let i = 0; i < 90; i++) { const m = c.update(1 / 30); if (m.left) out.push([m.left.arm, m.left.forearm, m.left.depth, m.left.forearmDepth]); }
       return { frames: out.length, flap: out.filter(([a, f, d, fd]) => f !== a || !(fd > d)).length };`);
     check('issues 1256, 1257: walking arms swing forward and back, the forearm never turned out to the side', i1256.frames > 30 && i1256.flap === 0, i1256);
+    // Issue 1264 「貓咪沒有跟進來我的寵物」: her pet is in the scene, not in the town (hidden in a level), so it goes in with her.
+    const i1264 = await page(`const m = window.__yoga2Coach?.(); let s = m; while (s?.parent) s = s.parent; const p = s?.getObjectByName('Yoga2Pet'); return { found: Boolean(p), inScene: p?.parent === s };`);
+    check('issue 1264: her pet is in the scene itself, so it follows her into every level', i1264.found && i1264.inScene, i1264);
     const i1255 = await page(`return window.__yoga2Frames?.() || null;`);
     check('issue 1255: the 3D\'s draws and the gaps between them are recorded for the debug bundle', Boolean(i1255) && i1255.drawn > 30 && Number.isFinite(i1255.worstGapMs) && Array.isArray(i1255.long), i1255 && { drawn: i1255.drawn, worst: i1255.worstGapMs, gaps: i1255.gapsMs });
   }
