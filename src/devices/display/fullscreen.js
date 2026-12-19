@@ -1,6 +1,6 @@
-import { frontOf } from './front.js?v=0.19.28';
-import { onDocument } from '../touch/index.js?v=0.19.28';
-import { el, one } from './dom.js?v=0.19.28';
+import { frontOf } from './front.js?v=0.19.29';
+import { onDocument } from '../touch/index.js?v=0.19.29';
+import { el, one } from './dom.js?v=0.19.29';
 // CSS fills the viewport on iPhone/webviews without Element Fullscreen support.
 // Native fullscreen is requested directly from the button's user gesture.
 // startActive: open in fullscreen (the standard mode). The page fills the screen
