@@ -280,3 +280,13 @@ test('issue 1241: 「要可以重做、然後更新」: its owner says it again;
   assert.deepEqual(c.view.options.map(o => o.text), ['水上樂園', '回上一頁'], 'a friend\'s is not one to redo'); await c.choose(0);
   assert.match(c.heard('水更藍'), /重做/); await new Promise(r => setTimeout(r, 0)); assert.deepEqual(asked, [[id, '水更藍']]);
 });
+
+test('issue 1241: 「然後更新」: while the app is open, kept ones are looked at every few minutes; a new version comes without a new start', async () => {
+  const id = '637502eb60b8d988', storage = memory(), kept = new Map([[id, new Uint8Array([1])]]), slow = []; let version = 'v1', reloads = 0;
+  storage.setItem(MY_BUILDINGS_KEY, JSON.stringify([{ id, state: 'kept', name: '水上樂園', version: 'v1', claimed: true, lot: 0, at: 1 }]));
+  const h = { send: async () => ({ status: 200, data: {} }), ask: async () => ({ status: 200, data: { state: 'done', name: '水上樂園', version } }), take: async () => new Uint8Array([2]) };
+  const mine = createMyBuildings({ host: h, store: { put: async (k, b) => kept.set(k, b), get: async k => kept.get(k) }, storage, reload: () => reloads++, later: () => {}, slowly: fn => slow.push(fn) });
+  mine.watch(); mine.watch(); assert.equal(slow.length, 1, 'one slow look, however often watch is called');
+  slow[0](); await new Promise(r => setTimeout(r, 5)); assert.equal(reloads, 0, 'the same version: nothing');
+  version = 'v2'; slow[0](); await new Promise(r => setTimeout(r, 5)); assert.equal(mine.list[0].version, 'v2'); assert.deepEqual(kept.get(id), new Uint8Array([2])); assert.equal(reloads, 1, 'in the town at a free moment');
+});
