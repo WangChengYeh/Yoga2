@@ -1,7 +1,7 @@
 // Is something of the town under the finger? It is a box in the world (its eight corners): on the box's outline on the
 // screen or within a finger of it, and not behind a house. The taxi (car-cameras.js) and the taxi stops (taxi-stops.js) ask here.
 import * as THREE from 'three';
-import { lineIsClear } from '../../show-kit/sight.js?v=0.19.8';
+import { lineIsClear } from '../../show-kit/sight.js?v=0.19.9';
 
 const MARGIN = 8, REACH = 40; // round it, and at least this wide, in pixels
 const v = new THREE.Vector3(), size = new THREE.Vector2();
