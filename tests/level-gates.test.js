@@ -86,3 +86,19 @@ test('「Easy for me to click」: the whole town on the phone, a tap beside a ho
   assert.equal(gates.hit(edge.x + 6 * px / camera.aspect, edge.y, camera, high)?.level, 'a', 'a finger off its edge');
   assert.equal(gates.hit(p.x, p.y + 200 * px, camera, high), null, 'far from every house');
 });
+
+test('issue 1295 (第幾關的牌子要南北方向可以看見): every roof board faces south, its back north, whichever way its house faces', async () => {
+  const { createGates } = await import('../src/flow/level-gates.js'), { gateSpots, GATES_PER_MAP } = await import('../src/coach/roam/level-layout.js');
+  const spots = gateSpots(GATES_PER_MAP), gates = createGates();
+  assert.ok(new Set(spots.map(s => Math.round(s.heading * 100))).size > 1, 'houses facing both ways are in it');
+  gates.show({ gates: spots.map((spot, i) => ({ id: `g${i}`, number: i + 1, name: `G${i}`, venue: 'house', open: true, spot })) });
+  gates.group.updateMatrixWorld(true);
+  let boards = 0;
+  for (const house of gates.group.children) {
+    const faces = [];
+    house.traverse(m => { if (m.isMesh && m.geometry?.parameters?.width === 2.4 && m.parent.children.some(c => c.geometry?.type === 'CylinderGeometry')) faces.push(new THREE.Vector3(0, 0, 1).applyQuaternion(m.getWorldQuaternion(new THREE.Quaternion())).x); });
+    assert.deepEqual(faces.map(x => Math.round(x)).sort(), [-1, 1], `${house.userData.level}: one face south, one north`);
+    boards++;
+  }
+  assert.equal(boards, spots.length);
+});

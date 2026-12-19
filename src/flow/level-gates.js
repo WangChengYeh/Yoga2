@@ -9,6 +9,8 @@ import { buildingFor } from './level-buildings.js?v=0.19.22';
 import { tapped } from '../coach/roam/tap-box.js?v=0.19.22';
 
 // The state shows on the signs and the ring; a closed level's building is grey.
+// The roof board's face, world yaw: +x, south (the hill); its back reads from the north (issue 1295).
+export const ROOF_FACING = Math.PI / 2;
 const COLOR = Object.freeze({ done: { sign: 0x3f8f5a }, open: { sign: 0xd8a23a }, closed: { sign: 0x8c8c8c } });
 function label(lines, color) {
   const canvas = globalThis.document?.createElement('canvas');
@@ -130,12 +132,13 @@ export function createGates({ slope = null } = {}) { // slope: what stands on th
       // a thatched roof): the name was hidden behind them (issue 208, the person's iPhone screenshot).
       const front = new THREE.Mesh(sign, face); front.scale.setScalar(SIGN_SCALE);
       front.position.copy(signSpot(look)); 
-      // On the roof, facing south (the camera's first view) whichever way the house faces.
+      // On the roof, facing south and north (+x, the hill, and -x) whichever way the house faces: the map
+      // looks along the main street, and boards facing the sea and west were edge-on (issue 1295).
       // Its foot over the house's highest point (the beach hut's flag ran through the name).
-      const top = new THREE.Group(); top.position.y = Math.max(look.top, new THREE.Box3().setFromObject(look.group).max.y - .5); top.rotation.y = -spot.heading;
+      const top = new THREE.Group(); top.position.y = Math.max(look.top, new THREE.Box3().setFromObject(look.group).max.y - .5); top.rotation.y = ROOF_FACING - spot.heading;
       // The pole stops under the board and stands behind it: it ran up through the name (issue 208).
       const p = new THREE.Mesh(pole, poleMaterial); p.position.set(0, 0, -.06); const board = new THREE.Mesh(sign, face); board.position.y = 1.2;
-      // The same words on the back, the right way round from the sea side.
+      // The same words on the back, the right way round from the north.
       const back = new THREE.Mesh(sign, face); back.position.set(0, 1.2, -.01); back.rotation.y = Math.PI;
       top.add(p, board, back);
       house.add(front, top);
