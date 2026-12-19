@@ -197,3 +197,16 @@ test('issue 814: a place drawn by code has no files: nothing is asked for, and t
   assert.deepEqual([log, got.done, got.failed], [[], true, null]);
   for (const id of WITH_FILES) assert.ok(existsSync(new URL(`../public/shows/${id}/manifest.json`, import.meta.url)), id);
 });
+
+test('walking into a level with no files (or all here) stops nothing: the pack downloading ahead comes once', async () => {
+  const pack = await packOne('public/shows', ['robots/audio.mp3']), log = [], manifests = { robots: { files: [{ file: 'robots/audio.mp3' }], pack: { file: 'robots.bin', bytes: pack.length } } };
+  let open, asked = false; const opened = new Promise(r => { open = r; });
+  const p = levelPrefetch({ base: 'S/', packs: 'P/', withFiles: ['robots'], fetch: fakeFetch(manifests, log, { packs: { 'robots.bin': pack }, gate: () => (log.at(-1).startsWith('P/') ? (asked = true, opened) : null) }), wait: async () => {}, register: () => {}, URL: { createObjectURL: () => 'blob:x' } });
+  p.ahead([{ venue: 'robots', show: 'robots' }]);
+  for (let i = 0; i < 50 && !asked; i++) await new Promise(r => setTimeout(r, 1));
+  assert.ok(asked, 'the pack is on its way');
+  const got = await p.start({ venue: 'cosplay', show: 'cosplay' });
+  assert.equal(got.done, true, 'the door does not wait');
+  open(); await p.start({ venue: 'robots', show: 'robots' });
+  assert.deepEqual(files(log).filter(u => u.startsWith('P/')), ['P/robots.bin'], 'once');
+});
