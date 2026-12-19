@@ -26,7 +26,7 @@ export function createAim(camera) { const target = camera.position.clone().set(0
 export function createStageCamera({ camera, controls = null }) {
   // Whom the camera follows now: 'lesson' (the practice view and its framing), 'map' (the town's director, a door)
   // 'show' (a show's shots, the glide to the mat) or 'kitten' (a close look at one, coach/roam/kitten-look.js). One function says it (app.js gives it; before that, anyone).
-  let who = null, lent = null; const refused = {};
+  let who = null, lent = null, sceneName; const refused = {};
   let under = 0, walls = null, ground = () => 0; // what the place she is in says (walls below)
   const base = {
     camera, controls,
@@ -79,6 +79,11 @@ export function createStageCamera({ camera, controls = null }) {
      * (placed: a show's camera) that the person has not turned, from that shot (it is where its maker put it). cut: how much
      * of the way it stands when a wall is nearer; whole: where it would stand without the wall.
      */
+    /**
+     * The one rule of when the person's turn and zoom go back to zero (the person, 2026-12-19: 「換場景就歸零」): the name of
+     * the scene shown (app.js sceneNow(), asked each frame) is not the one before. A double tap is the person's own (camera-gestures.js).
+     */
+    scene(name) { if (name === sceneName) return false; const first = sceneName === undefined; sceneName = name; if (!first) this.person.reset(); return !first; },
     laid(shot, eyes, { far = REACH.venue, setting = cameraZoom(), origin = null } = {}) {
       const at = origin || [0, 0, 0], world = v => v.map((n, i) => n + at[i]), own = seen(shot, eyes).r, change = this.person.value;
       const times = { min: Math.min(REACH.nearest / own / setting, 1), max: Math.max(far / own / setting, 1) };

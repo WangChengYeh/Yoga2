@@ -45,7 +45,7 @@ import { createPracticeView } from './devices/stage-camera/practice-view.js?v=0.
 import { createBars } from './devices/bars/index.js?v=0.18.125';
 import { createLoadingScreen } from './devices/display/loading-screen.js?v=0.18.125';
 import { setupFullscreen } from './devices/display/fullscreen.js?v=0.18.125';
-import { LESSONS, COURSE_DURATION, courseFrame, createPlayback, reducePlayback, useCourse, motionAt, coachTurn } from './coach/lesson/course.js?v=0.18.125';
+import { LESSONS, COURSE, COURSE_DURATION, courseFrame, createPlayback, reducePlayback, useCourse, motionAt, coachTurn } from './coach/lesson/course.js?v=0.18.125';
 import { headTilt, chestUpright } from './coach/model/head-tilt.js?v=0.18.125';
 import { createCodeFiles, isCodeLoadFailure } from './devices/code/index.js?v=0.18.125';
 import { createLessonPanel } from './coach/lesson/panel.js?v=0.18.125';
@@ -230,15 +230,15 @@ async function init() {
   hallCats = createHallKittens(); scene.add(hallCats.group);
   playMode = setupPlayMode({ document, scene, coachStage, camera, controls, stageCamera: stageCamera.as('map'), lights, cheer: soundOut.cheer, lowPower: Boolean(state.powerSaving), carUrl: carModelUrl, say: text => voicePanel?.say(text), onRuntime: (type, data) => runtimeLog.record(type, data),
     // Back in the hall from the town (「回到瑜伽館，繼續練習」) the lesson goes on by itself.
-    // A new scene: the person's adjustment goes back to zero (issue 305: 「人的調整換場景時就歸零」).
-    onChange: on => { yogaAI.town(on); stageCamera.person.reset(); autoFraming?.reset(); if (on && state.playing) dispatch({ type: 'pause', by: 'play-mode' }); const own = levels ? levels.playModeChanged(on) : true; if (!on) setView('front'); if (!on && own) dispatch({ type: 'play' }); } });
+    // Town or hall is a new scene: the person's adjustment goes to zero there (sceneNow, issue 305).
+    onChange: on => { yogaAI.town(on); autoFraming?.reset(); if (on && state.playing) dispatch({ type: 'pause', by: 'play-mode' }); const own = levels ? levels.playModeChanged(on) : true; if (!on) setView('front'); if (!on && own) dispatch({ type: 'play' }); } });
   window.__yoga2Tools = playMode.api; window.__yoga2PlayTimeline = () => playMode.timeline;
   if (soundWish && !soundWish.value) playMode.cheer.setMuted(true); // the sound wish is off (issue 219)
   // 娛樂模式的關卡: a level teaches its own lessons through the same course engine.
   await myBuildings.restore().catch(() => 0); // the player's own buildings, in the town before it is laid out
   levels = setupLevels({ pause, document, scene, clothes, mine: myOutfit, buildings: myBuildings, coachName: () => coachName, practiceView: () => practiceView?.front(ORBIT.fov), code: codeFiles, onFailure: (module, code, data) => failureLog.record(module, code, data), selfProbe: showSoundProbe, ledger: gpuLedger, venueBytes: groupTextureBytes, renderer, picture, sound, stageCamera, voice: { /* rule 1 (devices/mic/rules.js): the microphone stays on through a show; only her lesson talk stops for it */ pause: () => { voicePanel?.quiet(); return true; }, resume: () => { voicePanel?.unquiet(); } }, quality: () => (state.powerSaving ? 'low' : 'normal'), camera, controls, getCoach: () => (coachModel ? { model: coachModel, stage: coachStage, rest: coachRest } : null), playMode, getScores: () => posePanel?.latestScores, onRuntime: (type, data) => runtimeLog.record(type, data), say: text => voicePanel?.say(text), sayInTurn: (text, how) => voicePanel?.sayInTurn(text, how), sayMore: () => soundOut.speech.expect(), speaking: () => Boolean(voicePanel?.speaking),
     course: {
-      use: c => { yogaAI.lesson(true); dispatch({ type: 'pause', by: 'level-course' }); useCourse(c); renderCourse(); dispatch({ type: 'seek', time: 0, pause: true }); stageCamera.person.reset(); setView('front'); /* a new scene */ },
+      use: c => { yogaAI.lesson(true); dispatch({ type: 'pause', by: 'level-course' }); useCourse(c); renderCourse(); dispatch({ type: 'seek', time: 0, pause: true }); setView('front'); /* a new scene: sceneNow (COURSE.id) */ },
       leave: () => { yogaAI.lesson(false); dispatch({ type: 'pause', by: 'level-leave' }); useCourse(null); renderCourse(); dispatch({ type: 'seek', time: 0, pause: true }); },
       start: () => dispatch({ type: 'restart' }),
       resume: () => dispatch({ type: 'play' }),
@@ -350,9 +350,14 @@ async function init() {
 // 「這些rule 都很奇怪」). Paused too (the person, 2026-12-19: 「暫停也可以動鏡頭」). Asked each frame, also while
 // the picture stands still: it was not, and a drag behind the open menu turned the view once the menu closed.
 function whoMoves() {
-  const mine = state.ready && !kittenLook?.gliding; // the glide to the mat gives way at their touch (endGlide)
+  const mine = state.ready && !kittenLook?.gliding && !levels?.fingersForGame(); // the glide to the mat gives way at their touch (endGlide); a live game steers with the finger
   stageCamera.personCanMove = mine;
 }
+// The scene shown, by name: town or hall, the level's part (its way in, the outfits, the show, the lesson after it) and the
+// course. A new name, and the person's turn and zoom go back to zero (the person, 2026-12-19: 「換場景就歸零」, issue 305):
+// stageCamera.scene is the one place; nothing else resets it but a double tap. A kitten looked at is not a scene (kitten-look.js
+// puts theirs aside and back).
+const sceneNow = () => `${playMode?.active() ? 'town' : 'hall'}|${levels?.scene() || ''}|${COURSE.id}`;
 let pausedAdjust = null; // the person's camera adjustment at the last frame with the menu open (null: it is shut)
 function animate(now) {
   if (framePending) return;
@@ -374,6 +379,7 @@ function animate(now) {
   if (now - lastRender < interval) return;
 
   lastRender = now-(now-lastRender)%interval;
+  if (state.ready) stageCamera.scene(sceneNow()); // before any place lays its shot this frame
   // The menu is open, a show is paused: the last frame stays (issue 618); one that was lost is drawn again, nobody moving (issue 834).
   // The person may turn the camera while paused: the picture is drawn again when the camera moved.
   // The menu is open (issue 618: 「Menu 開啟的時候，沒有把畫布停下」): the last frame stays; a show lays its shot again at the

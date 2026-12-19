@@ -43,12 +43,12 @@ export function createKittenLook({ camera, controls, stageCamera, places, height
     return { pos, target, near: place.bare ? nearest * .9 : camera.near, magnify: Math.tan(camera.fov * Math.PI / 360) / Math.min(need, Math.tan(WIDEST * Math.PI / 360)) };
   }
   const lens = value => { stageCamera.magnify = value; stageCamera.project(); };
-  function end() { if (!look) return; look.cats.notice(look.index, null); stageCamera.near = look.from.near; stageCamera.person.set(look.adjust); look = null; stageCamera.lend(null); lens(1); onRuntime('kitten', { phase: 'left' }); }
+  function end() { if (!look) return; look.cats.notice(look.index, null); stageCamera.near = look.from.near; look.giveBack(); look = null; stageCamera.lend(null); lens(1); onRuntime('kitten', { phase: 'left' }); }
   // The camera as it was before the look, at once.
   const giveBack = () => { if (!look) return; stageCamera.copyTarget(look.from.target); stageCamera.copyPosition(look.from.pos); stageCamera.lookAt(controls.target); end(); };
   function begin(place, index, s, now) {
-    place.face?.(s); look = { cats: place.cats, index, s, key: place.key, start: now, back: false, from: { pos: camera.position.clone(), target: controls.target.clone(), near: camera.near }, to: shot(place, index), adjust: stageCamera.person.value, arrived: false };
-    stageCamera.person.reset(); // the person's turn and zoom round the kitten start from its own shot; theirs from before comes back after (end)
+    place.face?.(s); look = { cats: place.cats, index, s, key: place.key, start: now, back: false, from: { pos: camera.position.clone(), target: controls.target.clone(), near: camera.near }, to: shot(place, index), arrived: false };
+    look.giveBack = stageCamera.person.aside(); // round the kitten from its own shot; theirs from before comes back after (end)
     stageCamera.lend(giveBack); place.cats.notice(index, look.to.pos); onRuntime('kitten', { phase: 'look', code: `${place.key}:${index}` });
   }
   const leave = () => { if (going) going.cats.notice(going.index, null); going = null; };
