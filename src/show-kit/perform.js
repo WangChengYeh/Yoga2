@@ -28,7 +28,8 @@ export function performer({ THREE, rig, POSE, props, gaze = 'ahead' }) {
       // In the air: through the leap and into the landing.
       const [from, to, v] = B.jump ? (lin < .5 ? [A.pose, AIR, ease(lin * 2)] : [AIR, B.pose, ease(lin * 2 - 1)]) : [A.pose, B.pose, u];
       // On her feet to another place: steps of half a metre, laid over the two poses in the middle of the way.
-      const walking = !B.jump && (way > .25 || Math.abs(B.face - A.face) > 50) ? Math.min(1, Math.sin(Math.PI * lin) * 2.2) : 0;
+      // Carried (ride, 1.8): what she sits on moves, not her legs.
+      const walking = !B.jump && !B.ride && (way > .25 || Math.abs(B.face - A.face) > 50) ? Math.min(1, Math.sin(Math.PI * lin) * 2.2) : 0;
       walked = walking ? (way > .25 ? go * way / .55 : go * Math.abs(B.face - A.face) / 60) : 0;
       const swings = FREE.has(A.pose) && FREE.has(B.pose), side = Math.sin(walked * Math.PI), s = Math.abs(side) * walking, foot = side >= 0 ? 'step' : 'step2';
       const turn = bone => { q.copy(Q[from][bone]).slerp(Q[to][bone], v); if (s > 1e-3 && /Leg|Arm$/.test(bone) && (swings || !/Arm/.test(bone))) q.slerp(Q[foot][bone], /UpLeg|Leg/.test(bone) ? s : s * .5); return q; };

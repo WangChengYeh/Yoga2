@@ -13,8 +13,10 @@ export async function checkStory(show) {
     if (!poses[k.pose]) say(`${k.t} s: no pose called 「${k.pose}」; there are ${Object.keys(poses).join(', ')}`);
     const p = keys[i - 1]; if (!p) return; const T = k.t - p.t, way = Math.hypot(k.x - p.x, k.z - p.z), up = k.on - p.on;
     if (!(T > 0)) return say(`${k.t} s: this key comes after the one at ${p.t} s but is not later`);
-    if (!k.jump && way / T > 2.2) say(`${p.t}–${k.t} s: she goes ${way.toFixed(1)} m in ${T.toFixed(1)} s, faster than she can walk: give her ${(way / 1.4).toFixed(1)} s`);
-    if (!k.jump && Math.abs(up) > .3) say(`${p.t}–${k.t} s: she goes ${up > 0 ? 'up' : 'down'} ${Math.abs(up).toFixed(1)} m without jumping: jump: true`);
+    // Carried (ride): as fast as a thing she rides goes (a jet ski, 20 m/s), up and down without jumping.
+    if (k.ride && way / T > 20) say(`${p.t}–${k.t} s: she is carried ${way.toFixed(1)} m in ${T.toFixed(1)} s, faster than anything she rides: give her ${(way / 12).toFixed(1)} s`);
+    if (!k.jump && !k.ride && way / T > 2.2) say(`${p.t}–${k.t} s: she goes ${way.toFixed(1)} m in ${T.toFixed(1)} s, faster than she can walk: give her ${(way / 1.4).toFixed(1)} s`);
+    if (!k.jump && !k.ride && Math.abs(up) > .3) say(`${p.t}–${k.t} s: she goes ${up > 0 ? 'up' : 'down'} ${Math.abs(up).toFixed(1)} m without jumping: jump: true`);
     if (Math.abs(k.face - p.face) / T > 260) say(`${p.t}–${k.t} s: she turns ${Math.round(Math.abs(k.face - p.face))} degrees in ${T.toFixed(1)} s: give her ${(Math.abs(k.face - p.face) / 180).toFixed(1)} s`);
     if (k.jump) {
       if (T < .3 || T > 1) say(`${p.t}–${k.t} s: a jump takes 0.4 to 0.9 s, this one ${T.toFixed(1)} s`);
