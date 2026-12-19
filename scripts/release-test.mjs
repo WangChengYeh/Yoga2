@@ -531,6 +531,9 @@ try {
     // Issue 1313 (「都看不到房子上的名字」): from over the town the roof boards lean up to the camera and are large enough to read.
     const i1313 = await page(`const v = new URL(document.querySelector('script[src*="app.js"]').src), m = await import(new URL('./flow/level-gates.js' + v.search, v).href), T = await import('three'); const top = new T.Group(), words = new T.Group(); words.position.y = 1.2; top.add(words); top.updateMatrixWorld(true); const cam = new T.PerspectiveCamera(40, .46, .1, 1000); cam.position.set(0, 130, 40); cam.updateMatrixWorld(true); m.boardToward(top, words, cam); return { k: words.scale.x, lean: Math.abs(words.rotation.x) };`);
     check('issue 1313: far over the town the names lean up and grow', i1313.k > 1.5 && i1313.lean > 1, i1313);
+    // Issue 1298 (「左右滑動就是轉身，上下滑動就是頭」): a show's shot from her eyes takes the person's swipe (scripts/scenario.mjs tower: turned and tilted, paused too).
+    const i1298 = await page(`const v = new URL(document.querySelector('script[src*="app.js"]').src), src = await (await fetch(new URL('./coach/show/player.js' + v.search, v))).text(); return { swipe: /if \\(c\\.eyes\\) \\{[^\\n]*stageCamera\\.fromEyes\\(/.test(src) };`);
+    check('issue 1298: from her eyes in a show, a swipe turns her look', i1298.swipe, i1298);
     // Issue 1302 (「離開這個building 的時候，要zoom out到可以點其它building」): out of a level, the map's shot is the whole town.
     const i1302 = await page(`const v = new URL(document.querySelector('script[src*="app.js"]').src), get = async f => (await fetch(new URL(f + v.search, v))).text(), levels = await get('./flow/play-levels.js'), play = await get('./coach/roam/play-mode.js'); return { exit: /mapView\\(facing, \\{ wide: true \\}\\)/.test(levels), town: /kind === 'town' \\? townShot\\(\\)/.test(play) };`);
     check('issue 1302: out of a building the camera shows the whole town, every house in reach', i1302.exit && i1302.town, i1302);

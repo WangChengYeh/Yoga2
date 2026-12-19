@@ -29,9 +29,10 @@ test('a story camera with eyes and a look: that point; without eyes nothing chan
   assert.deepEqual(frame(1, .5).camera.look, [3, 1, -2]); const plain = frame(6, .5).camera; assert.equal(plain.eyes, undefined); assert.deepEqual(plain.look, [0, 1, 0]);
 });
 
-test('the player puts the camera before her face, looking at the show\'s look, with nothing of the person laid on it', () => {
+test('issue 1298 (「左右滑動就是轉身，上下滑動就是頭」): the player puts the camera before her face, looking at the show\'s look turned by the person\'s swipe (stageCamera.fromEyes), their pinch the lens', () => {
   const player = readFileSync(new URL('../src/coach/show/player.js', import.meta.url), 'utf8');
-  assert.match(player, /if \(c\.eyes\) \{ P\.fromArray\(eyes\)\.addScaledVector\(L\.subVectors\(look, P\)\.normalize\(\), FACE\); stageCamera\.copyPosition\(P\); stageCamera\.copyTarget\(look\);[^\n]*stageCamera\.lookAt\(look\); \}\n\s+else \{/);
+  assert.match(player, /if \(c\.eyes\) \{ P\.fromArray\(eyes\)\.addScaledVector\(L\.subVectors\(look, P\)\.normalize\(\), FACE\); const own = stageCamera\.fromEyes\(\{ pos: P\.toArray\(\), target: look\.toArray\(\) \}\); look\.fromArray\(own\.target\); stageCamera\.copyPosition\(P\); stageCamera\.copyTarget\(look\);[^\n]*own\.lens[^\n]*stageCamera\.lookAt\(look\); \}\n\s+else \{/);
+  const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8'); assert.match(app, /const mine = state\.ready && !kittenLook\?\.gliding && !levels\?\.fingersForGame\(\);/, 'paused too; only a live game keeps the finger');
   assert.match(player, /FACE = \.16/);
   const api = JSON.parse(readFileSync(new URL('../templates/building/api.json', import.meta.url), 'utf8')); assert.deepEqual(api.versions['1.7'], { camera: ['eyes'] });
 });
