@@ -35,3 +35,12 @@ test('the player puts the camera before her face, looking at the show\'s look, w
   assert.match(player, /FACE = \.16/);
   const api = JSON.parse(readFileSync(new URL('../templates/building/api.json', import.meta.url), 'utf8')); assert.deepEqual(api.versions['1.7'], { camera: ['eyes'] });
 });
+
+test('a story part from her eyes is not asked to show her face (the 水上樂園, issue 1222)', async () => {
+  const { checkStory } = await import('./helpers/story-check.js');
+  const show = eyes => story({ id: 'eyes-check', venue: 'eyes-check', name: '眼睛',
+    keys: [at(0, 'stand', { x: 0, z: 0, face: 0 }), at(30, 'stand')],
+    parts: [{ from: 0, caption: '前面', camera: { at: [0, 1.5, 4], look: 'her' } }, { from: 10, caption: '她看出去', camera: { at: [0, 1.5, 4], look: [0, 1, 14], ...(eyes ? { eyes: true } : {}) } }] });
+  assert.match((await checkStory(show(false))).join('\n'), /out of an upright phone's picture/);
+  assert.doesNotMatch((await checkStory(show(true))).join('\n'), /out of an upright phone's picture/);
+});

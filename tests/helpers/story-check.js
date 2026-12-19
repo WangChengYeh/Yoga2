@@ -37,7 +37,9 @@ export async function checkStory(show) {
     for (let s = 0; s < show.seconds; s += STEP) {
       const f = player.frame(s, ASPECT); if (!f.camera.pos.every(Number.isFinite) || !f.camera.look.every(Number.isFinite)) { say(`${s.toFixed(1)} s: the camera has no place (NaN)`); break; }
       cam.fov = f.camera.fov; cam.position.set(...f.camera.pos); cam.lookAt(...f.camera.look); cam.updateProjectionMatrix(); cam.updateMatrixWorld(true); world.updateMatrixWorld(true);
-      const part = parts.reduce((p, n) => (s >= n.from ? n : p), parts[0]), head = rig.where('Head', v).clone().add({ x: 0, y: .1, z: 0 }), n = head.clone().project(cam), feet = rig.where('LeftFoot', new THREE.Vector3()).project(cam);
+      const part = parts.reduce((p, n) => (s >= n.from ? n : p), parts[0]);
+      if (part.camera?.eyes) continue; // from her own eyes (1.7): the app puts the camera before her face, she is not in the picture
+      const head = rig.where('Head', v).clone().add({ x: 0, y: .1, z: 0 }), n = head.clone().project(cam), feet = rig.where('LeftFoot', new THREE.Vector3()).project(cam);
       if (Math.abs(n.x) > .95 || n.y > .95 || n.y < -.6 || n.z > 1) lost.set(part, (lost.get(part) || 0) + STEP);                         // below -.6 the panel covers her
       else if (head.distanceTo(cam.position) < .7) say(`${s.toFixed(1)} s: the camera is ${head.distanceTo(cam.position).toFixed(1)} m from her face`);
       else if (Math.abs(n.y - feet.y) < .35 && head.distanceTo(cam.position) > 7) small.set(part, (small.get(part) || 0) + STEP);
