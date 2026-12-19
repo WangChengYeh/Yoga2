@@ -39,6 +39,7 @@ const wrapAngle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const soundFile = (base, id) => { const url = `${base}${id}/audio.mp3`, held = fromPack(url); return held === url ? versioned(url) : held; };
 
 export function createShowPlayer({ document, scene, camera, controls, practiceView = null /* () => the lesson's front view (devices/stage-camera/practice-view.js) */, wayBack = null /* how far back the camera may go (flow/place-behind.js) */, stageCamera: stage, picture = null, slots = createSlots(document), sound = null, voice = { pause: () => false, resume() {} }, getCoach = () => null, onFailure = () => {}, show, venue, onRuntime = () => {}, sayInTurn = () => {}, changed = () => {} }) {
+  let fromEyes = false; // the picture is from her own eyes now (camera.eyes)
   // The camera as the show's (devices/stage-camera): its shots go in only while the camera follows the show.
   const stageCamera = stage.as ? stage.as('show') : stage;
   // The show playing (null: none). until: when it is over on the clock (0: no show; Infinity: held or waiting).
@@ -135,6 +136,8 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
   return {
     dispose() { stopListening(); },
     get playing() { return Boolean(playing); },
+    /** The picture is from her own eyes now (camera.eyes): nobody sees their own head, so app.js does not draw her. */
+    get fromEyes() { return Boolean(playing) && fromEyes; },
     // Whether the show on screen waits for 點一下開始表演 (issue 337).
     get waitsForTap() { return Boolean(playing?.waitTap); },
     // A show, the camera gliding to the mat: those move the camera, not the person or the map.
@@ -228,6 +231,7 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
       const eyes = playing.rig.where('Head', H).toArray(); eyes[1] += EYES_OVER_HEAD;
       // Her own eyes (interface 1.7, camera.eyes; the person, 2026-12-19: 「數字門應該要有第一人稱視角」): the camera is in
       // front of her face, looking the way the show says; her head is behind it. The finger plays the game, so nothing of the person's is laid on it.
+      fromEyes = Boolean(c.eyes); // app.js: from her eyes she is not drawn (as for a kitten)
       if (c.eyes) { P.fromArray(eyes).addScaledVector(L.subVectors(look, P).normalize(), FACE); stageCamera.copyPosition(P); stageCamera.copyTarget(look); /* the camera's own update looks at its target */ stageCamera.fov = c.fov; stageCamera.near = .02; stageCamera.project(); stageCamera.lookAt(look); }
       else {
       stageCamera.copyPosition(P); stageCamera.fov = c.fov; stageCamera.near = Math.min(camera.near, .05); stageCamera.project(); stageCamera.lookAt(look);

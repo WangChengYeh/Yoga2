@@ -32,7 +32,7 @@ export async function checkStory(show) {
   const STEP = .2;
   const model = await loadCharacter(), world = new THREE.Group(), stage = new THREE.Group(); stage.add(model); world.add(stage); const rig = createShowRig({ model, stage, rest: captureRest(model) }); rig.begin();
   let player; try { player = await show.build({ THREE, rig }); } catch (error) { return [`the show does not build: ${error.message}`]; }
-  const cam = new THREE.PerspectiveCamera(40, ASPECT, .05, 100), v = new THREE.Vector3(), lost = new Map(), small = new Map();
+  const cam = new THREE.PerspectiveCamera(40, ASPECT, .05, 100), v = new THREE.Vector3(), lost = new Map(), small = new Map(), behind = new Map();
   try {
     for (let s = 0; s < show.seconds; s += STEP) {
       const f = player.frame(s, ASPECT); if (!f.camera.pos.every(Number.isFinite) || !f.camera.look.every(Number.isFinite)) { say(`${s.toFixed(1)} s: the camera has no place (NaN)`); break; }
@@ -40,12 +40,17 @@ export async function checkStory(show) {
       const part = parts.reduce((p, n) => (s >= n.from ? n : p), parts[0]);
       if (part.camera?.eyes) continue; // from her own eyes (1.7): the app puts the camera before her face, she is not in the picture
       const head = rig.where('Head', v).clone().add({ x: 0, y: .1, z: 0 }), n = head.clone().project(cam), feet = rig.where('LeftFoot', new THREE.Vector3()).project(cam);
+      // Looking at something with her (the person, 2026-12-19: 「看貓、看城市、看.....都是第一人視角」): the camera aims at a thing
+      // and stands behind her, the way she faces — that is what she looks at, so it is seen from her eyes (eyes: true).
+      if (Array.isArray(part.camera?.look)) { const l = rig.where('LeftArm', new THREE.Vector3()), r = rig.where('RightArm', new THREE.Vector3()), face = l.sub(r).cross(new THREE.Vector3(0, 1, 0)).setY(0).normalize(), ahead = cam.getWorldDirection(new THREE.Vector3()).setY(0).normalize();
+        if (face.dot(ahead) > Math.cos(60 * Math.PI / 180)) behind.set(part, (behind.get(part) || 0) + STEP); }
       if (Math.abs(n.x) > .95 || n.y > .95 || n.y < -.6 || n.z > 1) lost.set(part, (lost.get(part) || 0) + STEP);                         // below -.6 the panel covers her
       else if (head.distanceTo(cam.position) < .7) say(`${s.toFixed(1)} s: the camera is ${head.distanceTo(cam.position).toFixed(1)} m from her face`);
       else if (Math.abs(n.y - feet.y) < .35 && head.distanceTo(cam.position) > 7) small.set(part, (small.get(part) || 0) + STEP);
     }
   } catch (error) { say(`the show stops with an error: ${error.message}`); }
   for (const [p, s] of lost) if (s > .6) say(`「${p.caption}」 (from ${p.from} s): her face is out of an upright phone's picture for ${s.toFixed(1)} s: look: 'her', or move the camera`);
+  for (const [p, s] of behind) if (s > .6) say(`「${p.caption}」 (from ${p.from} s): she looks at it and the camera looks with her from behind for ${s.toFixed(1)} s: what she looks at is seen from her eyes (camera eyes: true)`);
   for (const [p, s] of small) if (s > 1) say(`「${p.caption}」 (from ${p.from} s): she is small on the screen: bring the camera nearer`);
   const before = world.children.length; player.dispose(); rig.end(); if (before > 1 && world.children.length !== 1) say('things are left in the room after the show: add them to group');
   return out;
