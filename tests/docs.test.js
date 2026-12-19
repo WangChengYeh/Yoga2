@@ -24,3 +24,13 @@ test('README.md names every building of the town and every course', async () => 
   const doc = read('README.md'), { LEVELS } = await import('../src/levels/index.js'), { COURSES } = await import('../src/coach/lesson/course.js');
   for (const { name } of [...LEVELS, ...COURSES]) assert.ok(doc.includes(name), name);
 });
+
+// 「文件寫清楚有那些rule」(2026-12-19): docs/RULES.md lists every rule once; the files and tests it names exist.
+test('docs/RULES.md: every rule names a file and a test that exist', () => {
+  const doc = read('docs/RULES.md');
+  const tests = [...doc.matchAll(/tests\/[a-z0-9-]+\.test\.js/g)].map(m => m[0]);
+  const files = [...doc.matchAll(/`((?:devices|coach|flow|show-kit)\/[a-z0-9/.-]+\.js)`/g)].map(m => `src/${m[1]}`);
+  assert.ok(tests.length > 20 && files.length > 20);
+  for (const f of [...tests, ...files]) assert.ok(existsSync(join(root, f)), f);
+  assert.match(read('docs/MODULES.md'), /docs\/RULES\.md/);
+});

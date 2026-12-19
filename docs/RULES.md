@@ -1,0 +1,57 @@
+# 規則一覽
+
+程式裡每一件事只有**一條規則**，寫在**一個檔案**裡；其他地方只提供自己的資料（站在哪、多大、要說什麼），不另外寫一份。同一件事寫了兩份，兩份遲早不一樣，人看到的就是 bug。
+
+- 人的原話：「不該有例外」「已一套邏輯做事才不會有一堆bug」（issue 907，2026-12-17）、「把rule 定好，一套規則」（2026-12-19）、「物理世界沒有的限制通通拿掉」（2026-12-19）、「文件寫清楚有那些rule」（2026-12-19）。
+- 要改規則：先改這份文件，再改「規則在哪」那個檔案，「測試」欄的測試跟著改。不在別的檔案加特例。
+- 誰擁有哪個狀態（時間、關卡、表演……）見 `docs/MODULES.md` 的「已經定下來的擁有者」；各模組的細節也在那裡。
+
+## 鏡頭
+
+| 事情 | 唯一的規則 | 規則在哪 | 各個地方只給什麼 | 測試 |
+|---|---|---|---|---|
+| **人轉動、縮放鏡頭** | 左右、上下都繞著她的眼睛；遠近沿著到眼睛的線，越近越平視；手一放就停 | `devices/stage-camera/round-eyes.js` | 自己的鏡位（站哪、看哪）和這個地方多大；牆和地面由她所在的地方給（`stageCamera.walls`、`ground`） | `tests/round-eyes.test.js`（每一種鏡位跑同一組檢查，並確認別的檔案沒有第二份規則） |
+| **鏡頭碰到什麼才停** | 只有物理世界有的東西：**地面**（鏡頭離地至少 0.12 m，往上最多看 89°）、**牆**（碰到牆就改廣角，最寬 51°，不穿牆）、**她的身體**（離她至少 0.3 m，不進到她身體裡）。最遠就是場地的大小：室內 40 m、室外和小鎮 400 m。**沒有其他自訂的距離或角度** | `round-eyes.js`（`FLOOR`、`HIGHEST`、`BODY`）、`director.js`（`REACH`）、`index.js`（`WIDEST_FOV`） | 無 | `tests/round-eyes.test.js`、`tests/play-camera-pivot.test.js`、`tests/map-view.test.js` |
+| **人的調整什麼時候歸零** | 點兩下還原；重新開頁面**保留**（issue 1185）。換場景時歸零：⚠ 目前在好幾個地方各自歸零，**等人決定**：1. 只有人點兩下才歸零；2. 換場景也歸零。決定後收成一個地方 | `devices/stage-camera/adjust.js`（重開保留：`devices/code` 的 `keepView`／`takeView`） | 無 | `tests/camera-gestures.test.js`、`tests/code-files.test.js` |
+| **手指怎麼變成轉動、縮放** | 一指轉、兩指或滾輪縮放、點兩下還原；每個地方一樣快 | `devices/touch/camera-gestures.js` | 無 | `tests/camera-gestures.test.js` |
+| **現在人能不能動鏡頭** | 沒暫停、不在看貓、鏡頭不在滑向瑜伽墊，就可以 | `app.js` 的 `whoMoves()`（每一格都問，畫面停住時也問） | 無 | `tests/menu-show-camera.test.js` |
+| **擋在鏡頭前的山坡** | 鏡頭在某一邊山坡後面、那邊會擋住小鎮時，那一邊不畫；站在那邊的東西（上山的路、塔的房子）跟著一起不畫，塔頂上看全部都畫 | `coach/roam/mountains.js`（`sideOver`、`alongSide`、`follow`） | 自己站在哪一邊（`playMode.slope.put`） | `tests/play-camera-pivot.test.js` |
+| **有沒有東西擋住** | 同一組點（眼睛、胸、手臂、腳），透明和只加光的東西不算擋 | `show-kit/sight.js`（場地太大時 `coach/show/way-back.js` 用粗圖問同一組點） | 從哪看、看哪、有哪些東西 | `tests/sight.test.js` |
+| **從高處看小鎮** | 場地說自己現在多高（`overTown`），就把真的小鎮搬到腳下；不另外做一個假的。離開就放回原位 | `flow/overlook.js`（塔頂、電梯的位置：`show-kit/tower-spots.js`） | 多高 | `tests/overlook.test.js` |
+
+「俯瞰街景」從 170 m 高看整個小鎮：那是一個**鏡位**，不是限制，人還是可以拉到 400 m。
+唯一「以眼睛當相機」的是點小貓（`coach/roam/kitten-look.js`）：那是從她的眼睛看出去，不是人在轉鏡頭。
+
+## 顯示卡、記憶體、AI
+
+| 事情 | 唯一的規則 | 規則在哪 | 各個地方只給什麼 | 測試 |
+|---|---|---|---|---|
+| **顯示卡記憶體一本帳** | 3D 的場地、教練、AI 都記在同一本帳。上限：**iPhone（網頁和 App 一樣）1.5 GB**；其他裝置是瀏覽器說的記憶體的一半；瀏覽器不說就不限。超過時，接下來進的場地改用小貼圖 | `devices/gpu/index.js`（`createLedger`、`ledgerLimit`） | 自己用了多少（`reserve`／`release`） | `tests/gpu-ledger-gate.test.js`、`tests/texture-budget.test.js` |
+| **AI 用了多少** | 用模型檔的實際大小記帳：網頁是下載了多少；App 是 App 量的檔案大小（沒有才用清單上的大小）；Apple 內建 AI 算 0 | `app.js` 的 `aiOnLedger()`；大小由 `devices/ai/native.js` 帶回 | 無 | `tests/gpu-ledger-gate.test.js`、`tests/ai-for-yoga.test.js` |
+| **AI 什麼時候開** | **只在練瑜伽時**：在瑜伽館，或小鎮關卡正在教課。進小鎮、看關卡的秀就關掉，App 真的放掉模型；回到瑜伽再載入。每一次載入 AI 都先問這裡（issue 1189） | `flow/ai-for-yoga.js` | 無 | `tests/ai-for-yoga.test.js`、release test「issue 1189」、Mac App 自我測試「issue 1189」 |
+| **教練貼圖多大** | 手機 2048（顯示卡約 45 MB），大螢幕 4096（issue 585） | `devices/gpu/textures.js` | 無 | `tests/texture-budget.test.js` |
+| **畫面解析度上限** | iPhone（網頁和 App 一樣）1.25 倍，其他 1.75 倍，省電模式 1 倍 | `devices/gpu/pacing.js` | 無 | `tests/layers.test.js` |
+
+## 畫面、聲音、按鈕
+
+| 事情 | 唯一的規則 | 規則在哪 | 各個地方只給什麼 | 測試 |
+|---|---|---|---|---|
+| **畫面上的介面** | 上面一條、下面一條，不長出新介面 | `devices/bars` | 要放的按鈕和字 | `tests/bars.test.js` |
+| **相機、麥克風、聲音三顆按鈕** | 按鈕顯示和切換的都是「人要不要」；系統不允許時按鈕加記號，點別處不會再問，再按一下就關；回到 App 才再問一次 | `flow/default-media.js` | 無 | `tests/default-media.test.js` |
+| **聲音歸誰** | 一次只給一邊，她先說 | `devices/sound-out/floor.js` | 要說的話、要放的音樂 | `tests/sound-out.test.js` |
+| **在前面還是在背景** | `away`／`back` 每次只說一次；整頁要走了再說 `gone` | `devices/display/front.js`（只有它監聽 `visibilitychange`、`pagehide`、`pageshow`、`focus`、`blur`） | 自己要停什麼、回來要做什麼 | `tests/front.test.js` |
+| **暫停** | 教練的所有事一起停、一起繼續（見 `docs/MODULES.md` 的「暫停模組」） | `flow/pause.js` | 自己怎麼停、怎麼繼續 | `tests/issues-618-620.test.js`、`tests/level-panel.test.js` |
+| **重新開頁面記得什麼** | 地圖上的位置（issue 787）和人的鏡頭調整（issue 1185），只記到這次關掉 App 為止 | `devices/code/index.js`（`keepPlace`／`takePlace`、`keepView`／`takeView`） | 無 | `tests/code-files.test.js` |
+| **下載** | 都經過同一個入口，事先把要下載的提出來 | `devices/net` | 網址和用途 | `tests/layers.test.js` |
+
+## 小鎮、場地、表演
+
+| 事情 | 唯一的規則 | 規則在哪 | 各個地方只給什麼 | 測試 |
+|---|---|---|---|---|
+| **小鎮的樣子** | 草地、影子、牆面明暗、樹叢花叢、樹形、天空和雲、淺海，都在一個檔案算出來，不下載圖；每種一次畫完 | `coach/roam/town-look.js` | 種在哪裡 | `tests/town-look.test.js` |
+| **樹的樣子** | 樹葉一叢一叢、亮暗和偏黃，樹皮直紋；用每棵樹自己的座標在顯示卡上算，不下載圖。小鎮的松樹、圓樹、椰子樹、櫻花、樹叢、山上的植物全部用這一個 | `coach/roam/tree-look.js` | 樹的形狀和種在哪裡 | `tests/tree-look.test.js` |
+| **東西放在場地的哪裡** | 位置只寫一次，場地照它蓋，表演照它擺姿勢 | `show-kit/<場地>-spots.js`（健身房：`gym-spots.js`） | 無 | `tests/shows.test.js` |
+| **拍整個城市的照片** | 從 3D 直接畫兩張（整個城市、教練）排成一張；顯示、存檔都在這裡；存檔走 `flow/save-file.js` | `flow/photo.js`（取景：`flow/overlook.js` 的 `city()`） | 表演：第幾秒拍（`photoAt`） | `tests/photo.test.js` |
+| **教練叫什麼名字** | 表演和場地一律寫 `Luna`；畫出來、說出來時換成現在的教練（自己的 GLB 叫「教練」）。是 Luna 就一個字都不變 | `show-kit/name.js`（`named(文字)`、`coachName()`） | 照作者的原文寫 | `tests/name.test.js` |
+| **骨頭叫什麼名字** | 檔案裡骨頭名字前面加的字都去掉，用同一套名字找；少了表演要用的骨頭，記進除錯包 | `show-kit/bones.js` | 教練的模型 | `tests/character-asset.test.js` |
+| **手指和抓東西** | 拳頭、握住只寫一次；握在固定的東西上，手就不動，身體動；手指照桿子的粗細包住 | `show-kit/hands.js` | 抓哪裡、多粗、手掌朝哪 | `tests/arms.test.js` |
