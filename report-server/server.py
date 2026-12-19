@@ -475,6 +475,12 @@ def building_maker(github):
     return Buildings(keep, lambda title, body: github.create_issue(title, body, labels=('building-request',)).get('html_url'))
 
 
+def parts(github):
+    """Every part of the host, made once, for every way the host is started (server.py, tunnel.py): reports, 客製化, 建築公司, 寵物店.
+    One list, so a new part cannot be left out of one of them (the 寵物店 was, at first, in tunnel.py)."""
+    return Reports(github), outfit_maker(), building_maker(github), pet_maker()
+
+
 def pet_maker():
     """寵物店, when the Drive folder yoga2 is on this Mac and Vision can run (macOS): what was read is kept there."""
     keep = drive_folder()
@@ -517,7 +523,7 @@ def main():
     parser.add_argument('--host', default='127.0.0.1')
     parser.add_argument('--port', type=int, default=8790)
     args = parser.parse_args()
-    server = ThreadingHTTPServer((args.host, args.port), handler(Reports(github := GitHub(token())), outfit_maker(), building_maker(github), pet_maker()))
+    server = ThreadingHTTPServer((args.host, args.port), handler(*parts(GitHub(token()))))
     print(f'Yoga2 report server on http://{args.host}:{args.port} -> {REPO}', flush=True)
     server.serve_forever()
 
