@@ -29,7 +29,8 @@ for (const [name, [shot, fov]] of Object.entries(SHOTS)) {
     }
   });
   test(`${name}: nearer and farther goes along the line to her eyes; near, it is eye to eye`, () => {
-    for (const zoom of [1.2, 1.6, 2.5, 4]) { const now = seen(at({ zoom }), EYES); assert.ok(Math.abs(now.r - own.r * zoom) < 1e-6 && Math.abs(now.az - own.az) < 1e-6 && Math.abs(now.el - own.el) < 1e-6, 'the same line'); }
+    // The same line out, until the floor: there the camera stops on it (issue 1331, every shot), as far out and the same way round.
+    for (const zoom of [1.2, 1.6, 2.5, 4]) { const s = at({ zoom }), now = seen(s, EYES), onLine = EYES[1] + own.r * zoom * Math.sin(own.el) >= FLOOR; assert.ok(Math.abs(now.r - own.r * zoom) < 1e-6 && Math.abs(now.az - own.az) < 1e-6 && (onLine ? Math.abs(now.el - own.el) < 1e-6 : Math.abs(s.pos[1] - FLOOR) < 1e-6), `${zoom}: the same line, or on the floor`); }
     let was = null; for (const zoom of [1, .9, .75, .6, .5]) { const s = at({ zoom }), e = Math.abs(seen(s, EYES).el); if (was) { assert.ok(off(s) <= was[0] + .02, `${zoom}: ${was[0]} → ${off(s)}`); assert.ok(e <= was[1] + 1e-6); } was = [off(s), e]; }
     const near = at({ zoom: 1.2 / own.r }); assert.ok(off(near) < 1e-6 && Math.abs(seen(near, EYES).el) < 1e-6);
   });
@@ -37,11 +38,11 @@ for (const [name, [shot, fov]] of Object.entries(SHOTS)) {
     for (const to of [{ az: 1, el: .3, r: 6 }, { az: -2, el: 1.2, r: 170 }, { az: 0, el: 0, r: 1.5 }]) { const now = seen(at(changeTo(shot, EYES, to, { fov })), EYES); assert.ok(Math.abs(now.az - to.az) < 1e-6 && Math.abs(now.el - to.el) < 1e-6 && Math.abs(now.r - to.r) < 1e-6); }
   });
 }
-test('issue 1155: down to the ground under the camera and no lower, on flat ground and on a slope; a shot\'s own may be lower', () => {
+test('issue 1155: down to the ground under the camera and no lower, on flat ground and on a slope; issue 1331: a shot\'s own under the ground is put on it', () => {
   const flat = roundEyes(STREET, EYES, { upDeg: -80 }); assert.ok(Math.abs(flat.pos[1] - FLOOR) < 1e-9, 'down to the floor');
   const slope = (x, z) => Math.max(0, -z * .3); // rises behind her (the street shot is behind, at −z)
   const up = roundEyes(STREET, EYES, { upDeg: -80 }, { ground: slope }); assert.ok(Math.abs(up.pos[1] - (slope(up.pos[0], up.pos[2]) + FLOOR)) < .02, 'over the slope, not in it');
-  const low = { pos: [0, .5, 4], target: [0, 1, 0] }; assert.ok(Math.abs(seen(roundEyes(low, EYES, { turnDeg: 40 }, { ground: () => 1 }), EYES).el - seen(low, EYES).el) < 1e-9);
+  const low = { pos: [0, .5, 4], target: [0, 1, 0] }; for (const change of [{}, { turnDeg: 40 }]) assert.ok(roundEyes(low, EYES, change, { ground: () => 1 }).pos[1] >= 1 + FLOOR - 1e-6, 'on the ground, not in it');
 });
 // No second set of rules anywhere (「不該有例外」).
 test('issue 1155: pinched all the way in at the lowest, the camera stays out of her (BODY from where she stands), the same everywhere', () => {
