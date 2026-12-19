@@ -5,6 +5,8 @@
 //   story({ id, venue, name, keys, parts, poses?, props?, music? })
 //   keys   [at(second, 'pose', { x, z, face, on, jump }), …]   0 to 30 s. x, z metres on the venue's floor, face degrees (0: to
 //          the camera side, +z; 90: to her left, +x), on: the height she stands on, jump: she is in the air on the way here.
+//          ride (1.8): she is carried there, sitting or standing on something that moves (a boat, a ring down a slide, a jet ski):
+//          any speed a thing she rides can go, up and down without jumping, and her legs take no steps. Not kept for the next key.
 //          What a key does not say stays as in the key before.
 //   parts  [{ from, caption, say, camera: { at: [x, y, z], look: [x, y, z] | 'her', follow, wide } }, …]   the first from 0.
 //          look 'her': at her, wherever she is. follow: at is measured from her. wide: degrees of view (40).
@@ -23,7 +25,7 @@ export function fillKeys(keys) {
   return keys.map(k => {
     const face = k.face == null ? last.face : last.face + (((k.face - last.face + 180) % 360) + 360) % 360 - 180;
     last = { x: k.x ?? last.x, z: k.z ?? last.z, on: k.on ?? last.on, face };
-    return Object.freeze({ t: k.t, pose: k.pose, jump: Boolean(k.jump), ...last });
+    return Object.freeze({ t: k.t, pose: k.pose, jump: Boolean(k.jump), ride: Boolean(k.ride), ...last });
   });
 }
 

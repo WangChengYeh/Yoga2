@@ -1,6 +1,6 @@
 {
   "about": "What a building may use and what the app takes from it (docs/YOGA_CITY_BUILDING.md 「相容」). Buildings already made, and those still in someone's fork, are written to it: names are only added, under a new second number. Nothing under a number already here is changed or taken away. tests/building-api.test.js holds the app to it.",
-  "now": "1.7",
+  "now": "1.8",
   "versions": {
     "1.0": {
       "src/show-kit/story.js": ["story", "at", "SECONDS"],
@@ -62,6 +62,9 @@
     },
     "1.7": {
       "camera": ["eyes"]
+    },
+    "1.8": {
+      "key": ["ride"]
     }
   }
 }
