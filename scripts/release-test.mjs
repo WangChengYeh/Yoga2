@@ -528,6 +528,9 @@ try {
     // Issue 1301 (「一台計程車太少，改成有三台」): three taxis on the town's road, apart.
     const i1301 = await page(`let s = window.__yoga2Coach?.(); while (s?.parent) s = s.parent; const at = []; s?.traverse(o => { if (o.name === 'Yoga2Car') at.push([o.position.x, o.position.z]); }); const apart = at.every((a, i) => at.every((b, k) => k === i || Math.hypot(a[0] - b[0], a[1] - b[1]) > 2.6)); return { taxis: at.length, apart };`);
     check('issue 1301: three taxis drive round the town, apart', i1301.taxis === 3 && i1301.apart, i1301);
+    // Issue 1309 (「任何紅磚道都可以點，就是走過去停在那」): a tap on the paving, not on a house, sends her there.
+    const i1309 = await page(`const v = new URL(document.querySelector('script[src*="app.js"]').src), get = async f => (await fetch(new URL(f + v.search, v))).text(), levels = await get('./flow/play-levels.js'), play = await get('./coach/roam/play-mode.js'); return { tap: /if \\(!hit\\) return playMode\\.tapStreet\\?\\.\\(x, y\\)/.test(levels), street: /function tapStreet\\(x, y\\)[\\s\\S]{0,400}onWay\\(at\\.x, at\\.z\\)/.test(play) };`);
+    check('issue 1309: a tap on any street walks her there', i1309.tap && i1309.street, i1309);
     const i1255 = await page(`return window.__yoga2Frames?.() || null;`);
     check('issue 1255: the 3D\'s draws and the gaps between them are recorded for the debug bundle', Boolean(i1255) && i1255.drawn > 30 && Number.isFinite(i1255.worstGapMs) && Array.isArray(i1255.long), i1255 && { drawn: i1255.drawn, worst: i1255.worstGapMs, gaps: i1255.gapsMs });
   }

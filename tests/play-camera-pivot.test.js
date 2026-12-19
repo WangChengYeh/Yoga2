@@ -85,3 +85,14 @@ test('issues 1302, 1306 (「離開building的時候，會算出角度，讓鏡�
     t.play.run([walk('right')]); t.run(200); assert.equal(t.play.state.shot, 'street'); assert.ok(t.away() < 40, 'walking: near her again');
   }
 });
+
+test('issue 1309 (「任何紅磚道都可以點，就是走過去停在那」): a tap on a street or the mat\'s square, and she walks there along the streets and stands; on a lawn, nothing', async () => {
+  const { onWay } = await import('../src/coach/roam/level-layout.js');
+  const t = town(); t.run(5);
+  const tapAt = (x, z) => { t.camera.position.set(0, 70, 8); t.camera.lookAt(0, 0, 0); t.camera.updateMatrixWorld(true); const q = new THREE.Vector3(x, 0, z).project(t.camera); return t.play.tapStreet(q.x, q.y); };
+  for (const [x, z] of [[20, 0], [-27, -10], [9, 12]]) {
+    assert.ok(onWay(x, z)); assert.equal(tapAt(x, z), true, `${x},${z}`); t.run(900);
+    assert.ok(Math.hypot(t.play.state.x - x, t.play.state.z - z) < .3, `she stands there: ${t.play.state.x.toFixed(2)},${t.play.state.z.toFixed(2)}`);
+  }
+  assert.ok(!onWay(16, 9)); assert.equal(tapAt(16, 9), false, 'a lawn between the houses');
+});
