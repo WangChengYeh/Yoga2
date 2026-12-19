@@ -85,8 +85,9 @@ final class SelfTest {
         record("skeleton drawn above the camera picture", stack == "debug view off" ? nil : stack?.contains("\"skeleton\":\"1\"") == true, stack ?? "no camera overlay")
         try? await Task.sleep(nanoseconds: 3_000_000_000)
         await snapshot("self-test-scene")
-        // Every file must come from the app itself; list what failed or came from elsewhere.
-        let resources = await js("const e = performance.getEntriesByType('resource'); return {count: e.length, outside: e.filter(r => !r.name.startsWith(location.origin) && !r.name.endsWith('.litertlm')).map(r => r.name).slice(0, 5), failed: e.filter(r => r.responseStatus >= 400).map(r => r.name + ' ' + r.responseStatus).slice(0, 5)}") as? [String: Any]
+        // Every file must come from the app itself; list what failed or came from elsewhere. The host (devices/net/host.js:
+        // report-url.json on GitHub, then its /api/ on the tunnel: outfits, reports) is the online service, not the app's files.
+        let resources = await js("const e = performance.getEntriesByType('resource'), host = n => n.startsWith('https://api.github.com/repos/WangChengYeh/Yoga2/contents/report-url.json') || new URL(n).pathname.startsWith('/api/'); return {count: e.length, outside: e.filter(r => !r.name.startsWith(location.origin) && !r.name.endsWith('.litertlm') && !host(r.name)).map(r => r.name).slice(0, 5), failed: e.filter(r => r.responseStatus >= 400).map(r => r.name + ' ' + r.responseStatus).slice(0, 5)}") as? [String: Any]
         let outside = resources?["outside"] as? [Any] ?? [], failedFiles = resources?["failed"] as? [Any] ?? []
         record("every file from inside the app", resources != nil && outside.isEmpty && failedFiles.isEmpty, resources ?? [:])
         let textures = await js("const c = [...document.querySelectorAll('canvas')]; return c.map(x => x.width + 'x' + x.height).join(',')") as? String
