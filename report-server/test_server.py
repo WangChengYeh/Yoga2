@@ -545,6 +545,22 @@ class PetTests(unittest.TestCase):
         httpd.shutdown()
 
 
+class PartsTest(unittest.TestCase):
+    def test_every_way_the_host_starts_has_every_part(self):
+        """The 寵物店 was at first started by server.py only; tunnel.py (how the host runs) had no pets: one list for both."""
+        here = os.path.dirname(__file__)
+        for f in ('server.py', 'tunnel.py'):
+            self.assertIn('handler(*parts(', open(os.path.join(here, f), encoding='utf-8').read(), f)
+        saved = (server.outfit_maker, server.building_maker, server.pet_maker)
+        try:
+            server.outfit_maker, server.building_maker, server.pet_maker = (lambda: 'o'), (lambda g: 'b'), (lambda: 'p')
+            got = server.parts(FakeGitHub())
+            self.assertEqual(got[1:], ('o', 'b', 'p'))
+            self.assertEqual(len(got), len(__import__('inspect').signature(server.handler).parameters), 'a part for each of the handler\'s')
+        finally:
+            server.outfit_maker, server.building_maker, server.pet_maker = saved
+
+
 class TitleTest(unittest.TestCase):
     def test_issue_297_the_persons_line_is_the_title(self):
         rid = '5ef859ec-0000-4000-8000-000000000000'

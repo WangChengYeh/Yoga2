@@ -28,7 +28,7 @@ from http.server import ThreadingHTTPServer
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from server import GitHub, Reports, ReportError, building_maker, handler, outfit_maker, token  # noqa: E402
+from server import GitHub, ReportError, handler, parts, token  # noqa: E402
 
 BRANCH = 'report-url'
 FILE = 'report-url.json'
@@ -103,7 +103,7 @@ def main():
     parser.add_argument('--cloudflared', default='cloudflared')
     args = parser.parse_args()
     github = GitHub(token())
-    server = ThreadingHTTPServer(('127.0.0.1', args.port), handler(Reports(github), outfit_maker(), building_maker(github)))
+    server = ThreadingHTTPServer(('127.0.0.1', args.port), handler(*parts(github)))
     threading.Thread(target=server.serve_forever, daemon=True).start()
     print(f'Yoga2 report server on http://127.0.0.1:{args.port}', flush=True)
     addresses = Addresses(github)
