@@ -208,3 +208,11 @@ test('levels teach the course pack in order: 第 2 關 its first course, 第 3 �
   const courses = [{ id: 'a', name: 'A', lessons: ['reach'] }, { id: 'b', name: 'B', lessons: ['side'] }];
   assert.equal(levelCourse(3, { courses, packs: [{ courseIds: ['b', 'a'] }] }).name, 'A');
 });
+
+test('the full test, 2026-12-20 (第 14 關 哲學課堂: a 404 for its music, the show silent): every show of a level has its sound file', async () => {
+  const { LEVELS, SHOWS } = await import('../src/levels/index.js'), { existsSync } = await import('node:fs');
+  for (const l of LEVELS) if (l.show && SHOWS[l.show]) {
+    const show = (await SHOWS[l.show]()).default; if (show.live || show.silent) continue;
+    assert.ok(existsSync(`public/shows/${l.show}/audio.mp3`), `${l.name}: public/shows/${l.show}/audio.mp3 (npm run building -- ${l.show})`);
+  }
+});

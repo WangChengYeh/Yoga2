@@ -30,7 +30,7 @@ import { extname, join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { LEVELS, SHOWS } from '../src/levels/index.js';
 import { CHAPTERS } from '../src/levels/chapters.js';
-import { levelOrder, isLesson, chapterMap } from '../src/coach/roam/level-layout.js';
+import { levelOrder, isLesson, chapterMap, doorFront } from '../src/coach/roam/level-layout.js';
 import { loadCharacter } from '../tests/helpers/character.js';
 import { wristNotches } from '../tests/helpers/wrist.js';
 import { bellyDepth } from '../tests/helpers/belly.js';
@@ -300,7 +300,7 @@ try {
     return {play:document.documentElement.dataset.playMode,top:top(),bar:bar(),me:me(),phase:L.state.phase};`);
   const hs = spots.get(hall.id);
   check('離開瑜伽館: on the map', out1.play === 'on' && out1.phase === 'map');
-  check('離開瑜伽館: she stands at the 瑜伽館 door', Math.hypot(out1.me.x - hs.x, out1.me.z - hs.street) < 1.5, out1.me);
+  check('離開瑜伽館: she stands at the 瑜伽館 door', Math.hypot(out1.me.x - doorFront(hs).x, out1.me.z - doorFront(hs).z) < 1.5, out1.me);
   check('map: top button 進入瑜伽館, no course bar', out1.top === '進入瑜伽館' && !out1.bar, out1);
   await shot('map');
   // Issue 241: after she walks off, the person's drag turns the camera around her.
@@ -486,8 +486,9 @@ try {
   {
     const i1189 = await page(`${H} return {phase: L.state.phase, wanted: window.__yoga2YogaAI?.(), ai: window.__yoga2Gpu?.().holders.ai ?? null};`);
     // A level teaching its lesson is yoga too; on the map or in a show the AI is let go and the ledger holds none.
-    const yoga = i1189.phase === 'lesson';
-    check('issue 1189: the AI is wanted only during yoga (a level\'s lesson: yes; the map, a show: no, nothing on the ledger)', ['lesson', 'map', 'show'].includes(i1189.phase) && i1189.wanted === yoga && (yoga || !i1189.ai), i1189);
+    // Its result (下一關 / 再一次) is still the level's lesson: the course is in use until she leaves it (flow/ai-for-yoga.js).
+    const yoga = ['lesson', 'result'].includes(i1189.phase);
+    check('issue 1189: the AI is wanted only during yoga (a level\'s lesson and its result: yes; the map, a show: no, nothing on the ledger)', ['lesson', 'result', 'map', 'show'].includes(i1189.phase) && i1189.wanted === yoga && (yoga || !i1189.ai), i1189);
   }
   // Issues 1256, 1257 「走路手的擺動很奇怪」: walking, the forearm keeps the upper arm's line from the front and bends forward.
   // Issue 1255 「Camera 會卡頓」: the debug bundle carries the 3D's draws and the gaps between them (devices/gpu/pacing.js).
@@ -610,7 +611,7 @@ try {
       const back = await page(`${H} document.getElementById('play-mode').click(); const ok=await until(()=>L.state.phase==='map'&&!document.getElementById('level-fade')?.classList.contains('dark'),20000); await sleep(1200);
         return {ok,me:me(),top:top(),bar:bar()};`);
       const s = spots.get(level.id);
-      check(`${tag}: 回地圖 → out of its door`, back.ok && Math.hypot(back.me.x - s.x, back.me.z - s.street) < 1.5 && back.top === '進入瑜伽館' && !back.bar, back);
+      check(`${tag}: 回地圖 → out of its door`, back.ok && Math.hypot(back.me.x - doorFront(s).x, back.me.z - doorFront(s).z) < 1.5 && back.top === '進入瑜伽館' && !back.bar, back);
     }
   }
 
