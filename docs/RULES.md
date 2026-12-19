@@ -10,17 +10,17 @@
 
 | 事情 | 唯一的規則 | 規則在哪 | 各個地方只給什麼 | 測試 |
 |---|---|---|---|---|
-| **人轉動、縮放鏡頭** | 左右、上下都繞著她的眼睛；遠近沿著到眼睛的線，越近越平視；手一放就停 | `devices/stage-camera/round-eyes.js` | 自己的鏡位（站哪、看哪）和這個地方多大；牆和地面由她所在的地方給（`stageCamera.walls`、`ground`） | `tests/round-eyes.test.js`（每一種鏡位跑同一組檢查，並確認別的檔案沒有第二份規則） |
+| **人轉動、縮放鏡頭** | 左右、上下都繞著她的眼睛；遠近沿著到眼睛的線，越近越平視；手一放就停 | `devices/stage-camera/round-eyes.js`；各地方都經過 `stageCamera.laid()`：地圖 `coach/roam/play-mode.js`、表演 `coach/show/player.js`、課 `devices/stage-camera/framing.js`／`practice-view.js`、看貓 `coach/roam/kitten-look.js`（繞著貓） | 自己的鏡位（站哪、看哪）和這個地方多大；牆和地面由她所在的地方給（`stageCamera.walls`、`ground`） | `tests/round-eyes.test.js`（每一種鏡位跑同一組檢查，並確認別的檔案沒有第二份規則） |
 | **鏡頭碰到什麼才停** | 只有物理世界有的東西：**地面**（鏡頭離地至少 0.12 m，往上最多看 89°）、**牆**（碰到牆就改廣角，最寬 51°，不穿牆）、**她的身體**（離她至少 0.3 m，不進到她身體裡）。最遠就是場地的大小：室內 40 m、室外和小鎮 400 m。**沒有其他自訂的距離或角度** | `round-eyes.js`（`FLOOR`、`HIGHEST`、`BODY`）、`director.js`（`REACH`）、`index.js`（`WIDEST_FOV`） | 無 | `tests/round-eyes.test.js`、`tests/play-camera-pivot.test.js`、`tests/map-view.test.js` |
 | **人的調整什麼時候歸零** | 點兩下還原；重新開頁面**保留**（issue 1185）。換場景時歸零：⚠ 目前在好幾個地方各自歸零，**等人決定**：1. 只有人點兩下才歸零；2. 換場景也歸零。決定後收成一個地方 | `devices/stage-camera/adjust.js`（重開保留：`devices/code` 的 `keepView`／`takeView`） | 無 | `tests/camera-gestures.test.js`、`tests/code-files.test.js` |
 | **手指怎麼變成轉動、縮放** | 一指轉、兩指或滾輪縮放、點兩下還原；每個地方一樣快 | `devices/touch/camera-gestures.js` | 無 | `tests/camera-gestures.test.js` |
-| **現在人能不能動鏡頭** | 隨時都可以（2026-12-19「暫停也可以動鏡頭」「這些rule 都很奇怪」）：暫停也可以；表演結束滑向瑜伽墊時，人一碰，滑行馬上結束，鏡頭交給人；看貓時，滑到貓面前那一段是程式的，到了之後人可以繞著貓轉、縮放，離開後人原本的角度回來（「看貓的時候，相機的移動，前面是程式決定，之後人還是可以移動」）；選單開著時表演照停住那一刻重擺鏡位，人改了才重畫。程式在動鏡頭只剩兩段滑行：滑到貓、從貓滑回 | `app.js` 的 `whoMoves()`（每一格都問，畫面停住時也問） | 無 | `tests/menu-show-camera.test.js` |
+| **現在人能不能動鏡頭** | 隨時都可以（2026-12-19「暫停也可以動鏡頭」「這些rule 都很奇怪」）：暫停也可以；表演結束滑向瑜伽墊時，人一碰，滑行馬上結束，鏡頭交給人；看貓時，滑到貓面前那一段是程式的，到了之後人可以繞著貓轉、縮放，離開後人原本的角度回來（「看貓的時候，相機的移動，前面是程式決定，之後人還是可以移動」）；選單開著時表演照停住那一刻重擺鏡位，人改了才重畫。程式在動鏡頭只剩兩段滑行：滑到貓、從貓滑回 | `app.js` 的 `whoMoves()`（每一格都問，選單開著時也問）：只看 `kittenLook.gliding`（`coach/roam/kitten-look.js`：滑到貓、滑回的那兩段）；滑向瑜伽墊由人的手指結束：`app.js` 手勢 `onChange` → `levels.endGlide()`（`flow/play-levels.js`）→ `player.endGlide()`（`coach/show/player.js`） | 看貓：滑行中、到了沒有（`gliding`）；表演：滑向瑜伽墊時可以被結束（`endGlide`） | `tests/menu-show-camera.test.js`、`tests/kitten-look.test.js`（繞著貓、離開後角度回來）、`scripts/release-test.mjs` issue 579 |
 | **擋在鏡頭前的山坡** | 鏡頭在某一邊山坡後面、那邊會擋住小鎮時，那一邊不畫；站在那邊的東西（上山的路、塔的房子）跟著一起不畫，塔頂上看全部都畫 | `coach/roam/mountains.js`（`sideOver`、`alongSide`、`follow`） | 自己站在哪一邊（`playMode.slope.put`） | `tests/play-camera-pivot.test.js` |
 | **有沒有東西擋住** | 同一組點（眼睛、胸、手臂、腳），透明和只加光的東西不算擋 | `show-kit/sight.js`（場地太大時 `coach/show/way-back.js` 用粗圖問同一組點） | 從哪看、看哪、有哪些東西 | `tests/sight.test.js` |
 | **從高處看小鎮** | 場地說自己現在多高（`overTown`），就把真的小鎮搬到腳下；不另外做一個假的。離開就放回原位 | `flow/overlook.js`（塔頂、電梯的位置：`show-kit/tower-spots.js`） | 多高 | `tests/overlook.test.js` |
 
 「俯瞰街景」從 170 m 高看整個小鎮：那是一個**鏡位**，不是限制，人還是可以拉到 400 m。
-唯一「以眼睛當相機」的是點小貓（`coach/roam/kitten-look.js`）：那是從她的眼睛看出去，不是人在轉鏡頭。
+唯一「以眼睛當相機」的是點小貓（`coach/roam/kitten-look.js`）：程式把鏡頭滑到她的眼睛前、看著貓；到了之後人繞著貓轉、縮放（同一條 `laid` 規則，中心是貓），點一下滑回、人原本的角度回來。
 
 ## 顯示卡、記憶體、AI
 
@@ -40,7 +40,7 @@
 | **相機、麥克風、聲音三顆按鈕** | 按鈕顯示和切換的都是「人要不要」；系統不允許時按鈕加記號，點別處不會再問，再按一下就關；回到 App 才再問一次 | `flow/default-media.js` | 無 | `tests/default-media.test.js` |
 | **聲音歸誰** | 一次只給一邊，她先說 | `devices/sound-out/floor.js` | 要說的話、要放的音樂 | `tests/sound-out.test.js` |
 | **在前面還是在背景** | `away`／`back` 每次只說一次；整頁要走了再說 `gone` | `devices/display/front.js`（只有它監聽 `visibilitychange`、`pagehide`、`pageshow`、`focus`、`blur`） | 自己要停什麼、回來要做什麼 | `tests/front.test.js` |
-| **暫停** | **暫停只是教練暫停**：教練的課、表演和音樂、她說話、她走跳舞一起停、一起繼續；畫面、小貓、鏡頭照常（見 `docs/MODULES.md` 的「暫停模組」）。選單開著時畫面停在最後一格（issue 618），人動鏡頭才重畫 | `flow/pause.js` | 自己怎麼停、怎麼繼續 | `tests/issues-618-620.test.js`、`tests/level-panel.test.js` |
+| **暫停** | **暫停只是教練暫停**：教練的課、表演和音樂、她說話、她走跳舞一起停、一起繼續；畫面、小貓、鏡頭照常（見 `docs/MODULES.md` 的「暫停模組」）。選單開著時畫面停在最後一格（issue 618），人動鏡頭才重畫 | `flow/pause.js`（誰按住、誰停）；選單開著畫面不畫：`app.js` 主迴圈的 `pause.reasons.includes('menu')` 那一段（`pausedAdjust`：打開時的鏡頭調整，人改了才重排表演鏡位、才重畫） | 自己怎麼停、怎麼繼續（課、表演和音樂、說話、走跳舞）；畫面、小貓、鏡頭不登記暫停 | `tests/issues-618-620.test.js`、`tests/level-panel.test.js`、`tests/menu-show-camera.test.js`、`tests/picture.test.js`、`scripts/release-test.mjs` issue 618 |
 | **重新開頁面記得什麼** | 地圖上的位置（issue 787）和人的鏡頭調整（issue 1185），只記到這次關掉 App 為止 | `devices/code/index.js`（`keepPlace`／`takePlace`、`keepView`／`takeView`） | 無 | `tests/code-files.test.js` |
 | **下載** | 都經過同一個入口，事先把要下載的提出來 | `devices/net` | 網址和用途 | `tests/layers.test.js` |
 
