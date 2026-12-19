@@ -34,7 +34,8 @@ export function createMapView({ stageCamera, playMode, phase, opening = () => fa
       roomNear ??= camera.near; const d = camera.position.distanceTo(controls.target), k = onMap() ? Math.max(0, Math.min(1, (d - NEAR_VIEW) / (fit() - NEAR_VIEW))) : 0, n = Math.max(roomNear, d * .25 * k);
       if (Math.abs(camera.near - n) > 1e-3) { stageCamera.near = n; stageCamera.project(); }
     },
-    /** The street view, high behind her, at once. facing: the way she faces as she comes onto the map (play-mode.js aim). */
-    mapView(facing = null) { if (playMode.active()) playMode.aim?.('street', { now: true, facing }); },
+    /** The street view, high behind her, at once. facing: the way she faces as she comes onto the map (play-mode.js aim).
+     *  wide: out of a building, the whole town instead, every house in reach of a finger (issue 1302). */
+    mapView(facing = null, { wide = false } = {}) { if (playMode.active()) playMode.aim?.(wide ? 'town' : 'street', { now: true, facing }); },
   };
 }
