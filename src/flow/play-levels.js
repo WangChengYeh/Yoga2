@@ -398,7 +398,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
     const hit = gates.hit(x, y, camera);
     // What the tap reached (issue 625: taps on the town and nothing to say where they landed).
     onRuntime('tap', { phase: hit?.level ? 'level' : hit?.chapter ? 'chapter' : 'nothing', code: hit?.level || (hit?.chapter ? `chapter-${hit.chapter}` : `${x.toFixed(2)}:${y.toFixed(2)}`) });
-    if (!hit) return false;
+    if (!hit) return playMode.tapStreet?.(x, y) || false; // the paving: she walks there (issue 1309)
     if (hit.level) { if (!hit.open) say('這一關還沒開，先完成前一關。'); else walkTo(hit.level); return true; }
     if (hit.chapter) { if (hit.open) walkTo({ chapter: hit.chapter }); return true; }
     return false;

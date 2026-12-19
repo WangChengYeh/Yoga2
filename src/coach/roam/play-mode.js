@@ -18,7 +18,7 @@ const TOWN_WIDE = 90; // m round the town's middle the camera's walls are known:
 import { createTaxiRide } from './taxi-ride.js?v=0.19.27';
 import { createTownKittens, besideKitten } from './play-kittens.js?v=0.19.27';
 import { createPetFollow, findSeat } from './pet-follow.js?v=0.19.27';
-import { routeTo, walkLength } from './level-layout.js?v=0.19.27';
+import { routeTo, walkLength, onWay } from './level-layout.js?v=0.19.27';
 import { ROAD } from './road.js?v=0.19.27';
 // The town with its car's road, in metres: how far the map's camera goes to fill the screen with it (map-view.js townFit).
 const TOWN_SIZE = Object.freeze({ x0: -ROAD.west - ROAD.width / 2, x1: ROAD.x + ROAD.width / 2, z0: ROAD.end - ROAD.width / 2, z1: ROAD.z + ROAD.width / 2 });
@@ -101,6 +101,17 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
     if (ride.on) { const { phase, to } = ride.state; if (to === 'hill' && spot.hill && phase !== 'walk') { onward = walk; return true; } ride.cancel('another-way'); }
     coach.run([{ name: 'stop' }]); const from = onHill(coach.state) ? 'hill' : nearestStop(), to = onHill(coach.state) ? 'east' : 'hill'; if (from === 'hill' && spot.hill) return walk();
     if (!ride.call(from, to)) return false; onward = walk; aim('street'); return true;
+  }
+  // A tap on the town's paving (issue 1309: 「任何紅磚道都可以點，就是走過去停在那」): where the finger's line meets the ground, if
+  // that is a street or the mat's square, she walks there along the streets and stands. No raycast: the ground there is flat (y 0).
+  const under = new THREE.Vector3();
+  function tapStreet(x, y) {
+    if (!active || !worldShown) return false;
+    under.set(x, y, .5).unproject(camera).sub(camera.position); if (under.y >= -1e-6) return false;
+    const k = -camera.position.y / under.y, at = { x: camera.position.x + under.x * k, z: camera.position.z + under.z * k };
+    if (!onWay(at.x, at.z)) return false;
+    onRuntime('tap', { phase: 'street', code: `${at.x.toFixed(1)}:${at.z.toFixed(1)}` }); mark('command', { said: '走到這裡', steps: ['walk-to'] });
+    return goTo(at) !== false;
   }
   const takeTaxi = id => { if (!active || !worldShown) return null; const at = STOPS[id]; return ride.call(id) ? `好，到${at.name}坐計程車，去${STOPS[otherStop(id)].name}。` : ride.riding ? '已經在計程車上了。' : `好，正要去${at.name}坐計程車。`; };
   const nearestStop = () => onHill(coach.state) ? 'hill' : Object.values(STOPS).filter(s => !s.hill).reduce((a, b) => (walkLength(coach.state, b) < walkLength(coach.state, a) ? b : a)).id;
@@ -374,7 +385,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
   const alive = () => { const t = clock(), dt = Math.min(.25, Math.max(0, t - aliveAt)); aliveAt = t; drive(dt, null); cats.update(t); world.userData.update(t); };
   // What stands on a slope goes with it when that side is not drawn (issue 1159): the tower's house on the hill.
   const slope = { put: (object, x, z) => mountains.userData.alongSide(object, sideOf(x, z)), drop: object => mountains.userData.forget(object) };
-  return { follow, prepare: () => again(), setPet: next => { pet.set(next); again(); } /* her pet in the town: { kind, look } or null (flow/my-pets.js says which) */, get pet() { return pet.spot; }, slope, taxiStops, alive, setMode, run, speech, cheer, get timeline() { return timeline.map(e => ({ ...e })); }, go, goTo, place, update, setWorld, world, setLevelTool: fn => { levelTool = fn; }, setLeave: fn => { leave = fn; }, active: () => active,
+  return { follow, tapStreet, prepare: () => again(), setPet: next => { pet.set(next); again(); } /* her pet in the town: { kind, look } or null (flow/my-pets.js says which) */, get pet() { return pet.spot; }, slope, taxiStops, alive, setMode, run, speech, cheer, get timeline() { return timeline.map(e => ({ ...e })); }, go, goTo, place, update, setWorld, world, setLevelTool: fn => { levelTool = fn; }, setLeave: fn => { leave = fn; }, active: () => active,
     // The camera (issue 206): aim at a shot; hold the director while something else moves the camera
     // (a door opening); the bird's-eye view (「俯瞰街景」) and how far and how low it may go are the map's.
     // 相機遠近 changed (issue 222): it glides to the new distance.
