@@ -99,3 +99,11 @@ test('issue 1309 (「任何紅磚道都可以點，就是走過去停在那」):
   }
   assert.ok(!onWay(16, 9)); assert.equal(tapAt(16, 9), false, 'a lawn between the houses');
 });
+
+test('issue 1331 (「鏡頭在山坡上，控制不好」): on the hill road, tilted far down (the person\'s −34° from the town view), nothing of the slope stands between the camera and her eyes', () => {
+  for (const shot of ['street', 'close']) for (const turnDeg of [-12, 60, 150, -120]) {
+    const t = town(); t.stage.walls = null; t.play.place(49.66, 20.23, .62); t.play.aim(shot, { now: true }); t.person.set({ turnDeg, upDeg: -34, zoom: .83 }); t.run(10);
+    const g = t.stage.ground, at = [49.66, 20.23], eyes = new THREE.Vector3(at[0], g(...at) + EYE_Y, at[1]), cam = t.camera.position;
+    for (let k = 1; k <= 20; k++) { const p = cam.clone().lerp(eyes, k / 20 - .001); assert.ok(p.y >= g(p.x, p.z) - .01, `${shot} ${turnDeg}°: ${(k * 5)}% of the way the slope is over the line (${p.y.toFixed(2)} < ${g(p.x, p.z).toFixed(2)})`); }
+  }
+});

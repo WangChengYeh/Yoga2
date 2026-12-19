@@ -11,7 +11,7 @@
 // fingers and the picture after they lift are the same one (issue 902).
 import { nearness, PLAY_FOV } from './director.js?v=0.19.39';
 
-export const FLOOR = .12, HIGHEST = 89, BODY = .3; // only what the world has (the person, 2026-12-19: 「物理世界沒有的限制通通拿掉」): the camera is not under the ground (m over it), nor inside her (BODY: her body's radius, as play-car.js; below her eyes); 89°: straight above has no up
+export const FLOOR = .12, HIGHEST = 89, BODY = .3, ALONG = Object.freeze([.25, .5, .75, 1]); // only what the world has (the person, 2026-12-19: 「物理世界沒有的限制通通拿掉」): the camera is not under the ground (m over it), nor inside her (BODY: her body's radius, as play-car.js; below her eyes); 89°: straight above has no up
 const RAD = Math.PI / 180, clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const angle = v => Math.asin(clamp(v, -1, 1));
 
@@ -38,9 +38,13 @@ export function roundEyes(shot, eyes, { turnDeg = 0, upDeg = 0, zoom = 1 } = {},
   const r = s.r * zoom, lens = Math.tan(fov * RAD / 2) / Math.tan(PLAY_FOV * RAD / 2), k = zoom < 1 ? nearness(r * lens, s.r * lens) : 0, keep = zoom < 1 ? zoom * (1 - k) : 1;
   const down = over && zoom > 1 ? Math.atan2(eyes[1] - over[1], Math.hypot(eyes[0] - over[0], eyes[2] - over[2])) : null;
   const own = down != null && down > s.el ? s.el + (down - s.el) * (1 - 1 / zoom) : s.el * (1 - k), az = s.az + turnDeg * RAD, wanted = own + upDeg * RAD;
-  // As low as the ground under the camera lets it: the ground where it would stand, found again from there (three steps reach it on a slope).
+  // As low as the ground lets it: under the camera and all the way from it to her eyes, nothing of the ground between (issue 1331:
+  // 「鏡頭在山坡上，控制不好」: under the camera was low, the slope between stood before her). Found again from there (three steps reach it on a slope).
   let low = angle((FLOOR - eyes[1]) / r);
-  for (let i = 0; i < 3; i++) { const e = Math.max(wanted, low), x = eyes[0] + r * Math.cos(e) * Math.sin(az), z = eyes[2] + r * Math.cos(e) * Math.cos(az); low = angle((ground(x, z) + FLOOR - eyes[1]) / r); }
+  for (let i = 0; i < 3; i++) {
+    const e = Math.max(wanted, low), dx = r * Math.cos(e) * Math.sin(az), dz = r * Math.cos(e) * Math.cos(az);
+    low = Math.max(...ALONG.map(f => angle((ground(eyes[0] + dx * f, eyes[2] + dz * f) + FLOOR - eyes[1]) / (r * f))));
+  }
   low = Math.max(low, -Math.acos(Math.min(1, BODY / r))); // not inside her
   const el = clamp(wanted, Math.min(own, low), Math.max(own, HIGHEST * RAD));
   return { ...stand({ az, el, r, aim: s.aim.map((v, i) => eyes[i] + (v - eyes[i]) * keep) }, eyes), r, upDeg: (el - own) / RAD };
