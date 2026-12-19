@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import * as THREE from 'three';
-import { roundEyes, seen, changeTo, FLOOR } from '../src/devices/stage-camera/round-eyes.js';
+import { roundEyes, seen, changeTo, FLOOR, BODY } from '../src/devices/stage-camera/round-eyes.js';
 import { STREET, closeShot, rideShot, rowShot } from '../src/devices/stage-camera/director.js';
 
 const EYES = [0, 1.5, 0];
@@ -44,6 +44,14 @@ test('issue 1155: down to the ground under the camera and no lower, on flat grou
   const low = { pos: [0, .5, 4], target: [0, 1, 0] }; assert.ok(Math.abs(seen(roundEyes(low, EYES, { turnDeg: 40 }, { ground: () => 1 }), EYES).el - seen(low, EYES).el) < 1e-9);
 });
 // No second set of rules anywhere (「不該有例外」).
+test('issue 1155: pinched all the way in at the lowest, the camera stays out of her (BODY from where she stands), the same everywhere', () => {
+  const eyes = [0, 1.6, 0], shot = { pos: [0, 31, 4], target: [0, 1, 0] }, r = seen(shot, eyes).r;
+  for (const zoom of [1.2 / r, .6 / r, .3 / r]) {
+    const out = roundEyes(shot, eyes, { upDeg: -180, zoom }), side = Math.hypot(out.pos[0] - eyes[0], out.pos[2] - eyes[2]);
+    assert.ok(side >= Math.min(BODY, out.r) - 1e-9, `zoom ${zoom.toFixed(3)}: ${side.toFixed(2)} m from her`);
+    assert.ok(out.pos[1] >= FLOOR - 1e-9);
+  }
+});
 test('only round-eyes.js lays the person over a shot, only camera-gestures.js turns fingers into it', () => {
   const root = new URL('../src/', import.meta.url), files = readdirSync(root, { recursive: true }).filter(f => f.endsWith('.js')), code = f => readFileSync(new URL(f, root), 'utf8');
   const having = re => files.filter(f => re.test(code(f))).sort();

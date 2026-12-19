@@ -11,7 +11,7 @@
 // fingers and the picture after they lift are the same one (issue 902).
 import { nearness, PLAY_FOV } from './director.js?v=0.18.113';
 
-export const FLOOR = .12, HIGHEST = 89; // nobody looks from under the ground (m over the ground under the camera), nor from past straight above (degrees)
+export const FLOOR = .12, HIGHEST = 89, BODY = 1; // nobody looks from under the ground (m over the ground under the camera), nor from past straight above (degrees), nor from under her up close (BODY: m from the line she stands on, below her eyes; 1.2 m away that is her hips)
 const RAD = Math.PI / 180, clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const angle = v => Math.asin(clamp(v, -1, 1));
 
@@ -37,6 +37,7 @@ export function roundEyes(shot, eyes, { turnDeg = 0, upDeg = 0, zoom = 1 } = {},
   // As low as the ground under the camera lets it: the ground where it would stand, found again from there (three steps reach it on a slope).
   let low = angle((FLOOR - eyes[1]) / r);
   for (let i = 0; i < 3; i++) { const e = Math.max(wanted, low), x = eyes[0] + r * Math.cos(e) * Math.sin(az), z = eyes[2] + r * Math.cos(e) * Math.cos(az); low = angle((ground(x, z) + FLOOR - eyes[1]) / r); }
+  low = Math.max(low, -Math.acos(Math.min(1, BODY / r))); // close in and low, the camera would stand in her legs (pinched in at the map's lowest)
   const el = clamp(wanted, Math.min(own, low), Math.max(own, HIGHEST * RAD));
   return { ...stand({ az, el, r, aim: s.aim.map((v, i) => eyes[i] + (v - eyes[i]) * keep) }, eyes), r, upDeg: (el - own) / RAD };
 }
