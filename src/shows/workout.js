@@ -12,6 +12,8 @@ export { BAR, BOX };
 const FRONT = [Math.sin(BOX.turn), Math.cos(BOX.turn)], FROM = [BOX.x + FRONT[0] * 1.05, BOX.z + FRONT[1] * 1.05];
 const BOX_YAW = Math.atan2(-FRONT[0], -FRONT[1]) * 180 / Math.PI, OUT = BOX_YAW + 180, BACK = BOX_YAW + 360; // facing the box, away from it, and the box again
 const SWING = [0, -.6], SLAM = [0, .3];
+// The medicine ball: its radius, where it lands in front of her feet, and when in the throw it leaves her hands (of the move down).
+const BALL = .16, LAND = .42, RELEASE = .45;
 
 const POSE = {
   stand: { LeftArm: [[Z, -75]], RightArm: [[Z, 75]] },
@@ -38,6 +40,8 @@ const POSE = {
   // Medicine ball: overhead (the ball between her hands), and the slam to the floor in front of her feet.
   over: { Spine: [[X, -6]], LeftArm: [[Y, -90], [X, -80]], RightArm: [[Y, 90], [X, -80]] },
   slam: { LeftUpLeg: [[X, -60]], RightUpLeg: [[X, -60]], LeftLeg: [[X, 80]], RightLeg: [[X, 80]], Spine: [[X, 35]], Spine1: [[X, 15]], Neck: [[X, -25]], LeftArm: [[Y, -90], [X, 20]], RightArm: [[Y, 90], [X, 20]] },
+  // Down to the ball on the floor to pick it up (issue 1338: 「球怎麼拿」): a deep squat, the back long, the arms down to it.
+  scoop: { LeftUpLeg: [[X, -95]], RightUpLeg: [[X, -95]], LeftLeg: [[X, 120]], RightLeg: [[X, 120]], LeftFoot: [[X, -15]], RightFoot: [[X, -15]], Spine: [[X, 55]], Spine1: [[X, 15]], Neck: [[X, -35]], LeftArm: [[Y, -90], [X, 55]], RightArm: [[Y, 90], [X, 55]] },
   flex: { LeftArm: [[Z, 8]], RightArm: [[Z, -8]], LeftForeArm: [[Z, 105]], RightForeArm: [[Z, -105]], Spine: [[X, -3]] },
 };
 // What she holds is in closed hands (issue 910).
@@ -67,7 +71,7 @@ const KEYS = Object.freeze([
   k(18.6, 'dip', BOX.top, [BOX.x, BOX.z], OUT), k(18.82, 'drop', 0, [(FROM[0] + BOX.x) / 2, (FROM[1] + BOX.z) / 2], OUT, true), k(19, 'land', 0, FROM, OUT, true), k(19.3, 'stand', 0, FROM, OUT),
   k(19.45, 'stepL', 0, FROM, OUT + 55), k(19.6, 'stand', 0, FROM, OUT + 95), k(19.75, 'stepR', 0, FROM, OUT + 145), k(19.9, 'stand', 0, FROM, BACK), k(20.1, 'crouch', 0, FROM, BACK),
   k(20.45, 'tuck', 0, [(FROM[0] + BOX.x) / 2, (FROM[1] + BOX.z) / 2], BACK, true), k(20.8, 'crouch', BOX.top, [BOX.x, BOX.z], BACK, true), k(21.5, 'victory', BOX.top, [BOX.x, BOX.z], BACK), k(22.3, 'victory', BOX.top, [BOX.x, BOX.z], BACK),
-  k(22.5, 'over', 0, SLAM), k(23.1, 'over', 0, SLAM), k(23.4, 'slam', 0, SLAM), k(23.8, 'slam', 0, SLAM), k(24.5, 'over', 0, SLAM), k(24.8, 'over', 0, SLAM), k(25.1, 'slam', 0, SLAM), k(25.5, 'slam', 0, SLAM),
+  k(22.5, 'over', 0, SLAM), k(23.1, 'over', 0, SLAM), k(23.4, 'slam', 0, SLAM), k(23.9, 'scoop', 0, SLAM), k(24.5, 'over', 0, SLAM), k(24.8, 'over', 0, SLAM), k(25.1, 'slam', 0, SLAM), k(25.6, 'scoop', 0, SLAM),
   k(26.2, 'over', 0, SLAM), k(26.5, 'over', 0, SLAM), k(26.8, 'slam', 0, SLAM), k(27.3, 'slam', 0, SLAM), k(27.75, 'stand', 0, SLAM), k(28.4, 'flex', 0, SLAM), k(30, 'flex', 0, SLAM),
 ]);
 export const SECONDS = 30;
@@ -80,7 +84,7 @@ export const PARTS = Object.freeze([
   { from: 27.75, caption: '練完了，接下來做瑜伽', say: '練完了，接下來做瑜伽放鬆', cam: { pos: [.4, 1.35, SLAM[1] + 3], look: [0, 1.1, SLAM[1]] } },
 ]);
 export const partAt = t => PARTS.reduce((p, q) => (t >= q.from ? q : p), PARTS[0]);
-export { POSE, KEYS };
+export { POSE, KEYS, BALL };
 
 const ease = u => u * u * u * (u * (u * 6 - 15) + 10);
 const clamp = u => Math.min(1, Math.max(0, u));
@@ -102,10 +106,18 @@ export default {
     const bell = new THREE.Group(), HANDLE = .014;
     bell.add(new THREE.Mesh(new THREE.SphereGeometry(.11, 24, 16), iron));
     const handle = new THREE.Mesh(new THREE.TorusGeometry(.065, HANDLE, 10, 24, Math.PI), iron); handle.position.y = .09; bell.add(handle);
-    const ball = new THREE.Mesh(new THREE.SphereGeometry(.16, 28, 20), new THREE.MeshStandardMaterial({ color: 0xc8352e, roughness: .8 }));
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(BALL, 28, 20), new THREE.MeshStandardMaterial({ color: 0xc8352e, roughness: .8 }));
     const seam = new THREE.Mesh(new THREE.TorusGeometry(.161, .006, 8, 40), new THREE.MeshStandardMaterial({ color: 0x222222 })); ball.add(seam);
     for (const o of [bell, ball]) { o.traverse(m => { m.castShadow = true; }); o.visible = false; world?.add(o); }
-    const ballRest = new THREE.Vector3();
+    // Both palms on the ball's sides (issue 1338): each hand round its middle, the fingers away from her shoulders.
+    const side = new THREE.Vector3(), reach = new THREE.Vector3(), shoulders = new THREE.Vector3();
+    function holdBall(at, k) {
+      rig.where('LeftArm', side).sub(rig.where('RightArm', shoulders)); rig.where('LeftArm', shoulders).add(rig.where('RightArm', reach)).multiplyScalar(.5); side.normalize();
+      for (const [name, g] of [['Left', 1], ['Right', -1]]) {
+        const palm = side.clone().multiplyScalar(-g), toward = at.clone().sub(shoulders); toward.addScaledVector(palm, -toward.dot(palm)).normalize();
+        hands.hold(name, { at, along: new THREE.Vector3().crossVectors(palm, toward).multiplyScalar(g), palm, elbow: side.clone().multiplyScalar(g).add(new THREE.Vector3(0, -.4, 0)), r: BALL, k });
+      }
+    }
 
     // The height for one key's pose standing on its floor (take-offs and landings of the jumps).
     const at = K => rig.stand(PQ, K.pose, K.pose, 0, K.x, K.z, K.yaw) + (K.on === 'bar' ? 0 : K.on);
@@ -119,6 +131,9 @@ export default {
     const CHIN = .13; // pulled up, she is this much nearer to the bar than her pose's own arms had her
     const hung = {}, toBar = pose => hung[pose] ||= (rig.stand(PQ, pose, pose, 0, 0, 0, 0), grip(a), [BAR.y - a.y, -a.z - rig.offset().z + (pose === 'pull' ? CHIN : 0)]);
     toBar('hang'); toBar('pull');
+    // Squatting, her pose's hands are this far from the ball on the floor: she lifts it from there as her body rises.
+    const y0 = rig.stand(PQ, 'scoop', 'scoop', 0, SLAM[0], SLAM[1], 0); rig.lift(y0); grip(a);
+    const down = new THREE.Vector3(SLAM[0] - rig.offset().x, BALL, SLAM[1] + LAND - rig.offset().z).sub(a);
     // Her hands stay where they took it (issue 910), an overhand grip a little wider than her shoulders.
     const hands = holder({ THREE, rig }), GRIP = .34;
     const onBar = k => { for (const [side, g] of [['Left', 1], ['Right', -1]]) hands.hold(side, { at: v.set(BAR.x + g * GRIP - rig.offset().x, BAR.y, BAR.z - rig.offset().z), along: new THREE.Vector3(-g, 0, 0), palm: new THREE.Vector3(0, -.65, 1), elbow: new THREE.Vector3(g * .55, -1, -.1), r: BAR.r, k }); };
@@ -161,17 +176,19 @@ export default {
         }
         ball.visible = t >= 22.5;
         if (ball.visible) {
-          // Slammed: it leaves her hands and reaches the floor before they do; picked up again from there.
-          if (key.t < 27.3) {
-            grip(a); a.y -= .02;
-            const next = KEYS[KEYS.indexOf(key) + 1], u = clamp((t - key.t) / Math.max(1e-6, next.t - key.t));
-            const floor = new THREE.Vector3(a.x, .16, a.z + .12);
-            if (key.pose === 'slam' && next.pose === 'slam') a.copy(floor);
-            else if (next.pose === 'slam') a.lerp(floor, u * u);
-            else if (key.pose === 'slam') a.copy(floor.lerp(a, ease(u)));
-            if (a.y < .16) a.y = .16; ballRest.copy(a);
-          }
-          ball.position.copy(ballRest); ball.rotation.x = t * 3;
+          // Issue 1338 (「球怎麼拿，怎麼使力」): held, both palms on its sides; thrown down from overhead, it reaches the floor
+          // before her hands; she squats down to it and lifts it in both hands. It never moves by itself.
+          const next = KEYS[KEYS.indexOf(key) + 1] || key, u = clamp((t - key.t) / Math.max(1e-6, next.t - key.t));
+          const land = v.set(SLAM[0] - rig.offset().x, BALL, SLAM[1] + LAND - rig.offset().z).clone();
+          grip(a); let k = 0;
+          if (key.t >= 27.3 || key.pose === 'slam' && next.pose !== 'scoop') a.copy(land);
+          else if (key.pose === 'slam') { a.copy(land); k = ease(u); }                                  // down to it
+          else if (key.pose === 'scoop') { a.addScaledVector(down, 1 - ease(u)); k = 1; }              // lifted as she stands up
+          else if (next.pose === 'slam') { const go = clamp((u - RELEASE) / (1 - RELEASE)); a.lerp(land, go * go); k = 1 - go; } // thrown
+          else k = 1;                                                                                   // overhead
+          // Held, it is where her two hands have it (where an arm is too short, the ball comes with the hands).
+          if (k > 0) holdBall(a, k); if (k === 1) { grip(a); a.y = Math.max(a.y, BALL); }
+          ball.position.copy(a); ball.rotation.x = t * 3;
         }
         // Each station its own shot, drifting a little; upright phones a wider lens.
         // The box jump's shot rises with her onto the box.

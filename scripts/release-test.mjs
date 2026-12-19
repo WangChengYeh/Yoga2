@@ -537,6 +537,8 @@ try {
     // Issue 1333 (「拍照畫面怎麼有腳架」): the show's things and her pet are left out of the city's photo.
     const i1333 = await page(`const v = new URL(document.querySelector('script[src*="app.js"]').src), get = async f => (await fetch(new URL(f + v.search, v))).text(); const [levels, perform] = await Promise.all([get('./flow/play-levels.js'), get('./show-kit/perform.js')]); return { near: levels.includes("['Yoga2ShowThings', 'Yoga2Pet'].flatMap(n => scene.getObjectsByProperty('name', n))"), named: perform.includes("group.name = 'Yoga2ShowThings';") };`);
     check('issue 1333: the tripod and the pet are not in the city\'s photo', i1333.near && i1333.named, i1333);
+    const i1338 = await page(`const v = new URL(document.querySelector('script[src*="app.js"]').src), w = await (await fetch(new URL('./shows/workout.js' + v.search, v))).text(); return { held: /function holdBall/.test(w), scoop: (w.match(/'scoop', 0, SLAM/g) || []).length };`);
+    check('issue 1338: the medicine ball is held in both palms and picked up from the floor', i1338.held && i1338.scoop === 2, i1338);
     // Issue 1302 (「離開這個building 的時候，要zoom out到可以點其它building」): out of a level, the map's shot is the whole town.
     const i1302 = await page(`const v = new URL(document.querySelector('script[src*="app.js"]').src), get = async f => (await fetch(new URL(f + v.search, v))).text(), levels = await get('./flow/play-levels.js'), play = await get('./coach/roam/play-mode.js'); return { exit: /mapView\\(facing, \\{ wide: true \\}\\)/.test(levels), town: /kind === 'town' \\? townShot\\(\\)/.test(play) };`);
     check('issue 1302: out of a building the camera shows the whole town, every house in reach', i1302.exit && i1302.town, i1302);
