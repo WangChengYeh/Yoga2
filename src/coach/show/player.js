@@ -275,6 +275,8 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
     },
     // Each frame: the glide to the mat and the mat opening.
     step() { settleStep(); unrollStep(); },
+    // The person touched the camera (2026-12-19: the person can always move it): the glide is done at once, theirs from there.
+    endGlide() { if (settle) { settle.start = -Infinity; settleStep(); } },
 
     // Everything is paused (pause.js, issue 578): the show stands still where it is, its music too.
     pause() {

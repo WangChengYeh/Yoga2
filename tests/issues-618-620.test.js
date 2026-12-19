@@ -9,11 +9,10 @@ const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
 // Issue 618 (「Menu 開啟的時候，沒有把畫布停下」): the picture is a part of the pause; the menu stops it, the person
 // talking does not (rule 3 stops the sound; the picture may go on).
 test('issue 618: the menu stops the picture; the person talking does not', () => {
-  const pause = createPause(); pause.register('picture', { pause() {}, resume() {} }, { except: ['hearing'] });
-  pause.hold('menu'); assert.equal(pause.isPaused('picture'), true); pause.release('menu'); assert.equal(pause.isPaused('picture'), false);
-  pause.hold('hearing'); assert.equal(pause.isPaused('picture'), false);
-  assert.match(app, /pause\.register\('picture',[^\n]*\{except:\['hearing'\]\}\)/);
-  assert.match(app, /if \(pause\.isPaused\('picture'\)\) \{ whoMoves\(\);[^\n]*if \(picture\.owes \|\| camera\.matrixWorld\.elements\.some\([^\n]*picture\.draw\(scene, camera\); \} return; \}/ /* a frame owed, or the person moved the camera (「暫停也可以動鏡頭」) */);
+  // 「暫停只是教練暫停」(2026-12-19): the picture is not a part of the pause; the menu open stops it in the frame loop.
+  assert.doesNotMatch(app, /pause\.register\('picture'/);
+  const pause = createPause(); pause.hold('menu'); assert.deepEqual(pause.reasons, ['menu']); pause.release('menu'); pause.hold('show-button'); assert.equal(pause.reasons.includes('menu'), false);
+  assert.match(app, /if \(pause\.reasons\.includes\('menu'\)\) \{ lastPlay = 0; whoMoves\(\);[^\n]*if \(picture\.owes \|\| camera\.matrixWorld\.elements\.some\([^\n]*picture\.draw\(scene, camera\); \} return; \}/ /* a frame owed, or the person moved the camera (「暫停也可以動鏡頭」) */);
 });
 
 // Issue 619 (「在街道螢幕會閃」): the town's ground layers at least 4 mm apart (the depth buffer tells apart ~1.5 mm at 50 m).

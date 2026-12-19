@@ -58,5 +58,5 @@ test('only round-eyes.js lays the person over a shot, only camera-gestures.js tu
   assert.deepEqual(having(/roundEyes\(/), ['devices/stage-camera/index.js', 'devices/stage-camera/round-eyes.js']);
   assert.deepEqual(having(/setupCameraGestures\(/), ['app.js', 'devices/touch/camera-gestures.js']);
   assert.deepEqual(having(/OrbitControls/), []);
-  assert.deepEqual(having(/\.laid\(/), ['coach/roam/play-mode.js', 'coach/show/player.js', 'devices/stage-camera/framing.js', 'devices/stage-camera/practice-view.js']);
+  assert.deepEqual(having(/\.laid\(/), ['coach/roam/kitten-look.js', 'coach/roam/play-mode.js', 'coach/show/player.js', 'devices/stage-camera/framing.js', 'devices/stage-camera/practice-view.js']);
 });

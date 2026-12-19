@@ -94,3 +94,14 @@ test('at the kitten the camera is in the coach\'s head: she is not drawn (issue 
   const t = town(); assert.equal(t.look.inside, false); t.look.tap(...t.where(0), 0); t.look.update(.05); assert.equal(t.look.inside, false, 'still on its way');
   t.run(.1, 2); assert.equal(t.look.inside, true); t.look.tap(0, 0, 3); t.look.update(3); assert.equal(t.look.inside, false, 'back again'); t.run(3, 2); assert.equal(t.look.inside, false);
 });
+
+test('the program glides to the kitten; there the person turns and zooms round it; their own setting from before comes back after (the person, 2026-12-19)', () => {
+  const t = town(); t.stage.person.set({ turnDeg: 30, zoom: 1.4 }); const before = t.stage.person.value;
+  t.look.tap(...t.where(0), 0); assert.equal(t.look.gliding, true, 'on the way it is the program\'s'); t.run(0, .3); assert.equal(t.look.gliding, true);
+  t.run(.3, 1); assert.equal(t.look.gliding, false, 'there it is the person\'s'); assert.deepEqual(t.stage.person.value, { turnDeg: 0, upDeg: 0, zoom: 1 });
+  const aim = t.controls.target.clone(), at = t.camera.position.clone(), r = at.distanceTo(aim);
+  t.stage.person.add({ turnDeg: 60 }); t.run(1.4, .1); const now = t.camera.position.clone();
+  assert.ok(now.distanceTo(at) > .1, 'it turned'); assert.ok(Math.abs(now.distanceTo(t.controls.target) - r) < .02, 'round the kitten'); assert.ok(t.controls.target.distanceTo(aim) < .05, 'the kitten stays the middle');
+  t.look.tap(.9, .9, 2); assert.equal(t.look.gliding, true, 'back is the program\'s'); t.run(2, 1); assert.equal(t.look.on, false);
+  assert.deepEqual(t.stage.person.value, before, 'theirs again');
+});

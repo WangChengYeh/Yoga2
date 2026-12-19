@@ -77,9 +77,8 @@ const pause=createPause({onChange:(on,reasons)=>runtimeLog.record('pause',{phase
   // Her voice is left out of 'hearing' (devices/mic/rules.js, rule 3): while the person talks everything stops, and she answers.
   pause.register('voice',{pause:()=>voicePanel?.hush(),resume:()=>voicePanel?.unhush()},{except:['hearing']}); // she stops talking; nothing new is said
   pause.register('sound',{pause:()=>soundOut.pause(),resume:()=>soundOut.resume()}); // the cheer music
-  // Issue 618 (「Menu 開啟的時候，沒有把畫布停下」): the 3D stands still and is not drawn while the menu is open; the last
-  // frame stays on the screen. Not for the person talking (rule 3 stops the sound, the picture may go on).
-  pause.register('picture',{pause(){},resume(){lastPlay=0;}},{except:['hearing']});
+  // 「暫停只是教練暫停」(2026-12-19): the pause stops the coach (her lesson, her show and its music, her voice), nothing
+  // else; the picture, the kittens and the camera go on. The menu open is not drawn (issue 618), in the frame loop below.
   // Walking, turning and dancing stand still in the frame loop (animate: no time passes for them while paused).
 }
 // 聲音輸出 (devices/sound-out): the shows' music, the cheer music, her voice. iPhone: the first tap starts them.
@@ -258,7 +257,7 @@ async function init() {
   createStageGestures({ element: picture.canvas, onTap: (x, y) => menu.close() || (carCameras?.on && carCameras.tap(x, y)) || outfit?.tap(x, y) || kittenLook?.tap(x, y, performance.now() / 1000) || carCameras?.tap(x, y) || playMode?.taxiStops.tap(x, y, picture.canvas.clientHeight || innerHeight) || levels?.tap(x, y), onRuntime: (type, data) => runtimeLog.record(type, data) });
   // What a move or a pinch does to the camera, in every place (devices/touch/camera-gestures.js, issue 907).
   let moved = null; const tellMoved = () => { moved ||= setTimeout(() => { moved = null; runtimeLog.record('camera-set', { place: stageCamera.source, ...stageCamera.person.value }); }, 600); };
-  setupCameraGestures(picture.canvas, { person: stageCamera.person, enabled: () => stageCamera.personCanMove, onChange: () => { practiceView?.unset(); tellMoved(); },
+  setupCameraGestures(picture.canvas, { person: stageCamera.person, enabled: () => stageCamera.personCanMove, onChange: () => { levels?.endGlide(); practiceView?.unset(); tellMoved(); },
     onReset: () => { if (stageOwner.is('lesson')) { setView('front'); autoFraming?.reset(); } runtimeLog.record('camera-reset', { place: stageCamera.source, reason: 'double-tap' }); } });
   // 顯示卡 (devices/gpu): the system took the 3D away, and gave it back.
   onContext(picture.canvas, {
@@ -347,13 +346,14 @@ async function init() {
   }
 }
 // May the person move the camera: decided here and nowhere else, the same in every place (issues 579, 907): always, unless
-// a kitten is looked at, or the camera glides from a show to the lesson. Paused too (the person, 2026-12-19: 「暫停也可以動鏡頭」). Asked each frame, also while
+// the camera glides to a kitten or back (there, they turn round it). The camera's glide from a show to the lesson gives way at their touch (the person, 2026-12-19:
+// 「這些rule 都很奇怪」). Paused too (the person, 2026-12-19: 「暫停也可以動鏡頭」). Asked each frame, also while
 // the picture stands still: it was not, and a drag behind the open menu turned the view once the menu closed.
 function whoMoves() {
-  const mine = state.ready && !kittenLook?.on && (!levels?.holdsCamera() || levels.drivesCoach());
+  const mine = state.ready && !kittenLook?.gliding; // the glide to the mat gives way at their touch (endGlide)
   stageCamera.personCanMove = mine;
 }
-let pausedAdjust = null; // the person's camera adjustment at the last paused frame
+let pausedAdjust = null; // the person's camera adjustment at the last frame with the menu open (null: it is shut)
 function animate(now) {
   if (framePending) return;
   framePending = true;
@@ -376,8 +376,10 @@ function animate(now) {
   lastRender = now-(now-lastRender)%interval;
   // The menu is open, a show is paused: the last frame stays (issue 618); one that was lost is drawn again, nobody moving (issue 834).
   // The person may turn the camera while paused: the picture is drawn again when the camera moved.
-  // A paused show lays its shot again at the moment it stands, with the person's turn and zoom (only when they changed).
-  if (pause.isPaused('picture')) { whoMoves(); const was = camera.matrixWorld.clone(), adj = JSON.stringify(stageCamera.person.value); if (levels?.drivesCoach() && adj !== pausedAdjust) levels.frame(); pausedAdjust = adj; if (!kittenLook?.on) stageCamera.update(); camera.updateMatrixWorld(); if (picture.owes || camera.matrixWorld.elements.some((v, i) => Math.abs(v - was.elements[i]) > 1e-6)) { framesDrawn++; drawn.look(scene); picture.draw(scene, camera); } return; }
+  // The menu is open (issue 618: 「Menu 開啟的時候，沒有把畫布停下」): the last frame stays; a show lays its shot again at the
+  // moment it stands, with the person's turn and zoom, only when they changed, and a frame is drawn only when the camera moved.
+  if (pause.reasons.includes('menu')) { lastPlay = 0; whoMoves(); const was = camera.matrixWorld.clone(), adj = JSON.stringify(stageCamera.person.value); pausedAdjust ??= adj; /* as it was when the menu opened */ if (levels?.drivesCoach() && adj !== pausedAdjust) levels.frame(); pausedAdjust = adj; if (!kittenLook?.on) stageCamera.update(); camera.updateMatrixWorld(); if (picture.owes || camera.matrixWorld.elements.some((v, i) => Math.abs(v - was.elements[i]) > 1e-6)) { framesDrawn++; drawn.look(scene); picture.draw(scene, camera); } return; }
+  pausedAdjust = null; // the menu is shut: the next time it opens starts from what is there then (one frame was drawn at the opening, release test 618)
   const cpuStarted=performance.now();
   if (levels?.drivesCoach()) {
     // A level's show (show-rig.js): the show poses the coach and moves the camera.
