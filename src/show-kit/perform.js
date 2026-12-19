@@ -32,20 +32,23 @@ export function performer({ THREE, rig, POSE, props, gaze = 'ahead' }) {
       walked = walking ? (way > .25 ? go * way / .55 : go * Math.abs(B.face - A.face) / 60) : 0;
       const swings = FREE.has(A.pose) && FREE.has(B.pose), side = Math.sin(walked * Math.PI), s = Math.abs(side) * walking, foot = side >= 0 ? 'step' : 'step2';
       const turn = bone => { q.copy(Q[from][bone]).slerp(Q[to][bone], v); if (s > 1e-3 && /Leg|Arm$/.test(bone) && (swings || !/Arm/.test(bone))) q.slerp(Q[foot][bone], /UpLeg|Leg/.test(bone) ? s : s * .5); return q; };
-      const floor = rig.apply(turn, mix('x'), mix('z'), A.face + (B.face - A.face) * go);
-      return { A, B, T, lin, floor };
+      const face = A.face + (B.face - A.face) * go, floor = rig.apply(turn, mix('x'), mix('z'), face);
+      return { A, B, T, lin, floor, face };
     }
     return (t, aspect, now = null) => {
-      let { A, B, T, lin, floor } = pose(t), y;
+      let { A, B, T, lin, floor, face } = pose(t), y;
       if (B.jump) { const y0 = height(A), y1 = height(B); ({ floor } = pose(t)); y = Math.max(floor + Math.min(A.on, B.on), y0 + (y1 - y0) * lin + 4.905 * T * T * lin * (1 - lin)); }
       else y = floor + A.on + (B.on - A.on) * ease(lin);
       rig.lift(y); if (!B.jump && gaze === 'ahead') eyesAhead(rig); // gaze 'pose': her head as the pose has it
       things.update?.(...(now || [t]));
       const part = PARTS.reduce((p, n) => (t >= n.from ? n : p), PARTS[0]), c = part.camera; rig.where('Hips', hips); const her = inShow(hips);
-      const look = c.look === 'her' ? [her.x, Math.max(.9, her.y + .15), her.z] : [...c.look], sway = c.sway == null ? Math.sin(t * .4) * .12 : Math.sin((now?.[0] ?? t) * .07) * c.sway, a0 = KEYS[1].t, push = c.push ? Math.sin(Math.PI * clamp((t - a0) / Math.max(.1, KEYS.at(-2).t - a0))) * c.push : 0, from = aspect < 1 && c.tall || c.at;
+      const look = c.look === 'her' ? [her.x, Math.max(.9, her.y + .15), her.z] : c.look ? [...c.look] : null, sway = c.sway == null ? Math.sin(t * .4) * .12 : Math.sin((now?.[0] ?? t) * .07) * c.sway, a0 = KEYS[1].t, push = c.push ? Math.sin(Math.PI * clamp((t - a0) / Math.max(.1, KEYS.at(-2).t - a0))) * c.push : 0, from = aspect < 1 && c.tall || c.at;
       const pos = c.follow ? [her.x + from[0] + sway, Math.max(.4, her.y - .95 + from[1]), her.z + from[2]] : [from[0] + sway, from[1], from[2] - push];
       const fov = aspect < 1 ? Math.min(62, (c.wide || 40) * 1.35) : c.wide || 40;
-      return { camera: { pos, look, fov }, caption: part.caption || '', banner: t < 2.5 ? name : '', venue: { t } };
+      // eyes (interface 1.7, 「從教練眼睛看出去」): the app puts the camera before her face; look: a point, or (none given) straight
+      // ahead the way she faces. pos stays for an app before 1.7.
+      const sight = c.eyes ? { eyes: true, look: Array.isArray(c.look) ? [...c.look] : [her.x + Math.sin(face * Math.PI / 180) * 10, her.y + .6, her.z + Math.cos(face * Math.PI / 180) * 10] } : { look };
+      return { camera: { pos, ...sight, fov }, caption: part.caption || '', banner: t < 2.5 ? name : '', venue: { t } };
     };
   }
   return { moves, dispose() { things.dispose?.(); world?.remove(group); disposeTree(group); } };

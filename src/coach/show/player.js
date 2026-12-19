@@ -28,7 +28,7 @@ export function showEndHold({ now, until, speaking, quietSince }, { wait, breath
 }
 
 // The glide from the show's last shot to the practice view, and the mat opening under her feet.
-const SETTLE_MS = 1600, MAT_MS = 700;
+const SETTLE_MS = 1600, MAT_MS = 700, FACE = .16; // FACE: metres before her eyes for a shot from them (as kitten-look.js)
 const wrapAngle = a => Math.atan2(Math.sin(a), Math.cos(a));
 
 /**
@@ -225,12 +225,17 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
       const ox = place?.mat?.x || 0, oz = place?.mat?.z || 0;
       // The show's own shot, near enough to her; then what the person changed, round her eyes as everywhere (stageCamera.laid).
       P.set(c.pos[0] - ox, c.pos[1], c.pos[2] - oz); look.set(c.look[0] - ox, c.look[1], c.look[2] - oz);
+      const eyes = playing.rig.where('Head', H).toArray(); eyes[1] += EYES_OVER_HEAD;
+      // Her own eyes (interface 1.7, camera.eyes; the person, 2026-12-19: 「數字門應該要有第一人稱視角」): the camera is in
+      // front of her face, looking the way the show says; her head is behind it. The finger plays the game, so nothing of the person's is laid on it.
+      if (c.eyes) { P.fromArray(eyes).addScaledVector(L.subVectors(look, P).normalize(), FACE); stageCamera.copyPosition(P); stageCamera.copyTarget(look); /* the camera's own update looks at its target */ stageCamera.fov = c.fov; stageCamera.near = .02; stageCamera.project(); stageCamera.lookAt(look); }
+      else {
       stageCamera.copyPosition(P); stageCamera.fov = c.fov; stageCamera.near = Math.min(camera.near, .05); stageCamera.project(); stageCamera.lookAt(look);
       if (!playing.player.live) keepBig(); // a live game's camera is its own (it looks down a track)
-      const eyes = playing.rig.where('Head', H).toArray(); eyes[1] += EYES_OVER_HEAD;
       // The show's own shot is where its maker placed it; what the person changed stops at a wall, as everywhere (stageCamera.laid).
       const view = stageCamera.laid({ pos: camera.position.toArray(), target: look.toArray(), placed: true }, eyes);
       stageCamera.stand(view); look.fromArray(view.target);
+      }
       if (place?.environment?.texture) scene.environmentIntensity = place.environment.intensity;
       // The score line and the move on one bar line: kept apart, so a move is never read as the name before it (report 700).
       slots.caption.set(named([banner, caption].filter(Boolean).join('　｜　')));
