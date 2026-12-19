@@ -534,6 +534,9 @@ try {
     // Issue 1298 (「左右滑動就是轉身，上下滑動就是頭」): a show's shot from her eyes takes the person's swipe (scripts/scenario.mjs tower: turned and tilted, paused too).
     const i1298 = await page(`const v = new URL(document.querySelector('script[src*="app.js"]').src), src = await (await fetch(new URL('./coach/show/player.js' + v.search, v))).text(); return { swipe: /if \\(c\\.eyes\\) \\{[^\\n]*stageCamera\\.fromEyes\\(/.test(src) };`);
     check('issue 1298: from her eyes in a show, a swipe turns her look', i1298.swipe, i1298);
+    // Issue 1333 (「拍照畫面怎麼有腳架」): the show's things and her pet are left out of the city's photo.
+    const i1333 = await page(`const v = new URL(document.querySelector('script[src*="app.js"]').src), get = async f => (await fetch(new URL(f + v.search, v))).text(); const [levels, perform] = await Promise.all([get('./flow/play-levels.js'), get('./show-kit/perform.js')]); return { near: levels.includes("['Yoga2ShowThings', 'Yoga2Pet'].flatMap(n => scene.getObjectsByProperty('name', n))"), named: perform.includes("group.name = 'Yoga2ShowThings';") };`);
+    check('issue 1333: the tripod and the pet are not in the city\'s photo', i1333.near && i1333.named, i1333);
     // Issue 1302 (「離開這個building 的時候，要zoom out到可以點其它building」): out of a level, the map's shot is the whole town.
     const i1302 = await page(`const v = new URL(document.querySelector('script[src*="app.js"]').src), get = async f => (await fetch(new URL(f + v.search, v))).text(), levels = await get('./flow/play-levels.js'), play = await get('./coach/roam/play-mode.js'); return { exit: /mapView\\(facing, \\{ wide: true \\}\\)/.test(levels), town: /kind === 'town' \\? townShot\\(\\)/.test(play) };`);
     check('issue 1302: out of a building the camera shows the whole town, every house in reach', i1302.exit && i1302.town, i1302);

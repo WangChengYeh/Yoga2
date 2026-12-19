@@ -15,7 +15,7 @@ export function performer({ THREE, rig, POSE, props, gaze = 'ahead' }) {
   const Q = rig.compile(POSE), BONES = Object.keys(rig.BONES), q = new THREE.Quaternion(), hips = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3();
   const heights = new Map(), height = k => { const key = `${k.pose}:${k.x}:${k.z}:${k.face}:${k.on}`; if (!heights.has(key)) heights.set(key, rig.stand(Q, k.pose, k.pose, 0, k.x, k.z, k.face) + k.on); return heights.get(key); };
   const hand = (side = 'both') => side === 'both' ? hand('left').clone().add(hand('right')).multiplyScalar(.5) : rig.where(rig.BONES[side === 'left' ? 'LeftHandMiddle1' : 'RightHandMiddle1'] ? (side === 'left' ? 'LeftHandMiddle1' : 'RightHandMiddle1') : side === 'left' ? 'LeftHand' : 'RightHand', side === 'left' ? a : b);
-  const group = new THREE.Group(), world = rig.stage.parent, off = rig.offset(); group.position.set(-off.x, 0, -off.z); world?.add(group);
+  const group = new THREE.Group(), world = rig.stage.parent, off = rig.offset(); group.name = 'Yoga2ShowThings'; /* flow/photo.js leaves them out of the city's photo */ group.position.set(-off.x, 0, -off.z); world?.add(group);
   const inShow = v => v.clone().add({ x: off.x, y: 0, z: off.z }); // positions are given in the show's own metres
   const things = props?.({ THREE, group, hand: side => inShow(hand(side)), where: bone => inShow(rig.where(bone, new THREE.Vector3())) }) || {};
   function moves({ KEYS, PARTS, name = '' }) {

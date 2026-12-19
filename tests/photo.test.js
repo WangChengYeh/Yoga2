@@ -47,3 +47,15 @@ test('the button comes when she is up there; the show takes one by itself, once'
   p.photo.step({ show, time: 5.1 }); p.photo.step({ show, time: 5.2 }); await new Promise(r => setTimeout(r, 5)); assert.equal(p.drawn.length, 2, 'one photo: the city and her'); assert.equal(p.photo.view.open, true);
   p.place.up = false; assert.equal(p.photo.view.open, false, 'the lesson begins: no 存照片 in its panel, before the next frame too (full test 2026-12-19)'); p.photo.step({}); assert.equal(p.photo.view.open, false, 'the lesson begins: the photo is not over her'); p.photo.leave();
 });
+
+test('issue 1333 (「拍照畫面怎麼有腳架」): what a show puts round her (the tower\'s camera on its legs) and her pet are left out of the city\'s photo, as the deck and she are', async () => {
+  const { loadCharacter } = await import('./helpers/character.js'), { createShowRig, captureRest } = await import('../src/coach/show/show-rig.js');
+  const model = await loadCharacter(), stage = new THREE.Group(), scene = new THREE.Scene(); stage.add(model); scene.add(stage);
+  const rig = createShowRig({ model, stage, rest: captureRest(model) }); rig.begin();
+  const { frame } = await (await SHOWS.tower()).default.build({ THREE, rig }); frame(20, .5); const { readFileSync } = await import('node:fs');
+  const things = scene.getObjectsByProperty('name', 'Yoga2ShowThings'); assert.equal(things.length, 1, 'the show\'s things in one group');
+  let legs = 0; things[0].traverse(m => { if (m.geometry?.parameters?.radiusTop === .012) legs++; }); assert.equal(legs, 3, 'the camera\'s three legs are in it');
+  const levels = readFileSync(new URL('../src/flow/play-levels.js', import.meta.url), 'utf8');
+  assert.match(levels, /near: \(\) => \[venue\?\.group, getCoach\(\)\?\.model, \.\.\.\['Yoga2ShowThings', 'Yoga2Pet'\]\.flatMap\(n => scene\.getObjectsByProperty\('name', n\)\)\]/);
+  assert.match(readFileSync(new URL('../src/coach/roam/pet-follow.js', import.meta.url), 'utf8'), /group\.name = 'Yoga2Pet'/);
+});
