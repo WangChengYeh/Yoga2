@@ -27,7 +27,9 @@ export function createPersonAdjust() {
     set(change) { value = { ...value, ...change }; value.turnDeg = turned(value.turnDeg); shownUp = null; edits++; },
     /** The stage camera: how much of upDeg is to be seen, and how near and far (times the place's own distance) it goes here. */
     showed(upDeg, times = REACH_TIMES) { shownUp = upDeg; reach = times; },
-    /** A new scene, or a double tap. */
+    /** Put aside for a while (a kitten's own shot, a check's own drag): zero now; the returned function puts it back as it was. */
+    aside() { const was = { ...value }; value = { turnDeg: 0, upDeg: 0, zoom: 1 }; shownUp = null; return () => { value = was; shownUp = null; }; },
+    /** A new scene (stageCamera.scene, the one rule), or a double tap. */
     reset() { value = { turnDeg: 0, upDeg: 0, zoom: 1 }; shownUp = null; reach = REACH_TIMES; },
   };
 }

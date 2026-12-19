@@ -23,7 +23,7 @@ test('issue 578: the lesson, the levels (show, music, dance end) and her voice a
 
 test('issue 579: one place decides who has the camera; nobody saves and restores it', () => {
   assert.equal((app.match(/personCanMove = /g) || []).length, 1);
-  assert.match(app, /const mine = state\.ready && !kittenLook\?\.gliding;[^\n]*\n\s+stageCamera\.personCanMove = mine;/);
+  assert.match(app, /const mine = state\.ready && !kittenLook\?\.gliding && !levels\?\.fingersForGame\(\);[^\n]*\n\s+stageCamera\.personCanMove = mine;/);
   // Release test 618: the value from the menu's last time was left over, and the first frame with it open was drawn.
   assert.match(app, /\n  pausedAdjust = null; \/\/ the menu is shut/);
   // 「這些rule 都很奇怪」: the glide to the mat does not take the camera; the person's touch ends it.

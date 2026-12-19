@@ -351,7 +351,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
     return loading.done < loading.total ? `下載場地中… ${loading.done} / ${loading.total}（${secs} 秒）` : `蓋場地中…（${secs} 秒）`;
   };
   function update() {
-    doorway.step(); player.step(); if (pausedAt == null && state.phase === 'show') { cur().step(); if (live.on) player.resetAdjust(); }
+    doorway.step(); player.step(); if (pausedAt == null && state.phase === 'show') { cur().step(); }
     if (!player.playing) overview();
     downloadAhead();
     ui.update();
@@ -472,7 +472,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
       // Issue 332 (「表演也要可以改變相機角度」): a finger drag turns the show's camera, held at one second of it.
       if (showOk && player.playing && picture?.canvas) {
         const el = picture.canvas, held = player.held, frames = n => new Promise(r => { const f = () => (--n > 0 ? requestAnimationFrame(f) : r()); requestAnimationFrame(f); });
-        this.holdShow(player.time); await frames(3);
+        this.holdShow(player.time); const putBack = stageCamera.person.aside(); await frames(3); // its own drag, theirs back after
         const before = camera.position.clone(), p = (type, x) => el.dispatchEvent(new PointerEvent(type, { pointerId: 77, pointerType: 'touch', isPrimary: true, clientX: x, clientY: 400, bubbles: true }));
         p('pointerdown', 100); for (let x = 120; x <= 220; x += 20) p('pointermove', x); p('pointerup', 220);
         // Up to a second for the camera to get there: three frames were too few on a busy phone (issue 429: turn
@@ -480,7 +480,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
         for (let n = 0; n < 60 && camera.position.distanceTo(before) <= .2; n++) await frames(1);
         const adj = player.adjust, moved = +camera.position.distanceTo(before).toFixed(2);
         step('issue 332: a drag turns the show camera', Boolean(adj && Math.abs(adj.turnDeg) > 10 && moved > .2), { adjust: adj, moved });
-        player.resetAdjust(); if (held == null) this.holdShow(null);
+        putBack(); if (held == null) this.holdShow(null);
       }
       dispatch({ type: 'skip' });
       const lessonOk = await wait('lesson', 8000); step('lesson starts', lessonOk && course.playing(), state.phase);
@@ -495,6 +495,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
     drivesCoach: () => player.playing,
     // The show has the camera: while it plays, and while the camera glides from its last shot to the mat.
     holdsCamera: () => player.busy, endGlide: () => player.endGlide(), // the person touched the camera: the glide to the mat is done
+    scene: () => `${{ 'to-mat': 'lesson', result: 'lesson' }[state.phase] || state.phase}:${state.level || ''}`, fingersForGame: () => live.on && state.phase === 'show', // a live game's drag is its own (數字門)
     // The lesson's camera in a level: how far back it may go there (place-behind.js).
     // Checks: where the coach's head and feet are on the screen now, during a show.
     showProbe: () => player.probe(),

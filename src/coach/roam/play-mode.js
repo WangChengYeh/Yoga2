@@ -155,7 +155,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
   const adjustSaid = () => { const a = person.value; return { turnDeg: Math.round(a.turnDeg) + 0, upDeg: Math.round(a.upDeg) + 0, zoom: +(1 / a.zoom).toFixed(2) }; };
   // kind: 'street' | 'close' | 'row' | 'ride' | 'keep'; now: jump there (a new place) instead of gliding.
   function aim(kind, { now = false, open: said = null } = {}) {
-    if (!active) return false; if (now) { open = said; person.reset(); edits = person.edits; }
+    if (!active) return false; if (now) { open = said; edits = person.edits; } // the person's adjustment: a new scene is stageCamera.scene's
     if (kind === 'keep' || !kind) return true;
     base = { ...(kind === 'street' ? STREET : kind === 'ride' ? rideShot(yaw) : kind === 'row' ? rowShot(camera.fov, camera.aspect) : clearClose()), kind };
     if (now) { glide = null; put(laid()); } else glideOn();
@@ -211,7 +211,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
     active = on;
     ride.cancel('play-mode', { place: false }); coachStage.visible = true;
     held = null; coach.reset(); cheerFollows(null);
-    glide = null; base = null; away = false; person.reset(); edits = person.edits;
+    glide = null; base = null; away = false; edits = person.edits; // to zero: stageCamera.scene (town / hall)
     // The stage goes back to the mat first, so the mat keeps its place when it is attached back.
     coachStage.position.set(0, 0, 0); coachStage.rotation.set(0, 0, 0); coachStage.updateMatrixWorld(true);
     if (mat) (on ? scene : coachStage).attach(mat); // the mat stays where it is while the coach walks

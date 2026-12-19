@@ -147,7 +147,6 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
     get time() { const s = seconds(); return s == null ? null : +s.toFixed(2); },
     get held() { return playing ? playing.held ?? null : null; },
     get adjust() { return playing ? person.value : null; },
-    resetAdjust() { person.reset(); },
     begin,
 
     // A ported show: the rig takes the coach, the show the camera; caption in the bottom bar. alive(): the level
@@ -189,7 +188,6 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
       const listening = voice.pause();
       playing = { rig, player, audio, listening, said: 0, started: now(), camera: { position: camera.position.clone(), fov: camera.fov, near: camera.near, target: controls?.target.clone() } };
       // The person's turn and zoom on top of the show's shots (issue 332), from zero for each show.
-      person.reset(); // a new scene
       until = endOf(now());
       if (waitTap) { playing.held = 0; playing.waitTap = startAudio; until = Infinity; listenForTap(); onRuntime('show', { phase: 'wait-tap', code: theShow.id }); changed(); }
       onRuntime('show', { phase: 'start', code: theShow.id });
@@ -247,7 +245,7 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
     leave() {
       const end = playing ? standing(playing.rig) : null, stage = playing?.rig.stage;
       const shot = playing ? { pos: camera.position.clone(), target: (controls?.target || look).clone(), fov: camera.fov } : null;
-      until = 0; this.stop(); person.reset(); // the lesson is a new scene
+      until = 0; this.stop(); // the lesson is a new scene: stageCamera.scene
       return { end, stage, shot };
     },
     settleAt({ end, stage, shot }) {

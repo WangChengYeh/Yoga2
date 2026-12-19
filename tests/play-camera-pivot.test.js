@@ -26,7 +26,8 @@ test('issue 305: what the person changed is on every shot, stays as she walks, a
   t.fingers({ turnDeg: 30, zoom: .5 }); const placed = t.camera.position.clone(); t.run(40); assert.ok(t.camera.position.distanceTo(placed) < 1e-6, 'nothing moves after the fingers lift');
   assert.deepEqual(t.play.state.adjust, { turnDeg: 30, upDeg: 0, zoom: 2 }); assert.ok(t.play.timeline.some(e => e.event === 'camera-set' && e.horizontalDeg === 30));
   const before = t.play.state.camera, from = t.eyes(); t.play.run([walk('left')]); t.run(200); assert.ok(t.eyes().distanceTo(from) > 1); assert.deepEqual(t.play.state.camera, before); assert.ok(Math.abs(before.distance - 30.9 / 2) < .2);
-  t.play.aim('street', { now: true }); assert.deepEqual(t.play.state.adjust, { turnDeg: 0, upDeg: 0, zoom: 1 }); assert.equal(t.play.state.camera.horizontalDeg, 0);
+  // A new scene (stageCamera.scene, the one rule, 2026-12-19 「換場景就歸零」): to zero.
+  t.stage.scene('town|map:'); t.stage.scene('town|enter:level-2'); t.play.aim('street', { now: true }); t.run(5); assert.deepEqual(t.play.state.adjust, { turnDeg: 0, upDeg: 0, zoom: 1 }); assert.equal(t.play.state.camera.horizontalDeg, 0);
 });
 test('issue 710: swipe after swipe adds up, also while the camera glides to another shot or a command comes under the finger', () => {
   const t = town(); t.play.aim('street', { now: true }); t.run(5); t.fingers({ turnDeg: 10 }); t.fingers({ turnDeg: 15 }); assert.equal(t.play.state.adjust.turnDeg, 25);
