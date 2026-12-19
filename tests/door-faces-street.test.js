@@ -38,3 +38,11 @@ test('issue 1317 (「為什麼從瑜伽館出來就沒有整個鳥瞰城市」):
   const outs = [...src.matchAll(/playMode\.place\(at\.x, at\.z, facing\);[^\n]*\n\s*mapView\(([^)]*)\)/g)].map(m => m[1]);
   assert.equal(outs.length, 2, 'out of a level, out of the yoga hall'); for (const call of outs) assert.equal(call, 'facing, { wide: true }');
 });
+
+test('issue 1300 (「塔也要南北向的入口」): every door faces north or south, the tower\'s too (towards the town), and its door stands on the hill\'s level top', async () => {
+  const { HILL_SPOT, HILL, groundAt } = await import('../src/coach/roam/hill.js'), { gateSpots, GATES_PER_MAP } = await import('../src/coach/roam/level-layout.js');
+  for (const spot of [...gateSpots(GATES_PER_MAP), HILL_SPOT]) assert.ok(Math.abs(Math.abs(Math.sin(spot.heading)) - 1) < 1e-9, `faces north or south: ${spot.heading}`);
+  assert.ok(Math.abs(HILL_SPOT.heading + Math.PI / 2) < 1e-9, 'the tower faces the north (−x), where the town is');
+  assert.ok(HILL_SPOT.x < HILL_SPOT.cx && HILL_SPOT.z === HILL_SPOT.cz, 'its door on its north side');
+  assert.ok(Math.abs(groundAt(HILL_SPOT.x, HILL_SPOT.z) - HILL.top) < 1e-6, 'on the level top');
+});
