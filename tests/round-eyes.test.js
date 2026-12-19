@@ -61,3 +61,14 @@ test('only round-eyes.js lays the person over a shot, only camera-gestures.js tu
   assert.deepEqual(having(/\.fromEyes\(/), ['coach/roam/kitten-look.js'], 'from her own eyes: the stage camera lays the person on (issue 1226)');
   assert.deepEqual(having(/\.laid\(/), ['coach/roam/play-mode.js', 'coach/show/player.js', 'devices/stage-camera/framing.js', 'devices/stage-camera/practice-view.js']);
 });
+
+test('issue 1299 (「這個塔的目的就是要可以鳥看整個城市」): pulled out over what she overlooks, the camera rises to look down over her at it; as the shot near, and without anything under her nothing changes', () => {
+  const shot = { pos: [0, 1.5, 11], target: [0, 1.5, 0] }, eyes = [0, 1.5, 0], over = [0, -37, -58];
+  assert.deepEqual(roundEyes(shot, eyes, { zoom: 1 }, { over }).pos, shot.pos, 'as the lesson put it');
+  const plain = roundEyes(shot, eyes, { zoom: 36 }), far = roundEyes(shot, eyes, { zoom: 36 }, { over });
+  assert.ok(Math.abs(plain.pos[1] - 1.5) < 1e-6, 'nothing under her: straight back'); assert.ok(Number.isFinite(far.pos[1]));
+  const up = Math.atan2(far.pos[1] - eyes[1], Math.hypot(far.pos[0], far.pos[2] - eyes[2])), want = Math.atan2(eyes[1] - over[1], 58);
+  assert.ok(up > want * .9 && up <= want + 1e-6, `from far, along the line from the town up through her eyes: ${(up * 180 / Math.PI).toFixed(1)}° of ${(want * 180 / Math.PI).toFixed(1)}°`);
+  const half = roundEyes(shot, eyes, { zoom: 2 }, { over }), mid = Math.atan2(half.pos[1] - eyes[1], Math.hypot(half.pos[0], half.pos[2]));
+  assert.ok(mid > 0 && mid < up, 'it rises as it goes');
+});

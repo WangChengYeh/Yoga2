@@ -27,7 +27,7 @@ export function createStageCamera({ camera, controls = null }) {
   // Whom the camera follows now: 'lesson' (the practice view and its framing), 'map' (the town's director, a door)
   // 'show' (a show's shots, the glide to the mat) or 'kitten' (a close look at one, coach/roam/kitten-look.js). One function says it (app.js gives it; before that, anyone).
   let who = null, lent = null, sceneName; const refused = {};
-  let under = 0, walls = null, ground = () => 0, reach = REACH.venue; // what the place she is in says (walls below)
+  let under = 0, walls = null, ground = () => 0, reach = REACH.venue, overlooks = () => null; // what the place she is in says (walls below)
   const base = {
     camera, controls,
     /** What the person changed, added on the program's shot; a new scene resets it (adjust.js, issue 710). */
@@ -74,6 +74,8 @@ export function createStageCamera({ camera, controls = null }) {
     /** How far the place she is in is drawn, metres from her (REACH.venue; the tower, with the whole town under her: REACH.town, issue 1299):
      *  the farthest the person may take the camera there. */
     get reach() { return reach; }, set reach(m) { reach = m || REACH.venue; },
+    /** What the place she is in lets her overlook, far under her (the town under the tower, flow/overlook.js view): () => [x, y, z] or null. */
+    get overlooks() { return overlooks; }, set overlooks(f) { overlooks = f || (() => null); },
     /**
      * A source's own shot ({ pos, target, placed? }) with the person's change on it, the same way for every source and every
      * place (round-eyes.js): where the camera stands now. eyes: hers, [x, y, z]. far: how far this place goes, metres it stands
@@ -97,7 +99,7 @@ export function createStageCamera({ camera, controls = null }) {
       const at = origin || [0, 0, 0], world = v => v.map((n, i) => n + at[i]), own = seen(shot, eyes).r, change = this.person.value;
       const times = { min: Math.min(REACH.nearest / own / setting, 1), max: Math.max(far / own / setting, 1) };
       change.zoom = setting * Math.max(times.min, Math.min(times.max, change.zoom));
-      const out = roundEyes(shot, eyes, change, { fov: camera.fov, ground: (x, z) => ground(x + at[0], z + at[2]) - at[1] }); out.cut = 1;
+      const below = overlooks(), out = roundEyes(shot, eyes, change, { fov: camera.fov, ground: (x, z) => ground(x + at[0], z + at[2]) - at[1], over: below && below.map((v, i) => v - at[i]) }); out.cut = 1;
       const turned = Boolean(change.turnDeg || change.upDeg), from = shot.placed && !turned ? own : .6;
       const way = walls && out.r > from ? walls(world(eyes), world(out.pos), { from, most: out.r }) : Infinity;
       // Past where the widest lens still shows more, pinching out does nothing: the person's value stops there, so that pinching in answers at once.

@@ -235,3 +235,10 @@ export function chapterMap(order, chapterId, done, options) {
     door: nextChapter ? Object.freeze({ chapter: nextChapter, spot: doorSpot, open: isOpen(order, done, order.findIndex(l => l.chapter === nextChapter), options) }) : null,
   });
 }
+
+/** Where the two blocks' houses stand, all of them (issues 1311, 1299): { x0, x1, z0, z1, middle: [x, 0, z] } in the town's metres.
+ *  What a view of the whole town must show: out of a building (play-mode.js), from the tower (flow/overlook.js). */
+export const HOUSE_EXTENT = (() => {
+  const lots = [...SPOTS, ...LEFT_SPOTS].map(footprint), x0 = Math.min(...lots.map(f => f.x0)), x1 = Math.max(...lots.map(f => f.x1)), z0 = Math.min(...lots.map(f => f.z0)), z1 = Math.max(...lots.map(f => f.z1));
+  return Object.freeze({ x0, x1, z0, z1, middle: Object.freeze([(x0 + x1) / 2, 0, (z0 + z1) / 2]) });
+})();

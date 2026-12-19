@@ -133,6 +133,23 @@ WINEPREFIX=$PWD/prefix WINEDEBUG=-all PATH="$W:$PATH" wine <Yoga2 資料夾>/Yog
 
 Android 檔案只有用上傳金鑰簽名的才會上傳。
 
+## 情境測試
+
+人的話（2026-12-20）：「我們沒有scenario test, 這個塔的目的就是要可以鳥看整個城市」。單元測試看的是程式的數字，情境測試看的是**畫面上真的有沒有**：照人玩的步驟走（進關卡、看表演、跳過、拉遠），每一步拍照，並且用當下真的相機矩陣，數要看的東西有幾個在畫面上、沒被按鈕蓋住、沒被別的東西擋住。
+
+```bash
+node scripts/scenario.mjs tower
+```
+
+```bash
+node scripts/scenario.mjs tower --url https://wangchengye.github.io/Yoga2/
+```
+
+- 結果在 `test-results/scenario/<名字>/`：`result.json`（每一步的數字、哪些房子在畫面外／被蓋住／被擋住）和每一步的照片。有一步沒過，結束碼是 1。
+- 每次只開一個 Chrome。假鏡頭、假麥克風，不會用到電腦真的鏡頭。
+- 一個地方的目的寫成一個情境（`scripts/scenario.mjs` 的 SCENARIOS）。修一個「目的沒做到」的 issue，先寫情境、確定它在修之前會失敗，再修到通過。
+- 目前的情境：`tower`（瞭望鐵塔：塔頂那一拍、上課、拉到最遠，數城市的房子）。
+
 ## 隨機的人
 
 人，2026-12-17：「模擬人的使用測試，下一步是隨機的，要去哪裡就看有什麼選項，看到貓咪也許就點他，畫面隨機抽樣，Claude 檢查是否有問題，是否需要送issue」。固定步驟的測試只走想得到的路，這個走想不到的。

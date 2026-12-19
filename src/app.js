@@ -224,7 +224,7 @@ async function init() {
   // Whom the camera follows, and whose the fingers on the stage are: one answer, asked whenever someone writes
   // (docs/MODULES.md: 場景鏡頭的 follow、觸控的單一主人).
   stageCamera.follow(() => levels?.holdsCamera() ? 'show' : kittenLook?.on ? 'kitten' : playMode?.active() ? 'map' : 'lesson');
-  window.__yoga2CameraSource = () => ({ source: stageCamera.source, refused: stageCamera.refused, fingers: stageOwner.owner, eyes: herEyes(), camera: camera.position.toArray(), target: controls.target.toArray(), person: stageCamera.person.value, mayMove: stageCamera.personCanMove }); // checks, the debug bundle
+  window.__yoga2CameraSource = () => ({ source: stageCamera.source, refused: stageCamera.refused, fingers: stageOwner.owner, eyes: herEyes(), camera: camera.position.toArray(), target: controls.target.toArray(), lens: { world: camera.matrixWorld.toArray(), projection: camera.projectionMatrix.toArray() }, person: stageCamera.person.value, mayMove: stageCamera.personCanMove }); // checks, the debug bundle
   practiceView = createPracticeView({ document, picture, stageCamera: stageCamera.as('lesson'), camera, eyes: herEyes, resets: asked => (asked || !state.ready) && !playMode?.active(), after: () => { autoInsets?.refresh(); autoFraming?.reset(); } });
   renderCompletion=trackWebGLCompletion(renderer.getContext(),{onComplete:s=>{adaptive.recordGPU(s);taskLog.record('render.gpu',s.startMs,s.completedMs,{submittedMs:s.submittedMs,source:s.source});}});
   scenePhase='scene-setup';

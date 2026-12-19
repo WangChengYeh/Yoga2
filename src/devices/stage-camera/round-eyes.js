@@ -30,10 +30,14 @@ const stand = ({ az, el, r, aim }, eyes) => ({ pos: [eyes[0] + r * Math.cos(el) 
  * town has its hill and mountains, issue 1155): it comes down to FLOOR over it and no lower, the same everywhere. A place's own
  * shot may be lower and is left so.
  */
-export function roundEyes(shot, eyes, { turnDeg = 0, upDeg = 0, zoom = 1 } = {}, { fov = PLAY_FOV, ground = () => 0 } = {}) {
+// over: what she overlooks, far under her (the town under the tower). Pulled out, the camera rises as it goes: its own angle goes
+// over to the one from that place up through her eyes, all of it far out (1 − the shot's distance / the camera's), so that from
+// far it looks down over her at the whole of it (the person, 2026-12-20: 「這個塔的目的就是要可以鳥看整個城市」); near, as the shot.
+export function roundEyes(shot, eyes, { turnDeg = 0, upDeg = 0, zoom = 1 } = {}, { fov = PLAY_FOV, ground = () => 0, over = null } = {}) {
   const s = seen(shot, eyes); if (!turnDeg && !upDeg && zoom === 1) return { pos: [...shot.pos], target: [...shot.target], r: s.r, upDeg: 0 };
   const r = s.r * zoom, lens = Math.tan(fov * RAD / 2) / Math.tan(PLAY_FOV * RAD / 2), k = zoom < 1 ? nearness(r * lens, s.r * lens) : 0, keep = zoom < 1 ? zoom * (1 - k) : 1;
-  const own = s.el * (1 - k), az = s.az + turnDeg * RAD, wanted = own + upDeg * RAD;
+  const down = over && zoom > 1 ? Math.atan2(eyes[1] - over[1], Math.hypot(eyes[0] - over[0], eyes[2] - over[2])) : null;
+  const own = down != null && down > s.el ? s.el + (down - s.el) * (1 - 1 / zoom) : s.el * (1 - k), az = s.az + turnDeg * RAD, wanted = own + upDeg * RAD;
   // As low as the ground under the camera lets it: the ground where it would stand, found again from there (three steps reach it on a slope).
   let low = angle((FLOOR - eyes[1]) / r);
   for (let i = 0; i < 3; i++) { const e = Math.max(wanted, low), x = eyes[0] + r * Math.cos(e) * Math.sin(az), z = eyes[2] + r * Math.cos(e) * Math.cos(az); low = angle((ground(x, z) + FLOOR - eyes[1]) / r); }

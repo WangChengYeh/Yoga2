@@ -2,7 +2,7 @@
 // streets (overTown, venues/tower.js), the town itself stands under her: the same houses, signs, taxi and cats, nothing made twice.
 // It is turned so that the street by the sea lies behind her, as the lesson's camera looks: the sea is her background. One place moves the town and puts it back.
 import * as THREE from 'three';
-import { TOWN, SHORE_Z } from '../coach/roam/level-layout.js?v=0.19.30';
+import { TOWN, SHORE_Z, HOUSE_EXTENT } from '../coach/roam/level-layout.js?v=0.19.30';
 import { HILL_SPOT } from '../coach/roam/hill.js?v=0.19.30';
 
 export const AHEAD = Object.freeze({ x: -20, z: -5 }); // over the mat to the town's far side: the sea to the right (issue 1285: the town round the mat)
@@ -28,6 +28,9 @@ export function createOverlook({ world, houses, alive = () => {} }) {
     /** Back on the map, or in another level: the town is where it was. */
     leave() { if (!mine) return; mine.visible = true; mine = null; whole(false); world.visible = false; world.position.set(0, 0, 0); world.rotation.y = 0; },
     get on() { return Boolean(mine); },
+    /** What she overlooks, where it is now: the middle of the town's houses (stage-camera round-eyes.js: pulled out, the camera looks
+     *  down over her at it; issue 1299: 「這個塔的目的就是要可以鳥看整個城市」). null: nothing under her. */
+    view() { if (!mine) return null; world.updateMatrixWorld(true); return world.localToWorld(new THREE.Vector3(...HOUSE_EXTENT.middle)).toArray(); },
     /** Where the whole town is seen from, from the tower (flow/photo.js): { pos, look, fov }; null: no view over it. */
     city() {
       if (!mine) return null; world.updateMatrixWorld(true); const at = (...p) => world.localToWorld(new THREE.Vector3(...p)).toArray();
