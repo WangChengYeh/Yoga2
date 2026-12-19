@@ -418,6 +418,9 @@ class BuildingTests(unittest.TestCase):
         # A maker's name as the string (the person: 「gkmike 就是string」): set by hand, listed like a device's; never sent or claimed.
         json.dump({'owner': 'gkmike'}, open(os.path.join(keep, 'buildings', 'aaaaaaaaaaaaaaaa', 'owner.json'), 'w'))
         self.assertEqual(get('/api/player/gkmike/buildings'), [{'id': 'aaaaaaaaaaaaaaaa', 'name': '燈塔'}])
+        json.dump({'owner': ' GKMike '}, open(os.path.join(keep, 'buildings', 'aaaaaaaaaaaaaaaa', 'owner.json'), 'w'))
+        self.assertEqual(get('/api/player/gkmike/buildings'), [{'id': 'aaaaaaaaaaaaaaaa', 'name': '燈塔'}], 'a name typed by hand with capitals is the string the app sends')
+        self.assertIn('gkmike', [p['id'] for p in get('/api/players/public')])
         json.dump({'owner': 'gkmike', 'core': 'cabin'}, open(os.path.join(keep, 'buildings', 'aaaaaaaaaaaaaaaa', 'owner.json'), 'w'))
         self.assertEqual(get('/api/player/gkmike/buildings'), [{'id': 'aaaaaaaaaaaaaaaa', 'name': '燈塔', 'core': 'cabin'}])
         with self.assertRaises(urllib.error.HTTPError) as named:
