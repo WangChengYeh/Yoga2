@@ -278,7 +278,7 @@
 |---|---|
 | `story.js`、`play.js`、`play-rules.js`、`teller.js`、`perform.js` | 寫成清單的表演、互動的表演、它的規則、故事一句一句出字、照清單動身體 |
 | `poses.js`、`hands.js`、`bones.js`、`head-up.js`、`twin.js` | 現成姿勢、手指和抓東西、骨頭的名字、抬頭看前面、第二位演員 |
-| `place.js`、`gym-spots.js`、`tower-spots.js`、`ocean-spots.js`、`shapes.js`（圓的形狀拼動物）、`kitten.js`、`sea-life.js`（海洋動物）、`name.js` | 用簡單形狀蓋場地、東西的位置、小貓、教練的名字 |
+| `place.js`、`place-looks.js`（天空、水面、紋路、水花、圓角、彎管：介面 1.9）、`gym-spots.js`、`tower-spots.js`、`ocean-spots.js`、`shapes.js`（圓的形狀拼動物）、`kitten.js`、`sea-life.js`（海洋動物）、`name.js` | 用簡單形狀蓋場地、東西的位置、小貓、教練的名字 |
 | `sight.js` | 有沒有東西擋住 |
 | `scan.js`、`packed.js`、`small.js`、`loading.js`、`dispose.js` | 掃描材質和模型、打包的檔案、手機尺寸的圖、下載進度、收乾淨 |
 
