@@ -15,6 +15,7 @@ import { createWayBack } from '../show/way-back.js?v=0.19.10';
 const TOWN_WIDE = 90; // m round the town's middle the camera's walls are known: the town, the west block and the slopes (beyond: open)
 import { createTaxiRide } from './taxi-ride.js?v=0.19.10';
 import { createTownKittens, besideKitten } from './play-kittens.js?v=0.19.10';
+import { createPetFollow } from './pet-follow.js?v=0.19.10';
 import { routeTo, walkLength } from './level-layout.js?v=0.19.10';
 import { STREET, EYE_Y, CLOSE_TURNS, nearness, PLAY_FOV, REACH, closeShot, rideShot, rowShot, shotForSteps, onShot, createStageCamera, changeTo, seen } from '../../devices/stage-camera/index.js?v=0.19.10';
 import { solids, seesHer } from '../../show-kit/sight.js?v=0.19.10';
@@ -94,6 +95,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
   const takeTaxi = id => { if (!active || !worldShown) return null; const at = STOPS[id]; return ride.call(id) ? `好，到${at.name}坐計程車，去${STOPS[otherStop(id)].name}。` : ride.riding ? '已經在計程車上了。' : `好，正要去${at.name}坐計程車。`; };
   const nearestStop = () => onHill(coach.state) ? 'hill' : Object.values(STOPS).filter(s => !s.hill).reduce((a, b) => (walkLength(coach.state, b) < walkLength(coach.state, a) ? b : a)).id;
   const cats = createTownKittens({ lowPower }); world.add(cats.group);
+  const pet = createPetFollow(); world.add(pet.group); // her own pet walks with her (issue 1220; which one: flow/my-pets.js)
   // What stops the camera in the town, the same rule as in a venue (stageCamera.walls; the person, 2026-12-19: 「統一成一套規則」): the
   // town's houses, trees and slopes on a map drawn when first asked (about 0.2 s on a Mac) and again when the town has changed (a house
   // added or its GLB come: how many things it has, looked at once a second); the car and the cats move and are no wall.
@@ -275,6 +277,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
     for (; dt > .25; dt -= .25) coach.update(.25); // the coach takes at most 0.25 s a step
     const motion = crouched(coach.update(dt), ride.stoop), s = coach.state;
     cheerFollows(s.dance);
+    if (worldShown) pet.update(clock(), { x: s.x, z: s.z, heading: s.heading, y: ground() }, ride.inside || ride.boarding);
     const high = ground(); mountains.userData.whole = high > .5 || car.state.y > .5; mountains.userData.follow?.(camera);
     coachStage.position.set(s.x, high + s.y + (ride.inside || ride.boarding ? 0 : offMat(s.x, s.z)), s.z); coachStage.rotation.set(0, s.heading, 0);
     now.set(s.x, high, s.z);
@@ -327,7 +330,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
   const alive = () => { const t = clock(), dt = Math.min(.25, Math.max(0, t - aliveAt)); aliveAt = t; car.update(dt, null); cats.update(t); world.userData.update(t); };
   // What stands on a slope goes with it when that side is not drawn (issue 1159): the tower's house on the hill.
   const slope = { put: (object, x, z) => mountains.userData.alongSide(object, sideOf(x, z)), drop: object => mountains.userData.forget(object) };
-  return { slope, taxiStops, alive, setMode, run, speech, cheer, get timeline() { return timeline.map(e => ({ ...e })); }, go, goTo, place, update, setWorld, world, setLevelTool: fn => { levelTool = fn; }, setLeave: fn => { leave = fn; }, active: () => active,
+  return { setPet: next => pet.set(next) /* her pet in the town: { kind, look } or null (flow/my-pets.js says which) */, get pet() { return pet.spot; }, slope, taxiStops, alive, setMode, run, speech, cheer, get timeline() { return timeline.map(e => ({ ...e })); }, go, goTo, place, update, setWorld, world, setLevelTool: fn => { levelTool = fn; }, setLeave: fn => { leave = fn; }, active: () => active,
     // The camera (issue 206): aim at a shot; hold the director while something else moves the camera
     // (a door opening); the bird's-eye view (「俯瞰街景」) and how far and how low it may go are the map's.
     // 相機遠近 changed (issue 222): it glides to the new distance.

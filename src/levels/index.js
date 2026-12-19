@@ -49,6 +49,13 @@ export const LEVELS = Object.freeze([
     "show": "ocean"
   },
   {
+    "id": "pets",
+    "name": "寵物店",
+    "kind": "pets",
+    "venue": "pets",
+    "core": true
+  },
+  {
     "id": "ring-1",
     "name": "擂台摔角",
     "venue": "ring",
@@ -88,6 +95,7 @@ export const VENUES = Object.freeze({
   "gym": () => import('../venues/gym.js?v=0.19.10'),
   "house": () => import('../venues/house.js?v=0.19.10'),
   "ocean": () => import('../venues/ocean.js?v=0.19.10'),
+  "pets": () => import('../venues/pets.js?v=0.19.10'),
   "ring": () => import('../venues/ring.js?v=0.19.10'),
   "robots": () => import('../venues/robots.js?v=0.19.10'),
   "shore": () => import('../venues/shore.js?v=0.19.10'),

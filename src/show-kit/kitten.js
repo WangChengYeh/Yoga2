@@ -13,10 +13,13 @@ export const LOOKS = Object.freeze({
 });
 const PINK = 0xe79a94, INK = 0x1c1715;
 
-function head(k, asleep) {
+function head(k, asleep, dog) {
   const g = new THREE.Group(), stripes = (x, y, z) => (y > .045 && z < .075 && Math.abs(Math.sin(x * 95)) > .8) ? k.dark : (z > .045 && y < -.012 ? k.light : k.fur);
-  const list = [part(ball(.1, 22, 16), stripes, [0, 0, 0], { scale: [1.08, .94, .95] }), part(ball(.036), k.light, [0, -.03, .082], { scale: [1.35, .8, .8] }), part(ball(.011), PINK, [0, -.012, .112], { scale: [1.2, .8, .7] })];
-  for (const s of [-1, 1]) list.push(part(new THREE.ConeGeometry(.043, .085, 10), k.fur, [s * .062, .1, -.008], { turn: [0, 0, -s * .3], scale: [1, 1, .55] }), part(new THREE.ConeGeometry(.026, .058, 10), PINK, [s * .062, .096, .012], { turn: [0, 0, -s * .3], scale: [1, 1, .35] }));
+  // A dog (issue 1220, a pet from its photo): a snout with a black nose, ears that hang; a cat: a small muzzle and pointed ears.
+  const list = dog ? [part(ball(.1, 22, 16), (x, y, z) => (z > .05 && y < -.01 ? k.light : k.fur), [0, 0, 0], { scale: [1.04, .96, .98] }), part(ball(.05, 16, 12), k.light, [0, -.032, .09], { scale: [.95, .75, 1.25] }), part(ball(.016), INK, [0, -.01, .148], { scale: [1.3, .9, .8] })]
+    : [part(ball(.1, 22, 16), stripes, [0, 0, 0], { scale: [1.08, .94, .95] }), part(ball(.036), k.light, [0, -.03, .082], { scale: [1.35, .8, .8] }), part(ball(.011), PINK, [0, -.012, .112], { scale: [1.2, .8, .7] })];
+  if (dog) for (const s of [-1, 1]) list.push(part(ball(.05, 12, 10), k.dark, [s * .098, .005, -.01], { turn: [0, 0, s * .28], scale: [.42, 1.25, .85] }));
+  else for (const s of [-1, 1]) list.push(part(new THREE.ConeGeometry(.043, .085, 10), k.fur, [s * .062, .1, -.008], { turn: [0, 0, -s * .3], scale: [1, 1, .55] }), part(new THREE.ConeGeometry(.026, .058, 10), PINK, [s * .062, .096, .012], { turn: [0, 0, -s * .3], scale: [1, 1, .35] }));
   g.add(mesh(list));
   const eyes = new THREE.Group(); eyes.position.set(0, .012, .078);
   const open = new THREE.Group(); eyes.add(open); // one asleep opens them when it is looked at
@@ -33,9 +36,10 @@ function tail(k) {
 const striped = k => (x, y, z) => (y > .16 && Math.sin(z * 62) > .55 ? k.dark : y < .125 ? k.light : k.fur);
 
 /** One kitten. */
-export function kitten({ look = 'orange', doing = 'sit', size = 1, seed = 0 } = {}) {
-  const k = LOOKS[look] || LOOKS.orange, group = new THREE.Group(), legs = []; group.name = 'Yoga2Kitten'; group.scale.setScalar(size);
-  const h = head(k, doing === 'sleep'), t = tail(k), body = new THREE.Group(); group.add(body, t.root);
+// look: one of LOOKS, or its own colours { fur, dark, light, eye } (a pet from its photo, issue 1220); kind: 'cat' or 'dog'.
+export function kitten({ look = 'orange', doing = 'sit', size = 1, seed = 0, kind = 'cat' } = {}) {
+  const dog = kind === 'dog', k = typeof look === 'object' && look ? { ...LOOKS.orange, ...(dog ? { eye: 0x4a2f1c } : {}), ...look } : LOOKS[look] || LOOKS.orange, group = new THREE.Group(), legs = []; group.name = 'Yoga2Kitten'; group.scale.setScalar(size);
+  const h = head(k, doing === 'sleep', dog), t = tail(k), body = new THREE.Group(); group.add(body, t.root);
   if (doing === 'walk') {
     body.add(mesh([part(ball(.1, 18, 12), striped(k), [0, .185, 0], { scale: [.88, .86, 1.7] })]));
     for (const [x, z] of [[-.05, .11], [.05, .11], [-.05, -.11], [.05, -.11]]) { const l = new THREE.Group(); l.position.set(x, .15, z); l.add(mesh([part(limb(.026, .1), (_, y) => (y < -.1 ? k.light : k.fur), [0, -.074, 0]), part(ball(.03, 10, 8), k.light, [0, -.128, .012], { scale: [.9, .7, 1.2] })])); body.add(l); legs.push(l); }
@@ -51,7 +55,7 @@ export function kitten({ look = 'orange', doing = 'sit', size = 1, seed = 0 } = 
   }
   h.group.name = 'head'; group.add(h.group); const rest = h.group.rotation.clone(), tailRest = t.root.rotation.z; let seen = 0, last = null;
   return {
-    group, doing,
+    group, doing, kind: dog ? 'dog' : 'cat',
     head: h.group,
     /** walking: how fast its legs go (0: it stands). noticed: somebody looks at it: it looks back, its
      *  head toward them ([round, up] in radians, as seen from its body). */
@@ -59,7 +63,8 @@ export function kitten({ look = 'orange', doing = 'sit', size = 1, seed = 0 } = 
       const s = time + seed * 3.7, dt = last == null ? 0 : Math.min(.1, Math.max(0, time - last)); last = time; seen += ((noticed ? 1 : 0) - seen) * Math.min(1, dt * 5);
       if (doing === 'sleep') { const b = 1 + .025 * Math.sin(s * 1.7); body.scale.set(1, b, 1); h.group.position.y = .088 * b + .05 * seen; h.group.rotation.order = 'YXZ'; h.group.rotation.set(rest.x * (1 - seen) - toward[1] * seen, rest.y * (1 - seen) + toward[0] * seen, rest.z + (.12 * Math.sin(s * 1.1) - rest.z) * seen); t.joints[2].rotation.z = -.55 + .35 * seen * Math.sin(s * 3);
         const awake = seen > .35; h.open.visible = awake; h.eyes.children[1].visible = !awake; h.eyes.scale.y = awake && (s % 3.1) < .13 ? .12 : 1; return; }
-      t.joints[0].rotation.z = .16 * Math.sin(s * 1.3); t.joints[1].rotation.z = .3 * Math.sin(s * 1.3 - .7); t.joints[2].rotation.z = .42 * Math.sin(s * 1.3 - 1.4); t.root.rotation.z = tailRest;
+      const wag = dog ? 7 + 5 * seen : 1.3; // a dog wags, and more when it is looked at
+      t.joints[0].rotation.z = .16 * Math.sin(s * wag); t.joints[1].rotation.z = .3 * Math.sin(s * wag - .7); t.joints[2].rotation.z = .42 * Math.sin(s * wag - 1.4); t.root.rotation.z = tailRest;
       h.eyes.scale.y = (s % 4.3) < .13 ? .12 : 1;
       const about = Math.sin(s * .47) * Math.sin(s * .21 + 1); h.group.rotation.set(rest.x + .1 * Math.sin(s * .33) * (1 - seen) - toward[1] * seen, rest.y + (doing === 'sit' ? .75 : .3) * about * (1 - seen), rest.z + .1 * about * (1 - seen) + .16 * seen * Math.sin(s * 1.4));
       legs.forEach((l, i) => { l.rotation.x = walking * .55 * Math.sin(s * 9 + (i === 0 || i === 3 ? 0 : Math.PI)); });

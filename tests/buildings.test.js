@@ -13,7 +13,7 @@ test('every show written with show-kit/story.js can be seen and followed on an u
 });
 // A merged building is on the live site at once: it brings its own shapes and sound, and reaches for nothing outside.
 test('a building, its place and its show fetch nothing, store nothing and run nothing of their own', () => {
-  const ours = new Set(['arena', 'gym', 'house', 'ring', 'shore', 'street', 'athlete', 'beach', 'fighter', 'workout', 'wrestle', 'yoga', 'hall', 'index', 'kit', 'chapters', 'beach-1', 'gym-1', 'hall-1', 'house-1', 'ring-1', 'stadium-1', 'street-1', 'tower', 'ocean']);
+  const ours = new Set(['arena', 'gym', 'house', 'ring', 'shore', 'street', 'athlete', 'beach', 'fighter', 'workout', 'wrestle', 'yoga', 'hall', 'index', 'kit', 'chapters', 'beach-1', 'gym-1', 'hall-1', 'house-1', 'ring-1', 'stadium-1', 'street-1', 'tower', 'ocean', 'pets']); // pets: the app's own 寵物店 (issue 1220) shows the kit's animals
   for (const dir of ['buildings', 'venues', 'shows', 'levels']) for (const f of readdirSync(new URL(`../src/${dir}/`, import.meta.url)).filter(f => f.endsWith('.js') && !ours.has(f.slice(0, -3)))) {
     const text = readFileSync(new URL(`../src/${dir}/${f}`, import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1')
       .replace(/'window'/g, "'glass'"); // a play may call a thing that happened 'window' (its guide does): a word, not the browser's window
