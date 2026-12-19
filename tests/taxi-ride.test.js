@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { STOPS, SIGN, createTaxiStops, otherStop } from '../src/coach/roam/taxi-stops.js';
 import { createTaxiRide, RIDE } from '../src/coach/roam/taxi-ride.js';
-import { createCar, carAt, CAR } from '../src/coach/roam/play-car.js';
+import { createCar, CAR_LOOP, carAt, CAR } from '../src/coach/roam/play-car.js';
 import { createPlayCoach } from '../src/coach/roam/play-motion.js';
 import { footprint, TOWN, SHORE_Z, gateSpots, GATES_PER_MAP, routeTo } from '../src/coach/roam/level-layout.js';
 import { ROAD, WALK, offRoad } from '../src/coach/roam/road.js';
@@ -110,4 +110,11 @@ test('out of the tower she stands clear of its door, so that a tap on it takes h
   const { createGates } = await import('../src/flow/level-gates.js'), { levelOrder, chapterMap } = await import('../src/coach/roam/level-layout.js'), { LEVELS } = await import('../src/levels/index.js'), { CHAPTERS } = await import('../src/levels/chapters.js');
   const gates = createGates(), map = chapterMap(levelOrder(LEVELS, CHAPTERS), CHAPTERS[0].id, {}, { all: true }); gates.show(map);
   for (const g of map.gates) { const at = gates.stand(g), mid = g.spot.out ?? [at.x, g.spot.street], off = Math.hypot(at.x - mid[0], at.z - mid[1]); assert.ok(off > TOWN.reach + .3, `${g.id}: ${off.toFixed(2)} m`); if (g.spot.hill) assert.ok(onHill({ x: at.x, z: g.spot.street })); }
+});
+
+test('issue 1301: the nearest free taxi along the road comes; one already called is not called again', () => {
+  const coach = createPlayCoach(), cars = [0, 1, 2].map(i => createCar({ start: i * CAR_LOOP / 3 })), ride = createTaxiRide({ coach, cars });
+  const way = c => c.wayTo(STOPS.east.s), nearest = [...cars].sort((a, b) => way(a) - way(b))[0];
+  coach.place(STOPS.east.x - 3, STOPS.east.z, 0); assert.ok(ride.call('east', 'west')); assert.equal(ride.car, nearest); assert.ok(nearest.busy && cars.filter(c => c.busy).length === 1);
+  const other = createTaxiRide({ coach: createPlayCoach(), cars }); other.call('west', 'east'); assert.notEqual(other.car, nearest, 'a taxi already called is not called again');
 });

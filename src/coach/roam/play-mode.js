@@ -7,7 +7,8 @@ import { COACH_TOOLS, LEVEL_TOOLS, checkTool, describeTool } from '../talk/coach
 import { createPlayCoach, crouched } from './play-motion.js?v=0.19.26';
 import { CHEERS } from '../../devices/sound-out/index.js?v=0.19.26';
 import { createPlayWorld } from './play-world.js?v=0.19.26';
-import { createCar } from './play-car.js?v=0.19.26';
+import { createCar, CAR_LOOP } from './play-car.js?v=0.19.26';
+const TAXIS = 3;
 import { STOPS, otherStop, createTaxiStops } from './taxi-stops.js?v=0.19.26';
 import { onHill, groundAt, offMat, HILL_SPOT } from './hill.js?v=0.19.26';
 import { townView, EXIT } from '../../devices/stage-camera/map-view.js?v=0.19.26';
@@ -73,14 +74,16 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
     if (held && !on) release('speech-ended');
   }
   const world = createPlayWorld({ lowPower }); scene.add(world);
-  // The car on the near street (play-car.js): it moves with the frames while the town is shown and gives way to her.
+  // The taxis on the road (play-car.js): they move with the frames while the town is shown and give way to her.
   // The town shown, or something new in it (the level buildings, the taxi's model, her pet): everything in it made ready to
   // draw now, not in the frame a camera cut first shows it (issue 1255, 「Camera 會卡頓」; devices/display/picture.js prepare).
   const again = () => { if (world.visible) prepare(world); };
-  const car = createCar({ lowPower, url: carUrl, onRuntime, onModel: () => again() }); world.add(car.object); const mountains = world.getObjectByName('Yoga2Mountains');
+  // Three taxis, a third of the way round the road apart (issue 1301: 「一台計程車太少，改成有三台」); each gives way to her and to the one before it.
+  const cars = [0, 1, 2].map(i => createCar({ lowPower, url: carUrl, start: i * CAR_LOOP / TAXIS, onRuntime, onModel: () => again() })); cars.forEach(c => world.add(c.object));
+  const carObjects = cars.map(c => c.object), mountains = world.getObjectByName('Yoga2Mountains');
   // The two taxi stops and the ride between them (issue 864): taxi-ride.js has her while it is on; whatever else she is asked to do ends it (go, run, place, setMode, setWorld).
   const stops = createTaxiStops({ lowPower }); world.add(stops.group);
-  const ride = createTaxiRide({ coach, car, onStep(phase, { from, to, reason }) {
+  const ride = createTaxiRide({ coach, cars, onStep(phase, { from, to, reason }) {
     mark('taxi', { phase, from, to, ...(reason ? { reason } : {}) }); onRuntime('taxi', { phase, code: `${from}-${to}`, ...(reason ? { source: reason } : {}) });
     if (phase === 'door') { yaw = rideYaw(); aim('ride'); }
     if (phase === 'out') say(`${STOPS[to].name}到了，下車囉！`);
@@ -90,7 +93,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
   // The way the camera behind the taxi looks: along the road and a little towards the town (straight on it saw only rock),
   // following the car a little late.
   const TO_TOWN = .42; let yaw = 0;
-  const rideYaw = () => { const h = car.state.heading, town = car.townSide().heading - h; return h + TO_TOWN * Math.sign(Math.sin(town)); };
+  const rideYaw = () => { const car = ride.car, h = car.state.heading, town = car.townSide().heading - h; return h + TO_TOWN * Math.sign(Math.sin(town)); };
   // The hill is reached by taxi only: whoever sends her to a place asks goTo(spot), and she rides first where that is needed.
   let onward = null;
   function goTo(spot) {
@@ -126,10 +129,10 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
   // added or its GLB come: how many things it has, looked at once a second); the car and the cats move and are no wall.
   // The ground under the camera: the slope and the hill outside the road, the street inside it.
   let townWay = null, townKey = -1, lookedAt = -Infinity;
-  const things = () => { let n = 0; const skip = new Set([car.object, cats.group]); const count = o => { if (skip.has(o) || !o.visible) return; if (o.isMesh) n++; o.children.forEach(count); }; count(world); return n; }; // the car and cats come and go: not walls
+  const things = () => { let n = 0; const skip = new Set([...carObjects, cats.group]); const count = o => { if (skip.has(o) || !o.visible) return; if (o.isMesh) n++; o.children.forEach(count); }; count(world); return n; }; // the car and cats come and go: not walls
   stageCamera.walls = (at, toward, options) => {
     if (!world.visible) return Infinity;
-    const now = performance.now(); if (!townWay || now - lookedAt > 1000) { lookedAt = now; const key = things(); if (key !== townKey) { townKey = key; townWay = createWayBack(world, { wide: TOWN_WIDE, skip: [car.object, cats.group] }); } }
+    const now = performance.now(); if (!townWay || now - lookedAt > 1000) { lookedAt = now; const key = things(); if (key !== townKey) { townKey = key; townWay = createWayBack(world, { wide: TOWN_WIDE, skip: [...carObjects, cats.group] }); } }
     return townWay(new THREE.Vector3(...at), new THREE.Vector3(...toward), options);
   };
   stageCamera.ground = (x, z) => (inCity(x, z) ? groundAt(x, z) : Math.max(groundAt(x, z), groundOut(x, z)));
@@ -160,7 +163,9 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
   // reset it. Shots are from her feet, so the camera goes where she goes.
   const GLIDE_MS = 700, EYES = [0, EYE_Y, 0], person = stageCamera.person;
   let base = null, glide = null, hold = () => false, away = false, range = () => ({}), overviewHook = null, edits = 0;
-  const ground = () => ride.inside || ride.boarding ? car.state.y : groundAt(coach.state.x, coach.state.z); // how high she stands: on the hill, in the taxi on its way there
+  // Each taxi one step: it gives way to her (who; not to her in it) and to every other taxi.
+  const drive = (dt, who) => { const at = cars.map(c => c.state); cars.forEach((c, i) => c.update(dt, c === ride.car && !who ? null : who, at.filter((_, k) => k !== i))); };
+  const ground = () => ride.inside || ride.boarding ? ride.car.state.y : groundAt(coach.state.x, coach.state.z); // how high she stands: on the hill, in the taxi on its way there
   const feet = () => { const s = coach.state; return [s.x, ground(), s.z]; }, eyesAt = () => [coach.state.x, ground() + EYE_Y, coach.state.z];
   const camNow = () => ({ pos: camera.position.toArray(), target: controls.target.toArray() });
   const offsets = () => { const at = feet(), from = v => v.map((n, i) => n - at[i]), { pos, target } = camNow(); return { pos: from(pos), target: from(target) }; };
@@ -304,7 +309,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
   // seen: the kitten the camera is at now ({ x, z }): the light whose shadow reaches 2.5 m is over it, as she is not in the picture.
   function update(dt, seen = null) {
     if (!active) return null;
-    if (worldShown) { car.update(Math.min(dt, 1), ride.inside || ride.boarding ? null : { x: coach.state.x, z: coach.state.z }); ride.update(Math.min(dt, 1)); cats.update(clock()); world.userData.update(clock()); }
+    if (worldShown) { drive(Math.min(dt, 1), ride.inside || ride.boarding ? null : { x: coach.state.x, z: coach.state.z }); ride.update(Math.min(dt, 1)); cats.update(clock()); world.userData.update(clock()); }
     if (coachStage.visible === ride.inside) coachStage.visible = !ride.inside; // in the car she is not seen
     behindTaxi(dt);
     if (held && clock() > held.deadline) release(speaking ? 'speech-too-long' : 'no-speech');
@@ -315,7 +320,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
     for (; dt > .25; dt -= .25) coach.update(.25); // the coach takes at most 0.25 s a step
     const motion = crouched(coach.update(dt), ride.stoop), s = coach.state;
     cheerFollows(s.dance);
-    const high = ground(); mountains.userData.whole = high > .5 || car.state.y > .5; mountains.userData.follow?.(camera);
+    const high = ground(); mountains.userData.whole = high > .5 || cars.some(c => c.state.y > .5); mountains.userData.follow?.(camera);
     coachStage.position.set(s.x, high + s.y + (ride.inside || ride.boarding ? 0 : offMat(s.x, s.z)), s.z); coachStage.rotation.set(0, s.heading, 0);
     now.set(s.x, high, s.z);
     const moved = now.clone().sub(last);
@@ -341,11 +346,13 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
     get timeline() { return timeline.map(e => ({ ...e })); },
     get state() { return { active, waiting: Boolean(held), ...coach.state, cheer: cheer.playing, ride: ride.state?.phase ?? null, cameraDistance: camera.position.distanceTo(controls.target), camera: relative(), adjust: adjustSaid(), shot: base?.kind || null }; },
     // Checks: where the camera is and what it looks at (not in state: state is read every frame).
-    get car() { return car.state; },
+    get car() { return ride.car.state; },
+    /** Every taxi, where it is (issue 1301). */
+    get cars() { return cars.map(c => c.state); },
     /** The taxi ride she is on ({ phase, from, to }), or null. */
     get ride() { return ride.state; },
     // The taxi and what can stand before it (car-cameras.js), while the open town is shown.
-    get taxi() { return active && worldShown ? { car: car.object, state: car.state, blockers: [world], riding: ride.riding } : null; },
+    get taxi() { return active && worldShown ? { taxis: cars.map(c => ({ car: c.object, state: c.state })), blockers: [world], riding: ride.riding } : null; },
     // The town's kittens and what can stand before them (kitten-look.js), while the open town is shown.
     get kittens() { return active && worldShown ? { key: 'town', cats, blockers: [world], busy: coach.state.doing === 'walk',
       // How far she is from one, whether she stands still, walking up to it and turning to it.
@@ -364,7 +371,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
     tap(x, y, high) { const id = stopAt(x, y, high); if (!id) return false; onRuntime('tap', { phase: 'taxi-stop', code: id }); const on = ride.on, text = takeTaxi(id); if (!on || ride.state?.phase === 'walk') aim('street'); say(text); return true; } };
   // The town seen from above, out of a level (flow/overlook.js): its taxi drives and its cats move, she is not in it.
   let aliveAt = 0;
-  const alive = () => { const t = clock(), dt = Math.min(.25, Math.max(0, t - aliveAt)); aliveAt = t; car.update(dt, null); cats.update(t); world.userData.update(t); };
+  const alive = () => { const t = clock(), dt = Math.min(.25, Math.max(0, t - aliveAt)); aliveAt = t; drive(dt, null); cats.update(t); world.userData.update(t); };
   // What stands on a slope goes with it when that side is not drawn (issue 1159): the tower's house on the hill.
   const slope = { put: (object, x, z) => mountains.userData.alongSide(object, sideOf(x, z)), drop: object => mountains.userData.forget(object) };
   return { follow, prepare: () => again(), setPet: next => { pet.set(next); again(); } /* her pet in the town: { kind, look } or null (flow/my-pets.js says which) */, get pet() { return pet.spot; }, slope, taxiStops, alive, setMode, run, speech, cheer, get timeline() { return timeline.map(e => ({ ...e })); }, go, goTo, place, update, setWorld, world, setLevelTool: fn => { levelTool = fn; }, setLeave: fn => { leave = fn; }, active: () => active,
