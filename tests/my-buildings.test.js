@@ -259,3 +259,24 @@ test('the person: 「新房子就是選一個空地蓋」 (「自動挑空地，
   assert.deepEqual(at, [order[0], order[2], order[1]], 'each stands on its own lot');
   assert.deepEqual(gateSpots(3, [{ lot: 0 }, { lot: 2 }], TOWN.left).slice(0, 2), [order[0], order[2]]);
 });
+
+test('issue 1241: 「要可以重做、然後更新」: its owner says it again; it stays in the town while it is made again, then the new version comes by itself', async () => {
+  const id = 'fa47398c4ea281ff', storage = memory(), timers = [], kept = new Map([[id, new Uint8Array([1])]]), sent = []; let state = { state: 'done', name: '水上樂園', version: 'v1' }, reloads = 0;
+  storage.setItem(MY_BUILDINGS_KEY, JSON.stringify([{ id, state: 'kept', name: '水上樂園', version: 'v1', lot: 0, at: 1 }, { id: 'b'.repeat(16), state: 'kept', from: 'other', name: '朋友的', version: 'v1', lot: 1, at: 2 }]));
+  const h = { send: async (path, body) => { sent.push([path, JSON.parse(body)]); return { status: 202, data: {} }; }, ask: async () => ({ status: 200, data: state }), take: async () => new Uint8Array([2]) };
+  const mine = createMyBuildings({ host: h, store: { put: async (k, b) => kept.set(k, b), get: async k => kept.get(k) }, storage, free: () => true, reload: () => reloads++, later: fn => timers.push(fn) });
+  assert.equal((await mine.redo(id, { text: '  ' })).ok, false, 'words first');
+  assert.equal((await mine.redo('c'.repeat(16), { text: 'x' })).ok, false, 'only one in the block');
+  assert.deepEqual(await mine.redo(id, { text: '水更真實，加大滑水道' }), { ok: true }); assert.equal(timers.length, 1); assert.deepEqual(sent, [[`/api/building/${id}/redo`, { text: '水更真實，加大滑水道' }]]);
+  for (const now of [{ state: 'queued', name: '水上樂園', version: 'v1' }, { state: 'building', name: '水上樂園', version: 'v1' }, { state: 'building' }]) {
+    state = now; await timers.shift()(); assert.equal(timers.length, 1, 'looked for again later');
+    assert.equal(mine.list[0].state, 'kept', `${JSON.stringify(now)}: still standing in the town`); assert.equal(mine.list[0].redo, true); assert.equal(reloads, 0);
+  }
+  state = { state: 'done', name: '水上樂園', version: 'v2' }; await timers.shift()(); assert.equal(timers.length, 0, 'nothing more to look for');
+  assert.equal(mine.list[0].version, 'v2'); assert.equal(mine.list[0].redo, false); assert.deepEqual(kept.get(id), new Uint8Array([2])); assert.equal(reloads, 1, 'the new version: a start at a free moment');
+  // 建築公司 → 我的街區 → 重做一棟: only one's own; what is said next is sent.
+  const asked = [], c = createCompany({ mine: { list: mine.list, room: 14, redo: async (which, w) => { asked.push([which, w.text]); return { ok: true }; }, watch() {}, myName: async () => '' } });
+  c.enter(); await c.choose(c.view.options.findIndex(o => o.text === '我的街區')); await c.choose(c.view.options.findIndex(o => o.text === '重做一棟'));
+  assert.deepEqual(c.view.options.map(o => o.text), ['水上樂園', '回上一頁'], 'a friend\'s is not one to redo'); await c.choose(0);
+  assert.match(c.heard('水更藍'), /重做/); await new Promise(r => setTimeout(r, 0)); assert.deepEqual(asked, [[id, '水更藍']]);
+});

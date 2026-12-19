@@ -7,6 +7,7 @@ building.zip and state.json beside the request (scripts/building-pack.mjs); the 
     GET  /api/building/<id>       {"state": "queued" | "building" | "done" | "failed", "why"?, "name"?, "version"?}  (version: when it was packed; a new one is taken again)
     GET  /api/building/<id>/building.zip
     GET  /api/building/<id>/look.jpg   a small picture of it, to choose by (packed beside the zip)
+    POST /api/building/<id>/redo       X-Player-Id: its owner; JSON { "text", "photo"? }: made again (issue 1241); the made one stays until the new is packed
     POST /api/building/<id>/claim      X-Player-Id: an old one (asked before owners) becomes this player's, once
     GET  /api/player/<player id>/buildings   [{"id", "name", "core"?}]: the made ones that player asked for (issue 1084); core: the town's level it is a copy of
     GET  /api/buildings/public         [{"id", "name"}]: every made one (issue 1075: public unless told otherwise)
@@ -90,8 +91,9 @@ class Buildings:
                 raise BuildingError(429, rules()['why']['tooMany'])
             self.seen[ip] = recent + [now]
 
-    def take(self, building_id, data, ip='?', owner=''):
-        rule, folder = rules(), self.folder(building_id)
+    @staticmethod
+    def words(data, rule):
+        """A request's body → (its words, its JPEG or None); refused as the rules say."""
         if len(data) > rule['request']['maxBytes']:
             raise BuildingError(413, rule['why']['tooLarge'])
         try:
@@ -109,6 +111,11 @@ class Buildings:
                 raise BuildingError(415, rule['why']['notPicture']) from None
             if not photo.startswith(b'\xff\xd8\xff'):
                 raise BuildingError(415, rule['why']['notPicture'])
+        return text, photo
+
+    def take(self, building_id, data, ip='?', owner=''):
+        rule, folder = rules(), self.folder(building_id)
+        text, photo = self.words(data, rule)
         if os.path.exists(folder):
             raise BuildingError(409, rule['why']['again'])
         self.limit(ip)
@@ -129,6 +136,34 @@ class Buildings:
             print('building issue not filed:', repr(error), flush=True)
             url = None
         print(f'building {building_id[:4]}… asked{" (issue filed)" if url else ""}', flush=True)
+        return {'state': 'queued'}
+
+    def redo(self, building_id, data, ip='?', owner=''):
+        """Its owner asks for it again with new words (issue 1241: 「要可以重做、然後更新」). Kept beside the first request as redo-<n>.json
+        (and redo-<n>.jpg); an issue carries only the ID. The made one stays (its name and version) until the new one is packed, so
+        the towns keep it meanwhile and take the new version by itself."""
+        rule, folder = rules(), self.folder(building_id)
+        now = self.state(building_id)  # 404 when there is none
+        if not ID_RE.match(owner or '') or self.owner(building_id) != owner:
+            raise BuildingError(403, rule['why'].get('notYours', '只有蓋這一棟的人可以重做。'))
+        text, photo = self.words(data, rule)
+        self.limit(ip)
+        with self.lock:
+            n = 1 + sum(1 for f in os.listdir(folder) if re.match(r'^redo-\d+\.json$', f))
+            when = time.strftime('%Y-%m-%d %H:%M', time.localtime(self.now()))
+            with open(os.path.join(folder, f'redo-{n}.json'), 'w', encoding='utf-8') as f:
+                json.dump({'text': text, 'photo': bool(photo), 'at': when}, f, ensure_ascii=False)
+            if photo:
+                with open(os.path.join(folder, f'redo-{n}.jpg'), 'wb') as f:
+                    f.write(photo)
+            self.write(building_id, 'queued', **{k: now[k] for k in ('name', 'version') if k in now})
+        try:
+            url = self.file(f'[重做請求] {building_id}', f'建築公司收到一個重做請求（第 {n} 次，{when}，台灣時間）。\n\nID：`{building_id}`\n\n新的描述在主機 Drive 的 `yoga2/buildings/{building_id}/redo-{n}.json`'
+                            f'{"（含一張照片）" if photo else ""}，原本的在 request.json。`node scripts/building-pack.mjs {building_id} --read` 都會印出來。原本那一棟留在大家的小鎮，打包新的就自動換掉。')
+        except Exception as error:  # noqa: BLE001
+            print('building redo issue not filed:', repr(error), flush=True)
+            url = None
+        print(f'building {building_id[:4]}… redo {n}{" (issue filed)" if url else ""}', flush=True)
         return {'state': 'queued'}
 
     def write(self, building_id, state, **more):

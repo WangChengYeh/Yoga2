@@ -379,6 +379,15 @@ def handler(reports, outfits=None, buildings=None):
                     return self.reply(200, buildings.pair_code(self.headers.get('X-Player-Id', '')))
                 except BuildingError as error:
                     return self.reply(error.status, {'error': str(error)})
+            redone = re.match(r'^/api/building/([0-9a-f]{16})/redo$', self.path.split('?')[0])
+            if redone and buildings:
+                try:
+                    length = int(self.headers.get('Content-Length') or 0)
+                    if length <= 0 or length > 8 * 1024 * 1024:
+                        raise BuildingError(413 if length else 411, 'too large' if length else 'length required')
+                    return self.reply(202, buildings.redo(redone.group(1), self.rfile.read(length), client_ip(self.headers, self.client_address[0]), self.headers.get('X-Player-Id', '')))
+                except BuildingError as error:
+                    return self.reply(error.status, {'error': str(error)})
             claimed = re.match(r'^/api/building/([0-9a-f]{16})/claim$', self.path.split('?')[0])
             if claimed and buildings:
                 try:
