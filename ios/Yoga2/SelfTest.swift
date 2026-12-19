@@ -35,12 +35,22 @@ final class SelfTest {
 
     /// What the app shows, as a PNG next to the report.
     @MainActor private func snapshot(_ name: String) async {
-        guard let image = try? await webView.takeSnapshot(configuration: nil), let png = image.pngData() else { return }
+        // A screen gone dark draws nothing, and the snapshot would wait for ever (2026-12-20, the person's phone): 15 s at most.
+        guard let image = await within(15, { try? await self.webView.takeSnapshot(configuration: nil) }) ?? nil, let png = image.pngData() else { log("  no picture \(name) in 15 s"); return }
         try? png.write(to: output.deletingLastPathComponent().appendingPathComponent("\(name).png"))
     }
 
-    @MainActor private func js(_ code: String) async -> Any? {
-        try? await webView.callAsyncJavaScript(code, arguments: [:], in: nil, contentWorld: .page)
+    @MainActor private func js(_ code: String, seconds: Double = 300) async -> Any? {
+        await within(seconds, { try? await self.webView.callAsyncJavaScript(code, arguments: [:], in: nil, contentWorld: .page) }) ?? nil
+    }
+
+    /// What `work` gives, or nil when it takes over `seconds`: no step of the self-test waits for ever.
+    @MainActor private func within<T>(_ seconds: Double, _ work: @escaping @MainActor () async -> T) async -> T? {
+        let once = Once()
+        return await withCheckedContinuation { (done: CheckedContinuation<T?, Never>) in
+            Task { @MainActor in let value = await work(); if once.take() { done.resume(returning: value) } }
+            Task { @MainActor in try? await Task.sleep(nanoseconds: UInt64(seconds * 1e9)); if once.take() { self.log("  a step took over \(Int(seconds)) s"); done.resume(returning: nil) } }
+        }
     }
 
     /// Polls `code` (returns a value or null) once a second until it is non-null or time runs out.
@@ -67,6 +77,9 @@ final class SelfTest {
     }
 
     @MainActor private func run() async {
+        // The screen stays on while it runs (the person's phone went dark and the run stood still): as it was after.
+        let idle = UIApplication.shared.isIdleTimerDisabled; UIApplication.shared.isIdleTimerDisabled = true
+        defer { UIApplication.shared.isIdleTimerDisabled = idle }
         let loaded = await wait("return document.readyState === 'complete' && document.getElementById('play') ? location.href : null", seconds: 60)
         record("page loads", loaded != nil, loaded ?? "timeout")
         let flags = await js("return {control: window.__yoga2AIControl === true, app: window.__yoga2App || null}") as? [String: Any]
@@ -177,3 +190,6 @@ final class SelfTest {
         #endif
     }
 }
+
+/// The first of two to ask gets it (a step's answer, or its time running out).
+@MainActor private final class Once { private var taken = false; func take() -> Bool { if taken { return false }; taken = true; return true } }
