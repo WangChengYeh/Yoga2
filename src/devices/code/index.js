@@ -9,7 +9,7 @@ import { frontOf } from '../display/front.js?v=0.18.115';
 export const CODE_LOAD_FAILED = /Importing a module script failed|error loading dynamically imported module|Failed to fetch dynamically imported module|Load failed/i;
 export const isCodeLoadFailure = error => CODE_LOAD_FAILED.test(String(error?.message || error || ''));
 
-const PLACE = 'yoga2.place', KEY = 'yoga2.resume', RESTARTS = 'yoga2.restarts';
+const PLACE = 'yoga2.place', VIEW = 'yoga2.view', KEY = 'yoga2.resume', RESTARTS = 'yoga2.restarts';
 
 export function createCodeFiles({ fetch = globalThis.fetch, storage = globalThis.sessionStorage, reload = () => globalThis.location?.reload(), probeUrl = './version.json', wait = ms => new Promise(r => setTimeout(r, ms)), now = () => Date.now(), tries = 4, onRuntime = () => {}, onFailure = () => {} } = {}) {
   // Does the app's server answer? It may be starting again (iOS takes it from an app in the background): a few tries.
@@ -55,6 +55,17 @@ export function createCodeFiles({ fetch = globalThis.fetch, storage = globalThis
     takePlace() {
       const p = read(PLACE); try { storage?.removeItem(PLACE); } catch {}
       return p && [p.x, p.z, p.heading].every(Number.isFinite) && Math.abs(p.x) < 20 && Math.abs(p.z) < 40 ? { x: p.x, z: p.z, heading: p.heading } : null;
+    },
+    /** The person's camera (turned, up or down, near or far) is kept while the page goes, as her place is (issue 1185:
+     *  「Version reload, 嘗試使用原有的相機角度」); view: () → { turnDeg, upDeg, zoom }. */
+    keepView(view, page = globalThis) {
+      const save = () => { const v = view(); try { if (v) storage?.setItem(VIEW, JSON.stringify({ turnDeg: v.turnDeg, upDeg: v.upDeg, zoom: v.zoom })); else storage?.removeItem(VIEW); } catch {} };
+      frontOf(page.document, page).on({ gone: save }); return save;
+    },
+    /** The camera kept by the page before this one, once; null: none. */
+    takeView() {
+      const v = read(VIEW); try { storage?.removeItem(VIEW); } catch {}
+      return v && [v.turnDeg, v.upDeg, v.zoom].every(Number.isFinite) && v.zoom > 0 ? { turnDeg: v.turnDeg, upDeg: v.upDeg, zoom: v.zoom } : null;
     },
     /** After a restart: what to go back to (once; nothing after a minute). */
     takeResume() {

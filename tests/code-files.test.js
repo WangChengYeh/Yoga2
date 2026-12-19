@@ -55,3 +55,12 @@ test('issue 787: where she stands in the town is kept over an update, once; from
   on.pagehide(); at = null; on.pagehide(); assert.equal(after.takePlace(), null);
   at = { x: 900, z: 0, heading: 0 }; on.pagehide(); assert.equal(after.takePlace(), null, 'not off the map');
 });
+
+test('issue 1185: the person\'s camera is kept while the page goes, once, as her place is', () => {
+  const store = new Map(), storage = { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, v), removeItem: k => store.delete(k) };
+  const on = {}, page = { document: { visibilityState: 'visible', addEventListener() {} }, addEventListener: (t, f) => { on[t] = f; } };
+  let view = { turnDeg: 30, upDeg: -12, zoom: .4 };
+  createCodeFiles({ storage }).keepView(() => view, page); on.pagehide();
+  const after = createCodeFiles({ storage }); assert.deepEqual(after.takeView(), { turnDeg: 30, upDeg: -12, zoom: .4 }); assert.equal(after.takeView(), null, 'once');
+  view = { turnDeg: 0, upDeg: 0, zoom: 0 }; on.pagehide(); assert.equal(after.takeView(), null, 'no zero distance');
+});
