@@ -34,13 +34,13 @@ ALLOWED = {'diagnostics.json', 'memory-diagnostics.json', 'scene.png'}
 MAX_SCENE = 8 * 1024 * 1024
 PNG = b'\x89PNG\r\n\x1a\n'
 ID_RE = re.compile(r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$')
-PER_IP_HOUR, PER_DAY = 10, 60
+PER_IP_HOUR, PER_DAY = 30, 200  # issue 1322 「回報太慢」: ten an hour stopped the person in a row of reports
 
 
 class ReportError(Exception):
-    def __init__(self, status, message):
+    def __init__(self, status, message, wait=None):
         super().__init__(message)
-        self.status = status
+        self.status, self.wait = status, wait  # wait: seconds until one more is taken (429), told to the app
 
 
 def token():
@@ -208,7 +208,9 @@ class Limits:
                 self.day = (day, 0)
             recent = [t for t in self.by_ip.get(ip, []) if now - t < 3600]
             if len(recent) >= PER_IP_HOUR or self.day[1] >= PER_DAY:
-                raise ReportError(429, 'too many reports, try again later')
+                ip_wait = recent[0] + 3600 - now if len(recent) >= PER_IP_HOUR else 0
+                day_wait = 86400 - now % 86400 if self.day[1] >= PER_DAY else 0
+                raise ReportError(429, 'too many reports, try again later', max(1, int(max(ip_wait, day_wait)) + 1))
             self.by_ip[ip] = recent + [now]
             self.day = (day, self.day[1] + 1)
 
@@ -454,7 +456,7 @@ def handler(reports, outfits=None, buildings=None, pets=None):
                 note = urllib.request.unquote(self.headers.get('X-Report-Note') or '')
                 self.reply(200, reports.file(self.headers.get('X-Report-Id', ''), data, ip, note))
             except ReportError as error:
-                self.reply(error.status, {'error': str(error)})
+                self.reply(error.status, {'error': str(error), **({'wait': error.wait} if error.wait else {})})
             except Exception as error:  # noqa: BLE001
                 print('report failed:', repr(error), file=sys.stderr)
                 self.reply(500, {'error': 'server error'})

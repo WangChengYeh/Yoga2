@@ -160,7 +160,7 @@ export function setupReportPanel({capture,endpoint,addressFile=REPORT_URL_FILE,w
       message(reportIsLocal(target)?`正在傳送回報（測試：送到這台電腦的 ${new URL(target).host}）…`:'正在傳送回報…');onEvent('report-send',{phase:'start'});
       const response=await win.fetch(`${target.replace(/\/$/,'')}/api/report`,{method:'POST',headers:{...hostHeaders(target),'Content-Type':'application/zip','X-Report-Id':report.id,...(note?{'X-Report-Note':encodeURIComponent(note)}:{})},body:zip});
       const result=await response.json().catch(()=>({}));
-      if(response.status===429)retryAt=Date.now()+600000;
+      if(response.status===429)retryAt=Date.now()+Math.max(1,Number(result.wait)||30)*1000; // as long as the server says (issue 1322: ten minutes each time)
       if(!response.ok)throw new Error(result.error||`HTTP ${response.status}`);
       if(!/^https:\/\/github\.com\/WangChengYeh\/Yoga2\/issues\/\d+$/.test(result.url||''))throw new Error('回報服務沒有回傳 issue 連結');
       showNotice();status.textContent='回報成功 ';const a=doc.createElement('a');a.href=result.url;a.textContent='開啟 GitHub Issue';a.target='_blank';a.rel='noopener';status.append(a);

@@ -131,3 +131,13 @@ test('issue 833: in the screenshot a button\'s picture is drawn in its colour, n
  assert.equal(icon.style.backgroundImage,`url("data:image/svg+xml,%3Csvg width='96' height='96' fill='rgb%28255%2C%20255%2C%20255%29' xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3C/svg%3E")`);
  assert.equal(icon.style.backgroundColor,'transparent');assert.equal(plain.style.backgroundColor,'red');assert.doesNotThrow(()=>drawMasks({}));
 });
+
+test('issue 1322 (「回報太慢」): too many reports, the app waits as long as the server says, not ten minutes', async () => {
+  let calls = 0; const fetch = async () => { calls++; return calls === 1 ? { ok: false, status: 429, json: async () => ({ error: 'too many', wait: 2 }) } : { ok: true, status: 200, json: async () => ({ url: 'https://github.com/WangChengYeh/Yoga2/issues/1322' }) }; };
+  const h = harness({ note: '回報', endpoint: 'https://reports.example', fetch });
+  try {
+    await h.click('report-problem'); assert.match(h.node('report-status').textContent, /回報尚未完成/);
+    await h.click('report-problem'); assert.match(h.node('report-status').textContent, /請在 [12] 秒後重試/, 'the wait the server gave');
+    await new Promise(r => setTimeout(r, 2100)); await h.click('report-problem'); assert.equal(calls, 2, 'sent again after it'); assert.match(h.node('report-status').textContent, /回報成功/);
+  } finally { h.panel.dispose(); }
+});

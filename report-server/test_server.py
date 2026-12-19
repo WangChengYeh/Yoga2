@@ -103,6 +103,8 @@ class ServerTest(unittest.TestCase):
         with self.assertRaises(server.ReportError) as caught:
             limits.take('9.9.9.9', 1001)
         self.assertEqual(caught.exception.status, 429)
+        self.assertEqual(caught.exception.wait, 3600)  # issue 1322: the app is told how long, not ten minutes
+        self.assertGreaterEqual(server.PER_IP_HOUR, 30)
         limits.take('9.9.9.9', 1000 + 3601)
 
     def test_issue_654_sizes_are_checked_before_unpacking(self):
