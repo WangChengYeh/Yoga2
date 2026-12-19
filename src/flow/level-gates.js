@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { shadeUnder, wallPicture } from '../coach/roam/town-look.js?v=0.19.20';
 import { TOWN } from '../coach/roam/level-layout.js?v=0.19.20';
 import { buildingFor } from './level-buildings.js?v=0.19.20';
+import { tapped } from '../coach/roam/tap-box.js?v=0.19.20';
 
 // The state shows on the signs and the ring; a closed level's building is grey.
 const COLOR = Object.freeze({ done: { sign: 0x3f8f5a }, open: { sign: 0xd8a23a }, closed: { sign: 0x8c8c8c } });
@@ -176,10 +177,21 @@ export function createGates({ slope = null } = {}) { // slope: what stands on th
     if (map.door) add(map.door.spot, ['下一章', ''], map.door.open ? 'open' : 'closed', 'house', { chapter: map.door.chapter, open: map.door.open });
   }
   const pick = new THREE.Raycaster(), at = new THREE.Vector2();
-  // A tap on the canvas (x, y in -1…1): the building under it, or null.
-  function hit(x, y, camera) {
+  // A tap on the canvas (x, y in -1…1): the building under it, or null. Not on it, but within a finger of its outline on the
+  // screen (tap-box.js, the taxi's rule; the person, 2026-12-19, of the whole town on the phone: 「Easy for me to click」): the
+  // nearest such building. high: the screen's height in pixels.
+  const boxes = new WeakMap(), middle = new THREE.Vector3();
+  function hit(x, y, camera, high = globalThis.innerHeight || 800) {
     at.set(x, y); pick.setFromCamera(at, camera);
-    return pick.intersectObjects(group.children, true)[0]?.object.userData ?? null;
+    const on = pick.intersectObjects(group.children, true)[0]?.object.userData; if (on) return on;
+    let best = null, far = Infinity;
+    for (const placed of group.children) {
+      if (!boxes.has(placed)) boxes.set(placed, new THREE.Box3().setFromObject(placed)); const b = boxes.get(placed);
+      const corner = (i, v) => v.set(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z);
+      if (b.isEmpty() || !tapped({ camera, x, y, high, corner, middle: b.getCenter(middle) })) continue;
+      const p = b.getCenter(middle).project(camera), d = Math.hypot(p.x - x, (p.y - y) / camera.aspect); if (d < far) { far = d; best = placed; }
+    }
+    return best?.userData ?? null;
   }
   // A level's door: { set(p) } turns both leaves inward, p 0 (shut) to 1 (open). stand(place): where she stands to go
   // in (a gate, or the map's next-chapter door), or null before show().

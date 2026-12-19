@@ -73,3 +73,16 @@ test('issue 874: no house throws a shadow: the light\'s shadow is smaller than a
   const { createGates } = await import('../src/flow/level-gates.js'), { levelOrder, chapterMap } = await import('../src/coach/roam/level-layout.js'), { LEVELS } = await import('../src/levels/index.js'), { CHAPTERS } = await import('../src/levels/chapters.js');
   const gates = createGates(); gates.show(chapterMap(levelOrder(LEVELS, CHAPTERS), CHAPTERS[0].id, {}, { all: true })); let n = 0; gates.group.traverse(o => { if (o.isMesh) { n++; assert.equal(o.castShadow, false); } }); assert.ok(n > 50); gates.dispose();
 });
+
+test('「Easy for me to click」: the whole town on the phone, a tap beside a house (within a finger) is that house; far from any, none', async () => {
+  const { createGates } = await import('../src/flow/level-gates.js'), { gateSpots, GATES_PER_MAP } = await import('../src/coach/roam/level-layout.js');
+  const [a, b] = gateSpots(GATES_PER_MAP), gates = createGates();
+  gates.show({ gates: [{ id: 'a', number: 1, name: 'A', venue: 'house', open: true, spot: a }, { id: 'b', number: 2, name: 'B', venue: 'house', open: true, spot: b }] });
+  gates.group.updateMatrixWorld(true);
+  const camera = new THREE.PerspectiveCamera(35, 9 / 19.5, 1, 400); camera.position.set(0, 160, 1); camera.lookAt(0, 0, 0); camera.updateMatrixWorld(true);
+  const high = 844, on = s => new THREE.Vector3(s.cx, 1.5, s.cz).project(camera), px = 2 / high; // one pixel, up the screen
+  const p = on(a); assert.equal(gates.hit(p.x, p.y, camera, high)?.level, 'a', 'on it');
+  const box = new THREE.Box3().setFromObject(gates.group.children[0]), edge = new THREE.Vector3(box.max.x, 1.5, a.cz).project(camera);
+  assert.equal(gates.hit(edge.x + 6 * px / camera.aspect, edge.y, camera, high)?.level, 'a', 'a finger off its edge');
+  assert.equal(gates.hit(p.x, p.y + 200 * px, camera, high), null, 'far from every house');
+});
