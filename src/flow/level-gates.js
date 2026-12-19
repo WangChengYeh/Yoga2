@@ -3,10 +3,10 @@
 // board on the roof (read from the start view too), the state (done / open / closed) on the signs
 // and the ring on the street where she must stand to go in, and a building for the next chapter.
 import * as THREE from 'three';
-import { shadeUnder, wallPicture } from '../coach/roam/town-look.js?v=0.19.20';
-import { TOWN } from '../coach/roam/level-layout.js?v=0.19.20';
-import { buildingFor } from './level-buildings.js?v=0.19.20';
-import { tapped } from '../coach/roam/tap-box.js?v=0.19.20';
+import { shadeUnder, wallPicture } from '../coach/roam/town-look.js?v=0.19.21';
+import { TOWN } from '../coach/roam/level-layout.js?v=0.19.21';
+import { buildingFor } from './level-buildings.js?v=0.19.21';
+import { tapped } from '../coach/roam/tap-box.js?v=0.19.21';
 
 // The state shows on the signs and the ring; a closed level's building is grey.
 const COLOR = Object.freeze({ done: { sign: 0x3f8f5a }, open: { sign: 0xd8a23a }, closed: { sign: 0x8c8c8c } });
