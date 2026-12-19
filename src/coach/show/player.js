@@ -230,9 +230,11 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
       P.set(c.pos[0] - ox, c.pos[1], c.pos[2] - oz); look.set(c.look[0] - ox, c.look[1], c.look[2] - oz);
       const eyes = playing.rig.where('Head', H).toArray(); eyes[1] += EYES_OVER_HEAD;
       // Her own eyes (interface 1.7, camera.eyes; the person, 2026-12-19: 「數字門應該要有第一人稱視角」): the camera is in
-      // front of her face, looking the way the show says; her head is behind it. The finger plays the game, so nothing of the person's is laid on it.
+      // front of her face, looking the way the show says; her head is behind it. The person's swipe turns her look round (left, right:
+      // she turns; up, down: her head), their pinch is the lens, as when she looks at a kitten (issue 1298: 「左右滑動就是轉身，上下滑動就是頭」;
+      // paused too); in a live game the finger plays the game (app.js whoMoves), so nothing of theirs is there to lay on.
       fromEyes = Boolean(c.eyes); // app.js: from her eyes she is not drawn (as for a kitten)
-      if (c.eyes) { P.fromArray(eyes).addScaledVector(L.subVectors(look, P).normalize(), FACE); stageCamera.copyPosition(P); stageCamera.copyTarget(look); /* the camera's own update looks at its target */ stageCamera.fov = c.fov; stageCamera.near = .02; stageCamera.project(); stageCamera.lookAt(look); }
+      if (c.eyes) { P.fromArray(eyes).addScaledVector(L.subVectors(look, P).normalize(), FACE); const own = stageCamera.fromEyes({ pos: P.toArray(), target: look.toArray() }); look.fromArray(own.target); stageCamera.copyPosition(P); stageCamera.copyTarget(look); /* the camera's own update looks at its target */ stageCamera.fov = 2 * Math.atan(Math.tan(c.fov * Math.PI / 360) * own.lens) * 180 / Math.PI; stageCamera.near = .02; stageCamera.project(); stageCamera.lookAt(look); }
       else {
       stageCamera.copyPosition(P); stageCamera.fov = c.fov; stageCamera.near = Math.min(camera.near, .05); stageCamera.project(); stageCamera.lookAt(look);
       if (!playing.player.live) keepBig(); // a live game's camera is its own (it looks down a track)

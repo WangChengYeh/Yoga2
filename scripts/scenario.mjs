@@ -35,13 +35,28 @@ const SEE_TOWN = `
   return { houses: each.length, seen: each.filter(e => e.on && e.free && e.clear).length, off: each.filter(e => !e.on).map(e => e.name), covered: each.filter(e => e.on && !e.free).map(e => e.name + ':' + e.over), hidden: each.filter(e => e.on && e.free && !e.clear).map(e => e.name), camera: s.camera.map(n => +n.toFixed(1)), eyes: s.eyes };
 `;
 
+// Which way the camera looks now, in degrees (az round the up axis, el up), and how far that is from the last time this was asked.
+const LOOK = `
+  const s = window.__yoga2CameraSource(), m = s.lens.world, f = [-m[8], -m[9], -m[10]], az = Math.atan2(f[0], f[2]) * 180 / Math.PI, el = Math.asin(f[1]) * 180 / Math.PI;
+  const was = window.__scenarioLook; window.__scenarioLook = { az, el };
+  return { az: +az.toFixed(1), el: +el.toFixed(1), turned: was ? +Math.abs(((az - was.az + 540) % 360) - 180).toFixed(1) : 0, tilted: was ? +Math.abs(el - was.el).toFixed(1) : 0 };
+`;
+
 // The scenarios: steps of what a person does, and at some of them what must be seen. need(r): the step passes.
 const SCENARIOS = {
   // 瞭望鐵塔 (level 10): up the tower, the whole town under her (issues 918, 1232, 1299).
   tower: [
     { do: 'go_level', number: 10 },
     { wait: 'show' },
-    { then: 20000, look: 'deck', see: SEE_TOWN, need: r => r.houses > 10 && r.seen >= r.houses * .9, say: '塔頂「整個城市都在眼底」：九成以上的房子看得到' },
+    // Asked of the person (2026-12-20): from 26 m up, a phone held upright is too narrow for the whole town; a taller tower, or a look
+    // from behind her. Until then the count is written down, not passed or failed (waits: what it waits on).
+    { then: 18000, look: 'deck', see: SEE_TOWN, need: r => r.houses > 10 && r.seen >= r.houses * .9, waits: '塔的高度／這一拍的視角，等人決定', say: '塔頂「整個城市都在眼底」：九成以上的房子看得到' },
+    { look: 'deck-before', see: LOOK, say: '塔頂第一人稱：記下看的方向' },
+    { swipe: [-160, 0], look: 'deck-turned', see: LOOK, need: r => r.turned > 15, say: '塔頂第一人稱：左右滑就轉身（#1298）' },
+    { swipe: [0, -160], look: 'deck-tilted', see: LOOK, need: r => r.tilted > 8, say: '塔頂第一人稱：上下滑就抬頭低頭（#1298）' },
+    { do: 'show_pause', then: 800, look: 'deck-paused', see: LOOK, say: '塔頂第一人稱：暫停' },
+    { swipe: [160, 0], look: 'deck-paused-turned', see: LOOK, need: r => r.turned > 15, say: '塔頂第一人稱：暫停時也能轉身（#1298）' },
+    { do: 'show_resume', then: 300 },
     { do: 'show_skip' },
     { wait: 'lesson', then: 5000, look: 'lesson', see: SEE_TOWN, say: '塔頂練習（預設是看清她的動作，只記下來）' }, // the lesson's own view is for her moves
     { zoom: 'out', look: 'lesson-far', see: SEE_TOWN, need: r => r.houses > 10 && r.seen === r.houses, say: '塔頂練習拉到最遠：每一棟房子都看得到' },
@@ -82,12 +97,13 @@ for (const name of run) {
     for (const step of SCENARIOS[name]) {
       if (step.do) await page(`return window.__yoga2Levels.command({ name: ${JSON.stringify(step.do)}, arguments: ${JSON.stringify(step.number ? { number: step.number } : {})} })`);
       if (step.wait) { for (let i = 0; i < 600 && (await phase()) !== step.wait; i++) await sleep(300); if ((await phase()) !== step.wait) throw new Error(`never ${step.wait}`); }
+      if (step.swipe) { const [dx, dy] = step.swipe, x = W / 2, y = H / 2; await send('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', buttons: 1, clickCount: 1 }); for (let i = 1; i <= 10; i++) { await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: x + dx * i / 10, y: y + dy * i / 10, button: 'left', buttons: 1 }); await sleep(30); } await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: x + dx, y: y + dy, button: 'left', buttons: 1, clickCount: 1 }); await sleep(600); }
       if (step.zoom) { for (let i = 0; i < 40; i++) { await send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: W / 2, y: H / 2, deltaX: 0, deltaY: step.zoom === 'out' ? 400 : -400 }); await sleep(50); } await sleep(2500); }
       if (step.then) await sleep(step.then);
       if (!step.look) continue;
-      await photo(step.look); const r = await page(step.see), ok = step.need ? step.need(r) : null;
-      result.steps.push({ look: step.look, say: step.say, ok, ...r }); if (ok === false) failed = true;
-      console.log(`${ok ? 'ok  ' : ok === null ? 'note' : 'FAIL'} ${name}/${step.look}: ${r.seen}/${r.houses} 看得到 — ${step.say}${ok !== false ? '' : `  (畫面外 ${r.off.length}, 被蓋住 ${r.covered.length}, 被擋住 ${r.hidden.length})`}`);
+      await photo(step.look); const r = await page(step.see), passed = step.need ? step.need(r) : null, ok = step.waits && !passed ? null : passed;
+      result.steps.push({ look: step.look, say: step.say, ok, ...(step.waits && !passed ? { waits: step.waits } : {}), ...r }); if (ok === false) failed = true;
+      console.log(`${ok ? 'ok  ' : step.waits && !passed ? 'wait' : ok === null ? 'note' : 'FAIL'} ${name}/${step.look}: ${r.houses != null ? `${r.seen}/${r.houses} 看得到` : `轉 ${r.turned}° 仰 ${r.tilted}°`} — ${step.say}${step.waits && !passed ? `（${step.waits}）` : ''}${ok !== false || r.houses == null ? '' : `  (畫面外 ${r.off.length}, 被蓋住 ${r.covered.length}, 被擋住 ${r.hidden.length})`}`);
     }
   } catch (error) { failed = true; result.error = String(error?.message || error); console.log(`FAIL ${name}: ${result.error}`); }
   finally { browser.kill(); await rm(profile, { recursive: true, force: true }).catch(() => {}); }
