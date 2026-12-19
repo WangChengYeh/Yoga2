@@ -130,3 +130,13 @@ test('a tap on a kitten in a lesson: the lesson stands still while she looks, an
   t.look.tap(.9, .9, 3); t.run(3, 1); assert.equal(t.look.on, false); assert.deepEqual(calls, ['hold', 'go on']);
   const busy = town(); busy.places = [{ ...busy.places[0], busy: true }]; assert.equal(busy.look.tap(...busy.where(0), 0), false, 'a place that cannot hold: no look');
 });
+
+test('issue 1221: after a reload with the camera turned round (behind and above the kitten), it is still seen from her eyes, its face to her, not its back from above', () => {
+  for (const turnDeg of [150, -170]) {
+    const t = town(); t.stage.person.set({ turnDeg, upDeg: 30 }); t.camera.position.set(-1, 10, -16); t.camera.lookAt(t.controls.target); t.camera.updateMatrixWorld(true);
+    assert.equal(t.look.tap(...t.where(0), 0), true); t.run(0, 2);
+    const s = t.cats.spots()[0], eyes = new THREE.Vector3(.5, 1.5, -3); assert.ok(t.camera.position.distanceTo(eyes) < .2, `${turnDeg}: at her eyes, not over the kitten: ${t.camera.position.toArray().map(v => v.toFixed(2))}`);
+    const head = t.cats.group.children[0].getObjectByName('head'), to = t.camera.position.clone().sub(new THREE.Vector3(...s.head)).normalize(), face = head.getWorldDirection(new THREE.Vector3());
+    assert.ok(face.angleTo(to) < .6, `${turnDeg}: its face is to her, not its back: ${face.angleTo(to).toFixed(2)}`);
+  }
+});
