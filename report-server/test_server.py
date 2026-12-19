@@ -391,6 +391,35 @@ class BuildingTests(unittest.TestCase):
         httpd.shutdown()
 
 
+    def test_issue_1241_redo_by_its_owner_keeps_the_made_one(self):
+        """「要可以重做、然後更新」: its owner says it again; the made one stays (name, version) until the new one is packed."""
+        _, made, keep, filed = self.make()
+        httpd = ThreadingHTTPServer(('127.0.0.1', 0), server.handler(None, None, made))
+        threading.Thread(target=httpd.serve_forever, daemon=True).start()
+        base, me, other, one = f'http://127.0.0.1:{httpd.server_address[1]}', '1111222233334444', '9999888877776666', 'aaaaaaaaaaaaaaaa'
+        post = lambda path, body, headers: urllib.request.urlopen(urllib.request.Request(base + path, data=body, method='POST', headers=headers))
+        post('/api/building', json.dumps({'text': '水上樂園'}).encode(), {'X-Building-Id': one, 'X-Player-Id': me, 'Content-Type': 'application/json'})
+        folder = os.path.join(keep, 'buildings', one)
+        json.dump({'state': 'done', 'name': '水上樂園', 'version': 'v1'}, open(os.path.join(folder, 'state.json'), 'w'))
+        for who, code in ((other, 403), ('', 403)):
+            with self.assertRaises(urllib.error.HTTPError) as no:
+                post(f'/api/building/{one}/redo', json.dumps({'text': '更真實'}).encode(), {'X-Player-Id': who} if who else {})
+            self.assertEqual(no.exception.code, code)
+        with self.assertRaises(urllib.error.HTTPError) as none:
+            post('/api/building/0000000000000000/redo', b'{"text":"x"}', {'X-Player-Id': me})
+        self.assertEqual(none.exception.code, 404)
+        jpeg = base64.b64encode(b'\xff\xd8\xff new').decode()
+        self.assertEqual(post(f'/api/building/{one}/redo', json.dumps({'text': '水更真實，大滑水道', 'photo': jpeg}).encode(), {'X-Player-Id': me}).status, 202)
+        self.assertEqual(json.load(urllib.request.urlopen(f'{base}/api/building/{one}')), {'state': 'queued', 'name': '水上樂園', 'version': 'v1'}, 'the made one stays in the towns')
+        self.assertEqual(json.load(open(os.path.join(folder, 'redo-1.json')))['text'], '水更真實，大滑水道')
+        self.assertEqual(open(os.path.join(folder, 'redo-1.jpg'), 'rb').read(), b'\xff\xd8\xff new')
+        self.assertEqual(json.load(open(os.path.join(folder, 'request.json')))['text'], '水上樂園', 'the first words are kept')
+        self.assertEqual(filed[-1][0], f'[重做請求] {one}')
+        self.assertNotIn('滑水道', filed[-1][1], 'only the ID goes to GitHub')
+        post(f'/api/building/{one}/redo', b'{"text":"again"}', {'X-Player-Id': me})
+        self.assertTrue(os.path.exists(os.path.join(folder, 'redo-2.json')))
+        httpd.shutdown()
+
     def test_issue_1084_owner_lists_claim_public_and_look(self):
         _, made, keep, _ = self.make()
         httpd = ThreadingHTTPServer(('127.0.0.1', 0), server.handler(None, None, made))

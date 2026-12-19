@@ -8,7 +8,7 @@ import { copyText } from '../devices/display/copy-text.js?v=0.19.8';
 const shown = s => (/^[0-9a-f]{16}$/.test(s) ? `#${s.slice(0, 8)}` : s), LONG = 18, cut = t => (t.length > LONG ? `${t.slice(0, LONG)}…` : t);
 const STATE = { sent: '排隊中', building: '蓋房子中', kept: '在你的街區', failed: '沒蓋成' };
 export function createCompany({ mine, pick = pickPicture, copy = copyText, say = () => {}, changed = () => {}, onRuntime = () => {}, go = () => null /* walk to a level by id (play-levels.js) → what she says, or null */ } = {}) {
-  let page = 'main', found = { title: '', list: [] }, people = [], named = '' /* this device's string's name */, text = '', photo = null, listening = false /* false | 'words' | 'id' */, line = '', busy = false;
+  let page = 'main', found = { title: '', list: [] }, people = [], named = '' /* this device's string's name */, text = '', photo = null, listening = false /* false | 'words' | 'id' | 'pair' | 'redo' */, redoing = null /* the one being made again */, line = '', busy = false;
   const tell = t => { line = t; changed(); };
   const turn = to => { page = to; line = ''; listening = false; changed(); return true; };
   const options = () => {
@@ -28,12 +28,16 @@ export function createCompany({ mine, pick = pickPicture, copy = copyText, say =
         does: async () => { tell('加入中…'); const done = await mine.take(o.id); tell(done.ok ? `加好了「${name}」，下載好之後再按一下就走過去。` : done.why); return done.ok; } }; }), { text: '回上一頁', does: () => turn(found.back) }];
     // Issue 1088: the public strings; a tap shows that one's buildings.
     if (page === 'strings') return [...people.map(p => ({ text: `${shown(p.id)}${p.id === mine.me || (named && p.id === named) ? '（你）' : ''}`, side: `${p.count} 棟：${p.names.slice(0, 2).join('、')}`, does: () => browse(p.id, 'strings') })), { text: '回上一頁', does: () => turn('mine') }];
+    // Issue 1241 (「要可以重做、然後更新」): one of one's own, said again; the old one stays until the new one comes.
+    if (page === 'redo') return [...mine.list.filter(o => o.state === 'kept' && o.from !== 'other').map(o => ({ text: o.name || `#${o.id.slice(0, 4)}`, ...(o.redo ? { lacks: '重做中' } : { side: '按一下說要怎麼改' }),
+      does: () => { redoing = o; listening = 'redo'; tell(`請說或打「${o.name || '這一棟'}」要怎麼改，例如：「水更真實，加一座大滑水道」`); return true; } })), { text: '回上一頁', does: () => turn('mine') }];
     if (page === 'remove') return [...mine.list.map(o => ({ text: o.name || `#${o.id.slice(0, 4)}`, side: '按一下移走', does: async () => { await mine.remove(o.id); tell(`移走了「${o.name || '這一棟'}」。要加回來，用 ID：${o.id}`); page = 'mine'; changed(); return true; } })), { text: '回上一頁', does: () => turn('mine') }];
     if (page === 'mine') return [...mine.list.map(o => (o.state === 'kept' ? { text: o.name || `#${o.id.slice(0, 4)}`, side: '按一下走過去', does: () => { const said = go(`own-${o.id.slice(0, 8)}`); if (said) say(said); return Boolean(said); } }
       : { text: o.name || `#${o.id.slice(0, 4)}`, lacks: STATE[o.state] || o.state, does: () => (o.why ? (tell(o.why), true) : false) })),
       // Issue 1075: a building goes to a friend by its ID; one of theirs comes in by the ID they give.
       { text: '我的字串', side: named || '複製給朋友', does: async () => { const mine_ = named || mine.me, done = await copy(mine_); tell(done ? `已複製你的字串：${mine_}。朋友輸入它，就能看到你所有的房子。` : `沒辦法自動複製，請長按選取：${mine_}`); return done; } },
       ...(mine.list.some(o => o.state === 'kept') ? [{ text: '房子的 ID', side: '複製給朋友', does: () => turn('ids') }] : []),
+      ...(mine.list.some(o => o.state === 'kept' && o.from !== 'other') ? [{ text: '重做一棟', side: '說要怎麼改，好了自動換新', does: () => turn('redo') }] : []),
       ...(mine.list.length ? [{ text: '移走一棟', side: '可以用 ID 加回來', does: () => turn('remove') }] : []),
       // Binding a new phone (「做「綁定碼」功能」): a code here, given on the new one, and it has this string and its buildings.
       { text: '綁定新手機', side: '給一個綁定碼', does: async () => { tell('拿綁定碼中…'); const got = await mine.pairCode(); tell(got.ok ? `綁定碼：${got.code}（${got.minutes} 分鐘內有效，只能用一次）。在新手機的建築公司 → 我的街區 → 輸入綁定碼。` : got.why); return got.ok; } },
@@ -66,13 +70,16 @@ export function createCompany({ mine, pick = pickPicture, copy = copyText, say =
     if (done.ok) { text = ''; photo = null; onRuntime('company', { phase: 'sent' }); tell('收到了！蓋好會出現在「我的街區」，關掉 App 也沒關係。'); } else tell(done.why); return done.ok;
   }
   return {
-    get view() { return { doing: '蓋一棟自己的房子', ask: page === 'strings' ? '公開的字串：按一個看他的房子' : page === 'browse' ? found.title : page === 'ids' ? '複製哪一棟的 ID？' : page === 'remove' ? '要移走哪一棟？' : page !== 'mine' ? '想蓋什麼樣的房子？' : mine.list.length ? '我的街區' : '我的街區還沒有房子：回上一頁說說想要的房子，或看看別人的房子', note: `還可以蓋 ${Math.max(0, mine.room)} 棟`, warning: line, meters: [], ...(listening ? { write: listening === 'id' ? '例如：637502eb60b8d988' : '例如：海邊的紅色燈塔' } : {}), options: options().map(({ does, ...o }, index) => ({ index, ...o })) }; },
+    get view() { return { doing: '蓋一棟自己的房子', ask: page === 'strings' ? '公開的字串：按一個看他的房子' : page === 'browse' ? found.title : page === 'ids' ? '複製哪一棟的 ID？' : page === 'remove' ? '要移走哪一棟？' : page === 'redo' ? '要重做哪一棟？' : page !== 'mine' ? '想蓋什麼樣的房子？' : mine.list.length ? '我的街區' : '我的街區還沒有房子：回上一頁說說想要的房子，或看看別人的房子', note: `還可以蓋 ${Math.max(0, mine.room)} 棟`, warning: line, meters: [], ...(listening ? { write: listening === 'id' ? '例如：637502eb60b8d988' : '例如：海邊的紅色燈塔' } : {}), options: options().map(({ does, ...o }, index) => ({ index, ...o })) }; },
     async choose(i) { return (await options()[i]?.does()) || false; },
     chooseById: async () => false,
     /** What was said in the room: the description, while it is listened for. → the answer, or null when it was not for this. */
     heard(said) {
       if (!listening || !String(said || '').trim()) return null;
       if (listening === 'id') { listening = false; void browse(said); return '好，我去主機找。'; }
+      if (listening === 'redo') { const one = redoing; listening = false; redoing = null; tell('送出中…');
+        void mine.redo(one.id, { text: said }).then(got => { if (got.ok) { onRuntime('company', { phase: 'redo' }); page = 'mine'; tell(`收到了！「${one.name || '這一棟'}」重做好會自動換成新的，舊的先留著。`); } else tell(got.why); });
+        return '好，我送去重做。'; }
       if (listening === 'pair') { listening = false; void mine.pair(said).then(got => { if (!got.ok) tell(got.why); }); return '好，綁定中，好了會重新開始。'; }
       text = String(said).trim().slice(0, 500); listening = false; tell(''); return `好，我記下來了：「${cut(text)}」。要送出就說「送出」。`; },
     tell: t => { if (!busy) tell(t); },

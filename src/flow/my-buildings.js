@@ -27,7 +27,7 @@ export function createMyBuildings({ host = createHost(), store = createBundleSto
   // a new one takes the first empty lot; one taken away leaves its lot empty; one that failed holds none. Those from before
   // there were lots get them in the order they had, so nothing moves.
   const placed = () => { for (const o of list) if (o.state === 'failed') delete o.lot; const used = new Set(list.map(o => o.lot)); for (const o of list) if (o.state !== 'failed' && !Number.isInteger(o.lot)) { let n = 0; while (used.has(n)) n++; o.lot = n; used.add(n); } };
-  let list = read(), busy = false, watching = false, ready = false; // list: [{ id, state: 'sent' | 'building' | 'kept' | 'failed', lot, name?, why?, at }]
+  let list = read(), busy = false, watching = false, ready = false; // list: [{ id, state: 'sent' | 'building' | 'kept' | 'failed', lot, name?, why?, at, redo? (being made again) }]
   placed();
   const keep = () => { placed(); try { storage?.setItem(MY_BUILDINGS_KEY, JSON.stringify(list)); } catch { /* until the page closes */ } changed(); };
   const set = (one, change) => { Object.assign(one, change); keep(); };
@@ -42,11 +42,13 @@ export function createMyBuildings({ host = createHost(), store = createBundleSto
     try {
       const { status, data } = await host.ask(`/api/building/${one.id}`);
       if (status === 404) return set(one, { state: 'failed', why: '主機沒有這一棟的紀錄，請再送一次。' });
+      // One standing in the town stays standing while it is made again (issue 1241: 「要可以重做、然後更新」): only a new version replaces it.
+      if (one.state === 'kept' && data.state !== 'done') { if (data.state === 'failed' && one.redo) set(one, { redo: false, why: data.why || '重做沒有成功，原來的還在。' }); return; }
       if (data.state === 'failed') return set(one, { state: 'failed', why: data.why || '這一棟沒有蓋成。' });
       if (data.state === 'building' && one.state !== 'building') set(one, { state: 'building' });
       if (data.state !== 'done' || (one.state === 'kept' && data.version === one.version)) return;
       const zip = await host.take(`/api/building/${one.id}/building.zip`), was = one.state; await store.put(one.id, zip);
-      set(one, { state: 'kept', name: data.name || one.name, version: data.version }); onRuntime('my-building', { phase: 'kept', code: one.id.slice(0, 4) });
+      set(one, { state: 'kept', name: data.name || one.name, version: data.version, redo: false }); onRuntime('my-building', { phase: 'kept', code: one.id.slice(0, 4) });
       // A new one goes into the town where she is (issue 1104: she stays, and the next tap walks her there); a new version of
       // one already standing there needs a start, at a free moment.
       if (was !== 'kept' && await bring(one, zip)) grown(); else ready = true;
@@ -61,12 +63,23 @@ export function createMyBuildings({ host = createHost(), store = createBundleSto
   }
   async function round(kept = false) {
     if (busy) return; busy = true;
-    try { if (kept) await claim(); for (const one of list.filter(o => o.state === 'sent' || o.state === 'building' || (kept && o.state === 'kept'))) await look(one); } finally { busy = false; }
+    try { if (kept) await claim(); for (const one of list.filter(o => o.state === 'sent' || o.state === 'building' || (kept && o.state === 'kept') || o.redo)) await look(one); } finally { busy = false; }
     if (ready && free()) { ready = false; reload(); } // a new one stands in the town after a start; never in a lesson or a show
   }
   return {
     get list() { return list.map(o => ({ ...o })); },
     get room() { return MINE.most - list.filter(o => o.state !== 'failed').length; },
+    /** Make one of one's own again with new words (issue 1241: 「要可以重做、然後更新」): the old one stands until the new one is packed,
+     *  then it is taken like any new version (at a free moment). { text, photo?: Blob } → { ok, why? } */
+    async redo(which, { text, photo = null } = {}) {
+      const one = list.find(o => o.id === which && o.state === 'kept'), words = String(text || '').trim().slice(0, MOST_WORDS);
+      if (!one) return { ok: false, why: '只有在你街區裡的房子可以重做。' }; if (!words) return { ok: false, why: '先說說要怎麼改。' };
+      try {
+        const { status, data } = await host.send(`/api/building/${one.id}/redo`, JSON.stringify({ text: words, ...(photo ? { photo: await base64(photo) } : {}) }), { 'Content-Type': 'application/json' });
+        if (status !== 202) return { ok: false, why: status === 403 ? '只有蓋這一棟的人可以重做。' : status === 429 ? '現在太多人在蓋，晚一點再送。' : status === 413 ? '照片太大了，換一張小一點的。' : `主機沒有收下（${data.error || status}）。` };
+      } catch (error) { onFailure('levels', 'MY_BUILDING_FAILED', { stage: 'redo', error }); return { ok: false, why: '現在連不到主機，晚一點再送。' }; }
+      set(one, { redo: true, why: undefined }); onRuntime('my-building', { phase: 'redo', code: one.id.slice(0, 4) }); this.watch(); return { ok: true };
+    },
     /** Ask for one: { text, photo?: Blob }. → { ok, why? } */
     async ask({ text, photo = null }) {
       const words = String(text || '').trim().slice(0, MOST_WORDS); if (!words) return { ok: false, why: '先說說想要什麼樣的房子。' };
@@ -140,7 +153,7 @@ export function createMyBuildings({ host = createHost(), store = createBundleSto
       if (one.state === 'kept') { if (free()) reload(); else ready = true; }
       return true;
     },
-    watch() { if (watching) return; watching = true; let first = true; const again = async () => { await round(first); first = false; if (list.some(o => o.state === 'sent' || o.state === 'building')) later(again, EVERY); else watching = false; }; later(again, 0); },
+    watch() { if (watching) return; watching = true; let first = true; const again = async () => { await round(first); first = false; if (list.some(o => o.state === 'sent' || o.state === 'building' || o.redo)) later(again, EVERY); else watching = false; }; later(again, 0); },
     /** At the start, before the town is laid out: every one kept on this device, in the town. → how many. */
     async restore() {
       let n = 0;

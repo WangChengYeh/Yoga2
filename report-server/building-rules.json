@@ -8,6 +8,7 @@
     "tooLarge": "照片太大了，換一張小一點的。",
     "notPicture": "照片請用 JPG。",
     "again": "這個 ID 已經送過了。",
+    "notYours": "只有蓋這一棟的人可以重做。",
     "tooMany": "現在太多人在蓋，晚一點再送。"
   }
 }
