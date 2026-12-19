@@ -117,7 +117,6 @@ const recordActivity=(type,data)=>{runtimeLog.record(type,data);activityLog.reco
 let posePanel,taskPanel,renderCompletion,hintDisplay;
 const taskLog=new TaskPerformance({active:!document.hidden});
 let voicePanel,defaultMedia;
-const wallBehind = (...at) => levels?.farthest(...at) ?? at[2]; // how far back the lesson's camera may stand, 自動取景 or not
 let coachStage,coachEnvelope,autoFraming,autoInsets;
 let coachSkeleton,coachSkeletonSource;
 const herEyes = () => { const m = coachStage?.getObjectByName('Head')?.matrixWorld.elements; return m ? { x: m[12], y: m[13] + EYES_OVER_HEAD, z: m[14] } : null; }; // where the coach's eyes are now, in the world
@@ -230,7 +229,7 @@ async function init() {
   // (docs/MODULES.md: 場景鏡頭的 follow、觸控的單一主人).
   stageCamera.follow(() => levels?.holdsCamera() ? 'show' : kittenLook?.on ? 'kitten' : playMode?.active() ? 'map' : 'lesson');
   window.__yoga2CameraSource = () => ({ source: stageCamera.source, refused: stageCamera.refused, fingers: stageOwner.owner, eyes: herEyes(), camera: camera.position.toArray(), target: controls.target.toArray(), person: stageCamera.person.value, mayMove: stageCamera.personCanMove }); // checks, the debug bundle
-  practiceView = createPracticeView({ document, picture, stageCamera: stageCamera.as('lesson'), camera, eyes: herEyes, farthest: wallBehind, resets: asked => (asked || !state.ready) && !playMode?.active(), after: () => { autoInsets?.refresh(); autoFraming?.reset(); } });
+  practiceView = createPracticeView({ document, picture, stageCamera: stageCamera.as('lesson'), camera, eyes: herEyes, resets: asked => (asked || !state.ready) && !playMode?.active(), after: () => { autoInsets?.refresh(); autoFraming?.reset(); } });
   renderCompletion=trackWebGLCompletion(renderer.getContext(),{onComplete:s=>{adaptive.recordGPU(s);taskLog.record('render.gpu',s.startMs,s.completedMs,{submittedMs:s.submittedMs,source:s.source});}});
   scenePhase='scene-setup';
   applyRenderQuality();
@@ -334,7 +333,7 @@ async function init() {
     scenePhase='shader-compile';
     picture.compile(scene, camera);
     autoInsets?.dispose();autoInsets=observeStageInsets({document,viewport:$('viewport')});
-    autoFraming=createAutoFraming({fill:.97,stageCamera:stageCamera.as('lesson'),getEyes:herEyes,getFarthest:wallBehind,getPoints:()=>coachEnvelope?.update().points||[],getSize:()=>autoInsets.size,getInsets:()=>autoInsets.value});
+    autoFraming=createAutoFraming({fill:.97,stageCamera:stageCamera.as('lesson'),getEyes:herEyes,getPoints:()=>coachEnvelope?.update().points||[],getSize:()=>autoInsets.size,getInsets:()=>autoInsets.value});
     drawn.look(scene,{all:true});scenePhase='ready';runtimeLog.record('scene-ready');
     state.ready = true;
     loadingScreen.hide();

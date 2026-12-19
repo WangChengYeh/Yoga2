@@ -243,7 +243,8 @@ try {
   // it was not allowed at all, issue 341, while the model's details looked ugly up close).
   await send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: box.x, y: box.y, deltaX: 0, deltaY: -300 });
   const closer = await page(`await new Promise(r=>setTimeout(r,300)); return window.__yoga2Gestures?.();`);
-  check('zooming in comes closer than her whole body, to twice as close at most', closer < 1 && closer >= .5, { closer });
+  // 2026-12-19 「統一成一套規則」: no nearer than her face as from 1.2 m with the town's lens, as everywhere (the hall's 12° lens: about a quarter of its own distance).
+  check('zooming in comes closer than her whole body, no nearer than the one rule allows', closer < 1 && closer >= .2, { closer });
   // Read while she is zoomed in: since zooming in is allowed, a wheel out after it comes back to exactly 1, which
   // is what this used to measure (it zoomed out because zooming in did nothing then).
   const zoomed = closer;

@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { all } from '../display/dom.js?v=0.18.113';
+import { HIGHEST } from './round-eyes.js?v=0.18.113';
+const TOP=HIGHEST*Math.PI/180; // as high or low as anywhere (round-eyes.js)
 const corners=box=>{const out=[];for(const x of [box.min.x,box.max.x])for(const y of [box.min.y,box.max.y])for(const z of [box.min.z,box.max.z])out.push(new THREE.Vector3(x,y,z));return out;};
 // A linear blend of non-negative normalized skin influences is inside the
 // union's convex envelope. Cache influence-local boxes once, then transform
@@ -69,25 +71,15 @@ export function observeStageInsets({document,viewport,Observer=globalThis.Resize
  const observer=Observer?new Observer(refresh):null;observer?.observe(viewport);overlays.forEach(e=>observer?.observe(e));document.addEventListener?.('scroll',refresh,{capture:true,passive:true});refresh();
  return {refresh,get value(){return {...current};},get size(){return {...size};},dispose(){observer?.disconnect();document.removeEventListener?.('scroll',refresh,true);}};
 }
-const WIDEST=.22;
-/** A lesson's camera, 自動取景 or not, as stageCamera.laid() has it. A wall keeps it nearer: the lens is wider by as much, and it has come
- *  forward along the way it looks, so that all of her is where it was in the picture (it came towards her eyes, and her feet went under the bar). */
-export function standBefore(stageCamera,out,eyes){
- lensFor(stageCamera,out.cut);if(!(out.cut<1))return stageCamera.stand(out);
- const {pos,target}=out.whole,ahead=target.map((v,i)=>v-pos[i]),long=Math.hypot(...ahead),way=ahead.map(v=>v/long),step=way.reduce((sum,w,i)=>sum+w*(eyes[i]-pos[i]),0)*(1-out.cut),move=v=>v.map((n,i)=>n+way[i]*step);
- stageCamera.stand({...out,pos:move(pos),target:move(target)});
-}
-// cut = how much of the way it stands, 1 without a wall.
-function lensFor(stageCamera,cut){const k=Math.max(WIDEST,cut);if(Math.abs((stageCamera.camera.zoom??1)-k)>1e-3){stageCamera.magnify=k;stageCamera.project();}}
 // The lesson's own shot: in front of her, her whole body as large as the picture allows between the bars (getInsets), from
 // whichever side the person looks (issue 305). The person's change is laid over it as everywhere (round-eyes.js).
-// getEyes: where hers are. getFarthest: a wall of the place she is in.
-export function createAutoFraming({stageCamera,getPoints,getSize,getInsets=()=>({left:0,right:0,top:0,bottom:0}),fill=.92,getEyes=()=>null,getFarthest=(eyes,position,wanted)=>wanted}){
+// getEyes: where hers are. Walls stop it as everywhere (stageCamera.walls).
+export function createAutoFraming({stageCamera,getPoints,getSize,getInsets=()=>({left:0,right:0,top:0,bottom:0}),fill=.92,getEyes=()=>null}){
  const {camera}=stageCamera,box=new THREE.Box3(),size3=new THREE.Vector3(),middle=new THREE.Vector3(),eyes=new THREE.Vector3(),want=new THREE.Vector3(),back=new THREE.Vector3(),right=new THREE.Vector3(),up=new THREE.Vector3(),offset=new THREE.Vector3(),front=new THREE.Vector3(),way=new THREE.Vector3(),UP=new THREE.Vector3(0,1,0);
  let initialized=false,last=null,frames=0,fitted=null,lastRequired=null,lastCount=0,out=null,zoomed=1;
  const relative=()=>{const o=camera.position.clone().sub(stageCamera.target),flat=Math.hypot(o.x,o.z),deg=r=>Math.round(r*180/Math.PI);return {horizontalDeg:deg(Math.atan2(o.x,o.z)),heightDeg:deg(Math.atan2(o.y,flat)),distance:+o.length().toFixed(2),fov:camera.fov,y:+camera.position.y.toFixed(2),flat:+flat.toFixed(2)};}; // fov, y, flat: how far below her face the lens is (issue 457)
  // A wall is nearer than the distance she needs: the camera stays before it and the lens is wider, so she is as large as was asked.
- const lens=k=>lensFor(stageCamera,k);
+ const lens=k=>{stageCamera.magnify=k;stageCamera.project();};
  // So far from her eyes, that way, that the camera is d from her middle.
  const fromEyes=(way,d)=>{offset.subVectors(eyes,middle);const b=offset.dot(way);return Math.max(.1,-b+Math.sqrt(Math.max(0,b*b-offset.lengthSq()+d*d)));};
  return {reset(){initialized=false;last=null;lens(1);},update(now){
@@ -102,11 +94,11 @@ export function createAutoFraming({stageCamera,getPoints,getSize,getInsets=()=>(
   const fx=Math.max(.08,fill*(1-(left+rightInset)/size.width)),fy=Math.max(.08,fill*(1-(top+bottom)/size.height));
   // All of her, seen from where the person looks now: the way from her eyes to the camera there (way), and from her middle (back).
   const {turnDeg,upDeg}=stageCamera.person.value,at=[eyes.x,eyes.y,eyes.z],fit=()=>{right.crossVectors(UP,back).normalize();up.crossVectors(back,right).normalize();let d=camera.near*2;for(const p of points){offset.subVectors(p,middle);const z=offset.dot(back);d=Math.max(d,z+Math.abs(offset.dot(right))/(tanX*fx),z+Math.abs(offset.dot(up))/(tanY*fy),z+camera.near*2);}return d;};
-  const tilt=Math.max(-1.5,Math.min(1.5,upDeg*Math.PI/180)),side=turnDeg*Math.PI/180;back.set(Math.cos(tilt)*Math.sin(side),Math.sin(tilt),Math.cos(tilt)*Math.cos(side));
-  let required=0;for(let i=0;i<6;i++){required=fit();front.set(middle.x,middle.y,middle.z+required).sub(eyes).normalize();const el=Math.max(-1.5,Math.min(1.5,Math.asin(front.y)+tilt)),az=Math.atan2(front.x,front.z)+side;way.set(Math.cos(el)*Math.sin(az),Math.sin(el),Math.cos(el)*Math.cos(az));back.copy(way).multiplyScalar(fromEyes(way,required)).add(eyes).sub(middle).normalize();}
+  const tilt=Math.max(-TOP,Math.min(TOP,upDeg*Math.PI/180)),side=turnDeg*Math.PI/180;back.set(Math.cos(tilt)*Math.sin(side),Math.sin(tilt),Math.cos(tilt)*Math.cos(side));
+  let required=0;for(let i=0;i<6;i++){required=fit();front.set(middle.x,middle.y,middle.z+required).sub(eyes).normalize();const el=Math.max(-TOP,Math.min(TOP,Math.asin(front.y)+tilt)),az=Math.atan2(front.x,front.z)+side;way.set(Math.cos(el)*Math.sin(az),Math.sin(el),Math.cos(el)*Math.cos(az));back.copy(way).multiplyScalar(fromEyes(way,required)).add(eyes).sub(middle).normalize();}
   fitted=!initialized||required>fitted?required:fitted+(required-fitted)*(1-Math.exp(-dt*3));const far=fromEyes(way,fitted);
-  out=stageCamera.laid({pos:at.map((v,i)=>v+front.getComponent(i)*far),target:middle.toArray(),aim:middle.toArray()},at,{wall:(from,pos,{r})=>getFarthest(want.fromArray(from),offset.fromArray(pos),r)});zoomed=out.r/out.cut/far;
-  standBefore(stageCamera,out,at);const deep=out.r+box.getSize(size3).length()+2;if(deep>camera.far){stageCamera.far=deep;stageCamera.project();}camera.updateMatrixWorld(true);initialized=true;frames++;lastRequired=required;lastCount=points.length;
+  out=stageCamera.laid({pos:at.map((v,i)=>v+front.getComponent(i)*far),target:middle.toArray(),aim:middle.toArray()},at);zoomed=out.r/out.cut/far;
+  stageCamera.stand(out);const deep=out.r+box.getSize(size3).length()+2;if(deep>camera.far){stageCamera.far=deep;stageCamera.project();}camera.updateMatrixWorld(true);initialized=true;frames++;lastRequired=required;lastCount=points.length;
   return true;
  },get diagnostics(){return {enabled:true,frames,distance:out&&out.r,requiredDistance:lastRequired,points:lastCount,fill,expansion:'immediate',contraction:'exponential',bounds:'current-avatar-skin-envelope',personZoom:+(1/zoomed).toFixed(2),camera:relative()};}};
 }

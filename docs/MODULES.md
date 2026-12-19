@@ -151,7 +151,13 @@
 |---|---|
 | `follow(source)`：鏡頭現在聽誰的 | 來源有四種：上課的自動取景、地圖的導演、表演的分鏡、看小貓。一次只有一個。 |
 | `person`：人的調整量（左右幾度、上下幾度、遠近幾倍）；`reset()` | 人的拖、捏和口令（「近一點」「側面」「俯瞰街景」）只改這個數字；換場景歸零（issue 305）。 |
-| `laid(鏡位, 眼睛, { reach, lowest, wall })` → `stand(…)` | 來源給自己的鏡位，這裡照 `round-eyes.js` 疊上人的調整量，再站過去。每個來源都走這一條，沒有第二條。 |
+| `laid(鏡位, 眼睛, { far, origin })` → `stand(…)` | 來源給自己的鏡位，這裡照 `round-eyes.js` 疊上人的調整量，再站過去。每個來源都走這一條，沒有第二條。 |
+| `walls`、`ground`：她所在的地方說的牆和地面 | 小鎮給小鎮的（房子、樹的粗圖，山坡和山丘的高度），進關卡換成場地的，出來還回去（`flow/place-behind.js`）。來源自己不給牆。 |
+
+**一套規則（人 2026-12-19：「統一成一套規則」）**，上課、小鎮、表演、計程車都一樣：
+- 遠近用公尺：最近是她的臉像在 1.2 m 外看到的那麼大（照畫面算，長鏡頭在遠處等於廣角在近處），最遠是鏡頭真的站多遠、這個地方多大（場地和瑜伽館 40 m、小鎮 170 m，`director.js` 的 `REACH`）；設定裡的距離每個地方一樣乘上去。
+- 最低到攝影機底下的地面上 12 公分（小鎮的山坡、山丘也是），最高 89°（`round-eyes.js` 的 `FLOOR`、`HIGHEST`）。
+- 牆：作者放的鏡位（表演的分鏡，`placed`）人沒轉動就照放；人轉了、拉遠超過它、或是程式算的鏡位（上課、小鎮），碰到牆就停在牆前。停在牆前時鏡頭變廣角，她在畫面裡一樣大、一樣位置，最廣到上下 51°（不管原本是哪種鏡頭）；再往外捏畫面不會變，人的調整量也停在那裡，往內捏馬上有反應。
 | `personCanMove`：只讀 | 規則只有一條：沒暫停、來源允許。 |
 
 **狀態：第一部分完成（步驟 3）。** 現在是 `src/devices/stage-camera/`：`index.js`（`createStageCamera()`：`setPosition` / `copyPosition` / `lerpPosition`、`setTarget` / `copyTarget` / `lerpTarget`、`lookAt`、`fov` / `near` / `far` / `aspect` 加 `project()`、`laid()`、`stand()`、`update()`、`personCanMove`）、`director.js`（原 `camera-director.js`）、`framing.js`（原 `auto-framing.js`）。主程式、關卡、娛樂模式裡 75 處直接改鏡頭的寫法都改成走這個介面；`tests/layers.test.js` 檢查別處不能再寫鏡頭的位置、鏡頭參數和看的點。讀（位置、距離、投影）不限制。 點小貓時鏡頭跟著來源 `kitten`（`coach/roam/kitten-look.js`，issues 780、782），地圖和課程的鏡頭不會跟它搶。看的時候她蹲下（`kittenLook.crouch`，`play-motion.js crouched()`，issue 795），鏡頭跟著她的眼睛。
@@ -370,7 +376,7 @@ src/devices/      第 1 層  sound-out · mic · bars · display · touch · sta
 
 | 事情 | 唯一的規則 | 規則在哪 | 各個地方只給什麼 |
 |---|---|---|---|
-| **人轉動、縮放鏡頭** | 左右、上下都繞著她的眼睛；遠近沿著到眼睛的線，越近越平視；手一放就停；換場景歸零 | `devices/stage-camera/round-eyes.js` | 自己的鏡位（站哪、看哪），和最近最遠、最低、牆在哪 |
+| **人轉動、縮放鏡頭** | 左右、上下都繞著她的眼睛；遠近沿著到眼睛的線，越近越平視；手一放就停；換場景歸零 | `devices/stage-camera/round-eyes.js` | 自己的鏡位（站哪、看哪）和這個地方多大；牆和地面由她所在的地方給（`stageCamera.walls`、`ground`） |
 | **手指怎麼變成轉動、縮放** | 一指轉、兩指或滾輪縮放、點兩下還原；每個地方一樣快 | `devices/touch/camera-gestures.js` | 無 |
 | **現在人能不能動鏡頭** | 沒暫停、不在看貓、鏡頭不在滑向瑜伽墊，就可以 | `app.js` 的 `whoMoves()`（每一格都問，畫面停住時也問） | 無 |
 | **相機、麥克風、聲音三顆按鈕** | 按鈕顯示和切換的都是「人要不要」；系統不允許時按鈕加記號，點別處不會再問，再按一下就關；回到 App 才再問一次 | `flow/default-media.js` | 無 |

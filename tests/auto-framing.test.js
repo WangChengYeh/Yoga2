@@ -56,6 +56,6 @@ test('issue 305 (hall): the program fits her and the person adjustment is added:
 test('issue 907: lying or standing, from every side and height, all of her is in the picture, and her eyes are what it goes round',()=>{
  for(const [points,eyes] of [[body(.6,1.74),{x:0,y:1.6,z:0}],[body(1.9,.4),{x:-.85,y:.3,z:0}]])for(const turnDeg of [0,45,90,180,-120])for(const upDeg of [0,20,60]){
   const h=harness({getEyes:()=>eyes});h.setPoints(points);h.person.set({turnDeg,upDeg});h.fit.update(0);h.check();const from=new THREE.Vector3(eyes.x,eyes.y,eyes.z).distanceTo(h.camera.position);assert.ok(Math.abs(from-h.fit.diagnostics.distance)<1e-6);
-  h.person.add({zoom:.5});h.fit.update(16);assert.ok(Math.abs(new THREE.Vector3(eyes.x,eyes.y,eyes.z).distanceTo(h.camera.position)/from-.5)<.02,`${turnDeg} ${upDeg}: along the line to her eyes`);
+  h.person.add({zoom:.5});h.fit.update(16);assert.ok(Math.abs(new THREE.Vector3(eyes.x,eyes.y,eyes.z).distanceTo(h.camera.position)/from-Math.max(.5,Math.min(1,1.2/from)))<.02,`${turnDeg} ${upDeg}: along the line to her eyes, no nearer than 1.2 m (as everywhere) unless its own shot is`);
  }
 });

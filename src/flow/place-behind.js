@@ -7,7 +7,7 @@ import { solids, seesHer } from '../show-kit/sight.js?v=0.18.113';
 
 // A venue's fog is made for a show's camera, some 4 m from her. The lesson's long lens stands 10 m off, and all behind her was
 // one dark wall (第 6 關): there the fog begins as much farther away, and farther still when the person makes the picture smaller.
-const SHOW_STANDS = 4, NEAREST = 2; // m: never nearer to her than this for a wall
+const SHOW_STANDS = 4;
 // The mat is hers (docs/PLAY_LEVELS.md: she stands round 0, 0 and the mat opens there after the show). What of a venue stands on
 // it and hides her from the lesson's camera, as IC設計龍頭's train did (the lesson was all orange: its engine round her, issue 1057),
 // is put away for the lesson and back after it. What stands there and hides nothing (snow, a kitten beside her) stays.
@@ -29,13 +29,17 @@ export function onMat(group, from = new THREE.Vector3(0, 1.3, 3.5)) {
 }
 
 export function createPlaceBehind({ scene, stageCamera, practiceView = null }) {
-  let venue = null, before = null, own = 0, way = null, away = [];
+  let venue = null, before = null, own = 0, way = null, away = [], town = null;
+  // What stops the camera in the venue (stageCamera.walls, the same rule as in the town): its walls; in the lesson the fog
+  // begins behind her from where the camera is.
+  const walls = (at, toward, options) => { if (!way) return Infinity; const far = way(new THREE.Vector3(...at), new THREE.Vector3(...toward), options); if (own) fogFrom(Math.max(own, Math.min(options?.most ?? far, far))); return far; };
   const fogFrom = distance => { if (!venue.fog?.isFog || !scene.fog) return; const back = Math.max(0, distance - SHOW_STANDS); scene.fog.near = venue.fog.near + back; scene.fog.far = venue.fog.far + back; };
   const putBack = () => { if (!away.length) return; away.forEach(o => { o.visible = true; delete o.userData.offMat; }); away = []; if (venue?.group) way = createWayBack(venue.group); };
   const place = {
     /** She is in this venue from now on. */
     enter(at) {
       venue = at; way = venue.group ? createWayBack(venue.group) : null; before = { fog: scene.fog, environment: scene.environment, environmentIntensity: scene.environmentIntensity };
+      town ??= { walls: stageCamera.walls, ground: stageCamera.ground }; stageCamera.walls = walls; stageCamera.ground = () => venue?.group?.position.y || 0;
       if (venue.environment?.texture) { scene.environment = venue.environment.texture; scene.environmentIntensity = venue.environment.intensity; }
       place.show();
     },
@@ -50,18 +54,11 @@ export function createPlaceBehind({ scene, stageCamera, practiceView = null }) {
       // As far as its sky: the yoga room's camera draws 40 m, and in the lesson the beach had no sky.
       stageCamera.far = REACH.open; stageCamera.project();
     },
-    /** Each frame of a lesson: how far from target (what it looks at) the camera may stand toward position, when it wants to be
-     *  at that distance. The fog begins behind her from there. */
-    farthest(target, position, wanted) {
-      if (!way || !own) return wanted;
-      const far = Math.min(wanted, Math.max(NEAREST, way(target, position))); fogFrom(Math.max(own, far));
-      return far;
-    },
     /** The same for a show's shot (coach/show/way-back.js). */
     wayBack: (at, toward, options) => (way ? way(at, toward, options) : Infinity),
     /** Is there nothing in front of her from there? */
     clear: (her, camera) => !way || way.clear(her, camera),
-    leave() { putBack(); way = null; if (before) Object.assign(scene, before); before = null; venue = null; },
+    leave() { putBack(); way = null; if (before) Object.assign(scene, before); before = null; venue = null; if (town) { stageCamera.walls = town.walls; stageCamera.ground = town.ground; town = null; } },
   };
   return place;
 }

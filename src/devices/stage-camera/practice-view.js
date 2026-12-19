@@ -2,18 +2,17 @@
 // distance that shows her whole body with raised hands, and the picture's size when the page changes size.
 import { practiceLayout } from '../display/practice-layout.js?v=0.18.113';
 import { el, all } from '../display/dom.js?v=0.18.113';
-import { standBefore } from './framing.js?v=0.18.113';
 import { EYE_Y } from './director.js?v=0.18.113';
 
 /**
  * Its own shot, from the front; the person's turning and the view buttons are laid over it as everywhere (round-eyes.js).
- * eyes(): where hers are. farthest(from, pos, metres): a wall of the place she is in, the same as for 自動取景 (framing.js). resets(): whether a resize may put the camera back to the practice view (not in the town or a level,
+ * eyes(): where hers are; walls stop it as everywhere (stageCamera.walls). resets(): whether a resize may put the camera back to the practice view (not in the town or a level,
  * and always before the scene is ready). after(): the view or the size changed.
  */
 const ANGLE = { front: 0, side: 90, back: 180 };
-export function createPracticeView({ document, picture, stageCamera, camera, eyes = () => null, farthest = (from, pos, wanted) => wanted, resets = () => true, after = () => {} }) {
+export function createPracticeView({ document, picture, stageCamera, camera, eyes = () => null, resets = () => true, after = () => {} }) {
   const layout = () => practiceLayout({ aspect: camera.aspect, fov: camera.fov }), press = view => all(document, '[data-view]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === view)));
-  const V = camera.position.constructor, wall = (from, pos, { r }) => farthest(new V(...from), new V(...pos), r);
+  const V = camera.position.constructor;
   const laid = limits => { const at = layout(), e = eyes(); return stageCamera.laid({ pos: [0, at.targetY, at.distance], target: [0, at.targetY, 0] }, e ? [e.x, e.y, e.z] : [0, EYE_Y, 0], limits); };
   return {
     layout,
@@ -24,7 +23,7 @@ export function createPracticeView({ document, picture, stageCamera, camera, eye
     // The person turned the camera themselves: no view button is the current one.
     unset() { press(null); },
     /** Each frame of a lesson whose camera does not follow her size (自動取景 is off). */
-    step() { const e = eyes(); standBefore(stageCamera, laid({ wall }), e ? [e.x, e.y, e.z] : [0, EYE_Y, 0]); },
+    step() { stageCamera.stand(laid()); },
     // The page changed size. resetCamera: at once the practice view at its distance.
     resize(resetCamera = false) {
       const { width, height } = el(document, 'viewport').getBoundingClientRect();
