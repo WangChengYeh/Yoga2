@@ -85,8 +85,10 @@ export function levelPrefetch({ base, packs = null, withFiles = null, wait = nul
     for (const j of list) { const i = queue.indexOf(j); if (i >= 0) queue.splice(i, 1); }
     if (first) {
       queue.unshift(...list.filter(j => j !== running));
-      // Another level downloading: stop it, it goes on after this one.
-      if (running && !list.includes(running)) { const was = running; was.controller.abort(); queue.splice(list.length, 0, was); }
+      // Another level downloading: stop it, it goes on after this one. Only for something to download: a level with no files
+      // (or all here already) stops nothing (all-test: walking into 角色扮演館, drawn by code, stopped the next level's pack ahead,
+      // and it came twice).
+      if (list.length && running && !list.includes(running)) { const was = running; was.controller.abort(); queue.splice(list.length, 0, was); }
     } else queue.push(...list.filter(j => j !== running));
     pump();
   }
