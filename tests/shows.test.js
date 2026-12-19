@@ -208,3 +208,25 @@ test('issue 921: every coach of the app stands straight in a show: feet, hips an
     rig.end();
   }
 });
+
+test('issue 1338: the medicine ball: held with both palms on its sides, thrown to the floor, picked up from there, with every coach', async () => {
+  const W = await import('../src/shows/workout.js'), { loadCharacter } = await import('./helpers/character.js');
+  for (const path of ['public/models/luna-v2.glb', 'public/coaches/man.glb', 'public/coaches/orange.glb']) {
+    const model = await loadCharacter(path), stage = new THREE.Group(), world = new THREE.Group(); stage.add(model); world.add(stage); world.updateMatrixWorld(true);
+    const rig = createShowRig({ model, stage, rest: captureRest(model) }); rig.begin(); const player = await W.default.build({ THREE, rig });
+    const ball = world.children.find(o => o.geometry?.parameters?.radius === W.BALL), w = n => rig.where(n, new THREE.Vector3());
+    let lying = null;
+    for (let t = 22.5; t < 27.3; t += .05) {
+      player.frame(t, .5); const at = `${path} ${t.toFixed(2)} s`, key = W.KEYS.filter(K => K.t <= t).pop(), next = W.KEYS[W.KEYS.indexOf(key) + 1];
+      assert.ok(ball.position.y >= W.BALL - 1e-6, `${at}: the ball is not in the floor`);
+      const held = key.pose === 'over' && next.pose === 'over' || key.pose === 'scoop';
+      if (held) for (const side of ['Left', 'Right']) { const d = w(`${side}HandMiddle1`).distanceTo(ball.position); assert.ok(Math.abs(d - W.BALL - .012) < .02, `${at}: ${side} palm ${d.toFixed(3)} m from its middle`); }
+      // On the floor it lies still until her hands are on it.
+      if (key.pose === 'slam' && next.pose === 'scoop') { lying ??= ball.position.clone(); assert.ok(ball.position.distanceTo(lying) < 1e-6, `${at}: it lies still`); assert.ok(Math.abs(ball.position.y - W.BALL) < 1e-6, `${at}: on the floor`); }
+      else lying = null;
+    }
+    player.frame(23.9 - 1e-3, .5); const before = ball.position.clone(); player.frame(23.9 + 1e-3, .5);
+    assert.ok(ball.position.distanceTo(before) < .01, `${path}: her hands take it where it lies, ${ball.position.distanceTo(before).toFixed(3)} m`);
+    player.dispose(); rig.end();
+  }
+});
