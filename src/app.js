@@ -147,6 +147,7 @@ function showSoundProbe(){
 const micNeededNow=()=>micNeeded({silencesMusic:IOS,musicPlaying:Boolean(levels?.drivesCoach()),mouthMoving:Boolean(posePanel?.mouthTalking?.())});
 // AI 只在瑜伽時 (flow/ai-for-yoga.js, issue 1189; it took over issue 377's iPhone-web-only hold for the town): away
 // from yoga the AI is shut off and the app lets go of the model, so the 3D has the graphics card; back, it loads again.
+window.__yoga2YogaAI=()=>yogaAI.wanted; /* checks (release test, issue 1189) */
 const yogaAI=createYogaAI({onChange:on=>{if(!voicePanel)return;runtimeLog.record('ai-held',{reason:on?'yoga':'not-yoga'});if(on)voicePanel.startAI();else{voicePanel.stopAI('AI 只在練瑜伽時開，省下記憶體給 3D；基本指令仍可使用。');aiOnLedger();}}});
 let renderer, picture /* 顯示 (devices/display/picture.js): drawing a frame, its size, the canvas */, gpuBytes, camera, scene, controls, stageCamera /* 場景鏡頭 (devices/stage-camera): every write to the camera goes through it */, pose, lastFrame = 0, lastRender = 0,sceneTask=null,scenePhase='scheduler',sceneErrorInfo=null;
 // 顯示卡的步調 (devices/gpu/pacing.js): the scheduler, the automatic load control, the person's settings, the pixel ratio.
