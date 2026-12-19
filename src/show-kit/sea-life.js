@@ -3,7 +3,7 @@
 // for those that swim the middle of the body.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { part, ball, body, mesh } from './shapes.js?v=0.19.39';
+import { part, ball, body, mesh } from './shapes.js?v=0.19.40';
 
 const INK = 0x14181c, WHITE = 0xf6f4ee, eyes = (x, y, z, r) => [-1, 1].flatMap(s => [part(ball(r, 10, 8), INK, [s * x, y, z]), part(ball(r * .34, 8, 6), 0xffffff, [s * x + r * .3, y + r * .4, z + r * .8])]);
 
