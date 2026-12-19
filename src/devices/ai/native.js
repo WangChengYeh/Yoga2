@@ -38,7 +38,7 @@ const loadManifest=()=>net.small(new URL('./llm-models.json?v=0.18.118',import.m
 export function createNativeWorker(bridge,{manifest=loadManifest}={}){
   let stopped=false,running=null;
   const worker={onmessage:null,onerror:null,onmessageerror:null,
-    terminate(){stopped=true;},
+    terminate(){stopped=true;try{bridge.unload?.();}catch{/* an older app keeps it until the next load */}}, // issue 1189: the app lets go of the model
     postMessage(data){Promise.resolve().then(()=>handle(data));}};
   const send=data=>{if(!stopped)worker.onmessage?.({data});};
   async function handle(data){
@@ -55,7 +55,7 @@ export function createNativeWorker(bridge,{manifest=loadManifest}={}){
         running=candidates.find(c=>c.file===info?.file&&c.backend===info?.backend)||candidates.find(c=>c.file===info?.file)||null;
         // The system's own AI shows only its name (「Apple 內建 AI」); Gemma shows where it runs (· GPU).
         const label=running?(running.backend==='system'?running.label:`${running.label} · ${String(info?.backend||running.backend).toUpperCase()}`):(info?.size||null);
-        send({type:'model-info',modelId:running?.model||info?.modelId||'native',cacheBackend:`native:${info?.backend||'unknown'}`,contextWindow:info?.contextWindow||data.contextWindow,size:label,bytes:running&&running.backend!=='system'?Number(running.bytes)||0:0});
+        send({type:'model-info',modelId:running?.model||info?.modelId||'native',cacheBackend:`native:${info?.backend||'unknown'}`,contextWindow:info?.contextWindow||data.contextWindow,size:label,bytes:running&&running.backend!=='system'?Number(info?.bytes)||Number(running.bytes)||0:0}); // what the app measured, else the list's size (issue 1189)
         send({type:'ready'});
       }catch(error){send({type:'error',stage:'model',code:nativeCode(error,'NATIVE_LLM_LOAD_FAILED'),error:nativeDetail(error)});}
       return;

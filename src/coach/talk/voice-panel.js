@@ -33,7 +33,7 @@ export function isFixedPhrase(text){
   return Boolean(c&&(FIXED_OPS.has(c.op)||(c.op==='click'&&c.id==='voice-stop')));
 }
 export const AI_TOO_SLOW='我想得太久，沒來得及回答，請再說一次。';
-export function setupVoicePanel({ onListenOff=()=>{} /* said 「停止聆聽」: the person's wish is turned off where the buttons turn it (flow/default-media.js) */, onMove=()=>{} /* told to move or to go on: the menu, which stops everything, closes (issue 861) */, aiMayLoad=()=>true /* is there room for the browser's model? (app.js asks the graphics card's ledger) */, hearing={started(){},ended(){}} /* rule 3 (devices/mic/rules.js): input stops output */, mic={Recognition:null,supported:false} /* the microphone device (app.js gives it); none given, she cannot hear */, speech={synthesis:null,Utterance:null,supported:false} /* her voice: the sound-out device's (app.js gives it); none given, she is silent */, soundWanted=()=>true, getState, dispatch, getPose, getHint=()=>null,getBudget=()=>({optionalLLM:true,cooldownScale:1}),publishHint=()=>false, getContext=()=>null, scheduler=null, onGPUCompletion=()=>{}, responseDeadlineMs=30000, conversationResumeMs=12000, conversationStuckMs=90000, mouthOpen=()=>true, onMemoryEvent=()=>{}, failureLog=null, createAI=options=>new LocalCoachAI(options), onMediaState=()=>{},onRuntime=()=>{}, play=null }) {
+export function setupVoicePanel({ onListenOff=()=>{} /* said 「停止聆聽」: the person's wish is turned off where the buttons turn it (flow/default-media.js) */, onMove=()=>{} /* told to move or to go on: the menu, which stops everything, closes (issue 861) */, aiMayLoad=()=>true /* is there room for the browser's model? (app.js asks the graphics card's ledger) */, aiWanted=()=>true /* is it yoga time? (flow/ai-for-yoga.js, issue 1189) */, hearing={started(){},ended(){}} /* rule 3 (devices/mic/rules.js): input stops output */, mic={Recognition:null,supported:false} /* the microphone device (app.js gives it); none given, she cannot hear */, speech={synthesis:null,Utterance:null,supported:false} /* her voice: the sound-out device's (app.js gives it); none given, she is silent */, soundWanted=()=>true, getState, dispatch, getPose, getHint=()=>null,getBudget=()=>({optionalLLM:true,cooldownScale:1}),publishHint=()=>false, getContext=()=>null, scheduler=null, onGPUCompletion=()=>{}, responseDeadlineMs=30000, conversationResumeMs=12000, conversationStuckMs=90000, mouthOpen=()=>true, onMemoryEvent=()=>{}, failureLog=null, createAI=options=>new LocalCoachAI(options), onMediaState=()=>{},onRuntime=()=>{}, play=null }) {
   const $=(id)=>el(document, id);
   const preference=contextPreference();for(const option of $('ai-context-window').options||[])if(Number(option.value)===DEFAULT_CONTEXT_WINDOW)option.textContent+=' · 預設';$('ai-context-window').value=String(preference.value);
   $('ai-context-status').textContent=`已選擇 ${contextLabel(preference.value)}，等待載入。`;
@@ -63,8 +63,8 @@ export function setupVoicePanel({ onListenOff=()=>{} /* said 「停止聆聽」:
     onMediaState();
   }});
   // 「從本機檔案載入模型」: a model file already on this device, used instead of the download.
-  $('local-ai-file').addEventListener('change',()=>{const file=$('local-ai-file').files?.[0];$('local-ai-file').value='';if(!file)return;cancelWelcome();hintSpeech?.invalidate();void ai.enable({contextWindow:preference.value,modelFile:file});});
-  $('local-ai-redownload').addEventListener('click',()=>{hintSpeech?.invalidate();session.cancelSpeech();void ai.enable({reset:true,contextWindow:preference.value});});
+  $('local-ai-file').addEventListener('change',()=>{const file=$('local-ai-file').files?.[0];$('local-ai-file').value='';if(!file)return;cancelWelcome();hintSpeech?.invalidate();enableAI({contextWindow:preference.value,modelFile:file});});
+  $('local-ai-redownload').addEventListener('click',()=>{hintSpeech?.invalidate();session.cancelSpeech();enableAI({reset:true,contextWindow:preference.value});});
   $('local-ai-copy').addEventListener('click',async()=>{
     const text=JSON.stringify(ai.diagnostics,null,2);$('local-ai-diagnostic').textContent=text;
     if(await copyText(text))$('local-ai-copy-status').textContent='診斷已複製，可貼回對話。';
@@ -282,7 +282,10 @@ export function setupVoicePanel({ onListenOff=()=>{} /* said 「停止聆聽」:
   for(const [id,key] of [['hint-speech-interval','intervalMs'],['hint-llm-cooldown','cooldownMs']]){const input=$(id);if(!input)continue;input.value=String(speechPreference.value[key]/1000);input.addEventListener('change',()=>{const policy=speechPreference.set({[key]:Number(input.value)*1000});input.value=String(policy[key]/1000);});}
   if(!speech.supported){guidanceToggle.checked=false;guidanceToggle.disabled=true;narrator.setEnabled(false);guidanceStatus.textContent='此瀏覽器不支援聲音帶練，仍可觀看示範。';}
   function currentContext(){return {...(getContext()||{}),interaction:{listening:session.wanted,recognitionAttached:Boolean(session.recognition),speaking:session.speaking,outputKind:session.speechKind||null,conversationPaused:Boolean(conversation),resumeAfterReply:Boolean(conversation?.resume)}};}
-  function startAI(){if(['off','error'].includes(ai.phase)){cancelWelcome();if(!welcomeCompleted&&!welcomeEngaged)welcomeAttempted=false;hintSpeech?.invalidate();void ai.enable({contextWindow:preference.value});}}
+  // Every load asks the one rule (flow/ai-for-yoga.js, issue 1189): away from yoga it waits, and loads on the way back.
+  let heldAI=null;
+  function enableAI(options){if(!aiWanted()){heldAI={...(heldAI||{}),...options};return;}heldAI=null;void ai.enable(options);}
+  function startAI(){if(['off','error'].includes(ai.phase)){cancelWelcome();if(!welcomeCompleted&&!welcomeEngaged)welcomeAttempted=false;hintSpeech?.invalidate();enableAI({...(heldAI||{}),contextWindow:preference.value});}}
   $('ai-context-window').addEventListener('change',()=>{
     const next=Number($('ai-context-window').value);if(next===preference.value)return;
     preference.set(next);ai.selectContextWindow?.(preference.value);$('ai-context-window').value=String(preference.value);
@@ -290,10 +293,10 @@ export function setupVoicePanel({ onListenOff=()=>{} /* said 「停止聆聽」:
     if(getState().playing)conversationDispatch({type:'pause',by:'ai-context'});
     conversation=null;hearing.ended();cancelWelcome();narrator.suspend();session.cancelSpeech();hintSpeech?.invalidate();
     if(document.hidden){ai.disable();return;}
-    void ai.enable({contextWindow:preference.value});
+    enableAI({contextWindow:preference.value});
   });
   // The model download starts only from this click (「允許下載 AI 模型」), never by itself.
-  $('local-ai-retry').addEventListener('click',()=>{if($('local-ai-retry').dataset.allow==='1'){cancelWelcome();hintSpeech?.invalidate();void ai.enable({contextWindow:preference.value,allowDownload:true});}else{clearWebFailures();startAI();}});
+  $('local-ai-retry').addEventListener('click',()=>{if($('local-ai-retry').dataset.allow==='1'){cancelWelcome();hintSpeech?.invalidate();enableAI({contextWindow:preference.value,allowDownload:true});}else{clearWebFailures();startAI();}});
   function cancelWelcome(){
     ++welcomeSerial;const preparing=welcomePreparing;welcomePreparing=false;welcomeTextReady='';
     if(preparing)ai.cancelReply?.();
@@ -383,7 +386,7 @@ export function setupVoicePanel({ onListenOff=()=>{} /* said 「停止聆聽」:
     unquiet(){hintSpeech?.start();},
     silence(){lines.clear();conversation=null;hearing.ended();cancelWelcome();narrator.suspend();hintSpeech.stop();session.stop(false);clearResume();clearTimeout(stuckTimer);stuckTimer=null;owed=false;onMediaState();},
     requestMemory:()=>ai.requestMemory?.(),
-    stopAI(){cancelWelcome();hintSpeech?.invalidate();ai.disable();},
+    stopAI(message){cancelWelcome();hintSpeech?.invalidate();ai.disable(message);},
     startAI(){startAI();},
     get memoryStatus(){return ai.memoryStatus||null;},
     get contextState(){return {selected:preference.value,loading:ai.diagnostics?.context?.loading??null,active:ai.diagnostics?.context?.active??null,status:ai.diagnostics?.context?.status||ai.phase};},

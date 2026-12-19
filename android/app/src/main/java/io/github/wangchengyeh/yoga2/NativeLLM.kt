@@ -116,6 +116,7 @@ class NativeLLM(private val activity: MainActivity, private val webView: WebView
       "load" -> worker.execute { load(id, msg) }
       "generate" -> worker.execute { generate(id, msg) }
       "cancel" -> cancel(msg.optInt("target"))
+      "unload" -> worker.execute { closeEngine() } // issue 1189: only during yoga; after a load under way
     }
   }
 
@@ -197,7 +198,8 @@ class NativeLLM(private val activity: MainActivity, private val webView: WebView
         // A pass that skips the system AI (self-test) must not make Gemma the app's choice.
         prefs.edit().remove("trying").apply { if (!skipSystem) putString(REMEMBERED, "$name|$backendName|$version") }.apply()
         Log.i(TAG, "loaded $name on $backendName")
-        reply(id, JSONObject().put("file", name).put("backend", backendName).put("contextWindow", contextWindow))
+        // bytes: the file's own size, so the page's graphics-card ledger knows it for any file (issue 1189).
+        reply(id, JSONObject().put("file", name).put("backend", backendName).put("contextWindow", contextWindow).put("bytes", file.length()))
         return
       } catch (t: Throwable) {
         prefs.edit().remove("trying").apply()
