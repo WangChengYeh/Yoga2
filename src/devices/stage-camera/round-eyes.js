@@ -46,3 +46,14 @@ export function changeTo(shot, eyes, { az, el, r }, { fov = PLAY_FOV } = {}) {
   const s = seen(shot, eyes), zoom = r / s.r, lens = Math.tan(fov * RAD / 2) / Math.tan(PLAY_FOV * RAD / 2), k = zoom < 1 ? nearness(r * lens, s.r * lens) : 0;
   return { turnDeg: wrap(az - s.az) / RAD, upDeg: (el - s.el * (1 - k)) / RAD, zoom };
 }
+
+/**
+ * Seen from her own eyes (a kitten looked at, the person 2026-12-19: 「第一人視角看貓咪」, issue 1226): the camera stays where the
+ * shot puts it; the person's turn and tilt turn her look round it, as far as lookUp (radians) up or down; their zoom is not a
+ * distance here but the lens (laid on by the caller). → { pos, target, upDeg: what of the tilt is to be seen }.
+ */
+export function fromEyes(shot, { turnDeg = 0, upDeg = 0 } = {}, { lookUp = 1.2 } = {}) {
+  const aim = shot.target.map((v, i) => v - shot.pos[i]), far = Math.hypot(...aim) || 1, own = Math.asin(Math.max(-1, Math.min(1, aim[1] / far)));
+  const az = Math.atan2(aim[0], aim[2]) + turnDeg * RAD, el = Math.max(-lookUp, Math.min(lookUp, own - upDeg * RAD));
+  return { pos: [...shot.pos], target: [shot.pos[0] + far * Math.cos(el) * Math.sin(az), shot.pos[1] + far * Math.sin(el), shot.pos[2] + far * Math.cos(el) * Math.cos(az)], upDeg: (own - el) / RAD };
+}

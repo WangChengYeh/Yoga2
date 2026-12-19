@@ -51,7 +51,7 @@ export function createKittenLook({ camera, controls, stageCamera, places, height
   // The camera as it was before the look, at once.
   const giveBack = () => { if (!look) return; stageCamera.copyTarget(look.from.target); stageCamera.copyPosition(look.from.pos); stageCamera.lookAt(controls.target); end(); };
   function begin(place, index, s, now) {
-    place.face?.(s); look = { cats: place.cats, index, s, key: place.key, start: now, back: false, from: { pos: camera.position.clone(), target: controls.target.clone(), near: camera.near }, to: shot(place, index), arrived: false };
+    look = { cats: place.cats, index, s, key: place.key, start: now, back: false, from: { pos: camera.position.clone(), target: controls.target.clone(), near: camera.near }, to: shot(place, index), arrived: false };
     look.giveBack = stageCamera.person.aside(); // round the kitten from its own shot; theirs from before comes back after (end)
     stageCamera.lend(giveBack); place.cats.notice(index, look.to.pos); onRuntime('kitten', { phase: 'look', code: `${place.key}:${index}` });
   }
@@ -94,14 +94,15 @@ export function createKittenLook({ camera, controls, stageCamera, places, height
       const place = places().find(p => p.key === look.key);
       if (!place) return end(); // another place: it has put the camera where it wants it
       if (place.busy) return giveBack();
+      if (!look.back && !look.faced) look.faced = place.face?.(look.s) !== false; // squarely to it, as soon as she may turn (issue 1226)
       if (!look.back) look.to = shot(place, look.index); // her eyes, on their way down
       const k = ease(Math.min(1, Math.max(0, (now - look.start) / GLIDE))), t = look.back ? 1 - k : k, cam = stageCamera.as('kitten');
-      // There: the person's turn and zoom round the kitten, the same rule as round her eyes everywhere (stageCamera.laid).
-      if (!look.back && k >= 1) { look.arrived = true; const c = look.to.target.toArray(); const out = cam.laid({ pos: look.to.pos.toArray(), target: c, placed: true /* its own spot was clear (lineIsClear at the tap): walls count from there, as for every placed shot */ }, c, { setting: 1 }); cam.stand(out); cam.near = look.to.near;
-        // A wall stops the camera nearer (out.cut): the lens is as much wider that the kitten is as large as it would be there, down to the
-        // widest a kitten's lens goes (WIDEST); the kitten's lens set over the wall's, it filled the screen (random walk 919918).
-        const box = place.cats.box(look.index), wide = out.cut < 1 && out.whole ? fit(v.fromArray(out.whole.pos).clone(), look.to.target, box).need / fit(camera.position.clone(), look.to.target, box).need : 1;
-        lens(Math.max(look.to.magnify * wide, Math.tan(camera.fov * Math.PI / 360) / Math.tan(WIDEST * Math.PI / 360))); return; }
+      // There: seen from her eyes all the time (the person, 2026-12-19: 「第一人視角看貓咪」; issue 1226: zoomed out, the camera went
+      // back over her head and showed her hair before the kitten). The person's turn and tilt turn her look, their zoom is the lens.
+      if (!look.back && k >= 1) {
+        look.arrived = true; const out = stageCamera.fromEyes({ pos: look.to.pos.toArray(), target: look.to.target.toArray() });
+        cam.stand({ ...out, cut: 1 }); cam.near = look.to.near;
+        lens(Math.max(look.to.magnify * out.lens, Math.tan(camera.fov * Math.PI / 360) / Math.tan(WIDEST * Math.PI / 360))); return; }
       cam.lerpTarget(look.from.target, look.to.target, t); cam.lerpPosition(look.from.pos, look.to.pos, t); cam.lookAt(controls.target); cam.near = look.from.near + (look.to.near - look.from.near) * t; lens(look.to.magnify ** t);
       if (look.back && k >= 1) end();
     },
