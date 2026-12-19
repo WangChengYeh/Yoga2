@@ -522,6 +522,9 @@ try {
     // Issue 1299 again (the person, 2026-12-20: 「這個塔的目的就是要可以鳥看整個城市」): pulled far out on the tower, the camera looks down over her at the town.
     const i1299b = await page(`const v = new URL(document.querySelector('script[src*="app.js"]').src), m = await import(new URL('./devices/stage-camera/round-eyes.js' + v.search, v).href); const far = m.roundEyes({ pos: [0, 1.5, 11], target: [0, 1.5, 0] }, [0, 1.5, 0], { zoom: 36 }, { over: [0, -37, -58] }); return { up: far.pos[1] > 150, flat: Math.abs(m.roundEyes({ pos: [0, 1.5, 11], target: [0, 1.5, 0] }, [0, 1.5, 0], { zoom: 36 }).pos[1] - 1.5) < 1e-6 };`);
     check('issue 1299: far out over the town the camera looks down at it (scripts/scenario.mjs tower: all houses seen)', i1299b.up && i1299b.flat, i1299b);
+    // Issue 1322 (「回報太慢」): after a 429 the app waits as long as the server says, not ten minutes.
+    const i1322 = await page(`const v = new URL(document.querySelector('script[src*="app.js"]').src), src = await (await fetch(new URL('./flow/report-panel.js' + v.search, v))).text(); return { told: /retryAt=Date\\.now\\(\\)\\+Math\\.max\\(1,Number\\(result\\.wait\\)/.test(src), ten: src.includes('600000') };`);
+    check('issue 1322: a busy report service tells the app how long to wait', i1322.told && !i1322.ten, i1322);
     // Issue 1302 (「離開這個building 的時候，要zoom out到可以點其它building」): out of a level, the map's shot is the whole town.
     const i1302 = await page(`const v = new URL(document.querySelector('script[src*="app.js"]').src), get = async f => (await fetch(new URL(f + v.search, v))).text(), levels = await get('./flow/play-levels.js'), play = await get('./coach/roam/play-mode.js'); return { exit: /mapView\\(facing, \\{ wide: true \\}\\)/.test(levels), town: /kind === 'town' \\? townShot\\(\\)/.test(play) };`);
     check('issue 1302: out of a building the camera shows the whole town, every house in reach', i1302.exit && i1302.town, i1302);
