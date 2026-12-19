@@ -77,9 +77,8 @@ const pause=createPause({onChange:(on,reasons)=>runtimeLog.record('pause',{phase
   // Her voice is left out of 'hearing' (devices/mic/rules.js, rule 3): while the person talks everything stops, and she answers.
   pause.register('voice',{pause:()=>voicePanel?.hush(),resume:()=>voicePanel?.unhush()},{except:['hearing']}); // she stops talking; nothing new is said
   pause.register('sound',{pause:()=>soundOut.pause(),resume:()=>soundOut.resume()}); // the cheer music
-  // Issue 618 (「Menu 開啟的時候，沒有把畫布停下」): the 3D stands still and is not drawn while the menu is open; the last
-  // frame stays on the screen. Not for the person talking (rule 3 stops the sound, the picture may go on).
-  pause.register('picture',{pause(){},resume(){lastPlay=0;}},{except:['hearing']});
+  // 「暫停只是教練暫停」(2026-12-19): the pause stops the coach (her lesson, her show and its music, her voice), nothing
+  // else; the picture, the kittens and the camera go on. The menu open is not drawn (issue 618), in the frame loop below.
   // Walking, turning and dancing stand still in the frame loop (animate: no time passes for them while paused).
 }
 // 聲音輸出 (devices/sound-out): the shows' music, the cheer music, her voice. iPhone: the first tap starts them.
@@ -376,8 +375,9 @@ function animate(now) {
   lastRender = now-(now-lastRender)%interval;
   // The menu is open, a show is paused: the last frame stays (issue 618); one that was lost is drawn again, nobody moving (issue 834).
   // The person may turn the camera while paused: the picture is drawn again when the camera moved.
-  // A paused show lays its shot again at the moment it stands, with the person's turn and zoom (only when they changed).
-  if (pause.isPaused('picture')) { whoMoves(); const was = camera.matrixWorld.clone(), adj = JSON.stringify(stageCamera.person.value); if (levels?.drivesCoach() && adj !== pausedAdjust) levels.frame(); pausedAdjust = adj; if (!kittenLook?.on) stageCamera.update(); camera.updateMatrixWorld(); if (picture.owes || camera.matrixWorld.elements.some((v, i) => Math.abs(v - was.elements[i]) > 1e-6)) { framesDrawn++; drawn.look(scene); picture.draw(scene, camera); } return; }
+  // The menu is open (issue 618: 「Menu 開啟的時候，沒有把畫布停下」): the last frame stays; a show lays its shot again at the
+  // moment it stands, with the person's turn and zoom, only when they changed, and a frame is drawn only when the camera moved.
+  if (pause.reasons.includes('menu')) { lastPlay = 0; whoMoves(); const was = camera.matrixWorld.clone(), adj = JSON.stringify(stageCamera.person.value); if (levels?.drivesCoach() && adj !== pausedAdjust) levels.frame(); pausedAdjust = adj; if (!kittenLook?.on) stageCamera.update(); camera.updateMatrixWorld(); if (picture.owes || camera.matrixWorld.elements.some((v, i) => Math.abs(v - was.elements[i]) > 1e-6)) { framesDrawn++; drawn.look(scene); picture.draw(scene, camera); } return; }
   const cpuStarted=performance.now();
   if (levels?.drivesCoach()) {
     // A level's show (show-rig.js): the show poses the coach and moves the camera.
