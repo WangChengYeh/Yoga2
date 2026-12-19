@@ -1,7 +1,7 @@
 // 瑜伽館 (第 1 關, the hall she practises in): a low cream studio under a wide green roof, a lotus
 // over the door, a row of tall windows.
 import * as THREE from 'three';
-import { box, flat, windowsOn, B, roof, hip, W, D, windowsRound } from './kit.js?v=0.18.126';
+import { box, flat, windowsOn, B, roof, hip, W, D, windowsRound } from './kit.js?v=0.18.127';
 
 export default function hall(paint) {
   const g = new THREE.Group(), h = 2.6;
