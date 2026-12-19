@@ -1,8 +1,8 @@
 // 海洋生物館 (2026-12-17): a dim blue hall before one big tank: a whale shark, rays, turtles and schools of fish over a reef. To the left
 // jellyfish shine in three columns; to the right penguins waddle and slide on the ice, and a sea lion keeps a ball on its nose.
-import { place } from '../show-kit/place.js?v=0.19.20';
-import { SPOTS } from '../show-kit/ocean-spots.js?v=0.19.20';
-import { penguin, seaLion, jellyfish, whaleShark, ray, turtle, school } from '../show-kit/sea-life.js?v=0.19.20';
+import { place } from '../show-kit/place.js?v=0.19.21';
+import { SPOTS } from '../show-kit/ocean-spots.js?v=0.19.21';
+import { penguin, seaLion, jellyfish, whaleShark, ray, turtle, school } from '../show-kit/sea-life.js?v=0.19.21';
 
 const TAU = Math.PI * 2, GLASS = -2.9, smooth = u => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
 // Round and round in the tank: an ellipse, the nose ahead.
