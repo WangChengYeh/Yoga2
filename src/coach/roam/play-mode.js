@@ -17,7 +17,7 @@ import { createTaxiRide } from './taxi-ride.js?v=0.19.17';
 import { createTownKittens, besideKitten } from './play-kittens.js?v=0.19.17';
 import { createPetFollow, findSeat } from './pet-follow.js?v=0.19.17';
 import { routeTo, walkLength } from './level-layout.js?v=0.19.17';
-import { STREET, EYE_Y, CLOSE_TURNS, nearness, PLAY_FOV, REACH, closeShot, rideShot, rowShot, shotForSteps, onShot, createStageCamera, changeTo, seen } from '../../devices/stage-camera/index.js?v=0.19.17';
+import { streetShot, EYE_Y, CLOSE_TURNS, nearness, PLAY_FOV, REACH, closeShot, rideShot, rowShot, shotForSteps, onShot, createStageCamera, changeTo, seen } from '../../devices/stage-camera/index.js?v=0.19.17';
 import { solids, seesHer } from '../../show-kit/sight.js?v=0.19.17';
 import { el } from '../../devices/display/dom.js?v=0.19.17';
 
@@ -175,12 +175,16 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
     const things = solids(world); // a house across the street, a cat before her legs
     return CLOSE_TURNS.map(there).find(({ pos }) => seesHer(new THREE.Vector3(x + pos[0], pos[1], z + pos[2]), { x, z }, things))?.shot || closeShot(h, camera.fov);
   }
+  let streetFacing = Math.PI;
   const adjustSaid = () => { const a = person.value; return { turnDeg: Math.round(a.turnDeg) + 0, upDeg: Math.round(a.upDeg) + 0, zoom: +(1 / a.zoom).toFixed(2) }; };
   // kind: 'street' | 'close' | 'row' | 'ride' | 'keep'; now: jump there (a new place) instead of gliding.
-  function aim(kind, { now = false, open: said = null } = {}) {
+  // facing: the way she faces as she comes onto the map (out of a door: along its street; onto a new map: the north); the street
+  // view stays behind that way until she comes onto it again (issue 1282).
+  function aim(kind, { now = false, open: said = null, facing = null } = {}) {
     if (!active) return false; if (now) { open = said; edits = person.edits; } // the person's adjustment: a new scene is stageCamera.scene's
+    if (facing != null) streetFacing = facing;
     if (kind === 'keep' || !kind) return true;
-    base = { ...(kind === 'street' ? STREET : kind === 'ride' ? rideShot(yaw) : kind === 'row' ? rowShot(camera.fov, camera.aspect) : clearClose()), kind };
+    base = { ...(kind === 'street' ? streetShot(streetFacing) : kind === 'ride' ? rideShot(yaw) : kind === 'row' ? rowShot(camera.fov, camera.aspect) : clearClose()), kind };
     if (now) { glide = null; put(laid()); } else glideOn();
     mark('camera-shot', { kind, now, adjust: adjustSaid(), ...(now ? relative() : {}) });
     return true;

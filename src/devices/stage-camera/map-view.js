@@ -27,7 +27,7 @@ export function createMapView({ stageCamera, playMode, phase, opening = () => fa
       roomNear ??= camera.near; const d = camera.position.distanceTo(controls.target), k = onMap() ? Math.max(0, Math.min(1, (d - NEAR_VIEW) / (MAP_ZOOM_OUT - NEAR_VIEW))) : 0, n = Math.max(roomNear, d * .25 * k);
       if (Math.abs(camera.near - n) > 1e-3) { stageCamera.near = n; stageCamera.project(); }
     },
-    /** The street view, high behind her, at once. */
-    mapView() { if (playMode.active()) playMode.aim?.('street', { now: true }); },
+    /** The street view, high behind her, at once. facing: the way she faces as she comes onto the map (play-mode.js aim). */
+    mapView(facing = null) { if (playMode.active()) playMode.aim?.('street', { now: true, facing }); },
   };
 }

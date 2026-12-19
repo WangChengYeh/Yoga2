@@ -66,6 +66,11 @@ export const TOWN = Object.freeze({
 const ROWS = [[0, 1], [0, -1], [1, 1], [1, -1]];
 const SLOTS = Object.freeze([[1, 2], [0, 3]].flatMap(lots => ROWS.flatMap(([street, side]) => lots.map(lot => [street, side, lot]))));
 export const GATES_PER_MAP = SLOTS.length;
+// Out of a door she faces along its street, to its farther end (issue 1282: 「門出來應該轉90度延著主街，這樣Zoom out 才會整個城市
+// 放入手機」): the town is long east–west (with the west block), so the camera behind her, drawn out, has all of it on an upright
+// phone; facing the door's way she looked across the street at the house in front. heading: 0 is +z (south), π/2 east.
+export const TOWN_ENDS = Object.freeze({ west: TOWN.left + TOWN.lots[0], east: TOWN.lots.at(-1) });
+export const alongStreet = x => (x - TOWN_ENDS.west > TOWN_ENDS.east - x ? -Math.PI / 2 : Math.PI / 2);
 // The order buildings are given out: from the slots (inner columns first), each next level takes
 // the first free one at least MIN_WALK metres of road from the one before (from the mat for the
 // first), so no two levels in a row stand side by side and there is time to walk (the person,
