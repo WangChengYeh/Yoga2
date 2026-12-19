@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { setupPlayMode } from '../src/coach/roam/play-mode.js';
 import { EYE_Y, createAim, createStageCamera } from '../src/devices/stage-camera/index.js';
-import { createMapView } from '../src/devices/stage-camera/map-view.js';
+import { createMapView, townFit } from '../src/devices/stage-camera/map-view.js';
 import { checkTool } from '../src/coach/talk/coach-tools.js';
 import { gateSpots, GATES_PER_MAP } from '../src/coach/roam/level-layout.js';
 
@@ -47,7 +47,7 @@ test('commands change the same value: closer, the side, 「俯瞰街景」, all 
   const t = town(); t.play.aim('street', { now: true }); t.run(5);
   t.play.run([tool('camera', { action: 'closer' })]); t.run(2); assert.ok(Math.abs(t.away() - 8 * .7) < .1, `${t.away()}`); const near = t.away(); t.play.run([tool('camera', { action: 'farther' })]); t.run(2); assert.ok(Math.abs(t.away() - near / .7) < .1);
   t.play.run([tool('camera', { action: 'side' })]); t.run(2); const o = t.camera.position.clone().sub(t.eyes()); assert.ok(Math.abs(Math.sin(Math.atan2(o.x, o.z) - t.play.state.heading)) > .99);
-  t.play.run([tool('camera', { action: 'overview' })]); t.run(2); assert.ok(Math.abs(t.away() - 170) < 1e-6 && t.down() > 70 && t.controls.target.distanceTo(t.eyes()) < 1e-6);
+  t.play.run([tool('camera', { action: 'overview' })]); t.run(2); assert.ok(Math.abs(t.away() - townFit(t.play.town, t.camera, t.controls.target)) < 1e-6 && t.down() > 70 && t.controls.target.distanceTo(t.eyes()) < 1e-6);
 });
 test('issue 713: up close on the street she turns round to the person, once; then a swipe goes round her', () => {
   // 'east' is the sea's way (issue 1285): her back to the first camera.
@@ -62,7 +62,7 @@ test('「統一成一套規則」: in the town a house stops the camera as a ven
   const door = gateSpots(GATES_PER_MAP)[0]; const t = town(); t.play.place(door.x, door.z, door.heading + Math.PI); t.play.aim('close', { now: true }); t.run(5); t.fingers({ zoom: 1.1 }, 80); t.run(5);
   assert.ok(t.away() < 40 && t.camera.zoom < 1, `a house behind her: ${t.away()} ${t.camera.zoom}`);
   const her = t.eyes().project(t.camera); assert.ok(Math.abs(her.x) < 1 && Math.abs(her.y) < 1, 'she is in the picture');
-  t.play.aim('street', { now: true }); t.run(5); t.fingers({ zoom: 1.1 }, 80); t.run(5); assert.ok(Math.abs(t.away() - 400) < 1e-6 && t.camera.zoom === 1, 'over the roofs: the whole town (「Zoom out 看不到全景圖」)');
+  t.play.aim('street', { now: true }); t.run(5); t.fingers({ zoom: 1.1 }, 80); t.run(5); assert.ok(Math.abs(t.away() - townFit(t.play.town, t.camera, t.controls.target)) < 1e-6 && t.camera.zoom === 1, 'over the roofs: the whole town, filling the screen (「Zoom out 看不到全景圖」「I expect my phone will full screen the map」)');
 });
 test('issue 1155: down to the ground under the camera, over the slope as on the street', async () => {
   const { groundOut } = await import('../src/coach/roam/mountains.js'), { groundAt } = await import('../src/coach/roam/hill.js');

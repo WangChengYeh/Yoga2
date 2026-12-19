@@ -17,6 +17,9 @@ import { createTaxiRide } from './taxi-ride.js?v=0.19.19';
 import { createTownKittens, besideKitten } from './play-kittens.js?v=0.19.19';
 import { createPetFollow, findSeat } from './pet-follow.js?v=0.19.19';
 import { routeTo, walkLength } from './level-layout.js?v=0.19.19';
+import { ROAD } from './road.js?v=0.19.19';
+// The town with its car's road, in metres: how far the map's camera goes to fill the screen with it (map-view.js townFit).
+const TOWN_SIZE = Object.freeze({ x0: -ROAD.west - ROAD.width / 2, x1: ROAD.x + ROAD.width / 2, z0: ROAD.end - ROAD.width / 2, z1: ROAD.z + ROAD.width / 2 });
 import { streetShot, EYE_Y, CLOSE_TURNS, nearness, PLAY_FOV, REACH, closeShot, rideShot, rowShot, shotForSteps, onShot, createStageCamera, changeTo, seen } from '../../devices/stage-camera/index.js?v=0.19.19';
 import { solids, seesHer } from '../../show-kit/sight.js?v=0.19.19';
 import { el } from '../../devices/display/dom.js?v=0.19.19';
@@ -359,5 +362,5 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
     // (a door opening); the bird's-eye view (「俯瞰街景」) and how far and how low it may go are the map's.
     // 相機遠近 changed (issue 222): it glides to the new distance.
     rezoom: () => { if (active && base) glideOn(); },
-    aim, setHold: fn => { hold = fn; }, setOverview: fn => { overviewHook = fn; }, setRange: fn => { range = fn; }, api, get state() { return api.state; } };
+    aim, setHold: fn => { hold = fn; }, setOverview: fn => { overviewHook = fn; }, setRange: fn => { range = fn; }, town: TOWN_SIZE, api, get state() { return api.state; } };
 }
