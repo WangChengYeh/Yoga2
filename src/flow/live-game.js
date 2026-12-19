@@ -4,7 +4,7 @@
 // key(dir), hurry(), backFromLesson(), phase, taught, ended, endedFor }; the show's own frame()
 // advances it. This file owns where the game is: the fingers (devices/touch), the yoga lesson in
 // the middle and back, the panel's redraws, and the Tour walking on when it is over.
-import { onLiveInput } from '../devices/touch/index.js?v=0.19.24';
+import { onLiveInput } from '../devices/touch/index.js?v=0.19.25';
 
 /**
  * document: the page (for the fingers); changed(): draw the bars again; lesson(): to the mat now,
