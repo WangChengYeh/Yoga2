@@ -7,7 +7,7 @@
 //   round-eyes.js how it is laid over every source's shot: round her eyes, the one rule (lay() below)
 // Reading (position, target, distances, projecting a point) is free: `camera` and `controls` are given for that.
 export * from './director.js?v=0.19.3';
-import { roundEyes, seen } from './round-eyes.js?v=0.19.3';
+import { roundEyes, seen, fromEyes } from './round-eyes.js?v=0.19.3';
 import { PLAY_FOV, REACH } from './director.js?v=0.19.3';
 import { cameraZoom } from './camera-settings.js?v=0.19.3';
 import { createPersonAdjust, REACH_TIMES } from './adjust.js?v=0.19.3';
@@ -84,6 +84,12 @@ export function createStageCamera({ camera, controls = null }) {
      * the scene shown (app.js sceneNow(), asked each frame) is not the one before. A double tap is the person's own (camera-gestures.js).
      */
     scene(name) { if (name === sceneName) return false; const first = sceneName === undefined; sceneName = name; if (!first) this.person.reset(); return !first; },
+    /** The person's change laid over a shot from her own eyes (round-eyes.js fromEyes): { pos, target, lens: times the shot's own
+     *  lens (their zoom out is a wider one, in is a narrower one, as far as `times` allows) }. */
+    fromEyes(shot, { times = REACH_TIMES } = {}) {
+      const change = this.person.value, out = fromEyes(shot, change); this.person.showed(out.upDeg, times);
+      return { ...out, lens: 1 / Math.max(times.min, Math.min(times.max, change.zoom)) };
+    },
     laid(shot, eyes, { far = REACH.venue, setting = cameraZoom(), origin = null } = {}) {
       const at = origin || [0, 0, 0], world = v => v.map((n, i) => n + at[i]), own = seen(shot, eyes).r, change = this.person.value;
       const times = { min: Math.min(REACH.nearest / own / setting, 1), max: Math.max(far / own / setting, 1) };
