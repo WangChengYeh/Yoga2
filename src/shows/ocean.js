@@ -1,7 +1,7 @@
 // 海洋生物館's show, 30 seconds (2026-12-17): the big tank, the jellyfish, the penguins, the sea lion and its ball.
-import { story, at } from '../show-kit/story.js?v=0.19.34';
-import { POSES, AXES } from '../show-kit/poses.js?v=0.19.34';
-import { SPOTS } from '../show-kit/ocean-spots.js?v=0.19.34';
+import { story, at } from '../show-kit/story.js?v=0.19.35';
+import { POSES, AXES } from '../show-kit/poses.js?v=0.19.35';
+import { SPOTS } from '../show-kit/ocean-spots.js?v=0.19.35';
 
 const { X, Y, Z } = AXES, J = SPOTS.jelly, I = SPOTS.ice;
 const wow = { LeftArm: [[Z, -38], [Y, -58]], RightArm: [[Z, 38], [Y, 58]], LeftForeArm: [[X, -118]], RightForeArm: [[X, -118]], Neck: [[X, -8]] };
