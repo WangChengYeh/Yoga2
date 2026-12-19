@@ -6,6 +6,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { TOWN, blockAt } from './level-layout.js?v=0.18.116';
 import { LAMPS } from './play-decor.js?v=0.18.116';
 import { roundCrown } from './town-look.js?v=0.18.116';
+import { treeSkin } from './tree-look.js?v=0.18.116';
 
 /** The cherry trees: [x, z, size], between the backs of the houses and beside the town. Their trunks stand in nobody's way; their crowns begin over her head. */
 export const BLOSSOMS = Object.freeze([[-2.95, -18.3, .86], [2.95, -18.3, .86], [-8.3, -18.3, 1], [8.3, -18.3, 1], [-14.6, -18.3, 1.05], [14.6, -18.3, 1.05], [-14.9, -2.6, 1.05], [14.9, -3.4, 1.05], [17, -14.4, 1.1]].map(Object.freeze));
@@ -34,8 +35,8 @@ export function createGarden(world, { layer, lowPower = false } = {}) {
   const lay = (map, size, places, y) => { if (!map) return; const flat = mergeGeometries(places.map(([x, z, s = 1]) => new THREE.PlaneGeometry(size * s, size * s).translate(x, -z, 0))), m = new THREE.Mesh(flat, new THREE.MeshStandardMaterial({ map, alphaTest: .5, roughness: .95 })); m.rotation.x = -Math.PI / 2; layer(m, y); };
   lay(medallion(), 4.4, TOWN.streets.map(z => [0, z]), -.0145);
   const trunk = mergeGeometries([new THREE.CylinderGeometry(.09, .16, 1.7, 7).translate(0, .85, 0), new THREE.CylinderGeometry(.04, .07, .9, 5).rotateZ(-.7).translate(.3, 1.85, .05), new THREE.CylinderGeometry(.04, .07, .9, 5).rotateZ(.75).translate(-.3, 1.8, -.08)]);
-  many(trunk, new THREE.MeshStandardMaterial({ color: 0x6b4a3e, roughness: 1 }), BLOSSOMS.length, i => { const [x, z, s] = BLOSSOMS[i]; o.position.set(x, 0, z); o.rotation.y = i * 1.9; o.scale.setScalar(s); });
-  const crown = many(roundCrown(lowPower ? 0 : 1), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .95, emissive: 0xf7a6c2, emissiveIntensity: .12 }), BLOSSOMS.length, (i, m) => { const [x, z, s] = BLOSSOMS[i]; o.position.set(x, .1, z); o.rotation.y = i * 1.9; o.scale.set(s, s * .86, s); m.setColorAt(i, c.setHex(PINK[i % 3])); });
+  many(trunk, treeSkin(new THREE.MeshStandardMaterial({ color: 0x6b4a3e, roughness: 1 }), 'bark'), BLOSSOMS.length, i => { const [x, z, s] = BLOSSOMS[i]; o.position.set(x, 0, z); o.rotation.y = i * 1.9; o.scale.setScalar(s); });
+  const crown = many(roundCrown(lowPower ? 0 : 1), treeSkin(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .95, emissive: 0xf7a6c2, emissiveIntensity: .12 }), 'leaves'), BLOSSOMS.length, (i, m) => { const [x, z, s] = BLOSSOMS[i]; o.position.set(x, .1, z); o.rotation.y = i * 1.9; o.scale.set(s, s * .86, s); m.setColorAt(i, c.setHex(PINK[i % 3])); });
   if (lowPower) return { update() {} };
   // Tufts of lighter blossom over each crown.
   const tufts = BLOSSOMS.flatMap(([x, z, s], i) => Array.from({ length: 13 }, (_, k) => { const a = k * 2.4 + i, up = 1.75 + 1.35 * rnd(i * 13 + k, 4), r = s * (1.12 - .55 * Math.max(0, up - 2.2)); return [x + Math.cos(a) * r, up * s, z + Math.sin(a) * r, s * (.24 + .16 * rnd(i * 13 + k, 5))]; }));

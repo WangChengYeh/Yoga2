@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { roundCrown } from './town-look.js?v=0.18.116';
 import { TOWN, SHORE_Z, BLOCKS } from './level-layout.js?v=0.18.116';
+import { treeSkin } from './tree-look.js?v=0.18.116';
 
 const SIDE = TOWN.side;                             // sidewalk width
 const sideMid = TOWN.road / 2 + SIDE / 2;           // the avenue's sidewalk: its middle, from the avenue's middle
@@ -71,14 +72,14 @@ export function addDecor(world, { lowPower = false } = {}) {
     }
   }
   // Round trees: a trunk and a ball of leaves, lighter than the pines.
-  const trunk = instanced(new THREE.CylinderGeometry(.13, .18, 1.6, 6), new THREE.MeshStandardMaterial({ color: 0x7a5a3c, roughness: 1 }), ROUND_TREES, ([x, z], p) => p.set(x, .8, z));
-  const crown = instanced(roundCrown(lowPower ? 0 : 1), new THREE.MeshStandardMaterial({ color: 0x6f9e4f, roughness: .9 }), ROUND_TREES, ([x, z], p, q, s) => { p.set(x, 0, z); });
+  const trunk = instanced(new THREE.CylinderGeometry(.13, .18, 1.6, 6), treeSkin(new THREE.MeshStandardMaterial({ color: 0x7a5a3c, roughness: 1 }), 'bark'), ROUND_TREES, ([x, z], p) => p.set(x, .8, z));
+  const crown = instanced(roundCrown(lowPower ? 0 : 1), treeSkin(new THREE.MeshStandardMaterial({ color: 0x6f9e4f, roughness: .9 }), 'leaves'), ROUND_TREES, ([x, z], p, q, s) => { p.set(x, 0, z); });
   trunk.castShadow = crown.castShadow = !lowPower; world.add(trunk, crown);
   // Palms: a leaning trunk and a flat star of leaves.
-  const palmTrunk = instanced(new THREE.CylinderGeometry(.1, .16, 3.2, 6), new THREE.MeshStandardMaterial({ color: 0x9c7b55, roughness: 1 }), PALMS, ([x, z], p, q) => {
+  const palmTrunk = instanced(new THREE.CylinderGeometry(.1, .16, 3.2, 6), treeSkin(new THREE.MeshStandardMaterial({ color: 0x9c7b55, roughness: 1 }), 'bark'), PALMS, ([x, z], p, q) => {
     const lean = (x > 0 ? -1 : 1) * .18; q.setFromAxisAngle(new THREE.Vector3(0, 0, 1), lean); p.set(x - Math.sin(lean) * 1.6, 1.55, z);
   });
-  const palmLeaves = instanced(new THREE.ConeGeometry(1.5, .5, 7), new THREE.MeshStandardMaterial({ color: 0x3f8f4a, roughness: .9, flatShading: true }), PALMS, ([x, z], p, q) => {
+  const palmLeaves = instanced(new THREE.ConeGeometry(1.5, .5, 7), treeSkin(new THREE.MeshStandardMaterial({ color: 0x3f8f4a, roughness: .9, flatShading: true }), 'leaves'), PALMS, ([x, z], p, q) => {
     const lean = (x > 0 ? -1 : 1) * .18; p.set(x - Math.sin(lean) * 3.2, 3.2, z); q.setFromAxisAngle(up, x);
   });
   palmTrunk.castShadow = palmLeaves.castShadow = !lowPower; world.add(palmTrunk, palmLeaves);

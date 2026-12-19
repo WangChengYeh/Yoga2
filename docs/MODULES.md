@@ -267,7 +267,7 @@
 |---|---|
 | `coach/lesson/` | `overlap.js`（關節錯開：各部位依序晚一點）、`life.js`（呼吸、重心、頭的微動，疊在姿勢上）、`course.js`（課程的時間和規則）、`rig.js`、`humanoid-rig.js`、`motion.js`（姿勢）、`guidance.js`（要領）、`panel.js`（課程清單、播放按鈕、時間和口令的畫面）；課程內容在 `courses/` |
 | `coach/show/` | `player.js`（播放一場表演）、`show-rig.js`（表演時接管教練的骨架）、`way-back.js`（鏡頭往後最遠到哪面牆）；表演內容在 `shows/`，共用工具在 `show-kit/` |
-| `coach/roam/` | `play-mode.js`（地圖上的教練）、`play-motion.js`（走、轉、跳、舞的姿勢）、`play-world.js`、`play-decor.js`、`level-layout.js`（小鎮的街道和建築位置）、`town-look.js`（小鎮的樣子：草地、影子、樹叢、天空）、`town-garden.js`（櫻花樹和花瓣、彩旗燈串、路口的拼花地磚）、`road.js`（ㄇ 形馬路）、`play-car.js`（計程車）、`car-cameras.js`（九宮格：八個自駕鏡頭和看駕駛的鏡頭）、`taxi-driver.js`（車裡和駕駛）、`taxi-stops.js`（兩個站牌）、`taxi-ride.js`（坐計程車：從點站牌到下車，只有它管）、`mountains.js`（山壁）、`hill.js`（鐵塔的山：路怎麼走、多高、山頂在哪）、`hill-road.js`（把那條路畫出來）、`play-kittens.js`（小鎮和瑜伽館的貓）、`kitten-look.js`（點貓，從教練的眼睛看）、`tap-box.js`（手指有沒有點到小鎮裡的東西） |
+| `coach/roam/` | `play-mode.js`（地圖上的教練）、`play-motion.js`（走、轉、跳、舞的姿勢）、`play-world.js`、`play-decor.js`、`level-layout.js`（小鎮的街道和建築位置）、`tree-look.js`（所有樹、樹叢、山上植物的樹葉和樹皮，issue 1188）、`town-look.js`（小鎮的樣子：草地、影子、樹叢、天空）、`town-garden.js`（櫻花樹和花瓣、彩旗燈串、路口的拼花地磚）、`road.js`（ㄇ 形馬路）、`play-car.js`（計程車）、`car-cameras.js`（九宮格：八個自駕鏡頭和看駕駛的鏡頭）、`taxi-driver.js`（車裡和駕駛）、`taxi-stops.js`（兩個站牌）、`taxi-ride.js`（坐計程車：從點站牌到下車，只有它管）、`mountains.js`（山壁）、`hill.js`（鐵塔的山：路怎麼走、多高、山頂在哪）、`hill-road.js`（把那條路畫出來）、`play-kittens.js`（小鎮和瑜伽館的貓）、`kitten-look.js`（點貓，從教練的眼睛看）、`tap-box.js`（手指有沒有點到小鎮裡的東西） |
 | `coach/talk/` | `voice-panel.js`、`voice-session.js`（一段對話）、`voice-controls.js`、`voice-intents.js`（聽到的話是什麼意思）、`coach-tools.js`、`local-ai.js`（要問語言模型什麼）、`coach-context.js`、`coach-background.js`、`hint-manager.js`、`hint-speech.js` |
 | `coach/watch/` | `pose-*.js`（相機看到的姿勢、分數、規則，含它的 worker）、`framing-hint.js`（手機要往哪移）、`skeleton.js`、`mouth.js`、`mouth-activity.js` |
 | `coach/model/` | `coaches.js`（有哪些教練、現在叫什麼）、`glb-avatar.js`、`glb-file.js`（檢查一個模型檔）、`coach-glb.js`（換教練；讀不到就重新下載）、`coach-store.js`（存在瀏覽器；`glbBytes`：模型在記憶體裡一律是位元組，Blob 只有人自己選的檔案，進門時讀一次，issue 1100）、`clothes.js`（穿哪件衣服、哪條褲子：只有它決定、下載、記住，哪位教練來都穿上）、`wear.js`（布料怎麼貼在身上：照每位教練的骨架量身，一件衣服＝一張布料圖＋幾個尺寸，`AT_LEAST` 是最少要遮住的範圍；著色器在她第一次畫出來之前就準備好，換衣服不重新編譯）、`outfit.js`（Luna 的運動裝）、`head-tilt.js`（檢查用：頭仰幾度） |
@@ -385,6 +385,7 @@ src/devices/      第 1 層  sound-out · mic · bars · display · touch · sta
 | **拍整個城市的照片** | 從 3D 直接畫兩張（整個城市、教練）排成一張；顯示、存檔都在這裡；存檔走 `flow/save-file.js` | `flow/photo.js`（取景：`flow/overlook.js` 的 `city()`） | 表演：第幾秒拍（`photoAt`） |
 | **擋在鏡頭前的山坡** | 鏡頭在某一邊山坡後面、那邊會擋住小鎮時，那一邊不畫；站在那邊的東西（上山的路、塔的房子）跟著一起不畫，塔頂上看全部都畫 | `coach/roam/mountains.js`（`sideOver`、`alongSide`、`follow`） | 自己站在哪一邊（`playMode.slope.put`） |
 | **小鎮的樣子** | 草地、影子、牆面明暗、樹叢花叢、樹形、天空和雲、淺海，都在一個檔案算出來，不下載圖；每種一次畫完 | `coach/roam/town-look.js` | 種在哪裡 |
+| **樹的樣子** | 樹葉一叢一叢、亮暗和偏黃，樹皮直紋；用每棵樹自己的座標在顯示卡上算，不下載圖。小鎮的松樹、圓樹、椰子樹、櫻花、樹叢、山上的植物全部用這一個 | `coach/roam/tree-look.js` | 樹的形狀和種在哪裡 |
 | **教練叫什麼名字** | 表演和場地一律寫 `Luna`；畫出來、說出來時換成現在的教練（自己的 GLB 叫「教練」）。是 Luna 就一個字都不變 | `show-kit/name.js`（`named(文字)`、`coachName()`） | 照作者的原文寫 |
 | **骨頭叫什麼名字** | 檔案裡骨頭名字前面加的字都去掉，用同一套名字找；少了表演要用的骨頭，記進除錯包 | `show-kit/bones.js` | 教練的模型 |
 | **手指和抓東西** | 拳頭、握住只寫一次；握在固定的東西上，手就不動，身體動；手指照桿子的粗細包住 | `show-kit/hands.js` | 抓哪裡、多粗、手掌朝哪 |

@@ -10,6 +10,7 @@ import { HILL } from './hill.js?v=0.18.116';
 import { grassOn, shadeUnder, plant, pineCrown, skyAndSea, seaStrip, SHALLOWS, WATER } from './town-look.js?v=0.18.116';
 import { createGarden, BLOSSOMS } from './town-garden.js?v=0.18.116';
 import { addDecor, ROUND_TREES, LAMPS, PALMS } from './play-decor.js?v=0.18.116';
+import { treeSkin } from './tree-look.js?v=0.18.116';
 
 // Fixed places (metres; x east, z south), so the map looks the same every time.
 // Trees and stones stand right behind the coach as the camera first sees her (north of the
@@ -121,7 +122,7 @@ export function createPlayWorld({ lowPower = false } = {}) {
   { const m = new THREE.Mesh(seaStrip(SHALLOWS), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .35, metalness: .05 })); m.rotation.x = -Math.PI / 2; m.position.set(0, 0, WATER - SHALLOWS / 2); layer(m, -.026); }
   if (!lowPower) strip(0, shore - sandDeep - 1.4, 660, .25, new THREE.MeshBasicMaterial({ color: 0xcfe6ea }), -.0022);
   const trunk = new THREE.CylinderGeometry(.12, .16, 1.4, 6), crown = pineCrown(lowPower ? 6 : 9);
-  const bark = new THREE.MeshStandardMaterial({ color: 0x7a5a3c, roughness: 1 }), leaves = new THREE.MeshStandardMaterial({ color: 0x4f7d4c, roughness: .9 });
+  const bark = treeSkin(new THREE.MeshStandardMaterial({ color: 0x7a5a3c, roughness: 1 }), 'bark'), leaves = treeSkin(new THREE.MeshStandardMaterial({ color: 0x4f7d4c, roughness: .9 }), 'leaves');
   for (const [x, z] of TREES) {
     const tree = new THREE.Group(); tree.position.set(x, 0, z);
     const t = new THREE.Mesh(trunk, bark); t.position.y = .7; const c = new THREE.Mesh(crown, leaves);
