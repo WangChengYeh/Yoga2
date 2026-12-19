@@ -18,7 +18,7 @@ export { createAutoFraming, createAvatarEnvelope, safeStageInsets, steadyInsets,
 // A wall nearer than the shot wants: the lens widens, as far as a field this wide (degrees, up and down; the lesson's 12° lens
 // widened to 0.22 of itself, framing.js had it), whatever the lens is: the town's 35° widens less.
 const WIDEST_FOV = 51, half = fov => Math.tan(fov * Math.PI / 360);
-const seenAs = fov => half(fov) / half(PLAY_FOV), widest = fov => Math.min(1, half(fov) / half(WIDEST_FOV));
+const widest = fov => Math.min(1, half(fov) / half(WIDEST_FOV));
 
 /** What the camera looks at: the point the kittens, the door and the checks read. The fingers are devices/touch's; nothing here listens. */
 export function createAim(camera) { const target = camera.position.clone().set(0, 0, 0); return { target, enabled: true, update() { camera.lookAt(target); } }; }
@@ -74,14 +74,14 @@ export function createStageCamera({ camera, controls = null }) {
     /**
      * A source's own shot ({ pos, target, placed? }) with the person's change on it, the same way for every source and every
      * place (round-eyes.js): where the camera stands now. eyes: hers, [x, y, z]. far: how far this place goes, metres it stands
-     * (REACH.venue or REACH.town); nearest is as the picture shows it (her face as large as from 1.2 m with the town's lens). setting: the distance chosen in the settings; origin: where the shot's numbers start ([0, 0, 0]: the world;
+     * (REACH.venue or REACH.town); nearest: where it would touch her face (REACH.nearest from her eyes). setting: the distance chosen in the settings; origin: where the shot's numbers start ([0, 0, 0]: the world;
      * the map's shots are from her feet). A wall stops it: from 0.6 m before her eyes, or, for a shot its maker placed
      * (placed: a show's camera) that the person has not turned, from that shot (it is where its maker put it). cut: how much
      * of the way it stands when a wall is nearer; whole: where it would stand without the wall.
      */
     laid(shot, eyes, { far = REACH.venue, setting = cameraZoom(), origin = null } = {}) {
       const at = origin || [0, 0, 0], world = v => v.map((n, i) => n + at[i]), own = seen(shot, eyes).r, change = this.person.value;
-      const times = { min: Math.min(REACH.nearest / (own * seenAs(camera.fov)) / setting, 1), max: Math.max(far / own / setting, 1) };
+      const times = { min: Math.min(REACH.nearest / own / setting, 1), max: Math.max(far / own / setting, 1) };
       change.zoom = setting * Math.max(times.min, Math.min(times.max, change.zoom));
       const out = roundEyes(shot, eyes, change, { fov: camera.fov, ground: (x, z) => ground(x + at[0], z + at[2]) - at[1] }); out.cut = 1;
       const turned = Boolean(change.turnDeg || change.upDeg), from = shot.placed && !turned ? own : .6;

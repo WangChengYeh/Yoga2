@@ -7,6 +7,8 @@
 // phone: 「Zoom out 看不到全景圖」), a level's venue 40 m, nearest her face.
 import { REACH } from './director.js?v=0.18.114';
 export const MAP_ZOOM_OUT = REACH.town, LEVEL_ZOOM_OUT = REACH.venue, NEAREST = REACH.nearest;
+// 「俯瞰街景」 is a shot, not a limit: the whole town (about 49 m with the car's road) on an upright phone, from 170 m.
+export const TOWN_VIEW = 170;
 // How low it comes is the one rule of round-eyes.js (FLOOR: down to the ground, never under it), as in every place: the map used
 // to keep it 11° over her eyes far out (issue 211), and the person wanted it lower (issue 1155: 「爲什麼相機不能在再往下，還沒到地板」).
 const ABOVE = .3; // radians from straight down
@@ -17,7 +19,7 @@ export function createMapView({ stageCamera, playMode, phase, opening = () => fa
   const onMap = () => playMode.active() && phase() === 'map' && !opening();
   playMode.setRange?.(() => ({ far: phase() === 'map' ? REACH.town : REACH.venue }));
   // 「俯瞰街景」, only on the map: as far as it goes and nearly straight above her, on the side the camera is.
-  playMode.setOverview?.(() => (phase() === 'map' ? { el: Math.PI / 2 - ABOVE, r: MAP_ZOOM_OUT } : null));
+  playMode.setOverview?.(() => (phase() === 'map' ? { el: Math.PI / 2 - ABOVE, r: TOWN_VIEW } : null));
   return {
     /** Each frame, but not in a show. From far away the 0.1 m near plane leaves too little depth precision: the sea and the road
      *  strips flicker in bands. It moves out with the distance, back when she is close again. */
