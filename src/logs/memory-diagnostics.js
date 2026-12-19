@@ -1,5 +1,5 @@
-import { frontOf } from '../devices/display/front.js?v=0.19.39';
-import { APP_VERSION } from '../release.js?v=0.19.39';
+import { frontOf } from '../devices/display/front.js?v=0.19.40';
+import { APP_VERSION } from '../release.js?v=0.19.40';
 // The AI part of a snapshot is `ai` (older reports call it `webllm`).
 const aiPart=s=>s?.ai||s?.webllm;
 const summarizeSnapshot=(s,error)=>summary({at:s?.at,aiPhase:aiPart(s)?.phase,aiStage:aiPart(s)?.stage,selected:aiPart(s)?.context?.selected,active:aiPart(s)?.context?.active,heapUsedBytes:s?.jsHeap?.usedBytes,bufferOutstandingBytes:aiPart(s)?.gpu?.buffers?.outstandingDeclaredBytes,webglTextures:s?.webgl?.rendererCounts?.textures,webglGeometries:s?.webgl?.rendererCounts?.geometries,textureEstimateBytes:s?.webgl?.textureBytesEstimate,gpuBytes:s?.gpuBytes?.totalBytes,gpuPeakBytes:s?.gpuBytes?.peakBytes,lastErrorCode:error?.code});
