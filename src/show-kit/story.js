@@ -8,6 +8,7 @@
 //          What a key does not say stays as in the key before.
 //   parts  [{ from, caption, say, camera: { at: [x, y, z], look: [x, y, z] | 'her', follow, wide } }, …]   the first from 0.
 //          look 'her': at her, wherever she is. follow: at is measured from her. wide: degrees of view (40).
+//          eyes: true (1.7): from her own eyes (the app puts the camera before her face), at look, or none: straight ahead.
 //   props  ({ THREE, group, hand, where }) => ({ update(second) {} })   things added to group, freed by themselves.
 import { POSES } from './poses.js?v=0.18.126';
 import { performer, AIR } from './perform.js?v=0.18.126';
