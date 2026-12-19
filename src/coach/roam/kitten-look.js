@@ -13,18 +13,21 @@ const GLIDE = .7, REACH = 20;                       // seconds there and back; h
 const INSIDE = .6, FACE = .16, FILL = .86, WIDEST = 88;
 
 /** places() → [{ cats (show-kit/kitten.js kittens()), blockers: [Object3D], eyes: { x, y, z } (the coach's), key, busy }]: where kittens are to be seen now.
- *  busy: the picture is the coach's (a lesson runs, she walks somewhere): no look begins, and one that was on ends.
+ *  busy: the picture is the coach's (a lesson runs, she walks somewhere): no look begins, and one that was on ends —
+ *  unless the place can hold her still (hold(), letGo(): the yoga hall pauses its lesson, issue 1233 「點貓咪沒效」):
+ *  then a tap holds it, the look begins, and the lesson goes on when the look ends.
  *  bare: nothing stands between her and the kittens but her mat.
  *  Where she can walk also far(spot) metres, still, walk(spot), face(spot) (play-mode.js kittens). */
 export function createKittenLook({ camera, controls, stageCamera, places, height = () => globalThis.innerHeight || 800, onRuntime = () => {} }) {
   let look = null; // { cats, index, key, from, to, start, back }
   let low = 0, last = null; // how far down she is, 0…1
   let going = null; // { cats, index, key }: she is on her way to this one
+  let held = null; // the place whose lesson the look holds still
   const v = new THREE.Vector3(), ease = k => k * k * (3 - 2 * k);
   const free = () => places().filter(p => !p.busy);
   function hit(x, y) {
     const high = height(), wide = high * camera.aspect; let best = null;
-    for (const place of places().filter(p => p.walk || !p.busy)) place.cats.spots().forEach((s, index) => {
+    for (const place of places().filter(p => p.walk || p.hold || !p.busy)) place.cats.spots().forEach((s, index) => {
       const p = new THREE.Vector3(s.x, s.y + .2 * s.size, s.z), far = p.distanceTo(camera.position), q = p.clone().project(camera); if (q.z > 1 || q.z < -1) return;
       const px = .24 * s.size / far / Math.tan(camera.fov * Math.PI / 360) * high / 2, off = Math.hypot((q.x - x) * wide / 2, (q.y - y) * high / 2);
       if (off > Math.max(REACH, px) || (best && best.off <= off)) return;
@@ -47,7 +50,7 @@ export function createKittenLook({ camera, controls, stageCamera, places, height
     return { pos, target, near: place.bare ? nearest * .9 : camera.near, magnify: Math.tan(camera.fov * Math.PI / 360) / Math.min(need, Math.tan(WIDEST * Math.PI / 360)) };
   }
   const lens = value => { stageCamera.magnify = value; stageCamera.project(); };
-  function end() { if (!look) return; look.cats.notice(look.index, null); stageCamera.near = look.from.near; look.giveBack(); look = null; stageCamera.lend(null); lens(1); onRuntime('kitten', { phase: 'left' }); }
+  function end() { if (held) { const h = held; held = null; h.letGo?.(); } if (!look) return; look.cats.notice(look.index, null); stageCamera.near = look.from.near; look.giveBack(); look = null; stageCamera.lend(null); lens(1); onRuntime('kitten', { phase: 'left' }); }
   // The camera as it was before the look, at once.
   const giveBack = () => { if (!look) return; stageCamera.copyTarget(look.from.target); stageCamera.copyPosition(look.from.pos); stageCamera.lookAt(controls.target); end(); };
   function begin(place, index, s, now) {
@@ -83,7 +86,7 @@ export function createKittenLook({ camera, controls, stageCamera, places, height
       const found = hit(x, y); if (!found) return false;
       leave(); const { place, index, s } = found;
       if (place.walk && (place.far(s) > NEAR || place.far(s) < TOO_NEAR)) { if (!place.walk(s)) return false; going = { cats: place.cats, index, key: place.key }; place.cats.notice(index, place.eyes); onRuntime('kitten', { phase: 'walk', code: `${place.key}:${index}` }); }
-      else begin(place, index, s, now);
+      else { if (place.busy && place.hold) { place.hold(); held = place; } begin(place, index, s, now); }
       return true;
     },
     /** Each frame, before the camera's own update (which app.js leaves out while `on`: its limits are another place's). */

@@ -121,3 +121,12 @@ test('she turns squarely to the kitten, as soon as she may turn (issue 1226)', (
   const t = town(); let busy = 3; const faced = []; t.places[0].face = s => (busy-- > 0 ? false : (faced.push(s), true));
   t.look.tap(...t.where(0), 0); t.run(0, .5); assert.equal(faced.length, 1, 'once, after she was busy'); assert.equal(faced[0], t.look.at);
 });
+
+test('a tap on a kitten in a lesson: the lesson stands still while she looks, and goes on after (issue 1233 「點貓咪沒效」)', () => {
+  const t = town(), calls = []; let playing = true;
+  t.places = [{ ...t.places[0], get busy() { return playing; }, hold: () => { calls.push('hold'); playing = false; }, letGo: () => { calls.push('go on'); playing = true; } }];
+  assert.equal(t.look.tap(...t.where(0), 0), true, 'the tap is the kitten\'s'); t.run(0, 2);
+  assert.equal(t.look.on, true, 'looking at it'); assert.deepEqual(calls, ['hold']);
+  t.look.tap(.9, .9, 3); t.run(3, 1); assert.equal(t.look.on, false); assert.deepEqual(calls, ['hold', 'go on']);
+  const busy = town(); busy.places = [{ ...busy.places[0], busy: true }]; assert.equal(busy.look.tap(...busy.where(0), 0), false, 'a place that cannot hold: no look');
+});
