@@ -1,15 +1,15 @@
 // 教練層・對話 (docs/MODULES.md): what the coach asks the language model and what she does with the answer: a
 // greeting, a reply in the conversation, a spoken sentence as a command or as tool calls, a hint put in words.
 // Loading and running the model is the AI device's (devices/ai/runner.js).
-import { coachIs } from '../model/coaches.js?v=0.18.122';
-import { coachBackground } from './coach-background.js?v=0.18.122';
-import { sensorText, sensorContext, modelSensorContext } from './coach-context.js?v=0.18.122';
-import { courseFrame } from '../lesson/course.js?v=0.18.122';
-import { GUIDANCE_TIPS } from '../lesson/guidance.js?v=0.18.122';
-import { aiCommandMessages, aiCommandPhrase } from './voice-controls.js?v=0.18.122';
-import { toolMessages, parseToolLines } from './coach-tools.js?v=0.18.122';
-import { DEFAULT_CONTEXT_WINDOW } from '../../devices/ai/context-settings.js?v=0.18.122';
-import { LocalAIRunner, webFailures, clearWebFailures, transientFailure, rememberKilledLoad, firstWebFailure } from '../../devices/ai/runner.js?v=0.18.122';
+import { coachIs } from '../model/coaches.js?v=0.18.123';
+import { coachBackground } from './coach-background.js?v=0.18.123';
+import { sensorText, sensorContext, modelSensorContext } from './coach-context.js?v=0.18.123';
+import { courseFrame } from '../lesson/course.js?v=0.18.123';
+import { GUIDANCE_TIPS } from '../lesson/guidance.js?v=0.18.123';
+import { aiCommandMessages, aiCommandPhrase } from './voice-controls.js?v=0.18.123';
+import { toolMessages, parseToolLines } from './coach-tools.js?v=0.18.123';
+import { DEFAULT_CONTEXT_WINDOW } from '../../devices/ai/context-settings.js?v=0.18.123';
+import { LocalAIRunner, webFailures, clearWebFailures, transientFailure, rememberKilledLoad, firstWebFailure } from '../../devices/ai/runner.js?v=0.18.123';
 
 export { webFailures, clearWebFailures, transientFailure, rememberKilledLoad, firstWebFailure };
 export function localAIMessages(text,state,history=[],context=null,contextWindow=DEFAULT_CONTEXT_WINDOW) {
