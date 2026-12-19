@@ -3,7 +3,7 @@
 // runs, no drawing: the car (play-car.js), the asphalt (play-world.js), the mountains beyond it (mountains.js) and how
 // far she may walk (play-motion.js) all ask here. Metres; x east, z south.
 // x: the east side; west: the west side, round the block west of the town too (issue 1070); z: the side below the map; end: where it stops at the sand.
-export const ROAD = Object.freeze({ x: 21.5, west: 57.5, z: 4.6, end: -31.5, corner: 6, width: 6, lane: 3 });
+export const ROAD = Object.freeze({ x: 40, west: 40, z: 22, end: -17.5, /* round the town with the mat in its middle, on to the sand (issue 1285) */ corner: 6, width: 6, lane: 3 });
 const { x: X, west: W, z: Z, end: END, corner: C } = ROAD, LEG = Z - C - END, BASE = X + W - 2 * C;
 /** How long the line `out` metres outside the road's middle is. */
 export const roadLength = (out = 0) => 2 * LEG + BASE + Math.PI * (C + out);
@@ -28,4 +28,4 @@ export function offRoad(x, z) {
   return Math.min(Math.hypot(a - S, Math.max(0, END - z, z - Z + C)), Math.hypot(Math.max(0, a - S + C), z - Z));
 }
 /** She walks as far as the road's outer edge, not into the mountain. */
-export const WALK = Object.freeze({ x: X + ROAD.width / 2 - .3, west: W + ROAD.width / 2 - .3, south: Z + ROAD.width / 2 - .3, north: -33 });
+export const WALK = Object.freeze({ x: X + ROAD.width / 2 - .3, west: W + ROAD.width / 2 - .3, south: Z + ROAD.width / 2 - .3, north: -19.5 });

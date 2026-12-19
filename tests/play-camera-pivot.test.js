@@ -6,6 +6,7 @@ import { setupPlayMode } from '../src/coach/roam/play-mode.js';
 import { EYE_Y, createAim, createStageCamera } from '../src/devices/stage-camera/index.js';
 import { createMapView } from '../src/devices/stage-camera/map-view.js';
 import { checkTool } from '../src/coach/talk/coach-tools.js';
+import { gateSpots, GATES_PER_MAP } from '../src/coach/roam/level-layout.js';
 
 function town() {
   let now = 0; globalThis.performance = { now: () => now };
@@ -49,14 +50,16 @@ test('commands change the same value: closer, the side, 「俯瞰街景」, all 
   t.play.run([tool('camera', { action: 'overview' })]); t.run(2); assert.ok(Math.abs(t.away() - 170) < 1e-6 && t.down() > 70 && t.controls.target.distanceTo(t.eyes()) < 1e-6);
 });
 test('issue 713: up close on the street she turns round to the person, once; then a swipe goes round her', () => {
-  const t = town(); t.play.run([tool('face', { direction: 'north' })]); t.play.aim('street', { now: true }); t.run(60);
+  // 'east' is the sea's way (issue 1285): her back to the first camera.
+  const t = town(); t.play.run([tool('face', { direction: 'east' })]); t.play.aim('street', { now: true }); t.run(60);
   const away = () => { const s = t.play.state, o = t.camera.position.clone().sub(t.eyes()), a = s.heading - Math.atan2(o.x, o.z); return Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) * 180 / Math.PI; };
   assert.ok(away() > 170, 'her back to the camera'); t.fingers({ zoom: .5 }); t.run(60); assert.ok(away() > 170, 'still far: she minds her own way');
   t.fingers({ zoom: .13 }); t.run(60); assert.ok(away() < 1, `face to face (${away()})`); t.fingers({ turnDeg: 90 }); t.run(60); assert.ok(Math.abs(away() - 90) < 2, 'the person looks at her side');
 });
 
 test('「統一成一套規則」: in the town a house stops the camera as a venue\'s wall does, the lens widens and she stays in the picture; the whole town is still there from above', () => {
-  const t = town(); t.play.aim('close', { now: true }); t.run(5); t.fingers({ zoom: 1.1 }, 80); t.run(5);
+  // Out of a door (issue 1285: the mat is in the middle of the town, between two houses' gable ends, the camera before her is open): at a door, her face to it, the house behind the camera.
+  const door = gateSpots(GATES_PER_MAP)[0]; const t = town(); t.play.place(door.x, door.z, door.heading + Math.PI); t.play.aim('close', { now: true }); t.run(5); t.fingers({ zoom: 1.1 }, 80); t.run(5);
   assert.ok(t.away() < 40 && t.camera.zoom < 1, `a house behind her: ${t.away()} ${t.camera.zoom}`);
   const her = t.eyes().project(t.camera); assert.ok(Math.abs(her.x) < 1 && Math.abs(her.y) < 1, 'she is in the picture');
   t.play.aim('street', { now: true }); t.run(5); t.fingers({ zoom: 1.1 }, 80); t.run(5); assert.ok(Math.abs(t.away() - 400) < 1e-6 && t.camera.zoom === 1, 'over the roofs: the whole town (「Zoom out 看不到全景圖」)');

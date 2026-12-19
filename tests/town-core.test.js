@@ -8,8 +8,7 @@ import { CHAPTERS } from '../src/levels/chapters.js';
 
 const order = CHAPTERS.flatMap((c, ci) => c.levels.map(id => ({ ...LEVELS.find(l => l.id === id), chapter: c.id, chapterIndex: ci })));
 const gates = chapterMap(order, 'c1', {}, {}).gates;
-const inner = Math.abs(TOWN.lots[1]), middle = spot => !spot.hill && spot.block === 0 && Math.abs(spot.x) === inner
-  && ((spot.street === TOWN.streets[0] && spot.z < spot.street) || (spot.street === TOWN.streets[1] && spot.z > spot.street));
+const middle = spot => !spot.hill && spot.block === 0 && spot.inner && (spot.cz === TOWN.rows[1] || spot.cz === TOWN.rows[2]); // beside the mat's street, on the street nearer the mat (issue 1285)
 
 test('the yoga hall, the Cosplay 館, the 建築公司 and the 寵物店 stand in the middle of the town, nothing else does', () => {
   assert.deepEqual(gates.filter(g => middle(g.spot)).map(g => g.id).sort(), ['company', 'cosplay', 'hall-1', 'pets']);

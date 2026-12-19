@@ -2,9 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { createCar, carAt, CAR, CAR_LOOP, touches } from '../src/coach/roam/play-car.js';
-import { TOWN, SHORE_Z, gateSpots, GATES_PER_MAP } from '../src/coach/roam/level-layout.js';
+import { footprint, TOWN, SHORE_Z, gateSpots, GATES_PER_MAP } from '../src/coach/roam/level-layout.js';
 import { ROAD, WALK, offRoad, roadAt, roadLength } from '../src/coach/roam/road.js';
 import { FOOT, GROWS, createMountains, heightAt, sideOver } from '../src/coach/roam/mountains.js';
+import { HILL } from '../src/coach/roam/hill.js';
 
 // The person, 2026-12-15: 「做一台車子，把街道擴張到可以來回」.
 const corners = p => [[-1, -1], [-1, 1], [1, -1], [1, 1]].map(([a, b]) => {
@@ -14,9 +15,9 @@ const corners = p => [[-1, -1], [-1, 1], [1, -1], [1, 1]].map(([a, b]) => {
 
 test('town: the streets are walkways, the doors on the sidewalk', () => {
   for (const spot of gateSpots(GATES_PER_MAP)) {
-    const off = Math.abs(spot.z - spot.street);
+    const off = Math.hypot(spot.x - spot.out[0], spot.z - spot.out[1]); // from the walkway's middle before it (issue 1285: east or west)
     assert.ok(off > TOWN.street / 2 + .2, `door ${spot.x},${spot.z} is on the street`);
-    assert.ok(off < Math.abs(spot.cz - spot.street) - TOWN.building.d / 2, `door ${spot.x},${spot.z} is in the building`);
+    assert.ok(off < Math.hypot(spot.cx - spot.out[0], spot.cz - spot.out[1]) - TOWN.building.d / 2, `door ${spot.x},${spot.z} is in the building`);
   }
 });
 
@@ -25,8 +26,8 @@ test('the road goes round the city on three sides, open to the sea, without a ju
   for (const out of [-1.5, 0, 1.5]) { let was = roadAt(0, out); for (let d = .1; d <= roadLength(out); d += .1) { const p = roadAt(d, out); assert.ok(Math.abs(Math.hypot(p.x - was.x, p.z - was.z) - .1) < .003, `${out} ${d}`); assert.ok(p.heading >= was.heading - 1e-9 && p.heading - was.heading < .04); assert.ok(Math.abs(offRoad(p.x, p.z) - Math.abs(out)) < 1e-6); was = p; } }
   const west = roadAt(0), bottom = roadAt(roadLength() / 2), east = roadAt(roadLength());
   // Round both blocks (issue 1070): its west side beyond the block west of the town.
-  assert.ok(west.x < TOWN.left - TOWN.halfStreet - 2 && west.x === -ROAD.west && east.x === ROAD.x && bottom.z > 1.6);
-  for (const end of [west, east]) assert.ok(end.z - ROAD.width / 2 > SHORE_Z && end.z - ROAD.width / 2 - SHORE_Z < 2, 'it ends at the sand');
+  assert.ok(west.x < -TOWN.halfStreet - 2 && east.x > TOWN.halfStreet + 2 && west.x === -ROAD.west && east.x === ROAD.x && bottom.z > 1.6);
+  for (const end of [west, east]) assert.ok(end.z - ROAD.width / 2 < SHORE_Z && end.z - ROAD.width / 2 > SHORE_Z - 7, 'it ends on the sand'); // issue 1285: past the north street and its taxi stops
 });
 test('the car stays on the road all the way round, on the right both ways, and turns only by the sea', () => {
   let outer = 0, inner = 0, was = carAt(0);
@@ -45,7 +46,7 @@ test('the car stays on the road all the way round, on the right both ways, and t
 test('the road is clear of the town, the mat, trees, stones, lamps and flowers', async () => {
   const { LAMPS, ROUND_TREES, FLOWERS } = await import('../src/coach/roam/play-decor.js');
   const { TREES, STONES } = await import('../src/coach/roam/play-world.js'), edge = ROAD.width / 2;
-  for (const s of gateSpots(GATES_PER_MAP)) for (const a of [-1, 1]) for (const b of [-1, 1]) assert.ok(offRoad(s.cx + a * TOWN.building.w / 2, s.cz + b * TOWN.building.d / 2) > edge + 1, 'a building on the road');
+  for (const s of gateSpots(GATES_PER_MAP)) { const f = footprint(s); for (const x of [f.x0, f.x1]) for (const z of [f.z0, f.z1]) assert.ok(offRoad(x, z) > edge + 1, 'a building on the road'); }
   assert.ok(ROAD.z - edge > 1, 'the road south of the mat');
   for (const [x, z] of [...TREES, ...ROUND_TREES]) assert.ok(offRoad(x, z) > edge + 1.2, `tree at ${x},${z} on the road`);
   for (const [x, z] of [...STONES, ...LAMPS, ...FLOWERS]) assert.ok(offRoad(x, z) > edge + .6, `${x},${z} on the road`);
@@ -61,14 +62,15 @@ test('mountains stand along the road\'s outer side, off the road, down to the be
     for (const rock of rocks) { const p = rock.geometry.attributes.position, n = rock.geometry.attributes.normal; all += p.count;
       for (let i = 0; i < p.count; i++) { if (n.getY(i) >= 0) up++; if (p.getY(i) > 0) assert.ok(offRoad(p.getX(i), p.getZ(i)) > ROAD.width / 2 + .3 && !(p.getX(i) < ROAD.x && p.getX(i) > -ROAD.west && p.getZ(i) < ROAD.z), 'rock on the road or in the city'); } }
     assert.ok(up / all > .97, 'its front is the upper side');
-    const [west, south] = rocks; south.onBeforeRender(null, null, { position: { x: 0, y: 2, z: 25 } }); west.onBeforeRender(null, null, { position: { x: 0, y: 2, z: 25 } }); assert.equal(south.geometry.drawRange.count, 0); assert.equal(west.geometry.drawRange.count, Infinity);
+    const [west, south] = rocks; const beyond = ROAD.z + 20.4; /* out over the south side's slope (issue 1285: the road round the town with the mat in its middle) */ south.onBeforeRender(null, null, { position: { x: 0, y: 2, z: beyond } }); west.onBeforeRender(null, null, { position: { x: 0, y: 2, z: beyond } }); assert.equal(south.geometry.drawRange.count, 0); assert.equal(west.geometry.drawRange.count, Infinity);
     south.onBeforeRender(null, null, { position: { x: 0, y: 28, z: 8 } }); assert.equal(south.geometry.drawRange.count, Infinity);
   }
   for (const [x, , z, size, , kind] of GROWS) assert.ok(offRoad(x, z) - (kind === 3 ? size : 0) > (kind === 3 ? ROAD.width / 2 : FOOT + 1), 'a stone or a tree on the road');
   for (const [x, z] of [[WALK.x, 0], [-WALK.west, -10], [0, WALK.south]]) assert.ok(offRoad(x, z) < ROAD.width / 2);
-assert.deepEqual([[0, 2, 25], [-76, 2, -10], [40, 2, -10], [0, 28, 8], [0, 2, -7], [ROAD.x, 1.3, 0]].map(([x, y, z]) => sideOver({ x, y, z })), [1, 0, 2, -1, -1, -1]);
+const B = ROAD.z + 20.4, H = HILL.mid; // beyond the south side, and the hill's top: they move with the road (issue 1285)
+assert.deepEqual([[0, 2, B], [-ROAD.west - 18.5, 2, -10], [H.x, 2, H.z], [0, 28, 8], [0, 2, -7], [ROAD.x, 1.3, 0]].map(([x, y, z]) => sideOver({ x, y, z })), [1, 0, 2, -1, -1, -1]);
   // Issue 992 (「山坡透視了」): a camera over the slope, not in it, sees it: the hill with the tower stays.
-  assert.deepEqual([[0, 14, 25], [40, 17, -10], [36, 17, -12]].map(([x, y, z]) => sideOver({ x, y, z })), [-1, -1, -1]);
+  assert.deepEqual([[0, 14, B], [H.x, 17, H.z], [H.x - 4.4, 17, H.z - 1.6]].map(([x, y, z]) => sideOver({ x, y, z })), [-1, -1, -1]);
 });
 
 test('the car goes round on its own and gives way to her: it stops before her and goes on once she is clear', () => {
@@ -135,9 +137,9 @@ test('issue 1159 「山上道路不對」: the road up the hill and the tower\'s
   const THREE = await import('three'), { createPlayWorld } = await import('../src/coach/roam/play-world.js');
   const world = createPlayWorld(), mountains = world.getObjectByName('Yoga2Mountains'), road = world.getObjectByName('Yoga2HillRoad'); world.updateMatrixWorld(true);
   const camera = new THREE.PerspectiveCamera(), at = (x, y, z) => { camera.position.set(x, y, z); mountains.userData.follow(camera); };
-  at(40, 2, -10); assert.equal(sideOver(camera.position), 2); assert.equal(road.visible, false, 'its side is not drawn: neither is the road on it');
+  at(HILL.mid.x, 2, HILL.mid.z); assert.equal(sideOver(camera.position), 2); assert.equal(road.visible, false, 'its side is not drawn: neither is the road on it');
   at(0, 28, 8); assert.equal(road.visible, true, 'over the town: all of it');
-  at(40, 2, -10); mountains.userData.follow(null); assert.equal(road.visible, true, 'from the tower\'s top (follow(null)): all of it');
+  at(HILL.mid.x, 2, HILL.mid.z); mountains.userData.follow(null); assert.equal(road.visible, true, 'from the tower\'s top (follow(null)): all of it');
   const slope = { put: (o, x, z) => mountains.userData.alongSide(o, 2), drop: o => mountains.userData.forget(o) };
-  const thing = new THREE.Group(); slope.put(thing, 40, -17); at(40, 2, -10); assert.equal(thing.visible, false); slope.drop(thing); at(0, 28, 8); at(40, 2, -10); assert.equal(thing.visible, false, 'dropped: left as it was');
+  const thing = new THREE.Group(); slope.put(thing, 40, -17); at(HILL.mid.x, 2, HILL.mid.z); assert.equal(thing.visible, false); slope.drop(thing); at(0, 28, 8); at(HILL.mid.x, 2, HILL.mid.z); assert.equal(thing.visible, false, 'dropped: left as it was');
 });

@@ -9,7 +9,9 @@ import { onHill, keepOn } from './hill.js?v=0.19.18';
 import { WALK } from './road.js?v=0.19.18';
 
 export const SPEED = Object.freeze({ walk: .9, turn: Math.PI, stride: .6, jump: .7, town: 2.8 });
-const COMPASS = Object.freeze({ south: 0, east: Math.PI / 2, north: Math.PI, west: -Math.PI / 2 });
+// The map's directions (the person, 2026-12-19, with issue 1285: 「把東西南北也對調」, the sea is the east): the sea (−z) is 東, the mat's
+// side (+z) 西, the hill's side (+x) 南, the block beyond the town (−x) 北. The one place a name becomes a way in the town.
+export const COMPASS = Object.freeze({ west: 0, south: Math.PI / 2, east: Math.PI, north: -Math.PI / 2 });
 const TAU = Math.PI * 2;
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const clampX = v => Math.max(-WALK.west, Math.min(WALK.x, v)), clampZ = v => Math.max(WALK.north, Math.min(WALK.south, v));

@@ -5,7 +5,8 @@ import * as THREE from 'three';
 import { createPhoto, cutFrom, ofHer, photoName } from '../src/flow/photo.js';
 import { saveFile } from '../src/flow/save-file.js';
 import { createOverlook } from '../src/flow/overlook.js';
-import { TOWN } from '../src/coach/roam/level-layout.js';
+import { HILL_SPOT } from '../src/coach/roam/hill.js';
+import { gateSpots, GATES_PER_MAP, TOWN } from '../src/coach/roam/level-layout.js';
 import { SHOWS } from '../src/levels/index.js';
 
 function page({ can = true } = {}) {
@@ -28,9 +29,10 @@ test('the part of the screen that is the photo has its shape and its lens, uprig
 });
 test('the whole city is in the photo: every house, the beach and the tower\'s deck', () => {
   const world = new THREE.Group(), houses = new THREE.Group(), own = new THREE.Group(); own.name = 'Yoga2Gate-tower'; houses.add(own); world.add(houses);
-  const o = createOverlook({ world, houses }); assert.equal(o.city(), null); o.step({ overTown: 26 }, { id: 'tower', spot: { cx: 11.4, cz: -15.5 } });
+  const o = createOverlook({ world, houses }); assert.equal(o.city(), null); o.step({ overTown: 26 }, { id: 'tower', spot: HILL_SPOT }); // where the tower stands (issue 1285: it moved with the road)
   const shot = o.city(), eye = new THREE.PerspectiveCamera(shot.fov, .75, .05, 400); eye.position.set(...shot.pos); eye.lookAt(...shot.look); eye.updateMatrixWorld(true);
-  for (const x of TOWN.lots) for (const z of [-3.7, -15.5, -21.1, -32.9]) { const p = world.localToWorld(new THREE.Vector3(x, 1.5, z)).project(eye); assert.ok(Math.abs(p.x) < 1 && Math.abs(p.y) < 1 && p.z < 1, `${x},${z}: ${p.x.toFixed(2)},${p.y.toFixed(2)}`); }
+  // Both blocks: the whole city.
+  for (const { cx: x, cz: z } of [...gateSpots(GATES_PER_MAP), ...gateSpots(GATES_PER_MAP, [], TOWN.left)]) { const p = world.localToWorld(new THREE.Vector3(x, 1.5, z)).project(eye); assert.ok(Math.abs(p.x) < 1 && Math.abs(p.y) < 1 && p.z < 1, `${x},${z}: ${p.x.toFixed(2)},${p.y.toFixed(2)}`); }
   const deck = new THREE.Vector3(0, 1, 0).project(eye); assert.ok(Math.abs(deck.x) < .9 && Math.abs(deck.y) < .9); assert.ok(ofHer(new THREE.Vector3(), new THREE.Vector3(0, 0, 1)).pos[2] > 2);
 });
 test('the tower\'s show takes one by itself, when its camera flashes', async () => { const show = (await SHOWS.tower()).default; assert.ok(show.photoAt > 26 && show.photoAt < show.seconds - 2); });
