@@ -489,6 +489,62 @@ if __name__ == '__main__':
     unittest.main()
 
 
+class PetTests(unittest.TestCase):
+    """寵物店 (issue 1220): a pet's photo is read on this Mac; only what was read is kept; the photo is deleted."""
+
+    def make(self, got):
+        import pets, tempfile
+        keep, seen = tempfile.mkdtemp(), []
+        def read(photo):
+            seen.append(open(photo, 'rb').read()[:3])
+            return got
+        return pets, pets.Pets(keep, read=read, worker=False), keep, seen
+
+    def test_read_kept_and_the_photo_deleted(self):
+        pets, made, keep, seen = self.make({'kind': 'dog', 'fur': 0xd98c4a, 'dark': 0xa8612e, 'light': 0xfaf0e0, 'sure': .9})
+        self.assertEqual(made.take('0123456789abcdef', b'\xff\xd8\xff photo'), {'state': 'queued'})
+        self.assertEqual(made.state('0123456789abcdef'), {'state': 'queued'})
+        made.one(*made.jobs.get())
+        self.assertEqual(seen, [b'\xff\xd8\xff'])
+        self.assertEqual(made.state('0123456789abcdef'), {'state': 'done', 'pet': {'kind': 'dog', 'fur': 0xd98c4a, 'dark': 0xa8612e, 'light': 0xfaf0e0}})
+        self.assertEqual(os.listdir(made.work), [], 'the photo is gone')
+        self.assertEqual(os.listdir(os.path.join(keep, 'pets', '0123456789abcdef')), ['pet.json'], 'only what was read is on the Drive')
+        with self.assertRaises(pets.PetError) as again:
+            made.take('0123456789abcdef', b'\xff\xd8\xff')
+        self.assertEqual(again.exception.status, 409)
+
+    def test_not_an_animal_and_refused(self):
+        pets, made, _, _ = self.make({'error': 'animal'})
+        made.take('aaaaaaaaaaaaaaaa', b'\x89PNG\r\n\x1a\n x'); made.one(*made.jobs.get())
+        self.assertEqual(made.state('aaaaaaaaaaaaaaaa'), {'state': 'failed', 'why': pets.WHY['animal']})
+        for args, status in ((('short', b'\xff\xd8\xff'), 400), (('bbbbbbbbbbbbbbbb', b'GIF89a'), 415), (('cccccccccccccccc', b'\xff\xd8\xff' + b'x' * pets.MAX_PHOTO), 413)):
+            with self.assertRaises(pets.PetError) as error:
+                made.take(*args)
+            self.assertEqual(error.exception.status, status)
+        with self.assertRaises(pets.PetError) as none:
+            made.state('dddddddddddddddd')
+        self.assertEqual(none.exception.status, 404)
+        for i in range(pets.PER_IP_HOUR):
+            made.take(f'{i + 1:016x}', b'\xff\xd8\xff', ip='5.6.7.8')
+        with self.assertRaises(pets.PetError) as many:
+            made.take('eeeeeeeeeeeeeeee', b'\xff\xd8\xff', ip='5.6.7.8')
+        self.assertEqual(many.exception.status, 429)
+
+    def test_over_http(self):
+        _, made, _, _ = self.make({'kind': 'cat', 'fur': 0x333333, 'dark': 0x111111, 'light': 0xeeeeee})
+        httpd = ThreadingHTTPServer(('127.0.0.1', 0), server.handler(None, None, None, made))
+        threading.Thread(target=httpd.serve_forever, daemon=True).start()
+        base = f'http://127.0.0.1:{httpd.server_address[1]}'
+        sent = urllib.request.Request(base + '/api/pet', data=b'\xff\xd8\xff photo', method='POST', headers={'X-Pet-Id': 'abcdefabcdefabcd', 'Content-Type': 'image/jpeg'})
+        self.assertEqual(urllib.request.urlopen(sent).status, 202)
+        made.one(*made.jobs.get())
+        self.assertEqual(json.load(urllib.request.urlopen(base + '/api/pet/abcdefabcdefabcd'))['pet']['kind'], 'cat')
+        with self.assertRaises(urllib.error.HTTPError) as unknown:
+            urllib.request.urlopen(base + '/api/pet/0000000000000000')
+        self.assertEqual(unknown.exception.code, 404)
+        httpd.shutdown()
+
+
 class TitleTest(unittest.TestCase):
     def test_issue_297_the_persons_line_is_the_title(self):
         rid = '5ef859ec-0000-4000-8000-000000000000'

@@ -20,6 +20,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from outfits import MAX_PICTURE, OutfitError, Outfits, drive_folder  # noqa: E402
 from buildings import BuildingError, Buildings  # noqa: E402
+from pets import PetError, Pets  # noqa: E402
 from outfit_owners import OutfitOwners  # noqa: E402
 from outfit_thumbs import OutfitThumbs  # noqa: E402
 
@@ -265,14 +266,14 @@ class Reports:
             return {'url': url, 'reused': False}
 
 
-def handler(reports, outfits=None, buildings=None):
+def handler(reports, outfits=None, buildings=None, pets=None):
     owners = OutfitOwners(outfits, buildings.names if buildings else dict) if outfits else None  # whose each 造型 is (issue 1087)
     thumbs = OutfitThumbs(outfits) if outfits else None  # each 造型's small picture (issue 1147)
     class Handler(BaseHTTPRequestHandler):
         def cors(self):
             self.send_header('Access-Control-Allow-Origin', '*')
             self.send_header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
-            self.send_header('Access-Control-Allow-Headers', 'Content-Type, X-Report-Id, X-Report-Note, X-Outfit-Id, X-Outfit-Coach, X-Building-Id, X-Player-Id, ngrok-skip-browser-warning')
+            self.send_header('Access-Control-Allow-Headers', 'Content-Type, X-Report-Id, X-Report-Note, X-Outfit-Id, X-Outfit-Coach, X-Building-Id, X-Pet-Id, X-Player-Id, ngrok-skip-browser-warning')
             self.send_header('Access-Control-Max-Age', '600')
             # Chrome asks before a public https page reaches this computer (Private Network Access).
             self.send_header('Access-Control-Allow-Private-Network', 'true')
@@ -304,7 +305,7 @@ def handler(reports, outfits=None, buildings=None):
 
         def do_GET(self):  # noqa: N802
             if self.path.split('?')[0] in ('/api/status', '/'):
-                return self.reply(200, {'ready': True, 'repo': REPO, 'outfits': bool(outfits), 'buildings': bool(buildings)})
+                return self.reply(200, {'ready': True, 'repo': REPO, 'outfits': bool(outfits), 'buildings': bool(buildings), 'pets': bool(pets)})
             # 建築公司 (buildings.py): how far one is, and its zip, for whoever knows its ID.
             # A player's and the public list (issues 1084, 1075): names and IDs only.
             named = re.match(r'^/api/player/([0-9a-f]{16})/name$', self.path.split('?')[0])
@@ -317,6 +318,13 @@ def handler(reports, outfits=None, buildings=None):
                 try:
                     return self.reply(200, buildings.made(listed.group(1)))
                 except BuildingError as error:
+                    return self.reply(error.status, {'error': str(error)})
+            # 寵物店 (pets.py): how far a photo is, and what was read from it.
+            petted = re.match(r'^/api/pet/([0-9a-f]{16})$', self.path.split('?')[0])
+            if petted and pets:
+                try:
+                    return self.reply(200, pets.state(petted.group(1)))
+                except PetError as error:
                     return self.reply(error.status, {'error': str(error)})
             asked = re.match(r'^/api/building/([0-9a-f]{16})(/building\.zip|/look\.jpg)?$', self.path.split('?')[0])
             if asked and buildings:
@@ -378,6 +386,14 @@ def handler(reports, outfits=None, buildings=None):
                         return self.reply(200, buildings.pair_take(paired.group(1), client_ip(self.headers, self.client_address[0])))
                     return self.reply(200, buildings.pair_code(self.headers.get('X-Player-Id', '')))
                 except BuildingError as error:
+                    return self.reply(error.status, {'error': str(error)})
+            if self.path.split('?')[0] == '/api/pet' and pets:
+                try:
+                    length = int(self.headers.get('Content-Length') or 0)
+                    if length <= 0 or length > 8 * 1024 * 1024:
+                        raise PetError(413 if length else 411, 'too large' if length else 'length required')
+                    return self.reply(202, pets.take(self.headers.get('X-Pet-Id', ''), self.rfile.read(length), client_ip(self.headers, self.client_address[0])))
+                except PetError as error:
                     return self.reply(error.status, {'error': str(error)})
             redone = re.match(r'^/api/building/([0-9a-f]{16})/redo$', self.path.split('?')[0])
             if redone and buildings:
@@ -459,6 +475,16 @@ def building_maker(github):
     return Buildings(keep, lambda title, body: github.create_issue(title, body, labels=('building-request',)).get('html_url'))
 
 
+def pet_maker():
+    """寵物店, when the Drive folder yoga2 is on this Mac and Vision can run (macOS): what was read is kept there."""
+    keep = drive_folder()
+    if not keep or sys.platform != 'darwin':
+        print('No Google Drive folder yoga2 here (or not a Mac): 寵物店 is off', flush=True)
+        return None
+    print(f'寵物店: what is read goes to {keep}/pets', flush=True)
+    return Pets(keep)
+
+
 def outfit_maker():
     """客製化, when the Drive folder yoga2 is on this Mac; its small notes go to ~/Documents/yoga2."""
     keep = drive_folder()
@@ -491,7 +517,7 @@ def main():
     parser.add_argument('--host', default='127.0.0.1')
     parser.add_argument('--port', type=int, default=8790)
     args = parser.parse_args()
-    server = ThreadingHTTPServer((args.host, args.port), handler(Reports(github := GitHub(token())), outfit_maker(), building_maker(github)))
+    server = ThreadingHTTPServer((args.host, args.port), handler(Reports(github := GitHub(token())), outfit_maker(), building_maker(github), pet_maker()))
     print(f'Yoga2 report server on http://{args.host}:{args.port} -> {REPO}', flush=True)
     server.serve_forever()
 
