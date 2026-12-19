@@ -59,6 +59,10 @@ function further({ on, s }, metres, up) {
     else { const long = on === 'up' ? ROAD_UP.long : ROAD_DOWN.long; if (s + left <= long) return { on, s: s + left }; left -= long - s; if (on === 'up') { if (up) return { on, s: long }; on = 'down'; s = 0; } else { on = 'loop'; s = S_DOWN; } }
   }
 }
+// How many metres along the road the car at `them` is in front of the one at `me` (both { on, s }), or null where the roads
+// differ (up or down the hill: there it is seen as she is, in its lane). Round the corners a taxi in front is off to the side.
+const along = (me, them) => (me.on === 'loop' && them.on === 'loop' ? loop(them.s - me.s) : me.on === them.on ? (them.s >= me.s ? them.s - me.s : null) : null);
+const GAP = 1.5; // m between one taxi's nose and the next one's tail when it has stopped behind it
 const whereOn = ({ on, s }) => (on === 'loop' ? { ...carAt(s), y: 0, pitch: 0 } : (on === 'up' ? ROAD_UP : ROAD_DOWN).at(s));
 
 // Where someone at (x, z) is from the car: how far in front of its middle, how far beside it.
@@ -123,27 +127,37 @@ export function createCar({ lowPower = false, start = 0, url = null, onRuntime =
   place();
   return {
     object: car,
-    // One step of dt seconds; who: the coach's {x, z} (or null). Returns where it is and whether it waits.
-    update(dt, who = null) {
+    // One step of dt seconds; who: the coach's {x, z} (or null); others: the other taxis' state (issue 1301, three of them): it
+    // stops GAP behind the one in front of it along the road, and never drives into it. Returns where it is and whether it waits.
+    update(dt, who = null, others = []) {
       for (; dt > 0; dt -= .1) {
         const step = Math.min(dt, .1), now = whereOn(at), up = goal?.to === TOP_STOP;
-        waiting = inTheWay(now, who, Math.max(CAR.ahead, speed * speed / (4 * CAR.accel) + 2)); // the faster, the sooner it brakes
+        const brake = Math.max(CAR.ahead, speed * speed / (4 * CAR.accel) + 2); // the faster, the sooner it brakes
+        const room = Math.min(Infinity, ...others.map(o => { const d = along(at, o); return d == null ? (inTheWay(now, o, brake + CAR.l / 2) ? 0 : Infinity) : d - CAR.l - GAP; }));
+        waiting = inTheWay(now, who, brake) || room < brake;
         // Sent to a stop: as fast as it was told, and slower and slower up to it.
         const most = goal ? Math.min(goal.top, Math.sqrt(2 * CAR.accel * goal.left) + .15) : CAR.speed;
-        const top = waiting ? 0 : near(now, who) ? Math.min(most, CAR.slow) : most;
+        const top = waiting ? Math.min(Math.sqrt(2 * CAR.accel * Math.max(0, room)), inTheWay(now, who, brake) ? 0 : most) : near(now, who) ? Math.min(most, CAR.slow) : most;
         speed = speed > top ? Math.max(top, speed - CAR.accel * 2 * step) : Math.min(top, speed + CAR.accel * step);
         // It never moves into her (she may walk in front of it at once): the step is checked first.
-        if (goal && speed * step >= goal.left) { at = further(at, goal.left, up); goal.left = speed = 0; }
+        const want = speed * step;
+        if (room <= 0) speed = 0;
+        else if (goal && Math.min(want, room) >= goal.left) { at = further(at, goal.left, up); goal.left = speed = 0; }
+        else if (want >= room) { at = further(at, room, up); if (goal) goal.left -= room; speed = 0; }
         else if (touches(whereOn(further(at, speed * step, up)), who) && !touches(now, who)) speed = 0; else { at = further(at, speed * step, up); if (goal) goal.left -= speed * step; }
         for (const w of wheels) w.rotation.x += speed * step / .3;
       }
       return { ...place(), speed, waiting };
     },
-    get state() { return { ...whereOn(at), speed, waiting }; },
+    get state() { return { ...whereOn(at), on: at.on, s: at.s, speed, waiting }; },
     /** To `to` metres along the loop, or up to TOP_STOP, at most `top` m/s, and there it stands (arrived) until free() or the next drive(). */
     drive({ to, top = CAR.speed }) { const left = wayTo(at, to); goal = { to, top, left: left < .01 || (at.on === 'loop' && to !== TOP_STOP && LOOP - left < .01) ? 0 : left }; }, // round the loop once = there; up the hill is never that (it took a car below for one up there when the two lengths happened to add up to the loop's)
     free() { goal = null; },
     get arrived() { return Boolean(goal) && goal.left === 0; },
+    /** Sent somewhere (a taxi ride has it). */
+    get busy() { return Boolean(goal); },
+    /** How far it has to drive to a stop (drive's `to`). */
+    wayTo(to) { return wayTo(at, to); },
     /** On the road beside it, on the side of the town, facing the town: where someone getting out of it stands. */
     townSide() { const p = whereOn(at), out = [-1, 1].map(k => ({ x: p.x + k * Math.cos(p.heading) * 1.5, z: p.z - k * Math.sin(p.heading) * 1.5, heading: p.heading + k * Math.PI / 2 })); return Math.hypot(out[0].x, out[0].z + 13) < Math.hypot(out[1].x, out[1].z + 13) ? out[0] : out[1]; },
     /** Takes the car off the town and frees its look; a taxi still loading is freed when it comes. */

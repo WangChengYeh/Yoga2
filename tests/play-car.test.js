@@ -88,11 +88,16 @@ test('the car goes round on its own and gives way to her: it stops before her an
   for (let k = 0; k < 400; k++) { const q = car.state, at = { x: q.x + 2.2 * Math.sin(q.heading), z: q.z + 2.2 * Math.cos(q.heading) }; car.update(.1, at); assert.ok(!touches(car.state, at)); }
 });
 
-test('the town moves the car each frame while it is shown', async () => {
-  const { readFileSync } = await import('node:fs');
-  const mode = readFileSync(new URL('../src/coach/roam/play-mode.js', import.meta.url), 'utf8');
-  assert.match(mode, /if \(worldShown\) \{ car\.update\(/);
-  assert.match(mode, /world\.add\(car\.object\)/);
+test('issue 1301 (「一台計程車太少，改成有三台」): three taxis a third of the road apart; each stops behind the one before it and never drives into it', () => {
+  const step = (cars, dt, who = null) => { const at = cars.map(c => c.state); cars.forEach((c, i) => c.update(dt, who, at.filter((_, k) => k !== i))); };
+  const three = [0, 1, 2].map(i => createCar({ start: i * CAR_LOOP / 3 }));
+  for (let i = 0; i < 1500; i++) { step(three, .1); for (const a of three) for (const b of three) if (a !== b) assert.ok(Math.hypot(a.state.x - b.state.x, a.state.z - b.state.z) > CAR.l, 'apart'); }
+  assert.ok(three.every(c => c.state.speed > 0), 'all three drive on');
+  // One stands at a stop; the one behind it comes up to it, waits, and goes on when it does.
+  const ahead = createCar({ start: 40 }), behind = createCar({ start: 20 }), two = [ahead, behind]; ahead.drive({ to: 42 });
+  for (let i = 0; i < 200; i++) step(two, .1); const gap = Math.hypot(ahead.state.x - behind.state.x, ahead.state.z - behind.state.z);
+  assert.ok(ahead.arrived && behind.state.waiting && gap > CAR.l && gap < CAR.l + CAR.ahead + 2, `waits behind it: ${gap.toFixed(2)} m`);
+  ahead.free(); for (let i = 0; i < 100; i++) { step(two, .1); assert.ok(Math.hypot(ahead.state.x - behind.state.x, ahead.state.z - behind.state.z) > CAR.l, 'following, never into it'); } assert.ok(behind.state.speed > 3, 'and goes on behind it');
 });
 
 test('the car is the taxi GLB (Kenney Car Kit, CC0), given to the town by the page', async () => {

@@ -36,18 +36,23 @@ export function placeCamera(lens, c, car) {
 /** The picture's size, as parts of the screen (1 × 1): as large as fits between the two bars, its tiles never stretched. */
 export function pictureSize(aspect) { const w = Math.min(.94, .62 * RATIO / aspect); return { w, h: w * aspect / RATIO }; }
 
-/** place() → { car: the car's Group, state: { x, z, heading }, blockers: [Object3D] } while the open town is shown, else null.
+/** place() → { taxis: [{ car: a car's Group, state: { x, z, heading } }] (or one: car, state), blockers: [Object3D] } while the open town
+ *  is shown, else null. A tap on any of them shows that one's cameras (issue 1301: three taxis).
  *  picture: devices/display/picture.js. names(tiles, size): a texture with the tiles' names; none in a test. */
 export function createCarCameras({ camera, scene, picture, place, height = () => globalThis.innerHeight || 800, small = false, each = 2, names = nameTexture, onRuntime = () => {} }) {
-  let view = null, turn = 0; // view: { target, quads, flat, tiles }: only while it is on
+  let view = null, turn = 0, which = 0; // view: { target, quads, flat, tiles }: only while it is on; which: the taxi it is of
+  const taxis = now => now.taxis || [{ car: now.car, state: now.state }];
   const eye = new THREE.PerspectiveCamera(50, RATIO, .05, 120), p = new THREE.Vector3();
   const W = small ? 224 : 320, H = W / RATIO;
   // On the car's outline on the screen, or within a finger of it; not through a house.
+  // The taxi tapped (its number), or -1.
   function hit(x, y) {
-    const now = place(); if (!now) return false;
-    const { x: cx, y: cy = 0, z: cz, heading } = now.state, sin = Math.sin(heading), cos = Math.cos(heading);
-    return tapped({ camera, x, y, high: height(), middle: p.set(cx, cy + 1, cz), near: 1.6, blockers: now.blockers, itself: now.car,
-      corner: (i, v) => { const a = i & 1 ? .7 : -.7, b = i & 4 ? 1.3 : -1.3; v.set(cx + a * cos + b * sin, cy + (i & 2 ? 1.4 : 0), cz - a * sin + b * cos); } });
+    const now = place(); if (!now) return -1;
+    return taxis(now).findIndex(({ car, state }) => {
+      const { x: cx, y: cy = 0, z: cz, heading } = state, sin = Math.sin(heading), cos = Math.cos(heading);
+      return tapped({ camera, x, y, high: height(), middle: p.set(cx, cy + 1, cz), near: 1.6, blockers: now.blockers, itself: car,
+        corner: (i, v) => { const a = i & 1 ? .7 : -.7, b = i & 4 ? 1.3 : -1.3; v.set(cx + a * cos + b * sin, cy + (i & 2 ? 1.4 : 0), cz - a * sin + b * cos); } });
+    });
   }
   function open() {
     const target = new THREE.WebGLRenderTarget(W * 3, H * 3, { colorSpace: THREE.SRGBColorSpace }); target.scissorTest = true;
@@ -64,18 +69,18 @@ export function createCarCameras({ camera, scene, picture, place, height = () =>
     for (const m of flat.children) m.material.dispose(); quad.dispose(); text?.dispose(); target.dispose(); onRuntime('car-cameras', { phase: 'closed' });
   }
   function tile(i) {
-    const now = place(), c = TILES[i]; if (!now) return; const shown = now.car.visible;
-    placeCamera(eye, c, now.state); now.car.visible = false; // its own roof and glass are not in its pictures
-    if (c === CABIN) view.driver.sit(now.state);
+    const now = place(), c = TILES[i]; if (!now) return; const it = taxis(now)[which] || taxis(now)[0], shown = it.car.visible;
+    placeCamera(eye, c, it.state); it.car.visible = false; // its own roof and glass are not in its pictures
+    if (c === CABIN) view.driver.sit(it.state);
     const gap = Math.round(W * GAP); view.target.scissor.set(c.tile[0] * W + gap, (2 - c.tile[1]) * H + gap, W - 2 * gap, H - 2 * gap); view.target.viewport.set(c.tile[0] * W, (2 - c.tile[1]) * H, W, H);
-    try { picture.drawInto(view.target, scene, eye, { shadows: false }); } finally { now.car.visible = shown; view.driver.group.visible = false; }
+    try { picture.drawInto(view.target, scene, eye, { shadows: false }); } finally { it.car.visible = shown; view.driver.group.visible = false; }
   }
   return {
     get on() { return Boolean(view); },
     /** What a tap there would reach, without tapping. */
-    what: (x, y) => (!view && hit(x, y) ? { kind: 'car', name: 'taxi' } : null),
+    what: (x, y) => { const i = view ? -1 : hit(x, y); return i < 0 ? null : { kind: 'car', name: i ? `taxi-${i + 1}` : 'taxi' }; },
     /** A tap at −1…1 across and up. True: it opened the picture, or put it away, and is for nothing else. */
-    tap(x, y) { if (view) { close(); return true; } if (!hit(x, y)) return false; open(); return true; },
+    tap(x, y) { if (view) { close(); return true; } const i = hit(x, y); if (i < 0) return false; which = i; open(); return true; },
     /** After the frame itself is drawn: the next tiles, and the picture over the frame. */
     draw() {
       if (!view) return; const now = place(); if (!now) return close();

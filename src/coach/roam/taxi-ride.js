@@ -14,9 +14,10 @@ export const RIDE = Object.freeze({
 });
 const ease = k => k * k * (3 - 2 * k);
 
-/** coach: play-motion.js. car: play-car.js. onStep(phase, { from, to, reason }): each step of it, for the run log and the camera. */
-export function createTaxiRide({ coach, car, onStep = () => {} }) {
-  let phase = null, from = null, to = null, t = 0; // phase: walk → wait → door → in → ride → out → null
+/** coach: play-motion.js. cars: the town's taxis (play-car.js; car: just one); the nearest free one along the road comes (issue 1301:
+ *  「一台計程車太少，改成有三台」). onStep(phase, { from, to, reason }): each step of it, for the run log and the camera. */
+export function createTaxiRide({ coach, car: one = null, cars = [one], onStep = () => {} }) {
+  let phase = null, from = null, to = null, t = 0, car = cars[0]; // phase: walk → wait → door → in → ride → out → null; car: the one called
   const set = (next, extra = {}) => { phase = next; t = 0; onStep(next ?? 'done', { from: from?.id, to: to?.id, ...extra }); };
   const still = () => !coach.state.busy;
   const along = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
@@ -24,7 +25,9 @@ export function createTaxiRide({ coach, car, onStep = () => {} }) {
   /** To the stop `id` and by taxi to another one (the other end of the town, if none is said). False: she is already in it, or on her way there. */
   function call(id, going = otherStop(id)) {
     if (!STOPS[id] || !STOPS[going] || going === id || (phase && ((from.id === id && to.id === going) || !['walk', 'wait'].includes(phase)))) return false;
-    from = STOPS[id]; to = STOPS[going]; car.drive({ to: from.s, top: RIDE.called });
+    from = STOPS[id]; to = STOPS[going];
+    if (!phase) car = cars.filter(c => !c.busy).sort((a, b) => a.wayTo(from.s) - b.wayTo(from.s))[0] || car; // already called: the same one goes on
+    car.drive({ to: from.s, top: RIDE.called });
     coach.go(routeTo(coach.state, from)); set('walk'); return true;
   }
   /** She is wanted for something else, or the town goes: the taxi goes its own way again. Out of it, she stands beside it
@@ -64,5 +67,7 @@ export function createTaxiRide({ coach, car, onStep = () => {} }) {
     /** How far she stoops to the low door, 0…1. */
     get stoop() { return phase === 'in' ? Math.min(1, t / RIDE.step * 1.6) : phase === 'out' ? Math.max(0, 1 - t / RIDE.step) : 0; },
     get state() { return phase ? { phase, from: from.id, to: to.id } : null; },
+    /** The taxi she called, or is in (the first while none is). */
+    get car() { return car; },
   };
 }
