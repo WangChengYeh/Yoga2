@@ -510,6 +510,9 @@ try {
       const spots = [...L.gateSpots(L.GATES_PER_MAP), ...L.gateSpots(L.GATES_PER_MAP, [], L.TOWN.left)], h = spots.map(s => s.heading), shot = C.streetShot(h[0]), xs = spots.map(s => s.cx);
       return { along: h.every(x => Math.abs(Math.cos(x)) < 1e-9), behind: Math.sign(shot.pos[0]) === -Math.sign(Math.sin(h[0])) && Math.abs(shot.pos[2]) < 1e-9, streets: L.WAYS.filter(w => w.ns).length, middle: L.onWay(0, 0) && Math.abs(Math.max(...xs) + Math.min(...xs)) < 1e-6 };`);
     check('issues 1282, 1285: four streets to the sea and one through the mat in the middle; out of a door she faces along the town, the camera behind her', i1285.along && i1285.behind && i1285.streets === 4 && i1285.middle, i1285);
+    // Issue 1292 (隨機走：從關卡出來 「before is not a function」): the served play-levels.js calls the door's front by a name nothing in it shadows.
+    const i1292 = await page(`const v = new URL(document.querySelector('script[src*="app.js"]').src), src = await (await fetch(new URL('./flow/play-levels.js' + v.search, v))).text(); return { calls: (src.match(/doorFront\\((door|hall|gate)\\.spot\\)/g) || []).length, shadowed: /(?:const|let|var|function)\\s+doorFront\\b|[(,]\\s*doorFront\\s*[,)=]/.test(src) };`);
+    check('issue 1292: out of a level onto the map, where she stands is worked out (no name shadows doorFront)', i1292.calls === 3 && !i1292.shadowed, i1292);
     const i1255 = await page(`return window.__yoga2Frames?.() || null;`);
     check('issue 1255: the 3D\'s draws and the gaps between them are recorded for the debug bundle', Boolean(i1255) && i1255.drawn > 30 && Number.isFinite(i1255.worstGapMs) && Array.isArray(i1255.long), i1255 && { drawn: i1255.drawn, worst: i1255.worstGapMs, gaps: i1255.gapsMs });
   }

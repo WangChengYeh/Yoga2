@@ -205,7 +205,7 @@ export function routeTo(from, spot) {
 }
 export const walkLength = (from, spot) => { let at = [from.x, from.z], m = 0; for (const p of routeTo(from, spot)) { m += Math.hypot(p[0] - at[0], p[1] - at[1]); at = p; } return m; };
 /** The walkway's middle before a place on it: where she stands as she comes out of a door. */
-export const before = spot => (spot.out ? { x: spot.out[0], z: spot.out[1] } : { x: spot.x, z: spot.z });
+export const doorFront = spot => (spot.out ? { x: spot.out[0], z: spot.out[1] } : { x: spot.x, z: spot.z });
 
 /** The chapter whose map a chapter is drawn on: a chapter with a block of its own (我的街區, issue 1070) stands beside the one before it. */
 export function mapOf(order, chapterId) {
