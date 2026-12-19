@@ -58,7 +58,7 @@ test('「統一成一套規則」: in the town a house stops the camera as a ven
   const t = town(); t.play.aim('close', { now: true }); t.run(5); t.fingers({ zoom: 1.1 }, 80); t.run(5);
   assert.ok(t.away() < 40 && t.camera.zoom < 1, `a house behind her: ${t.away()} ${t.camera.zoom}`);
   const her = t.eyes().project(t.camera); assert.ok(Math.abs(her.x) < 1 && Math.abs(her.y) < 1, 'she is in the picture');
-  t.play.aim('street', { now: true }); t.run(5); t.fingers({ zoom: 1.1 }, 80); t.run(5); assert.ok(Math.abs(t.away() - 170) < 1e-6 && t.camera.zoom === 1, 'over the roofs: the whole town (「Zoom out 看不到全景圖」)');
+  t.play.aim('street', { now: true }); t.run(5); t.fingers({ zoom: 1.1 }, 80); t.run(5); assert.ok(Math.abs(t.away() - 400) < 1e-6 && t.camera.zoom === 1, 'over the roofs: the whole town (「Zoom out 看不到全景圖」)');
 });
 test('issue 1155: down to the ground under the camera, over the slope as on the street', async () => {
   const { groundOut } = await import('../src/coach/roam/mountains.js'), { groundAt } = await import('../src/coach/roam/hill.js');
