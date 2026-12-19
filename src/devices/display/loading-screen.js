@@ -1,6 +1,6 @@
 // 顯示・載入畫面 (docs/MODULES.md): the card over the stage while the 3D is not there: getting ready, coming back
 // after the system took it, or failed (with 重新載入).
-import { el, one } from './dom.js?v=0.19.19';
+import { el, one } from './dom.js?v=0.19.20';
 
 export function createLoadingScreen({ document, reload = () => document.defaultView?.location.reload() }) {
   const $ = id => el(document, id), spinner = () => one(document, '.spinner');
