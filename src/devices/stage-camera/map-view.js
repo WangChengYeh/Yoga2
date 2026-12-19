@@ -20,6 +20,20 @@ export function townFit(town, { fov, aspect }, at = { x: (town.x0 + town.x1) / 2
 const ABOVE = .3; // radians from straight down
 const NEAR_VIEW = 32;
 
+// Out of a building (issue 1306: 「離開building的時候，會算出角度，讓鏡頭朝北，算出zoom out，看到整個城市，容易點目的地」): the camera
+// is to the south of her (+x) and looks north, the sea (east) on the right, from as high as 「俯瞰街景」; how far is worked out:
+// just so far that every point given is on the screen and under the buttons along its top (NDC: across, top, bottom).
+export const EXIT = Object.freeze({ az: Math.PI / 2, side: .94, top: .74, bottom: -.94 });
+/** How far from her eyes (m) the camera at az, el round them shows every one of points ([x, y, z]); fov (deg), aspect: the camera's. */
+export function townView(points, { fov, aspect }, eyes, { az = EXIT.az, el }) {
+  const t = Math.tan(fov * Math.PI / 360), c = Math.cos(el), back = [c * Math.sin(az), Math.sin(el), c * Math.cos(az)], f = back.map(v => -v);
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], r0 = Math.hypot(f[2], f[0]) || 1, right = [-f[2] / r0, 0, f[0] / r0], up = [right[1] * f[2] - right[2] * f[1], right[2] * f[0] - right[0] * f[2], right[0] * f[1] - right[1] * f[0]];
+  const shows = r => points.every(p => { const d = p.map((v, i) => v - (eyes[i] + back[i] * r)), z = dot(d, f); if (z <= 0) return false; const x = dot(d, right) / (z * t * aspect), y = dot(d, up) / (z * t); return Math.abs(x) <= EXIT.side && y <= EXIT.top && y >= EXIT.bottom; });
+  let near = 1, far = REACH.town; if (!shows(far)) return far;
+  for (let i = 0; i < 40; i++) { const mid = (near + far) / 2; if (shows(mid)) far = mid; else near = mid; }
+  return far;
+}
+
 export function createMapView({ stageCamera, playMode, phase, opening = () => false }) {
   const { camera, controls } = stageCamera; let roomNear = null;
   const onMap = () => playMode.active() && phase() === 'map' && !opening();
