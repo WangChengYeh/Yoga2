@@ -1,6 +1,6 @@
 // 夜市格鬥: night-market stalls under red awnings and a string of lanterns.
 import * as THREE from 'three';
-import { box, V, B, rod, roof, W, D, windowsRound } from './kit.js?v=0.19.18';
+import { box, V, B, rod, roof, W, D, windowsRound } from './kit.js?v=0.19.19';
 
 export default function street(paint) {
   const g = new THREE.Group(), h = 2.5;

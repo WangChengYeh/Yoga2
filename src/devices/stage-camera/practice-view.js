@@ -1,8 +1,8 @@
 // 場景鏡頭・上課的視角 (docs/MODULES.md): the practice room's own view of the coach: front / side / back at the
 // distance that shows her whole body with raised hands, and the picture's size when the page changes size.
-import { practiceLayout } from '../display/practice-layout.js?v=0.19.18';
-import { el, all } from '../display/dom.js?v=0.19.18';
-import { EYE_Y } from './director.js?v=0.19.18';
+import { practiceLayout } from '../display/practice-layout.js?v=0.19.19';
+import { el, all } from '../display/dom.js?v=0.19.19';
+import { EYE_Y } from './director.js?v=0.19.19';
 
 /**
  * Its own shot, from the front; the person's turning and the view buttons are laid over it as everywhere (round-eyes.js).
