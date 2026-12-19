@@ -56,6 +56,12 @@ export const LEVELS = Object.freeze([
     "core": true
   },
   {
+    "id": "philosophy",
+    "name": "哲學課堂",
+    "venue": "philosophy",
+    "show": "philosophy"
+  },
+  {
     "id": "ring-1",
     "name": "擂台摔角",
     "venue": "ring",
@@ -96,6 +102,7 @@ export const VENUES = Object.freeze({
   "house": () => import('../venues/house.js?v=0.19.16'),
   "ocean": () => import('../venues/ocean.js?v=0.19.16'),
   "pets": () => import('../venues/pets.js?v=0.19.16'),
+  "philosophy": () => import('../venues/philosophy.js?v=0.19.16'),
   "ring": () => import('../venues/ring.js?v=0.19.16'),
   "robots": () => import('../venues/robots.js?v=0.19.16'),
   "shore": () => import('../venues/shore.js?v=0.19.16'),
@@ -108,6 +115,7 @@ export const SHOWS = Object.freeze({
   "fighter": () => import('../shows/fighter.js?v=0.19.16'),
   "house": () => import('../shows/house.js?v=0.19.16'),
   "ocean": () => import('../shows/ocean.js?v=0.19.16'),
+  "philosophy": () => import('../shows/philosophy.js?v=0.19.16'),
   "robots": () => import('../shows/robots.js?v=0.19.16'),
   "tower": () => import('../shows/tower.js?v=0.19.16'),
   "workout": () => import('../shows/workout.js?v=0.19.16'),
