@@ -14,6 +14,8 @@ const TAU = Math.PI * 2;
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const clampX = v => Math.max(-WALK.west, Math.min(WALK.x, v)), clampZ = v => Math.max(WALK.north, Math.min(WALK.south, v));
 const REST = Object.freeze({ armAngle: .12, lean: 0, depth: 0 });
+// Walking: the arms hang this far out from the body (seen from the front) and the elbow bends this much forward.
+export const WALK_ARM = .12, WALK_ELBOW = .3;
 
 /** She crouches: how far down (0…1), on top of what she is doing. Hands together before her knees (issue 795). */
 export function crouched(motion, k) {
@@ -85,8 +87,12 @@ export function createPlayCoach() {
       // Faster (the town's brisk walk): longer strides, more swing, a little lean.
       const speed = action.speed || SPEED.walk, k = Math.min(1, (speed - SPEED.walk) / (SPEED.town - SPEED.walk) || 0), stride = SPEED.stride * (1 + .8 * k);
       me.gait += dt * speed / stride * Math.PI * (action.back ? -1 : 1);
-      const s = Math.sin(me.gait), arm = .35 + .25 * k, leg = .38 + .17 * k;
-      return { armAngle: .14, lean: .06 * k, depth: 0, left: { arm: .14, forearm: .2 + .5 * k, depth: -arm * s }, right: { arm: .14, forearm: .2 + .5 * k, depth: arm * s },
+      // Arms swing forward and back, opposite the legs. The forearm stays in the upper arm's line seen from the front and
+      // only bends forward at the elbow (more on a brisk walk). It used to be turned sideways (forearm .2–.7, out to 40°),
+      // and the hands flapped out to the sides (issues 1256, 1257: 「走路手的擺動很奇怪」).
+      const s = Math.sin(me.gait), arm = .35 + .25 * k, leg = .38 + .17 * k, elbow = WALK_ELBOW + .3 * k;
+      const swing = d => ({ arm: WALK_ARM, forearm: WALK_ARM, depth: d, forearmDepth: d + elbow });
+      return { armAngle: WALK_ARM, lean: .06 * k, depth: 0, left: swing(-arm * s), right: swing(arm * s),
         legSwing: { left: leg * s, right: -leg * s }, bounce: (.02 + .03 * k) * Math.abs(Math.cos(me.gait)) };
     }
     if (action.type === 'jump') {
