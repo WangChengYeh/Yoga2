@@ -63,7 +63,7 @@ export function createVenueLoader({ people, pause = untilOnline, scene, camera, 
       const viewport = picture.getViewport(new THREE.Vector4()), scissor = picture.getScissor(new THREE.Vector4()), scissorOn = picture.getScissorTest();
       try { picture.setViewport(0, 0, 1, 1); picture.setScissor(0, 0, 1, 1); picture.setScissorTest(true); picture.draw(scene, camera); }
       finally { picture.setViewport(viewport); picture.setScissor(scissor); picture.setScissorTest(scissorOn); }
-      venue.group.traverse(o => { for (const m of [o.material].flat()) if (m) for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'alphaMap', 'aoMap']) if (m[k]?.isTexture) renderer.initTexture(m[k]); });
+      picture.prepare(venue.group, camera, scene); // its pictures on the GPU (the same way as the town, issue 1255)
     } catch {} finally { unstage(); }
   }
   function linked(materials, limit = 60000) {

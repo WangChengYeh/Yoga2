@@ -489,6 +489,17 @@ try {
     const yoga = i1189.phase === 'lesson';
     check('issue 1189: the AI is wanted only during yoga (a level\'s lesson: yes; the map, a show: no, nothing on the ledger)', ['lesson', 'map', 'show'].includes(i1189.phase) && i1189.wanted === yoga && (yoga || !i1189.ai), i1189);
   }
+  // Issues 1256, 1257 「走路手的擺動很奇怪」: walking, the forearm keeps the upper arm's line from the front and bends forward.
+  // Issue 1255 「Camera 會卡頓」: the debug bundle carries the 3D's draws and the gaps between them (devices/gpu/pacing.js).
+  {
+    const i1256 = await page(`const v = new URL(document.querySelector('script[src*="app.js"]').src), { createPlayCoach } = await import(new URL('./coach/roam/play-motion.js' + v.search, v).href);
+      const c = createPlayCoach(); c.run([{ name: 'walk', arguments: { direction: 'forward', distance_cm: 300 } }]); const out = [];
+      for (let i = 0; i < 90; i++) { const m = c.update(1 / 30); if (m.left) out.push([m.left.arm, m.left.forearm, m.left.depth, m.left.forearmDepth]); }
+      return { frames: out.length, flap: out.filter(([a, f, d, fd]) => f !== a || !(fd > d)).length };`);
+    check('issues 1256, 1257: walking arms swing forward and back, the forearm never turned out to the side', i1256.frames > 30 && i1256.flap === 0, i1256);
+    const i1255 = await page(`return window.__yoga2Frames?.() || null;`);
+    check('issue 1255: the 3D\'s draws and the gaps between them are recorded for the debug bundle', Boolean(i1255) && i1255.drawn > 30 && Number.isFinite(i1255.worstGapMs) && Array.isArray(i1255.long), i1255 && { drawn: i1255.drawn, worst: i1255.worstGapMs, gaps: i1255.gapsMs });
+  }
   if (issuesOnly) break walk;
   // 3. Every level: walk there, the whole show, the yoga after it, out.
   for (const [i, level] of levels.entries()) {

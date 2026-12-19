@@ -89,7 +89,7 @@ function free(root) {
 // The taxi's own files (its colour map lies beside it): with the release version too, or the browser keeps an old one.
 export function carFiles() { const m = new THREE.LoadingManager(); m.setURLModifier(u => versioned(u)); return m; }
 const loadCarModel = u => net.get(u, { priority: SOON, what: 'Taxi' }).then(data => new GLTFLoader(carFiles()).parseAsync(data, new URL('.', new URL(u, globalThis.location?.href)).href));
-export function createCar({ lowPower = false, start = 0, url = null, onRuntime = () => {}, load = loadCarModel } = {}) {
+export function createCar({ lowPower = false, start = 0, url = null, onRuntime = () => {}, onModel = () => {}, load = loadCarModel } = {}) {
   const car = new THREE.Group(); car.name = 'Yoga2Car';
   const boxes = new THREE.Group(); car.add(boxes);
   const paint = new THREE.MeshStandardMaterial({ color: 0xd9452f, roughness: .45, metalness: .2 });
@@ -115,7 +115,7 @@ export function createCar({ lowPower = false, start = 0, url = null, onRuntime =
     taxi.scale.setScalar(CAR.w / size.x);
     taxi.traverse(o => { if (o.isMesh) { o.castShadow = !lowPower; o.receiveShadow = true; } });
     wheels = []; taxi.traverse(o => { if (/^wheel-/.test(o.name)) wheels.push(o); });
-    car.remove(boxes); free(boxes); car.add(taxi); look = taxi; onRuntime('car-model', { phase: 'ready', code: 'taxi' });
+    car.remove(boxes); free(boxes); car.add(taxi); look = taxi; onRuntime('car-model', { phase: 'ready', code: 'taxi' }); onModel();
   }).catch(error => disposed || onRuntime('car-model', { phase: 'failed', code: String(error?.message || error).slice(0, 80) }));
   let at = { on: 'loop', s: start }, speed = CAR.speed, waiting = false;
   let goal = null; // { to, top, left }: a stop along the loop it was sent to (the taxi ride, taxi-ride.js), how fast, how far still
