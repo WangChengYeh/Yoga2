@@ -18,7 +18,7 @@ const TOWN_WIDE = 90; // m round the town's middle the camera's walls are known:
 import { createTaxiRide } from './taxi-ride.js?v=0.19.30';
 import { createTownKittens, besideKitten } from './play-kittens.js?v=0.19.30';
 import { createPetFollow, findSeat } from './pet-follow.js?v=0.19.30';
-import { routeTo, walkLength, onWay, gateSpots, footprint, GATES_PER_MAP, BLOCKS } from './level-layout.js?v=0.19.30';
+import { routeTo, walkLength, onWay, HOUSE_EXTENT as HOUSES } from './level-layout.js?v=0.19.30';
 import { ROAD } from './road.js?v=0.19.30';
 // The town with its car's road, in metres: how far the map's camera goes to fill the screen with it (map-view.js townFit).
 const TOWN_SIZE = Object.freeze({ x0: -ROAD.west - ROAD.width / 2, x1: ROAD.x + ROAD.width / 2, z0: ROAD.end - ROAD.width / 2, z1: ROAD.z + ROAD.width / 2 });
@@ -200,8 +200,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
   // shot is the two blocks' 32 houses, looking north from as high as 「俯瞰街景」, the middle of them in the middle of the screen, as
   // near as shows every one under the buttons (map-view.js townView); the person's turn and zoom still go round her eyes. A walk
   // then comes back to the street view.
-  const LOTS = BLOCKS.flatMap(b => gateSpots(GATES_PER_MAP, [], b)).map(footprint), HOUSES = [Math.min(...LOTS.map(f => f.x0)), Math.max(...LOTS.map(f => f.x1)), Math.min(...LOTS.map(f => f.z0)), Math.max(...LOTS.map(f => f.z1))];
-  const SEEN = [0, 3].flatMap(y => HOUSES.slice(0, 2).flatMap(x => HOUSES.slice(2).map(z => [x, y, z]))), MIDDLE = [(HOUSES[0] + HOUSES[1]) / 2, 0, (HOUSES[2] + HOUSES[3]) / 2];
+  const SEEN = [0, 3].flatMap(y => [HOUSES.x0, HOUSES.x1].flatMap(x => [HOUSES.z0, HOUSES.z1].map(z => [x, y, z]))), MIDDLE = HOUSES.middle;
   const townShot = () => {
     const over = overviewHook?.(); if (!over) return streetShot(streetFacing);
     const az = EXIT.az, { el } = over, r = townView(SEEN, camera, MIDDLE, { az, el }), [x, y, z] = feet(), aim = [MIDDLE[0] - x, MIDDLE[1] - y, MIDDLE[2] - z];
