@@ -13,7 +13,7 @@ test('issue 618: the menu stops the picture; the person talking does not', () =>
   pause.hold('menu'); assert.equal(pause.isPaused('picture'), true); pause.release('menu'); assert.equal(pause.isPaused('picture'), false);
   pause.hold('hearing'); assert.equal(pause.isPaused('picture'), false);
   assert.match(app, /pause\.register\('picture',[^\n]*\{except:\['hearing'\]\}\)/);
-  assert.match(app, /if \(pause\.isPaused\('picture'\)\) \{ whoMoves\(\); if \(picture\.owes\) \{.*\} return; \}/);
+  assert.match(app, /if \(pause\.isPaused\('picture'\)\) \{ whoMoves\(\);[^\n]*if \(picture\.owes \|\| camera\.matrixWorld\.elements\.some\([^\n]*picture\.draw\(scene, camera\); \} return; \}/ /* a frame owed, or the person moved the camera (「暫停也可以動鏡頭」) */);
 });
 
 // Issue 619 (「在街道螢幕會閃」): the town's ground layers at least 4 mm apart (the depth buffer tells apart ~1.5 mm at 50 m).

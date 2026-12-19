@@ -347,12 +347,13 @@ async function init() {
   }
 }
 // May the person move the camera: decided here and nowhere else, the same in every place (issues 579, 907): always, unless
-// everything is paused, a kitten is looked at, or the camera glides from a show to the lesson. Asked each frame, also while
+// a kitten is looked at, or the camera glides from a show to the lesson. Paused too (the person, 2026-12-19: 「暫停也可以動鏡頭」). Asked each frame, also while
 // the picture stands still: it was not, and a drag behind the open menu turned the view once the menu closed.
 function whoMoves() {
-  const mine = state.ready && !pause.paused && !kittenLook?.on && (!levels?.holdsCamera() || levels.drivesCoach());
+  const mine = state.ready && !kittenLook?.on && (!levels?.holdsCamera() || levels.drivesCoach());
   stageCamera.personCanMove = mine;
 }
+let pausedAdjust = null; // the person's camera adjustment at the last paused frame
 function animate(now) {
   if (framePending) return;
   framePending = true;
@@ -374,7 +375,9 @@ function animate(now) {
 
   lastRender = now-(now-lastRender)%interval;
   // The menu is open, a show is paused: the last frame stays (issue 618); one that was lost is drawn again, nobody moving (issue 834).
-  if (pause.isPaused('picture')) { whoMoves(); if (picture.owes) { framesDrawn++; drawn.look(scene); picture.draw(scene, camera); } return; }
+  // The person may turn the camera while paused: the picture is drawn again when the camera moved.
+  // A paused show lays its shot again at the moment it stands, with the person's turn and zoom (only when they changed).
+  if (pause.isPaused('picture')) { whoMoves(); const was = camera.matrixWorld.clone(), adj = JSON.stringify(stageCamera.person.value); if (levels?.drivesCoach() && adj !== pausedAdjust) levels.frame(); pausedAdjust = adj; if (!kittenLook?.on) stageCamera.update(); camera.updateMatrixWorld(); if (picture.owes || camera.matrixWorld.elements.some((v, i) => Math.abs(v - was.elements[i]) > 1e-6)) { framesDrawn++; drawn.look(scene); picture.draw(scene, camera); } return; }
   const cpuStarted=performance.now();
   if (levels?.drivesCoach()) {
     // A level's show (show-rig.js): the show poses the coach and moves the camera.
