@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createPlayCoach } from '../src/coach/roam/play-motion.js';
+import { createPlayCoach, WALK_ARM } from '../src/coach/roam/play-motion.js';
 import { parseMovement, checkTool } from '../src/coach/talk/coach-tools.js';
 
 const run = (coach, seconds) => { let m; for (let t = 0; t < seconds; t += 1 / 30) m = coach.update(1 / 30); return m; };
@@ -52,4 +52,23 @@ test('baseball cheer dances: 三振 pumps one hand at a time, 安打 claps then 
   let turned = 0, high = 0;
   for (let t = 0; t < 10; t += 1 / 30) { const m = coach.update(1 / 30); high = Math.max(high, coach.state.y); if (Math.abs(coach.state.heading) > 1) turned++; assert.ok(m); }
   assert.ok(high > .1 && turned > 0, 'hops and turns'); close(coach.state.heading, 0); assert.equal(coach.state.busy, false);
+});
+
+test('walking arms swing forward and back; the forearm never turns out to the side (issues 1256, 1257)', () => {
+  for (const words of ['向前走兩公尺']) {
+    const coach = createPlayCoach(); coach.run(parseMovement(words));
+    let forward = 0, back = 0;
+    for (let i = 0; i < 40; i++) {
+      const m = run(coach, .05); if (!m.left) continue; // turning on the spot first
+      for (const side of [m.left, m.right]) {
+        assert.equal(side.forearm, side.arm, 'forearm in the upper arm\'s line from the front');
+        assert.ok(side.arm <= WALK_ARM + 1e-9, 'arm close to the body');
+        assert.ok(side.forearmDepth > side.depth, 'the elbow bends forward, never back');
+        if (side.depth > .2) forward++; if (side.depth < -.2) back++;
+      }
+    }
+    assert.ok(forward > 0 && back > 0, 'the arms swing both ways');
+  }
+  const brisk = createPlayCoach(); brisk.run([checkTool('walk', { direction: 'south', distance_cm: 2000 })]);
+  const m = run(brisk, 2); assert.ok(m.left, 'walking'); assert.equal(m.left.forearm, m.left.arm);
 });
