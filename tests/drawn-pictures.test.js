@@ -27,3 +27,14 @@ test('no more memory than it may use, and pictures from files are left alone', (
   const scene = new THREE.Scene(), drawn = createDrawnPictures({ keepBytes: 300 }); thing(scene, new THREE.CanvasTexture(canvas(1))); thing(scene, new THREE.CanvasTexture(canvas(2))); thing(scene, new THREE.Texture({ width: 8, height: 8 }));
   drawn.look(scene, { all: true }); assert.deepEqual(drawn.diagnostics, { pictures: 2, lights: 0, kept: 1, bytes: 256 });
 });
+test('issue 1339: the pictures from a model\'s file (ImageBitmaps in the iPhone app) are put back too, after the drawn ones', () => {
+  // A decoded picture of one colour: read through a canvas of its size; gone with the graphics card.
+  const bitmap = colour => ({ width: 4, height: 4, colour, close() {} });
+  const makeCanvas = (w, h) => { let px = null; return { width: w, height: h, getContext: () => ({ drawImage: b => { px = new Uint8ClampedArray(w * h * 4).fill(b.colour); }, getImageData: (x, y, ww, hh) => ({ width: ww, height: hh, data: px.slice(0, ww * hh * 4) }) }) }; };
+  const scene = new THREE.Scene(), taxi = thing(scene, new THREE.Texture(bitmap(77))), drawn = createDrawnPictures({ makeCanvas });
+  drawn.look(scene, { all: true }); assert.equal(drawn.diagnostics.kept, 1);
+  const was = taxi.version; assert.equal(drawn.restore(), 1);
+  assert.equal(taxi.image.data[0], 77, 'its own colours, not black'); assert.equal(taxi.image.width, 4); assert.ok(taxi.version > was, 'uploaded again');
+  const tight = new THREE.Scene(), street = thing(tight, new THREE.CanvasTexture(canvas(5))), file = thing(tight, new THREE.Texture(bitmap(9))), small = createDrawnPictures({ makeCanvas, keepBytes: 300 });
+  small.look(tight, { all: true }); small.restore(); assert.equal(street.image.data[0], 5, 'the drawn one first'); assert.equal(file.image.colour, 9, 'no room: left as it was');
+});
