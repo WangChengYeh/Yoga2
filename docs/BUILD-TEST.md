@@ -133,6 +133,18 @@ WINEPREFIX=$PWD/prefix WINEDEBUG=-all PATH="$W:$PATH" wine <Yoga2 資料夾>/Yog
 
 Android 檔案只有用上傳金鑰簽名的才會上傳。
 
+## 全部一起測（瘋狂測試）
+
+人的話（2026-12-20）：「瘋狂測試, Android/ iPhone app / mac web 都要」「確保測試是可以執行的，不需要幫助」。一個指令，全部依序跑，不用人在電腦前：
+
+```bash
+scripts/all-test.sh
+```
+
+- 依序：網頁手機版、網頁桌機版（release-test）、情境測試、隨機的人 60 步、iPhone 模擬器、Android、Mac App。只跑幾項：`scripts/all-test.sh web ios`（web、scenario、random、ios、android、mac）。
+- Android：有接手機（USB 或無線偵錯）就用手機；沒有就自己開模擬器 yoga2-test，測完關掉。iPhone 只用模擬器，不動人的手機。
+- 結果：`test-results/all/summary.txt`，一項一行 PASS／FAIL 和它的紀錄檔；有一項失敗就回傳 1。大約一個半小時，用 nohup 在背景跑。
+
 ## 情境測試
 
 人的話（2026-12-20）：「我們沒有scenario test, 這個塔的目的就是要可以鳥看整個城市」。單元測試看的是程式的數字，情境測試看的是**畫面上真的有沒有**：照人玩的步驟走（進關卡、看表演、跳過、拉遠），每一步拍照，並且用當下真的相機矩陣，數要看的東西有幾個在畫面上、沒被按鈕蓋住、沒被別的東西擋住。
