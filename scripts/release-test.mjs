@@ -540,6 +540,8 @@ try {
     check('issue 1333: the tripod and the pet are not in the city\'s photo', i1333.near && i1333.named, i1333);
     const i1338 = await page(`const v = new URL(document.querySelector('script[src*="app.js"]').src), w = await (await fetch(new URL('./shows/workout.js' + v.search, v))).text(); return { held: /function holdBall/.test(w), scoop: (w.match(/k\\([\\d.]+, 'scoop'/g) || []).length };`);
     check('issue 1338: the medicine ball is held in both palms and picked up from the floor', i1338.held && i1338.scoop === 2, i1338);
+    const i1331 = await page(`const v = new URL(document.querySelector('script[src*="app.js"]').src), r = await (await fetch(new URL('./devices/stage-camera/round-eyes.js' + v.search, v))).text(); return { along: /ALONG = Object\\.freeze\\(Array\\.from\\(\\{ length: 16 \\}/.test(r), everyShot: /clamp\\(wanted, low,/.test(r) };`);
+    check('issue 1331: on the hill the camera never has the slope between it and her (the whole line, every shot)', i1331.along && i1331.everyShot, i1331);
     const i1339 = await page(`const v = new URL(document.querySelector('script[src*="app.js"]').src), d = await (await fetch(new URL('./devices/gpu/drawn.js' + v.search, v))).text(); return { files: /const isFile = /.test(d), copied: /isFile\\(image\\) \\? copy\\(image\\)/.test(d) };`);
     check('issue 1339: pictures from models\' files (the taxis) come back after the phone gives the 3D back', i1339.files && i1339.copied, i1339);
     // Issue 1302 (「離開這個building 的時候，要zoom out到可以點其它building」): out of a level, the map's shot is the whole town.
