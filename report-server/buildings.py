@@ -163,7 +163,9 @@ class Buildings:
     def owner(self, building_id):
         try:
             with open(os.path.join(self.folder(building_id), 'owner.json'), encoding='utf-8') as f:
-                return json.load(f).get('owner') or ''
+                # As the app writes a string (devices/net/player.js stringOf): one typed by hand as 「Luna」 is luna (it was left
+                # out of the public list, the person: 「小茶屋是Luna 的，string 沒看到他」).
+                return str(json.load(f).get('owner') or '').strip().lower()
         except (OSError, ValueError):
             return ''
 
