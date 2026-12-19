@@ -3,7 +3,7 @@
 // demo/fighter.js @ fdd5300, lines 50–189 (poses, the scripted fight, cuts, health), 231–232
 // (moments with the body's lag), 319–321 (duel camera) and 359–361 (hit stops, the slowed K.O.).
 // Poses turn each bone about the room's axes in a T-pose: x her left, y up, z forward.
-import { fingers } from '../../show-kit/hands.js?v=0.19.33';
+import { fingers } from '../../show-kit/hands.js?v=0.19.34';
 const ease = (u) => u * u * u * (u * (u * 6 - 15) + 10), fast = (u) => 1 - (1 - u) ** 3;
 const X = [1, 0, 0], Y = [0, 1, 0], Z = [0, 0, 1];
 const arm = (s, up, fwd, bend, twist = 60) => { const g = s === 'Left' ? 1 : -1; return { [s + 'Arm']: [[X, -twist], [Z, g * up], [Y, -g * fwd]], [s + 'ForeArm']: [[Y, -g * bend]] }; };   // up 抬高、fwd 往前、bend 手肘
