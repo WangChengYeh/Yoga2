@@ -11,7 +11,8 @@ const TOP = 11, MID = { x: 40.4 + SHIFT.x, z: -10.4 + SHIFT.z }, HALF = { x: 6.2
 const ISLAND = { x: 40.4 + SHIFT.x, z: -6.8 + SHIFT.z, r: 3.4 };                        // where the road turns round, the stop in its middle
 export const HILL = Object.freeze({ top: TOP, mid: Object.freeze(MID), half: Object.freeze(HALF), island: Object.freeze(ISLAND), wide: 3.2 /* the road */ });
 /** The tower's lot, as level-layout.js has the others; y: how high it lies; hill: one gets there by taxi. */
-export const HILL_SPOT = Object.freeze({ x: 40.4 + SHIFT.x, z: -13.7 + SHIFT.z, cx: 40.4 + SHIFT.x, cz: -17.4 + SHIFT.z, heading: 0, street: -11.8 + SHIFT.z, sea: false, hill: true, y: TOP });
+// Its door faces the north, towards the town, as the town's houses face north or south (issue 1300: 「塔也要南北向的入口」); the tower stands where it stood.
+export const HILL_SPOT = Object.freeze({ x: 36.7 + SHIFT.x, z: -17.4 + SHIFT.z, cx: 40.4 + SHIFT.x, cz: -17.4 + SHIFT.z, heading: -Math.PI / 2, street: -11.8 + SHIFT.z, sea: false, hill: true, y: TOP });
 
 // A line through the points, a step of STEP metres between two of its samples: [x, z, heading]. The first and the last point only say which way it begins and ends.
 const STEP = .25;

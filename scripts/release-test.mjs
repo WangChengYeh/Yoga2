@@ -525,6 +525,9 @@ try {
     // Issue 1322 (「回報太慢」): after a 429 the app waits as long as the server says, not ten minutes.
     const i1322 = await page(`const v = new URL(document.querySelector('script[src*="app.js"]').src), src = await (await fetch(new URL('./flow/report-panel.js' + v.search, v))).text(); return { told: /retryAt=Date\\.now\\(\\)\\+Math\\.max\\(1,Number\\(result\\.wait\\)/.test(src), ten: src.includes('600000') };`);
     check('issue 1322: a busy report service tells the app how long to wait', i1322.told && !i1322.ten, i1322);
+    // Issue 1300 (「塔也要南北向的入口」): the tower's door faces the north, towards the town.
+    const i1300 = await page(`const v = new URL(document.querySelector('script[src*="app.js"]').src), m = await import(new URL('./coach/roam/hill.js' + v.search, v).href); return { heading: m.HILL_SPOT.heading, north: m.HILL_SPOT.x < m.HILL_SPOT.cx };`);
+    check('issue 1300: the tower\'s door faces the north', Math.abs(i1300.heading + Math.PI / 2) < 1e-9 && i1300.north, i1300);
     // Issue 1302 (「離開這個building 的時候，要zoom out到可以點其它building」): out of a level, the map's shot is the whole town.
     const i1302 = await page(`const v = new URL(document.querySelector('script[src*="app.js"]').src), get = async f => (await fetch(new URL(f + v.search, v))).text(), levels = await get('./flow/play-levels.js'), play = await get('./coach/roam/play-mode.js'); return { exit: /mapView\\(facing, \\{ wide: true \\}\\)/.test(levels), town: /kind === 'town' \\? townShot\\(\\)/.test(play) };`);
     check('issue 1302: out of a building the camera shows the whole town, every house in reach', i1302.exit && i1302.town, i1302);
