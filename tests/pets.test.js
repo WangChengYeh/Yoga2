@@ -61,3 +61,21 @@ test('the kit draws a dog and a cat with colours of its own, every way it can be
     let meshes = 0; k.group.traverse(o => { if (o.isMesh) meshes++; }); assert.ok(meshes <= 10, `${kind} ${doing}: ${meshes} meshes, light for a phone`);
   }
 });
+
+test('her pet goes into a level with her: it follows her body wherever the show puts her, the town hidden (issue 1264)', async () => {
+  const THREE = await import('three'), { setupPlayMode } = await import('../src/coach/roam/play-mode.js');
+  let now = 0; const real = globalThis.performance; globalThis.performance = { now: () => now };
+  try {
+    const document = { getElementById: () => null, addEventListener() {}, removeEventListener() {}, documentElement: { dataset: {} } };
+    const controls = { target: new THREE.Vector3(), update() {}, addEventListener() {}, minDistance: 1, maxDistance: 10, minPolarAngle: 0, maxPolarAngle: Math.PI };
+    const camera = new THREE.PerspectiveCamera(), coachStage = new THREE.Group(), scene = new THREE.Scene(), hips = new THREE.Bone(); hips.name = 'Hips'; hips.position.y = 1; coachStage.add(hips); scene.add(coachStage);
+    const play = setupPlayMode({ document, scene, coachStage, camera, controls });
+    play.setMode(true); play.setPet({ kind: 'cat', look: 'orange' }); play.setWorld(false); // into a level: the town is hidden
+    coachStage.position.set(3, 0, -2); coachStage.rotation.set(0, Math.PI / 2, 0); coachStage.updateMatrixWorld(true); // the show puts her there, facing +x
+    for (let i = 0; i < 90; i++) { now += 33; play.follow(); }
+    const pet = scene.getObjectByName('Yoga2Pet'), at = play.pet;
+    assert.equal(pet.parent, scene, 'in the scene, not the hidden town'); assert.ok(pet.visible);
+    assert.ok(at && Math.hypot(at.x - 3, at.z + 2) < 1.5, `beside her: ${at.x.toFixed(2)}, ${at.z.toFixed(2)}`); assert.ok(at.x < 3, 'behind her, as she faces +x');
+    play.setMode(false); play.follow(); assert.equal(pet.visible, false, 'out of play mode: no pet');
+  } finally { globalThis.performance = real; }
+});
