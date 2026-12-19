@@ -3,23 +3,23 @@
 // The course pauses; the practice AI is unchanged. The same tools are on the page as
 // window.__yoga2Tools (list / call), in the MCP tool shape, for any AI that drives the page.
 import * as THREE from 'three';
-import { COACH_TOOLS, LEVEL_TOOLS, checkTool, describeTool } from '../talk/coach-tools.js?v=0.19.15';
-import { createPlayCoach, crouched } from './play-motion.js?v=0.19.15';
-import { CHEERS } from '../../devices/sound-out/index.js?v=0.19.15';
-import { createPlayWorld } from './play-world.js?v=0.19.15';
-import { createCar } from './play-car.js?v=0.19.15';
-import { STOPS, otherStop, createTaxiStops } from './taxi-stops.js?v=0.19.15';
-import { onHill, groundAt, offMat } from './hill.js?v=0.19.15';
-import { groundOut, inCity, sideOf } from './mountains.js?v=0.19.15';
-import { createWayBack } from '../show/way-back.js?v=0.19.15';
+import { COACH_TOOLS, LEVEL_TOOLS, checkTool, describeTool } from '../talk/coach-tools.js?v=0.19.16';
+import { createPlayCoach, crouched } from './play-motion.js?v=0.19.16';
+import { CHEERS } from '../../devices/sound-out/index.js?v=0.19.16';
+import { createPlayWorld } from './play-world.js?v=0.19.16';
+import { createCar } from './play-car.js?v=0.19.16';
+import { STOPS, otherStop, createTaxiStops } from './taxi-stops.js?v=0.19.16';
+import { onHill, groundAt, offMat } from './hill.js?v=0.19.16';
+import { groundOut, inCity, sideOf } from './mountains.js?v=0.19.16';
+import { createWayBack } from '../show/way-back.js?v=0.19.16';
 const TOWN_WIDE = 90; // m round the town's middle the camera's walls are known: the town, the west block and the slopes (beyond: open)
-import { createTaxiRide } from './taxi-ride.js?v=0.19.15';
-import { createTownKittens, besideKitten } from './play-kittens.js?v=0.19.15';
-import { createPetFollow, findSeat } from './pet-follow.js?v=0.19.15';
-import { routeTo, walkLength } from './level-layout.js?v=0.19.15';
-import { STREET, EYE_Y, CLOSE_TURNS, nearness, PLAY_FOV, REACH, closeShot, rideShot, rowShot, shotForSteps, onShot, createStageCamera, changeTo, seen } from '../../devices/stage-camera/index.js?v=0.19.15';
-import { solids, seesHer } from '../../show-kit/sight.js?v=0.19.15';
-import { el } from '../../devices/display/dom.js?v=0.19.15';
+import { createTaxiRide } from './taxi-ride.js?v=0.19.16';
+import { createTownKittens, besideKitten } from './play-kittens.js?v=0.19.16';
+import { createPetFollow, findSeat } from './pet-follow.js?v=0.19.16';
+import { routeTo, walkLength } from './level-layout.js?v=0.19.16';
+import { STREET, EYE_Y, CLOSE_TURNS, nearness, PLAY_FOV, REACH, closeShot, rideShot, rowShot, shotForSteps, onShot, createStageCamera, changeTo, seen } from '../../devices/stage-camera/index.js?v=0.19.16';
+import { solids, seesHer } from '../../show-kit/sight.js?v=0.19.16';
+import { el } from '../../devices/display/dom.js?v=0.19.16';
 
 const SKY = 0xcfe3ee;
 export const PLAY_TOOL = Object.freeze({ name: 'set_play_mode', description: '打開或關閉娛樂模式；只有打開時教練才會離開瑜伽墊走動。', inputSchema: { type: 'object', properties: { on: { type: 'boolean' } }, required: ['on'] } });
