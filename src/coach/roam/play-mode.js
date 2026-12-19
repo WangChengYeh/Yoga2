@@ -10,7 +10,7 @@ import { createPlayWorld } from './play-world.js?v=0.19.28';
 import { createCar, CAR_LOOP } from './play-car.js?v=0.19.28';
 const TAXIS = 3;
 import { STOPS, otherStop, createTaxiStops } from './taxi-stops.js?v=0.19.28';
-import { onHill, groundAt, offMat, HILL_SPOT } from './hill.js?v=0.19.28';
+import { onHill, groundAt, offMat } from './hill.js?v=0.19.28';
 import { townView, EXIT } from '../../devices/stage-camera/map-view.js?v=0.19.28';
 import { groundOut, inCity, sideOf } from './mountains.js?v=0.19.28';
 import { createWayBack } from '../show/way-back.js?v=0.19.28';
@@ -18,7 +18,7 @@ const TOWN_WIDE = 90; // m round the town's middle the camera's walls are known:
 import { createTaxiRide } from './taxi-ride.js?v=0.19.28';
 import { createTownKittens, besideKitten } from './play-kittens.js?v=0.19.28';
 import { createPetFollow, findSeat } from './pet-follow.js?v=0.19.28';
-import { routeTo, walkLength, onWay } from './level-layout.js?v=0.19.28';
+import { routeTo, walkLength, onWay, gateSpots, footprint, GATES_PER_MAP, BLOCKS } from './level-layout.js?v=0.19.28';
 import { ROAD } from './road.js?v=0.19.28';
 // The town with its car's road, in metres: how far the map's camera goes to fill the screen with it (map-view.js townFit).
 const TOWN_SIZE = Object.freeze({ x0: -ROAD.west - ROAD.width / 2, x1: ROAD.x + ROAD.width / 2, z0: ROAD.end - ROAD.width / 2, z1: ROAD.z + ROAD.width / 2 });
@@ -196,14 +196,16 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
     return CLOSE_TURNS.map(there).find(({ pos }) => seesHer(new THREE.Vector3(x + pos[0], pos[1], z + pos[2]), { x, z }, things))?.shot || closeShot(h, camera.fov);
   }
   let streetFacing = Math.PI;
-  // Out of a building (issues 1302, 1306: 「離開building的時候，會算出角度，讓鏡頭朝北，算出zoom out，看到整個城市」): the place's own
-  // shot is the whole town with the tower on its hill, looking north from as high as 「俯瞰街景」, as far as it takes to see all of it
-  // under the buttons (map-view.js townView); a walk then comes back to the street view.
-  const SEEN = [...[TOWN_SIZE.x0, TOWN_SIZE.x1].flatMap(x => [TOWN_SIZE.z0, TOWN_SIZE.z1].map(z => [x, 0, z])), [HILL_SPOT.cx, HILL_SPOT.y, HILL_SPOT.cz], [HILL_SPOT.cx, HILL_SPOT.y + 4, HILL_SPOT.cz]];
+  // Out of a building (issues 1302, 1306, 1311: 「出building 時，看所有building，16+16放進一個螢幕，還看得清楚」): the place's own
+  // shot is the two blocks' 32 houses, looking north from as high as 「俯瞰街景」, the middle of them in the middle of the screen, as
+  // near as shows every one under the buttons (map-view.js townView); the person's turn and zoom still go round her eyes. A walk
+  // then comes back to the street view.
+  const LOTS = BLOCKS.flatMap(b => gateSpots(GATES_PER_MAP, [], b)).map(footprint), HOUSES = [Math.min(...LOTS.map(f => f.x0)), Math.max(...LOTS.map(f => f.x1)), Math.min(...LOTS.map(f => f.z0)), Math.max(...LOTS.map(f => f.z1))];
+  const SEEN = [0, 3].flatMap(y => HOUSES.slice(0, 2).flatMap(x => HOUSES.slice(2).map(z => [x, y, z]))), MIDDLE = [(HOUSES[0] + HOUSES[1]) / 2, 0, (HOUSES[2] + HOUSES[3]) / 2];
   const townShot = () => {
     const over = overviewHook?.(); if (!over) return streetShot(streetFacing);
-    const az = EXIT.az, { el } = over, r = townView(SEEN, camera, eyesAt(), { az, el });
-    return { pos: [EYES[0] + r * Math.cos(el) * Math.sin(az), EYES[1] + r * Math.sin(el), EYES[2] + r * Math.cos(el) * Math.cos(az)], target: [...EYES] };
+    const az = EXIT.az, { el } = over, r = townView(SEEN, camera, MIDDLE, { az, el }), [x, y, z] = feet(), aim = [MIDDLE[0] - x, MIDDLE[1] - y, MIDDLE[2] - z];
+    return { pos: [aim[0] + r * Math.cos(el) * Math.sin(az), aim[1] + r * Math.sin(el), aim[2] + r * Math.cos(el) * Math.cos(az)], target: [...aim], aim: [...aim] };
   };
   const adjustSaid = () => { const a = person.value; return { turnDeg: Math.round(a.turnDeg) + 0, upDeg: Math.round(a.upDeg) + 0, zoom: +(1 / a.zoom).toFixed(2) }; };
   // kind: 'street' | 'town' | 'close' | 'row' | 'ride' | 'keep'; now: jump there (a new place) instead of gliding.
