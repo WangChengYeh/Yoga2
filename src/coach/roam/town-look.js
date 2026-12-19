@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { TOWN, SHORE_Z, gateSpots, GATES_PER_MAP } from './level-layout.js?v=0.18.116';
+import { treeSkin } from './tree-look.js?v=0.18.116';
 
 const random = seed => () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 function picture(w, h, draw, { repeat = false, color = true } = {}) {
@@ -66,7 +67,7 @@ const FLOWER = [0xff6f91, 0xffc94d, 0xffffff, 0xb784e8, 0xff9a5c];
 export function plant(world) {
   const o = new THREE.Object3D(), c = new THREE.Color(), many = (g, material, places, set) => { const m = new THREE.InstancedMesh(g, material, places.length); places.forEach((p, i) => { o.rotation.set(0, i * 2.4, 0); set(p, i, m); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }); world.add(m); return m; };
   const ball = (r, x, y, z) => new THREE.IcosahedronGeometry(r, 2).scale(1, .85, 1).translate(x, y, z);
-  many(mergeGeometries([ball(1, 0, .62, 0), ball(.72, .72, .45, .25), ball(.66, -.62, .42, -.3)]), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .95 }), PLANTS.bushes, ([x, z, r], i, m) => { o.position.set(x, 0, z); o.scale.setScalar(r); m.setColorAt(i, c.setHex([0x5f9447, 0x73a852, 0x4f8544][i % 3])); });
+  many(mergeGeometries([ball(1, 0, .62, 0), ball(.72, .72, .45, .25), ball(.66, -.62, .42, -.3)]), treeSkin(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .95 }), 'leaves'), PLANTS.bushes, ([x, z, r], i, m) => { o.position.set(x, 0, z); o.scale.setScalar(r); m.setColorAt(i, c.setHex([0x5f9447, 0x73a852, 0x4f8544][i % 3])); });
   const petals = []; for (let i = 0; i < 5; i++) petals.push(new THREE.IcosahedronGeometry(.05, 0).scale(1, .5, 1).translate(Math.cos(i * 1.257) * .062, .2, Math.sin(i * 1.257) * .062));
   many(mergeGeometries(petals), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .8, flatShading: true }), PLANTS.flowers, ([x, z, k], i, m) => { o.position.set(x, 0, z); o.scale.setScalar(.85 + k * .6); m.setColorAt(i, c.setHex(FLOWER[i % 5])); });
   many(new THREE.ConeGeometry(.11, .2, 5).translate(0, .1, 0), new THREE.MeshStandardMaterial({ color: 0x5f9447, roughness: 1, flatShading: true }), PLANTS.flowers, ([x, z, k]) => { o.position.set(x, 0, z); o.scale.setScalar(.85 + k * .6); });

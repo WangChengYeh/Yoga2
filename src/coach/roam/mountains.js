@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { levelled, bare } from './hill.js?v=0.18.116';
 import { ROAD, offRoad, roadAt, roadLength } from './road.js?v=0.18.116';
+import { treeSkin } from './tree-look.js?v=0.18.116';
 
 const PAST = 10;                                     // it runs on this far past the road's ends, falling to the sand
 export const FOOT = ROAD.width / 2 + .9;             // the rock's foot: metres from the road's middle
@@ -129,7 +130,7 @@ export function createMountains({ lowPower = false } = {}) {
   for (let i = 0; i < steps; i++) for (let k = 0; k < R - 1; k++) { const a = i * R + k, b = a + R; sides[sideAt(d(i + .5))].push(a, a + 1, b, b, a + 1, b + 1); }
   const shared = new THREE.BufferGeometry(); for (const [name, list, n] of [['position', at, 3], ['uv', uv, 2], ['color', tint, 3], ['grass', grass, 1]]) shared.setAttribute(name, new THREE.Float32BufferAttribute(list, n));
   shared.setIndex(sides.flat()); shared.computeVertexNormals();
-  const group = new THREE.Group(), ground = groundMaterial(), plant = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95 }), m = new THREE.Matrix4(), turn = new THREE.Matrix4(), shade = new THREE.Color(), shapes = KINDS.map(make => make()); group.name = 'Yoga2Mountains'; /* userData.whole: somebody is up there (play-mode.js, flow/overlook.js): no side is left out */
+  const group = new THREE.Group(), ground = groundMaterial(), plant = treeSkin(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95 })), m = new THREE.Matrix4(), turn = new THREE.Matrix4(), shade = new THREE.Color(), shapes = KINDS.map(make => make()); group.name = 'Yoga2Mountains'; /* userData.whole: somebody is up there (play-mode.js, flow/overlook.js): no side is left out */
   const seenFrom = new THREE.Vector3(), from = camera => group.worldToLocal(seenFrom.copy(camera.position)); // the town may lie deep under the camera (flow/overlook.js)
   // A side not drawn takes all on it along (issue 1159, 「山上道路不對」: the road up the hill stayed in the air before the town): its
   // rock and trees as they are drawn, and what others put on it (alongSide: the road up the hill, the tower's house) each frame by
