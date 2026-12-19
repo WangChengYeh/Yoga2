@@ -481,6 +481,14 @@ try {
     check('issue 585: her pictures fit the screen (a phone: 2048, at most 60 MB on the graphics card)', Boolean(t) && (i585.phone ? t.limit === 2048 && t.cut >= 2 && t.bytesAfter < 60e6 : t.limit === 4096 && t.cut === 0), i585);
   }
   walk: {
+  // Issue 1189 「Crash」 (iPhone app: Gemma on the graphics card with the town's 3D): the AI is wanted only during yoga
+  // (flow/ai-for-yoga.js): in the hall or a level's lesson; anywhere else it is let go.
+  {
+    const i1189 = await page(`${H} return {phase: L.state.phase, wanted: window.__yoga2YogaAI?.(), ai: window.__yoga2Gpu?.().holders.ai ?? null};`);
+    // A level teaching its lesson is yoga too; on the map or in a show the AI is let go and the ledger holds none.
+    const yoga = i1189.phase === 'lesson';
+    check('issue 1189: the AI is wanted only during yoga (a level\'s lesson: yes; the map, a show: no, nothing on the ledger)', ['lesson', 'map', 'show'].includes(i1189.phase) && i1189.wanted === yoga && (yoga || !i1189.ai), i1189);
+  }
   if (issuesOnly) break walk;
   // 3. Every level: walk there, the whole show, the yoga after it, out.
   for (const [i, level] of levels.entries()) {
