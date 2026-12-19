@@ -522,6 +522,9 @@ try {
     // Issue 1302 (「離開這個building 的時候，要zoom out到可以點其它building」): out of a level, the map's shot is the whole town.
     const i1302 = await page(`const v = new URL(document.querySelector('script[src*="app.js"]').src), get = async f => (await fetch(new URL(f + v.search, v))).text(), levels = await get('./flow/play-levels.js'), play = await get('./coach/roam/play-mode.js'); return { exit: /mapView\\(facing, \\{ wide: true \\}\\)/.test(levels), town: /kind === 'town' \\? townShot\\(\\)/.test(play) };`);
     check('issue 1302: out of a building the camera shows the whole town, every house in reach', i1302.exit && i1302.town, i1302);
+    // Issue 1306 (「離開building的時候，會算出角度，讓鏡頭朝北，算出zoom out，看到整個城市」): the way out looks north, as far as the whole town takes.
+    const i1306 = await page(`const v = new URL(document.querySelector('script[src*="app.js"]').src), m = await import(new URL('./devices/stage-camera/map-view.js' + v.search, v).href), play = await (await fetch(new URL('./coach/roam/play-mode.js' + v.search, v))).text(); const r = m.townView([[-43, 0, -20], [43, 0, 25]], { fov: 35, aspect: .46 }, [0, 1.5, 0], { el: 1.27 }); return { north: m.EXIT.az === Math.PI / 2, r, used: /townView\\(SEEN, camera, eyesAt\\(\\), \\{ az, el \\}\\)/.test(play) };`);
+    check('issue 1306: out of a building the camera looks north and is as far as the whole town takes', i1306.north && i1306.used && i1306.r > 50 && i1306.r < 400, i1306);
     const i1255 = await page(`return window.__yoga2Frames?.() || null;`);
     check('issue 1255: the 3D\'s draws and the gaps between them are recorded for the debug bundle', Boolean(i1255) && i1255.drawn > 30 && Number.isFinite(i1255.worstGapMs) && Array.isArray(i1255.long), i1255 && { drawn: i1255.drawn, worst: i1255.worstGapMs, gaps: i1255.gapsMs });
   }

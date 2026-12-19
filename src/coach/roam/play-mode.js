@@ -9,7 +9,8 @@ import { CHEERS } from '../../devices/sound-out/index.js?v=0.19.25';
 import { createPlayWorld } from './play-world.js?v=0.19.25';
 import { createCar } from './play-car.js?v=0.19.25';
 import { STOPS, otherStop, createTaxiStops } from './taxi-stops.js?v=0.19.25';
-import { onHill, groundAt, offMat } from './hill.js?v=0.19.25';
+import { onHill, groundAt, offMat, HILL_SPOT } from './hill.js?v=0.19.25';
+import { townView, EXIT } from '../../devices/stage-camera/map-view.js?v=0.19.25';
 import { groundOut, inCity, sideOf } from './mountains.js?v=0.19.25';
 import { createWayBack } from '../show/way-back.js?v=0.19.25';
 const TOWN_WIDE = 90; // m round the town's middle the camera's walls are known: the town, the west block and the slopes (beyond: open)
@@ -179,11 +180,13 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
     return CLOSE_TURNS.map(there).find(({ pos }) => seesHer(new THREE.Vector3(x + pos[0], pos[1], z + pos[2]), { x, z }, things))?.shot || closeShot(h, camera.fov);
   }
   let streetFacing = Math.PI;
-  // Out of a building (issue 1302: 「離開這個building 的時候，要zoom out到可以點其它building」): the place's own shot is the whole
-  // town (the map's 「俯瞰街景」: as far and as high as it says), behind her the way she comes out; a walk then comes back to the street view.
+  // Out of a building (issues 1302, 1306: 「離開building的時候，會算出角度，讓鏡頭朝北，算出zoom out，看到整個城市」): the place's own
+  // shot is the whole town with the tower on its hill, looking north from as high as 「俯瞰街景」, as far as it takes to see all of it
+  // under the buttons (map-view.js townView); a walk then comes back to the street view.
+  const SEEN = [...[TOWN_SIZE.x0, TOWN_SIZE.x1].flatMap(x => [TOWN_SIZE.z0, TOWN_SIZE.z1].map(z => [x, 0, z])), [HILL_SPOT.cx, HILL_SPOT.y, HILL_SPOT.cz], [HILL_SPOT.cx, HILL_SPOT.y + 4, HILL_SPOT.cz]];
   const townShot = () => {
     const over = overviewHook?.(); if (!over) return streetShot(streetFacing);
-    const az = streetFacing + Math.PI, { el, r } = over;
+    const az = EXIT.az, { el } = over, r = townView(SEEN, camera, eyesAt(), { az, el });
     return { pos: [EYES[0] + r * Math.cos(el) * Math.sin(az), EYES[1] + r * Math.sin(el), EYES[2] + r * Math.cos(el) * Math.cos(az)], target: [...EYES] };
   };
   const adjustSaid = () => { const a = person.value; return { turnDeg: Math.round(a.turnDeg) + 0, upDeg: Math.round(a.upDeg) + 0, zoom: +(1 / a.zoom).toFixed(2) }; };

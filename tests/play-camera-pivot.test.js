@@ -72,10 +72,16 @@ test('issue 1155: down to the ground under the camera, over the slope as on the 
   t.fingers({ zoom: 1.1 }, 60); t.fingers({ upDeg: -120 }); t.run(5); const p = t.camera.position; assert.ok(p.y >= under(p) + .1 && p.y < under(p) + 3, `far out, just over the slope: ${p.y} over ${under(p)}`);
 });
 
-test('issue 1302 (「離開這個building 的時候，要zoom out到可以點其它building」): out of a building the shot is the whole town above her, the person\'s change none (a new scene keeps it); a walk is the street view again', () => {
-  const t = town(); t.stage.walls = null; t.stage.scene('town|enter:level-2'); t.stage.scene('town|map:');
-  t.play.aim('town', { now: true, facing: Math.PI / 2 }); t.run(5);
-  assert.ok(Math.abs(t.away() - townFit(t.play.town, t.camera, t.controls.target)) < .5, `the whole town: ${t.away().toFixed(1)} m`); assert.ok(t.down() > 70, 'from above');
-  assert.ok(t.camera.position.x < t.eyes().x, 'behind her, the way she comes out (+x)'); assert.deepEqual(t.play.state.adjust, { turnDeg: 0, upDeg: 0, zoom: 1 });
-  t.play.run([walk('right')]); t.run(200); assert.equal(t.play.state.shot, 'street'); assert.ok(t.away() < 40, 'walking: near her again');
+test('issues 1302, 1306 (「離開building的時候，會算出角度，讓鏡頭朝北，算出zoom out，看到整個城市，容易點目的地」): out of a building, from either side of a street, the camera looks north from high over her and the whole town with the tower is on the screen under the buttons; the person\'s change none; a walk is the street view again', async () => {
+  const { HILL_SPOT } = await import('../src/coach/roam/hill.js'), { EXIT } = await import('../src/devices/stage-camera/map-view.js');
+  for (const [x, z, facing] of [[27, 6.2, Math.PI / 2], [-9, -12.4, -Math.PI / 2], [9, 12.4, -Math.PI / 2]]) {
+    const t = town(); t.stage.walls = null; t.camera.aspect = 428 / 926; t.camera.updateProjectionMatrix(); t.stage.scene('town|enter:level-2'); t.stage.scene('town|map:');
+    t.play.place(x, z, facing); t.play.aim('town', { now: true, facing }); t.run(3); t.camera.updateMatrixWorld(true);
+    const look = new THREE.Vector3(); t.camera.getWorldDirection(look); assert.ok(look.x < -.2 && Math.abs(look.z) < 1e-6, `looks north (-x): ${look.toArray().map(v => v.toFixed(2))}`); assert.ok(t.down() > 70, 'from above');
+    const T = t.play.town, seen = [...[T.x0, T.x1].flatMap(x => [T.z0, T.z1].map(z => [x, 0, z])), [HILL_SPOT.cx, HILL_SPOT.y, HILL_SPOT.cz]];
+    for (const p of seen) { const q = new THREE.Vector3(...p).project(t.camera); assert.ok(Math.abs(q.x) <= EXIT.side + 1e-3 && q.y <= EXIT.top + 1e-3 && q.y >= EXIT.bottom - 1e-3, `${p} on the screen: ${q.x.toFixed(2)} ${q.y.toFixed(2)}`); }
+    const right = new THREE.Vector3(0, 0, -1).project(t.camera).x > new THREE.Vector3(0, 0, 1).project(t.camera).x; assert.ok(right, 'the sea (east, -z) on the right');
+    assert.deepEqual(t.play.state.adjust, { turnDeg: 0, upDeg: 0, zoom: 1 });
+    t.play.run([walk('right')]); t.run(200); assert.equal(t.play.state.shot, 'street'); assert.ok(t.away() < 40, 'walking: near her again');
+  }
 });
