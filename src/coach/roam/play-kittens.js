@@ -2,8 +2,8 @@
 // show-kit/kitten.js; here is only where they are. In the town they are bigger than real: the map is seen from far above.
 // On the streets' north side: a building on the south side hides its own sidewalk from the map's camera.
 // Never at a door's spot (TOWN.stand) nor on the car's road (ROAD).
-import { kittens } from '../../show-kit/kitten.js?v=0.19.32';
-import { TOWN } from './level-layout.js?v=0.19.32';
+import { kittens } from '../../show-kit/kitten.js?v=0.19.33';
+import { TOWN } from './level-layout.js?v=0.19.33';
 
 const [NEAR_ST] = TOWN.streets, MAIN = TOWN.avenues[0], WALKWAY = NEAR_ST - TOWN.stand; // the near street's sidewalk on the town's side; the main street (issue 1285)
 export const TOWN_KITTENS = Object.freeze([

@@ -8,9 +8,9 @@
 // none arrives. One pushed back keeps its bytes and goes on after.
 // Asked for early: src/flow/early.js asks for Luna before the app's code is here; levels are asked for from the yoga hall.
 // This folder imports nothing outside itself, so early.js can be the first thing that runs.
-import { createFile, contentStamp, httpError, pauseFor } from './file.js?v=0.19.32';
-import { createStore } from './store.js?v=0.19.32';
-export { contentStamp } from './file.js?v=0.19.32';
+import { createFile, contentStamp, httpError, pauseFor } from './file.js?v=0.19.33';
+import { createStore } from './store.js?v=0.19.33';
+export { contentStamp } from './file.js?v=0.19.33';
 
 export const NOW = 0, SOON = 1, LATER = 2;
 const PAUSED = Symbol('pushed back');
