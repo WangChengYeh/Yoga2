@@ -3,8 +3,8 @@
 // anywhere else, and the camera is back where it was. In the town she walks up to a far one first (issue 789: 「點太遠的貓咪，
 // 要走過去進到一公尺先」); it waits for her. While it looks, the camera follows the source 'kitten' (devices/stage-camera), so the map and the lesson leave it alone.
 import * as THREE from 'three';
-import { lineIsClear } from '../../show-kit/sight.js?v=0.19.45';
-import { NEAR, TOO_NEAR } from './play-kittens.js?v=0.19.45';
+import { lineIsClear } from '../../show-kit/sight.js?v=0.19.46';
+import { NEAR, TOO_NEAR } from './play-kittens.js?v=0.19.46';
 
 const GLIDE = .7, REACH = 20;                       // seconds there and back; how near a finger must come, in pixels
 
