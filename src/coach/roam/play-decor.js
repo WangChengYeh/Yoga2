@@ -4,9 +4,9 @@
 // every time; shared geometries, one draw per kind (InstancedMesh), no textures. Low power: the
 // sidewalks, the trees and the beach only.
 import * as THREE from 'three';
-import { roundCrown } from './town-look.js?v=0.19.74';
-import { TOWN, SHORE_Z, BLOCKS, BACK, wayEdges } from './level-layout.js?v=0.19.74';
-import { treeSkin } from './tree-look.js?v=0.19.74';
+import { roundCrown } from './town-look.js?v=0.19.75';
+import { TOWN, SHORE_Z, BLOCKS, BACK, wayEdges } from './level-layout.js?v=0.19.75';
+import { treeSkin } from './tree-look.js?v=0.19.75';
 
 const SIDE = TOWN.side;                             // sidewalk width
 const streetMid = TOWN.street / 2 + SIDE / 2;       // a walkway's sidewalk: its middle, from the walkway's middle
