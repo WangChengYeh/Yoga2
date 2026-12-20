@@ -53,7 +53,11 @@ export function roundEyes(shot, eyes, { turnDeg = 0, upDeg = 0, zoom = 1 } = {},
   // slope before her, and a shot below the ground was let be). Nothing to change and nothing in the way: the shot as it is.
   if (!turnDeg && !upDeg && zoom === 1 && s.el >= low - 1e-9) return { pos: [...shot.pos], target: [...shot.target], r: s.r, upDeg: 0 };
   const el = clamp(wanted, low, Math.max(low, HIGHEST * RAD));
-  return { ...stand({ az, el, r, aim: s.aim.map((v, i) => eyes[i] + (v - eyes[i]) * keep) }, eyes), r, upDeg: (el - own) / RAD };
+  // Turned by the person, it goes round her eyes (issue 1399: 「我在 x 方向轉，不覺得有在繞她轉」: it went round them looking at the
+  // shot's own aim, which stayed put beside her, and she swung across the picture as it turned)
+  // round her eyes, and the shot's own aim beside her turns with it: she stays where she was in the picture.
+  const t = turnDeg * RAD, cos = Math.cos(t), sin = Math.sin(t), d = s.aim.map((v, i) => (v - eyes[i]) * keep), aim = [eyes[0] + d[0] * cos + d[2] * sin, eyes[1] + d[1], eyes[2] - d[0] * sin + d[2] * cos];
+  return { ...stand({ az, el, r, aim }, eyes), r, upDeg: (el - own) / RAD };
 }
 /** The change that puts the camera at az, el, r round her eyes, over this shot (a command: 「側面」「俯瞰街景」). */
 export function changeTo(shot, eyes, { az, el, r }, { fov = PLAY_FOV } = {}) {

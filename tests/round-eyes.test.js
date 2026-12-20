@@ -73,3 +73,17 @@ test('issue 1299 (「這個塔的目的就是要可以鳥看整個城市」): pu
   const half = roundEyes(shot, eyes, { zoom: 2 }, { over }), mid = Math.atan2(half.pos[1] - eyes[1], Math.hypot(half.pos[0], half.pos[2]));
   assert.ok(mid > 0 && mid < up, 'it rises as it goes');
 });
+
+// Issue 1399 (「我在 x 方向轉，不覺得有在繞她轉」): the shot looks half a metre beside her eyes; turned, the camera went round her eyes
+// but kept looking at that same point, so she swung across the picture. The aim beside her turns with it: she stays put.
+test('issue 1399: turning goes round her eyes and she stays where she was in the picture', () => {
+  const eyes = [7.6, 1.5, 6.2], shot = { pos: [7.6 + 2, 2.4, 6.2 + 6.5], target: [7.6 + .6, 1.3, 6.2 - .2] };
+  const off = o => { const f = o.target.map((v, i) => v - o.pos[i]), g = eyes.map((v, i) => v - o.pos[i]), n = v => Math.hypot(...v);
+    return Math.acos(Math.min(1, f.reduce((s, v, i) => s + v * g[i], 0) / n(f) / n(g))) * 180 / Math.PI; };
+  const at0 = off(roundEyes(shot, eyes, { turnDeg: 0.01 }));
+  for (const turnDeg of [30, 90, 180, 270, -60]) {
+    const o = roundEyes(shot, eyes, { turnDeg }), far = Math.hypot(...o.pos.map((v, i) => v - eyes[i]));
+    assert.ok(Math.abs(off(o) - at0) < .5, `turned ${turnDeg}°: she is ${off(o).toFixed(1)}° off the middle, was ${at0.toFixed(1)}°`);
+    assert.ok(Math.abs(far - Math.hypot(...shot.pos.map((v, i) => v - eyes[i]))) < .05, 'as far from her eyes as before');
+  }
+});
