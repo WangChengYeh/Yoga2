@@ -102,7 +102,11 @@ export function setupPosePanel({ bodyCamera=createBodyCamera() /* 手機相機 (
       feedback(shown.message,shown.kind);
     },
   });
-  el(document, 'camera-debug')?.addEventListener('change',event=>{preview.classList.toggle('camera-debug-visible',event.target.checked);preview.setAttribute('aria-hidden',String(!event.target.checked));previewLayout.update();debugOverlay.refresh();});
+  // The camera and its skeleton beside her, on unless the person turns it off (issue 1415, the person: 「相機打開的時候如果做瑜伽的話
+  // 預設就把攝影的出錯畫面加骨架圖…預設把它打開」): it is seen whenever the camera is on.
+  const showDebug=on=>{preview.classList.toggle('camera-debug-visible',on);preview.setAttribute('aria-hidden',String(!on));previewLayout.update();debugOverlay.refresh();};
+  el(document, 'camera-debug')?.addEventListener('change',event=>showDebug(event.target.checked));
+  if(el(document, 'camera-debug')?.checked)showDebug(true);
   $('camera-fps').addEventListener('change',()=>{preference.set({cameraFPS:$('camera-fps').value});$('camera-fps').value=String(preference.value.cameraFPS);updatePolicy();});
   // 相機遠近 (issue 222): saved with the camera settings; app.js moves the 3D view on the event.
   $('camera-zoom')?.addEventListener('change',()=>{preference.set({zoom:$('camera-zoom').value});$('camera-zoom').value=String(preference.value.zoom);onRuntime('camera-zoom',{phase:'updated',value:preference.value.zoom});onZoomChange(preference.value.zoom);});
