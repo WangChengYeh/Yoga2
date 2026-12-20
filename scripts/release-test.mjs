@@ -413,7 +413,7 @@ try {
       let why=null; if(drawnAfter===0){ const f3=F(), r0=performance.now(); let ticks=0; await new Promise(ok=>{ const tick=()=>{ ticks++; if(performance.now()-r0<1500) requestAnimationFrame(tick); else ok(); }; requestAnimationFrame(tick); });
         const log=JSON.parse(localStorage.getItem('yoga2.runtime.v1')||'{}').events||[];
         why={ hidden:document.hidden, visibility:document.visibilityState, pause:P(), menuOpen:m.open, phase:L.state.phase, showTime:L.showTime, framesLater:F()-f3, rafTicks:ticks, errors:log.filter(e=>/error|fail/i.test(e.type||'')).slice(-4) }; }
-      return {t1,tOpen,t2,t3,ran,mOpen,mAfter,phase,held,let_go,drawnOpen,drawnAfter,why};`);
+      return {t1,tOpen,t2,t3,ran,mOpen,mAfter,phase,held,let_go,drawnOpen,drawnAfter,why,seen:document.visibilityState,focus:document.hasFocus()};`); // seen: a page sent behind another has its timers slowed (two runs: 0.3 s took 16)
     check('issue 578: the menu open stops the show; closed, it goes on from there', i578.phase === 'show' && Math.abs(i578.t2 - i578.tOpen) < .05 && i578.t3 > i578.t2 + i578.ran - 1 && i578.t3 < i578.t2 + i578.ran + 1, i578); // against the time that really went by: a busy machine's 2.5 s were 8
     check('issue 578: the menu holds the one pause (lesson, levels, voice are its parts) and lets go of it', i578.held.paused === true && String(i578.held.reasons) === 'menu' && ['lesson', 'levels', 'voice'].every(n => i578.held.parts?.includes(n)) && i578.let_go.paused === false, { held: i578.held, let_go: i578.let_go });
     // Issue 627 (「去健身房失敗」): a code file the page will not load again (iOS 27) is told apart from a server that is down.
