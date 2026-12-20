@@ -105,7 +105,7 @@ export function setupPosePanel({ practicing=undefined /* debug-view.js: a lesson
     },
   });
   // 相機／骨架除錯畫面: when it is seen is debug-view.js's (issues 1415, 1421).
-  debugView=createDebugView({document,preview,practicing,onChange:()=>{previewLayout.update();debugOverlay.refresh();}});
+  debugView=createDebugView({document,preview,practicing,cameraOn:()=>Boolean(session.stream) /* issue 1434 */,onChange:()=>{previewLayout.update();debugOverlay.refresh();}});
   $('camera-fps').addEventListener('change',()=>{preference.set({cameraFPS:$('camera-fps').value});$('camera-fps').value=String(preference.value.cameraFPS);updatePolicy();});
   // 相機遠近 (issue 222): saved with the camera settings; app.js moves the 3D view on the event.
   $('camera-zoom')?.addEventListener('change',()=>{preference.set({zoom:$('camera-zoom').value});$('camera-zoom').value=String(preference.value.zoom);onRuntime('camera-zoom',{phase:'updated',value:preference.value.zoom});onZoomChange(preference.value.zoom);});

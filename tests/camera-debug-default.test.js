@@ -19,7 +19,7 @@ test('issues 1415, 1421: open in a lesson, closed when it is left, open everywhe
   lesson = false; ticks[0](); assert.equal(view.shown, false, 'the lesson left: closed (1421)');
   p.box.checked = true; p.box.dispatchEvent(new Event('change')); assert.equal(view.shown, true, 'forced in the menu: open anywhere');
   p.box.checked = false; p.box.dispatchEvent(new Event('change')); assert.equal(view.shown, false);
-  assert.equal(changes, 5, 'told at the start and only when it changes'); assert.deepEqual(view.diagnostics, { shown: false, forced: false, lesson: false });
+  assert.equal(changes, 5, 'told at the start and only when it changes'); assert.deepEqual(view.diagnostics, { shown: false, forced: false, lesson: false, camera: true });
 });
 
 test('issue 1421: nobody else opens or closes it; the menu switch is 強制打開, off by default', () => {
@@ -31,4 +31,14 @@ test('issue 1421: nobody else opens or closes it; the menu switch is 強制打�
 
 test('issue 1427: the release test checks the view is open by itself in a lesson', () => {
   assert.match(readFileSync('scripts/release-test.mjs', 'utf8'), /issue 1427: in a lesson the camera\/skeleton view is open by itself/);
+});
+
+test('issue 1434: in a lesson with the camera closed it is closed; the camera open again, open; forced, open anyway', () => {
+  const p = page(); let camera = false; const ticks = [];
+  const view = createDebugView({ document: p.document, preview: p.preview, practicing: () => true, cameraOn: () => camera, setInterval: f => { ticks.push(f); return null; } });
+  assert.equal(view.shown, false, 'a lesson, the camera closed: nothing to show');
+  camera = true; ticks[0](); assert.equal(view.shown, true);
+  camera = false; ticks[0](); assert.equal(view.shown, false, 'the camera turned off: closed (1434)');
+  p.box.checked = true; p.box.dispatchEvent(new Event('change')); assert.equal(view.shown, true, 'forced: open anyway');
+  assert.match(readFileSync('src/coach/watch/pose-panel.js', 'utf8'), /cameraOn:\(\)=>Boolean\(session\.stream\)/);
 });
