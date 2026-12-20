@@ -1,0 +1,52 @@
+// Issue 1445: 骨架對齊比對, copied from its page with its owner's permission (pose-compare.js), drawn in the skeleton view.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { JOINTS, angle, torso, alignCoach, evaluate, hintOf, smooth, pointsOf, coachPointsOf, createPoseCompare, infoOf, HISTORY } from '../src/coach/watch/pose-compare.js';
+import { drawPoseCompare } from '../src/coach/watch/pose-debug.js';
+
+// Its 山式 (the page's own drawing of the pose).
+const P=(nose,lsh,rsh,lel,rel,lwr,rwr,lidx,ridx,lhip,rhip,lknee,rknee,lank,rank,lfoot,rfoot)=>({0:nose,11:lsh,12:rsh,13:lel,14:rel,15:lwr,16:rwr,19:lidx,20:ridx,23:lhip,24:rhip,25:lknee,26:rknee,27:lank,28:rank,31:lfoot,32:rfoot});
+const mountain=P([.5,.08],[.42,.18],[.58,.18],[.40,.34],[.60,.34],[.41,.50],[.59,.50],[.41,.56],[.59,.56],[.45,.48],[.55,.48],[.45,.68],[.55,.68],[.45,.88],[.55,.88],[.43,.92],[.57,.92]);
+
+test('its twelve joints, the score 100 − 1.7 × degrees off, and the joint most off', () => {
+  assert.equal(JOINTS.length, 12);
+  assert.equal(Math.round(angle({ 1: [0, 0], 2: [1, 0], 3: [1, 1] }, 1, 2, 3)), 90);
+  const same = evaluate(mountain, mountain); assert.equal(Math.round(same.score), 100);
+  const bent = { ...mountain, 15: [.30, .40], 19: [.24, .436] } /* the hand goes with the forearm: the wrist stays straight */, ev = evaluate(bent, mountain);
+  assert.ok(ev.score < 100); assert.equal(ev.worst.j.key, 'lel', 'the left elbow bent is the worst');
+  const row = ev.rows.find(r => r.j.key === 'lel'); assert.equal(Math.round(row.score), Math.round(Math.max(0, 100 - row.diff * 1.7)));
+  assert.match(hintOf(ev).text, /^偏差最大：左肘（目標 \d+°，你 \d+°，差 \d+°）$/); assert.equal(hintOf(same).close, true);
+});
+test('the coach scaled and moved onto the person\'s trunk; smoothing 0.38; landmarks and her bones as points', () => {
+  const user = Object.fromEntries(Object.entries(mountain).map(([k, [x, y]]) => [k, [x * .5 + .1, y * .5 + .2]]));
+  const a = alignCoach(mountain, user), tu = torso(user), ta = torso(a);
+  assert.ok(Math.abs(ta.cx - tu.cx) < 1e-9 && Math.abs(ta.len - tu.len) < 1e-9);
+  assert.deepEqual(smooth({ 1: [0, 0] }, { 1: [1, 1] })[1], [.38, .38]);
+  assert.deepEqual(Object.keys(pointsOf([{ x: .1, y: .2, visibility: .9 }, { x: .1, y: .2, visibility: .2 }])), ['0']);
+  assert.deepEqual(coachPointsOf([[1, 2, 3]])[0], [1, -2], 'her stage has y up, the picture y down');
+});
+test('seconds held at 85 % and over, the last 360 scores, a new move starts over, a cue at most every 7 s', () => {
+  const lm = pts => { const a = []; for (const [k, [x, y]] of Object.entries(pts)) a[k] = { x, y, visibility: 1 }; return a; };
+  const her = []; for (const [k, [x, y]] of Object.entries(mountain)) her[k] = [x, -y, 0];
+  const c = createPoseCompare();
+  for (let t = 0; t <= 1000; t += 50) c.update(lm(mountain), her, 'a', t);
+  assert.ok(Math.abs(c.latest.held - 1) < .06, `held ${c.latest.held}`); assert.equal(c.latest.history.length, 21);
+  c.update(lm(mountain), her, 'b', 1100); assert.equal(c.latest.held, 0, 'a new move starts over');
+  for (let i = 0; i < 400; i++) c.update(lm(mountain), her, 'b', 1200 + i); assert.equal(c.latest.history.length, HISTORY);
+  c.update(lm({ ...mountain, 15: [.30, .40] }), her, 'b', 5000); assert.ok(c.cue(5000)); assert.equal(c.cue(6000), null); assert.ok(c.cue(12001));
+  assert.equal(c.diagnostics.joints.lel.length, 3);
+  assert.equal(infoOf('晨光山式').name, '山式'); assert.equal(infoOf('戰士二式').sec, 25); assert.equal(infoOf('深蹲'), null);
+});
+test('the skeleton view draws both skeletons, the ring with its words mirrored back, the score, the hint and the curve', () => {
+  const calls = []; const ctx = new Proxy({}, { get: (t, k) => k in t ? t[k] : (...a) => { calls.push([k, ...a]); }, set: (t, k, v) => { t[k] = v; return true; } });
+  const user = { ...mountain, 15: [.30, .40], 19: [.24, .436] }, ev = evaluate(user, mountain);
+  const cmp = { ...ev, user, coach: alignCoach(mountain, user), held: 2, history: [50, 60, 70], hint: hintOf(ev) };
+  const r = drawPoseCompare(ctx, { width: 1000, height: 700 }, cmp, 0, { info: infoOf('山式') }); // a landscape camera: room for the table
+  assert.match(r.ring.label, /^左肘 偏差 \d+°$/);
+  const texts = calls.filter(c => c[0] === 'fillText').map(c => c[1]);
+  for (const t of [`${Math.round(ev.score)}%`, '保持 ≥85%：2.0 / 30 秒', hintOf(ev).text, '左肘']) assert.ok(texts.includes(t), t);
+  assert.ok(calls.some(c => c[0] === 'scale' && c[1] === -1), 'words mirrored back');
+  assert.match(readFileSync('src/coach/watch/pose-panel.js', 'utf8'), /compare\.update\(people\[0\],coachPoints\(\)\?\.points,move\.id,now\)/);
+  assert.match(readFileSync('src/coach/watch/skeleton.js', 'utf8'), /\[\[19,find\('LeftHandIndex1'\)\],\[20,find\('RightHandIndex1'\)\]\]/);
+});
