@@ -1,5 +1,5 @@
-import { frontOf } from '../devices/display/front.js?v=0.19.59';
-import { APP_VERSION } from '../release.js?v=0.19.59';
+import { frontOf } from '../devices/display/front.js?v=0.19.60';
+import { APP_VERSION } from '../release.js?v=0.19.60';
 const KEY='yoga2.runtime.v1',LIMIT=300; // 32 held 20 seconds of events: the show that vanished (issue 575) was no longer in the report
 // Persist only allowlisted breadcrumbs, never error messages, stack, transcripts or images.
 // The full error text of a failure is kept by failure-log.js (the bundle's `failures`).
