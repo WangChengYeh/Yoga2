@@ -230,6 +230,13 @@ try {
     document.body.classList.add('practice-fullscreen'); const prev = el.textContent; el.textContent = '呼吸：test'; const shown = getComputedStyle(el).display !== 'none' && el.getBoundingClientRect().height > 0;
     el.textContent = prev; document.body.classList.remove('practice-fullscreen'); return { none, cards, shown };`);
   check('every lesson has 呼吸, the eight poses 建議保持・主要訓練・注意事項, and the second line shows on the full screen', iBreath.none.length === 0 && iBreath.cards === 9 && iBreath.shown, iBreath);
+  // 「完美骨架的每段長度…要記錄，好debugging」: the shipped comparison logs each limb once a second, for the debug bundle.
+  const iLen = await page(`const v = new URL(document.querySelector('script[src*="app.js"]').src), m = await import(new URL('./coach/watch/pose-compare.js' + v.search, v).href);
+    const P = {0:[.5,.08],11:[.42,.18],12:[.58,.18],13:[.40,.34],14:[.60,.34],15:[.41,.50],16:[.59,.50],19:[.41,.56],20:[.59,.56],23:[.45,.48],24:[.55,.48],25:[.45,.68],26:[.55,.68],27:[.45,.88],28:[.55,.88],31:[.43,.92],32:[.57,.92]};
+    const lm = Array.from({ length: 33 }, (_, i) => P[i] ? { x: P[i][0], y: P[i][1], visibility: .9 } : null), coach = []; for (const i in P) coach[i] = [P[i][0], -P[i][1], 0];
+    const c = m.createPoseCompare({ now: () => 0 }); for (let t = 0; t <= 3000; t += 500) c.update(lm, coach, 'k', t, 1);
+    const d = c.diagnostics; return { rows: d.lengthLog?.length, limbs: d.limbs?.length, spread: d.lengthSpread?.ideal?.length };`);
+  check('the ideal skeleton\'s limb lengths are logged once a second for debugging', iLen.rows === 4 && iLen.limbs === 12 && iLen.spread === 12, iLen);
   // 「雙手向上，手掌朝內，不是朝外」: in 站姿上舉伸展 her palms face each other (the hand's own side, from its knuckles).
   const iPalms = await page(`const THREE = await import('three'), { clone } = await import('three/addons/utils/SkeletonUtils.js'), v = new URL(document.querySelector('script[src*="app.js"]').src);
     const rig = await import(new URL('./coach/lesson/rig.js' + v.search, v).href), c = clone(window.__yoga2Coach()), pose = rig.prepareStandingCoach(c); pose(8, 'reach'); c.updateMatrixWorld(true);

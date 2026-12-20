@@ -144,3 +144,21 @@ test('every field of the original page\'s eight poses is in a lesson', async () 
     }
   }
 });
+
+// 「完美骨架的每段長度應該隨著時間不大變化，但是可能因為角度，量測偏差，要記錄，好debugging」: once a second each limb of the
+// ideal skeleton and of the person as seen, over the trunk, goes in the debug bundle with each limb's spread.
+test('the ideal skeleton\'s limb lengths are logged once a second for the debug bundle', async () => {
+  const { limbLengths, LENGTH_LOG } = await import('../src/coach/watch/pose-compare.js');
+  const lm = (k = 1) => Array.from({ length: 33 }, (_, i) => mountain[i] ? { x: mountain[i][0], y: i === 15 ? .34 + (.50 - .34) * k : mountain[i][1], visibility: .9 } : null);
+  const coach = []; for (const i in mountain) coach[i] = [mountain[i][0], -mountain[i][1], 0];
+  const c = createPoseCompare({ now: () => 0 });
+  for (let t = 0; t <= 5000; t += 250) c.update(lm(t > 2500 ? .6 : 1), coach, 'm', t, 1);
+  const d = c.diagnostics;
+  assert.equal(d.limbs.length, LIMBS.length); assert.equal(d.limbs[1], '13-15');
+  assert.deepEqual(d.lengthLog.map(r => r.t), [0, 1, 2, 3, 4, 5]); assert.equal(d.lengthLog[0].key, 'm');
+  // The left forearm looked shorter after 2.5 s (turned toward the camera): the person's spread shows it, the ideal keeps its length.
+  assert.ok(d.lengthSpread.seen[1] > .1, JSON.stringify(d.lengthSpread)); assert.ok(d.lengthSpread.ideal[1] < .02, JSON.stringify(d.lengthSpread));
+  assert.equal(limbLengths(null, mountain), null);
+  for (let t = 5000; t < 5000 + (LENGTH_LOG + 10) * 1000; t += 1000) c.update(lm(), coach, 'm', t, 1);
+  assert.equal(c.diagnostics.lengthLog.length, LENGTH_LOG);
+});
