@@ -92,6 +92,18 @@ export function idealCoach(coach, user, lengths = {}) {
   for (const [a, b] of LIMBS) if (o[a] && coach[a] && coach[b]) put(o[a], a, b, b);
   return o;
 }
+export const LENGTH_LOG = 120;
+/** Each limb's length over the person's trunk, in the ideal skeleton and in the person as seen (null: not seen); null without a trunk. */
+export function limbLengths(ideal, seen) {
+  const t = torso(seen); if (!t || !ideal) return null;
+  const of = p => LIMBS.map(([a, b]) => p?.[a] && p[b] ? Math.round(dist(p[a], p[b]) / t.len * 100) / 100 : null);
+  return { ideal: of(ideal), seen: of(seen) };
+}
+/** For the debug bundle: the limbs' names, the log, and each limb's spread over it (max − min of the ideal; of the person as seen). */
+export function lengthDiagnostics(log) {
+  const spread = which => LIMBS.map((_, i) => { const v = log.map(r => r[which][i]).filter(x => x != null); return v.length ? Math.round((Math.max(...v) - Math.min(...v)) * 100) / 100 : null; });
+  return { limbs: LIMBS.map(([a, b]) => `${a}-${b}`), lengthLog: log.map(r => ({ ...r })), lengthSpread: { ideal: spread('ideal'), seen: spread('seen') } };
+}
 /** Bone lengths over the trunk's, the longest seen while the trunk stands (within 20° of upright): a bone turned toward the camera looks short. */
 export function learnLengths(lengths, user) {
   const t = torso(user), sh = mid(user, 11, 12), hp = mid(user, 23, 24); if (!t || !sh || !hp) return lengths;
@@ -178,6 +190,9 @@ export function createPoseCompare({ now = () => performance.now() } = {}) {
   let user = null, last = null, held = 0, history = [], latest = null, lastVoice = -Infinity, scope = null;
   const lengths = {};  // the person's build, kept across moves
   let latency = null, fps = 0, frames = 0, since = null;  // 辨識延遲 and fps: in the debug bundle only
+  // 完美骨架每段長度 over time (the person, 2026-12-21: 「應該隨著時間不大變化，但是可能因為角度，量測偏差，要記錄，好debugging」):
+  // once a second, each limb of the ideal skeleton and of the person as seen, over the person's trunk; the last LENGTH_LOG of them.
+  const lengthLog = []; let lastLength = -Infinity, firstTime = null;
   let finished = null;  // the move just done: its curve and seconds, given after it (「時間軸的分數也是做完給的」)
   const reset = () => { if (history.length >= 10) finished = { key: scope, at: last, ...tally(history, held) }; user = null; last = null; held = 0; history = []; latest = null; };
   return {
@@ -196,7 +211,10 @@ export function createPoseCompare({ now = () => performance.now() } = {}) {
       const ev = evaluate(seen, target), dt = last == null ? 0 : Math.min(.1, (time - last) / 1000); last = time;
       if (ev.score >= HOLD_AT) held += dt;
       history.push(ev.score); if (history.length > HISTORY) history.shift();
-      latest = { ...ev, user, coach: unsquare(idealCoach(target, seen, lengths), aspect), held, history: [...history], hint: hintOf(ev) };
+      const ideal = idealCoach(target, seen, lengths);
+      if (firstTime == null) firstTime = time;
+      if (time - lastLength >= 1000) { lastLength = time; const row = limbLengths(ideal, seen); if (row) { lengthLog.push({ t: Math.round((time - firstTime) / 100) / 10, key: scope, ...row }); if (lengthLog.length > LENGTH_LOG) lengthLog.shift(); } }
+      latest = { ...ev, user, coach: unsquare(ideal, aspect), held, history: [...history], hint: hintOf(ev) };
       return latest;
     },
     /** The cue to say now (at most every 7 s), or null. */
@@ -210,11 +228,11 @@ export function createPoseCompare({ now = () => performance.now() } = {}) {
     get finished() { return finished; },
     /** For the debug bundle: the score, seconds held, and every joint. */
     get diagnostics() {
-      if (!latest) return latency == null ? null : { latencyMs: Math.round(latency), fps: Math.round(fps) };
+      if (!latest) return latency == null ? null : { latencyMs: Math.round(latency), fps: Math.round(fps), ...(lengthLog.length && lengthDiagnostics(lengthLog)) };
       const r = v => v == null ? null : Math.round(v);
       return { latencyMs: latency == null ? null : Math.round(latency), fps: Math.round(fps), score: r(latest.score), held: Math.round(latest.held * 10) / 10, worst: latest.worst ? latest.worst.j.key : null,
         joints: Object.fromEntries(latest.rows.map(row => [row.j.key, [r(row.tgt), r(row.cur), r(row.diff)]])),
-        lengths: Object.fromEntries(Object.entries(lengths).map(([k, v]) => [k, Math.round(v * 100) / 100])) };
+        lengths: Object.fromEntries(Object.entries(lengths).map(([k, v]) => [k, Math.round(v * 100) / 100])), ...lengthDiagnostics(lengthLog) };
     },
   };
 }
