@@ -1,6 +1,6 @@
 // 擂台摔角: a domed arena with a purple band and two spotlights.
 import * as THREE from 'three';
-import { pane, V, roof, W, D } from './kit.js?v=0.19.50';
+import { pane, V, roof, W, D } from './kit.js?v=0.19.51';
 
 export default function ring(paint) {
   const g = new THREE.Group(), h = 1.8, r = 1.75;
