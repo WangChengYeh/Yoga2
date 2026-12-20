@@ -413,7 +413,7 @@ try {
       let why=null; if(drawnAfter===0){ const f3=F(), r0=performance.now(); let ticks=0; await new Promise(ok=>{ const tick=()=>{ ticks++; if(performance.now()-r0<1500) requestAnimationFrame(tick); else ok(); }; requestAnimationFrame(tick); });
         const log=JSON.parse(localStorage.getItem('yoga2.runtime.v1')||'{}').events||[];
         why={ hidden:document.hidden, visibility:document.visibilityState, pause:P(), menuOpen:m.open, phase:L.state.phase, showTime:L.showTime, framesLater:F()-f3, rafTicks:ticks, errors:log.filter(e=>/error|fail/i.test(e.type||'')).slice(-4) }; }
-      return {t1,tOpen,t2,t3,ran,mOpen,mAfter,phase,held,let_go,drawnOpen,drawnAfter,why};`);
+      return {t1,tOpen,t2,t3,ran,mOpen,mAfter,phase,held,let_go,drawnOpen,drawnAfter,why,seen:document.visibilityState,focus:document.hasFocus()};`); // seen: a page sent behind another has its timers slowed (two runs: 0.3 s took 16)
     check('issue 578: the menu open stops the show; closed, it goes on from there', i578.phase === 'show' && Math.abs(i578.t2 - i578.tOpen) < .05 && i578.t3 > i578.t2 + i578.ran - 1 && i578.t3 < i578.t2 + i578.ran + 1, i578); // against the time that really went by: a busy machine's 2.5 s were 8
     check('issue 578: the menu holds the one pause (lesson, levels, voice are its parts) and lets go of it', i578.held.paused === true && String(i578.held.reasons) === 'menu' && ['lesson', 'levels', 'voice'].every(n => i578.held.parts?.includes(n)) && i578.let_go.paused === false, { held: i578.held, let_go: i578.let_go });
     // Issue 627 (「去健身房失敗」): a code file the page will not load again (iOS 27) is told apart from a server that is down.
@@ -433,12 +433,26 @@ try {
     check('issue 618: the menu open, the 3D is not drawn (the last frame stays); closed, it draws again', i578.drawnOpen === 0 && i578.drawnAfter > 0, { drawnOpen: i578.drawnOpen, drawnAfter: i578.drawnAfter, ...(i578.why ? { why: i578.why } : {}) });
     // On the map she stands still mid-walk while the menu is open, and walks the rest after.
     const walk = await page(`${H} const m=document.getElementById('practice-settings'); const dist=(p,q)=>Math.hypot(p.x-q.x,p.z-q.z);
-      if(L.state.phase!=='map') await T.call('back_to_map',{}); await until(()=>L.state.phase==='map'&&!T.state.doing&&!T.state.busy,60000); await sleep(3000);
+      if(L.state.phase!=='map') await T.call('back_to_map',{}); await until(()=>L.state.phase==='map'&&!T.state.doing&&!T.state.busy,60000);
+      await T.call('back_to_mat',{}); await until(()=>!T.state.doing&&!T.state.busy,60000); await sleep(1500); // from the mat, south runs along the middle street: no door on the way (issue 1311 brought the doors nearer)
       const start=me(); T.call('walk',{direction:'south',distance_cm:800}); await until(()=>dist(me(),start)>.5,20000); const a=me();
       m.open=true; await sleep(500); const c=me(); await sleep(2500); const d=me(), phasePaused=L.state.phase; m.open=false;
       await sleep(600); await until(()=>!T.state.doing&&!T.state.busy,30000); const e=me();
       return {started:dist(start,a),whilePaused:dist(c,d),phasePaused,walkedAfter:dist(d,e),total:dist(start,e)};`);
     check('issue 578: on the map she stands still while the menu is open and walks on after', walk.started > .5 && walk.phasePaused === 'map' && walk.whilePaused < .02 && walk.walkedAfter > .5, walk);
+  }
+  // Issue 1298 (「點位置就是移動」; 2026-12-20 「The show stops and she walks over (the show continues after she arrives)」): a real tap
+  // on the floor in a show holds the one pause under 'walk'; the show stands still while she walks there and back, then goes on.
+  if (levels.length) {
+    const a = levels[0];
+    const i1298w = await page(`${H} if(L.state.phase!=='map'){ await T.call('back_to_map',{}); await until(()=>L.state.phase==='map'&&!T.state.doing&&!T.state.busy,60000); } // a show of its own, from its start
+      await T.call('go_level',{number:${a.number}}); await until(()=>L.state.phase==='show'&&L.state.level==='${a.id}',180000); await until(()=>L.showTime>2,20000); const c=document.querySelector('#viewport canvas'), r=c.getBoundingClientRect(), P=()=>window.__yoga2Pause?.()||{}, walking=()=>(P().reasons||[]).includes('walk'); const tried=[];
+      for (const [fx,fy] of [[.5,.85],[.35,.85],[.65,.85],[.5,.75],[.3,.72],[.7,.72],[.5,.65]]) { if (walking()) break; const x=r.left+r.width*fx, y=r.top+r.height*fy;
+        for (const type of ['pointerdown','pointerup']) c.dispatchEvent(new PointerEvent(type,{clientX:x,clientY:y,pointerId:31,bubbles:true,cancelable:true,isPrimary:true,pointerType:'touch'})); await sleep(50); tried.push([fx,fy]); }
+      const started=walking(), t0=L.showTime; await sleep(1500); const t1=L.showTime; const back=await until(()=>!walking(),30000); const t2=L.showTime; await sleep(1500); const t3=L.showTime;
+      const log=(JSON.parse(localStorage.getItem('yoga2.runtime.v1')||'{}').events||[]).filter(e=>e.type==='show'&&e.phase==='walk-aside').map(e=>e.code).slice(-8);
+      return {started,tried,t0,t1,t2,t3,back,log,phase:L.state.phase};`);
+    check('issue 1298: a tap on the floor in a show: it stands still while she walks there and back, then goes on', i1298w.started && Math.abs(i1298w.t1 - i1298w.t0) < .05 && i1298w.back && i1298w.t3 > i1298w.t2 + .5, i1298w);
   }
   // Issue 579 「無法向上/向下滑」: a menu opened during a show that ends meanwhile must not leave the camera switched off.
   {

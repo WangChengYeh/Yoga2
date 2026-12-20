@@ -22,6 +22,7 @@ import { createAvatarEnvelope, createAutoFraming, observeStageInsets, createStag
 import { setupCameraGestures, createStageGestures, createStageOwner } from './devices/touch/index.js?v=0.19.45';
 import { setupKeyboardRoom } from './devices/display/keyboard-room.js?v=0.19.45';
 import { createPause } from './flow/pause.js?v=0.19.45';
+import { createShowWalk } from './flow/show-walk.js?v=0.19.45';
 import { textureLimit, onContext, createLedger, ledgerLimit, groupTextureBytes, createDrawnPictures } from './devices/gpu/index.js?v=0.19.45';
 import { setupHintDisplay } from './devices/bars/hint.js?v=0.19.45';
 import { trackWebGLCompletion } from './devices/gpu/completion.js?v=0.19.45';
@@ -71,6 +72,7 @@ const failureLog=setupFailureLog({win:window}); window.__yoga2Failures=()=>failu
 // Everything the coach does stops and goes on together (pause.js, issue 578: 「暫停應該是一個模組，menu 開啟時就要
 // 通知暫停，所有的事情都可以暫停」). Whoever needs it holds it by name; these are the things that stand still.
 const pause=createPause({onChange:(on,reasons)=>runtimeLog.record('pause',{phase:on?'on':'off',code:reasons.join('+')||'none'}),onError:(name,what,error)=>failureLog.record('pause','PART_FAILED',{error,stage:`${name}.${what}`})});
+const showWalk=createShowWalk({pause,start:(x,y)=>levels?.walkTo?.(x,y)}); // a tap on the floor in a show: she walks there and back (issue 1298)
 {
   let lesson=false;
   pause.register('lesson',{pause(){lesson=Boolean(state.playing);if(lesson)dispatch({type:'pause',by:'pause'});},resume(){if(lesson)dispatch({type:'play'});lesson=false;}});
@@ -256,7 +258,7 @@ async function init() {
     places: () => [hallCats.group.visible && !playMode?.active() && !levels?.inLevel() && { key: 'hall', cats: hallCats, blockers: [], bare: true, busy: state.playing, hold: () => pause.hold('kitten'), letGo: () => pause.release('kitten') }, !levels?.inLevel() && playMode?.api.kittens].filter(Boolean).map(p => ({ ...p, eyes: herEyes() ?? { x: 0, y: 1.5, z: 0 } })) });
   carCameras = createCarCameras({ camera, scene, picture, small: Boolean(state.powerSaving), each: state.powerSaving ? 1 : 2, height: () => picture.canvas.clientHeight || innerHeight, onRuntime: (type, data) => runtimeLog.record(type, data), place: () => (!levels?.inLevel() && !kittenLook?.on && playMode?.api.taxi) || null });
   outfit = createOutfit({ camera, coach: () => (!coachName && !kittenLook?.on ? coachModel : null), room: () => Boolean(levels?.changing()), height: () => picture.canvas.clientHeight || innerHeight, limit: coachTextureLimit, tell: text => levels?.tellChanging(text), onRuntime: (type, data) => runtimeLog.record(type, data), onFailure: (module, code, data) => failureLog.record(module, code, data) });
-  createStageGestures({ element: picture.canvas, onTap: (x, y) => menu.close() || (carCameras?.on && carCameras.tap(x, y)) || outfit?.tap(x, y) || kittenLook?.tap(x, y, performance.now() / 1000) || carCameras?.tap(x, y) || playMode?.taxiStops.tap(x, y, picture.canvas.clientHeight || innerHeight) || levels?.tap(x, y), onRuntime: (type, data) => runtimeLog.record(type, data) });
+  createStageGestures({ element: picture.canvas, onTap: (x, y) => menu.close() || (carCameras?.on && carCameras.tap(x, y)) || outfit?.tap(x, y) || kittenLook?.tap(x, y, performance.now() / 1000) || carCameras?.tap(x, y) || playMode?.taxiStops.tap(x, y, picture.canvas.clientHeight || innerHeight) || levels?.tap(x, y) || showWalk.tap(x, y), onRuntime: (type, data) => runtimeLog.record(type, data) });
   // What a move or a pinch does to the camera, in every place (devices/touch/camera-gestures.js, issue 907).
   let moved = null; const tellMoved = () => { moved ||= setTimeout(() => { moved = null; runtimeLog.record('camera-set', { place: stageCamera.source, ...stageCamera.person.value }); }, 600); };
   setupCameraGestures(picture.canvas, { person: stageCamera.person, enabled: () => stageCamera.personCanMove, onChange: () => { levels?.endGlide(); practiceView?.unset(); tellMoved(); },
