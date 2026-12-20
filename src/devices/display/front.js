@@ -10,9 +10,9 @@ const fronts = new WeakMap(); // document → its front
 export function frontOf(document, window = globalThis) {
   if (fronts.has(document)) return fronts.get(document);
   const parts = new Set(); let gone = false, away = false;
-  const tell = what => { for (const part of [...parts]) { try { part[what]?.(); } catch (error) { setTimeout(() => { throw error; }); } } };
+  const tell = (what, event) => { for (const part of [...parts]) { try { part[what]?.(event); } catch (error) { setTimeout(() => { throw error; }); } } };
   const look = () => { const now = gone || Boolean(document.hidden); if (now === away) return; away = now; tell(away ? 'away' : 'back'); };
-  const events = [[document, 'visibilitychange', look], [window, 'pagehide', () => { gone = true; look(); tell('gone'); }], [window, 'pageshow', () => { gone = false; look(); }],
+  const events = [[document, 'visibilitychange', look], [window, 'pagehide', event => { gone = true; look(); tell('gone', event); }], [window, 'pageshow', () => { gone = false; look(); }],
     [window, 'focus', () => tell('focus')], [window, 'blur', () => tell('blur')]];
   const front = {
     get away() { return gone || Boolean(document.hidden); },

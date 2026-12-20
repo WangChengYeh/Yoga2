@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {setupRuntimeLog} from '../src/logs/runtime-log.js';
+import {setupRuntimeLog,startedBy} from '../src/logs/runtime-log.js';
+import { readFileSync } from 'node:fs';
 function harness(initial){const values=new Map(initial?[['yoga2.runtime.v1',initial]]:[]),events={},docEvents={};let writes=0;const storage={getItem:k=>values.get(k),setItem:(k,v)=>{writes++;values.set(k,v);}};const win={location:{href:'https://example.test/Yoga2/'},addEventListener:(t,f)=>events[t]=f,removeEventListener:t=>delete events[t]};const doc={hidden:false,addEventListener:(t,f)=>docEvents[t]=f,removeEventListener:t=>delete docEvents[t]};const log=setupRuntimeLog({win,doc,getStorage:()=>storage,now:()=> '2026-11-22T01:02:03Z'});return {log,events,docEvents,values,doc,get writes(){return writes;}};}
 test('runtime ring is bounded, deduplicates progress, and persists no arbitrary fields or error text',()=>{
  const h=harness();for(let i=0;i<100;i++)h.log.record('ai',{phase:'loading',question:'private',rgba:[1]});assert.equal(h.writes,2);
@@ -33,4 +34,15 @@ test('context mode and null active/loading survive persistent logs and previous-
 });
 test('1K selection and activation persist with the same diagnostic fields as larger modes',()=>{
  const h=harness();h.log.record('ai',{phase:'ready',selected:1024,loading:null,active:1024});const next=harness(h.values.get('yoga2.runtime.v1'));assert.equal(next.log.diagnostics.previous.events.at(-1).selected,1024);assert.equal(next.log.diagnostics.previous.events.at(-1).active,1024);h.log.dispose();next.log.dispose();
+});
+
+// Issue 1433 (「Crash」): the page began again after a pagehide and the bundle could not tell who reloaded it.
+test('issue 1433: app-start says how the page began and who reloaded it; pagehide says kept or dropped', () => {
+  const nav = (type, href = 'https://x/Yoga2/', restarts = null) => ({ performance: { getEntriesByType: () => [{ type }] }, location: { href }, sessionStorage: { getItem: () => restarts } });
+  assert.deepEqual(startedBy(nav('reload')), { code: 'reload', source: 'none' });
+  assert.deepEqual(startedBy(nav('navigate', 'https://x/Yoga2/?version=0.19.61&refresh=5')), { code: 'navigate', source: 'update' });
+  assert.deepEqual(startedBy(nav('reload', 'https://x/Yoga2/', JSON.stringify({ at: Date.now() - 4000 }))), { code: 'reload', source: 'missing-file' });
+  assert.deepEqual(startedBy({}), { code: 'unknown', source: 'none' });
+  const src = readFileSync('src/logs/runtime-log.js', 'utf8');
+  assert.match(src, /record\('app-start',startedBy\(win\)\)/); assert.match(src, /record\('pagehide',\{phase:event\?\.persisted\?'kept':'dropped'\}\)/);
 });

@@ -12,6 +12,17 @@ function entry(type,data,at){
  for(const key of ['requestedFPS','negotiatedFPS','analysisFPS'])if(Number.isFinite(data?.[key])&&data[key]>=0&&data[key]<=240)out[key]=data[key];
  return out;
 }
+// Issue 1433 (「Crash」: the page began again 0.3 s after it was left, and the bundle could not tell who reloaded it).
+// code: the browser's navigation type (navigate, reload, back_forward, prerender); source: the app's own reloads it can name:
+// 'update' (the version button: a refresh= in the address), 'missing-file' (index.html, a file had not come: yoga2.restarts
+// within 10 s), else 'none' (the person, or the browser itself: iPhone Safari reloads a page it took the memory of as 'reload').
+export function startedBy(win){
+ let code='unknown',source='none';
+ try{code=win.performance?.getEntriesByType?.('navigation')?.[0]?.type||'unknown';}catch{/* no timing */}
+ try{if(new URL(win.location.href).searchParams.has('refresh'))source='update';}catch{/* no address */}
+ try{const at=(JSON.parse(win.sessionStorage?.getItem('yoga2.restarts')||'null')||{}).at||0;if(source==='none'&&Date.now()-at<10000)source='missing-file';}catch{/* no session storage */}
+ return {code,source};
+}
 export function setupRuntimeLog({win=window,doc=document,getStorage=()=>win.localStorage,now=()=>new Date().toISOString()}={}){
  let storage,previous=null,events=[],active=!doc.hidden,disposed=false,persistence=false,lastFingerprint='';
  try{
@@ -26,8 +37,8 @@ export function setupRuntimeLog({win=window,doc=document,getStorage=()=>win.loca
   let source='unknown';try{const name=new URL(event.filename||'',win.location?.href).pathname.split('/').pop();if(/^[\w.-]+\.(?:m?js|wasm|html)$/.test(name))source=name;}catch{/* no source */}
   record(event.type==='unhandledrejection'?'unhandled-rejection':'js-error',{name:value?.name||'Error',hint,source,line:event.lineno,column:event.colno});
  }
- const unwatch=frontOf(doc,win).on({away(){active=false;record('background');},back(){active=true;record('foreground');},gone(){active=false;record('pagehide');}});
+ const unwatch=frontOf(doc,win).on({away(){active=false;record('background');},back(){active=true;record('foreground');},gone(event){active=false;record('pagehide',{phase:event?.persisted?'kept':'dropped'});}});
  win.addEventListener('error',error);win.addEventListener('unhandledrejection',error);
- record('app-start');
+ record('app-start',startedBy(win)); // how this page began: opened, reloaded (by whom, when the app knows), or back (issue 1433)
  return {record,get diagnostics(){return {schema:1,persistence,previousSessionUnclean:Boolean(previous?.unclean),previous,current:{version:APP_VERSION,active,events:events.map(e=>({...e}))},note:'Unclean does not prove a crash. Browser/OS termination may leave no final event; no dump or image can be captured after termination.'};},dispose(){if(disposed)return;active=false;record('disposed');disposed=true;win.removeEventListener('error',error);win.removeEventListener('unhandledrejection',error);unwatch();}};
 }
