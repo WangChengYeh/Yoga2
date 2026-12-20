@@ -1,4 +1,4 @@
-import { FACTORS } from './budget.js?v=0.19.42';
+import { FACTORS } from './budget.js?v=0.19.43';
 export const RENDER_FPS=[10,15,20,24,30,60],RESPONSE_SECONDS=[3,5,8,10,15,30];
 // Waits 30 s for the AI's answer everywhere (a phone's CPU answers in 10–15 s): a right answer late is fine, said the person.
 export const DEFAULT_RESPONSE_SECONDS=30;
