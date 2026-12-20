@@ -5,9 +5,9 @@
 // Moved by update(dt) only (a pause gives dt 0, so it stands still with the rest). It moves her (play-motion.js) and
 // tells the car where to stop (play-car.js); it draws nothing and knows no camera: play-mode.js reads `inside` to hide
 // her and `riding` for the shot behind the car.
-import { STOPS, nextStop } from './taxi-stops.js?v=0.19.66';
-import { SPEED } from './play-motion.js?v=0.19.66';
-import { routeTo } from './level-layout.js?v=0.19.66';
+import { STOPS, nextStop } from './taxi-stops.js?v=0.19.67';
+import { SPEED } from './play-motion.js?v=0.19.67';
+import { routeTo } from './level-layout.js?v=0.19.67';
 
 export const RIDE = Object.freeze({
   called: 12, // the empty taxi comes quickly (m/s): nobody waits a minute for it
