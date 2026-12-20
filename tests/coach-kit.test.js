@@ -28,7 +28,8 @@ test('coaches/README.md: its links, commands and fields are there', () => {
   for (const k of Object.keys(BODY)) assert.ok(guide.includes(`\`${k}\``), k); for (const label of ['換教練的 3D 模型（GLB）', '選擇教練 GLB', '還原預設教練 Luna']) { assert.ok(guide.includes(label)); assert.ok(read('src/index.html').includes(label), label); }
 });
 test("a person's own coach does not go into git", () => { assert.match(read('.gitignore'), /^coaches\/\*\.json$/m); assert.match(read('.gitignore'), /^coaches\/\*\.glb$/m); });
-test('every door leads to it', () => { for (const f of ['README.md', 'AGENTS.md', 'CLAUDE.md', 'docs/README.md', 'docs/GLB_IMPORT.md']) assert.match(read(f), /coaches\/README\.md/, f); });
+// The README no longer tells people to build with Claude Code (the person, 2026-12-20: 「不要再有Claude code 建置」).
+test('every door leads to it', () => { for (const f of ['AGENTS.md', 'CLAUDE.md', 'docs/README.md', 'docs/GLB_IMPORT.md']) assert.match(read(f), /coaches\/README\.md/, f); });
 test('Blender can be named by hand', () => assert.equal(findBlender({ COACH_BLENDER: '/x/blender' }, 'linux'), '/x/blender'));
 test('scripts/ready.sh coach: what is missing for a coach, and nothing about sending it', { skip: process.platform === 'win32' }, async () => {
   const { spawnSync } = await import('node:child_process'), { mkdtempSync, symlinkSync } = await import('node:fs'), { tmpdir } = await import('node:os');

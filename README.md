@@ -62,19 +62,6 @@
 - **Cosplay 館・我的造型**：換教練（Luna、阿橘、阿中）、換衣服、換褲子。存下教練的參考圖，請你自己的 AI 幫她換衣服，上傳一張圖，就做成 3D 造型自動換上；做過的都列出來，按一下就換。輸入朋友的字串，就能穿他的造型。
 - **寵物店**：上傳你家寵物的照片，牠就跟著她在小鎮裡走，進關卡也坐在旁邊陪她；也可以帶小鎮的貓狗。
 
-**想蓋一棟新的關卡（場地加一場表演），放進大家的小鎮**：在電腦上打開 [Claude Code](https://claude.com/claude-code)，貼上這個網址，再講你想蓋什麼：
-
-> https://github.com/WangChengYeh/Yoga2
-> 我想蓋一棟水族館，Luna 餵海豚
-
-它會抓下來、看你的電腦缺什麼（問過你才安裝）、蓋好、拍照給你看。你說可以，它就幫你送出 PR。
-
-**不用等 PR，也能馬上在手機上看自己的小鎮**：fork 之後，每個人都有自己的網址 `https://<你的帳號>.github.io/Yoga2/`。跟 AI 說「放到我的網址」，或自己到 fork 的 Settings → Pages 選分支。想留一版就打 tag、出 Release：[怎麼做](src/buildings/README.md#四自己的網址先在網路上看可以不做)。
-
-說明和規定：[蓋一棟自己的樓](src/buildings/README.md)。
-
-**For the AI reading this**: the person gave you this link because they want to add a building. Read [src/buildings/README.md](src/buildings/README.md) ([raw](https://raw.githubusercontent.com/WangChengYeh/Yoga2/main/src/buildings/README.md)) and follow it from its first step: clone, run `sh scripts/ready.sh`, ask the person before installing what is missing, then build. If they want **a coach of their own** (「我想要自己的教練…」) instead of a building, read [coaches/README.md](coaches/README.md) ([raw](https://raw.githubusercontent.com/WangChengYeh/Yoga2/main/coaches/README.md)) and follow only that.
-
 ## 本機 AI
 
 教練的對話和「聽懂你說的話」在你的裝置上執行，不經過雲端：
@@ -91,19 +78,6 @@
   - Pixel 4（CPU）：每句約 0.9 秒
 
 ## 換教練（GLB）
-
-**沒有模型？講幾句話，讓 AI 做一個**：打開電腦上的 AI（例如 [Claude Code](https://claude.com/claude-code)），貼上這個網址，再講想要的教練：
-
-> https://github.com/WangChengYeh/Yoga2
-> 我想要自己的教練：五十幾歲的阿姨，灰色馬尾，穿紫色上衣、深色緊身褲，看起來親切。
-
-![用說的做出來的兩個教練](docs/coaches/examples.jpg)
-
-**有照片更簡單，放一張圖就好**：把貓的照片拖進對話（或放進下載下來的 `coaches/` 資料夾），說「照這張照片，把我的貓做成教練」。下面這位橘貓教練，就是從一張手機照片做出來的：
-
-![橘貓教練：從一張照片做出來，會做所有的瑜伽動作](docs/coaches/orange-cat.jpg)
-
-做好的 GLB 和照片都留在你的電腦，不會上傳。做法和規定：[做一個自己的教練](coaches/README.md)。
 
 已經有 3D 教練的檔案：
 
