@@ -380,6 +380,7 @@ function animate(now) {
   // The person may turn the camera while paused: the picture is drawn again when the camera moved.
   // The menu is open (issue 618: 「Menu 開啟的時候，沒有把畫布停下」): the last frame stays; a show lays its shot again at the
   // moment it stands, with the person's turn and zoom, only when they changed, and a frame is drawn only when the camera moved.
+  { const was = voicePanel?.mouth?.amount ?? 0; voicePanel?.update(now); if ((voicePanel?.mouth?.amount ?? 0) !== was) picture.wiped(); } // her mouth goes with her voice, paused or not, the menu open or not; a held picture owes the frame it moved in (issue 1347)
   if (pause.reasons.includes('menu')) { lastPlay = 0; whoMoves(); const was = camera.matrixWorld.clone(), adj = JSON.stringify(stageCamera.person.value); pausedAdjust ??= adj; /* as it was when the menu opened */ if (levels?.drivesCoach() && adj !== pausedAdjust) levels.frame(); pausedAdjust = adj; if (!kittenLook?.on) stageCamera.update(); camera.updateMatrixWorld(); if (picture.owes || camera.matrixWorld.elements.some((v, i) => Math.abs(v - was.elements[i]) > 1e-6)) { framesDrawn++; drawn.look(scene); picture.draw(scene, camera); } return; }
   pausedAdjust = null; // the menu is shut: the next time it opens starts from what is there then (one frame was drawn at the opening, release test 618)
   const cpuStarted=performance.now();
@@ -410,7 +411,6 @@ function animate(now) {
   kittenLook?.update(performance.now() / 1000); const ownEyes = Boolean(kittenLook?.inside || levels?.fromEyes); if (coachModel && coachModel.visible === ownEyes) coachModel.visible = !ownEyes; // from her own eyes she is not drawn: a kitten, a show's eyes part (「看…都是第一人視角」)
   whoMoves();
   if (!kittenLook?.on) stageCamera.update();
-  voicePanel?.update(now); // her mouth goes with her voice, paused or not: shut whenever she is not speaking (issue 1347)
   bars.scores.refresh();
   // The need for the microphone changed (a show's music began or ended, the mouth moved): act on it now, not at the next 3 s check.
   { const need = micNeededNow(); if (need !== micNeed) { micNeed = need; runtimeLog.record('mic-need', { phase: need ? 'on' : 'off', code: levels?.drivesCoach() ? 'show' : 'none' }); defaultMedia?.check(); } }

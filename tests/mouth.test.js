@@ -39,5 +39,10 @@ test('a coach with no mouth target keeps working', () => {
 // 'voice' part was not paused, and any pause pauses it while her lines still play. Her mouth follows her voice alone.
 test('issue 1347: the frame loop moves her mouth whatever is paused', () => {
   const app = readFileSync('src/app.js', 'utf8');
-  assert.match(app, /^  voicePanel\?\.update\(now\);/m); assert.doesNotMatch(app, /isPaused\('voice'\)\) voicePanel\?\.update/);
+  assert.doesNotMatch(app, /isPaused\('voice'\)\) voicePanel\?\.update/);
+  // ... and before the menu's early return (desktop release test on 0.19.61: 49 frames spoken, mouth open 0, the menu open);
+  // with the menu open the held picture is drawn again when her mouth moves.
+  const update = app.indexOf('voicePanel?.update(now)'), menu = app.indexOf("if (pause.reasons.includes('menu'))");
+  assert.ok(update > 0 && update < menu, 'her mouth is updated before the menu branch returns');
+  assert.match(app, /voicePanel\?\.update\(now\); if \(\(voicePanel\?\.mouth\?\.amount \?\? 0\) !== was\) picture\.wiped\(\);/);
 });
