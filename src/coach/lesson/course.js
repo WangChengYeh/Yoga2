@@ -55,6 +55,10 @@ export function useCourse(course = null) {
   COURSE_DURATION = LESSONS.reduce((sum, lesson) => sum + lesson.duration, 0);
   return COURSE;
 }
+// Which course this is: a course a level, the Tour or Yoga teaches is one of COURSES under a name of its own, `from` saying
+// which (issue 1401). The course menu lists every course, always, with this one open.
+export const courseOf = (course = COURSE) => course?.from || course?.id;
+export const menuCourses = (course = COURSE, courses = COURSES) => courses.some(c => c.id === courseOf(course)) ? courses : [...courses, course];
 export const lessonStart = (index) => LESSONS.slice(0, index).reduce((sum, lesson) => sum + lesson.duration, 0);
 const clamp = (time, duration) => Math.max(0, Math.min(duration, Number.isFinite(time) ? time : 0));
 

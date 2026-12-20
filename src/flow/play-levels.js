@@ -45,7 +45,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
   let showQuiet = null;
   // The menu's Tour (the person, 2026-12-14: 「menu 里边有一个叫 demo 的…把每一个关都走一次，然后走完就可以结束」;
   // 2026-12-15: 「把demo 改成tour, tour 從第一關開始」).
-  const tour = createTour({ levels: () => order.filter((l, i) => l.kind === 'hall' || (isLesson(l) && open(i))), at: () => state, go: number => flow.command({ name: 'go_level', arguments: { number } }, 'tour'), taught: () => course.complete(), courses: allCourses, teach: c => { if (playMode.active()) mode(false); course.use({ id: `yoga:${c.id}`, name: `瑜伽館・${c.name}`, lessons: c.lessons }); course.start(); },
+  const tour = createTour({ levels: () => order.filter((l, i) => l.kind === 'hall' || (isLesson(l) && open(i))), at: () => state, go: number => flow.command({ name: 'go_level', arguments: { number } }, 'tour'), taught: () => course.complete(), courses: allCourses, teach: c => { if (playMode.active()) mode(false); course.use({ id: `yoga:${c.id}`, from: c.id, name: `瑜伽館・${c.name}`, lessons: c.lessons }); course.start(); },
     inTown: () => playMode.active(), toTown: () => { mode(true); render(); }, dispatch: event => dispatch(event), say: text => say(text), speaking: () => speaking(), onRuntime });
   let venue = null, show = null, samples = [], token = 0, driving = false, soundBlocked = false;
   // Play mode switched by the level itself (not by the person): playModeChanged ignores these.
@@ -177,7 +177,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
     if (state.phase === 'result' && event.type === 'next') { const next = after(level()); if (next) return viaMap(next.id); }
     // 第 1 關 is the yoga hall: at its door she goes back in (play mode off), not a level.
     // There its whole course (基本課程一) starts from the beginning by itself (issue 210: no 「繼續」 to press).
-    if (event.type === 'go' && LEVELS.find(l => l.id === event.id)?.kind === 'hall') { if (playMode.active()) { mode(false); const taught = levelCourse(event.id, { order }); course.use({ id: `level:${event.id}`, name: `瑜伽館・${taught.name}`, lessons: taught.lessons }); course.start(); } return true; } // its whole course from the start (level-course.js)
+    if (event.type === 'go' && LEVELS.find(l => l.id === event.id)?.kind === 'hall') { if (playMode.active()) { mode(false); const taught = levelCourse(event.id, { order }); course.use({ id: `level:${event.id}`, from: taught.id, name: `瑜伽館・${taught.name}`, lessons: taught.lessons }); course.start(); } return true; } // its whole course from the start (level-course.js)
     const before = state;
     state = reduceLevel(state, event, { order, isOpenAt: open });
     if (state === before) return false;
@@ -309,7 +309,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
       player.settleAt(last);
       // One whole course a level, in the courses' order (level-course.js).
       const taught = levelCourse(here.id, { order });
-      course.use({ id: `level:${here.id}`, name: taught ? `${here.name}・${taught.name}` : here.name, lessons: taught?.lessons || [] });
+      course.use({ id: `level:${here.id}`, from: taught?.id, name: taught ? `${here.name}・${taught.name}` : here.name, lessons: taught?.lessons || [] });
       samples = [];
       dispatch({ type: 'at-mat' });
       return;

@@ -35,3 +35,14 @@ test('courses have unique ids, only known lessons, and each can be chosen by voi
   }
   assert.equal(classifyControl(`課程${COURSES.length + 1}`)?.id, undefined, 'a course that does not exist is not chosen');
 });
+
+// Issue 1401 「剛進來有全部課程，點了tour, yoga, 就只有一堂」.
+test('issue 1401: the course menu lists every course while a level, the Tour or Yoga teaches one of them', async () => {
+  const { COURSES, useCourse, courseOf, menuCourses } = await import('../src/coach/lesson/course.js');
+  const two = COURSES[1], used = useCourse({ id: `yoga:${two.id}`, from: two.id, name: `瑜伽館・${two.name}`, lessons: two.lessons });
+  assert.equal(courseOf(used), two.id); assert.deepEqual(menuCourses(used).map(c => c.id), COURSES.map(c => c.id));
+  const own = { id: 'level:x', name: 'x', lessons: [] }; assert.equal(menuCourses(own).length, COURSES.length + 1, 'a course of no list is shown beside them');
+  useCourse(null);
+  const src = (await import('node:fs')).readFileSync('src/flow/play-levels.js', 'utf8');
+  const uses = src.split('\n').filter(l => l.includes('course.use(')); assert.ok(uses.length >= 3); for (const l of uses) assert.match(l, /course\.use\(\{ id: .*, from: /, 'every course a level uses says which course it is');
+});
