@@ -410,7 +410,7 @@ function animate(now) {
   kittenLook?.update(performance.now() / 1000); const ownEyes = Boolean(kittenLook?.inside || levels?.fromEyes); if (coachModel && coachModel.visible === ownEyes) coachModel.visible = !ownEyes; // from her own eyes she is not drawn: a kitten, a show's eyes part (「看…都是第一人視角」)
   whoMoves();
   if (!kittenLook?.on) stageCamera.update();
-  if (!pause.isPaused('voice')) voicePanel?.update(now);
+  voicePanel?.update(now); // her mouth goes with her voice, paused or not: shut whenever she is not speaking (issue 1347)
   bars.scores.refresh();
   // The need for the microphone changed (a show's music began or ended, the mouth moved): act on it now, not at the next 3 s check.
   { const need = micNeededNow(); if (need !== micNeed) { micNeed = need; runtimeLog.record('mic-need', { phase: need ? 'on' : 'off', code: levels?.drivesCoach() ? 'show' : 'none' }); defaultMedia?.check(); } }

@@ -28,3 +28,7 @@ test('issue 1421: nobody else opens or closes it; the menu switch is 強制打�
   assert.match(panel, /debugView=createDebugView\(/); assert.match(panel, /enabled:\(\)=>Boolean\(debugView\?\.shown\)/);
   for (const f of ['src/coach/watch/pose-panel.js', 'src/app.js', 'src/flow/report-panel.js']) assert.doesNotMatch(readFileSync(f, 'utf8'), /classList\.toggle\('camera-debug-visible'/, `${f} leaves it to debug-view.js`);
 });
+
+test('issue 1427: the release test checks the view is open by itself in a lesson', () => {
+  assert.match(readFileSync('scripts/release-test.mjs', 'utf8'), /issue 1427: in a lesson the camera\/skeleton view is open by itself/);
+});

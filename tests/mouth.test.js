@@ -1,5 +1,6 @@
 // The coach's mouth while she speaks (issue 1347: 「需要對嘴、不一定要露牙」).
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { createMouthMotion, mouthAmount, syllables, SYLLABLES_A_SECOND } from '../src/coach/watch/mouth.js';
@@ -32,4 +33,11 @@ test('issue 1347: Luna has a mouthOpen target that opens her jaw a little, below
 
 test('a coach with no mouth target keeps working', () => {
   const mouth = createMouthMotion(new THREE.Group()); assert.equal(mouth.supported, false); assert.doesNotThrow(() => mouth.setAmount(1));
+});
+
+// Issue 1347 (desktop release test, 2026-12-20: 13 frames spoken, mouth open 0): the frame loop moved her mouth only when the
+// 'voice' part was not paused, and any pause pauses it while her lines still play. Her mouth follows her voice alone.
+test('issue 1347: the frame loop moves her mouth whatever is paused', () => {
+  const app = readFileSync('src/app.js', 'utf8');
+  assert.match(app, /^  voicePanel\?\.update\(now\);/m); assert.doesNotMatch(app, /isPaused\('voice'\)\) voicePanel\?\.update/);
 });
