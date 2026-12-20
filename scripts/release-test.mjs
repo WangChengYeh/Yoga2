@@ -197,6 +197,10 @@ try {
     const c = m.createPoseCompare(); const x = c.update(lm, her, 'check', 0); const cv = document.createElement('canvas'); cv.width = 600; cv.height = 800;
     d.drawPoseCompare(cv.getContext('2d'), cv, x, 0, {}); return { her: true, joints: x.rows.filter(r => r.cur != null).length, score: Math.round(x.score) };`);
   check('issue 1445: 骨架對齊比對 — her own pose compared with itself scores 100 on every joint it has', i1445.her && i1445.joints >= 10 && i1445.score >= 99, i1445);
+  // 「也換成它的」: 像教練 is its score in tenths, the hint and the voice its joint most off with its cue.
+  const i1445b = await page(`const v = new URL(document.querySelector('script[src*="app.js"]').src), m = await import(new URL('./coach/watch/pose-compare.js' + v.search, v).href);
+    const j = m.JOINTS[2], off = m.withCompare({ inFrame: 9 }, { score: 50, worst: { j, diff: 30 } }), on = m.withCompare({ inFrame: 9 }, { score: 100, worst: null }); return { off, on, cue: j.cue };`);
+  check('issue 1445: 像教練 is its score (100 % → 9), the AI hint its joint most off with its cue', i1445b.on.match === 9 && i1445b.off.match === 5 && i1445b.off.worst?.advice === i1445b.cue, i1445b);
   // Issue 1434 「除錯的還在？可是camera 關閉」: the camera turned off closes it; on again, open.
   const i1434 = await page(`const $=id=>document.getElementById(id), d=()=>window.__yoga2Camera?.()?.debugView||{}, sleep=ms=>new Promise(r=>setTimeout(r,ms)); $('camera-toggle').click(); for(let i=0;i<30&&d().shown;i++)await sleep(100); const off=d(); $('camera-toggle').click(); for(let i=0;i<80&&!d().shown;i++)await sleep(100); return {off, on:d()};`);
   check('issue 1434: in a lesson the camera off closes the camera/skeleton view, on again opens it', i1434.off.shown === false && i1434.on.shown === true, i1434);

@@ -1,6 +1,7 @@
 import { motionAt, ALL_LESSONS } from '../lesson/course.js?v=0.19.66';
 import { observePose, feedbackWindow, feedbackKey, REQUIRED_POINTS } from './pose-rules.js?v=0.19.66';
 import { bodyTarget, bodyMetrics, bodyChecks } from './pose-body.js?v=0.19.66';
+import { CLOSE } from './pose-compare.js?v=0.19.66';
 
 // Deterministic frontal image-plane comparison against the same course motion
 // parameters that drive Luna. No rendered avatar, AI model or world-depth claims.
@@ -35,7 +36,7 @@ export function coursePoseTarget(frame) {
     body:bodyTarget(motion),coordinates:'frontal-image-2d',depthEvaluated:false};
 }
 const unknown = (code,message,now) => ({schema:1,source:'original-mediapipe',status:'unknown',code,message,kind:'setup',valid:false,confidence:0,capturedAt:null,evaluatedAt:now,expiresAt:null,target:null,metrics:null,hints:[]});
-export function evaluatePose(data,frame,{now,playing=false,aspect=1,activeCodes=new Set(),standing=null}={}) {
+export function evaluatePose(data,frame,{now,playing=false,aspect=1,activeCodes=new Set(),standing=null,compared=null}={}) {
   if(!Number.isFinite(now)||!Number.isFinite(data?.capturedAt)||data.capturedAt>now||now-data.capturedAt>POSE_TTL_MS)
     return unknown('stale','相機關節資料已過期，等待新的觀察。',now);
   if(!Number.isFinite(aspect)||aspect<=0)return unknown('invalid-aspect','相機尺寸尚未就緒，暫停動作判斷。',now);
@@ -67,31 +68,14 @@ export function evaluatePose(data,frame,{now,playing=false,aspect=1,activeCodes=
     expiresAt:data.capturedAt+POSE_TTL_MS,target,metrics:Object.fromEntries(Object.entries(metrics).map(([k,v])=>[k,round(v)])),hints:[]};
   if(!playing||frame.complete)return {...base,status:'paused',code:'positioned',message:gate.message,kind:'info',valid:false};
   if(target.phase.endsWith('transition'))return {...base,status:'transition',code:'transition',message:'動作銜接中，停留時再比較。',kind:'info',valid:false};
-  const hints=[];
-  const add=(code,joint,measured,expected,error,enter,exit,message)=>{
-    const tolerance=activeCodes.has(code)?exit:enter;
-    if(error>tolerance)hints.push({code,joint,severity:'correction',confidence,measured:round(measured),target:expected,error:round(error),tolerance,
-      ttlMs:Math.max(0,base.expiresAt-now),expiresAt:base.expiresAt,message});
-  };
-  // Folds, squats, twists and lunges: measured in 3D (pose-body.js); the flat-picture arm checks
-  // rest while the body bends or turns.
-  for(const check of bodyChecks(target.body,body))add(...check);
-  if(target.body.armsInPicture)for(const side of ['left','right']){
-    const label=side==='left'?'左':'右',elevation=metrics[side+'ArmElevation'],elbow=metrics[side+'Elbow'],wantElbow=target[side+'Elbow'],wantArm=target[side+'ArmElevation'];
-    if(wantElbow>=170)add(`${side}-elbow-bent`,`${side}Elbow`,elbow,180,180-elbow,35,25,`畫面中${label}肘較彎；可在舒適範圍內伸展。`);
-    else add(`${side}-elbow-angle`,`${side}Elbow`,elbow,wantElbow,Math.abs(elbow-wantElbow),30,22,`留意你的${label}手肘，彎成直角、前臂朝上。`);
-    // One arm overhead (alternate): high enough counts; reaching higher is not a mistake.
-    const oneUp=wantArm>120&&target.symmetry>60;
-    add(`${side}-arm-elevation`,`${side}Shoulder`,elevation,wantArm,oneUp?Math.max(0,wantArm-elevation):Math.abs(elevation-wantArm),oneUp?40:25,oneUp?32:18,
-      oneUp?`舉起你自己的${label}手，往上延伸。`:wantArm<45&&target.symmetry>60?`${label}手輕鬆放在身側。`:`留意你的${label}上臂高度，跟隨教練並維持舒適幅度。`);
-  }
-  if(target.body.armsInPicture&&target.symmetry<=60)add('arm-asymmetry','shoulders',metrics.armAsymmetry,target.symmetry,Math.abs(metrics.armAsymmetry-target.symmetry),25,18,'畫面中雙臂高度有落差，請留意左右手。');
-  if(target.body.fold===null&&target.body.knee===null)add('torso-direction','torso',metrics.torsoLean,target.torsoLean,trunkError(metrics.torsoLean,target),12,8,
-    target.phase.startsWith('side-')?`目前目標是向你的${target.torsoLean>0?'右':'左'}側輕輕伸展。`:'畫面中身體有側傾，請留意回到舒適站姿。');
-  if(target.feetWidth)add('feet-width','ankles',metrics.feetWidth,target.feetWidth,target.feetWidth-metrics.feetWidth,0,-.15,'雙腳再往兩側打開一些，踩穩地面。');
-  const first=hints[0];
-  return {...base,status:first?'correction':'matched',valid:true,code:first?.code||`${frame.lesson.id}-matched`,kind:first?'hint':'observed',
-    message:first?.message||ALL_LESSONS[frame.lesson.id]?.matchedMessage||'影像平面的動作接近課程目標，維持自然呼吸。',hints};
+  // 骨架對齊比對 (pose-compare.js, issue 1445; the person: 「也換成它的」): the one correction is the joint most off against the
+  // coach's own skeleton now, said by its cue; nothing more than 8° off is matched. No coach skeleton, nothing to compare.
+  if(!compared?.rows)return {...base,...unknown('no-coach','等待教練骨架，暫停動作判斷。',now),capturedAt:data.capturedAt};
+  const worst=compared.worst,off=worst&&worst.diff>CLOSE;
+  const hints=off?[{code:`joint-${worst.j.key}`,joint:worst.j.key,severity:'correction',confidence,measured:round(worst.cur),target:round(worst.tgt),error:round(worst.diff),tolerance:CLOSE,
+    ttlMs:Math.max(0,base.expiresAt-now),expiresAt:base.expiresAt,message:`${worst.j.cue}。`}]:[];
+  return {...base,score:round(compared.score),status:off?'correction':'matched',valid:true,code:off?hints[0].code:`${frame.lesson.id}-matched`,kind:off?'hint':'observed',
+    message:off?hints[0].message:'很接近教練示範，保持呼吸與穩定。',hints};
 }
 
 // Require independent samples, not render frames. No old correction/praise is
