@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { STOPS, SIGN, createTaxiStops, otherStop } from '../src/coach/roam/taxi-stops.js';
+import { STOPS, SIGN, createTaxiStops, ROUND, nextStop } from '../src/coach/roam/taxi-stops.js';
+const otherSide = id => (id === 'east' ? 'west' : 'east');
 import { createTaxiRide, RIDE } from '../src/coach/roam/taxi-ride.js';
 import { createCar, CAR_LOOP, carAt, CAR } from '../src/coach/roam/play-car.js';
 import { createPlayCoach } from '../src/coach/roam/play-motion.js';
@@ -22,7 +23,7 @@ const world = (start = 0) => { const coach = createPlayCoach(), car = createCar(
 test('a stop on the left and one on the right: off the road, at its edge, clear of everything in the town', () => {
   // Beyond the houses on both sides, where the middle street meets the car's road (issues 1070, 1285).
   const edge = gateSpots(GATES_PER_MAP, [], TOWN.left).concat(gateSpots(GATES_PER_MAP)).map(footprint);
-  assert.ok(STOPS.west.x < Math.min(...edge.map(f => f.x0)) && STOPS.east.x > Math.max(...edge.map(f => f.x1)) && STOPS.west.x === -(ROAD.west - ROAD.width / 2 - .7) && STOPS.east.x === ROAD.x - ROAD.width / 2 - .7); assert.equal(otherStop('west'), 'east'); assert.equal(otherStop('east'), 'west'); assert.equal(otherStop('hill'), 'east');
+  assert.ok(STOPS.west.x < Math.min(...edge.map(f => f.x0)) && STOPS.east.x > Math.max(...edge.map(f => f.x1)) && STOPS.west.x === -(ROAD.west - ROAD.width / 2 - .7) && STOPS.east.x === ROAD.x - ROAD.width / 2 - .7); assert.deepEqual([...ROUND], ['west', 'hill', 'east']); assert.deepEqual(ROUND.map(nextStop), ['hill', 'east', 'west']);
   for (const at of FLAT) for (const [x, z, r] of [[at.x, at.z, .3], [...at.sign, .1]]) {
     const off = offRoad(x, z) - ROAD.width / 2; assert.ok(off > r && off < 1.2, `${at.id} ${off}`); assert.ok(x < WALK.x && x > -WALK.west && z > WALK.north && z > SHORE_Z); assert.ok(!inHouse(x, z));
     for (const [tx, tz] of [...TREES, ...ROUND_TREES, ...STONES, ...LAMPS, ...FLOWERS, ...GROWS.map(g => [g[0], g[2]])]) assert.ok(Math.hypot(tx - x, tz - z) > r + .8, `${at.id}: ${tx},${tz} beside it`);
@@ -34,9 +35,9 @@ test('she walks to a stop, and from anywhere on the road back into the town, rou
   const from = [[0, 0], [9, -10], [-27, 13], [18, -14], [-18, 0], ...[-1, 1].flatMap(k => [[k * ROAD.x, -15], [k * ROAD.x, 10], [k * 30, ROAD.z], [k * 37.5, 0], [k * 18, ROAD.z - 3], [k * 36, 16]])] /* on the walkways, between the houses, and on the car's road round the town (issue 1285) */, to = [...FLAT, ...gateSpots(GATES_PER_MAP)];
   for (const a of from) for (const b of to) { let was = a; for (const p of routeTo({ x: a[0], z: a[1] }, b)) { for (let k = 0; k <= 1; k += .02) assert.ok(!inHouse(was[0] + (p[0] - was[0]) * k, was[1] + (p[1] - was[1]) * k), `${a} → ${b.x},${b.z} through a house`); was = p; } assert.deepEqual(was, [b.x, b.z]); }
 });
-test('the whole ride, from either stop, wherever the taxi is: walk, get in, round the city, get out at the other end', () => {
+test('the whole ride to a stop said, from either stop, wherever the taxi is: walk, get in, round the city, get out at the other end', () => {
   for (const id of ['west', 'east']) for (const start of [0, 60, 150, 220]) {
-    const w = world(start), to = STOPS[otherStop(id)]; assert.equal(w.ride.call(id), true); let t = 0, inside = 0, far = 0;
+    const w = world(start), to = STOPS[otherSide(id)]; assert.equal(w.ride.call(id, to.id), true); let t = 0, inside = 0, far = 0;
     for (; w.ride.on && t < 120; t += 1 / 30) { w.step(1 / 30); if (w.ride.inside) { inside += 1 / 30; far = Math.max(far, w.coach.state.z); } else assert.ok(w.coach.state.z < ROAD.z - 2); }
     assert.deepEqual(w.seen, ['walk', 'wait', 'door', 'in', 'ride', 'out', 'done']); assert.ok(t < 95, `${id} ${start}: ${t.toFixed(0)} s`); // the road runs on to the sand past the long main street (issue 1285) assert.ok(inside > 12 && inside < 35, `${inside}`); assert.ok(far > 2, 'by the road south of the city');
     while (w.coach.state.busy) w.step(1 / 30); assert.ok(Math.hypot(w.coach.state.x - to.x, w.coach.state.z - to.z) < .05); assert.equal(w.car.arrived, false);
@@ -44,15 +45,16 @@ test('the whole ride, from either stop, wherever the taxi is: walk, get in, roun
   }
 });
 test('asked for something else she gets out at once, beside the taxi on the town\'s side, and the taxi goes on', () => {
-  for (const until of ['walk', 'wait', 'door', 'in', 'ride', 'out']) {
-    const w = world(); w.ride.call('west'); for (let k = 0; k < 9000 && w.ride.state.phase !== until; k++) w.step(1 / 30); assert.equal(w.ride.state.phase, until); for (let k = 0; k < (until === 'ride' ? 300 : 3); k++) w.step(1 / 30);
+  for (const until of ['walk', 'wait', 'door', 'in', 'ride', 'halt', 'out']) {
+    const w = world(); w.ride.call('west', until === 'halt' ? null : 'east'); for (let k = 0; k < 9000 && w.ride.state.phase !== until; k++) w.step(1 / 30); assert.equal(w.ride.state.phase, until); for (let k = 0; k < (until === 'ride' ? 300 : 3); k++) w.step(1 / 30);
     assert.equal(w.ride.cancel('command'), true); assert.equal(w.ride.on || w.ride.inside, false); assert.equal(w.seen.at(-1), 'done:command'); const s = w.coach.state, c = w.car.state;
+    if (until === 'halt') assert.ok(Math.hypot(s.x - STOPS.hill.x, s.z - STOPS.hill.z) < .05, 'stood at the stop on the hill (the first on the way round): out there');
     if (until === 'ride') { assert.ok(Math.abs(Math.hypot(s.x - c.x, s.z - c.z) - 1.5) < .01); assert.ok(offRoad(s.x, s.z) < ROAD.width / 2); w.coach.go(routeTo(s, gateSpots(1)[0])); }
     for (let k = 0; k < 900; k++) w.step(1 / 30); assert.ok(Math.hypot(w.car.state.x - c.x, w.car.state.z - c.z) > 1); assert.equal(w.ride.cancel('again'), false);
   }
 });
 test('a second tap: the same stop changes nothing, the other one while she still walks sends her there', () => {
-  const w = world(); w.ride.call('west'); assert.equal(w.ride.call('west'), false); assert.equal(w.ride.call('east'), true); assert.equal(w.ride.state.from, 'east');
+  const w = world(); w.ride.call('west'); assert.equal(w.ride.call('west'), false); assert.equal(w.ride.call('east'), true); assert.equal(w.ride.state.from, 'east'); assert.equal(w.ride.state.off, null, 'none said: round and round');
   while (w.ride.state.phase !== 'ride') w.step(1 / 30); assert.equal(w.ride.call('west'), false); assert.equal(w.ride.call('nowhere'), false);
   const s = w.car.state; w.ride.update(0); w.car.update(0); assert.equal(w.car.state.z, s.z, 'paused, it stands still');
 });
@@ -82,7 +84,9 @@ test('in the town: 「坐計程車」 hides her while she is in it, the camera r
     assert.equal(play.run(taxi), null, 'not in the hall'); play.setMode(true); assert.match(play.run(taxi), /計程車/); run(inCar); for (let i = 0; i < 200; i++) { now += 33; play.update(.033); }
     assert.equal(coachStage.visible, false); assert.equal(play.state.shot, 'ride'); const c = play.api.car, d = camera.position, behind = (d.x - c.x) * Math.sin(c.heading) + (d.z - c.z) * Math.cos(c.heading); assert.ok(behind < -5 && d.y < 8, `${behind} ${d.y}`);
     play.run([checkTool('camera', { action: 'closer' })]); assert.ok(inCar(), 'the camera is no reason to get out');
-    run(() => !play.api.ride); assert.equal(coachStage.visible, true); assert.match(said.at(-1), /到了/); assert.ok(Math.abs(play.state.x) > 15);
+    run(() => play.api.ride?.phase === 'halt'); assert.equal(coachStage.visible, false, 'at a stop on the way round she stays in'); assert.match(said.at(-1), /到了。要下車/); const at = play.api.ride.to;
+    run(() => play.api.ride?.phase === 'ride' && play.api.ride.to !== at); assert.equal(play.api.ride.to, nextStop(at), 'and on to the next stop');
+    assert.equal(play.goTo(gateSpots(1)[0]), true); assert.notEqual(play.api.ride?.off, null, 'a place tapped: out at the stop nearest it'); run(() => !play.api.ride); assert.equal(coachStage.visible, true); assert.match(said.at(-2) + said.at(-1), /到了，下車/);
     for (const out of [() => play.go([[0, 0]]), () => play.run([checkTool('jump', { times: 1 })]), () => play.place(0, 0), () => play.setWorld(false), () => play.setMode(false)]) {
       play.setMode(true); play.setWorld(true); play.run(taxi); run(inCar); play.update(.033); assert.equal(coachStage.visible, false); out(); play.update(.033); assert.equal(play.api.ride, null); assert.equal(coachStage.visible, true);
     }
@@ -117,4 +121,15 @@ test('issue 1301: the nearest free taxi along the road comes; one already called
   const way = c => c.wayTo(STOPS.east.s), nearest = [...cars].sort((a, b) => way(a) - way(b))[0];
   coach.place(STOPS.east.x - 3, STOPS.east.z, 0); assert.ok(ride.call('east', 'west')); assert.equal(ride.car, nearest); assert.ok(nearest.busy && cars.filter(c => c.busy).length === 1);
   const other = createTaxiRide({ coach: createPlayCoach(), cars }); other.call('west', 'east'); assert.notEqual(other.car, nearest, 'a taxi already called is not called again');
+});
+
+// Issue 1376 「北站南站山頂站三站一個完整循環、沒有點哪裡要下車就一直坐車」.
+test('issue 1376: with no stop said the taxi goes round all three stops, stands at each, and she stays in; told, she gets out there', () => {
+  const w = world(); assert.equal(w.ride.call('west'), true); const stops = []; let t = 0;
+  for (; t < 400 && stops.length < 4; t += 1 / 30) { w.step(1 / 30); const s = w.ride.state; if (s?.phase === 'halt' && stops.at(-1) !== s.to) { stops.push(s.to); assert.ok(w.ride.inside, 'in the taxi at the stop'); assert.ok(Math.hypot(w.coach.state.x - w.car.state.x, w.coach.state.z - w.car.state.z) < .01); } }
+  assert.deepEqual(stops, ['hill', 'east', 'west', 'hill'], 'round all three, and round again'); assert.equal(w.seen.includes('out'), false, 'nobody said where: she never got out');
+  assert.equal(w.ride.getOff('east'), true); assert.equal(w.ride.state.off, 'east'); for (; w.ride.on && t < 900; t += 1 / 30) w.step(1 / 30);
+  assert.equal(w.ride.on, false); while (w.coach.state.busy) w.step(1 / 30); assert.ok(Math.hypot(w.coach.state.x - STOPS.east.x, w.coach.state.z - STOPS.east.z) < .05, 'out at the stop she was told');
+  const v = world(); v.ride.call('east'); while (v.ride.state?.phase !== 'halt') v.step(1 / 30); const here = v.ride.state.to; assert.equal(v.ride.getOff(here), true); assert.equal(v.ride.state.phase, 'out', 'told at the stop she stands at: out at once');
+  assert.equal(world().ride.getOff('east'), false, 'not in a taxi: nothing to get out of');
 });

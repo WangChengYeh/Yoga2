@@ -466,10 +466,14 @@ try {
   }
   // Issue 864 「馬路上有兩個計程車站站牌，一左一右，人可以坐入車子，到另一端再下來」: to a stop, in, round the city, out at the other one.
   {
+    // Issue 1376 「北站南站山頂站三站一個完整循環、沒有點哪裡要下車就一直坐車」: nobody says where, so at a stop she stays in and it drives on; a place asked for: out at the stop nearest it.
     const i864 = await page(`${H} await until(()=>L.state.phase==='map'&&!T.state.busy,60000); const seen=[], mark=()=>{const p=T.ride?.phase; if(p&&p!==seen.at(-1)) seen.push(p);};
-      const said=T.call('take_taxi').text, from=T.ride?.from, to=T.ride?.to; await until(()=>{mark(); return !T.ride;},120000); await until(()=>!T.state.busy,10000); const s=T.state;
-      return {said,from,to,seen,x:+s.x.toFixed(1),z:+s.z.toFixed(1),shot:s.shot,phase:L.state.phase};`);
-    check('issue 864: she takes the taxi from one stop and gets out at the other', i864.phase === 'map' && i864.seen.includes('ride') && i864.from !== i864.to && Math.abs(i864.x - (await import('../src/coach/roam/taxi-stops.js')).STOPS[i864.to]?.x) < .2, i864); // where the stop is now (the west one moved out with the west block, v0.18.77)
+      const said=T.call('take_taxi').text, from=T.ride?.from; await until(()=>{mark(); return T.ride?.phase==='halt';},180000); const first=T.ride?.to; await until(()=>{mark(); return T.ride?.phase==='ride'&&T.ride?.to!==first;},30000); const next=T.ride?.to;
+      T.call('go_level',{number:1}); const off=T.ride?.off; await until(()=>{mark(); return !T.ride;},180000); await until(()=>!T.state.busy||L.state.phase!=='map',30000);
+      if(L.state.phase!=='map'){ await T.call('back_to_map',{}); await until(()=>L.state.phase==='map'&&!T.state.busy,60000); }
+      return {said,from,first,next,off,seen,phase:L.state.phase};`);
+    const { nextStop } = await import('../src/coach/roam/taxi-stops.js');
+    check('issues 864, 1376: she takes the taxi, it goes round the stops with her in it, and asked for a place she gets out at the stop nearest it', i864.phase === 'map' && i864.first === nextStop(i864.from) && i864.next === nextStop(i864.first) && i864.seen.includes('halt') && i864.seen.includes('out') && Boolean(i864.off), i864);
   }
   // Issue 583 「控制應該都在下方，跳過應該跟暫停是都在下面」: in a show 跳過 is at the bottom right, where the lesson's 暫停 is.
   {
