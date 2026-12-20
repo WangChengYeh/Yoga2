@@ -1,6 +1,6 @@
 // 哲學課堂 inside: a stoa in the agora of Athens, where Socrates asked his questions: a marble floor, a colonnade behind her, the
 // Acropolis and its temple on the hill beyond, an olive tree, stone benches, amphorae, a board with the question of the day.
-import { place } from '../show-kit/place.js?v=0.19.81';
+import { place } from '../show-kit/place.js?v=0.19.82';
 
 export default {
   id: 'philosophy', name: '哲學課堂',
