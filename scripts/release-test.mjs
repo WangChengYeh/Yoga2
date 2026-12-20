@@ -226,7 +226,7 @@ try {
     JSON.stringify(iFloor.course) === JSON.stringify(['貓牛式', '嬰兒式', '眼鏡蛇式', '下犬式']) && iFloor.side === true && iFloor.turn === 90 && iFloor.hips > iFloor.head + .3 && iFloor.hand < .08 && iFloor.toe < .08, iFloor);
   // 「口令，呼吸，都寫在下方文字」: every lesson has its 呼吸, and on the phone's full screen the second line is shown.
   const iBreath = await page(`const v = new URL(document.querySelector('script[src*="app.js"]').src), m = await import(new URL('./coach/lesson/course.js' + v.search, v).href);
-    const none = Object.values(m.ALL_LESSONS).filter(l => !l.breath).map(l => l.name), cards = Object.values(m.ALL_LESSONS).filter(l => l.hold && l.muscle && l.caution).length, el = document.getElementById('stage-hint-values');
+    const none = Object.values(m.ALL_LESSONS).filter(l => !l.breath).map(l => l.name), cards = Object.values(m.ALL_LESSONS).filter(l => l.hold && l.muscle && l.caution && l.poseCue).length, el = document.getElementById('stage-hint-values');
     document.body.classList.add('practice-fullscreen'); const prev = el.textContent; el.textContent = '呼吸：test'; const shown = getComputedStyle(el).display !== 'none' && el.getBoundingClientRect().height > 0;
     el.textContent = prev; document.body.classList.remove('practice-fullscreen'); return { none, cards, shown };`);
   check('every lesson has 呼吸, the eight poses 建議保持・主要訓練・注意事項, and the second line shows on the full screen', iBreath.none.length === 0 && iBreath.cards === 9 && iBreath.shown, iBreath);
