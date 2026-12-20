@@ -44,5 +44,5 @@ test('issue 1347: the frame loop moves her mouth whatever is paused', () => {
   // with the menu open the held picture is drawn again when her mouth moves.
   const update = app.indexOf('voicePanel?.update(now)'), menu = app.indexOf("if (pause.reasons.includes('menu'))");
   assert.ok(update > 0 && update < menu, 'her mouth is updated before the menu branch returns');
-  assert.match(app, /\(voicePanel\?\.mouth\?\.amount \?\? 0\) !== mouthWas/);
+  assert.match(app, /voicePanel\?\.update\(now\); if \(\(voicePanel\?\.mouth\?\.amount \?\? 0\) !== was\) picture\.wiped\(\);/);
 });
