@@ -69,6 +69,34 @@
         "stride": 34.4,
         "wide": true
       }
+    },
+    "tree-left": {
+      "tree": "left",
+      "arms": 170
+    },
+    "tree-right": {
+      "tree": "right",
+      "arms": 170
+    },
+    "triangle-right": {
+      "legs": 30,
+      "tilt": 70,
+      "left": {
+        "arm": 110
+      },
+      "right": {
+        "arm": 70
+      }
+    },
+    "triangle-left": {
+      "legs": 30,
+      "tilt": -70,
+      "left": {
+        "arm": 70
+      },
+      "right": {
+        "arm": 110
+      }
     }
   },
   "references": {
@@ -125,6 +153,16 @@
     "yi-warrior-2": {
       "title": "Yoga International：The Five Most Common Alignment Mistakes in Warrior II",
       "url": "https://yogainternational.com/article/view/the-five-most-common-alignment-mistakes-in-warrior-ii",
+      "kind": "article"
+    },
+    "yj-tree": {
+      "title": "Yoga Journal：Tree Pose (Vrksasana)",
+      "url": "https://www.yogajournal.com/poses/tree-pose/",
+      "kind": "article"
+    },
+    "yi-triangle": {
+      "title": "Yoga International：Trikonasana Tricks: 7 Tips for Refining Your Triangle Pose",
+      "url": "https://yogainternational.com/article/view/trikonasana-tricks-7-tips-for-refining-your-triangle-pose/",
       "kind": "article"
     }
   },
@@ -1278,6 +1316,174 @@
           "ref": "yi-warrior-2"
         }
       ]
+    },
+    {
+      "id": "tree",
+      "name": "樹式",
+      "english": "Tree Pose",
+      "description": "單腳站穩，另一腳腳掌貼在站立腿大腿內側，雙手往上延伸。",
+      "tip": "腳掌貼大腿內側或小腿內側，不要壓在膝蓋上。；站立腳往下踩穩，身體往上延伸。；站不穩就扶牆或把腳放低。有疼痛就馬上停。",
+      "steps": [
+        {
+          "state": "SETUP",
+          "seconds": 3,
+          "pose": "stand",
+          "show": "雙腳併攏站穩，重心移到右腳。",
+          "say": "站穩，重心放右腳。"
+        },
+        {
+          "state": "MOVEMENT",
+          "seconds": 4,
+          "pose": "tree-left",
+          "show": "左腳掌貼在右大腿內側，膝蓋朝外，雙手往上延伸。",
+          "say": "左腳貼右大腿內側，雙手往上。"
+        },
+        {
+          "state": "HOLD",
+          "seconds": 8,
+          "pose": "tree-left",
+          "show": "右腳往下踩，頭頂往上延伸，眼睛看前方一點。",
+          "say": "踩穩，往上延伸。"
+        },
+        {
+          "state": "TRANSITION",
+          "seconds": 3,
+          "pose": "stand",
+          "show": "雙手放下，左腳回到地面。",
+          "say": "雙手放下，左腳回來。"
+        },
+        {
+          "state": "MOVEMENT",
+          "seconds": 4,
+          "pose": "tree-right",
+          "show": "換邊：右腳掌貼在左大腿內側，雙手往上延伸。",
+          "say": "換邊，右腳貼左大腿內側。"
+        },
+        {
+          "state": "HOLD",
+          "seconds": 8,
+          "pose": "tree-right",
+          "show": "左腳往下踩，頭頂往上延伸，保持呼吸。",
+          "say": "踩穩，保持呼吸。"
+        },
+        {
+          "state": "TRANSITION",
+          "seconds": 3,
+          "pose": "stand",
+          "show": "雙手放下，右腳回到地面。",
+          "say": "雙手放下，回到站姿。"
+        }
+      ],
+      "references": [
+        "yj-tree"
+      ],
+      "checks": [
+        {
+          "measure": "armRaise",
+          "min": 160,
+          "say": "雙手往上延伸",
+          "ref": "yj-tree"
+        },
+        {
+          "measure": "straightKnee",
+          "max": 10,
+          "say": "站立腿打直踩穩",
+          "ref": "yj-tree"
+        },
+        {
+          "measure": "kneeBend",
+          "min": 90,
+          "say": "抬起的腳膝蓋彎曲，腳掌貼大腿內側",
+          "ref": "yj-tree"
+        }
+      ]
+    },
+    {
+      "id": "triangle",
+      "name": "三角式",
+      "english": "Triangle Pose",
+      "description": "雙腳大開，雙腿打直，身體從髖部往側邊延伸，雙手上下一直線。",
+      "tip": "雙腿打直但膝蓋不鎖死。；身體往側邊延伸，不往前倒，胸口朝前打開。；下面的手放小腿或磚上，不要壓膝蓋。有疼痛就馬上停。",
+      "steps": [
+        {
+          "state": "SETUP",
+          "seconds": 3,
+          "pose": "stand",
+          "show": "雙腳打開一大步，右腳朝右，雙手平舉。",
+          "say": "雙腳打開一大步。"
+        },
+        {
+          "state": "MOVEMENT",
+          "seconds": 4,
+          "pose": "triangle-right",
+          "show": "從髖部往右延伸，右手往下、左手往上成一直線。",
+          "say": "往右延伸，雙手上下一直線。"
+        },
+        {
+          "state": "HOLD",
+          "seconds": 8,
+          "pose": "triangle-right",
+          "show": "胸口朝前打開，雙腿打直，保持呼吸。",
+          "say": "胸口打開，雙腿打直。"
+        },
+        {
+          "state": "TRANSITION",
+          "seconds": 3,
+          "pose": "stand",
+          "show": "吸氣回到中間，換邊。",
+          "say": "回到中間。"
+        },
+        {
+          "state": "MOVEMENT",
+          "seconds": 4,
+          "pose": "triangle-left",
+          "show": "換邊：從髖部往左延伸，左手往下、右手往上。",
+          "say": "換邊，往左延伸。"
+        },
+        {
+          "state": "HOLD",
+          "seconds": 8,
+          "pose": "triangle-left",
+          "show": "胸口朝前打開，雙腿打直，保持呼吸。",
+          "say": "胸口打開，保持呼吸。"
+        },
+        {
+          "state": "TRANSITION",
+          "seconds": 3,
+          "pose": "stand",
+          "show": "吸氣回到中間，雙手放下。",
+          "say": "回到站姿。"
+        }
+      ],
+      "references": [
+        "yi-triangle"
+      ],
+      "checks": [
+        {
+          "measure": "trunkSide",
+          "min": 40,
+          "say": "身體從髖部往側邊延伸",
+          "ref": "yi-triangle"
+        },
+        {
+          "measure": "kneeBend",
+          "max": 10,
+          "say": "雙腿打直",
+          "ref": "yi-triangle"
+        },
+        {
+          "measure": "armGap",
+          "min": 160,
+          "say": "雙手上下成一直線",
+          "ref": "yi-triangle"
+        },
+        {
+          "measure": "feetWidth",
+          "min": 2,
+          "say": "雙腳打開一大步",
+          "ref": "yi-triangle"
+        }
+      ]
     }
   ],
   "courses": [
@@ -1323,6 +1529,14 @@
       "lessons": [
         "warrior-1",
         "warrior-2"
+      ]
+    },
+    {
+      "id": "balance",
+      "name": "平衡與側伸課程",
+      "lessons": [
+        "tree",
+        "triangle"
       ]
     }
   ]

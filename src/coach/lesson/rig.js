@@ -107,6 +107,7 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
     bone.updateWorldMatrix(false, true);
   }
   // Turns a bone about a world axis, keeping its children attached.
+  const TREE_THIGH = THREE.MathUtils.degToRad(55), TREE_KNEE = THREE.MathUtils.degToRad(150), TREE_FORWARD = THREE.MathUtils.degToRad(35);
   const KNEE_OUT = .22, BACK_HEEL = .4, SHOULDER_LIFT = THREE.MathUtils.degToRad(40); // matched to photos of people with arms overhead: the shoulder joint ends ~4 cm under the head joint (issue 426)
   function turn(bone, axis, angle) {
     if (!bone || !angle) return;
@@ -218,11 +219,14 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
     const bend = own(bendWorld.set(0, 0, 1)), swing = own(swingWorld.set(1, 0, 0)), up = own(upWorld.set(0, 1, 0));
     // Standing-pose lessons from Yoga 1 (fold, twist, knee, lunge). Every field is optional;
     // without them the pose below is the same as before.
-    const { fold = 0, twist = 0, knee = 0, lunge = null } = motion, grounded = (fold || knee || lunge?.stride) && legs.length === 2;
+    const { fold = 0, twist = 0, knee = 0, lunge = null, tilt = 0 } = motion, grounded = (fold || knee || lunge?.stride || tilt) && legs.length === 2;
     if (grounded) legs.forEach(({ foot }, i) => { foot.getWorldPosition(restFeet[i].at); foot.getWorldQuaternion(restFeet[i].q); });
     // fold: a hip hinge. The pelvis tips forward with a straight back (「人不能駝背」), the legs stay upright.
     // The legs lean a little forward from the hips, so the hips go back over the heels.
     if (fold && hips && legs.length === 2) { turn(hips, swing, fold); for (const { upLeg } of legs) turn(upLeg, swing, -fold * 1.1); }
+    // tilt: a side hinge at the hips (三角式, issue 1464): the pelvis and the straight trunk go over to one side
+    // (+ as lean), the legs stay where they stand. The arms are aimed with the trunk (below).
+    if (tilt && hips && legs.length === 2) { turn(hips, bend, tilt); for (const { upLeg } of legs) turn(upLeg, bend, -tilt); }
     // The thighs then turn out a little about the vertical (KNEE_OUT of knee), so each knee is over its foot.
     // knee: a squat. Thighs forward by knee, shins back by shin (default about half), feet flat.
     // Part of legs apart (legSpread) goes out first, so the knees bend along the line from the hip to the foot
@@ -279,6 +283,13 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
         hips.updateWorldMatrix(false, true);
       }
     }
+    // tree {left, right} (樹式, issue 1464): that leg's thigh opens out to the side (TREE_THIGH) and its knee folds
+    // (TREE_KNEE) in the same plane, so its sole comes against the inner standing thigh; 0 → 1 lifts it. The
+    // standing foot is not moved, so she stands on it.
+    if (motion.tree && legs.length === 2) for (const { upLeg, leg, sign, key } of legs) {
+      const k = motion.tree[key] || 0; if (!k) continue;
+      turn(upLeg, bend, sign * TREE_THIGH * k); turn(leg, bend, -sign * TREE_KNEE * k); turn(upLeg, swing, -TREE_FORWARD * k);
+    }
     // Walking and dancing: each leg swings forward or back about the hips (feet stay roughly level).
     if (motion.legSwing && legs.length === 2) {
       for (const { upLeg, foot, sign } of legs) {
@@ -332,9 +343,9 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
       // 應該外側向上」): the collarbone turns up with the arm, from none at shoulder height to
       // SHOULDER_LIFT with the arm straight up, as a body does. The arm is aimed after it, so it points the same.
       turn(collar, bend, sign * SHOULDER_LIFT * Math.max(0, Math.min(1, (side.arm - Math.PI / 2) / (Math.PI / 2))));
-      target.set(sign * Math.sin(side.arm), -Math.cos(side.arm), reach).normalize().applyAxisAngle(bendAxis, lean).applyAxisAngle(upAxis, twist);
+      target.set(sign * Math.sin(side.arm), -Math.cos(side.arm), reach).normalize().applyAxisAngle(bendAxis, lean + tilt).applyAxisAngle(upAxis, twist);
       aim(arm, forearm, own(target));
-      target.set(sign * Math.sin(side.forearm), -Math.cos(side.forearm), side.forearmDepth ?? reach).normalize().applyAxisAngle(bendAxis, lean).applyAxisAngle(upAxis, twist);
+      target.set(sign * Math.sin(side.forearm), -Math.cos(side.forearm), side.forearmDepth ?? reach).normalize().applyAxisAngle(bendAxis, lean + tilt).applyAxisAngle(upAxis, twist);
       aim(forearm, hand, own(target));
       straightHand(forearm, hand, sign, Math.max(0, Math.min(1, (side.arm - Math.PI / 2) / (Math.PI / 2))));
     }

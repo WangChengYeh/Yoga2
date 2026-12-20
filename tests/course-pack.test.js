@@ -15,7 +15,7 @@ const memory = () => { const m = new Map(); return { getItem: (k) => m.get(k) ??
 test('the template (built-in pack) reads, its file is plain JSON, and unknown keys like 說明 are ignored', () => {
   const text = JSON.stringify(template());
   const pack = readPack(text);
-  assert.equal(pack.courses.length, 5); assert.equal(pack.lessons.length, 14);
+  assert.equal(pack.courses.length, 6); assert.equal(pack.lessons.length, 16);  // 平衡與側伸課程: 樹式, 三角式 (issue 1464)
   assert.ok(template()['說明']);
   assert.deepEqual(readPack({ ...one(), notes: 'anything', lessons: [{ ...one().lessons[0], extra: 1 }] }).courses[0].lessons, ['mine-reach']);
 });
@@ -106,4 +106,15 @@ test('issue 688: two courses with one id are refused; one name twice too; a pack
   assert.throws(() => readPack(one({ courses: [{ id: 'c1', name: '甲課', lessons: ['reach'] }, { id: 'c2', name: '甲課', lessons: ['reach'] }] })), PackError);
   assert.deepEqual(readPack(one({ courses: [{ id: 'c1', name: '甲課', lessons: ['reach'] }, { id: 'c2', name: '乙課', lessons: ['reach'] }] })).courses.map(c => c.id), ['mine-c1', 'mine-c2']);
   const storage = memory(); assert.throws(() => keepPack(JSON.stringify(twoIds), 'y1', storage), PackError); assert.equal(savedPacks(storage).length, 0, 'a bad pack is not kept');
+});
+
+// Issue 1464: 樹式 lifts one foot (tree: left|right), 三角式 hinges to the side at the hips (tilt, degrees).
+test('a pack pose can lift a foot to the thigh (tree) and hinge to the side (tilt)', () => {
+  const pack = readPack(template()), tree = pack.lessons.find((x) => x.name === '樹式'), tri = pack.lessons.find((x) => x.name === '三角式');
+  const mid = (l, n) => (l.holds[n][0] + l.holds[n][1]) / 2;
+  assert.deepEqual([tree.motion(mid(tree, 0)).tree, tree.motion(mid(tree, 1)).tree], [{ left: 1, right: 0 }, { left: 0, right: 1 }], 'left foot up, then right');
+  assert.equal(Math.round(tri.motion(mid(tri, 0)).tilt * 180 / Math.PI), 70); assert.equal(Math.round(tri.motion(mid(tri, 1)).tilt * 180 / Math.PI), -70);
+  const t = template(); t.poses['tree-left'].tree = 'up'; assert.throws(() => readPack(t), (e) => e instanceof PackError && e.message.includes('tree'));
+  const k = template(); k.poses['triangle-right'].tilt = 200; const big = readPack(k).lessons.find((x) => x.name === '三角式');
+  assert.equal(Math.round(big.motion(mid(big, 0)).tilt * 180 / Math.PI), 80, 'tilt kept within 80°');
 });
