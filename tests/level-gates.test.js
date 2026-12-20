@@ -115,3 +115,20 @@ test('issue 1313 (「都看不到房子上的名字」): a roof board leans towa
   }
   const [near] = drawFrom([spots[0].x - 8, 1.6, spots[0].z]); assert.equal(near.scale.x, 1, 'from the street: as it was'); assert.ok(Math.abs(near.rotation.x) < .4, 'hardly leaning');
 });
+
+// Issue 1311 (「把紅磚道變窄，出building 時，看所有building，16+16放進一個螢幕，還看得清楚」): the walkways are 3 m and the two
+// blocks stand close round the mat, so the 32 houses take less width than the 69 m they took; nothing else moved with it
+// (the car's road), and every lot still stands clear of every walkway.
+test('issue 1311: narrower walkways, the 32 houses closer together', async () => {
+  const { TOWN, WAYS, footprint, gateSpots, GATES_PER_MAP, onWay } = await import('../src/coach/roam/level-layout.js'), { ROAD } = await import('../src/coach/roam/road.js');
+  assert.ok(TOWN.street <= 3, `walkways ${TOWN.street} m`);
+  const lots = [...gateSpots(GATES_PER_MAP), ...gateSpots(GATES_PER_MAP, [], TOWN.left)].map(footprint);
+  assert.equal(lots.length, 32);
+  const width = Math.max(...lots.map(f => f.x1)) - Math.min(...lots.map(f => f.x0));
+  assert.ok(width <= 62.5, `the houses take ${width.toFixed(1)} m across`);
+  for (const f of lots) {
+    assert.ok(f.x0 > -ROAD.west + ROAD.width / 2 && f.x1 < ROAD.x - ROAD.width / 2, 'inside the car\'s road');
+    for (const [x, z] of [[f.x0 + .05, f.z0 + .05], [f.x1 - .05, f.z1 - .05], [(f.x0 + f.x1) / 2, (f.z0 + f.z1) / 2]]) assert.ok(!onWay(x, z), `a house on a walkway at ${x.toFixed(1)},${z.toFixed(1)}`);
+  }
+  assert.ok(WAYS.every(w => (w.ns ? w.w : w.d) === TOWN.street));
+});

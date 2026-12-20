@@ -5,7 +5,7 @@
 // sidewalks, the trees and the beach only.
 import * as THREE from 'three';
 import { roundCrown } from './town-look.js?v=0.19.42';
-import { TOWN, SHORE_Z, BLOCKS, wayEdges } from './level-layout.js?v=0.19.42';
+import { TOWN, SHORE_Z, BLOCKS, BACK, wayEdges } from './level-layout.js?v=0.19.42';
 import { treeSkin } from './tree-look.js?v=0.19.42';
 
 const SIDE = TOWN.side;                             // sidewalk width
@@ -17,12 +17,12 @@ const SEA_Z = SHORE_Z - 7;                         // the water's edge (play-wor
 const BETWEEN = TOWN.rows.slice(1).map((z, i) => (z + TOWN.rows[i]) / 2), EDGE = streetMid + .2;
 export const LAMPS = Object.freeze(BLOCKS.flatMap(b => [
   ...TOWN.avenues.flatMap(a => BETWEEN.filter(z => !TOWN.streets.some(s => Math.abs(z - s) < TOWN.street)).flatMap(z => [[b + a - EDGE, z], [b + a + EDGE, z]])),
-  ...TOWN.streets.flatMap(z => [4.8, 18, 33].map(x => (b ? -x : x)).flatMap(x => [[x, z - EDGE], [x, z + EDGE]])), // along the middle street: by the mat's square, between the crossings, by the car's road (issue 1285)
+  ...TOWN.streets.flatMap(z => [4.8, BACK, 33].map(x => (b ? -x : x)).flatMap(x => [[x, z - EDGE], [x, z + EDGE]])), // along the middle street: by the mat's square, between the crossings, by the car's road (issue 1285)
 ]));
 // Round trees (the pines are play-world.js TREES): between the south street and the car's road, off the walkways and lots.
-export const ROUND_TREES = Object.freeze([[18, 9.3], [18, -9.3], [-18, -9.3], [18, 15.9], [-18, 15.9]]); // where two rows of houses stand back to back, and by the land end (issue 1285)
+export const ROUND_TREES = Object.freeze([[BACK, 9.3], [BACK, -9.3], [-BACK, -9.3], [BACK, 15.9], [-BACK, 15.9]]); // where two rows of houses stand back to back, and by the land end (issue 1285)
 // Flower beds between the near buildings and the car's road (never behind the coach).
-export const FLOWERS = Object.freeze([[-18, 4.6], [18, 4.6], [-18, -4.6], [18, -4.6], [-18, 13.4], [18, 13.4]]); // between the backs of the houses (issue 1285)
+export const FLOWERS = Object.freeze([[-BACK, 4.6], [BACK, 4.6], [-BACK, -4.6], [BACK, -4.6], [-BACK, 13.4], [BACK, 13.4]]); // between the backs of the houses (issue 1285)
 // The beach: palms and umbrellas on the sand, a pier into the sea, boats out on it.
 export const PALMS = Object.freeze([[-19, SHORE_Z - 2], [-13, SHORE_Z - 3.5], [-8.5, SHORE_Z - 1.8], [9.5, SHORE_Z - 2.2], [15, SHORE_Z - 3.6], [20, SHORE_Z - 1.6]]);
 export const UMBRELLAS = Object.freeze([[-16, SHORE_Z - 4.6, 0xe4573d], [-10.5, SHORE_Z - 5, 0x2f8fd0], [12, SHORE_Z - 4.8, 0xf2b632], [17.5, SHORE_Z - 5.2, 0x3aa37a]]);
