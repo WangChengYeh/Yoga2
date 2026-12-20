@@ -603,7 +603,8 @@ try {
     check('issue 1400: zoomed out, the map reaches the tower on its hill', i1400.x1 >= i1400.hill && i1400.x1 > i1400.tower, i1400);
     const i1417 = await page(`return await window.__yoga2Code.serverAnswers();`);
     check('issue 1417: the app\'s server answers (the app looks at itself when it does not)', i1417 === true, i1417);
-    const i1415 = await page(`return { on: Boolean(document.getElementById('camera-debug')?.checked), shown: document.querySelector('.camera-source')?.classList.contains('camera-debug-visible') };`);
+    // debug-view.js looks twice a second whether a lesson is on; a slow page (software drawing, the camera on) looks later: wait for it, up to 5 s.
+    const i1415 = await page(`const see=()=>({ on: Boolean(document.getElementById('camera-debug')?.checked), shown: document.querySelector('.camera-source')?.classList.contains('camera-debug-visible') }); for(let i=0;i<50&&see().shown;i++)await new Promise(r=>setTimeout(r,100)); return { ...see(), view: window.__yoga2Camera?.()?.debugView || null };`);
     check('issues 1415, 1421: the camera/skeleton view is not forced, and not shown outside a lesson (debug-view.js)', !i1415.on && !i1415.shown, i1415);
     // Issue 1377 (「Luna 人呢？」): on the tower's deck the small print of her is taken where she stands, 26 m up, not at the ground under the tower.
     const i1377 = await page(`const v = new URL(document.querySelector('script[src*="app.js"]').src), T = await import('three'), { createPhoto } = await import(new URL('./flow/photo.js' + v.search, v).href); const drawn = [], model = new T.Group(), hips = new T.Bone(); hips.name = 'Hips'; hips.position.y = .95; model.add(hips); model.position.set(3, 26, -4); model.updateMatrixWorld(true);
