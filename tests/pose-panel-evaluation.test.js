@@ -20,6 +20,8 @@ test('camera integration exposes stable structured evaluation, expires UI and st
   h.expire(2000);assert.equal(h.panel.summary.valid,false);assert.equal(h.nodes.get('camera-feedback').dataset.kind,'setup');assert.deepEqual(h.panel.diagnostics.evaluation.hints,[]);
   // Its smoothing (0.38 a sample) takes a few samples to come back from the mistake.
   for(let t=2100;t<=4100;t+=250)h.send(t);assert.equal(h.panel.diagnostics.evaluation.status,'matched');
+  assert.match(h.nodes.get('camera-feedback').textContent,/（吻合 \d+%・保持 \d+\.\d 秒）$/,'吻合 and 保持 in the words under the camera');
+  assert.match(h.panel.displayHint.tally,/^吻合 \d+%・保持 \d+\.\d 秒$/,'and in the bar under the coach, its second line');
   h.pause();assert.equal(h.panel.summary.valid,false);assert.equal(h.timers.size,0);assert.deepEqual(h.panel.diagnostics.evaluation.hints,[]);
  }finally{h.dispose();}
 });

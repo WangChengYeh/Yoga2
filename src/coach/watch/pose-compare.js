@@ -136,6 +136,21 @@ export function smooth(prev, raw, a = SMOOTH) {
   return out;
 }
 
+const BLOCKS = '▁▂▃▄▅▆▇█';
+/** A move's scores in words: the average, the best, seconds held at 85 % and over, the curve as 12 blocks. */
+export function tally(history, held) {
+  const n = history.length, average = n ? history.reduce((a, b) => a + b, 0) / n : 0, best = n ? Math.max(...history) : 0, parts = 12;
+  const curve = n ? Array.from({ length: parts }, (_, i) => { const s = history.slice(Math.floor(i * n / parts), Math.max(Math.floor((i + 1) * n / parts), Math.floor(i * n / parts) + 1)); const v = s.reduce((a, b) => a + b, 0) / s.length; return BLOCKS[Math.min(7, Math.floor(v / 100 * 8))]; }).join('') : '';
+  return { average: Math.round(average), best: Math.round(best), held: Math.round(held * 10) / 10, curve };
+}
+/** The words under the camera (「都在下面文字」): while doing, the hint with its 吻合 and 保持; after the move, its curve. */
+export const tallyText = compared => compared ? `吻合 ${Math.round(compared.score)}%・保持 ${compared.held.toFixed(1)} 秒` : '';
+export function compareText(message, compared) {
+  return compared ? `${message}（${tallyText(compared)}）` : message;
+}
+export function finishedText(done, name = '') {
+  return `${name ? `${name}做完` : '做完了'}：平均吻合 ${done.average}%，最高 ${done.best}%，保持 ≥${HOLD_AT}% 共 ${done.held} 秒　${done.curve}`;
+}
 /** 像教練 (0–9) and the AI's worst part from the comparison (「也換成它的」): the score's tenths, the joint most off and its cue. */
 export function withCompare(scores, compared) {
   if (!compared) return { ...scores, match: 0, worst: null };
@@ -148,7 +163,8 @@ export function createPoseCompare({ now = () => performance.now() } = {}) {
   let user = null, last = null, held = 0, history = [], latest = null, lastVoice = -Infinity, scope = null;
   const lengths = {};  // the person's build, kept across moves
   let latency = null, fps = 0, frames = 0, since = null;  // 辨識延遲 and fps: in the debug bundle only
-  const reset = () => { user = null; last = null; held = 0; history = []; latest = null; };
+  let finished = null;  // the move just done: its curve and seconds, given after it (「時間軸的分數也是做完給的」)
+  const reset = () => { if (history.length >= 10) finished = { key: scope, at: last, ...tally(history, held) }; user = null; last = null; held = 0; history = []; latest = null; };
   return {
     /** landmarks: the person's (MediaPipe); coach: her points (skeleton.js); key: the lesson and move (a new one starts over). */
     /** aspect: the camera picture's width over height; angles and lengths are measured in a square picture. */
@@ -173,6 +189,8 @@ export function createPoseCompare({ now = () => performance.now() } = {}) {
     },
     reset,
     get latest() { return latest; },
+    /** The move just done: { key, average, best, held, curve }, or null. */
+    get finished() { return finished; },
     /** For the debug bundle: the score, seconds held, and every joint. */
     get diagnostics() {
       if (!latest) return latency == null ? null : { latencyMs: Math.round(latency), fps: Math.round(fps) };
