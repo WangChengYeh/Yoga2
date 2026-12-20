@@ -40,3 +40,11 @@ test('issue 1382: in the yoga hall the Tour stays for the whole course, then goe
   const left = make({ leave: true }); assert.equal((await left.tour.walk({ sleep: left.sleep })).stopped, 'left'); assert.deepEqual(left.went, [1]);
   assert.match(readFileSync('src/flow/play-levels.js', 'utf8'), /taught: \(\) => course\.complete\(\)/);
 });
+
+// The person, 2026-12-20 「Tour 第一關結束就停下來！」: the course done, the app takes her out to dance by itself (做完一節自動進入娛樂模式並跳舞); the Tour goes on.
+test('the hall\'s course done and the app out on the map by itself: the Tour goes on to 第 2 關', async () => {
+  const { createTour } = await import('../src/flow/tour.js'), went = [], at = { phase: 'map', level: null }; let outside = true, ticks = 0;
+  const tour = createTour({ levels: () => [{ id: 'hall', number: 1, kind: 'hall' }, { id: 'a', number: 2 }], at: () => at, inTown: () => outside, toTown: () => { went.push('out'); outside = true; }, speaking: () => false, say() {}, onRuntime() {},
+    taught: () => { if (++ticks > 10) { outside = true; return true; } return false; }, go: n => { went.push(n); if (n === 1) outside = false; else Object.assign(at, { phase: 'result', level: 'a' }); }, dispatch: e => { went.push(e.type); at.phase = 'map'; } });
+  assert.deepEqual(await tour.walk({ sleep: async () => {} }), { walked: 2, of: 2, stopped: null }); assert.deepEqual(went, [1, 'out', 2, 'map']);
+});

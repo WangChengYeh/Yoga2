@@ -25,8 +25,9 @@ export function createTour({ levels, at, go, inTown, toTown, taught = () => true
           const said = go(l.number);
           if (said) say(said);
           if (!await until(() => at().phase === 'map' && !inTown(), enterMs)) { stopped = alive() ? `enter ${l.id}` : 'stopped'; break; }
-          // Its whole course; out on the map meanwhile: the person left it.
-          if (!await until(() => taught() || inTown(), levelMs) || inTown()) { stopped = alive() ? (inTown() ? 'left' : `timeout ${l.id}`) : 'stopped'; break; }
+          // Its whole course; out on the map before it is done: the person left it. Done, the app may take her out to dance by
+          // itself (「做完一節自動進入娛樂模式並跳舞」): that is no leaving, the Tour goes on (「Tour 第一關結束就停下來！」).
+          if (!await until(() => taught() || inTown(), levelMs) || !taught()) { stopped = alive() ? (inTown() ? 'left' : `timeout ${l.id}`) : 'stopped'; break; }
           walked += 1;
           await sleep(pauseMs); await until(() => !speaking(), 10000);
           toTown();   // out to the map, on to 第 2 關
