@@ -4,7 +4,7 @@ import { readdir } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
 import { LEVELS, VENUES, SHOWS } from '../src/levels/index.js';
 import { CHAPTERS } from '../src/levels/chapters.js';
-import { levelCourse } from '../src/flow/level-course.js';
+import { levelCourse, teaching } from '../src/flow/level-course.js';
 import { ALL_LESSONS, COURSES } from '../src/coach/lesson/course.js';
 import { levelOrder, isOpen, currentChapter, gateSpots, chapterMap, routeTo, GATES_PER_MAP, TOWN, onWay, footprint } from '../src/coach/roam/level-layout.js';
 import { WALK } from '../src/coach/roam/road.js';
@@ -26,9 +26,9 @@ test('every level: in one chapter once, its venue and show exist, the show is in
     assert.match(level.id, /^[a-z0-9]+(-[a-z0-9]+)*$/);
     assert.ok(level.name, level.id);
     // The yoga hall (第 1 關) is only a building on the map: going there goes back into the hall.
-    if (level.kind === 'hall') { assert.equal(level.show, undefined); assert.equal(levelCourse(level.number).name, '基本課程一'); continue; }
+    if (level.kind === 'hall') { assert.equal(level.show, undefined); assert.equal(levelCourse(level.id).name, '基本課程一'); continue; }
     assert.ok(VENUES[level.venue], `${level.id}: no venue ${level.venue}`);
-    const taught = levelCourse(level.number); assert.ok(taught && taught.lessons.every(id => ALL_LESSONS[id]), `${level.id}: no course`);
+    const taught = levelCourse(level.id); if (!level.kind) assert.ok(taught && taught.lessons.every(id => ALL_LESSONS[id]), `${level.id}: no course`); // a wardrobe, a company, a shop teach none
     if (level.show) {
       assert.ok(SHOWS[level.show], `${level.id}: no show ${level.show}`);
       const show = (await SHOWS[level.show]()).default;
@@ -197,16 +197,16 @@ test('town: each building has a real roof yet stays a handful of draw calls', as
   }
 });
 
-// The person, 2026-12-20: 「課程跟關卡1-on-1 mapping?」「Level 1 一個完整的，for example 基礎一」.
-test('one whole course a level, in the courses\' order: 第 1 關 基本課程一, 第 2 關 基本課程二…, then again from the first', () => {
-  const order = levelOrder(LEVELS, CHAPTERS);
-  assert.deepEqual([1, 2, 3, 4, 5, 6, 7, 8].map(n => levelCourse(n).name), ['基本課程一', '基本課程二', '訓練重點課程', '山式課程', '前彎課程', '扭轉課程', '深蹲課程', '戰士課程']);
-  for (const level of order) assert.equal(levelCourse(level.number).id, COURSES[(level.number - 1) % COURSES.length].id, level.id);
-  assert.equal(levelCourse(1 + COURSES.length).id, COURSES[0].id, 'after the last course they start again');
-  assert.equal(levelCourse(0), null);
+// The person, 2026-12-20: 「課程跟關卡1-on-1 mapping?」「Level 1 一個完整的，for example 基礎一」「new Tour list」.
+test('one whole course a level that teaches, in the courses\' order: 瑜伽館 基本課程一, 看房 基本課程二…, then again from the first', () => {
+  const order = levelOrder(LEVELS, CHAPTERS), ones = teaching(order);
+  assert.deepEqual(ones.slice(0, 8).map(l => [l.name, levelCourse(l.id).name]), [['瑜伽館', '基本課程一'], ['看房', '基本課程二'], ['沙灘排球', '訓練重點課程'], ['運動場', '山式課程'], ['健身房', '前彎課程'], ['夜市格鬥', '扭轉課程'], ['擂台摔角', '深蹲課程'], ['機器人訓練館', '戰士課程']]);
+  ones.forEach((level, i) => assert.equal(levelCourse(level.id).id, COURSES[i % COURSES.length].id, level.id));
+  for (const level of order.filter(l => !ones.includes(l))) assert.equal(levelCourse(level.id), null, `${level.id} teaches none`);
+  assert.ok(order.some(l => l.kind && l.kind !== 'hall'), 'some levels teach none (Cosplay, the building company, the pet shop)');
   // Courses added (an uploaded pack) join the list.
   const courses = [{ id: 'a', name: 'A', lessons: ['reach'] }, { id: 'b', name: 'B', lessons: ['side'] }];
-  assert.equal(levelCourse(2, { courses }).name, 'B'); assert.equal(levelCourse(3, { courses }).name, 'A');
+  assert.equal(levelCourse(ones[1].id, { courses }).name, 'B'); assert.equal(levelCourse(ones[2].id, { courses }).name, 'A');
 });
 
 test('the full test, 2026-12-20 (第 14 關 哲學課堂: a 404 for its music, the show silent): every show of a level has its sound file', async () => {

@@ -1,18 +1,19 @@
 // 流程層・Tour (docs/MODULES.md): the menu's walk through every level by itself (the person, 2026-12-15: 「把demo 改成tour,
 // tour 從第一關開始」). The levels' flow (play-levels.js) does the walking; this says where to next and when.
 /**
- * Tour: every level once, in order, from 第 1 關. 第 1 關 is the yoga hall: she walks to its door and goes in, the
- * hall is shown for hallMs (its lesson going on as usual), then out to the map. Every other level: she walks to its
+ * Tour: every level once, in order, from 第 1 關. 第 1 關 is the yoga hall: she walks to its door and goes in, and
+ * teaches its whole course from the start (issue 1382: 「Tour 的第一關瑜伽課只有第一段沒完整」; flow/level-course.js),
+ * then out to the map. Every other level: she walks to its
  * door, the show plays, she teaches its lesson, and on to the next. After the last one: back to the map, and it ends.
  * It stops when the person leaves a level or the map themselves, or calls stopTour(). Resolves to
- * { walked, of, stopped }. Timing knobs for tests: enterMs (to reach a level), levelMs (show + lesson), hallMs, pauseMs.
- * levels() → the levels to walk; at() → the flow's state; go(number) → what the coach says back; inTown() → she is
+ * { walked, of, stopped }. Timing knobs for tests: enterMs (to reach a level), levelMs (show + lesson; the hall's course), pauseMs.
+ * levels() → the levels to walk; at() → the flow's state; taught() → the course in the hall is done; go(number) → what the coach says back; inTown() → she is
  * outside, toTown(): out to the map; a level of a show that asks plays itself (level-game.js, on).
  */
-export function createTour({ levels, at, go, inTown, toTown, dispatch, say, speaking, onRuntime }) {
+export function createTour({ levels, at, go, inTown, toTown, taught = () => true, dispatch, say, speaking, onRuntime }) {
   let on = false, run = 0;
   return {
-    async walk({ enterMs = 120000, levelMs = 15 * 60000, hallMs = 20000, pauseMs = 1500, sleep = ms => new Promise(r => setTimeout(r, ms)) } = {}) {
+    async walk({ enterMs = 120000, levelMs = 15 * 60000, pauseMs = 1500, sleep = ms => new Promise(r => setTimeout(r, ms)) } = {}) {
       const my = ++run, alive = () => my === run, list = levels();
       const until = async (ok, ms) => { const end = performance.now() + ms; while (alive() && !ok() && performance.now() < end) await sleep(250); return alive() && ok(); };
       on = true; onRuntime('tour', { phase: 'start', code: String(list.length) });
@@ -24,8 +25,10 @@ export function createTour({ levels, at, go, inTown, toTown, dispatch, say, spea
           const said = go(l.number);
           if (said) say(said);
           if (!await until(() => at().phase === 'map' && !inTown(), enterMs)) { stopped = alive() ? `enter ${l.id}` : 'stopped'; break; }
+          // Its whole course; out on the map meanwhile: the person left it.
+          if (!await until(() => taught() || inTown(), levelMs) || inTown()) { stopped = alive() ? (inTown() ? 'left' : `timeout ${l.id}`) : 'stopped'; break; }
           walked += 1;
-          await sleep(hallMs); if (!alive()) { stopped = 'stopped'; break; }
+          await sleep(pauseMs); await until(() => !speaking(), 10000);
           toTown();   // out to the map, on to 第 2 關
           continue;
         }
