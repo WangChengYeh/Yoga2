@@ -1,8 +1,9 @@
 // Corrections use local phrases first. One aggregate/one optional explanation;
 // no FIFO, no per-frame LLM, no waiting for speech in the display pipeline.
 export function hintSpeechPreferences(getStorage=()=>window.localStorage){
- let storage,value={intervalMs:15000,cooldownMs:20000};
- const normalize=v=>({intervalMs:[10000,15000,20000,30000].includes(Number(v.intervalMs))?Number(v.intervalMs):15000,cooldownMs:[20000,30000,60000].includes(Number(v.cooldownMs))?Number(v.cooldownMs):20000});
+ // 7 s: 骨架對齊比對's own pace, the default (issue 1445, the person: 「7秒就7秒，不能擴充嗎？」); the others stay to choose.
+ let storage,value={intervalMs:7000,cooldownMs:20000};
+ const normalize=v=>({intervalMs:[7000,10000,15000,20000,30000].includes(Number(v.intervalMs))?Number(v.intervalMs):7000,cooldownMs:[20000,30000,60000].includes(Number(v.cooldownMs))?Number(v.cooldownMs):20000});
  try{storage=getStorage();value=normalize(JSON.parse(storage.getItem('yoga2.hint-speech.v1')||'{}'));}catch{}
  return {get value(){return {...value};},set(patch){value=normalize({...value,...patch});try{storage?.setItem('yoga2.hint-speech.v1',JSON.stringify(value));}catch{}return this.value;}};
 }

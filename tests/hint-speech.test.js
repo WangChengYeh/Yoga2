@@ -34,7 +34,7 @@ test('user-priority busy state does not enqueue auto speech/LLM, cooldown spans 
 test('automatic explanation validation and preferences reject unsafe/new movement text',()=>{
  for(const text of ['姿勢正確，繼續。','換邊並向後仰。','下蹲十次。','左手上舉。','轉成 90 度。','abc'])assert.equal(validHintExplanation(text),null);
  assert.ok(validHintExplanation('影像角度有差距，請維持舒適幅度。'));
- let saved;const p=hintSpeechPreferences(()=>({getItem:()=>null,setItem:(_,v)=>saved=v}));assert.equal(p.value.intervalMs,15000);p.set({intervalMs:10000,cooldownMs:60000});assert.match(saved,/60000/);p.set({intervalMs:1});assert.equal(p.value.intervalMs,15000);
+ let saved;const p=hintSpeechPreferences(()=>({getItem:()=>null,setItem:(_,v)=>saved=v}));assert.equal(p.value.intervalMs,7000,'7 s by default (issue 1445)');p.set({intervalMs:10000,cooldownMs:60000});assert.match(saved,/60000/);p.set({intervalMs:1});assert.equal(p.value.intervalMs,7000);p.set({intervalMs:15000});assert.equal(p.value.intervalMs,15000,'the others stay');
 });
 test('the same correction: said, said again after 30 s, then not again until the pose changes or the person speaks',()=>{
  const h=harness({intervalMs:10000,cooldownMs:20000});h.router.canExplain=()=>false;

@@ -201,6 +201,8 @@ try {
   const i1445b = await page(`const v = new URL(document.querySelector('script[src*="app.js"]').src), m = await import(new URL('./coach/watch/pose-compare.js' + v.search, v).href);
     const j = m.JOINTS[2], off = m.withCompare({ inFrame: 9 }, { score: 50, worst: { j, diff: 30 } }), on = m.withCompare({ inFrame: 9 }, { score: 100, worst: null }); return { off, on, cue: j.cue };`);
   check('issue 1445: 像教練 is its score (100 % → 9), the AI hint its joint most off with its cue', i1445b.on.match === 9 && i1445b.off.match === 5 && i1445b.off.worst?.advice === i1445b.cue, i1445b);
+  const i1445c = await page(`const s = document.getElementById('hint-speech-interval'); return { options: [...(s?.options || [])].map(o => o.value), value: s?.value };`);
+  check('issue 1445: the pose voice says its cue every 7 s by default; 10, 15, 20, 30 s stay to choose', i1445c.value === '7' && i1445c.options.join() === '7,10,15,20,30', i1445c);
   // Issue 1434 「除錯的還在？可是camera 關閉」: the camera turned off closes it; on again, open.
   const i1434 = await page(`const $=id=>document.getElementById(id), d=()=>window.__yoga2Camera?.()?.debugView||{}, sleep=ms=>new Promise(r=>setTimeout(r,ms)); $('camera-toggle').click(); for(let i=0;i<30&&d().shown;i++)await sleep(100); const off=d(); $('camera-toggle').click(); for(let i=0;i<80&&!d().shown;i++)await sleep(100); return {off, on:d()};`);
   check('issue 1434: in a lesson the camera off closes the camera/skeleton view, on again opens it', i1434.off.shown === false && i1434.on.shown === true, i1434);
