@@ -22,6 +22,7 @@ export default lesson({
     if (t < at[3]) return { label: '慢慢起身', cue: '背打直，從髖部慢慢起身。' };
     return { label: '收回雙腳', cue: '雙腳收回站好。' };
   },
+  breath: '吸氣拉長背，吐氣從髖部往前彎',
   tip: '雙腳打開，背打直，從髖關節往前傾，不要弓背；不用摸到地板，有拉伸感就好。有疼痛就馬上停。',
   guidance: [
     [0, '兩腿水平拉筋，雙腳打開。'],

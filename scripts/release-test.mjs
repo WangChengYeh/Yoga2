@@ -224,6 +224,12 @@ try {
       course: course ? course.lessons.map(id => m.ALL_LESSONS[id]?.name) : null };`);
   check('issue 1464: 地板課程 (貓牛式、嬰兒式、眼鏡蛇式、下犬式); in 下犬式 she turns 90°, hips highest, hands and feet on the mat',
     JSON.stringify(iFloor.course) === JSON.stringify(['貓牛式', '嬰兒式', '眼鏡蛇式', '下犬式']) && iFloor.side === true && iFloor.turn === 90 && iFloor.hips > iFloor.head + .3 && iFloor.hand < .08 && iFloor.toe < .08, iFloor);
+  // 「口令，呼吸，都寫在下方文字」: every lesson has its 呼吸, and on the phone's full screen the second line is shown.
+  const iBreath = await page(`const v = new URL(document.querySelector('script[src*="app.js"]').src), m = await import(new URL('./coach/lesson/course.js' + v.search, v).href);
+    const none = Object.values(m.ALL_LESSONS).filter(l => !l.breath).map(l => l.name), el = document.getElementById('stage-hint-values');
+    document.body.classList.add('practice-fullscreen'); const prev = el.textContent; el.textContent = '呼吸：test'; const shown = getComputedStyle(el).display !== 'none' && el.getBoundingClientRect().height > 0;
+    el.textContent = prev; document.body.classList.remove('practice-fullscreen'); return { none, shown };`);
+  check('every lesson has 呼吸, and the second line (口令・呼吸・吻合) shows on the full screen', iBreath.none.length === 0 && iBreath.shown, iBreath);
   // 「雙手向上，手掌朝內，不是朝外」: in 站姿上舉伸展 her palms face each other (the hand's own side, from its knuckles).
   const iPalms = await page(`const THREE = await import('three'), { clone } = await import('three/addons/utils/SkeletonUtils.js'), v = new URL(document.querySelector('script[src*="app.js"]').src);
     const rig = await import(new URL('./coach/lesson/rig.js' + v.search, v).href), c = clone(window.__yoga2Coach()), pose = rig.prepareStandingCoach(c); pose(8, 'reach'); c.updateMatrixWorld(true);
