@@ -203,6 +203,12 @@ try {
   check('issue 1445: 像教練 is its score (100 % → 9), the AI hint its joint most off with its cue', i1445b.on.match === 9 && i1445b.off.match === 5 && i1445b.off.worst?.advice === i1445b.cue, i1445b);
   const i1445c = await page(`const s = document.getElementById('hint-speech-interval'); return { options: [...(s?.options || [])].map(o => o.value), value: s?.value };`);
   check('issue 1445: the pose voice says its cue every 7 s by default; 10, 15, 20, 30 s stay to choose', i1445c.value === '7' && i1445c.options.join() === '7,10,15,20,30', i1445c);
+  // 「改成理想骨架」: the green skeleton is the person's own build at her angles: who does her pose lies on it.
+  const iIdeal = await page(`const v = new URL(document.querySelector('script[src*="app.js"]').src), m = await import(new URL('./coach/watch/pose-compare.js' + v.search, v).href);
+    const her = { 0: [.5, .1], 11: [.42, .2], 12: [.58, .2], 13: [.36, .35], 15: [.33, .5], 14: [.64, .35], 16: [.67, .5], 23: [.45, .5], 24: [.55, .5], 25: [.45, .7], 27: [.45, .9], 26: [.55, .7], 28: [.55, .9] };
+    const u = {}; for (const k in her) u[k] = [her[k][0], her[k][1]]; for (const [a, b] of m.LIMBS) if (u[a] && her[b]) u[b] = [u[a][0] + (her[b][0] - her[a][0]) * 1.25, u[a][1] + (her[b][1] - her[a][1]) * 1.25];
+    const g = m.idealCoach(her, u); return { off: Math.max(...Object.keys(u).map(k => Math.hypot(g[k][0] - u[k][0], g[k][1] - u[k][1]))) };`);
+  check('ideal skeleton: a person with longer arms and legs doing her pose lies on the green skeleton', iIdeal.off < 1e-6, iIdeal);
   // Issue 1434 「除錯的還在？可是camera 關閉」: the camera turned off closes it; on again, open.
   const i1434 = await page(`const $=id=>document.getElementById(id), d=()=>window.__yoga2Camera?.()?.debugView||{}, sleep=ms=>new Promise(r=>setTimeout(r,ms)); $('camera-toggle').click(); for(let i=0;i<30&&d().shown;i++)await sleep(100); const off=d(); $('camera-toggle').click(); for(let i=0;i<80&&!d().shown;i++)await sleep(100); return {off, on:d()};`);
   check('issue 1434: in a lesson the camera off closes the camera/skeleton view, on again opens it', i1434.off.shown === false && i1434.on.shown === true, i1434);
