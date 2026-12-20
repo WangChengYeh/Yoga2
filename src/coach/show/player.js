@@ -10,6 +10,7 @@ import { onDocument } from '../../devices/touch/index.js?v=0.19.45';
 import { versioned } from '../../versioned.js?v=0.19.45';
 import { fromPack } from '../../show-kit/packed.js?v=0.19.45';
 import { createSlots } from '../../devices/bars/index.js?v=0.19.45';
+import { createWalkAside, reach } from './walk-aside.js?v=0.19.45';
 
 // A show with sound waits for a tap when there has been none since the page loaded (issue 337): the
 // phone plays no sound before one. Web Audio already running, or any tap before, and it starts at once.
@@ -40,13 +41,14 @@ const soundFile = (base, id) => { const url = `${base}${id}/audio.mp3`, held = f
 
 export function createShowPlayer({ document, scene, camera, controls, practiceView = null /* () => the lesson's front view (devices/stage-camera/practice-view.js) */, wayBack = null /* how far back the camera may go (flow/place-behind.js) */, stageCamera: stage, picture = null, slots = createSlots(document), sound = null, voice = { pause: () => false, resume() {} }, getCoach = () => null, onFailure = () => {}, show, venue, onRuntime = () => {}, sayInTurn = () => {}, changed = () => {} }) {
   let fromEyes = false; // the picture is from her own eyes now (camera.eyes)
+  let aside = null; // she walks aside while the show stands still (walk-aside.js, issue 1298)
   // The camera as the show's (devices/stage-camera): its shots go in only while the camera follows the show.
   const stageCamera = stage.as ? stage.as('show') : stage;
   // The show playing (null: none). until: when it is over on the clock (0: no show; Infinity: held or waiting).
   let playing = null, until = 0;
   const look = new THREE.Vector3();
   const B = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()], P = new THREE.Vector3(), top = new THREE.Vector3(), aimed = new THREE.Vector3(), middle = new THREE.Vector3();
-  const L = new THREE.Vector3(), R = new THREE.Vector3(), H = new THREE.Vector3();
+  const L = new THREE.Vector3(), R = new THREE.Vector3(), H = new THREE.Vector3(), ray = new THREE.Raycaster();
   const person = stageCamera.person;
   const now = () => performance.now();
   const seconds = () => (playing ? playing.held ?? (now() - playing.started) / 1000 : null);
@@ -140,6 +142,25 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
     get fromEyes() { return Boolean(playing) && fromEyes; },
     // Whether the show on screen waits for 點一下開始表演 (issue 337).
     get waitsForTap() { return Boolean(playing?.waitTap); },
+    // A tap on the floor in a show (issue 1298): she walks there and back (walk-aside.js). → the walk ({ done, hold }) or null:
+    // no show, a live game (the finger plays it), waiting for its first tap, already walking, or no floor of hers there.
+    walkTo(x, y) {
+      const place = venue();
+      if (!playing || playing.player.live || playing.waitTap || aside || !place?.group) return null;
+      const rig = playing.rig, parent = rig.stage.parent, off = rig.offset(), toShow = w => { const v = parent.worldToLocal(w.clone()); return { x: v.x + off.x, y: v.y, z: v.z + off.z }; };
+      const toWorld = (x, y, z) => parent.localToWorld(new THREE.Vector3(x - off.x, y, z - off.z));
+      const stood = standing(rig), feet = Math.min(rig.where('LeftToeBase', L).y, rig.where('RightToeBase', R).y) - .02;
+      const here = toShow(new THREE.Vector3(stood.x, feet, stood.z)), from = { x: here.x, z: here.z, on: here.y, face: stood.heading * 180 / Math.PI };
+      ray.setFromCamera(new THREE.Vector2(x, y), camera);
+      const hits = ray.intersectObject(place.group, true).filter(h => h.object.visible !== false && h.face).map(h => ({ point: toShow(h.point), normal: h.face.normal.clone().transformDirection(h.object.matrixWorld) }));
+      const path = (a, b) => { const s0 = toWorld(a.x, a.on + .5, a.z), s1 = toWorld(b.x, a.on + .5, b.z), d = s0.distanceTo(s1); if (d < 1e-3) return Infinity; ray.set(s0, s1.sub(s0).normalize()); ray.far = d + 1; const hit = ray.intersectObject(place.group, true)[0]; ray.far = Infinity; return hit ? hit.distance : Infinity; };
+      const to = reach(from, hits, path);
+      onRuntime('show', { phase: 'walk-aside', code: to ? `${to.x.toFixed(1)}:${to.z.toFixed(1)}` : 'no-floor' });
+      if (!to) return null;
+      aside = createWalkAside({ THREE, rig, from, to, now });
+      return aside;
+    },
+    get walking() { return Boolean(aside && !aside.over); },
     // A show, the camera gliding to the mat: those move the camera, not the person or the map.
     // A show that asks: its act(), finish(), know() and acting (show-kit/play.js). null in any other show.
     get stage() { return playing?.player.act || playing?.player.live ? playing.player : null; },
@@ -200,6 +221,7 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
     stop() {
       if (!playing) return;
       const { rig, player, camera: was, audio, listening } = playing;
+      aside?.cancel(); aside = null;
       if (playing.waitTap) stopListening();
       // The camera goes back where the show found it, while it is still the show's (after this it is not).
       stageCamera.copyPosition(was.position); stageCamera.fov = was.fov; stageCamera.near = was.near; stageCamera.project();
@@ -219,7 +241,8 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
       const theShow = show(), place = venue();
       aboveBar();
       const s = seconds(), aspect = camera.aspect || 1;
-      const { camera: c, caption, banner, venue: hall } = playing.player.frame(s, aspect);
+      let { camera: c, caption, banner, venue: hall } = playing.player.frame(s, aspect);
+      const walked = aside?.frame(aspect); if (walked && c.eyes) c = { ...c, look: walked.camera.look }; else if (aside?.over) aside = null; // her body is the walk's, the shot stays the show's
       if (hall) place?.update?.(hall);
       // The announcer's lines at their seconds of the routine (spoken by the device).
       const says = theShow.says || [];

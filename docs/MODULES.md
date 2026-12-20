@@ -266,7 +266,7 @@
 | 資料夾 | 裡面有什麼 |
 |---|---|
 | `coach/lesson/` | `overlap.js`（關節錯開：各部位依序晚一點）、`life.js`（呼吸、重心、頭的微動，疊在姿勢上）、`course.js`（課程的時間和規則）、`rig.js`、`humanoid-rig.js`、`motion.js`（姿勢）、`guidance.js`（要領）、`panel.js`（課程清單、播放按鈕、時間和口令的畫面）；課程內容在 `courses/` |
-| `coach/show/` | `player.js`（播放一場表演）、`show-rig.js`（表演時接管教練的骨架）、`way-back.js`（鏡頭往後最遠到哪面牆）；表演內容在 `shows/`，共用工具在 `show-kit/` |
+| `coach/show/` | `player.js`（播放一場表演）、`show-rig.js`（表演時接管教練的骨架）、`way-back.js`（鏡頭往後最遠到哪面牆）、`walk-aside.js`（表演中點地上，她走過去再走回來，issue 1298）；表演內容在 `shows/`，共用工具在 `show-kit/` |
 | `coach/roam/` | `play-mode.js`（地圖上的教練）、`pet-follow.js`（她的寵物跟著她走：在她左後方，她走牠走、她停牠坐下看她；issue 1220）、`play-motion.js`（走、轉、跳、舞的姿勢）、`play-world.js`、`play-decor.js`、`level-layout.js`（小鎮的街道和建築位置）、`tree-look.js`（所有樹、樹叢、山上植物的樹葉和樹皮，issue 1188）、`town-look.js`（小鎮的樣子：草地、影子、樹叢、天空）、`town-garden.js`（櫻花樹和花瓣、彩旗燈串、路口的拼花地磚）、`road.js`（ㄇ 形馬路）、`play-car.js`（計程車）、`car-cameras.js`（九宮格：八個自駕鏡頭和看駕駛的鏡頭）、`taxi-driver.js`（車裡和駕駛）、`taxi-stops.js`（兩個站牌）、`taxi-ride.js`（坐計程車：從點站牌到下車，只有它管）、`mountains.js`（山壁）、`hill.js`（鐵塔的山：路怎麼走、多高、山頂在哪）、`hill-road.js`（把那條路畫出來）、`play-kittens.js`（小鎮和瑜伽館的貓）、`kitten-look.js`（點貓，從教練的眼睛看）、`tap-box.js`（手指有沒有點到小鎮裡的東西） |
 | `coach/talk/` | `voice-panel.js`、`voice-session.js`（一段對話）、`voice-controls.js`、`voice-intents.js`（聽到的話是什麼意思）、`coach-tools.js`、`local-ai.js`（要問語言模型什麼）、`coach-context.js`、`coach-background.js`、`hint-manager.js`、`hint-speech.js` |
 | `coach/watch/` | `pose-*.js`（相機看到的姿勢、分數、規則，含它的 worker）、`framing-hint.js`（手機要往哪移）、`skeleton.js`、`mouth.js`、`mouth-activity.js` |
@@ -303,6 +303,7 @@
 | `flow/my-buildings.js` | 我的街區：送出蓋樓請求（只有這台裝置知道的 64 位元 ID）、問主機蓋好了沒、取回 zip 存在裝置上（`devices/code/bundle.js`）、啟動時把存著的樓加進小鎮（`flow/town-registry.js`）；`take(id)` 用別人給的 ID 先問主機有這一棟，再跟自己的一樣收下；`browse(字串)` 列出那個字串蓋好的房子，沒給字串就是公開清單；`players()` 列出公開的字串；`look(id)` 拿小圖；啟動時替自己以前蓋的房子向主機認領一次（`claim`）；`remove(id)` 從這台裝置移走（Drive 上還在，用 ID 能加回來）；已收下的有新版本就重新取回，蓋好時在空檔重新開始。 |
 | `flow/town-registry.js` | 小鎮的名單：關卡、章節、場地、表演、外觀。內建的（產生的 `src/levels/index.js` 等）加上玩家自己的（`addOwn`，id 一律 `own-<8 位十六進位>`，放在「我的街區」：小鎮西邊同一張地圖上的街區，最多 16 棟，issue 1070）。要問有哪些樓的都來這裡問。 |
 | `flow/pause.js` | 暫停：誰按住、哪些事要停（issue 578）。 |
+| `flow/show-walk.js` | 表演中點地上：用一個暫停（`walk`）停住表演，她走過去再走回來，放開後表演從停的地方繼續（issue 1298）。 |
 | `flow/show-said.js` | 表演的按鈕用講的：暫停、繼續、跳過、快一點、拍照。 |
 | `flow/overlook.js`、`photo.js` | 瞭望鐵塔：把真的小鎮搬到腳下；拍整個城市的照片、顯示、存檔。 |
 | `flow/way-out.js` | 離開關卡回到地圖：變暗、收場地、教練站回那棟樓門口。 |

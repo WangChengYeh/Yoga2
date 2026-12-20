@@ -512,7 +512,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
     pauseShow() { return state.phase === 'show' && player.pause(); },
     resumeShow() { return player.resume(); },
     // Where the show is now, in seconds (null outside a show): the checks.
-    get showTime() { return player.time; }, get fromEyes() { return player.fromEyes; },
+    get showTime() { return player.time; }, get fromEyes() { return player.fromEyes; }, walkTo: (x, y) => (state.phase === 'show' ? player.walkTo(x, y) : null), // issue 1298 (flow/show-walk.js)
     // Tests and checks: the show that asks, if one is on (view, choose, hurry).
     get game() { return cur().on ? cur() : null; },
     get stage() { return player.stage; },

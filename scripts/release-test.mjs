@@ -440,6 +440,19 @@ try {
       return {started:dist(start,a),whilePaused:dist(c,d),phasePaused,walkedAfter:dist(d,e),total:dist(start,e)};`);
     check('issue 578: on the map she stands still while the menu is open and walks on after', walk.started > .5 && walk.phasePaused === 'map' && walk.whilePaused < .02 && walk.walkedAfter > .5, walk);
   }
+  // Issue 1298 (「點位置就是移動」; 2026-12-20 「The show stops and she walks over (the show continues after she arrives)」): a real tap
+  // on the floor in a show holds the one pause under 'walk'; the show stands still while she walks there and back, then goes on.
+  if (levels.length) {
+    const a = levels[0];
+    const i1298w = await page(`${H} if(!(L.state.phase==='show'&&L.state.level==='${a.id}')){ await T.call('go_level',{number:${a.number}}); await until(()=>L.state.phase==='show'&&L.state.level==='${a.id}',180000); }
+      await until(()=>L.showTime>2,20000); const c=document.querySelector('#viewport canvas'), r=c.getBoundingClientRect(), P=()=>window.__yoga2Pause?.()||{}, walking=()=>(P().reasons||[]).includes('walk'); const tried=[];
+      for (const [fx,fy] of [[.5,.85],[.35,.85],[.65,.85],[.5,.75],[.3,.72],[.7,.72],[.5,.65]]) { if (walking()) break; const x=r.left+r.width*fx, y=r.top+r.height*fy;
+        for (const type of ['pointerdown','pointerup']) c.dispatchEvent(new PointerEvent(type,{clientX:x,clientY:y,pointerId:31,bubbles:true,cancelable:true,isPrimary:true,pointerType:'touch'})); await sleep(250); tried.push([fx,fy]); }
+      const started=walking(), t0=L.showTime; await sleep(1500); const t1=L.showTime; const back=await until(()=>!walking(),30000); const t2=L.showTime; await sleep(1500); const t3=L.showTime;
+      const log=(JSON.parse(localStorage.getItem('yoga2.runtime.v1')||'{}').events||[]).filter(e=>e.type==='show'&&e.phase==='walk-aside').map(e=>e.code).slice(-8);
+      return {started,tried,t0,t1,t2,t3,back,log,phase:L.state.phase};`);
+    check('issue 1298: a tap on the floor in a show: it stands still while she walks there and back, then goes on', i1298w.started && Math.abs(i1298w.t1 - i1298w.t0) < .05 && i1298w.back && i1298w.t3 > i1298w.t2 + .5, i1298w);
+  }
   // Issue 579 「無法向上/向下滑」: a menu opened during a show that ends meanwhile must not leave the camera switched off.
   {
     const i579 = await page(`${H} const m=document.getElementById('practice-settings'); const on=()=>window.__yoga2Controls?.();
