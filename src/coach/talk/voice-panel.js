@@ -394,6 +394,7 @@ export function setupVoicePanel({ onListenOff=()=>{} /* said 「停止聆聽」:
     attachModel(model){mouth=createMouthMotion(model);},
     /** Whether the coach is saying something now (the levels wait for her sentence before the screen changes, issue 420). */
     get speaking(){return Boolean(speaking);},
-    update(now){mouth?.setAmount(mouthAmount(speaking,now/1000-speechStart));},
+    update(now){mouth?.setAmount(mouthAmount(speaking,now/1000-speechStart,session.utterance?.text));},
+    get mouth(){return mouth?{supported:mouth.supported,amount:mouth.amount}:null;},
   };
 }

@@ -12,6 +12,7 @@ These are the tools that make it and look at it. What "OK" means for the result 
 | `look20.py` | Luna as a woman of 20: small changes of the face's texture and shape, every amount a setting. |
 | `same_but.py` | Compares two builds part by part and says what changed: the rig, weights, UVs, body, hair, nose, eyes and mouth must not (Fail), the rest is listed. |
 | `outlines.py` | Reads outlines and lays a picture on ours; used by the two above. |
+| `mouth_open.py` | Gives a coach GLB its mouth (issue 1347: 「需要對嘴、不一定要露牙」): one morph target, `mouthOpen`, the lower jaw turned down about its hinge below the lips' line, which it finds from the face texture. No teeth are added. Stored sparse. `src/coach/watch/mouth.js` opens it with each syllable she says. |
 | `viewer.html` | A page that shows a GLB in the app's own poses from any angle and hands the pictures to `recv.py`. For looking at a build before it is released. |
 | `recv.py` | Receives the viewer's pictures and writes them to `./look/`. |
 

@@ -1,45 +1,49 @@
-import * as THREE from 'three';
+// The coach's mouth while she speaks (issue 1347: 「需要對嘴、不一定要露牙」). Her GLB carries one morph target, mouthOpen:
+// the lower jaw turned down about its hinge (tools/coach-glb/mouth_open.py). The speech engines say no more than when a
+// line starts and ends, so the mouth follows the line's own text: one opening a syllable (a Chinese character, or about
+// three letters of a word), closed at punctuation, at the pace the voice speaks. Teeth: none are added; the face's own
+// texture is what shows between the lips.
+export const SYLLABLES_A_SECOND = 4.6;   // Mandarin TTS at rate 1: about 4.5 to 5 characters a second
+const OPEN_MOST = .8;                    // the jaw at 1 shows the painted teeth too tall
+const PAUSE = /[，。、！？；：,.!?;:…\s「」『』（）()]/;
 
-export const mouthAmount = (speaking, seconds) => speaking ? .18 + .72 * Math.abs(Math.sin(seconds * 11) * Math.cos(seconds * 4.7)) : 0;
+/** The line as syllables: [{ open, length }] in syllables; a pause closes the mouth for about half a syllable or more. */
+export function syllables(text = '') {
+  const out = [];
+  for (const part of String(text).match(/[A-Za-z']+|\d+|[^\sA-Za-z'\d]/gu) || []) {
+    if (PAUSE.test(part)) { out.push({ open: 0, length: /[，、,\s]/.test(part) ? .6 : 1.2 }); continue; }
+    const count = /^[A-Za-z']+$/.test(part) ? Math.max(1, Math.round(part.length / 3)) : /^\d+$/.test(part) ? part.length : 1;
+    for (let i = 0; i < count; i++) { const code = part.codePointAt(Math.min(i, part.length - 1)) + i * 7; out.push({ open: .55 + .45 * ((code * 2654435761 >>> 0) % 1000) / 1000, length: 1 }); }
+  }
+  return out;
+}
 
+/** How far the mouth is open, 0..1, `seconds` into a line being spoken; 0 when she is not speaking. */
+export function mouthAmount(speaking, seconds, text = '') {
+  if (!speaking || !(seconds >= 0)) return 0;
+  const list = syllables(text);
+  if (!list.length) return OPEN_MOST * (.35 + .35 * Math.abs(Math.sin(seconds * Math.PI * SYLLABLES_A_SECOND)));   // words unknown
+  const total = list.reduce((sum, s) => sum + s.length, 0);
+  let at = (seconds * SYLLABLES_A_SECOND) % total;   // a voice slower than the pace goes on round the line, never stops dead
+  for (const s of list) {
+    if (at < s.length) return s.open ? OPEN_MOST * s.open * Math.sin(Math.PI * at / s.length) : 0;
+    at -= s.length;
+  }
+  return 0;
+}
+
+/** The model's mouth: every mesh with a mouthOpen (or jawOpen / viseme_aa) morph target. */
 export function createMouthMotion(model) {
   const targets = [];
-  let mode = 'none';
-  model.traverse((mesh) => {
-    if (!mesh.isSkinnedMesh) return;
+  model?.traverse?.((mesh) => {
     const dictionary = mesh.morphTargetDictionary || {};
     const name = Object.keys(dictionary).find((key) => /^(jawOpen|mouthOpen|viseme_aa)$/i.test(key));
-    if (name) { targets.push({ mesh, index:dictionary[name] }); mode='blendshape'; return; }
-    // Michelle has no jaw bone or mouth targets. Add a small, asset-specific
-    // lower-lip deformation; this is an opening/closing preview, not phonemes.
-    if (mesh.name !== 'Ch03' || mesh.geometry.morphAttributes.position?.length) return;
-    const { position, uv, skinIndex, skinWeight } = mesh.geometry.attributes;
-    if (!uv || !skinIndex || !skinWeight) return;
-    const selected = [];
-    let nearest = Infinity, lipY = 0;
-    for (let index=0;index<position.count;index++) {
-      let headWeight=0;
-      for (let slot=0;slot<4;slot++) if(mesh.skeleton.bones[skinIndex.getComponent(index,slot)]?.name.endsWith('Head'))headWeight+=skinWeight.getComponent(index,slot);
-      const distance=((uv.getX(index)-.888)/.018)**2+((uv.getY(index)-.176)/.027)**2;
-      if(headWeight>.8 && distance<1 && Math.abs(position.getX(index))<.04){
-        selected.push({index,weight:(1-distance)**2});
-        if(distance<nearest){nearest=distance;lipY=position.getY(index);}
-      }
-    }
-    if(!selected.length)return;
-    const delta=new Float32Array(position.count*3);
-    for(const {index,weight} of selected){
-      const lower=Math.max(0,Math.min(1,(lipY-position.getY(index))/.016+.2));
-      delta[index*3+1]=-.006*weight*lower;
-    }
-    mesh.geometry=mesh.geometry.clone();
-    mesh.geometry.morphTargetsRelative=true;
-    mesh.geometry.morphAttributes.position=[new THREE.Float32BufferAttribute(delta,3)];
-    mesh.updateMorphTargets();mesh.morphTargetDictionary.yogaSpeech=0;
-    targets.push({mesh,index:0});mode='preview-morph';
+    if (name && mesh.morphTargetInfluences) targets.push({ mesh, index: dictionary[name] });
   });
+  let amount = 0;
   return {
-    supported:targets.length>0, mode,
-    setAmount(value){const amount=Number.isFinite(value)?Math.max(0,Math.min(1,value)):0;for(const target of targets)target.mesh.morphTargetInfluences[target.index]=amount;},
+    supported: targets.length > 0, mode: targets.length ? 'blendshape' : 'none',
+    get amount() { return amount; },
+    setAmount(value) { amount = Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : 0; for (const t of targets) t.mesh.morphTargetInfluences[t.index] = amount; },
   };
 }
