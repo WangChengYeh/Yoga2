@@ -29,7 +29,7 @@ export function heightAt(d, out) {
   return h <= 0 ? h : h * wave * smooth((d + PAST) / 13) * smooth((LENGTH + PAST - d) / 13);
 }
 // The rock face goes in and out: ribs, gullies, ledges.
-const place = (d, out) => { const o = out, p = roadAt(d); const x = p.x - o * Math.cos(p.heading), z = p.z + o * Math.sin(p.heading); return [x, levelled(x, z, heightAt(d, out)), z]; }; // cut for the road up to the tower (hill.js)
+const place = (d, out) => { const o = out, p = roadAt(d); const x = p.x - o * Math.cos(p.heading), z = p.z + o * Math.sin(p.heading); return [x, out <= FOOT ? heightAt(d, out) : levelled(x, z, heightAt(d, out)), z]; }; // cut for the road up to the tower (hill.js); the foot stays on the ground (issue 1361: 「山壁一片白」, raised with the tower's hill it hung in the air and a low camera saw the sky under it), so by the tower the rock goes up as a wall
 /** Which of the three sides d metres along the road belongs to: 0 west, 1 south, 2 east (they meet in the corners). */
 const CORNERS = [(ROAD.z - ROAD.corner - ROAD.end) + ROAD.corner * Math.PI / 4, LENGTH - (ROAD.z - ROAD.corner - ROAD.end) - ROAD.corner * Math.PI / 4];
 export const sideAt = d => (d < CORNERS[0] ? 0 : d < CORNERS[1] ? 1 : 2);

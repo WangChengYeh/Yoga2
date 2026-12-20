@@ -515,6 +515,13 @@ try {
     // Issue 1264 「貓咪沒有跟進來我的寵物」: her pet is in the scene, not in the town (hidden in a level), so it goes in with her.
     const i1264 = await page(`const m = window.__yoga2Coach?.(); let s = m; while (s?.parent) s = s.parent; const p = s?.getObjectByName('Yoga2Pet'); return { found: Boolean(p), inScene: p?.parent === s };`);
     check('issue 1264: her pet is in the scene itself, so it follows her into every level', i1264.found && i1264.inScene, i1264);
+    // Issue 1361 「山壁一片白」: by the tower's hill the rock's foot hung in the air and a low camera saw the sky under it. The town's own rock, as drawn: its foot is on the ground all round the road.
+    const i1361 = await page(`const v = new URL(document.querySelector('script[src*="app.js"]').src), THREE = await import('three'), { FOOT } = await import(new URL('./coach/roam/mountains.js' + v.search, v).href), { roadAt, roadLength } = await import(new URL('./coach/roam/road.js' + v.search, v).href);
+      let s = window.__yoga2Coach?.(); while (s?.parent) s = s.parent; const rock = []; s?.traverse(o => { if (o.name === 'Yoga2Rock') rock.push(o); }); s?.updateMatrixWorld(true);
+      const ray = new THREE.Raycaster(), down = new THREE.Vector3(0, -1, 0), high = []; let looked = 0;
+      for (let d = 0; d < roadLength(); d += 1) { const p = roadAt(d), o = FOOT + .005, x = p.x - o * Math.cos(p.heading), z = p.z + o * Math.sin(p.heading); ray.set(new THREE.Vector3(x, 300, z), down); const h = ray.intersectObjects(rock, false)[0]; if (!h) continue; looked++; if (h.point.y - rock[0].parent.getWorldPosition(new THREE.Vector3()).y > 1) high.push([+x.toFixed(1), +z.toFixed(1), +h.point.y.toFixed(2)]); }
+      return { rocks: rock.length, looked, high: high.slice(0, 6) };`);
+    check('issue 1361: the rock round the town stands on the ground at its foot, by the tower\'s hill too (no sky under it)', i1361.rocks === 3 && i1361.looked > 50 && i1361.high.length === 0, i1361);
     // Issue 1274 「寵物坐哪裡很重要，不用跟著跑」: in a level it sits on clear floor by her mat, never inside a sofa.
     const i1274 = await page(`const v = new URL(document.querySelector('script[src*="app.js"]').src), THREE = await import('three'), { findSeat, SEATS } = await import(new URL('./coach/roam/pet-follow.js' + v.search, v).href);
       const sofa = new THREE.Mesh(new THREE.BoxGeometry(1.2, .5, 1.2)); sofa.position.set(SEATS[0].x, .25, SEATS[0].z); sofa.updateMatrixWorld(true); const s = findSeat([sofa]); return { seat: s, first: SEATS[0] };`);
