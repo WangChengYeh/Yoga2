@@ -213,6 +213,17 @@ try {
   const i1464 = await page(`const v = new URL(document.querySelector('script[src*="app.js"]').src), m = await import(new URL('./coach/lesson/course.js' + v.search, v).href);
     const c = m.COURSES.find(x => x.name === '平衡與側伸課程'); return { course: c ? c.lessons.map(id => m.ALL_LESSONS[id]?.name) : null };`);
   check('issue 1464: 平衡與側伸課程 teaches 樹式 and 三角式', JSON.stringify(i1464.course) === JSON.stringify(['樹式', '三角式']), i1464);
+  // 「開始做側面拍的地板四個」(issue 1464): in the app, the coach in 下犬式 turned to her side: hips highest, hands and feet on the mat.
+  const iFloor = await page(`const THREE = await import('three'), { clone } = await import('three/addons/utils/SkeletonUtils.js'), v = new URL(document.querySelector('script[src*="app.js"]').src);
+    const rig = await import(new URL('./coach/lesson/rig.js' + v.search, v).href), m = await import(new URL('./coach/lesson/course.js' + v.search, v).href);
+    const c = clone(window.__yoga2Coach()), pose = rig.prepareStandingCoach(c); pose(0, 'reach'); c.updateMatrixWorld(true);
+    const y = n => c.getObjectByName(n).getWorldPosition(new THREE.Vector3()).y, floor = y('LeftToeBase'), l = m.ALL_LESSONS['y1-down-dog'], [s, e] = l.holds[0];
+    pose((s + e) / 2, l.id, l.motion((s + e) / 2)); c.updateMatrixWorld(true);
+    const course = m.COURSES.find(x => x.name === '地板課程');
+    return { hips: y('Hips') - floor, head: y('Head') - floor, hand: y('LeftHand') - floor, toe: y('LeftToeBase') - floor, turn: Math.round(m.coachTurn(l.motion((s + e) / 2)) * 180 / Math.PI), side: l.side,
+      course: course ? course.lessons.map(id => m.ALL_LESSONS[id]?.name) : null };`);
+  check('issue 1464: 地板課程 (貓牛式、嬰兒式、眼鏡蛇式、下犬式); in 下犬式 she turns 90°, hips highest, hands and feet on the mat',
+    JSON.stringify(iFloor.course) === JSON.stringify(['貓牛式', '嬰兒式', '眼鏡蛇式', '下犬式']) && iFloor.side === true && iFloor.turn === 90 && iFloor.hips > iFloor.head + .3 && iFloor.hand < .08 && iFloor.toe < .08, iFloor);
   // 「雙手向上，手掌朝內，不是朝外」: in 站姿上舉伸展 her palms face each other (the hand's own side, from its knuckles).
   const iPalms = await page(`const THREE = await import('three'), { clone } = await import('three/addons/utils/SkeletonUtils.js'), v = new URL(document.querySelector('script[src*="app.js"]').src);
     const rig = await import(new URL('./coach/lesson/rig.js' + v.search, v).href), c = clone(window.__yoga2Coach()), pose = rig.prepareStandingCoach(c); pose(8, 'reach'); c.updateMatrixWorld(true);

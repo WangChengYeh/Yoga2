@@ -2,8 +2,9 @@ import { overlapped } from './overlap.js?v=0.19.75';
 import { ALL_LESSONS as BUILT_IN_LESSONS, COURSES as BUILT_IN_COURSES, PACKS as BUILT_IN_PACKS } from '../../courses/index.js?v=0.19.75';
 import { readPack, savedPacks } from '../../courses/pack.js?v=0.19.75';
 
-// Lessons and courses live in src/courses/. Every lesson is standing, facing the phone, so the
-// small (lite) Pose Landmarker on an old phone sees every joint.
+// Lessons and courses live in src/courses/. A standing lesson faces the phone, so the small (lite)
+// Pose Landmarker on an old phone sees every joint; a floor lesson (lesson.side, issue 1464) puts the
+// phone at the person's side, and is checked from the side.
 // Course packs a person uploaded (kept in this browser) are added here, before anything reads the
 // courses; one with a built-in pack's id replaces that pack. A pack that no longer reads is
 // skipped and listed in PACK_ERRORS, so one bad file never stops the page.
@@ -79,7 +80,10 @@ export function motionAt(id, time) {
 // so it does not change.
 const DEG = Math.PI / 180;
 export const SIDE_TURN = 55 * DEG;
+// On the floor (下犬式、貓牛式…, issue 1464) the phone is at the person's side, so the coach turns all the way: 90°.
+export const FLOOR_TURN = 90 * DEG;
 export function coachTurn(motion) {
+  if (motion?.floor?.on > 0) return FLOOR_TURN * Math.min(1, motion.floor.on);
   const lunge = motion?.lunge && !motion.lunge.wide ? (motion.lunge.stride || 0) / (30 * DEG) : 0;
   const depth = Math.max((motion?.fold || 0) / (45 * DEG), (motion?.knee || 0) / (45 * DEG), lunge);
   return SIDE_TURN * Math.max(0, Math.min(1, depth));

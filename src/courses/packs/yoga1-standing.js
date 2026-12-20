@@ -5,7 +5,7 @@ export default {
     "這是什麼": "Yoga2 的課程包。改這個檔（自己改或請 AI 改），再到瑜伽館的「課程包」上傳，教練就照著做。id 一樣的課程包會取代舊的；「還原」回到原本的。",
     "format": "不要改：yoga2-course-pack/1",
     "id": "課程包的 id：小寫英文、數字、-。上傳 id 一樣的會取代它。",
-    "poses": "自己的姿勢，名字: { … }。角度都是「度」。from：從哪個姿勢開始改（不寫就是站好 stand）。fold 從髖部前彎 0–100（背打直）；twist 轉身 -70–70（正數往教練的左邊）；knee 深蹲大腿 0–100、shin 小腿 0–60；lean 側彎 -35–35；legs 每條腿往外 0–35；arms 兩手從垂下抬起的角度 0–180（90 平舉、166 高舉過頭）；forward 手往前多少 -1–3（0 在身體兩側，2.5 幾乎正前方）；forearm、forearmForward 前臂（不寫就跟手臂一樣，打直）；left、right 只改一邊 { arm, forearm, forward, forearmForward }；lunge 弓步 { front: left 或 right（前腳）, stride 0–45 度, wide: true 是戰士二式（左右），false 是戰士一式（前後）, back 後膝往地面彎 0–90 度、後腳跟抬起（只有前後的弓步，例如向前馬步）}。超出範圍的數字會被拉回範圍內。",
+    "poses": "自己的姿勢，名字: { … }。角度都是「度」。from：從哪個姿勢開始改（不寫就是站好 stand）。fold 從髖部前彎 0–100（背打直）；twist 轉身 -70–70（正數往教練的左邊）；knee 深蹲大腿 0–100、shin 小腿 0–60；lean 側彎 -35–35；legs 每條腿往外 0–35；arms 兩手從垂下抬起的角度 0–180（90 平舉、166 高舉過頭）；forward 手往前多少 -1–3（0 在身體兩側，2.5 幾乎正前方）；forearm、forearmForward 前臂（不寫就跟手臂一樣，打直）；left、right 只改一邊 { arm, forearm, forward, forearmForward }；lunge 弓步 { front: left 或 right（前腳）, stride 0–45 度, wide: true 是戰士二式（左右），false 是戰士一式（前後）, back 後膝往地面彎 0–90 度、後腳跟抬起（只有前後的弓步，例如向前馬步）}。超出範圍的數字會被拉回範圍內。；floor 地板姿勢（手機放側面拍，教練轉向側面，相機從側面看）：{ trunk 骨盆到脖子、arch 背（正數胸口抬起像牛，負數拱背像貓）、head 脖子到頭、thigh 大腿、shin 小腿、foot 腳跟到腳尖、arm 上臂、forearm 前臂、hand 手腕到手指 }，都是在身體側面的角度：0 往前、90 往上、-90 往下、-180 往後（站好是 trunk 90、thigh -90、shin -90、foot 0、arm -90）；最低的部位會放到墊子上",
     "lessons": "動作。id、name（20 字內）、english、description、tip（要領）、steps、references（這個動作參考哪些，寫 references 裡的 key）、checks（照參考量教練的姿勢）。",
     "references": "這些動作參考的網頁、影片、文章或書：key: { title 標題, url（https:// 開頭）, kind（article 文章、video 影片、pdf、book 書、course 課程、teacher 老師）}。",
     "checks": "每個 check：measure 量什麼、min／max 範圍、say 參考怎麼說、ref 出自哪個 reference。教練停留時量，超出範圍表示我們的動作和參考不合。measure 可以用：kneeBend 膝蓋彎幾度、straightKnee 較直的膝蓋、hipBend 髖彎幾度、trunkForward 上身前傾（負的是後仰）、trunkSide 上身側傾、armRaise 手臂抬幾度（90 平舉）、armRaiseLow 較低的手臂、elbowBend 手肘彎、armGap 兩臂夾角、feetWidth 兩腳寬是肩寬幾倍、kneePastToe 膝蓋過腳尖幾公分、kneeInside 膝蓋比腳踝靠內幾公分、pelvisTurn 骨盆轉幾度、twist 胸口比骨盆多轉幾度。",
@@ -99,6 +99,92 @@ export default {
       "right": {
         "arm": 110
       }
+    },
+    "table": {
+      "floor": {
+        "trunk": 8,
+        "head": 0,
+        "thigh": -90,
+        "shin": -180,
+        "foot": -180,
+        "arm": -90,
+        "forearm": -90,
+        "hand": 0
+      }
+    },
+    "cow": {
+      "floor": {
+        "trunk": 8,
+        "arch": 30,
+        "head": 35,
+        "thigh": -90,
+        "shin": -180,
+        "foot": -180,
+        "arm": -90,
+        "forearm": -90,
+        "hand": 0
+      }
+    },
+    "cat": {
+      "floor": {
+        "trunk": 14,
+        "arch": -45,
+        "head": -70,
+        "thigh": -90,
+        "shin": -180,
+        "foot": -180,
+        "arm": -90,
+        "forearm": -90,
+        "hand": 0
+      }
+    },
+    "child": {
+      "floor": {
+        "trunk": -5,
+        "head": -25,
+        "thigh": -24,
+        "shin": -180,
+        "foot": -180,
+        "arm": -14,
+        "forearm": -12,
+        "hand": -3
+      }
+    },
+    "prone": {
+      "floor": {
+        "trunk": 0,
+        "head": 0,
+        "thigh": -174,
+        "shin": -178,
+        "foot": -180,
+        "arm": -175,
+        "forearm": -8,
+        "hand": -5
+      }
+    },
+    "cobra": {
+      "floor": {
+        "trunk": 26,
+        "head": 50,
+        "thigh": -174,
+        "shin": -178,
+        "foot": -180,
+        "arm": -148,
+        "forearm": -40,
+        "hand": 0
+      }
+    },
+    "down-dog": {
+      "floor": {
+        "trunk": -45,
+        "head": -60,
+        "thigh": -120,
+        "shin": -120,
+        "foot": 0,
+        "arm": -45,
+        "forearm": -45,
+        "hand": 0
+      }
     }
   },
   "references": {
@@ -165,6 +251,31 @@ export default {
     "yi-triangle": {
       "title": "Yoga International：Trikonasana Tricks: 7 Tips for Refining Your Triangle Pose",
       "url": "https://yogainternational.com/article/view/trikonasana-tricks-7-tips-for-refining-your-triangle-pose/",
+      "kind": "article"
+    },
+    "yj-cat-cow": {
+      "title": "Yoga Journal：Cow Pose (Bitilasana)",
+      "url": "https://www.yogajournal.com/poses/cow-pose/",
+      "kind": "article"
+    },
+    "yj-child": {
+      "title": "Yoga Journal：Child's Pose (Balasana)",
+      "url": "https://www.yogajournal.com/poses/child-s-pose/",
+      "kind": "article"
+    },
+    "yj-cobra": {
+      "title": "Yoga Journal：Cobra Pose (Bhujangasana)",
+      "url": "https://www.yogajournal.com/poses/cobra-pose-2/",
+      "kind": "article"
+    },
+    "yj-down-dog": {
+      "title": "Yoga Journal：Downward-Facing Dog (Adho Mukha Svanasana)",
+      "url": "https://www.yogajournal.com/poses/downward-facing-dog/",
+      "kind": "article"
+    },
+    "yj-cat": {
+      "title": "Yoga Journal：Cat Pose (Marjaryasana)",
+      "url": "https://www.yogajournal.com/poses/cat-pose/",
       "kind": "article"
     }
   },
@@ -1486,6 +1597,281 @@ export default {
           "ref": "yi-triangle"
         }
       ]
+    },
+    {
+      "id": "cat-cow",
+      "name": "貓牛式",
+      "english": "Cat-Cow",
+      "description": "雙手雙膝跪地成桌子，吸氣抬頭塌腰（牛），吐氣拱背低頭（貓）。",
+      "tip": "手在肩膀正下方，膝蓋在髖部正下方。；動作跟著呼吸慢慢做，不要用力甩。；手腕或膝蓋不舒服就墊毛巾。有疼痛就馬上停。",
+      "steps": [
+        {
+          "state": "SETUP",
+          "seconds": 4,
+          "pose": "table",
+          "show": "手機放側面。雙手雙膝跪地，手在肩膀下、膝蓋在髖部下。",
+          "say": "手機放側面，雙手雙膝跪地。"
+        },
+        {
+          "state": "MOVEMENT",
+          "seconds": 3,
+          "pose": "cow",
+          "show": "吸氣，腹部往下、胸口和頭往上（牛式）。",
+          "say": "吸氣，抬頭塌腰。"
+        },
+        {
+          "state": "HOLD",
+          "seconds": 5,
+          "pose": "cow",
+          "show": "胸口往前打開，肩膀遠離耳朵。",
+          "say": "胸口打開。"
+        },
+        {
+          "state": "MOVEMENT",
+          "seconds": 3,
+          "pose": "cat",
+          "show": "吐氣，背往上拱、頭往下看肚子（貓式）。",
+          "say": "吐氣，拱背低頭。"
+        },
+        {
+          "state": "HOLD",
+          "seconds": 5,
+          "pose": "cat",
+          "show": "肚子往內收，背像拱起的貓。",
+          "say": "肚子往內收。"
+        },
+        {
+          "state": "TRANSITION",
+          "seconds": 3,
+          "pose": "table",
+          "show": "回到桌子姿勢。",
+          "say": "回到中間。"
+        },
+        {
+          "state": "TRANSITION",
+          "seconds": 4,
+          "pose": "stand",
+          "show": "慢慢起身，回到站姿。",
+          "say": "慢慢起身。"
+        }
+      ],
+      "references": [
+        "yj-cat-cow",
+        "yj-cat"
+      ],
+      "checks": [
+        {
+          "measure": "kneeBend",
+          "min": 80,
+          "max": 100,
+          "say": "膝蓋在髖部正下方，大腿垂直地面。",
+          "ref": "yj-cat-cow"
+        },
+        {
+          "measure": "trunkForward",
+          "min": 60,
+          "max": 100,
+          "say": "背大約和地面平行。",
+          "ref": "yj-cat-cow"
+        }
+      ]
+    },
+    {
+      "id": "child",
+      "name": "嬰兒式",
+      "english": "Child's Pose",
+      "description": "跪坐在腳跟上，上身往前趴，額頭靠地，雙手往前伸。",
+      "tip": "膝蓋可以打開到墊子寬。；臀部往腳跟坐，額頭放鬆靠地。；膝蓋不舒服就在腿後墊毛巾。有疼痛就馬上停。",
+      "steps": [
+        {
+          "state": "SETUP",
+          "seconds": 4,
+          "pose": "table",
+          "show": "手機放側面。雙手雙膝跪地。",
+          "say": "手機放側面，雙手雙膝跪地。"
+        },
+        {
+          "state": "MOVEMENT",
+          "seconds": 4,
+          "pose": "child",
+          "show": "臀部往後坐到腳跟，上身往前趴，雙手往前伸。",
+          "say": "臀部往後坐，上身往前趴。"
+        },
+        {
+          "state": "HOLD",
+          "seconds": 10,
+          "pose": "child",
+          "show": "額頭靠地，肩膀放鬆，慢慢呼吸。",
+          "say": "額頭靠地，慢慢呼吸。"
+        },
+        {
+          "state": "TRANSITION",
+          "seconds": 3,
+          "pose": "table",
+          "show": "雙手推地，回到雙手雙膝跪地。",
+          "say": "慢慢回來。"
+        },
+        {
+          "state": "TRANSITION",
+          "seconds": 4,
+          "pose": "stand",
+          "show": "慢慢起身，回到站姿。",
+          "say": "慢慢起身。"
+        }
+      ],
+      "references": [
+        "yj-child"
+      ],
+      "checks": [
+        {
+          "measure": "kneeBend",
+          "min": 130,
+          "say": "臀部往後坐向腳跟。",
+          "ref": "yj-child"
+        },
+        {
+          "measure": "hipBend",
+          "min": 130,
+          "say": "上身往前趴到大腿上。",
+          "ref": "yj-child"
+        }
+      ]
+    },
+    {
+      "id": "cobra",
+      "name": "眼鏡蛇式",
+      "english": "Cobra Pose",
+      "description": "趴在地上，雙手放胸口旁，吸氣把胸口往上抬，手肘微彎。",
+      "tip": "骨盆和腿貼地，用背的力量抬胸，手只輕輕推。；肩膀往下遠離耳朵，手肘靠身體。；腰不舒服就抬低一點。有疼痛就馬上停。",
+      "steps": [
+        {
+          "state": "SETUP",
+          "seconds": 4,
+          "pose": "prone",
+          "show": "手機放側面。趴在墊子上，雙手放胸口兩旁。",
+          "say": "手機放側面，趴在墊子上。"
+        },
+        {
+          "state": "MOVEMENT",
+          "seconds": 4,
+          "pose": "cobra",
+          "show": "吸氣，把胸口和頭往上抬，骨盆貼地。",
+          "say": "吸氣，胸口往上抬。"
+        },
+        {
+          "state": "HOLD",
+          "seconds": 8,
+          "pose": "cobra",
+          "show": "肩膀往下放，手肘微彎靠身體。",
+          "say": "肩膀往下，手肘微彎。"
+        },
+        {
+          "state": "TRANSITION",
+          "seconds": 3,
+          "pose": "prone",
+          "show": "吐氣，慢慢放下胸口。",
+          "say": "慢慢放下。"
+        },
+        {
+          "state": "TRANSITION",
+          "seconds": 4,
+          "pose": "stand",
+          "show": "慢慢起身，回到站姿。",
+          "say": "慢慢起身。"
+        }
+      ],
+      "references": [
+        "yj-cobra"
+      ],
+      "checks": [
+        {
+          "measure": "trunkForward",
+          "max": 75,
+          "say": "胸口往上抬離地面。",
+          "ref": "yj-cobra"
+        },
+        {
+          "measure": "straightKnee",
+          "max": 15,
+          "say": "雙腿伸直貼地。",
+          "ref": "yj-cobra"
+        },
+        {
+          "measure": "elbowBend",
+          "min": 5,
+          "say": "手肘留一點彎，不要鎖死。",
+          "ref": "yj-cobra"
+        }
+      ]
+    },
+    {
+      "id": "down-dog",
+      "name": "下犬式",
+      "english": "Downward-Facing Dog",
+      "description": "雙手雙腳撐地，臀部往上推，身體成倒 V。",
+      "tip": "雙手推地，把臀部往上往後送。；膝蓋可以微彎，讓背先拉長。；腳跟往地板方向，不用一定碰到。有疼痛就馬上停。",
+      "steps": [
+        {
+          "state": "SETUP",
+          "seconds": 4,
+          "pose": "table",
+          "show": "手機放側面。雙手雙膝跪地。",
+          "say": "手機放側面，雙手雙膝跪地。"
+        },
+        {
+          "state": "MOVEMENT",
+          "seconds": 4,
+          "pose": "down-dog",
+          "show": "腳趾踩地，膝蓋離地，臀部往上推成倒 V。",
+          "say": "臀部往上推，成倒 V。"
+        },
+        {
+          "state": "HOLD",
+          "seconds": 8,
+          "pose": "down-dog",
+          "show": "雙手推地，背拉長，腳跟往下。",
+          "say": "雙手推地，背拉長。"
+        },
+        {
+          "state": "TRANSITION",
+          "seconds": 3,
+          "pose": "table",
+          "show": "膝蓋放回地面。",
+          "say": "膝蓋放下。"
+        },
+        {
+          "state": "TRANSITION",
+          "seconds": 4,
+          "pose": "stand",
+          "show": "慢慢起身，回到站姿。",
+          "say": "慢慢起身。"
+        }
+      ],
+      "references": [
+        "yj-down-dog"
+      ],
+      "checks": [
+        {
+          "measure": "hipBend",
+          "min": 70,
+          "max": 120,
+          "say": "臀部往上推，身體成倒 V。",
+          "ref": "yj-down-dog"
+        },
+        {
+          "measure": "trunkForward",
+          "min": 110,
+          "max": 160,
+          "say": "雙手推地，上身往下往後延伸。",
+          "ref": "yj-down-dog"
+        },
+        {
+          "measure": "straightKnee",
+          "max": 25,
+          "say": "腿盡量伸直，膝蓋可以微彎。",
+          "ref": "yj-down-dog"
+        }
+      ]
     }
   ],
   "courses": [
@@ -1539,6 +1925,16 @@ export default {
       "lessons": [
         "tree",
         "triangle"
+      ]
+    },
+    {
+      "id": "floor",
+      "name": "地板課程",
+      "lessons": [
+        "cat-cow",
+        "child",
+        "cobra",
+        "down-dog"
       ]
     }
   ]

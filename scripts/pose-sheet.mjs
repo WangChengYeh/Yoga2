@@ -65,7 +65,7 @@ function drawSheet(who, pose, label) {
     const shown = upright ? views : [...views.slice(0, 3), ['背面', [0, .05, -1], 1]];
     shown.forEach(([vl, d, zoom], col) => {
       const focus = zoom > 1 ? new THREE.Vector3(0, chest.y, 0) : c;
-      const dist = Math.max(size.x, size.y) * 1.9 / zoom, dir = new THREE.Vector3(...d).normalize();
+      const dist = Math.max(size.x, size.y, size.z) * 1.9 / zoom /* lying down she is long in depth (floor poses, issue 1464) */, dir = new THREE.Vector3(...d).normalize();
       // Its own lens: the app's camera is a long one (ORBIT.fov 12°); the distance below is for 35°.
       camera.fov = 35; camera.aspect = W / H; camera.near = .02; camera.updateProjectionMatrix();
       camera.position.copy(focus).addScaledVector(dir, dist); camera.lookAt(focus); renderer.render(scene, camera);

@@ -3,7 +3,7 @@
 // 「真的教練…拿著這個 file…用 AI 去做修改，修改完之後就上載上來」). A pack is only data: it is
 // checked here, numbers are kept in safe ranges, and nothing in it runs as code.
 // The format is in src/courses/README.md (課程包).
-import { flowLesson, POSES, stand, arms } from './kit.js?v=0.19.75';
+import { flowLesson, POSES, stand, arms, FLOOR_STAND } from './kit.js?v=0.19.75';
 import { MEASURES } from '../coach/watch/pose-measure.js?v=0.19.75';
 
 export const PACK_FORMAT = 'yoga2-course-pack/1';
@@ -28,6 +28,11 @@ function readPose(spec, named, what) {
   set('fold', angle(spec.fold, 0, 100, `${what} fold`)); set('twist', angle(spec.twist, -70, 70, `${what} twist`));
   set('knee', angle(spec.knee, 0, 100, `${what} knee`)); set('shin', angle(spec.shin, 0, 60, `${what} shin`));
   set('lean', angle(spec.lean, -35, 35, `${what} lean`)); set('tilt', angle(spec.tilt, -80, 80, `${what} tilt`));
+  if (spec.floor !== undefined) {
+    const f = spec.floor; if (!f || typeof f !== 'object' || Array.isArray(f)) fail(`${what} floor：要寫成 { trunk, thigh, … }（度）。`);
+    pose.floor = { ...FLOOR_STAND, on: 1 };
+    for (const key of Object.keys(FLOOR_STAND)) if (key !== 'on' && f[key] !== undefined) { if (!Number.isFinite(f[key])) fail(`${what} floor.${key}：要是數字（度）。`); pose.floor[key] = Math.max(-270, Math.min(270, f[key])); }
+  }
   if (spec.tree !== undefined) { if (!['left', 'right'].includes(spec.tree)) fail(`${what} tree：要是 left 或 right（抬起的那隻腳）。`); pose.tree = { left: spec.tree === 'left' ? 1 : 0, right: spec.tree === 'right' ? 1 : 0 }; } set('legSpread', angle(spec.legs, 0, 35, `${what} legs`));
   if (spec.arms !== undefined || spec.forward !== undefined) {
     const a = angle(spec.arms ?? (pose.armAngle / deg), 0, 180, `${what} arms`), f = amount(spec.forward, -1, 3, `${what} forward`) ?? pose.left.depth;

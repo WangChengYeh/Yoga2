@@ -125,7 +125,7 @@ test('Yoga 1 standing lessons: feet stay on the mat, back stays straight, each p
   const restFeet = ['Left', 'Right'].map((side) => position(model, `${side}Foot`));
   const restHips = position(model, 'Hips'), restHead = position(model, 'Head');
   const mid = restFeet[0].clone().add(restFeet[1]).multiplyScalar(.5);
-  for (const lesson of Object.values(ALL_LESSONS).filter((l) => l.id.startsWith('y1-'))) {
+  for (const lesson of Object.values(ALL_LESSONS).filter((l) => l.id.startsWith('y1-') && !l.side)) { // floor lessons: the test below
     for (let t = 0; t <= lesson.duration; t += .5) { // her whole skin against the mat: tests/slow/mat.test.js
       pose(t, lesson.id, lesson.motion(t));
       const feet = ['Left', 'Right'].map((side) => position(model, `${side}Foot`));
@@ -260,4 +260,33 @@ test('arms overhead: the palms, not the backs of the hands, face each other', as
       assert.ok(inward > .8, `${id} ${t}s: ${side} palm faces the other hand (${inward.toFixed(2)}; −1 is the back of the hand)`);
     }
   }
+});
+
+// Issue 1464 (「開始做側面拍的地板四個」): 貓牛式、嬰兒式、眼鏡蛇式、下犬式. All through each lesson her lowest part rests on
+// the mat and nothing goes through it, she stays over the mat, and each pose has its shape.
+test('floor lessons: hands, knees and feet on the mat, nothing through it, each pose shows', async () => {
+  const { ALL_LESSONS } = await import('../src/courses/index.js');
+  const model = await loadCharacter(); const pose = prepareStandingCoach(model);
+  const floor = Math.min(position(model, 'LeftToeBase').y, position(model, 'RightToeBase').y) - .02, restHips = position(model, 'Hips');
+  const parts = { LeftHand: .025, RightHand: .025, LeftLeg: .05, RightLeg: .05, LeftFoot: .06, RightFoot: .06, LeftToeBase: .02, RightToeBase: .02, Hips: .1, Head: .1 };
+  const floors = Object.values(ALL_LESSONS).filter((l) => l.side);
+  assert.deepEqual(floors.map((l) => l.id).sort(), ['y1-cat-cow', 'y1-child', 'y1-cobra', 'y1-down-dog']);
+  for (const lesson of floors) for (let t = 0; t <= lesson.duration; t += .5) {
+    pose(t, lesson.id, lesson.motion(t));
+    const lows = Object.entries(parts).map(([b, r]) => position(model, b).y - r - floor);
+    assert.ok(Math.min(...lows) > -.005, `${lesson.id} ${t}s: nothing goes through the mat`);
+    assert.ok(Math.min(...lows) < .01, `${lesson.id} ${t}s: she rests on the mat`);
+    const hips = position(model, 'Hips');
+    assert.ok(Math.hypot(hips.x - restHips.x, hips.z - restHips.z) < .6, `${lesson.id} ${t}s: she stays over the mat`);
+  }
+  const at = (id, n = 0) => { const l = ALL_LESSONS[id], [s, e] = l.holds[n]; pose((s + e) / 2, id, l.motion((s + e) / 2)); return (b) => position(model, b); };
+  const lift = (p, b) => p(b).y - floor;
+  let p = at('y1-cat-cow');
+  for (const b of ['LeftHand', 'LeftLeg', 'RightLeg']) assert.ok(lift(p, b) < .1, `cat-cow: ${b} on the mat`);
+  assert.ok(lift(p, 'Spine') < lift(p, 'Hips') && lift(p, 'Neck') > lift(p, 'Spine1') + .1, 'cow: the belly drops, the chest lifts');
+  p = at('y1-cat-cow', 1);
+  assert.ok(lift(p, 'Spine1') > lift(p, 'Hips') + .05 && lift(p, 'Spine1') > lift(p, 'Neck') + .05, 'cat: the back rounds up');
+  p = at('y1-child'); assert.ok(lift(p, 'Hips') < .3 && lift(p, 'Head') < .2, 'child: hips to the heels, forehead down');
+  p = at('y1-cobra'); assert.ok(lift(p, 'Head') - lift(p, 'Hips') > .25 && lift(p, 'LeftLeg') < .12, 'cobra: chest up, legs on the mat');
+  p = at('y1-down-dog'); assert.ok(lift(p, 'Hips') > lift(p, 'Head') + .3 && lift(p, 'LeftHand') < .08 && lift(p, 'LeftToeBase') < .08, 'down-dog: hips highest, hands and feet on the mat');
 });

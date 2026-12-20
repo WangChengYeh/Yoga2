@@ -100,3 +100,23 @@ test('course 2 holds: cactus, one hand at a time, and star each have their own c
   star[15].y = star[16].y = .5; assert.equal(at('star', 10, star), 'star-arms');
   assert.equal(at('star', 2, star), 'transition');
 });
+
+// Issue 1464 (「開始做側面拍的地板四個」): a floor lesson is filmed from the side. Lying across the picture, the far side
+// hidden behind the body, she is in the frame: not 請正面面向手機, not 「有點小」.
+test('a floor lesson is checked from the side: the head and the near side are enough', async () => {
+  const { ALL_LESSONS } = await import('../src/courses/index.js');
+  const lesson = ALL_LESSONS['y1-cat-cow'];
+  assert.equal(lesson.side, true); assert.equal(ALL_LESSONS['y1-tree'].side, false);
+  const frame = { lesson, localTime: 1, complete: false };
+  // On all fours seen from her left: head right, hips left; the right arm and leg hidden.
+  const points = Array.from({ length: 33 }, () => ({ x: .5, y: .5, visibility: .2, presence: .99 }));
+  const near = { 0:[.82,.42],11:[.72,.46],13:[.72,.6],15:[.72,.74],23:[.32,.46],25:[.32,.62],27:[.14,.64],31:[.08,.65] };
+  for (const [i, [x, y]] of Object.entries(near)) Object.assign(points[i], { x, y, visibility: .95 });
+  const seen = observePose([points], frame, { playing: false, aspect: 16 / 9 });
+  assert.equal(seen.valid, true, seen.message);
+  // The same picture in a standing lesson misses the far side.
+  assert.equal(observePose([points], { ...frame, lesson: ALL_LESSONS['y1-tree'] }, { playing: false, aspect: 16 / 9 }).valid, false);
+  // Without the near knee she is not in the frame.
+  points[25].visibility = .2;
+  assert.equal(observePose([points], frame, { playing: false, aspect: 16 / 9 }).valid, false);
+});
