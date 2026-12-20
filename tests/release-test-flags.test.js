@@ -30,3 +30,8 @@ test('release test: 1415 waits for the debug view to look again', () => {
 test('release test: 1415 goes to the map before it looks', () => {
   assert.match(readFileSync('scripts/release-test.mjs', 'utf8'), /const i1415 = await page\(`\$\{H\} if\(L\.state\.phase!=='map'\)/);
 });
+
+// The desktop run on a Mac draws with its card (software drawing with the camera on stalled shows, 0.19.64).
+test('release test: a desktop run on a Mac uses its card', () => {
+  assert.match(readFileSync('scripts/release-test.mjs', 'utf8'), /process\.env\.YOGA2_GPU \|\| \(desktop && process\.platform === 'darwin' && !process\.env\.YOGA2_SOFTWARE\)/);
+});
