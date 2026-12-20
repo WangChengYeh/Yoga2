@@ -91,7 +91,7 @@ export class VoiceSession {
 // listener's state and steps read through it, each forwarded to its one owner.
 const forward = (owner, names) => { for (const name of names) Object.defineProperty(VoiceSession.prototype, name, { configurable: true,
   get() { const v = this[owner][name]; return typeof v === 'function' ? v.bind(this[owner]) : v; }, set(value) { this[owner][name] = value; } }); };
-forward('speaker', ['utterance', 'speechKind', 'failedSpeech', 'speechTimer', 'speaking', 'audioEvents', 'audioBlocked', 'audioNeedsGesture', 'waitsForTap', 'retrying', 'audioPrimed', 'systemVoice', 'lastAudioError', 'lastAudioSnapshot',
+forward('speaker', ['utterance', 'speechKind', 'queuedKind', 'failedSpeech', 'speechTimer', 'speaking', 'audioEvents', 'audioBlocked', 'audioNeedsGesture', 'waitsForTap', 'retrying', 'audioPrimed', 'systemVoice', 'lastAudioError', 'lastAudioSnapshot',
   'primeAudio', 'audioSnapshot', 'retryDropped', 'retryAudio', 'audioFailure', 'dropSpeech', 'cancelSpeech', 'speak']);
 forward('listener', ['wanted', 'recognition', 'listenTimer', 'emptyTurns', 'emptyOnsets', 'onsetOnly', 'inputHistory', 'inputLastEvents', 'inputPhase', 'inputObserved', 'inputCounts', 'inputCapabilities',
   'lastNativeInputAt', 'lastRecognitionError', 'microphoneDiagnostics', 'inputEvent', 'detachRecognition', 'enable', 'disableListening', 'failListening', 'refreshListeningAfterOutput', 'scheduleListen', 'listen']);

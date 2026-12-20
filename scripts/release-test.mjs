@@ -255,11 +255,13 @@ try {
     const said = [], timers = []; let speaking = false; const synthesis = { get speaking() { return speaking; }, pending: false, cancel() { speaking = false; }, speak(u) { said.push(u); }, getVoices: () => [], resume() {} };
     const p = { synthesis, Utterance: class { constructor(t) { this.text = t; } }, epoch: 1, timer: (f, ms) => { timers.push([f, ms]); return timers.length; }, cancelTimer() {}, audioEnabled: () => true, getActivation: () => ({ hasBeenActive: true }), echo: { remember() {}, expire() {} },
       onSpeaking() {}, onReply() {}, onAudioState() {}, onSpeechEnd() {}, onSpeechError() {}, onFailure() {}, emit() {}, listen() {}, scheduleListen() {}, refreshListeningAfterOutput() {}, finishInput() {}, cancelInput() {}, nextTurn() {} };
-    const s = new sp.Speaker(p); s.speak('一', { kind: 'guidance' }); said[0].onstart(); s.speak('二', { kind: 'guidance' });
-    const waited = said.length === 1 && timers.some(([, ms]) => ms === sp.SPEECH_SETTLE_MS); timers.find(([, ms]) => ms === sp.SPEECH_SETTLE_MS)[0]();
+    const s = new sp.Speaker(p); s.speak('一', { kind: 'guidance' }); said[0].onstart(); s.speak('口令二', { kind: 'guidance' });
+    const queued = said.length === 1 && s.queuedKind === 'guidance'; said[0].onend(); const next = said.at(-1).text === '口令二';
+    said.at(-1).onstart(); s.speak('二', { kind: 'reply' });
+    const waited = said.at(-1).text === '口令二' && timers.some(([, ms]) => ms === sp.SPEECH_SETTLE_MS); timers.find(([, ms]) => ms === sp.SPEECH_SETTLE_MS)[0]();
     said.at(-1).onend(); const before = said.length; timers.filter(([, ms]) => ms === sp.SPEECH_SETTLE_MS).at(-1)[0]();
-    return { waited, again: said.length === before + 1 && said.at(-1).text === '二' };`);
-  check('issue 1482: a line that cuts one being said waits a moment; one that ended unsaid is said again', i1482.waited && i1482.again, i1482);
+    return { queued, next, waited, again: said.length === before + 1 && said.at(-1).text === '二' };`);
+  check('issue 1482: a course line waits for the one being said; a reply that cuts one waits a moment; one that ended unsaid is said again', i1482.queued && i1482.next && i1482.waited && i1482.again, i1482);
   // 「雙手向上，手掌朝內，不是朝外」: in 站姿上舉伸展 her palms face each other (the hand's own side, from its knuckles).
   const iPalms = await page(`const THREE = await import('three'), { clone } = await import('three/addons/utils/SkeletonUtils.js'), v = new URL(document.querySelector('script[src*="app.js"]').src);
     const rig = await import(new URL('./coach/lesson/rig.js' + v.search, v).href), c = clone(window.__yoga2Coach()), pose = rig.prepareStandingCoach(c); pose(8, 'reach'); c.updateMatrixWorld(true);

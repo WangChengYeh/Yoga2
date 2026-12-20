@@ -18,7 +18,7 @@ const settled=()=>new Promise(r=>setTimeout(r,SPEECH_SETTLE_MS+20));
 test('playback wiring speaks movement names without microphone, pauses immediately and resumes current cue',()=>{
  const h=harness();try{
   assert.equal(h.spoken.length,0);h.state.playing=true;h.panel.playbackChanged({type:'toggle'});assert.match(h.spoken.at(-1).text,/站姿上舉伸展/);assert.equal(h.microphones,0);
-  h.state.time=7;h.panel.playbackChanged({type:'tick'});assert.match(h.spoken.at(-1).text,/肩膀/);h.state.playing=false;h.panel.playbackChanged({type:'pause'});assert.equal(h.panel.diagnostics.kind,null);
+  h.spoken.at(-1).onend();h.state.time=7;h.panel.playbackChanged({type:'tick'});assert.match(h.spoken.at(-1).text,/肩膀/);h.state.playing=false;h.panel.playbackChanged({type:'pause'});assert.equal(h.panel.diagnostics.kind,null);
   h.state.playing=true;h.panel.playbackChanged({type:'play'});assert.match(h.spoken.at(-1).text,/自然呼吸/);
  }finally{h.close();}
 });
@@ -377,7 +377,7 @@ test('shared correction uses TTS without AI; corrected pose or a user question c
  let hint=null,guides=0;const ai={phase:'ready',ready:true,diagnostics:{},guide(){guides++;},disable(){}};
  const h=harness(()=>ai,()=>null,()=>null,()=>{},{getHint:()=>hint});try{
   h.state.time=8;h.dispatch({type:'play'});hint={id:'left-elbow-bent',code:'left-elbow-bent',kind:'hint',message:'留意手肘，維持舒適伸展。',timestamp:performance.now(),expiresAt:performance.now()+1500,context:{scope:'reach-hold:true',generation:1}};
-  h.panel.refreshHints();assert.equal(h.panel.diagnostics.kind,'correction');assert.equal(h.spoken.at(-1).text,hint.message);assert.equal(guides,0);h.spoken.at(-1).onstart();assert.equal(h.panel.diagnostics.hintSpeech.ttsPlayed,1);
+  h.panel.refreshHints();h.spoken.at(-1).onend();assert.equal(h.panel.diagnostics.kind,'correction');assert.equal(h.spoken.at(-1).text,hint.message);assert.equal(guides,0);h.spoken.at(-1).onstart();assert.equal(h.panel.diagnostics.hintSpeech.ttsPlayed,1);
   hint=null;h.panel.refreshHints();assert.equal(h.panel.diagnostics.kind,null);assert.equal(h.state.playing,true);
   h.state.time=10;h.dispatch({type:'tick'});assert.equal(h.panel.diagnostics.kind,'guidance');ask(h,'暫停');assert.equal(h.panel.diagnostics.kind,'reply');assert.equal(h.state.playing,false);
  }finally{h.close();}
@@ -386,7 +386,7 @@ test('shared correction uses TTS without AI; corrected pose or a user question c
 test('a failed correction is not replayable after the source pose is cleared',()=>{
  let hint=null;const h=harness(undefined,()=>null,()=>null,()=>{},{getHint:()=>hint});try{
   h.state.time=8;h.dispatch({type:'play'});hint={id:'left-elbow-bent',code:'left-elbow-bent',kind:'hint',message:'留意手肘。',timestamp:performance.now(),expiresAt:performance.now()+1500,context:{scope:'reach-hold:true',generation:1}};
-  h.panel.refreshHints();h.spoken.at(-1).onerror({error:'synthesis-failed'});assert.equal(h.panel.diagnostics.audioRetryAvailable,true);
+  h.panel.refreshHints();h.spoken.at(-1).onend();h.spoken.at(-1).onerror({error:'synthesis-failed'});assert.equal(h.panel.diagnostics.audioRetryAvailable,true);
   hint=null;h.panel.refreshHints();assert.equal(h.panel.diagnostics.audioRetryAvailable,false);assert.equal(h.state.playing,true);
  }finally{h.close();}
 });
@@ -395,7 +395,7 @@ test('low GPU budget preserves deterministic correction and user question routin
  let hint=null,asks=0;const ai={phase:'ready',ready:true,disable(){},ask:async()=>{asks++;return '保持自然呼吸。';}};
  const h=harness(()=>ai,()=>null,()=>null,()=>{},{getHint:()=>hint,getBudget:()=>({optionalLLM:false,cooldownScale:4})});try{
   h.state.time=8;h.dispatch({type:'play'});hint={id:'elbow',code:'elbow',kind:'hint',message:'留意手肘。',timestamp:performance.now(),expiresAt:performance.now()+1500,context:{scope:'reach',generation:1}};
-  h.panel.refreshHints();assert.equal(h.panel.diagnostics.kind,'correction');assert.equal(h.panel.diagnostics.hintSpeech.policy.cooldownMs,80000);assert.equal(asks,0);ask(h,'如何呼吸？');await new Promise(r=>setImmediate(r));assert.equal(asks,1);assert.equal(h.spoken.at(-1).text,'保持自然呼吸。');
+  h.panel.refreshHints();h.spoken.at(-1).onend();assert.equal(h.panel.diagnostics.kind,'correction');assert.equal(h.panel.diagnostics.hintSpeech.policy.cooldownMs,80000);assert.equal(asks,0);ask(h,'如何呼吸？');await new Promise(r=>setImmediate(r));assert.equal(asks,1);assert.equal(h.spoken.at(-1).text,'保持自然呼吸。');
  }finally{h.close();}
 });
 test('free speech: the AI picks a command, the app runs it; chat still gets an AI answer',async()=>{

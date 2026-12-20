@@ -1,3 +1,4 @@
+import { speechMs } from '../devices/sound-out/speaker.js?v=0.19.84';
 // Shared pieces for lesson files: easing, arm angles and the standing base pose.
 // armAngle/left/right: arm angle from hanging down, in the body's frontal plane
 // (radians); forearm: the same for the forearm (equal = straight elbow).
@@ -37,7 +38,10 @@ const mix = (a, b, k) => typeof a === 'number' ? a + (b - a) * k : typeof a === 
 const LABELS = { SETUP: '準備', MOVEMENT: '進入動作', HOLD: '停留', TRANSITION: '回到站姿' };
 export function flowLesson({ steps, ...fields }) {
   let at = 0;
-  const timed = steps.map(([state, seconds, pose, shown, spoken]) => { const step = { state, start: at, end: at + seconds, targets: [].concat(pose).map((p) => typeof p === 'string' ? POSES[p] : p), shown, spoken }; at += seconds; return step; });
+  // 「動作跟說話要一致」「語音一句多長應該事先就知道，就應該講完」(the person, 2026-12-21): a step's words are said as it
+  // starts, and the step lasts at least as long as they take (speechMs, the speaker's own estimate, to the half second
+  // above), so the coach's move and her words go together and no line is cut by the next.
+  const timed = steps.map(([state, given, pose, shown, spoken]) => { const seconds = Math.max(given, spoken ? Math.ceil(speechMs(spoken) / 500) / 2 : 0); const step = { state, start: at, end: at + seconds, targets: [].concat(pose).map((p) => typeof p === 'string' ? POSES[p] : p), shown, spoken }; at += seconds; return step; });
   timed.forEach((step, i) => { if (step.targets.some((p) => !p)) throw new Error(`Lesson ${fields.id}: unknown pose in step ${i + 1}`); });
   const poseAt = (t) => {
     let from = stand;
