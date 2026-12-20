@@ -43,18 +43,21 @@ export function currentChapter(order, done) {
 // it from the land to the sea (along z), two on each side, the houses in four rows along both their sides, every door on
 // its street; the last rows stand on the sand as before. The two on the hill's side are the town's (block 0), the two on the
 // other side 我的街區 (issue 1070, block TOWN.left). The words for the directions are turned with it (play-motion.js COMPASS:
-// the sea is the east). The houses stand apart (issue 847): 8.2 m from front to front across a street, 1.8 m side by side.
-const STREET = 5, SIDE = .7, GAP = 1.6, HOUSE = Object.freeze({ w: 4.4, d: 3.6, h: 3 });
+// the sea is the east). The houses stand apart (issue 847): 5.4 m from front to front across a street, 1.8 m side by side.
+// Issue 1311 (「把紅磚道變窄」「16+16放進一個螢幕，還看得清楚」): walkways 3 m (were 5), the blocks pulled in to the mat (streets at
+// 7.6 and 24.6, the other block 32.2 m west; were 9, 27 and 36), 4.4 m between the backs of the houses (were 6.2), so the
+// 32 houses take 62 m across (were 69); the car's road stays.
+const STREET = 3, SIDE = .7, GAP = 1.2, HOUSE = Object.freeze({ w: 4.4, d: 3.6, h: 3 });
 export const TOWN = Object.freeze({
   road: 6,                          // the square round the mat, on the middle street
   street: STREET,                   // a walkway's width
   side: SIDE,                       // a sidewalk's width, on both sides of every walkway
   streets: Object.freeze([0]),      // z of the middle street, through the mat, from the car's road on one side to the other
-  avenues: Object.freeze([9, 27]),  // x of a block's two streets to the sea (the other block's: TOWN.left + these)
+  avenues: Object.freeze([7.6, 24.6]),  // x of a block's two streets to the sea (the other block's: TOWN.left + these)
   rows: Object.freeze([12.4, 6.2, -6.2, -12.4]), // z of the houses along them, from the land to the sea (the middle street between the second and the third)
   halfStreet: 37,                   // the middle street runs from x = −37 to 37, kerb to kerb of the car's road
   // 我的街區 (issue 1070: 「要在左邊再建一個16 building 的block」): the same 16 lots, on the other side of the mat.
-  left: -36,
+  left: -32.2,                      // the other block mirrors this one across the mat: −(its near edge + its far edge)
   building: HOUSE,
   gap: GAP,                         // between a walkway's edge and a building's front
   stand: STREET / 2 + SIDE / 2,     // the door's spot (where she must stand): on the sidewalk, this far from the walkway's middle
@@ -62,6 +65,9 @@ export const TOWN = Object.freeze({
 });
 // A house's middle from its main street: half the walkway, the gap and half the house (its depth runs across the street).
 const FRONT = STREET / 2 + GAP + HOUSE.d / 2;
+/** x of the middle between the backs of the houses of block 0's two streets (the other block's: −BACK); trees, flowers and
+ *  lamps stand there (play-decor.js, town-garden.js, play-world.js). */
+export const BACK = (TOWN.avenues[0] + TOWN.avenues[1]) / 2;
 // Where the streets to the sea end: at the far side of the last row, by the sea; and at the land's end of the first.
 const SEA_END = TOWN.rows.at(-1) - HOUSE.w / 2, LAND_END = TOWN.rows[0] + HOUSE.w / 2;
 /** The walkways as strips (paving, sidewalks and lamps follow them): { x, z, w (east–west), d (north–south), ns }. */

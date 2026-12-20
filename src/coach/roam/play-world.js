@@ -2,7 +2,7 @@
 // shows, and the four compass signs (北 into the screen at first). Cheap on purpose: shared
 // geometries and materials, no textures but the four small sign labels.
 import * as THREE from 'three';
-import { TOWN, SHORE_Z, WAYS, APRON, wayEdges } from './level-layout.js?v=0.19.42';
+import { TOWN, SHORE_Z, WAYS, APRON, BACK, wayEdges } from './level-layout.js?v=0.19.42';
 import { ROAD, WALK, roadAt, roadLength } from './road.js?v=0.19.42';
 import { createHillRoad } from './hill-road.js?v=0.19.42';
 import { createMountains, sideOf } from './mountains.js?v=0.19.42';
@@ -19,7 +19,7 @@ import { treeSkin } from './tree-look.js?v=0.19.42';
 export const behindClear = (x, z) => !(z < 0 && Math.abs(x) < 3 + .35 * -z);
 // Between the rows of houses beside the town and between its two blocks (issue 1285), and south of the south street.
 export const TREES = [[-18, 17.5], [18, 17.5], [-30, 17.6], [30, 17.6], [-6, 17.6], [6, 17.6]]; // between the town's land end and the car's road (issue 1285)
-export const STONES = [[-12, 17.3], [12, 17.3], [-24, 17.4], [24, 17.4], [0, 17.4], [-18, 9.3]];
+export const STONES = [[-12, 17.3], [12, 17.3], [-24, 17.4], [24, 17.4], [0, 17.4], [-BACK, 9.3]];
 
 // The walkways' paving (the person, 2026-12-12: 「街道面太素了，可以rendering?」): warm clay bricks in
 // a running bond, each a little lighter or darker, with mortar joints and a soft shade on the lower

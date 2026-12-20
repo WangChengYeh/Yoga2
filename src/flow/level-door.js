@@ -3,7 +3,12 @@
 // work is done the door finishes within DOOR_FINISH_MS. The stage camera is set anew at the door (issue 847, the person:
 // 「進門時就要重設相機」): from wherever the person had turned it, the way there went through the houses. It starts over
 // the street in front of the door, RISE up, and comes straight down to it in CAM_MS.
+import { TOWN } from '../coach/roam/level-layout.js?v=0.19.42';
+
 const DOOR_MS = 5000, DOOR_FINISH_MS = 600, CAM_MS = 900, RISE = 3;   // the leaves and how far they turn: level-gates.js
+// Where the camera stands: on the far sidewalk of the street before the door (issue 1311: the walkways are narrower, a fixed
+// 5.5 m put it in the house across), and OVER metres to the side.
+const ACROSS = 2 * TOWN.stand, OVER = 1.6;
 
 export function createDoor({ camera, controls, stageCamera }) {
   let opening = null;
@@ -15,7 +20,7 @@ export function createDoor({ camera, controls, stageCamera }) {
       let cam = null;
       if (spot && camera && controls) {
         const fx = Math.sin(spot.heading), fz = Math.cos(spot.heading);
-        const toX = spot.x + fx * 5.5 + fz * 1.6, toZ = spot.z + fz * 5.5 - fx * 1.6;
+        const toX = spot.x + fx * ACROSS + fz * OVER, toZ = spot.z + fz * ACROSS - fx * OVER;
         const V = camera.position.constructor, y = spot.y || 0, look = new V((spot.x + spot.cx) / 2, y + 1.3, (spot.z + spot.cz) / 2);
         cam = { p0: new V(toX, y + 3.2 + RISE, toZ), t0: look, p1: new V(toX, y + 3.2, toZ), t1: look };
       }
