@@ -2,7 +2,15 @@
 // elements up itself). 4 Hz display state, independent of rendering, pose inference and speech.
 import { frontOf } from '../display/front.js?v=0.19.78';
 import { createBars } from './index.js?v=0.19.78';
-export const LESSON_TURN_MS=5000;
+export const LESSON_TURN_MS=5000,LINE_CHARS=24;
+// A text a phone's one line holds at a time: its sentences (「；」), a long one in pieces at its commas.
+export function sentences(text=''){
+ const out=[];for(const s of String(text||'').split('；').map(t=>t.trim()).filter(Boolean)){
+  if(s.length<=LINE_CHARS){out.push(s);continue;}let cur='';
+  for(const piece of s.split(/(?<=，)/)){if(cur&&(cur+piece).length>LINE_CHARS){out.push(cur.replace(/，$/,''));cur='';}cur+=piece;}
+  if(cur)out.push(cur);}
+ return out;
+}
 export function setupHintDisplay({document,getHint,getFrame,isPlaying,isCameraActive,now=()=>performance.now(),setTimer=(fn,ms)=>setTimeout(fn,ms),clearTimer=id=>clearTimeout(id),onEvent=()=>{},getInterval=()=>250}){
  const place=createBars(document).hint,box=place.box(),text=place.message(),values=place.values();
  let timer=null,stopped=false,lastPaint=-Infinity,identity=null,lastMessage='',lastValues='',lastKind='',started=now();
@@ -16,7 +24,9 @@ export function setupHintDisplay({document,getHint,getFrame,isPlaying,isCameraAc
   const numeric=hint?.values,metric=numeric&&Number.isFinite(numeric.measured)?`影像角度 ${Math.round(numeric.measured)}° · 參考 ${Math.round(numeric.target)}°`:'';
   // 「口令，呼吸，都寫在下方文字」: the step's cue (when the first line is a hint, not the cue itself) and the lesson's breath.
   // One line is narrow on a phone, so the two take turns every LESSON_TURN_MS.
-  const lessonParts=!frame.complete&&playing?[hint&&message!==frame.cue&&frame.cue?`口令：${frame.cue}`:'',frame.lesson.breath?`呼吸：${frame.lesson.breath}`:''].filter(Boolean):[];
+  // 「補建議保持、主要訓練、注意事項」: a lesson's card (the eight poses of the original page) takes its turns too, 注意事項 a sentence at a time.
+  const l=frame.lesson,lessonParts=!frame.complete&&playing?[hint&&message!==frame.cue&&frame.cue?`口令：${frame.cue}`:'',l.breath?`呼吸：${l.breath}`:'',l.hold?`建議保持：${l.hold} 秒`:'',l.muscle?`主要訓練：${l.muscle}`:'',
+   ...sentences(l.caution).map(c=>`注意事項：${c}`)].filter(Boolean):[];
   const lessonText=lessonParts.length?[lessonParts[Math.floor(now()/LESSON_TURN_MS)%lessonParts.length]]:[];
   const detail=[hint?.tally||'',...lessonText,metric,hint?.supplement?.message?`AI：${hint.supplement.message}`:''].filter(Boolean).join(' · ');
   if(message!==lastMessage){text.textContent=message;lastMessage=message;counts.textUpdates++;onEvent('hint_displayed',{code:hint?.code||'course',kind});}
