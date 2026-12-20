@@ -16,7 +16,7 @@ test('its twelve joints, the score 100 − 1.7 × degrees off, and the joint mos
   const bent = { ...mountain, 15: [.30, .40], 19: [.24, .436] } /* the hand goes with the forearm: the wrist stays straight */, ev = evaluate(bent, mountain);
   assert.ok(ev.score < 100); assert.equal(ev.worst.j.key, 'lel', 'the left elbow bent is the worst');
   const row = ev.rows.find(r => r.j.key === 'lel'); assert.equal(Math.round(row.score), Math.round(Math.max(0, 100 - row.diff * 1.7)));
-  assert.match(hintOf(ev).text, /^偏差最大：左肘（目標 \d+°，你 \d+°，差 \d+°）$/); assert.equal(hintOf(same).close, true);
+  assert.equal(hintOf(ev).text, '偏差最大：左肘', 'no numbers on the picture'); assert.equal(hintOf(same).close, true);
 });
 test('the coach scaled and moved onto the person\'s trunk; smoothing 0.38; landmarks and her bones as points', () => {
   const user = Object.fromEntries(Object.entries(mountain).map(([k, [x, y]]) => [k, [x * .5 + .1, y * .5 + .2]]));
@@ -43,11 +43,17 @@ test('the skeleton view draws both skeletons, the ring with its words mirrored b
   const user = { ...mountain, 15: [.30, .40], 19: [.24, .436] }, ev = evaluate(user, mountain);
   const cmp = { ...ev, user, coach: alignCoach(mountain, user), held: 2, history: [50, 60, 70], hint: hintOf(ev) };
   const r = drawPoseCompare(ctx, { width: 1000, height: 700 }, cmp, 0, { info: infoOf('山式') }); // a landscape camera: room for the table
-  assert.match(r.ring.label, /^左肘 偏差 \d+°$/);
+  assert.equal(r.ring.label, '左肘', 'the ring names the joint, no degrees');
   const texts = calls.filter(c => c[0] === 'fillText').map(c => c[1]);
+  for (const t of ['關節', '目標', '未偵測']) assert.ok(!texts.includes(t), `no joint table on the picture (${t}): numbers are for the bundle`);
+  assert.ok(!texts.some(t => /\d+°/.test(t)), 'no degrees on the picture');
   for (const t of [`${Math.round(ev.score)}%`, '保持 ≥85%：2.0 / 30 秒', hintOf(ev).text, '左肘']) assert.ok(texts.includes(t), t);
+  const c = createPoseCompare(), lm = []; for (const [k, [x, y]] of Object.entries(user)) lm[k] = { x, y, visibility: 1 };
+  const her = []; for (const [k, [x, y]] of Object.entries(mountain)) her[k] = [x, -y, 0];
+  for (let t = 0; t <= 1200; t += 100) c.update(lm, her, 'a', t, 1, t - 40);
+  assert.equal(c.diagnostics.latencyMs, 40); assert.equal(c.diagnostics.fps, 10); assert.equal(c.diagnostics.joints.lel.length, 3, 'every joint\'s numbers in the bundle');
   assert.ok(calls.some(c => c[0] === 'scale' && c[1] === -1), 'words mirrored back');
-  assert.match(readFileSync('src/coach/watch/pose-panel.js', 'utf8'), /compare\.update\(people\[0\],coachPoints\(\)\?\.points,move\.id,now,aspect\)/);
+  assert.match(readFileSync('src/coach/watch/pose-panel.js', 'utf8'), /compare\.update\(people\[0\],coachPoints\(\)\?\.points,move\.id,now,aspect,data\.capturedAt\)/);
   assert.match(readFileSync('src/coach/watch/skeleton.js', 'utf8'), /\[\[19,find\('LeftHandIndex1'\)\],\[20,find\('RightHandIndex1'\)\]\]/);
 });
 

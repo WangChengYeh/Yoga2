@@ -114,7 +114,7 @@ export function evaluate(user, coach) {
 export function hintOf(ev) {
   // No joint seen to compare (only the head and shoulders in the picture): not 很接近 (the person's iPhone, 2026-12-20).
   if (!ev?.rows?.some(r => r.cur != null)) return { close: false, none: true, text: '看不到可以比對的關節', cue: '往後退一步，讓頭到腳都在畫面裡。' };
-  if (ev?.worst && ev.worst.diff > CLOSE) return { close: false, text: `偏差最大：${ev.worst.j.name}（目標 ${Math.round(ev.worst.tgt)}°，你 ${Math.round(ev.worst.cur)}°，差 ${Math.round(ev.worst.diff)}°）`, cue: `修正口令：${ev.worst.j.cue}。` };
+  if (ev?.worst && ev.worst.diff > CLOSE) return { close: false, text: `偏差最大：${ev.worst.j.name}`, cue: `修正口令：${ev.worst.j.cue}。` };
   return { close: true, text: '很接近教練示範', cue: '保持呼吸與穩定，繼續累積保持秒數。' };
 }
 /** MediaPipe landmarks → { index: [x, y] }, the ones seen well enough. */
@@ -147,11 +147,14 @@ export function withCompare(scores, compared) {
 export function createPoseCompare({ now = () => performance.now() } = {}) {
   let user = null, last = null, held = 0, history = [], latest = null, lastVoice = -Infinity, scope = null;
   const lengths = {};  // the person's build, kept across moves
+  let latency = null, fps = 0, frames = 0, since = null;  // 辨識延遲 and fps: in the debug bundle only
   const reset = () => { user = null; last = null; held = 0; history = []; latest = null; };
   return {
     /** landmarks: the person's (MediaPipe); coach: her points (skeleton.js); key: the lesson and move (a new one starts over). */
     /** aspect: the camera picture's width over height; angles and lengths are measured in a square picture. */
-    update(landmarks, coach, key = null, time = now(), aspect = 1) {
+    update(landmarks, coach, key = null, time = now(), aspect = 1, capturedAt = null) {
+      if (capturedAt != null && Number.isFinite(capturedAt)) latency = Math.max(0, time - capturedAt);
+      if (since == null) since = time; else { frames++; if (time - since >= 1000) { fps = frames * 1000 / (time - since); frames = 0; since = time; } }
       if (key !== scope) { reset(); scope = key; }
       const raw = pointsOf(landmarks), target = coachPointsOf(coach);
       if (!Object.keys(raw).length || !Object.keys(target).length) { latest = null; return null; }
@@ -172,9 +175,9 @@ export function createPoseCompare({ now = () => performance.now() } = {}) {
     get latest() { return latest; },
     /** For the debug bundle: the score, seconds held, and every joint. */
     get diagnostics() {
-      if (!latest) return null;
+      if (!latest) return latency == null ? null : { latencyMs: Math.round(latency), fps: Math.round(fps) };
       const r = v => v == null ? null : Math.round(v);
-      return { score: r(latest.score), held: Math.round(latest.held * 10) / 10, worst: latest.worst ? latest.worst.j.key : null,
+      return { latencyMs: latency == null ? null : Math.round(latency), fps: Math.round(fps), score: r(latest.score), held: Math.round(latest.held * 10) / 10, worst: latest.worst ? latest.worst.j.key : null,
         joints: Object.fromEntries(latest.rows.map(row => [row.j.key, [r(row.tgt), r(row.cur), r(row.diff)]])),
         lengths: Object.fromEntries(Object.entries(lengths).map(([k, v]) => [k, Math.round(v * 100) / 100])) };
     },
