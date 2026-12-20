@@ -50,3 +50,20 @@ test('the skeleton view draws both skeletons, the ring with its words mirrored b
   assert.match(readFileSync('src/coach/watch/pose-panel.js', 'utf8'), /compare\.update\(people\[0\],coachPoints\(\)\?\.points,move\.id,now\)/);
   assert.match(readFileSync('src/coach/watch/skeleton.js', 'utf8'), /\[\[19,find\('LeftHandIndex1'\)\],\[20,find\('RightHandIndex1'\)\]\]/);
 });
+
+// The person's iPhone, 2026-12-20: only the head and shoulders in the picture showed 0 % and 很接近教練示範, and no coach.
+test('only the shoulders seen: no 很接近, and the coach stands on the shoulders; nothing at all, no coach', () => {
+  const half = { 0: mountain[0], 11: mountain[11], 12: mountain[12] }, ev = evaluate(half, mountain);
+  assert.equal(ev.worst, null); const h = hintOf(ev); assert.equal(h.close, false); assert.equal(h.text, '看不到可以比對的關節');
+  const a = alignCoach(mountain, half); assert.ok(a, 'her skeleton is drawn');
+  assert.ok(Math.abs((a[11][0] + a[12][0]) / 2 - .5) < 1e-9 && Math.abs(a[11][1] - .18) < 1e-9, 'her shoulders on theirs');
+  assert.equal(alignCoach(mountain, { 0: [.5, .1] }), null, 'no shoulders: not drawn in her own metres');
+});
+
+test('the person\'s head is a ring, not a disc over their face; hers is filled', () => {
+  const calls = []; const ctx = new Proxy({}, { get: (t, k) => k in t ? t[k] : (...a) => { calls.push([k, ...a]); }, set: (t, k, v) => { t[k] = v; return true; } });
+  const ev = evaluate(mountain, mountain), cmp = { ...ev, user: mountain, coach: null, held: 0, history: [], hint: hintOf(ev) };
+  drawPoseCompare(ctx, { width: 600, height: 800 }, cmp, 0, {});
+  const arc = calls.findIndex(c => c[0] === 'arc' && Math.abs(c[1] - .5 * 600) < 1e-6 && Math.abs(c[2] - .08 * 800) < 1e-6);
+  assert.ok(arc >= 0); assert.equal(calls[arc + 1][0], 'stroke', 'a ring');
+});

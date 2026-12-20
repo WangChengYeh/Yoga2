@@ -53,12 +53,17 @@ export function torso(p) {
   const len = Math.hypot((p[11][0] + p[12][0]) / 2 - (p[23][0] + p[24][0]) / 2, (p[11][1] + p[12][1]) / 2 - (p[23][1] + p[24][1]) / 2);
   return { cx, cy, len: Math.max(len, .05) };
 }
-/** The coach's points scaled and moved onto the person's trunk (or a fixed place, calib). */
+const shoulders = p => p?.[11] && p[12] ? { cx: (p[11][0] + p[12][0]) / 2, cy: (p[11][1] + p[12][1]) / 2, len: Math.max(Math.hypot(p[11][0] - p[12][0], p[11][1] - p[12][1]), .02) } : null;
+/** The coach's points scaled and moved onto the person's trunk (or a fixed place, calib); null when the person has no trunk to
+ *  stand her on. Its page always had the whole body; a phone held close sees only the shoulders (the person's iPhone,
+ *  2026-12-20): then her shoulders go on theirs, her width theirs. Her own numbers are her stage's metres, never the picture's. */
 export function alignCoach(coach, user, calib = null) {
-  const ct = torso(coach), ut = calib || torso(user), o = {};
-  if (!ct || !ut) { for (const k in coach) o[k] = [...coach[k]]; return o; }
-  const s = ut.len / ct.len;
-  for (const k in coach) o[k] = [ut.cx + (coach[k][0] - ct.cx) * s, ut.cy + (coach[k][1] - ct.cy) * s];
+  const o = {}, ct = torso(coach), ut = calib || torso(user);
+  let from = ct, to = ut;
+  if (!ct || !ut) { from = shoulders(coach); to = shoulders(user); }
+  if (!from || !to) return null;
+  const s = to.len / from.len;
+  for (const k in coach) o[k] = [to.cx + (coach[k][0] - from.cx) * s, to.cy + (coach[k][1] - from.cy) * s];
   return o;
 }
 /** Every joint's target, the person's, how far off and a 0…100 score; the mean and the joint most off. */
@@ -75,6 +80,8 @@ export function evaluate(user, coach) {
 }
 /** The hint under the picture: the joint most off and its cue, or 很接近 when nothing is more than 8° off. */
 export function hintOf(ev) {
+  // No joint seen to compare (only the head and shoulders in the picture): not 很接近 (the person's iPhone, 2026-12-20).
+  if (!ev?.rows?.some(r => r.cur != null)) return { close: false, none: true, text: '看不到可以比對的關節', cue: '往後退一步，讓頭到腳都在畫面裡。' };
   if (ev?.worst && ev.worst.diff > CLOSE) return { close: false, text: `偏差最大：${ev.worst.j.name}（目標 ${Math.round(ev.worst.tgt)}°，你 ${Math.round(ev.worst.cur)}°，差 ${Math.round(ev.worst.diff)}°）`, cue: `修正口令：${ev.worst.j.cue}。` };
   return { close: true, text: '很接近教練示範', cue: '保持呼吸與穩定，繼續累積保持秒數。' };
 }
