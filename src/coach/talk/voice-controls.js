@@ -16,7 +16,7 @@ const toggles = [
   { id: 'guidance-toggle', names: '帶練語音|带练语音|帶練聲音|带练声音|口令', label: '帶練語音', kind: 'checkbox' },
   { id: 'voice-output', names: '教練語音回覆|教练语音回复|語音回覆|语音回复|回答聲音|回答声音', label: '教練語音回覆', kind: 'checkbox' },
   { id: 'auto-frame', names: '自動取景|自动取景', label: '自動取景', kind: 'checkbox' },
-  { id: 'camera-debug', names: '除錯畫面|除错画面|相機除錯|相机除错', label: '相機除錯畫面', kind: 'checkbox' },
+  { id: 'camera-debug', names: '除錯畫面|除错画面|相機除錯|相机除错', label: '強制打開相機除錯畫面', kind: 'checkbox' },
 ];
 const buttons = [
   { id: 'reset-view', say: '重設視角|重设视角|視角重設|视角重设|回到預設視角|回到预设视角', reply: '好，視角已重設。' },
