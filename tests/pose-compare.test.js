@@ -67,3 +67,11 @@ test('the person\'s head is a ring, not a disc over their face; hers is filled',
   const arc = calls.findIndex(c => c[0] === 'arc' && Math.abs(c[1] - .5 * 600) < 1e-6 && Math.abs(c[2] - .08 * 800) < 1e-6);
   assert.ok(arc >= 0); assert.equal(calls[arc + 1][0], 'stroke', 'a ring');
 });
+
+test('both skeletons are outlines over the camera: no filled shape (「對，都要用輪廓疊上去」)', () => {
+  const calls = []; const ctx = new Proxy({}, { get: (t, k) => k in t ? t[k] : (...a) => { calls.push([k, ...a]); }, set: (t, k, v) => { t[k] = v; return true; } });
+  const ev = evaluate(mountain, mountain), cmp = { ...ev, user: mountain, coach: mountain, held: 0, history: [], hint: hintOf(ev) };
+  drawPoseCompare(ctx, { width: 300, height: 400 }, cmp, 0, {});
+  const fills = calls.filter(c => c[0] === 'fill'); assert.equal(fills.length, 0, 'nothing filled: the person sees themself through it');
+  assert.ok(calls.filter(c => c[0] === 'stroke').length > 20);
+});
