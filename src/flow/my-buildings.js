@@ -3,10 +3,10 @@
 // photo); it goes to our host under an ID made here (64 random bits, kept on this device). The host files an issue that carries only the ID;
 // Claude builds it, packs it and puts it on our Drive; it is fetched by that ID, kept on the device and put in the player's own block. This
 // module owns that: what was asked, how far each is, taking it, and adding what is kept to the town at the start (town-registry.js).
-import { createHost } from '../devices/net/host.js?v=0.19.56';
-import { readZip, importBundle, createBundleStore } from '../devices/code/bundle.js?v=0.19.56';
-import { addOwn, MINE } from './town-registry.js?v=0.19.56';
-import { playerId, usePlayer, stringOf } from '../devices/net/player.js?v=0.19.56';
+import { createHost } from '../devices/net/host.js?v=0.19.57';
+import { readZip, importBundle, createBundleStore } from '../devices/code/bundle.js?v=0.19.57';
+import { addOwn, MINE } from './town-registry.js?v=0.19.57';
+import { playerId, usePlayer, stringOf } from '../devices/net/player.js?v=0.19.57';
 
 // A string: a device's (16 hex) or a maker's name given by Claude (「gkmike 就是string」). → the string, or ''.
 export { stringOf }; // the one rule is player.js's
