@@ -469,6 +469,15 @@ try {
       return {first,second,seen,still:L.state.phase,driven:L.drivesCoach(),why};`);
     check('issue 575: a show left in the middle does not end the next level\'s show', i575.first && i575.second && i575.still === 'show' && i575.seen.join() === 'show', i575);
   }
+  // Issue 1473 (the random person): Yoga pressed inside a level goes out and into the yoga hall, not the courses in the level.
+  if (levels.length) {
+    const a = levels[0];
+    const i1473 = await page(`${H} if(L.state.phase!=='map'){ await T.call('back_to_map',{}); await until(()=>L.state.phase==='map'&&!T.state.doing&&!T.state.busy,60000); }
+      await T.call('go_level',{number:${a.number}}); await until(()=>L.state.phase==='show'&&L.state.level==='${a.id}',180000); const inLevel=L.state.phase;
+      const b=document.getElementById('yoga-start'); b.click(); const left=await until(()=>L.state.phase==='map',180000); const running=b.textContent;
+      b.click(); await until(()=>!/停止/.test(b.textContent),10000); return {inLevel,left,phase:L.state.phase,running};`);
+    check('issue 1473: Yoga pressed in a level leaves it for the yoga hall', i1473.inLevel === 'show' && i1473.left && i1473.running === '停止 Yoga', i1473);
+  }
   // Issue 578 「選單時，表演跟yoga要暫停，處理完再繼續」: with the menu open the show stands still (its music too) and goes on from there.
   if (levels.length) {
     const a = levels[0];

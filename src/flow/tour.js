@@ -17,6 +17,14 @@
  */
 export function createTour({ levels, at, go, inTown, toTown, taught = () => true, courses = () => [], teach = () => {}, dispatch, say, speaking, onRuntime }) {
   let on = false, run = 0;
+  // Into the yoga hall, the one way for the Tour and Yoga: out of a level to the map first (from a show or a level's
+  // page, issue: Yoga pressed in the Cosplay 館 began the courses there), then she walks to its door and goes in.
+  async function intoHall(l, until, enterMs) {
+    if (at().phase !== 'map') { dispatch({ type: 'map', by: 'tour' }); if (!await until(() => at().phase === 'map', enterMs)) return 'map'; }
+    const said = go(l.number);
+    if (said) say(said);
+    return await until(() => at().phase === 'map' && !inTown(), enterMs) ? null : `enter ${l.id}`;
+  }
   return {
     async walk({ enterMs = 120000, levelMs = 15 * 60000, pauseMs = 1500, sleep = ms => new Promise(r => setTimeout(r, ms)) } = {}) {
       const my = ++run, alive = () => my === run, list = levels();
@@ -26,10 +34,8 @@ export function createTour({ levels, at, go, inTown, toTown, taught = () => true
       for (const l of list) {
         if (l.kind === 'hall') {
           // Into the hall: from the map she walks to its door; already in the hall she goes out and back in.
-          if (at().phase !== 'map') { dispatch({ type: 'map', by: 'tour' }); if (!await until(() => at().phase === 'map', enterMs)) { stopped = alive() ? 'map' : 'stopped'; break; } }
-          const said = go(l.number);
-          if (said) say(said);
-          if (!await until(() => at().phase === 'map' && !inTown(), enterMs)) { stopped = alive() ? `enter ${l.id}` : 'stopped'; break; }
+          const missed = await intoHall(l, until, enterMs);
+          if (missed) { stopped = alive() ? missed : 'stopped'; break; }
           // Its whole course; out on the map before it is done: the person left it. Done, the app may take her out to dance by
           // itself (「做完一節自動進入娛樂模式並跳舞」): that is no leaving, the Tour goes on (「Tour 第一關結束就停下來！」).
           if (!await until(() => taught() || inTown(), levelMs) || !taught()) { stopped = alive() ? (inTown() ? 'left' : `timeout ${l.id}`) : 'stopped'; break; }
@@ -52,12 +58,15 @@ export function createTour({ levels, at, go, inTown, toTown, taught = () => true
       onRuntime('tour', { phase: stopped ? 'stopped' : 'done', code: stopped || String(walked) });
       return { walked, of: list.length, stopped };
     },
-    async yoga({ levelMs = 15 * 60000, pauseMs = 1500, sleep = ms => new Promise(r => setTimeout(r, ms)) } = {}) {
+    async yoga({ enterMs = 120000, levelMs = 15 * 60000, pauseMs = 1500, sleep = ms => new Promise(r => setTimeout(r, ms)) } = {}) {
       const my = ++run, alive = () => my === run, list = courses();
       const until = async (ok, ms) => { const end = performance.now() + ms; while (alive() && !ok() && performance.now() < end) await sleep(250); return alive() && ok(); };
       on = true; onRuntime('tour', { phase: 'yoga-start', code: String(list.length) });
       let done = 0, stopped = null;
-      for (const c of list) {
+      // In a level (a show, the Cosplay 館…): to the hall first; in the town or the hall she goes in at once (teach).
+      const hall = levels().find(l => l.kind === 'hall');
+      if (hall && at().phase !== 'map') { const missed = await intoHall(hall, until, enterMs); if (missed) stopped = alive() ? missed : 'stopped'; }
+      for (const c of stopped ? [] : list) {
         teach(c); say(`Yoga，第 ${done + 1} 堂：${c.name}。`);
         if (!await until(() => taught() || inTown(), levelMs) || !taught()) { stopped = alive() ? (inTown() ? 'left' : `timeout ${c.id}`) : 'stopped'; break; }
         done += 1; await sleep(pauseMs); await until(() => !speaking(), 10000);

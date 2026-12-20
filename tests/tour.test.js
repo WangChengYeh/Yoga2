@@ -71,3 +71,16 @@ test('issue 1423: a finished course starts no dance, and the menu has no switch 
   assert.doesNotMatch(app, /style: 'homerun', seconds: 10/); assert.doesNotMatch(app, /我們來跳個舞/);
   assert.doesNotMatch(html, /play-after-course|做完一節自動進入娛樂模式並跳舞/);
 });
+
+// Found by the random person (seed 647887): Yoga pressed in the Cosplay 館 began the courses there, in the level. From a level
+// she goes out to the map and into the yoga hall first, the same way as the Tour, and only then teaches.
+test('Yoga pressed inside a level goes to the yoga hall first, then teaches there', async () => {
+  const { createTour } = await import('../src/flow/tour.js'), log = [];
+  let state = { phase: 'choose', level: 'cosplay' }, outside = false, ticks = 0;
+  const tour = createTour({ levels: () => [{ id: 'hall', kind: 'hall', number: 1 }, { id: 'cosplay', number: 8 }], at: () => state,
+    dispatch: e => { log.push(`dispatch ${e.type}`); if (e.type === 'map') { state = { phase: 'map' }; outside = true; } },
+    go: n => { log.push(`go ${n}`); outside = false; }, inTown: () => outside, toTown() {}, speaking: () => false, say() {}, onRuntime() {},
+    courses: () => [{ id: 'b1', name: '基本課程一' }], teach: c => { log.push(`teach ${c.id} ${state.phase} ${outside ? 'town' : 'hall'}`); ticks = 0; }, taught: () => ++ticks > 2 });
+  assert.deepEqual(await tour.yoga({ sleep: async () => {} }), { taught: 1, of: 1, stopped: null });
+  assert.deepEqual(log, ['dispatch map', 'go 1', 'teach b1 map hall']);
+});
