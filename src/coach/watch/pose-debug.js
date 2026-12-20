@@ -28,11 +28,11 @@ const COACH='rgba(47,191,165,.85)',PERSON='#ff9a55',RED='#ff5040';
 function figure(ctx,pts,w,h,color,width,jointR,glow){ // glow: the coach's
   ctx.lineCap='round';ctx.lineJoin='round';ctx.shadowColor=color;ctx.shadowBlur=glow?14:0;ctx.strokeStyle=color;ctx.lineWidth=width;
   for(const [a,b] of BONES){if(!pts[a]||!pts[b])continue;ctx.beginPath();ctx.moveTo(pts[a][0]*w,pts[a][1]*h);ctx.lineTo(pts[b][0]*w,pts[b][1]*h);ctx.stroke();}
-  if(pts[11]&&pts[12]&&pts[23]&&pts[24]){ctx.fillStyle=color;ctx.globalAlpha=.28;ctx.beginPath();ctx.moveTo(pts[11][0]*w,pts[11][1]*h);ctx.lineTo(pts[12][0]*w,pts[12][1]*h);ctx.lineTo(pts[24][0]*w,pts[24][1]*h);ctx.lineTo(pts[23][0]*w,pts[23][1]*h);ctx.closePath();ctx.fill();ctx.globalAlpha=1;}
-  // The head: filled for her; for the person a ring, not a disc over their face (the person's iPhone, 2026-12-20: 「為什麼中間一個圓」).
-  if(pts[0]&&pts[11]&&pts[12]){const hr=Math.max(10,Math.hypot((pts[11][0]-pts[12][0])*w,(pts[11][1]-pts[12][1])*h)*.24);ctx.beginPath();ctx.arc(pts[0][0]*w,pts[0][1]*h,hr,0,7);if(glow){ctx.fillStyle=color;ctx.fill();}else{ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke();}}
-  ctx.fillStyle='#fff';
-  for(const i of [11,12,13,14,15,16,23,24,25,26,27,28]){if(!pts[i])continue;ctx.beginPath();ctx.arc(pts[i][0]*w,pts[i][1]*h,jointR,0,7);ctx.fill();ctx.strokeStyle=color;ctx.lineWidth=2;ctx.stroke();}
+  // Both outlines over the camera, nothing filled (the person: 「對，都要用輪廓疊上去」, 2026-12-20).
+  if(pts[11]&&pts[12]&&pts[23]&&pts[24]){ctx.strokeStyle=color;ctx.lineWidth=Math.max(1.5,width*.4);ctx.beginPath();ctx.moveTo(pts[11][0]*w,pts[11][1]*h);ctx.lineTo(pts[12][0]*w,pts[12][1]*h);ctx.lineTo(pts[24][0]*w,pts[24][1]*h);ctx.lineTo(pts[23][0]*w,pts[23][1]*h);ctx.closePath();ctx.stroke();}
+  // The head a ring for both: never a disc over the face (「為什麼中間一個圓」).
+  if(pts[0]&&pts[11]&&pts[12]){const hr=Math.max(10,Math.hypot((pts[11][0]-pts[12][0])*w,(pts[11][1]-pts[12][1])*h)*.24);ctx.beginPath();ctx.arc(pts[0][0]*w,pts[0][1]*h,hr,0,7);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke();}
+  for(const i of [11,12,13,14,15,16,23,24,25,26,27,28]){if(!pts[i])continue;ctx.beginPath();ctx.arc(pts[i][0]*w,pts[i][1]*h,jointR,0,7);ctx.strokeStyle=color;ctx.lineWidth=2;ctx.stroke();}
   ctx.shadowBlur=0;
 }
 // Words read the right way round on a canvas CSS mirrors: drawn in a mirrored frame.
