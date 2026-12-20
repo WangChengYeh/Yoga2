@@ -1,5 +1,5 @@
 // 建築公司 inside: a bright architect's office: a long desk with a model house on it, drawings on the wall, a crane outside the window.
-import { place } from '../show-kit/place.js?v=0.19.43';
+import { place } from '../show-kit/place.js?v=0.19.44';
 
 export default {
   id: 'company', name: '建築公司',
