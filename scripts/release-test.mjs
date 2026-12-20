@@ -191,6 +191,11 @@ try {
   // Issue 1427 「瑜伽動作除錯預設要開啟」: in a lesson the camera/skeleton view is open by itself, the menu's 強制打開 not ticked (debug-view.js).
   const i1427 = await page(`return window.__yoga2Camera?.()?.debugView || null;`);
   check('issue 1427: in a lesson the camera/skeleton view is open by itself, not forced', Boolean(i1427?.shown && i1427.lesson && !i1427.forced), i1427);
+  // Issue 1445 (from the 骨架對齊比對 page): the skeleton view circles the part to fix first and says by how many degrees.
+  const i1445 = await page(`const v = new URL(document.querySelector('script[src*="app.js"]').src), d = await import(new URL('./coach/watch/pose-debug.js' + v.search, v).href), c = document.createElement('canvas'); c.width = 400; c.height = 600;
+    const P = (x, y) => ({ x, y, z: 0, visibility: 1, presence: 1 }), lm = Array.from({ length: 33 }, (_, i) => P(.5, .2 + i * .02)); lm[11] = P(.4, .3); lm[12] = P(.6, .3); lm[13] = P(.35, .45); lm[14] = P(.65, .45);
+    const r = d.drawPoseDebug(c.getContext('2d'), c, { capturedAt: performance.now(), landmarks: [lm] }, performance.now(), { part: 'leftArm', name: '左手臂', joints: [11, 13], off: 23, unit: '°' }); return r.ring;`);
+  check('issue 1445: the skeleton view circles the part to fix first, with how many degrees off', i1445?.label === '左手臂 差 23°', i1445);
   // Issue 1434 「除錯的還在？可是camera 關閉」: the camera turned off closes it; on again, open.
   const i1434 = await page(`const $=id=>document.getElementById(id), d=()=>window.__yoga2Camera?.()?.debugView||{}, sleep=ms=>new Promise(r=>setTimeout(r,ms)); $('camera-toggle').click(); for(let i=0;i<30&&d().shown;i++)await sleep(100); const off=d(); $('camera-toggle').click(); for(let i=0;i<80&&!d().shown;i++)await sleep(100); return {off, on:d()};`);
   check('issue 1434: in a lesson the camera off closes the camera/skeleton view, on again opens it', i1434.off.shown === false && i1434.on.shown === true, i1434);

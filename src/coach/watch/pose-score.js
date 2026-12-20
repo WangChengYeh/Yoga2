@@ -28,6 +28,18 @@ function part(error,asked,{full=clamp(asked,45,120),still=60}={}){
 }
 // The mean, pulled down by the part least like the coach: one arm left hanging is not nearly right.
 const LEAST=.25;
+// The part the person is to fix first (issue 1445, from the 骨架對齊比對 page: one worst joint, circled, its degrees):
+// its name, the landmarks it is drawn round (the person's own left = MediaPipe 11), and the coach's and the person's numbers.
+export const PART_NAMES=Object.freeze({leftArm:'左手臂',rightArm:'右手臂',leftElbow:'左手肘',rightElbow:'右手肘',torso:'上身',feet:'雙腳',shoulders:'肩膀',
+  'fold-more':'前彎','squat-deeper':'下蹲','left-knee-bend':'左膝','right-knee-bend':'右膝','twist-direction':'扭轉'});
+const BODY_JOINTS={hips:[23,24],knees:[25,26],leftKnee:[25],rightKnee:[26],shoulders:[11,12]};
+/** The part least like the coach (lowest score, below 1), with where it is and by how much: null when every part is right. */
+export function focusOf(parts,detail={},advice={}){
+  const low=Object.entries(parts).filter(([,p])=>p.score<1).sort((a,b)=>a[1].score-b[1].score)[0];
+  if(!low)return null;
+  const [part,p]=low,d=detail[part]||{},r=v=>Number.isFinite(v)?Math.round(v):null;
+  return {part,name:PART_NAMES[part]||part,advice:advice[part]??null,score:Math.round(p.score*100)/100,joints:d.joints||[],want:r(d.want),you:r(d.you),off:r(d.off),unit:d.unit||'°'};
+}
 export function together(parts){
   const list=Object.values(parts);if(!list.length)return 0;
   const weight=list.reduce((s,p)=>s+p.weight,0),mean=list.reduce((s,p)=>s+p.score*p.weight,0)/weight;
@@ -60,10 +72,10 @@ export function poseScores(points,frame,aspect=1,world=null,standing=null){
   const inFrame=inFrameDigit(seen);
   if(!frame?.lesson||!Number.isFinite(frame.localTime))return {inFrame,match:0,parts:{},missing:inFrame<9?missingJoints(seen):[],worst:null};
   let target;try{target=coursePoseTarget(frame);}catch{return {inFrame,match:0,parts:{},missing:inFrame<9?missingJoints(seen):[],worst:null};}
-  const parts={},advice={};
+  const parts={},advice={},detail={};
   const all=(...ids)=>ids.every(seen);
   const ASKED={'fold-more':()=>target.body.fold,'squat-deeper':()=>180-target.body.knee,'twist-direction':()=>Math.abs(target.body.twist)};
-  for(const [code,,,want,error,,,message] of bodyChecks(target.body,bodyMetrics(world,{points,aspect,standing,target:target.body}))){const asked=ASKED[code]?.()??180-want;parts[code]=part(error,asked,{full:asked});advice[code]=message.split('，')[0];}
+  for(const [code,where,you,want,error,,,message] of bodyChecks(target.body,bodyMetrics(world,{points,aspect,standing,target:target.body}))){const asked=ASKED[code]?.()??180-want;parts[code]=part(error,asked,{full:asked});advice[code]=message.split('，')[0];detail[code]={joints:BODY_JOINTS[where]||[],want,you,off:error};}
   const arms=target.body.armsInPicture;
   const hips=all(23,24);
   if(all(11,12)){
@@ -74,6 +86,7 @@ export function poseScores(points,frame,aspect=1,world=null,standing=null){
       const shoulder=mid(points[11],points[12]),hip=mid(points[23],points[24]);down=vec(shoulder,hip,aspect);
       const rightSign=Math.sign(points[12].x-points[11].x)||1;
       const lean=Math.atan2((shoulder.x-hip.x)*aspect*rightSign,hip.y-shoulder.y)*deg;
+      detail.torso={joints:[11,12,23,24],want:target.torsoLean,you:lean,off:trunkError(lean,target)};
       parts.torso=part(trunkError(lean,target),Math.abs(target.torsoLean),{full:Math.max(16,Math.abs(target.torsoLean)),still:30});
       advice.torso=Math.abs(target.torsoLean)<5?'上身打直':Math.abs(lean)<Math.abs(target.torsoLean)?'上身再多傾一點':'上身少傾一點';
     }else{const [x,y]=vec(points[11],points[12],aspect);down=x>=0?[-y,x]:[y,-x];if(down[1]<0)down=[-down[0],-down[1]];}
@@ -83,11 +96,13 @@ export function poseScores(points,frame,aspect=1,world=null,standing=null){
       if(elevation===null)continue;
       // One arm overhead (alternate): higher than the coach is not a mistake.
       const oneUp=want>120&&target.symmetry>60;
+      detail[side+'Arm']={joints:[s,e],want,you:elevation,off:oneUp?Math.max(0,want-elevation):Math.abs(elevation-want)};
       parts[side+'Arm']=part(oneUp?Math.max(0,want-elevation):Math.abs(elevation-want),Math.max(0,want-HANGING));
       advice[side+'Arm']=`${side==='left'?'左':'右'}手臂${elevation<want?'再舉高一點':'放低一點'}`;
     }
     if(hips&&target.feetWidth&&all(27,28)){
       const width=Math.abs(points[27].x-points[28].x)/Math.max(1e-6,Math.abs(points[11].x-points[12].x));
+      detail.feet={joints:[27,28],want:target.feetWidth*100,you:width*100,off:Math.max(0,target.feetWidth-width)*100,unit:'%'};
       parts.feet=part(Math.max(0,target.feetWidth-width)/Math.max(.1,target.feetWidth-TOGETHER)*60,60,{full:60});
       advice.feet='雙腳再張開一點';
     }
@@ -95,13 +110,13 @@ export function poseScores(points,frame,aspect=1,world=null,standing=null){
   for(const [side,a,b,c] of [['left',11,13,15],['right',12,14,16]]){
     if(!arms||!all(a,b,c))continue;
     const elbow=jointAngle2D(points[a],points[b],points[c],aspect),want=target[side+'Elbow'];
-    if(Number.isFinite(elbow)){parts[side+'Elbow']=part(want>=170?Math.max(0,180-elbow-15):Math.abs(elbow-want),180-want);advice[side+'Elbow']=`${side==='left'?'左':'右'}手肘${want>=170||elbow<want?'再伸直一點':'再彎一點'}`;}
+    if(Number.isFinite(elbow)){detail[side+'Elbow']={joints:[b],want,you:elbow,off:want>=170?Math.max(0,180-elbow-15):Math.abs(elbow-want)};parts[side+'Elbow']=part(want>=170?Math.max(0,180-elbow-15):Math.abs(elbow-want),180-want);advice[side+'Elbow']=`${side==='left'?'左':'右'}手肘${want>=170||elbow<want?'再伸直一點':'再彎一點'}`;}
   }
   // Only the shoulders in view (the phone held close): the shoulder line, tilted like the coach's lean.
   if(!Object.keys(parts).length&&all(11,12)){
     const rightSign=Math.sign(points[12].x-points[11].x)||1;
     const tilt=Math.atan2((points[11].y-points[12].y)*rightSign,Math.abs(points[12].x-points[11].x)*aspect)*deg;
-    parts.shoulders=part(Math.abs(tilt-target.chestLean),Math.abs(target.chestLean),{full:30,still:30});advice.shoulders=Math.abs(target.torsoLean)<5?'肩膀放平':'肩膀跟著教練傾斜';
+    detail.shoulders={joints:[11,12],want:target.chestLean,you:tilt,off:Math.abs(tilt-target.chestLean)};parts.shoulders=part(Math.abs(tilt-target.chestLean),Math.abs(target.chestLean),{full:30,still:30});advice.shoulders=Math.abs(target.torsoLean)<5?'肩膀放平':'肩膀跟著教練傾斜';
   }
   const round=v=>Math.round(v*100)/100;
   // The arms carry the course; without both upper arms there is no fair match number.
@@ -110,9 +125,10 @@ export function poseScores(points,frame,aspect=1,world=null,standing=null){
   // Both sides about as far off the same way: one advice for both (雙手臂…).
   const both=key=>{const m=key.match(/^(left|right)(Arm|Elbow)$/);if(!m)return advice[key];const other=(m[1]==='left'?'right':'left')+m[2];
     return parts[other]!==undefined&&Math.abs(parts[other].score-parts[key].score)<.1&&advice[other]?.slice(1)===advice[key].slice(1)?'雙'+advice[key].slice(1):advice[key];};
-  const low=match<=LOW_MATCH?Object.entries(parts).sort((a,b)=>a[1].score-b[1].score)[0]:null;
+  const focus=focusOf(parts,detail,{...advice,...Object.fromEntries(Object.keys(advice).map(k=>[k,both(k)]))});
+  const low=match<=LOW_MATCH&&focus?[focus.part]:null;
   return {inFrame,match,parts:Object.fromEntries(Object.entries(parts).map(([k,v])=>[k,round(v.score)])),
-    missing:inFrame<9?missingJoints(seen):[],worst:low?{part:low[0],advice:both(low[0])}:null};
+    missing:inFrame<9?missingJoints(seen):[],worst:low?{part:low[0],advice:both(low[0])}:null,focus};
 }
 
 /** One more look at how this person looks standing, if the lesson has her standing now. */
