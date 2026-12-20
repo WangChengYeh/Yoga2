@@ -1,6 +1,6 @@
 import { frontOf } from '../devices/display/front.js?v=0.19.60';
 import { coachCalled, spaced } from '../coach/model/coaches.js?v=0.19.60';
-import { mediaActions, mediaWishStore, deviceLook } from '../devices/media-wish.js?v=0.19.60';
+import { mediaActions, mediaWishStore, deviceLook, MIC_KEY } from '../devices/media-wish.js?v=0.19.60';
 import { onDocument } from '../devices/touch/index.js?v=0.19.60';
 import { el } from '../devices/display/dom.js?v=0.19.60';
 // Camera and microphone follow the person's wish (issue 219, media-wish.js): one wish for both,
@@ -9,7 +9,7 @@ import { el } from '../devices/display/dom.js?v=0.19.60';
 // the app asks again when the person comes back to it or turns the button on again, not at any other tap (issue 905).
 const REFUSED=['NotAllowedError','SecurityError','PermissionDeniedError'];
 const who=()=>spaced(coachCalled()).trimStart(),hi=()=>`和${spaced(coachCalled())}打招呼`;
-export function setupDefaultMedia({need=()=>({camera:true,mic:true}) /* does the program have a use for them now? */,soundWanted=()=>true,document,camera,voice,onError=()=>{},wishStore=mediaWishStore(),everyMs=3000,setInterval=globalThis.setInterval}){
+export function setupDefaultMedia({need=()=>({camera:true,mic:true}) /* does the program have a use for them now? */,soundWanted=()=>true,document,camera,voice,onError=()=>{},wishStore=mediaWishStore(),micStore=mediaWishStore(undefined,MIC_KEY),everyMs=3000,setInterval=globalThis.setInterval}){
  const audioRetry=el(document, 'audio-retry'),hello=el(document, 'coach-hello'),root=el(document, 'media-startup'),button=el(document, 'media-start'),status=el(document, 'media-start-status');
  let attempted=false,disposed=false;
  function refresh(){
@@ -23,7 +23,7 @@ export function setupDefaultMedia({need=()=>({camera:true,mic:true}) /* does the
   button.textContent='啟用相機與語音';
   // The three device buttons in the top bar: the person's wish, and a mark when the system has not given the permission.
   const blocked=REFUSED.includes(c.error);
-  const looks={'camera-toggle':deviceLook({wish:wishStore.value,open:Boolean(c.open),denied:blocked,unsupported:Boolean(c.unsupported)}),'mic-toggle':deviceLook({wish:wishStore.value,open:Boolean(v.active),denied:Boolean(v.denied),unsupported:v.phase==='unsupported'}),'sound-toggle':deviceLook({wish:soundWanted()!==false,open:!v.outputBlocked,denied:Boolean(v.outputBlocked)})};
+  const looks={'camera-toggle':deviceLook({wish:wishStore.value,open:Boolean(c.open),denied:blocked,unsupported:Boolean(c.unsupported)}),'mic-toggle':deviceLook({wish:wishStore.value&&micStore.value,open:Boolean(v.active),denied:Boolean(v.denied),unsupported:v.phase==='unsupported'}),'sound-toggle':deviceLook({wish:soundWanted()!==false,open:!v.outputBlocked,denied:Boolean(v.outputBlocked)})};
   for(const [id,look] of Object.entries(looks)){const b=el(document,id);if(b){(b.dataset||(b.dataset={})).look=look;b.setAttribute?.('aria-pressed',String(look!=='off'));if(id==='camera-toggle')b.textContent=look==='off'?'開啟相機':'關閉相機';}}
  }
  function prime(event){if(event?.target?.closest?.('#media-start, #coach-hello, #audio-retry, #voice-stop, #voice-output, #guidance-toggle, #stage-play, #play, #restart, [data-voice-text], #voice-form'))return;if(disposed||document.hidden)return;try{if(event)voice.prepareAudio?.();else voice.primeAudio?.();}catch(error){onError(error);}}
@@ -46,7 +46,7 @@ export function setupDefaultMedia({need=()=>({camera:true,mic:true}) /* does the
   if(disposed)return;
   const retry=retryNext;retryNext=false;
   { const c=camera.mediaStatus,v=voice.mediaStatus; if(!retry&&afterTap()&&((cameraTried>=tappedAt&&REFUSED.includes(c.error))||(micTried>=tappedAt&&v.denied)))refused=true; }
-  for(const action of mediaActions({wish:wishStore.value,visible:!document.hidden,holdMic,need:need(),retry,...state(retry)})){
+  for(const action of mediaActions({wish:wishStore.value,micWish:micStore.value,visible:!document.hidden,holdMic,need:need(),retry,...state(retry)})){
    try{
     if(action==='camera-start'){cameraTried=Date.now();Promise.resolve(camera.start()).catch(onError);}
     else if(action==='camera-stop')camera.stop?.();
@@ -59,7 +59,7 @@ export function setupDefaultMedia({need=()=>({camera:true,mic:true}) /* does the
  function start(event){
   if(disposed||document.hidden)return;
   const first=!attempted;attempted=true;
-  if(event){wishStore.set(true);cameraTried=0;micTried=0;tappedAt=Date.now();} // the person's tap tries again at once
+  if(event){wishStore.set(true);micStore.set(true);cameraTried=0;micTried=0;tappedAt=Date.now();} // 「啟用相機與語音」: both; the person's tap tries again at once
   check();
   if(event)prime();
   if(first){
@@ -77,7 +77,17 @@ export function setupDefaultMedia({need=()=>({camera:true,mic:true}) /* does the
   if(on){tappedAt=Date.now();cameraTried=micTried=0;retryNext=true;}
   check();
  }
- for(const id of ['camera-toggle','mic-toggle','voice-toggle'])el(document,id)?.addEventListener('click',()=>set(!wishStore.value));
+ // The microphone's own switch, under the camera's (issue 1428: 「Camera 開，麥克風開或關，camera 關，麥克風就關」): with the camera
+ // on it turns the microphone alone; with the camera off, turning it on turns both on (the microphone is read only while the camera sees the mouth).
+ function setMic(on){
+  if(disposed)return;
+  micStore.set(on);
+  if(on&&!wishStore.value)return set(true);
+  if(on){refused=false;tappedAt=Date.now();micTried=0;retryNext=true;}
+  check();
+ }
+ el(document,'camera-toggle')?.addEventListener('click',()=>set(!wishStore.value));
+ for(const id of ['mic-toggle','voice-toggle'])el(document,id)?.addEventListener('click',()=>setMic(!(wishStore.value&&micStore.value)));
  onDocument(document,'click',event=>{prime(event);retryInTap(event);},{capture:true});
  // Any tap: what the wish wants but is closed is started inside the tap, where iPhone allows it (a
  // start outside a tap was refused, or the system closed it). A refusal here is the person's own.
@@ -86,7 +96,7 @@ export function setupDefaultMedia({need=()=>({camera:true,mic:true}) /* does the
   if(disposed||document.hidden||!wishStore.value||Date.now()-lastTapTry<3000)return;
   if(event?.target?.closest?.('#camera-toggle, #voice-toggle, #mic-toggle, #media-start'))return; // their own handlers
   // 「不允許」 is an answer: no other tap asks again, only the button or coming back to the app (issue 905).
-  const st=state();if(refused||st.camera.denied||st.mic.denied)return;if((st.camera.open||st.camera.unsupported)&&(st.mic.open||st.mic.unsupported||holdMic))return;
+  const st=state();if(refused||st.camera.denied||st.mic.denied)return;if((st.camera.open||st.camera.unsupported)&&(st.mic.open||st.mic.unsupported||holdMic||!micStore.value))return;
   lastTapTry=Date.now();tappedAt=lastTapTry;cameraTried=0;micTried=0;check();
  }
  button.addEventListener('click',start);
@@ -102,9 +112,9 @@ export function setupDefaultMedia({need=()=>({camera:true,mic:true}) /* does the
  const unwatch=frontOf(document).on({back(){if(attempted)back();else start();},focus(){if(asked){asked=false;check();}else back();},blur(){asked=asking();}});
  const timer=setInterval?.(()=>{if(!document.hidden)check();},everyMs);timer?.unref?.(); // (Node tests: do not keep the process alive)
  refresh();start();
- return {refresh,start,check,set,
+ return {refresh,start,check,set,setMic,
   // A show stops listening while it plays and lets go after (the microphone open and the sound used are two things).
   holdMic(on){holdMic=Boolean(on);if(!holdMic)check();},
-  get wish(){return wishStore.value;},
+  get wish(){return wishStore.value;},get micWish(){return wishStore.value&&micStore.value;},
   dispose(){disposed=true;unwatch();clearInterval(timer);},get attempted(){return attempted;}};
 }

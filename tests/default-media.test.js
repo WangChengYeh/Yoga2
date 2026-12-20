@@ -113,8 +113,8 @@ function refusing(){
  const tap=(id,target={closest:()=>null})=>{events.click({target:id?{closest:q=>q.includes('#'+id)}:target});if(id)node(id).listeners.click();};
  return {c,calls,node,tap};
 }
-test('refused: the same button turns it off again, for all three buttons, and nothing is asked',()=>{
- for(const id of ['camera-toggle','mic-toggle','voice-toggle']){
+test('refused: the camera button turns it off again, and nothing is asked',()=>{
+ for(const id of ['camera-toggle']){ // the microphone's own buttons: issue 1428 below
   const h=refusing();assert.deepEqual(h.calls,[]);
   h.tap(id);assert.equal(h.c.wish,true);const asked=h.calls.length;assert.ok(asked>=1);assert.equal(h.node('camera-toggle').dataset.look,'blocked');
   h.tap(id);assert.equal(h.c.wish,false,`${id}: off`);assert.equal(h.calls.length,asked,`${id}: not asked again`);assert.equal(h.node('camera-toggle').dataset.look,'off');assert.equal(h.node('camera-toggle').attributes['aria-pressed'],'false');
@@ -126,7 +126,27 @@ test('「不允許」 is an answer: taps anywhere else never ask again',()=>{
  const was=Date.now;try{for(const s of [4,12,40,300]){const at=was()+s*1000;Date.now=()=>at;h.tap(null);h.c.check();}}finally{Date.now=was;}
  assert.equal(h.calls.length,asked);assert.equal(h.c.wish,true);h.c.dispose();
 });
-test('said 「停止聆聽」 it stays closed: the wish is turned off, not the microphone alone',()=>{
+test('the camera turned off stays closed: nothing asks again',()=>{
  const h=harness();h.setVoice({phase:'listening',active:true});h.setCamera({phase:'active',open:true});h.controller.set(false);h.setVoice({phase:'off',active:false});h.setCamera({phase:'idle',open:false});const n=h.calls.length;
  h.controller.check();h.controller.check();assert.equal(h.calls.length,n);assert.equal(h.controller.wish,false);h.controller.dispose();
+});
+
+// Issue 1428 「麥克風可以獨立關閉，不用跟camera 同步」「Camera 開，麥克風開或關，camera 關，麥克風就關」.
+test('issue 1428: with the camera on the microphone turns alone; the camera off closes it; on again, the microphone as it was', () => {
+ const h=harness();const stops=[];h.controller.dispose();
+ const v=h.controller; // a fresh one with a voice that records its stop
+ const nodes=new Map(),events={},calls=[];let cam={phase:'active',open:true},mic={phase:'listening',active:true};
+ const node=id=>{if(!nodes.has(id))nodes.set(id,{listeners:{},attributes:{},dataset:{},addEventListener(type,fn){this.listeners[type]=fn;},setAttribute(k,val){this.attributes[k]=val;}});return nodes.get(id);};
+ const document={hidden:false,getElementById:node,addEventListener:(type,fn)=>events[type]=fn};
+ const camera={get mediaStatus(){return cam;},start(){calls.push('camera');cam={phase:'active',open:true};return Promise.resolve();},stop(){calls.push('camera-stop');cam={phase:'idle',open:false};}};
+ const voice={get mediaStatus(){return mic;},enableListening(){calls.push('voice');mic={phase:'listening',active:true};},disableListening(){calls.push('voice-stop');mic={phase:'off',active:false};}};
+ const c=setupDefaultMedia({document,camera,voice,everyMs:1e9});const tap=id=>node(id).listeners.click({type:'click'});
+ tap('mic-toggle');assert.deepEqual(calls.slice(-1),['voice-stop'],'the microphone alone');assert.equal(cam.open,true,'the camera stays');assert.equal(c.micWish,false);assert.equal(node('mic-toggle').dataset.look,'off');assert.equal(node('camera-toggle').dataset.look,'on');
+ c.check();assert.equal(mic.active,false,'and stays closed');
+ tap('mic-toggle');assert.equal(mic.active,true,'on again');
+ tap('camera-toggle');assert.equal(cam.open,false);assert.equal(mic.active,false,'the camera off: the microphone off');assert.equal(node('mic-toggle').dataset.look,'off');
+ tap('camera-toggle');assert.equal(cam.open,true);assert.equal(mic.active,true,'the camera on: the microphone as it was (on)');
+ tap('mic-toggle');tap('camera-toggle');tap('camera-toggle');assert.equal(cam.open,true);assert.equal(mic.active,false,'... and as it was (off)');
+ tap('camera-toggle');tap('mic-toggle');assert.equal(cam.open,true,'the microphone turned on with the camera off: both');assert.equal(mic.active,true);
+ c.setMic(false);c.check();assert.equal(mic.active,false,'「停止聆聽」: the microphone alone');assert.equal(cam.open,true);c.dispose();
 });
