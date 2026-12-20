@@ -1,4 +1,4 @@
-import {sentenceMs,SPEECH_SETTLE_MS} from '../src/devices/sound-out/speaker.js';
+import {sentenceMs,SPEECH_SETTLE_MS,speechMs} from '../src/devices/sound-out/speaker.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { VoiceSession, isNoise } from '../src/coach/talk/voice-session.js';
@@ -360,7 +360,7 @@ test('an answer of no words is not spoken, and leaves no failure behind',()=>{
 // and a line that ends without starting is asked for once more.
 test('#1482: a line after a cut one waits a moment; a line that ends unsaid is said again once', () => {
   const h = harness(); h.session.speak('第一句口令', { kind: 'guidance' }); const first = h.utterances.at(-1); first.onstart();
-  h.session.speak('第二句口令', { kind: 'guidance' });
+  h.session.speak('第二句口令', { kind: 'reply' });  // a reply to the person still cuts in
   assert.equal(h.utterances.length, 1, 'not asked for at once after the cut'); assert.equal(h.session.audioEvents.at(-1).event, 'wait-after-stop');
   h.run(SPEECH_SETTLE_MS); const second = h.utterances.at(-1); assert.equal(second.text, '第二句口令');
   second.onend();  // iPhone: ended with no start
@@ -368,6 +368,21 @@ test('#1482: a line after a cut one waits a moment; a line that ends unsaid is s
   h.run(SPEECH_SETTLE_MS); const again = h.utterances.at(-1); assert.equal(h.utterances.length, 3); assert.equal(again.text, '第二句口令');
   again.onend();  // unsaid twice: taken as over, the lines after it are not held
   assert.equal(h.utterances.length, 3); assert.equal(h.session.speaking, false);
-  h.session.speak('第三句口令', { kind: 'guidance' }); assert.equal(h.utterances.at(-1).text, '第三句口令', 'nothing was being said: at once');
+  h.session.speak('第三句口令', { kind: 'reply' }); assert.equal(h.utterances.at(-1).text, '第三句口令', 'nothing was being said: at once');
+  h.session.stop();
+});
+
+// 「不應該有講不完，被下一句打斷」: a course line while another is being said waits for its end; with no end from the
+// browser (iPhone), half again its known length later it is taken as over, without stopping it.
+test('#1482: a course line waits for the one being said; a lost end is taken as come by its length', () => {
+  const h = harness(); h.session.speak('第一句口令說完', { kind: 'guidance' }); const first = h.utterances.at(-1); first.onstart();
+  const cancels = h.cancelled; h.session.speak('第二句', { kind: 'guidance' }); h.session.speak('第三句', { kind: 'guidance' });
+  assert.equal(h.utterances.length, 1); assert.equal(h.cancelled, cancels, 'the line being said is not stopped');
+  first.onend(); assert.equal(h.utterances.at(-1).text, '第三句', 'the newest waiting line is said when it ends');
+  const third = h.utterances.at(-1); third.onstart(); h.session.speak('第四句', { kind: 'guidance' });
+  const [ms] = [...h.timers.values()].map((t) => t.ms).filter((ms) => ms > 0 && ms <= speechMs('第三句') * 1.5 + 5);
+  assert.ok(ms > 0, 'a timer for the lost end'); h.run(ms);
+  assert.equal(h.utterances.at(-1).text, '第四句'); assert.equal(h.cancelled, cancels, 'still nothing stopped');
+  assert.ok(h.session.audioEvents.some((e) => e.event === 'end-assumed'));
   h.session.stop();
 });

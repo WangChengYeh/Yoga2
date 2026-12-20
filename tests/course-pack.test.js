@@ -131,3 +131,13 @@ test('the eight poses hold for the original page\'s 建議保持, each side once
     for (const [side, seconds] of Object.entries(sides)) assert.equal(Math.round(seconds), l.hold, `${l.name} ${side}`);
   }
 });
+
+// 「語音一句多長應該事先就知道，就應該講完」「動作跟說話要一致」: every lesson line can be said in full before the next
+// one, by the speaker's own estimate, so the coach's move and her words go together.
+test('every lesson line is said in full before the next', async () => {
+  const { ALL_LESSONS } = await import('../src/courses/index.js'), { speechMs } = await import('../src/devices/sound-out/speaker.js');
+  for (const l of Object.values(ALL_LESSONS)) l.guidance.forEach(([at, text], i) => {
+    const next = i + 1 < l.guidance.length ? l.guidance[i + 1][0] : l.duration;
+    if (text) assert.ok(speechMs(text) / 1000 <= next - at + 1e-9, `${l.name} ${at}s 「${text}」 takes ${speechMs(text) / 1000}s, has ${next - at}s`);
+  });
+});
