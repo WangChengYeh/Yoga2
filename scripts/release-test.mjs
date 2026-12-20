@@ -558,6 +558,13 @@ try {
     // Issue 1309 (「任何紅磚道都可以點，就是走過去停在那」): a tap on the paving, not on a house, sends her there.
     const i1309 = await page(`const v = new URL(document.querySelector('script[src*="app.js"]').src), get = async f => (await fetch(new URL(f + v.search, v))).text(), levels = await get('./flow/play-levels.js'), play = await get('./coach/roam/play-mode.js'); return { tap: /if \\(!hit\\) return playMode\\.tapStreet\\?\\.\\(x, y\\)/.test(levels), street: /function tapStreet\\(x, y\\)[\\s\\S]{0,400}onWay\\(at\\.x, at\\.z\\)/.test(play) };`);
     check('issue 1309: a tap on any street walks her there', i1309.tap && i1309.street, i1309);
+    // Issue 1362 (「不能再進去鐵塔」): out of a building she stands at its door; asked for the same building again, she goes in.
+    if (levels.length) { const a = levels[0];
+      const i1362 = await page(`${H} if(!(L.state.phase==='show'&&L.state.level==='${a.id}')){ await T.call('go_level',{number:${a.number}}); await until(()=>L.state.phase==='show'&&L.state.level==='${a.id}',180000); }
+        await T.call('back_to_map',{}); const out=await until(()=>L.state.phase==='map'&&!T.state.doing&&!T.state.busy,60000); await sleep(1500);
+        await T.call('go_level',{number:${a.number}}); const again=await until(()=>L.state.phase!=='map'&&L.state.level==='${a.id}',90000);
+        return {out,again,phase:L.state.phase,level:L.state.level};`);
+      check('issue 1362: out of a building, asked for it again, she goes back in', i1362.out && i1362.again, i1362); }
     // Issue 1317 (「為什麼從瑜伽館出來就沒有整個鳥瞰城市」): out of the yoga hall as out of a level, the whole town.
     const i1317 = await page(`const v = new URL(document.querySelector('script[src*="app.js"]').src), src = await (await fetch(new URL('./flow/play-levels.js' + v.search, v))).text(); return { wide: (src.match(/mapView\\(facing, \\{ wide: true \\}\\)/g) || []).length };`);
     check('issue 1317: out of the yoga hall the camera shows the whole town too', i1317.wide === 2, i1317);
