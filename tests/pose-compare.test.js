@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { compareText, finishedText, tally, JOINTS, angle, torso, alignCoach, idealCoach, learnLengths, LIMBS, evaluate, hintOf, smooth, pointsOf, coachPointsOf, createPoseCompare, infoOf, HISTORY } from '../src/coach/watch/pose-compare.js';
+import { compareText, finishedText, tally, JOINTS, angle, torso, alignCoach, idealCoach, learnLengths, LIMBS, evaluate, hintOf, smooth, pointsOf, coachPointsOf, faceLike, headward, createPoseCompare, infoOf, HISTORY } from '../src/coach/watch/pose-compare.js';
 import { drawPoseCompare } from '../src/coach/watch/pose-debug.js';
 
 // Its 山式 (the page's own drawing of the pose).
@@ -48,14 +48,14 @@ test('the camera shows the two skeletons and the ring, nothing else; the numbers
   assert.deepEqual(calls.filter(c => c[0] === 'fillText').map(c => c[1]), ['左肘'], 'no score, seconds, curve or hint on the camera');
   assert.equal(calls.filter(c => c[0] === 'fillRect').length, 0, 'no boxes');
   assert.ok(calls.some(c => c[0] === 'scale' && c[1] === -1), 'words mirrored back');
-  assert.match(readFileSync('src/coach/watch/pose-panel.js', 'utf8'), /compare\.update\(people\[0\],coachPoints\(\)\?\.points,move\.id,now,aspect,data\.capturedAt\)/);
+  assert.match(readFileSync('src/coach/watch/pose-panel.js', 'utf8'), /compare\.update\(people\[0\],coachPoints\(\)\?\.points,move\.id,now,aspect,data\.capturedAt,Boolean\(move\.side\)\)/);
   assert.equal(compareText('左手肘伸直。', { score: 71.4, held: 2.04 }), '左手肘伸直。（吻合 71%・保持 2.0 秒）');
   const c = createPoseCompare(), lm = []; for (const [k, [x, y]] of Object.entries(user)) lm[k] = { x, y, visibility: 1 };
   const her = []; for (const [k, [x, y]] of Object.entries(mountain)) her[k] = [x, -y, 0];
   for (let t = 0; t <= 1200; t += 100) c.update(lm, her, 'a', t, 1, t - 40);
   assert.equal(c.diagnostics.latencyMs, 40); assert.equal(c.diagnostics.fps, 10); assert.equal(c.diagnostics.joints.lel.length, 3, 'every joint\'s numbers in the bundle');
   assert.ok(calls.some(c => c[0] === 'scale' && c[1] === -1), 'words mirrored back');
-  assert.match(readFileSync('src/coach/watch/pose-panel.js', 'utf8'), /compare\.update\(people\[0\],coachPoints\(\)\?\.points,move\.id,now,aspect,data\.capturedAt\)/);
+  assert.match(readFileSync('src/coach/watch/pose-panel.js', 'utf8'), /compare\.update\(people\[0\],coachPoints\(\)\?\.points,move\.id,now,aspect,data\.capturedAt,Boolean\(move\.side\)\)/);
   assert.match(readFileSync('src/coach/watch/skeleton.js', 'utf8'), /\[\[19,find\('LeftHandIndex1'\)\],\[20,find\('RightHandIndex1'\)\]\]/);
 });
 
@@ -111,4 +111,21 @@ test('after a move: its average, best, seconds held and curve, in words', () => 
   c.update(lm, her, 'b', 2100); const done = c.finished;
   assert.equal(done.key, 'a'); assert.equal(done.at, 2000); assert.equal(done.best, 100); assert.equal(done.curve, '████████████');
   assert.equal(finishedText(done, '山式'), `山式做完：平均吻合 100%，最高 100%，保持 ≥85% 共 ${done.held} 秒　████████████`);
+});
+
+// Issue 1464: a floor lesson is compared from the side: the coach's forward goes across the picture, and she lies the way
+// the person lies (head on the same side), so the ideal skeleton is drawn over the person, not mirrored.
+test('a floor lesson compares the coach seen from her side, lying the way the person lies', () => {
+  const coach = []; coach[0] = [0, .5, .7]; coach[11] = [.1, .45, .5]; coach[12] = [-.1, .45, .5]; coach[23] = [.1, .45, 0]; coach[24] = [-.1, .45, 0];
+  const front = coachPointsOf(coach), side = coachPointsOf(coach, true);
+  assert.equal(front[11][0], .1); assert.equal(side[11][0], .5); assert.equal(side[0][1], -.5);
+  assert.equal(headward(side), 1);
+  const user = { 0: [.2, .4], 11: [.3, .45], 23: [.7, .45] };  // head on the left of the picture
+  const turned = faceLike(side, user);
+  assert.equal(headward(turned), -1); assert.equal(turned[0][0], -.7);
+  assert.equal(faceLike(side, { 0: [.8, .4], 23: [.3, .45] }), side);  // already the same way
+  const c = createPoseCompare({ now: () => 0 }), lm = Array.from({ length: 33 }, () => null);
+  for (const [i, [x, y]] of Object.entries(user)) lm[i] = { x, y, visibility: .9 };
+  const r = c.update(lm, coach, 'k', 0, 1, null, true);
+  assert.ok(r.coach[0][0] < r.coach[23]?.[0] || r.coach[0][0] < .5, 'the ideal skeleton has its head on the person\'s side');
 });

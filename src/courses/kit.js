@@ -26,8 +26,11 @@ export function lesson(fields) {
 // step); the coach eases to it during the step. HOLD steps are the holds.
 // Every pose names the same fields (arm depth too), so easing between two poses is a plain mix.
 export const arms = (arm, depth = BASE.depth, forearm = arm, forearmDepth = depth) => ({ armAngle: arm, left: { arm, forearm, depth, forearmDepth }, right: { arm, forearm, depth, forearmDepth } });
+// floor (issue 1464, filmed from the side): on 0 → 1 and her parts' angles in her side plane, degrees from forward
+// toward up (rig.js floorPose). Standing in those angles, so easing from standing to a floor pose goes down, not round.
+export const FLOOR_STAND = Object.freeze({ on: 0, trunk: 90, arch: 0, head: 90, thigh: -90, shin: -90, foot: 0, arm: -90, forearm: -90, hand: -90 });
 // tilt: a side hinge at the hips (三角式); tree {left, right}: 0 → 1 lifts that foot to the other thigh (樹式) (issue 1464).
-export const stand = { ...BASE, ...arms(DOWN), fold: 0, twist: 0, knee: 0, shin: 0, tilt: 0, tree: { left: 0, right: 0 }, lunge: { front: 'right', stride: 0, wide: 0, back: 0 } };
+export const stand = { ...BASE, ...arms(DOWN), fold: 0, twist: 0, knee: 0, shin: 0, tilt: 0, tree: { left: 0, right: 0 }, floor: FLOOR_STAND, lunge: { front: 'right', stride: 0, wide: 0, back: 0 } };
 // Named poses any pack can use; a pack names its own in "poses" (pack.js).
 export const POSES = Object.freeze({ stand });
 const mix = (a, b, k) => typeof a === 'number' ? a + (b - a) * k : typeof a === 'object' && a ? Object.fromEntries(Object.keys(a).map((key) => [key, mix(a[key], b[key], k)])) : k < .5 ? a : b;
@@ -51,8 +54,11 @@ export function flowLesson({ steps, ...fields }) {
   const stepAt = (t) => timed.find((s) => t < s.end) || timed.at(-1);
   // Checks are measured in the middle of each hold that is not plain standing.
   const checkAt = timed.filter((s) => s.state === 'HOLD' && !s.targets.every((p) => p === stand)).map((s) => (s.start + s.end) / 2);
+  // side: a floor lesson (issue 1464): the phone is at the person's side, and the camera checks and the
+  // comparison look at her from the side (pose-rules.js, pose-compare.js).
+  const side = timed.some((s) => s.targets.some((p) => p.floor?.on > 0));
   return lesson({
-    ...fields, duration: at, checkAt,
+    ...fields, duration: at, checkAt, side,
     holds: timed.flatMap((s, i) => s.state === 'HOLD' ? [[s.start, s.end, `${fields.id}-${i + 1}`]] : []),
     motion: poseAt,
     cue(t) { const s = stepAt(t); return { label: t >= at ? '回到站姿' : LABELS[s.state], cue: s.shown }; },

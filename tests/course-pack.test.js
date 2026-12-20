@@ -15,7 +15,7 @@ const memory = () => { const m = new Map(); return { getItem: (k) => m.get(k) ??
 test('the template (built-in pack) reads, its file is plain JSON, and unknown keys like 說明 are ignored', () => {
   const text = JSON.stringify(template());
   const pack = readPack(text);
-  assert.equal(pack.courses.length, 6); assert.equal(pack.lessons.length, 16);  // 平衡與側伸課程: 樹式, 三角式 (issue 1464)
+  assert.equal(pack.courses.length, 7); assert.equal(pack.lessons.length, 20);  // 平衡與側伸課程: 樹式, 三角式; 地板課程: 貓牛式, 嬰兒式, 眼鏡蛇式, 下犬式 (issue 1464)
   assert.ok(template()['說明']);
   assert.deepEqual(readPack({ ...one(), notes: 'anything', lessons: [{ ...one().lessons[0], extra: 1 }] }).courses[0].lessons, ['mine-reach']);
 });

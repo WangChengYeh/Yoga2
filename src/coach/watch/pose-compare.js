@@ -47,11 +47,13 @@ export function angle(p, a, b, c) {
   const d = Math.hypot(v1[0], v1[1]) * Math.hypot(v2[0], v2[1]); if (!d) return null;
   return Math.acos(Math.max(-1, Math.min(1, (v1[0] * v2[0] + v1[1] * v2[1]) / d))) * 180 / Math.PI;
 }
+/** The trunk: the middle of the shoulders and of the hips, or of the one of each that is seen (a floor lesson filmed
+ *  from the side, issue 1464: the far side is hidden behind the body). */
+const either = (p, a, b) => p?.[a] && p[b] ? [(p[a][0] + p[b][0]) / 2, (p[a][1] + p[b][1]) / 2] : p?.[a] || p?.[b] || null;
 export function torso(p) {
-  if (!p?.[11] || !p[12] || !p[23] || !p[24]) return null;
-  const cx = (p[11][0] + p[12][0] + p[23][0] + p[24][0]) / 4, cy = (p[11][1] + p[12][1] + p[23][1] + p[24][1]) / 4;
-  const len = Math.hypot((p[11][0] + p[12][0]) / 2 - (p[23][0] + p[24][0]) / 2, (p[11][1] + p[12][1]) / 2 - (p[23][1] + p[24][1]) / 2);
-  return { cx, cy, len: Math.max(len, .05) };
+  const sh = either(p, 11, 12), hp = either(p, 23, 24);
+  if (!sh || !hp) return null;
+  return { cx: (sh[0] + hp[0]) / 2, cy: (sh[1] + hp[1]) / 2, len: Math.max(Math.hypot(sh[0] - hp[0], sh[1] - hp[1]), .05) };
 }
 const shoulders = p => p?.[11] && p[12] ? { cx: (p[11][0] + p[12][0]) / 2, cy: (p[11][1] + p[12][1]) / 2, len: Math.max(Math.hypot(p[11][0] - p[12][0], p[11][1] - p[12][1]), .02) } : null;
 /** The coach's points scaled and moved onto the person's trunk (or a fixed place, calib); null when the person has no trunk to
@@ -82,11 +84,11 @@ export function idealCoach(coach, user, lengths = {}) {
   const s = ut.len / ct.len, o = {};
   const len = (a, b, fallback) => Math.max(user[a] && user[b] ? dist(user[a], user[b]) : 0, (lengths[`${a}-${b}`] || 0) * ut.len) || fallback * s;
   const put = (from, a, b, k) => { const d = unit(coach[a], coach[b]); o[k] = [from[0] + d[0] * len(a, b, dist(coach[a], coach[b])), from[1] + d[1] * len(a, b, dist(coach[a], coach[b]))]; };
-  const hip = mid(user, 23, 24), chip = mid(coach, 23, 24), csh = mid(coach, 11, 12);
+  const hip = either(user, 23, 24), chip = mid(coach, 23, 24), csh = mid(coach, 11, 12);
   const up = unit(chip, csh), shoulder = [hip[0] + up[0] * ut.len, hip[1] + up[1] * ut.len];
-  const half = (a, b, at, cat) => { const d = unit(cat, coach[a]), l = dist(user[a], user[b]) / 2; o[a] = [at[0] + d[0] * l, at[1] + d[1] * l]; const e = unit(cat, coach[b]); o[b] = [at[0] + e[0] * l, at[1] + e[1] * l]; };
+  const half = (a, b, at, cat) => { const d = unit(cat, coach[a]), l = user[a] && user[b] ? dist(user[a], user[b]) / 2 : dist(coach[a], coach[b]) * s / 2; o[a] = [at[0] + d[0] * l, at[1] + d[1] * l]; const e = unit(cat, coach[b]); o[b] = [at[0] + e[0] * l, at[1] + e[1] * l]; };
   half(23, 24, hip, chip); half(11, 12, shoulder, csh);
-  if (coach[0]) { const d = unit(csh, coach[0]), l = user[0] ? dist(mid(user, 11, 12), user[0]) : dist(csh, coach[0]) * s; o[0] = [shoulder[0] + d[0] * l, shoulder[1] + d[1] * l]; }
+  if (coach[0]) { const d = unit(csh, coach[0]), l = user[0] ? dist(either(user, 11, 12), user[0]) : dist(csh, coach[0]) * s; o[0] = [shoulder[0] + d[0] * l, shoulder[1] + d[1] * l]; }
   for (const [a, b] of LIMBS) if (o[a] && coach[a] && coach[b]) put(o[a], a, b, b);
   return o;
 }
@@ -123,11 +125,24 @@ export function pointsOf(landmarks) {
   (landmarks || []).forEach((lm, i) => { if (lm && Number.isFinite(lm.x) && Number.isFinite(lm.y) && !(lm.visibility !== undefined && lm.visibility < VISIBLE)) o[i] = [lm.x, lm.y]; });
   return o;
 }
-/** The coach's bones (skeleton.js: [x, y, z] in her stage, y up, facing the camera) → picture points, y down. */
-export function coachPointsOf(points) {
+/** The coach's bones (skeleton.js: [x, y, z] in her stage, y up, facing the camera) → picture points, y down.
+ *  side (a floor lesson, issue 1464: the phone at the person's side): seen from her side, her forward across the picture. */
+export function coachPointsOf(points, side = false) {
   const o = {};
-  (points || []).forEach((p, i) => { if (p && i < 33) o[i] = [p[0], -p[1]]; });
+  (points || []).forEach((p, i) => { if (p && i < 33) o[i] = [side ? p[2] : p[0], -p[1]]; });
   return o;
+}
+/** Seen from the side, which way the head is across the picture: + right, − left, 0 unknown. */
+export function headward(p) {
+  const hips = [p?.[23], p?.[24]].filter(Boolean), head = p?.[0] || p?.[11] || p?.[12];
+  if (!head || !hips.length) return 0;
+  return Math.sign(head[0] - hips.reduce((a, h) => a + h[0], 0) / hips.length);
+}
+/** The coach turned to lie the way the person lies (head on the same side of the picture). */
+export function faceLike(coach, user) {
+  const c = headward(coach), u = headward(user);
+  if (!c || !u || c === u) return coach;
+  const o = {}; for (const k in coach) o[k] = [-coach[k][0], coach[k][1]]; return o;
 }
 export function smooth(prev, raw, a = SMOOTH) {
   if (!prev) return raw;
@@ -168,14 +183,16 @@ export function createPoseCompare({ now = () => performance.now() } = {}) {
   return {
     /** landmarks: the person's (MediaPipe); coach: her points (skeleton.js); key: the lesson and move (a new one starts over). */
     /** aspect: the camera picture's width over height; angles and lengths are measured in a square picture. */
-    update(landmarks, coach, key = null, time = now(), aspect = 1, capturedAt = null) {
+    /** side: the lesson is filmed from the side (lesson.side, a floor lesson). */
+    update(landmarks, coach, key = null, time = now(), aspect = 1, capturedAt = null, side = false) {
       if (capturedAt != null && Number.isFinite(capturedAt)) latency = Math.max(0, time - capturedAt);
       if (since == null) since = time; else { frames++; if (time - since >= 1000) { fps = frames * 1000 / (time - since); frames = 0; since = time; } }
       if (key !== scope) { reset(); scope = key; }
-      const raw = pointsOf(landmarks), target = coachPointsOf(coach);
-      if (!Object.keys(raw).length || !Object.keys(target).length) { latest = null; return null; }
+      const raw = pointsOf(landmarks), front = coachPointsOf(coach, side);
+      if (!Object.keys(raw).length || !Object.keys(front).length) { latest = null; return null; }
       user = smooth(user, raw);
       const seen = square(user, aspect); learnLengths(lengths, seen);
+      const target = side ? faceLike(front, seen) : front;
       const ev = evaluate(seen, target), dt = last == null ? 0 : Math.min(.1, (time - last) / 1000); last = time;
       if (ev.score >= HOLD_AT) held += dt;
       history.push(ev.score); if (history.length > HISTORY) history.shift();

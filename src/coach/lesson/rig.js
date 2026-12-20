@@ -206,6 +206,35 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
   const own = v => v.applyQuaternion(facing);
   // motion: an explicit pose for 娛樂模式 (play-motion.js) instead of a lesson's;
   // legSwing {left, right}: each leg forward (+) or back (−) in radians; bounce: metres up.
+  // floor: angles in degrees in her side plane, from her forward toward up (90 = up, -90 = down, 180 = back):
+  // trunk (pelvis to neck), arch (+ the chest lifts, cow; − it rounds, cat), head (neck to head), thigh, shin,
+  // foot (heel to toe), arm, forearm, hand (wrist to fingers). Standing is trunk 90, thigh −90, shin −90, foot 0.
+  const FLOOR_REST = { hand: .025, knee: .05, toe: .02, ankle: .06, hips: .1, chest: .11, head: .1 };
+  const floorDir = new THREE.Vector3();
+  const sideDir = (deg) => own(floorDir.set(0, Math.sin(deg * Math.PI / 180), Math.cos(deg * Math.PI / 180))).clone();
+  function floorPose(f) {
+    const swingAxis = own(new THREE.Vector3(1, 0, 0));
+    // Called with her at rest, standing: the floor is under her toes as they stand now.
+    const stood = hips.getWorldPosition(new THREE.Vector3()), fwd = own(new THREE.Vector3(0, 0, 1)), floorY = (legs[0].toe || legs[0].foot).getWorldPosition(new THREE.Vector3()).y - (legs[0].toe ? FLOOR_REST.toe : FLOOR_REST.ankle);
+    const low = f.trunk - (f.arch || 0) / 2, high = f.trunk + (f.arch || 0);
+    turn(hips, swingAxis, (90 - low) * Math.PI / 180);
+    const chain = [...spine, neck].filter(Boolean);
+    chain.slice(0, -1).forEach((bone, i) => aim(bone, chain[i + 1], sideDir(low + (high - low) * (i + 1) / (chain.length - 1))));
+    if (neck && head) aim(neck, head, sideDir(f.head));
+    for (const { upLeg, leg, foot, toe } of legs) { aim(upLeg, leg, sideDir(f.thigh)); aim(leg, foot, sideDir(f.shin)); if (toe) aim(foot, toe, sideDir(f.foot)); }
+    for (const { arm, forearm, hand } of arms) {
+      aim(arm, forearm, sideDir(f.arm)); aim(forearm, hand, sideDir(f.forearm));
+      const tip = hand.children.find((b) => b.isBone && b.name.endsWith('HandMiddle1')); if (tip) aim(hand, tip, sideDir(f.hand));
+    }
+    // Down to the floor: the lowest part, each joint lifted by the flesh under it, rests where her toes rest
+    // standing; her length is centred where her hips stood (along the mat).
+    const parts = [...arms.map((a) => [a.hand, FLOOR_REST.hand]), ...legs.flatMap((l) => [[l.leg, FLOOR_REST.knee], [l.foot, FLOOR_REST.ankle], [l.toe, FLOOR_REST.toe]]),
+      [hips, FLOOR_REST.hips], [spine[2], FLOOR_REST.chest], [head, FLOOR_REST.head]].filter(([b]) => b);
+    let lowest = Infinity, front = -Infinity, back = Infinity;
+    for (const [b, r] of parts) { b.getWorldPosition(origin); lowest = Math.min(lowest, origin.y - r); front = Math.max(front, origin.dot(fwd)); back = Math.min(back, origin.dot(fwd)); }
+    hips.getWorldPosition(origin); origin.y -= lowest - floorY; origin.addScaledVector(fwd, -((front + back) / 2 - stood.dot(fwd)));
+    hips.position.copy(hips.parent.worldToLocal(origin)); hips.updateWorldMatrix(false, true);
+  }
   return (time, movement = 'reach', motion = null) => {
     for (const [bone, q] of rest) bone.quaternion.copy(q);
     model.updateMatrixWorld(true);
@@ -213,6 +242,9 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
     model.updateMatrixWorld(true);
     if (model.parent) model.parent.getWorldQuaternion(facing); else facing.identity();
     motion ||= motionAt(movement, time);
+    // Floor poses (下犬式、貓牛式、眼鏡蛇式、嬰兒式, issue 1464), filmed from the side: every part is aimed in her own
+    // side plane (forward and up), then she is lowered until her lowest part rests on the floor, centred on the mat.
+    if (motion.floor?.on > 0 && hips && legs.length === 2 && legs.every((l) => l.leg && l.foot)) { floorPose(motion.floor); return; }
     const { lean = 0, depth = 0 } = motion, spread = motion.legSpread || 0;
     // bendAxis stays the coach's own (arm targets are built in her space, then turned once by own());
     // bend / swing are the same axes in the world, for bones turned directly.
