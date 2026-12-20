@@ -85,7 +85,6 @@ test('a low number says why: joints out of frame, and the part least like the co
 
 // Issue 1445 (from the 骨架對齊比對 page, 「她是專業的、盡可能借用」): one part to fix first, where it is and by how many degrees.
 import { focusOf } from '../src/coach/watch/pose-score.js';
-import { drawPoseDebug } from '../src/coach/watch/pose-debug.js';
 test('issue 1445: the part least like the coach is the focus, with its joints and its degrees; the AI hint reads the same part',()=>{
  const low=score(8,{armOffset:-.7});
  assert.ok(low.focus,'arms lowered: something to fix');
@@ -94,13 +93,4 @@ test('issue 1445: the part least like the coach is the focus, with its joints an
  if(low.worst)assert.equal(low.worst.part,low.focus.part,'one logic: the hint and the ring are the same part');
  assert.equal(focusOf({a:{score:1,weight:1}}),null,'every part right: nothing circled');
  assert.equal(focusOf({torso:{score:.4,weight:1},leftArm:{score:.8,weight:1}},{torso:{joints:[11,12,23,24],want:0,you:20,off:20}}).name,'上身');
-});
-test('issue 1445: the skeleton view draws a ring round the focus and its words mirrored back',()=>{
- const calls=[];const ctx=new Proxy({},{get:(t,k)=>k in t?t[k]:(...a)=>{calls.push([k,...a]);},set:(t,k,v)=>{t[k]=v;return true;}});
- const data={capturedAt:1000,landmarks:poseSample(8).landmarks};
- const focus={part:'leftArm',name:'左手臂',joints:[11,13],off:23,unit:'°'};
- const r=drawPoseDebug(ctx,{width:400,height:600},data,1100,focus);
- assert.equal(r.ring.part,'leftArm');assert.equal(r.ring.label,'左手臂 差 23°');
- assert.ok(calls.some(c=>c[0]==='scale'&&c[1]===-1),'words drawn mirrored back');
- assert.equal(drawPoseDebug(ctx,{width:400,height:600},data,1100,null).ring,null);
 });

@@ -1,0 +1,132 @@
+// 姿勢比對：骨架對齊比對 (issue 1445). Copied from 「老王的網頁設計-瑜伽動作精細版：骨架對齊比對」 (muse.ai), with its
+// owner's permission (the person, 2026-12-20: 「盡可能複製他的、他的擁有者說給我抄的」): its 12 joint angles and their cues,
+// the score (100 − 1.7 × degrees off, averaged), the joint most off, the coach's skeleton scaled and moved onto the
+// person's trunk, the 0.38 smoothing, the seconds held at 85 % and over, and the last 360 scores.
+// What is Yoga2's: the target is the coach's own pose at this moment (her bones, skeleton.js), not a drawing of a still
+// pose, and points are [x, y] in the camera picture (0…1, x to the picture's right, y down), as MediaPipe gives them.
+
+export const JOINTS = Object.freeze([
+  { key: 'lsh', name: '左肩', a: 13, b: 11, c: 23, cue: '調整左手臂高度，讓上臂與軀幹夾角接近目標' },
+  { key: 'rsh', name: '右肩', a: 14, b: 12, c: 24, cue: '調整右手臂高度，讓上臂與軀幹夾角接近目標' },
+  { key: 'lel', name: '左肘', a: 11, b: 13, c: 15, cue: '左手肘再伸直或彎曲一點，對齊目標角度' },
+  { key: 'rel', name: '右肘', a: 12, b: 14, c: 16, cue: '右手肘再伸直或彎曲一點，對齊目標角度' },
+  { key: 'lwr', name: '左腕', a: 13, b: 15, c: 19, cue: '左手腕放鬆延伸，不要過度折腕' },
+  { key: 'rwr', name: '右腕', a: 14, b: 16, c: 20, cue: '右手腕放鬆延伸，不要過度折腕' },
+  { key: 'lhip', name: '左髖', a: 11, b: 23, c: 25, cue: '調整左側髖部折疊或打開的幅度' },
+  { key: 'rhip', name: '右髖', a: 12, b: 24, c: 26, cue: '調整右側髖部折疊或打開的幅度' },
+  { key: 'lknee', name: '左膝', a: 23, b: 25, c: 27, cue: '左膝彎曲幅度再調整，對齊腳尖方向' },
+  { key: 'rknee', name: '右膝', a: 24, b: 26, c: 28, cue: '右膝彎曲幅度再調整，對齊腳尖方向' },
+  { key: 'lank', name: '左踝', a: 25, b: 27, c: 31, cue: '左腳掌踩穩，調整腳踝角度' },
+  { key: 'rank', name: '右踝', a: 26, b: 28, c: 32, cue: '右腳掌踩穩，調整腳踝角度' },
+]);
+export const BONES = Object.freeze([[11, 12], [11, 13], [13, 15], [15, 19], [12, 14], [14, 16], [16, 20], [11, 23], [12, 24], [23, 24],
+  [23, 25], [25, 27], [27, 31], [24, 26], [26, 28], [28, 32]]);
+export const HOLD_AT = 85, CLOSE = 8, HISTORY = 360, SMOOTH = .38, VOICE_EVERY_MS = 7000, VISIBLE = .35;
+
+// Its eight poses: how long to hold, breathing, what it trains, the cue and what to look out for. Yoga2's courses
+// read them by name (山式 …) where a move is one of these.
+export const POSE_INFO = Object.freeze({
+  山式: { sec: 30, breath: '鼻吸鼻吐，每次呼吸 4 秒', muscle: '全身姿勢肌群、核心、足弓', caution: '雙腳平均承重，膝蓋不鎖死；肩膀下沉遠離耳朵，頭頂向上延伸。', cue: '站直、肩膀下沉、雙手自然垂放。' },
+  樹式: { sec: 20, breath: '穩定呼吸，視線固定一點', muscle: '單腳平衡、臀中肌、核心', caution: '腳掌貼大腿內側或小腿，避開膝蓋關節；站不穩先扶牆，左右各做一次。', cue: '單腳站穩，雙手在頭頂合掌，視線固定。' },
+  戰士二式: { sec: 25, breath: '吸氣延展脊柱，吐氣沉髖', muscle: '股四頭肌、臀肌、肩臂耐力', caution: '前膝對齊第二腳趾、不內扣；後腳踩穩，軀幹保持直立不前傾。', cue: '雙臂水平打開，前膝彎曲對齊腳尖。' },
+  三角式: { sec: 25, breath: '吸氣拉長側腰，吐氣加深側彎', muscle: '側腰、腿後肌群、髖外展肌', caution: '雙腿伸直但不鎖膝；下方手放小腿或磚塊，不硬壓地面，胸口打開朝前。', cue: '雙腿打直，身體向側邊延展，上下手成一直線。' },
+  下犬式: { sec: 30, breath: '吐氣時臀部往後往上推', muscle: '肩背、腿後肌群、小腿', caution: '手掌平均壓地、手指張開；背打直優先於腿伸直，膝蓋可微彎，腳跟不必落地。', cue: '臀部往天花板推，手腳拉長成倒 V。' },
+  貓牛式: { sec: 40, breath: '吸氣凹背抬頭，吐氣拱背低頭', muscle: '脊柱活動度、核心、肩胛穩定', caution: '手腕在肩膀正下方、膝蓋在髖正下方；動作放慢跟呼吸走，腰不舒服縮小幅度。', cue: '四足跪姿，吸氣凹背、吐氣拱背，慢慢交替。' },
+  眼鏡蛇式: { sec: 20, breath: '吸氣抬胸，吐氣放鬆肩膀', muscle: '背部伸肌、臀肌、胸口開展', caution: '手肘微彎不鎖死，恥骨貼地；腰有壓迫感就降低高度，下巴微收。', cue: '手掌在胸口旁，吸氣把胸口往前上方抬。' },
+  嬰兒式: { sec: 45, breath: '深呼吸，吐氣時全身放鬆下沉', muscle: '背部放鬆、髖部開展、肩背伸展', caution: '額頭可墊毛巾；膝蓋不舒服在小腿下墊枕頭，孕期或膝傷請先諮詢專業人員。', cue: '臀部坐向腳跟，雙手往前伸長，額頭放鬆。' },
+});
+
+/** A course move's card from the eight poses, by name (晨光山式 → 山式), or null. */
+export function infoOf(name = '') {
+  const key = Object.keys(POSE_INFO).find(k => String(name).includes(k));
+  return key ? { name: key, ...POSE_INFO[key] } : null;
+}
+export function angle(p, a, b, c) {
+  if (!p[a] || !p[b] || !p[c]) return null;
+  const v1 = [p[a][0] - p[b][0], p[a][1] - p[b][1]], v2 = [p[c][0] - p[b][0], p[c][1] - p[b][1]];
+  const d = Math.hypot(v1[0], v1[1]) * Math.hypot(v2[0], v2[1]); if (!d) return null;
+  return Math.acos(Math.max(-1, Math.min(1, (v1[0] * v2[0] + v1[1] * v2[1]) / d))) * 180 / Math.PI;
+}
+export function torso(p) {
+  if (!p?.[11] || !p[12] || !p[23] || !p[24]) return null;
+  const cx = (p[11][0] + p[12][0] + p[23][0] + p[24][0]) / 4, cy = (p[11][1] + p[12][1] + p[23][1] + p[24][1]) / 4;
+  const len = Math.hypot((p[11][0] + p[12][0]) / 2 - (p[23][0] + p[24][0]) / 2, (p[11][1] + p[12][1]) / 2 - (p[23][1] + p[24][1]) / 2);
+  return { cx, cy, len: Math.max(len, .05) };
+}
+/** The coach's points scaled and moved onto the person's trunk (or a fixed place, calib). */
+export function alignCoach(coach, user, calib = null) {
+  const ct = torso(coach), ut = calib || torso(user), o = {};
+  if (!ct || !ut) { for (const k in coach) o[k] = [...coach[k]]; return o; }
+  const s = ut.len / ct.len;
+  for (const k in coach) o[k] = [ut.cx + (coach[k][0] - ct.cx) * s, ut.cy + (coach[k][1] - ct.cy) * s];
+  return o;
+}
+/** Every joint's target, the person's, how far off and a 0…100 score; the mean and the joint most off. */
+export function evaluate(user, coach) {
+  const rows = []; let sum = 0, n = 0, worst = null;
+  for (const j of JOINTS) {
+    const cur = angle(user, j.a, j.b, j.c), tgt = angle(coach, j.a, j.b, j.c);
+    if (cur == null || tgt == null) { rows.push({ j, tgt, cur: null, diff: null, score: null }); continue; }
+    const diff = Math.abs(cur - tgt), score = Math.max(0, 100 - diff * 1.7);
+    rows.push({ j, tgt, cur, diff, score }); sum += score; n++;
+    if (!worst || diff > worst.diff) worst = rows[rows.length - 1];
+  }
+  return { score: n ? sum / n : 0, rows, worst };
+}
+/** The hint under the picture: the joint most off and its cue, or 很接近 when nothing is more than 8° off. */
+export function hintOf(ev) {
+  if (ev?.worst && ev.worst.diff > CLOSE) return { close: false, text: `偏差最大：${ev.worst.j.name}（目標 ${Math.round(ev.worst.tgt)}°，你 ${Math.round(ev.worst.cur)}°，差 ${Math.round(ev.worst.diff)}°）`, cue: `修正口令：${ev.worst.j.cue}。` };
+  return { close: true, text: '很接近教練示範', cue: '保持呼吸與穩定，繼續累積保持秒數。' };
+}
+/** MediaPipe landmarks → { index: [x, y] }, the ones seen well enough. */
+export function pointsOf(landmarks) {
+  const o = {};
+  (landmarks || []).forEach((lm, i) => { if (lm && Number.isFinite(lm.x) && Number.isFinite(lm.y) && !(lm.visibility !== undefined && lm.visibility < VISIBLE)) o[i] = [lm.x, lm.y]; });
+  return o;
+}
+/** The coach's bones (skeleton.js: [x, y, z] in her stage, y up, facing the camera) → picture points, y down. */
+export function coachPointsOf(points) {
+  const o = {};
+  (points || []).forEach((p, i) => { if (p && i < 33) o[i] = [p[0], -p[1]]; });
+  return o;
+}
+export function smooth(prev, raw, a = SMOOTH) {
+  if (!prev) return raw;
+  const out = {};
+  for (const k in raw) out[k] = prev[k] ? [prev[k][0] + (raw[k][0] - prev[k][0]) * a, prev[k][1] + (raw[k][1] - prev[k][1]) * a] : raw[k];
+  return out;
+}
+
+/** One lesson's comparison as it goes: smoothed points, seconds held at 85 % and over, the last 360 scores, when to say a cue. */
+export function createPoseCompare({ now = () => performance.now() } = {}) {
+  let user = null, last = null, held = 0, history = [], latest = null, lastVoice = -Infinity, scope = null;
+  const reset = () => { user = null; last = null; held = 0; history = []; latest = null; };
+  return {
+    /** landmarks: the person's (MediaPipe); coach: her points (skeleton.js); key: the lesson and move (a new one starts over). */
+    update(landmarks, coach, key = null, time = now()) {
+      if (key !== scope) { reset(); scope = key; }
+      const raw = pointsOf(landmarks), target = coachPointsOf(coach);
+      if (!Object.keys(raw).length || !Object.keys(target).length) { latest = null; return null; }
+      user = smooth(user, raw);
+      const ev = evaluate(user, target), dt = last == null ? 0 : Math.min(.1, (time - last) / 1000); last = time;
+      if (ev.score >= HOLD_AT) held += dt;
+      history.push(ev.score); if (history.length > HISTORY) history.shift();
+      latest = { ...ev, user, coach: alignCoach(target, user), held, history: [...history], hint: hintOf(ev) };
+      return latest;
+    },
+    /** The cue to say now (at most every 7 s), or null. */
+    cue(time = now()) {
+      const h = latest?.hint; if (!h || h.close || time - lastVoice < VOICE_EVERY_MS) return null;
+      lastVoice = time; return latest.worst.j.cue;
+    },
+    reset,
+    get latest() { return latest; },
+    /** For the debug bundle: the score, seconds held, and every joint. */
+    get diagnostics() {
+      if (!latest) return null;
+      const r = v => v == null ? null : Math.round(v);
+      return { score: r(latest.score), held: Math.round(latest.held * 10) / 10, worst: latest.worst ? latest.worst.j.key : null,
+        joints: Object.fromEntries(latest.rows.map(row => [row.j.key, [r(row.tgt), r(row.cur), r(row.diff)]])) };
+    },
+  };
+}
