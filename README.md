@@ -1,14 +1,34 @@
 # Yoga Avatar 3D City
 
+![Yoga 3D City：從上面看整個小鎮和海邊](docs/images/store-title.jpg)
+
 **一個身心靈放鬆的地方**
 
 一座在瀏覽器和手機裡的 3D 小鎮：3D 教練 Luna 帶你逛關卡、練瑜伽（也可以換成橘貓阿橘、男教練阿中，或你自己的模型）。她示範動作、看你的姿勢給提示，你可以用說的操作，也可以問她問題。**可以直接用網頁，也可以裝 App**。
 
 - 網頁版：<https://wangchengyeh.github.io/Yoga2/>（手機、電腦都可以，右上角有版號）
-- App：Android、Mac、Windows、iPhone（測試中，見下方「App」）
+- App：Android、Mac、Windows、iPhone（App Store 上叫 **Yoga 3D City**，2026-12-20 已送審查，見下方「App」）
 - 目前版本：網頁右上角的版號，或 [Releases](https://github.com/WangChengYeh/Yoga2/releases)（[版本變更日誌](CHANGELOG.md)）
 
 ![Luna 在運動場表演、在沙灘帶瑜伽課，還有小鎮地圖](docs/images/readme.jpg)
+
+**App Store 上的介紹**
+
+- 3D 教練示範每一個動作，可以轉視角、放大、放慢。
+- 打開相機，App 在手機上看你的姿勢並提醒你調整。
+- 用說的就能操作：「暫停」「慢一點」「下一個」。
+- 手機上的 AI 回答課程問題，不需要帳號。
+- 沒有廣告、沒有追蹤。
+
+有些手機用系統內建的 AI；其他手機要先下載約 2.6 GB 的模型，App 會先問過你。不用 AI 也能練習。本 App 提供一般運動資訊，不是醫療建議；身體不適請停止並諮詢專業人員。
+
+三位教練做同一個動作（左右側伸展）：Luna、阿橘、阿中
+
+![Luna、阿橘、阿中做左右側伸展](docs/images/store-coaches.jpg)
+
+小鎮地圖、沙灘排球、健身房、海洋生物館
+
+![小鎮地圖、沙灘排球、健身房、海洋生物館](docs/images/store-town.jpg)
 
 小鎮裡每一棟樓是一關：走進門，Luna 先表演一段，接著就在那裡帶你做瑜伽（瑜伽館直接上課）。現在有十四棟：瑜伽館、看房、沙灘排球、運動場、健身房、夜市格鬥、擂台摔角、Cosplay 館（換教練、換衣服、換褲子）、建築公司（說說想要的房子，蓋好放進你自己的街區）、寵物店（上傳你家寵物的照片，牠就跟著你走；也可以帶小鎮的貓狗）、機器人訓練館、瞭望鐵塔（坐電梯上去，拍整個城市的照片）、海洋生物館（鯨鯊、水母、企鵝、海獅）、哲學課堂（到雅典的廣場聽蘇格拉底問問題，正義、勇氣由你回答）。路上有貓可以看，也可以坐計程車。你也可以[自己蓋一棟](#一起蓋小鎮)。
 
@@ -98,7 +118,7 @@
 | Android | GitHub Release 的 `.apk`（直接安裝）；`.aab` 給 Google Play | Android 12 以上。AI 在手機上原生執行 |
 | Mac | GitHub Release 的 `Yoga2-X.Y.Z-mac.zip` | macOS 14 以上 |
 | Windows | GitHub Release 的 `.zip`（解壓就能用）；`.msix` 給 Microsoft Store | Windows 10 2004 以上（x64）。在 Mac 上用 `windows/package.sh` 建置；要在真的 Windows 上自我測試，手動執行 GitHub Actions `windows.yml` |
-| iPhone | 尚未上架；目前只有開發用的版本 | 程式在 `ios/` |
+| iPhone | App Store「Yoga 3D City」審查中（2026-12-20 送出）；通過後在 App Store 搜尋 Yoga 3D City | 程式在 `ios/`，上架步驟 [docs/STORE_IOS.md](docs/STORE_IOS.md) |
 
 - **App 裡不放 AI 模型**，安裝後第一次用時才下載（一樣要你按允許）。其他東西（畫面、3D 教練、姿勢模型、AI 程式庫）都在 App 裡。
 - **也可以自己把模型檔放進 App 的 `models` 資料夾**，App 會直接用、不下載：
