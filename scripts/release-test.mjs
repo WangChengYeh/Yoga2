@@ -190,6 +190,9 @@ try {
   // Issue 1427 「瑜伽動作除錯預設要開啟」: in a lesson the camera/skeleton view is open by itself, the menu's 強制打開 not ticked (debug-view.js).
   const i1427 = await page(`return window.__yoga2Camera?.()?.debugView || null;`);
   check('issue 1427: in a lesson the camera/skeleton view is open by itself, not forced', Boolean(i1427?.shown && i1427.lesson && !i1427.forced), i1427);
+  // Issue 1433 (「Crash」): the bundle says how the page began (the browser's navigation type) and who reloaded it.
+  const i1433 = await page(`const ev=(JSON.parse(localStorage.getItem('yoga2.runtime.v1')||'{}').events||[]).filter(e=>e.type==='app-start').pop()||null; return ev;`);
+  check('issue 1433: the bundle records how the page began (navigate, reload, ...) and who reloaded it', Boolean(i1433 && i1433.code && i1433.code !== 'unknown' && i1433.source), i1433);
   // Issue 1428 「Camera 開，麥克風開或關，camera 關，麥克風就關」: the microphone's button turns the microphone alone, then back.
   const i1428 = await page(`const $=id=>document.getElementById(id), look=id=>$(id)?.dataset.look, sleep=ms=>new Promise(r=>setTimeout(r,ms)); const before={camera:look('camera-toggle'),mic:look('mic-toggle')};
     $('mic-toggle').click(); await sleep(400); const off={camera:look('camera-toggle'),mic:look('mic-toggle')}; $('mic-toggle').click(); await sleep(400); return {before,off,after:{camera:look('camera-toggle'),mic:look('mic-toggle')}};`);

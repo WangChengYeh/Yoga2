@@ -174,5 +174,5 @@ test('issue 675: spans() puts names in as plain text; innerHTML is only for the 
 });
 
 test('issue 907: only devices/display/front.js listens for the app going to the background and coming back', () => {
-  assert.deepEqual(outside(/['"`](visibilitychange|pagehide|pageshow|focus|blur)['"`]\s*,/, 'devices/display/front.js').filter(f => f !== 'update.js'), []);
+  assert.deepEqual(outside(/(?<!record\()['"`](visibilitychange|pagehide|pageshow|focus|blur)['"`]\s*,/, 'devices/display/front.js') /* a log entry named so (record('pagehide', …), issue 1433) is not a listener */.filter(f => f !== 'update.js'), []);
 });
