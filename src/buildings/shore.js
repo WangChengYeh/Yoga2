@@ -1,6 +1,6 @@
 // 沙灘排球: a thatched beach hut on sand, an umbrella and a net beside it.
 import * as THREE from 'three';
-import { box, flat, pane, V, B, rod, roof, rand, seedRand, W, D } from './kit.js?v=0.19.62';
+import { box, flat, pane, V, B, rod, roof, rand, seedRand, W, D } from './kit.js?v=0.19.63';
 
 export default function shore(paint) {
   const g = new THREE.Group(), h = 2.3;
