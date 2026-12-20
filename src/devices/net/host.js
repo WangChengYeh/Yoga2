@@ -1,7 +1,7 @@
 // 網路・我們的主機 (docs/MODULES.md): the one way the app talks to the host on the person's Mac (report-server/): where it is now, sending it
 // something, asking it something, taking a file from it. Its address changes whenever its tunnel starts again (issue 251), so it is read from the
 // branch report-url each time it is older than a few minutes; `fixed` is an address set by hand (?report=, the page's data-report-url).
-import { playerId } from './player.js?v=0.19.47';
+import { playerId } from './player.js?v=0.19.48';
 
 export const HOST_FILE = 'https://api.github.com/repos/WangChengYeh/Yoga2/contents/report-url.json?ref=report-url';
 const FRESH = 3 * 60 * 1000;
