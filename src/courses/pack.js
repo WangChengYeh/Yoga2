@@ -18,7 +18,7 @@ const deg = Math.PI / 180;
 const angle = (value, low, high, what) => { if (value === undefined) return undefined; if (!Number.isFinite(value)) fail(`${what}：要是數字（度）。`); return Math.max(low, Math.min(high, value)) * deg; };
 const amount = (value, low, high, what) => { if (value === undefined) return undefined; if (!Number.isFinite(value)) fail(`${what}：要是數字。`); return Math.max(low, Math.min(high, value)); };
 
-// A pose written in a pack, in degrees: { from, fold, twist, knee, shin, lean, legs, arms, forward,
+// A pose written in a pack, in degrees: { from, fold, twist, knee, shin, lean, tilt, tree, legs, arms, forward,
 // left: {arm, forearm, forward, forearmForward}, right: {…}, lunge: {front, stride, wide} }.
 function readPose(spec, named, what) {
   if (!spec || typeof spec !== 'object' || Array.isArray(spec)) fail(`${what}：姿勢要寫成 { … }。`);
@@ -27,7 +27,8 @@ function readPose(spec, named, what) {
   const set = (key, value) => { if (value !== undefined) pose[key] = value; };
   set('fold', angle(spec.fold, 0, 100, `${what} fold`)); set('twist', angle(spec.twist, -70, 70, `${what} twist`));
   set('knee', angle(spec.knee, 0, 100, `${what} knee`)); set('shin', angle(spec.shin, 0, 60, `${what} shin`));
-  set('lean', angle(spec.lean, -35, 35, `${what} lean`)); set('legSpread', angle(spec.legs, 0, 35, `${what} legs`));
+  set('lean', angle(spec.lean, -35, 35, `${what} lean`)); set('tilt', angle(spec.tilt, -80, 80, `${what} tilt`));
+  if (spec.tree !== undefined) { if (!['left', 'right'].includes(spec.tree)) fail(`${what} tree：要是 left 或 right（抬起的那隻腳）。`); pose.tree = { left: spec.tree === 'left' ? 1 : 0, right: spec.tree === 'right' ? 1 : 0 }; } set('legSpread', angle(spec.legs, 0, 35, `${what} legs`));
   if (spec.arms !== undefined || spec.forward !== undefined) {
     const a = angle(spec.arms ?? (pose.armAngle / deg), 0, 180, `${what} arms`), f = amount(spec.forward, -1, 3, `${what} forward`) ?? pose.left.depth;
     Object.assign(pose, arms(a, f));

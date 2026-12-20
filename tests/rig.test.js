@@ -131,7 +131,10 @@ test('Yoga 1 standing lessons: feet stay on the mat, back stays straight, each p
       const feet = ['Left', 'Right'].map((side) => position(model, `${side}Foot`));
       const low = Math.min(feet[0].y, feet[1].y), now = feet[0].clone().add(feet[1]).multiplyScalar(.5);
       assert.ok(Math.abs(low - Math.min(restFeet[0].y, restFeet[1].y)) < .01, `${lesson.id} ${t}s: a foot stays on the mat`);
-      assert.ok(Math.hypot(now.x - mid.x, now.z - mid.z) < .03, `${lesson.id} ${t}s: the coach does not slide`);
+      // 樹式 (issue 1464): she stands on one foot, which stays where it stood; the other is up at her thigh.
+      const up = lesson.motion(t).tree, lifted = up && (up.left > .01 ? 0 : up.right > .01 ? 1 : -1);
+      if (lifted >= 0) { const stand = feet[1 - lifted], rest = restFeet[1 - lifted]; assert.ok(Math.hypot(stand.x - rest.x, stand.z - rest.z) < .01 && Math.abs(stand.y - rest.y) < .01, `${lesson.id} ${t}s: the standing foot stays`); }
+      else assert.ok(Math.hypot(now.x - mid.x, now.z - mid.z) < .03, `${lesson.id} ${t}s: the coach does not slide`);
       // 「人不能駝背」: the three spine bones stay in one line, the bend is at the hips.
       const s = ['Spine', 'Spine1', 'Spine2', 'Neck'].map((b) => position(model, b));
       const a = s[1].clone().sub(s[0]).normalize(), b = s[3].clone().sub(s[1]).normalize();

@@ -209,6 +209,10 @@ try {
     const u = {}; for (const k in her) u[k] = [her[k][0], her[k][1]]; for (const [a, b] of m.LIMBS) if (u[a] && her[b]) u[b] = [u[a][0] + (her[b][0] - her[a][0]) * 1.25, u[a][1] + (her[b][1] - her[a][1]) * 1.25];
     const g = m.idealCoach(her, u); return { off: Math.max(...Object.keys(u).map(k => Math.hypot(g[k][0] - u[k][0], g[k][1] - u[k][1]))) };`);
   check('ideal skeleton: a person with longer arms and legs doing her pose lies on the green skeleton', iIdeal.off < 1e-6, iIdeal);
+  // Issue 1464: 樹式 and 三角式 (standing, before the floor poses filmed from the side).
+  const i1464 = await page(`const v = new URL(document.querySelector('script[src*="app.js"]').src), m = await import(new URL('./coach/lesson/course.js' + v.search, v).href);
+    const c = m.COURSES.find(x => x.name === '平衡與側伸課程'); return { course: c ? c.lessons.map(id => m.ALL_LESSONS[id]?.name) : null };`);
+  check('issue 1464: 平衡與側伸課程 teaches 樹式 and 三角式', JSON.stringify(i1464.course) === JSON.stringify(['樹式', '三角式']), i1464);
   // 「及時的分數就一個：像教練」「吻合度、保持秒數、曲線和提示框，都在下面文字」「時間軸的分數也是做完給的」.
   const iWords = await page(`const v = new URL(document.querySelector('script[src*="app.js"]').src), m = await import(new URL('./coach/watch/pose-compare.js' + v.search, v).href);
     return { live: m.compareText('左手肘伸直。', { score: 70, held: 1 }), done: m.finishedText(m.tally([90, 90, 90], 2), '山式') };`);

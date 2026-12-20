@@ -48,7 +48,8 @@ renderer.setPixelRatio(1); renderer.setSize(W, H);
 const model = await loadCoachModel('./models/luna-v2.glb'); coachStage.add(model);
 const pose = prepareStandingCoach(model);
 const TRY = ${JSON.stringify(TRY)};
-const list = poseFrames(ALL_LESSONS);
+const ONLY = ${JSON.stringify(arg('only') ? arg('only').split(',') : null)};  // --only y1-tree,y1-triangle: just those lessons
+const list = poseFrames(ALL_LESSONS).filter(f => !ONLY || ONLY.includes(f.id));
 const views = [['正面', [0, .05, 1], 1], ['左前 45°', [.7, .05, .7], 1], ['側面', [1, .05, 0], 1], ['胸口、腋下', [0, .02, 1], 2.6]];
 // One sheet per person: every lesson pose, a row each.
 function drawSheet(who, pose, label) {
