@@ -190,6 +190,10 @@ try {
   // Issue 1427 「瑜伽動作除錯預設要開啟」: in a lesson the camera/skeleton view is open by itself, the menu's 強制打開 not ticked (debug-view.js).
   const i1427 = await page(`return window.__yoga2Camera?.()?.debugView || null;`);
   check('issue 1427: in a lesson the camera/skeleton view is open by itself, not forced', Boolean(i1427?.shown && i1427.lesson && !i1427.forced), i1427);
+  // Issue 1428 「Camera 開，麥克風開或關，camera 關，麥克風就關」: the microphone's button turns the microphone alone, then back.
+  const i1428 = await page(`const $=id=>document.getElementById(id), look=id=>$(id)?.dataset.look, sleep=ms=>new Promise(r=>setTimeout(r,ms)); const before={camera:look('camera-toggle'),mic:look('mic-toggle')};
+    $('mic-toggle').click(); await sleep(400); const off={camera:look('camera-toggle'),mic:look('mic-toggle')}; $('mic-toggle').click(); await sleep(400); return {before,off,after:{camera:look('camera-toggle'),mic:look('mic-toggle')}};`);
+  check('issue 1428: the microphone turns off alone, the camera stays on, and it turns back on', i1428.off.mic === 'off' && i1428.off.camera !== 'off' && i1428.after.mic !== 'off' && i1428.after.camera === i1428.before.camera, i1428);
   check('levels numbered, 第 1 關 is the 瑜伽館', practice.levels[0] === `1 ${hall?.name}` && practice.levels.length === order.length, practice.levels);
   // 做動作: the course in the hall runs (its clock moves), then pauses.
   const course = await page(`${H} const clock=()=>document.getElementById('stage-lesson')?.textContent||''; const before=clock();

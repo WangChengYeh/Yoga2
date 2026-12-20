@@ -8,10 +8,12 @@
 // - Refused permission does NOT turn the wish off: the button stays on with its mark, and the app asks again
 //   when the person comes back to it (「app 切換回來，就要看權限回來沒，沒有就去要」) or turns the button on again.
 //   「不允許」 is an answer: no other tap asks (issue 905: 「點相機不允許，還是無法禁止」).
-// - One wish for the camera and the microphone (issue 219: 「相機麥克風是一體的」; and by the sound rules the
-//   microphone is read only while the camera sees the mouth).
+// - The camera's wish, and the microphone's under it (issue 1428: 「Camera 開，麥克風開或關，camera 關，麥克風就關」;
+//   issue 219 had them one: by the sound rules the microphone is read only while the camera sees the mouth).
+//   The microphone is wanted when both are on; the camera off closes it, the camera on again brings back what the
+//   microphone's button last said.
 // Pure: what to do now. `denied`: refused just now, do not ask again until asked to (`retry`).
-export function mediaActions({ wish, visible = true, holdMic = false, need = {}, retry = false, camera = {}, mic = {} }) {
+export function mediaActions({ wish, micWish = true, visible = true, holdMic = false, need = {}, retry = false, camera = {}, mic = {} }) {
   const out = [], needCamera = need.camera !== false, needMic = need.mic !== false && !holdMic;
   if (!wish) {
     if (camera.open || camera.busy) out.push('camera-stop');
@@ -21,7 +23,7 @@ export function mediaActions({ wish, visible = true, holdMic = false, need = {},
   if (!visible) return out; // the system's: back in front, the next check opens them
   if (!needCamera) { if (camera.open) out.push('camera-stop'); }
   else if (!camera.open && !camera.busy && !camera.unsupported && (!camera.denied || retry)) out.push('camera-start');
-  if (need.mic === false) { if (mic.open) out.push('mic-stop'); }
+  if (!micWish || need.mic === false) { if (mic.open || (!micWish && mic.busy)) out.push('mic-stop'); }
   else if (needMic && !mic.open && !mic.busy && !mic.unsupported && (!mic.denied || retry)) out.push('mic-start');
   return out;
 }
@@ -48,6 +50,7 @@ export function soundActions({ wish, visible = true, applied = null, cheer = 'no
 }
 
 const KEY = 'yoga2.media.wish.v1';
+export const MIC_KEY = 'yoga2.mic.wish.v1'; // issue 1428: the microphone's own, under the camera's
 export const SOUND_KEY = 'yoga2.sound.wish.v1';
 export function mediaWishStore(getStorage = () => globalThis.localStorage, key = KEY) {
   let wish = true, storage = null;
