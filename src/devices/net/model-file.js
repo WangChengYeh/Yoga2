@@ -1,7 +1,7 @@
 // 網路・AI 模型檔 (docs/MODULES.md): the language model (~2 GB, downloaded only after the person said yes) in 32 MB pieces
 // on the device's disk, never whole in memory; that is why it is not a file of the net's queue (file.js), which hands
 // out bytes. Moved here from devices/ai/litert-web.js: every download lives in devices/net.
-import { STALL_MS } from './file.js?v=0.19.55';
+import { STALL_MS } from './file.js?v=0.19.56';
 const CACHE = 'yoga2-llm-v1';
 
 // The model as a disk-backed Blob: from the cache, or downloaded into it (size checked).
