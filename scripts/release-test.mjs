@@ -190,6 +190,9 @@ try {
   // Issue 1427 「瑜伽動作除錯預設要開啟」: in a lesson the camera/skeleton view is open by itself, the menu's 強制打開 not ticked (debug-view.js).
   const i1427 = await page(`return window.__yoga2Camera?.()?.debugView || null;`);
   check('issue 1427: in a lesson the camera/skeleton view is open by itself, not forced', Boolean(i1427?.shown && i1427.lesson && !i1427.forced), i1427);
+  // Issue 1434 「除錯的還在？可是camera 關閉」: the camera turned off closes it; on again, open.
+  const i1434 = await page(`const $=id=>document.getElementById(id), d=()=>window.__yoga2Camera?.()?.debugView||{}, sleep=ms=>new Promise(r=>setTimeout(r,ms)); $('camera-toggle').click(); for(let i=0;i<30&&d().shown;i++)await sleep(100); const off=d(); $('camera-toggle').click(); for(let i=0;i<80&&!d().shown;i++)await sleep(100); return {off, on:d()};`);
+  check('issue 1434: in a lesson the camera off closes the camera/skeleton view, on again opens it', i1434.off.shown === false && i1434.on.shown === true, i1434);
   // Issue 1433 (「Crash」): the bundle says how the page began (the browser's navigation type) and who reloaded it.
   const i1433 = await page(`const ev=(JSON.parse(localStorage.getItem('yoga2.runtime.v1')||'{}').events||[]).filter(e=>e.type==='app-start').pop()||null; return ev;`);
   check('issue 1433: the bundle records how the page began (navigate, reload, ...) and who reloaded it', Boolean(i1433 && i1433.code && i1433.code !== 'unknown' && i1433.source), i1433);
