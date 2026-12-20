@@ -3,7 +3,7 @@
 // it is there only while that picture is drawn. Metres from the middle of the car on the road: left +x, up, ahead +z.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { kitten } from '../../show-kit/kitten.js?v=0.19.41';
+import { kitten } from '../../show-kit/kitten.js?v=0.19.42';
 
 export function createDriver() {
   const group = new THREE.Group(), own = []; group.name = 'Yoga2TaxiDriver';
