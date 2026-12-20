@@ -5,8 +5,8 @@
 import * as THREE from 'three';
 import { TOWN } from './level-layout.js?v=0.19.48';
 import { ROAD } from './road.js?v=0.19.48';
-import { HILL, HILL_STOP} from './hill.js?v=0.19.48';
-import { CAR, STOP_AT, TOP_STOP } from './play-car.js?v=0.19.48';
+import { HILL, HILL_STOP, ROAD_UP } from './hill.js?v=0.19.48';
+import { CAR, STOP_AT, TOP_STOP, wayTo } from './play-car.js?v=0.19.48';
 import { tapped } from './tap-box.js?v=0.19.48';
 
 const STREET_Z = TOWN.streets[0], /* the street across, where it meets the car's road (issue 1285: one street) */ KERB = side => (side < 0 ? ROAD.west : ROAD.x) - ROAD.width / 2, LANE = side => (side < 0 ? ROAD.west : ROAD.x) - CAR.offset;
@@ -21,8 +21,11 @@ const stop = (id, name, side) => Object.freeze({
 export const STOPS = Object.freeze({ west: stop('west', '北站', -1), east: stop('east', '南站', 1), // named by the map's directions (play-motion.js COMPASS)
   // On the hill, by the tower: the car stands to the east of her; from it, down to the town and round to the west stop.
   hill: Object.freeze({ id: 'hill', name: '山頂站', side: 1, ...HILL_STOP, street: HILL_STOP.z, hill: true, y: HILL.top, s: TOP_STOP }) });
-/** Where a ride from a stop goes when nothing else is said. */
-export const otherStop = id => (id === 'east' ? 'west' : 'east');
+/** The taxi goes round all three stops, one after the other (issue 1376: 「北站南站山頂站三站一個完整循環、沒有點哪裡要下車就一直坐車」):
+ *  of the two ways round, the one the car drives the shorter (北站 → 山頂站 → 南站 → 北站). nextStop(id): the stop after it. */
+const standing = id => (id === 'hill' ? { on: 'up', s: ROAD_UP.long } : { on: 'loop', s: STOPS[id].s }), lap = order => order.reduce((m, id, i) => m + wayTo(standing(id), STOPS[order[(i + 1) % order.length]].s), 0);
+export const ROUND = Object.freeze([['west', 'hill', 'east'], ['west', 'east', 'hill']].sort((a, b) => lap(a) - lap(b))[0]);
+export const nextStop = id => ROUND[(ROUND.indexOf(id) + 1) % ROUND.length];
 export const SIGN = Object.freeze({ w: 1.5, h: 1, y: 2.5, top: 3.05 });
 
 function face() {

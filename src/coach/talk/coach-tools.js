@@ -28,7 +28,7 @@ export const COACH_TOOLS = Object.freeze([
   { name: 'back_to_mat', description: '教練走回瑜伽墊，面向鏡頭。', inputSchema: { type: 'object', properties: {} } },
   { name: 'stop', description: '教練停下來站好（取消還沒做完的動作）。', inputSchema: { type: 'object', properties: {} } },
   { name: 'back_to_practice', description: '回到瑜伽館（離開娛樂模式），繼續瑜伽練習。', inputSchema: { type: 'object', properties: {} } },
-  { name: 'take_taxi', description: '去最近的計程車站牌坐計程車，繞小鎮一圈到另一邊的站牌下車。', inputSchema: { type: 'object', properties: {} } },
+  { name: 'take_taxi', description: '去最近的計程車站牌坐計程車；車子北站、山頂站、南站三站一直繞，點站牌或想去的地方才下車。', inputSchema: { type: 'object', properties: {} } },
   // The levels of 娛樂模式 (play-levels.js).
   { name: 'go_level', description: '去第幾關（娛樂模式的關卡；要已經打開的關）。', inputSchema: { type: 'object', properties: { number: { type: 'integer', minimum: 1, maximum: 999 } }, required: ['number'] } },
   { name: 'next_level', description: '去下一關（在地圖上：還沒過的第一關）。', inputSchema: { type: 'object', properties: {} } },
@@ -65,7 +65,7 @@ export function describeTool({ name, arguments: a }) {
     case 'dance': return `跳 ${a.seconds} 秒${SAY_DANCE[a.style]}`;
     case 'camera': return { closer: '鏡頭拉近', farther: '鏡頭拉遠', front: '從正面看', side: '從側面看', back: '從背面看', overview: '俯瞰街景' }[a.action];
     case 'back_to_mat': return '走回瑜伽墊';
-    case 'take_taxi': return '坐計程車到另一站';
+    case 'take_taxi': return '坐計程車繞三站';
     case 'stop': return '停下來';
     case 'back_to_practice': return '回到練習';
     case 'go_level': return `去第 ${a.number} 關`;
