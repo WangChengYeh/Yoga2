@@ -1,12 +1,30 @@
-// Issue 1415 (the person: 「相機打開的時候如果做瑜伽的話預設就把攝影的出錯畫面加骨架圖…預設把它打開」): the camera and its
-// skeleton beside her are on unless the person turns them off, and pose-panel.js shows them from the start, not only on a change.
+// Issues 1415, 1421 (the person: 「把相機/骨架除錯變成一個標準的module, 什麼時候開，什麼時候關，menu可以force打開」): debug-view.js
+// alone decides: open in a lesson, closed out of it, open everywhere when the menu forces it.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { createDebugView } from '../src/coach/watch/debug-view.js';
 
-test('issue 1415: the camera/skeleton view is on by default and shown from the start', () => {
-  assert.match(readFileSync('src/index.html', 'utf8'), /<input id="camera-debug" type="checkbox" checked>/);
+const page = () => {
+  const box = Object.assign(new EventTarget(), { checked: false }), classes = new Set(), attrs = {};
+  const preview = { classList: { toggle: (c, on) => (on ? classes.add(c) : classes.delete(c)) }, setAttribute: (k, v) => { attrs[k] = v; } };
+  return { document: { getElementById: id => (id === 'camera-debug' ? box : null), querySelector: () => null }, box, preview, classes, attrs };
+};
+
+test('issues 1415, 1421: open in a lesson, closed when it is left, open everywhere when forced', () => {
+  const p = page(); let lesson = false, changes = 0; const ticks = [];
+  const view = createDebugView({ document: p.document, preview: p.preview, practicing: () => lesson, onChange: () => changes++, setInterval: f => { ticks.push(f); return null; } });
+  assert.equal(view.shown, false, 'on the map: closed'); assert.equal(p.attrs['aria-hidden'], 'true');
+  lesson = true; ticks[0](); assert.equal(view.shown, true, 'a lesson: open by itself'); assert.ok(p.classes.has('camera-debug-visible'));
+  lesson = false; ticks[0](); assert.equal(view.shown, false, 'the lesson left: closed (1421)');
+  p.box.checked = true; p.box.dispatchEvent(new Event('change')); assert.equal(view.shown, true, 'forced in the menu: open anywhere');
+  p.box.checked = false; p.box.dispatchEvent(new Event('change')); assert.equal(view.shown, false);
+  assert.equal(changes, 5, 'told at the start and only when it changes'); assert.deepEqual(view.diagnostics, { shown: false, forced: false, lesson: false });
+});
+
+test('issue 1421: nobody else opens or closes it; the menu switch is 強制打開, off by default', () => {
+  assert.match(readFileSync('src/index.html', 'utf8'), /<input id="camera-debug" type="checkbox">強制打開相機／骨架畫面/);
   const panel = readFileSync('src/coach/watch/pose-panel.js', 'utf8');
-  assert.match(panel, /addEventListener\('change',event=>showDebug\(event\.target\.checked\)\)/, 'the switch still turns it off and on');
-  assert.match(panel, /if\(el\(document, 'camera-debug'\)\?\.checked\)showDebug\(true\);/, 'on at the start, as the box is');
+  assert.match(panel, /debugView=createDebugView\(/); assert.match(panel, /enabled:\(\)=>Boolean\(debugView\?\.shown\)/);
+  for (const f of ['src/coach/watch/pose-panel.js', 'src/app.js', 'src/flow/report-panel.js']) assert.doesNotMatch(readFileSync(f, 'utf8'), /classList\.toggle\('camera-debug-visible'/, `${f} leaves it to debug-view.js`);
 });

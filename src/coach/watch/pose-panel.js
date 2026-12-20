@@ -14,13 +14,15 @@ import { poseScores, learnStanding, ScoreDisplay } from './pose-score.js?v=0.19.
 import { Standing } from './pose-body.js?v=0.19.58';
 import { createMouthActivity } from './mouth-activity.js?v=0.19.58';
 import { el, one } from '../../devices/display/dom.js?v=0.19.58';
+import { createDebugView } from './debug-view.js?v=0.19.58';
 
-export function setupPosePanel({ bodyCamera=createBodyCamera() /* 手機相機 (devices/body-camera) */, scheduler=null,onHintChange=()=>{},onZoomChange=()=>{} /* 3D 相機遠近 changed (issue 656: was a page-wide DOM event) */,createSession=options=>new CameraSession(options),onEvaluationTiming=()=>{},now=()=>performance.now(),setTimer=(fn,ms)=>setTimeout(fn,ms),clearTimer=id=>clearTimeout(id),getCaps=()=>({camera:60,analysis:15,maxSide:512}),onTiming=()=>{},onSourceFrame=()=>{},getFrame, isPlaying, isPowerSaving, onMediaState=()=>{},onRuntime=()=>{},onObservation=()=>{},onFailure=()=>{} }) {
+export function setupPosePanel({ practicing=undefined /* debug-view.js: a lesson is its course bar */, bodyCamera=createBodyCamera() /* 手機相機 (devices/body-camera) */, scheduler=null,onHintChange=()=>{},onZoomChange=()=>{} /* 3D 相機遠近 changed (issue 656: was a page-wide DOM event) */,createSession=options=>new CameraSession(options),onEvaluationTiming=()=>{},now=()=>performance.now(),setTimer=(fn,ms)=>setTimeout(fn,ms),clearTimer=id=>clearTimeout(id),getCaps=()=>({camera:60,analysis:15,maxSide:512}),onTiming=()=>{},onSourceFrame=()=>{},getFrame, isPlaying, isPowerSaving, onMediaState=()=>{},onRuntime=()=>{},onObservation=()=>{},onFailure=()=>{} }) {
   const $ = (id) => el(document, id);
   const preference=cameraPreferences();$('camera-fps').value=String(preference.value.cameraFPS);$('analysis-fps').value=String(preference.value.analysisFPS);if($('camera-zoom'))$('camera-zoom').value=String(preference.value.zoom);
   const video = $('camera-video'), overlay = $('camera-overlay'), preview = $('camera-preview');
   const previewLayout=setupCameraPreviewLayout({preview,frame:$('camera-debug-frame'),video});
-  const debugOverlay=createPoseDebugOverlay({canvas:overlay,enabled:()=>Boolean($('camera-debug')?.checked)});
+  let debugView=null;
+  const debugOverlay=createPoseDebugOverlay({canvas:overlay,enabled:()=>Boolean(debugView?.shown)});
   const lightCanvas = document.createElement('canvas'); lightCanvas.width = lightCanvas.height = 16;
   const lightContext = lightCanvas.getContext('2d', { willReadFrequently: true });
   const bars=createBars(document);
@@ -102,11 +104,8 @@ export function setupPosePanel({ bodyCamera=createBodyCamera() /* 手機相機 (
       feedback(shown.message,shown.kind);
     },
   });
-  // The camera and its skeleton beside her, on unless the person turns it off (issue 1415, the person: 「相機打開的時候如果做瑜伽的話
-  // 預設就把攝影的出錯畫面加骨架圖…預設把它打開」): it is seen whenever the camera is on.
-  const showDebug=on=>{preview.classList.toggle('camera-debug-visible',on);preview.setAttribute('aria-hidden',String(!on));previewLayout.update();debugOverlay.refresh();};
-  el(document, 'camera-debug')?.addEventListener('change',event=>showDebug(event.target.checked));
-  if(el(document, 'camera-debug')?.checked)showDebug(true);
+  // 相機／骨架除錯畫面: when it is seen is debug-view.js's (issues 1415, 1421).
+  debugView=createDebugView({document,preview,practicing,onChange:()=>{previewLayout.update();debugOverlay.refresh();}});
   $('camera-fps').addEventListener('change',()=>{preference.set({cameraFPS:$('camera-fps').value});$('camera-fps').value=String(preference.value.cameraFPS);updatePolicy();});
   // 相機遠近 (issue 222): saved with the camera settings; app.js moves the 3D view on the event.
   $('camera-zoom')?.addEventListener('change',()=>{preference.set({zoom:$('camera-zoom').value});$('camera-zoom').value=String(preference.value.zoom);onRuntime('camera-zoom',{phase:'updated',value:preference.value.zoom});onZoomChange(preference.value.zoom);});
@@ -126,7 +125,7 @@ export function setupPosePanel({ bodyCamera=createBodyCamera() /* 手機相機 (
     get displayHint(){return hints.snapshot()||(summary.kind==='setup'?{id:'camera-state',code:'camera-state',source:'camera',kind:'setup',message:summary.message,timestamp:summary.updatedAt,expiresAt:Infinity,context:{scope:getKey(),generation:0}}:null);},
     get active() { return session.phase === 'active'; },
     get scores(){return latestScores?{...latestScores}:null;},
-    get diagnostics(){return {mouth:mouth.diagnostics,scores:latestScores,settings:preference.value,effective:effective(),processingFPSCap:Math.min(effective().camera,effective().analysis),phase:session.phase,mode:session.engine?.mode||null,pipeline:session.diagnostics,summary:{...summary},evaluation:evaluator.snapshot(now()),hints:hints.diagnostics,video:{width:video.videoWidth,height:video.videoHeight,readyState:video.readyState}};},
+    get diagnostics(){return {debugView:debugView?.diagnostics??null,mouth:mouth.diagnostics,scores:latestScores,settings:preference.value,effective:effective(),processingFPSCap:Math.min(effective().camera,effective().analysis),phase:session.phase,mode:session.engine?.mode||null,pipeline:session.diagnostics,summary:{...summary},evaluation:evaluator.snapshot(now()),hints:hints.diagnostics,video:{width:video.videoWidth,height:video.videoHeight,readyState:video.readyState}};},
     /** The mouth is moving now (or just was): the microphone is listened to only then. */
     mouthTalking(){return session.phase==='active'&&mouth.talking();},
     get mouth(){return mouth.diagnostics;},
