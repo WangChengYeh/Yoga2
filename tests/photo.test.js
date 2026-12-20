@@ -59,3 +59,11 @@ test('issue 1333 (「拍照畫面怎麼有腳架」): what a show puts round her
   assert.match(levels, /near: \(\) => \[venue\?\.group, getCoach\(\)\?\.model, \.\.\.\['Yoga2ShowThings', 'Yoga2Pet'\]\.flatMap\(n => scene\.getObjectsByProperty\('name', n\)\)\]/);
   assert.match(readFileSync(new URL('../src/coach/roam/pet-follow.js', import.meta.url), 'utf8'), /group\.name = 'Yoga2Pet'/);
 });
+test('issue 1377 (「Luna 人呢？」): up on the tower\'s deck the small print looks at her there, not at the ground under the tower', async () => {
+  const drawn = [], deck = 26; // her model stands on the deck
+  const model = new THREE.Group(), hips = new THREE.Bone(); hips.name = 'Hips'; hips.position.y = .95; model.add(hips); model.position.set(3, deck, -4); model.updateMatrixWorld(true);
+  const q = createPhoto({ document: { createElement: tag => (tag === 'canvas' ? { getContext: () => new Proxy({}, { get: () => () => {} }), toBlob: done => done(new Blob(['jpg'])) } : { addEventListener() {}, remove() {} }) }, scene: new THREE.Scene(), picture: { canvas: { width: 1170, height: 2532, parentElement: { append() {} } }, draw: (s, c) => drawn.push(c), wiped() {} }, city: () => ({ pos: [0, 40, 9], look: [0, 0, 0], fov: 60 }), coach: () => ({ model }) });
+  assert.equal(await q.take(), true); const print = drawn[1]; assert.ok(print, 'her print is drawn');
+  const her = new THREE.Vector3(3, deck + .9, -4).project(print); assert.ok(Math.abs(her.x) < .5 && Math.abs(her.y) < .5 && her.z < 1, `she is in the middle of her print: ${her.toArray().map(v => v.toFixed(2))}`);
+  assert.ok(print.position.y > deck, 'the print is taken from over the deck');
+});

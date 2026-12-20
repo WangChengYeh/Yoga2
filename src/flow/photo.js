@@ -29,7 +29,7 @@ export function createPhoto({ document, scene, picture, city, near = () => [], c
     g.drawImage(canvas, part.x, part.y, part.w, part.h, x, y, w, h);
   }
   function her() {
-    const model = who()?.model, hips = model && bonesOf(model).Hips; if (!hips) return null; const at = hips.getWorldPosition(new THREE.Vector3()); at.y = 0;
+    const model = who()?.model, hips = model && bonesOf(model).Hips; if (!hips) return null; const at = hips.getWorldPosition(new THREE.Vector3()); at.y = model.getWorldPosition(new THREE.Vector3()).y; // her feet where she stands: up on the tower's deck, not the ground under it (issue 1377, 「Luna 人呢？」)
     return { at, ahead: new THREE.Vector3(0, 0, 1).applyQuaternion(hips.getWorldQuaternion(new THREE.Quaternion())).setY(0).normalize() };
   }
   function lay() {
