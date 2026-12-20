@@ -245,3 +245,19 @@ test('issue 942: the stage is turned with all three of its angles, so it always 
   const { readFileSync, readdirSync } = await import('node:fs'), src = new URL('../src/', import.meta.url);
   for (const f of readdirSync(src, { recursive: true })) if (f.endsWith('.js')) assert.doesNotMatch(readFileSync(new URL(f, src), 'utf8'), /[sS]tage\.rotation\.[xyz] ?=[^=]/, `${f}: stage.rotation.set(0, turn, 0)`);
 });
+
+// The person, 2026-12-20: 「雙手向上，手掌朝內，不是朝外」 (Yoga Journal, Upward Salute: arms overhead, palms facing each
+// other). The palm's side is the hand's own: fingers × (little → index knuckle), by the side.
+test('arms overhead: the palms, not the backs of the hands, face each other', async () => {
+  const THREE = await import('three'), { ALL_LESSONS } = await import('../src/courses/index.js');
+  const model = await loadCharacter(), pose = prepareStandingCoach(model), at = (n) => model.getObjectByName(n).getWorldPosition(new THREE.Vector3());
+  for (const [id, t] of [['reach', 8], ['y1-tree', 11], ['y1-tree', 26]]) {
+    pose(t, id, ALL_LESSONS[id]?.motion(t)); model.updateMatrixWorld(true);
+    for (const [side, sign] of [['Left', 1], ['Right', -1]]) {
+      const wrist = at(`${side}Hand`), fingers = at(`${side}HandMiddle1`).sub(wrist).normalize(), knuckles = at(`${side}HandIndex1`).sub(at(`${side}HandPinky1`));
+      knuckles.addScaledVector(fingers, -knuckles.dot(fingers)).normalize();
+      const inward = fingers.clone().cross(knuckles).multiplyScalar(sign).normalize().x * -sign;
+      assert.ok(inward > .8, `${id} ${t}s: ${side} palm faces the other hand (${inward.toFixed(2)}; −1 is the back of the hand)`);
+    }
+  }
+});
