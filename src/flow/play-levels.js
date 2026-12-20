@@ -176,8 +176,8 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
     if (state.phase !== 'map' && event.type === 'go') return viaMap(event.id);
     if (state.phase === 'result' && event.type === 'next') { const next = after(level()); if (next) return viaMap(next.id); }
     // 第 1 關 is the yoga hall: at its door she goes back in (play mode off), not a level.
-    // In the hall the lesson goes on by itself (issue 210), no 「繼續」 to press.
-    if (event.type === 'go' && LEVELS.find(l => l.id === event.id)?.kind === 'hall') { if (playMode.active()) { mode(false); course.resume?.(); } return true; }
+    // There its whole course (基本課程一) starts from the beginning by itself (issue 210: no 「繼續」 to press).
+    if (event.type === 'go' && LEVELS.find(l => l.id === event.id)?.kind === 'hall') { if (playMode.active()) { mode(false); const taught = levelCourse(1); course.use({ id: `level:${event.id}`, name: `瑜伽館・${taught.name}`, lessons: taught.lessons }); course.start(); } return true; } // its whole course from the start (level-course.js)
     const before = state;
     state = reduceLevel(state, event, { order, isOpenAt: open });
     if (state === before) return false;
@@ -307,7 +307,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
       const last = player.leave();
       mode(false); behind.show({ lesson: true });
       player.settleAt(last);
-      // The course pack's courses in order: 第 2 關 its first course, 第 3 關 the second… (level-course.js).
+      // One whole course a level, in the courses' order (level-course.js).
       const taught = levelCourse(here.number);
       course.use({ id: `level:${here.id}`, name: taught ? `${here.name}・${taught.name}` : here.name, lessons: taught?.lessons || [] });
       samples = [];

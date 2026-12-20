@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { LEVELS, VENUES, SHOWS } from '../src/levels/index.js';
 import { CHAPTERS } from '../src/levels/chapters.js';
 import { levelCourse } from '../src/flow/level-course.js';
-import { ALL_LESSONS, PACK_LIST } from '../src/coach/lesson/course.js';
+import { ALL_LESSONS, COURSES } from '../src/coach/lesson/course.js';
 import { levelOrder, isOpen, currentChapter, gateSpots, chapterMap, routeTo, GATES_PER_MAP, TOWN, onWay, footprint } from '../src/coach/roam/level-layout.js';
 import { WALK } from '../src/coach/roam/road.js';
 import { loadProgress, saveProgress, recordDone, PROGRESS_KEY } from '../src/flow/level-progress.js';
@@ -26,7 +26,7 @@ test('every level: in one chapter once, its venue and show exist, the show is in
     assert.match(level.id, /^[a-z0-9]+(-[a-z0-9]+)*$/);
     assert.ok(level.name, level.id);
     // The yoga hall (第 1 關) is only a building on the map: going there goes back into the hall.
-    if (level.kind === 'hall') { assert.equal(level.show, undefined); assert.equal(levelCourse(level.number), null); continue; }
+    if (level.kind === 'hall') { assert.equal(level.show, undefined); assert.equal(levelCourse(level.number).name, '基本課程一'); continue; }
     assert.ok(VENUES[level.venue], `${level.id}: no venue ${level.venue}`);
     const taught = levelCourse(level.number); assert.ok(taught && taught.lessons.every(id => ALL_LESSONS[id]), `${level.id}: no course`);
     if (level.show) {
@@ -197,16 +197,16 @@ test('town: each building has a real roof yet stays a handful of draw calls', as
   }
 });
 
-// The person, 2026-12-12: 「每個表演過後對應一個課程，json 第一堂是山式，第二是前彎，對應就是第二關第三關」.
-test('levels teach the course pack in order: 第 2 關 its first course, 第 3 關 the second…', () => {
-  const pack = PACK_LIST[0].courseIds, order = levelOrder(LEVELS, CHAPTERS);
-  assert.equal(levelCourse(1), null);
-  assert.equal(levelCourse(2).name, '山式課程'); assert.equal(levelCourse(3).name, '前彎課程');
-  for (const level of order.filter(l => l.number >= 2)) assert.equal(levelCourse(level.number).id, pack[(level.number - 2) % pack.length], level.id);
-  assert.equal(levelCourse(2 + pack.length).id, pack[0], 'after the last course the pack starts again');
-  // An uploaded pack in its place: its courses, in its order.
+// The person, 2026-12-20: 「課程跟關卡1-on-1 mapping?」「Level 1 一個完整的，for example 基礎一」.
+test('one whole course a level, in the courses\' order: 第 1 關 基本課程一, 第 2 關 基本課程二…, then again from the first', () => {
+  const order = levelOrder(LEVELS, CHAPTERS);
+  assert.deepEqual([1, 2, 3, 4, 5, 6, 7, 8].map(n => levelCourse(n).name), ['基本課程一', '基本課程二', '訓練重點課程', '山式課程', '前彎課程', '扭轉課程', '深蹲課程', '戰士課程']);
+  for (const level of order) assert.equal(levelCourse(level.number).id, COURSES[(level.number - 1) % COURSES.length].id, level.id);
+  assert.equal(levelCourse(1 + COURSES.length).id, COURSES[0].id, 'after the last course they start again');
+  assert.equal(levelCourse(0), null);
+  // Courses added (an uploaded pack) join the list.
   const courses = [{ id: 'a', name: 'A', lessons: ['reach'] }, { id: 'b', name: 'B', lessons: ['side'] }];
-  assert.equal(levelCourse(3, { courses, packs: [{ courseIds: ['b', 'a'] }] }).name, 'A');
+  assert.equal(levelCourse(2, { courses }).name, 'B'); assert.equal(levelCourse(3, { courses }).name, 'A');
 });
 
 test('the full test, 2026-12-20 (第 14 關 哲學課堂: a 404 for its music, the show silent): every show of a level has its sound file', async () => {

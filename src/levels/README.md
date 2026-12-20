@@ -8,7 +8,7 @@
 
     npm run new-level beach-1 shore beach     # id、場地、表演（不表演就不寫）
 
-會產生 `src/levels/beach-1.js`、加到最後一章的最後面、重寫 `index.js`。再改檔裡的 `name`，然後 `npm test`。表演完上的課不寫在關卡檔：照課程包的課程順序，第 2 關第一堂（山式）、第 3 關第二堂（前彎）……（`src/flow/level-course.js`）。
+會產生 `src/levels/beach-1.js`、加到最後一章的最後面、重寫 `index.js`。再改檔裡的 `name`，然後 `npm test`。表演完上的課不寫在關卡檔：一關一個完整的課程，照課程清單的順序：第 1 關基本課程一、第 2 關基本課程二……（`src/flow/level-course.js`）。
 
 | 欄位 | 內容 |
 |---|---|
