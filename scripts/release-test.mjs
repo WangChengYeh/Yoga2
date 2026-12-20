@@ -237,6 +237,29 @@ try {
     const c = m.createPoseCompare({ now: () => 0 }); for (let t = 0; t <= 3000; t += 500) c.update(lm, coach, 'k', t, 1);
     const d = c.diagnostics; return { rows: d.lengthLog?.length, limbs: d.limbs?.length, spread: d.lengthSpread?.ideal?.length };`);
   check('the ideal skeleton\'s limb lengths are logged once a second for debugging', iLen.rows === 4 && iLen.limbs === 12 && iLen.spread === 12, iLen);
+  // Issues 1484, 1486, 1487, 1488 (the person's reports on the iPhone, 2026-12-21): in the app's coach, 三角式 keeps both
+  // feet on the floor; 樹式's lifted foot is on the inner standing thigh, toes down; in 下犬式 and 眼鏡蛇式 the palms lie flat.
+  const iShapes = await page(`const THREE = await import('three'), { clone } = await import('three/addons/utils/SkeletonUtils.js'), v = new URL(document.querySelector('script[src*="app.js"]').src);
+    const rig = await import(new URL('./coach/lesson/rig.js' + v.search, v).href), m = await import(new URL('./coach/lesson/course.js' + v.search, v).href);
+    const c = clone(window.__yoga2Coach()), pose = rig.prepareStandingCoach(c); pose(0, 'reach'); c.updateMatrixWorld(true);
+    const at = n => c.getObjectByName(n).getWorldPosition(new THREE.Vector3()), floor = at('LeftFoot').y, mid = id => { const l = m.ALL_LESSONS[id], [s, e] = l.holds[0], t = (s + e) / 2; pose(t, id, l.motion(t)); c.updateMatrixWorld(true); return l.motion(t); };
+    mid('y1-triangle'); const feet = Math.round(Math.max(Math.abs(at('LeftFoot').y - floor), Math.abs(at('RightFoot').y - floor)) * 1000) / 10;
+    const tr = mid('y1-tree').tree, up = tr.left > tr.right ? 'Left' : 'Right', st = up === 'Left' ? 'Right' : 'Left';
+    const tree = { aboveKnee: at(up + 'Foot').y > at(st + 'Leg').y + .1, atThigh: Math.hypot(at(up + 'Foot').x - at(st + 'UpLeg').x, at(up + 'Foot').z - at(st + 'UpLeg').z) < .14, toesDown: at(up + 'ToeBase').y < at(up + 'Foot').y - .05 };
+    const flat = {}; for (const id of ['y1-down-dog', 'y1-cobra']) { mid(id); flat[id] = Math.round(Math.max(...['Left', 'Right'].map(s => Math.abs(at(s + 'HandIndex1').y - at(s + 'HandPinky1').y))) * 1000) / 10; }
+    return { feet, tree, flat };`);
+  check('issues 1484, 1486, 1487, 1488: 三角式 feet on the floor, 樹式 foot on the inner thigh toes down, floor palms flat',
+    iShapes.feet < 1 && iShapes.tree.aboveKnee && iShapes.tree.atThigh && iShapes.tree.toesDown && iShapes.flat['y1-down-dog'] < 2.5 && iShapes.flat['y1-cobra'] < 2.5, iShapes);
+  // Issue 1482 「聲音斷斷續續」: the shipped speaker waits after cutting a line and says again a line that ended unsaid.
+  const i1482 = await page(`const v = new URL(document.querySelector('script[src*="app.js"]').src), sp = await import(new URL('./devices/sound-out/speaker.js' + v.search, v).href);
+    const said = [], timers = []; let speaking = false; const synthesis = { get speaking() { return speaking; }, pending: false, cancel() { speaking = false; }, speak(u) { said.push(u); }, getVoices: () => [], resume() {} };
+    const p = { synthesis, Utterance: class { constructor(t) { this.text = t; } }, epoch: 1, timer: (f, ms) => { timers.push([f, ms]); return timers.length; }, cancelTimer() {}, audioEnabled: () => true, getActivation: () => ({ hasBeenActive: true }), echo: { remember() {}, expire() {} },
+      onSpeaking() {}, onReply() {}, onAudioState() {}, onSpeechEnd() {}, onSpeechError() {}, onFailure() {}, emit() {}, listen() {}, scheduleListen() {}, refreshListeningAfterOutput() {}, finishInput() {}, cancelInput() {}, nextTurn() {} };
+    const s = new sp.Speaker(p); s.speak('一', { kind: 'guidance' }); said[0].onstart(); s.speak('二', { kind: 'guidance' });
+    const waited = said.length === 1 && timers.some(([, ms]) => ms === sp.SPEECH_SETTLE_MS); timers.find(([, ms]) => ms === sp.SPEECH_SETTLE_MS)[0]();
+    said.at(-1).onend(); const before = said.length; timers.filter(([, ms]) => ms === sp.SPEECH_SETTLE_MS).at(-1)[0]();
+    return { waited, again: said.length === before + 1 && said.at(-1).text === '二' };`);
+  check('issue 1482: a line that cuts one being said waits a moment; one that ended unsaid is said again', i1482.waited && i1482.again, i1482);
   // 「雙手向上，手掌朝內，不是朝外」: in 站姿上舉伸展 her palms face each other (the hand's own side, from its knuckles).
   const iPalms = await page(`const THREE = await import('three'), { clone } = await import('three/addons/utils/SkeletonUtils.js'), v = new URL(document.querySelector('script[src*="app.js"]').src);
     const rig = await import(new URL('./coach/lesson/rig.js' + v.search, v).href), c = clone(window.__yoga2Coach()), pose = rig.prepareStandingCoach(c); pose(8, 'reach'); c.updateMatrixWorld(true);

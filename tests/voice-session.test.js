@@ -1,8 +1,10 @@
-import {sentenceMs} from '../src/devices/sound-out/speaker.js';
+import {sentenceMs,SPEECH_SETTLE_MS} from '../src/devices/sound-out/speaker.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { VoiceSession, isNoise } from '../src/coach/talk/voice-session.js';
 
+// A sentence the browser says: it starts, then ends (an end with no start was never said, #1482).
+const said=(u)=>{u.onstart();u.onend();};
 function harness(extra={}) {
   const instances=[],utterances=[],states=[],texts=[],replies=[],mouth=[],timers=new Map();let next=0,cancelled=0;
   class Recognition{
@@ -37,7 +39,7 @@ test('microphone stays active through guidance and reply; echo cannot answer its
   assert.equal(r.aborted,false);assert.equal(r.continuous,true);r.onspeechstart();
   r.result('雙手',.9,false);r.result('雙手慢慢',.9,false);r.result('雙手慢慢向上伸展。');assert.equal(h.texts.length,0);assert.equal(h.session.utterance,cue);
   r.result('我想問問題',.9,false);assert.equal(h.session.utterance,null);assert.equal(h.mouth.at(-1),false);
-  r.result('我想問問題');assert.deepEqual(h.texts,['我想問問題']);const reply=h.utterances.at(-1);reply.onstart();
+  r.result('我想問問題');assert.deepEqual(h.texts,['我想問問題']);h.run(SPEECH_SETTLE_MS);const reply=h.utterances.at(-1);reply.onstart();
   r.result('好，已處理。');assert.equal(h.texts.length,1);r.result('暫停');assert.deepEqual(h.texts,['我想問問題','暫停']);assert.equal(r.aborted,false);h.session.stop();
 });
 test('permission/network/microphone failures stop listening without retry loops',()=>{
@@ -101,13 +103,13 @@ test('async AI answer keeps microphone while thinking and speaking',async()=>{
 test('input starts once on speechstart/interim/final, and finishes only after reply, never for guidance',()=>{
  const events=[],h=harness({onInputStart:()=>events.push('start'),onReplyEnd:()=>events.push('end'),onInputCancel:()=>events.push('cancel')});
  h.session.enable();const r=h.instances[0];r.onspeechstart();r.onspeechstart();r.result('關鍵',.9,false);assert.deepEqual(events,['start']);
- r.result('關鍵要領');assert.deepEqual(events,['start']);h.utterances.at(-1).onend();assert.deepEqual(events,['start','end']);
- h.session.speak('雙手上舉',{kind:'guidance'});h.utterances.at(-1).onend();assert.deepEqual(events,['start','end']);h.session.stop();
+ r.result('關鍵要領');assert.deepEqual(events,['start']);said(h.utterances.at(-1));assert.deepEqual(events,['start','end']);
+ h.session.speak('雙手上舉',{kind:'guidance'});said(h.utterances.at(-1));assert.deepEqual(events,['start','end']);h.session.stop();
 });
 test('speech with no final text asks for clarification and finishes after prompt; stale events cannot pause',()=>{
  const events=[],h=harness({onInputStart:()=>events.push('start'),onReplyEnd:()=>events.push('end'),onInputCancel:()=>events.push('cancel')});
  h.session.enable();const r=h.instances[0],late=r.onspeechstart;r.onspeechstart();r.onend();assert.match(h.replies.at(-1),/聽清楚/);assert.deepEqual(events,['start']);
- h.utterances.at(-1).onend();assert.deepEqual(events,['start','end']);h.session.stop();late();assert.deepEqual(events,['start','end']);
+ said(h.utterances.at(-1));assert.deepEqual(events,['start','end']);h.session.stop();late();assert.deepEqual(events,['start','end']);
 });
 
 test('blocked speech retains microphone and replays the failed AI answer audibly on explicit retry',async()=>{
@@ -134,7 +136,7 @@ test('barge-in cancels stale answer completion and preserves one conversation un
  const events=[],h=harness({onInputStart:()=>events.push('start'),onReplyEnd:()=>events.push('end'),onInputCancel:()=>events.push('cancel')});
  h.session.enable();const r=h.instances[0];r.result('問題一');const first=h.utterances.at(-1),late=first.onend;first.onstart();
  r.result('等一下',.9,false);assert.equal(h.session.utterance,null);assert.equal(r.aborted,false);late();assert.deepEqual(events,['start']);
- r.result('問題二');h.utterances.at(-1).onend();assert.deepEqual(events,['start','end']);assert.deepEqual(h.texts,['問題一','問題二']);h.session.stop();
+ r.result('問題二');h.run(SPEECH_SETTLE_MS);said(h.utterances.at(-1));assert.deepEqual(events,['start','end']);assert.deepEqual(h.texts,['問題一','問題二']);h.session.stop();
 });
 test('continuous recognition restarts during coach speech and ignores callbacks from the ended recognizer',()=>{
  const h=harness();h.session.enable();h.session.speak('保持自然呼吸',{kind:'guidance'});const r=h.instances[0],late=r.onresult,cue=h.utterances.at(-1);
@@ -269,7 +271,7 @@ test('a half-heard word that turns out to be noise: the cut sentence is said aga
   const h=harness();h.session.enable();const r=h.instances[0];
   h.session.speak('雙手慢慢向上伸展，肩膀放鬆。',{kind:'guidance'});h.utterances.at(-1).onstart();
   r.result('我',.9,false);assert.equal(h.session.utterance,null);
-  r.result('嗯嗯嗯');assert.equal(h.texts.length,0);assert.equal(h.utterances.at(-1).text,'雙手慢慢向上伸展，肩膀放鬆。');assert.equal(h.utterances.length,2);h.session.stop();
+  r.result('嗯嗯嗯');assert.equal(h.texts.length,0);h.run(SPEECH_SETTLE_MS);assert.equal(h.utterances.at(-1).text,'雙手慢慢向上伸展，肩膀放鬆。');assert.equal(h.utterances.length,2);h.session.stop();
 });
 
 test('while the AI answers, talking again waits for that answer; a fixed command still cuts in',async()=>{
@@ -308,7 +310,7 @@ test('the full test, 2026-12-14 (fourth run): after two sounds without words, a 
  h.session.enable();
  for(let k=0;k<2;k++){
   const r=h.instances.at(-1);r.onspeechstart();assert.equal(events.at(-1),'start',`sound ${k+1} starts a conversation`);
-  r.onend();assert.match(h.replies.at(-1),/聽清楚/);h.utterances.at(-1).onend();assert.equal(events.at(-1),'end');
+  r.onend();assert.match(h.replies.at(-1),/聽清楚/);said(h.utterances.at(-1));assert.equal(events.at(-1),'end');
   for(const ms of [...new Set([...h.timers.values()].map(t=>t.ms))])h.run(ms);      // listening again
  }
  const r=h.instances.at(-1),before=events.length;r.onspeechstart();
@@ -351,4 +353,21 @@ test('an answer of no words is not spoken, and leaves no failure behind',()=>{
  const h=harness();for(const nothing of ['','   ',null]){h.session.speak(nothing,{kind:'reply'});assert.equal(h.utterances.length,0);}
  h.run(11000);assert.equal(h.session.lastAudioError||null,null);assert.equal(h.session.speaking,false);
  h.session.speak('好。',{kind:'reply'});assert.equal(h.utterances.length,1);
+});
+
+// #1482 「聲音斷斷續續」 (iPhone Safari): each line cut the one being said, was asked for at once, and ended 5–18 ms
+// later with no start, silently; the app took it as said. Now a line that cuts one being said waits SPEECH_SETTLE_MS,
+// and a line that ends without starting is asked for once more.
+test('#1482: a line after a cut one waits a moment; a line that ends unsaid is said again once', () => {
+  const h = harness(); h.session.speak('第一句口令', { kind: 'guidance' }); const first = h.utterances.at(-1); first.onstart();
+  h.session.speak('第二句口令', { kind: 'guidance' });
+  assert.equal(h.utterances.length, 1, 'not asked for at once after the cut'); assert.equal(h.session.audioEvents.at(-1).event, 'wait-after-stop');
+  h.run(SPEECH_SETTLE_MS); const second = h.utterances.at(-1); assert.equal(second.text, '第二句口令');
+  second.onend();  // iPhone: ended with no start
+  assert.equal(h.session.audioEvents.at(-1).event, 'ended-unsaid'); assert.equal(h.utterances.length, 2);
+  h.run(SPEECH_SETTLE_MS); const again = h.utterances.at(-1); assert.equal(h.utterances.length, 3); assert.equal(again.text, '第二句口令');
+  again.onend();  // unsaid twice: taken as over, the lines after it are not held
+  assert.equal(h.utterances.length, 3); assert.equal(h.session.speaking, false);
+  h.session.speak('第三句口令', { kind: 'guidance' }); assert.equal(h.utterances.at(-1).text, '第三句口令', 'nothing was being said: at once');
+  h.session.stop();
 });

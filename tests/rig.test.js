@@ -306,3 +306,46 @@ test('triangle: the side bend is shared by the pelvis and the waist, the hips ar
     assert.ok(hand < knee + .1, `${t}s: the lower hand reaches the shin`);
   }
 });
+
+// #1486 「三角腳有離地？」: the tilted pelvis lifted the upper foot 13 cm. Both feet stay on the floor all through.
+test('triangle: both feet stay on the floor', async () => {
+  const { ALL_LESSONS } = await import('../src/courses/index.js');
+  const model = await loadCharacter(); const pose = prepareStandingCoach(model), l = ALL_LESSONS['y1-triangle'];
+  const rest = ['LeftFoot', 'RightFoot'].map((n) => position(model, n).y);
+  for (let t = 0; t <= l.duration; t += .5) {
+    pose(t, l.id, l.motion(t));
+    for (const [i, n] of ['LeftFoot', 'RightFoot'].entries()) assert.ok(Math.abs(position(model, n).y - rest[i]) < .01, `${t}s: ${n} ${((position(model, n).y - rest[i]) * 100).toFixed(1)} cm off the floor`);
+  }
+});
+
+// #1484 「腳掌的方向錯了」: in 樹式 the lifted foot's sole is on the inner standing thigh, between its knee and hip,
+// toes down (Yoga Journal, Tree Pose; the original page's skeleton). It floated 12 cm in front, toes up.
+test('tree: the lifted foot is on the inner standing thigh, toes down', async () => {
+  const { ALL_LESSONS } = await import('../src/courses/index.js');
+  const model = await loadCharacter(); const pose = prepareStandingCoach(model), l = ALL_LESSONS['y1-tree'];
+  for (const [a, b] of l.holds) {
+    const t = (a + b) / 2, m = l.motion(t).tree, up = m.left > m.right ? 'Left' : 'Right', st = up === 'Left' ? 'Right' : 'Left'; pose(t, l.id, l.motion(t));
+    const ankle = position(model, `${up}Foot`), toe = position(model, `${up}ToeBase`), hip = position(model, `${st}UpLeg`), knee = position(model, `${st}Leg`), kneeUp = position(model, `${up}Leg`);
+    assert.ok(ankle.y > knee.y + .1 && ankle.y < hip.y - .05, `${t}s: the foot is above the knee, below the hip (${ankle.y.toFixed(2)})`);
+    assert.ok(Math.hypot(ankle.x - hip.x, ankle.z - hip.z) < .14, `${t}s: the foot is at the standing thigh`);
+    assert.ok(toe.y < ankle.y - .05, `${t}s: the toes point down`);
+    assert.ok(Math.abs(kneeUp.x - hip.x) > .3, `${t}s: the knee opens out to the side`);
+  }
+});
+
+// #1487, #1488 「手掌不對」: in the floor poses the palms lie flat on the floor, fingers ahead (they lay on their side, fingers out).
+test('floor poses: palms down, fingers ahead', async () => {
+  const { ALL_LESSONS } = await import('../src/courses/index.js');
+  const model = await loadCharacter(); const pose = prepareStandingCoach(model);
+  const bone = (n) => { let b; model.traverse((o) => { if (o.isBone && o.name.endsWith(n) && !b) b = o; }); return b; };
+  for (const id of ['y1-down-dog', 'y1-cobra', 'y1-cat-cow', 'y1-child']) {
+    const l = ALL_LESSONS[id], [a, b] = l.holds[0], t = (a + b) / 2; pose(t, id, l.motion(t)); model.updateMatrixWorld(true);
+    for (const s of ['Left', 'Right']) {
+      const index = position(model, `${s}HandIndex1`), pinky = position(model, `${s}HandPinky1`), wrist = position(model, `${s}Hand`), mid = position(model, `${s}HandMiddle1`);
+      assert.ok(Math.abs(index.y - pinky.y) < .025, `${id} ${s}: the palm is flat (index and little knuckles ${((index.y - pinky.y) * 100).toFixed(1)} cm apart in height)`);
+      const fingers = mid.clone().sub(wrist).normalize(), forward = new THREE.Vector3(0, 0, 1).applyQuaternion(model.parent ? model.parent.quaternion : new THREE.Quaternion());
+      assert.ok(Math.abs(fingers.x) < .5, `${id} ${s}: the fingers point ahead, not out (${fingers.toArray().map((v) => v.toFixed(2))})`);
+      const palm = bone(`${s}HandMiddle1`); assert.ok(palm, 'knuckle');
+    }
+  }
+});

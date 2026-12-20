@@ -5,7 +5,7 @@ import { motionAt } from './course.js?v=0.19.83';
 // Normalize the actual asset's forward direction before framing it. A camera
 // on +Z must see the face even when an imported GLB uses another forward axis.
 /** life: a clock (seconds) for her breathing and balance (life.js); none (tests, checks) and she holds still. */
-export const TILT_HIP = .5;
+export const TILT_HIP = .4;
 export function prepareStandingCoach(model, {boneMap={},life=null}={}) {
   const bones = [];
   model.traverse((object) => {
@@ -197,6 +197,20 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
     hand.quaternion.copy(parentQ.multiply(worldQ)).normalize();
     hand.updateWorldMatrix(false, true);
   }
+  // Each foot's sole in its own frame, from her standing at rest (the sole faces down).
+  const soleFrames = new Map(legs.filter((l) => l.foot && l.toe).map((l) => [l.foot, new THREE.Vector3(0, -1, 0).applyQuaternion(l.foot.getWorldQuaternion(new THREE.Quaternion()).invert())]));
+  // Turns a bone about its own length (bone → child) until its side `local` (in its own frame) faces `want` as
+  // nearly as it can; share < 1 turns only that part of the way. Returns the angle it still lacks.
+  const rollAxis = new THREE.Vector3(), rollNow = new THREE.Vector3(), rollWant = new THREE.Vector3();
+  function roll(bone, child, local, want, share = 1) {
+    bone.getWorldPosition(origin); child.getWorldPosition(end); rollAxis.subVectors(end, origin).normalize();
+    rollNow.copy(local).applyQuaternion(bone.getWorldQuaternion(worldQ)); rollNow.addScaledVector(rollAxis, -rollNow.dot(rollAxis));
+    rollWant.copy(want).addScaledVector(rollAxis, -want.dot(rollAxis));
+    if (rollNow.lengthSq() < 1e-8 || rollWant.lengthSq() < 1e-8) return 0;
+    rollNow.normalize(); rollWant.normalize();
+    const angle = Math.atan2(rollAxis.dot(new THREE.Vector3().crossVectors(rollNow, rollWant)), rollNow.dot(rollWant));
+    turn(bone, rollAxis.clone(), angle * share); return angle * (1 - share);
+  }
   const restFeet = legs.map(() => ({ at: new THREE.Vector3(), q: new THREE.Quaternion() })), nowFoot = new THREE.Vector3();
   const upWorld = new THREE.Vector3(), upAxis = new THREE.Vector3(0, 1, 0);
   const target = new THREE.Vector3();
@@ -213,6 +227,7 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
   const FLOOR_REST = { hand: .025, knee: .05, toe: .02, ankle: .06, hips: .1, chest: .11, head: .1 };
   const floorDir = new THREE.Vector3();
   const sideDir = (deg) => own(floorDir.set(0, Math.sin(deg * Math.PI / 180), Math.cos(deg * Math.PI / 180))).clone();
+  const down = new THREE.Vector3(0, -1, 0);
   function floorPose(f) {
     const swingAxis = own(new THREE.Vector3(1, 0, 0));
     // Called with her at rest, standing: the floor is under her toes as they stand now.
@@ -225,7 +240,14 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
     for (const { upLeg, leg, foot, toe } of legs) { aim(upLeg, leg, sideDir(f.thigh)); aim(leg, foot, sideDir(f.shin)); if (toe) aim(foot, toe, sideDir(f.foot)); }
     for (const { arm, forearm, hand } of arms) {
       aim(arm, forearm, sideDir(f.arm)); aim(forearm, hand, sideDir(f.forearm));
-      const tip = hand.children.find((b) => b.isBone && b.name.endsWith('HandMiddle1')); if (tip) aim(hand, tip, sideDir(f.hand));
+      const tip = hand.children.find((b) => b.isBone && b.name.endsWith('HandMiddle1')); if (!tip) continue;
+      aim(hand, tip, sideDir(f.hand));
+      // Palms flat on the floor, fingers ahead (the person, 2026-12-21 #1487, #1488 「手掌不對」; the original page's
+      // skeleton: wrist → index finger along the floor toward her head). Aiming set only where the fingers point, so the
+      // hand kept its turn from standing and lay on its side, fingers out. The forearm takes half the turn, the hand the rest.
+      const frame = handFrames.get(hand); if (!frame) continue;
+      roll(forearm, hand, frame.palm.clone().applyQuaternion(hand.quaternion), down, .5);
+      aim(hand, tip, sideDir(f.hand)); roll(hand, tip, frame.palm, down);
     }
     // Down to the floor: the lowest part, each joint lifted by the flesh under it, rests where her toes rest
     // standing; her length is centred where her hips stood (along the mat).
@@ -235,6 +257,29 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
     for (const [b, r] of parts) { b.getWorldPosition(origin); lowest = Math.min(lowest, origin.y - r); front = Math.max(front, origin.dot(fwd)); back = Math.min(back, origin.dot(fwd)); }
     hips.getWorldPosition(origin); origin.y -= lowest - floorY; origin.addScaledVector(fwd, -((front + back) / 2 - stood.dot(fwd)));
     hips.position.copy(hips.parent.worldToLocal(origin)); hips.updateWorldMatrix(false, true);
+  }
+  // 樹式's lifted foot (the person, 2026-12-21 #1484 「腳掌的方向錯了」; Yoga Journal, Tree Pose: the sole presses the
+  // inner standing thigh, toes pointing down, away from the knee; the original page's skeleton: toe below the ankle, at
+  // the standing thigh): the ankle goes to the inner standing thigh at TREE_FOOT_UP of the way from its knee to its hip,
+  // the knee out to the side and a little forward (two bones solved), the toes down, the sole toward the standing leg.
+  const TREE_FOOT_UP = .55, TREE_FOOT_IN = .1;
+  function treeFoot(lift, stand, k) {
+    if (!lift?.leg || !lift.foot || !stand?.leg) return;
+    const hip = lift.upLeg.getWorldPosition(new THREE.Vector3()), sHip = stand.upLeg.getWorldPosition(new THREE.Vector3()), sKnee = stand.leg.getWorldPosition(new THREE.Vector3());
+    const out = own(new THREE.Vector3(lift.sign, 0, 0)), fwd = own(new THREE.Vector3(0, 0, 1));
+    const ankle = sKnee.clone().lerp(sHip, TREE_FOOT_UP).addScaledVector(out, TREE_FOOT_IN).addScaledVector(fwd, .02);
+    const thighLen = lift.leg.getWorldPosition(new THREE.Vector3()).distanceTo(hip), shinLen = lift.foot.getWorldPosition(new THREE.Vector3()).distanceTo(lift.leg.getWorldPosition(new THREE.Vector3()));
+    const to = ankle.clone().sub(hip), d = Math.min(to.length(), thighLen + shinLen - 1e-4), u = to.normalize();
+    const a = (thighLen * thighLen - shinLen * shinLen + d * d) / (2 * d), h = Math.sqrt(Math.max(0, thighLen * thighLen - a * a));
+    const pole = out.clone().addScaledVector(fwd, .5); pole.addScaledVector(u, -pole.dot(u)).normalize();
+    const knee = hip.clone().addScaledVector(u, a).addScaledVector(pole, h), foot = hip.clone().addScaledVector(u, d);
+    const blend = (bone, child, want) => { bone.getWorldPosition(origin); child.getWorldPosition(end); aim(bone, child, end.clone().sub(origin).normalize().lerp(want, k).normalize()); };
+    blend(lift.upLeg, lift.leg, knee.clone().sub(hip).normalize());
+    blend(lift.leg, lift.foot, foot.clone().sub(knee).normalize());
+    if (lift.toe) {
+      blend(lift.foot, lift.toe, new THREE.Vector3(0, -1, 0).addScaledVector(fwd, .35).normalize());
+      const sole = soleFrames.get(lift.foot); if (sole) roll(lift.foot, lift.toe, sole, out.clone().negate(), k);
+    }
   }
   return (time, movement = 'reach', motion = null) => {
     for (const [bone, q] of rest) bone.quaternion.copy(q);
@@ -324,6 +369,7 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
     if (motion.tree && legs.length === 2) for (const { upLeg, leg, sign, key } of legs) {
       const k = motion.tree[key] || 0; if (!k) continue;
       turn(upLeg, bend, sign * TREE_THIGH * k); turn(leg, bend, -sign * TREE_KNEE * k); turn(upLeg, swing, -TREE_FORWARD * k);
+      treeFoot(legs.find((l) => l.key === key), legs.find((l) => l.key !== key), k);
     }
     // Walking and dancing: each leg swings forward or back about the hips (feet stay roughly level).
     if (motion.legSwing && legs.length === 2) {
@@ -343,6 +389,20 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
         foot.quaternion.copy(parentQ.multiply(worldQ)).normalize();
         foot.updateWorldMatrix(false, true);
       }
+    }
+    // 三角式 (the person, 2026-12-21 #1486 「三角腳有離地？」): the tilted pelvis lifts the upper hip, and the upper leg, kept
+    // at its angle, held its foot 13 cm off the floor; it cannot reach down further. So the lower (front) leg opens out
+    // wider in its frontal plane until its foot is level with the other, and the floor step below sets both down
+    // (Yoga Journal, Triangle Pose: a wide stance, both feet rooted).
+    if (tilt && legs.length === 2 && !knee) {
+      const at = legs.map(({ foot }) => foot.getWorldPosition(new THREE.Vector3())), floorY = Math.max(at[0].y, at[1].y);
+      legs.forEach(({ upLeg, foot, sign }, i) => {
+        if (floorY - at[i].y < .001) return;
+        const hip = upLeg.getWorldPosition(new THREE.Vector3()), rel = at[i].clone().sub(hip), side = own(new THREE.Vector3(sign, 0, 0)), fwdAxis = own(new THREE.Vector3(0, 0, 1));
+        const length = rel.length(), along = rel.dot(fwdAxis), height = hip.y - floorY, outSq = length * length - height * height - along * along;
+        if (outSq <= 0) return;
+        aim(upLeg, foot, side.multiplyScalar(Math.sqrt(outSq)).addScaledVector(fwdAxis, along).add(new THREE.Vector3(0, -height, 0)).normalize());
+      });
     }
     if (grounded) {
       // Feet flat as at rest, then move the hips so the lower foot is on the floor and the feet's
