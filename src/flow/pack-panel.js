@@ -2,12 +2,12 @@
 // pack (a replaced built-in pack comes back). A change reloads the page, like changing course,
 // so every part of the app reads the same courses. Text from a pack reaches the page only as
 // textContent.
-import { PACK_LIST, PACK_ERRORS, checkPack } from '../coach/lesson/course.js?v=0.19.61';
-import { BUILT_IN_PACKS } from '../courses/index.js?v=0.19.61';
-import { saveFile, savedMessage } from './save-file.js?v=0.19.61';
-import { savedPacks, keepPack, dropPack, PACK_MAX_BYTES } from '../courses/pack.js?v=0.19.61';
-import { el } from '../devices/display/dom.js?v=0.19.61';
-import { copyText } from '../devices/display/copy-text.js?v=0.19.61';
+import { PACK_LIST, PACK_ERRORS, checkPack } from '../coach/lesson/course.js?v=0.19.62';
+import { BUILT_IN_PACKS } from '../courses/index.js?v=0.19.62';
+import { saveFile, savedMessage } from './save-file.js?v=0.19.62';
+import { savedPacks, keepPack, dropPack, PACK_MAX_BYTES } from '../courses/pack.js?v=0.19.62';
+import { el } from '../devices/display/dom.js?v=0.19.62';
+import { copyText } from '../devices/display/copy-text.js?v=0.19.62';
 
 export const packText = (id) => savedPacks().find((t) => { try { return JSON.parse(t).id === id; } catch { return false; } })
   ?? (BUILT_IN_PACKS.find((p) => p.id === id) ? `${JSON.stringify(BUILT_IN_PACKS.find((p) => p.id === id), null, 2)}\n` : null);
