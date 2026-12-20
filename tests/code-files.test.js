@@ -64,3 +64,20 @@ test('issue 1185: the person\'s camera is kept while the page goes, once, as her
   const after = createCodeFiles({ storage }); assert.deepEqual(after.takeView(), { turnDeg: 30, upDeg: -12, zoom: .4 }); assert.equal(after.takeView(), null, 'once');
   view = { turnDeg: 0, upDeg: 0, zoom: 0 }; on.pagehide(); assert.equal(after.takeView(), null, 'no zero distance');
 });
+
+// Issue 1417 (iPhone, 「當機嗎？」): every file "Load failed" for minutes; the app's listener said it was ready and nothing
+// asked it again. Not answering, the page asks the app (yoga2Server); the app looks at itself, starts it again, and the page
+// asks once more. The app answering itself and the page still not: WebKit's side, kept apart in the bundle.
+test('issue 1417: a server that does not answer is looked at by the app, started again, and asked once more', async () => {
+  let up = false, asked = 0; const log = [];
+  const files = createCodeFiles({ tries: 2, wait: async () => {}, onRuntime: (type, e) => log.push(`${type}:${e.phase}`),
+    fetch: async () => { if (!up) throw new TypeError('Load failed'); return { ok: true }; },
+    askApp: async () => { asked++; up = true; return { answers: true, notes: ['ready but not answering', 'restart on 47123', 'answers again'] }; } });
+  assert.equal(await files.serverAnswers(), true, 'answers after the app started it again');
+  assert.equal(asked, 1); assert.deepEqual(log, ['local-server:answers']);
+  const webkit = createCodeFiles({ tries: 2, wait: async () => {}, onRuntime: (type, e) => log.push(`${type}:${e.phase}`),
+    fetch: async () => { throw new TypeError('Load failed'); }, askApp: async () => ({ answers: true, notes: [] }) });
+  assert.equal(await webkit.serverAnswers(), false); assert.ok(log.includes('code-load:webkit-fails'), 'the app answers itself, the page not: WebKit');
+  const web = createCodeFiles({ tries: 2, wait: async () => {}, fetch: async () => { throw new TypeError('Load failed'); }, askApp: () => null });
+  assert.equal(await web.serverAnswers(), false, 'no app (the web): as before');
+});
