@@ -35,7 +35,8 @@ test('it never touches the original, another\'s fork, or work not committed', as
 test('the old site is not taken for the new one', async () => { await assert.rejects(publish(world({ builds: ['built old'] })), /not on the web yet.*actions/s); });
 test('a tag of one\'s own', () => { assert.ok(badTag('v0.17.100')); assert.ok(badTag('a b')); assert.equal(badTag('aquarium-1'), null); assert.equal(address('Mei/Yoga2'), 'https://mei.github.io/Yoga2/'); });
 test('the site works under any address: nothing in its page begins at the root', () => { assert.doesNotMatch(read('index.html'), /(?:src|href)="\/(?!\/)/); });
-test('the README, the guide and Luna\'s terms say it', () => {
-  assert.match(read('README.md'), /github\.io\/Yoga2\/`。/); const g = read('src/buildings/README.md'); for (const part of ['npm run my-town', '--release aquarium-1', 'Settings → Pages', 'Deploy from a branch', '先問人']) assert.ok(g.includes(part), part);
+// The README no longer tells people to build with Claude Code (the person, 2026-12-20: 「不要再有Claude code 建置」): the guide does.
+test('the guide and Luna\'s terms say it', () => {
+  const g = read('src/buildings/README.md'); for (const part of ['npm run my-town', '--release aquarium-1', 'Settings → Pages', 'Deploy from a branch', '先問人']) assert.ok(g.includes(part), part);
   assert.match(read('LICENSE-LUNA.md'), /GitHub Pages 和 Release/); assert.match(read('LICENSE-LUNA.md'), /fork's GitHub Pages/);
 });
