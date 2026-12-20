@@ -290,3 +290,19 @@ test('floor lessons: hands, knees and feet on the mat, nothing through it, each 
   p = at('y1-cobra'); assert.ok(lift(p, 'Head') - lift(p, 'Hips') > .25 && lift(p, 'LeftLeg') < .12, 'cobra: chest up, legs on the mat');
   p = at('y1-down-dog'); assert.ok(lift(p, 'Hips') > lift(p, 'Head') + .3 && lift(p, 'LeftHand') < .08 && lift(p, 'LeftToeBase') < .08, 'down-dog: hips highest, hands and feet on the mat');
 });
+
+// 三角式 (the person, 2026-12-21: 「這人形很奇怪」 at the front hip): the side bend was all at the pelvis, 70°, which pressed
+// the lower thigh 99° from the pelvis and the shorts bulged there. The pelvis takes half, the waist the rest.
+test('triangle: the side bend is shared by the pelvis and the waist, the hips are not crushed', async () => {
+  const { ALL_LESSONS } = await import('../src/courses/index.js');
+  const model = await loadCharacter(); const pose = prepareStandingCoach(model), l = ALL_LESSONS['y1-triangle'];
+  for (const [a, b] of l.holds) {
+    const t = (a + b) / 2; pose(t, l.id, l.motion(t)); model.updateMatrixWorld(true);
+    const lr = position(model, 'LeftUpLeg').sub(position(model, 'RightUpLeg')).normalize(), down = position(model, 'Hips').sub(position(model, 'Spine')).normalize();
+    const tilt = Math.asin(Math.abs(lr.y)) * 180 / Math.PI;
+    assert.ok(tilt > 25 && tilt < 45, `${t}s: the pelvis tilts ${tilt.toFixed(0)}°`);
+    for (const s of ['Left', 'Right']) { const thigh = position(model, `${s}Leg`).sub(position(model, `${s}UpLeg`)).normalize().angleTo(down) * 180 / Math.PI; assert.ok(thigh < 75, `${t}s: ${s} thigh ${thigh.toFixed(0)}° from the pelvis`); }
+    const hand = Math.min(position(model, 'LeftHand').y, position(model, 'RightHand').y), knee = Math.min(position(model, 'LeftLeg').y, position(model, 'RightLeg').y);
+    assert.ok(hand < knee + .1, `${t}s: the lower hand reaches the shin`);
+  }
+});
