@@ -132,3 +132,15 @@ test('issue 1404: the apps start a sound player only through the guard that chec
     assert.match(swift, /func playIfReady\(\) -> Bool \{\s*guard player\.engine != nil, engine\.isRunning else \{[^\n]*return false \}\s*player\.play\(\); return true/, `${f}: it plays only on a running engine`);
   }
 });
+
+// Issue 1417: the iPhone app looks at its own server (LocalServer.check: version.json asked over 127.0.0.1, started again on
+// the same port when it does not answer) when it comes back, every minute in front, and when the page asks (yoga2Server).
+test('issue 1417: the app asks its own server, every minute and when the page asks, and starts it again', () => {
+  const server = readFileSync('mac/Yoga2/LocalServer.swift', 'utf8'), view = readFileSync('ios/Yoga2/PracticeView.swift', 'utf8');
+  assert.match(server, /func check\(_ done: \(\(Bool\) -> Void\)\? = nil\)/);
+  assert.match(server, /HEAD \/version\.json HTTP\/1\.1/, 'asked the way the page asks');
+  assert.match(server, /again\("ready but not answering"\)/, 'a listener that says ready is not taken at its word');
+  assert.match(view, /static let handlerName = "yoga2Server"/);
+  assert.match(view, /addScriptMessageHandler\(context\.coordinator\.serverCheck, contentWorld: \.page, name: ServerBridge\.handlerName\)/);
+  assert.match(view, /Timer\.scheduledTimer\(withTimeInterval: 60, repeats: true\)[^\n]*\n\s*if UIApplication\.shared\.applicationState == \.active \{ server\?\.check\(\) \}/);
+});

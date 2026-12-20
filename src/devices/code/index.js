@@ -11,13 +11,26 @@ export const isCodeLoadFailure = error => CODE_LOAD_FAILED.test(String(error?.me
 
 const PLACE = 'yoga2.place', VIEW = 'yoga2.view', KEY = 'yoga2.resume', RESTARTS = 'yoga2.restarts';
 
-export function createCodeFiles({ fetch = globalThis.fetch, storage = globalThis.sessionStorage, reload = () => globalThis.location?.reload(), probeUrl = './version.json', wait = ms => new Promise(r => setTimeout(r, ms)), now = () => Date.now(), tries = 4, onRuntime = () => {}, onFailure = () => {} } = {}) {
+export function createCodeFiles({ fetch = globalThis.fetch, storage = globalThis.sessionStorage, reload = () => globalThis.location?.reload(), askApp = () => globalThis.webkit?.messageHandlers?.yoga2Server?.postMessage('check') ?? null, probeUrl = './version.json', wait = ms => new Promise(r => setTimeout(r, ms)), now = () => Date.now(), tries = 4, onRuntime = () => {}, onFailure = () => {} } = {}) {
   // Does the app's server answer? It may be starting again (iOS takes it from an app in the background): a few tries.
-  async function serverAnswers() {
-    for (let i = 0; i < tries; i++) {
+  const asks = async n => {
+    for (let i = 0; i < n; i++) {
       try { const r = await fetch(`${probeUrl}${probeUrl.includes('?') ? '&' : '?'}probe=${now()}`, { cache: 'no-store' }); if (r?.ok) return true; } catch { /* not yet */ }
-      if (i < tries - 1) await wait(1500);
+      if (i < n - 1) await wait(1500);
     }
+    return false;
+  };
+  // Not answering: the app is asked to look (issue 1417, iPhone: nothing answered for minutes and nobody started it again).
+  // It asks itself and starts its listener again if need be: answering then, the page asks once more. The app answering
+  // itself and still not the page is WebKit's side, kept apart in the bundle ('webkit-fails').
+  async function serverAnswers() {
+    if (await asks(tries)) return true;
+    let app = null; try { app = await askApp(); } catch { /* no app, or it could not answer */ }
+    if (!app) return false;
+    try { const page = globalThis.window || globalThis; page.__yoga2LocalServer = { ...(page.__yoga2LocalServer || {}), notes: app.notes || [] }; } catch {}
+    onRuntime('local-server', { phase: app.answers ? 'answers' : 'down', code: String((app.notes || []).at(-1) || '').slice(0, 80) });
+    if (app.answers && await asks(2)) return true;
+    if (app.answers) onRuntime('code-load', { phase: 'webkit-fails', code: 'server answers itself' });
     return false;
   }
   const read = key => { try { return JSON.parse(storage?.getItem(key) || 'null'); } catch { return null; } };

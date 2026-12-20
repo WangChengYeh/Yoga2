@@ -89,14 +89,38 @@ final class LocalServer {
     }
 
     /// When the app comes back to the front: the listener may be gone without a word.
-    func ensureRunning() {
+    func ensureRunning() { check() }
+
+    /// Does the server answer? Asked the way the page asks: version.json over 127.0.0.1. A listener that says it is ready
+    /// may answer nothing (issue 1417, iPhone: every file "Load failed" for minutes, in the front and after it, the
+    /// listener "ready" all along and nothing noted). Not answering, it is started again on the same port.
+    /// done(answers): on this server's queue, after a restart once it has been asked again.
+    func check(_ done: ((Bool) -> Void)? = nil) {
         queue.async { [weak self] in
-            guard let self, self.port != nil else { return }
-            if case .ready? = self.listener?.state { return }
-            self.note("not ready at foreground (\(String(describing: self.listener?.state)))")
-            self.listener?.stateUpdateHandler = nil; self.listener?.cancel(); self.listener = nil
-            self.restart(after: 0)
+            guard let self, self.port != nil else { done?(false); return }
+            let state = self.listener?.state
+            let again = { (why: String) in
+                self.note(why); self.listener?.stateUpdateHandler = nil; self.listener?.cancel(); self.listener = nil
+                self.restart(after: 0)
+                self.queue.asyncAfter(deadline: .now() + 1) { self.ask { ok in self.note(ok ? "answers again" : "still not answering"); done?(ok) } }
+            }
+            guard case .ready? = state else { return again("not ready (\(String(describing: state)))") }
+            self.ask { ok in if ok { done?(true) } else { self.queue.async { again("ready but not answering") } } }
         }
+    }
+
+    private let asking = DispatchQueue(label: "yoga2.local-server.ask")
+    /// One HEAD /version.json to itself; answered(true) on a 200 within two seconds.
+    private func ask(_ answered: @escaping (Bool) -> Void) {
+        guard let port, let nwPort = NWEndpoint.Port(rawValue: port) else { return answered(false) }
+        let connection = NWConnection(host: "127.0.0.1", port: nwPort, using: .tcp)
+        var finished = false
+        let finish = { (ok: Bool) in self.asking.async { if finished { return }; finished = true; connection.cancel(); answered(ok) } }
+        connection.stateUpdateHandler = { state in if case .failed = state { finish(false) } }
+        connection.start(queue: asking)
+        connection.send(content: Data("HEAD /version.json HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n\r\n".utf8), completion: .contentProcessed { error in if error != nil { finish(false) } })
+        connection.receive(minimumIncompleteLength: 12, maximumLength: 512) { data, _, _, _ in finish(data.map { String(decoding: $0, as: UTF8.self).hasPrefix("HTTP/1.1 200") } ?? false) }
+        asking.asyncAfter(deadline: .now() + 2) { finish(false) }
     }
 
     private func serve(_ connection: NWConnection) {

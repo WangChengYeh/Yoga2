@@ -42,6 +42,7 @@ struct PracticeView: UIViewRepresentable {
         controller.add(context.coordinator.llm, name: NativeLLM.handlerName)
         // Files the page saves (debug pack, course pack): WebKit in an app cannot download them.
         controller.addScriptMessageHandler(context.coordinator.files, contentWorld: .page, name: SaveFileBridge.handlerName)
+        controller.addScriptMessageHandler(context.coordinator.serverCheck, contentWorld: .page, name: ServerBridge.handlerName)
 
         let webView = WKWebView(frame: .zero, configuration: configuration)
         webView.uiDelegate = context.coordinator
@@ -66,6 +67,11 @@ struct PracticeView: UIViewRepresentable {
                     webView?.evaluateJavaScript("window.__yoga2LocalServer=" + String(decoding: data, as: UTF8.self) + ";", completionHandler: nil)
                 }
             }
+            // Asked every minute while the app is in front, not only when it comes back (issue 1417: it stopped answering
+            // in the front, and nothing asked until the page had failed for minutes).
+            coordinator.watch = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak server] _ in
+                if UIApplication.shared.applicationState == .active { server?.check() }
+            }
             server.start { url in
                 guard let url else { _ = webView.loadHTMLString("<meta charset=utf-8><body style='font:17px -apple-system;padding:40px'>無法啟動 App 內的網頁伺服器。</body>", baseURL: nil); return }
                 practiceURL = url; coordinator.open(webView)
@@ -80,7 +86,9 @@ struct PracticeView: UIViewRepresentable {
         let speech = SpeechBridge()
         let llm = NativeLLM(folder: localModelFolder)
         let files = SaveFileBridge()
-        var server: LocalServer?
+        let serverCheck = ServerBridge()
+        var server: LocalServer? { didSet { serverCheck.server = server } }
+        var watch: Timer?
         var foreground: NSObjectProtocol?
 
         func open(_ webView: WKWebView) {
@@ -149,6 +157,19 @@ struct PracticeView: UIViewRepresentable {
 /// sheet opens: 儲存到「檔案」, AirDrop, mail… The page's postMessage is answered when the sheet closes
 /// (issue 666: it used to be told only that the sheet opened): "saved" (the person picked a place and it
 /// finished), "cancelled" (closed without one), "failed" (the file could not be written or shown).
+/// The page's question 「does the app's server answer?」 (issue 1417): the page could not load a file; LocalServer asks
+/// itself, starts the listener again if it does not answer, and replies { answers, notes } for the debug bundle.
+final class ServerBridge: NSObject, WKScriptMessageHandlerWithReply {
+    static let handlerName = "yoga2Server"
+    weak var server: LocalServer?
+
+    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage,
+                               replyHandler: @escaping (Any?, String?) -> Void) {
+        guard let server else { return replyHandler(["answers": false, "notes": ["no server"]], nil) }
+        server.check { answers in DispatchQueue.main.async { replyHandler(["answers": answers, "notes": server.notes], nil) } }
+    }
+}
+
 final class SaveFileBridge: NSObject, WKScriptMessageHandlerWithReply {
     static let handlerName = "yoga2SaveFile"
     weak var webView: WKWebView?

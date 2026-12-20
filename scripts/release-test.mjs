@@ -586,6 +586,8 @@ try {
     // Issue 1400 「Zoom out 要可以點到鐵塔」: the map reaches the tower's hill.
     const i1400 = await page(`const v = new URL(document.querySelector('script[src*="app.js"]').src), h = await import(new URL('./coach/roam/hill.js' + v.search, v).href); return { x1: h.TOWN_EXTENT.x1, tower: h.HILL_SPOT.cx, hill: h.HILL.mid.x + h.HILL.half.x };`);
     check('issue 1400: zoomed out, the map reaches the tower on its hill', i1400.x1 >= i1400.hill && i1400.x1 > i1400.tower, i1400);
+    const i1417 = await page(`return await window.__yoga2Code.serverAnswers();`);
+    check('issue 1417: the app\'s server answers (the app looks at itself when it does not)', i1417 === true, i1417);
     const i1415 = await page(`return { on: Boolean(document.getElementById('camera-debug')?.checked), shown: document.querySelector('.camera-source')?.classList.contains('camera-debug-visible') };`);
     check('issue 1415: the camera/skeleton view is on by default', i1415.on && i1415.shown, i1415);
     // Issue 1377 (「Luna 人呢？」): on the tower's deck the small print of her is taken where she stands, 26 m up, not at the ground under the tower.
