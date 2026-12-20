@@ -121,7 +121,7 @@ export function readPack(input, { taken = { ids: new Set(), names: new Set() } }
       return [s.state, s.seconds, pose.length === 1 ? pose[0] : pose, text(s.show, 120, `${at} show`), text(s.say ?? s.show, 20, `${at} say`)];
     });
     return flowLesson({ id: `${packId}-${lessonId}`, name: text(l.name, 20, `${where} name`), english: typeof l.english === 'string' ? l.english.slice(0, 60) : '',
-      description: text(l.description ?? l.name, 80, `${where} description`), tip: text(l.tip ?? l.description ?? l.name, 200, `${where} tip`), steps,
+      description: text(l.description ?? l.name, 80, `${where} description`), tip: text(l.tip ?? l.description ?? l.name, 200, `${where} tip`), ...(l.breath !== undefined && { breath: text(l.breath, 30, `${where} breath`) }), steps,
       ...readChecks(l, refs, `${where}（${lessonId}）`) });
   });
   const byId = new Map(lessons.map((l) => [l.id.slice(packId.length + 1), l.id]));

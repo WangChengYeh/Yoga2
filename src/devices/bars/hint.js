@@ -2,6 +2,7 @@
 // elements up itself). 4 Hz display state, independent of rendering, pose inference and speech.
 import { frontOf } from '../display/front.js?v=0.19.76';
 import { createBars } from './index.js?v=0.19.76';
+export const LESSON_TURN_MS=5000;
 export function setupHintDisplay({document,getHint,getFrame,isPlaying,isCameraActive,now=()=>performance.now(),setTimer=(fn,ms)=>setTimeout(fn,ms),clearTimer=id=>clearTimeout(id),onEvent=()=>{},getInterval=()=>250}){
  const place=createBars(document).hint,box=place.box(),text=place.message(),values=place.values();
  let timer=null,stopped=false,lastPaint=-Infinity,identity=null,lastMessage='',lastValues='',lastKind='',started=now();
@@ -13,7 +14,11 @@ export function setupHintDisplay({document,getHint,getFrame,isPlaying,isCameraAc
   const message=hint?.message||fallback,kind=hint?.kind||'info',id=hint?`${hint.context?.scope}:${hint.context?.generation}:${hint.id}:${kind}`:`course:${frame.lesson.id}:${frame.label}:${playing}`;
   if(id===identity&&now()-lastPaint<getInterval())return;
   const numeric=hint?.values,metric=numeric&&Number.isFinite(numeric.measured)?`影像角度 ${Math.round(numeric.measured)}° · 參考 ${Math.round(numeric.target)}°`:'';
-  const detail=[hint?.tally||'',metric,hint?.supplement?.message?`AI：${hint.supplement.message}`:''].filter(Boolean).join(' · ');
+  // 「口令，呼吸，都寫在下方文字」: the step's cue (when the first line is a hint, not the cue itself) and the lesson's breath.
+  // One line is narrow on a phone, so the two take turns every LESSON_TURN_MS.
+  const lessonParts=!frame.complete&&playing?[hint&&message!==frame.cue&&frame.cue?`口令：${frame.cue}`:'',frame.lesson.breath?`呼吸：${frame.lesson.breath}`:''].filter(Boolean):[];
+  const lessonText=lessonParts.length?[lessonParts[Math.floor(now()/LESSON_TURN_MS)%lessonParts.length]]:[];
+  const detail=[hint?.tally||'',...lessonText,metric,hint?.supplement?.message?`AI：${hint.supplement.message}`:''].filter(Boolean).join(' · ');
   if(message!==lastMessage){text.textContent=message;lastMessage=message;counts.textUpdates++;onEvent('hint_displayed',{code:hint?.code||'course',kind});}
   if(detail!==lastValues){values.textContent=detail;values.title=detail;lastValues=detail;counts.valueUpdates++;}
   if(kind!==lastKind){box.dataset.kind=kind;lastKind=kind;}

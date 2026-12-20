@@ -14,6 +14,7 @@ export default lesson({
   observe: (hold, b) => b.handsUp
     ? b.seen('reach-seen', '目前觀察到雙手高於頭部。')
     : b.hint('reach-hands', '雙手還沒出現在頭部上方；請以舒適幅度跟隨教練。'),
+  breath: '吸氣雙手上舉，吐氣慢慢放下',
   tip: '雙腳站穩，手臂慢慢上舉。肩膀放鬆，保持自然呼吸，不必勉強舉到最高。有疼痛就馬上停。',
   // [time, the spoken cue, what an AI rewrite must say (need), may move (allow) and must not say (ban)]
   guidance: [

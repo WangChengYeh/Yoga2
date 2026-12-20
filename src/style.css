@@ -302,7 +302,11 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea,select{f
   body.practice-fullscreen .show-caption{font-weight:600}
   /* One line, one message: while the caption says something (issue 811: a change of clothes in the hall), the lesson's hint waits under it. */
   body.practice-fullscreen .studio:has(.show-caption:not([hidden])) .stage-hint{visibility:hidden}
-  body.practice-fullscreen #stage-hint-values{display:none}
+  /* The second line (吻合・保持, 口令, 呼吸: 「都寫在下面文字」) under a one-line message; a message alone keeps two lines. */
+  body.practice-fullscreen .stage-hint{flex-direction:column;align-items:stretch;justify-content:center}
+  body.practice-fullscreen .stage-hint:has(#stage-hint-values:not(:empty)) #stage-hint-message{-webkit-line-clamp:1}
+  body.practice-fullscreen #stage-hint-values{font-size:11px;margin-top:1px;line-height:1.3}
+  body.practice-fullscreen #stage-hint-values:empty{display:none}
   body.practice-fullscreen .level-panel:is([data-phase="to-mat"],[data-phase="lesson"]){display:none}
   /* The result stands on the message line over the buttons: beside a long name it was one word wide, down out of the bar. */
   body.practice-fullscreen .level-panel[data-phase="result"] span{position:absolute;left:14px;right:14px;bottom:100%;height:var(--bar-line);display:flex;align-items:center;font-size:14px;z-index:1}
