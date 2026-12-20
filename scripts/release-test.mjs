@@ -74,7 +74,8 @@ const profile = await mkdtemp(join(tmpdir(), 'yoga2-release-test-'));
 const browser = attach ? null : spawn(chrome, ['--headless=new', `--user-data-dir=${profile}`, `--remote-debugging-port=${debugPort}`, '--no-first-run', '--no-sandbox', '--disable-dev-shm-usage',
   // YOGA2_GPU=1: this computer's own graphics card. On software drawing (the default, also where there is no card) a frame
   // of a show can take over a second; issue 579's and 618's checks then look before the next frame and fail by it.
-  ...(process.env.YOGA2_GPU ? ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']), '--autoplay-policy=no-user-gesture-required', '--mute-audio', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', // a page Chrome counts as behind another has its timers run once a minute: 50 ms took 34 s (issue 1298's run, 2026-12-20) '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream',
+  ...(process.env.YOGA2_GPU ? ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']), '--autoplay-policy=no-user-gesture-required', '--mute-audio', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', /* a page Chrome counts as behind another has its timers run once a minute: 50 ms took 34 s (issue 1298's run, 2026-12-20) */
+  '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', // a camera for the checks that need one (297): a // comment above had them out of the list from 0.19.54 on
   desktop ? '--window-size=1280,900' : '--window-size=390,844', 'about:blank'], { stdio: 'ignore' });
 let shotN = 0;
 try {
@@ -186,6 +187,9 @@ try {
   }
   const practice = await page(`${H} return {top:top(),play:document.documentElement.dataset.playMode||'off',phase:L.state.phase,levels:L.state.levels.map(l=>l.number+' '+l.name)};`);
   check('practice: top button 離開瑜伽館', practice.top === '離開瑜伽館', practice.top);
+  // Issue 1427 「瑜伽動作除錯預設要開啟」: in a lesson the camera/skeleton view is open by itself, the menu's 強制打開 not ticked (debug-view.js).
+  const i1427 = await page(`return window.__yoga2Camera?.()?.debugView || null;`);
+  check('issue 1427: in a lesson the camera/skeleton view is open by itself, not forced', Boolean(i1427?.shown && i1427.lesson && !i1427.forced), i1427);
   check('levels numbered, 第 1 關 is the 瑜伽館', practice.levels[0] === `1 ${hall?.name}` && practice.levels.length === order.length, practice.levels);
   // 做動作: the course in the hall runs (its clock moves), then pauses.
   const course = await page(`${H} const clock=()=>document.getElementById('stage-lesson')?.textContent||''; const before=clock();
@@ -238,7 +242,7 @@ try {
     const before=st(); b.click(); await sleep(300); const off=st(); b.click(); await sleep(300); return {before,off,on:st()};`);
   check('issue 219: 聲音 button turns sound off (remembered) and back on', i219b.before.pressed === 'true' && i219b.off.pressed === 'false' && i219b.off.kept === 'off' && i219b.on.pressed === 'true', i219b);
   // Issue 241 (in the hall): the wheel / pinch zooms the coach view, a double tap puts it back.
-  const box = await page(`const r=document.querySelector('canvas').getBoundingClientRect(); return {x:r.left+r.width/2,y:r.top+r.height/2};`);
+  const box = await page(`const r=document.querySelector('#viewport canvas').getBoundingClientRect(); return {x:r.left+r.width/2,y:r.top+r.height/2};`);
   // Closer than her whole body is allowed, to twice as close (the person, 2026-12-14: 「都可以再zoom in 一點，之前是怕圖不漂亮」;
   // it was not allowed at all, issue 341, while the model's details looked ugly up close).
   await send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: box.x, y: box.y, deltaX: 0, deltaY: -300 });
