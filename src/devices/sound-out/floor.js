@@ -29,6 +29,10 @@ export function createFloor({ talking = () => false, now = () => globalThis.perf
     get hers() { return hers(); },
     /** The music may come back now, if any is wanted: as soon as she is quiet. */
     wake() { if (later || !stopped() || !wanted()) return; quietFrom = now(); look(); },
+    /** A tap, key or click (issue 1406, the iPhone app: 「沙灘排球沒有聲音」): an iPhone that stopped the page's sound (the microphone
+     *  coming on interrupts it) starts it again only within a tap, and wake() starts it a moment later, outside the tap, where it
+     *  stayed suspended for good. So the tap starts it now, if music is wanted and she is quiet; while she speaks it waits as wake(). */
+    tap() { if (!stopped() || !wanted()) return; if (hers()) return this.wake(); if (later) { clearTimeout(later); later = null; } woke = now(); onRuntime('sound', { phase: 'resume', code: `tap:${music.state()}` }); music.start(); },
     /** More of her lines are coming within ms: the pause between two is no quiet moment. */
     expect(ms = 1200) { more = now() + ms; },
     /** So many ms a sentence waits, because the music has just come back. */

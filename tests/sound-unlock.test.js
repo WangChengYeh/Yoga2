@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { setupSoundUnlock } from '../src/devices/sound-out/music.js';
+import { readFileSync } from 'node:fs';
 import { createFloor } from '../src/devices/sound-out/floor.js';
 import { ownTime } from './own-time.js';
 
@@ -188,4 +189,17 @@ test('the phone stops the music for her voice: it starts again when she has fini
   speaking = false; await wait(500); assert.equal(resumed, before + 2);
   // Issues 783 and 784: nothing to play: stopped, it is left alone, whoever asks.
   cheer = false; ctx.state = 'suspended'; for (const f of changed) f(); sound.wake(); w.listeners.get('touchend')?.(); await wait(600); assert.equal(resumed, before + 2);
+});
+
+// Issue 1406 (the iPhone app, 「沙灘排球沒有聲音」): the microphone coming on stopped the page's sound; every later try to start it
+// came on a timer, outside a tap, where an iPhone keeps it suspended. A tap starts it within the tap, unless she is speaking.
+test('issue 1406: a tap starts the stopped music at once, within the tap; while she speaks it waits for her', () => {
+  let speaking = false, state = 'suspended', starts = 0;
+  const floor = createFloor({ talking: () => speaking }); floor.clock({ state: () => state, start: () => { starts++; } }); floor.wants(() => true);
+  floor.tap(); assert.equal(starts, 1, 'started inside the tap, no timer between');
+  speaking = true; floor.tap(); assert.equal(starts, 1, 'she goes first: not while she speaks');
+  speaking = false; state = 'running'; floor.tap(); assert.equal(starts, 1, 'a running sound is left alone');
+  state = 'suspended'; const quiet = createFloor({ talking: () => false }); quiet.clock({ state: () => state, start: () => { starts++; } }); quiet.wants(() => false);
+  quiet.tap(); assert.equal(starts, 1, 'no music wanted: nothing started');
+  assert.match(readFileSync('src/devices/sound-out/music.js', 'utf8'), /onDocument\(w, e, \(\) => \{ if \(ran\) floor\.tap\(\); \}, true\)/, 'music.js hands every later tap to floor.tap');
 });
