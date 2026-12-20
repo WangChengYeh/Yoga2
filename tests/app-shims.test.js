@@ -120,3 +120,15 @@ test('issue 684: AI shim: cancel(page id) reaches the app as the transport id; a
   ai.cancel(99); assert.equal(sent.length, before + 1, 'an id that never ran sends nothing');
   answer({ id: t2, type: 'done', data: { text: '好' } }); assert.equal((await second).text, '好');
 });
+
+// Issue 1404 (the person's iPhone, 0.19.53: the app closed as the microphone came on): AVAudioPlayerNode.play() on an
+// engine that is not running raises an Objective-C exception Swift cannot catch. Every start of a player is the one
+// guarded function's.
+test('issue 1404: the apps start a sound player only through the guard that checks its engine runs', () => {
+  for (const f of ['ios/Yoga2/SpeechBridge.swift', 'mac/Yoga2/SpeechBridge.swift']) {
+    const swift = readFileSync(new URL(`../${f}`, import.meta.url), 'utf8'), plays = swift.match(/\bplayer\.play\(\)/g) || [];
+    if (!plays.length) continue;
+    assert.equal(plays.length, 1, `${f}: one place starts the player`);
+    assert.match(swift, /func playIfReady\(\) -> Bool \{\s*guard player\.engine != nil, engine\.isRunning else \{[^\n]*return false \}\s*player\.play\(\); return true/, `${f}: it plays only on a running engine`);
+  }
+});

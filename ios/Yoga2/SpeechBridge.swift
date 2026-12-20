@@ -204,7 +204,7 @@ final class SpeechBridge: NSObject, WKScriptMessageHandler {
             }
         } catch { note("voice processing failed: \(error)") }
         if let format = playerFormat { playerFormat = nil; connectPlayer(format) }
-        if wasPlaying { engine.prepare(); try? engine.start(); if speakingID != nil { player.play() } }
+        if wasPlaying { engine.prepare(); try? engine.start(); if speakingID != nil { _ = playIfReady() } }
     }
 
     /// Starts the engine. After the system took the sound away (a call, Siri, an alarm, another app, the app in
@@ -303,6 +303,15 @@ final class SpeechBridge: NSObject, WKScriptMessageHandler {
         }
     }
 
+    /// The one place the player starts (issue 1404, the person's iPhone, 0.19.53: the app closed as the microphone came on).
+    /// AVAudioPlayerNode.play() raises an Objective-C exception, which Swift cannot catch and which closes the app, when
+    /// its engine is not running or it is not in the engine: the microphone turning voice processing on stops the engine
+    /// for a moment, and a sentence's sound arriving then crashed. Not ready: false, and nothing is played.
+    private func playIfReady() -> Bool {
+        guard player.engine != nil, engine.isRunning else { note("play skipped: engine \(engine.isRunning ? "running" : "stopped"), player \(player.engine == nil ? "not attached" : "attached")"); return false }
+        player.play(); return true
+    }
+
     private func speakNext() {
         guard speakingID == nil, !queue.isEmpty else { return }
         let (id, utterance, volume) = queue.removeFirst()
@@ -331,7 +340,7 @@ final class SpeechBridge: NSObject, WKScriptMessageHandler {
                         if self.buffersPlaying == 0 { self.lastBufferCheck(id, generation) }
                     }
                 }
-                if !self.player.isPlaying { self.player.play() }
+                if !self.player.isPlaying, !self.playIfReady() { return self.speechFailed(id) }
                 if !started { started = true; self.note("first sound \(id)"); self.sendSpeech(id, "start") }
             }
         }
