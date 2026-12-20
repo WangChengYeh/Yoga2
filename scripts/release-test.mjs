@@ -435,9 +435,9 @@ try {
     const walk = await page(`${H} const m=document.getElementById('practice-settings'); const dist=(p,q)=>Math.hypot(p.x-q.x,p.z-q.z);
       if(L.state.phase!=='map') await T.call('back_to_map',{}); await until(()=>L.state.phase==='map'&&!T.state.doing&&!T.state.busy,60000);
       await T.call('back_to_mat',{}); await until(()=>!T.state.doing&&!T.state.busy,60000); await sleep(1500); // from the mat, south runs along the middle street: no door on the way (issue 1311 brought the doors nearer)
-      const start=me(); T.call('walk',{direction:'south',distance_cm:800}); await until(()=>dist(me(),start)>.5,20000); const a=me();
+      const start=me(); T.call('take_taxi'); await until(()=>dist(me(),start)>.5,20000); const a=me(); // a long walk on the streets to the taxi stop: no door on the way
       m.open=true; await sleep(500); const c=me(); await sleep(2500); const d=me(), phasePaused=L.state.phase; m.open=false;
-      await sleep(600); await until(()=>!T.state.doing&&!T.state.busy,30000); const e=me();
+      await sleep(1500); const e=me(); T.call('stop'); await until(()=>!T.ride&&!T.state.busy,30000);
       return {started:dist(start,a),whilePaused:dist(c,d),phasePaused,walkedAfter:dist(d,e),total:dist(start,e)};`);
     check('issue 578: on the map she stands still while the menu is open and walks on after', walk.started > .5 && walk.phasePaused === 'map' && walk.whilePaused < .02 && walk.walkedAfter > .5, walk);
   }
@@ -598,7 +598,7 @@ try {
     // Issue 1366 (「要可以走路上山」): sent to the tower on the hill she walks up the road, no taxi, and goes in.
     { const tower = order.find(l => spots.get(l.id)?.hill);
       if (tower) { const i1366 = await page(`${H} if(L.state.phase!=='map'){ await T.call('back_to_map',{}); await until(()=>L.state.phase==='map'&&!T.state.doing&&!T.state.busy,60000); }
-        const log=()=>(JSON.parse(localStorage.getItem('yoga2.runtime.v1')||'{}').events||[]), taxis=()=>log().filter(e=>e.type==='taxi').length, t0=taxis(), s0=performance.now();
+        const log=()=>(JSON.parse(localStorage.getItem('yoga2.runtime.v1')||'{}').events||[]), s0=performance.now(), since=Date.now(), taxis=()=>log().filter(e=>e.type==='taxi'&&Date.parse(e.at)>=since).length, t0=0; // counted by time: the log keeps only its newest events
         await T.call('go_level',{number:${tower.number}}); const inside=await until(()=>L.state.phase!=='map'&&L.state.level==='${tower.id}',240000);
         return {inside,taxi:taxis()-t0,seconds:Math.round((performance.now()-s0)/1000),phase:L.state.phase};`);
         check('issue 1366: to the tower she walks up the hill, no taxi, and goes in', i1366.inside && i1366.taxi === 0, i1366); } }
