@@ -25,3 +25,8 @@ test('release test: 305 waits for the framing to take the double tap', () => {
 test('release test: 1415 waits for the debug view to look again', () => {
   assert.match(readFileSync('scripts/release-test.mjs', 'utf8'), /i<50&&see\(\)\.shown/);
 });
+
+// 1415 is about outside a lesson: the check goes to the map first (the GPU run on 0.19.64 found it still in a level's lesson).
+test('release test: 1415 goes to the map before it looks', () => {
+  assert.match(readFileSync('scripts/release-test.mjs', 'utf8'), /const i1415 = await page\(`\$\{H\} if\(L\.state\.phase!=='map'\)/);
+});
