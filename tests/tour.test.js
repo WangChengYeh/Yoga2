@@ -62,5 +62,12 @@ test('issue 1389: 純瑜伽 teaches every course in the yoga hall, whole, one af
   const flow = { tourRunning: false, tour() {}, yoga() { calls.push('yoga'); this.tourRunning = true; return new Promise(r => { finish = () => { this.tourRunning = false; r({ taught: 8, of: 8, stopped: null }); }; }); }, stopTour() { calls.push('stop'); this.tourRunning = false; finish(); return true; } };
   setupMenu({ document: p.document, pause: { hold() {}, release() {} }, levels: () => flow }); const b = p.els['yoga-start'];
   const running = b.on.click(); assert.equal(b.textContent, '停止 Yoga'); await b.on.click(); await running; assert.deepEqual(calls, ['yoga', 'stop']); assert.match(b.textContent, /^Yoga：/);
-  assert.match(readFileSync('src/index.html', 'utf8'), /id="yoga-start"[^>]*>Yoga：/); assert.match(readFileSync('src/app.js', 'utf8'), /!\/\^\(level\|yoga\):\/\.test\(COURSE\.id\)\) \{/, 'no dance in the town between the courses, nor after 第 1 關 (issue 1391)');
+  assert.match(readFileSync('src/index.html', 'utf8'), /id="yoga-start"[^>]*>Yoga：/); assert.doesNotMatch(readFileSync('src/app.js', 'utf8'), /phase: 'after-course'/, 'no dance after any course (issues 1391, 1423)');
+});
+
+// Issue 1423 (「瑜珈練完不要再跳舞了」): no course ends in a dance, the hall's own neither; the menu has no switch for one.
+test('issue 1423: a finished course starts no dance, and the menu has no switch for one', () => {
+  const app = readFileSync('src/app.js', 'utf8'), html = readFileSync('src/index.html', 'utf8');
+  assert.doesNotMatch(app, /style: 'homerun', seconds: 10/); assert.doesNotMatch(app, /我們來跳個舞/);
+  assert.doesNotMatch(html, /play-after-course|做完一節自動進入娛樂模式並跳舞/);
 });
