@@ -13,7 +13,8 @@ import { staleFiles } from '../src/versioned.js';
 const SIZE = 1000, GLB = new Uint8Array(SIZE).map((_, i) => i % 251);
 new DataView(GLB.buffer).setUint32(0, 0x46546c67, true); new DataView(GLB.buffer).setUint32(8, SIZE, true);
 const same = data => assert.deepEqual(new Uint8Array(data), GLB);
-// plan: one entry per request: how many bytes arrive before it breaks (Infinity: all), 'hang', a status, or 'ignore' (no Range).
+// plan: one entry per request: how many bytes arrive before it breaks (Infinity: all), 'hang', a status, 'ignore' (no Range),
+// or 'part200' (the part asked for, under 200: Android's in-app file server).
 function site(plan) {
   const asked = [];
   const fetch = async (url, { headers = {}, signal } = {}) => {
@@ -26,7 +27,7 @@ function site(plan) {
       if (sent >= step) return c.error(new TypeError('Load failed'));
       c.enqueue(part.slice(sent, sent += 100));
     } });
-    return { ok: true, status: from ? 206 : 200, headers: new Headers(from ? { 'content-range': `bytes ${from}-${SIZE - 1}/${SIZE}` } : {}), body };
+    return { ok: true, status: from && step !== 'part200' ? 206 : 200, headers: new Headers(from && step !== 'part200' ? { 'content-range': `bytes ${from}-${SIZE - 1}/${SIZE}` } : {}), body };
   };
   return { fetch, asked };
 }
@@ -85,4 +86,11 @@ test('issue 761: the page asks for Luna by the hash of the file in the repo (cha
 
 test('the loading card says how far she is', () => {
   assert.equal(downloadText({ got: 3.2e6, total: 8e6 }), '正在下載 Luna：3.2 / 8.0 MB（40%）');
+});
+
+// Found by the Android full test (release-test 761 in the app): the in-app file server sends the rest asked for as 200, not 206;
+// started again at 0, it was taken for the file's start: 5.9 of 8 MB, its header other bytes. A 200 to a part is never trusted.
+test('issue 761 (Android app): the part sent as 200 is not taken for the whole file: all of it again', async () => {
+  const android = site([300, 'part200']); same(await downloadCoach('x.glb', { ...quick, fetch: android.fetch }));
+  assert.deepEqual(android.asked, ['all', 'bytes=300-', 'all']);
 });

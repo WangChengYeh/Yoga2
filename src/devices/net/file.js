@@ -68,13 +68,13 @@ export function createFile(url, { bytes = 0, store = null, fetch = globalThis.fe
       if (response.status === 416) { restart(); throw new Error(`${what} HTTP 416`); }   // past the end, or the answer was zipped: all of it again
       if (!response.ok) throw httpError(response.status, what);
       if (from) {
-        if (response.status !== 206) restart();      // the site does not give parts
-        else {
-          const said = response.headers?.get('content-range'), range = /bytes (\d+)-\d+\/(\d+|\*)/.exec(said || '');   // another site may hide it
-          if (said && (!range || Number(range[1]) !== from || (total && range[2] !== '*' && Number(range[2]) !== total))) { restart(); throw new Error(`${what}: the part does not fit`); }
-          if (!total && range && range[2] !== '*') total = Number(range[2]);
-          mixed = true;
-        }
+        // Not a part (200): what came may be the whole file, or the part under the wrong name (Android's in-app file server: the rest
+        // of the coach, as 200; started again at 0, it was taken for the file's start, and broken). Neither is trusted: all of it again.
+        if (response.status !== 206) { restart(); throw new Error(`${what}: asked for a part, the site sent HTTP ${response.status}`); }
+        const said = response.headers?.get('content-range'), range = /bytes (\d+)-\d+\/(\d+|\*)/.exec(said || '');   // another site may hide it
+        if (said && (!range || Number(range[1]) !== from || (total && range[2] !== '*' && Number(range[2]) !== total))) { restart(); throw new Error(`${what}: the part does not fit`); }
+        if (!total && range && range[2] !== '*') total = Number(range[2]);
+        mixed = true;
       }
       if (!response.body?.getReader) { add(new Uint8Array(await response.arrayBuffer())); return; }
       const reader = response.body.getReader();
