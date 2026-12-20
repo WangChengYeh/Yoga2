@@ -1,3 +1,4 @@
+import {SPEECH_SETTLE_MS} from '../src/devices/sound-out/speaker.js';
 import {reducePlayback} from '../src/coach/lesson/course.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -6,12 +7,14 @@ function harness(createAI,getPose=()=>null,getContext=()=>null,onRuntime=()=>{},
  const oldDocument=globalThis.document,oldWindow=globalThis.window,elements=new Map(),spoken=[],primers=[],events={};let microphones=0,cancelled=0;const recognitions=[];
  const element=id=>{if(!elements.has(id))elements.set(id,{id,checked:['guidance-toggle','voice-output'].includes(id),dataset:{},value:'',listeners:{},textContent:'',addEventListener(type,fn){this.listeners[type]=fn;},setAttribute(){}});return elements.get(id);};
  globalThis.document={hidden:false,getElementById:element,querySelectorAll:()=>[],addEventListener:(type,fn)=>events[type]=fn};
- globalThis.window={SpeechRecognition:class{constructor(){microphones++;recognitions.push(this);}start(){this.onstart?.();}abort(){}},SpeechSynthesisUtterance:class{constructor(text){this.text=text;}},speechSynthesis:{getVoices:()=>[{lang:'zh-TW',localService:true}],speak:u=>(u.volume===0?primers:spoken).push(u),cancel:()=>cancelled++},addEventListener:(type,fn)=>events[type]=fn,...(extra.window||{})};
+ globalThis.window={SpeechRecognition:class{constructor(){microphones++;recognitions.push(this);}start(){this.onstart?.();}abort(){}},SpeechSynthesisUtterance:class{constructor(text){this.text=text;}},speechSynthesis:{getVoices:()=>[{lang:'zh-TW',localService:true}],/* A browser starts a sentence before it ends it (an end with no start was never said, #1482). */speak:u=>{(u.volume===0?primers:spoken).push(u);const start=u.onstart,end=u.onend;let begun=false;u.onstart=()=>{begun=true;start?.();};u.onend=()=>{if(!begun){begun=true;start?.();}end?.();};},cancel:()=>cancelled++},addEventListener:(type,fn)=>events[type]=fn,...(extra.window||{})};
  const state={ready:true,time:0,playing:false,speed:1};let panel;
  const dispatch=action=>{Object.assign(state,reducePlayback(state,action));panel.playbackChanged(action);};
  panel=setupVoicePanel({mic:{Recognition:globalThis.window.SpeechRecognition,supported:true},speech:{synthesis:globalThis.window.speechSynthesis,Utterance:globalThis.window.SpeechSynthesisUtterance,supported:true},getState:()=>state,dispatch,getPose,getContext,onRuntime,...extra,...(createAI?{createAI}:{})});
  return {state,panel,spoken,primers,element,events,dispatch,recognitions,get microphones(){return microphones;},get cancelled(){return cancelled;},close(){panel.silence();globalThis.document=oldDocument;globalThis.window=oldWindow;}};
 }
+// A line that cuts one being said is asked for SPEECH_SETTLE_MS later (#1482).
+const settled=()=>new Promise(r=>setTimeout(r,SPEECH_SETTLE_MS+20));
 test('playback wiring speaks movement names without microphone, pauses immediately and resumes current cue',()=>{
  const h=harness();try{
   assert.equal(h.spoken.length,0);h.state.playing=true;h.panel.playbackChanged({type:'toggle'});assert.match(h.spoken.at(-1).text,/站姿上舉伸展/);assert.equal(h.microphones,0);
@@ -158,13 +161,13 @@ test('default media entry starts listening idempotently while voice output remai
  }finally{h.close();}
 });
 
-test('spoken barge-in interrupts coach reply with microphone retained and resumes only after the latest answer',()=>{
+test('spoken barge-in interrupts coach reply with microphone retained and resumes only after the latest answer',async()=>{
  const h=harness();try{
   h.panel.enableListening();h.state.time=7;h.dispatch({type:'play'});const r=h.recognitions[0],cue=h.spoken.at(-1);cue.onstart();
-  recognitionResult(r,'請問一下',false);assert.equal(h.state.playing,false);recognitionResult(r,'現在做什麼');
+  recognitionResult(r,'請問一下',false);assert.equal(h.state.playing,false);recognitionResult(r,'現在做什麼');await settled();
   const first=h.spoken.at(-1),late=first.onend;first.onstart();assert.equal(h.panel.mediaStatus.active,true);assert.equal(h.microphones,1);
   recognitionResult(r,'等一下',false);late();assert.equal(h.state.playing,false);assert.equal(h.panel.diagnostics.speaking,false);
-  recognitionResult(r,'現在還有多久');const second=h.spoken.at(-1);second.onend();assert.equal(h.state.playing,true);assert.equal(h.state.time,7);assert.equal(h.microphones,2);assert.equal(r.onresult,null);
+  recognitionResult(r,'現在還有多久');await settled();const second=h.spoken.at(-1);second.onend();assert.equal(h.state.playing,true);assert.equal(h.state.time,7);assert.equal(h.microphones,2);assert.equal(r.onresult,null);
  }finally{h.close();}
 });
 test('speech while AI thinks cancels generation before accepting a new question and ignores its old result',async()=>{
@@ -206,7 +209,7 @@ test('Android app speech (own TextToSpeech) greets on open without a tap; the we
 test('a person can interrupt welcome; a late welcome event cannot start practice or greet again',async()=>{
  const h=harness(()=>({phase:'ready',ready:true,disable(){}}));try{
   h.panel.enableListening();h.panel.welcome();await new Promise(r=>setImmediate(r));const greeting=h.spoken.at(-1),late=greeting.onend;greeting.onstart();const r=h.recognitions[0];
-  recognitionResult(r,'哈囉',false);assert.equal(h.panel.diagnostics.speaking,false);recognitionResult(r,'哈囉');assert.match(h.spoken.at(-1).text,/嗨，我在這裡/);
+  recognitionResult(r,'哈囉',false);assert.equal(h.panel.diagnostics.speaking,false);recognitionResult(r,'哈囉');await settled();assert.match(h.spoken.at(-1).text,/嗨，我在這裡/);
   late();assert.equal(h.state.playing,false);h.spoken.at(-1).onend();h.panel.primeAudio();assert.equal(h.spoken.length,2);assert.equal(h.state.playing,false);
   recognitionResult(h.recognitions.at(-1),'準備好了');assert.equal(h.state.playing,false);h.spoken.at(-1).onend();assert.equal(h.state.playing,true);
  }finally{h.close();}

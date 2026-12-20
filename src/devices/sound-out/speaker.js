@@ -5,6 +5,8 @@
 // cancelTimer, emit, finishInput, cancelInput, listen / scheduleListen (to hear again after a sentence),
 // echo.remember / echo.expire, and whether the microphone is on.
 /** The longest a sentence may take: about twice a slow voice (four characters a second). */
+/** After the speech is stopped, the next sentence waits this long; a sentence that ended unsaid is asked for again after it, UNSAID_TRIES times (#1482). */
+export const SPEECH_SETTLE_MS=300,UNSAID_TRIES=1;
 export const sentenceMs=text=>Math.min(60000,4000+String(text).length*350);
 export class Speaker {
   /** ports: what it needs from the conversation (voice-session.js), by name, nothing else (issue 657). */
@@ -57,7 +59,7 @@ export class Speaker {
   /** Whatever is being said is dropped, without the end-of-sentence steps (the conversation is stopping). */
   dropSpeech(){
     const utterance=this.utterance;this.utterance=null;
-    if(utterance){utterance.onstart=null;utterance.onend=null;utterance.onerror=null;this.p.synthesis?.cancel();}
+    if(utterance){utterance.onstart=null;utterance.onend=null;utterance.onerror=null;this.stop();}
   }
   cancelSpeech(kind,{preserveInput=false}={}) {
     if(!this.utterance){if(this.speechKind==='reply'&&(!kind||kind==='reply')){this.p.nextTurn();this.speechKind=null;if(!preserveInput)this.p.cancelInput();this.p.scheduleListen();return true;}return false;}
@@ -67,15 +69,18 @@ export class Speaker {
     const utterance=this.utterance;this.utterance=null;const cancelledKind=this.speechKind;this.speechKind=null;
     if(cancelledKind==='reply'&&!preserveInput)this.p.cancelInput();
     utterance.onstart=utterance.onend=utterance.onerror=null;this.p.echo.expire();
-    try{this.p.synthesis?.cancel();}catch{/* Already stopped by the browser. */}
+    try{this.stop();}catch{/* Already stopped by the browser. */}
     this.speaking=false;this.p.onSpeaking(false);this.p.scheduleListen();return true;
   }
-  speak(text,{kind='reply',rate=.95,retry=false}={}) {
+  /** Stops the browser's speech; when it cut one of ours while it was being said, notes when: a sentence asked for right
+   *  after that is dropped on iPhone (#1482: each line cut the one before, and ended 5–18 ms later unsaid). */
+  stop(){if(this.speaking)this.stoppedAt=Date.now();this.p.synthesis?.cancel();}
+  speak(text,{kind='reply',rate=.95,retry=false,unsaid=0}={}) {
     if(retry){this.audioBlocked=false;if(this.audioNeedsGesture||this.lastAudioError==='start-timeout')this.systemVoice=true;this.audioNeedsGesture=false;}
     if(['guidance','correction'].includes(kind)&&['reply','welcome'].includes(this.speechKind))return false;
     if(kind==='guidance'&&this.speechKind==='correction')return false;
     if(this.speechTimer){this.p.cancelTimer(this.speechTimer);this.speechTimer=null;}
-    if(this.utterance){this.utterance.onend=null;this.utterance.onerror=null;this.utterance.onstart=null;this.utterance=null;this.p.synthesis?.cancel();}
+    if(this.utterance){this.utterance.onend=null;this.utterance.onerror=null;this.utterance.onstart=null;this.utterance=null;this.stop();}
     this.speaking=false;this.p.onSpeaking(false);
     this.speechKind=kind;this.p.onReply(text,kind);
     if(this.audioBlocked&&!this.waitsForTap)this.audioBlocked=false;
@@ -113,12 +118,17 @@ export class Speaker {
       // it is over. Not a failure to say again: the lines after it are waiting, and they used to be dropped.
       watchdog=this.p.timer(()=>{if(!current())return;const over=utterance.onend;utterance.onend=utterance.onerror=null;
         const audio=this.audioSnapshot('end-lost',utterance);try{this.p.onFailure('speech','end-lost',{stage:'speak',context:{audio,rate}});}catch{/* diagnostics only */}
-        try{this.p.synthesis.cancel();}catch{/* already stopped */}over();},sentenceMs(text));this.speechTimer=watchdog;
-      this.failedSpeech=null;this.audioBlocked=false;this.audioPrimed=true;this.p.onAudioState({blocked:false,message:'語音播放已準備好。'});
+        try{this.stop();}catch{/* already stopped */}over();},sentenceMs(text));this.speechTimer=watchdog;
+      started=true;this.failedSpeech=null;this.audioBlocked=false;this.audioPrimed=true;this.p.onAudioState({blocked:false,message:'語音播放已準備好。'});
       this.audioSnapshot('started',utterance);this.speaking=true;this.p.onSpeaking(true);this.p.emit('speaking',this.p.wanted?'教練回話中，仍在聆聽，可直接說話打斷。':'教練回話中；語音輸入未啟用，可用文字互動。');
     };
+    let started=false;
     utterance.onend=()=>{
       if(!current())return;
+      // An end with no start: the sentence was never said (#1482 「聲音斷斷續續」: on iPhone, each line after the first ended
+      // 5–18 ms after it was asked for, silently). It is asked for once more after a moment, not taken as said.
+      if(!started&&unsaid<UNSAID_TRIES){this.p.cancelTimer(watchdog);this.speechTimer=null;this.utterance=null;this.audioSnapshot('ended-unsaid',utterance);
+        this.p.timer(()=>{if(token===this.p.epoch&&!this.utterance&&this.speechKind===kind)this.speak(text,{kind,rate,retry,unsaid:unsaid+1});},SPEECH_SETTLE_MS);return;}
       this.p.cancelTimer(watchdog);this.speechTimer=null;this.utterance=null;this.speechKind=null;this.speaking=false;this.p.onSpeaking(false);
       this.audioSnapshot('ended',utterance);this.p.echo.expire();this.p.onSpeechEnd(kind);this.p.emit('waiting','教練回覆完畢，仍在聆聽。');this.p.refreshListeningAfterOutput(kind);if(kind==='reply')this.p.finishInput('ended');if(this.p.wanted)this.p.scheduleListen();
     };
@@ -128,8 +138,10 @@ export class Speaker {
     const go=()=>{if(!current())return;try{
       // A previous native utterance may have lost its end event. Clear only an
       // orphan queue, keeping the microphone attached and no synthetic primer.
-      if(this.p.synthesis.pending||this.p.synthesis.speaking){this.audioSnapshot('reset-orphan-queue',utterance);this.p.synthesis.cancel();}
-      this.p.synthesis.resume?.();this.audioSnapshot('speak-request',utterance);this.p.synthesis.speak(utterance);}catch(error){fail(error.name||'speak-error');}};
+      if(this.p.synthesis.pending||this.p.synthesis.speaking){this.audioSnapshot('reset-orphan-queue',utterance);this.stop();}
+      // Just stopped: asked for now, iPhone drops it (#1482); it waits until SPEECH_SETTLE_MS after the stop.
+      if(Date.now()-(this.stoppedAt??-Infinity)<SPEECH_SETTLE_MS){this.stoppedAt=null;this.audioSnapshot('wait-after-stop',utterance);this.p.timer(say,SPEECH_SETTLE_MS);}else say();}catch(error){fail(error.name||'speak-error');}};
+    const say=()=>{if(!current())return;try{this.p.synthesis.resume?.();this.audioSnapshot('speak-request',utterance);this.p.synthesis.speak(utterance);}catch(error){fail(error.name||'speak-error');}};
     // The music has just been started again: a sentence now would have no sound (issue 783).
     const wait=this.p.soundSettles?.()||0;if(wait>0){this.audioSnapshot('wait-for-sound',utterance);this.p.timer(go,wait);}else go();
   }
