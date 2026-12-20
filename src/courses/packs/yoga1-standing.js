@@ -309,7 +309,7 @@ export default {
         },
         {
           "state": "HOLD",
-          "seconds": 8,
+          "seconds": 30,
           "pose": "arms-wide",
           "show": "保持平舉，感覺頭頂往上，腳掌穩定往下。",
           "say": "頭頂往上，腳掌往下。"
@@ -379,7 +379,7 @@ export default {
         },
         {
           "state": "HOLD",
-          "seconds": 12,
+          "seconds": 30,
           "pose": "reach-up",
           "show": "保持雙手上舉，感受身體被晨光喚醒，呼吸穩定流動。",
           "say": "保持山式，穩定呼吸。"
@@ -1399,7 +1399,7 @@ export default {
         },
         {
           "state": "HOLD",
-          "seconds": 8,
+          "seconds": 25,
           "pose": "warrior-2",
           "show": "眼睛看向前手指尖，胸口打開，持續穩定呼吸。",
           "say": "看向前手，胸口打開。"
@@ -1484,7 +1484,7 @@ export default {
         },
         {
           "state": "HOLD",
-          "seconds": 8,
+          "seconds": 20,
           "pose": "tree-left",
           "show": "右腳往下踩，頭頂往上延伸，眼睛看前方一點。",
           "say": "踩穩，往上延伸。"
@@ -1505,7 +1505,7 @@ export default {
         },
         {
           "state": "HOLD",
-          "seconds": 8,
+          "seconds": 20,
           "pose": "tree-right",
           "show": "左腳往下踩，頭頂往上延伸，保持呼吸。",
           "say": "踩穩，保持呼吸。"
@@ -1570,7 +1570,7 @@ export default {
         },
         {
           "state": "HOLD",
-          "seconds": 8,
+          "seconds": 25,
           "pose": "triangle-right",
           "show": "胸口朝前打開，雙腿打直，保持呼吸。",
           "say": "胸口打開，雙腿打直。"
@@ -1591,7 +1591,7 @@ export default {
         },
         {
           "state": "HOLD",
-          "seconds": 8,
+          "seconds": 25,
           "pose": "triangle-left",
           "show": "胸口朝前打開，雙腿打直，保持呼吸。",
           "say": "胸口打開，保持呼吸。"
@@ -1682,6 +1682,90 @@ export default {
           "say": "肚子往內收。"
         },
         {
+          "state": "MOVEMENT",
+          "seconds": 2,
+          "pose": "cow",
+          "show": "吸氣，腹部往下、胸口和頭往上（牛式）。",
+          "say": "吸氣，抬頭塌腰。"
+        },
+        {
+          "state": "HOLD",
+          "seconds": 5,
+          "pose": "cow",
+          "show": "胸口往前打開，肩膀遠離耳朵。",
+          "say": "胸口打開。"
+        },
+        {
+          "state": "MOVEMENT",
+          "seconds": 2,
+          "pose": "cat",
+          "show": "吐氣，背往上拱、頭往下看肚子（貓式）。",
+          "say": "吐氣，拱背低頭。"
+        },
+        {
+          "state": "HOLD",
+          "seconds": 5,
+          "pose": "cat",
+          "show": "肚子往內收，背像拱起的貓。",
+          "say": "肚子往內收。"
+        },
+        {
+          "state": "MOVEMENT",
+          "seconds": 2,
+          "pose": "cow",
+          "show": "吸氣，腹部往下、胸口和頭往上（牛式）。",
+          "say": "吸氣，抬頭塌腰。"
+        },
+        {
+          "state": "HOLD",
+          "seconds": 5,
+          "pose": "cow",
+          "show": "胸口往前打開，肩膀遠離耳朵。",
+          "say": "胸口打開。"
+        },
+        {
+          "state": "MOVEMENT",
+          "seconds": 2,
+          "pose": "cat",
+          "show": "吐氣，背往上拱、頭往下看肚子（貓式）。",
+          "say": "吐氣，拱背低頭。"
+        },
+        {
+          "state": "HOLD",
+          "seconds": 5,
+          "pose": "cat",
+          "show": "肚子往內收，背像拱起的貓。",
+          "say": "肚子往內收。"
+        },
+        {
+          "state": "MOVEMENT",
+          "seconds": 2,
+          "pose": "cow",
+          "show": "吸氣，腹部往下、胸口和頭往上（牛式）。",
+          "say": "吸氣，抬頭塌腰。"
+        },
+        {
+          "state": "HOLD",
+          "seconds": 5,
+          "pose": "cow",
+          "show": "胸口往前打開，肩膀遠離耳朵。",
+          "say": "胸口打開。"
+        },
+        {
+          "state": "MOVEMENT",
+          "seconds": 2,
+          "pose": "cat",
+          "show": "吐氣，背往上拱、頭往下看肚子（貓式）。",
+          "say": "吐氣，拱背低頭。"
+        },
+        {
+          "state": "HOLD",
+          "seconds": 5,
+          "pose": "cat",
+          "show": "肚子往內收，背像拱起的貓。",
+          "say": "肚子往內收。"
+        },
+        {
           "state": "TRANSITION",
           "seconds": 3,
           "pose": "table",
@@ -1745,7 +1829,7 @@ export default {
         },
         {
           "state": "HOLD",
-          "seconds": 10,
+          "seconds": 45,
           "pose": "child",
           "show": "額頭靠地，肩膀放鬆，慢慢呼吸。",
           "say": "額頭靠地，慢慢呼吸。"
@@ -1811,7 +1895,7 @@ export default {
         },
         {
           "state": "HOLD",
-          "seconds": 8,
+          "seconds": 20,
           "pose": "cobra",
           "show": "肩膀往下放，手肘微彎靠身體。",
           "say": "肩膀往下，手肘微彎。"
@@ -1883,7 +1967,7 @@ export default {
         },
         {
           "state": "HOLD",
-          "seconds": 8,
+          "seconds": 30,
           "pose": "down-dog",
           "show": "雙手推地，背拉長，腳跟往下。",
           "say": "雙手推地，背拉長。"
