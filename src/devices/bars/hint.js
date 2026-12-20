@@ -24,8 +24,8 @@ export function setupHintDisplay({document,getHint,getFrame,isPlaying,isCameraAc
   const numeric=hint?.values,metric=numeric&&Number.isFinite(numeric.measured)?`影像角度 ${Math.round(numeric.measured)}° · 參考 ${Math.round(numeric.target)}°`:'';
   // 「口令，呼吸，都寫在下方文字」: the step's cue (when the first line is a hint, not the cue itself) and the lesson's breath.
   // One line is narrow on a phone, so the two take turns every LESSON_TURN_MS.
-  // 「補建議保持、主要訓練、注意事項」: a lesson's card (the eight poses of the original page) takes its turns too, 注意事項 a sentence at a time.
-  const l=frame.lesson,lessonParts=!frame.complete&&playing?[hint&&message!==frame.cue&&frame.cue?`口令：${frame.cue}`:'',l.breath?`呼吸：${l.breath}`:'',l.hold?`建議保持：${l.hold} 秒`:'',l.muscle?`主要訓練：${l.muscle}`:'',
+  // 「補建議保持、主要訓練、注意事項」「確保她提供的資訊都進來」: a lesson's card (its whole-pose 口令 too) (the eight poses of the original page) takes its turns too, 注意事項 a sentence at a time.
+  const l=frame.lesson,lessonParts=!frame.complete&&playing?[hint&&message!==frame.cue&&frame.cue?`口令：${frame.cue}`:'',l.breath?`呼吸：${l.breath}`:'',l.poseCue&&l.poseCue!==message?`口令：${l.poseCue}`:'',l.hold?`建議保持：${l.hold} 秒`:'',l.muscle?`主要訓練：${l.muscle}`:'',
    ...sentences(l.caution).map(c=>`注意事項：${c}`)].filter(Boolean):[];
   const lessonText=lessonParts.length?[lessonParts[Math.floor(now()/LESSON_TURN_MS)%lessonParts.length]]:[];
   const detail=[hint?.tally||'',...lessonText,metric,hint?.supplement?.message?`AI：${hint.supplement.message}`:''].filter(Boolean).join(' · ');

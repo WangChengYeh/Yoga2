@@ -129,3 +129,18 @@ test('a floor lesson compares the coach seen from her side, lying the way the pe
   const r = c.update(lm, coach, 'k', 0, 1, null, true);
   assert.ok(r.coach[0][0] < r.coach[23]?.[0] || r.coach[0][0] < .5, 'the ideal skeleton has its head on the person\'s side');
 });
+
+// 「確保她提供的資訊都進來」: every pose of the original page is in a lesson, with all of its card: 建議保持, 呼吸, 主要訓練,
+// 注意事項 and 口令 (its 目標骨架 is the coach herself, by the person's choice: the comparison uses her bones).
+test('every field of the original page\'s eight poses is in a lesson', async () => {
+  const { POSE_INFO } = await import('../src/coach/watch/pose-compare.js'), { ALL_LESSONS } = await import('../src/coach/lesson/course.js');
+  for (const [name, info] of Object.entries(POSE_INFO)) {
+    const ls = Object.values(ALL_LESSONS).filter(l => infoOf(l.name)?.name === name);
+    assert.ok(ls.length, `${name}: a lesson`);
+    for (const l of ls) {
+      assert.equal(l.hold, info.sec, `${l.name} 建議保持`); assert.equal(l.muscle, info.muscle, `${l.name} 主要訓練`);
+      assert.equal(l.caution, info.caution, `${l.name} 注意事項`); assert.equal(l.poseCue, info.cue, `${l.name} 口令`);
+      assert.ok(l.breath.includes(info.breath), `${l.name} 呼吸`);
+    }
+  }
+});

@@ -37,13 +37,13 @@ test('口令 and 呼吸 are written on the second line while the lesson plays', 
 // 「補建議保持、主要訓練、注意事項」: the eight poses' cards take their turns on the second line.
 test('建議保持, 主要訓練 and 注意事項 take their turns on the second line in the eight poses', async ()=>{
  const {ALL_LESSONS}=await import('../src/coach/lesson/course.js');
- const cards=Object.values(ALL_LESSONS).filter(l=>l.hold&&l.muscle&&l.caution).map(l=>l.name).sort();
+ const cards=Object.values(ALL_LESSONS).filter(l=>l.hold&&l.muscle&&l.caution&&l.poseCue).map(l=>l.name).sort();
  assert.deepEqual(cards,['三角式','下犬式','嬰兒式','山式暖身','晨光山式','樹式','眼鏡蛇式','戰士二式','貓牛式'].sort());
  const tree=ALL_LESSONS['y1-tree'],seen=new Set();let now=0;const nodes=new Map();
  const document={hidden:false,getElementById(id){if(!nodes.has(id))nodes.set(id,{textContent:'',hidden:true,dataset:{},title:''});return nodes.get(id);},addEventListener(){},removeEventListener(){}};
  const panel=setupHintDisplay({document,getHint:()=>null,getFrame:()=>({lesson:tree,localTime:3,complete:false,cue:'單腳站穩。',label:'停留'}),isPlaying:()=>true,isCameraActive:()=>true,now:()=>now,setTimer:()=>1,clearTimer(){}});
  for(now=0;now<60000;now+=5000){panel.refresh();seen.add(nodes.get('stage-hint-values').textContent);}
- assert.ok(seen.has('建議保持：20 秒'),[...seen].join(' | '));assert.ok(seen.has('主要訓練：單腳平衡、臀中肌、核心'));
+ assert.ok(seen.has('建議保持：20 秒'),[...seen].join(' | '));assert.ok(seen.has('口令：單腳站穩，雙手在頭頂合掌，視線固定。'));assert.ok(seen.has('主要訓練：單腳平衡、臀中肌、核心'));
  assert.ok(seen.has('注意事項：腳掌貼大腿內側或小腿，避開膝蓋關節')&&seen.has('注意事項：站不穩先扶牆，左右各做一次。'));assert.ok([...seen].some(t=>t.startsWith('呼吸：')));
  panel.dispose();
 });
