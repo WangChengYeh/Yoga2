@@ -1,7 +1,7 @@
 // Pure functions over the level data: numbers, chapters, gate places, what is open.
 // They take the data as arguments, so the tests can run them on 100 made-up levels.
 
-import { HILL_SPOT } from './hill.js?v=0.19.44';
+import { HILL_SPOT, ROAD_UP, onHill } from './hill.js?v=0.19.44';
 
 // Levels in play order, each with its number (1…), chapter and place in the chapter.
 export function levelOrder(levels, chapters) {
@@ -191,9 +191,17 @@ function along(from, to) {
     for (let v = 0; v < n; v++) if (!done[v] && v !== u && link(u, v)) { const d = dist[u] + Math.hypot(pts[v][0] - pts[u][0], pts[v][1] - pts[u][1]); if (d < dist[v] - 1e-9) { dist[v] = d; prev[v] = u; } } }
   const way = []; for (let v = 1; v >= 0; v = prev[v]) way.unshift(pts[v]); return way;
 }
-/** Her way to a spot (a door, a taxi stop, a kitten): onto the nearest walkway, along the walkways, off it to the spot. */
+// The hill on foot (issue 1366: 「要可以走路上山」): up the road the taxi takes, from where it leaves the car's road to the top,
+// a point every UP_EVERY samples; up there it is open. Her height on it is the road's (hill.js groundAt).
+const UP_EVERY = 4, UP_TOP = ROAD_UP.samples.findIndex(([x, z]) => onHill({ x, z }));
+const UP_WAY = Object.freeze(ROAD_UP.samples.slice(0, UP_TOP + 1).filter((_, i) => i % UP_EVERY === 0 || i === UP_TOP).map(([x, z]) => Object.freeze([x, z])));
+/** Her way to a spot (a door, a taxi stop, a kitten, the tower): onto the nearest walkway, along the walkways, off it to the
+ *  spot; to the hill and down from it, along the road up. */
 export function routeTo(from, spot) {
-  if (spot.hill) return [[spot.x, spot.z]]; // up there it is open; from the town the taxi brings her (play-mode.js goTo)
+  const up = Boolean(spot.hill) || onHill(spot), there = onHill(from), foot = { x: UP_WAY[0][0], z: UP_WAY[0][1] };
+  if (up && there) return [[spot.x, spot.z]]; // up there it is open
+  if (up) return [...routeTo(from, foot), ...UP_WAY.slice(1), [spot.x, spot.z]];
+  if (there) return [...[...UP_WAY].reverse(), ...routeTo(foot, spot)];
   const points = [], near = STREET / 2 + .6;
   // Out on the car's road beside the town (got out of the taxi, issue 864): along it to the end of the nearest street first, not
   // straight through the houses.
