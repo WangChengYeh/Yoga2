@@ -25,7 +25,9 @@ function sample(time, { feet = null, arm = {}, aspect = .75 } = {}) {
   }
   return { landmarks: [p], brightness: 100, capturedAt: 0, mirrored: false };
 }
-const judge = (time, options) => evaluatePose(sample(time, options), courseFrame(time), { playing: true, now: 0, aspect: .75 });
+// 骨架對齊比對 (issue 1445): the person against the coach doing the course (the same sample without mistakes).
+const { comparedWith } = await import('./helpers/pose-samples.js');
+const judge = (time, options = {}) => evaluatePose(sample(time, options), courseFrame(time), { playing: true, now: 0, aspect: .75, compared: comparedWith(sample(time, options).landmarks[0], sample(time, { aspect: options.aspect }).landmarks[0]) });
 
 test('基本課程二 is chosen by ?course=basic2 and holds three standing lessons', () => {
   assert.equal(COURSE.id, 'basic2');
@@ -74,20 +76,13 @@ test('a person who follows the coach is matched in every hold', () => {
   }
 });
 
-test('mistakes get the right hint', () => {
-  // Cactus with straight arms out to the side: elbows not bent.
-  const frame = courseFrame(9);
-  const flat = sample(9); for (const [e, w, s] of [[13, 15, 1], [14, 16, -1]]) { flat.landmarks[0][w].x = flat.landmarks[0][e].x + s * .14; flat.landmarks[0][w].y = flat.landmarks[0][e].y; }
-  const codes = evaluatePose(flat, frame, { playing: true, now: 0, aspect: .75 }).hints.map((h) => h.code);
-  assert.ok(codes.includes('left-elbow-angle') && codes.includes('right-elbow-angle'), codes.join());
-  // Alternate: the wrong hand raised.
-  const wrong = judge(18 + 6, { arm: { left: .12, right: Math.PI - .24 } }).hints.map((h) => h.code);
-  assert.ok(wrong.includes('left-arm-elevation') && wrong.includes('right-arm-elevation'), wrong.join());
-  // Alternate: a lower but clearly raised arm is fine; a half-raised one is not.
-  assert.equal(judge(18 + 6, { arm: { left: 136 * Math.PI / 180 } }).status, 'matched');
-  assert.ok(judge(18 + 6, { arm: { left: 100 * Math.PI / 180 } }).hints.some((h) => h.code === 'left-arm-elevation'));
-  // Star with feet together.
-  const together = judge(44 + 10, { feet: 0 });
-  assert.equal(together.status, 'correction'); assert.ok(together.hints.some((h) => h.code === 'feet-width'));
-  assert.match(together.hints.find((h) => h.code === 'feet-width').message, /雙腳/);
+test('mistakes get the right hint: the joint most off, by its cue (issue 1445)', () => {
+  // Cactus with straight arms out to the side: an elbow is the one told.
+  const frame = courseFrame(9), flat = sample(9); for (const [e, w, s] of [[13, 15, 1], [14, 16, -1]]) { flat.landmarks[0][w].x = flat.landmarks[0][e].x + s * .14; flat.landmarks[0][w].y = flat.landmarks[0][e].y; }
+  const cactus = evaluatePose(flat, frame, { playing: true, now: 0, aspect: .75, compared: comparedWith(flat.landmarks[0], sample(9).landmarks[0]) });
+  assert.equal(cactus.status, 'correction'); assert.match(cactus.hints[0].code, /^joint-(lel|rel)$/);
+  // Alternate: the wrong hand raised: a shoulder.
+  const wrong = judge(18 + 6, { arm: { left: .12, right: Math.PI - .24 } }); assert.equal(wrong.status, 'correction'); assert.match(wrong.hints[0].code, /^joint-(lsh|rsh|lel|rel)$/);
+  // Star with feet together: a hip or a knee.
+  const together = judge(44 + 10, { feet: 0 }); assert.equal(together.status, 'correction'); assert.match(together.hints[0].code, /^joint-(lhip|rhip|lknee|rknee|lank|rank)$/);
 });

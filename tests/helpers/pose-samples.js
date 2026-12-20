@@ -15,3 +15,8 @@ export function poseSample(time=8,{capturedAt=0,aspect=.75,armOffset=0,mirror=fa
  if(mirror)for(const point of p)point.x=1-point.x;
  return {landmarks:[p],brightness:100,capturedAt,aspect,mirrored:mirror,context:{key:'test',frame,playing:true}};
 }
+
+// 骨架對齊比對 (issue 1445): the coach's pose as skeleton.js gives her bones ([x, y up, z]), and one comparison of a person with her.
+import { evaluate, pointsOf } from '../../src/coach/watch/pose-compare.js';
+export const bonesOf=landmarks=>landmarks.map(p=>[p.x,-p.y,0]);
+export const comparedWith=(person,coach)=>evaluate(pointsOf(person),pointsOf(coach));

@@ -4,7 +4,7 @@ import { setupCameraPreviewLayout } from '../../devices/display/camera-preview-l
 import { createBars } from '../../devices/bars/index.js?v=0.19.66';
 import { HintManager } from '../talk/hint-manager.js?v=0.19.66';
 import { PoseEvaluationEngine } from './pose-evaluation.js?v=0.19.66';
-import { createPoseCompare, infoOf } from './pose-compare.js?v=0.19.66';
+import { createPoseCompare, infoOf, withCompare } from './pose-compare.js?v=0.19.66';
 import { createPoseDebugOverlay } from './pose-debug.js?v=0.19.66';
 import { CAMERA_FPS, cameraPreferences } from '../../devices/stage-camera/camera-settings.js?v=0.19.66';
 import { humanObservation, humanContext } from '../talk/coach-context.js?v=0.19.66';
@@ -90,14 +90,15 @@ export function setupPosePanel({ coachPoints=()=>null /* her bones now in camera
       }
       const people=data.landmarks||[];
       const aspect=video.videoWidth/video.videoHeight||1;if(people.length===1&&data.context?.frame)learnStanding(standing,people[0],data.context.frame,aspect);
-      const scores=people.length===1?poseScores(people[0],data.context?.frame,aspect,data.worldLandmarks?.[0],standing):{inFrame:0,match:0,parts:{}};
-      showScores(scores);
-      // 骨架對齊比對 (pose-compare.js, issue 1445): her skeleton now against the person's, in the skeleton view.
+      // 骨架對齊比對 (pose-compare.js, issue 1445): her skeleton now against the person's. Its score is 像教練, its joint most
+      // off is the hint and the voice (「也換成它的」); 在鏡頭 stays pose-score.js's.
       const move=data.context?.frame?.lesson,compared=people.length===1&&move?compare.update(people[0],coachPoints()?.points,move.id,now):(compare.reset(),null);
+      const scores=withCompare(people.length===1?poseScores(people[0],data.context?.frame,aspect,data.worldLandmarks?.[0],standing):{inFrame:0,match:0,parts:{}},compared);
+      showScores(scores);
       debugOverlay.update(data,now,compared,infoOf(move?.name));
       if (!isFreshResult(data, getKey(), now)) { resetEvaluation(); feedback('等待目前課程的新關節資料。'); return; }
       const started=performance.now();
-      const stable=evaluator.update(data,data.context.frame,{now,playing:data.context.playing,aspect:video.videoWidth/video.videoHeight,standing});
+      const stable=evaluator.update(data,data.context.frame,{now,playing:data.context.playing,aspect:video.videoWidth/video.videoHeight,standing,compared});
       const observation=evaluator.raw||stable;
       const finished=performance.now();onEvaluationTiming(started,finished);
       clearTimer(evaluationTimer);

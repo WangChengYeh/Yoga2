@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import { loadCharacter, position } from './helpers/character.js';
 import { prepareStandingCoach } from '../src/coach/lesson/rig.js';
 import { ALL_LESSONS } from '../src/coach/lesson/course.js';
-import { evaluatePose } from '../src/coach/watch/pose-evaluation.js';
+import { coursePoseTarget } from '../src/coach/watch/pose-evaluation.js';
 import { poseScores, learnStanding } from '../src/coach/watch/pose-score.js';
-import { bodyMetrics, Standing, LEGS } from '../src/coach/watch/pose-body.js';
+import { bodyMetrics, bodyChecks, Standing, LEGS } from '../src/coach/watch/pose-body.js';
 
 // The coach as the camera would see her: her bones as MediaPipe joints (image points and 3D world
 // points: x toward her left, y down, z away from the camera).
@@ -29,8 +29,9 @@ async function camera() {
   };
 }
 const holdMid = (id, n = 0) => { const [s, e] = ALL_LESSONS[id].holds[n]; return (s + e) / 2; };
-const judge = (id, t, { image, world }) => evaluatePose({ capturedAt: 1000, landmarks: [image], worldLandmarks: [world] },
-  { lesson: ALL_LESSONS[id], localTime: t, complete: false }, { now: 1000, playing: true, aspect: 1 });
+// The 3D checks themselves (bodyChecks: the AI's parts, pose-score.js). Since issue 1445 the hint is 骨架對齊比對's, not theirs.
+const judge = (id, t, { image, world }) => { const target = coursePoseTarget({ lesson: ALL_LESSONS[id], localTime: t }).body, metrics = bodyMetrics(world, { points: image, aspect: 1, target });
+  return { valid: Boolean(metrics), code: metrics ? 'measured' : 'no-3d', message: '', hints: bodyChecks(target, metrics).filter(c => c[4] > c[5]).map(c => ({ code: c[0], message: c[7] })) }; };
 const BODY = /fold-more|squat-deeper|knee-bend|twist-direction/;
 
 test('camera checks for fold, squat, twist and lunge: the coach doing the pose passes; standing still does not', async () => {
@@ -57,8 +58,8 @@ test('a twist the wrong way is told which way to turn; the person\'s own left an
 
 test('without 3D joints (an older camera engine) the new checks rest instead of guessing', async () => {
   const see = await camera(), t = holdMid('y1-squat'), { image } = see('y1-squat', t);
-  const result = evaluatePose({ capturedAt: 1000, landmarks: [image] }, { lesson: ALL_LESSONS['y1-squat'], localTime: t, complete: false }, { now: 1000, playing: true, aspect: 1 });
-  assert.equal(result.valid, true); assert.deepEqual(result.hints.filter((h) => BODY.test(h.code)), []);
+  const target = coursePoseTarget({ lesson: ALL_LESSONS['y1-squat'], localTime: t }).body;
+  assert.deepEqual(bodyChecks(target, bodyMetrics(null, { points: image, aspect: 1, target })).filter((c) => BODY.test(c[0]) && c[4] > c[5]), []);
 });
 
 // Issue 903: the number says how much of the pose is done. The same question is asked of the real camera by scripts/score-check.mjs.

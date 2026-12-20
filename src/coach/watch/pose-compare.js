@@ -97,6 +97,13 @@ export function smooth(prev, raw, a = SMOOTH) {
   return out;
 }
 
+/** 像教練 (0–9) and the AI's worst part from the comparison (「也換成它的」): the score's tenths, the joint most off and its cue. */
+export function withCompare(scores, compared) {
+  if (!compared) return { ...scores, match: 0, worst: null };
+  const off = compared.worst && compared.worst.diff > CLOSE;
+  return { ...scores, match: Math.max(0, Math.min(9, Math.round(compared.score / 100 * 9))), score: Math.round(compared.score),
+    worst: off ? { part: compared.worst.j.key, advice: compared.worst.j.cue } : null };
+}
 /** One lesson's comparison as it goes: smoothed points, seconds held at 85 % and over, the last 360 scores, when to say a cue. */
 export function createPoseCompare({ now = () => performance.now() } = {}) {
   let user = null, last = null, held = 0, history = [], latest = null, lastVoice = -Infinity, scope = null;
