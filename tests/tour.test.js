@@ -56,11 +56,11 @@ test('issue 1389: 純瑜伽 teaches every course in the yoga hall, whole, one af
     const tour = createTour({ levels: () => [], at: () => ({}), go() {}, inTown: () => outside, toTown() {}, dispatch() {}, speaking: () => false, say: t => said.push(t), onRuntime() {},
       courses: () => courses, teach: c => { taughtList.push(c.id); ticks = 0; }, taught: () => ++ticks > 8 });
     return { tour, taughtList, said, sleep: async () => { if (leaveAt && taughtList.length === leaveAt && ticks === 3) outside = true; } }; };
-  const all = make(); assert.deepEqual(await all.tour.yoga({ sleep: all.sleep }), { taught: 3, of: 3, stopped: null }); assert.deepEqual(all.taughtList, ['b1', 'b2', 'w']); assert.match(all.said.at(-1), /純瑜伽結束，3 堂/); assert.equal(all.tour.on, false);
+  const all = make(); assert.deepEqual(await all.tour.yoga({ sleep: all.sleep }), { taught: 3, of: 3, stopped: null }); assert.deepEqual(all.taughtList, ['b1', 'b2', 'w']); assert.match(all.said.at(-1), /Yoga 結束，3 堂/); assert.equal(all.tour.on, false);
   const left = make({ leaveAt: 2 }); assert.deepEqual(await left.tour.yoga({ sleep: left.sleep }), { taught: 1, of: 3, stopped: 'left' });
   const p = page(); p.document.getElementById('yoga-start'); const calls = []; let finish;
   const flow = { tourRunning: false, tour() {}, yoga() { calls.push('yoga'); this.tourRunning = true; return new Promise(r => { finish = () => { this.tourRunning = false; r({ taught: 8, of: 8, stopped: null }); }; }); }, stopTour() { calls.push('stop'); this.tourRunning = false; finish(); return true; } };
   setupMenu({ document: p.document, pause: { hold() {}, release() {} }, levels: () => flow }); const b = p.els['yoga-start'];
-  const running = b.on.click(); assert.equal(b.textContent, '停止純瑜伽'); await b.on.click(); await running; assert.deepEqual(calls, ['yoga', 'stop']); assert.match(b.textContent, /^純瑜伽：/);
-  assert.match(readFileSync('src/index.html', 'utf8'), /id="yoga-start"[^>]*>純瑜伽/); assert.match(readFileSync('src/app.js', 'utf8'), /!levels\?\.tourRunning\) \{/, 'no dance in the town between the courses');
+  const running = b.on.click(); assert.equal(b.textContent, '停止 Yoga'); await b.on.click(); await running; assert.deepEqual(calls, ['yoga', 'stop']); assert.match(b.textContent, /^Yoga：/);
+  assert.match(readFileSync('src/index.html', 'utf8'), /id="yoga-start"[^>]*>Yoga：/); assert.match(readFileSync('src/app.js', 'utf8'), /!\/\^\(level\|yoga\):\/\.test\(COURSE\.id\)\) \{/, 'no dance in the town between the courses, nor after 第 1 關 (issue 1391)');
 });
