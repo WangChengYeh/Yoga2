@@ -44,3 +44,16 @@ test('「I expect my phone will full screen the map」: farthest out, from the t
     const edge = townFit(SIZE, { fov: 35, aspect }, { x: 30, z: 2.25 }), h = edge * t, [a] = tall ? [h] : [h * aspect]; assert.ok(a / 2 >= 30 + 43 - 1e-6, 'at the edge: the far side too');
   }
 });
+
+// Issue 1400 「Zoom out 要可以點到鐵塔」: the farthest map view reaches the tower's hill, past the town's road.
+test('issue 1400: zoomed out on the map, the tower on its hill is on the screen, upright phone and wide', async () => {
+  const { townFit: fit } = await import('../src/devices/stage-camera/map-view.js');
+  const { TOWN_EXTENT, HILL, HILL_SPOT } = await import('../src/coach/roam/hill.js');
+  assert.ok(TOWN_EXTENT.x1 >= HILL.mid.x + HILL.half.x && TOWN_EXTENT.x1 > HILL_SPOT.cx, 'the hill is in what the map reaches');
+  for (const [aspect, at] of [[.46, { x: 0, z: 0 }], [2.17, { x: 0, z: 0 }], [.46, { x: -30, z: 10 }]]) {
+    const d = fit(TOWN_EXTENT, { fov: 50, aspect }, at), t = Math.tan(25 * Math.PI / 180);
+    const alongLong = d * t * (aspect < 1 ? 1 : aspect);   // half of the screen's long side, at the ground, seen from above
+    assert.ok(alongLong >= Math.abs(HILL_SPOT.cx - at.x) - 1e-9, `the tower within reach at aspect ${aspect} from ${at.x}: ${alongLong.toFixed(1)} m ≥ ${Math.abs(HILL_SPOT.cx - at.x).toFixed(1)}`);
+  }
+  assert.match((await import('node:fs')).readFileSync('src/coach/roam/play-mode.js', 'utf8'), /const TOWN_SIZE = TOWN_EXTENT;/, 'the map is given that extent');
+});
