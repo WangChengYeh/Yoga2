@@ -90,7 +90,7 @@ export function setupSoundUnlock({ window: w = globalThis.window, onRuntime = ()
   function onGesture() { tapped = true; if (blocked) { resume(); unlock({ silent: false }); } else unlock(); }
   function listen() { if (listening || !doc) return; listening = true; gestureOff = EVENTS.map(e => onDocument(doc, e, onGesture, true)); }
   listen();
-  if (w?.addEventListener) for (const e of EVENTS) onDocument(w, e, revive, true); // every later tap starts a paused sound again
+  if (w?.addEventListener) for (const e of EVENTS) onDocument(w, e, () => { if (ran) floor.tap(); }, true); // every later tap starts a paused sound again, within the tap (floor.js tap, issue 1406)
   function resume() {
     if (waiting.size) { revive(); if (!blocked) return true; }
     const b = blocked; if (!b) return false;
