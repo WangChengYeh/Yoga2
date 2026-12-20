@@ -118,3 +118,16 @@ test('a pack pose can lift a foot to the thigh (tree) and hinge to the side (til
   const k = template(); k.poses['triangle-right'].tilt = 200; const big = readPack(k).lessons.find((x) => x.name === '三角式');
   assert.equal(Math.round(big.motion(mid(big, 0)).tilt * 180 / Math.PI), 80, 'tilt kept within 80°');
 });
+
+// 「改成建議秒數，課程會變長」: in the original page's eight poses, she holds for its 建議保持, each side once
+// (貓牛式: cow and cat in turn, 40 s in all).
+test('the eight poses hold for the original page\'s 建議保持, each side once', async () => {
+  const { ALL_LESSONS } = await import('../src/courses/index.js');
+  const ls = Object.values(ALL_LESSONS).filter((l) => l.hold);
+  assert.equal(ls.length, 9);
+  for (const l of ls) {
+    const sides = {};
+    for (const [start, end, key] of l.holds) { const t = (start + end) / 2, m = l.motion(t), side = m.tree?.left || m.tilt > 0 ? 'left' : m.tree?.right || m.tilt < 0 ? 'right' : 'one'; sides[side] = (sides[side] || 0) + (end - start); }
+    for (const [side, seconds] of Object.entries(sides)) assert.equal(Math.round(seconds), l.hold, `${l.name} ${side}`);
+  }
+});
