@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { JOINTS, angle, torso, alignCoach, idealCoach, learnLengths, LIMBS, evaluate, hintOf, smooth, pointsOf, coachPointsOf, createPoseCompare, infoOf, HISTORY } from '../src/coach/watch/pose-compare.js';
+import { compareText, finishedText, tally, JOINTS, angle, torso, alignCoach, idealCoach, learnLengths, LIMBS, evaluate, hintOf, smooth, pointsOf, coachPointsOf, createPoseCompare, infoOf, HISTORY } from '../src/coach/watch/pose-compare.js';
 import { drawPoseCompare } from '../src/coach/watch/pose-debug.js';
 
 // Its 山式 (the page's own drawing of the pose).
@@ -38,16 +38,18 @@ test('seconds held at 85 % and over, the last 360 scores, a new move starts over
   assert.equal(c.diagnostics.joints.lel.length, 3);
   assert.equal(infoOf('晨光山式').name, '山式'); assert.equal(infoOf('戰士二式').sec, 25); assert.equal(infoOf('深蹲'), null);
 });
-test('the skeleton view draws both skeletons, the ring with its words mirrored back, the score, the hint and the curve', () => {
+// 「camera 跟之前比就是多一副完美骨架，跟最大誤差紅圈」: on the camera only the two skeletons and the ring with the joint's name.
+test('the camera shows the two skeletons and the ring, nothing else; the numbers are words under it', () => {
   const calls = []; const ctx = new Proxy({}, { get: (t, k) => k in t ? t[k] : (...a) => { calls.push([k, ...a]); }, set: (t, k, v) => { t[k] = v; return true; } });
   const user = { ...mountain, 15: [.30, .40], 19: [.24, .436] }, ev = evaluate(user, mountain);
   const cmp = { ...ev, user, coach: alignCoach(mountain, user), held: 2, history: [50, 60, 70], hint: hintOf(ev) };
-  const r = drawPoseCompare(ctx, { width: 1000, height: 700 }, cmp, 0, { info: infoOf('山式') }); // a landscape camera: room for the table
+  const r = drawPoseCompare(ctx, { width: 1000, height: 700 }, cmp, 0, { info: infoOf('山式') });
   assert.equal(r.ring.label, '左肘', 'the ring names the joint, no degrees');
-  const texts = calls.filter(c => c[0] === 'fillText').map(c => c[1]);
-  for (const t of ['關節', '目標', '未偵測']) assert.ok(!texts.includes(t), `no joint table on the picture (${t}): numbers are for the bundle`);
-  assert.ok(!texts.some(t => /\d+°/.test(t)), 'no degrees on the picture');
-  for (const t of [`${Math.round(ev.score)}%`, '保持 ≥85%：2.0 / 30 秒', hintOf(ev).text, '左肘']) assert.ok(texts.includes(t), t);
+  assert.deepEqual(calls.filter(c => c[0] === 'fillText').map(c => c[1]), ['左肘'], 'no score, seconds, curve or hint on the camera');
+  assert.equal(calls.filter(c => c[0] === 'fillRect').length, 0, 'no boxes');
+  assert.ok(calls.some(c => c[0] === 'scale' && c[1] === -1), 'words mirrored back');
+  assert.match(readFileSync('src/coach/watch/pose-panel.js', 'utf8'), /compare\.update\(people\[0\],coachPoints\(\)\?\.points,move\.id,now,aspect,data\.capturedAt\)/);
+  assert.equal(compareText('左手肘伸直。', { score: 71.4, held: 2.04 }), '左手肘伸直。（吻合 71%・保持 2.0 秒）');
   const c = createPoseCompare(), lm = []; for (const [k, [x, y]] of Object.entries(user)) lm[k] = { x, y, visibility: 1 };
   const her = []; for (const [k, [x, y]] of Object.entries(mountain)) her[k] = [x, -y, 0];
   for (let t = 0; t <= 1200; t += 100) c.update(lm, her, 'a', t, 1, t - 40);
@@ -97,4 +99,16 @@ test('the ideal skeleton: the person\'s own bone lengths at her angles; who does
   const lengths = learnLengths({}, u), short = { ...u, 15: [u[13][0] + (u[15][0] - u[13][0]) * .3, u[13][1] + (u[15][1] - u[13][1]) * .3] };
   const kept = idealCoach(mountain, short, lengths);
   assert.ok(Math.abs(Math.hypot(kept[15][0] - kept[13][0], kept[15][1] - kept[13][1]) - Math.hypot(u[15][0] - u[13][0], u[15][1] - u[13][1])) < 1e-9);
+});
+
+// 「時間軸的分數也是做完給的」: the curve comes after the move, in words.
+test('after a move: its average, best, seconds held and curve, in words', () => {
+  assert.deepEqual(tally([0, 50, 100, 100], 3.04), { average: 63, best: 100, held: 3, curve: '▁▁▁▅▅▅███████'.slice(0, 12) });
+  const c = createPoseCompare(), lm = []; for (const [k, [x, y]] of Object.entries(mountain)) lm[k] = { x, y, visibility: 1 };
+  const her = []; for (const [k, [x, y]] of Object.entries(mountain)) her[k] = [x, -y, 0];
+  for (let t = 0; t <= 2000; t += 100) c.update(lm, her, 'a', t);
+  assert.equal(c.finished, null, 'nothing before the move is done');
+  c.update(lm, her, 'b', 2100); const done = c.finished;
+  assert.equal(done.key, 'a'); assert.equal(done.at, 2000); assert.equal(done.best, 100); assert.equal(done.curve, '████████████');
+  assert.equal(finishedText(done, '山式'), `山式做完：平均吻合 100%，最高 100%，保持 ≥85% 共 ${done.held} 秒　████████████`);
 });

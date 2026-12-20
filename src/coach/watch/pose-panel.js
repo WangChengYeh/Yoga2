@@ -4,7 +4,7 @@ import { setupCameraPreviewLayout } from '../../devices/display/camera-preview-l
 import { createBars } from '../../devices/bars/index.js?v=0.19.72';
 import { HintManager } from '../talk/hint-manager.js?v=0.19.72';
 import { PoseEvaluationEngine } from './pose-evaluation.js?v=0.19.72';
-import { createPoseCompare, infoOf, withCompare } from './pose-compare.js?v=0.19.72';
+import { createPoseCompare, infoOf, withCompare, compareText, finishedText, tallyText } from './pose-compare.js?v=0.19.72';
 import { createPoseDebugOverlay } from './pose-debug.js?v=0.19.72';
 import { CAMERA_FPS, cameraPreferences } from '../../devices/stage-camera/camera-settings.js?v=0.19.72';
 import { humanObservation, humanContext } from '../talk/coach-context.js?v=0.19.72';
@@ -38,7 +38,8 @@ export function setupPosePanel({ coachPoints=()=>null /* her bones now in camera
   }
   let evaluationTimer=null;
   function resetEvaluation(){clearTimer(evaluationTimer);evaluationTimer=null;evaluator.reset();hints.reset();latestObservation=null;}
-  let key = null,latestObservation=null;
+  let key = null,latestObservation=null;const names=new Map();  // move id → its name, for the words after it
+  const FINISHED_SHOWN_MS=15000;  // the move just done stays in the words for the pause after it
   let summary = {valid:false,message:'',updatedAt:0};
   const getKey = () => feedbackKey(getFrame(), isPlaying());
   const clear = () => debugOverlay.clear();
@@ -92,7 +93,7 @@ export function setupPosePanel({ coachPoints=()=>null /* her bones now in camera
       const aspect=video.videoWidth/video.videoHeight||1;if(people.length===1&&data.context?.frame)learnStanding(standing,people[0],data.context.frame,aspect);
       // 骨架對齊比對 (pose-compare.js, issue 1445): her skeleton now against the person's. Its score is 像教練, its joint most
       // off is the hint and the voice (「也換成它的」); 在鏡頭 stays pose-score.js's.
-      const move=data.context?.frame?.lesson,compared=people.length===1&&move?compare.update(people[0],coachPoints()?.points,move.id,now,aspect,data.capturedAt):(compare.reset(),null);
+      const move=data.context?.frame?.lesson;if(move)names.set(move.id,move.name);const compared=people.length===1&&move?compare.update(people[0],coachPoints()?.points,move.id,now,aspect,data.capturedAt):(compare.reset(),null);
       const scores=withCompare(people.length===1?poseScores(people[0],data.context?.frame,aspect,data.worldLandmarks?.[0],standing):{inFrame:0,match:0,parts:{}},compared);
       showScores(scores);
       debugOverlay.update(data,now,compared,infoOf(move?.name));
@@ -107,7 +108,11 @@ export function setupPosePanel({ coachPoints=()=>null /* her bones now in camera
       const shown=display?{...stable,code:display.code,message:display.message,kind:display.kind}:stable;
       latestObservation=humanObservation(data,observation,shown,latestScores);
       onObservation(data,observation,shown);
-      feedback(shown.message,shown.kind);
+      // The words under the camera carry the comparison (「吻合度、保持秒數、曲線和提示框，都在下面文字」): the hint with its 吻合
+      // and 保持 while doing; between moves and after, the move just done with its curve. The voice says the hint alone.
+      const done=compare.finished;
+      if(done&&now-done.at<FINISHED_SHOWN_MS&&['transition','paused'].includes(stable.status))feedback(finishedText(done,names.get(done.key)),'observed');
+      else feedback(compareText(shown.message,shown.status==='correction'||shown.status==='matched'?compared:null),shown.kind);
     },
   });
   // 相機／骨架除錯畫面: when it is seen is debug-view.js's (issues 1415, 1421).
@@ -128,7 +133,11 @@ export function setupPosePanel({ coachPoints=()=>null /* her bones now in camera
     get memoryStatus(){const settings=session.stream?.getVideoTracks?.()[0]?.getSettings?.()||{};return {settings:preference.value,effective:effective(),processingFPSCap:Math.min(effective().camera,effective().analysis),fps:session.fpsDiagnostics,phase:session.phase,video:{width:video.videoWidth,height:video.videoHeight,negotiatedFPS:settings.frameRate??null,oneRGBAFrameBytesEstimate:video.videoWidth*video.videoHeight*4,decoderBuffersBytes:null},pipeline:session.diagnostics};},
     get aiContext(){return humanContext(latestObservation,{now:performance.now(),phase:session.phase,lesson:getFrame().lesson.id,videoWidth:video.videoWidth,videoHeight:video.videoHeight});},
     publishHint(hint,token){const accepted=hints.publish(hint,token);if(accepted)onHintChange();return accepted;},
-    get displayHint(){return hints.snapshot()||(summary.kind==='setup'?{id:'camera-state',code:'camera-state',source:'camera',kind:'setup',message:summary.message,timestamp:summary.updatedAt,expiresAt:Infinity,context:{scope:getKey(),generation:0}}:null);},
+    // The bar under the coach shows the hint with 吻合 and 保持, or the move just done with its curve (「都在下面文字」); the voice reads hints alone.
+    get displayHint(){const h=hints.snapshot(),c=compare.latest,done=compare.finished;
+      if(summary.kind==='observed'&&done&&summary.message===finishedText(done,names.get(done.key)))return {id:`compare-done-${done.key}`,code:'compare-done',source:'camera',kind:'observed',message:summary.message,timestamp:summary.updatedAt,expiresAt:done.at+FINISHED_SHOWN_MS,context:{scope:getKey(),generation:0}};
+      if(h&&c&&(h.kind==='hint'||h.kind==='observed'))return {...h,tally:tallyText(c)};  // the second line: the hint's words stay, so no new hint each frame
+      return h||(summary.kind==='setup'?{id:'camera-state',code:'camera-state',source:'camera',kind:'setup',message:summary.message,timestamp:summary.updatedAt,expiresAt:Infinity,context:{scope:getKey(),generation:0}}:null);},
     get active() { return session.phase === 'active'; },
     get scores(){return latestScores?{...latestScores}:null;},
     get diagnostics(){return {debugView:debugView?.diagnostics??null,ring:debugOverlay.ring,compare:compare.diagnostics,mouth:mouth.diagnostics,scores:latestScores,settings:preference.value,effective:effective(),processingFPSCap:Math.min(effective().camera,effective().analysis),phase:session.phase,mode:session.engine?.mode||null,pipeline:session.diagnostics,summary:{...summary},evaluation:evaluator.snapshot(now()),hints:hints.diagnostics,video:{width:video.videoWidth,height:video.videoHeight,readyState:video.readyState}};},

@@ -1,5 +1,5 @@
 import { aiSkeleton, skeletonFresh } from './skeleton.js?v=0.19.72';
-import { BONES, CLOSE, HOLD_AT, HISTORY } from './pose-compare.js?v=0.19.72';
+import { BONES, CLOSE } from './pose-compare.js?v=0.19.72';
 
 // Raw image observations, independent of full-body lesson validation/retarget.
 // CSS mirrors both the video and canvas once; draw in original image coordinates.
@@ -50,22 +50,8 @@ export function drawPoseCompare(ctx,{width:w,height:h},cmp,now,{info=null}={}){
     words(ctx,w,()=>{ctx.fillStyle=RED;ctx.font=`700 ${Math.round(14*k)}px sans-serif`;ctx.textAlign='center';ctx.fillText(label,w-x,y-pulse-8*k);});
     ring={joint:worst.j.key,x:Math.round(x),y:Math.round(y),label};
   }
-  words(ctx,w,()=>{
-    const pad=10*k,box=(x,y,bw,bh)=>{ctx.fillStyle='rgba(10,30,26,.72)';ctx.fillRect(x,y,bw,bh);};
-    // The score and the seconds held (top left).
-    box(pad,pad,150*k,58*k);ctx.textAlign='left';ctx.textBaseline='top';ctx.fillStyle='#fff';
-    ctx.font=`700 ${Math.round(30*k)}px sans-serif`;ctx.fillText(`${Math.round(cmp.score)}%`,pad+8*k,pad+4*k);
-    ctx.font=`${Math.round(12*k)}px sans-serif`;ctx.fillText(`保持 ≥${HOLD_AT}%：${(info?Math.min(cmp.held,info.sec):cmp.held).toFixed(1)}${info?` / ${info.sec}`:''} 秒`,pad+8*k,pad+38*k);
-    // The hint and the cue (bottom), the last scores above them.
-    const hb=44*k,gy=h-pad-hb-56*k;
-    box(pad,h-pad-hb,w-2*pad,hb);ctx.fillStyle=cmp.hint.close?'#77f0c6':'#fff';ctx.font=`700 ${Math.round(13*k)}px sans-serif`;ctx.fillText(cmp.hint.text,pad+8*k,h-pad-hb+6*k);
-    ctx.fillStyle='#d8efe8';ctx.font=`${Math.round(12*k)}px sans-serif`;ctx.fillText(cmp.hint.cue,pad+8*k,h-pad-hb+24*k);
-    box(pad,gy,w-2*pad,50*k);ctx.strokeStyle='rgba(255,255,255,.25)';ctx.lineWidth=1;
-    const gx=pad+30*k,gw=w-2*pad-38*k,yOf=v=>gy+46*k-(v/100)*42*k;
-    for(const v of [85,60,30]){ctx.beginPath();ctx.moveTo(gx,yOf(v));ctx.lineTo(gx+gw,yOf(v));ctx.stroke();ctx.fillStyle='#bcd';ctx.font=`${Math.round(9*k)}px sans-serif`;ctx.textAlign='right';ctx.textBaseline='middle';ctx.fillText(`${v}%`,gx-3*k,yOf(v));}
-    if(cmp.history.length>1){ctx.strokeStyle='#2fbfa5';ctx.lineWidth=2*k;ctx.beginPath();cmp.history.forEach((v,i)=>{const x=gx+gw*i/(HISTORY-1),y=yOf(v);i?ctx.lineTo(x,y):ctx.moveTo(x,y);});ctx.stroke();}
-    // The joints' numbers are for later study, in the debug bundle (compare.diagnostics), not on the picture: too small to read (the person, 2026-12-20).
-  });
+  // Nothing else on the camera (the person, 2026-12-20: 「camera 跟之前比就是多一副完美骨架，跟最大誤差紅圈」): the score,
+  // seconds held, curve and hint are words in the text under it (pose-panel.js, compareText).
   return {ring};
 }
 

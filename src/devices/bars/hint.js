@@ -13,7 +13,7 @@ export function setupHintDisplay({document,getHint,getFrame,isPlaying,isCameraAc
   const message=hint?.message||fallback,kind=hint?.kind||'info',id=hint?`${hint.context?.scope}:${hint.context?.generation}:${hint.id}:${kind}`:`course:${frame.lesson.id}:${frame.label}:${playing}`;
   if(id===identity&&now()-lastPaint<getInterval())return;
   const numeric=hint?.values,metric=numeric&&Number.isFinite(numeric.measured)?`影像角度 ${Math.round(numeric.measured)}° · 參考 ${Math.round(numeric.target)}°`:'';
-  const detail=[metric,hint?.supplement?.message?`AI：${hint.supplement.message}`:''].filter(Boolean).join(' · ');
+  const detail=[hint?.tally||'',metric,hint?.supplement?.message?`AI：${hint.supplement.message}`:''].filter(Boolean).join(' · ');
   if(message!==lastMessage){text.textContent=message;lastMessage=message;counts.textUpdates++;onEvent('hint_displayed',{code:hint?.code||'course',kind});}
   if(detail!==lastValues){values.textContent=detail;values.title=detail;lastValues=detail;counts.valueUpdates++;}
   if(kind!==lastKind){box.dataset.kind=kind;lastKind=kind;}
