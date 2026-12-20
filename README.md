@@ -10,8 +10,6 @@
 - App：Android、Mac、Windows、iPhone（App Store 上叫 **Yoga 3D City**，2026-12-20 已送審查，見下方「App」）
 - 目前版本：網頁右上角的版號，或 [Releases](https://github.com/WangChengYeh/Yoga2/releases)（[版本變更日誌](CHANGELOG.md)）
 
-![Luna 在運動場表演、在沙灘帶瑜伽課，還有小鎮地圖](docs/images/readme.jpg)
-
 **App Store 上的介紹**
 
 - 3D 教練示範每一個動作，可以轉視角、放大、放慢。

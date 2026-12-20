@@ -5,7 +5,7 @@
 //   show-SS.jpg    the show on an upright phone at those seconds (a picture in every part, and each jump)
 //   lesson.jpg     the place in the yoga lesson after the show
 //   sheet.jpg      all of them together: look at this one first
-// PICTURE_SCALE=2 draws the phone's pictures twice as sharp (README.md's picture: scripts/readme-picture.py).
+// PICTURE_SCALE=2 draws the phone's pictures twice as sharp.
 // Exits 1 when the page throws or a picture cannot be taken. Needs Chrome (CHROMIUM_BIN to pick one).
 import { createServer } from 'node:http';
 import { readFile, writeFile, mkdir, mkdtemp, rm } from 'node:fs/promises';
