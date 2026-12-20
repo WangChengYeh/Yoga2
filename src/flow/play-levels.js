@@ -124,7 +124,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
     if (way.out) return way.ask(id);
     const its = !id.chapter && mapOf(order, order.find(l => l.id === id)?.chapter); if (its && its !== chapter && state.phase === 'map') { chapter = its; drawMap(); render(); } // on another map (issue 1069): that map, then her walk
     const place = id.chapter ? town?.door : town?.gates.find(g => g.id === id);
-    if (!place || !playMode.goTo(standAt(place))) return false;
+    if (!place || !playMode.goTo(standAt(place))) return false; if (place === atDoor) atDoor = null; // already at its door (issue 1362, 「不能再進去鐵塔」 after coming out): in again
     if (!id.chapter && LEVELS.find(l => l.id === id)?.kind !== 'hall') {
       const level = LEVELS.find(l => l.id === id);
       prefetch.start(level);
