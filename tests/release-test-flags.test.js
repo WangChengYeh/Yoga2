@@ -20,3 +20,8 @@ test('release test: gestures aim at the 3D view (#viewport canvas), not the firs
 test('release test: 305 waits for the framing to take the double tap', () => {
   assert.match(readFileSync('scripts/release-test.mjs', 'utf8'), /i<50&&window\.__yoga2Framing\?\.\(\)\?\.personZoom!==1/);
 });
+
+// 1415's check read the view at once; debug-view.js looks twice a second, and a slow page later (desktop run on 0.19.64).
+test('release test: 1415 waits for the debug view to look again', () => {
+  assert.match(readFileSync('scripts/release-test.mjs', 'utf8'), /i<50&&see\(\)\.shown/);
+});
