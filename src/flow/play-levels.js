@@ -12,7 +12,7 @@ import { loading } from '../show-kit/loading.js?v=0.19.51';
 import { small, isPhone } from '../show-kit/small.js?v=0.19.51';
 import { register, forget } from '../show-kit/packed.js?v=0.19.51';
 import { levelPrefetch } from './level-prefetch.js?v=0.19.51';
-import { levelCourse } from './level-course.js?v=0.19.51';
+import { levelCourse, allCourses } from './level-course.js?v=0.19.51';
 import { createStageCamera } from '../devices/stage-camera/index.js?v=0.19.51';
 import { el } from '../devices/display/dom.js?v=0.19.51';
 import { createPicture } from '../devices/display/picture.js?v=0.19.51';
@@ -45,7 +45,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
   let showQuiet = null;
   // The menu's Tour (the person, 2026-12-14: 「menu 里边有一个叫 demo 的…把每一个关都走一次，然后走完就可以结束」;
   // 2026-12-15: 「把demo 改成tour, tour 從第一關開始」).
-  const tour = createTour({ levels: () => order.filter((l, i) => l.kind === 'hall' || (isLesson(l) && open(i))), at: () => state, go: number => flow.command({ name: 'go_level', arguments: { number } }, 'tour'), taught: () => course.complete(),
+  const tour = createTour({ levels: () => order.filter((l, i) => l.kind === 'hall' || (isLesson(l) && open(i))), at: () => state, go: number => flow.command({ name: 'go_level', arguments: { number } }, 'tour'), taught: () => course.complete(), courses: allCourses, teach: c => { if (playMode.active()) mode(false); course.use({ id: `yoga:${c.id}`, name: `瑜伽館・${c.name}`, lessons: c.lessons }); course.start(); },
     inTown: () => playMode.active(), toTown: () => { mode(true); render(); }, dispatch: event => dispatch(event), say: text => say(text), speaking: () => speaking(), onRuntime });
   let venue = null, show = null, samples = [], token = 0, driving = false, soundBlocked = false;
   // Play mode switched by the level itself (not by the person): playModeChanged ignores these.
@@ -550,7 +550,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
       if (state.phase !== 'map' || !playMode.active()) return null; const { x, z, heading } = playMode.state; return { x, z, heading };
     },
     standOnMap(at) { if (state.phase !== 'map') return false; if (!playMode.active()) playMode.setMode(true); playMode.place(at.x, at.z, at.heading); atDoor = null; fresh = true; mapView(at.heading); render(); return true; },
-    tour: options => tour.walk(options), stopTour: () => tour.stop(), get tourRunning() { return tour.on; },
+    tour: options => tour.walk(options), yoga: options => tour.yoga(options), stopTour: () => tour.stop(), get tourRunning() { return tour.on; },
     get enterTimes() { return enterTimes && { ...enterTimes, t0: undefined }; },
     get state() { return { ...state, chapter, showSeconds: player.playing || state.phase === 'show' ? show?.seconds ?? null : null, done: Object.keys(progress.done), levels: order.map(l => ({ id: l.id, number: l.number, name: l.name, chapter: l.chapter })) }; },
   };

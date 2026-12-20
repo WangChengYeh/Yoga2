@@ -8,6 +8,8 @@ import { LEVELS } from '../levels/index.js?v=0.19.51';
 import { CHAPTERS } from '../levels/chapters.js?v=0.19.51';
 import { levelOrder, isLesson } from '../coach/roam/level-layout.js?v=0.19.51';
 
+/** Every course, in their order (純瑜伽, tour.js). */
+export const allCourses = () => COURSES;
 /** The levels that teach a course, in the map's order. */
 export const teaching = (order = levelOrder(LEVELS, CHAPTERS)) => order.filter(level => level.kind === 'hall' || isLesson(level));
 /** The course the level `id` teaches; null: it teaches none. */

@@ -373,7 +373,7 @@ function animate(now) {
   if (state.ready && state.playing && !playMode?.active()) {
     dispatch({ type: 'tick', delta });
     // A finished session: into 娛樂模式 with a short dance (can be turned off in the ⋯ menu).
-    if (state.time >= COURSE_DURATION && !state.playing && $('play-after-course')?.checked && playMode && !levels?.inLevel()) {
+    if (state.time >= COURSE_DURATION && !state.playing && $('play-after-course')?.checked && playMode && !levels?.inLevel() && !levels?.tourRunning) { // a Tour or 純瑜伽 goes on by itself (issue 1389)
       playMode.setMode(true); playMode.run([{ name: 'dance', arguments: { style: 'homerun', seconds: 10 } }]);
       runtimeLog.record('play-mode', { phase: 'after-course' });
       voicePanel?.sayAfter('這一節做完了，辛苦了！我們來跳個舞。接下來可以叫我走路、轉身、跳舞，或說「回瑜伽館」。');   // after 「完成了，放鬆肩膀，休息一下」

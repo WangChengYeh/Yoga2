@@ -10,7 +10,12 @@
  * levels() → the levels to walk; at() → the flow's state; taught() → the course in the hall is done; go(number) → what the coach says back; inTown() → she is
  * outside, toTown(): out to the map; a level of a show that asks plays itself (level-game.js, on).
  */
-export function createTour({ levels, at, go, inTown, toTown, taught = () => true, dispatch, say, speaking, onRuntime }) {
+/**
+ * 純瑜伽 (issue 1389: 「Tour 是這樣闖關，還有純瑜伽，就是一直都是第一關，有每堂瑜伽課」): she stays in the yoga hall (第 1 關) and
+ * teaches every course there, whole, one after the other (courses(): in the courses' order), no town between. It stops when the
+ * person goes out to the town or stops it. yoga() resolves to { taught, of, stopped }; teach(course): that course from its start.
+ */
+export function createTour({ levels, at, go, inTown, toTown, taught = () => true, courses = () => [], teach = () => {}, dispatch, say, speaking, onRuntime }) {
   let on = false, run = 0;
   return {
     async walk({ enterMs = 120000, levelMs = 15 * 60000, pauseMs = 1500, sleep = ms => new Promise(r => setTimeout(r, ms)) } = {}) {
@@ -46,6 +51,20 @@ export function createTour({ levels, at, go, inTown, toTown, taught = () => true
       on = false;
       onRuntime('tour', { phase: stopped ? 'stopped' : 'done', code: stopped || String(walked) });
       return { walked, of: list.length, stopped };
+    },
+    async yoga({ levelMs = 15 * 60000, pauseMs = 1500, sleep = ms => new Promise(r => setTimeout(r, ms)) } = {}) {
+      const my = ++run, alive = () => my === run, list = courses();
+      const until = async (ok, ms) => { const end = performance.now() + ms; while (alive() && !ok() && performance.now() < end) await sleep(250); return alive() && ok(); };
+      on = true; onRuntime('tour', { phase: 'yoga-start', code: String(list.length) });
+      let done = 0, stopped = null;
+      for (const c of list) {
+        teach(c); say(`純瑜伽，第 ${done + 1} 堂：${c.name}。`);
+        if (!await until(() => taught() || inTown(), levelMs) || !taught()) { stopped = alive() ? (inTown() ? 'left' : `timeout ${c.id}`) : 'stopped'; break; }
+        done += 1; await sleep(pauseMs); await until(() => !speaking(), 10000);
+      }
+      if (alive()) { run++; if (!stopped) say(`純瑜伽結束，${done} 堂課都上完了，辛苦了！`); }
+      on = false; onRuntime('tour', { phase: stopped ? 'yoga-stopped' : 'yoga-done', code: stopped || String(done) });
+      return { taught: done, of: list.length, stopped };
     },
     stop() { if (!on) return false; run++; return true; },
     get on() { return on; },
