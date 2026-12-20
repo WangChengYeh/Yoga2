@@ -2,7 +2,7 @@
 // list, the 課程 button of the bottom bar with every course, play / pause / restart / seek / speed, and the time and
 // cue of the moment. It draws and passes presses on as actions; the playback itself is course.js (rules) and app.js
 // (the one dispatch).
-import { COURSES, LESSONS, COURSE, ALL_LESSONS, COURSE_DURATION, courseFrame, lessonStart, formatTime } from './course.js?v=0.19.53';
+import { COURSES, LESSONS, COURSE, ALL_LESSONS, courseOf, menuCourses, COURSE_DURATION, courseFrame, lessonStart, formatTime } from './course.js?v=0.19.53';
 import { el, all, spans } from '../../devices/display/dom.js?v=0.19.53';
 import { onDocument } from '../../devices/touch/index.js?v=0.19.53';
 // A lesson's button: number, name, length, each as plain text (issue 675: a course pack's name is never markup).
@@ -30,7 +30,7 @@ export function createLessonPanel({ document, state, dispatch, onCourseFrame = (
   // One link per course in src/courses/; each course is its own page address.
   $('course-picker').replaceChildren(...COURSES.map((course) => {
     const link = document.createElement('a'); link.href = `?course=${encodeURIComponent(course.id)}`; link.textContent = course.name;
-    if (course.id === COURSE.id) link.setAttribute('aria-current', 'page');
+    if (course.id === courseOf(COURSE)) link.setAttribute('aria-current', 'page');
     return link;
   }));
   for (const [index, lesson] of LESSONS.entries()) {
@@ -50,9 +50,11 @@ export function createLessonPanel({ document, state, dispatch, onCourseFrame = (
   // the button opens every course with its lessons. A lesson of this course jumps there; a lesson of
   // another course opens that course's page at that lesson (?course=…&lesson=…), as 換到… does by voice.
   function renderStageCourse(){
-    const panel = $('stage-course-panel'), inCourses = COURSES.some(c => c.id === COURSE.id);
-    const groups = (inCourses ? COURSES : [COURSE]).map((course) => {
-      const here = course.id === COURSE.id, lessons = here ? LESSONS : course.lessons.map(id => ALL_LESSONS[id]).filter(Boolean);
+    // Every course, always (issue 1401: 「剛進來有全部課程，點了tour, yoga, 就只有一堂」): a course a level, the Tour or Yoga
+    // teaches is one of them under a name of its own (from: the course it is), and that one is the one open.
+    const mine = courseOf(COURSE), panel = $('stage-course-panel');
+    const groups = menuCourses(COURSE).map((course) => {
+      const here = course.id === mine || course === COURSE, lessons = here ? LESSONS : course.lessons.map(id => ALL_LESSONS[id]).filter(Boolean);
       const group = document.createElement('details'); group.open = here; if (here) group.dataset.current = '';
       const title = document.createElement('summary'); title.textContent = course.name; group.appendChild(title);
       lessons.forEach((lesson, index) => {
