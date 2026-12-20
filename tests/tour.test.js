@@ -28,3 +28,15 @@ test('Tour starts at 第 1 關 (the yoga hall) and the page says Tour, not Demo'
   assert.match(readFileSync('src/flow/play-levels.js', 'utf8'), /createTour\(\{ levels: \(\) => order\.filter\(\(l, i\) => l\.kind === 'hall' \|\| \(isLesson\(l\) && open\(i\)\)\)/);
   for (const file of ['src/index.html', 'src/flow/menu.js', 'src/flow/play-levels.js', 'src/flow/tour.js']) assert.doesNotMatch(readFileSync(file, 'utf8'), /\bDemo\b|demo-start|stopDemo|demoRunning/, file);
 });
+
+// Issue 1382 「Tour 的第一關瑜伽課只有第一段沒完整」: in the hall the Tour waits for its whole course, not a few seconds.
+test('issue 1382: in the yoga hall the Tour stays for the whole course, then goes on; left meanwhile, it stops', async () => {
+  const { createTour } = await import('../src/flow/tour.js');
+  const make = ({ leave = false } = {}) => { const went = [], at = { phase: 'map', level: null }; let outside = true, ticks = 0;
+    const tour = createTour({ levels: () => [{ id: 'hall', number: 1, kind: 'hall' }, { id: 'a', number: 2 }], at: () => at, inTown: () => outside, toTown: () => { went.push('out'); outside = true; }, speaking: () => false, say() {}, onRuntime() {},
+      taught: () => ++ticks > 40, go: n => { went.push(n); if (n === 1) outside = false; else Object.assign(at, { phase: 'result', level: 'a' }); }, dispatch: e => { went.push(e.type); at.phase = 'map'; } });
+    return { tour, went, get ticks() { return ticks; }, sleep: async () => { if (leave && ticks === 5) outside = true; } }; };
+  const whole = make(); assert.deepEqual(await whole.tour.walk({ sleep: whole.sleep }), { walked: 2, of: 2, stopped: null }); assert.ok(whole.ticks > 40, 'it waited for the course'); assert.deepEqual(whole.went, [1, 'out', 2, 'map']);
+  const left = make({ leave: true }); assert.equal((await left.tour.walk({ sleep: left.sleep })).stopped, 'left'); assert.deepEqual(left.went, [1]);
+  assert.match(readFileSync('src/flow/play-levels.js', 'utf8'), /taught: \(\) => course\.complete\(\)/);
+});
