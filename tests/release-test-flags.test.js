@@ -15,3 +15,8 @@ test("release test: Chrome's flags, comments taken out, still give it a camera a
 test('release test: gestures aim at the 3D view (#viewport canvas), not the first canvas on the page', () => {
   assert.doesNotMatch(readFileSync('scripts/release-test.mjs', 'utf8'), /document\.querySelector\('canvas'\)/);
 });
+
+// Issue 305's check read the framing's zoom 300 ms after the double tap; with the camera on a frame took longer.
+test('release test: 305 waits for the framing to take the double tap', () => {
+  assert.match(readFileSync('scripts/release-test.mjs', 'utf8'), /i<50&&window\.__yoga2Framing\?\.\(\)\?\.personZoom!==1/);
+});
