@@ -5,6 +5,7 @@ import { motionAt } from './course.js?v=0.19.82';
 // Normalize the actual asset's forward direction before framing it. A camera
 // on +Z must see the face even when an imported GLB uses another forward axis.
 /** life: a clock (seconds) for her breathing and balance (life.js); none (tests, checks) and she holds still. */
+export const TILT_HIP = .5;
 export function prepareStandingCoach(model, {boneMap={},life=null}={}) {
   const bones = [];
   model.traverse((object) => {
@@ -258,7 +259,9 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
     if (fold && hips && legs.length === 2) { turn(hips, swing, fold); for (const { upLeg } of legs) turn(upLeg, swing, -fold * 1.1); }
     // tilt: a side hinge at the hips (三角式, issue 1464): the pelvis and the straight trunk go over to one side
     // (+ as lean), the legs stay where they stand. The arms are aimed with the trunk (below).
-    if (tilt && hips && legs.length === 2) { turn(hips, bend, tilt); for (const { upLeg } of legs) turn(upLeg, bend, -tilt); }
+    // The pelvis takes TILT_HIP of it, the waist the rest (below): all of it at the hips pressed the lower thigh 70° into the
+    // pelvis and the shorts bulged there (the person, 2026-12-21: 「這人形很奇怪」).
+    if (tilt && hips && legs.length === 2) { turn(hips, bend, tilt * TILT_HIP); for (const { upLeg } of legs) turn(upLeg, bend, -tilt * TILT_HIP); }
     // The thighs then turn out a little about the vertical (KNEE_OUT of knee), so each knee is over its foot.
     // knee: a squat. Thighs forward by knee, shins back by shin (default about half), feet flat.
     // Part of legs apart (legSpread) goes out first, so the knees bend along the line from the hip to the foot
@@ -360,7 +363,7 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
     // instead of only the chest.
     for (const [i, bone] of spine.entries()) {
       bone.getWorldQuaternion(worldQ);
-      correction.setFromAxisAngle(bend, lean * (spine.length === 3 ? [3, 2, 1][i] / 6 : 1 / spine.length));
+      correction.setFromAxisAngle(bend, (lean + tilt * (1 - TILT_HIP)) * (spine.length === 3 ? [3, 2, 1][i] / 6 : 1 / spine.length));
       worldQ.premultiply(correction);
       bone.parent.getWorldQuaternion(parentQ).invert();
       bone.quaternion.copy(parentQ.multiply(worldQ)).normalize();
