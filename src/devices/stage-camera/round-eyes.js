@@ -11,7 +11,7 @@
 // fingers and the picture after they lift are the same one (issue 902).
 import { nearness, PLAY_FOV } from './director.js?v=0.19.55';
 
-export const FLOOR = .12, HIGHEST = 89, BODY = .3, ALONG = Object.freeze(Array.from({ length: 16 }, (_, i) => (i + 1) / 16)); // only what the world has (the person, 2026-12-19: 「物理世界沒有的限制通通拿掉」): the camera is not under the ground (m over it), nor inside her (BODY: her body's radius, as play-car.js; below her eyes); 89°: straight above has no up
+export const FLOOR = .12, HIGHEST = 89, BODY = .3, STEP = 2; // only what the world has (the person, 2026-12-19: 「物理世界沒有的限制通通拿掉」): the camera is not under the ground (m over it), nor inside her (BODY: her body's radius, as play-car.js; below her eyes); 89°: straight above has no up
 const RAD = Math.PI / 180, clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const angle = v => Math.asin(clamp(v, -1, 1));
 
@@ -40,10 +40,13 @@ export function roundEyes(shot, eyes, { turnDeg = 0, upDeg = 0, zoom = 1 } = {},
   const own = down != null && down > s.el ? s.el + (down - s.el) * (1 - 1 / zoom) : s.el * (1 - k), az = s.az + turnDeg * RAD, wanted = own + upDeg * RAD;
   // As low as the ground lets it: under the camera and all the way from it to her eyes, nothing of the ground between (issue 1331:
   // 「鏡頭在山坡上，控制不好」: under the camera was low, the slope between stood before her). Found again from there (three steps reach it on a slope).
+  // The ground looked at every STEP metres of the way, however far (issue 1400: zoomed out to the tower, 16 looks were 9 m apart and
+  // missed the hill's ridges: the camera saw through the slope).
+  const n = Math.max(16, Math.ceil(r / STEP)), along = Array.from({ length: n }, (_, i) => (i + 1) / n);
   let low = angle((FLOOR - eyes[1]) / r);
   for (let i = 0; i < 4; i++) {
     const e = Math.max(wanted, low), dx = r * Math.cos(e) * Math.sin(az), dz = r * Math.cos(e) * Math.cos(az);
-    low = Math.max(low, ...ALONG.map(f => angle((ground(eyes[0] + dx * f, eyes[2] + dz * f) + FLOOR - eyes[1]) / (r * f)))); // only ever higher: it settles
+    low = Math.max(low, ...along.map(f => angle((ground(eyes[0] + dx * f, eyes[2] + dz * f) + FLOOR - eyes[1]) / (r * f)))); // only ever higher: it settles
   }
   low = Math.max(low, -Math.acos(Math.min(1, BODY / r))); // not inside her
   // The ground holds for every shot, the person's change or not (issue 1331: the taxi's own shot from behind, on the hill road, had the

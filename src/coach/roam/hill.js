@@ -10,6 +10,11 @@ const P = ([x, z]) => [x + SHIFT.x, z + SHIFT.z];
 const TOP = 11, MID = { x: 40.4 + SHIFT.x, z: -10.4 + SHIFT.z }, HALF = { x: 6.2, z: 10 }; // the level ground on top
 const ISLAND = { x: 40.4 + SHIFT.x, z: -6.8 + SHIFT.z, r: 3.4 };                        // where the road turns round, the stop in its middle
 export const HILL = Object.freeze({ top: TOP, mid: Object.freeze(MID), half: Object.freeze(HALF), island: Object.freeze(ISLAND), wide: 3.2 /* the road */ });
+/** Every place one can go, in the town's metres: the town inside its road, the road, and the hill with the tower beside it
+ *  (issue 1400: 「Zoom out 要可以點到鐵塔」: the map went as far as the road, and the tower's hill lies past it). The map's
+ *  farthest view fits this (stage-camera/map-view.js townFit). */
+export const TOWN_EXTENT = Object.freeze({ x0: Math.min(-ROAD.west - ROAD.width / 2, MID.x - HALF.x), x1: Math.max(ROAD.x + ROAD.width / 2, MID.x + HALF.x),
+  z0: Math.min(ROAD.end - ROAD.width / 2, MID.z - HALF.z), z1: Math.max(ROAD.z + ROAD.width / 2, MID.z + HALF.z) });
 /** The tower's lot, as level-layout.js has the others; y: how high it lies; hill: one gets there by taxi. */
 // Its door faces the north, towards the town, as the town's houses face north or south (issue 1300: 「塔也要南北向的入口」); the tower stands where it stood.
 export const HILL_SPOT = Object.freeze({ x: 36.7 + SHIFT.x, z: -17.4 + SHIFT.z, cx: 40.4 + SHIFT.x, cz: -17.4 + SHIFT.z, heading: -Math.PI / 2, street: -11.8 + SHIFT.z, sea: false, hill: true, y: TOP });
