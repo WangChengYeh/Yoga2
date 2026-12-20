@@ -75,11 +75,15 @@ export class CameraSession {
     }
   }
   observeSourceFrames(token){if(token!==this.epoch||!this.stream||!this.video.requestVideoFrameCallback)return;try{this.videoFrameHandle=this.video.requestVideoFrameCallback(()=>{if(token!==this.epoch||!this.stream)return;try{this.onSourceFrame();}catch{/* Optional telemetry. */}this.observeSourceFrames(token);});}catch{/* Unsupported frame callbacks cannot stop the camera. */}}
+  // The system may pause the camera's picture on its own while the camera stays on (issue 1355, iPhone App: 「人體 Camera 一段時間後會卡住」:
+  // videoPaused, the track live, no frame for two minutes). The camera is this file's: while it is on, its picture plays; at most once a second.
+  keepPlaying(token){if(token!==this.epoch||!this.stream||!this.video.paused)return;const now=this.now();if(now-(this.lastPlayAsk??-Infinity)<1000)return;this.lastPlayAsk=now;this.videoPauses=(this.videoPauses||0)+1;
+    Promise.resolve().then(()=>this.video.play()).then(()=>{if(token===this.epoch)this.videoResumes=(this.videoResumes||0)+1;},error=>{if(token===this.epoch)this.lastPlayError=error?.name||'PlayError';});}
   schedule(token) { this.handle = this.requestFrame(() => { this.handle = null; return this.step(token); }); }
   async step(token) {
     if(!this.scheduler)return this.processFrame(token);
     if(token!==this.epoch||this.phase!=='active')return;
-    const now=this.now();if(now-this.lastResult>1500&&!this.stale){this.stale=true;this.onStale();}if(this.video.readyState<2||this.video.currentTime===this.lastVideoTime||now<this.nextAt){this.schedule(token);return;}
+    this.keepPlaying(token);const now=this.now();if(now-this.lastResult>1500&&!this.stale){this.stale=true;this.onStale();}if(this.video.readyState<2||this.video.currentTime===this.lastVideoTime||now<this.nextAt){this.schedule(token);return;}
     const controller=this.jobAbort;this.waitingSince=now;let release;
     const waitTimer=this.setTimer(()=>{if(token===this.epoch&&this.phase==='active'){this.stale=true;this.onStale();}},1500);
     try{release=await this.scheduler.acquire('vision-frame',{signal:controller.signal,key:'latest-pose',ttlMs:1000});this.clearTimer(waitTimer);if(token===this.epoch){this.lastScheduleWaitMs=this.now()-this.waitingSince;this.waitingSince=null;}if(token===this.epoch&&this.phase==='active')await this.processFrame(token);}
@@ -88,6 +92,7 @@ export class CameraSession {
   }
   async processFrame(token) {
     if (token !== this.epoch || this.phase !== 'active') return;
+    this.keepPlaying(token);
     const stamp = this.now();
     if (stamp - this.lastResult > 1500 && !this.stale) { this.stale = true; this.onStale(); }
     if (this.video.readyState < 2 || this.video.currentTime === this.lastVideoTime || stamp < this.nextAt) { this.schedule(token); return; }
@@ -114,7 +119,7 @@ export class CameraSession {
   }
   get diagnostics(){
     const stamp=this.now(),age=value=>Number.isFinite(value)?Math.max(0,stamp-value):null;
-    return {fps:this.fpsDiagnostics,waitingForSchedule:this.waitingSince!==null,scheduleWaitMs:age(this.waitingSince),lastScheduleWaitMs:this.lastScheduleWaitMs??null,attemptFPSAverage:age(this.activeAt)>=1000?Math.round(this.attempts*100000/age(this.activeAt))/100:null,acceptedFPSAverage:age(this.activeAt)>=1000?Math.round(this.accepted*100000/age(this.activeAt))/100:null,attempts:this.attempts,accepted:this.accepted,slow:this.slow,dropped:this.dropped||0,inFlight:this.inFlightSince!==null,inFlightAgeMs:age(this.inFlightSince),activeAgeMs:age(this.activeAt),lastAcceptedAgeMs:age(this.lastAcceptedAt),lastInferenceMs:this.lastInferenceMs??null,lastVideoTime:this.lastVideoTime??null,videoCurrentTime:Number.isFinite(this.video.currentTime)?this.video.currentTime:null,videoPaused:Boolean(this.video.paused),lastError:this.lastError,engine:this.engine?.diagnostics||null,tracks:this.stream?.getVideoTracks().map(t=>({readyState:t.readyState||null,muted:Boolean(t.muted),enabled:t.enabled??null}))||[]};
+    return {fps:this.fpsDiagnostics,waitingForSchedule:this.waitingSince!==null,scheduleWaitMs:age(this.waitingSince),lastScheduleWaitMs:this.lastScheduleWaitMs??null,attemptFPSAverage:age(this.activeAt)>=1000?Math.round(this.attempts*100000/age(this.activeAt))/100:null,acceptedFPSAverage:age(this.activeAt)>=1000?Math.round(this.accepted*100000/age(this.activeAt))/100:null,attempts:this.attempts,accepted:this.accepted,slow:this.slow,dropped:this.dropped||0,inFlight:this.inFlightSince!==null,inFlightAgeMs:age(this.inFlightSince),activeAgeMs:age(this.activeAt),lastAcceptedAgeMs:age(this.lastAcceptedAt),lastInferenceMs:this.lastInferenceMs??null,lastVideoTime:this.lastVideoTime??null,videoCurrentTime:Number.isFinite(this.video.currentTime)?this.video.currentTime:null,videoPaused:Boolean(this.video.paused),videoPauses:this.videoPauses||0,videoResumes:this.videoResumes||0,lastPlayError:this.lastPlayError||null,lastError:this.lastError,engine:this.engine?.diagnostics||null,tracks:this.stream?.getVideoTracks().map(t=>({readyState:t.readyState||null,muted:Boolean(t.muted),enabled:t.enabled??null}))||[]};
   }
   get fpsDiagnostics(){const track=this.stream?.getVideoTracks?.()[0];let settings={};try{settings=track?.getSettings?.()||{};}catch{/* unavailable */}return {requested:this.requestedFPS,negotiated:settings.frameRate??null,status:this.fpsStatus,error:this.fpsError||null};}
   setFPS(value){
