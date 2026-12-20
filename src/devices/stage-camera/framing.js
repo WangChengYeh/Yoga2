@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { all } from '../display/dom.js?v=0.19.55';
-import { HIGHEST } from './round-eyes.js?v=0.19.55';
+import { all } from '../display/dom.js?v=0.19.56';
+import { HIGHEST } from './round-eyes.js?v=0.19.56';
 const TOP=HIGHEST*Math.PI/180; // as high or low as anywhere (round-eyes.js)
 const corners=box=>{const out=[];for(const x of [box.min.x,box.max.x])for(const y of [box.min.y,box.max.y])for(const z of [box.min.z,box.max.z])out.push(new THREE.Vector3(x,y,z));return out;};
 // A linear blend of non-negative normalized skin influences is inside the
