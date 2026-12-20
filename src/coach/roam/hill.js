@@ -56,6 +56,8 @@ export function levelled(x, z, y) {
 /** Nothing grows on the road, on the top or beside them. */
 export const bare = (x, z) => outside(x, z) < 2.2 || nearest(x, z).far < 3.4;
 /** Where she may walk to while she is up there. */
+/** On the road up or down (issue 1366: she walks up it): within half its width of its middle. */
+export const onRoadUp = (x, z) => nearest(x, z).far <= HILL.wide / 2;
 export const keepOn = (x, z) => [Math.max(MID.x - HALF.x + 1, Math.min(MID.x + HALF.x - 1, x)), Math.max(MID.z - HALF.z + 1, Math.min(MID.z + HALF.z - 1, z))];
 
 /** The two ways of the road, for the car: long: metres; at(u): { x, y, z, heading, pitch (nose up) }; samples for the asphalt. */

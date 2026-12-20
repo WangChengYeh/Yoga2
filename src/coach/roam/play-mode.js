@@ -94,13 +94,14 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
   // following the car a little late.
   const TO_TOWN = .42; let yaw = 0;
   const rideYaw = () => { const car = ride.car, h = car.state.heading, town = car.townSide().heading - h; return h + TO_TOWN * Math.sign(Math.sin(town)); };
-  // The hill is reached by taxi only: whoever sends her to a place asks goTo(spot), and she rides first where that is needed.
+  // Whoever sends her to a place asks goTo(spot): she walks there, up the hill and down too (issue 1366: 「要可以走路上山」;
+  // routeTo goes along the road up). The taxi is taken when the person asks for it (a stop's sign, 「坐計程車」). In the taxi
+  // on its way up, a place up there is walked to when she gets out.
   let onward = null;
   function goTo(spot) {
-    if (!active) return false; const up = onHill(coach.state), walk = () => go(routeTo(coach.state, spot)); if (up === Boolean(spot.hill)) return walk();
+    if (!active) return false; const walk = () => go(routeTo(coach.state, spot));
     if (ride.on) { const { phase, to } = ride.state; if (to === 'hill' && spot.hill && phase !== 'walk') { onward = walk; return true; } ride.cancel('another-way'); }
-    coach.run([{ name: 'stop' }]); const from = onHill(coach.state) ? 'hill' : nearestStop(), to = onHill(coach.state) ? 'east' : 'hill'; if (from === 'hill' && spot.hill) return walk();
-    if (!ride.call(from, to)) return false; onward = walk; aim('street'); return true;
+    return walk();
   }
   // A tap on the town's paving (issue 1309: 「任何紅磚道都可以點，就是走過去停在那」): where the finger's line meets the ground, if
   // that is a street or the mat's square, she walks there along the streets and stands. No raycast: the ground there is flat (y 0).

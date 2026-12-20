@@ -565,6 +565,13 @@ try {
         await T.call('go_level',{number:${a.number}}); const again=await until(()=>L.state.phase!=='map'&&L.state.level==='${a.id}',90000);
         return {out,again,phase:L.state.phase,level:L.state.level};`);
       check('issue 1362: out of a building, asked for it again, she goes back in', i1362.out && i1362.again, i1362); }
+    // Issue 1366 (「要可以走路上山」): sent to the tower on the hill she walks up the road, no taxi, and goes in.
+    { const tower = order.find(l => spots.get(l.id)?.hill);
+      if (tower) { const i1366 = await page(`${H} if(L.state.phase!=='map'){ await T.call('back_to_map',{}); await until(()=>L.state.phase==='map'&&!T.state.doing&&!T.state.busy,60000); }
+        const log=()=>(JSON.parse(localStorage.getItem('yoga2.runtime.v1')||'{}').events||[]), taxis=()=>log().filter(e=>e.type==='taxi').length, t0=taxis(), s0=performance.now();
+        await T.call('go_level',{number:${tower.number}}); const inside=await until(()=>L.state.phase!=='map'&&L.state.level==='${tower.id}',240000);
+        return {inside,taxi:taxis()-t0,seconds:Math.round((performance.now()-s0)/1000),phase:L.state.phase};`);
+        check('issue 1366: to the tower she walks up the hill, no taxi, and goes in', i1366.inside && i1366.taxi === 0, i1366); } }
     // Issue 1317 (「為什麼從瑜伽館出來就沒有整個鳥瞰城市」): out of the yoga hall as out of a level, the whole town.
     const i1317 = await page(`const v = new URL(document.querySelector('script[src*="app.js"]').src), src = await (await fetch(new URL('./flow/play-levels.js' + v.search, v))).text(); return { wide: (src.match(/mapView\\(facing, \\{ wide: true \\}\\)/g) || []).length };`);
     check('issue 1317: out of the yoga hall the camera shows the whole town too', i1317.wide === 2, i1317);
