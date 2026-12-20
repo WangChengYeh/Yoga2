@@ -151,3 +151,16 @@ test('a Mac that knows its cameras by name never opens the iPhone, not even for 
   await new CameraSession({ mediaDevices, video: {}, createEngine: async () => ({}) }).openCamera();
   assert.deepEqual(asked, ['own']);
 });
+
+test('issue 1355 (「人體 Camera 一段時間後會卡住」): the system pauses the camera picture while the camera is on: it plays again, at most once a second, and the bundle says so', async () => {
+  const h = harness(); let plays = 0; h.video.paused = false; h.video.play = async () => { plays++; h.video.paused = false; };
+  await h.session.start(); const atStart = plays; await h.frame(); assert.equal(h.results.length, 1);
+  h.video.paused = true; await h.frame(250, false); await new Promise(r => setTimeout(r, 0));
+  assert.equal(plays, atStart + 1, 'asked to play again'); assert.equal(h.video.paused, false);
+  await h.frame(); assert.equal(h.results.length, 2, 'frames come again');
+  h.video.paused = true; h.video.play = async () => { plays++; throw { name: 'NotAllowedError' }; };
+  await h.frame(1000, false); await h.frame(250, false); await h.frame(250, false); await new Promise(r => setTimeout(r, 0));
+  assert.equal(plays, atStart + 2, 'not more than once a second');
+  const d = h.session.diagnostics; assert.deepEqual([d.videoPauses, d.videoResumes, d.lastPlayError], [2, 1, 'NotAllowedError']);
+  h.session.stop(); h.video.paused = true; const was = plays; h.session.keepPlaying(h.session.epoch); assert.equal(plays, was, 'a camera turned off stays off');
+});
