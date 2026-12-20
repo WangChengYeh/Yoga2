@@ -3,7 +3,7 @@
 // the flow (play-levels.js) tells it which show and venue, and asks whether it is over.
 import { named } from '../../show-kit/name.js?v=0.19.45';
 import * as THREE from 'three';
-import { seesHer, HER } from '../../show-kit/sight.js?v=0.19.45';
+import { seesHer, HER, lineIsClear, solids } from '../../show-kit/sight.js?v=0.19.45';
 import { createShowRig } from './show-rig.js?v=0.19.45';
 import { showDistance, SHOW_MAX_SPAN, EYES_OVER_HEAD, CROWN_OVER_HEAD, leastShift } from '../../devices/stage-camera/index.js?v=0.19.45';
 import { onDocument } from '../../devices/touch/index.js?v=0.19.45';
@@ -48,7 +48,7 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
   let playing = null, until = 0;
   const look = new THREE.Vector3();
   const B = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()], P = new THREE.Vector3(), top = new THREE.Vector3(), aimed = new THREE.Vector3(), middle = new THREE.Vector3();
-  const L = new THREE.Vector3(), R = new THREE.Vector3(), H = new THREE.Vector3(), ray = new THREE.Raycaster();
+  const L = new THREE.Vector3(), R = new THREE.Vector3(), H = new THREE.Vector3(), ray = new THREE.Raycaster(), STEP = .25; // ray: what is under the finger (issue 1298)
   const person = stageCamera.person;
   const now = () => performance.now();
   const seconds = () => (playing ? playing.held ?? (now() - playing.started) / 1000 : null);
@@ -153,7 +153,8 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
       const here = toShow(new THREE.Vector3(stood.x, feet, stood.z)), from = { x: here.x, z: here.z, on: here.y, face: stood.heading * 180 / Math.PI };
       ray.setFromCamera(new THREE.Vector2(x, y), camera);
       const hits = ray.intersectObject(place.group, true).filter(h => h.object.visible !== false && h.face).map(h => ({ point: toShow(h.point), normal: h.face.normal.clone().transformDirection(h.object.matrixWorld) }));
-      const path = (a, b) => { const s0 = toWorld(a.x, a.on + .5, a.z), s1 = toWorld(b.x, a.on + .5, b.z), d = s0.distanceTo(s1); if (d < 1e-3) return Infinity; ray.set(s0, s1.sub(s0).normalize()); ray.far = d + 1; const hit = ray.intersectObject(place.group, true)[0]; ray.far = Infinity; return hit ? hit.distance : Infinity; };
+      // How far she can go toward it: whether something is in the way is sight.js's to say (issue 907), asked every STEP metres.
+      const things = solids(place.group), path = (a, b) => { const s0 = toWorld(a.x, a.on + .5, a.z), s1 = toWorld(b.x, a.on + .5, b.z), d = s0.distanceTo(s1); if (d < 1e-3) return Infinity; let clear = 0; for (let m = STEP; m < d + STEP; m += STEP) { const k = Math.min(m, d); if (!lineIsClear(s0, s0.clone().lerp(s1, k / d), things)) return clear; clear = k; } return Infinity; };
       const to = reach(from, hits, path);
       onRuntime('show', { phase: 'walk-aside', code: to ? `${to.x.toFixed(1)}:${to.z.toFixed(1)}` : 'no-floor' });
       if (!to) return null;

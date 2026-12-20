@@ -23,5 +23,5 @@ test('issue 907: a cat before her legs is in the way, wherever she stands; herse
 });
 test('issue 907: only sight.js says whether something is in the way', () => {
   const root = new URL('../src/', import.meta.url), asks = readdirSync(root, { recursive: true }).filter(f => f.endsWith('.js') && /new THREE\.Raycaster\(/.test(readFileSync(new URL(f, root), 'utf8'))).sort();
-  assert.deepEqual(asks, ['flow/level-gates.js', 'show-kit/sight.js', 'venues/cosplay.js'], 'the other two ask what is under the finger');
+  assert.deepEqual(asks, ['coach/show/player.js', 'flow/level-gates.js', 'show-kit/sight.js', 'venues/cosplay.js'], 'the other three ask what is under the finger (the show player: the floor tapped in a show, issue 1298)');
 });
