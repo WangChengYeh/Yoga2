@@ -263,7 +263,8 @@ try {
   // The two taps are sent together, not one round trip at a time: a busy page made them more than 300 ms apart.
   await Promise.all([0, 1].flatMap(() => [send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: box.x, y: box.y }] }), send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })]));
   const reset = await page(`await new Promise(r=>setTimeout(r,300)); return window.__yoga2Gestures?.();`);
-  const backTo = await page(`return window.__yoga2Framing?.()?.personZoom;`);
+  // The framing takes the zoom on its next frame: with the camera on (2026-12-20) a frame took longer than the 300 ms above.
+  const backTo = await page(`for(let i=0;i<50&&window.__yoga2Framing?.()?.personZoom!==1;i++)await new Promise(r=>setTimeout(r,100)); return window.__yoga2Framing?.()?.personZoom;`);
   // What the fingers did, from the run log (the stress run, 2026-12-15: one double tap in eleven was not seen as one).
   const touches = reset === 1 ? null : await page(`return (JSON.parse(localStorage.getItem('yoga2.runtime.v1')||'{}').events||[]).filter(e=>e.type==='touch').slice(-4).map(e=>[e.phase,e.code]);`);
   check('issue 241: zoom the coach in the hall, double tap puts it back', zoomed != null && zoomed !== 1 && reset === 1, { zoomed, reset, ...(touches ? { touches } : {}) });
