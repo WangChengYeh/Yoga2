@@ -1,6 +1,6 @@
 // 瞭望鐵塔 (issue 918): the one tall thing in the town: a red iron tower over a small ticket house, a lift up its side, a deck and a mast.
 import * as THREE from 'three';
-import { box, windowsOn, V, B, rod, roof, hip, W, D } from './kit.js?v=0.19.59';
+import { box, windowsOn, V, B, rod, roof, hip, W, D } from './kit.js?v=0.19.60';
 
 export default function tower(paint) {
   const g = new THREE.Group(), h = 2.3, z = -.3, high = 12.4 /* lower than it is inside (tower-spots.js): it would cover her on the street behind it from the map's camera */, IRON = 0xc8452f, half = y => .5 + 1 * Math.pow(1 - Math.min(1, y / high), 2.2);
