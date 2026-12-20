@@ -7,7 +7,7 @@ const GROUPS = [
   ['教練與畫面', ['.view-tools', '.skeleton-controls', 'auto-frame-control', 'coach-card']],
   // 換教練 (pick a GLB) and 課程包 sit below the 3D view, out of reach in full screen, where the
   // page does not scroll (the person, 2026-12-12: 「upload GLB from local file 不見了」).
-  ['課程', ['menu-course-toggle', 'pack-card']],
+  ['課程', ['pack-card']],
   ['相機', ['media-startup', 'camera-options', 'camera-debug-control']],
   ['語音與 AI', ['guidance-control', 'hint-speech-options', 'local-ai-options']],
   ['效能', ['quality', 'performance-options', 'task-performance']],

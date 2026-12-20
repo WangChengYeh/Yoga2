@@ -372,12 +372,7 @@ function animate(now) {
   lastFrame = now;
   if (state.ready && state.playing && !playMode?.active()) {
     dispatch({ type: 'tick', delta });
-    // A finished session of the hall's own practice: into 娛樂模式 with a short dance (can be turned off in the ⋯ menu).
-    if (state.time >= COURSE_DURATION && !state.playing && $('play-after-course')?.checked && playMode && !levels?.inLevel() && !/^(level|yoga):/.test(COURSE.id)) { // only the hall's own practice: 第 1 關's course and Yoga's end with no dance or talk (issue 1391: 「第一關結束不需要再額外跳舞、介紹」; issue 1389)
-      playMode.setMode(true); playMode.run([{ name: 'dance', arguments: { style: 'homerun', seconds: 10 } }]);
-      runtimeLog.record('play-mode', { phase: 'after-course' });
-      voicePanel?.sayAfter('這一節做完了，辛苦了！我們來跳個舞。接下來可以叫我走路、轉身、跳舞，或說「回瑜伽館」。');   // after 「完成了，放鬆肩膀，休息一下」
-    }
+    // A finished course ends there: no dance, no 娛樂模式 (issue 1423, the person: 「瑜珈練完不要再跳舞了」; 1391 had it off for 第 1 關 and Yoga).
   }
   if (!pacing.due(now)) return; // devices/gpu/pacing.js decides (issue 1255)
   if (state.ready) stageCamera.scene(sceneNow()); // before any place lays its shot this frame
