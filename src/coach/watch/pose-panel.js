@@ -92,7 +92,7 @@ export function setupPosePanel({ coachPoints=()=>null /* her bones now in camera
       const aspect=video.videoWidth/video.videoHeight||1;if(people.length===1&&data.context?.frame)learnStanding(standing,people[0],data.context.frame,aspect);
       // 骨架對齊比對 (pose-compare.js, issue 1445): her skeleton now against the person's. Its score is 像教練, its joint most
       // off is the hint and the voice (「也換成它的」); 在鏡頭 stays pose-score.js's.
-      const move=data.context?.frame?.lesson,compared=people.length===1&&move?compare.update(people[0],coachPoints()?.points,move.id,now,aspect):(compare.reset(),null);
+      const move=data.context?.frame?.lesson,compared=people.length===1&&move?compare.update(people[0],coachPoints()?.points,move.id,now,aspect,data.capturedAt):(compare.reset(),null);
       const scores=withCompare(people.length===1?poseScores(people[0],data.context?.frame,aspect,data.worldLandmarks?.[0],standing):{inFrame:0,match:0,parts:{}},compared);
       showScores(scores);
       debugOverlay.update(data,now,compared,infoOf(move?.name));
