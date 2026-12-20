@@ -213,6 +213,14 @@ try {
   const i1464 = await page(`const v = new URL(document.querySelector('script[src*="app.js"]').src), m = await import(new URL('./coach/lesson/course.js' + v.search, v).href);
     const c = m.COURSES.find(x => x.name === '平衡與側伸課程'); return { course: c ? c.lessons.map(id => m.ALL_LESSONS[id]?.name) : null };`);
   check('issue 1464: 平衡與側伸課程 teaches 樹式 and 三角式', JSON.stringify(i1464.course) === JSON.stringify(['樹式', '三角式']), i1464);
+  // 「雙手向上，手掌朝內，不是朝外」: in 站姿上舉伸展 her palms face each other (the hand's own side, from its knuckles).
+  const iPalms = await page(`const THREE = await import('three'), { clone } = await import('three/addons/utils/SkeletonUtils.js'), v = new URL(document.querySelector('script[src*="app.js"]').src);
+    const rig = await import(new URL('./coach/lesson/rig.js' + v.search, v).href), c = clone(window.__yoga2Coach()), pose = rig.prepareStandingCoach(c); pose(8, 'reach'); c.updateMatrixWorld(true);
+    const at = n => c.getObjectByName(n).getWorldPosition(new THREE.Vector3()), out = {};
+    for (const [side, sign] of [['Left', 1], ['Right', -1]]) { const w = at(side + 'Hand'), f = at(side + 'HandMiddle1').sub(w).normalize(), k = at(side + 'HandIndex1').sub(at(side + 'HandPinky1')); k.addScaledVector(f, -k.dot(f)).normalize();
+      const n = f.clone().cross(k).multiplyScalar(sign).normalize(), inv = c.getWorldQuaternion(new THREE.Quaternion()).invert(); out[side] = Math.round(n.applyQuaternion(inv).x * -sign * 100) / 100; }
+    return out;`);
+  check('「雙手向上，手掌朝內」: in 站姿上舉伸展 both palms face each other', iPalms.Left > .8 && iPalms.Right > .8, iPalms);
   // 「及時的分數就一個：像教練」「吻合度、保持秒數、曲線和提示框，都在下面文字」「時間軸的分數也是做完給的」.
   const iWords = await page(`const v = new URL(document.querySelector('script[src*="app.js"]').src), m = await import(new URL('./coach/watch/pose-compare.js' + v.search, v).href);
     return { live: m.compareText('左手肘伸直。', { score: 70, held: 1 }), done: m.finishedText(m.tally([90, 90, 90], 2), '山式') };`);
