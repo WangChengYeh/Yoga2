@@ -67,6 +67,38 @@ export function alignCoach(coach, user, calib = null) {
   return o;
 }
 /** Every joint's target, the person's, how far off and a 0…100 score; the mean and the joint most off. */
+const mid = (p, a, b) => p[a] && p[b] ? [(p[a][0] + p[b][0]) / 2, (p[a][1] + p[b][1]) / 2] : null;
+const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+const unit = (a, b) => { const d = dist(a, b) || 1; return [(b[0] - a[0]) / d, (b[1] - a[1]) / d]; };
+/** The limbs, each from the joint it hangs on: the ideal skeleton is grown along them. */
+export const LIMBS = [[11, 13], [13, 15], [15, 19], [12, 14], [14, 16], [16, 20], [23, 25], [25, 27], [27, 31], [24, 26], [26, 28], [28, 32]];
+/** The ideal skeleton (the person: 「改成理想骨架」, 2026-12-20): the person's own bone lengths set at the coach's angles, standing
+ *  where the person stands. Who does the pose right lies on it, whatever their build. lengths: bone → length learned (see
+ *  createPoseCompare), used when the bone looks shorter now (turned toward the camera). Points in a square picture (x × aspect).
+ *  Without a trunk the coach's own build is scaled onto the shoulders (alignCoach); without shoulders null. */
+export function idealCoach(coach, user, lengths = {}) {
+  const ct = torso(coach), ut = torso(user);
+  if (!ct || !ut || !coach[11] || !coach[12] || !coach[23] || !coach[24]) return alignCoach(coach, user);
+  const s = ut.len / ct.len, o = {};
+  const len = (a, b, fallback) => Math.max(user[a] && user[b] ? dist(user[a], user[b]) : 0, (lengths[`${a}-${b}`] || 0) * ut.len) || fallback * s;
+  const put = (from, a, b, k) => { const d = unit(coach[a], coach[b]); o[k] = [from[0] + d[0] * len(a, b, dist(coach[a], coach[b])), from[1] + d[1] * len(a, b, dist(coach[a], coach[b]))]; };
+  const hip = mid(user, 23, 24), chip = mid(coach, 23, 24), csh = mid(coach, 11, 12);
+  const up = unit(chip, csh), shoulder = [hip[0] + up[0] * ut.len, hip[1] + up[1] * ut.len];
+  const half = (a, b, at, cat) => { const d = unit(cat, coach[a]), l = dist(user[a], user[b]) / 2; o[a] = [at[0] + d[0] * l, at[1] + d[1] * l]; const e = unit(cat, coach[b]); o[b] = [at[0] + e[0] * l, at[1] + e[1] * l]; };
+  half(23, 24, hip, chip); half(11, 12, shoulder, csh);
+  if (coach[0]) { const d = unit(csh, coach[0]), l = user[0] ? dist(mid(user, 11, 12), user[0]) : dist(csh, coach[0]) * s; o[0] = [shoulder[0] + d[0] * l, shoulder[1] + d[1] * l]; }
+  for (const [a, b] of LIMBS) if (o[a] && coach[a] && coach[b]) put(o[a], a, b, b);
+  return o;
+}
+/** Bone lengths over the trunk's, the longest seen while the trunk stands (within 20° of upright): a bone turned toward the camera looks short. */
+export function learnLengths(lengths, user) {
+  const t = torso(user), sh = mid(user, 11, 12), hp = mid(user, 23, 24); if (!t || !sh || !hp) return lengths;
+  if (Math.abs(Math.atan2(sh[0] - hp[0], hp[1] - sh[1])) > 20 * Math.PI / 180) return lengths;
+  for (const [a, b] of LIMBS) if (user[a] && user[b]) { const k = `${a}-${b}`, r = dist(user[a], user[b]) / t.len; if (r < 2.5 && r > (lengths[k] || 0)) lengths[k] = r; }
+  return lengths;
+}
+const square = (p, aspect) => { const o = {}; for (const k in p) o[k] = [p[k][0] * aspect, p[k][1]]; return o; };
+const unsquare = (p, aspect) => { if (!p) return p; const o = {}; for (const k in p) o[k] = [p[k][0] / aspect, p[k][1]]; return o; };
 export function evaluate(user, coach) {
   const rows = []; let sum = 0, n = 0, worst = null;
   for (const j of JOINTS) {
@@ -114,18 +146,21 @@ export function withCompare(scores, compared) {
 /** One lesson's comparison as it goes: smoothed points, seconds held at 85 % and over, the last 360 scores, when to say a cue. */
 export function createPoseCompare({ now = () => performance.now() } = {}) {
   let user = null, last = null, held = 0, history = [], latest = null, lastVoice = -Infinity, scope = null;
+  const lengths = {};  // the person's build, kept across moves
   const reset = () => { user = null; last = null; held = 0; history = []; latest = null; };
   return {
     /** landmarks: the person's (MediaPipe); coach: her points (skeleton.js); key: the lesson and move (a new one starts over). */
-    update(landmarks, coach, key = null, time = now()) {
+    /** aspect: the camera picture's width over height; angles and lengths are measured in a square picture. */
+    update(landmarks, coach, key = null, time = now(), aspect = 1) {
       if (key !== scope) { reset(); scope = key; }
       const raw = pointsOf(landmarks), target = coachPointsOf(coach);
       if (!Object.keys(raw).length || !Object.keys(target).length) { latest = null; return null; }
       user = smooth(user, raw);
-      const ev = evaluate(user, target), dt = last == null ? 0 : Math.min(.1, (time - last) / 1000); last = time;
+      const seen = square(user, aspect); learnLengths(lengths, seen);
+      const ev = evaluate(seen, target), dt = last == null ? 0 : Math.min(.1, (time - last) / 1000); last = time;
       if (ev.score >= HOLD_AT) held += dt;
       history.push(ev.score); if (history.length > HISTORY) history.shift();
-      latest = { ...ev, user, coach: alignCoach(target, user), held, history: [...history], hint: hintOf(ev) };
+      latest = { ...ev, user, coach: unsquare(idealCoach(target, seen, lengths), aspect), held, history: [...history], hint: hintOf(ev) };
       return latest;
     },
     /** The cue to say now (at most every 7 s), or null. */
@@ -140,7 +175,8 @@ export function createPoseCompare({ now = () => performance.now() } = {}) {
       if (!latest) return null;
       const r = v => v == null ? null : Math.round(v);
       return { score: r(latest.score), held: Math.round(latest.held * 10) / 10, worst: latest.worst ? latest.worst.j.key : null,
-        joints: Object.fromEntries(latest.rows.map(row => [row.j.key, [r(row.tgt), r(row.cur), r(row.diff)]])) };
+        joints: Object.fromEntries(latest.rows.map(row => [row.j.key, [r(row.tgt), r(row.cur), r(row.diff)]])),
+        lengths: Object.fromEntries(Object.entries(lengths).map(([k, v]) => [k, Math.round(v * 100) / 100])) };
     },
   };
 }

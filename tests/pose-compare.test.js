@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { JOINTS, angle, torso, alignCoach, evaluate, hintOf, smooth, pointsOf, coachPointsOf, createPoseCompare, infoOf, HISTORY } from '../src/coach/watch/pose-compare.js';
+import { JOINTS, angle, torso, alignCoach, idealCoach, learnLengths, LIMBS, evaluate, hintOf, smooth, pointsOf, coachPointsOf, createPoseCompare, infoOf, HISTORY } from '../src/coach/watch/pose-compare.js';
 import { drawPoseCompare } from '../src/coach/watch/pose-debug.js';
 
 // Its 山式 (the page's own drawing of the pose).
@@ -47,7 +47,7 @@ test('the skeleton view draws both skeletons, the ring with its words mirrored b
   const texts = calls.filter(c => c[0] === 'fillText').map(c => c[1]);
   for (const t of [`${Math.round(ev.score)}%`, '保持 ≥85%：2.0 / 30 秒', hintOf(ev).text, '左肘']) assert.ok(texts.includes(t), t);
   assert.ok(calls.some(c => c[0] === 'scale' && c[1] === -1), 'words mirrored back');
-  assert.match(readFileSync('src/coach/watch/pose-panel.js', 'utf8'), /compare\.update\(people\[0\],coachPoints\(\)\?\.points,move\.id,now\)/);
+  assert.match(readFileSync('src/coach/watch/pose-panel.js', 'utf8'), /compare\.update\(people\[0\],coachPoints\(\)\?\.points,move\.id,now,aspect\)/);
   assert.match(readFileSync('src/coach/watch/skeleton.js', 'utf8'), /\[\[19,find\('LeftHandIndex1'\)\],\[20,find\('RightHandIndex1'\)\]\]/);
 });
 
@@ -74,4 +74,21 @@ test('both skeletons are outlines over the camera: no filled shape (「對，都
   drawPoseCompare(ctx, { width: 300, height: 400 }, cmp, 0, {});
   const fills = calls.filter(c => c[0] === 'fill'); assert.equal(fills.length, 0, 'nothing filled: the person sees themself through it');
   assert.ok(calls.filter(c => c[0] === 'stroke').length > 20);
+});
+
+// 「改成理想骨架」: another build doing her pose lies on the green skeleton; arms and legs longer, shoulders wider, elsewhere.
+test('the ideal skeleton: the person\'s own bone lengths at her angles; who does it right lies on it', () => {
+  const k = { 13: 1.3, 15: 1.2, 19: 1, 14: 1.3, 16: 1.2, 20: 1, 25: .8, 27: .9, 31: 1, 26: .8, 28: .9, 32: 1 }, u = {};
+  const at = ([x, y]) => [x * .7 + .2, y * .7 + .1];  // smaller, elsewhere in the picture
+  for (const i of [0, 11, 12, 23, 24]) u[i] = at(mountain[i]);
+  u[11] = [u[11][0] - .03, u[11][1]]; u[12] = [u[12][0] + .03, u[12][1]];  // wider shoulders
+  for (const [a, b] of LIMBS) u[b] = [u[a][0] + (mountain[b][0] - mountain[a][0]) * .7 * k[b], u[a][1] + (mountain[b][1] - mountain[a][1]) * .7 * k[b]];
+  u[0] = [(u[11][0] + u[12][0]) / 2 + (mountain[0][0] - (mountain[11][0] + mountain[12][0]) / 2) * .7, (u[11][1] + u[12][1]) / 2 + (mountain[0][1] - (mountain[11][1] + mountain[12][1]) / 2) * .7];
+  const ideal = idealCoach(mountain, u);
+  for (const i in u) assert.ok(Math.hypot(ideal[i][0] - u[i][0], ideal[i][1] - u[i][1]) < 1e-9, `point ${i} on the person`);
+  assert.ok(Math.hypot(alignCoach(mountain, u)[15][0] - u[15][0], alignCoach(mountain, u)[15][1] - u[15][1]) > .02, 'her own build would not lie on them');
+  // A forearm turned toward the camera looks short: the length learned standing is kept.
+  const lengths = learnLengths({}, u), short = { ...u, 15: [u[13][0] + (u[15][0] - u[13][0]) * .3, u[13][1] + (u[15][1] - u[13][1]) * .3] };
+  const kept = idealCoach(mountain, short, lengths);
+  assert.ok(Math.abs(Math.hypot(kept[15][0] - kept[13][0], kept[15][1] - kept[13][1]) - Math.hypot(u[15][0] - u[13][0], u[15][1] - u[13][1])) < 1e-9);
 });
