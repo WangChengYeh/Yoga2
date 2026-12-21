@@ -1,3 +1,4 @@
+import { usableJoint } from '../coach/watch/seen.js?v=0.19.89';
 // Bounded, in-memory diagnostic timeline. No audio, images or user text.
 import { feedbackWindow } from '../coach/watch/pose-rules.js?v=0.19.89';
 import { onDocument } from '../devices/touch/index.js?v=0.19.89';
@@ -13,7 +14,7 @@ export function createActivityLog({now=()=>new Date().toISOString(),clock=()=>pe
  function pose(data,observation,stable){const time=clock();if(time-lastSample<1000)return;lastSample=time;
   // Only visible body joints; exclude facial landmarks and never invent hidden joints.
   const points=data.landmarks?.length===1?data.landmarks[0]:null;
-  const joints=points?JOINTS.flatMap(index=>{const p=points[index];return p&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&p.visibility>=.65&&(p.presence===undefined||p.presence>=.6)?[{index,x:round(p.x),y:round(p.y),visibility:round(p.visibility)}]:[];}):[];
+  const joints=points?JOINTS.flatMap(index=>{const p=points[index];return usableJoint(p)?[{index,x:round(p.x),y:round(p.y),visibility:round(p.visibility)}]:[];}):[];
   poses.push({...stamp(),type:'human-pose',capturedAtMs:round(data.capturedAt),lesson:token(data.context?.frame?.lesson?.id),phase:data.context?.frame?feedbackWindow(data.context.frame):'unknown',people:data.landmarks?.length||0,observation:token(observation.code),stable:token(stable.code),valid:Boolean(observation.valid),joints});if(poses.length>120)poses.shift();
  }
  return {record,course,pose,get diagnostics(){return {schema:1,sampleIntervalMs:1000,limits:{events:256,poses:120},storage:'memory-only',note:'Recent sampled image-space body joints, not video or a safety assessment. Missing joints are unknown. UTC timestamps and elapsedMs align with voice logs; camera-off/stale events mark gaps. Cleared on reload.',events:structuredClone(events),poses:structuredClone(poses)};}};

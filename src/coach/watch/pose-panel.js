@@ -11,6 +11,7 @@ import { humanObservation, humanContext } from '../talk/coach-context.js?v=0.19.
 import { CameraSession, createBodyCamera } from '../../devices/body-camera/index.js?v=0.19.89';
 import { createPoseEngine } from './pose-engine.js?v=0.19.89';
 import { feedbackKey, isFreshResult } from './pose-rules.js?v=0.19.89';
+import { framingNow } from './framing-hint.js?v=0.19.89';
 import { poseScores, learnStanding, ScoreDisplay } from './pose-score.js?v=0.19.89';
 import { Standing } from './pose-body.js?v=0.19.89';
 import { createMouthActivity } from './mouth-activity.js?v=0.19.89';
@@ -105,7 +106,7 @@ export function setupPosePanel({ coachPoints=()=>null /* her bones now in camera
       clearTimer(evaluationTimer);
       if(stable.expiresAt!==null)evaluationTimer=setTimer(()=>{resetEvaluation();feedback('相機關節資料已過期，等待新的觀察。','setup');},Math.max(0,stable.expiresAt-now));
       const display=hints.acceptEvaluation(stable,{scope:getKey()});
-      const shown=display?{...stable,code:display.code,message:display.message,kind:display.kind}:stable;
+      const shown=framingNow(display?{...stable,code:display.code,message:display.message,kind:display.kind}:stable,evaluator.raw);
       latestObservation=humanObservation(data,observation,shown,latestScores);
       onObservation(data,observation,shown);
       // The words under the camera carry the comparison (「吻合度、保持秒數、曲線和提示框，都在下面文字」): the hint with its 吻合

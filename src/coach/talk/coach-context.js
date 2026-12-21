@@ -1,3 +1,4 @@
+import { usableJoint } from '../watch/seen.js?v=0.19.89';
 // Numeric sensor snapshots for the text-only coach. No camera pixels or audio.
 export const HUMAN_JOINT_ORDER=['nose','leftEyeInner','leftEye','leftEyeOuter','rightEyeInner','rightEye','rightEyeOuter','leftEar','rightEar','mouthLeft','mouthRight','leftShoulder','rightShoulder','leftElbow','rightElbow','leftWrist','rightWrist','leftPinky','rightPinky','leftIndex','rightIndex','leftThumb','rightThumb','leftHip','rightHip','leftKnee','rightKnee','leftAnkle','rightAnkle','leftHeel','rightHeel','leftFootIndex','rightFootIndex'];
 const HUMAN_EDGES=[[11,12],[11,13],[13,15],[15,17],[15,19],[15,21],[12,14],[14,16],[16,18],[16,20],[16,22],[11,23],[12,24],[23,24],[23,25],[25,27],[27,29],[29,31],[27,31],[24,26],[26,28],[28,30],[30,32],[28,32]];
@@ -17,7 +18,7 @@ const scores=s=>{
 export function humanObservation(data,observation,stable,poseScores=null){
  const poses=data.landmarks||[],points=poses.length===1?poses[0]:null;
  return {capturedAtMs:number(data.capturedAt),lesson:safe(data.context?.frame?.lesson?.id),lessonTime:number(data.context?.frame?.localTime),people:poses.length,brightness:number(data.brightness),scores:scores(poseScores),observation:{code:safe(observation.code),message:safe(observation.message),valid:Boolean(observation.valid)},stable:{code:safe(stable.code),message:safe(stable.message),valid:Boolean(stable.valid)},joints:Array.from({length:33},(_,i)=>{
-  const p=points?.[i];return p&&p.x>=0&&p.x<=1&&p.y>=0&&p.y<=1&&Number.isFinite(p.visibility)&&p.visibility>=.65&&(p.presence===undefined||Number.isFinite(p.presence)&&p.presence>=.6)?[milli(p.x),milli(p.y),milli(p.z),milli(p.visibility)]:null;
+  const p=points?.[i];return usableJoint(p)?[milli(p.x),milli(p.y),milli(p.z),milli(p.visibility)]:null;
  })};
 }
 export function humanContext(sample,{now,phase,lesson,videoWidth,videoHeight}={}){
