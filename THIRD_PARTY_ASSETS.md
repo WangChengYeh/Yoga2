@@ -9,7 +9,7 @@ Luna (`public/models/luna-v2.glb`, since 2026-12-13) was made by the author in t
 | Part | From | By | License |
 |---|---|---|---|
 | Body, teeth, eyes, eyelashes, eyebrows | [MakeHuman](https://static.makehumancommunity.org/about/license.html) core assets | Data Collection AB, Joel Palmius, Jonas Hauquier | CC0 |
-| Top | `punkduck_sport_bra`, [Underwear 02](https://static.makehumancommunity.org/assets/assetpacks/underwear02.html) | punkduck | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+| Top | `punkduck_sport_bra`, [Underwear 02](https://static.makehumancommunity.org/assets/assetpacks/underwear02.html) — changed: recoloured (lavender, 2026-12-22) | punkduck | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
 | Hair (bun) | `rehmanpolanski_hair_bun_brown`, [Hair 01](https://static.makehumancommunity.org/assets/assetpacks/hair01.html) | Rehman Polanski | CC0 |
 | Shorts | made in the Avatar project from the MakeHuman body | the author | |
 
