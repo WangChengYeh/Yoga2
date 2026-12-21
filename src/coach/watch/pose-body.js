@@ -20,6 +20,8 @@ export function bodyTarget(motion) {
   else if (knee > .2) { target.thigh = knee * deg; target.shin = (motion.shin ?? knee * .45) * deg; target.knee = 180 - target.thigh - target.shin; }
   else if (fold > .3) target.fold = fold * deg;
   if (Math.abs(twist) > .2) target.twist = twist * deg;
+  // The tree's lifted foot (the pose review, 2026-12-21: a foot pressed on the standing knee was not seen): 'left' or 'right'.
+  target.tree = (motion.tree?.left || 0) > .5 ? 'left' : (motion.tree?.right || 0) > .5 ? 'right' : null;
   // Arms in the flat picture mean little when the body bends forward or turns, or the hands
   // point at the camera: those checks rest while this pose is held.
   target.feetApart = (motion.legSpread || 0) > .05;
@@ -34,6 +36,9 @@ const spread = (p, aspect) => Math.max(1e-6, Math.hypot((p[11].x - p[12].x) * as
 const inView = (p, ...ids) => ids.every((i) => p?.[i] && (p[i].visibility ?? 1) >= .5 && p[i].y > 0 && p[i].y < 1);
 // A straight leg reads 158° and a standing body 17° of fold.
 const STRAIGHT = 158, UPRIGHT = 14;
+// Knees caving in, as hint thresholds (percent): a squat's knees 20 % closer than its ankles; a lunge's front knee 15 % of the
+// shoulders' width inside its ankle. A tree's lifted foot within KNEE_ZONE of the standing knee (shoulders' widths) is on it.
+const KNEES_IN = 20, FRONT_KNEE_IN = 15, KNEE_ZONE = .22;
 /** The turn of the chest, + to the person's left: how far the nose has moved over the shoulders, and which shoulder is nearer. */
 export function turnOf(points, aspect = 1) {
   if (!inView(points, 0, 11, 12)) return null;
@@ -92,6 +97,23 @@ export function bodyMetrics(world, { points = null, aspect = 1, standing = null,
     }
     if (bends.length) out[`${target.frontKnee.side}Knee`] = 180 - Math.max(0, Math.min(110, Math.max(...bends)));
   }
+  // Knees caving in (the pose review, 2026-12-21: not caught in squats and the warriors). From the front: a squat's knees
+  // closer together than its ankles (kneesIn: 1 − knees' gap over ankles' gap, 0 when the knees are over the feet);
+  // a lunge's front knee drawn toward the middle from over its ankle (frontKneeIn: over the shoulders' width).
+  if (target?.knee !== null && target?.knee !== undefined && inView(points, 11, 12, 25, 26, 27, 28)) {
+    const knees = Math.abs(points[25].x - points[26].x), ankles = Math.abs(points[27].x - points[28].x);
+    if (ankles > 1e-3) out.kneesIn = Math.max(0, 1 - knees / ankles);
+  }
+  if (target?.frontKnee && inView(points, 11, 12, 23, 24, 25, 26, 27, 28)) {
+    const left = target.frontKnee.side === 'left', knee = points[left ? 25 : 26], ankle = points[left ? 27 : 28], middle = (points[23].x + points[24].x) / 2;
+    const inward = Math.sign(middle - ankle.x) * (knee.x - ankle.x) * aspect / spread(points, aspect);
+    out.frontKneeIn = Math.max(0, inward);
+  }
+  // The tree's lifted foot at the standing knee: how near the ankle is to that knee, over the shoulders' width (0: on it).
+  if (target?.tree && inView(points, 11, 12, 25, 26, 27, 28)) {
+    const lifted = target.tree === 'left' ? 27 : 28, standingKnee = target.tree === 'left' ? 26 : 25;
+    out.footToKnee = Math.hypot((points[lifted].x - points[standingKnee].x) * aspect, points[lifted].y - points[standingKnee].y) / spread(points, aspect);
+  }
   return Object.keys(out).length ? out : null;
 }
 
@@ -109,6 +131,11 @@ export function bodyChecks(target, metrics) {
     const side = target.frontKnee.side, knee = metrics[`${side}Knee`];
     out.push([`${side}-knee-bend`, `${side}Knee`, knee, target.frontKnee.angle, Math.max(0, knee - target.frontKnee.angle), 30, 22, `前面的${side === 'left' ? '左' : '右'}腳膝蓋再彎一些，膝蓋在腳踝上方。`]);
   }
+  // The pose review (2026-12-21): what can hurt is said first, whatever else is off. Only when it is so: a knee over its foot
+  // is no part of being like the coach (it would raise the score of somebody standing still).
+  if (known(metrics.kneesIn) && metrics.kneesIn * 100 >= KNEES_IN * .6) out.push(['knees-in', 'knees', metrics.kneesIn * 100, 0, metrics.kneesIn * 100, KNEES_IN, KNEES_IN * .6, '膝蓋往外推，對齊腳尖方向，不要內扣。']);
+  if (target.frontKnee && known(metrics.frontKneeIn) && metrics.frontKneeIn * 100 >= FRONT_KNEE_IN * .6) out.push(['front-knee-in', `${target.frontKnee.side}Knee`, metrics.frontKneeIn * 100, 0, metrics.frontKneeIn * 100, FRONT_KNEE_IN, FRONT_KNEE_IN * .6, '前膝對齊第二腳趾，不要往內倒。']);
+  if (target.tree && known(metrics.footToKnee) && metrics.footToKnee < KNEE_ZONE) out.push(['tree-foot-knee', target.tree === 'left' ? 'rightKnee' : 'leftKnee', metrics.footToKnee * 100, 100, Math.max(0, KNEE_ZONE - metrics.footToKnee) * 100, 1, 0, '腳掌放在大腿內側或小腿，避開膝蓋。']);
   if (target.twist !== null && known(metrics.twist)) {
     const toward = Math.sign(target.twist), side = toward > 0 ? '左' : '右';
     out.push(['twist-direction', 'shoulders', metrics.twist, target.twist, Math.max(0, Math.abs(target.twist) - metrics.twist * toward), 30, 22, `從胸口往你的${side}邊轉，骨盆保持朝前。`]);

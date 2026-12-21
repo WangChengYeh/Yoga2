@@ -122,8 +122,14 @@ export function evaluate(user, coach) {
     rows.push({ j, tgt, cur, diff, score }); sum += score; n++;
     if (!worst || diff > worst.diff) worst = rows[rows.length - 1];
   }
-  return { score: n ? sum / n : 0, rows, worst };
+  // One key joint far off is not 「很接近」 (the pose review, 2026-12-21: 40° off at one joint still scored about 94): the score
+  // is at most that joint's own score plus KEY_ROOM. Wrists and ankles are left out: the picture reads them poorly.
+  const key = rows.filter((r) => r.diff != null && KEY_JOINTS.has(r.j.key)).sort((a, b) => b.diff - a.diff)[0];
+  const average = n ? sum / n : 0, score = key ? Math.min(average, key.score + KEY_ROOM) : average;
+  return { score, rows, worst };
 }
+/** The joints one far off of which holds the whole score down, and by how much it may sit above that joint's own score. */
+export const KEY_JOINTS = new Set(['lsh', 'rsh', 'lel', 'rel', 'lhip', 'rhip', 'lknee', 'rknee']), KEY_ROOM = 30;
 /** The hint under the picture: the joint most off and its cue, or 很接近 when nothing is more than 8° off. */
 export function hintOf(ev) {
   // No joint seen to compare (only the head and shoulders in the picture): not 很接近 (the person's iPhone, 2026-12-20).
