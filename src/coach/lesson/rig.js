@@ -81,6 +81,59 @@ function keepBellyOnPelvis(model, hips, upLegs) {
   });
 }
 
+// 膝蓋的弧度 (the person, 2026-12-21 #1494 「膝蓋邊的弧度GLB有問題」): the skin round the knee was weighted to the thigh or
+// the shin, so a bent knee folded into a corner and its front caved in (at a right angle the kneecap sank to 0.7 of its
+// depth, in a squat to half). Spreading the weights alone gave little (0.8), as plain skinning loses volume at a bend.
+// So each knee gets a half joint, as game bodies have: a bone at the knee, child of the thigh, that turns half as far as
+// the shin. The skin within KNEE_BAND of the joint follows it, most at the joint, the rest of the thigh-and-shin weight
+// on a smooth ramp (thigh above, shin below), and the bend becomes a round knee.
+// Once per model, at rest, before any pose; kneeHalf() each pose.
+export const KNEE_BAND = .09, KNEE_HALF = .5;
+function roundKnees(model, legs) {
+  model.updateMatrixWorld(true);
+  const halves = legs.map(({ upLeg, leg }) => {
+    const half = new THREE.Bone(); half.name = leg.name + 'Half';
+    half.position.copy(leg.position); half.quaternion.copy(leg.quaternion); half.scale.copy(leg.scale);
+    upLeg.add(half); half.updateMatrixWorld(true);
+    return { half, leg, rest: leg.quaternion.clone(), knee: leg.getWorldPosition(new THREE.Vector3()), axis: upLeg.getWorldPosition(new THREE.Vector3()).sub(leg.getWorldPosition(new THREE.Vector3())).normalize(), upLeg };
+  });
+  const v = new THREE.Vector3(), rebuilt = new Map();
+  model.traverse((mesh) => {
+    if (!mesh.isSkinnedMesh || mesh.geometry.userData.kneesRound) return;
+    let skeleton = rebuilt.get(mesh.skeleton);
+    if (!skeleton) {
+      const bones = [...mesh.skeleton.bones], inverses = mesh.skeleton.boneInverses.map((m) => m.clone());
+      for (const h of halves) { const at = bones.indexOf(h.leg); if (at < 0) continue; bones.push(h.half); inverses.push(inverses[at].clone()); }
+      skeleton = new THREE.Skeleton(bones, inverses); rebuilt.set(mesh.skeleton, skeleton);
+    }
+    mesh.bind(skeleton, mesh.bindMatrix);
+    const bones = skeleton.bones, { position, skinIndex, skinWeight } = mesh.geometry.attributes;
+    for (const h of halves) {
+      const thigh = bones.indexOf(h.upLeg), shin = bones.indexOf(h.leg), mid = bones.indexOf(h.half); if (thigh < 0 || shin < 0 || mid < 0) continue;
+      for (let i = 0; i < position.count; i++) {
+        const slot = { [thigh]: -1, [shin]: -1, [mid]: -1 };
+        for (let s = 0; s < 4; s++) { const j = skinIndex.getComponent(i, s); if (j in slot) slot[j] = s; }
+        if (slot[thigh] < 0 && slot[shin] < 0) continue;
+        mesh.getVertexPosition(i, v).applyMatrix4(mesh.matrixWorld);
+        const d = v.sub(h.knee).dot(h.axis); if (Math.abs(d) >= KNEE_BAND) continue;
+        const w = (s) => s >= 0 ? skinWeight.getComponent(i, s) : 0, both = w(slot[thigh]) + w(slot[shin]) + w(slot[mid]);
+        const r = (d + KNEE_BAND) / (2 * KNEE_BAND), up = r * r * (3 - 2 * r), c = 1 - Math.abs(d) / KNEE_BAND, bell = c * c * (3 - 2 * c);
+        const want = { [mid]: both * bell, [thigh]: both * (1 - bell) * up, [shin]: both * (1 - bell) * (1 - up) };
+        // Free slots for the bones it lacks: the ones with the least weight (moved onto the knee's bones first).
+        for (const j of [mid, thigh, shin]) if (slot[j] < 0 && want[j] > 1e-4) {
+          let least = -1; for (let s = 0; s < 4; s++) if (!Object.values(slot).includes(s) && (least < 0 || w(s) < w(least))) least = s;
+          if (least < 0 || w(least) > .02) continue;
+          slot[j] = least; skinIndex.setComponent(i, least, j); skinWeight.setComponent(i, least, 0);
+        }
+        let lost = 0; for (const j of [mid, thigh, shin]) { if (slot[j] >= 0) skinWeight.setComponent(i, slot[j], want[j]); else lost += want[j]; }
+        if (lost) { const k = slot[thigh] >= 0 && up > .5 ? thigh : slot[shin] >= 0 ? shin : thigh; skinWeight.setComponent(i, slot[k], w(slot[k]) + lost); }
+      }
+    }
+    skinIndex.needsUpdate = skinWeight.needsUpdate = true; mesh.geometry.userData.kneesRound = true;
+  });
+  return () => { for (const h of halves) { h.half.quaternion.copy(h.rest).slerp(h.leg.quaternion, KNEE_HALF); h.half.position.copy(h.leg.position); h.half.updateMatrixWorld(true); } };
+}
+
 // Set bone world directions using bind-pose orientations so twisting is preserved.
 // The GLB's embedded SambaDance clip is deliberately not used.
 export function makeStretchPose(model, {boneMap={}, life=null}={}) {
@@ -99,6 +152,7 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
   const legs = ['Left', 'Right'].map((side, i) => ({ upLeg: find(`${side}UpLeg`), leg: find(`${side}Leg`), foot: find(`${side}Foot`), toe: find(`${side}ToeBase`), sign: i === 0 ? 1 : -1, key: i === 0 ? 'left' : 'right' })).filter((leg) => leg.upLeg && leg.foot);
   const hips = find('Hips'), hipsRest = hips?.position.clone(), neck = find('Neck'), head = find('Head');
   if (hips && legs.length === 2) keepBellyOnPelvis(model, hips, legs.map((l) => l.upLeg));
+  const kneeHalf = legs.length && legs.every((l) => l.upLeg && l.leg) ? roundKnees(model, legs) : () => {};
   const origin = new THREE.Vector3(), end = new THREE.Vector3();
   const currentDir = new THREE.Vector3(), worldQ = new THREE.Quaternion();
   const parentQ = new THREE.Quaternion(), correction = new THREE.Quaternion();
@@ -368,7 +422,7 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
     motion ||= motionAt(movement, time);
     // Floor poses (下犬式、貓牛式、眼鏡蛇式、嬰兒式, issue 1464), filmed from the side: every part is aimed in her own
     // side plane (forward and up), then she is lowered until her lowest part rests on the floor, centred on the mat.
-    if (motion.floor?.on > 0 && hips && legs.length === 2 && legs.every((l) => l.leg && l.foot)) { floorPose(motion.floor); return; }
+    if (motion.floor?.on > 0 && hips && legs.length === 2 && legs.every((l) => l.leg && l.foot)) { floorPose(motion.floor); kneeHalf(); return; }
     const { lean = 0, depth = 0 } = motion, spread = motion.legSpread || 0;
     // bendAxis stays the coach's own (arm targets are built in her space, then turned once by own());
     // bend / swing are the same axes in the world, for bones turned directly.
@@ -539,7 +593,7 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
       const look = (lunge.front === 'left' ? 1 : -1) * 1.15 * Math.min(1, lunge.stride / .5);
       turn(neck, up, look * .45); turn(head, up, look * .55);
     }
-    balance();
+    balance(); kneeHalf();
     // 呼吸與微動 (life.js): breath, balance and the head's drift, laid on the pose last.
     if (life) {
       const l = lifeAt(life());

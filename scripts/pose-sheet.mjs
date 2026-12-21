@@ -52,7 +52,9 @@ const ONLY = ${JSON.stringify(arg('only') ? arg('only').split(',') : null)};  //
 // --at y1-cobra@32.5,y1-child@1: those moments instead (transitions too: 地心引力檢查, src/courses/README.md).
 const AT = ${JSON.stringify(arg('at') ? arg('at').split(',') : null)};
 const list = AT ? AT.map((a) => { const [id, time] = a.split('@'); return { id, time: +time, name: ALL_LESSONS[id].name }; }) : poseFrames(ALL_LESSONS).filter(f => !ONLY || ONLY.includes(f.id));
-const views = [['正面', [0, .05, 1], 1], ['左前 45°', [.7, .05, .7], 1], ['側面', [1, .05, 0], 1], ['胸口、腋下', [0, .02, 1], 2.6]];
+// --focus RightLeg: the last picture looks close at that joint instead of the chest (#1494 「膝蓋邊的弧度」).
+const FOCUS = ${JSON.stringify(arg('focus') ?? null)};
+const views = [['正面', [0, .05, 1], 1], ['左前 45°', [.7, .05, .7], 1], ['側面', [1, .05, 0], 1], FOCUS ? [FOCUS + ' 近看', [.5, .15, 1], 4] : ['胸口、腋下', [0, .02, 1], 2.6]];
 // One sheet per person: every lesson pose, a row each.
 function drawSheet(who, pose, label) {
   const sheet = document.createElement('canvas'); sheet.width = W * views.length; sheet.height = (H + 34) * list.length;
@@ -64,9 +66,9 @@ function drawSheet(who, pose, label) {
     const top = row * (H + 34); g.fillStyle = '#123'; g.font = '20px sans-serif'; g.fillText((label ? label + '　' : '') + f.name + '　' + f.id + '　' + f.time + ' 秒', 8, top + 24);
     // Bent forward, a close look at the chest shows only hair: look from behind instead.
     const upright = new THREE.Vector3(0, 1, 0).applyQuaternion(who.getObjectByName('Spine2').getWorldQuaternion(new THREE.Quaternion())).y > .6;
-    const shown = upright ? views : [...views.slice(0, 3), ['背面', [0, .05, -1], 1]];
+    const shown = upright || FOCUS ? views : [...views.slice(0, 3), ['背面', [0, .05, -1], 1]];
     shown.forEach(([vl, d, zoom], col) => {
-      const focus = zoom > 1 ? new THREE.Vector3(0, chest.y, 0) : c;
+      const focus = zoom > 1 ? (FOCUS ? who.getObjectByName(FOCUS).getWorldPosition(new THREE.Vector3()) : new THREE.Vector3(0, chest.y, 0)) : c;
       const dist = Math.max(size.x, size.y, size.z) * 1.9 / zoom /* lying down she is long in depth (floor poses, issue 1464) */, dir = new THREE.Vector3(...d).normalize();
       // Its own lens: the app's camera is a long one (ORBIT.fov 12°); the distance below is for 35°.
       camera.fov = 35; camera.aspect = W / H; camera.near = .02; camera.updateProjectionMatrix();
