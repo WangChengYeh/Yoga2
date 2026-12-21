@@ -1,14 +1,14 @@
-import { lifeAt } from './life.js?v=0.19.118';
+import { lifeAt } from './life.js?v=0.19.119';
 import * as THREE from 'three';
-import { motionAt } from './course.js?v=0.19.118';
+import { motionAt } from './course.js?v=0.19.119';
 
 // Normalize the actual asset's forward direction before framing it. A camera
 // on +Z must see the face even when an imported GLB uses another forward axis.
 /** life: a clock (seconds) for her breathing and balance (life.js); none (tests, checks) and she holds still. */
 export const TILT_HIP = .4;
 // Her weight (地心引力, #1496): one table, src/coach/body/mass.js.
-export { BODY_MASS } from '../body/mass.js?v=0.19.118';
-import { BODY_MASS } from '../body/mass.js?v=0.19.118';
+export { BODY_MASS } from '../body/mass.js?v=0.19.119';
+import { BODY_MASS } from '../body/mass.js?v=0.19.119';
 export function prepareStandingCoach(model, {boneMap={},life=null}={}) {
   const bones = [];
   model.traverse((object) => {
