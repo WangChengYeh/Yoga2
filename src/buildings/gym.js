@@ -1,6 +1,6 @@
 // 健身房: a modern gym: dark frame, a glass front, a flat roof with a dumbbell on top.
 import * as THREE from 'three';
-import { box, pane, V, B, rod, roof, W, D, windowsRound } from './kit.js?v=0.19.123';
+import { box, pane, V, B, rod, roof, W, D, windowsRound } from './kit.js?v=0.19.124';
 
 export default function gym(paint) {
   const g = new THREE.Group(), h = 3.1;
