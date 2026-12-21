@@ -8,7 +8,7 @@ import { loadLitert } from '../src/devices/ai/litert-web.js';
 test('in an app the AI library never comes from the CDN', async () => {
   const entry = { file: 'x.litertlm', url: 'https://example.test/x', bytes: 1 };
   await assert.rejects(loadLitert(entry, { app: 'ios', base: 'http://127.0.0.1:1/missing/' }), (e) => e.code === 'SDK_NOT_IN_APP');
-  const runner = readFileSync(new URL('../src/devices/ai/runner.js', import.meta.url), 'utf8'); assert.match(runner, /type:'load',app:globalThis\.window\?\.__yoga2App/);
+  const runner = readFileSync(new URL('../src/devices/ai/runner.js', import.meta.url), 'utf8'); assert.match(runner, /type:'load',\.\.\.\(globalThis\.window\?\.__yoga2App\?\{app:globalThis\.window\.__yoga2App\}:\{\}\)/);
   assert.match(readFileSync(new URL('../src/devices/ai/worker.js', import.meta.url), 'utf8'), /app:data\.app/);
 });
 
