@@ -2,7 +2,8 @@ import { aiSkeleton, skeletonFresh } from './skeleton.js?v=0.19.90';
 import { BONES, CLOSE } from './pose-compare.js?v=0.19.90';
 
 // Raw image observations, independent of full-body lesson validation/retarget.
-// CSS mirrors both the video and canvas once; draw in original image coordinates.
+// The camera picture is shown as the camera sees it, not mirrored (#1507 「畫面的左右跟骨架的左右不一致」, 2026-12-21):
+// her own right on the left of the screen, as Luna's is. Draw in original image coordinates.
 export function drawPoseDebug(ctx,{width,height},data,now){
   ctx?.clearRect(0,0,width,height);
   if(!ctx||!width||!height||!skeletonFresh(data?.capturedAt,now))return {edges:0,joints:0};
@@ -35,8 +36,8 @@ function figure(ctx,pts,w,h,color,width,jointR,glow){ // glow: the coach's
   for(const i of [11,12,13,14,15,16,23,24,25,26,27,28]){if(!pts[i])continue;ctx.beginPath();ctx.arc(pts[i][0]*w,pts[i][1]*h,jointR,0,7);ctx.strokeStyle=color;ctx.lineWidth=2;ctx.stroke();}
   ctx.shadowBlur=0;
 }
-// Words read the right way round on a canvas CSS mirrors: drawn in a mirrored frame.
-function words(ctx,w,draw){ctx.save();ctx.translate(w,0);ctx.scale(-1,1);draw();ctx.restore();}
+// Words on the canvas (not mirrored).
+function words(ctx,w,draw){ctx.save();draw();ctx.restore();}
 export function drawPoseCompare(ctx,{width:w,height:h},cmp,now,{info=null}={}){
   ctx?.clearRect(0,0,w,h);
   if(!ctx||!w||!h||!cmp)return {ring:null};
@@ -47,7 +48,7 @@ export function drawPoseCompare(ctx,{width:w,height:h},cmp,now,{info=null}={}){
   if(wp){
     const pulse=(15+Math.sin(now/180)*4)*k,x=wp[0]*w,y=wp[1]*h,label=worst.j.name;
     ctx.strokeStyle=RED;ctx.lineWidth=3.5*k;ctx.beginPath();ctx.arc(x,y,pulse,0,7);ctx.stroke();
-    words(ctx,w,()=>{ctx.fillStyle=RED;ctx.font=`700 ${Math.round(14*k)}px sans-serif`;ctx.textAlign='center';ctx.fillText(label,w-x,y-pulse-8*k);});
+    words(ctx,w,()=>{ctx.fillStyle=RED;ctx.font=`700 ${Math.round(14*k)}px sans-serif`;ctx.textAlign='center';ctx.fillText(label,x,y-pulse-8*k);});
     ring={joint:worst.j.key,x:Math.round(x),y:Math.round(y),label};
   }
   // Nothing else on the camera (the person, 2026-12-20: 「camera 跟之前比就是多一副完美骨架，跟最大誤差紅圈」): the score,
