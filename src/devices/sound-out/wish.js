@@ -1,6 +1,6 @@
-import { frontOf } from '../display/front.js?v=0.19.113';
-import { soundActions, mediaWishStore, SOUND_KEY } from '../media-wish.js?v=0.19.113';
-import { onDocument } from '../touch/index.js?v=0.19.113';
+import { frontOf } from '../display/front.js?v=0.19.114';
+import { soundActions, mediaWishStore, SOUND_KEY } from '../media-wish.js?v=0.19.114';
+import { onDocument } from '../touch/index.js?v=0.19.114';
 // The sound output wish (issue 219, media-wish.js soundActions): the 「聲音」 button in the top bar,
 // saved. Checked now, on each return to the front, each tap (iPhone resumes sound only in one) and
 // every few seconds. Each tap also wakes the cheer music's clock (iPhone runs it only from inside one;

@@ -1,8 +1,8 @@
 // 看房's venue: the house with its garden and pool (venues/house/build.js, from the Avatar demo).
 // The lesson mat is on the garden path in front of the house, facing away from it.
-import { buildHouse, TEX, MODELS } from './house/build.js?v=0.19.113';
-import { kittens } from '../show-kit/kitten.js?v=0.19.113';
-import { disposeTree } from '../show-kit/dispose.js?v=0.19.113';
+import { buildHouse, TEX, MODELS } from './house/build.js?v=0.19.114';
+import { kittens } from '../show-kit/kitten.js?v=0.19.114';
+import { disposeTree } from '../show-kit/dispose.js?v=0.19.114';
 
 export default {
   id: 'house', name: '房子',
