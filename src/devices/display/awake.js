@@ -4,7 +4,7 @@
 // asks the system. In the iPhone app the app does it (ios/Yoga2/PracticeView.swift AwakeBridge: isIdleTimerDisabled);
 // Android's app keeps its screen on by itself (MainActivity FLAG_KEEP_SCREEN_ON); a browser is asked for a screen wake
 // lock, which it takes back whenever the page is hidden, so it is asked again when the page is back and still playing.
-import { frontOf } from './front.js?v=0.19.126';
+import { frontOf } from './front.js?v=0.19.127';
 
 export function createAwake({ window: win = globalThis.window, document: doc = globalThis.document, onRuntime = () => {} } = {}) {
   const native = win?.webkit?.messageHandlers?.yoga2Awake, locks = win?.navigator?.wakeLock;
