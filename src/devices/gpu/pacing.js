@@ -64,5 +64,9 @@ export function createPacing({ document, window, powerSaving = () => false, iosW
     dispose() { clearInterval(budgetTimer); unwatch(); },
     // The pixel ratio to draw at now.
     pixelRatio: () => Math.min(window.devicePixelRatio || 1, powerSaving() ? 1 : iosWeb ? 1.25 : 1.75) * adaptive.caps.pixelScale,
+    // #1593: the key light's shadow map, 'low' (1024²) or 'high' (2048²). Low on a phone (an iPhone, a touch screen, a device
+    // with 4 GB or less), in power saving, and when the load controller has lowered the picture; high only on a big computer.
+    shadow: () => powerSaving() || iosWeb || adaptive.caps.pixelScale < 1 || (window.navigator?.deviceMemory ?? 8) <= 4
+      || Boolean(window.matchMedia?.('(pointer: coarse)')?.matches) ? 'low' : 'high',
   };
 }

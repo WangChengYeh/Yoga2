@@ -1,6 +1,6 @@
 import { frontOf } from '../devices/display/front.js?v=0.19.118';
 import { APP_VERSION } from '../release.js?v=0.19.118';
-const KEY='yoga2.runtime.v1',LIMIT=300; // 32 held 20 seconds of events: the show that vanished (issue 575) was no longer in the report
+const KEY='yoga2.runtime.v1',LIMIT=300,SAVE_MS=3000; // 32 held 20 seconds of events: the show that vanished (issue 575) was no longer in the report
 // Persist only allowlisted breadcrumbs, never error messages, stack, transcripts or images.
 // The full error text of a failure is kept by failure-log.js (the bundle's `failures`).
 const token=value=>typeof value==='string'&&/^[a-zA-Z0-9_.:-]{1,80}$/.test(value)?value:'unknown';
@@ -23,14 +23,18 @@ export function startedBy(win){
  try{const at=(JSON.parse(win.sessionStorage?.getItem('yoga2.restarts')||'null')||{}).at||0;if(source==='none'&&Date.now()-at<10000)source='missing-file';}catch{/* no session storage */}
  return {code,source};
 }
-export function setupRuntimeLog({win=window,doc=document,getStorage=()=>win.localStorage,now=()=>new Date().toISOString()}={}){
+export function setupRuntimeLog({win=window,doc=document,getStorage=()=>win.localStorage,now=()=>new Date().toISOString(),setTimer=(fn,ms)=>setTimeout(fn,ms),clearTimer=id=>clearTimeout(id)}={}){
  let storage,previous=null,events=[],active=!doc.hidden,disposed=false,persistence=false,lastFingerprint='';
  try{
   storage=getStorage();const raw=storage?.getItem(KEY);
   if(raw&&raw.length<=150000){const old=JSON.parse(raw);if(old.schema===1&&Array.isArray(old.events))previous={version:token(old.version),unclean:old.active===true,events:old.events.slice(-LIMIT).map(e=>entry(e.type,e,typeof e.at==='string'?e.at.slice(0,32):''))};}
  }catch{/* Storage denial/corrupt records cannot prevent app startup. */}
- function persist(){try{if(storage){storage.setItem(KEY,JSON.stringify({schema:1,version:APP_VERSION,active,events}));persistence=true;}}catch{persistence=false;}}
- function record(type,data={}){if(disposed)return;const fingerprint=JSON.stringify(entry(type,data,''));if(fingerprint===lastFingerprint)return;lastFingerprint=fingerprint;events=events.concat(entry(type,data,now())).slice(-LIMIT);persist();}
+ function persist(){pending=null;try{if(storage){storage.setItem(KEY,JSON.stringify({schema:1,version:APP_VERSION,active,events}));persistence=true;}}catch{persistence=false;}}
+ // #1591: written together once every SAVE_MS, not 300 events turned to text on each one; at once when the page may go
+ // (background, pagehide) or something failed, so the last steps before iOS takes the page are still there (issue 1433).
+ let pending=null;
+ const soon=type=>{if(/^(app-start|background|pagehide|js-error|unhandled-rejection|disposed)$/.test(type)){if(pending!==null)clearTimer(pending);persist();return;}if(pending===null){pending=true;const id=setTimer(persist,SAVE_MS);if(pending!==null)pending=id;}};
+ function record(type,data={}){if(disposed)return;const fingerprint=JSON.stringify(entry(type,data,''));if(fingerprint===lastFingerprint)return;lastFingerprint=fingerprint;events=events.concat(entry(type,data,now())).slice(-LIMIT);soon(token(type));}
  function error(event){
   const value=event.error||event.reason,description=String(value?.message||event.message||value||'');
   const hint=/out of memory|failed to allocate|allocation failed/i.test(description)?'memory-allocation-text':/device.*lost/i.test(description)?'gpu-device-lost-text':/webgl/i.test(description)?'webgl-text':/network|fetch/i.test(description)?'network-text':'unknown';

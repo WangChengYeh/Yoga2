@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {setupRuntimeLog,startedBy} from '../src/logs/runtime-log.js';
 import { readFileSync } from 'node:fs';
-function harness(initial){const values=new Map(initial?[['yoga2.runtime.v1',initial]]:[]),events={},docEvents={};let writes=0;const storage={getItem:k=>values.get(k),setItem:(k,v)=>{writes++;values.set(k,v);}};const win={location:{href:'https://example.test/Yoga2/'},addEventListener:(t,f)=>events[t]=f,removeEventListener:t=>delete events[t]};const doc={hidden:false,addEventListener:(t,f)=>docEvents[t]=f,removeEventListener:t=>delete docEvents[t]};const log=setupRuntimeLog({win,doc,getStorage:()=>storage,now:()=> '2026-11-22T01:02:03Z'});return {log,events,docEvents,values,doc,get writes(){return writes;}};}
+function harness(initial){const values=new Map(initial?[['yoga2.runtime.v1',initial]]:[]),events={},docEvents={};let writes=0;const storage={getItem:k=>values.get(k),setItem:(k,v)=>{writes++;values.set(k,v);}};const win={location:{href:'https://example.test/Yoga2/'},addEventListener:(t,f)=>events[t]=f,removeEventListener:t=>delete events[t]};const doc={hidden:false,addEventListener:(t,f)=>docEvents[t]=f,removeEventListener:t=>delete docEvents[t]};const log=setupRuntimeLog({win,doc,getStorage:()=>storage,now:()=> '2026-11-22T01:02:03Z',setTimer:fn=>{fn();return 0;}});return {log,events,docEvents,values,doc,get writes(){return writes;}};}
 test('runtime ring is bounded, deduplicates progress, and persists no arbitrary fields or error text',()=>{
  const h=harness();for(let i=0;i<100;i++)h.log.record('ai',{phase:'loading',question:'private',rgba:[1]});assert.equal(h.writes,2);
  h.events.error({type:'error',error:new Error('private https://example.test/file.js?token=secret out of memory'),filename:'https://cdn.test/app.js?token=secret',lineno:8,colno:3});
@@ -45,4 +45,16 @@ test('issue 1433: app-start says how the page began and who reloaded it; pagehid
   assert.deepEqual(startedBy({}), { code: 'unknown', source: 'none' });
   const src = readFileSync('src/logs/runtime-log.js', 'utf8');
   assert.match(src, /record\('app-start',startedBy\(win\)\)/); assert.match(src, /record\('pagehide',\{phase:event\?\.persisted\?'kept':'dropped'\}\)/);
+});
+
+// #1591 「診斷紀錄一直在跑，而且同步寫入」: events are written together every few seconds; a page going away or a failure at once.
+test('runtime log writes events together, and at once when the page goes or fails',()=>{
+ const values=new Map(),timers=[];let writes=0;const storage={getItem:k=>values.get(k),setItem:(k,v)=>{writes++;values.set(k,v);}};
+ const win={location:{href:'https://example.test/Yoga2/'},addEventListener(){},removeEventListener(){}},doc={hidden:false,addEventListener(){},removeEventListener(){}};
+ const log=setupRuntimeLog({win,doc,getStorage:()=>storage,now:()=>'2026-12-22T01:00:00Z',setTimer:fn=>{timers.push(fn);return timers.length;},clearTimer(){}});
+ const started=writes;for(let i=0;i<20;i++)log.record('step',{phase:'p'+i});
+ assert.equal(writes,started,'nothing written yet');assert.equal(timers.length,1,'one write waiting');
+ timers.shift()();assert.equal(writes,started+1);assert.equal(JSON.parse(values.get('yoga2.runtime.v1')).events.filter(e=>e.type==='step').length,20);
+ log.record('step',{phase:'last'});log.record('js-error',{name:'Error'});assert.equal(writes,started+2,'a failure is written at once, with what came before');
+ assert.ok(JSON.parse(values.get('yoga2.runtime.v1')).events.some(e=>e.phase==='last'));
 });

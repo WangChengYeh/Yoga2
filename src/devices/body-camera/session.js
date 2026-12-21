@@ -17,8 +17,8 @@ const isPhoneCamera = (label) => /iphone|ipad|continuity|接續互通|連續互�
 const stopTracks = (stream) => stream?.getTracks().forEach((track) => track.stop());
 
 export class CameraSession {
-  constructor({ scheduler=null,requestedFPS=20,onFPS=()=>{},onTiming=()=>{},onSourceFrame=()=>{},keepFrame=()=>{},video, mediaDevices, createEngine, onState = () => {}, onResult = () => {}, onStale = () => {}, getContext = () => ({}), measureLight = () => null, now = () => performance.now(), requestFrame = (fn) => requestAnimationFrame(fn), cancelFrame = (id) => cancelAnimationFrame(id), setTimer = (fn, ms) => setTimeout(fn, ms), clearTimer = (id) => clearTimeout(id), secure = true, minInterval = () => 180 }) {
-    Object.assign(this, { scheduler,requestedFPS,onFPS,onTiming,onSourceFrame,keepFrame,video, mediaDevices, createEngine, onState, onResult, onStale, getContext, measureLight, now, requestFrame, cancelFrame, setTimer, clearTimer, secure, minInterval });
+  constructor({ wantFace=()=>true /* #1592: read the mouth this frame */,scheduler=null,requestedFPS=20,onFPS=()=>{},onTiming=()=>{},onSourceFrame=()=>{},keepFrame=()=>{},video, mediaDevices, createEngine, onState = () => {}, onResult = () => {}, onStale = () => {}, getContext = () => ({}), measureLight = () => null, now = () => performance.now(), requestFrame = (fn) => requestAnimationFrame(fn), cancelFrame = (id) => cancelAnimationFrame(id), setTimer = (fn, ms) => setTimeout(fn, ms), clearTimer = (id) => clearTimeout(id), secure = true, minInterval = () => 180 }) {
+    Object.assign(this, { wantFace,scheduler,requestedFPS,onFPS,onTiming,onSourceFrame,keepFrame,video, mediaDevices, createEngine, onState, onResult, onStale, getContext, measureLight, now, requestFrame, cancelFrame, setTimer, clearTimer, secure, minInterval });
     this.fpsStatus='next-start';this.fpsSerial=0;this.waitingSince=null;this.jobAbort=null;this.phase = 'idle';this.attempts=0;this.accepted=0;this.slow=0;this.inFlightSince=null;this.lastAcceptedAt=null;this.activeAt=null;this.lastError=null; this.epoch = 0; this.stream = null; this.engine = null; this.handle = null;
   }
   emit(phase, message) { this.phase = phase; this.onState({ phase, message, preview: Boolean(this.stream) }); }
@@ -107,7 +107,7 @@ export class CameraSession {
       const brightness = this.measureLight();
       // The picture this detection reads, kept for the skeleton drawn on it (#1505: picture and skeleton the same frame).
       try { this.keepFrame(this.video, stamp); } catch { /* display only */ }
-      const result = await this.engine.detect(this.video, stamp);
+      const result = await this.engine.detect(this.video, stamp, { face: Boolean(this.wantFace()) });
       if (token !== this.epoch || this.phase !== 'active') return;
       const finished = this.now();
       this.onTiming({durationMs:finished-stamp,waitMs:this.lastScheduleWaitMs||0,timings:result.timings||{},accepted:finished-stamp<=1500});this.lastInferenceMs=finished-stamp;

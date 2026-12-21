@@ -51,7 +51,9 @@ export function modelInput(blob, report = () => {}, every = 100e6, now = () => D
 
 // One request: the page's messages become the conversation's opening (system text and
 // examples) and the last one is sent. Limits come from generationOptions (native-llm.js), the same on every engine.
-export async function litertGenerate(engine, messages, { maxTokens, temperature }) {
+// started(conversation): the generation's conversation, so a cancel can stop it at once (#1590: a cancelled answer ran on to
+// its end and kept the GPU from the 3D and the camera). LiteRT's cancel() leaves that conversation unusable; each answer has its own.
+export async function litertGenerate(engine, messages, { maxTokens, temperature }, { started = () => {} } = {}) {
   const all = (messages || []).map(m => ({ role: m.role === 'assistant' ? 'assistant' : m.role === 'system' ? 'system' : 'user', content: String(m.content ?? '') }));
   const last = all.pop() || { role: 'user', content: '' };
   const conversation = await engine.createConversation({
@@ -60,6 +62,7 @@ export async function litertGenerate(engine, messages, { maxTokens, temperature 
     sessionConfig: { maxOutputTokens: maxTokens, samplerParams: temperature > 0 ? { k: 40, p: 0.95, temperature } : { k: 1, temperature: 0 } },
   });
   try {
+    started(conversation);
     const reply = await conversation.sendMessage(last);
     const content = reply?.content;
     const text = Array.isArray(content) ? content.filter(part => part?.type === 'text').map(part => part.text).join('') : String(content ?? '');

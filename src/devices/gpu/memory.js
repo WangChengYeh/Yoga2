@@ -1,5 +1,13 @@
 // Inspect JS descriptors only; no readPixels/getParameter/synchronous GPU queries.
-export function webglMemory(renderer,scene){
+// #1591: the scene is walked again only when three's own counts change (a model, a texture, a target in or out); every 5 s
+// otherwise gave the same numbers for a walk over every mesh. fresh: walk anyway (a report).
+const walked=new WeakMap();
+export function webglMemory(renderer,scene,{fresh=false}={}){
+ const m=renderer?.info?.memory,key=renderer&&scene?`${m?.geometries}:${m?.textures}:${renderer.info?.programs?.length}:${scene.children?.length}`:null,kept=scene&&walked.get(scene);
+ if(!fresh&&kept&&kept.renderer===renderer&&kept.key===key)return {...kept.result,reused:true};
+ const result=walkMemory(renderer,scene);if(scene&&renderer&&result.available)walked.set(scene,{renderer,key,result});return result;
+}
+function walkMemory(renderer,scene){
  if(!renderer)return {available:false};const arrays=new Set(),textures=new Set(),geometries=new Set(),targets=new Set();let attributeBytes=0,textureEstimateBytes=0,unknownTextures=0;
  const attribute=a=>{const array=a?.data?.array||a?.array;if(array&&!arrays.has(array)){arrays.add(array);attributeBytes+=array.byteLength||0;}};
  const texture=t=>{if(!t?.isTexture||textures.has(t))return;textures.add(t);if(t.isDepthTexture){unknownTextures++;return;}const image=t.image||t.source?.data,w=image?.width,h=image?.height;if(t.isCompressedTexture&&t.mipmaps?.length){textureEstimateBytes+=t.mipmaps.reduce((n,m)=>n+(m.data?.byteLength||0),0);return;}if(w>0&&h>0){const base=image?.data?.byteLength||w*h*4;textureEstimateBytes+=Math.round(base*(t.generateMipmaps?4/3:1));}else unknownTextures++;};

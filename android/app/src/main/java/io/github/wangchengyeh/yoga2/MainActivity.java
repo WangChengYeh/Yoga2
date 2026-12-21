@@ -109,7 +109,8 @@ public class MainActivity extends Activity {
         if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
             WebViewCompat.addDocumentStartJavaScript(webView, flags + asset("speech-shim.js") + asset("tts-shim.js") + asset("llm-shim.js"), Collections.singleton(ORIGIN));
         }
-        if (!hasCamera() || !hasMicrophone()) requestPermissions(new String[]{Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO}, 2);
+        // #1581: nothing asked for at the start; the page asks when the person starts a lesson or taps the camera or
+        // microphone (onPermissionRequest above, src/flow/default-media.js), and a refusal leads to the settings (SettingsBridge).
         webView.loadUrl(ORIGIN + "/" + (getIntent().getStringExtra("query") == null ? "" : getIntent().getStringExtra("query")));
     }
 

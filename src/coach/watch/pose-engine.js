@@ -34,13 +34,13 @@ async function workerEngine(config,signal) {
   catch (error) { close(); throw error; }
   return {
     mode: 'worker', close,get diagnostics(){return {stage,lastError,pending:pending.size,resources};},
-    async detect(video, timestamp) {
+    async detect(video, timestamp, { face = true } = {}) {
       let bitmap;stage='capture-frame';
       try{
         bitmap=await createImageBitmap(video);
         if(closed)throw new Error('Engine closed');
         stage='worker-inference';
-        return await send({type:'frame',bitmap,timestamp},[bitmap]);
+        return await send({type:'frame',bitmap,timestamp,face},[bitmap]);
       }catch(error){lastError=error?.code||error?.name||'PoseError';if(!closed)stage='error';throw error;}
       finally{bitmap?.close();if(!closed&&stage!=='error')stage='idle';}
     },
