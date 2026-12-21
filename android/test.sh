@@ -17,6 +17,13 @@ for P in CAMERA RECORD_AUDIO; do
     { echo "Allow the camera and microphone for Yoga2 on the phone, then run this again."; exit 1; }
 done
 mkdir -p test-results/android
+# #1636: the coach's sentence is measured from the speaker, so the media volume is set to SOUND_VOLUME of its maximum
+# (default 60 %) for the run and put back after (as android-sound-check.sh). Its level is in the report either way.
+VOL=$("$ADB" shell cmd media_session volume --stream 3 --get 2>/dev/null | tr -d '\r' | sed -n 's/.*volume is \([0-9]*\) in range \[\([0-9]*\)\.\.\([0-9]*\)\].*/\1 \3/p')
+NOW=${VOL% *}; MAX=${VOL#* }; [ -n "$MAX" ] || MAX=15
+echo "Media volume $NOW of $MAX; ${SOUND_VOLUME:-60} % for the run"
+"$ADB" shell cmd media_session volume --stream 3 --set $(( MAX * ${SOUND_VOLUME:-60} / 100 )) >/dev/null 2>&1 || true
+trap '[ -n "$NOW" ] && "$ADB" shell cmd media_session volume --stream 3 --set $NOW >/dev/null 2>&1' EXIT
 run() { # $1: report name, $2: --ez noSystemAI true|false
   "$ADB" shell am force-stop $PKG
   "$ADB" shell am start -n $PKG/io.github.wangchengyeh.yoga2.MainActivity --ez selftest true --ez noSystemAI $2 >/dev/null

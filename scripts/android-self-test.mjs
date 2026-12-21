@@ -80,7 +80,7 @@ const system = (() => { try { return JSON.parse(facts).system; } catch { return 
 record("phone's own AI (Gemini Nano)", system?.available ? true : null, JSON.stringify(system));
 // The model comes from the model folder (adb push) or a download the person agrees to; the test
 // waits for either. On a device where nothing can load, the app must say so and fixed phrases still work.
-const ready = await wait(`const t=document.getElementById('local-ai-status').textContent;return t.startsWith('AI 對話已開啟')?t:(/失敗|無法|錯誤|沒有下載/.test(t)?'ERROR '+t:null)`, 1500, `return document.getElementById('local-ai-status').textContent`);
+const ready = await wait(`const t=document.getElementById('local-ai-status').textContent;return t.startsWith('AI 對話已開啟')?t:(/失敗|無法|錯誤|沒有下載|需要先下載/.test(t)?'ERROR '+t:null)`, 1500, `return document.getElementById('local-ai-status').textContent`);
 record('local AI loads (native)', ready && !ready.startsWith('ERROR') ? true : null, ready);
 // The coach's AI-made welcome first: a sentence typed while the AI still writes it is held
 // (「還在想上一句」), and the test then read the welcome as its answer.
