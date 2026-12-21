@@ -49,3 +49,15 @@ export function edgeHint(points, required) {
   const near = p => p.x < EDGE || p.x > 1 - EDGE || p.y < EDGE || p.y > 1 - EDGE;
   return framingHint(points, required, p => !(placed(p) && near(p)));
 }
+
+/**
+ * What the words under the camera say about framing (#1505, the person's phone 2026-12-21: 在鏡頭 5 — both shoulders
+ * seen — and under it 「看不到…肩膀…」). The number is this frame's; the hint went through the steadying of pose
+ * corrections and lagged frames behind. A framing hint (who is not seen, where to step) is this frame's too, never held:
+ * `shown` is the steadied observation, `raw` this frame's. Either one about framing → this frame's words.
+ */
+const FRAMING = new Set(['uncertain', 'cropped', 'small', 'missing', 'multiple']);
+export function framingNow(shown, raw) {
+  if (!raw || !(FRAMING.has(shown?.code) || FRAMING.has(raw.code))) return shown;
+  return { ...shown, code: raw.code, message: raw.message, kind: raw.kind, step: raw.step, parts: raw.parts, status: raw.status ?? shown?.status };
+}

@@ -1,5 +1,6 @@
 import { ALL_LESSONS } from '../lesson/course.js?v=0.19.89';
 import { framingHint, edgeHint } from './framing-hint.js?v=0.19.89';
+import { usableJoint } from './seen.js?v=0.19.89';
 // Conservative, image-space observations only. These are prototype thresholds,
 // not a clinical assessment or a verdict that a yoga pose is safe/correct.
 export const REQUIRED_POINTS = [0, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28, 31, 32];
@@ -10,7 +11,7 @@ export function sidePoints(points) {
   return seen(SIDE_POINTS.left) >= seen(SIDE_POINTS.right) ? SIDE_POINTS.left : SIDE_POINTS.right;
 }
 const result = (code, message, kind = 'info', valid = false) => ({ code, message, kind, valid });
-export const visible = (point) => point && Number.isFinite(point.x) && Number.isFinite(point.y) && Number.isFinite(point.visibility) && point.visibility >= .65 && (point.presence === undefined || (Number.isFinite(point.presence) && point.presence >= .6));
+export const visible = usableJoint;   // the one rule (seen.js), shared with the 在鏡頭 number
 const midpoint = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
 
 export function feedbackWindow(frame) {
@@ -35,7 +36,11 @@ export function observePose(poses, frame, { playing = false, aspect = 1, brightn
   // length is across the picture.
   const side = Boolean(frame?.lesson?.side), required = side ? sidePoints(points) : REQUIRED_POINTS;
   // Which part the camera misses and where to step (framing-hint.js, report 695).
-  if (!required.every((index) => visible(points?.[index]))) { const hint = framingHint(points, required, visible); return { ...result('uncertain', hint.message, 'setup'), step: hint.step, parts: hint.parts }; }
+  if (!required.every((index) => visible(points?.[index]))) {
+    // A joint the model places outside the picture is not seen (seen.js); the body is cut off there, so 'cropped'.
+    const outside = required.some((index) => { const p = points?.[index]; return p && !visible(p) && Number.isFinite(p.visibility) && p.visibility >= .65 && (p.x < 0 || p.x > 1 || p.y < 0 || p.y > 1); });
+    const hint = framingHint(points, required, visible); return { ...result(outside ? 'cropped' : 'uncertain', hint.message, 'setup'), step: hint.step, parts: hint.parts };
+  }
   if (required.some((index) => points[index].x < .025 || points[index].x > .975 || points[index].y < .025 || points[index].y > .975)) { const hint = edgeHint(points, required); return { ...result('cropped', hint.message, 'setup'), step: hint.step, parts: hint.parts }; }
   const shoulder = midpoint(points[11], points[12]), hip = midpoint(points[23], points[24]);
   const torso = hip.y - shoulder.y;
