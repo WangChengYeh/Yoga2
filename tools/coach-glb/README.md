@@ -15,6 +15,7 @@ These are the tools that make it and look at it. What "OK" means for the result 
 | `mouth_open.py` | Gives a coach GLB its mouth (issue 1347: 「需要對嘴、不一定要露牙」): one morph target, `mouthOpen`, the lower jaw turned down about its hinge below the lips' line, which it finds from the face texture. No teeth are added. Stored sparse. `src/coach/watch/mouth.js` opens it with each syllable she says. |
 | `teeth.py` | Gives a coach with `mouthOpen` the photo's own teeth in 3D (issue 1347: 「照片牙做成立體牙片」): two pieces of the face's skin in the mouth's opening, wearing the photo, cut where the teeth end; the upper teeth stay, the lower lip opens with the jaw; the skin behind is painted the mouth's dark. Run after `mouth_open.py`: `python3 tools/coach-glb/teeth.py in.glb out.glb`. |
 | `teeth_rays.py` | Checks a coach made by `teeth.py` from below: rays from in front and under her closed mouth, how many first reach the dark painted behind the photo teeth; 0 passes (issue 1534 「黑」, seen on an iPhone from below). |
+| `mouth_closed.py` | Adds `mouthClosed` to a coach made by `mouth_open.py` and `teeth.py` (issue 1549 「先把牙齒藏起來，然後才開始講話」): the lower lip and chin up, the upper lip a little down, the photo's teeth back; the app keeps it at 1 while she is not speaking (src/coach/watch/mouth.js). |
 | `viewer.html` | A page that shows a GLB in the app's own poses from any angle and hands the pictures to `recv.py`. For looking at a build before it is released. |
 | `recv.py` | Receives the viewer's pictures and writes them to `./look/`. |
 

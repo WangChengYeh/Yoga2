@@ -78,3 +78,14 @@ test('issue 426: arms overhead keep the wrists straight and the palms facing eac
     assert.ok(facing < 30, `${side} palm ${facing.toFixed(1)}° from facing the other hand`);
   }
 });
+
+// #1549 「先把牙齒藏起來，然後才開始講話」: Luna's lips are closed until she speaks.
+test('Luna has a mouthClosed morph; the mouth keeps it shut at rest and opens it for a line, easing', async () => {
+  const { createMouthMotion, CLOSE_SECONDS } = await import('../src/coach/watch/mouth.js');
+  const model = await loadCharacter(); let has = false; model.traverse((o) => { if (o.morphTargetDictionary?.mouthClosed !== undefined) has = true; }); assert.equal(has, true);
+  const mouth = createMouthMotion(model); assert.equal(mouth.closed, 1, 'shut at rest');
+  mouth.setAmount(0, true, 0); mouth.setAmount(.3, true, CLOSE_SECONDS / 2); assert.ok(mouth.closed > 0 && mouth.closed < 1, 'opening, not at once');
+  mouth.setAmount(.4, true, CLOSE_SECONDS * 2); assert.equal(mouth.closed, 0, 'open while she speaks');
+  mouth.setAmount(0, true, CLOSE_SECONDS * 2.05); assert.equal(mouth.closed, 0, 'a pause between syllables does not shut it');
+  mouth.setAmount(0, false, CLOSE_SECONDS * 3); mouth.setAmount(0, false, CLOSE_SECONDS * 5); assert.equal(mouth.closed, 1, 'shut again after the line');
+});
