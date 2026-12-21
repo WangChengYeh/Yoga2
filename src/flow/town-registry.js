@@ -2,10 +2,10 @@
 // that come with the app (src/levels/index.js, chapters.js and src/buildings/index.js, made by npm run levels) and those of the player's
 // own block (flow/my-buildings.js: made for them by Claude, kept on their device), added before the town is laid out. Everything that
 // asks which levels there are asks here, so a building of one's own is a level like any other.
-import { LEVELS as THEIRS, VENUES as THEIR_VENUES, SHOWS as THEIR_SHOWS, WITH_FILES } from '../levels/index.js?v=0.19.120';
-import { CHAPTERS as THEIR_CHAPTERS } from '../levels/chapters.js?v=0.19.120';
-import { BUILDINGS as THEIR_BUILDINGS } from '../buildings/index.js?v=0.19.120';
-import { GATES_PER_MAP, TOWN } from '../coach/roam/level-layout.js?v=0.19.120';
+import { LEVELS as THEIRS, VENUES as THEIR_VENUES, SHOWS as THEIR_SHOWS, WITH_FILES } from '../levels/index.js?v=0.19.121';
+import { CHAPTERS as THEIR_CHAPTERS } from '../levels/chapters.js?v=0.19.121';
+import { BUILDINGS as THEIR_BUILDINGS } from '../buildings/index.js?v=0.19.121';
+import { GATES_PER_MAP, TOWN } from '../coach/roam/level-layout.js?v=0.19.121';
 
 /** The player's own block: one map of its own (the person, 2026-12-18: 「每個人一個block,16個building」). */
 // It stands west of the town on the same map (issue 1070: 「要在左邊再建一個16 building 的block」): a chapter with a block of its own.
