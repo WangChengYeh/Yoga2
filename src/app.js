@@ -16,6 +16,7 @@ import { createClothes } from './coach/model/clothes.js?v=0.19.112';
 import { createMyOutfit } from './flow/my-outfit.js?v=0.19.112';
 import { createMyBuildings, closedOn } from './flow/my-buildings.js?v=0.19.112';
 import { noCustom } from './flow/custom.js?v=0.19.112';
+import { createAwake } from './devices/display/awake.js?v=0.19.112';
 import { createMyPets } from './flow/my-pets.js?v=0.19.112';
 import { createHost, isHostCall } from './devices/net/host.js?v=0.19.112';
 import { coachNow, coachUnder } from './coach/model/coaches.js?v=0.19.112';
@@ -132,6 +133,7 @@ const freeNow = () => !state.playing && !levels?.drivesCoach() && (!levels?.inLe
 const host = createHost({ fixed: reportEndpoint({ search: location.search, fallback: document.documentElement.dataset.reportUrl || '' }) });
 // 我的街區 (flow/my-buildings.js): buildings of the player's own, made by Claude, fetched by their ID.
 const myBuildings = createMyBuildings({ closed: closedOn(window.__yoga2App), host, free: freeNow, grown: () => levels?.grown?.(), changed: () => levels?.redraw?.(), onRuntime: (type, data) => runtimeLog.record(type, data), onFailure: (module, code, data) => failureLog.record(module, code, data) });
+const awake = createAwake({ onRuntime: (type, data) => runtimeLog.record(type, data) });
 const custom = !noCustom(window.__yoga2App); // flow/custom.js: the iPhone app takes nothing made for one player
 const myPets = createMyPets({ custom, host, along: pet => playMode?.setPet(pet), changed: () => levels?.redraw?.(), onRuntime: (type, data) => runtimeLog.record(type, data), onFailure: (module, code, data) => failureLog.record(module, code, data) }); // 寵物店 (issue 1220): the one that walks with her
 const myOutfit = createMyOutfit({ clothes, free: freeNow, base: () => (coachNow(coachName) || coachUnder(coachName))?.id || 'luna', host, changed: () => levels?.redraw?.(), onRuntime: (type, data) => runtimeLog.record(type, data), onFailure: (module, code, data) => failureLog.record(module, code, data) });
@@ -407,6 +409,8 @@ function animate(now) {
     if (coachStage && !playMode?.active()) coachStage.rotation.set(0, turn, 0);
     pose(frame.localTime, frame.lesson.id, down ? crouched(coachMotionAt(frame.lesson.id, frame.localTime), down) : coachMotionAt(frame.lesson.id, frame.localTime));
   }
+  awake.set(state.playing || levels?.drivesCoach()); // a lesson or a show plays: the screen stays on (devices/display/awake.js)
+  if (state.playing) defaultMedia?.begun(); // a lesson, however it was started (Tour, Yoga, a level, a spoken 「開始」): the camera and microphone wish (flow/default-media.js)
   levels?.update();
   playMode?.follow(Boolean(levels?.inLevel())); // her pet goes where she is, whoever moved her (the town, a level's show or lesson; issue 1264)
   // The yoga hall's kittens are in the hall only (not on the map, not in a level).

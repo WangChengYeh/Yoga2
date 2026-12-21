@@ -4,6 +4,7 @@
 //   picture.js     drawing a frame; the canvas
 //   dom.js         el / one / all: the one way to an element
 //   copy-text.js   copyText: the one way to the clipboard
+//   awake.js       createAwake: the screen stays on while a lesson or a show plays
 //   fullscreen.js, fullscreen-tools.js, keyboard-room.js, practice-layout.js, camera-preview-layout.js (the hint is the bars' own: devices/bars/hint.js)
 export { createPracticeScene, loadCoachModel, fitCoachModel, prepareCoachMeshes, refreshCoachTextures, ORBIT } from './scene.js?v=0.19.112';
 export { downloadText } from './loading-screen.js?v=0.19.112';

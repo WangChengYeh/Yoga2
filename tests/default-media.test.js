@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import {setupDefaultMedia} from '../src/flow/default-media.js';
 import {mediaWishStore} from '../src/devices/media-wish.js';
@@ -8,7 +9,7 @@ function harness({hidden=false,cameraError=false,voiceError=false,voiceHooks={}}
  const document={hidden,getElementById:node,addEventListener:(type,fn)=>events[type]=fn};
  const camera={get mediaStatus(){return cameraState;},start(){calls.push('camera');cameraState={phase:'requesting',open:false};if(cameraError){cameraState={phase:'error',open:false};return Promise.reject(new Error('camera blocked'));}return new Promise(()=>{});}};
  const voice={get mediaStatus(){return voiceState;},enableListening(){calls.push('voice');voiceState={phase:'starting',active:false};if(voiceError){voiceState={phase:'error',active:false};throw new Error('gesture required');}},...voiceHooks};
- const controller=setupDefaultMedia({document,camera,voice,onError:e=>errors.push(e)});
+ const controller=setupDefaultMedia({document,camera,voice,wishStore:mediaWishStore(()=>({getItem:()=>'on',setItem(){}})) /* the person said yes before */,onError:e=>errors.push(e)});
  return {controller,document,events,calls,errors,node,setCamera:s=>cameraState=s,setVoice:s=>voiceState=s,click:()=>node('media-start').listeners.click({type:'click'})};
 }
 test('page defaults start camera and voice synchronously, without waiting for model downloads',()=>{
@@ -140,7 +141,7 @@ test('issue 1428: with the camera on the microphone turns alone; the camera off 
  const document={hidden:false,getElementById:node,addEventListener:(type,fn)=>events[type]=fn};
  const camera={get mediaStatus(){return cam;},start(){calls.push('camera');cam={phase:'active',open:true};return Promise.resolve();},stop(){calls.push('camera-stop');cam={phase:'idle',open:false};}};
  const voice={get mediaStatus(){return mic;},enableListening(){calls.push('voice');mic={phase:'listening',active:true};},disableListening(){calls.push('voice-stop');mic={phase:'off',active:false};}};
- const c=setupDefaultMedia({document,camera,voice,everyMs:1e9});const tap=id=>node(id).listeners.click({type:'click'});
+ const c=setupDefaultMedia({document,camera,voice,wishStore:mediaWishStore(()=>({getItem:()=>'on',setItem(){}})),everyMs:1e9});const tap=id=>node(id).listeners.click({type:'click'});
  tap('mic-toggle');assert.deepEqual(calls.slice(-1),['voice-stop'],'the microphone alone');assert.equal(cam.open,true,'the camera stays');assert.equal(c.micWish,false);assert.equal(node('mic-toggle').dataset.look,'off');assert.equal(node('camera-toggle').dataset.look,'on');
  c.check();assert.equal(mic.active,false,'and stays closed');
  tap('mic-toggle');assert.equal(mic.active,true,'on again');
@@ -149,4 +150,58 @@ test('issue 1428: with the camera on the microphone turns alone; the camera off 
  tap('mic-toggle');tap('camera-toggle');tap('camera-toggle');assert.equal(cam.open,true);assert.equal(mic.active,false,'... and as it was (off)');
  tap('camera-toggle');tap('mic-toggle');assert.equal(cam.open,true,'the microphone turned on with the camera off: both');assert.equal(mic.active,true);
  c.setMic(false);c.check();assert.equal(mic.active,false,'「停止聆聽」: the microphone alone');assert.equal(cam.open,true);c.dispose();
+});
+
+// The quality check, 2026-12-21: 「第一次打開連跳權限」. Until the person has said, nothing is asked for; the first 「開始帶練」 is the wish.
+test('first open: the camera and the microphone are not asked for until 開始帶練 (or their own buttons); then it is saved',()=>{
+ const nodes=new Map(),calls=[],saved={};let cameraState={phase:'idle',open:false},voiceState={phase:'off',active:false};
+ const node=id=>{if(!nodes.has(id))nodes.set(id,{hidden:false,listeners:{},addEventListener(type,fn){this.listeners[type]=fn;}});return nodes.get(id);};
+ const document={hidden:false,getElementById:node,addEventListener(){}};
+ const camera={get mediaStatus(){return cameraState;},start(){calls.push('camera');cameraState={phase:'requesting',open:false};return new Promise(()=>{});}};
+ const voice={get mediaStatus(){return voiceState;},enableListening(){calls.push('voice');voiceState={phase:'starting',active:false};}};
+ const storage={getItem:k=>saved[k]??null,setItem:(k,v)=>{saved[k]=v;}};
+ const wishStore=mediaWishStore(()=>storage,undefined,false);
+ assert.equal(wishStore.decided,false);assert.equal(wishStore.value,false);
+ const c=setupDefaultMedia({document,camera,voice,wishStore,setInterval:()=>null});
+ assert.deepEqual(calls,[],'the app opened: nothing asked for');assert.equal(node('camera-toggle').dataset.look,'off');
+ c.check();assert.deepEqual(calls,[],'nor at the checks every few seconds');
+ node('stage-play').listeners.click({type:'click'});
+ assert.deepEqual(calls,['camera','voice'],'開始帶練: asked for inside the tap');assert.equal(wishStore.decided,true);assert.equal(Object.values(saved).includes('on'),true);
+ node('stage-play').listeners.click({type:'click'});assert.deepEqual(calls,['camera','voice'],'the next 開始帶練 asks nothing more');
+ c.dispose();
+ // Said before: the next start opens them without a tap, as always.
+ const again=mediaWishStore(()=>storage,undefined,false);assert.equal(again.decided,true);assert.equal(again.value,true);
+});
+
+test('first open: a person who turns the camera off and plays is not asked by 開始帶練',()=>{
+ const nodes=new Map(),calls=[],saved={};
+ const node=id=>{if(!nodes.has(id))nodes.set(id,{hidden:false,listeners:{},addEventListener(type,fn){this.listeners[type]=fn;}});return nodes.get(id);};
+ const document={hidden:false,getElementById:node,addEventListener(){}};
+ const camera={mediaStatus:{phase:'idle',open:false},start(){calls.push('camera');return new Promise(()=>{});},stop(){}};
+ const voice={mediaStatus:{phase:'off',active:false},enableListening(){calls.push('voice');},disableListening(){}};
+ const wishStore=mediaWishStore(()=>({getItem:k=>saved[k]??null,setItem:(k,v)=>{saved[k]=v;}}),undefined,false);
+ const c=setupDefaultMedia({document,camera,voice,wishStore,setInterval:()=>null});
+ c.set(false);node('stage-play').listeners.click({type:'click'});
+ assert.deepEqual(calls,[]);assert.equal(wishStore.value,false);c.dispose();
+});
+
+// The review, 2026-12-21: a lesson started from Tour, Yoga, a level or a spoken 「開始」 (no 開始帶練 tap) opened neither, and no score came.
+test('first open: a lesson started any other way is the wish too (begun)',()=>{
+ const nodes=new Map(),calls=[],saved={};
+ const node=id=>{if(!nodes.has(id))nodes.set(id,{hidden:false,listeners:{},addEventListener(type,fn){this.listeners[type]=fn;}});return nodes.get(id);};
+ const document={hidden:false,getElementById:node,addEventListener(){}};
+ const camera={mediaStatus:{phase:'idle',open:false},start(){calls.push('camera');return new Promise(()=>{});}};
+ const voice={mediaStatus:{phase:'off',active:false},enableListening(){calls.push('voice');}};
+ const wishStore=mediaWishStore(()=>({getItem:k=>saved[k]??null,setItem:(k,v)=>{saved[k]=v;}}),undefined,false);
+ const c=setupDefaultMedia({document,camera,voice,wishStore,setInterval:()=>null});
+ assert.deepEqual(calls,[]);c.begun();assert.deepEqual(calls,['camera','voice']);assert.equal(wishStore.decided,true);
+ c.begun();assert.deepEqual(calls,['camera','voice']);c.dispose();
+ // Said no before: a lesson does not ask.
+ const off=mediaWishStore(()=>({getItem:()=>'off',setItem(){}}),undefined,false),calls2=[];
+ const c2=setupDefaultMedia({document,camera:{...camera,start(){calls2.push('camera');}},voice:{...voice,enableListening(){calls2.push('voice');}},wishStore:off,setInterval:()=>null});
+ c2.begun();assert.deepEqual(calls2,[]);c2.dispose();
+});
+test('the app says begun every frame a lesson plays',()=>{
+ const app=readFileSync(new URL('../src/app.js',import.meta.url),'utf8');
+ assert.match(app,/if \(state\.playing\) defaultMedia\?\.begun\(\);/);
 });

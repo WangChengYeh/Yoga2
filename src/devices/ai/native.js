@@ -29,6 +29,7 @@ export function nativeLLM(win=globalThis){
 
 const nativeCode=(error,fallback)=>{
   const code=String(error?.code||'');
+  if(code==='MODEL_NEEDS_OK')return code; // the page's own question (voice-panel.js 「允許下載 AI 模型」), the same code as on the web
   return code?(code.startsWith('NATIVE_LLM_')?code:`NATIVE_LLM_${code}`):fallback;
 };
 const nativeDetail=error=>({name:error?.name||'NativeLLMError',message:String(error?.message||error||'The app did not give a reason.').slice(0,400)});
@@ -51,7 +52,17 @@ export function createNativeWorker(bridge,{manifest=loadManifest}={}){
         const facts=await bridge.probe?.()||{};
         const candidates=nativeCandidates(await manifest(),facts);
         if(!candidates.length)throw Object.assign(new Error('No model fits this device (memory or free space).'),{code:'NO_MODEL'});
-        const info=await bridge.load({contextWindow:data.contextWindow,candidates},(progress,text='')=>send({type:'progress',progress,detail:String(text).slice(0,200)}));
+        // iPhone and Mac (the quality check, 2026-12-21: 「第一次打開連跳權限…按「先不要」也不會被記住」): a model that has to be
+        // downloaded is asked for in the page, with the 「允許下載 AI 模型」 button, and not by a question of the system's at
+        // every start. Until that button is pressed only what is on the device is tried (a model already here, the
+        // system's own AI); with nothing here the load stops with MODEL_NEEDS_OK, the button's code. Pressed once it is
+        // remembered (runner.js yoga2.llm.allowDownload) and the app downloads without asking again.
+        const ask=facts.platform==='apple'&&!data.allowDownload,here=ask?candidates.filter(c=>c.present||c.backend==='system'):candidates;
+        const needsOK=()=>Object.assign(new Error('the model download needs the person\'s OK'),{code:'MODEL_NEEDS_OK',bytes:candidates.find(c=>!c.present&&c.bytes)?.bytes||0});
+        if(ask&&!here.length)throw needsOK();
+        let info;
+        try{info=await bridge.load({contextWindow:data.contextWindow,candidates:here,allowDownload:Boolean(data.allowDownload)},(progress,text='')=>send({type:'progress',progress,detail:String(text).slice(0,200)}));}
+        catch(error){if(ask&&here.length<candidates.length&&!here.some(c=>c.present))throw needsOK();throw error;} // only the system's AI was tried and it is not there
         running=candidates.find(c=>c.file===info?.file&&c.backend===info?.backend)||candidates.find(c=>c.file===info?.file)||null;
         // The system's own AI shows only its name (「Apple 內建 AI」); Gemma shows where it runs (· GPU).
         const label=running?(running.backend==='system'?running.label:`${running.label} · ${String(info?.backend||running.backend).toUpperCase()}`):(info?.size||null);

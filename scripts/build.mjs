@@ -28,7 +28,9 @@ await cp('node_modules/three/examples/jsm/geometries/RoundedBoxGeometry.js', 'di
 await cp('node_modules/three/LICENSE', 'dist/vendor/THREE-LICENSE.txt');
 await mkdir('dist/vendor/mediapipe', { recursive: true });
 await cp('node_modules/@mediapipe/tasks-vision/vision_bundle.mjs', 'dist/vendor/mediapipe/vision_bundle.mjs');
-await cp('node_modules/@mediapipe/tasks-vision/wasm', 'dist/vendor/mediapipe/wasm', { recursive: true });
+// Only the loader the app uses: FilesetResolver.forVisionTasks(root) takes vision_wasm_internal; the other one
+// (vision_wasm_module_internal, 15 MB, for forVisionTasks(root, true)) was carried by the web and every app for nothing.
+await cp('node_modules/@mediapipe/tasks-vision/wasm', 'dist/vendor/mediapipe/wasm', { recursive: true, filter: (from) => !/_module_internal\./.test(from) });
 // LiteRT-LM.js (Gemma 4 in the browser): library + WebAssembly inside the build, so an app
 // downloads nothing but the model. Its one bare import (@litertjs/utils) points at the copy.
 await mkdir('dist/vendor/litert-lm/wasm', { recursive: true });
