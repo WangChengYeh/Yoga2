@@ -1,7 +1,7 @@
 // 哲學課堂's show: Luna takes the class to the agora of Athens, where Socrates asked people what they meant by the words they used;
 // at each stop the person picks the question or the story (src/show-kit/play.js; the guide: src/buildings/README.md 「互動表演」).
-import { play, at } from '../show-kit/play.js?v=0.19.130';
-import { AXES, mirror } from '../show-kit/poses.js?v=0.19.130';
+import { play, at } from '../show-kit/play.js?v=0.19.131';
+import { AXES, mirror } from '../show-kit/poses.js?v=0.19.131';
 
 const { Y, Z } = AXES;
 
