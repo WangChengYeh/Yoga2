@@ -11,7 +11,7 @@ export default lesson({
     return { ...BASE, armAngle: Math.max(left, right), left: { arm: left, forearm: left }, right: { arm: right, forearm: right } };
   },
   cue(t) {
-    if (t < 4) return { label: '舉起左手', cue: '教練舉起她的左手；請舉你自己的左手，右手放在身側。' };
+    if (t < 4) return { label: '舉起左手', cue: '像照鏡子一樣跟著教練：舉你自己的左手，右手放在身側。' };
     if (t < 9) return { label: '左手停留', cue: '左手往上延伸，肩膀放鬆，自然呼吸。' };
     if (t < 13) return { label: '放下左手', cue: '左手慢慢放回身側，準備換手。' };
     if (t < 17) return { label: '舉起右手', cue: '換舉你自己的右手，左手放在身側。' };
@@ -26,7 +26,7 @@ export default lesson({
     if (points[down].y < shoulder.y) return hint('alternate-other', `這段只舉${side}手，另一隻手放在身側。`);
     return points[up].y < points[0].y - torso * .05
       ? seen('alternate-seen', `目前觀察到你的${side}手高於頭部。`)
-      : hint('alternate-hand', `請舉起你自己的${side}手；留意身體左右，而非畫面左右。`);
+      : hint('alternate-hand', `請舉起你自己的${side}手：像照鏡子，和教練在畫面的同一邊。`);
   },
   breath: '吸氣單手上舉，吐氣慢慢放下',
   tip: '一次只舉一隻手，舉你自己的左手或右手，另一手輕鬆放在身側。身體站直，不要往旁邊倒。有疼痛就馬上停。',

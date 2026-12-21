@@ -186,6 +186,14 @@ export function withCompare(scores, compared) {
     worst: off ? { part: compared.worst.j.key, advice: compared.worst.j.cue } : null };
 }
 /** One lesson's comparison as it goes: smoothed points, seconds held at 85 % and over, the last 360 scores, when to say a cue. */
+/** Luna's points as the person's own target (鏡子跟練, course.js): she does the person's mirror image, so the person's right
+ *  follows her left: her points with left and right changed over and the picture's x turned round. Drawn on the camera's
+ *  mirror picture this skeleton then bends to the side of the screen she bends to (#1507). */
+export function mirrorCoach(coach) {
+  const o = {};
+  for (const [k, p] of Object.entries(coach)) { const i = +k, other = i === 0 ? 0 : i <= 6 ? (i <= 3 ? i + 3 : i - 3) : i % 2 ? i + 1 : i - 1; o[other] = [-p[0], p[1]]; }
+  return o;
+}
 export function createPoseCompare({ now = () => performance.now() } = {}) {
   let user = null, last = null, held = 0, history = [], latest = null, lastVoice = -Infinity, scope = null;
   const lengths = {};  // the person's build, kept across moves
@@ -203,7 +211,7 @@ export function createPoseCompare({ now = () => performance.now() } = {}) {
       if (capturedAt != null && Number.isFinite(capturedAt)) latency = Math.max(0, time - capturedAt);
       if (since == null) since = time; else { frames++; if (time - since >= 1000) { fps = frames * 1000 / (time - since); frames = 0; since = time; } }
       if (key !== scope) { reset(); scope = key; }
-      const raw = pointsOf(landmarks), front = coachPointsOf(coach, side);
+      const raw = pointsOf(landmarks), front = side ? coachPointsOf(coach, true) : mirrorCoach(coachPointsOf(coach));
       if (!Object.keys(raw).length || !Object.keys(front).length) { latest = null; return null; }
       user = smooth(user, raw);
       const seen = square(user, aspect); learnLengths(lengths, seen);

@@ -25,9 +25,9 @@ export default lesson({
   },
   cue(t) {
     if (t < 4) return { label: '雙臂上舉', cue: '先回到直立，再將雙臂慢慢上舉。' };
-    if (t < 12) return { label: '教練右側伸展', cue: '觀察教練向她的右側輕輕彎身，雙腳保持不動。' };
+    if (t < 12) return { label: '右側伸展', cue: '像照鏡子一樣跟著教練，向你的右側輕輕彎身，雙腳保持不動。' };
     if (t < 16) return { label: '回到中間', cue: '慢慢回正，準備換另一側。' };
-    if (t < 24) return { label: '教練左側伸展', cue: '換到教練的左側，保持自然呼吸。' };
+    if (t < 24) return { label: '左側伸展', cue: '換到你的左側，保持自然呼吸。' };
     if (t < 28) return { label: '回到中間', cue: '上半身回正，準備放下雙臂。' };
     return { label: '回到站姿', cue: '雙臂慢慢回到身側。' };
   },
@@ -42,7 +42,7 @@ export default lesson({
     const expected = hold === 'side-right' ? 1 : -1, side = expected === 1 ? '右' : '左';
     if (Math.abs(degrees) > 30) return b.hint('side-range', '畫面中的側傾幅度較大，先回到較小、舒適的幅度。');
     if (degrees * expected >= 6) return b.seen('side-seen', `目前觀察到上半身向你的${side}側傾斜。`);
-    return b.hint('side-direction', `教練目前向她的${side}側伸展；請留意身體左右，而非畫面左右。`);
+    return b.hint('side-direction', `像照鏡子一樣跟著教練：向你的${side}側彎（和教練在畫面的同一邊）。`);
   },
   breath: '吸氣拉長身體，吐氣往旁邊彎',
   tip: '先站穩，雙臂上舉，再跟教練輕輕側彎。胸口朝前，不要往前倒，也不要憋氣；回到中間後再換邊。有疼痛就馬上停。',

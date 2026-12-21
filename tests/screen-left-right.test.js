@@ -16,3 +16,33 @@ test('words on the mirrored canvas are drawn turned back', () => {
   const debug = readFileSync(new URL('../src/coach/watch/pose-debug.js', import.meta.url), 'utf8');
   assert.match(debug, /function words\(ctx,w,draw\)\{ctx\.save\(\);ctx\.translate\(w,0\);ctx\.scale\(-1,1\)/);
 });
+
+// 鏡子跟練 (the person, 2026-12-21: 「教練向右=教練的左手，我的向右，我的影像的mirror」).
+test('Luna does the person\'s mirror image: the person\'s right is her left, on the right of the screen', async () => {
+  const { motionAt, coachMotionAt, mirrorMotion } = await import('../src/coach/lesson/course.js');
+  const mine = motionAt('side', 10), hers = coachMotionAt('side', 10);           // 右側伸展
+  assert.ok(Math.abs(mine.lean) > .1 && hers.lean === -mine.lean, 'she leans the other way of her own');
+  const up = motionAt('alternate', 19.5), she = coachMotionAt('alternate', 19.5);
+  assert.deepEqual(she.left, up.right); assert.deepEqual(she.right, up.left);
+  assert.deepEqual(mirrorMotion(mirrorMotion(up)), up, 'twice is as it was');
+  const floor = motionAt('y1-cobra', 20); if (floor.floor?.on > 0) assert.equal(mirrorMotion(floor), floor, 'a floor lesson, filmed from the side, is not turned');
+});
+
+test('her skeleton on the camera\'s mirror picture bends to the side of the screen she bends to', async () => {
+  const THREE = await import('three');
+  const { loadCharacter } = await import('./helpers/character.js');
+  const { prepareStandingCoach } = await import('../src/coach/lesson/rig.js');
+  const { coachMotionAt } = await import('../src/coach/lesson/course.js');
+  const { mirrorCoach, coachPointsOf } = await import('../src/coach/watch/pose-compare.js');
+  const model = await loadCharacter(), pose = prepareStandingCoach(model);
+  pose(10, 'side', coachMotionAt('side', 10)); model.updateMatrixWorld(true);
+  const at = (n) => { let b; model.traverse((o) => { if (o.isBone && o.name.endsWith(n) && (!b || o.name.length < b.name.length)) b = o; }); return b.getWorldPosition(new THREE.Vector3()).toArray(); };
+  const luna = []; luna[11] = at('LeftArm'); luna[12] = at('RightArm'); luna[23] = at('LeftUpLeg'); luna[24] = at('RightUpLeg');
+  const mid = (a, b) => (luna[a][0] + luna[b][0]) / 2;
+  const onScreen = mid(11, 12) - mid(23, 24);                                     // stage x: + is the right of the screen
+  assert.ok(onScreen > .02, `右側伸展: her shoulders are to the right of the screen (${onScreen.toFixed(3)})`);
+  const target = mirrorCoach(coachPointsOf(luna));                               // in the camera picture, before CSS turns it round
+  const inPicture = (target[11][0] + target[12][0]) / 2 - (target[23][0] + target[24][0]) / 2;
+  assert.ok(-inPicture > .02, 'turned round by CSS, the target leans to the right of the screen too');
+  assert.deepEqual(target[12], [-luna[11][0], -luna[11][1]], 'the person\'s right shoulder follows her left one');
+});
