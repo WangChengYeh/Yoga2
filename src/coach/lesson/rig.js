@@ -213,7 +213,7 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
   }
   // Turns a bone about a world axis, keeping its children attached.
   const TREE_THIGH = THREE.MathUtils.degToRad(55), TREE_KNEE = THREE.MathUtils.degToRad(150), TREE_FORWARD = THREE.MathUtils.degToRad(35);
-  const KNEE_OUT = .22, BACK_HEEL = .4, SHOULDER_LIFT = THREE.MathUtils.degToRad(40); // matched to photos of people with arms overhead: the shoulder joint ends ~4 cm under the head joint (issue 426)
+  const KNEE_OUT = .22, BACK_HEEL = .4, SHOULDER_LIFT = THREE.MathUtils.degToRad(58); // matched to photos of people with arms overhead: the shoulder joint ends ~4 cm under the head joint (issue 426). At 40° it ended 7 cm under, the arms stood away from her head (#1544, the person's photos); 58° gives 3.7 cm (tests/arm-raised.test.js)
   function turn(bone, axis, angle) {
     if (!bone || !angle) return;
     bone.getWorldQuaternion(worldQ);
