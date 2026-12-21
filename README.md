@@ -66,9 +66,9 @@
 
 ## 本機 AI
 
-教練的對話和「聽懂你說的話」在你的裝置上執行，不經過雲端：
+教練的對話在你的裝置上執行，不經過雲端；「聽懂你說的話」在支援的裝置上也在裝置上處理，不支援時用系統的語音辨識服務：
 
-- **App 版**（Android、iPhone、Mac、Windows）：**Google Gemma 4 E2B**，模型約 2.6 GB。有系統內建 AI（Apple Intelligence、Gemini Nano）時先用它，不用下載。
+- **App 版**（Android、iPhone、Mac、Windows）：**Google Gemma 4 E2B**，模型依手機約 2.6 到 3.5 GB。有系統內建 AI（Apple Intelligence、Gemini Nano）時先用它，不用下載。
 - **網頁版**：**Qwen3.5 0.8B**，模型約 0.5 GB（487 MB）。
 - **第一次要下載模型**：畫面會先問你，按了才下載。只下載一次，之後不用再按。清單和大小在 `src/devices/ai/llm-models.json`。
 - **裝置跑不動時就不使用 AI**，畫面會說明原因。固定的語音指令（暫停、慢一點⋯）照樣可以用。

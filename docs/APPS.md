@@ -88,7 +88,7 @@
 
 All four apps behave the same:
 
-- Open in full screen. Camera and voice are on from the start.
+- Open in full screen. Camera and voice are asked for when the first lesson starts (or their buttons), then remembered.
 - Speech recognition comes from the system (macOS, Android, Windows). A small
   page script (`android/app/src/main/assets/speech-shim.js`, the one copy all
   four apps use; Mac and iPhone load it behind their WebKit message handler)
@@ -205,8 +205,8 @@ the person's own machine.
    upload -keyalg RSA -keysize 2048 -validity 10000`. Keep it outside the repo.
 2. `android/package.sh --keystore ~/Documents/Claude/keys/yoga2-upload.jks`: it asks the
    password without showing it and prints which key signed the `.aab` → upload the `.aab`.
-3. Play App Signing on; the data safety form says camera and microphone stay on
-   the device and nothing is collected.
+3. Play App Signing on; the data safety form: as `docs/STORE_ANDROID.md` section 4 (only
+   「回報問題」 sends anything; camera and AI stay on the device).
 
 **Microsoft Store** (Partner Center, free for individuals)
 
@@ -214,8 +214,10 @@ the person's own machine.
    `windows/msix/AppxManifest.xml`.
 2. Upload the `.msix` from the GitHub build; the Store signs it.
 
-**All stores**: a privacy policy page (camera, microphone and AI stay on the
-device), screenshots, a short and a long description, an age rating.
+**All stores**: the privacy policy page (`privacy.html`: camera and AI on the device, speech on the
+device where supported, only 「回報問題」 sends anything), screenshots, a short and a long description, an age rating.
+Every app takes nothing made for one player (`src/flow/custom.js`): no outfit, building or pet upload, no
+building downloaded.
 
 ## Name
 
