@@ -59,8 +59,9 @@ export class Speaker {
   }
   audioFailure(code){
     this.audioBlocked=true;this.audioPrimed=false;this.lastAudioError=code;
-    const reason=code==='not-allowed'?'瀏覽器尚未允許發聲':code==='start-timeout'?'10 秒內未收到開始播放事件；尚不能確定是播放限制、語音佇列或裝置音訊問題':`瀏覽器回報 ${code}`;
-    const message=`語音播放未完成 [${code}]：${reason}。文字已保留；會自己再試，點畫面任何地方也會重播這句。`;
+    // In words for the person (#1577: 「瀏覽器回報」 and a code in brackets were a developer's); the code stays in the diagnostics.
+    const reason=code==='not-allowed'?'還沒有允許播放聲音':code==='start-timeout'?'聲音沒有開始播放':'聲音播放中斷了';
+    const message=`教練的聲音沒有播出來：${reason}。文字已保留；會自己再試，點畫面任何地方也會重播這句。`;
     this.p.onAudioState({blocked:true,code,message});return message;
   }
   /** Whatever is being said is dropped, without the end-of-sentence steps (the conversation is stopping). */

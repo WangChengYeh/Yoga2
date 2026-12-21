@@ -42,6 +42,8 @@ struct PracticeView: UIViewRepresentable {
         controller.add(context.coordinator.llm, name: NativeLLM.handlerName)
         // A lesson or a show plays: the screen stays on (src/devices/display/awake.js).
         controller.add(context.coordinator.awake, name: AwakeBridge.handlerName)
+        // A refused camera or microphone: the app's page in Settings (src/devices/permission-help.js, #1588).
+        controller.add(context.coordinator.settings, name: SettingsBridge.handlerName)
         // Files the page saves (debug pack, course pack): WebKit in an app cannot download them.
         controller.addScriptMessageHandler(context.coordinator.files, contentWorld: .page, name: SaveFileBridge.handlerName)
         controller.addScriptMessageHandler(context.coordinator.serverCheck, contentWorld: .page, name: ServerBridge.handlerName)
@@ -51,7 +53,10 @@ struct PracticeView: UIViewRepresentable {
         webView.navigationDelegate = context.coordinator
         webView.allowsBackForwardNavigationGestures = false
         webView.scrollView.contentInsetAdjustmentBehavior = .automatic
+        // Safari's Web Inspector: test builds only; a store build (ios/package.sh --store: STORE) cannot be inspected (#1577).
+        #if !STORE
         if #available(iOS 16.4, *) { webView.isInspectable = true }
+        #endif
         context.coordinator.speech.webView = webView
         context.coordinator.llm.webView = webView
         context.coordinator.files.webView = webView
@@ -88,6 +93,7 @@ struct PracticeView: UIViewRepresentable {
         let speech = SpeechBridge()
         let llm = NativeLLM(folder: localModelFolder)
         let awake = AwakeBridge()
+        let settings = SettingsBridge()
         let files = SaveFileBridge()
         let serverCheck = ServerBridge()
         var server: LocalServer? { didSet { serverCheck.server = server } }
@@ -218,5 +224,16 @@ final class AwakeBridge: NSObject, WKScriptMessageHandler {
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
         let on = (message.body as? Bool) ?? ((message.body as? NSNumber)?.boolValue ?? false)
         DispatchQueue.main.async { UIApplication.shared.isIdleTimerDisabled = on }
+    }
+}
+
+/// The app's own page in Settings (#1588: a camera or microphone refused had no way back; the page said 「請在瀏覽器允許」).
+/// The page asks for it when the person taps the camera or microphone button that shows it was refused.
+final class SettingsBridge: NSObject, WKScriptMessageHandler {
+    static let handlerName = "yoga2OpenSettings"
+    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+        DispatchQueue.main.async {
+            if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+        }
     }
 }

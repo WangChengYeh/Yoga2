@@ -2,6 +2,8 @@
 // elements up itself). 4 Hz display state, independent of rendering, pose inference and speech.
 import { frontOf } from '../display/front.js?v=0.19.114';
 import { createBars } from './index.js?v=0.19.114';
+/** How long the coach's answer stays on the hint line (#1585: in full screen nothing else showed it). */
+export const COACH_LINE_MS = 8000;
 export const LESSON_TURN_MS=5000,LINE_CHARS=24;
 // A text a phone's one line holds at a time: its sentences (「；」), a long one in pieces at its commas.
 export function sentences(text=''){
@@ -11,15 +13,17 @@ export function sentences(text=''){
   if(cur)out.push(cur);}
  return out;
 }
-export function setupHintDisplay({getEffort=()=>'' /* 現在用力 (#1498, coach/body/effort.js) */,document,getHint,getFrame,isPlaying,isCameraActive,now=()=>performance.now(),setTimer=(fn,ms)=>setTimeout(fn,ms),clearTimer=id=>clearTimeout(id),onEvent=()=>{},getInterval=()=>250}){
+export function setupHintDisplay({getCoachLine=()=>'' /* #1585: what the coach just said or answered (voice-panel.js), shown on this line for COACH_LINE_MS */,getEffort=()=>'' /* 現在用力 (#1498, coach/body/effort.js) */,document,getHint,getFrame,isPlaying,isCameraActive,now=()=>performance.now(),setTimer=(fn,ms)=>setTimeout(fn,ms),clearTimer=id=>clearTimeout(id),onEvent=()=>{},getInterval=()=>250}){
  const place=createBars(document).hint,box=place.box(),text=place.message(),values=place.values();
- let timer=null,stopped=false,lastPaint=-Infinity,identity=null,lastMessage='',lastValues='',lastKind='',started=now();
+ let timer=null,stopped=false,lastPaint=-Infinity,identity=null,lastMessage='',lastValues='',lastKind='',started=now(),lastSaid=String(getCoachLine()||''),saidAt=-Infinity; // the line already there at the start is not news
  const counts={updates:0,textUpdates:0,valueUpdates:0,expired:0,lastLatencyMs:null,maxLatencyMs:0,lastCameraLatencyMs:null};
  function refresh(){
   if(!box||document.hidden||stopped)return;
   const hint=getHint(),frame=getFrame(),playing=isPlaying();
   const fallback=frame.complete?'今天的練習完成了，可以休息或再練一次。':!playing?'準備好時按開始／繼續，跟著教練練習。':!isCameraActive()?`${frame.cue} 開啟相機後可觀察你的動作。`:frame.cue;
-  const message=hint?.message||fallback,kind=hint?.kind||'info',id=hint?`${hint.context?.scope}:${hint.context?.generation}:${hint.id}:${kind}`:`course:${frame.lesson.id}:${frame.label}:${playing}`;
+  const said=String(getCoachLine()||'');if(said!==lastSaid){lastSaid=said;saidAt=now();}
+  const coach=said&&now()-saidAt<COACH_LINE_MS?`教練：${said}`:'';
+  const message=coach||hint?.message||fallback,kind=coach?'coach':hint?.kind||'info',id=coach?`coach:${saidAt}`:hint?`${hint.context?.scope}:${hint.context?.generation}:${hint.id}:${kind}`:`course:${frame.lesson.id}:${frame.label}:${playing}`;
   if(id===identity&&now()-lastPaint<getInterval())return;
   const numeric=hint?.values,metric=numeric&&Number.isFinite(numeric.measured)?`影像角度 ${Math.round(numeric.measured)}° · 參考 ${Math.round(numeric.target)}°`:'';
   // 「口令，呼吸，都寫在下方文字」: the step's cue (when the first line is a hint, not the cue itself) and the lesson's breath.

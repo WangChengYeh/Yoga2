@@ -1,7 +1,10 @@
 import { CAMERA_FPS } from '../stage-camera/camera-settings.js?v=0.19.114';
+import { whereToAllow } from '../permission-help.js?v=0.19.114';
+/** Failed detections in a row before the camera is stopped (#1587); one or two are dropped frames. */
+export const INFERENCE_GIVE_UP = 4;
 export function cameraMessage(error) {
   const messages = {
-    NotAllowedError: '未取得相機權限。請在瀏覽器允許相機，或繼續使用不開相機的帶練。',
+    NotAllowedError: `未取得相機權限。${whereToAllow('相機')}，或繼續使用不開相機的帶練。`,
     NotFoundError: '找不到可用相機，仍可使用一般帶練。',
     NotReadableError: '相機可能正被其他 App 使用，請關閉後再試。',
     OverconstrainedError: '相機無法使用這個設定，請換新版瀏覽器再試。',
@@ -55,7 +58,7 @@ export class CameraSession {
     try {
       if (!this.secure) throw Object.assign(new Error(), { name: 'SecurityError' });
       if (!this.mediaDevices?.getUserMedia) throw Object.assign(new Error(), { name: 'UnsupportedError' });
-      this.emit('requesting', '請在瀏覽器允許相機；不需要麥克風。');
+      this.emit('requesting', '請允許使用相機；不需要麥克風。');
       const stream = await this.openCamera();
       if (token !== this.epoch) { stopTracks(stream); return; }
       this.stream = stream; this.video.srcObject = stream;this.fpsStatus='negotiated';this.onFPS(this.fpsDiagnostics);
@@ -109,6 +112,7 @@ export class CameraSession {
       const finished = this.now();
       this.onTiming({durationMs:finished-stamp,waitMs:this.lastScheduleWaitMs||0,timings:result.timings||{},accepted:finished-stamp<=1500});this.lastInferenceMs=finished-stamp;
       this.nextAt = finished + Math.max(this.minInterval(), (finished - stamp) * .5);
+      this.failedInARow = 0;
       if (finished - stamp <= 1500) {
         this.lastResult = finished;this.lastAcceptedAt=finished;this.accepted++; this.stale = false;
         this.onResult({ ...result, brightness, context, capturedAt: stamp }, finished);
@@ -116,7 +120,12 @@ export class CameraSession {
       this.schedule(token);
     } catch (error) {
       if (token !== this.epoch) return;
-      this.lastError=error?.code||error?.name||'CameraError';this.lastFailure={stage:'inference',error};this.stop(); this.emit('error', cameraMessage(error));
+      this.lastError=error?.code||error?.name||'CameraError';this.lastFailure={stage:'inference',error};
+      // One slow or failed frame (the GPU busy with the AI's answer) is dropped, not the camera (#1587: one error closed it for
+      // 15 s or more, and a lesson had no feedback). Only INFERENCE_GIVE_UP failures in a row stop it.
+      this.failedInARow=(this.failedInARow||0)+1;this.dropped=(this.dropped||0)+1;
+      if(this.failedInARow<INFERENCE_GIVE_UP&&this.phase==='active'){this.stale=true;this.onStale();this.nextAt=this.now()+Math.max(this.minInterval(),500);this.schedule(token);return;}
+      this.stop(); this.emit('error', cameraMessage(error));
     } finally {if(token===this.epoch)this.inFlightSince=null; this.clearTimer(watchdog); if (this.watchdog === watchdog) this.watchdog = null; }
   }
   get diagnostics(){

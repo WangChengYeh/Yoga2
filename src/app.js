@@ -17,6 +17,7 @@ import { createMyOutfit } from './flow/my-outfit.js?v=0.19.114';
 import { createMyBuildings, closedOn } from './flow/my-buildings.js?v=0.19.114';
 import { noCustom } from './flow/custom.js?v=0.19.114';
 import { createAwake } from './devices/display/awake.js?v=0.19.114';
+import { setupDeveloper } from './devices/developer.js?v=0.19.114';
 import { createMyPets } from './flow/my-pets.js?v=0.19.114';
 import { createHost, isHostCall } from './devices/net/host.js?v=0.19.114';
 import { coachNow, coachUnder } from './coach/model/coaches.js?v=0.19.114';
@@ -133,6 +134,7 @@ const freeNow = () => !state.playing && !levels?.drivesCoach() && (!levels?.inLe
 const host = createHost({ fixed: reportEndpoint({ search: location.search, fallback: document.documentElement.dataset.reportUrl || '' }) });
 // 我的街區 (flow/my-buildings.js): buildings of the player's own, made by Claude, fetched by their ID.
 const myBuildings = createMyBuildings({ closed: closedOn(window.__yoga2App), host, free: freeNow, grown: () => levels?.grown?.(), changed: () => levels?.redraw?.(), onRuntime: (type, data) => runtimeLog.record(type, data), onFailure: (module, code, data) => failureLog.record(module, code, data) });
+setupDeveloper({ document }); // 開發者選項: the developer's parts of the menu (#1577)
 const awake = createAwake({ onRuntime: (type, data) => runtimeLog.record(type, data) });
 const custom = !noCustom(window.__yoga2App); // flow/custom.js: the iPhone app takes nothing made for one player
 const myPets = createMyPets({ custom, host, along: pet => playMode?.setPet(pet), changed: () => levels?.redraw?.(), onRuntime: (type, data) => runtimeLog.record(type, data), onFailure: (module, code, data) => failureLog.record(module, code, data) }); // 寵物店 (issue 1220): the one that walks with her
@@ -449,7 +451,7 @@ posePanel = setupPosePanel({coachPoints:()=>{if(!state.ready||!coachSkeletonSour
 window.__yoga2Camera = () => posePanel.diagnostics;
 window.__yoga2Mouth = (say) => (say && voicePanel?.say(say), { ...(voicePanel?.mouth || { supported: false, amount: 0 }), speaking: Boolean(voicePanel?.speaking) }); // issue 1347: her mouth while she speaks; a test may hand her a line
 window.__yoga2Gestures = () => stageCamera?.person.value.zoom ?? null; window.__yoga2Framing = () => autoFraming?.diagnostics ?? null; // full test (issue 241)
-hintDisplay=setupHintDisplay({document,getEffort:()=>coachEffort?.()||'',getInterval:()=>adaptive.caps.hintMs,getHint:()=>posePanel.displayHint,getFrame:()=>courseFrame(state.time),isPlaying:()=>state.playing,isCameraActive:()=>posePanel.active,onEvent:(type,data)=>runtimeLog.record(type,data)});
+hintDisplay=setupHintDisplay({getCoachLine:()=>$('voice-reply')?.textContent||'' /* #1585 */,document,getEffort:()=>coachEffort?.()||'',getInterval:()=>adaptive.caps.hintMs,getHint:()=>posePanel.displayHint,getFrame:()=>courseFrame(state.time),isPlaying:()=>state.playing,isCameraActive:()=>posePanel.active,onEvent:(type,data)=>runtimeLog.record(type,data)});
 function getCoachContext(){
   const now=performance.now(),frame=courseFrame(state.time);
   if(state.ready&&pose&&!levels?.drivesCoach())pose(frame.localTime,frame.lesson.id,coachMotionAt(frame.lesson.id,frame.localTime));
@@ -470,7 +472,8 @@ function startScene(){
     console.error('Yoga2 initialization failed:',error);
     const code=scenePhase==='scheduler'?'SCENE_SCHEDULER_FAILED':scenePhase==='webgl-context'?'WEBGL_CONTEXT_FAILED':scenePhase.includes('download')?'SCENE_DOWNLOAD_FAILED':scenePhase.includes('decode')?'SCENE_DECODE_FAILED':'SCENE_SETUP_FAILED';
     sceneErrorInfo={phase:scenePhase,code,name:/^[a-zA-Z]+Error$/.test(error?.name||'')?error.name:'Error'};runtimeLog.record('scene-start-failed',sceneErrorInfo);failureLog.record('scene',code,{stage:scenePhase,error});
-    const detail=scenePhase==='scheduler'?'場景排程初始化失敗，請點版號更新後重試。':scenePhase==='webgl-context'?'無法建立 WebGL 2 畫面，請關閉其他 3D 分頁後重新載入。':scenePhase.includes('download')?'3D 模型下載失敗，請確認網路後重試。':scenePhase.includes('decode')?'3D 模型或貼圖解碼失敗，請更新網頁後重試。':'3D 場景設定失敗，請更新網頁後重試。';
+    const again=window.__yoga2App?'請關掉 App 再重新打開':'請重新載入網頁'; // the app's own words (#1577: 「分頁」「更新網頁」 in an app)
+    const detail=scenePhase==='scheduler'?`3D 畫面沒有準備好，${again}。`:scenePhase==='webgl-context'?`無法建立 3D 畫面，請先關掉其他用到 3D 的${window.__yoga2App?' App':'分頁'}，${again}。`:scenePhase.includes('download')?'3D 模型下載失敗，請確認網路後重試。':scenePhase.includes('decode')?`3D 模型讀取失敗，${again}。`:`3D 場景設定失敗，${again}。`;
     showError('暫時無法載入 3D 教練',detail,code);
   });
 }

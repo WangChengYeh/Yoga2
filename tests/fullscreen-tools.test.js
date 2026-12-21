@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {setupFullscreenTools} from '../src/devices/display/fullscreen-tools.js';
+const voiceParts={};
 function harness(){
  class Node{constructor(id){this.id=id;this.childNodes=[];this.listeners={};this.value=id;this.open=false;}get nextSibling(){const a=this.parentNode?.childNodes||[];return a[a.indexOf(this)+1]||null;}insertBefore(node,before){if(node.parentNode){const old=node.parentNode.childNodes;old.splice(old.indexOf(node),1);}let index=before?this.childNodes.indexOf(before):this.childNodes.length;if(index<0)throw Error('Invalid marker');this.childNodes.splice(index,0,node);node.parentNode=this;return node;}appendChild(node){return this.insertBefore(node,null);}addEventListener(type,fn){this.listeners[type]=fn;}hasAttribute(name){return name==='data-view'&&this.id==='front';}closest(){return this;}removeChild(node){this.childNodes.splice(this.childNodes.indexOf(node),1);node.parentNode=null;return node;}}
  const studio=new Node('studio'),actions=new Node('actions'),menu=new Node('practice-settings'),panel=new Node('practice-settings-content');
@@ -8,14 +9,14 @@ function harness(){
  const voiceOptions=new Node('voice-options');voiceOptions.appendChild(nodes['task-performance']);voiceOptions.appendChild(nodes['camera-options']);voiceOptions.appendChild(nodes['performance-options']);voiceOptions.appendChild(nodes['guidance-control']);voiceOptions.appendChild(nodes['local-ai-options']);voiceOptions.appendChild(nodes['media-startup']);
  nodes['report-local-controls'].appendChild(nodes['report-download']);
  for(const id of ['fullscreen-toggle','camera-toggle','report-local-controls','report-problem','quality'])actions.appendChild(nodes[id]);studio.appendChild(actions);studio.appendChild(nodes.bones);const column=new Node('practice-column');column.appendChild(nodes['coach-card']);column.appendChild(nodes['pack-card']);studio.appendChild(nodes.views);actions.appendChild(menu);menu.appendChild(panel);
- const document={getElementById:id=>nodes[id],querySelector:s=>s==='.skeleton-controls'?nodes.bones:nodes.views,createComment:()=>new Node('marker'),createElement:tag=>new Node(tag)};
+ const document={getElementById:id=>nodes[id],querySelector:s=>s==='.skeleton-controls'?nodes.bones:s==='.view-tools'?nodes.views:(voiceParts[s]||null),createComment:()=>new Node('marker'),createElement:tag=>new Node(tag)};
  const tools=setupFullscreenTools({document});return {tools,nodes,menu,panel,studio,actions,voiceOptions};
 }
 test('fullscreen: 退出全螢幕 heads the ⋯ menu, the controls sit in groups that open on a tap',()=>{
  const h=harness();h.nodes.bones.value='user-settings';h.tools.setActive(true);
  const groups=h.panel.childNodes.filter(n=>n.className==='menu-group');
  assert.equal(h.panel.childNodes[0],h.nodes['fullscreen-toggle']);
- assert.deepEqual(groups.map(g=>g.childNodes[0].textContent),['教練與畫面','課程','相機','語音與 AI','效能','螢幕照與回報']);
+ assert.deepEqual(groups.map(g=>g.childNodes[0].textContent),['教練與畫面','課程','相機','語音與 AI','效能','螢幕照與回報']); // 問教練 (#1585) has no parts in this page: no group
  assert.ok(groups.every(g=>g.open===false));
  const inGroup=id=>groups.find(g=>g.childNodes[1].childNodes.includes(h.nodes[id]))?.childNodes[0].textContent;
  assert.deepEqual(['views','bones','coach-card','pack-card','media-startup','camera-options','guidance-control','local-ai-options','quality','performance-options','task-performance','report-problem','report-local-controls'].map(inGroup),
@@ -32,3 +33,25 @@ test('report and view selection close settings before capture; adjusting quality
  const h=harness();h.tools.setActive(true);for(const id of ['report-problem','report-download','front']){h.menu.open=true;h.panel.listeners.click({target:h.nodes[id]});assert.equal(h.menu.open,false);}h.menu.open=true;h.panel.listeners.click({target:h.nodes.quality});assert.equal(h.menu.open,true);
 });
 test('older entry without a settings menu remains usable',()=>{assert.doesNotThrow(()=>setupFullscreenTools({document:{getElementById:()=>null}}).setActive(true));});
+
+// #1585: what the full-screen 3D covers is inert; out of full screen it is not.
+test('fullscreen: the page under the 3D is inert, and back again after',async()=>{
+ const {setupFullscreenTools}=await import('../src/devices/display/fullscreen-tools.js');
+ const mk=(tag,kids=[])=>{const n={tagName:tag,children:kids,parentElement:null,inert:false};for(const k of kids)k.parentElement=n;return n;};
+ const header=mk('HEADER'),voice=mk('SECTION'),studio=mk('DIV'),column=mk('DIV',[studio]),main=mk('MAIN',[column,voice]),body=mk('BODY',[header,main,mk('SCRIPT')]);
+ const menu={open:false,closest:sel=>sel==='.studio'?studio:null},panel={addEventListener(){},appendChild(){},closest:()=>studio};
+ const document={getElementById:id=>id==='practice-settings'?menu:id==='practice-settings-content'?panel:null,querySelector:()=>null,createElement:()=>({appendChild(){}}),createComment:()=>({})};
+ const tools=setupFullscreenTools({document});
+ tools.setActive(true);assert.equal(header.inert,true);assert.equal(voice.inert,true);assert.equal(studio.inert,false);assert.equal(body.children[2].inert,false,'a script is left alone');
+ tools.setActive(false);assert.equal(header.inert,false);assert.equal(voice.inert,false);
+});
+
+// #1585: the voice card's parts, the speed and the progress go into the menu in full screen.
+test('fullscreen: 問教練 holds the voice card\'s parts; 課程 the progress and the speed',async()=>{
+ for(const k of ['.voice-dialogue','.voice-commands','.voice-options','.remaining-row','.timeline','.speed-row']){const n={id:k,parentNode:null,childNodes:[],appendChild(c){c.parentNode=this;this.childNodes.push(c);},insertBefore(c,ref){c.parentNode=this;this.childNodes.splice(Math.max(0,this.childNodes.indexOf(ref)),0,c);},removeChild(c){this.childNodes=this.childNodes.filter(x=>x!==c);c.parentNode=null;}};const home={childNodes:[],appendChild(c){c.parentNode=this;this.childNodes.push(c);},insertBefore(c,ref){c.parentNode=this;const i=this.childNodes.indexOf(ref);this.childNodes.splice(i<0?this.childNodes.length:i+1,0,c);},removeChild(c){this.childNodes=this.childNodes.filter(x=>x!==c);}};home.appendChild(n);voiceParts[k]=n;}
+ const h=harness();h.tools.setActive(true);
+ const groups=h.panel.childNodes.filter(n=>n.className==='menu-group'),title=g=>g.childNodes[0].textContent,holds=(g,k)=>g.childNodes[1].childNodes.includes(voiceParts[k]);
+ const ask=groups.find(g=>title(g)==='問教練'),course=groups.find(g=>title(g)==='課程');
+ assert.ok(ask&&['.voice-dialogue','.voice-commands','.voice-options'].every(k=>holds(ask,k)));assert.ok(['.remaining-row','.timeline','.speed-row'].every(k=>holds(course,k)));
+ h.tools.setActive(false);for(const k of Object.keys(voiceParts))delete voiceParts[k];
+});

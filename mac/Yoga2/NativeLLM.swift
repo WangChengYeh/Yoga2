@@ -2,6 +2,7 @@ import CryptoKit
 import Foundation
 import LiteRTLM
 import OSLog
+import os
 import WebKit
 #if os(iOS)
 import UIKit
@@ -50,9 +51,28 @@ final class NativeLLM: NSObject, WKScriptMessageHandler {
         for key in ["llm.failed", "llm.trying", "llm.remembered"] { UserDefaults.standard.removeObject(forKey: key) }
     }
 
+    /// What iOS still lets this app use (nil on a Mac), and what is kept free beside a model for the 3D and the camera's pose.
+    static func memoryLeft() -> Int? {
+        #if os(iOS)
+        return Int(os_proc_available_memory())
+        #else
+        return nil
+        #endif
+    }
+    static let spare = 700_000_000
+
     init(folder: URL) {
         self.folder = folder
         super.init()
+        #if os(iOS)
+        // iOS short of memory (#1586): the model goes first, not the app. The page finds it gone at its next question
+        // (NOT_LOADED) and loads it again when there is room.
+        NotificationCenter.default.addObserver(forName: UIApplication.didReceiveMemoryWarningNotification, object: nil, queue: .main) { [weak self] _ in
+            guard let self, self.engine != nil else { return }
+            log.notice("memory warning: the model is let go")
+            self.enqueue { self.unload() }
+        }
+        #endif
         // A load that killed the app last time: the marker is still there, so never try that again.
         if let key = defaults.string(forKey: "llm.trying") { markFailed(key); defaults.removeObject(forKey: "llm.trying") }
     }
@@ -139,6 +159,11 @@ final class NativeLLM: NSObject, WKScriptMessageHandler {
                 case .declined: return fail(id, "DOWNLOAD_DECLINED", "沒有下載 AI 模型；固定的語音指令仍可使用。")
                 case .failed(let why): errors.append("\(name): download failed (\(why))"); continue
                 }
+            }
+            // Room for it first (#1586: a 6 GB iPhone with the 3D, the camera's pose and a 2.6 GB model): a model that does not
+            // fit in what iOS still gives this app, with room to spare, is not loaded; iOS would close the app instead.
+            if let room = NativeLLM.memoryLeft(), let bytes = (try? FileManager.default.attributesOfItem(atPath: file.path)[.size] as? Int), bytes + NativeLLM.spare > room {
+                errors.append("\(name): \(bytes / 1_000_000) MB does not fit in \(room / 1_000_000) MB left"); continue
             }
             progress(id, 1, "載入 \(label)（\(backendName.uppercased())）…")
             log.notice("loading \(name, privacy: .public) on \(backendName, privacy: .public)")
