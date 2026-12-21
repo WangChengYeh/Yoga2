@@ -30,11 +30,11 @@ test('#1627 #1628 #1629 the own-microphone guard, its loudest sample, and short 
   const sb = java('SpeechBridge');
   assert.match(sb, /taken >= RATE \* 2L \* 5 \/ 2/); assert.match(sb, /ownMicRefused = true; mode = "recognizer"; teardown\(\); start\(id, lang\)/);
   assert.match(sb, /microphonePeak\(\)/);
-  assert.match(sb, /!ownMic && local == null && TtsBridge\.speaking/);
+  assert.match(sb, /EchoGuard\.drop\(ownMic \|\| local != null, headphones, TtsBridge\.speaking, text\)/);   // tests/echo-guard.test.js
   assert.match(readFileSync(new URL("../scripts/android-self-test.mjs", import.meta.url), "utf8"), /the microphone hears a person \(the Mac says/);
 });
 
 test('#1630 with headphones on, listening stays out of call mode', () => {
   assert.match(java('CallAudio'), /boolean headphones\(\)[\s\S]*TYPE_BLUETOOTH_A2DP/);
-  assert.match(java('SpeechBridge'), /!ownMicRefused && !call\.headphones\(\) && openMicrophone\(\)/);
+  assert.match(java('SpeechBridge'), /headphones = call\.headphones\(\);[\s\S]*!ownMicRefused && !headphones && openMicrophone\(\)/);
 });
