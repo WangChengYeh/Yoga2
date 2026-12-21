@@ -56,7 +56,9 @@ final class CallAudio {
     /** #1635: a call rang (a banner: the app stays in front and the page goes on), was answered, or another app called. Our
      *  call mode is the phone app's now: our state and volume are let go without touching the mode, and listening waits;
      *  when the call is over, listening comes back (as the iPhone app does after an interruption). */
-    private void modeChanged(int mode) {
+    private void modeChanged(int reported) {
+        // The mode now, not the one reported: the report is posted, and our own call mode left meanwhile must not read as a call.
+        int mode = audio.getMode();
         int change = call.modeChanged(mode, active && mode == AudioManager.MODE_IN_COMMUNICATION);
         if (change == PhoneCall.SAME) return;
         if (change == PhoneCall.TAKEN) let(false);

@@ -84,12 +84,15 @@ final class SpeechBridge {
         teardown(); hold(sessionId);
     }
     private void callGaveBack() {
-        if (finished || heldId == 0 || heldId != sessionId) return;
+        if (finished || heldId == 0 || heldId != sessionId || paused) return;   // not in the background: on resume()
         note("the call is over: listening again");
         int id = heldId; heldId = 0; start(id, lang);
     }
     /** The app left the front: give the phone its own sound back. */
-    void pause() { call.leaveNow(); }
+    void pause() { paused = true; call.leaveNow(); }
+    /** Back in front: a round held for a call that ended meanwhile starts now (#1635). */
+    void resume() { paused = false; if (!call.callBusy()) callGaveBack(); }
+    private boolean paused;
     /** "call" while the phone is in call mode for listening (the coach's voice then plays as call audio). */
     @JavascriptInterface public String audioMode() { return call.active() ? "call" : "normal"; }
 
