@@ -68,7 +68,8 @@ server?.listen(port, '127.0.0.1');
 const fullRequests = [], checks = [], fail = [], requests = [], badResponses = [], exceptions = [];
 // Each check carries when it was decided (the event chart of a run: scripts/test-timeline.py, issue 338).
 const startedAt = new Date().toISOString();
-const check = (name, ok, detail) => { checks.push({ name, ok: Boolean(ok), at: new Date().toISOString(), ...(detail !== undefined ? { detail } : {}) }); if (!ok) fail.push(name); console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${detail !== undefined ? ` — ${typeof detail === 'string' ? detail : JSON.stringify(detail)}` : ''}`); };
+let lastCheck = "start";
+const check = (name, ok, detail) => { lastCheck = name.slice(0, 60); checks.push({ name, ok: Boolean(ok), at: new Date().toISOString(), ...(detail !== undefined ? { detail } : {}) }); if (!ok) fail.push(name); console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${detail !== undefined ? ` — ${typeof detail === 'string' ? detail : JSON.stringify(detail)}` : ''}`); };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const profile = await mkdtemp(join(tmpdir(), 'yoga2-release-test-'));
 const browser = attach ? null : spawn(chrome, ['--headless=new', `--user-data-dir=${profile}`, `--remote-debugging-port=${debugPort}`, '--no-first-run', '--no-sandbox', '--disable-dev-shm-usage',
@@ -84,8 +85,12 @@ try {
   if (!target) throw new Error('Chrome did not start');
   const ws = new WebSocket(target.webSocketDebuggerUrl); await new Promise((ok, no) => { ws.addEventListener('open', ok, { once: true }); ws.addEventListener('error', no, { once: true }); });
   let id = 0; const waiting = new Map();
+  let pageGone = '', navigations = 0;
   ws.addEventListener('message', e => {
     const m = JSON.parse(e.data); if (m.id) waiting.get(m.id)?.(m);
+    // A page gone under a check is said as what it was: the tab crashed, or it went to another address (and which).
+    if (m.method === 'Inspector.targetCrashed') { pageGone = 'the tab crashed (renderer gone; memory?)'; console.log(`page gone: ${pageGone}`); }
+    if (m.method === 'Page.frameNavigated' && !m.params.frame.parentId) { const to = m.params.frame.url; if (navigations++ > 0) { pageGone = `the page went to ${to}`; console.log(`page went to ${to.replace(/^https?:\/\/[^/]+/, "")} (after: ${lastCheck})`); } }
     if (m.method === 'Runtime.exceptionThrown') exceptions.push(m.params.exceptionDetails?.exception?.description?.split('\n')[0] || m.params.exceptionDetails?.text);
     if (m.method === 'Network.requestWillBeSent') requests.push(new URL(m.params.request.url).pathname.replace(/^\//, '')); if (m.method === 'Network.requestWillBeSent') fullRequests.push({ url: m.params.request.url, initiator: m.params.initiator });
     if (m.method === 'Network.responseReceived' && m.params.response.status >= 400) badResponses.push(`${m.params.response.status} ${m.params.response.url}`);
@@ -96,11 +101,13 @@ try {
   const page = async (body, timeout = 240000) => {
     const r = await send('Runtime.evaluate', { expression: `(async () => { ${body} })()`, awaitPromise: true, returnByValue: true, timeout });
     if (r.result?.exceptionDetails) throw new Error(r.result.exceptionDetails.exception?.description || r.result.exceptionDetails.text);
+    // Chrome's own refusal (the page reloaded under the call, a timeout): said as it is, not an undefined that fails a later line.
+    if (r.error) throw new Error(`page: ${r.error.message}${r.error.data ? ` (${r.error.data})` : ''}${pageGone ? ` — ${pageGone}` : ''} — while: ${body.slice(0, 120)}`);
     return r.result?.result?.value;
   };
   const shot = async name => { const d = (await send('Page.captureScreenshot', { format: 'jpeg', quality: 70 })).result?.data; if (d) await writeFile(join(out, `${String(++shotN).padStart(2, '0')}-${name}.jpg`), Buffer.from(d, 'base64')); };
   await mkdir(out, { recursive: true });
-  await send('Page.enable'); await send('Runtime.enable'); await send('Network.enable');
+  await send('Page.enable'); await send('Runtime.enable'); await send('Network.enable'); await send('Inspector.enable');
   // YOGA2_PROBE=1 (listens beside the page's own handlers, never in their place): every recognition event and every line spoken, and the call stack of each course action, kept
   // in the page and printed when a lesson does not end (the 沙灘排球 stall, 2026-12-14).
   if (process.env.YOGA2_PROBE) await send('Page.addScriptToEvaluateOnNewDocument', { source: `window.__yoga2Probe=true;window.__probe=[];const P=(k,d)=>{window.__probe.push([Math.round(performance.now()),k,d]);if(window.__probe.length>400)window.__probe.shift();};

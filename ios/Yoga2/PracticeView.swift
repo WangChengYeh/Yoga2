@@ -48,6 +48,11 @@ struct PracticeView: UIViewRepresentable {
         }
         // The AI runs natively (LiteRT-LM on the GPU) behind window.__yoga2NativeLLM.
         controller.addUserScript(WKUserScript(source: NativeLLM.pageScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        // The phone's text size (Dynamic Type) is the page's root size: every font is in rem (#1598).
+        controller.addUserScript(WKUserScript(source: TextSize.script, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        context.coordinator.textSize = NotificationCenter.default.addObserver(forName: UIContentSizeCategory.didChangeNotification, object: nil, queue: .main) { [weak webView] _ in
+            webView?.evaluateJavaScript(TextSize.script, completionHandler: nil)
+        }
         controller.add(context.coordinator.llm, name: NativeLLM.handlerName)
         // A lesson or a show plays: the screen stays on (src/devices/display/awake.js).
         controller.add(context.coordinator.awake, name: AwakeBridge.handlerName)
@@ -108,6 +113,7 @@ struct PracticeView: UIViewRepresentable {
         var server: LocalServer? { didSet { serverCheck.server = server } }
         var watch: Timer?
         var foreground: NSObjectProtocol?
+        var textSize: NSObjectProtocol?
 
         func open(_ webView: WKWebView) {
             webView.load(URLRequest(url: practiceURL))
@@ -247,4 +253,12 @@ final class SettingsBridge: NSObject, WKScriptMessageHandler {
             if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
         }
     }
+}
+
+/// The root font size from the phone's text size (Settings → Display & Brightness → Text Size, and Accessibility's larger
+/// sizes): 16 px at the default, scaled as the system scales body text, kept between 14 and 26 px so the 3D stage's bars
+/// still fit (#1598).
+enum TextSize {
+    static var px: Int { Int(min(26, max(14, UIFontMetrics(forTextStyle: .body).scaledValue(for: 16)).rounded())) }
+    static var script: String { "(function(){var set=function(){document.documentElement.style.fontSize='\(px)px';};if(document.documentElement)set();else document.addEventListener('DOMContentLoaded',set);})();" }
 }
