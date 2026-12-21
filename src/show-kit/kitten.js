@@ -3,7 +3,7 @@
 // face towards +z. doing: 'sit' (tail and head move, it blinks), 'sleep' (curled up, breathing), 'walk' (legs go; who
 // puts it along a path is kittens()). Each moving part is one mesh with its colours in the points: 5 draw calls at most.
 import * as THREE from 'three';
-import { part, ball, limb, mesh } from './shapes.js?v=0.19.127';
+import { part, ball, limb, mesh } from './shapes.js?v=0.19.128';
 
 export const LOOKS = Object.freeze({
   orange: { fur: 0xe0954a, dark: 0xb9672a, light: 0xf9ead2, eye: 0x7fa03c },
