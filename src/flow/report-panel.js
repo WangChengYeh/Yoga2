@@ -176,8 +176,8 @@ export function setupReportPanel({capture,endpoint,addressFile=REPORT_URL_FILE,w
       onEvent('report-send',{phase:'done'});report=null;if(noteBox)noteBox.value='';finish();
     }catch(error){onEvent('report-send-error',{code:'send-failed'});message(`回報尚未完成：${String(error?.message||error).slice(0,200)}。可按重試回報，或按「下載除錯包」自己附到 issue。`);finish();}
   });
-  // 回報這句 (#1576, Google Play: content made by an AI needs an in-app report): one answer of the AI coach and the question
-  // it answered, nothing else (no logs, no picture, no camera, no voice), to the same host as 回報問題.
+  // 回報這句 (#1576, Google Play: content made by an AI needs an in-app report): one answer of the AI coach,
+  // nothing else (not the person's question, #1659; no logs, no picture, no camera, no voice), to the same host as 回報問題.
   async function reportAnswer({answer=''}={}){
     const id=crypto.randomUUID(),text=String(answer||'').trim().slice(0,400);if(!text)return {ok:false,why:'還沒有教練的回答可以回報。'};
     // #1659: only the AI's answer; the person's question may say something about their health and is never sent.
