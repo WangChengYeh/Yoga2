@@ -1,7 +1,7 @@
 // The bottom bar's hint place (bars.hint, index.js; issue 656: it was a display file of its own that looked its
 // elements up itself). 4 Hz display state, independent of rendering, pose inference and speech.
-import { frontOf } from '../display/front.js?v=0.19.88';
-import { createBars } from './index.js?v=0.19.88';
+import { frontOf } from '../display/front.js?v=0.19.89';
+import { createBars } from './index.js?v=0.19.89';
 export const LESSON_TURN_MS=5000,LINE_CHARS=24;
 // A text a phone's one line holds at a time: its sentences (「；」), a long one in pieces at its commas.
 export function sentences(text=''){
