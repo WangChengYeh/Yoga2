@@ -291,3 +291,30 @@ test('issue 1241: 「然後更新」: while the app is open, kept ones are looke
   slow[0](); await new Promise(r => setTimeout(r, 5)); assert.equal(reloads, 0, 'the same version: nothing');
   version = 'v2'; slow[0](); await new Promise(r => setTimeout(r, 5)); assert.equal(mine.list[0].version, 'v2'); assert.deepEqual(kept.get(id), new Uint8Array([2])); assert.equal(reloads, 1, 'in the town at a free moment');
 });
+
+// The person, 2026-12-21: 「iPhone App 關掉「我的街區」的建築下載」 (App Store review 4.7.2, 1.2): in the iPhone app nothing of a
+// player's is fetched or loaded; the web and Android as before.
+test('the iPhone app takes no player\'s building: nothing asked of the host, nothing loaded from the device', async () => {
+  const { createMyBuildings, closedOn, MY_BUILDINGS_KEY } = await import('../src/flow/my-buildings.js');
+  assert.equal(closedOn('android'), ''); assert.equal(closedOn(undefined), ''); assert.match(closedOn('ios'), /iPhone App/);
+  const asked = [], added = [], unpacked = [];
+  const host = { ask: async (...a) => { asked.push(a); return { status: 200, data: {} }; }, take: async (...a) => { asked.push(a); return new Uint8Array(1); }, send: async (...a) => { asked.push(a); return { status: 202, data: {} }; } };
+  const store = { get: async (id) => { asked.push(['store', id]); return new Uint8Array(1); }, put: async () => {}, remove: async () => {} };
+  const kept = JSON.stringify([{ id: '637502eb60b8d988', state: 'kept', lot: 0, name: '舊房子', at: 1 }, { id: '0123456789abcdef', state: 'sent', at: 2 }]);
+  const storage = { getItem: (k) => (k === MY_BUILDINGS_KEY ? kept : null), setItem() {} };
+  const timers = [];
+  const mine = createMyBuildings({ closed: closedOn('ios'), host, store, storage, later: (fn) => timers.push(fn), slowly: (fn) => { timers.push(fn); return 0; }, add: (b) => { added.push(b); return true; }, unpack: async (b) => { unpacked.push(b); return {}; }, me: () => '1111111111111111', use: () => {} });
+  assert.equal(await mine.restore(), 0, 'what the device kept stays out of the town');
+  mine.watch(); assert.equal(timers.length, 0, 'nothing is looked for');
+  for (const got of [await mine.ask({ text: '一間咖啡店' }), await mine.redo('637502eb60b8d988', { text: '改高一點' }), await mine.take('637502eb60b8d988'), await mine.browse(''), await mine.pairCode(), await mine.pair('123456')]) { assert.equal(got.ok, false); assert.match(got.why, /iPhone App/); }
+  assert.equal(await mine.look('637502eb60b8d988'), ''); assert.match((await mine.players()).why, /iPhone App/);
+  assert.deepEqual(mine.list, []); assert.match(mine.closed, /iPhone App/);
+  assert.deepEqual(asked, [], 'the host and the kept code are never touched'); assert.deepEqual(added, []); assert.deepEqual(unpacked, []);
+});
+
+test('the company room in the iPhone app says so and offers nothing', async () => {
+  const { createCompany } = await import('../src/flow/company.js');
+  const said = [], room = createCompany({ mine: { closed: 'iPhone App 版目前沒有「我的街區」', list: [], room: 0, watch() { throw new Error('watched'); } }, say: (t) => said.push(t) });
+  room.enter(); assert.match(said[0], /iPhone App/); assert.match(room.view.ask, /iPhone App/);
+  assert.equal(room.heard('一間咖啡店'), null); assert.equal(await room.choose(0), false);
+});
