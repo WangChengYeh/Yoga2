@@ -21,6 +21,9 @@ export function createTour({ levels, at, go, inTown, toTown, taught = () => true
   // page, issue: Yoga pressed in the Cosplay 館 began the courses there), then she walks to its door and goes in.
   async function intoHall(l, until, enterMs) {
     if (at().phase !== 'map') { dispatch({ type: 'map', by: 'tour' }); if (!await until(() => at().phase === 'map', enterMs)) return 'map'; }
+    // Still in the hall (the app's own level-1 check ends there; iPhone --rounds, 0.19.126): out first, and seen out, so the
+    // door's 'she is in' is not read before she has left, nor her walk to it as the person leaving.
+    if (!inTown()) { toTown(); if (!await until(() => inTown(), enterMs)) return 'town'; }
     const said = go(l.number);
     if (said) say(said);
     return await until(() => at().phase === 'map' && !inTown(), enterMs) ? null : `enter ${l.id}`;
