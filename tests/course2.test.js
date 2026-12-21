@@ -65,7 +65,7 @@ test('targets: cactus elbows at a right angle, one arm up in alternate, feet apa
   assert.equal(left.phase, 'alternate-left'); assert.ok(left.leftArmElevation > 160 && left.rightArmElevation < 10);
   assert.equal(right.phase, 'alternate-right'); assert.ok(right.rightArmElevation > 160 && right.leftArmElevation < 10);
   const star = coursePoseTarget(courseFrame(44 + 10));
-  assert.equal(star.phase, 'star-hold'); assert.equal(star.feetWidth, STAR_FEET_MIN); assert.equal(star.armElevation, 135);
+  assert.equal(star.phase, 'star-hold'); assert.equal(star.feetWidth, STAR_FEET_MIN); assert.equal(star.armElevation, 90, '#1496: arms at shoulder height (WorkoutLabs, Five Pointed Star)');
   assert.equal(feedbackWindow(courseFrame(18 + 11)), 'alternate-transition');
 });
 
