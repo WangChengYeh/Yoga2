@@ -85,11 +85,11 @@ function drawSheet(who, pose, label) {
         const p = new THREE.Vector3(...c.at).project(camera), x = col * W + (p.x + 1) / 2 * W, y = top + 34 + (1 - p.y) / 2 * H;
         if (p.z > 1 || x < col * W || x > (col + 1) * W) continue;
         g.beginPath(); g.arc(x, y, 4 + Math.sqrt(c.percent) * 1.6, 0, Math.PI * 2); g.fillStyle = 'rgba(230,60,40,.45)'; g.fill();
-        g.fillStyle = '#a01e10'; g.font = 'bold 13px sans-serif'; g.fillText(`${c.kg.toFixed(0)}kg`, x + 6, y - 6);
+        g.fillStyle = '#a01e10'; g.font = 'bold 13px sans-serif'; g.fillText(c.kg.toFixed(0) + 'kg', x + 6, y - 6);
       }
     });
     if (sim) { g.fillStyle = '#123'; g.font = '16px sans-serif';
-      g.fillText(`體重 ${SIM} kg　` + (sim.muscles.slice(0, 3).map((m) => `${m.joint}${m.muscle} ${m.percent.toFixed(0)}%${m.level}`).join('、') || '放鬆'), W * 2 - 40, top + 24); }
+      g.fillText('體重 ' + SIM + ' kg　' + (sim.muscles.slice(0, 3).map((m) => m.joint + m.muscle + ' ' + m.percent.toFixed(0) + '%' + m.level).join('、') || '放鬆'), W * 2 - 40, top + 24); }
   });
   return sheet.toDataURL('image/png');
 }
