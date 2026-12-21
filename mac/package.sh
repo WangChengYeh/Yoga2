@@ -12,6 +12,7 @@ npm run build >/dev/null
 WEB=mac/build/Yoga2.app/Contents/Resources/web
 rm -rf "$WEB"; mkdir -p "$WEB"
 cp -R dist/. "$WEB/"
+rm -rf "$WEB/vendor/litert-lm/wasm"   # the web's AI (123 MB): the app's AI is native (LiteRT-LM), the page never loads this here
 codesign --force --sign - --entitlements mac/Yoga2.entitlements mac/build/Yoga2.app
 ZIP="mac/build/Yoga2-$VERSION-mac.zip"
 rm -f "$ZIP"; ditto -c -k --keepParent mac/build/Yoga2.app "$ZIP"

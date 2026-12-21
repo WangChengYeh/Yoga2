@@ -22,6 +22,7 @@ if [ -n "$STORE" ]; then
   xcodebuild -quiet -project ios/Yoga2.xcodeproj -scheme Yoga2 -configuration Release -destination "$DEST" -derivedDataPath ios/build -archivePath "$ARCHIVE" archive $SIGN $NUMBERS
   # The web files go into the archive; the export signs everything again with the store's certificate.
   WEB=$ARCHIVE/Products/Applications/Yoga2.app/web; mkdir -p "$WEB"; cp -RL dist/. "$WEB/"; cp android/app/src/main/assets/tts-shim.js "$WEB/tts-shim.js"
+  rm -rf "$WEB/vendor/litert-lm/wasm"   # the web's AI (123 MB): the app's AI is native (LiteRT-LM), the page never loads this here (devices/ai/runner.js)
   echo "archive $(du -sh "$ARCHIVE/Products/Applications/Yoga2.app" | cut -f1)  $ARCHIVE"
   sed "s/TEAMID/$TEAM/" ios/ExportOptions.plist > ios/build/ExportOptions.plist
   xcodebuild -exportArchive -archivePath "$ARCHIVE" -exportOptionsPlist ios/build/ExportOptions.plist -exportPath ios/build/store -allowProvisioningUpdates
@@ -32,6 +33,7 @@ APP=ios/build/Build/Products/Release-$SDK/Yoga2.app
 WEB=$APP/web
 rm -rf "$WEB"; mkdir -p "$WEB"
 cp -RL dist/. "$WEB/"   # -L: a linked file (a model kept in a cache) goes in as the file; iOS refuses an app with a link out of it
+rm -rf "$WEB/vendor/litert-lm/wasm"   # the web's AI (123 MB): the app's AI is native (LiteRT-LM), the page never loads this here
 # The coach's voice through the app (the same shim as Android): see SpeechBridge.swift.
 cp android/app/src/main/assets/tts-shim.js "$WEB/tts-shim.js"
 if [ $SDK = iphonesimulator ]; then codesign --force --sign - "$APP" 2>/dev/null || true

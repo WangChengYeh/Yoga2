@@ -2,6 +2,11 @@
 
 
 
+## v0.19.113
+
+- 品質檢查第 2 項「練習中 iPhone 自動鎖定」：上課或表演播放時螢幕保持亮著，暫停或結束就恢復平常的自動鎖定。新模組 `src/devices/display/awake.js`：iPhone App 由 App 設定（isIdleTimerDisabled），瀏覽器用螢幕 wake lock（頁面回來時再要一次）；Android App 本來就不會鎖。
+- 品質檢查第 3 項「App 多帶約 125 MB」：iPhone 和 Mac App 打包時不帶網頁版 AI 的檔案（123 MB；App 的 AI 是原生的，從來不載入它；Android 本來就沒帶）。MediaPipe 兩份載入檔只帶用到的那一份（網頁和每個 App 各少 15 MB）。
+
 ## v0.19.112
 
 - iPhone App 送審（App Store 準則 4.7.2、1.2、2.1、2.3.10），一條規則 `src/flow/custom.js`：iPhone App 只有跟著 App 一起來的東西，不拿為單一玩家做的東西。

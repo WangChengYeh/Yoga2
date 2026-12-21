@@ -40,6 +40,8 @@ struct PracticeView: UIViewRepresentable {
         // The AI runs natively (LiteRT-LM on the GPU) behind window.__yoga2NativeLLM.
         controller.addUserScript(WKUserScript(source: NativeLLM.pageScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         controller.add(context.coordinator.llm, name: NativeLLM.handlerName)
+        // A lesson or a show plays: the screen stays on (src/devices/display/awake.js).
+        controller.add(context.coordinator.awake, name: AwakeBridge.handlerName)
         // Files the page saves (debug pack, course pack): WebKit in an app cannot download them.
         controller.addScriptMessageHandler(context.coordinator.files, contentWorld: .page, name: SaveFileBridge.handlerName)
         controller.addScriptMessageHandler(context.coordinator.serverCheck, contentWorld: .page, name: ServerBridge.handlerName)
@@ -85,6 +87,7 @@ struct PracticeView: UIViewRepresentable {
     final class Coordinator: NSObject, WKUIDelegate, WKNavigationDelegate {
         let speech = SpeechBridge()
         let llm = NativeLLM(folder: localModelFolder)
+        let awake = AwakeBridge()
         let files = SaveFileBridge()
         let serverCheck = ServerBridge()
         var server: LocalServer? { didSet { serverCheck.server = server } }
@@ -204,5 +207,16 @@ final class SaveFileBridge: NSObject, WKScriptMessageHandlerWithReply {
         }
         top.present(sheet, animated: true)
         return true
+    }
+}
+
+/// The screen stays on while a lesson or a show plays (the quality check, 2026-12-21: 「練習中 iPhone 自動鎖定」): the person
+/// stands away from the phone and touches nothing, and iOS locked it after its usual minute. The page says when
+/// something plays (window.webkit.messageHandlers.yoga2Awake, true or false); when nothing does the phone locks as always.
+final class AwakeBridge: NSObject, WKScriptMessageHandler {
+    static let handlerName = "yoga2Awake"
+    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+        let on = (message.body as? Bool) ?? ((message.body as? NSNumber)?.boolValue ?? false)
+        DispatchQueue.main.async { UIApplication.shared.isIdleTimerDisabled = on }
     }
 }
