@@ -148,3 +148,18 @@ test('the screenshot is laid out in the stage\'s own size, not the keyboard-shor
   const { stageWindow } = await import('../src/flow/report-panel.js');
   assert.deepEqual(stageWindow({ width: 428, height: 879.4 }), { windowWidth: 428, windowHeight: 879 });
 });
+
+// The host's address is read from a plain JSON file on GitHub Pages, not from api.github.com (60 an hour for each address
+// without a token; the person, 2026-12-21, App Store review 2.1).
+test('the host\'s address: a plain file on GitHub Pages, the API\'s wrapped answer still read', async () => {
+  const { HOST_FILE, publishedIn, createHost } = await import('../src/devices/net/host.js');
+  assert.equal(HOST_FILE, 'https://wangchengyeh.github.io/Yoga2/report-url.json');
+  assert.doesNotMatch(HOST_FILE, /api\.github\.com/);
+  assert.deepEqual(publishedIn({ url: 'https://a.test', urls: ['https://a.test'] }).urls, ['https://a.test']);
+  assert.equal(publishedIn({ content: btoa(JSON.stringify({ url: 'https://b.test' })) }).url, 'https://b.test');
+  const asked = [], host = createHost({ fetch: async (u) => { asked.push(String(u)); return String(u) === HOST_FILE ? new Response(JSON.stringify({ url: 'https://one.example', urls: ['https://one.example', 'https://two.example'], at: 'now' })) : new Response('{}', { status: 200 }); }, player: () => '' });
+  assert.equal(await host.address(), 'https://one.example');
+  assert.equal(asked[0], HOST_FILE);
+  const file = JSON.parse((await import('node:fs')).readFileSync(new URL('../report-url.json', import.meta.url), 'utf8'));
+  assert.ok(Array.isArray(file.urls) && file.urls.every(u => u.startsWith('https://')), 'the file on main that Pages serves');
+});

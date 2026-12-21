@@ -7,6 +7,7 @@ import { createHost } from '../devices/net/host.js?v=0.19.111';
 import { readZip, importBundle, createBundleStore } from '../devices/code/bundle.js?v=0.19.111';
 import { addOwn, MINE } from './town-registry.js?v=0.19.111';
 import { playerId, usePlayer, stringOf } from '../devices/net/player.js?v=0.19.111';
+import { noCustom } from './custom.js?v=0.19.111';
 
 // A string: a device's (16 hex) or a maker's name given by Claude (「gkmike 就是string」). → the string, or ''.
 export { stringOf }; // the one rule is player.js's
@@ -20,12 +21,10 @@ async function unpackBuilding(bytes) {
   return { level: def(manifest.level), building: def(manifest.building), venue: def(manifest.venue), show: def(manifest.show) };
 }
 /** free(): a moment when the page may start again (a new building is in the town after a start). */
-/** Why this device takes no player's building, in words for the player; '' where it does. The iPhone app (the person,
- *  2026-12-21: 「iPhone App 關掉「我的街區」的建築下載」): a player's building is code written from a description, sent out
- *  with nobody reading it, and it would run in the page that holds the app's own speech, AI and saved things; App Store
- *  review (4.7.2, 1.2) does not pass that. There nothing of a player's is fetched or loaded: none asked for, made again,
- *  taken, listed, looked for, or put in the town from what the device kept. The web and Android as before. */
-export const closedOn = app => (app === 'ios' ? 'iPhone App 版目前沒有「我的街區」：玩家蓋的房子不會下載。網頁版和 Android 版可以蓋、可以看。' : '');
+/** Why this kind of app takes no player's building, in words for the player; '' where it does (custom.js: the iPhone app).
+ *  There none is asked for, made again, taken, listed, looked for, or put in the town from what the device kept. The words
+ *  name no other platform (App Store review 2.3.10). */
+export const closedOn = app => (noCustom(app) ? '新的房子會跟著 App 更新一起出現在小鎮裡。' : '');
 export function createMyBuildings({ closed = '', host = createHost(), store = createBundleStore(), storage = globalThis.localStorage, id = newId, free = () => true, reload = () => globalThis.location?.reload(),
   later = setTimeout, slowly = fn => { const t = setInterval(fn, KEPT_EVERY); t?.unref?.(); return t; }, add = addOwn, unpack = unpackBuilding, grown = () => {}, me = playerId, use = usePlayer, changed = () => {}, onRuntime = () => {}, onFailure = () => {} } = {}) {
   const read = () => { try { const v = JSON.parse(storage?.getItem(MY_BUILDINGS_KEY)); return Array.isArray(v) ? v : []; } catch { return []; } };

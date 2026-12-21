@@ -1,9 +1,14 @@
 // 網路・我們的主機 (docs/MODULES.md): the one way the app talks to the host on the person's Mac (report-server/): where it is now, sending it
 // something, asking it something, taking a file from it. Its address changes whenever its tunnel starts again (issue 251), so it is read from the
-// branch report-url each time it is older than a few minutes; `fixed` is an address set by hand (?report=, the page's data-report-url).
+// file GitHub Pages serves (HOST_FILE) each time it is older than a few minutes; `fixed` is an address set by hand (?report=, the page's data-report-url).
 import { playerId } from './player.js?v=0.19.111';
 
-export const HOST_FILE = 'https://api.github.com/repos/WangChengYeh/Yoga2/contents/report-url.json?ref=report-url';
+// Where the address is read: a plain JSON file GitHub Pages serves ({ url, urls, at }; report-server/tunnel.py writes it at the
+// root of main). Not api.github.com (the branch report-url): without a token it answers 60 times an hour for each address, and
+// people behind one network, an App Store reviewer among them, were turned away (the person, 2026-12-21; review 2.1).
+export const HOST_FILE = 'https://wangchengyeh.github.io/Yoga2/report-url.json';
+/** What a published file says: the plain file, or GitHub's API answer with it inside (content, base64): an older host, a test. */
+export const publishedIn = (j, atob = s => globalThis.atob(s)) => (typeof j?.content === 'string' ? JSON.parse(decodeURIComponent(escape(atob(j.content.replace(/\s/g, ''))))) : j || {});
 const FRESH = 3 * 60 * 1000;
 // Every address a host was asked at, in this page: a call to our own host is not a file from outside (the iPhone self-test's
 // 「every file from inside the app」 counted the look-up of the host's address as one, 2026-12-20).
@@ -20,7 +25,7 @@ export function createHost({ fixed = '', file = HOST_FILE, fetch = (...a) => glo
   async function addresses(again = false) {
     if (fixed) { asked.add(fixed.replace(/\/$/, '') + '/'); return [fixed.replace(/\/$/, '')]; } if (known.length && !again && now() - at < FRESH) return known;
     try {
-      const r = await fetch(file, { cache: 'no-store' }); if (!r.ok) return known; const j = JSON.parse(decodeURIComponent(escape(atob(String((await r.json()).content || '').replace(/\s/g, '')))));
+      const r = await fetch(file, { cache: 'no-store' }); if (!r.ok) return known; const j = publishedIn(await r.json(), atob);
       const list = (Array.isArray(j.urls) && j.urls.length ? j.urls : [j.url]).map(u => { try { const x = new URL(u); return x.protocol === 'https:' ? x.origin : ''; } catch { return ''; } }).filter(Boolean);
       if (list.length) { known = list; at = now(); for (const a of list) asked.add(a + '/'); }
     } catch { /* keeps the last ones */ }

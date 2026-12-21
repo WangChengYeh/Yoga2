@@ -32,6 +32,7 @@ from server import GitHub, ReportError, handler, parts, token  # noqa: E402
 
 BRANCH = 'report-url'
 FILE = 'report-url.json'
+PAGE_BRANCH = 'main'   # GitHub Pages serves its root
 URL_RE = re.compile(r'https://[a-z0-9-]+\.trycloudflare\.com')
 NGROK_FILE = Path(os.path.expanduser('~/Documents/yoga2/ngrok.json'))
 NGROK_RE = re.compile(r'^https://[a-z0-9-]+(\.[a-z0-9-]+)*\.ngrok(-free)?\.(app|dev|io)$')
@@ -51,6 +52,7 @@ def publish(github, urls, now=None):
     first; url, the first of them (for what reads one address only)."""
     urls = [urls] if isinstance(urls, str) else [u for u in urls if u]
     data = json.dumps({'url': urls[0] if urls else '', 'urls': urls, 'at': now or datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')}, indent=1).encode()
+    publish_page(github, data, urls)
     blob = github.call('git/blobs', 'POST', {'content': base64.b64encode(data).decode(), 'encoding': 'base64'})['sha']
     tree = github.call('git/trees', 'POST', {'tree': [{'path': FILE, 'mode': '100644', 'type': 'blob', 'sha': blob}]})['sha']
     commit = github.call('git/commits', 'POST', {'message': f'Report server address {" ".join(urls)}', 'tree': tree, 'parents': []})['sha']
@@ -59,6 +61,26 @@ def publish(github, urls, now=None):
     except ReportError:
         github.call('git/refs', 'POST', {'ref': f'refs/heads/{BRANCH}', 'sha': commit})
     return commit
+
+
+def publish_page(github, data, urls):
+    """The same file at the root of main, which GitHub Pages serves (wangchengyeh.github.io/Yoga2/report-url.json): the app reads
+    the host's address there (src/devices/net/host.js), not from api.github.com, which answers 60 times an hour for each
+    address without a token (people behind one network, an App Store reviewer, were turned away). One small commit on main
+    when the address changes; Pages has it a minute later. A failure here leaves the branch's copy to be written as before."""
+    try:
+        try:
+            sha = github.call(f'contents/{FILE}?ref={PAGE_BRANCH}').get('sha')
+        except ReportError:
+            sha = None
+        body = {'message': f'Host address {" ".join(urls)}', 'content': base64.b64encode(data).decode(), 'branch': PAGE_BRANCH}
+        if sha:
+            body['sha'] = sha
+        github.call(f'contents/{FILE}', 'PUT', body)
+        return True
+    except (ReportError, OSError, ValueError, AttributeError, TypeError) as error:
+        print(f'report-url.json on {PAGE_BRANCH} not written: {error}', flush=True)
+        return False
 
 
 class Addresses:

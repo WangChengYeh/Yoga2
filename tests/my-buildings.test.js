@@ -296,7 +296,7 @@ test('issue 1241: 「然後更新」: while the app is open, kept ones are looke
 // player's is fetched or loaded; the web and Android as before.
 test('the iPhone app takes no player\'s building: nothing asked of the host, nothing loaded from the device', async () => {
   const { createMyBuildings, closedOn, MY_BUILDINGS_KEY } = await import('../src/flow/my-buildings.js');
-  assert.equal(closedOn('android'), ''); assert.equal(closedOn(undefined), ''); assert.match(closedOn('ios'), /iPhone App/);
+  assert.equal(closedOn('android'), ''); assert.equal(closedOn(undefined), ''); assert.match(closedOn('ios'), /跟著 App 更新/);
   const asked = [], added = [], unpacked = [];
   const host = { ask: async (...a) => { asked.push(a); return { status: 200, data: {} }; }, take: async (...a) => { asked.push(a); return new Uint8Array(1); }, send: async (...a) => { asked.push(a); return { status: 202, data: {} }; } };
   const store = { get: async (id) => { asked.push(['store', id]); return new Uint8Array(1); }, put: async () => {}, remove: async () => {} };
@@ -306,15 +306,48 @@ test('the iPhone app takes no player\'s building: nothing asked of the host, not
   const mine = createMyBuildings({ closed: closedOn('ios'), host, store, storage, later: (fn) => timers.push(fn), slowly: (fn) => { timers.push(fn); return 0; }, add: (b) => { added.push(b); return true; }, unpack: async (b) => { unpacked.push(b); return {}; }, me: () => '1111111111111111', use: () => {} });
   assert.equal(await mine.restore(), 0, 'what the device kept stays out of the town');
   mine.watch(); assert.equal(timers.length, 0, 'nothing is looked for');
-  for (const got of [await mine.ask({ text: '一間咖啡店' }), await mine.redo('637502eb60b8d988', { text: '改高一點' }), await mine.take('637502eb60b8d988'), await mine.browse(''), await mine.pairCode(), await mine.pair('123456')]) { assert.equal(got.ok, false); assert.match(got.why, /iPhone App/); }
-  assert.equal(await mine.look('637502eb60b8d988'), ''); assert.match((await mine.players()).why, /iPhone App/);
-  assert.deepEqual(mine.list, []); assert.match(mine.closed, /iPhone App/);
+  for (const got of [await mine.ask({ text: '一間咖啡店' }), await mine.redo('637502eb60b8d988', { text: '改高一點' }), await mine.take('637502eb60b8d988'), await mine.browse(''), await mine.pairCode(), await mine.pair('123456')]) { assert.equal(got.ok, false); assert.match(got.why, /跟著 App 更新/); }
+  assert.equal(await mine.look('637502eb60b8d988'), ''); assert.match((await mine.players()).why, /跟著 App 更新/);
+  assert.deepEqual(mine.list, []); assert.match(mine.closed, /跟著 App 更新/);
   assert.deepEqual(asked, [], 'the host and the kept code are never touched'); assert.deepEqual(added, []); assert.deepEqual(unpacked, []);
 });
 
 test('the company room in the iPhone app says so and offers nothing', async () => {
   const { createCompany } = await import('../src/flow/company.js');
-  const said = [], room = createCompany({ mine: { closed: 'iPhone App 版目前沒有「我的街區」', list: [], room: 0, watch() { throw new Error('watched'); } }, say: (t) => said.push(t) });
-  room.enter(); assert.match(said[0], /iPhone App/); assert.match(room.view.ask, /iPhone App/);
+  const said = [], room = createCompany({ mine: { closed: '新的房子會跟著 App 更新一起出現在小鎮裡。', list: [], room: 0, watch() { throw new Error('watched'); } }, say: (t) => said.push(t) });
+  room.enter(); assert.match(said[0], /跟著 App 更新/); assert.match(room.view.ask, /跟著 App 更新/);
   assert.equal(room.heard('一間咖啡店'), null); assert.equal(await room.choose(0), false);
+});
+
+// The person, 2026-12-21 (App Store review 4.7.2, 1.2, 2.1, 2.3.10): 「建築公司還是回來，但是只有app 更新才會有，關閉的是從Google drive
+// download」「造型跟寵物還是可以，只是不要客製化」. One rule (flow/custom.js): the iPhone app takes nothing made for one player.
+test('custom.js: only the iPhone app is without things made for one player; its words name no other platform', async () => {
+  const { noCustom } = await import('../src/flow/custom.js');
+  const { closedOn } = await import('../src/flow/my-buildings.js');
+  assert.equal(noCustom('ios'), true); assert.equal(noCustom('android'), false); assert.equal(noCustom(undefined), false);
+  assert.doesNotMatch(closedOn('ios'), /Android|網頁|安卓|iPhone|主機/);
+});
+
+test('the iPhone app keeps the 建築公司 on its map (the same levels as everywhere)', async () => {
+  const { LEVELS, CHAPTERS } = await import('../src/flow/town-registry.js');
+  assert.ok(LEVELS.some(l => l.id === 'company') && CHAPTERS.some(c => c.levels.includes('company')));
+  const app = (await import('node:fs')).readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  assert.match(app, /mine: custom \? myOutfit : null/); assert.match(app, /if \(custom\) myOutfit\.watch\(\)/); assert.match(app, /createMyPets\(\{ custom,/);
+});
+
+test('pets where none is made from a photo: the town\'s cats and dogs, the host never asked', async () => {
+  const { createMyPets, MY_PETS_KEY } = await import('../src/flow/my-pets.js');
+  const { createPetShop } = await import('../src/flow/pet-shop.js');
+  const asked = [], host = { ask: async (...a) => { asked.push(a); return { status: 200, data: {} }; }, send: async (...a) => { asked.push(a); return { status: 202, data: {} }; } };
+  const kept = JSON.stringify({ list: [{ id: '0123456789abcdef', state: 'kept', name: '咪咪', pet: { kind: 'cat', look: 'orange' } }, { id: 'fedcba9876543210', state: 'sent', name: '等的' }], with: '0123456789abcdef' });
+  const timers = [], along = [];
+  const pets = createMyPets({ custom: false, host, storage: { getItem: (k) => (k === MY_PETS_KEY ? kept : null), setItem() {} }, later: (fn) => timers.push(fn), along: (p) => along.push(p) });
+  assert.deepEqual(pets.list, []); assert.equal(pets.with, null, 'one made from a photo does not come along');
+  pets.watch(); assert.equal(timers.length, 0);
+  assert.equal((await pets.ask(new Blob(['x']))).ok, false);
+  assert.ok(pets.town.length >= 2); assert.equal(pets.bring(pets.town[0].id), true); assert.equal(pets.with, pets.town[0].id);
+  assert.deepEqual(asked, [], 'the host is never asked');
+  const said = [], shop = createPetShop({ pets, say: (t) => said.push(t), pick: async () => { throw new Error('picked a photo'); } });
+  shop.enter(); assert.doesNotMatch(said[0], /上傳|照片/);
+  assert.equal(await shop.choose(1), true); assert.equal(pets.with, pets.town[1].id, 'a tap takes a town pet along');
 });

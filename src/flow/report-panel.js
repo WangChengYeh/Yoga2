@@ -3,7 +3,7 @@ import { pairedFrame, viewportDiagnostics, reportFiles, reportIsLocal } from './
 import { nativeSaver, saveFile, savedMessage } from './save-file.js?v=0.19.111';
 import { staleFiles } from '../versioned.js?v=0.19.111';
 import { el } from '../devices/display/dom.js?v=0.19.111';
-import { hostHeaders, createHost } from '../devices/net/host.js?v=0.19.111';
+import { hostHeaders, createHost, HOST_FILE } from '../devices/net/host.js?v=0.19.111';
 
 /** The window the screenshot's copy is laid out in: the stage's own size on screen, never the keyboard-shortened window. */
 export const stageWindow=rect=>({windowWidth:Math.round(rect.width),windowHeight:Math.round(rect.height)});
@@ -61,9 +61,9 @@ export async function captureReport({stage, human, render, diagnostics, screensh
   return {id,diagnostics:data,files:await reportFiles(data,cameraBlob,sceneBlob,memory())};
 }
 // The report server's address changes each time its Quick Tunnel starts (issue 251, the person chose
-// it): report-server/tunnel.py writes the new one to report-url.json on the branch report-url, and
+// it): report-server/tunnel.py writes the new one to report-url.json (GitHub Pages serves it), and
 // 回報問題 reads it there when no address is set. A new address needs no new version.
-export const REPORT_URL_FILE='https://api.github.com/repos/WangChengYeh/Yoga2/contents/report-url.json?ref=report-url';
+export const REPORT_URL_FILE=HOST_FILE; // the one place the address is published for the app (devices/net/host.js)
 export async function publishedEndpoint(win,file=REPORT_URL_FILE){ // the one reading of the published addresses is host.js's (「2 tunnels」)
   return createHost({file,fetch:(...a)=>win.fetch(...a),atob:s=>win.atob(s),player:()=>''}).live();
 }
