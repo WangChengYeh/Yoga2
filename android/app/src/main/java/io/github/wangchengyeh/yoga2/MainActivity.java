@@ -18,10 +18,7 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import androidx.webkit.WebViewAssetLoader;
-import androidx.webkit.WebViewCompat;
-import androidx.webkit.WebViewFeature;
 import java.io.InputStream;
-import java.util.Collections;
 
 /**
  * Yoga2 for Android: the page, 3D coach and pose model come from the app (assets/web),
@@ -31,8 +28,8 @@ import java.util.Collections;
  * AI (window.__yoga2AIControl).
  */
 public class MainActivity extends Activity {
-    /** #1637: the page scripts, put in as each page starts when the WebView cannot add them before it (null: it can). */
-    private String lateShims;
+    /** #1657: the app's flags and shims, served as the first script of each page (AppHead). */
+    private byte[] appScript = new byte[0];
     static final String ORIGIN = "https://appassets.androidplatform.net";
     private WebView webView;
     private SpeechBridge speech;
@@ -60,14 +57,18 @@ public class MainActivity extends Activity {
         WebViewAssetLoader.AssetsPathHandler assets = new WebViewAssetLoader.AssetsPathHandler(this);
         WebViewAssetLoader loader = new WebViewAssetLoader.Builder()
             .addPathHandler("/", path -> {
-                WebResourceResponse r = assets.handle("web/" + (path.isEmpty() || path.endsWith("/") ? path + "index.html" : path));
+                if (("/" + path).equals(AppHead.SCRIPT)) return new WebResourceResponse("text/javascript", "UTF-8", new java.io.ByteArrayInputStream(appScript));
+                String file = "web/" + (path.isEmpty() || path.endsWith("/") ? path + "index.html" : path);
+                if (AppHead.isPage(path)) {
+                    String html = asset(file);
+                    return html == null ? null : new WebResourceResponse("text/html", "UTF-8", new java.io.ByteArrayInputStream(AppHead.withAppScript(html).getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+                }
+                WebResourceResponse r = assets.handle(file);
                 if (r != null && path.endsWith(".mjs")) r.setMimeType("text/javascript");
                 if (r != null && path.endsWith(".wasm")) r.setMimeType("application/wasm");
                 return r;
             }).build();
         webView.setWebViewClient(new WebViewClient() {
-            @Override public void onPageStarted(WebView view, String url, android.graphics.Bitmap icon) { if (lateShims != null && url != null && url.startsWith(ORIGIN)) view.evaluateJavascript(lateShims, null); }
-            @Override public void onPageCommitVisible(WebView view, String url) { if (lateShims != null && url != null && url.startsWith(ORIGIN)) view.evaluateJavascript(lateShims, null); }
             @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) { return loader.shouldInterceptRequest(request.getUrl()); }
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri url = request.getUrl();
@@ -110,22 +111,20 @@ public class MainActivity extends Activity {
         // A refused camera or microphone: the app's page in the phone's settings (src/devices/permission-help.js, #1588).
         webView.addJavascriptInterface(new SettingsBridge(this), "Yoga2SettingsNative");
         String flags = "window.__yoga2AIControl=true;window.__yoga2App='android';";
-        String shims = flags + asset("speech-shim.js") + asset("tts-shim.js") + asset("llm-shim.js");
-        if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
-            WebViewCompat.addDocumentStartJavaScript(webView, shims, Collections.singleton(ORIGIN));
-        } else {
-            // #1637: an older system WebView (phones without Google Play): the same scripts as each page starts, before the
-            // page's own modules run (they load after the HTML); without it the coach was only text and nothing said why.
-            lateShims = "if(!window.__yoga2Shims){window.__yoga2Shims=true;" + shims + "}";
-        }
+        // #1657: one way on every WebView: the page's first script (AppHead), so the page knows it is the app before any of
+        // its code runs. Before, a WebView without document-start scripts (#1637) got them as the page started, sometimes
+        // after src/app.js, and the app then offered the web version's host features.
+        appScript = (flags + nonNull(asset("speech-shim.js")) + nonNull(asset("tts-shim.js")) + nonNull(asset("llm-shim.js"))).getBytes(java.nio.charset.StandardCharsets.UTF_8);
         // #1581: nothing asked for at the start; the page asks when the person starts a lesson or taps the camera or
         // microphone (onPermissionRequest above, src/flow/default-media.js), and a refusal leads to the settings (SettingsBridge).
         webView.loadUrl(ORIGIN + "/" + (getIntent().getStringExtra("query") == null ? "" : getIntent().getStringExtra("query")));
     }
 
+    /** An asset as text; null when it is not there. */
     private String asset(String name) {
-        try (InputStream in = getAssets().open(name)) { return new String(in.readAllBytes(), "UTF-8"); } catch (Exception e) { return ""; }
+        try (InputStream in = getAssets().open(name)) { return new String(in.readAllBytes(), "UTF-8"); } catch (Exception e) { return null; }
     }
+    private static String nonNull(String text) { return text == null ? "" : text; }
 
     /** The page gets what the person allowed: the camera, the microphone, both, or neither. */
     private void answer(PermissionRequest request) {

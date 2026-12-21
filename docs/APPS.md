@@ -93,7 +93,10 @@ All four apps behave the same:
   page script (`android/app/src/main/assets/speech-shim.js`, the one copy all
   four apps use; Mac and iPhone load it behind their WebKit message handler)
   gives the page a `webkitSpeechRecognition` backed by the system. Its contract
-  (and the voice shim's) is tested in `tests/app-shims.test.js`. On Windows
+  (and the voice shim's) is tested in `tests/app-shims.test.js`. Android serves
+  the shims and `window.__yoga2App` as the first script of each page it serves
+  (`AppHead.java`, issue 1657), so they are there before any page code on every
+  WebView, old ones included. On Windows
   `stop()` ends with what was heard so far and `abort()` with `aborted`.
   - Android phones with **no recognition service at all** (Chinese ROMs without Google, e.g. OnePlus
     ColorOS) use the app's own recognizer instead (`LocalSpeech.java`): sherpa-onnx 2.0.4
