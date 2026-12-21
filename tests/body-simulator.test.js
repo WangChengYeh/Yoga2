@@ -64,3 +64,19 @@ test('#1498: every lesson, all through, the floor carries her and only known mom
   assert.deepEqual(bad, []);
   assert.deepEqual([...over].sort(), ['y1-cat-cow', 'y1-child', 'y1-cobra', 'y1-down-dog']);
 });
+
+// #1498 「大腿、手臂出力？膝蓋受力？」: what presses on each joint, against what is measured in people (single-leg stance: the
+// hip about 2.5–3 times the body's weight; squats and lunges: the knee 2–3 times; standing on both: under one).
+test('#1498: what presses on the knees and hips, as measured in people', () => {
+  const j = (r, n) => r.joints.find((x) => x.joint === n);
+  let r = sim('y1-mountain', 10);
+  assert.ok(j(r, '左膝').times < .8 && j(r, '右膝').times < .8, `mountain: knees under her weight (${j(r, '左膝').times.toFixed(1)})`);
+  r = sim('y1-tree', 20);
+  assert.ok(j(r, '右髖').times > 2.2 && j(r, '右髖').times < 3.5, `tree: the standing hip 2.2–3.5 × (${j(r, '右髖').times.toFixed(1)})`);
+  r = sim('y1-squat', 10);
+  assert.ok(j(r, '左膝').times > 1.5 && j(r, '左膝').times < 4, `squat: knees 1.5–4 × (${j(r, '左膝').times.toFixed(1)})`);
+  r = sim('y1-warrior-2', 15);
+  assert.ok(j(r, '右膝').times > 2 && j(r, '右膝').times > 2 * j(r, '左膝').times, 'warrior-2: the bent front knee carries most');
+  const a = sim('y1-squat', 10, 50), b = sim('y1-squat', 10, 100);
+  assert.ok(Math.abs(j(b, '左膝').kg - 2 * j(a, '左膝').kg) < .5, 'twice the weight, twice the load');
+});

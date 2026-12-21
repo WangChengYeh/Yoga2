@@ -89,7 +89,7 @@ function drawSheet(who, pose, label) {
       }
     });
     if (sim) { g.fillStyle = '#123'; g.font = '16px sans-serif';
-      g.fillText('體重 ' + SIM + ' kg　' + (sim.muscles.slice(0, 3).map((m) => m.joint + m.muscle + ' ' + m.percent.toFixed(0) + '%' + m.level).join('、') || '放鬆'), W * 2 - 40, top + 24); }
+      g.fillText('體重 ' + SIM + ' kg　' + (sim.muscles.slice(0, 3).map((m) => m.joint + m.muscle + ' ' + m.percent.toFixed(0) + '%' + m.level).join('、') || '放鬆') + '　膝蓋受力 ' + ['左膝', '右膝'].map((n) => { const k = sim.joints.find((x) => x.joint === n); return n.slice(0, 1) + ' ' + k.kg.toFixed(0) + ' kg'; }).join('、'), W * 2 - 40, top + 24); }
   });
   return sheet.toDataURL('image/png');
 }

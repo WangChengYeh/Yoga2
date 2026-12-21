@@ -61,6 +61,10 @@ export const JOINTS = Object.freeze([...LEG('Left', '左'), ...LEG('Right', '右
 /** Women's isometric strength at most, N·m per kg of body weight (approximate; see the top). */
 export const STRENGTH = Object.freeze({ 小腿後側: 1.4, 脛前肌: .45, 股四頭肌: 2.2, 腿後肌群: 1.04, 臀大肌: 2.0, 髂腰肌: 1.6, 臀中肌: 1.2, 內收肌: 1.2,
   豎脊肌: 2.6, 腹直肌: 1.7, 腹斜肌: 1.6, 三角肌前束: .65, 背闊肌: .8, 三角肌中束: .6, 胸大肌: .9, 肱三頭肌: .5, 肱二頭肌: .6, 前臂屈肌: .15, 前臂伸肌: .15, 頸後肌群: .35, 頸前肌群: .25 });
+/** How far from the joint each muscle group pulls (m, roughly; textbook moment arms): its pull is the turning force over it,
+ *  and that pull presses the joint together (#1498 「膝蓋受力？」). */
+export const PULL_ARM = Object.freeze({ 小腿後側: .05, 脛前肌: .04, 股四頭肌: .045, 腿後肌群: .03, 臀大肌: .06, 髂腰肌: .05, 臀中肌: .05, 內收肌: .05,
+  豎脊肌: .05, 腹直肌: .1, 腹斜肌: .08, 三角肌前束: .03, 背闊肌: .04, 三角肌中束: .03, 胸大肌: .04, 肱三頭肌: .02, 肱二頭肌: .035, 前臂屈肌: .015, 前臂伸肌: .015, 頸後肌群: .03, 頸前肌群: .02 });
 export const level = (percent) => (percent < 20 ? '輕' : percent < 40 ? '中' : '重');
 
 // What each joint can hold at most, N·m per kg of body weight (its strongest way, roughly; for sharing the floor's pushes).
@@ -138,7 +142,13 @@ export function solve(positions, { weightKg = 55, floor = 0 } = {}) {
       else muscle = f > 0 ? '頸前肌群' : '頸後肌群';
     }
     const percent = 100 * nm / (STRENGTH[muscle] * weightKg);
-    return { joint: j.joint, nm, muscle, percent, level: level(percent) };
+    // What presses on the joint (kg): what passes through it from the body beyond (its weight, the floor's pushes) and the
+    // muscle's pull holding it (a static, simplified estimate: the textbook way, pull = turning force / moment arm).
+    let through = [0, 0, 0];
+    for (const name of j.beyond) through = add(through, [0, -seg[name].share * W, 0]);
+    on.forEach((x, k) => { if (j.parts.includes(x.bone)) through = add(through, push[k]); });
+    const pull = nm / PULL_ARM[muscle], kg = (len(through) + pull) / G;
+    return { joint: j.joint, nm, muscle, percent, level: level(percent), kg, times: kg / weightKg };
   });
   return { weightKg, off: !n, unbalanced, carried: total / W,
     contacts: on.map((x, k) => ({ ...x, newton: F[k], kg: F[k] / G, percent: 100 * F[k] / W, grip: F[k] > 0 ? grip[k] / F[k] : 0 })).filter((x) => x.newton > W * 1e-3), joints };

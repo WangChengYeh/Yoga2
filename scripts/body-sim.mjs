@@ -17,5 +17,10 @@ for (const a of args.filter((x, i) => !x.startsWith('--') && (kgAt < 0 || i !== 
   console.log(`\n${lesson.name} ${id} ${t} 秒（體重 ${weightKg} kg）${r.off ? ' 沒有著地' : ''}${r.unbalanced > .02 ? ` 重心偏出 ${(r.unbalanced * 100).toFixed(0)} cm` : ''}`);
   console.log('  承重：' + r.contacts.map((c) => `${c.name} ${c.kg.toFixed(1)} kg (${c.percent.toFixed(0)}%${c.grip > .3 ? ` 摩擦 ${c.grip.toFixed(2)}` : ''})`).join('、'));
   console.log('  出力：' + r.muscles.slice(0, 6).map((m) => `${m.joint}${m.muscle} ${m.nm.toFixed(0)} N·m ${m.percent.toFixed(0)}% ${m.level}`).join('、'));
+  const by = Object.fromEntries(r.joints.map((j) => [j.joint, j]));
+  const show = (names) => names.map((n) => `${n} ${by[n].muscle} ${by[n].nm.toFixed(0)} N·m ${by[n].percent.toFixed(0)}%`).join('、');
+  console.log('  大腿：' + show(['左髖', '右髖', '左膝', '右膝']));
+  console.log('  手臂：' + show(['左肩', '右肩', '左肘', '右肘']));
+  console.log('  關節受力：' + ['左膝', '右膝', '左髖', '右髖', '左踝', '右踝', '左腕', '右腕', '腰'].map((n) => `${n} ${by[n].kg.toFixed(0)} kg（體重 ${by[n].times.toFixed(1)} 倍）`).join('、'));
   if (lesson.muscle) console.log('  課程寫的主要訓練：' + lesson.muscle);
 }
