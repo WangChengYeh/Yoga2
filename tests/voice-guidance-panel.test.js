@@ -572,3 +572,13 @@ test('issue 861: told to move or to go on, the menu closes first; a question or 
   const l=harness(undefined,undefined,undefined,undefined,{onMove:()=>did.push('menu closes')});
   try{for(const text of ['開始','從頭開始']){did.length=0;ask(l,text);assert.ok(did.includes('menu closes'),text);}}finally{l.close();}
 });
+// issue 1662: the course's lines one after another were written to voice-reply, which the hint line shows as 「教練：…」 for 8 s:
+// the pose hints hardly ever showed, and 回報這句 could report a scripted line. Only the coach's answers go there now.
+test('issue 1662: the course\'s own lines do not go to voice-reply; the coach\'s answer does',async()=>{
+ const h=harness();try{
+  h.state.playing=true;h.panel.playbackChanged({type:'toggle'});assert.match(h.spoken.at(-1).text,/站姿上舉伸展/);
+  h.spoken.at(-1).onend();h.state.time=7;h.panel.playbackChanged({type:'tick'});assert.match(h.spoken.at(-1).text,/肩膀/);
+  assert.equal(h.element('voice-reply').textContent,'','a course line is not the coach\'s answer');
+  h.panel.say('好，我們慢一點。');assert.equal(h.element('voice-reply').textContent,'好，我們慢一點。');
+ }finally{h.close();}
+});

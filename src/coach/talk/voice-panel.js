@@ -13,6 +13,7 @@ import { parseMovement, parseLevelPhrase, parseShowPhrase, describeTool, LEVEL_T
 import { createMouthMotion, mouthAmount } from '../watch/mouth.js?v=0.19.130';
 import { el, all } from '../../devices/display/dom.js?v=0.19.130';
 import { copyText } from '../../devices/display/copy-text.js?v=0.19.130';
+import { inApp } from '../../devices/platform/index.js?v=0.19.130';
 // The model's own size, as the download it asks for says (#1571: it said 約 2 GB; the files are 0.5, 2.6, 3.2 and 3.5 GB).
 export const downloadSize = bytes => (bytes > 0 ? `約 ${(bytes / 1e9).toFixed(1)} GB` : '檔案很大');
 
@@ -137,7 +138,9 @@ export function setupVoicePanel({ onListenOff=()=>{} /* said 「停止聆聽」:
         return played??handleText(text);
       }finally{answering=false;}
     },
-    onReply:(text,kind)=>{$('voice-reply').textContent=text;if(kind==='guidance'||kind==='correction')guidanceStatus.textContent=`${guidanceSource==='AI'?'AI 教練 · ':''}${text}`;},
+    // #1662: only the coach's answers go to voice-reply (the hint line's 「教練：…」, 回報這句); the course's own lines (guidance,
+    // correction) one after another covered the pose hints there, and 回報這句 could report a scripted line. They show in the guidance status.
+    onReply:(text,kind)=>{if(kind==='guidance'||kind==='correction'){guidanceStatus.textContent=`${guidanceSource==='AI'?'AI 教練 · ':''}${text}`;return;}$('voice-reply').textContent=text;},
     onSpeechError:kind=>{if(kind==='correction')hintSpeech?.speechEnded(true);if(kind==='guidance'){narrator?.suspend();guidanceStatus.textContent='先保留帶練文字；點「重試聲音」重播這句。';}},
     onState:({phase,message,active,inputCode})=>{
       // Refused microphone (issue 219: the wish turns off); a new start clears it.
@@ -343,7 +346,7 @@ export function setupVoicePanel({ onListenOff=()=>{} /* said 「停止聆聽」:
   let listenOnReturn=false;
   const quiet=()=>{cancelWelcome();narrator.suspend();session.stop();hintSpeech.stop();};
   frontOf(document,window).on({
-    away(){listenOnReturn=Boolean(window.__yoga2App&&session.wanted);quiet();/* Downloading or loading goes on in the background (issue 213); a ready model is released. */if(ai.phase!=='loading')ai.disable();},
+    away(){listenOnReturn=Boolean(inApp()&&session.wanted);quiet();/* Downloading or loading goes on in the background (issue 213); a ready model is released. */if(ai.phase!=='loading')ai.disable();},
     back(){hintSpeech.start();startAI();if(listenOnReturn&&!session.wanted)session.enable();listenOnReturn=false;},
     gone(){quiet();ai.disable();},
   });
