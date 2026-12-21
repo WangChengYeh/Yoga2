@@ -16,9 +16,11 @@ test('#1631 no Chinese voice on the phone: the person is told where to add one, 
   assert.match(tts, /NO_CHINESE = "language-unavailable"/); assert.match(tts, /getEngines\(\)/); assert.match(tts, /send\(id, "error", NO_CHINESE\)/);
 });
 
-test('#1637 an old WebView still gets the page scripts, once', () => {
+test('#1637 #1657 every WebView gets the page scripts one way: the first script of the page (AppHead, tests/app-head.test.js)', () => {
   const main = java('MainActivity');
-  assert.match(main, /lateShims = "if\(!window\.__yoga2Shims\)/); assert.match(main, /onPageStarted[^\n]*evaluateJavascript\(lateShims/);
+  assert.match(main, /AppHead\.isPage\(path\)/); assert.match(main, /AppHead\.withAppScript\(html\)/); assert.match(main, /AppHead\.SCRIPT/);
+  // No second way in (late, or only on new WebViews): one script, before the page's code, everywhere.
+  assert.doesNotMatch(main, /addDocumentStartJavaScript|lateShims|onPageStarted|onPageCommitVisible/);
 });
 
 test('#1634 call mode is left only after the sentence being said ends', () => {
