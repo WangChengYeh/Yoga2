@@ -1,4 +1,4 @@
-// 網路・AI 模型檔 (docs/MODULES.md): the language model (~2 GB, downloaded only after the person said yes) in 32 MB pieces
+// 網路・AI 模型檔 (docs/MODULES.md): the web page's language model (its size is in llm-models.json, about 490 MB; downloaded only after the person said yes) in 32 MB pieces
 // on the device's disk, never whole in memory; that is why it is not a file of the net's queue (file.js), which hands
 // out bytes. Moved here from devices/ai/litert-web.js: every download lives in devices/net.
 import { STALL_MS } from './file.js?v=0.19.130';
@@ -6,7 +6,7 @@ import { blobSha256 } from './sha256.js?v=0.19.130';
 const CACHE = 'yoga2-llm-v1';
 
 // The model as a disk-backed Blob: from the cache, or downloaded into it (size checked).
-// The download (~2 GB) starts only after the person allowed it (allowDownload); without it the
+// The download starts only after the person allowed it (allowDownload); without it the
 // load stops with MODEL_NEEDS_OK and the page asks.
 // The browser may clear a site's storage when space runs low (or, in Safari, after days without
 // a visit) unless the site asked to keep it: asked each time the model is stored or found.
@@ -21,7 +21,7 @@ export async function keepStorage(storage = globalThis.navigator?.storage) {
 
 // note(): what happened to the stored model (for the diagnostics): miss, hit, rejected (wrong
 // size, deleted), downloading, downloaded; with whether the storage is kept.
-// The 2 GB model comes in pieces (issue 266): on iPhone the one-request download broke at random
+// The model comes in pieces (issue 266): on iPhone the one-request download broke at random
 // points (191 MB, 357 MB, 1642 MB…) and the page was killed at 1990 of 2008 MB as the cache wrote the
 // whole file; every try began again at 0. Now each 32 MB piece (an HTTP Range request) goes into
 // the cache as it arrives, a broken piece is tried again, and the next visit goes on from the
