@@ -161,6 +161,11 @@ else: opens_pt = np.linalg.norm(g.acc(sp), axis=1) > 1e-5
 lower_lip = (px[:, 0] - px[:, 1] > 45) & (P[:, 1] < line)
 strip = I[ring[2][weld[I]].all(1)]                                        # the skin set back for the opening, in place again as it was
 k = np.unique(strip); remap = -np.ones(len(P), np.int64); remap[k] = np.arange(len(k)); SP, ST = P[k].copy(), remap[strip]
+# Its edge where the skin round it is: that skin's points there are set back (ring 2, above), and with the piece's edge in
+# front of them a crack opened onto the dark skin behind, a black line round her teeth on the person's iPhone (web 0.19.100,
+# 「嘴巴黑線」; dots in a picture here, a line where the phone smooths the edges). Shared with skin round it: the skin's place.
+skin_round = np.zeros(len(P), bool); skin_round[I[~ring[2][weld[I]].all(1)].ravel()] = True
+edge = skin_round[k]; SP[edge] = P2[k][edge]; print('teeth piece edge points at the skin round it', int(edge.sum()))
 # Its picture: only the bits of her face's texture it is drawn from (her mouth lies there in a few pieces, far apart), side by
 # side at their own size: the app takes 32 Mi texels in all and her model has almost all of them.
 from scipy.sparse.csgraph import connected_components; from scipy.sparse import coo_matrix
