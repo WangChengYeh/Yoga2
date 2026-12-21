@@ -391,3 +391,21 @@ test('#1496 gravity: every lesson, every half second, rests on the floor with he
   }
   assert.deepEqual(bad, []);
 });
+
+// Issue 1494 (「膝蓋邊的弧度GLB有問題」): a bent knee stays round. The skin in front of the knee, out along the bend's
+// corner, keeps the knee's depth at rest (it had sunk to 0.7 at a right angle and 0.5 in a squat: a flat corner).
+test('#1494: a bent knee keeps its round front', async () => {
+  const { ALL_LESSONS } = await import('../src/courses/index.js');
+  const model = await loadCharacter(); const pose = prepareStandingCoach(model);
+  const skin = () => { const out = [], v = new THREE.Vector3(); model.updateMatrixWorld(true); model.traverse((m) => { if (m.isSkinnedMesh) for (let i = 0; i < m.geometry.attributes.position.count; i++) out.push(m.getVertexPosition(i, v).applyMatrix4(m.matrixWorld).clone()); }); return out; };
+  pose(0, 'y1-mountain', ALL_LESSONS['y1-mountain'].motion(0));
+  const K0 = position(model, 'RightLeg'); let rest = 0;
+  for (const p of skin()) if (Math.abs(p.y - K0.y) < .015 && Math.abs(p.x - K0.x) < .02) rest = Math.max(rest, p.z - K0.z);
+  for (const [id, t] of [['y1-warrior-2', 15], ['y1-squat', 10], ['y1-warrior-1', 10]]) {
+    pose(t, id, ALL_LESSONS[id].motion(t));
+    const K = position(model, 'RightLeg'), u = position(model, 'RightUpLeg').sub(K).normalize(), d = position(model, 'RightFoot').sub(K).normalize();
+    const out = u.clone().add(d).normalize().negate(); let far = 0;
+    for (const p of skin()) { const r = p.sub(K); if (r.length() > .12) continue; const a = r.dot(out); if (r.addScaledVector(out, -a).length() < .02) far = Math.max(far, a); }
+    assert.ok(far / rest > .9, `${id}: the knee's front keeps ${(far / rest).toFixed(2)} of its depth`);
+  }
+});
