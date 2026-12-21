@@ -38,6 +38,6 @@ test('#1505: a skeleton only takes its own picture', () => {
   assert.equal(frameStill({ at: 5 }, { capturedAt: 6 }), null);
   assert.deepEqual(frameStill({ at: 5 }, { capturedAt: 5 }), { at: 5 });
   const session = readFileSync(new URL('../src/devices/body-camera/session.js', import.meta.url), 'utf8');
-  assert.ok(session.indexOf('this.keepFrame(this.video, stamp)') < session.indexOf('await this.engine.detect(this.video, stamp)'), 'kept before the detection reads it');
+  assert.ok(session.indexOf('this.keepFrame(this.video, stamp)') < session.indexOf('await this.engine.detect(this.video, stamp'), 'kept before the detection reads it');
   assert.match(readFileSync(new URL('../src/style.css', import.meta.url), 'utf8'), /\.camera-still video\{visibility:hidden\}/);
 });

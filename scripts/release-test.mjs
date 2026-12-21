@@ -241,6 +241,10 @@ try {
     check('issue 1544: a report typed with the keyboard up shows the stage in its own shape (not squeezed)', shot.shot && Math.abs(shot.shot.width / shot.shot.height - shot.stage.w / shot.stage.h) < .01, shot);
     check('issue 1544: the window is as high as before that check', (await page(`return innerHeight`)) > 0);
   }
+  { // Issue 1575 (App Store 1.4.1): before a lesson starts the screen says it is not medical advice.
+    const cue = await page(`const v = new URL(document.querySelector('script[src*="app.js"]').src), m = await import(new URL('./coach/lesson/panel.js' + v.search, v).href); return { line: m.SAFETY_LINE, shown: document.getElementById('phase-cue')?.textContent || '' };`);
+    check('issue 1575: the lesson panel has the not-medical-advice line before the lesson starts', /不是醫療建議/.test(cue.line), cue);
+  }
   // 「完美骨架的每段長度…要記錄，好debugging」: the shipped comparison logs each limb once a second, for the debug bundle.
   const iLen = await page(`const v = new URL(document.querySelector('script[src*="app.js"]').src), m = await import(new URL('./coach/watch/pose-compare.js' + v.search, v).href);
     const P = {0:[.5,.08],11:[.42,.18],12:[.58,.18],13:[.40,.34],14:[.60,.34],15:[.41,.50],16:[.59,.50],19:[.41,.56],20:[.59,.56],23:[.45,.48],24:[.55,.48],25:[.45,.68],26:[.55,.68],27:[.45,.88],28:[.55,.88],31:[.43,.92],32:[.57,.92]};

@@ -38,8 +38,6 @@ export function setupStageLighting(THREE, { renderer, scene, RoomEnvironment = n
   const hemisphere = new THREE.HemisphereLight(h.sky, h.ground, environment ? h.intensity : h.intensity * 3);
   const key = new THREE.DirectionalLight(config.key.color, config.key.intensity);
   key.position.set(...config.key.position); key.castShadow = true;
-  const size = lowPower ? config.key.lowShadowMap : config.key.shadowMap;
-  key.shadow.mapSize.set(size, size);
   Object.assign(key.shadow.camera, { left: -2.5, right: 2.5, top: 3, bottom: -2.5, near: .5, far: 14 });
   key.shadow.radius = 4; key.shadow.normalBias = .03; key.shadow.bias = -.0004;
   const fill = new THREE.DirectionalLight(config.fill.color, config.fill.intensity); fill.position.set(...config.fill.position);
@@ -47,5 +45,18 @@ export function setupStageLighting(THREE, { renderer, scene, RoomEnvironment = n
   for (const light of [hemisphere, key, fill, rim]) scene.add(light);
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(50, 50), new THREE.ShadowMaterial({ opacity: config.floorShadow }));
   floor.rotation.x = -Math.PI / 2; floor.position.y = -.008; floor.receiveShadow = true; scene.add(floor);
-  return { hemisphere, key, fill, rim, floor, environment };
+  const lights = { hemisphere, key, fill, rim, floor, environment };
+  setShadowQuality(lights, lowPower ? 'low' : 'high', config);
+  return lights;
+}
+
+/** #1593: the key light's shadow map at 'low' (config.key.lowShadowMap) or 'high' (config.key.shadowMap); the old map is let go so
+ *  three makes the new one at its next frame. The one place the size is set: at the start and whenever the load changes. */
+export function setShadowQuality(lights, quality, config = STAGE_LIGHTS) {
+  const key = lights?.key; if (!key?.shadow) return false;
+  const size = quality === 'low' ? config.key.lowShadowMap : config.key.shadowMap;
+  if (key.shadow.mapSize.x === size && key.shadow.mapSize.y === size) return false;
+  key.shadow.mapSize.set(size, size);
+  if (key.shadow.map) { key.shadow.map.dispose(); key.shadow.map = null; }
+  return true;
 }

@@ -208,3 +208,17 @@ test('iPhone memory: the model reaches the engine as a stream, so the engine doe
   let n = 0; for await (const c of input) n += c.byteLength; assert.equal(n, 8);
   assert.equal(said.at(-1), 8); // how far the engine read is still reported (issue 313)
 });
+
+// #1590 「取消的 AI 回答會一直跑到完」: the running answer's conversation is handed out, and the worker cancels it at once.
+test('litertGenerate hands out its conversation; cancel() stops the answer and it is still closed', async () => {
+  let closed = false, cancelled = false, finish;
+  const conversation = { sendMessage: () => new Promise((_, reject) => { finish = reject; }), cancel() { cancelled = true; finish(new Error('Task cancelled')); }, close() { closed = true; } };
+  const engine = { createConversation: async () => conversation };
+  let got = null;
+  const answer = litertGenerate(engine, [{ role: 'user', content: 'Q' }], { maxTokens: 10, temperature: 0 }, { started: c => { got = c; } });
+  await new Promise(r => setTimeout(r, 0));
+  assert.equal(got, conversation); got.cancel();
+  await assert.rejects(answer, /cancelled/); assert.equal(cancelled, true); assert.equal(closed, true);
+  const worker = (await import('node:fs')).readFileSync(new URL('../src/devices/ai/worker.js', import.meta.url), 'utf8');
+  assert.match(worker, /data\.id===activeInference\)\{try\{activeConversation\?\.cancel\?\.\(\)/);
+});

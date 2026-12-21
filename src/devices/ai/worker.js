@@ -12,7 +12,7 @@ function sendMemory(){gpuCompletion.flush();self.postMessage({type:'gpu-memory',
 // The browser AI: Gemma 4 through LiteRT-LM.js (the apps run their AI natively, native-llm.js).
 let engine,stage='worker',resource=null;
 // One engine: serialize generations so an interrupted old turn cannot overlap a new one.
-let inferenceQueue=Promise.resolve(),activeInference=null;
+let inferenceQueue=Promise.resolve(),activeInference=null,activeConversation=null;
 const cancelledInference=new Set();
 const enter=value=>{stage=value;self.postMessage({type:'stage',stage});};
 // Record only failed resource locations/status, never request bodies or URL queries.
@@ -33,6 +33,8 @@ self.onmessage=async({data})=>{
  if(data.type==='memory-snapshot'){sendMemory();return;}
  if(data.type==='cancel-guidance'||data.type==='cancel-reply'){
   if(Number.isInteger(data.id))cancelledInference.add(data.id);
+  // #1590: the one running now stops at once (LiteRT cancel), not at its last word.
+  if(data.id===activeInference){try{activeConversation?.cancel?.();}catch{/* already finished */}}
   return;
  }
  try{
@@ -74,7 +76,7 @@ self.onmessage=async({data})=>{
     if(cancelledInference.delete(data.id)){self.postMessage({type:'inference-done',id:data.id});return;}
     activeInference=data.id;let finished=false;sendMemory();
     try{
-     const text=await litertGenerate(engine,data.messages,generationOptions(data.kind));
+     let text;try{text=await litertGenerate(engine,data.messages,generationOptions(data.kind),{started:c=>{activeConversation=c;}});}finally{activeConversation=null;}
      sendMemory();self.postMessage({type:'inference-done',id:data.id});finished=true;if(!cancelledInference.has(data.id))self.postMessage({type:'reply',id:data.id,text,usage:null});
     }catch(error){
      if(!cancelledInference.has(data.id))throw error;

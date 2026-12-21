@@ -5,6 +5,8 @@
 import { COURSES, LESSONS, COURSE, ALL_LESSONS, courseOf, menuCourses, COURSE_DURATION, courseFrame, lessonStart, formatTime } from './course.js?v=0.19.118';
 import { el, all, spans } from '../../devices/display/dom.js?v=0.19.118';
 import { onDocument } from '../../devices/touch/index.js?v=0.19.118';
+/** #1575 (App Store 1.4.1): said on the screen before every lesson starts, not only in the store text and the AI's instructions. */
+export const SAFETY_LINE = '身體不適請隨時停止；本 App 不是醫療建議。';
 // A lesson's button: number, name, length, each as plain text (issue 675: a course pack's name is never markup).
 const lessonRow = (button, index, lesson) => spans(button.ownerDocument, button, [['lesson-number', index + 1], ['lesson-item-name', lesson.name], ['lesson-length', formatTime(lesson.duration)]]);
 
@@ -106,7 +108,7 @@ export function createLessonPanel({ document, state, dispatch, onCourseFrame = (
     });
     const initial = state.time === 0 && !state.playing;
     $('phase-label').textContent = frame.complete ? '今天的練習完成了' : initial ? '站立準備' : frame.label;
-    $('phase-cue').textContent = frame.complete ? `${countWord()}個動作已完成，教練回到站姿。可以重播再看一次。` : initial ? `教練已正面站好，按開始進入${countWord()}個動作的帶練。` : frame.cue;
+    $('phase-cue').textContent = frame.complete ? `${countWord()}個動作已完成，教練回到站姿。可以重播再看一次。` : initial ? `教練已正面站好，按開始進入${countWord()}個動作的帶練。${SAFETY_LINE}` : frame.cue;
     $('next-lesson').textContent = frame.complete ? `完成 · ${LESSONS.length} / ${LESSONS.length}` : frame.index < LESSONS.length - 1 ? `下一個：${LESSONS[frame.index + 1].name}` : '最後一個動作，慢慢收回。';
     afterTime(frame);
   }

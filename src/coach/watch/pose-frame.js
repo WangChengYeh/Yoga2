@@ -5,13 +5,14 @@ export function createFrameProcessor({ detector, face=null, onStage=()=>{}, now=
   const enter=value=>{stage=value;try{onStage(value);}catch{/* diagnostics cannot stop processing */}};
   return {
     get diagnostics(){return {stage};},
-    async detect(source,timestamp) {
+    // face: whether to read the mouth this frame (#1592: only while the microphone listens; the face model about doubled the work).
+    async detect(source,timestamp,{face:wantFace=true}={}) {
       if(closed)throw new Error('Engine closed');
       enter('pose-inference');const poseAt=now(),result=detector.detectForVideo(source,timestamp);
       try {
         const timings={poseMs:now()-poseAt};let jawOpen=null;
         // The mouth (microphone gate): a face model that fails leaves the pose working, the mouth unknown.
-        if(face){enter('face-inference');const faceAt=now();try{jawOpen=jawOpenOf(face.detectForVideo(source,timestamp));}catch{jawOpen=null;}timings.faceMs=now()-faceAt;}
+        if(face&&wantFace){enter('face-inference');const faceAt=now();try{jawOpen=jawOpenOf(face.detectForVideo(source,timestamp));}catch{jawOpen=null;}timings.faceMs=now()-faceAt;}
         enter('idle');return {landmarks:result.landmarks,worldLandmarks:result.worldLandmarks,jawOpen,timings};
       }
       finally{result.close();}
