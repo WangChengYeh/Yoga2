@@ -5,6 +5,8 @@
 // texture is what shows between the lips.
 export const SYLLABLES_A_SECOND = 4.6;   // Mandarin TTS at rate 1: about 4.5 to 5 characters a second
 const OPEN_MOST = .8;                    // the jaw at 1 shows the painted teeth too tall
+/** How long the lips take to open for a line, or to close after it. */
+export const CLOSE_SECONDS = .18;
 const PAUSE = /[，。、！？；：,.!?;:…\s「」『』（）()]/;
 
 /** The line as syllables: [{ open, length }] in syllables; a pause closes the mouth for about half a syllable or more. */
@@ -40,10 +42,24 @@ export function createMouthMotion(model) {
     const name = Object.keys(dictionary).find((key) => /^(jawOpen|mouthOpen|viseme_aa)$/i.test(key));
     if (name && mesh.morphTargetInfluences) targets.push({ mesh, index: dictionary[name] });
   });
-  let amount = 0;
+  // Lips closed while she is not speaking (#1549 「先把牙齒藏起來，然後才開始講話」): a coach whose GLB has mouthClosed
+  // (tools/coach-glb/mouth_closed.py) keeps her lips shut, the photo's smile with its teeth only while a line is said. It eases
+  // over CLOSE_SECONDS both ways, so the teeth do not flash at each pause between syllables.
+  const closing = [];
+  model?.traverse?.((mesh) => { const index = mesh.morphTargetDictionary?.mouthClosed; if (Number.isInteger(index) && mesh.morphTargetInfluences) closing.push({ mesh, index }); });
+  let amount = 0, closed = 1, last = null;
+  const shut = (value) => { closed = value; for (const t of closing) t.mesh.morphTargetInfluences[t.index] = closed; };
+  shut(1);
   return {
     supported: targets.length > 0, mode: targets.length ? 'blendshape' : 'none',
-    get amount() { return amount; },
-    setAmount(value) { amount = Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : 0; for (const t of targets) t.mesh.morphTargetInfluences[t.index] = amount; },
+    get amount() { return amount; }, get closed() { return closed; },
+    /** value: how far open; speaking: whether a line is being said (the lips open first); now: seconds. */
+    setAmount(value, speaking = value > 0, now = globalThis.performance ? performance.now() / 1000 : 0) {
+      amount = Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : 0; for (const t of targets) t.mesh.morphTargetInfluences[t.index] = amount;
+      if (!closing.length) return;
+      const dt = last === null ? 0 : Math.max(0, Math.min(.25, now - last)); last = now;
+      const goal = speaking ? 0 : 1, step = dt / CLOSE_SECONDS;
+      shut(closed + Math.max(-step, Math.min(step, goal - closed)));
+    },
   };
 }

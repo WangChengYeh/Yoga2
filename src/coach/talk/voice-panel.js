@@ -149,7 +149,7 @@ export function setupVoicePanel({ onListenOff=()=>{} /* said 「停止聆聽」:
       $('voice-status').textContent=message;
       $('voice-card').dataset.phase=phase;onMediaState();
     },
-    onSpeaking:(value)=>{play?.speech?.(value);if(value&&session.speechKind==='correction')hintSpeech?.speechStarted();if(value&&session.speechKind==='welcome')welcomeDelivered=true;speaking=value;speechStart=performance.now()/1000;if(!value)mouth?.setAmount(0);},
+    onSpeaking:(value)=>{play?.speech?.(value);if(value&&session.speechKind==='correction')hintSpeech?.speechStarted();if(value&&session.speechKind==='welcome')welcomeDelivered=true;speaking=value;speechStart=performance.now()/1000;if(!value)mouth?.setAmount(0,false);},
   });
   speech.spokenBy?.(()=>{if(session.utterance)session.cancelSpeech();}); // 「聲音：關」 in the middle of a sentence (issue 835)
   function handleText(text){
@@ -396,7 +396,7 @@ export function setupVoicePanel({ onListenOff=()=>{} /* said 「停止聆聽」:
     attachModel(model){mouth=createMouthMotion(model);},
     /** Whether the coach is saying something now (the levels wait for her sentence before the screen changes, issue 420). */
     get speaking(){return Boolean(speaking);},
-    update(now){mouth?.setAmount(mouthAmount(speaking,now/1000-speechStart,session.utterance?.text));},
+    update(now){mouth?.setAmount(mouthAmount(speaking,now/1000-speechStart,session.utterance?.text),Boolean(speaking),now/1000);}, // speaking: her lips open for the line (#1549)
     get mouth(){return mouth?{supported:mouth.supported,amount:mouth.amount}:null;},
   };
 }
