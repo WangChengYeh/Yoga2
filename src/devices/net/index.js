@@ -10,6 +10,15 @@
 // This folder imports nothing outside itself, so early.js can be the first thing that runs.
 import { createFile, contentStamp, httpError, pauseFor } from './file.js?v=0.19.119';
 import { createStore } from './store.js?v=0.19.119';
+/** #1595: how long one try of a small file may take. */
+export const SMALL_WAIT_MS = 15000;
+/** The caller's signal, ended also after ms (when the browser has AbortSignal.timeout); null when there is neither. */
+export function waitLimit(signal, ms) {
+  const timer = typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(ms) : null;
+  if (!timer) return signal || null;
+  if (!signal) return timer;
+  return AbortSignal.any ? AbortSignal.any([signal, timer]) : signal;
+}
 export { contentStamp } from './file.js?v=0.19.119';
 
 export const NOW = 0, SOON = 1, LATER = 2;
@@ -76,7 +85,9 @@ export function createNet({ fetch = (...a) => globalThis.fetch(...a) /* looked u
     async small(url, { tries = 3, init, signal, fetch: ask = fetch } = {}) {
       for (let i = 0; ; i++) {
         let why;
-        try { const r = await ask(url, { ...init, ...(signal ? { signal } : {}) }); if (r.ok || !(r.status >= 500 || r.status === 408 || r.status === 429)) return r; why = httpError(r.status); }
+        // #1595: each try gives up after SMALL_WAIT_MS (a café Wi-Fi's sign-in page can hold a request for minutes), then the next try.
+        const limit = waitLimit(signal, SMALL_WAIT_MS);
+        try { const r = await ask(url, { ...init, ...(limit ? { signal: limit } : {}) }); if (r.ok || !(r.status >= 500 || r.status === 408 || r.status === 429)) return r; why = httpError(r.status); }
         catch (error) { if (signal?.aborted) throw error; why = error; }
         if (i + 1 >= tries) throw why;
         await (options.wait || pauseFor)(500 * (i + 1));

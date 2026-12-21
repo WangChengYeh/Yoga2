@@ -25,6 +25,7 @@ const TOWN_SIZE = TOWN_EXTENT; // the town, its road and the tower's hill (hill.
 import { streetShot, EYE_Y, CLOSE_TURNS, nearness, PLAY_FOV, REACH, closeShot, rideShot, rowShot, shotForSteps, onShot, createStageCamera, changeTo, seen } from '../../devices/stage-camera/index.js?v=0.19.119';
 import { solids, seesHer } from '../../show-kit/sight.js?v=0.19.119';
 import { el } from '../../devices/display/dom.js?v=0.19.119';
+import { reducedMotion } from '../../devices/display/motion.js?v=0.19.119';
 
 const SKY = 0xcfe3ee;
 export const PLAY_TOOL = Object.freeze({ name: 'set_play_mode', description: '打開或關閉娛樂模式；只有打開時教練才會離開瑜伽墊走動。', inputSchema: { type: 'object', properties: { on: { type: 'boolean' } }, required: ['on'] } });
@@ -187,7 +188,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
   // The setting's distance as everywhere (it was only farther on the street: 0.5x put it on a roof; now the roof stops it, as a wall does).
   const laid = (shot = base) => stageCamera.laid(shot, EYES, { ...range(), origin: feet() });
   function put(out) { const at = feet(), to = v => v.map((n, i) => n + at[i]); stageCamera.stand({ ...out, pos: to(out.pos), target: to(out.target), ...(out.whole ? { whole: { pos: to(out.whole.pos), target: to(out.whole.target) }, eyes: to(out.eyes) } : {}) }); stageCamera.update(); }
-  const glideOn = () => { glide = { from: offsets(), start: performance.now() }; };
+  const glideOn = () => { glide = reducedMotion() ? null : { from: offsets(), start: performance.now() }; }; // #1600: 減少動態效果 cuts
   // The close shot with nothing of the town between the camera and her (the first clear one of
   // CLOSE_TURNS); in a level the town is hidden and the venue says what is open (a net post stood before her face).
   let open = null; // what the place she has come into says is open (flow/place-behind.js)

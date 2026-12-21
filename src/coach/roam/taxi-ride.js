@@ -8,6 +8,7 @@
 import { STOPS, nextStop } from './taxi-stops.js?v=0.19.119';
 import { SPEED } from './play-motion.js?v=0.19.119';
 import { routeTo } from './level-layout.js?v=0.19.119';
+import { reducedMotion, QUICKER } from '../../devices/display/motion.js?v=0.19.119';
 
 export const RIDE = Object.freeze({
   called: 12, // the empty taxi comes quickly (m/s): nobody waits a minute for it
@@ -16,6 +17,8 @@ export const RIDE = Object.freeze({
   halt: 3,    // standing at a stop on the way round, the doors shut (s)
 });
 const ease = k => k * k * (3 - 2 * k);
+/** #1600: with 減少動態效果 the ride is QUICKER times as fast and the halts as short. */
+const pace = () => reducedMotion() ? QUICKER : 1;
 
 /** coach: play-motion.js. cars: the town's taxis (play-car.js; car: just one); the nearest free one along the road comes (issue 1301:
  *  「一台計程車太少，改成有三台」). onStep(phase, { from, to, reason }): each step of it, for the run log and the camera. */
@@ -31,7 +34,7 @@ export function createTaxiRide({ coach, car: one = null, cars = [one], onStep = 
     if (!STOPS[id] || !STOPS[next] || next === id || (phase && ((from.id === id && off === going) || !['walk', 'wait'].includes(phase)))) return false;
     from = STOPS[id]; to = STOPS[next]; off = going;
     if (!phase) car = cars.filter(c => !c.busy).sort((a, b) => a.wayTo(from.s) - b.wayTo(from.s))[0] || car; // already called: the same one goes on
-    car.drive({ to: from.s, top: RIDE.called });
+    car.drive({ to: from.s, top: RIDE.called * pace() });
     coach.go(routeTo(coach.state, from)); set('walk'); return true;
   }
   /** She is wanted for something else, or the town goes: the taxi goes its own way again. Out of it, she stands beside it
@@ -51,11 +54,11 @@ export function createTaxiRide({ coach, car: one = null, cars = [one], onStep = 
     else if (phase === 'door' && still()) set('in');
     else if (phase === 'in') {
       const k = Math.min(1, t / RIDE.step), [x, z] = along(from.door, seat(), ease(k)); coach.place(x, z, outward(from));
-      if (k >= 1) { car.drive({ to: to.s, top: RIDE.speed }); set('ride'); }
+      if (k >= 1) { car.drive({ to: to.s, top: RIDE.speed * pace() }); set('ride'); }
     } else if (phase === 'ride' || phase === 'halt') {
       const p = car.state; coach.place(p.x, p.z, p.heading);
       if (phase === 'ride' && car.arrived) set(off === to.id ? 'out' : 'halt');
-      else if (phase === 'halt' && t >= RIDE.halt) { to = STOPS[nextStop(to.id)]; car.drive({ to: to.s, top: RIDE.speed }); set('ride'); }
+      else if (phase === 'halt' && t >= RIDE.halt / pace()) { to = STOPS[nextStop(to.id)]; car.drive({ to: to.s, top: RIDE.speed * pace() }); set('ride'); }
     } else if (phase === 'out') {
       const k = Math.min(1, t / RIDE.step), [x, z] = along(seat(), to.door, ease(k)); coach.place(x, z, inward(to));
       if (k >= 1) { car.free(); coach.go([[to.x, to.z]], SPEED.walk); set(null); }
@@ -65,7 +68,7 @@ export function createTaxiRide({ coach, car: one = null, cars = [one], onStep = 
   function getOff(id) {
     if (!STOPS[id] || !['door', 'in', 'ride', 'halt'].includes(phase)) return false;
     off = id; if (phase === 'halt' && to.id === id) { set('out'); return true; }
-    if (to.id !== id && (phase === 'ride' || phase === 'halt')) { to = STOPS[id]; car.drive({ to: to.s, top: RIDE.speed }); if (phase === 'halt') set('ride'); }
+    if (to.id !== id && (phase === 'ride' || phase === 'halt')) { to = STOPS[id]; car.drive({ to: to.s, top: RIDE.speed * pace() }); if (phase === 'halt') set('ride'); }
     else if (to.id !== id) to = STOPS[id]; // still getting in: it goes there when she sits
     onStep('off', { from: from.id, to: id }); return true;
   }
