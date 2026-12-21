@@ -22,3 +22,11 @@ test('issue 1666: merge-release.sh bumps on the branch, then one squash merge, t
   assert.deepEqual([...order].sort((a, b) => a - b), order, 'in this order');
   assert.doesNotMatch(m, /release\/v\$V"? --merge/, 'no separate version PR');
 });
+
+// The first release through --on (0.19.132) stopped at once: the CHANGELOG section was looked for on main, before the branch.
+test('issue 1666: with --on the CHANGELOG section is looked for on the change\'s branch', () => {
+  const s = read('scripts/release.sh');
+  assert.match(s, /\[ -n "\$ON" \] \|\| grep -q "\^## v\$VERSION" CHANGELOG\.md/);
+  const on = s.slice(s.indexOf('if [ -n "$ON" ]; then'));
+  assert.ok(on.indexOf('git merge -q --no-edit origin/main') < on.indexOf('CHANGELOG.md on $ON has no'), 'after the branch is checked out and main merged in');
+});

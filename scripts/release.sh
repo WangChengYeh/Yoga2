@@ -52,7 +52,8 @@ signer() { keytool -J-Duser.language=en -printcert -jarfile "$1" 2>/dev/null | s
 if [ -n "$BUMP" ]; then
   step "Version $VERSION as a pull request"
   [ -z "$(git status --porcelain -- src tests scripts package.json CHANGELOG.md)" ] || { git status --short; echo "Commit or stash first."; exit 1; }
-  grep -q "^## v$VERSION" CHANGELOG.md || { echo "CHANGELOG.md has no '## v$VERSION' section."; exit 1; }
+  # With --on the section is on the change's branch: looked for there (the first --on release stopped here on main).
+  [ -n "$ON" ] || grep -q "^## v$VERSION" CHANGELOG.md || { echo "CHANGELOG.md has no '## v$VERSION' section."; exit 1; }
   # Undo a bump that stops: a release/ branch is dropped; a change's own branch (--on) is left as it was pushed.
   undo() { git checkout -q -- . ; git checkout -q - ; [ -n "$ON" ] || git branch -qD "release/v$VERSION"; }
   if [ -n "$ON" ]; then
@@ -63,6 +64,7 @@ if [ -n "$BUMP" ]; then
     npm version "$MAINV" --no-git-tag-version --allow-same-version >/dev/null && node scripts/prepare-release.mjs >/dev/null
     git commit -qam "Stamps as main (v$MAINV)" || true
     git merge -q --no-edit origin/main || { git merge --abort; git checkout -q -; echo "$ON conflicts with main: merge main into it by hand first."; exit 1; }
+    grep -q "^## v$VERSION" CHANGELOG.md || { git checkout -q -; echo "CHANGELOG.md on $ON has no '## v$VERSION' section."; exit 1; }
   else
     git fetch -q origin main && git checkout -q -b "release/v$VERSION" origin/main
   fi
