@@ -54,7 +54,10 @@ final class NativeLLM: NSObject, WKScriptMessageHandler {
     /// What iOS still lets this app use (nil on a Mac), and what is kept free beside a model for the 3D and the camera's pose.
     static func memoryLeft() -> Int? {
         #if os(iOS)
-        return Int(os_proc_available_memory())
+        // iOS answers 0 when no limit applies to the app (the simulator, a debugger attached): unknown, not "nothing left".
+        // Read as nothing left, the simulator refused every model (full test of 0.19.125).
+        let left = Int(os_proc_available_memory())
+        return left > 0 ? left : nil
         #else
         return nil
         #endif
