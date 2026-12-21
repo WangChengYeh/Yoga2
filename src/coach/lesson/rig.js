@@ -86,7 +86,7 @@ function keepBellyOnPelvis(model, hips, upLegs) {
 // it; the arm's own share of the skin from the joint to ARM_SLIM.to along the bone follows it, most at ARM_SLIM.most,
 // none at either end (ARM_SLIM.from before the joint). Raised above shoulder height the bone narrows across the arm (not along it), up to ARM_SLIM.by
 // with the arm straight up; at or below shoulder height it does nothing. Once per model; the returned function each pose.
-export const ARM_SLIM = Object.freeze({ from: .03, most: .06, to: .19, by: .3 });
+export const ARM_SLIM = Object.freeze({ from: .03, most: .05, to: .19, by: .3 });
 function slimRaisedArms(model, arms) {
   model.updateMatrixWorld(true);
   const sides = arms.map(({ arm, forearm }) => { const slim = new THREE.Bone(); slim.name = arm.name + 'Slim'; arm.add(slim); slim.updateMatrixWorld(true);
@@ -107,13 +107,16 @@ function slimRaisedArms(model, arms) {
       for (let i = 0; i < position.count; i++) {
         let from = -1, least = -1; for (let s = 0; s < 4; s++) { if (skinIndex.getComponent(i, s) === own) from = s; else if (least < 0 || skinWeight.getComponent(i, s) < skinWeight.getComponent(i, least)) least = s; }
         if (from < 0 || !skinWeight.getComponent(i, from)) continue;
-        const t = mesh.getVertexPosition(i, v).applyMatrix4(mesh.matrixWorld).sub(side.joint).dot(side.along); if (t >= ARM_SLIM.to) continue;
+        const t = mesh.getVertexPosition(i, v).applyMatrix4(mesh.matrixWorld).sub(side.joint).dot(side.along);
         // From none ARM_SLIM.from before the joint (her chest, neck and the top's edge stay) up to all at ARM_SLIM.most, then out again.
-        if (t <= -ARM_SLIM.from) continue;
+        if (t <= -ARM_SLIM.from || t >= ARM_SLIM.to) continue;
         const r = t <= ARM_SLIM.most ? (t + ARM_SLIM.from) / (ARM_SLIM.most + ARM_SLIM.from) : 1 - (t - ARM_SLIM.most) / (ARM_SLIM.to - ARM_SLIM.most), k = r * r * (3 - 2 * r), w = skinWeight.getComponent(i, from);
-        // The slot of the bone that holds it least gives way (its little weight goes to the arm).
-        if (skinWeight.getComponent(i, least) > .1) continue;
-        skinIndex.setComponent(i, least, to); skinWeight.setComponent(i, from, w * (1 - k) + skinWeight.getComponent(i, least)); skinWeight.setComponent(i, least, w * k);
+        // The slot of the bone that holds it least gives way: its weight goes to the other bones that are not the arm, each
+        // by its share (in the armpit four bones hold a point, and a point left out stood beside slimmed ones as a step).
+        const gone = skinWeight.getComponent(i, least); let rest = 0; for (let s = 0; s < 4; s++) if (s !== from && s !== least) rest += skinWeight.getComponent(i, s);
+        if (gone > 0) { if (rest > 0) { for (let s = 0; s < 4; s++) if (s !== from && s !== least) skinWeight.setComponent(i, s, skinWeight.getComponent(i, s) * (1 + gone / rest)); } else skinWeight.setComponent(i, from, w + gone); }
+        const own2 = skinWeight.getComponent(i, from);
+        skinIndex.setComponent(i, least, to); skinWeight.setComponent(i, from, own2 * (1 - k)); skinWeight.setComponent(i, least, own2 * k);
       }
     }
     skinIndex.needsUpdate = skinWeight.needsUpdate = true; mesh.geometry.userData.armsSlim = true;
