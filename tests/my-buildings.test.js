@@ -296,7 +296,7 @@ test('issue 1241: 「然後更新」: while the app is open, kept ones are looke
 // player's is fetched or loaded; the web and Android as before.
 test('the iPhone app takes no player\'s building: nothing asked of the host, nothing loaded from the device', async () => {
   const { createMyBuildings, closedOn, MY_BUILDINGS_KEY } = await import('../src/flow/my-buildings.js');
-  assert.equal(closedOn('android'), ''); assert.equal(closedOn(undefined), ''); assert.match(closedOn('ios'), /跟著 App 更新/);
+  assert.match(closedOn('android'), /跟著 App 更新/); assert.equal(closedOn(undefined), ''); assert.match(closedOn('ios'), /跟著 App 更新/);
   const asked = [], added = [], unpacked = [];
   const host = { ask: async (...a) => { asked.push(a); return { status: 200, data: {} }; }, take: async (...a) => { asked.push(a); return new Uint8Array(1); }, send: async (...a) => { asked.push(a); return { status: 202, data: {} }; } };
   const store = { get: async (id) => { asked.push(['store', id]); return new Uint8Array(1); }, put: async () => {}, remove: async () => {} };
@@ -324,7 +324,7 @@ test('the company room in the iPhone app says so and offers nothing', async () =
 test('custom.js: only the iPhone app is without things made for one player; its words name no other platform', async () => {
   const { noCustom } = await import('../src/flow/custom.js');
   const { closedOn } = await import('../src/flow/my-buildings.js');
-  assert.equal(noCustom('ios'), true); assert.equal(noCustom('android'), false); assert.equal(noCustom(undefined), false);
+  for (const app of ['ios', 'android', 'mac', 'windows']) assert.equal(noCustom(app), true, app); assert.equal(noCustom(undefined), false, 'the web page');
   assert.doesNotMatch(closedOn('ios'), /Android|網頁|安卓|iPhone|主機/);
 });
 
@@ -350,4 +350,13 @@ test('pets where none is made from a photo: the town\'s cats and dogs, the host 
   const said = [], shop = createPetShop({ pets, say: (t) => said.push(t), pick: async () => { throw new Error('picked a photo'); } });
   shop.enter(); assert.doesNotMatch(said[0], /上傳|照片/);
   assert.equal(await shop.choose(1), true); assert.equal(pets.with, pets.town[1].id, 'a tap takes a town pet along');
+});
+
+// #1578: where nothing can be built, the room does not say how many more can be.
+test('the company room in an app shows no 「還可以蓋 N 棟」', async () => {
+  const { createCompany } = await import('../src/flow/company.js');
+  const room = createCompany({ mine: { closed: '新的房子會跟著 App 更新一起出現在小鎮裡。', list: [], room: 5, watch() {} } });
+  assert.equal(room.view.note, '');
+  const open = createCompany({ mine: { closed: '', list: [], room: 5, watch() {} } });
+  assert.match(open.view.note, /還可以蓋 5 棟/);
 });

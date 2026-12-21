@@ -658,6 +658,17 @@ class TunnelTest(unittest.TestCase):
         path, method, body = calls[1]
         self.assertEqual((path, method, body['branch'], body['sha']), ('contents/report-url.json', 'PUT', 'main', 'old'))
         self.assertEqual(json.loads(base64.b64decode(body['content']))['urls'], ['https://a.ngrok-free.dev', 'https://b.trycloudflare.com'])
+        self.assertIn('[skip ci]', body['message'])
+
+        class Same:
+            def call(self, path, method='GET', body=None):
+                calls.append((path, method, body))
+                if path.startswith('contents/') and method == 'GET':
+                    return {'sha': 'old', 'content': base64.b64encode(json.dumps({'urls': ['https://a.ngrok-free.dev']}).encode()).decode()}
+                return {'sha': 'x'}
+        calls.clear()
+        tunnel.publish(Same(), ['https://a.ngrok-free.dev'])
+        self.assertFalse(any(p.startswith('contents/') and m == 'PUT' for p, m, b in calls), 'the same address: main is not written')
 
         class Down:
             def call(self, path, method='GET', body=None):

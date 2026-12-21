@@ -13,6 +13,8 @@ import { parseMovement, parseLevelPhrase, parseShowPhrase, describeTool, LEVEL_T
 import { createMouthMotion, mouthAmount } from '../watch/mouth.js?v=0.19.113';
 import { el, all } from '../../devices/display/dom.js?v=0.19.113';
 import { copyText } from '../../devices/display/copy-text.js?v=0.19.113';
+// The model's own size, as the download it asks for says (#1571: it said 約 2 GB; the files are 0.5, 2.6, 3.2 and 3.5 GB).
+export const downloadSize = bytes => (bytes > 0 ? `約 ${(bytes / 1e9).toFixed(1)} GB` : '檔案很大');
 
 // The Mac app sets window.__yoga2AIControl; a browser can use ?voice=ai.
 export function aiControlMode(source=globalThis){
@@ -51,7 +53,7 @@ export function setupVoicePanel({ onListenOff=()=>{} /* said 「停止聆聽」:
     aiStatus.textContent=message;$('local-ai-retry').hidden=!['off','error'].includes(phase);
     const needsOK=phase==='error'&&ai.diagnostics?.failure?.code==='MODEL_NEEDS_OK';
     $('local-ai-file-pick').hidden=Boolean(ai.native)||!['off','error'].includes(phase);
-    $('local-ai-retry').textContent=needsOK?`允許下載 AI 模型（${window.__yoga2App?'約 2 GB':'約 0.5 GB'}）`:'重試 AI 教練';$('local-ai-retry').dataset.allow=needsOK?'1':'';
+    $('local-ai-retry').textContent=needsOK?`允許下載 AI 模型（${downloadSize(ai.diagnostics?.downloadBytes)}）`:'重試 AI 教練';$('local-ai-retry').dataset.allow=needsOK?'1':'';
     $('local-ai-details').hidden=phase!=='error';
     // Where the AI cannot run at all (an iPhone's web page, issue 775): only the reason, no button that does nothing.
     const never=phase==='error'&&ai.diagnostics?.failure?.code==='IOS_USE_APP';

@@ -155,3 +155,14 @@ test('the app takes the page\'s OK as the answer (no second question)', () => {
   const swift = readFileSync(new URL('../mac/Yoga2/NativeLLM.swift', import.meta.url), 'utf8');
   assert.match(swift, /allowDownload = \(msg\["allowDownload"\] as\? Bool\)/); assert.match(swift, /if !allowDownload \{ guard await askDownload\(label, bytes\) else \{ return \.declined \} \}/);
 });
+
+// #1571: the button says the size of the download it asks for (it said 約 2 GB; the files are 0.5, 2.6, 3.2 and 3.5 GB).
+test('the size the AI download button shows comes from the model asked for', async () => {
+  const { downloadSize } = await import('../src/coach/talk/voice-panel.js');
+  assert.equal(downloadSize(2588147712), '約 2.6 GB'); assert.equal(downloadSize(3453960202), '約 3.5 GB'); assert.equal(downloadSize(486539264), '約 0.5 GB'); assert.equal(downloadSize(0), '檔案很大');
+  const apple = { platform: 'apple', soc: '', ramMB: 8000, freeBytes: 6e10, present: [], backends: ['gpu', 'cpu'], system: null };
+  const seen = [], worker = createNativeWorker(fakeApp({ facts: apple }), { manifest });
+  worker.onmessage = ({ data }) => seen.push(data);
+  worker.postMessage({ type: 'load', contextWindow: 4096 }); await tick(); await tick(); await tick();
+  const error = seen.find(m => m.type === 'error'); assert.equal(error.code, 'MODEL_NEEDS_OK'); assert.ok(error.bytes > 2e9, 'the model\'s bytes go with it');
+});

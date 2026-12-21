@@ -70,10 +70,18 @@ def publish_page(github, data, urls):
     when the address changes; Pages has it a minute later. A failure here leaves the branch's copy to be written as before."""
     try:
         try:
-            sha = github.call(f'contents/{FILE}?ref={PAGE_BRANCH}').get('sha')
+            now = github.call(f'contents/{FILE}?ref={PAGE_BRANCH}')
+            sha = now.get('sha')
         except ReportError:
-            sha = None
-        body = {'message': f'Host address {" ".join(urls)}', 'content': base64.b64encode(data).decode(), 'branch': PAGE_BRANCH}
+            now, sha = {}, None
+        # The same addresses already there: nothing written (#1608: each restart of a tunnel was a commit on main and a whole CI run).
+        try:
+            if sha and json.loads(base64.b64decode(now.get('content', ''))).get('urls') == json.loads(data).get('urls'):
+                return True
+        except (ValueError, TypeError):
+            pass
+        # [skip ci]: an address is no change of the app; GitHub runs no workflow for it.
+        body = {'message': f'Host address {" ".join(urls)} [skip ci]', 'content': base64.b64encode(data).decode(), 'branch': PAGE_BRANCH}
         if sha:
             body['sha'] = sha
         github.call(f'contents/{FILE}', 'PUT', body)

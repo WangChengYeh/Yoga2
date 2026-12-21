@@ -179,6 +179,6 @@ Claude Code 的 `/goal` 會讓 Claude 一輪接一輪做下去，直到條件達
 - App 用 Gemma 4 E2B；網頁版用 Qwen3.5 0.8B（約 487 MB，不思考模式；2 GB 的 Gemma 4 會讓 iPhone 網頁被關掉，issue 328、人：「qwen 3.5 就可以？維護兩套ai flow 太累」）。兩邊都走 LiteRT-LM，只差模型檔。跑不動就不用 AI，固定的語音指令照樣可以用。
 - 網頁：在 WebGPU 上用 LiteRT-LM.js，而且要支援 shader-f16。
 - App：用原生的 LiteRT-LM，依序試 NPU、再試 CPU。
-- 裝置內建的 AI（Apple Intelligence、Gemini Nano）直接用，不問人。要額外下載的（App 的 Gemma 4 約 2 GB、網頁的 Qwen3.5 約 0.5 GB）才問。
+- 裝置內建的 AI（Apple Intelligence、Gemini Nano）直接用，不問人。要額外下載的（App 的 Gemma 4 依手機約 2.6 到 3.5 GB、網頁的 Qwen3.5 約 0.5 GB）才問。
 - App 裡不放模型。人放進 App 的 `models` 資料夾的模型檔優先使用。
 - 換模型前先跑語音測試句比較，結果寫在 [docs/voice-ai-results.md](docs/voice-ai-results.md)。

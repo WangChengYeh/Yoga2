@@ -35,7 +35,7 @@ ios/package.sh --store --team TEAMID    # 付費團隊的 ID；做出 ios/build/
 
 ## 三、App Store Connect 的表單
 
-- **App 隱私權**：收集「其他診斷資料」，用途「App 功能」，不與身分連結，不用於追蹤。來自人自己按的「回報問題」（執行紀錄和一張不含相機畫面的螢幕照，公開在 GitHub issue）。相機畫面不離開手機。
+- **App 隱私權**：兩項，用途都是「App 功能」，都不與身分連結、不用於追蹤，都只在人自己按「回報問題」時送出：「其他診斷資料」（執行紀錄、版本、裝置類型、效能紀錄）和「其他使用者內容」（人寫的一行說明、一張 App 畫面的螢幕照，不含相機畫面）。送到開發者的主機，再公開放到 GitHub 的 Issue。App 版沒有造型、建築、寵物的上傳（`src/flow/custom.js`），不收照片。和 `ios/Yoga2/PrivacyInfo.xcprivacy` 一致。
 - **年齡分級**：照實填。關卡表演有擂台摔角和街頭格鬥，「卡通或幻想暴力」填「偶爾／輕微」。
 - **健康**：不是醫療 App，不給診斷。
 - **類別**：健康健美；次要：娛樂。價格：免費。
@@ -59,14 +59,14 @@ ios/package.sh --store --team TEAMID    # 付費團隊的 ID；做出 ios/build/
   ・手機上的 AI 回答課程問題，不需要帳號。
   ・沒有廣告、沒有追蹤。
 
-  有些手機用系統內建的 AI；其他手機要先下載約 2.6 GB 的模型，App 會先問過你。不用 AI 也能練習。
+  有些手機用系統內建的 AI；其他手機要先下載約 2.6 GB 的模型：在「語音與 AI」按「允許下載 AI 模型」才下載。不用 AI 也能練習。
   本 App 提供一般運動資訊，不是醫療建議。身體不適請停止並諮詢專業人員。
 
 - **給審查人員的備註**（英文）：
 
-  No account is needed. Everything runs on the device; the 3D town, the lessons and the shows are inside the app.
+  No account is needed. The 3D town, the lessons, the shows, the camera's pose estimate and the AI all run on the device; the app downloads no code. The only thing sent anywhere is "Report a problem": when the person writes a line and presses it, the diagnostics, that line and one screen picture of the app (never the camera) go to the developer's server, which posts them as a public GitHub issue.
   Tap the map button at the top right, then a building, to enter a level. The camera is optional: it estimates the person's pose on the device and no picture leaves it.
-  Voice control uses iOS speech recognition (Traditional Chinese). The on-device AI uses Apple Intelligence where available; otherwise the app offers to download an open model (about 2.6 GB of data, no code), and works without it.
+  Voice control uses iOS speech recognition (Traditional Chinese). The on-device AI uses Apple Intelligence where available; otherwise "Allow AI model download" under 語音與 AI (the ⋯ menu) downloads an open model (about 2.6 GB of data, no code); the app works without it.
 
 ## 五、截圖
 
