@@ -6,8 +6,8 @@
 //   copy-text.js   copyText: the one way to the clipboard
 //   awake.js       createAwake: the screen stays on while a lesson or a show plays
 //   fullscreen.js, fullscreen-tools.js, keyboard-room.js, practice-layout.js, camera-preview-layout.js (the hint is the bars' own: devices/bars/hint.js)
-export { createPracticeScene, loadCoachModel, fitCoachModel, prepareCoachMeshes, refreshCoachTextures, ORBIT } from './scene.js?v=0.19.115';
-export { downloadText } from './loading-screen.js?v=0.19.115';
-export { createPicture } from './picture.js?v=0.19.115';
-export { el, one, all } from './dom.js?v=0.19.115';
-export { copyText } from './copy-text.js?v=0.19.115';
+export { createPracticeScene, loadCoachModel, fitCoachModel, prepareCoachMeshes, refreshCoachTextures, ORBIT } from './scene.js?v=0.19.116';
+export { downloadText } from './loading-screen.js?v=0.19.116';
+export { createPicture } from './picture.js?v=0.19.116';
+export { el, one, all } from './dom.js?v=0.19.116';
+export { copyText } from './copy-text.js?v=0.19.116';
