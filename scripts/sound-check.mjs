@@ -3,7 +3,7 @@
 // and every second of the show's music (public/shows/<id>/audio.mp3) must be found in the recording.
 //
 //   scripts/android-sound-check.sh            the Android app on the phone (YOGA2_DEV=1: the dev version)
-//   node scripts/sound-check.mjs --attach=9334 [--levels=2,3] [--out=test-results/sound/app] [--break=10]
+//   node scripts/sound-check.mjs --attach=9334 [--levels=2,3] [--out=test-results/sound/app] [--break=10] [--listening=on]
 //
 // The recording is raw: no echo cancel, no noise suppression, no automatic gain (those would take the phone's own
 // sound out). Listening for commands is turned off meanwhile, so the recorder has the microphone to itself.
@@ -18,6 +18,7 @@ const port = Number(arg('attach', 9334)), out = arg('out', 'test-results/sound/a
 const only = arg('levels', '').split(',').map(Number).filter(Boolean);
 // --break=10: the check checking itself: the page's sound is suspended 3 s, 10 s into each show; those seconds must be reported missing.
 const breakAt = Number(arg('break', 0));
+const listening = arg('listening', 'off');
 // --only=shows | voice (default both). voice: the coach's lines in a lesson in the 瑜伽館 (--lesson=1), each line
 // cut from the recording, heard with this Mac's own recogniser (scripts/speech-file-tool.swift) and checked against
 // what she was asked to say: most of it heard, and its end heard (a line cut off loses its end).
@@ -152,7 +153,9 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const soundOn = await page(`const b=[...document.querySelectorAll('button')].find(x=>/聲音：/.test(x.textContent)); if(b&&/關/.test(b.textContent)){b.click(); await new Promise(r=>setTimeout(r,500));} return [...document.querySelectorAll('button')].find(x=>/聲音：/.test(x.textContent))?.textContent||null;`);
   console.log(`sound: ${soundOn}`);
   if (soundOn && /關/.test(soundOn)) { console.log('The page\'s sound could not be turned on.'); process.exit(2); }
-  await page(`const t=document.getElementById('voice-toggle'); if(t?.getAttribute('aria-pressed')==='true')t.click(); localStorage.setItem('yoga2.levels.v1', JSON.stringify({done:Object.fromEntries(window.__yoga2Levels.state.levels.map(l=>[l.id,{}])),last:null})); return 1;`);
+  // #1636: --listening=on keeps listening for commands on, as people use it (the microphone nearly always on, the phone in
+  // call mode on Android): the show's music must still come out of the speaker.
+  await page(`const t=document.getElementById('voice-toggle'); if(${JSON.stringify(listening)}==='on'){if(t?.getAttribute('aria-pressed')!=='true')t?.click();}else if(t?.getAttribute('aria-pressed')==='true')t.click(); localStorage.setItem('yoga2.levels.v1', JSON.stringify({done:Object.fromEntries(window.__yoga2Levels.state.levels.map(l=>[l.id,{}])),last:null})); return 1;`);
   await page(REC + `window.__said=[];{const s=window.speechSynthesis;if(s&&!s.__probe){s.__probe=true;const sp=s.speak.bind(s);s.speak=u=>{const e={text:u.text,asked:performance.now()};window.__said.push(e);const os=u.onstart,oe=u.onend,ox=u.onerror;u.onstart=v=>{e.start=performance.now();return os?.call(u,v);};u.onend=v=>{e.end=performance.now();return oe?.call(u,v);};u.onerror=v=>{e.error=String(v?.error||'error');e.end=performance.now();return ox?.call(u,v);};return sp(u);};}} return 1;`);
   // Calibration: a 1 kHz tone through the page's own sound.
   await page(`await __rec.start(); await new Promise(r=>setTimeout(r,500)); const c=new AudioContext(); await c.resume(); const o=c.createOscillator(), g=c.createGain(); g.gain.value=.5; o.frequency.value=1000; o.connect(g).connect(c.destination); o.start(); await new Promise(r=>setTimeout(r,700)); o.stop(); await new Promise(r=>setTimeout(r,500)); c.close(); return 1;`);
