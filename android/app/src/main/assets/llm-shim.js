@@ -20,13 +20,17 @@
       if (message.type === 'progress') { try { w.onProgress?.(message.progress, message.text); } catch { /* display only */ } return; }
       waiting.delete(message.id);
       if (w.asked != null && running.get(w.asked) === message.id) running.delete(w.asked);
-      if (message.type === 'error') w.reject(Object.assign(new Error(message.message || message.code), { code: message.code }));
+      // bytes: the download a MODEL_NEEDS_OK asks the person for (#1661, the page's 「允許下載 AI 模型」 button shows it).
+      if (message.type === 'error') w.reject(Object.assign(new Error(message.message || message.code), { code: message.code }, message.bytes ? { bytes: Number(message.bytes) } : {}));
       else w.resolve(message.data);
     },
   };
   window.__yoga2NativeLLM = {
     probe: () => call('probe'),
-    load: ({ contextWindow, candidates }, onProgress) => call('load', { contextWindow, candidates }, onProgress),
+    // allowDownload: the person pressed the page's 「允許下載 AI 模型」 (#1661); without it the app downloads nothing.
+    load: ({ contextWindow, candidates, allowDownload = false }, onProgress) => call('load', { contextWindow, candidates, allowDownload: Boolean(allowDownload) }, onProgress),
+    // A model file already on the device (「從本機檔案載入」): the app's own file picker, checked against the candidate.
+    pickFile: (candidate, onProgress) => call('pick', { candidate }, onProgress),
     generate: request => call('generate', request, null, request?.id ?? null),
     // Only a generation still running is cancelled; one that ended (or never was) is left alone.
     // The AI is shut off: the app lets go of the model (issue 1189). After a load still under way, in the app's order.
