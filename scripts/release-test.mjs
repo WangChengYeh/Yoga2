@@ -192,6 +192,12 @@ try {
   }
   const practice = await page(`${H} return {top:top(),play:document.documentElement.dataset.playMode||'off',phase:L.state.phase,levels:L.state.levels.map(l=>l.number+' '+l.name)};`);
   check('practice: top button 離開瑜伽館', practice.top === '離開瑜伽館', practice.top);
+  // Since 0.19.113 (「第一次打開不連跳權限」, #1581) the camera and the microphone wait for the person: turned on here the way a
+  // person does before practising (the camera button), and with them on the page may also play sound without a tap.
+  const mediaOn = await page(`const $=id=>document.getElementById(id), sleep=ms=>new Promise(r=>setTimeout(r,ms)); const was=$('camera-toggle')?.dataset.look;
+    if(was!=='on'){$('camera-toggle').click(); for(let i=0;i<60&&!(window.__yoga2Camera?.()?.debugView?.shown);i++)await sleep(250);}
+    return {was, camera:$('camera-toggle')?.dataset.look, mic:$('mic-toggle')?.dataset.look, sound:$('sound-toggle')?.dataset.look};`);
+  check('the person turns the camera on: camera and microphone on', mediaOn.camera === 'on' && mediaOn.mic === 'on', mediaOn);
   // Issue 1427 「瑜伽動作除錯預設要開啟」: in a lesson the camera/skeleton view is open by itself, the menu's 強制打開 not ticked (debug-view.js).
   const i1427 = await page(`return window.__yoga2Camera?.()?.debugView || null;`);
   check('issue 1427: in a lesson the camera/skeleton view is open by itself, not forced', Boolean(i1427?.shown && i1427.lesson && !i1427.forced), i1427);
@@ -349,7 +355,8 @@ try {
   // Issue 219: the 聲音 button is the person's: off, remembered, back on.
   const i219b = await page(`${H} const b=document.getElementById('sound-toggle'); const st=()=>({pressed:b.getAttribute('aria-pressed'),text:b.textContent.trim(),kept:localStorage.getItem('yoga2.sound.wish.v1')});
     const before=st(); b.click(); await sleep(300); const off=st(); b.click(); await sleep(300); return {before,off,on:st()};`);
-  check('issue 219: 聲音 button turns sound off (remembered) and back on', i219b.before.pressed === 'true' && i219b.off.pressed === 'false' && i219b.off.kept === 'off' && i219b.on.pressed === 'true', i219b);
+  // The wish is the text and what is kept; before any tap the button may carry the 「not unlocked yet」 mark (#1588), so not pressed.
+  check('issue 219: 聲音 button turns sound off (remembered) and back on', i219b.before.text === '聲音：開' && i219b.off.text === '聲音：關' && i219b.off.pressed === 'false' && i219b.off.kept === 'off' && i219b.on.pressed === 'true', i219b);
   // Issue 241 (in the hall): the wheel / pinch zooms the coach view, a double tap puts it back.
   const box = await page(`const r=document.querySelector('#viewport canvas').getBoundingClientRect(); return {x:r.left+r.width/2,y:r.top+r.height/2};`);
   // Closer than her whole body is allowed, to twice as close (the person, 2026-12-14: 「都可以再zoom in 一點，之前是怕圖不漂亮」;
@@ -678,7 +685,7 @@ try {
     const i1299b = await page(`const v = new URL(document.querySelector('script[src*="app.js"]').src), m = await import(new URL('./devices/stage-camera/round-eyes.js' + v.search, v).href); const far = m.roundEyes({ pos: [0, 1.5, 11], target: [0, 1.5, 0] }, [0, 1.5, 0], { zoom: 36 }, { over: [0, -37, -58] }); return { up: far.pos[1] > 150, flat: Math.abs(m.roundEyes({ pos: [0, 1.5, 11], target: [0, 1.5, 0] }, [0, 1.5, 0], { zoom: 36 }).pos[1] - 1.5) < 1e-6 };`);
     check('issue 1299: far out over the town the camera looks down at it (scripts/scenario.mjs tower: all houses seen)', i1299b.up && i1299b.flat, i1299b);
     // Issue 1322 (「回報太慢」): after a 429 the app waits as long as the server says, not ten minutes.
-    const i1322 = await page(`const v = new URL(document.querySelector('script[src*="app.js"]').src), src = await (await fetch(new URL('./flow/report-panel.js' + v.search, v))).text(); return { told: /retryAt=Date\\.now\\(\\)\\+Math\\.max\\(1,Number\\(result\\.wait\\)/.test(src), ten: src.includes('600000') };`);
+    const i1322 = await page(`const v = new URL(document.querySelector('script[src*="app.js"]').src), src = await (await fetch(new URL('./flow/report-panel.js' + v.search, v))).text(); return { told: /retryAt=(?:Date\\.now|now)\\(\\)\\+Math\\.max\\(1,Number\\(result\\.wait\\)/.test(src) /* #1606: now() is the panel's clock */, ten: src.includes('600000') };`);
     check('issue 1322: a busy report service tells the app how long to wait', i1322.told && !i1322.ten, i1322);
     // Issue 1300 (「塔也要南北向的入口」): the tower's door faces the north, towards the town.
     const i1300 = await page(`const v = new URL(document.querySelector('script[src*="app.js"]').src), m = await import(new URL('./coach/roam/hill.js' + v.search, v).href); return { heading: m.HILL_SPOT.heading, north: m.HILL_SPOT.x < m.HILL_SPOT.cx };`);
