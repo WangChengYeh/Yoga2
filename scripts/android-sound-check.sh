@@ -22,7 +22,9 @@ PID=""; for i in 1 2 3 4 5 6 7 8 9 10; do
 done
 [ -n "$PID" ] || { echo "The app's page did not come up for inspection."; exit 1; }
 "$ADB" forward tcp:9336 localabstract:webview_devtools_remote_$PID >/dev/null
-CODE=0; node scripts/sound-check.mjs --attach=9336 --out=test-results/sound/android "$@" || CODE=$?
+# #1636: listening on by default, as the app is used (the phone in call mode, the coach as call audio); --listening=off
+# given here still wins (sound-check.mjs takes the first).
+CODE=0; node scripts/sound-check.mjs --attach=9336 --out=test-results/sound/android "$@" --listening=on || CODE=$?
 "$ADB" forward --remove tcp:9336 || true
 [ -n "$NOW" ] && "$ADB" shell cmd media_session volume --stream 3 --set $NOW >/dev/null 2>&1 || true
 exit $CODE

@@ -46,6 +46,8 @@ YOGA2_DEV=1 android/test.sh android/build/out/Yoga2-X.Y.Z-android-dev.apk   # �
 android/test.sh                                      # 安裝最新的 APK，跑自我測試
 ```
 
+`android/test.sh` 測試時媒體音量是最大的 15%（`SOUND_VOLUME`），只有量喇叭聲音的那兩句調到 40%（`MEASURE_VOLUME`），量完馬上調回；結束後放回原本的音量。
+
 - 手機不用一直插 USB：用 Wi-Fi 接（Android 11 以上）。第一次在手機「開發人員選項 → 無線偵錯」打開、按「使用配對碼配對裝置」，跑 `scripts/android-wifi.sh pair <IP:配對埠> <配對碼>`；之後手機和電腦在同一個 Wi-Fi、無線偵錯開著，跑 `scripts/android-wifi.sh` 就會自己找到手機接上。
 - 測試前要先接手機，或開模擬器（模擬器要 8 GB 記憶體才跑得動 AI：`~/.android/avd/yoga2-test.avd/config.ini` 的 `hw.ramSize=8192M`，模型用 `adb push` 放進 `/sdcard/Android/data/io.github.wangchengyeh.yoga2/files/models/`）：
   ```sh
