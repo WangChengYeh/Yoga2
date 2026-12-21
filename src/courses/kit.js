@@ -31,10 +31,20 @@ export const arms = (arm, depth = BASE.depth, forearm = arm, forearmDepth = dept
 // toward up (rig.js floorPose). Standing in those angles, so easing from standing to a floor pose goes down, not round.
 export const FLOOR_STAND = Object.freeze({ on: 0, trunk: 90, arch: 0, head: 90, thigh: -90, shin: -90, foot: 0, arm: -90, forearm: -90, hand: -90 });
 // tilt: a side hinge at the hips (三角式); tree {left, right}: 0 → 1 lifts that foot to the other thigh (樹式) (issue 1464).
-export const stand = { ...BASE, ...arms(DOWN), fold: 0, twist: 0, knee: 0, shin: 0, tilt: 0, tree: { left: 0, right: 0 }, floor: FLOOR_STAND, lunge: { front: 'right', stride: 0, wide: 0, back: 0 } };
+export const stand = { ...BASE, ...arms(DOWN), fold: 0, twist: 0, knee: 0, shin: 0, tilt: 0, tree: { left: 0, right: 0 }, feet: { left: 0, right: 0 }, floor: FLOOR_STAND, lunge: { front: 'right', stride: 0, wide: 0, back: 0 } };
 // Named poses any pack can use; a pack names its own in "poses" (pack.js).
 export const POSES = Object.freeze({ stand });
 const mix = (a, b, k) => typeof a === 'number' ? a + (b - a) * k : typeof a === 'object' && a ? Object.fromEntries(Object.keys(a).map((key) => [key, mix(a[key], b[key], k)])) : k < .5 ? a : b;
+// 地心引力 (the person, 2026-12-21: 「有些都漂浮半空中！」, #1496): between standing and the floor a body does not swing
+// down stiff. Going down she crouches, weight over her feet, hands toward the floor (FLOOR_BEND), then her hands and knees
+// come down; getting up is the same way back. Blending the angles straight across had her hang in the air on her toes, or tip onto her head.
+export const FLOOR_BEND = Object.freeze({ on: 1, trunk: 20, arch: 0, head: 10, thigh: 0, shin: -110, foot: 0, arm: -95, forearm: -95, hand: -40 });
+const between = (from, to, k) => {
+  if ((from.floor?.on > 0) === (to.floor?.on > 0)) return mix(from, to, k);
+  // Standing → fold over the first half, fold → floor over the second (and the other way round getting up).
+  if (from.floor?.on > 0) return k < .5 ? mix(from, { ...to, floor: FLOOR_BEND }, k * 2) : mix({ ...to, floor: FLOOR_BEND }, to, k * 2 - 1);
+  return k < .5 ? mix(from, { ...from, floor: FLOOR_BEND }, k * 2) : mix({ ...from, floor: FLOOR_BEND }, to, k * 2 - 1);
+};
 const LABELS = { SETUP: '準備', MOVEMENT: '進入動作', HOLD: '停留', TRANSITION: '回到站姿' };
 export function flowLesson({ steps, ...fields }) {
   let at = 0;
@@ -49,7 +59,7 @@ export function flowLesson({ steps, ...fields }) {
       const length = step.end - step.start, part = length / step.targets.length;
       for (const [n, to] of step.targets.entries()) {
         const start = step.start + n * part, quick = step.state === 'SETUP' || step.state === 'HOLD';
-        if (t < start + part) return mix(from, to, ease((t - start) / (quick ? Math.min(2, part) : part)));
+        if (t < start + part) return between(from, to, ease((t - start) / (quick ? Math.min(2, part) : part)));
         from = to;
       }
     }

@@ -6,6 +6,11 @@ import { motionAt } from './course.js?v=0.19.85';
 // on +Z must see the face even when an imported GLB uses another forward axis.
 /** life: a clock (seconds) for her breathing and balance (life.js); none (tests, checks) and she holds still. */
 export const TILT_HIP = .4;
+// Her weight (地心引力, #1496): rough shares of body mass at the middle of each part, [from joint, to joint, share].
+// One table: the rig keeps it over what touches the floor (settle), tests/helpers/gravity.js checks every pose with it.
+export const BODY_MASS = Object.freeze([['Head', null, .08], ['Spine2', 'Neck', .16], ['Spine', 'Spine2', .14], ['Hips', 'Spine', .14],
+  ...['Left', 'Right'].flatMap((s) => [[`${s}UpLeg`, `${s}Leg`, .1], [`${s}Leg`, `${s}Foot`, .045], [`${s}Foot`, `${s}ToeBase`, .015],
+    [`${s}Arm`, `${s}ForeArm`, .028], [`${s}ForeArm`, `${s}Hand`, .016], [`${s}Hand`, `${s}HandMiddle1`, .006]])].map(Object.freeze));
 export function prepareStandingCoach(model, {boneMap={},life=null}={}) {
   const bones = [];
   model.traverse((object) => {
@@ -224,7 +229,7 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
   // floor: angles in degrees in her side plane, from her forward toward up (90 = up, -90 = down, 180 = back):
   // trunk (pelvis to neck), arch (+ the chest lifts, cow; − it rounds, cat), head (neck to head), thigh, shin,
   // foot (heel to toe), arm, forearm, hand (wrist to fingers). Standing is trunk 90, thigh −90, shin −90, foot 0.
-  const FLOOR_REST = { hand: .025, knee: .05, toe: .02, ankle: .06, hips: .1, chest: .11, head: .1 };
+  const FLOOR_REST = { hand: .025, finger: .015, knee: .05, toe: .02, ankle: .06, hips: .1, chest: .11, head: .1 };
   const floorDir = new THREE.Vector3();
   const sideDir = (deg) => own(floorDir.set(0, Math.sin(deg * Math.PI / 180), Math.cos(deg * Math.PI / 180))).clone();
   const down = new THREE.Vector3(0, -1, 0);
@@ -251,12 +256,85 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
     }
     // Down to the floor: the lowest part, each joint lifted by the flesh under it, rests where her toes rest
     // standing; her length is centred where her hips stood (along the mat).
-    const parts = [...arms.map((a) => [a.hand, FLOOR_REST.hand]), ...legs.flatMap((l) => [[l.leg, FLOOR_REST.knee], [l.foot, FLOOR_REST.ankle], [l.toe, FLOOR_REST.toe]]),
+    const parts = [...arms.map((a) => [a.hand, FLOOR_REST.hand]), ...arms.map((a) => [a.hand.children.find((b) => b.isBone && b.name.endsWith('HandMiddle1')), FLOOR_REST.finger]), ...legs.flatMap((l) => [[l.leg, FLOOR_REST.knee], [l.foot, FLOOR_REST.ankle], [l.toe, FLOOR_REST.toe]]),
       [hips, FLOOR_REST.hips], [spine[2], FLOOR_REST.chest], [head, FLOOR_REST.head]].filter(([b]) => b);
     let lowest = Infinity, front = -Infinity, back = Infinity;
     for (const [b, r] of parts) { b.getWorldPosition(origin); lowest = Math.min(lowest, origin.y - r); front = Math.max(front, origin.dot(fwd)); back = Math.min(back, origin.dot(fwd)); }
     hips.getWorldPosition(origin); origin.y -= lowest - floorY; origin.addScaledVector(fwd, -((front + back) / 2 - stood.dot(fwd)));
     hips.position.copy(hips.parent.worldToLocal(origin)); hips.updateWorldMatrix(false, true);
+    settle(parts, floorY, fwd, swingAxis);
+  }
+  // 地心引力 (the person, 2026-12-21: 「SOP 要做地心引力檢查！」「有些都漂浮半空中！」, #1496): a body whose weight is not
+  // over what touches the floor falls. Going down to the floor or up into 下犬式 she was a stiff board on her toes, the
+  // rest in the air. So, as gravity would, she tips over the contact nearest her weight, a degree at a time, until her
+  // weight is over her contacts or another part lands (then that part rests on the floor, not in it).
+  const massBones = BODY_MASS.map(([a, b, m]) => [find(a), b && find(b), m]);
+  const GRAVITY_TOUCH = .03, GRAVITY_EDGE = .03, GRAVITY_TIP = 25, weight = new THREE.Vector3(), pivot = new THREE.Vector3(), turnQ = new THREE.Quaternion();
+  function massCentre() {
+    let total = 0; weight.set(0, 0, 0);
+    for (const [a, b, m] of massBones) { if (!a) continue; a.getWorldPosition(origin); if (b) origin.add(b.getWorldPosition(end)).multiplyScalar(.5); weight.addScaledVector(origin, m); total += m; }
+    return weight.multiplyScalar(1 / total);
+  }
+  function settle(parts, floorY, fwd, axis) {
+    tip(parts, floorY, fwd, axis);
+    // Then down onto the floor: her lowest part rests on it, neither above nor in it.
+    let low = Infinity; for (const [b, r] of parts) { b.getWorldPosition(origin); low = Math.min(low, origin.y - r - floorY); }
+    if (Number.isFinite(low) && low) { hips.getWorldPosition(origin); origin.y -= low; hips.position.copy(hips.parent.worldToLocal(origin)); hips.updateWorldMatrix(false, true); }
+  }
+  function tip(parts, floorY, fwd, axis) {
+    for (let step = 0; step < GRAVITY_TIP; step++) {
+      const touching = parts.map(([b, r]) => { b.getWorldPosition(origin); return { at: origin.dot(fwd), y: origin.y - r - floorY, p: origin.clone() }; }).filter((c) => c.y < GRAVITY_TOUCH);
+      if (!touching.length) return;
+      const w = massCentre().dot(fwd), ahead = touching.reduce((a, c) => c.at > a.at ? c : a), behind = touching.reduce((a, c) => c.at < a.at ? c : a);
+      const dir = w > ahead.at + GRAVITY_EDGE ? 1 : w < behind.at - GRAVITY_EDGE ? -1 : 0;
+      if (!dir) return;
+      // Turn her whole body about the edge contact: forward (+) brings her front down.
+      pivot.copy(dir > 0 ? ahead.p : behind.p); turnQ.setFromAxisAngle(axis, dir * Math.PI / 180);
+      hips.getWorldPosition(origin); origin.sub(pivot).applyQuaternion(turnQ).add(pivot);
+      hips.getWorldQuaternion(worldQ); worldQ.premultiply(turnQ);
+      hips.parent.getWorldQuaternion(parentQ).invert(); hips.quaternion.copy(parentQ.multiply(worldQ)).normalize();
+      hips.position.copy(hips.parent.worldToLocal(origin)); hips.updateWorldMatrix(false, true);
+      // A part that went into the floor lands on it.
+      let low = Infinity; for (const [b, r] of parts) { b.getWorldPosition(origin); low = Math.min(low, origin.y - r - floorY); }
+      if (low < 0) { hips.getWorldPosition(origin); origin.y -= low; hips.position.copy(hips.parent.worldToLocal(origin)); hips.updateWorldMatrix(false, true); }
+    }
+  }
+  // Standing, her weight must be over her feet (地心引力, #1496: 樹式 stood on one foot with her weight 12 cm beside it).
+  // As a body balances, she leans whole over the feet that touch the floor, about the edge nearest her weight, until her
+  // weight is over them; the soles stay flat as they were.
+  const sole = legs.map(() => new THREE.Quaternion()), flat = new THREE.Vector3(), lean2 = new THREE.Quaternion();
+  function balance() {
+    if (legs.length !== 2 || !hips?.parent) return;
+    const contactsAt = () => {
+      const all = legs.flatMap((l) => [[l.foot, .06], [l.toe, .02]]).filter(([b]) => b).map(([b, r]) => { b.getWorldPosition(origin); return { p: origin.clone(), y: origin.y - r }; });
+      const low = Math.min(...all.map((c) => c.y)); return all.filter((c) => c.y < low + GRAVITY_TOUCH);
+    };
+    for (let round = 0; round < 3; round++) {
+      const touch = contactsAt(), w = massCentre().clone(), near = nearestOnFeet(w, touch.map((c) => c.p));
+      flat.set(w.x - near.x, 0, w.z - near.z); const off = flat.length();
+      if (off < GRAVITY_EDGE) return;
+      legs.forEach((l, i) => l.foot.getWorldQuaternion(sole[i]));
+      // Lean about the horizontal axis across the offset, through the nearest contact, by the angle that brings her
+      // weight (at its height) back over it.
+      pivot.set(near.x, Math.min(...touch.map((c) => c.y)), near.z);
+      const axis = new THREE.Vector3(flat.z, 0, -flat.x).normalize().multiplyScalar(-1), angle = Math.atan2(off, Math.max(.2, w.y - pivot.y));
+      lean2.setFromAxisAngle(axis, angle);
+      hips.getWorldPosition(origin); origin.sub(pivot).applyQuaternion(lean2).add(pivot);
+      hips.getWorldQuaternion(worldQ); worldQ.premultiply(lean2);
+      hips.parent.getWorldQuaternion(parentQ).invert(); hips.quaternion.copy(parentQ.multiply(worldQ)).normalize();
+      hips.position.copy(hips.parent.worldToLocal(origin)); hips.updateWorldMatrix(false, true);
+      legs.forEach((l, i) => { l.foot.parent.getWorldQuaternion(parentQ).invert(); l.foot.quaternion.copy(parentQ.multiply(sole[i])).normalize(); l.foot.updateWorldMatrix(false, true); });
+    }
+  }
+  // The point of the feet's outline (the contacts seen from above, widened by GRAVITY_EDGE) nearest to p.
+  function nearestOnFeet(p, pts) {
+    let best = null, bestD = Infinity;
+    const test = (q) => { const d = Math.hypot(q.x - p.x, q.z - p.z); if (d < bestD) { bestD = d; best = q; } };
+    for (let i = 0; i < pts.length; i++) for (let j = i; j < pts.length; j++) {
+      const a = pts[i], b = pts[j], dx = b.x - a.x, dz = b.z - a.z, l = dx * dx + dz * dz, t = l ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.z - a.z) * dz) / l)) : 0;
+      test(new THREE.Vector3(a.x + t * dx, a.y, a.z + t * dz));
+    }
+    return best;
   }
   // 樹式's lifted foot (the person, 2026-12-21 #1484 「腳掌的方向錯了」; Yoga Journal, Tree Pose: the sole presses the
   // inner standing thigh, toes pointing down, away from the knee; the original page's skeleton: toe below the ankle, at
@@ -298,7 +376,12 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
     // Standing-pose lessons from Yoga 1 (fold, twist, knee, lunge). Every field is optional;
     // without them the pose below is the same as before.
     const { fold = 0, twist = 0, knee = 0, lunge = null, tilt = 0 } = motion, grounded = (fold || knee || lunge?.stride || tilt) && legs.length === 2;
-    if (grounded) legs.forEach(({ foot }, i) => { foot.getWorldPosition(restFeet[i].at); foot.getWorldQuaternion(restFeet[i].q); });
+    const feetOut = (motion.feet?.left || motion.feet?.right) && legs.length === 2 ? motion.feet : null;
+    if (grounded || feetOut) legs.forEach(({ foot, toe }, i) => { foot.getWorldPosition(restFeet[i].at); foot.getWorldQuaternion(restFeet[i].q); restFeet[i].toe = toe ? toe.getWorldPosition(nowFoot).y : 0; });
+    // feet {left, right}: each foot's toes turned out (+) or in (−) about the vertical, in radians (戰士二式 and 三角式: the
+    // front foot 90° out, the back foot a little in; 星星式: both out; Yoga Journal's photos, #1496). The whole leg turns
+    // from the hip, so the knee goes where the toes point; the sole is set flat, turned, at the end.
+    if (feetOut) for (const { upLeg, sign, key } of legs) if (feetOut[key]) turn(upLeg, up, sign * feetOut[key]);
     // fold: a hip hinge. The pelvis tips forward with a straight back (「人不能駝背」), the legs stay upright.
     // The legs lean a little forward from the hips, so the hips go back over the heels.
     if (fold && hips && legs.length === 2) { turn(hips, swing, fold); for (const { upLeg } of legs) turn(upLeg, swing, -fold * 1.1); }
@@ -412,8 +495,15 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
       const moved = new THREE.Vector3(); let lowNow = Infinity, lowRest = Infinity;
       legs.forEach(({ foot }, i) => { foot.getWorldPosition(nowFoot); moved.add(nowFoot).sub(restFeet[i].at); lowNow = Math.min(lowNow, nowFoot.y); lowRest = Math.min(lowRest, restFeet[i].at.y); });
       moved.multiplyScalar(1 / legs.length); moved.y = lowNow - lowRest;
+      // Nor a toe through the floor (向前馬步's back toes, heel lifted, went 1.6 cm in: 地心引力, #1496).
+      legs.forEach(({ toe }, i) => { if (!toe) return; toe.getWorldPosition(nowFoot); moved.y = Math.min(moved.y, nowFoot.y - restFeet[i].toe); });
       if (hips?.parent) { hips.getWorldPosition(origin); origin.sub(moved); hips.position.copy(hips.parent.worldToLocal(origin)); hips.updateWorldMatrix(false, true); }
     }
+    if (feetOut) legs.forEach(({ foot, sign, key }, i) => {
+      if (backFoot?.foot === foot) return;
+      foot.parent.getWorldQuaternion(parentQ).invert(); correction.setFromAxisAngle(up, sign * (feetOut[key] || 0));
+      foot.quaternion.copy(parentQ.multiply(worldQ.copy(restFeet[i].q).premultiply(correction))).normalize(); foot.updateWorldMatrix(false, true);
+    });
     if (motion.bounce && hips?.parent) {
       hips.getWorldPosition(origin); origin.y += motion.bounce;
       hips.position.copy(hips.parent.worldToLocal(origin)); hips.updateWorldMatrix(false, true);
@@ -449,6 +539,7 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
       const look = (lunge.front === 'left' ? 1 : -1) * 1.15 * Math.min(1, lunge.stride / .5);
       turn(neck, up, look * .45); turn(head, up, look * .55);
     }
+    balance();
     // 呼吸與微動 (life.js): breath, balance and the head's drift, laid on the pose last.
     if (life) {
       const l = lifeAt(life());

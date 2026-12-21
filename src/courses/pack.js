@@ -25,7 +25,7 @@ function readPose(spec, named, what) {
   const base = spec.from === undefined ? stand : named(spec.from, what);
   const pose = structuredClone(base);
   const set = (key, value) => { if (value !== undefined) pose[key] = value; };
-  set('fold', angle(spec.fold, 0, 100, `${what} fold`)); set('twist', angle(spec.twist, -70, 70, `${what} twist`));
+  set('fold', angle(spec.fold, 0, 160, `${what} fold`)); set('twist', angle(spec.twist, -70, 70, `${what} twist`));
   set('knee', angle(spec.knee, 0, 100, `${what} knee`)); set('shin', angle(spec.shin, 0, 60, `${what} shin`));
   set('lean', angle(spec.lean, -35, 35, `${what} lean`)); set('tilt', angle(spec.tilt, -80, 80, `${what} tilt`));
   if (spec.floor !== undefined) {
@@ -35,25 +35,44 @@ function readPose(spec, named, what) {
   }
   if (spec.tree !== undefined) { if (!['left', 'right'].includes(spec.tree)) fail(`${what} tree：要是 left 或 right（抬起的那隻腳）。`); pose.tree = { left: spec.tree === 'left' ? 1 : 0, right: spec.tree === 'right' ? 1 : 0 }; } set('legSpread', angle(spec.legs, 0, 35, `${what} legs`));
   if (spec.arms !== undefined || spec.forward !== undefined) {
-    const a = angle(spec.arms ?? (pose.armAngle / deg), 0, 180, `${what} arms`), f = amount(spec.forward, -1, 3, `${what} forward`) ?? pose.left.depth;
+    const a = angle(spec.arms ?? (pose.armAngle / deg), 0, 180, `${what} arms`), f = amount(spec.forward, -1, 12, `${what} forward`) ?? pose.left.depth;
     Object.assign(pose, arms(a, f));
   }
   if (spec.forearm !== undefined || spec.forearmForward !== undefined) for (const side of ['left', 'right']) {
     const now = pose[side];
-    pose[side] = { ...now, forearm: angle(spec.forearm, 0, 180, `${what} forearm`) ?? now.forearm, forearmDepth: amount(spec.forearmForward, -1, 3, `${what} forearmForward`) ?? now.forearmDepth };
+    pose[side] = { ...now, forearm: angle(spec.forearm, 0, 180, `${what} forearm`) ?? now.forearm, forearmDepth: amount(spec.forearmForward, -1, 12, `${what} forearmForward`) ?? now.forearmDepth };
   }
   for (const side of ['left', 'right']) if (spec[side] !== undefined) {
     const s = spec[side], now = pose[side];
     if (!s || typeof s !== 'object') fail(`${what} ${side}：要寫成 { arm, forearm }。`);
     pose[side] = { arm: angle(s.arm, 0, 180, `${what} ${side}.arm`) ?? now.arm, forearm: angle(s.forearm ?? s.arm, 0, 180, `${what} ${side}.forearm`) ?? now.forearm,
-      depth: amount(s.forward, -1, 3, `${what} ${side}.forward`) ?? now.depth, forearmDepth: amount(s.forearmForward ?? s.forward, -1, 3, `${what} ${side}.forearmForward`) ?? now.forearmDepth };
+      depth: amount(s.forward, -1, 12, `${what} ${side}.forward`) ?? now.depth, forearmDepth: amount(s.forearmForward ?? s.forward, -1, 12, `${what} ${side}.forearmForward`) ?? now.forearmDepth };
+  }
+  if (spec.feet !== undefined) {
+    const f = spec.feet; if (!f || typeof f !== 'object' || Array.isArray(f)) fail(`${what} feet：要寫成 { left, right }（腳尖往外轉幾度，往內是負的）。`);
+    pose.feet = { left: angle(f.left ?? 0, -45, 100, `${what} feet.left`), right: angle(f.right ?? 0, -45, 100, `${what} feet.right`) };
   }
   if (spec.lunge !== undefined) {
     const l = spec.lunge;
     if (!l || !['left', 'right'].includes(l.front)) fail(`${what} lunge：front 要是 left 或 right。`);
-    pose.lunge = { front: l.front, stride: angle(l.stride ?? 30, 0, 45, `${what} lunge.stride`), wide: l.wide ? 1 : 0, back: l.wide ? 0 : angle(l.back ?? 0, 0, 90, `${what} lunge.back`) };
+    pose.lunge = { front: l.front, stride: angle(l.stride ?? 30, 0, 60, `${what} lunge.stride`), wide: l.wide ? 1 : 0, back: l.wide ? 0 : angle(l.back ?? 0, 0, 90, `${what} lunge.back`) };
   }
   return Object.freeze(pose);
+}
+
+// The photo a lesson's pose was compared with (src/courses/README.md「姿勢對照」; the person, 2026-12-21: 「你每個姿勢都要
+// chrome 去查正確的姿勢，找到圖，比對，手腳的角度都要對」「開發比對用的，課程json 要有link」): image (the photo's address),
+// page (where it is shown), drive (the copy kept on the person's Google Drive, yoga2/pose-photos: 「抓下來的圖要放在Google drive」「使用drive photo 做比對」) and file (its name there), view (front, side, front45: the angle it was taken from), checked (the day it was compared)
+// and result: hands, feet, arms, legs, trunk, head, each what was found (60 characters). The repo only links it.
+export const PHOTO_VIEWS = Object.freeze(['front', 'side', 'front45', 'back']), PHOTO_PARTS = Object.freeze(['hands', 'feet', 'arms', 'legs', 'trunk', 'head']);
+export function readPhoto(p, what) {
+  if (!p || typeof p !== 'object' || Array.isArray(p)) fail(`${what}：要寫成 { image, page, drive, file, view, checked, result }。`);
+  const url = (v, k) => typeof v === 'string' && /^https:\/\/[^\s]{4,400}$/.test(v) ? v : fail(`${what} ${k}：要是 https 網址。`);
+  if (!PHOTO_VIEWS.includes(p.view)) fail(`${what} view：要是 ${PHOTO_VIEWS.join('、')} 其中一個。`);
+  if (typeof p.checked !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(p.checked)) fail(`${what} checked：要寫比對的日期，例如 2026-12-21。`);
+  const r = p.result; if (!r || typeof r !== 'object') fail(`${what} result：要寫 ${PHOTO_PARTS.join('、')} 各比對到什麼。`);
+  return Object.freeze({ image: url(p.image, 'image'), page: url(p.page, 'page'), drive: url(p.drive, 'drive'), file: typeof p.file === 'string' && /^[a-z0-9-]{1,60}\.(jpe?g|png|gif|webp)$/.test(p.file) ? p.file : fail(`${what} file：要寫 Drive yoga2/pose-photos 裡的檔名，例如 yj-warrior-2.jpeg。`), view: p.view, checked: p.checked,
+    result: Object.freeze(Object.fromEntries(PHOTO_PARTS.map((k) => [k, text(r[k], 60, `${what} result.${k}`)]))) });
 }
 
 // Sources (the person, 2026-12-12: 「每一個動作…引用的來源…都需要把它列成 reference」): the pack lists
@@ -123,7 +142,7 @@ export function readPack(input, { taken = { ids: new Set(), names: new Set() } }
     return flowLesson({ id: `${packId}-${lessonId}`, name: text(l.name, 20, `${where} name`), english: typeof l.english === 'string' ? l.english.slice(0, 60) : '',
       description: text(l.description ?? l.name, 80, `${where} description`), tip: text(l.tip ?? l.description ?? l.name, 200, `${where} tip`), ...(l.breath !== undefined && { breath: text(l.breath, 30, `${where} breath`) }),
       ...(l.hold !== undefined && { hold: Number.isFinite(l.hold) && l.hold >= 1 && l.hold <= 600 ? Math.round(l.hold) : fail(`${where} hold：要是 1 到 600 秒。`) }),
-      ...(l.muscle !== undefined && { muscle: text(l.muscle, 30, `${where} muscle`) }), ...(l.caution !== undefined && { caution: text(l.caution, 80, `${where} caution`) }), ...(l.poseCue !== undefined && { poseCue: text(l.poseCue, 40, `${where} poseCue`) }), steps,
+      ...(l.muscle !== undefined && { muscle: text(l.muscle, 30, `${where} muscle`) }), ...(l.caution !== undefined && { caution: text(l.caution, 80, `${where} caution`) }), ...(l.poseCue !== undefined && { poseCue: text(l.poseCue, 40, `${where} poseCue`) }), ...(l.photo !== undefined && { photo: readPhoto(l.photo, `${where} photo`) }), steps,
       ...readChecks(l, refs, `${where}（${lessonId}）`) });
   });
   const byId = new Map(lessons.map((l) => [l.id.slice(packId.length + 1), l.id]));
