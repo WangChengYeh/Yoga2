@@ -237,7 +237,9 @@ print('teeth piece', len(SP), 'points', len(ST), 'triangles; photo', crop.size, 
 from PIL import ImageDraw
 fi = j['textures'][j['materials'][H['material']]['pbrMetallicRoughness']['baseColorTexture']['index']]['source']
 face = g.image(fi).convert('RGB'); fw, fh = face.size; cover = Image.new('L', face.size, 0); draw = ImageDraw.Draw(cover)
-for t in strip: draw.polygon([tuple(q) for q in UV[t] * [fw, fh]], fill=255)
+# Only its inner ring (the triangles all in ring 1): the outer ring keeps her lips' own picture, so what a phone shows at the
+# photo pieces' edge is lip (the person's iPhone, 0.19.100 and 0.19.101: 「黑」, a black line round her teeth and in her lower lip).
+for t in strip[ring[1][weld[strip]].all(1)]: draw.polygon([tuple(q) for q in UV[t] * [fw, fh]], fill=255)
 lo, hi = (UV[strip.ravel()] * [fw, fh]).min(0) - 40, (UV[strip.ravel()] * [fw, fh]).max(0) + 40
 rest = Image.new('L', face.size, 0); dr = ImageDraw.Draw(rest)                    # the skin round it shares the edge texels: kept off it
 in_set = np.zeros(len(I), bool); in_set[np.isin(I.view([('', I.dtype)] * 3).ravel(), strip.view([('', strip.dtype)] * 3).ravel())] = True
