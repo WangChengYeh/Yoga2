@@ -601,7 +601,11 @@ try {
       const caption=box(document.getElementById('show-caption'));
       skipButton?.click(); await until(()=>L.state.phase==='lesson',60000); await sleep(1500);
       const pause=box([...document.querySelectorAll('.stage-playback button')].find(b=>b.getClientRects().length&&/暫停|繼續/.test(b.textContent)));
-      return {skip,pause,panelBox,caption,height:innerHeight,width:innerWidth};`);
+      /* out of the level again: left in its lesson it ran on to the result, and the walk's own visit to it later found its show over (0.19.100 run) */
+      await T.call('back_to_map',{}); await until(()=>L.state.phase==='map'&&!T.state.doing&&!T.state.busy,60000);
+      /* the lesson is let go after the fade to the map (play-levels.js): wait for it, up to 15 s; never let go, the 1189 check after fails */
+      const released=await until(()=>window.__yoga2YogaAI?.()===false,15000);
+      return {skip,pause,panelBox,caption,height:innerHeight,width:innerWidth,after:L.state.phase,released};`);
     const s = i583.skip, q = i583.pause;
     check('issue 583: in a show 跳過 is at the bottom right, in the place of the lesson\'s 暫停', Boolean(s && q) && s.bottom > i583.height - 90 && s.right > i583.width - 40 && Math.abs(s.bottom - q.bottom) <= 24 && Math.abs(s.right - q.right) <= 24, i583);
     await shot('issue-583-lesson');
