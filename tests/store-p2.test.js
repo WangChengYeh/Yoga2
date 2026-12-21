@@ -15,3 +15,10 @@ test('#1575 the lesson panel says it is not medical advice before a lesson start
   assert.match(SAFETY_LINE, /不是醫療建議/);
   assert.match(readFileSync(new URL('../src/coach/lesson/panel.js', import.meta.url), 'utf8'), /initial \? `[^`]*\$\{SAFETY_LINE\}`/);
 });
+
+test('#1575 the full screen (the app\'s only screen) shows the safety line on the bottom bar before a lesson starts', async () => {
+  const { SAFETY_LINE } = await import('../src/devices/bars/hint.js');
+  const hint = readFileSync(new URL('../src/devices/bars/hint.js', import.meta.url), 'utf8');
+  assert.match(hint, /!playing\?\(frame\.index>0\|\|frame\.localTime>0\?'準備好時按繼續，跟著教練練習。':`準備好時按開始。\$\{SAFETY_LINE\}`\)/);
+  assert.match(SAFETY_LINE, /不是醫療建議/);
+});

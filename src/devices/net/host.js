@@ -22,11 +22,13 @@ export const isHostCall = url => [...asked].some(a => String(url).startsWith(a))
  *  plan answers with the host and not its warning page. The one rule, for 回報問題 too. */
 export const hostHeaders = base => { try { return /(^|\.)ngrok(-free)?\.(app|dev|io)$/.test(new URL(base).hostname) ? { 'ngrok-skip-browser-warning': '1' } : {}; } catch { return {}; } };
 
+/** #1595: the host's address file gives up after this long, so a café Wi-Fi's sign-in page cannot hold 回報問題 for minutes. */
+export const HOST_READ_MS = 12000;
 export function createHost({ fixed = '', file = HOST_FILE, backup = file === HOST_FILE ? HOST_FILE_BACKUP : '', fetch = (...a) => globalThis.fetch(...a), atob = s => globalThis.atob(s), now = () => Date.now(), player = () => playerId() } = {}) {
   // known: the addresses that answered when last published (report-url.json urls, ngrok first; url alone from an older host), issue 「2 tunnels」.
   let known = [], at = -Infinity, answered = '';
   const origins = j => (Array.isArray(j.urls) && j.urls.length ? j.urls : [j.url]).map(u => { try { const x = new URL(u); return x.protocol === 'https:' ? x.origin : ''; } catch { return ''; } }).filter(Boolean);
-  async function read(from) { try { const r = await fetch(from, { cache: 'no-store' }); return r.ok ? origins(publishedIn(await r.json(), atob)) : []; } catch { return []; } }
+  async function read(from) { try { const r = await fetch(from, { cache: 'no-store', ...(globalThis.AbortSignal?.timeout ? { signal: AbortSignal.timeout(HOST_READ_MS) } : {}) }); return r.ok ? origins(publishedIn(await r.json(), atob)) : []; } catch { return []; } }
   async function addresses(again = false) {
     if (fixed) { asked.add(fixed.replace(/\/$/, '') + '/'); return [fixed.replace(/\/$/, '')]; } if (known.length && !again && now() - at < FRESH) return known;
     let list = await read(file);

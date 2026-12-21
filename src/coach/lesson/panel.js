@@ -5,8 +5,8 @@
 import { COURSES, LESSONS, COURSE, ALL_LESSONS, courseOf, menuCourses, COURSE_DURATION, courseFrame, lessonStart, formatTime } from './course.js?v=0.19.119';
 import { el, all, spans } from '../../devices/display/dom.js?v=0.19.119';
 import { onDocument } from '../../devices/touch/index.js?v=0.19.119';
-/** #1575 (App Store 1.4.1): said on the screen before every lesson starts, not only in the store text and the AI's instructions. */
-export const SAFETY_LINE = '身體不適請隨時停止；本 App 不是醫療建議。';
+import { SAFETY_LINE } from '../../devices/bars/hint.js?v=0.19.119';
+export { SAFETY_LINE };
 // A lesson's button: number, name, length, each as plain text (issue 675: a course pack's name is never markup).
 const lessonRow = (button, index, lesson) => spans(button.ownerDocument, button, [['lesson-number', index + 1], ['lesson-item-name', lesson.name], ['lesson-length', formatTime(lesson.duration)]]);
 
