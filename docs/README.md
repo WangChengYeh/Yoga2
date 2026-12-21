@@ -12,7 +12,7 @@
 | [App 文件](APPS.md) | Android、Mac、Windows、iPhone 的打包、自我測試、上架與發布流程 |
 | [App 建置與測試](BUILD-TEST.md) | 四個 App 在一台 Mac 上怎麼建置、測試，哪些步驟要人動手 |
 | [Mac App](MAC_APP.md) | Mac 版做什麼、怎麼建置與測試 |
-| [小鎮與關卡](PLAY_LEVELS.md) | 十二棟樓：一關一場表演、一堂課的流程、檔案怎麼分、場地和表演的合約、進門、授權 |
+| [小鎮與關卡](PLAY_LEVELS.md) | 十四棟樓：一關一場表演、一堂課的流程、檔案怎麼分、場地和表演的合約、進門、授權 |
 | [蓋一棟自己的樓，加一場表演](../src/buildings/README.md) | **從這裡開始**：clone 下來、打開 Claude Code、講幾句話；給 Claude 的做法、姿勢、規定、怎麼送 PR |
 | [蓋一棟樓：進階參考](YOGA_CITY_BUILDING.md) | 積木底下的介面合約：關卡、樓、場地、表演；素材、口白、大小和檢查 |
 | [語音操作](VOICE.md) | 固定說法、交給 AI 的句子、為什麼先問再做、教練聲音的回音 |
@@ -36,7 +36,7 @@
 | [版本變更日誌](../CHANGELOG.md) | 逐版設計、修正與行為變化 |
 | [問題處理日誌](logs/ISSUES.md) | 使用者症狀、證據、修正與尚未確認原因 |
 | [驗證執行日誌](logs/VALIDATION.md) | 各版本實際檢查結果與限制 |
-| [回報後端](../debug-server/README.md) | GitHub App 設定、權限與服務限制 |
+| [回報後端](../report-server/README.md) | Mac 上的回報主機：收回報、開 issue、對外網址 |
 | [真實照片骨架測試](../tests/fixtures/README.md) | 測試照片、模型與重製方式 |
 | [素材與授權](../THIRD_PARTY_ASSETS.md) | 角色、AI 模型與第三方資源來源 |
 

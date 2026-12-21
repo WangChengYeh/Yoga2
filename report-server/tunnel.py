@@ -6,8 +6,8 @@ the person) and the address is in ~/Documents/yoga2/ngrok.json {"url": "https://
 report-url.json lists those that answer, ngrok first; the app tries them in that order.
 
 The person chose the Quick Tunnel (2026-12-13): free, no account, but its https address changes
-every time it starts. So each new address is written to report-url.json on the branch
-`report-url`; the web page and the apps read it when 回報問題 is pressed (src/report-panel.js),
+every time it starts. So each new address is written to report-url.json on main (served by GitHub
+Pages; the report-url branch keeps a backup copy); the web page and the apps read it (src/devices/net/host.js),
 so a new address needs no new version.
 
     python3 report-server/tunnel.py            # needs ngrok (brew install ngrok) or cloudflared (brew install cloudflared)

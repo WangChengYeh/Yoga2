@@ -2,6 +2,7 @@
 // on the device's disk, never whole in memory; that is why it is not a file of the net's queue (file.js), which hands
 // out bytes. Moved here from devices/ai/litert-web.js: every download lives in devices/net.
 import { STALL_MS } from './file.js?v=0.19.120';
+import { blobSha256 } from './sha256.js?v=0.19.120';
 const CACHE = 'yoga2-llm-v1';
 
 // The model as a disk-backed Blob: from the cache, or downloaded into it (size checked).
@@ -99,12 +100,25 @@ export async function cachedModel(entry, { progress = () => {}, caches = globalT
     throw error;
   }
   note({ cache: 'downloaded', bytes: received, ranges: { checked: rangeChecked, unseen: rangeUnseen }, storage: await keepStorage(storage) });
-  return new Blob(parts);
+  const whole = new Blob(parts);
+  // #1596: once, right after a download, the whole file against the manifest's sha256 (8 MB at a time); a broken one is
+  // deleted at once, not found later when it fails to load.
+  if (entry.sha256) {
+    note({ cache: 'checking', bytes: received });
+    const found = await blobSha256(whole, { progress: k => progress(k, `檢查下載的 ${entry.label || '模型'}…`) });
+    if (found !== entry.sha256) {
+      for (let i = 0; i < count; i++) await cache.delete(partKey(entry.url, i));
+      note({ cache: 'corrupt-removed', bytes: received, error: 'sha256 does not match' });
+      throw Object.assign(new Error(`model download: sha256 does not match (${found.slice(0, 12)}…, wanted ${entry.sha256.slice(0, 12)}…)`), { code: 'MODEL_DOWNLOAD', corrupt: true });
+    }
+    note({ cache: 'checked', bytes: received });
+  }
+  return whole;
 }
 
 // A stored model that loads wrong (issue 289: 「Tensor size does not match」 on a full-size cache hit)
 // is a broken file, not Gemma failing here: it is deleted and downloaded again next time.
-export const corruptModel = error => /Tensor size does not match|does not match the expected|flatbuffer|not a valid (?:model|litert)|invalid (?:model|magic|header)|unexpected end of (?:file|data)|bad magic/i.test(String(error?.message || error || ''));
+export const corruptModel = error => /Tensor size does not match|sha256 does not match|does not match the expected|flatbuffer|not a valid (?:model|litert)|invalid (?:model|magic|header)|unexpected end of (?:file|data)|bad magic/i.test(String(error?.message || error || ''));
 export async function forgetModel(entry, { caches = globalThis.caches, partBytes = PART_BYTES } = {}) {
   const cache = await caches.open(CACHE); let removed = 0;
   if (await cache.delete(entry.url)) removed++;
