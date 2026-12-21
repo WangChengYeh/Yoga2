@@ -84,3 +84,15 @@ test('Yoga pressed inside a level goes to the yoga hall first, then teaches ther
   assert.deepEqual(await tour.yoga({ sleep: async () => {} }), { taught: 1, of: 1, stopped: null });
   assert.deepEqual(log, ['dispatch map', 'go 1', 'teach b1 map hall']);
 });
+
+// iPhone --rounds on 0.19.126: the app's level-1 check ends with her in the hall; the Tour then read 'she is in' at once, and
+// her walk out to the door as the person leaving: 「round 1: every level … walked 0, stopped left」.
+test('Tour begun with her still in the hall: out first, then in through the door, the course whole', async () => {
+  const { createTour } = await import('../src/flow/tour.js'), went = [], at = { phase: 'map', level: null }; let outside = false, walking = 0, ticks = 0, asked = false;
+  const tour = createTour({ levels: () => [{ id: 'hall', number: 1, kind: 'hall' }], at: () => at, inTown: () => outside,
+    toTown: () => { went.push('out'); outside = true; }, speaking: () => false, say() {}, onRuntime() {}, taught: () => ++ticks > 5,
+    go: n => { went.push(n); asked = true; },   // the real go answers first; a moment later she is out, walking to the door…
+    dispatch: e => { went.push(e.type); at.phase = 'map'; } });
+  const sleep = async () => { if (asked) { asked = false; outside = true; walking = 3; } else if (walking && --walking === 0) outside = false; };   // …and goes in a moment later
+  assert.deepEqual(await tour.walk({ sleep }), { walked: 1, of: 1, stopped: null }); assert.deepEqual(went.slice(0, 2), ['out', 1]);
+});
