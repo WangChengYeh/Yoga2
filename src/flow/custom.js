@@ -5,8 +5,8 @@
 // player's words or photo is never asked for, fetched or loaded, so those rooms need no host: the 建築公司 says that new
 // buildings come with an update of the app, the Cosplay 館 has the coaches and clothes the app brings, the 寵物店 the town's
 // cats and dogs. Only the web page has all of it. The one rule; my-buildings.js, my-pets.js, the rooms and app.js ask here.
-/** True where nothing made for one player is taken (window.__yoga2App). */
-export const noCustom = app => Boolean(app); // window.__yoga2App: 'ios', 'android', 'mac', 'windows'; the web page has none
+/** True where nothing made for one player is taken (devices/platform: appOf()). */
+export const noCustom = app => Boolean(app); // appOf(): 'ios', 'android', 'mac', 'windows'; the web page has none
 
 // #1650: the stores' checks, in each app as it runs (iPhone, Android, Mac and Windows call it from their self-test): no 我的造型,
 // no pet from a photo, no player's building, and the host never asked for any of them (its /api/outfit, /api/pet,

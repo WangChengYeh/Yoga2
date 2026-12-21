@@ -9,6 +9,7 @@ export const LITERT_SDK_URL = 'https://cdn.jsdelivr.net/npm/@litert-lm/core@0.20
 export const LITERT_WASM_URL = 'https://cdn.jsdelivr.net/npm/@litert-lm/core@0.20.1/wasm/';
 // The model's file, downloaded, kept and checked: devices/net/model-file.js.
 import { cachedModel, localModel } from '../net/model-file.js?v=0.19.129';
+import { inApp } from '../platform/index.js?v=0.19.129';
 export { keepStorage, PART_BYTES, cachedModel, corruptModel, forgetModel, importModelFile, localModel } from '../net/model-file.js?v=0.19.129';
 
 // step(): which part of the load is running, kept in the bundle's in-flight record, so a page iOS
@@ -21,7 +22,7 @@ export async function loadLitert(entry, { contextWindow, progress = () => {}, sd
     try { lib = await import(/* @vite-ignore */ `${vendor}index.js`); wasm = `${vendor}wasm/`; }
     catch (error) {
       // #1579: an app runs only its own code (App Store 2.5.2, Google Play): no program from the CDN; the web page may.
-      if (app || globalThis.__yoga2App) throw Object.assign(new Error('the AI library is not in the app'), { code: 'SDK_NOT_IN_APP', cause: error });
+      if (app || inApp()) throw Object.assign(new Error('the AI library is not in the app'), { code: 'SDK_NOT_IN_APP', cause: error });
       lib = await import(/* @vite-ignore */ LITERT_SDK_URL);
     }
     // In a module worker the library evaluates its Emscripten script with eval, so the script cannot

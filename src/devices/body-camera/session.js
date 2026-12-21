@@ -54,7 +54,8 @@ export class CameraSession {
   }
   async start() {
     if (['requesting', 'loading', 'active'].includes(this.phase)) return;
-    const token = ++this.epoch;this.lastError=null;this.lastFailure=null;this.jobAbort=new AbortController();
+    // A new start counts its own failures (#1664: after giving up once, the next start's first failed frame stopped it again).
+    const token = ++this.epoch;this.lastError=null;this.lastFailure=null;this.failedInARow=0;this.jobAbort=new AbortController();
     try {
       if (!this.secure) throw Object.assign(new Error(), { name: 'SecurityError' });
       if (!this.mediaDevices?.getUserMedia) throw Object.assign(new Error(), { name: 'UnsupportedError' });

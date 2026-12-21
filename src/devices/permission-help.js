@@ -3,7 +3,8 @@
 // kind of app turns a permission back on, and opens that page where the app can (iPhone: Settings > the app; Android: the
 // app's page in Settings). The camera and microphone buttons (flow/default-media.js) and the messages (body-camera/session.js,
 // mic/listener.js) ask here.
-const app = (win = globalThis.window) => win?.__yoga2App || '';
+import { appOf } from './platform/index.js?v=0.19.129';
+const app = (win = globalThis.window) => appOf(win);
 /** Where the person turns it back on, in words. what: '相機' or '麥克風'. */
 export function whereToAllow(what, win = globalThis.window) {
   return ({

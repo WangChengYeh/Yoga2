@@ -6,6 +6,7 @@ import { aiEnvironment, aiErrorDetail, aiErrorCode, aiFailureMessage, AI_STAGE_N
 import { nativeLLM, createNativeWorker } from './native.js?v=0.19.129';
 import { webGpu } from './index.js?v=0.19.129';
 import { APP_VERSION } from '../../release.js?v=0.19.129';
+import { appOf } from '../platform/index.js?v=0.19.129';
 // Gemma failures in this browser, as 'model@version': a new version tries once more,
 // and the person's 「重試 AI 教練」 clears them.
 const FAILED_KEY='yoga2.llm.webFailed';
@@ -168,7 +169,7 @@ export class LocalAIRunner {
       const webFailed=webFailures();
       const localModels=(Array.isArray(globalThis.__yoga2LocalModels)?globalThis.__yoga2LocalModels:[]).flatMap(m=>{try{return [{file:String(m.file),url:new URL(m.url,globalThis.location?.href).href}];}catch{return [];}});
       let allowed=false;try{allowed=globalThis.localStorage?.getItem('yoga2.llm.allowDownload')==='1';}catch{/* private mode */}
-      worker.postMessage({type:'load',...(globalThis.window?.__yoga2App?{app:globalThis.window.__yoga2App}:{}),webFailed,localModels,allowDownload:allowed,...(modelFile?{modelFile}:{}),contextWindow:this.contextWindow,...(reset?{reset:true}:{})});
+      worker.postMessage({type:'load',...(appOf()?{app:appOf()}:{}),webFailed,localModels,allowDownload:allowed,...(modelFile?{modelFile}:{}),contextWindow:this.contextWindow,...(reset?{reset:true}:{})});
     }catch(error){if(generation===this.generation){if(error.name==='AbortError')this.disable();else this.fail(aiErrorCode(error,this.diagnostics.stage),error);}}
   }
   cancelReply(reason='cancelled'){

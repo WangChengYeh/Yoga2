@@ -191,10 +191,11 @@ final class SelfTest {
                 }
                 result = await js("return window.__yoga2Round") as? [String: Any]
             }
+            // Each new failure whole: message, stack, context (one bundle fixes it; the 0.19.127 run kept only "webgl CONTEXT_LOST", "js JS_ERROR").
             let walked = result?["walked"] as? Int ?? -1, of = result?["of"] as? Int ?? -1
             record("round \(round): every level", walked > 0 && walked == of && result?["stopped"] is NSNull,
                    ["walked": walked, "of": of, "stopped": result?["stopped"] ?? "no answer in 4 h", "minutes": Int(Date().timeIntervalSince(begun) / 60), "freeMBBefore": freeBefore, "freeMBLowest": lowest,
-                    "newFailures": await js("return (window.__yoga2Failures?.() || []).filter(f => f.at >= '\(since)').map(f => `${f.module} ${f.code} ${f.stage || ''}`).slice(0, 20)") ?? NSNull()])
+                    "newFailures": await js("return (window.__yoga2Failures?.() || []).filter(f => f.at >= '\(since)').map(f => ({ what: `${f.module} ${f.code} ${f.stage || ''}`.trim(), at: f.at, repeats: f.repeats || 1, error: f.error ? { name: f.error.name, message: f.error.message, stack: String(f.error.stack || '').slice(0, 800) } : null, context: f.context })).slice(0, 20)") ?? NSNull()])
             await snapshot("self-test-round-\(round)"); writeReport()
         }
 

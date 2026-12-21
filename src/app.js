@@ -69,6 +69,7 @@ import { createMic, createHearing, micNeeded } from './devices/mic/index.js?v=0.
 import { captureRest } from './coach/show/show-rig.js?v=0.19.129';
 import { versioned } from './versioned.js?v=0.19.129';
 import { el, one, all } from './devices/display/dom.js?v=0.19.129';
+import { appOf, inApp } from './devices/platform/index.js?v=0.19.129';
 
 const runtimeLog=setupRuntimeLog({win:window,doc:document});
 // Full failures (message, stack, stage, context), kept across reloads: the debug bundle's `failures`.
@@ -135,11 +136,11 @@ const host = createHost({ fixed: reportEndpoint({ search: location.search, fallb
 // What was asked of the host, by path (#1650: the apps' self-test checks none was for players' own things; flow/custom.js).
 const hostAsked = []; for (const k of ['ask', 'send']) { const f = host[k]; if (typeof f === 'function') host[k] = (path, ...rest) => { hostAsked.push(String(path).split(/[?#]/)[0]); return f.call(host, path, ...rest); }; }
 // 我的街區 (flow/my-buildings.js): buildings of the player's own, made by Claude, fetched by their ID.
-const myBuildings = createMyBuildings({ closed: closedOn(window.__yoga2App), host, free: freeNow, grown: () => levels?.grown?.(), changed: () => levels?.redraw?.(), onRuntime: (type, data) => runtimeLog.record(type, data), onFailure: (module, code, data) => failureLog.record(module, code, data) });
+const myBuildings = createMyBuildings({ closed: closedOn(appOf()), host, free: freeNow, grown: () => levels?.grown?.(), changed: () => levels?.redraw?.(), onRuntime: (type, data) => runtimeLog.record(type, data), onFailure: (module, code, data) => failureLog.record(module, code, data) });
 setupDeveloper({ document }); // 開發者選項: the developer's parts of the menu (#1577)
 const awake = createAwake({ onRuntime: (type, data) => runtimeLog.record(type, data) });
-const custom = !noCustom(window.__yoga2App); // flow/custom.js: the iPhone app takes nothing made for one player
-window.__yoga2Custom = () => customReport({ app: window.__yoga2App, outfit: custom, pets: custom, buildings: !closedOn(window.__yoga2App), asked: hostAsked });
+const custom = !noCustom(appOf()); // flow/custom.js: the iPhone app takes nothing made for one player
+window.__yoga2Custom = () => customReport({ app: appOf(), outfit: custom, pets: custom, buildings: !closedOn(appOf()), asked: hostAsked });
 const myPets = createMyPets({ custom, host, along: pet => playMode?.setPet(pet), changed: () => levels?.redraw?.(), onRuntime: (type, data) => runtimeLog.record(type, data), onFailure: (module, code, data) => failureLog.record(module, code, data) }); // 寵物店 (issue 1220): the one that walks with her
 const myOutfit = createMyOutfit({ clothes, free: freeNow, base: () => (coachNow(coachName) || coachUnder(coachName))?.id || 'luna', host, changed: () => levels?.redraw?.(), onRuntime: (type, data) => runtimeLog.record(type, data), onFailure: (module, code, data) => failureLog.record(module, code, data) });
 let lights, playMode, levels, coachRest, coachModel, wearCoach, coachSource = null, lastPlay = 0, turn = 0; // coachSource: her GLB's url or saved Blob (issue 652)
@@ -448,7 +449,7 @@ frontOf(document, window).on({ // in front or in the background (devices/display
 $('coach-skeleton-toggle').addEventListener('change',()=>{if(!$('coach-skeleton-toggle').checked){coachSkeleton?.dispose();coachSkeleton=null;}});
 setupPackPanel();
 const fullscreenTools=setupFullscreenTools({document});
-const fullscreen=setupFullscreen({document,window,startActive:true,only:true,native:!window.__yoga2App,nativeOnFirstTap:!window.__yoga2App,onChange:active=>{fullscreenTools.setActive(active);resize(true);}});
+const fullscreen=setupFullscreen({document,window,startActive:true,only:true,native:!inApp(),nativeOnFirstTap:!inApp(),onChange:active=>{fullscreenTools.setActive(active);resize(true);}});
 posePanel = setupPosePanel({mouthWanted:()=>Boolean(voicePanel?.mediaStatus?.wanted) /* #1592 */,coachPoints:()=>{if(!state.ready||!coachSkeletonSource)return null;const s=coachSkeletonSource(),f=coachSkeletonSource.fingers?.()||{};for(const i in f)s.points[i]=f[i];return s;} /* issue 1445: her 17 points and her fingers */,scheduler,onZoomChange:cameraZoomChanged,onFailure:(module,code,data)=>{failureLog.record(module,code,data);if(module==='camera'&&isCodeLoadFailure(data?.error))cameraCodeFailed();},onHintChange:()=>{hintDisplay?.refresh();voicePanel?.refreshHints?.();},onEvaluationTiming:(start,end)=>taskLog.record('evaluation.cpu',start,end),getCaps:()=>adaptive.caps,onSourceFrame:()=>taskLog.point('camera.frame'),onTiming:d=>{if(d.durationMs>1000)adaptive.pressure('cpu','vision-latency');adaptive.recordCPU(Math.max(0,Number(d.timings?.poseMs)||0));if(d.accepted)taskLog.point('vision.frame');let end=performance.now();for(const [key,kind] of [['maskMs','mask.cpu'],['portraitMs','portrait.cpu'],['poseMs','pose.cpu'],['copyMs','copy.cpu']]){const ms=d.timings[key];if(Number.isFinite(ms)&&ms>=0){taskLog.record(kind,end-ms,end);end-=ms;}}},onObservation:(data,observation,stable)=>activityLog.pose(data,observation,stable),onRuntime:recordActivity,  onMediaState:()=>defaultMedia?.refresh(), getFrame: () => courseFrame(state.time), isPlaying: () => state.playing, isPowerSaving: () => state.powerSaving });
 // The apps' self-tests read the camera and pose state from here (nothing is sent anywhere).
 window.__yoga2Camera = () => posePanel.diagnostics;
@@ -475,8 +476,8 @@ function startScene(){
     console.error('Yoga2 initialization failed:',error);
     const code=scenePhase==='scheduler'?'SCENE_SCHEDULER_FAILED':scenePhase==='webgl-context'?'WEBGL_CONTEXT_FAILED':scenePhase.includes('download')?'SCENE_DOWNLOAD_FAILED':scenePhase.includes('decode')?'SCENE_DECODE_FAILED':'SCENE_SETUP_FAILED';
     sceneErrorInfo={phase:scenePhase,code,name:/^[a-zA-Z]+Error$/.test(error?.name||'')?error.name:'Error'};runtimeLog.record('scene-start-failed',sceneErrorInfo);failureLog.record('scene',code,{stage:scenePhase,error});
-    const again=window.__yoga2App?'請關掉 App 再重新打開':'請重新載入網頁'; // the app's own words (#1577: 「分頁」「更新網頁」 in an app)
-    const detail=scenePhase==='scheduler'?`3D 畫面沒有準備好，${again}。`:scenePhase==='webgl-context'?`無法建立 3D 畫面，請先關掉其他用到 3D 的${window.__yoga2App?' App':'分頁'}，${again}。`:scenePhase.includes('download')?'3D 模型下載失敗，請確認網路後重試。':scenePhase.includes('decode')?`3D 模型讀取失敗，${again}。`:`3D 場景設定失敗，${again}。`;
+    const again=inApp()?'請關掉 App 再重新打開':'請重新載入網頁'; // the app's own words (#1577: 「分頁」「更新網頁」 in an app)
+    const detail=scenePhase==='scheduler'?`3D 畫面沒有準備好，${again}。`:scenePhase==='webgl-context'?`無法建立 3D 畫面，請先關掉其他用到 3D 的${inApp()?' App':'分頁'}，${again}。`:scenePhase.includes('download')?'3D 模型下載失敗，請確認網路後重試。':scenePhase.includes('decode')?`3D 模型讀取失敗，${again}。`:`3D 場景設定失敗，${again}。`;
     showError('暫時無法載入 3D 教練',detail,code);
   });
 }

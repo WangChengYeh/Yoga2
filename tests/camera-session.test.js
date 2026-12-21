@@ -175,3 +175,13 @@ test('issue 1355 (「人體 Camera 一段時間後會卡住」): the system paus
   const d = h.session.diagnostics; assert.deepEqual([d.videoPauses, d.videoResumes, d.lastPlayError], [2, 1, 'NotAllowedError']);
   h.session.stop(); h.video.paused = true; const was = plays; h.session.keepPlaying(h.session.epoch); assert.equal(plays, was, 'a camera turned off stays off');
 });
+// issue 1664: failedInARow was never reset: after the camera gave up once, a new start stopped again at its first failed frame.
+test('issue 1664: a new start counts its own failures; one failed frame does not stop it', async () => {
+  const { INFERENCE_GIVE_UP } = await import('../src/devices/body-camera/session.js');
+  const h = harness(); h.engine.detect = async () => {throw new Error('inference failed');};
+  await h.session.start();
+  for (let i = 1; i <= INFERENCE_GIVE_UP; i++) await h.frame(1000 * i);
+  assert.equal(h.session.phase, 'error');
+  await h.session.start(); assert.equal(h.session.phase, 'active');
+  await h.frame(1000 * (INFERENCE_GIVE_UP + 1)); assert.equal(h.session.phase, 'active', 'one failed frame after a new start is dropped');
+});

@@ -205,3 +205,20 @@ test('the app says begun every frame a lesson plays',()=>{
  const app=readFileSync(new URL('../src/app.js',import.meta.url),'utf8');
  assert.match(app,/if \(state\.playing\) defaultMedia\?\.begun\(\);/);
 });
+
+// issue 1664: begun() runs from the animation loop, not a tap. A camera refused then (the iPhone wants a tap) is not the person's
+// 「不允許」: the person's next tap asks again. Before, it was marked as theirs and no tap ever asked.
+test('issue 1664: a lesson begun without a tap: a refusal then is not the person\'s, the next tap asks again',()=>{
+ const nodes=new Map(),saved={},events={},calls=[];
+ const node=id=>{if(!nodes.has(id))nodes.set(id,{hidden:false,listeners:{},dataset:{},addEventListener(type,fn){this.listeners[type]=fn;}});return nodes.get(id);};
+ const document={hidden:false,getElementById:node,addEventListener:(type,fn)=>events[type]=fn};
+ let cam={phase:'idle',open:false};
+ const camera={get mediaStatus(){return cam;},start(){calls.push('camera');cam={phase:'error',open:false,error:'NotAllowedError'};return Promise.resolve();},stop(){}};
+ const voice={mediaStatus:{phase:'off',active:false},enableListening(){},disableListening(){}};
+ const wishStore=mediaWishStore(()=>({getItem:k=>saved[k]??null,setItem:(k,v)=>{saved[k]=v;}}),undefined,false);
+ const c=setupDefaultMedia({document,camera,voice,wishStore,setInterval:()=>null});
+ c.begun();c.check();assert.equal(c.wish,true);assert.deepEqual(calls,['camera']);
+ events.click({target:{closest:()=>null}});
+ assert.deepEqual(calls,['camera','camera'],'the person\'s tap asks again');
+ c.dispose();
+});

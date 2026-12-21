@@ -3,12 +3,13 @@
 // diagnostics and the sound diagnostics. They are for whoever works on the app: shown only with 開發者選項 on. The apps
 // start with it off; the web page, where the app is made and checked, with it on. The person's choice is kept.
 // The one place that says what is a developer's; the page's look hides them (style.css body.developer-off).
+import { inApp } from './platform/index.js?v=0.19.129';
 export const DEVELOPER_KEY = 'yoga2.developer.v1';
 /** The menu's parts that are a developer's (ids, or a class with a dot). */
 export const DEVELOPER_ONLY = Object.freeze(['performance-options', 'task-performance', 'camera-debug-control', '.ai-context-label', 'ai-context-status', 'local-ai-details', 'audio-details']);
 export function developerOn({ storage = globalThis.localStorage, win = globalThis.window } = {}) {
   let saved = null; try { saved = storage?.getItem(DEVELOPER_KEY); } catch { /* private mode */ }
-  return saved === 'on' ? true : saved === 'off' ? false : !win?.__yoga2App;
+  return saved === 'on' ? true : saved === 'off' ? false : !inApp(win);
 }
 /** The switch (#developer-toggle) and the page's look. */
 export function setupDeveloper({ document, storage = globalThis.localStorage, win = globalThis.window } = {}) {

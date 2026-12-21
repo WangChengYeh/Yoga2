@@ -3,7 +3,7 @@ import { pairedFrame, viewportDiagnostics, reportFiles, reportIsLocal } from './
 import { nativeSaver, saveFile, savedMessage } from './save-file.js?v=0.19.129';
 import { staleFiles } from '../versioned.js?v=0.19.129';
 import { el } from '../devices/display/dom.js?v=0.19.129';
-import { hostHeaders, createHost, HOST_FILE } from '../devices/net/host.js?v=0.19.129';
+import { hostHeaders, createHost, HOST_FILE, untilAnswer } from '../devices/net/host.js?v=0.19.129';
 
 /** The window the screenshot's copy is laid out in: the stage's own size on screen, never the keyboard-shortened window. */
 export const stageWindow=rect=>({windowWidth:Math.round(rect.width),windowHeight:Math.round(rect.height)});
@@ -164,7 +164,7 @@ export function setupReportPanel({capture,endpoint,addressFile=REPORT_URL_FILE,w
       if(!target){message('回報服務現在沒有開。請按「下載除錯包」，再自己附到 GitHub issue。');finish();return;}
       const zip=report.files.find(file=>file.name==='report.zip')?.blob;if(!zip)throw new Error('回報缺少 ZIP');
       message(reportIsLocal(target)?`正在傳送回報（測試：送到這台電腦的 ${new URL(target).host}）…`:'正在傳送回報…');onEvent('report-send',{phase:'start'});
-      const response=await win.fetch(`${target.replace(/\/$/,'')}/api/report`,{method:'POST',headers:{...hostHeaders(target),'Content-Type':'application/zip','X-Report-Id':report.id,...(note?{'X-Report-Note':encodeURIComponent(note)}:{})},body:zip});
+      const response=await untilAnswer((...a)=>win.fetch(...a),`${target.replace(/\/$/,'')}/api/report`,{method:'POST',headers:{...hostHeaders(target),'Content-Type':'application/zip','X-Report-Id':report.id,...(note?{'X-Report-Note':encodeURIComponent(note)}:{})},body:zip});
       const result=await response.json().catch(()=>({}));
       if(response.status===429)retryAt=now()+Math.max(1,Number(result.wait)||30)*1000; // as long as the server says (issue 1322: ten minutes each time)
       if(!response.ok)throw new Error(result.error||`HTTP ${response.status}`);
@@ -183,7 +183,7 @@ export function setupReportPanel({capture,endpoint,addressFile=REPORT_URL_FILE,w
       let target=endpoint;if(!target&&addressFile)target=await publishedEndpoint(win,addressFile);
       if(!target)return {ok:false,why:'回報服務現在沒有開，晚一點再試。'};
       const note=`AI 回答回報：${text}`.replace(/\s+/g,' ').slice(0,80);
-      const response=await win.fetch(`${target.replace(/\/$/,'')}/api/report`,{method:'POST',headers:{...hostHeaders(target),'Content-Type':'application/zip','X-Report-Id':id,'X-Report-Note':encodeURIComponent(note)},body:zip});
+      const response=await untilAnswer((...a)=>win.fetch(...a),`${target.replace(/\/$/,'')}/api/report`,{method:'POST',headers:{...hostHeaders(target),'Content-Type':'application/zip','X-Report-Id':id,'X-Report-Note':encodeURIComponent(note)},body:zip});
       if(!response.ok)return {ok:false,why:response.status===429?'回報太頻繁，請稍後再試。':'回報沒有送出，晚一點再試。'};
       onEvent('report-answer',{phase:'done'});return {ok:true};
     }catch{onEvent('report-answer',{phase:'failed'});return {ok:false,why:'回報沒有送出，晚一點再試。'};}

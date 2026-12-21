@@ -24,6 +24,18 @@ export const hostHeaders = base => { try { return /(^|\.)ngrok(-free)?\.(app|dev
 
 /** #1595: the host's address file gives up after this long, so a café Wi-Fi's sign-in page cannot hold 回報問題 for minutes. */
 export const HOST_READ_MS = 12000;
+/** #1665: how long a request to the host waits for its answer to begin (a slow host, a tunnel that hangs) before 「主機沒有回應」.
+ *  Only the wait for the answer: once it begins the clock stops, so a large file taken or a picture sent is never cut off. */
+export const HOST_ANSWER_MS = 60000;
+export const NO_ANSWER = '主機沒有回應';
+/** fetch, giving up when no answer has begun within ms (#1665). The one way every request to the host waits. */
+export async function untilAnswer(fetch, url, options = {}, ms = HOST_ANSWER_MS) {
+  const stop = typeof AbortController === 'function' ? new AbortController() : null; let late = false;
+  const timer = stop ? setTimeout(() => { late = true; stop.abort(); }, ms) : null;
+  try { return await fetch(url, stop ? { ...options, signal: stop.signal } : options); }
+  catch (error) { throw late ? new Error(NO_ANSWER) : error; }
+  finally { clearTimeout(timer); }
+}
 export function createHost({ fixed = '', file = HOST_FILE, backup = file === HOST_FILE ? HOST_FILE_BACKUP : '', fetch = (...a) => globalThis.fetch(...a), atob = s => globalThis.atob(s), now = () => Date.now(), player = () => playerId() } = {}) {
   // known: the addresses that answered when last published (report-url.json urls, ngrok first; url alone from an older host), issue 「2 tunnels」.
   let known = [], at = -Infinity, answered = '';
@@ -45,7 +57,7 @@ export function createHost({ fixed = '', file = HOST_FILE, backup = file === HOS
     for (const again of [false, true]) {
       for (const base of await addresses(again)) {
         if (tried.has(base)) continue; tried.add(base);
-        try { const r = await fetch(base + path, { ...options, headers: { ...hostHeaders(base), ...(options.headers || {}) } }); if (!gone(r)) { answered = base; return r; } last = new Error(`HTTP ${r.status} from ${base}`); } catch (error) { last = error; }
+        try { const r = await untilAnswer(fetch, base + path, { ...options, headers: { ...hostHeaders(base), ...(options.headers || {}) } }); if (!gone(r)) { answered = base; return r; } last = new Error(`HTTP ${r.status} from ${base}`); } catch (error) { last = error; }
       }
     }
     throw last || new Error('the host is not there');
