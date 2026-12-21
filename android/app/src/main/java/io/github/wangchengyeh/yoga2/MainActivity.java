@@ -169,6 +169,6 @@ public class MainActivity extends Activity {
     @Override public void onWindowFocusChanged(boolean focus) { super.onWindowFocusChanged(focus); if (focus) immersive(); }
     @Override public void onBackPressed() { if (webView.canGoBack()) webView.goBack(); else super.onBackPressed(); }
     @Override protected void onPause() { super.onPause(); speech.pause(); webView.onPause(); }
-    @Override protected void onResume() { super.onResume(); webView.onResume(); }
+    @Override protected void onResume() { super.onResume(); webView.onResume(); speech.resume(); }
     @Override protected void onDestroy() { speech.release(); tts.release(); llm.release(); webView.destroy(); super.onDestroy(); }
 }
