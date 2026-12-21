@@ -8,7 +8,7 @@ test('in the iPhone app the app is told once each way, never the browser', () =>
   const told = [], asked = [];
   const awake = createAwake({ window: { webkit: { messageHandlers: { yoga2Awake: { postMessage: (v) => told.push(v) } } }, navigator: { wakeLock: { request: async () => { asked.push(1); return {}; } } } }, document: { addEventListener() {} } });
   awake.set(true); awake.set(true); awake.set(1); awake.set(false); awake.set(0);
-  assert.deepEqual(told, [true, false]); assert.deepEqual(asked, []);
+  assert.deepEqual(told, [false, true, false], 'off once at the start (#1663), then once each way'); assert.deepEqual(asked, []);
 });
 
 test('in a browser: a screen wake lock while it plays, asked again when the page is back, let go when it stops', async () => {
@@ -40,7 +40,7 @@ test('the app asks while a lesson or a show plays; the iPhone app listens', () =
 test('the apps are packed without the web\'s AI; the build carries one MediaPipe loader', () => {
   for (const f of ['ios/package.sh', 'mac/package.sh', 'android/package.sh']) assert.match(readFileSync(new URL('../' + f, import.meta.url), 'utf8'), /rm -rf "\$WEB\/vendor\/litert-lm\/wasm"/, f);
   assert.equal(readFileSync(new URL('../ios/package.sh', import.meta.url), 'utf8').match(/rm -rf "\$WEB\/vendor\/litert-lm\/wasm"/g).length, 2, 'the store archive and the plain build');
-  const build = readFileSync(new URL('../scripts/build.mjs', import.meta.url), 'utf8'); assert.match(build, /_module_internal/);
+  const build = readFileSync(new URL('../scripts/vendor-web.mjs', import.meta.url), 'utf8'); assert.match(build, /_module_internal/); // the build's and the Pages root's one list (issue 1597)
   const core = readFileSync(new URL('../src/coach/watch/pose-core.js', import.meta.url), 'utf8');
   assert.doesNotMatch(core, /forVisionTasks\([^)]*,\s*true\)/, 'the module loader is not asked for');
 });

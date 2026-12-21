@@ -1,7 +1,6 @@
 package io.github.wangchengyeh.yoga2
 
 import android.app.ActivityManager
-import android.app.AlertDialog
 import android.app.DownloadManager
 import android.net.Uri
 import android.content.Context
@@ -114,6 +113,7 @@ class NativeLLM(private val activity: MainActivity, private val webView: WebView
     when (msg.optString("cmd")) {
       "probe" -> reply(id, probe())
       "load" -> worker.execute { load(id, msg) }
+      "pick" -> worker.execute { pick(id, msg) }
       "generate" -> worker.execute { generate(id, msg) }
       "cancel" -> cancel(msg.optInt("target"))
       "unload" -> worker.execute { closeEngine() } // issue 1189: only during yoga; after a load under way
@@ -158,29 +158,34 @@ class NativeLLM(private val activity: MainActivity, private val webView: WebView
     closeEngine()
     val candidates = msg.optJSONArray("candidates") ?: JSONArray()
     val contextWindow = msg.optInt("contextWindow", 2048).coerceIn(1024, 4096)
+    // #1661: the page asks before any download (its 「允許下載 AI 模型」 button, the same on every platform); the app shows no
+    // question of its own. Without the OK only what is here is tried; a model that must be downloaded ends the load as
+    // MODEL_NEEDS_OK with its size, the button's code.
+    val allowDownload = msg.optBoolean("allowDownload", false)
+    var needsOK = -1L
     val errors = ArrayList<String>()
     for (i in 0 until candidates.length()) {
       val c = candidates.getJSONObject(i)
       val name = c.getString("file"); val backendName = c.getString("backend")
       if (backendName == "system") {
-        when (loadNano(id)) {
+        when (loadNano(id, allowDownload)) {
           Download.DONE -> {
             running = c
             prefs.edit().putString(REMEMBERED, "system|system|$version").apply()
             Log.i(TAG, "using Gemini Nano")
             reply(id, JSONObject().put("file", "system").put("backend", "system").put("contextWindow", contextWindow)); return
           }
-          Download.DECLINED -> { fail(id, "DOWNLOAD_DECLINED", "沒有下載手機內建 AI；固定的語音指令仍可使用。"); return }
+          Download.NEEDS_OK -> { needsOK = maxOf(needsOK, 0L); continue }
           // Not remembered as failed: the phone may get Gemini Nano with a system update.
-          Download.FAILED -> { errors += "Gemini Nano: ${nanoStatus.optString("status")} ${nanoStatus.optString("reason")}".trim(); continue }
+          Download.FAILED, Download.CANCELLED -> { errors += "Gemini Nano: ${nanoStatus.optString("status")} ${nanoStatus.optString("reason")}".trim(); continue }
         }
       }
       val file = File(folder, name)
       if (!file.exists()) {
-        when (download(id, c, file)) {
+        when (download(id, c, file, allowDownload)) {
           Download.DONE -> {}
-          Download.DECLINED -> { fail(id, "DOWNLOAD_DECLINED", "沒有下載 AI 模型；固定的語音指令仍可使用。"); return }
-          Download.FAILED -> { errors += "$name: download failed"; continue }
+          Download.NEEDS_OK -> { needsOK = maxOf(needsOK, c.optLong("bytes")); continue }
+          Download.FAILED, Download.CANCELLED -> { errors += "$name: download failed"; continue }
         }
       }
       progress(id, 1.0, "載入 ${c.optString("label")}（${backendName.uppercase()}）…")
@@ -208,18 +213,33 @@ class NativeLLM(private val activity: MainActivity, private val webView: WebView
         Log.w(TAG, "load failed: $name on $backendName", t)
       }
     }
+    if (needsOK >= 0) return send(JSONObject().put("id", id).put("type", "error").put("code", "MODEL_NEEDS_OK")
+      .put("message", "the model download needs the person's OK").put("bytes", needsOK))
     fail(id, "LOAD_FAILED", errors.joinToString("; ").ifEmpty { "no candidates" }.take(400))
   }
 
-  private enum class Download { DONE, DECLINED, FAILED }
+  // 「從本機檔案載入」 (#1661: asked in the page, no longer in the app's dialog): the person picks the model file on the phone
+  // (e.g. in 下載, the person 2026-12-12: 「Download Gemma into Android and then local file」); it is copied and checked
+  // like a download. Loading then goes on as usual (the file is here).
+  private fun pick(id: Int, msg: JSONObject) {
+    val c = msg.optJSONObject("candidate") ?: return fail(id, "PICK_FAILED", "no model given")
+    val name = c.optString("file").takeIf { it.endsWith(".litertlm") && !it.contains('/') } ?: return fail(id, "PICK_FAILED", "not a model file")
+    when (fromPhone(id, c, File(folder, name))) {
+      Download.DONE -> reply(id, JSONObject().put("file", name))
+      Download.CANCELLED -> fail(id, "PICK_CANCELLED", "no file chosen")
+      else -> fail(id, "PICK_FAILED", "not this model (size or checksum)")
+    }
+  }
+
+  private enum class Download { DONE, NEEDS_OK, CANCELLED, FAILED }
 
   // Gemini Nano ready to answer: the system fetches it first when it has to (after the person's OK).
-  private fun loadNano(id: Int): Download {
+  private fun loadNano(id: Int, allowDownload: Boolean): Download {
     if (skipSystem) return Download.FAILED
     return try {
       val model = nanoModel()
       var status = runBlocking { withTimeout(10_000) { model.checkStatus() } }
-      if (status == FeatureStatus.DOWNLOADABLE && askDownload(NANO_NAME, 0) != Choice.DOWNLOAD) return Download.DECLINED
+      if (status == FeatureStatus.DOWNLOADABLE && !allowDownload) return Download.NEEDS_OK
       if (status == FeatureStatus.DOWNLOADABLE || status == FeatureStatus.DOWNLOADING) {
         progress(id, 0.0, "系統正在下載 $NANO_NAME…")
         runBlocking {
@@ -249,7 +269,7 @@ class NativeLLM(private val activity: MainActivity, private val webView: WebView
   // while the app is in the background or closed (issue 213: 「即使app/web 被丟到背景，download 2G
   // LLM 不應該被中斷？至少app 要可以」); the phone shows its progress in the notifications. Asked
   // once: a download already started (the app was closed meanwhile) is waited for, not asked again.
-  private fun download(id: Int, c: JSONObject, file: File): Download {
+  private fun download(id: Int, c: JSONObject, file: File, allowDownload: Boolean): Download {
     val url = c.optString("url").takeIf { it.startsWith("https://") } ?: return Download.FAILED
     val bytes = c.optLong("bytes"); val sha = c.optString("sha256"); val label = c.optString("label")
     val part = File(folder, file.name + ".part")
@@ -258,11 +278,7 @@ class NativeLLM(private val activity: MainActivity, private val webView: WebView
     var job = prefs.getLong(key, -1L)
     if (job >= 0 && state(dm, job)?.first?.let { it == DownloadManager.STATUS_FAILED } != false) { dm.remove(job); job = -1L; prefs.edit().remove(key).apply() }
     if (job < 0 && part.length() != bytes) {
-      when (askDownload(label, bytes)) {
-        Choice.NO -> return Download.DECLINED
-        Choice.LOCAL -> return fromPhone(id, c, file)
-        Choice.DOWNLOAD -> {}
-      }
+      if (!allowDownload) return Download.NEEDS_OK
       part.delete()
       val request = DownloadManager.Request(Uri.parse(url))
         .setTitle("Yoga Avatar 3D City：下載 AI 模型")
@@ -300,26 +316,6 @@ class NativeLLM(private val activity: MainActivity, private val webView: WebView
       else row.getInt(row.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS)) to row.getLong(row.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR))
     }
 
-  private enum class Choice { DOWNLOAD, LOCAL, NO }
-  // 下載, or 從手機檔案: a model file already on the phone, e.g. in Download (the person, 2026-12-12:
-  // 「Download Gemma into Android and then local file」).
-  private fun askDownload(label: String, bytes: Long): Choice {
-    val answer = java.util.concurrent.atomic.AtomicReference(Choice.NO); val done = CountDownLatch(1)
-    main.post {
-      AlertDialog.Builder(activity)
-        .setTitle("下載本機 AI 模型")
-        .setMessage(if (bytes > 0) "$label，約 ${"%.1f".format(bytes / 1e9)} GB。下載一次後可以離線使用。建議連 Wi-Fi。已經有模型檔，按「從手機檔案」選它。"
-          else "$label 由手機系統下載和更新，下載一次後可以離線使用。建議連 Wi-Fi。")
-        .setPositiveButton("下載") { _, _ -> answer.set(Choice.DOWNLOAD); done.countDown() }
-        .setNegativeButton("先不要") { _, _ -> done.countDown() }
-        .apply { if (bytes > 0) setNeutralButton("從手機檔案") { _, _ -> answer.set(Choice.LOCAL); done.countDown() } }
-        .setOnCancelListener { done.countDown() }
-        .show()
-    }
-    done.await()
-    return answer.get()
-  }
-
   // The file the person picks is copied into the app's models folder, then checked like a download
   // (same size and checksum as the manifest), so a wrong file is never loaded.
   private fun fromPhone(id: Int, c: JSONObject, file: File): Download {
@@ -327,7 +323,7 @@ class NativeLLM(private val activity: MainActivity, private val webView: WebView
     val chosen = java.util.concurrent.atomic.AtomicReference<android.net.Uri?>(null); val done = CountDownLatch(1)
     main.post { activity.pickFile { uri -> chosen.set(uri); done.countDown() } }
     done.await()
-    val uri = chosen.get() ?: return Download.DECLINED
+    val uri = chosen.get() ?: return Download.CANCELLED
     val part = File(folder, file.name + ".part")
     return try {
       progress(id, 0.0, "複製 ${c.optString("label")}…")

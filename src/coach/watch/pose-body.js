@@ -13,6 +13,8 @@ const usable = (p) => p && [p.x, p.y, p.z].every(Number.isFinite) && (p.visibili
 
 // The coach's front thigh in a lunge (as src/rig.js: thigh and shin about the same length, shin upright).
 const lungeThigh = (stride) => Math.acos(Math.max(-1, Math.min(1, 2 * Math.cos(stride) - 1)));
+/** #1670: the ankles' gap, over the shoulders' width, below which knees caving in is not judged (feet together). */
+export const KNEES_IN_MIN_FEET = 0.5;
 export function bodyTarget(motion) {
   const fold = motion.fold || 0, knee = motion.knee || 0, twist = motion.twist || 0, stride = motion.lunge?.stride || 0;
   const target = { fold: null, knee: null, frontKnee: null, twist: null };
@@ -102,7 +104,9 @@ export function bodyMetrics(world, { points = null, aspect = 1, standing = null,
   // a lunge's front knee drawn toward the middle from over its ankle (frontKneeIn: over the shoulders' width).
   if (target?.knee !== null && target?.knee !== undefined && inView(points, 11, 12, 25, 26, 27, 28)) {
     const knees = Math.abs(points[25].x - points[26].x), ankles = Math.abs(points[27].x - points[28].x);
-    if (ankles > 1e-3) out.kneesIn = Math.max(0, 1 - knees / ankles);
+    // #1670: feet together (ankles' gap near 0) made any noise a cave-in. Judged only with the feet at least half the shoulders'
+    // width apart (KNEES_IN_MIN_FEET), as a squat stands.
+    if (ankles * aspect / spread(points, aspect) >= KNEES_IN_MIN_FEET) out.kneesIn = Math.max(0, 1 - knees / ankles);
   }
   if (target?.frontKnee && inView(points, 11, 12, 23, 24, 25, 26, 27, 28)) {
     const left = target.frontKnee.side === 'left', knee = points[left ? 25 : 26], ankle = points[left ? 27 : 28], middle = (points[23].x + points[24].x) / 2;

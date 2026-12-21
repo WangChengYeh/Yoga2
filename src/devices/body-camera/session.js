@@ -1,15 +1,18 @@
 import { CAMERA_FPS } from '../stage-camera/camera-settings.js?v=0.19.133';
 import { whereToAllow } from '../permission-help.js?v=0.19.133';
+import { inApp } from '../platform/index.js?v=0.19.133';
 /** Failed detections in a row before the camera is stopped (#1587); one or two are dropped frames. */
 export const INFERENCE_GIVE_UP = 4;
 export function cameraMessage(error) {
+  // #1577: an app has no browser to change: its words are the app's.
+  const app = inApp();
   const messages = {
     NotAllowedError: `未取得相機權限。${whereToAllow('相機')}，或繼續使用不開相機的帶練。`,
     NotFoundError: '找不到可用相機，仍可使用一般帶練。',
     NotReadableError: '相機可能正被其他 App 使用，請關閉後再試。',
-    OverconstrainedError: '相機無法使用這個設定，請換新版瀏覽器再試。',
-    SecurityError: '相機需要 HTTPS 安全網頁，請用正式網站開啟。',
-    UnsupportedError: '這個瀏覽器無法開啟相機，請改用 Safari 或 Chrome。',
+    OverconstrainedError: app ? '相機無法使用這個設定，請關掉 App 再重新打開。' : '相機無法使用這個設定，請換新版瀏覽器再試。',
+    SecurityError: app ? '相機無法開啟，請關掉 App 再重新打開。' : '相機需要 HTTPS 安全網頁，請用正式網站開啟。',
+    UnsupportedError: app ? '這台裝置無法開啟相機，仍可使用一般帶練。' : '這個瀏覽器無法開啟相機，請改用 Safari 或 Chrome。',
   };
   return messages[error?.name] || '姿勢觀察無法啟動或已中斷，請重試；一般帶練仍可使用。';
 }

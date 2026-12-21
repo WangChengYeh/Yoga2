@@ -17,6 +17,9 @@
   - Rule (the person, 2026-12-10): **built in → used at once; only an extra download is asked.**
     Apple's model still getting ready (`notReady`): the app waits up to 2 minutes for it before Gemma 4
     (which would ask for 2.6 GB). Gemini Nano the system has to fetch (`DOWNLOADABLE`): asked first.
+    Asked in the page, not by the app (issue 1661): until the person presses 「允許下載 AI 模型」 the Android
+    app downloads nothing and ends the load as `MODEL_NEEDS_OK` with the size; once pressed it downloads
+    with no question of its own. A model file on the phone: `__yoga2NativeLLM.pickFile` (the app's file picker).
   - Context window: Apple Intelligence 4,096 tokens (measured, `contextSize`; 600 Chinese characters
     are about 500 tokens); Gemini Nano about 4,000 (`getTokenLimit()`, per Google's page). The page asks
     for 2,048 (`DEFAULT_CONTEXT_WINDOW`), so both fit.
@@ -93,7 +96,10 @@ All four apps behave the same:
   page script (`android/app/src/main/assets/speech-shim.js`, the one copy all
   four apps use; Mac and iPhone load it behind their WebKit message handler)
   gives the page a `webkitSpeechRecognition` backed by the system. Its contract
-  (and the voice shim's) is tested in `tests/app-shims.test.js`. On Windows
+  (and the voice shim's) is tested in `tests/app-shims.test.js`. Android serves
+  the shims and `window.__yoga2App` as the first script of each page it serves
+  (`AppHead.java`, issue 1657), so they are there before any page code on every
+  WebView, old ones included. On Windows
   `stop()` ends with what was heard so far and `abort()` with `aborted`.
   - Android phones with **no recognition service at all** (Chinese ROMs without Google, e.g. OnePlus
     ColorOS) use the app's own recognizer instead (`LocalSpeech.java`): sherpa-onnx 2.0.4

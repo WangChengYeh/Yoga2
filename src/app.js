@@ -314,11 +314,11 @@ async function init() {
       model = await loadCoachModel(coachModelUrl, { ...coachFit, onProgress: p => loadingScreen.detail(downloadText(p)),
         // Issue 761: each break and where it went on, so one bundle tells what the network did.
         onEvent: ({ phase, got, total, tries, ms, error }) => { const code = `${got}/${total}:${tries}:${ms}ms`; if (error) { loadingScreen.detail(`網路中斷，會從 ${(got / 1e6).toFixed(1)} MB 接著下載。`); failureLog.record('scene', phase === 'stalled' ? 'COACH_DOWNLOAD_STALLED' : 'COACH_DOWNLOAD_BROKEN', { stage: code, error }); } },
-        onDownloaded: () => { loadingScreen.detail('角色已下載，正在準備材質與骨架。'); scenePhase = 'model-decode'; } });
+        onDownloaded: () => { loadingScreen.detail('Luna 已載入，正在準備材質與骨架。'); scenePhase = 'model-decode'; } });
     } else fitCoachModel(model, coachFit);
     // iOS 27 compiles her shader about ten times slower than iOS 17 (16-19 s on the simulator).
     // Compiled in one blocking call, Safari gives up and drops the 3D ("3D 畫面已暫停"); the
-    // iPhone sat on 「正在準備你的練習空間」. Compile it in the background first
+    // iPhone sat on the loading title (then 「正在準備你的練習空間」). Compile it in the background first
     // (KHR_parallel_shader_compile), with the stage's lights, and only then add her.
     coachName = name; callCoach(name); clothes.arrive(model);
     scenePhase='shader-compile';

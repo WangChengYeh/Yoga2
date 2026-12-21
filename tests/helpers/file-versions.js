@@ -2,7 +2,8 @@
 // asked (scripts/check-file-versions.mjs and scripts/release-test.mjs; the person, 2026-12-16: 「release check 要加」).
 // A file without it stays in the browser up to 10 minutes after an update: new code with an old coach or venue.
 //   requests  [{ url, initiator }] as Chrome's Network.requestWillBeSent gives them
-// Not files of the release: the page itself, its icon, a question to the server (check=, probe=, refresh=).
+// Not files of the release: the page itself, its icon, a question to the server (check=, probe=, refresh=), and the Pages
+// root's libraries, whose versions are in their folder's name (vendor/libs-<three>-<mediapipe>-<html2canvas>/, issue 1597).
 // The coach and the levels' packs carry the hash of their content instead (?v=h-…, issue 761): right when it is the repo's file's hash.
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -15,7 +16,8 @@ export function looseFiles(requests, origin, version, hashOf = contentHash) {
   const out = new Map();
   for (const { url, initiator } of requests) {
     let u; try { u = new URL(url); } catch { continue; }
-    if (!/^https?:$/.test(u.protocol) /* blob: is in the page's memory */ || u.origin !== origin || /\/$|favicon|report-url/.test(u.pathname) || /[?&](check|probe|refresh)=/.test(u.search)) continue;
+    if (!/^https?:$/.test(u.protocol) /* blob: is in the page's memory */ || u.origin !== origin || /\/$|favicon|report-url/.test(u.pathname) || /[?&](check|probe|refresh)=/.test(u.search)
+      || /^\/vendor\/libs-\d+\.\d+\.\d+-\d+\.\d+\.\d+-\d+\.\d+\.\d+\//.test(u.pathname) /* the libraries' versions are in the folder's name (issue 1597) */) continue;
     const v = u.searchParams.get('v') || u.searchParams.get('version');
     if (v?.startsWith('h-') && v === hashOf(u.pathname)) continue;
     if (v !== version && !out.has(u.pathname)) out.set(u.pathname, { file: u.pathname, version: v || 'none', by: askedBy(initiator, origin) });

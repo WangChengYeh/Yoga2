@@ -39,12 +39,36 @@ final class CallAudio {
     /** True while the coach's voice must play as call audio. */
     static volatile boolean on;
 
-    CallAudio(Context context) { this.context = context.getApplicationContext(); audio = (AudioManager) context.getSystemService(Context.AUDIO_SERVICE); }
+    /** #1635: the phone's calls (ringing, answered, another app's), from its audio mode. */
+    private final PhoneCall call = new PhoneCall(AudioManager.MODE_NORMAL, AudioManager.MODE_IN_COMMUNICATION);
+    /** Told on the main thread when a call takes the audio (true) and when it gives it back (false): SpeechBridge. */
+    private java.util.function.Consumer<Boolean> onCall = taken -> { };
+
+    CallAudio(Context context) {
+        this.context = context.getApplicationContext(); audio = (AudioManager) context.getSystemService(Context.AUDIO_SERVICE);
+        try { audio.addOnModeChangedListener(this.context.getMainExecutor(), this::modeChanged); } catch (Exception ignored) { }
+    }
+
+    void onCall(java.util.function.Consumer<Boolean> then) { onCall = then; }
+    /** A call is using the phone's audio: no listening and no call mode of ours until it ends. */
+    boolean callBusy() { return call.busy(); }
+
+    /** #1635: a call rang (a banner: the app stays in front and the page goes on), was answered, or another app called. Our
+     *  call mode is the phone app's now: our state and volume are let go without touching the mode, and listening waits;
+     *  when the call is over, listening comes back (as the iPhone app does after an interruption). */
+    private void modeChanged(int reported) {
+        // The mode now, not the one reported: the report is posted, and our own call mode left meanwhile must not read as a call.
+        int mode = audio.getMode();
+        int change = call.modeChanged(mode, active && mode == AudioManager.MODE_IN_COMMUNICATION);
+        if (change == PhoneCall.SAME) return;
+        if (change == PhoneCall.TAKEN) let(false);
+        onCall.accept(change == PhoneCall.TAKEN);
+    }
 
     /** Listening starts (or goes on): enter call mode, or stay in it. */
     void enter() {
         main.removeCallbacks(leave);
-        if (active) return;
+        if (active || call.busy()) return;
         try {
             audio.setMode(AudioManager.MODE_IN_COMMUNICATION);
             // Out loud unless something is plugged in or paired: only replace the earpiece.
@@ -65,7 +89,11 @@ final class CallAudio {
     private void leaveAfterSentence() { if (TtsBridge.speaking) { main.postDelayed(leave, 1000); return; } leaveNow(); }
 
     /** Listening is over (off, in the background, closed): the phone gets its own sound back. */
-    void leaveNow() {
+    void leaveNow() { let(true); }
+
+    /** Our call mode let go: the coach's level kept, the phone's call volume put back; normal: also the phone's mode
+     *  (not while a call has it). */
+    private void let(boolean normal) {
         main.removeCallbacks(leave); main.removeCallbacks(level);
         on = false;
         if (!active) return;
@@ -76,19 +104,21 @@ final class CallAudio {
                 audio.setStreamVolume(AudioManager.STREAM_VOICE_CALL, phoneVolume, 0);
             }
             audio.clearCommunicationDevice();
-            audio.setMode(AudioManager.MODE_NORMAL);
+            if (normal && !call.busy()) audio.setMode(AudioManager.MODE_NORMAL);
         } catch (Exception ignored) { }
         phoneVolume = -1;
     }
 
     boolean active() { return active; }
 
-    /** #1630: headphones on (Bluetooth, wired, USB): the coach's voice cannot reach the microphone, so no call mode is needed,
-     *  and staying out of it keeps Bluetooth in high quality and the volume keys on the music. */
+    /** #1630 / #1660: headphones on: the coach's voice cannot reach the microphone, so no call mode is needed (and the volume
+     *  keys stay on the music). Only what is surely worn: wired, USB, an LE Audio headset, a hearing aid. Classic Bluetooth
+     *  (A2DP, SCO) is a headset, a speaker or a car alike, and telling them apart needs a Bluetooth permission the app does not
+     *  ask for: a speaker or a car plays the coach into the room, so classic Bluetooth keeps call mode and echo cancel. */
     boolean headphones() {
         try {
             for (AudioDeviceInfo d : audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS)) switch (d.getType()) {
-                case AudioDeviceInfo.TYPE_BLUETOOTH_A2DP: case AudioDeviceInfo.TYPE_BLE_HEADSET: 
+                case AudioDeviceInfo.TYPE_BLE_HEADSET: case AudioDeviceInfo.TYPE_HEARING_AID:
                 case AudioDeviceInfo.TYPE_WIRED_HEADPHONES: case AudioDeviceInfo.TYPE_WIRED_HEADSET: case AudioDeviceInfo.TYPE_USB_HEADSET: return true;
                 default: break;
             }

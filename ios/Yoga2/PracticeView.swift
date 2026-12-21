@@ -14,7 +14,12 @@ let localModelFolder: URL = {
 /// The address the app opens: http://127.0.0.1:<port>/ when packed. Pages outside it open in Safari.
 var practiceURL = URL(string: "https://wangchengyeh.github.io/Yoga2/")!
 /// Self-test (ios/test.sh): launch arguments --self-test <name>; the report goes to the app's Documents folder.
+#if STORE
+// #1577: the App Store build takes no test arguments (--self-test, and with it --report-to, --rounds, --no-system-ai).
+let selfTestName: String? = nil
+#else
 let selfTestName: String? = CommandLine.arguments.firstIndex(of: "--self-test").flatMap { $0 + 1 < CommandLine.arguments.count ? CommandLine.arguments[$0 + 1] : nil }
+#endif
 
 struct PracticeView: UIViewRepresentable {
     func makeCoordinator() -> Coordinator { Coordinator() }
@@ -157,7 +162,9 @@ struct PracticeView: UIViewRepresentable {
             webView.window?.rootViewController?.present(alert, animated: true)
         }
 
-        func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { webView.reload() }
+        // #1663: a page killed in the middle of a lesson cannot say 「off」: the screen may lock again until the new page asks.
+        func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { UIApplication.shared.isIdleTimerDisabled = false; webView.reload() }
+        func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) { UIApplication.shared.isIdleTimerDisabled = false }
     }
 }
 

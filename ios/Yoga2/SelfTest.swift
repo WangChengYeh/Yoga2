@@ -20,7 +20,11 @@ final class SelfTest {
     /// --report-to <host>: each file is also sent to the host on the person's Mac (report-server, /api/self-test/<run>/<file>).
     /// A TestFlight build's files cannot be read from outside the app (the person, 2026-12-21: 「Flight test 要可以自動測試」);
     /// ios/device-test.sh --installed reads them there. The log goes at most every 20 s, and at the end.
+    #if STORE
+    static let sendTo: URL? = nil   // #1577: never in the App Store build
+    #else
     static let sendTo: URL? = CommandLine.arguments.firstIndex(of: "--report-to").flatMap { $0 + 1 < CommandLine.arguments.count ? URL(string: CommandLine.arguments[$0 + 1]) : nil }
+    #endif
     private var logSent = Date.distantPast
     private func send(_ file: URL) {
         guard let base = Self.sendTo, let data = try? Data(contentsOf: file) else { return }

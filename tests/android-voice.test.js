@@ -16,9 +16,11 @@ test('#1631 no Chinese voice on the phone: the person is told where to add one, 
   assert.match(tts, /NO_CHINESE = "language-unavailable"/); assert.match(tts, /getEngines\(\)/); assert.match(tts, /send\(id, "error", NO_CHINESE\)/);
 });
 
-test('#1637 an old WebView still gets the page scripts, once', () => {
+test('#1637 #1657 every WebView gets the page scripts one way: the first script of the page (AppHead, tests/app-head.test.js)', () => {
   const main = java('MainActivity');
-  assert.match(main, /lateShims = "if\(!window\.__yoga2Shims\)/); assert.match(main, /onPageStarted[^\n]*evaluateJavascript\(lateShims/);
+  assert.match(main, /AppHead\.isPage\(path\)/); assert.match(main, /AppHead\.withAppScript\(html\)/); assert.match(main, /AppHead\.SCRIPT/);
+  // No second way in (late, or only on new WebViews): one script, before the page's code, everywhere.
+  assert.doesNotMatch(main, /addDocumentStartJavaScript|lateShims|onPageStarted|onPageCommitVisible/);
 });
 
 test('#1634 call mode is left only after the sentence being said ends', () => {
@@ -30,11 +32,13 @@ test('#1627 #1628 #1629 the own-microphone guard, its loudest sample, and short 
   const sb = java('SpeechBridge');
   assert.match(sb, /taken >= RATE \* 2L \* 5 \/ 2/); assert.match(sb, /ownMicRefused = true; mode = "recognizer"; teardown\(\); start\(id, lang\)/);
   assert.match(sb, /microphonePeak\(\)/);
-  assert.match(sb, /!ownMic && local == null && TtsBridge\.speaking/);
+  assert.match(sb, /EchoGuard\.drop\(ownMic \|\| local != null, headphones, TtsBridge\.speaking, text\)/);   // tests/echo-guard.test.js
   assert.match(readFileSync(new URL("../scripts/android-self-test.mjs", import.meta.url), "utf8"), /the microphone hears a person \(the Mac says/);
 });
 
-test('#1630 with headphones on, listening stays out of call mode', () => {
-  assert.match(java('CallAudio'), /boolean headphones\(\)[\s\S]*TYPE_BLUETOOTH_A2DP/);
-  assert.match(java('SpeechBridge'), /!ownMicRefused && !call\.headphones\(\) && openMicrophone\(\)/);
+test('#1630 #1660 with headphones on, listening stays out of call mode; a Bluetooth speaker does not count', () => {
+  // #1660: only what is surely worn counts; a Bluetooth speaker or car (A2DP, SCO) keeps call mode and echo cancel.
+  const phones = java('CallAudio').match(/boolean headphones\(\)[\s\S]*?return false;/)[0];
+  assert.match(phones, /TYPE_WIRED_HEADPHONES/); assert.match(phones, /TYPE_BLE_HEADSET/); assert.doesNotMatch(phones, /TYPE_BLUETOOTH_A2DP|TYPE_BLUETOOTH_SCO|TYPE_BLE_SPEAKER/);
+  assert.match(java('SpeechBridge'), /headphones = call\.headphones\(\);[\s\S]*!ownMicRefused && !headphones && openMicrophone\(\)/);
 });

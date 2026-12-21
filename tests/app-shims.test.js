@@ -144,3 +144,24 @@ test('issue 1417: the app asks its own server, every minute and when the page as
   assert.match(view, /addScriptMessageHandler\(context\.coordinator\.serverCheck, contentWorld: \.page, name: ServerBridge\.handlerName\)/);
   assert.match(view, /Timer\.scheduledTimer\(withTimeInterval: 60, repeats: true\)[^\n]*\n\s*if UIApplication\.shared\.applicationState == \.active \{ server\?\.check\(\) \}/);
 });
+
+test('issue 1661: the page asks before an AI download; the app only answers (llm-shim.js, NativeLLM.kt)', async () => {
+  const sent = []; asset.current = asset('llm-shim.js');
+  const w = page({ Yoga2LLMNative: { post: s => sent.push(JSON.parse(s)) } }), ai = w.__yoga2NativeLLM, answer = m => w.__yoga2LLM.receive(m);
+  // The page's OK (「允許下載 AI 模型」, runner.js) reaches the app; without it, false.
+  const first = ai.load({ contextWindow: 2048, candidates: [] });
+  assert.equal(sent.at(-1).allowDownload, false);
+  // A model that must be downloaded: the app ends the load with the button's code and the size the button shows.
+  answer({ id: sent.at(-1).id, type: 'error', code: 'MODEL_NEEDS_OK', message: 'needs OK', bytes: 2588147712 });
+  await assert.rejects(first, e => e.code === 'MODEL_NEEDS_OK' && e.bytes === 2588147712);
+  void ai.load({ contextWindow: 2048, candidates: [], allowDownload: true });
+  assert.equal(sent.at(-1).allowDownload, true);
+  // 「從本機檔案載入」: the app's file picker for one candidate.
+  const picked = ai.pickFile({ file: 'gemma.litertlm' });
+  assert.deepEqual({ cmd: sent.at(-1).cmd, candidate: sent.at(-1).candidate }, { cmd: 'pick', candidate: { file: 'gemma.litertlm' } });
+  answer({ id: sent.at(-1).id, type: 'result', data: { file: 'gemma.litertlm' } }); assert.equal((await picked).file, 'gemma.litertlm');
+  // One question, the page's: the Android app shows no download dialog of its own, and never answers DOWNLOAD_DECLINED.
+  const kt = readFileSync(new URL('../android/app/src/main/java/io/github/wangchengyeh/yoga2/NativeLLM.kt', import.meta.url), 'utf8');
+  assert.doesNotMatch(kt, /AlertDialog|DOWNLOAD_DECLINED|askDownload/);
+  assert.match(kt, /optBoolean\("allowDownload", false\)/); assert.match(kt, /"MODEL_NEEDS_OK"/);
+});

@@ -196,7 +196,7 @@ test('the app takes the page\'s OK as the answer (no second question)', () => {
 // and the app asks iOS for the increased memory limit.
 test('iPhone: the model is loaded only when it fits, let go on a memory warning, and the app has the increased memory limit', () => {
   const swift = readFileSync(new URL('../mac/Yoga2/NativeLLM.swift', import.meta.url), 'utf8');
-  assert.match(swift, /os_proc_available_memory\(\)/); assert.match(swift, /bytes \+ NativeLLM\.spare > room/); assert.match(swift, /didReceiveMemoryWarningNotification[\s\S]{0,300}self\.unload\(\)/);
+  assert.match(swift, /os_proc_available_memory\(\)/); assert.match(swift, /size \+ NativeLLM\.spare > room/); assert.match(swift, /didReceiveMemoryWarningNotification[\s\S]{0,300}self\.unload\(\)/);
   assert.match(readFileSync(new URL('../ios/Yoga2/Yoga2.entitlements', import.meta.url), 'utf8'), /com\.apple\.developer\.kernel\.increased-memory-limit<\/key>\s*<true\/>/);
   assert.equal((readFileSync(new URL('../ios/Yoga2.xcodeproj/project.pbxproj', import.meta.url), 'utf8').match(/CODE_SIGN_ENTITLEMENTS = Yoga2\/Yoga2\.entitlements;/g) || []).length, 2, 'Debug and Release');
 });

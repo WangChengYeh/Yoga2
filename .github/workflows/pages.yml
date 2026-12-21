@@ -10,10 +10,11 @@ on:
 permissions:
   contents: read
 
-# A pull request waits for nobody, and a newer push to it replaces the older run.
+# A pull request waits for nobody, and a newer push to it replaces the older run. On main every merge's run finishes
+# (Agent 3, 2026-12-22): releases merge minutes apart, and cancelling left main's whole-app check with no result.
 concurrency:
-  group: yoga2-checks-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  group: yoga2-checks-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   # What a pull request waits for (the person, 2026-12-16: 「要真的UT, 不能跑太久！」): unit tests, and the page builds.
@@ -31,7 +32,7 @@ jobs:
       - run: npm run test:report-server
       - run: npm run build
       - name: Verify Pages entry stays in sync
-        run: git diff --exit-code -- index.html
+        run: git diff --exit-code -- index.html vendor && test -z "$(git status --porcelain -- vendor)"
 
   # The whole app in a browser, pictures, the skin point by point: after the merge, on main. Nobody waits for it; what it
   # finds is put right next.
