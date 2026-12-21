@@ -41,7 +41,6 @@ export function setupFullscreenTools({document}) {
   const covered=()=>{const out=[];for(let at=menu.closest?.('.studio')||panel.closest?.('.studio');at&&at.parentElement;at=at.parentElement)for(const other of at.parentElement.children)if(other!==at&&other.tagName!=='SCRIPT')out.push(other);return out;};
   return {setActive(active){
     menu.open=false;
-    for(const element of covered())element.inert=Boolean(active);
     if(active){
       if(versionHome)panel.appendChild(versionHome.element);
       if(exitHome)panel.appendChild(exitHome.element);
@@ -51,5 +50,7 @@ export function setupFullscreenTools({document}) {
       if(exitHome)back(exitHome);
       for(const {group,members} of groups){for(const member of members)back(member);group.parentNode?.removeChild(group);}
     }
+    // After the move (#1676): what went into the ⋯ menu is no longer covered, so it is not made inert with the rest.
+    for(const element of covered())element.inert=Boolean(active);
   }};
 }
