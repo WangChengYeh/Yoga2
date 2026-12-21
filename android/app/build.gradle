@@ -25,6 +25,7 @@ android {
     }
   }
   buildTypes {
+    // #1580: no upload key, the debug key (direct install only); android/package.sh then keeps no AAB, so none goes to Google Play.
     release { minifyEnabled false; signingConfig System.getenv('YOGA2_KEYSTORE') ? signingConfigs.release : signingConfigs.debug; resValue 'string', 'app_label', 'Yoga 3D City' }
     // The dev version (the person, 2026-12-14: 「Android dev version」): its own app id and name, so it installs beside
     // the signed one (which keeps its AI model and settings) and needs no upload key. android/package.sh --dev.

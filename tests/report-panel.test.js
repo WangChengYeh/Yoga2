@@ -179,3 +179,18 @@ test('the host\'s address: the backup file when the Pages file has none, or none
   const quiet = [], h2 = createHost({ player: () => '', fetch: async (u) => { quiet.push(String(u)); return String(u) === HOST_FILE ? new Response(JSON.stringify({ urls: ['https://a.example'] })) : new Response('{}'); } });
   await h2.ask('/api/status'); assert.ok(!quiet.includes(HOST_FILE_BACKUP), 'the Pages file answers: the API is not asked');
 });
+
+// #1576 (Google Play: content made by an AI needs an in-app report): 回報這句 sends that answer and its question, nothing else.
+test('回報這句: only the AI\'s answer and the question go to the host', async () => {
+  const sent = []; const h = harness({ endpoint: 'https://reports.example/', fetch: async (url, init) => { sent.push({ url, init }); return { ok: true, status: 200, json: async () => ({}) }; } });
+  try {
+    h.node('voice-transcript').textContent = '怎麼呼吸？'; h.node('voice-reply').textContent = '吸氣上舉，吐氣放下。';
+    await h.click('voice-reply-report');
+    assert.equal(sent.length, 1); assert.equal(sent[0].url, 'https://reports.example/api/report');
+    assert.match(decodeURIComponent(sent[0].init.headers['X-Report-Note']), /^AI 回答回報：吸氣上舉，吐氣放下。/);
+    const bytes = new Uint8Array(await sent[0].init.body.arrayBuffer()), text = new TextDecoder().decode(bytes);
+    assert.match(text, /"captureMode": "ai-answer"/); assert.match(text, /"question": "怎麼呼吸？"/);
+    assert.doesNotMatch(text, /scene\.png|camera\.png|memory-diagnostics/, 'no picture, no logs'); assert.equal(h.captures.length, 0, 'nothing captured');
+    const none = await h.panel.reportAnswer({ answer: '' }); assert.equal(none.ok, false);
+  } finally { h.panel.dispose(); }
+});
