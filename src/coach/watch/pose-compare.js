@@ -28,11 +28,11 @@ export const HOLD_AT = 85, CLOSE = 8, HISTORY = 360, SMOOTH = .38, VOICE_EVERY_M
 export const POSE_INFO = Object.freeze({
   山式: { sec: 30, breath: '鼻吸鼻吐，每次呼吸 4 秒', muscle: '全身姿勢肌群、核心、足弓', caution: '雙腳平均承重，膝蓋不鎖死；肩膀下沉遠離耳朵，頭頂向上延伸。', cue: '站直、肩膀下沉、雙手自然垂放。' },
   樹式: { sec: 20, breath: '穩定呼吸，視線固定一點', muscle: '單腳平衡、臀中肌、核心', caution: '腳掌貼大腿內側或小腿，避開膝蓋關節；站不穩先扶牆，左右各做一次。', cue: '單腳站穩，雙手在頭頂合掌，視線固定。' },
-  戰士二式: { sec: 25, breath: '吸氣延展脊柱，吐氣沉髖', muscle: '股四頭肌、臀肌、肩臂耐力', caution: '前膝對齊第二腳趾、不內扣；後腳踩穩，軀幹保持直立不前傾。', cue: '雙臂水平打開，前膝彎曲對齊腳尖。' },
+  戰士二式: { sec: 25, breath: '吸氣延展脊柱，吐氣沉髖', muscle: '股四頭肌、臀肌、肩臂耐力', caution: '前膝對齊第二腳趾、不內扣；後腳踩穩，軀幹保持直立不前傾；左右各做一次。', cue: '雙臂水平打開，前膝彎曲對齊腳尖。' },
   三角式: { sec: 25, breath: '吸氣拉長側腰，吐氣加深側彎', muscle: '側腰、腿後肌群、髖外展肌', caution: '雙腿伸直但不鎖膝；下方手放小腿或磚塊，不硬壓地面，胸口打開朝前。', cue: '雙腿打直，身體向側邊延展，上下手成一直線。' },
-  下犬式: { sec: 30, breath: '吐氣時臀部往後往上推', muscle: '肩背、腿後肌群、小腿', caution: '手掌平均壓地、手指張開；背打直優先於腿伸直，膝蓋可微彎，腳跟不必落地。', cue: '臀部往天花板推，手腳拉長成倒 V。' },
+  下犬式: { sec: 30, breath: '吐氣時臀部往後往上推', muscle: '肩背、腿後肌群、小腿', caution: '手掌平均壓地、手指張開；背打直優先於腿伸直，膝蓋可微彎，腳跟不必落地；頭低於心臟，高血壓、青光眼或頭暈不要做或縮短停留。', cue: '臀部往天花板推，手腳拉長成倒 V。' },
   貓牛式: { sec: 40, breath: '吸氣凹背抬頭，吐氣拱背低頭', muscle: '脊柱活動度、核心、肩胛穩定', caution: '手腕在肩膀正下方、膝蓋在髖正下方；動作放慢跟呼吸走，腰不舒服縮小幅度。', cue: '四足跪姿，吸氣凹背、吐氣拱背，慢慢交替。' },
-  眼鏡蛇式: { sec: 20, breath: '吸氣抬胸，吐氣放鬆肩膀', muscle: '背部伸肌、臀肌、胸口開展', caution: '手肘微彎不鎖死，恥骨貼地；腰有壓迫感就降低高度，下巴微收。', cue: '手掌在胸口旁，吸氣把胸口往前上方抬。' },
+  眼鏡蛇式: { sec: 20, breath: '吸氣抬胸，吐氣放鬆肩膀', muscle: '背部伸肌、臀肌、胸口開展', caution: '手肘微彎不鎖死，恥骨貼地；腰有壓迫感就降低高度，下巴微收；孕期不要趴著做，先諮詢專業人員。', cue: '手掌在胸口旁，吸氣把胸口往前上方抬。' },
   嬰兒式: { sec: 45, breath: '深呼吸，吐氣時全身放鬆下沉', muscle: '背部放鬆、髖部開展、肩背伸展', caution: '額頭可墊毛巾；膝蓋不舒服在小腿下墊枕頭，孕期或膝傷請先諮詢專業人員。', cue: '臀部坐向腳跟，雙手往前伸長，額頭放鬆。' },
 });
 
@@ -122,8 +122,14 @@ export function evaluate(user, coach) {
     rows.push({ j, tgt, cur, diff, score }); sum += score; n++;
     if (!worst || diff > worst.diff) worst = rows[rows.length - 1];
   }
-  return { score: n ? sum / n : 0, rows, worst };
+  // One key joint far off is not 「很接近」 (the pose review, 2026-12-21: 40° off at one joint still scored about 94): the score
+  // is at most that joint's own score plus KEY_ROOM. Wrists and ankles are left out: the picture reads them poorly.
+  const key = rows.filter((r) => r.diff != null && KEY_JOINTS.has(r.j.key)).sort((a, b) => b.diff - a.diff)[0];
+  const average = n ? sum / n : 0, score = key ? Math.min(average, key.score + KEY_ROOM) : average;
+  return { score, rows, worst };
 }
+/** The joints one far off of which holds the whole score down, and by how much it may sit above that joint's own score. */
+export const KEY_JOINTS = new Set(['lsh', 'rsh', 'lel', 'rel', 'lhip', 'rhip', 'lknee', 'rknee']), KEY_ROOM = 30;
 /** The hint under the picture: the joint most off and its cue, or 很接近 when nothing is more than 8° off. */
 export function hintOf(ev) {
   // No joint seen to compare (only the head and shoulders in the picture): not 很接近 (the person's iPhone, 2026-12-20).
