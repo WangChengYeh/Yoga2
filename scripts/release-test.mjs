@@ -449,9 +449,9 @@ try {
   // the sound runs on Web Audio, so a show's music needs no tap and no 開啟聲音 button.
   const soundCtx = await page(`return window.__yoga2SoundContext?.();`);
   check('show sound: after a tap the music runs on Web Audio (no 開啟聲音 needed)', soundCtx === 'running', soundCtx);
-  // Issue 336: typing in a text box must not zoom the iPhone page (16px boxes, maximum-scale=1).
+  // Issue 336: typing in a text box must not zoom the iPhone page: 16px boxes (Safari zooms only for smaller). #1598: the reader may zoom.
   const i336 = await page(`return {meta:document.querySelector('meta[name=viewport]').content,sizes:['report-note','voice-input'].map(id=>{const e=document.getElementById(id);return e?parseFloat(getComputedStyle(e).fontSize):null;})};`);
-  check('issue 336: text boxes are 16px and the page cannot zoom, so typing does not push the top buttons off-screen', /maximum-scale=1/.test(i336.meta) && i336.sizes.every(n => n == null || n >= 16), i336);
+  check('issue 336: text boxes are 16px or more, so typing does not zoom the page; the reader can zoom (#1598)', !/maximum-scale|user-scalable=no/.test(i336.meta) && i336.sizes.every(n => n == null || n >= 16), i336);
   // Issue 337: with no tap since the page loaded a show waits for 點一下開始表演 (its sound would be lost);
   // after a tap (this page has had them) it starts at once.
   const i337 = await page(`${H} return {noTap:L.showNeedsTap({audio:true,tapped:false,context:'none'}),tapped:L.showNeedsTap({audio:true,tapped:true,context:'none'}),waiting:L.showWaitsForTap};`);
