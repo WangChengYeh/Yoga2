@@ -1,8 +1,8 @@
 // 機器人訓練館's show, 30 seconds (issue 845: 「機器人在拿雞蛋從左邊蛋架放到右邊蛋架，有時候會太大力，就會壓爆，有時候就剛好」).
 // The robot takes eggs from the left rack to the right one: too hard, right, too hard again; Luna shows it a soft hand, and then
 // it can do it. Everything that moves is worked out from the second alone.
-import { story, at } from '../show-kit/story.js?v=0.19.92';
-import { POSES, AXES } from '../show-kit/poses.js?v=0.19.92';
+import { story, at } from '../show-kit/story.js?v=0.19.93';
+import { POSES, AXES } from '../show-kit/poses.js?v=0.19.93';
 
 const MID = .36, BACK = -1.28, TABLE = -.78, TOP = .84, LEFT = .03, RIGHT = .7, EGG = .062;
 const slot = (rack, i) => [rack + (i % 3 - 1) * .135, TOP + .045 + EGG * 1.25, TABLE + (i < 3 ? .075 : -.075)];
