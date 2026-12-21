@@ -268,7 +268,7 @@ test('floor lessons: hands, knees and feet on the mat, nothing through it, each 
   const { ALL_LESSONS } = await import('../src/courses/index.js');
   const model = await loadCharacter(); const pose = prepareStandingCoach(model);
   const floor = Math.min(position(model, 'LeftToeBase').y, position(model, 'RightToeBase').y) - .02, restHips = position(model, 'Hips');
-  const parts = { LeftHand: .025, RightHand: .025, LeftLeg: .05, RightLeg: .05, LeftFoot: .06, RightFoot: .06, LeftToeBase: .02, RightToeBase: .02, Hips: .1, Head: .1 };
+  const parts = { LeftHand: .025, RightHand: .025, LeftHandMiddle1: .015, RightHandMiddle1: .015, LeftLeg: .05, RightLeg: .05, LeftFoot: .06, RightFoot: .06, LeftToeBase: .02, RightToeBase: .02, Hips: .1, Head: .1 };
   const floors = Object.values(ALL_LESSONS).filter((l) => l.side);
   assert.deepEqual(floors.map((l) => l.id).sort(), ['y1-cat-cow', 'y1-child', 'y1-cobra', 'y1-down-dog']);
   for (const lesson of floors) for (let t = 0; t <= lesson.duration; t += .5) {
@@ -348,4 +348,46 @@ test('floor poses: palms down, fingers ahead', async () => {
       const palm = bone(`${s}HandMiddle1`); assert.ok(palm, 'knuckle');
     }
   }
+});
+
+// Issue 1496 (「你每個姿勢都要 chrome 去查正確的姿勢，找到圖，比對，手腳的角度都要對」): each pose against its photo.
+test('#1496: feet, knees and hands as in the reference photos', async () => {
+  const { ALL_LESSONS } = await import('../src/courses/index.js');
+  const model = await loadCharacter(); const pose = prepareStandingCoach(model);
+  const floor = Math.min(position(model, 'LeftToeBase').y, position(model, 'RightToeBase').y) - .02;
+  const at = (id, n = 0) => { const l = ALL_LESSONS[id], [s, e] = l.holds[n]; pose((s + e) / 2, id, l.motion((s + e) / 2)); return (b) => position(model, b); };
+  const toes = (p, side) => { const v = p(`${side}ToeBase`).sub(p(`${side}Foot`)); return Math.atan2(v.x, v.z) * 180 / Math.PI; };  // 0 = forward, ±90 = to a side
+  const straight = (p, side) => { const a = p(`${side}UpLeg`), k = p(`${side}Leg`), f = p(`${side}Foot`); return k.clone().sub(a).angleTo(f.clone().sub(k)) * 180 / Math.PI; };
+  let p = at('y1-warrior-2');
+  assert.ok(Math.abs(Math.abs(toes(p, 'Right')) - 90) < 15, `warrior 2: front toes to the side (${toes(p, 'Right').toFixed(0)}°)`);
+  assert.ok(Math.abs(toes(p, 'Left')) < 30, 'warrior 2: back foot a little in');
+  assert.ok(straight(p, 'Left') < 12, `warrior 2: back leg straight (${straight(p, 'Left').toFixed(0)}°)`);
+  assert.ok(straight(p, 'Right') > 60 && Math.abs(p('RightLeg').x - p('RightFoot').x) < .08, 'warrior 2: front knee bent over the ankle');
+  p = at('y1-warrior-1');
+  assert.ok(Math.abs(Math.abs(toes(p, 'Left')) - 45) < 15, `warrior 1: back toes out about 45° (${toes(p, 'Left').toFixed(0)}°)`);
+  assert.ok(straight(p, 'Right') > 60 && Math.abs(p('RightLeg').z - p('RightFoot').z) < .08, 'warrior 1: front knee bent over the ankle');
+  for (const [n, front] of [[0, 'Right'], [1, 'Left']]) { p = at('y1-triangle', n); assert.ok(Math.abs(Math.abs(toes(p, front)) - 90) < 15, `triangle: front toes to the side (${toes(p, front).toFixed(0)}°)`); }
+  p = at('y1-fold'); { const t = p('Neck').sub(p('Hips')); assert.ok(Math.abs(Math.atan2(t.z, t.y) * 180 / Math.PI - 90) < 15, 'half fold: the back level'); }
+  p = at('y1-deep-fold'); { const tip = p('RightHandMiddle3').y - floor; assert.ok(tip > -.005 && tip < .06, `deep fold: fingertips at the floor, not through it (${tip.toFixed(2)})`); }
+  p = at('y1-child');
+  assert.ok(p('RightLeg').y - floor < .08 && p('RightFoot').y - floor < .09, 'child: knees and feet on the mat');
+  assert.ok(Math.abs(p('Hips').z - p('RightFoot').z) < .12, 'child: hips back over the heels');
+  p = at('y1-cobra'); assert.ok(Math.abs(p('RightHand').z - p('RightArm').z) < .06 && p('RightForeArm').z < p('RightArm').z, 'cobra: hands under the shoulders, elbows bent back');
+  for (const id of ['y1-squat', 'y1-twist']) { p = at(id); const h = p('RightHand').y - p('RightArm').y, w = p('LeftHand').distanceTo(p('RightHand')); assert.ok(Math.abs(h) < .06 && w < .55, `${id}: arms straight ahead at shoulder height (${h.toFixed(2)}, ${w.toFixed(2)})`); }
+});
+
+// 地心引力檢查 (the person, 2026-12-21: 「SOP 要做地心引力檢查！」「有些都漂浮半空中！」, #1496): every lesson, every half
+// second, moving or holding: something rests on the floor, nothing goes into it, and her weight is over what touches it.
+test('#1496 gravity: every lesson, every half second, rests on the floor with her weight over it', async () => {
+  const { gravity, EDGE } = await import('./helpers/gravity.js');
+  const { ALL_LESSONS } = await import('../src/courses/index.js');
+  const model = await loadCharacter(); const pose = prepareStandingCoach(model);
+  const floor = Math.min(position(model, 'LeftToeBase').y, position(model, 'RightToeBase').y) - .02, bad = [];
+  for (const l of Object.values(ALL_LESSONS)) for (let t = 0; t <= l.duration; t += .5) {
+    pose(t, l.id, l.motion(t)); const g = gravity(model, floor);
+    if (g.lowest > .03) bad.push(`${l.id} ${t}s floats ${g.lowest.toFixed(2)} m`);
+    else if (g.lowest < -.01) bad.push(`${l.id} ${t}s goes ${(-g.lowest).toFixed(2)} m into the floor`);
+    else if (g.off > EDGE) bad.push(`${l.id} ${t}s weight ${g.off.toFixed(2)} m outside ${g.touching.join(',')}`);
+  }
+  assert.deepEqual(bad, []);
 });

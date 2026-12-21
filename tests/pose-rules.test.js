@@ -94,10 +94,12 @@ test('course 2 holds: cactus, one hand at a time, and star each have their own c
   assert.equal(at('alternate', 19, left), 'alternate-other', 'the left hand up while the right is asked');
   assert.equal(at('alternate', 6, body()), 'alternate-hand');
   const right = body(); right[16].y = .07; assert.equal(at('alternate', 19, right), 'alternate-seen');
-  const star = body(); star[15].x = .8; star[16].x = .2; star[15].y = star[16].y = .2;
+  // #1496: arms at shoulder height (WorkoutLabs, Five Pointed Star), no longer a V overhead.
+  const star = body(); star[15].x = .9; star[16].x = .1; star[15].y = star[16].y = .33;
   assert.equal(at('star', 10, star), 'star-feet');
   star[27].x = star[31].x = .7; star[28].x = star[32].x = .3; assert.equal(at('star', 10, star), 'star-seen');
   star[15].y = star[16].y = .5; assert.equal(at('star', 10, star), 'star-arms');
+  star[15].y = star[16].y = .1; assert.equal(at('star', 10, star), 'star-arms', 'a V overhead is not the star');
   assert.equal(at('star', 2, star), 'transition');
 });
 

@@ -31,18 +31,18 @@ export default {
       "forward": 0.3
     },
     "fold-half": {
-      "fold": 51.6
+      "fold": 92,
+      "arms": 5,
+      "forward": 0.2
     },
     "fold-deep": {
-      "fold": 88.8,
-      "arms": 2.9
+      "fold": 114,
+      "arms": 0
     },
     "twist-left": {
       "twist": 45.8,
-      "arms": 31.5,
-      "forward": 0.9,
-      "forearm": 83.1,
-      "forearmForward": 2.2
+      "arms": 88,
+      "forward": 9
     },
     "twist-right": {
       "from": "twist-left",
@@ -53,23 +53,30 @@ export default {
       "knee": 80,
       "shin": 30,
       "fold": 32,
-      "arms": 8.6,
-      "forward": 2.5
+      "arms": 85,
+      "forward": 9
     },
     "warrior-1": {
       "arms": 166.2,
       "lunge": {
         "front": "right",
-        "stride": 31.5,
+        "stride": 45,
         "wide": false
+      },
+      "feet": {
+        "left": 45
       }
     },
     "warrior-2": {
       "arms": 90,
       "lunge": {
         "front": "right",
-        "stride": 34.4,
+        "stride": 50,
         "wide": true
+      },
+      "feet": {
+        "right": 90,
+        "left": -15
       }
     },
     "tree-left": {
@@ -88,6 +95,10 @@ export default {
       },
       "right": {
         "arm": 70
+      },
+      "feet": {
+        "right": 90,
+        "left": -15
       }
     },
     "triangle-left": {
@@ -98,6 +109,10 @@ export default {
       },
       "right": {
         "arm": 110
+      },
+      "feet": {
+        "left": 90,
+        "right": -15
       }
     },
     "table": {
@@ -140,13 +155,13 @@ export default {
     },
     "child": {
       "floor": {
-        "trunk": -5,
-        "head": -25,
-        "thigh": -24,
+        "trunk": 0,
+        "head": -55,
+        "thigh": -15,
         "shin": -180,
         "foot": -180,
-        "arm": -14,
-        "forearm": -12,
+        "arm": -12,
+        "forearm": -8,
         "hand": -3
       }
     },
@@ -164,13 +179,13 @@ export default {
     },
     "cobra": {
       "floor": {
-        "trunk": 26,
-        "head": 50,
+        "trunk": 35,
+        "head": 55,
         "thigh": -174,
         "shin": -178,
         "foot": -180,
-        "arm": -148,
-        "forearm": -40,
+        "arm": -135,
+        "forearm": -45,
         "hand": 0
       }
     },
@@ -292,6 +307,22 @@ export default {
       "poseCue": "站直、肩膀下沉、雙手自然垂放。",
       "tip": "重量平均放在雙腳，肩膀往下放鬆，膝蓋保持微微彈性，慢慢吸氣吐氣。有疼痛就馬上停。",
       "from": "01_mountain_warmup.flow.json",
+      "photo": {
+        "image": "https://cdn.yogajournal.com/wp-content/uploads/2021/10/YJ_Mountain-Pose_Andrew-Clark_2400x1350.png",
+        "page": "https://www.yogajournal.com/poses/mountain-pose/",
+        "drive": "https://drive.google.com/file/d/191XRfJBk90mrXxxSVVbxWlGj6hF7Qg-b/view",
+        "file": "yj-mountain.png",
+        "view": "front",
+        "checked": "2026-12-21",
+        "result": {
+          "hands": "停留雙手平舉、手心朝下，照人給的 PDF（照片是垂放）",
+          "feet": "雙腳平行朝前、腳掌貼地",
+          "arms": "停留平舉到肩高（PDF）；上下動作時垂在身側",
+          "legs": "兩腿伸直、膝蓋朝前",
+          "trunk": "直立、骨盆正",
+          "head": "正視前方，沒有變形"
+        }
+      },
       "steps": [
         {
           "state": "SETUP",
@@ -362,6 +393,22 @@ export default {
       "poseCue": "站直、肩膀下沉、雙手自然垂放。",
       "tip": "雙手往上舉時肩膀放鬆往下，不要聳肩；脊椎向上、胸口打開。有疼痛就馬上停。",
       "from": "11_morning_sun.flow.json",
+      "photo": {
+        "image": "https://cdn.yogajournal.com/wp-content/uploads/2008/02/Upward-Salute_Andrew-Clark.jpg",
+        "page": "https://www.yogajournal.com/poses/upward-salute/",
+        "drive": "https://drive.google.com/file/d/1mf-qVXyL-BYr-qoSE58ldvfkYIDx30Ag/view",
+        "file": "yj-upward-salute.jpg",
+        "view": "front45",
+        "checked": "2026-12-21",
+        "result": {
+          "hands": "手心相對、手指朝上",
+          "feet": "雙腳平行朝前、貼地",
+          "arms": "雙臂伸直上舉、在耳朵旁",
+          "legs": "兩腿伸直",
+          "trunk": "直立、不後仰",
+          "head": "正視前方，沒有變形"
+        }
+      },
       "steps": [
         {
           "state": "SETUP",
@@ -434,6 +481,22 @@ export default {
       "breath": "吐氣從髖部往前彎，吸氣慢慢起身",
       "tip": "先把雙腿打開，膝蓋伸長。如果膝蓋彎曲，先不要急著前彎。；先不要低頭壓下去，胸口打開，讓背變長。；你現在有點用背彎，先停一下，背打直，再從髖部往前。；如果膝蓋彎了，先減少前傾深度，把腿重新伸長。；不需要再壓更深，先穩住呼吸，讓背和大腿慢慢放鬆。；如果感覺拉扯太強，身體退回一點，保持安全伸展。；不要突然抬頭或快速起身，慢慢。有疼痛就馬上停。",
       "from": "02_forward_fold_main.flow.json",
+      "photo": {
+        "image": "https://cdn.yogajournal.com/wp-content/uploads/2022/05/forward-bend-andrew-clark.jpg",
+        "page": "https://www.yogajournal.com/poses/standing-half-forward-bend/",
+        "drive": "https://drive.google.com/file/d/1T4aAKa1ANspRVpcyoyx2v_czIO9sn_za/view",
+        "file": "yj-half-forward-bend.jpg",
+        "view": "side",
+        "checked": "2026-12-21",
+        "result": {
+          "hands": "指尖到小腿下段",
+          "feet": "雙腳平行朝前、貼地",
+          "arms": "手臂垂直往下",
+          "legs": "兩腿伸直，略往後",
+          "trunk": "背打直、和地面接近平行",
+          "head": "頸部延伸、看地面，沒有變形"
+        }
+      },
       "steps": [
         {
           "state": "SETUP",
@@ -527,6 +590,22 @@ export default {
       "breath": "吐氣往前彎，吸氣拉長背",
       "tip": "先把重心放到腳掌中央，膝蓋微微放鬆，不要鎖死。；先打開胸口，再把背拉長。不要聳肩。；現在有點用背往下彎，先停住，把腰背打直，再從髖部前傾。；膝蓋稍微彎了，試著再伸直一點，讓拉伸在大腿後側，不是膝蓋後方。；感覺太緊就退回一點，保持呼吸平穩，讓身體自然放鬆。；不需要追求深度，維持呼吸比壓更深重要。；不要突然直起來，慢慢從腰。有疼痛就馬上停。",
       "from": "06_forward_fold_flexibility.flow.json",
+      "photo": {
+        "image": "https://cdn.yogajournal.com/wp-content/uploads/2021/11/Standing-Forward-Bend_Andrew-Clark_1.jpg",
+        "page": "https://www.yogajournal.com/poses/standing-forward-bend/",
+        "drive": "https://drive.google.com/file/d/1TmMoQDkSfKZhfMKrYzcjGGIFgKW4kgRV/view",
+        "file": "yj-standing-forward-bend.jpg",
+        "view": "side",
+        "checked": "2026-12-21",
+        "result": {
+          "hands": "指尖碰地、在腳前",
+          "feet": "雙腳平行朝前、貼地",
+          "arms": "手臂垂向地板",
+          "legs": "兩腿伸直",
+          "trunk": "上身往下垂、靠向腿",
+          "head": "頭頸放鬆往下，沒有變形"
+        }
+      },
       "steps": [
         {
           "state": "SETUP",
@@ -620,6 +699,22 @@ export default {
       "breath": "吐氣往前彎放鬆，吸氣慢慢起身",
       "tip": "把注意力帶到呼吸上，讓身體慢慢靜下來。；不用硬撐背，讓呼吸自然帶動脊椎延伸。；放慢速度，這不是測試你的柔軟度，是讓身體放鬆。；不需要到最深的地方，找到今天舒服的範圍就停下來。；如果覺得太緊，稍微彎一下膝蓋，讓背部放鬆比較重要。；呼吸是你的工具，吸氣空間延伸，吐氣重量釋放。；不要快速起身，頭暈是起太快造成的，慢慢來。；如。有疼痛就馬上停。",
       "from": "10_evening_cooldown.flow.json",
+      "photo": {
+        "image": "https://cdn.yogajournal.com/wp-content/uploads/2021/11/Standing-Forward-Bend_Andrew-Clark_1.jpg",
+        "page": "https://www.yogajournal.com/poses/standing-forward-bend/",
+        "drive": "https://drive.google.com/file/d/1TmMoQDkSfKZhfMKrYzcjGGIFgKW4kgRV/view",
+        "file": "yj-standing-forward-bend.jpg",
+        "view": "side",
+        "checked": "2026-12-21",
+        "result": {
+          "hands": "指尖碰地、在腳前",
+          "feet": "雙腳平行朝前、貼地",
+          "arms": "手臂垂向地板",
+          "legs": "兩腿伸直",
+          "trunk": "上身往下垂、靠向腿",
+          "head": "頭頸放鬆往下，沒有變形"
+        }
+      },
       "steps": [
         {
           "state": "SETUP",
@@ -713,6 +808,22 @@ export default {
       "breath": "吐氣再往下一點，吸氣拉長背",
       "tip": "從髖部前折到深處停留，再用核心慢慢起身。有疼痛就馬上停。",
       "from": "12_deep_fold_practice.flow.json",
+      "photo": {
+        "image": "https://cdn.yogajournal.com/wp-content/uploads/2021/11/Standing-Forward-Bend_Andrew-Clark_1.jpg",
+        "page": "https://www.yogajournal.com/poses/standing-forward-bend/",
+        "drive": "https://drive.google.com/file/d/1TmMoQDkSfKZhfMKrYzcjGGIFgKW4kgRV/view",
+        "file": "yj-standing-forward-bend.jpg",
+        "view": "side",
+        "checked": "2026-12-21",
+        "result": {
+          "hands": "指尖碰地、在腳前",
+          "feet": "雙腳平行朝前、貼地",
+          "arms": "手臂垂向地板",
+          "legs": "兩腿伸直",
+          "trunk": "上身往下垂、靠向腿",
+          "head": "頭頸放鬆往下，沒有變形"
+        }
+      },
       "steps": [
         {
           "state": "SETUP",
@@ -799,6 +910,22 @@ export default {
       "breath": "吸氣拉長背，吐氣轉身",
       "tip": "從脊椎帶動，慢慢扭轉再回到中間。有疼痛就馬上停。",
       "from": "03_twist_cooldown.flow.json",
+      "photo": {
+        "image": "https://d5sbbf6usl3xq.cloudfront.net/standing_spinal_twist_pose_i_yoga.png",
+        "page": "https://www.tummee.com/yoga-poses/standing-spinal-twist-pose-i",
+        "drive": "https://drive.google.com/file/d/1lxjkbaNzxMHhXU9NzfQqG-3Vn1574z8g/view",
+        "file": "tummee-standing-spinal-twist.png",
+        "view": "front",
+        "checked": "2026-12-21",
+        "result": {
+          "hands": "手心朝下、兩手同寬",
+          "feet": "雙腳平行朝前、貼地",
+          "arms": "雙臂伸直往前、肩高，隨胸口轉",
+          "legs": "兩腿伸直、骨盆朝前",
+          "trunk": "上身轉約 45°",
+          "head": "跟著胸口轉，沒有變形"
+        }
+      },
       "steps": [
         {
           "state": "SETUP",
@@ -862,6 +989,22 @@ export default {
       "breath": "吸氣拉長背，吐氣轉身",
       "tip": "先讓身體完全回到正中，確認兩邊肩膀一樣高。；轉動的力量來自核心，不是用肩膀硬拉。；如果背部彎了，先把脊椎拉直，再保持扭轉。；不要快速轉回來，慢慢讓扭轉消退。；讓身體完全放鬆回到中心。；換到左邊，力量同樣來自核心不是肩膀。；保持脊椎直立，不要讓腰往前彎。；慢慢轉回，不要急。有疼痛就馬上停。",
       "from": "07_twist_bilateral.flow.json",
+      "photo": {
+        "image": "https://d5sbbf6usl3xq.cloudfront.net/standing_spinal_twist_pose_i_yoga.png",
+        "page": "https://www.tummee.com/yoga-poses/standing-spinal-twist-pose-i",
+        "drive": "https://drive.google.com/file/d/1lxjkbaNzxMHhXU9NzfQqG-3Vn1574z8g/view",
+        "file": "tummee-standing-spinal-twist.png",
+        "view": "front",
+        "checked": "2026-12-21",
+        "result": {
+          "hands": "手心朝下、兩手同寬",
+          "feet": "雙腳平行朝前、貼地",
+          "arms": "雙臂伸直往前、肩高，隨胸口轉",
+          "legs": "兩腿伸直、骨盆朝前",
+          "trunk": "上身轉約 45°",
+          "head": "跟著胸口轉，沒有變形"
+        }
+      },
       "steps": [
         {
           "state": "SETUP",
@@ -953,6 +1096,22 @@ export default {
       "breath": "吸氣拉長背，吐氣轉身再深一點",
       "tip": "先向左、再向右扭轉，停留更久，旋轉集中在胸椎。有疼痛就馬上停。",
       "from": "13_bilateral_twist_advanced.flow.json",
+      "photo": {
+        "image": "https://d5sbbf6usl3xq.cloudfront.net/standing_spinal_twist_pose_i_yoga.png",
+        "page": "https://www.tummee.com/yoga-poses/standing-spinal-twist-pose-i",
+        "drive": "https://drive.google.com/file/d/1lxjkbaNzxMHhXU9NzfQqG-3Vn1574z8g/view",
+        "file": "tummee-standing-spinal-twist.png",
+        "view": "front",
+        "checked": "2026-12-21",
+        "result": {
+          "hands": "手心朝下、兩手同寬",
+          "feet": "雙腳平行朝前、貼地",
+          "arms": "雙臂伸直往前、肩高，隨胸口轉",
+          "legs": "兩腿伸直、骨盆朝前",
+          "trunk": "上身轉約 45°",
+          "head": "跟著胸口轉，沒有變形"
+        }
+      },
       "steps": [
         {
           "state": "SETUP",
@@ -1037,6 +1196,22 @@ export default {
       "breath": "吐氣往下蹲，吸氣站起來",
       "tip": "站穩，慢慢下蹲，停留，再站起來。有疼痛就馬上停。",
       "from": "04_squat.flow.json",
+      "photo": {
+        "image": "https://assets.clevelandclinic.org/transform/LargeFeatureImage/48d7c368-cfa9-4f7b-9957-ce8a2db90403/couple-exercise-body-squat-1295425345",
+        "page": "https://health.clevelandclinic.org/proper-squat-form",
+        "drive": "https://drive.google.com/file/d/1e16RxC1HdYwzfRRD1BA0Td9MO2xxIvQS/view",
+        "file": "cc-squat.jpg",
+        "view": "front45",
+        "checked": "2026-12-21",
+        "result": {
+          "hands": "手心朝下、和肩同寬",
+          "feet": "雙腳略寬於髖、腳跟貼地",
+          "arms": "雙臂伸直往前、肩高",
+          "legs": "大腿接近水平、膝蓋朝腳尖方向",
+          "trunk": "前傾約 30°、背直",
+          "head": "看前方，沒有變形"
+        }
+      },
       "steps": [
         {
           "state": "SETUP",
@@ -1110,6 +1285,22 @@ export default {
       "breath": "吐氣往下蹲，吸氣站起來",
       "tip": "雙腳再打開一點，讓膝蓋對齊腳尖的方向。；膝蓋不要往內夾，讓膝蓋對齊腳趾方向。；如果膝蓋往內塌，把膝蓋往外推，和腳趾同方向。；上半身不要往前倒太多，保持胸口朝前。；起身時不要讓膝蓋往內夾，用臀部力量帶動起身。；站穩，讓腿部放鬆一下。；下蹲時背部保持平直，不要讓腰往前彎。；如果腳跟抬起，代表需要更開的腳距或腳跟後面墊高一點。有疼痛就馬上停。",
       "from": "08_squat_strength.flow.json",
+      "photo": {
+        "image": "https://assets.clevelandclinic.org/transform/LargeFeatureImage/48d7c368-cfa9-4f7b-9957-ce8a2db90403/couple-exercise-body-squat-1295425345",
+        "page": "https://health.clevelandclinic.org/proper-squat-form",
+        "drive": "https://drive.google.com/file/d/1e16RxC1HdYwzfRRD1BA0Td9MO2xxIvQS/view",
+        "file": "cc-squat.jpg",
+        "view": "front45",
+        "checked": "2026-12-21",
+        "result": {
+          "hands": "手心朝下、和肩同寬",
+          "feet": "雙腳略寬於髖、腳跟貼地",
+          "arms": "雙臂伸直往前、肩高",
+          "legs": "大腿接近水平、膝蓋朝腳尖方向",
+          "trunk": "前傾約 30°、背直",
+          "head": "看前方，沒有變形"
+        }
+      },
       "steps": [
         {
           "state": "SETUP",
@@ -1218,6 +1409,22 @@ export default {
       "breath": "吐氣往下蹲，吸氣站起來，不要憋氣",
       "tip": "控制下降、停留、推地起身，再下降一次。有疼痛就馬上停。",
       "from": "14_power_squat.flow.json",
+      "photo": {
+        "image": "https://assets.clevelandclinic.org/transform/LargeFeatureImage/48d7c368-cfa9-4f7b-9957-ce8a2db90403/couple-exercise-body-squat-1295425345",
+        "page": "https://health.clevelandclinic.org/proper-squat-form",
+        "drive": "https://drive.google.com/file/d/1e16RxC1HdYwzfRRD1BA0Td9MO2xxIvQS/view",
+        "file": "cc-squat.jpg",
+        "view": "front45",
+        "checked": "2026-12-21",
+        "result": {
+          "hands": "手心朝下、和肩同寬",
+          "feet": "雙腳略寬於髖、腳跟貼地",
+          "arms": "雙臂伸直往前、肩高",
+          "legs": "大腿接近水平、膝蓋朝腳尖方向",
+          "trunk": "前傾約 30°、背直",
+          "head": "看前方，沒有變形"
+        }
+      },
       "steps": [
         {
           "state": "SETUP",
@@ -1301,6 +1508,22 @@ export default {
       "breath": "吸氣雙手往上延伸，吐氣沉髖",
       "tip": "前膝對齊腳尖方向，後腳腳跟踩穩地面。；避免聳肩與腰椎過度壓迫，核心微收。；前膝不要內夾，後腿膝蓋保持伸直。；重心平均回到雙腳，放鬆肩頸。有疼痛就馬上停。",
       "from": "16_warrior_1.flow.json",
+      "photo": {
+        "image": "https://cdn.yogajournal.com/wp-content/uploads/2021/10/Warrior-1-Pose_Andrew-Clark_2400x1350.jpeg",
+        "page": "https://www.yogajournal.com/poses/warrior-i-pose/",
+        "drive": "https://drive.google.com/file/d/1oe-CGZfcgjCZfTHL66iwAKILEsBnr72o/view",
+        "file": "yj-warrior-1.jpeg",
+        "view": "side",
+        "checked": "2026-12-21",
+        "result": {
+          "hands": "手心相對、手指朝上",
+          "feet": "前腳朝前，後腳尖朝外約 45°、腳跟貼地",
+          "arms": "雙臂上舉",
+          "legs": "前膝彎在腳踝上方、後腿伸直",
+          "trunk": "直立、胸口朝前",
+          "head": "正視前方，沒有變形"
+        }
+      },
       "steps": [
         {
           "state": "SETUP",
@@ -1382,6 +1605,22 @@ export default {
       "poseCue": "雙臂水平打開，前膝彎曲對齊腳尖。",
       "tip": "雙腳外側壓穩地板，骨盆不要前後傾斜過大。；前膝保持在腳踝上方，不要超過腳尖。；肩膀遠離耳朵，後腿持續踩穩。；回正時保持核心穩定，避免身體晃動。有疼痛就馬上停。",
       "from": "17_warrior_2.flow.json",
+      "photo": {
+        "image": "https://cdn.yogajournal.com/wp-content/uploads/2021/12/Warrior-2-Pose_Andrew-Clark_2400x1350.jpeg",
+        "page": "https://www.yogajournal.com/poses/warrior-ii-pose/",
+        "drive": "https://drive.google.com/file/d/1djcbgcsHm48sAMVrd5u4K1V3SGgfxI4R/view",
+        "file": "yj-warrior-2.jpeg",
+        "view": "front",
+        "checked": "2026-12-21",
+        "result": {
+          "hands": "手心朝下",
+          "feet": "前腳尖朝側邊 90°、後腳略內轉",
+          "arms": "雙臂平舉到肩高、往兩側",
+          "legs": "前膝彎在腳踝上方、大腿接近水平；後腿伸直",
+          "trunk": "直立、在兩腳中間",
+          "head": "轉向前手，沒有變形"
+        }
+      },
       "steps": [
         {
           "state": "SETUP",
@@ -1467,6 +1706,22 @@ export default {
       "caution": "腳掌貼大腿內側或小腿，避開膝蓋關節；站不穩先扶牆，左右各做一次。",
       "poseCue": "單腳站穩，雙手在頭頂合掌，視線固定。",
       "tip": "腳掌貼大腿內側或小腿內側，不要壓在膝蓋上。；站立腳往下踩穩，身體往上延伸。；站不穩就扶牆或把腳放低。有疼痛就馬上停。",
+      "photo": {
+        "image": "https://cdn.yogajournal.com/wp-content/uploads/2022/01/Tree-Pose_Alt-1_2400x1350_Andrew-Clark.jpeg",
+        "page": "https://www.yogajournal.com/poses/tree-pose-2/",
+        "drive": "https://drive.google.com/file/d/1rjhI39V8KVQa10yeC4umquQg6vSn3Fnm/view",
+        "file": "yj-tree.jpeg",
+        "view": "front",
+        "checked": "2026-12-21",
+        "result": {
+          "hands": "雙手上舉、手心相對",
+          "feet": "抬起的腳底貼站立腿大腿內側、腳尖朝下",
+          "arms": "雙臂伸直上舉",
+          "legs": "站立腿伸直；抬起的膝蓋朝側邊",
+          "trunk": "直立、骨盆水平",
+          "head": "正視前方，沒有變形"
+        }
+      },
       "steps": [
         {
           "state": "SETUP",
@@ -1553,6 +1808,22 @@ export default {
       "caution": "雙腿伸直但不鎖膝；下方手放小腿或磚塊，不硬壓地面，胸口打開朝前。",
       "poseCue": "雙腿打直，身體向側邊延展，上下手成一直線。",
       "tip": "雙腿打直但膝蓋不鎖死。；身體往側邊延伸，不往前倒，胸口朝前打開。；下面的手放小腿或磚上，不要壓膝蓋。有疼痛就馬上停。",
+      "photo": {
+        "image": "https://cdn.yogajournal.com/wp-content/uploads/2022/03/Extended-Triangle-Pose_Andrew-Clark.jpg",
+        "page": "https://www.yogajournal.com/poses/extended-triangle-pose/",
+        "drive": "https://drive.google.com/file/d/161hvVhjITF_HY2QSGbOfJiXm7bDbj1_J/view",
+        "file": "yj-triangle.jpg",
+        "view": "front",
+        "checked": "2026-12-21",
+        "result": {
+          "hands": "下手到小腿、上手手指朝上",
+          "feet": "前腳尖朝側邊 90°、後腳略內轉",
+          "arms": "上下一直線、上手垂直",
+          "legs": "兩腿伸直",
+          "trunk": "往前腳側彎、胸口朝前",
+          "head": "轉向前方或上手，沒有變形"
+        }
+      },
       "steps": [
         {
           "state": "SETUP",
@@ -1645,6 +1916,22 @@ export default {
       "caution": "手腕在肩膀正下方、膝蓋在髖正下方；動作放慢跟呼吸走，腰不舒服縮小幅度。",
       "poseCue": "四足跪姿，吸氣凹背、吐氣拱背，慢慢交替。",
       "tip": "手在肩膀正下方，膝蓋在髖部正下方。；動作跟著呼吸慢慢做，不要用力甩。；手腕或膝蓋不舒服就墊毛巾。有疼痛就馬上停。",
+      "photo": {
+        "image": "https://cdn.yogajournal.com/wp-content/uploads/2022/01/Cow-Pose_Andrew-Clark_2400x1350-e1710374292371.jpg",
+        "page": "https://www.yogajournal.com/poses/cow-pose/",
+        "drive": "https://drive.google.com/file/d/1P_vxE2Gbk7wpYCxamXn5r0jct8A6TUIp/view",
+        "file": "yj-cow.jpg",
+        "view": "side",
+        "checked": "2026-12-21",
+        "result": {
+          "hands": "手掌貼地在肩下、手指朝前",
+          "feet": "腳背貼地",
+          "arms": "手臂垂直",
+          "legs": "膝蓋在髖下、小腿貼地",
+          "trunk": "牛：塌腰抬胸；貓：拱背",
+          "head": "牛抬頭、貓低頭，沒有變形"
+        }
+      },
       "steps": [
         {
           "state": "SETUP",
@@ -1812,6 +2099,22 @@ export default {
       "caution": "額頭可墊毛巾；膝蓋不舒服在小腿下墊枕頭，孕期或膝傷請先諮詢專業人員。",
       "poseCue": "臀部坐向腳跟，雙手往前伸長，額頭放鬆。",
       "tip": "膝蓋可以打開到墊子寬。；臀部往腳跟坐，額頭放鬆靠地。；膝蓋不舒服就在腿後墊毛巾。有疼痛就馬上停。",
+      "photo": {
+        "image": "https://cdn.yogajournal.com/wp-content/uploads/2021/10/Childs-Pose_Andrew-Clark_1.jpg",
+        "page": "https://www.yogajournal.com/poses/child-s-pose/",
+        "drive": "https://drive.google.com/file/d/1VeNy0AbtI8lndq_ijStvtCQVpYC67San/view",
+        "file": "yj-child.jpg",
+        "view": "side",
+        "checked": "2026-12-21",
+        "result": {
+          "hands": "手掌貼地、往前伸、手心朝下",
+          "feet": "腳背貼地",
+          "arms": "往前伸直",
+          "legs": "膝蓋全彎、臀部回到腳跟上",
+          "trunk": "貼向大腿",
+          "head": "額頭貼地，沒有變形"
+        }
+      },
       "steps": [
         {
           "state": "SETUP",
@@ -1878,6 +2181,22 @@ export default {
       "caution": "手肘微彎不鎖死，恥骨貼地；腰有壓迫感就降低高度，下巴微收。",
       "poseCue": "手掌在胸口旁，吸氣把胸口往前上方抬。",
       "tip": "骨盆和腿貼地，用背的力量抬胸，手只輕輕推。；肩膀往下遠離耳朵，手肘靠身體。；腰不舒服就抬低一點。有疼痛就馬上停。",
+      "photo": {
+        "image": "https://cdn.yogajournal.com/wp-content/uploads/2007/08/Cobra-Pose_Andrew-Clark.gif",
+        "page": "https://www.yogajournal.com/poses/cobra-pose-2/",
+        "drive": "https://drive.google.com/file/d/1Btw9udwkNcwHdpyNm4Hh84V5uhQAJdWq/view",
+        "file": "yj-cobra.gif",
+        "view": "side",
+        "checked": "2026-12-21",
+        "result": {
+          "hands": "手掌在肩膀下、手指朝前",
+          "feet": "腳背貼地",
+          "arms": "手肘彎、往後貼身",
+          "legs": "兩腿貼地",
+          "trunk": "胸口抬起、骨盆貼地",
+          "head": "往前看、頸部延伸，沒有變形"
+        }
+      },
       "steps": [
         {
           "state": "SETUP",
@@ -1906,6 +2225,13 @@ export default {
           "pose": "prone",
           "show": "吐氣，慢慢放下胸口。",
           "say": "慢慢放下。"
+        },
+        {
+          "state": "TRANSITION",
+          "seconds": 3,
+          "pose": "table",
+          "show": "跪起來",
+          "say": "雙手推地，膝蓋跪起來。"
         },
         {
           "state": "TRANSITION",
@@ -1950,6 +2276,22 @@ export default {
       "caution": "手掌平均壓地、手指張開；背打直優先於腿伸直，膝蓋可微彎，腳跟不必落地。",
       "poseCue": "臀部往天花板推，手腳拉長成倒 V。",
       "tip": "雙手推地，把臀部往上往後送。；膝蓋可以微彎，讓背先拉長。；腳跟往地板方向，不用一定碰到。有疼痛就馬上停。",
+      "photo": {
+        "image": "https://cdn.yogajournal.com/wp-content/uploads/2021/11/Downward-Facing-Dog-Pose_Andrew-Clark_2400x1350.jpeg",
+        "page": "https://www.yogajournal.com/poses/downward-facing-dog/",
+        "drive": "https://drive.google.com/file/d/1aFfo-fkP6OzVHWx32E1b4jeAlXCN9L8u/view",
+        "file": "yj-down-dog.jpeg",
+        "view": "side",
+        "checked": "2026-12-21",
+        "result": {
+          "hands": "手掌貼地、手指朝前",
+          "feet": "腳跟往地板、腳掌朝前",
+          "arms": "手臂伸直、和背一直線",
+          "legs": "兩腿接近伸直",
+          "trunk": "倒 V、臀部最高",
+          "head": "頭在兩臂之間，沒有變形"
+        }
+      },
       "steps": [
         {
           "state": "SETUP",
