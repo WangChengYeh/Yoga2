@@ -1,18 +1,18 @@
-import { frontOf } from '../../devices/display/front.js?v=0.19.125';
-import { coachIs } from '../model/coaches.js?v=0.19.125';
-import { contextPreference, contextLabel, DEFAULT_CONTEXT_WINDOW } from '../../devices/ai/context-settings.js?v=0.19.125';
-import { APP_VERSION } from '../../release.js?v=0.19.125';
-import { HintSpeechRouter, hintSpeechPreferences } from './hint-speech.js?v=0.19.125';
-import { LocalCoachAI, clearWebFailures } from './local-ai.js?v=0.19.125';
-import { CourseNarrator } from '../lesson/guidance.js?v=0.19.125';
-import { VoiceSession } from './voice-session.js?v=0.19.125';
-import { createLines } from './lines.js?v=0.19.125';
-import { respondToUtterance, classifyUtterance } from './voice-intents.js?v=0.19.125';
-import { classifyControl, runControl, isYes, reportPending, phraseOfCommand } from './voice-controls.js?v=0.19.125';
-import { parseMovement, parseLevelPhrase, parseShowPhrase, describeTool, LEVEL_TOOLS } from './coach-tools.js?v=0.19.125';
-import { createMouthMotion, mouthAmount } from '../watch/mouth.js?v=0.19.125';
-import { el, all } from '../../devices/display/dom.js?v=0.19.125';
-import { copyText } from '../../devices/display/copy-text.js?v=0.19.125';
+import { frontOf } from '../../devices/display/front.js?v=0.19.126';
+import { coachIs } from '../model/coaches.js?v=0.19.126';
+import { contextPreference, contextLabel, DEFAULT_CONTEXT_WINDOW } from '../../devices/ai/context-settings.js?v=0.19.126';
+import { APP_VERSION } from '../../release.js?v=0.19.126';
+import { HintSpeechRouter, hintSpeechPreferences } from './hint-speech.js?v=0.19.126';
+import { LocalCoachAI, clearWebFailures } from './local-ai.js?v=0.19.126';
+import { CourseNarrator } from '../lesson/guidance.js?v=0.19.126';
+import { VoiceSession } from './voice-session.js?v=0.19.126';
+import { createLines } from './lines.js?v=0.19.126';
+import { respondToUtterance, classifyUtterance } from './voice-intents.js?v=0.19.126';
+import { classifyControl, runControl, isYes, reportPending, phraseOfCommand } from './voice-controls.js?v=0.19.126';
+import { parseMovement, parseLevelPhrase, parseShowPhrase, describeTool, LEVEL_TOOLS } from './coach-tools.js?v=0.19.126';
+import { createMouthMotion, mouthAmount } from '../watch/mouth.js?v=0.19.126';
+import { el, all } from '../../devices/display/dom.js?v=0.19.126';
+import { copyText } from '../../devices/display/copy-text.js?v=0.19.126';
 // The model's own size, as the download it asks for says (#1571: it said 約 2 GB; the files are 0.5, 2.6, 3.2 and 3.5 GB).
 export const downloadSize = bytes => (bytes > 0 ? `約 ${(bytes / 1e9).toFixed(1)} GB` : '檔案很大');
 
