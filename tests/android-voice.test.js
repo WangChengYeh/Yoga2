@@ -33,7 +33,12 @@ test('#1627 #1628 #1629 the own-microphone guard, its loudest sample, and short 
   assert.match(sb, /taken >= RATE \* 2L \* 5 \/ 2/); assert.match(sb, /ownMicRefused = true; mode = "recognizer"; teardown\(\); start\(id, lang\)/);
   assert.match(sb, /microphonePeak\(\)/);
   assert.match(sb, /EchoGuard\.drop\(ownMic \|\| local != null, headphones, TtsBridge\.speaking, text\)/);   // tests/echo-guard.test.js
-  assert.match(readFileSync(new URL("../scripts/android-self-test.mjs", import.meta.url), "utf8"), /the microphone hears a person \(the Mac says/);
+  const self = readFileSync(new URL("../scripts/android-self-test.mjs", import.meta.url), "utf8");
+  // #1628: below the page's mouth rule (its own recognition), a person's voice must be heard (not heard fails), on any computer.
+  assert.match(self, /new webkitSpeechRecognition\(\)/); assert.match(self, /host \? other\.heard : null/); assert.match(self, /espeak-ng|YOGA2_VOICE_FILE/);
+  // #1636: the sentence is measured from the speaker, also while listening; the Android sound check listens by default.
+  assert.match(self, /speakerLoudness\('你好'\)/); assert.match(self, /heard from the speaker while listening/);
+  assert.match(readFileSync(new URL("../scripts/android-sound-check.sh", import.meta.url), "utf8"), /"\$@" --listening=on/);
 });
 
 test('#1630 #1660 with headphones on, listening stays out of call mode; a Bluetooth speaker does not count', () => {

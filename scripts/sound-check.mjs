@@ -6,7 +6,7 @@
 //   node scripts/sound-check.mjs --attach=9334 [--levels=2,3] [--out=test-results/sound/app] [--break=10] [--listening=on]
 //
 // The recording is raw: no echo cancel, no noise suppression, no automatic gain (those would take the phone's own
-// sound out). Listening for commands is turned off meanwhile, so the recorder has the microphone to itself.
+// sound out). Listening for commands is off meanwhile unless --listening=on (the Android sound check passes it, #1636).
 // A tone is played and recorded first: no tone heard means the volume or the microphone is wrong, and the run is
 // void (exit 2), not a failure of the app. Writes per show: the recording (.webm), and result.json.
 import { writeFile, mkdir, readFile } from 'node:fs/promises';
