@@ -10,6 +10,7 @@ import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.webkit.PermissionRequest;
+import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
@@ -96,6 +97,18 @@ public class MainActivity extends Activity {
                 if (need.isEmpty()) { answer(request); return; }
                 permissions.ask(need.toArray(new String[0]), () -> answer(request));
             }
+            // The page's <input type="file"> (coach GLB, course pack, picture, AI model file): Android's own picker;
+            // without this WebView opens nothing. The callback is always answered, also on cancel, so the input works again.
+            @Override public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
+                if (choosing != null) choosing.onReceiveValue(null);
+                choosing = callback;
+                String[] types = FileChoice.mimeTypes(params.getAcceptTypes());
+                Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(types.length == 1 ? types[0] : "*/*");
+                if (types.length > 1) i.putExtra(Intent.EXTRA_MIME_TYPES, types);
+                if (params.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE) i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+                try { startActivityForResult(i, PICK_FILES); } catch (Exception e) { choosing = null; callback.onReceiveValue(null); }
+                return true;
+            }
         });
 
         speech = new SpeechBridge(this, webView);
@@ -152,11 +165,27 @@ public class MainActivity extends Activity {
         Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
         try { startActivityForResult(i, PICK_MODEL); } catch (Exception e) { picked = null; then.accept(null); }
     }
+    static final int PICK_FILES = 42;
+    private ValueCallback<Uri[]> choosing;
     @Override protected void onActivityResult(int code, int result, Intent data) {
         super.onActivityResult(code, result, data);
+        if (code == PICK_FILES) {
+            ValueCallback<Uri[]> then = choosing; choosing = null;
+            if (then != null) then.onReceiveValue(result == RESULT_OK && data != null ? chosen(data) : null);
+            return;
+        }
         if (code != PICK_MODEL || picked == null) return;
         java.util.function.Consumer<Uri> then = picked; picked = null;
         then.accept(result == RESULT_OK && data != null ? data.getData() : null);
+    }
+
+    private static Uri[] chosen(Intent data) {
+        if (data.getClipData() != null) {
+            Uri[] all = new Uri[data.getClipData().getItemCount()];
+            for (int k = 0; k < all.length; k++) all[k] = data.getClipData().getItemAt(k).getUri();
+            return all;
+        }
+        return data.getData() == null ? null : new Uri[]{data.getData()};
     }
 
     @Override public void onRequestPermissionsResult(int code, String[] asked, int[] results) {
