@@ -1,6 +1,7 @@
 // 現在用力 (#1498, the person, 2026-12-21: 「都要」 — the app shows it too, e.g. 「現在主要用到的肌肉」): the body simulator on the
 // coach as she is now, the muscles working hardest and how hard, a line of the hint bar's lesson turns (devices/bars/hint.js).
 import { simulate } from './simulator.js?v=0.19.127';
+import { skinLow } from './mass.js?v=0.19.127';
 
 export const DEFAULT_WEIGHT_KG = 55, EFFORT_MS = 500, EFFORT_AT = 20, STRETCH_AT = 60;
 /** The muscles at work in words: those at EFFORT_AT % of their strength or more, the hardest first, two at most ('': resting). */
@@ -24,9 +25,13 @@ export function stageBones(model, stage) {
   const bones = new Map(); let v = null;
   model.traverse((o) => { if (o.isBone) bones.set(o.name, o); });
   const find = new Map();
-  return (name) => {
+  const bone = (name) => {
     let b = find.get(name);
     if (!b) { for (const [n, o] of bones) if (n.endsWith(name) && (!b || n.length < b.name.length)) b = o; find.set(name, b); }
-    v ??= b.position.clone(); b.getWorldPosition(v); stage.worldToLocal(v); return [v.x, v.y, v.z];
+    return b;
   };
+  const at = (name) => { const b = bone(name); v ??= b.position.clone(); b.getWorldPosition(v); stage.worldToLocal(v); return [v.x, v.y, v.z]; };
+  // The trunk's and head's lowest skin point (mass.js SKIN), in her stage.
+  at.skin = (name) => { const w = skinLow(bone(name)); if (!w) return null; v ??= bone(name).position.clone(); v.set(w[0], w[1], w[2]); stage.worldToLocal(v); return [v.x, v.y, v.z]; };
+  return at;
 }

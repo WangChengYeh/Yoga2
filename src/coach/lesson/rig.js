@@ -8,7 +8,7 @@ import { motionAt } from './course.js?v=0.19.127';
 export const TILT_HIP = .4;
 // Her weight (地心引力, #1496): one table, src/coach/body/mass.js.
 export { BODY_MASS } from '../body/mass.js?v=0.19.127';
-import { BODY_MASS } from '../body/mass.js?v=0.19.127';
+import { BODY_MASS, SKIN, SKIN_MARK, skinLow } from '../body/mass.js?v=0.19.127';
 export function prepareStandingCoach(model, {boneMap={},life=null}={}) {
   const bones = [];
   model.traverse((object) => {
@@ -329,6 +329,26 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
   // trunk (pelvis to neck), arch (+ the chest lifts, cow; − it rounds, cat), head (neck to head), thigh, shin,
   // foot (heel to toe), arm, forearm, hand (wrist to fingers). Standing is trunk 90, thigh −90, shin −90, foot 0.
   const FLOOR_REST = { hand: .025, finger: .015, knee: .05, toe: .02, ankle: .06, hips: .1, chest: .11, head: .1 };
+  // The trunk and head rest on their own skin (body/mass.js SKIN, #1648): at rest, each keeps its outermost skin points, each
+  // way and between, as points on it.
+  for (const bone of SKIN.map(find).filter(Boolean)) {
+    const inv = bone.matrixWorld.clone().invert(), pts = [];
+    model.traverse((o) => {
+      if (!o.isSkinnedMesh) return;
+      const k = o.skeleton.bones.indexOf(bone), si = o.geometry.attributes.skinIndex, sw = o.geometry.attributes.skinWeight; if (k < 0 || !si || !sw) return;
+      for (let i = 0; i < o.geometry.attributes.position.count; i++) {
+        let w = 0; for (let c = 0; c < 4; c++) if (si.getComponent(i, c) === k) w += sw.getComponent(i, c);
+        if (w >= .5) { o.getVertexPosition(i, vtx); pts.push(vtx.applyMatrix4(o.matrixWorld).applyMatrix4(inv).clone()); }
+      }
+    });
+    for (const x of [-1, 0, 1]) for (const y of [-1, 0, 1]) for (const z of [-1, 0, 1]) {
+      if (!x && !y && !z) continue; const way = new THREE.Vector3(x, y, z).normalize(); let best = null, far = -Infinity;
+      for (const q of pts) { const d = q.dot(way); if (d > far) { far = d; best = q; } }
+      if (best) { const m = new THREE.Object3D(); m.name = SKIN_MARK; m.position.copy(best); bone.add(m); }
+    }
+  }
+  // Where a part rests: origin is set to it, the flesh under it returned (0 on its own skin).
+  const restAt = (b, r) => { const w = skinLow(b); if (w) { origin.set(w[0], w[1], w[2]); return 0; } b.getWorldPosition(origin); return r; };
   const floorDir = new THREE.Vector3();
   const sideDir = (deg) => own(floorDir.set(0, Math.sin(deg * Math.PI / 180), Math.cos(deg * Math.PI / 180))).clone();
   const down = new THREE.Vector3(0, -1, 0);
@@ -358,7 +378,7 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
     const parts = [...arms.map((a) => [a.hand, FLOOR_REST.hand]), ...arms.map((a) => [a.hand.children.find((b) => b.isBone && b.name.endsWith('HandMiddle1')), FLOOR_REST.finger]), ...legs.flatMap((l) => [[l.leg, FLOOR_REST.knee], [l.foot, FLOOR_REST.ankle], [l.toe, FLOOR_REST.toe]]),
       [hips, FLOOR_REST.hips], [spine[2], FLOOR_REST.chest], [head, FLOOR_REST.head]].filter(([b]) => b);
     let lowest = Infinity, front = -Infinity, back = Infinity;
-    for (const [b, r] of parts) { b.getWorldPosition(origin); lowest = Math.min(lowest, origin.y - r); front = Math.max(front, origin.dot(fwd)); back = Math.min(back, origin.dot(fwd)); }
+    for (const [b, r] of parts) { const f = restAt(b, r); lowest = Math.min(lowest, origin.y - f); front = Math.max(front, origin.dot(fwd)); back = Math.min(back, origin.dot(fwd)); }
     hips.getWorldPosition(origin); origin.y -= lowest - floorY; origin.addScaledVector(fwd, -((front + back) / 2 - stood.dot(fwd)));
     hips.position.copy(hips.parent.worldToLocal(origin)); hips.updateWorldMatrix(false, true);
     settle(parts, floorY, fwd, swingAxis);
@@ -377,12 +397,12 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
   function settle(parts, floorY, fwd, axis) {
     tip(parts, floorY, fwd, axis);
     // Then down onto the floor: her lowest part rests on it, neither above nor in it.
-    let low = Infinity; for (const [b, r] of parts) { b.getWorldPosition(origin); low = Math.min(low, origin.y - r - floorY); }
+    let low = Infinity; for (const [b, r] of parts) { const f = restAt(b, r); low = Math.min(low, origin.y - f - floorY); }
     if (Number.isFinite(low) && low) { hips.getWorldPosition(origin); origin.y -= low; hips.position.copy(hips.parent.worldToLocal(origin)); hips.updateWorldMatrix(false, true); }
   }
   function tip(parts, floorY, fwd, axis) {
     for (let step = 0; step < GRAVITY_TIP; step++) {
-      const touching = parts.map(([b, r]) => { b.getWorldPosition(origin); return { at: origin.dot(fwd), y: origin.y - r - floorY, p: origin.clone() }; }).filter((c) => c.y < GRAVITY_TOUCH);
+      const touching = parts.map(([b, r]) => { const f = restAt(b, r); return { at: origin.dot(fwd), y: origin.y - f - floorY, p: origin.clone() }; }).filter((c) => c.y < GRAVITY_TOUCH);
       if (!touching.length) return;
       const w = massCentre().dot(fwd), ahead = touching.reduce((a, c) => c.at > a.at ? c : a), behind = touching.reduce((a, c) => c.at < a.at ? c : a);
       const dir = w > ahead.at + GRAVITY_EDGE ? 1 : w < behind.at - GRAVITY_EDGE ? -1 : 0;
@@ -394,7 +414,7 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
       hips.parent.getWorldQuaternion(parentQ).invert(); hips.quaternion.copy(parentQ.multiply(worldQ)).normalize();
       hips.position.copy(hips.parent.worldToLocal(origin)); hips.updateWorldMatrix(false, true);
       // A part that went into the floor lands on it.
-      let low = Infinity; for (const [b, r] of parts) { b.getWorldPosition(origin); low = Math.min(low, origin.y - r - floorY); }
+      let low = Infinity; for (const [b, r] of parts) { const f = restAt(b, r); low = Math.min(low, origin.y - f - floorY); }
       if (low < 0) { hips.getWorldPosition(origin); origin.y -= low; hips.position.copy(hips.parent.worldToLocal(origin)); hips.updateWorldMatrix(false, true); }
     }
   }

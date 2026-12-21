@@ -138,14 +138,15 @@ for (let t = 0; t < idx.count; t += 3) {
     const hi = Math.max(r, g, bl), lo = Math.min(r, g, bl), sat = hi > 0 ? (hi - lo) / hi : 0, warmHue = hi === r && g >= bl;
     const out = paintTexel(r, g, bl, reg), cloth = out.top + out.legs;
     const body = reg[0] >= .5 || reg[1] >= .5, head = reg[2] >= .5;
-    // What the texel plainly is, by her clothes now (coral top hue 0.98, yellow shorts hue 0.13; skin hue 0.05–0.07).
+    // What the texel plainly is, by her clothes now (0.19.122: lavender top, charcoal shorts, dark brown hair; skin hue 0.05–0.07;
+    // measured on luna-v2.glb, src/show-kit/twin.js LIMITS).
     const c0 = hi - lo; let hue = 0; if (c0 > 1e-4) { hue = hi === r ? (((g - bl) / c0) % 6 + 6) % 6 : hi === g ? (bl - r) / c0 + 2 : (r - g) / c0 + 4; hue /= 6; }
-    const yellow = hue > .115 && hue < .16 && sat > .55, coral = (hue > .95 || hue < .01) && sat > .33 && hi > .6;
-    if (body && (yellow || coral)) { n.cloth++; if (cloth < .5) n.missed++; mark[y * S + x] |= 32;
-      if (yellow) { n.topDark++; if (out.top > .5) n.topDarkPainted++; }
-      if (coral && out.legs > .5) n.legsGreyPainted++; }
+    const charcoal = hue > .64 && hue < .76 && sat > .06 && hi < .33, lavender = hue > .7 && hue < .8 && sat > .14 && sat < .28 && hi > .58;
+    if (body && (charcoal || lavender)) { n.cloth++; if (cloth < .5) n.missed++; mark[y * S + x] |= 32;
+      if (charcoal) { n.topDark++; if (out.top > .5) n.topDarkPainted++; }
+      if (lavender && out.legs > .5) n.legsGreyPainted++; }
     if (sat > .28 && warmHue && hue > .03 && hue < .08 && hi > .3) { mark[y * S + x] |= 1; if (!head) { n.skin++; if (cloth > .1) n.skinPainted++; } }
-    if (head && sat > .5 && hi < .35 && warmHue) { mark[y * S + x] |= 2; n.hair++; if (out.hair < .5) n.hairMissed++; }
+    if (head && sat > .36 && hi < .35 && warmHue) { mark[y * S + x] |= 2; n.hair++; if (out.hair < .5) n.hairMissed++; }
     if (head && sat > .28 && sat < .45 && hi > .55 && warmHue) mark[y * S + x] |= 8 | (out.hair > .1 ? 16 : 0);
   }
 }
@@ -206,9 +207,9 @@ const k = result.check, share = (a, b) => (b ? a / b : 0), pct = x => (100 * x).
 const checks = [
   ['cloth left unrecoloured', share(k.missed, k.cloth), .005, k.cloth],
   ['skin recoloured as cloth', share(k.skinPainted, k.skin), .0005, k.skin],
-  // Yellow is the shorts and coral the top: share of all cloth painted the other part's colour.
-  ['yellow shorts cloth painted the top colour', share(k.topDarkPainted, k.cloth), .0005, k.cloth],
-  ['coral top cloth painted the shorts colour', share(k.legsGreyPainted, k.cloth), .0005, k.cloth],
+  // Charcoal is the shorts and lavender the top: share of all cloth painted the other part's colour.
+  ['charcoal shorts cloth painted the top colour', share(k.topDarkPainted, k.cloth), .0005, k.cloth],
+  ['lavender top cloth painted the shorts colour', share(k.legsGreyPainted, k.cloth), .0005, k.cloth],
   ['hair left unrecoloured', share(k.hairMissed, k.hair), .02, k.hair],
   ['face recoloured as hair', share(k.faceHair, k.face), .001, k.face],
 ];
