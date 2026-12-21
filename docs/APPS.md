@@ -92,6 +92,9 @@
 All four apps behave the same:
 
 - Open in full screen. Camera and voice are asked for when the first lesson starts (or their buttons), then remembered.
+  On Android the questions come one at a time, each answered by its own request (`PermissionQueue.java`,
+  issue 1658); listening waits for the microphone's answer, and one refused is not asked again in that run
+  (the page leads to the settings).
 - Speech recognition comes from the system (macOS, Android, Windows). A small
   page script (`android/app/src/main/assets/speech-shim.js`, the one copy all
   four apps use; Mac and iPhone load it behind their WebKit message handler)

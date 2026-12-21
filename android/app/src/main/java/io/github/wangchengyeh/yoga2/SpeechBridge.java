@@ -108,15 +108,25 @@ final class SpeechBridge {
                 else if ("stop".equals(cmd) && id == sessionId && recognizer != null) recognizer.stopListening();
                 else if ("stop".equals(cmd) && id == sessionId && local != null) local.stop();
                 else if ("stop".equals(cmd) && id == sessionId && heldId == id) finish(true, null);
+                else if ("stop".equals(cmd) && id == sessionId && askingId == id) finish(true, null);   // still asking (#1658)
                 else if ("abort".equals(cmd) && id == sessionId) finish(false, "aborted");
             } catch (Exception ignored) { }
         });
     }
 
+    /** The round waiting for the person's answer to the microphone question (#1658). */
+    private int askingId;
+
     private void start(int id, String lang) {
         teardown();
-        sessionId = id; lastText = ""; finished = false; heard = false; heldId = 0; this.lang = lang;
-        if (!activity.hasMicrophone()) { activity.askMicrophone(); fail("not-allowed"); return; }
+        sessionId = id; lastText = ""; finished = false; heard = false; heldId = 0; askingId = 0; this.lang = lang;
+        if (!activity.hasMicrophone()) {
+            // #1658: asked in turn (after the camera, if the page asked for it); the round waits for the answer (the page sees
+            // it start, for its 12 s check), then listens, or ends as not-allowed if the person said no.
+            emit("start", null); askingId = id;
+            activity.askMicrophone(() -> { if (finished || sessionId != id) return; if (activity.hasMicrophone()) start(id, lang); else fail("not-allowed"); });
+            return;
+        }
         if (call.callBusy()) { hold(id); return; }
         if (!SpeechRecognizer.isRecognitionAvailable(activity)) {
             if (LocalSpeech.available(activity)) startLocal(id); else fail("service-not-allowed");
