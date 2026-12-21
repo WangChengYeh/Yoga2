@@ -121,13 +121,14 @@ test('a pack pose can lift a foot to the thigh (tree) and hinge to the side (til
 
 // 「改成建議秒數，課程會變長」: in the original page's eight poses, she holds for its 建議保持, each side once
 // (貓牛式: cow and cat in turn, 40 s in all).
-test('the eight poses hold for the original page\'s 建議保持, each side once', async () => {
+// 2026-12-21 「注意事項有合併進來嗎？」: every pack lesson now says its hold (the eight from the page, the rest as long as they hold).
+test('every pose holds for its 建議保持, each side once', async () => {
   const { ALL_LESSONS } = await import('../src/courses/index.js');
   const ls = Object.values(ALL_LESSONS).filter((l) => l.hold);
-  assert.equal(ls.length, 9);
+  assert.ok(ls.length >= 20);
   for (const l of ls) {
     const sides = {};
-    for (const [start, end, key] of l.holds) { const t = (start + end) / 2, m = l.motion(t), side = m.tree?.left || m.tilt > 0 ? 'left' : m.tree?.right || m.tilt < 0 ? 'right' : 'one'; sides[side] = (sides[side] || 0) + (end - start); }
+    for (const [start, end, key] of l.holds) { const t = (start + end) / 2, m = l.motion(t), side = m.tree?.left || m.tilt > 0 || m.twist > 0 ? 'left' : m.tree?.right || m.tilt < 0 || m.twist < 0 ? 'right' : 'one'; sides[side] = (sides[side] || 0) + (end - start); }
     for (const [side, seconds] of Object.entries(sides)) assert.equal(Math.round(seconds), l.hold, `${l.name} ${side}`);
   }
 });
