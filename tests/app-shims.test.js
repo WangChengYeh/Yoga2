@@ -84,13 +84,18 @@ test('issue 679: Windows: one round at a time; a hypothesis goes only to the rou
   assert.match(cs, /finally \{ if \(listeningRound == id\) listeningRound = 0; done\.TrySetResult\(\); \}/);
 });
 
-test('issue 677: Android offline speech: each round its own flag and echo canceller; the next waits for the last to let go', () => {
+test('issue 677, #1632: Android offline speech: each round its own flag; the next waits for the last; one kept recorder', () => {
   const java = readFileSync(new URL('../android/app/src/main/java/io/github/wangchengyeh/yoga2/LocalSpeech.java', import.meta.url), 'utf8');
   assert.doesNotMatch(java, /private volatile boolean running/, 'no flag shared by the rounds');
-  assert.doesNotMatch(java, /private AcousticEchoCanceler canceller/, 'the echo canceller is the round\'s own');
-  assert.match(java, /AcousticEchoCanceler canceller = null;/);
-  // Second review: the waiting itself is MicGate, tested with threads in tests/speech-gate.test.js.
-  assert.match(java, /thread = new Thread\(\(\) -> \{[\s\S]*?MIC\.hold\(LET_GO_MS\)[\s\S]*?try \{\s*OnlineRecognizer r/, 'waited on the new background thread, before the microphone opens');
+  assert.doesNotMatch(java, /new AudioRecord/, 'the recorder is MicKeeper\'s, kept across rounds (#1632)');
+  // Waited on the new background thread, before the round reads: the round before has finished (two never hear the same sound).
+  assert.match(java, /thread = new Thread\(\(\) -> \{[\s\S]*?before\.join\(LET_GO_MS\)[\s\S]*?KEEPER\.begin\(LET_GO_MS\)/);
+  assert.match(java, /finally \{[\s\S]*?if \(begun\) KEEPER\.end\(at\[0\]\)/, 'the next round starts after what this one read');
+  const keeper = readFileSync(new URL('../android/app/src/main/java/io/github/wangchengyeh/yoga2/MicKeeper.java', import.meta.url), 'utf8');
+  assert.match(keeper, /MIC\.hold\(waitMs\)/); assert.match(keeper, /MediaRecorder\.AudioSource\.VOICE_COMMUNICATION/); assert.match(keeper, /AcousticEchoCanceler\.create/);
+  assert.match(keeper, /main\.postDelayed\(closeLater, KEEP_MS\)/, 'let go a moment after the last round');
+  assert.match(readFileSync(new URL('../android/app/src/main/java/io/github/wangchengyeh/yoga2/SpeechBridge.java', import.meta.url), 'utf8'), /void pause\(\) \{[^}]*LocalSpeech\.closeMicrophone\(\)/, 'and at once when the app leaves the front');
+  assert.match(readFileSync(new URL('../android/app/src/main/java/io/github/wangchengyeh/yoga2/SpeechBridge.java', import.meta.url), 'utf8'), /a call took the phone's audio"\);\s*LocalSpeech\.closeMicrophone\(\)/, 'and when a call takes the audio (#1635)');
 });
 
 test('issue 680: every app opens only web addresses outside; the Mac saves under a free name', () => {

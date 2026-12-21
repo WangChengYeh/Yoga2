@@ -12,6 +12,6 @@ test('issue 677: one recorder at a time, also when the last round lets go long a
   const out = mkdtempSync(join(tmpdir(), 'mic-gate-'));
   execFileSync(join(home, 'bin/javac'), ['-d', out, 'android/app/src/main/java/io/github/wangchengyeh/yoga2/MicGate.java', 'tests/java/MicGateTest.java']);
   assert.equal(execFileSync(join(home, 'bin/java'), ['-cp', out, 'io.github.wangchengyeh.yoga2.MicGateTest']).toString().trim(), 'ok');
-  const speech = readFileSync('android/app/src/main/java/io/github/wangchengyeh/yoga2/LocalSpeech.java', 'utf8');
-  assert.match(speech, /MIC\.hold\(LET_GO_MS\)/); assert.match(speech, /MIC\.letGo\(\);\s*\/\/ only now/); assert.doesNotMatch(speech, /join\(LET_GO_MS\)/);
+  const keeper = readFileSync('android/app/src/main/java/io/github/wangchengyeh/yoga2/MicKeeper.java', 'utf8');
+  assert.match(keeper, /if \(!MIC\.hold\(waitMs\)\) throw/); assert.match(keeper, /record\.release\(\); record = null;[\s\S]*?MIC\.letGo\(\);/, 'let go only after the recorder is released');
 });

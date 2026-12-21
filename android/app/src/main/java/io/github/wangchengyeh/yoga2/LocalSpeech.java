@@ -3,10 +3,6 @@ package io.github.wangchengyeh.yoga2;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.icu.text.Transliterator;
-import android.media.AudioFormat;
-import android.media.AudioRecord;
-import android.media.MediaRecorder;
-import android.media.audiofx.AcousticEchoCanceler;
 import com.k2fsa.sherpa.onnx.OnlineModelConfig;
 import com.k2fsa.sherpa.onnx.OnlineRecognizer;
 import com.k2fsa.sherpa.onnx.OnlineRecognizerConfig;
@@ -27,14 +23,18 @@ final class LocalSpeech {
     private static final long SILENCE_MS = 8000;
     private static OnlineRecognizer recognizer;
     private static Transliterator toTraditional;
-    // Each round has its own flag and echo canceller (issue 677). SpeechBridge makes a new LocalSpeech for every
-    // round, so the round before is another object: the gate is the class's. A round holds it from before it opens
-    // the microphone until it has released it; the next one never records alongside it (MicGate).
+    // Each round has its own flag (issue 677). SpeechBridge makes a new LocalSpeech for every round, so the round
+    // before is another object: a round waits for the one before to finish before it reads, so two never hear the
+    // same sound. The microphone itself is the class's: one recorder kept open across rounds (MicKeeper, #1632).
     private java.util.concurrent.atomic.AtomicBoolean live = new java.util.concurrent.atomic.AtomicBoolean(false);
     private Thread thread;
-    private static final MicGate MIC = new MicGate();
-    /** How long a round waits for the last one to let go of the microphone (a read takes 0.1 s). */
-    private static final long LET_GO_MS = 1500;
+    private static Thread previous;
+    static final MicKeeper KEEPER = new MicKeeper();
+    /** How long a round waits for the last one to finish (a read waits at most READ_MS). */
+    private static final long LET_GO_MS = 1500, READ_MS = 200;
+
+    /** The app left the front: the microphone is let go now, not after MicKeeper.KEEP_MS. */
+    static void closeMicrophone() { KEEPER.close(); }
 
     static boolean available(Context context) {
         try { context.getAssets().open(MODEL).close(); return true; } catch (Exception e) { return false; }
@@ -55,50 +55,33 @@ final class LocalSpeech {
 
     static String traditional(String text) { return toTraditional == null ? text : toTraditional.transliterate(text); }
 
-    @SuppressLint("MissingPermission")  // SpeechBridge checks the microphone first
     void start(Context context, Listener listener) {
         stop();
         final java.util.concurrent.atomic.AtomicBoolean running = new java.util.concurrent.atomic.AtomicBoolean(true);
         live = running;
+        final Thread before;
+        synchronized (LocalSpeech.class) { before = previous; }
         thread = new Thread(() -> {
-            AudioRecord record = null; OnlineStream stream = null; AcousticEchoCanceler canceller = null;
             // Waited here, not on the caller's (main) thread: the screen never stops for it. The last round still
-            // holding the microphone after LET_GO_MS: this one does not open it, and ends as "aborted", which the page
-            // takes as an empty round and listens again (src/devices/mic/listener.js), by then the microphone is free.
-            boolean held = false;
-            try { held = MIC.hold(LET_GO_MS); } catch (InterruptedException e) { running.set(false); }
-            if (!held || !running.get()) {
-                if (held) MIC.letGo();
-                running.set(false);
-                listener.onError(held ? "no-speech" : "aborted");   // held: stopped while waiting, an empty round
-                return;
-            }
+            // running after LET_GO_MS: this one does not listen, and ends as "aborted", which the page takes as an
+            // empty round and listens again (src/devices/mic/listener.js).
+            boolean free = true;
+            if (before != null) { try { before.join(LET_GO_MS); } catch (InterruptedException e) { running.set(false); } free = !before.isAlive(); }
+            if (!free || !running.get()) { running.set(false); listener.onError(free ? "no-speech" : "aborted"); return; }
+            OnlineStream stream = null; long[] at = { -1 }; boolean begun = false;
             try {
                 OnlineRecognizer r = recognizer(context);
-                int min = AudioRecord.getMinBufferSize(RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT);
-                // Call mode with the echo canceller: the speaker plays the coach next to the microphone,
-                // and without it the coach's own 「繼續」 was heard as the person's command.
-                record = new AudioRecord(MediaRecorder.AudioSource.VOICE_COMMUNICATION, RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, Math.max(min, RATE / 5));
-                if (record.getState() == AudioRecord.STATE_INITIALIZED) {
-                    canceller = AcousticEchoCanceler.isAvailable() ? AcousticEchoCanceler.create(record.getAudioSessionId()) : null;
-                    if (canceller != null) canceller.setEnabled(true);
-                    mode = canceller != null && canceller.getEnabled() ? "echo-cancel" : "call-mode";
-                } else {
-                    record.release();
-                    record = new AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, Math.max(min, RATE / 5));
-                    mode = "recognition";
-                }
-                if (record.getState() != AudioRecord.STATE_INITIALIZED) { listener.onError("audio-capture"); return; }
+                try { at[0] = KEEPER.begin(LET_GO_MS); begun = true; } catch (Exception e) { listener.onError("audio-capture"); return; }
+                mode = KEEPER.mode;
                 stream = r.createStream("");
-                record.startRecording();
                 listener.onStart();
                 short[] buf = new short[RATE / 10]; float[] samples = new float[buf.length];
                 String last = ""; long began = System.currentTimeMillis();
-                while (running.get()) {
-                    int n = record.read(buf, 0, buf.length);
+                while (running.get() && KEEPER.open()) {
+                    int n = KEEPER.read(at, buf, READ_MS);
                     if (n <= 0) continue;
                     float[] chunk = n == buf.length ? samples : new float[n];
-                    int top = SpeechBridge.peak(); for (int i = 0; i < n; i++) { chunk[i] = buf[i] / 32768f; int v = Math.abs(buf[i]); if (v > top) top = v; } SpeechBridge.heard(top);   // #1628
+                    for (int i = 0; i < n; i++) chunk[i] = buf[i] / 32768f;
                     stream.acceptWaveform(chunk, RATE);
                     while (r.isReady(stream)) r.decode(stream);
                     String text = traditional(r.getResult(stream).getText().replace("<unk>", "").trim());
@@ -109,17 +92,16 @@ final class LocalSpeech {
                     if (r.isEndpoint(stream) && !last.isEmpty()) { listener.onFinal(last); return; }
                     if (last.isEmpty() && System.currentTimeMillis() - began > SILENCE_MS) { listener.onError("no-speech"); return; }
                 }
-                if (!last.isEmpty()) listener.onFinal(last); else listener.onError("no-speech");
+                if (!last.isEmpty()) listener.onFinal(last); else listener.onError("no-speech");   // also when the app left the front: an empty round
             } catch (Throwable e) {
                 listener.onError("audio-capture");
             } finally {
                 running.set(false);
-                if (canceller != null) canceller.release();
-                if (record != null) { try { record.stop(); } catch (Exception ignored) { } record.release(); }
+                if (begun) KEEPER.end(at[0]);   // the next round starts after what this one read
                 if (stream != null) stream.release();
-                MIC.letGo();   // only now: the recorder and its canceller are released
             }
         }, "yoga2-local-speech");
+        synchronized (LocalSpeech.class) { previous = thread; }
         thread.start();
     }
 
