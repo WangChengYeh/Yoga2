@@ -20,7 +20,13 @@ async function unpackBuilding(bytes) {
   return { level: def(manifest.level), building: def(manifest.building), venue: def(manifest.venue), show: def(manifest.show) };
 }
 /** free(): a moment when the page may start again (a new building is in the town after a start). */
-export function createMyBuildings({ host = createHost(), store = createBundleStore(), storage = globalThis.localStorage, id = newId, free = () => true, reload = () => globalThis.location?.reload(),
+/** Why this device takes no player's building, in words for the player; '' where it does. The iPhone app (the person,
+ *  2026-12-21: 「iPhone App 關掉「我的街區」的建築下載」): a player's building is code written from a description, sent out
+ *  with nobody reading it, and it would run in the page that holds the app's own speech, AI and saved things; App Store
+ *  review (4.7.2, 1.2) does not pass that. There nothing of a player's is fetched or loaded: none asked for, made again,
+ *  taken, listed, looked for, or put in the town from what the device kept. The web and Android as before. */
+export const closedOn = app => (app === 'ios' ? 'iPhone App 版目前沒有「我的街區」：玩家蓋的房子不會下載。網頁版和 Android 版可以蓋、可以看。' : '');
+export function createMyBuildings({ closed = '', host = createHost(), store = createBundleStore(), storage = globalThis.localStorage, id = newId, free = () => true, reload = () => globalThis.location?.reload(),
   later = setTimeout, slowly = fn => { const t = setInterval(fn, KEPT_EVERY); t?.unref?.(); return t; }, add = addOwn, unpack = unpackBuilding, grown = () => {}, me = playerId, use = usePlayer, changed = () => {}, onRuntime = () => {}, onFailure = () => {} } = {}) {
   const read = () => { try { const v = JSON.parse(storage?.getItem(MY_BUILDINGS_KEY)); return Array.isArray(v) ? v : []; } catch { return []; } };
   // Each one has a lot of its own in the block, kept for good (the person: 「新房子就是選一個空地蓋」, chose 「自動挑空地，已蓋好的不動」):
@@ -67,11 +73,13 @@ export function createMyBuildings({ host = createHost(), store = createBundleSto
     if (ready && free()) { ready = false; reload(); } // a new one stands in the town after a start; never in a lesson or a show
   }
   return {
-    get list() { return list.map(o => ({ ...o })); },
+    /** '' or why this device takes no player's building (closedOn). */
+    get closed() { return closed; },
+    get list() { return closed ? [] : list.map(o => ({ ...o })); },
     get room() { return MINE.most - list.filter(o => o.state !== 'failed').length; },
     /** Make one of one's own again with new words (issue 1241: 「要可以重做、然後更新」): the old one stands until the new one is packed,
      *  then it is taken like any new version (at a free moment). { text, photo?: Blob } → { ok, why? } */
-    async redo(which, { text, photo = null } = {}) {
+    async redo(which, { text, photo = null } = {}) { if (closed) return { ok: false, why: closed };
       const one = list.find(o => o.id === which && o.state === 'kept'), words = String(text || '').trim().slice(0, MOST_WORDS);
       if (!one) return { ok: false, why: '只有在你街區裡的房子可以重做。' }; if (!words) return { ok: false, why: '先說說要怎麼改。' };
       try {
@@ -81,7 +89,7 @@ export function createMyBuildings({ host = createHost(), store = createBundleSto
       set(one, { redo: true, why: undefined }); onRuntime('my-building', { phase: 'redo', code: one.id.slice(0, 4) }); this.watch(); return { ok: true };
     },
     /** Ask for one: { text, photo?: Blob }. → { ok, why? } */
-    async ask({ text, photo = null }) {
+    async ask({ text, photo = null }) { if (closed) return { ok: false, why: closed };
       const words = String(text || '').trim().slice(0, MOST_WORDS); if (!words) return { ok: false, why: '先說說想要什麼樣的房子。' };
       if (this.room <= 0) return { ok: false, why: `你的街區已經有 ${MINE.most} 棟了。` };
       const mine = id();
@@ -92,7 +100,7 @@ export function createMyBuildings({ host = createHost(), store = createBundleSto
       list.push({ id: mine, state: 'sent', at: Date.now() }); keep(); onRuntime('my-building', { phase: 'sent', code: mine.slice(0, 4) }); this.watch(); return { ok: true };
     },
     /** Someone else's, by the ID they gave (issue 1075: 「別人造的(有ID就可加)」): looked up first, then kept like one's own. → { ok, why? } */
-    async take(given) {
+    async take(given) { if (closed) return { ok: false, why: closed };
       const one = String(given || '').toLowerCase().match(/[0-9a-f]{16}/)?.[0]; if (!one) return { ok: false, why: 'ID 是 16 個英文字母和數字，例如 637502eb60b8d988。' };
       if (list.some(o => o.id === one && o.state !== 'failed')) return { ok: false, why: '這一棟已經在你的街區了。' };
       if (this.room <= 0) return { ok: false, why: `你的街區已經有 ${MINE.most} 棟了。` };
@@ -106,7 +114,7 @@ export function createMyBuildings({ host = createHost(), store = createBundleSto
     /** This device's player string (issue 1084): given to a friend, it lists what is made here. */
     get me() { return me(); },
     /** What a string has (issue 1084): a player's made ones, or the one building with that ID; no string: the public list (issue 1075). → [{ id, name }] */
-    async browse(given = '') {
+    async browse(given = '') { if (closed) return { ok: false, why: closed, list: [] };
       const one = stringOf(given);
       if (given && !one) return { ok: false, why: '字串是 16 個英文字母和數字（例如 637502eb60b8d988），或是一個名字（例如 gkmike）。', list: [] };
       try {
@@ -120,12 +128,12 @@ export function createMyBuildings({ host = createHost(), store = createBundleSto
     async myName() { try { const { status, data } = await host.ask(`/api/player/${me()}/name`); return status === 200 && stringOf(data?.name) === data.name ? data.name : ''; } catch { return ''; } },
     /** The public strings (issue 1088): [{ id, count, names }], or { why } when there is none or no host. */
     /** A binding code for this device's string (「做「綁定碼」功能」): { ok, code, minutes } or { ok: false, why }. */
-    async pairCode() {
+    async pairCode() { if (closed) return { ok: false, why: closed };
       try { const { status, data } = await host.send('/api/player/pair', '', {}); return status === 200 ? { ok: true, code: data.code, minutes: Math.round(data.seconds / 60) } : { ok: false, why: '主機沒有給碼，晚一點再試。' }; }
       catch (error) { onFailure('levels', 'MY_BUILDING_FAILED', { stage: 'pair-code', error }); return { ok: false, why: '現在連不到主機，晚一點再試。' }; }
     },
     /** This device takes the string the code was for, brings that string's buildings in as its own, and starts again. */
-    async pair(given) {
+    async pair(given) { if (closed) return { ok: false, why: closed };
       const code = String(given || '').match(/[0-9]{6}/)?.[0]; if (!code) return { ok: false, why: '綁定碼是 6 個數字，在另一支手機的「綁定新手機」拿。' };
       let player;
       try {
@@ -138,13 +146,13 @@ export function createMyBuildings({ host = createHost(), store = createBundleSto
       try { const { status, data } = await host.ask(`/api/player/${player}/buildings`); if (status === 200 && Array.isArray(data)) for (const o of data) if (/^[0-9a-f]{16}$/.test(o?.id || '') && !list.some(m => m.id === o.id) && this.room > 0) list.push({ id: o.id, state: 'sent', claimed: true, at: Date.now() }); } catch { /* they come by ID later */ }
       keep(); onRuntime('my-building', { phase: 'paired', code: player.slice(0, 4) }); reload(); return { ok: true };
     },
-    async players() {
+    async players() { if (closed) return { why: closed };
       try { const { status, data } = await host.ask('/api/players/public'); const list = status === 200 && Array.isArray(data) ? data.filter(o => stringOf(o?.id) === o?.id) : [];
         return list.length ? { ok: true, list: list.map(o => ({ id: o.id, count: Number(o.count) || 0, names: (o.names || []).map(n => String(n).slice(0, 12)) })) } : { ok: false, why: '還沒有公開的字串。', list: [] };
       } catch (error) { onFailure('levels', 'MY_BUILDING_FAILED', { stage: 'players', error }); return { ok: false, why: '現在連不到主機，晚一點再看。', list: [] }; }
     },
     /** Its picture to choose by: a URL, or '' when it has none. */
-    async look(one) { try { const bytes = await host.take(`/api/building/${one}/look.jpg`); return URL.createObjectURL(new Blob([bytes], { type: 'image/jpeg' })); } catch { return ''; } },
+    async look(one) { if (closed) return ''; try { const bytes = await host.take(`/api/building/${one}/look.jpg`); return URL.createObjectURL(new Blob([bytes], { type: 'image/jpeg' })); } catch { return ''; } },
     /** Out of the block (issue 1075): off this device; it stays on our Drive, so its ID brings it back. The town is laid out again at a free moment. */
     async remove(gone) {
       const one = list.find(o => o.id === gone); if (!one) return false;
@@ -153,13 +161,13 @@ export function createMyBuildings({ host = createHost(), store = createBundleSto
       if (one.state === 'kept') { if (free()) reload(); else ready = true; }
       return true;
     },
-    watch() {
+    watch() { if (closed) return undefined;
       // Kept ones, every few minutes while the app is open (issue 1241: 「要可以重做、然後更新」): a new version Claude packs comes
       // without waiting for the next start, and goes into the town at a free moment.
       if (!slow) slow = slowly(() => { if (!busy && list.some(o => o.state === 'kept')) void round(true); });
       if (watching) return; watching = true; let first = true; const again = async () => { await round(first); first = false; if (list.some(o => o.state === 'sent' || o.state === 'building' || o.redo)) later(again, EVERY); else watching = false; }; later(again, 0); },
     /** At the start, before the town is laid out: every one kept on this device, in the town. → how many. */
-    async restore() {
+    async restore() { if (closed) return 0;
       let n = 0;
       for (const one of list.filter(o => o.state === 'kept')) if (await bring(one)) n++;
       return n;
