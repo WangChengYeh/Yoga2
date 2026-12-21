@@ -17,12 +17,13 @@ for P in CAMERA RECORD_AUDIO; do
     { echo "Allow the camera and microphone for Yoga2 on the phone, then run this again."; exit 1; }
 done
 mkdir -p test-results/android
-# #1636: the coach's sentence is measured from the speaker, so the media volume is set to SOUND_VOLUME of its maximum
-# (default 60 %) for the run and put back after (as android-sound-check.sh). Its level is in the report either way.
+# #1636: quiet for the run (SOUND_VOLUME, default 15 % of the maximum: tests in the morning at home); only while the
+# self-test measures a sentence from the speaker is it MEASURE_VOLUME (default 40 %), then quiet again. Put back after.
 VOL=$("$ADB" shell cmd media_session volume --stream 3 --get 2>/dev/null | tr -d '\r' | sed -n 's/.*volume is \([0-9]*\) in range \[\([0-9]*\)\.\.\([0-9]*\)\].*/\1 \3/p')
 NOW=${VOL% *}; MAX=${VOL#* }; [ -n "$MAX" ] || MAX=15
-echo "Media volume $NOW of $MAX; ${SOUND_VOLUME:-60} % for the run"
-"$ADB" shell cmd media_session volume --stream 3 --set $(( MAX * ${SOUND_VOLUME:-60} / 100 )) >/dev/null 2>&1 || true
+export YOGA2_ADB="$ADB" YOGA2_QUIET_VOLUME=$(( MAX * ${SOUND_VOLUME:-15} / 100 )) YOGA2_MEASURE_VOLUME=$(( MAX * ${MEASURE_VOLUME:-40} / 100 ))
+echo "Media volume $NOW of $MAX; ${SOUND_VOLUME:-15} % for the run, ${MEASURE_VOLUME:-40} % only while measuring the speaker"
+"$ADB" shell cmd media_session volume --stream 3 --set $YOGA2_QUIET_VOLUME >/dev/null 2>&1 || true
 trap '[ -n "$NOW" ] && "$ADB" shell cmd media_session volume --stream 3 --set $NOW >/dev/null 2>&1' EXIT
 run() { # $1: report name, $2: --ez noSystemAI true|false
   "$ADB" shell am force-stop $PKG

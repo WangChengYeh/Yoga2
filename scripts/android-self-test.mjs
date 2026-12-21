@@ -44,7 +44,16 @@ function hostVoice() {
 }
 // #1636: did a sentence really come out of the speaker? The phone's raw microphone (no echo cancel, no gain) measures the
 // loudest 100 ms before it and while it is said; it must end, and be clearly (10 dB) above the room.
+// Loud only while measuring (android/test.sh sets YOGA2_ADB and the two volumes); quiet again right after.
+function mediaVolume(level) {
+  if (!process.env.YOGA2_ADB || level == null || level === '') return;
+  try { execFileSync(process.env.YOGA2_ADB, ['shell', 'cmd', 'media_session', 'volume', '--stream', '3', '--set', String(level)], { stdio: 'ignore', timeout: 10000 }); } catch {}
+}
 async function speakerLoudness(text) {
+  mediaVolume(process.env.YOGA2_MEASURE_VOLUME);
+  try { return await measureSpeaker(text); } finally { mediaVolume(process.env.YOGA2_QUIET_VOLUME); }
+}
+async function measureSpeaker(text) {
   const r = await js(`const s=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
     const c=new AudioContext();await c.resume();const a=c.createAnalyser();a.fftSize=2048;c.createMediaStreamSource(s).connect(a);const b=new Float32Array(a.fftSize);
     const loudest=async(until)=>{let top=-120;while(!until()){a.getFloatTimeDomainData(b);let e=0;for(const v of b)e+=v*v;top=Math.max(top,10*Math.log10(e/b.length+1e-12));await new Promise(r=>setTimeout(r,50));}return Math.round(top);};

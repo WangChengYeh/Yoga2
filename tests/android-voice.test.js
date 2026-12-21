@@ -37,7 +37,8 @@ test('#1627 #1628 #1629 the own-microphone guard, its loudest sample, and short 
   // #1628: below the page's mouth rule (its own recognition), a person's voice must be heard (not heard fails), on any computer.
   assert.match(self, /new webkitSpeechRecognition\(\)/); assert.match(self, /host \? other\.heard : null/); assert.match(self, /espeak-ng|YOGA2_VOICE_FILE/);
   // #1636: the sentence is measured from the speaker, also while listening; the Android sound check listens by default.
-  assert.match(self, /speakerLoudness\('你好'\)/); assert.match(self, /heard from the speaker while listening/);
+  assert.match(self, /speakerLoudness\('你好'\)/); assert.match(self, /mediaVolume\(process\.env\.YOGA2_MEASURE_VOLUME\);\s*try \{ return await measureSpeaker\(text\); \} finally \{ mediaVolume\(process\.env\.YOGA2_QUIET_VOLUME\); \}/, 'loud only while measuring');
+  assert.match(readFileSync(new URL('../android/test.sh', import.meta.url), 'utf8'), /SOUND_VOLUME:-15\}/, 'quiet by default'); assert.match(self, /heard from the speaker while listening/);
   assert.match(readFileSync(new URL("../scripts/android-sound-check.sh", import.meta.url), "utf8"), /"\$@" --listening=on/);
 });
 
