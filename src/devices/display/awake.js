@@ -1,14 +1,17 @@
 // 顯示・螢幕不要睡 (docs/MODULES.md; the quality check, 2026-12-21: 「練習中 iPhone 自動鎖定」): while a lesson or a show plays the
 // person stands away from the phone and touches nothing, so the screen dimmed and locked after its usual minute and the
 // lesson stopped with it. This module holds the screen awake while `set(true)` and lets it go at `set(false)`: nobody else
-// asks the system. In the iPhone app the app does it (ios/Yoga2/PracticeView.swift AwakeBridge: isIdleTimerDisabled);
+// asks the system. In the iPhone and Mac apps the app does it (AwakeBridge: iPhone isIdleTimerDisabled, Mac a display-sleep activity);
 // Android's app keeps its screen on by itself (MainActivity FLAG_KEEP_SCREEN_ON); a browser is asked for a screen wake
 // lock, which it takes back whenever the page is hidden, so it is asked again when the page is back and still playing.
-import { frontOf } from './front.js?v=0.19.131';
+import { frontOf } from './front.js?v=0.19.132';
 
 export function createAwake({ window: win = globalThis.window, document: doc = globalThis.document, onRuntime = () => {} } = {}) {
   const native = win?.webkit?.messageHandlers?.yoga2Awake, locks = win?.navigator?.wakeLock;
   let wanted = false, lock = null, asking = false;
+  // #1663: a new page starts with the screen free to lock. A page reloaded (or the web process killed) in the middle of a lesson
+  // left the app's 「keep awake」 on, and set(false) did nothing because this page had never wanted it.
+  if (native) { try { native.postMessage(false); } catch { /* an older app */ } }
   async function hold() {
     if (!wanted || lock || asking || !locks || doc?.visibilityState === 'hidden') return;
     asking = true;

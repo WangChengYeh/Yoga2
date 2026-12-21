@@ -1,7 +1,7 @@
 // Pure functions over the level data: numbers, chapters, gate places, what is open.
 // They take the data as arguments, so the tests can run them on 100 made-up levels.
 
-import { HILL_SPOT, ROAD_UP, onHill } from './hill.js?v=0.19.131';
+import { HILL_SPOT, ROAD_UP, onHill } from './hill.js?v=0.19.132';
 
 // Levels in play order, each with its number (1…), chapter and place in the chapter.
 export function levelOrder(levels, chapters) {
@@ -117,7 +117,6 @@ export const SHORE_Z = SEA_END - .4;
 const SPOTS = Object.freeze(SLOTS.map(slot => spotOf(slot))), LEFT_SPOTS = Object.freeze(SLOTS.map(slot => spotOf(slot, TOWN.left)));
 /** The middles of the town and of the block west of it (issue 1070). */
 export const BLOCKS = Object.freeze([0, TOWN.left]);
-export const blockAt = x => (x < 0 ? TOWN.left : 0); // the mat between them
 export const SEAFRONT = SPOTS.filter(spot => spot.sea).length;
 // wants[i] === 'hill': level i stands on the hill in the east, no lot of the town (level data: hill: true; hill.js).
 // wants[i] === 'sea': level i stands in the row by the sea (level data: seafront: true).

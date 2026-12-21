@@ -8,7 +8,7 @@ test('in the iPhone app the app is told once each way, never the browser', () =>
   const told = [], asked = [];
   const awake = createAwake({ window: { webkit: { messageHandlers: { yoga2Awake: { postMessage: (v) => told.push(v) } } }, navigator: { wakeLock: { request: async () => { asked.push(1); return {}; } } } }, document: { addEventListener() {} } });
   awake.set(true); awake.set(true); awake.set(1); awake.set(false); awake.set(0);
-  assert.deepEqual(told, [true, false]); assert.deepEqual(asked, []);
+  assert.deepEqual(told, [false, true, false], 'off once at the start (#1663), then once each way'); assert.deepEqual(asked, []);
 });
 
 test('in a browser: a screen wake lock while it plays, asked again when the page is back, let go when it stops', async () => {

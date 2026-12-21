@@ -1,15 +1,18 @@
-import { APP_VERSION } from '../release.js?v=0.19.131';
-import { pairedFrame, viewportDiagnostics, reportFiles, reportIsLocal } from './report-core.js?v=0.19.131';
-import { nativeSaver, saveFile, savedMessage } from './save-file.js?v=0.19.131';
-import { staleFiles } from '../versioned.js?v=0.19.131';
-import { el } from '../devices/display/dom.js?v=0.19.131';
-import { hostHeaders, createHost, HOST_FILE, untilAnswer } from '../devices/net/host.js?v=0.19.131';
+import { APP_VERSION } from '../release.js?v=0.19.132';
+import { pairedFrame, viewportDiagnostics, reportFiles, reportIsLocal } from './report-core.js?v=0.19.132';
+import { nativeSaver, saveFile, savedMessage } from './save-file.js?v=0.19.132';
+import { staleFiles } from '../versioned.js?v=0.19.132';
+import { el } from '../devices/display/dom.js?v=0.19.132';
+import { hostHeaders, createHost, HOST_FILE, untilAnswer } from '../devices/net/host.js?v=0.19.132';
 
 /** The window the screenshot's copy is laid out in: the stage's own size on screen, never the keyboard-shortened window. */
 export const stageWindow=rect=>({windowWidth:Math.round(rect.width),windowHeight:Math.round(rect.height)});
 const toBlob=canvas=>new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error('截圖編碼失敗')),'image/png'));
 // The buttons' pictures are a colour seen through a mask; the screenshot library knows no masks and drew the whole square
 // (issue 833). In its copy of the page each becomes a picture in that colour.
+/** #1659: what 回報這句 says before it sends: the answer becomes a public GitHub issue; the person's question is not sent. */
+export const ANSWER_CONFIRM='只送出教練這句回答，會公開成 GitHub issue；你說的話不會送出。再按一次送出';
+export const ANSWER_CONFIRM_MS=8000;
 export function drawMasks(clone) {
   for(const el of clone.querySelectorAll?.('html2canvaspseudoelement')||[]){
     const mask=el.style.maskImage||el.style.webkitMaskImage||'',color=el.style.backgroundColor;
@@ -173,11 +176,12 @@ export function setupReportPanel({capture,endpoint,addressFile=REPORT_URL_FILE,w
       onEvent('report-send',{phase:'done'});report=null;if(noteBox)noteBox.value='';finish();
     }catch(error){onEvent('report-send-error',{code:'send-failed'});message(`回報尚未完成：${String(error?.message||error).slice(0,200)}。可按重試回報，或按「下載除錯包」自己附到 issue。`);finish();}
   });
-  // 回報這句 (#1576, Google Play: content made by an AI needs an in-app report): one answer of the AI coach and the question
-  // it answered, nothing else (no logs, no picture, no camera, no voice), to the same host as 回報問題.
-  async function reportAnswer({question='',answer=''}={}){
+  // 回報這句 (#1576, Google Play: content made by an AI needs an in-app report): one answer of the AI coach,
+  // nothing else (not the person's question, #1659; no logs, no picture, no camera, no voice), to the same host as 回報問題.
+  async function reportAnswer({answer=''}={}){
     const id=crypto.randomUUID(),text=String(answer||'').trim().slice(0,400);if(!text)return {ok:false,why:'還沒有教練的回答可以回報。'};
-    const data={schema:1,id,version:APP_VERSION,createdAt:new Date().toISOString(),captureMode:'ai-answer',aiAnswer:{question:String(question||'').trim().slice(0,200),answer:text}};
+    // #1659: only the AI's answer; the person's question may say something about their health and is never sent.
+    const data={schema:1,id,version:APP_VERSION,createdAt:new Date().toISOString(),captureMode:'ai-answer',aiAnswer:{answer:text}};
     try{
       const zip=(await reportFiles(data,null,null,null)).find(f=>f.name==='report.zip')?.blob;
       let target=endpoint;if(!target&&addressFile)target=await publishedEndpoint(win,addressFile);
@@ -189,6 +193,10 @@ export function setupReportPanel({capture,endpoint,addressFile=REPORT_URL_FILE,w
     }catch{onEvent('report-answer',{phase:'failed'});return {ok:false,why:'回報沒有送出，晚一點再試。'};}
   }
   const answerButton=el(doc,'voice-reply-report');
-  answerButton?.addEventListener('click',async()=>{answerButton.disabled=true;const got=await reportAnswer({question:el(doc,'voice-transcript')?.textContent,answer:el(doc,'voice-reply')?.textContent});answerButton.textContent=got.ok?'已回報，謝謝':got.why;setTimeout(()=>{answerButton.disabled=false;answerButton.textContent='回報這句';},4000);});
+  // #1659: like 回報問題, it says first that the report is public; only a second tap within ANSWER_CONFIRM_MS sends it.
+  let confirmUntil=0;
+  answerButton?.addEventListener('click',async()=>{
+    if(now()>confirmUntil){confirmUntil=now()+ANSWER_CONFIRM_MS;answerButton.textContent=ANSWER_CONFIRM;setTimeout(()=>{if(now()>=confirmUntil&&answerButton.textContent===ANSWER_CONFIRM)answerButton.textContent='回報這句';},ANSWER_CONFIRM_MS);return;}
+    confirmUntil=0;answerButton.disabled=true;const got=await reportAnswer({answer:el(doc,'voice-reply')?.textContent});answerButton.textContent=got.ok?'已回報，謝謝':got.why;setTimeout(()=>{answerButton.disabled=false;answerButton.textContent='回報這句';},4000);});
   return {reportAnswer,dispose(){disposed=true;if(localURL)win.URL.revokeObjectURL(localURL);localURL=null;link.hidden=true;link.removeAttribute?.('href');}};
 }

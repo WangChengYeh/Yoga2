@@ -35,7 +35,7 @@ ios/package.sh --store --team TEAMID    # 付費團隊的 ID；做出 ios/build/
 
 ## 三、App Store Connect 的表單
 
-- **App 隱私權**：兩項，用途都是「App 功能」，都不與身分連結、不用於追蹤，都只在人自己按「回報問題」時送出：「其他診斷資料」（執行紀錄、版本、裝置類型、效能紀錄）和「其他使用者內容」（人寫的一行說明、一張 App 畫面的螢幕照，不含相機畫面）。送到開發者的主機，再公開放到 GitHub 的 Issue。App 版沒有造型、建築、寵物的上傳（`src/flow/custom.js`），不收照片。和 `ios/Yoga2/PrivacyInfo.xcprivacy` 一致。
+- **App 隱私權**：兩項，用途都是「App 功能」，都不與身分連結、不用於追蹤，都只在人自己按「回報問題」或「回報這句」（#1659：只送 AI 的那一句回答，不送人說的話；按第一次先說會公開）時送出：「其他診斷資料」（執行紀錄、版本、裝置類型、效能紀錄）和「其他使用者內容」（人寫的一行說明、一張 App 畫面的螢幕照，不含相機畫面）。送到開發者的主機，再公開放到 GitHub 的 Issue。App 版沒有造型、建築、寵物的上傳（`src/flow/custom.js`），不收照片。和 `ios/Yoga2/PrivacyInfo.xcprivacy` 一致。
 - **年齡分級**：照實填。關卡表演有擂台摔角和街頭格鬥，「卡通或幻想暴力」填「偶爾／輕微」。
 - **健康**：不是醫療 App，不給診斷。
 - **類別**：健康健美；次要：娛樂。價格：免費。
@@ -64,7 +64,7 @@ ios/package.sh --store --team TEAMID    # 付費團隊的 ID；做出 ios/build/
 
 - **給審查人員的備註**（英文）：
 
-  No account is needed. The 3D town, the lessons, the shows, the camera's pose estimate and the AI all run on the device; the app downloads no code. The only thing sent anywhere is "Report a problem": when the person writes a line and presses it, the diagnostics, that line and one screen picture of the app (never the camera) go to the developer's server, which posts them as a public GitHub issue.
+  No account is needed. The 3D town, the lessons, the shows, the camera's pose estimate and the AI all run on the device; the app downloads no code. Only two things are ever sent, each only when the person presses it: "Report a problem" (the diagnostics, a line the person writes and one screen picture of the app, never the camera) and "Report this answer" (one AI answer only, never what the person said; the first tap says it will be public, a second tap sends). Both go to the developer's server, which posts them as a public GitHub issue.
   Tap the map button at the top right, then a building, to enter a level. The camera is optional: it estimates the person's pose on the device and no picture leaves it.
   Voice control uses iOS speech recognition (Traditional Chinese). The on-device AI uses Apple Intelligence where available; otherwise "Allow AI model download" under 語音與 AI (the ⋯ menu) downloads an open model (about 2.6 GB of data, no code); the app works without it.
 

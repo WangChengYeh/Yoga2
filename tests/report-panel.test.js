@@ -181,16 +181,29 @@ test('the host\'s address: the backup file when the Pages file has none, or none
 });
 
 // #1576 (Google Play: content made by an AI needs an in-app report): 回報這句 sends that answer and its question, nothing else.
-test('回報這句: only the AI\'s answer and the question go to the host', async () => {
+test('回報這句: only the AI\'s answer goes to the host, at the second tap (#1659)', async () => {
   const sent = []; const h = harness({ endpoint: 'https://reports.example/', fetch: async (url, init) => { sent.push({ url, init }); return { ok: true, status: 200, json: async () => ({}) }; } });
   try {
     h.node('voice-transcript').textContent = '怎麼呼吸？'; h.node('voice-reply').textContent = '吸氣上舉，吐氣放下。';
+    await h.click('voice-reply-report'); assert.equal(sent.length, 0, 'the first tap only says it is public');
     await h.click('voice-reply-report');
     assert.equal(sent.length, 1); assert.equal(sent[0].url, 'https://reports.example/api/report');
     assert.match(decodeURIComponent(sent[0].init.headers['X-Report-Note']), /^AI 回答回報：吸氣上舉，吐氣放下。/);
     const bytes = new Uint8Array(await sent[0].init.body.arrayBuffer()), text = new TextDecoder().decode(bytes);
-    assert.match(text, /"captureMode": "ai-answer"/); assert.match(text, /"question": "怎麼呼吸？"/);
+    assert.match(text, /"captureMode": "ai-answer"/); assert.doesNotMatch(text, /怎麼呼吸/, 'what the person said is never sent (#1659)');
     assert.doesNotMatch(text, /scene\.png|camera\.png|memory-diagnostics/, 'no picture, no logs'); assert.equal(h.captures.length, 0, 'nothing captured');
     const none = await h.panel.reportAnswer({ answer: '' }); assert.equal(none.ok, false);
   } finally { h.panel.dispose(); }
+});
+
+// issue 1659: 回報這句 sent the person's question too (it may say something about their health) and sent at the first tap.
+test('issue 1659: 回報這句 sends only the AI answer, and only at a second tap after saying it is public', async () => {
+  const { ANSWER_CONFIRM } = await import('../src/flow/report-panel.js');
+  const src = (await import('node:fs')).readFileSync(new URL('../src/flow/report-panel.js', import.meta.url), 'utf8');
+  assert.match(src, /aiAnswer:\{answer:text\}/, 'no question in the report');
+  assert.doesNotMatch(src, /reportAnswer\(\{question:el/);
+  assert.match(ANSWER_CONFIRM, /公開成 GitHub issue/); assert.match(ANSWER_CONFIRM, /你說的話不會送出/);
+  assert.match(src, /if\(now\(\)>confirmUntil\)\{confirmUntil=now\(\)\+ANSWER_CONFIRM_MS;answerButton\.textContent=ANSWER_CONFIRM;[^\n]*return;\}/, 'the first tap only says it');
+  const privacy = (await import('node:fs')).readFileSync(new URL('../privacy.html', import.meta.url), 'utf8');
+  assert.match(privacy, /只有你按「回報這句」時才會送出的資料/); assert.doesNotMatch(privacy, /對話不會離開裝置。/);
 });
