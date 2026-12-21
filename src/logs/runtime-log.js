@@ -1,6 +1,8 @@
 import { frontOf } from '../devices/display/front.js?v=0.19.130';
 import { APP_VERSION } from '../release.js?v=0.19.130';
-const KEY='yoga2.runtime.v1',LIMIT=300,SAVE_MS=3000; // 32 held 20 seconds of events: the show that vanished (issue 575) was no longer in the report
+const KEY='yoga2.runtime.v1',LIMIT=300,SAVE_MS=3000;
+/** Events that come many times a second or minute (#1591: written together every SAVE_MS); every other one is written at once (#1670). */
+export const FREQUENT=/^(tap|touch|sound|voice-play|camera-fps|keyboard|net|awake|photo|foreground|hint|pose)$/; // 32 held 20 seconds of events: the show that vanished (issue 575) was no longer in the report
 // Persist only allowlisted breadcrumbs, never error messages, stack, transcripts or images.
 // The full error text of a failure is kept by failure-log.js (the bundle's `failures`).
 const token=value=>typeof value==='string'&&/^[a-zA-Z0-9_.:-]{1,80}$/.test(value)?value:'unknown';
@@ -33,7 +35,9 @@ export function setupRuntimeLog({win=window,doc=document,getStorage=()=>win.loca
  // #1591: written together once every SAVE_MS, not 300 events turned to text on each one; at once when the page may go
  // (background, pagehide) or something failed, so the last steps before iOS takes the page are still there (issue 1433).
  let pending=null;
- const soon=type=>{if(/^(app-start|background|pagehide|js-error|unhandled-rejection|disposed)$/.test(type)){if(pending!==null)clearTimer(pending);persist();return;}if(pending===null){pending=true;const id=setTimer(persist,SAVE_MS);if(pending!==null)pending=id;}};
+ // #1670: iOS closing the page for memory sends no pagehide: the steps that load something (a level, a show, the AI, the 3D,
+ // a coach) are rare and are written at once; only the frequent ones (FREQUENT) wait for the next SAVE_MS.
+ const soon=type=>{if(!FREQUENT.test(type)){if(pending!==null)clearTimer(pending);persist();return;}if(pending===null){pending=true;const id=setTimer(persist,SAVE_MS);if(pending!==null)pending=id;}};
  function record(type,data={}){if(disposed)return;const fingerprint=JSON.stringify(entry(type,data,''));if(fingerprint===lastFingerprint)return;lastFingerprint=fingerprint;events=events.concat(entry(type,data,now())).slice(-LIMIT);soon(token(type));}
  function error(event){
   const value=event.error||event.reason,description=String(value?.message||event.message||value||'');

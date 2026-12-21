@@ -156,17 +156,19 @@ final class NativeLLM: NSObject, WKScriptMessageHandler {
                 return reply(id, ["file": "system", "backend": "system", "contextWindow": contextWindow])
             }
             let file = folder.appendingPathComponent(name)
+            // Room for it first (#1586: a 6 GB iPhone with the 3D, the camera's pose and a 2.6 GB model): a model that does not
+            // fit in what iOS still gives this app, with room to spare, is not loaded; iOS would close the app instead. Checked
+            // before the download (#1670: a phone it could never fit downloaded 2.6 GB first), from the file or the list's size.
+            let size = (try? FileManager.default.attributesOfItem(atPath: file.path)[.size] as? Int) ?? ((c["bytes"] as? NSNumber)?.intValue ?? 0)
+            if let room = NativeLLM.memoryLeft(), size > 0, size + NativeLLM.spare > room {
+                errors.append("\(name): \(size / 1_000_000) MB does not fit in \(room / 1_000_000) MB left"); continue
+            }
             if !FileManager.default.fileExists(atPath: file.path) {
                 switch await download(id, c, to: file) {
                 case .done: break
                 case .declined: return fail(id, "DOWNLOAD_DECLINED", "沒有下載 AI 模型；固定的語音指令仍可使用。")
                 case .failed(let why): errors.append("\(name): download failed (\(why))"); continue
                 }
-            }
-            // Room for it first (#1586: a 6 GB iPhone with the 3D, the camera's pose and a 2.6 GB model): a model that does not
-            // fit in what iOS still gives this app, with room to spare, is not loaded; iOS would close the app instead.
-            if let room = NativeLLM.memoryLeft(), let bytes = (try? FileManager.default.attributesOfItem(atPath: file.path)[.size] as? Int), bytes + NativeLLM.spare > room {
-                errors.append("\(name): \(bytes / 1_000_000) MB does not fit in \(room / 1_000_000) MB left"); continue
             }
             progress(id, 1, "載入 \(label)（\(backendName.uppercased())）…")
             log.notice("loading \(name, privacy: .public) on \(backendName, privacy: .public)")

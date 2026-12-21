@@ -37,6 +37,13 @@ test('a squat with the knees caving in is told so; knees over the feet are not',
   const fine = bodyChecks(target, bodyMetrics(null, { points: front({ 25: [.4, .68], 26: [.6, .68] }), target }));   // knees over the feet
   assert.ok(!fine.some((c) => c[0] === 'knees-in'));
 });
+// issue 1670: feet together (ankles' gap near 0): a little noise in the knees read as caving in.
+test('issue 1670: feet together, knees a hair apart: not caving in', async () => {
+  const { bodyMetrics, bodyChecks } = await import('../src/coach/watch/pose-body.js');
+  const target = { fold: null, knee: 110, thigh: 50, shin: 20, frontKnee: null, twist: null, tree: null };
+  const together = bodyChecks(target, bodyMetrics(null, { points: front({ 27: [.495, .86], 28: [.505, .86], 25: [.497, .68], 26: [.503, .68] }), target }));
+  assert.ok(!together.some((c) => c[0] === 'knees-in'));
+});
 test('a warrior\'s front knee drawn in is told so', async () => {
   const { bodyMetrics, bodyChecks } = await import('../src/coach/watch/pose-body.js');
   const target = { fold: null, knee: null, frontKnee: { side: 'right', angle: 100, wide: true }, twist: null, tree: null };

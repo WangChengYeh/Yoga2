@@ -52,9 +52,19 @@ test('runtime log writes events together, and at once when the page goes or fail
  const values=new Map(),timers=[];let writes=0;const storage={getItem:k=>values.get(k),setItem:(k,v)=>{writes++;values.set(k,v);}};
  const win={location:{href:'https://example.test/Yoga2/'},addEventListener(){},removeEventListener(){}},doc={hidden:false,addEventListener(){},removeEventListener(){}};
  const log=setupRuntimeLog({win,doc,getStorage:()=>storage,now:()=>'2026-12-22T01:00:00Z',setTimer:fn=>{timers.push(fn);return timers.length;},clearTimer(){}});
- const started=writes;for(let i=0;i<20;i++)log.record('step',{phase:'p'+i});
+ const started=writes;for(let i=0;i<20;i++)log.record('tap',{phase:'p'+i});
  assert.equal(writes,started,'nothing written yet');assert.equal(timers.length,1,'one write waiting');
- timers.shift()();assert.equal(writes,started+1);assert.equal(JSON.parse(values.get('yoga2.runtime.v1')).events.filter(e=>e.type==='step').length,20);
- log.record('step',{phase:'last'});log.record('js-error',{name:'Error'});assert.equal(writes,started+2,'a failure is written at once, with what came before');
+ timers.shift()();assert.equal(writes,started+1);assert.equal(JSON.parse(values.get('yoga2.runtime.v1')).events.filter(e=>e.type==='tap').length,20);
+ log.record('tap',{phase:'last'});log.record('js-error',{name:'Error'});assert.equal(writes,started+2,'a failure is written at once, with what came before');
  assert.ok(JSON.parse(values.get('yoga2.runtime.v1')).events.some(e=>e.phase==='last'));
+});
+
+// issue 1670: iOS closing the page for memory sends no pagehide, and the last 3 s were lost — the steps issue 1433 wants.
+test('issue 1670: a loading step (a level, a show, the AI) is written at once; taps and sounds wait',()=>{
+ const values=new Map(),timers=[];let writes=0;const storage={getItem:k=>values.get(k),setItem:(k,v)=>{writes++;values.set(k,v);}};
+ const win={location:{href:'https://example.test/Yoga2/'},addEventListener(){},removeEventListener(){}},doc={hidden:false,addEventListener(){},removeEventListener(){}};
+ const log=setupRuntimeLog({win,doc,getStorage:()=>storage,now:()=>'2026-12-22T01:00:00Z',setTimer:fn=>{timers.push(fn);return timers.length;},clearTimer(){}});
+ const started=writes;log.record('sound',{phase:'a'});log.record('tap',{phase:'b'});assert.equal(writes,started,'frequent ones wait');
+ log.record('show',{phase:'start',id:'beach'});assert.equal(writes,started+1,'a show starting is on disk at once');
+ assert.ok(JSON.parse(values.get('yoga2.runtime.v1')).events.some(e=>e.type==='show'&&e.phase==='start'));
 });
