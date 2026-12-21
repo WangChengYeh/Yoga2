@@ -2,6 +2,13 @@
 
 
 
+## v0.19.92
+
+- 「Flight test 要可以自動測試」：TestFlight 裝的 App 也能自動跑 iPhone 實機測試。
+  - `ios/device-test.sh --installed`：不建置、不安裝，啟動手機上已有的版本跑自我測試，加上 `--report-to <主機>`。
+  - App 把自我測試的紀錄、報告和截圖送到這台 Mac 的主機（`/api/self-test/<run>/<檔名>`，report-server/selftests.py），因為 TestFlight 版的檔案從外面讀不到；只收這台 Mac 開的那一輪、只收它的檔案種類。
+  - 測試：伺服器只收開過的那一輪；模擬器實測紀錄和截圖都送到了。
+
 ## v0.19.91
 
 - #1507「畫面的左右跟骨架的左右不一致」（左右側伸展）：Luna 往畫面左邊彎，相機畫面上的骨架卻往右邊彎。

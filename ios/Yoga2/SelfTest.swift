@@ -17,6 +17,21 @@ final class SelfTest {
 
     init(webView: WKWebView, output: URL) { self.webView = webView; self.output = output }
 
+    /// --report-to <host>: each file is also sent to the host on the person's Mac (report-server, /api/self-test/<run>/<file>).
+    /// A TestFlight build's files cannot be read from outside the app (the person, 2026-12-21: 「Flight test 要可以自動測試」);
+    /// ios/device-test.sh --installed reads them there. The log goes at most every 20 s, and at the end.
+    static let sendTo: URL? = CommandLine.arguments.firstIndex(of: "--report-to").flatMap { $0 + 1 < CommandLine.arguments.count ? URL(string: CommandLine.arguments[$0 + 1]) : nil }
+    private var logSent = Date.distantPast
+    private func send(_ file: URL) {
+        guard let base = Self.sendTo, let data = try? Data(contentsOf: file) else { return }
+        var request = URLRequest(url: base.appendingPathComponent("api/self-test/\(output.deletingPathExtension().lastPathComponent)/\(file.lastPathComponent)"))
+        request.httpMethod = "POST"; request.httpBody = data; request.timeoutInterval = 60
+        request.setValue("application/octet-stream", forHTTPHeaderField: "Content-Type")
+        request.setValue("1", forHTTPHeaderField: "ngrok-skip-browser-warning")   // the host behind ngrok (host.js hostHeaders)
+        URLSession.shared.dataTask(with: request).resume()
+    }
+    private var logFile: URL { output.deletingPathExtension().appendingPathExtension("log") }
+
     func start() { Task { @MainActor in await run() } }
 
     @MainActor private func record(_ name: String, _ ok: Bool?, _ detail: Any = "") {
@@ -28,16 +43,18 @@ final class SelfTest {
     /// Progress lines, also in self-test.log next to the report (ios/test.sh shows it live).
     private func log(_ line: String) {
         print(line); fflush(stdout)
-        let file = output.deletingPathExtension().appendingPathExtension("log")
+        let file = logFile
         if let handle = try? FileHandle(forWritingTo: file) { handle.seekToEndOfFile(); handle.write((line + "\n").data(using: .utf8)!); try? handle.close() }
         else { try? (line + "\n").write(to: file, atomically: true, encoding: .utf8) }
+        if Date().timeIntervalSince(logSent) >= 20 { logSent = Date(); send(file) }
     }
 
     /// What the app shows, as a PNG next to the report.
     @MainActor private func snapshot(_ name: String) async {
         // A screen gone dark draws nothing, and the snapshot would wait for ever (2026-12-20, the person's phone): 15 s at most.
         guard let image = await within(15, { try? await self.webView.takeSnapshot(configuration: nil) }) ?? nil, let png = image.pngData() else { log("  no picture \(name) in 15 s"); return }
-        try? png.write(to: output.deletingLastPathComponent().appendingPathComponent("\(name).png"))
+        let file = output.deletingLastPathComponent().appendingPathComponent("\(name).png")
+        try? png.write(to: file); send(file)
     }
 
     @MainActor private func js(_ code: String, seconds: Double = 300) async -> Any? {
@@ -72,7 +89,8 @@ final class SelfTest {
         let report: [String: Any] = ["url": practiceURL.absoluteString, "iOS": ProcessInfo.processInfo.operatingSystemVersionString, "device": UIDevice.current.model,
                                      "seconds": Int(Date().timeIntervalSince(started)), "failed": failed, "checks": checks, "done": done]
         let to = done ? output : output.deletingPathExtension().appendingPathExtension("partial.json")
-        if let data = try? JSONSerialization.data(withJSONObject: report, options: [.prettyPrinted, .sortedKeys]) { try? data.write(to: to) }
+        if let data = try? JSONSerialization.data(withJSONObject: report, options: [.prettyPrinted, .sortedKeys]) { try? data.write(to: to); send(to) }
+        if done { send(logFile) }
         return failed
     }
 

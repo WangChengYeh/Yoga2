@@ -557,10 +557,37 @@ class PartsTest(unittest.TestCase):
         try:
             server.outfit_maker, server.building_maker, server.pet_maker = (lambda: 'o'), (lambda g: 'b'), (lambda: 'p')
             got = server.parts(FakeGitHub())
-            self.assertEqual(got[1:], ('o', 'b', 'p'))
+            self.assertEqual(got[1:4], ('o', 'b', 'p')); self.assertIsInstance(got[4], server.SelfTests)
             self.assertEqual(len(got), len(__import__('inspect').signature(server.handler).parameters), 'a part for each of the handler\'s')
         finally:
             server.outfit_maker, server.building_maker, server.pet_maker = saved
+
+
+class SelfTestFilesTest(unittest.TestCase):
+    """「Flight test 要可以自動測試」 (2026-12-21): a TestFlight build sends its self-test files here; only a run this Mac opened."""
+    def test_files_of_an_opened_run_only(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as base:
+            tests = server.SelfTests(base)
+            httpd = ThreadingHTTPServer(('127.0.0.1', 0), server.handler(None, selftests=tests))
+            threading.Thread(target=httpd.serve_forever, daemon=True).start()
+            url = f'http://127.0.0.1:{httpd.server_address[1]}/api/self-test'
+            post = lambda path, data=b'x': urllib.request.urlopen(urllib.request.Request(f'{url}/{path}', data=data, method='POST'))
+            try:
+                with self.assertRaises(urllib.error.HTTPError) as caught:
+                    post('stability-20261221-093000/stability-20261221-093000.log')
+                self.assertEqual(caught.exception.code, 404, 'a run this Mac did not open')
+                os.makedirs(os.path.join(base, 'stability-20261221-093000'))
+                for name in ('stability-20261221-093000.log', 'stability-20261221-093000.partial.json', 'stability-20261221-093000.json', 'self-test-round-1.png'):
+                    self.assertEqual(post(f'stability-20261221-093000/{name}', b'hello').status, 200)
+                    self.assertEqual(open(os.path.join(base, 'stability-20261221-093000', name), 'rb').read(), b'hello')
+                for bad in ('stability-20261221-093000/..json', 'stability-20261221-093000/x.sh', 'other/x.log'):
+                    with self.assertRaises(urllib.error.HTTPError) as caught:
+                        post(bad)
+                    self.assertEqual(caught.exception.code, 404, bad)
+                self.assertEqual(sorted(os.listdir(base)), ['stability-20261221-093000'])
+            finally:
+                httpd.shutdown()
 
 
 class TitleTest(unittest.TestCase):
