@@ -135,7 +135,7 @@ npm run build      # 產生 dist/（App 和其他主機用）
   - 不加參數只檢查、打包，不公開。
   - 加 `--publish` 才打 tag、建立 GitHub Release，並在這台 Mac 建好各 App 上傳（不推 main）。
   - GitHub Pages 從 `main` 發布：PR 一合併進 main，網站就更新。
-- **AI 端對端測試用本機模型檔，不連網下載**：都放在 `.cache/models/`。網頁版用 `gemma-4-E2B-it-web.litertlm`（`npm run qa:voice-ai`）；App 用 `gemma-4-E2B-it.litertlm`（`mac/test.sh --packed` 會把它放進 App 的 models 資料夾）。都可以用 `--model-file` 指定別的檔案。
+- **AI 端對端測試用本機模型檔，不連網下載**：都放在 `.cache/models/`。網頁版用 `Qwen3.5-0.8B_mixed48_h1024.litertlm`（`npm run qa:voice-ai`）；App 用 `gemma-4-E2B-it.litertlm`（`mac/test.sh --packed` 會把它放進 App 的 models 資料夾）。都可以用 `--model-file` 指定別的檔案。
 - **各 App 的打包**：
   - Mac：`mac/package.sh`
   - iPhone：`ios/package.sh`

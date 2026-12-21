@@ -5,7 +5,7 @@
 
 ## 一、只有人能做的
 
-**現況（2026-12-19）**：還沒有加入 Apple Developer Program（這台 Mac 只有免費的 Apple Development 憑證），所以還不能打包上架版。人加入後給新的 Team ID，再跑 `ios/package.sh --store --team <TEAMID>`、重拍截圖。
+**現況（2026-12-22）**：已加入 Apple Developer Program，`ios/package.sh --store --team <TEAMID>` 打包、上傳 TestFlight 都可以（0.19.118 已上傳）。送審前還差：用 App 本身重拍截圖（#1573，Luna 新髮型和配色之後拍）。
 
 
 1. **加入 Apple Developer Program**：<https://developer.apple.com/programs/enroll/>，一年 99 美元，用自己的 Apple 帳號登入並付款，可能要驗證身分。現在 Xcode 裡的是免費的個人團隊：只能裝到自己的 iPhone，不能上架，也不能用 TestFlight。

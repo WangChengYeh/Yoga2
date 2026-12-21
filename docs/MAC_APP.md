@@ -18,8 +18,8 @@ It then runs offline.
   The commands the AI can use are listed in `AI_COMMANDS` (`src/coach/talk/voice-controls.js`);
   it can do nothing else.
 - The files are served from inside the app on `http://127.0.0.1:47123`
-  (`LocalServer.swift`). The port stays the same, so the model the AI downloaded stays in
-  the page's cache across launches.
+  (`LocalServer.swift`). The AI runs natively (`NativeLLM.swift`, LiteRT-LM); the model it
+  downloads stays in the `models` folder of the app's Application Support (`main.swift`) across launches.
 
 ## Build
 

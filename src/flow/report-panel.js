@@ -67,7 +67,7 @@ export const REPORT_URL_FILE=HOST_FILE; // the one place the address is publishe
 export async function publishedEndpoint(win,file=REPORT_URL_FILE){ // the one reading of the published addresses is host.js's (「2 tunnels」)
   return createHost({file,fetch:(...a)=>win.fetch(...a),atob:s=>win.atob(s),player:()=>''}).live();
 }
-export function setupReportPanel({capture,endpoint,addressFile=REPORT_URL_FILE,win=window,doc=document,onEvent=()=>{}}) {
+export function setupReportPanel({capture,endpoint,addressFile=REPORT_URL_FILE,win=window,doc=document,onEvent=()=>{},now=()=>Date.now() /* the clock for a server's wait (#1606: tests move it instead of sleeping) */}) {
   const download=el(doc, 'report-download'),link=el(doc, 'report-local-link');
   let localFile=null,localURL=null,capturing=null,capturingId=null,localBusy=false,disposed=false;
   const button=el(doc, 'report-problem'),noteBox=el(doc, 'report-note'),status=el(doc, 'report-status'),notice=status.closest('.report-notice'),dismiss=el(doc, 'report-dismiss');
@@ -146,7 +146,7 @@ export function setupReportPanel({capture,endpoint,addressFile=REPORT_URL_FILE,w
   button.addEventListener('click',async()=>{
     if(busy||disposed)return;
     at=button;
-    if(Date.now()<retryAt){message(`回報服務要求稍候，請在 ${Math.ceil((retryAt-Date.now())/1000)} 秒後重試。`);return;}
+    if(now()<retryAt){message(`回報服務要求稍候，請在 ${Math.ceil((retryAt-now())/1000)} 秒後重試。`);return;}
     // One line from the person first (issue 297, 「只有打包沒有主題」): it becomes the issue's title.
     const note=String(noteBox?.value||'').replace(/\s+/g,' ').trim().slice(0,80);
     // Required (issue 348, the person: 「回報整個會消失，所以要確認是一定要說明，如果沒有說明會怎樣那要提醒」): without a
@@ -166,7 +166,7 @@ export function setupReportPanel({capture,endpoint,addressFile=REPORT_URL_FILE,w
       message(reportIsLocal(target)?`正在傳送回報（測試：送到這台電腦的 ${new URL(target).host}）…`:'正在傳送回報…');onEvent('report-send',{phase:'start'});
       const response=await win.fetch(`${target.replace(/\/$/,'')}/api/report`,{method:'POST',headers:{...hostHeaders(target),'Content-Type':'application/zip','X-Report-Id':report.id,...(note?{'X-Report-Note':encodeURIComponent(note)}:{})},body:zip});
       const result=await response.json().catch(()=>({}));
-      if(response.status===429)retryAt=Date.now()+Math.max(1,Number(result.wait)||30)*1000; // as long as the server says (issue 1322: ten minutes each time)
+      if(response.status===429)retryAt=now()+Math.max(1,Number(result.wait)||30)*1000; // as long as the server says (issue 1322: ten minutes each time)
       if(!response.ok)throw new Error(result.error||`HTTP ${response.status}`);
       if(!/^https:\/\/github\.com\/WangChengYeh\/Yoga2\/issues\/\d+$/.test(result.url||''))throw new Error('回報服務沒有回傳 issue 連結');
       showNotice();status.textContent='回報成功 ';const a=doc.createElement('a');a.href=result.url;a.textContent='開啟 GitHub Issue';a.target='_blank';a.rel='noopener';status.append(a);

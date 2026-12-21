@@ -4,13 +4,13 @@ import {setupReportPanel,captureReport} from '../src/flow/report-panel.js';
 import {reportFiles} from '../src/flow/report-core.js';
 const id='1d490f3a-22e3-4e7a-b40b-62b45c14a539';
 async function pack(id,images=true,options={}){const diagnostics={schema:1,id,version:'0.9.12',captureMode:images?'full':'diagnostics-only',voice:{lastAudioError:'start-timeout'}};return {id,diagnostics,files:await reportFiles(diagnostics,images&&options.camera!==false?new Blob(['camera']):null,images?new Blob(['scene']):null)};}
-function harness({note='教練不見了',addressFile='',endpoint='',capture=pack,popupBlocked=false,fetch=async()=>({ok:true,status:200,json:async()=>({url:'https://github.com/WangChengYeh/Yoga2/issues/300'})})}={}){
+function harness({now=()=>Date.now(),note='教練不見了',addressFile='',endpoint='',capture=pack,popupBlocked=false,fetch=async()=>({ok:true,status:200,json:async()=>({url:'https://github.com/WangChengYeh/Yoga2/issues/300'})})}={}){
  const nodes=new Map(),notice={dataset:{}},events={},created=[],revoked=[],calls=[];let opened=0;
  const node=id=>{if(!nodes.has(id))nodes.set(id,{id,hidden:false,disabled:false,listeners:{},clicks:0,textContent:'',closest:()=>notice,addEventListener(t,f){this.listeners[t]=f;},click(){this.clicks++;},append(n){this.child=n;},removeAttribute(n){delete this[n];},setAttribute(n,v){this[n]=String(v);}});return nodes.get(id);};
  const popup={closed:false,postMessage(data){calls.push(data);}},win={URL:{createObjectURL:b=>{created.push(b);return 'blob:test-'+created.length;},revokeObjectURL:u=>revoked.push(u)},open(){opened++;return popupBlocked?null:popup;},addEventListener:(t,f)=>events[t]=f,removeEventListener:t=>delete events[t],fetch};
  const doc={getElementById:node,createElement:()=>({})};const captures=[];
  node('report-note').value=note;
- const panel=setupReportPanel({win,doc,endpoint,addressFile,capture:async(id,options)=>{captures.push({id,options});return capture(id,options?.images!==false,options||{});}});
+ const panel=setupReportPanel({now,win,doc,endpoint,addressFile,capture:async(id,options)=>{captures.push({id,options});return capture(id,options?.images!==false,options||{});}});
  return {win,node,events,created,revoked,captures,popup,panel,click:async id=>node(id).listeners.click(),get opened(){return opened;}};
 }
 test('local full ZIP download needs no backend or popup, retains a mobile fallback link and revokes URLs on replacement/dispose',async()=>{
@@ -134,11 +134,11 @@ test('issue 833: in the screenshot a button\'s picture is drawn in its colour, n
 
 test('issue 1322 (「回報太慢」): too many reports, the app waits as long as the server says, not ten minutes', async () => {
   let calls = 0; const fetch = async () => { calls++; return calls === 1 ? { ok: false, status: 429, json: async () => ({ error: 'too many', wait: 2 }) } : { ok: true, status: 200, json: async () => ({ url: 'https://github.com/WangChengYeh/Yoga2/issues/1322' }) }; };
-  const h = harness({ note: '回報', endpoint: 'https://reports.example', fetch });
+  let clock = 1e12; const h = harness({ now: () => clock, note: '回報', endpoint: 'https://reports.example', fetch }); // #1606: the clock moves, no 2 s sleep
   try {
     await h.click('report-problem'); assert.match(h.node('report-status').textContent, /回報尚未完成/);
     await h.click('report-problem'); assert.match(h.node('report-status').textContent, /請在 [12] 秒後重試/, 'the wait the server gave');
-    await new Promise(r => setTimeout(r, 2100)); await h.click('report-problem'); assert.equal(calls, 2, 'sent again after it'); assert.match(h.node('report-status').textContent, /回報成功/);
+    clock += 2100; await h.click('report-problem'); assert.equal(calls, 2, 'sent again after it'); assert.match(h.node('report-status').textContent, /回報成功/);
   } finally { h.panel.dispose(); }
 });
 

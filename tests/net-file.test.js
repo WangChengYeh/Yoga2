@@ -85,7 +85,7 @@ test('issue 761: the page asks for Luna by the hash of the file in the repo (cha
 });
 
 test('the loading card says how far she is', () => {
-  assert.equal(downloadText({ got: 3.2e6, total: 8e6 }), '正在下載 Luna：3.2 / 8.0 MB（40%）');
+  assert.equal(downloadText({ got: 3.2e6, total: 8e6 }), '正在載入 Luna：3.2 / 8.0 MB（40%）');
 });
 
 // Found by the Android full test (release-test 761 in the app): the in-app file server sends the rest asked for as 200, not 206;

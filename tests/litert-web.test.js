@@ -10,7 +10,7 @@ import { aiErrorDetail, aiErrorCode, cleanAIText } from '../src/devices/ai/diagn
 import { normalizeContextWindow } from '../src/devices/ai/context-settings.js';
 
 const manifest = JSON.parse(await readFile(new URL('../src/devices/ai/llm-models.json', import.meta.url), 'utf8'));
-const entry = { ...manifest.web[0], bytes: 10, url: 'https://hf.test/gemma-web.litertlm' };
+const entry = { ...manifest.web[0], bytes: 10, url: 'https://hf.test/gemma-web.litertlm', sha256: undefined }; // fake bytes: the sha256 check has its own test (model-sha256)
 
 function fakeCaches() {
   const store = new Map();

@@ -2,8 +2,8 @@
 """Yoga2 report server (issue 251): receives 「回報問題」 from the web site and the apps and
 files it as a GitHub issue in WangChengYeh/Yoga2.
 
-The app POSTs the image-free debug bundle (report.zip: diagnostics.json and
-memory-diagnostics.json; no camera or screen picture, issue 250) to /api/report.
+The app POSTs the debug bundle (report.zip: diagnostics.json, memory-diagnostics.json and one
+picture of the app's own screen; never a camera picture, issue 250) to /api/report.
 The server keeps the zip on its own branch debug-reports/<id>, writes the failures and
 the AI / camera state into the issue body, and answers with the issue URL.
 
@@ -12,7 +12,7 @@ the AI / camera state into the issue body, and answers with the issue URL.
 
 Standard library only. It must be reachable over HTTPS from phones: put it behind a
 tunnel or reverse proxy and set that URL in index.html (data-report-url), or let tunnel.py publish
-it (branch report-url). ?report=<url> only reaches a test server on this computer. See report-server/README.md.
+it (report-url.json on main, read through GitHub Pages; the report-url branch is the backup). ?report=<url> only reaches a test server on this computer. See report-server/README.md.
 """
 import argparse, base64, io, json, os, re, subprocess, sys, threading, time, urllib.error, urllib.request, zipfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer

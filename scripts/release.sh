@@ -53,6 +53,8 @@ if [ -n "$BUMP" ]; then
   grep -q "^## v$VERSION" CHANGELOG.md || { echo "CHANGELOG.md has no '## v$VERSION' section."; exit 1; }
   git fetch -q origin main && git checkout -q -b "release/v$VERSION" origin/main
   npm version "$VERSION" --no-git-tag-version --allow-same-version >/dev/null
+  # #1609: the Xcode project's own version too, so a build from Xcode shows this version (ios/package.sh sets it on the command line).
+  sed -i '' "s/MARKETING_VERSION = [0-9.]*;/MARKETING_VERSION = $VERSION;/" ios/Yoga2.xcodeproj/project.pbxproj
   node scripts/build-levels-index.mjs   # buildings merged since the last release go on the map now (issue 856)
   node scripts/prepare-release.mjs && node scripts/sync-pages.mjs
   # Every file the page fetches carries this version, or an update mixes new files with old ones (the person,
@@ -68,7 +70,7 @@ if [ -n "$BUMP" ]; then
     step "Stable release test (v$VERSION is a minor release)"
     node scripts/release-test.mjs || { git checkout -q -- . ; git checkout -q - ; git branch -qD "release/v$VERSION"; echo "Release test failed: no version PR. Pictures and result in test-results/release/."; exit 1; } ;;
   esac
-  git add package.json package-lock.json version.json index.html src
+  git add package.json package-lock.json version.json index.html src ios/Yoga2.xcodeproj/project.pbxproj
   git commit -qm "Version $VERSION"
   git push -qu origin "release/v$VERSION"
   gh pr create --base main --title "Version $VERSION" --body "Sets the version to $VERSION (package.json, the ?v= stamps, version.json, index.html). After merge: \`scripts/release.sh $VERSION --publish\` on main."
