@@ -1,7 +1,7 @@
 // 流程層・關卡 (docs/MODULES.md): the venue and show of a level, loaded and built ahead (while she walks to its
 // door), so the dark screen at the door is short. One at a time; one not taken is freed.
 import * as THREE from 'three';
-import { VENUES, SHOWS } from './town-registry.js?v=0.19.100';
+import { VENUES, SHOWS } from './town-registry.js?v=0.19.101';
 
 // A moment, or as soon as the network is back.
 const untilOnline = ms => new Promise(done => { const w = globalThis.window, go = () => { clearTimeout(timer); w?.removeEventListener?.('online', go); done(); }, timer = setTimeout(go, ms); w?.addEventListener?.('online', go); });
