@@ -75,7 +75,7 @@
 | 平台 | 麥克風 | 教練的聲音 | 回音消除 |
 |---|---|---|---|
 | Android，有 Google 語音辨識 | 原本由辨識服務自己開（語音辨識模式，沒有回音消除）。改成 App 用通話模式錄、開 `AcousticEchoCanceler`，再經 `EXTRA_AUDIO_SOURCE`（Android 13+）交給辨識服務；服務不接受就退回原本做法，4 輪後再試 App 的聲音（連續不接受就 8、16… 最多 64 輪；App 離開前景或有一輪成功就重來，`OwnMicRetry.java`，#1670）| Android TextToSpeech（`TtsBridge.java`） | 已寫，**沒有在手機上試過**（手邊的 OnePlus 沒有 Google 辨識） |
-| Android，沒有 Google 語音辨識（中國版 ROM，如 OnePlus ColorOS） | App 內建的辨識（`LocalSpeech.java`，sherpa-onnx）自己錄音：通話麥克風 + `AcousticEchoCanceler`，聆聽時手機進通話狀態（`CallAudio.java`） | 聆聽時當成通話聲音播放 | 只有通話麥克風時擋掉一部分；加上通話狀態後 OnePlus 實測教練 0 句漏進來（見下面研究） |
+| Android，沒有 Google 語音辨識（中國版 ROM，如 OnePlus ColorOS） | App 內建的辨識（`LocalSpeech.java`，sherpa-onnx）自己錄音：通話麥克風 + `AcousticEchoCanceler`，聆聽時手機進通話狀態（`CallAudio.java`）；錄音機在連續幾輪之間不關（`MicKeeper.java`），新的一輪先聽上一輪結束後錄到的聲音（最多 1 秒，`PcmRing.java`），最後一輪 3 秒後或 App 到背景時放開麥克風（#1632） | 聆聽時當成通話聲音播放 | 只有通話麥克風時擋掉一部分；加上通話狀態後 OnePlus 實測教練 0 句漏進來（見下面研究） |
 | iPhone | `SpeechBridge.swift` 的 `AVAudioEngine` | 原本是 WebKit 的 speechSynthesis，不在 App 的音訊引擎裡，iOS 只會把它調小、不會扣掉。改成 `tts-shim.js` → `AVSpeechSynthesizer.write` → 同一個 `AVAudioEngine` 播放，輸入端開 voice processing | 已寫（PR 86），模擬器沒有回音消除，**還沒在真的 iPhone 上試過** |
 | 網頁（瀏覽器） | 瀏覽器的 `webkitSpeechRecognition` | 瀏覽器的 speechSynthesis | 網頁沒辦法設定，只有文字過濾 |
 

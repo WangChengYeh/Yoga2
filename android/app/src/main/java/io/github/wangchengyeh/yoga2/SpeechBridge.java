@@ -82,6 +82,7 @@ final class SpeechBridge {
     private void callTook() {
         if (finished || heldId == sessionId) return;
         note("a call took the phone's audio");
+        LocalSpeech.closeMicrophone();   // #1632: the kept microphone goes to the call at once
         if (!lastText.isEmpty()) { finish(true, null); return; }   // words already heard: given to the page, not lost
         teardown(); hold(sessionId);
     }
@@ -91,7 +92,7 @@ final class SpeechBridge {
         int id = heldId; heldId = 0; start(id, lang);
     }
     /** The app left the front: give the phone its own sound back. */
-    void pause() { paused = true; call.leaveNow(); ownMicRetry.reset(); }
+    void pause() { paused = true; call.leaveNow(); ownMicRetry.reset(); LocalSpeech.closeMicrophone(); }   // #1632: the kept microphone is let go at once
     /** Back in front: a round held for a call that ended meanwhile starts now (#1635). */
     void resume() { paused = false; if (!call.callBusy()) callGaveBack(); }
     private boolean paused;
@@ -275,7 +276,7 @@ final class SpeechBridge {
         if (local != null) { local.stop(); local = null; }
     }
 
-    void release() { finished = true; heldId = 0; call.leaveNow(); teardown(); }
+    void release() { finished = true; heldId = 0; call.leaveNow(); teardown(); LocalSpeech.closeMicrophone(); }
 
     private void result(String text, boolean isFinal) {
         // #1629: Android 12 listens through the recognition service's own microphone, with no echo cancel, and the coach does
