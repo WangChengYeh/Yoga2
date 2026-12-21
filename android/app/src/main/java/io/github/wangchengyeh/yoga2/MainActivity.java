@@ -35,7 +35,10 @@ public class MainActivity extends Activity {
     private SpeechBridge speech;
     private TtsBridge tts;
     private NativeLLM llm;
-    private final java.util.List<PermissionRequest> pendingMedia = new java.util.ArrayList<>();   // the page's requests waiting for the person's answer
+    /** #1658: one permission request at a time, each answered by its own code. */
+    private final PermissionQueue permissions = new PermissionQueue((list, code) -> requestPermissions(list, code));
+    /** Refused in this run: not asked again (a second no in a row is 「don't ask again」); the page leads to the settings. */
+    private final java.util.Set<String> refused = new java.util.HashSet<>();
 
     @Override protected void onCreate(Bundle saved) {
         super.onCreate(saved);
@@ -89,12 +92,11 @@ public class MainActivity extends Activity {
                 // (before, either one refused took both away).
                 java.util.List<String> need = new java.util.ArrayList<>();
                 for (String r : request.getResources()) {
-                    if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(r) && !hasCamera()) need.add(Manifest.permission.CAMERA);
-                    if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(r) && !hasMicrophone()) need.add(Manifest.permission.RECORD_AUDIO);
+                    if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(r) && !hasCamera() && !refused.contains(Manifest.permission.CAMERA)) need.add(Manifest.permission.CAMERA);
+                    if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(r) && !hasMicrophone() && !refused.contains(Manifest.permission.RECORD_AUDIO)) need.add(Manifest.permission.RECORD_AUDIO);
                 }
                 if (need.isEmpty()) { answer(request); return; }
-                pendingMedia.add(request);
-                requestPermissions(need.toArray(new String[0]), 1);
+                permissions.ask(need.toArray(new String[0]), () -> answer(request));
             }
         });
 
@@ -138,7 +140,8 @@ public class MainActivity extends Activity {
 
     boolean hasCamera() { return checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED; }
     boolean hasMicrophone() { return checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED; }
-    void askMicrophone() { if (!hasMicrophone()) requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 3); }
+    /** The microphone for listening: then runs once the person answered (at once when it is already allowed). */
+    void askMicrophone(Runnable then) { if (hasMicrophone() || refused.contains(Manifest.permission.RECORD_AUDIO)) then.run(); else permissions.ask(new String[]{Manifest.permission.RECORD_AUDIO}, then); }
 
     // The AI model picked from the phone's own files (NativeLLM.pickModel): Android's file picker,
     // then the chosen file back to NativeLLM.
@@ -156,9 +159,10 @@ public class MainActivity extends Activity {
         then.accept(result == RESULT_OK && data != null ? data.getData() : null);
     }
 
-    @Override public void onRequestPermissionsResult(int code, String[] permissions, int[] results) {
-        java.util.List<PermissionRequest> waiting = new java.util.ArrayList<>(pendingMedia); pendingMedia.clear();
-        for (PermissionRequest request : waiting) answer(request);
+    @Override public void onRequestPermissionsResult(int code, String[] asked, int[] results) {
+        // An empty answer is Android cancelling the request, not the person saying no.
+        for (int i = 0; i < Math.min(asked.length, results.length); i++) if (results[i] != PackageManager.PERMISSION_GRANTED) refused.add(asked[i]);
+        permissions.answered(code);
     }
 
     private void immersive() {
