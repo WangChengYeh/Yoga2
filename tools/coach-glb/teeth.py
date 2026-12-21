@@ -62,7 +62,7 @@ core = np.zeros(weld.max() + 1, bool); core[weld[painted]] = True
 ring = [core.copy()]                                     # rings out from the painted teeth, over the welded mesh
 for _ in range(2):
     nxt = ring[-1].copy(); hit = ring[-1][weld[I]].any(1); nxt[weld[I[hit]].ravel()] = True; ring.append(nxt)
-depth = np.where(ring[1][weld], 1.0, np.where(ring[2][weld], .4, 0))   # the opening's sides go straight in at the lips, nothing left in front of the teeth
+depth = np.where(ring[1][weld], 1.0, 0.0)   # ring 2 stays: the photo pieces' edge meets the skin round it on her face, no gap to see into from below (the person's iPhone, 「黑」)   # the opening's sides go straight in at the lips, nothing left in front of the teeth
 P2 = P.copy(); P2[:, 2] -= BACK * depth
 print('painted teeth points', int(painted.sum()), 'set back', int((depth > 0).sum()), 'x', P[painted, 0].min().round(4), P[painted, 0].max().round(4), 'y', P[painted, 1].min().round(4), P[painted, 1].max().round(4))
 g.set_acc(H['attributes']['POSITION'], P2.astype(np.float32))
@@ -221,7 +221,7 @@ def photo_material(name, alpha):
     b = io.BytesIO(); Image.fromarray(np.dstack([np.asarray(crop), alpha]), 'RGBA').save(b, 'PNG')
     j['images'].append({'bufferView': view(np.frombuffer(b.getvalue(), np.uint8)), 'mimeType': 'image/png', 'name': name})
     j['textures'].append({'sampler': crisp, 'source': len(j['images']) - 1}); t = len(j['textures']) - 1
-    j['materials'].append({'name': name, 'alphaMode': 'MASK', 'alphaCutoff': .5,
+    j['materials'].append({'name': name, 'alphaMode': 'MASK', 'alphaCutoff': .5, 'doubleSided': True,   # seen from below, the lip's top faces away: drawn anyway, or the dark behind shows (the person's iPhone, 「黑」)
                            'pbrMetallicRoughness': {'metallicFactor': 0.0, 'roughnessFactor': face_pbr.get('roughnessFactor', .55), 'baseColorFactor': face_pbr.get('baseColorFactor', [1, 1, 1, 1]), 'baseColorTexture': {'index': t}},
                            'emissiveTexture': {'index': t}, 'emissiveFactor': j['materials'][H['material']].get('emissiveFactor', [.35, .35, .35])})
     return len(j['materials']) - 1
