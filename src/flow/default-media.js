@@ -9,7 +9,7 @@ import { el } from '../devices/display/dom.js?v=0.19.112';
 // the app asks again when the person comes back to it or turns the button on again, not at any other tap (issue 905).
 const REFUSED=['NotAllowedError','SecurityError','PermissionDeniedError'];
 const who=()=>spaced(coachCalled()).trimStart(),hi=()=>`和${spaced(coachCalled())}打招呼`;
-export function setupDefaultMedia({need=()=>({camera:true,mic:true}) /* does the program have a use for them now? */,soundWanted=()=>true,document,camera,voice,onError=()=>{},wishStore=mediaWishStore(),micStore=mediaWishStore(undefined,MIC_KEY),everyMs=3000,setInterval=globalThis.setInterval}){
+export function setupDefaultMedia({need=()=>({camera:true,mic:true}) /* does the program have a use for them now? */,soundWanted=()=>true,document,camera,voice,onError=()=>{},wishStore=mediaWishStore(undefined,undefined,false) /* not asked for until the person says: media-wish.js */,micStore=mediaWishStore(undefined,MIC_KEY),everyMs=3000,setInterval=globalThis.setInterval}){
  const audioRetry=el(document, 'audio-retry'),hello=el(document, 'coach-hello'),root=el(document, 'media-startup'),button=el(document, 'media-start'),status=el(document, 'media-start-status');
  let attempted=false,disposed=false;
  function refresh(){
@@ -87,6 +87,9 @@ export function setupDefaultMedia({need=()=>({camera:true,mic:true}) /* does the
   check();
  }
  el(document,'camera-toggle')?.addEventListener('click',()=>set(!wishStore.value));
+ // The first 「開始帶練」 is the wish while nothing was said yet: the camera and the microphone are asked for here, inside the tap,
+ // and not when the app opens (media-wish.js). Said before, on or off, it changes nothing.
+ for(const id of ['stage-play','play'])el(document,id)?.addEventListener('click',()=>{if(wishStore.decided===false)set(true);});
  for(const id of ['mic-toggle','voice-toggle'])el(document,id)?.addEventListener('click',()=>setMic(!(wishStore.value&&micStore.value)));
  onDocument(document,'click',event=>{prime(event);retryInTap(event);},{capture:true});
  // Any tap: what the wish wants but is closed is started inside the tap, where iPhone allows it (a

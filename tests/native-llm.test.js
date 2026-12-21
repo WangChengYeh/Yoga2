@@ -110,3 +110,48 @@ test('a device where no model fits says so', async () => {
   assert.equal(ai.diagnostics.failure.code, 'NATIVE_LLM_NO_MODEL');
   assert.equal(app.calls.filter(c => c[0] === 'load').length, 0);
 });
+
+// The quality check, 2026-12-21: 「第一次打開連跳權限…2.6 GB 下載一起問，按「先不要」也不會被記住」. On iPhone and Mac a model that has
+// to be downloaded is asked for in the page (the 「允許下載 AI 模型」 button, code MODEL_NEEDS_OK), not by the system at every start.
+test('iPhone and Mac: nothing on the device and no OK yet → MODEL_NEEDS_OK, the app is not asked to load (no system question)', async () => {
+  const apple = { platform: 'apple', soc: '', ramMB: 8000, freeBytes: 6e10, present: [], backends: ['gpu', 'cpu'], system: null };
+  const app = fakeApp({ facts: apple }), seen = [], worker = createNativeWorker(app, { manifest });
+  worker.onmessage = ({ data }) => seen.push(data);
+  worker.postMessage({ type: 'load', contextWindow: 4096 }); await tick(); await tick(); await tick();
+  const error = seen.find(m => m.type === 'error');
+  assert.equal(error?.code, 'MODEL_NEEDS_OK', 'the button\'s own code, no NATIVE_LLM_ before it');
+  assert.equal(app.calls.filter(c => c[0] === 'load').length, 0, 'the app was never asked to load: it cannot put its question up');
+});
+
+test('iPhone and Mac: after the person\'s OK the app is told so and gets every candidate', async () => {
+  const apple = { platform: 'apple', soc: '', ramMB: 8000, freeBytes: 6e10, present: [], backends: ['gpu', 'cpu'], system: null };
+  const app = fakeApp({ facts: apple, load: async (o) => ({ file: o.candidates[0].file, backend: o.candidates[0].backend, contextWindow: 4096 }) }), seen = [], worker = createNativeWorker(app, { manifest });
+  worker.onmessage = ({ data }) => seen.push(data);
+  worker.postMessage({ type: 'load', contextWindow: 4096, allowDownload: true }); await tick(); await tick(); await tick();
+  const load = app.calls.find(c => c[0] === 'load')[1];
+  assert.equal(load.allowDownload, true); assert.ok(load.candidates.length > 0 && load.candidates.some(c => !c.present));
+  assert.ok(seen.some(m => m.type === 'ready'));
+});
+
+test('iPhone and Mac: a model already on the device loads without any OK; one that would need a download is not offered to the app', async () => {
+  const file = manifestData.native.flatMap(m => m.files).find(f => !f.soc)?.file || manifestData.native[0].files[0].file;
+  const apple = { platform: 'apple', soc: '', ramMB: 8000, freeBytes: 6e10, present: [file], backends: ['gpu', 'cpu'], system: null };
+  const app = fakeApp({ facts: apple, load: async (o) => ({ file: o.candidates[0].file, backend: o.candidates[0].backend, contextWindow: 4096 }) }), seen = [], worker = createNativeWorker(app, { manifest });
+  worker.onmessage = ({ data }) => seen.push(data);
+  worker.postMessage({ type: 'load', contextWindow: 4096 }); await tick(); await tick(); await tick();
+  const load = app.calls.find(c => c[0] === 'load')[1];
+  assert.ok(load.candidates.every(c => c.present || c.backend === 'system')); assert.equal(load.allowDownload, false);
+  assert.ok(seen.some(m => m.type === 'ready'));
+});
+
+test('Android keeps its own question: every candidate goes to the app as before', async () => {
+  const app = fakeApp({ facts: { soc: 'SM8150', ramMB: 5600, present: [] }, load: async (o) => ({ file: o.candidates[0].file, backend: o.candidates[0].backend, contextWindow: 1024 }) }), worker = createNativeWorker(app, { manifest });
+  worker.onmessage = () => {};
+  worker.postMessage({ type: 'load', contextWindow: 1024 }); await tick(); await tick(); await tick();
+  assert.ok(app.calls.find(c => c[0] === 'load')[1].candidates.some(c => !c.present));
+});
+
+test('the app takes the page\'s OK as the answer (no second question)', () => {
+  const swift = readFileSync(new URL('../mac/Yoga2/NativeLLM.swift', import.meta.url), 'utf8');
+  assert.match(swift, /allowDownload = \(msg\["allowDownload"\] as\? Bool\)/); assert.match(swift, /if !allowDownload \{ guard await askDownload\(label, bytes\) else \{ return \.declined \} \}/);
+});

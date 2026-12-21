@@ -108,6 +108,8 @@ final class NativeLLM: NSObject, WKScriptMessageHandler {
         engine = nil; running = nil
         let candidates = msg["candidates"] as? [[String: Any]] ?? []
         let contextWindow = min(max(msg["contextWindow"] as? Int ?? 2048, 1024), 4096)
+        // The person pressed 「允許下載 AI 模型」 in the page (src/devices/ai/native.js): that is the OK, no second question here.
+        allowDownload = (msg["allowDownload"] as? Bool) ?? ((msg["allowDownload"] as? NSNumber)?.boolValue ?? false)
         var errors: [String] = []
         for c in candidates {
             guard let name = c["file"] as? String, let backendName = c["backend"] as? String else { continue }
@@ -166,6 +168,7 @@ final class NativeLLM: NSObject, WKScriptMessageHandler {
 
     // ---- download (with the person's OK; resumable; size and sha256 checked) ----
     private enum Download { case done, declined, failed(String) }
+    private var allowDownload = false
 
     private func download(_ id: Int, _ c: [String: Any], to file: URL) async -> Download {
         guard let urlText = c["url"] as? String, urlText.hasPrefix("https://"), let url = URL(string: urlText) else { return .failed("no url") }
@@ -175,7 +178,7 @@ final class NativeLLM: NSObject, WKScriptMessageHandler {
         // Asked once: after the person's OK the download carries on by itself, also after the app is closed and opened again.
         if NativeLLM.neverDownload, size(part) < bytes { return .declined }
         if defaults.string(forKey: "llm.downloadOK") != urlText {
-            guard await askDownload(label, bytes) else { return .declined }
+            if !allowDownload { guard await askDownload(label, bytes) else { return .declined } }
             defaults.set(urlText, forKey: "llm.downloadOK")
         }
         do {

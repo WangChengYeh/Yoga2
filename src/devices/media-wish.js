@@ -5,6 +5,10 @@
 //   need    whether the program has a use for it at this moment (default: yes).
 // A device is open when all three say so. The button shows the wish, and a mark when the system has not given
 // the permission; the program not needing it for a while changes nothing the person sees.
+// - Until the person has said (nothing saved yet) the camera and the microphone are not asked for: the first 「開始帶練」, or
+//   their own buttons, is the wish (the quality check, 2026-12-21: 「第一次打開連跳權限」: the app asked for the camera, the
+//   microphone and speech recognition the moment it opened, before the person had seen what for). Said once, it is saved,
+//   and the next start opens what was wished without a tap, as before.
 // - Refused permission does NOT turn the wish off: the button stays on with its mark, and the app asks again
 //   when the person comes back to it (「app 切換回來，就要看權限回來沒，沒有就去要」) or turns the button on again.
 //   「不允許」 is an answer: no other tap asks (issue 905: 「點相機不允許，還是無法禁止」).
@@ -52,11 +56,13 @@ export function soundActions({ wish, visible = true, applied = null, cheer = 'no
 const KEY = 'yoga2.media.wish.v1';
 export const MIC_KEY = 'yoga2.mic.wish.v1'; // issue 1428: the microphone's own, under the camera's
 export const SOUND_KEY = 'yoga2.sound.wish.v1';
-export function mediaWishStore(getStorage = () => globalThis.localStorage, key = KEY) {
-  let wish = true, storage = null;
-  try { storage = getStorage(); const v = storage?.getItem(key); if (v === 'off') wish = false; } catch { /* in memory only */ }
+/** unset: the wish while the person has not said yet (nothing saved). decided: they have said, on or off. */
+export function mediaWishStore(getStorage = () => globalThis.localStorage, key = KEY, unset = true) {
+  let wish = Boolean(unset), decided = false, storage = null;
+  try { storage = getStorage(); const v = storage?.getItem(key); if (v === 'off') { wish = false; decided = true; } else if (v === 'on') { wish = true; decided = true; } } catch { /* in memory only */ }
   return {
     get value() { return wish; },
-    set(on) { wish = Boolean(on); try { storage?.setItem(key, wish ? 'on' : 'off'); } catch { /* in memory only */ } return wish; },
+    get decided() { return decided; },
+    set(on) { wish = Boolean(on); decided = true; try { storage?.setItem(key, wish ? 'on' : 'off'); } catch { /* in memory only */ } return wish; },
   };
 }
