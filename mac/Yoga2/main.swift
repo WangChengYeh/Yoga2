@@ -41,6 +41,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
     var webView: WKWebView!
     let speech = SpeechBridge()
     let llm = NativeLLM(folder: localModelFolder)
+    let awake = AwakeBridge()
     var server: LocalServer?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -58,6 +59,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
         // The AI runs natively (LiteRT-LM on the GPU) behind window.__yoga2NativeLLM.
         content.addUserScript(WKUserScript(source: NativeLLM.pageScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         content.add(llm, name: NativeLLM.handlerName)
+        content.add(awake, name: AwakeBridge.handlerName)   // #1663: the display stays on while a lesson plays, as on the iPhone
         NativeLLM.neverDownload = selfTestOutput != nil
         // --no-system-ai: run Gemma 4 even where Apple Intelligence is on (the self-test's second pass).
         NativeLLM.skipSystem = arguments.contains("--no-system-ai")
@@ -206,3 +208,17 @@ let delegate = AppDelegate()
 app.delegate = delegate
 app.setActivationPolicy(.regular)
 app.run()
+
+/// #1663: the screen stays on while a lesson or a show plays, as in the iPhone app (devices/display/awake.js says when, true or false).
+/// The Mac had only the browser's navigator.wakeLock in WKWebView, never tested. A new page says false first (a reload mid-lesson).
+final class AwakeBridge: NSObject, WKScriptMessageHandler {
+    static let handlerName = "yoga2Awake"
+    private var activity: NSObjectProtocol?
+    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+        let on = (message.body as? Bool) ?? ((message.body as? NSNumber)?.boolValue ?? false)
+        DispatchQueue.main.async {
+            if on, self.activity == nil { self.activity = ProcessInfo.processInfo.beginActivity(options: [.idleDisplaySleepDisabled, .userInitiated], reason: "A Yoga 3D City lesson is playing") }
+            if !on, let held = self.activity { ProcessInfo.processInfo.endActivity(held); self.activity = nil }
+        }
+    }
+}

@@ -157,7 +157,9 @@ struct PracticeView: UIViewRepresentable {
             webView.window?.rootViewController?.present(alert, animated: true)
         }
 
-        func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { webView.reload() }
+        // #1663: a page killed in the middle of a lesson cannot say 「off」: the screen may lock again until the new page asks.
+        func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { UIApplication.shared.isIdleTimerDisabled = false; webView.reload() }
+        func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) { UIApplication.shared.isIdleTimerDisabled = false }
     }
 }
 
