@@ -47,14 +47,14 @@ test('the camera shows the two skeletons and the ring, nothing else; the numbers
   assert.equal(r.ring.label, '左肘', 'the ring names the joint, no degrees');
   assert.deepEqual(calls.filter(c => c[0] === 'fillText').map(c => c[1]), ['左肘'], 'no score, seconds, curve or hint on the camera');
   assert.equal(calls.filter(c => c[0] === 'fillRect').length, 0, 'no boxes');
-  assert.ok(calls.some(c => c[0] === 'scale' && c[1] === -1), 'words mirrored back');
+  assert.ok(!calls.some(c => c[0] === 'scale' && c[1] === -1), 'the picture is not mirrored (#1507): words drawn as they are');
   assert.match(readFileSync('src/coach/watch/pose-panel.js', 'utf8'), /compare\.update\(people\[0\],coachPoints\(\)\?\.points,move\.id,now,aspect,data\.capturedAt,Boolean\(move\.side\)\)/);
   assert.equal(compareText('左手肘伸直。', { score: 71.4, held: 2.04 }), '左手肘伸直。（吻合 71%・保持 2.0 秒）');
   const c = createPoseCompare(), lm = []; for (const [k, [x, y]] of Object.entries(user)) lm[k] = { x, y, visibility: 1 };
   const her = []; for (const [k, [x, y]] of Object.entries(mountain)) her[k] = [x, -y, 0];
   for (let t = 0; t <= 1200; t += 100) c.update(lm, her, 'a', t, 1, t - 40);
   assert.equal(c.diagnostics.latencyMs, 40); assert.equal(c.diagnostics.fps, 10); assert.equal(c.diagnostics.joints.lel.length, 3, 'every joint\'s numbers in the bundle');
-  assert.ok(calls.some(c => c[0] === 'scale' && c[1] === -1), 'words mirrored back');
+  assert.ok(!calls.some(c => c[0] === 'scale' && c[1] === -1), 'the picture is not mirrored (#1507): words drawn as they are');
   assert.match(readFileSync('src/coach/watch/pose-panel.js', 'utf8'), /compare\.update\(people\[0\],coachPoints\(\)\?\.points,move\.id,now,aspect,data\.capturedAt,Boolean\(move\.side\)\)/);
   assert.match(readFileSync('src/coach/watch/skeleton.js', 'utf8'), /\[\[19,find\('LeftHandIndex1'\)\],\[20,find\('RightHandIndex1'\)\]\]/);
 });
