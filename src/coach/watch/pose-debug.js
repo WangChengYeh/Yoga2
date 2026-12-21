@@ -1,5 +1,5 @@
-import { aiSkeleton, skeletonFresh } from './skeleton.js?v=0.19.87';
-import { BONES, CLOSE } from './pose-compare.js?v=0.19.87';
+import { aiSkeleton, skeletonFresh } from './skeleton.js?v=0.19.88';
+import { BONES, CLOSE } from './pose-compare.js?v=0.19.88';
 
 // Raw image observations, independent of full-body lesson validation/retarget.
 // CSS mirrors both the video and canvas once; draw in original image coordinates.
