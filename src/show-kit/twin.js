@@ -13,11 +13,14 @@ const HEAD = new Set(['Head', 'Neck']);
 // hair are warm (hue under 0.14–0.17 turns) and saturated; Luna's grey top is saturation 0.09–0.17
 // and her skin 0.29 or more, so the saturation edge sits between (it was 0.08–0.14, which left the
 // grey top in patches, half recoloured).
-// Since her shorts are yellow (2026-12-14, hue 0.127–0.138, saturation 0.68–0.71) the warm band ends
-// below them: her skin is hue 0.051–0.071 (measured on the texture). With the old edge (0.14–0.17) the
-// yellow counted as skin and the second person kept Luna's shorts (the person: 「排球比賽兩人褲子一樣」).
-// `yellow` is that cloth by its colour: it is the shorts wherever it is (the waistband lies on the spine).
-export const LIMITS = { hue: [0.015, 0.085, 0.105], yellow: [0.085, 0.105, 0.17, 0.2, 0.4, 0.5], sat: [0.2, 0.27], white: [0.82, 0.9], whiteSat: [0.15, 0.25], hairSat: [0.36, 0.46], hairHi: [0.5, 0.62] };
+// Her skin is hue 0.051–0.071 (measured on the texture); the warm band ends above it.
+// Her clothes since 0.19.122 (「換髮型和配色」, measured on luna-v2.glb's texture): a lavender top (hue 0.715–0.78,
+// saturation 0.18–0.22, brightness 0.60–0.93), charcoal shorts (hue 0.66–0.73, saturation 0.08–0.23, brightness
+// 0.24–0.29) and dark brown hair (saturation 0.40–0.46, brightness 0.11–0.32). White is paler than the top
+// (saturation under 0.08–0.14), or the top counted as white and stayed Luna's. `shorts` is the shorts by their colour,
+// cool and dark: they are the shorts wherever they are (the waistband lies on the spine; the person: 「排球比賽兩人褲子一樣」).
+// [hue rises a→b, falls c→d, saturation from e→f, brightness under g→h]. The pose sheet's check reads the same colours.
+export const LIMITS = { hue: [0.015, 0.085, 0.105], shorts: [0.6, 0.64, 0.78, 0.82, 0.04, 0.07, 0.38, 0.46], sat: [0.2, 0.27], white: [0.82, 0.9], whiteSat: [0.08, 0.14], hairSat: [0.3, 0.38], hairHi: [0.5, 0.62] };
 // The second person of each show (the person, 2026-12-11/12: other clothes, another person).
 export const TWINS = {
   beach: { top: 0x2e8bd8, legs: 0x1f3f8f },                                                        // teammate: sky-blue top, navy shorts
@@ -30,10 +33,10 @@ export function paintTexel(r, g, b, [onTop, onLegs, onHead]) {
   const hi = Math.max(r, g, b), lo = Math.min(r, g, b), c = hi - lo, sat = hi > 0 ? c / hi : 0;
   let h = 0; if (c > 1e-4) { h = hi === r ? (((g - b) / c) % 6 + 6) % 6 : hi === g ? (b - r) / c + 2 : (r - g) / c + 4; h /= 6; }
   const L = LIMITS, warm = smooth(0, L.hue[0], h) * (1 - smooth(L.hue[1], L.hue[2], h)) * smooth(L.sat[0], L.sat[1], sat);
-  // White is bright and pale; her coral top and yellow shorts are bright and coloured (saturation 0.4 and 0.7).
+  // White is bright and pale; her lavender top is bright and a little coloured (saturation 0.18–0.22).
   const cloth = (1 - warm) * (1 - smooth(L.white[0], L.white[1], hi) * (1 - smooth(L.whiteSat[0], L.whiteSat[1], sat)));
   const hair = (onHead >= .5 ? 1 : 0) * warm * smooth(L.hairSat[0], L.hairSat[1], sat) * (1 - smooth(L.hairHi[0], L.hairHi[1], hi));
-  const Y = L.yellow, yel = smooth(Y[0], Y[1], h) * (1 - smooth(Y[2], Y[3], h)) * smooth(Y[4], Y[5], sat) * (onHead >= .5 ? 0 : 1);
+  const Y = L.shorts, yel = smooth(Y[0], Y[1], h) * (1 - smooth(Y[2], Y[3], h)) * smooth(Y[4], Y[5], sat) * (1 - smooth(Y[6], Y[7], hi)) * (onHead >= .5 ? 0 : 1);
   const body = onTop >= .5 || onLegs >= .5 ? 1 : 0;
   return { top: onTop >= .5 ? cloth * (1 - yel) : 0, legs: cloth * Math.max(body * yel, onTop < .5 && onLegs >= .5 ? 1 : 0), hair, warm };
 }
@@ -89,9 +92,10 @@ export function dressTwin(THREE, model, { top = 0x2e8bd8, legs = 0x1f3f8f, hair 
           float warm = smoothstep(0.0, ${f(LIMITS.hue[0])}, h) * (1.0 - smoothstep(${f(LIMITS.hue[1])}, ${f(LIMITS.hue[2])}, h)) * smoothstep(${f(LIMITS.sat[0])}, ${f(LIMITS.sat[1])}, sat);
           float cloth = (1.0 - warm) * (1.0 - smoothstep(${f(LIMITS.white[0])}, ${f(LIMITS.white[1])}, hi) * (1.0 - smoothstep(${f(LIMITS.whiteSat[0])}, ${f(LIMITS.whiteSat[1])}, sat)));
           float lum = dot(s, vec3(0.299, 0.587, 0.114));
-          // The shorts are bright now (yellow, luminance about 0.8; they were charcoal, 0.22).
-          vec3 topC = clothTop * clamp(lum / 0.55, 0.0, 1.5), legC = clothLegs * clamp(lum / 0.75, 0.0, 1.5);
-          float yel = smoothstep(${f(LIMITS.yellow[0])}, ${f(LIMITS.yellow[1])}, h) * (1.0 - smoothstep(${f(LIMITS.yellow[2])}, ${f(LIMITS.yellow[3])}, h)) * smoothstep(${f(LIMITS.yellow[4])}, ${f(LIMITS.yellow[5])}, sat) * (1.0 - step(0.5, vCloth.z));
+          // Her own clothes' light (0.19.122: the lavender top's luminance about 0.75, the charcoal shorts' 0.23), so the
+          // second person's colours keep their folds and come out as bright as given.
+          vec3 topC = clothTop * clamp(lum / 0.75, 0.0, 1.5), legC = clothLegs * clamp(lum / 0.23, 0.0, 1.5);
+          float yel = smoothstep(${f(LIMITS.shorts[0])}, ${f(LIMITS.shorts[1])}, h) * (1.0 - smoothstep(${f(LIMITS.shorts[2])}, ${f(LIMITS.shorts[3])}, h)) * smoothstep(${f(LIMITS.shorts[4])}, ${f(LIMITS.shorts[5])}, sat) * (1.0 - smoothstep(${f(LIMITS.shorts[6])}, ${f(LIMITS.shorts[7])}, hi)) * (1.0 - step(0.5, vCloth.z));
           float isTop = step(0.5, vCloth.x), isLegs = step(0.5, vCloth.y), body = max(isTop, isLegs);
           float onTop = cloth * isTop * (1.0 - yel), onLegs = cloth * max(body * yel, (1.0 - isTop) * isLegs);
           // Hair: on the head and neck, the warm texels that are deep and dark (auburn); skin there is

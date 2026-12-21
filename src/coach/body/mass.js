@@ -10,3 +10,25 @@ export const BODY_MASS = Object.freeze([['Head', null, .08], ['Spine2', 'Neck', 
 export const CONTACT = Object.freeze({ LeftHand: .025, RightHand: .025, LeftHandMiddle1: .015, RightHandMiddle1: .015, LeftLeg: .05, RightLeg: .05,
   LeftFoot: .06, RightFoot: .06, LeftToeBase: .02, RightToeBase: .02, Hips: .1, Spine2: .11, Head: .1 });
 export const TOUCH = .045, EDGE = .06;
+
+// The trunk and head rest on their own skin (#1648: in 嬰兒式 the forehead went 6 cm into the mat, in 眼鏡蛇式 the chest 5 cm;
+// the whole-app check red since v0.19.76). A fixed flesh under the joint holds only lying one way: the head bone sits at the
+// skull's base, and tipped forward the crown reaches 22 cm past it. So the rig keeps, at rest, each of these bones' outermost
+// skin points (each way and between) as SKIN_MARK children of it, and every user of CONTACT takes the lowest of them; a model
+// without them (no skin) keeps the flesh in CONTACT.
+export const SKIN = Object.freeze(['Hips', 'Spine2', 'Head']), SKIN_MARK = 'floor-skin';
+/** A bone's lowest skin point in the world, [x, y, z], or null when it carries none. */
+export function skinLow(bone) {
+  const marks = (bone?.children || []).filter((c) => c.name === SKIN_MARK); if (!marks.length) return null;
+  bone.updateWorldMatrix?.(true, false); const m = bone.matrixWorld.elements; let best = null;
+  for (const { position: { x, y, z } } of marks) {
+    const w = [m[0] * x + m[4] * y + m[8] * z + m[12], m[1] * x + m[5] * y + m[9] * z + m[13], m[2] * x + m[6] * y + m[10] * z + m[14]];
+    if (!best || w[1] < best[1]) best = w;
+  }
+  return best;
+}
+/** Where one CONTACT part rests and how high above the floor: pos(name) → [x, y, z]; skin(name) → its lowest skin point or null. */
+export function restOf(name, flesh, pos, skin, floor) {
+  const s = SKIN.includes(name) ? skin?.(name) : null; if (s) return { p: s, h: s[1] - floor };
+  const p = pos(name); return { p, h: p[1] - flesh - floor };
+}

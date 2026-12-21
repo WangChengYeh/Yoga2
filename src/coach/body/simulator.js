@@ -15,7 +15,7 @@
 // positions(name) → [x, y, z] in metres, y up (the rig's bones). Nothing here knows three.js.
 
 const G = 9.81;
-import { BODY_MASS, CONTACT, TOUCH } from './mass.js?v=0.19.127';
+import { BODY_MASS, CONTACT, TOUCH, restOf } from './mass.js?v=0.19.127';
 export { CONTACT, TOUCH };
 const PART = { Head: '頭頸', Spine2: '上軀幹', Spine: '中軀幹', Hips: '下軀幹', UpLeg: '大腿', Leg: '小腿', Foot: '腳', Arm: '上臂', ForeArm: '前臂', Hand: '手' };
 const partName = (bone) => { const side = bone.startsWith('Left') ? '左' : bone.startsWith('Right') ? '右' : ''; return side + PART[bone.replace(/^(Left|Right)/, '')]; };
@@ -41,7 +41,8 @@ export function massCentre(positions) {
 
 /** The parts within TOUCH of the floor: { bone, at (the point on the floor), height }. */
 export function contacts(positions, floor = 0) {
-  return Object.entries(CONTACT).map(([bone, r]) => { const p = positions(bone); return { bone, name: NAMES[bone], at: [p[0], floor, p[2]], height: p[1] - r - floor }; })
+  // positions.skin(name): a part's lowest skin point, where it has one (mass.js restOf).
+  return Object.entries(CONTACT).map(([bone, r]) => { const { p, h } = restOf(bone, r, positions, positions.skin, floor); return { bone, name: NAMES[bone], at: [p[0], floor, p[2]], height: h }; })
     .filter((c) => c.height < TOUCH);
 }
 

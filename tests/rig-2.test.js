@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { loadCharacter, position, skinCenter } from './helpers/character.js';
 import { prepareStandingCoach } from '../src/coach/lesson/rig.js';
+import { CONTACT, restOf, skinLow } from '../src/coach/body/mass.js';
 import { oldLuna } from './helpers/old-luna.js';
 // The second half of tests/rig.test.js (#1606: one file took over the 5 s limit on a busy machine).
 
@@ -80,12 +81,13 @@ test('floor lessons: hands, knees and feet on the mat, nothing through it, each 
   const { ALL_LESSONS } = await import('../src/courses/index.js');
   const model = await loadCharacter(); const pose = prepareStandingCoach(model);
   const floor = Math.min(position(model, 'LeftToeBase').y, position(model, 'RightToeBase').y) - .02, restHips = position(model, 'Hips');
-  const parts = { LeftHand: .025, RightHand: .025, LeftHandMiddle1: .015, RightHandMiddle1: .015, LeftLeg: .05, RightLeg: .05, LeftFoot: .06, RightFoot: .06, LeftToeBase: .02, RightToeBase: .02, Hips: .1, Head: .1 };
+  const bone = (n) => { let o; model.traverse((x) => { if (x.isBone && x.name.endsWith(n)) o = x; }); return o; };
+  const parts = CONTACT;   // the one table (body/mass.js), the trunk and head on their skin (#1648)
   const floors = Object.values(ALL_LESSONS).filter((l) => l.side);
   assert.deepEqual(floors.map((l) => l.id).sort(), ['y1-cat-cow', 'y1-child', 'y1-cobra', 'y1-down-dog']);
   for (const lesson of floors) for (let t = 0; t <= lesson.duration; t += .5) {
     pose(t, lesson.id, lesson.motion(t));
-    const lows = Object.entries(parts).map(([b, r]) => position(model, b).y - r - floor);
+    const lows = Object.entries(parts).map(([b, r]) => restOf(b, r, (n) => position(model, n).toArray(), (n) => skinLow(bone(n)), floor).h);   // the trunk and head on their skin (#1648)
     assert.ok(Math.min(...lows) > -.005, `${lesson.id} ${t}s: nothing goes through the mat`);
     assert.ok(Math.min(...lows) < .01, `${lesson.id} ${t}s: she rests on the mat`);
     const hips = position(model, 'Hips');

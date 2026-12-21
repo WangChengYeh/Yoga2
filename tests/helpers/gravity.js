@@ -4,7 +4,7 @@
 // something must touch the floor, nothing below it.
 import * as THREE from 'three';
 import { position } from './character.js';
-import { BODY_MASS as MASS, CONTACT, TOUCH, EDGE } from '../../src/coach/body/mass.js';
+import { BODY_MASS as MASS, CONTACT, TOUCH, EDGE, restOf, skinLow } from '../../src/coach/body/mass.js';
 export { TOUCH, EDGE };
 
 
@@ -12,7 +12,8 @@ export function gravity(model, floor) {
   let total = 0; const com = new THREE.Vector3();
   for (const [a, b, m] of MASS) { const p = position(model, a); if (b) p.add(position(model, b)).multiplyScalar(.5); com.addScaledVector(p, m); total += m; }
   com.multiplyScalar(1 / total);
-  const lows = Object.entries(CONTACT).map(([b, r]) => { const p = position(model, b); return { b, p, h: p.y - r - floor }; });
+  const bone = (n) => { let o; model.traverse((x) => { if (x.isBone && x.name.endsWith(n)) o = x; }); return o; };
+  const lows = Object.entries(CONTACT).map(([b, r]) => { const { p, h } = restOf(b, r, (n) => position(model, n).toArray(), (n) => skinLow(bone(n)), floor); return { b, p: new THREE.Vector3(...p), h }; });
   const lowest = Math.min(...lows.map((l) => l.h)), touching = lows.filter((l) => l.h < TOUCH);
   // Distance from the weight, seen from above, to the hull of the touching parts (0 inside).
   const pts = touching.map((l) => [l.p.x, l.p.z]);

@@ -176,19 +176,19 @@
     },
     "child": {
       "floor": {
-        "trunk": 0,
-        "head": -55,
+        "trunk": 5,
+        "head": -45,
         "thigh": -15,
         "shin": -180,
         "foot": -180,
-        "arm": -12,
+        "arm": -25,
         "forearm": -8,
         "hand": -3
       }
     },
     "prone": {
       "floor": {
-        "trunk": 0,
+        "trunk": 10,
         "head": 0,
         "thigh": -174,
         "shin": -178,
