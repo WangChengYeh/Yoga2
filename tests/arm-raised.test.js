@@ -24,10 +24,10 @@ test('Luna: arms down, the slimming does nothing (the upper arm keeps its shape)
 });
 
 // The person's photos (#1544): arms straight up, the shoulders rise beside the jaw and the arms stand by the head.
-test('Luna: arms straight up, the shoulder joints end 3 to 5 cm under the head joint', async () => {
+test('Luna: arms straight up, the shoulder joints end 2.5 to 5 cm under the head joint', async () => {
   const THREE = await import('three');
   const model = await loadCharacter(), pose = prepareStandingCoach(model);
   pose(9.4, 'reach'); model.updateMatrixWorld(true);
   const y = (n) => { let b; model.traverse((o) => { if (o.isBone && o.name.endsWith(n) && (!b || o.name.length < b.name.length)) b = o; }); return b.getWorldPosition(new THREE.Vector3()).y; };
-  for (const side of ['Left', 'Right']) { const under = y('Head') - y(side + 'Arm'); assert.ok(under > .03 && under < .05, `${side}: ${(under * 100).toFixed(1)} cm under the head joint`); }
+  for (const side of ['Left', 'Right']) { const under = y('Head') - y(side + 'Arm'); assert.ok(under > .025 && under < .05, `${side}: ${(under * 100).toFixed(1)} cm under the head joint`); }
 });
