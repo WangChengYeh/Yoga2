@@ -31,6 +31,8 @@ import java.util.Collections;
  * AI (window.__yoga2AIControl).
  */
 public class MainActivity extends Activity {
+    /** #1637: the page scripts, put in as each page starts when the WebView cannot add them before it (null: it can). */
+    private String lateShims;
     static final String ORIGIN = "https://appassets.androidplatform.net";
     private WebView webView;
     private SpeechBridge speech;
@@ -64,6 +66,8 @@ public class MainActivity extends Activity {
                 return r;
             }).build();
         webView.setWebViewClient(new WebViewClient() {
+            @Override public void onPageStarted(WebView view, String url, android.graphics.Bitmap icon) { if (lateShims != null && url != null && url.startsWith(ORIGIN)) view.evaluateJavascript(lateShims, null); }
+            @Override public void onPageCommitVisible(WebView view, String url) { if (lateShims != null && url != null && url.startsWith(ORIGIN)) view.evaluateJavascript(lateShims, null); }
             @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) { return loader.shouldInterceptRequest(request.getUrl()); }
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri url = request.getUrl();
@@ -106,8 +110,13 @@ public class MainActivity extends Activity {
         // A refused camera or microphone: the app's page in the phone's settings (src/devices/permission-help.js, #1588).
         webView.addJavascriptInterface(new SettingsBridge(this), "Yoga2SettingsNative");
         String flags = "window.__yoga2AIControl=true;window.__yoga2App='android';";
+        String shims = flags + asset("speech-shim.js") + asset("tts-shim.js") + asset("llm-shim.js");
         if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
-            WebViewCompat.addDocumentStartJavaScript(webView, flags + asset("speech-shim.js") + asset("tts-shim.js") + asset("llm-shim.js"), Collections.singleton(ORIGIN));
+            WebViewCompat.addDocumentStartJavaScript(webView, shims, Collections.singleton(ORIGIN));
+        } else {
+            // #1637: an older system WebView (phones without Google Play): the same scripts as each page starts, before the
+            // page's own modules run (they load after the HTML); without it the coach was only text and nothing said why.
+            lateShims = "if(!window.__yoga2Shims){window.__yoga2Shims=true;" + shims + "}";
         }
         // #1581: nothing asked for at the start; the page asks when the person starts a lesson or taps the camera or
         // microphone (onPermissionRequest above, src/flow/default-media.js), and a refusal leads to the settings (SettingsBridge).

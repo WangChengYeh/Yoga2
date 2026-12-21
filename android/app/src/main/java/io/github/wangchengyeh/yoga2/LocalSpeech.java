@@ -98,7 +98,7 @@ final class LocalSpeech {
                     int n = record.read(buf, 0, buf.length);
                     if (n <= 0) continue;
                     float[] chunk = n == buf.length ? samples : new float[n];
-                    for (int i = 0; i < n; i++) chunk[i] = buf[i] / 32768f;
+                    int top = SpeechBridge.peak(); for (int i = 0; i < n; i++) { chunk[i] = buf[i] / 32768f; int v = Math.abs(buf[i]); if (v > top) top = v; } SpeechBridge.heard(top);   // #1628
                     stream.acceptWaveform(chunk, RATE);
                     while (r.isReady(stream)) r.decode(stream);
                     String text = traditional(r.getResult(stream).getText().replace("<unk>", "").trim());

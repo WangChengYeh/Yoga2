@@ -43,6 +43,13 @@ final class SpeechBridge {
     private Thread pump;
     private ParcelFileDescriptor[] pipe;
     private volatile boolean pumping;
+    /** Bytes the recognizer took from the app's microphone this round (#1627: it accepted the sound but never read it). */
+    private volatile long taken;
+    /** The loudest sample the app's microphone has had since the app started (#1628: a dead microphone stays 0). */
+    private static volatile int peak;
+    @JavascriptInterface public int microphonePeak() { return peak; }
+    static int peak() { return peak; }
+    static void heard(int loudest) { if (loudest > peak) peak = loudest; }
     /** The recognizer would not take the app's sound: it opens the microphone itself from now on. */
     private boolean ownMicRefused;
     private boolean ownMic, ready;
@@ -87,7 +94,16 @@ final class SpeechBridge {
         onDevice = !onDeviceUnsupported && SpeechRecognizer.isOnDeviceRecognitionAvailable(activity);
         recognizer = onDevice ? SpeechRecognizer.createOnDeviceSpeechRecognizer(activity) : SpeechRecognizer.createSpeechRecognizer(activity);
         recognizer.setRecognitionListener(new RecognitionListener() {
-            public void onReadyForSpeech(Bundle params) { note("ready, microphone " + mode + ", on-device " + onDevice); ready = true; emit("start", null); emit("audiostart", null); }
+            public void onReadyForSpeech(Bundle params) {
+                note("ready, microphone " + mode + ", on-device " + onDevice); ready = true; emit("start", null); emit("audiostart", null);
+                // #1627: a service that took the app's sound but does not read it heard nothing, every round. The pipe fills
+                // and the pump stops (about 2 s of sound); after 4 s with under 2.5 s taken, listen the old way from then on.
+                if (ownMic) main.postDelayed(() -> {
+                    if (finished || sessionId != id || !ownMic || taken >= RATE * 2L * 5 / 2) return;
+                    note("recognizer did not read the app's sound (" + taken + " bytes): the old way");
+                    ownMicRefused = true; mode = "recognizer"; teardown(); start(id, lang);
+                }, 4000);
+            }
             public void onBeginningOfSpeech() { if (!heard) { heard = true; emit("speechstart", null); } }
             public void onRmsChanged(float rms) { }
             public void onBufferReceived(byte[] buffer) { }
@@ -121,7 +137,7 @@ final class SpeechBridge {
             try { SpeechRecognizer helper = SpeechRecognizer.createOnDeviceSpeechRecognizer(activity); helper.triggerModelDownload(intent); helper.destroy(); } catch (Exception ignored) { }
         }
         ready = false;
-        ownMic = android.os.Build.VERSION.SDK_INT >= 33 && !ownMicRefused && openMicrophone();
+        ownMic = android.os.Build.VERSION.SDK_INT >= 33 && !ownMicRefused && !call.headphones() && openMicrophone();   // #1630: not with headphones on
         if (ownMic) call.enter();
         if (ownMic) {
             intent.putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE, pipe[0]);
@@ -142,14 +158,19 @@ final class SpeechBridge {
                 canceller = AcousticEchoCanceler.create(record.getAudioSessionId());
                 if (canceller != null) canceller.setEnabled(true);
             }
-            pipe = ParcelFileDescriptor.createPipe();
+            pipe = ParcelFileDescriptor.createPipe(); taken = 0;
             mic = record; record.startRecording();
             pumping = true;
             final ParcelFileDescriptor writeEnd = pipe[1];
             pump = new Thread(() -> {
                 byte[] buffer = new byte[RATE / 10 * 2]; // 100 ms
                 try (OutputStream out = new ParcelFileDescriptor.AutoCloseOutputStream(writeEnd)) {
-                    while (pumping) { int n = record.read(buffer, 0, buffer.length); if (n > 0) out.write(buffer, 0, n); else if (n < 0) break; }
+                    while (pumping) {
+                        int n = record.read(buffer, 0, buffer.length);
+                        if (n < 0) break; if (n == 0) continue;
+                        int top = peak; for (int i = 0; i + 1 < n; i += 2) { int v = Math.abs((short) ((buffer[i] & 0xff) | (buffer[i + 1] << 8))); if (v > top) top = v; } peak = top;
+                        out.write(buffer, 0, n); taken += n;
+                    }
                 } catch (Exception ignored) { } // the recognizer closed its end
             }, "yoga2-mic");
             pump.start();
@@ -213,6 +234,10 @@ final class SpeechBridge {
     void release() { finished = true; call.leaveNow(); teardown(); }
 
     private void result(String text, boolean isFinal) {
+        // #1629: Android 12 listens through the recognition service's own microphone, with no echo cancel, and the coach does
+        // not play as call audio: while she speaks, a short command heard is most likely hers (「暫停」「繼續」 in her own
+        // lines). Dropped; longer sentences go to the page's echo filter as before.
+        if (!ownMic && local == null && TtsBridge.speaking && text.replaceAll("\\s", "").length() <= 4) { note("short words while the coach speaks, no echo cancel: dropped"); return; }
         try { JSONObject o = new JSONObject(); o.put("transcript", text); o.put("isFinal", isFinal); o.put("confidence", 0.9); send("result", o); } catch (Exception ignored) { }
     }
 

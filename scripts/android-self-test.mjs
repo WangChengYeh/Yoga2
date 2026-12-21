@@ -68,7 +68,20 @@ if (ready && !ready.startsWith('ERROR')) for (const [text, want] of [['太快了
   }
   const got = heard ? await wait(`const v=Number(document.querySelector('[data-speed][aria-pressed="true"]')?.dataset.speed);return v===.5?v:null`, 15) ?? await speed() : await speed();
   const mic = await js(`return window.Yoga2SpeechNative?.microphone?.() ?? 'unknown'`);
-  if (mic === 'echo-cancel') record('echo cancel: the phone does not hear its own speaker (「慢一點」 said 3 times)', !heard, heard ? `heard ${heard}; speed ${got}` : `not heard; microphone ${mic}`);
+  if (mic === 'echo-cancel') {
+    record('echo cancel: the phone does not hear its own speaker (「慢一點」 said 3 times)', !heard, heard ? `heard ${heard}; speed ${got}` : `not heard; microphone ${mic}`);
+    // #1628: 「not heard」 is also what a dead microphone gives. The Mac says 「慢一點」 out loud (no echo canceller removes it):
+    // heard → the microphone works; not heard with no sound at all (loudest sample 0) → it does not; not heard but some sound →
+    // the phone may be too far from the Mac, skipped.
+    await js(`document.querySelector('[data-speed="1"]')?.click();document.getElementById('voice-transcript').textContent='';return true`);
+    let other = null;
+    if (process.platform === 'darwin') for (let i = 0; i < 2 && other == null; i++) {
+      try { (await import('node:child_process')).execFileSync('say', ['-v', 'Meijia', '慢一點']); } catch { break; }
+      other = await wait(`const t=document.getElementById('voice-transcript').textContent;return /慢/.test(t)?t:null`, 6);
+    }
+    const peak = await js(`return window.Yoga2SpeechNative?.microphonePeak?.() ?? -1`);
+    record('the microphone hears a person (the Mac says 「慢一點」)', other ? true : peak === 0 ? false : null, other ? `heard ${other}` : `not heard; loudest sample ${peak}${peak === 0 ? ': the microphone gave no sound at all' : ' (the phone may be far from the Mac)'}`);
+  }
   else record('microphone hears 「慢一點」 (phone speaker → its own microphone)', heard ? got === .5 : null, heard ? `${heard}; speed ${got}` : `listening ${on}; not heard: ${await js(`return document.getElementById('voice-status').textContent`)}`);
 }
 // 娛樂模式的關卡: level 1 from the map to its lesson and back (the page's own check, the same on every app).

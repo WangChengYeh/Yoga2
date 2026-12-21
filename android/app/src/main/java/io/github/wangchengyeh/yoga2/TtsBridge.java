@@ -18,21 +18,49 @@ import java.util.Locale;
 final class TtsBridge implements TextToSpeech.OnInitListener {
     private final WebView webView;
     private final Handler main = new Handler(Looper.getMainLooper());
-    private final TextToSpeech tts;
+    private final Context context;
+    private TextToSpeech tts;
     private volatile boolean ready;
     private boolean asCall;
+    /** #1631: the engines still to try when the one in use has no Chinese (null before the first answer). */
+    private java.util.List<String> others;
+    private TextToSpeech first;
+    static final Locale ZH_TW = Locale.forLanguageTag("zh-TW");
+    /** The page's words for it: speaker.js says how to add a Chinese voice. */
+    static final String NO_CHINESE = "language-unavailable";
+    /** True while a sentence is being said (CallAudio waits for it before leaving call mode, #1634). */
+    static volatile boolean speaking;
 
-    TtsBridge(Context context, WebView webView) { this.webView = webView; tts = new TextToSpeech(context, this); }
+    TtsBridge(Context context, WebView webView) { this.webView = webView; this.context = context; tts = new TextToSpeech(context, this); }
+
+    static boolean hasChinese(TextToSpeech t) {
+        try { return t.isLanguageAvailable(ZH_TW) >= TextToSpeech.LANG_AVAILABLE || t.isLanguageAvailable(Locale.CHINESE) >= TextToSpeech.LANG_AVAILABLE; } catch (Exception e) { return false; }
+    }
+
+    private boolean firstOk;
 
     @Override public void onInit(int status) {
-        ready = status == TextToSpeech.SUCCESS;
-        if (!ready) return;
+        boolean ok = status == TextToSpeech.SUCCESS;
+        if (others == null) {                       // the phone's default engine
+            first = tts; firstOk = ok; others = new java.util.ArrayList<>();
+            if (ok && hasChinese(tts)) { listen(); return; }
+            // #1631: it has no Chinese (some Samsung phones): try each other installed engine once.
+            try { for (TextToSpeech.EngineInfo e : tts.getEngines()) if (!e.name.equals(tts.getDefaultEngine())) others.add(e.name); } catch (Exception ignored) { }
+        } else if (ok && hasChinese(tts)) { first.shutdown(); first = tts; firstOk = true; listen(); return; }
+        else tts.shutdown();
+        if (!others.isEmpty()) { tts = new TextToSpeech(context, this, others.remove(0)); return; }
+        tts = first;                                // none has Chinese: the default one, and each sentence tells the page (speak)
+        if (firstOk) listen();
+    }
+
+    private void listen() {
+        ready = true;
         tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
-            @Override public void onStart(String id) { send(id, "start", null); }
-            @Override public void onDone(String id) { send(id, "end", null); }
-            @Override public void onError(String id) { send(id, "error", "synthesis-failed"); }
-            @Override public void onError(String id, int code) { send(id, "error", code == TextToSpeech.ERROR_NETWORK || code == TextToSpeech.ERROR_NETWORK_TIMEOUT ? "network" : "synthesis-failed"); }
-            @Override public void onStop(String id, boolean interrupted) { send(id, "error", "interrupted"); }
+            @Override public void onStart(String id) { speaking = true; send(id, "start", null); }
+            @Override public void onDone(String id) { speaking = false; send(id, "end", null); }
+            @Override public void onError(String id) { speaking = false; send(id, "error", "synthesis-failed"); }
+            @Override public void onError(String id, int code) { speaking = false; send(id, "error", code == TextToSpeech.ERROR_NETWORK || code == TextToSpeech.ERROR_NETWORK_TIMEOUT ? "network" : "synthesis-failed"); }
+            @Override public void onStop(String id, boolean interrupted) { speaking = false; send(id, "error", "interrupted"); }
         });
         send(null, "voices", null);
     }
@@ -57,7 +85,9 @@ final class TtsBridge implements TextToSpeech.OnInitListener {
             if (!ready) { send(id, "error", "synthesis-unavailable"); return; }
             Voice chosen = null;
             try { for (Voice v : tts.getVoices()) if (v.getName().equals(voiceName)) chosen = v; } catch (Exception ignored) { }
-            if (chosen != null) tts.setVoice(chosen); else tts.setLanguage(Locale.forLanguageTag(lang == null || lang.isEmpty() ? "zh-TW" : lang));
+            if (chosen != null) tts.setVoice(chosen);
+            else if (tts.setLanguage(Locale.forLanguageTag(lang == null || lang.isEmpty() ? "zh-TW" : lang)) < TextToSpeech.LANG_AVAILABLE
+                    && tts.setLanguage(Locale.CHINESE) < TextToSpeech.LANG_AVAILABLE) { send(id, "error", NO_CHINESE); return; }   // #1631: not silent
             tts.setSpeechRate(rate > 0 ? rate : 1f); tts.setPitch(pitch > 0 ? pitch : 1f);
             // In call mode (CallAudio) the coach plays as call audio, the sound the phone's echo canceller removes.
             if (CallAudio.on != asCall) {
@@ -69,7 +99,7 @@ final class TtsBridge implements TextToSpeech.OnInitListener {
         });
     }
 
-    @JavascriptInterface public void cancel() { main.post(() -> { if (ready) tts.stop(); }); }
+    @JavascriptInterface public void cancel() { main.post(() -> { speaking = false; if (ready) tts.stop(); }); }
 
     void release() { ready = false; tts.shutdown(); }
 
