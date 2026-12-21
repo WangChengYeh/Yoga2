@@ -69,6 +69,31 @@ final class SpeechBridge: NSObject, WKScriptMessageHandler {
         }
     }
 
+    /// The one place the microphone is tapped (#1504 「Crash」, iPhone 13, 2026-12-21: the app was gone right after the sound
+    /// was interrupted and listening started again). Right after an interruption the input can report a format of
+    /// 0 Hz or 0 channels; installTap with it raises an Objective-C exception Swift cannot catch, and iOS ends the app.
+    /// So the format is checked first; if it is empty the audio session is taken back once and looked at again, and
+    /// if it is still empty listening fails ("audio-capture", the page starts a new session later) instead of crashing.
+    private func tapMicrophone() -> Bool {
+        let input = engine.inputNode
+        input.removeTap(onBus: 0)
+        var format = input.outputFormat(forBus: 0)
+        if !Self.usable(format) {
+            note("microphone format empty (\(format.sampleRate) Hz, \(format.channelCount) ch): audio session taken back")
+            if engine.isRunning { engine.stop() }
+            engine.reset()
+            let session = AVAudioSession.sharedInstance()
+            try? session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .allowBluetoothA2DP, .mixWithOthers])
+            try? session.setActive(true)
+            format = input.outputFormat(forBus: 0)
+            guard Self.usable(format) else { note("microphone format still empty: not listening"); return false }
+        }
+        let counter = tapCount
+        input.installTap(onBus: 0, bufferSize: 1024, format: format) { [weak self] buffer, _ in counter.add(); self?.request?.append(buffer) }
+        return true
+    }
+    static func usable(_ format: AVAudioFormat) -> Bool { format.sampleRate > 0 && format.channelCount > 0 }
+
     private func authorize(_ done: @escaping (String?) -> Void) {
         // A self-test never makes iOS ask: it listens only if already allowed.
         if selfTestName != nil {
@@ -94,13 +119,8 @@ final class SpeechBridge: NSObject, WKScriptMessageHandler {
         if recognizer.supportsOnDeviceRecognition { request.requiresOnDeviceRecognition = true }
         self.request = request
         prepareEngine()
-        let input = engine.inputNode
-        input.removeTap(onBus: 0)
         tapCount.reset()
-        let counter = tapCount
-        input.installTap(onBus: 0, bufferSize: 1024, format: input.outputFormat(forBus: 0)) { [weak request] buffer, _ in
-            counter.add(); request?.append(buffer)
-        }
+        guard tapMicrophone() else { return fail("audio-capture") }
         tapped = true; listening = true
         idleStop?.invalidate(); idleStop = nil
         try startEngine()
@@ -113,10 +133,7 @@ final class SpeechBridge: NSObject, WKScriptMessageHandler {
             guard let self, self.sessionID == id, !self.finished, self.tapCount.value == 0 else { return }
             self.note("no sound from the microphone: engine started again")
             self.engine.stop(); self.engine.reset()
-            let input = self.engine.inputNode
-            input.removeTap(onBus: 0)
-            let counter = self.tapCount
-            input.installTap(onBus: 0, bufferSize: 1024, format: input.outputFormat(forBus: 0)) { [weak self] buffer, _ in counter.add(); self?.request?.append(buffer) }
+            guard self.tapMicrophone() else { return self.finish(final: false, error: "audio-capture") }
             if let format = self.playerFormat { self.playerFormat = nil; self.connectPlayer(format) }
             self.engine.prepare(); try? self.engine.start()
         }
