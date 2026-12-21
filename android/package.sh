@@ -76,7 +76,18 @@ java -jar "$BT" build-apks --bundle="$AAB" --output="$OUT/universal.apks" --mode
 unzip -p "$OUT/universal.apks" universal.apk > "$OUT/Yoga2-$VERSION-android.apk"; rm -f "$OUT/universal.apks"
 ls -lh "$OUT"/Yoga2-$VERSION-android.* | awk '{print $5, $9}'
 # Which key signed the AAB (Google Play refuses the debug key).
-SIGNER=$(keytool -J-Duser.language=en -printcert -jarfile "$AAB" 2>/dev/null | sed -n 's/^Owner: //p' | head -1)
+# #1670 (5): keytool is often not on PATH (Homebrew's openjdk is keg-only); without it, openssl reads the certificate.
+KEYTOOL=$(sh android/find-keytool.sh)
+if [ -n "$KEYTOOL" ]; then
+  SIGNER=$("$KEYTOOL" -J-Duser.language=en -printcert -jarfile "$AAB" 2>/dev/null | sed -n 's/^Owner: //p' | head -1)
+elif command -v openssl >/dev/null 2>&1; then
+  CERT=$(unzip -Z1 "$AAB" 2>/dev/null | grep -E '^META-INF/[^/]+\.(RSA|EC|DSA)$' | head -1)
+  SIGNER=""; [ -n "$CERT" ] && SIGNER=$(unzip -p "$AAB" "$CERT" | openssl pkcs7 -inform DER -print_certs -noout 2>/dev/null | sed -n 's/^subject= *//p' | head -1)
+elif [ -n "$YOGA2_KEYSTORE" ]; then
+  echo "FAIL: neither keytool nor openssl found, so the AAB's signer cannot be checked; set JAVA_HOME to a JDK" >&2; exit 1
+else
+  SIGNER=""   # no --keystore: the AAB can only be debug-signed and is dropped below
+fi
 echo "AAB signed by: ${SIGNER:-unsigned}"
 # #1580: the debug key only by choice. A keystore asked for that still signed with the debug key is an error; without one the
 # AAB (the Google Play file) is not kept, so a debug-signed one can never be uploaded by mistake. The APK stays for direct install.
