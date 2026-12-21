@@ -137,6 +137,18 @@ if [ -n "$TEAM" ]; then
   else FAILED="$FAILED ios-build"; note "iPhone：建置失敗，稍後補上"; fi
 else echo "No --team: no iPhone file."; fi
 
+# #1649: the iPhone is tested like the other apps. The simulator always (ios/test.sh); a real iPhone too when one is connected
+# and unlocked (ios/device-test.sh: it closes the app the person has open, and needs no hands). Both go in the release notes.
+step "6c. iPhone self-test"
+if ios/package.sh > "$OUT/ios-sim-build.log" 2>&1 && ios/test.sh > "$OUT/ios-sim-test.log" 2>&1; then
+  cp test-results/ios/self-test.json "$OUT/ios-self-test.json" 2>/dev/null; note "iPhone 自我測試（模擬器）：通過"
+else FAILED="$FAILED ios-test"; note "iPhone 自我測試（模擬器）：有失敗，檢查中（$(grep -m1 '^FAIL' "$OUT/ios-sim-test.log" | cut -c1-80)）"; fi
+PHONE=$(xcrun devicectl list devices 2>/dev/null | grep physical | grep -E 'connected|available' | grep -oE '[0-9A-F]{8}-[0-9A-F]{16}' | head -1)
+if [ -z "$PHONE" ]; then note "iPhone：沒有連著 iPhone，這次沒在 iPhone 上測"
+elif xcrun devicectl device info lockState --device "$PHONE" 2>/dev/null | grep -q 'passcodeRequired: true'; then note "iPhone：手機鎖著，這次沒在 iPhone 上測"
+elif ios/device-test.sh --rounds 1 > "$OUT/ios-device-test.log" 2>&1; then cp test-results/ios-device/result.txt "$OUT/ios-device-result.txt"; note "iPhone 實機自我測試（每一關走一輪）：通過"
+else FAILED="$FAILED ios-device-test"; note "iPhone 實機自我測試：有失敗，檢查中（$(grep -m1 '^FAIL' "$OUT/ios-device-test.log" | cut -c1-80)）"; fi
+
 step "7. Android"
 ADB=${ANDROID_HOME:-$HOME/Library/Android/sdk}/platform-tools/adb
 if [ -n "$ANDROID_FILES" ]; then

@@ -87,6 +87,9 @@ if (ready && !ready.startsWith('ERROR')) for (const [text, want] of [['太快了
 // 娛樂模式的關卡: level 1 from the map to its lesson and back (the page's own check, the same on every app).
 { const r = await js(`return window.__yoga2Levels ? await window.__yoga2Levels.selfTest() : null`);
   record('level 1: show, lesson, back to the map', r ? r.ok : false, r ? `${r.steps.map(s => `${s.name} ${s.ok ? 'ok' : 'NO'}`).join('; ')}; ${r.ms} ms` : 'no levels'); }
+// The stores' rule (#1650, flow/custom.js): nothing made for one player here, and the host never asked for it.
+{ const c = await js(`return window.__yoga2Custom ? window.__yoga2Custom() : null`);
+  record('no player-made outfits, pets or buildings in the app (#1650)', c ? c.ok && c.app === 'android' : false, c ? JSON.stringify(c) : 'no report'); }
 const failed = checks.filter(c => c.status === 'fail').length;
 writeFileSync(output, JSON.stringify({ app: 'android', ai: ready, failed, seconds: Math.round((Date.now() - started) / 1000), checks }, null, 2));
 ws.close(); process.exit(failed ? 1 : 0);
