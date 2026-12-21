@@ -53,3 +53,14 @@ test('注意事項 a sentence at a time, a long one in pieces that fit a phone\'
  const {ALL_LESSONS}=await import('../src/coach/lesson/course.js');
  for(const l of Object.values(ALL_LESSONS))for(const t of sentences(l.caution))assert.ok(t.length<=24,`${l.name}: ${t}`);
 });
+
+// #1585: in full screen nothing showed what the coach answered; it goes on the hint line for COACH_LINE_MS.
+test('what the coach just answered shows on the hint line, then the lesson again',async()=>{
+ const {COACH_LINE_MS}=await import('../src/devices/bars/hint.js');
+ let now=0,said='嗨，想先聊聊？';const nodes=new Map();
+ const document={hidden:false,getElementById(id){if(!nodes.has(id))nodes.set(id,{textContent:'',hidden:true,dataset:{}});return nodes.get(id);},addEventListener(){},removeEventListener(){}};
+ const panel=setupHintDisplay({getCoachLine:()=>said,document,getInterval:()=>250,getHint:()=>null,getFrame:()=>courseFrame(8),isPlaying:()=>true,isCameraActive:()=>true,now:()=>now,setTimer:()=>1,clearTimer(){}});
+ panel.refresh();assert.doesNotMatch(nodes.get('stage-hint-message').textContent,/教練：/,'the line there at the start is not news');
+ now=1000;said='慢慢吐氣，肩膀放鬆。';panel.refresh();assert.equal(nodes.get('stage-hint-message').textContent,'教練：慢慢吐氣，肩膀放鬆。');
+ now=1000+COACH_LINE_MS+1;panel.refresh();assert.doesNotMatch(nodes.get('stage-hint-message').textContent,/教練：/);panel.dispose();
+});

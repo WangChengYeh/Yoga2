@@ -4,10 +4,13 @@ import { el, one } from './dom.js?v=0.19.114'; // every element through dom.js (
 // groups that open on a tap, like 效能監測 (the person, 2026-12-12: 「把退出全螢幕放進 ⋯ 內，另外 ⋯
 // 就是一群一群，有點它才展開，跟效能監測一樣」).
 const GROUPS = [
+  // #1585 (「全螢幕時語音按鈕、打字框和教練回覆被藏在 3D 後面」): the app is always full screen, and the voice card's touch
+  // commands, the question box, what was heard and answered, and the lesson's speed and progress were under the 3D.
+  ['問教練', ['.voice-dialogue', '.voice-commands', 'voice-form', '.voice-options']],
   ['教練與畫面', ['.view-tools', '.skeleton-controls', 'auto-frame-control', 'coach-card']],
   // 換教練 (pick a GLB) and 課程包 sit below the 3D view, out of reach in full screen, where the
   // page does not scroll (the person, 2026-12-12: 「upload GLB from local file 不見了」).
-  ['課程', ['pack-card']],
+  ['課程', ['.remaining-row', '.timeline', '.speed-row', 'pack-card']],
   ['相機', ['media-startup', 'camera-options', 'camera-debug-control']],
   ['語音與 AI', ['guidance-control', 'hint-speech-options', 'local-ai-options']],
   ['效能', ['quality', 'performance-options', 'task-performance']],
@@ -33,8 +36,12 @@ export function setupFullscreenTools({document}) {
   }).filter(Boolean);
   panel.addEventListener('click',event=>{const button=event.target.closest?.('button');if(button&&(button.id==='report-problem'||button.id==='report-download'||button.hasAttribute('data-view')||button.id==='reset-view'))menu.open=false;},{capture:true});
   const back=({element,marker})=>marker.parentNode.insertBefore(element,marker.nextSibling);
+  // What the full-screen 3D covers is out of reach for the keyboard and a screen reader too (#1585: inert). Each ancestor's
+  // other children, from the studio up to the body.
+  const covered=()=>{const out=[];for(let at=menu.closest?.('.studio')||panel.closest?.('.studio');at&&at.parentElement;at=at.parentElement)for(const other of at.parentElement.children)if(other!==at&&other.tagName!=='SCRIPT')out.push(other);return out;};
   return {setActive(active){
     menu.open=false;
+    for(const element of covered())element.inert=Boolean(active);
     if(active){
       if(versionHome)panel.appendChild(versionHome.element);
       if(exitHome)panel.appendChild(exitHome.element);
