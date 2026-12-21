@@ -2,7 +2,7 @@
 // Only where things are, no drawing: the mountain is levelled by it (mountains.js), the road is laid along it (hill-road.js), the
 // taxi drives it (play-car.js), the tower and the stop stand on it, and she stands as high as it is (play-mode.js). Metres; x east,
 // z south, y up; the town's ground is 0.
-import { ROAD } from './road.js?v=0.19.125';
+import { ROAD } from './road.js?v=0.19.126';
 
 // Laid out beside the corner of the car's road at x 21.5, z 4.6; it moves with the road (issue 1285: the town round the mat), by SHIFT.
 export const SHIFT = Object.freeze({ x: ROAD.x - 21.5, z: ROAD.z - 4.6 });
