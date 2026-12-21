@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { loadCharacter, position } from './helpers/character.js';
 import { prepareStandingCoach, BODY_MASS as RIG_MASS } from '../src/coach/lesson/rig.js';
 import { BODY_MASS } from '../src/coach/body/mass.js';
-import { simulate, GRIP } from '../src/coach/body/simulator.js';
+import { simulate, GRIP, byAngle, STRENGTH } from '../src/coach/body/simulator.js';
 import { ALL_LESSONS } from '../src/courses/index.js';
 
 const model = await loadCharacter(), pose = prepareStandingCoach(model);
@@ -91,4 +91,28 @@ test('#1498: the hardest-working muscles match the lessons\' 主要訓練 where 
   assert.ok(!top('y1-squat', 10).includes('髂腰肌') && !top('y1-fold', 12).includes('髂腰肌'), 'bent forward the hip flexors do not hold her');
   assert.equal(top('y1-tree', 20)[0], '臀中肌', 'tree: 臀中肌');
   assert.ok(top('y1-triangle', 39).includes('腹斜肌'), 'triangle: 側腰');
+});
+
+// #1498 「研究是不是還缺什麼模擬」「肌肉的力量模型？」 → A + B + E (the person's choice): what a muscle gives by its joint's angle,
+// the muscles pulled long (伸展), the obliques holding a twist.
+test('#1498 A: a muscle gives less far from its best length (knee extensors best about 65° bent)', () => {
+  const a = { knee: [0, 65], hipFlex: [0, 0] };
+  assert.ok(byAngle('股四頭肌', a, 0) < .7 && byAngle('股四頭肌', a, 1) === 1, 'straight knee: about 0.6 of its most');
+  assert.equal(byAngle('腹直肌', a, 0), 1, 'not known: its most');
+  const r = sim('y1-warrior-2', 15), k = r.joints.find((j) => j.joint === '右膝');
+  assert.ok(k.percent > 100 * k.nm / (STRENGTH.股四頭肌 * 55) - 1e-9, 'warrior-2 front knee: measured against its strength at that angle');
+});
+test('#1498 B: 伸展 — the muscles a pose pulls long', () => {
+  const st = (id, t) => Object.fromEntries(sim(id, t).stretched.map((x) => [x.side + x.muscle, x.percent]));
+  assert.ok(st('y1-fold', 12)['左腿後肌群'] >= 90, 'fold: hamstrings');
+  const dd = st('y1-down-dog', 20); assert.ok(dd['左腿後肌群'] >= 90 && dd['左小腿後側'] >= 90 && dd['左背闊肌'] >= 50, 'down-dog: hamstrings, calves, lats');
+  assert.ok(Object.keys(st('y1-warrior-1', 15)).some((k) => k.endsWith('髂腰肌')), 'warrior-1: the back hip\'s flexors');
+  assert.ok(st('y1-triangle', 39)['腹斜肌'] >= 60, 'triangle: the side waist');
+  assert.ok(Object.values(st('y1-mountain', 1)).every((p) => p < 30), 'mountain, arms down: nothing pulled long');
+});
+test('#1498 E: holding a twist, the obliques; the thigh resting on the calf, not the knee\'s muscles', () => {
+  const tw = sim('y1-twist', 9).joints.find((j) => j.joint === '轉身');
+  assert.ok(tw && tw.muscle === '腹斜肌' && tw.percent > 15, `twist: the obliques hold it (${tw?.percent.toFixed(0)})`);
+  assert.ok(!sim('y1-mountain', 1).joints.some((j) => j.joint === '轉身'), 'facing ahead: no twist');
+  assert.ok(sim('y1-child', 30).joints.filter((j) => j.joint.endsWith('膝')).every((j) => j.percent < 40), 'child: knees folded, thighs on calves');
 });

@@ -13,11 +13,15 @@ test('#1498: 現在用力 names the muscles at work, the hardest first; nothing 
   let time = 0; const effort = createEffort({ positions: at, floor: () => rest, now: () => time });
   pose(15, 'y1-warrior-2', ALL_LESSONS['y1-warrior-2'].motion(15)); model.updateMatrixWorld(true);
   assert.match(effort(), /^現在用力：右膝股四頭肌（重）/);
-  pose(10, 'y1-mountain', ALL_LESSONS['y1-mountain'].motion(10)); model.updateMatrixWorld(true);
+  pose(1, 'y1-mountain', ALL_LESSONS['y1-mountain'].motion(1)); model.updateMatrixWorld(true);
   assert.match(effort(), /股四頭肌/, 'within EFFORT_MS the last answer stands');
-  time += EFFORT_MS; assert.equal(effort(), '', 'mountain: nothing at 20 % or more');
+  time += EFFORT_MS; assert.equal(effort(), '', 'mountain, arms down: nothing at 20 % or more, nothing pulled long');
+  pose(12, 'y1-fold', ALL_LESSONS['y1-fold'].motion(12)); model.updateMatrixWorld(true); time += EFFORT_MS;
+  assert.match(effort(), /　伸展：腿後肌群/, 'fold: the hamstrings pulled long');
   assert.equal(effortText({ muscles: [{ joint: '左髖', muscle: '臀中肌', percent: 50, level: '重' }, { joint: '腰', muscle: '豎脊肌', percent: 25, level: '中' }, { joint: '頸', muscle: '頸後肌群', percent: 21, level: '中' }] }),
     '現在用力：左髖臀中肌（重）、腰豎脊肌（中）');
+  assert.equal(effortText({ muscles: [], stretch: [{ muscle: '腿後肌群', side: '左', percent: 100 }, { muscle: '腿後肌群', side: '右', percent: 100 }, { muscle: '小腿後側', side: '左', percent: 70 }, { muscle: '臀大肌', side: '左', percent: 40 }] }),
+    '伸展：腿後肌群、小腿後側');
   void position;
 });
 
