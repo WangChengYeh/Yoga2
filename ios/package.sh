@@ -19,7 +19,7 @@ VERSION=$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' package.json | head -1); N
 if [ -n "$STORE" ]; then
   [ -n "$TEAM" ] || { echo "--store needs --team TEAMID (developer.apple.com → Membership)" >&2; exit 1; }
   ARCHIVE=ios/build/Yoga2.xcarchive; rm -rf "$ARCHIVE" ios/build/store
-  xcodebuild -quiet -project ios/Yoga2.xcodeproj -scheme Yoga2 -configuration Release -destination "$DEST" -derivedDataPath ios/build -archivePath "$ARCHIVE" archive $SIGN $NUMBERS
+  xcodebuild -quiet -project ios/Yoga2.xcodeproj -scheme Yoga2 -configuration Release -destination "$DEST" -derivedDataPath ios/build -archivePath "$ARCHIVE" archive $SIGN $NUMBERS 'SWIFT_ACTIVE_COMPILATION_CONDITIONS=$(inherited) STORE'
   # The web files go into the archive; the export signs everything again with the store's certificate.
   WEB=$ARCHIVE/Products/Applications/Yoga2.app/web; mkdir -p "$WEB"; cp -RL dist/. "$WEB/"; cp android/app/src/main/assets/tts-shim.js "$WEB/tts-shim.js"
   rm -rf "$WEB/vendor/litert-lm/wasm"   # the web's AI (123 MB): the app's AI is native (LiteRT-LM), the page never loads this here (devices/ai/runner.js)

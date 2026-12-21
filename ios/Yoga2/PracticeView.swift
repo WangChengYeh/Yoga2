@@ -53,7 +53,10 @@ struct PracticeView: UIViewRepresentable {
         webView.navigationDelegate = context.coordinator
         webView.allowsBackForwardNavigationGestures = false
         webView.scrollView.contentInsetAdjustmentBehavior = .automatic
+        // Safari's Web Inspector: test builds only; a store build (ios/package.sh --store: STORE) cannot be inspected (#1577).
+        #if !STORE
         if #available(iOS 16.4, *) { webView.isInspectable = true }
+        #endif
         context.coordinator.speech.webView = webView
         context.coordinator.llm.webView = webView
         context.coordinator.files.webView = webView

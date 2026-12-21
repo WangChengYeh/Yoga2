@@ -383,3 +383,5 @@ body:has(#practice-settings[open]) .pose-digits{visibility:hidden}
 body.practice-fullscreen .studio:not(:has(.camera-debug-visible:not([hidden]))) #viewport{bottom:0}
 /* The list of courses opens above the whole bar: its last rows lay under the message line. */
 @media(orientation:portrait) and (max-width:760px){body.practice-fullscreen .stage-course-panel{bottom:calc(100% + 18px + var(--bar-line,0px))}}
+/* 開發者選項 off (src/devices/developer.js DEVELOPER_ONLY, #1577) */
+body.developer-off #performance-options,body.developer-off #task-performance,body.developer-off #camera-debug-control,body.developer-off .ai-context-label,body.developer-off #ai-context-status,body.developer-off #local-ai-details,body.developer-off #audio-details{display:none!important}
