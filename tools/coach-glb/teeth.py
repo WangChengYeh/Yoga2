@@ -215,12 +215,17 @@ face_pbr = j['materials'][H['material']]['pbrMetallicRoughness']                
 def photo_material(name, alpha):
     b = io.BytesIO(); Image.fromarray(np.dstack([np.asarray(crop), alpha]), 'RGBA').save(b, 'PNG')
     j['images'].append({'bufferView': view(np.frombuffer(b.getvalue(), np.uint8)), 'mimeType': 'image/png', 'name': name})
-    j['textures'].append({'sampler': 0, 'source': len(j['images']) - 1}); t = len(j['textures']) - 1
+    j['textures'].append({'sampler': crisp, 'source': len(j['images']) - 1}); t = len(j['textures']) - 1
     j['materials'].append({'name': name, 'alphaMode': 'MASK', 'alphaCutoff': .5,
                            'pbrMetallicRoughness': {'metallicFactor': 0.0, 'roughnessFactor': face_pbr.get('roughnessFactor', .55), 'baseColorFactor': face_pbr.get('baseColorFactor', [1, 1, 1, 1]), 'baseColorTexture': {'index': t}},
                            'emissiveTexture': {'index': t}, 'emissiveFactor': j['materials'][H['material']].get('emissiveFactor', [.35, .35, .35])})
     return len(j['materials']) - 1
-mteeth, mlip = photo_material('TeethPhoto', 255 - lipa), photo_material('LipPhoto', lipa)
+# On a phone, far off, a texture is read from its smaller copies: there the two cut-outs both fade below the cutoff where they
+# meet, and the dark behind showed as a line under her teeth (#1529 「唇黑黑的」). So: read without smaller copies, the teeth
+# reach a little down under the lip, and the lip lies 0.3 mm in front of them.
+j.setdefault('samplers', []).append({'magFilter': 9729, 'minFilter': 9729}); crisp = len(j['samplers']) - 1
+under = np.asarray(Image.fromarray(lipa).filter(ImageFilter.MinFilter(3)))
+mteeth, mlip = photo_material('TeethPhoto', 255 - under), photo_material('LipPhoto', lipa)
 print('teeth piece', len(SP), 'points', len(ST), 'triangles; photo', crop.size, 'lower lip', int(lip.sum()), 'pixels')
 # Behind them, her face's own skin set back for the opening still wore the photo's lips and teeth: opening, a pink band showed
 # under the teeth. Painted the mouth's dark there (the photo pieces carry their own copy of the picture).
@@ -237,7 +242,7 @@ for t in I[~in_set]:
 cover = Image.fromarray((np.asarray(cover) > 0) & ~(np.asarray(rest.filter(ImageFilter.MaxFilter(2 * max(2, fw // 512) + 1))) > 0))
 face.paste(Image.new('RGB', face.size, (45, 20, 24)), mask=cover); g.set_image(fi, face)
 add('upper teeth', SP, SUV, ST, mteeth, False, N0[k])
-add('photo lower lip', SP, SUV, ST, mlip, True, N0[k])
+add('photo lower lip', SP + N0[k] * .0003, SUV, ST, mlip, True, N0[k])
 BP = SP.copy(); BP[:, 2] -= THICK
 add('upper teeth back', BP, SUV, ST[:, ::-1], mt, False)                          # its back, facing in
 add('lower teeth', *used(place_fitted, TUV, TT[~upper_tri & ~is_gum]), mt, True)
