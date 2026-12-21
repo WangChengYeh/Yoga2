@@ -237,8 +237,9 @@ try {
   check('every lesson has 呼吸, the eight poses 建議保持・主要訓練・注意事項, and the second line shows on the full screen', iBreath.none.length === 0 && iBreath.cards === 9 && iBreath.shown, iBreath);
   check('the page is still full screen after that check (the app has no other mode)', (await page(`return document.body.classList.contains('practice-fullscreen');`)) === true, iBreath);
   { // Issue 1544: typing a report, the keyboard halves the window; the report's picture must still be the stage as the screen shows it.
-    const shot = await page(`const stage=document.querySelector('.studio').getBoundingClientRect(),real=innerHeight;Object.defineProperty(window,'innerHeight',{get:()=>Math.round(real/2),configurable:true});try{const r=await window.__yoga2Capture({images:true});return {stage:{w:Math.round(stage.width),h:Math.round(stage.height)},shot:r.diagnostics.screenshot};}finally{delete window.innerHeight;}`);
+    const shot = await page(`const stage=document.querySelector('.studio').getBoundingClientRect(),real=innerHeight,was=Object.getOwnPropertyDescriptor(window,'innerHeight');Object.defineProperty(window,'innerHeight',{get:()=>Math.round(real/2),configurable:true});try{const r=await window.__yoga2Capture({images:true});return {stage:{w:Math.round(stage.width),h:Math.round(stage.height)},shot:r.diagnostics.screenshot};}finally{Object.defineProperty(window,'innerHeight',was);}`);
     check('issue 1544: a report typed with the keyboard up shows the stage in its own shape (not squeezed)', shot.shot && Math.abs(shot.shot.width / shot.shot.height - shot.stage.w / shot.stage.h) < .01, shot);
+    check('issue 1544: the window is as high as before that check', (await page(`return innerHeight`)) > 0);
   }
   // 「完美骨架的每段長度…要記錄，好debugging」: the shipped comparison logs each limb once a second, for the debug bundle.
   const iLen = await page(`const v = new URL(document.querySelector('script[src*="app.js"]').src), m = await import(new URL('./coach/watch/pose-compare.js' + v.search, v).href);

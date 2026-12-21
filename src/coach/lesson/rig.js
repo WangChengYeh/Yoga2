@@ -79,6 +79,49 @@ function keepBellyOnPelvis(model, hips, upLegs) {
   });
 }
 
+// 手臂粗細 (the person, 2026-12-21 #1544 「手臂粗細怪怪的」, 晨光山式 on the iPhone): with the arms raised the half of the
+// upper arm next to the shoulder stood out fat, with a step halfway to the elbow: the shoulder's cap and the armpit's
+// skin keep their arms-down bulk, 1.44 times the width at the elbow (tests/helpers/arm-raised.js). A raised arm draws
+// that bulk long and thin. So each upper arm gets a slimming bone at the shoulder joint, child of the arm and lying on
+// it; the arm's own share of the skin from the joint to ARM_SLIM.to along the bone follows it, most at ARM_SLIM.most,
+// none at either end (ARM_SLIM.from before the joint). Raised above shoulder height the bone narrows across the arm (not along it), up to ARM_SLIM.by
+// with the arm straight up; at or below shoulder height it does nothing. Once per model; the returned function each pose.
+export const ARM_SLIM = Object.freeze({ from: .03, most: .06, to: .19, by: .3 });
+function slimRaisedArms(model, arms) {
+  model.updateMatrixWorld(true);
+  const sides = arms.map(({ arm, forearm }) => { const slim = new THREE.Bone(); slim.name = arm.name + 'Slim'; arm.add(slim); slim.updateMatrixWorld(true);
+    const joint = arm.getWorldPosition(new THREE.Vector3()); return { slim, arm, joint, along: forearm.getWorldPosition(new THREE.Vector3()).sub(joint).normalize() }; });
+  const v = new THREE.Vector3(), rebuilt = new Map();
+  model.traverse((mesh) => {
+    if (!mesh.isSkinnedMesh || mesh.geometry.userData.armsSlim) return;
+    let skeleton = rebuilt.get(mesh.skeleton);
+    if (!skeleton) {
+      const bones = [...mesh.skeleton.bones], inverses = mesh.skeleton.boneInverses.map((m) => m.clone());
+      for (const side of sides) { const at = bones.indexOf(side.arm); if (at < 0) continue; bones.push(side.slim); inverses.push(inverses[at].clone()); }
+      skeleton = new THREE.Skeleton(bones, inverses); rebuilt.set(mesh.skeleton, skeleton);
+    }
+    mesh.bind(skeleton, mesh.bindMatrix);
+    const bones = skeleton.bones, { position, skinIndex, skinWeight } = mesh.geometry.attributes;
+    for (const side of sides) {
+      const own = bones.indexOf(side.arm), to = bones.indexOf(side.slim); if (own < 0 || to < 0) continue;
+      for (let i = 0; i < position.count; i++) {
+        let from = -1, least = -1; for (let s = 0; s < 4; s++) { if (skinIndex.getComponent(i, s) === own) from = s; else if (least < 0 || skinWeight.getComponent(i, s) < skinWeight.getComponent(i, least)) least = s; }
+        if (from < 0 || !skinWeight.getComponent(i, from)) continue;
+        const t = mesh.getVertexPosition(i, v).applyMatrix4(mesh.matrixWorld).sub(side.joint).dot(side.along); if (t >= ARM_SLIM.to) continue;
+        // From none ARM_SLIM.from before the joint (her chest, neck and the top's edge stay) up to all at ARM_SLIM.most, then out again.
+        if (t <= -ARM_SLIM.from) continue;
+        const r = t <= ARM_SLIM.most ? (t + ARM_SLIM.from) / (ARM_SLIM.most + ARM_SLIM.from) : 1 - (t - ARM_SLIM.most) / (ARM_SLIM.to - ARM_SLIM.most), k = r * r * (3 - 2 * r), w = skinWeight.getComponent(i, from);
+        // The slot of the bone that holds it least gives way (its little weight goes to the arm).
+        if (skinWeight.getComponent(i, least) > .1) continue;
+        skinIndex.setComponent(i, least, to); skinWeight.setComponent(i, from, w * (1 - k) + skinWeight.getComponent(i, least)); skinWeight.setComponent(i, least, w * k);
+      }
+    }
+    skinIndex.needsUpdate = skinWeight.needsUpdate = true; mesh.geometry.userData.armsSlim = true;
+  });
+  /** raise: 0 at or below shoulder height, 1 straight up. */
+  return (index, raise) => { const k = 1 - ARM_SLIM.by * raise, slim = sides[index].slim; slim.scale.set(k, 1, k); slim.updateMatrixWorld(true); };
+}
+
 // 膝蓋的弧度 (the person, 2026-12-21 #1494 「膝蓋邊的弧度GLB有問題」): the skin round the knee was weighted to the thigh or
 // the shin, so a bent knee folded into a corner and its front caved in (at a right angle the kneecap sank to 0.7 of its
 // depth, in a squat to half). Spreading the weights alone gave little (0.8), as plain skinning loses volume at a bend.
@@ -151,6 +194,7 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
   const hips = find('Hips'), hipsRest = hips?.position.clone(), neck = find('Neck'), head = find('Head');
   if (hips && legs.length === 2) keepBellyOnPelvis(model, hips, legs.map((l) => l.upLeg));
   const kneeHalf = legs.length && legs.every((l) => l.upLeg && l.leg) ? roundKnees(model, legs) : () => {};
+  const slimArm = slimRaisedArms(model, arms);
   const origin = new THREE.Vector3(), end = new THREE.Vector3();
   const currentDir = new THREE.Vector3(), worldQ = new THREE.Quaternion();
   const parentQ = new THREE.Quaternion(), correction = new THREE.Quaternion();
@@ -413,6 +457,7 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
   }
   return (time, movement = 'reach', motion = null) => {
     for (const [bone, q] of rest) bone.quaternion.copy(q);
+    slimArm(0, 0); slimArm(1, 0); // floor poses and the like leave the arms as they are
     model.updateMatrixWorld(true);
     if (hips) hips.position.copy(hipsRest);
     model.updateMatrixWorld(true);
@@ -582,6 +627,7 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
       turn(collar, bend, sign * SHOULDER_LIFT * Math.max(0, Math.min(1, (side.arm - Math.PI / 2) / (Math.PI / 2))));
       target.set(sign * Math.sin(side.arm), -Math.cos(side.arm), reach).normalize().applyAxisAngle(bendAxis, lean + tilt).applyAxisAngle(upAxis, twist);
       aim(arm, forearm, own(target));
+      slimArm(sign > 0 ? 0 : 1, Math.max(0, Math.min(1, (side.arm - Math.PI / 2) / (Math.PI / 2))));
       target.set(sign * Math.sin(side.forearm), -Math.cos(side.forearm), side.forearmDepth ?? reach).normalize().applyAxisAngle(bendAxis, lean + tilt).applyAxisAngle(upAxis, twist);
       aim(forearm, hand, own(target));
       straightHand(forearm, hand, sign, Math.max(0, Math.min(1, (side.arm - Math.PI / 2) / (Math.PI / 2))));
