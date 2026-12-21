@@ -15,3 +15,12 @@ test('squats and the forward lunge: inhale going down, exhale coming up', () => 
 test('warrior 2: the back foot turns slightly in, as the 3D does', () => {
   const text = JSON.stringify(lesson('y1-warrior-2')); assert.doesNotMatch(text, /後腳外開/); assert.match(text, /後腳(略|微微)內轉/);
 });
+
+test('the standing twist, warrior 1 and warrior 2 are done on both sides', async () => {
+  const { motionAt } = await import('../src/coach/lesson/course.js');
+  for (const id of ['y1-twist', 'y1-warrior-1', 'y1-warrior-2']) {
+    const l = lesson(id), seen = new Set();
+    for (let t = 0; t < l.duration; t += .5) { const m = motionAt(id, t); if (m.lunge?.stride > .2) seen.add(m.lunge.front); if (Math.abs(m.twist || 0) > .3) seen.add(m.twist > 0 ? 'left' : 'right'); }
+    assert.deepEqual([...seen].sort(), ['left', 'right'], id);
+  }
+});

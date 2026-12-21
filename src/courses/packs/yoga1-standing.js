@@ -67,6 +67,17 @@ export default {
         "left": 45
       }
     },
+    "warrior-1-left": {
+      "arms": 166.2,
+      "lunge": {
+        "front": "left",
+        "stride": 45,
+        "wide": false
+      },
+      "feet": {
+        "right": 45
+      }
+    },
     "warrior-2": {
       "arms": 90,
       "lunge": {
@@ -77,6 +88,18 @@ export default {
       "feet": {
         "right": 90,
         "left": -15
+      }
+    },
+    "warrior-2-left": {
+      "arms": 90,
+      "lunge": {
+        "front": "left",
+        "stride": 50,
+        "wide": true
+      },
+      "feet": {
+        "left": 90,
+        "right": -15
       }
     },
     "tree-left": {
@@ -922,7 +945,7 @@ export default {
       "breath": "吸氣拉長背，吐氣轉身",
       "hold": 8,
       "muscle": "腹斜肌、背部深層肌、胸椎活動度",
-      "caution": "先往上延伸再轉，從胸口轉不是從腰硬扭；骨盆朝前、雙腳踩穩，轉到舒服的幅度；腰椎有傷先諮詢專業人員。",
+      "caution": "先往上延伸再轉，從胸口轉不是從腰硬扭；骨盆朝前、雙腳踩穩，轉到舒服的幅度；腰椎有傷先諮詢專業人員；左右各做一次。",
       "tip": "從脊椎帶動，慢慢扭轉再回到中間。有疼痛就馬上停。",
       "from": "03_twist_cooldown.flow.json",
       "photo": {
@@ -960,6 +983,34 @@ export default {
           "state": "HOLD",
           "seconds": 8,
           "pose": "twist-right",
+          "show": "維持扭轉，保持呼吸。",
+          "say": "維持扭轉，保持呼吸。"
+        },
+        {
+          "state": "TRANSITION",
+          "seconds": 4,
+          "pose": "stand",
+          "show": "慢慢回到中間。",
+          "say": "慢慢回到中間。"
+        },
+        {
+          "state": "SETUP",
+          "seconds": 3,
+          "pose": "stand",
+          "show": "站穩，身體回到正中間。",
+          "say": "站穩，回到正中間。"
+        },
+        {
+          "state": "MOVEMENT",
+          "seconds": 5,
+          "pose": "twist-left",
+          "show": "換另一邊：慢慢開始扭轉，從脊椎帶動。",
+          "say": "換另一邊，慢慢從脊椎扭轉。"
+        },
+        {
+          "state": "HOLD",
+          "seconds": 8,
+          "pose": "twist-left",
           "show": "維持扭轉，保持呼吸。",
           "say": "維持扭轉，保持呼吸。"
         },
@@ -1538,7 +1589,7 @@ export default {
       "breath": "吸氣雙手往上延伸，吐氣沉髖",
       "hold": 8,
       "muscle": "股四頭肌、臀肌、髖屈肌、肩臂",
-      "caution": "前膝在腳踝正上方、對齊第二腳趾；後腳踩穩、腳尖斜朝外，骨盆朝前；手上舉時肩膀放鬆不聳肩。",
+      "caution": "前膝在腳踝正上方、對齊第二腳趾；後腳踩穩、腳尖斜朝外，骨盆朝前；手上舉時肩膀放鬆不聳肩；左右各做一次。",
       "tip": "前膝對齊腳尖方向，後腳腳跟踩穩地面。；避免聳肩與腰椎過度壓迫，核心微收。；前膝不要內夾，後腿膝蓋保持伸直。；重心平均回到雙腳，放鬆肩頸。有疼痛就馬上停。",
       "from": "16_warrior_1.flow.json",
       "photo": {
@@ -1576,6 +1627,34 @@ export default {
           "state": "HOLD",
           "seconds": 8,
           "pose": "warrior-1",
+          "show": "保持胸口向前提起，後腿持續發力，穩定呼吸。",
+          "say": "胸口提起，穩定呼吸。"
+        },
+        {
+          "state": "TRANSITION",
+          "seconds": 3,
+          "pose": "stand",
+          "show": "吸氣伸直前膝，手臂放下，回到中立站姿。",
+          "say": "伸直前膝，手臂放下。"
+        },
+        {
+          "state": "SETUP",
+          "seconds": 3,
+          "pose": "stand",
+          "show": "雙腳前後站穩，前腳朝前、後腳微外開，骨盆朝向前方。",
+          "say": "雙腳前後站穩。"
+        },
+        {
+          "state": "MOVEMENT",
+          "seconds": 4,
+          "pose": "warrior-1-left",
+          "show": "換另一邊：吸氣時雙手向上延伸，吐氣彎曲前膝，進入戰士一式。",
+          "say": "換另一邊，雙手上舉，彎曲前膝。"
+        },
+        {
+          "state": "HOLD",
+          "seconds": 8,
+          "pose": "warrior-1-left",
           "show": "保持胸口向前提起，後腿持續發力，穩定呼吸。",
           "say": "胸口提起，穩定呼吸。"
         },
@@ -1634,7 +1713,7 @@ export default {
       "breath": "吸氣延展脊柱，吐氣沉髖",
       "hold": 25,
       "muscle": "股四頭肌、臀肌、肩臂耐力",
-      "caution": "前膝對齊第二腳趾、不內扣；後腳踩穩，軀幹保持直立不前傾。",
+      "caution": "前膝對齊第二腳趾、不內扣；後腳踩穩，軀幹保持直立不前傾；左右各做一次。",
       "poseCue": "雙臂水平打開，前膝彎曲對齊腳尖。",
       "tip": "雙腳外側壓穩地板，骨盆不要前後傾斜過大。；前膝保持在腳踝上方，不要超過腳尖。；肩膀遠離耳朵，後腿持續踩穩。；回正時保持核心穩定，避免身體晃動。有疼痛就馬上停。",
       "from": "17_warrior_2.flow.json",
@@ -1673,6 +1752,34 @@ export default {
           "state": "HOLD",
           "seconds": 25,
           "pose": "warrior-2",
+          "show": "眼睛看向前手指尖，胸口打開，持續穩定呼吸。",
+          "say": "看向前手，胸口打開。"
+        },
+        {
+          "state": "TRANSITION",
+          "seconds": 3,
+          "pose": "stand",
+          "show": "吸氣伸直前膝，雙手放下，回到站姿準備換邊。",
+          "say": "伸直前膝，雙手放下。"
+        },
+        {
+          "state": "SETUP",
+          "seconds": 3,
+          "pose": "stand",
+          "show": "雙腳打開一大步，前腳朝側邊、後腳微微內轉，軀幹保持直立。",
+          "say": "雙腳打開一大步。"
+        },
+        {
+          "state": "MOVEMENT",
+          "seconds": 4,
+          "pose": "warrior-2-left",
+          "show": "換另一邊：彎曲前膝至小腿垂直地面，雙手平舉展開成一直線。",
+          "say": "換另一邊，彎曲前膝，雙手平舉。"
+        },
+        {
+          "state": "HOLD",
+          "seconds": 25,
+          "pose": "warrior-2-left",
           "show": "眼睛看向前手指尖，胸口打開，持續穩定呼吸。",
           "say": "看向前手，胸口打開。"
         },

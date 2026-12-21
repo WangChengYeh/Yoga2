@@ -128,7 +128,7 @@ test('every pose holds for its 建議保持, each side once', async () => {
   assert.ok(ls.length >= 20);
   for (const l of ls) {
     const sides = {};
-    for (const [start, end, key] of l.holds) { const t = (start + end) / 2, m = l.motion(t), side = m.tree?.left || m.tilt > 0 || m.twist > 0 ? 'left' : m.tree?.right || m.tilt < 0 || m.twist < 0 ? 'right' : 'one'; sides[side] = (sides[side] || 0) + (end - start); }
+    for (const [start, end, key] of l.holds) { const t = (start + end) / 2, m = l.motion(t), side = m.tree?.left || m.tilt > 0 || m.twist > 0 || (m.lunge?.stride > .1 && m.lunge.front === 'left') ? 'left' : m.tree?.right || m.tilt < 0 || m.twist < 0 || (m.lunge?.stride > .1 && m.lunge.front === 'right') ? 'right' : 'one'; sides[side] = (sides[side] || 0) + (end - start); }
     for (const [side, seconds] of Object.entries(sides)) assert.equal(Math.round(seconds), l.hold, `${l.name} ${side}`);
   }
 });
