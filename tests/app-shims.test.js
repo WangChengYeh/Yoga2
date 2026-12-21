@@ -165,3 +165,30 @@ test('issue 1661: the page asks before an AI download; the app only answers (llm
   assert.doesNotMatch(kt, /AlertDialog|DOWNLOAD_DECLINED|askDownload/);
   assert.match(kt, /optBoolean\("allowDownload", false\)/); assert.match(kt, /"MODEL_NEEDS_OK"/);
 });
+
+test('issue 1663: Android keeps the screen awake only while the page holds a wake lock (wakelock-shim.js)', async () => {
+  const kept = [], listeners = {}; asset.current = asset('wakelock-shim.js');
+  const document = { visibilityState: 'visible', addEventListener: (type, fn) => { (listeners[type] ||= []).push(fn); }, removeEventListener() {} };
+  const w = page({ Yoga2AwakeNative: { keep: on => kept.push(on) }, navigator: {}, document });
+  // The page's own module, unchanged, drives it the way it drives a browser's lock.
+  const { createAwake } = await import('../src/devices/display/awake.js');
+  const awake = createAwake({ window: w, document });
+  awake.set(true); await new Promise(r => setTimeout(r));
+  assert.deepEqual(kept, [true], 'a lesson plays: kept awake');
+  awake.set(false); await new Promise(r => setTimeout(r));
+  assert.deepEqual(kept, [true, false], 'paused: the phone locks as usual again');
+  // Hidden: let go, as a browser does; asked again when back (awake.js).
+  awake.set(true); await new Promise(r => setTimeout(r));
+  document.visibilityState = 'hidden'; for (const fn of listeners.visibilitychange) fn();
+  assert.equal(kept.at(-1), false, 'hidden: let go');
+  await assert.rejects(w.navigator.wakeLock.request('screen'), /hidden/);
+  const lock = await (document.visibilityState = 'visible', w.navigator.wakeLock.request('screen'));
+  let released = 0; lock.addEventListener('release', () => released++); await lock.release(); await lock.release();
+  assert.equal(released, 1); assert.equal(kept.at(-1), false);
+  // Without the app nothing is replaced.
+  asset.current = asset('wakelock-shim.js'); const bare = page({ navigator: {} }); assert.equal(bare.navigator.wakeLock, undefined);
+  // Only the page decides: Chromium's own keep-screen-on (any playing video, the camera preview too) is not followed.
+  const java = name => readFileSync(new URL(`../android/app/src/main/java/io/github/wangchengyeh/yoga2/${name}.java`, import.meta.url), 'utf8');
+  assert.match(java('MainActivity'), /new AppWebView\(this\)/); assert.doesNotMatch(java('MainActivity'), /new WebView\(/);
+  assert.match(java('AppWebView'), /public void setKeepScreenOn\(boolean on\) \{(?![^}]*super\.setKeepScreenOn)/);
+});

@@ -9,7 +9,6 @@ import android.os.Bundle;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
-import android.view.WindowManager;
 import android.webkit.PermissionRequest;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
@@ -42,11 +41,10 @@ public class MainActivity extends Activity {
 
     @Override protected void onCreate(Bundle saved) {
         super.onCreate(saved);
-        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         // android/test.sh starts the app with --ez selftest true (only possible over USB debugging)
         // so its checks can read the page through the WebView inspector.
         if (getIntent().getBooleanExtra("selftest", false)) WebView.setWebContentsDebuggingEnabled(true);
-        webView = new WebView(this);
+        webView = new AppWebView(this);   // #1663: the screen stays on only when the page asks
         setContentView(webView);
         immersive();
 
@@ -112,11 +110,13 @@ public class MainActivity extends Activity {
         webView.addJavascriptInterface(new FileBridge(this), "Yoga2FileNative");
         // A refused camera or microphone: the app's page in the phone's settings (src/devices/permission-help.js, #1588).
         webView.addJavascriptInterface(new SettingsBridge(this), "Yoga2SettingsNative");
+        // #1663: the screen stays on only while a lesson or a show plays (the page's wake lock), not all the time.
+        webView.addJavascriptInterface(new AwakeBridge(this), "Yoga2AwakeNative");
         String flags = "window.__yoga2AIControl=true;window.__yoga2App='android';";
         // #1657: one way on every WebView: the page's first script (AppHead), so the page knows it is the app before any of
         // its code runs. Before, a WebView without document-start scripts (#1637) got them as the page started, sometimes
         // after src/app.js, and the app then offered the web version's host features.
-        appScript = (flags + nonNull(asset("speech-shim.js")) + nonNull(asset("tts-shim.js")) + nonNull(asset("llm-shim.js"))).getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        appScript = (flags + nonNull(asset("speech-shim.js")) + nonNull(asset("tts-shim.js")) + nonNull(asset("llm-shim.js")) + nonNull(asset("wakelock-shim.js"))).getBytes(java.nio.charset.StandardCharsets.UTF_8);
         // #1581: nothing asked for at the start; the page asks when the person starts a lesson or taps the camera or
         // microphone (onPermissionRequest above, src/flow/default-media.js), and a refusal leads to the settings (SettingsBridge).
         webView.loadUrl(ORIGIN + "/" + (getIntent().getStringExtra("query") == null ? "" : getIntent().getStringExtra("query")));
