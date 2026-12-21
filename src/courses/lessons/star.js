@@ -1,5 +1,5 @@
-import { lesson, rise, BASE, DOWN, symmetric } from '../kit.js?v=0.19.99';
-import { sourced } from '../references.js?v=0.19.99';
+import { lesson, rise, BASE, DOWN, symmetric } from '../kit.js?v=0.19.100';
+import { sourced } from '../references.js?v=0.19.100';
 
 export default lesson({
   id: 'star', name: '星星式', english: 'Star pose', duration: 20,
