@@ -3,8 +3,8 @@ import * as THREE from 'three';
 // AI joints are projected onto a mirrored 3D plane facing the camera.
 // This is an image-aligned observation, not a precise 3D body reconstruction.
 export const AI_EDGES=[[0,33],[11,33],[12,33],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[27,29],[29,31],[27,31],[24,26],[26,28],[28,30],[30,32],[28,32]];
-export { usableJoint } from './seen.js?v=0.19.108';
-import { usableJoint } from './seen.js?v=0.19.108';
+export { usableJoint } from './seen.js?v=0.19.109';
+import { usableJoint } from './seen.js?v=0.19.109';
 export function aiSkeleton(poses,{brightness=null}={}) {
   const points=Array(34).fill(null);
   if(poses?.length!==1||Number.isFinite(brightness)&&brightness<32)return {points,edges:[]};
