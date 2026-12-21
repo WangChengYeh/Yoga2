@@ -40,7 +40,7 @@ test('the app asks while a lesson or a show plays; the iPhone app listens', () =
 test('the apps are packed without the web\'s AI; the build carries one MediaPipe loader', () => {
   for (const f of ['ios/package.sh', 'mac/package.sh', 'android/package.sh']) assert.match(readFileSync(new URL('../' + f, import.meta.url), 'utf8'), /rm -rf "\$WEB\/vendor\/litert-lm\/wasm"/, f);
   assert.equal(readFileSync(new URL('../ios/package.sh', import.meta.url), 'utf8').match(/rm -rf "\$WEB\/vendor\/litert-lm\/wasm"/g).length, 2, 'the store archive and the plain build');
-  const build = readFileSync(new URL('../scripts/build.mjs', import.meta.url), 'utf8'); assert.match(build, /_module_internal/);
+  const build = readFileSync(new URL('../scripts/vendor-web.mjs', import.meta.url), 'utf8'); assert.match(build, /_module_internal/); // the build's and the Pages root's one list (issue 1597)
   const core = readFileSync(new URL('../src/coach/watch/pose-core.js', import.meta.url), 'utf8');
   assert.doesNotMatch(core, /forVisionTasks\([^)]*,\s*true\)/, 'the module loader is not asked for');
 });
