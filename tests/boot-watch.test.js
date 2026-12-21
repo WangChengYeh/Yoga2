@@ -18,7 +18,7 @@ test('issue 839: a code file that is not there yet: the page starts again by its
   assert.equal(again.reloads, 0, 'not in a circle'); assert.equal(again.els.retry.hidden, false); assert.ok(again.classes.has('not-started')); again.els.retry.onclick(); assert.equal(again.reloads, 1);
 });
 test('a slow network is told after 20 s, not started again; an app that is up is left alone', () => {
-  const slow = page(); slow.run(20000); assert.equal(slow.reloads, 0); assert.equal(slow.els['loading-title'].textContent, '練習空間未能啟動');
+  const slow = page(); slow.run(20000); assert.equal(slow.reloads, 0); assert.equal(slow.els['loading-title'].textContent, '小鎮未能啟動');
   const up = page(); up.window.yogaAppStarted = true; up.missing(); up.run(20000); assert.equal(up.classes.size, 0); assert.equal(up.reloads, 0);
 });
 test('the whole page is the message\'s, so nothing lies on its button', async () => {

@@ -83,7 +83,7 @@
 4. **早一點要**：`flow/early.js` 是網頁第一個跑的程式，App 的程式還在下載時就先要 Luna；Luna 好了就先要下一關的場地（`levels.stockNext()`）；相機一被打開，還在等允許的時候就先要兩個模型。加新的大檔時，先想它最早什麼時候知道會用到，在那裡 `ahead()`。
 5. 這個資料夾不引用外面的任何檔案，這樣 `early.js` 才能最先跑。
 
-檔案：`index.js`（排隊）、`file.js`（一個檔案）、`store.js`（存在瀏覽器）、`model-file.js`（網頁版的 AI 模型，約 2 GB：人答應才下載，32 MB 一塊直接寫進硬碟，所以不排在上面的隊伍裡）。
+檔案：`index.js`（排隊）、`file.js`（一個檔案）、`store.js`（存在瀏覽器）、`model-file.js`（網頁版的 AI 模型，大小以 `llm-models.json` 為準（約 490 MB）：人答應才下載，32 MB 一塊直接寫進硬碟，所以不排在上面的隊伍裡）。
 
 不經過這裡的（`tests/layers.test.js` 有名單，其他地方自己下載會被擋）：`update.js`（更新程式不能依賴任何模組）、`devices/code`（程式檔由瀏覽器的 `import()` 載入，這裡只問伺服器在不在）、回報的上傳。three.js 和 MediaPipe 自己的載入器讀的是這裡拿回來的內容（`blob:`）。
 

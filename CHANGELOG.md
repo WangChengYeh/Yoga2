@@ -2,6 +2,15 @@
 
 
 
+## v0.19.133
+
+- #1597 網頁版不再從 jsDelivr 載入：three、html2canvas、MediaPipe 放在網站自己的 `vendor/`（約 19 MB），和 App 用同一份清單（`scripts/vendor-web.mjs`）。
+- #1577 App Store 版不接受測試參數（--self-test、--report-to、--rounds）；App 裡的相機和語音提示說「關掉 App 再重新打開」，不再叫你換瀏覽器或重新整理頁面。
+- #1599 全螢幕的視角按鈕和 ⋯ 選單裡的按鈕至少 44 px；三個太淺的灰字加深到 6:1。
+- #1601 用語統一：COACH、COURSE PACKS 等英文小標改成中文，「練習空間」改叫「小鎮」，用語表在 `docs/TERMS.md`。
+- #1571 AI 模型大小不再寫死（2.0 GB、Gemma），大小只寫在下載按鈕上，從 llm-models.json 來。
+- #1666 發版：分支合併 main 時，只差版號的衝突自動解掉（`scripts/resolve-stamps.mjs`）；用 --on 時 CHANGELOG 在分支上找。
+
 ## v0.19.132
 
 - #1663 螢幕不自動鎖定，三個平台同一套規則：頁面一開始先告訴 App「可以自動鎖」，課程中重新載入或網頁程序崩潰後，iPhone 不會一直亮著不鎖；iPhone 在重新載入、崩潰時也自己重設。Mac App 現在和 iPhone 一樣，上課和表演時螢幕不睡，停了就照常睡（Android 這半在 Agent 2 的 #1687）。

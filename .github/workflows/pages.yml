@@ -31,7 +31,7 @@ jobs:
       - run: npm run test:report-server
       - run: npm run build
       - name: Verify Pages entry stays in sync
-        run: git diff --exit-code -- index.html
+        run: git diff --exit-code -- index.html vendor && test -z "$(git status --porcelain -- vendor)"
 
   # The whole app in a browser, pictures, the skin point by point: after the merge, on main. Nobody waits for it; what it
   # finds is put right next.

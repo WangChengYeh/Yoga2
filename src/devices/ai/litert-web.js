@@ -2,15 +2,15 @@
 // webCandidates() finds a model this GPU can run; otherwise there is no AI.
 // The library is inside the build (dist/vendor/litert-lm, so apps load nothing else from the
 // network); the GitHub Pages site, which serves the sources, falls back to the same version on
-// the CDN. The model (~2 GB) is read from a file put in the app by hand, or downloaded once
+// the CDN. The model (its size in llm-models.json) is read from a file put in the app by hand, or downloaded once
 // into the Cache API.
 export const LITERT_VENDOR_URL = './vendor/litert-lm/';
 export const LITERT_SDK_URL = 'https://cdn.jsdelivr.net/npm/@litert-lm/core@0.20.1/+esm';
 export const LITERT_WASM_URL = 'https://cdn.jsdelivr.net/npm/@litert-lm/core@0.20.1/wasm/';
 // The model's file, downloaded, kept and checked: devices/net/model-file.js.
-import { cachedModel, localModel } from '../net/model-file.js?v=0.19.132';
-import { inApp } from '../platform/index.js?v=0.19.132';
-export { keepStorage, PART_BYTES, cachedModel, corruptModel, forgetModel, importModelFile, localModel } from '../net/model-file.js?v=0.19.132';
+import { cachedModel, localModel } from '../net/model-file.js?v=0.19.133';
+import { inApp } from '../platform/index.js?v=0.19.133';
+export { keepStorage, PART_BYTES, cachedModel, corruptModel, forgetModel, importModelFile, localModel } from '../net/model-file.js?v=0.19.133';
 
 // step(): which part of the load is running, kept in the bundle's in-flight record, so a page iOS
 // kills mid-load still says where (issue 251: killed at stage model after a cache hit).
