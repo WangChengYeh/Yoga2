@@ -771,3 +771,24 @@ class HostLaunchAgentTests(unittest.TestCase):
         with patch.object(host, 'loaded', return_value=True), patch.object(host, 'launchctl') as launch:
             host.install('gui/501', None, None)
             launch.assert_not_called()
+
+
+class AddressWriteTest(unittest.TestCase):
+    """#1608: a write of the host's address that GitHub refused was one printed line; now /api/status says so."""
+    def test_a_refused_write_shows_on_status(self):
+        import tunnel
+        class Refusing:
+            def call(self, path, method='GET', body=None):
+                raise server.ReportError(403, 'protected branch')
+        server.ADDRESS.clear()
+        self.assertFalse(tunnel.publish_page(Refusing(), b'{"url": "https://a", "urls": ["https://a"]}', ['https://a']))
+        self.assertEqual(server.ADDRESS['written'], False)
+        self.assertIn('protected branch', server.ADDRESS['error'])
+        httpd = ThreadingHTTPServer(('127.0.0.1', 0), server.handler(None))
+        threading.Thread(target=httpd.serve_forever, daemon=True).start()
+        try:
+            status = json.load(urllib.request.urlopen(f'http://127.0.0.1:{httpd.server_port}/api/status'))
+        finally:
+            httpd.shutdown()
+        self.assertEqual(status['address']['written'], False)
+        server.ADDRESS.clear()

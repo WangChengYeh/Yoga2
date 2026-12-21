@@ -22,6 +22,7 @@
 //   --level=<id>: of the levels only this one (after the rest of the checks).
 //   CHROMIUM_BIN=… to pick Chrome. Writes test-results/release/<device>/ (result.json, one picture
 //   per step) and exits 1 on any failure.
+import { openSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { readFile, writeFile, mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
@@ -78,7 +79,9 @@ const browser = attach ? null : spawn(chrome, ['--headless=new', `--user-data-di
   // On a Mac the desktop run uses its card unless YOGA2_SOFTWARE=1: with the camera on, software drawing stalled a show's start 15 s (0.19.64).
   ...(process.env.YOGA2_GPU || (desktop && process.platform === 'darwin' && !process.env.YOGA2_SOFTWARE) ? ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']), '--autoplay-policy=no-user-gesture-required', '--mute-audio', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', /* a page Chrome counts as behind another has its timers run once a minute: 50 ms took 34 s (issue 1298's run, 2026-12-20) */
   '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', // a camera for the checks that need one (297): a // comment above had them out of the list from 0.19.54 on
-  desktop ? '--window-size=1280,900' : '--window-size=390,844', 'about:blank'], { stdio: 'ignore' });
+  desktop ? '--window-size=1280,900' : '--window-size=390,844', ...(process.env.YOGA2_CHROME_LOG ? ['--enable-logging=stderr', '--v=0'] : []), 'about:blank'],
+  // YOGA2_CHROME_LOG=<file>: Chrome's own messages (a renderer or GPU process gone, and why) kept in that file.
+  { stdio: process.env.YOGA2_CHROME_LOG ? ['ignore', 'ignore', openSync(process.env.YOGA2_CHROME_LOG, 'w')] : 'ignore' });
 let shotN = 0;
 try {
   let target; for (let i = 0; i < 60 && !target; i++) { await sleep(500); try { target = (await (await fetch(`http://127.0.0.1:${attach || debugPort}/json`)).json()).find(t => t.type === 'page' && (!attach || /appassets|^file:|^https?:/.test(t.url))); } catch { /* starting */ } }

@@ -28,6 +28,7 @@ from http.server import ThreadingHTTPServer
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import server  # noqa: E402
 from server import GitHub, ReportError, handler, parts, token  # noqa: E402
 
 BRANCH = 'report-url'
@@ -77,6 +78,7 @@ def publish_page(github, data, urls):
         # The same addresses already there: nothing written (#1608: each restart of a tunnel was a commit on main and a whole CI run).
         try:
             if sha and json.loads(base64.b64decode(now.get('content', ''))).get('urls') == json.loads(data).get('urls'):
+                server.ADDRESS.update(written=True, urls=urls, at=stamp(), error='')
                 return True
         except (ValueError, TypeError):
             pass
@@ -85,10 +87,17 @@ def publish_page(github, data, urls):
         if sha:
             body['sha'] = sha
         github.call(f'contents/{FILE}', 'PUT', body)
+        server.ADDRESS.update(written=True, urls=urls, at=stamp(), error='')
         return True
     except (ReportError, OSError, ValueError, AttributeError, TypeError) as error:
-        print(f'report-url.json on {PAGE_BRANCH} not written: {error}', flush=True)
+        # #1608: seen on /api/status (and loud here); the app falls back to the branch's copy (src/devices/net/host.js).
+        server.ADDRESS.update(written=False, urls=urls, at=stamp(), error=f'report-url.json on {PAGE_BRANCH} not written: {error}')
+        print(f'!!! {server.ADDRESS["error"]} — the app reads the {BRANCH} branch until this is fixed', file=sys.stderr, flush=True)
         return False
+
+
+def stamp():
+    return datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
 
 
 class Addresses:
