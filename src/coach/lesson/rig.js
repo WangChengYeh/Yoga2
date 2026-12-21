@@ -6,11 +6,9 @@ import { motionAt } from './course.js?v=0.19.93';
 // on +Z must see the face even when an imported GLB uses another forward axis.
 /** life: a clock (seconds) for her breathing and balance (life.js); none (tests, checks) and she holds still. */
 export const TILT_HIP = .4;
-// Her weight (地心引力, #1496): rough shares of body mass at the middle of each part, [from joint, to joint, share].
-// One table: the rig keeps it over what touches the floor (settle), tests/helpers/gravity.js checks every pose with it.
-export const BODY_MASS = Object.freeze([['Head', null, .08], ['Spine2', 'Neck', .16], ['Spine', 'Spine2', .14], ['Hips', 'Spine', .14],
-  ...['Left', 'Right'].flatMap((s) => [[`${s}UpLeg`, `${s}Leg`, .1], [`${s}Leg`, `${s}Foot`, .045], [`${s}Foot`, `${s}ToeBase`, .015],
-    [`${s}Arm`, `${s}ForeArm`, .028], [`${s}ForeArm`, `${s}Hand`, .016], [`${s}Hand`, `${s}HandMiddle1`, .006]])].map(Object.freeze));
+// Her weight (地心引力, #1496): one table, src/coach/body/mass.js.
+export { BODY_MASS } from '../body/mass.js?v=0.19.93';
+import { BODY_MASS } from '../body/mass.js?v=0.19.93';
 export function prepareStandingCoach(model, {boneMap={},life=null}={}) {
   const bones = [];
   model.traverse((object) => {

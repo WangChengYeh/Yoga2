@@ -4,12 +4,9 @@
 // something must touch the floor, nothing below it.
 import * as THREE from 'three';
 import { position } from './character.js';
-import { BODY_MASS as MASS } from '../../src/coach/lesson/rig.js';
+import { BODY_MASS as MASS, CONTACT, TOUCH, EDGE } from '../../src/coach/body/mass.js';
+export { TOUCH, EDGE };
 
-export const TOUCH = .045, EDGE = .06;
-// What can bear weight, and how far the flesh under its joint reaches down.
-const CONTACT = { LeftHand: .025, RightHand: .025, LeftHandMiddle1: .015, RightHandMiddle1: .015, LeftLeg: .05, RightLeg: .05,
-  LeftFoot: .06, RightFoot: .06, LeftToeBase: .02, RightToeBase: .02, Hips: .1, Spine2: .11, Head: .1 };
 
 export function gravity(model, floor) {
   let total = 0; const com = new THREE.Vector3();
