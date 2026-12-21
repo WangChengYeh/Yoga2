@@ -63,7 +63,31 @@ final class SpeechBridge {
     private volatile String mode = "recognizer";
 
     private final CallAudio call;
-    SpeechBridge(MainActivity activity, WebView webView) { this.activity = activity; this.webView = webView; call = new CallAudio(activity); }
+    SpeechBridge(MainActivity activity, WebView webView) {
+        this.activity = activity; this.webView = webView; call = new CallAudio(activity);
+        call.onCall(taken -> { if (taken) callTook(); else callGaveBack(); });
+    }
+
+    // #1635: while a call uses the phone's audio (ringing as a banner, answered, another app's), the round the page asked
+    // for is held: the page is told it started (its 12 s start check), but no microphone opens and the phone stays the
+    // call's. When the call is over, the held round really starts. One round at a time, as always.
+    private int heldId;
+    private String lang = "zh-TW";
+    private void hold(int id) {
+        heldId = id; note("a call has the phone's audio: listening waits");
+        emit("start", null); emit("audiostart", null);
+    }
+    private void callTook() {
+        if (finished || heldId == sessionId) return;
+        note("a call took the phone's audio");
+        if (!lastText.isEmpty()) { finish(true, null); return; }   // words already heard: given to the page, not lost
+        teardown(); hold(sessionId);
+    }
+    private void callGaveBack() {
+        if (finished || heldId == 0 || heldId != sessionId) return;
+        note("the call is over: listening again");
+        int id = heldId; heldId = 0; start(id, lang);
+    }
     /** The app left the front: give the phone its own sound back. */
     void pause() { call.leaveNow(); }
     /** "call" while the phone is in call mode for listening (the coach's voice then plays as call audio). */
@@ -78,6 +102,7 @@ final class SpeechBridge {
                 if ("start".equals(cmd)) start(id, body.optString("lang", "zh-TW"));
                 else if ("stop".equals(cmd) && id == sessionId && recognizer != null) recognizer.stopListening();
                 else if ("stop".equals(cmd) && id == sessionId && local != null) local.stop();
+                else if ("stop".equals(cmd) && id == sessionId && heldId == id) finish(true, null);
                 else if ("abort".equals(cmd) && id == sessionId) finish(false, "aborted");
             } catch (Exception ignored) { }
         });
@@ -85,8 +110,9 @@ final class SpeechBridge {
 
     private void start(int id, String lang) {
         teardown();
-        sessionId = id; lastText = ""; finished = false; heard = false;
+        sessionId = id; lastText = ""; finished = false; heard = false; heldId = 0; this.lang = lang;
         if (!activity.hasMicrophone()) { activity.askMicrophone(); fail("not-allowed"); return; }
+        if (call.callBusy()) { hold(id); return; }
         if (!SpeechRecognizer.isRecognitionAvailable(activity)) {
             if (LocalSpeech.available(activity)) startLocal(id); else fail("service-not-allowed");
             return;
@@ -195,9 +221,11 @@ final class SpeechBridge {
     private void startLocal(int id) {
         usedLocal = true;
         call.enter(); // before the microphone opens
-        local = new LocalSpeech();
-        local.start(activity, new LocalSpeech.Listener() {
-            boolean mine() { return !finished && sessionId == id; }
+        LocalSpeech own = new LocalSpeech();
+        local = own;
+        own.start(activity, new LocalSpeech.Listener() {
+            // A round let go (a call took the audio, #1635) still ends on its own thread: not this round's end any more.
+            boolean mine() { return !finished && sessionId == id && local == own; }
             public void onStart() { main.post(() -> { if (mine()) { emit("start", null); emit("audiostart", null); } }); }
             public void onSpeech() { main.post(() -> { if (mine() && !heard) { heard = true; emit("speechstart", null); } }); }
             public void onPartial(String text) { main.post(() -> { if (mine()) { lastText = text; result(text, false); } }); }
@@ -213,7 +241,7 @@ final class SpeechBridge {
 
     private void finish(boolean deliver, String error) {
         if (finished) return;
-        finished = true;
+        finished = true; heldId = 0;
         // The page listens again right after a sentence (and after it stops to let the coach talk):
         // call mode is left only when nothing has listened for a moment.
         call.leaveSoon();
@@ -223,7 +251,7 @@ final class SpeechBridge {
         emit("audioend", null); emit("end", null);
     }
 
-    private void fail(String code) { finished = true; call.leaveSoon(); teardown(); emit("error", code); emit("end", null); }
+    private void fail(String code) { finished = true; heldId = 0; call.leaveSoon(); teardown(); emit("error", code); emit("end", null); }
 
     private void teardown() {
         if (recognizer != null) { recognizer.destroy(); recognizer = null; }
@@ -231,7 +259,7 @@ final class SpeechBridge {
         if (local != null) { local.stop(); local = null; }
     }
 
-    void release() { finished = true; call.leaveNow(); teardown(); }
+    void release() { finished = true; heldId = 0; call.leaveNow(); teardown(); }
 
     private void result(String text, boolean isFinal) {
         // #1629: Android 12 listens through the recognition service's own microphone, with no echo cancel, and the coach does
