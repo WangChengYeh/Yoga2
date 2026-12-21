@@ -171,6 +171,9 @@ final class SelfTest {
         // 娛樂模式的關卡: level 1 from the map to its lesson and back (the page's own check, the same on every app).
         let level = await js("return window.__yoga2Levels ? await window.__yoga2Levels.selfTest() : null") as? [String: Any]
         record("level 1: show, lesson, back to the map", level?["ok"] as? Bool ?? false, level ?? "no levels")
+        // The stores' rule (#1650, flow/custom.js): nothing made for one player here, and the host never asked for it.
+        let custom = await js("return window.__yoga2Custom ? window.__yoga2Custom() : null") as? [String: Any]
+        record("no player-made outfits, pets or buildings in the app (#1650)", custom?["ok"] as? Bool ?? false, custom ?? "no report")
 
         // 穩定度 (the person, 2026-12-20: 「要測我的這台穩定度」): --rounds N walks every level N times, as the menu's Tour does,
         // writing each level it reaches, the minutes and the phone's free memory; the report is written after every round, so a

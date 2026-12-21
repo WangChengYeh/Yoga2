@@ -7,3 +7,14 @@
 // cats and dogs. Only the web page has all of it. The one rule; my-buildings.js, my-pets.js, the rooms and app.js ask here.
 /** True where nothing made for one player is taken (window.__yoga2App). */
 export const noCustom = app => Boolean(app); // window.__yoga2App: 'ios', 'android', 'mac', 'windows'; the web page has none
+
+// #1650: the stores' checks, in each app as it runs (iPhone, Android, Mac and Windows call it from their self-test): no 我的造型,
+// no pet from a photo, no player's building, and the host never asked for any of them (its /api/outfit, /api/pet,
+// /api/building, /api/player paths). The web page has all of it, so there it reports and passes.
+export const CUSTOM_PATHS = /^\/api\/(outfit|pet|building|player)/;
+/** { app, ok, found: what of players' own things this app has or asked the host for }. */
+export function customReport({ app, outfit, pets, buildings, asked = [] }) {
+  const found = [...(outfit ? ['我的造型'] : []), ...(pets ? ['寵物照片'] : []), ...(buildings ? ['玩家建築'] : []),
+    ...[...new Set(asked.filter((p) => CUSTOM_PATHS.test(p)))].map((p) => `主機 ${p}`)];
+  return { app: app || null, ok: !app || !found.length, found };
+}

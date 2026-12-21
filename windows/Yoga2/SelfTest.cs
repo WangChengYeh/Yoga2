@@ -86,6 +86,9 @@ sealed class SelfTest
         // 娛樂模式的關卡: level 1 from the map to its lesson and back (the page's own check, the same on every app).
         var level = await Js("return window.__yoga2Levels ? await window.__yoga2Levels.selfTest() : null");
         Record("level 1: show, lesson, back to the map", level.ValueKind == JsonValueKind.Object && level.GetProperty("ok").GetBoolean(), level);
+        // The stores' rule (#1650, flow/custom.js): nothing made for one player here, and the host never asked for it.
+        var custom = await Js("return window.__yoga2Custom ? window.__yoga2Custom() : null");
+        Record("no player-made outfits, pets or buildings in the app (#1650)", custom.ValueKind == JsonValueKind.Object && custom.GetProperty("ok").GetBoolean(), custom);
         int failed = checks.FindAll(c => (string?)c["status"] == "fail").Count;
         File.WriteAllText(output, JsonSerializer.Serialize(new Dictionary<string, object?> { ["failed"] = failed, ["seconds"] = (int)(DateTime.UtcNow - started).TotalSeconds, ["checks"] = checks }, new JsonSerializerOptions { WriteIndented = true }));
         Environment.Exit(failed == 0 ? 0 : 1);
