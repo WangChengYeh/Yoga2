@@ -5,7 +5,7 @@
 //   - out of it, it is closed (issue 1421: 「離開預設就要關閉相機除錯」);
 //   - the menu's 強制打開 (#camera-debug, off unless the person ticks it) has it open everywhere.
 // Nothing else opens or closes it: pose-panel.js, the skeleton drawn over the picture and the report ask `shown`.
-import { el, one } from '../../devices/display/dom.js?v=0.19.107';
+import { el, one } from '../../devices/display/dom.js?v=0.19.108';
 // A lesson on: its course bar is on the screen (laid out, not hidden).
 const lessonOn = document => { const bar = one(document, '.stage-playback'); return Boolean(bar && !bar.hidden && bar.getClientRects?.().length); };
 
