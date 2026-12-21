@@ -99,7 +99,7 @@ export class LocalAIRunner {
     const failure={code,stage,error:aiErrorDetail(error),resource:this.diagnostics.failedResource||null};
     if(code==='GEMMA_FAILED_BEFORE'){this.diagnostics.firstFailure=firstWebFailure();failure.firstFailure=this.diagnostics.firstFailure;}
     this.diagnostics.failure=failure;
-    if(!['MODEL_NEEDS_OK','IOS_USE_APP'].includes(code))try{this.failureLog?.record('ai',code,{stage,error:failure.error,context:this.failureContext()});}catch{/* diagnostics cannot affect the app */}this.record(stage);this.memoryEvent('error',code);this.disable();this.diagnostics.context.status='error';this.emit('error',aiFailureMessage(failure));
+    if(!['MODEL_NEEDS_OK','IOS_USE_APP','NATIVE_LLM_PICK_CANCELLED'].includes(code))try{this.failureLog?.record('ai',code,{stage,error:failure.error,context:this.failureContext()});}catch{/* diagnostics cannot affect the app */}this.record(stage);this.memoryEvent('error',code);this.disable();this.diagnostics.context.status='error';this.emit('error',aiFailureMessage(failure));
   }
   async checkAdapter(){
     let timer,cancel;
@@ -111,7 +111,7 @@ export class LocalAIRunner {
     try{return await checked;}finally{this.clearTimer(timer);if(this.cancelGPU===cancel)this.cancelGPU=null;}
   }
   // allowDownload: the person clicked 「允許下載」 (remembered); until then the model is not downloaded.
-  async enable({reset=false,contextWindow=this.contextWindow,allowDownload=false,modelFile=null}={}){
+  async enable({reset=false,contextWindow=this.contextWindow,allowDownload=false,modelFile=null,pickFile=false /* #1661: the app's own file picker (native.js) */}={}){
     if(allowDownload)try{globalThis.localStorage?.setItem('yoga2.llm.allowDownload','1');}catch{/* private mode */}
     this.disable();this.contextWindow=normalizeContextWindow(contextWindow);const generation=this.generation;
     this.diagnostics={environment:aiEnvironment(),stage:'environment',events:[],context:{selected:this.contextWindow,loading:this.contextWindow,active:null,status:'loading'}};this.record('environment');this.memoryEvent('model-load-before');
@@ -169,7 +169,7 @@ export class LocalAIRunner {
       const webFailed=webFailures();
       const localModels=(Array.isArray(globalThis.__yoga2LocalModels)?globalThis.__yoga2LocalModels:[]).flatMap(m=>{try{return [{file:String(m.file),url:new URL(m.url,globalThis.location?.href).href}];}catch{return [];}});
       let allowed=false;try{allowed=globalThis.localStorage?.getItem('yoga2.llm.allowDownload')==='1';}catch{/* private mode */}
-      worker.postMessage({type:'load',...(appOf()?{app:appOf()}:{}),webFailed,localModels,allowDownload:allowed,...(modelFile?{modelFile}:{}),contextWindow:this.contextWindow,...(reset?{reset:true}:{})});
+      worker.postMessage({type:'load',...(appOf()?{app:appOf()}:{}),webFailed,localModels,allowDownload:allowed,...(modelFile?{modelFile}:{}),...(pickFile?{pickFile:true}:{}),contextWindow:this.contextWindow,...(reset?{reset:true}:{})});
     }catch(error){if(generation===this.generation){if(error.name==='AbortError')this.disable();else this.fail(aiErrorCode(error,this.diagnostics.stage),error);}}
   }
   cancelReply(reason='cancelled'){

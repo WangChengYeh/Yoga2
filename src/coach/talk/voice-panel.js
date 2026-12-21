@@ -53,7 +53,7 @@ export function setupVoicePanel({ onListenOff=()=>{} /* said 「停止聆聽」:
     $('ai-context-status').textContent=context?.active?`已啟用 ${contextLabel(context.active)}`:`已選擇 ${mode} · ${phase==='error'?'載入失敗':phase==='off'?'尚未啟用':'準備中'}`;
     aiStatus.textContent=message;$('local-ai-retry').hidden=!['off','error'].includes(phase);
     const needsOK=phase==='error'&&ai.diagnostics?.failure?.code==='MODEL_NEEDS_OK';
-    $('local-ai-file-pick').hidden=Boolean(ai.native)||!['off','error'].includes(phase);
+    $('local-ai-file-pick').hidden=(Boolean(ai.native)&&typeof ai.native.pickFile!=='function')||!['off','error'].includes(phase); // #1661: an app picks with its own picker
     $('local-ai-retry').textContent=needsOK?`允許下載 AI 模型（${downloadSize(ai.diagnostics?.downloadBytes)}）`:'重試 AI 教練';$('local-ai-retry').dataset.allow=needsOK?'1':'';
     $('local-ai-details').hidden=phase!=='error';
     // Where the AI cannot run at all (an iPhone's web page, issue 775): only the reason, no button that does nothing.
@@ -66,6 +66,8 @@ export function setupVoicePanel({ onListenOff=()=>{} /* said 「停止聆聽」:
     onMediaState();
   }});
   // 「從本機檔案載入模型」: a model file already on this device, used instead of the download.
+  // #1661: in an app the file is picked by the app (native.js pickFile), never read into the page.
+  $('local-ai-file-pick').addEventListener('click',event=>{if(!ai.native)return;event.preventDefault();cancelWelcome();hintSpeech?.invalidate();enableAI({contextWindow:preference.value,pickFile:true});});
   $('local-ai-file').addEventListener('change',()=>{const file=$('local-ai-file').files?.[0];$('local-ai-file').value='';if(!file)return;cancelWelcome();hintSpeech?.invalidate();enableAI({contextWindow:preference.value,modelFile:file});});
   $('local-ai-redownload').addEventListener('click',()=>{hintSpeech?.invalidate();session.cancelSpeech();enableAI({reset:true,contextWindow:preference.value});});
   $('local-ai-copy').addEventListener('click',async()=>{

@@ -57,7 +57,17 @@ export function createNativeWorker(bridge,{manifest=loadManifest}={}){
         // every start. Until that button is pressed only what is on the device is tried (a model already here, the
         // system's own AI); with nothing here the load stops with MODEL_NEEDS_OK, the button's code. Pressed once it is
         // remembered (runner.js yoga2.llm.allowDownload) and the app downloads without asking again.
-        const ask=facts.platform==='apple'&&!data.allowDownload,here=ask?candidates.filter(c=>c.present||c.backend==='system'):candidates;
+        // #1661: the same on all four apps (Android and Windows had a dialog of their own, and 「先不要」 was asked again at every start).
+        // 「從本機檔案載入模型」 in an app (pickFile): the app's own picker copies a model file the person has into the app's folder
+        // (the page never holds the 2.6 GB file), then the load goes on with it present.
+        if(data.pickFile){
+          if(typeof bridge.pickFile!=='function')throw Object.assign(new Error('this app cannot pick a model file'),{code:'PICK_FAILED'});
+          const want=candidates.find(c=>c.backend!=='system'&&c.file)||null;if(!want)throw Object.assign(new Error('no model file fits this device'),{code:'NO_MODEL'});
+          send({type:'stage',stage:'pick'});
+          const got=await bridge.pickFile({file:want.file,bytes:want.bytes,sha256:want.sha256,label:want.label},(progress,text='')=>send({type:'progress',progress,detail:String(text).slice(0,200)}));
+          for(const c of candidates)if(c.file===(got?.file||want.file))c.present=true;
+        }
+        const ask=!data.allowDownload,here=ask?candidates.filter(c=>c.present||c.backend==='system'):candidates;
         const needsOK=()=>Object.assign(new Error('the model download needs the person\'s OK'),{code:'MODEL_NEEDS_OK',bytes:candidates.find(c=>!c.present&&c.bytes)?.bytes||0});
         if(ask&&!here.length)throw needsOK();
         let info;

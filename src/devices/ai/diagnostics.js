@@ -3,6 +3,8 @@ export const AI_STAGE_NAMES={idle:'尚未啟動',environment:'瀏覽器環境',a
 const descriptions={
  INSECURE_CONTEXT:'頁面不是安全環境，瀏覽器可能不開放 WebGPU。請用 HTTPS 開啟正式網站。',
  WEBGPU_UNAVAILABLE:'瀏覽器沒有提供 navigator.gpu（WebGPU），無法在瀏覽器裡執行本機 AI。',
+ NATIVE_LLM_PICK_CANCELLED:'沒有選模型檔。要用手機裡的模型檔，再按「從本機檔案載入模型」；也可以按「允許下載 AI 模型」。',
+ NATIVE_LLM_PICK_FAILED:'選的檔案不能用（不是這個 AI 模型，或檔案不完整）。請選從本 App 說明下載的模型檔，或按「允許下載 AI 模型」。',
  MODEL_NEEDS_OK:'本機 AI 需要先下載 AI 模型（檔案很大，大小寫在按鈕上；建議用 Wi-Fi，只下載一次）。按「允許下載 AI 模型」才會開始；已經有模型檔可以按「從本機檔案載入」。基本語音指令現在就能用。',
  MODEL_FILE_WRONG:'這個檔案不是網頁版的 AI 模型檔。',
  MODEL_FILE_SAVE:'模型檔存不進這個瀏覽器（空間可能不夠）。',
@@ -57,7 +59,7 @@ export function aiEnvironment(nav=globalThis.navigator,win=globalThis.window) {
 export function aiFailureMessage(failure) {
  // Not a failure: the page is waiting for the person to allow the model download.
  // Nor is an iPhone's web page, where the AI never runs (issue 775).
- if(['MODEL_NEEDS_OK','IOS_USE_APP'].includes(failure.code))return descriptions[failure.code];
+ if(['MODEL_NEEDS_OK','IOS_USE_APP','NATIVE_LLM_PICK_CANCELLED'].includes(failure.code))return descriptions[failure.code];
  // Which file to pick comes from the model list (llm-models.json, its web file), never a name written here (issue 676).
  const wanted=failure.code==='MODEL_FILE_WRONG'&&failure.error?.expected?.length?`請選 ${failure.error.expected.map(e=>`${e.file}（${e.bytes.toLocaleString('en-US')} bytes）`).join(' 或 ')}。`:'';
  return `AI 啟動／執行失敗 [${failure.code}]\n失敗階段：${AI_STAGE_NAMES[failure.stage]||failure.stage}\n${descriptions[failure.code]||'未分類錯誤，請查看診斷。'}${wanted}\n原始錯誤：${failure.error?.name||'Error'}: ${failure.error?.message||'未提供'}${failure.firstFailure?`\n第一次失敗（${failure.firstFailure.version||'?'}，${failure.firstFailure.at||'?'}）：${failure.firstFailure.error?.name||'Error'}: ${failure.firstFailure.error?.message||'未提供'}`:''}${failure.resource?`\n最近失敗資源：${failure.resource.url}（HTTP ${failure.resource.status??'無回應'}）`:''}\n基本指令仍可使用。`;
