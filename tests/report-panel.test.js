@@ -141,3 +141,10 @@ test('issue 1322 (「回報太慢」): too many reports, the app waits as long a
     await new Promise(r => setTimeout(r, 2100)); await h.click('report-problem'); assert.equal(calls, 2, 'sent again after it'); assert.match(h.node('report-status').textContent, /回報成功/);
   } finally { h.panel.dispose(); }
 });
+
+// Issue 1544 「手臂粗細怪怪的」: with the keyboard up the page's window is half as high as the stage; the screenshot's copy
+// was laid out in that window and the 3D picture squeezed into it (her arms 1.9 times too wide in the report).
+test('the screenshot is laid out in the stage\'s own size, not the keyboard-shortened window', async () => {
+  const { stageWindow } = await import('../src/flow/report-panel.js');
+  assert.deepEqual(stageWindow({ width: 428, height: 879.4 }), { windowWidth: 428, windowHeight: 879 });
+});
