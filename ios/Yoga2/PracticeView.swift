@@ -14,12 +14,16 @@ let localModelFolder: URL = {
 /// The address the app opens: http://127.0.0.1:<port>/ when packed. Pages outside it open in Safari.
 var practiceURL = URL(string: "https://wangchengyeh.github.io/Yoga2/")!
 /// Self-test (ios/test.sh): launch arguments --self-test <name>; the report goes to the app's Documents folder.
-#if STORE
-// #1577: the App Store build takes no test arguments (--self-test, and with it --report-to, --rounds, --no-system-ai).
-let selfTestName: String? = nil
-#else
-let selfTestName: String? = CommandLine.arguments.firstIndex(of: "--self-test").flatMap { $0 + 1 < CommandLine.arguments.count ? CommandLine.arguments[$0 + 1] : nil }
-#endif
+/// Test arguments (--self-test, and with it --report-to, --rounds, --no-system-ai) are taken by a development build and by a
+/// TestFlight install (its receipt is a sandbox one: `device-test.sh --installed`), never by the App Store's (#1577).
+let takesTestArguments: Bool = {
+    #if STORE
+    return Bundle.main.appStoreReceiptURL?.lastPathComponent == "sandboxReceipt"
+    #else
+    return true
+    #endif
+}()
+let selfTestName: String? = !takesTestArguments ? nil : CommandLine.arguments.firstIndex(of: "--self-test").flatMap { $0 + 1 < CommandLine.arguments.count ? CommandLine.arguments[$0 + 1] : nil }
 
 struct PracticeView: UIViewRepresentable {
     func makeCoordinator() -> Coordinator { Coordinator() }
