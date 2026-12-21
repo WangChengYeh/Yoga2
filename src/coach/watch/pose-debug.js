@@ -1,5 +1,5 @@
-import { aiSkeleton, skeletonFresh } from './skeleton.js?v=0.19.93';
-import { BONES, CLOSE } from './pose-compare.js?v=0.19.93';
+import { aiSkeleton, skeletonFresh } from './skeleton.js?v=0.19.94';
+import { BONES, CLOSE } from './pose-compare.js?v=0.19.94';
 
 // Raw image observations, independent of full-body lesson validation/retarget.
 // The camera picture is shown as the camera sees it, not mirrored (#1507 「畫面的左右跟骨架的左右不一致」, 2026-12-21):
