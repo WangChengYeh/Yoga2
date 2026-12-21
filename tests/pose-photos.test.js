@@ -27,3 +27,15 @@ test('a photo must be a link, with a view, a date and every part', () => {
   assert.throws(() => readPhoto({ ...ok, checked: 'today' }, 'x'), /checked/);
   assert.throws(() => readPhoto({ ...ok, result: { hands: '對' } }, 'x'), /result/);
 });
+
+// The person, 2026-12-21 「注意事項有合併進來嗎？」: only 9 of 20 lessons carried them. Every pack lesson has its
+// suggested hold, what it trains and what to look out for, and the app reads them (shown in the text under her).
+test('every pack lesson has hold, muscle and caution, read by the app', async () => {
+  const { ALL_LESSONS } = await import('../src/courses/index.js');
+  const pack = JSON.parse(readFileSync(new URL('../course-packs/yoga1-standing.json', import.meta.url)));
+  for (const l of pack.lessons) {
+    assert.ok(l.hold >= 5 && l.muscle && l.caution, `${l.id}: hold, muscle and caution`);
+    const app = ALL_LESSONS[`y1-${l.id}`];
+    assert.equal(app.caution, l.caution, `${l.id}: the app reads the caution`); assert.equal(app.muscle, l.muscle); assert.equal(app.hold, l.hold);
+  }
+});
