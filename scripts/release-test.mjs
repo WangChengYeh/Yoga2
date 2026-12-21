@@ -138,6 +138,10 @@ try {
   check('the app starts', up?.ready);
   if (!up?.ready) throw new Error('not ready');
   check('the page is the release version', up.version === `v${version}`, `${up.version} / v${version}`);
+  // The page is no wider than the phone (0.19.92: the course list made it 444 px on a 390 px phone; the browser zoomed out, and
+  // issues 583, 585, 1434 failed on the sizes and taps that followed).
+  if (device === 'phone') { const pw = await page(`return {inner:innerWidth,page:document.documentElement.scrollWidth,wide:[...document.querySelectorAll('body *')].filter(e=>e.getClientRects().length&&e.getBoundingClientRect().right>391&&getComputedStyle(e).position!=='fixed').slice(0,3).map(e=>e.className||e.id||e.tagName)};`);
+    check('phone: the page is as wide as the screen (390), nothing wider', pw.inner === 390 && pw.page <= 390 && !pw.wide.length, pw); }
   await shot('practice');
   // A browser on a phone (Android Chrome): the first tap hides the browser's bars (「也不是全螢幕」, 2026-12-13).
   if (attach && (await page(`return /^https?:/.test(location.href) && !window.__yoga2App;`))) { // an app has no browser bars (issue 380)
