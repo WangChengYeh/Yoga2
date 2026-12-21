@@ -82,9 +82,20 @@ test('a stalled video or slow inference clears stale feedback', async () => {
   for (const fn of slow.timers.values()) fn(); assert.equal(slow.stale,1);
   slow.session.stop(); waiting.resolve({landmarks:[]}); await pending;
 });
-test('inference failure stops camera and detector instead of keeping stale feedback', async () => {
+// #1587: one failed detection (the GPU busy with the AI) closed the camera for 15 s or more. Now a few in a row are dropped frames.
+test('a failed detection is a dropped frame; only INFERENCE_GIVE_UP in a row stop the camera and detector', async () => {
+  const { INFERENCE_GIVE_UP } = await import('../src/devices/body-camera/session.js');
   const h = harness(); h.engine.detect = async () => {throw new Error('inference failed');};
-  await h.session.start(); await h.frame(); assert.equal(h.session.phase,'error'); assert.equal(h.stopped,1); assert.equal(h.closed,1); assert.equal(h.results.length,0);
+  await h.session.start();
+  for (let i = 1; i < INFERENCE_GIVE_UP; i++) { await h.frame(1000 * i); assert.equal(h.session.phase, 'active', `after ${i}`); assert.equal(h.stopped, 0); }
+  await h.frame(1000 * INFERENCE_GIVE_UP); assert.equal(h.session.phase,'error'); assert.equal(h.stopped,1); assert.equal(h.closed,1); assert.equal(h.results.length,0);
+});
+test('a good detection between failures starts the count again', async () => {
+  const { INFERENCE_GIVE_UP } = await import('../src/devices/body-camera/session.js');
+  let n = 0; const h = harness(); h.engine.detect = async () => { n++; if (n % INFERENCE_GIVE_UP === 0) return { landmarks: [] }; throw new Error('busy'); };
+  await h.session.start();
+  for (let i = 1; i <= INFERENCE_GIVE_UP * 3; i++) await h.frame(1000 * i);
+  assert.equal(h.session.phase, 'active'); assert.equal(h.stopped, 0); assert.ok(h.results.length >= 2);
 });
 
 test('camera diagnostics distinguish an in-flight first inference from video that stopped advancing',async()=>{
