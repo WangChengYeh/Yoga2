@@ -1,6 +1,7 @@
-import { readFile, writeFile } from 'node:fs/promises';
+import { readFile, rm, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
-import { copyWebVendor } from './vendor-web.mjs';
+import { copyWebVendor, pagesVendorDir } from './vendor-web.mjs';
+const lib = await pagesVendorDir();
 
 // GitHub Pages is configured to publish main/root. Keep its entry identical to
 // the built version, with pinned vendor modules and the bundled mobile character.
@@ -13,6 +14,8 @@ html = html.replace('href="./favicon.svg"', 'href="./public/favicon.svg"');
 html = html.replace('href="./style.css?', 'href="./src/style.css?');
 html = html.replace('src="./app.js?', 'src="./src/app.js?').replace('src="./update-entry.js?', 'src="./src/update-entry.js?').replace('src="./flow/early.js?', 'src="./src/flow/early.js?');
 // The libraries come from the site itself, next to this entry (issue 1597: no outside CDN).
-await copyWebVendor('vendor');
+await rm('vendor', { recursive: true, force: true });
+await copyWebVendor(lib);
+html = html.replaceAll('"./vendor/', `"./${lib}/`);
 await writeFile('index.html', html);
 console.log('GitHub Pages root entry synchronized.');
