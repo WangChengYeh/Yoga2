@@ -3,14 +3,14 @@
 // these to the course, the camera panel and the voice coach.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { applyCoachLook, lookForCoach } from './coach-look.js?v=0.19.98';
-import { net } from '../net/index.js?v=0.19.98';
-import { fitModelTextures } from '../gpu/textures.js?v=0.19.98';
+import { applyCoachLook, lookForCoach } from './coach-look.js?v=0.19.99';
+import { net } from '../net/index.js?v=0.19.99';
+import { fitModelTextures } from '../gpu/textures.js?v=0.19.99';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { setupStageLighting } from './lighting.js?v=0.19.98';
-import { trackWebGL } from '../gpu/bytes.js?v=0.19.98';
-import { createPracticeMat } from './stage.js?v=0.19.98';
-import { REACH, createAim } from '../stage-camera/index.js?v=0.19.98';
+import { setupStageLighting } from './lighting.js?v=0.19.99';
+import { trackWebGL } from '../gpu/bytes.js?v=0.19.99';
+import { createPracticeMat } from './stage.js?v=0.19.99';
+import { REACH, createAim } from '../stage-camera/index.js?v=0.19.99';
 
 // The yoga room's lens.
 // fov: a long lens, so she looks as in her straight-on picture (docs/LUNA_FRONT_RENDER.md, issue 457:
