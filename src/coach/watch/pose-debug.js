@@ -56,15 +56,30 @@ export function drawPoseCompare(ctx,{width:w,height:h},cmp,now,{info=null}={}){
   return {ring};
 }
 
-export function createPoseDebugOverlay({canvas,enabled,now=()=>performance.now()}){
-  const ctx=canvas.getContext('2d');let latest=null,latestCompare=null,latestInfo=null,drawn=null;
-  const clear=()=>{latest=null;ctx?.clearRect(0,0,canvas.width,canvas.height);};
+// 畫面和骨架同一張 (#1505 「相機frame數跟骨骼偵測frame 數要一致」「會有畫面跟骨架對不上的問題」, 2026-12-21): the camera
+// gives 20 pictures a second, the skeleton 2 or 3, each about 0.1 s after its picture, so a skeleton on the live picture
+// sat where she had been. The picture a detection reads is kept (keep, from the camera session) and, when its skeleton
+// comes, drawn under it in place of the live video: picture and skeleton change together, as many of one as the other.
+export function frameStill(kept,data){return kept&&Number.isFinite(data?.capturedAt)&&kept.at===data.capturedAt?kept:null;}
+export function createPoseDebugOverlay({canvas,enabled,now=()=>performance.now(),makeCanvas=()=>canvas.ownerDocument?.createElement('canvas')}){
+  const ctx=canvas.getContext('2d');let latest=null,latestCompare=null,latestInfo=null,drawn=null,pending=null,shown=null;
+  const still=on=>(canvas.closest?.('.camera-source')||canvas.parentElement)?.classList.toggle('camera-still',on);
+  const clear=()=>{latest=null;shown=null;still(false);ctx?.clearRect(0,0,canvas.width,canvas.height);};
   return {
+    /** The picture a detection is about to read (its capturedAt): kept while the debug view is shown. */
+    keep(video,at){if(!enabled()||!video?.videoWidth)return;const c=(pending?.canvas&&pending.canvas!==shown?.canvas?pending.canvas:null)||makeCanvas();if(!c)return;
+      c.width=video.videoWidth;c.height=video.videoHeight;c.getContext('2d')?.drawImage(video,0,0,c.width,c.height);pending={canvas:c,at};},
     /** compare: pose-compare.js's latest (null: no coach to compare with, the plain skeleton); info: the move's card. */
-    update(data,time=now(),compare=null,info=null){latest=data;latestCompare=compare;latestInfo=info;return this.refresh(time);},
-    refresh(time=now()){if(!enabled()){ctx?.clearRect(0,0,canvas.width,canvas.height);return {edges:0,joints:0};}
-      return drawn=latestCompare&&skeletonFresh(latest?.capturedAt,time)?drawPoseCompare(ctx,canvas,latestCompare,time,{info:latestInfo}):drawPoseDebug(ctx,canvas,latest,time);},
+    update(data,time=now(),compare=null,info=null){latest=data;latestCompare=compare;latestInfo=info;const s=frameStill(pending,data);if(s){shown=s;pending=null;}return this.refresh(time);},
+    refresh(time=now()){if(!enabled()){still(false);ctx?.clearRect(0,0,canvas.width,canvas.height);return {edges:0,joints:0};}
+      drawn=latestCompare&&skeletonFresh(latest?.capturedAt,time)?drawPoseCompare(ctx,canvas,latestCompare,time,{info:latestInfo}):drawPoseDebug(ctx,canvas,latest,time);
+      // The kept picture under the skeleton, only its own (same capturedAt) and while it is fresh; else the live video.
+      const own=shown&&shown.at===latest?.capturedAt&&skeletonFresh(latest?.capturedAt,time);
+      if(own&&ctx){ctx.save();ctx.globalCompositeOperation='destination-over';ctx.drawImage(shown.canvas,0,0,canvas.width,canvas.height);ctx.restore();}
+      still(Boolean(own&&ctx));
+      return drawn;},
     get ring(){return drawn?.ring??null;},
+    get still(){return shown&&shown.at===latest?.capturedAt?shown.at:null;},
     clear,
   };
 }
