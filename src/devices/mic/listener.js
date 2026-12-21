@@ -22,12 +22,8 @@ export function isNoise(text) {
   return false;
 }
 
-<<<<<<< HEAD
-import { mayHear } from './rules.js?v=0.19.114';
-=======
 import { mayHear } from './rules.js?v=0.19.114';
 import { whereToAllow } from '../permission-help.js?v=0.19.114';
->>>>>>> ec7ad39be (A refused camera or microphone: each app says where to turn it on, the button opens the settings in the iPhone and Android apps, and reads as not on (#1588))
 
 export class Listener {
   /** ports: what it needs from the conversation (voice-session.js), by name, nothing else (issue 657). */

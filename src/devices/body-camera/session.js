@@ -1,9 +1,5 @@
-<<<<<<< HEAD
-import { CAMERA_FPS } from '../stage-camera/camera-settings.js?v=0.19.114';
-=======
 import { CAMERA_FPS } from '../stage-camera/camera-settings.js?v=0.19.114';
 import { whereToAllow } from '../permission-help.js?v=0.19.114';
->>>>>>> ec7ad39be (A refused camera or microphone: each app says where to turn it on, the button opens the settings in the iPhone and Android apps, and reads as not on (#1588))
 /** Failed detections in a row before the camera is stopped (#1587); one or two are dropped frames. */
 export const INFERENCE_GIVE_UP = 4;
 export function cameraMessage(error) {
