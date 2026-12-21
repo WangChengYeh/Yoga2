@@ -187,4 +187,8 @@ test('issue 1663: Android keeps the screen awake only while the page holds a wak
   assert.equal(released, 1); assert.equal(kept.at(-1), false);
   // Without the app nothing is replaced.
   asset.current = asset('wakelock-shim.js'); const bare = page({ navigator: {} }); assert.equal(bare.navigator.wakeLock, undefined);
+  // Only the page decides: Chromium's own keep-screen-on (any playing video, the camera preview too) is not followed.
+  const java = name => readFileSync(new URL(`../android/app/src/main/java/io/github/wangchengyeh/yoga2/${name}.java`, import.meta.url), 'utf8');
+  assert.match(java('MainActivity'), /new AppWebView\(this\)/); assert.doesNotMatch(java('MainActivity'), /new WebView\(/);
+  assert.match(java('AppWebView'), /public void setKeepScreenOn\(boolean on\) \{(?![^}]*super\.setKeepScreenOn)/);
 });

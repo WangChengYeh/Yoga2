@@ -41,7 +41,7 @@ public class MainActivity extends Activity {
         // android/test.sh starts the app with --ez selftest true (only possible over USB debugging)
         // so its checks can read the page through the WebView inspector.
         if (getIntent().getBooleanExtra("selftest", false)) WebView.setWebContentsDebuggingEnabled(true);
-        webView = new WebView(this);
+        webView = new AppWebView(this);   // #1663: the screen stays on only when the page asks
         setContentView(webView);
         immersive();
 
