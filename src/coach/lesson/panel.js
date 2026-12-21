@@ -2,9 +2,9 @@
 // list, the 課程 button of the bottom bar with every course, play / pause / restart / seek / speed, and the time and
 // cue of the moment. It draws and passes presses on as actions; the playback itself is course.js (rules) and app.js
 // (the one dispatch).
-import { COURSES, LESSONS, COURSE, ALL_LESSONS, courseOf, menuCourses, COURSE_DURATION, courseFrame, lessonStart, formatTime } from './course.js?v=0.19.118';
-import { el, all, spans } from '../../devices/display/dom.js?v=0.19.118';
-import { onDocument } from '../../devices/touch/index.js?v=0.19.118';
+import { COURSES, LESSONS, COURSE, ALL_LESSONS, courseOf, menuCourses, COURSE_DURATION, courseFrame, lessonStart, formatTime } from './course.js?v=0.19.119';
+import { el, all, spans } from '../../devices/display/dom.js?v=0.19.119';
+import { onDocument } from '../../devices/touch/index.js?v=0.19.119';
 /** #1575 (App Store 1.4.1): said on the screen before every lesson starts, not only in the store text and the AI's instructions. */
 export const SAFETY_LINE = '身體不適請隨時停止；本 App 不是醫療建議。';
 // A lesson's button: number, name, length, each as plain text (issue 675: a course pack's name is never markup).

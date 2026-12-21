@@ -1,5 +1,5 @@
-import { lesson, ease, BASE, DOWN, symmetric } from '../kit.js?v=0.19.118';
-import { sourced } from '../references.js?v=0.19.118';
+import { lesson, ease, BASE, DOWN, symmetric } from '../kit.js?v=0.19.119';
+import { sourced } from '../references.js?v=0.19.119';
 
 export default lesson({
   id: 'open', name: '展臂開胸', english: 'Standing chest opening', duration: 20,
