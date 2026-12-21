@@ -40,7 +40,7 @@ ios/package.sh --store --team TEAMID    # 付費團隊的 ID；做出 ios/build/
 - **健康**：不是醫療 App，不給診斷。
 - **類別**：健康健美；次要：娛樂。價格：免費。
 - **版權**：© 2026 的後面填人自己要公開的名字。
-- **支援網址**：<https://github.com/WangChengYeh/Yoga2/issues>
+- **支援網址**：<https://wangchengyeh.github.io/Yoga2/support.html>（聯絡信箱和常見問題，不需要 GitHub 帳號；#1574）
 - **行銷網址**：<https://wangchengyeh.github.io/Yoga2/>
 
 ## 四、商店頁面的文字（草稿）

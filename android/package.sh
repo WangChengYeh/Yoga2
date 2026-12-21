@@ -78,4 +78,10 @@ ls -lh "$OUT"/Yoga2-$VERSION-android.* | awk '{print $5, $9}'
 # Which key signed the AAB (Google Play refuses the debug key).
 SIGNER=$(keytool -J-Duser.language=en -printcert -jarfile "$AAB" 2>/dev/null | sed -n 's/^Owner: //p' | head -1)
 echo "AAB signed by: ${SIGNER:-unsigned}"
-case "$SIGNER" in *"Android Debug"*) echo "  debug key: direct install only, not for Google Play (pass --keystore)" ;; esac
+# #1580: the debug key only by choice. A keystore asked for that still signed with the debug key is an error; without one the
+# AAB (the Google Play file) is not kept, so a debug-signed one can never be uploaded by mistake. The APK stays for direct install.
+case "$SIGNER" in
+  *"Android Debug"*|"")
+    if [ -n "$YOGA2_KEYSTORE" ]; then echo "FAIL: --keystore was given but the AAB is signed by ${SIGNER:-nothing}" >&2; exit 1; fi
+    rm -f "$AAB"; echo "  debug key: APK for direct install only; no AAB (Google Play needs --keystore)" ;;
+esac

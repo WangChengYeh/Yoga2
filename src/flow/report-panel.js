@@ -173,5 +173,22 @@ export function setupReportPanel({capture,endpoint,addressFile=REPORT_URL_FILE,w
       onEvent('report-send',{phase:'done'});report=null;if(noteBox)noteBox.value='';finish();
     }catch(error){onEvent('report-send-error',{code:'send-failed'});message(`回報尚未完成：${String(error?.message||error).slice(0,200)}。可按重試回報，或按「下載除錯包」自己附到 issue。`);finish();}
   });
-  return {dispose(){disposed=true;if(localURL)win.URL.revokeObjectURL(localURL);localURL=null;link.hidden=true;link.removeAttribute?.('href');}};
+  // 回報這句 (#1576, Google Play: content made by an AI needs an in-app report): one answer of the AI coach and the question
+  // it answered, nothing else (no logs, no picture, no camera, no voice), to the same host as 回報問題.
+  async function reportAnswer({question='',answer=''}={}){
+    const id=crypto.randomUUID(),text=String(answer||'').trim().slice(0,400);if(!text)return {ok:false,why:'還沒有教練的回答可以回報。'};
+    const data={schema:1,id,version:APP_VERSION,createdAt:new Date().toISOString(),captureMode:'ai-answer',aiAnswer:{question:String(question||'').trim().slice(0,200),answer:text}};
+    try{
+      const zip=(await reportFiles(data,null,null,null)).find(f=>f.name==='report.zip')?.blob;
+      let target=endpoint;if(!target&&addressFile)target=await publishedEndpoint(win,addressFile);
+      if(!target)return {ok:false,why:'回報服務現在沒有開，晚一點再試。'};
+      const note=`AI 回答回報：${text}`.replace(/\s+/g,' ').slice(0,80);
+      const response=await win.fetch(`${target.replace(/\/$/,'')}/api/report`,{method:'POST',headers:{...hostHeaders(target),'Content-Type':'application/zip','X-Report-Id':id,'X-Report-Note':encodeURIComponent(note)},body:zip});
+      if(!response.ok)return {ok:false,why:response.status===429?'回報太頻繁，請稍後再試。':'回報沒有送出，晚一點再試。'};
+      onEvent('report-answer',{phase:'done'});return {ok:true};
+    }catch{onEvent('report-answer',{phase:'failed'});return {ok:false,why:'回報沒有送出，晚一點再試。'};}
+  }
+  const answerButton=el(doc,'voice-reply-report');
+  answerButton?.addEventListener('click',async()=>{answerButton.disabled=true;const got=await reportAnswer({question:el(doc,'voice-transcript')?.textContent,answer:el(doc,'voice-reply')?.textContent});answerButton.textContent=got.ok?'已回報，謝謝':got.why;setTimeout(()=>{answerButton.disabled=false;answerButton.textContent='回報這句';},4000);});
+  return {reportAnswer,dispose(){disposed=true;if(localURL)win.URL.revokeObjectURL(localURL);localURL=null;link.hidden=true;link.removeAttribute?.('href');}};
 }

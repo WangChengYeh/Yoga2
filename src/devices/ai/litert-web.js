@@ -13,13 +13,17 @@ export { keepStorage, PART_BYTES, cachedModel, corruptModel, forgetModel, import
 
 // step(): which part of the load is running, kept in the bundle's in-flight record, so a page iOS
 // kills mid-load still says where (issue 251: killed at stage model after a cache hit).
-export async function loadLitert(entry, { contextWindow, progress = () => {}, sdk = null, caches, fetch, base, allowDownload = false, note, step = () => {}, engineRead = () => {} } = {}) {
+export async function loadLitert(entry, { contextWindow, progress = () => {}, sdk = null, caches, fetch, base, allowDownload = false, note, step = () => {}, engineRead = () => {}, app = '' /* window.__yoga2App, from the page: a worker has no window */ } = {}) {
   let lib = sdk, wasm = LITERT_WASM_URL;
   step('sdk-import');
   if (!lib) {
     const vendor = new URL(LITERT_VENDOR_URL, base || globalThis.location?.href).href;
     try { lib = await import(/* @vite-ignore */ `${vendor}index.js`); wasm = `${vendor}wasm/`; }
-    catch { lib = await import(/* @vite-ignore */ LITERT_SDK_URL); }
+    catch (error) {
+      // #1579: an app runs only its own code (App Store 2.5.2, Google Play): no program from the CDN; the web page may.
+      if (app || globalThis.__yoga2App) throw Object.assign(new Error('the AI library is not in the app'), { code: 'SDK_NOT_IN_APP', cause: error });
+      lib = await import(/* @vite-ignore */ LITERT_SDK_URL);
+    }
     // In a module worker the library evaluates its Emscripten script with eval, so the script cannot
     // tell where it came from and would look for its .wasm next to the worker: point it at the files.
     globalThis.Module = { locateFile: name => wasm + name };

@@ -168,7 +168,7 @@ export class LocalAIRunner {
       const webFailed=webFailures();
       const localModels=(Array.isArray(globalThis.__yoga2LocalModels)?globalThis.__yoga2LocalModels:[]).flatMap(m=>{try{return [{file:String(m.file),url:new URL(m.url,globalThis.location?.href).href}];}catch{return [];}});
       let allowed=false;try{allowed=globalThis.localStorage?.getItem('yoga2.llm.allowDownload')==='1';}catch{/* private mode */}
-      worker.postMessage({type:'load',webFailed,localModels,allowDownload:allowed,...(modelFile?{modelFile}:{}),contextWindow:this.contextWindow,...(reset?{reset:true}:{})});
+      worker.postMessage({type:'load',...(globalThis.window?.__yoga2App?{app:globalThis.window.__yoga2App}:{}),webFailed,localModels,allowDownload:allowed,...(modelFile?{modelFile}:{}),contextWindow:this.contextWindow,...(reset?{reset:true}:{})});
     }catch(error){if(generation===this.generation){if(error.name==='AbortError')this.disable();else this.fail(aiErrorCode(error,this.diagnostics.stage),error);}}
   }
   cancelReply(reason='cancelled'){
