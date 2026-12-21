@@ -1,4 +1,5 @@
 import { GUIDANCE_TIPS } from '../lesson/guidance.js?v=0.19.130';
+import { inApp } from '../../devices/platform/index.js?v=0.19.130';
 import { LESSONS, COURSE_DURATION, courseFrame } from '../lesson/course.js?v=0.19.130';
 
 const phrases = {
@@ -39,7 +40,7 @@ export function classifyUtterance(text) {
 export function respondToUtterance(text, { state, pose = null, now = 0 }) {
   const intent = classifyUtterance(text), frame = courseFrame(state.time);
   const reply = (message, action = null) => ({ intent, reply: message, action });
-  if (['slow','normal','repeat','pause','resume'].includes(intent) && !state.ready) return reply('教練還沒載入完成，請稍候；也可以重新整理頁面。');
+  if (['slow','normal','repeat','pause','resume'].includes(intent) && !state.ready) return reply(`教練還沒載入完成，請稍候；也可以${inApp() ? '關掉 App 再重新打開' : '重新整理頁面'}。`);
   if (intent === 'hello') return reply('嗨，我在這裡。今天想輕鬆伸展，還是先聊聊怎麼練？準備好可以說開始。');
   if (intent === 'slow') {
     // One step slower each time: 1.5× → 1× → 慢 2× (0.5) → 慢 4× (0.25).
