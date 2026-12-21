@@ -4,9 +4,9 @@
 // show goes on from that spot with nothing jumping (its keys say where she is: it cannot go on from another place).
 // Her steps are the shows' own (show-kit/perform.js): one way of walking everywhere. Where she may go is the physical world
 // only: a floor under the finger about as high as she stands, no wall or thing between, stopping short of it.
-import { performer } from '../../show-kit/perform.js?v=0.19.128';
-import { POSES } from '../../show-kit/poses.js?v=0.19.128';
-import { fillKeys, at } from '../../show-kit/story.js?v=0.19.128';
+import { performer } from '../../show-kit/perform.js?v=0.19.129';
+import { POSES } from '../../show-kit/poses.js?v=0.19.129';
+import { fillKeys, at } from '../../show-kit/story.js?v=0.19.129';
 
 export const WALK = Object.freeze({ speed: 1.1, turn: .5, look: 1.2, clear: .35, step: .35, least: .4 });
 const UP = .7; // a face this upright is a floor
