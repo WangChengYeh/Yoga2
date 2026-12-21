@@ -4,6 +4,8 @@
 // asks the system. In the iPhone app the app does it (ios/Yoga2/PracticeView.swift AwakeBridge: isIdleTimerDisabled);
 // Android's app keeps its screen on by itself (MainActivity FLAG_KEEP_SCREEN_ON); a browser is asked for a screen wake
 // lock, which it takes back whenever the page is hidden, so it is asked again when the page is back and still playing.
+import { frontOf } from './front.js?v=0.19.112';
+
 export function createAwake({ window: win = globalThis.window, document: doc = globalThis.document, onRuntime = () => {} } = {}) {
   const native = win?.webkit?.messageHandlers?.yoga2Awake, locks = win?.navigator?.wakeLock;
   let wanted = false, lock = null, asking = false;
@@ -14,8 +16,8 @@ export function createAwake({ window: win = globalThis.window, document: doc = g
     catch (error) { onRuntime('awake', { phase: 'refused', code: String(error?.name || error).slice(0, 24) }); } // low battery, no permission: the lesson goes on
     finally { asking = false; }
   }
-  const back = () => { if (doc?.visibilityState !== 'hidden') void hold(); };
-  doc?.addEventListener?.('visibilitychange', back);
+  // Back in front (front.js, the one that listens): the browser took the lock away while hidden.
+  const unwatch = doc ? frontOf(doc, win).on({ back: () => void hold() }) : () => {};
   return {
     /** on: something plays that the person watches without touching the screen. */
     set(on) {
@@ -24,6 +26,6 @@ export function createAwake({ window: win = globalThis.window, document: doc = g
       if (on) void hold(); else if (lock) { const was = lock; lock = null; was.release?.().catch?.(() => {}); }
     },
     get on() { return wanted; },
-    dispose() { this.set(false); doc?.removeEventListener?.('visibilitychange', back); },
+    dispose() { this.set(false); unwatch(); },
   };
 }

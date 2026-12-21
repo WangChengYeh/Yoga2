@@ -410,6 +410,7 @@ function animate(now) {
     pose(frame.localTime, frame.lesson.id, down ? crouched(coachMotionAt(frame.lesson.id, frame.localTime), down) : coachMotionAt(frame.lesson.id, frame.localTime));
   }
   awake.set(state.playing || levels?.drivesCoach()); // a lesson or a show plays: the screen stays on (devices/display/awake.js)
+  if (state.playing) defaultMedia?.begun(); // a lesson, however it was started (Tour, Yoga, a level, a spoken 「開始」): the camera and microphone wish (flow/default-media.js)
   levels?.update();
   playMode?.follow(Boolean(levels?.inLevel())); // her pet goes where she is, whoever moved her (the town, a level's show or lesson; issue 1264)
   // The yoga hall's kittens are in the hall only (not on the map, not in a level).

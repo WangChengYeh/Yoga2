@@ -89,7 +89,9 @@ export function setupDefaultMedia({need=()=>({camera:true,mic:true}) /* does the
  el(document,'camera-toggle')?.addEventListener('click',()=>set(!wishStore.value));
  // The first 「開始帶練」 is the wish while nothing was said yet: the camera and the microphone are asked for here, inside the tap,
  // and not when the app opens (media-wish.js). Said before, on or off, it changes nothing.
- for(const id of ['stage-play','play'])el(document,id)?.addEventListener('click',()=>{if(wishStore.decided===false)set(true);});
+ // A lesson that starts any other way (Tour, Yoga, a level, a spoken 「開始」) is the same wish: begun() (app.js, each frame a lesson plays).
+ const begin=()=>{if(wishStore.decided===false)set(true);};
+ for(const id of ['stage-play','play'])el(document,id)?.addEventListener('click',begin);
  for(const id of ['mic-toggle','voice-toggle'])el(document,id)?.addEventListener('click',()=>setMic(!(wishStore.value&&micStore.value)));
  onDocument(document,'click',event=>{prime(event);retryInTap(event);},{capture:true});
  // Any tap: what the wish wants but is closed is started inside the tap, where iPhone allows it (a
@@ -116,6 +118,8 @@ export function setupDefaultMedia({need=()=>({camera:true,mic:true}) /* does the
  const timer=setInterval?.(()=>{if(!document.hidden)check();},everyMs);timer?.unref?.(); // (Node tests: do not keep the process alive)
  refresh();start();
  return {refresh,start,check,set,setMic,
+  /** A lesson has begun, however it was started: while the person has not said yet, that is the wish (media-wish.js). */
+  begun:begin,
   // A show stops listening while it plays and lets go after (the microphone open and the sound used are two things).
   holdMic(on){holdMic=Boolean(on);if(!holdMic)check();},
   get wish(){return wishStore.value;},get micWish(){return wishStore.value&&micStore.value;},

@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import {setupDefaultMedia} from '../src/flow/default-media.js';
 import {mediaWishStore} from '../src/devices/media-wish.js';
@@ -182,4 +183,25 @@ test('first open: a person who turns the camera off and plays is not asked by �
  const c=setupDefaultMedia({document,camera,voice,wishStore,setInterval:()=>null});
  c.set(false);node('stage-play').listeners.click({type:'click'});
  assert.deepEqual(calls,[]);assert.equal(wishStore.value,false);c.dispose();
+});
+
+// The review, 2026-12-21: a lesson started from Tour, Yoga, a level or a spoken 「開始」 (no 開始帶練 tap) opened neither, and no score came.
+test('first open: a lesson started any other way is the wish too (begun)',()=>{
+ const nodes=new Map(),calls=[],saved={};
+ const node=id=>{if(!nodes.has(id))nodes.set(id,{hidden:false,listeners:{},addEventListener(type,fn){this.listeners[type]=fn;}});return nodes.get(id);};
+ const document={hidden:false,getElementById:node,addEventListener(){}};
+ const camera={mediaStatus:{phase:'idle',open:false},start(){calls.push('camera');return new Promise(()=>{});}};
+ const voice={mediaStatus:{phase:'off',active:false},enableListening(){calls.push('voice');}};
+ const wishStore=mediaWishStore(()=>({getItem:k=>saved[k]??null,setItem:(k,v)=>{saved[k]=v;}}),undefined,false);
+ const c=setupDefaultMedia({document,camera,voice,wishStore,setInterval:()=>null});
+ assert.deepEqual(calls,[]);c.begun();assert.deepEqual(calls,['camera','voice']);assert.equal(wishStore.decided,true);
+ c.begun();assert.deepEqual(calls,['camera','voice']);c.dispose();
+ // Said no before: a lesson does not ask.
+ const off=mediaWishStore(()=>({getItem:()=>'off',setItem(){}}),undefined,false),calls2=[];
+ const c2=setupDefaultMedia({document,camera:{...camera,start(){calls2.push('camera');}},voice:{...voice,enableListening(){calls2.push('voice');}},wishStore:off,setInterval:()=>null});
+ c2.begun();assert.deepEqual(calls2,[]);c2.dispose();
+});
+test('the app says begun every frame a lesson plays',()=>{
+ const app=readFileSync(new URL('../src/app.js',import.meta.url),'utf8');
+ assert.match(app,/if \(state\.playing\) defaultMedia\?\.begun\(\);/);
 });

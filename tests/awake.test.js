@@ -12,15 +12,15 @@ test('in the iPhone app the app is told once each way, never the browser', () =>
 });
 
 test('in a browser: a screen wake lock while it plays, asked again when the page is back, let go when it stops', async () => {
-  const events = {}, doc = { visibilityState: 'visible', addEventListener: (n, f) => { events[n] = f; }, removeEventListener() {} };
+  const events = {}, doc = { visibilityState: 'visible', hidden: false, addEventListener: (n, f) => { events[n] = f; }, removeEventListener() {} };
   const made = [], lockOf = () => { const l = { released: false, on: {}, addEventListener(n, f) { this.on[n] = f; }, release: async function () { this.released = true; this.on.release?.(); } }; made.push(l); return l; };
-  const awake = createAwake({ window: { navigator: { wakeLock: { request: async (kind) => { assert.equal(kind, 'screen'); return lockOf(); } } } }, document: doc });
+  const awake = createAwake({ window: { navigator: { wakeLock: { request: async (kind) => { assert.equal(kind, 'screen'); return lockOf(); } } }, addEventListener() {} }, document: doc });
   awake.set(true); await new Promise((r) => setTimeout(r)); assert.equal(made.length, 1);
   made[0].released = true; made[0].on.release();                    // the page was hidden: the browser took it back
-  doc.visibilityState = 'hidden'; events.visibilitychange(); await new Promise((r) => setTimeout(r)); assert.equal(made.length, 1, 'not asked while hidden');
-  doc.visibilityState = 'visible'; events.visibilitychange(); await new Promise((r) => setTimeout(r)); assert.equal(made.length, 2, 'asked again when back');
+  doc.visibilityState = 'hidden'; doc.hidden = true; events.visibilitychange(); await new Promise((r) => setTimeout(r)); assert.equal(made.length, 1, 'not asked while hidden');
+  doc.visibilityState = 'visible'; doc.hidden = false; events.visibilitychange(); await new Promise((r) => setTimeout(r)); assert.equal(made.length, 2, 'asked again when back');
   awake.set(false); await new Promise((r) => setTimeout(r)); assert.equal(made[1].released, true);
-  doc.visibilityState = 'visible'; events.visibilitychange(); await new Promise((r) => setTimeout(r)); assert.equal(made.length, 2, 'not asked when nothing plays');
+  doc.visibilityState = 'visible'; doc.hidden = false; events.visibilitychange(); await new Promise((r) => setTimeout(r)); assert.equal(made.length, 2, 'not asked when nothing plays');
 });
 
 test('a browser that refuses, or has no wake lock: the lesson goes on', async () => {
