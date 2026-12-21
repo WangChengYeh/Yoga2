@@ -1,6 +1,6 @@
 // Every app (iPhone, Android, Mac, Windows) starts at 4K, the plain web page at 2K, and the iPhone web page at 1K:
 // there the AI and the 3D share about 1.5 GB and the 3D kept losing its memory (issue 372).
-import { inApp } from '../platform/index.js?v=0.19.131';
+import { inApp } from '../platform/index.js?v=0.19.132';
 export const iosWeb=w=>!inApp(w)&&(/iPhone|iPad|iPod/.test(w?.navigator?.userAgent||'')||(/Macintosh/.test(w?.navigator?.userAgent||'')&&w?.navigator?.maxTouchPoints>1));
 export const defaultContextWindow=(w=globalThis.window)=>inApp(w)?4096:iosWeb(w)?1024:2048;
 export const DEFAULT_CONTEXT_WINDOW=defaultContextWindow();
