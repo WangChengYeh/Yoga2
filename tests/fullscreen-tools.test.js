@@ -55,3 +55,27 @@ test('fullscreen: 問教練 holds the voice card\'s parts; 課程 the progress a
  assert.ok(ask&&['.voice-dialogue','.voice-commands','.voice-options'].every(k=>holds(ask,k)));assert.ok(['.remaining-row','.timeline','.speed-row'].every(k=>holds(course,k)));
  h.tools.setActive(false);for(const k of Object.keys(voiceParts))delete voiceParts[k];
 });
+
+// issue 1676: the cards moved into the ⋯ menu (課程包, 換教練, 啟用相機與語音) sat beside the studio, were made inert with
+// the rest of the page and only then moved: in the menu they could not be pressed or reached by keyboard.
+test('issue 1676: what moves into the ⋯ menu is not inert; the rest of the page is, and none after',()=>{
+ class N{constructor(id,tag='DIV'){this.id=id;this.tagName=tag;this.children=[];this.parentElement=null;this.inert=false;this.open=false;}
+  get parentNode(){return this.parentElement;}get childNodes(){return this.children;}get nextSibling(){const a=this.parentElement?.children||[];return a[a.indexOf(this)+1]||null;}
+  remove(){const p=this.parentElement;if(p)p.children.splice(p.children.indexOf(this),1);this.parentElement=null;}
+  appendChild(n){n.remove();this.children.push(n);n.parentElement=this;return n;}removeChild(n){n.remove();return n;}
+  insertBefore(n,before){n.remove();const i=before?this.children.indexOf(before):-1;this.children.splice(i<0?this.children.length:i,0,n);n.parentElement=this;return n;}
+  closest(s){for(let at=this;at;at=at.parentElement)if(s==='.studio'&&at.id==='studio')return at;return null;}
+  addEventListener(){}}
+ const body=new N('body'),main=new N('main'),studio=new N('studio'),menu=new N('practice-settings'),panel=new N('practice-settings-content'),header=new N('header');
+ const cards=['pack-card','coach-card','media-startup'].map(id=>new N(id));
+ studio.appendChild(menu);menu.appendChild(panel);main.appendChild(header);main.appendChild(studio);for(const c of cards)main.appendChild(c);body.appendChild(main);
+ const nodes=Object.fromEntries([menu,panel,...cards].map(n=>[n.id,n]));
+ const document={getElementById:id=>nodes[id]||null,querySelector:()=>null,createComment:()=>new N('marker','#comment'),createElement:tag=>new N(tag,tag.toUpperCase())};
+ const tools=setupFullscreenTools({document});
+ tools.setActive(true);
+ assert.equal(header.inert,true,'the page under the 3D is inert');
+ for(const c of cards){assert.ok(c.closest('.studio'),`${c.id} is in the menu`);assert.equal(c.inert,false,`${c.id} in the menu is not inert`);}
+ tools.setActive(false);
+ for(const n of [header,...cards])assert.equal(n.inert,false,n.id);
+ assert.equal(cards[0].parentElement,main,'back in its place');
+});
