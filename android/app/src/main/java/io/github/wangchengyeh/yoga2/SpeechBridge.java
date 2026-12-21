@@ -50,8 +50,8 @@ final class SpeechBridge {
     @JavascriptInterface public int microphonePeak() { return peak; }
     static int peak() { return peak; }
     static void heard(int loudest) { if (loudest > peak) peak = loudest; }
-    /** The recognizer would not take the app's sound: it opens the microphone itself from now on. */
-    private boolean ownMicRefused;
+    /** The recognizer would not take the app's sound: it opens the microphone itself for a few rounds, then the app tries again (#1670). */
+    private final OwnMicRetry ownMicRetry = new OwnMicRetry();
     private boolean ownMic, ready;
     /** Headphones were on when this round started (#1630): the coach's voice cannot reach the microphone. */
     private boolean headphones;
@@ -91,7 +91,7 @@ final class SpeechBridge {
         int id = heldId; heldId = 0; start(id, lang);
     }
     /** The app left the front: give the phone its own sound back. */
-    void pause() { paused = true; call.leaveNow(); }
+    void pause() { paused = true; call.leaveNow(); ownMicRetry.reset(); }
     /** Back in front: a round held for a call that ended meanwhile starts now (#1635). */
     void resume() { paused = false; if (!call.callBusy()) callGaveBack(); }
     private boolean paused;
@@ -132,7 +132,7 @@ final class SpeechBridge {
                 if (ownMic) main.postDelayed(() -> {
                     if (finished || sessionId != id || !ownMic || taken >= RATE * 2L * 5 / 2) return;
                     note("recognizer did not read the app's sound (" + taken + " bytes): the old way");
-                    ownMicRefused = true; mode = "recognizer"; teardown(); start(id, lang);
+                    ownMicRetry.refused(); mode = "recognizer"; teardown(); start(id, lang);
                 }, 4000);
             }
             public void onBeginningOfSpeech() { if (!heard) { heard = true; emit("speechstart", null); } }
@@ -146,13 +146,13 @@ final class SpeechBridge {
                 }
                 // The recognizer would not read the app's sound: once, listen again the old way.
                 if (ownMic && !ready && !heard && error != SpeechRecognizer.ERROR_NO_MATCH && error != SpeechRecognizer.ERROR_SPEECH_TIMEOUT && error != SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) {
-                    ownMicRefused = true; mode = "recognizer"; main.post(() -> { if (!finished && sessionId == id) start(id, lang); }); return;
+                    ownMicRetry.refused(); mode = "recognizer"; main.post(() -> { if (!finished && sessionId == id) start(id, lang); }); return;
                 }
                 boolean silent = error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT;
                 if (silent && !lastText.isEmpty()) finish(true, null);
                 else finish(false, silent ? "no-speech" : error == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS ? "not-allowed" : error == SpeechRecognizer.ERROR_AUDIO ? "audio-capture" : error == SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED || error == SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE ? "language-not-supported" : "network");
             }
-            public void onResults(Bundle results) { String text = best(results); if (text != null) lastText = text; finish(true, null); }
+            public void onResults(Bundle results) { String text = best(results); if (text != null) lastText = text; if (ownMic && !lastText.isEmpty()) ownMicRetry.worked(); finish(true, null); }
             public void onPartialResults(Bundle partial) { String text = best(partial); if (text != null && !text.equals(lastText)) { lastText = text; result(text, false); } }
             public void onEvent(int type, Bundle params) { }
         });
@@ -169,7 +169,7 @@ final class SpeechBridge {
         }
         ready = false;
         headphones = call.headphones();   // #1630: one answer for the round, for the microphone and for EchoGuard
-        ownMic = android.os.Build.VERSION.SDK_INT >= 33 && !ownMicRefused && !headphones && openMicrophone();   // not with headphones on
+        ownMic = android.os.Build.VERSION.SDK_INT >= 33 && !headphones && ownMicRetry.tryOwn() && openMicrophone();   // not with headphones on
         if (ownMic) call.enter();
         if (ownMic) {
             intent.putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE, pipe[0]);

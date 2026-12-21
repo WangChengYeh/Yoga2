@@ -211,6 +211,8 @@ the person's own machine.
    upload -keyalg RSA -keysize 2048 -validity 10000`. Keep it outside the repo.
 2. `android/package.sh --keystore ~/Documents/Claude/keys/yoga2-upload.jks`: it asks the
    password without showing it and prints which key signed the `.aab` → upload the `.aab`.
+   keytool need not be on PATH (`android/find-keytool.sh` looks in JAVA_HOME and beside
+   `java`; without it openssl reads the certificate).
 3. Play App Signing on; the data safety form: as `docs/STORE_ANDROID.md` section 4 (only
    「回報問題」 sends anything; camera and AI stay on the device).
 
