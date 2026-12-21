@@ -1,0 +1,30 @@
+// 現在用力 (#1498, the person, 2026-12-21: 「都要」 — the app shows it too, e.g. 「現在主要用到的肌肉」): the body simulator on the
+// coach as she is now, the muscles working hardest and how hard, a line of the hint bar's lesson turns (devices/bars/hint.js).
+import { simulate } from './simulator.js?v=0.19.93';
+
+export const DEFAULT_WEIGHT_KG = 55, EFFORT_MS = 500, EFFORT_AT = 20;
+/** The muscles at work in words: those at EFFORT_AT % of their strength or more, the hardest first, two at most ('': resting). */
+export function effortText(result) {
+  const m = (result?.muscles || []).filter((x) => x.percent >= EFFORT_AT).slice(0, 2);
+  return m.length ? '現在用力：' + m.map((x) => `${x.joint}${x.muscle}（${x.level}）`).join('、') : '';
+}
+/** positions(name) → her bone's [x, y, z] in her stage (y up); floor: the stage's floor height. Worked out at most every EFFORT_MS. */
+export function createEffort({ positions, floor, weightKg = () => DEFAULT_WEIGHT_KG, now = () => performance.now() }) {
+  let at = -Infinity, text = '';
+  return () => {
+    const t = now(); if (t - at < EFFORT_MS) return text; at = t;
+    try { text = effortText(simulate(positions, { floor: floor(), weightKg: weightKg() })); } catch { text = ''; }
+    return text;
+  };
+}
+/** A coach model's bones in her stage, by name ending (Luna's GLB prefixes its bone names). */
+export function stageBones(model, stage) {
+  const bones = new Map(); let v = null;
+  model.traverse((o) => { if (o.isBone) bones.set(o.name, o); });
+  const find = new Map();
+  return (name) => {
+    let b = find.get(name);
+    if (!b) { for (const [n, o] of bones) if (n.endsWith(name) && (!b || n.length < b.name.length)) b = o; find.set(name, b); }
+    v ??= b.position.clone(); b.getWorldPosition(v); stage.worldToLocal(v); return [v.x, v.y, v.z];
+  };
+}
