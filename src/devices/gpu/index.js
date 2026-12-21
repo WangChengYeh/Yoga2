@@ -7,8 +7,8 @@
 //   scheduler.js, budget.js, policy.js   who goes first, and how much of the card each may use
 //   drawn.js       the pictures the program draws itself, put back after the system took the 3D away
 //   ledger         who has asked for how much, against what this device can give (reserve / release)
-export { createDrawnPictures } from './drawn.js?v=0.19.105';
-export { TEXTURE_LIMITS, textureLimit, fittedSize, textureBytes, fitModelTextures, groupTextureBytes } from './textures.js?v=0.19.105';
+export { createDrawnPictures } from './drawn.js?v=0.19.106';
+export { TEXTURE_LIMITS, textureLimit, fittedSize, textureBytes, fitModelTextures, groupTextureBytes } from './textures.js?v=0.19.106';
 
 /** The system took the 3D away (lost) or gave it back (restored). Returns the removal of both listeners. */
 export function onContext(canvas, { lost = () => {}, restored = () => {} } = {}) {
