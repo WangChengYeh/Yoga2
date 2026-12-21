@@ -9,7 +9,11 @@ test('the camera picture and its skeleton are mirrored together', () => {
   const css = readFileSync(new URL('../src/style.css', import.meta.url), 'utf8');
   const rule = css.match(/\.camera-source\.camera-debug-visible video,\.camera-source\.camera-debug-visible canvas\{[^}]*\}/)?.[0] || '';
   assert.match(rule, /scaleX\(-1\)/, 'the video and the canvas, one rule');
-  assert.match(css, /\.camera-source\.camera-debug-visible canvas\{[^}]*scaleX\(-1\)/, 'the canvas keeps the turn with its own transform');
+  // Every rule that sets a transform on the camera's video or canvas keeps the turn (0.19.108: the canvas's own rule,
+  // transform:translateZ(0), took the turn away from the skeleton while the picture was turned; this check read the wrong rule).
+  const rules = [...css.matchAll(/([^{}]*)\{([^}]*)\}/g)].filter(([, sel, body]) => /camera-source[^,{]*\b(video|canvas)/.test(sel) && /transform\s*:/.test(body));
+  assert.ok(rules.length >= 2, 'the shared rule and the canvas\'s own');
+  for (const [, sel, body] of rules) assert.match(body, /transform:[^;}]*scaleX\(-1\)/, sel.trim().slice(-80));
 });
 
 test('words on the mirrored canvas are drawn turned back', () => {
