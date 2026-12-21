@@ -134,12 +134,16 @@ export function solve(positions, { weightKg = 55, floor = 0 } = {}) {
       const before = angle(sub(P(j.from), J), sub(E, J)), opens = angle(sub(P(j.from), J), add(sub(E, J), mul(unit(v), 1e-3))) > before;
       muscle = j.kind === 'hinge' ? (opens ? j.open : j.close) : j.kind === 'ankle' ? (opens ? '小腿後側' : '脛前肌') : (opens ? '前臂伸肌' : '前臂屈肌');
     } else {
+      // Which way the muscles turn the part beyond, about the body's own axes (not where its end goes: bent forward, the pelvis's
+      // front points down, and a knee pressed down read as forward, the hips' extensors as their flexors, #1498 「有沒有match」).
+      // About the left–right axis: bending (a leg or an arm forward, the trunk or the head forward: legs and arms hang down, the
+      // trunk and head stand up, so the same bend is the other sign); about the front–back axis: out to the side or in.
       const arm = j.kind === 'shoulder' || j.kind === 'neck', left = arm ? chestLeft : hipsLeft, front = arm ? chestFront : pelvisFront;
-      const f = dot(unit(v), front), o = dot(unit(v), j.s === 'Right' ? mul(left, -1) : left);
-      if (j.kind === 'hip') muscle = Math.abs(o) > Math.abs(f) ? (o > 0 ? '臀中肌' : '內收肌') : (f > 0 ? '髂腰肌' : '臀大肌');
-      else if (j.kind === 'shoulder') muscle = Math.abs(o) > Math.abs(f) ? (o > 0 ? '三角肌中束' : '胸大肌') : (f > 0 ? '三角肌前束' : '背闊肌');
-      else if (j.kind === 'trunk') muscle = Math.abs(o) > Math.abs(f) ? '腹斜肌' : (f > 0 ? '腹直肌' : '豎脊肌');
-      else muscle = f > 0 ? '頸前肌群' : '頸後肌群';
+      const turn = unit(mul(held, -1)), bend = dot(turn, left) * (j.kind === 'trunk' || j.kind === 'neck' ? 1 : -1), out = dot(turn, front) * (j.s === 'Right' ? -1 : 1);
+      if (j.kind === 'hip') muscle = Math.abs(out) > Math.abs(bend) ? (out > 0 ? '臀中肌' : '內收肌') : (bend > 0 ? '髂腰肌' : '臀大肌');
+      else if (j.kind === 'shoulder') muscle = Math.abs(out) > Math.abs(bend) ? (out > 0 ? '三角肌中束' : '胸大肌') : (bend > 0 ? '三角肌前束' : '背闊肌');
+      else if (j.kind === 'trunk') muscle = Math.abs(out) > Math.abs(bend) ? '腹斜肌' : (bend > 0 ? '腹直肌' : '豎脊肌');
+      else muscle = bend > 0 ? '頸前肌群' : '頸後肌群';
     }
     const percent = 100 * nm / (STRENGTH[muscle] * weightKg);
     // What presses on the joint (kg): what passes through it from the body beyond (its weight, the floor's pushes) and the

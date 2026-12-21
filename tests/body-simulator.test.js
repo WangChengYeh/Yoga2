@@ -26,7 +26,8 @@ test('#1498: one table of her weight and what touches the floor (rig, gravity ch
 test('#1498: what each part carries, as bodies do', () => {
   let r = sim('y1-mountain', 10);
   assert.ok(Math.abs(on(r, /^Left/) - 50) < 10, `mountain: feet about even (${on(r, /^Left/).toFixed(0)} %)`);
-  assert.ok(r.joints.every((j) => j.level === '輕'), `mountain: every joint light (${r.muscles.map((m) => m.joint + m.percent.toFixed(0)).join(' ')})`);
+  // Her arms a little out from her sides at 10 s: the shoulders hold them (about 20 %); legs and trunk rest on the bones.
+  assert.ok(r.joints.filter((j) => !/[肩肘腕]/.test(j.joint)).every((j) => j.level === '輕') && r.joints.every((j) => j.level !== '重'), `mountain: legs and trunk light, nothing hard (${r.muscles.map((m) => m.joint + m.percent.toFixed(0)).join(' ')})`);
   r = sim('y1-down-dog', 20); const hands = on(r, /Hand/);
   assert.ok(hands > 30 && hands < 55, `down-dog: hands carry 30–55 % (${hands.toFixed(0)})`);
   r = sim('y1-warrior-2', 15); const feet = [on(r, /^Left/), on(r, /^Right/)];
@@ -79,4 +80,15 @@ test('#1498: what presses on the knees and hips, as measured in people', () => {
   assert.ok(j(r, '右膝').times > 2 && j(r, '右膝').times > 2 * j(r, '左膝').times, 'warrior-2: the bent front knee carries most');
   const a = sim('y1-squat', 10, 50), b = sim('y1-squat', 10, 100);
   assert.ok(Math.abs(j(b, '左膝').kg - 2 * j(a, '左膝').kg) < .5, 'twice the weight, twice the load');
+});
+
+// #1498 「跟訓練中的文字有沒有match?」: which muscles hold a pose, by the body's own axes (bent forward, the hips' extensors hold
+// her, not their flexors): the lesson's 主要訓練 where the simulator can see it.
+test('#1498: the hardest-working muscles match the lessons\' 主要訓練 where weight holds the pose', () => {
+  const top = (id, t) => [...new Set(sim(id, t).muscles.map((m) => m.muscle))].slice(0, 4); // the four groups working hardest (left and right are one)
+  assert.deepEqual(['腿後肌群', '臀大肌', '豎脊肌'].filter((m) => top('y1-fold', 12).includes(m)), ['腿後肌群', '臀大肌', '豎脊肌'], 'fold: 腿後肌群、下背');
+  assert.ok(['臀大肌', '股四頭肌', '豎脊肌'].every((m) => top('y1-squat', 10).includes(m)), `squat: 股四頭肌、臀肌、核心 (${top('y1-squat', 10)})`);
+  assert.ok(!top('y1-squat', 10).includes('髂腰肌') && !top('y1-fold', 12).includes('髂腰肌'), 'bent forward the hip flexors do not hold her');
+  assert.equal(top('y1-tree', 20)[0], '臀中肌', 'tree: 臀中肌');
+  assert.ok(top('y1-triangle', 39).includes('腹斜肌'), 'triangle: 側腰');
 });
