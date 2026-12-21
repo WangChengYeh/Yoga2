@@ -17,6 +17,8 @@ export function createPetShop({ pets, pick = pickPicture, say = () => {}, change
       ...(pets.list.length ? [{ text: '放走一隻', side: '從這支手機拿掉', does: () => turn('remove') }] : []), { text: '回上一頁', does: () => turn('main') }];
     if (page === 'town') return [...pets.town.map(t => ({ text: t.name, side: pets.with === t.id ? '現在跟著你' : '按一下帶著走', does: () => bring(t.id, t.name) })), { text: '回上一頁', does: () => turn('main') }];
     if (page === 'remove') return [...pets.list.map(o => ({ text: o.name, side: '按一下放走', does: () => { pets.remove(o.id); tell(`${o.name}放走了。`); page = 'mine'; changed(); return true; } })), { text: '回上一頁', does: () => turn('mine') }];
+    // Where no pet is made from a photo (custom.js): the town's cats and dogs, and none.
+    if (pets.custom === false) return [...pets.town.map(t => ({ text: t.name, side: pets.with === t.id ? '現在跟著你' : '按一下帶著走', does: () => bring(t.id, t.name) })), { text: '不帶寵物', ...(pets.with ? { side: `現在跟著的是${nameOf(pets.with)}` } : { lacks: '現在沒帶' }), does: () => bring(null) }];
     return [
       { text: '① 上傳你家寵物的照片', ...(busy ? { lacks: '送出中' } : pets.room <= 0 ? { lacks: '最多 4 隻' } : { side: '貓或狗，拍清楚全身' }), does: send },
       { text: '我的寵物', side: `${pets.list.filter(o => o.state === 'kept').length} 隻${pets.list.some(o => o.state === 'sent') ? '，有一隻在做' : ''}`, does: () => turn('mine') },
@@ -37,7 +39,7 @@ export function createPetShop({ pets, pick = pickPicture, say = () => {}, change
     chooseById: async () => false,
     heard: () => null,
     tell: t => { if (!busy) tell(t); },
-    enter() { turn('main'); say('歡迎來到寵物店！上傳你家寵物的照片，牠就會跟著你走。'); pets.watch(); },
+    enter() { turn('main'); say(pets.custom === false ? '歡迎來到寵物店！選一隻小鎮的貓狗，牠就會跟著你走。' : '歡迎來到寵物店！上傳你家寵物的照片，牠就會跟著你走。'); pets.watch(); },
     people: async () => ({ me: '', others: [] }),
   };
 }

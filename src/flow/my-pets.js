@@ -22,9 +22,11 @@ export function petOf(data) {
   return { kind: data.kind, look: Object.keys(look).length ? look : data.kind === 'dog' ? TOWN_PETS[3].pet.look : 'orange' };
 }
 
-export function createMyPets({ host = createHost(), storage = globalThis.localStorage, id = newId, later = setTimeout, changed = () => {}, along: onAlong = () => {}, onRuntime = () => {}, onFailure = () => {} } = {}) {
+/** custom: false where no pet is made from a photo (custom.js): the town's cats and dogs only, the host never asked. */
+export function createMyPets({ custom = true, host = createHost(), storage = globalThis.localStorage, id = newId, later = setTimeout, changed = () => {}, along: onAlong = () => {}, onRuntime = () => {}, onFailure = () => {} } = {}) {
   const read = () => { try { const v = JSON.parse(storage?.getItem(MY_PETS_KEY)); return v && Array.isArray(v.list) ? v : null; } catch { return null; } };
-  let { list, with: chosen } = read() || { list: [], with: null }, watching = false; // list: [{ id, state: 'sent' | 'kept' | 'failed', pet?, name, why?, at }]
+  let { list, with: chosen } = read() || { list: [], with: null }, watching = false;
+  if (!custom) { list = []; if (chosen && !TOWN_PETS.some(t => t.id === chosen)) chosen = null; } // list: [{ id, state: 'sent' | 'kept' | 'failed', pet?, name, why?, at }]
   const keep = () => { try { storage?.setItem(MY_PETS_KEY, JSON.stringify({ list, with: chosen })); } catch { /* until the page closes */ } changed(); };
   const petNow = () => (chosen ? TOWN_PETS.find(t => t.id === chosen)?.pet || list.find(o => o.id === chosen && o.state === 'kept')?.pet || null : null);
   async function look(one) {
@@ -39,6 +41,7 @@ export function createMyPets({ host = createHost(), storage = globalThis.localSt
     } catch (error) { onFailure('levels', 'MY_PET_FAILED', { stage: 'look', error }); }
   }
   return {
+    get custom() { return custom; },
     get list() { return list.map(o => ({ ...o })); },
     get town() { return TOWN_PETS.map(t => ({ ...t })); },
     /** The one along: its id ('town:…' or a photo's), or null. */
@@ -48,6 +51,7 @@ export function createMyPets({ host = createHost(), storage = globalThis.localSt
     get room() { return MOST - list.filter(o => o.state !== 'failed').length; },
     /** A photo of one's own pet (a Blob). → { ok, why? } */
     async ask(photo, name = '') {
+      if (!custom) return { ok: false, why: '這裡帶小鎮的貓狗。' };
       if (!photo) return { ok: false, why: '先選一張寵物的照片。' };
       if (this.room <= 0) return { ok: false, why: `最多 ${MOST} 隻，先放走一隻再送。` };
       const mine = id();
@@ -64,6 +68,6 @@ export function createMyPets({ host = createHost(), storage = globalThis.localSt
     },
     /** Let one go: off this device. */
     remove(gone) { list = list.filter(o => o.id !== gone); if (chosen === gone) { chosen = null; onAlong(null); } keep(); },
-    watch() { if (watching) return; watching = true; const again = async () => { for (const one of list.filter(o => o.state === 'sent' && HEX.test(o.id))) await look(one); if (list.some(o => o.state === 'sent')) later(again, EVERY); else watching = false; }; later(again, 0); },
+    watch() { if (!custom || watching) return; watching = true; const again = async () => { for (const one of list.filter(o => o.state === 'sent' && HEX.test(o.id))) await look(one); if (list.some(o => o.state === 'sent')) later(again, EVERY); else watching = false; }; later(again, 0); },
   };
 }

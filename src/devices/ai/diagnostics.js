@@ -3,7 +3,7 @@ export const AI_STAGE_NAMES={idle:'尚未啟動',environment:'瀏覽器環境',a
 const descriptions={
  INSECURE_CONTEXT:'頁面不是安全環境，瀏覽器可能不開放 WebGPU。請用 HTTPS 開啟正式網站。',
  WEBGPU_UNAVAILABLE:'瀏覽器沒有提供 navigator.gpu（WebGPU），無法在瀏覽器裡執行本機 AI。',
- MODEL_NEEDS_OK:'本機 AI 需要先下載 AI 模型（手機 App 約 2 GB、網頁版約 0.5 GB，建議用 Wi-Fi，只下載一次）。按「允許下載 AI 模型」才會開始；已經有模型檔可以按「從本機檔案載入」。基本語音指令現在就能用。',
+ MODEL_NEEDS_OK:'本機 AI 需要先下載 AI 模型（檔案很大，大小寫在按鈕上；建議用 Wi-Fi，只下載一次）。按「允許下載 AI 模型」才會開始；已經有模型檔可以按「從本機檔案載入」。基本語音指令現在就能用。',
  MODEL_FILE_WRONG:'這個檔案不是網頁版的 AI 模型檔。',
  MODEL_FILE_SAVE:'模型檔存不進這個瀏覽器（空間可能不夠）。',
  GEMMA_NO_F16:'本機 AI 需要顯示晶片支援 WebGPU 的 16 位元運算（shader-f16），這個瀏覽器或裝置沒有，所以不使用 AI；基本語音指令仍可使用。',

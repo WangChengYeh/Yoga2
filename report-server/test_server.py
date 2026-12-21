@@ -642,7 +642,32 @@ class TunnelTest(unittest.TestCase):
         blob = next(b for p, m, b in calls if p == 'git/blobs')
         self.assertEqual(json.loads(base64.b64decode(blob['content'])), {'url': 'https://abc-def.trycloudflare.com', 'urls': ['https://abc-def.trycloudflare.com'], 'at': '2026-12-13T00:00:00Z'})
         self.assertEqual(next(b for p, m, b in calls if p == 'git/commits')['parents'], [])
-        self.assertEqual(calls[-1], ('git/refs', 'POST', {'ref': 'refs/heads/report-url', 'sha': 'sha3'}))
+        commit = next(i for i, (p, m, b) in enumerate(calls) if p == 'git/commits') + 1
+        self.assertEqual(calls[-1], ('git/refs', 'POST', {'ref': 'refs/heads/report-url', 'sha': f'sha{commit}'}))
+
+    def test_publish_also_writes_the_file_on_main_for_pages(self):
+        import tunnel
+        calls = []
+
+        class Fake:
+            def call(self, path, method='GET', body=None):
+                calls.append((path, method, body))
+                return {'sha': 'old'}
+        tunnel.publish(Fake(), ['https://a.ngrok-free.dev', 'https://b.trycloudflare.com'], now='2026-12-21T00:00:00Z')
+        self.assertEqual(calls[0], ('contents/report-url.json?ref=main', 'GET', None))
+        path, method, body = calls[1]
+        self.assertEqual((path, method, body['branch'], body['sha']), ('contents/report-url.json', 'PUT', 'main', 'old'))
+        self.assertEqual(json.loads(base64.b64decode(body['content']))['urls'], ['https://a.ngrok-free.dev', 'https://b.trycloudflare.com'])
+
+        class Down:
+            def call(self, path, method='GET', body=None):
+                if path.startswith('contents/'):
+                    raise tunnel.ReportError(502, 'main not written')
+                calls.append((path, method, body))
+                return {'sha': 'x'}
+        calls.clear()
+        tunnel.publish(Down(), 'https://c.trycloudflare.com')
+        self.assertTrue(any(p == 'git/blobs' for p, m, b in calls), 'the branch copy is still written')
 
     def test_issue_687_bad_diagnostics_are_refused_before_github(self):
         for text in ('[]', '"x"', '3', json.dumps({'failures': {'failures': 'nope'}, 'voice': [], 'viewport': 'x'})):
