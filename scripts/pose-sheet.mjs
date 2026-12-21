@@ -39,6 +39,7 @@ import * as THREE from 'three';
 import { createPracticeScene, loadCoachModel } from './devices/display/scene.js${V}';
 import { prepareStandingCoach } from './coach/lesson/rig.js${V}';
 import { ALL_LESSONS } from './coach/lesson/course.js${V}';
+import { simulate } from './coach/body/simulator.js${V}';
 import { dressTwin, paintTexel, twinRegions, TWINS } from './show-kit/twin.js${V}';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 ${(await readFile('tests/helpers/pose-frames.js', 'utf8')).replace('export function', 'function')}
@@ -54,13 +55,19 @@ const AT = ${JSON.stringify(arg('at') ? arg('at').split(',') : null)};
 const list = AT ? AT.map((a) => { const [id, time] = a.split('@'); return { id, time: +time, name: ALL_LESSONS[id].name }; }) : poseFrames(ALL_LESSONS).filter(f => !ONLY || ONLY.includes(f.id));
 // --focus RightLeg: the last picture looks close at that joint instead of the chest (#1494 「膝蓋邊的弧度」).
 const FOCUS = ${JSON.stringify(arg('focus') ?? null)};
+// --sim 55: the body simulator (#1498) on every picture: what each part on the floor carries (kg) and the hardest-working muscles.
+const SIM = ${JSON.stringify(arg('sim') ? +arg('sim') : null)};
 const views = [['正面', [0, .05, 1], 1], ['左前 45°', [.7, .05, .7], 1], ['側面', [1, .05, 0], 1], FOCUS ? [FOCUS + ' 近看', [.5, .15, 1], 4] : ['胸口、腋下', [0, .02, 1], 2.6]];
 // One sheet per person: every lesson pose, a row each.
 function drawSheet(who, pose, label) {
   const sheet = document.createElement('canvas'); sheet.width = W * views.length; sheet.height = (H + 34) * list.length;
   const g = sheet.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, sheet.width, sheet.height);
+  const bone = (n) => { let b; who.traverse((o) => { if (o.isBone && o.name.endsWith(n) && (!b || o.name.length < b.name.length)) b = o; }); return b; };
+  const at = (n) => bone(n).getWorldPosition(new THREE.Vector3()).toArray();
+  who.updateMatrixWorld(true); const floor = Math.min(at('LeftToeBase')[1], at('RightToeBase')[1]) - .02; // as the gravity check (#1496)
   list.forEach((f, row) => {
     pose(f.time, f.id); who.updateMatrixWorld(true);
+    const sim = SIM ? simulate(at, { weightKg: SIM, floor }) : null;
     const chest = new THREE.Vector3(); who.getObjectByName('Spine2')?.getWorldPosition(chest);
     const box = new THREE.Box3().setFromObject(who, true), c = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3());
     const top = row * (H + 34); g.fillStyle = '#123'; g.font = '20px sans-serif'; g.fillText((label ? label + '　' : '') + f.name + '　' + f.id + '　' + f.time + ' 秒', 8, top + 24);
@@ -74,7 +81,15 @@ function drawSheet(who, pose, label) {
       camera.fov = 35; camera.aspect = W / H; camera.near = .02; camera.updateProjectionMatrix();
       camera.position.copy(focus).addScaledVector(dir, dist); camera.lookAt(focus); renderer.render(scene, camera);
       g.drawImage(renderer.domElement, col * W, top + 34); g.fillStyle = '#555'; g.font = '15px sans-serif'; g.fillText(vl, col * W + 8, top + 34 + H - 10);
+      if (sim) for (const c of sim.contacts) {
+        const p = new THREE.Vector3(...c.at).project(camera), x = col * W + (p.x + 1) / 2 * W, y = top + 34 + (1 - p.y) / 2 * H;
+        if (p.z > 1 || x < col * W || x > (col + 1) * W) continue;
+        g.beginPath(); g.arc(x, y, 4 + Math.sqrt(c.percent) * 1.6, 0, Math.PI * 2); g.fillStyle = 'rgba(230,60,40,.45)'; g.fill();
+        g.fillStyle = '#a01e10'; g.font = 'bold 13px sans-serif'; g.fillText(`${c.kg.toFixed(0)}kg`, x + 6, y - 6);
+      }
     });
+    if (sim) { g.fillStyle = '#123'; g.font = '16px sans-serif';
+      g.fillText(`體重 ${SIM} kg　` + (sim.muscles.slice(0, 3).map((m) => `${m.joint}${m.muscle} ${m.percent.toFixed(0)}%${m.level}`).join('、') || '放鬆'), W * 2 - 40, top + 24); }
   });
   return sheet.toDataURL('image/png');
 }
