@@ -60,8 +60,9 @@ export class Speaker {
   audioFailure(code){
     this.audioBlocked=true;this.audioPrimed=false;this.lastAudioError=code;
     // In words for the person (#1577: 「瀏覽器回報」 and a code in brackets were a developer's); the code stays in the diagnostics.
-    const reason=code==='not-allowed'?'還沒有允許播放聲音':code==='start-timeout'?'聲音沒有開始播放':'聲音播放中斷了';
-    const message=`教練的聲音沒有播出來：${reason}。文字已保留；會自己再試，點畫面任何地方也會重播這句。`;
+    const reason=code==='not-allowed'?'還沒有允許播放聲音':code==='start-timeout'?'聲音沒有開始播放':code==='language-unavailable'?'這支手機的語音引擎沒有中文':'聲音播放中斷了';
+    // #1631: retrying cannot help; the person adds a Chinese voice in the phone's settings.
+    const message=code==='language-unavailable'?`教練的聲音沒有播出來：${reason}。文字已保留；請到手機的「設定 → 文字轉語音」下載中文（台灣）語音，或安裝 Google 語音服務。`:`教練的聲音沒有播出來：${reason}。文字已保留；會自己再試，點畫面任何地方也會重播這句。`;
     this.p.onAudioState({blocked:true,code,message});return message;
   }
   /** Whatever is being said is dropped, without the end-of-sentence steps (the conversation is stopping). */
@@ -134,7 +135,7 @@ export class Speaker {
       const failed={text:String(text),kind:failedKind,rate,at:Date.now()};
       this.cancelSpeech(failedKind);this.failedSpeech=failed;const message=this.audioFailure(code);
       // Tried again by itself once (not when the browser wants a tap: that waits for the next tap).
-      if(!retry&&code!=='not-allowed'&&!this.audioNeedsGesture){this.again=failed;this.p.timer(()=>{this.again=null;if(this.failedSpeech===failed&&!this.utterance)this.retryAudio();},1500);}
+      if(!retry&&code!=='not-allowed'&&code!=='language-unavailable'&&!this.audioNeedsGesture){this.again=failed;this.p.timer(()=>{this.again=null;if(this.failedSpeech===failed&&!this.utterance)this.retryAudio();},1500);}
       this.p.onSpeechError(failedKind,{code,message});try{this.p.onFailure('speech',code,{stage:'speak',context:{audio:this.lastAudioSnapshot,rate}});}catch{/* diagnostics only */}this.p.emit('error',message);
     };
     let watchdog=this.p.timer(()=>fail('start-timeout'),10000);this.speechTimer=watchdog;

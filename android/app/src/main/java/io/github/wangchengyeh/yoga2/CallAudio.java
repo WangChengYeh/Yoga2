@@ -20,7 +20,7 @@ final class CallAudio {
     private final Context context;
     private final AudioManager audio;
     private final Handler main = new Handler(Looper.getMainLooper());
-    private final Runnable leave = this::leaveNow;
+    private final Runnable leave = this::leaveAfterSentence;
     private final Runnable level = this::setCoachLevel;
     private void setCoachLevel() {
         if (!active || phoneVolume >= 0) return;
@@ -60,6 +60,9 @@ final class CallAudio {
 
     /** A sentence ended: the page usually listens again at once, so wait a moment before leaving. */
     void leaveSoon() { main.removeCallbacks(leave); main.postDelayed(leave, 4000); }
+    /** #1634: the sentence being said was started as call audio; leaving now would move it to the earpiece or make it quiet on
+     *  some phones. Wait for its end (looked at again each second), then leave. */
+    private void leaveAfterSentence() { if (TtsBridge.speaking) { main.postDelayed(leave, 1000); return; } leaveNow(); }
 
     /** Listening is over (off, in the background, closed): the phone gets its own sound back. */
     void leaveNow() {
@@ -79,5 +82,18 @@ final class CallAudio {
     }
 
     boolean active() { return active; }
+
+    /** #1630: headphones on (Bluetooth, wired, USB): the coach's voice cannot reach the microphone, so no call mode is needed,
+     *  and staying out of it keeps Bluetooth in high quality and the volume keys on the music. */
+    boolean headphones() {
+        try {
+            for (AudioDeviceInfo d : audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS)) switch (d.getType()) {
+                case AudioDeviceInfo.TYPE_BLUETOOTH_A2DP: case AudioDeviceInfo.TYPE_BLE_HEADSET: 
+                case AudioDeviceInfo.TYPE_WIRED_HEADPHONES: case AudioDeviceInfo.TYPE_WIRED_HEADSET: case AudioDeviceInfo.TYPE_USB_HEADSET: return true;
+                default: break;
+            }
+        } catch (Exception ignored) { }
+        return false;
+    }
     private SharedPreferences prefs() { return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE); }
 }
