@@ -111,12 +111,14 @@ final class CallAudio {
 
     boolean active() { return active; }
 
-    /** #1630: headphones on (Bluetooth, wired, USB): the coach's voice cannot reach the microphone, so no call mode is needed,
-     *  and staying out of it keeps Bluetooth in high quality and the volume keys on the music. */
+    /** #1630 / #1660: headphones on: the coach's voice cannot reach the microphone, so no call mode is needed (and the volume
+     *  keys stay on the music). Only what is surely worn: wired, USB, an LE Audio headset, a hearing aid. Classic Bluetooth
+     *  (A2DP, SCO) is a headset, a speaker or a car alike, and telling them apart needs a Bluetooth permission the app does not
+     *  ask for: a speaker or a car plays the coach into the room, so classic Bluetooth keeps call mode and echo cancel. */
     boolean headphones() {
         try {
             for (AudioDeviceInfo d : audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS)) switch (d.getType()) {
-                case AudioDeviceInfo.TYPE_BLUETOOTH_A2DP: case AudioDeviceInfo.TYPE_BLE_HEADSET: 
+                case AudioDeviceInfo.TYPE_BLE_HEADSET: case AudioDeviceInfo.TYPE_HEARING_AID:
                 case AudioDeviceInfo.TYPE_WIRED_HEADPHONES: case AudioDeviceInfo.TYPE_WIRED_HEADSET: case AudioDeviceInfo.TYPE_USB_HEADSET: return true;
                 default: break;
             }

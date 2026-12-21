@@ -53,6 +53,8 @@ final class SpeechBridge {
     /** The recognizer would not take the app's sound: it opens the microphone itself from now on. */
     private boolean ownMicRefused;
     private boolean ownMic, ready;
+    /** Headphones were on when this round started (#1630): the coach's voice cannot reach the microphone. */
+    private boolean headphones;
 
     /** How the microphone is opened now: "echo-cancel" (the app records, canceller on), "call-mode" (no canceller), "recognizer" (the recognizer's own). */
     @JavascriptInterface public String microphone() { return usedLocal ? LocalSpeech.mode : mode; }
@@ -166,7 +168,8 @@ final class SpeechBridge {
             try { SpeechRecognizer helper = SpeechRecognizer.createOnDeviceSpeechRecognizer(activity); helper.triggerModelDownload(intent); helper.destroy(); } catch (Exception ignored) { }
         }
         ready = false;
-        ownMic = android.os.Build.VERSION.SDK_INT >= 33 && !ownMicRefused && !call.headphones() && openMicrophone();   // #1630: not with headphones on
+        headphones = call.headphones();   // #1630: one answer for the round, for the microphone and for EchoGuard
+        ownMic = android.os.Build.VERSION.SDK_INT >= 33 && !ownMicRefused && !headphones && openMicrophone();   // not with headphones on
         if (ownMic) call.enter();
         if (ownMic) {
             intent.putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE, pipe[0]);
@@ -266,9 +269,8 @@ final class SpeechBridge {
 
     private void result(String text, boolean isFinal) {
         // #1629: Android 12 listens through the recognition service's own microphone, with no echo cancel, and the coach does
-        // not play as call audio: while she speaks, a short command heard is most likely hers (「暫停」「繼續」 in her own
-        // lines). Dropped; longer sentences go to the page's echo filter as before.
-        if (!ownMic && local == null && TtsBridge.speaking && text.replaceAll("\\s", "").length() <= 4) { note("short words while the coach speaks, no echo cancel: dropped"); return; }
+        // not play as call audio: while she speaks, a short command heard is most likely hers. Not with headphones (#1630).
+        if (EchoGuard.drop(ownMic || local != null, headphones, TtsBridge.speaking, text)) { note("short words while the coach speaks, no echo cancel: dropped"); return; }
         try { JSONObject o = new JSONObject(); o.put("transcript", text); o.put("isFinal", isFinal); o.put("confidence", 0.9); send("result", o); } catch (Exception ignored) { }
     }
 
