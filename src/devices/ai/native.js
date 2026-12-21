@@ -68,7 +68,7 @@ export function createNativeWorker(bridge,{manifest=loadManifest}={}){
         const label=running?(running.backend==='system'?running.label:`${running.label} · ${String(info?.backend||running.backend).toUpperCase()}`):(info?.size||null);
         send({type:'model-info',modelId:running?.model||info?.modelId||'native',cacheBackend:`native:${info?.backend||'unknown'}`,contextWindow:info?.contextWindow||data.contextWindow,size:label,bytes:running&&running.backend!=='system'?Number(info?.bytes)||Number(running.bytes)||0:0}); // what the app measured, else the list's size (issue 1189)
         send({type:'ready'});
-      }catch(error){send({type:'error',stage:'model',code:nativeCode(error,'NATIVE_LLM_LOAD_FAILED'),error:nativeDetail(error)});}
+      }catch(error){send({type:'error',stage:'model',code:nativeCode(error,'NATIVE_LLM_LOAD_FAILED'),error:nativeDetail(error),...(error?.bytes?{bytes:Number(error.bytes)}:{})});} // bytes: the download the button asks for (#1571)
       return;
     }
     if(data.type==='ask'){
