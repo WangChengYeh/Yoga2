@@ -8,8 +8,8 @@
 // none arrives. One pushed back keeps its bytes and goes on after.
 // Asked for early: src/flow/early.js asks for Luna before the app's code is here; levels are asked for from the yoga hall.
 // This folder imports nothing outside itself, so early.js can be the first thing that runs.
-import { createFile, contentStamp, httpError, pauseFor } from './file.js?v=0.19.128';
-import { createStore } from './store.js?v=0.19.128';
+import { createFile, contentStamp, httpError, pauseFor } from './file.js?v=0.19.129';
+import { createStore } from './store.js?v=0.19.129';
 /** #1595: how long one try of a small file may take. */
 export const SMALL_WAIT_MS = 15000;
 /** The caller's signal, ended also after ms (when the browser has AbortSignal.timeout); null when there is neither. */
@@ -19,7 +19,7 @@ export function waitLimit(signal, ms) {
   if (!signal) return timer;
   return AbortSignal.any ? AbortSignal.any([signal, timer]) : signal;
 }
-export { contentStamp } from './file.js?v=0.19.128';
+export { contentStamp } from './file.js?v=0.19.129';
 
 export const NOW = 0, SOON = 1, LATER = 2;
 const PAUSED = Symbol('pushed back');
