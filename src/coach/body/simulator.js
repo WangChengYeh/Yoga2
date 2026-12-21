@@ -9,6 +9,9 @@
 //   4. Which muscles hold it, and how hard: the way the joint is pushed says the muscle group; the strength is the turning force
 //      against what women's muscles there give at most (isometric, per kg of body weight; approximate values from the literature:
 //      Harbo et al. 2012, Eur J Appl Physiol, 178 healthy subjects; knee extensors ≈ 2.2 N·m/kg, PMC8554160). 輕 < 20 %, 中 to 40 %, 重 above.
+//   5. (#1498 「肌肉的力量模型？」, the person chose A + B + E) A: what a muscle gives depends on its joint's angle (BY_ANGLE);
+//      B: the muscles a pose pulls long, 伸展 (STRETCH); E: holding a twist, the obliques (TWIST_STIFF). Not modelled: balance (the
+//      small sway of standing), movement (inertia), muscles working against each other to steady a joint.
 // positions(name) → [x, y, z] in metres, y up (the rig's bones). Nothing here knows three.js.
 
 const G = 9.81;
@@ -58,6 +61,33 @@ export const JOINTS = Object.freeze([...LEG('Left', '左'), ...LEG('Right', '右
   { joint: '腰', at: 'Spine', beyond: ['中軀幹', '上軀幹', '頭頸', '左上臂', '左前臂', '左手', '右上臂', '右前臂', '右手'], parts: ['Spine2', 'Head', 'LeftHand', 'LeftHandMiddle1', 'RightHand', 'RightHandMiddle1'], end: 'Neck', kind: 'trunk' },
   { joint: '頸', at: 'Neck', beyond: ['頭頸'], parts: ['Head'], end: 'Head', kind: 'neck' }]);
 
+const deg = (r) => r * 180 / Math.PI, side2 = (fn) => [fn('Left', 1), fn('Right', -1)];
+/** Her joints' angles (degrees), from the bones alone: [left, right] where there are two.
+ *  hipFlex: the thigh forward of her pelvis (0 standing, 90 sitting; below 0 behind); hipOut: out to the side; knee, elbow: bent
+ *  (0 straight); ankle: the foot up toward the shin (0 as she stands, below 0 pointed); shoulder: the arm raised (0 at her side,
+ *  180 overhead; below 0 behind); trunk: bent forward at the waist (below 0 back); side: bent sideways; twist: the chest turned
+ *  against the pelvis. */
+export function jointAngles(P) {
+  const hipsLeft = unit(sub(P('LeftUpLeg'), P('RightUpLeg'))), pelvisUp = unit(sub(P('Spine'), P('Hips'))), pelvisFront = unit(cross(hipsLeft, pelvisUp));
+  const chestLeft = unit(sub(P('LeftArm'), P('RightArm'))), chestUp = unit(sub(P('Neck'), P('Spine2'))), chestFront = unit(cross(chestLeft, chestUp));
+  const bend = (a, b, c) => 180 - deg(angle(sub(P(a), P(b)), sub(P(c), P(b))));
+  const flat = (v) => sub(v, mul(pelvisUp, dot(v, pelvisUp)));
+  const cl = flat(chestLeft);
+  return {
+    hipFlex: side2((s) => { const t = sub(P(`${s}Leg`), P(`${s}UpLeg`)); return deg(Math.atan2(dot(t, pelvisFront), -dot(t, pelvisUp))); }),
+    hipOut: side2((s, k) => { const t = unit(sub(P(`${s}Leg`), P(`${s}UpLeg`))); return deg(Math.asin(Math.max(-1, Math.min(1, k * dot(t, hipsLeft))))); }),
+    knee: side2((s) => bend(`${s}UpLeg`, `${s}Leg`, `${s}Foot`)),
+    ankle: side2((s) => ANKLE_REST - deg(angle(sub(P(`${s}Leg`), P(`${s}Foot`)), sub(P(`${s}ToeBase`), P(`${s}Foot`))))),
+    shoulder: side2((s) => { const u = sub(P(`${s}ForeArm`), P(`${s}Arm`)), up = deg(angle(u, mul(chestUp, -1))); return dot(u, chestFront) < -.02 * len(u) && up < 90 ? -up : up; }),
+    elbow: side2((s) => bend(`${s}Arm`, `${s}ForeArm`, `${s}Hand`)),
+    trunk: deg(Math.atan2(dot(chestUp, pelvisFront), dot(chestUp, pelvisUp))),
+    side: deg(Math.asin(Math.max(-1, Math.min(1, dot(chestUp, hipsLeft))))),
+    twist: deg(Math.atan2(dot(cross(unit(flat(hipsLeft)), unit(cl)), pelvisUp), dot(unit(flat(hipsLeft)), unit(cl)))),
+  };
+}
+// Her shin to her foot as she stands (the rig's ankle to the ball of the foot), so ankle reads 0 standing.
+const ANKLE_REST = 108;
+
 /** Women's isometric strength at most, N·m per kg of body weight (approximate; see the top). */
 export const STRENGTH = Object.freeze({ 小腿後側: 1.4, 脛前肌: .45, 股四頭肌: 2.2, 腿後肌群: 1.04, 臀大肌: 2.0, 髂腰肌: 1.6, 臀中肌: 1.2, 內收肌: 1.2,
   豎脊肌: 2.6, 腹直肌: 1.7, 腹斜肌: 1.6, 三角肌前束: .65, 背闊肌: .8, 三角肌中束: .6, 胸大肌: .9, 肱三頭肌: .5, 肱二頭肌: .6, 前臂屈肌: .15, 前臂伸肌: .15, 頸後肌群: .35, 頸前肌群: .25 });
@@ -65,6 +95,48 @@ export const STRENGTH = Object.freeze({ 小腿後側: 1.4, 脛前肌: .45, 股�
  *  and that pull presses the joint together (#1498 「膝蓋受力？」). */
 export const PULL_ARM = Object.freeze({ 小腿後側: .05, 脛前肌: .04, 股四頭肌: .045, 腿後肌群: .03, 臀大肌: .06, 髂腰肌: .05, 臀中肌: .05, 內收肌: .05,
   豎脊肌: .05, 腹直肌: .1, 腹斜肌: .08, 三角肌前束: .03, 背闊肌: .04, 三角肌中束: .03, 胸大肌: .04, 肱三頭肌: .02, 肱二頭肌: .035, 前臂屈肌: .015, 前臂伸肌: .015, 頸後肌群: .03, 頸前肌群: .02 });
+// A. What a muscle gives depends on how bent its joint is (its length: the force–length curve of the Hill muscle model OpenSim
+// uses). Each group's share of its most (STRENGTH) along the angle that sets its length, from torque–angle measurements (shapes,
+// roughly: knee extensors strongest about 60–70° bent, knee flexors near straight, hip extensors deep in flexion, …).
+export const BY_ANGLE = Object.freeze({
+  股四頭肌: ['knee', [[0, .6], [30, .8], [65, 1], [90, .9], [120, .65], [160, .5]]], 腿後肌群: ['knee', [[0, 1], [30, .95], [60, .8], [90, .6], [130, .45]]],
+  臀大肌: ['hipFlex', [[-20, .55], [0, .7], [45, .9], [90, 1], [130, .95]]], 髂腰肌: ['hipFlex', [[-20, 1], [0, 1], [45, .85], [90, .65], [130, .5]]],
+  臀中肌: ['hipOut', [[-10, 1], [0, .95], [30, .7], [60, .5]]], 內收肌: ['hipOut', [[0, .85], [30, 1], [60, .85]]],
+  小腿後側: ['ankle', [[-40, .5], [0, .85], [15, 1], [40, 1]]], 脛前肌: ['ankle', [[-40, 1], [0, .9], [25, .7]]],
+  肱二頭肌: ['elbow', [[0, .6], [60, .9], [90, 1], [120, .85], [160, .6]]], 肱三頭肌: ['elbow', [[0, .7], [45, .9], [90, 1], [150, .8]]],
+  三角肌前束: ['shoulder', [[0, 1], [90, .8], [180, .55]]], 三角肌中束: ['shoulder', [[0, 1], [90, .8], [180, .6]]],
+  豎脊肌: ['trunk', [[0, .8], [30, .95], [60, 1]]] });
+const along = (pts, x) => { if (x <= pts[0][0]) return pts[0][1]; for (let i = 1; i < pts.length; i++) if (x <= pts[i][0]) { const [a, p] = pts[i - 1], [b, q] = pts[i]; return p + (q - p) * (x - a) / (b - a); } return pts.at(-1)[1]; };
+const sideOf = (joint) => (joint.startsWith('左') ? 0 : joint.startsWith('右') ? 1 : -1);
+const pick = (v, i) => (Array.isArray(v) ? v[Math.max(0, i)] : v);
+/** The share of its most a muscle group gives at these angles (1 where not known). */
+export function byAngle(muscle, a, i) { const f = BY_ANGLE[muscle]; return f ? along(f[1], pick(a[f[0]], i)) : 1; }
+
+// B. Stretched: a muscle pulled long gives a pull without being asked (the passive force–length curve): 伸展. How far each group
+// is past where it starts to be pulled long, to the end of an ordinary range (0–100 %), from the angles that set its length
+// (the two-joint ones, both: the hamstrings by the hip bent with the knee straight, the calf by the foot up with the knee straight).
+export const STRETCH = Object.freeze({
+  腿後肌群: [(a, i) => a.hipFlex[i] - a.knee[i], 50, 100], 小腿後側: [(a, i) => a.ankle[i] - a.knee[i] / 3, 5, 25],
+  髂腰肌: [(a, i) => -a.hipFlex[i], 5, 25], 股四頭肌: [(a, i) => a.knee[i] - a.hipFlex[i], 100, 150], 臀大肌: [(a, i) => a.hipFlex[i], 90, 130],
+  內收肌: [(a, i) => a.hipOut[i], 25, 55], 脛前肌: [(a, i) => -a.ankle[i], 20, 50], 背闊肌: [(a, i) => a.shoulder[i], 140, 180],
+  胸大肌: [(a, i) => -a.shoulder[i], 10, 40], 腹斜肌: [(a) => Math.max(Math.abs(a.twist), Math.abs(a.side)), 10, 45],
+  腹直肌: [(a) => -a.trunk, 10, 30], 豎脊肌: [(a) => a.trunk, 20, 60] });
+const TWO = new Set(['腿後肌群', '小腿後側', '髂腰肌', '股四頭肌', '臀大肌', '內收肌', '脛前肌', '背闊肌', '胸大肌']);
+/** How stretched each group is: [{ muscle, side, percent }], the ones pulled long at all. */
+export function stretches(a) {
+  const out = [];
+  for (const [muscle, [fn, from, to]] of Object.entries(STRETCH))
+    for (const [i, side] of TWO.has(muscle) ? [[0, '左'], [1, '右']] : [[0, '']]) {
+      const percent = Math.max(0, Math.min(100, 100 * (fn(a, i) - from) / (to - from)));
+      if (percent > 0) out.push({ muscle, side, percent });
+    }
+  return out.sort((x, y) => y.percent - x.percent);
+}
+
+// E. Holding a twist: gravity does not turn her about her own long axis; she turns herself, and her obliques hold the turn against
+// the stiffness of the trunk's tissues (about 0.5 N·m a degree, roughly; passive trunk torsion).
+export const TWIST_STIFF = .5;
+
 export const level = (percent) => (percent < 20 ? '輕' : percent < 40 ? '中' : '重');
 
 // What each joint can hold at most, N·m per kg of body weight (its strongest way, roughly; for sharing the floor's pushes).
@@ -127,6 +199,7 @@ export function solve(positions, { weightKg = 55, floor = 0 } = {}) {
   const unbalanced = total ? Math.hypot(got[0] / total - c[0], got[2] / total - c[2]) : null;
   const P = positions, hipsLeft = unit(sub(P('LeftUpLeg'), P('RightUpLeg'))), chestLeft = unit(sub(P('LeftArm'), P('RightArm')));
   const pelvisFront = unit(cross(hipsLeft, unit(sub(P('Spine'), P('Hips'))))), chestFront = unit(cross(chestLeft, unit(sub(P('Neck'), P('Spine2')))));
+  const ang = jointAngles(P);
   const joints = per.map(({ j, J, t }) => {
     const held = on.reduce((s, x, k) => (j.parts.includes(x.bone) ? add(s, cross(sub(x.at, J), push[k])) : s), t), nm = len(held), E = P(j.end), v = cross(mul(held, -1), sub(E, J));
     let muscle;
@@ -145,21 +218,26 @@ export function solve(positions, { weightKg = 55, floor = 0 } = {}) {
       else if (j.kind === 'trunk') muscle = Math.abs(out) > Math.abs(bend) ? '腹斜肌' : (bend > 0 ? '腹直肌' : '豎脊肌');
       else muscle = bend > 0 ? '頸前肌群' : '頸後肌群';
     }
-    const percent = 100 * nm / (STRENGTH[muscle] * weightKg);
+    // Folded deep (kneeling on her heels, a deep squat), the thigh lies on the calf and carries what the knee's muscles would
+    // (thigh–calf contact takes most of it from about 130° bent on: Zelle et al. 2007, J Biomech): they hold only what is left.
+    const rests = j.kind === 'hinge' && j.joint.endsWith('膝') ? Math.max(0, Math.min(.9, (pick(ang.knee, sideOf(j.joint)) - 130) / 25 * .9)) : 0;
+    const percent = 100 * nm * (1 - rests) / (STRENGTH[muscle] * weightKg * byAngle(muscle, ang, sideOf(j.joint)));
     // What presses on the joint (kg): what passes through it from the body beyond (its weight, the floor's pushes) and the
     // muscle's pull holding it (a static, simplified estimate: the textbook way, pull = turning force / moment arm).
     let through = [0, 0, 0];
     for (const name of j.beyond) through = add(through, [0, -seg[name].share * W, 0]);
     on.forEach((x, k) => { if (j.parts.includes(x.bone)) through = add(through, push[k]); });
-    const pull = nm / PULL_ARM[muscle], kg = (len(through) + pull) / G;
+    const pull = nm * (1 - rests) / PULL_ARM[muscle], kg = (len(through) + pull) / G;
     return { joint: j.joint, nm, muscle, percent, level: level(percent), kg, times: kg / weightKg };
   });
-  return { weightKg, off: !n, unbalanced, carried: total / W,
+  const tw = TWIST_STIFF * Math.abs(ang.twist), twp = 100 * tw / (STRENGTH.腹斜肌 * weightKg);
+  if (tw > .5) joints.push({ joint: '轉身', nm: tw, muscle: '腹斜肌', percent: twp, level: level(twp), kg: 0, times: 0 });
+  return { weightKg, off: !n, unbalanced, carried: total / W, angles: ang, stretched: stretches(ang),
     contacts: on.map((x, k) => ({ ...x, newton: F[k], kg: F[k] / G, percent: 100 * F[k] / W, grip: F[k] > 0 ? grip[k] / F[k] : 0 })).filter((x) => x.newton > W * 1e-3), joints };
 }
 
 /** One moment of a pose: pushes, joints, and the muscles most at work (strongest first). */
 export function simulate(positions, options = {}) {
   const r = solve(positions, options);
-  return { ...r, muscles: r.joints.filter((j) => j.percent >= 5).sort((a, b) => b.percent - a.percent) };
+  return { ...r, muscles: r.joints.filter((j) => j.percent >= 5).sort((a, b) => b.percent - a.percent), stretch: r.stretched.filter((x) => x.percent >= 30) };
 }

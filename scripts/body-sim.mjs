@@ -19,6 +19,7 @@ for (const a of args.filter((x, i) => !x.startsWith('--') && (kgAt < 0 || i !== 
   console.log('  出力：' + r.muscles.slice(0, 6).map((m) => `${m.joint}${m.muscle} ${m.nm.toFixed(0)} N·m ${m.percent.toFixed(0)}% ${m.level}`).join('、'));
   const by = Object.fromEntries(r.joints.map((j) => [j.joint, j]));
   const show = (names) => names.map((n) => `${n} ${by[n].muscle} ${by[n].nm.toFixed(0)} N·m ${by[n].percent.toFixed(0)}%`).join('、');
+  console.log('  伸展：' + (r.stretch.map((x) => `${x.side}${x.muscle} ${x.percent.toFixed(0)}%`).join('、') || '沒有'));
   console.log('  大腿：' + show(['左髖', '右髖', '左膝', '右膝']));
   console.log('  手臂：' + show(['左肩', '右肩', '左肘', '右肘']));
   console.log('  關節受力：' + ['左膝', '右膝', '左髖', '右髖', '左踝', '右踝', '左腕', '右腕', '腰'].map((n) => `${n} ${by[n].kg.toFixed(0)} kg（體重 ${by[n].times.toFixed(1)} 倍）`).join('、'));

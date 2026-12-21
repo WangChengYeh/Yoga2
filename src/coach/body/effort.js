@@ -2,11 +2,13 @@
 // coach as she is now, the muscles working hardest and how hard, a line of the hint bar's lesson turns (devices/bars/hint.js).
 import { simulate } from './simulator.js?v=0.19.97';
 
-export const DEFAULT_WEIGHT_KG = 55, EFFORT_MS = 500, EFFORT_AT = 20;
+export const DEFAULT_WEIGHT_KG = 55, EFFORT_MS = 500, EFFORT_AT = 20, STRETCH_AT = 60;
 /** The muscles at work in words: those at EFFORT_AT % of their strength or more, the hardest first, two at most ('': resting). */
 export function effortText(result) {
   const m = (result?.muscles || []).filter((x) => x.percent >= EFFORT_AT).slice(0, 2);
-  return m.length ? '現在用力：' + m.map((x) => `${x.joint}${x.muscle}（${x.level}）`).join('、') : '';
+  // 伸展: the muscles pulled long (#1498 B), the most stretched two, each named once (left and right are one).
+  const s = [...new Set((result?.stretch || []).filter((x) => x.percent >= STRETCH_AT).map((x) => x.muscle))].slice(0, 2);
+  return [m.length ? '現在用力：' + m.map((x) => `${x.joint}${x.muscle}（${x.level}）`).join('、') : '', s.length ? '伸展：' + s.join('、') : ''].filter(Boolean).join('　');
 }
 /** positions(name) → her bone's [x, y, z] in her stage (y up); floor: the stage's floor height. Worked out at most every EFFORT_MS. */
 export function createEffort({ positions, floor, weightKg = () => DEFAULT_WEIGHT_KG, now = () => performance.now() }) {
