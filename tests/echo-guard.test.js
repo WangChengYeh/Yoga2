@@ -7,7 +7,7 @@ import { existsSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-test('issue 1630: with headphones on, a short command while the coach speaks is the person\'s, and kept', t => {
+test('issue 1630, issue 1660: with headphones on, a short command while the coach speaks is the person\'s, and kept', t => {
   const home = process.env.JAVA_HOME || '/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home';
   if (!existsSync(join(home, 'bin/javac'))) { t.skip('no JDK'); return; }
   const out = mkdtempSync(join(tmpdir(), 'echo-guard-'));

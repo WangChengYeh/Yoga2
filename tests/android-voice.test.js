@@ -34,7 +34,9 @@ test('#1627 #1628 #1629 the own-microphone guard, its loudest sample, and short 
   assert.match(readFileSync(new URL("../scripts/android-self-test.mjs", import.meta.url), "utf8"), /the microphone hears a person \(the Mac says/);
 });
 
-test('#1630 with headphones on, listening stays out of call mode', () => {
-  assert.match(java('CallAudio'), /boolean headphones\(\)[\s\S]*TYPE_BLUETOOTH_A2DP/);
+test('#1630 #1660 with headphones on, listening stays out of call mode; a Bluetooth speaker does not count', () => {
+  // #1660: only what is surely worn counts; a Bluetooth speaker or car (A2DP, SCO) keeps call mode and echo cancel.
+  const phones = java('CallAudio').match(/boolean headphones\(\)[\s\S]*?return false;/)[0];
+  assert.match(phones, /TYPE_WIRED_HEADPHONES/); assert.match(phones, /TYPE_BLE_HEADSET/); assert.doesNotMatch(phones, /TYPE_BLUETOOTH_A2DP|TYPE_BLUETOOTH_SCO|TYPE_BLE_SPEAKER/);
   assert.match(java('SpeechBridge'), /headphones = call\.headphones\(\);[\s\S]*!ownMicRefused && !headphones && openMicrophone\(\)/);
 });
