@@ -5,6 +5,8 @@ import { staleFiles } from '../versioned.js?v=0.19.103';
 import { el } from '../devices/display/dom.js?v=0.19.103';
 import { hostHeaders, createHost } from '../devices/net/host.js?v=0.19.103';
 
+/** The window the screenshot's copy is laid out in: the stage's own size on screen, never the keyboard-shortened window. */
+export const stageWindow=rect=>({windowWidth:Math.round(rect.width),windowHeight:Math.round(rect.height)});
 const toBlob=canvas=>new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error('截圖編碼失敗')),'image/png'));
 // The buttons' pictures are a colour seen through a mask; the screenshot library knows no masks and drew the whole square
 // (issue 833). In its copy of the page each becomes a picture in that colour.
@@ -41,7 +43,11 @@ export async function captureReport({stage, human, render, diagnostics, screensh
     // camera:false: the whole camera preview is left out before anything is drawn. Hiding #camera-video in the clone was
     // not enough: the screenshot library swaps a <video> for a drawn canvas without its id, so it was never found and the
     // camera picture went into a public report (issue 607).
-    scene=await screenshot(stage,{scale,backgroundColor:'#e6eee5',logging:false,allowTaint:false,useCORS:true,ignoreElements:node=>!camera&&(node.id==='camera-preview'||node.id==='camera-debug-frame'||node.tagName==='VIDEO'),onclone:clone=>{
+    // The copy is laid out in a window as large as the stage is on screen. With the keyboard up (typing the report) the
+    // page's window is half as high (464 of 879): the copy's stage, 100dvh, came out that short and the 3D picture was
+    // squeezed into it, so a report showed her 1.9 times too wide (#1544 「手臂粗細怪怪的」: the arms in the picture were not
+    // what the screen showed).
+    scene=await screenshot(stage,{scale,...stageWindow(rect),backgroundColor:'#e6eee5',logging:false,allowTaint:false,useCORS:true,ignoreElements:node=>!camera&&(node.id==='camera-preview'||node.id==='camera-debug-frame'||node.tagName==='VIDEO'),onclone:clone=>{
       for(const selector of ['#report-local-controls','#practice-settings']){const menu=clone.querySelector(selector);if(menu)menu.open=false;}
       if(!camera)for(const selector of ['#camera-preview','#camera-debug-frame','#camera-video','#camera-overlay','video']){for(const el of clone.querySelectorAll(selector))el.remove();}
       drawMasks(clone);

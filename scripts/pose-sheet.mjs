@@ -93,7 +93,26 @@ function drawSheet(who, pose, label) {
   });
   return sheet.toDataURL('image/png');
 }
+
+// --phone 4.88,1.58,428,879,1.25 (issue 1544 「手臂粗細怪怪的」): the app's own camera from a debug bundle's autoFraming
+// (distance, height y; fov 12°, looking level) on a phone stage of width × height CSS pixels drawn at that pixel ratio,
+// shown at the phone's 3× as its screen does. phone.png: the first moment at that ratio, beside it drawn at 3.
+const PHONE = ${JSON.stringify(arg('phone') ? arg('phone').split(',').map(Number) : null)};
+function drawPhone(f) {
+  const [dist, y, cw, ch, ratio] = PHONE, out = document.createElement('canvas'); out.width = cw * 3 * 2; out.height = ch * 3;
+  pose(f.time, f.id); model.updateMatrixWorld(true);
+  [ratio, 3].forEach((r, col) => {
+    renderer.setPixelRatio(1); renderer.setSize(Math.round(cw * r), Math.round(ch * r));
+    camera.fov = 12; camera.aspect = cw / ch; camera.near = .1; camera.updateProjectionMatrix();
+    camera.position.set(0, y, dist); camera.lookAt(0, y, 0); renderer.render(scene, camera);
+    const g = out.getContext('2d'); g.imageSmoothingEnabled = true; g.drawImage(renderer.domElement, col * cw * 3, 0, cw * 3, ch * 3);
+    g.fillStyle = '#123'; g.font = '40px sans-serif'; g.fillText('pixel ratio ' + r, col * cw * 3 + 20, 60);
+  });
+  renderer.setPixelRatio(1); renderer.setSize(W, H);
+  return out.toDataURL('image/png');
+}
 const sheets = TRY ? [] : [{ file: 'poses.png', png: drawSheet(model, pose, '') }];
+if (PHONE) sheets.push({ file: 'phone.png', png: drawPhone(list[0]) });
 // The second person of a show (a recoloured copy): check every texel of the texture the way the
 // shader paints it, against what the texel plainly is: grey/black cloth (low saturation) on the
 // top or the shorts, warm saturated skin, dark saturated hair on the head.
