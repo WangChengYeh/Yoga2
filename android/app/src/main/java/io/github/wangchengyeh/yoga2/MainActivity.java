@@ -103,6 +103,8 @@ public class MainActivity extends Activity {
         webView.addJavascriptInterface(llm, "Yoga2LLMNative");
         // Files the page saves (debug pack, course pack) go to the phone's 下載 folder.
         webView.addJavascriptInterface(new FileBridge(this), "Yoga2FileNative");
+        // A refused camera or microphone: the app's page in the phone's settings (src/devices/permission-help.js, #1588).
+        webView.addJavascriptInterface(new SettingsBridge(this), "Yoga2SettingsNative");
         String flags = "window.__yoga2AIControl=true;window.__yoga2App='android';";
         if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
             WebViewCompat.addDocumentStartJavaScript(webView, flags + asset("speech-shim.js") + asset("tts-shim.js") + asset("llm-shim.js"), Collections.singleton(ORIGIN));

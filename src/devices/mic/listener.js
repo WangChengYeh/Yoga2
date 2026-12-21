@@ -4,7 +4,7 @@
 // still mouth, and only then given to the conversation through its ports: interruptForInput, acceptText,
 // resumeAfterNothing, speak (「我沒有聽清楚」), emit; what the coach is saying it reads from ports too.
 export function recognitionMessage(code) {
-  return ({ 'not-allowed':'未取得麥克風權限，請在瀏覽器允許，或使用下方按鈕。', 'service-not-allowed':'瀏覽器未允許語音服務，請使用下方按鈕。', network:'語音服務連線失敗，請重試或使用下方按鈕。', 'audio-capture':'找不到可用麥克風，請確認其他 App 沒有占用。', 'language-not-supported':'這個瀏覽器暫不支援中文辨識，請使用下方按鈕。' })[code] || '語音聆聽已停止，請再按一次開啟，或使用下方按鈕。';
+  return ({ 'not-allowed':`未取得麥克風權限。${whereToAllow('麥克風')}，或用按鈕和打字操作。`, 'service-not-allowed':'瀏覽器未允許語音服務，請使用下方按鈕。', network:'語音服務連線失敗，請重試或使用下方按鈕。', 'audio-capture':'找不到可用麥克風，請確認其他 App 沒有占用。', 'language-not-supported':'這個瀏覽器暫不支援中文辨識，請使用下方按鈕。' })[code] || '語音聆聽已停止，請再按一次開啟，或使用下方按鈕。';
 }
 
 // Recognised "speech" that is only noise: hums and fillers (嗯嗯啊啊), one sound repeated
@@ -22,7 +22,12 @@ export function isNoise(text) {
   return false;
 }
 
+<<<<<<< HEAD
 import { mayHear } from './rules.js?v=0.19.114';
+=======
+import { mayHear } from './rules.js?v=0.19.114';
+import { whereToAllow } from '../permission-help.js?v=0.19.114';
+>>>>>>> ec7ad39be (A refused camera or microphone: each app says where to turn it on, the button opens the settings in the iPhone and Android apps, and reads as not on (#1588))
 
 export class Listener {
   /** ports: what it needs from the conversation (voice-session.js), by name, nothing else (issue 657). */

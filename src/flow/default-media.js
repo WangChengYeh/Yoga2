@@ -1,8 +1,17 @@
+<<<<<<< HEAD
 import { frontOf } from '../devices/display/front.js?v=0.19.114';
 import { coachCalled, spaced } from '../coach/model/coaches.js?v=0.19.114';
 import { mediaActions, mediaWishStore, deviceLook, MIC_KEY } from '../devices/media-wish.js?v=0.19.114';
 import { onDocument } from '../devices/touch/index.js?v=0.19.114';
 import { el } from '../devices/display/dom.js?v=0.19.114';
+=======
+import { frontOf } from '../devices/display/front.js?v=0.19.114';
+import { coachCalled, spaced } from '../coach/model/coaches.js?v=0.19.114';
+import { mediaActions, mediaWishStore, deviceLook, MIC_KEY } from '../devices/media-wish.js?v=0.19.114';
+import { onDocument } from '../devices/touch/index.js?v=0.19.114';
+import { el } from '../devices/display/dom.js?v=0.19.114';
+import { canOpenSettings, openSettings } from '../devices/permission-help.js?v=0.19.114';
+>>>>>>> ec7ad39be (A refused camera or microphone: each app says where to turn it on, the button opens the settings in the iPhone and Android apps, and reads as not on (#1588))
 // Camera and microphone follow the person's wish (issue 219, media-wish.js): one wish for both,
 // saved; checked now, on every return to the front, and every few seconds. The person's camera and
 // microphone buttons turn that one wish over. Refused permission leaves the wish on: the button shows a mark, and
@@ -24,7 +33,7 @@ export function setupDefaultMedia({need=()=>({camera:true,mic:true}) /* does the
   // The three device buttons in the top bar: the person's wish, and a mark when the system has not given the permission.
   const blocked=REFUSED.includes(c.error);
   const looks={'camera-toggle':deviceLook({wish:wishStore.value,open:Boolean(c.open),denied:blocked,unsupported:Boolean(c.unsupported)}),'mic-toggle':deviceLook({wish:wishStore.value&&micStore.value,open:Boolean(v.active),denied:Boolean(v.denied),unsupported:v.phase==='unsupported'}),'sound-toggle':deviceLook({wish:soundWanted()!==false,open:!v.outputBlocked,denied:Boolean(v.outputBlocked)})};
-  for(const [id,look] of Object.entries(looks)){const b=el(document,id);if(b){(b.dataset||(b.dataset={})).look=look;b.setAttribute?.('aria-pressed',String(look!=='off'));if(id==='camera-toggle')b.textContent=look==='off'?'開啟相機':'關閉相機';}}
+  for(const [id,look] of Object.entries(looks)){const b=el(document,id);if(b){(b.dataset||(b.dataset={})).look=look;b.setAttribute?.('aria-pressed',String(look==='on'));b.setAttribute?.('aria-label',`${{'camera-toggle':'相機','mic-toggle':'麥克風','sound-toggle':'聲音'}[id]}${look==='blocked'?'（未取得權限）':''}`); /* #1588: a refused one is not on */if(id==='camera-toggle')b.textContent=look==='off'?'開啟相機':'關閉相機';}}
  }
  function prime(event){if(event?.target?.closest?.('#media-start, #coach-hello, #audio-retry, #voice-stop, #voice-output, #guidance-toggle, #stage-play, #play, #restart, [data-voice-text], #voice-form'))return;if(disposed||document.hidden)return;try{if(event)voice.prepareAudio?.();else voice.primeAudio?.();}catch(error){onError(error);}}
  let holdMic=false,cameraTried=0,micTried=0,tappedAt=-Infinity,retryNext=false,refused=false /* 「不允許」 in answer to a tap of the person's */;
@@ -86,13 +95,15 @@ export function setupDefaultMedia({need=()=>({camera:true,mic:true}) /* does the
   if(on){refused=false;tappedAt=Date.now();micTried=0;retryNext=true;}
   check();
  }
- el(document,'camera-toggle')?.addEventListener('click',()=>set(!wishStore.value));
+ // #1588: the refused button, tapped, takes the person to the settings where the app can (permission-help.js); elsewhere it turns as always.
+ const refusedTap=id=>el(document,id)?.dataset?.look==='blocked'&&canOpenSettings()&&openSettings();
+ el(document,'camera-toggle')?.addEventListener('click',()=>{if(!refusedTap('camera-toggle'))set(!wishStore.value);});
  // The first 「開始帶練」 is the wish while nothing was said yet: the camera and the microphone are asked for here, inside the tap,
  // and not when the app opens (media-wish.js). Said before, on or off, it changes nothing.
  // A lesson that starts any other way (Tour, Yoga, a level, a spoken 「開始」) is the same wish: begun() (app.js, each frame a lesson plays).
  const begin=()=>{if(wishStore.decided===false)set(true);};
  for(const id of ['stage-play','play'])el(document,id)?.addEventListener('click',begin);
- for(const id of ['mic-toggle','voice-toggle'])el(document,id)?.addEventListener('click',()=>setMic(!(wishStore.value&&micStore.value)));
+ for(const id of ['mic-toggle','voice-toggle'])el(document,id)?.addEventListener('click',()=>{if(!refusedTap('mic-toggle'))setMic(!(wishStore.value&&micStore.value));});
  onDocument(document,'click',event=>{prime(event);retryInTap(event);},{capture:true});
  // Any tap: what the wish wants but is closed is started inside the tap, where iPhone allows it (a
  // start outside a tap was refused, or the system closed it). A refusal here is the person's own.

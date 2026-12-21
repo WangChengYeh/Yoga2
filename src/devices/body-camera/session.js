@@ -1,9 +1,14 @@
+<<<<<<< HEAD
 import { CAMERA_FPS } from '../stage-camera/camera-settings.js?v=0.19.114';
+=======
+import { CAMERA_FPS } from '../stage-camera/camera-settings.js?v=0.19.114';
+import { whereToAllow } from '../permission-help.js?v=0.19.114';
+>>>>>>> ec7ad39be (A refused camera or microphone: each app says where to turn it on, the button opens the settings in the iPhone and Android apps, and reads as not on (#1588))
 /** Failed detections in a row before the camera is stopped (#1587); one or two are dropped frames. */
 export const INFERENCE_GIVE_UP = 4;
 export function cameraMessage(error) {
   const messages = {
-    NotAllowedError: '未取得相機權限。請在瀏覽器允許相機，或繼續使用不開相機的帶練。',
+    NotAllowedError: `未取得相機權限。${whereToAllow('相機')}，或繼續使用不開相機的帶練。`,
     NotFoundError: '找不到可用相機，仍可使用一般帶練。',
     NotReadableError: '相機可能正被其他 App 使用，請關閉後再試。',
     OverconstrainedError: '相機無法使用這個設定，請換新版瀏覽器再試。',
@@ -57,7 +62,7 @@ export class CameraSession {
     try {
       if (!this.secure) throw Object.assign(new Error(), { name: 'SecurityError' });
       if (!this.mediaDevices?.getUserMedia) throw Object.assign(new Error(), { name: 'UnsupportedError' });
-      this.emit('requesting', '請在瀏覽器允許相機；不需要麥克風。');
+      this.emit('requesting', '請允許使用相機；不需要麥克風。');
       const stream = await this.openCamera();
       if (token !== this.epoch) { stopTracks(stream); return; }
       this.stream = stream; this.video.srcObject = stream;this.fpsStatus='negotiated';this.onFPS(this.fpsDiagnostics);
