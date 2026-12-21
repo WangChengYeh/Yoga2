@@ -35,8 +35,8 @@ test('side: both sides have equal opposite holds and a neutral midpoint', () => 
   assert.ok(motionAt('side', 10).lean > .2);
   assert.equal(motionAt('side', 10).lean, -motionAt('side', 22).lean);
   assert.equal(motionAt('side', 16 + LAG.lean).lean, 0, 'the trunk passes the middle a moment after the arms (overlap.js)');
-  assert.equal(cueAt('side', 10).label, '教練右側伸展');
-  assert.equal(cueAt('side', 22).label, '教練左側伸展');
+  assert.equal(cueAt('side', 10).label, '右側伸展');
+  assert.equal(cueAt('side', 22).label, '左側伸展');
 });
 test('open: arms extend sideways with chest opening, without torso backbend', () => {
   assert.equal(motionAt('open', 10).armAngle, Math.PI / 2);

@@ -66,6 +66,21 @@ const clamp = (time, duration) => Math.max(0, Math.min(duration, Number.isFinite
 // The coach's pose for a lesson at a time (see the lesson's motion()).
 // Each part a moment behind the one that leads it (overlap.js): the timing only, the poses are the lesson's.
 const smooth = new WeakMap();
+// 鏡子跟練 (the person, 2026-12-21: 「教練向右=教練的左手，我的向右，我的影像的mirror」): the person follows Luna as their own mirror
+// image. A lesson's motion and its words are the person's own left and right (右手: the person's right hand); Luna, who
+// faces them, does it with her other side, so she moves to the same side of the screen as the person does in the camera's
+// mirror picture. coachMotionAt is what Luna does: motionAt with left and right changed over. A floor lesson is filmed
+// from the side and is not turned round.
+export function mirrorMotion(m) {
+  if (!m || m.floor?.on > 0) return m;
+  const o = { ...m };
+  for (const k of ['left', 'right']) if (m.left || m.right) o[k] = m[k === 'left' ? 'right' : 'left'];
+  for (const k of ['feet', 'tree']) if (m[k]) o[k] = { ...m[k], left: m[k].right, right: m[k].left };
+  for (const k of ['lean', 'twist', 'tilt']) if (m[k]) o[k] = -m[k];
+  if (m.lunge) o.lunge = { ...m.lunge, front: m.lunge.front === 'left' ? 'right' : m.lunge.front === 'right' ? 'left' : m.lunge.front };
+  return o;
+}
+export const coachMotionAt = (id, time) => mirrorMotion(motionAt(id, time));
 export function motionAt(id, time) {
   const lesson = ALL_LESSONS[id];
   if (!lesson) throw new Error(`Unknown movement: ${id}`);

@@ -48,7 +48,7 @@ import { createPracticeView } from './devices/stage-camera/practice-view.js?v=0.
 import { createBars } from './devices/bars/index.js?v=0.19.108';
 import { createLoadingScreen } from './devices/display/loading-screen.js?v=0.19.108';
 import { setupFullscreen } from './devices/display/fullscreen.js?v=0.19.108';
-import { LESSONS, COURSE, COURSE_DURATION, courseFrame, createPlayback, reducePlayback, useCourse, motionAt, coachTurn } from './coach/lesson/course.js?v=0.19.108';
+import { LESSONS, COURSE, COURSE_DURATION, courseFrame, createPlayback, reducePlayback, useCourse, motionAt, coachTurn, coachMotionAt } from './coach/lesson/course.js?v=0.19.108';
 import { headTilt, chestUpright } from './coach/model/head-tilt.js?v=0.19.108';
 import { createCodeFiles, isCodeLoadFailure } from './devices/code/index.js?v=0.19.108';
 import { createLessonPanel } from './coach/lesson/panel.js?v=0.19.108';
@@ -399,11 +399,11 @@ function animate(now) {
   activityLog.course(frame);
     // The coach turns to her side for folds, squats and front-back lunges (course.js coachTurn);
     // set before posing, since the pose reads her stage's facing.
-    turn = coachTurn(motionAt(frame.lesson.id, frame.localTime));
+    turn = coachTurn(coachMotionAt(frame.lesson.id, frame.localTime)); // Luna does the person's mirror image (course.js 鏡子跟練)
     const down = kittenLook?.crouch || 0, cat = down && kittenLook.at; // before a kitten of the hall: she turns to it and crouches
     if (cat) kittenTurn = Math.atan2(cat.x, cat.z); if (down) turn += Math.atan2(Math.sin(kittenTurn - turn), Math.cos(kittenTurn - turn)) * down;
     if (coachStage && !playMode?.active()) coachStage.rotation.set(0, turn, 0);
-    pose(frame.localTime, frame.lesson.id, down ? crouched(motionAt(frame.lesson.id, frame.localTime), down) : undefined);
+    pose(frame.localTime, frame.lesson.id, down ? crouched(coachMotionAt(frame.lesson.id, frame.localTime), down) : coachMotionAt(frame.lesson.id, frame.localTime));
   }
   levels?.update();
   playMode?.follow(Boolean(levels?.inLevel())); // her pet goes where she is, whoever moved her (the town, a level's show or lesson; issue 1264)
@@ -446,7 +446,7 @@ window.__yoga2Gestures = () => stageCamera?.person.value.zoom ?? null; window.__
 hintDisplay=setupHintDisplay({document,getEffort:()=>coachEffort?.()||'',getInterval:()=>adaptive.caps.hintMs,getHint:()=>posePanel.displayHint,getFrame:()=>courseFrame(state.time),isPlaying:()=>state.playing,isCameraActive:()=>posePanel.active,onEvent:(type,data)=>runtimeLog.record(type,data)});
 function getCoachContext(){
   const now=performance.now(),frame=courseFrame(state.time);
-  if(state.ready&&pose&&!levels?.drivesCoach())pose(frame.localTime,frame.lesson.id);
+  if(state.ready&&pose&&!levels?.drivesCoach())pose(frame.localTime,frame.lesson.id,coachMotionAt(frame.lesson.id,frame.localTime));
   coachStage?.updateWorldMatrix(true,true);
   return {capturedAtMs:now,human:posePanel?.aiContext,coach:coachContext(state.ready&&coachSkeletonSource?coachSkeletonSource():null,{now,names:HUMAN_JOINT_ORDER,lesson:frame.lesson.id,time:state.time,ready:state.ready})};
 }
