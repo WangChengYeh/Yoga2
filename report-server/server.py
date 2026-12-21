@@ -23,6 +23,7 @@ from buildings import BuildingError, Buildings  # noqa: E402
 from pets import PetError, Pets  # noqa: E402
 from outfit_owners import OutfitOwners  # noqa: E402
 from outfit_thumbs import OutfitThumbs  # noqa: E402
+from selftests import MAX as MAX_SELF_TEST, SelfTests  # noqa: E402
 
 REPO = 'WangChengYeh/Yoga2'
 LABEL = 'app-report'
@@ -268,7 +269,7 @@ class Reports:
             return {'url': url, 'reused': False}
 
 
-def handler(reports, outfits=None, buildings=None, pets=None):
+def handler(reports, outfits=None, buildings=None, pets=None, selftests=None):
     owners = OutfitOwners(outfits, buildings.names if buildings else dict) if outfits else None  # whose each 造型 is (issue 1087)
     thumbs = OutfitThumbs(outfits) if outfits else None  # each 造型's small picture (issue 1147)
     class Handler(BaseHTTPRequestHandler):
@@ -444,6 +445,13 @@ def handler(reports, outfits=None, buildings=None, pets=None):
                 except Exception as error:  # noqa: BLE001
                     print('outfit failed:', repr(error), file=sys.stderr)
                     return self.reply(500, {'error': 'server error'})
+            tested = re.match(r'^/api/self-test/([a-z0-9-]{1,40})/([a-z0-9.-]{1,80})$', self.path.split('?')[0])
+            if tested and selftests:  # the iPhone self-test's files (selftests.py)
+                length = int(self.headers.get('Content-Length') or 0)
+                if length <= 0 or length > MAX_SELF_TEST:
+                    return self.reply(413 if length else 411, {'error': 'too large' if length else 'length required'})
+                status = selftests.save(tested.group(1), tested.group(2), self.rfile.read(length))
+                return self.reply(status, {'ok': True} if status == 200 else {'error': 'not found' if status == 404 else 'too large'})
             if self.path.split('?')[0] != '/api/report':
                 return self.reply(404, {'error': 'not found'})
             try:
@@ -480,7 +488,7 @@ def building_maker(github):
 def parts(github):
     """Every part of the host, made once, for every way the host is started (server.py, tunnel.py): reports, 客製化, 建築公司, 寵物店.
     One list, so a new part cannot be left out of one of them (the 寵物店 was, at first, in tunnel.py)."""
-    return Reports(github), outfit_maker(), building_maker(github), pet_maker()
+    return Reports(github), outfit_maker(), building_maker(github), pet_maker(), SelfTests()
 
 
 def pet_maker():

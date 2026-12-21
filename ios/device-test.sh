@@ -2,26 +2,37 @@
 # The app's own checks on the person's iPhone, and how it holds up (the person, 2026-12-20: 「要測我的這台穩定度」):
 # built and signed (team 9TB3JTL899), installed over Wi-Fi or USB, launched with --self-test and --rounds N (every level N
 # times, as the menu's Tour), its log fetched each minute. The app gone before its report is written: a crash.
-#   ios/device-test.sh [--rounds 3] [--no-build]
+#   ios/device-test.sh [--rounds 3] [--no-build] [--installed]
+# --installed: the build already on the phone, from TestFlight (the person, 2026-12-21: 「Flight test 要可以自動測試」). Nothing is
+# built or installed; such a build's files cannot be read from outside the app, so it is launched with --report-to <host> and
+# sends them to the host on this Mac (report-server/selftests.py), which keeps them in ~/Documents/Claude/runs/self-test/<run>/.
 # Launching closes the app the person has open; nobody needs to touch the phone while it runs (it must stay unlocked or on
 # the charger with the app allowed to run). Report: test-results/ios-device/ (stability-<time>.json, or .partial.json after a crash, the
 # log, a picture a round, result.txt). Exit 1 when a check failed or the app was gone.
 cd "$(dirname "$0")/.." || exit 2
 ROUNDS=3; BUILD=1; ID=io.github.wangchengyeh.yoga2; OUT=test-results/ios-device
-while [ $# -gt 0 ]; do case "$1" in --rounds) shift; ROUNDS=$1 ;; --no-build) BUILD= ;; esac; shift; done
+INSTALLED=
+while [ $# -gt 0 ]; do case "$1" in --rounds) shift; ROUNDS=$1 ;; --no-build) BUILD= ;; --installed) BUILD=; INSTALLED=1 ;; esac; shift; done
 PHONE=$(xcrun devicectl list devices 2>/dev/null | grep physical | grep -E 'connected|available' | grep -oE '[0-9A-F]{8}-[0-9A-F]{16}' | head -1)
 [ -n "$PHONE" ] || { echo "FAIL: no iPhone connected to this Mac (Wi-Fi or USB)"; exit 1; }
 if [ -n "$BUILD" ]; then ios/package.sh --device --team 9TB3JTL899 || { echo "FAIL: not built or not installed"; exit 1; }; fi
 rm -rf "$OUT"; mkdir -p "$OUT"
-fetch() { xcrun devicectl device copy from --device "$PHONE" --domain-type appDataContainer --domain-identifier "$ID" --source "Documents/$1" --destination "$OUT/$1" >/dev/null 2>&1; }
+fetch() { if [ -n "$INSTALLED" ]; then [ -s "$SENT/$1" ] && cp "$SENT/$1" "$OUT/$1"; else xcrun devicectl device copy from --device "$PHONE" --domain-type appDataContainer --domain-identifier "$ID" --source "Documents/$1" --destination "$OUT/$1" >/dev/null 2>&1; fi; }
 crashes() { xcrun devicectl device info files --device "$PHONE" --domain-type systemCrashLogs 2>/dev/null | grep -oE '(Yoga2|JetsamEvent)-[0-9-]+\.ips' | sort; }
 alive() { xcrun devicectl device info processes --device "$PHONE" 2>/dev/null | grep -q "Yoga2.app/Yoga2"; }
 # A name of its own each run: what an earlier run left on the phone is never read as this one's.
-RUN=stability-$(date +%Y%m%d-%H%M%S)
+RUN=stability-$(date +%Y%m%d-%H%M%S); REPORT_TO=
+if [ -n "$INSTALLED" ]; then
+  # The host's address now (it changes when its tunnel starts again): the branch report-url, as the app reads it (host.js).
+  HOST=$(gh api 'repos/WangChengYeh/Yoga2/contents/report-url.json?ref=report-url' -q .content 2>/dev/null | base64 -d 2>/dev/null | python3 -c 'import json,sys; j=json.load(sys.stdin); print((j.get("urls") or [j.get("url")])[0])' 2>/dev/null)
+  [ -n "$HOST" ] && curl -sf -H 'ngrok-skip-browser-warning: 1' "$HOST/api/status" >/dev/null || { echo "FAIL: the host (report-server) is not reachable at ${HOST:-?}"; exit 1; }
+  SENT="${YOGA2_SELF_TEST_DIR:-$HOME/Documents/Claude/runs/self-test}/$RUN"; mkdir -p "$SENT"; REPORT_TO="--report-to $HOST"
+  echo "The build on the phone (TestFlight); its files come to $SENT"
+fi
 crashes > "$OUT/crashes-before.txt"
 echo "Launching on $PHONE: --rounds $ROUNDS"
 # A locked phone cannot open the app: asked again every 20 s for 15 minutes, for the person to unlock it.
-tries=0; until xcrun devicectl device process launch --device "$PHONE" --terminate-existing "$ID" --self-test "$RUN.json" --rounds "$ROUNDS" > "$OUT/launch.txt" 2>&1; do
+tries=0; until xcrun devicectl device process launch --device "$PHONE" --terminate-existing "$ID" --self-test "$RUN.json" --rounds "$ROUNDS" $REPORT_TO > "$OUT/launch.txt" 2>&1; do
   tries=$((tries + 1)); grep -q Locked "$OUT/launch.txt" && [ $tries -lt 45 ] || { echo "FAIL: not launched"; cat "$OUT/launch.txt"; exit 1; }
   [ $tries = 1 ] && echo "The iPhone is locked: unlock it (and keep it unlocked); trying again every 20 s."; sleep 20
 done
