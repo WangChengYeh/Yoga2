@@ -11,6 +11,8 @@
 # The version change goes through a pull request like any other change; main is never
 # pushed by this script:
 #   scripts/release.sh 0.12.0 --bump           # branch release/v0.12.0 + PR with the new version
+#   scripts/release.sh 0.12.0 --bump --on fix-x # the new version on the change's own branch fix-x (#1666: one PR, one merge:
+#                                              # GitHub Pages never serves new code under the old ?v=); scripts/merge-release.sh
 #                                              # (X.Y.0 runs the stable release test first)
 #   (merge that PR: it needs the person's OK)
 #   scripts/release.sh 0.12.0                  # dry run
@@ -33,10 +35,10 @@ cd "$(dirname "$0")/.."
 export JAVA_HOME=${YOGA2_JAVA_HOME:-/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home}; export PATH="$JAVA_HOME/bin:$PATH"
 VERSION=$1; shift || true
 [ -n "$VERSION" ] || { echo "usage: scripts/release.sh X.Y.Z [--bump | --publish] [--web] [--android-files DIR | --keystore FILE] [--team TEAMID] [--skip-qa]"; exit 2; }
-PUBLISH=; BUMP=; QA=1; KEYSTORE=; ANDROID_FILES=; TEAM=; WEB=
+PUBLISH=; BUMP=; QA=1; KEYSTORE=; ANDROID_FILES=; TEAM=; WEB=; ON=
 while [ $# -gt 0 ]; do case "$1" in
   --publish) PUBLISH=1 ;; --bump) BUMP=1 ;; --skip-qa) QA= ;; --web) WEB=1 ;;
-  --keystore) KEYSTORE=$2; shift ;; --android-files) ANDROID_FILES=$2; shift ;; --team) TEAM=$2; shift ;;
+  --on) ON=$2; shift ;; --keystore) KEYSTORE=$2; shift ;; --android-files) ANDROID_FILES=$2; shift ;; --team) TEAM=$2; shift ;;
 esac; shift; done
 OUT=release/v$VERSION; mkdir -p "$OUT"
 TAG=v$VERSION; NOTES=$OUT/notes.md; FAILED=
@@ -51,7 +53,19 @@ if [ -n "$BUMP" ]; then
   step "Version $VERSION as a pull request"
   [ -z "$(git status --porcelain -- src tests scripts package.json CHANGELOG.md)" ] || { git status --short; echo "Commit or stash first."; exit 1; }
   grep -q "^## v$VERSION" CHANGELOG.md || { echo "CHANGELOG.md has no '## v$VERSION' section."; exit 1; }
-  git fetch -q origin main && git checkout -q -b "release/v$VERSION" origin/main
+  # Undo a bump that stops: a release/ branch is dropped; a change's own branch (--on) is left as it was pushed.
+  undo() { git checkout -q -- . ; git checkout -q - ; [ -n "$ON" ] || git branch -qD "release/v$VERSION"; }
+  if [ -n "$ON" ]; then
+    # #1666: on the change's own branch. First its ?v= stamps as main's, so merging main conflicts only where both changed
+    # the same code (every stamp differs between two versions), then main merged in, then the new version on top.
+    git fetch -q origin main "$ON" && git checkout -q -B "$ON" "origin/$ON"
+    MAINV=$(git show origin/main:version.json | sed -n 's/.*"version": *"\([0-9.]*\)".*/\1/p')
+    npm version "$MAINV" --no-git-tag-version --allow-same-version >/dev/null && node scripts/prepare-release.mjs >/dev/null
+    git commit -qam "Stamps as main (v$MAINV)" || true
+    git merge -q --no-edit origin/main || { git merge --abort; git checkout -q -; echo "$ON conflicts with main: merge main into it by hand first."; exit 1; }
+  else
+    git fetch -q origin main && git checkout -q -b "release/v$VERSION" origin/main
+  fi
   npm version "$VERSION" --no-git-tag-version --allow-same-version >/dev/null
   # #1609: the Xcode project's own version too, so a build from Xcode shows this version (ios/package.sh sets it on the command line).
   sed -i '' "s/MARKETING_VERSION = [0-9.]*;/MARKETING_VERSION = $VERSION;/" ios/Yoga2.xcodeproj/project.pbxproj
@@ -60,7 +74,7 @@ if [ -n "$BUMP" ]; then
   # Every file the page fetches carries this version, or an update mixes new files with old ones (the person,
   # 2026-12-16: 「release check 要加」). Before the pull request: merging it already publishes the site. About a minute.
   step "File versions (v$VERSION)"
-  node scripts/check-file-versions.mjs || { git checkout -q -- . ; git checkout -q - ; git branch -qD "release/v$VERSION"; echo "A file without this version (above, with the code that asked for it): no version PR."; exit 1; }
+  node scripts/check-file-versions.mjs || { undo; echo "A file without this version (above, with the code that asked for it): no version PR."; exit 1; }
   # A 0.X.0 release (a new minor version) must pass the stable release test first: the whole web
   # app as a person uses it, every level (scripts/release-test.mjs, about 15 minutes). Patch
   # releases (0.X.Y, Y > 0) skip it (the person, 2026-12-12: 「0.16.0 這種0.X.0 版本才需要stable
@@ -68,10 +82,11 @@ if [ -n "$BUMP" ]; then
   # A web release is meant to be fast (the person, 2026-12-13): it never runs the release test.
   [ -n "$WEB" ] || case "$VERSION" in *.*.0)
     step "Stable release test (v$VERSION is a minor release)"
-    node scripts/release-test.mjs || { git checkout -q -- . ; git checkout -q - ; git branch -qD "release/v$VERSION"; echo "Release test failed: no version PR. Pictures and result in test-results/release/."; exit 1; } ;;
+    node scripts/release-test.mjs || { undo; echo "Release test failed: no version PR. Pictures and result in test-results/release/."; exit 1; } ;;
   esac
   git add package.json package-lock.json version.json index.html src ios/Yoga2.xcodeproj/project.pbxproj
   git commit -qm "Version $VERSION"
+  if [ -n "$ON" ]; then git push -q origin "HEAD:$ON"; echo "Version $VERSION is on $ON: merging its pull request publishes code and version together."; exit 0; fi
   git push -qu origin "release/v$VERSION"
   gh pr create --base main --title "Version $VERSION" --body "Sets the version to $VERSION (package.json, the ?v= stamps, version.json, index.html). After merge: \`scripts/release.sh $VERSION --publish\` on main."
   exit 0

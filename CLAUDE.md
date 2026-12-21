@@ -161,7 +161,7 @@ Claude Code 的 `/goal` 會讓 Claude 一輪接一輪做下去，直到條件達
 - 人要發版時馬上發。平常只發網頁版：`scripts/release.sh X.Y.Z --publish --web`，不建任何 App。
 - App 每天最多跟上一次：在最新的網頁版上再跑一次 `scripts/release.sh X.Y.Z --publish`。Release 已經存在，它只建 App、補上檔案。當天已經有 App 跟上，就等隔天。
 - 步驟：
-  1. 換版號：`scripts/release.sh X.Y.Z --bump`，或手動改 `package.json`、`package-lock.json`，再跑 `node scripts/prepare-release.mjs`；根目錄 `index.html` 的 `?v=` 和版號按鈕要另外改。
+  1. 版號和程式放在同一個 PR、一次合併（#1666：先合併程式、兩分鐘後才合併版號，那段時間 GitHub Pages 用舊的 `?v=` 送出新程式）：`scripts/merge-release.sh <分支> X.Y.Z` 在改動自己的分支上換版號（`release.sh X.Y.Z --bump --on <分支>`）、等檢查、squash 合併，再發網頁版。不在改動的分支上時才用 `scripts/release.sh X.Y.Z --bump`（另開版號 PR）。
   2. 用 PR 合併。
   3. `CHANGELOG.md` 要先有 `## vX.Y.Z（日期）` 一節，寫給人看的白話。
   4. 在乾淨、已更新的 `main` 上執行：
