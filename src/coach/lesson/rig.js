@@ -7,8 +7,8 @@ import { motionAt } from './course.js?v=0.19.93';
 /** life: a clock (seconds) for her breathing and balance (life.js); none (tests, checks) and she holds still. */
 export const TILT_HIP = .4;
 // Her weight (地心引力, #1496): one table, src/coach/body/mass.js.
-export { BODY_MASS } from '../body/mass.js?v=0.19.92';
-import { BODY_MASS } from '../body/mass.js?v=0.19.92';
+export { BODY_MASS } from '../body/mass.js?v=0.19.93';
+import { BODY_MASS } from '../body/mass.js?v=0.19.93';
 export function prepareStandingCoach(model, {boneMap={},life=null}={}) {
   const bones = [];
   model.traverse((object) => {
