@@ -63,7 +63,12 @@ if [ -n "$BUMP" ]; then
     MAINV=$(git show origin/main:version.json | sed -n 's/.*"version": *"\([0-9.]*\)".*/\1/p')
     npm version "$MAINV" --no-git-tag-version --allow-same-version >/dev/null && node scripts/prepare-release.mjs >/dev/null
     git commit -qam "Stamps as main (v$MAINV)" || true
-    git merge -q --no-edit origin/main || { git merge --abort; git checkout -q -; echo "$ON conflicts with main: merge main into it by hand first."; exit 1; }
+    # Lines changed next to a stamp still conflict: where one side changed only stamps, the other side wins (resolve-stamps.mjs).
+    if ! git -c merge.conflictStyle=diff3 merge -q --no-edit origin/main; then
+      CONFLICTED=$(git diff --name-only --diff-filter=U)
+      if node scripts/resolve-stamps.mjs $CONFLICTED && git add $CONFLICTED && git commit -q --no-edit; then echo "Stamp-only conflicts resolved: $CONFLICTED"
+      else git merge --abort; git checkout -q -; echo "$ON conflicts with main: merge main into it by hand first."; exit 1; fi
+    fi
     grep -q "^## v$VERSION" CHANGELOG.md || { git checkout -q -; echo "CHANGELOG.md on $ON has no '## v$VERSION' section."; exit 1; }
   else
     git fetch -q origin main && git checkout -q -b "release/v$VERSION" origin/main

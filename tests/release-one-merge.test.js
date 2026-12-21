@@ -9,7 +9,7 @@ test('issue 1666: release.sh --bump --on puts the version on the change\'s branc
   const s = read('scripts/release.sh');
   assert.match(s, /--on\) ON=\$2; shift ;;/);
   const on = s.slice(s.indexOf('if [ -n "$ON" ]; then'), s.indexOf('  else\n    git fetch -q origin main && git checkout -q -b "release/v$VERSION"'));
-  assert.ok(on.indexOf('prepare-release.mjs') < on.indexOf('git merge -q --no-edit origin/main'), 'stamps as main\'s before main is merged in');
+  assert.ok(on.indexOf('prepare-release.mjs') < on.indexOf('merge -q --no-edit origin/main'), 'stamps as main\'s before main is merged in');
   assert.match(on, /git merge --abort/, 'a real conflict stops the release, it is not resolved blindly');
   assert.match(s, /if \[ -n "\$ON" \]; then git push -q origin "HEAD:\$ON";[^\n]*exit 0; fi\n  git push -qu origin "release\/v\$VERSION"/, 'no release/ PR with --on');
   assert.match(s, /undo\(\) \{[^}]*\[ -n "\$ON" \] \|\| git branch -qD/, 'a stopped bump never deletes the change\'s own branch');
@@ -28,5 +28,5 @@ test('issue 1666: with --on the CHANGELOG section is looked for on the change\'s
   const s = read('scripts/release.sh');
   assert.match(s, /\[ -n "\$ON" \] \|\| grep -q "\^## v\$VERSION" CHANGELOG\.md/);
   const on = s.slice(s.indexOf('if [ -n "$ON" ]; then'));
-  assert.ok(on.indexOf('git merge -q --no-edit origin/main') < on.indexOf('CHANGELOG.md on $ON has no'), 'after the branch is checked out and main merged in');
+  assert.ok(on.indexOf('merge -q --no-edit origin/main') < on.indexOf('CHANGELOG.md on $ON has no'), 'after the branch is checked out and main merged in');
 });
