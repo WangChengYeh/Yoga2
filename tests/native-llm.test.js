@@ -144,11 +144,47 @@ test('iPhone and Mac: a model already on the device loads without any OK; one th
   assert.ok(seen.some(m => m.type === 'ready'));
 });
 
-test('Android keeps its own question: every candidate goes to the app as before', async () => {
-  const app = fakeApp({ facts: { soc: 'SM8150', ramMB: 5600, present: [] }, load: async (o) => ({ file: o.candidates[0].file, backend: o.candidates[0].backend, contextWindow: 1024 }) }), worker = createNativeWorker(app, { manifest });
-  worker.onmessage = () => {};
-  worker.postMessage({ type: 'load', contextWindow: 1024 }); await tick(); await tick(); await tick();
-  assert.ok(app.calls.find(c => c[0] === 'load')[1].candidates.some(c => !c.present));
+// issue 1661: Android and Windows showed a dialog of their own and 「先不要」 was asked again at every start. All four apps now
+// go through the page's 「允許下載 AI 模型」: without it nothing is downloaded, whatever the app.
+for (const facts of [{ soc: 'SM8150', ramMB: 5600, present: [] }, { platform: 'windows', ramMB: 16000, freeBytes: 6e10, present: [], backends: ['gpu', 'cpu'] }]) {
+  test(`issue 1661: ${facts.platform || 'Android'} without the OK: MODEL_NEEDS_OK, the app is not asked to load`, async () => {
+    const app = fakeApp({ facts }), seen = [], worker = createNativeWorker(app, { manifest });
+    worker.onmessage = ({ data }) => seen.push(data);
+    worker.postMessage({ type: 'load', contextWindow: 1024 }); await tick(); await tick(); await tick();
+    assert.equal(seen.find(m => m.type === 'error')?.code, 'MODEL_NEEDS_OK');
+    assert.equal(app.calls.filter(c => c[0] === 'load').length, 0);
+  });
+}
+
+test('issue 1661: 「從本機檔案載入模型」 in an app: the app\'s picker copies the file in, then it loads (the page never holds it)', async () => {
+  const picked = [];
+  const app = { ...fakeApp({ facts: { soc: 'SM8150', ramMB: 5600, present: [] }, load: async (o) => ({ file: o.candidates[0].file, backend: o.candidates[0].backend, contextWindow: 1024 }) }),
+    pickFile: async (c, progress) => { picked.push(c); progress(1, 'copied'); return { file: c.file }; } };
+  const seen = [], worker = createNativeWorker(app, { manifest }); worker.onmessage = ({ data }) => seen.push(data);
+  worker.postMessage({ type: 'load', contextWindow: 1024, pickFile: true }); await tick(); await tick(); await tick(); await tick();
+  assert.equal(picked.length, 1); assert.ok(picked[0].file && picked[0].bytes > 0 && picked[0].sha256, 'what to pick: file, bytes, sha256');
+  const load = app.calls.find(c => c[0] === 'load')?.[1];
+  assert.ok(load, 'loaded after the pick'); assert.equal(load.allowDownload, false); assert.ok(load.candidates.every(c => c.present || c.backend === 'system'), 'nothing to download');
+  assert.ok(seen.some(m => m.type === 'ready'));
+});
+
+test('issue 1661: a pick the person cancels says so, and is no failure', async () => {
+  const app = { ...fakeApp({ facts: { soc: 'SM8150', ramMB: 5600, present: [] } }), pickFile: async () => { throw Object.assign(new Error('cancelled'), { code: 'PICK_CANCELLED' }); } };
+  const seen = [], worker = createNativeWorker(app, { manifest }); worker.onmessage = ({ data }) => seen.push(data);
+  worker.postMessage({ type: 'load', contextWindow: 1024, pickFile: true }); await tick(); await tick(); await tick();
+  assert.equal(seen.find(m => m.type === 'error')?.code, 'NATIVE_LLM_PICK_CANCELLED');
+  const { aiFailureMessage } = await import('../src/devices/ai/diagnostics.js');
+  assert.match(aiFailureMessage({ code: 'NATIVE_LLM_PICK_CANCELLED' }), /沒有選模型檔/);
+  const runner = readFileSync(new URL('../src/devices/ai/runner.js', import.meta.url), 'utf8');
+  assert.match(runner, /if\(!\['MODEL_NEEDS_OK','IOS_USE_APP','NATIVE_LLM_PICK_CANCELLED'\]\.includes\(code\)\)try\{this\.failureLog/, 'not recorded as a failure');
+});
+
+test('issue 1661: Windows has no dialog of its own; without the page\'s OK it answers MODEL_NEEDS_OK', () => {
+  const cs = readFileSync(new URL('../windows/Yoga2/NativeLLM.cs', import.meta.url), 'utf8');
+  assert.doesNotMatch(cs, /MessageBox/); assert.match(cs, /bool allowDownload = \(bool\?\)msg\["allowDownload"\] \?\? false;/);
+  assert.match(cs, /if \(!allowDownload\) \{ Send\(new JsonObject \{[^}]*\["code"\] = "MODEL_NEEDS_OK"/);
+  const panel = readFileSync(new URL('../src/coach/talk/voice-panel.js', import.meta.url), 'utf8');
+  assert.match(panel, /\$\('local-ai-file-pick'\)\.addEventListener\('click',event=>\{if\(!ai\.native\)return;event\.preventDefault\(\);[^\n]*pickFile:true/);
 });
 
 test('the app takes the page\'s OK as the answer (no second question)', () => {

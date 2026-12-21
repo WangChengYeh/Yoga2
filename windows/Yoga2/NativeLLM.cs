@@ -110,6 +110,8 @@ sealed class NativeLLM
         CloseEngine();
         var candidates = msg["candidates"] as JsonArray ?? new JsonArray();
         int contextWindow = Math.Clamp((int?)msg["contextWindow"] ?? 2048, 1024, 4096);
+        // #1661: the page asks (「允許下載 AI 模型」, remembered there); the app never shows a dialog of its own.
+        bool allowDownload = (bool?)msg["allowDownload"] ?? false;
         var errors = new List<string>();
         foreach (var c in candidates)
         {
@@ -118,6 +120,7 @@ sealed class NativeLLM
             string label = (string?)c["label"] ?? name, file = Path.Combine(folder, name);
             if (!File.Exists(file))
             {
+                if (!allowDownload) { Send(new JsonObject { ["id"] = id, ["type"] = "error", ["code"] = "MODEL_NEEDS_OK", ["message"] = "the model download needs the person's OK", ["bytes"] = (long?)c["bytes"] ?? 0 }); return; }
                 var (result, why) = await Download(id, c, file);
                 if (result == "declined") { Fail(id, "DOWNLOAD_DECLINED", "沒有下載 AI 模型；固定的語音指令仍可使用。"); return; }
                 if (result != "done") { errors.Add($"{name}: download failed ({why})"); continue; }
@@ -154,7 +157,7 @@ sealed class NativeLLM
     {
         string? url = (string?)c["url"]; long bytes = (long?)c["bytes"] ?? 0; string label = (string?)c["label"] ?? Path.GetFileName(file);
         if (url == null || !url.StartsWith("https://")) return ("failed", "no url");
-        if (NeverDownload || !Ask(label, bytes)) return ("declined", "");
+        if (NeverDownload) return ("declined", "");
         string part = file + ".part";
         try
         {
@@ -195,10 +198,6 @@ sealed class NativeLLM
     }
 
     static long Size(string path) => File.Exists(path) ? new FileInfo(path).Length : 0;
-
-    bool Ask(string label, long bytes) => (bool)owner.Invoke(new Func<bool>(() =>
-        MessageBox.Show(owner, $"{label}，約 {bytes / 1e9:0.0} GB。下載一次後可以離線使用。建議連 Wi-Fi。", "下載本機 AI 模型",
-            MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes));
 
     // ---- generate: the page's messages as a conversation with the model file's own chat template ----
     Task Generate(int id, JsonNode msg)
