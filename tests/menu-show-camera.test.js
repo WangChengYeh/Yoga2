@@ -4,20 +4,24 @@ import { readFileSync } from 'node:fs';
 
 // Issues 578 and 579: the structure that must stay. The module is tested in tests/pause.test.js, the flows on a
 // phone in scripts/release-test.mjs (issue 578, issue 579).
-const levels = readFileSync(new URL('../src/flow/play-levels.js', import.meta.url), 'utf8'), app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8'), voice = readFileSync(new URL('../src/coach/talk/voice-panel.js', import.meta.url), 'utf8');
+const levels = readFileSync(new URL('../src/flow/play-levels.js', import.meta.url), 'utf8'), app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
 
-test('issue 578: the menu only holds and lets go of the pause; it pauses nothing itself', () => {
-  const menu = readFileSync(new URL('../src/flow/menu.js', import.meta.url), 'utf8');
-  assert.match(menu, /if \(isOpen\) pause\.hold\('menu'\); else pause\.release\('menu'\);/);
-  assert.doesNotMatch(menu, /dispatch\(|pauseShow|controls|voice|sound/);
+test('issue 578: the menu only holds and lets go of the pause; it pauses nothing itself', async () => {
+  // Run, not read (issue 1751): whatever it asks of the pause is written down, and it may ask only hold and release.
+  const { setupMenu } = await import('../src/flow/menu.js'), asked = [], told = [];
+  const pause = new Proxy({}, { get: (_, name) => (...a) => asked.push([name, ...a]) });
+  const menu = { open: false, addEventListener(t, f) { this.toggled = f; } };
+  const document = { getElementById: id => (id === 'practice-settings' ? menu : null), addEventListener() {}, removeEventListener() {} };
+  setupMenu({ document, pause, levels: () => { told.push('levels'); return null; }, say: w => told.push(w) });
+  menu.open = true; menu.toggled(); menu.open = false; menu.toggled();
+  assert.deepEqual(asked, [['hold', 'menu'], ['release', 'menu']]); assert.deepEqual(told, [], 'and tells nobody else');
   assert.match(app, /setupMenu\(\{ document, pause,/);
 });
 
 test('issue 578: the lesson, the levels (show, music, dance end) and her voice are parts of the pause', () => {
   for (const part of ['lesson', 'levels', 'voice']) assert.match(app, new RegExp(`pause\\.register\\('${part}'`));
   assert.match(levels, /pause\(\) \{ if \(pausedAt != null\) return;/); assert.match(levels, /player\.until \+= stood/);
-  assert.match(readFileSync(new URL('../src/coach/show/player.js', import.meta.url), 'utf8'), /playing\.started = now\(\) - t \* 1000/, 'a show goes on from where it stood, not from 0');
-  assert.match(voice, /hush\(\)\{/); assert.match(voice, /unhush\(\)\{/);
+  // A show going on from where it stood is run below; her voice's hush and unhush in tests/voice-guidance-panel.test.js (issue 1751).
   assert.match(app, /lastPlay && !pause\.paused \?/, 'walking and dancing: no time passes while paused');
 });
 
@@ -34,4 +38,23 @@ test('issue 579: one place decides who has the camera; nobody saves and restores
   // While the menu is open or a show is paused no new picture is drawn: it is decided all the same, before the frame ends.
   assert.match(app, /reasons\.includes\('menu'\)\) \{ lastPlay = 0; whoMoves\(\);/); assert.equal((app.match(/\bwhoMoves\(\)/g) || []).length, 3);
   assert.doesNotMatch(app, /controls\.enabled\s*=/); assert.doesNotMatch(levels, /controls\.enabled\s*=|personCanMove\s*=/);
+});
+
+// issue 1751: was a source-text check (playing.started = now() - t * 1000); now the player is run on a clock of its own.
+test('issue 1751: a paused show stands still and goes on from where it stood, not from 0 and not from the clock', async (t) => {
+  const THREE = await import('three'), { createShowPlayer } = await import('../src/coach/show/player.js');
+  const { createStageCamera } = await import('../src/devices/stage-camera/index.js'), { captureRest } = await import('../src/coach/show/show-rig.js');
+  let clock = 1000; const at = []; t.mock.method(performance, 'now', () => clock);
+  globalThis.document ||= { documentElement: { dataset: {} }, getElementById: () => null };
+  const root = new THREE.Group(), stage = new THREE.Group(); stage.add(root);
+  const bone = (name, parent, y) => { const b = new THREE.Bone(); b.name = name; b.position.set(0, y, 0); (parent || root).add(b); return b; };
+  bone('Head', bone('Neck', bone('Spine', bone('Hips', null, 1), .3), .2), .1);
+  const coach = { model: root, stage, rest: captureRest(root) }, camera = new THREE.PerspectiveCamera(40, 1, .1, 50), controls = { target: new THREE.Vector3(), update() {} };
+  const theShow = { id: 'x', seconds: 60, build: async () => ({ frame: s => { at.push(s); return { camera: { pos: [0, 1.5, 6], look: [0, 1, 0], fov: 40 }, caption: '', banner: '' }; }, dispose() {} }) };
+  const player = createShowPlayer({ document: globalThis.document, scene: new THREE.Scene(), camera, controls, stageCamera: createStageCamera({ camera, controls }), getCoach: () => coach, show: () => theShow, venue: () => null, onRuntime() {}, changed() {}, sayInTurn() {} });
+  assert.equal(await player.start(() => true), true);
+  clock += 3000; player.frame(); assert.equal(at.at(-1), 3);
+  assert.equal(player.pause(), true); clock += 10000; player.frame(); assert.equal(at.at(-1), 3, 'paused: it stands still');
+  assert.equal(player.resume(), true); clock += 1000; player.frame(); assert.equal(at.at(-1), 4, 'on from 3 s, the 10 s paused not counted');
+  player.stop();
 });
