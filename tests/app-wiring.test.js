@@ -48,3 +48,20 @@ test('issue 1785: the lesson\'s dispatch keeps who did what (the last 30, not th
   for (let i = 0; i < 40; i++) course.dispatch({ type: 'pause' });
   assert.equal(course.actions().length, 30);
 });
+
+test('issue 1785: every action goes to both logs; a camera error and an AI step also mark the memory log', async () => {
+  const { createRecordActivity } = await import('../src/flow/app-records.js');
+  const run = [], act = [], marks = [];
+  const record = createRecordActivity({ runtimeLog: { record: (t) => run.push(t) }, activityLog: { record: (t) => act.push(t) }, memory: () => ({ mark: (kind, d) => marks.push([kind, d.module, d.code]) }) });
+  record('course', { phase: 'play' }); record('camera', { phase: 'error' }); record('camera-fps', { phase: 'negotiated' }); record('ai-context', { phase: 'ready' });
+  assert.deepEqual(run, ['course', 'camera', 'camera-fps', 'ai-context']); assert.deepEqual(act, run);
+  assert.deepEqual(marks, [['error', 'camera', 'CAMERA_PIPELINE_ERROR'], ['boundary', 'camera', undefined], ['boundary', 'ai', undefined]]);
+});
+
+test('issue 1785 (1189): the AI holds the graphics card ledger while loading, ready or busy, by what it fetched or its file', async () => {
+  const { aiOnLedger } = await import('../src/flow/app-records.js');
+  const ledger = { holders: {}, log: [], reserve(w, b) { this.holders[w] = b; this.log.push(['reserve', b]); }, release(w) { delete this.holders[w]; this.log.push(['release']); } };
+  aiOnLedger(ledger, { phase: 'loading', downloadedShardBytes: 100 }); aiOnLedger(ledger, { phase: 'ready', downloadedShardBytes: 100 });
+  aiOnLedger(ledger, { phase: 'busy', modelBytes: 300 }); aiOnLedger(ledger, { phase: 'idle', modelBytes: 300 }); aiOnLedger(ledger, null);
+  assert.deepEqual(ledger.log, [['reserve', 100], ['reserve', 300], ['release']]);
+});
