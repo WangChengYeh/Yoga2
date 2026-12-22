@@ -6,7 +6,7 @@ import { COACHES, coachFile, MINE } from '../coach/model/coaches.js?v=0.19.135';
 import { net as theNet } from '../devices/net/index.js?v=0.19.135';
 import { createHost } from '../devices/net/host.js?v=0.19.135';
 import { pickPicture } from '../devices/display/pick-picture.js?v=0.19.135';
-import { saveFile, savedMessage } from './save-file.js?v=0.19.135';
+import { saveFile, savedMessage } from '../devices/platform/save-file.js?v=0.19.135';
 import { createCoachSwitch } from '../coach/model/coach-glb.js?v=0.19.135';
 import { stringOf, playerId } from '../devices/net/player.js?v=0.19.135';
 

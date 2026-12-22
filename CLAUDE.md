@@ -77,6 +77,14 @@ Claude Code 的 `/goal` 會讓 Claude 一輪接一輪做下去，直到條件達
 
 網頁版不用安裝，最容易確認功能。新功能和修正都先在網頁版做完、確認過，App 再跟上。App 每天最多更新一次，用當時最新的網頁版。
 
+## 商店 App（iPhone、Android、Mac、Windows）
+
+- 四個商店 App 照同一套規則（人 2026-12-21：「上商店，照 iPhone 版」），規則和網頁差在哪寫在 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)「App 和網頁不一樣的地方」，每一條的唯一規則在 [docs/RULES.md](docs/RULES.md)。
+- App 沒有玩家自己做的造型、寵物照片、建築，也不連主機的這些路徑（`src/flow/custom.js`）；本機匯入只存在裝置上。
+- App 裡的字說「關掉 App 再重新打開」，不說「重新整理頁面」或叫人換瀏覽器；開發者選項預設關。
+- 要下載的 AI 模型只由網頁的按鈕問一次；內建 AI 直接用。
+- App Store 版不收測試參數，TestFlight 和開發版收。上架清單：[docs/STORE_IOS.md](docs/STORE_IOS.md)、[docs/STORE_ANDROID.md](docs/STORE_ANDROID.md)。
+
 ## 改程式
 
 - 從 `origin/main` 開分支，經 PR 合併；不要直接推 `main`。
@@ -170,7 +178,7 @@ Claude Code 的 `/goal` 會讓 Claude 一輪接一輪做下去，直到條件達
      scripts/release.sh X.Y.Z --publish
      ```
 
-     它會打 tag、建 Release、更新網頁；沒加 `--web` 的話，接著建置並上傳 Mac、Windows 的 App。
+     它會打 tag、建 Release、更新網頁；沒加 `--web` 的話，接著建置並上傳 Mac、Windows、iPhone、Android 的 App。
 - Android 要用人的 Google Play 上傳金鑰簽名（`--keystore <檔案>`；密碼由人用 `android/remember-key.sh` 收進這台 Mac 的鑰匙圈，沒有才會問）；沒有金鑰就不上傳 Android 檔案，並告訴人。
 - 每個平台怎麼建置、測試，哪幾步要人動手，見 [docs/BUILD-TEST.md](docs/BUILD-TEST.md)。
 
@@ -178,7 +186,7 @@ Claude Code 的 `/goal` 會讓 Claude 一輪接一輪做下去，直到條件達
 
 - App 用 Gemma 4 E2B；網頁版用 Qwen3.5 0.8B（約 487 MB，不思考模式；2 GB 的 Gemma 4 會讓 iPhone 網頁被關掉，issue 328、人：「qwen 3.5 就可以？維護兩套ai flow 太累」）。兩邊都走 LiteRT-LM，只差模型檔。跑不動就不用 AI，固定的語音指令照樣可以用。
 - 網頁：在 WebGPU 上用 LiteRT-LM.js，而且要支援 shader-f16。
-- App：用原生的 LiteRT-LM，依序試 NPU、再試 CPU。
+- App：用原生的 LiteRT-LM。Android 依序試 NPU（為這顆晶片做的檔）、GPU、CPU；iPhone、Mac、Windows 試 GPU、再試 CPU。順序由網頁的 `src/devices/ai/choice.js` 決定。
 - 裝置內建的 AI（Apple Intelligence、Gemini Nano）直接用，不問人。要額外下載的（App 的 Gemma 4 依手機約 2.6 到 3.5 GB、網頁的 Qwen3.5 約 0.5 GB）才問。
 - App 裡不放模型。人放進 App 的 `models` 資料夾的模型檔優先使用。
 - 換模型前先跑語音測試句比較，結果寫在 [docs/voice-ai-results.md](docs/voice-ai-results.md)。

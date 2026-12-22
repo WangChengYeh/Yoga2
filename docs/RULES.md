@@ -33,6 +33,7 @@
 | **AI 什麼時候開** | **只在練瑜伽時**：在瑜伽館，或小鎮關卡正在教課。進小鎮、看關卡的秀就關掉，App 真的放掉模型；回到瑜伽再載入。每一次載入 AI 都先問這裡（issue 1189） | `flow/ai-for-yoga.js` | 無 | `tests/ai-for-yoga.test.js`、release test「issue 1189」、Mac App 自我測試「issue 1189」 |
 | **教練貼圖多大** | 手機 2048（顯示卡約 45 MB），大螢幕 4096（issue 585） | `devices/gpu/textures.js` | 無 | `tests/texture-budget.test.js` |
 | **畫面解析度上限** | iPhone（網頁和 App 一樣）1.25 倍，其他 1.75 倍，省電模式 1 倍 | `devices/gpu/pacing.js` | 無 | `tests/layers.test.js` |
+| **AI 模型下載前怎麼問** | 內建 AI（Apple Intelligence、Gemini Nano）直接用，不問。要下載的模型只由網頁的「允許下載 AI 模型」按鈕問一次（大小寫在按鈕上）；按過就記住，之後不再問；沒按之前只試裝置上已有的。四個 App 和網頁一樣，App 不再跳自己的對話框（#1661） | `src/devices/ai/native.js`（App）、`src/devices/ai/runner.js`（記住 `yoga2.llm.allowDownload`） | App：裝置上有哪些模型、能不能下載 | `tests/native-llm.test.js` |
 
 ## 畫面、聲音、按鈕
 
@@ -53,7 +54,14 @@
 | **小鎮的樣子** | 草地、影子、牆面明暗、樹叢花叢、樹形、天空和雲、淺海，都在一個檔案算出來，不下載圖；每種一次畫完 | `coach/roam/town-look.js` | 種在哪裡 | `tests/town-look.test.js` |
 | **樹的樣子** | 樹葉一叢一叢、亮暗和偏黃，樹皮直紋；用每棵樹自己的座標在顯示卡上算，不下載圖。小鎮的松樹、圓樹、椰子樹、櫻花、樹叢、山上的植物全部用這一個 | `coach/roam/tree-look.js` | 樹的形狀和種在哪裡 | `tests/tree-look.test.js` |
 | **東西放在場地的哪裡** | 位置只寫一次，場地照它蓋，表演照它擺姿勢 | `show-kit/<場地>-spots.js`（健身房：`gym-spots.js`） | 無 | `tests/shows.test.js` |
-| **拍整個城市的照片** | 從 3D 直接畫兩張（整個城市、教練）排成一張；顯示、存檔都在這裡；存檔走 `flow/save-file.js` | `flow/photo.js`（取景：`flow/overlook.js` 的 `city()`） | 表演：第幾秒拍（`photoAt`） | `tests/photo.test.js` |
+| **拍整個城市的照片** | 從 3D 直接畫兩張（整個城市、教練）排成一張；顯示、存檔都在這裡；存檔走 `devices/platform/save-file.js` | `flow/photo.js`（取景：`flow/overlook.js` 的 `city()`） | 表演：第幾秒拍（`photoAt`） | `tests/photo.test.js` |
 | **教練叫什麼名字** | 表演和場地一律寫 `Luna`；畫出來、說出來時換成現在的教練（自己的 GLB 叫「教練」）。是 Luna 就一個字都不變 | `show-kit/name.js`（`named(文字)`、`coachName()`） | 照作者的原文寫 | `tests/name.test.js` |
 | **骨頭叫什麼名字** | 檔案裡骨頭名字前面加的字都去掉，用同一套名字找；少了表演要用的骨頭，記進除錯包 | `show-kit/bones.js` | 教練的模型 | `tests/character-asset.test.js` |
 | **手指和抓東西** | 拳頭、握住只寫一次；握在固定的東西上，手就不動，身體動；手指照桿子的粗細包住 | `show-kit/hands.js` | 抓哪裡、多粗、手掌朝哪 | `tests/arms.test.js` |
+
+## App 與網頁
+
+| 事情 | 唯一的規則 | 規則在哪 | 各個地方只給什麼 | 測試 |
+|---|---|---|---|---|
+| **自訂內容（玩家自己的造型、寵物照片、建築）** | 只有網頁版有。四個商店 App（iPhone、Android、Mac、Windows）只有 App 本身帶的：不問、不抓、不載入玩家做的東西，也不連主機的 `/api/outfit`、`/api/pet`、`/api/building`、`/api/player`；新的建築跟著 App 更新來（人 2026-12-21，App Store 審查 4.7.2、1.2、2.1）。App 可以從裝置匯入、匯出自己的教練 GLB 和課程包：只存在裝置上，不送主機、不分享、不從網址下載，課程包只能是資料；主機做的舊造型開機時不載入（2026-12-22，#1656） | `src/flow/custom.js`（`noCustom`） | `appOf()`：在哪個 App | `tests/no-custom-in-apps.test.js`、`tests/store-local-import.test.js`、`tests/coach-glb.test.js`；App 的自我測試（#1650） |
+| **在哪個 App、是不是 iOS** | 只讀一次：`appOf()`、`inApp()`、`isIOS()`、`isPhone()`；偽裝成 Mac 的 iPad 算 iOS | `src/devices/platform/index.js` | 無 | `tests/layers.test.js`、`tests/save-file.test.js`（#1667） |

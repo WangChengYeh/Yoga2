@@ -47,13 +47,19 @@ Before 2026-12-13 the coach was made from Grab3D's [Woman Base Mesh](https://gra
 ## html2canvas (M8)
 
 - html2canvas 1.4.1, MIT license, pinned npm dependency. [Source](https://github.com/niklasvh/html2canvas).
-- Used locally in the browser to rasterize the practice stage and controls; no images are sent to this library's provider. Pages loads the pinned JavaScript from jsDelivr; the build bundles it. Only an explicit diagnostic report uploads captured images to GitHub.
+- Used locally in the browser to rasterize the practice stage and controls; no images are sent to this library's provider. GitHub Pages serves the pinned JavaScript from the site's own `vendor/` folder (#1597); the build bundles it. Only an explicit diagnostic report uploads captured images to GitHub.
 
 ## Local AI (v0.12)
 
 - Gemma 4 E2B (instruction-tuned), the `.litertlm` builds from https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm (exact files, sizes and SHA-256 in `src/devices/ai/llm-models.json`). Downloaded on the device after the person agrees; never in this repository or in an app package. Model license and use terms: as stated on that model card.
-- LiteRT-LM (Apache-2.0, https://github.com/google-ai-edge/LiteRT-LM): `@litert-lm/core` 0.20.1 in the browser (jsDelivr on Pages, bundled in the build) `com.google.ai.edge.litertlm:litertlm-android` 0.20.1 in the Android app, and the prebuilt `CLiteRTLM` library with its Swift API (v0.20.1) in the Mac and iPhone apps (downloaded by `scripts/litertlm-apple.sh`, not in git), and `litert-lm.dll` from `litert_lm_c_api` 1.1.0 (v0.20.1) in the Windows app (downloaded by `windows/package.ps1`).
+- Qwen3.5 0.8B (Apache-2.0, Alibaba's Qwen team; base model https://huggingface.co/Qwen/Qwen3.5-0.8B), the web page's model: the `.litertlm` build from https://huggingface.co/litert-community/Qwen3.5-0.8B (exact file, size and SHA-256 in `src/devices/ai/llm-models.json`). Downloaded on the person's device only after they allow it; not in Git.
+- LiteRT-LM (Apache-2.0, https://github.com/google-ai-edge/LiteRT-LM): `@litert-lm/core` 0.20.1 in the browser (bundled in the build) `com.google.ai.edge.litertlm:litertlm-android` 0.20.1 in the Android app, and the prebuilt `CLiteRTLM` library with its Swift API (v0.20.1) in the Mac and iPhone apps (downloaded by `scripts/litertlm-apple.sh`, not in git), and `litert-lm.dll` from `litert_lm_c_api` 1.1.0 (v0.20.1) in the Windows app (downloaded by `windows/package.ps1`).
 
 ## Pictures of MakeHuman's assets
 
 `docs/coaches/catalog.jpg` and `docs/coaches/examples.jpg` show hair, clothes and skins of MakeHuman's system assets pack (CC0). The pack itself is not in this repository: `npm run coach-assets` downloads it for someone making a coach ([coaches/README.md](coaches/README.md)).
+
+## Speech recognition in the Android app
+
+- sherpa-onnx 2.0.4 (Apache-2.0, https://github.com/k2-fsa/sherpa-onnx), the static-link Android library, for phones with no speech service (Chinese ROMs without Google).
+- Its Chinese model `sherpa-onnx-streaming-zipformer-small-ctc-zh-int8-2025-04-01` (from sherpa-onnx's own releases, Apache-2.0), `model.int8.onnx` and `tokens.txt` only, inside the Android app. Both are fetched and checked by SHA-256 in `android/fetch-speech.sh`; neither is in Git.

@@ -43,11 +43,11 @@ npm run outfit-photo -- ~/Downloads/me.jpg my-look 我的
 
 人，2026-12-18：「全自動、從人上傳圖片到生成新的GLB給他」。
 
-1. 玩家在 Cosplay 館點「我的造型」→「① 存參考圖」：現在這位教練的正面圖（`public/coaches/<id>-ref.jpg`，`node scripts/coach/reference.mjs` 做的）。
+1. 玩家在網頁版的 Cosplay 館點「我的造型」（商店 App 不連主機，沒有這一項）→「① 存參考圖」：現在這位教練的正面圖（`public/coaches/<id>-ref.jpg`，`node scripts/coach/reference.mjs` 做的）。
 2. 玩家拿去自己的 AI，請它換衣服，姿勢和背景不要變。
-3. 「② 上傳新造型」：App 產生一組 64 位元的隨機碼（只存在這台裝置），把那一張圖送到主機 `POST /api/outfit`。
+3. 「② 上傳新造型」：網頁產生一組 64 位元的隨機碼（只存在這台裝置），把那一張圖送到主機 `POST /api/outfit`。
 4. 主機（`report-server/outfits.py`，一次做一張）跑 `node scripts/outfit-job.mjs`：去背、對照參考圖分出皮膚和衣服、讀出上衣和褲子，衣服會**直接畫進 GLB 的貼圖**（`scripts/coach/bake-wear.mjs`：用 App 自己的穿衣程式，畫在教練自己的貼圖上），所以這個檔案拿到任何 3D 軟體打開都穿著新衣服；另外也寫在檔案的附註裡，App 用它把衣服做出厚度。除了布料圖，還取出衣服的**形狀**（布料圖後面多的黑白欄：白的地方有布；教練原本衣服的範圍也算進去，所以原本的衣服不會露出來），寫進那位教練的 GLB（`scripts/coach/glb-wear.mjs`：衣服放在檔案的 `scenes[0].extras.yoga2Wear`，App 載入時穿上）。GLB 放進 Google Drive 的 `yoga2` 資料夾（這台 Mac 的 Drive 電腦版同步），檔名就是那組碼。做成 GLB 的圖當下就刪。讀不出來的圖留在這台 Mac 的 `~/Documents/yoga2/failed/` 一天（人，2026-12-18：「主機留下失敗的圖」，用來看讀圖哪裡錯），之後也刪。圖不進 GitHub、不進 Drive。
-5. App 每 15 秒問一次 `GET /api/outfit/<碼>`，App 關掉再打開也會接著問（不用走進 Cosplay 館）。好了就取 `…/coach.glb`，存成教練，重新開始；正在上課、看表演或在關卡裡時先不換，等那一段結束（Cosplay 館裡可以馬上換）。不知道那組碼的人拿不到。
+5. 網頁每 15 秒問一次 `GET /api/outfit/<碼>`，頁面關掉再打開也會接著問（不用走進 Cosplay 館）。好了就取 `…/coach.glb`，存成教練，重新開始；正在上課、看表演或在關卡裡時先不換，等那一段結束（Cosplay 館裡可以馬上換）。不知道那組碼的人拿不到。
 
 6. 做好的都列在「我的造型」（`src/flow/my-outfit.js`）：這支手機做的，加上主機上這個玩家字串和它的名字（例如 cywang 的兩支手機）做的，最多 40 套。每一套有小圖（issue 1147，主機 `outfit_thumbs.py` 用 Blender 畫一次）；按一下就穿上。「移除造型」（issue 1146）只從清單拿掉，GLB 留在主機。「看別人的造型」輸入朋友的字串或名字，就能穿他的造型。
 

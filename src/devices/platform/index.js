@@ -12,3 +12,10 @@ export function appOf(win = globalThis.window) {
 }
 /** True inside one of the four store apps. */
 export const inApp = (win = globalThis.window) => Boolean(appOf(win));
+/** An iPhone or iPad, page or app; an iPad that says it is a Mac counts (#1667: three copies, one missed it). Read it here only. */
+export function isIOS(win = globalThis.window) {
+  const ua = win?.navigator?.userAgent || '';
+  return /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && (win?.navigator?.maxTouchPoints || 0) > 1);
+}
+/** A phone or tablet: iOS (above) or Android. */
+export const isPhone = (win = globalThis.window) => isIOS(win) || /Android/i.test(win?.navigator?.userAgent || '');

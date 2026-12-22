@@ -53,7 +53,7 @@ struct PracticeView: UIViewRepresentable {
         controller.add(context.coordinator.llm, name: NativeLLM.handlerName)
         // A lesson or a show plays: the screen stays on (src/devices/display/awake.js).
         controller.add(context.coordinator.awake, name: AwakeBridge.handlerName)
-        // A refused camera or microphone: the app's page in Settings (src/devices/permission-help.js, #1588).
+        // A refused camera or microphone: the app's page in Settings (src/devices/platform/permission-help.js, #1588).
         controller.add(context.coordinator.settings, name: SettingsBridge.handlerName)
         // Files the page saves (debug pack, course pack): WebKit in an app cannot download them.
         controller.addScriptMessageHandler(context.coordinator.files, contentWorld: .page, name: SaveFileBridge.handlerName)
@@ -179,7 +179,7 @@ struct PracticeView: UIViewRepresentable {
     }
 }
 
-/// A file the page saves (src/flow/save-file.js: the debug pack ZIP, a course pack): WebKit in an app has
+/// A file the page saves (src/devices/platform/save-file.js: the debug pack ZIP, a course pack): WebKit in an app has
 /// no downloads (the person, 2026-12-12: 「ZIP 無法下載」), so the page sends it here and the share
 /// sheet opens: 儲存到「檔案」, AirDrop, mail… The page's postMessage is answered when the sheet closes
 /// (issue 666: it used to be told only that the sheet opened): "saved" (the person picked a place and it

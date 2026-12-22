@@ -7,7 +7,7 @@ import android.provider.Settings;
 import android.webkit.JavascriptInterface;
 
 /** The app's own page in the phone's settings (#1588: a camera or microphone refused had no way back; the page said
- *  「請在瀏覽器允許」). src/devices/permission-help.js calls it when the person taps the camera or microphone button
+ *  「請在瀏覽器允許」). src/devices/platform/permission-help.js calls it when the person taps the camera or microphone button
  *  that shows it was refused. */
 final class SettingsBridge {
     private final Context context;

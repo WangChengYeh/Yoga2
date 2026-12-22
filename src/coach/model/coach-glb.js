@@ -4,14 +4,17 @@
 import { loadUploadedAvatar } from './glb-avatar.js?v=0.19.135';
 import { el } from '../../devices/display/dom.js?v=0.19.135';
 import { createCoachStore, glbBytes } from './coach-store.js?v=0.19.135';
-import { coachFile, coachNow } from './coaches.js?v=0.19.135';
+import { MINE, coachFile, coachNow } from './coaches.js?v=0.19.135';
 import { net } from '../../devices/net/index.js?v=0.19.135';
 export { createCoachStore } from './coach-store.js?v=0.19.135';
 
 // The model to use as coach: the saved GLB, checked again, or null for Luna.
-export async function loadSavedCoach({ store = createCoachStore(), load = loadUploadedAvatar, again = fetchAgain, onAgain = () => {} } = {}) {
+// hostMade: in a store app (#1656), a coach the host made (我的造型, kept by an app before 0.19.114) is not put on and is
+// forgotten: the apps keep only what the person imported from the device or what came with the app.
+export async function loadSavedCoach({ store = createCoachStore(), load = loadUploadedAvatar, again = fetchAgain, onAgain = () => {}, hostMade = false } = {}) {
   const saved = await store.load().catch(() => null);
   if (!saved) return null;
+  if (hostMade && String(saved.name || '').endsWith(MINE)) { await store.remove?.().catch(() => {}); return null; }
   const made = async glb => ({ model: await load({ schema: 3, glb, name: saved.name }), name: saved.name, glb });
   try { return await made(saved.glb); } catch (error) {
     // What was kept cannot be read (issue 926). One of the app's own coaches is fetched once more and kept again.
