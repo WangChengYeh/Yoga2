@@ -176,3 +176,23 @@ test('issue 675: spans() puts names in as plain text; innerHTML is only for the 
 test('issue 907: only devices/display/front.js listens for the app going to the background and coming back', () => {
   assert.deepEqual(outside(/(?<!record\()['"`](visibilitychange|pagehide|pageshow|focus|blur)['"`]\s*,/, 'devices/display/front.js') /* a log entry named so (record('pagehide', …), issue 1433) is not a listener */.filter(f => f !== 'update.js'), []);
 });
+
+// Issue 1667: the platform is read in devices/platform only — which app, "is it an iPhone or iPad", and the apps' bridges
+// for saving a file — and no device's file sits loose in src/devices/ (each is in its own folder).
+test('layers: issue 1667 which device and the apps\' save bridges are read only in devices/platform', () => {
+  assert.deepEqual(outside(/iPhone\|iPad|iPad\|iPhone|\bmaxTouchPoints\b|\/Android\//, 'devices/platform/'), [], 'is it an iPhone, iPad or Android');
+  assert.deepEqual(outside(/\byoga2SaveFile\b|\bYoga2FileNative\b/, 'devices/platform/'), [], 'the apps\' bridges for saving a file');
+  assert.deepEqual(readdirSync(new URL('../src/devices/', import.meta.url)).filter(f => f.endsWith('.js')), [], 'no loose file in src/devices/');
+});
+
+// Issue 1667: "one index.js for each device" is not true yet (docs/MODULES.md 現況): 82 imports reach into another device
+// folder's inner files. The count may only go down; lower it here as they are fixed.
+test('layers: issue 1667 imports of another device folder\'s inner files only go down (at most 82)', () => {
+  const path = (from, to) => { const parts = from.split('/').slice(0, -1); for (const p of to.split('/')) p === '..' ? parts.pop() : p !== '.' && parts.push(p); return parts.join('/'); };
+  let inner = 0;
+  for (const f of files) for (const [, to] of code(f).matchAll(/from '(\.[^'?]+)/g)) {
+    const t = path(f, to), folder = t.split('/').slice(0, 2).join('/');
+    if (t.startsWith('devices/') && !f.startsWith(folder + '/') && !t.endsWith('/index.js')) inner++;
+  }
+  assert.ok(inner > 0 && inner <= 82, `${inner} imports of a device's inner files (at most 82)`);
+});

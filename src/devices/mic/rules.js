@@ -32,7 +32,7 @@ export function createHearing({ hold = () => {}, release = () => {}, onChange = 
 }
 
 /**
- * Does the program have a use for the microphone now? (devices/media-wish.js: the wish, the system and the need are
+ * Does the program have a use for the microphone now? (devices/media/wish.js: the wish, the system and the need are
  * three things.) silencesMusic: this phone plays no music while its microphone is open (an iPhone).
  */
 export const micNeeded = ({ silencesMusic = false, musicPlaying = false, mouthMoving = false } = {}) => !(silencesMusic && musicPlaying) || Boolean(mouthMoving);

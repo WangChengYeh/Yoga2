@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { whereToAllow, openSettings, canOpenSettings } from '../src/devices/permission-help.js';
+import { whereToAllow, openSettings, canOpenSettings } from '../src/devices/media/permission-help.js';
 
 test('each kind of app says its own way back, never 「在瀏覽器」 in an app', () => {
   for (const app of ['ios', 'android', 'mac', 'windows']) { const t = whereToAllow('相機', { __yoga2App: app }); assert.doesNotMatch(t, /瀏覽器/, app); assert.match(t, /設定/, app); }

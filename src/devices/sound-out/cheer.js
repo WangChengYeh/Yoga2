@@ -123,7 +123,7 @@ export function createCheerMusic({ AudioContextImpl = globalThis.AudioContext ||
   // A tap: make and wake the audio clock inside it (issue 227). iPhone starts an AudioContext only in a
   // tap; a dance started by voice made it outside one, and the cheer music stayed silent.
   function prime() { const c = context(); return Boolean(c && c.state === 'running'); }
-  // The sound wish (media-wish.js): off silences at once; resume() wakes a clock the system suspended.
+  // The sound wish (devices/media/wish.js): off silences at once; resume() wakes a clock the system suspended.
   function setMuted(on) { muted = Boolean(on); if (muted) { held = null; stop(); } if (master && ctx) master.gain.setValueAtTime(muted ? 0 : volume, ctx.currentTime); }
   function resume() {
     if (held) { const h = held; held = null; start(h.style, h.seconds, { from: h.at }); return null; }

@@ -105,7 +105,7 @@ export function setupSoundUnlock({ window: w = globalThis.window, onRuntime = ()
   const decoded = new Map();   // see decode() below
   return {
     unlock,
-    // The sound wish (media-wish.js): the shows' music player muted or not.
+    // The sound wish (devices/media/wish.js): the shows' music player muted or not.
     setMuted(on) { muted = Boolean(on); const a = make(); if (a) a.muted = muted; for (const g of gains) g.gain.value = muted ? 0 : 1; },
     get muted() { return muted; },
     get unlocked() { return speech && (music || ran || !player); },

@@ -1,16 +1,16 @@
 import { frontOf } from '../devices/display/front.js?v=0.19.134';
 import { coachCalled, spaced } from '../coach/model/coaches.js?v=0.19.134';
-import { mediaActions, mediaWishStore, deviceLook, MIC_KEY } from '../devices/media-wish.js?v=0.19.134';
+import { mediaActions, mediaWishStore, deviceLook, MIC_KEY } from '../devices/media/index.js?v=0.19.134';
 import { onDocument } from '../devices/touch/index.js?v=0.19.134';
 import { el } from '../devices/display/dom.js?v=0.19.134';
-import { canOpenSettings, openSettings } from '../devices/permission-help.js?v=0.19.134';
-// Camera and microphone follow the person's wish (issue 219, media-wish.js): one wish for both,
+import { canOpenSettings, openSettings } from '../devices/media/index.js?v=0.19.134';
+// Camera and microphone follow the person's wish (issue 219, devices/media/wish.js): one wish for both,
 // saved; checked now, on every return to the front, and every few seconds. The person's camera and
 // microphone buttons turn that one wish over. Refused permission leaves the wish on: the button shows a mark, and
 // the app asks again when the person comes back to it or turns the button on again, not at any other tap (issue 905).
 const REFUSED=['NotAllowedError','SecurityError','PermissionDeniedError'];
 const who=()=>spaced(coachCalled()).trimStart(),hi=()=>`和${spaced(coachCalled())}打招呼`;
-export function setupDefaultMedia({need=()=>({camera:true,mic:true}) /* does the program have a use for them now? */,soundWanted=()=>true,document,camera,voice,onError=()=>{},wishStore=mediaWishStore(undefined,undefined,false) /* not asked for until the person says: media-wish.js */,micStore=mediaWishStore(undefined,MIC_KEY),everyMs=3000,setInterval=globalThis.setInterval}){
+export function setupDefaultMedia({need=()=>({camera:true,mic:true}) /* does the program have a use for them now? */,soundWanted=()=>true,document,camera,voice,onError=()=>{},wishStore=mediaWishStore(undefined,undefined,false) /* not asked for until the person says: devices/media/wish.js */,micStore=mediaWishStore(undefined,MIC_KEY),everyMs=3000,setInterval=globalThis.setInterval}){
  const audioRetry=el(document, 'audio-retry'),hello=el(document, 'coach-hello'),root=el(document, 'media-startup'),button=el(document, 'media-start'),status=el(document, 'media-start-status');
  let attempted=false,disposed=false;
  function refresh(){
@@ -87,11 +87,11 @@ export function setupDefaultMedia({need=()=>({camera:true,mic:true}) /* does the
   if(on){refused=false;tappedAt=Date.now();micTried=0;retryNext=true;}
   check();
  }
- // #1588: the refused button, tapped, takes the person to the settings where the app can (permission-help.js); elsewhere it turns as always.
+ // #1588: the refused button, tapped, takes the person to the settings where the app can (devices/media/permission-help.js); elsewhere it turns as always.
  const refusedTap=id=>el(document,id)?.dataset?.look==='blocked'&&canOpenSettings()&&openSettings();
  el(document,'camera-toggle')?.addEventListener('click',()=>{if(!refusedTap('camera-toggle'))set(!wishStore.value);});
  // The first 「開始帶練」 is the wish while nothing was said yet: the camera and the microphone are asked for here, inside the tap,
- // and not when the app opens (media-wish.js). Said before, on or off, it changes nothing.
+ // and not when the app opens (devices/media/wish.js). Said before, on or off, it changes nothing.
  // A lesson that starts any other way (Tour, Yoga, a level, a spoken 「開始」) is the same wish: begun() (app.js, each frame a lesson plays).
  const begin=()=>{if(wishStore.decided===false)set(true);};
  for(const id of ['stage-play','play'])el(document,id)?.addEventListener('click',begin);
@@ -124,7 +124,7 @@ export function setupDefaultMedia({need=()=>({camera:true,mic:true}) /* does the
  const timer=setInterval?.(()=>{if(!document.hidden)check();},everyMs);timer?.unref?.(); // (Node tests: do not keep the process alive)
  refresh();start();
  return {refresh,start,check,set,setMic,
-  /** A lesson has begun, however it was started: while the person has not said yet, that is the wish (media-wish.js). */
+  /** A lesson has begun, however it was started: while the person has not said yet, that is the wish (devices/media/wish.js). */
   begun:begunNoTap,
   // A show stops listening while it plays and lets go after (the microphone open and the sound used are two things).
   holdMic(on){holdMic=Boolean(on);if(!holdMic)check();},
