@@ -30,6 +30,15 @@ public final class AppHeadTest {
         // Which paths are pages.
         check(AppHead.isPage("") && AppHead.isPage("coaches/") && AppHead.isPage("help.HTML"), "pages");
         check(!AppHead.isPage("src/app.js") && !AppHead.isPage("public/models/luna-v2.glb") && !AppHead.isPage("x.html.map"), "not pages");
+
+        // An asset read to its end, however little each read gives, without InputStream.readAllBytes (Android 13 and up).
+        String long_ = "頁面 page ".repeat(5000); byte[] bytes = long_.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        java.io.InputStream slow = new java.io.ByteArrayInputStream(bytes) {
+            @Override public synchronized int read(byte[] to, int from, int n) { return super.read(to, from, Math.min(n, 7)); }
+            @Override public byte[] readAllBytes() { throw new NoSuchMethodError("not on Android 12"); }
+        };
+        check(AppHead.text(slow).equals(long_), "the whole text");
+        check(AppHead.text(new java.io.ByteArrayInputStream(new byte[0])).isEmpty(), "an empty file");
         System.out.println("ok");
     }
 }

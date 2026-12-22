@@ -37,6 +37,7 @@ final class MicKeeper {
     @SuppressLint("MissingPermission")  // SpeechBridge checks the microphone first
     synchronized long begin(long waitMs) throws Exception {
         main.removeCallbacks(closeLater);
+        if (record != null && !pumping) close();   // its sound stopped by itself (read failed): held on to, it stayed silent for good
         if (record == null) open(waitMs);
         rounds++;
         return ring.roundStart(lastEnd, RATE * PREROLL_MS / 1000);
