@@ -1,22 +1,22 @@
 // Every built-in lesson and course of the app. Code lessons: put the file in lessons/ and list it
 // here. Course packs (text, packs/, README.md 課程包): list the pack in BUILT_IN_PACKS; a pack a
 // person uploads with the same id replaces it (course.js).
-import reach from './lessons/reach.js?v=0.19.149';
-import side from './lessons/side.js?v=0.19.149';
-import open from './lessons/open.js?v=0.19.149';
-import cactus from './lessons/cactus.js?v=0.19.149';
-import alternate from './lessons/alternate.js?v=0.19.149';
-import star from './lessons/star.js?v=0.19.149';
-import armCircles from './lessons/arm-circles.js?v=0.19.149';
-import forearmTurn from './lessons/forearm-turn.js?v=0.19.149';
-import lunge from './lessons/lunge.js?v=0.19.149';
-import reachBehind from './lessons/reach-behind.js?v=0.19.149';
-import wideFold from './lessons/wide-fold.js?v=0.19.149';
-import basic from './basic.js?v=0.19.149';
-import basic2 from './basic2.js?v=0.19.149';
-import training from './training.js?v=0.19.149';
-import yoga1Standing from './packs/yoga1-standing.js?v=0.19.149';
-import { readPack } from './pack.js?v=0.19.149';
+import reach from './lessons/reach.js?v=0.19.150';
+import side from './lessons/side.js?v=0.19.150';
+import open from './lessons/open.js?v=0.19.150';
+import cactus from './lessons/cactus.js?v=0.19.150';
+import alternate from './lessons/alternate.js?v=0.19.150';
+import star from './lessons/star.js?v=0.19.150';
+import armCircles from './lessons/arm-circles.js?v=0.19.150';
+import forearmTurn from './lessons/forearm-turn.js?v=0.19.150';
+import lunge from './lessons/lunge.js?v=0.19.150';
+import reachBehind from './lessons/reach-behind.js?v=0.19.150';
+import wideFold from './lessons/wide-fold.js?v=0.19.150';
+import basic from './basic.js?v=0.19.150';
+import basic2 from './basic2.js?v=0.19.150';
+import training from './training.js?v=0.19.150';
+import yoga1Standing from './packs/yoga1-standing.js?v=0.19.150';
+import { readPack } from './pack.js?v=0.19.150';
 
 export const BUILT_IN_PACKS = Object.freeze([yoga1Standing]);
 // The packs as read: { id, name, lessons, courses } (course.js swaps in uploaded ones).
