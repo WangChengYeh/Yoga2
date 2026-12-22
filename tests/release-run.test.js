@@ -30,7 +30,7 @@ function repo() {
   for (const d of [work, bin, hub]) mkdirSync(d);
   put(join(bin, 'gh'), GH, true); put(join(bin, 'npm'), '#!/bin/sh\necho "# tests 9"; echo "# pass 9"; echo "# fail 0"\n', true);
   put(join(bin, 'sleep'), '#!/bin/sh\n', true); put(join(bin, 'curl'), '#!/bin/sh\necho \'{"version": "9.9.9"}\'\n', true); put(join(bin, 'xcrun'), '#!/bin/sh\nexit 1\n', true);
-  put(join(bin, 'keytool'), '#!/bin/sh\n', true);
+  put(join(bin, 'keytool'), '#!/bin/sh\n', true); put(join(bin, 'seq'), '#!/bin/sh\necho 1 2 3 4 5 6\n', true);   // six tries for sixty
   put(join(work, 'package.json'), '{ "version": "9.9.9" }\n'); put(join(work, 'CHANGELOG.md'), '# Changes\n\n## v9.9.9（2026-12-23）\n- 給人看的一句。\n\n## v9.9.8（2026-12-22）\n- 舊的。\n');
   for (const f of ['release.sh', 'merge-release.sh', 'release-note.mjs']) { mkdirSync(join(work, 'scripts'), { recursive: true }); copyFileSync(new URL(`../scripts/${f}`, import.meta.url), join(work, 'scripts', f)); }
   put(join(work, 'scripts/check-file-versions.mjs'), 'console.log("files — passed");\n');
