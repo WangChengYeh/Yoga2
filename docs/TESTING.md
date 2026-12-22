@@ -1,12 +1,12 @@
 # 測試與驗收
 
-整體的測試計畫（測什麼、在哪台裝置、什麼時候）：[TEST-PLAN.md](TEST-PLAN.md)。
+什麼時候跑哪種測試（PR 只等 CI、完整測試放最後）：[RULES.md](RULES.md)「工作方式」。以前的測試計畫在 [archive/TEST-PLAN.md](archive/TEST-PLAN.md)。
 
 以前的測試表與各版數量在 [archive/TESTING-history.md](archive/TESTING-history.md)；執行紀錄見 [VALIDATION](logs/VALIDATION.md)。
 
 ## 兩種測試（2026-12-16：「要真的UT, 不能跑太久！」）
 
-**單元測試**：`npm run check`，本機約 5 秒。每個 PR 只等這個（和 `npm run build`）。
+**單元測試**：`npm run check`，本機約 30 秒，每個測試檔不超過 5 秒。每個 PR 只等這個（和 `npm run build`）。
 
 - 只測一個模組，別的東西用替身。不開瀏覽器、不複製整個 App、不真的等時間：時間用 `t.mock.timers` 或把等待的函式傳進去。
 - 一個檔超過 5 秒就失敗（`scripts/unit-tests.mjs`；GitHub 的機器有時慢五倍以上，那裡是 20 秒，只抓卡住的）。電腦正忙時超過的檔，會自動單獨再跑一次，還是太慢才算失敗。慢的改寫，或搬到 `tests/slow/`。
@@ -16,13 +16,16 @@
 
 ```sh
 npm run build                 # 靜態網站 dist/；index.html 必須和 src 同步
-npm run test:slow             # tests/slow/：每一版蓋樓介面的範例樓整套走一次；Luna 的每個點都不穿過墊子；我的造型的讀圖（要 Mac、Blender，約 1.5 分鐘；別的電腦跳過）
+npm run test:slow             # tests/slow/：每一版蓋樓介面的範例樓整套走一次；Luna 的每個點都不穿過墊子；上衣背面的貼圖（jpeg-js）；我的造型的讀圖（只有這個要 Mac、Blender，別的電腦跳過）
 npm run test:settings-layout  # Chromium：全螢幕設定選單 6 種版面
 npm run test:building-api     # Chrome：走進範例樓、看表演、接瑜伽課
+npm run test:mirror          # Chrome：相機畫面和它的骨架一起鏡像（issue 1603）
 npm run test:coach-render     # Chrome：第一次開網站，教練有畫出來（截圖留在 CI）
 npm run test:pose-sheet       # Chrome：Luna 擺出每一課的姿勢，畫成一張姿勢圖（留在 CI，人看）
 npm run test:pose-photo       # Luna 的半身圖跑 MediaPipe 骨架（需要 Python 3.12）
 ```
+
+whole-app 也用 .NET 編譯、執行 Windows App 不需要 Windows 的那段（`windows/Tests/RoundGateTest.csproj`，issue 679）。單元測試裡有 10 個檔用 javac 編 Android 的純 Java 類別（沒有 JDK 就跳過）。
 
 改到哪一塊，合併前在本機跑那一塊的就好，例如改選單跑 `test:settings-layout`，改蓋樓介面或主機的讀圖（`scripts/coach/read_clothes.py`）跑 `test:slow`。
 
