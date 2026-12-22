@@ -151,3 +151,20 @@ test('issue 1819: 三角式 — a straight leg turned out takes half the turn at
   const wf = w.motion((wh[0] + wh[1]) / 2).lunge.front === 'right' ? 'Right' : 'Left', d = kneeDir(wf);
   assert.ok(Math.abs(Math.sin(d.knee - d.toe)) < .35, 'warrior 2: the bent knee is over the toes');
 });
+
+// #1819 measured on her skin: in 三角式 the front thigh's inner side keeps its round by the groin (tests/helpers/groin-fold.js).
+// All the turn at the hip sank it to 0.67 of its thickness at rest on Luna and 0.63 on 阿橘; shared with the shin, 0.86 and 0.80.
+test('issue 1819: 三角式 — the front thigh\'s inner side by the groin does not sink in (Luna and 阿橘)', async () => {
+  const { groinRest, groinDent } = await import('./helpers/groin-fold.js'), { ALL_LESSONS } = await import('../src/courses/index.js');
+  for (const path of ['public/models/luna-v2.glb', 'public/coaches/orange.glb']) {
+    const model = await loadCharacter(path), pose = prepareStandingCoach(model);
+    pose(0, 'y1-mountain', ALL_LESSONS['y1-mountain'].motion(0)); const rest = groinRest(model);
+    assert.ok(rest.Left.length > 20 && rest.Right.length > 20, `${path}: the inner thighs are found`);
+    const l = ALL_LESSONS['y1-triangle'];
+    for (const [a, b] of l.holds) {
+      const t = (a + b) / 2, m = l.motion(t), front = m.feet.right ? 'Right' : 'Left'; pose(t, l.id, m);
+      const share = groinDent(model, rest)[front];
+      assert.ok(share > .75, `${path} ${t}s: the front inner thigh keeps ${share.toFixed(2)} of its thickness by the groin`);
+    }
+  }
+});
