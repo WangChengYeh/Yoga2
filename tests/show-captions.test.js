@@ -35,12 +35,12 @@ function skeleton() {
 }
 const built = async id => (await import(`../src/shows/${id}.js`)).default.build({ THREE, rig: skeleton(), venue: {} });
 
-test('report 700: 擂台: each named move\'s caption names the one who does it', async () => {
+test('issue 1751 (report 700): 擂台: each named move\'s caption names the one who does it', async () => {
   const player = await built('wrestle');
   for (const [at, name, by] of CALLS) assert.equal(player.frame(at + .7, 16 / 9).caption, by ? `${by === 'A' ? HERO : FOE}：${name}` : name, `${name} at ${at}`);
 });
 
-test('report 700: 格鬥: each named move\'s caption names the one who does it', async () => {
+test('issue 1751 (report 700): 格鬥: each named move\'s caption names the one who does it', async () => {
   // Its floor and signs are drawn on canvases: a stand-in that draws nothing (the captions are what is read here).
   const ink = new Proxy(() => ink, { get: (f, k) => (k === Symbol.toPrimitive ? () => 0 : ink), apply: () => ink, set: () => true });
   const was = globalThis.document; globalThis.document = { createElement: () => ({ width: 0, height: 0, getContext: () => ink }) };
@@ -54,6 +54,6 @@ test('report 700: 格鬥: each named move\'s caption names the one who does it',
   assert.deepEqual(shown, FIGHT_CALLS.map(([, name, , by]) => `${by === 'B' ? FIGHT_FOE : FIGHT_HERO}：${name}`));
 });
 
-test('report 700: the bar keeps the score and the move apart', () => {
+test('issue 1751 (report 700): the bar keeps the score and the move apart', () => {
   assert.match(readFileSync('src/coach/show/player.js', 'utf8'), /\[banner, caption\]\.filter\(Boolean\)\.join\('　｜　'\)/);
 });

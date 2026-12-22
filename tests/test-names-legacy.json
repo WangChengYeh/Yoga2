@@ -787,7 +787,6 @@
 "shadow-quality.test.js :: setShadowQuality sets the size once and lets the old map go",
 "shadow-quality.test.js :: pacing.shadow: low on an iPhone, a touch phone, 4 GB, or in power saving; high on a computer",
 "show-captions.test.js :: report 700: 擂台: each named move is put on the one who does it in the timeline",
-"show-captions.test.js :: report 700: captions name the doer, and the bar keeps the score and the move apart",
 "show-small.test.js :: on a phone the pool pictures come from their phone-size copies; nothing else changes",
 "show-small.test.js :: a phone is a touch screen with a short side under 600 px",
 "show-voice.test.js :: a show\\'s buttons, said",
