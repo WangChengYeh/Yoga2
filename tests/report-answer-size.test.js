@@ -11,3 +11,12 @@ test('issue 1599: 「回報這句」 sits under the answer at a touch size, not 
   const html = readFileSync(new URL('../src/index.html', import.meta.url), 'utf8');
   assert.match(html, /<p><span>教練<\/span><span id="voice-reply">[^<]*<\/span><button id="voice-reply-report"/);
 });
+
+// issue 1599 (the Android full test, a 360 px phone): under 372 px the whole top bar was zoomed to .93 (.83 under 345), so
+// its buttons were 41 px. Only the scores get smaller there; nothing zooms the buttons.
+test('issue 1599: on a narrow phone only the scores shrink, the top bar\'s buttons stay 44 px', () => {
+  const css = readFileSync(new URL('../src/style.css', import.meta.url), 'utf8');
+  assert.doesNotMatch(css, /\.studio-top\s*\{[^}]*zoom/, 'the top bar itself is not zoomed');
+  assert.doesNotMatch(css, /\.studio-actions[^{]*\{[^}]*zoom/, 'nor its buttons');
+  assert.match(css, /max-width:345px\)\{body\.practice-fullscreen \.studio-top \.pose-digits\{zoom:\.5\}/);
+});
