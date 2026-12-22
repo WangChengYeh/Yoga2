@@ -1,7 +1,7 @@
 // 流程層・關卡 (docs/MODULES.md): a show's buttons, said (issue 984): 暫停, 繼續, 跳過, 快一點, and 拍照 up in the tower. The words are
 // coach-tools.js parseShowPhrase()'s; what each does is the button's own (level-panel.js). And the choices on the screen: a show's that asks, and
 // who is to be the coach in the Cosplay 館.
-import { choiceSaid } from '../coach/talk/coach-tools.js?v=0.19.149';
+import { choiceSaid } from '../coach/talk/coach-tools.js?v=0.19.150';
 
 /** The one reason in the one pause (pause.js) that the show's button, and the word for it, hold (report 699: 「表演可以跳過也要可以暫停」). */
 export const SHOW_PAUSE = 'show-button';
