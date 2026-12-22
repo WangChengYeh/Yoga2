@@ -135,6 +135,20 @@ class ServerTest(unittest.TestCase):
         self.assertEqual(server.client_ip({'X-Forwarded-For': '1.2.3.4'}, '127.0.0.1'), '127.0.0.1')
         self.assertEqual(server.client_ip(headers, '9.9.9.9'), '9.9.9.9')        # straight in: the peer itself
 
+    def test_each_visitor_has_their_own_count_behind_either_tunnel(self):
+        """Behind ngrok every visitor was this Mac: ten requests from one, and the next person was told 「太多人」."""
+        from email.message import Message
+        ngrok = {'Host': 'calm-otter-1.ngrok-free.app', 'X-Forwarded-For': '203.0.113.7'}
+        self.assertEqual(server.client_ip(ngrok, '127.0.0.1'), '203.0.113.7')
+        self.assertEqual(server.client_ip({**ngrok, 'X-Forwarded-For': '10.0.0.1, 203.0.113.8'}, '127.0.0.1'), '203.0.113.8', 'the one ngrok added')
+        self.assertEqual(server.client_ip({**ngrok, 'CF-Connecting-IP': '5.6.7.8'}, '127.0.0.1'), '203.0.113.7', 'Cloudflare is not on this way')
+        two = Message()
+        for name, value in (('Host', 'calm-otter-1.ngrok-free.dev'), ('X-Forwarded-For', '10.0.0.1'), ('X-Forwarded-For', '203.0.113.9')):
+            two.add_header(name, value)
+        self.assertEqual(server.client_ip(two, '127.0.0.1'), '203.0.113.9', 'added as a line of its own')
+        self.assertEqual(server.client_ip({'Host': 'a-b.trycloudflare.com', 'CF-Connecting-IP': '5.6.7.8', 'X-Forwarded-For': '1.1.1.1'}, '127.0.0.1'), '5.6.7.8')
+        self.assertEqual(server.client_ip({'Host': 'calm-otter-1.ngrok-free.app'}, '127.0.0.1'), '127.0.0.1')
+
     def test_issue_654_remembered_reports_are_bounded(self):
         reports = server.Reports(FakeGitHub())
         reports.keep = 3

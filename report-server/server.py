@@ -207,12 +207,20 @@ class Limits(HourDay):
             raise ReportError(429, 'too many reports, try again later', wait)
 
 
+NGROK_HOST = re.compile(r'(^|\.)ngrok(-free)?\.(app|dev|io)(:\d+)?$')  # its own addresses, as tunnel.py takes them
+
+
 def client_ip(headers, peer):
     """Who sent the report, for the hourly limit (issue 654). X-Forwarded-For is written by the sender and was
     taken as is, so a new made-up address each time got past the limit. Behind the tunnel (cloudflared on this Mac,
-    the peer is this machine) Cloudflare's CF-Connecting-IP is used: Cloudflare sets it and a sender cannot. Anyone
-    else is their own peer address."""
+    the peer is this machine) Cloudflare's CF-Connecting-IP is used: Cloudflare sets it and a sender cannot. Behind ngrok
+    (the request is for its address) it is the last X-Forwarded-For: ngrok adds the visitor's own after whatever was there
+    (https://ngrok.com/docs/gateway/endpoints/http), so each visitor has their own count there too. Anyone else is their own
+    peer address."""
     if peer in ('127.0.0.1', '::1', 'localhost'):
+        if NGROK_HOST.search((headers.get('Host') or '').lower()):
+            every = headers.get_all('X-Forwarded-For') if hasattr(headers, 'get_all') else [headers.get('X-Forwarded-For')]
+            return ','.join(v for v in every or [] if v).split(',')[-1].strip() or peer
         return (headers.get('CF-Connecting-IP') or peer).strip()
     return peer
 
