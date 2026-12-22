@@ -119,6 +119,24 @@ W="$PWD/devel/Wine Devel.app/Contents/Resources/wine/bin"
 WINEPREFIX=$PWD/prefix WINEDEBUG=-all PATH="$W:$PATH" wine <Yoga2 資料夾>/Yoga2.exe --self-test 'Z:\…\report.json'
 ```
 
+## 改了原生程式，要在真的裝置上試的
+
+單元測試只讀這些原生程式的文字，自我測試也碰不到。改到其中一項，出那個 App 的版本前照下面做一次（什麼時候做實機測試：[RULES.md](RULES.md)「工作方式」）。
+
+| App | 做什麼 | 應該看到 |
+|---|---|---|
+| Mac | 用沙盒版（`mac/package.sh` 打包的）：⋯ →「課程」上傳課程包，⋯ →「教練與畫面」選教練 GLB（#1863） | 跳出 macOS 的選檔案畫面；選了就換上，不是按了沒反應 |
+| Mac | 沒有任何麥克風（Mac mini、Mac Studio，或在音訊設定拿掉輸入裝置）時開始上課（#1863） | App 不會不見；課照上，麥克風顯示不能用 |
+| Mac | AI 載入中按 Command-Q，連續兩次，再打開（#1865） | AI 照樣再載入，不會說這個模型不能用 |
+| iPhone | 刪掉重裝，第一次「開始帶練」；相機、麥克風、語音辨識的詢問每個都放著超過 12 秒才按允許（#1658） | 按完就能用說的，不用再按一次麥克風 |
+| iPhone | AI 模型下載到一半時離開瑜伽館到小鎮，再回來（#1865） | 小鎮不卡；下載從原來的地方接下去，下載完 AI 就好 |
+| iPhone | AI 載入中（下載完之後）切到背景，再回來（#1865） | 回來後 AI 能再載入，不會說這個模型不能用 |
+| Android | 開發版用自我測試的方式打開（`android/test.sh` 會開網頁檢查），在電腦的 `chrome://inspect` 進這一頁，把網址改成 `chrome://crash`（#1865） | 頁面自己重新出現，App 沒有關掉。10 秒內再一次就會關掉，那是對的 |
+| Android | 上課中接上藍牙鍵盤；摺疊機打開、闔上（#1865） | 課繼續，沒有重新載入 |
+| Android | AI 載入中到小鎮；再一次載入中把 App 從最近使用的 App 滑掉，重開（#1865） | 小鎮不卡；重開後 AI 照樣再載入 |
+| Windows | AI 準備好後到小鎮，看工作管理員裡 Yoga2 的記憶體（#1865） | 記憶體降下來；回瑜伽館再載入 |
+| Windows | AI 載入中按 Alt+F4，連續兩次，再打開（#1865） | AI 照樣再載入，不會說這個模型不能用 |
+
 ## 發布
 
 發布流程見 [APPS.md](APPS.md) 的 Release 一節。
@@ -132,7 +150,7 @@ WINEPREFIX=$PWD/prefix WINEDEBUG=-all PATH="$W:$PATH" wine <Yoga2 資料夾>/Yog
 
 平常只發網頁版：加 `--web`（人，2026-12-13：「feature 先過 web 版，最多一天一次 app 版跟上就可」），只更新網頁和 Release，不建 App。App 每天最多跟上一次：在最新的網頁版上再跑一次 `scripts/release.sh X.Y.Z --publish`，Release 已經存在就只補上 App 檔案。
 
-不加 `--web` 時，`--publish` 會先跑單元測試、建網頁版，接著打標籤、建 GitHub Release，然後依序建好每個 App 並上傳。上傳後再跑較慢的檢查（Mac 自我測試、Android 手機或模擬器、語音 AI 的 34 句），結果寫進發布說明。Windows 版也在 Mac 上建置並上傳，GitHub 不參與發布。
+不加 `--web` 時，`--publish` 會先跑單元測試、建網頁版，接著打標籤、建 GitHub Release，然後依序建好每個 App 並上傳。上傳後再跑較慢的檢查（Mac 自我測試、Android 手機或模擬器、語音 AI 的 38 句），結果寫進發布說明。Windows 版也在 Mac 上建置並上傳，GitHub 不參與發布。
 
 Android 檔案只有用上傳金鑰簽名的才會上傳。
 
