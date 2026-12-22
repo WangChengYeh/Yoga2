@@ -111,9 +111,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
         } else {
             // The Mac's own camera, not the iPhone nearby (Continuity Camera): 「不要一直要iPhone 跟Mac 連結 camera」.
             if #available(macOS 13.0, *), let own = AVCaptureDevice.DiscoverySession(deviceTypes: [.builtInWideAngleCamera], mediaType: .video, position: .unspecified).devices.first { AVCaptureDevice.userPreferredCamera = own }
-            AVCaptureDevice.requestAccess(for: .video) { _ in
-                DispatchQueue.main.async { self.webView.load(URLRequest(url: siteURL)) }
-            }
+            // Nothing is asked at launch (issue 1783): macOS asks for the camera when the page first opens it, as on the web
+            // and the other apps (src/devices/platform/media-wish.js, issue 1582).
+            webView.load(URLRequest(url: siteURL))
         }
         NSApp.activate(ignoringOtherApps: true)
     }
