@@ -36,7 +36,7 @@ GITHUB_TOKEN=<token> python3 report-server/server.py # 或指定 token（要能�
   - 成功回傳 `{"url": "https://github.com/WangChengYeh/Yoga2/issues/N", "reused": false}`
   - 錯誤回傳 `{"error": "..."}`，狀態碼 400／413／429／502
 
-**主機上關著的部分回 503**（建築公司、造型、寵物店：主機啟動時沒有 Drive 資料夾）。App 看到 503 就當主機現在不在，等一下再問；404 只表示「主機開著，但沒有這一個」。
+**主機上關著的部分回 503**（建築公司、造型、寵物店：主機啟動時沒有 Drive 資料夾，或執行中 Drive 不見了；資料夾回來就自己恢復）。App 看到 503 就當主機現在不在，等一下再問；404 只表示「主機開著，但沒有這一個」。
 
 ## 測試
 
@@ -74,7 +74,7 @@ curl -H "ngrok-skip-browser-warning: 1" https://clad-unreached-thrill.ngrok-free
 - `POST /api/building`：標頭 `X-Building-Id`（16 個小寫十六進位字），body 是 JSON `{ "text": "…", "photo": "JPEG 的 base64" }`（照片可以沒有）。存進 Drive 的 `yoga2/buildings/<ID>/`（`request.json`、`photo.jpg`），在 GitHub 開一個只寫 ID 的 `[蓋樓請求] <ID>` issue（標籤 `building-request`），回 202。描述和照片不上 GitHub。
 - `GET /api/building/<ID>`：`{ "state": "queued" | "building" | "done" | "failed", "why"?, "name"?, "version"? }`；沒有這個 ID 回 404。
 - `GET /api/building/<ID>/look.jpg`：這一棟的小圖，挑房子時看。
-- `POST /api/building/<ID>/redo`：重做一棟（issue 1241）。標頭 `X-Player-Id` 是主人的字串，body 和第一次一樣；新的蓋好以前，大家看到的還是原本那一棟。
+- `POST /api/building/<ID>/redo`：重做一棟（issue 1241）。標頭 `X-Player-Id` 是主人的字串，body 和第一次一樣，再加 `once`（App 這次重做的編號，16 個小寫十六進位字：回答在路上掉了、App 從另一條網址再送一次時，同一個編號只算一次）；新的蓋好以前，大家看到的還是原本那一棟。
 - `POST /api/building/<ID>/claim`：以前蓋的房子認領一次，記成 `X-Player-Id` 的。
 - `GET /api/building/<ID>/building.zip`：蓋好（`done`）才給；重做中（有 `version`）給原本那一棟。
 - GitHub 當時不收 issue：請求照樣收下，要開的 issue 記在那一棟的 `unfiled.json`（只有 ID，沒有描述），下一則開得成時、或主機重開時補開。

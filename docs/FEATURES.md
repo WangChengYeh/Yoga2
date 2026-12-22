@@ -253,7 +253,7 @@ AI 可以選的指令是 `voice-controls.js` 的 `AI_COMMANDS`（32 個，含十
 | 寵物：看照片是貓還是狗、毛色，讀完就刪照片 | `pets.py` | `/api/pet`… | 有 |
 | 字串、名字、綁定碼 | `buildings.py` | `/api/player`…、`/api/players/public` | 有 |
 | 兩條公開網址，換了自己寫到 `report-url.json` | `tunnel.py`、`src/devices/net/host.js` | `/api/status` | 有 |
-| 關著的部分（主機啟動時沒有 Drive）回 503，App 等一下再問；404 才是沒有這一個 | `server.py` | 全部 | 有 |
+| 關著的部分（主機啟動時沒有 Drive，或執行中 Drive 不見了）回 503，App 等一下再問；404 才是沒有這一個 | `server.py` | 全部 | 有 |
 | 收 iPhone 自我測試的結果 | `selftests.py` | `POST /api/self-test`… | 有 |
 
 ## 14. 網址參數（網頁）

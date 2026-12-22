@@ -7,7 +7,7 @@ building.zip and state.json beside the request (scripts/building-pack.mjs); the 
     GET  /api/building/<id>       {"state": "queued" | "building" | "done" | "failed", "why"?, "name"?, "version"?}  (version: when it was packed; a new one is taken again)
     GET  /api/building/<id>/building.zip   once made; while it is made again, the made one
     GET  /api/building/<id>/look.jpg   a small picture of it, to choose by (packed beside the zip)
-    POST /api/building/<id>/redo       X-Player-Id: its owner; JSON { "text", "photo"? }: made again (issue 1241); the made one stays until the new is packed
+    POST /api/building/<id>/redo       X-Player-Id: its owner; JSON { "text", "photo"?, "once"? }: made again (issue 1241); the made one stays until the new is packed
     POST /api/building/<id>/claim      X-Player-Id: an old one (asked before owners) becomes this player's, once
     GET  /api/player/<player id>/buildings   [{"id", "name", "core"?}]: the made ones that player asked for (issue 1084); core: the town's level it is a copy of
     GET  /api/buildings/public         [{"id", "name"}]: every made one (issue 1075: public unless told otherwise)
@@ -134,19 +134,24 @@ class Buildings:
 
     def redo(self, building_id, data, ip='?', owner=''):
         """Its owner asks for it again with new words (issue 1241: 「要可以重做、然後更新」). Kept beside the first request as redo-<n>.json
-        (and redo-<n>.jpg); an issue carries only the ID. The made one stays (its name and version) until the new one is packed, so
+        (and redo-<n>.jpg); an issue carries only the ID. "once" is the app's own number for this asking (16 hex): the app sends it again when
+        the first answer was lost on its way (host.js, the second tunnel), and it is one redo, as the building's own ID makes the first request one. The made one stays (its name and version) until the new one is packed, so
         the towns keep it meanwhile and take the new version by itself."""
         rule, folder = rules(), self.folder(building_id)
         now = self.state(building_id)  # 404 when there is none
         if not ID_RE.match(owner or '') or self.owner(building_id) != owner:
             raise BuildingError(403, rule['why'].get('notYours', '只有蓋這一棟的人可以重做。'))
         text, photo = self.words(data, rule)
-        self.limit(ip)
+        once = str(json.loads(data.decode('utf-8')).get('once') or '')
         with self.lock:
-            n = 1 + sum(1 for f in os.listdir(folder) if re.match(r'^redo-\d+\.json$', f))
+            before = [f for f in os.listdir(folder) if re.match(r'^redo-\d+\.json$', f)]
+            if ID_RE.match(once) and any(self.once(os.path.join(folder, f)) == once for f in before):
+                return {'state': 'queued'}
+            self.limit(ip)
+            n = 1 + len(before)
             when = time.strftime('%Y-%m-%d %H:%M', time.localtime(self.now()))
             with open(os.path.join(folder, f'redo-{n}.json'), 'w', encoding='utf-8') as f:
-                json.dump({'text': text, 'photo': bool(photo), 'at': when}, f, ensure_ascii=False)
+                json.dump({'text': text, 'photo': bool(photo), 'at': when, **({'once': once} if ID_RE.match(once) else {})}, f, ensure_ascii=False)
             if photo:
                 with open(os.path.join(folder, f'redo-{n}.jpg'), 'wb') as f:
                     f.write(photo)
@@ -155,6 +160,14 @@ class Buildings:
                         f'{"（含一張照片）" if photo else ""}，原本的在 request.json。`node scripts/building-pack.mjs {building_id} --read` 都會印出來。原本那一棟留在大家的小鎮，打包新的就自動換掉。')
         print(f'building {building_id[:4]}… redo {n}{" (issue filed)" if url else ""}', flush=True)
         return {'state': 'queued'}
+
+    @staticmethod
+    def once(path):
+        try:
+            with open(path, encoding='utf-8') as f:
+                return json.load(f).get('once')
+        except (OSError, ValueError):
+            return None
 
     def tell(self, building_id, title, body):
         """Files the issue Claude works from. When GitHub does not take it, it waits beside the request (unfiled.json: titles and bodies,
