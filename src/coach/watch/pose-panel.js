@@ -1,22 +1,22 @@
-import { frontOf } from '../../devices/display/front.js?v=0.19.139';
-import { poseFiles } from './pose-files.js?v=0.19.139';
-import { setupCameraPreviewLayout } from '../../devices/display/camera-preview-layout.js?v=0.19.139';
-import { createBars } from '../../devices/bars/index.js?v=0.19.139';
-import { HintManager } from '../talk/hint-manager.js?v=0.19.139';
-import { PoseEvaluationEngine } from './pose-evaluation.js?v=0.19.139';
-import { createPoseCompare, infoOf, withCompare, compareText, finishedText, tallyText } from './pose-compare.js?v=0.19.139';
-import { createPoseDebugOverlay } from './pose-debug.js?v=0.19.139';
-import { CAMERA_FPS, cameraPreferences } from '../../devices/stage-camera/camera-settings.js?v=0.19.139';
-import { humanObservation, humanContext } from '../talk/coach-context.js?v=0.19.139';
-import { CameraSession, createBodyCamera } from '../../devices/body-camera/index.js?v=0.19.139';
-import { createPoseEngine } from './pose-engine.js?v=0.19.139';
-import { feedbackKey, isFreshResult } from './pose-rules.js?v=0.19.139';
-import { framingNow } from './framing-hint.js?v=0.19.139';
-import { poseScores, learnStanding, ScoreDisplay } from './pose-score.js?v=0.19.139';
-import { Standing } from './pose-body.js?v=0.19.139';
-import { createMouthActivity } from './mouth-activity.js?v=0.19.139';
-import { el, one } from '../../devices/display/dom.js?v=0.19.139';
-import { createDebugView } from './debug-view.js?v=0.19.139';
+import { frontOf } from '../../devices/display/front.js?v=0.19.140';
+import { poseFiles } from './pose-files.js?v=0.19.140';
+import { setupCameraPreviewLayout } from '../../devices/display/camera-preview-layout.js?v=0.19.140';
+import { createBars } from '../../devices/bars/index.js?v=0.19.140';
+import { HintManager } from '../talk/hint-manager.js?v=0.19.140';
+import { PoseEvaluationEngine } from './pose-evaluation.js?v=0.19.140';
+import { createPoseCompare, infoOf, withCompare, compareText, finishedText, tallyText } from './pose-compare.js?v=0.19.140';
+import { createPoseDebugOverlay } from './pose-debug.js?v=0.19.140';
+import { CAMERA_FPS, cameraPreferences } from '../../devices/stage-camera/camera-settings.js?v=0.19.140';
+import { humanObservation, humanContext } from '../talk/coach-context.js?v=0.19.140';
+import { CameraSession, createBodyCamera } from '../../devices/body-camera/index.js?v=0.19.140';
+import { createPoseEngine } from './pose-engine.js?v=0.19.140';
+import { feedbackKey, isFreshResult } from './pose-rules.js?v=0.19.140';
+import { framingNow } from './framing-hint.js?v=0.19.140';
+import { poseScores, learnStanding, ScoreDisplay } from './pose-score.js?v=0.19.140';
+import { Standing } from './pose-body.js?v=0.19.140';
+import { createMouthActivity } from './mouth-activity.js?v=0.19.140';
+import { el, one } from '../../devices/display/dom.js?v=0.19.140';
+import { createDebugView } from './debug-view.js?v=0.19.140';
 
 export function setupPosePanel({ mouthWanted=()=>true /* #1592: the face model runs only while the microphone listens */, coachPoints=()=>null /* her bones now in camera numbering (skeleton.js), for 骨架對齊比對 (issue 1445) */, practicing=undefined /* debug-view.js: a lesson is its course bar */, bodyCamera=createBodyCamera() /* 手機相機 (devices/body-camera) */, scheduler=null,onHintChange=()=>{},onZoomChange=()=>{} /* 3D 相機遠近 changed (issue 656: was a page-wide DOM event) */,createSession=options=>new CameraSession(options),onEvaluationTiming=()=>{},now=()=>performance.now(),setTimer=(fn,ms)=>setTimeout(fn,ms),clearTimer=id=>clearTimeout(id),getCaps=()=>({camera:60,analysis:15,maxSide:512}),onTiming=()=>{},onSourceFrame=()=>{},getFrame, isPlaying, isPowerSaving, onMediaState=()=>{},onRuntime=()=>{},onObservation=()=>{},onFailure=()=>{} }) {
   const $ = (id) => el(document, id);
@@ -50,7 +50,9 @@ export function setupPosePanel({ mouthWanted=()=>true /* #1592: the face model r
     $('camera-feedback').dataset.kind = kind;onHintChange();
   }
   const config = document.documentElement.dataset;
-  const sdkRoot = config.visionRoot || new URL('./vendor/mediapipe/', location.href).href;
+  // #1724: index.html gives ./vendor/…/mediapipe/; import() in pose-core.js resolves a relative address against pose-core.js
+  // (src/coach/watch/vendor/… 404, the camera never started), so it is made whole here, against the page.
+  const page = globalThis.location?.href, given = config.visionRoot || './vendor/mediapipe/', sdkRoot = page ? new URL(given, page).href : given;
   const modelUrl = config.poseModelUrl || new URL('./models/pose_landmarker_lite.task', location.href).href;
   const faceModelUrl = config.faceModelUrl || (globalThis.location ? new URL('./models/face_landmarker.task', location.href).href : './models/face_landmarker.task');
   const models = poseFiles([modelUrl, faceModelUrl]);
