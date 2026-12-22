@@ -11,14 +11,15 @@ export function effortText(result) {
   const s = [...new Set((result?.stretch || []).filter((x) => x.percent >= STRETCH_AT).map((x) => x.muscle))].slice(0, 2);
   return [m.length ? '現在用力：' + m.map((x) => `${x.joint}${x.muscle}（${x.level}）`).join('、') : '', s.length ? '伸展：' + s.join('、') : ''].filter(Boolean).join('　');
 }
-/** positions(name) → her bone's [x, y, z] in her stage (y up); floor: the stage's floor height. Worked out at most every EFFORT_MS. */
+/** positions(name) → her bone's [x, y, z] in her stage (y up); floor: the stage's floor height. Worked out at most every EFFORT_MS,
+ *  once for both: the words (called) and what is drawn on her (.result(), marks.js; null where it could not be worked out). */
 export function createEffort({ positions, floor, weightKg = () => DEFAULT_WEIGHT_KG, now = () => performance.now() }) {
-  let at = -Infinity, text = '';
-  return () => {
-    const t = now(); if (t - at < EFFORT_MS) return text; at = t;
-    try { text = effortText(simulate(positions, { floor: floor(), weightKg: weightKg() })); } catch { text = ''; }
-    return text;
+  let at = -Infinity, text = '', result = null;
+  const work = () => {
+    const t = now(); if (t - at < EFFORT_MS) return; at = t;
+    try { result = simulate(positions, { floor: floor(), weightKg: weightKg() }); text = effortText(result); } catch { text = ''; result = null; }
   };
+  return Object.assign(() => { work(); return text; }, { result: () => { work(); return result; } });
 }
 /** A coach model's bones in her stage, by name ending (Luna's GLB prefixes its bone names). */
 export function stageBones(model, stage) {

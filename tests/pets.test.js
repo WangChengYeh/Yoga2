@@ -125,3 +125,54 @@ test('issue 1787: in every lesson, second by second, her hands, feet and head st
   }
   assert.ok(nearest.d >= clear, `${nearest.id} at ${nearest.t} s: her ${nearest.part} is ${nearest.d.toFixed(2)} m from the seat ${nearest.seat}`);
 });
+
+// issue 1868: with a pet, every level's show stuttered once a second on the phone (OnePlus, 0.20.1: 沙灘排球 7.4 frames a second, 15.1
+// without the pet): play-mode looked for its seat each second through every mesh of the level, triangle by triangle, up to 120 rays.
+test('issue 1868: the pet\'s seat is looked for through what stands round her mat only, and not again while nothing there moves', async () => {
+  const THREE = await import('three'), { setupPlayMode } = await import('../src/coach/roam/play-mode.js'), { SEATS } = await import('../src/coach/roam/pet-follow.js');
+  let now = 0; const real = globalThis.performance; globalThis.performance = { now: () => now };
+  const raycast = THREE.Mesh.prototype.raycast; let looked = 0; THREE.Mesh.prototype.raycast = function (...a) { looked++; return raycast.apply(this, a); };
+  try {
+    const document = { getElementById: () => null, addEventListener() {}, removeEventListener() {}, documentElement: { dataset: {} } };
+    const controls = { target: new THREE.Vector3(), update() {}, addEventListener() {}, minDistance: 1, maxDistance: 10, minPolarAngle: 0, maxPolarAngle: Math.PI };
+    const camera = new THREE.PerspectiveCamera(), coachStage = new THREE.Group(), scene = new THREE.Scene(), hips = new THREE.Bone(); hips.name = 'Hips'; hips.position.y = 1; coachStage.add(hips); scene.add(coachStage);
+    // A level: a beach of 400 things away from her mat, a floor under all, and a sofa near the mat but on no seat.
+    const level = new THREE.Group(), floor = new THREE.Mesh(new THREE.BoxGeometry(40, .02, 40)); floor.position.y = .01; level.add(floor);
+    for (let i = 0; i < 400; i++) { const m = new THREE.Mesh(new THREE.SphereGeometry(.4, 16, 12)); m.position.set(6 + (i % 20), .4, -10 + Math.floor(i / 20)); level.add(m); }
+    const sofa = new THREE.Mesh(new THREE.BoxGeometry(.6, .5, .4)); sofa.position.set(0, .25, -2.6); level.add(sofa); scene.add(level); scene.updateMatrixWorld(true);
+    const play = setupPlayMode({ document, scene, coachStage, camera, controls });
+    play.setMode(true); play.setPet({ kind: 'cat', look: 'orange' }); play.setWorld(false); // into the level
+    looked = 0; for (let i = 0; i < 30; i++) { now += 33; play.follow(); }
+    const first = looked, [seat0, seat1] = SEATS;
+    assert.ok(Math.hypot(play.pet.x - seat0.x, play.pet.z - seat0.z) < .01, `in its first seat: ${play.pet.x.toFixed(2)}, ${play.pet.z.toFixed(2)}`);
+    assert.ok(first <= 10, `the first look went through ${first} meshes: only what stands round her mat, above the floor (was all 402 of the level for every ray, up to 120 rays)`);
+    looked = 0; for (let i = 0; i < 150; i++) { now += 33; play.follow(); } // 5 s of the show, nothing round her mat moves
+    assert.equal(looked, 0, `${looked} meshes looked through again while nothing round her mat moved`);
+    // A ball moving by her mat each frame (沙灘排球) while the ground round her is one big mesh: the ground is not looked through again.
+    const shore = new THREE.Mesh(new THREE.RingGeometry(2.3, 3, 64).rotateX(-Math.PI / 2)); shore.position.y = 1; level.add(shore);
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(.12)); level.add(ball); scene.updateMatrixWorld(true);
+    let shoreRays = 0; const own = shore.raycast; shore.raycast = (...a) => { shoreRays++; return own.apply(shore, a); };
+    for (let i = 0; i < 150; i++) { now += 33; ball.position.set(Math.sin(i / 10) * .3, .3 + Math.abs(Math.sin(i / 7)), 0); ball.updateMatrixWorld(true); play.follow(); }
+    assert.ok(shoreRays > 0 && shoreRays <= 5, `the ground was looked through ${shoreRays} times in 5 s (once for each point, not each second)`);
+    assert.ok(Math.hypot(play.pet.x - seat0.x, play.pet.z - seat0.z) < .01, 'still in its first seat');
+    // Furniture moved onto her seat (a level that moves its rooms, as 看房 does): within the second it sits elsewhere.
+    sofa.position.set(seat0.x, .25, seat0.z); sofa.scale.set(2, 1, 3); sofa.updateMatrixWorld(true);
+    for (let i = 0; i < 40; i++) { now += 33; play.follow(); }
+    assert.ok(Math.hypot(play.pet.x - seat1.x, play.pet.z - seat1.z) < .01, `moved off the sofa to ${play.pet.x.toFixed(2)}, ${play.pet.z.toFixed(2)}`);
+    sofa.material.visible = false; for (let i = 0; i < 40; i++) { now += 33; play.follow(); }
+    assert.ok(Math.hypot(play.pet.x - seat0.x, play.pet.z - seat0.z) < .01, 'the sofa hidden: back in its first seat');
+  } finally { globalThis.performance = real; THREE.Mesh.prototype.raycast = raycast; }
+});
+
+test('issue 1868: a figure standing on the seat (bones posed, not the mesh\'s own box) still counts', async () => {
+  const THREE = await import('three'), { findSeat, SEATS } = await import('../src/coach/roam/pet-follow.js'), [seat0] = SEATS;
+  // A figure whose mesh was made at the origin; its bones walk it onto the first seat.
+  const geometry = new THREE.BoxGeometry(.4, 1.6, .4).translate(0, .8, 0), n = geometry.attributes.position.count;
+  geometry.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(new Array(n * 4).fill(0), 4)); geometry.setAttribute('skinWeight', new THREE.Float32BufferAttribute(Array.from({ length: n * 4 }, (_, i) => (i % 4 ? 0 : 1)), 4));
+  const root = new THREE.Bone(), figure = new THREE.SkinnedMesh(geometry, new THREE.MeshBasicMaterial()); figure.add(root); figure.bind(new THREE.Skeleton([root]));
+  const g = new THREE.Group(); g.add(figure); g.updateMatrixWorld(true);
+  figure.computeBoundingSphere(); // as the renderer does once when it first draws it: three.js keeps that sphere where the figure stood then
+  assert.deepEqual(findSeat([g]), seat0, 'standing at the origin, on her mat: the seat is clear');
+  root.position.set(seat0.x, 0, seat0.z); g.updateMatrixWorld(true);
+  assert.notDeepEqual(findSeat([g]), seat0, 'walked onto the seat by its bones');
+});

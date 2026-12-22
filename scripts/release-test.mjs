@@ -410,6 +410,10 @@ try {
     const P=s&&s.points, side=(p)=>{const [a,b]=[P[11],P[12]], dx=b[0]-a[0], dy=b[1]-a[1], n=Math.hypot(dx,dy)||1; return ((p[0]-a[0])*dy-(p[1]-a[1])*dx)/n;};
     return s&&{l:P[11][1]-s.arms.left[1],r:P[12][1]-s.arms.right[1],neck:Math.sign(side(P[0]))*side(P[33])};`);
   check('issue 285: coach skeleton shoulders above the arm joints, neck above the shoulders', i285 && i285.l > .03 && i285.r > .03 && i285.neck > .02, i285);
+  // Issue 1498, 受力點和肌肉 (coach/body/marks.js): in the lesson her feet carry her weight and it is drawn; the switch takes it away and brings it back.
+  const marks = await page(`${H} const t=document.getElementById('body-marks-toggle'), sum=()=>Object.values(window.__yoga2BodyMarks?.()?.loads||{}).reduce((a,b)=>a+b,0);
+    await until(()=>sum()>80,8000); const on=sum(); t.checked=false; t.dispatchEvent(new Event('change')); await until(()=>sum()===0,4000); const off=sum(); t.checked=true; t.dispatchEvent(new Event('change')); await until(()=>sum()>80,8000); return {on,off,again:sum()};`);
+  check('issue 1498: load points and working muscles are drawn on her in the lesson, and the menu\'s switch hides them', marks && marks.on > 80 && marks.off === 0 && marks.again > 80, marks);
   // Issue 219: the 聲音 button is the person's: off, remembered, back on.
   // Issue 219 / #1712: the 聲音 button is the person's: off, remembered, back on. Its aria-pressed has one writer
   // (flow/default-media.js): pressed is 「on」 (the wish, and sound not refused); off is never pressed. Each step waits

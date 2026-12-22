@@ -35,6 +35,7 @@ import { createShowWalk } from './flow/show-walk.js?v=0.20.3';
 import { textureLimit, onContext, createLedger, ledgerLimit, groupTextureBytes, createDrawnPictures } from './devices/gpu/index.js?v=0.20.3';
 import { setupHintDisplay } from './devices/bars/hint.js?v=0.20.3';
 import { createEffort, stageBones } from './coach/body/effort.js?v=0.20.3';
+import { createBodyMarks, rememberSwitch } from './coach/body/marks.js?v=0.20.3';
 import { trackWebGLCompletion } from './devices/gpu/completion.js?v=0.20.3';
 import { TaskPerformance } from './logs/task-performance.js?v=0.20.3';
 import { setupTaskPerformancePanel } from './logs/task-performance-panel.js?v=0.20.3';
@@ -110,7 +111,8 @@ let posePanel,taskPanel,renderCompletion,hintDisplay;
 const taskLog=new TaskPerformance({active:!document.hidden});
 let voicePanel,defaultMedia;
 let coachStage,coachEnvelope,autoFraming,autoInsets;
-let coachSkeleton,coachSkeletonSource,coachEffort=null;
+let coachSkeleton,coachSkeletonSource,coachEffort=null,coachMarks=null;
+const marksOn=rememberSwitch($('body-marks-toggle')); // 受力點和肌肉 (coach/body/marks.js)
 const herEyes = () => { const m = coachStage?.getObjectByName('Head')?.matrixWorld.elements; return m ? { x: m[12], y: m[13] + EYES_OVER_HEAD, z: m[14] } : null; }; // where the coach's eyes are now, in the world
 let hallCats = { group: {}, update() {} }, kittenLook = null, carCameras = null, outfit = null, kittenTurn = 0;
 const clothes = createClothes({ onRuntime: (type, data) => runtimeLog.record(type, data), onFailure: (module, code, data) => failureLog.record(module, code, data) }); // her top and her trousers
@@ -279,7 +281,7 @@ async function init() {
     // One way to put a coach on the stage, at the start and at every change (issue 1107: 「換GLB 不需要退出，可能要久一點」):
     // the one there goes first (a phone holds one coach), then the saved GLB or Luna comes as at the start; the page stays.
     wearCoach = async () => {
-    const old = coachModel; if (old) { coachModel = null; pose = null; coachEnvelope = null; coachSkeletonSource = null; coachEffort = null; disposeAvatar(old); runtimeLog.record('coach-change', { phase: 'in-place' }); }
+    const old = coachModel; if (old) { coachModel = null; pose = null; coachEnvelope = null; coachSkeletonSource = null; coachEffort = null; coachMarks?.dispose(); coachMarks = null; disposeAvatar(old); runtimeLog.record('coach-change', { phase: 'in-place' }); }
     let model = null, name = null; coachSource = coachModelUrl;
     try { const saved = await loadSavedCoach({ hostMade: !custom, onAgain: error => { runtimeLog.record('coach-glb-again', {}); failureLog.record('scene', 'COACH_GLB_FETCHED_AGAIN', { stage: 'saved-coach', error }); } }); if (saved) { model = saved.model; name = saved.name; coachSource = saved.glb; } }
     catch (error) { runtimeLog.record('coach-glb-error', { message: String(error?.message || error).slice(0, 120) }); failureLog.record('scene', 'COACH_GLB_ERROR', { stage: 'saved-coach', error }); }
@@ -306,6 +308,7 @@ async function init() {
     coachEnvelope=createAvatarEnvelope(model);memoryLog.mark('model-load-after',{module:'webgl'});
     coachSkeletonSource=createAvatarCameraPointSource(model,coachStage);
     { const at=stageBones(model,coachStage),rest=Math.min(at('LeftToeBase')[1],at('RightToeBase')[1])-.02; coachEffort=createEffort({positions:at,floor:()=>rest}); } // 現在用力 (#1498)
+    coachMarks=createBodyMarks({stage:coachStage,model}); window.__yoga2BodyMarks=()=>coachMarks?.shown??null; // full test
     window.__yoga2CoachLook=()=>{const out=[];coachModel?.traverse(o=>{for(const m of [o.material].flat())if(m)out.push({name:m.name,look:m.userData.coachLook?(m.userData.coachLookUsed?.baked?'baked':'studio'):'',fog:m.fog,normalMap:Boolean(m.normalMap)});});return out;}; // issue 454: her look in every scene
     // Checks (issue 617): how far her head is tipped back (coach/model/head-tilt.js).
     window.__yoga2HeadTilt=()=>headTilt(coachModel);window.__yoga2ChestUpright=()=>chestUpright(coachModel);
@@ -318,7 +321,7 @@ async function init() {
     scenePhase='shader-compile';
     picture.compile(scene, camera);
     autoInsets?.dispose();autoInsets=observeStageInsets({document,viewport:$('viewport')});
-    autoFraming=createAutoFraming({fill:.97,stageCamera:stageCamera.as('lesson'),getEyes:herEyes,getPoints:()=>coachEnvelope?.update().points||[],getSize:()=>autoInsets.size,getInsets:()=>autoInsets.value});
+    autoFraming=createAutoFraming({fill:.97,stageCamera:stageCamera.as('lesson'),getEyes:herEyes,getPoints:()=>[...(coachEnvelope?.update().points||[]),...(coachMarks?.points()||[])],getSize:()=>autoInsets.size,getInsets:()=>autoInsets.value});
     drawn.look(scene,{all:true});scenePhase='ready';runtimeLog.record('scene-ready');
     state.ready = true;
     loadingScreen.hide();
@@ -405,6 +408,8 @@ function animate(now) {
     coachSkeleton ||= createSkeletonLayer({parent:coachStage,color:0xb25813,name:'Yoga2CoachSkeleton'});
     coachSkeleton.update(coachSkeletonSource());
   }
+  // In a lesson, from its start to its end, paused too: where her weight rests and which muscles hold her (coach/body/marks.js).
+  coachMarks?.update(state.ready&&stageCamera.source==='lesson'&&state.time>0&&state.time<COURSE_DURATION&&marksOn()?coachEffort?.result():null,now/1000);
   const fitStarted=performance.now();
   if(state.ready&&stageCamera.source==='lesson'){if($('auto-frame')?.checked)autoFraming?.update(now);else practiceView?.step();}
   taskLog.record('framing.cpu',fitStarted,performance.now());
