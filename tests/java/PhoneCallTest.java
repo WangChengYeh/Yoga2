@@ -36,7 +36,42 @@ public final class PhoneCallTest {
         c.held(false); check(!c.letGoAfterCall(false), "issue 1744: once let go, nothing more to do");
         // Another app's call mode while ours is not held is still a call; the phone back to normal clears any stale request.
         check(c.modeChanged(IN_COMMUNICATION) == PhoneCall.TAKEN, "issue 1744: another app's call mode, ours not held");
-        c.held(true); check(c.modeChanged(NORMAL) == PhoneCall.GIVEN_BACK && !c.held(), "issue 1744: normal mode: no request of ours left on it");
+        c.held(true); check(c.modeChanged(NORMAL) == PhoneCall.GIVEN_BACK && c.held(), "issue 1785: normal mode reported as a call ends: our request is still held");
+        c.held(true); check(c.modeChanged(NORMAL) == PhoneCall.SAME && !c.held(), "issue 1744: normal mode outside a call: no request of ours left on it");
+
+        // Issue 1785: a phone that reports normal mode first when the call ends, then puts our still-held call mode back.
+        PhoneCall d = new PhoneCall(NORMAL, IN_COMMUNICATION);
+        d.held(true); d.modeChanged(IN_COMMUNICATION);
+        check(d.modeChanged(RINGTONE) == PhoneCall.TAKEN, "issue 1785: the call rings");
+        check(d.modeChanged(NORMAL) == PhoneCall.GIVEN_BACK && d.held(), "issue 1785: normal first: the call is over, our request still held");
+        check(d.modeChanged(IN_COMMUNICATION) == PhoneCall.SAME && !d.busy(), "issue 1785: our call mode put back is ours, not another app's call");
+        // The same, and this round does not take call mode (headphones on, or paused): our request is let go at the end of the
+        // call, so the phone has nothing of ours to put back.
+        Log log = new Log(false);
+        PhoneCall e = new PhoneCall(NORMAL, IN_COMMUNICATION);
+        e.held(true); e.modeChanged(IN_COMMUNICATION);
+        e.apply(e.modeChanged(RINGTONE), log); check(log.said.equals("let tell:taken "), "issue 1785: taken: our state let go first, then the page told: " + log.said);
+        log.said = ""; e.apply(e.modeChanged(NORMAL), log);
+        check(log.said.equals("tell:back normal "), "issue 1785: given back, listening not in call mode: told, then our request let go: " + log.said);
+        e.held(false);   // what CallAudio.normalMode does
+        check(e.modeChanged(IN_COMMUNICATION) == PhoneCall.TAKEN, "issue 1785: after that, call mode is another app's");
+        // Given back and listening takes call mode up again while being told: the mode is kept (told first, then asked).
+        Log back = new Log(true);
+        PhoneCall f = new PhoneCall(NORMAL, IN_COMMUNICATION);
+        f.held(true); f.modeChanged(IN_COMMUNICATION); f.apply(f.modeChanged(RINGTONE), back);
+        back.said = ""; f.apply(f.modeChanged(IN_COMMUNICATION), back);
+        check(back.said.equals("tell:back "), "issue 1785: listening came back in call mode: our request kept: " + back.said);
+        back.said = ""; f.apply(f.modeChanged(IN_COMMUNICATION), back); check(back.said.isEmpty(), "issue 1785: nothing changed: nothing done");
         System.out.println("ok");
+    }
+
+    /** CallAudio's steps written down in order; listening: whether telling the page starts listening in call mode. */
+    static final class Log implements PhoneCall.Steps {
+        final boolean startsInCallMode; boolean listening; String said = "";
+        Log(boolean startsInCallMode) { this.startsInCallMode = startsInCallMode; }
+        public void letStateGo() { said += "let "; listening = false; }
+        public void tell(boolean taken) { said += taken ? "tell:taken " : "tell:back "; if (!taken) listening = startsInCallMode; }
+        public boolean listening() { return listening; }
+        public void normalMode() { said += "normal "; }
     }
 }

@@ -35,6 +35,18 @@ public final class PermissionQueueTest {
         check(shown.size() == 3, "the microphone alone shares the request that has it");
         q.answered(shown.get(2)[0]);
         check(done.get(done.size() - 1).equals("listening"), "and is told its answer");
+        // Issue 1787: Android never answers a request (it can happen), then the page reloads: the queue is not stuck behind it.
+        q.ask(new String[]{"CAMERA"}, () -> done.add("never answered"));
+        q.ask(new String[]{"RECORD_AUDIO"}, () -> done.add("behind it"));
+        int lost = shown.get(shown.size() - 1)[0]; int count = shown.size();
+        q.clear();
+        check(!q.asking(), "issue 1787: cleared: nothing being asked");
+        q.ask(new String[]{"RECORD_AUDIO"}, () -> done.add("new page"));
+        check(shown.size() == count + 1 && asked.get(asked.size() - 1).equals("RECORD_AUDIO"), "issue 1787: the new page's request is shown at once");
+        q.answered(lost);
+        check(!done.contains("never answered") && !done.contains("behind it"), "issue 1787: the old page's callbacks never run, a late answer answers nothing");
+        q.answered(shown.get(shown.size() - 1)[0]);
+        check(done.get(done.size() - 1).equals("new page") && !q.asking(), "issue 1787: the new page is answered");
         System.out.println("ok");
     }
 }

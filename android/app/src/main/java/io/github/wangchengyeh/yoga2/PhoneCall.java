@@ -9,6 +9,11 @@ package io.github.wangchengyeh.yoga2;
  * #1744: when a call rings, CallAudio lets its state go but keeps its request for call mode (setting the mode then would
  * fight the phone app). When the call ends, Android gives the mode back to the request still held: ours. So whether our
  * request is held is kept here, not only whether we are listening: our own call mode coming back is the call's end.
+ *
+ * #1785: some phones report normal mode first when a call ends, then put our still-held call mode back. Normal mode during a
+ * call is therefore not the end of our request: only normal mode outside a call is (and our own normalMode). Otherwise
+ * our own call mode coming back after that report would read as another app's call, and listening would wait for ever.
+ * What CallAudio does on a change, and in which order, is here too (apply), tested alone.
  */
 final class PhoneCall {
     static final int TAKEN = 1, GIVEN_BACK = -1, SAME = 0;
@@ -21,7 +26,7 @@ final class PhoneCall {
     /** The phone's mode is now mode; ours: the app itself put the phone in call mode for listening.
      *  TAKEN when a call starts using the audio, GIVEN_BACK when it is over, SAME otherwise. */
     int modeChanged(int mode, boolean ours) {
-        if (mode == normal) held = false;          // the phone is in no call mode: no request of ours is on it
+        if (mode == normal && !busy) held = false;   // no call and no call mode: no request of ours is on it (#1785: during a call it still is)
         boolean now = mode != normal && !(mode == communication && ours);
         if (now == busy) return SAME;
         busy = now;
@@ -40,4 +45,25 @@ final class PhoneCall {
     boolean letGoAfterCall(boolean listening) { return held && !busy && !listening; }
 
     boolean busy() { return busy; }
+
+    /** #1785: what CallAudio does on a change, in this order. */
+    interface Steps {
+        /** Our state and volume let go, the mode untouched (it is the phone app's now). */
+        void letStateGo();
+        /** The page's listening told: held (taken) or started again (not taken); this can enter call mode at once. */
+        void tell(boolean taken);
+        /** Listening in call mode now (CallAudio.active). */
+        boolean listening();
+        /** The phone put back to normal by us, our request let go (CallAudio.normalMode). */
+        void normalMode();
+    }
+
+    /** #1785: taken: let our state go, then tell. Given back: tell first (listening may take call mode up again), then, if it
+     *  did not, let our request go (letGoAfterCall); in the other order the mode would be dropped under a listening round. */
+    void apply(int change, Steps steps) {
+        if (change == SAME) return;
+        if (change == TAKEN) steps.letStateGo();
+        steps.tell(change == TAKEN);
+        if (change == GIVEN_BACK && letGoAfterCall(steps.listening())) steps.normalMode();
+    }
 }
