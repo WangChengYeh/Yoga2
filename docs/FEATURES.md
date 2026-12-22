@@ -138,7 +138,7 @@
 | 上課 | 基本課程二、課程三、換到深蹲課程；換一堂課；這一堂的動作名稱 | 換課程（重新載入），「換一堂課」是下一堂；跳到那個動作。別堂課的動作名稱聽不懂 | `voice-controls.js` | `courses`、`voice-controls` |
 | 上課 | 現在做什麼、接下來做什麼、還有多久、怎麼做、要領、怎麼呼吸、我做得對嗎、你好 | 用說的回答 | `voice-intents.js` | `voice-intents` |
 | 都可以 | 看正面、看側面、看背面、重設視角 | 換鏡頭 | `voice-controls.js` | `voice-controls` |
-| 都可以 | 打開／關閉：相機、全螢幕、省電模式、教練骨架、帶練語音、教練語音回覆、自動取景、除錯畫面 | 切換那一項 | `voice-controls.js` | `voice-controls` |
+| 都可以 | 打開／關閉：相機、全螢幕、省電模式、教練骨架、受力點和肌肉、帶練語音、教練語音回覆、自動取景、除錯畫面 | 切換那一項 | `voice-controls.js` | `voice-controls` |
 | 都可以 | 停止語音、安靜、太吵；停止聆聽、不要聽了 | 她不說話；只關麥克風，相機照舊 | `voice-controls.js` | `voice-controls`、`default-media` |
 | 都可以 | 截圖、拍螢幕照；回報問題，接著說一句；檢查更新；重試聲音；重試 AI 教練 | 按那顆按鈕 | `voice-controls.js` | `voice-controls`；完整 297、219 |
 | 都可以 | 離開瑜伽館、打開娛樂模式；回瑜伽館、回到練習 | 到小鎮；回來 | `src/coach/talk/voice-panel.js` | `voice-guidance-panel`；完整 |
@@ -199,6 +199,7 @@ AI 可以選的指令是 `voice-controls.js` 的 `AI_COMMANDS`（32 個，含十
 | 問教練 | 你說／教練、四顆按鈕、輸入框、教練語音回覆、停止語音、回報這句 | 見第 7、8 節 | 一樣 | README.md、VOICE.md | `fullscreen-tools`、`voice-guidance-panel` |
 | 教練與畫面 | 正面、側面、背面、重設視角 | 換鏡頭 | 一樣 | README.md | `touch-size-1599`（比對文字） |
 | 教練與畫面 | 教練骨架 | 顯示她的骨架線 | 一樣 | README.md | `skeleton`、`coach-skeleton-neck`；完整 285 |
+| 教練與畫面 | 受力點和肌肉 | 上課時在她身上畫出哪裡撐著體重、哪些肌肉在用力；預設開，會記住 | 一樣 | README.md、RULES.md | `body-marks`；完整 1498 |
 | 教練與畫面 | 自動取景 | 關掉就用固定的鏡頭 | 一樣 | README.md | `auto-framing` |
 | 教練與畫面 | 換教練 GLB | 見第 9 節 | 一樣 | GLB_IMPORT.md | `coach-glb` |
 | 課程 | 剩餘時間、進度、速度、課程包 | 見第 5、9 節 | 一樣 | README.md | `course`、`course-pack` |

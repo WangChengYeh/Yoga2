@@ -143,3 +143,9 @@ test('issue 1572: 「下一個」 where there is no lesson (the town, a room) sa
   }
   at.play.showing = () => null; h.ask('下一個'); assert.ok(h.state.time > 0, 'a level\'s lesson: its next movement'); h.speak();
 });
+
+test('issue 1572: 「開始」, 「繼續」, 「再一次」, 「從頭開始」 in the town: no lesson is there to go on with, and she says so', t => {
+  const at = {}, h = app(t, { play: g => (at.play = town(g)) }); at.play.setMode(true);
+  for (const text of ['開始', '繼續', '好了我們繼續上課', '再一次', '從頭開始']) { h.ask(text); assert.match(h.element('voice-reply').textContent, /現在沒有在上課.*「回瑜伽館」/, text); h.speak(); h.pass(13000); assert.deepEqual([h.state.time, h.state.playing], [0, false], text); }
+  at.play.setMode(false); h.ask('開始'); h.speak(); assert.equal(h.state.playing, true, 'in the hall it starts');
+});
