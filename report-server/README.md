@@ -19,7 +19,8 @@ GITHUB_TOKEN=<token> python3 report-server/server.py # 或指定 token（要能�
 手機上的網頁是 HTTPS，所以伺服器要有 HTTPS 網址（tunnel 或反向代理）。網址設定在兩個地方之一：
 
 - **全部的人**：寫進 `index.html` 的 `data-report-url`。
-- **只有自己這台**：用 `?report=` 打開網站一次，例如 `https://wangchengyeh.github.io/Yoga2/?report=https://你的網址`。這個瀏覽器會記住；`?report=off` 清掉。
+- **主機自己公開的網址**：`tunnel.py` 開好通道後發布 `report-url.json`（GitHub Pages，`report-url` 分支備用），網頁從那裡讀（`src/devices/net/host.js`）。
+- **本機測試**：`?report=http://localhost:8790` 只接受這台電腦的測試伺服器，只在那次開頁有效、不記住（issue 685，見下方「介面」後面那段）。
 
 本機測試可以用 `http://localhost:8790`。
 
