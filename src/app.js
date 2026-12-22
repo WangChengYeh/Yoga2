@@ -36,6 +36,7 @@ import { textureLimit, onContext, createLedger, ledgerLimit, groupTextureBytes, 
 import { setupHintDisplay } from './devices/bars/hint.js?v=0.20.3';
 import { createEffort, stageBones } from './coach/body/effort.js?v=0.20.3';
 import { createBodyMarks, rememberSwitch } from './coach/body/marks.js?v=0.20.3';
+import { createWarningMarks, stepBack } from './coach/body/warning-marks.js?v=0.20.3';
 import { trackWebGLCompletion } from './devices/gpu/completion.js?v=0.20.3';
 import { TaskPerformance } from './logs/task-performance.js?v=0.20.3';
 import { setupTaskPerformancePanel } from './logs/task-performance-panel.js?v=0.20.3';
@@ -112,7 +113,7 @@ let posePanel,taskPanel,renderCompletion,hintDisplay;
 const taskLog=new TaskPerformance({active:!document.hidden});
 let voicePanel,defaultMedia;
 let coachStage,coachEnvelope,autoFraming,autoInsets;
-let coachSkeleton,coachSkeletonSource,coachEffort=null,coachMarks=null;
+let coachSkeleton,coachSkeletonSource,coachEffort=null,coachMarks=null,warningMarks=null;
 const marksOn=rememberSwitch($('body-marks-toggle')); // 受力點和肌肉 (coach/body/marks.js)
 const herEyes = () => { const m = coachStage?.getObjectByName('Head')?.matrixWorld.elements; return m ? { x: m[12], y: m[13] + EYES_OVER_HEAD, z: m[14] } : null; }; // where the coach's eyes are now, in the world
 let hallCats = { group: {}, update() {} }, kittenLook = null, carCameras = null, outfit = null, kittenTurn = 0;
@@ -282,7 +283,7 @@ async function init() {
     // One way to put a coach on the stage, at the start and at every change (issue 1107: 「換GLB 不需要退出，可能要久一點」):
     // the one there goes first (a phone holds one coach), then the saved GLB or Luna comes as at the start; the page stays.
     wearCoach = async () => {
-    const old = coachModel; if (old) { coachModel = null; pose = null; coachEnvelope = null; coachSkeletonSource = null; coachEffort = null; coachMarks?.dispose(); coachMarks = null; disposeAvatar(old); runtimeLog.record('coach-change', { phase: 'in-place' }); }
+    const old = coachModel; if (old) { coachModel = null; pose = null; coachEnvelope = null; coachSkeletonSource = null; coachEffort = null; warningMarks?.dispose(); warningMarks = null; coachMarks?.dispose(); coachMarks = null; disposeAvatar(old); runtimeLog.record('coach-change', { phase: 'in-place' }); }
     let model = null, name = null; coachSource = coachModelUrl;
     try { const saved = await loadSavedCoach({ hostMade: !custom, onAgain: error => { runtimeLog.record('coach-glb-again', {}); failureLog.record('scene', 'COACH_GLB_FETCHED_AGAIN', { stage: 'saved-coach', error }); } }); if (saved) { model = saved.model; name = saved.name; coachSource = saved.glb; } }
     catch (error) { runtimeLog.record('coach-glb-error', { message: String(error?.message || error).slice(0, 120) }); failureLog.record('scene', 'COACH_GLB_ERROR', { stage: 'saved-coach', error }); }
@@ -310,6 +311,7 @@ async function init() {
     coachSkeletonSource=createAvatarCameraPointSource(model,coachStage);
     { const at=stageBones(model,coachStage),rest=Math.min(at('LeftToeBase')[1],at('RightToeBase')[1])-.02; coachEffort=createEffort({positions:at,floor:()=>rest}); } // 現在用力 (#1498)
     coachMarks=createBodyMarks({stage:coachStage,model}); window.__yoga2BodyMarks=()=>coachMarks?.shown??null; // full test
+    warningMarks=createWarningMarks({stage:coachStage,model}); window.__yoga2WarningMarks=()=>warningMarks?.shown??null; // full test
     window.__yoga2CoachLook=()=>{const out=[];coachModel?.traverse(o=>{for(const m of [o.material].flat())if(m)out.push({name:m.name,look:m.userData.coachLook?(m.userData.coachLookUsed?.baked?'baked':'studio'):'',fog:m.fog,normalMap:Boolean(m.normalMap)});});return out;}; // issue 454: her look in every scene
     // Checks (issue 617): how far her head is tipped back (coach/model/head-tilt.js).
     window.__yoga2HeadTilt=()=>headTilt(coachModel);window.__yoga2ChestUpright=()=>chestUpright(coachModel);
@@ -322,7 +324,7 @@ async function init() {
     scenePhase='shader-compile';
     picture.compile(scene, camera);
     autoInsets?.dispose();autoInsets=observeStageInsets({document,viewport:$('viewport')});
-    autoFraming=createAutoFraming({fill:.97,stageCamera:stageCamera.as('lesson'),getEyes:herEyes,getPoints:()=>[...(coachEnvelope?.update().points||[]),...(coachMarks?.points()||[])],getSize:()=>autoInsets.size,getInsets:()=>autoInsets.value});
+    autoFraming=createAutoFraming({fill:.97,stageCamera:stageCamera.as('lesson'),getEyes:herEyes,getPoints:()=>[...(coachEnvelope?.update().points||[]),...(coachMarks?.points()||[]),...(warningMarks?.points()||[])],getSize:()=>autoInsets.size,getInsets:()=>autoInsets.value});
     drawn.look(scene,{all:true});scenePhase='ready';runtimeLog.record('scene-ready');
     state.ready = true;
     loadingScreen.hide();
@@ -385,7 +387,7 @@ function animate(now) {
   activityLog.course(frame);
     // The coach turns to her side for folds, squats and front-back lunges (course.js coachTurn);
     // set before posing, since the pose reads her stage's facing.
-    turn = coachTurn(coachMotionAt(frame.lesson.id, frame.localTime)); // Luna does the person's mirror image (course.js 鏡子跟練)
+    turn = coachTurn(coachMotionAt(frame.lesson.id, frame.localTime)); if (warningMarks) turn = warningMarks.facing(turn); // Luna does the person's mirror image (course.js 鏡子跟練)
     const down = kittenLook?.crouch || 0, cat = down && kittenLook.at; // before a kitten of the hall: she turns to it and crouches
     if (cat) kittenTurn = Math.atan2(cat.x, cat.z); if (down) turn += Math.atan2(Math.sin(kittenTurn - turn), Math.cos(kittenTurn - turn)) * down;
     turn += levels?.turnLeft || 0; // out of a show she turns on the spot to the front (coach/show/player.js)
@@ -411,7 +413,9 @@ function animate(now) {
     coachSkeleton.update(coachSkeletonSource());
   }
   // In a lesson, from its start to its end, paused too: where her weight rests and which muscles hold her (coach/body/marks.js).
-  coachMarks?.update(state.ready&&stageCamera.source==='lesson'&&state.time>0&&state.time<COURSE_DURATION&&marksOn()?coachEffort?.result():null,now/1000);
+  // What can hurt (coach/body/warning-marks.js) is drawn whatever the switch says; the legs it is about do not glow meanwhile.
+  const inLesson=state.ready&&stageCamera.source==='lesson'&&state.time>0&&state.time<COURSE_DURATION,warning=inLesson?posePanel?.warning:null;
+  coachMarks?.update(inLesson&&marksOn()?stepBack(coachEffort?.result(),warning):null,now/1000);warningMarks?.update(warning,now/1000,inLesson);
   const fitStarted=performance.now();
   if(state.ready&&stageCamera.source==='lesson'){if($('auto-frame')?.checked)autoFraming?.update(now);else practiceView?.step();}
   taskLog.record('framing.cpu',fitStarted,performance.now());

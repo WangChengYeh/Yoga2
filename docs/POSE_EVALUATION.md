@@ -51,13 +51,16 @@ the lesson asks nothing of legs or chest, so long legs or a phone to one side ar
   - `knees-in`: feet apart, facing the phone, and at least half her way down (straight legs apart have the knees closer than the feet too).
   - `front-knee-in`, front to back: the knee inside its ankle. Side to side (warrior II) the knee bends in the picture's plane, and one not bent far enough is inside its ankle too: the straight back leg's length says how far out of the line hip–ankle the knee belongs, and only a knee closer to that line is falling in. Small caving in cannot be seen from the front.
   - `tree-foot-knee`: the sole, from the ankle to the ball of the foot, at the height of the standing knee (the ankle alone is a hand's width to the side of it).
+  - It is drawn on Luna too, to be read from across the mat (`src/coach/body/warning-marks.js`): ✕ on the joint that is wrong and a thick white-edged arrow to where it goes; no words. `knees-in`: both knees out; `front-knee-in`: the front knee out; `tree-foot-knee`: a foot's print and ✕ at the standing knee, one arrow up to the thigh, one down to the calf. She turns to the front while it shows: out over the toes cannot be seen from her side.
+    - Which one holds is `createWarningHold` (`pose-compare.js`): it begins with the words (three readings that agree) and goes 1.2 s after the last reading that had it (`WARNING_HOLD_MS`, the longest gap at which readings still agree), so one missed reading is no flicker. On pause, in a transition and with the camera closed it goes at once, as the words do.
+    - It is on the limb that mirrors the person's: their right knee, her left. A floor lesson is no mirror (none of the three is judged there).
 - In a fold the arms are not compared (they hang, or rest on the legs or the floor), and in an `anyDepth` lesson the hips go by the 3D fold, not by the flat picture (in the deep fold too, when the knees are hidden).
 - A folded or squatting person is about half as tall in the same place: the "too small" gate is 0.2 of the picture for them, 0.35 standing.
 - Floor lessons, filmed from the side, use none of these.
 - While the body bends forward, turns, or the hands point at the camera, the flat-picture arm, elbow, side-bend and arm-symmetry checks rest, and the 0–9 match uses these measures instead.
 - The framing gate does not ask a bent person to face the phone because their torso looks short (`bent`), and a turned person is judged by hip width (`turned`).
 - Without 3D joints, these checks rest.
-- Tests: `tests/pose-warnings.test.js` follows a person in the lesson from the joints to the words shown. `tests/pose-body.test.js` uses the coach as the camera:
+- Tests: `tests/pose-warnings.test.js` follows a person in the lesson from the joints to the words shown, `tests/warning-marks.test.js` to what is drawn on Luna. `tests/pose-body.test.js` uses the coach as the camera:
   - The coach's own pose at each hold gets no body hint.
   - The coach standing straight gets the hint.
   - A twist the other way is told which way to turn.
