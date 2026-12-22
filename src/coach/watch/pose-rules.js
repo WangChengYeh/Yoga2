@@ -23,6 +23,9 @@ export function feedbackWindow(frame) {
 export const feedbackKey = (frame, playing) => `${feedbackWindow(frame)}:${Boolean(playing)}`;
 export const isFreshResult = (data, currentKey, now) => data?.context?.key === currentKey && Number.isFinite(data.capturedAt) && now >= data.capturedAt && now - data.capturedAt <= 1500;
 
+// The body's height in the picture, below which the person is too far away. Folded or squatting she is about half as tall in
+// the same place: she was told to step forward in every fold.
+const SMALL = .35, BENT_SMALL = .2;
 // bent: the pose bends forward (fold, squat): from the front the torso looks short, so only the
 // width says whether the person faces the phone. turned (twist): the shoulders look narrow, so the
 // hips' width is used.
@@ -49,7 +52,7 @@ export function observePose(poses, frame, { playing = false, aspect = 1, brightn
   const facing = turned ? Math.abs(points[23].x - points[24].x) * ratio * 2 : width;
   if (!side && (bent ? facing < .04 : torso < .06 || facing < torso * .4)) return result('front', '請正面面向手機、保持手機直立，暫停動作判斷。', 'setup');
   const ys = required.map((index) => points[index].y), xs = required.map((index) => points[index].x * ratio);
-  if (Math.max(Math.max(...ys) - Math.min(...ys), side ? (Math.max(...xs) - Math.min(...xs)) / Math.max(1, ratio) : 0) < .35) return { ...result('small', '你在畫面中有點小：往前走一步，頭到腳仍要在畫面裡。', 'setup'), step: 'forward' };
+  if (Math.max(Math.max(...ys) - Math.min(...ys), side ? (Math.max(...xs) - Math.min(...xs)) / Math.max(1, ratio) : 0) < (bent && !side ? BENT_SMALL : SMALL)) return { ...result('small', '你在畫面中有點小：往前走一步，頭到腳仍要在畫面裡。', 'setup'), step: 'forward' };
   if (!playing || frame.complete) return result('positioned', '主要關節已入鏡。按開始／繼續後，在動作停留時提供觀察。', 'info', true);
   const window = feedbackWindow(frame);
   if (window.endsWith('transition')) return result('transition', '目前是動作銜接，先跟著教練，停留時再觀察。', 'info', true);

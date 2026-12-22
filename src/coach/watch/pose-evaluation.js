@@ -1,7 +1,7 @@
 import { motionAt, ALL_LESSONS } from '../lesson/course.js?v=0.20.1';
 import { observePose, feedbackWindow, feedbackKey, REQUIRED_POINTS } from './pose-rules.js?v=0.20.1';
-import { bodyTarget, bodyMetrics, bodyChecks } from './pose-body.js?v=0.20.1';
-import { CLOSE } from './pose-compare.js?v=0.20.1';
+import { bodyTarget, bodyMetrics } from './pose-body.js?v=0.20.1';
+import { CLOSE, isOff } from './pose-compare.js?v=0.20.1';
 
 // Deterministic frontal image-plane comparison against the same course motion
 // parameters that drive Luna. No rendered avatar, AI model or world-depth claims.
@@ -33,7 +33,13 @@ export function coursePoseTarget(frame) {
     leftElbow:round(elbowOf(motion.left)),rightElbow:round(elbowOf(motion.right)),
     elbow:180,torsoLean:d(motion.lean*TRUNK_SHOWN),chestLean:d(motion.lean),symmetry:round(Math.abs(motion.left.arm-motion.right.arm)*deg),
     feetWidth:motion.legSpread>0&&!(motion.knee>.2)?STAR_FEET_MIN:motion.lunge?.wide&&motion.lunge.stride>.1?STAR_FEET_MIN:null,
-    body:bodyTarget(motion),coordinates:'frontal-image-2d',depthEvaluated:false};
+    body:bodyTarget(motion,ALL_LESSONS[frame.lesson.id]),coordinates:'frontal-image-2d',depthEvaluated:false};
+}
+/** What the pose asks of the whole body now and what the camera measures of it, for the comparison (pose-compare.js evaluate).
+ *  Null for a floor lesson: filmed from the side, these measures (made from the front) say nothing. */
+export function bodyNow(data,frame,{aspect=1,standing=null}={}) {
+  const points=data?.landmarks?.[0];if(!points||!frame?.lesson||!Number.isFinite(frame.localTime)||!ALL_LESSONS[frame.lesson.id]||ALL_LESSONS[frame.lesson.id].side)return null;
+  const target=coursePoseTarget(frame).body;return {target,metrics:bodyMetrics(data.worldLandmarks?.[0],{points,aspect,standing,target})};
 }
 const unknown = (code,message,now) => ({schema:1,source:'original-mediapipe',status:'unknown',code,message,kind:'setup',valid:false,confidence:0,capturedAt:null,evaluatedAt:now,expiresAt:null,target:null,metrics:null,hints:[]});
 export function evaluatePose(data,frame,{now,playing=false,aspect=1,activeCodes=new Set(),standing=null,compared=null}={}) {
@@ -69,10 +75,10 @@ export function evaluatePose(data,frame,{now,playing=false,aspect=1,activeCodes=
   if(!playing||frame.complete)return {...base,status:'paused',code:'positioned',message:gate.message,kind:'info',valid:false};
   if(target.phase.endsWith('transition'))return {...base,status:'transition',code:'transition',message:'動作銜接中，停留時再比較。',kind:'info',valid:false};
   // 骨架對齊比對 (pose-compare.js, issue 1445; the person: 「也換成它的」): the one correction is the joint most off against the
-  // coach's own skeleton now, said by its cue; nothing more than 8° off is matched. No coach skeleton, nothing to compare.
+  // coach's own skeleton now, said by its cue; a warning (a knee caving in, a foot on the knee) goes before it; nothing more than 8° off is matched. No coach skeleton, nothing to compare.
   if(!compared?.rows)return {...base,...unknown('no-coach','等待教練骨架，暫停動作判斷。',now),capturedAt:data.capturedAt};
-  const worst=compared.worst,off=worst&&worst.diff>CLOSE;
-  const hints=off?[{code:`joint-${worst.j.key}`,joint:worst.j.key,severity:'correction',confidence,measured:round(worst.cur),target:round(worst.tgt),error:round(worst.diff),tolerance:CLOSE,
+  const worst=compared.worst,off=isOff(worst),degrees=v=>v==null?null:round(v);
+  const hints=off?[{code:`joint-${worst.j.key}`,joint:worst.j.key,severity:'correction',confidence,measured:degrees(worst.cur),target:degrees(worst.tgt),error:round(worst.diff),tolerance:CLOSE,
     ttlMs:Math.max(0,base.expiresAt-now),expiresAt:base.expiresAt,message:`${worst.j.cue}。`}]:[];
   return {...base,score:round(compared.score),status:off?'correction':'matched',valid:true,code:off?hints[0].code:`${frame.lesson.id}-matched`,kind:off?'hint':'observed',
     message:off?hints[0].message:'很接近教練示範，保持呼吸與穩定。',hints};
