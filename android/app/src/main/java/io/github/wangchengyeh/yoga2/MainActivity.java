@@ -125,7 +125,8 @@ public class MainActivity extends Activity {
         webView.addJavascriptInterface(new SettingsBridge(this), "Yoga2SettingsNative");
         // #1663: the screen stays on only while a lesson or a show plays (the page's wake lock), not all the time.
         webView.addJavascriptInterface(new AwakeBridge(this), "Yoga2AwakeNative");
-        String flags = "window.__yoga2AIControl=true;window.__yoga2App='android';";
+        // __yoga2LLMPicks: this app has a picker for a model file on the phone (NativeLLM.kt "pick"; llm-shim.js offers it only then).
+        String flags = "window.__yoga2AIControl=true;window.__yoga2App='android';window.__yoga2LLMPicks=true;";
         // #1657: one way on every WebView: the page's first script (AppHead), so the page knows it is the app before any of
         // its code runs. Before, a WebView without document-start scripts (#1637) got them as the page started, sometimes
         // after src/app.js, and the app then offered the web version's host features.
@@ -200,3 +201,5 @@ public class MainActivity extends Activity {
     @Override protected void onResume() { super.onResume(); webView.onResume(); speech.resume(); }
     @Override protected void onDestroy() { permissions.clear(); speech.release(); tts.release(); llm.release(); webView.destroy(); super.onDestroy(); }
 }
+    @Override protected void onStart() { super.onStart(); llm.back(); }
+    @Override protected void onStop() { super.onStop(); llm.leaving(); }

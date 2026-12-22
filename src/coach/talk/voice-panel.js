@@ -303,7 +303,7 @@ export function setupVoicePanel({ onListenOff=()=>{} /* said 「停止聆聽」:
     enableAI({contextWindow:preference.value});
   });
   // The model download starts only from this click (「允許下載 AI 模型」), never by itself.
-  $('local-ai-retry').addEventListener('click',()=>{if($('local-ai-retry').dataset.allow==='1'){cancelWelcome();hintSpeech?.invalidate();enableAI({contextWindow:preference.value,allowDownload:true});}else{clearWebFailures();startAI();}});
+  $('local-ai-retry').addEventListener('click',()=>{if($('local-ai-retry').dataset.allow==='1'){cancelWelcome();hintSpeech?.invalidate();enableAI({contextWindow:preference.value,allowDownload:true});}else{clearWebFailures();ai.native?.forget?.();startAI();}});
   function cancelWelcome(){
     ++welcomeSerial;const preparing=welcomePreparing;welcomePreparing=false;welcomeTextReady='';
     if(preparing)ai.cancelReply?.();

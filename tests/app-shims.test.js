@@ -153,7 +153,7 @@ test('issue 1417: the app asks its own server, every minute and when the page as
 
 test('issue 1661: the page asks before an AI download; the app only answers (llm-shim.js, NativeLLM.kt)', async () => {
   const sent = []; asset.current = asset('llm-shim.js');
-  const w = page({ Yoga2LLMNative: { post: s => sent.push(JSON.parse(s)) } }), ai = w.__yoga2NativeLLM, answer = m => w.__yoga2LLM.receive(m);
+  const w = page({ __yoga2LLMPicks: true, Yoga2LLMNative: { post: s => sent.push(JSON.parse(s)) } }), ai = w.__yoga2NativeLLM, answer = m => w.__yoga2LLM.receive(m);
   // The page's OK (「允許下載 AI 模型」, runner.js) reaches the app; without it, false.
   const first = ai.load({ contextWindow: 2048, candidates: [] });
   assert.equal(sent.at(-1).allowDownload, false);

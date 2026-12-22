@@ -88,6 +88,7 @@ public sealed class MainForm : Form
         {
             string message = e.TryGetWebMessageAsString();
             if (message.StartsWith("llm:")) llm.Receive(message[4..]); else speech.Receive(message);
+        FormClosing += (_, _) => llm.Leaving();
         };
         string flags = "window.__yoga2AIControl=true;window.__yoga2App='windows';" +
                        "window.Yoga2SpeechNative={post:s=>window.chrome.webview.postMessage(s)};";

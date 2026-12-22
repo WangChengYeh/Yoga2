@@ -62,7 +62,17 @@
     checksum checked) through P/Invoke, GPU then CPU; GitHub Actions runs it on the CPU with
     the model put in the models folder (no GPU there).
   - A load that kills the app is remembered (a marker written before loading) and that
-    file and backend are not tried again until the app is updated.
+    file and backend are not tried again until the app is updated, or the person presses
+    「重試 AI 教練」 (`forget`). An app the person closes or leaves while a model loads did not
+    crash: the marker is taken away as it goes (`leaving` in each `NativeLLM`), and on the iPhone a
+    try that failed while the app was in the background is not held against the model.
+  - The page can let go of the AI at any time (`unload`: the town, a show). A load under way then ends
+    at its next step and loads no model; the download itself goes on, and the next load finds it.
+    While it comes down the app tells the page about once a second (the page gives up after three
+    minutes without a word).
+  - 「從本機檔案載入模型」 is offered only where the app has a picker for it (`window.__yoga2LLMPicks`:
+    Android). On the others the file goes into the folder below by hand.
+    `tests/app-bridges.test.js` checks that each app takes every command the page can send.
 - **Only the model is downloaded after install.** Everything else (page, 3D, pose model,
   LiteRT-LM library and its WebAssembly, `dist/vendor/litert-lm`) is inside the app.
 - **A model file put in by hand is used first**, read in place, never downloaded:
