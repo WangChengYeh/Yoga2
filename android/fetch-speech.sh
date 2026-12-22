@@ -1,7 +1,7 @@
 #!/bin/sh
 # Speech recognition inside the app (sherpa-onnx, Apache-2.0) for phones with no recognition
 # service (Chinese ROMs without Google). Fetched once into .cache, checked, never in git.
-# Used by android/package.sh and by CI's Android build (.github/workflows/android.yml, #1602).
+# Used by android/package.sh.
 #   sh android/fetch-speech.sh            the library (android/app/libs) and the model (assets/asr)
 #   sh android/fetch-speech.sh --library  the library only (enough to compile)
 set -e
