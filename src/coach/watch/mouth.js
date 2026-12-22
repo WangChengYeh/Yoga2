@@ -1,8 +1,8 @@
 // The coach's mouth while she speaks (issue 1347: 「需要對嘴、不一定要露牙」). Her GLB carries one morph target, mouthOpen:
 // the lower jaw turned down about its hinge (tools/coach-glb/mouth_open.py). The speech engines say no more than when a
 // line starts and ends, so the mouth follows the line's own text: one opening a syllable (a Chinese character, or about
-// three letters of a word), closed at punctuation, at the pace the voice speaks. Teeth: none are added; the face's own
-// texture is what shows between the lips.
+// three letters of a word), closed at punctuation, at the pace the voice speaks. Teeth: the model's own (teeth.py in
+// public/models/luna-source.json's build, #1527) show between the lips.
 export const SYLLABLES_A_SECOND = 4.6;   // Mandarin TTS at rate 1: about 4.5 to 5 characters a second
 const OPEN_MOST = .8;                    // the jaw at 1 shows the painted teeth too tall
 /** How long the lips take to open for a line, or to close after it. */
