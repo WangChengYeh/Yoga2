@@ -5,9 +5,9 @@
 //   node scripts/android-lesson-video.mjs [--seconds 170] [--package io.github.wangchengyeh.yoga2.dev] [--out test-results/android-video]
 // Needs a dev build installed (its page can be inspected) and the phone on adb, unlocked. Nobody touches the phone.
 import { spawnSync } from 'node:child_process';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { arg as argIn, frameFilter, lessonSeconds } from './android-phone-parts.mjs';   // run by tests/android-stress.test.js
+import { arg as argIn, frameFilter, holdVolume, lessonSeconds, onEveryEnd } from './android-phone-parts.mjs';   // run by tests/android-stress.test.js
 
 const arg = (name, fallback) => argIn(process.argv, name, fallback);
 const SECONDS = lessonSeconds(process.argv), PKG = arg('package', 'io.github.wangchengyeh.yoga2.dev'), OUT = arg('out', 'test-results/android-video');
@@ -16,10 +16,10 @@ const adb = (...a) => spawnSync(ADB, a, { encoding: 'utf8', timeout: 300000 });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 mkdirSync(OUT, { recursive: true });
 
-// Quiet (the screen recording has no sound anyway): the media volume is 0 while it records, put back after.
-const volumeWas = adb('shell', 'cmd media_session volume --stream 3 --get').stdout.match(/volume is (\d+) in range/);
-const putVolumeBack = () => { if (volumeWas) adb('shell', `cmd media_session volume --stream 3 --set ${volumeWas[1]}`); };
-adb('shell', 'cmd media_session volume --stream 3 --set 0'); process.on('exit', putVolumeBack);
+// Quiet (the screen recording has no sound anyway): the media volume is 15 % while it records (docs/RULES.md 9), put back
+// however it ends (#1781); the volume before is in volume-before.json from the start.
+const volume = holdVolume((cmd) => adb('shell', cmd).stdout || '', 15); onEveryEnd(process, volume.putBack);
+writeFileSync(join(OUT, 'volume-before.json'), JSON.stringify({ before: volume.before, most: volume.most, leftFromAKilledTest: volume.leftover != null }) + '\n');
 let pid = adb('shell', `pidof ${PKG}`).stdout.trim();
 if (!pid) { adb('shell', `monkey -p ${PKG} -c android.intent.category.LAUNCHER 1`); await sleep(10000); pid = adb('shell', `pidof ${PKG}`).stdout.trim(); }
 if (!pid) { console.log('FAIL: the app does not start'); process.exit(1); }

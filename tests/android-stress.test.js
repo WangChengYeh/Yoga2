@@ -9,9 +9,9 @@ import * as parts from '../scripts/android-phone-parts.mjs';
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 
 test('issue 1651: the stress run is 30 minutes, the dev build and quiet unless asked; the screen turned only with --rotate', () => {
-  assert.deepEqual(parts.stressSettings(['node', 'x']), { minutes: 30, pkg: 'io.github.wangchengyeh.yoga2.dev', out: 'test-results/android-stress', rotate: false, volume: 0 });
+  assert.deepEqual(parts.stressSettings(['node', 'x']), { minutes: 30, pkg: 'io.github.wangchengyeh.yoga2.dev', out: 'test-results/android-stress', rotate: false, volume: 15 });
   assert.deepEqual(parts.stressSettings(['node', 'x', '--minutes', '5', '--rotate', '--volume', '20', '--package', 'p']), { minutes: 5, pkg: 'p', out: 'test-results/android-stress', rotate: true, volume: 20 });
-  assert.equal(parts.runVolume(parts.mediaVolume('volume is 9 in range [0..15]'), 0), 0, 'quiet by default (「測試太吵了」)');
+  assert.equal(parts.runVolume(parts.mediaVolume('volume is 9 in range [0..160]'), 15), 24, 'quiet by default (「測試太吵了」, docs/RULES.md 9: about 15 %)');
   assert.equal(parts.runVolume({ now: 9, most: 15 }, 20), 3);
   assert.deepEqual(parts.mediaVolume('[V] volume is 9 in range [0..15]'), { now: 9, most: 15 }, 'the volume to put back');
   assert.equal(parts.mediaVolume('unknown command'), null, 'a phone that does not say: left alone');
@@ -71,8 +71,9 @@ test('issue 1651: the stress script uses these parts, puts the phone back, and r
   const s = read('scripts/android-stress.mjs');
   assert.match(s, /stressSettings\(process\.argv\)/); assert.match(s, /monkeyProblem\(sh\(monkeyCommand\(PKG, round\)\)\)/);
   assert.match(s, /p\.js\(GUARD\)/); assert.match(s, /stressResult\(\{/); assert.match(s, /KEYCODE_HOME/); assert.match(s, /nextMemory \+= 30000/);
-  assert.match(s, /settings put system user_rotation \$\{rotation\.user\}/, 'rotation put back'); assert.match(s, /putVolumeBack\(\);\n/, 'volume put back at the end');
-  assert.match(s, /process\.on\('SIGINT', \(\) => \{ putVolumeBack\(\)/, 'also when stopped'); assert.match(s, /NOTE: the screen never turned/);
+  assert.match(s, /settings put system user_rotation \$\{rotation\.user\}/, 'rotation put back'); assert.match(s, /volume\.putBack\(\);\n/, 'volume put back at the end');
+  assert.match(s, /const volume = holdVolume\(sh, VOLUME\); onEveryEnd\(process, volume\.putBack\);/, 'also however the run ends (#1781)');
+  assert.match(s, /volume-before\.json/, 'the volume before written down at the start'); assert.match(s, /NOTE: the screen never turned/);
 });
 
 test('issue 1651: the lesson recorded on the phone becomes a frame every 2 s, in one tall picture', () => {
@@ -80,7 +81,86 @@ test('issue 1651: the lesson recorded on the phone becomes a frame every 2 s, in
   const f = parts.frameFilter(170); assert.match(f, /^fps=0\.5,/); assert.match(f, /tile=5x17$/, '5 across, every frame in');
   const s = read('scripts/android-lesson-video.mjs');
   assert.match(s, /screenrecord --time-limit/); assert.match(s, /frameFilter\(SECONDS\)/); assert.match(s, /L\.yoga\(\)/);
-  assert.match(s, /volume --stream 3 --set 0'\); process\.on\('exit', putVolumeBack\)/, 'quiet while recording');
+  assert.match(s, /holdVolume\(\(cmd\) => adb\('shell', cmd\)\.stdout \|\| '', 15\); onEveryEnd\(process, volume\.putBack\)/, 'quiet while recording, put back however it ends');
   const pkg = JSON.parse(read('package.json')).scripts;
   assert.equal(pkg['test:android-stress'], 'node scripts/android-stress.mjs'); assert.equal(pkg['android-lesson-video'], 'node scripts/android-lesson-video.mjs');
+});
+
+// #1781: a fake phone: its media volume and its files, answering the shell commands the scripts send.
+function fakePhone(volume, most, files = {}) {
+  const said = [];
+  const sh = (cmd) => {
+    said.push(cmd);
+    if (cmd === 'cmd media_session volume --stream 3 --get') return volume == null ? 'unknown command' : `[V] volume is ${volume} in range [0..${most}]`;
+    for (const part of cmd.split(' && ')) {
+      let m;
+      if ((m = part.match(/^cmd media_session volume --stream 3 --set (\d+)$/))) volume = Number(m[1]);
+      else if ((m = part.match(/^cat (\S+) 2>\/dev\/null$/))) return files[m[1]] ?? '';
+      else if ((m = part.match(/^echo (\d+) > (\S+)$/))) files[m[2]] = `${m[1]}\n`;
+      else if ((m = part.match(/^rm -f (\S+)$/))) delete files[m[1]];
+    }
+    return '';
+  };
+  return { sh, said, files, volume: () => volume };
+}
+
+test('issue 1781: the volume is 15 % for the run and put back once, and the volume before is kept on the phone until then', () => {
+  const phone = fakePhone(90, 160), v = parts.holdVolume(phone.sh, 15);
+  assert.equal(v.before, 90); assert.equal(v.leftover, null); assert.equal(phone.volume(), 24, '15 % of 160');
+  assert.equal(phone.files[parts.VOLUME_MARK], '90\n', 'kept on the phone while the run goes');
+  v.putBack(); assert.equal(phone.volume(), 90); assert.equal(phone.files[parts.VOLUME_MARK], undefined, 'and taken away once put back');
+  const n = phone.said.length; v.putBack(); assert.equal(phone.said.length, n, 'once only (the end and the exit both call it)');
+});
+
+test('issue 1781: a test killed before it put the volume back: the next one puts back the volume from before, not the test\'s', () => {
+  const phone = fakePhone(0, 160, { [parts.VOLUME_MARK]: '90\n' }), v = parts.holdVolume(phone.sh, 15);
+  assert.equal(v.before, 90); assert.equal(v.leftover, 90); assert.equal(phone.files[parts.VOLUME_MARK], '90\n', 'the mark kept as it was');
+  v.putBack(); assert.equal(phone.volume(), 90, 'the person\'s volume, not the 0 a killed run left');
+  const junk = fakePhone(40, 160, { [parts.VOLUME_MARK]: 'cat: x: No such file\n' }), w = parts.holdVolume(junk.sh, 15);
+  assert.equal(w.before, 40, 'a mark that is not a number does not count');
+  const mute = fakePhone(null, null), m = parts.holdVolume(mute.sh, 15);
+  assert.equal(m.before, null); m.putBack(); assert.equal(mute.said.length, 1, 'a phone that does not say its volume: left alone');
+});
+
+test('issue 1781: the volume is put back however the script ends: its end, an exception, Ctrl-C, kill, the terminal closed', () => {
+  const on = new Map(), exits = [];
+  const proc = { on: (e, f) => on.set(e, f), exit: (code) => { exits.push(code); on.get('exit')(code); } };
+  let back = 0; parts.onEveryEnd(proc, () => back++);
+  assert.ok(on.has('exit'), 'its end, process.exit and an uncaught exception all end in exit');
+  for (const [signal, code] of [['SIGINT', 130], ['SIGTERM', 143], ['SIGHUP', 129]]) { on.get(signal)(); assert.equal(exits.at(-1), code, signal); }
+  assert.equal(back, 3);
+});
+
+test('issue 1781: the shell scripts keep the volume the same way, put it back on kill, and are quiet by default', async () => {
+  const { mkdtempSync, writeFileSync: write, readFileSync: readFile, chmodSync, existsSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os'); const { join } = await import('node:path'); const { spawn, spawnSync } = await import('node:child_process');
+  const dir = mkdtempSync(join(tmpdir(), 'yoga2-volume-')), adb = join(dir, 'adb'), state = join(dir, 'volume'), mark = join(dir, 'mark');
+  // A fake adb: `shell` commands on a volume kept in a file, the mark in another.
+  write(adb, `#!/bin/sh
+shift; c="$*"
+case "$c" in
+  "cmd media_session volume --stream 3 --get") echo "[V] volume is $(cat ${state}) in range [0..160]";;
+  "cat /data/local/tmp/yoga2-volume-was") cat ${mark} 2>/dev/null || exit 1;;
+  "echo "*" > /data/local/tmp/yoga2-volume-was") echo "$c" | sed 's/^echo \\([0-9]*\\).*/\\1/' > ${mark};;
+  "cmd media_session volume --stream 3 --set "*" && rm -f /data/local/tmp/yoga2-volume-was") echo "$c" | sed 's/.*--set \\([0-9]*\\).*/\\1/' > ${state}; rm -f ${mark};;
+  "cmd media_session volume --stream 3 --set "*) echo "$c" | sed 's/.*--set \\([0-9]*\\).*/\\1/' > ${state};;
+esac
+`); chmodSync(adb, 0o755);
+  const lib = new URL('../scripts/android-volume.sh', import.meta.url).pathname;
+  const script = (tail) => `set -e; ADB=${adb}; . ${lib}; quiet_volume 15; ${tail}`;
+  write(state, '90\n');
+  let r = spawnSync('sh', ['-c', script(`echo "during $(cat ${state}) $(cat ${mark})"`)], { encoding: 'utf8' });
+  assert.match(r.stdout, /during 24 90/, '15 % while it runs, the volume before on the phone'); assert.equal(readFile(state, 'utf8').trim(), '90', 'put back at the end'); assert.ok(!existsSync(mark));
+  write(state, '90\n');
+  const child = spawn('sh', ['-c', script('echo started; sleep 20')], { detached: true });   // its own group, as a terminal's job
+  await new Promise((ok) => child.stdout.on('data', (d) => String(d).includes('started') && ok()));
+  await new Promise((ok) => setTimeout(ok, 300));   // into its sleep: a signal before that waits for the sleep
+  process.kill(-child.pid, 'SIGTERM'); await new Promise((ok) => child.on('close', ok));
+  assert.equal(readFile(state, 'utf8').trim(), '90', 'put back when killed (TERM to the job, as a terminal or timeout sends it)'); assert.ok(!existsSync(mark));
+  write(state, '0\n'); write(mark, '90\n');   // a run killed with -9 left the test volume and its mark
+  r = spawnSync('sh', ['-c', script('true')], { encoding: 'utf8' });
+  assert.match(r.stdout, /did not put it back; putting back 90, not 0/); assert.equal(readFile(state, 'utf8').trim(), '90'); assert.ok(!existsSync(mark));
+  for (const f of ['android/test.sh', 'scripts/android-sound-check.sh']) {
+    const s = read(f); assert.match(s, /\. scripts\/android-volume\.sh; quiet_volume \$\{SOUND_VOLUME:-15\}/, `${f}: 15 % by default`); assert.match(s, /volume-before\.txt/, `${f}: the volume before written down`);
+  }
 });

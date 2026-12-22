@@ -1,7 +1,7 @@
 // #1651 瘋狂測試 on a real Android phone: random taps (adb monkey, kept inside the app), out to the home screen and back,
 // for a while (30 minutes by default), the app's memory every 30 s; at the end: did it crash, stop answering (ANR) or restart,
 // and the app's own new failures (window.__yoga2Failures, each whole). Nobody touches the phone.
-//   node scripts/android-stress.mjs [--minutes 30] [--package io.github.wangchengyeh.yoga2.dev] [--out test-results/android-stress] [--rotate] [--volume 0]
+//   node scripts/android-stress.mjs [--minutes 30] [--package io.github.wangchengyeh.yoga2.dev] [--out test-results/android-stress] [--rotate] [--volume 15]
 // Needs the app installed (a dev build: its page can be inspected) and the phone on adb (USB or Wi-Fi), unlocked.
 // Nothing leaves the app while it runs: a guard in the page refuses every request off the app's own files (no 回報問題 reaching
 // the host and opening issues, no model download), put back every 30 s in case the app restarted. --rotate turns the screen
@@ -10,7 +10,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 // What decides something is in android-phone-parts.mjs, run by tests/android-stress.test.js with made-up phone answers.
-import { GUARD, anrLines, crashLines, displayRotation as rotationIn, mediaVolume, memoryMB as memoryIn, monkeyCommand, monkeyProblem, runVolume, stressResult, stressSettings } from './android-phone-parts.mjs';
+import { GUARD, anrLines, crashLines, displayRotation as rotationIn, holdVolume, memoryMB as memoryIn, monkeyCommand, monkeyProblem, onEveryEnd, stressResult, stressSettings } from './android-phone-parts.mjs';
 
 const { minutes: MINUTES, pkg: PKG, out: OUT, rotate: ROTATE, volume: VOLUME } = stressSettings(process.argv), PORT = 9231;
 const ADB = join(process.env.ANDROID_HOME || join(process.env.HOME, 'Library/Android/sdk'), 'platform-tools/adb');
@@ -41,13 +41,11 @@ async function page() {
 }
 async function guard() { const p = await page(); if (!p) return false; const ok = await p.js(GUARD); p.close(); return ok === true; }
 
-// Quiet: random taps start shows with music (ChengYeh, 2026-12-22: 「測試太吵了」). The media volume is 0 for the run
-// (--volume N: N % of the maximum) and put back at the end, also when the run is stopped.
-const volumeWas = mediaVolume(sh('cmd media_session volume --stream 3 --get'));
-const setVolume = (v) => sh(`cmd media_session volume --stream 3 --set ${v}`);
-const putVolumeBack = () => { if (volumeWas) setVolume(volumeWas.now); };
-if (volumeWas) setVolume(runVolume(volumeWas, VOLUME));
-process.on('SIGINT', () => { putVolumeBack(); process.exit(130); });
+// Quiet: random taps start shows with music (ChengYeh, 2026-12-22: 「測試太吵了」). The media volume is 15 % for the run
+// (--volume N: N % of the maximum, docs/RULES.md 9) and put back however the run ends (#1781); the volume before is in
+// volume-before.json from the start, so a run killed before its end still says it.
+const volume = holdVolume(sh, VOLUME); onEveryEnd(process, volume.putBack);
+writeFileSync(join(OUT, 'volume-before.json'), JSON.stringify({ before: volume.before, most: volume.most, leftFromAKilledTest: volume.leftover != null, runPercent: VOLUME }) + '\n');
 const started = Date.now(), since = new Date().toISOString();
 sh('logcat -b crash -c'); sh('logcat -b events -c');
 open(); await sleep(8000);   // in front: a page in the background answers no inspector
@@ -77,7 +75,7 @@ while (Date.now() - started < MINUTES * 60000) {
   console.log(`  ${Math.round((Date.now() - started) / 60000)} min · round ${round} · ${memory.at(-1)?.mb ?? '?'} MB · pid ${now || 'none'}`);
 }
 if (rotation) { sh(`settings put system user_rotation ${rotation.user}`); sh(`settings put system accelerometer_rotation ${rotation.auto}`); }
-putVolumeBack();
+volume.putBack();
 // The end: the app's crash log, ANRs, and its own failures since the start, each whole (one bundle fixes it).
 const crashes = crashLines(adb('logcat', '-b', 'crash', '-d'), PKG);
 const anrs = anrLines(adb('logcat', '-b', 'events', '-d'), PKG);
