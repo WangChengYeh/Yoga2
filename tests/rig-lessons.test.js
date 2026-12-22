@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { loadCharacter, position, skinCenter } from './helpers/character.js';
-import { prepareStandingCoach } from '../src/coach/lesson/rig.js';
+import { prepareStandingCoach, FOLD_FLAT } from '../src/coach/lesson/rig.js';
 // issue 1606: the rig's lessons, squat and lunge; the startup, facing and the three skins are in tests/rig.test.js (each under the 5 s limit).
 
 
@@ -61,17 +61,20 @@ test('Yoga 1 standing lessons: feet stay on the mat, back stays straight, each p
       const up = lesson.motion(t).tree, lifted = up && (up.left > .01 ? 0 : up.right > .01 ? 1 : -1);
       if (lifted >= 0) { const stand = feet[1 - lifted], rest = restFeet[1 - lifted]; assert.ok(Math.hypot(stand.x - rest.x, stand.z - rest.z) < .01 && Math.abs(stand.y - rest.y) < .01, `${lesson.id} ${t}s: the standing foot stays`); }
       else assert.ok(Math.hypot(now.x - mid.x, now.z - mid.z) < .03, `${lesson.id} ${t}s: the coach does not slide`);
-      // 「人不能駝背」: the three spine bones stay in one line, the bend is at the hips.
+      // 「人不能駝背」: the three spine bones stay in one line, the bend is at the hips, up to FOLD_FLAT. A deep fold
+      // (深度前彎, the person: 「深度前彎 3D 讓上身垂下」; #1782 「上身垂向腿」) hangs past it: only that hang may round the back.
       const s = ['Spine', 'Spine1', 'Spine2', 'Neck'].map((b) => position(model, b));
       const a = s[1].clone().sub(s[0]).normalize(), b = s[3].clone().sub(s[1]).normalize();
-      assert.ok(a.angleTo(b) < .35, `${lesson.id} ${t}s: the back is not rounded`);
+      const hang = Math.max(0, (lesson.motion(t).fold || 0) - FOLD_FLAT) * .75;
+      assert.ok(a.angleTo(b) < .35 + hang * 1.8, `${lesson.id} ${t}s: the back is not rounded`);
     }
   }
   const at = (id, t) => { pose(t, id, ALL_LESSONS[id].motion(t)); return { hips: position(model, 'Hips'), head: position(model, 'Head') }; };
   const [hold] = ALL_LESSONS['y1-squat'].holds, squat = at('y1-squat', (hold[0] + hold[1]) / 2);
   assert.ok(restHips.y - squat.hips.y > .15, 'squat: the hips go down');
   const [fh] = ALL_LESSONS['y1-fold-flex'].holds, fold = at('y1-fold-flex', (fh[0] + fh[1]) / 2);
-  assert.ok(fold.head.z - restHead.z > .3 && restHead.y - fold.head.y > .4, 'fold: the head goes forward and down');
+  // A deep fold hangs (#1782 「上身垂向腿」): the head goes far down, in front of where it stood, by the legs.
+  assert.ok(fold.head.z - restHead.z > 0 && restHead.y - fold.head.y > .8, 'fold: the head hangs down in front of the legs');
   const [wh] = ALL_LESSONS['y1-warrior-2'].holds; at('y1-warrior-2', (wh[0] + wh[1]) / 2);
   assert.ok(Math.abs(position(model, 'LeftFoot').x - position(model, 'RightFoot').x) > .7, 'warrior 2: the feet are wide apart');
   const [th] = ALL_LESSONS['y1-twist'].holds; at('y1-twist', (th[0] + th[1]) / 2);

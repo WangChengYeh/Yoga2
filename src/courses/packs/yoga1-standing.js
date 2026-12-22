@@ -36,8 +36,9 @@ export default {
       "forward": 0.2
     },
     "fold-deep": {
-      "fold": 118,
-      "arms": 0
+      "fold": 145,
+      "arms": 10,
+      "forward": 0.7
     },
     "twist-left": {
       "twist": 45.8,
@@ -202,14 +203,14 @@ export default {
     },
     "cobra": {
       "floor": {
-        "trunk": 22,
-        "arch": 36,
+        "trunk": 55,
+        "arch": 34,
         "head": 58,
         "thigh": -174,
         "shin": -178,
         "foot": -180,
-        "arm": -150,
-        "forearm": -30,
+        "arm": -95,
+        "forearm": -80,
         "hand": 0
       }
     },
@@ -940,6 +941,12 @@ export default {
           "measure": "hipBend",
           "min": 80,
           "say": "從髖關節往前彎，不只是彎背",
+          "ref": "pdf-training"
+        },
+        {
+          "measure": "trunkForward",
+          "min": 135,
+          "say": "上身往下垂，靠向腿。",
           "ref": "pdf-training"
         },
         {
@@ -2424,6 +2431,7 @@ export default {
         {
           "measure": "elbowBend",
           "min": 5,
+          "max": 30,
           "say": "手肘留一點彎，不要鎖死。",
           "ref": "yj-cobra"
         }

@@ -45,11 +45,12 @@ ONLY=y1-squat,side npm run test:pose-review     # 只拍幾課
 | 左右單手上舉 | 單手上舉，身體不歪 | 臂 166°，軀側 1° | 正確 |
 | 星星式 | 雙腳打開、腳尖微外，身體直立，手臂展開（[WorkoutLabs](https://workoutlabs.com/yoga-poses-guide/five-pointed-star-utthita-tadasana)） | 腳寬 1.9 倍肩寬，手臂斜上 135° | 正確（手臂斜上是 X 形的變化；腳比網頁說的 3–4 呎窄，適合初學） |
 | 站姿前彎 | 從髖關節前傾、膝蓋可微彎（[Yoga International](https://yogainternational.com/article/view/standing-forward-bend)、PDF 腳筋拉伸「從髖關節前傾、不弓背」） | 髖彎 60°、上身前傾 52°、膝 9° | 正確 |
-| 深度前彎、前彎柔軟度、晚間放鬆前彎 | 上身往下垂到腿前、髖在腳踝上方（[Yoga Journal](https://www.yogajournal.com/poses/standing-forward-bend-2)） | 上身只到水平（90°），髖比腳踝後 10 公分 | 安全，但不算「深度」：上身沒有往下垂 |
+| 深度前彎、前彎柔軟度、晚間放鬆前彎 | 上身往下垂到腿前、髖在腳踝上方（[Yoga Journal](https://www.yogajournal.com/poses/standing-forward-bend-2)） | 上身前傾 148°（`fold-deep` fold 145），手垂到腳邊 | 正確（#1782，ChengYeh 選「改 3D 姿勢」；檢查加了上身前傾至少 135°） |
 | 站姿扭轉、左右扭轉 | 骨盆朝前，從胸椎轉，頭跟著脊椎（[Peloton](https://www.onepeloton.com/blog/yoga-twists)） | 骨盆 -2°，胸 44–48° | 正確 |
 | 深蹲（三課） | 膝蓋順腳尖、不內夾，背打直，臀往後，腳跟踩地（PDF；[Cleveland Clinic](https://health.clevelandclinic.org/proper-squat-form)、[Sweat](https://sweat.com/blogs/fitness/squats)） | 改前：膝蓋比腳踝靠內 6–7 公分；改後 0–1 公分。膝 96°、上身前傾 27°、腳跟 0 | **已修**（膝蓋過腳尖 13 公分，網頁說深蹲時正常） |
 | 戰士一式 | 前膝在腳踝上方、後腳約 45°、後腳跟踩地、骨盆朝前（[Liforme](https://liforme.com/blogs/blog/how-to-do-warrior-one)、[Yoga International](https://yogainternational.com/article/view/five-things-you-might-not-know-about-warrior-i)） | 前膝 55°、不過腳尖、骨盆 -2°、後腳跟 0 | 正確，但前膝彎得淺（參考約 90°） |
 | 戰士二式 | 前膝在腳踝上方、大腿接近水平，上身直立，手臂與地面平行，看前手（[Yoga International](https://yogainternational.com/article/view/the-five-most-common-alignment-mistakes-in-warrior-ii)） | 前膝 53°、膝在腳踝上方、軀前 1°、臂 90°、頭轉向前手 | 正確，但前膝彎得淺 |
+| 眼鏡蛇式 | 胸口抬起、手肘微彎、骨盆貼地（[Yoga Journal](https://www.yogajournal.com/poses/cobra-pose/)） | 手肘彎 15°、上身前傾 25°、骨盆貼地 | 正確（#1782：原本手肘彎 120°；檢查加了手肘最多 30°） |
 
 ## 修了什麼
 
@@ -57,5 +58,4 @@ ONLY=y1-squat,side npm run test:pose-review     # 只拍幾課
 
 ## 還沒改，等人決定
 
-- 深度前彎三課，上身只到水平。
 - 戰士一、二式，前膝只彎 53–55°。
