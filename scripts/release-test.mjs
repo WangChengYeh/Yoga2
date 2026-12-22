@@ -414,6 +414,10 @@ try {
   const marks = await page(`${H} const t=document.getElementById('body-marks-toggle'), sum=()=>Object.values(window.__yoga2BodyMarks?.()?.loads||{}).reduce((a,b)=>a+b,0);
     await until(()=>sum()>80,8000); const on=sum(); t.checked=false; t.dispatchEvent(new Event('change')); await until(()=>sum()===0,4000); const off=sum(); t.checked=true; t.dispatchEvent(new Event('change')); await until(()=>sum()>80,8000); return {on,off,again:sum()};`);
   check('issue 1498: load points and working muscles are drawn on her in the lesson, and the menu\'s switch hides them', marks && marks.on > 80 && marks.off === 0 && marks.again > 80, marks);
+  // Issue 1871: 「現在用力」 names the person's own side: she faces them, so a muscle drawn on her left is their right.
+  const i1871 = await page(`const v = new URL(document.querySelector('script[src*="app.js?v="]').src), {effortText} = await import(new URL('./coach/body/effort.js' + v.search, v).href);
+    const r={muscles:[{joint:'左髖',muscle:'臀中肌',percent:50,level:'重'}]}; return [effortText(r,{mirrored:true}),effortText(r)];`);
+  check('issue 1871: 現在用力 is said on the person\'s own side in a mirrored lesson', /右髖/.test(i1871[0]) && /左髖/.test(i1871[1]), i1871);
   // Issue 219: the 聲音 button is the person's: off, remembered, back on.
   // Issue 219 / #1712: the 聲音 button is the person's: off, remembered, back on. Its aria-pressed has one writer
   // (flow/default-media.js): pressed is 「on」 (the wish, and sound not refused); off is never pressed. Each step waits
