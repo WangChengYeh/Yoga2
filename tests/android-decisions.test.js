@@ -7,8 +7,9 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readdirSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { JAVA_HOME } from './helpers/java.js'; // one JDK path for every Java test (#1787)
 
-const home = process.env.JAVA_HOME || '/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home';
+const home = JAVA_HOME;
 const dir = 'android/app/src/main/java/io/github/wangchengyeh/yoga2';
 const java = name => readFileSync(join(dir, `${name}.java`), 'utf8');
 

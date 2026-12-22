@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { tempDir } from './helpers/temp-dir.js';
 import { saveFile, savedMessage, nativeSaver, blobBase64 } from '../src/devices/platform/save-file.js';
+import { JAVA_HOME } from './helpers/java.js'; // one JDK path for every Java test (#1787)
 
 const blob = new Blob([new Uint8Array([80, 75, 3, 4, 0, 255])], { type: 'application/zip' });
 
@@ -61,7 +62,7 @@ test('issue 666: the native sides keep the contract (answer on close; Android re
 // every other end takes the file out again and logs the step. The steps are plain Java (SaveSteps.java), run here.
 test('issue 666: Android save steps: only a full save and publish is a success', async t => {
   const { execFileSync } = await import('node:child_process'); const { existsSync, readFileSync } = await import('node:fs'); const { join } = await import('node:path');
-  const home = process.env.JAVA_HOME || '/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home', javac = join(home, 'bin/javac'), java = join(home, 'bin/java');
+  const home = JAVA_HOME, javac = join(home, 'bin/javac'), java = join(home, 'bin/java');
   // Starting javac takes seconds on GitHub's shared machine, over the 5 s a file may take: every release runs it on the Mac.
   if (!existsSync(javac) || process.env.GITHUB_ACTIONS) { t.skip('no JDK, or on GitHub'); return; }
   const out = tempDir('save-steps-');
