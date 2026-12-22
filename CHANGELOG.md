@@ -2,6 +2,12 @@
 
 
 
+## v0.19.138
+
+- main 的整個 App 檢查恢復綠燈：建築介面的小鎮複本補上 `vendor/`（0.19.133 起套件放進 repo，複本沒帶到，「先前建的建築」那一條每次都說 App 沒有啟動）（Agent 3，#1716）。
+- #1602 CI 對網頁版跑 ESLint（Agent 2，#1717）；iOS、Android 編譯照決定不放進 CI。
+- #1589 iPad 相容模式、最小 iPhone（SE）在模擬器測過可用；原生 iPad 先不開。
+
 ## v0.19.137
 
 - #1607 拿掉已停用的 `debug-server/`（舊的 Cloudflare 回報後端）和只測它的兩組測試；回報都送主機的 report-server。測試掛勾留著：各平台的自測要在正式版 App 上跑。
