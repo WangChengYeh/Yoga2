@@ -31,8 +31,11 @@ test('the top bar shows the microphone, the camera and the sound as pictures wit
   assert.match(css, /#mic-toggle,#camera-toggle,#sound-toggle\{[^}]*font-size:0/, 'the words are not drawn');
 });
 
-test('on a narrow phone the top bar is smaller, so that the menu stays on the screen beside the scores', async () => {
-  const { readFile } = await import('node:fs/promises'), css = await readFile(new URL('../src/style.css', import.meta.url), 'utf8'), NEEDS = 356; // px: the margins, two scores and five buttons side by side in a lesson
-  for (const [, wide, zoom] of css.matchAll(/max-width:(\d+)px\)\{body\.practice-fullscreen \.studio-top\{zoom:([.\d]+)\}\}/g)) assert.ok(NEEDS * zoom <= (wide === '345' ? 320 : 346), `${wide}: ${zoom}`);
-  assert.equal([...css.matchAll(/\.studio-top\{zoom:/g)].length, 2);
+test('issue 1599: on a narrow phone the scores are smaller, so that the menu stays on the screen and the buttons stay 44 px', async () => {
+  // Measured at 360 and 320 px (#1599): 12 px margin, the two scores 116 px at full size, 4 px, the five buttons 240 px.
+  const { readFile } = await import('node:fs/promises'), css = await readFile(new URL('../src/style.css', import.meta.url), 'utf8');
+  const rules = [...css.matchAll(/max-width:(\d+)px\)\{body\.practice-fullscreen \.studio-top \.pose-digits\{zoom:([.\d]+)\}\}/g)];
+  assert.equal(rules.length, 2);
+  for (const [, wide, zoom] of rules) assert.ok(12 + 116 * zoom + 4 + 240 <= (wide === '345' ? 320 : 346), `${wide}: ${zoom}`);
+  assert.doesNotMatch(css, /\.studio-top\{zoom:/);
 });
