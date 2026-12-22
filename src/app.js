@@ -26,6 +26,8 @@ import { createAvatarEnvelope, createAutoFraming, observeStageInsets, createStag
 import { setupCameraGestures, createStageGestures, createStageOwner } from './devices/touch/index.js?v=0.19.158';
 import { setupKeyboardRoom } from './devices/display/keyboard-room.js?v=0.19.158';
 import { createPause } from './flow/pause.js?v=0.19.158';
+import { registerPauseParts } from './flow/pause-parts.js?v=0.19.158';
+import { createCameraRetry } from './flow/camera-retry.js?v=0.19.158';
 import { createShowWalk } from './flow/show-walk.js?v=0.19.158';
 import { textureLimit, onContext, createLedger, ledgerLimit, groupTextureBytes, createDrawnPictures } from './devices/gpu/index.js?v=0.19.158';
 import { setupHintDisplay } from './devices/bars/hint.js?v=0.19.158';
@@ -78,17 +80,7 @@ const failureLog=setupFailureLog({win:window}); window.__yoga2Failures=()=>failu
 // 通知暫停，所有的事情都可以暫停」). Whoever needs it holds it by name; these are the things that stand still.
 const pause=createPause({onChange:(on,reasons)=>runtimeLog.record('pause',{phase:on?'on':'off',code:reasons.join('+')||'none'}),onError:(name,what,error)=>failureLog.record('pause','PART_FAILED',{error,stage:`${name}.${what}`})});
 const showWalk=createShowWalk({pause,start:(x,y)=>levels?.walkTo?.(x,y)}); // a tap on the floor in a show: she walks there and back (issue 1298)
-{
-  let lesson=false;
-  pause.register('lesson',{pause(){lesson=Boolean(state.playing);if(lesson)dispatch({type:'pause',by:'pause'});},resume(){if(lesson)dispatch({type:'play'});lesson=false;}});
-  pause.register('levels',{pause:()=>levels?.pause(),resume:()=>levels?.resume()}); // a show and its music, a dance show's end
-  // Her voice is left out of 'hearing' (devices/mic/rules.js, rule 3): while the person talks everything stops, and she answers.
-  pause.register('voice',{pause:()=>voicePanel?.hush(),resume:()=>voicePanel?.unhush()},{except:['hearing']}); // she stops talking; nothing new is said
-  pause.register('sound',{pause:()=>soundOut.pause(),resume:()=>soundOut.resume()}); // the cheer music
-  // 「暫停只是教練暫停」(2026-12-19): the pause stops the coach (her lesson, her show and its music, her voice), nothing
-  // else; the picture, the kittens and the camera go on. The menu open is not drawn (issue 618), in the frame loop below.
-  // Walking, turning and dancing stand still in the frame loop (animate: no time passes for them while paused).
-}
+registerPauseParts(pause,{state:{get playing(){return state.playing;}},dispatch:(a)=>dispatch(a),levels:()=>levels,voice:()=>voicePanel,soundOut:{pause:()=>soundOut.pause(),resume:()=>soundOut.resume()}}); // flow/pause-parts.js
 // 聲音輸出 (devices/sound-out): the shows' music, the cheer music, her voice. iPhone: the first tap starts them.
 // 麥克風 (devices/mic): the recogniser the browser or the app gives.
 const mic=createMic({window});
@@ -101,18 +93,7 @@ const loadingScreen = createLoadingScreen({ document }); let practiceView = null
 net.listen(({ phase, file, got, total, tries, at }) => runtimeLog.record('net', { phase, code: `${file}:${got}:${total}:${tries}:${at}` }));
 const codeFiles = createCodeFiles({ onRuntime: (type, data) => runtimeLog.record(type, data), onFailure: (module, code, data) => failureLog.record(module, code, data) });
 window.__yoga2Code = { load: (name, fn) => codeFiles.load(name, fn), serverAnswers: () => codeFiles.serverAnswers() }; // checks (issue 627)
-// The camera's pose model would not load (issue 627: every 3 s, for good): if the server answers, the page remembers
-// the failure; start it again once nothing is going on (not in a lesson, a show or a level).
-let cameraCheck = null;
-function cameraCodeFailed(){
-  if(cameraCheck)return;
-  cameraCheck=(async()=>{
-    if(!(await codeFiles.serverAnswers())){runtimeLog.record('code-load',{phase:'server-down',code:'camera'});return;}
-    runtimeLog.record('code-load',{phase:'remembered',code:'camera'});
-    while(state.playing||levels?.drivesCoach()||levels?.inLevel())await new Promise(r=>setTimeout(r,5000));
-    if(codeFiles.mayRestart)codeFiles.restart({reason:'camera'});
-  })().finally(()=>{cameraCheck=null;});
-}
+const cameraCodeFailed=createCameraRetry({codeFiles,record:(t,d)=>runtimeLog.record(t,d),busy:()=>Boolean(state.playing||levels?.drivesCoach()||levels?.inLevel())}); // flow/camera-retry.js (issue 627)
 // 上下兩列 (devices/bars): the scores belong to the yoga lesson only; in the town, a level's show and its result the place is free.
 const bars = createBars(document);
 bars.scores.when(() => (stageCamera?.source ?? 'lesson') === 'lesson');
