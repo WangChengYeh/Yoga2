@@ -50,7 +50,9 @@ export function setupPosePanel({ mouthWanted=()=>true /* #1592: the face model r
     $('camera-feedback').dataset.kind = kind;onHintChange();
   }
   const config = document.documentElement.dataset;
-  const sdkRoot = config.visionRoot || new URL('./vendor/mediapipe/', location.href).href;
+  // #1724: index.html gives ./vendor/…/mediapipe/; import() in pose-core.js resolves a relative address against pose-core.js
+  // (src/coach/watch/vendor/… 404, the camera never started), so it is made whole here, against the page.
+  const page = globalThis.location?.href, given = config.visionRoot || './vendor/mediapipe/', sdkRoot = page ? new URL(given, page).href : given;
   const modelUrl = config.poseModelUrl || new URL('./models/pose_landmarker_lite.task', location.href).href;
   const faceModelUrl = config.faceModelUrl || (globalThis.location ? new URL('./models/face_landmarker.task', location.href).href : './models/face_landmarker.task');
   const models = poseFiles([modelUrl, faceModelUrl]);
