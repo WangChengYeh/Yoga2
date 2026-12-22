@@ -54,7 +54,7 @@ test('issue 1603: on the web page (no settings to open) a tap on the refused but
   } finally { h.done(); }
 });
 
-test('the apps\' settings bridges exist where the page asks for them', () => {
+test('issue 1603: the apps\' settings bridges exist where the page asks for them', () => {
   const swift = readFileSync(new URL('../ios/Yoga2/PracticeView.swift', import.meta.url), 'utf8'); assert.match(swift, /openSettingsURLString/); assert.match(swift, /static let handlerName = "yoga2OpenSettings"/);
   const java = readFileSync(new URL('../android/app/src/main/java/io/github/wangchengyeh/yoga2/MainActivity.java', import.meta.url), 'utf8'); assert.match(java, /new SettingsBridge\(this\), "Yoga2SettingsNative"/);
 });

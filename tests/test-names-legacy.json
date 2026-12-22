@@ -606,7 +606,6 @@
 "performance-policy.test.js :: the AI answer is waited for 30 s by default, apps and web page alike",
 "permission-help.test.js :: each kind of app says its own way back, never 「在瀏覽器」 in an app",
 "permission-help.test.js :: the iPhone and Android apps open their settings page; elsewhere nothing opens",
-"permission-help.test.js :: a refused button is not pressed and says so; tapped in an app it opens the settings",
 "pets.test.js :: a photo goes to the host under an ID made here; once read, that animal walks with her at once; it is kept on the device",
 "pets.test.js :: a photo that shows no cat or dog says why; the town\\'s pets come along without a photo; none, and letting one go",
 "pets.test.js :: 寵物店: upload, my pets, the town\\'s, none; a choice says who walks with her",
