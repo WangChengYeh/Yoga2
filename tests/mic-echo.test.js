@@ -1,0 +1,45 @@
+// Issue 1604: devices/mic/echo.js had no test of its own. It decides whether what the microphone heard is the coach's own
+// voice coming back (dropped) or the person (answered); a wrong answer paused the 沙灘排球 lesson (2026-12-14).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { Echo } from '../src/devices/mic/echo.js';
+
+const clock = () => { const timers = new Map(); let n = 0; return { timer: (fn, ms) => { timers.set(++n, { fn, ms }); return n; }, cancelTimer: (id) => timers.delete(id), run: () => { for (const [id, t] of [...timers]) { timers.delete(id); t.fn(); } }, timers }; };
+
+test('issue 1604: what she just said, heard again, is her echo; a different sentence is the person', () => {
+  const c = clock(), e = new Echo(c); e.remember('膝蓋伸長，到舒服就好。');
+  assert.equal(e.is('膝蓋伸長到舒服就好'), true, 'the whole line, without its punctuation');
+  assert.equal(e.is('到舒服就好'), true, 'a part of it');
+  assert.equal(e.is('我想從旁邊看教練'), false, 'the person');
+});
+
+test('issue 1604: heard a little wrong (sound-alike characters) it is still her echo — the 2026-12-14 lesson pause', () => {
+  const e = new Echo(clock()); e.remember('吐氣，非常慢地前傾');
+  assert.equal(e.is('吐氣非常慢的前妻'), true, '6 of 8 characters are hers: 70 % is enough from six characters');
+  assert.equal(e.likely('吐氣非常慢的前妻'), true);
+});
+
+test('issue 1604: a short command is never taken for her echo, even if she said the same word', () => {
+  const e = new Echo(clock()); e.remember('我們先暫停一下，停在這裡');
+  for (const cmd of ['暫停', '停', '繼續', '慢一點']) assert.equal(e.is(cmd), false, cmd);
+  assert.equal(e.is('暫停一下停在這裡'), true, 'her whole line is');
+});
+
+test('issue 1604: the line before is kept with the next one; three seconds after she stops, nothing is hers', () => {
+  const c = clock(), e = new Echo(c);
+  e.remember('膝蓋伸長，到舒服就好'); e.remember('停在這裡');
+  assert.equal(e.is('膝蓋伸長到舒服就好'), true, 'the first line\'s echo arriving after the second began');
+  e.expire(); assert.equal([...c.timers.values()][0].ms, 3000);
+  c.run(); assert.equal(e.is('膝蓋伸長到舒服就好'), false, 'forgotten'); assert.equal(e.likely('停在這裡'), false);
+});
+
+test('issue 1604: remembering a new line cancels the pending forget; clear forgets at once; nothing remembered, nothing is hers', () => {
+  const c = clock(), e = new Echo(c); e.remember('吸氣'); e.expire(); assert.equal(c.timers.size, 1);
+  e.remember('吐氣'); assert.equal(c.timers.size, 0, 'she spoke again: the forget is off');
+  e.clear(); assert.equal(e.is('吐氣'), false);
+  assert.equal(new Echo(clock()).is('任何話'), false); assert.equal(e.is(''), false);
+});
+
+test('issue 1604: only the last 80 letters are kept', () => {
+  const e = new Echo(clock()); e.remember('一'.repeat(100)); assert.equal(e.text.length, 80);
+});

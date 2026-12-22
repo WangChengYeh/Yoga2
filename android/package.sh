@@ -29,7 +29,7 @@ VERSION=$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' package.json | head -1)
 export JAVA_HOME=${YOGA2_JAVA_HOME:-/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home}; export PATH="$JAVA_HOME/bin:$PATH"
 export ANDROID_HOME=${ANDROID_HOME:-$HOME/Library/Android/sdk}
 npm run build >/dev/null
-sh android/fetch-speech.sh   # the speech library and its Chinese model (#1602: CI fetches the same)
+sh android/fetch-speech.sh   # the speech library and its Chinese model
 WEB=android/app/src/main/assets/web
 rm -rf "$WEB"; mkdir -p "$WEB"
 cp -RL dist/. "$WEB/"   # -L: a linked file (a model kept in a cache) goes in as the file
