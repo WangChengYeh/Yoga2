@@ -24,8 +24,8 @@ test('issue 1637 #1657 every WebView gets the page scripts one way: the first sc
 });
 
 test('issue 1634 call mode is left only after the sentence being said ends', () => {
-  const call = java('CallAudio');
-  assert.match(call, /Runnable leave = this::leaveAfterSentence/); assert.match(call, /if \(TtsBridge\.speaking\) \{ main\.postDelayed\(leave, 1000\)/);
+  const call = java('CallAudio');   // the decision itself runs in tests/call-mode.test.js (#1751)
+  assert.match(call, /Runnable leave = this::leaveAfterSentence/); assert.match(call, /if \(CallMode\.waitToLeave\(TtsBridge\.speaking\)\) \{ main\.postDelayed\(leave, 1000\)/);
 });
 
 test('issue 1627 #1628 #1629 the own-microphone guard, its loudest sample, and short words during the coach on Android 12', () => {
@@ -44,7 +44,9 @@ test('issue 1627 #1628 #1629 the own-microphone guard, its loudest sample, and s
 
 test('issue 1630 #1660 with headphones on, listening stays out of call mode; a Bluetooth speaker does not count', () => {
   // #1660: only what is surely worn counts; a Bluetooth speaker or car (A2DP, SCO) keeps call mode and echo cancel.
-  const phones = java('CallAudio').match(/boolean headphones\(\)[\s\S]*?return false;/)[0];
-  assert.match(phones, /TYPE_WIRED_HEADPHONES/); assert.match(phones, /TYPE_BLE_HEADSET/); assert.doesNotMatch(phones, /TYPE_BLUETOOTH_A2DP|TYPE_BLUETOOTH_SCO|TYPE_BLE_SPEAKER/);
+  // Which outputs count runs for real in tests/call-mode.test.js (#1751); CallAudio asks CallMode.
+  assert.match(java('CallAudio'), /return CallMode\.headphones\(types\)/);
   assert.match(java('SpeechBridge'), /headphones = call\.headphones\(\);[\s\S]*!headphones && ownMicRetry\.tryOwn\(\) && openMicrophone\(\)/);
+  // #1745: the app's own recognizer too.
+  assert.match(java('SpeechBridge'), /headphones = call\.headphones\(\);\s*if \(!headphones\) call\.enter\(\); \/\/ before the microphone opens/);
 });
