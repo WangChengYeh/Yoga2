@@ -29,7 +29,7 @@ test('gpu ledger: the flow writes the venue in, lets go of it on leaving, and ov
   assert.match(flow, /ledger\?\.release\('venue'\)/);
   assert.match(flow, /!ledger\.reserve\('venue', venueBytes\(venue\.group\)\) && !small\.on\) \{ small\.on = true;/);
   const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
-  assert.match(app, /createLedger\(\{limit:ledgerLimit\(/); assert.match(app, /gpuLedger\.reserve\('ai',bytes\)/);
+  assert.match(app, /createLedger\(\{limit:ledgerLimit\(/); assert.match(app, /aiOnLedgerOf\(gpuLedger,voicePanel\?\.memoryStatus\)/); // flow/app-records.js reserves it (tests/app-wiring.test.js runs it)
 });
 
 test('gpu ledger: the browser\'s AI model is asked for before it is loaded, and refused when there is no room', async () => {
@@ -49,6 +49,7 @@ test('issue 1189: an iPhone app has the same limit as its web page, and the app\
   assert.match(app, /ledgerLimit\(\{ios:IOS,/); assert.match(app, /iosWeb:IOS \//);
   assert.match(native, /bytes:running&&running\.backend!=='system'\?Number\(info\?\.bytes\)\|\|Number\(running\.bytes\)\|\|0:0/);
   assert.match(runner, /modelBytes:d\.model\?\.bytes\|\|0/);
-  assert.match(app, /bytes=Number\(m\?\.downloadedShardBytes\)\|\|Number\(m\?\.modelBytes\)\|\|0/);
+  // The web's AI by what it fetched, the app's by its model file: flow/app-records.js aiOnLedger, run in tests/app-wiring.test.js.
+  assert.match(readFileSync(new URL('../src/flow/app-records.js', import.meta.url), 'utf8'), /Number\(status\?\.downloadedShardBytes\) \|\| Number\(status\?\.modelBytes\) \|\| 0/);
   const ledger = createLedger({ limit: ledgerLimit({ ios: true }) }); assert.equal(ledger.reserve('ai', 2588147712), false, 'Gemma alone is past what an iPhone gives');
 });
