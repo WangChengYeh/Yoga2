@@ -203,7 +203,7 @@ test('walking into a level with no files (or all here) stops nothing: the pack d
   let open, asked = false; const opened = new Promise(r => { open = r; });
   const p = levelPrefetch({ base: 'S/', packs: 'P/', withFiles: ['robots'], fetch: fakeFetch(manifests, log, { packs: { 'robots.bin': pack }, gate: () => (log.at(-1).startsWith('P/') ? (asked = true, opened) : null) }), wait: async () => {}, register: () => {}, URL: { createObjectURL: () => 'blob:x' } });
   p.ahead([{ venue: 'robots', show: 'robots' }]);
-  for (let i = 0; i < 50 && !asked; i++) await new Promise(r => setTimeout(r, 1));
+  for (let i = 0; i < 200 && !asked; i++) await new Promise(r => setImmediate(r)); // the promise chain, not the clock (issue 1753)
   assert.ok(asked, 'the pack is on its way');
   const got = await p.start({ venue: 'cosplay', show: 'cosplay' });
   assert.equal(got.done, true, 'the door does not wait');

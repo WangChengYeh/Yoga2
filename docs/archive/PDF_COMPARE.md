@@ -1,6 +1,6 @@
 # 訓練重點 PDF 和現在的課程（2026-12-12）
 
-人：「比對 pdf 跟現在的課程」；之後「PDF 是有審查過的，所以是有一定的信賴度的，照著他的做」。PDF 是 [references/exercise-analysis.pdf](references/exercise-analysis.pdf)（運動訓練重點整理）：五組、24 個動作，加上組數、頻率和通用注意事項。現在的課程是 20 個站姿動作（`src/courses/lessons/` 6 個、內建課程包 14 個）。
+人：「比對 pdf 跟現在的課程」；之後「PDF 是有審查過的，所以是有一定的信賴度的，照著他的做」。PDF 是 [references/exercise-analysis.pdf](../references/exercise-analysis.pdf)（運動訓練重點整理）：五組、24 個動作，加上組數、頻率和通用注意事項。現在的課程是 20 個站姿動作（`src/courses/lessons/` 6 個、內建課程包 14 個）。
 
 ## 動作對照
 
@@ -37,4 +37,4 @@
 
 ## 每個動作的來源
 
-每個動作現在都列出它參考的網頁、PDF，還有照參考量教練姿勢的 checks：內建動作在 `src/courses/references.js`，課程包在 JSON 的 `references` 和每個動作的 `references`、`checks`（[course-packs/README.md](../course-packs/README.md)）。`tests/pose-references.test.js` 把教練擺到每個停留，量了不合參考就失敗。量得到的和量不到的對照在 [POSE_REVIEW.md](POSE_REVIEW.md)。
+每個動作現在都列出它參考的網頁、PDF，還有照參考量教練姿勢的 checks：內建動作在 `src/courses/references.js`，課程包在 JSON 的 `references` 和每個動作的 `references`、`checks`（[course-packs/README.md](../../course-packs/README.md)）。`tests/pose-references.test.js` 把教練擺到每個停留，量了不合參考就失敗。量得到的和量不到的對照在 [POSE_REVIEW.md](../POSE_REVIEW.md)。

@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { backFlaps } from './helpers/back-top.js';
+import { backFlaps } from '../helpers/back-top.js';
 
-// Node has no JPEG decoder of its own: this runs where jpeg-js is installed (the release test does the same
+// Node has no JPEG decoder of its own: jpeg-js (a dev dependency since issue 1753; slow: about 3 s) decodes the texture (the release test does the same
 // check in Chrome, which decodes the texture itself).
 const jpeg = await import('jpeg-js').then(m => m.default || m, () => null);
 test('issue 488: the top is a racerback, no flaps of it on the back\'s sides', { skip: jpeg ? false : 'needs jpeg-js' }, async () => {

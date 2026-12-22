@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { loadCharacter, position, skinCenter } from './helpers/character.js';
 import { prepareStandingCoach } from '../src/coach/lesson/rig.js';
-import { oldLuna } from './helpers/old-luna.js';
 
 
 test('startup: upright standing pose with hands below shoulders and feet on mat', async () => {

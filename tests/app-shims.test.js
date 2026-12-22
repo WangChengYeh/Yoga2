@@ -57,7 +57,8 @@ test('Windows: stop gives what was heard, abort gives aborted, the recognizer is
   assert.match(cs, /\["error"\] = "aborted"/); assert.match(cs, /recognizerLang == lang\) return recognizer/);
 });
 
-test('voice shim: speak goes to the app; start / end / cancel come back as utterance events', async () => {
+test('voice shim: speak goes to the app; start / end / cancel come back as utterance events', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] }); // the shim's error events, on a fake clock (issue 1753)
   const calls = []; asset.current = asset('tts-shim.js');
   const w = page({ Yoga2TtsNative: { voices: () => JSON.stringify([{ name: 'Mei-Jia', lang: 'zh-TW', local: true }]), speak: (...a) => calls.push(['speak', ...a]), cancel: () => calls.push(['cancel']) } });
   const synth = w.speechSynthesis; assert.equal(synth.getVoices()[0].lang, 'zh-TW'); assert.equal(synth.getVoices()[0].localService, true);
@@ -70,7 +71,7 @@ test('voice shim: speak goes to the app; start / end / cancel come back as utter
   const a = new w.SpeechSynthesisUtterance('一'), b = new w.SpeechSynthesisUtterance('二'), cut = [];
   a.onerror = e => cut.push('a ' + e.error); b.onerror = e => cut.push('b ' + e.error);
   synth.speak(a); synth.speak(b); assert.equal(synth.pending, true); synth.cancel();
-  await new Promise(r => setTimeout(r, 5));
+  t.mock.timers.tick(0);
   assert.deepEqual(cut, ['a interrupted', 'b canceled'], 'the one being said ends interrupted, the waiting one canceled');
   assert.deepEqual(calls.at(-1), ['cancel']);
 });

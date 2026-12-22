@@ -2,9 +2,9 @@
 // AI model file); before, onShowFileChooser was missing and tapping them did nothing. Local files only (store rule).
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { tempDir } from './helpers/temp-dir.js';
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const dir = 'android/app/src/main/java/io/github/wangchengyeh/yoga2/';
@@ -20,7 +20,7 @@ test('Android: the page file inputs open the phone file picker and always answer
   for (const id of ['coach-glb', 'pack-file']) assert.match(readFileSync('src/index.html', 'utf8'), new RegExp(`id="${id}" type="file"`));
   const home = process.env.JAVA_HOME || '/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home';
   if (!existsSync(join(home, 'bin/javac'))) { t.skip('no JDK'); return; }
-  const out = mkdtempSync(join(tmpdir(), 'file-choice-'));
+  const out = tempDir('file-choice-');
   execFileSync(join(home, 'bin/javac'), ['-d', out, dir + 'FileChoice.java', 'tests/java/FileChoiceTest.java']);
   assert.equal(execFileSync(join(home, 'bin/java'), ['-cp', out, 'io.github.wangchengyeh.yoga2.FileChoiceTest']).toString().trim(), 'ok');
 });

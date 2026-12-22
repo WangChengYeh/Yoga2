@@ -21,6 +21,14 @@ def bundle(names=('diagnostics.json', 'memory-diagnostics.json'), diagnostics=No
     return out.getvalue()
 
 
+
+def _temp_dir(case):
+    """A folder for one test, taken away after it (issue 1753: each run left its folders in the system's temp)."""
+    import shutil, tempfile
+    path = tempfile.mkdtemp(prefix='yoga2-test-')
+    case.addCleanup(shutil.rmtree, path, True)
+    return path
+
 class FakeGitHub:
     def __init__(self):
         self.issues, self.stored = [], []
@@ -336,7 +344,7 @@ class BuildingTests(unittest.TestCase):
 
     def make(self):
         import buildings, tempfile
-        keep, filed = tempfile.mkdtemp(), []
+        keep, filed = _temp_dir(self), []
         return buildings, buildings.Buildings(keep, lambda title, body: filed.append((title, body)) or 'https://github.com/x/y/issues/1'), keep, filed
 
     def test_kept_on_the_drive_and_only_the_id_on_github(self):
@@ -496,7 +504,7 @@ class PetTests(unittest.TestCase):
 
     def make(self, got):
         import pets, tempfile
-        keep, seen = tempfile.mkdtemp(), []
+        keep, seen = _temp_dir(self), []
         def read(photo):
             seen.append(open(photo, 'rb').read()[:3])
             return got
@@ -601,7 +609,7 @@ class TitleTest(unittest.TestCase):
 class TunnelTest(unittest.TestCase):
     def test_ngrok_address_only_when_set_and_installed(self):
         import tunnel, tempfile
-        file = os.path.join(tempfile.mkdtemp(), 'ngrok.json')
+        file = os.path.join(_temp_dir(self), 'ngrok.json')
         here = lambda name: '/opt/homebrew/bin/ngrok'
         self.assertEqual(tunnel.ngrok_url(file, here), '', 'nothing set: the Quick Tunnel')
         json.dump({'url': 'https://calm-otter-1.ngrok-free.app/'}, open(file, 'w'))

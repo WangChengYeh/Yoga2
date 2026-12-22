@@ -1,13 +1,13 @@
 // #1670 (5): android/package.sh reads the AAB's signer also when keytool is not on PATH or is macOS's failing stub.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { tempDir } from './helpers/temp-dir.js';
 import { execFileSync } from 'node:child_process';
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { chmodSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 test('issue 1670 (5): find-keytool skips a keytool that fails and finds the one in JAVA_HOME', { skip: process.platform === 'win32' }, () => {
-  const dir = mkdtempSync(join(tmpdir(), 'keytool-'));
+  const dir = tempDir('keytool-');
   const tool = (path, code) => { mkdirSync(join(path, '..'), { recursive: true }); writeFileSync(path, `#!/bin/sh\nexit ${code}\n`); chmodSync(path, 0o755); };
   tool(join(dir, 'stub/keytool'), 1); tool(join(dir, 'jdk/bin/keytool'), 0);
   const found = execFileSync('sh', ['android/find-keytool.sh'], { env: { PATH: `${join(dir, 'stub')}:/bin`, JAVA_HOME: join(dir, 'jdk') } }).toString().trim();
