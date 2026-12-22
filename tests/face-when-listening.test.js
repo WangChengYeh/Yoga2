@@ -18,9 +18,21 @@ test('the wish goes from the app (microphone wanted) through the camera session 
   const read = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
   assert.match(read('src/app.js'), /setupPosePanel\(\{mouthWanted:\(\)=>Boolean\(voicePanel\?\.mediaStatus\?\.wanted\)/);
   assert.match(read('src/coach/watch/pose-panel.js'), /createSession\(\{wantFace:mouthWanted,/);
-  assert.match(read('src/devices/body-camera/session.js'), /this\.engine\.detect\(this\.video, stamp, \{ face: Boolean\(this\.wantFace\(\)\) \}\)/);
-  assert.match(read('src/coach/watch/pose-engine.js'), /type:'frame',bitmap,timestamp,face\}/);
+  // The camera session and the engine are run, not read (issue 1751): below and in tests/pose-engine.test.js.
   assert.match(read('src/coach/watch/pose-worker.js'), /face: data\.face !== false/);
+});
+
+// issue 1751: the camera session asks the engine for the face only while the microphone is wanted (it was a source-text check).
+test('issue 1751: the camera session passes the microphone\'s wish to the engine, frame by frame', async () => {
+  const { CameraSession } = await import('../src/devices/body-camera/session.js');
+  let wanted = false; const asked = [], video = { readyState: 2, currentTime: 1, paused: false, play: async () => {} };
+  const session = new CameraSession({ video, mediaDevices: {}, wantFace: () => wanted, now: () => 0, measureLight: () => 0, getContext: () => ({}) });
+  session.engine = { detect: async (v, t, o) => { asked.push(o.face); return { landmarks: [], timings: {} }; } };
+  session.phase = 'active'; session.setTimer = () => 0; session.schedule = () => {};
+  await session.processFrame(session.epoch);
+  wanted = true; video.currentTime = 2; session.nextAt = -Infinity;
+  await session.processFrame(session.epoch);
+  assert.deepEqual(asked, [false, true]);
 });
 
 // #1591: the scene is walked again only when three's counts change.

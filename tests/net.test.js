@@ -13,7 +13,7 @@ const bytes = (n, seed) => new Uint8Array(n).map((_, i) => (i * 7 + seed) % 253)
 const stamp = data => `h-${createHash('sha256').update(data).digest('hex').slice(0, 12)}`;
 // A site: files by path, sent in steps; cut: { path: [bytes after which a request breaks, one per request] }.
 function site(files, { step = 100, cut = {}, slow = 1 } = {}) {
-  const asked = [];
+  const asked = [], given = {}; // given: bytes of each path handed out so far
   const fetch = async (url, { headers = {}, signal } = {}) => {
     const path = String(url).split('?')[0], file = files[path], from = Number(/\d+/.exec(headers.Range || '')?.[0] || 0);
     asked.push(from ? `${path}@${from}` : path);
@@ -22,12 +22,14 @@ function site(files, { step = 100, cut = {}, slow = 1 } = {}) {
     const body = new ReadableStream({ async pull(c) {
       await tick(slow); if (signal?.aborted) return c.error(signal.reason);
       if (sent >= part.length) return c.close(); if (sent >= stopAt) return c.error(new TypeError('Load failed'));
-      c.enqueue(part.slice(sent, sent += step));
+      c.enqueue(part.slice(sent, sent += step)); given[path] = (given[path] || 0) + step;
     } }, { highWaterMark: 0 });
     return { ok: true, status: from ? 206 : 200, headers: new Headers(from ? { 'content-range': `bytes ${from}-${file.length - 1}/${file.length}` } : {}), body };
   };
-  return { fetch, asked };
+  return { fetch, asked, given };
 }
+// Waits for what happened, not for a time (a busy computer is slower; issue 1753).
+const until = async (done, most = 5000) => { for (let i = 0; i < most && !done(); i++) await tick(1); assert.ok(done(), 'never happened'); };
 function browser() { // the Cache API, as much of it as the store uses
   const all = new Map();
   return { all, open: async name => { const m = all.get(name) || all.set(name, new Map()).get(name), k = u => u.url || String(u);
@@ -36,9 +38,9 @@ function browser() { // the Cache API, as much of it as the store uses
 const quick = { document: undefined, waits: [0, 0, 0] }, same = (a, b) => assert.deepEqual(new Uint8Array(a), b);
 
 test('net: one big file at a time, the most wanted first; one pushed back goes on from what it had', async () => {
-  const a = bytes(2000, 1), b = bytes(500, 2), c = bytes(300, 3), { fetch, asked } = site({ a, b, c });
+  const a = bytes(2000, 1), b = bytes(500, 2), c = bytes(300, 3), { fetch, asked, given } = site({ a, b, c });
   const net = createNet({ ...quick, fetch, caches: null });
-  net.ahead('a'); await tick(12); net.ahead('c', { priority: SOON }); await tick(4);
+  net.ahead('a'); await until(() => given.a >= 300); net.ahead('c', { priority: SOON }); await tick(4);
   same(await net.get('b', { priority: NOW }), b);
   same(await net.get('a'), a); same(await net.get('c'), c);
   assert.equal(asked.filter(x => x === 'a').length, 1, 'a is asked for from its start once'); assert.ok(asked.some(x => /^a@\d+/.test(x)), `${asked}`);
