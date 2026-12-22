@@ -71,3 +71,15 @@ test('issue 1656: the Mac app opens the file panel for the page\'s file inputs, 
   assert.match(read('mac/Yoga2/main.swift'), /runOpenPanelWith parameters: WKOpenPanelParameters, initiatedByFrame frame: WKFrameInfo,\s*completionHandler: @escaping \(\[URL\]\?\) -> Void\) \{[\s\S]{0,400}answer == \.OK \? panel\.urls : nil/);
   assert.match(read('mac/Yoga2.entitlements'), /com\.apple\.security\.files\.user-selected\.read-only<\/key><true\/>/);
 });
+
+test('issue 1787: the page\'s process ended: every app shows the page again', () => {
+  assert.match(main, /boolean onRenderProcessGone\(WebView view, RenderProcessGoneDetail detail\) \{[\s\S]{0,400}recreate\(\);\s*return true;/);
+  assert.match(main, /now - last < 10_000\) return false;/, 'a page that ends at once is not opened round and round');
+  assert.match(read('windows/Yoga2/MainForm.cs'), /ProcessFailedKind == CoreWebView2ProcessFailedKind\.RenderProcessExited\) core\.Reload\(\)/);
+  assert.match(read('ios/Yoga2/PracticeView.swift'), /webViewWebContentProcessDidTerminate[^\n]*webView\.reload\(\)/);
+});
+
+test('issue 1787: a keyboard connected or a foldable opened does not make Android\'s screen anew in the middle of a lesson', () => {
+  const kept = read('android/app/src/main/AndroidManifest.xml').match(/android:configChanges="([^"]*)"/)[1].split('|');
+  for (const change of ['orientation', 'screenSize', 'keyboard', 'keyboardHidden', 'navigation', 'density', 'locale', 'layoutDirection', 'uiMode']) assert.ok(kept.includes(change), change);
+});

@@ -26,7 +26,10 @@
     <!-- #1650: the libraries' foreground services (asset pack extraction, WorkManager's), unused: see above. -->
     <service android:name="com.google.android.play.core.assetpacks.ExtractionForegroundService" tools:node="remove" />
     <service android:name="androidx.work.impl.foreground.SystemForegroundService" tools:node="remove" />
-    <activity android:name=".MainActivity" android:exported="true" android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize|uiMode"
+    <!-- configChanges: a change of the system the page follows by itself; without it Android makes the screen anew and the lesson
+         is lost (a Bluetooth keyboard or a controller connected, a foldable opened). fontScale is left out: the WebView
+         takes the phone's text size only when it is made. -->
+    <activity android:name=".MainActivity" android:exported="true" android:configChanges="orientation|screenSize|screenLayout|keyboard|keyboardHidden|navigation|smallestScreenSize|density|locale|layoutDirection|uiMode"
         android:screenOrientation="unspecified" android:launchMode="singleTask">
       <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
     </activity>
