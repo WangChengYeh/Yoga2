@@ -2,7 +2,7 @@
 // timeline only; the posing, holds and camera are in shows/wrestle.js. Ported from WangChengYeh/Avatar
 // demo/wrestle.js @ fdd5300, lines 40–98 (poses, the scripted match, hits, falls, holds), 121–122
 // (moments, the body's lag) and 156 (moves called). x, z on the ring, yaw (90 is +x), hip height when off the feet.
-import { fingers } from '../../show-kit/hands.js?v=0.19.137';
+import { fingers } from '../../show-kit/hands.js?v=0.19.138';
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), mix = (a, b, u) => a + (b - a) * u;
 const POST = 3.0, TOP = 1.25;
 const ease = (u) => u * u * (3 - 2 * u), fast = (u) => 1 - (1 - u) ** 3;
