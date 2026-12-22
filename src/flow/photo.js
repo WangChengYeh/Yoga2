@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { bonesOf } from '../show-kit/bones.js?v=0.19.134';
 import { coachName } from '../show-kit/name.js?v=0.19.134';
-import { saveFile, savedMessage } from './save-file.js?v=0.19.134';
+import { saveFile, savedMessage } from '../devices/platform/save-file.js?v=0.19.134';
 
 const WIDE = 1200, HIGH = 1600, PRINT = { x: 60, y: 64, w: 400, h: 500, edge: 22, foot: 62, turn: -.07 };
 

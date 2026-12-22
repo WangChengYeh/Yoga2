@@ -53,7 +53,7 @@ test('issue 609: on an iPhone the microphone waits for the mouth while a show\'s
 });
 
 test('issue 609: the need reaches the microphone without touching the wish, and at once', async () => {
-  const { mediaActions } = await import('../src/devices/media-wish.js');
+  const { mediaActions } = await import('../src/devices/platform/media-wish.js');
   const open = { open: true }, shut = { open: false };
   assert.deepEqual(mediaActions({ wish: true, need: { camera: true, mic: false }, camera: open, mic: open }), ['mic-stop']);
   assert.deepEqual(mediaActions({ wish: true, need: { camera: true, mic: true }, camera: open, mic: shut }), ['mic-start']);

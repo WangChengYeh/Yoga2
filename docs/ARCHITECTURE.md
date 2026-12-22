@@ -54,7 +54,7 @@
 | AI | 原生 | WebView 的 WebGPU 不可靠：Pixel 4 沒有 `shader-f16`，一句指令要 25–38 秒；原生可以用 NPU／GPU（OnePlus：CPU 11.3 秒 → GPU 1.8 秒），也才用得到系統內建 AI |
 | 聽 | 原生 | WKWebView、Android WebView、WebView2 都沒有可用的 `webkitSpeechRecognition` |
 | 說 | 看平台 | Android WebView 沒有 `speechSynthesis`，一定要原生；iPhone 為了回音消除改成原生；Mac、Windows 還在用 WebView 的 |
-| 存檔 | 原生 | iPhone、Android 的 WebView 不能下載檔案（人，2026-12-12：「ZIP 無法下載」）；網頁一律呼叫 `src/flow/save-file.js`，有 App 的存檔橋就交給 App |
+| 存檔 | 原生 | iPhone、Android 的 WebView 不能下載檔案（人，2026-12-12：「ZIP 無法下載」）；網頁一律呼叫 `src/devices/platform/save-file.js`，有 App 的存檔橋就交給 App |
 
 ## 不一致的地方（現在的問題）
 

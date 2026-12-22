@@ -18,7 +18,7 @@ import { createMyBuildings, closedOn } from './flow/my-buildings.js?v=0.19.134';
 import { noCustom, customReport } from './flow/custom.js?v=0.19.134';
 import { createAwake } from './devices/display/awake.js?v=0.19.134';
 import { setShadowQuality } from './devices/display/lighting.js?v=0.19.134';
-import { setupDeveloper } from './devices/developer.js?v=0.19.134';
+import { setupDeveloper } from './devices/platform/developer.js?v=0.19.134';
 import { createMyPets } from './flow/my-pets.js?v=0.19.134';
 import { createHost, isHostCall } from './devices/net/host.js?v=0.19.134';
 import { coachNow, coachUnder } from './coach/model/coaches.js?v=0.19.134';
@@ -69,7 +69,7 @@ import { createMic, createHearing, micNeeded } from './devices/mic/index.js?v=0.
 import { captureRest } from './coach/show/show-rig.js?v=0.19.134';
 import { versioned } from './versioned.js?v=0.19.134';
 import { el, one, all } from './devices/display/dom.js?v=0.19.134';
-import { appOf, inApp } from './devices/platform/index.js?v=0.19.134';
+import { appOf, inApp, isIOS } from './devices/platform/index.js?v=0.19.134';
 
 const runtimeLog=setupRuntimeLog({win:window,doc:document});
 // Full failures (message, stack, stage, context), kept across reloads: the debug bundle's `failures`.
@@ -149,7 +149,7 @@ let soundWish=null;
 // iPhone/iPad web page (not an app): the AI and the 3D share about 1.5 GB (issue 372).
 let contextLostTimer=null;
 // An iPhone or iPad (page or app): its open microphone silences the page's music (issue 609).
-const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
+const IOS=isIOS(window);
 // Rule 1's exception (devices/mic/rules.js): during a show's music the microphone waits for the mouth to move.
 let micNeed=true;
 // The self-test's look during a show (issue 609), and the graphics card's ledger on this device.

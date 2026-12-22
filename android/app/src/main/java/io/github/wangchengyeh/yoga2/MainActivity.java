@@ -121,7 +121,7 @@ public class MainActivity extends Activity {
         webView.addJavascriptInterface(llm, "Yoga2LLMNative");
         // Files the page saves (debug pack, course pack) go to the phone's 下載 folder.
         webView.addJavascriptInterface(new FileBridge(this), "Yoga2FileNative");
-        // A refused camera or microphone: the app's page in the phone's settings (src/devices/permission-help.js, #1588).
+        // A refused camera or microphone: the app's page in the phone's settings (src/devices/platform/permission-help.js, #1588).
         webView.addJavascriptInterface(new SettingsBridge(this), "Yoga2SettingsNative");
         // #1663: the screen stays on only while a lesson or a show plays (the page's wake lock), not all the time.
         webView.addJavascriptInterface(new AwakeBridge(this), "Yoga2AwakeNative");

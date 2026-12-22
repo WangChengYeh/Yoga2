@@ -114,7 +114,7 @@ origin 區分 browser-event、recognition-result（結果衍生判斷）與 cont
 
 一般畫面「下載除錯包」，全螢幕從「⋯」→「螢幕照與回報」開啟，選「下載除錯包」或「展示用螢幕照」。成功準備後自動嘗試下載，並保留可由使用者點擊的「儲存 ZIP」連結；應用程式只能確認 ZIP 已備妥，無法確認手機已寫進檔案 App。換新包或 dispose 會回收舊 Blob URL，不自動上傳。線上回報服務未設定、被擋或限流不影響本機下載。
 
-App 裡的網頁不能下載檔案（人，2026-12-12：「ZIP 無法下載」），所以 `src/flow/save-file.js` 把 ZIP 交給 App：iPhone 開分享選單（選「儲存到檔案」，`SaveFileBridge` in `ios/Yoga2/PracticeView.swift`），Android 存到手機的「下載」（`FileBridge.java`），Mac App 存到「下載」資料夾。課程包的下載也走同一條路。全螢幕時提示放在左上角按鈕下面，不蓋住教練那一行字。
+App 裡的網頁不能下載檔案（人，2026-12-12：「ZIP 無法下載」），所以 `src/devices/platform/save-file.js` 把 ZIP 交給 App：iPhone 開分享選單（選「儲存到檔案」，`SaveFileBridge` in `ios/Yoga2/PracticeView.swift`），Android 存到手機的「下載」（`FileBridge.java`），Mac App 存到「下載」資料夾。課程包的下載也走同一條路。全螢幕時提示放在左上角按鈕下面，不蓋住教練那一行字。
 
 螢幕照拍不成（html2canvas 拋錯）時，包裡只有診斷資料，原因寫在 captureErrors；若瀏覽器整個程序被終止，JS catch 無法完成打包，需重開後再按一次。
 
