@@ -9,7 +9,9 @@ test('issue 1602: pull requests run ESLint on the web version, from its recommen
   assert.match(readFileSync('.github/workflows/pages.yml', 'utf8'), /- run: npm run lint/);
   const config = readFileSync('eslint.config.js', 'utf8');
   assert.match(config, /js\.configs\.recommended/);
-  for (const app of ['android', 'ios', 'mac', 'windows']) assert.ok(config.includes(`'${app}/**'`), `${app} is the release's, not CI's`);
+  for (const app of ['ios', 'mac', 'windows']) assert.ok(config.includes(`'${app}/**'`), `${app} is the release's, not CI's`);
+  // Of android/, only the page scripts the app puts in its WebView are web code CI checks (issue 1753); its Java and build are the release's.
+  assert.ok(config.includes("'android/*'") && config.includes("'!android/app/src/main/assets/*.js'"), 'android: only its page scripts');
   const off = [...config.matchAll(/'([a-z-]+)': 'off'/g)].map(m => m[1]).sort();
   assert.ok(off.every(r => ['no-empty', 'no-irregular-whitespace', 'no-regex-spaces', 'no-unused-vars', 'no-useless-escape'].includes(r)), `only these may be off: ${off}`);
 });

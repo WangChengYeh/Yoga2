@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { tempDir } from './helpers/temp-dir.js';
 import { readFileSync, readdirSync } from 'node:fs';
 import { SHOWS } from '../src/levels/index.js';
 import { checkStory } from './helpers/story-check.js';
@@ -52,8 +53,8 @@ test('the licenses: the code MIT, Luna kept, and nothing beside her model gives 
 });
 // The person, 2026-12-16: 「沒有就叫 AI 跟人問，問了就安裝」「我只想傳 repo link」.
 test('scripts/ready.sh on a computer with nothing: says each thing missing and its command, installs nothing', { skip: process.platform === 'win32' }, async () => {
-  const { spawnSync } = await import('node:child_process'), { mkdtempSync, symlinkSync } = await import('node:fs'), { tmpdir } = await import('node:os');
-  const bin = mkdtempSync(`${tmpdir()}/yoga2-bare-`), where = c => spawnSync('/bin/sh', ['-c', `command -v ${c}`], { encoding: 'utf8' }).stdout.trim(); symlinkSync(where('uname'), `${bin}/uname`);
+  const { spawnSync } = await import('node:child_process'), { symlinkSync } = await import('node:fs');
+  const bin = tempDir('yoga2-bare-'), where = c => spawnSync('/bin/sh', ['-c', `command -v ${c}`], { encoding: 'utf8' }).stdout.trim(); symlinkSync(where('uname'), `${bin}/uname`);
   const r = spawnSync('/bin/sh', ['scripts/ready.sh'], { encoding: 'utf8', cwd: new URL('../', import.meta.url), env: { PATH: bin, HOME: bin } });
   assert.equal(r.status, 1, r.stderr); for (const what of ['Node.js 22', 'Git ', 'ffmpeg']) assert.match(r.stdout, new RegExp(`MISSING  ${what}`)); assert.match(r.stdout, /LATER +GitHub CLI/); assert.match(r.stdout, /Ask the person first/);
   // It only tells: every command that installs is inside what it prints.

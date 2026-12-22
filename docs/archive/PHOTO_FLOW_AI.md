@@ -39,7 +39,7 @@ python3 -m pip install -r scripts/coach/requirements-face.txt
 
 ## AI provider
 
-設定 `PHOTO_COACH_AI_COMMAND` 時，命令會接收階段名稱（analysis、review、refine 或 compare）、request JSON 路徑及 response JSON 路徑。Request 含 prompt 和本機 images 路徑；response 必須符合 prompt 的 JSON 格式。未配置命令時使用已配置的 OPENAI_API_KEY、OpenAI SDK，`PHOTO_COACH_VISION_MODEL` 可設定 vision model。圖像生成服務另依 [PHOTO_COACH.md](PHOTO_COACH.md) 配置。不自動安裝套件、不自動下載模型或向未知服務傳資料。
+設定 `PHOTO_COACH_AI_COMMAND` 時，命令會接收階段名稱（analysis、review、refine 或 compare）、request JSON 路徑及 response JSON 路徑。Request 含 prompt 和本機 images 路徑；response 必須符合 prompt 的 JSON 格式。未配置命令時使用已配置的 OPENAI_API_KEY、OpenAI SDK，`PHOTO_COACH_VISION_MODEL` 可設定 vision model。圖像生成服務另依 [PHOTO_COACH.md](../PHOTO_COACH.md) 配置。不自動安裝套件、不自動下載模型或向未知服務傳資料。
 
 ## 完成條件
 

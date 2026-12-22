@@ -21,6 +21,14 @@ def bundle(names=('diagnostics.json', 'memory-diagnostics.json'), diagnostics=No
     return out.getvalue()
 
 
+
+def _temp_dir(case):
+    """A folder for one test, taken away after it (issue 1753: each run left its folders in the system's temp)."""
+    import shutil, tempfile
+    path = tempfile.mkdtemp(prefix='yoga2-test-')
+    case.addCleanup(shutil.rmtree, path, True)
+    return path
+
 class FakeGitHub:
     def __init__(self):
         self.issues, self.stored = [], []
@@ -336,7 +344,7 @@ class BuildingTests(unittest.TestCase):
 
     def make(self):
         import buildings, tempfile
-        keep, filed = tempfile.mkdtemp(), []
+        keep, filed = _temp_dir(self), []
         return buildings, buildings.Buildings(keep, lambda title, body: filed.append((title, body)) or 'https://github.com/x/y/issues/1'), keep, filed
 
     def test_kept_on_the_drive_and_only_the_id_on_github(self):
@@ -496,7 +504,7 @@ class PetTests(unittest.TestCase):
 
     def make(self, got):
         import pets, tempfile
-        keep, seen = tempfile.mkdtemp(), []
+        keep, seen = _temp_dir(self), []
         def read(photo):
             seen.append(open(photo, 'rb').read()[:3])
             return got
@@ -601,7 +609,7 @@ class TitleTest(unittest.TestCase):
 class TunnelTest(unittest.TestCase):
     def test_ngrok_address_only_when_set_and_installed(self):
         import tunnel, tempfile
-        file = os.path.join(tempfile.mkdtemp(), 'ngrok.json')
+        file = os.path.join(_temp_dir(self), 'ngrok.json')
         here = lambda name: '/opt/homebrew/bin/ngrok'
         self.assertEqual(tunnel.ngrok_url(file, here), '', 'nothing set: the Quick Tunnel')
         json.dump({'url': 'https://calm-otter-1.ngrok-free.app/'}, open(file, 'w'))
@@ -808,3 +816,28 @@ class OneLimiterTest(unittest.TestCase):
         for mod in (server, b, p):
             src = open(mod.__file__).read()
             self.assertNotRegex(src, r'today = sum|self\.day\[1\] >=', mod.__name__ + ' counts the day itself again')
+
+    def test_issue_1753_old_addresses_go_and_wrong_codes_use_the_one_limiter(self):
+        import limits, buildings as b, tempfile, shutil
+        h, t = limits.HourDay(), 1_700_000_000
+        h.take('a', 5, 100, t); h.take('b', 5, 100, t + 10)
+        h.take('c', 5, 100, t + 3605)
+        self.assertEqual(sorted(h.by_ip), ['b', 'c'], 'an address not seen for an hour is forgotten')
+        self.assertEqual(h.wait('c', 1, t + 3606), 3600, 'wait counts nothing and says how long')
+        self.assertEqual(h.wait('c', 2, t + 3606), 0)
+        keep = _temp_dir(self)
+        made, clock = b.Buildings(keep, lambda *_: ''), [t]
+        made.now = lambda: clock[0]
+        self.assertIsInstance(made.wrong, limits.HourDay, 'wrong codes are counted by the one limiter')
+        for _ in range(made.PAIR_WRONG):
+            with self.assertRaises(b.BuildingError) as no:
+                made.pair_take('000000', '1.2.3.4')
+            self.assertEqual(no.exception.status, 404)
+        with self.assertRaises(b.BuildingError) as many:
+            made.pair_take('000000', '1.2.3.4')
+        self.assertEqual(many.exception.status, 429)
+        clock[0] = t + 3601
+        with self.assertRaises(b.BuildingError) as again:
+            made.pair_take('000000', '1.2.3.4')
+        self.assertEqual(again.exception.status, 404, 'an hour later it may try again')
+        self.assertEqual(list(made.wrong.by_ip), ['1.2.3.4'])

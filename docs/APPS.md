@@ -86,7 +86,7 @@
   `.cache/models/<the web file of src/devices/ai/llm-models.json>` (Qwen3.5 0.8B); `mac/test.sh --packed` links the native
   `.cache/models/gemma-4-E2B-it.litertlm` into the app's models folder (`--model-file <path>`
   for another). The Mac self-test then runs fully offline. `run-voice-ai-qa.mjs --download` tests the real download.
-- Measured 2026-12-10 ([LiteRT-Mac-Test.md](LiteRT-Mac-Test.md)), 34 sentences:
+- Measured 2026-12-10 ([LiteRT-Mac-Test.md](archive/LiteRT-Mac-Test.md)), 34 sentences:
   Gemma 4 E2B right 31; Pixel 4 CPU 0.9 s a command, M1 CPU 0.4 s.
 
 All four apps behave the same:

@@ -55,7 +55,7 @@
 
 ## 為什麼 AI 要先問
 
-下表是 2026-12-09 當時的 AI（Qwen2.5 0.5B，已換成 Gemma 4 E2B）在 Mac 的 Chrome（WebGPU）測 22 句的結果；Gemma 4 E2B 的 34 句結果見 [voice-ai-results.md](voice-ai-results.md) 與 [LiteRT-Mac-Test.md](LiteRT-Mac-Test.md)：
+下表是 2026-12-09 當時的 AI（Qwen2.5 0.5B，已換成 Gemma 4 E2B）在 Mac 的 Chrome（WebGPU）測 22 句的結果；Gemma 4 E2B 的 34 句結果見 [voice-ai-results.md](voice-ai-results.md) 與 [LiteRT-Mac-Test.md](archive/LiteRT-Mac-Test.md)：
 
 | | 句數 | 結果 |
 |---|---|---|

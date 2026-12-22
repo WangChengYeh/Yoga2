@@ -10,7 +10,7 @@
 
 按場景上的「回報問題」，擷取相機圖、當下練習場景與控制介面（包含全螢幕模式）、版號、螢幕尺寸、AI 與校準狀態，打包 JSON／PNG／ZIP 後建立 GitHub Issue。由專用 GitHub App 代送，訪客不需要登入 GitHub／ChatGPT。主站仍為 GitHub Pages；回報服務為公開 Worker，私鑰在後端加密保存。擁有者需先完成一次性 App 建立／安裝。
 
-M8 匿名流程已實作。**專用 App 仍待擁有者在 GitHub 核准建立／安裝，完成前上傳保持停用（503），不算完整驗收。** 設定入口與操作見 [debug-server/README.md](../../debug-server/README.md)。仍須用未登入的手機驗收實際 Issue 與圖片品質。
+M8 匿名流程已實作。**專用 App 仍待擁有者在 GitHub 核准建立／安裝，完成前上傳保持停用（503），不算完整驗收。** 設定入口與操作見 debug-server/README.md（已刪除；回報的主機現在是 [report-server/](../../report-server/README.md)）。仍須用未登入的手機驗收實際 Issue 與圖片品質。
 
 ## 保留的 M7 AI 骨架
 
@@ -273,7 +273,7 @@ M5 已換成白皙膚色、運動服的 Luna，M6 已加入即時去背影像。
 
 原始圖使用目前去背採用的同幀輸入，保留未鏡像 RGB；場景為鏡像。無有效推論幀時備援拍攝即時相機並明示未配對。圖片最大邊 2048 px，整包最多 8 MB。附件位於獨立回報分支；Issue 使用固定 commit URL，更新主程式不會改變舊附件。
 
-測試：`npm run check` 包含 M8 的 ZIP／CRC、同幀與過期、螢幕尺寸、截圖失敗、無相機、身分／來源驗證、provider response、限流、重試與並行防重複測試。後端來源與部署說明在 [debug-server](../../debug-server/README.md)。專用 App 尚待擁有者核准安裝，之後仍需手機實測通過才將 M8 標為完整驗收。
+測試：`npm run check` 包含 M8 的 ZIP／CRC、同幀與過期、螢幕尺寸、截圖失敗、無相機、身分／來源驗證、provider response、限流、重試與並行防重複測試。後端來源與部署說明在 debug-server（已刪除；現在是 [report-server/](../../report-server/README.md)）。專用 App 尚待擁有者核准安裝，之後仍需手機實測通過才將 M8 標為完整驗收。
 
 ### v0.8.2 手機設定修正
 

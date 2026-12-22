@@ -21,20 +21,16 @@
 | [蓋一棟樓：進階參考](YOGA_CITY_BUILDING.md) | 積木底下的介面合約：關卡、樓、場地、表演；素材、口白、大小和檢查 |
 | [語音操作](VOICE.md) | 固定說法、交給 AI 的句子、為什麼先問再做、教練聲音的回音 |
 | [語音 AI 實測](voice-ai-results.md) | 34 句測試句的最新結果（發布時更新） |
-| [LiteRT-LM 在 Mac／Pixel 4 的實測](LiteRT-Mac-Test.md) | 選 Gemma 4 E2B 的量測依據 |
 | [課程與動作](../src/courses/README.md) | 一個動作一個檔、一個課程一個檔；怎麼加新的 |
 | [做一個自己的教練](../coaches/README.md) | 講幾句話讓 AI 做出教練 GLB：安裝、配方、檢查拍照、放進 App |
 | [教練的 GLB 怎樣算合格](COACH_GLB_OK.md) | GLB OK：骨架、大小、五張檢查照 |
 | [教練的臉型](COACH_FACE.md) | 照參考圖調輪廓 |
 | [真人照片 → GLB（實驗性）](PHOTO_COACH.md) | 本機從一張照片做教練 GLB |
-| [AI 輔助的照片 → GLB](PHOTO_FLOW_AI.md) | 用 AI 圖像工具輔助的單張照片流程 |
 | [換教練 GLB](GLB_IMPORT.md) | 自備教練模型的交件與匯入規格 |
 | [姿勢評估](POSE_EVALUATION.md) | 角度／課程目標與信心限制 |
 | [教練姿勢檢查](POSE_REVIEW.md) | 每個姿勢五方向拍照、量角度、對照網路參考 |
 | [Luna 正面照與教練的樣子](LUNA_FRONT_RENDER.md) | Blender Workbench Studio 算圖的程式、App 怎麼跟它一樣、比對指令 |
-| [訓練 PDF 對照](PDF_COMPARE.md) | 人給的訓練重點 PDF 和現在課程的差別 |
 | [共用提示狀態](HINT_STATE.md) | 優先級、TTL、去重與語音分流 |
-| [自動取景](AUTO_FRAMING.md) | 動態鏡頭、模型邊界與操作空間 |
 | [測試計畫（舊）](archive/TEST-PLAN.md) | 單元測試、完整測試、實機測試各測什麼（issue 338） |
 | [表演的聲音清單](SHOW_CHECKLIST.md) | 每場表演的音樂和口白要檢查的事（issue 218、227） |
 | [延遲規格](LATENCY.md) | 從人動到數字更新要多快（issue 220） |
@@ -42,7 +38,6 @@
 | [閉環檢查](LOOP_QA.md) | 不用真人與相機：教練畫面交給 MediaPipe 判斷 |
 | [排程與效能](PERFORMANCE.md) | 預設 FPS、自動降規、AI 期限與診斷欄位 |
 | [CPU／GPU task 監測](TASK_PERFORMANCE.md) | loading 定義、基準與時間線 |
-| [記憶體診斷](MEMORY_DIAGNOSTICS.md) | 取得程度、快照、ZIP 與前次摘要 |
 | [除錯指南](DEBUGGING.md) | 本機 ZIP、錯誤碼、日誌內容與公開資料界線 |
 | [版本變更日誌](../CHANGELOG.md) | 逐版設計、修正與行為變化 |
 | [問題處理日誌](logs/ISSUES.md) | 使用者症狀、證據、修正與尚未確認原因 |
@@ -55,6 +50,8 @@
 
 學員 Avatar、雙 Avatar、個人化 Avatar 與骨架映射在 v0.12.3 移除；它們的文件、舊路線圖、改善規劃、M1–M8 規劃與舊測試表都在 [archive/](archive/)：
 [DUAL_AVATAR](archive/DUAL_AVATAR.md)、[PERSONAL_AVATAR](archive/PERSONAL_AVATAR.md)、[RETARGETING](archive/RETARGETING.md)、[PRODUCT_ROADMAP](archive/PRODUCT_ROADMAP.md)、[IMPROVEMENT_PLAN](archive/IMPROVEMENT_PLAN.md)、[3D_Yoga_Web_Plan](archive/3D_Yoga_Web_Plan.md)、[TESTING-history](archive/TESTING-history.md)、[PLAY_LEVELS-plan](archive/PLAY_LEVELS-plan.md)、[development-notes](archive/development-notes.md)。
+
+12/22 移進來的舊文件（#1753）：[LiteRT-LM 在 Mac／Pixel 4 的實測](archive/LiteRT-Mac-Test.md)、[AI 輔助的照片 → GLB](archive/PHOTO_FLOW_AI.md)、[訓練 PDF 對照](archive/PDF_COMPARE.md)、[自動取景](archive/AUTO_FRAMING.md)、[記憶體診斷](archive/MEMORY_DIAGNOSTICS.md)。
 
 ## 日誌維護方式
 
