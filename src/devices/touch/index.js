@@ -4,9 +4,11 @@
 //   onStageTap           a tap on the 3D picture, as −1…1 across and up
 //   onDocument           a click, a press or a key anywhere on the page (closing a panel, the first tap for sound)
 //   live-input.js        a live game's drag and arrow keys
+//   second-tap.js        the second tap of a double tap never presses what the first one brought under the finger
 // A button's own click stays with whoever shows the button.
 export { setupCameraGestures, TOUCH_FEEL } from './camera-gestures.js?v=0.20.3';
 export { onLiveInput } from './live-input.js?v=0.20.3';
+export { dropSecondTaps } from './second-tap.js?v=0.20.3';
 
 const PAGE = new Set(['click', 'pointerdown', 'keydown', 'touchend']);
 let taps = 0;

@@ -23,7 +23,7 @@ import { createMyPets } from './flow/my-pets.js?v=0.20.3';
 import { createHost, isHostCall } from './devices/net/host.js?v=0.20.3';
 import { coachNow, coachUnder } from './coach/model/coaches.js?v=0.20.3';
 import { createAvatarEnvelope, createAutoFraming, observeStageInsets, createStageCamera, EYES_OVER_HEAD } from './devices/stage-camera/index.js?v=0.20.3';
-import { setupCameraGestures, createStageGestures, createStageOwner } from './devices/touch/index.js?v=0.20.3';
+import { setupCameraGestures, createStageGestures, createStageOwner, dropSecondTaps } from './devices/touch/index.js?v=0.20.3';
 import { setupKeyboardRoom } from './devices/display/keyboard-room.js?v=0.20.3';
 import { createPause } from './flow/pause.js?v=0.20.3';
 import { registerPauseParts } from './flow/pause-parts.js?v=0.20.3';
@@ -102,6 +102,7 @@ const cameraCodeFailed=createCameraRetry({codeFiles,record:(t,d)=>runtimeLog.rec
 const bars = createBars(document);
 bars.scores.when(() => (stageCamera?.source ?? 'lesson') === 'lesson');
 // 觸控的主人 (devices/touch): the fingers on the stage belong to whoever the camera follows.
+dropSecondTaps(document);
 const stageOwner = createStageOwner(() => stageCamera?.source ?? null);
 const state = { ...createPlayback(), ready: false, powerSaving: false };
 const activityLog=createActivityLog({getState:()=>state});
