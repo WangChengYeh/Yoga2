@@ -5,7 +5,7 @@ import { motionAt } from './course.js?v=0.19.163';
 // Normalize the actual asset's forward direction before framing it. A camera
 // on +Z must see the face even when an imported GLB uses another forward axis.
 /** life: a clock (seconds) for her breathing and balance (life.js); none (tests, checks) and she holds still. */
-export const TILT_HIP = .4;
+export const TILT_HIP = .4, TURN_OUT_THIGH = .5;
 // The hip hinge keeps a straight back up to here (半前彎 is 92°); a deeper fold rounds and hangs (rig, fold).
 export const FOLD_FLAT = THREE.MathUtils.degToRad(100);
 // Her weight (地心引力, #1496): one table, src/coach/body/mass.js.
@@ -461,7 +461,9 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
   // inner standing thigh, toes pointing down, away from the knee; the original page's skeleton: toe below the ankle, at
   // the standing thigh): the ankle goes to the inner standing thigh at TREE_FOOT_UP of the way from its knee to its hip,
   // the knee out to the side and a little forward (two bones solved), the toes down, the sole toward the standing leg.
-  const TREE_FOOT_UP = .55, TREE_FOOT_IN = .1;
+  // #1820 (the person's iPhone picture): at .55 and .1 the foot went 6.7 cm into the standing leg, toes 4.5 cm over the knee.
+  // Measured on her skin (tests/helpers/tree-foot.js): the sole now just touches the thigh, toes 13 cm over the knee.
+  const TREE_FOOT_UP = .75, TREE_FOOT_IN = .195;
   function treeFoot(lift, stand, k) {
     if (!lift?.leg || !lift.foot || !stand?.leg) return;
     const hip = lift.upLeg.getWorldPosition(new THREE.Vector3()), sHip = stand.upLeg.getWorldPosition(new THREE.Vector3()), sKnee = stand.leg.getWorldPosition(new THREE.Vector3());
@@ -503,7 +505,13 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
     // feet {left, right}: each foot's toes turned out (+) or in (−) about the vertical, in radians (戰士二式 and 三角式: the
     // front foot 90° out, the back foot a little in; 星星式: both out; Yoga Journal's photos, #1496). The whole leg turns
     // from the hip, so the knee goes where the toes point; the sole is set flat, turned, at the end.
-    if (feetOut) for (const { upLeg, sign, key } of legs) if (feetOut[key]) turn(upLeg, up, sign * feetOut[key]);
+    // A straight leg (三角式, 星星式) turns half at the hip and half below the knee (TURN_OUT_THIGH): all 90° at the hip twisted the
+    // inner groin's skin and the shorts caved in there (#1819, the person's iPhone picture). A bent front knee (戰士二式) turns
+    // all at the hip, so the knee stays over the toes.
+    if (feetOut) for (const { upLeg, leg, sign, key } of legs) if (feetOut[key]) {
+      const share = lunge?.stride || !leg ? 1 : TURN_OUT_THIGH;
+      turn(upLeg, up, sign * feetOut[key] * share); if (share < 1) turn(leg, up, sign * feetOut[key] * (1 - share));
+    }
     // fold: a hip hinge. The pelvis tips forward with a straight back (「人不能駝背」), the legs stay upright.
     // The legs lean a little forward from the hips, so the hips go back over the heels.
     // A deep fold (fold past FOLD_FLAT, 深度前彎) hangs: the hips go on a little, the rest rounds down through the waist and the
