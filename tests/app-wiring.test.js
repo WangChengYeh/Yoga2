@@ -31,3 +31,20 @@ test('issue 1785 (627): the camera code failure waits while a lesson is on, then
   await createCameraRetry({ codeFiles: { serverAnswers: async () => false, restart: () => restarts++ }, record: (t, d) => down.push(d.phase), busy: () => false })();
   assert.deepEqual(down, ['server-down']); assert.equal(restarts, 1, 'no restart when the server does not answer');
 });
+
+test('issue 1785: the lesson\'s dispatch keeps who did what (the last 30, not the ticks) and syncs after each action', async () => {
+  const { createCourseDispatch } = await import('../src/flow/course-dispatch.js');
+  const { createPlayback } = await import('../src/coach/lesson/course.js');
+  const state = { ...createPlayback(), ready: true }, logged = [], after = [], button = { dataset: { speed: '1.5' }, pressed: null, setAttribute(_, v) { this.pressed = v; } };
+  let clock = 0, hidden = false;
+  const course = createCourseDispatch({ state, record: (type, data) => logged.push([type, data]), after: (a) => after.push(a.type), speedButtons: () => [button], page: { hidden: () => hidden, now: () => (clock += 10), probe: () => false } });
+  course.dispatch({ type: 'play', by: 'tap' }); course.dispatch({ type: 'tick', delta: .1 });
+  assert.equal(state.playing, true);
+  assert.deepEqual(course.actions().map((a) => [a.type, a.by, a.playing]), [['play', 'tap', true]], 'a tick is not kept');
+  assert.equal(logged.length, 1); assert.equal(logged[0][0], 'course'); assert.equal(logged[0][1].by, 'tap');
+  assert.deepEqual(after, ['play', 'tick'], 'every action syncs');
+  hidden = true; course.dispatch({ type: 'pause', by: 'pause' }); assert.equal(course.actions().at(-1).hidden, true); assert.equal(logged.at(-1)[1].hidden, true);
+  course.dispatch({ type: 'speed', speed: 1.5 }); assert.equal(button.pressed, state.speed === 1.5);
+  for (let i = 0; i < 40; i++) course.dispatch({ type: 'pause' });
+  assert.equal(course.actions().length, 30);
+});
