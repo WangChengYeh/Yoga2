@@ -58,8 +58,8 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
   const behind = createPlaceBehind({ scene, stageCamera, practiceView });
   const player = createShowPlayer({ document, scene, camera, controls, practiceView, wayBack: behind.wayBack, stageCamera, picture, sound, voice, getCoach, onFailure: (...a) => onFailure(...a), show: () => show, venue: () => venue, onRuntime, sayInTurn, changed: () => render() });
   // A show that asks (level-game.js): it answers for the question, the choice and the ending.
-  const game = createLevelGame({ stage: () => player.stage, say: sayInTurn, speaking: () => Boolean(speaking()), more: () => sayMore(), hush: () => voice?.pause?.(), changed: () => render(), lesson: () => dispatch({ type: 'game-lesson' }), ended: () => dispatch({ type: 'show-done' }), storage, onRuntime });
-  const live /* a live show (real-time game, live-game.js); cur() is whichever game is on */ = createLiveGame({ document, storage, changed: () => render(), lesson: () => dispatch({ type: 'game-lesson' }), ended: () => dispatch({ type: 'show-done' }), onRuntime });
+  const game = createLevelGame({ stage: () => player.stage, say: sayInTurn, speaking: () => Boolean(speaking()), more: () => sayMore(), hush: () => voice?.pause?.(), changed: () => render(), lesson: () => dispatch({ type: 'game-lesson', by: 'game' }), ended: () => dispatch({ type: 'show-done', by: 'game' }), storage, onRuntime });
+  const live /* a live show (real-time game, live-game.js); cur() is whichever game is on */ = createLiveGame({ document, storage, changed: () => render(), lesson: () => dispatch({ type: 'game-lesson', by: 'live' }), ended: () => dispatch({ type: 'show-done', by: 'live' }), onRuntime });
   const cur = () => live.on ? live : game, startGame = (here, opts) => (show.live ? live : game).start(show, here.id, opts);
   // The rooms (rooms.js): the Cosplay 館 (wardrobe.js), who can be the coach and what they wear; the 建築公司 (company.js), a building of one's own.
   const wardrobe = createRooms({ kind: () => level()?.kind, wardrobe: createWardrobe({ clothes, mine, current: coachName, say: text => say(text), changed: () => render(), onRuntime, onFailure }), company: createCompany({ mine: buildings, say: text => say(text), changed: () => render(), onRuntime, go: id => { const at = order.find(l => l.id === id); return at ? flow.command({ name: 'go_level', arguments: { number: at.number } }, 'company') : null; } }) , pets: pets && createPetShop({ pets, say: text => say(text), changed: () => render(), onRuntime }) });
@@ -172,8 +172,8 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
   }
 
   function dispatch(event) {
-    // From inside a level, another level (or 下一關) is reached through the map.
-    if (state.phase !== 'map' && event.type === 'go') return viaMap(event.id);
+    if (state.phase === 'show' && ['show-done', 'skip', 'game-lesson'].includes(event.type)) onRuntime('show', { phase: `end-${event.type}`, code: `${player.time ?? '-'}s:${event.by || '?'}` }); // who ended a show, when (夜市格鬥 ended at ~16 of 30 s on the web, no reason logged)
+    if (state.phase !== 'map' && event.type === 'go') return viaMap(event.id); // from inside a level, another level (or 下一關) is reached through the map
     if (state.phase === 'result' && event.type === 'next') { const next = after(level()); if (next) return viaMap(next.id); }
     // 第 1 關 is the yoga hall: at its door she goes back in (play mode off), not a level.
     // There its whole course (基本課程一) starts from the beginning by itself (issue 210: no 「繼續」 to press).
@@ -367,7 +367,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
     if (pausedAt == null && state.phase === 'show' && player.until && performance.now() >= player.until) {
       const now = performance.now(), hold = showEndHold({ now, until: player.until, speaking: Boolean(speaking()), quietSince: showQuiet });
       showQuiet = hold.quietSince;
-      if (hold.done) { showQuiet = null; dispatch({ type: 'show-done' }); }
+      if (hold.done) { showQuiet = null; dispatch({ type: 'show-done', by: 'clock' }); }
     } else showQuiet = null;
     if (state.phase === 'lesson') {
       if (course.playing()) samples.push(getScores());
@@ -482,7 +482,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
         step('issue 332: a drag turns the show camera', Boolean(adj && Math.abs(adj.turnDeg) > 10 && moved > .2), { adjust: adj, moved });
         putBack(); if (held == null) this.holdShow(null);
       }
-      dispatch({ type: 'skip' });
+      dispatch({ type: 'skip', by: 'self-test' });
       const lessonOk = await wait('lesson', 8000); step('lesson starts', lessonOk && course.playing(), state.phase);
       dispatch({ type: 'map' });
       step('back to the map', await wait('map', 8000), state.phase);
