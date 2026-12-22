@@ -181,7 +181,7 @@ test('the host\'s address: the backup file when the Pages file has none, or none
 });
 
 // #1576 (Google Play: content made by an AI needs an in-app report): 回報這句 sends that answer and its question, nothing else.
-test('回報這句: only the AI\'s answer goes to the host, at the second tap (#1659)', async () => {
+test('回報這句: only the AI\'s answer goes to the host, at the second tap (issue 1659)', async () => {
   const sent = []; const h = harness({ endpoint: 'https://reports.example/', fetch: async (url, init) => { sent.push({ url, init }); return { ok: true, status: 200, json: async () => ({}) }; } });
   try {
     h.node('voice-transcript').textContent = '怎麼呼吸？'; h.node('voice-reply').textContent = '吸氣上舉，吐氣放下。';

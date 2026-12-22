@@ -6,7 +6,7 @@ import { chmodSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from '
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-test('#1670 (5): find-keytool skips a keytool that fails and finds the one in JAVA_HOME', { skip: process.platform === 'win32' }, () => {
+test('issue 1670 (5): find-keytool skips a keytool that fails and finds the one in JAVA_HOME', { skip: process.platform === 'win32' }, () => {
   const dir = mkdtempSync(join(tmpdir(), 'keytool-'));
   const tool = (path, code) => { mkdirSync(join(path, '..'), { recursive: true }); writeFileSync(path, `#!/bin/sh\nexit ${code}\n`); chmodSync(path, 0o755); };
   tool(join(dir, 'stub/keytool'), 1); tool(join(dir, 'jdk/bin/keytool'), 0);
@@ -14,7 +14,7 @@ test('#1670 (5): find-keytool skips a keytool that fails and finds the one in JA
   assert.equal(found, join(dir, 'jdk/bin/keytool'));
 });
 
-test('#1670 (5): package.sh uses it, reads the certificate with openssl without it, and still never keeps a debug AAB', () => {
+test('issue 1670 (5): package.sh uses it, reads the certificate with openssl without it, and still never keeps a debug AAB', () => {
   const sh = readFileSync('android/package.sh', 'utf8');
   assert.match(sh, /KEYTOOL=\$\(sh android\/find-keytool\.sh\)/);
   assert.doesNotMatch(sh, /\$\(keytool /, 'not the bare keytool on PATH');

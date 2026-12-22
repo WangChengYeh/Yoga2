@@ -7,7 +7,7 @@ import { prepareStandingCoach } from '../src/coach/lesson/rig.js';
 import { ALL_LESSONS } from '../src/courses/index.js';
 import { createEffort, effortText, stageBones, EFFORT_MS } from '../src/coach/body/effort.js';
 
-test('#1498: 現在用力 names the muscles at work, the hardest first; nothing when she rests', async () => {
+test('issue 1498: 現在用力 names the muscles at work, the hardest first; nothing when she rests', async () => {
   const model = await loadCharacter(), pose = prepareStandingCoach(model), stage = model.parent || model;
   const at = stageBones(model, stage), rest = Math.min(at('LeftToeBase')[1], at('RightToeBase')[1]) - .02;
   let time = 0; const effort = createEffort({ positions: at, floor: () => rest, now: () => time });
@@ -25,7 +25,7 @@ test('#1498: 現在用力 names the muscles at work, the hardest first; nothing 
   void position;
 });
 
-test('#1498: the hint bar takes 現在用力 among the lesson\'s turns, and the app gives it from her pose', () => {
+test('issue 1498: the hint bar takes 現在用力 among the lesson\'s turns, and the app gives it from her pose', () => {
   assert.match(readFileSync(new URL('../src/devices/bars/hint.js', import.meta.url), 'utf8'), /`主要訓練：\$\{l\.muscle\}`:'',getEffort\(\),/);
   const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
   assert.match(app, /coachEffort=createEffort\(\{positions:at,floor:\(\)=>rest\}\)/);
