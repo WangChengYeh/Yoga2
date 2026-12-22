@@ -18,7 +18,10 @@ export function solids(place) {
 /** Nothing of things (and all in them) between from and to? short: what is so near to `to` belongs to it (m). skip: an object that is never in its own way. */
 export function lineIsClear(from, to, things, { short = 0, skip = null } = {}) {
   const far = from.distanceTo(to); ray.set(from, way.subVectors(to, from).normalize()); ray.near = .02; ray.far = Math.max(.03, far - short);
-  return !ray.intersectObjects(things, true).some(h => { if (!hides(h.object)) return false; for (let o = h.object; o; o = o.parent) if (!o.visible || (skip && o === skip)) return false; return true; });
+  // A Sprite's raycast needs ray.camera (it faces the camera), which a line between two points has none of: three.js read
+  // camera.matrixWorld of null and threw, 147 times through 夜市格鬥's glows on Android (0.19.136 full test). A sprite hides nothing.
+  const list = []; for (const t of things) t.traverse(o => { if (!o.isSprite) list.push(o); });
+  return !ray.intersectObjects(list, false).some(h => { if (!hides(h.object)) return false; for (let o = h.object; o; o = o.parent) if (!o.visible || (skip && o === skip)) return false; return true; });
 }
 /** Is all of her to be seen from there? her: { x, z }, where she stands; place: its group, or its solids() when asked more than once. */
 export function seesHer(from, her, place) {
