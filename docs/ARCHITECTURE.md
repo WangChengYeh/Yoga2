@@ -1,6 +1,6 @@
 # 多平台架構：網頁與四個 App 的語音、AI、3D
 
-更新日期：2026-12-17。這份文件說明現在怎麼做、哪裡不一致、建議怎麼收斂。細節在 [APPS.md](APPS.md)、[VOICE.md](VOICE.md)。
+更新日期：2026-12-22。這份文件說明現在怎麼做、哪裡不一致、建議怎麼收斂。細節在 [APPS.md](APPS.md)、[VOICE.md](VOICE.md)。
 
 ## 一句話
 
@@ -22,7 +22,22 @@
 └───────────────────────────────────────────────────────────────────────┘
 ```
 
-殼把原生功能做成**跟瀏覽器一樣的介面**塞進網頁（shim），網頁不知道自己在哪個平台，只看介面在不在。
+殼把原生功能做成**跟瀏覽器一樣的介面**塞進網頁（shim）。網頁平常只看介面在不在；要知道在哪個 App 時，只問 `src/devices/platform/index.js` 的 `appOf()`（殼設 `window.__yoga2App`，Android、Windows 的頁面另外由固定網址認出來，#1657）。
+
+## App 和網頁不一樣的地方（2026-12-21 起，為了上架）
+
+同一份網頁，在四個商店 App 裡有幾件事不同。每一件都只有一條規則，寫在 [RULES.md](RULES.md)：
+
+| 事情 | 網頁版 | 四個商店 App | 規則在哪 |
+|---|---|---|---|
+| 玩家自己的造型、寵物照片、建築（連主機） | 有 | 沒有，只有 App 帶的；不連主機的 `/api/outfit`、`/api/pet`、`/api/building`、`/api/player` | `src/flow/custom.js` |
+| 本機匯入（課程包、教練 GLB） | 存在這個瀏覽器 | 只存在手機或電腦上，不送主機；課程包只能是資料 | `src/flow/pack-panel.js`、`src/flow/coach-glb.js` |
+| AI 模型 | Qwen3.5 0.8B（WebGPU） | Gemma 4 E2B（原生 LiteRT-LM）；有內建 AI 的直接用 | `src/devices/ai/choice.js` |
+| AI 下載前怎麼問 | 網頁的「允許下載 AI 模型」按一次，記住 | 一樣由網頁的按鈕問，App 不跳自己的對話框（#1661） | `src/devices/ai/native.js`、`runner.js` |
+| 開發者選項 | 預設開 | 預設關（效能、強制開骨架、AI 原始診斷都藏起來，#1577） | `src/devices/platform/developer.js` |
+| 文字和提示 | 「重新整理頁面」 | 「關掉 App 再重新打開」 | `inApp()`，`src/devices/platform/index.js` |
+| 權限被拒之後 | 告訴人去瀏覽器設定 | 直接打開 App 在系統設定的頁面（#1588） | `src/devices/platform/permission-help.js` |
+| 測試參數（--self-test、--report-to） | 無 | 開發版和 TestFlight 收，App Store 版不收 | `ios/Yoga2/PracticeView.swift`（`takesTestArguments`） |
 
 ## 現況：每個平台的每一樣是誰做的
 

@@ -33,6 +33,7 @@
 | **AI 什麼時候開** | **只在練瑜伽時**：在瑜伽館，或小鎮關卡正在教課。進小鎮、看關卡的秀就關掉，App 真的放掉模型；回到瑜伽再載入。每一次載入 AI 都先問這裡（issue 1189） | `flow/ai-for-yoga.js` | 無 | `tests/ai-for-yoga.test.js`、release test「issue 1189」、Mac App 自我測試「issue 1189」 |
 | **教練貼圖多大** | 手機 2048（顯示卡約 45 MB），大螢幕 4096（issue 585） | `devices/gpu/textures.js` | 無 | `tests/texture-budget.test.js` |
 | **畫面解析度上限** | iPhone（網頁和 App 一樣）1.25 倍，其他 1.75 倍，省電模式 1 倍 | `devices/gpu/pacing.js` | 無 | `tests/layers.test.js` |
+| **AI 模型下載前怎麼問** | 內建 AI（Apple Intelligence、Gemini Nano）直接用，不問。要下載的模型只由網頁的「允許下載 AI 模型」按鈕問一次（大小寫在按鈕上）；按過就記住，之後不再問；沒按之前只試裝置上已有的。四個 App 和網頁一樣，App 不再跳自己的對話框（#1661） | `src/devices/ai/native.js`（App）、`src/devices/ai/runner.js`（記住 `yoga2.llm.allowDownload`） | App：裝置上有哪些模型、能不能下載 | `tests/native-llm.test.js` |
 
 ## 畫面、聲音、按鈕
 
@@ -57,3 +58,10 @@
 | **教練叫什麼名字** | 表演和場地一律寫 `Luna`；畫出來、說出來時換成現在的教練（自己的 GLB 叫「教練」）。是 Luna 就一個字都不變 | `show-kit/name.js`（`named(文字)`、`coachName()`） | 照作者的原文寫 | `tests/name.test.js` |
 | **骨頭叫什麼名字** | 檔案裡骨頭名字前面加的字都去掉，用同一套名字找；少了表演要用的骨頭，記進除錯包 | `show-kit/bones.js` | 教練的模型 | `tests/character-asset.test.js` |
 | **手指和抓東西** | 拳頭、握住只寫一次；握在固定的東西上，手就不動，身體動；手指照桿子的粗細包住 | `show-kit/hands.js` | 抓哪裡、多粗、手掌朝哪 | `tests/arms.test.js` |
+
+## App 與網頁
+
+| 事情 | 唯一的規則 | 規則在哪 | 各個地方只給什麼 | 測試 |
+|---|---|---|---|---|
+| **自訂內容（玩家自己的造型、寵物照片、建築）** | 只有網頁版有。四個商店 App（iPhone、Android、Mac、Windows）只有 App 本身帶的：不問、不抓、不載入玩家做的東西，也不連主機的 `/api/outfit`、`/api/pet`、`/api/building`、`/api/player`；新的建築跟著 App 更新來（人 2026-12-21，App Store 審查 4.7.2、1.2、2.1） | `src/flow/custom.js`（`noCustom`） | `appOf()`：在哪個 App | `tests/no-custom-in-apps.test.js`；App 的自我測試（#1650） |
+| **在哪個 App、是不是 iOS** | 只讀一次：`appOf()`、`inApp()`、`isIOS()`、`isPhone()`；偽裝成 Mac 的 iPad 算 iOS | `src/devices/platform/index.js` | 無 | `tests/layers.test.js`、`tests/save-file.test.js`（#1667） |

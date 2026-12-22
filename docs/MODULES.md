@@ -91,6 +91,8 @@
 
 **手機的聲音一次只給一個**（issue 768）：iPhone 上教練開口時，系統會把配樂的時鐘停掉（`interrupted`）。`music.js` 在她說完之前不叫醒它（`talking()`），要叫醒也先等 0.4 秒安靜（點選項那一下會同時叫醒配樂和讓她開口，issue 775），點螢幕、`wish.js`、啦啦隊音樂也都經過同一個 `wake()`；說完後配樂從表演當下的時間接著放。一句話的結束事件一直沒來時，`speaker.js` 等大約兩倍的時間就當作說完（`end-lost`，會記在回報包），不重說，後面的台詞照常。
 
+另外：`sha256.js`（一段一段算 SHA-256：下載的模型 8 MB 一次讀，手機不必把 0.5 GB 整個放進記憶體，#1596）。
+
 ### 麥克風 `devices/mic`
 
 **聲音的三條規則**（人 2026-12-15：「麥克風一直開、看到人開口、才看麥克風輸入、麥克風輸入會停止聲音輸出（避免兩邊同時）」），寫在 `devices/mic/rules.js`，是麥克風和聲音輸出之間唯一的約定：
@@ -131,6 +133,8 @@
 
 畫面上的具名位置（字幕、標題、分數、提示、選項）已經獨立成「上下兩列」`devices/bars`，見下面那一節。版面的邊界量測（`observeStageInsets`）在場景鏡頭的 `framing.js`。
 
+另外：`awake.js`（上課、看表演時螢幕不要睡：網頁用 Wake Lock，App 叫自己的橋）、`motion.js`（人的「減少動態效果」只在這裡讀：鏡頭直接切換、不滑過去，#1600）。
+
 ### 觸控 `devices/touch`
 
 | 介面 | 用途 |
@@ -142,6 +146,8 @@
 **狀態：第一部分完成（步驟 4）。** 現在是 `src/devices/touch/`：`index.js`（`onDocument()`：整個頁面的點擊、按下、按鍵；`onStageTap()`：點 3D 畫面，換成 −1…1 的座標；`touched()`）、`camera-gestures.js`（轉動和縮放畫面，每個地方同一套）、`live-input.js`（即時遊戲的左右拖曳和方向鍵）。指標、滾輪、觸控事件和整頁的點擊／按鍵在 `src/` 裡只出現在這個資料夾。
 
 畫面上的手指只有一個入口：`createStageGestures()`（人 2026-12-15：「往上下移，移動多少以上才是移，往左移也是，如果移動太少，就是點擊」）。手指左右、上下都沒超過 `MOVE`（20 像素）就是點擊，後面的鏡頭和手勢完全看不到移動；超過了才從那一刻交給它們。每個手勢都記進回報包（`touch`：點、拖、縮放，移多少、多久、幾根手指）。單一主人：`createStageOwner(who)`。畫面上的手指現在歸誰，和場景鏡頭跟隨的來源是同一個答案（`lesson`、`map`、`show`、`kitten`）；手指只改「人的調整量」，再由現在的來源畫出來，所以一次拖動不會同時動到兩樣東西。個別按鈕的 `click` 屬於顯示它的模組。
+
+另外：`taps.js`（什麼算一下點、什麼算雙擊：一根手指、在 `TAP.px` 和 `TAP.ms` 之內放開；所有數點擊的地方都問這裡，issue 663）。
 
 ### 場景鏡頭 `devices/stage-camera`
 
@@ -165,6 +171,8 @@
 `follow(() => 來源)`：鏡頭一次只跟一個來源——`lesson`（上課視角和自動取景）、`map`（小鎮的導演、開門）、`show`（表演的分鏡、表演後滑向瑜伽墊）、`kitten`（從教練的眼睛看小貓）。這個答案只在 `app.js` 給一次，每次有人寫鏡頭時都會問。每個來源拿到的是 `stageCamera.as(名字)`：輪到它時才寫得進「站在哪、看哪」，其他時候寫了沒有作用，並記在 `refused`（回報包看得到誰在不該寫的時候寫）。鏡頭的焦段不擋：來源離開時自己放回去。表演結束時先把鏡頭放回原處再交出去。
 
 **點 3D 的順序**（`app.js` 的 `onTap` 一處決定）：選單 → 開著的車子鏡頭 → Luna（`coach/model/outfit.js`，連點 7 下換衣服）→ 貓咪（`coach/roam/kitten-look.js`）→ 計程車（`coach/roam/car-cameras.js`）→ 計程車站牌（`coach/roam/taxi-stops.js`）→ 關卡的門和地面。每個模組自己說「這一下是不是我的」。
+
+另外：`adjust.js`（人自己轉、拉、縮放了鏡頭多少，一處記著；換場景時歸零，issue 305、710）。
 
 ### 手機相機 `devices/body-camera`
 
@@ -269,7 +277,8 @@
 | `coach/show/` | `player.js`（播放一場表演）、`show-rig.js`（表演時接管教練的骨架）、`way-back.js`（鏡頭往後最遠到哪面牆）、`walk-aside.js`（表演中點地上，她走過去再走回來，issue 1298）；表演內容在 `shows/`，共用工具在 `show-kit/` |
 | `coach/roam/` | `play-mode.js`（地圖上的教練）、`pet-follow.js`（她的寵物跟著她走：在她左後方，她走牠走、她停牠坐下看她；issue 1220）、`play-motion.js`（走、轉、跳、舞的姿勢）、`play-world.js`、`play-decor.js`、`level-layout.js`（小鎮的街道和建築位置）、`tree-look.js`（所有樹、樹叢、山上植物的樹葉和樹皮，issue 1188）、`town-look.js`（小鎮的樣子：草地、影子、樹叢、天空）、`town-garden.js`（櫻花樹和花瓣、彩旗燈串、路口的拼花地磚）、`road.js`（ㄇ 形馬路）、`play-car.js`（計程車）、`car-cameras.js`（九宮格：八個自駕鏡頭和看駕駛的鏡頭）、`taxi-driver.js`（車裡和駕駛）、`taxi-stops.js`（兩個站牌）、`taxi-ride.js`（坐計程車：從點站牌到下車，只有它管）、`mountains.js`（山壁）、`hill.js`（鐵塔的山：路怎麼走、多高、山頂在哪）、`hill-road.js`（把那條路畫出來）、`play-kittens.js`（小鎮和瑜伽館的貓）、`kitten-look.js`（點貓，從教練的眼睛看）、`tap-box.js`（手指有沒有點到小鎮裡的東西） |
 | `coach/talk/` | `voice-panel.js`、`voice-session.js`（一段對話）、`voice-controls.js`、`voice-intents.js`（聽到的話是什麼意思）、`coach-tools.js`、`local-ai.js`（要問語言模型什麼）、`coach-context.js`、`coach-background.js`、`hint-manager.js`、`hint-speech.js` |
-| `coach/watch/` | `pose-*.js`（相機看到的姿勢、分數、規則，含它的 worker）、`framing-hint.js`（手機要往哪移）、`skeleton.js`、`mouth.js`、`mouth-activity.js` |
+| `coach/watch/` | `seen.js`（一個關節什麼時候算看到：在鏡頭數字、像教練分數、取景提示、姿勢檢查用同一條，#1505）、`debug-view.js`（相機／骨架除錯畫面什麼時候開、關，選單可以強制打開，issue 1421）、`pose-*.js`（相機看到的姿勢、分數、規則，含它的 worker）、`framing-hint.js`（手機要往哪移）、`skeleton.js`、`mouth.js`、`mouth-activity.js` |
+| `coach/body/` | `mass.js`（她的體重和哪些部位可以落地：骨架的重心、重力檢查都用這張表）、`simulator.js`（身體模擬器：姿勢停住時每個部位承受多少重量、哪些肌肉在用力，issue 1498）、`effort.js`（「現在主要用到的肌肉」，給提示列） |
 | `coach/model/` | `coaches.js`（有哪些教練、現在叫什麼）、`glb-avatar.js`、`glb-file.js`（檢查一個模型檔）、`coach-glb.js`（換教練；讀不到就重新下載）、`coach-store.js`（存在瀏覽器；`glbBytes`：模型在記憶體裡一律是位元組，Blob 只有人自己選的檔案，進門時讀一次，issue 1100）、`clothes.js`（穿哪件衣服、哪條褲子：只有它決定、下載、記住，哪位教練來都穿上）、`wear.js`（布料怎麼貼在身上：照每位教練的骨架量身，一件衣服＝一張布料圖＋幾個尺寸，`AT_LEAST` 是最少要遮住的範圍；著色器在她第一次畫出來之前就準備好，換衣服不重新編譯）、`outfit.js`（Luna 的運動裝）、`head-tilt.js`（檢查用：頭仰幾度） |
 
 表演共用的工具（`src/show-kit/`）：
@@ -329,7 +338,7 @@
 src/app.js        第 4 層  接線、開機順序、主迴圈、唯一的 dispatch
 src/flow/ logs/   第 3 層  流程、紀錄
 src/coach/        第 2 層  lesson · show · roam · talk · watch · model（內容：courses/ shows/ show-kit/）
-src/devices/      第 1 層  sound-out · mic · bars · display · touch · stage-camera · body-camera · gpu · ai · net · code
+src/devices/      第 1 層  sound-out · mic · bars · display · touch · stage-camera · body-camera · gpu · ai · net · code · platform
 ```
 
 - 第 0 層的東西（Web Audio、`speechSynthesis`、`SpeechRecognition`、`getUserMedia`、指標事件、`camera` 的寫入、`renderer`、找元素、`webglcontextlost`、`navigator.gpu`、原生 AI 的橋）都只出現在它的裝置資料夾裡，各有一條測試。
@@ -353,7 +362,7 @@ src/devices/      第 1 層  sound-out · mic · bars · display · touch · sta
 | 6a | **顯示卡**：圖片上限、用量、做完了沒、排程 → `devices/gpu`；`onContext()`、`createLedger()` | **完成**（把關在步驟 11） |
 | 6b | **AI**：選擇、原生橋、瀏覽器模型、worker、模型清單 → `devices/ai` | **完成**（`coach/talk/local-ai.js` 的兩半留到步驟 7 後拆） |
 | 7 | **拆 `flow/play-levels.js`**：表演播放 → `coach/show/player.js`，地圖鏡頭 → `devices/stage-camera/map-view.js`，面板 → `flow/level-panel.js`，場地載入 → `flow/level-venue.js`，開門 → `flow/level-door.js`；剩下的是流程 | **完成**（858 → 514 行） |
-| 8 | **`app.js` 只剩接線和主迴圈**：瑜伽課的畫面 → `coach/lesson/panel.js`，步調（排程、自動降載、設定、像素比）→ `devices/gpu/pacing.js`，選單和 Demo → `flow/menu.js`，上課視角 → `devices/stage-camera/practice-view.js`，載入畫面 → `devices/display/loading-screen.js` | **完成**（519 → 356 行：接線、開機順序、主迴圈、唯一的 `dispatch`） |
+| 8 | **`app.js` 只剩接線和主迴圈**：瑜伽課的畫面 → `coach/lesson/panel.js`，步調（排程、自動降載、設定、像素比）→ `devices/gpu/pacing.js`，選單和 Demo → `flow/menu.js`，上課視角 → `devices/stage-camera/practice-view.js`，載入畫面 → `devices/display/loading-screen.js` | **完成**（519 → 356 行；2026-12-22 又長到 495 行，多的是 App 和網頁分流、權限、AI 下載的接線：接線、開機順序、主迴圈、唯一的 `dispatch`） |
 | 9 | **AI 拆兩半**：`devices/ai/runner.js`（載入、送出、取消、逾時、這台手機失敗過什麼）和 `coach/talk/local-ai.js`（要問什麼） | **完成** |
 | 10 | **每一層一個資料夾**：63 個檔搬進 `flow/`、`coach/…`、`logs/`、`devices/`；分層規則改成依資料夾檢查 import | **完成** |
 | 11 | **裝置的介面收齊**：鏡頭 `follow(來源)` 和 `as(名字)`、觸控的單一主人、顯示的具名位置 `slots`、聲音一個 AudioContext、顯示卡記帳有上限並影響下一次載入 | **完成** |

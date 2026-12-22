@@ -1,15 +1,19 @@
 # 專案文件索引
 
-更新日期：2026-12-17。現行行為以根目錄 README 與原始碼為準。已不使用的功能與舊規劃放在 [archive/](archive/)，只供查歷史。
+更新日期：2026-12-22。docs/ 裡每一份文件都列在這裡（#1668）。現行行為以根目錄 README 與原始碼為準。已不使用的功能與舊規劃放在 [archive/](archive/)，只供查歷史。
 
 ## 現在的系統
 
 | 文件 | 查閱用途 |
 | --- | --- |
 | [使用與開發入口](../README.md) | 現行版本、操作、建置與發布 |
-| [網頁程式的模組架構](MODULES.md) | 由上而下四層（接線、流程、教練、裝置）、裝置層的模組群（聲音輸出、麥克風、上下兩列、顯示、觸控、場景鏡頭、手機相機、顯示卡、AI、網路）、「一件事一套邏輯」的表 |
+| [網頁程式的模組架構](MODULES.md) | 由上而下四層（接線、流程、教練、裝置）、裝置層的模組群（聲音輸出、麥克風、上下兩列、顯示、觸控、場景鏡頭、手機相機、顯示卡、AI、網路） |
+| [規則一覽](RULES.md) | 「一件事一套邏輯」：每件事唯一的規則、寫在哪個檔案、哪個測試守住 |
+| [用語表](TERMS.md) | 畫面上的用語，一件事一個說法 |
 | [多平台架構](ARCHITECTURE.md) | 網頁和四個 App 的語音、AI、3D 各由誰做，哪裡不一致，建議怎麼收斂 |
 | [App 文件](APPS.md) | Android、Mac、Windows、iPhone 的打包、自我測試、上架與發布流程 |
+| [iPhone 上架 App Store](STORE_IOS.md) | 送審前的清單、商店文字與截圖、TestFlight |
+| [Android 上架 Google Play](STORE_ANDROID.md) | Google Play 的品質清單、商店文字與截圖 |
 | [App 建置與測試](BUILD-TEST.md) | 四個 App 在一台 Mac 上怎麼建置、測試，哪些步驟要人動手 |
 | [Mac App](MAC_APP.md) | Mac 版做什麼、怎麼建置與測試 |
 | [小鎮與關卡](PLAY_LEVELS.md) | 十四棟樓：一關一場表演、一堂課的流程、檔案怎麼分、場地和表演的合約、進門、授權 |
@@ -20,6 +24,10 @@
 | [LiteRT-LM 在 Mac／Pixel 4 的實測](LiteRT-Mac-Test.md) | 選 Gemma 4 E2B 的量測依據 |
 | [課程與動作](../src/courses/README.md) | 一個動作一個檔、一個課程一個檔；怎麼加新的 |
 | [做一個自己的教練](../coaches/README.md) | 講幾句話讓 AI 做出教練 GLB：安裝、配方、檢查拍照、放進 App |
+| [教練的 GLB 怎樣算合格](COACH_GLB_OK.md) | GLB OK：骨架、大小、五張檢查照 |
+| [教練的臉型](COACH_FACE.md) | 照參考圖調輪廓 |
+| [真人照片 → GLB（實驗性）](PHOTO_COACH.md) | 本機從一張照片做教練 GLB |
+| [AI 輔助的照片 → GLB](PHOTO_FLOW_AI.md) | 用 AI 圖像工具輔助的單張照片流程 |
 | [換教練 GLB](GLB_IMPORT.md) | 自備教練模型的交件與匯入規格 |
 | [姿勢評估](POSE_EVALUATION.md) | 角度／課程目標與信心限制 |
 | [教練姿勢檢查](POSE_REVIEW.md) | 每個姿勢五方向拍照、量角度、對照網路參考 |
@@ -27,6 +35,9 @@
 | [訓練 PDF 對照](PDF_COMPARE.md) | 人給的訓練重點 PDF 和現在課程的差別 |
 | [共用提示狀態](HINT_STATE.md) | 優先級、TTL、去重與語音分流 |
 | [自動取景](AUTO_FRAMING.md) | 動態鏡頭、模型邊界與操作空間 |
+| [測試計畫](TEST-PLAN.md) | 單元測試、完整測試、實機測試各測什麼（issue 338） |
+| [表演的聲音清單](SHOW_CHECKLIST.md) | 每場表演的音樂和口白要檢查的事（issue 218、227） |
+| [延遲規格](LATENCY.md) | 從人動到數字更新要多快（issue 220） |
 | [測試與驗收](TESTING.md) | 每次推送跑什麼、只能本機跑什麼、測試檔對照 |
 | [閉環檢查](LOOP_QA.md) | 不用真人與相機：教練畫面交給 MediaPipe 判斷 |
 | [排程與效能](PERFORMANCE.md) | 預設 FPS、自動降規、AI 期限與診斷欄位 |
