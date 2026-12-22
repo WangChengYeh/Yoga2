@@ -22,6 +22,7 @@
 //   --level=<id>: of the levels only this one (after the rest of the checks).
 //   CHROMIUM_BIN=… to pick Chrome. Writes test-results/release/<device>/ (result.json, one picture
 //   per step) and exits 1 on any failure.
+import { openSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { readFile, writeFile, mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
@@ -68,7 +69,8 @@ server?.listen(port, '127.0.0.1');
 const fullRequests = [], checks = [], fail = [], requests = [], badResponses = [], exceptions = [];
 // Each check carries when it was decided (the event chart of a run: scripts/test-timeline.py, issue 338).
 const startedAt = new Date().toISOString();
-const check = (name, ok, detail) => { checks.push({ name, ok: Boolean(ok), at: new Date().toISOString(), ...(detail !== undefined ? { detail } : {}) }); if (!ok) fail.push(name); console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${detail !== undefined ? ` — ${typeof detail === 'string' ? detail : JSON.stringify(detail)}` : ''}`); };
+let lastCheck = "start";
+const check = (name, ok, detail) => { lastCheck = name.slice(0, 60); checks.push({ name, ok: Boolean(ok), at: new Date().toISOString(), ...(detail !== undefined ? { detail } : {}) }); if (!ok) fail.push(name); console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${detail !== undefined ? ` — ${typeof detail === 'string' ? detail : JSON.stringify(detail)}` : ''}`); };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const profile = await mkdtemp(join(tmpdir(), 'yoga2-release-test-'));
 const browser = attach ? null : spawn(chrome, ['--headless=new', `--user-data-dir=${profile}`, `--remote-debugging-port=${debugPort}`, '--no-first-run', '--no-sandbox', '--disable-dev-shm-usage',
@@ -77,15 +79,21 @@ const browser = attach ? null : spawn(chrome, ['--headless=new', `--user-data-di
   // On a Mac the desktop run uses its card unless YOGA2_SOFTWARE=1: with the camera on, software drawing stalled a show's start 15 s (0.19.64).
   ...(process.env.YOGA2_GPU || (desktop && process.platform === 'darwin' && !process.env.YOGA2_SOFTWARE) ? ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']), '--autoplay-policy=no-user-gesture-required', '--mute-audio', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', /* a page Chrome counts as behind another has its timers run once a minute: 50 ms took 34 s (issue 1298's run, 2026-12-20) */
   '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', // a camera for the checks that need one (297): a // comment above had them out of the list from 0.19.54 on
-  desktop ? '--window-size=1280,900' : '--window-size=390,844', 'about:blank'], { stdio: 'ignore' });
+  desktop ? '--window-size=1280,900' : '--window-size=390,844', ...(process.env.YOGA2_CHROME_LOG ? ['--enable-logging=stderr', '--v=0'] : []), 'about:blank'],
+  // YOGA2_CHROME_LOG=<file>: Chrome's own messages (a renderer or GPU process gone, and why) kept in that file.
+  { stdio: process.env.YOGA2_CHROME_LOG ? ['ignore', 'ignore', openSync(process.env.YOGA2_CHROME_LOG, 'w')] : 'ignore' });
 let shotN = 0;
 try {
   let target; for (let i = 0; i < 60 && !target; i++) { await sleep(500); try { target = (await (await fetch(`http://127.0.0.1:${attach || debugPort}/json`)).json()).find(t => t.type === 'page' && (!attach || /appassets|^file:|^https?:/.test(t.url))); } catch { /* starting */ } }
   if (!target) throw new Error('Chrome did not start');
   const ws = new WebSocket(target.webSocketDebuggerUrl); await new Promise((ok, no) => { ws.addEventListener('open', ok, { once: true }); ws.addEventListener('error', no, { once: true }); });
   let id = 0; const waiting = new Map();
+  let pageGone = '', navigations = 0;
   ws.addEventListener('message', e => {
     const m = JSON.parse(e.data); if (m.id) waiting.get(m.id)?.(m);
+    // A page gone under a check is said as what it was: the tab crashed, or it went to another address (and which).
+    if (m.method === 'Inspector.targetCrashed') { pageGone = 'the tab crashed (renderer gone; memory?)'; console.log(`page gone: ${pageGone}`); }
+    if (m.method === 'Page.frameNavigated' && !m.params.frame.parentId) { const to = m.params.frame.url; if (navigations++ > 0) { pageGone = `the page went to ${to}`; console.log(`page went to ${to.replace(/^https?:\/\/[^/]+/, "")} (after: ${lastCheck})`); } }
     if (m.method === 'Runtime.exceptionThrown') exceptions.push(m.params.exceptionDetails?.exception?.description?.split('\n')[0] || m.params.exceptionDetails?.text);
     if (m.method === 'Network.requestWillBeSent') requests.push(new URL(m.params.request.url).pathname.replace(/^\//, '')); if (m.method === 'Network.requestWillBeSent') fullRequests.push({ url: m.params.request.url, initiator: m.params.initiator });
     if (m.method === 'Network.responseReceived' && m.params.response.status >= 400) badResponses.push(`${m.params.response.status} ${m.params.response.url}`);
@@ -96,11 +104,13 @@ try {
   const page = async (body, timeout = 240000) => {
     const r = await send('Runtime.evaluate', { expression: `(async () => { ${body} })()`, awaitPromise: true, returnByValue: true, timeout });
     if (r.result?.exceptionDetails) throw new Error(r.result.exceptionDetails.exception?.description || r.result.exceptionDetails.text);
+    // Chrome's own refusal (the page reloaded under the call, a timeout): said as it is, not an undefined that fails a later line.
+    if (r.error) throw new Error(`page: ${r.error.message}${r.error.data ? ` (${r.error.data})` : ''}${pageGone ? ` — ${pageGone}` : ''} — while: ${body.slice(0, 120)}`);
     return r.result?.result?.value;
   };
   const shot = async name => { const d = (await send('Page.captureScreenshot', { format: 'jpeg', quality: 70 })).result?.data; if (d) await writeFile(join(out, `${String(++shotN).padStart(2, '0')}-${name}.jpg`), Buffer.from(d, 'base64')); };
   await mkdir(out, { recursive: true });
-  await send('Page.enable'); await send('Runtime.enable'); await send('Network.enable');
+  await send('Page.enable'); await send('Runtime.enable'); await send('Network.enable'); await send('Inspector.enable');
   // YOGA2_PROBE=1 (listens beside the page's own handlers, never in their place): every recognition event and every line spoken, and the call stack of each course action, kept
   // in the page and printed when a lesson does not end (the 沙灘排球 stall, 2026-12-14).
   if (process.env.YOGA2_PROBE) await send('Page.addScriptToEvaluateOnNewDocument', { source: `window.__yoga2Probe=true;window.__probe=[];const P=(k,d)=>{window.__probe.push([Math.round(performance.now()),k,d]);if(window.__probe.length>400)window.__probe.shift();};
@@ -439,9 +449,9 @@ try {
   // the sound runs on Web Audio, so a show's music needs no tap and no 開啟聲音 button.
   const soundCtx = await page(`return window.__yoga2SoundContext?.();`);
   check('show sound: after a tap the music runs on Web Audio (no 開啟聲音 needed)', soundCtx === 'running', soundCtx);
-  // Issue 336: typing in a text box must not zoom the iPhone page (16px boxes, maximum-scale=1).
+  // Issue 336: typing in a text box must not zoom the iPhone page: 16px boxes (Safari zooms only for smaller). #1598: the reader may zoom.
   const i336 = await page(`return {meta:document.querySelector('meta[name=viewport]').content,sizes:['report-note','voice-input'].map(id=>{const e=document.getElementById(id);return e?parseFloat(getComputedStyle(e).fontSize):null;})};`);
-  check('issue 336: text boxes are 16px and the page cannot zoom, so typing does not push the top buttons off-screen', /maximum-scale=1/.test(i336.meta) && i336.sizes.every(n => n == null || n >= 16), i336);
+  check('issue 336: text boxes are 16px or more, so typing does not zoom the page; the reader can zoom (#1598)', !/maximum-scale|user-scalable=no/.test(i336.meta) && i336.sizes.every(n => n == null || n >= 16), i336);
   // Issue 337: with no tap since the page loaded a show waits for 點一下開始表演 (its sound would be lost);
   // after a tap (this page has had them) it starts at once.
   const i337 = await page(`${H} return {noTap:L.showNeedsTap({audio:true,tapped:false,context:'none'}),tapped:L.showNeedsTap({audio:true,tapped:true,context:'none'}),waiting:L.showWaitsForTap};`);

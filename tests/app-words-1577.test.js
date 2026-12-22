@@ -15,8 +15,10 @@ test('issue 1577: in an app the camera messages are the app\'s words; on the web
   } finally { globalThis.window = was; }
 });
 
-test('issue 1577: the App Store build takes no test arguments', () => {
-  assert.match(read('ios/Yoga2/PracticeView.swift'), /#if STORE\n[^\n]*\nlet selfTestName: String\? = nil\n#else/);
-  assert.match(read('ios/Yoga2/SelfTest.swift'), /#if STORE\n    static let sendTo: URL\? = nil/);
+test('issue 1577: the App Store install takes no test arguments; a TestFlight install still does (device-test.sh --installed)', () => {
+  const view = read('ios/Yoga2/PracticeView.swift');
+  assert.match(view, /#if STORE\n    return Bundle\.main\.appStoreReceiptURL\?\.lastPathComponent == "sandboxReceipt"\n    #else\n    return true/);
+  assert.match(view, /let selfTestName: String\? = !takesTestArguments \? nil : CommandLine/);
+  assert.match(read('ios/Yoga2/SelfTest.swift'), /static let sendTo: URL\? = !takesTestArguments \? nil : CommandLine/);
   assert.match(read('src/coach/talk/voice-intents.js'), /inApp\(\) \? '關掉 App 再重新打開' : '重新整理頁面'/);
 });

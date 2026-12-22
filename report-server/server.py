@@ -269,6 +269,11 @@ class Reports:
             return {'url': url, 'reused': False}
 
 
+# How the host's last write of its address went (tunnel.py publish_page, #1608): shown on /api/status, so a write that GitHub
+# refused (branch protection, a token without the right) is seen from outside, not only as one printed line.
+ADDRESS = {}
+
+
 def handler(reports, outfits=None, buildings=None, pets=None, selftests=None):
     owners = OutfitOwners(outfits, buildings.names if buildings else dict) if outfits else None  # whose each 造型 is (issue 1087)
     thumbs = OutfitThumbs(outfits) if outfits else None  # each 造型's small picture (issue 1147)
@@ -308,7 +313,8 @@ def handler(reports, outfits=None, buildings=None, pets=None, selftests=None):
 
         def do_GET(self):  # noqa: N802
             if self.path.split('?')[0] in ('/api/status', '/'):
-                return self.reply(200, {'ready': True, 'repo': REPO, 'outfits': bool(outfits), 'buildings': bool(buildings), 'pets': bool(pets)})
+                return self.reply(200, {'ready': True, 'repo': REPO, 'outfits': bool(outfits), 'buildings': bool(buildings), 'pets': bool(pets),
+                                        **({'address': dict(ADDRESS)} if ADDRESS else {})})
             # 建築公司 (buildings.py): how far one is, and its zip, for whoever knows its ID.
             # A player's and the public list (issues 1084, 1075): names and IDs only.
             named = re.match(r'^/api/player/([0-9a-f]{16})/name$', self.path.split('?')[0])
