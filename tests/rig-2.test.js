@@ -187,6 +187,20 @@ test('issue 1496 gravity: every lesson, every half second, rests on the floor wi
   assert.deepEqual(bad, []);
 });
 
+// Issue 1822 (the person: 下犬式 on hands and knees, the back of the knee caved in, the calf as if sunk into the thigh): 7 cm
+// from a bent knee the calf and the thigh keep their backs (it had been 0.64–0.79 of the reach at rest: a V toward the bone).
+test('issue 1822: a bent knee keeps the backs of the calf and the thigh, no V behind it', async () => {
+  const { ALL_LESSONS } = await import('../src/courses/index.js');
+  const { kneeBack, kneeBackRest } = await import('./helpers/knee-back.js');
+  const model = await loadCharacter(); const pose = prepareStandingCoach(model);
+  pose(0, 'y1-mountain', ALL_LESSONS['y1-mountain'].motion(0));
+  const rest = { Left: kneeBackRest(model, 'Left'), Right: kneeBackRest(model, 'Right') };
+  for (const [id, t] of [['y1-down-dog', 1], ['y1-down-dog', 4], ['y1-child', 10], ['y1-squat', 10]]) {
+    pose(t, id, ALL_LESSONS[id].motion(t));
+    for (const side of ['Left', 'Right']) { const k = kneeBack(model, side, rest[side]); assert.ok(k > .8, `${id} ${t} s ${side}: the back of the knee keeps ${k.toFixed(2)}`); }
+  }
+});
+
 // Issue 1494 (「膝蓋邊的弧度GLB有問題」): a bent knee stays round. The skin in front of the knee, out along the bend's
 // corner, keeps the knee's depth at rest (it had sunk to 0.7 at a right angle and 0.5 in a squat: a flat corner).
 test('issue 1494: a bent knee keeps its round front', async () => {
