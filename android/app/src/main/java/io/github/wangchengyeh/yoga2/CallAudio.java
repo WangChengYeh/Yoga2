@@ -70,12 +70,12 @@ final class CallAudio {
     /** Listening starts (or goes on): enter call mode, or stay in it. */
     void enter() {
         main.removeCallbacks(leave);
-        if (active || call.busy()) return;
+        if (!CallMode.enter(active, call.busy())) return;
         try {
             audio.setMode(AudioManager.MODE_IN_COMMUNICATION); call.held(true);
             // Out loud unless something is plugged in or paired: only replace the earpiece.
             AudioDeviceInfo now = audio.getCommunicationDevice();
-            if (now == null || now.getType() == AudioDeviceInfo.TYPE_BUILTIN_EARPIECE)
+            if (CallMode.toSpeaker(now == null ? CallMode.NONE : now.getType()))
                 for (AudioDeviceInfo d : audio.getAvailableCommunicationDevices())
                     if (d.getType() == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER) { audio.setCommunicationDevice(d); break; }
             // The call volume is kept per output: set the coach's level once the speaker is the output.
@@ -88,7 +88,7 @@ final class CallAudio {
     void leaveSoon() { main.removeCallbacks(leave); main.postDelayed(leave, 4000); }
     /** #1634: the sentence being said was started as call audio; leaving now would move it to the earpiece or make it quiet on
      *  some phones. Wait for its end (looked at again each second), then leave. */
-    private void leaveAfterSentence() { if (TtsBridge.speaking) { main.postDelayed(leave, 1000); return; } leaveNow(); }
+    private void leaveAfterSentence() { if (CallMode.waitToLeave(TtsBridge.speaking)) { main.postDelayed(leave, 1000); return; } leaveNow(); }
 
     /** Listening is over (off, in the background, closed): the phone gets its own sound back. */
     void leaveNow() { let(true); }
@@ -106,7 +106,7 @@ final class CallAudio {
                 audio.setStreamVolume(AudioManager.STREAM_VOICE_CALL, phoneVolume, 0);
             }
             audio.clearCommunicationDevice();
-            if (normal && !call.busy()) normalMode();
+            if (CallMode.backToNormal(normal, call.busy())) normalMode();
         } catch (Exception ignored) { }
         phoneVolume = -1;
     }
@@ -118,19 +118,14 @@ final class CallAudio {
 
     boolean active() { return active; }
 
-    /** #1630 / #1660: headphones on: the coach's voice cannot reach the microphone, so no call mode is needed (and the volume
-     *  keys stay on the music). Only what is surely worn: wired, USB, an LE Audio headset, a hearing aid. Classic Bluetooth
-     *  (A2DP, SCO) is a headset, a speaker or a car alike, and telling them apart needs a Bluetooth permission the app does not
-     *  ask for: a speaker or a car plays the coach into the room, so classic Bluetooth keeps call mode and echo cancel. */
+    /** #1630 / #1660: are headphones on (CallMode.worn says which outputs count)? */
     boolean headphones() {
         try {
-            for (AudioDeviceInfo d : audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS)) switch (d.getType()) {
-                case AudioDeviceInfo.TYPE_BLE_HEADSET: case AudioDeviceInfo.TYPE_HEARING_AID:
-                case AudioDeviceInfo.TYPE_WIRED_HEADPHONES: case AudioDeviceInfo.TYPE_WIRED_HEADSET: case AudioDeviceInfo.TYPE_USB_HEADSET: return true;
-                default: break;
-            }
-        } catch (Exception ignored) { }
-        return false;
+            AudioDeviceInfo[] outs = audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS);
+            int[] types = new int[outs.length];
+            for (int i = 0; i < outs.length; i++) types[i] = outs[i].getType();
+            return CallMode.headphones(types);
+        } catch (Exception ignored) { return false; }
     }
     private SharedPreferences prefs() { return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE); }
 }
