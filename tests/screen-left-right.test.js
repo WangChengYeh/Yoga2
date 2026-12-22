@@ -16,9 +16,28 @@ test('the camera picture and its skeleton are mirrored together', () => {
   for (const [, sel, body] of rules) assert.match(body, /transform:[^;}]*scaleX\(-1\)/, sel.trim().slice(-80));
 });
 
-test('words on the mirrored canvas are drawn turned back', () => {
-  const debug = readFileSync(new URL('../src/coach/watch/pose-debug.js', import.meta.url), 'utf8');
-  assert.match(debug, /function words\(ctx,w,draw\)\{ctx\.save\(\);ctx\.translate\(w,0\);ctx\.scale\(-1,1\)/);
+// Issue 1603: run the drawing, not read its source. A recording canvas keeps the transform; CSS then turns the canvas
+// round (screen x = width - canvas x, scripts/check-mirror.mjs checks that part in Chrome).
+test('issue 1603: the ring\'s name reads the right way round on the mirrored camera, and sits on its ring', async () => {
+  const { drawPoseCompare } = await import('../src/coach/watch/pose-debug.js');
+  const { evaluate, alignCoach } = await import('../src/coach/watch/pose-compare.js');
+  const P = (...p) => Object.fromEntries([0, 11, 12, 13, 14, 15, 16, 19, 20, 23, 24, 25, 26, 27, 28, 31, 32].map((k, i) => [k, p[i]]));
+  const mountain = P([.5, .08], [.42, .18], [.58, .18], [.40, .34], [.60, .34], [.41, .50], [.59, .50], [.41, .56], [.59, .56], [.45, .48], [.55, .48], [.45, .68], [.55, .68], [.45, .88], [.55, .88], [.43, .92], [.57, .92]);
+  const user = { ...mountain, 15: [.30, .40], 19: [.24, .436] }, cmp = { ...evaluate(user, mountain), user, coach: alignCoach(mountain, user) };
+  let m = [1, 0, 0, 1, 0, 0]; const stack = [], texts = [], rings = [];        // [a b c d e f]: x' = a x + c y + e
+  const ctx = new Proxy({
+    save: () => stack.push(m), restore: () => { m = stack.pop(); },
+    translate: (x, y) => { m = [m[0], m[1], m[2], m[3], m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]]; },
+    scale: (x, y) => { m = [m[0] * x, m[1] * x, m[2] * y, m[3] * y, m[4], m[5]]; },
+    arc: (x, y) => rings.push(m[0] * x + m[2] * y + m[4]),
+    fillText: (t, x, y) => texts.push({ t, x: m[0] * x + m[2] * y + m[4], xScale: m[0] }),
+  }, { get: (o, k) => k in o ? o[k] : () => {}, set: (o, k, v) => { o[k] = v; return true; } });
+  const w = 1000, r = drawPoseCompare(ctx, { width: w, height: 700 }, cmp, 0);
+  assert.equal(texts.length, 1); const [label] = texts;
+  assert.equal(label.t, r.ring.label);
+  assert.equal(label.xScale, -1, 'drawn turned back: with the CSS turn its letters read left to right');
+  assert.ok(Math.abs((w - label.x) - (w - r.ring.x)) < 1, `on screen over its ring: ${w - label.x} vs ${w - r.ring.x}`);
+  assert.equal(stack.length, 0, 'every save restored');
 });
 
 // 鏡子跟練 (the person, 2026-12-21: 「教練向右=教練的左手，我的向右，我的影像的mirror」).
