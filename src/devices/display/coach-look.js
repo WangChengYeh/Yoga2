@@ -50,6 +50,9 @@ export function studioShade(c, n, v = [0, 0, 1], look = STUDIO_LOOK) {
   return out;
 }
 
+/** #1746: a base colour factor that only darkens (grey, under white). */
+export const isGreyFactor = c => c.r < 1 && Math.abs(c.r - c.g) < 1e-3 && Math.abs(c.r - c.b) < 1e-3;
+
 /** Shades a material (once) as Workbench Studio; composes with a shader hook already on it (the show twins'). */
 export function applyCoachLook(material, look = STUDIO_LOOK) {
   if (!material || material.userData.coachLook) return material;
@@ -59,7 +62,9 @@ export function applyCoachLook(material, look = STUDIO_LOOK) {
   // #1673: the baked texture is already lit; the GLB's base colour factor (0.65 grey on Body, Head and the photo parts)
   // multiplied it again and her skin came out near her clothes' shade. A textured material shows its texture alone;
   // one without (teeth, gums, tongue) keeps its colour, the only colour it has.
-  if (look.baked && material.map && material.color) material.color.setRGB(1, 1, 1);
+  // #1746: only a plain grey factor (r = g = b < 1, Luna's 0.65). An imported GLB's coloured base factor tints its texture on
+  // purpose (glTF multiplies them) and is kept.
+  if (look.baked && material.map && material.color && isGreyFactor(material.color)) material.color.setRGB(1, 1, 1);
   const before = material.onBeforeCompile, key = material.customProgramCacheKey;
   material.onBeforeCompile = (shader, renderer) => {
     before?.call(material, shader, renderer);

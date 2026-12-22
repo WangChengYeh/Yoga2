@@ -53,7 +53,7 @@ if [ -n "$BUMP" ]; then
   step "Version $VERSION as a pull request"
   [ -z "$(git status --porcelain -- src tests scripts package.json CHANGELOG.md)" ] || { git status --short; echo "Commit or stash first."; exit 1; }
   # With --on the section is on the change's branch: looked for there (the first --on release stopped here on main).
-  [ -n "$ON" ] || grep -q "^## v$VERSION" CHANGELOG.md || { echo "CHANGELOG.md has no '## v$VERSION' section."; exit 1; }
+  [ -n "$ON" ] || grep -q "^## v$VERSION（20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]）" CHANGELOG.md || { echo "CHANGELOG.md has no '## v$VERSION（YYYY-MM-DD）' section (dated, CLAUDE.md)."; exit 1; }
   # Undo a bump that stops: a release/ branch is dropped; a change's own branch (--on) is left as it was pushed.
   undo() { git checkout -q -- . ; git checkout -q - ; [ -n "$ON" ] || git branch -qD "release/v$VERSION"; }
   if [ -n "$ON" ]; then
@@ -69,7 +69,7 @@ if [ -n "$BUMP" ]; then
       if node scripts/resolve-stamps.mjs $CONFLICTED && git add $CONFLICTED && git commit -q --no-edit; then echo "Stamp-only conflicts resolved: $CONFLICTED"
       else git merge --abort; git checkout -q -; echo "$ON conflicts with main: merge main into it by hand first."; exit 1; fi
     fi
-    grep -q "^## v$VERSION" CHANGELOG.md || { git checkout -q -; echo "CHANGELOG.md on $ON has no '## v$VERSION' section."; exit 1; }
+    grep -q "^## v$VERSION（20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]）" CHANGELOG.md || { git checkout -q -; echo "CHANGELOG.md on $ON has no '## v$VERSION（YYYY-MM-DD）' section (dated, CLAUDE.md)."; exit 1; }
   else
     git fetch -q origin main && git checkout -q -b "release/v$VERSION" origin/main
   fi
@@ -106,7 +106,7 @@ if [ -n "$PUBLISH" ]; then
   git fetch -q origin main; [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ] || { echo "main is not origin/main: git pull first."; exit 1; }
   [ "$(node -p "require('./package.json').version")" = "$VERSION" ] || { echo "main is not at $VERSION yet: scripts/release.sh $VERSION --bump, then merge that PR."; exit 1; }
 fi
-grep -q "^## v$VERSION" CHANGELOG.md || { echo "CHANGELOG.md has no '## v$VERSION' section."; exit 1; }
+grep -q "^## v$VERSION（20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]）" CHANGELOG.md || { echo "CHANGELOG.md has no '## v$VERSION（YYYY-MM-DD）' section (dated, CLAUDE.md)."; exit 1; }
 if [ -n "$ANDROID_FILES" ]; then
   for f in apk aab; do [ -f "$ANDROID_FILES/Yoga2-$VERSION-android.$f" ] || { echo "No $ANDROID_FILES/Yoga2-$VERSION-android.$f"; exit 1; }; done
   case "$(signer "$ANDROID_FILES/Yoga2-$VERSION-android.aab")" in *"Android Debug"*|"") echo "$ANDROID_FILES holds debug-signed Android files."; exit 1 ;; esac

@@ -108,7 +108,10 @@ export function bodyMetrics(world, { points = null, aspect = 1, standing = null,
     // width apart (KNEES_IN_MIN_FEET), as a squat stands.
     if (ankles * aspect / spread(points, aspect) >= KNEES_IN_MIN_FEET) out.kneesIn = Math.max(0, 1 - knees / ankles);
   }
-  if (target?.frontKnee && inView(points, 11, 12, 23, 24, 25, 26, 27, 28)) {
+  // #1748: only facing the phone. Side-on (a lunge, warrior I seen from the side) the front knee sits behind or past its ankle
+  // in the picture, not toward the middle. The shoulders turn with the hips, so the hips' width is set against the trunk's length
+  // (shoulders' middle to hips' middle), which turning leaves alone: facing the phone about 0.4, side-on under 0.1.
+  if (target?.frontKnee && inView(points, 11, 12, 23, 24, 25, 26, 27, 28) && facesPhone(points, aspect)) {
     const left = target.frontKnee.side === 'left', knee = points[left ? 25 : 26], ankle = points[left ? 27 : 28], middle = (points[23].x + points[24].x) / 2;
     const inward = Math.sign(middle - ankle.x) * (knee.x - ankle.x) * aspect / spread(points, aspect);
     out.frontKneeIn = Math.max(0, inward);
@@ -122,6 +125,13 @@ export function bodyMetrics(world, { points = null, aspect = 1, standing = null,
 }
 
 // Hints in the shape pose-evaluation.js uses: [code, joint, measured, target, error, enter, exit, message].
+/** #1748: the hips' width in the picture over the trunk's length at least this: she faces the phone. */
+export const FRONT_KNEE_MIN_HIPS = .2;
+export function facesPhone(points, aspect = 1) {
+  const trunk = Math.hypot(((points[11].x + points[12].x) - (points[23].x + points[24].x)) / 2 * aspect, ((points[11].y + points[12].y) - (points[23].y + points[24].y)) / 2);
+  return trunk > 1e-6 && Math.abs(points[23].x - points[24].x) * aspect / trunk >= FRONT_KNEE_MIN_HIPS;
+}
+
 export function bodyChecks(target, metrics) {
   if (!metrics) return [];
   const out = [];

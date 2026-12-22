@@ -89,3 +89,15 @@ test('Luna has a mouthClosed morph; the mouth keeps it shut at rest and opens it
   mouth.setAmount(0, true, CLOSE_SECONDS * 2.05); assert.equal(mouth.closed, 0, 'a pause between syllables does not shut it');
   mouth.setAmount(0, false, CLOSE_SECONDS * 3); mouth.setAmount(0, false, CLOSE_SECONDS * 5); assert.equal(mouth.closed, 1, 'shut again after the line');
 });
+
+// issue 1747: her recipe ran glb_edit, then recolour …: mouth_open, teeth and mouth_closed were missing, so a rebuild had no
+// mouth shapes, no teeth, and no lip sheet (it shows only through mouthClosed).
+test('issue 1747: luna-source.json builds with every tools/coach-glb step its modifications name, mouth before colour', () => {
+  const src = JSON.parse(readFileSync('public/models/luna-source.json', 'utf8'));
+  const steps = [...src.build.matchAll(/tools\/coach-glb\/(\w+)\.py/g)].map(m => m[1]);
+  const named = new Set(src.modifications.flatMap(m => [...m.matchAll(/tools\/coach-glb\/(\w+)\.py/g)].map(x => x[1])));
+  for (const n of named) if (!['fit_outlines', 'teeth_rays', 'jaw'].includes(n)) assert.ok(steps.includes(n), n);
+  const at = n => steps.indexOf(n);
+  assert.ok(at('glb_edit') < at('mouth_open') && at('mouth_open') < at('teeth') && at('teeth') < at('mouth_closed') && at('mouth_closed') < at('recolour') && at('recolour') < at('lip_patch'), steps.join(' → '));
+  assert.ok(src.modifications.some(m => /issue 1549/.test(m) && /mouth_closed\.py/.test(m)));
+});

@@ -20,3 +20,11 @@ test('issue 1599: on a narrow phone only the scores shrink, the top bar\'s butto
   assert.doesNotMatch(css, /\.studio-actions[^{]*\{[^}]*zoom/, 'nor its buttons');
   assert.match(css, /max-width:345px\)\{body\.practice-fullscreen \.studio-top \.pose-digits\{zoom:\.5\}/);
 });
+
+// issue 1753: 367 of 522 CHANGELOG headings had no date (all after 0.19.1); CLAUDE.md asks for 「## vX.Y.Z（日期）」.
+test('issue 1753: every 0.19 CHANGELOG heading carries its date, and release.sh asks for it', () => {
+  const log = readFileSync(new URL('../CHANGELOG.md', import.meta.url), 'utf8');
+  const heads = log.match(/^## v0\.19\.\d+.*$/gm); assert.ok(heads.length > 100);
+  for (const h of heads) assert.match(h, /^## v0\.19\.\d+（20\d\d-\d\d-\d\d）$/, h);
+  assert.match(readFileSync(new URL('../scripts/release.sh', import.meta.url), 'utf8'), /\^## v\$VERSION（20/);
+});

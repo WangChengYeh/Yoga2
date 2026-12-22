@@ -1,9 +1,9 @@
-import { APP_VERSION } from '../release.js?v=0.19.147';
-import { pairedFrame, viewportDiagnostics, reportFiles, reportIsLocal } from './report-core.js?v=0.19.147';
-import { nativeSaver, saveFile, savedMessage } from '../devices/platform/save-file.js?v=0.19.147';
-import { staleFiles } from '../versioned.js?v=0.19.147';
-import { el } from '../devices/display/dom.js?v=0.19.147';
-import { hostHeaders, createHost, HOST_FILE, untilAnswer } from '../devices/net/host.js?v=0.19.147';
+import { APP_VERSION } from '../release.js?v=0.19.148';
+import { pairedFrame, viewportDiagnostics, reportFiles, reportIsLocal } from './report-core.js?v=0.19.148';
+import { nativeSaver, saveFile, savedMessage } from '../devices/platform/save-file.js?v=0.19.148';
+import { staleFiles } from '../versioned.js?v=0.19.148';
+import { el } from '../devices/display/dom.js?v=0.19.148';
+import { hostHeaders, createHost, HOST_FILE, untilAnswer } from '../devices/net/host.js?v=0.19.148';
 
 /** The window the screenshot's copy is laid out in: the stage's own size on screen, never the keyboard-shortened window. */
 export const stageWindow=rect=>({windowWidth:Math.round(rect.width),windowHeight:Math.round(rect.height)});
@@ -197,8 +197,9 @@ export function setupReportPanel({capture,endpoint,addressFile=REPORT_URL_FILE,w
   const answerButton=el(doc,'voice-reply-report');
   // #1659: like 回報問題, it says first that the report is public; only a second tap within ANSWER_CONFIRM_MS sends it.
   let confirmUntil=0;
-  answerButton?.addEventListener('click',async()=>{
+  const onAnswer=async()=>{
     if(now()>confirmUntil){confirmUntil=now()+ANSWER_CONFIRM_MS;answerButton.textContent=ANSWER_CONFIRM;later(()=>{if(now()>=confirmUntil&&answerButton.textContent===ANSWER_CONFIRM)answerButton.textContent='回報這句';},ANSWER_CONFIRM_MS);return;}
-    confirmUntil=0;answerButton.disabled=true;const got=await reportAnswer({answer:el(doc,'voice-reply')?.textContent});answerButton.textContent=got.ok?'已回報，謝謝':got.why;later(()=>{answerButton.disabled=false;answerButton.textContent='回報這句';},4000);});
-  return {reportAnswer,dispose(){disposed=true;for(const id of timers)clearTimeout(id);timers.clear();if(localURL)win.URL.revokeObjectURL(localURL);localURL=null;link.hidden=true;link.removeAttribute?.('href');}};
+    confirmUntil=0;answerButton.disabled=true;const got=await reportAnswer({answer:el(doc,'voice-reply')?.textContent});if(disposed)return;answerButton.textContent=got.ok?'已回報，謝謝':got.why;later(()=>{answerButton.disabled=false;answerButton.textContent='回報這句';},4000);};
+  answerButton?.addEventListener('click',onAnswer); // #1753: taken off in dispose(), and nothing changed once disposed
+  return {reportAnswer,dispose(){disposed=true;answerButton?.removeEventListener?.('click',onAnswer);for(const id of timers)clearTimeout(id);timers.clear();if(localURL)win.URL.revokeObjectURL(localURL);localURL=null;link.hidden=true;link.removeAttribute?.('href');}};
 }

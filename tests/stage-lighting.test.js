@@ -109,3 +109,15 @@ test('issue 1673: the baked look shows a textured material\'s texture alone (the
   applyCoachLook(studio, STUDIO_LOOK);
   assert.equal(+studio.color.r.toFixed(2), .65, 'the old Studio look is not touched');
 });
+
+// issue 1746: #1673 set every textured coach material's base colour to white, so an imported GLB's coloured baseColorFactor
+// (glTF multiplies it with the texture) was lost. Only a plain grey factor (Luna's 0.65) is reset now.
+test('issue 1746: an imported GLB with a coloured baseColorFactor keeps it; Luna\'s grey 0.65 is set to white', async () => {
+  const { applyCoachLook, isGreyFactor } = await import('../src/devices/display/coach-look.js');
+  const look = { baked: true, base: .8, shade: .2, light: [0, 0, 1] }, map = new THREE.Texture();
+  const tinted = new THREE.MeshStandardMaterial({ map, color: new THREE.Color().setRGB(1, .6, .4) });
+  applyCoachLook(tinted, look); assert.deepEqual([tinted.color.r, tinted.color.g, tinted.color.b], [1, .6, .4]);
+  const grey = new THREE.MeshStandardMaterial({ map, color: new THREE.Color().setRGB(.65, .65, .65) });
+  applyCoachLook(grey, look); assert.deepEqual([grey.color.r, grey.color.g, grey.color.b], [1, 1, 1]);
+  assert.equal(isGreyFactor(new THREE.Color().setRGB(1, 1, 1)), false);
+});

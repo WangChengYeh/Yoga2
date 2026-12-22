@@ -2,7 +2,7 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-  <key>CFBundleName</key><string>Yoga2</string>
+  <key>CFBundleName</key><string>Yoga 3D City</string>
   <key>CFBundleDisplayName</key><string>Yoga Avatar 3D City</string>
   <key>CFBundleExecutable</key><string>Yoga2</string>
   <key>CFBundleIdentifier</key><string>io.github.wangchengyeh.yoga2.mac</string>
