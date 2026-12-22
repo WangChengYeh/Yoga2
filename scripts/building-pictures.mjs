@@ -31,7 +31,10 @@ const g = new THREE.Mesh(new THREE.PlaneGeometry(30, 30).rotateX(-Math.PI / 2), 
 const look = buildingFor('${level.venue}', (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: .85, ...o })); s.add(look.group); const c = new THREE.PerspectiveCamera(35, 1, .1, 100); r.setScissorTest(true);
 [[0, 2.6, 10.5], [7.2, 4.2, 8], [0, 12, 8.5]].forEach((p, i) => { c.position.set(...p); c.lookAt(0, 1.7, 0); r.setViewport(i * W, 0, W, H); r.setScissor(i * W, 0, W, H); r.render(s, c); }); window.done = true;
 </script>`;
-const root = resolve('.'), port = 48200 + Math.floor(Math.random() * 100), debugPort = 9640 + Math.floor(Math.random() * 60), origin = `http://127.0.0.1:${port}`;
+// The page's port is the system's pick (listen 0): a random one in 48200–48299 lies in Linux's range for outgoing
+// connections, and on GitHub one was already in use (EADDRINUSE, interface 1.6 of test:building-api, b9fff9158).
+const root = resolve('.'), debugPort = 9640 + Math.floor(Math.random() * 60);
+let port = 0, origin = '';
 const chrome = findChrome();
 if (!chrome) { console.error('Set CHROMIUM_BIN to an installed Chromium/Chrome executable.'); process.exit(2); }
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.svg': 'image/svg+xml', '.wasm': 'application/wasm', '.glb': 'model/gltf-binary', '.png': 'image/png', '.mp3': 'audio/mpeg' };
@@ -42,7 +45,9 @@ const server = createServer(async (q, r) => {
   if (path.startsWith('/__shot/')) { try { const d = await readFile(join(out, path.slice(8))); r.writeHead(200, { 'content-type': 'image/jpeg' }); return r.end(d); } catch { r.writeHead(404); return r.end(); } }
   if (path.includes('..')) { r.writeHead(400); return r.end(); }
   try { const data = await readFile(join(root, path)); r.writeHead(200, { 'content-type': types[extname(path)] || 'application/octet-stream' }); r.end(data); } catch { r.writeHead(404); r.end(); }
-}).listen(port, '127.0.0.1');
+}).listen(0, '127.0.0.1');
+await new Promise((ok, no) => { server.once('listening', ok); server.once('error', no); });
+port = server.address().port; origin = `http://127.0.0.1:${port}`;
 const profile = await mkdtemp(join(tmpdir(), 'yoga2-building-'));
 const drawing = process.platform === 'darwin' ? ['--use-angle=metal'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
 const browser = spawn(chrome, ['--headless=new', `--user-data-dir=${profile}`, `--remote-debugging-port=${debugPort}`, '--no-first-run', '--no-sandbox', '--disable-dev-shm-usage', ...drawing,
