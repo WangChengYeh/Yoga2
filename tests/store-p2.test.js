@@ -19,6 +19,14 @@ test('issue 1575 the lesson panel says it is not medical advice before a lesson 
 test('issue 1575 the full screen (the app\'s only screen) shows the safety line on the bottom bar before a lesson starts', async () => {
   const { SAFETY_LINE } = await import('../src/devices/bars/hint.js');
   const hint = readFileSync(new URL('../src/devices/bars/hint.js', import.meta.url), 'utf8');
-  assert.match(hint, /!playing\?\(frame\.index>0\|\|frame\.localTime>0\?'準備好時按繼續，跟著教練練習。':`準備好時按開始。\$\{SAFETY_LINE\}`\)/);
+  assert.match(hint, /!playing\?\(frame\.index>0\|\|frame\.localTime>0\?'準備好時按繼續，跟著教練練習。':SAFETY_LINE\)/);
   assert.match(SAFETY_LINE, /不是醫療建議/);
+});
+
+test('issue 1575 the safety line says who should ask a doctor first, in the two lines a phone has for it', async () => {
+  const { SAFETY_LINE } = await import('../src/devices/bars/hint.js');
+  for (const who of ['孕期', '高血壓', '青光眼', '受傷', '手術']) assert.ok(SAFETY_LINE.includes(who), who);
+  assert.match(SAFETY_LINE, /先問醫生/); assert.match(SAFETY_LINE, /不適就停/);
+  // 13 px in a 360 px wide phone's bar: 23 characters a line; more was cut off, and the end is 「不是醫療建議」.
+  assert.ok([...SAFETY_LINE].length <= 46, `${[...SAFETY_LINE].length} characters`);
 });

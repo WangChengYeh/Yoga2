@@ -4,8 +4,9 @@ import { frontOf } from '../display/front.js?v=0.20.1';
 import { createBars } from './index.js?v=0.20.1';
 /** How long the coach's answer stays on the hint line (#1585: in full screen nothing else showed it). */
 export const COACH_LINE_MS = 8000;
-/** #1575 (App Store 1.4.1): on the screen before a lesson starts. The bottom line is what the app's full screen shows; the side panel says it too. */
-export const SAFETY_LINE = '身體不適請隨時停止；本 App 不是醫療建議。';
+/** #1575 (App Store 1.4.1): on the screen before a lesson starts, with who should ask first. The bottom line is what the app's full screen shows,
+ *  two lines at most on a phone (a small one too), so it says nothing of 開始: the button is right under it. The side panel says it too. */
+export const SAFETY_LINE = '孕期、高血壓、青光眼、最近受傷或手術，請先問醫生。不適就停；本 App 不是醫療建議。';
 export const LESSON_TURN_MS=5000,LINE_CHARS=24;
 // A text a phone's one line holds at a time: its sentences (「；」), a long one in pieces at its commas.
 export function sentences(text=''){
@@ -22,7 +23,7 @@ export function setupHintDisplay({getCoachLine=()=>'' /* #1585: what the coach j
  function refresh(){
   if(!box||document.hidden||stopped)return;
   const hint=getHint(),frame=getFrame(),playing=isPlaying();
-  const fallback=frame.complete?'今天的練習完成了，可以休息或再練一次。':!playing?(frame.index>0||frame.localTime>0?'準備好時按繼續，跟著教練練習。':`準備好時按開始。${SAFETY_LINE}`):!isCameraActive()?`${frame.cue} 開啟相機後可觀察你的動作。`:frame.cue;
+  const fallback=frame.complete?'今天的練習完成了，可以休息或再練一次。':!playing?(frame.index>0||frame.localTime>0?'準備好時按繼續，跟著教練練習。':SAFETY_LINE):!isCameraActive()?`${frame.cue} 開啟相機後可觀察你的動作。`:frame.cue;
   const said=String(getCoachLine()||'');if(said!==lastSaid){lastSaid=said;saidAt=now();}
   const coach=said&&now()-saidAt<COACH_LINE_MS?`教練：${said}`:'';
   const message=coach||hint?.message||fallback,kind=coach?'coach':hint?.kind||'info',id=coach?`coach:${saidAt}`:hint?`${hint.context?.scope}:${hint.context?.generation}:${hint.id}:${kind}`:`course:${frame.lesson.id}:${frame.label}:${playing}`;

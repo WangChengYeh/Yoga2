@@ -129,9 +129,9 @@
 
 **狀態：第一部分完成（步驟 5）。** 現在是 `src/devices/display/`：`scene.js`（原 `practice-scene.js`：建立 renderer、鏡頭、燈光、教練模型）、`picture.js`（`createPicture()`：畫一格、畫面大小和解析度、局部視窗、離屏畫一張圖、`canvas`）、`dom.js`（`el` / `one` / `all`：查找畫面元素唯一的入口）、`lighting.js`、`stage.js`、`coach-look.js`、`practice-layout.js`、`fullscreen.js`、`fullscreen-tools.js`、`keyboard-room.js`、`loading-screen.js`、`front.js`（在前面還是在背景）、`camera-preview-layout.js`。別處不能再直接向 `document` 查元素、不能直接叫 renderer 畫圖或改大小、不能自己建立 renderer 和 OrbitControls（`tests/layers.test.js`）。
 
-例外：`update.js`（更新程式必須在其他東西都載入失敗時還能動，所以不依賴任何模組）。
+例外：`update.js`（更新程式必須在其他東西都載入失敗時還能動，所以不依賴任何模組；它的入口 `update-entry.js` 只多問「在哪個 App」，那個檔自己也不依賴別的）。App 裡版號按鈕只顯示版號，不檢查更新：App 由商店更新。
 
-畫面上的具名位置（字幕、標題、分數、提示、選項）已經獨立成「上下兩列」`devices/bars`，見下面那一節。版面的邊界量測（`observeStageInsets`）在場景鏡頭的 `framing.js`。
+畫面上的具名位置（字幕、標題、分數、提示、選項）已經獨立成「上下兩列」`devices/bars`，見下面那一節。版面的邊界量測（`observeStageInsets`）在場景鏡頭的 `framing.js`；搬進 ⋯ 選單的按鈕（正面、側面……）不算擋住畫面。
 
 另外：`awake.js`（上課、看表演時螢幕不要睡：網頁用 Wake Lock，App 叫自己的橋）、`motion.js`（人的「減少動態效果」只在這裡讀：鏡頭直接切換、不滑過去，#1600）。
 

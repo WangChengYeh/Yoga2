@@ -92,6 +92,12 @@ test('issue 1572: 「下一個」 with the lesson over (a level\'s result too) s
   assert.match(h.run('下一個'), /都做完了.*「再一次」.*「下一關」/); assert.deepEqual(h.actions, []);
 });
 
+test('issue 1786: 「檢查更新」 in a store app says the store has it, and presses nothing', () => {
+  const was = globalThis.window, h = harness(); globalThis.window = { __yoga2App: 'ios' };
+  try { h.page.elements['app-version'].disabled = true; assert.match(h.run('檢查更新'), /App 的更新在.*商店/); assert.deepEqual(h.page.clicks, []); } finally { globalThis.window = was; }
+  h.page.elements['app-version'].disabled = false; assert.match(h.run('檢查更新'), /最新版本/); assert.deepEqual(h.page.clicks, ['app-version'], 'the web page');
+});
+
 import { AI_COMMANDS, aiCommandMessages, aiCommandPhrase } from '../src/coach/talk/voice-controls.js';
 test('every AI command code runs through the same spoken rules', () => {
   for (const [code, phrase] of AI_COMMANDS) {

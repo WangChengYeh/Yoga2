@@ -1,6 +1,7 @@
 import { coachBackground } from './coach-background.js?v=0.20.1';
 import { COURSES, COURSE, LESSONS, lessonStart, courseFrame, courseOf } from '../lesson/course.js?v=0.20.1';
 import { el, one } from '../../devices/display/dom.js?v=0.20.1';
+import { inApp } from '../../devices/platform/index.js?v=0.20.1';
 
 // Every control used while practising can be said instead of tapped. Matching
 // is on the whole utterance after polite words are removed, so a sentence that
@@ -122,6 +123,7 @@ export function runControl(command, { document: doc, dispatch, getState, navigat
   }
   if (command.op === 'click') {
     const control = $(command.id);
+    if (command.id === 'app-version' && inApp()) return `現在是 ${control?.textContent || '這一版'}。App 的更新在你下載它的商店裡。`; // update.js: the button only shows it there
     // 重試聲音 has no button on screen any more (issue 219); the hidden button stays as the voice hook.
     if (!control || control.disabled || control.hidden && command.id !== 'audio-retry') return '這個功能現在沒有出現，暫時不能用。';
     control.click();
