@@ -31,6 +31,7 @@ test('issue 1498: working muscles: the side that works, the trunk on both sides,
   assert.deepEqual(workingMuscles({ muscles: [{ joint: '右膝', muscle: '股四頭肌', percent: 58 }, { joint: '腰', muscle: '豎脊肌', percent: 25 }, { joint: '左肘', muscle: '肱二頭肌', percent: 6 }, { joint: '左髖', muscle: '臀中肌', percent: 140 }] }),
     { 'Right 股四頭肌': 58, 'Left 豎脊肌': 25, 'Right 豎脊肌': 25, 'Left 臀中肌': 100 });
   assert.deepEqual(Object.keys(STRENGTH).filter((m) => !REGIONS[m]), []);
+  const side = workingMuscles(hold('side', 10)); assert.ok(side['Left 腹斜肌'] > 15 && !side['Right 腹斜肌'], 'bending to her right, only her left side glows');
 });
 
 test('issue 1498: each muscle lies on her where it is: thigh in front, hamstrings behind, the deltoid whole over the shoulder (the rig\'s own bones counted)', () => {
