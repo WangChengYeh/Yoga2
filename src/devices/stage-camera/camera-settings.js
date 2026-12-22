@@ -1,4 +1,4 @@
-export const CAMERA_FPS=[5,10,15,20,24,30,60],ANALYSIS_FPS=[1,2,3,5,10,15];
+export const CAMERA_FPS=[5,10,15,20,24,30,60],ANALYSIS_FPS=[2,3,5,10,15];
 // 相機遠近 (issue 222): how far the 3D view stands from her. 1x is the program's own framing;
 // 2x and 4x stand farther back, 0.5x and 0.25x come close (0.25x: her face).
 export const CAMERA_ZOOM=[.25,.5,1,2,4];

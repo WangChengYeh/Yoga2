@@ -109,3 +109,17 @@ test('slow motion: 慢 2× and 慢 4× run the course at half and quarter speed;
   assert.equal(state.time, 6);
   for (const speed of [2, .3, 0, -1]) assert.equal(reducePlayback(state, { type: 'speed', speed }).speed, .5);
 });
+
+test('a course or lesson chosen by the address starts once: after a reload or an update the person is back where they were (issue 787)', async () => {
+  const { pageChoice, begunURL, courseURL } = await import('../src/coach/lesson/course.js');
+  assert.deepEqual(pageChoice('?course=basic2&lesson=2', 3), { fresh: true, lesson: 1 }); assert.deepEqual(pageChoice('?course=basic2', 3), { fresh: true, lesson: null });
+  assert.deepEqual(pageChoice('?lesson=9', 3), { fresh: true, lesson: null }); assert.deepEqual(pageChoice('', 3), { fresh: false, lesson: null });
+  const begun = begunURL('https://y.test/Yoga2/?course=basic2&lesson=2&report-to=x');
+  assert.equal(new URL(begun).searchParams.get('course'), 'basic2', 'the course stays the page\'s'); assert.equal(new URL(begun).searchParams.get('report-to'), 'x');
+  const { updateURL } = await import('../src/update.js');
+  assert.deepEqual(pageChoice(new URL(updateURL(begun, '9.9.9', 1)).search, 3), { fresh: false, lesson: null }, 'an update keeps it begun');
+  const own = courseURL(begun, 'mine-c'); assert.deepEqual(pageChoice(new URL(own).search, 3), { fresh: true, lesson: null }, 'a pack uploaded then opens at its first move');
+  assert.equal(new URL(courseURL(begun)).searchParams.has('course'), false);
+  const app = (await import('node:fs')).readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  assert.match(app, /if \(choice\.fresh\) history\.replaceState\(history\.state, '', begunURL\(location\.href\)\)/); assert.match(app, /if \(at && !choice\.fresh\)/);
+});

@@ -21,7 +21,7 @@ export const JOINTS = Object.freeze([
 ]);
 export const BONES = Object.freeze([[11, 12], [11, 13], [13, 15], [15, 19], [12, 14], [14, 16], [16, 20], [11, 23], [12, 24], [23, 24],
   [23, 25], [25, 27], [27, 31], [24, 26], [26, 28], [28, 32]]);
-export const HOLD_AT = 85, CLOSE = 8, HISTORY = 360, SMOOTH = .38, VOICE_EVERY_MS = 7000, VISIBLE = .35;
+export const HOLD_AT = 85, CLOSE = 8, HISTORY = 360, SMOOTH = .38, MAX_STEP_S = 1.5 /* the most one reading adds to the seconds held: the camera is read about 3 times a second, not 30 */, VOICE_EVERY_MS = 7000, VISIBLE = .35;
 
 // Its eight poses: how long to hold, breathing, what it trains, the cue and what to look out for. Yoga2's courses
 // read them by name (山式 …) where a move is one of these.
@@ -208,12 +208,15 @@ export function createPoseCompare({ now = () => performance.now() } = {}) {
   // once a second, each limb of the ideal skeleton and of the person as seen, over the person's trunk; the last LENGTH_LOG of them.
   const lengthLog = []; let lastLength = -Infinity, firstTime = null;
   let finished = null;  // the move just done: its curve and seconds, given after it (「時間軸的分數也是做完給的」)
-  const reset = () => { if (history.length >= 10) finished = { key: scope, at: last, ...tally(history, held) }; user = null; last = null; held = 0; history = []; latest = null; };
+  // The move is over (another began, or the course ended on it): its words, and the count starts from nothing.
+  const finish = () => { if (history.length >= 10) finished = { key: scope, at: last, ...tally(history, held) }; held = 0; history = []; };
+  const reset = () => { finish(); user = null; last = null; latest = null; };
   return {
     /** landmarks: the person's (MediaPipe); coach: her points (skeleton.js); key: the lesson and move (a new one starts over). */
     /** aspect: the camera picture's width over height; angles and lengths are measured in a square picture. */
     /** side: the lesson is filmed from the side (lesson.side, a floor lesson). */
-    update(landmarks, coach, key = null, time = now(), aspect = 1, capturedAt = null, side = false) {
+    /** doing: the lesson plays; paused, she is compared but no seconds and no curve are counted. */
+    update(landmarks, coach, key = null, time = now(), aspect = 1, capturedAt = null, side = false, doing = true) {
       if (capturedAt != null && Number.isFinite(capturedAt)) latency = Math.max(0, time - capturedAt);
       if (since == null) since = time; else { frames++; if (time - since >= 1000) { fps = frames * 1000 / (time - since); frames = 0; since = time; } }
       if (key !== scope) { reset(); scope = key; }
@@ -222,9 +225,8 @@ export function createPoseCompare({ now = () => performance.now() } = {}) {
       user = smooth(user, raw);
       const seen = square(user, aspect); learnLengths(lengths, seen);
       const target = side ? faceLike(front, seen) : front;
-      const ev = evaluate(seen, target), dt = last == null ? 0 : Math.min(.1, (time - last) / 1000); last = time;
-      if (ev.score >= HOLD_AT) held += dt;
-      history.push(ev.score); if (history.length > HISTORY) history.shift();
+      const ev = evaluate(seen, target), dt = last == null ? 0 : Math.min(MAX_STEP_S, (time - last) / 1000); last = time;
+      if (doing) { if (ev.score >= HOLD_AT) held += dt; history.push(ev.score); if (history.length > HISTORY) history.shift(); }
       const ideal = idealCoach(target, seen, lengths);
       if (firstTime == null) firstTime = time;
       if (time - lastLength >= 1000) { lastLength = time; const row = limbLengths(ideal, seen); if (row) { lengthLog.push({ t: Math.round((time - firstTime) / 100) / 10, key: scope, ...row }); if (lengthLog.length > LENGTH_LOG) lengthLog.shift(); } }
@@ -236,7 +238,7 @@ export function createPoseCompare({ now = () => performance.now() } = {}) {
       const h = latest?.hint; if (!h || h.close || time - lastVoice < VOICE_EVERY_MS) return null;
       lastVoice = time; return latest.worst.j.cue;
     },
-    reset,
+    reset, finish,
     get latest() { return latest; },
     /** The move just done: { key, average, best, held, curve }, or null. */
     get finished() { return finished; },

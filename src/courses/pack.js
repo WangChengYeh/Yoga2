@@ -147,6 +147,8 @@ export function readPack(input, { taken = { ids: new Set(), names: new Set() } }
   });
   const byId = new Map(lessons.map((l) => [l.id.slice(packId.length + 1), l.id]));
   if (byId.size !== lessons.length) fail('lessons：有兩個動作用了同一個 id。');
+  const used = lessons.find((l) => taken.lessons?.has(l.id)); // pack 「reach」 with 「behind」 is the built-in reach-behind
+  if (used) fail(`動作的 id「${used.id}」已經有了：課程包的 id 或動作的 id 換一個。`);
   const seen = new Set();   // course ids of this pack (issue 688: two courses with one id were both taken)
   const courses = pack.courses.map((c, i) => {
     const where = `第 ${i + 1} 個課程`, courseId = `${packId}-${id(c?.id, where)}`, name = text(c.name, 20, `${where} name`);

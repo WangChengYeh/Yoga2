@@ -58,7 +58,7 @@ the lesson asks nothing of legs or chest, so long legs or a phone to one side ar
 
 All angles are **frontal image-plane** observations. X coordinates are scaled by the camera aspect ratio before angle calculations. World-space MediaPipe estimates are reserved for avatar retargeting, not silently mixed into 2D comparison. A single front view cannot validate 3D anatomical angles, depth, inward/outward rotation, forward knee bending, or the depth of chest opening. No safety/correctness verdict is issued.
 
-The current conservative framing gate requires one person, visible/present major joints including feet, enough light, front orientation, a useful image size and no required joint near the frame edge. Unknown, low-confidence, cropped, multiple-person, degenerate, future or >1.5-second-old inputs produce **no correction**. Partial upper-body display in Debug remains available; it does not make a partial body valid for evaluation.
+The current conservative framing gate requires one person, visible/present major joints including feet, enough light, front orientation, a useful image size and no required joint near the frame edge. A second person counts only when found in every reading for a second, three readings or more (`createCompany` in `seen.js`, #1797); until then the judging goes on with the first. The debug bundle's `camera.people` has how often the model found two, how many were kept, and their joints. Unknown, low-confidence, cropped, multiple-person, degenerate, future or >1.5-second-old inputs produce **no correction**. Partial upper-body display in Debug remains available; it does not make a partial body valid for evaluation.
 
 ## Targets and output
 
@@ -75,7 +75,9 @@ These are prototype tolerances, not validated coaching or clinical thresholds. P
 
 Output schema 1 includes `source`, `inputMirrored`, `status`, `capturedAt`, `evaluatedAt`, `expiresAt`, `confidence`, `target`, `metrics`, and `hints`. Each hint has code, anatomical joint, severity, confidence, measured value, target, error, active tolerance, TTL, expiry and short text. TTL is bounded by **capture time +1500 ms**, not processing completion. Minimum required-joint visibility/presence supplies confidence; it is not a calibrated probability of correctness.
 
-Three distinct agreeing samples spanning at least 450 ms confirm the full set of hints. Confirmed hints use a narrower exit threshold to avoid threshold flicker. A changed candidate immediately clears old text/hints while stabilizing. Unknown data, duplicate/out-of-order captures, >1200 ms sample gaps, backward clocks or course window/play state changes reset confirmation. The panel also discards results from an old capture context. Corrected observations clear the previous correction and become matched after confirmation. No stale correction or praise is retained while waiting.
+Three distinct agreeing samples spanning at least 450 ms confirm the full set of hints. Confirmed hints use a narrower exit threshold to avoid threshold flicker. A changed candidate immediately clears old text/hints while stabilizing. Unknown data, duplicate/out-of-order captures, >1200 ms sample gaps, backward clocks or course window/play state changes reset confirmation. The panel also discards results from an old capture context. Corrected observations clear the previous correction and become matched after confirmation. No stale correction or praise is retained while waiting. Analysis never runs under 2 FPS (`MIN_ANALYSIS_FPS`), or three fresh samples would never come together.
+
+The seconds held (「保持 N 秒」, `pose-compare.js`) are real seconds, counted only while the lesson plays. A move's result is given when the next move begins or when the course ends on it.
 
 ## App integration and diagnostics
 

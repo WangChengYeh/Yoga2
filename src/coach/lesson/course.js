@@ -15,10 +15,10 @@ export function mergePacks(texts, { courses = BUILT_IN_COURSES, lessons = BUILT_
     try {
       const packId = JSON.parse(text)?.id, old = allCourses.filter((c) => c.pack === packId);
       const keep = allCourses.filter((c) => c.pack !== packId);
-      const pack = readPack(text, { taken: { ids: new Set(keep.map((c) => c.id)), names: new Set(keep.map((c) => c.name)) } });
-      const oldLessons = new Set(list.find((p) => p.id === pack.id)?.lessonIds || packs.find((p) => p.id === pack.id)?.lessons.map((l) => l.id) || []);
+      const oldLessons = new Set(list.find((p) => p.id === packId)?.lessonIds || packs.find((p) => p.id === packId)?.lessons.map((l) => l.id) || []);
+      for (const c of old) for (const id of c.lessons) if (id.startsWith(`${packId}-`)) oldLessons.add(id);
+      const pack = readPack(text, { taken: { ids: new Set(keep.map((c) => c.id)), names: new Set(keep.map((c) => c.name)), lessons: new Set(Object.keys(allLessons).filter((id) => !oldLessons.has(id))) } });
       for (const id of oldLessons) delete allLessons[id];
-      for (const c of old) for (const id of c.lessons) if (id.startsWith(`${pack.id}-`)) delete allLessons[id];
       for (const l of pack.lessons) allLessons[l.id] = l;
       allCourses = [...keep, ...pack.courses];
       const entry = { id: pack.id, name: pack.name, builtIn: packs.some((p) => p.id === pack.id), uploaded: true, courses: pack.courses.map((c) => c.name), courseIds: pack.courses.map((c) => c.id), lessonIds: pack.lessons.map((l) => l.id) };
@@ -39,7 +39,18 @@ export function checkPack(text) {
   if (result.errors.length > merged.errors.length) throw new Error(result.errors.at(-1).message);
   return result.packs.find((p) => p.id === JSON.parse(text).id);
 }
-// The course is chosen by the page address (?course=basic2); changing it reloads the page.
+// The course is chosen by the page address (?course=basic2, &lesson=3); changing it reloads the page. A choice is carried out
+// once: begunURL() marks it (the course stays the page's, the lesson goes), so a reload or an update goes back to where the
+// person was (issue 787) and does not start that lesson again.
+const BEGUN = 'begun';
+/** → { fresh, lesson: index or null }: what the address asks to start now. */
+export function pageChoice(search, count = LESSONS.length) {
+  const q = new URLSearchParams(search), n = Number(q.get('lesson')), fresh = !q.has(BEGUN) && (q.has('course') || q.has('lesson'));
+  return { fresh, lesson: fresh && Number.isInteger(n) && n >= 1 && n <= count ? n - 1 : null };
+}
+export function begunURL(href) { const url = new URL(href); url.searchParams.delete('lesson'); url.searchParams.set(BEGUN, '1'); return url.href; }
+/** The address of a course chosen now, from this one; null: the first course. */
+export function courseURL(href, course = null) { const url = new URL(href); for (const k of ['course', 'lesson', BEGUN]) url.searchParams.delete(k); if (course) url.searchParams.set('course', course); return url.href; }
 const requested = typeof globalThis.location?.search === 'string' ? new URLSearchParams(globalThis.location.search).get('course') : null;
 const PAGE_COURSE = COURSES.find((course) => course.id === requested) || COURSES[0];
 // The course in use. A level of 娛樂模式 swaps in its own lessons for a while (useCourse) and
@@ -72,7 +83,7 @@ const smooth = new WeakMap();
 // mirror picture. coachMotionAt is what Luna does: motionAt with left and right changed over. A floor lesson is filmed
 // from the side and is not turned round.
 export function mirrorMotion(m) {
-  if (!m || m.floor?.on > 0) return m;
+  if (!m) return m;
   const o = { ...m };
   for (const k of ['left', 'right']) if (m.left || m.right) o[k] = m[k === 'left' ? 'right' : 'left'];
   for (const k of ['feet', 'tree']) if (m[k]) o[k] = { ...m[k], left: m[k].right, right: m[k].left };
@@ -80,7 +91,9 @@ export function mirrorMotion(m) {
   if (m.lunge) o.lunge = { ...m.lunge, front: m.lunge.front === 'left' ? 'right' : m.lunge.front === 'right' ? 'left' : m.lunge.front };
   return o;
 }
-export const coachMotionAt = (id, time) => mirrorMotion(motionAt(id, time));
+// One answer for the whole lesson (lesson.side, as the comparison asks it): by the moment, a lesson that stands and then lies down
+// had her change her front foot halfway and the person judged against the wrong side.
+export const coachMotionAt = (id, time) => ALL_LESSONS[id]?.side ? motionAt(id, time) : mirrorMotion(motionAt(id, time));
 export function motionAt(id, time) {
   const lesson = ALL_LESSONS[id];
   if (!lesson) throw new Error(`Unknown movement: ${id}`);
@@ -98,10 +111,10 @@ export const SIDE_TURN = 55 * DEG;
 // On the floor (下犬式、貓牛式…, issue 1464) the phone is at the person's side, so the coach turns all the way: 90°.
 export const FLOOR_TURN = 90 * DEG;
 export function coachTurn(motion) {
-  if (motion?.floor?.on > 0) return FLOOR_TURN * Math.min(1, motion.floor.on);
+  const floor = FLOOR_TURN * Math.max(0, Math.min(1, motion?.floor?.on || 0)); // going down from a lunge she turns on, she does not turn back first
   const lunge = motion?.lunge && !motion.lunge.wide ? (motion.lunge.stride || 0) / (30 * DEG) : 0;
   const depth = Math.max((motion?.fold || 0) / (45 * DEG), (motion?.knee || 0) / (45 * DEG), lunge);
-  return SIDE_TURN * Math.max(0, Math.min(1, depth));
+  return Math.max(floor, SIDE_TURN * Math.max(0, Math.min(1, depth)));
 }
 export function cueAt(id, time) { return ALL_LESSONS[id].cue(time); }
 

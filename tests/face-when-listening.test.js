@@ -16,7 +16,7 @@ test('the frame processor runs the face model only when asked for the mouth', as
 
 test('the wish goes from the app (microphone wanted) through the camera session and the worker', () => {
   const read = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
-  assert.match(read('src/app.js'), /setupPosePanel\(\{mouthWanted:\(\)=>Boolean\(voicePanel\?\.mediaStatus\?\.wanted\)/);
+  assert.match(read('src/app.js'), /setupPosePanel\(\{mouthWanted:\(\)=>mouthWanted\(\{listening:voicePanel\?\.mediaStatus\?\.wanted,/);
   assert.match(read('src/coach/watch/pose-panel.js'), /createSession\(\{wantFace:mouthWanted,/);
   // The camera session and the engine are run, not read (issue 1751): below and in tests/pose-engine.test.js.
   assert.match(read('src/coach/watch/pose-worker.js'), /face: data\.face !== false/);

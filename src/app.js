@@ -56,7 +56,7 @@ import { createPracticeView } from './devices/stage-camera/practice-view.js?v=0.
 import { createBars } from './devices/bars/index.js?v=0.20.1';
 import { createLoadingScreen } from './devices/display/loading-screen.js?v=0.20.1';
 import { setupFullscreen } from './devices/display/fullscreen.js?v=0.20.1';
-import { LESSONS, COURSE, COURSE_DURATION, courseFrame, createPlayback, reducePlayback, useCourse, motionAt, coachTurn, coachMotionAt } from './coach/lesson/course.js?v=0.20.1';
+import { LESSONS, COURSE, COURSE_DURATION, courseFrame, createPlayback, reducePlayback, useCourse, motionAt, coachTurn, coachMotionAt, pageChoice, begunURL } from './coach/lesson/course.js?v=0.20.1';
 import { headTilt, chestUpright } from './coach/model/head-tilt.js?v=0.20.1';
 import { createCodeFiles, isCodeLoadFailure } from './devices/code/index.js?v=0.20.1';
 import { createLessonPanel } from './coach/lesson/panel.js?v=0.20.1';
@@ -70,7 +70,7 @@ import { crouched } from './coach/roam/play-motion.js?v=0.20.1';
 import { setupPlayMode } from './coach/roam/play-mode.js?v=0.20.1';
 import { setupLevels } from './flow/play-levels.js?v=0.20.1';
 import { createSoundOut } from './devices/sound-out/index.js?v=0.20.1';
-import { createMic, createHearing, micNeeded } from './devices/mic/index.js?v=0.20.1';
+import { createMic, createHearing, micNeeded, mouthWanted } from './devices/mic/index.js?v=0.20.1';
 import { captureRest } from './coach/show/show-rig.js?v=0.20.1';
 import { versioned } from './versioned.js?v=0.20.1';
 import { el, one, all } from './devices/display/dom.js?v=0.20.1';
@@ -327,12 +327,13 @@ async function init() {
     for (const id of ['play', 'restart', 'seek', 'stage-play']) $(id).disabled = false;
     lessonPanel.enable(true);
     // A course or lesson chosen on another page (its own address): it starts as soon as she is ready.
-    { const q = new URLSearchParams(location.search), n = Number(q.get('lesson'));
-      if (Number.isInteger(n) && n >= 1 && n <= LESSONS.length) startLesson(n - 1); else if (q.has('course')) dispatch({ type: 'play' }); }
+    const choice = pageChoice(location.search);
+    if (choice.lesson !== null) startLesson(choice.lesson); else if (choice.fresh) dispatch({ type: 'play' });
+    if (choice.fresh) history.replaceState(history.state, '', begunURL(location.href)); // once: a reload goes back to where she was
     syncPlayback(); syncTime();
     // Back after a restart for a level that would not load (issue 627): go there again.
     // Back after an update or a reload: in the street she stands where she stood (issue 787).
-    { const at = codeFiles.takePlace(), q = new URLSearchParams(location.search); if (at && !q.has('lesson') && !q.has('course')) { levels.standOnMap(at); runtimeLog.record('play-mode', { phase: 'kept-place' }); } codeFiles.keepPlace(() => levels.whereOnMap()); const view = codeFiles.takeView(); if (view) { stageCamera.person.set(view); runtimeLog.record('play-mode', { phase: 'kept-view' }); } codeFiles.keepView(() => stageCamera.person.value); }
+    { const at = codeFiles.takePlace(); if (at && !choice.fresh) { levels.standOnMap(at); runtimeLog.record('play-mode', { phase: 'kept-place' }); } codeFiles.keepPlace(() => levels.whereOnMap()); const view = codeFiles.takeView(); if (view) { stageCamera.person.set(view); runtimeLog.record('play-mode', { phase: 'kept-view' }); } codeFiles.keepView(() => stageCamera.person.value); }
     { const resume = codeFiles.takeResume(); if (resume?.level) { const l = levels.state.levels.find(x => x.id === resume.level); if (l) { runtimeLog.record('code-load', { phase: 'resumed', code: l.id }); setTimeout(() => levels.command({ name: 'go_level', arguments: { number: l.number } }), 1500); } } }
     console.info(`Yoga2: model ready in ${((performance.now() - started) / 1000).toFixed(2)}s`);
   }
@@ -421,7 +422,7 @@ $('coach-skeleton-toggle').addEventListener('change',()=>{if(!$('coach-skeleton-
 setupPackPanel();
 const fullscreenTools=setupFullscreenTools({document});
 const fullscreen=setupFullscreen({document,window,startActive:true,only:true,native:!inApp(),nativeOnFirstTap:!inApp(),onChange:active=>{fullscreenTools.setActive(active);resize(true);}});
-posePanel = setupPosePanel({mouthWanted:()=>Boolean(voicePanel?.mediaStatus?.wanted) /* #1592 */,inShow:()=>Boolean(levels?.drivesCoach()) /* SHOW_GAP */,coachPoints:()=>{if(!state.ready||!coachSkeletonSource)return null;const s=coachSkeletonSource(),f=coachSkeletonSource.fingers?.()||{};for(const i in f)s.points[i]=f[i];return s;} /* issue 1445: her 17 points and her fingers */,scheduler,onZoomChange:cameraZoomChanged,onFailure:(module,code,data)=>{failureLog.record(module,code,data);if(module==='camera'&&isCodeLoadFailure(data?.error))cameraCodeFailed();},onHintChange:()=>{hintDisplay?.refresh();voicePanel?.refreshHints?.();},onEvaluationTiming:(start,end)=>taskLog.record('evaluation.cpu',start,end),getCaps:()=>adaptive.caps,onSourceFrame:()=>taskLog.point('camera.frame'),onTiming:d=>{if(d.durationMs>1000)adaptive.pressure('cpu','vision-latency');adaptive.recordCPU(Math.max(0,Number(d.timings?.poseMs)||0));if(d.accepted)taskLog.point('vision.frame');let end=performance.now();for(const [key,kind] of [['maskMs','mask.cpu'],['portraitMs','portrait.cpu'],['poseMs','pose.cpu'],['copyMs','copy.cpu']]){const ms=d.timings[key];if(Number.isFinite(ms)&&ms>=0){taskLog.record(kind,end-ms,end);end-=ms;}}},onObservation:(data,observation,stable)=>activityLog.pose(data,observation,stable),onRuntime:recordActivity,  onMediaState:()=>defaultMedia?.refresh(), getFrame: () => courseFrame(state.time), isPlaying: () => state.playing, isPowerSaving: () => state.powerSaving });
+posePanel = setupPosePanel({mouthWanted:()=>mouthWanted({listening:voicePanel?.mediaStatus?.wanted,wished:defaultMedia?.micWish,needed:micNeed}) /* #1592; devices/mic/rules.js */,inShow:()=>Boolean(levels?.drivesCoach()) /* SHOW_GAP */,coachPoints:()=>{if(!state.ready||!coachSkeletonSource)return null;const s=coachSkeletonSource(),f=coachSkeletonSource.fingers?.()||{};for(const i in f)s.points[i]=f[i];return s;} /* issue 1445: her 17 points and her fingers */,scheduler,onZoomChange:cameraZoomChanged,onFailure:(module,code,data)=>{failureLog.record(module,code,data);if(module==='camera'&&isCodeLoadFailure(data?.error))cameraCodeFailed();},onHintChange:()=>{hintDisplay?.refresh();voicePanel?.refreshHints?.();},onEvaluationTiming:(start,end)=>taskLog.record('evaluation.cpu',start,end),getCaps:()=>adaptive.caps,onSourceFrame:()=>taskLog.point('camera.frame'),onTiming:d=>{if(d.durationMs>1000)adaptive.pressure('cpu','vision-latency');adaptive.recordCPU(Math.max(0,Number(d.timings?.poseMs)||0));if(d.accepted)taskLog.point('vision.frame');let end=performance.now();for(const [key,kind] of [['maskMs','mask.cpu'],['portraitMs','portrait.cpu'],['poseMs','pose.cpu'],['copyMs','copy.cpu']]){const ms=d.timings[key];if(Number.isFinite(ms)&&ms>=0){taskLog.record(kind,end-ms,end);end-=ms;}}},onObservation:(data,observation,stable)=>activityLog.pose(data,observation,stable),onRuntime:recordActivity,  onMediaState:()=>defaultMedia?.refresh(), getFrame: () => courseFrame(state.time), isPlaying: () => state.playing, isPowerSaving: () => state.powerSaving });
 // The apps' self-tests read the camera and pose state from here (nothing is sent anywhere).
 window.__yoga2Camera = () => posePanel.diagnostics;
 window.__yoga2Mouth = (say) => (say && voicePanel?.say(say), { ...(voicePanel?.mouth || { supported: false, amount: 0 }), speaking: Boolean(voicePanel?.speaking) }); // issue 1347: her mouth while she speaks; a test may hand her a line

@@ -14,7 +14,7 @@ export function createFrameProcessor({ detector, face=null, onStage=()=>{}, now=
         const timings={poseMs:now()-poseAt};let jawOpen=null;
         // The mouth (microphone gate): a face model that fails leaves the pose working, the mouth unknown.
         if(face&&wantFace){enter('face-inference');const faceAt=now();try{jawOpen=jawOpenOf(face.detectForVideo(source,timestamp));}catch{jawOpen=null;}timings.faceMs=now()-faceAt;}
-        enter('idle');const who=people(result.landmarks||[]);return {landmarks:who.map(i=>result.landmarks[i]),worldLandmarks:who.map(i=>result.worldLandmarks?.[i]).filter(Boolean),jawOpen,timings}; // the same person twice is one (seen.js people, issue 1797)
+        enter('idle');const who=people(result.landmarks||[]);return {found:result.landmarks?.length||0,landmarks:who.map(i=>result.landmarks[i]),worldLandmarks:who.map(i=>result.worldLandmarks?.[i]).filter(Boolean),jawOpen,timings}; // the same person twice is one (seen.js people, issue 1797)
       }
       finally{result.close();}
     },

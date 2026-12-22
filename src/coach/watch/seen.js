@@ -24,3 +24,24 @@ export function people(poses = []) {
   }
   return kept.map(k => k.i);
 }
+
+// A ghost comes for a frame or two, a person stays (issue 1797): a second one is somebody only when found in every reading for
+// COMPANY.ms, COMPANY.frames of them or more. Until then the first one is the person, and the judging goes on.
+export const COMPANY = Object.freeze({ ms: 1000, frames: 3 });
+export function createCompany({ ms = COMPANY.ms, frames = COMPANY.frames } = {}) {
+  let since = null, row = 0; const count = { readings: 0, foundTwo: 0, countedTwo: 0, together: 0, last: null };
+  return {
+    /** One reading (landmarks, worldLandmarks already past people(); found: how many the model gave) → the same with who counts. */
+    of(data, now) {
+      const poses = data.landmarks || [], more = poses.length > 1;
+      count.readings++; if ((data.found ?? poses.length) > 1) count.foundTwo++; if (more) count.countedTwo++;
+      count.last = { found: data.found ?? poses.length, kept: poses.length, joints: poses.map(p => (p || []).filter(usableJoint).length) };
+      if (!more) { since = null; row = 0; return data; }
+      since ??= now; row++;
+      if (row >= frames && now - since >= ms) { count.together++; return data; }
+      return { ...data, landmarks: poses.slice(0, 1), worldLandmarks: data.worldLandmarks?.slice(0, 1) };
+    },
+    reset() { since = null; row = 0; },
+    get diagnostics() { return { ...count }; },
+  };
+}

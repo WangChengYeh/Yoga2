@@ -137,3 +137,14 @@ test('issue 380: 回報問題 and the line after it are commands, never sentence
   assert.equal(classifyControl('回報問題').op, 'report-ask');
   assert.equal(classifyControl('回報問題，教練不見了').op, 'report');
 });
+
+test('issue 1401: 「換另一堂課」 while a level or Yoga teaches a course goes to the next one, not to the same one again', async () => {
+  // The very module voice-controls.js reads (a module is one per address, its version too): the course in use is its state.
+  const { COURSES, useCourse } = await import(`../src/coach/lesson/course.js?v=${JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version}`);
+  try {
+    useCourse({ ...COURSES[1], id: 'level:hall-1', from: COURSES[1].id });
+    assert.equal(classifyControl('換另一堂課').id, COURSES[2].id);
+    const went = []; const say = runControl({ op: 'course', id: COURSES[1].id }, { document: { getElementById: () => null }, dispatch() {}, getState: () => ({ ready: true }), navigate: u => went.push(u) });
+    assert.equal(say, `現在就是${COURSES[1].name}。`); assert.deepEqual(went, []);
+  } finally { useCourse(null); }
+});
