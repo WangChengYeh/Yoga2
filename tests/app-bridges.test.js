@@ -66,3 +66,8 @@ test('issue 1596: a slow model download is told about every second, not every 20
   assert.doesNotMatch(kt + swift + cs, /20_000_000/);
   assert.match(kt, /if \(done != last\) \{ last = done;/); assert.match(swift, /timeIntervalSince\(told\) >= 1/); assert.match(cs, /TickCount64 - told >= 1000/);
 });
+
+test('issue 1656: the Mac app opens the file panel for the page\'s file inputs, and the sandbox lets it read what was picked', () => {
+  assert.match(read('mac/Yoga2/main.swift'), /runOpenPanelWith parameters: WKOpenPanelParameters, initiatedByFrame frame: WKFrameInfo,\s*completionHandler: @escaping \(\[URL\]\?\) -> Void\) \{[\s\S]{0,400}answer == \.OK \? panel\.urls : nil/);
+  assert.match(read('mac/Yoga2.entitlements'), /com\.apple\.security\.files\.user-selected\.read-only<\/key><true\/>/);
+});

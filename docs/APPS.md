@@ -219,7 +219,7 @@ the person's own machine.
 3. `mac/sign.sh app-store` → `.pkg` → upload with Transporter; or
    `mac/sign.sh developer-id` (signs, notarizes, staples).
 4. The app runs in the App Sandbox (`mac/Yoga2.entitlements`: camera,
-   microphone, local server, Downloads).
+   microphone, local server, Downloads, reading a file the person picks).
 
 **Google Play** (Play Console, USD 25 once)
 
