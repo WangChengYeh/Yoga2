@@ -4,13 +4,13 @@
 // show goes on from that spot with nothing jumping (its keys say where she is: it cannot go on from another place).
 // Her steps are the shows' own (show-kit/perform.js): one way of walking everywhere. Where she may go is the physical world
 // only: a floor under the finger about as high as she stands, no wall or thing between, stopping short of it.
-import { performer } from '../../show-kit/perform.js?v=0.19.153';
-import { POSES } from '../../show-kit/poses.js?v=0.19.153';
-import { fillKeys, at } from '../../show-kit/story.js?v=0.19.153';
+import { performer } from '../../show-kit/perform.js?v=0.19.154';
+import { POSES } from '../../show-kit/poses.js?v=0.19.154';
+import { fillKeys, at } from '../../show-kit/story.js?v=0.19.154';
 
 export const WALK = Object.freeze({ speed: 1.1, turn: .5, look: 1.2, clear: .35, step: .35, least: .4 });
 const UP = .7; // a face this upright is a floor
-export const MOST_STEP = .1; // s: the most her walk moves on in one frame
+export const MOST_STEP = .5; // s: the most her walk moves on in one frame (a page drawing 2 frames a second still walks at her pace)
 
 /** The keys of the walk: turn to it, walk there, stand, turn back, walk back, turn as she stood. x, z, face in the show's own metres and degrees. */
 export function asideKeys(from, to, { speed, turn, look } = WALK) {
