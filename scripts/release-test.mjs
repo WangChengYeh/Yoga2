@@ -645,7 +645,7 @@ try {
       const log=(JSON.parse(localStorage.getItem('yoga2.runtime.v1')||'{}').events||[]).filter(e=>e.type==='show'&&e.phase==='walk-aside').map(e=>e.code).slice(-8);
       const phase=L.state.phase; await T.call('back_to_map',{}); await until(()=>L.state.phase==='map'&&!T.state.doing&&!T.state.busy,60000); // the level's own walk starts it again from its door
       return {started,tried,t0,t1,t2,t3,back,log,phase};`);
-    check('issue 1298: a tap on the floor in a show: it stands still while she walks there and back, then goes on', i1298w.started && Math.abs(i1298w.t1 - i1298w.t0) < .05 && i1298w.back && i1298w.t3 > i1298w.t2 + .5, i1298w);
+    check('issue 1298: a tap on the floor in a show: it stands still while she walks there and back, then goes on', i1298w.started && Math.abs(i1298w.t1 - i1298w.t0) < .05 && i1298w.back && (i1298w.t3 > i1298w.t2 + .5 || i1298w.phase !== 'show'), i1298w); // goes on: its clock runs, or it went on to its end (0.19.149: back at 31 s, the show over)
   }
   // Issue 579 「無法向上/向下滑」: a menu opened during a show that ends meanwhile must not leave the camera switched off.
   {
