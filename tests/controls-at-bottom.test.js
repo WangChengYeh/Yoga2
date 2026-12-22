@@ -13,7 +13,7 @@ test('issue 583: in a show and at the result the level\'s bar is at the bottom, 
   assert.match(buttons, /margin-left:auto/);
   // The same place and size as the lesson's 暫停 (.stage-playback button).
   const pause = /\.stage-playback button\{([^}]*)\}/.exec(css)[1], skip = /\.level-panel:is\(\[data-phase="show"\],\[data-phase="result"\],\[data-phase="choose"\]\) \.level-buttons button\{([^}]*)\}/.exec(css)[1];
-  for (const rule of ['padding:11px 15px', 'border-radius:10px', 'font-size:14px']) { assert.ok(pause.includes(rule), `暫停 ${rule}`); assert.ok(skip.includes(rule), `跳過 ${rule}`); }
+  for (const rule of ['padding:11px 15px', 'border-radius:10px', 'font-size:0.875rem']) { assert.ok(pause.includes(rule), `暫停 ${rule}`); assert.ok(skip.includes(rule), `跳過 ${rule}`); }
 });
 
 test('issue 583: the show\'s subtitles stay above the bar', () => {
