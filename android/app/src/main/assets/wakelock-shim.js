@@ -28,5 +28,8 @@
     },
   };
   Object.defineProperty(window.navigator, 'wakeLock', { value: wakeLock, configurable: true });
+  // #1745: a new page holds no lock: a page reloaded in a lesson left the last page's keep-screen-on (the iPhone and Mac apps
+  // tell their window once on a new page; so does this).
+  tell();
   window.document?.addEventListener?.('visibilitychange', () => { if (window.document.visibilityState === 'hidden') for (const lock of [...held]) lock.release(); });
 })();

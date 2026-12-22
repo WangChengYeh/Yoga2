@@ -40,6 +40,7 @@ final class TtsBridge implements TextToSpeech.OnInitListener {
     private boolean firstOk;
 
     @Override public void onInit(int status) {
+        if (released) { try { tts.shutdown(); } catch (Exception ignored) { } return; }
         boolean ok = status == TextToSpeech.SUCCESS;
         if (others == null) {                       // the phone's default engine
             first = tts; firstOk = ok; others = new java.util.ArrayList<>();
@@ -101,7 +102,14 @@ final class TtsBridge implements TextToSpeech.OnInitListener {
 
     @JavascriptInterface public void cancel() { main.post(() -> { speaking = false; if (ready) tts.stop(); }); }
 
-    void release() { ready = false; tts.shutdown(); }
+    /** #1745: closed while other engines were being tried: the default one (first) is shut down too, and an engine that
+     *  answers after the close is shut down at its answer. */
+    private volatile boolean released;
+    void release() {
+        released = true; ready = false;
+        try { tts.shutdown(); } catch (Exception ignored) { }
+        if (first != null && first != tts) try { first.shutdown(); } catch (Exception ignored) { }
+    }
 
     private void send(String id, String type, String error) {
         try {

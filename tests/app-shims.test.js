@@ -178,10 +178,12 @@ test('issue 1663: Android keeps the screen awake only while the page holds a wak
   // The page's own module, unchanged, drives it the way it drives a browser's lock.
   const { createAwake } = await import('../src/devices/display/awake.js');
   const awake = createAwake({ window: w, document });
+  // Issue 1745: a new page (reloaded in a lesson) holds no lock: it says so at once, so the last page's keep-screen-on goes.
+  assert.deepEqual(kept, [false], 'issue 1745: a new page lets the last page\'s keep-screen-on go');
   awake.set(true); await new Promise(r => setTimeout(r));
-  assert.deepEqual(kept, [true], 'a lesson plays: kept awake');
+  assert.deepEqual(kept, [false, true], 'a lesson plays: kept awake');
   awake.set(false); await new Promise(r => setTimeout(r));
-  assert.deepEqual(kept, [true, false], 'paused: the phone locks as usual again');
+  assert.deepEqual(kept, [false, true, false], 'paused: the phone locks as usual again');
   // Hidden: let go, as a browser does; asked again when back (awake.js).
   awake.set(true); await new Promise(r => setTimeout(r));
   document.visibilityState = 'hidden'; for (const fn of listeners.visibilitychange) fn();
