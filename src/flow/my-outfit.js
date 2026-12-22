@@ -2,13 +2,13 @@
 // saves the coach's picture, has an AI of their own dress it anew, sends that one picture to our host under an ID made here (64 random bits, kept
 // on this device only), and when the host has made the GLB (minutes) it is fetched by that ID and becomes the coach. This module owns that job:
 // what was sent, how far it is, taking the result. Changing the coach is coach-glb.js's.
-import { COACHES, coachFile, MINE } from '../coach/model/coaches.js?v=0.19.157';
-import { net as theNet } from '../devices/net/index.js?v=0.19.157';
-import { createHost } from '../devices/net/host.js?v=0.19.157';
-import { pickPicture } from '../devices/display/pick-picture.js?v=0.19.157';
-import { saveFile, savedMessage } from '../devices/platform/save-file.js?v=0.19.157';
-import { createCoachSwitch } from '../coach/model/coach-glb.js?v=0.19.157';
-import { stringOf, playerId } from '../devices/net/player.js?v=0.19.157';
+import { COACHES, coachFile, MINE } from '../coach/model/coaches.js?v=0.19.158';
+import { net as theNet } from '../devices/net/index.js?v=0.19.158';
+import { createHost } from '../devices/net/host.js?v=0.19.158';
+import { pickPicture } from '../devices/display/pick-picture.js?v=0.19.158';
+import { saveFile, savedMessage } from '../devices/platform/save-file.js?v=0.19.158';
+import { createCoachSwitch } from '../coach/model/coach-glb.js?v=0.19.158';
+import { stringOf, playerId } from '../devices/net/player.js?v=0.19.158';
 
 // MADE_KEY: every one made for this device, newest first (issue 1118: 「我有做GLB怎麼沒得選」), to be chosen again; the host keeps each by its ID.
 export const MY_OUTFIT_KEY = 'yoga2.my-outfit.v1', MADE_KEY = 'yoga2.my-outfits.v1', REMOVED_KEY = 'yoga2.my-outfits-removed.v1', PICTURES_KEY = 'yoga2.outfit-pictures.v1', MOST = 40, EVERY = 15000;
