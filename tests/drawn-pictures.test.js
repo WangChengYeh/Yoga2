@@ -38,3 +38,21 @@ test('issue 1339: the pictures from a model\'s file (ImageBitmaps in the iPhone 
   const tight = new THREE.Scene(), street = thing(tight, new THREE.CanvasTexture(canvas(5))), file = thing(tight, new THREE.Texture(bitmap(9))), small = createDrawnPictures({ makeCanvas, keepBytes: 300 });
   small.look(tight, { all: true }); small.restore(); assert.equal(street.image.data[0], 5, 'the drawn one first'); assert.equal(file.image.colour, 9, 'no room: left as it was');
 });
+
+// The 0.20.3 sound check on the Android phone: one 1024² picture from a level's file, read in one go, took far past the
+// look's 12 ms (2.2 s of the level's first 10 s, a 2.6 s stall at the show's start). Now STRIP rows at a time, a look as many
+// as fit, the rest on the next frames; the picture kept is the whole one, row for row.
+test('issue 1868 (drawn pictures): a tall picture is read a strip at a time over several looks, whole in the end', async () => {
+  const { STRIP } = await import('../src/devices/gpu/drawn.js'), W = 4, H = STRIP * 4 + 10;
+  let clock = 0, reads = 0; const rowColour = y => y % 251;
+  const bitmap = { width: W, height: H, close() {} };
+  // Each strip read costs 10 ms of the clock: a look of 12 ms reads two.
+  const makeCanvas = (w, h) => { let from = 0; const g = { drawImage: (b, sx, sy) => { from = sy || 0; }, getImageData: (x, y, ww, hh) => { reads++; clock += 10; const d = new Uint8ClampedArray(ww * hh * 4); for (let r = 0; r < hh; r++) d.fill(rowColour(from + y + r), r * ww * 4, (r + 1) * ww * 4); return { width: ww, height: hh, data: d }; } }; return { width: w, height: h, getContext: () => g }; };
+  const scene = new THREE.Scene(), tex = thing(scene, new THREE.Texture(bitmap)), drawn = createDrawnPictures({ makeCanvas, now: () => clock });
+  let looks = 0, worst = 0;
+  while (drawn.diagnostics.kept === 0 && looks < 20) { const t0 = clock; drawn.look(scene); worst = Math.max(worst, clock - t0); looks++; clock += 16; }
+  assert.equal(drawn.diagnostics.kept, 1, 'kept in the end');
+  assert.ok(looks >= 3, `read over several looks (${looks})`); assert.ok(worst <= 20, `no look past two strips (${worst} ms)`);
+  assert.equal(reads, Math.ceil(H / STRIP), 'each strip read once');
+  drawn.restore(); for (const y of [0, STRIP - 1, STRIP, H - 1]) assert.equal(tex.image.data[y * W * 4], rowColour(y), `row ${y} as it was`);
+});
