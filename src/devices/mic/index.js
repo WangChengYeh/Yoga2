@@ -4,9 +4,9 @@
 //   listener.js   starting, restarting and reading the recogniser
 //   echo.js       the coach's own voice, heard back
 //   rules.js      the three rules: always on, read only while the mouth moves, input stops output
-import { Listener, recognitionMessage, isNoise } from './listener.js?v=0.19.164';
-import { Echo } from './echo.js?v=0.19.164';
-import { HEARING, mayHear, createHearing, micNeeded } from './rules.js?v=0.19.164';
+import { Listener, recognitionMessage, isNoise } from './listener.js?v=0.19.163';
+import { Echo } from './echo.js?v=0.19.163';
+import { HEARING, mayHear, createHearing, micNeeded } from './rules.js?v=0.19.163';
 
 export { Listener, Echo, recognitionMessage, isNoise, HEARING, mayHear, createHearing, micNeeded };
 
