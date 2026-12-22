@@ -24,6 +24,9 @@ export async function townWithExample(version) {
     for (const part of ['src', 'scripts', 'templates', 'tests', 'docs', 'public', 'packs', 'package.json', 'index.html', 'README.md', 'LICENSE', 'LICENSE-LUNA.md', 'THIRD_PARTY_ASSETS.md'])
       await cp(join(root, part), join(dir, part), { recursive: true });
     await symlink(realpathSync(join(root, 'node_modules')), join(dir, 'node_modules'), 'junction');
+    // The page's three.js, MediaPipe and html2canvas are served from vendor/ (0.19.133, #1693): without it app.js
+    // could not load, the page started again by itself (issue 839), and every interface said 「the app did not start」.
+    await symlink(realpathSync(join(root, 'vendor')), join(dir, 'vendor'), 'junction');
     // Without NODE_TEST_CONTEXT: with it, a test run started inside a test skips every file and still says it passed.
     const env = { ...process.env }; delete env.NODE_TEST_CONTEXT;
     const run = (...args) => { const r = spawnSync(process.execPath, args, { cwd: dir, encoding: 'utf8', env }); return { ok: r.status === 0, text: `${r.stdout}${r.stderr}` }; };
