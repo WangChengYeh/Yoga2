@@ -95,3 +95,11 @@ test('the pet\'s seat in a level is clear floor: never inside a sofa or a wall b
   const mat = new THREE.Mesh(new THREE.BoxGeometry(8, .02, 8)); mat.position.y = .01; mat.updateMatrixWorld(true); assert.deepEqual(findSeat([mat]), SEATS[0], 'a mat or a rug is floor');
   const walls = new THREE.Mesh(new THREE.BoxGeometry(9, 2, 9)); walls.updateMatrixWorld(true); assert.equal(findSeat([walls]), null, 'nowhere clear: no seat');
 });
+
+// Agent 2's phone shots (0.19.149): her black cat sat inside her chest and arms in 貓牛式 (海洋生物館) and before her in 健身房; the
+// nearest seat was 0.78 m out, inside where she reaches on all fours or lying down.
+test('issue 1764: every pet seat in a level is out of her reach on the mat', async () => {
+  const { SEATS, HER_REACH } = await import('../src/coach/roam/pet-follow.js');
+  for (const s of SEATS) assert.ok(Math.abs(s.x) >= HER_REACH.x || Math.abs(s.z) >= HER_REACH.z, `${s.x.toFixed(2)}, ${s.z.toFixed(2)}`);
+  assert.ok(HER_REACH.x >= .9 + .15);
+});

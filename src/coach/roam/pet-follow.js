@@ -5,14 +5,18 @@
 // its head turned to her wherever she goes; it does not run after her.
 // createPetFollow({ make }) → { group, set(pet | null), update(time, her: { x, z, heading, y? }, hidden, seat: { x, z } | null), get spot }.
 import * as THREE from 'three';
-import { kitten } from '../../show-kit/kitten.js?v=0.19.150';
-import { lineIsClear } from '../../show-kit/sight.js?v=0.19.150';
+import { kitten } from '../../show-kit/kitten.js?v=0.19.151';
+import { lineIsClear } from '../../show-kit/sight.js?v=0.19.151';
 
 export const PET = Object.freeze({ side: .55, behind: .7, near: .25, walk: 1.1, run: 2.6, far: 6, size: 1.6 });
 // In a level her mat is at the origin and she faces +z (the camera). Its seat there: the first clear floor (nothing standing on it
 // where it sits) going round her mat: first on her left and half a metre behind her: the lesson's
 // camera sees it beside her, small and whole, clear of her feet in a wide stance.
-export const SEATS = Object.freeze([.78, 1.1, 1.5].flatMap(r => [-.7, -.15, .5].flatMap(a => [1, -1].map(side => Object.freeze({ x: side * r * Math.cos(a), z: r * Math.sin(a) }))))); // a: up from her side toward the camera
+// Out of her reach (Agent 2's phone shots, 2026-12-22: the black cat sat in her chest and arms in 貓牛式, the nearest seat 0.78 m
+// out): on all fours, lying or in a down dog she reaches about 0.9 m each way along the mat (x), and the cat is 0.15 m to its middle;
+// so a seat is at least HER_REACH.x across or HER_REACH.z behind or before her.
+export const HER_REACH = Object.freeze({ x: 1.05, z: .7 });
+export const SEATS = Object.freeze([1.25, 1.5, 1.85].flatMap(r => [-1, -.7, -.15, .5].flatMap(a => [1, -1].map(side => Object.freeze({ x: side * r * Math.cos(a), z: r * Math.sin(a) }))))); // a: up from her side toward the camera
 const FOOT = [[0, 0], [.2, 0], [-.2, 0], [0, .25], [0, -.25]], CLEAR = .08, top = new THREE.Vector3(), floor = new THREE.Vector3();
 /** The first of SEATS whose floor is clear, looking down on `things` (the level's own, without her and the pet); null if none. */
 export function findSeat(things) {
