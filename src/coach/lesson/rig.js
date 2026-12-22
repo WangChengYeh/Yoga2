@@ -6,6 +6,9 @@ import { motionAt } from './course.js?v=0.20.1';
 // on +Z must see the face even when an imported GLB uses another forward axis.
 /** life: a clock (seconds) for her breathing and balance (life.js); none (tests, checks) and she holds still. */
 export const TILT_HIP = .4, TURN_OUT_THIGH = .5;
+// A lunge's legs (戰士二式) turn out 0.8 at the hip, the rest below the knee: all at the hip, the front thigh's inner side by the
+// groin sank to 0.69 of its thickness (issue 1826); at 0.8 it keeps 0.80 and the knee over the toes. Under 0.75 the shin swings round the bent knee: its front loses its round (issue 1494) and the front knee no longer carries most (issue 1498).
+export const TURN_OUT_LUNGE = .8;
 // The hip hinge keeps a straight back up to here (半前彎 is 92°); a deeper fold rounds and hangs (rig, fold).
 export const FOLD_FLAT = THREE.MathUtils.degToRad(100);
 // Her weight (地心引力, #1496): one table, src/coach/body/mass.js.
@@ -506,10 +509,10 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
     // front foot 90° out, the back foot a little in; 星星式: both out; Yoga Journal's photos, #1496). The whole leg turns
     // from the hip, so the knee goes where the toes point; the sole is set flat, turned, at the end.
     // A straight leg (三角式, 星星式) turns half at the hip and half below the knee (TURN_OUT_THIGH): all 90° at the hip twisted the
-    // inner groin's skin and the shorts caved in there (#1819, the person's iPhone picture). A bent front knee (戰士二式) turns
-    // all at the hip, so the knee stays over the toes.
+    // inner groin's skin and the shorts caved in there (#1819, the person's iPhone picture). A lunge (戰士二式) turns
+    // TURN_OUT_LUNGE at the hip (#1826): all of it sank the groin the same way; at 0.8 the bent knee is still over the toes.
     if (feetOut) for (const { upLeg, leg, sign, key } of legs) if (feetOut[key]) {
-      const share = lunge?.stride || !leg ? 1 : TURN_OUT_THIGH;
+      const share = !leg ? 1 : lunge?.stride ? TURN_OUT_LUNGE : TURN_OUT_THIGH;
       turn(upLeg, up, sign * feetOut[key] * share); if (share < 1) turn(leg, up, sign * feetOut[key] * (1 - share));
     }
     // fold: a hip hinge. The pelvis tips forward with a straight back (「人不能駝背」), the legs stay upright.
