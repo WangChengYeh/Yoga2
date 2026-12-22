@@ -112,3 +112,14 @@ test('issue 1850: Tour and Yoga stopped, or the level left, in the rest after on
   const yoga = make(({ tour }) => tour.stop()); assert.equal((await yoga.tour.yoga({ pauseMs: 7, sleep: yoga.sleep })).stopped, 'stopped'); assert.equal(yoga.went.includes('c2'), false);
   const out = make(({ out }) => { out(); }); assert.equal((await out.tour.yoga({ pauseMs: 7, sleep: out.sleep })).stopped, 'left'); assert.equal(out.went.includes('c2'), false);
 });
+
+// 停止 in the rest after a course, then Yoga again: the button thought the old one was still on, and that press only stopped it once more.
+test('issue 1850: stopped, Tour or Yoga is off at once: the next press begins it anew, and the old one, ending later, leaves the new one\'s button alone', async () => {
+  const { createTour } = await import('../src/flow/tour.js'), rests = [], taught = []; let done = false;
+  const tour = createTour({ levels: () => [], at: () => ({ phase: 'map' }), go() {}, inTown: () => false, toTown() {}, dispatch() {}, speaking: () => false, say() {}, onRuntime() {}, courses: () => [{ id: 'c1', name: '一' }, { id: 'c2', name: '二' }], teach: c => taught.push(c.id), taught: () => done });
+  const p = page(); p.document.getElementById('yoga-start'); setupMenu({ document: p.document, pause: { hold() {}, release() {} }, levels: () => ({ get tourRunning() { return tour.on; }, stopTour: () => tour.stop(), yoga: () => tour.yoga({ sleep: () => new Promise(r => rests.push(r)) }) }) });
+  const b = p.els['yoga-start'], tick = () => new Promise(r => setImmediate(r)); const old = b.on.click(); await tick(); done = true; assert.equal(b.textContent, '停止 Yoga');
+  await b.on.click(); assert.equal(tour.on, false); assert.match(b.textContent, /^Yoga：/); done = false; const now = b.on.click(); await tick(); assert.equal(tour.on, true); assert.deepEqual(taught, ['c1', 'c1']);
+  rests.shift()(); await old; assert.equal(tour.on, true, 'the old one woke'); assert.equal(b.textContent, '停止 Yoga'); assert.equal(taught.length, 2);
+  await b.on.click(); for (const r of rests) r(); await now; assert.match(b.textContent, /^Yoga：/); assert.equal(tour.on, false);
+});

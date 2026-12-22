@@ -7,7 +7,7 @@ function her() {
   let now = 0, timer = null, saying = null, begun = false, hidden = false; const said = [];
   const lines = createLines({ now: () => now, setTimer: f => (timer = f, 1), clearTimer: () => { timer = null; }, hidden: () => hidden,
     speak: text => { said.push(text); saying = { text }; begun = false; }, busy: () => (begun ? 'speaking' : Boolean(saying)), current: () => saying, stop: () => { saying = null; } });
-  return { lines, said, begin: () => { begun = true; }, end: () => { saying = null; begun = false; }, cut: () => { saying = null; begun = false; }, hide: on => { hidden = on; },
+  return { lines, said, busy: () => Boolean(saying), answer: text => { saying = { text }; }, begin: () => { begun = true; }, end: () => { saying = null; begun = false; }, cut: () => { saying = null; begun = false; }, hide: on => { hidden = on; },
     pass(ms) { for (let t = 0; t < ms; t += 150) { now += 150; const f = timer; timer = null; f?.(); } } };
 }
 
@@ -31,4 +31,9 @@ test('lines: too late is dropped, but not for the time the page was hidden', () 
 test('lines: clear and drop leave nothing to be said', () => {
   const h = her(); h.lines.say('一'); const b = h.lines.say('二'); h.lines.say('三'); b.drop(); assert.equal(h.lines.waiting, 1);
   h.lines.clear(); h.end(); h.pass(600); assert.deepEqual(h.said, ['一']); h.lines.hold(); h.lines.go(); assert.deepEqual(h.said, ['一']);
+});
+
+test('issue 1843: a show left in the middle of a line: that one is stopped too when it is asked for, an answer is not', () => {
+  const h = her(); h.lines.say('一'); h.lines.say('二'); h.begin(); h.lines.clear({ stop: true }); assert.equal(h.busy(), false); h.pass(600); assert.deepEqual(h.said, ['一']);
+  h.answer('好'); h.lines.clear({ stop: true }); assert.equal(h.busy(), true);
 });

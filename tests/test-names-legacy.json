@@ -256,7 +256,6 @@
 "framing-hint.test.js :: report 695: helpers",
 "fullscreen-tools.test.js :: fullscreen: 退出全螢幕 heads the ⋯ menu, the controls sit in groups that open on a tap",
 "fullscreen-tools.test.js :: repeated fullscreen toggles preserve nodes, settings and original placement without duplicates",
-"fullscreen-tools.test.js :: report and view selection close settings before capture; adjusting quality keeps menu open",
 "fullscreen-tools.test.js :: older entry without a settings menu remains usable",
 "fullscreen-tools.test.js :: fullscreen: the page under the 3D is inert, and back again after",
 "fullscreen-tools.test.js :: fullscreen: 問教練 holds the voice card\\'s parts; 課程 the progress and the speed",

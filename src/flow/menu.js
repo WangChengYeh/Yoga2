@@ -28,15 +28,16 @@ export function setupMenu({ document, pause, levels = () => null, say = () => {}
   const runs = [['tour-start', 'Tour：從第 1 關每一關走一次', '停止 Tour', flow => flow.tour()], ['yoga-start', 'Yoga：在瑜伽館一堂接一堂上完每堂課', '停止 Yoga', flow => flow.yoga()]]
     .map(([id, idle, busy, start]) => ({ button: el(document, id), idle, busy, start }));
   const label = (run, on) => { if (!run.button) return; run.button.textContent = on ? run.busy : run.idle; run.button.setAttribute('aria-pressed', String(on)); };
+  let turn = 0; // the one begun last: one that was stopped ends later, and the words on the buttons are not its any more
   for (const run of runs) run.button?.addEventListener('click', async () => {
     const flow = levels();
     if (!flow) { say('3D 還在準備，好了再試一次。'); return; }
     if (flow.tourRunning) { flow.stopTour(); for (const r of runs) label(r, false); return; }
     shut();
-    label(run, true);
+    const mine = ++turn; label(run, true);
     try { const r = await run.start(flow); onRuntime('tour', { phase: r.stopped ? 'stopped' : 'done', code: `${r.walked ?? r.taught}/${r.of}` }); }
     catch (error) { onFailure('levels', 'TOUR_ERROR', { error }); }
-    finally { label(run, false); }
+    finally { if (mine === turn) label(run, false); }
   });
   return { get open() { return Boolean(menu?.open); }, close: shut };
 }

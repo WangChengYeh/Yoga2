@@ -34,7 +34,8 @@ export function setupFullscreenTools({document}) {
     group.appendChild(summary);group.appendChild(body);
     return {group,body,members};
   }).filter(Boolean);
-  panel.addEventListener('click',event=>{const button=event.target.closest?.('button');if(button&&(button.id==='report-problem'||button.id==='report-download'||button.hasAttribute('data-view')||button.id==='reset-view'))menu.open=false;},{capture:true});
+  // A view is looked at: the menu goes out of its way. 回報問題 and 下載除錯包 answer under themselves, in here (report-panel.js, issues 250, 348): it stays.
+  panel.addEventListener('click',event=>{const button=event.target.closest?.('button');if(button&&(button.hasAttribute('data-view')||button.id==='reset-view'))menu.open=false;},{capture:true});
   const back=({element,marker})=>marker.parentNode.insertBefore(element,marker.nextSibling);
   // What the full-screen 3D covers is out of reach for the keyboard and a screen reader too (#1585: inert). Each ancestor's
   // other children, from the studio up to the body.

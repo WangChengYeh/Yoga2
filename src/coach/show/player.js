@@ -42,7 +42,7 @@ const wrapAngle = a => Math.atan2(Math.sin(a), Math.cos(a));
 // The music came with the level's pack (devices/net): never asked for a second time at the start of the show.
 const soundFile = (base, id) => { const url = `${base}${id}/audio.mp3`, held = fromPack(url); return held === url ? versioned(url) : held; };
 
-export function createShowPlayer({ document, scene, camera, controls, practiceView = null /* () => the lesson's front view (devices/stage-camera/practice-view.js) */, wayBack = null /* how far back the camera may go (flow/place-behind.js) */, stageCamera: stage, picture = null, slots = createSlots(document), sound = null, voice = { pause: () => false, resume() {} }, getCoach = () => null, onFailure = () => {}, show, venue, onRuntime = () => {}, sayInTurn = () => {}, changed = () => {} }) {
+export function createShowPlayer({ document, scene, camera, controls, practiceView = null /* () => the lesson's front view (devices/stage-camera/practice-view.js) */, wayBack = null /* how far back the camera may go (flow/place-behind.js) */, stageCamera: stage, picture = null, slots = createSlots(document), sound = null, voice = { pause: () => false, resume() {} }, getCoach = () => null, coachReady = () => null, onFailure = () => {}, show, venue, onRuntime = () => {}, sayInTurn = () => {}, changed = () => {}, begun = () => {} /* the tap a show waited for has come */ }) {
   let fromEyes = false; // the picture is from her own eyes now (camera.eyes)
   let aside = null; // she walks aside while the show stands still (walk-aside.js, issue 1298)
   // The camera as the show's (devices/stage-camera): its shots go in only while the camera follows the show.
@@ -82,7 +82,7 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
     const rx = R.x - L.x, rz = R.z - L.z; // her right; forward is it turned a quarter to the left
     return { x: H.x, z: H.z, heading: Math.hypot(rx, rz) > 1e-4 ? Math.atan2(rz, -rx) : 0 };
   }
-  let settle = null, unroll = null;
+  let settle = null, unroll = null, turning = null; // turning: { start, heading }, her turn on the spot from where the show left her to the lesson's front
   // On its side a phone's bottom bar lies over the picture (it hid her feet and the ball): the shot is framed above it.
   let barAt = -Infinity, bar = 0;
   function aboveBar() {
@@ -90,13 +90,14 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
     if (now() - barAt > 500) { barAt = now(); bar = slots.covers?.(canvas) || 0; } stageCamera.underBar?.(bar, { width: canvas.clientWidth, height: canvas.clientHeight });
   }
   function wholePicture() { const canvas = picture?.canvas; barAt = -Infinity; if (canvas?.clientHeight) stageCamera.underBar?.(0, { width: canvas.clientWidth, height: canvas.clientHeight }); }
+  // How far she has still to turn (radians): app.js, which poses her in the lesson, lays it on the lesson's own way.
+  function turnLeft() { if (!turning) return 0; const k = Math.min(1, (now() - turning.start) * 1.6 / SETTLE_MS); if (k >= 1) turning = null; return turning ? wrapAngle(turning.heading) * (1 - k * k * (3 - 2 * k)) : 0; }
   function settleStep() {
     if (!settle) return;
     const k = Math.min(1, (now() - settle.start) / SETTLE_MS), e = k * k * (3 - 2 * k), { shot, view } = settle;
     stageCamera.lerpPosition(shot.pos, view.pos, e); stageCamera.fov = shot.fov + (view.fov - shot.fov) * e; stageCamera.project();
     look.lerpVectors(shot.target, view.target, e);
     if (controls) { stageCamera.copyTarget(look); stageCamera.update(); } else stageCamera.lookAt(look);
-    if (settle.stage) { const turn = Math.min(1, k * 1.6), t = turn * turn * (3 - 2 * turn); settle.stage.rotation.set(0, wrapAngle(settle.heading) * (1 - t), 0); settle.stage.updateMatrixWorld(true); }
     if (k >= 1) settle = null;
   }
   // The mat is put away while a show plays and opens from under her feet when it ends.
@@ -123,7 +124,7 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
     const start = playing.waitTap; playing.waitTap = null; stopListening();
     playing.held = null; playing.said = 0; runFrom(now());
     playing.audio = start();
-    onRuntime('show', { phase: 'tapped', code: show().id }); changed();
+    onRuntime('show', { phase: 'tapped', code: show().id }); begun(); changed();
     return true;
   }
   const tapEvents = ['touchend', 'click', 'keydown'];
@@ -196,6 +197,7 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
     // A ported show: the rig takes the coach, the show the camera; caption in the bottom bar. alive(): the level
     // that asked is still the one on screen. False: it could not start (the flow falls back to her own dance).
     async start(alive = () => true) {
+      const coming = coachReady(); if (coming) { await coming; if (!alive()) return true; } // one is being put on just now
       const coach = getCoach(), theShow = show(), hall = venue();
       if (!coach?.model || !coach.rest) return false;
       const rig = createShowRig(coach);
@@ -242,7 +244,7 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
     stop() {
       // Left while the camera still glides to the mat: the glide and the mat are where they were going, now. The glide went on in
       // the town, over the town's lens, and the lens it was at then was kept as the yoga hall's.
-      this.endGlide(); if (unroll) { unroll.start = -Infinity; unrollStep(); }
+      this.endGlide(); turning = null; if (unroll) { unroll.start = -Infinity; unrollStep(); }
       if (!playing) return;
       const { rig, player, camera: was, audio, listening } = playing;
       aside?.cancel(); aside = null;
@@ -302,12 +304,12 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
     // the origin, glides the camera from the show's last shot to the practice view, turns her to face it and opens
     // the mat under her feet.
     leave() {
-      const end = playing ? standing(playing.rig) : null, stage = playing?.rig.stage;
+      const end = playing ? standing(playing.rig) : null;
       const shot = playing ? { pos: camera.position.clone(), target: (controls?.target || look).clone(), fov: camera.fov } : null;
       until = 0; this.stop(); // the lesson is a new scene: stageCamera.scene
-      return { end, stage, shot };
+      return { end, shot };
     },
-    settleAt({ end, stage, shot }) {
+    settleAt({ end, shot }) {
       const hall = venue();
       if (!end || !hall) { building = null; layMat(); return; }
       const front = practiceView?.(), was = hall.group.position.clone();
@@ -319,19 +321,20 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
       if (front && !seesHer(front.pos, { x: 0, z: 0 }, hall.group)) {
         const here = room();
         const spot = hall.mat || { x: 0, z: 0 }, there = hall.group.position.clone(); hall.group.position.set(-spot.x, was.y, -spot.z);
-        if (seesHer(front.pos, { x: 0, z: 0 }, hall.group) || room() > here + 1) { onRuntime('show', { phase: 'lesson-spot', code: 'view-blocked' }); settle = { start: -Infinity, shot: { pos: front.pos, target: front.target, fov: front.fov }, view: front, stage, heading: 0 }; settleStep(); unrollMat(); return; }
+        if (seesHer(front.pos, { x: 0, z: 0 }, hall.group) || room() > here + 1) { onRuntime('show', { phase: 'lesson-spot', code: 'view-blocked' }); settle = { start: -Infinity, shot: { pos: front.pos, target: front.target, fov: front.fov }, view: front }; settleStep(); unrollMat(); return; }
         hall.group.position.copy(there); hall.group.updateMatrixWorld(true);
       }
       shot.pos.x -= end.x; shot.pos.z -= end.z; shot.target.x -= end.x; shot.target.z -= end.z;
       // Issue 640: the glide ends at the lesson's own front view. It used to end where the camera was, but while the show
       // still has the camera the lesson cannot put its view there first, and the glide went from the show's close-up to
       // the same close-up.
-      settle = { start: now(), shot, view: front ? { pos: front.pos, target: front.target, fov: front.fov } : { pos: camera.position.clone(), target: controls ? controls.target.clone() : new THREE.Vector3(), fov: camera.fov }, stage, heading: end.heading };
+      settle = { start: now(), shot, view: front ? { pos: front.pos, target: front.target, fov: front.fov } : { pos: camera.position.clone(), target: controls ? controls.target.clone() : new THREE.Vector3(), fov: camera.fov } }; turning = { start: now(), heading: end.heading };
       settleStep();
       unrollMat();
     },
     // Each frame: the glide to the mat and the mat opening.
     step() { settleStep(); unrollStep(); },
+    get turnLeft() { return turnLeft(); },
     // The person touched the camera (2026-12-19: the person can always move it): the glide is done at once, theirs from there.
     endGlide() { if (settle) { settle.start = -Infinity; settleStep(); } },
 

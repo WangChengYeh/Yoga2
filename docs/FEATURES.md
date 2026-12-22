@@ -41,7 +41,7 @@
 | 點街道：她走過去停在那裡 | `src/coach/roam/play-mode.js`（`tapStreet`） | 一樣 | README.md、PLAY_LEVELS.md | `play-camera-pivot-town`；完整 1309 |
 | 叫她走、轉身、跳、跳舞（說法見第 7 節） | `src/coach/roam/play-motion.js`、`src/coach/talk/coach-tools.js` | 一樣 | VOICE.md（小鎮） | `play-motion`、`coach-tools`；完整 1256 |
 | 棒球應援舞：全壘打、安打、三振，有自己的音樂 | `src/devices/sound-out/cheer.js` | 一樣 | SHOW_CHECKLIST.md、PLAY_LEVELS.md | `cheer-music`、`sound-out`；完整 227 |
-| 計程車：點站牌或說「坐計程車」，在北站、山頂站、南站一直繞；點站牌或想去的地方才下車 | `src/coach/roam/taxi-ride.js`、`taxi-stops.js` | 一樣 | PLAY_LEVELS.md、VOICE.md、README.md | `taxi-ride`、`play-car`；完整 864、1301 |
+| 計程車：點站牌或說「坐計程車」，在北站、山頂站、南站一直繞；點站牌、想去的地方，或說「我要下車」「去山頂站」才下車 | `src/coach/roam/taxi-ride.js`、`taxi-stops.js` | 一樣 | PLAY_LEVELS.md、VOICE.md、README.md | `taxi-ride`、`play-car`；完整 864、1301 |
 | 點計程車：看九個車上鏡頭的畫面（八個自駕鏡頭、中間看駕駛）；再點一下關掉 | `src/coach/roam/car-cameras.js` | 一樣 | README.md、MODULES.md | `car-cameras` |
 | 點小貓：小鎮五隻（省電模式兩隻）、瑜伽館兩隻；她走過去蹲下，從她的眼睛看牠；再點一下離開 | `src/coach/roam/kitten-look.js`、`play-kittens.js` | 一樣 | README.md、RULES.md、MODULES.md | `kitten`、`kitten-look` |
 | 俯瞰街景：從高處看整個小鎮 | `src/devices/stage-camera/map-view.js` | 一樣 | RULES.md | `map-view`、`play-camera-pivot-town`；完整 1302 |
@@ -78,7 +78,7 @@
 | 即時遊戲：手指左右拖或方向鍵控制她 | `src/flow/live-game.js`、`src/devices/touch/live-input.js` | 內建的樓都沒有用；只有玩家蓋的樓，所以 App 沒有 | MODULES.md | 這兩個檔：缺（CI `test:building-api` 只測範例樓自己的遊戲） |
 | 表演完在原地鋪瑜伽墊上課；看不到她就換到場地的墊子 | `src/flow/play-levels.js`、`src/flow/place-behind.js` | 一樣 | PLAY_LEVELS.md | `lesson-spot`、`place-behind`、`practice-mat` |
 | 過關：在鏡頭和像教練的平均、「下一關」「再一次」；進度記在裝置上，全部的關都可以直接去 | `src/flow/level-panel.js`、`src/flow/level-progress.js` | 一樣 | PLAY_LEVELS.md | `play-levels-state`、`levels`；完整「the lesson ends in the result」 |
-| 回地圖：右上按鈕（或說「離開」），從那棟樓的門口出來；門還在開、表演剛結束時也可以 | `src/flow/way-out.js`、`src/flow/play-levels.js` | 一樣 | PLAY_LEVELS.md | `way-out`、`level-flow`；完整「回地圖」 |
+| 回地圖：右上按鈕（或說「離開」），從那棟樓的門口出來；門還在開、表演剛結束時也可以 | `src/flow/way-out.js`、`src/flow/play-levels.js` | 一樣 | PLAY_LEVELS.md | `way-out`、`level-flow`、`leaving-a-show`；完整「回地圖」 |
 
 ## 5. 教練和課程
 
@@ -138,14 +138,14 @@
 | 上課 | 基本課程二、課程三、換到深蹲課程；換一堂課；這一堂的動作名稱 | 換課程（重新載入），「換一堂課」是下一堂；跳到那個動作。別堂課的動作名稱聽不懂 | `voice-controls.js` | `courses`、`voice-controls` |
 | 上課 | 現在做什麼、接下來做什麼、還有多久、怎麼做、要領、怎麼呼吸、我做得對嗎、你好 | 用說的回答 | `voice-intents.js` | `voice-intents` |
 | 都可以 | 看正面、看側面、看背面、重設視角 | 換鏡頭 | `voice-controls.js` | `voice-controls` |
-| 都可以 | 打開／關閉：相機、全螢幕、省電模式、教練骨架、帶練語音、教練語音回覆、自動取景、除錯畫面 | 切換那一項 | `voice-controls.js` | `voice-controls` |
+| 都可以 | 打開／關閉：相機、全螢幕、省電模式、教練骨架、受力點和肌肉、帶練語音、教練語音回覆、自動取景、除錯畫面 | 切換那一項 | `voice-controls.js` | `voice-controls` |
 | 都可以 | 停止語音、安靜、太吵；停止聆聽、不要聽了 | 她不說話；只關麥克風，相機照舊 | `voice-controls.js` | `voice-controls`、`default-media` |
 | 都可以 | 截圖、拍螢幕照；回報問題，接著說一句；檢查更新；重試聲音；重試 AI 教練 | 按那顆按鈕 | `voice-controls.js` | `voice-controls`；完整 297、219 |
 | 都可以 | 離開瑜伽館、打開娛樂模式；回瑜伽館、回到練習 | 到小鎮；回來 | `src/coach/talk/voice-panel.js` | `voice-guidance-panel`；完整 |
 | 都可以 | 第二關、下一關、進去、去健身房、看企鵝、回地圖、離開、再一次（過關後） | 走到那一關；回地圖 | `src/coach/talk/coach-tools.js` | `level-words`、`coach-tools` |
 | 小鎮 | 往前走兩公尺、向東走三步、後退、過來；向左轉九十度、轉一圈、面向東邊、轉過來；跳三下 | 走、轉、跳（最多三步，用「然後」接） | `coach-tools.js` | `coach-tools`、`play-motion` |
 | 小鎮 | 跳舞、轉圈的舞、揮手臂的舞；全壘打、安打、三振 | 跳舞 | `coach-tools.js` | `coach-tools`；完整 227 |
-| 小鎮 | 近一點、拉遠、從側面看、俯瞰街景；坐計程車；回到墊子；停下來 | 鏡頭；計程車；走回墊子；停 | `coach-tools.js` | `coach-tools`、`taxi-ride` |
+| 小鎮 | 近一點、拉遠、從側面看、俯瞰街景；坐計程車、去山頂站、坐到南站、我要下車；回到墊子；停下來 | 鏡頭；計程車；走回墊子；停 | `coach-tools.js` | `coach-tools`、`taxi-ride` |
 | 表演 | 暫停、繼續、跳過、上課、快一點、拍照（鐵塔上）；第一個、選項裡的字 | 和按鈕一樣 | `src/flow/show-said.js`、`coach-tools.js` | `show-voice` |
 | Cosplay 館、建築公司、寵物店 | 選項的字或「第幾個」；建築公司和看別人的造型在聽時，說的話當作描述或字串 | 選那一項；記下來 | `src/flow/show-said.js`、`rooms.js` | `my-buildings`、`show-voice` |
 
@@ -182,7 +182,7 @@ AI 可以選的指令是 `voice-controls.js` 的 `AI_COMMANDS`（32 個，含十
 | 綁定新手機：6 位數綁定碼 | `src/flow/my-buildings.js`、`src/devices/net/player.js` | 只有網頁版 | README.md、report-server/README.md | `my-buildings` |
 | 寵物店：上傳寵物照片（最多 4 隻）；小鎮的三隻貓、一隻柴犬；不帶 | `src/flow/my-pets.js`、`pet-shop.js` | 上傳照片只有網頁版；App 只有小鎮的 | README.md、MODULES.md | `pets`、`my-buildings` |
 | 從鐵塔拍整個城市的照片，存照片 | `src/flow/photo.js` | 手機網頁、iPhone：分享選單；Android：「下載」；電腦：下載 | RULES.md | `photo`、`save-file`；完整 1333、1377 |
-| 換教練 GLB：選自己的模型，先檢查再換上；還原 Luna | `src/coach/model/coach-glb.js`、`glb-file.js` | 一樣，只存在裝置上 | GLB_IMPORT.md | `coach-glb`、`glb-upload`、`store-local-import` |
+| 換教練 GLB：選自己的模型，先檢查再換上（表演中選的，表演結束才換）；還原 Luna | `src/coach/model/coach-glb.js`、`glb-file.js` | 一樣，只存在裝置上 | GLB_IMPORT.md | `coach-glb`、`glb-upload`、`store-local-import` |
 | 課程包：上傳、貼上、下載範本、複製範本、下載、移除、還原 | `src/flow/pack-panel.js`、`src/courses/pack.js` | 一樣，只存在裝置上（Mac 用 macOS 的選檔案畫面） | src/courses/README.md、course-packs/README.md | `course-pack`、`pack-in-use`、`store-local-import`；移除、還原、複製的畫面：缺 |
 
 ## 10. ⋯ 選單，每一項
@@ -199,6 +199,7 @@ AI 可以選的指令是 `voice-controls.js` 的 `AI_COMMANDS`（32 個，含十
 | 問教練 | 你說／教練、四顆按鈕、輸入框、教練語音回覆、停止語音、回報這句 | 見第 7、8 節 | 一樣 | README.md、VOICE.md | `fullscreen-tools`、`voice-guidance-panel` |
 | 教練與畫面 | 正面、側面、背面、重設視角 | 換鏡頭 | 一樣 | README.md | `touch-size-1599`（比對文字） |
 | 教練與畫面 | 教練骨架 | 顯示她的骨架線 | 一樣 | README.md | `skeleton`、`coach-skeleton-neck`；完整 285 |
+| 教練與畫面 | 受力點和肌肉 | 上課時在她身上畫出哪裡撐著體重、哪些肌肉在用力；預設開，會記住 | 一樣 | README.md、RULES.md | `body-marks`；完整 1498 |
 | 教練與畫面 | 自動取景 | 關掉就用固定的鏡頭 | 一樣 | README.md | `auto-framing` |
 | 教練與畫面 | 換教練 GLB | 見第 9 節 | 一樣 | GLB_IMPORT.md | `coach-glb` |
 | 課程 | 剩餘時間、進度、速度、課程包 | 見第 5、9 節 | 一樣 | README.md | `course`、`course-pack` |

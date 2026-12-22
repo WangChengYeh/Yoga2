@@ -67,3 +67,10 @@ test('issue 1377 (「Luna 人呢？」): up on the tower\'s deck the small print
   const her = new THREE.Vector3(3, deck + .9, -4).project(print); assert.ok(Math.abs(her.x) < .5 && Math.abs(her.y) < .5 && her.z < 1, `she is in the middle of her print: ${her.toArray().map(v => v.toFixed(2))}`);
   assert.ok(print.position.y > deck, 'the print is taken from over the deck');
 });
+
+test('issue 935: the photo the person took stays; the show\'s own does not take its place', async () => {
+  for (const already of ['shown', 'being made']) {
+    const p = page(), show = { photoAt: 5 }; p.place.up = true; const mine = p.photo.take(); if (already === 'shown') await mine; p.photo.step({ show, time: 5.1 }); assert.equal(await mine, true); const img = p.on[0]; p.photo.step({ show, time: 5.2 }); await new Promise(r => setTimeout(r, 5));
+    assert.equal(p.drawn.length, 2, `${already}: one photo`); assert.equal(p.on[0], img); p.on[0].listeners.click(); p.photo.step({ show, time: 6 }); await new Promise(r => setTimeout(r, 5)); assert.equal(p.photo.open, false, 'nor after it is put away'); p.photo.leave();
+  }
+});
