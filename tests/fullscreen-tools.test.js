@@ -30,8 +30,9 @@ test('fullscreen: 退出全螢幕 heads the ⋯ menu, the controls sit in groups
 test('repeated fullscreen toggles preserve nodes, settings and original placement without duplicates',()=>{
  const h=harness(),original=h.nodes['quality'];for(let i=0;i<4;i++){h.menu.open=true;h.tools.setActive(true);h.tools.setActive(false);}assert.equal(h.nodes['quality'],original);assert.equal(h.actions.childNodes.filter(n=>n===original).length,1);assert.equal(h.panel.childNodes.length,0);assert.equal(h.menu.open,false);
 });
-test('report and view selection close settings before capture; adjusting quality keeps menu open',()=>{
- const h=harness();h.tools.setActive(true);for(const id of ['report-problem','report-download','front']){h.menu.open=true;h.panel.listeners.click({target:h.nodes[id]});assert.equal(h.menu.open,false);}h.menu.open=true;h.panel.listeners.click({target:h.nodes.quality});assert.equal(h.menu.open,true);
+test('issue 250: a view chosen shuts the menu; 回報問題, 下載除錯包 and the quality keep it open: what the report answers is in there, under its button',()=>{
+ const h=harness();h.tools.setActive(true);h.menu.open=true;h.panel.listeners.click({target:h.nodes.front});assert.equal(h.menu.open,false);
+ for(const id of ['report-problem','report-download','quality']){h.menu.open=true;h.panel.listeners.click({target:h.nodes[id]});assert.equal(h.menu.open,true,id);}
 });
 test('older entry without a settings menu remains usable',()=>{assert.doesNotThrow(()=>setupFullscreenTools({document:{getElementById:()=>null}}).setActive(true));});
 
