@@ -1,4 +1,4 @@
-import { ROOMS } from '../coach/roam/level-layout.js?v=0.20.1';
+import { ROOMS } from '../coach/roam/level-layout.js?v=0.20.2';
 // The steps of one level (docs/PLAY_LEVELS.md): map → enter → show → to-mat → lesson → result.
 // A room (kind 'wardrobe', the Cosplay 館; 'company', the 建築公司; level-layout.js ROOMS) has no show and no lesson: map → enter → choose, and out to the map.
 // A show that asks (show-kit/play.js) may send her to the mat in the middle ('game-lesson') and goes on after the lesson;
