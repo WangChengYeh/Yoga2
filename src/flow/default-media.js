@@ -90,6 +90,8 @@ export function setupDefaultMedia({need=()=>({camera:true,mic:true}) /* does the
  // #1588: the refused button, tapped, takes the person to the settings where the app can (permission-help.js); elsewhere it turns as always.
  const refusedTap=id=>el(document,id)?.dataset?.look==='blocked'&&canOpenSettings()&&openSettings();
  el(document,'camera-toggle')?.addEventListener('click',()=>{if(!refusedTap('camera-toggle'))set(!wishStore.value);});
+ // Said (「打開相機」「關閉相機」): the wish itself, on or off, not a press that turns it over.
+ const setCamera=on=>{if(!(on&&refusedTap('camera-toggle')))set(on);};
  // The first 「開始帶練」 is the wish while nothing was said yet: the camera and the microphone are asked for here, inside the tap,
  // and not when the app opens (media-wish.js). Said before, on or off, it changes nothing.
  // A lesson that starts any other way (Tour, Yoga, a level, a spoken 「開始」) is the same wish: begun() (app.js, each frame a lesson plays).
@@ -123,7 +125,7 @@ export function setupDefaultMedia({need=()=>({camera:true,mic:true}) /* does the
  const unwatch=frontOf(document).on({back(){if(attempted)back();else start();},focus(){if(asked){asked=false;check();}else back();},blur(){asked=asking();}});
  const timer=setInterval?.(()=>{if(!document.hidden)check();},everyMs);timer?.unref?.(); // (Node tests: do not keep the process alive)
  refresh();start();
- return {refresh,start,check,set,setMic,
+ return {refresh,start,check,set,setMic,setCamera,
   /** A lesson has begun, however it was started: while the person has not said yet, that is the wish (media-wish.js). */
   begun:begunNoTap,
   // A show stops listening while it plays and lets go after (the microphone open and the sound used are two things).

@@ -110,5 +110,7 @@ export function createKittenLook({ camera, controls, stageCamera, places, height
       if (look.back && k >= 1) end();
     },
     end,
+    /** The person asks for the lesson (the bar, 「繼續」): the look ends at once and the camera is back where it was. */
+    giveBack,
   };
 }
