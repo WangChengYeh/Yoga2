@@ -307,7 +307,7 @@ async function init() {
     pose = prepareStandingCoach(model, { life: lifeClock });
     coachEnvelope=createAvatarEnvelope(model);memoryLog.mark('model-load-after',{module:'webgl'});
     coachSkeletonSource=createAvatarCameraPointSource(model,coachStage);
-    { const at=stageBones(model,coachStage),rest=Math.min(at('LeftToeBase')[1],at('RightToeBase')[1])-.02; coachEffort=createEffort({positions:at,floor:()=>rest}); } // 現在用力 (#1498)
+    { const at=stageBones(model,coachStage),rest=Math.min(at('LeftToeBase')[1],at('RightToeBase')[1])-.02; coachEffort=createEffort({positions:at,floor:()=>rest,mirrored:()=>!courseFrame(state.time).lesson.side}); } // 現在用力 (#1498)
     coachMarks=createBodyMarks({stage:coachStage,model}); window.__yoga2BodyMarks=()=>coachMarks?.shown??null; // full test
     window.__yoga2CoachLook=()=>{const out=[];coachModel?.traverse(o=>{for(const m of [o.material].flat())if(m)out.push({name:m.name,look:m.userData.coachLook?(m.userData.coachLookUsed?.baked?'baked':'studio'):'',fog:m.fog,normalMap:Boolean(m.normalMap)});});return out;}; // issue 454: her look in every scene
     // Checks (issue 617): how far her head is tipped back (coach/model/head-tilt.js).

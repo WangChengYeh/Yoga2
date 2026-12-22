@@ -4,20 +4,24 @@ import { simulate } from './simulator.js?v=0.20.4';
 import { skinLow } from './mass.js?v=0.20.4';
 
 export const DEFAULT_WEIGHT_KG = 55, EFFORT_MS = 500, EFFORT_AT = 20, STRETCH_AT = 60;
-/** The muscles at work in words: those at EFFORT_AT % of their strength or more, the hardest first, two at most ('': resting). */
-export function effortText(result) {
+const OTHER = { 左: '右', 右: '左' };
+/** The muscles at work in words: those at EFFORT_AT % of their strength or more, the hardest first, two at most ('': resting).
+ *  mirrored: she is the person's mirror image (a standing lesson, lesson/course.js 鏡子跟練), so her left knee is the person's right:
+ *  the words name the person's own side, as the cue does (issue 1871). What is drawn on her stays on her own side. */
+export function effortText(result, { mirrored = false } = {}) {
+  const side = (joint) => mirrored ? joint.replace(/^[左右]/, (c) => OTHER[c]) : joint;
   const m = (result?.muscles || []).filter((x) => x.percent >= EFFORT_AT).slice(0, 2);
   // 伸展: the muscles pulled long (#1498 B), the most stretched two, each named once (left and right are one).
   const s = [...new Set((result?.stretch || []).filter((x) => x.percent >= STRETCH_AT).map((x) => x.muscle))].slice(0, 2);
-  return [m.length ? '現在用力：' + m.map((x) => `${x.joint}${x.muscle}（${x.level}）`).join('、') : '', s.length ? '伸展：' + s.join('、') : ''].filter(Boolean).join('　');
+  return [m.length ? '現在用力：' + m.map((x) => `${side(x.joint)}${x.muscle}（${x.level}）`).join('、') : '', s.length ? '伸展：' + s.join('、') : ''].filter(Boolean).join('　');
 }
 /** positions(name) → her bone's [x, y, z] in her stage (y up); floor: the stage's floor height. Worked out at most every EFFORT_MS,
  *  once for both: the words (called) and what is drawn on her (.result(), marks.js; null where it could not be worked out). */
-export function createEffort({ positions, floor, weightKg = () => DEFAULT_WEIGHT_KG, now = () => performance.now() }) {
+export function createEffort({ positions, floor, mirrored = () => false, weightKg = () => DEFAULT_WEIGHT_KG, now = () => performance.now() }) {
   let at = -Infinity, text = '', result = null;
   const work = () => {
     const t = now(); if (t - at < EFFORT_MS) return; at = t;
-    try { result = simulate(positions, { floor: floor(), weightKg: weightKg() }); text = effortText(result); } catch { text = ''; result = null; }
+    try { result = simulate(positions, { floor: floor(), weightKg: weightKg() }); text = effortText(result, { mirrored: mirrored() }); } catch { text = ''; result = null; }
   };
   return Object.assign(() => { work(); return text; }, { result: () => { work(); return result; } });
 }

@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { loadCharacter, position } from './helpers/character.js';
 import { prepareStandingCoach } from '../src/coach/lesson/rig.js';
 import { ALL_LESSONS } from '../src/courses/index.js';
+import { coachMotionAt } from '../src/coach/lesson/course.js';
 import { createEffort, effortText, stageBones, EFFORT_MS } from '../src/coach/body/effort.js';
 
 test('issue 1498: 現在用力 names the muscles at work, the hardest first; nothing when she rests', async () => {
@@ -28,6 +29,25 @@ test('issue 1498: 現在用力 names the muscles at work, the hardest first; not
 test('issue 1498: the hint bar takes 現在用力 among the lesson\'s turns, and the app gives it from her pose', () => {
   assert.match(readFileSync(new URL('../src/devices/bars/hint.js', import.meta.url), 'utf8'), /`主要訓練：\$\{l\.muscle\}`:'',getEffort\(\),/);
   const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
-  assert.match(app, /coachEffort=createEffort\(\{positions:at,floor:\(\)=>rest\}\)/);
+  assert.match(app, /coachEffort=createEffort\(\{positions:at,floor:\(\)=>rest,mirrored:\(\)=>!courseFrame\(state\.time\)\.lesson\.side\}\)/);
   assert.match(app, /getEffort:\(\)=>coachEffort\?\.\(\)\|\|''/);
+});
+
+// 鏡子跟練 (lesson/course.js): she faces the person and does their right with her left. The person, 2026-12-22, on 樹式: the cue said
+// 「右腳往下踩」 while this line named 左髖 and 左膝.
+test('issue 1871: 現在用力 names the person\'s own side, as the cue does, not hers', async () => {
+  const model = await loadCharacter(), pose = prepareStandingCoach(model), stage = model.parent || model;
+  const at = stageBones(model, stage), rest = Math.min(at('LeftToeBase')[1], at('RightToeBase')[1]) - .02;
+  let time = 0, id; const effort = createEffort({ positions: at, floor: () => rest, mirrored: () => !ALL_LESSONS[id].side, now: () => time });
+  const line = (lesson, t) => { id = lesson; time += EFFORT_MS; pose(t, id, coachMotionAt(id, t)); model.updateMatrixWorld(true); return effort(); };
+  const { holds } = ALL_LESSONS['y1-tree']; assert.equal(holds.length, 2);
+  for (const [from, to] of holds) {
+    const t = (from + to) / 2, { tree } = ALL_LESSONS['y1-tree'].motion(t), stands = tree.left > tree.right ? '右' : '左'; // the lesson's own sides are the person's
+    const text = line('y1-tree', t), sides = text.match(/[左右](?=髖|膝|踝)/g) || [];
+    assert.ok(sides.length, `${t}s: ${text}`); assert.ok(sides.every((s) => s === stands), `${t}s, standing on the person's ${stands}: ${text}`);
+    const hers = effort.result().muscles[0].joint[0]; assert.notEqual(hers, stands, 'what is drawn on her stays on her own side');
+  }
+  const muscles = [{ joint: '左髖', muscle: '臀中肌', percent: 50, level: '重' }, { joint: '腰', muscle: '豎脊肌', percent: 25, level: '中' }];
+  assert.equal(effortText({ muscles }, { mirrored: true }), '現在用力：右髖臀中肌（重）、腰豎脊肌（中）', 'the trunk has no side');
+  assert.equal(effortText({ muscles }), '現在用力：左髖臀中肌（重）、腰豎脊肌（中）', 'a floor lesson is not mirrored');
 });
