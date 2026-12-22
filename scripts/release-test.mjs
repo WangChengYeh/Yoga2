@@ -711,6 +711,19 @@ try {
     const t = i585.t;
     check('issue 585: her pictures fit the screen (a phone: 2048, at most 60 MB on the graphics card)', Boolean(t) && (i585.phone ? t.limit === 2048 && t.cut >= 2 && t.bytesAfter < 60e6 : t.limit === 4096 && t.cut === 0), i585);
   }
+  // Leaving a level in the middle of something (tests/level-flow.test.js has the rest: the door opening, 回地圖 twice, Tour stopped, a reload
+  // in the far streets, which this page's one visit cannot show). 回地圖 while the camera glides to the mat: the town's own lens (it was 12°).
+  // 「離開」 said in the lesson: out by that level's door, not to the middle of the town.
+  {
+    const left = await page(`${H} const lens=()=>{const c=window.__yoga2CameraSource?.();return c?Math.round(2*Math.atan(1/c.lens.projection[5])*180/Math.PI):null;}, onMap=()=>until(()=>L.state.phase==='map'&&T.state.active&&!T.state.busy,60000);
+      const enter=async()=>{ await onMap(); await T.call('go_level',{number:${levels[0].number}}); await until(()=>L.state.phase==='show'&&L.drivesCoach(),180000); L.dispatch({type:'skip'}); await until(()=>L.state.phase==='lesson',30000); };
+      await enter(); document.getElementById('play-mode').click(); await onMap(); await sleep(2500); const glide={lens:lens(),me:me()};
+      await enter(); await sleep(2500); const form=document.getElementById('voice-form'), field=document.getElementById('voice-input'); if(form&&field){ field.value='離開'; field.dispatchEvent(new Event('input',{bubbles:true})); form.requestSubmit(); } else T.call('set_play_mode',{on:true});
+      await onMap(); await sleep(1500); return {glide,said:{lens:lens(),me:me()}};`);
+    const door = doorFront(spots.get(levels[0].id));
+    check('回地圖 while the camera glides to the mat: the town has its own lens', left.glide.lens === 35, left);
+    check('「離開」 in a level\'s lesson: out by that level\'s door', Math.hypot(left.said.me.x - door.x, left.said.me.z - door.z) < 1.5 && left.said.lens === 35, left);
+  }
   walk: {
   // Issue 1189 「Crash」 (iPhone app: Gemma on the graphics card with the town's 3D): the AI is wanted only during yoga
   // (flow/ai-for-yoga.js): in the hall or a level's lesson; anywhere else it is let go.

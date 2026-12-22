@@ -44,6 +44,7 @@ export function createTour({ levels, at, go, inTown, toTown, taught = () => true
           if (!await until(() => taught() || inTown(), levelMs) || !taught()) { stopped = alive() ? (inTown() ? 'left' : `timeout ${l.id}`) : 'stopped'; break; }
           walked += 1;
           await sleep(pauseMs); await until(() => !speaking(), 10000);
+          if (!alive()) { stopped = 'stopped'; break; } // 停止 Tour while she rests: no further
           toTown();   // out to the map, on to 第 2 關
           continue;
         }
@@ -54,6 +55,8 @@ export function createTour({ levels, at, go, inTown, toTown, taught = () => true
         if (!await until(() => at().phase === 'result' || at().phase === 'map', levelMs) || at().phase !== 'result') { stopped = alive() ? (at().phase === 'map' ? 'left' : `timeout ${l.id}`) : 'stopped'; break; }
         walked += 1;
         await sleep(pauseMs); await until(() => !speaking(), 10000);
+        if (!alive()) { stopped = 'stopped'; break; }
+        if (l !== list.at(-1) && at().phase !== 'result') { stopped = 'left'; break; } // 回地圖 on the page of this level done
       }
       const mine = alive();
       if (mine) { run++; if (!stopped) { dispatch({ type: 'map' }); say(`Tour 結束，${walked} 關都走過了。`); } }
@@ -73,6 +76,8 @@ export function createTour({ levels, at, go, inTown, toTown, taught = () => true
         teach(c); say(`Yoga，第 ${done + 1} 堂：${c.name}。`);
         if (!await until(() => taught() || inTown(), levelMs) || !taught()) { stopped = alive() ? (inTown() ? 'left' : `timeout ${c.id}`) : 'stopped'; break; }
         done += 1; await sleep(pauseMs); await until(() => !speaking(), 10000);
+        if (!alive()) { stopped = 'stopped'; break; }
+        if (c !== list.at(-1) && inTown()) { stopped = 'left'; break; }
       }
       if (alive()) { run++; if (!stopped) say(`Yoga 結束，${done} 堂課都上完了，辛苦了！`); }
       on = false; onRuntime('tour', { phase: stopped ? 'yoga-stopped' : 'yoga-done', code: stopped || String(done) });

@@ -38,7 +38,7 @@ test('issue 1189: every load of the AI asks the one rule, and the app gives it t
   assert.match(panel, /function enableAI\(options\)\{if\(!aiWanted\(\)\)\{heldAI=/);
   assert.match(app, /aiWanted:\(\)=>yogaAI\.wanted/);
   assert.match(app, /onChange: on => \{ yogaAI\.town\(on\);/);
-  assert.match(app, /use: c => \{ yogaAI\.lesson\(true\);/);
+  assert.match(app, /use: c => \{ yogaAI\.lesson\(Boolean\(levels\?\.inLevel\(\)\)\);/);
   assert.match(app, /leave: \(\) => \{ yogaAI\.lesson\(false\);/);
   assert.doesNotMatch(app, /aiAroundTown|IOS_WEB/);
 });
