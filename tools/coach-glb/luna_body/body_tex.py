@@ -6,7 +6,7 @@ from glbio import GLB; from uvpos import uv_positions
 from PIL import Image
 from scipy import ndimage
 from scipy.spatial import cKDTree
-g=GLB(sys.argv[1]); out_jpg=sys.argv[2]
+g=GLB(sys.argv[1]); out_jpg=sys.argv[2]; HEM_GROW=int(os.environ.get('HEM_GROW','5'))
 # the body texture is read from the GLB itself (image of material 0)
 prims=g.j['meshes'][0]['primitives']
 def get(mat):
@@ -52,7 +52,22 @@ blur=np.stack([ndimage.gaussian_filter(T[...,k],12) for k in range(3)],-1)
 T=T*(1-0.85*und)+blur*0.85*und
 pipe=ndimage.gaussian_filter(pipe,0.8)
 cur=np.array([0xc7,0xb6,0xe8])/255.; tgt=np.array([0xac,0x95,0xdf])/255.
-T=np.where(top[...,None],np.clip(T*(tgt/cur),0,1),T)
+# the colour change also reaches the top's soft edge (hem and armholes), weighted by how much of the top a texel is, so
+# the hem's last texels keep the top's colour and the hem does not climb (tests/slow/back-top.test.js measures it)
+soft=(h>225)&(h<295)&(v>0.30)
+wt=np.clip((s-0.05)/0.07,0,1)*soft
+wt=np.maximum(wt,top.astype(np.float32))[...,None]
+T=T*(1-wt)+np.clip(T*(tgt/cur),0,1)*wt
+# the front hem: the darker colour reads as a slightly higher hem, so the top is carried about 2 mm further down on the
+# front (the hem stays level with the back's: tests/slow/back-top.test.js)
+fr=top&ok
+fr_pos=np.nan_to_num(pos)
+lowband=ok&(fr_pos[...,2]>0.02)&(np.abs(fr_pos[...,0])<0.13)&(fr_pos[...,1]>1.060)&(fr_pos[...,1]<1.085)
+grow=ndimage.binary_dilation(fr&lowband,iterations=HEM_GROW)&lowband&~top
+if grow.any():
+    tc=np.median(T[fr&lowband],0)
+    T[grow]=np.clip(tc*np.clip(T[grow].mean(-1,keepdims=True)/max(T[grow].mean(),1e-3),0.85,1.1),0,1)
+print('hem texels added',int(grow.sum()))
 white=np.array([0.97,0.96,0.99],np.float32)
 lum=T.mean(-1,keepdims=True); shade=np.clip(lum/0.78,0.6,1.1)   # keep the fabric's light and shade
 T2=T*(1-pipe[...,None])+np.clip(white*shade,0,1)*pipe[...,None]
