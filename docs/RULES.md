@@ -45,6 +45,7 @@
 | **暫停** | **暫停只是教練暫停**：教練的課、表演和音樂、她說話、她走跳舞一起停、一起繼續；畫面、小貓、鏡頭照常（見 `docs/MODULES.md` 的「暫停模組」）。選單開著時畫面停在最後一格（issue 618），人動鏡頭才重畫 | `flow/pause.js`（誰按住、誰停）；選單開著畫面不畫：`app.js` 主迴圈的 `pause.reasons.includes('menu')` 那一段（`pausedAdjust`：打開時的鏡頭調整，人改了才重排表演鏡位、才重畫） | 自己怎麼停、怎麼繼續（課、表演和音樂、說話、走跳舞）；畫面、小貓、鏡頭不登記暫停 | `tests/issues-618-620.test.js`、`tests/level-panel.test.js`、`tests/menu-show-camera.test.js`、`tests/picture.test.js`、`scripts/release-test.mjs` issue 618 |
 | **重新開頁面記得什麼** | 地圖上的位置（issue 787）和人的鏡頭調整（issue 1185），只記到這次關掉 App 為止 | `devices/code/index.js`（`keepPlace`／`takePlace`、`keepView`／`takeView`） | 無 | `tests/code-files.test.js` |
 | **下載** | 都經過同一個入口，事先把要下載的提出來 | `devices/net` | 網址和用途 | `tests/layers.test.js` |
+| **商店 App 的自訂和匯入**（#1566、#1656，人 2026-12-22） | iPhone、Android、Mac、Windows 四個 App 沒有為一個玩家做的東西（我的造型、照片寵物、玩家建築），不向主機要；網頁版全部保留。App 可以從手機匯入、匯出自己的教練 GLB 和課程包：只存在手機、只有自己看得到，不送主機或任何伺服器、不分享、不從網址下載；課程包只能是資料（逐欄讀、文字只當文字），不能帶程式 | `flow/custom.js`（`noCustom`）；課程包 `courses/pack.js`（`readPack`）；教練 `coach/model/coach-glb.js` | 自己在不在 App 裡（`window.__yoga2App`） | `tests/no-custom-in-apps.test.js`、`tests/store-local-import.test.js`、`tests/my-buildings.test.js` |
 
 ## 小鎮、場地、表演
 
