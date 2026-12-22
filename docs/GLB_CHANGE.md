@@ -1,0 +1,91 @@
+# 改 GLB 的流程（改完照這份跑完，全部過才進 Yoga2）
+
+給改教練模型的人或 AI（例如 ChatGPT）照著做。改的是 `public/models/luna-v2.glb`（Luna），也適用 `public/coaches/` 裡的其他教練。
+怎樣算合格的規則在 [COACH_GLB_OK.md](COACH_GLB_OK.md)；這份只寫**步驟**。每一步都要做，順序不能換。
+
+## 0. 準備
+
+```bash
+git clone https://github.com/WangChengYeh/Yoga2 && cd Yoga2
+git checkout -b claude/<這次改什麼>        # 從最新的 main 開分支
+npm ci                                       # 會裝 jpeg-js：慢的檢查要用它解貼圖
+python3 -m pip install numpy scipy Pillow opencv-python
+```
+
+要有 Chrome（出圖檢查用）。找不到時設 `CHROMIUM_BIN=<Chrome 的路徑>`。
+
+## 1. 用程式改，能重做
+
+- 改模型的程式放在 `tools/coach-glb/<這次的資料夾>/`。附一份 `README.md`，寫每一步做什麼、用什麼參數。
+- 從**上一版的檔案**開始做：上一版的指紋是 `public/models/luna-source.json` 裡的 `output_sha256`。
+- **跑兩次，兩次的 SHA-256 要一樣**（`shasum -a 256 out.glb`）。不一樣就是程式裡有亂數或時間，要先修好。
+- 不能動的部分：骨架、morph target（`mouthOpen`、`mouthClosed`）、材質數量。要改這些，先問人。
+
+## 2. 製作順序：嘴唇片一定是最後一步
+
+`luna-source.json` 的 `build` 欄位，就是從原始檔做出 App 裡這份檔案的完整步驟，用 ` && ` 串起來。規則（#1534）：
+
+1. 會畫皮膚或衣服的步驟（`glb_edit.py`、`recolour.py`、你新加的步驟）都放在 `seam_paint.py` **之前**。
+2. 接著是 `seam_paint.py`（補貼圖接縫）→ `weld_seam.py`（頭和身體在下巴接起來）→ `lip_patch.py`（嘴唇片）**最後**。
+3. 從已經上線的檔案改，要先拿掉舊的嘴唇片，再照上面的順序補回來。範例：`tools/coach-glb/luna_body/from_shipped.sh`（拿掉舊的嘴唇片 → 改身體 → 補接縫 → 接下巴 → 嘴唇片）。
+
+`seam_paint.py` 遇到已經有嘴唇片的檔案會拒絕；`lip_patch.py` 不能重跑兩次。所以順序錯了沒辦法事後補救，只能重做。
+
+## 3. 寫紀錄
+
+改 `public/models/luna-source.json`：
+
+- `output_sha256`、`output_bytes`：新檔的指紋和大小。
+- `build`：把你的步驟插進第 2 步說的位置。
+- `modifications` 最後加一條：日期、人說的原話、改了什麼（附改前改後的數字）、用哪支程式做的。
+
+接著跑：
+
+```bash
+node scripts/sync-pages.mjs     # 網頁用檔案指紋載入 Luna；不跑，手機會留著舊的 Luna（#761）
+```
+
+## 4. 衣服顏色有改的話
+
+- **作者標示**：上衣是 punkduck 的作品（CC BY 3.0），改了顏色要照實寫。要改兩個地方：`src/index.html` 的「關於與授權」，和 `THIRD_PARTY_ASSETS.md`。測試 `tests/credits.test.js` 會比對這兩處。
+- **表演裡的第二個人**換衣服顏色，是靠顏色認出上衣、短褲和頭髮。在新貼圖上量出上衣的色相、飽和度和亮度範圍，確認在 `src/show-kit/twin.js` 的 `LIMITS` 和 `scripts/pose-sheet.mjs` 的布料範圍裡面；不在就補進去，並在 `tests/twin-colours.test.js` 加一行新顏色。
+
+## 5. 跑檢查（全部要過）
+
+| # | 指令 | 查什麼 | 過的條件 |
+|---|---|---|---|
+| 1 | `node scripts/glb-ok.mjs public/models/luna-v2.glb` | [COACH_GLB_OK.md](COACH_GLB_OK.md) 的每條規則：身材、手臂、腿、頭、衣服 | 最後一行是 `the coach's GLB is OK`（沒過會寫幾條沒過） |
+| 2 | `npm run check` | 單元測試：紀錄和指紋、嘴唇片最後、接縫、手臂、骨架、每個姿勢、作者標示、換色 | `# fail 0` |
+| 3 | `npm run test:slow` | 要解貼圖的檢查：上衣背後是挖背、上衣下緣、身體不穿進地墊 | `# fail 0`，而且 `# skipped 0`（有 skipped 就是沒裝好 jpeg-js，回第 0 步） |
+| 4 | `npm run build && npm run test:pose-sheet` | 58 個姿勢；第二個人的上衣、短褲、頭髮有沒有換對顏色 | 最後每一行都是 `ok` |
+| 5 | `npm run coach -- public/models/luna-v2.glb` | 做出給人看的五張照片 `confirm.jpg` | 有產出，五張都看過 |
+| 6 | `npm run build && npm run test:pose-review` | 每個動作從手機、正面、斜前、側面、背面拍，對照參考姿勢 | 看過 `test-results/pose-sheet/all-*.png`：沒有破面、摺痕、穿模（肩膀、腋下、舉手、膝蓋特別看） |
+
+第 1–4 項由程式判定；第 5、6 項要自己看圖，在 PR 裡寫看了什麼。
+
+## 6. 沒過怎麼辦
+
+- **不能改門檻，也不能改測試**讓它過。
+- 停下來，在 PR 寫：哪一項、量到多少、門檻多少、差多少，還有你認為的原因。
+- 同一項在 main 上也沒過的話，附上在 main 上跑的結果，證明不是這次造成的。
+
+## 7. 開 PR
+
+- 分支 `claude/<這次改什麼>` → `main`。
+- 只放：模型檔、`luna-source.json`、`index.html`（sync-pages 改的）、`tools/coach-glb/` 的程式，和第 4 步該改的檔。
+- PR 內容照這個寫：
+
+```
+新檔 SHA-256：… （跑兩次相同）
+改了什麼：…（改前 → 改後的數字）
+1 glb-ok：全過
+2 npm run check：pass N / fail 0
+3 npm run test:slow：pass N / fail 0 / skipped 0
+4 pose-sheet：全部 ok
+5 confirm.jpg：已看，…
+6 pose-review：已看，肩膀/腋下/舉手/膝蓋 …
+```
+
+- **不要**放人或貓的真實照片。
+
+PR 開好後，Agent 1（Claude）會重跑一次、合併、排進下一次發版，三個平台一起換，並在 iPhone 上看肩膀、腋下和舉手。
