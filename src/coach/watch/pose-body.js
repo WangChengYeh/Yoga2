@@ -186,9 +186,9 @@ export function bodyChecks(target, metrics) {
 }
 
 // What can hurt comes first (the pose review, 2026-12-21): the one warning that holds now, as the joint to fix (pose-compare.js shows it in
-// place of the joint most off): b is the MediaPipe joint the ring goes round.
+// place of the joint most off): b is the MediaPipe joint the ring goes round; both: it is about the other knee too.
 const WARNINGS = { 'knees-in': '膝蓋', 'front-knee-in': '前膝', 'tree-foot-knee': '站立腳的膝蓋' }, RING = { knees: 25, leftKnee: 25, rightKnee: 26 };
 export function warningOf(target, metrics) {
   const check = bodyChecks(target, metrics).find(([code, , , , error, enter]) => WARNINGS[code] && error >= enter);
-  return check ? { key: check[0], name: WARNINGS[check[0]], b: RING[check[1]], cue: check[7].replace(/。$/, ''), error: check[4] } : null;
+  return check ? { key: check[0], name: WARNINGS[check[0]], b: RING[check[1]], both: check[1] === 'knees', cue: check[7].replace(/。$/, ''), error: check[4] } : null;
 }

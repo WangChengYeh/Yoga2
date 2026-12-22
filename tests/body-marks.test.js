@@ -80,7 +80,7 @@ test('issue 1498: the switch: on until turned off, and remembered', () => {
 
 test('issue 1498: the app draws them in the lesson only, and says in the menu that it is Luna, not the person', () => {
   const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8'), html = readFileSync(new URL('../src/index.html', import.meta.url), 'utf8');
-  assert.match(app, /coachMarks\?\.update\(state\.ready&&stageCamera\.source==='lesson'&&state\.time>0&&state\.time<COURSE_DURATION&&marksOn\(\)\?coachEffort\?\.result\(\):null/);
+  assert.match(app, /inLesson=state\.ready&&stageCamera\.source==='lesson'&&state\.time>0&&state\.time<COURSE_DURATION,/); assert.match(app, /coachMarks\?\.update\(inLesson&&marksOn\(\)\?stepBack\(coachEffort\?\.result\(\),warning\):null/);
   assert.match(app, /coachMarks\?\.dispose\(\); coachMarks = null; disposeAvatar\(old\)/, 'they go before her file is freed');
   assert.match(html, /id="body-marks-toggle" type="checkbox" checked/); assert.match(html, /不是量你的身體/);
 });
