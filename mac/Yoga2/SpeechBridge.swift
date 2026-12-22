@@ -9,7 +9,9 @@ final class SpeechBridge: NSObject, WKScriptMessageHandler {
     static let handlerName = "yoga2Speech"
     weak var webView: WKWebView?
 
-    private let engine = AVAudioEngine()
+    /// A new one each round (begin): an engine keeps the format of the device it first met, and after headphones are put on
+    /// or taken off the next round would tap the microphone with the old one.
+    private var engine = AVAudioEngine()
     private var request: SFSpeechAudioBufferRecognitionRequest?
     private var task: SFSpeechRecognitionTask?
     private var recognizer: SFSpeechRecognizer?
@@ -84,6 +86,8 @@ final class SpeechBridge: NSObject, WKScriptMessageHandler {
         request.shouldReportPartialResults = true
         if recognizer.supportsOnDeviceRecognition { request.requiresOnDeviceRecognition = true }
         self.request = request
+        _ = deviceObserver
+        engine = AVAudioEngine()
         let input = engine.inputNode
         input.removeTap(onBus: 0)
         // A Mac with no microphone (mini, Studio) reports an empty format; installTap with it raises an exception Swift
@@ -98,6 +102,11 @@ final class SpeechBridge: NSObject, WKScriptMessageHandler {
         try engine.start()
         begun(); emit("audiostart")
         let id = sessionID
+        // Nothing recognised for a while: end the round so the page starts a fresh one (as on the iPhone).
+        silence = Timer.scheduledTimer(withTimeInterval: 12, repeats: false) { [weak self] _ in
+            guard let self, self.sessionID == id, !self.finished, !self.heardSpeech else { return }
+            self.finish(final: false, error: "no-speech")
+        }
         task = recognizer.recognitionTask(with: request) { [weak self] result, error in
             DispatchQueue.main.async {
                 guard let self, self.sessionID == id, !self.finished else { return }
@@ -112,6 +121,17 @@ final class SpeechBridge: NSObject, WKScriptMessageHandler {
                     self.finish(final: self.heardSpeech, error: self.heardSpeech ? nil : Self.pageCode(error))
                 }
             }
+        }
+    }
+
+    /// Headphones connected or taken off: macOS stops the engine and the recogniser gets no more sound, with no error, while
+    /// the page still shows it is listening. The round ends (words already heard are given) and the page starts the next one.
+    /// Half a second later, so the new device is ready; an engine still running lost nothing. Never the engine let go inside
+    /// the notification itself: Apple says that can deadlock.
+    private lazy var deviceObserver: NSObjectProtocol = NotificationCenter.default.addObserver(forName: .AVAudioEngineConfigurationChange, object: nil, queue: nil) { [weak self] _ in
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+            guard let self, self.tapped, !self.engine.isRunning else { return }
+            self.finish(final: true)
         }
     }
 

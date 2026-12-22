@@ -29,7 +29,7 @@ ios/package.sh --store --team TEAMID    # 付費團隊的 ID；做出 ios/build/
 | 圖示 1024×1024、沒有透明 | `sips -g hasAlpha` | 1024×1024，沒有透明 |
 | 隱私清單，含用到的系統功能的理由 | `ios/Yoga2/PrivacyInfo.xcprivacy` | 偏好設定、剩餘空間、檔案資訊、開機時間（後兩個是 LiteRT-LM 用的） |
 | 加密出口申報 | `ITSAppUsesNonExemptEncryption` | NO（沒有自己的加密） |
-| 相機、麥克風、語音辨識的用途說明 | `project.pbxproj` | 有 |
+| 相機、麥克風、語音辨識、存照片到相簿的用途說明 | `project.pbxproj` | 有 |
 | 不從網路下載要執行的程式 | App 的程式和關卡都在 App 裡（`web/`） | 是；只下載 AI 模型（資料），人答應才下載 |
 | 隱私權政策網址 | 網址回 200；App 裡在 ⋯ →「關於與授權」（5.1.1(i)），旁邊是支援頁，都用瀏覽器打開 | <https://wangchengyeh.github.io/Yoga2/privacy.html> |
 

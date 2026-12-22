@@ -1,5 +1,9 @@
 package io.github.wangchengyeh.yoga2;
 
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 
 /**
@@ -32,6 +36,15 @@ final class AppHead {
         if (at < 0) at = tagEnd(lower, "<html");       // no head: after <html ...>, or after the doctype (never before it:
         if (at < 0) at = tagEnd(lower, "<!doctype");   // a script before the doctype puts the page in quirks mode)
         return html.substring(0, at + 1) + TAG + html.substring(at + 1);
+    }
+
+    /** A stream to its end, as UTF-8 text. Read in a loop: InputStream.readAllBytes() is only there from Android 13 (API 33),
+     *  and on Android 12, the oldest the app runs on, it ended the app as it started. */
+    static String text(InputStream in) throws IOException {
+        ByteArrayOutputStream all = new ByteArrayOutputStream();
+        byte[] part = new byte[16384];
+        for (int n; (n = in.read(part)) >= 0; ) all.write(part, 0, n);
+        return new String(all.toByteArray(), StandardCharsets.UTF_8);
     }
 
     private static int tagEnd(String lower, String open) {

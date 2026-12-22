@@ -136,12 +136,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
         decisionHandler(origin.host == siteURL.host && allowed ? .grant : .deny)
     }
 
-    /// Links to other sites open in the browser.
+    /// Links to other sites open in the browser; a file the page saves goes to the Downloads folder.
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
                  decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
         if let url = action.request.url, action.targetFrame?.isMainFrame != false, url.host != siteURL.host, ["http", "https"].contains(url.scheme ?? "") {
             NSWorkspace.shared.open(url); return decisionHandler(.cancel)
         }
+        // A file the page saves (a photo, a course pack template: <a download>, save-file.js): WebKit only says it wants a
+        // download; allowed as a page, the picture or the JSON was opened in place of the app.
+        if action.shouldPerformDownload { return decisionHandler(.download) }
         decisionHandler(.allow)
     }
 

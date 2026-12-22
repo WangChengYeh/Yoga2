@@ -152,7 +152,7 @@ public class MainActivity extends Activity {
 
     /** An asset as text; null when it is not there. */
     private String asset(String name) {
-        try (InputStream in = getAssets().open(name)) { return new String(in.readAllBytes(), "UTF-8"); } catch (Exception e) { return null; }
+        try (InputStream in = getAssets().open(name)) { return AppHead.text(in); } catch (Exception e) { return null; }
     }
     private static String nonNull(String text) { return text == null ? "" : text; }
 

@@ -115,7 +115,10 @@ sealed class NativeLLM
         {
             ["soc"] = "", ["platform"] = "windows", ["backends"] = new JsonArray("gpu", "cpu"),
             ["ramMB"] = GC.GetGCMemoryInfo().TotalAvailableMemoryBytes / 1048576, ["freeBytes"] = free,
-            ["present"] = new JsonArray(Directory.GetFiles(folder, "*.litertlm").Select(Path.GetFileName).OrderBy(n => n).Select(n => (JsonNode)JsonValue.Create(n)!).ToArray()),
+            // A model still coming down (.part) counts as here: its space is already taken, so the free-space rule would
+            // otherwise rule it out when the app is opened again (issue 213, as on Android and the Mac).
+            ["present"] = new JsonArray(Directory.GetFiles(folder).Select(f => Path.GetFileName(f)).Select(n => n.EndsWith(".part") ? n[..^5] : n)
+                .Where(n => n.EndsWith(".litertlm")).Distinct().OrderBy(n => n).Select(n => (JsonNode)JsonValue.Create(n)!).ToArray()),
             ["failed"] = failed, ["remembered"] = remembered,
         };
     }

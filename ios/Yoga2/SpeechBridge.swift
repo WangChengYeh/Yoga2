@@ -145,7 +145,7 @@ final class SpeechBridge: NSObject, WKScriptMessageHandler {
         prepareEngine()
         tapCount.reset()
         guard tapMicrophone() else { return fail("audio-capture") }
-        tapped = true; listening = true
+        tapped = true; listening = true; interrupted = false
         idleStop?.invalidate(); idleStop = nil
         try startEngine()
         note("listening, vp \(voiceProcessing), coach talking \(speakingID != nil)")
@@ -278,9 +278,13 @@ final class SpeechBridge: NSObject, WKScriptMessageHandler {
         let center = NotificationCenter.default
         let back: (Notification) -> Void = { [weak self] notification in
             if notification.name == AVAudioSession.interruptionNotification,
-               (notification.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt) != AVAudioSession.InterruptionType.ended.rawValue { return }
+               (notification.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt) != AVAudioSession.InterruptionType.ended.rawValue {
+                DispatchQueue.main.async { self?.interrupted = true }
+                return
+            }
             DispatchQueue.main.async {
                 guard let self else { return }
+                self.interrupted = false
                 self.note("audio came back (\(notification.name.rawValue))")
                 SpeechBridge.takeAudioSession()
                 if (self.listening || self.speakingID != nil), !self.engine.isRunning { self.engine.prepare(); try? self.engine.start() }
@@ -288,7 +292,20 @@ final class SpeechBridge: NSObject, WKScriptMessageHandler {
         }
         center.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: nil, using: back)
         center.addObserver(forName: AVAudioSession.mediaServicesWereResetNotification, object: nil, queue: nil, using: back)
+        // Headphones connected or taken off: iOS stops the engine and the microphone gives no more sound while the page still
+        // shows it is listening. The round ends (words already heard are given) and the page starts the next one; a sentence
+        // being said goes on. Half a second later, so the new device is ready; not during an interruption (back, above).
+        center.addObserver(forName: .AVAudioEngineConfigurationChange, object: self.engine, queue: nil) { [weak self] _ in
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                guard let self, !self.interrupted, !self.engine.isRunning, self.listening || self.speakingID != nil else { return }
+                self.note("the sound device changed: engine stopped")
+                if self.listening { self.finish(final: true) }
+                if self.speakingID != nil { self.engine.prepare(); try? self.engine.start(); _ = self.playIfReady() }
+            }
+        }
     }()
+    /// The system has the sound (a call, Siri, an alarm).
+    private var interrupted = false
 
     private func connectPlayer(_ format: AVAudioFormat) {
         guard playerFormat != format else { return }
@@ -457,7 +474,7 @@ final class SpeechBridge: NSObject, WKScriptMessageHandler {
     }
 
     private func result(_ text: String, final: Bool) {
-        if final { note("heard: \(text) (\(tapCount.value) sound buffers)") }
+        if final { note("heard \(text.count) characters (\(tapCount.value) sound buffers)") }
         emit("result", ["transcript": text, "isFinal": final, "confidence": 0.9])
     }
 
