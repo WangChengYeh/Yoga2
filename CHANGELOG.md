@@ -2,6 +2,10 @@
 
 
 
+## v0.19.143
+
+- #1534（部分）Luna 眼睛下面、眉尾的細灰線：臉和身體的貼圖是一塊一塊拼的，每塊邊上的像素比皮膚暗，手機把貼圖縮到 2048 時兩塊交界畫成一條線。建置最後一步把邊上的像素補成那塊自己的膚色（`tools/coach-glb/seam_paint.py`），其他地方不變（Agent 2，#1730）。嘴角和下唇的鋸齒還在修。
+
 ## v0.19.142
 
 - 第 6 關夜市格鬥時頁面一直丟錯（`Cannot read properties of null (reading 'matrixWorld')`，Android 完整測試 147 次）：看不看得到她的那條線碰到發光的 Sprite，three.js 的 Sprite 要相機才能算，線沒有相機。現在那條線跳過 Sprite（發光本來就不擋東西）。原因是 Agent 2 從手機的失敗記錄找到的。
