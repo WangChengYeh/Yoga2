@@ -63,7 +63,7 @@
     the model put in the models folder (no GPU there).
   - A load that kills the app is remembered (a marker written before loading) and that
     file and backend are not tried again until the app is updated, or the person presses
-    「重試 AI 教練」 (`forget`). An app the person closes or leaves while a model loads did not
+    「重試 AI 教練」 or 「重新下載模型」, or chooses a model file (`forget`; the web page the same). An app the person closes or leaves while a model loads did not
     crash: the marker is taken away as it goes (`leaving` in each `NativeLLM`), and on the iPhone a
     try that failed while the app was in the background is not held against the model.
   - The page can let go of the AI at any time (`unload`: the town, a show). A load under way then ends
