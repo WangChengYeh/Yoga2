@@ -129,12 +129,10 @@ class NativeLLM(private val activity: MainActivity, private val webView: WebView
     // A model still coming down (or down but not yet checked) counts as here: its space is already
     // taken, so the free-space rule would otherwise rule it out when the app is opened again (issue 213).
     val present = JSONArray().apply {
-      (folder.listFiles()?.filter { it.isFile }?.map { it.name.removeSuffix(".part") }.orEmpty()
-        + prefs.all.keys.filter { it.startsWith("download.") }.map { it.removePrefix("download.") })
-        .filter { it.endsWith(".litertlm") }.distinct().sorted().forEach { put(it) }
+      ModelMemory.present(folder.listFiles()?.filter { it.isFile }?.map { it.name }.orEmpty(), prefs.all.keys).forEach { put(it) }
     }
     val failed = JSONArray().apply { failedSet().forEach { put(it) } }
-    val remembered = prefs.getString(REMEMBERED, null)?.split('|')?.takeIf { it.size == 3 && it[2] == version.toString() }
+    val remembered = ModelMemory.remembered(prefs.getString(REMEMBERED, null), version)
       ?.let { JSONObject().put("file", it[0]).put("backend", it[1]) }
     return JSONObject().put("soc", if (Build.VERSION.SDK_INT >= 31) Build.SOC_MODEL else "")
       .put("ramMB", mem.totalMem / (1024 * 1024)).put("freeBytes", StatFs(folder.path).availableBytes)
@@ -145,8 +143,7 @@ class NativeLLM(private val activity: MainActivity, private val webView: WebView
       .put("system", if (skipSystem) JSONObject.NULL else { nanoChecked.await(3, TimeUnit.SECONDS); nanoStatus })
   }
 
-  private fun failedSet(): Set<String> = (prefs.getStringSet("failed", emptySet()) ?: emptySet())
-    .filter { it.endsWith("|$version") }.map { it.substringBeforeLast('|') }.toSet()
+  private fun failedSet(): Set<String> = ModelMemory.failedFor(prefs.getStringSet("failed", emptySet()), version)
 
   private fun markFailed(key: String) {
     // key is file|backend|version; failures are forgotten when the app is updated.
@@ -189,7 +186,7 @@ class NativeLLM(private val activity: MainActivity, private val webView: WebView
         }
       }
       progress(id, 1.0, "載入 ${c.optString("label")}（${backendName.uppercase()}）…")
-      val key = "$name|$backendName|$version"
+      val key = ModelMemory.failedKey(name, backendName, version)
       prefs.edit().putString("trying", key).commit() // commit: must be on disk if the load kills the app
       try {
         val backend = when (backendName) {
@@ -223,7 +220,7 @@ class NativeLLM(private val activity: MainActivity, private val webView: WebView
   // like a download. Loading then goes on as usual (the file is here).
   private fun pick(id: Int, msg: JSONObject) {
     val c = msg.optJSONObject("candidate") ?: return fail(id, "PICK_FAILED", "no model given")
-    val name = c.optString("file").takeIf { it.endsWith(".litertlm") && !it.contains('/') } ?: return fail(id, "PICK_FAILED", "not a model file")
+    val name = c.optString("file").takeIf { ModelMemory.safeName(it) } ?: return fail(id, "PICK_FAILED", "not a model file")
     when (fromPhone(id, c, File(folder, name))) {
       Download.DONE -> reply(id, JSONObject().put("file", name))
       Download.CANCELLED -> fail(id, "PICK_CANCELLED", "no file chosen")
