@@ -30,7 +30,7 @@ gh api repos/WangChengYeh/Yoga2 --jq .permissions.push
   - 能修的當天修好，發網頁版。
   - 修不了或卡住，馬上說卡在哪裡、需要人做什麼，不要等。
 
-怎麼算完成：在 iPhone 上實際用過、確認可以，不是只有測試通過。還沒在手機上確認的，回報時要說。
+怎麼算完成：在 iPhone 上實際用過、確認可以，不是只有測試通過。還沒在手機上確認的，回報時要說。合併和發版不等手機（人 2026-12-22，見「三個 agent 的分工」）：手機實測在發版之後，有問題再修。
 
 這個目標沒有做完的一天：issue 隨時會進來，處理完手上的，就繼續等下一個。
 
@@ -84,6 +84,22 @@ Claude Code 的 `/goal` 會讓 Claude 一輪接一輪做下去，直到條件達
 - App 裡的字說「關掉 App 再重新打開」，不說「重新整理頁面」或叫人換瀏覽器；開發者選項預設關。
 - 要下載的 AI 模型只由網頁的按鈕問一次；內建 AI 直接用。
 - App Store 版不收測試參數，TestFlight 和開發版收。上架清單：[docs/STORE_IOS.md](docs/STORE_IOS.md)、[docs/STORE_ANDROID.md](docs/STORE_ANDROID.md)。
+
+## 三個 agent 的分工（人 2026-12-22）
+
+人 2026-12-22：「merge pr and web release without full test!!」「quickly fix all issues in web version」「agent 3 use mac to test web」「要把它寫進guideline」。
+
+| 誰 | 負責 | 裝置 |
+|---|---|---|
+| Agent 1（Avatar agent） | iPhone、四個 App 共用的程式（`src/` 裡不是網頁版專屬的部分）；合併各 agent 的 PR；**只有它發版**（網頁版也是） | iPhone |
+| Agent 2 | Android 原生（`android/`） | 只有它用 Android 手機 |
+| Agent 3 | 測試、CI、文件、網頁版專屬的部分（網頁版才有的自訂、上傳、下載、網路 AI、社群） | 這台 Mac 的瀏覽器（Chrome、Safari／WebKit，含手機大小），不碰手機 |
+
+- 所有 issue 先在網頁版修、在瀏覽器驗證，不等手機實測。
+- PR 的 CI 過就合併，不等完整測試（full test）和實機測試；實測放在合併、發版之後，有問題再開新的 PR。
+- 網頁版發版不等完整測試。
+- 修好一則、開了 PR，就接下一則，不等合併。
+- 動手前先看那個檔案有沒有別的 agent 開著的 PR，避免互相蓋掉；別人負責的部分發現問題，開 issue 或交給負責的 agent。
 
 ## 改程式
 
