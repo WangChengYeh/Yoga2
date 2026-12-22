@@ -28,3 +28,11 @@ test('issue 1753: every 0.19 CHANGELOG heading carries its date, and release.sh 
   for (const h of heads) assert.match(h, /^## v0\.19\.\d+（20\d\d-\d\d-\d\d）$/, h);
   assert.match(readFileSync(new URL('../scripts/release.sh', import.meta.url), 'utf8'), /\^## v\$VERSION（20/);
 });
+
+test('issue 1787: on a phone 345 px wide or less the score labels are hidden from sight (6 px is unreadable), kept for screen readers', () => {
+  const css = readFileSync(new URL('../src/style.css', import.meta.url), 'utf8');
+  const rule = [...css.matchAll(/@media\(orientation:portrait\) and \(max-width:345px\)\{([^@]*)\}/g)].map(m => m[1]).join('');
+  assert.match(rule, /\.pose-digits\{zoom:\.5\}/);
+  assert.match(rule, /\.pose-digit small\{[^}]*clip-path:inset\(50%\)/, 'the label is out of sight, not display:none');
+  assert.doesNotMatch(rule, /\.pose-digit small\{[^}]*display:none/);
+});

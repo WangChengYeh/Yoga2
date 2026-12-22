@@ -26,3 +26,10 @@ test('issue 1747: luna-source.json builds with every tools/coach-glb step its mo
   assert.ok(at('glb_edit') < at('mouth_open') && at('mouth_open') < at('teeth') && at('teeth') < at('mouth_closed') && at('mouth_closed') < at('recolour') && at('recolour') < at('lip_patch'), steps.join(' → '));
   assert.ok(src.modifications.some(m => /issue 1549/.test(m) && /mouth_closed\.py/.test(m)));
 });
+
+test('issue 1787: Luna\'s recipe names its source file and that file\'s SHA-256, so the build can be checked elsewhere', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const src = JSON.parse(await readFile(new URL('../public/models/luna-source.json', import.meta.url), 'utf8'));
+  assert.match(src.source_sha256, /^[0-9a-f]{64}$/);
+  assert.match(src.source_url, /release_1\.7_rigged_lit\.glb/);
+});

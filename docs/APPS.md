@@ -177,7 +177,7 @@ node scripts/android-perf.mjs 9333 test-results/android/perf.json
 
 ## Release
 
-First `scripts/release.sh X.Y.Z --bump` puts the new version (package.json, the `?v=`
+How and when to release is written once, in [RULES.md](RULES.md) 「工作方式」 4 (all queued PRs merged, then one release by Agent 1; usually `scripts/merge-release.sh` puts the version on the last PR). Without a change to carry it, `scripts/release.sh X.Y.Z --bump` puts the new version (package.json, the `?v=`
 stamps, version.json) on branch `release/vX.Y.Z` and opens a pull request; the script
 never pushes main. After that PR is merged (CI passed; Agent 1 merges, [RULES.md](RULES.md) 「工作方式」),
 `scripts/release.sh X.Y.Z --publish --android-files android/build/out --team 9TB3JTL899` on
