@@ -1,5 +1,7 @@
 # 教練的 GLB 怎樣算合格（GLB OK）
 
+**改 GLB 的步驟**（改完照著跑完、全部過才進 Yoga2）：[GLB_CHANGE.md](GLB_CHANGE.md)。這份只寫規則。
+
 **給人確認的照片**：換任何 GLB（包括 Luna 的新版）都跑 `npm run coach -- <檔案.glb>`，把 `confirm.jpg` 的五張給人看：正面全身、背面全身、特寫正面、特寫側面、特寫 45 度。人說可以才換。
 
 教練的模型是 `public/models/luna-v2.glb`。這份文件定義「一個教練 GLB 是合格的」是什麼意思。
