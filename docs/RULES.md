@@ -15,7 +15,7 @@
 1. **先用網頁版修和驗證**：所有 issue 先在網頁版修、在瀏覽器確認，不等手機。
 2. **CI 只跑網頁版**：不在 CI 編譯 iPhone、Mac、Android App；App 在發版時在 Mac 上建置。
 3. **CI 過就合**：PR 不等完整測試（full test），也不等手機實測。手機實測在合併、發版之後，有問題再開新的 PR。整個 App 的檢查（whole-app）在合併後的 `main` 上跑，失敗就修。
-4. **排隊的 PR 先全部合完，再一次發版**（人：「先合完再發版」），不是合一個發一次。
+4. **排隊的 PR 先全部合完，再一次發版**（人：「先合完再發版」），不是合一個發一次。發版只有一種做法（#1780）：Agent 1 把版號放在最後一個 PR 上（`scripts/merge-release.sh <分支> X.Y.Z`，版號和程式一次合併，#1666），CI 過就合，接著發網頁版；沒有改動可帶時才用 `scripts/release.sh X.Y.Z --bump` 另開版號 PR。版號 PR 一樣是 CI 過由 Agent 1 合，不等人。
 5. **網頁版發版不等完整測試**：`scripts/release.sh X.Y.Z --publish --web` 只跑單元測試。
 6. **完整測試放最後，一次、徹底**：修 issue 的時候不跑；所有 issue 都修完、合併、發網頁版之後才跑，而且要徹底（`scripts/release-test.mjs` 手機和桌面大小、Chrome 和 Safari／WebKit、隨機的人、反覆跑）。發現問題開新的 issue 再修。
 7. **開完 PR 直接接下一則**，不等合併。
@@ -26,6 +26,7 @@
 12. **例外：送商店的 0.X.0 先跑完整測試**（#1749 第 5 點，2026-12-22 Agent 1 先照現狀定，ChengYeh 可以改）：`scripts/release.sh X.Y.0 --bump`（新的小版本，要建 App、送商店）照舊先跑 `scripts/release-test.mjs`，沒過就不開版號 PR。網頁版（`--web`）和 0.X.Y（Y > 0）不跑。這是第 5、6 條唯一的例外；細節在 `docs/BUILD-TEST.md`「穩定版發布測試（0.X.0）」。
 13. **例外：CI 也跑不用手機的 App 純邏輯測試**（#1752 第 4 點）：第 2 條的「只跑網頁版」不包括這些，因為它們不到一分鐘、不用模擬器：單元測試裡用 `javac` 編 Android 純 Java 類別的測試檔（沒有 JDK 就跳過），和 whole-app 用 .NET 跑的 `windows/Tests/RoundGateTest.csproj`。不加新的 App 建置或模擬器。
 14. **whole-app 失敗不自動開 issue**（#1752 第 3 點）：公開 repo 不給 CI 寫入權限；Agent 3 每一輪例行檢查先看 `gh run list --branch main --workflow pages.yml`，紅了就開 issue。
+15. **App 發版時的 Android 手機測試由 Agent 2 跑**（#1780；Android 手機只有 Agent 2 用，見上表）：`android/test.sh`（自我測試），0.X.0 再加 `scripts/android-sound-check.sh`（表演聲音）。Agent 1 發 App 版時不接 Android 手機，跑完由 Agent 2 把結果補進 Release。
 
 程式的規則（以下各段）：程式裡每一件事只有**一條規則**，寫在**一個檔案**裡；其他地方只提供自己的資料（站在哪、多大、要說什麼），不另外寫一份。同一件事寫了兩份，兩份遲早不一樣，人看到的就是 bug。
 
