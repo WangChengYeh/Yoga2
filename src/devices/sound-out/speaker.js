@@ -34,7 +34,7 @@ export class Speaker {
     const activation=this.p.getActivation();
     // How long the sentence is, not its words (spoken text stays out of reports): with started/ended it shows a
     // sentence cut short (issue 420, 「一句話沒講完整，就切畫面」).
-    const snapshot={event,at:new Date().toISOString(),chars:String(utterance?.text||'').length,kind:this.kind||null,userActivation:activation?{active:Boolean(activation.isActive),hasBeenActive:Boolean(activation.hasBeenActive)}:null,requestedVoiceLanguage:utterance?.voice?.lang||null,language:utterance?.lang||null,paused:Boolean(this.p.synthesis?.paused),speaking:Boolean(this.p.synthesis?.speaking),pending:Boolean(this.p.synthesis?.pending),voiceCount:voices.length,voiceMode:this.systemVoice?'system-default':'preferred-local',recognitionAttached:Boolean(this.p.recognition),wanted:this.p.wanted,kind:this.speechKind||null,characters:String(utterance?.text||'').length};
+    const snapshot={event,at:new Date().toISOString(),chars:String(utterance?.text||'').length,userActivation:activation?{active:Boolean(activation.isActive),hasBeenActive:Boolean(activation.hasBeenActive)}:null,requestedVoiceLanguage:utterance?.voice?.lang||null,language:utterance?.lang||null,paused:Boolean(this.p.synthesis?.paused),speaking:Boolean(this.p.synthesis?.speaking),pending:Boolean(this.p.synthesis?.pending),voiceCount:voices.length,voiceMode:this.systemVoice?'system-default':'preferred-local',recognitionAttached:Boolean(this.p.recognition),wanted:this.p.wanted,kind:this.speechKind||null,characters:String(utterance?.text||'').length};
     this.audioEvents=(this.audioEvents||[]).concat(snapshot).slice(-40);return snapshot;
   }
   // No 重試聲音 button (issue 219, the person: 「需要人點？」): a failed line is tried again by itself

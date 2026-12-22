@@ -12,6 +12,7 @@
     "test": "node scripts/build-levels-index.mjs && node scripts/prepare-model.mjs && node scripts/unit-tests.mjs",
     "test:slow": "node scripts/prepare-model.mjs && node --test tests/slow/*.test.js",
     "check": "node scripts/check-syntax.mjs && npm test",
+    "lint": "eslint .",
     "qa:voice-ai": "node scripts/run-voice-ai-qa.mjs",
     "test:building-api": "node tests/helpers/building-api.js --in-app",
     "test:settings-layout": "node scripts/check-settings-layout.mjs",
@@ -48,6 +49,9 @@
     "three": "0.180.0"
   },
   "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "eslint": "^9.39.5",
+    "globals": "^15.15.0",
     "gltfpack": "^1.3.0"
   }
 }

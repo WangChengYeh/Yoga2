@@ -33,7 +33,7 @@
     return out;
   };
   /** The system takes the graphics memory and gives it back. */
-  me.memory = async () => { const gl = [...document.querySelectorAll('canvas')].map(c => { try { return c.getContext('webgl2'); } catch { return null; } }).find(Boolean), ext = gl?.getExtension('WEBGL_lose_context'); if (!ext) return; ext.loseContext(); await new Promise(r => setTimeout(r, 200)); for (const c of me.canvases) if (c !== gl.canvas) try { const g = c.getContext('2d'); if (g) c.width = c.width; } catch { /* not a drawn one */ } ext.restoreContext(); };
+  me.memory = async () => { const gl = [...document.querySelectorAll('canvas')].map(c => { try { return c.getContext('webgl2'); } catch { return null; } }).find(Boolean), ext = gl?.getExtension('WEBGL_lose_context'); if (!ext) return; ext.loseContext(); await new Promise(r => setTimeout(r, 200)); for (const c of me.canvases) if (c !== gl.canvas) try { const g = c.getContext('2d'); if (g) c.width = c.width; /* eslint-disable-line no-self-assign -- setting the width clears a 2D canvas */ } catch { /* not a drawn one */ } ext.restoreContext(); };
   /** How much of a photo is black, and whether it is one flat colour. */
   me.judge = async data => { const b = await createImageBitmap(await (await fetch(`data:image/jpeg;base64,${data}`)).blob()), c = new OffscreenCanvas(64, 138), g = c.getContext('2d'); g.drawImage(b, 0, 0, 64, 138); const d = g.getImageData(0, 0, 64, 138).data; let black = 0, sum = 0, sq = 0; const n = d.length / 4; for (let i = 0; i < d.length; i += 4) { const v = (d[i] + d[i + 1] + d[i + 2]) / 3; if (v < 22) black++; sum += v; sq += v * v; } return { black: +(black / n).toFixed(2), spread: Math.round(Math.sqrt(sq / n - (sum / n) ** 2)) }; };
 })();
