@@ -32,7 +32,7 @@ test('every practice control on the page has a voice command', () => {
 });
 
 test('sentences that only mention a control are not commands', () => {
-  for (const text of ['相機看得到我嗎', '我的相機壞了', '教練骨架是什麼', '為什麼要校正', '下一個動作', '現在做什麼', '我想休息', '打開窗戶']) assert.equal(classifyControl(text), null, text);
+  for (const text of ['相機看得到我嗎', '我的相機壞了', '教練骨架是什麼', '為什麼要校正', '下一個動作是什麼', '現在做什麼', '我想休息', '打開窗戶']) assert.equal(classifyControl(text), null, text);
 });
 
 test('toggles go to the asked state and say so; a second ask is a no-op', () => {
@@ -67,6 +67,29 @@ test('course commands: speed, restart, lessons, courses, views, listening', () =
   h.run('關閉聆聽'); assert.equal(h.listening, false);
   assert.equal(h.run('你會什麼'), HELP_TEXT);
   const waiting = harness({ ready: false }); assert.match(waiting.run('慢兩倍'), /還沒載入/);
+});
+
+test('issue 1572: 「下一個」 and 「下一個動作」, as README and both stores teach them, go to the next movement; asked what it is, she says its name', async () => {
+  const { isFixedPhrase } = await import('../src/coach/talk/voice-panel.js');
+  for (const text of ['下一個', '下一個動作', '教練，下一個！', '请下一个动作']) {
+    const h = harness({ time: 0, playing: true });
+    assert.equal(classifyUtterance(text), 'unknown', `${text}: no question`); assert.ok(isFixedPhrase(text), `${text}: never left to the AI`);
+    assert.match(h.run(text), /左右側伸展/, text); assert.equal(h.state.time, lessonStart(1), text); assert.equal(h.state.playing, true, text);
+  }
+  for (const text of ['下一個是什麼', '下一個動作是什麼', '下一個動作叫什麼？', '下一個要做什麼', '下一個是哪個動作', '接下來做什麼']) {
+    assert.equal(classifyControl(text), null, `${text}: no command`); assert.equal(classifyUtterance(text), 'next', text); assert.ok(isFixedPhrase(text), text);
+  }
+  assert.ok(!isFixedPhrase('下一個動作對腰好嗎'), 'another question is the AI\'s');
+  // What the page, the README and the stores teach is a command.
+  for (const file of ['README.md', 'docs/STORE_IOS.md', 'docs/STORE_ANDROID.md']) {
+    const line = readFileSync(new URL(`../${file}`, import.meta.url), 'utf8').split('\n').find(l => l.includes('用說的就能操作'));
+    for (const [, said] of line.matchAll(/「([^」]+)」/g)) assert.ok(classifyControl(said) || !['unknown', 'next'].includes(classifyUtterance(said)), `${file}: 「${said}」`);
+  }
+});
+
+test('issue 1572: 「下一個」 with the lesson over (a level\'s result too) starts nothing and says what goes on from there', () => {
+  const h = harness({ time: 68, playing: false });
+  assert.match(h.run('下一個'), /都做完了.*「再一次」.*「下一關」/); assert.deepEqual(h.actions, []);
 });
 
 import { AI_COMMANDS, aiCommandMessages, aiCommandPhrase } from '../src/coach/talk/voice-controls.js';

@@ -124,3 +124,13 @@ test('issue 1845: 「打開相機」 with the camera refused asks for it again; 
   const asked = [], h = app(t, { onCamera: on => asked.push(on) }), button = h.element('camera-toggle'); let clicks = 0; button.click = () => clicks++; button.setAttribute('aria-pressed', 'false');
   button.dataset.look = 'blocked'; h.ask('打開相機'); h.ask('關閉相機'); button.dataset.look = 'on'; h.ask('打開相機'); assert.match(h.element('voice-reply').textContent, /已經是開啟/); assert.deepEqual(asked, [true, false]); assert.equal(clicks, 0);
 });
+
+test('issue 1572: 「下一個」 where there is no lesson (the town, a room) says so and starts none; in a show it names the show\'s words', t => {
+  const at = {}, h = app(t, { play: g => (at.play = town(g)) });
+  at.play.setMode(true);
+  for (const text of ['下一個', '下一個動作', '下一個動作是什麼']) { h.ask(text); assert.match(h.element('voice-reply').textContent, /現在沒有在上課/, text); h.speak(); assert.deepEqual([h.state.time, h.state.playing], [0, false], text); }
+  for (const [where, says] of [['choose', /現在沒有在上課/], ['show', /現在是表演時間.*「跳過」/]]) {
+    at.play.inLevel = () => true; at.play.showing = () => where; h.ask('下一個'); assert.match(h.element('voice-reply').textContent, says, where); h.speak(); assert.equal(h.state.time, 0, where);
+  }
+  at.play.showing = () => null; h.ask('下一個'); assert.ok(h.state.time > 0, 'a level\'s lesson: its next movement'); h.speak();
+});

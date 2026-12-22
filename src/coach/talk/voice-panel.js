@@ -31,10 +31,12 @@ const SLOW_COMMAND_MS=8000;
 // read as a speed, a step through the lesson, a course, silence or help is now done by the rules, never the AI.
 const FIXED_OPS = new Set(['view', 'speed', 'lesson', 'course', 'help', 'say']);
 export function isFixedPhrase(text){
-  if(['slow','normal','pause','resume'].includes(classifyUtterance(text)))return true;
+  if(['slow','normal','pause','resume','next'].includes(classifyUtterance(text)))return true;
   const c=classifyControl(text);
   return Boolean(c&&(FIXED_OPS.has(c.op)||(c.op==='click'&&c.id==='voice-stop')));
 }
+// 「下一個」 is short and often said: in the town and in a room there is no lesson to step through, and she said 「好，…」 and nothing moved.
+const NO_LESSON='現在沒有在上課。可以說「去健身房」，或「回瑜伽館」。',ofLesson=text=>!reportPending()&&(classifyControl(text)?.op==='lesson'||classifyUtterance(text)==='next');
 export const AI_TOO_SLOW='我想得太久，沒來得及回答，請再說一次。';
 export function setupVoicePanel({ onListenOff=()=>{} /* said 「停止聆聽」: the person's wish is turned off where the buttons turn it (flow/default-media.js) */, onCamera=null /* 「打開相機」: the person's wish, on or off (flow/default-media.js) */, onMove=()=>{} /* told to move or to go on: the menu, which stops everything, closes (issue 861) */, aiMayLoad=()=>true /* is there room for the browser's model? (app.js asks the graphics card's ledger) */, aiWanted=()=>true /* is it yoga time? (flow/ai-for-yoga.js, issue 1189) */, hearing={started(){},ended(){}} /* rule 3 (devices/mic/rules.js): input stops output */, mic={Recognition:null,supported:false} /* the microphone device (app.js gives it); none given, she cannot hear */, speech={synthesis:null,Utterance:null,supported:false} /* her voice: the sound-out device's (app.js gives it); none given, she is silent */, soundWanted=()=>true, getState, dispatch, getPose, getHint=()=>null,getBudget=()=>({optionalLLM:true,cooldownScale:1}),publishHint=()=>false, getContext=()=>null, scheduler=null, onGPUCompletion=()=>{}, responseDeadlineMs=30000, conversationResumeMs=12000, conversationStuckMs=90000, mouthOpen=()=>true, onMemoryEvent=()=>{}, failureLog=null, createAI=options=>new LocalCoachAI(options), onMediaState=()=>{},onRuntime=()=>{}, play=null }) {
   const $=(id)=>el(document, id);
@@ -227,10 +229,11 @@ export function setupVoicePanel({ onListenOff=()=>{} /* said 「停止聆聽」:
       if(chosen!=null){shown(describeTool(picked),'rule');onRuntime('voice-play',{phase:'rule',code:picked.name});return chosen;}
       const asked=parseShowPhrase(text),done=asked&&play.level?go.level(asked):null;
       if(done!=null){shown(describeTool(asked),'rule');onRuntime('voice-play',{phase:'rule',code:asked.name});return done;}
-      return on==='show'&&isFixedPhrase(text)&&!/看/.test(said)?'現在是表演時間，可以說「暫停」「繼續」或「跳過」。':null;
+      return on==='show'&&isFixedPhrase(text)&&!/看/.test(said)?'現在是表演時間，可以說「暫停」「繼續」或「跳過」。':ofLesson(text)?NO_LESSON:null;
     }
     const steps=parseMovement(text);
     if(steps){shown(steps.map(describeTool).join('；'),'rule');onRuntime('voice-play',{phase:'rule',code:steps.map(s=>s.name).join('+')});return go.run(steps,text);}
+    if(ofLesson(text))return NO_LESSON;
     // Slow down / pause / go on / a view are fixed phrases on the map too (Android web test, issue 406: with the AI
     // on, the map sent them to the AI's movement tools, slow, and 「太快了我跟不上」 once became 「向南走 1 公尺」).
     if(isFixedPhrase(text))return null;
