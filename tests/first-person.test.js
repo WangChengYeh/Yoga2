@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { story, at } from '../src/show-kit/story.js';
 import { createShowRig, captureRest } from '../src/coach/show/show-rig.js';
 import { loadCharacter } from './helpers/character.js';
+import { personMayMove } from '../src/flow/stage-rules.js';
 
 async function frames(parts, keys) {
   const model = await loadCharacter(), stage = new THREE.Group(); stage.add(model);
@@ -32,7 +33,8 @@ test('a story camera with eyes and a look: that point; without eyes nothing chan
 test('issue 1298 (「左右滑動就是轉身，上下滑動就是頭」): the player puts the camera before her face, looking at the show\'s look turned by the person\'s swipe (stageCamera.fromEyes), their pinch the lens', () => {
   const player = readFileSync(new URL('../src/coach/show/player.js', import.meta.url), 'utf8');
   assert.match(player, /if \(c\.eyes\) \{ P\.fromArray\(eyes\)\.addScaledVector\(L\.subVectors\(look, P\)\.normalize\(\), FACE\); const own = stageCamera\.fromEyes\(\{ pos: P\.toArray\(\), target: look\.toArray\(\) \}\); look\.fromArray\(own\.target\); stageCamera\.copyPosition\(P\); stageCamera\.copyTarget\(look\);[^\n]*own\.lens[^\n]*stageCamera\.lookAt\(look\); \}\n\s+else \{/);
-  const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8'); assert.match(app, /const mine = state\.ready && !kittenLook\?\.gliding && !levels\?\.fingersForGame\(\);/, 'paused too; only a live game keeps the finger');
+  const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8'); assert.match(app, /stageCamera\.personCanMove = personMayMove\(\{ ready: state\.ready, gliding: kittenLook\?\.gliding, fingersForGame: levels\?\.fingersForGame\(\) \}\);/, 'paused too; only a live game keeps the finger');
+  assert.equal(personMayMove({ ready: true, fingersForGame: false }), true, 'a pause does not take the camera from the person');
   assert.match(player, /FACE = \.16/);
   const api = JSON.parse(readFileSync(new URL('../templates/building/api.json', import.meta.url), 'utf8')); assert.deepEqual(api.versions['1.7'], { camera: ['eyes'] });
 });

@@ -65,3 +65,13 @@ test('issue 1785 (1189): the AI holds the graphics card ledger while loading, re
   aiOnLedger(ledger, { phase: 'busy', modelBytes: 300 }); aiOnLedger(ledger, { phase: 'idle', modelBytes: 300 }); aiOnLedger(ledger, null);
   assert.deepEqual(ledger.log, [['reserve', 100], ['reserve', 300], ['release']]);
 });
+
+test('issue 1785 (305): the person moves the 3D only when it is theirs; a new scene name is a new town, level part or course', async () => {
+  const { personMayMove, sceneName } = await import('../src/flow/stage-rules.js');
+  assert.equal(personMayMove({ ready: true }), true);
+  assert.equal(personMayMove({ ready: false }), false);
+  assert.equal(personMayMove({ ready: true, gliding: true }), false, 'her glide to the mat');
+  assert.equal(personMayMove({ ready: true, fingersForGame: true }), false, 'a live game steers with the finger');
+  assert.equal(sceneName({ town: true, level: 'house:show', course: 'y1' }), 'town|house:show|y1');
+  assert.equal(sceneName({ town: false, level: null, course: 'y1' }), 'hall||y1');
+});

@@ -318,6 +318,7 @@
 | `flow/pause-parts.js` | 暫停時停哪些事：她的課、表演和音樂、她的聲音（人說話時聲音不停）、歡呼音樂（#1785 從 app.js 搬出，tests/app-wiring.test.js 真的跑）。 |
 | `flow/course-dispatch.js` | 瑜伽課唯一的改變入口：動作經過 reducePlayback，記下是誰做的（最後 30 個，完整測試印出來）、寫進活動紀錄、同步下方列和她的聲音（#1785 從 app.js 搬出）。 |
 | `flow/app-records.js` | app.js 的兩件記帳：每個動作寫進執行紀錄和活動紀錄（相機、AI 的步驟也標在記憶體紀錄），AI 模型在顯示卡帳上的佔用（issue 1189；#1785 從 app.js 搬出）。 |
+| `flow/stage-rules.js` | 舞台的兩條規則：人什麼時候可以轉、縮放 3D（準備好、她沒在滑向墊子、遊戲沒用手指），和場景的名字（名字換了，視角歸零，issue 305；#1785 從 app.js 搬出）。 |
 | `flow/camera-retry.js` | 相機的姿勢模型載不進來：伺服器有回應就記下，等沒有課、表演、關卡時重開一次頁面（issue 627；#1785 從 app.js 搬出）。 |
 | `flow/show-walk.js` | 表演中點地上：用一個暫停（`walk`）停住表演，她走過去再走回來，放開後表演從停的地方繼續（issue 1298）。 |
 | `flow/show-said.js` | 表演的按鈕用講的：暫停、繼續、跳過、快一點、拍照。 |

@@ -30,6 +30,7 @@ import { registerPauseParts } from './flow/pause-parts.js?v=0.19.159';
 import { createCameraRetry } from './flow/camera-retry.js?v=0.19.159';
 import { createCourseDispatch } from './flow/course-dispatch.js?v=0.19.159';
 import { createRecordActivity, aiOnLedger as aiOnLedgerOf } from './flow/app-records.js?v=0.19.159';
+import { personMayMove, sceneName } from './flow/stage-rules.js?v=0.19.159';
 import { createShowWalk } from './flow/show-walk.js?v=0.19.159';
 import { textureLimit, onContext, createLedger, ledgerLimit, groupTextureBytes, createDrawnPictures } from './devices/gpu/index.js?v=0.19.159';
 import { setupHintDisplay } from './devices/bars/hint.js?v=0.19.159';
@@ -341,14 +342,9 @@ async function init() {
 // 「這些rule 都很奇怪」). Paused too (the person, 2026-12-19: 「暫停也可以動鏡頭」). Asked each frame, also while
 // the picture stands still: it was not, and a drag behind the open menu turned the view once the menu closed.
 function whoMoves() {
-  const mine = state.ready && !kittenLook?.gliding && !levels?.fingersForGame(); // the glide to the mat gives way at their touch (endGlide); a live game steers with the finger
-  stageCamera.personCanMove = mine;
+  stageCamera.personCanMove = personMayMove({ ready: state.ready, gliding: kittenLook?.gliding, fingersForGame: levels?.fingersForGame() }); // flow/stage-rules.js
 }
-// The scene shown, by name: town or hall, the level's part (its way in, the outfits, the show, the lesson after it) and the
-// course. A new name, and the person's turn and zoom go back to zero (the person, 2026-12-19: 「換場景就歸零」, issue 305):
-// stageCamera.scene is the one place; nothing else resets it but a double tap. A kitten looked at is not a scene (kitten-look.js
-// puts theirs aside and back).
-const sceneNow = () => `${playMode?.active() ? 'town' : 'hall'}|${levels?.scene() || ''}|${COURSE.id}`;
+const sceneNow = () => sceneName({ town: playMode?.active(), level: levels?.scene(), course: COURSE.id }); // flow/stage-rules.js (issue 305)
 let pausedAdjust = null; // the person's camera adjustment at the last frame with the menu open (null: it is shut)
 function animate(now) {
   if (framePending) return;
