@@ -222,7 +222,10 @@ try {
     return {was, camera:$('camera-toggle')?.dataset.look, mic:$('mic-toggle')?.dataset.look, sound:$('sound-toggle')?.dataset.look};`);
   check('the person turns the camera on: camera and microphone on', mediaOn.camera === 'on' && mediaOn.mic === 'on', mediaOn);
   // Issue 1427 「瑜伽動作除錯預設要開啟」: in a lesson the camera/skeleton view is open by itself, the menu's 強制打開 not ticked (debug-view.js).
-  const i1427 = await page(`return window.__yoga2Camera?.()?.debugView || null;`);
+  // Read again for up to 5 s: the view opens at its next update after the camera comes on (0.19.150's Android run read it
+  // the moment the camera came on: shown false, open 1.5 s later).
+  const i1427 = await page(`const v=()=>window.__yoga2Camera?.()?.debugView||null; const end=performance.now()+5000;
+    while(performance.now()<end&&!(v()?.shown))await new Promise(r=>setTimeout(r,250)); return v();`);
   check('issue 1427: in a lesson the camera/skeleton view is open by itself, not forced', Boolean(i1427?.shown && i1427.lesson && !i1427.forced), i1427);
   // Issue 1445 (骨架對齊比對, copied with its owner's permission): her skeleton now against a person, in the skeleton view's own drawing.
   const i1445 = await page(`const v = new URL(document.querySelector('script[src*="app.js?v="]').src), m = await import(new URL('./coach/watch/pose-compare.js' + v.search, v).href), d = await import(new URL('./coach/watch/pose-debug.js' + v.search, v).href);
