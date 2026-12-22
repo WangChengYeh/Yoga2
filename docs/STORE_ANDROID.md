@@ -5,15 +5,15 @@
 
 ## 一、Google Play 的硬性規定（程式能量）
 
-| 規定 | 怎麼量 | 結果（v0.17.45） |
+| 規定 | 怎麼量 | 結果（v0.19.149，2026-12-22） |
 |---|---|---|
 | 目標 API 等級夠新 | `android/app/build.gradle` 的 `targetSdk` | 36（Android 16） |
-| 64 位元 | AAB 裡的 `lib/` 資料夾 | 只有 arm64-v8a、x86_64 |
+| 64 位元 | AAB 裡的 `lib/` 資料夾 | 只有 arm64-v8a、x86_64；minSdk 31 |
 | 原生程式庫對齊 16 KB 分頁 | `llvm-objdump -p` 每個 arm64 `.so` 的 LOAD 對齊 | 5 個都是 2**14 |
-| 下載大小不超過 200 MB | `bundletool get-size total` | arm64 86 MB（改之前 124 MB） |
+| 下載大小不超過 200 MB | `bundletool get-size total` | arm64 98.8 MB、x86_64 90.1 MB（v0.17.45 是 86 MB） |
 | 用上傳金鑰簽名 | `android/package.sh` 印出簽名者 | v0.17.45 已用上傳金鑰簽名（人輸入密碼），`.aab` 在 GitHub Release |
 | 隱私權政策網址 | 網址回 200 | <https://wangchengyeh.github.io/Yoga2/privacy.html> |
-| 權限只要用得到的 | `AndroidManifest.xml` | 相機、麥克風、網路、調整音訊 |
+| 權限只要用得到的 | 合併後的 manifest（`bundletool dump manifest`） | App 自己要的：相機、麥克風、網路、調整音訊。程式庫帶進來的：AICore（Gemini Nano）、WAKE_LOCK、網路狀態。LiteRT 帶進來、App 用不到的前景服務（dataSync）和開機啟動，這一版起拿掉（#1650）：留著的話 Play 要填前景服務聲明和影片 |
 | 不備份到雲端 | `allowBackup=false`、`data_rules.xml` | 是 |
 | 自適應圖示（含單色） | `mipmap-anydpi-v26/ic_launcher.xml` | 有 |
 
@@ -21,13 +21,15 @@
 
 | 項目 | 怎麼量 | 結果 |
 |---|---|---|
-| 自我測試 | `android/test.sh`（模擬器 Android 16） | 全部通過，2 項跳過（模擬器沒有 Gemini Nano、聽不到自己的喇叭） |
-| 第一次啟動 | `am start -W` | 3.1 秒（模擬器） |
-| 只允許相機、拒絕麥克風 | 模擬器上點選，讀頁面相機狀態 | 相機照開（改之前：拒絕任一個，兩個都不能用） |
-| 兩個都拒絕 | 模擬器上點選 | 不當掉，3D 教練和課程照常 |
-| 切到背景再回來 3 次、旋轉 4 次、返回鍵 | `adb`，查 crash 紀錄 | 沒有當掉 |
-| 亂點 2500 次（monkey） | `adb shell monkey`，真手機 OnePlus（SM8750，Android 15） | 沒有當掉、沒有「沒回應」。模擬器上曾出現一次「沒回應」，是模擬器沒有真的 GPU |
-| 真手機自我測試 | `android/test.sh`，正式簽名的 v0.17.45 | 14 項通過，1 項跳過（這支手機沒有 Gemini Nano）；AI 在 GPU 上，一句 1.6–2.8 秒 |
+| 自我測試 | `android/test.sh`（模擬器 Android 16，v0.17.45） | 全部通過，2 項跳過（模擬器沒有 Gemini Nano、聽不到自己的喇叭） |
+| 第一次啟動 | `am start -W` | 0.26–0.29 秒（真手機 OnePlus，3 次，v0.19.149）；模擬器 3.1 秒（v0.17.45） |
+| 只允許相機、拒絕麥克風 | 模擬器：`pm revoke` 加 user-fixed（像人按了不允許），進課程讀頁面（v0.19.149） | 相機照開 640×480，麥克風鈕顯示未取得權限。反過來（只拒絕相機）麥克風照開 |
+| 兩個都拒絕 | 同上（v0.19.149） | 不當掉，3D 教練和課程照常，兩個鈕都顯示未取得權限，頁面 0 個錯誤 |
+| 切到背景再回來 3 次、旋轉 4 次、返回鍵 | `adb`，查 crash 紀錄（v0.19.149） | 沒有當掉、沒有「沒回應」。真手機做背景和返回鍵；旋轉在模擬器做（OnePlus 的 ColorOS 不讓 adb 轉螢幕） |
+| 亂點 2500 次（monkey） | `adb shell monkey`，真手機 OnePlus（SM8750，Android 15，v0.19.149） | 沒有當掉、沒有「沒回應」，同一個程序。模擬器上曾出現一次「沒回應」，是模擬器沒有真的 GPU |
+| 真手機自我測試 | `android/test.sh`，開發版 v0.19.149（也用拿掉前景服務的版本跑過，結果一樣） | 16 項通過，1 項跳過（這支手機沒有 Gemini Nano），1 項沒量到：「麥克風聽得到人」要 Mac 唸一句，Mac 靜音時聽不到。AI 在 GPU 上，一句 1.6–1.7 秒 |
+| 瘋狂測試 30 分鐘 | `scripts/android-stress.mjs --minutes 30`，真手機，開發版 v0.19.145（2026-12-22） | 182 輪亂點、切背景 30 次：0 重開、0 當掉、0 沒回應、App 自己 0 個錯誤；記憶體 737→559 MB（最高 1378 MB） |
+| 手機上錄一堂課 | 每 2 秒截一張（`screenrecord` 在 ColorOS 不能用），開發版 v0.19.149 | 170 秒、86 張：六個動作照順序，面板和倒數正常，頁面 0 個錯誤 |
 | 完整測試（App 版） | `YOGA2_DEV=1 scripts/android-release-test.sh`，開發版 v0.17.55（2026-12-14） | 107 項全過：每一關的表演、聲音、課程、語音 AI |
 | 完整測試（網頁版） | `scripts/android-web-test.sh`，手機的 Chromium（2026-12-14） | 108 項全過 |
 | 表演聲音、教練語音、畫面 | `scripts/android-sound-check.sh`，手機麥克風錄音比對（2026-12-14） | 6 支表演聲音完整，教練 17 句全講完，0 卡頓、0 卡住、0 凍住 |

@@ -20,6 +20,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 mkdirSync(OUT, { recursive: true });
 
 const pid = () => sh(`pidof ${PKG}`).trim();
+/** The screen's rotation now (0 upright, 1 sideways), or null if the phone does not say. */
+const displayRotation = () => { const m = sh('dumpsys window displays').match(/mCurrentRotation=ROTATION_(\d+)|cur=(\d+)x(\d+)/); if (!m) return null; return m[1] != null ? (Number(m[1]) / 90) % 2 : (Number(m[2]) > Number(m[3]) ? 1 : 0); };
 const memoryMB = () => { const m = sh(`dumpsys meminfo ${PKG}`).match(/TOTAL PSS:\s*(\d+)|TOTAL\s+(\d+)/); return m ? Math.round(Number(m[1] || m[2]) / 1024) : null; };
 const open = () => sh(`monkey -p ${PKG} -c android.intent.category.LAUNCHER 1`);
 
@@ -54,7 +56,7 @@ const started = Date.now(), since = new Date().toISOString();
 sh('logcat -b crash -c'); sh('logcat -b events -c');
 open(); await sleep(8000);   // in front: a page in the background answers no inspector
 const firstPid = pid(); if (!firstPid) { console.log('FAIL: the app does not start'); process.exit(1); }
-const memory = [], events = []; let rotation = null;
+const memory = [], events = []; let rotation = null, turns = 0, refused = 0;
 if (ROTATE) rotation = { auto: sh('settings get system accelerometer_rotation').trim(), user: sh('settings get system user_rotation').trim() };
 if (!(await guard())) { console.log('FAIL: cannot reach the page (a dev build is needed: its page can be inspected)'); process.exit(1); }
 console.log(`stress: ${PKG} for ${MINUTES} min (pid ${firstPid})`);
@@ -67,7 +69,12 @@ while (Date.now() - started < MINUTES * 60000) {
   if (round % 6 === 0) {   // out to the home screen a while, and back
     sh('input keyevent KEYCODE_HOME'); await sleep(5000 + (round % 3) * 10000); open(); await sleep(4000); events.push({ at: Date.now() - started, what: 'background and back' });
   }
-  if (ROTATE && round % 4 === 0) { sh('settings put system accelerometer_rotation 0'); sh(`settings put system user_rotation ${round % 8 === 0 ? 0 : 1}`); await sleep(2000); }
+  // #1651: counted only when the screen really turned (some phones, ColorOS, refuse settings from adb: said at the end, not passed by).
+  if (ROTATE && round % 4 === 0) {
+    const want = round % 8 === 0 ? 0 : 1;
+    sh('settings put system accelerometer_rotation 0'); sh(`settings put system user_rotation ${want}`); await sleep(2000);
+    if (displayRotation() === want) turns++; else refused++;
+  }
   if (!pid()) { events.push({ at: Date.now() - started, what: 'app gone' }); open(); await sleep(8000); }
   const now = pid(); if (now) pids.add(now);
   if (Date.now() - started >= nextMemory) { nextMemory += 30000; memory.push({ s: Math.round((Date.now() - started) / 1000), mb: memoryMB(), pid: now || null }); if (!(await guard())) { open(); await sleep(3000); await guard(); } }
@@ -82,8 +89,11 @@ open(); await sleep(4000); let failures = null; const p = await page();
 if (p) { failures = await p.js(`return (window.__yoga2Failures?.() || []).filter(f => f.at >= ${JSON.stringify(since)}).map(f => ({ what: \`\${f.module} \${f.code} \${f.stage || ''}\`.trim(), at: f.at, repeats: f.repeats || 1, error: f.error ? { name: f.error.name, message: f.error.message, stack: String(f.error.stack || '').slice(0, 800) } : null, context: f.context }))`); p.close(); }
 const mbs = memory.map((x) => x.mb).filter(Number.isFinite);
 const result = { package: PKG, minutes: Math.round((Date.now() - started) / 60000), rounds: round, restarts: pids.size - 1, crashes, anrs, events,
+  rotations: ROTATE ? { turned: turns, refused } : null,
   memoryMB: { first: mbs[0] ?? null, last: mbs.at(-1) ?? null, most: mbs.length ? Math.max(...mbs) : null }, failures, ok: pids.size === 1 && !crashes.length && !anrs.length && !events.some((e) => /gone|CRASH|NOT RESPONDING/.test(e.what)) };
 writeFileSync(join(OUT, 'result.json'), JSON.stringify(result, null, 2));
 writeFileSync(join(OUT, 'memory.csv'), 'seconds,MB,pid\n' + memory.map((x) => `${x.s},${x.mb ?? ''},${x.pid ?? ''}`).join('\n') + '\n');
 console.log(`${result.ok ? 'PASS' : 'FAIL'} stress ${result.minutes} min: restarts ${result.restarts}, crashes ${crashes.length}, ANR ${anrs.length}, memory ${result.memoryMB.first}→${result.memoryMB.last} MB (most ${result.memoryMB.most}), app failures ${failures?.length ?? '?'} — ${OUT}/result.json`);
+if (ROTATE && !turns) console.log('NOTE: the screen never turned (this phone refuses rotation from adb): rotation not tested; turn the phone by hand, or use an emulator');
+else if (ROTATE) console.log(`rotations: ${turns} turned${refused ? `, ${refused} refused` : ''}`);
 process.exit(result.ok ? 0 : 1);
