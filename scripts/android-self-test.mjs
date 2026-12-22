@@ -4,6 +4,7 @@
 // the AI it checks the clear message and that the fixed voice phrases still work.
 import { writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
+import { setVolumeCommand } from './android-phone-parts.mjs';
 const [port, output] = process.argv.slice(2);
 const started = Date.now(); const checks = [];
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -47,7 +48,7 @@ function hostVoice() {
 // Loud only while measuring (android/test.sh sets YOGA2_ADB and the two volumes); quiet again right after.
 function mediaVolume(level) {
   if (!process.env.YOGA2_ADB || level == null || level === '') return;
-  try { execFileSync(process.env.YOGA2_ADB, ['shell', 'cmd', 'media_session', 'volume', '--stream', '3', '--set', String(level)], { stdio: 'ignore', timeout: 10000 }); } catch {}
+  try { execFileSync(process.env.YOGA2_ADB, ['shell', setVolumeCommand(Number(level))], { stdio: 'ignore', timeout: 10000 }); } catch {}   // #1781: both ways (ColorOS)
 }
 async function speakerLoudness(text) {
   mediaVolume(process.env.YOGA2_MEASURE_VOLUME);
