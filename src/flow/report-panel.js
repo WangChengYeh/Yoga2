@@ -73,6 +73,8 @@ export async function publishedEndpoint(win,file=REPORT_URL_FILE){ // the one re
 export function setupReportPanel({capture,endpoint,addressFile=REPORT_URL_FILE,win=window,doc=document,onEvent=()=>{},now=()=>Date.now() /* the clock for a server's wait (#1606: tests move it instead of sleeping) */}) {
   const download=el(doc, 'report-download'),link=el(doc, 'report-local-link');
   let localFile=null,localURL=null,capturing=null,capturingId=null,localBusy=false,disposed=false;
+  // The answer button's timers end with the panel (#1735: after dispose() one still changed the button 8 s later).
+  const timers=new Set(),later=(f,ms)=>{const id=setTimeout(()=>{timers.delete(id);if(!disposed)f();},ms);timers.add(id);};
   const button=el(doc, 'report-problem'),noteBox=el(doc, 'report-note'),status=el(doc, 'report-status'),notice=status.closest('.report-notice'),dismiss=el(doc, 'report-dismiss');
   dismiss?.addEventListener('click',()=>{if(notice)notice.dataset.active='false';dismiss.hidden=true;});
   // No window to close (issue 250, the person: 「畫面要乾淨，不要隨時跑出一個視窗要人點，盡可能使用原有的介面，
@@ -196,7 +198,7 @@ export function setupReportPanel({capture,endpoint,addressFile=REPORT_URL_FILE,w
   // #1659: like 回報問題, it says first that the report is public; only a second tap within ANSWER_CONFIRM_MS sends it.
   let confirmUntil=0;
   answerButton?.addEventListener('click',async()=>{
-    if(now()>confirmUntil){confirmUntil=now()+ANSWER_CONFIRM_MS;answerButton.textContent=ANSWER_CONFIRM;setTimeout(()=>{if(now()>=confirmUntil&&answerButton.textContent===ANSWER_CONFIRM)answerButton.textContent='回報這句';},ANSWER_CONFIRM_MS);return;}
-    confirmUntil=0;answerButton.disabled=true;const got=await reportAnswer({answer:el(doc,'voice-reply')?.textContent});answerButton.textContent=got.ok?'已回報，謝謝':got.why;setTimeout(()=>{answerButton.disabled=false;answerButton.textContent='回報這句';},4000);});
-  return {reportAnswer,dispose(){disposed=true;if(localURL)win.URL.revokeObjectURL(localURL);localURL=null;link.hidden=true;link.removeAttribute?.('href');}};
+    if(now()>confirmUntil){confirmUntil=now()+ANSWER_CONFIRM_MS;answerButton.textContent=ANSWER_CONFIRM;later(()=>{if(now()>=confirmUntil&&answerButton.textContent===ANSWER_CONFIRM)answerButton.textContent='回報這句';},ANSWER_CONFIRM_MS);return;}
+    confirmUntil=0;answerButton.disabled=true;const got=await reportAnswer({answer:el(doc,'voice-reply')?.textContent});answerButton.textContent=got.ok?'已回報，謝謝':got.why;later(()=>{answerButton.disabled=false;answerButton.textContent='回報這句';},4000);});
+  return {reportAnswer,dispose(){disposed=true;for(const id of timers)clearTimeout(id);timers.clear();if(localURL)win.URL.revokeObjectURL(localURL);localURL=null;link.hidden=true;link.removeAttribute?.('href');}};
 }

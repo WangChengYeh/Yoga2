@@ -209,3 +209,13 @@ test('issue 1659: 回報這句 sends only the AI answer, and only at a second ta
   const privacy = (await import('node:fs')).readFileSync(new URL('../privacy.html', import.meta.url), 'utf8');
   assert.match(privacy, /只有你按「回報這句」時才會送出的資料/); assert.doesNotMatch(privacy, /對話不會離開裝置。/);
 });
+
+// issue 1735: dispose() left the 8 s timer of 回報這句 running; it changed the button after the panel was gone and kept Node waiting.
+test('issue 1735: closing the panel ends the answer button\'s timer', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const h = harness({ endpoint: 'https://reports.example/', fetch: async () => ({ ok: true, status: 200, json: async () => ({}) }) });
+  h.node('voice-reply').textContent = '吸氣上舉。';
+  await h.click('voice-reply-report'); const said = h.node('voice-reply-report').textContent; assert.notEqual(said, '回報這句');
+  h.panel.dispose(); t.mock.timers.tick(9000);
+  assert.equal(h.node('voice-reply-report').textContent, said, 'nothing changes after the panel is closed');
+});
