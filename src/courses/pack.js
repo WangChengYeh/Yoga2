@@ -110,13 +110,16 @@ function readChecks(l, refs, where) {
   return { references, checks };
 }
 
+/** The text of a pack as data. The browser's own words for a broken one are English, and different in each browser. */
+export function parsePack(input) { try { return JSON.parse(input); } catch { return fail('這不是完整的 JSON，看看是不是少了逗號、引號或括號。'); } }
+
 // Checks a pack (text or parsed) and builds its lessons and courses. Ids become "<pack>-<id>".
 // taken: names and ids already used (built-in courses, other packs), so voice commands stay clear.
 export function readPack(input, { taken = { ids: new Set(), names: new Set() } } = {}) {
   let pack = input;
   if (typeof input === 'string') {
     if (new TextEncoder().encode(input).length > PACK_MAX_BYTES) fail('課程包太大：最多 200 KB。');
-    try { pack = JSON.parse(input); } catch { fail('這不是課程包：檔案要是 JSON 格式。'); }
+    pack = parsePack(input);
   }
   if (!pack || typeof pack !== 'object' || pack.format !== PACK_FORMAT) fail(`這不是課程包：format 要是 "${PACK_FORMAT}"。`);
   const packId = id(pack.id, '課程包'), packName = text(pack.name, 40, '課程包名稱');

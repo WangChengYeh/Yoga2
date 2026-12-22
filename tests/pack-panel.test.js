@@ -21,7 +21,7 @@ function card({ clipboard = true, app = null } = {}) {
     navigator: { clipboard: { writeText: async text => { if (!clipboard) throw new Error('refused'); copied.push(text); } } }, ...app };
   setupPackPanel({ doc, win, reload: course => reloads.push(course) });
   const rows = els['pack-list'].children.map(li => ({ name: li.children[0].textContent, note: li.children[1].textContent, buttons: Object.fromEntries(li.children[2].children.map(b => [b.textContent, b])) }));
-  return { els, saved, reloads, copied, rows, status: () => els['pack-status'].textContent };
+  return { document: doc, els, saved, reloads, copied, rows, status: () => els['pack-status'].textContent };
 }
 const settled = () => new Promise(r => setImmediate(r));
 
@@ -59,4 +59,9 @@ test('issue 1751: each pack in the list says whose it is; 「移除」 and 「�
 test('issue 1751: 「套用」 with an empty box says so; a good one is kept and its course opens', () => {
   const c = card(); c.els['pack-apply'].click(); assert.match(c.status(), /還沒有文字/); assert.deepEqual(c.reloads, []);
   c.els['pack-text'].value = `  ${MINE}\n`; c.els['pack-apply'].click(); assert.deepEqual(savedPacks(), [MINE]); assert.deepEqual(c.reloads, ['mine-c']);
+});
+
+test('issue 688: a pack with broken JSON is refused in Chinese, in one line that says what to look for, not in the browser\'s own words', () => {
+  const c = card(), box = c.document.getElementById('pack-text'); for (const text of ['{"id":1', 'nope', '{"format":"yoga2-course-pack/1",}']) { box.value = text; c.els['pack-apply'].click(); assert.equal(c.status(), '沒有加入：這不是完整的 JSON，看看是不是少了逗號、引號或括號。', text); }
+  assert.deepEqual(c.reloads, []);
 });
