@@ -20,9 +20,11 @@ export const showNeedsTap = ({ audio, tapped, context, ran = false }) => Boolean
 // then `breath` ms of quiet, before the screen changes. quietSince: when she was first found quiet (undefined:
 // she has not been heard talking since the end, so there is nothing to wait for).
 export const SHOW_END = { wait: 6000, breath: 800 };
-// The most a show moves on in one frame (s), as her walk aside (walk-aside.js MOST_STEP): a page drawing 2 frames a second
-// still plays it at its pace; one that stood still for seconds goes on from where it stood (show player, stall()).
-export const STALL_STEP = .5;
+// A page that stood still longer than STALL_AFTER (s) between two frames goes on STALL_STEP from where it stood (show player,
+// stall()); a slow page, under STALL_AFTER a frame, keeps the clock and its music. At STALL_AFTER = STALL_STEP (0.19.162) a page
+// drawing a frame every 1.5 s played 擂台摔角 at a third of its pace and pulled its music back every frame: not over in 150 s
+// (0.20.3 web full test).
+export const STALL_STEP = .5, STALL_AFTER = 2;
 export function showEndHold({ now, until, speaking, quietSince }, { wait, breath } = SHOW_END) {
   if (now < until) return { done: false, quietSince: null };
   if (speaking && now < until + wait) return { done: false, quietSince: 0 };          // 0: talking, seen after the end
@@ -65,7 +67,7 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
   const runFrom = (started) => { playing.started = started; lastFrame = null; until = endOf(started); };
   const stall = () => {
     const t = now(), gap = lastFrame == null ? 0 : t - lastFrame; lastFrame = t;
-    if (!playing || playing.held != null || gap <= STALL_STEP * 1000) return 0;
+    if (!playing || playing.held != null || gap <= STALL_AFTER * 1000) return 0;
     const lost = gap - STALL_STEP * 1000; playing.started += lost; if (Number.isFinite(until)) until += lost;
     if (playing.audio) try { playing.audio.currentTime = Math.max(0, seconds()); } catch {}
     onRuntime('show', { phase: 'stall', code: `${Math.round(lost)}` });

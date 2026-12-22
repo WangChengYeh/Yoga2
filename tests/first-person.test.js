@@ -58,3 +58,11 @@ test('看東西一律第一人稱 (the person, 2026-12-19): a look over her shou
   const player = readFileSync(new URL('../src/coach/show/player.js', import.meta.url), 'utf8'), app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
   assert.match(player, /fromEyes = Boolean\(c\.eyes\)/); assert.match(app, /const ownEyes = Boolean\(kittenLook\?\.inside \|\| levels\?\.fromEyes\)/);
 });
+
+// The sound check's frozen-show check (her head, feet and hips at the same place on the screen for 2 s) cannot see her move while the
+// camera is her own eyes: 瞭望鐵塔's lift was "frozen" at 10.5 s on every Android run (0.20.1, 0.20.3). It looks only when the camera is not.
+test('issue 1895: the sound check does not call a show frozen while the picture is from her own eyes', () => {
+  const check = readFileSync(new URL('../scripts/sound-check.mjs', import.meta.url), 'utf8'), levels = readFileSync(new URL('../src/flow/play-levels.js', import.meta.url), 'utf8');
+  assert.match(check, /const look=setInterval\(\(\)=>\{const p=L\.showProbe\?\.\(\); if\(!p\|\|L\.showWaitsForTap\)return; if\(L\.fromEyes\)\{same=0;pose=null;return;\}/);
+  assert.match(levels, /get fromEyes\(\) \{ return player\.fromEyes; \}/);
+});
