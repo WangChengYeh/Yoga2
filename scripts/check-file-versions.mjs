@@ -11,7 +11,10 @@ import { extname, join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { looseFiles } from '../tests/helpers/file-versions.js';
 
-const root = resolve('.'), port = 48200 + Math.floor(Math.random() * 100), debugPort = 9640 + Math.floor(Math.random() * 60), origin = `http://127.0.0.1:${port}`;
+// The page's port is the system's pick (listen 0): a random one in 48200–48299 lies in Linux's range for outgoing
+// connections, and on GitHub one was already in use (EADDRINUSE, interface 1.6 of test:building-api, b9fff9158).
+const root = resolve('.'), debugPort = 9640 + Math.floor(Math.random() * 60);
+let port = 0, origin = '';
 const version = JSON.parse(await readFile(join(root, 'version.json'), 'utf8')).version;
 const chrome = findChrome();
 if (!chrome) { console.error('Set CHROMIUM_BIN to an installed Chromium/Chrome executable.'); process.exit(2); }
@@ -20,7 +23,9 @@ const server = createServer(async (q, r) => {
   let path = decodeURIComponent(new URL(q.url, origin).pathname); if (path.endsWith('/')) path += 'index.html';
   if (path.includes('..')) { r.writeHead(400); return r.end(); }
   try { const data = await readFile(join(root, path)); r.writeHead(200, { 'content-type': types[extname(path)] || 'application/octet-stream' }); r.end(data); } catch { r.writeHead(404); r.end(); }
-}).listen(port, '127.0.0.1');
+}).listen(0, '127.0.0.1');
+await new Promise((ok, no) => { server.once('listening', ok); server.once('error', no); });
+port = server.address().port; origin = `http://127.0.0.1:${port}`;
 const profile = await mkdtemp(join(tmpdir(), 'yoga2-file-versions-'));
 const drawing = process.platform === 'darwin' ? ['--use-angle=metal'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
 const browser = spawn(chrome, ['--headless=new', `--user-data-dir=${profile}`, `--remote-debugging-port=${debugPort}`, '--no-first-run', '--no-sandbox', '--disable-dev-shm-usage', ...drawing,
