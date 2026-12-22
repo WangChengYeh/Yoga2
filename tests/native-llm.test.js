@@ -189,7 +189,7 @@ test('issue 1661: Windows has no dialog of its own; without the page\'s OK it an
 
 test('the app takes the page\'s OK as the answer (no second question)', () => {
   const swift = readFileSync(new URL('../mac/Yoga2/NativeLLM.swift', import.meta.url), 'utf8');
-  assert.match(swift, /allowDownload = \(msg\["allowDownload"\] as\? Bool\)/); assert.match(swift, /if !allowDownload \{ guard await askDownload\(label, bytes\) else \{ return \.declined \} \}/);
+  assert.match(swift, /allowDownload = \(msg\["allowDownload"\] as\? Bool\)/); assert.match(swift, /if !allowDownload \{ return \.declined \}/); assert.doesNotMatch(swift, /askDownload|NSAlert|UIAlertController/, 'issue 1786: no dialog of its own: the page asks (#1661)');
 });
 
 // #1586: a 6 GB iPhone with the 3D, the camera's pose and a 2.6 GB model: room is looked at first, a memory warning lets the model go,

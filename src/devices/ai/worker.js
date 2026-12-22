@@ -9,7 +9,7 @@ import { loadLitert, litertGenerate, importModelFile, corruptModel, forgetModel 
 const gpuCompletion=trackWebGPUCompletion({onEvent:event=>self.postMessage({type:'gpu-completion',event})});
 const gpuMemory=trackWebGPU({onEvent:event=>{sendMemory();self.postMessage({type:'gpu-event',event});}});
 function sendMemory(){gpuCompletion.flush();self.postMessage({type:'gpu-memory',snapshot:{at:new Date().toISOString(),stage,completion:gpuCompletion.snapshot,buffers:gpuMemory.snapshot,workerHeap:globalThis.performance?.memory?{usedBytes:performance.memory.usedJSHeapSize,totalBytes:performance.memory.totalJSHeapSize}:null}});}
-// The browser AI: Gemma 4 through LiteRT-LM.js (the apps run their AI natively, native-llm.js).
+// The browser AI: the web page's model (llm-models.json, now Qwen3.5 0.8B) through LiteRT-LM.js (the apps run their AI natively, native-llm.js).
 let engine,stage='worker',resource=null;
 // One engine: serialize generations so an interrupted old turn cannot overlap a new one.
 let inferenceQueue=Promise.resolve(),activeInference=null,activeConversation=null;

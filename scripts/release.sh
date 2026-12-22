@@ -14,7 +14,7 @@
 #   scripts/release.sh 0.12.0 --bump --on fix-x # the new version on the change's own branch fix-x (#1666: one PR, one merge:
 #                                              # GitHub Pages never serves new code under the old ?v=); scripts/merge-release.sh
 #                                              # (X.Y.0 runs the stable release test first)
-#   (merge that PR: it needs the person's OK)
+#   (Agent 1 merges that PR once CI passes: docs/RULES.md 「工作方式」 4)
 #   scripts/release.sh 0.12.0                  # dry run
 #   scripts/release.sh 0.12.0 --publish        # on the merged main: tag, release now, apps follow
 # Options:
@@ -184,7 +184,9 @@ if [ -f "$OUT/Yoga2-$VERSION-android.aab" ]; then
   case "$(signer "$OUT/Yoga2-$VERSION-android.aab")" in
     *"Android Debug"*|"") echo "Android files carry the debug key: not uploaded (use --android-files or --keystore)."; note "Android：還沒上傳（要用上傳金鑰簽名）" ;;
     *) upload "$OUT/Yoga2-$VERSION-android.apk" "$OUT/Yoga2-$VERSION-android.aab"
-       if "$ADB" get-state >/dev/null 2>&1; then
+       # The Android phone is Agent 2's (docs/RULES.md 「工作方式」 15, #1780): its tests run there, not from this script,
+       # unless YOGA2_ANDROID_PHONE_TEST=1 says the one running it is the phone's user.
+       if [ "${YOGA2_ANDROID_PHONE_TEST:-}" = 1 ] && "$ADB" get-state >/dev/null 2>&1; then
          if android/test.sh "$OUT/Yoga2-$VERSION-android.apk"; then cp test-results/android/self-test.json "$OUT/android-self-test.json"; note "Android 手機自我測試：通過"
          else FAILED="$FAILED android-test"; note "Android 手機自我測試：有失敗，檢查中"; fi
          # A formal (X.Y.0) release: the phone's own microphone records every level's show, and its music must be
@@ -194,7 +196,7 @@ if [ -f "$OUT/Yoga2-$VERSION-android.aab" ]; then
            elif [ $? -eq 2 ]; then note "Android 表演聲音：麥克風沒錄到校正音（音量或環境），這次無效，要重跑"
            else FAILED="$FAILED android-sound"; note "Android 表演聲音：有表演缺聲，檢查中（test-results/sound/android）"; fi ;;
          esac
-       else note "Android：沒有接手機，這次沒在手機上測"; fi ;;
+       else note "Android 手機測試：由 Agent 2 在手機上跑（RULES 15）"; fi ;;
   esac
 fi
 
