@@ -23,7 +23,7 @@ h1{font-size:1.6rem}h2{font-size:1.15rem;margin-top:2rem}table{border-collapse:c
 <p>沒有帳號、沒有廣告、不追蹤你、不販售任何資料。</p>
 
 <h2>只有你按「回報問題」時才會送出的資料</h2>
-<p>你寫下一行說明並按「回報問題」後，App 會把這次的除錯資料（日誌、版本、裝置類型與效能紀錄）、你寫的那一行說明和當下的一張螢幕照（不含相機畫面）送到開發者自己的電腦（主機）。主機再把它們公開放到 GitHub 上這個專案的 Issue，除錯資料另存在同一個公開專案裡，用來修正問題。送出前畫面會說明這件事；不按就不會送出。你也可以選「下載除錯包」，只存在自己的裝置上。</p>
+<p>你寫下一行說明並按「回報問題」後，App 會把這次的除錯資料（日誌、版本、裝置類型與效能紀錄）、你寫的那一行說明和當下的一張螢幕照（不含相機畫面）送到開發者自己的電腦（主機）。資料經過連到主機的公開通道（ngrok 和 Cloudflare）送達；App 先從 GitHub（github.io，或 api.github.com 備用）讀主機現在的網址，這次讀取只帶一般的網路請求，不帶你的資料。主機再把它們公開放到 GitHub 上這個專案的 Issue，除錯資料另存在同一個公開專案裡，用來修正問題。送出前畫面會說明這件事；不按就不會送出。你也可以選「下載除錯包」，只存在自己的裝置上。</p>
 
 <h2>只有你按「回報這句」時才會送出的資料</h2>
 <p>覺得 AI 教練某一句回答不恰當時，可以按「回報這句」。按第一次會先說明；再按一次，App 只把那一句 AI 的回答和版本送到開發者的主機，主機把它公開放到 GitHub 上這個專案的 Issue。你說的話（你問的問題）不會送出。不按就不會送出。</p>
@@ -55,15 +55,18 @@ h1{font-size:1.6rem}h2{font-size:1.15rem;margin-top:2rem}table{border-collapse:c
 <ul>
 <li><b>Camera</b>: your pose is computed on your device; the image is never uploaded or stored.</li>
 <li><b>Microphone and speech</b>: turned into text only to control the app; we never receive your voice. Supported devices recognise speech on the device; otherwise the system's (Apple's, Google's or Microsoft's) or the browser's speech service does it.</li>
-<li><b>AI conversations</b>: the AI runs on your device and conversations never leave it. The apps use the device's built-in AI (Apple Intelligence, Gemini Nano); a device without one downloads Google Gemma 4 E2B from Hugging Face (about 2.6 to 3.5 GB, depending on the phone) after you press “Allow AI model download”. The web app uses Qwen3.5 0.8B (about 0.5 GB), also only after you agree.</li>
+<li><b>AI conversations</b>: the AI runs on your device and conversations never leave it (unless you press “Report this answer”, below). The apps use the device's built-in AI (Apple Intelligence, Gemini Nano); a device without one downloads Google Gemma 4 E2B from Hugging Face (about 2.6 to 3.5 GB, depending on the phone) after you press “Allow AI model download”. The web app uses Qwen3.5 0.8B (about 0.5 GB), also only after you agree.</li>
 </ul>
 <p>No accounts, no ads, no tracking; nothing is sold.</p>
 
 <h2>Sent only when you press “Report a problem”</h2>
-<p>After you write a one-line description and press “Report a problem”, the app sends that session's diagnostics (logs, version, device type, performance records), your line and one screen picture (never the camera image) to the developer's own computer (the host). The host puts them publicly in an Issue of this project on GitHub and keeps the diagnostics in the same public project, to fix the problem. Nothing is sent unless you press it; “Download debug bundle” keeps it on your device only.</p>
+<p>After you write a one-line description and press “Report a problem”, the app sends that session's diagnostics (logs, version, device type, performance records), your line and one screen picture (never the camera image) to the developer's own computer (the host). They travel through public tunnels to the host (ngrok and Cloudflare); the app first reads the host's current address from GitHub (github.io, or api.github.com as a backup), a plain request that carries none of your data. The host puts them publicly in an Issue of this project on GitHub and keeps the diagnostics in the same public project, to fix the problem. Nothing is sent unless you press it; “Download debug bundle” keeps it on your device only.</p>
+
+<h2>Sent only when you press “Report this answer”</h2>
+<p>If an answer from the AI coach seems wrong or inappropriate, you can press “Report this answer”. The first press explains what will happen; the second sends only that one AI answer and the version to the developer's host, which puts it publicly in an Issue of this project on GitHub. What you said (your question) is not sent. Nothing is sent unless you press it.</p>
 
 <h2>Web app only: sent to our host when you choose to use it</h2>
-<p>The apps (iPhone, Android, Mac, Windows) do not have these features and send none of this: they have only the buildings, outfits and pets that come with the app.</p>
+<p>The apps (iPhone, Android, Mac, Windows) do not have these features and send none of this: they have only the buildings, outfits and pets that come with the app. The apps can import your own coach (a GLB file) and course packs from your device, and export them; these stay on your device, only you see them, and they are never sent to the host or any server. A course pack can only be text data, never a program.</p>
 <ul>
 <li><b>My outfit</b>: the one picture you choose is sent to the host and made into a 3D outfit. The picture is deleted as soon as it is made; one that cannot be read is kept on the host for a day to fix the problem, then deleted. The 3D outfit and its small picture are kept in the host's storage (Google Drive) under a random code. Anyone who knows your player string can see and wear your outfits. “Remove” only takes one off your list; to have it deleted, write to us.</li>
 <li><b>Building company</b>: your description (and one photo, if you add one) is sent to the host and kept in its storage (Google Drive); it is not made public. The developer builds it from your description with an AI coding assistant (Anthropic's Claude). The finished building (its name and the building itself) is public in the town's list.</li>
@@ -72,7 +75,7 @@ h1{font-size:1.6rem}h2{font-size:1.15rem;margin-top:2rem}table{border-collapse:c
 </ul>
 
 <h2>On your device</h2>
-<p>Settings (such as sound and camera on or off), your player string, your outfit list and pictures, and the downloaded AI model stay on your device and are removed with the app.</p>
+<p>Settings (such as sound and camera on or off), your player string, your outfit list and pictures, the downloaded AI model, and the coach GLB files and course packs you imported stay on your device and are removed with the app. Note: the screen picture sent with “Report a problem” shows the coach on screen, including one you imported.</p>
 
 <h2>Children</h2>
 <p>Yoga Avatar 3D City asks nobody for personal data, children included. Please do not use other people's photos for outfits, buildings or pets.</p>
