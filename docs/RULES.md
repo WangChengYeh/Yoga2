@@ -69,6 +69,7 @@
 |---|---|---|---|---|
 | **畫面上的介面** | 上面一條、下面一條，不長出新介面 | `devices/bars` | 要放的按鈕和字 | `tests/bars.test.js` |
 | **相機、麥克風、聲音三顆按鈕** | 按鈕顯示和切換的都是「人要不要」；系統不允許時按鈕加記號，點別處不會再問，再按一下就關；回到 App 才再問一次 | `flow/default-media.js` | 無 | `tests/default-media.test.js` |
+| **受力點和用力的肌肉** | 上課時（也含暫停）畫在她身上，不寫字、不放卡片：**藍色圓圈**是身體壓在墊子上的地方，面積是那裡撐的體重；**黃、橘、深紅**是肌肉用力輕、中、重，越用力塊越大、越深；在身體背面的畫斜線。只畫 Luna 這個姿勢的估計，不說是人的身體。預設開，選單「受力點和肌肉」可以關，會記住 | `coach/body/marks.js`（數字：`coach/body/simulator.js`） | 哪塊肌肉在哪兩個關節之間、朝哪一面（`REGIONS`） | `tests/body-marks.test.js` |
 | **聲音歸誰** | 一次只給一邊，她先說 | `devices/sound-out/floor.js` | 要說的話、要放的音樂 | `tests/sound-out.test.js` |
 | **在前面還是在背景** | `away`／`back` 每次只說一次；整頁要走了再說 `gone` | `devices/display/front.js`（只有它監聽 `visibilitychange`、`pagehide`、`pageshow`、`focus`、`blur`） | 自己要停什麼、回來要做什麼 | `tests/front.test.js` |
 | **暫停** | **暫停只是教練暫停**：教練的課、表演和音樂、她說話、她走跳舞一起停、一起繼續；畫面、小貓、鏡頭照常（見 `docs/MODULES.md` 的「暫停模組」）。選單開著時畫面停在最後一格（issue 618），人動鏡頭才重畫 | `flow/pause.js`（誰按住、誰停）；選單開著畫面不畫：`app.js` 主迴圈的 `pause.reasons.includes('menu')` 那一段（`pausedAdjust`：打開時的鏡頭調整，人改了才重排表演鏡位、才重畫） | 自己怎麼停、怎麼繼續（課、表演和音樂、說話、走跳舞）；畫面、小貓、鏡頭不登記暫停 | `tests/issues-618-620.test.js`、`tests/level-panel.test.js`、`tests/menu-show-camera.test.js`、`tests/picture.test.js`、`scripts/release-test.mjs` issue 618 |

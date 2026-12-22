@@ -13,6 +13,7 @@ const toggles = [
   { id: 'fullscreen-toggle', names: '全螢幕|全屏|全螢幕模式|全屏模式', label: '全螢幕', kind: 'pressed' },
   { id: 'quality', names: '省電模式|省电模式|省電|省电', label: '省電模式', kind: 'pressed' },
   { id: 'coach-skeleton-toggle', names: '教練骨架|教练骨架', label: '教練骨架', kind: 'checkbox' },
+  { id: 'body-marks-toggle', names: '受力點|受力点|受力點和肌肉|受力点和肌肉|用力的肌肉|用力肌肉|肌肉', label: '受力點和肌肉', kind: 'checkbox' },
   { id: 'guidance-toggle', names: '帶練語音|带练语音|帶練聲音|带练声音|口令', label: '帶練語音', kind: 'checkbox' },
   { id: 'voice-output', names: '教練語音回覆|教练语音回复|語音回覆|语音回复|回答聲音|回答声音', label: '教練語音回覆', kind: 'checkbox' },
   { id: 'auto-frame', names: '自動取景|自动取景', label: '自動取景', kind: 'checkbox' },
@@ -95,7 +96,7 @@ export function classifyControl(raw, now = Date.now()) {
   return null;
 }
 
-export const HELP_TEXT = '可以說：開始、暫停、繼續、再一次、從頭開始、下一個動作、上一個動作、第二個動作、基本課程二、慢兩倍、慢四倍、一倍速、快一點、看正面、看側面、看背面、打開相機、關閉相機、全螢幕、離開全螢幕、打開教練骨架、停止語音、關閉聆聽、截圖、回報問題＋發生什麼事。';
+export const HELP_TEXT = '可以說：開始、暫停、繼續、再一次、從頭開始、下一個動作、上一個動作、第二個動作、基本課程二、慢兩倍、慢四倍、一倍速、快一點、看正面、看側面、看背面、打開相機、關閉相機、全螢幕、離開全螢幕、打開教練骨架、關閉受力點、停止語音、關閉聆聽、截圖、回報問題＋發生什麼事。';
 
 // Carries out a command against the page. Returns the sentence to say back.
 export function runControl(command, { document: doc, dispatch, getState, navigate = url => globalThis.location.assign(url), listenOff = () => {} }) {
