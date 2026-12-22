@@ -1,4 +1,4 @@
-// Gemma 4 in the browser (LiteRT-LM.js, WebGPU). Used by the AI worker when llm-choice.js
+// The web page's model in the browser (LiteRT-LM.js, WebGPU; which model: llm-models.json, now Qwen3.5 0.8B). Used by the AI worker when llm-choice.js
 // webCandidates() finds a model this GPU can run; otherwise there is no AI.
 // The library is inside the build (dist/vendor/litert-lm, so apps load nothing else from the
 // network); the GitHub Pages site, which serves the sources, falls back to the same version on

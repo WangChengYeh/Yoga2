@@ -208,7 +208,8 @@ final class NativeLLM: NSObject, WKScriptMessageHandler {
         // Asked once: after the person's OK the download carries on by itself, also after the app is closed and opened again.
         if NativeLLM.neverDownload, size(part) < bytes { return .declined }
         if defaults.string(forKey: "llm.downloadOK") != urlText {
-            if !allowDownload { guard await askDownload(label, bytes) else { return .declined } }
+            // The page asks the person before any download (#1661, src/devices/ai/native.js): without its OK nothing is fetched.
+            if !allowDownload { return .declined }
             defaults.set(urlText, forKey: "llm.downloadOK")
         }
         do {
@@ -249,27 +250,6 @@ final class NativeLLM: NSObject, WKScriptMessageHandler {
         var hash = SHA256()
         while let chunk = try handle.read(upToCount: 1 << 22), !chunk.isEmpty { hash.update(data: chunk) }
         return hash.finalize().map { String(format: "%02x", $0) }.joined()
-    }
-
-    @MainActor private func askDownload(_ label: String, _ bytes: Int64) async -> Bool {
-        let title = "下載本機 AI 模型"
-        let text = "\(label)，約 \(String(format: "%.1f", Double(bytes) / 1e9)) GB。下載一次後可以離線使用。建議連 Wi-Fi。"
-        if NativeLLM.neverDownload { return false }
-        #if os(iOS)
-        return await withCheckedContinuation { done in
-            let alert = UIAlertController(title: title, message: text, preferredStyle: .alert)
-            alert.addAction(UIAlertAction(title: "先不要", style: .cancel) { _ in done.resume(returning: false) })
-            alert.addAction(UIAlertAction(title: "下載", style: .default) { _ in done.resume(returning: true) })
-            var top = webView?.window?.rootViewController
-            while let shown = top?.presentedViewController { top = shown }
-            guard let top else { return done.resume(returning: false) }
-            top.present(alert, animated: true)
-        }
-        #else
-        let alert = NSAlert(); alert.messageText = title; alert.informativeText = text
-        alert.addButton(withTitle: "下載"); alert.addButton(withTitle: "先不要")
-        return alert.runModal() == .alertFirstButtonReturn
-        #endif
     }
 
     // ---- generate ----

@@ -1,6 +1,6 @@
 // 平台 (#1657): the one reading of which app this page runs in — 'ios', 'android', 'mac', 'windows' — or '' for the web page.
-// Each app's shell sets window.__yoga2App. iPhone and Mac set it before the page's first script; Android (where the WebView
-// cannot add it at document start) and Windows set it as the page loads, which may be after app.js has read it: an app read
+// Each app's shell sets window.__yoga2App. iPhone and Mac set it before the page's first script; Android sets it in AppHead, the
+// page's first script (#1657); Windows sets it as the page loads, which may be after app.js has read it: an app read
 // as the web page would offer the host's buildings, outfits and pets (store rule). Their pages are served from fixed
 // addresses, known before any script runs, so the address answers when the shell's word has not come yet.
 const ORIGINS = { 'https://appassets.androidplatform.net': 'android', 'https://app.yoga2.local': 'windows' };
