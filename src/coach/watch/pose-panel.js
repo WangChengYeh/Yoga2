@@ -1,22 +1,22 @@
-import { frontOf } from '../../devices/display/front.js?v=0.20.1';
-import { poseFiles } from './pose-files.js?v=0.20.1';
-import { setupCameraPreviewLayout } from '../../devices/display/camera-preview-layout.js?v=0.20.1';
-import { createBars } from '../../devices/bars/index.js?v=0.20.1';
-import { HintManager } from '../talk/hint-manager.js?v=0.20.1';
-import { PoseEvaluationEngine } from './pose-evaluation.js?v=0.20.1';
-import { createPoseCompare, infoOf, withCompare, compareText, finishedText, tallyText } from './pose-compare.js?v=0.20.1';
-import { createPoseDebugOverlay } from './pose-debug.js?v=0.20.1';
-import { CAMERA_FPS, cameraPreferences } from '../../devices/stage-camera/camera-settings.js?v=0.20.1';
-import { humanObservation, humanContext } from '../talk/coach-context.js?v=0.20.1';
-import { CameraSession, createBodyCamera } from '../../devices/body-camera/index.js?v=0.20.1';
-import { createPoseEngine } from './pose-engine.js?v=0.20.1';
-import { feedbackKey, isFreshResult } from './pose-rules.js?v=0.20.1';
-import { framingNow } from './framing-hint.js?v=0.20.1';
-import { poseScores, learnStanding, ScoreDisplay } from './pose-score.js?v=0.20.1';
-import { Standing } from './pose-body.js?v=0.20.1';
-import { createMouthActivity } from './mouth-activity.js?v=0.20.1';
-import { el, one } from '../../devices/display/dom.js?v=0.20.1';
-import { createDebugView } from './debug-view.js?v=0.20.1';
+import { frontOf } from '../../devices/display/front.js?v=0.20.2';
+import { poseFiles } from './pose-files.js?v=0.20.2';
+import { setupCameraPreviewLayout } from '../../devices/display/camera-preview-layout.js?v=0.20.2';
+import { createBars } from '../../devices/bars/index.js?v=0.20.2';
+import { HintManager } from '../talk/hint-manager.js?v=0.20.2';
+import { PoseEvaluationEngine } from './pose-evaluation.js?v=0.20.2';
+import { createPoseCompare, infoOf, withCompare, compareText, finishedText, tallyText } from './pose-compare.js?v=0.20.2';
+import { createPoseDebugOverlay } from './pose-debug.js?v=0.20.2';
+import { CAMERA_FPS, cameraPreferences } from '../../devices/stage-camera/camera-settings.js?v=0.20.2';
+import { humanObservation, humanContext } from '../talk/coach-context.js?v=0.20.2';
+import { CameraSession, createBodyCamera } from '../../devices/body-camera/index.js?v=0.20.2';
+import { createPoseEngine } from './pose-engine.js?v=0.20.2';
+import { feedbackKey, isFreshResult } from './pose-rules.js?v=0.20.2';
+import { framingNow } from './framing-hint.js?v=0.20.2';
+import { poseScores, learnStanding, ScoreDisplay } from './pose-score.js?v=0.20.2';
+import { Standing } from './pose-body.js?v=0.20.2';
+import { createMouthActivity } from './mouth-activity.js?v=0.20.2';
+import { el, one } from '../../devices/display/dom.js?v=0.20.2';
+import { createDebugView } from './debug-view.js?v=0.20.2';
 
 // While a level's show plays nothing checks her pose; the camera reads only the mouth (the iPhone's microphone waits for it,
 // devices/mic). A detection takes ~0.5 s on a slow phone and stops the picture for 0.2 s (OnePlus, level 2: one stutter a
