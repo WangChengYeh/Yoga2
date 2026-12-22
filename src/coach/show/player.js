@@ -58,7 +58,11 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
   // A page that stood still (building the show's twins, a busy phone: 0.19.160's full test drew 2 frames in the first 29 s of
   // 擂台摔角) does not skip her show: past STALL_STEP between two frames, the show starts that much later, its music goes back
   // to where she is, the end moves with it (the same rule as her walk aside, walk-aside.js MOST_STEP, issue 1298).
+  // The show's clock starts (or starts again, after a pause or a hold) only through runFrom: the frame before it does not
+  // count as a stall (issue 578: no frames are drawn while the menu holds the show; the 23 s paused were taken for a page
+  // standing still and the show went back from 7.96 s to 6.55 s).
   let lastFrame = null;
+  const runFrom = (started) => { playing.started = started; lastFrame = null; until = endOf(started); };
   const stall = () => {
     const t = now(), gap = lastFrame == null ? 0 : t - lastFrame; lastFrame = t;
     if (!playing || playing.held != null || gap <= STALL_STEP * 1000) return 0;
@@ -117,7 +121,7 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
   function begin() {
     if (!playing?.waitTap) return false;
     const start = playing.waitTap; playing.waitTap = null; stopListening();
-    playing.held = null; playing.started = now(); playing.said = 0; until = endOf(playing.started);
+    playing.held = null; playing.said = 0; runFrom(now());
     playing.audio = start();
     onRuntime('show', { phase: 'tapped', code: show().id }); changed();
     return true;
@@ -229,7 +233,7 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
       lastFrame = null; // a new show: no frame of it yet
       playing = { rig, player, audio, listening, said: 0, started: now(), camera: { position: camera.position.clone(), fov: camera.fov, near: camera.near, target: controls?.target.clone() } };
       // The person's turn and zoom on top of the show's shots (issue 332), from zero for each show.
-      until = endOf(now());
+      runFrom(now());
       if (waitTap) { playing.held = 0; playing.waitTap = startAudio; until = Infinity; listenForTap(); onRuntime('show', { phase: 'wait-tap', code: theShow.id }); changed(); }
       onRuntime('show', { phase: 'start', code: theShow.id });
       return true;
@@ -340,13 +344,13 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
     resume() {
       if (!playing || playing.pausedAt == null) return false;
       const t = playing.pausedAt; playing.pausedAt = null; playing.held = null;
-      playing.started = now() - t * 1000; until = endOf(playing.started);
+      runFrom(now() - t * 1000);
       if (playing.audio) { try { playing.audio.currentTime = t; } catch {} try { playing.audio.play()?.catch?.(() => {}); } catch {} }
       onRuntime('show', { phase: 'resume', code: show().id });
       return true;
     },
     // Tests and checks: hold the show at s seconds (null lets it run on).
-    hold(s) { if (!playing) return false; playing.held = s; if (playing.audio) { if (s == null) playing.audio.play().catch(() => {}); else { playing.audio.pause(); playing.audio.currentTime = s; } } if (s == null) { playing.started = now(); until = endOf(playing.started); } else until = Infinity; return true; },
+    hold(s) { if (!playing) return false; playing.held = s; if (playing.audio) { if (s == null) playing.audio.play().catch(() => {}); else { playing.audio.pause(); playing.audio.currentTime = s; } } if (s == null) runFrom(now()); else until = Infinity; return true; },
     // Checks: where the coach's head and feet are on the screen now (-1…1 is inside), during a show.
     probe() {
       if (!playing) return null;

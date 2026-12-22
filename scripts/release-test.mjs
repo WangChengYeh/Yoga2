@@ -324,7 +324,7 @@ try {
     const at = n => c.getObjectByName(n).getWorldPosition(new THREE.Vector3()), floor = at('LeftFoot').y, mid = id => { const l = m.ALL_LESSONS[id], [s, e] = l.holds[0], t = (s + e) / 2; pose(t, id, l.motion(t)); c.updateMatrixWorld(true); return l.motion(t); };
     mid('y1-triangle'); const feet = Math.round(Math.max(Math.abs(at('LeftFoot').y - floor), Math.abs(at('RightFoot').y - floor)) * 1000) / 10;
     const tr = mid('y1-tree').tree, up = tr.left > tr.right ? 'Left' : 'Right', st = up === 'Left' ? 'Right' : 'Left';
-    const tree = { aboveKnee: at(up + 'Foot').y > at(st + 'Leg').y + .1, atThigh: Math.hypot(at(up + 'Foot').x - at(st + 'UpLeg').x, at(up + 'Foot').z - at(st + 'UpLeg').z) < .14, toesDown: at(up + 'ToeBase').y < at(up + 'Foot').y - .05 };
+    const tree = { aboveKnee: at(up + 'Foot').y > at(st + 'Leg').y + .1, atThigh: Math.hypot(at(up + 'Foot').x - at(st + 'UpLeg').x, at(up + 'Foot').z - at(st + 'UpLeg').z) < .22 /* as tests/rig-2.test.js: at .14 the sole was 6.7 cm inside the standing leg (issue 1820) */, toesDown: at(up + 'ToeBase').y < at(up + 'Foot').y - .05 };
     const flat = {}; for (const id of ['y1-down-dog', 'y1-cobra']) { mid(id); flat[id] = Math.round(Math.max(...['Left', 'Right'].map(s => Math.abs(at(s + 'HandIndex1').y - at(s + 'HandPinky1').y))) * 1000) / 10; }
     return { feet, tree, flat };`);
   check('issues 1484, 1486, 1487, 1488: 三角式 feet on the floor, 樹式 foot on the inner thigh toes down, floor palms flat',
