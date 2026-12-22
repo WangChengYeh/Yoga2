@@ -96,3 +96,19 @@ test('Tour begun with her still in the hall: out first, then in through the door
   const sleep = async () => { if (asked) { asked = false; outside = true; walking = 3; } else if (walking && --walking === 0) outside = false; };   // …and goes in a moment later
   assert.deepEqual(await tour.walk({ sleep }), { walked: 1, of: 1, stopped: null }); assert.deepEqual(went.slice(0, 2), ['out', 1]);
 });
+
+// 停止 Tour pressed while she rests after a level (1.5 s and the end of what she says): she walked on to the next one all the same.
+test('issue 1850: Tour and Yoga stopped, or the level left, in the rest after one: nothing further is begun', async () => {
+  const { createTour } = await import('../src/flow/tour.js');
+  const make = during => { const went = [], at = { phase: 'map', level: null }; let outside = true, rest = false;
+    const tour = createTour({ levels: () => [{ id: 'hall', number: 1, kind: 'hall' }, { id: 'a', number: 2 }, { id: 'b', number: 3 }], at: () => at, inTown: () => outside, toTown: () => { went.push('out'); outside = true; }, speaking: () => false, say: t => went.push(t), onRuntime() {},
+      courses: () => [{ id: 'c1', name: '一' }, { id: 'c2', name: '二' }], teach: c => { went.push(c.id); outside = false; }, go: n => { went.push(n); if (n === 1) outside = false; else Object.assign(at, { phase: 'result', level: n === 2 ? 'a' : 'b' }); }, dispatch: e => { went.push(e.type); at.phase = 'map'; } });
+    // The rest is the one sleep of pauseMs; what the person does in it.
+    return { tour, went, sleep: async ms => { if (ms === 7 && !rest) { rest = during({ tour, at, went, out: () => { outside = true; } }) !== false; } } }; };
+  const hall = make(({ tour }) => tour.stop()); assert.equal((await hall.tour.walk({ pauseMs: 7, sleep: hall.sleep })).stopped, 'stopped'); assert.deepEqual(hall.went, [1], 'stopped in the hall: not out');
+  const level = make(({ tour, went }) => (went.includes(2) ? tour.stop() : false)); assert.equal((await level.tour.walk({ pauseMs: 7, sleep: level.sleep })).stopped, 'stopped'); assert.deepEqual(level.went, [1, 'out', 2]);
+  const left = make(({ at, went }) => (went.includes(2) ? (at.phase = 'map') : false)); assert.equal((await left.tour.walk({ pauseMs: 7, sleep: left.sleep })).stopped, 'left'); assert.deepEqual(left.went, [1, 'out', 2]);
+  const last = make(({ at, went }) => (went.includes(3) ? (at.phase = 'map') : false)); assert.equal((await last.tour.walk({ pauseMs: 7, sleep: last.sleep })).stopped, null, 'the last one left is the Tour done');
+  const yoga = make(({ tour }) => tour.stop()); assert.equal((await yoga.tour.yoga({ pauseMs: 7, sleep: yoga.sleep })).stopped, 'stopped'); assert.equal(yoga.went.includes('c2'), false);
+  const out = make(({ out }) => { out(); }); assert.equal((await out.tour.yoga({ pauseMs: 7, sleep: out.sleep })).stopped, 'left'); assert.equal(out.went.includes('c2'), false);
+});

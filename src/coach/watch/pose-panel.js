@@ -6,7 +6,7 @@ import { HintManager } from '../talk/hint-manager.js?v=0.20.4';
 import { PoseEvaluationEngine } from './pose-evaluation.js?v=0.20.4';
 import { createPoseCompare, infoOf, withCompare, compareText, finishedText, tallyText } from './pose-compare.js?v=0.20.4';
 import { createPoseDebugOverlay } from './pose-debug.js?v=0.20.4';
-import { CAMERA_FPS, cameraPreferences } from '../../devices/stage-camera/camera-settings.js?v=0.20.4';
+import { CAMERA_FPS, ANALYSIS_FPS, cameraPreferences } from '../../devices/stage-camera/camera-settings.js?v=0.20.4';
 import { humanObservation, humanContext } from '../talk/coach-context.js?v=0.20.4';
 import { CameraSession, createBodyCamera } from '../../devices/body-camera/index.js?v=0.20.4';
 import { createPoseEngine } from './pose-engine.js?v=0.20.4';
@@ -15,6 +15,7 @@ import { framingNow } from './framing-hint.js?v=0.20.4';
 import { poseScores, learnStanding, ScoreDisplay } from './pose-score.js?v=0.20.4';
 import { Standing } from './pose-body.js?v=0.20.4';
 import { createMouthActivity } from './mouth-activity.js?v=0.20.4';
+import { createCompany } from './seen.js?v=0.20.4';
 import { el, one } from '../../devices/display/dom.js?v=0.20.4';
 import { createDebugView } from './debug-view.js?v=0.20.4';
 
@@ -22,6 +23,9 @@ import { createDebugView } from './debug-view.js?v=0.20.4';
 // devices/mic). A detection takes ~0.5 s on a slow phone and stops the picture for 0.2 s (OnePlus, level 2: one stutter a
 // second, 2026-12-22), so in a show it runs at most once every SHOW_GAP.
 export const SHOW_GAP = 2000;
+// The slowest a lesson is read: three readings that agree, each still fresh (POSE_TTL_MS), are what a word to the person needs. At .75
+// a second (the automatic load control at 25 %) a whole lesson said only 「正在確認動作」. A saving goes down to this, not under it (nor can the person choose less).
+export const MIN_ANALYSIS_FPS = ANALYSIS_FPS[0];
 export const visionGap = ({ powerSaving = false, fps, show = false }) => Math.max(powerSaving ? 350 : 0, show ? SHOW_GAP : 0, 1000 / fps);
 
 export function setupPosePanel({ mouthWanted=()=>true /* #1592: the face model runs only while the microphone listens */, inShow=()=>false /* a level's show plays: no pose is checked (SHOW_GAP) */, coachPoints=()=>null /* her bones now in camera numbering (skeleton.js), for 骨架對齊比對 (issue 1445) */, practicing=undefined /* debug-view.js: a lesson is its course bar */, bodyCamera=createBodyCamera() /* 手機相機 (devices/body-camera) */, scheduler=null,onHintChange=()=>{},onZoomChange=()=>{} /* 3D 相機遠近 changed (issue 656: was a page-wide DOM event) */,createSession=options=>new CameraSession(options),onEvaluationTiming=()=>{},now=()=>performance.now(),setTimer=(fn,ms)=>setTimeout(fn,ms),clearTimer=id=>clearTimeout(id),getCaps=()=>({camera:60,analysis:15,maxSide:512}),onTiming=()=>{},onSourceFrame=()=>{},getFrame, isPlaying, isPowerSaving, onMediaState=()=>{},onRuntime=()=>{},onObservation=()=>{},onFailure=()=>{} }) {
@@ -30,7 +34,7 @@ export function setupPosePanel({ mouthWanted=()=>true /* #1592: the face model r
   const video = $('camera-video'), overlay = $('camera-overlay'), preview = $('camera-preview');
   const previewLayout=setupCameraPreviewLayout({preview,frame:$('camera-debug-frame'),video});
   let debugView=null;
-  const compare=createPoseCompare();
+  const compare=createPoseCompare(),company=createCompany();
   const debugOverlay=createPoseDebugOverlay({canvas:overlay,enabled:()=>Boolean(debugView?.shown)});
   const lightCanvas = document.createElement('canvas'); lightCanvas.width = lightCanvas.height = 16;
   const lightContext = lightCanvas.getContext('2d', { willReadFrequently: true });
@@ -63,7 +67,7 @@ export function setupPosePanel({ mouthWanted=()=>true /* #1592: the face model r
   const faceModelUrl = config.faceModelUrl || (globalThis.location ? new URL('./models/face_landmarker.task', location.href).href : './models/face_landmarker.task');
   const models = poseFiles([modelUrl, faceModelUrl]);
   const mouth = createMouthActivity();
-  const effective=()=>{const caps=getCaps(),f=caps.cpuFactor??1,camera=Math.min(preference.value.cameraFPS*f,caps.camera);return {camera:CAMERA_FPS.filter(v=>v<=camera).at(-1)||5,analysis:Math.min(preference.value.analysisFPS*f,caps.analysis)};};
+  const effective=()=>{const caps=getCaps(),f=caps.cpuFactor??1,camera=Math.min(preference.value.cameraFPS*f,caps.camera);return {camera:CAMERA_FPS.filter(v=>v<=camera).at(-1)||5,analysis:Math.max(MIN_ANALYSIS_FPS,Math.min(preference.value.analysisFPS*f,caps.analysis))};};
   const updatePolicy=()=>{void session.setFPS(effective().camera);fpsStatus();};
   function fpsStatus(){const f=session.fpsDiagnostics;const text=`相機選擇 ${preference.value.cameraFPS} FPS，生效上限 ${f.requested} FPS，協商 ${f.negotiated??'未知'} FPS；辨識上限 ${effective().analysis} FPS。${f.status==='failed'?'設定失敗，維持原串流。':f.status==='unsupported'?'此瀏覽器不支援即時調整，重新開相機才套用。':''}`;$('camera-fps-status').textContent=text;}
   const session = createSession({wantFace:mouthWanted,scheduler,onTiming,onSourceFrame,keepFrame:(v,at)=>debugOverlay.keep(v,at),requestedFPS:effective().camera,onFPS:fps=>{fpsStatus();onRuntime('camera-fps',{phase:fps.status,requestedFPS:fps.requested,negotiatedFPS:fps.negotiated,analysisFPS:preference.value.analysisFPS,code:fps.error||'none'});},
@@ -87,13 +91,13 @@ export function setupPosePanel({ mouthWanted=()=>true /* #1592: the face model r
       // The button itself (its look, its tap) is flow/default-media.js's alone (issue 907).
       $('camera-status').textContent = phase === 'active' ? '本機觀察中' : phase === 'requesting' ? '等待相機權限' : phase === 'loading' ? '準備辨識中' : phase === 'error' ? '暫時無法啟用' : '相機未開啟';
       preview.hidden = !showPreview;
-      if (phase !== 'active') { latestObservation=null; clear(); resetEvaluation(); key = null; showScores(null); }
+      if (phase !== 'active') { company.reset(); latestObservation=null; clear(); resetEvaluation(); key = null; showScores(null); }
       feedback(message, phase === 'error' ? 'setup' : 'info');
       onMediaState();
       one(document, '.studio').classList.toggle('camera-on', showPreview);
     },
     onStale: () => {latestObservation=null;showScores(null);onRuntime('camera-stale',{phase:session.engine?.diagnostics?.stage||'unknown'}); clear(); resetEvaluation(); feedback('相機畫面未及時更新，暫停動作判斷。', 'setup'); },
-    onResult: (data, now) => {mouth.add(data.jawOpen??null);
+    onResult: (given, now) => {const data=company.of(given,now);mouth.add(data.jawOpen??null);
       if (video.videoWidth && video.videoHeight) {
         previewLayout.update();
         overlay.width = video.videoWidth; overlay.height = video.videoHeight;
@@ -102,7 +106,8 @@ export function setupPosePanel({ mouthWanted=()=>true /* #1592: the face model r
       const aspect=video.videoWidth/video.videoHeight||1;if(people.length===1&&data.context?.frame)learnStanding(standing,people[0],data.context.frame,aspect);
       // 骨架對齊比對 (pose-compare.js, issue 1445): her skeleton now against the person's. Its score is 像教練, its joint most
       // off is the hint and the voice (「也換成它的」); 在鏡頭 stays pose-score.js's.
-      const move=data.context?.frame?.lesson;if(move)names.set(move.id,move.name);const compared=people.length===1&&move?compare.update(people[0],coachPoints()?.points,move.id,now,aspect,data.capturedAt,Boolean(move.side)):(compare.reset(),null);
+      const move=data.context?.frame?.lesson;if(move)names.set(move.id,move.name);const compared=people.length===1&&move?compare.update(people[0],coachPoints()?.points,move.id,now,aspect,data.capturedAt,Boolean(move.side),Boolean(data.context.playing)):(compare.reset(),null);
+      if(data.context?.frame?.complete)compare.finish(); // the course ended on this move: its words come now, not when the next one begins
       const scores=withCompare(people.length===1?poseScores(people[0],data.context?.frame,aspect,data.worldLandmarks?.[0],standing):{inFrame:0,match:0,parts:{}},compared);
       showScores(scores);
       debugOverlay.update(data,now,compared,infoOf(move?.name));
@@ -149,7 +154,7 @@ export function setupPosePanel({ mouthWanted=()=>true /* #1592: the face model r
       return h||(summary.kind==='setup'?{id:'camera-state',code:'camera-state',source:'camera',kind:'setup',message:summary.message,timestamp:summary.updatedAt,expiresAt:Infinity,context:{scope:getKey(),generation:0}}:null);},
     get active() { return session.phase === 'active'; },
     get scores(){return latestScores?{...latestScores}:null;},
-    get diagnostics(){return {debugView:debugView?.diagnostics??null,ring:debugOverlay.ring,compare:compare.diagnostics,mouth:mouth.diagnostics,scores:latestScores,settings:preference.value,effective:effective(),processingFPSCap:Math.min(effective().camera,effective().analysis),phase:session.phase,mode:session.engine?.mode||null,pipeline:session.diagnostics,summary:{...summary},evaluation:evaluator.snapshot(now()),hints:hints.diagnostics,video:{width:video.videoWidth,height:video.videoHeight,readyState:video.readyState}};},
+    get diagnostics(){return {debugView:debugView?.diagnostics??null,ring:debugOverlay.ring,compare:compare.diagnostics,mouth:mouth.diagnostics,people:company.diagnostics,scores:latestScores,settings:preference.value,effective:effective(),processingFPSCap:Math.min(effective().camera,effective().analysis),phase:session.phase,mode:session.engine?.mode||null,pipeline:session.diagnostics,summary:{...summary},evaluation:evaluator.snapshot(now()),hints:hints.diagnostics,video:{width:video.videoWidth,height:video.videoHeight,readyState:video.readyState}};},
     /** The mouth is moving now (or just was): the microphone is listened to only then. */
     mouthTalking(){return session.phase==='active'&&mouth.talking();},
     get mouth(){return mouth.diagnostics;},

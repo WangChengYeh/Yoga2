@@ -10,6 +10,7 @@ import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.webkit.PermissionRequest;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
@@ -31,6 +32,8 @@ public class MainActivity extends Activity {
     /** #1657: the app's flags and shims, served as the first script of each page (AppHead). */
     private byte[] appScript = new byte[0];
     static final String ORIGIN = "https://appassets.androidplatform.net";
+    /** When the page's process was last found gone; kept over the new screen. */
+    private static long pageGoneAt;
     private WebView webView;
     private SpeechBridge speech;
     private TtsBridge tts;
@@ -71,11 +74,22 @@ public class MainActivity extends Activity {
                 return r;
             }).build();
         webView.setWebViewClient(new WebViewClient() {
-            // #1787: a new page (a reload): the old page's permission requests are forgotten, none left blocking the queue.
-            // (Not the page-start callback: the page's scripts have one way in, #1637. The page changes no history of its own, so this is a
-            // real load; a page that did would clear its own requests.)
-            @Override public void doUpdateVisitedHistory(WebView view, String url, boolean reload) { permissions.clear(); }
-            @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) { return loader.shouldInterceptRequest(request.getUrl()); }
+            // The page's process was ended (the phone short of memory, or a crash): unanswered, Android ends the whole app. The screen is
+            // made again with a new page, as the iPhone app reloads. Gone again within 10 s: Android's own way, not round and round.
+            @Override public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+                long now = android.os.SystemClock.elapsedRealtime(), last = pageGoneAt; pageGoneAt = now;
+                android.util.Log.w("Yoga2", "the page's process is gone, crashed " + detail.didCrash());
+                if (last != 0 && now - last < 10_000) return false;
+                recreate();
+                return true;
+            }
+            // #1787: a new page (a reload, another course) asks for its main document: the old page's permission requests are forgotten, none
+            // left blocking the queue. (Not the page-start callback: the page's scripts have one way in, #1637. Not doUpdateVisitedHistory: the
+            // page marks its own address once a course has begun, and a question on the screen just then went unanswered.)
+            @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                if (request.isForMainFrame()) runOnUiThread(permissions::clear);
+                return loader.shouldInterceptRequest(request.getUrl());
+            }
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri url = request.getUrl();
                 if (ORIGIN.equals(url.getScheme() + "://" + url.getHost())) return false;
@@ -125,7 +139,8 @@ public class MainActivity extends Activity {
         webView.addJavascriptInterface(new SettingsBridge(this), "Yoga2SettingsNative");
         // #1663: the screen stays on only while a lesson or a show plays (the page's wake lock), not all the time.
         webView.addJavascriptInterface(new AwakeBridge(this), "Yoga2AwakeNative");
-        String flags = "window.__yoga2AIControl=true;window.__yoga2App='android';";
+        // __yoga2LLMPicks: this app has a picker for a model file on the phone (NativeLLM.kt "pick"; llm-shim.js offers it only then).
+        String flags = "window.__yoga2AIControl=true;window.__yoga2App='android';window.__yoga2LLMPicks=true;";
         // #1657: one way on every WebView: the page's first script (AppHead), so the page knows it is the app before any of
         // its code runs. Before, a WebView without document-start scripts (#1637) got them as the page started, sometimes
         // after src/app.js, and the app then offered the web version's host features.
@@ -198,5 +213,7 @@ public class MainActivity extends Activity {
     @Override public void onBackPressed() { if (webView.canGoBack()) webView.goBack(); else super.onBackPressed(); }
     @Override protected void onPause() { super.onPause(); speech.pause(); webView.onPause(); }
     @Override protected void onResume() { super.onResume(); webView.onResume(); speech.resume(); }
+    @Override protected void onStart() { super.onStart(); llm.back(); }
+    @Override protected void onStop() { super.onStop(); llm.leaving(); }
     @Override protected void onDestroy() { permissions.clear(); speech.release(); tts.release(); llm.release(); webView.destroy(); super.onDestroy(); }
 }

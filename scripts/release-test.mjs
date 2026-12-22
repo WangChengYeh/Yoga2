@@ -527,6 +527,13 @@ try {
     m.open=false; await sleep(400); const closed=document.getElementById('play-label')?.textContent; document.getElementById('play').click(); await sleep(300);
     return {before,open,closed};`);
   check('issue 343: opening the … menu pauses the lesson, closing it resumes', i343.before === '暫停課程' && i343.open !== '暫停課程' && i343.closed === '暫停課程', i343);
+  // Issue 578, one answer to 「does the lesson go on」 (tests/lesson-after-pause.test.js has every way): 「暫停」 asked for in the menu
+  // stays when it is closed; 「繼續」 on the bar, pressed with the menu open, goes on and stays on (a press, then its click).
+  const i578m = await page(`${H} const m=document.getElementById('practice-settings'), bar=document.getElementById('stage-play'), on=()=>window.__yoga2CourseActions().at(-1)?.playing;
+    const press=()=>{ bar.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true})); return sleep(120).then(()=>bar.click()); };
+    if(!on()) await press(); await sleep(600); m.open=true; await sleep(300); await press(); await sleep(500); const bar1=on(), shut=!m.open;
+    m.open=true; await sleep(300); document.querySelector('[data-voice-text="暫停"]').click(); await sleep(300); m.open=false; await sleep(4000); const said=on(); return {bar1,shut,said};`);
+  check('issue 578: 「繼續」 on the bar over the open menu goes on; 「暫停」 asked for in the menu stays after it', i578m.bar1 === true && i578m.shut && i578m.said === false, i578m);
   // Issue 347 (「系統崩潰」): a load the phone killed stays remembered after a new version, so the 2 GB model
   // is not tried again by itself (each update crashed the iPhone page once).
   const i347 = await page(`const k='yoga2.llm.webFailed', was=localStorage.getItem(k); localStorage.setItem(k,JSON.stringify(['gemma-4-e2b-web@killed','x@0.0.1']));
@@ -544,6 +551,15 @@ try {
     const wait=ms=>new Promise(r=>setTimeout(r,ms)); x.loseContext(); await wait(300); const lost={hidden:document.getElementById('loading').hidden,title:document.getElementById('loading-title').textContent};
     x.restoreContext(); await wait(1500); return {lost, back:{hidden:document.getElementById('loading').hidden,title:document.getElementById('loading-title').textContent}};`);
   check('issue 372: a lost 3D waits to come back and goes on (no reload asked)', i372.skip || (i372.lost.title === '3D 畫面正在恢復' && i372.back.hidden), i372);
+  // Logic round 1: the 3D taken in the background. The 10 s ran there too, and she came back to 「3D 畫面已暫停」 for good.
+  const lostAway = await page(`const c=document.querySelector('#viewport canvas'), gl=c.getContext('webgl2')||c.getContext('webgl'), x=gl.getExtension('WEBGL_lose_context'); if(!x) return {skip:true};
+    const wait=ms=>new Promise(r=>setTimeout(r,ms)), away=h=>{for(const [k,v] of [['hidden',h],['visibilityState',h?'hidden':'visible']])if(h)Object.defineProperty(document,k,{value:v,configurable:true});else delete document[k];document.dispatchEvent(new Event('visibilitychange'));};
+    away(true); x.loseContext(); await wait(10500); const title=document.getElementById('loading-title').textContent; away(false); x.restoreContext(); await wait(1500);
+    return {title,hidden:document.getElementById('loading').hidden,play:!document.getElementById('stage-play').disabled};`);
+  check('logic round 1: a 3D lost in the background comes back with the app', lostAway.skip || (lostAway.title === '3D 畫面正在恢復' && lostAway.hidden && lostAway.play), lostAway);
+  // Of the same round, by unit test only: a browser that blocks the site's storage (a setting of the browser's, own-storage.test.js); the
+  // AI's download beside the camera, a slow line, a model the phone took back, two tabs (local-ai, litert-web, native-llm, failure-log:
+  // headless Chrome has no shader-f16 for the AI); the screen lock with the menu open (awake.test.js: a headless screen never locks).
   // Issue 376 (Android test): these sentences went to the AI, which answered or asked back; they are fixed
   // phrases now, run at once and shown as 「… → 慢一點」.
   const i376 = await page(`const $=id=>document.getElementById(id),sleep=ms=>new Promise(r=>setTimeout(r,ms)),out={};
@@ -710,6 +726,19 @@ try {
     const t = i585.t;
     check('issue 585: her pictures fit the screen (a phone: 2048, at most 60 MB on the graphics card)', Boolean(t) && (i585.phone ? t.limit === 2048 && t.cut >= 2 && t.bytesAfter < 60e6 : t.limit === 4096 && t.cut === 0), i585);
   }
+  // Leaving a level in the middle of something (tests/level-flow.test.js has the rest: the door opening, 回地圖 twice, Tour stopped, a reload
+  // in the far streets, which this page's one visit cannot show). 回地圖 while the camera glides to the mat: the town's own lens (it was 12°).
+  // 「離開」 said in the lesson: out by that level's door, not to the middle of the town.
+  {
+    const left = await page(`${H} const lens=()=>{const c=window.__yoga2CameraSource?.();return c?Math.round(2*Math.atan(1/c.lens.projection[5])*180/Math.PI):null;}, onMap=()=>until(()=>L.state.phase==='map'&&T.state.active&&!T.state.busy,60000);
+      const enter=async()=>{ await onMap(); await T.call('go_level',{number:${levels[0].number}}); await until(()=>L.state.phase==='show'&&L.drivesCoach(),180000); L.dispatch({type:'skip'}); await until(()=>L.state.phase==='lesson',30000); };
+      await enter(); document.getElementById('play-mode').click(); await onMap(); await sleep(2500); const glide={lens:lens(),me:me()};
+      await enter(); await sleep(2500); const form=document.getElementById('voice-form'), field=document.getElementById('voice-input'); if(form&&field){ field.value='離開'; field.dispatchEvent(new Event('input',{bubbles:true})); form.requestSubmit(); } else T.call('set_play_mode',{on:true});
+      await onMap(); await sleep(1500); return {glide,said:{lens:lens(),me:me()}};`);
+    const door = doorFront(spots.get(levels[0].id));
+    check('回地圖 while the camera glides to the mat: the town has its own lens', left.glide.lens === 35, left);
+    check('「離開」 in a level\'s lesson: out by that level\'s door', Math.hypot(left.said.me.x - door.x, left.said.me.z - door.z) < 1.5 && left.said.lens === 35, left);
+  }
   walk: {
   // Issue 1189 「Crash」 (iPhone app: Gemma on the graphics card with the town's 3D): the AI is wanted only during yoga
   // (flow/ai-for-yoga.js): in the hall or a level's lesson; anywhere else it is let go.
@@ -790,6 +819,12 @@ try {
     // Issue 1401 「…點了tour, yoga, 就只有一堂」: the course menu lists every course while one of them is taught under its own name.
     const i1401 = await page(`const v = new URL(document.querySelector('script[src*="app.js?v="]').src), c = await import(new URL('./coach/lesson/course.js' + v.search, v).href); const two = c.COURSES[1]; return { all: c.COURSES.length, listed: c.menuCourses({ id: 'yoga:' + two.id, from: two.id, name: two.name, lessons: two.lessons }).length };`);
     check('issue 1401: the course menu lists every course while Yoga teaches one', i1401.listed === i1401.all && i1401.all >= 8, i1401);
+    // A course picked once (?course=…&lesson=…): begun, a reload goes back to the town and does not start it again (issue 787). A course
+    // taught under a name of its own: 「換另一堂課」 is the next one. (A pack's odd names and its lying-down half: tests/pack-in-use.test.js;
+    // talking in a show, a busy phone's feedback, the seconds held, a ghost beside one person: no person before a headless camera, so
+    // tests/show-hears-mouth.test.js, tests/pose-panel-evaluation.test.js, tests/pose-compare.test.js.)
+    const picked = await page(`const v = new URL(document.querySelector('script[src*="app.js?v="]').src), at = f => import(new URL(f + v.search, v).href), c = await at('./coach/lesson/course.js'), t = await at('./coach/talk/voice-controls.js'), url = c.begunURL(new URL('?course=basic2&lesson=2', location.href).href), was = c.COURSE, two = c.COURSES[1]; c.useCourse({ id: 'yoga:' + two.id, from: two.id, name: two.name, lessons: two.lessons }); const next = t.classifyControl('換另一堂課')?.id; c.useCourse(was); return { fresh: c.pageChoice('?course=basic2&lesson=2').fresh, again: c.pageChoice(new URL(url).search).fresh, course: new URL(url).searchParams.get('course'), next, third: c.COURSES[2].id };`);
+    check('a course chosen by address starts once, a reload does not start it again; 「換另一堂課」 is the next course', picked.fresh && !picked.again && picked.course === 'basic2' && picked.next === picked.third, picked);
     // Issue 1347 「需要對嘴」: the coach's mouth opens and shuts with what she says; shut when she is quiet.
     const i1347 = await page(`const f0 = window.__yoga2FramesDrawn?.() ?? -1, where = { phase: window.__yoga2Levels?.state?.phase, level: window.__yoga2Levels?.state?.level }; const seen = []; const end = performance.now() + 8000; window.__yoga2Mouth?.('大家好，我們開始做瑜伽。'); while (performance.now() < end) { const m = window.__yoga2Mouth?.(); if (m) seen.push([m.speaking, +m.amount.toFixed(3)]); await new Promise(r => setTimeout(r, 50)); } const m = window.__yoga2Mouth?.() || {}; return { menu: (window.__yoga2Pause?.()?.reasons || []).join(','), supported: m.supported, spoke: seen.filter(s => s[0]).length, opened: Math.max(0, ...seen.filter(s => s[0]).map(s => s[1])), quietOpen: Math.max(0, ...seen.filter(s => !s[0]).map(s => s[1])), frames: (window.__yoga2FramesDrawn?.() ?? -1) - f0, where };`);
     check('issue 1347: her mouth has its shape, moves while she speaks and is shut when she is quiet', i1347.supported === true && i1347.quietOpen === 0 && (!i1347.spoke || i1347.opened > .2), i1347);
@@ -845,6 +880,14 @@ try {
     check('issue 1317: out of the yoga hall the camera shows the whole town too', i1317.wide === 2, i1317);
     const i1255 = await page(`return window.__yoga2Frames?.() || null;`);
     check('issue 1255: the 3D\'s draws and the gaps between them are recorded for the debug bundle', Boolean(i1255) && i1255.drawn > 30 && Number.isFinite(i1255.worstGapMs) && Array.isArray(i1255.long), i1255 && { drawn: i1255.drawn, worst: i1255.worstGapMs, gaps: i1255.gapsMs });
+    // 「換教練」 (issue 1107: the page stays): a GLB from the device, then 還原 Luna: the button and the name are what is so now.
+    // Not here, they need our host or a full device: a building kept while the host has no record of it, a lost answer (409), a
+    // refused 重做, a slow upload, 我的造型 that cannot be kept, a pet waiting when the host starts again (tests/host-custom-flows.test.js, report-server/test_server.py).
+    const card = await page(`${H} const $=id=>document.getElementById(id), now=()=>({reset:!$('coach-reset').hidden,says:$('coach-glb-status').textContent}); const before=now();
+      const glb=await (await fetch(new URL('./public/coaches/orange.glb', document.baseURI)).then(r=>r.ok?r:fetch(new URL('./coaches/orange.glb', document.baseURI)))).blob(), files=new DataTransfer(); files.items.add(new File([glb],'mine.glb'));
+      $('coach-glb').files=files.files; $('coach-glb').dispatchEvent(new Event('change',{bubbles:true})); await until(()=>/目前教練：mine|不能用/.test($('coach-glb-status').textContent),120000); const own=now();
+      $('coach-reset').click(); await until(()=>/Luna（預設）|還原失敗/.test($('coach-glb-status').textContent),120000); return {before,own,back:now()};`);
+    check('換教練: after a GLB from the device 還原 Luna can be pressed, and after it Luna is named', card.own.reset && /mine\.glb（你的 GLB）/.test(card.own.says) && !card.back.reset && /Luna（預設）/.test(card.back.says), card);
   }
   if (issuesOnly) break walk;
   // 3. Every level: walk there, the whole show, the yoga after it, out.

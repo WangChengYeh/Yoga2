@@ -3,8 +3,10 @@
 //   - A line waits until she has finished the one before; one that has waited longer than its `keep` is dropped.
 //   - Everything paused (hold): the line she was saying is kept and said again from its start when it goes on, with
 //     the ones after it. It used to be cut for good: its words stood on the screen without a voice.
+//     The same while the person talks (rule 3, devices/mic/rules.js): the line they cut is said again after her answer.
 //   - clear(): what was to be said belongs to something that is over (a choice made, a level left).
-export function createLines({ speak, busy, current, stop = () => {}, hidden = () => false, now = () => globalThis.performance.now(), setTimer = (f, ms) => setTimeout(f, ms), clearTimer = id => clearTimeout(id), every = 150 }) {
+// current(): the sentence she is on, the same one while it is tried again; cut(): the one the person's words just stopped.
+export function createLines({ speak, busy, current, cut = () => null, stop = () => {}, hidden = () => false, now = () => globalThis.performance.now(), setTimer = (f, ms) => setTimeout(f, ms), clearTimer = id => clearTimeout(id), every = 150 }) {
   let queue = [], line = null, timer = null, held = false;
   const later = () => { if (queue.length && !timer) timer = setTimer(() => { timer = null; pump(); }, every); };
   const saying = l => Boolean(l && l === line && l.said && current() === l.said);
@@ -28,7 +30,7 @@ export function createLines({ speak, busy, current, stop = () => {}, hidden = ()
         drop() { if (saying(l)) stop(); queue = queue.filter(x => x !== l); },
       };
     },
-    hold() { if (held) return; held = true; if (saying(line)) { line.went = false; line.said = null; queue.unshift(line); } line = null; clearTimer(timer); timer = null; },
+    hold() { if (held) return; held = true; if (saying(line) || (line?.said && cut() === line.said)) { line.went = false; line.said = null; queue.unshift(line); } line = null; clearTimer(timer); timer = null; },
     go() { if (!held) return; held = false; for (const l of queue) l.at = now(); pump(); },
     clear() { queue = []; line = null; clearTimer(timer); timer = null; },
     get waiting() { return queue.length; },

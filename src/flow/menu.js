@@ -8,17 +8,21 @@ import { onDocument } from '../devices/touch/index.js?v=0.20.4';
 /** levels(): the levels' flow once the 3D is ready (null before). say(text): the coach says it. */
 export function setupMenu({ document, pause, levels = () => null, say = () => {}, onRuntime = () => {}, onFailure = () => {} }) {
   const menu = el(document, 'practice-settings'); let isOpen = false;
-  menu?.addEventListener('toggle', () => {
+  const told = () => {
     if (Boolean(menu.open) === isOpen) return; // toggle events can come late, after it changed back
     isOpen = Boolean(menu.open);
     if (isOpen) pause.hold('menu'); else pause.release('menu');
     onRuntime('menu', { phase: isOpen ? 'open' : 'close' });
-  });
+  };
+  menu?.addEventListener('toggle', told);
+  // Closed by the app, the pause ends in the same moment, not at the browser's late toggle event: what comes next (Tour's
+  // first line, a course begun) was hushed, and the lesson that came back late cut the new one's first words.
+  const shut = () => { if (!menu?.open) return false; menu.open = false; told(); return true; };
   // One thing at a time (found by the random person, 2026-12-17): with the menu open, a button outside it did its work
   // behind a stopped picture: 回地圖 led to an empty room, 繼續 ran the lesson unseen, the list of courses lay under the
   // menu. A press outside closes it first. The 3D is app.js's: a tap there closes the menu and does nothing else.
-  onDocument(document, 'pointerdown', e => { if (menu?.open && !e.target?.closest?.('#practice-settings') && e.target?.tagName !== 'CANVAS') menu.open = false; }, true);
-  onDocument(document, 'keydown', e => { if (e.key === 'Escape' && menu?.open) menu.open = false; });
+  onDocument(document, 'pointerdown', e => { if (menu?.open && !e.target?.closest?.('#practice-settings') && e.target?.tagName !== 'CANVAS') shut(); }, true);
+  onDocument(document, 'keydown', e => { if (e.key === 'Escape') shut(); });
   // Tour (闖關) and Yoga (issue 1389; the name, issue 1394: every course in the yoga hall, one after the other): one runs at a time; a press while
   // either runs stops it.
   const runs = [['tour-start', 'Tour：從第 1 關每一關走一次', '停止 Tour', flow => flow.tour()], ['yoga-start', 'Yoga：在瑜伽館一堂接一堂上完每堂課', '停止 Yoga', flow => flow.yoga()]]
@@ -28,11 +32,11 @@ export function setupMenu({ document, pause, levels = () => null, say = () => {}
     const flow = levels();
     if (!flow) { say('3D 還在準備，好了再試一次。'); return; }
     if (flow.tourRunning) { flow.stopTour(); for (const r of runs) label(r, false); return; }
-    if (menu) menu.open = false;
+    shut();
     label(run, true);
     try { const r = await run.start(flow); onRuntime('tour', { phase: r.stopped ? 'stopped' : 'done', code: `${r.walked ?? r.taught}/${r.of}` }); }
     catch (error) { onFailure('levels', 'TOUR_ERROR', { error }); }
     finally { label(run, false); }
   });
-  return { get open() { return Boolean(menu?.open); }, close() { const was = Boolean(menu?.open); if (was) menu.open = false; return was; } };
+  return { get open() { return Boolean(menu?.open); }, close: shut };
 }

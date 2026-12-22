@@ -88,3 +88,14 @@ test('the same failure again is counted on the one kept, so the first one stays'
   const f = log.diagnostics.failures;
   assert.equal(f.length, 2); assert.equal(f[0].error.message, 'first cause'); assert.equal(f[1].repeats, 40); assert.ok(f[1].lastAt > f[1].at);
 });
+
+// Logic round 1: a second tab opened while the first loads the AI: its note was read as a killed page, and the web AI stayed off for good.
+test('issue 1855: another tab\'s load under way is not a killed page; the same tab\'s, or one gone quiet, is',()=>{
+ const shared=memoryStorage();let at=1000;const beats=[];
+ const tab=()=>{const session=memoryStorage();return ()=>setupFailureLog({getStorage:()=>shared,getSession:()=>session,clock:()=>at,every:fn=>{beats.push(fn);return beats.length;},stop:()=>{}});};
+ const killed=log=>log.diagnostics.failures.filter(f=>f.code==='INTERRUPTED').length,openFirst=tab(),first=openFirst();
+ first.checkpoint('ai',{stage:'model',model:'qwen3.5-0.8b-web'});at+=60000;beats.forEach(f=>f()); // a long step, the note is kept fresh
+ at+=4000;assert.equal(killed(tab()()),0,'the first tab lives');assert.ok(JSON.parse(shared.values.get('yoga2.failures.v1')).inflight.ai,'and its note stays');
+ assert.equal(killed(openFirst()),1,'the same tab, opened again by iOS seconds later: killed');
+ const other=tab()();other.checkpoint('ai',{stage:'sdk'});at+=16000;assert.equal(killed(tab()()),2,'a tab that said nothing for 15 s was killed');
+});

@@ -207,12 +207,20 @@ class Limits(HourDay):
             raise ReportError(429, 'too many reports, try again later', wait)
 
 
+NGROK_HOST = re.compile(r'(^|\.)ngrok(-free)?\.(app|dev|io)(:\d+)?$')  # its own addresses, as tunnel.py takes them
+
+
 def client_ip(headers, peer):
     """Who sent the report, for the hourly limit (issue 654). X-Forwarded-For is written by the sender and was
     taken as is, so a new made-up address each time got past the limit. Behind the tunnel (cloudflared on this Mac,
-    the peer is this machine) Cloudflare's CF-Connecting-IP is used: Cloudflare sets it and a sender cannot. Anyone
-    else is their own peer address."""
+    the peer is this machine) Cloudflare's CF-Connecting-IP is used: Cloudflare sets it and a sender cannot. Behind ngrok
+    (the request is for its address) it is the last X-Forwarded-For: ngrok adds the visitor's own after whatever was there
+    (https://ngrok.com/docs/gateway/endpoints/http), so each visitor has their own count there too. Anyone else is their own
+    peer address."""
     if peer in ('127.0.0.1', '::1', 'localhost'):
+        if NGROK_HOST.search((headers.get('Host') or '').lower()):
+            every = headers.get_all('X-Forwarded-For') if hasattr(headers, 'get_all') else [headers.get('X-Forwarded-For')]
+            return ','.join(v for v in every or [] if v).split(',')[-1].strip() or peer
         return (headers.get('CF-Connecting-IP') or peer).strip()
     return peer
 
@@ -285,6 +293,15 @@ def handler(reports, outfits=None, buildings=None, pets=None, selftests=None):
             self.send_header('Content-Length', str(len(body)))
             self.end_headers()
             self.wfile.write(body)
+
+        def nothing_there(self):
+            """No route took it. A part that is off here (the Drive was not there when the host started) is 503, which the app reads as
+            「the host is not there now」 and asks again later; 404 says there is no such one, and the app then gives it up."""
+            path = self.path.split('?')[0]
+            off = [part for part, on, routes in (('outfits', outfits, r'/api/(outfit(/|$)|player/[^/]+/outfits$)'),
+                                                 ('buildings', buildings, r'/api/(buildings?(/|$)|players/|player/([^/]+/(buildings|name)$|pair(/|$)))'),
+                                                 ('pets', pets, r'/api/pet(/|$)')) if not on and re.match(routes, path)]
+            return self.reply(503, {'error': f'{off[0]} are off here now'}) if off else self.reply(404, {'error': 'not found'})
 
         def send_file(self, path, kind):
             self.send_response(200)
@@ -376,7 +393,7 @@ def handler(reports, outfits=None, buildings=None, pets=None, selftests=None):
                     return None
                 except OutfitError as error:
                     return self.reply(error.status, {'error': str(error)})
-            self.reply(404, {'error': 'not found'})
+            self.nothing_there()
 
         def do_POST(self):  # noqa: N802
             paired = re.match(r'^/api/player/pair(?:/([0-9]{6}))?$', self.path.split('?')[0])
@@ -450,7 +467,7 @@ def handler(reports, outfits=None, buildings=None, pets=None, selftests=None):
                 status = selftests.save(tested.group(1), tested.group(2), self.rfile.read(length))
                 return self.reply(status, {'ok': True} if status == 200 else {'error': 'not found' if status == 404 else 'too large'})
             if self.path.split('?')[0] != '/api/report':
-                return self.reply(404, {'error': 'not found'})
+                return self.nothing_there()
             try:
                 length = int(self.headers.get('Content-Length') or 0)
                 print(f'report: {length} bytes', flush=True)  # the size, to see what a refused report weighed

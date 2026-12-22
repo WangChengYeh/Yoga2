@@ -36,3 +36,9 @@ export function createHearing({ hold = () => {}, release = () => {}, onChange = 
  * three things.) silencesMusic: this phone plays no music while its microphone is open (an iPhone).
  */
 export const micNeeded = ({ silencesMusic = false, musicPlaying = false, mouthMoving = false } = {}) => !(silencesMusic && musicPlaying) || Boolean(mouthMoving);
+
+/**
+ * Is the mouth to be read from the camera? While the microphone listens (#1592), and while the person wants it but the program
+ * holds it back for a show's music (rule 1's exception): the mouth is what opens it again, so it cannot wait for the microphone.
+ */
+export const mouthWanted = ({ listening = false, wished = false, needed = true } = {}) => Boolean(listening || (wished && !needed));

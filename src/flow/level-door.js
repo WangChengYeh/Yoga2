@@ -27,6 +27,8 @@ export function createDoor({ camera, controls, stageCamera }) {
       opening = { door, cam, start: performance.now(), workDone: null, at: 0, resolve };
       return { done, workDone: () => { if (opening) { opening.workDone = performance.now(); opening.from = opening.at; } } };
     },
+    /** She leaves while it opens: over at once. The camera is the town's again, and who waits for the door goes on (and sees she has left). */
+    cancel() { const o = opening; opening = null; o?.resolve(); },
     // Each frame.
     step() {
       if (!opening) return;

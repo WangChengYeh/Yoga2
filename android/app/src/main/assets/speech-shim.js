@@ -5,7 +5,8 @@
 (() => {
   const native = window.Yoga2SpeechNative;
   if (!native) return;
-  let next = 1; const live = new Map();
+  // From anywhere, not from 1: a page that comes after one that went (its process ended, a reload) must not take the old page's answers for its own.
+  let next = 1 + Math.floor(Math.random() * 1e9); const live = new Map();
   class AppSpeechRecognition {
     constructor() { this.lang = 'zh-TW'; this.continuous = false; this.interimResults = false; this.maxAlternatives = 1;
       for (const name of ['onstart','onend','onerror','onresult','onaudiostart','onaudioend','onsoundstart','onsoundend','onspeechstart','onspeechend','onnomatch']) this[name] = null;

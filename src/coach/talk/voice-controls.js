@@ -1,5 +1,5 @@
 import { coachBackground } from './coach-background.js?v=0.20.4';
-import { COURSES, COURSE, LESSONS, lessonStart, courseFrame } from '../lesson/course.js?v=0.20.4';
+import { COURSES, COURSE, LESSONS, lessonStart, courseFrame, courseOf } from '../lesson/course.js?v=0.20.4';
 import { el, one } from '../../devices/display/dom.js?v=0.20.4';
 
 // Every control used while practising can be said instead of tapped. Matching
@@ -37,9 +37,11 @@ const speeds = [
 const NUMERAL = { '一': 1, '二': 2, '兩': 2, '两': 2, '三': 3, '四': 4, '五': 5, '六': 6, '七': 7, '八': 8, '九': 9, '十': 10 };
 const ordinalIndex = word => (NUMERAL[word] ?? Number(word)) - 1;
 const ORDINAL_WORD = '[一二兩两三四五六七八九十]|10|[1-9]';
-const normalize = text => String(text || '').normalize('NFKC').toLowerCase().replace(/[\s，。！？、,!?：:；;「」]/g, '')
+const normalize = text => String(text || '').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}\p{M}.]/gu, '') /* punctuation, brackets, symbols: nobody says them, and 0.5倍 keeps its point */
   .replace(/^(?:教練|教练|老師|老师|luna)/, '').replace(/^(?:請你|请你|麻煩你|麻烦你|請|请|幫我|帮我|可以|我要|我想|要)/, '')
   .replace(/(?:一下|好嗎|好吗|可以嗎|可以吗|嗎|吗|吧|謝謝|谢谢)$/, '');
+// A name somebody wrote (a course pack's), as it is heard and safe inside a pattern: 「*新手課」 broke every spoken command.
+const spokenName = name => normalize(name).replace(/\./g, '\\.');
 const whole = (text, alternatives) => new RegExp(`^(?:${alternatives})$`).test(text);
 
 // 回報問題 by voice (issue 297): 「回報問題，相機跑掉了」 sends with that line; 「回報問題」 alone asks
@@ -76,10 +78,10 @@ export function classifyControl(raw, now = Date.now()) {
   const ordinal = text.match(new RegExp(`^(?:跳到|做|練|练|去|到)?第(${ORDINAL_WORD})個?(?:動作|动作)$`));
   if (ordinal) return { op: 'lesson', index: ordinalIndex(ordinal[1]) };
   const GO = '(?:切換到|切换到|換到|换到|改成|上|開始|开始|去|到|選|选)?';
-  for (const target of COURSES) if (whole(text, `${GO}${normalize(target.name)}`)) return { op: 'course', id: target.id };
+  for (const target of COURSES) if (spokenName(target.name) && whole(text, `${GO}${spokenName(target.name)}`)) return { op: 'course', id: target.id };
   const course = text.match(new RegExp(`^${GO}(?:基本)?(?:課程|课程)(${ORDINAL_WORD})$`));
   if (course) return { op: 'course', id: COURSES[ordinalIndex(course[1])]?.id };
-  for (const [index, lesson] of LESSONS.entries()) if (whole(text, `(?:跳到|做|練|练|去|到)?${lesson.name}`)) return { op: 'lesson', index };
+  for (const [index, lesson] of LESSONS.entries()) if (spokenName(lesson.name) && whole(text, `(?:跳到|做|練|练|去|到)?${spokenName(lesson.name)}`)) return { op: 'lesson', index };
   // Everyday ways of saying a command, anywhere in a short sentence.
   if (text.length <= 20) {
     if (/太慢|快一點|快一点|快點|快点/.test(text)) return { op: 'speed', speed: 1.5, label: '一點五倍速' };
@@ -89,7 +91,7 @@ export function classifyControl(raw, now = Date.now()) {
     if (/你會做哪些|你会做哪些|你會做什麼|你会做什么|你能做什麼|你能做什么|你可以做什麼|你可以做什么|會做哪些事|会做哪些事/.test(text)) return { op: 'help' };
     if (/不想做|跳過|跳过|換下一個|换下一个/.test(text)) return { op: 'lesson', step: 1 };
     // 「我想換另一堂課」: the next course (the voice AI test, 2026-12-14: both AIs answered 「現在就是基本課程一」).
-    if (/換另一堂課|换另一堂课|換一堂課|换一堂课|換別的課|换别的课|換其他課|换其他课|下一堂課|下一堂课/.test(text)) return { op: 'course', id: COURSES[(COURSES.findIndex(c => c.id === COURSE.id) + 1) % COURSES.length]?.id };
+    if (/換另一堂課|换另一堂课|換一堂課|换一堂课|換別的課|换别的课|換其他課|换其他课|下一堂課|下一堂课/.test(text)) return { op: 'course', id: COURSES[(COURSES.findIndex(c => c.id === courseOf()) + 1) % COURSES.length]?.id };
     if (/畫面太小|画面太小|看不清楚畫面|看不清楚画面|放大畫面|放大画面/.test(text)) return { op: 'toggle', id: 'fullscreen-toggle', kind: 'pressed', value: true, label: '全螢幕' };
     if (/不要講話|不要讲话|不要說話|不要说话|別講了|别讲了|太吵/.test(text)) return { op: 'click', id: 'voice-stop', reply: '好，先安靜，帶練語音已關閉。' };
   }
@@ -99,7 +101,7 @@ export function classifyControl(raw, now = Date.now()) {
 export const HELP_TEXT = '可以說：開始、暫停、繼續、再一次、從頭開始、下一個動作、上一個動作、第二個動作、基本課程二、慢兩倍、慢四倍、一倍速、快一點、看正面、看側面、看背面、打開相機、關閉相機、全螢幕、離開全螢幕、打開教練骨架、關閉受力點、停止語音、關閉聆聽、截圖、回報問題＋發生什麼事。';
 
 // Carries out a command against the page. Returns the sentence to say back.
-export function runControl(command, { document: doc, dispatch, getState, navigate = url => globalThis.location.assign(url), listenOff = () => {} }) {
+export function runControl(command, { document: doc, dispatch, getState, navigate = url => globalThis.location.assign(url), listenOff = () => {}, camera = null }) {
   const $ = id => el(doc, id);
   const state = getState();
   if (command.op === 'help') return HELP_TEXT;
@@ -107,6 +109,12 @@ export function runControl(command, { document: doc, dispatch, getState, navigat
   if (command.op === 'toggle') {
     const control = $(command.id);
     if (!control || control.disabled || control.hidden) return `現在不能切換${command.label}。`;
+    // The camera is the person's wish (flow/default-media.js): refused by the system its button is neither on nor off, and a press
+    // turned the wish over: 「打開相機」 turned it off.
+    if (command.id === 'camera-toggle' && camera && control.dataset?.look) {
+      if (control.dataset.look === (command.value ? 'on' : 'off')) return `${command.label}已經是${command.value ? '開啟' : '關閉'}的。`;
+      camera(command.value); return `好，${command.value ? '開啟' : '關閉'}${command.label}。`;
+    }
     const on = command.kind === 'checkbox' ? control.checked : control.getAttribute('aria-pressed') === 'true';
     if (on === command.value) return `${command.label}已經是${command.value ? '開啟' : '關閉'}的。`;
     if (command.kind === 'checkbox') { control.checked = command.value; control.dispatchEvent(new Event('change', { bubbles: true })); }
@@ -129,7 +137,7 @@ export function runControl(command, { document: doc, dispatch, getState, navigat
     note.value = command.note; send.click();
     return `好，回報：「${command.note}」。拍下這一刻的畫面送出。`;
   }
-  if (command.op === 'listen-off') { listenOff(); return '好，先不聽了，相機也一起關掉。要再用，請點麥克風。'; }
+  if (command.op === 'listen-off') { listenOff(); return '好，先不聽了。相機照舊。要再用，請點麥克風。'; }
   if (command.op === 'view') {
     const control = one(doc, `[data-view="${command.view}"]`);
     if (!control) return '現在不能切換視角。';
@@ -150,7 +158,7 @@ export function runControl(command, { document: doc, dispatch, getState, navigat
   if (command.op === 'course') {
     const target = COURSES.find(course => course.id === command.id);
     if (!target) return '沒有這個課程。';
-    if (target.id === COURSE.id) return `現在就是${target.name}。`;
+    if (target.id === courseOf()) return `現在就是${target.name}。`;
     navigate(`?course=${target.id}`);
     return `好，換到${target.name}。`;
   }

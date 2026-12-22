@@ -35,7 +35,7 @@ export function createClothes({ outfits = OUTFITS, storage = globalThis.localSto
     /** The garment's id, or null for her own. False: it would not come, and she keeps what she has on. */
     async wear(kind, id = null) { const g = id ? find(kind, id) : null; if (id && !g) return false; if (g === on[kind]) return true; const done = await change(kind, g); if (done) keep(); return done; },
     /** What was chosen in the Cosplay 館 is put away: she is to be seen in what her own file brings (a new 我的造型, issue 1013: it was there, under the top and the trousers chosen before). */
-    forget() { try { storage?.removeItem(CLOTHES_KEY); } catch { /* blocked */ } },
+    forget() { try { storage?.removeItem(CLOTHES_KEY); } catch { /* blocked */ } for (const kind of KINDS) { asked[kind]++; if (on[kind]) put(kind, null, null); } }, // what she has on too: the page stays when the coach is changed (issue 1107)
     /** A coach has come, before she is drawn (her materials are made ready once, so changing clothes compiles nothing): in what was worn last time. */
     async arrive(model) {
       const brought = model?.userData?.yoga2Wear; own = { top: null, bottom: null };

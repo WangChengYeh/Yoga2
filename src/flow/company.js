@@ -30,8 +30,8 @@ export function createCompany({ mine, pick = pickPicture, copy = copyText, say =
     // Issue 1088: the public strings; a tap shows that one's buildings.
     if (page === 'strings') return [...people.map(p => ({ text: `${shown(p.id)}${p.id === mine.me || (named && p.id === named) ? '（你）' : ''}`, side: `${p.count} 棟：${p.names.slice(0, 2).join('、')}`, does: () => browse(p.id, 'strings') })), { text: '回上一頁', does: () => turn('mine') }];
     // Issue 1241 (「要可以重做、然後更新」): one of one's own, said again; the old one stays until the new one comes.
-    if (page === 'redo') return [...mine.list.filter(o => o.state === 'kept' && o.from !== 'other').map(o => ({ text: o.name || `#${o.id.slice(0, 4)}`, ...(o.redo ? { lacks: '重做中' } : { side: '按一下說要怎麼改' }),
-      does: () => { redoing = o; listening = 'redo'; tell(`請說或打「${o.name || '這一棟'}」要怎麼改，例如：「水更真實，加一座大滑水道」`); return true; } })), { text: '回上一頁', does: () => turn('mine') }];
+    if (page === 'redo') return [...mine.list.filter(o => o.state === 'kept' && o.from !== 'other').map(o => ({ text: o.name || `#${o.id.slice(0, 4)}`, ...(o.redo ? { lacks: '重做中' } : { side: o.why ? '上次沒重做成' : '按一下說要怎麼改' }),
+      does: () => { redoing = o; listening = 'redo'; tell(`${o.why ? `上次：${o.why}` : ''}請說或打「${o.name || '這一棟'}」要怎麼改，例如：「水更真實，加一座大滑水道」`); return true; } })), { text: '回上一頁', does: () => turn('mine') }];
     if (page === 'remove') return [...mine.list.map(o => ({ text: o.name || `#${o.id.slice(0, 4)}`, side: '按一下移走', does: async () => { await mine.remove(o.id); tell(`移走了「${o.name || '這一棟'}」。要加回來，用 ID：${o.id}`); page = 'mine'; changed(); return true; } })), { text: '回上一頁', does: () => turn('mine') }];
     if (page === 'mine') return [...mine.list.map(o => (o.state === 'kept' ? { text: o.name || `#${o.id.slice(0, 4)}`, side: '按一下走過去', does: () => { const said = go(`own-${o.id.slice(0, 8)}`); if (said) say(said); return Boolean(said); } }
       : { text: o.name || `#${o.id.slice(0, 4)}`, lacks: STATE[o.state] || o.state, does: () => (o.why ? (tell(o.why), true) : false) })),

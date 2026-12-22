@@ -9,6 +9,8 @@ import { frontOf } from '../display/front.js?v=0.20.4';
 export const CODE_LOAD_FAILED = /Importing a module script failed|error loading dynamically imported module|Failed to fetch dynamically imported module|Load failed/i;
 export const isCodeLoadFailure = error => CODE_LOAD_FAILED.test(String(error?.message || error || ''));
 
+// A kept place farther out than this (m from the mat) is on no map: the town reaches 66 m (coach/roam/hill.js TOWN_EXTENT; tests/code-files.test.js holds them together).
+const ON_MAP = 100;
 const PLACE = 'yoga2.place', VIEW = 'yoga2.view', KEY = 'yoga2.resume', RESTARTS = 'yoga2.restarts';
 
 export function createCodeFiles({ fetch = globalThis.fetch, storage = globalThis.sessionStorage, reload = () => globalThis.location?.reload(), askApp = () => globalThis.webkit?.messageHandlers?.yoga2Server?.postMessage('check') ?? null, probeUrl = './version.json', wait = ms => new Promise(r => setTimeout(r, ms)), now = () => Date.now(), tries = 4, onRuntime = () => {}, onFailure = () => {} } = {}) {
@@ -52,22 +54,23 @@ export function createCodeFiles({ fetch = globalThis.fetch, storage = globalThis
       }
     },
     /** May the page start again now? Not twice within two minutes (a loop would never let the person in). */
-    get mayRestart() { const r = read(RESTARTS); return !(r && now() - r.at < 120000); },
+    get mayRestart() { if (storage?.lasts === false) return false; /* src/index.html own-storage: a reload would forget this one */ const r = read(RESTARTS); return !(r && now() - r.at < 120000); },
     /** Start the page again; resume: what to go back to once it is up ({ level: id }). */
     restart(resume = {}) {
       try { storage?.setItem(KEY, JSON.stringify({ ...resume, at: now() })); storage?.setItem(RESTARTS, JSON.stringify({ at: now() })); } catch {}
       onRuntime('code-load', { phase: 'restart', code: resume.level || resume.reason || 'none' });
       reload();
     },
-    /** Where she stands in the town is kept while the page goes (an update, a reload; issue 787); where: () → { x, z, heading } or null. */
+    /** Where she stands in the town is kept while the page goes (an update, a reload; issue 787); where: () → { x, z, heading, facing: the way the
+     *  street's view looks, wide: it is the whole town's } or null; the last two so the camera comes back as well (issue 1185). */
     keepPlace(where, page = globalThis) {
-      const save = () => { const p = where(); try { if (p) storage?.setItem(PLACE, JSON.stringify({ x: p.x, z: p.z, heading: p.heading })); else storage?.removeItem(PLACE); } catch {} };
+      const save = () => { const p = where(); try { if (p) storage?.setItem(PLACE, JSON.stringify({ x: p.x, z: p.z, heading: p.heading, facing: p.facing, wide: p.wide })); else storage?.removeItem(PLACE); } catch {} };
       frontOf(page.document, page).on({ gone: save }); return save;
     },
     /** The place kept by the page before this one, once; null: the yoga room. */
     takePlace() {
       const p = read(PLACE); try { storage?.removeItem(PLACE); } catch {}
-      return p && [p.x, p.z, p.heading].every(Number.isFinite) && Math.abs(p.x) < 20 && Math.abs(p.z) < 40 ? { x: p.x, z: p.z, heading: p.heading } : null;
+      return p && [p.x, p.z, p.heading].every(Number.isFinite) && Math.abs(p.x) < ON_MAP && Math.abs(p.z) < ON_MAP ? { x: p.x, z: p.z, heading: p.heading, ...(Number.isFinite(p.facing) ? { facing: p.facing } : {}), ...(p.wide ? { wide: true } : {}) } : null;
     },
     /** The person's camera (turned, up or down, near or far) is kept while the page goes, as her place is (issue 1185:
      *  「Version reload, 嘗試使用原有的相機角度」); view: () → { turnDeg, upDeg, zoom }. */

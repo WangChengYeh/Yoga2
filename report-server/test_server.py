@@ -135,6 +135,20 @@ class ServerTest(unittest.TestCase):
         self.assertEqual(server.client_ip({'X-Forwarded-For': '1.2.3.4'}, '127.0.0.1'), '127.0.0.1')
         self.assertEqual(server.client_ip(headers, '9.9.9.9'), '9.9.9.9')        # straight in: the peer itself
 
+    def test_each_visitor_has_their_own_count_behind_either_tunnel(self):
+        """Behind ngrok every visitor was this Mac: ten requests from one, and the next person was told 「太多人」."""
+        from email.message import Message
+        ngrok = {'Host': 'calm-otter-1.ngrok-free.app', 'X-Forwarded-For': '203.0.113.7'}
+        self.assertEqual(server.client_ip(ngrok, '127.0.0.1'), '203.0.113.7')
+        self.assertEqual(server.client_ip({**ngrok, 'X-Forwarded-For': '10.0.0.1, 203.0.113.8'}, '127.0.0.1'), '203.0.113.8', 'the one ngrok added')
+        self.assertEqual(server.client_ip({**ngrok, 'CF-Connecting-IP': '5.6.7.8'}, '127.0.0.1'), '203.0.113.7', 'Cloudflare is not on this way')
+        two = Message()
+        for name, value in (('Host', 'calm-otter-1.ngrok-free.dev'), ('X-Forwarded-For', '10.0.0.1'), ('X-Forwarded-For', '203.0.113.9')):
+            two.add_header(name, value)
+        self.assertEqual(server.client_ip(two, '127.0.0.1'), '203.0.113.9', 'added as a line of its own')
+        self.assertEqual(server.client_ip({'Host': 'a-b.trycloudflare.com', 'CF-Connecting-IP': '5.6.7.8', 'X-Forwarded-For': '1.1.1.1'}, '127.0.0.1'), '5.6.7.8')
+        self.assertEqual(server.client_ip({'Host': 'calm-otter-1.ngrok-free.app'}, '127.0.0.1'), '127.0.0.1')
+
     def test_issue_654_remembered_reports_are_bounded(self):
         reports = server.Reports(FakeGitHub())
         reports.keep = 3
@@ -430,6 +444,41 @@ class BuildingTests(unittest.TestCase):
         self.assertTrue(os.path.exists(os.path.join(folder, 'redo-2.json')))
         httpd.shutdown()
 
+    def test_one_being_made_again_is_still_everyones(self):
+        """src/buildings/README.md 「重做」: the made one stays meanwhile, for those who take it now too; one never made is not listed."""
+        b, made, keep, _ = self.make()
+        for one in ('aaaaaaaaaaaaaaaa', 'bbbbbbbbbbbbbbbb'):
+            made.take(one, b'{"text":"x"}')
+            open(os.path.join(keep, 'buildings', one, 'building.zip'), 'wb').write(b'PK')
+        made.write('aaaaaaaaaaaaaaaa', 'building', name='燈塔', version='v1')
+        self.assertEqual(made.made(), [{'id': 'aaaaaaaaaaaaaaaa', 'name': '燈塔'}])
+        self.assertTrue(os.path.isfile(made.zip('aaaaaaaaaaaaaaaa')))
+        with self.assertRaises(b.BuildingError):
+            made.zip('bbbbbbbbbbbbbbbb')
+
+    def test_an_issue_github_did_not_take_is_filed_later(self):
+        import buildings
+        keep, filed, down = _temp_dir(self), [], [True]
+        def file(title, body):
+            if down[0]:
+                raise OSError('GitHub is away')
+            filed.append(title)
+            return 'https://github.com/x/y/issues/1'
+        made = buildings.Buildings(keep, file)
+        self.assertEqual(made.take('aaaaaaaaaaaaaaaa', '{"text":"燈塔"}'.encode()), {'state': 'queued'})
+        note = os.path.join(keep, 'buildings', 'aaaaaaaaaaaaaaaa', 'unfiled.json')
+        self.assertNotIn('燈塔', open(note, encoding='utf-8').read())
+        down[0] = False
+        made.take('bbbbbbbbbbbbbbbb', b'{"text":"x"}')
+        self.assertEqual(sorted(filed), ['[蓋樓請求] aaaaaaaaaaaaaaaa', '[蓋樓請求] bbbbbbbbbbbbbbbb'])
+        self.assertFalse(os.path.exists(note))
+        # The host started again files what waits, too.
+        down[0] = True
+        made.take('cccccccccccccccc', b'{"text":"x"}')
+        down[0] = False
+        buildings.Buildings(keep, file).file_waiting()
+        self.assertEqual(filed.count('[蓋樓請求] cccccccccccccccc'), 1)
+
     def test_issue_1084_owner_lists_claim_public_and_look(self):
         _, made, keep, _ = self.make()
         httpd = ThreadingHTTPServer(('127.0.0.1', 0), server.handler(None, None, made))
@@ -523,6 +572,16 @@ class PetTests(unittest.TestCase):
             made.take('0123456789abcdef', b'\xff\xd8\xff')
         self.assertEqual(again.exception.status, 409)
 
+    def test_one_waiting_when_the_host_starts_again_is_told_to_send_again(self):
+        """The photos are in this run's own folder: another run cannot read them, and the app would ask for ever."""
+        pets, made, keep, _ = self.make({'kind': 'cat'})
+        made.take('0123456789abcdef', b'\xff\xd8\xff photo')
+        self.assertEqual(made.state('0123456789abcdef'), {'state': 'queued'})
+        again = pets.Pets(keep, read=lambda photo: {}, worker=False)
+        self.assertEqual(again.state('0123456789abcdef'), {'state': 'failed', 'why': pets.WHY['host']})
+        made.one(*made.jobs.get())
+        self.assertEqual(made.state('0123456789abcdef')['state'], 'done')
+
     def test_not_an_animal_and_refused(self):
         pets, made, _, _ = self.make({'error': 'animal'})
         made.take('aaaaaaaaaaaaaaaa', b'\x89PNG\r\n\x1a\n x'); made.one(*made.jobs.get())
@@ -569,6 +628,27 @@ class PartsTest(unittest.TestCase):
             self.assertEqual(len(got), len(__import__('inspect').signature(server.handler).parameters), 'a part for each of the handler\'s')
         finally:
             server.outfit_maker, server.building_maker, server.pet_maker = saved
+
+
+class PartOffTest(unittest.TestCase):
+    def test_a_part_that_is_off_is_503_not_no_such_one(self):
+        """Without its Drive folder the host has no 建築公司: 404 told the app that a player's building was never there."""
+        httpd = ThreadingHTTPServer(('127.0.0.1', 0), server.handler(None))
+        threading.Thread(target=httpd.serve_forever, daemon=True).start()
+        base, one = f'http://127.0.0.1:{httpd.server_address[1]}', 'a' * 16
+        def status(path, data=None):
+            try:
+                return urllib.request.urlopen(urllib.request.Request(base + path, data=data, headers={'Content-Type': 'text/plain'})).status
+            except urllib.error.HTTPError as error:
+                return error.code
+        for path in (f'/api/building/{one}', f'/api/building/{one}/building.zip', '/api/buildings/public', '/api/players/public', f'/api/player/{one}/buildings',
+                     f'/api/player/{one}/name', f'/api/player/{one}/outfits', f'/api/outfit/{one}', f'/api/outfit/{one}/coach.glb', f'/api/pet/{one}'):
+            self.assertEqual(status(path), 503, path)
+        for path in ('/api/building', '/api/player/pair', '/api/player/pair/123456', '/api/outfit', '/api/pet'):
+            self.assertEqual(status(path, b'x'), 503, path)
+        for path in ('/api/nothing', '/favicon.ico', '/api/buildingsite'):
+            self.assertEqual(status(path), 404, path)
+        httpd.shutdown()
 
 
 class SelfTestFilesTest(unittest.TestCase):

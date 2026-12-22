@@ -25,20 +25,20 @@ export function petOf(data) {
 /** custom: false where no pet is made from a photo (custom.js): the town's cats and dogs only, the host never asked. */
 export function createMyPets({ custom = true, host = createHost(), storage = globalThis.localStorage, id = newId, later = setTimeout, changed = () => {}, along: onAlong = () => {}, onRuntime = () => {}, onFailure = () => {} } = {}) {
   const read = () => { try { const v = JSON.parse(storage?.getItem(MY_PETS_KEY)); return v && Array.isArray(v.list) ? v : null; } catch { return null; } };
-  let { list, with: chosen } = read() || { list: [], with: null }, watching = false;
+  let { list, with: chosen } = read() || { list: [], with: null }, watching = false, away = false;
   if (!custom) { list = []; if (chosen && !TOWN_PETS.some(t => t.id === chosen)) chosen = null; } // list: [{ id, state: 'sent' | 'kept' | 'failed', pet?, name, why?, at }]
   const keep = () => { try { storage?.setItem(MY_PETS_KEY, JSON.stringify({ list, with: chosen })); } catch { /* until the page closes */ } changed(); };
   const petNow = () => (chosen ? TOWN_PETS.find(t => t.id === chosen)?.pet || list.find(o => o.id === chosen && o.state === 'kept')?.pet || null : null);
   async function look(one) {
     try {
-      const { status, data } = await host.ask(`/api/pet/${one.id}`);
+      const { status, data } = await host.ask(`/api/pet/${one.id}`); away = false;
       if (status === 404) { Object.assign(one, { state: 'failed', why: '主機沒有這張照片的紀錄，請再送一次。' }); return keep(); }
       if (data.state === 'failed') { Object.assign(one, { state: 'failed', why: data.why || '這張照片看不出是貓還是狗。' }); return keep(); }
       const pet = data.state === 'done' ? petOf(data.pet) : null; if (!pet) return;
       Object.assign(one, { state: 'kept', pet }); onRuntime('my-pet', { phase: 'kept', kind: pet.kind });
       if (!chosen || chosen === one.id) { chosen = one.id; onAlong(pet); } // a new one comes along at once: that is what it was sent for
       keep();
-    } catch (error) { onFailure('levels', 'MY_PET_FAILED', { stage: 'look', error }); }
+    } catch (error) { if (!away) onFailure('levels', 'MY_PET_FAILED', { stage: 'look', error }); away = true; /* asked every 15 s: said once */ }
   }
   return {
     get custom() { return custom; },
@@ -57,7 +57,7 @@ export function createMyPets({ custom = true, host = createHost(), storage = glo
       const mine = id();
       try {
         const { status, data } = await host.send('/api/pet', photo, { 'Content-Type': photo.type || 'image/jpeg', 'X-Pet-Id': mine });
-        if (status !== 202) return { ok: false, why: status === 429 ? '現在太多人在送，晚一點再試。' : status === 413 ? '照片太大了，換一張小一點的。' : status === 415 ? '照片請用 JPG 或 PNG。' : `主機沒有收下（${data.error || status}）。` };
+        if (status !== 202 && status !== 409 /* this ID was just made here: the host has it, only its first answer was lost */) return { ok: false, why: status === 429 ? '現在太多人在送，晚一點再試。' : status === 413 ? '照片太大了，換一張小一點的。' : status === 415 ? '照片請用 JPG 或 PNG。' : `主機沒有收下（${data.error || status}）。` };
       } catch (error) { onFailure('levels', 'MY_PET_FAILED', { stage: 'ask', error }); return { ok: false, why: '現在連不到主機，晚一點再送。' }; }
       list.push({ id: mine, state: 'sent', name: String(name || '').trim().slice(0, 8) || `寵物 ${list.length + 1}`, at: Date.now() }); keep(); onRuntime('my-pet', { phase: 'sent' }); this.watch(); return { ok: true };
     },

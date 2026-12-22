@@ -41,9 +41,10 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   if (id === '--read' || id === '--refuse') {
     if (!/^[0-9a-f]{16}$/.test(request || '') || !drive) stop('usage: node scripts/building-pack.mjs <request id> --read | --refuse <why>');
     const folder = join(drive, 'buildings', request); if (!existsSync(join(folder, 'request.json'))) stop(`No request ${request} on the Drive.`);
-    if (id === '--refuse') { const why = args.slice(2).join(' ').trim() || '這一棟蓋不了。'; await writeFile(join(folder, 'state.json'), JSON.stringify({ state: 'failed', why })); console.log(`refused: ${why}`); process.exit(); }
-    // A made one being made again keeps its name and version, so the towns keep it until the new one is packed (issue 1241).
-    const asked = JSON.parse(await readFile(join(folder, 'request.json'), 'utf8')), was = await readFile(join(folder, 'state.json'), 'utf8').then(JSON.parse, () => ({}));
+    // A made one being made again keeps its name and version, so the towns keep it until the new one is packed (issue 1241); refused, it is as it was before, with why.
+    const was = await readFile(join(folder, 'state.json'), 'utf8').then(JSON.parse, () => ({}));
+    if (id === '--refuse') { const why = args.slice(2).join(' ').trim() || '這一棟蓋不了。'; await writeFile(join(folder, 'state.json'), JSON.stringify(was.version ? { state: 'done', name: was.name, version: was.version, why } : { state: 'failed', why })); console.log(`refused: ${why}`); process.exit(); }
+    const asked = JSON.parse(await readFile(join(folder, 'request.json'), 'utf8'));
     await writeFile(join(folder, 'state.json'), JSON.stringify({ state: 'building', ...(was.version ? { name: was.name, version: was.version } : {}) }));
     console.log(`asked (${asked.at || ''}): ${asked.text}`); if (existsSync(join(folder, 'photo.jpg'))) console.log(`photo: ${join(folder, 'photo.jpg')}`);
     for (let n = 1; existsSync(join(folder, `redo-${n}.json`)); n++) { const r = JSON.parse(await readFile(join(folder, `redo-${n}.json`), 'utf8')); console.log(`redo ${n} (${r.at || ''}): ${r.text}`); if (existsSync(join(folder, `redo-${n}.jpg`))) console.log(`photo: ${join(folder, `redo-${n}.jpg`)}`); } console.log(`build it as own-${request.slice(0, 8)}`); process.exit();

@@ -7,7 +7,8 @@
 (() => {
   const native = window.Yoga2LLMNative;
   if (!native) return;
-  let next = 1; const waiting = new Map(), running = new Map();   // running: page id → transport id
+  // From anywhere, not from 1: a page that comes after one that went (its process ended, a reload) must not take the old page's answers for its own.
+  let next = 1 + Math.floor(Math.random() * 1e9); const waiting = new Map(), running = new Map();   // running: page id → transport id
   const call = (cmd, body = {}, onProgress = null, asked = null) => new Promise((resolve, reject) => {
     const id = next++; waiting.set(id, { resolve, reject, onProgress, asked });
     if (asked != null) running.set(asked, id);
@@ -30,11 +31,14 @@
     // allowDownload: the person pressed the page's 「允許下載 AI 模型」 (#1661); without it the app downloads nothing.
     load: ({ contextWindow, candidates, allowDownload = false }, onProgress) => call('load', { contextWindow, candidates, allowDownload: Boolean(allowDownload) }, onProgress),
     // A model file already on the device (「從本機檔案載入」): the app's own file picker, checked against the candidate.
-    pickFile: (candidate, onProgress) => call('pick', { candidate }, onProgress),
+    // Only where the app has one (it says so: __yoga2LLMPicks): the others ignored 'pick', and the AI waited three minutes for nothing.
+    ...(window.__yoga2LLMPicks ? { pickFile: (candidate, onProgress) => call('pick', { candidate }, onProgress) } : {}),
     generate: request => call('generate', request, null, request?.id ?? null),
     // Only a generation still running is cancelled; one that ended (or never was) is left alone.
     // The AI is shut off: the app lets go of the model (issue 1189). After a load still under way, in the app's order.
     unload: () => native.post(JSON.stringify({ cmd: 'unload', id: 0 })),
+    // 「重試 AI 教練」: the app forgets which models failed, and tries them again at the next load.
+    forget: () => native.post(JSON.stringify({ cmd: 'forget', id: 0 })),
     cancel: asked => { const target = running.get(asked); if (target != null) native.post(JSON.stringify({ cmd: 'cancel', target })); },
   };
 })();

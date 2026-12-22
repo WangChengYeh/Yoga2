@@ -142,3 +142,11 @@ test('every lesson line is said in full before the next', async () => {
     if (text) assert.ok(speechMs(text) / 1000 <= next - at + 1e-9, `${l.name} ${at}s 「${text}」 takes ${speechMs(text) / 1000}s, has ${next - at}s`);
   });
 });
+
+test('issue 1839: a pack cannot take the place of a move that is not its own; its own it may replace', () => {
+  const clash = one({ id: 'reach', lessons: [{ ...one().lessons[0], id: 'behind', name: '我的動作' }], courses: [{ id: 'c1', name: '我的上舉課', lessons: ['behind'] }] });
+  const bad = mergePacks([JSON.stringify(clash)]);
+  assert.match(bad.errors[0].message, /reach-behind/); assert.notEqual(bad.lessons['reach-behind'].name, '我的動作');
+  const again = mergePacks([JSON.stringify(one()), JSON.stringify(one({ name: '新版' })), JSON.stringify(template())]);
+  assert.deepEqual(again.errors, []); assert.equal(again.packs.find(p => p.id === 'mine').name, '新版');
+});

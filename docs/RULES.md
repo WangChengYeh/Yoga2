@@ -58,7 +58,7 @@
 |---|---|---|---|---|
 | **顯示卡記憶體一本帳** | 3D 的場地、教練、AI 都記在同一本帳。上限：**iPhone（網頁和 App 一樣）1.5 GB**；其他裝置是瀏覽器說的記憶體的一半；瀏覽器不說就不限。超過時，接下來進的場地改用小貼圖 | `devices/gpu/index.js`（`createLedger`、`ledgerLimit`） | 自己用了多少（`reserve`／`release`） | `tests/gpu-ledger-gate.test.js`、`tests/texture-budget.test.js` |
 | **AI 用了多少** | 用模型檔的實際大小記帳：網頁是下載了多少；App 是 App 量的檔案大小（沒有才用清單上的大小）；Apple 內建 AI 算 0 | `app.js` 的 `aiOnLedger()`；大小由 `devices/ai/native.js` 帶回 | 無 | `tests/gpu-ledger-gate.test.js`、`tests/ai-for-yoga.test.js` |
-| **AI 什麼時候開** | **只在練瑜伽時**：在瑜伽館，或小鎮關卡正在教課。進小鎮、看關卡的秀就關掉，App 真的放掉模型；回到瑜伽再載入。每一次載入 AI 都先問這裡（issue 1189） | `flow/ai-for-yoga.js` | 無 | `tests/ai-for-yoga.test.js`、release test「issue 1189」、Mac App 自我測試「issue 1189」 |
+| **AI 什麼時候開** | **只在練瑜伽時**：在瑜伽館，或小鎮關卡正在教課（到過關畫面為止）。瑜伽館自己的課算瑜伽館的，走出門就關。進小鎮、看關卡的秀就關掉，App 真的放掉模型；回到瑜伽再載入；關掉之後，還沒問完的載入就不再叫 App 載入。手機自己收回模型（iPhone 記憶體不夠）時，下一句話會重新載入，一次打開最多兩次。每一次載入 AI 都先問這裡（issue 1189） | `flow/ai-for-yoga.js` | 無 | `tests/ai-for-yoga.test.js`、release test「issue 1189」、Mac App 自我測試「issue 1189」 |
 | **教練貼圖多大** | 手機 2048（顯示卡約 45 MB），大螢幕 4096（issue 585） | `devices/gpu/textures.js` | 無 | `tests/texture-budget.test.js` |
 | **畫面解析度上限** | iPhone（網頁和 App 一樣）1.25 倍，其他 1.75 倍，省電模式 1 倍 | `devices/gpu/pacing.js` | 無 | `tests/layers.test.js` |
 | **AI 模型下載前怎麼問** | 內建 AI（Apple Intelligence、Gemini Nano）直接用，不問。要下載的模型只由網頁的「允許下載 AI 模型」按鈕問一次（大小寫在按鈕上）；按過就記住，之後不再問；沒按之前只試裝置上已有的。四個 App 和網頁一樣，App 不再跳自己的對話框（#1661） | `src/devices/ai/native.js`（App）、`src/devices/ai/runner.js`（記住 `yoga2.llm.allowDownload`） | App：裝置上有哪些模型、能不能下載 | `tests/native-llm.test.js` |
@@ -72,8 +72,10 @@
 | **受力點和用力的肌肉** | 上課時（也含暫停）畫在她身上，不寫字、不放卡片：**藍色圓圈**是身體壓在墊子上的地方，面積是那裡撐的體重；**黃、橘、深紅**是肌肉用力輕、中、重，越用力塊越大、越深；在身體背面的畫斜線。只畫 Luna 這個姿勢的估計，不說是人的身體。預設開，選單「受力點和肌肉」可以關，會記住 | `coach/body/marks.js`（數字：`coach/body/simulator.js`） | 哪塊肌肉在哪兩個關節之間、朝哪一面（`REGIONS`） | `tests/body-marks.test.js` |
 | **聲音歸誰** | 一次只給一邊，她先說 | `devices/sound-out/floor.js` | 要說的話、要放的音樂 | `tests/sound-out.test.js` |
 | **在前面還是在背景** | `away`／`back` 每次只說一次；整頁要走了再說 `gone` | `devices/display/front.js`（只有它監聽 `visibilitychange`、`pagehide`、`pageshow`、`focus`、`blur`） | 自己要停什麼、回來要做什麼 | `tests/front.test.js` |
-| **暫停** | **暫停只是教練暫停**：教練的課、表演和音樂、她說話、她走跳舞一起停、一起繼續；畫面、小貓、鏡頭照常（見 `docs/MODULES.md` 的「暫停模組」）。選單開著時畫面停在最後一格（issue 618），人動鏡頭才重畫 | `flow/pause.js`（誰按住、誰停）；選單開著畫面不畫：`app.js` 主迴圈的 `pause.reasons.includes('menu')` 那一段（`pausedAdjust`：打開時的鏡頭調整，人改了才重排表演鏡位、才重畫） | 自己怎麼停、怎麼繼續（課、表演和音樂、說話、走跳舞）；畫面、小貓、鏡頭不登記暫停 | `tests/issues-618-620.test.js`、`tests/level-panel.test.js`、`tests/menu-show-camera.test.js`、`tests/picture.test.js`、`scripts/release-test.mjs` issue 618 |
-| **重新開頁面記得什麼** | 地圖上的位置（issue 787）和人的鏡頭調整（issue 1185），只記到這次關掉 App 為止 | `devices/code/index.js`（`keepPlace`／`takePlace`、`keepView`／`takeView`） | 無 | `tests/code-files.test.js` |
+| **螢幕什麼時候不睡** | 課在上、或表演在演的時候；選單開著或表演暫停時，照手機自己的時間鎖 | `flow/stage-rules.js`（`screenAwake`），叫 `devices/display/awake.js` 做 | 無 | `tests/awake.test.js` |
+| **3D 被系統收走** | 等它回來；在前面等滿 10 秒還沒回來才請人重新載入，在背景不算時間 | `devices/gpu/index.js`（`onContext`） | 無 | `tests/context-lost.test.js` |
+| **暫停** | **暫停只是教練暫停**：教練的課、表演和音樂、她說話、她走跳舞一起停、一起繼續；畫面、小貓、鏡頭照常（見 `docs/MODULES.md` 的「暫停模組」）。選單開著時畫面停在最後一格（issue 618），人動鏡頭才重畫。**暫停中課不會自己跑**：回答完、「跳到下一個」都等暫停結束才繼續；暫停中說「暫停」、離開瑜伽館，就不再繼續 | `flow/pause.js`（誰按住、誰停）；`flow/pause-parts.js`（暫停結束後課要不要繼續）；選單開著畫面不畫：`app.js` 主迴圈的 `pause.reasons.includes('menu')` 那一段（`pausedAdjust`：打開時的鏡頭調整，人改了才重排表演鏡位、才重畫） | 自己怎麼停、怎麼繼續（課、表演和音樂、說話、走跳舞）；畫面、小貓、鏡頭不登記暫停 | `tests/lesson-after-pause.test.js`、`tests/issues-618-620.test.js`、`tests/level-panel.test.js`、`tests/menu-show-camera.test.js`、`tests/picture.test.js`、`scripts/release-test.mjs` issue 618 |
+| **重新開頁面記得什麼** | 地圖上的位置（issue 787，小鎮裡每個地方都記）、街景朝哪邊看，和人的鏡頭調整（issue 1185），只記到這次關掉 App 為止。瀏覽器封鎖網站儲存時，網頁用自己的記憶體代替（`src/index.html` 的 `own-storage`）：照常能用，重開就忘記，也不會自己重新開頁面。網址選的課程、動作（`?course=`、`&lesson=`）只開始一次：開始後網址記下 `begun`、拿掉 `lesson`，重新開頁面就回到原本的地方，不再自己開始那一課 | `devices/code/index.js`（`keepPlace`／`takePlace`、`keepView`／`takeView`）；網址：`coach/lesson/course.js`（`pageChoice`、`begunURL`、`courseURL`） | 無 | `tests/code-files.test.js`、`tests/course.test.js` |
 | **下載** | 都經過同一個入口，事先把要下載的提出來 | `devices/net` | 網址和用途 | `tests/layers.test.js` |
 
 ## 小鎮、場地、表演

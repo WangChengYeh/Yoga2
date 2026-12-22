@@ -78,12 +78,17 @@ public sealed class MainForm : Form
         core.NewWindowRequested += (_, e) => { e.Handled = true; OpenOutside(e.Uri); };
         core.NavigationStarting += (_, e) => { if (new Uri(e.Uri).Host != Host) { e.Cancel = true; OpenOutside(e.Uri); } };
 
+        // The page's process ended (a crash, no memory): WebView2 would stay on its own error page, in a window without a frame.
+        // Loaded again, as the iPhone app does (learn.microsoft.com, CoreWebView2ProcessFailedKind.RenderProcessExited).
+        core.ProcessFailed += (_, e) => { if (e.ProcessFailedKind == CoreWebView2ProcessFailedKind.RenderProcessExited) core.Reload(); };
+
         speech = new SpeechBridge(core, this);
         // The AI runs natively (LiteRT-LM, litert-lm.dll) behind window.__yoga2NativeLLM; its
         // messages start with "llm:", the rest are speech recognition.
         llm = new NativeLLM(core, this, models);
         int test = Array.IndexOf(args, "--self-test");
         if (test >= 0) { llm.NeverDownload = true; llm.ForgetFailures(); }
+        FormClosing += (_, _) => llm.Leaving();
         core.WebMessageReceived += (_, e) =>
         {
             string message = e.TryGetWebMessageAsString();

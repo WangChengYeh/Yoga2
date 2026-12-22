@@ -83,6 +83,9 @@ test('her pet goes into a level with her and sits in its seat by her mat, not ru
     // Back in the town: it walks with her again.
     play.setWorld(true); coachStage.position.set(0, 0, 0); coachStage.rotation.set(0, 0, 0); coachStage.updateMatrixWorld(true); for (let i = 0; i < 30; i++) { now += 33; play.follow(); }
     assert.ok(Math.hypot(play.pet.x - .55, play.pet.z + .7) < .3, 'behind her on her left in the town');
+    // Another coach comes in place (the Cosplay 館, issue 1107): it goes with her, not with the bones of the one before.
+    coachStage.remove(hips); const other = new THREE.Bone(); other.name = 'mixamorigHips'; coachStage.add(other); coachStage.position.set(6, 0, 4); coachStage.updateMatrixWorld(true); for (let i = 0; i < 300; i++) { now += 33; play.follow(); }
+    assert.ok(Math.hypot(play.pet.x - 6, play.pet.z - 4) < 1.5, `with the coach there now: ${play.pet.x.toFixed(1)}, ${play.pet.z.toFixed(1)}`);
     play.setMode(false); play.follow(true); assert.equal(pet.visible, true, 'in a level\'s lesson (play mode off): still there');
     play.follow(false); assert.equal(pet.visible, false, 'the yoga hall, not in a level: no pet');
   } finally { globalThis.performance = real; }

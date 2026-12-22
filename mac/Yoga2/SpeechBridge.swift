@@ -18,6 +18,7 @@ final class SpeechBridge: NSObject, WKScriptMessageHandler {
     private var heardSpeech = false
     private var lastText = ""
     private var finished = false
+    private var startSaid = false
     /// Only touch the input node after a tap was installed: asking for it with no microphone
     /// session can hang in Core Audio (seen in a self-test without microphone permission).
     private var tapped = false
@@ -37,12 +38,30 @@ final class SpeechBridge: NSObject, WKScriptMessageHandler {
 
     private func start(id: Int, lang: String) {
         teardown()
-        sessionID = id; heardSpeech = false; lastText = ""; finished = false
+        sessionID = id; heardSpeech = false; lastText = ""; finished = false; startSaid = false
+        // While the system asks the person, the page sees the round started (as on Android, #1658): its 12 s check must not end it.
+        if undecided { begun() }
         authorize { [weak self] error in
-            guard let self, self.sessionID == id else { return }
+            // A round the page ended while the system was asked (abort, stop) stays ended.
+            guard let self, self.sessionID == id, !self.finished else { return }
             if let error { return self.fail(error) }
             do { try self.begin(lang: lang) } catch { self.fail("audio-capture") }
         }
+    }
+
+    /// The page hears "start" once in a round.
+    private func begun() { if !startSaid { startSaid = true; emit("start") } }
+    private var undecided: Bool { selfTestOutput == nil && (SFSpeechRecognizer.authorizationStatus() == .notDetermined || AVCaptureDevice.authorizationStatus(for: .audio) == .notDetermined) }
+
+    /// What the page is told when the recogniser stops with an error and nothing was heard. Listening is switched off for
+    /// this Mac or iPhone, or the recogniser needs the network and there is none: said so (as Android does), not 「no-speech」,
+    /// which made the page start again and again while nothing could be heard.
+    static func pageCode(_ error: Error) -> String {
+        let e = error as NSError
+        if e.domain == NSURLErrorDomain { return "network" }
+        // 201: Siri and Dictation are off. 1700: the request is not authorized.
+        if (e.domain == "kLSRErrorDomain" && e.code == 201) || (e.domain == "kAFAssistantErrorDomain" && e.code == 1700) { return "service-not-allowed" }
+        return "no-speech"
     }
 
     private func authorize(_ done: @escaping (String?) -> Void) {
@@ -67,13 +86,17 @@ final class SpeechBridge: NSObject, WKScriptMessageHandler {
         self.request = request
         let input = engine.inputNode
         input.removeTap(onBus: 0)
-        input.installTap(onBus: 0, bufferSize: 1024, format: input.outputFormat(forBus: 0)) { [weak request] buffer, _ in
+        // A Mac with no microphone (mini, Studio) reports an empty format; installTap with it raises an exception Swift
+        // cannot catch, and macOS ends the app (the iPhone's #1504).
+        let format = input.outputFormat(forBus: 0)
+        guard Self.usable(format) else { return fail("audio-capture") }
+        input.installTap(onBus: 0, bufferSize: 1024, format: format) { [weak request] buffer, _ in
             request?.append(buffer)
         }
         tapped = true
         engine.prepare()
         try engine.start()
-        emit("start"); emit("audiostart")
+        begun(); emit("audiostart")
         let id = sessionID
         task = recognizer.recognitionTask(with: request) { [weak self] result, error in
             DispatchQueue.main.async {
@@ -85,12 +108,14 @@ final class SpeechBridge: NSObject, WKScriptMessageHandler {
                     if result.isFinal { return self.finish(final: false) }
                     self.silence?.invalidate()
                     self.silence = Timer.scheduledTimer(withTimeInterval: self.pause, repeats: false) { [weak self] _ in self?.finish(final: true) }
-                } else if error != nil {
-                    self.finish(final: self.heardSpeech, error: self.heardSpeech ? nil : "no-speech")
+                } else if let error {
+                    self.finish(final: self.heardSpeech, error: self.heardSpeech ? nil : Self.pageCode(error))
                 }
             }
         }
     }
+
+    static func usable(_ format: AVAudioFormat) -> Bool { format.sampleRate > 0 && format.channelCount > 0 }
 
     /// Ends the session: sends the last words as a final result when asked, then `end`.
     private func finish(final: Bool, error: String? = nil) {

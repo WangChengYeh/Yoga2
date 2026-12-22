@@ -35,6 +35,7 @@ export class VoiceSession {
   interruptForInput(){
     // Remember what the coach was saying: if the sound turns out to be nothing, it is said again.
     if(this.utterance&&this.speechKind)this.resumable={text:this.utterance.text,kind:this.speechKind};
+    this.cutSentence=this.sentence;
     if(this.utterance||this.speechKind==='reply'){
       this.cancelSpeech(undefined,{preserveInput:true});this.onInterrupt();
     }
@@ -60,7 +61,8 @@ export class VoiceSession {
     if(this.onsetOnly){this.onsetOnly=false;this.emptyOnsets=(this.emptyOnsets||0)+1;}
     if(!this.inputActive||this.utterance||this.speechKind)return;
     this.finishInput('noise');
-    if(cut)this.speak(cut.text,{kind:cut.kind});
+    // What she goes on with by herself (the lesson's cue, a story's line) may be that very sentence, begun again already.
+    if(cut&&!this.utterance&&!this.speechKind)this.speak(cut.text,{kind:cut.kind});
   }
   /** Waiting for the AI's answer to the last sentence (nothing said yet). */
   get thinking(){return this.awaiting!=null&&this.awaiting===this.turn&&this.speechKind==='reply'&&!this.utterance;}
@@ -71,6 +73,7 @@ export class VoiceSession {
     if(this.thinking&&this.holdWhileThinking(String(text))){this.inputEvent('held-while-thinking');this.emit('thinking','還在想上一句，請稍等。');return;}
     this.resumable=null;
     if(source!=='recognition')this.inputEvent('manual-input');
+    if(!this.inputActive)this.cutSentence=this.sentence;
     this.cancelSpeech(undefined,{preserveInput:true});
     this.onInterrupt();
     this.beginInput();
@@ -91,7 +94,7 @@ export class VoiceSession {
 // listener's state and steps read through it, each forwarded to its one owner.
 const forward = (owner, names) => { for (const name of names) Object.defineProperty(VoiceSession.prototype, name, { configurable: true,
   get() { const v = this[owner][name]; return typeof v === 'function' ? v.bind(this[owner]) : v; }, set(value) { this[owner][name] = value; } }); };
-forward('speaker', ['utterance', 'speechKind', 'queuedKind', 'failedSpeech', 'speechTimer', 'speaking', 'audioEvents', 'audioBlocked', 'audioNeedsGesture', 'waitsForTap', 'retrying', 'audioPrimed', 'systemVoice', 'lastAudioError', 'lastAudioSnapshot',
+forward('speaker', ['utterance', 'sentence', 'speechKind', 'queuedKind', 'failedSpeech', 'speechTimer', 'speaking', 'audioEvents', 'audioBlocked', 'audioNeedsGesture', 'waitsForTap', 'retrying', 'audioPrimed', 'systemVoice', 'lastAudioError', 'lastAudioSnapshot',
   'primeAudio', 'audioSnapshot', 'retryDropped', 'retryAudio', 'audioFailure', 'dropSpeech', 'cancelSpeech', 'speak']);
 forward('listener', ['wanted', 'recognition', 'listenTimer', 'emptyTurns', 'emptyOnsets', 'onsetOnly', 'inputHistory', 'inputLastEvents', 'inputPhase', 'inputObserved', 'inputCounts', 'inputCapabilities',
   'lastNativeInputAt', 'lastRecognitionError', 'microphoneDiagnostics', 'inputEvent', 'detachRecognition', 'enable', 'disableListening', 'failListening', 'refreshListeningAfterOutput', 'scheduleListen', 'listen']);

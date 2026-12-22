@@ -28,7 +28,7 @@ export async function keepStorage(storage = globalThis.navigator?.storage) {
 // pieces already stored. The model is the pieces put together (a Blob of the stored Blobs).
 export const PART_BYTES = 32 * 2 ** 20;
 const partKey = (url, i) => `${url}${url.includes('?') ? '&' : '?'}yoga2-part=${i}`;
-export async function cachedModel(entry, { progress = () => {}, caches = globalThis.caches, fetch = globalThis.fetch, allowDownload = false, storage = globalThis.navigator?.storage, note = () => {}, partBytes = PART_BYTES, retries = 3, wait = ms => new Promise(r => setTimeout(r, ms)), stallMs = STALL_MS } = {}) {
+export async function cachedModel(entry, { progress = () => {}, caches = globalThis.caches, fetch = globalThis.fetch, allowDownload = false, storage = globalThis.navigator?.storage, note = () => {}, partBytes = PART_BYTES, retries = 3, wait = ms => new Promise(r => setTimeout(r, ms)), stallMs = STALL_MS, now = () => Date.now() } = {}) {
   const cache = await caches.open(CACHE);
   const hit = await cache.match(entry.url);
   if (hit) {
@@ -52,8 +52,12 @@ export async function cachedModel(entry, { progress = () => {}, caches = globalT
   note({ cache: 'downloading', wanted: entry.bytes, received: have });
   // How far it got is kept with every failure (network drop, storage full): the debug bundle
   // must say it (docs/DEBUGGING.md「失敗紀錄」).
-  let received = have, shown = have, status = null, retried = 0, rangeChecked = 0, rangeUnseen = 0;
-  const show = () => { if (received - shown > 20e6) { shown = received; note({ cache: 'downloading', wanted: entry.bytes, received, retried }); progress(received / entry.bytes, `下載 ${entry.label}：${Math.round(received / 1e6)} / ${Math.round(entry.bytes / 1e6)} MB`); } };
+  let received = have, shown = have, told = now(), status = null, retried = 0, rangeChecked = 0, rangeUnseen = 0;
+  // Told every 20 MB, and every 10 s while anything comes: a slow line (100 KB/s) was silent for longer than the load's 3 minutes
+  // (runner.js), stopped, and began at zero again. Only silence is a break (RULES.md).
+  const say = () => progress(received / entry.bytes, `下載 ${entry.label}：${Math.round(received / 1e6)} / ${Math.round(entry.bytes / 1e6)} MB`);
+  const show = () => { if (received - shown > 20e6 || (received > shown && now() - told >= 10000)) { shown = received; told = now(); note({ cache: 'downloading', wanted: entry.bytes, received, retried }); say(); } };
+  say(); // the download has begun: the camera need not wait for it (runner.js seat)
   async function piece(i) {
     const from = i * partBytes, to = from + size(i) - 1;
     // Not through the browser's HTTP cache (issue 289: a model stored whole in size but wrong inside;

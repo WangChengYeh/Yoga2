@@ -552,10 +552,10 @@ test('the sound check, 2026-12-14: a show\'s lines are said in turn, none cut by
 test('a line waiting for her to finish (sayAfter) is dropped by quiet and silence (issue 653); paused (hush), it waits and is said after',async t=>{ t.mock.timers.enable({apis:['setTimeout']});
  for(const stop of ['quiet','hush','silence']){
   const h=harness();try{
-   h.panel.say('第一句。');h.panel.sayAfter('等一下的那句。');h.panel[stop]();
+   h.panel.say('第一句。');h.panel.sayAfter('等一下的那句。');if(stop==='hush')h.panel.holdLines();h.panel[stop]();
    await pass(t,450);
    assert.equal(h.spoken.some(u=>u.text==='等一下的那句。'),false,`${stop}: the waiting line was spoken`);
-   if(stop==='hush'){h.panel.unhush();assert.equal(h.spoken.at(-1).text,'等一下的那句。');}
+   if(stop==='hush'){h.panel.unhush();h.panel.goLines();assert.equal(h.spoken.at(-1).text,'等一下的那句。');}
   }finally{h.close();}
  }
 });
@@ -580,5 +580,14 @@ test('issue 1662: the course\'s own lines do not go to voice-reply; the coach\'s
   h.spoken.at(-1).onend();h.state.time=7;h.panel.playbackChanged({type:'tick'});assert.match(h.spoken.at(-1).text,/肩膀/);
   assert.equal(h.element('voice-reply').textContent,'','a course line is not the coach\'s answer');
   h.panel.say('好，我們慢一點。');assert.equal(h.element('voice-reply').textContent,'好，我們慢一點。');
+ }finally{h.close();}
+});
+
+// Logic round 1: 「從本機檔案載入模型」 pressed in the town was kept, and the app's file picker opened by itself at the next yoga hall.
+test('issue 1661: the app\'s file picker opens at its press or not at all; the AI itself still loads on the way back',()=>{
+ let wanted=false;const loads=[],h=harness(()=>({native:{pickFile(){}},phase:'off',enable:o=>loads.push(o)}),undefined,undefined,undefined,{aiWanted:()=>wanted});
+ try{const press=()=>h.element('local-ai-file-pick').listeners.click({preventDefault(){}});
+  press();assert.equal(loads.length,0);assert.match(h.element('local-ai-status').textContent,/回到瑜伽館/);
+  wanted=true;h.panel.startAI();assert.equal(loads.length,1);assert.equal(loads[0].pickFile,undefined);press();assert.equal(loads[1].pickFile,true);
  }finally{h.close();}
 });
