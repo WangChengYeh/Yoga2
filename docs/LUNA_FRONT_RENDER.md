@@ -54,7 +54,7 @@ Blender 5.1 的設定都在 `scripts/render-luna-front.py` 裡：
 npm run build && npm run test:luna-front
 ```
 
-`scripts/compare-luna-front.mjs` 先在攝影棚的光下把教練算一張當標準，再在六個場地（健身房、房子、運動場、擂台、沙灘、夜市）的霧和環境光下、以及用 App 自己的長鏡頭各算一次，每張都和標準比（人 2026-12-13，issue 454：「全場景都要遵守」）。教練身上平均每個顏色要差 15 以內（滿分 255），鏡頭看臉的仰角要在 5 度以內。結果寫到 `test-results/luna-front/compare.png`（上面攝影棚、中間差最多的場地、下面長鏡頭）和 `result.json`。每個動作美不美另外由 AI 逐張看（[TEST-PLAN.md](TEST-PLAN.md)）。
+`scripts/compare-luna-front.mjs` 先在攝影棚的光下把教練算一張當標準，再在六個場地（健身房、房子、運動場、擂台、沙灘、夜市）的霧和環境光下、以及用 App 自己的長鏡頭各算一次，每張都和標準比（人 2026-12-13，issue 454：「全場景都要遵守」）。教練身上平均每個顏色要差 15 以內（滿分 255），鏡頭看臉的仰角要在 5 度以內。結果寫到 `test-results/luna-front/compare.png`（上面攝影棚、中間差最多的場地、下面長鏡頭）和 `result.json`。每個動作美不美另外由 AI 逐張看（[TEST-PLAN.md](archive/TEST-PLAN.md)）。
 
 當時（2026-12-13）的 App 和 Blender：
 

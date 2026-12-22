@@ -179,7 +179,7 @@ node scripts/android-perf.mjs 9333 test-results/android/perf.json
 
 First `scripts/release.sh X.Y.Z --bump` puts the new version (package.json, the `?v=`
 stamps, version.json) on branch `release/vX.Y.Z` and opens a pull request; the script
-never pushes main. After that PR is merged (the person's OK),
+never pushes main. After that PR is merged (CI passed; Agent 1 merges, [RULES.md](RULES.md) 「工作方式」),
 `scripts/release.sh X.Y.Z --publish --android-files android/build/out --team 9TB3JTL899` on
 main releases at once: after the unit tests and the web build it tags and creates the GitHub Release,
 then builds each app and uploads its files to that release as soon as they are ready.
@@ -217,16 +217,16 @@ the person's own machine.
    keytool need not be on PATH (`android/find-keytool.sh` looks in JAVA_HOME and beside
    `java`; without it openssl reads the certificate).
 3. Play App Signing on; the data safety form: as `docs/STORE_ANDROID.md` section 4 (only
-   「回報問題」 sends anything; camera and AI stay on the device).
+   「回報問題」 and a second tap on 「回報這句」 send anything; camera and AI stay on the device).
 
 **Microsoft Store** (Partner Center, free for individuals)
 
 1. Reserve the name; copy the Identity Name and Publisher into
    `windows/msix/AppxManifest.xml`.
-2. Upload the `.msix` from the GitHub build; the Store signs it.
+2. Upload the `.msix` that `windows/package.sh` built on the Mac (it is also on the GitHub Release); the Store signs it.
 
 **All stores**: the privacy policy page (`privacy.html`: camera and AI on the device, speech on the
-device where supported, only 「回報問題」 sends anything), screenshots, a short and a long description, an age rating.
+device where supported, only 「回報問題」 and a second tap on 「回報這句」, which sends one AI answer, send anything), screenshots, a short and a long description, an age rating.
 Every app takes nothing made for one player (`src/flow/custom.js`): no outfit, building or pet upload, no
 building downloaded.
 

@@ -31,7 +31,7 @@
 | [教練姿勢檢查](POSE_REVIEW.md) | 每個姿勢五方向拍照、量角度、對照網路參考 |
 | [Luna 正面照與教練的樣子](LUNA_FRONT_RENDER.md) | Blender Workbench Studio 算圖的程式、App 怎麼跟它一樣、比對指令 |
 | [共用提示狀態](HINT_STATE.md) | 優先級、TTL、去重與語音分流 |
-| [測試計畫](TEST-PLAN.md) | 單元測試、完整測試、實機測試各測什麼（issue 338） |
+| [測試計畫（舊）](archive/TEST-PLAN.md) | 單元測試、完整測試、實機測試各測什麼（issue 338） |
 | [表演的聲音清單](SHOW_CHECKLIST.md) | 每場表演的音樂和口白要檢查的事（issue 218、227） |
 | [延遲規格](LATENCY.md) | 從人動到數字更新要多快（issue 220） |
 | [測試與驗收](TESTING.md) | 每次推送跑什麼、只能本機跑什麼、測試檔對照 |

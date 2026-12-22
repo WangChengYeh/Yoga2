@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {inspectGLBBytes,validateGLBProfile} from './glb-file.js?v=0.19.149';
-import {glbBytes} from './coach-store.js?v=0.19.149';
-import {inspectHumanoidRig} from '../lesson/humanoid-rig.js?v=0.19.149';
+import {inspectGLBBytes,validateGLBProfile} from './glb-file.js?v=0.19.150';
+import {glbBytes} from './coach-store.js?v=0.19.150';
+import {inspectHumanoidRig} from '../lesson/humanoid-rig.js?v=0.19.150';
 export async function loadUploadedAvatar(profile){
  const valid=validateGLBProfile(profile),bytes=await glbBytes(valid.glb);inspectGLBBytes(bytes);
  const manager=new THREE.LoadingManager();manager.setURLModifier(url=>{if(!url.startsWith('blob:')&&!url.startsWith('data:'))throw new Error('GLB 不可讀取外部檔案。');return url;});
