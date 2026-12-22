@@ -77,6 +77,14 @@ Claude Code 的 `/goal` 會讓 Claude 一輪接一輪做下去，直到條件達
 
 網頁版不用安裝，最容易確認功能。新功能和修正都先在網頁版做完、確認過，App 再跟上。App 每天最多更新一次，用當時最新的網頁版。
 
+## 商店 App（iPhone、Android、Mac、Windows）
+
+- 四個商店 App 照同一套規則（人 2026-12-21：「上商店，照 iPhone 版」），規則和網頁差在哪寫在 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)「App 和網頁不一樣的地方」，每一條的唯一規則在 [docs/RULES.md](docs/RULES.md)。
+- App 沒有玩家自己做的造型、寵物照片、建築，也不連主機的這些路徑（`src/flow/custom.js`）；本機匯入只存在裝置上。
+- App 裡的字說「關掉 App 再重新打開」，不說「重新整理頁面」或叫人換瀏覽器；開發者選項預設關。
+- 要下載的 AI 模型只由網頁的按鈕問一次；內建 AI 直接用。
+- App Store 版不收測試參數，TestFlight 和開發版收。上架清單：[docs/STORE_IOS.md](docs/STORE_IOS.md)、[docs/STORE_ANDROID.md](docs/STORE_ANDROID.md)。
+
 ## 改程式
 
 - 從 `origin/main` 開分支，經 PR 合併；不要直接推 `main`。
