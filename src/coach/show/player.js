@@ -25,6 +25,8 @@ export const SHOW_END = { wait: 6000, breath: 800 };
 // drawing a frame every 1.5 s played 擂台摔角 at a third of its pace and pulled its music back every frame: not over in 150 s
 // (0.20.3 web full test).
 export const STALL_STEP = .5, STALL_AFTER = 2;
+// The longest a show waits, before its clock starts, for its music and for what it brought to be ready (ms).
+export const SHOW_READY_WAIT = 4000;
 export function showEndHold({ now, until, speaking, quietSince }, { wait, breath } = SHOW_END) {
   if (now < until) return { done: false, quietSince: null };
   if (speaking && now < until + wait) return { done: false, quietSince: 0 };          // 0: talking, seen after the end
@@ -90,6 +92,12 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
   function aboveBar() {
     const canvas = picture?.canvas; if (!canvas?.clientHeight) return;
     if (now() - barAt > 500) { barAt = now(); bar = slots.covers?.(canvas) || 0; } stageCamera.underBar?.(bar, { width: canvas.clientWidth, height: canvas.clientHeight });
+  }
+  function prepareBrought(brought) {
+    if (!picture?.prepare || !brought.length) return Promise.resolve();
+    const done = [];
+    for (const o of brought) { o.visible = true; try { done.push(picture.prepare(o, camera, scene)); } catch { /* nothing to prepare */ } finally { o.visible = false; } }
+    return Promise.all(done);
   }
   function wholePicture() { const canvas = picture?.canvas; barAt = -Infinity; if (canvas?.clientHeight) stageCamera.underBar?.(0, { width: canvas.clientWidth, height: canvas.clientHeight }); }
   function settleStep() {
@@ -218,7 +226,11 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
       const brought = (stage?.children || []).filter(o => !there.has(o) && o.visible); for (const o of brought) o.visible = false;
       // A pose turns a bone this coach has not: it stays still, and nobody is told but the debug bundle (issue 914).
       if (rig.missing.length) onFailure('levels', 'COACH_BONES_MISSING', { stage: theShow.id, error: new Error(rig.missing.join(' ').slice(0, 200)) });
-      if (musicReady) { await Promise.race([musicReady, new Promise(r => setTimeout(r, 4000))]); }
+      // Who the show brought, made ready before its clock starts (picture.prepare, as rooms and the town): its shaders made in
+      // the background and its pictures on the GPU while it waits for its music. Its first frames had linked about 20 shaders
+      // one after another, 0.1 s each, the show stuck 2.6 s at its start (Android sound check after levels 2–5, 0.20.4, 第 6 關).
+      const ready = prepareBrought(brought);
+      await Promise.race([Promise.all([musicReady, ready]), new Promise(r => setTimeout(r, SHOW_READY_WAIT))]);
       for (const o of brought) o.visible = true;
       if (!alive()) { rig.end(); player.dispose?.(); gone(); return true; }
       // The show's soundtrack (public/shows/<id>/audio.mp3: MP3 plays in every browser; the open-source Chromium
