@@ -125,7 +125,7 @@ test('issue 1845: 「打開相機」 with the camera refused asks for it again; 
   button.dataset.look = 'blocked'; h.ask('打開相機'); h.ask('關閉相機'); button.dataset.look = 'on'; h.ask('打開相機'); assert.match(h.element('voice-reply').textContent, /已經是開啟/); assert.deepEqual(asked, [true, false]); assert.equal(clicks, 0);
 });
 
-test('issue 1842: a level\'s or Yoga\'s next course does not shut the menu the person has open; it begins when they close it', t => {
+test('issue 1879: a level\'s or Yoga\'s next course does not shut the menu the person has open; it begins when they close it', t => {
   const h = app(t); h.openMenu();
   h.dispatch({ type: 'pause', by: 'level-course' }); h.dispatch({ type: 'seek', time: 0, pause: true }); h.dispatch({ type: 'restart', by: 'level-course' });
   assert.equal(h.menu.open, true, 'the menu stays'); assert.equal(h.state.playing, false, 'nothing runs behind it');
@@ -134,7 +134,7 @@ test('issue 1842: a level\'s or Yoga\'s next course does not shut the menu the p
   assert.match(wired, /start: \(\) => dispatch\(\{ type: 'restart', by: 'level-course' \}\)/); assert.match(wired, /resume: \(\) => dispatch\(\{ type: 'play', by: 'level-course' \}\)/);
 });
 
-test('issue 1572: 「下一個」 where there is no lesson (the town, a room) says so and starts none; in a show it names the show\'s words', t => {
+test('issue 1882: 「下一個」 where there is no lesson (the town, a room) says so and starts none; in a show it names the show\'s words', t => {
   const at = {}, h = app(t, { play: g => (at.play = town(g)) });
   at.play.setMode(true);
   for (const text of ['下一個', '下一個動作', '下一個動作是什麼']) { h.ask(text); assert.match(h.element('voice-reply').textContent, /現在沒有在上課/, text); h.speak(); assert.deepEqual([h.state.time, h.state.playing], [0, false], text); }
@@ -145,7 +145,7 @@ test('issue 1572: 「下一個」 where there is no lesson (the town, a room) sa
 });
 
 // 「回地圖」 said over the announcer's line: the line was said again in the town, over 「好，回到關卡地圖」, which was cut a moment later when the level's course was put away.
-test('issue 1843: 「回地圖」 in a show: her answer is heard to its end, the show\'s line is neither said again nor left on the hint line', t => {
+test('issue 1875: 「回地圖」 in a show: her answer is heard to its end, the show\'s line is neither said again nor left on the hint line', t => {
   let where = 'show'; const level = g => s => { if (s.name !== 'back_to_map') return null; g().panel.linesOver(); where = null; return '好，回到關卡地圖。'; };
   const h = app(t, { play: g => ({ setMode() {}, active: () => true, run: () => null, speech() {}, level: level(g), levels: () => [], inLevel: () => where !== null, showing: () => where }) }); h.panel.enableListening();
   h.panel.sayInTurn('女子摔角冠軍賽。'); h.panel.sayInTurn('第一回合。'); h.begin(); h.heard('回地圖', true); h.begin(); assert.equal(h.saying, '好，回到關卡地圖。');
@@ -155,7 +155,7 @@ test('issue 1843: 「回地圖」 in a show: her answer is heard to its end, the
   const app_ = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8'); assert.match(app_, /type: 'pause', by: 'level-leave' \}\);[^\n]*type: 'seek', time: 0, pause: true, by: 'level-leave' \}\)/);
 });
 
-test('issue 1572: 「開始」, 「繼續」, 「再一次」, 「從頭開始」 in the town: no lesson is there to go on with, and she says so', t => {
+test('issue 1882: 「開始」, 「繼續」, 「再一次」, 「從頭開始」 in the town: no lesson is there to go on with, and she says so', t => {
   const at = {}, h = app(t, { play: g => (at.play = town(g)) }); at.play.setMode(true);
   for (const text of ['開始', '繼續', '好了我們繼續上課', '再一次', '從頭開始']) { h.ask(text); assert.match(h.element('voice-reply').textContent, /現在沒有在上課.*「回瑜伽館」/, text); h.speak(); h.pass(13000); assert.deepEqual([h.state.time, h.state.playing], [0, false], text); }
   at.play.setMode(false); h.ask('開始'); h.speak(); assert.equal(h.state.playing, true, 'in the hall it starts');

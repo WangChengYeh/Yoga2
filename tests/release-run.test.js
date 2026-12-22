@@ -48,7 +48,7 @@ function repo() {
     put: (name, text) => writeFileSync(join(hub, name), text), body: () => readFileSync(join(hub, 'body'), 'utf8'), calls: () => readFileSync(join(hub, 'calls'), 'utf8') };
 }
 
-test('issue 1666: release.sh run again after GitHub failed to make the release goes on with the tag that is there', () => {
+test('issue 1891: release.sh run again after GitHub failed to make the release goes on with the tag that is there', () => {
   const r = repo(); r.put('create-fails', '');
   assert.notEqual(r.release('--publish', '--web').status, 0); assert.ok(r.git('tag').includes('v9.9.9'));
   const again = r.release('--publish', '--web');
@@ -58,7 +58,7 @@ test('issue 1666: release.sh run again after GitHub failed to make the release g
   const stopped = other.release('--publish', '--web'); assert.notEqual(stopped.status, 0); assert.match(stopped.stdout, /git tag -d v9\.9\.9/); assert.ok(!existsSync(join(other.hub, 'body')));
 });
 
-test('issue 1780: the apps of a release are built from its own commit: main moved on stops, the tag checked out goes on', () => {
+test('issue 1891: the apps of a release are built from its own commit: main moved on stops, the tag checked out goes on', () => {
   const r = repo(); assert.equal(r.release('--publish', '--web').status, 0);
   r.git('commit -q --allow-empty -m "merged after the release"'); r.git('push -q');
   const moved = r.release('--publish', '--skip-qa');
@@ -68,7 +68,7 @@ test('issue 1780: the apps of a release are built from its own commit: main move
   assert.match(apps.stdout, /uploaded: .*mac\.zip/, apps.stdout + apps.stderr); assert.doesNotMatch(r.body(), /只更新網頁/, 'the apps are there now');
 });
 
-test('issue 1780: results others wrote in the release text while the apps were built stay there', () => {
+test('issue 1891: results others wrote in the release text while the apps were built stay there', () => {
   const r = repo(); assert.equal(r.release('--publish', '--web').status, 0);
   r.put('someone', '- Android 手機自我測試：通過（37 項）');
   const out = r.release('--publish', '--skip-qa').stdout, body = r.body();
@@ -79,7 +79,7 @@ test('issue 1780: results others wrote in the release text while the apps were b
   assert.notEqual(down.status, 0); assert.match(down.stdout, /put them in by hand:[\s\S]*Mac App 自我測試：通過[\s\S]*release-notes/); assert.equal(r.body(), body);
 });
 
-test('issue 1779: a voice AI run that failed is a failure, and the last run\'s result is not taken for this one\'s', () => {
+test('issue 1891: a voice AI run that failed is a failure, and the last run\'s result is not taken for this one\'s', () => {
   const r = repo(); mkdirSync(join(r.work, 'release/v9.9.9/voice-ai'), { recursive: true });
   writeFileSync(join(r.work, 'release/v9.9.9/voice-ai/SUMMARY.md'), '| web | 17/18 | 0 |\n');
   const run = r.release();   // a dry run
@@ -90,7 +90,7 @@ test('issue 1779: a voice AI run that failed is a failure, and the last run\'s r
   assert.match(qa, /catch \(error\) \{ failed = true;/); assert.match(qa, /process\.exit\(failed \? 1 : 0\);\s*$/);
 });
 
-test('issue 1666: merge-release.sh merges only when the build check of the pushed commit has passed', () => {
+test('issue 1891: merge-release.sh merges only when the build check of the pushed commit has passed', () => {
   const r = repo();
   r.git('checkout -q -b fix-x'); r.git('commit -q --allow-empty -m change'); r.git('push -q -u origin fix-x'); r.git('checkout -q main');
   // Its own release.sh stand-in: the bump is pushed already, the publish has nothing to do here.
@@ -105,7 +105,7 @@ test('issue 1666: merge-release.sh merges only when the build check of the pushe
   assert.match(readFileSync(new URL('../.github/workflows/pages.yml', import.meta.url), 'utf8'), /^ {2}build:$/m, 'the check it waits for is still called build');
 });
 
-test('issue 1780: a line of the release text gives way only while it was waiting for its result', () => {
+test('issue 1891: a line of the release text gives way only while it was waiting for its result', () => {
   const text = `一句。\r\n\r\n${HEADING}\r\n- 單元測試：過\r\n- 語音 AI：沒跑完，檢查中\r\n\r\n別人寫的。\r\n`;
   const a = addNote(text, '語音 AI：37/38 句對'); assert.equal(a, `一句。\n\n${HEADING}\n- 單元測試：過\n- 語音 AI：37/38 句對\n\n別人寫的。\n`);
   assert.equal(addNote(a, '語音 AI：還沒跑'), a, 'a result is not covered by 「later」'); assert.equal(addNote(a, '語音 AI：37/38 句對'), a);

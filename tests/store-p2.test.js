@@ -23,7 +23,7 @@ test('issue 1575 the full screen (the app\'s only screen) shows the safety line 
   assert.match(SAFETY_LINE, /不是醫療建議/);
 });
 
-test('issue 1575 the safety line says who should ask a doctor first, in the two lines a phone has for it', async () => {
+test('issue 1886: the safety line says who should ask a doctor first, in the two lines a phone has for it', async () => {
   const { SAFETY_LINE } = await import('../src/devices/bars/hint.js');
   for (const who of ['孕期', '高血壓', '青光眼', '受傷', '手術']) assert.ok(SAFETY_LINE.includes(who), who);
   assert.match(SAFETY_LINE, /先問醫生/); assert.match(SAFETY_LINE, /不適就停/);

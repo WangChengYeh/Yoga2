@@ -104,12 +104,12 @@ test('issue 1445: who does as the coach does scores as she does in every hold of
   assert.ok(holds > 50);
 });
 
-test('issue 1496: the cautions of the original page\'s poses say the same as their lessons', () => {
+test('issue 1885: the cautions of the original page\'s poses say the same as their lessons', () => {
   let same = 0;
   for (const l of Object.values(ALL_LESSONS)) if (POSE_INFO[l.name]) { assert.equal(POSE_INFO[l.name].caution, l.caution, l.name); same++; }
   assert.equal(same, 7);
 });
-test('issue 1496: folds do not tell people to straighten the knees; twists say the arms; the warriors say which foot', () => {
+test('issue 1885: folds do not tell people to straighten the knees; twists say the arms; the warriors say which foot', () => {
   const words = (id) => { const l = ALL_LESSONS[id]; return [l.tip, l.caution, ...l.guidance.map(([, s]) => s), ...l.guidance.map(([t]) => l.cue(t).cue)].join('；'); };
   for (const id of ['y1-fold', 'y1-fold-flex', 'y1-evening', 'y1-deep-fold']) { assert.doesNotMatch(words(id), /膝蓋(保持)?伸(長|直)|再伸直一點|腿重新伸長/, id); assert.match(words(id), /椎間盤/, id); }
   for (const id of ['y1-twist', 'y1-twist-both', 'y1-twist-deep']) for (const [t, s] of ALL_LESSONS[id].guidance) if (/轉/.test(s) && /吐氣(往|向)/.test(s)) {

@@ -33,7 +33,7 @@ test('lines: clear and drop leave nothing to be said', () => {
   h.lines.clear(); h.end(); h.pass(600); assert.deepEqual(h.said, ['一']); h.lines.hold(); h.lines.go(); assert.deepEqual(h.said, ['一']);
 });
 
-test('issue 1843: a show left in the middle of a line: that one is stopped too when it is asked for, an answer is not', () => {
+test('issue 1875: a show left in the middle of a line: that one is stopped too when it is asked for, an answer is not', () => {
   const h = her(); h.lines.say('一'); h.lines.say('二'); h.begin(); h.lines.clear({ stop: true }); assert.equal(h.busy(), false); h.pass(600); assert.deepEqual(h.said, ['一']);
   h.answer('好'); h.lines.clear({ stop: true }); assert.equal(h.busy(), true);
 });

@@ -76,7 +76,7 @@ test('issue 1656: a store app does not put on, and forgets, a coach the host mad
   assert.equal(own.removed, false);
 });
 
-test('issue 1107: a coach changed while a show plays is kept, and put on when the show is over; a show that begins waits for one being put on', async () => {
+test('issue 1874: a coach changed while a show plays is kept, and put on when the show is over; a show that begins waits for one being put on', async () => {
   const { createCoachSwitch, setCoachWearer, coachReady, AFTER_SHOW } = await import('../src/coach/model/coach-glb.js'); let show = true, there = null, let_ = null; const saved = [], worn = [], told = [];
   const store = { save: async (b, n) => saved.push(n), remove: async () => saved.push(null) }, tick = ms => new Promise(r => setTimeout(r, ms));
   setCoachWearer(async () => { await new Promise(r => { let_ = r; }); worn.push(there = saved.at(-1)); }, { free: () => !show });

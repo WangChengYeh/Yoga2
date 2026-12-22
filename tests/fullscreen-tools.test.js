@@ -30,7 +30,7 @@ test('fullscreen: 退出全螢幕 heads the ⋯ menu, the controls sit in groups
 test('repeated fullscreen toggles preserve nodes, settings and original placement without duplicates',()=>{
  const h=harness(),original=h.nodes['quality'];for(let i=0;i<4;i++){h.menu.open=true;h.tools.setActive(true);h.tools.setActive(false);}assert.equal(h.nodes['quality'],original);assert.equal(h.actions.childNodes.filter(n=>n===original).length,1);assert.equal(h.panel.childNodes.length,0);assert.equal(h.menu.open,false);
 });
-test('issue 250: a view chosen shuts the menu; 回報問題, 下載除錯包 and the quality keep it open: what the report answers is in there, under its button',()=>{
+test('issue 1873: a view chosen shuts the menu; 回報問題, 下載除錯包 and the quality keep it open: what the report answers is in there, under its button',()=>{
  const h=harness();h.tools.setActive(true);h.menu.open=true;h.panel.listeners.click({target:h.nodes.front});assert.equal(h.menu.open,false);
  for(const id of ['report-problem','report-download','quality']){h.menu.open=true;h.panel.listeners.click({target:h.nodes[id]});assert.equal(h.menu.open,true,id);}
 });
@@ -82,7 +82,7 @@ test('issue 1676: what moves into the ⋯ menu is not inert; the rest of the pag
  assert.equal(cards[0].parentElement,main,'back in its place');
 });
 
-test('issue 1585: nothing that full screen moves into the ⋯ menu is hidden there by a rule for some screen (an upright phone had no 正面, 側面, 背面, ↺)',()=>{
+test('issue 1881: nothing that full screen moves into the ⋯ menu is hidden there by a rule for some screen (an upright phone had no 正面, 側面, 背面, ↺)',()=>{
  const css=readFileSync(new URL('../src/style.css',import.meta.url),'utf8').replace(/\/\*[\s\S]*?\*\//g,''),keys=GROUPS.flatMap(([,k])=>k).map(k=>k.startsWith('.')?k:`#${k}`);
  const hiding=[...css.matchAll(/([^{};]+)\{([^{}]*)\}/g)].filter(([,,body])=>/(?:^|;)\s*(?:display:\s*none|visibility:\s*hidden)/.test(body)).flatMap(([,selectors])=>selectors.split(',').map(s=>s.trim()));
  assert.ok(hiding.length>10,'the rules that hide something were read');

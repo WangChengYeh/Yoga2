@@ -69,7 +69,7 @@ test('course commands: speed, restart, lessons, courses, views, listening', () =
   const waiting = harness({ ready: false }); assert.match(waiting.run('慢兩倍'), /還沒載入/);
 });
 
-test('issue 1572: 「下一個」 and 「下一個動作」, as README and both stores teach them, go to the next movement; asked what it is, she says its name', async () => {
+test('issue 1882: 「下一個」 and 「下一個動作」, as README and both stores teach them, go to the next movement; asked what it is, she says its name', async () => {
   const { isFixedPhrase } = await import('../src/coach/talk/voice-panel.js');
   for (const text of ['下一個', '下一個動作', '教練，下一個！', '请下一个动作']) {
     const h = harness({ time: 0, playing: true });
@@ -87,12 +87,12 @@ test('issue 1572: 「下一個」 and 「下一個動作」, as README and both 
   }
 });
 
-test('issue 1572: 「下一個」 with the lesson over (a level\'s result too) starts nothing and says what goes on from there', () => {
+test('issue 1882: 「下一個」 with the lesson over (a level\'s result too) starts nothing and says what goes on from there', () => {
   const h = harness({ time: 68, playing: false });
   assert.match(h.run('下一個'), /都做完了.*「再一次」.*「下一關」/); assert.deepEqual(h.actions, []);
 });
 
-test('issue 1786: 「檢查更新」 in a store app says the store has it, and presses nothing', () => {
+test('issue 1886: 「檢查更新」 in a store app says the store has it, and presses nothing', () => {
   const was = globalThis.window, h = harness(); globalThis.window = { __yoga2App: 'ios' };
   try { h.page.elements['app-version'].disabled = true; assert.match(h.run('檢查更新'), /App 的更新在.*商店/); assert.deepEqual(h.page.clicks, []); } finally { globalThis.window = was; }
   h.page.elements['app-version'].disabled = false; assert.match(h.run('檢查更新'), /最新版本/); assert.deepEqual(h.page.clicks, ['app-version'], 'the web page');

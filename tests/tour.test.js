@@ -114,7 +114,7 @@ test('issue 1850: Tour and Yoga stopped, or the level left, in the rest after on
 });
 
 // 停止 in the rest after a course, then Yoga again: the button thought the old one was still on, and that press only stopped it once more.
-test('issue 1850: stopped, Tour or Yoga is off at once: the next press begins it anew, and the old one, ending later, leaves the new one\'s button alone', async () => {
+test('issue 1879: stopped, Tour or Yoga is off at once: the next press begins it anew, and the old one, ending later, leaves the new one\'s button alone', async () => {
   const { createTour } = await import('../src/flow/tour.js'), rests = [], taught = []; let done = false;
   const tour = createTour({ levels: () => [], at: () => ({ phase: 'map' }), go() {}, inTown: () => false, toTown() {}, dispatch() {}, speaking: () => false, say() {}, onRuntime() {}, courses: () => [{ id: 'c1', name: '一' }, { id: 'c2', name: '二' }], teach: c => taught.push(c.id), taught: () => done });
   const p = page(); p.document.getElementById('yoga-start'); setupMenu({ document: p.document, pause: { hold() {}, release() {} }, levels: () => ({ get tourRunning() { return tour.on; }, stopTour: () => tour.stop(), yoga: () => tour.yoga({ sleep: () => new Promise(r => rests.push(r)) }) }) });

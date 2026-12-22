@@ -25,7 +25,7 @@ test('the support page is there and the App Store support address is it', () => 
   assert.match(readFileSync(new URL('../docs/STORE_IOS.md', import.meta.url), 'utf8'), /支援網址\*\*：<https:\/\/wangchengyeh\.github\.io\/Yoga2\/support\.html>/);
 });
 
-test('issue 1574 the privacy policy and the support page are in the app: the ⋯ menu\'s 關於與授權, opened as the other outside links are', () => {
+test('issue 1886: the privacy policy and the support page are in the app: the ⋯ menu\'s 關於與授權, opened as the other outside links are', () => {
   const page = readFileSync(new URL('../src/index.html', import.meta.url), 'utf8'), at = page.indexOf('id="credits"'), about = page.slice(at, page.indexOf('</details>', at));
   for (const [file, doc] of [['privacy.html', 'STORE_IOS.md'], ['support.html', 'STORE_IOS.md'], ['privacy.html', 'STORE_ANDROID.md']]) {
     const url = `https://wangchengyeh.github.io/Yoga2/${file}`; // the public address: in an app the page itself comes from inside the app

@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { levelFlow, settle, her, standing, wall, front, showOn } from './helpers/level-flow.js';
 import { createPause } from '../src/flow/pause.js';
 
-test('issue 1843: left while it stands still, a show\'s lines are over before its pause is let go, whichever way she leaves it', async () => {
+test('issue 1875: left while it stands still, a show\'s lines are over before its pause is let go, whichever way she leaves it', async () => {
   for (const [how, leave] of Object.entries({ 跳過: t => t.flow.dispatch({ type: 'skip' }), 回地圖: t => t.flow.dispatch({ type: 'map', by: 'top-button' }), Tour: t => { void t.flow.tour(); } })) {
     const pause = createPause(), log = [], coach = her(); pause.register('lines', { pause() {}, resume() { log.push('goes on'); } });
     const t = levelFlow({ pause, show: standing(), getCoach: () => coach, venue: () => ({ default: { build: async () => wall } }), voice: { pause: () => true, resume() {}, over: () => log.push(`over, ${pause.reasons}`) } }); try {
@@ -17,7 +17,7 @@ test('issue 1843: left while it stands still, a show\'s lines are over before it
   assert.match(readFileSync('src/app.js', 'utf8'), /over: \(\) => voicePanel\?\.linesOver\(\)/);
 });
 
-test('issue 1851: Tour or Yoga chosen while the camera glides from a show to the mat: she is let out of the level first, and the town and the hall have their own lenses', async () => {
+test('issue 1877: Tour or Yoga chosen while the camera glides from a show to the mat: she is let out of the level first, and the town and the hall have their own lenses', async () => {
   for (const which of ['tour', 'yoga']) {
     const coach = her(), t = levelFlow({ show: standing(), getCoach: () => coach, practiceView: () => front, venue: () => ({ default: { build: async () => ({ ...wall, group: new THREE.Group() }) } }) }); try {
       await showOn(t); t.flow.dispatch({ type: 'skip' }); assert.equal(t.flow.state.phase, 'lesson'); t.step(.05); assert.ok(t.camera.fov > 20, `on its way (${t.camera.fov})`);
@@ -28,7 +28,7 @@ test('issue 1851: Tour or Yoga chosen while the camera glides from a show to the
   }
 });
 
-test('issue 1851: 回地圖 pressed twice: once out, before that level\'s door; not on to the 瑜伽館. The button says 回地圖 until she is out', async () => {
+test('issue 1876: 回地圖 pressed twice: once out, before that level\'s door; not on to the 瑜伽館. The button says 回地圖 until she is out', async () => {
   const button = { textContent: '', attrs: {}, getAttribute(k) { return this.attrs[k]; }, setAttribute(k, v) { this.attrs[k] = v; }, addEventListener(type, f) { this[type] = f; } };
   const document = { getElementById: id => (id === 'play-mode' ? button : null), querySelector: () => null, querySelectorAll: () => [], addEventListener() {}, removeEventListener() {}, documentElement: { dataset: {} }, defaultView: { innerWidth: 390, innerHeight: 844, navigator: {} } };
   const t = levelFlow({ document }); try {
@@ -41,7 +41,7 @@ test('issue 1851: 回地圖 pressed twice: once out, before that level\'s door; 
   } finally { t.end(); }
 });
 
-test('issue 1851: the map asked for again on the way out: the way out goes on', async () => {
+test('issue 1876: the map asked for again on the way out: the way out goes on', async () => {
   const t = levelFlow(); try {
     t.play.setMode(true); t.flow.dispatch({ type: 'go', id: 'robots' }); assert.ok(await t.until(() => t.flow.state.phase === 'show'));
     t.flow.dispatch({ type: 'map', by: 'top-button' }); await settle(50); assert.equal(t.flow.dispatch({ type: 'map', by: 'tour' }), false);

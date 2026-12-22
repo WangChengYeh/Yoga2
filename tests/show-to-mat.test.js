@@ -7,7 +7,7 @@ import { levelFlow, settle, her, standing, wall, front, showOn } from './helpers
 import { createPause } from '../src/flow/pause.js';
 
 // 「暫停」 said while it waits for the first tap (issue 337): the tap, or 「繼續」, began it and the pause stayed: it froze at its end.
-test('issue 699: a show paused before its first tap begins with the tap and ends by itself; begun behind the open menu it waits for it', async () => {
+test('issue 1880: a show paused before its first tap begins with the tap and ends by itself; begun behind the open menu it waits for it', async () => {
   const was = globalThis.Audio; globalThis.Audio = class {}; const sound = { tapped: false, context: 'suspended', ran: false, prepare: async () => {}, play: () => ({ currentTime: 0, pause() {}, play: async () => {}, removeAttribute() {} }), stop() {} };
   try {
     for (const begin of ['繼續', 'menu']) {
@@ -23,7 +23,7 @@ test('issue 699: a show paused before its first tap begins with the tap and ends
   } finally { globalThis.Audio = was; }
 });
 
-test('issue 640: out of a show she turns on the spot from the way she faced; the person\'s touch ends the camera\'s glide, not her turn', async () => {
+test('issue 1880: out of a show she turns on the spot from the way she faced; the person\'s touch ends the camera\'s glide, not her turn', async () => {
   const coach = her(), t = levelFlow({ show: standing({}, Math.PI * .75), getCoach: () => coach, practiceView: () => front, venue: () => ({ default: { build: async () => wall } }) }); try {
     await showOn(t); t.step(.05); t.flow.dispatch({ type: 'skip' }); assert.ok(Math.abs(t.flow.turnLeft - Math.PI * .75) < .1, `as the show left her: ${t.flow.turnLeft}`);
     await settle(300); const mid = t.flow.turnLeft; assert.ok(mid > .3 && mid < 2.2, `on her way round: ${mid}`); t.flow.endGlide(); assert.ok(t.flow.turnLeft > .2, 'a touch moves the camera, not her');

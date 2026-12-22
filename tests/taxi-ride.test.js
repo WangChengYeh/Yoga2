@@ -134,7 +134,7 @@ test('issue 1376: with no stop said the taxi goes round all three stops, stands 
   assert.equal(world().ride.getOff('east'), false, 'not in a taxi: nothing to get out of');
 });
 
-test('issue 1376: a stop said by its name, and 「我要下車」, without the AI: the same steps as the AI writes', async () => {
+test('issue 1882: a stop said by its name, and 「我要下車」, without the AI: the same steps as the AI writes', async () => {
   const { parseLevelPhrase, levelCalled, TAXI_STOPS, checkTool, describeTool, COACH_TOOLS } = await import('../src/coach/talk/coach-tools.js'), { LEVELS } = await import('../src/levels/index.js'), levels = LEVELS.map((l, i) => ({ number: i + 1, name: l.name }));
   assert.deepEqual(TAXI_STOPS, Object.fromEntries(Object.values(STOPS).map(s => [s.id, s.name])), 'as the signs say'); assert.deepEqual(COACH_TOOLS.find(t => t.name === 'take_taxi').inputSchema.properties.to.enum.toSorted(), Object.keys(STOPS).toSorted());
   const one = said => { assert.equal(parseLevelPhrase(said, levels), null, `${said} is no level`); const s = parseMovement(said); assert.equal(s?.length, 1, said); return s[0]; };
@@ -144,7 +144,7 @@ test('issue 1376: a stop said by its name, and 「我要下車」, without the A
   assert.deepEqual(parseToolLines('take_taxi hill; leave_taxi'), [{ name: 'take_taxi', arguments: { to: 'hill' } }, { name: 'leave_taxi', arguments: {} }]); assert.deepEqual(parseToolLines('take_taxi 三站')[0].arguments, {}); assert.equal(checkTool('take_taxi', { to: 'moon' }), null); assert.equal(describeTool(one('去山頂站')), '坐計程車去山頂站');
 });
 
-test('issue 1376: said in the town: a taxi to that stop; in it, out there; 「我要下車」 at the next stop, at once where it stands; not in one, she says so', async () => {
+test('issue 1882: said in the town: a taxi to that stop; in it, out there; 「我要下車」 at the next stop, at once where it stands; not in one, she says so', async () => {
   const { setupPlayMode } = await import('../src/coach/roam/play-mode.js'); let now = 0; const real = globalThis.performance; globalThis.performance = { now: () => now };
   try {
     const document = { getElementById: () => null, addEventListener() {}, removeEventListener() {}, documentElement: { dataset: {} } }, controls = { target: new THREE.Vector3(), update() {}, addEventListener() {}, minDistance: 1, maxDistance: 10, minPolarAngle: 0, maxPolarAngle: Math.PI }, camera = new THREE.PerspectiveCamera(); camera.position.set(0, 1.4, 4);

@@ -16,20 +16,20 @@ function page() {
   return { shown, pressed, button, tap, key, off, pass: ms => { now += ms; } };
 }
 
-test('issue 1842: 「跳過」 tapped twice: the lesson\'s 暫停 that came under the finger is not pressed; a press of its own a moment later is', () => {
+test('issue 1876: 「跳過」 tapped twice: the lesson\'s 暫停 that came under the finger is not pressed; a press of its own a moment later is', () => {
   const p = page(), stop = p.button('暫停', 100, 700), skip = p.button('跳過', 100, 700, () => p.shown.splice(0, 9, stop)); p.shown.push(skip);
   p.tap(130, 720); p.pass(250); p.tap(136, 726); p.pass(250); p.tap(130, 720); assert.deepEqual(p.pressed, ['跳過'], 'nor by a third');
   p.key(); assert.deepEqual(p.pressed, ['跳過', '暫停 (keyboard)']); p.pass(500); p.tap(130, 720); assert.equal(p.pressed.at(-1), '暫停');
 });
 
-test('issue 1842: one button with other words after the first tap (離開瑜伽館 → 進入瑜伽館, 暫停 → 繼續) is pressed once; the same words, or another place, as often as tapped', () => {
+test('issue 1876: one button with other words after the first tap (離開瑜伽館 → 進入瑜伽館, 暫停 → 繼續) is pressed once; the same words, or another place, as often as tapped', () => {
   const p = page(), way = p.button('離開瑜伽館', 300, 20, () => { way.textContent = way.textContent === '離開瑜伽館' ? '進入瑜伽館' : '離開瑜伽館'; }), quick = p.button('快一點', 20, 700, () => { p.shown[1] = p.button('快一點', 20, 700); }), next = p.button('去上課', 100, 700);
   p.shown.push(way, quick, next);
   p.tap(320, 30); p.pass(150); p.tap(320, 30); assert.deepEqual(p.pressed, ['離開瑜伽館']); p.pass(450); p.tap(320, 30); assert.deepEqual(p.pressed, ['離開瑜伽館', '進入瑜伽館']);
   p.pressed.length = 0; p.pass(900); p.tap(75, 720); p.pass(150); p.tap(75, 720); p.pass(150); p.tap(102, 720); assert.deepEqual(p.pressed, ['快一點', '快一點', '去上課'], 'drawn anew it is still that button; the one beside it was there all along');
 });
 
-test('issue 1842: a button that left makes the 3D behind it no target either; the page has it on', () => {
+test('issue 1876: a button that left makes the 3D behind it no target either; the page has it on', () => {
   const p = page(), begin = p.button('' /* a photo, an icon */, 100, 700, () => p.shown.splice(0, 1)), picture = { ...p.button('', 0, 0), tagName: 'CANVAS', closest: () => null, getBoundingClientRect: () => ({ left: 0, right: 390, top: 0, bottom: 844 }), get x() { return 100; }, get y() { return 700; } };
   p.shown.push(begin, picture); p.tap(120, 710); p.pass(200); p.tap(120, 710); assert.equal(p.pressed.length, 1);
   p.off(); p.pass(50); p.tap(120, 710); assert.equal(p.pressed.length, 2);

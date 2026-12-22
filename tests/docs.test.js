@@ -36,7 +36,7 @@ test('docs/RULES.md: every rule names a file and a test that exist', () => {
 });
 
 // Issue 1668 (every document has its place): docs/FEATURES.md, one row a feature. Its programs, documents and tests are named short there; each is a file that exists.
-test('issue 1668: docs/FEATURES.md: every program, document and test it names is there', () => {
+test('issue 1892: docs/FEATURES.md: every program, document and test it names is there', () => {
   const doc = read('docs/FEATURES.md'), code = new Set(['src', 'scripts', 'report-server', 'android/app/src/main', 'ios', 'mac', 'windows'].flatMap(d => readdirSync(join(root, d), { recursive: true })).map(f => String(f).split(/[\\/]/).pop()));
   const gone = [];
   for (const [, f] of doc.matchAll(/`([\w./-]+\.(?:m?js|py|swift|java|kt|cs|xml|json|html|css))`/g)) if (f.includes('/') ? !existsSync(join(root, f)) : !code.has(f) && !existsSync(join(root, f))) gone.push(f);
