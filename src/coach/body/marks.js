@@ -124,7 +124,7 @@ void main() { vAt = position.xy; vRing = ring; vec4 c = modelViewMatrix * instan
   fragment: `varying vec2 vAt; varying float vRing;
 void main() {
   float d = length(vAt), r = 1. - d, soft = fwidth(d) * 1.2, rim = vRing; if (r < 0.) discard;
-  float white = smoothstep(0., soft, r) , blue = smoothstep(rim * .45, rim * .45 + soft, r), inside = smoothstep(rim * 1.5, rim * 1.5 + soft, r);
+  float white = smoothstep(0., soft, r) , blue = smoothstep(rim * .45, rim * .45 + soft, r), inside = rim > .38 ? 0. : smoothstep(rim * 1.5, rim * 1.5 + soft, r); // a small one is a full dot
   vec3 c = mix(vec3(1.), vec3(.0, .32, .95), blue); float a = white * mix(.95, .3, inside); gl_FragColor = vec4(c, a);
 }`,
 };
