@@ -316,7 +316,6 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea,select{f
   /* The result stands on the message line over the buttons: beside a long name it was one word wide, down out of the bar. */
   body.practice-fullscreen .level-panel[data-phase="result"] span{position:absolute;left:14px;right:14px;bottom:100%;height:var(--bar-line);display:flex;align-items:center;font-size:0.875rem;z-index:1}
   body.practice-fullscreen .coach-hello{bottom:calc(var(--bar-bottom) + var(--bar-row) + 4px);padding:8px 18px;font-size:0.875rem;box-shadow:none;z-index:15}
-  body.practice-fullscreen .view-tools{display:none}
 }
 /* A narrow phone: in a lesson the scores and the five buttons are 366 px side by side, and the menu went off the right edge (seen at 320 and 360 px).
    Only the scores get smaller there: the buttons stay 44 px (#1599; zooming the whole bar made them 41, the Android full test). */
@@ -394,4 +393,4 @@ body.developer-off #performance-options,body.developer-off #task-performance,bod
 body.practice-fullscreen :is(#mic-toggle,#camera-toggle,#sound-toggle,#play-mode,#practice-settings>summary,#stage-course,#stage-play){min-width:44px;min-height:44px}body.practice-fullscreen :is(#mic-toggle,#camera-toggle,#sound-toggle,#play-mode){width:44px;height:44px}
 /* #1599 (reopened): the full-screen view buttons and every button in the ⋯ menu (group headings are taller already) are at least 44 px too. */
 body.practice-fullscreen .view-tools button,body.practice-fullscreen #practice-settings-content :is(button,select,label.avatar-file-pick){min-height:44px}body.practice-fullscreen .view-tools button{min-width:44px}
-.credits summary{cursor:pointer;font-weight:600;color:#2f4f43}.credits p{margin:.5rem 0 0;font-size:0.875rem;line-height:1.6;color:#3d5a4e}.credits a{color:#2f6b52;text-decoration:underline}
+.credits summary{cursor:pointer;font-weight:600;color:#2f4f43}.credits p{margin:.5rem 0 0;font-size:0.875rem;line-height:1.6;color:#3d5a4e}.credits a{color:#2f6b52;text-decoration:underline}.credits-links{display:flex;flex-wrap:wrap;gap:0 20px}.credits-links a{display:inline-flex;align-items:center;min-height:44px}

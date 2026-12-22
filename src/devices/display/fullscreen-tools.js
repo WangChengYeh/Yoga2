@@ -3,7 +3,7 @@ import { el, one } from './dom.js?v=0.20.1'; // every element through dom.js (is
 // Full screen (the standard mode): the ⋯ menu holds 退出全螢幕 at the top, then the controls in
 // groups that open on a tap, like 效能監測 (the person, 2026-12-12: 「把退出全螢幕放進 ⋯ 內，另外 ⋯
 // 就是一群一群，有點它才展開，跟效能監測一樣」).
-const GROUPS = [
+export const GROUPS = [
   // #1585 (「全螢幕時語音按鈕、打字框和教練回覆被藏在 3D 後面」): the app is always full screen, and the voice card's touch
   // commands, the question box, what was heard and answered, and the lesson's speed and progress were under the 3D.
   ['問教練', ['.voice-dialogue', '.voice-commands', 'voice-form', '.voice-options']],

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {setupFullscreenTools} from '../src/devices/display/fullscreen-tools.js';
+import {readFileSync} from 'node:fs';
+import {setupFullscreenTools,GROUPS} from '../src/devices/display/fullscreen-tools.js';
 const voiceParts={};
 function harness(){
  class Node{constructor(id){this.id=id;this.childNodes=[];this.listeners={};this.value=id;this.open=false;}get nextSibling(){const a=this.parentNode?.childNodes||[];return a[a.indexOf(this)+1]||null;}insertBefore(node,before){if(node.parentNode){const old=node.parentNode.childNodes;old.splice(old.indexOf(node),1);}let index=before?this.childNodes.indexOf(before):this.childNodes.length;if(index<0)throw Error('Invalid marker');this.childNodes.splice(index,0,node);node.parentNode=this;return node;}appendChild(node){return this.insertBefore(node,null);}addEventListener(type,fn){this.listeners[type]=fn;}hasAttribute(name){return name==='data-view'&&this.id==='front';}closest(){return this;}removeChild(node){this.childNodes.splice(this.childNodes.indexOf(node),1);node.parentNode=null;return node;}}
@@ -78,4 +79,12 @@ test('issue 1676: what moves into the ⋯ menu is not inert; the rest of the pag
  tools.setActive(false);
  for(const n of [header,...cards])assert.equal(n.inert,false,n.id);
  assert.equal(cards[0].parentElement,main,'back in its place');
+});
+
+test('issue 1585: nothing that full screen moves into the ⋯ menu is hidden there by a rule for some screen (an upright phone had no 正面, 側面, 背面, ↺)',()=>{
+ const css=readFileSync(new URL('../src/style.css',import.meta.url),'utf8').replace(/\/\*[\s\S]*?\*\//g,''),keys=GROUPS.flatMap(([,k])=>k).map(k=>k.startsWith('.')?k:`#${k}`);
+ const hiding=[...css.matchAll(/([^{};]+)\{([^{}]*)\}/g)].filter(([,,body])=>/(?:^|;)\s*(?:display:\s*none|visibility:\s*hidden)/.test(body)).flatMap(([,selectors])=>selectors.split(',').map(s=>s.trim()));
+ assert.ok(hiding.length>10,'the rules that hide something were read');
+ // A state ([hidden], :not([open]), the developer options off) may hide it; a screen's size may not.
+ for(const key of keys)assert.deepEqual(hiding.filter(s=>!s.includes('developer-off')).filter(s=>s===key||s.endsWith(` ${key}`)||s.endsWith(`>${key}`)),[],key);
 });
