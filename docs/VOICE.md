@@ -1,15 +1,17 @@
 # 語音操作
 
-兩種模式：
+五個平台都一樣：**固定說法先接，其他的才交給 AI**。差在 AI 選了指令之後（`src/coach/talk/voice-panel.js` 的 `handleText`）：
 
-- **全部交給 AI**（Mac app，或網址加 `?voice=ai`）：每一句都交給 AI，不用固定規則。AI 從指令清單（`AI_COMMANDS`）選一個就**馬上執行**，不是指令就用說的回答。AI 只能做清單上的事。
-- **網頁（手機）**：小模型常判斷錯，所以先用固定規則，AI 只補剩下的，而且先問再做（下面說明）。
+- **四個 App**（或網址加 `?voice=ai`）：AI 從指令清單（`AI_COMMANDS`）選一個就**馬上執行**，不是指令就用說的回答。先走固定規則的是：快慢、暫停、繼續、換動作、換課程、換視角、安靜、說明（`isFixedPhrase`）和回報問題；其他句子（例如「打開教練骨架」）也交給 AI。AI 還沒準備好，或這台裝置的 AI 太慢（超過 8 秒），就全部先用固定規則。
+- **網頁**：小模型常判斷錯，所以固定規則全部先走，AI 只補剩下的，而且先問再做（下面說明）。
+
+AI 只能做清單上的事。不想用說的，⋯ →「問教練」可以打字，也有「慢一點」「再一次」「暫停」「繼續」四顆按鈕；「教練語音回覆」關掉她只顯示文字，「停止語音」讓她馬上安靜。
 
 ## 聲音的三條規則
 
 人 2026-12-15：「聲音的rule 很簡單：麥克風一直開、看到人開口、才看麥克風輸入、麥克風輸入會停止聲音輸出（避免兩邊同時）」。程式在 `src/devices/mic/rules.js`。
 
-1. **麥克風一直開。** 表演時不再關麥克風（以前表演放音樂時會關，演完再開）。
+1. **麥克風一直開。** 表演時也開著。iPhone 例外（網頁和 App，issue 609）：麥克風開著，網頁的音樂就出不來，所以表演放音樂時，相機看到嘴巴動了才開麥克風（`micNeeded()`）。
 2. **看到人開口才看麥克風輸入。** 相機要看得到臉、嘴巴在動；否則聽到的內容不讀、不處理。相機關著、背對或臉朝下時，語音指令聽不到，用觸控。
 3. **輸入會停止輸出。** 人一開口說話，教練正在說的話、表演和配樂、加油音樂、瑜伽課都停在原處；教練回答完，全部從原處繼續。
 
@@ -19,7 +21,7 @@
 
 人：「camera 看到嘴巴在動，才把聲音分析，其它時候都忽略麥克風的聲音，聲音讀進來不處理」。
 
-- 相機每一幀除了姿勢，也跑臉部模型（MediaPipe Face Landmarker，`public/models/face_landmarker.task`，3.7 MB，
+- 麥克風在聽、或在等嘴巴動的時候，相機除了姿勢也跑臉部模型（`mouthWanted()`；麥克風關著就不跑，issue 1592；MediaPipe Face Landmarker，`public/models/face_landmarker.task`，3.7 MB，
   `scripts/prepare-pose.mjs` 下載並核對檢查碼），讀下巴張開的程度（`jawOpen`，0 到 1）。
 - 1.5 秒內最高和最低差 0.03 以上（`MOUTH.swing`），就算嘴巴在動；看表演時相機 2 秒才讀一次（`SHOW_GAP`），這段時間跟著拉長到最多 5 秒，不然永遠只有一個讀數、比不出來。之後再保留 2.5 秒（辨識器的字會晚 1 到 2 秒才到）。
   程式：`src/coach/watch/mouth-activity.js`。
@@ -34,9 +36,9 @@
 
 ## 全部交給 AI：實測
 
-`npm run build && npm run qa:voice-ai`（`scripts/run-voice-ai-qa.mjs`）：真的 App（`?voice=ai`）、真的本機 AI，在 headless Chrome 裡一句一句輸入 `tests/voice-ai/cases.json` 的 34 句，看 AI 執行了什麼、App 畫面有沒有跟著變（速度、播放、視角、動作、相機、骨架、語音）。每句之前用 App 自己的按鈕回到同一個起點。`--models web` 是 Gemma 4（WebGPU）；`--models system` 是這台 Mac 的 Apple Intelligence，走 App 的原生 AI 介面、用 App 自己的 `SystemLLM.swift`。結果在 [voice-ai-results.md](voice-ai-results.md)。
+`npm run build && npm run qa:voice-ai`（`scripts/run-voice-ai-qa.mjs`）：真的 App（`?voice=ai`）、真的本機 AI，在 headless Chrome 裡一句一句輸入 `tests/voice-ai/cases.json` 的 38 句，看 AI 執行了什麼、App 畫面有沒有跟著變（速度、播放、視角、動作、相機、骨架、語音）。每句之前用 App 自己的按鈕回到同一個起點。`--models web` 是網頁的 Qwen3.5 0.8B（WebGPU）；`--models system` 是這台 Mac 的 Apple Intelligence，走 App 的原生 AI 介面、用 App 自己的 `SystemLLM.swift`。結果在 [voice-ai-results.md](voice-ai-results.md)。
 
-2026-12-10：Apple Intelligence 對 30 句、沒有做錯事、一句約 1.5 秒；Gemma 4 對 29 句、做錯 1 句、一句約 1.3 秒。所以 App 有系統內建 AI 時先用它。
+2026-12-10（當時 34 句）：Apple Intelligence 對 30 句、沒有做錯事、一句約 1.5 秒；Gemma 4 對 29 句、做錯 1 句、一句約 1.3 秒。所以 App 有系統內建 AI 時先用它。
 
 - 「做錯事」：執行了別的指令。「漏掉」：該做的事沒做，改成用說的回答。
 
@@ -55,7 +57,7 @@
 
 ## 為什麼 AI 要先問
 
-下表是 2026-12-09 當時的 AI（Qwen2.5 0.5B，已換成 Gemma 4 E2B）在 Mac 的 Chrome（WebGPU）測 22 句的結果；Gemma 4 E2B 的 34 句結果見 [voice-ai-results.md](voice-ai-results.md) 與 [LiteRT-Mac-Test.md](archive/LiteRT-Mac-Test.md)：
+下表是 2026-12-09 當時網頁的 AI（Qwen2.5 0.5B，現在是 Qwen3.5 0.8B）在 Mac 的 Chrome（WebGPU）測 22 句的結果；現在的結果見 [voice-ai-results.md](voice-ai-results.md) 與 [LiteRT-Mac-Test.md](archive/LiteRT-Mac-Test.md)：
 
 | | 句數 | 結果 |
 |---|---|---|
@@ -157,9 +159,9 @@ iPhone 和 Mac 辨識停掉時，App 告訴網頁原因（`SpeechBridge.swift` �
 
 `android/test.sh` 的 `scripts/android-self-test.mjs`：手機喇叭說 3 次「慢一點」。`microphone()` 是 `echo-cancel` 時，聽到「慢一點」算失敗（`echo cancel: the phone does not hear its own speaker`）；不是的時候，照舊要聽得到（`microphone hears 「慢一點」`）。iPhone 的 `SelfTest.swift` 檢查教練的聲音由 App 播放、一句能完整播完；回音本身要真的 iPhone 才能測。
 
-## 娛樂模式：叫教練走路、轉身、跳舞
+## 小鎮（娛樂模式）：叫教練走路、轉身、跳舞
 
-右上「娛樂模式」按鈕，或說「打開娛樂模式」，或做完一節課（⋯ 選單「做完一節自動進入娛樂模式並跳舞」，預設開），教練就離開瑜伽墊，在草地地圖上走動；說「離開娛樂模式」或再按一次按鈕，教練回到墊子、課程照舊。只有在娛樂模式裡，說話才會移動教練；練習時的 AI 和指令不變。
+按右上的「離開瑜伽館」，或說「離開瑜伽館」「打開娛樂模式」，教練就走出門到小鎮；按「進入瑜伽館」、說「回瑜伽館」「離開娛樂模式」，她走回去。做完一節課不會自己出去（issue 1423）。只有在小鎮的地圖上，說話才會移動教練；練習時的 AI 和指令不變。
 
 教練能做的事是一組工具（`src/coach/talk/coach-tools.js`，MCP 的格式：`name`、`description`、`inputSchema`）：
 
@@ -169,10 +171,13 @@ iPhone 和 Mac 辨識停掉時，App 告訴網頁原因（`SpeechBridge.swift` �
 | `turn` | `direction`：left／right；`degrees` | 5～1080 度 |
 | `face` | `direction`：north／south／east／west | |
 | `jump` | `times` | 1～10 |
-| `dance` | `style`：happy／arms／spin；`seconds` | 2～30 秒 |
-| `camera` | `action`：closer／farther（每次約三成）、front／side／back（從教練的正面、側面、背面看） | 1.2～14 公尺 |
+| `dance` | `style`：happy／arms／spin，棒球應援舞 strikeout（三振）／hit（安打）／homerun（全壘打）；`seconds` | 2～30 秒 |
+| `camera` | `action`：closer／farther（每次約三成）、front／side／back（從教練的正面、側面、背面看）、overview（俯瞰街景，只在地圖上） | 近到她的臉，遠到剛好看得到整個小鎮 |
 | `back_to_mat`、`stop` | 無 | |
-| `take_taxi` | 無 | 「坐計程車」「我要搭計程車」「叫小黃」：去最近的站牌，坐到另一站（issue 864） |
+| `take_taxi` | 無 | 「坐計程車」「我要搭計程車」「叫小黃」：去最近的站牌上車，北站、山頂站、南站一直繞；點站牌或想去的地方才下車（issue 1376） |
+| `go_level` | `number` | 去第幾關 |
+| `next_level`、`back_to_map` | 無 | 下一關；回地圖 |
+| `back_to_practice` | 無 | 回瑜伽館 |
 | `set_play_mode` | `on` | 只在 `window.__yoga2Tools` |
 
 一句話怎麼變成動作：
@@ -181,11 +186,11 @@ iPhone 和 Mac 辨識停掉時，App 告訴網頁原因（`SpeechBridge.swift` �
 2. 其他說法交給 AI：AI 回一行指令（`walk east 300; jump 2`，最多三步、32 個 token、溫度 0），程式檢查每個參數、超出範圍就夾回去；看不懂或回「無」就當聊天。
 3. 教練照順序做：走路時兩腳交替擺動、步伐和速度配合（每秒 0.9 公尺），轉身每秒 180 度，跳一下 0.7 秒；地圖邊界外走不出去。
 
-方向：教練一開始面向鏡頭，所以「教練的左邊」是畫面的右邊；「北」在畫面裡面，地圖四邊有「北南東西」的牌子。
+方向：教練面向鏡頭時，「教練的左邊」是畫面的右邊。東是海，西是墊子對著的陸地那邊，南是有鐵塔的山，北是我的街區（`src/coach/roam/play-motion.js` 的 `COMPASS`）；地圖四邊有「東西南北」的牌子。也可以不用說的：點街道上一個地方，她就走過去。
 
-頁面上的其他 AI 也可以用同一組工具：`window.__yoga2Tools.list()` 列出工具（娛樂模式關著時只有 `set_play_mode`，打開後才有教練的工具），`window.__yoga2Tools.call('walk', {direction: 'east', distance_cm: 300})` 執行，`window.__yoga2Tools.state` 是教練的位置（公尺）和朝向。
+頁面上的其他 AI 也可以用同一組工具：`window.__yoga2Tools.list()` 列出工具（在瑜伽館時只有 `set_play_mode`，到了小鎮才有教練的工具），`window.__yoga2Tools.call('walk', {direction: 'east', distance_cm: 300})` 執行，`window.__yoga2Tools.state` 是教練的位置（公尺）和朝向。
 
 測試：
 
 - `node scripts/run-voice-ai-qa.mjs --play --models system,web`：句子在 `tests/voice-ai/play-cases.json`，看 AI 換成的指令對不對。
-- `node scripts/run-e2e-video.mjs`：從聲音到動作一次跑完並錄成 mp4（`test-results/e2e/yoga2-e2e.mp4`）。Mac 用 `say` 唸出句子，Mac 的語音辨識（SpeechAnalyzer，免授權、在本機）聽成文字，再交給 App 的語音框；AI 是 Apple 內建 AI。先做完整節瑜伽（中間說兩句調速度），課程結束自動進入娛樂模式跳舞，再說走路、轉身、鏡頭、跳舞、回墊子、離開。每一步檢查教練最後的位置、朝向、鏡頭距離，結果在 `result.json`、`SUMMARY.md`。
+- `node scripts/run-e2e-video.mjs`：從聲音到動作一次跑完並錄成 mp4（`test-results/e2e/yoga2-e2e.mp4`）。Mac 用 `say` 唸出句子，Mac 的語音辨識（SpeechAnalyzer，免授權、在本機）聽成文字，再交給 App 的語音框；AI 是 Apple 內建 AI。先做完整節瑜伽（中間說兩句調速度），再到小鎮說走路、轉身、鏡頭、跳舞、回墊子、離開。每一步檢查教練最後的位置、朝向、鏡頭距離，結果在 `result.json`、`SUMMARY.md`。**這支現在過不了**：它還在等課程結束後自己進小鎮（那個功能拿掉了），檢查的方向也是舊的（以前海是北）；要用之前先改。

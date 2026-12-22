@@ -21,9 +21,10 @@
     app downloads nothing and ends the load as `MODEL_NEEDS_OK` with the size; once pressed it downloads
     with no question of its own. A model file on the phone: `__yoga2NativeLLM.pickFile` (the app's file picker).
   - Context window: Apple Intelligence 4,096 tokens (measured, `contextSize`; 600 Chinese characters
-    are about 500 tokens); Gemini Nano about 4,000 (`getTokenLimit()`, per Google's page). The page asks
-    for 2,048 (`DEFAULT_CONTEXT_WINDOW`), so both fit.
-  - Measured 2026-12-10, the 34 voice sentences on this Mac ([voice-ai-results.md](voice-ai-results.md)):
+    are about 500 tokens); Gemini Nano about 4,000 (`getTokenLimit()`, per Google's page). The page in an app
+    asks for 4,096 (`src/devices/ai/context-settings.js`; the web page 2,048, an iPhone's web page 1,024),
+    the most these two hold.
+  - Measured 2026-12-10, the 34 voice sentences there were then, on this Mac ([voice-ai-results.md](voice-ai-results.md)):
     Apple Intelligence right 30, no wrong action, 1.5 s a reply; Gemma 4 (web) right 29, one wrong action.
     Gemini Nano is not measured: neither the Pixel 4 nor the emulator has it.
 - **Then Gemma 4 E2B** (Google, Apache 2.0) in the apps. Where neither can run there is
@@ -89,7 +90,7 @@
 - **Self-tests run both AIs** where the system has one: first the app's own choice (Apple
   Intelligence / Gemini Nano), then Gemma 4 with the system AI turned off (`--no-system-ai` on the
   Mac and iPhone, intent extra `noSystemAI` on Android). `run-voice-ai-qa.mjs --models system` runs
-  the 34 sentences through this Mac's Apple Intelligence with the apps' own code
+  the voice sentences through this Mac's Apple Intelligence with the apps' own code
   (`scripts/system-llm-tool.swift` + `SystemLLM.swift`).
 - **Tests use a local model file, not the network.** Keep the files in `.cache/models/`
   (gitignored): `node scripts/run-voice-ai-qa.mjs` (the web page) uses
@@ -125,9 +126,12 @@ All four apps behave the same:
     by sha256); they are not in git. The APK grows about 52 MB. On the Mac, Meijia's voice read
     the 49 test sentences: 41 came out right; it missed words such as 鏡頭 (「盡頭」), 仙人掌,
     繞一圈 and 舞蹈, and heard 墊子 as 電子 (the mishearing list already fixes that one).
-- **Every sentence goes to the AI** (`window.__yoga2AIControl`). The AI picks one
+- **Fixed phrases first, the rest to the AI** (`window.__yoga2AIControl`). The AI picks one
   app command from `AI_COMMANDS` (`src/coach/talk/voice-controls.js`) and the app runs it
-  at once, or the AI answers.
+  at once (the web page asks first), or the AI answers. Which phrases: [VOICE.md](VOICE.md).
+- A link to another site opens in the person's browser, not in the app. A course pack or a coach's GLB is
+  picked in the system's own file screen (Android: `FileChoice.java`; Mac: `runOpenPanelWith`).
+  Full screen: F11 on Windows, Control-Command-F on the Mac.
 
 | | Mac | Android | Windows |
 |---|---|---|---|
@@ -154,6 +158,8 @@ Each self-test runs inside the app's own web view and writes a JSON report.
 | WebGPU (only reported: the AI is native) | ✓ | ✓ | | ✓ |
 | native AI loads and runs sentences | GPU (Metal) | GPU, then CPU | CPU (NPU on its chips) | GPU, then CPU |
 | no AI: says so, fixed phrase works | | | ✓ | ✓ |
+| level 1 (the first with a show: 第 2 關): show, lesson, back to the map | ✓ | ✓ | ✓ | ✓ |
+| no player-made outfits, pets or buildings (#1650) | ✓ | ✓ | ✓ | ✓ |
 
 The model is put in each app's models folder for the test, so nothing is downloaded. The
 Android emulator needs 8 GB of memory for the AI (`hw.ramSize`); with less it checks the

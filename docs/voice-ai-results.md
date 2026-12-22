@@ -1,6 +1,6 @@
 # Voice AI control
 
-38 sentences, real app (?voice=ai), headless Chrome, 2026-12-21. web: Gemma 4 E2B on WebGPU; system: the Mac's own AI (Apple Intelligence) through the apps' bridge.
+38 sentences, real app (?voice=ai), headless Chrome, 2026-12-21. web: Qwen3.5 0.8B on WebGPU; system: the Mac's own AI (Apple Intelligence) through the apps' bridge.
 
 | Model | Right | Wrong action | Missed (answered instead) | Median reply | First load |
 |---|---|---|---|---|---|

@@ -39,8 +39,8 @@ export function createTour({ levels, at, go, inTown, toTown, taught = () => true
           // Into the hall: from the map she walks to its door; already in the hall she goes out and back in.
           const missed = await intoHall(l, until, enterMs);
           if (missed) { stopped = alive() ? missed : 'stopped'; break; }
-          // Its whole course; out on the map before it is done: the person left it. Done, the app may take her out to dance by
-          // itself (「做完一節自動進入娛樂模式並跳舞」): that is no leaving, the Tour goes on (「Tour 第一關結束就停下來！」).
+          // Its whole course; out on the map before it is done: the person left it. Out once it is done is no leaving: the Tour
+          // goes on (「Tour 第一關結束就停下來！」).
           if (!await until(() => taught() || inTown(), levelMs) || !taught()) { stopped = alive() ? (inTown() ? 'left' : `timeout ${l.id}`) : 'stopped'; break; }
           walked += 1;
           await sleep(pauseMs); await until(() => !speaking(), 10000);
