@@ -65,11 +65,58 @@ def deform(v):
         * ramp(35, 8, y)
     )
     # Round and lower the chignon, with a gradual transition at its root.
-    bun = ramp(-88, -137, z)
-    dy -= bun * (21 + 0.10 * (y - 57))
-    dz += bun * 4
+    # Rotate around the skull, fading to zero at the ear and neckline.
+    h, k = y - 6, z + 41
+    bun = ramp(-83, -131, z) * ramp(119, 77, r) * ramp(-110, -55, y)
+    h = h - bun * (46 + 0.42 * (h - 38))
+    angle = (
+        0.46
+        * ramp(44, 88, np.hypot(h, k))
+        * ramp(-1.4, -0.32, np.arctan2(h, -k))
+        * ramp(1.68, 0.67, np.arctan2(h, -k))
+        * ramp(115, 73, r)
+    )
+    c, t = np.cos(angle), np.sin(angle)
+    dy += h * c + k * t + 6 - y
+    dz += k * (c - 1) - h * t
+    dx -= 0.22 * x * bun
+    dz += (
+        24
+        * ramp(-43, -127, z + dz)
+        * ramp(35, -68, y + dy)
+        * ramp(115, 73, r)
+        * ramp(-166, -115, y)
+    )
+    dz += (
+        ramp(-69, -123, z + dz)
+        * ramp(107, 66, r)
+        * (
+            18 * np.exp(-(((y + dy - 43) / 39) ** 2))
+            + 11 * ramp(-31, -79, y + dy) * ramp(-155, -100, y)
+        )
+    )
     keep = 1 - ramp(51, 32, r) * ramp(-43, -57, y) * ramp(-97, -81, y) * face
-    return v + np.column_stack([dx, dy, dz]) * 0.001 * keep[:, None]
+    delta = np.column_stack([dx, dy, dz]) * keep[:, None]
+    # Soften the brow, nasal tip and chin in profile. Round the underside of the jaw.
+    delta[:, 2] += face * (
+        3.6 * G(0, 51, 57, 31)
+        - 1.6 * G(0, 12, 30, 15)
+        - 3.5 * G(0, -44, 14, 13)
+        - 2.5 * G(0, -100, 34, 20) * ramp(-84, -100, y)
+    )
+    delta[:, 1] += face * (
+        2.3 * G(0, -44, 15, 11) + -2.5 * G(0, -106, 32, 14) * ramp(-84, -100, y)
+    )
+    delta[:, 1] += 5 * np.exp(-(((z - 39) / 25) ** 2)) * G(0, -115, 61, 23)
+    # Centre the head over the shoulders, ease the nape into the upper back.
+    delta[:, 2] -= 9 * ramp(-200, -76, y) * ramp(128, 83, r)
+    delta[:, 2] += 1 * G(0, -135, 42, 16) * ramp(-34, -63, z)
+    delta[:, 1] -= 3.6 * G(183, -221, 43, 38)
+    # Slight flexion and adduction beyond the knuckles.
+    tips = ramp(674, 785, r)
+    delta[:, 1] -= 5 * tips
+    delta[:, 2] -= 0.18 * (z + 90) * tips
+    return v + delta * 0.001
 
 
 front, side = [
@@ -130,7 +177,7 @@ for p in ps:
     a = p["attributes"]
     v = g.acc(a["POSITION"])
     N = g.acc(a["NORMAL"])
-    m = v[:, 1] > 1.32
+    m = v[:, 1] > 1.13
     R = v[m].astype(float)
     J = np.stack(
         [(deform(R + e) - deform(R - e)) / 0.00002 for e in np.eye(3) * 0.00001], 1
@@ -143,9 +190,34 @@ for p in ps:
     g.set_acc(a["NORMAL"], N)
 for i in (2, 3):
     j["materials"][i]["pbrMetallicRoughness"]["baseColorFactor"][3] = 0.04
-j["materials"][1]["pbrMetallicRoughness"]["roughnessFactor"] = 0.83
+j["materials"][1]["pbrMetallicRoughness"]["roughnessFactor"] = 0.96
 # Ease the shallow creases of the top while preserving the arm rings, waist and collar.
 from scipy.sparse import coo_matrix, diags
+
+# Relax the hairline behind the knot across UV seams, preserving the face and neck.
+head = ps[1]
+ha = head["attributes"]
+hp = g.acc(ha["POSITION"])
+hn = g.acc(ha["NORMAL"])
+hu, first, hi = np.unique(hp, axis=0, return_index=True, return_inverse=True)
+hi = hi.ravel()
+hf = hi[g.acc(head["indices"]).reshape(-1, 3)]
+hl = coo_matrix(
+    (np.ones(hf.size), (hf.ravel(), hf[:, [1, 2, 0]].ravel())), shape=(len(hu),) * 2
+).tocsr()
+hl = hl + hl.T
+hl = diags(1 / np.maximum(1, hl.sum(1).A1)) @ hl
+hw = ramp(-0.08, -0.111, hu[:, 2]) * ramp(1.403, 1.442, hu[:, 1])
+hq = hu.copy()
+hbase = hn[first].copy()
+for _ in range(28):
+    hq += 0.47 * hw[:, None] * (hl @ hq - hq)
+    hbase += 0.47 * hw[:, None] * (hl @ hbase - hbase)
+hbase /= np.maximum(np.linalg.norm(hbase, axis=1)[:, None], 1e-10)
+hmove = hw[hi] > 0
+hn[hmove] = hbase[hi[hmove]]
+g.set_acc(ha["POSITION"], hq[hi])
+g.set_acc(ha["NORMAL"], hn)
 
 body = ps[0]
 at = body["attributes"]
