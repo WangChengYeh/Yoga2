@@ -1,7 +1,7 @@
 // 寵物店 on the town map: a cosy shop with a striped awning, a big paw on the roof, a shop window with a cat and a dog in it, and a
 // dog house by the door (issue 1220).
 import * as THREE from 'three';
-import { box, flat, B, roof, W, D, windowsRound } from './kit.js?v=0.19.141';
+import { box, flat, B, roof, W, D, windowsRound } from './kit.js?v=0.19.142';
 
 export default function pets(paint) {
   const g = new THREE.Group(), h = 2.9, z = D / 2 - .5, k = roof(paint);

@@ -25,3 +25,12 @@ test('issue 907: only sight.js says whether something is in the way', () => {
   const root = new URL('../src/', import.meta.url), asks = readdirSync(root, { recursive: true }).filter(f => f.endsWith('.js') && /new THREE\.Raycaster\(/.test(readFileSync(new URL(f, root), 'utf8'))).sort();
   assert.deepEqual(asks, ['coach/show/player.js', 'flow/level-gates.js', 'show-kit/sight.js', 'venues/cosplay.js'], 'the other three ask what is under the finger (the show player: the floor tapped in a show, issue 1298)');
 });
+
+test('issue 1534: a glowing Sprite inside a solid does not throw (a line has no camera) and hides nothing', () => {
+  const wall = box(20, 4, .2, [0, 2, -6]); const glow = new THREE.Sprite(new THREE.SpriteMaterial({ blending: THREE.AdditiveBlending }));
+  glow.position.set(0, 1, 6); wall.add(glow); const inWay = new THREE.Sprite(); inWay.position.set(0, 1, 3);
+  const g = room(wall, inWay); g.updateMatrixWorld(true);
+  assert.doesNotThrow(() => lineIsClear(from, new THREE.Vector3(0, 1, 0), [g]));
+  assert.equal(lineIsClear(from, new THREE.Vector3(0, 1, 0), [g]), true);
+  assert.equal(lineIsClear(from, new THREE.Vector3(0, 1, -10), [g]), false, 'the wall still hides');
+});
