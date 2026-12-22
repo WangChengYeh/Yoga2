@@ -10,6 +10,8 @@ One photo is read at a time. Standard library only.
 """
 import json, os, queue, re, subprocess, tempfile, threading, time
 
+from limits import HourDay
+
 ID_RE = re.compile(r'^[0-9a-f]{16}$')
 KINDS = ((b'\xff\xd8\xff', 'jpg'), (b'\x89PNG\r\n\x1a\n', 'png'))
 MAX_PHOTO, PER_IP_HOUR, PER_DAY = 6 * 1024 * 1024, 10, 200
@@ -40,7 +42,7 @@ class Pets:
     """keep: the Drive folder yoga2; read(photo path) → what read_pet.swift answers (a stand-in in the tests)."""
 
     def __init__(self, keep, read=read_photo, now=time.time, worker=True):
-        self.root, self.read, self.now, self.lock, self.seen, self.jobs = os.path.join(keep, 'pets'), read, now, threading.Lock(), {}, queue.Queue()
+        self.root, self.read, self.now, self.lock, self.seen, self.jobs = os.path.join(keep, 'pets'), read, now, threading.Lock(), HourDay(), queue.Queue()
         self.work = tempfile.mkdtemp(prefix='yoga2-pets-')  # photos wait here, on this Mac only, until they are read
         os.makedirs(self.root, exist_ok=True)
         if worker:
@@ -66,14 +68,8 @@ class Pets:
             raise PetError(415, WHY['kind'])
         if os.path.exists(folder):
             raise PetError(409, WHY['again'])
-        now = self.now()
-        with self.lock:
-            day = time.strftime('%Y-%m-%d', time.gmtime(now))
-            recent = [t for t in self.seen.get(ip, []) if now - t < 3600]
-            today = sum(1 for times in self.seen.values() for t in times if time.strftime('%Y-%m-%d', time.gmtime(t)) == day)
-            if len(recent) >= PER_IP_HOUR or today >= PER_DAY:
-                raise PetError(429, WHY['many'])
-            self.seen[ip] = recent + [now]
+        if self.seen.take(ip, PER_IP_HOUR, PER_DAY, self.now()):
+            raise PetError(429, WHY['many'])
         os.makedirs(folder)
         photo = os.path.join(self.work, f'{pet_id}.{ext}')
         with open(photo, 'wb') as f:
