@@ -29,13 +29,13 @@ test('issue 578: the lesson, the levels (show, music, dance end) and her voice a
 
 test('issue 579: one place decides who has the camera; nobody saves and restores it', () => {
   assert.equal((app.match(/personCanMove = /g) || []).length, 1);
-  assert.match(app, /const mine = state\.ready && !kittenLook\?\.gliding && !levels\?\.fingersForGame\(\);[^\n]*\n\s+stageCamera\.personCanMove = mine;/);
+  assert.match(app, /stageCamera\.personCanMove = personMayMove\(\{ ready: state\.ready, gliding: kittenLook\?\.gliding, fingersForGame: levels\?\.fingersForGame\(\) \}\);/); // the rule: flow/stage-rules.js, run in tests/app-wiring.test.js
   // Release test 618: the value from the menu's last time was left over, and the first frame with it open was drawn.
   assert.match(app, /\n  pausedAdjust = null; \/\/ the menu is shut/);
   // 「這些rule 都很奇怪」: the glide to the mat does not take the camera; the person's touch ends it.
   assert.match(app, /onChange: \(\) => \{ levels\?\.endGlide\(\);/); assert.match(levels, /endGlide: \(\) => player\.endGlide\(\)/);
   assert.match(readFileSync(new URL('../src/coach/show/player.js', import.meta.url), 'utf8'), /endGlide\(\) \{ if \(settle\) \{ settle\.start = -Infinity; settleStep\(\); \} \}/);
-  assert.doesNotMatch(app.match(/const mine = [^\n]+/)[0], /pause/, '「暫停也可以動鏡頭」');
+  assert.doesNotMatch(readFileSync(new URL('../src/flow/stage-rules.js', import.meta.url), 'utf8').match(/export const personMayMove = [^\n]+/)[0], /pause/, '「暫停也可以動鏡頭」');
   assert.match(app, /reasons\.includes\('menu'\)\) \{ lastPlay = 0; whoMoves\(\); const was = camera\.matrixWorld\.clone\(\), adj = JSON\.stringify\(stageCamera\.person\.value\); pausedAdjust \?\?= adj; \/\* as it was when the menu opened \*\/ if \(levels\?\.drivesCoach\(\) && adj !== pausedAdjust\) levels\.frame\(\); pausedAdjust = adj; if \(!kittenLook\?\.on\) stageCamera\.update\(\); camera\.updateMatrixWorld\(\); if \(picture\.owes \|\| camera\.matrixWorld\.elements\.some/);
   // While the menu is open or a show is paused no new picture is drawn: it is decided all the same, before the frame ends.
   assert.match(app, /reasons\.includes\('menu'\)\) \{ lastPlay = 0; whoMoves\(\);/); assert.equal((app.match(/\bwhoMoves\(\)/g) || []).length, 3);
