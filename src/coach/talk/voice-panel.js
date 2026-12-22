@@ -67,11 +67,14 @@ export function setupVoicePanel({ onListenOff=()=>{} /* said 「停止聆聽」:
     if(phase==='ready')queueMicrotask(()=>welcome());
     onMediaState();
   }});
+  // The person's own press tries again what failed here before: not tried by itself any more (issue 251), a file they chose was kept
+  // (0.5 GB) and then refused as 「之前…載入失敗」, and 「重新下載模型」 did nothing but say so.
+  const tryAgain=()=>{clearWebFailures();ai.native?.forget?.();};
   // 「從本機檔案載入模型」: a model file already on this device, used instead of the download.
   // #1661: in an app the file is picked by the app (native.js pickFile), never read into the page.
-  $('local-ai-file-pick').addEventListener('click',event=>{if(!ai.native)return;event.preventDefault();cancelWelcome();hintSpeech?.invalidate();enableAI({contextWindow:preference.value,pickFile:true});});
-  $('local-ai-file').addEventListener('change',()=>{const file=$('local-ai-file').files?.[0];$('local-ai-file').value='';if(!file)return;cancelWelcome();hintSpeech?.invalidate();enableAI({contextWindow:preference.value,modelFile:file});});
-  $('local-ai-redownload').addEventListener('click',()=>{hintSpeech?.invalidate();session.cancelSpeech();enableAI({reset:true,contextWindow:preference.value});});
+  $('local-ai-file-pick').addEventListener('click',event=>{if(!ai.native)return;event.preventDefault();tryAgain();cancelWelcome();hintSpeech?.invalidate();enableAI({contextWindow:preference.value,pickFile:true});});
+  $('local-ai-file').addEventListener('change',()=>{const file=$('local-ai-file').files?.[0];$('local-ai-file').value='';if(!file)return;tryAgain();cancelWelcome();hintSpeech?.invalidate();enableAI({contextWindow:preference.value,modelFile:file});});
+  $('local-ai-redownload').addEventListener('click',()=>{tryAgain();hintSpeech?.invalidate();session.cancelSpeech();enableAI({reset:true,contextWindow:preference.value});});
   $('local-ai-copy').addEventListener('click',async()=>{
     const text=JSON.stringify(ai.diagnostics,null,2);$('local-ai-diagnostic').textContent=text;
     if(await copyText(text))$('local-ai-copy-status').textContent='診斷已複製，可貼回對話。';
@@ -307,7 +310,7 @@ export function setupVoicePanel({ onListenOff=()=>{} /* said 「停止聆聽」:
     enableAI({contextWindow:preference.value});
   });
   // The model download starts only from this click (「允許下載 AI 模型」), never by itself.
-  $('local-ai-retry').addEventListener('click',()=>{if($('local-ai-retry').dataset.allow==='1'){cancelWelcome();hintSpeech?.invalidate();enableAI({contextWindow:preference.value,allowDownload:true});}else{clearWebFailures();ai.native?.forget?.();startAI();}});
+  $('local-ai-retry').addEventListener('click',()=>{if($('local-ai-retry').dataset.allow==='1'){cancelWelcome();hintSpeech?.invalidate();enableAI({contextWindow:preference.value,allowDownload:true});}else{tryAgain();startAI();}});
   function cancelWelcome(){
     ++welcomeSerial;const preparing=welcomePreparing;welcomePreparing=false;welcomeTextReady='';
     if(preparing)ai.cancelReply?.();
