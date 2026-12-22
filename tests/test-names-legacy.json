@@ -778,7 +778,6 @@
 "scene-reset.test.js :: put aside and back (a kitten, a check\\'s own drag) is not a reset",
 "scene-reset.test.js :: nobody else resets it: only stageCamera.scene and the double tap",
 "screen-left-right.test.js :: the camera picture and its skeleton are mirrored together",
-"screen-left-right.test.js :: words on the mirrored canvas are drawn turned back",
 "screen-left-right.test.js :: Luna does the person\\'s mirror image: the person\\'s right is her left, on the right of the screen",
 "screen-left-right.test.js :: her skeleton on the camera\\'s mirror picture bends to the side of the screen she bends to",
 "script-pages.test.js :: every app file that a script names is where it says",
