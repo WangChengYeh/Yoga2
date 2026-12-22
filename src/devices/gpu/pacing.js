@@ -1,11 +1,11 @@
 // 顯示卡・步調 (docs/MODULES.md): how fast the 3D is drawn and how the phone's work is shared between the 3D, the
 // camera's pose model and the AI. One place owns the scheduler, the automatic load control, the person's settings
 // (⋯ menu: FPS, AI wait, factors) and the pixel ratio; the rest of the program asks it.
-import { frontOf } from '../display/front.js?v=0.19.158';
-import { performancePreferences } from './policy.js?v=0.19.158';
-import { WorkloadScheduler } from './scheduler.js?v=0.19.158';
-import { DualWorkload } from './budget.js?v=0.19.158';
-import { el } from '../display/dom.js?v=0.19.158';
+import { frontOf } from '../display/front.js?v=0.19.159';
+import { performancePreferences } from './policy.js?v=0.19.159';
+import { WorkloadScheduler } from './scheduler.js?v=0.19.159';
+import { DualWorkload } from './budget.js?v=0.19.159';
+import { el } from '../display/dom.js?v=0.19.159';
 
 /**
  * powerSaving(): the person's 省電模式. iosWeb: an iPhone / iPad web page (fewer pixels leave the AI room, issue 372).

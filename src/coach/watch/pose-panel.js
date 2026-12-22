@@ -1,24 +1,30 @@
-import { frontOf } from '../../devices/display/front.js?v=0.19.158';
-import { poseFiles } from './pose-files.js?v=0.19.158';
-import { setupCameraPreviewLayout } from '../../devices/display/camera-preview-layout.js?v=0.19.158';
-import { createBars } from '../../devices/bars/index.js?v=0.19.158';
-import { HintManager } from '../talk/hint-manager.js?v=0.19.158';
-import { PoseEvaluationEngine } from './pose-evaluation.js?v=0.19.158';
-import { createPoseCompare, infoOf, withCompare, compareText, finishedText, tallyText } from './pose-compare.js?v=0.19.158';
-import { createPoseDebugOverlay } from './pose-debug.js?v=0.19.158';
-import { CAMERA_FPS, cameraPreferences } from '../../devices/stage-camera/camera-settings.js?v=0.19.158';
-import { humanObservation, humanContext } from '../talk/coach-context.js?v=0.19.158';
-import { CameraSession, createBodyCamera } from '../../devices/body-camera/index.js?v=0.19.158';
-import { createPoseEngine } from './pose-engine.js?v=0.19.158';
-import { feedbackKey, isFreshResult } from './pose-rules.js?v=0.19.158';
-import { framingNow } from './framing-hint.js?v=0.19.158';
-import { poseScores, learnStanding, ScoreDisplay } from './pose-score.js?v=0.19.158';
-import { Standing } from './pose-body.js?v=0.19.158';
-import { createMouthActivity } from './mouth-activity.js?v=0.19.158';
-import { el, one } from '../../devices/display/dom.js?v=0.19.158';
-import { createDebugView } from './debug-view.js?v=0.19.158';
+import { frontOf } from '../../devices/display/front.js?v=0.19.159';
+import { poseFiles } from './pose-files.js?v=0.19.159';
+import { setupCameraPreviewLayout } from '../../devices/display/camera-preview-layout.js?v=0.19.159';
+import { createBars } from '../../devices/bars/index.js?v=0.19.159';
+import { HintManager } from '../talk/hint-manager.js?v=0.19.159';
+import { PoseEvaluationEngine } from './pose-evaluation.js?v=0.19.159';
+import { createPoseCompare, infoOf, withCompare, compareText, finishedText, tallyText } from './pose-compare.js?v=0.19.159';
+import { createPoseDebugOverlay } from './pose-debug.js?v=0.19.159';
+import { CAMERA_FPS, cameraPreferences } from '../../devices/stage-camera/camera-settings.js?v=0.19.159';
+import { humanObservation, humanContext } from '../talk/coach-context.js?v=0.19.159';
+import { CameraSession, createBodyCamera } from '../../devices/body-camera/index.js?v=0.19.159';
+import { createPoseEngine } from './pose-engine.js?v=0.19.159';
+import { feedbackKey, isFreshResult } from './pose-rules.js?v=0.19.159';
+import { framingNow } from './framing-hint.js?v=0.19.159';
+import { poseScores, learnStanding, ScoreDisplay } from './pose-score.js?v=0.19.159';
+import { Standing } from './pose-body.js?v=0.19.159';
+import { createMouthActivity } from './mouth-activity.js?v=0.19.159';
+import { el, one } from '../../devices/display/dom.js?v=0.19.159';
+import { createDebugView } from './debug-view.js?v=0.19.159';
 
-export function setupPosePanel({ mouthWanted=()=>true /* #1592: the face model runs only while the microphone listens */, coachPoints=()=>null /* her bones now in camera numbering (skeleton.js), for 骨架對齊比對 (issue 1445) */, practicing=undefined /* debug-view.js: a lesson is its course bar */, bodyCamera=createBodyCamera() /* 手機相機 (devices/body-camera) */, scheduler=null,onHintChange=()=>{},onZoomChange=()=>{} /* 3D 相機遠近 changed (issue 656: was a page-wide DOM event) */,createSession=options=>new CameraSession(options),onEvaluationTiming=()=>{},now=()=>performance.now(),setTimer=(fn,ms)=>setTimeout(fn,ms),clearTimer=id=>clearTimeout(id),getCaps=()=>({camera:60,analysis:15,maxSide:512}),onTiming=()=>{},onSourceFrame=()=>{},getFrame, isPlaying, isPowerSaving, onMediaState=()=>{},onRuntime=()=>{},onObservation=()=>{},onFailure=()=>{} }) {
+// While a level's show plays nothing checks her pose; the camera reads only the mouth (the iPhone's microphone waits for it,
+// devices/mic). A detection takes ~0.5 s on a slow phone and stops the picture for 0.2 s (OnePlus, level 2: one stutter a
+// second, 2026-12-22), so in a show it runs at most once every SHOW_GAP.
+export const SHOW_GAP = 2000;
+export const visionGap = ({ powerSaving = false, fps, show = false }) => Math.max(powerSaving ? 350 : 0, show ? SHOW_GAP : 0, 1000 / fps);
+
+export function setupPosePanel({ mouthWanted=()=>true /* #1592: the face model runs only while the microphone listens */, inShow=()=>false /* a level's show plays: no pose is checked (SHOW_GAP) */, coachPoints=()=>null /* her bones now in camera numbering (skeleton.js), for 骨架對齊比對 (issue 1445) */, practicing=undefined /* debug-view.js: a lesson is its course bar */, bodyCamera=createBodyCamera() /* 手機相機 (devices/body-camera) */, scheduler=null,onHintChange=()=>{},onZoomChange=()=>{} /* 3D 相機遠近 changed (issue 656: was a page-wide DOM event) */,createSession=options=>new CameraSession(options),onEvaluationTiming=()=>{},now=()=>performance.now(),setTimer=(fn,ms)=>setTimeout(fn,ms),clearTimer=id=>clearTimeout(id),getCaps=()=>({camera:60,analysis:15,maxSide:512}),onTiming=()=>{},onSourceFrame=()=>{},getFrame, isPlaying, isPowerSaving, onMediaState=()=>{},onRuntime=()=>{},onObservation=()=>{},onFailure=()=>{} }) {
   const $ = (id) => el(document, id);
   const preference=cameraPreferences();$('camera-fps').value=String(preference.value.cameraFPS);$('analysis-fps').value=String(preference.value.analysisFPS);if($('camera-zoom'))$('camera-zoom').value=String(preference.value.zoom);
   const video = $('camera-video'), overlay = $('camera-overlay'), preview = $('camera-preview');
@@ -63,7 +69,7 @@ export function setupPosePanel({ mouthWanted=()=>true /* #1592: the face model r
   const session = createSession({wantFace:mouthWanted,scheduler,onTiming,onSourceFrame,keepFrame:(v,at)=>debugOverlay.keep(v,at),requestedFPS:effective().camera,onFPS:fps=>{fpsStatus();onRuntime('camera-fps',{phase:fps.status,requestedFPS:fps.requested,negotiatedFPS:fps.negotiated,analysisFPS:preference.value.analysisFPS,code:fps.error||'none'});},
     video, mediaDevices: bodyCamera.mediaDevices, secure: bodyCamera.secure,
     createEngine: signal => models.with((model, face) => createPoseEngine({ moduleUrl: `${sdkRoot}vision_bundle.mjs`, wasmRoot: `${sdkRoot}wasm`, modelUrl: model, faceModelUrl: face },{signal}), {signal}),
-    minInterval: () => Math.max(isPowerSaving()?350:0,1000/Math.min(effective().camera,effective().analysis)),
+    minInterval: () => visionGap({ powerSaving: isPowerSaving(), fps: Math.min(effective().camera, effective().analysis), show: inShow() }),
     getContext: () => ({ key: getKey(), frame: getFrame(), playing: isPlaying() }),
     measureLight: () => {
       if (!lightContext) return null;
