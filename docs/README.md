@@ -35,7 +35,7 @@
 | [訓練 PDF 對照](PDF_COMPARE.md) | 人給的訓練重點 PDF 和現在課程的差別 |
 | [共用提示狀態](HINT_STATE.md) | 優先級、TTL、去重與語音分流 |
 | [自動取景](AUTO_FRAMING.md) | 動態鏡頭、模型邊界與操作空間 |
-| [測試計畫](TEST-PLAN.md) | 單元測試、完整測試、實機測試各測什麼（issue 338） |
+| [測試計畫（舊）](archive/TEST-PLAN.md) | 單元測試、完整測試、實機測試各測什麼（issue 338） |
 | [表演的聲音清單](SHOW_CHECKLIST.md) | 每場表演的音樂和口白要檢查的事（issue 218、227） |
 | [延遲規格](LATENCY.md) | 從人動到數字更新要多快（issue 220） |
 | [測試與驗收](TESTING.md) | 每次推送跑什麼、只能本機跑什麼、測試檔對照 |
