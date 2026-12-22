@@ -394,3 +394,4 @@ body.developer-off #performance-options,body.developer-off #task-performance,bod
 body.practice-fullscreen :is(#mic-toggle,#camera-toggle,#sound-toggle,#play-mode,#practice-settings>summary,#stage-course,#stage-play){min-width:44px;min-height:44px}body.practice-fullscreen :is(#mic-toggle,#camera-toggle,#sound-toggle,#play-mode){width:44px;height:44px}
 /* #1599 (reopened): the full-screen view buttons and every button in the ⋯ menu (group headings are taller already) are at least 44 px too. */
 body.practice-fullscreen .view-tools button,body.practice-fullscreen #practice-settings-content :is(button,select,label.avatar-file-pick){min-height:44px}body.practice-fullscreen .view-tools button{min-width:44px}
+.credits summary{cursor:pointer;font-weight:600;color:#2f4f43}.credits p{margin:.5rem 0 0;font-size:0.875rem;line-height:1.6;color:#3d5a4e}.credits a{color:#2f6b52;text-decoration:underline}
