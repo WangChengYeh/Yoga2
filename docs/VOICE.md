@@ -175,7 +175,8 @@ iPhone 和 Mac 辨識停掉時，App 告訴網頁原因（`SpeechBridge.swift` �
 | `dance` | `style`：happy／arms／spin，棒球應援舞 strikeout（三振）／hit（安打）／homerun（全壘打）；`seconds` | 2～30 秒 |
 | `camera` | `action`：closer／farther（每次約三成）、front／side／back（從教練的正面、側面、背面看）、overview（俯瞰街景，只在地圖上） | 近到她的臉，遠到剛好看得到整個小鎮 |
 | `back_to_mat`、`stop` | 無 | |
-| `take_taxi` | 無 | 「坐計程車」「我要搭計程車」「叫小黃」：去最近的站牌上車，北站、山頂站、南站一直繞；點站牌或想去的地方才下車（issue 1376） |
+| `take_taxi` | `to`（可以不寫）：west 北站／hill 山頂站／east 南站 | 「坐計程車」「我要搭計程車」「叫小黃」：去最近的站牌上車，北站、山頂站、南站一直繞；點站牌或想去的地方才下車（issue 1376）。「去山頂站」「坐到南站」「北站下車」：坐到那一站；已經在車上就在那一站下 |
+| `leave_taxi` | 無 | 「我要下車」：車停在站牌就馬上下，在路上就下一站下；還沒上車就不坐了 |
 | `go_level` | `number` | 去第幾關 |
 | `next_level`、`back_to_map` | 無 | 下一關；回地圖 |
 | `back_to_practice` | 無 | 回瑜伽館 |

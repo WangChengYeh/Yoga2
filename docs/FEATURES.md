@@ -41,7 +41,7 @@
 | 點街道：她走過去停在那裡 | `src/coach/roam/play-mode.js`（`tapStreet`） | 一樣 | README.md、PLAY_LEVELS.md | `play-camera-pivot-town`；完整 1309 |
 | 叫她走、轉身、跳、跳舞（說法見第 7 節） | `src/coach/roam/play-motion.js`、`src/coach/talk/coach-tools.js` | 一樣 | VOICE.md（小鎮） | `play-motion`、`coach-tools`；完整 1256 |
 | 棒球應援舞：全壘打、安打、三振，有自己的音樂 | `src/devices/sound-out/cheer.js` | 一樣 | SHOW_CHECKLIST.md、PLAY_LEVELS.md | `cheer-music`、`sound-out`；完整 227 |
-| 計程車：點站牌或說「坐計程車」，在北站、山頂站、南站一直繞；點站牌或想去的地方才下車 | `src/coach/roam/taxi-ride.js`、`taxi-stops.js` | 一樣 | PLAY_LEVELS.md、VOICE.md、README.md | `taxi-ride`、`play-car`；完整 864、1301 |
+| 計程車：點站牌或說「坐計程車」，在北站、山頂站、南站一直繞；點站牌、想去的地方，或說「我要下車」「去山頂站」才下車 | `src/coach/roam/taxi-ride.js`、`taxi-stops.js` | 一樣 | PLAY_LEVELS.md、VOICE.md、README.md | `taxi-ride`、`play-car`；完整 864、1301 |
 | 點計程車：看九個車上鏡頭的畫面（八個自駕鏡頭、中間看駕駛）；再點一下關掉 | `src/coach/roam/car-cameras.js` | 一樣 | README.md、MODULES.md | `car-cameras` |
 | 點小貓：小鎮五隻（省電模式兩隻）、瑜伽館兩隻；她走過去蹲下，從她的眼睛看牠；再點一下離開 | `src/coach/roam/kitten-look.js`、`play-kittens.js` | 一樣 | README.md、RULES.md、MODULES.md | `kitten`、`kitten-look` |
 | 俯瞰街景：從高處看整個小鎮 | `src/devices/stage-camera/map-view.js` | 一樣 | RULES.md | `map-view`、`play-camera-pivot-town`；完整 1302 |
@@ -145,7 +145,7 @@
 | 都可以 | 第二關、下一關、進去、去健身房、看企鵝、回地圖、離開、再一次（過關後） | 走到那一關；回地圖 | `src/coach/talk/coach-tools.js` | `level-words`、`coach-tools` |
 | 小鎮 | 往前走兩公尺、向東走三步、後退、過來；向左轉九十度、轉一圈、面向東邊、轉過來；跳三下 | 走、轉、跳（最多三步，用「然後」接） | `coach-tools.js` | `coach-tools`、`play-motion` |
 | 小鎮 | 跳舞、轉圈的舞、揮手臂的舞；全壘打、安打、三振 | 跳舞 | `coach-tools.js` | `coach-tools`；完整 227 |
-| 小鎮 | 近一點、拉遠、從側面看、俯瞰街景；坐計程車；回到墊子；停下來 | 鏡頭；計程車；走回墊子；停 | `coach-tools.js` | `coach-tools`、`taxi-ride` |
+| 小鎮 | 近一點、拉遠、從側面看、俯瞰街景；坐計程車、去山頂站、坐到南站、我要下車；回到墊子；停下來 | 鏡頭；計程車；走回墊子；停 | `coach-tools.js` | `coach-tools`、`taxi-ride` |
 | 表演 | 暫停、繼續、跳過、上課、快一點、拍照（鐵塔上）；第一個、選項裡的字 | 和按鈕一樣 | `src/flow/show-said.js`、`coach-tools.js` | `show-voice` |
 | Cosplay 館、建築公司、寵物店 | 選項的字或「第幾個」；建築公司和看別人的造型在聽時，說的話當作描述或字串 | 選那一項；記下來 | `src/flow/show-said.js`、`rooms.js` | `my-buildings`、`show-voice` |
 

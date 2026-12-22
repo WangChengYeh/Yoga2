@@ -9,7 +9,7 @@ test('the tools are in MCP shape: name, description, JSON-schema input', () => {
     assert.match(tool.name, /^[a-z_]+$/); assert.ok(tool.description.length > 4);
     assert.equal(tool.inputSchema.type, 'object'); assert.ok(tool.inputSchema.properties);
   }
-  assert.deepEqual(COACH_TOOLS.map(t => t.name), ['walk', 'turn', 'face', 'jump', 'dance', 'camera', 'back_to_mat', 'stop', 'back_to_practice', 'take_taxi', 'go_level', 'next_level', 'back_to_map']);
+  assert.deepEqual(COACH_TOOLS.map(t => t.name), ['walk', 'turn', 'face', 'jump', 'dance', 'camera', 'back_to_mat', 'stop', 'back_to_practice', 'take_taxi', 'leave_taxi', 'go_level', 'next_level', 'back_to_map']);
 });
 
 test('arguments are checked and clamped', () => {
