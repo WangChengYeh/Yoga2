@@ -5,7 +5,7 @@ import * as THREE from 'three';
 
 /** Points of her standing: across, up (m): her eyes, chest, arms and feet. (way-back.js asks for the same ones.) */
 export const HER = Object.freeze([[0, 1.5], [0, .9], [-.35, 1.1], [.35, 1.1], [-.15, .15], [.15, .15]]);
-const ray = new THREE.Raycaster(), way = new THREE.Vector3(), at = new THREE.Vector3(), side = new THREE.Vector3();
+const ray = Object.assign(new THREE.Raycaster(), { camera: new THREE.PerspectiveCamera() }), way = new THREE.Vector3(), at = new THREE.Vector3(), side = new THREE.Vector3();
 // Light that is only added, and what is all but transparent, hides nothing.
 const hides = o => { const m = [o.material].flat()[0]; return Boolean(m && m.visible && m.blending !== THREE.AdditiveBlending && !(m.transparent && m.opacity < .03)); };
 
@@ -18,10 +18,10 @@ export function solids(place) {
 /** Nothing of things (and all in them) between from and to? short: what is so near to `to` belongs to it (m). skip: an object that is never in its own way. */
 export function lineIsClear(from, to, things, { short = 0, skip = null } = {}) {
   const far = from.distanceTo(to); ray.set(from, way.subVectors(to, from).normalize()); ray.near = .02; ray.far = Math.max(.03, far - short);
-  // A Sprite's raycast needs ray.camera (it faces the camera), which a line between two points has none of: three.js read
-  // camera.matrixWorld of null and threw, 147 times through 夜市格鬥's glows on Android (0.19.136 full test). A sprite hides nothing.
-  const list = []; for (const t of things) t.traverse(o => { if (!o.isSprite) list.push(o); });
-  return !ray.intersectObjects(list, false).some(h => { if (!hides(h.object)) return false; for (let o = h.object; o; o = o.parent) if (!o.visible || (skip && o === skip)) return false; return true; });
+  // A Sprite's raycast needs ray.camera (it faces the camera): without one three.js read camera.matrixWorld of null and threw,
+  // 147 times through 夜市格鬥's glows on Android (0.19.136 full test). The ray keeps a camera of its own (#1753: no walk over
+  // the whole tree and no new list each call; the pets ask every frame), and a sprite it meets hides nothing.
+  return !ray.intersectObjects(things, true).some(h => { if (h.object.isSprite || !hides(h.object)) return false; for (let o = h.object; o; o = o.parent) if (!o.visible || (skip && o === skip)) return false; return true; });
 }
 /** Is all of her to be seen from there? her: { x, z }, where she stands; place: its group, or its solids() when asked more than once. */
 export function seesHer(from, her, place) {

@@ -6,7 +6,7 @@ const id='1d490f3a-22e3-4e7a-b40b-62b45c14a539';
 async function pack(id,images=true,options={}){const diagnostics={schema:1,id,version:'0.9.12',captureMode:images?'full':'diagnostics-only',voice:{lastAudioError:'start-timeout'}};return {id,diagnostics,files:await reportFiles(diagnostics,images&&options.camera!==false?new Blob(['camera']):null,images?new Blob(['scene']):null)};}
 function harness({now=()=>Date.now(),note='教練不見了',addressFile='',endpoint='',capture=pack,popupBlocked=false,fetch=async()=>({ok:true,status:200,json:async()=>({url:'https://github.com/WangChengYeh/Yoga2/issues/300'})})}={}){
  const nodes=new Map(),notice={dataset:{}},events={},created=[],revoked=[],calls=[];let opened=0;
- const node=id=>{if(!nodes.has(id))nodes.set(id,{id,hidden:false,disabled:false,listeners:{},clicks:0,textContent:'',closest:()=>notice,addEventListener(t,f){this.listeners[t]=f;},click(){this.clicks++;},append(n){this.child=n;},removeAttribute(n){delete this[n];},setAttribute(n,v){this[n]=String(v);}});return nodes.get(id);};
+ const node=id=>{if(!nodes.has(id))nodes.set(id,{id,hidden:false,disabled:false,listeners:{},clicks:0,textContent:'',closest:()=>notice,addEventListener(t,f){this.listeners[t]=f;},removeEventListener(t,f){if(this.listeners[t]===f)delete this.listeners[t];},click(){this.clicks++;},append(n){this.child=n;},removeAttribute(n){delete this[n];},setAttribute(n,v){this[n]=String(v);}});return nodes.get(id);};
  const popup={closed:false,postMessage(data){calls.push(data);}},win={URL:{createObjectURL:b=>{created.push(b);return 'blob:test-'+created.length;},revokeObjectURL:u=>revoked.push(u)},open(){opened++;return popupBlocked?null:popup;},addEventListener:(t,f)=>events[t]=f,removeEventListener:t=>delete events[t],fetch};
  const doc={getElementById:node,createElement:()=>({})};const captures=[];
  node('report-note').value=note;
@@ -218,4 +218,15 @@ test('issue 1735: closing the panel ends the answer button\'s timer', async (t) 
   await h.click('voice-reply-report'); const said = h.node('voice-reply-report').textContent; assert.notEqual(said, '回報這句');
   h.panel.dispose(); t.mock.timers.tick(9000);
   assert.equal(h.node('voice-reply-report').textContent, said, 'nothing changes after the panel is closed');
+});
+
+// issue 1753: 回報這句 changed the button after its send came back even when the panel was closed meanwhile, and its click
+// listener stayed on the button.
+test('issue 1753: closed while 回報這句 is sending: the button is left alone and its listener taken off', async () => {
+  let answer; const h = harness({ endpoint: 'https://reports.example/', fetch: () => new Promise(r => { answer = () => r({ ok: true, status: 200, json: async () => ({}) }); }) });
+  h.node('voice-reply').textContent = '吸氣上舉。';
+  await h.click('voice-reply-report'); const sending = h.click('voice-reply-report'); const said = h.node('voice-reply-report').textContent;
+  h.panel.dispose(); for (let i = 0; i < 20 && !answer; i++) await new Promise(r => setImmediate(r)); answer?.(); await sending;
+  assert.equal(h.node('voice-reply-report').textContent, said);
+  assert.equal(h.node('voice-reply-report').listeners.click, undefined);
 });

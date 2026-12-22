@@ -69,3 +69,14 @@ test('one key joint 40° off is not 「很接近」: the score is held down', as
   const ev = evaluate(user, coach), left = ev.rows.find((r) => r.j.key === 'lsh');
   assert.ok(left.diff > 30, `off ${left.diff}`); assert.ok(ev.score <= left.score + KEY_ROOM + 1e-9 && ev.score < 85, `score ${ev.score}`); assert.ok(JOINTS.length === 12);
 });
+// issue 1748: frontKneeIn held only facing the phone. Side-on (a lunge from the side) the front knee sits behind its ankle in
+// the picture, which read as drawn in.
+test('issue 1748: a side-on lunge is not told its front knee caves in; facing the phone it still is', async () => {
+  const { bodyMetrics, bodyChecks, facesPhone } = await import('../src/coach/watch/pose-body.js');
+  const target = { fold: null, knee: null, frontKnee: { side: 'right', angle: 100, wide: true }, twist: null, tree: null };
+  const side = front({ 11: [.49, .25], 12: [.51, .25], 23: [.49, .5], 24: [.51, .5], 26: [.62, .68], 28: [.68, .86], 25: [.4, .7], 27: [.3, .86] });
+  assert.equal(facesPhone(side), false);
+  assert.ok(!bodyChecks(target, bodyMetrics(null, { points: side, target })).some((c) => c[0] === 'front-knee-in'));
+  assert.equal(facesPhone(front()), true);
+  assert.ok(bodyChecks(target, bodyMetrics(null, { points: front({ 28: [.75, .86], 26: [.66, .68] }), target })).some((c) => c[0] === 'front-knee-in'));
+});

@@ -134,13 +134,13 @@ const clothes = createClothes({ onRuntime: (type, data) => runtimeLog.record(typ
 const freeNow = () => !state.playing && !levels?.drivesCoach() && (!levels?.inLevel() || Boolean(levels?.changing())); // a moment when the page may start again
 const host = createHost({ fixed: reportEndpoint({ search: location.search, fallback: document.documentElement.dataset.reportUrl || '' }) });
 // What was asked of the host, by path (#1650: the apps' self-test checks none was for players' own things; flow/custom.js).
-const hostAsked = []; for (const k of ['ask', 'send']) { const f = host[k]; if (typeof f === 'function') host[k] = (path, ...rest) => { hostAsked.push(String(path).split(/[?#]/)[0]); return f.call(host, path, ...rest); }; }
+const hostAsked = new Set(); for (const k of ['ask', 'send']) { const f = host[k]; if (typeof f === 'function') host[k] = (path, ...rest) => { hostAsked.add(String(path).split(/[?#]/)[0]); return f.call(host, path, ...rest); }; }
 // 我的街區 (flow/my-buildings.js): buildings of the player's own, made by Claude, fetched by their ID.
 const myBuildings = createMyBuildings({ closed: closedOn(appOf()), host, free: freeNow, grown: () => levels?.grown?.(), changed: () => levels?.redraw?.(), onRuntime: (type, data) => runtimeLog.record(type, data), onFailure: (module, code, data) => failureLog.record(module, code, data) });
 setupDeveloper({ document }); // 開發者選項: the developer's parts of the menu (#1577)
 const awake = createAwake({ onRuntime: (type, data) => runtimeLog.record(type, data) });
 const custom = !noCustom(appOf()); // flow/custom.js: the iPhone app takes nothing made for one player
-window.__yoga2Custom = () => customReport({ app: appOf(), outfit: custom, pets: custom, buildings: !closedOn(appOf()), asked: hostAsked });
+window.__yoga2Custom = () => customReport({ app: appOf(), outfit: custom, pets: custom, buildings: !closedOn(appOf()), asked: [...hostAsked] });
 const myPets = createMyPets({ custom, host, along: pet => playMode?.setPet(pet), changed: () => levels?.redraw?.(), onRuntime: (type, data) => runtimeLog.record(type, data), onFailure: (module, code, data) => failureLog.record(module, code, data) }); // 寵物店 (issue 1220): the one that walks with her
 const myOutfit = createMyOutfit({ clothes, free: freeNow, base: () => (coachNow(coachName) || coachUnder(coachName))?.id || 'luna', host, changed: () => levels?.redraw?.(), onRuntime: (type, data) => runtimeLog.record(type, data), onFailure: (module, code, data) => failureLog.record(module, code, data) });
 let lights, playMode, levels, coachRest, coachModel, wearCoach, coachSource = null, lastPlay = 0, turn = 0; // coachSource: her GLB's url or saved Blob (issue 652)

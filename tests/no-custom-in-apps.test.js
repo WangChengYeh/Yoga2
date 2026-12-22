@@ -15,8 +15,8 @@ test('issue 1650: customReport: an app with none of it passes; any of it, or the
 
 test('issue 1650: the page reports it from what it runs with, and every app\'s self-test checks it', () => {
   const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
-  assert.match(app, /window\.__yoga2Custom = \(\) => customReport\(\{ app: appOf\(\), outfit: custom, pets: custom, buildings: !closedOn\(appOf\(\)\), asked: hostAsked \}\)/);
-  assert.match(app, /for \(const k of \['ask', 'send'\]\) \{ const f = host\[k\];[^\n]*hostAsked\.push/);
+  assert.match(app, /window\.__yoga2Custom = \(\) => customReport\(\{ app: appOf\(\), outfit: custom, pets: custom, buildings: !closedOn\(appOf\(\)\), asked: \[\.\.\.hostAsked\] \}\)/);
+  assert.match(app, /for \(const k of \['ask', 'send'\]\) \{ const f = host\[k\];[^\n]*hostAsked\.add/);
   assert.match(app, /createMyPets\(\{ custom,/); assert.match(app, /mine: custom \? myOutfit : null/);
   for (const f of ['ios/Yoga2/SelfTest.swift', 'mac/Yoga2/SelfTest.swift', 'scripts/android-self-test.mjs', 'windows/Yoga2/SelfTest.cs']) {
     const s = readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
