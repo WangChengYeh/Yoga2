@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-test('#1602: the Android app compiles in CI on every change to it, before it merges', () => {
+test('issue 1602: the Android app compiles in CI on every change to it, before it merges', () => {
   const ci = readFileSync('.github/workflows/android.yml', 'utf8');
   assert.match(ci, /pull_request:\s*\n\s*paths: \['android\/\*\*'/, 'on pull requests that touch the app');
   assert.match(ci, /java-version: '17'/);

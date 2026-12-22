@@ -32,7 +32,7 @@ function github(){const calls=[],issues=[],refs=new Map();let disconnect=false,f
  if(path.endsWith('/issues')&&options.method==='POST'){const issue={html_url:'https://github.com/WangChengYeh/Yoga2/issues/321',...body};issues.push(issue);if(disconnect)throw Error('Disconnected after commit');return reply(issue);}
  throw Error(`Unexpected API ${path}`);
  };return {fetcher,calls,issues,refs,set disconnect(v){disconnect=v;},set failBlobs(v){failBlobs=v;}};}
-test('JWT handles GitHub PKCS#1 PEM and signs RS256 with limited lifetime',async()=>{
+test('JWT handles GitHub PKCSissue 1 PEM and signs RS256 with limited lifetime',async()=>{
  const jwt=await appJwt(config,2000000),parts=jwt.split('.'),claims=JSON.parse(Buffer.from(parts[1],'base64url'));assert.equal(claims.iss,'Iv1.test');assert.equal(claims.iat,1940);assert.equal(claims.exp,2540);assert.equal(verify('RSA-SHA256',Buffer.from(parts.slice(0,2).join('.')),publicKey,Buffer.from(parts[2],'base64url')),true);
  const pkcs8=privateKey.export({format:'pem',type:'pkcs8'}).toString();assert.deepEqual(privateDer(pkcs8),privateDer(pem));
 });

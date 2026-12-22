@@ -165,7 +165,7 @@ test('floor poses: palms down, fingers ahead', async () => {
 });
 
 // Issue 1496 (「你每個姿勢都要 chrome 去查正確的姿勢，找到圖，比對，手腳的角度都要對」): each pose against its photo.
-test('#1496: feet, knees and hands as in the reference photos', async () => {
+test('issue 1496: feet, knees and hands as in the reference photos', async () => {
   const { ALL_LESSONS } = await import('../src/courses/index.js');
   const model = await loadCharacter(); const pose = prepareStandingCoach(model);
   const floor = Math.min(position(model, 'LeftToeBase').y, position(model, 'RightToeBase').y) - .02;
@@ -192,7 +192,7 @@ test('#1496: feet, knees and hands as in the reference photos', async () => {
 
 // 地心引力檢查 (the person, 2026-12-21: 「SOP 要做地心引力檢查！」「有些都漂浮半空中！」, #1496): every lesson, every half
 // second, moving or holding: something rests on the floor, nothing goes into it, and her weight is over what touches it.
-test('#1496 gravity: every lesson, every half second, rests on the floor with her weight over it', async () => {
+test('issue 1496 gravity: every lesson, every half second, rests on the floor with her weight over it', async () => {
   const { gravity, EDGE } = await import('./helpers/gravity.js');
   const { ALL_LESSONS } = await import('../src/courses/index.js');
   const model = await loadCharacter(); const pose = prepareStandingCoach(model);
@@ -208,7 +208,7 @@ test('#1496 gravity: every lesson, every half second, rests on the floor with he
 
 // Issue 1494 (「膝蓋邊的弧度GLB有問題」): a bent knee stays round. The skin in front of the knee, out along the bend's
 // corner, keeps the knee's depth at rest (it had sunk to 0.7 at a right angle and 0.5 in a squat: a flat corner).
-test('#1494: a bent knee keeps its round front', async () => {
+test('issue 1494: a bent knee keeps its round front', async () => {
   const { ALL_LESSONS } = await import('../src/courses/index.js');
   const model = await loadCharacter(); const pose = prepareStandingCoach(model);
   const skin = () => { const out = [], v = new THREE.Vector3(); model.updateMatrixWorld(true); model.traverse((m) => { if (m.isSkinnedMesh) for (let i = 0; i < m.geometry.attributes.position.count; i++) out.push(m.getVertexPosition(i, v).applyMatrix4(m.matrixWorld).clone()); }); return out; };

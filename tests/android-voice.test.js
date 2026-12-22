@@ -6,7 +6,7 @@ import { Speaker } from '../src/devices/sound-out/speaker.js';
 
 const java = name => readFileSync(new URL(`../android/app/src/main/java/io/github/wangchengyeh/yoga2/${name}.java`, import.meta.url), 'utf8');
 
-test('#1631 no Chinese voice on the phone: the person is told where to add one, and it is not retried', () => {
+test('issue 1631 no Chinese voice on the phone: the person is told where to add one, and it is not retried', () => {
   const states = []; const sp = new Speaker({ onAudioState: s => states.push(s) });
   const message = sp.audioFailure('language-unavailable');
   assert.match(message, /沒有中文/); assert.match(message, /文字轉語音/); assert.doesNotMatch(message, /會自己再試/);
@@ -16,19 +16,19 @@ test('#1631 no Chinese voice on the phone: the person is told where to add one, 
   assert.match(tts, /NO_CHINESE = "language-unavailable"/); assert.match(tts, /getEngines\(\)/); assert.match(tts, /send\(id, "error", NO_CHINESE\)/);
 });
 
-test('#1637 #1657 every WebView gets the page scripts one way: the first script of the page (AppHead, tests/app-head.test.js)', () => {
+test('issue 1637 #1657 every WebView gets the page scripts one way: the first script of the page (AppHead, tests/app-head.test.js)', () => {
   const main = java('MainActivity');
   assert.match(main, /AppHead\.isPage\(path\)/); assert.match(main, /AppHead\.withAppScript\(html\)/); assert.match(main, /AppHead\.SCRIPT/);
   // No second way in (late, or only on new WebViews): one script, before the page's code, everywhere.
   assert.doesNotMatch(main, /addDocumentStartJavaScript|lateShims|onPageStarted|onPageCommitVisible/);
 });
 
-test('#1634 call mode is left only after the sentence being said ends', () => {
+test('issue 1634 call mode is left only after the sentence being said ends', () => {
   const call = java('CallAudio');
   assert.match(call, /Runnable leave = this::leaveAfterSentence/); assert.match(call, /if \(TtsBridge\.speaking\) \{ main\.postDelayed\(leave, 1000\)/);
 });
 
-test('#1627 #1628 #1629 the own-microphone guard, its loudest sample, and short words during the coach on Android 12', () => {
+test('issue 1627 #1628 #1629 the own-microphone guard, its loudest sample, and short words during the coach on Android 12', () => {
   const sb = java('SpeechBridge');
   assert.match(sb, /taken >= RATE \* 2L \* 5 \/ 2/); assert.match(sb, /ownMicRetry\.refused\(\); mode = "recognizer"; teardown\(\); start\(id, lang\)/);
   assert.match(sb, /microphonePeak\(\)/);
@@ -42,7 +42,7 @@ test('#1627 #1628 #1629 the own-microphone guard, its loudest sample, and short 
   assert.match(readFileSync(new URL("../scripts/android-sound-check.sh", import.meta.url), "utf8"), /"\$@" --listening=on/);
 });
 
-test('#1630 #1660 with headphones on, listening stays out of call mode; a Bluetooth speaker does not count', () => {
+test('issue 1630 #1660 with headphones on, listening stays out of call mode; a Bluetooth speaker does not count', () => {
   // #1660: only what is surely worn counts; a Bluetooth speaker or car (A2DP, SCO) keeps call mode and echo cancel.
   const phones = java('CallAudio').match(/boolean headphones\(\)[\s\S]*?return false;/)[0];
   assert.match(phones, /TYPE_WIRED_HEADPHONES/); assert.match(phones, /TYPE_BLE_HEADSET/); assert.doesNotMatch(phones, /TYPE_BLUETOOTH_A2DP|TYPE_BLUETOOTH_SCO|TYPE_BLE_SPEAKER/);

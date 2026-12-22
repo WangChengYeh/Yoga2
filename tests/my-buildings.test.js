@@ -294,7 +294,7 @@ test('issue 1241: 「然後更新」: while the app is open, kept ones are looke
 
 // The person, 2026-12-21: 「iPhone App 關掉「我的街區」的建築下載」 (App Store review 4.7.2, 1.2): in the iPhone app nothing of a
 // player's is fetched or loaded; the web and Android as before.
-test('the iPhone app takes no player\'s building: nothing asked of the host, nothing loaded from the device', async () => {
+test('issue 1566: the store apps take no player\'s building: nothing asked of the host, nothing loaded from the device', async () => {
   const { createMyBuildings, closedOn, MY_BUILDINGS_KEY } = await import('../src/flow/my-buildings.js');
   assert.match(closedOn('android'), /跟著 App 更新/); assert.equal(closedOn(undefined), ''); assert.match(closedOn('ios'), /跟著 App 更新/);
   const asked = [], added = [], unpacked = [];
@@ -312,7 +312,7 @@ test('the iPhone app takes no player\'s building: nothing asked of the host, not
   assert.deepEqual(asked, [], 'the host and the kept code are never touched'); assert.deepEqual(added, []); assert.deepEqual(unpacked, []);
 });
 
-test('the company room in the iPhone app says so and offers nothing', async () => {
+test('issue 1566: the company room in a store app says so and offers nothing', async () => {
   const { createCompany } = await import('../src/flow/company.js');
   const said = [], room = createCompany({ mine: { closed: '新的房子會跟著 App 更新一起出現在小鎮裡。', list: [], room: 0, watch() { throw new Error('watched'); } }, say: (t) => said.push(t) });
   room.enter(); assert.match(said[0], /跟著 App 更新/); assert.match(room.view.ask, /跟著 App 更新/);
@@ -321,14 +321,14 @@ test('the company room in the iPhone app says so and offers nothing', async () =
 
 // The person, 2026-12-21 (App Store review 4.7.2, 1.2, 2.1, 2.3.10): 「建築公司還是回來，但是只有app 更新才會有，關閉的是從Google drive
 // download」「造型跟寵物還是可以，只是不要客製化」. One rule (flow/custom.js): the iPhone app takes nothing made for one player.
-test('custom.js: only the iPhone app is without things made for one player; its words name no other platform', async () => {
+test('issue 1566: custom.js: the four store apps (iPhone, Android, Mac, Windows) are without things made for one player, the web page has them; its words name no platform', async () => {
   const { noCustom } = await import('../src/flow/custom.js');
   const { closedOn } = await import('../src/flow/my-buildings.js');
   for (const app of ['ios', 'android', 'mac', 'windows']) assert.equal(noCustom(app), true, app); assert.equal(noCustom(undefined), false, 'the web page');
   assert.doesNotMatch(closedOn('ios'), /Android|網頁|安卓|iPhone|主機/);
 });
 
-test('the iPhone app keeps the 建築公司 on its map (the same levels as everywhere)', async () => {
+test('issue 1566: the store apps keep the 建築公司 on their map (the same levels as everywhere)', async () => {
   const { LEVELS, CHAPTERS } = await import('../src/flow/town-registry.js');
   assert.ok(LEVELS.some(l => l.id === 'company') && CHAPTERS.some(c => c.levels.includes('company')));
   const app = (await import('node:fs')).readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');

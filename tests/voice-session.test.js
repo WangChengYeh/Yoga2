@@ -358,7 +358,7 @@ test('an answer of no words is not spoken, and leaves no failure behind',()=>{
 // #1482 「聲音斷斷續續」 (iPhone Safari): each line cut the one being said, was asked for at once, and ended 5–18 ms
 // later with no start, silently; the app took it as said. Now a line that cuts one being said waits SPEECH_SETTLE_MS,
 // and a line that ends without starting is asked for once more.
-test('#1482: a line after a cut one waits a moment; a line that ends unsaid is said again once', () => {
+test('issue 1482: a line after a cut one waits a moment; a line that ends unsaid is said again once', () => {
   const h = harness(); h.session.speak('第一句口令', { kind: 'guidance' }); const first = h.utterances.at(-1); first.onstart();
   h.session.speak('第二句口令', { kind: 'reply' });  // a reply to the person still cuts in
   assert.equal(h.utterances.length, 1, 'not asked for at once after the cut'); assert.equal(h.session.audioEvents.at(-1).event, 'wait-after-stop');
@@ -374,7 +374,7 @@ test('#1482: a line after a cut one waits a moment; a line that ends unsaid is s
 
 // 「不應該有講不完，被下一句打斷」: a course line while another is being said waits for its end; with no end from the
 // browser (iPhone), half again its known length later it is taken as over, without stopping it.
-test('#1482: a course line waits for the one being said; a lost end is taken as come by its length', () => {
+test('issue 1482: a course line waits for the one being said; a lost end is taken as come by its length', () => {
   const h = harness(); h.session.speak('第一句口令說完', { kind: 'guidance' }); const first = h.utterances.at(-1); first.onstart();
   const cancels = h.cancelled; h.session.speak('第二句', { kind: 'guidance' }); h.session.speak('第三句', { kind: 'guidance' });
   assert.equal(h.utterances.length, 1); assert.equal(h.cancelled, cancels, 'the line being said is not stopped');

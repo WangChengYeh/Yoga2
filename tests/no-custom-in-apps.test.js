@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { customReport } from '../src/flow/custom.js';
 
-test('#1650: customReport: an app with none of it passes; any of it, or the host asked for it, fails; the web page has all and passes', () => {
+test('issue 1650: customReport: an app with none of it passes; any of it, or the host asked for it, fails; the web page has all and passes', () => {
   assert.deepEqual(customReport({ app: 'ios', outfit: false, pets: false, buildings: false, asked: ['/api/report', '/api/status'] }), { app: 'ios', ok: true, found: [] });
   assert.deepEqual(customReport({ app: 'android', outfit: true, pets: false, buildings: false }).found, ['我的造型']);
   assert.deepEqual(customReport({ app: 'mac', outfit: false, pets: false, buildings: false, asked: ['/api/building/abc', '/api/building/abc', '/api/pet'] }).found, ['主機 /api/building/abc', '主機 /api/pet']);
@@ -13,7 +13,7 @@ test('#1650: customReport: an app with none of it passes; any of it, or the host
   assert.equal(customReport({ app: undefined, outfit: true, pets: true, buildings: true }).ok, true, 'the web page');
 });
 
-test('#1650: the page reports it from what it runs with, and every app\'s self-test checks it', () => {
+test('issue 1650: the page reports it from what it runs with, and every app\'s self-test checks it', () => {
   const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
   assert.match(app, /window\.__yoga2Custom = \(\) => customReport\(\{ app: appOf\(\), outfit: custom, pets: custom, buildings: !closedOn\(appOf\(\)\), asked: hostAsked \}\)/);
   assert.match(app, /for \(const k of \['ask', 'send'\]\) \{ const f = host\[k\];[^\n]*hostAsked\.push/);
