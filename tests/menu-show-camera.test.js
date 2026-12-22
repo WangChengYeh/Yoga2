@@ -86,3 +86,24 @@ test('issue 1298 (show): a page that stands still for seconds does not skip her 
   const before = at.at(-1); for (let i = 0; i < 10; i++) { clock += 1000; player.frame(); } assert.ok(Math.abs(at.at(-1) - before - 10 * STALL_STEP) < 1e-9, 'a page at 1 frame a second: half her pace, not a crawl');
   player.stop();
 });
+
+// The 0.19.164 web full test: with the menu open the page drew no frames; 23 s later, closed, the first frame took the
+// whole pause for a page standing still (the stall rule) and the show went back from 7.96 s to 6.55 s.
+test('issue 578: a pause with no frames drawn goes on from where it stood, not back', async (t) => {
+  const THREE = await import('three'), { createShowPlayer } = await import('../src/coach/show/player.js');
+  const { createStageCamera } = await import('../src/devices/stage-camera/index.js'), { captureRest } = await import('../src/coach/show/show-rig.js');
+  let clock = 1000; const at = []; t.mock.method(performance, 'now', () => clock);
+  globalThis.document ||= { documentElement: { dataset: {} }, getElementById: () => null };
+  const root = new THREE.Group(), stage = new THREE.Group(); stage.add(root);
+  const bone = (name, parent, y) => { const b = new THREE.Bone(); b.name = name; b.position.set(0, y, 0); (parent || root).add(b); return b; };
+  bone('Head', bone('Neck', bone('Spine', bone('Hips', null, 1), .3), .2), .1);
+  const coach = { model: root, stage, rest: captureRest(root) }, camera = new THREE.PerspectiveCamera(40, 1, .1, 50), controls = { target: new THREE.Vector3(), update() {} };
+  const theShow = { id: 'x', seconds: 30, build: async () => ({ frame: s => { at.push(s); return { camera: { pos: [0, 1.5, 6], look: [0, 1, 0], fov: 40 }, caption: '', banner: '' }; }, dispose() {} }) };
+  const player = createShowPlayer({ document: globalThis.document, scene: new THREE.Scene(), camera, controls, stageCamera: createStageCamera({ camera, controls }), getCoach: () => coach, show: () => theShow, venue: () => null, onRuntime: () => {} });
+  assert.equal(await player.start(() => true), true);
+  for (let i = 0; i < 30; i++) { clock += 100; player.frame(); }
+  assert.equal(player.pause(), true); clock += 23000; // the menu open: no frames
+  assert.equal(player.resume(), true); clock += 100; player.frame();
+  assert.ok(Math.abs(at.at(-1) - 3.1) < 1e-9, `on from 3 s (${at.at(-1)})`);
+  player.stop();
+});
