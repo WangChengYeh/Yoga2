@@ -2,6 +2,20 @@
 
 
 
+## v0.19.135
+
+- #1673 教練的皮膚不再發灰：她的貼圖本來就打好光，GLB 裡 0.65 的灰色又乘了一次；有貼圖的材質現在只顯示貼圖（大腿 (187,161,146) → (219,191,170)）。原因由 Agent 2 在手機截圖上找到。
+- #1598 字的大小跟著使用者設定：CSS 全改 rem，iPhone 跟系統「文字大小」（Dynamic Type），Android 跟系統字型縮放，網頁可以縮放；上下兩條會隨字變高。issue 336 改成只靠 16px 的輸入框避免自動放大。
+- #1577 TestFlight 版照樣接受測試參數（device-test.sh --installed）；只有 App Store 版不接受。
+- #1608 主機寫 report-url.json 失敗時，`/api/status` 會顯示 `address.written: false` 和原因，記錄裡也會醒目地寫出來。
+- 完整測試：Chrome 拒絕的指令、分頁消失、頁面跳走都會照實寫出；`YOGA2_CHROME_LOG=<檔案>` 可留下 Chrome 自己的訊息。
+- Android（Agent 2）：
+  - #1670 (4)(5) Android：自己的麥克風退回時會重試；package.sh 會找能跑的 keytool（#1692）；
+  - #1686、#1687、#1689、#1694、#1695；
+  - #1651 手機壓力測試和課程錄影的腳本（#1696）；
+  - #1602 CI 每次改到 Android App 都會編譯它（#1697）；
+  - 瀏覽器測試找頁面自己的 app.js?v=，不再抓到 Android App 的 /__yoga2-app.js（#1698）。
+
 ## v0.19.134
 
 - #1661 AI 下載在四個 App 都由網頁問一次：「先不要」會被記住。Windows 不再跳原生對話框；App 裡可以從「檔案」選已下載的模型。Android 這半在 #1688。
