@@ -137,7 +137,10 @@ function slimRaisedArms(model, arms) {
 // the shin. The skin within KNEE_BAND of the joint follows it, most at the joint, the rest of the thigh-and-shin weight
 // on a smooth ramp (thigh above, shin below), and the bend becomes a round knee.
 // Once per model, at rest, before any pose; kneeHalf() each pose.
-export const KNEE_BAND = .09, KNEE_HALF = .5;
+// Behind the knee (#1822, the person: on hands and knees the calf looked sunk into the thigh, a V at the back of the knee) the
+// wide ramp and the half joint pulled the skin there in toward the joint. There the ramp is KNEE_BACK of the band and the half
+// joint holds KNEE_BACK_HALF of its share: the calf and the thigh meet in a crease; the front of the knee keeps its round.
+export const KNEE_BAND = .09, KNEE_HALF = .5, KNEE_BACK = .6, KNEE_BACK_HALF = .6;
 function roundKnees(model, legs) {
   model.updateMatrixWorld(true);
   const halves = legs.map(({ upLeg, leg }) => {
@@ -146,7 +149,7 @@ function roundKnees(model, legs) {
     upLeg.add(half); half.updateMatrixWorld(true);
     return { half, leg, rest: leg.quaternion.clone(), knee: leg.getWorldPosition(new THREE.Vector3()), axis: upLeg.getWorldPosition(new THREE.Vector3()).sub(leg.getWorldPosition(new THREE.Vector3())).normalize(), upLeg };
   });
-  const v = new THREE.Vector3(), rebuilt = new Map();
+  const v = new THREE.Vector3(), radial = new THREE.Vector3(), rebuilt = new Map(), fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(model.getWorldQuaternion(new THREE.Quaternion()));
   model.traverse((mesh) => {
     if (!mesh.isSkinnedMesh || mesh.geometry.userData.kneesRound) return;
     let skeleton = rebuilt.get(mesh.skeleton);
@@ -166,7 +169,8 @@ function roundKnees(model, legs) {
         mesh.getVertexPosition(i, v).applyMatrix4(mesh.matrixWorld);
         const d = v.sub(h.knee).dot(h.axis); if (Math.abs(d) >= KNEE_BAND) continue;
         const w = (s) => s >= 0 ? skinWeight.getComponent(i, s) : 0, both = w(slot[thigh]) + w(slot[shin]) + w(slot[mid]);
-        const r = (d + KNEE_BAND) / (2 * KNEE_BAND), up = r * r * (3 - 2 * r), c = 1 - Math.abs(d) / KNEE_BAND, bell = c * c * (3 - 2 * c);
+        const front = THREE.MathUtils.smoothstep(radial.copy(v).addScaledVector(h.axis, -d).normalize().dot(fwd), -.3, .3), band = KNEE_BAND * (KNEE_BACK + (1 - KNEE_BACK) * front);
+        const r = THREE.MathUtils.clamp((d + band) / (2 * band), 0, 1), up = r * r * (3 - 2 * r), c = 1 - Math.abs(d) / KNEE_BAND, bell = c * c * (3 - 2 * c) * (KNEE_BACK_HALF + (1 - KNEE_BACK_HALF) * front);
         const want = { [mid]: both * bell, [thigh]: both * (1 - bell) * up, [shin]: both * (1 - bell) * (1 - up) };
         // Free slots for the bones it lacks: the ones with the least weight (moved onto the knee's bones first).
         for (const j of [mid, thigh, shin]) if (slot[j] < 0 && want[j] > 1e-4) {
