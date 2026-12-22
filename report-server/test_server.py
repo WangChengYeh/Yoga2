@@ -816,3 +816,28 @@ class OneLimiterTest(unittest.TestCase):
         for mod in (server, b, p):
             src = open(mod.__file__).read()
             self.assertNotRegex(src, r'today = sum|self\.day\[1\] >=', mod.__name__ + ' counts the day itself again')
+
+    def test_issue_1753_old_addresses_go_and_wrong_codes_use_the_one_limiter(self):
+        import limits, buildings as b, tempfile, shutil
+        h, t = limits.HourDay(), 1_700_000_000
+        h.take('a', 5, 100, t); h.take('b', 5, 100, t + 10)
+        h.take('c', 5, 100, t + 3605)
+        self.assertEqual(sorted(h.by_ip), ['b', 'c'], 'an address not seen for an hour is forgotten')
+        self.assertEqual(h.wait('c', 1, t + 3606), 3600, 'wait counts nothing and says how long')
+        self.assertEqual(h.wait('c', 2, t + 3606), 0)
+        keep = _temp_dir(self)
+        made, clock = b.Buildings(keep, lambda *_: ''), [t]
+        made.now = lambda: clock[0]
+        self.assertIsInstance(made.wrong, limits.HourDay, 'wrong codes are counted by the one limiter')
+        for _ in range(made.PAIR_WRONG):
+            with self.assertRaises(b.BuildingError) as no:
+                made.pair_take('000000', '1.2.3.4')
+            self.assertEqual(no.exception.status, 404)
+        with self.assertRaises(b.BuildingError) as many:
+            made.pair_take('000000', '1.2.3.4')
+        self.assertEqual(many.exception.status, 429)
+        clock[0] = t + 3601
+        with self.assertRaises(b.BuildingError) as again:
+            made.pair_take('000000', '1.2.3.4')
+        self.assertEqual(again.exception.status, 404, 'an hour later it may try again')
+        self.assertEqual(list(made.wrong.by_ip), ['1.2.3.4'])

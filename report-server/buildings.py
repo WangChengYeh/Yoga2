@@ -49,7 +49,7 @@ class Buildings:
 
     def __init__(self, keep, file, now=time.time):
         self.root, self.file, self.now, self.lock, self.seen = os.path.join(keep, 'buildings'), file, now, threading.Lock(), HourDay()
-        self.codes, self.wrong = {}, {}  # binding codes: code → (player, until); wrong tries by address → times
+        self.codes, self.wrong = {}, HourDay()  # binding codes: code → (player, until); wrong tries, the host's one limit (issue 1753)
         os.makedirs(self.root, exist_ok=True)
 
     # Binding a new phone to a player's string (the person: 「做「綁定碼」功能」): the phone that has the string asks for a
@@ -69,12 +69,11 @@ class Buildings:
     def pair_take(self, code, ip):
         now = self.now()
         with self.lock:
-            tries = [t for t in self.wrong.get(ip, []) if now - t < 3600]
-            if len(tries) >= self.PAIR_WRONG:
+            if self.wrong.wait(ip, self.PAIR_WRONG, now):
                 raise BuildingError(429, 'too many tries')
             got = self.codes.pop(code or '', None)
             if not got or got[1] <= now:
-                self.wrong[ip] = tries + [now]
+                self.wrong.count(ip, now)
                 raise BuildingError(404, 'no such code')
         return {'player': got[0]}
 
