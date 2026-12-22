@@ -5,7 +5,7 @@
 
 ## 一、只有人能做的
 
-**現況（2026-12-22）**：已加入 Apple Developer Program，`ios/package.sh --store --team <TEAMID>` 打包、上傳 TestFlight 都可以（0.19.118 已上傳）。送審狀態待 ChengYeh 確認（#1750 第 6 點）；商店截圖見下面「截圖」。
+**現況（2026-12-22）**：已加入 Apple Developer Program，`ios/package.sh --store --team <TEAMID>` 打包、上傳 TestFlight 都可以（0.19.118 已上傳）。送審狀態待 ChengYeh 確認（#1750 第 6 點）；商店截圖見下面「五、截圖」。
 
 
 1. **加入 Apple Developer Program**：<https://developer.apple.com/programs/enroll/>，一年 99 美元，用自己的 Apple 帳號登入並付款，可能要驗證身分。現在 Xcode 裡的是免費的個人團隊：只能裝到自己的 iPhone，不能上架，也不能用 TestFlight。
