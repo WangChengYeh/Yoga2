@@ -126,7 +126,7 @@ App 裡的網頁不能下載檔案（人，2026-12-12：「ZIP 無法下載」�
 
 先確認相機實際拍到的範圍，真人腿腳出框無法補回；教練則應維持全身。記錄校準、鏡像、場景尺寸、DPR、全螢幕及當前動作。比例錯誤先保留原狀態，再試重新校準，便於比較。
 
-一鍵回報含 `camera.png`、`scene.png`、`diagnostics.json`、`report.zip`。相機圖優先採推論同幀原始未鏡像 RGB；無有效幀時標明缺圖或即時備援未配對。場景圖包含網頁練習區，沒有其他 App 或瀏覽器工具列。專用 App 尚待安裝驗收；完整設定見 [後端文件](../debug-server/README.md)。
+一鍵回報含 `camera.png`、`scene.png`、`diagnostics.json`、`report.zip`。相機圖優先採推論同幀原始未鏡像 RGB；無有效幀時標明缺圖或即時備援未配對。場景圖包含網頁練習區，沒有其他 App 或瀏覽器工具列。回報送到主機的 report-server（見 [主機文件](../report-server/README.md)）。
 
 ## 日誌與公開資料
 

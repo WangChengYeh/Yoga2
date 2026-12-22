@@ -1,7 +1,7 @@
 // #1609 「文件和註解裡的過時說法」: the facts the docs repeat are checked against the code they describe.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 const read = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 
 test('README names the web model file the app really uses', () => {
@@ -33,4 +33,9 @@ test('no English headings or 「factor」 on the page; Luna is loaded, not downl
   for (const word of ['A LITTLE SPACE FOR YOURSELF', 'PRACTICE TOGETHER', 'TALK TO YOUR COACH', 'MEET YOUR PRACTICE', '降載 factor']) assert.ok(!html.includes(word), word);
   const { downloadText } = await import('../src/devices/display/loading-screen.js');
   assert.match(downloadText({ got: 0, total: 0 }), /^正在載入 Luna/);
+});
+
+test('issue 1607: the disabled debug-server is gone; reports go to report-server and no doc points at it', () => {
+  assert.equal(existsSync(new URL('../debug-server', import.meta.url)), false);
+  assert.doesNotMatch(read('docs/DEBUGGING.md'), /debug-server/);
 });

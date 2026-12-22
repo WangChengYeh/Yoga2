@@ -24,6 +24,7 @@ from pets import PetError, Pets  # noqa: E402
 from outfit_owners import OutfitOwners  # noqa: E402
 from outfit_thumbs import OutfitThumbs  # noqa: E402
 from selftests import MAX as MAX_SELF_TEST, SelfTests  # noqa: E402
+from limits import HourDay  # noqa: E402
 
 REPO = 'WangChengYeh/Yoga2'
 LABEL = 'app-report'
@@ -197,23 +198,13 @@ def issue_body(report_id, diagnostics, commit, note, names=('diagnostics.json',)
     return '\n'.join(text)
 
 
-class Limits:
-    def __init__(self):
-        self.lock, self.by_ip, self.day = threading.Lock(), {}, (time.strftime('%Y-%m-%d'), 0)
+class Limits(HourDay):
+    """Reports: PER_IP_HOUR an address, PER_DAY in all (limits.py)."""
 
     def take(self, ip, now=None):
-        now = now or time.time()
-        with self.lock:
-            day = time.strftime('%Y-%m-%d', time.gmtime(now))
-            if self.day[0] != day:
-                self.day = (day, 0)
-            recent = [t for t in self.by_ip.get(ip, []) if now - t < 3600]
-            if len(recent) >= PER_IP_HOUR or self.day[1] >= PER_DAY:
-                ip_wait = recent[0] + 3600 - now if len(recent) >= PER_IP_HOUR else 0
-                day_wait = 86400 - now % 86400 if self.day[1] >= PER_DAY else 0
-                raise ReportError(429, 'too many reports, try again later', max(1, int(max(ip_wait, day_wait)) + 1))
-            self.by_ip[ip] = recent + [now]
-            self.day = (day, self.day[1] + 1)
+        wait = HourDay.take(self, ip, PER_IP_HOUR, PER_DAY, now)
+        if wait:
+            raise ReportError(429, 'too many reports, try again later', wait)
 
 
 def client_ip(headers, peer):
@@ -517,21 +508,13 @@ def outfit_maker():
     return Outfits(keep, limits=OutfitLimits(), notes=os.path.expanduser('~/Documents/yoga2'))
 
 
-class OutfitLimits(Limits):
+class OutfitLimits(HourDay):
     """How many pictures one address and one day may send: the numbers are outfit-rules.json's, given with each call."""
 
     def take(self, ip, limit=None, now=None):
         limit = limit or {'perIpHour': 30, 'perDay': 400}
-        now = now or time.time()
-        with self.lock:
-            recent = [t for t in self.by_ip.get(ip, []) if now - t < 3600]
-            day = time.strftime('%Y-%m-%d', time.gmtime(now))
-            if self.day[0] != day:
-                self.day = (day, 0)
-            if len(recent) >= limit['perIpHour'] or self.day[1] >= limit['perDay']:
-                raise OutfitError(429, 'too many, try again later')
-            self.by_ip[ip] = recent + [now]
-            self.day = (day, self.day[1] + 1)
+        if HourDay.take(self, ip, limit['perIpHour'], limit['perDay'], now):
+            raise OutfitError(429, 'too many, try again later')
 
 
 def main():

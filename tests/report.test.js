@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {crc32,zipFiles,reportFiles,pairedFrame,viewportDiagnostics,trustedMessage} from '../src/flow/report-core.js';
-import worker,{validateReport} from '../debug-server/worker/index.js';
 const png=new Uint8Array(24);png.set([137,80,78,71,13,10,26,10]);new DataView(png.buffer).setUint32(16,640);new DataView(png.buffer).setUint32(20,480);
 const id='1d490f3a-22e3-4e7a-b40b-62b45c14a539';
 async function formFor(){const data={schema:1,id,version:'0.8.0',viewport:{window:{width:844,height:390},dpr:3}},f=new FormData();f.set('id',id);f.set('consent','upload-to-public-github');for(const file of await reportFiles(data,new Blob([png]),new Blob([png])))f.set(file.name,file.blob,file.name);return f;}
@@ -27,17 +26,6 @@ test('viewport records actual screen, visual viewport, DPR, fullscreen and frame
 test('cross-window handoff requires exact source, origin and report ID',()=>{
   const source={};const event={source,origin:'https://reports.example',data:{id}};assert.equal(trustedMessage(event,source,event.origin,id),true);
   for(const bad of [{...event,source:{}},{...event,origin:'https://evil.example'},{...event,data:{id:'other'}}])assert.equal(trustedMessage(bad,source,event.origin,id),false);
-});
-test('server validates consent, ID, schema, PNG dimensions and ZIP before any write',async()=>{
-  assert.equal((await validateReport(await formFor())).files.length,4);
-  for(const [key,value] of [['consent','no'],['id','../../x'],['camera.png',new Blob(['bad'])],['report.zip',new Blob(['bad'])],['diagnostics.json',new Blob(['{}'])]]){const f=await formFor();f.set(key,value);await assert.rejects(validateReport(f));}
-  const f=await formFor();f.delete('diagnostics.json');await assert.rejects(validateReport(f));
-  const big=png.slice();new DataView(big.buffer).setUint32(16,9999);const g=await formFor();g.set('camera.png',new Blob([big]));await assert.rejects(validateReport(g),/尺寸/);
-});
-test('bridge inline browser script parses after HTML templating',async()=>{
-  const {Script}=await import('node:vm');
-  const response=await worker.fetch(new Request('https://reports.example/?id='+id,{headers:{'oai-authenticated-user-id':'owner'}}),{BUCKET:{},REPORT_ENCRYPTION_KEY:'test'},{});
-  const html=await response.text();assert.doesNotThrow(()=>new Script(html.match(/<script>([\s\S]+)<\/script>/)[1]));assert.equal(response.headers.get('cache-control'),'private, no-store');assert.match(response.headers.get('content-security-policy'),/frame-ancestors 'none'/);
 });
 test('capture freezes the same RGBA input before asynchronous screenshot and records dimensions',async()=>{
   const {captureReport}=await import('../src/flow/report-panel.js');const raw=new Uint8ClampedArray([10,20,30,255]),drawn=[];
@@ -67,12 +55,4 @@ test('issue 685: report address: only the project\'s, or a test server on this c
  assert.equal(reportEndpoint({storage,search:'?report=http://evil.example'}),'');
  assert.equal(reportEndpoint({storage,search:'?report=off',fallback:'https://a.example'}),'','off: no report this time');
  assert.equal(reportIsLocal('http://127.0.0.1:8790'),true);assert.equal(reportIsLocal('https://x.trycloudflare.com'),false);
-});
-
-test('issue 654: the Worker takes as much as the report server (32 MB, diagnostics included)', async () => {
-  const server = (await import('node:fs')).readFileSync(new URL('../report-server/server.py', import.meta.url), 'utf8');
-  const worker = (await import('node:fs')).readFileSync(new URL('../debug-server/worker/index.js', import.meta.url), 'utf8');
-  assert.match(server, /^MAX_BYTES = 32 \* 1024 \* 1024$/m);
-  assert.match(worker, /const LIMIT=32\*1024\*1024/);
-  assert.doesNotMatch(worker, /200000/);
 });

@@ -23,6 +23,8 @@ When it is refused: building-rules.json, read anew each time. Standard library o
 """
 import base64, binascii, json, os, re, secrets, threading, time
 
+from limits import HourDay
+
 ID_RE = re.compile(r'^[0-9a-f]{16}$')
 # A string to list by: a device's (16 hex), or a name Claude gives a maker's buildings when packing them (the person: 「gkmike 就是string」).
 # Only a device's can be sent as X-Player-Id or claim; a name is set in owner.json by hand.
@@ -46,7 +48,7 @@ class Buildings:
     """keep: the Drive folder yoga2; file(title, body): files the GitHub issue, returns its URL."""
 
     def __init__(self, keep, file, now=time.time):
-        self.root, self.file, self.now, self.lock, self.seen = os.path.join(keep, 'buildings'), file, now, threading.Lock(), {}
+        self.root, self.file, self.now, self.lock, self.seen = os.path.join(keep, 'buildings'), file, now, threading.Lock(), HourDay()
         self.codes, self.wrong = {}, {}  # binding codes: code → (player, until); wrong tries by address → times
         os.makedirs(self.root, exist_ok=True)
 
@@ -82,14 +84,9 @@ class Buildings:
         return os.path.join(self.root, building_id)
 
     def limit(self, ip):
-        rule, now = rules()['limits'], self.now()
-        with self.lock:
-            day = time.strftime('%Y-%m-%d', time.gmtime(now))
-            recent = [t for t in self.seen.get(ip, []) if now - t < 3600]
-            today = sum(1 for times in self.seen.values() for t in times if time.strftime('%Y-%m-%d', time.gmtime(t)) == day)
-            if len(recent) >= rule['perIpHour'] or today >= rule['perDay']:
-                raise BuildingError(429, rules()['why']['tooMany'])
-            self.seen[ip] = recent + [now]
+        rule = rules()['limits']
+        if self.seen.take(ip, rule['perIpHour'], rule['perDay'], self.now()):
+            raise BuildingError(429, rules()['why']['tooMany'])
 
     @staticmethod
     def words(data, rule):

@@ -792,3 +792,19 @@ class AddressWriteTest(unittest.TestCase):
             httpd.shutdown()
         self.assertEqual(status['address']['written'], False)
         server.ADDRESS.clear()
+
+
+class OneLimiterTest(unittest.TestCase):
+    """issue 1605: one hour/day limiter for reports, outfits, buildings and pets; the day cap holds past an hour."""
+
+    def test_issue_1605_one_limiter_and_the_day_cap_holds(self):
+        import limits, buildings as b, pets as p
+        h, t = limits.HourDay(), 1_700_000_000 - 1_700_000_000 % 86400 + 3600
+        self.assertEqual(h.take('a', 2, 3, t), 0)
+        self.assertEqual(h.take('a', 2, 3, t + 1), 0)
+        self.assertGreater(h.take('a', 2, 3, t + 2), 3000, 'two in the hour: wait for the first to age out')
+        self.assertEqual(h.take('b', 2, 3, t + 3), 0)
+        self.assertGreater(h.take('c', 2, 3, t + 7300), 0, 'the day cap counts every take today, not only the last hour')
+        for mod in (server, b, p):
+            src = open(mod.__file__).read()
+            self.assertNotRegex(src, r'today = sum|self\.day\[1\] >=', mod.__name__ + ' counts the day itself again')
