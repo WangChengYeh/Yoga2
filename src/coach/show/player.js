@@ -20,9 +20,9 @@ export const showNeedsTap = ({ audio, tapped, context, ran = false }) => Boolean
 // then `breath` ms of quiet, before the screen changes. quietSince: when she was first found quiet (undefined:
 // she has not been heard talking since the end, so there is nothing to wait for).
 export const SHOW_END = { wait: 6000, breath: 800 };
-// A frame later than STALL_STEP (s) after the last is a page that stood still: the show goes on from where it stood, one
-// FRAME_STEP on (show player, stall()).
-export const STALL_STEP = .5, FRAME_STEP = 1 / 30;
+// The most a show moves on in one frame (s), as her walk aside (walk-aside.js MOST_STEP): a page drawing 2 frames a second
+// still plays it at its pace; one that stood still for seconds goes on from where it stood (show player, stall()).
+export const STALL_STEP = .5;
 export function showEndHold({ now, until, speaking, quietSince }, { wait, breath } = SHOW_END) {
   if (now < until) return { done: false, quietSince: null };
   if (speaking && now < until + wait) return { done: false, quietSince: 0 };          // 0: talking, seen after the end
@@ -62,7 +62,7 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
   const stall = () => {
     const t = now(), gap = lastFrame == null ? 0 : t - lastFrame; lastFrame = t;
     if (!playing || playing.held != null || gap <= STALL_STEP * 1000) return 0;
-    const lost = gap - FRAME_STEP * 1000; playing.started += lost; if (Number.isFinite(until)) until += lost;
+    const lost = gap - STALL_STEP * 1000; playing.started += lost; if (Number.isFinite(until)) until += lost;
     if (playing.audio) try { playing.audio.currentTime = Math.max(0, seconds()); } catch {}
     onRuntime('show', { phase: 'stall', code: `${Math.round(lost)}` });
     return lost;
