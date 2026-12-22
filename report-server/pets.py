@@ -43,6 +43,7 @@ class Pets:
 
     def __init__(self, keep, read=read_photo, now=time.time, worker=True):
         self.root, self.read, self.now, self.lock, self.seen, self.jobs = os.path.join(keep, 'pets'), read, now, threading.Lock(), HourDay(), queue.Queue()
+        self.here = set()  # those whose photo is on this Mac now, waiting or being read: the photos do not outlive the host's run
         self.work = tempfile.mkdtemp(prefix='yoga2-pets-')  # photos wait here, on this Mac only, until they are read
         os.makedirs(self.root, exist_ok=True)
         if worker:
@@ -74,40 +75,47 @@ class Pets:
         photo = os.path.join(self.work, f'{pet_id}.{ext}')
         with open(photo, 'wb') as f:
             f.write(data)
+        self.here.add(pet_id)
         self.write(pet_id, state='queued')
         self.jobs.put((pet_id, photo))
         print(f'pet {pet_id[:4]}… asked', flush=True)
         return {'state': 'queued'}
 
     def state(self, pet_id):
-        try:
-            with open(os.path.join(self.folder(pet_id), 'pet.json'), encoding='utf-8') as f:
-                now = json.load(f)
-        except FileNotFoundError:
-            raise PetError(404, 'not found') from None
-        except ValueError:
-            now = {'state': 'queued'}
+        with self.lock:  # with one()'s end, so one just read is never taken for one lost
+            try:
+                with open(os.path.join(self.folder(pet_id), 'pet.json'), encoding='utf-8') as f:
+                    now = json.load(f)
+            except FileNotFoundError:
+                raise PetError(404, 'not found') from None
+            except ValueError:
+                now = {'state': 'queued'}
+            if now.get('state') in ('queued', 'working') and pet_id not in self.here:
+                now = {'state': 'failed', 'why': WHY['host']}  # the host started again while it waited: the photo is gone
         return {k: v for k, v in now.items() if k in ('state', 'pet', 'why')}
 
     def one(self, pet_id, photo):
         """Read one photo, keep what was read, delete the photo."""
+        end = {'state': 'failed', 'why': WHY['host']}
         try:
             self.write(pet_id, state='working')
             got = self.read(photo)
             if got.get('kind') in ('cat', 'dog'):
                 pet = {'kind': got['kind'], **{k: int(got[k]) for k in ('fur', 'dark', 'light') if isinstance(got.get(k), int) and 0 <= got[k] <= 0xffffff}}
-                self.write(pet_id, state='done', pet=pet)
+                end = {'state': 'done', 'pet': pet}
                 print(f'pet {pet_id[:4]}… a {pet["kind"]}', flush=True)
             else:
-                self.write(pet_id, state='failed', why=WHY.get(got.get('error'), WHY['host']))
+                end = {'state': 'failed', 'why': WHY.get(got.get('error'), WHY['host'])}
                 print(f'pet {pet_id[:4]}… not read: {got.get("error")}', flush=True)
         except Exception as error:  # noqa: BLE001
             print('pet failed:', repr(error), flush=True)
-            try:
-                self.write(pet_id, state='failed', why=WHY['host'])
-            except OSError:
-                pass
         finally:
+            with self.lock:
+                try:
+                    self.write(pet_id, **end)
+                except OSError:
+                    pass
+                self.here.discard(pet_id)
             try:
                 os.remove(photo)
             except OSError:

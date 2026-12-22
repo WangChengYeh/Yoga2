@@ -71,12 +71,17 @@ curl -H "ngrok-skip-browser-warning: 1" https://clad-unreached-thrill.ngrok-free
 玩家在網頁版的建築公司（商店 App 不連主機，沒有這一項）說想要的房子（可以加一張照片），送到這裡：
 - `POST /api/building`：標頭 `X-Building-Id`（16 個小寫十六進位字），body 是 JSON `{ "text": "…", "photo": "JPEG 的 base64" }`（照片可以沒有）。存進 Drive 的 `yoga2/buildings/<ID>/`（`request.json`、`photo.jpg`），在 GitHub 開一個只寫 ID 的 `[蓋樓請求] <ID>` issue（標籤 `building-request`），回 202。描述和照片不上 GitHub。
 - `GET /api/building/<ID>`：`{ "state": "queued" | "building" | "done" | "failed", "why"?, "name"? }`；沒有這個 ID 回 404。
-- `GET /api/building/<ID>/building.zip`：蓋好（`done`）才給。
+- `GET /api/building/<ID>/building.zip`：蓋好（`done`）才給；重做中（有 `version`）給原本那一棟。
+- GitHub 當時不收 issue：請求照樣收下，要開的 issue 記在那一棟的 `unfiled.json`（只有 ID，沒有描述），下一則開得成時、或主機重開時補開。
 
 `state.json` 和 `building.zip` 由 Claude 蓋樓時用 `scripts/building-pack.mjs` 寫進 Drive。拒絕的條件在 `building-rules.json`，每次收請求都重新讀。程式在 `buildings.py`，測試在 `test_server.py` 的 `BuildingTests`。
 
 造型是誰的（issue 1087，`outfit_owners.py`，Claude 的；做 GLB 的 `outfits.py` 是 ChatGPT 的）：`POST /api/outfit` 帶 `X-Player-Id` 就記成那個字串的；`POST /api/outfit/<id>/claim` 讓以前做的認領一次（別人的回 409）；`GET /api/player/<16 位或名字>/outfits` 回 `[{"id","coach"}]`，只列做好的。記在 Drive `yoga2/outfit-owners.json`，不放進造型自己的狀態檔。
 - `GET /api/outfit/<id>/thumb.jpg`：造型的小圖（outfit_thumbs.py，Blender 畫一次，存在 Drive thumbs/）。`POST /api/outfit/<id>/remove`：從主人的清單拿掉（outfit_owners.py，GLB 留著）。
+
+**主機上關著的部分回 503**（建築公司、造型、寵物店：主機啟動時沒有 Drive 資料夾）。App 看到 503 就當主機現在不在，等一下再問；404 只表示「主機開著，但沒有這一個」。
+
+寵物店等著看的照片只在主機這一次執行的暫存資料夾：主機重開後，還沒看的回 `failed`，請人再送一次（和造型一樣）。
 
 ## 公開網址：ngrok（固定）和 Cloudflare 臨時網址，兩條一起開
 

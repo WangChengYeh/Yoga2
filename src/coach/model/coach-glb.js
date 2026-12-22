@@ -28,10 +28,10 @@ async function fetchAgain(name) { const c = coachNow(name); return c?.file ? net
 // (issue 1107: 「換GLB 不需要退出，可能要久一點」) by the one way app.js puts a coach there, at the start and now (setCoachWearer).
 // Without it (a check of its own) the page starts again with it. checked: one of the app's own files, checked when it was
 // made; loadSavedCoach() looks at every file again anyway. → true: she was changed and the page stays.
-let wearer = null;
+let wearer = null, panel = () => {}; // panel: the 「換教練」 card says who the coach is now, whoever changed it
 export const setCoachWearer = fn => { wearer = fn; };
 export function createCoachSwitch({ store = createCoachStore(), load = loadUploadedAvatar, reload = () => globalThis.location.reload(), wear = () => wearer } = {}) {
-  const put = async () => { const w = wear(); if (w) { await w(); return true; } reload(); return false; };
+  const put = async () => { const w = wear(); if (w) { await w(); panel(); return true; } reload(); return false; };
   return {
     // glb: its bytes, or the file the person picked (read once, here).
     async use(glb, name, { checked = false, before = () => {} } = {}) { const bytes = await glbBytes(glb); if (!checked) await load({ schema: 3, glb: bytes, name }); await store.save(bytes, name); before(); return put(); },
@@ -39,22 +39,23 @@ export function createCoachSwitch({ store = createCoachStore(), load = loadUploa
   };
 }
 
-// The 「換教練」 card: choose a GLB (checked before it is kept), or go back to Luna.
+// The 「換教練」 card: choose a GLB (checked before it is kept), or go back to Luna. current: her name now (null: Luna), or a
+// function that says it: asked again after every change, since the page stays (issue 1107).
 export function setupCoachPanel({ document, store = createCoachStore(), load = loadUploadedAvatar, reload = () => globalThis.location.reload(), current = null } = {}) {
   const $ = id => el(document, id), status = $('coach-glb-status'), change = createCoachSwitch({ store, load, reload });
   const say = text => { if (status) status.textContent = text; };
-  say(current ? `目前教練：${current}${/\.glb$/i.test(current) ? '（你的 GLB）' : ''}。` : '目前教練：Luna（預設）。');
-  if ($('coach-reset')) $('coach-reset').hidden = !current;
+  const show = () => { const name = typeof current === 'function' ? current() : current; say(name ? `目前教練：${name}${/\.glb$/i.test(name) ? '（你的 GLB）' : ''}。` : '目前教練：Luna（預設）。'); if ($('coach-reset')) $('coach-reset').hidden = !name; };
+  show(); if (typeof current === 'function') panel = show;
   $('coach-glb')?.addEventListener('change', async () => {
     const file = $('coach-glb').files?.[0]; $('coach-glb').value = '';
     if (!file) return;
     say(`正在檢查 ${file.name}…`);
     try {
-      await change.use(file, file.name, { before: () => say(`正在換成 ${file.name}…`) }); say(`目前教練：${file.name}（你的 GLB）。`);
+      await change.use(file, file.name, { before: () => say(`正在換成 ${file.name}…`) });
     } catch (error) { say(`不能用這個檔案：${error?.message || error}`); }
   });
   $('coach-reset')?.addEventListener('click', async () => {
-    try { await change.luna({ before: () => say('正在換回 Luna…') }); say('目前教練：Luna（預設）。'); }
+    try { await change.luna({ before: () => say('正在換回 Luna…') }); }
     catch (error) { say(`還原失敗：${error?.message || error}`); }
   });
 }

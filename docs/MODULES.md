@@ -312,7 +312,7 @@
 | `flow/company.js` | 建築公司（issue 1007）：說說想要的房子、加一張照片、送出、看我的街區；在我的街區按一下複製房子的 ID、複製「我的字串」、看別人的房子（輸入字串或 ID，有小圖，按一下加進來）、公開的房子、公開的字串（每個字串蓋了幾棟，按一個看他的房子，issue 1088）、移走一棟（issues 1075、1084）。說的話在描述時當描述（`heard`），送出交給 `flow/my-buildings.js`。 |
 | `flow/my-pets.js` | 寵物店（issue 1220）：上傳自家寵物的照片（只有這台裝置知道的 64 位元 ID）、問主機看懂了沒（`report-server/pets.py` 用 Mac 的 Vision 看出是貓還是狗、毛色）、存在裝置上、哪一隻跟著她（自己的、小鎮的貓狗、不帶）。 |
 | `flow/pet-shop.js` | 寵物店的房間：上傳照片、我的寵物、小鎮的貓狗、不帶寵物；問 `flow/my-pets.js`。 |
-| `flow/my-buildings.js` | 我的街區：送出蓋樓請求（只有這台裝置知道的 64 位元 ID）、問主機蓋好了沒、取回 zip 存在裝置上（`devices/code/bundle.js`）、啟動時把存著的樓加進小鎮（`flow/town-registry.js`）；`take(id)` 用別人給的 ID 先問主機有這一棟，再跟自己的一樣收下；`browse(字串)` 列出那個字串蓋好的房子，沒給字串就是公開清單；`players()` 列出公開的字串；`look(id)` 拿小圖；啟動時替自己以前蓋的房子向主機認領一次（`claim`）；`remove(id)` 從這台裝置移走（Drive 上還在，用 ID 能加回來）；已收下的有新版本就重新取回，蓋好時在空檔重新開始。 |
+| `flow/my-buildings.js` | 我的街區：送出蓋樓請求（只有這台裝置知道的 64 位元 ID）、問主機蓋好了沒、取回 zip 存在裝置上（`devices/code/bundle.js`）、啟動時把存著的樓加進小鎮（`flow/town-registry.js`）；`take(id)` 用別人給的 ID 先問主機有這一棟，再跟自己的一樣收下；`browse(字串)` 列出那個字串蓋好的房子，沒給字串就是公開清單；`players()` 列出公開的字串；`look(id)` 拿小圖；啟動時替自己以前蓋的房子向主機認領一次（`claim`）；`remove(id)` 從這台裝置移走（Drive 上還在，用 ID 能加回來）；已收下的有新版本就重新取回，蓋好時在空檔重新開始；主機沒有它的紀錄時，已收下的照樣留在小鎮。 |
 | `flow/town-registry.js` | 小鎮的名單：關卡、章節、場地、表演、外觀。內建的（產生的 `src/levels/index.js` 等）加上玩家自己的（`addOwn`，id 一律 `own-<8 位十六進位>`，放在「我的街區」：小鎮西邊同一張地圖上的街區，最多 16 棟，issue 1070）。要問有哪些樓的都來這裡問。 |
 | `flow/pause.js` | 暫停：誰按住、哪些事要停（issue 578）。 |
 | `flow/pause-parts.js` | 暫停時停哪些事：她的課、表演和音樂、她的聲音（人說話時聲音不停）、歡呼音樂（#1785 從 app.js 搬出，tests/app-wiring.test.js 真的跑）。 |

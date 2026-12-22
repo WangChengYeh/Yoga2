@@ -25,13 +25,15 @@ export const hostHeaders = base => { try { return /(^|\.)ngrok(-free)?\.(app|dev
 /** #1595: the host's address file gives up after this long, so a café Wi-Fi's sign-in page cannot hold 回報問題 for minutes. */
 export const HOST_READ_MS = 12000;
 /** #1665: how long a request to the host waits for its answer to begin (a slow host, a tunnel that hangs) before 「主機沒有回應」.
- *  Only the wait for the answer: once it begins the clock stops, so a large file taken or a picture sent is never cut off. */
-export const HOST_ANSWER_MS = 60000;
+ *  Only the wait for the answer: once it begins the clock stops, so a large file taken is never cut off. What is sent goes out
+ *  before the answer can begin, so it gets time of its own: SEND_BYTES_MS bytes each millisecond (50 KB a second, a slow phone). */
+export const HOST_ANSWER_MS = 60000, SEND_BYTES_MS = 50;
+const sizeOf = body => Number(body?.size ?? body?.byteLength ?? body?.length) || 0;
 export const NO_ANSWER = '主機沒有回應';
 /** fetch, giving up when no answer has begun within ms (#1665). The one way every request to the host waits. */
 export async function untilAnswer(fetch, url, options = {}, ms = HOST_ANSWER_MS) {
   const stop = typeof AbortController === 'function' ? new AbortController() : null; let late = false;
-  const timer = stop ? setTimeout(() => { late = true; stop.abort(); }, ms) : null;
+  const timer = stop ? setTimeout(() => { late = true; stop.abort(); }, ms + Math.ceil(sizeOf(options.body) / SEND_BYTES_MS)) : null;
   try { return await fetch(url, stop ? { ...options, signal: stop.signal } : options); }
   catch (error) { throw late ? new Error(NO_ANSWER) : error; }
   finally { clearTimeout(timer); }
