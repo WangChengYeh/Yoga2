@@ -98,6 +98,8 @@ Claude Code 的 `/goal` 會讓 Claude 一輪接一輪做下去，直到條件達
 - 所有 issue 先在網頁版修、在瀏覽器驗證，不等手機實測。
 - PR 的 CI 過就合併，不等完整測試（full test）和實機測試；實測放在合併、發版之後，有問題再開新的 PR。
 - 網頁版發版不等完整測試。
+- 完整測試放最後（人 2026-12-22：「全部改完，最後才是完整測試」「快速merge, web release, 整個做完再full test, 瘋狂test」）：修 issue 的時候不跑；所有 issue 都修完、合併、發網頁版之後，才跑一次，而且要徹底測（`scripts/release-test.mjs` 手機和桌面大小、Chrome 和 Safari／WebKit、隨機的人、反覆跑）。發現問題開新的 issue 再修。
+- CI 只跑網頁版（人 2026-12-22：「CI 改動只要web version」）：不在 CI 編譯 iPhone、Mac、Android App，App 在發版時在 Mac 上建置。
 - 修好一則、開了 PR，就接下一則，不等合併。
 - 動手前先看那個檔案有沒有別的 agent 開著的 PR，避免互相蓋掉；別人負責的部分發現問題，開 issue 或交給負責的 agent。
 
