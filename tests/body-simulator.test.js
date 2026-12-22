@@ -17,7 +17,7 @@ at.skin = (n) => skinLow(boneOf(n));   // the trunk and head on their skin, as t
 const sim = (id, t, weightKg = 55) => { pose(t, id, ALL_LESSONS[id].motion(t)); return simulate(at, { floor, weightKg }); };
 const on = (r, re) => r.contacts.filter((c) => re.test(c.bone)).reduce((s, c) => s + c.percent, 0);
 
-test('#1498: one table of her weight and what touches the floor (rig, gravity check, simulator)', () => {
+test('issue 1498: one table of her weight and what touches the floor (rig, gravity check, simulator)', () => {
   assert.deepEqual(RIG_MASS, BODY_MASS); // the same module (loaded once with its ?v= stamp, once without)
   const gravity = readFileSync(new URL('./helpers/gravity.js', import.meta.url), 'utf8');
   assert.match(gravity, /from '..\/..\/src\/coach\/body\/mass\.js'/);
@@ -25,7 +25,7 @@ test('#1498: one table of her weight and what touches the floor (rig, gravity ch
   assert.doesNotMatch(readFileSync(new URL('../src/coach/lesson/rig.js', import.meta.url), 'utf8'), /BODY_MASS = Object\.freeze/);
 });
 
-test('#1498: what each part carries, as bodies do', () => {
+test('issue 1498: what each part carries, as bodies do', () => {
   let r = sim('y1-mountain', 10);
   assert.ok(Math.abs(on(r, /^Left/) - 50) < 10, `mountain: feet about even (${on(r, /^Left/).toFixed(0)} %)`);
   // Her arms a little out from her sides at 10 s: the shoulders hold them (about 20 %); legs and trunk rest on the bones.
@@ -43,7 +43,7 @@ test('#1498: what each part carries, as bodies do', () => {
   assert.ok(on(r, /^Right/) > 95, 'tree: all on the standing foot');
 });
 
-test('#1498: weight is the input: twice the weight, twice the force, the same effort', () => {
+test('issue 1498: weight is the input: twice the weight, twice the force, the same effort', () => {
   const a = sim('y1-warrior-2', 15, 50), b = sim('y1-warrior-2', 15, 100);
   for (let i = 0; i < a.joints.length; i++) {
     assert.ok(Math.abs(b.joints[i].nm - 2 * a.joints[i].nm) < .01 * (1 + a.joints[i].nm), a.joints[i].joint);
@@ -54,7 +54,7 @@ test('#1498: weight is the input: twice the weight, twice the force, the same ef
 
 // Every lesson, all through: the pushes carry her weight, balance it and stay within the mat's grip. Moments a muscle cannot
 // hold (over 100 %) are listed: today only the getting-up from the floor, where she rests on her fingertips (#1498 finding).
-test('#1498: every lesson, all through, the floor carries her and only known moments are over her strength', () => {
+test('issue 1498: every lesson, all through, the floor carries her and only known moments are over her strength', () => {
   const bad = [], over = new Set();
   // Every 3 s and each lesson's last second (getting up), to stay within the quick check's 5 s.
   for (const l of Object.values(ALL_LESSONS)) for (const t of [...Array(Math.floor(l.duration / 3) + 1).keys()].map((k) => k * 3).concat(Math.floor(l.duration) - 3)) {
@@ -70,7 +70,7 @@ test('#1498: every lesson, all through, the floor carries her and only known mom
 
 // #1498 「大腿、手臂出力？膝蓋受力？」: what presses on each joint, against what is measured in people (single-leg stance: the
 // hip about 2.5–3 times the body's weight; squats and lunges: the knee 2–3 times; standing on both: under one).
-test('#1498: what presses on the knees and hips, as measured in people', () => {
+test('issue 1498: what presses on the knees and hips, as measured in people', () => {
   const j = (r, n) => r.joints.find((x) => x.joint === n);
   let r = sim('y1-mountain', 10);
   assert.ok(j(r, '左膝').times < .8 && j(r, '右膝').times < .8, `mountain: knees under her weight (${j(r, '左膝').times.toFixed(1)})`);
@@ -86,7 +86,7 @@ test('#1498: what presses on the knees and hips, as measured in people', () => {
 
 // #1498 「跟訓練中的文字有沒有match?」: which muscles hold a pose, by the body's own axes (bent forward, the hips' extensors hold
 // her, not their flexors): the lesson's 主要訓練 where the simulator can see it.
-test('#1498: the hardest-working muscles match the lessons\' 主要訓練 where weight holds the pose', () => {
+test('issue 1498: the hardest-working muscles match the lessons\' 主要訓練 where weight holds the pose', () => {
   const top = (id, t) => [...new Set(sim(id, t).muscles.map((m) => m.muscle))].slice(0, 4); // the four groups working hardest (left and right are one)
   assert.deepEqual(['腿後肌群', '臀大肌', '豎脊肌'].filter((m) => top('y1-fold', 12).includes(m)), ['腿後肌群', '臀大肌', '豎脊肌'], 'fold: 腿後肌群、下背');
   assert.ok(['臀大肌', '股四頭肌', '豎脊肌'].every((m) => top('y1-squat', 10).includes(m)), `squat: 股四頭肌、臀肌、核心 (${top('y1-squat', 10)})`);
@@ -97,14 +97,14 @@ test('#1498: the hardest-working muscles match the lessons\' 主要訓練 where 
 
 // #1498 「研究是不是還缺什麼模擬」「肌肉的力量模型？」 → A + B + E (the person's choice): what a muscle gives by its joint's angle,
 // the muscles pulled long (伸展), the obliques holding a twist.
-test('#1498 A: a muscle gives less far from its best length (knee extensors best about 65° bent)', () => {
+test('issue 1498 A: a muscle gives less far from its best length (knee extensors best about 65° bent)', () => {
   const a = { knee: [0, 65], hipFlex: [0, 0] };
   assert.ok(byAngle('股四頭肌', a, 0) < .7 && byAngle('股四頭肌', a, 1) === 1, 'straight knee: about 0.6 of its most');
   assert.equal(byAngle('腹直肌', a, 0), 1, 'not known: its most');
   const r = sim('y1-warrior-2', 15), k = r.joints.find((j) => j.joint === '右膝');
   assert.ok(k.percent > 100 * k.nm / (STRENGTH.股四頭肌 * 55) - 1e-9, 'warrior-2 front knee: measured against its strength at that angle');
 });
-test('#1498 B: 伸展 — the muscles a pose pulls long', () => {
+test('issue 1498 B: 伸展 — the muscles a pose pulls long', () => {
   const st = (id, t) => Object.fromEntries(sim(id, t).stretched.map((x) => [x.side + x.muscle, x.percent]));
   assert.ok(st('y1-fold', 12)['左腿後肌群'] >= 90, 'fold: hamstrings');
   const dd = st('y1-down-dog', 20); assert.ok(dd['左腿後肌群'] >= 90 && dd['左小腿後側'] >= 90 && dd['左背闊肌'] >= 50, 'down-dog: hamstrings, calves, lats');
@@ -112,7 +112,7 @@ test('#1498 B: 伸展 — the muscles a pose pulls long', () => {
   assert.ok(st('y1-triangle', 39)['腹斜肌'] >= 60, 'triangle: the side waist');
   assert.ok(Object.values(st('y1-mountain', 1)).every((p) => p < 30), 'mountain, arms down: nothing pulled long');
 });
-test('#1498 E: holding a twist, the obliques; the thigh resting on the calf, not the knee\'s muscles', () => {
+test('issue 1498 E: holding a twist, the obliques; the thigh resting on the calf, not the knee\'s muscles', () => {
   const tw = sim('y1-twist', 9).joints.find((j) => j.joint === '轉身');
   assert.ok(tw && tw.muscle === '腹斜肌' && tw.percent > 15, `twist: the obliques hold it (${tw?.percent.toFixed(0)})`);
   assert.ok(!sim('y1-mountain', 1).joints.some((j) => j.joint === '轉身'), 'facing ahead: no twist');

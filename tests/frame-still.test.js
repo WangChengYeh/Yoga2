@@ -13,7 +13,7 @@ function fakeCanvas(log, name) {
   return { name, width: 640, height: 480, getContext: () => ctx, closest: () => ({ classList: { toggle: (c, on) => on ? classes.add(c) : classes.delete(c) } }), classes };
 }
 
-test('#1505: the skeleton is drawn on the picture it was found in, not the live one', () => {
+test('issue 1505: the skeleton is drawn on the picture it was found in, not the live one', () => {
   const log = [], screen = fakeCanvas(log, 'screen'); let n = 0, time = 0;
   const overlay = createPoseDebugOverlay({ canvas: screen, enabled: () => true, now: () => time, makeCanvas: () => fakeCanvas(log, `kept${n++}`) });
   const video = { videoWidth: 640, videoHeight: 480, picture: 'A' };
@@ -34,7 +34,7 @@ test('#1505: the skeleton is drawn on the picture it was found in, not the live 
   overlay.refresh(5000); assert.ok(!screen.classes.has('camera-still'));
 });
 
-test('#1505: a skeleton only takes its own picture', () => {
+test('issue 1505: a skeleton only takes its own picture', () => {
   assert.equal(frameStill({ at: 5 }, { capturedAt: 6 }), null);
   assert.deepEqual(frameStill({ at: 5 }, { capturedAt: 5 }), { at: 5 });
   const session = readFileSync(new URL('../src/devices/body-camera/session.js', import.meta.url), 'utf8');

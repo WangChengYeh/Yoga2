@@ -5,6 +5,10 @@
 // player's words or photo is never asked for, fetched or loaded, so those rooms need no host: the 建築公司 says that new
 // buildings come with an update of the app, the Cosplay 館 has the coaches and clothes the app brings, the 寵物店 the town's
 // cats and dogs. Only the web page has all of it. The one rule; my-buildings.js, my-pets.js, the rooms and app.js ask here.
+// What the person imports from the device (2026-12-22, #1656): an app may import and export the person's own coach GLB and
+// course pack; they stay on the device (IndexedDB), are never sent to the host or any server or shared, are never fetched
+// from an address, and a course pack is data only. A coach the host made (我的造型, kept by an app before 0.19.114) is not
+// put on at the start (coach-glb.js loadSavedCoach hostMade). Checked by tests/store-local-import.test.js.
 /** True where nothing made for one player is taken (devices/platform: appOf()). */
 export const noCustom = app => Boolean(app); // appOf(): 'ios', 'android', 'mac', 'windows'; the web page has none
 

@@ -8,14 +8,14 @@ import { visible, REQUIRED_POINTS } from '../src/coach/watch/pose-rules.js';
 import { inFrameDigit, missingJoints } from '../src/coach/watch/pose-score.js';
 import { framingHint, partNames } from '../src/coach/watch/framing-hint.js';
 
-test('#1505: one rule for a seen joint', () => {
+test('issue 1505: one rule for a seen joint', () => {
   const samples = [{ x: .5, y: .5, visibility: .9 }, { x: 1.02, y: .5, visibility: .9 }, { x: .5, y: -.01, visibility: .99 }, { x: .5, y: .5, visibility: .6 }, { x: .5, y: .5, visibility: .9, presence: .5 }, null];
   for (const p of samples) { assert.equal(visible(p), usableJoint(p), JSON.stringify(p)); assert.equal(skeletonRule(p), usableJoint(p), JSON.stringify(p)); }
   assert.equal(usableJoint({ x: 1.02, y: .5, visibility: .99 }), false, 'just outside the picture: not seen');
   assert.equal(usableJoint({ x: .98, y: .5, visibility: .99 }), true);
 });
 
-test('#1505: the 在鏡頭 number and the hint agree, frame by frame', () => {
+test('issue 1505: the 在鏡頭 number and the hint agree, frame by frame', () => {
   let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   for (let n = 0; n < 2000; n++) {
     const points = Array.from({ length: 33 }, () => ({ x: rnd() * 1.2 - .1, y: rnd() * 1.2 - .1, visibility: rnd() < .8 ? .7 + rnd() * .3 : rnd() * .6 }));
@@ -30,7 +30,7 @@ test('#1505: the 在鏡頭 number and the hint agree, frame by frame', () => {
 
 // The person's phone (2026-12-21): 在鏡頭 5 — both shoulders seen — while the words said 「看不到…肩膀…」. The words came
 // from the steadied observation, frames behind the number. Framing words are this frame's, like the number.
-test('#1505: framing words are this frame\'s, like the 在鏡頭 number', async () => {
+test('issue 1505: framing words are this frame\'s, like the 在鏡頭 number', async () => {
   const { PoseEvaluationEngine } = await import('../src/coach/watch/pose-evaluation.js');
   const { poseSample } = await import('./helpers/pose-samples.js');
   const { courseFrame } = await import('../src/coach/lesson/course.js');
@@ -50,7 +50,7 @@ test('#1505: framing words are this frame\'s, like the 在鏡頭 number', async 
   assert.match(framingNow(stable, engine.raw).message, /看不到|看不清楚/);
 });
 
-test('#1505: framingNow takes this frame\'s framing words over held ones', async () => {
+test('issue 1505: framingNow takes this frame\'s framing words over held ones', async () => {
   const { framingNow } = await import('../src/coach/watch/framing-hint.js');
   const held = { code: 'uncertain', message: '看不到左手、肩膀：往後退一步', kind: 'setup', status: 'unknown' };
   assert.equal(framingNow(held, { code: 'matched', message: '很好，保持', kind: 'observed', status: 'matched' }).message, '很好，保持');

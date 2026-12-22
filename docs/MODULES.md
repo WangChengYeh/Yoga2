@@ -31,14 +31,14 @@
 
 四條規則：
 
-1. **只能往下叫，而且只能叫下一層。** 第 2 層要出聲，叫第 1 層的「聲音輸出」；不可以自己 `new Audio()` 或碰 `speechSynthesis`。第 3 層要教練暫停，叫暫停模組，由它通知第 2 層；不可以自己去停音樂。
+1. **只能往下叫，不能往上叫。** 測試擋的就是這條（`tests/layers.test.js`）。跨過一層往下叫（例如流程層直接用 `devices/display/dom.js`）現在還有八十多處，允許，但新的程式先叫下一層。第 2 層要出聲，叫第 1 層的「聲音輸出」；不可以自己 `new Audio()` 或碰 `speechSynthesis`。第 3 層要教練暫停，叫暫停模組，由它通知第 2 層；不可以自己去停音樂。
 2. **往上只用「通知」。** 下層不認識上層。下層發生的事（一句話講完了、手指拖了多少、相機斷了）用建立時傳進來的函式或事件往上報。
 3. **第 0 層只出現在第 1 層。** `AudioContext`、`speechSynthesis`、`SpeechRecognition`、`getUserMedia`、`addEventListener('pointer…')`、`renderer`、`visualViewport`、`navigator.gpu`、`__yoga2NativeLLM` 這些字，只可以寫在裝置層的檔案裡。這一條可以用程式檢查（見「怎麼守住」）。
 4. **一件事一套邏輯，不留例外**（issue 907，人：「不該有例外」「各種module 都要用一套邏輯，不然bug 清不完」）。哪一層都一樣，見下面的「一件事一套邏輯」。
 
 ## 第 1 層：裝置層的模組群
 
-每個模組群放在 `src/devices/<名字>/`，對外只有一個 `index.js`。下面的介面表是設計時的目標，寫的是「這件事歸它管」；實際的函式名字以資料夾裡的 `index.js` 為準，現在做到哪裡寫在「狀態」那一段。
+每個模組群放在 `src/devices/<名字>/`；`src/devices/` 最上層不放檔案，測試會擋（#1667）。幾個裝置共用的（意願／系統／需要、開發者選項、權限被拒之後、存檔的 App 橋、平台判斷 `isIOS`／`isPhone`／`appOf`）在 `devices/platform/`。App 的橋（`messageHandlers`、`Yoga2…Native`）和讀 userAgent 判斷平台，只能寫在 `devices/` 裡，測試會擋。目標是對外只有一個 `index.js`；現在別的模組直接引用資料夾裡的檔案（例如 `display/dom.js`）還有六十多處，允許，新的程式優先用 `index.js`。下面的介面表是設計時的目標，寫的是「這件事歸它管」；實際的函式名字以資料夾裡的 `index.js` 為準，現在做到哪裡寫在「狀態」那一段。
 
 ### 聲音輸出 `devices/sound-out`
 
@@ -91,6 +91,8 @@
 
 **手機的聲音一次只給一個**（issue 768）：iPhone 上教練開口時，系統會把配樂的時鐘停掉（`interrupted`）。`music.js` 在她說完之前不叫醒它（`talking()`），要叫醒也先等 0.4 秒安靜（點選項那一下會同時叫醒配樂和讓她開口，issue 775），點螢幕、`wish.js`、啦啦隊音樂也都經過同一個 `wake()`；說完後配樂從表演當下的時間接著放。一句話的結束事件一直沒來時，`speaker.js` 等大約兩倍的時間就當作說完（`end-lost`，會記在回報包），不重說，後面的台詞照常。
 
+另外：`sha256.js`（一段一段算 SHA-256：下載的模型 8 MB 一次讀，手機不必把 0.5 GB 整個放進記憶體，#1596）。
+
 ### 麥克風 `devices/mic`
 
 **聲音的三條規則**（人 2026-12-15：「麥克風一直開、看到人開口、才看麥克風輸入、麥克風輸入會停止聲音輸出（避免兩邊同時）」），寫在 `devices/mic/rules.js`，是麥克風和聲音輸出之間唯一的約定：
@@ -113,7 +115,7 @@
 
 **狀態：完成（步驟 2）。** 現在是 `src/devices/mic/`：`index.js`（`createMic()` 給出辨識器，是 `src/` 裡唯一提到 `SpeechRecognition` 的地方）、`listener.js`（開始、重開、讀辨識結果；雜音、嘴巴沒動、回音都在這裡濾掉）、`echo.js`（記住教練剛說的話，比對聽到的是不是回音）。`listener.js` 和 `echo.js` 也是「對話」的方法，和它共用狀態。
 
-還沒做的：相機和麥克風「要不要開」的意願（`devices/media-wish.js`、`flow/default-media.js`）兩個裝置共用，留在原處，步驟 6 手機相機時一起整理；`hold` / `release` 的介面還沒有（表演放音樂時暫停聆聽現在由 `coach/talk/voice-panel.js` 做）。
+還沒做的：相機和麥克風「要不要開」的意願（`devices/platform/media-wish.js`、`flow/default-media.js`）兩個裝置共用，留在原處，步驟 6 手機相機時一起整理；`hold` / `release` 的介面還沒有（表演放音樂時暫停聆聽現在由 `coach/talk/voice-panel.js` 做）。
 
 ### 顯示 `devices/display`
 
@@ -131,6 +133,8 @@
 
 畫面上的具名位置（字幕、標題、分數、提示、選項）已經獨立成「上下兩列」`devices/bars`，見下面那一節。版面的邊界量測（`observeStageInsets`）在場景鏡頭的 `framing.js`。
 
+另外：`awake.js`（上課、看表演時螢幕不要睡：網頁用 Wake Lock，App 叫自己的橋）、`motion.js`（人的「減少動態效果」只在這裡讀：鏡頭直接切換、不滑過去，#1600）。
+
 ### 觸控 `devices/touch`
 
 | 介面 | 用途 |
@@ -142,6 +146,8 @@
 **狀態：第一部分完成（步驟 4）。** 現在是 `src/devices/touch/`：`index.js`（`onDocument()`：整個頁面的點擊、按下、按鍵；`onStageTap()`：點 3D 畫面，換成 −1…1 的座標；`touched()`）、`camera-gestures.js`（轉動和縮放畫面，每個地方同一套）、`live-input.js`（即時遊戲的左右拖曳和方向鍵）。指標、滾輪、觸控事件和整頁的點擊／按鍵在 `src/` 裡只出現在這個資料夾。
 
 畫面上的手指只有一個入口：`createStageGestures()`（人 2026-12-15：「往上下移，移動多少以上才是移，往左移也是，如果移動太少，就是點擊」）。手指左右、上下都沒超過 `MOVE`（20 像素）就是點擊，後面的鏡頭和手勢完全看不到移動；超過了才從那一刻交給它們。每個手勢都記進回報包（`touch`：點、拖、縮放，移多少、多久、幾根手指）。單一主人：`createStageOwner(who)`。畫面上的手指現在歸誰，和場景鏡頭跟隨的來源是同一個答案（`lesson`、`map`、`show`、`kitten`）；手指只改「人的調整量」，再由現在的來源畫出來，所以一次拖動不會同時動到兩樣東西。個別按鈕的 `click` 屬於顯示它的模組。
+
+另外：`taps.js`（什麼算一下點、什麼算雙擊：一根手指、在 `TAP.px` 和 `TAP.ms` 之內放開；所有數點擊的地方都問這裡，issue 663）。
 
 ### 場景鏡頭 `devices/stage-camera`
 
@@ -166,6 +172,8 @@
 
 **點 3D 的順序**（`app.js` 的 `onTap` 一處決定）：選單 → 開著的車子鏡頭 → Luna（`coach/model/outfit.js`，連點 7 下換衣服）→ 貓咪（`coach/roam/kitten-look.js`）→ 計程車（`coach/roam/car-cameras.js`）→ 計程車站牌（`coach/roam/taxi-stops.js`）→ 關卡的門和地面。每個模組自己說「這一下是不是我的」。
 
+另外：`adjust.js`（人自己轉、拉、縮放了鏡頭多少，一處記著；換場景時歸零，issue 305、710）。
+
 ### 手機相機 `devices/body-camera`
 
 看人的那台相機（和場景鏡頭無關，名字要分清楚）。
@@ -178,7 +186,7 @@
 
 **狀態：完成（步驟 6）。** 現在是 `src/devices/body-camera/`：`index.js`（`createBodyCamera()`：瀏覽器給的相機、頁面是否安全、支不支援）、`session.js`（原 `camera-session.js`：開關、幀率、相機斷線、把畫面交給姿勢模型）。`getUserMedia`、`mediaDevices`、`enumerateDevices`、`applyConstraints` 只出現在這個資料夾。
 
-沒有搬的：相機和麥克風「要不要開」的意願（`devices/media-wish.js`、`flow/default-media.js`）兩個裝置共用，屬於流程；`devices/stage-camera/camera-settings.js` 同時存相機幀率和場景鏡頭的遠近（同一個儲存鍵），留在上層當設定。
+沒有搬的：相機和麥克風「要不要開」的意願（`devices/platform/media-wish.js`、`flow/default-media.js`）兩個裝置共用，屬於流程；`devices/stage-camera/camera-settings.js` 同時存相機幀率和場景鏡頭的遠近（同一個儲存鍵），留在上層當設定。
 
 ### 顯示卡 `devices/gpu`
 
@@ -239,7 +247,7 @@
 - 上面一條的內容，由左到右：分數（在鏡頭、像教練，兩個小數字）、麥克風、相機、聲音、地圖／瑜伽館（圖示）、選單。
 - 下面一條是一張卡、兩行、高度固定：上一行是訊息（提示、表演的字幕、過關的分數），下一行是標題和按鈕（課程是「課程＋開始帶練」，關卡的課是「第 N 關＋…」，表演是「關卡名＋暫停／跳過」）。訊息行沒有字時也留著，3D 畫面不會因為提示出現或消失而跳動。
 - 圖示優先於文字；文字留給螢幕閱讀器。
-- 每個裝置有三件事，分開管（`devices/media-wish.js`）：
+- 每個裝置有三件事，分開管（`devices/platform/media-wish.js`）：
 
 | | 是什麼 | 誰改 |
 |---|---|---|
@@ -269,7 +277,8 @@
 | `coach/show/` | `player.js`（播放一場表演）、`show-rig.js`（表演時接管教練的骨架）、`way-back.js`（鏡頭往後最遠到哪面牆）、`walk-aside.js`（表演中點地上，她走過去再走回來，issue 1298）；表演內容在 `shows/`，共用工具在 `show-kit/` |
 | `coach/roam/` | `play-mode.js`（地圖上的教練）、`pet-follow.js`（她的寵物跟著她走：在她左後方，她走牠走、她停牠坐下看她；issue 1220）、`play-motion.js`（走、轉、跳、舞的姿勢）、`play-world.js`、`play-decor.js`、`level-layout.js`（小鎮的街道和建築位置）、`tree-look.js`（所有樹、樹叢、山上植物的樹葉和樹皮，issue 1188）、`town-look.js`（小鎮的樣子：草地、影子、樹叢、天空）、`town-garden.js`（櫻花樹和花瓣、彩旗燈串、路口的拼花地磚）、`road.js`（ㄇ 形馬路）、`play-car.js`（計程車）、`car-cameras.js`（九宮格：八個自駕鏡頭和看駕駛的鏡頭）、`taxi-driver.js`（車裡和駕駛）、`taxi-stops.js`（兩個站牌）、`taxi-ride.js`（坐計程車：從點站牌到下車，只有它管）、`mountains.js`（山壁）、`hill.js`（鐵塔的山：路怎麼走、多高、山頂在哪）、`hill-road.js`（把那條路畫出來）、`play-kittens.js`（小鎮和瑜伽館的貓）、`kitten-look.js`（點貓，從教練的眼睛看）、`tap-box.js`（手指有沒有點到小鎮裡的東西） |
 | `coach/talk/` | `voice-panel.js`、`voice-session.js`（一段對話）、`voice-controls.js`、`voice-intents.js`（聽到的話是什麼意思）、`coach-tools.js`、`local-ai.js`（要問語言模型什麼）、`coach-context.js`、`coach-background.js`、`hint-manager.js`、`hint-speech.js` |
-| `coach/watch/` | `pose-*.js`（相機看到的姿勢、分數、規則，含它的 worker）、`framing-hint.js`（手機要往哪移）、`skeleton.js`、`mouth.js`、`mouth-activity.js` |
+| `coach/watch/` | `seen.js`（一個關節什麼時候算看到：在鏡頭數字、像教練分數、取景提示、姿勢檢查用同一條，#1505）、`debug-view.js`（相機／骨架除錯畫面什麼時候開、關，選單可以強制打開，issue 1421）、`pose-*.js`（相機看到的姿勢、分數、規則，含它的 worker）、`framing-hint.js`（手機要往哪移）、`skeleton.js`、`mouth.js`、`mouth-activity.js` |
+| `coach/body/` | `mass.js`（她的體重和哪些部位可以落地：骨架的重心、重力檢查都用這張表）、`simulator.js`（身體模擬器：姿勢停住時每個部位承受多少重量、哪些肌肉在用力，issue 1498）、`effort.js`（「現在主要用到的肌肉」，給提示列） |
 | `coach/model/` | `coaches.js`（有哪些教練、現在叫什麼）、`glb-avatar.js`、`glb-file.js`（檢查一個模型檔）、`coach-glb.js`（換教練；讀不到就重新下載）、`coach-store.js`（存在瀏覽器；`glbBytes`：模型在記憶體裡一律是位元組，Blob 只有人自己選的檔案，進門時讀一次，issue 1100）、`clothes.js`（穿哪件衣服、哪條褲子：只有它決定、下載、記住，哪位教練來都穿上）、`wear.js`（布料怎麼貼在身上：照每位教練的骨架量身，一件衣服＝一張布料圖＋幾個尺寸，`AT_LEAST` 是最少要遮住的範圍；著色器在她第一次畫出來之前就準備好，換衣服不重新編譯）、`outfit.js`（Luna 的運動裝）、`head-tilt.js`（檢查用：頭仰幾度） |
 
 表演共用的工具（`src/show-kit/`）：
@@ -294,8 +303,8 @@
 | `flow/play-levels.js`、`play-levels-state.js` | 關卡流程：地圖 → 進場 → 表演 → 上墊 → 上課 → 結果。只決定順序和每一步要叫誰；規則是純函式。 |
 | `flow/level-venue.js`、`place-behind.js`（她身後的天空、霧、光，鏡頭最遠退到哪）、`curtain.js`（換場的黑幕）、`level-door.js`、`level-panel.js`、`level-gates.js`、`level-buildings.js`（樓本身一棟一個檔，在 `src/buildings/`）、`level-prefetch.js`、`level-progress.js`、`level-course.js` | 關卡用到的零件：場地載入和預熱、開門、上下兩條裡關卡的字和按鈕（只畫不決定）、地圖上的建築、預先下載、進度、這一關教哪一課。關卡內容在 `levels/`、場地在 `venues/`。 |
 | `flow/wardrobe.js` | Cosplay 館：可以當教練的有誰（名單在 `coach/model/coaches.js`），點了就下載（`devices/net`），在原地換上，不重新開始（issue 1107「換GLB 不需要退出，可能要久一點」）。Cosplay 館會場（`venues/cosplay.js`）的人和名牌，在教練換成別人時重畫（衣櫥的 `people().whenChanged`，issue 1126）。換教練這件事只有 `coach/model/coach-glb.js` 的 `createCoachSwitch` 做，「換教練」卡片和「我的造型」也用它；放上舞台只有一個做法：`app.js` 的 `wearCoach`，開始時和每次換教練都用它（先拿掉、釋放舊的那個，一支手機只放一個教練，再放上存著的 GLB 或 Luna），由 `setCoachWearer` 交給 `coach-glb.js`。「換衣服」「換褲子」是同一條面板的另外兩頁，穿脫都交給 `coach/model/clothes.js`；「我的造型」那一頁交給 `flow/my-outfit.js`，這支手機做過的每一套都列在那一頁（issue 1118「我有做GLB怎麼沒得選」：`yoga2.my-outfits.v1`，最多 12 套，最新的在前），點一下就從主機用 ID 拿回來、在原地換上；主機沒有了就從清單拿掉。 |
-| `devices/developer.js` | 開發者選項：哪些選單項目是開發者的（效能、強制開相機骨架、AI 上下文、原始診斷），只在開關打開時顯示；App 預設關、網頁預設開，記住人的選擇（#1577）。 |
-| `devices/permission-help.js` | 權限被拒之後：每種 App 要到哪裡把相機、麥克風打開（`whereToAllow`），能開的就直接開設定頁（iPhone、Android：`openSettings`）。相機和麥克風按鈕、相機和語音的訊息都問這裡（#1588）。 |
+| `devices/platform/developer.js` | 開發者選項：哪些選單項目是開發者的（效能、強制開相機骨架、AI 上下文、原始診斷），只在開關打開時顯示；App 預設關、網頁預設開，記住人的選擇（#1577）。 |
+| `devices/platform/permission-help.js` | 權限被拒之後：每種 App 要到哪裡把相機、麥克風打開（`whereToAllow`），能開的就直接開設定頁（iPhone、Android：`openSettings`）。相機和麥克風按鈕、相機和語音的訊息都問這裡（#1588）。 |
 | `devices/net/player.js` | 玩家字串（issue 1084）：這台裝置一個 16 位十六進位的字串，做一次就記住。字串也可以是名字（例如 `gkmike`，人說「gkmike 就是string」）：只有 Claude 打包別人的房子時在主機的 `owner.json` 寫上，裝置不能用名字送出或認領；查的時候兩種一樣（`player.js` 的 `stringOf`，房子和造型都用它）。換手機或多一支手機用「綁定碼」（人：「做「綁定碼」功能」）：舊的那支在我的街區按「綁定新手機」，主機給一個 6 位數、10 分鐘內有效、只能用一次的碼（`buildings.py` `pair_code`，只放在記憶體）；新的那支按「輸入綁定碼」，就改用同一個字串（`player.js` `usePlayer`），那個字串的房子也搬進來，然後重新開始。碼錯太多次（每個位址一小時 8 次）就擋下。裝置的字串也可以取一個名字（人說「My string is cywang」）：主機 Drive 上的 `buildings/names.json`（名字 → 一串或好幾串 16 位字串，Claude 手動寫），用名字或原字串查到的一樣，公開清單和「我的字串」顯示名字。每一棟在街區裡有自己固定的一塊地（人：「新房子就是選一個空地蓋」，選「自動挑空地，已蓋好的不動」）：`my-buildings.js` 給新的一棟第一塊空地，移走一棟就留下空地，沒蓋成的不占地；`level-layout.js` `lotsOf` 是地的固定順序，`gateSpots` 依 `{ lot }` 放。在別人的清單上按一棟（issue 1104「改成：第一次加進來，第二次才走過去」）：第一次加進來，人留在原地；下載好之後再按同一棟，才走過去。新的一棟下載好就直接加進小鎮（`my-buildings.js` `bring` → `town-registry.js` `addOwn` → `play-levels.js` `grown()` 重排關卡、重畫地圖），不重新開始；只有已經在小鎮裡的那一棟換新版本，才等空檔重新開始。打包時 `owner.json` 也可以寫 `core`：這一棟是小鎮裡哪一關的複本（gkmike 的三棟，人說「這三棟先在core 內」）；還在小鎮裡時，清單上按它是走過去，不另加一棟。`host.js` 送主機的每個請求都帶 `X-Player-Id`，主機靠它知道房子、教練是誰的；給朋友後，朋友能列出來挑。只能列，不能刪或改。 |
 | `flow/my-outfit.js` | 我的造型（客製化）：存教練的參考圖、選一張圖上傳給主機、記住這次的隨機碼、問主機好了沒、做好就取回 GLB 換上。跟主機講話只經過 `devices/net/host.js`，選圖只經過 `devices/display/pick-picture.js`。主機那一邊是 `report-server/outfits.py` 和 `scripts/outfit-job.mjs`（ChatGPT 的）。造型是誰的（issue 1087）：上傳時帶的 `X-Player-Id` 由 `report-server/outfit_owners.py`（Claude 的）記在 Drive 的 `outfit-owners.json`；這支手機以前做的，進 Cosplay 館時自動認領一次（`claim`）。Cosplay 館 → 我的造型 →「看別人的造型」輸入字串（或名字），列出那個字串做好的造型（`browse`，`GET /api/player/<字串>/outfits`），按一下就穿上，也加進這支手機的我的造型，但不算這支手機做的（不認領）。主機上這個字串（和它的名字）的造型也會補進來。每一套的小圖（issue 1147）由 `report-server/outfit_thumbs.py`（Claude 的）用 Blender 畫一次、存在 Drive 的 `thumbs/`，App 經 `host.take` 一張一張拿、存在手機上（`picture`）；「移除造型」（issue 1146，`remove`）只從清單拿掉，記在手機和主機的 `outfit-removed.json`，GLB 留著。 |
 | `flow/rooms.js` | 可以走進去選東西的房間（Cosplay 館、建築公司）：哪一關的房間就問哪一個，介面一樣（底下那條面板、點的和說的都可以）。 |
@@ -313,7 +322,7 @@
 | `flow/early.js` | 網頁第一個跑的程式：App 還在下載時就先要教練的模型。 |
 | `flow/menu.js` | ⋯ 選單：打開時按住暫停；Tour 按鈕（從第 1 關瑜伽館開始，每一關走一次）。 |
 | `flow/ai-for-yoga.js` | AI 只在練瑜伽時開（issue 1189）：在瑜伽館，或小鎮關卡正在教課；其他時候（小鎮、關卡的秀）關掉 AI，App 放掉模型，顯示卡記憶體留給 3D；回到瑜伽再載入。語音面板每次載入 AI 都先問這裡。 |
-| `flow/default-media.js` | 開機和回到 App 時，照人的意願去要相機、麥克風、聲音（規則在 `devices/media-wish.js`）。 |
+| `flow/default-media.js` | 開機和回到 App 時，照人的意願去要相機、麥克風、聲音（規則在 `devices/platform/media-wish.js`）。 |
 | `flow/report-panel.js`、`report-core.js`、`save-file.js`、`pack-panel.js` | 回報問題、存檔、課程包。 |
 | `logs/` | 紀錄：`runtime-log`、`failure-log`、`activity-log`、`memory-diagnostics`、`task-performance`。另有 `task-performance-panel.js`（選單裡的效能數字）。只有 `app.js` 建立它們，下層用傳進去的函式（`onRuntime`、`onFailure`）寫。 |
 
@@ -329,7 +338,7 @@
 src/app.js        第 4 層  接線、開機順序、主迴圈、唯一的 dispatch
 src/flow/ logs/   第 3 層  流程、紀錄
 src/coach/        第 2 層  lesson · show · roam · talk · watch · model（內容：courses/ shows/ show-kit/）
-src/devices/      第 1 層  sound-out · mic · bars · display · touch · stage-camera · body-camera · gpu · ai · net · code
+src/devices/      第 1 層  sound-out · mic · bars · display · touch · stage-camera · body-camera · gpu · ai · net · code · platform
 ```
 
 - 第 0 層的東西（Web Audio、`speechSynthesis`、`SpeechRecognition`、`getUserMedia`、指標事件、`camera` 的寫入、`renderer`、找元素、`webglcontextlost`、`navigator.gpu`、原生 AI 的橋）都只出現在它的裝置資料夾裡，各有一條測試。
@@ -353,7 +362,7 @@ src/devices/      第 1 層  sound-out · mic · bars · display · touch · sta
 | 6a | **顯示卡**：圖片上限、用量、做完了沒、排程 → `devices/gpu`；`onContext()`、`createLedger()` | **完成**（把關在步驟 11） |
 | 6b | **AI**：選擇、原生橋、瀏覽器模型、worker、模型清單 → `devices/ai` | **完成**（`coach/talk/local-ai.js` 的兩半留到步驟 7 後拆） |
 | 7 | **拆 `flow/play-levels.js`**：表演播放 → `coach/show/player.js`，地圖鏡頭 → `devices/stage-camera/map-view.js`，面板 → `flow/level-panel.js`，場地載入 → `flow/level-venue.js`，開門 → `flow/level-door.js`；剩下的是流程 | **完成**（858 → 514 行） |
-| 8 | **`app.js` 只剩接線和主迴圈**：瑜伽課的畫面 → `coach/lesson/panel.js`，步調（排程、自動降載、設定、像素比）→ `devices/gpu/pacing.js`，選單和 Demo → `flow/menu.js`，上課視角 → `devices/stage-camera/practice-view.js`，載入畫面 → `devices/display/loading-screen.js` | **完成**（519 → 356 行：接線、開機順序、主迴圈、唯一的 `dispatch`） |
+| 8 | **`app.js` 只剩接線和主迴圈**：瑜伽課的畫面 → `coach/lesson/panel.js`，步調（排程、自動降載、設定、像素比）→ `devices/gpu/pacing.js`，選單和 Demo → `flow/menu.js`，上課視角 → `devices/stage-camera/practice-view.js`，載入畫面 → `devices/display/loading-screen.js` | **完成**（519 → 356 行；2026-12-22 又長到 495 行，多的是 App 和網頁分流、權限、AI 下載的接線：接線、開機順序、主迴圈、唯一的 `dispatch`） |
 | 9 | **AI 拆兩半**：`devices/ai/runner.js`（載入、送出、取消、逾時、這台手機失敗過什麼）和 `coach/talk/local-ai.js`（要問什麼） | **完成** |
 | 10 | **每一層一個資料夾**：63 個檔搬進 `flow/`、`coach/…`、`logs/`、`devices/`；分層規則改成依資料夾檢查 import | **完成** |
 | 11 | **裝置的介面收齊**：鏡頭 `follow(來源)` 和 `as(名字)`、觸控的單一主人、顯示的具名位置 `slots`、聲音一個 AudioContext、顯示卡記帳有上限並影響下一次載入 | **完成** |

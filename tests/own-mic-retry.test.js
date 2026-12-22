@@ -6,7 +6,7 @@ import { existsSync, mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-test('#1670 (4): one refusal of the app sound lasts a few rounds, then the app tries again', t => {
+test('issue 1670 (4): one refusal of the app sound lasts a few rounds, then the app tries again', t => {
   const sb = readFileSync('android/app/src/main/java/io/github/wangchengyeh/yoga2/SpeechBridge.java', 'utf8');
   assert.doesNotMatch(sb, /ownMicRefused/);
   assert.equal(sb.match(/ownMicRetry\.refused\(\)/g)?.length, 2, 'both refusals (4 s guard, error before ready) count');

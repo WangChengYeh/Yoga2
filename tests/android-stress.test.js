@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-test('#1651: the Android stress run stays in the app, lets nothing leave it, and reports crashes, ANRs, restarts, memory and failures', () => {
+test('issue 1651: the Android stress run stays in the app, lets nothing leave it, and reports crashes, ANRs, restarts, memory and failures', () => {
   const s = readFileSync(new URL('../scripts/android-stress.mjs', import.meta.url), 'utf8');
   assert.match(s, /monkey -p \$\{PKG\} [^`]*--pct-syskeys 0/, 'taps inside the app only');
   assert.match(s, /KEYCODE_HOME/); assert.match(s, /MINUTES = Number\(arg\('minutes', 30\)\)/);
@@ -15,7 +15,7 @@ test('#1651: the Android stress run stays in the app, lets nothing leave it, and
   assert.match(s, /VOLUME = Number\(arg\('volume', 0\)\)/, 'quiet by default'); assert.match(s, /putVolumeBack\(\);\n/, 'volume put back at the end');
 });
 
-test('#1651: the lesson recorded on the phone becomes a frame every 2 s, in one tall picture', () => {
+test('issue 1651: the lesson recorded on the phone becomes a frame every 2 s, in one tall picture', () => {
   const s = readFileSync(new URL('../scripts/android-lesson-video.mjs', import.meta.url), 'utf8');
   assert.match(s, /screenrecord --time-limit/); assert.match(s, /fps=0\.5/); assert.match(s, /tile=5x/); assert.match(s, /L\.yoga\(\)/); assert.match(s, /volume --stream 3 --set 0'\); process\.on\('exit', putVolumeBack\)/, 'quiet while recording');
   const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).scripts;

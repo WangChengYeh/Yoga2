@@ -89,11 +89,15 @@ try {
   const ws = new WebSocket(target.webSocketDebuggerUrl); await new Promise((ok, no) => { ws.addEventListener('open', ok, { once: true }); ws.addEventListener('error', no, { once: true }); });
   let id = 0; const waiting = new Map();
   let pageGone = '', navigations = 0;
+  // Why the page went (it starts itself again after a code file failed: devices/code restart): the reason and the last
+  // failures it kept are still there on the page that came back (sessionStorage, localStorage).
+  const whyWent = () => send('Runtime.evaluate', { expression: `JSON.stringify({resume:sessionStorage.getItem('yoga2.resume'),failures:(JSON.parse(localStorage.getItem('yoga2.failures.v1')||'{}').failures||[]).slice(-4).map(f=>({at:f.at,module:f.module,code:f.code,stage:f.stage,error:f.error&&String(f.error.message||f.error.name||'').slice(0,200)}))})`, returnByValue: true })
+    .then(r => console.log(`  why: ${r.result?.result?.value}`), () => {});
   ws.addEventListener('message', e => {
     const m = JSON.parse(e.data); if (m.id) waiting.get(m.id)?.(m);
     // A page gone under a check is said as what it was: the tab crashed, or it went to another address (and which).
     if (m.method === 'Inspector.targetCrashed') { pageGone = 'the tab crashed (renderer gone; memory?)'; console.log(`page gone: ${pageGone}`); }
-    if (m.method === 'Page.frameNavigated' && !m.params.frame.parentId) { const to = m.params.frame.url; if (navigations++ > 0) { pageGone = `the page went to ${to}`; console.log(`page went to ${to.replace(/^https?:\/\/[^/]+/, "")} (after: ${lastCheck})`); } }
+    if (m.method === 'Page.frameNavigated' && !m.params.frame.parentId) { const to = m.params.frame.url; if (navigations++ > 0) { pageGone = `the page went to ${to}`; setTimeout(whyWent, 3000); console.log(`page went to ${to.replace(/^https?:\/\/[^/]+/, "")} (after: ${lastCheck})`); } }
     if (m.method === 'Runtime.exceptionThrown') exceptions.push(m.params.exceptionDetails?.exception?.description?.split('\n')[0] || m.params.exceptionDetails?.text);
     if (m.method === 'Network.requestWillBeSent') requests.push(new URL(m.params.request.url).pathname.replace(/^\//, '')); if (m.method === 'Network.requestWillBeSent') fullRequests.push({ url: m.params.request.url, initiator: m.params.initiator });
     if (m.method === 'Network.responseReceived' && m.params.response.status >= 400) badResponses.push(`${m.params.response.status} ${m.params.response.url}`);

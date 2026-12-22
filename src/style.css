@@ -385,7 +385,7 @@ body:has(#practice-settings[open]) .pose-digits{visibility:hidden}
 body.practice-fullscreen .studio:not(:has(.camera-debug-visible:not([hidden]))) #viewport{bottom:0}
 /* The list of courses opens above the whole bar: its last rows lay under the message line. */
 @media(orientation:portrait) and (max-width:760px){body.practice-fullscreen .stage-course-panel{bottom:calc(100% + 18px + var(--bar-line,0px))}}
-/* 開發者選項 off (src/devices/developer.js DEVELOPER_ONLY, #1577) */
+/* 開發者選項 off (src/devices/platform/developer.js DEVELOPER_ONLY, #1577) */
 body.developer-off #performance-options,body.developer-off #task-performance,body.developer-off #camera-debug-control,body.developer-off .ai-context-label,body.developer-off #ai-context-status,body.developer-off #local-ai-details,body.developer-off #audio-details{display:none!important}
 /* #1600 減少動態效果: the page's own transitions and animations end at once (the 3D: devices/display/motion.js). */
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}.spinner,.spinner::before,.spinner::after{animation-duration:2s!important;animation-iteration-count:infinite!important}}

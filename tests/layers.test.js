@@ -176,3 +176,9 @@ test('issue 675: spans() puts names in as plain text; innerHTML is only for the 
 test('issue 907: only devices/display/front.js listens for the app going to the background and coming back', () => {
   assert.deepEqual(outside(/(?<!record\()['"`](visibilitychange|pagehide|pageshow|focus|blur)['"`]\s*,/, 'devices/display/front.js') /* a log entry named so (record('pagehide', …), issue 1433) is not a listener */.filter(f => f !== 'update.js'), []);
 });
+
+test('issue 1667: the apps\' bridges and the reading of the platform are in devices/; devices/ has no loose files', () => {
+  assert.deepEqual(outside(/\bmessageHandlers\b|\bYoga2\w*Native\b/, 'devices/'), [], 'an app\'s bridge used outside devices/');
+  assert.deepEqual(outside(/iPhone\|iPad|\/Macintosh\/\.test/, 'devices/platform/'), [], 'which platform, read outside devices/platform');
+  assert.deepEqual(files.filter(f => /^devices\/[^/]+\.js$/.test(f)), [], 'a file straight in devices/: it belongs in its device\'s folder');
+});

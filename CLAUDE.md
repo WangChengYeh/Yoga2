@@ -30,7 +30,7 @@ gh api repos/WangChengYeh/Yoga2 --jq .permissions.push
   - 能修的當天修好，發網頁版。
   - 修不了或卡住，馬上說卡在哪裡、需要人做什麼，不要等。
 
-怎麼算完成：在 iPhone 上實際用過、確認可以，不是只有測試通過。還沒在手機上確認的，回報時要說。
+怎麼算完成：在 iPhone 上實際用過、確認可以，不是只有測試通過。還沒在手機上確認的，回報時要說。合併和發版不等手機（人 2026-12-22，見「三個 agent 的分工」）：手機實測在發版之後，有問題再修。
 
 這個目標沒有做完的一天：issue 隨時會進來，處理完手上的，就繼續等下一個。
 
@@ -76,6 +76,32 @@ Claude Code 的 `/goal` 會讓 Claude 一輪接一輪做下去，直到條件達
 ## 先做網頁版（人 2026-12-13）
 
 網頁版不用安裝，最容易確認功能。新功能和修正都先在網頁版做完、確認過，App 再跟上。App 每天最多更新一次，用當時最新的網頁版。
+
+## 商店 App（iPhone、Android、Mac、Windows）
+
+- 四個商店 App 照同一套規則（人 2026-12-21：「上商店，照 iPhone 版」），規則和網頁差在哪寫在 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)「App 和網頁不一樣的地方」，每一條的唯一規則在 [docs/RULES.md](docs/RULES.md)。
+- App 沒有玩家自己做的造型、寵物照片、建築，也不連主機的這些路徑（`src/flow/custom.js`）；本機匯入只存在裝置上。
+- App 裡的字說「關掉 App 再重新打開」，不說「重新整理頁面」或叫人換瀏覽器；開發者選項預設關。
+- 要下載的 AI 模型只由網頁的按鈕問一次；內建 AI 直接用。
+- App Store 版不收測試參數，TestFlight 和開發版收。上架清單：[docs/STORE_IOS.md](docs/STORE_IOS.md)、[docs/STORE_ANDROID.md](docs/STORE_ANDROID.md)。
+
+## 三個 agent 的分工（人 2026-12-22）
+
+人 2026-12-22：「merge pr and web release without full test!!」「quickly fix all issues in web version」「agent 3 use mac to test web」「要把它寫進guideline」。
+
+| 誰 | 負責 | 裝置 |
+|---|---|---|
+| Agent 1（Avatar agent） | iPhone、四個 App 共用的程式（`src/` 裡不是網頁版專屬的部分）；合併各 agent 的 PR；**只有它發版**（網頁版也是） | iPhone |
+| Agent 2 | Android 原生（`android/`） | 只有它用 Android 手機 |
+| Agent 3 | 測試、CI、文件、網頁版專屬的部分（網頁版才有的自訂、上傳、下載、網路 AI、社群） | 這台 Mac 的瀏覽器（Chrome、Safari／WebKit，含手機大小），不碰手機 |
+
+- 所有 issue 先在網頁版修、在瀏覽器驗證，不等手機實測。
+- PR 的 CI 過就合併，不等完整測試（full test）和實機測試；實測放在合併、發版之後，有問題再開新的 PR。
+- 網頁版發版不等完整測試。
+- 完整測試放最後（人 2026-12-22：「全部改完，最後才是完整測試」「快速merge, web release, 整個做完再full test, 瘋狂test」）：修 issue 的時候不跑；所有 issue 都修完、合併、發網頁版之後，才跑一次，而且要徹底測（`scripts/release-test.mjs` 手機和桌面大小、Chrome 和 Safari／WebKit、隨機的人、反覆跑）。發現問題開新的 issue 再修。
+- CI 只跑網頁版（人 2026-12-22：「CI 改動只要web version」）：不在 CI 編譯 iPhone、Mac、Android App，App 在發版時在 Mac 上建置。
+- 修好一則、開了 PR，就接下一則，不等合併。
+- 動手前先看那個檔案有沒有別的 agent 開著的 PR，避免互相蓋掉；別人負責的部分發現問題，開 issue 或交給負責的 agent。
 
 ## 改程式
 
@@ -170,7 +196,7 @@ Claude Code 的 `/goal` 會讓 Claude 一輪接一輪做下去，直到條件達
      scripts/release.sh X.Y.Z --publish
      ```
 
-     它會打 tag、建 Release、更新網頁；沒加 `--web` 的話，接著建置並上傳 Mac、Windows 的 App。
+     它會打 tag、建 Release、更新網頁；沒加 `--web` 的話，接著建置並上傳 Mac、Windows、iPhone、Android 的 App。
 - Android 要用人的 Google Play 上傳金鑰簽名（`--keystore <檔案>`；密碼由人用 `android/remember-key.sh` 收進這台 Mac 的鑰匙圈，沒有才會問）；沒有金鑰就不上傳 Android 檔案，並告訴人。
 - 每個平台怎麼建置、測試，哪幾步要人動手，見 [docs/BUILD-TEST.md](docs/BUILD-TEST.md)。
 
@@ -178,7 +204,7 @@ Claude Code 的 `/goal` 會讓 Claude 一輪接一輪做下去，直到條件達
 
 - App 用 Gemma 4 E2B；網頁版用 Qwen3.5 0.8B（約 487 MB，不思考模式；2 GB 的 Gemma 4 會讓 iPhone 網頁被關掉，issue 328、人：「qwen 3.5 就可以？維護兩套ai flow 太累」）。兩邊都走 LiteRT-LM，只差模型檔。跑不動就不用 AI，固定的語音指令照樣可以用。
 - 網頁：在 WebGPU 上用 LiteRT-LM.js，而且要支援 shader-f16。
-- App：用原生的 LiteRT-LM，依序試 NPU、再試 CPU。
+- App：用原生的 LiteRT-LM。Android 依序試 NPU（為這顆晶片做的檔）、GPU、CPU；iPhone、Mac、Windows 試 GPU、再試 CPU。順序由網頁的 `src/devices/ai/choice.js` 決定。
 - 裝置內建的 AI（Apple Intelligence、Gemini Nano）直接用，不問人。要額外下載的（App 的 Gemma 4 依手機約 2.6 到 3.5 GB、網頁的 Qwen3.5 約 0.5 GB）才問。
 - App 裡不放模型。人放進 App 的 `models` 資料夾的模型檔優先使用。
 - 換模型前先跑語音測試句比較，結果寫在 [docs/voice-ai-results.md](docs/voice-ai-results.md)。

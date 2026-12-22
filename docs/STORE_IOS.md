@@ -65,6 +65,7 @@ ios/package.sh --store --team TEAMID    # 付費團隊的 ID；做出 ios/build/
 - **給審查人員的備註**（英文）：
 
   No account is needed. The 3D town, the lessons, the shows, the camera's pose estimate and the AI all run on the device; the app downloads no code. Only two things are ever sent, each only when the person presses it: "Report a problem" (the diagnostics, a line the person writes and one screen picture of the app, never the camera) and "Report this answer" (one AI answer only, never what the person said; the first tap says it will be public, a second tap sends). Both go to the developer's server, which posts them as a public GitHub issue.
+  The person can import their own coach model (GLB) and course pack (JSON) from the device and export them; they stay on the device, are never sent to a server, and a course pack is data only (no code is run from it).
   Tap the map button at the top right, then a building, to enter a level. The camera is optional: it estimates the person's pose on the device and no picture leaves it.
   Voice control uses iOS speech recognition (Traditional Chinese). The on-device AI uses Apple Intelligence where available; otherwise "Allow AI model download" under 語音與 AI (the ⋯ menu) downloads an open model (about 2.6 GB of data, no code); the app works without it.
 

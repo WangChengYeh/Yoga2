@@ -1,13 +1,13 @@
 # Yoga2 回報伺服器（Python，issue 251）
 
-網頁和 App 的「回報問題」把**只有診斷資料**的除錯包（`report.zip`：`diagnostics.json`、`memory-diagnostics.json`，沒有任何照片或截圖，issue 250）POST 到這個伺服器。伺服器把它開成 WangChengYeh/Yoga2 的 GitHub issue，再回傳 issue 連結。
+網頁和 App 的「回報問題」把**只有診斷資料**的除錯包（`report.zip`：`diagnostics.json`、`memory-diagnostics.json`，和按下那一刻的畫面 `scene.png`——畫的是 3D 和介面，不含相機影像，issue 250、297）POST 到這個伺服器。伺服器把它開成 WangChengYeh/Yoga2 的 GitHub issue，再回傳 issue 連結。
 
 - 只用 Python 標準函式庫。
 - issue 標題是 `[回報] vX.Y.Z <id>`，標籤是 `app-report`。內容有失敗紀錄（`failures`）、AI／相機／場景狀態，和使用者說明。
 - 原始檔案放在分支 `debug-reports/<id>`。
 - 同一份回報（同一個 id）不會開兩個 issue。
-- 收到照片（png）就拒收。
-- 同一個 IP 一小時最多 10 份，一天全部最多 60 份。
+- 只收 `scene.png` 這一張畫面（最大 8 MB，要是真的 PNG）；其他圖片、相機畫面（`camera.png`）一律拒收。
+- 同一個 IP 一小時最多 30 份，一天全部最多 200 份（`server.py` 的 `PER_IP_HOUR`、`PER_DAY`，issue 1322）。
 
 ## 執行
 
@@ -67,7 +67,7 @@ curl -H "ngrok-skip-browser-warning: 1" https://clad-unreached-thrill.ngrok-free
 
 ## 建築公司（issue 1007、1042，Claude 負責）
 
-玩家在 App 的建築公司說想要的房子（可以加一張照片），送到這裡：
+玩家在網頁版的建築公司（商店 App 不連主機，沒有這一項）說想要的房子（可以加一張照片），送到這裡：
 - `POST /api/building`：標頭 `X-Building-Id`（16 個小寫十六進位字），body 是 JSON `{ "text": "…", "photo": "JPEG 的 base64" }`（照片可以沒有）。存進 Drive 的 `yoga2/buildings/<ID>/`（`request.json`、`photo.jpg`），在 GitHub 開一個只寫 ID 的 `[蓋樓請求] <ID>` issue（標籤 `building-request`），回 202。描述和照片不上 GitHub。
 - `GET /api/building/<ID>`：`{ "state": "queued" | "building" | "done" | "failed", "why"?, "name"? }`；沒有這個 ID 回 404。
 - `GET /api/building/<ID>/building.zip`：蓋好（`done`）才給。

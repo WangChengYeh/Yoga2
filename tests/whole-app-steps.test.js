@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-test('#1648: every whole-app step after test:slow runs even when one before it failed', () => {
+test('issue 1648: every whole-app step after test:slow runs even when one before it failed', () => {
   const yml = readFileSync(new URL('../.github/workflows/pages.yml', import.meta.url), 'utf8');
   const job = yml.slice(yml.indexOf('\n  whole-app:'), yml.indexOf('run: npm run test:pose-photo') + 40);
   assert.match(job, /- id: build\n\s+run: npm run build/);

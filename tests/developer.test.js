@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { developerOn, setupDeveloper, DEVELOPER_ONLY, DEVELOPER_KEY } from '../src/devices/developer.js';
+import { developerOn, setupDeveloper, DEVELOPER_ONLY, DEVELOPER_KEY } from '../src/devices/platform/developer.js';
 
 const store = (v) => { const kept = { [DEVELOPER_KEY]: v }; return { getItem: (k) => kept[k] ?? null, setItem: (k, x) => { kept[k] = x; }, kept }; };
 test('the apps start with it off, the web page on; the person\'s choice is kept', () => {

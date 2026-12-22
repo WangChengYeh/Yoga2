@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { THREE, EYE_Y, FLOOR, townFit, gateSpots, GATES_PER_MAP, town, clearance, walk } from './helpers/play-town.js';
 
 
-test('「統一成一套規則」: in the town a house stops the camera as a venue\'s wall does, the lens widens and she stays in the picture; the whole town is still there from above', () => {
+test('issue 1155 「統一成一套規則」: in the town a house stops the camera as a venue\'s wall does, the lens widens and she stays in the picture; the whole town is still there from above', () => {
   // Out of a door (issue 1285: the mat is in the middle of the town, between two houses' gable ends, the camera before her is open): at a door, her face to it, the house behind the camera.
   const door = gateSpots(GATES_PER_MAP)[0]; const t = town(); t.play.place(door.x, door.z, door.heading + Math.PI); t.play.aim('close', { now: true }); t.run(5); t.fingers({ zoom: 1.1 }, 80); t.run(5);
   assert.ok(t.away() < 40 && t.camera.zoom < 1, `a house behind her: ${t.away()} ${t.camera.zoom}`);

@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-test('#1649: an app release tests the iPhone (simulator always, a connected unlocked iPhone too) and says so in the notes', () => {
+test('issue 1649: an app release tests the iPhone (simulator always, a connected unlocked iPhone too) and says so in the notes', () => {
   const sh = readFileSync(new URL('../scripts/release.sh', import.meta.url), 'utf8');
   const at = sh.indexOf('step "6c. iPhone self-test"'); assert.ok(at > sh.indexOf('step "6b.') && at < sh.indexOf('step "7. Android"'), 'after the iPhone build, before Android');
   const part = sh.slice(at, sh.indexOf('step "7. Android"'));

@@ -8,6 +8,8 @@
 //           once it is written in full, '' if not (it asks nothing, so there is no cancel)
 // data is base64. The Mac app keeps its own download (to the Downloads folder).
 
+import { isPhone } from './index.js?v=0.19.135';
+
 export function nativeSaver(win = globalThis) {
   const ios = win.webkit?.messageHandlers?.yoga2SaveFile;
   if (ios) return { kind: 'ios', save: async (name, mime, data) => {
@@ -33,7 +35,7 @@ export async function saveFile(blob, name, { win = globalThis, doc = win.documen
   const native = nativeSaver(win);
   if (native) return native.save(name, blob.type || 'application/octet-stream', await blobBase64(blob));
   // share: a photo. On a phone's browser the share sheet puts it among the photos (儲存影像); a download goes to 「檔案」.
-  if (share && /iPhone|iPad|Android/i.test(win.navigator?.userAgent || '') && win.File && win.navigator.canShare) {
+  if (share && isPhone(win) && win.File && win.navigator.canShare) {
     const file = new win.File([blob], name, { type: blob.type });
     if (win.navigator.canShare({ files: [file] })) { try { await win.navigator.share({ files: [file] }); return 'shared'; } catch (error) { if (error?.name === 'AbortError') return 'cancelled'; /* refused: as a download */ } }
   }

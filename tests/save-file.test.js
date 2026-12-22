@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { saveFile, savedMessage, nativeSaver, blobBase64 } from '../src/flow/save-file.js';
+import { saveFile, savedMessage, nativeSaver, blobBase64 } from '../src/devices/platform/save-file.js';
 
 const blob = new Blob([new Uint8Array([80, 75, 3, 4, 0, 255])], { type: 'application/zip' });
 
@@ -68,4 +68,14 @@ test('issue 666: Android save steps: only a full save and publish is a success',
   assert.equal(execFileSync(java, ['-cp', out, 'io.github.wangchengyeh.yoga2.SaveStepsTest']).toString().trim(), 'ok');
   const bridge = readFileSync(new URL('../android/app/src/main/java/io/github/wangchengyeh/yoga2/FileBridge.java', import.meta.url), 'utf8');
   assert.match(bridge, /SaveSteps\.save\(/); assert.doesNotMatch(bridge, /resolver\.update\([^)]*\);\s*return "下載"/);
+});
+
+test('issue 1667: one reading of iOS, an iPad that says it is a Mac included', async () => {
+  const { isIOS, isPhone } = await import('../src/devices/platform/index.js');
+  const nav = (userAgent, maxTouchPoints = 0) => ({ navigator: { userAgent, maxTouchPoints } });
+  assert.equal(isIOS(nav('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0)')), true);
+  assert.equal(isIOS(nav('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', 5)), true, 'iPadOS as a Mac');
+  assert.equal(isIOS(nav('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)')), false, 'a Mac');
+  assert.equal(isPhone(nav('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', 5)), true, 'save-file shares to the photos on it too');
+  assert.equal(isPhone(nav('Mozilla/5.0 (Linux; Android 15)')), true);
 });

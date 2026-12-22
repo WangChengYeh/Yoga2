@@ -4,7 +4,7 @@
 // textContent.
 import { PACK_LIST, PACK_ERRORS, checkPack } from '../coach/lesson/course.js?v=0.19.135';
 import { BUILT_IN_PACKS } from '../courses/index.js?v=0.19.135';
-import { saveFile, savedMessage } from './save-file.js?v=0.19.135';
+import { saveFile, savedMessage } from '../devices/platform/save-file.js?v=0.19.135';
 import { savedPacks, keepPack, dropPack, PACK_MAX_BYTES } from '../courses/pack.js?v=0.19.135';
 import { el } from '../devices/display/dom.js?v=0.19.135';
 import { copyText } from '../devices/display/copy-text.js?v=0.19.135';

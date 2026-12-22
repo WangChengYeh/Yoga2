@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { soundActions, mediaWishStore, SOUND_KEY } from '../src/devices/media-wish.js';
+import { soundActions, mediaWishStore, SOUND_KEY } from '../src/devices/platform/media-wish.js';
 import { setupSoundWish } from '../src/devices/sound-out/wish.js';
 
 test('sound output: off silences once; on unmutes and wakes a suspended clock when in front (issue 219)',()=>{

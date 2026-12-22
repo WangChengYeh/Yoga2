@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-test('#1504: the iPhone taps the microphone only through tapMicrophone, which checks the format', () => {
+test('issue 1504: the iPhone taps the microphone only through tapMicrophone, which checks the format', () => {
   const swift = readFileSync(new URL('../ios/Yoga2/SpeechBridge.swift', import.meta.url), 'utf8');
   const code = swift.split('\n').filter((l) => !l.trim().startsWith('///') && !l.trim().startsWith('//')).join('\n');
   const taps = code.match(/\.installTap\(/g) || [];
