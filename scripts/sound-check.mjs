@@ -217,10 +217,11 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     if (breakAt) await page(`const b=()=>[...document.querySelectorAll('button')].find(x=>/聲音：/.test(x.textContent)); setTimeout(()=>{b()?.click(); setTimeout(()=>b()?.click(),3000);},${breakAt * 1000}); return 1;`);
     // The picture while the show plays: every frame's gap (over 0.25 s a stutter, over 1 s stuck), and whether she
     // moves (her head, feet and hips on the screen every 0.5 s; the same for 2 s while the show runs is a frozen show:
-    // a show's own holds are shorter, the workout's last flex is 1.6 s).
+    // a show's own holds are shorter, the workout's last flex is 1.6 s). Not while the picture is from her own eyes (camera.eyes,
+    // 瞭望鐵塔's lift): the camera goes with her head, so her body stays where it is on the screen however she moves.
     const ended = await page(`const L=window.__yoga2Levels,t0=performance.now(),len=L.state.showSeconds||Infinity,gaps=[],still=[]; let last=performance.now(),run=true,pose=null,same=0,sameFrom=0;
       const frame=()=>{const now=performance.now(),dt=now-last; last=now; if(dt>250)gaps.push({at:+((now-t0)/1000).toFixed(1),ms:Math.round(dt)}); if(run)requestAnimationFrame(frame);}; requestAnimationFrame(frame);
-      const look=setInterval(()=>{const p=L.showProbe?.(); if(!p||L.showWaitsForTap)return; const k=JSON.stringify([p.head,p.left,p.right,p.hips]); if(k===pose){if(!same)sameFrom=performance.now(); same++; if(same===4)still.push({at:+((sameFrom-t0)/1000).toFixed(1)});}else{same=0;} pose=k;},500);
+      const look=setInterval(()=>{const p=L.showProbe?.(); if(!p||L.showWaitsForTap)return; if(L.fromEyes){same=0;pose=null;return;} const k=JSON.stringify([p.head,p.left,p.right,p.hips]); if(k===pose){if(!same)sameFrom=performance.now(); same++; if(same===4)still.push({at:+((sameFrom-t0)/1000).toFixed(1)});}else{same=0;} pose=k;},500);
       const saidFrom=window.__said.length; for(let i=0;i<1600&&L.state.phase==='show';i++) await new Promise(r=>setTimeout(r,50)); const leftAt=performance.now(); run=false; clearInterval(look);
       const showS=(performance.now()-t0)/1000; await new Promise(r=>setTimeout(r,1500));
       await new Promise(r=>setTimeout(r,4000)); const lines=window.__said.slice(saidFrom).map(e=>({text:e.text, start:e.start!=null?+((e.start-leftAt)/1000).toFixed(2):null, end:e.end!=null?+((e.end-leftAt)/1000).toFixed(2):null, error:e.error||null})); return {lines, phase:L.state.phase, showS:Math.round(showS), stutters:gaps.filter(g=>g.ms<=1000), stuck:gaps.filter(g=>g.ms>1000), still:still.filter(x=>x.at<len)};`);   // after its end she holds the last pose while her last line finishes (issue 420): not frozen
