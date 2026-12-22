@@ -27,7 +27,7 @@ AI 只能做清單上的事。不想用說的，⋯ →「問教練」可以打�
   程式：`src/coach/watch/mouth-activity.js`。
 - 其他時候，麥克風的「開始說話」和辨識出的字都直接丟掉，不暫停課程、不分析、不回答
   （`VoiceSession` 的 `mouthOpen`）。所以：
-  - 教練自己的聲音、房間裡的人聲或雜音，都不會再打斷課程（之前回音判斷常被同音字騙過，見下面「回音」）。
+  - 教練自己的聲音、房間裡的人聲或雜音，都不會打斷課程（光比對文字會被同音字騙過，見下面「回音」）。
   - **相機關著、或臉不在畫面裡，就不能用說的操作**；打字和按鈕照常可用。趴著、背對或側對相機的動作
     看不到嘴，這時說「暫停」也不會被聽。
   - 臉部模型載入失敗（下載不到、裝置不支援）時，姿勢照常判斷，但嘴巴一直算「沒在動」，跟相機關著一樣不能用說的；
@@ -38,9 +38,9 @@ AI 只能做清單上的事。不想用說的，⋯ →「問教練」可以打�
 
 `npm run build && npm run qa:voice-ai`（`scripts/run-voice-ai-qa.mjs`）：真的 App（`?voice=ai`）、真的本機 AI，在 headless Chrome 裡一句一句輸入 `tests/voice-ai/cases.json` 的 38 句，看 AI 執行了什麼、App 畫面有沒有跟著變（速度、播放、視角、動作、相機、骨架、語音）。每句之前用 App 自己的按鈕回到同一個起點。`--models web` 是網頁的 Qwen3.5 0.8B（WebGPU）；`--models system` 是這台 Mac 的 Apple Intelligence，走 App 的原生 AI 介面、用 App 自己的 `SystemLLM.swift`。結果在 [voice-ai-results.md](voice-ai-results.md)。
 
-2026-12-10（當時 34 句）：Apple Intelligence 對 30 句、沒有做錯事、一句約 1.5 秒；Gemma 4 對 29 句、做錯 1 句、一句約 1.3 秒。所以 App 有系統內建 AI 時先用它。
+App 有系統內建 AI 時先用它：同一組句子做錯的比較少。
 
-- 「做錯事」：執行了別的指令。「漏掉」：該做的事沒做，改成用說的回答。
+- 「做錯事」：執行了別的指令。「漏掉」：該做的事沒做，只用說的回答。
 
 ## 網頁：固定說法先接
 
@@ -59,91 +59,46 @@ AI 只能做清單上的事。不想用說的，⋯ →「問教練」可以打�
 
 ## 為什麼 AI 要先問
 
-下表是 2026-12-09 當時網頁的 AI（Qwen2.5 0.5B，現在是 Qwen3.5 0.8B）在 Mac 的 Chrome（WebGPU）測 22 句的結果；現在的結果見 [voice-ai-results.md](voice-ai-results.md) 與 [LiteRT-Mac-Test.md](archive/LiteRT-Mac-Test.md)：
-
-| | 句數 | 結果 |
-|---|---|---|
-| 固定說法接住 | 11 | 11 句都對 |
-| 交給 AI | 11 | 對 5 句（2 句找到指令、3 句正確判斷是聊天），錯 1 句（「教練的骨頭線打開」→ 看正面），漏 5 句（變成 AI 用說的回答） |
-
-只靠 AI 時，18 句只對 6～10 句，還會做錯事（「速度正常就好」→ 慢一點、「太快了」→ 快一點）。所以常見說法用固定規則，AI 只補剩下的，而且先問再做。
+網頁的小模型會做錯事（例如「速度正常就好」→ 慢一點、「太快了」→ 快一點），每一版的對錯見 [voice-ai-results.md](voice-ai-results.md)。所以常見說法用固定規則，AI 只補剩下的，而且先問再做。
 
 不交給 AI：超過 40 字的話、單獨一個「對」。換課程、回報問題、選檔案、刪除等仍需要原文或點按。
 
 ## 回音：麥克風聽到教練自己的聲音
 
-教練從喇叭說話時，旁邊的麥克風也在聽。教練說「好，繼續帶練」「準備好開始了嗎」，可能被當成練習的人說的「繼續」「開始」。網頁只用文字比對擋回音（`src/coach/talk/voice-session.js` 的 `isEcho`）：聽到的字和教練剛說的幾乎一樣才丟掉，而且故意不丟「繼續」「暫停」「慢一點」這類短指令，免得真的說了卻被當成回音。所以教練的聲音要在進到辨識之前就去掉，也就是手機的回音消除（喇叭放什麼，就從麥克風收到的聲音扣掉）。
+教練從喇叭說話時，旁邊的麥克風也在聽。教練說「好，繼續帶練」「準備好開始了嗎」，可能被當成練習的人說的「繼續」「開始」。網頁只用文字比對擋回音（`src/devices/mic/echo.js`）：聽到的字和教練剛說的幾乎一樣才丟掉，而且故意不丟「繼續」「暫停」「慢一點」這類短指令，免得真的說了卻被當成回音。所以教練的聲音要在進到辨識之前就去掉，也就是手機的回音消除（喇叭放什麼，就從麥克風收到的聲音扣掉）。
 
-### 各平台現況（2026-12-11）
+### 各平台怎麼做
 
 | 平台 | 麥克風 | 教練的聲音 | 回音消除 |
 |---|---|---|---|
-| Android，有 Google 語音辨識 | 原本由辨識服務自己開（語音辨識模式，沒有回音消除）。改成 App 用通話模式錄、開 `AcousticEchoCanceler`，再經 `EXTRA_AUDIO_SOURCE`（Android 13+）交給辨識服務；服務不接受就退回原本做法，4 輪後再試 App 的聲音（連續不接受就 8、16… 最多 64 輪；App 離開前景或有一輪成功就重來，`OwnMicRetry.java`，#1670）| Android TextToSpeech（`TtsBridge.java`） | 已寫，**沒有在手機上試過**（手邊的 OnePlus 沒有 Google 辨識） |
-| Android，沒有 Google 語音辨識（中國版 ROM，如 OnePlus ColorOS） | App 內建的辨識（`LocalSpeech.java`，sherpa-onnx）自己錄音：通話麥克風 + `AcousticEchoCanceler`，聆聽時手機進通話狀態（`CallAudio.java`）；錄音機在連續幾輪之間不關（`MicKeeper.java`），新的一輪先聽上一輪結束後錄到的聲音（最多 1 秒，`PcmRing.java`），最後一輪 3 秒後或 App 到背景時放開麥克風（#1632） | 聆聽時當成通話聲音播放 | 只有通話麥克風時擋掉一部分；加上通話狀態後 OnePlus 實測教練 0 句漏進來（見下面研究） |
-| iPhone | `SpeechBridge.swift` 的 `AVAudioEngine` | 原本是 WebKit 的 speechSynthesis，不在 App 的音訊引擎裡，iOS 只會把它調小、不會扣掉。改成 `tts-shim.js` → `AVSpeechSynthesizer.write` → 同一個 `AVAudioEngine` 播放，輸入端開 voice processing | 已寫（PR 86），模擬器沒有回音消除，**還沒在真的 iPhone 上試過** |
+| Android，有 Google 語音辨識 | App 用通話模式錄、開 `AcousticEchoCanceler`，再經 `EXTRA_AUDIO_SOURCE`（Android 13+）交給辨識服務（服務自己開麥克風就沒有回音消除）；服務不接受就讓它自己開，4 輪後再試 App 的聲音（連續不接受就 8、16… 最多 64 輪；App 離開前景或有一輪成功就重來，`OwnMicRetry.java`，#1670）| Android TextToSpeech（`TtsBridge.java`） | 已寫，**沒有在手機上試過**（手邊的 OnePlus 沒有 Google 辨識） |
+| Android，沒有 Google 語音辨識（中國版 ROM，如 OnePlus ColorOS） | App 內建的辨識（`LocalSpeech.java`，sherpa-onnx）自己錄音：通話麥克風 + `AcousticEchoCanceler`，聆聽時手機進通話狀態（`CallAudio.java`）；錄音機在連續幾輪之間不關（`MicKeeper.java`），新的一輪先聽上一輪結束後錄到的聲音（最多 1 秒，`PcmRing.java`），最後一輪 3 秒後或 App 到背景時放開麥克風（#1632） | 聆聽時當成通話聲音播放 | OnePlus 實測教練 0 句漏進來（見下面「為什麼用通話聲音」） |
+| iPhone | `SpeechBridge.swift` 的 `AVAudioEngine` | `tts-shim.js` → `AVSpeechSynthesizer.write` → 同一個 `AVAudioEngine` 播放，輸入端開 voice processing（WebKit 的 speechSynthesis 不在 App 的音訊引擎裡，iOS 只會把它調小、不會扣掉） | iPhone 13 實測：教練連說 20 秒，沒有一句被聽成指令。模擬器沒有回音消除 |
 | 網頁（瀏覽器） | 瀏覽器的 `webkitSpeechRecognition` | 瀏覽器的 speechSynthesis | 網頁沒辦法設定，只有文字過濾 |
 
-App 現在用哪一種麥克風：Android 在頁面上 `Yoga2SpeechNative.microphone()` 回答 `echo-cancel`（通話模式且回音消除開著）、`call-mode`（通話模式，沒有回音消除）、`recognizer` / `recognition`（原本的做法）；`microphoneNote()` 記最近幾件事（ColorOS 不顯示 App 自己的 log）。
+App 現在用哪一種麥克風：Android 在頁面上 `Yoga2SpeechNative.microphone()` 回答 `echo-cancel`（通話模式且回音消除開著）、`call-mode`（通話模式，沒有回音消除）、`recognizer` / `recognition`（辨識服務自己開麥克風）；`microphoneNote()` 記最近幾件事（ColorOS 不顯示 App 自己的 log）。
 
-### 怎麼確認的（OnePlus PJZ110，Android 15）
+### 為什麼用通話聲音（OnePlus PJZ110，Android 15，2026-12-11 實測）
 
-- 手機硬體有回音消除：`dumpsys media.audio_policy` 列出 `record_4ch_aec` 和喇叭的參考訊號 `echo_reference_mic`。
-- 原本 Yoga2 聽的時候，`AudioRecord Clients` 是 `Source: AUDIO_SOURCE_VOICE_RECOGNITION`，沒有掛回音消除。
-- 改過以後是 `Source: AUDIO_SOURCE_VOICE_COMMUNICATION`，`microphone()` 是 `echo-cancel`。
+Android 的回音消除掛在「通話」這條路上：規格要求 `VOICE_COMMUNICATION` 錄音要有回音消除，但它拿來當參考的喇叭訊號、開多強，各家 ROM 不同，要實測。讓手機喇叭念 3 句教練的話，看麥克風聽到什麼：
 
-### 實測（OnePlus，App 內建辨識）
+| 麥克風 | 手機狀態 | 教練的聲音 | 結果 |
+|---|---|---|---|
+| **通話 + `AcousticEchoCanceler`（現在用的）** | **通話狀態**（`MODE_IN_COMMUNICATION`，喇叭） | **通話聲音**（`USAGE_VOICE_COMMUNICATION`） | 0 句漏進來，夠大聲；真人說「慢一點」聽對、只執行一次 |
+| 語音辨識 | 一般 | 媒體 | 3 句都聽到，誤觸 3 次指令 |
+| 通話 + `AcousticEchoCanceler` | 一般 | 媒體 | 3 句走樣的字，AI 還是判成指令，誤觸 2 次 |
+| 通話 + `AcousticEchoCanceler` | 通話狀態 | 媒體 | 0 句，但手機把媒體聲音壓得很小，人說「很小聲」，不能用 |
 
-手機自己的喇叭說「慢一點」3 次：
+- 有沒有開：`dumpsys` 列出的 `AudioRecord Clients` 要是 `AUDIO_SOURCE_VOICE_COMMUNICATION`，`microphone()` 是 `echo-cancel`。
+- **還沒修**：教練說話時插話的「暫停」只聽到後半個字「挺」，沒有暫停（回音消除會壓掉剛開口的一瞬間）。
 
-| | 結果 |
-|---|---|
-| 原本（沒有回音消除） | 每次都清楚聽到「慢一點」，速度真的變慢（自測 `microphone hears 「慢一點」` 通過） |
-| 開了回音消除 | 一次都沒聽成「慢一點」；2 次聽到走樣的字（「這一點就」被 AI 判成「上一個動作」並執行，「好你調這八」沒有執行），1 次什麼都沒聽到 |
+通話狀態怎麼進、怎麼出（`CallAudio.java`）：
 
-真人對著手機說話（同一個測試版）：
-
-| 聽到的字 | 誰說的 | 結果 |
-|---|---|---|
-| 萬一點 | 人說「慢一點」 | 對：慢一點 |
-| 在暫停 | 人說「暫停」 | 對：暫停 |
-| 好一條長、您好、也、夫妻也比皮牌萬一點 | 教練回話的回音 | 沒有執行 |
-| 好不及、以調整為慢季 | 教練說「已調整為慢動作…」的回音 | **錯：各執行一次「慢一點」**，速度從 0.5 倍降到 0.25 倍 |
-
-結論：回音消除沒有讓人的聲音變得聽不清楚，但教練的聲音還是有一部分漏進來，變成走樣的字；文字過濾認不出來，AI 又把它判成指令。
-
-### 研究：中國版手機要怎麼消回音（2026-12-11，OnePlus PJZ110）
-
-中國版 ROM 沒有 Google 辨識，App 自己錄音、自己辨識，所以錄音怎麼開完全由 App 決定。Android 的回音消除掛在「通話」這條路上：規格要求 `VOICE_COMMUNICATION` 錄音要有回音消除，但它拿來當參考的喇叭訊號、開多強，各家 ROM 不同，要實測。把五種設定做成可以切換的測試版（分支 `exp/echo-setups`，`Yoga2SpeechNative.echoSetup(...)`，不發布），每種都讓手機喇叭念 3 句教練的話，看麥克風聽到什麼：
-
-| | 麥克風 | 手機狀態 | 教練的聲音 | 3 句裡聽到幾句 | 誤觸指令 |
-|---|---|---|---|---|---|
-| 1 | 語音辨識（最早的做法） | 一般 | 媒體 | 3 句，幾乎一字不差 | 3 次（一倍速、繼續、繼續） |
-| 2 | 通話 + `AcousticEchoCanceler`（現在 main） | 一般 | 媒體 | 3 句，字走樣（「好繼劇概練雙手…」） | 2 次 |
-| 3 | 通話 + `AcousticEchoCanceler` | **通話狀態**（`MODE_IN_COMMUNICATION`，`setCommunicationDevice` 選喇叭） | 媒體 | **0 句** | 0 次 |
-| 4 | 同 3 | 通話狀態 | 當成通話聲音（`USAGE_VOICE_COMMUNICATION`） | 0 句 | 0 次 |
-| 5 | 同 2 | 一般 | 當成通話聲音 | 0 句 | 0 次 |
-
-- **更正（同一天，真人試過）**：第 3 種在通話狀態下，手機把媒體聲音壓得很小，人說「很小聲」；「0 句」有一部分只是因為小聲，不能用。
-- 第 4 種把教練當成通話聲音，音量跟著通話音量。這支手機喇叭的通話音量原本是 2/9；開到 9/9 再量：教練 0 句漏進來，人說夠大聲；Mac 放的「慢一點」聽成「萬一點」→ 慢一點，教練說話時放的「暫停」聽成「問停」→ 暫停。**選第 4 種。**
-- 第 5 種（一般狀態 + 通話聲音）沒有再量音量，不用。
-
-外面的聲音還聽不聽得到（Mac 喇叭放「慢一點」，再趁教練說話時放「暫停」，當成人聲）：
-
-| | 單獨說「慢一點」 | 教練說話時說「暫停」 |
-|---|---|---|
-| 第 2 種 | 聽到（「次意點」） | 只聽到教練的回音，還誤觸「慢一點」 |
-| 第 3 種 | 聽到（「那一點」） | 聽到外面的聲音（「正體」），教練的話一個字都沒有 |
-
-Mac 的合成語音、音量又小，兩種設定都聽錯字，這是聲音來源的問題；真人說話在第 2 種是聽對的（見上面實測）。做進 App 以後真人試（OnePlus）：「慢一點」聽對、只執行一次（之前教練的回音會多執行兩次）；教練的話 0 句漏進來；音量鍵調得到教練的音量。**教練說話時插話的「暫停」只聽到後半個字「挺」，沒有暫停**（回音消除會壓掉剛開口的一瞬間），還沒修。
-
-做進 App 的樣子（`CallAudio.java`）：
-
-- 開始聆聽就進通話狀態（`MODE_IN_COMMUNICATION`，聽筒換成喇叭；接了有線、USB 耳機、LE Audio 耳機或助聽器就不進通話狀態（#1660：一般藍牙分不出耳機、喇叭還是車用音響，要藍牙權限才分得出，所以一般藍牙照樣進通話狀態、保留回音消除，代價是聆聽時藍牙耳機是通話音質）），教練的聲音改成通話聲音（`TtsBridge.java`）。
+- 開始聆聽就進通話狀態（`MODE_IN_COMMUNICATION`，聽筒換成喇叭；接了有線、USB 耳機、LE Audio 耳機或助聽器就不進通話狀態（#1660：一般藍牙分不出耳機、喇叭還是車用音響，要藍牙權限才分得出，所以一般藍牙照樣進通話狀態、保留回音消除，代價是聆聽時藍牙耳機是通話音質）），教練的聲音當成通話聲音播放（`TtsBridge.java`）。
 - 一句聽完，網頁馬上會再聽，所以 4 秒內沒有再聽才退出；切到背景、關 App 馬上退出，手機回到一般狀態。
 - 來電（#1635）：響鈴時常只是上方的通知，App 還在前面，網頁不會自己停。App 看手機的音訊模式（`PhoneCall.java`）：來電響、接起、別的 App 打電話時，退出自己的通話狀態（不動手機的模式，讓給電話）、放回通話音量；這一輪聆聽先「掛著」（網頁看到已開始，麥克風不開），電話結束再真的開始聽。已經聽到的字先交給網頁。
 - 通話狀態下音量鍵調的是通話音量，在這裡就是教練的音量。App 自己記一個「教練音量」（第一次：和媒體音量同比例，至少 2/3），進去時設上、離開時把手機原本的通話音量放回去。
 - `Yoga2SpeechNative.audioMode()` 回答 `call` / `normal`。
-- 做進去以後在 OnePlus 再量：教練 3 句 0 句漏進來；離開 App 後通話音量回到 2、手機回到一般狀態。
 
 通話狀態的代價：
 
@@ -196,4 +151,4 @@ iPhone 和 Mac 辨識停掉時，App 告訴網頁原因（`SpeechBridge.swift` �
 測試：
 
 - `node scripts/run-voice-ai-qa.mjs --play --models system,web`：句子在 `tests/voice-ai/play-cases.json`，看 AI 換成的指令對不對。
-- `node scripts/run-e2e-video.mjs`：從聲音到動作一次跑完並錄成 mp4（`test-results/e2e/yoga2-e2e.mp4`）。Mac 用 `say` 唸出句子，Mac 的語音辨識（SpeechAnalyzer，免授權、在本機）聽成文字，再交給 App 的語音框；AI 是 Apple 內建 AI。先做完整節瑜伽（中間說兩句調速度），再到小鎮說走路、轉身、鏡頭、跳舞、回墊子、離開。每一步檢查教練最後的位置、朝向、鏡頭距離，結果在 `result.json`、`SUMMARY.md`。**這支現在過不了**：它還在等課程結束後自己進小鎮（那個功能拿掉了），檢查的方向也是舊的（以前海是北）；要用之前先改。
+- `node scripts/run-e2e-video.mjs`：從聲音到動作一次跑完並錄成 mp4（`test-results/e2e/yoga2-e2e.mp4`）。Mac 用 `say` 唸出句子，Mac 的語音辨識（SpeechAnalyzer，免授權、在本機）聽成文字，再交給 App 的語音框；AI 是 Apple 內建 AI。先做完整節瑜伽（中間說兩句調速度），再到小鎮說走路、轉身、鏡頭、跳舞、回墊子、離開。每一步檢查教練最後的位置、朝向、鏡頭距離，結果在 `result.json`、`SUMMARY.md`。**這支現在過不了，要用之前先改**：它等課程結束後自己進小鎮（現在不會，issue 1423），方向也要照現在的（海是東）。

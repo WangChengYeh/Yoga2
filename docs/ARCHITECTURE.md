@@ -68,7 +68,7 @@
 | 畫面、課程、3D、姿勢 | 網頁 | 一份程式五個平台；three.js 和 MediaPipe 在 WebView 裡夠快，改一次全部生效 |
 | AI | 原生 | WebView 的 WebGPU 不可靠：Pixel 4 沒有 `shader-f16`，一句指令要 25–38 秒；原生可以用 NPU／GPU（OnePlus：CPU 11.3 秒 → GPU 1.8 秒），也才用得到系統內建 AI |
 | 聽 | 原生 | WKWebView、Android WebView、WebView2 都沒有可用的 `webkitSpeechRecognition` |
-| 說 | 看平台 | Android WebView 沒有 `speechSynthesis`，一定要原生；iPhone 為了回音消除改成原生；Mac、Windows 還在用 WebView 的 |
+| 說 | 看平台 | Android WebView 沒有 `speechSynthesis`，一定要原生；iPhone 為了回音消除用原生；Mac、Windows 用 WebView 的 |
 | 存檔 | 原生 | iPhone、Android 的 WebView 不能下載檔案（人，2026-12-12：「ZIP 無法下載」）；網頁一律呼叫 `src/devices/platform/save-file.js`，有 App 的存檔橋就交給 App |
 
 ## 不一致的地方（現在的問題）
@@ -84,9 +84,9 @@
 
 依「效果大、風險小」排：
 
-### 1. 把三條橋寫成明確的合約，shim 收成一份（做好了）
+### 1. 三條橋是明確的合約，shim 只有一份
 
-- 三個共用 shim（`android/app/src/main/assets/` 的 `speech-shim.js`、`tts-shim.js`、`llm-shim.js`）：聽和 AI 已是四個 App 同一份（issue 658）；說的 shim Android 和 iPhone 用，Mac 和 Windows 還用 WebView 自己的 `speechSynthesis`（見 2.）。
+- 三個共用 shim（`android/app/src/main/assets/` 的 `speech-shim.js`、`tts-shim.js`、`llm-shim.js`）：聽和 AI 四個 App 同一份（issue 658）；說的 shim Android 和 iPhone 用，Mac 和 Windows 還用 WebView 自己的 `speechSynthesis`（見 2.）。
 - 合約測試：`tests/app-shims.test.js`（聽、說）、`tests/native-llm.test.js`（AI）。
 - 每條橋都有 `probe()`：回答能力（例如聽：`{engine, onDevice, echoCancel}`；說：`{voices, throughApp}`），自測和除錯資料直接讀它。Android 的 `microphone()` 就是這個的雛形。
 
@@ -132,10 +132,9 @@
 ## 建議的順序
 
 1. 網頁端的回音保險（第 3 點最後一列）：一處改、五個平台生效，最快解決誤觸。
-2. ~~Android 通話狀態~~：已做（`CallAudio.java`）。
-3. ~~shim 和合約測試收成一份~~：已做（issue 658）。合併 Apple 的 `SpeechBridge.swift`、Mac 的說話改走 App（第 2 點）：等 Mac 真的出現聲音問題再做（人，2026-12-17）。
-4. 自測收成一份（第 7 點）：發布測試已經能在 Android App 裡跑，下一步讓 iPhone、Mac、Windows 也用同一份。
-5. 內建模型升級、Windows／Chrome 內建 AI（第 4、5 點）。
+2. 合併 Apple 的 `SpeechBridge.swift`、Mac 的說話改走 App（第 2 點）：等 Mac 真的出現聲音問題再做（人，2026-12-17）。
+3. 自測收成一份（第 7 點）：發布測試已經能在 Android App 裡跑，下一步讓 iPhone、Mac、Windows 也用同一份。
+4. 內建模型升級、Windows／Chrome 內建 AI（第 4、5 點）。
 
 ## 不建議的
 
