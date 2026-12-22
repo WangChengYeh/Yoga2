@@ -7,7 +7,7 @@
 一座在瀏覽器和手機裡的 3D 小鎮：3D 教練 Luna 帶你逛關卡、練瑜伽（也可以換成橘貓阿橘、男教練阿中，或你自己的模型）。她示範動作、看你的姿勢給提示，你可以用說的操作，也可以問她問題。**可以直接用網頁，也可以裝 App**。
 
 - 網頁版：<https://wangchengyeh.github.io/Yoga2/>（手機、電腦都可以，右上角有版號）
-- App：Android、Mac、Windows、iPhone（商店名稱 **Yoga Avatar 3D City**，手機桌面圖示下叫 Yoga 3D City；2026-12-20 已送審查，見下方「App」）
+- App：Android、Mac、Windows、iPhone（商店名稱 **Yoga Avatar 3D City**，手機桌面圖示下叫 Yoga 3D City；送審狀態待 ChengYeh 確認，見下方「App」）
 - 目前版本：網頁右上角的版號，或 [Releases](https://github.com/WangChengYeh/Yoga2/releases)（[版本變更日誌](CHANGELOG.md)）
 
 **App Store 上的介紹**
@@ -98,7 +98,7 @@
 | Android | GitHub Release 的 `.apk`（直接安裝）；`.aab` 給 Google Play | Android 12 以上。AI 在手機上原生執行 |
 | Mac | GitHub Release 的 `Yoga2-X.Y.Z-mac.zip` | macOS 14 以上 |
 | Windows | GitHub Release 的 `.zip`（解壓就能用）；`.msix` 給 Microsoft Store | Windows 10 2004 以上（x64）。在 Mac 上用 `windows/package.sh` 建置；要在真的 Windows 上自我測試，手動執行 GitHub Actions `windows.yml` |
-| iPhone | App Store「Yoga Avatar 3D City」審查中（2026-12-20 送出）；通過後在 App Store 搜尋 Yoga Avatar 3D City | 程式在 `ios/`，上架步驟 [docs/STORE_IOS.md](docs/STORE_IOS.md) |
+| iPhone | App Store「Yoga Avatar 3D City」，送審狀態待 ChengYeh 確認；上架後在 App Store 搜尋 Yoga Avatar 3D City | 程式在 `ios/`，上架步驟 [docs/STORE_IOS.md](docs/STORE_IOS.md) |
 
 - **App 裡不放 AI 模型**，安裝後第一次用時才下載（一樣要你按允許）。其他東西（畫面、3D 教練、姿勢模型、AI 程式庫）都在 App 裡。
 - **也可以自己把模型檔放進 App 的 `models` 資料夾**，App 會直接用、不下載：
