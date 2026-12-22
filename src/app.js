@@ -15,7 +15,7 @@ import { createOutfit } from './coach/model/outfit.js?v=0.19.148';
 import { createClothes } from './coach/model/clothes.js?v=0.19.148';
 import { createMyOutfit } from './flow/my-outfit.js?v=0.19.148';
 import { createMyBuildings, closedOn } from './flow/my-buildings.js?v=0.19.148';
-import { noCustom, customReport } from './flow/custom.js?v=0.19.148';
+import { wireCustom } from './flow/custom.js?v=0.19.148';
 import { createAwake } from './devices/display/awake.js?v=0.19.148';
 import { setShadowQuality } from './devices/display/lighting.js?v=0.19.148';
 import { setupDeveloper } from './devices/platform/developer.js?v=0.19.148';
@@ -133,14 +133,13 @@ const clothes = createClothes({ onRuntime: (type, data) => runtimeLog.record(typ
 // 我的造型 (flow/my-outfit.js): the coach in clothes of the person's own, made by our host.
 const freeNow = () => !state.playing && !levels?.drivesCoach() && (!levels?.inLevel() || Boolean(levels?.changing())); // a moment when the page may start again
 const host = createHost({ fixed: reportEndpoint({ search: location.search, fallback: document.documentElement.dataset.reportUrl || '' }) });
-// What was asked of the host, by path (#1650: the apps' self-test checks none was for players' own things; flow/custom.js).
-const hostAsked = new Set(); for (const k of ['ask', 'send']) { const f = host[k]; if (typeof f === 'function') host[k] = (path, ...rest) => { hostAsked.add(String(path).split(/[?#]/)[0]); return f.call(host, path, ...rest); }; }
+const wired = wireCustom({ app: appOf(), host }); // flow/custom.js (#1650, #1751): what this app takes, and what was asked of the host
 // 我的街區 (flow/my-buildings.js): buildings of the player's own, made by Claude, fetched by their ID.
 const myBuildings = createMyBuildings({ closed: closedOn(appOf()), host, free: freeNow, grown: () => levels?.grown?.(), changed: () => levels?.redraw?.(), onRuntime: (type, data) => runtimeLog.record(type, data), onFailure: (module, code, data) => failureLog.record(module, code, data) });
 setupDeveloper({ document }); // 開發者選項: the developer's parts of the menu (#1577)
 const awake = createAwake({ onRuntime: (type, data) => runtimeLog.record(type, data) });
-const custom = !noCustom(appOf()); // flow/custom.js: the iPhone app takes nothing made for one player
-window.__yoga2Custom = () => customReport({ app: appOf(), outfit: custom, pets: custom, buildings: !closedOn(appOf()), asked: [...hostAsked] });
+const custom = wired.custom; // the apps take nothing made for one player
+window.__yoga2Custom = wired.report;
 const myPets = createMyPets({ custom, host, along: pet => playMode?.setPet(pet), changed: () => levels?.redraw?.(), onRuntime: (type, data) => runtimeLog.record(type, data), onFailure: (module, code, data) => failureLog.record(module, code, data) }); // 寵物店 (issue 1220): the one that walks with her
 const myOutfit = createMyOutfit({ clothes, free: freeNow, base: () => (coachNow(coachName) || coachUnder(coachName))?.id || 'luna', host, changed: () => levels?.redraw?.(), onRuntime: (type, data) => runtimeLog.record(type, data), onFailure: (module, code, data) => failureLog.record(module, code, data) });
 let lights, playMode, levels, coachRest, coachModel, wearCoach, coachSource = null, lastPlay = 0, turn = 0; // coachSource: her GLB's url or saved Blob (issue 652)
