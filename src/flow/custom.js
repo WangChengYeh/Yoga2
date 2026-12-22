@@ -22,3 +22,11 @@ export function customReport({ app, outfit, pets, buildings, asked = [] }) {
     ...[...new Set(asked.filter((p) => CUSTOM_PATHS.test(p)))].map((p) => `主機 ${p}`)];
   return { app: app || null, ok: !app || !found.length, found };
 }
+
+/** #1751: app.js's wiring, in one place that a test runs for each app. host: createHost()'s; its ask and send are wrapped to
+ * keep each path asked (#1650). Returns { app, custom: whether players' own things are taken, host, report() }. */
+export function wireCustom({ app = null, host = {} } = {}) {
+  const asked = new Set(), custom = !noCustom(app);
+  for (const k of ['ask', 'send']) { const f = host[k]; if (typeof f === 'function') host[k] = (path, ...rest) => { asked.add(String(path).split(/[?#]/)[0]); return f.call(host, path, ...rest); }; }
+  return { app: app || null, custom, host, report: () => customReport({ app, outfit: custom, pets: custom, buildings: custom, asked: [...asked] }) };
+}

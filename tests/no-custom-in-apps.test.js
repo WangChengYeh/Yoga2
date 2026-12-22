@@ -15,11 +15,25 @@ test('issue 1650: customReport: an app with none of it passes; any of it, or the
 
 test('issue 1650: the page reports it from what it runs with, and every app\'s self-test checks it', () => {
   const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
-  assert.match(app, /window\.__yoga2Custom = \(\) => customReport\(\{ app: appOf\(\), outfit: custom, pets: custom, buildings: !closedOn\(appOf\(\)\), asked: \[\.\.\.hostAsked\] \}\)/);
-  assert.match(app, /for \(const k of \['ask', 'send'\]\) \{ const f = host\[k\];[^\n]*hostAsked\.add/);
+  assert.match(app, /const wired = wireCustom\(\{ app: appOf\(\), host \}\)/); assert.match(app, /window\.__yoga2Custom = wired\.report;/);
+  assert.match(app, /const custom = wired\.custom;/);
   assert.match(app, /createMyPets\(\{ custom,/); assert.match(app, /mine: custom \? myOutfit : null/);
   for (const f of ['ios/Yoga2/SelfTest.swift', 'mac/Yoga2/SelfTest.swift', 'scripts/android-self-test.mjs', 'windows/Yoga2/SelfTest.cs']) {
     const s = readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
     assert.ok(s.includes('no player-made outfits, pets or buildings in the app (#1650)') && s.includes('window.__yoga2Custom()'), f);
+  }
+});
+
+// issue 1751: the wiring app.js runs, run for real for each app (it was only matched as text): the apps take nothing made for
+// one player and catch a host asked for one; the web page takes all and passes.
+test('issue 1751: wireCustom, run for ios, android, mac, windows and the web page', async () => {
+  const { wireCustom } = await import('../src/flow/custom.js');
+  for (const app of ['ios', 'android', 'mac', 'windows', null]) {
+    const calls = [], host = { ask(p) { calls.push(p); return 'asked'; }, send(p) { calls.push(p); return 'sent'; } };
+    const w = wireCustom({ app, host });
+    assert.equal(w.custom, !app, String(app)); assert.equal(w.host, host);
+    assert.equal(host.ask('/api/levels?x=1'), 'asked'); assert.deepEqual(w.report(), { app, ok: true, found: app ? [] : ['我的造型', '寵物照片', '玩家建築'] });
+    assert.equal(host.send('/api/outfit/abc#q'), 'sent'); assert.deepEqual(calls, ['/api/levels?x=1', '/api/outfit/abc#q']);
+    const r = w.report(); assert.equal(r.ok, !app, String(app)); assert.ok(r.found.includes('主機 /api/outfit/abc'));
   }
 });
