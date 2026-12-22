@@ -12,7 +12,7 @@
 | 原生程式庫對齊 16 KB 分頁 | `llvm-objdump -p` 每個 arm64 `.so` 的 LOAD 對齊 | 5 個都是 2**14 |
 | 下載大小不超過 200 MB | `bundletool get-size total` | arm64 98.8 MB、x86_64 90.1 MB（v0.17.45 是 86 MB） |
 | 用上傳金鑰簽名 | `android/package.sh` 印出簽名者 | v0.17.45 已用上傳金鑰簽名（人輸入密碼），`.aab` 在 GitHub Release |
-| 隱私權政策網址 | 網址回 200 | <https://wangchengyeh.github.io/Yoga2/privacy.html> |
+| 隱私權政策網址 | 網址回 200；App 裡在 ⋯ →「關於與授權」，旁邊是支援頁，都用瀏覽器打開 | <https://wangchengyeh.github.io/Yoga2/privacy.html> |
 | 權限只要用得到的 | 合併後的 manifest（`bundletool dump manifest`） | App 自己要的：相機、麥克風、網路、調整音訊。程式庫帶進來的：AICore（Gemini Nano）、WAKE_LOCK、網路狀態。LiteRT 帶進來、App 用不到的前景服務（dataSync）和開機啟動，這一版起拿掉（#1650）：留著的話 Play 要填前景服務聲明和影片 |
 | 不備份到雲端 | `allowBackup=false`、`data_rules.xml` | 是 |
 | 自適應圖示（含單色） | `mipmap-anydpi-v26/ic_launcher.xml` | 有 |

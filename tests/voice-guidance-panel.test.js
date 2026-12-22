@@ -591,3 +591,17 @@ test('issue 1661: the app\'s file picker opens at its press or not at all; the A
   wanted=true;h.panel.startAI();assert.equal(loads.length,1);assert.equal(loads[0].pickFile,undefined);press();assert.equal(loads[1].pickFile,true);
  }finally{h.close();}
 });
+
+test('issue 1751: a model file chosen on the web page is loaded, also after the model failed here before; away from yoga it waits for the way back',()=>{
+ const was=Object.getOwnPropertyDescriptor(globalThis,'localStorage'),kept=new Map(),FAILED='yoga2.llm.webFailed';
+ Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{getItem:k=>kept.get(k)??null,setItem:(k,v)=>kept.set(k,String(v)),removeItem:k=>kept.delete(k)}});
+ let wanted=true;const loads=[],h=harness(()=>({phase:'error',enable:o=>loads.push({...o,failed:[...kept.keys()].filter(k=>k===FAILED).length})}),undefined,undefined,undefined,{aiWanted:()=>wanted});
+ try{
+  const input=h.element('local-ai-file'),file={name:'m-web.litertlm',size:5},pick=f=>{input.files=f?[f]:[];input.value='C:/fakepath/m';input.listeners.change();},fail=()=>kept.set(FAILED,'["web@0.0.0"]');
+  pick(null);assert.equal(loads.length,0,'nothing chosen');
+  fail();pick(file);assert.equal(loads.at(-1).modelFile,file);assert.equal(loads.at(-1).failed,0,'what failed before is tried again');assert.equal(input.value,'','the same file can be chosen again');
+  fail();h.element('local-ai-redownload').listeners.click();assert.equal(loads.at(-1).reset,true);assert.equal(loads.at(-1).failed,0);
+  let stopped=false;h.element('local-ai-file-pick').listeners.click({preventDefault(){stopped=true;}});assert.equal(stopped,false,'the browser\'s own picker opens');assert.equal(loads.length,2);
+  wanted=false;pick(file);assert.equal(loads.length,2,'in the town no model is loaded');wanted=true;h.panel.startAI();assert.equal(loads.at(-1).modelFile,file);
+ }finally{h.close();if(was)Object.defineProperty(globalThis,'localStorage',was);else delete globalThis.localStorage;}
+});

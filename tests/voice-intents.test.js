@@ -36,10 +36,10 @@ test('recognition grammar accepts polite Mandarin and punctuation, rejects negat
 });
 test('course questions use current movement, next movement, remaining content time and instructions', () => {
   assert.match(respond('現在做什麼').reply,/左右側伸展/);
-  assert.match(respond('下一個動作').reply,/展臂開胸/);
+  assert.match(respond('下一個動作是什麼').reply,/展臂開胸/);
   assert.match(respond('還有多久').reply,/43秒/);
   assert.match(respond('怎麼做').reply,/雙臂/);
-  for(const text of ['現在做什麼','下一個動作','還有多久','怎麼做'])assert.equal(respond(text).action,null);
+  for(const text of ['現在做什麼','下一個動作是什麼','還有多久','怎麼做'])assert.equal(respond(text).action,null);
 });
 test('pose questions use only fresh limited observations, never guess correctness or use images', () => {
   assert.match(respond('我做得對嗎').reply,/相機還沒開啟/);

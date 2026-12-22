@@ -133,3 +133,13 @@ test('issue 1842: a level\'s or Yoga\'s next course does not shut the menu the p
   const wired = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
   assert.match(wired, /start: \(\) => dispatch\(\{ type: 'restart', by: 'level-course' \}\)/); assert.match(wired, /resume: \(\) => dispatch\(\{ type: 'play', by: 'level-course' \}\)/);
 });
+
+test('issue 1572: 「下一個」 where there is no lesson (the town, a room) says so and starts none; in a show it names the show\'s words', t => {
+  const at = {}, h = app(t, { play: g => (at.play = town(g)) });
+  at.play.setMode(true);
+  for (const text of ['下一個', '下一個動作', '下一個動作是什麼']) { h.ask(text); assert.match(h.element('voice-reply').textContent, /現在沒有在上課/, text); h.speak(); assert.deepEqual([h.state.time, h.state.playing], [0, false], text); }
+  for (const [where, says] of [['choose', /現在沒有在上課/], ['show', /現在是表演時間.*「跳過」/]]) {
+    at.play.inLevel = () => true; at.play.showing = () => where; h.ask('下一個'); assert.match(h.element('voice-reply').textContent, says, where); h.speak(); assert.equal(h.state.time, 0, where);
+  }
+  at.play.showing = () => null; h.ask('下一個'); assert.ok(h.state.time > 0, 'a level\'s lesson: its next movement'); h.speak();
+});

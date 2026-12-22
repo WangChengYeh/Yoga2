@@ -15,6 +15,7 @@ export function onLiveInput(document, { drag = () => {}, key = () => {} } = {}) 
   };
   const up = e => { if (last && e.pointerId === last.id) last = null; };
   const keys = e => {
+    if (e.ctrlKey || e.metaKey || e.altKey || e.target?.closest?.('input,textarea,select')) return; // typed in a box (a report's line), or the browser's own
     if (e.key === 'ArrowLeft' || e.key === 'a') key(-1);
     else if (e.key === 'ArrowRight' || e.key === 'd') key(1);
     else if (e.key === 'ArrowUp' || e.key === 'w') key(0);

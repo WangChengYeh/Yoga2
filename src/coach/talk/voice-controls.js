@@ -1,6 +1,7 @@
 import { coachBackground } from './coach-background.js?v=0.20.3';
 import { COURSES, COURSE, LESSONS, lessonStart, courseFrame, courseOf } from '../lesson/course.js?v=0.20.3';
 import { el, one } from '../../devices/display/dom.js?v=0.20.3';
+import { inApp } from '../../devices/platform/index.js?v=0.20.3';
 
 // Every control used while practising can be said instead of tapped. Matching
 // is on the whole utterance after polite words are removed, so a sentence that
@@ -73,7 +74,7 @@ export function classifyControl(raw, now = Date.now()) {
   for (const [view, names] of Object.entries(views)) if (new RegExp(`(?:從|从|在)(?:${names})看|看(?:教練|教练|老師|老师|她)?的?(?:${names})`).test(text) && text.length <= 20) return { op: 'view', view };
   for (const [speed, names, label] of speeds) if (whole(text, `(?:調成|调成|改成|換成|换成|用)?(?:${names})(?:播放|速度)?`)) return { op: 'speed', speed, label };
   if (whole(text, '從頭開始|从头开始|從頭重播|从头重播|重新開始|重新开始|從頭來|从头来|重頭開始|重头开始')) return { op: 'restart' };
-  if (whole(text, '跳到下一個|跳到下一个|跳到下一個動作|跳到下一个动作|換下一個|换下一个|換下一個動作|换下一个动作|下一個動作開始|下一个动作开始|跳過這個動作|跳过这个动作|跳過|跳过')) return { op: 'lesson', step: 1 };
+  if (whole(text, '下一個|下一个|下一個動作|下一个动作|跳到下一個|跳到下一个|跳到下一個動作|跳到下一个动作|換下一個|换下一个|換下一個動作|换下一个动作|下一個動作開始|下一个动作开始|跳過這個動作|跳过这个动作|跳過|跳过')) return { op: 'lesson', step: 1 };
   if (whole(text, '上一個|上一个|上一個動作|上一个动作|回到上一個|回到上一个|回到上一個動作|回到上一个动作|跳到上一個|跳到上一个')) return { op: 'lesson', step: -1 };
   const ordinal = text.match(new RegExp(`^(?:跳到|做|練|练|去|到)?第(${ORDINAL_WORD})個?(?:動作|动作)$`));
   if (ordinal) return { op: 'lesson', index: ordinalIndex(ordinal[1]) };
@@ -123,6 +124,7 @@ export function runControl(command, { document: doc, dispatch, getState, navigat
   }
   if (command.op === 'click') {
     const control = $(command.id);
+    if (command.id === 'app-version' && inApp()) return `現在是 ${control?.textContent || '這一版'}。App 的更新在你下載它的商店裡。`; // update.js: the button only shows it there
     // 重試聲音 has no button on screen any more (issue 219); the hidden button stays as the voice hook.
     if (!control || control.disabled || control.hidden && command.id !== 'audio-retry') return '這個功能現在沒有出現，暫時不能用。';
     control.click();
@@ -149,6 +151,7 @@ export function runControl(command, { document: doc, dispatch, getState, navigat
   if (command.op === 'restart') { dispatch({ type: 'restart' }); return '好，從頭開始。'; }
   if (command.op === 'lesson') {
     const now = courseFrame(state.time), index = command.index ?? (now.complete && command.step < 0 ? LESSONS.length - 1 : now.index + command.step);
+    if (now.complete && command.step > 0) return '這堂課的動作都做完了。可以說「再一次」，或「下一關」。';
     if (index < 0) return '這已經是第一個動作。';
     if (index >= LESSONS.length) return '這是最後一個動作了。';
     // A lesson asked for by name starts at once (issue 210).

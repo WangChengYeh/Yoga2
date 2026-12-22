@@ -24,3 +24,21 @@ test('the support page is there and the App Store support address is it', () => 
   assert.match(page, /mailto:/); assert.match(page, /privacy\.html/); assert.match(page, /允許下載 AI 模型/);
   assert.match(readFileSync(new URL('../docs/STORE_IOS.md', import.meta.url), 'utf8'), /支援網址\*\*：<https:\/\/wangchengyeh\.github\.io\/Yoga2\/support\.html>/);
 });
+
+test('issue 1574 the privacy policy and the support page are in the app: the ⋯ menu\'s 關於與授權, opened as the other outside links are', () => {
+  const page = readFileSync(new URL('../src/index.html', import.meta.url), 'utf8'), at = page.indexOf('id="credits"'), about = page.slice(at, page.indexOf('</details>', at));
+  for (const [file, doc] of [['privacy.html', 'STORE_IOS.md'], ['support.html', 'STORE_IOS.md'], ['privacy.html', 'STORE_ANDROID.md']]) {
+    const url = `https://wangchengyeh.github.io/Yoga2/${file}`; // the public address: in an app the page itself comes from inside the app
+    assert.ok(about.includes(`<a href="${url}" target="_blank" rel="noopener">`), file);
+    assert.ok(readFileSync(new URL(`../docs/${doc}`, import.meta.url), 'utf8').includes(url), `${doc}: the store is given the same address`);
+    readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
+  }
+});
+
+test('issue 1659 the page says what 「回報問題」 sends, and when the camera and microphone are asked for, as they are', () => {
+  const page = readFileSync(new URL('../src/index.html', import.meta.url), 'utf8');
+  const camera = /<p class="camera-privacy">([^<]+)</.exec(page)[1], voice = /<p class="voice-privacy">([^<]+)</.exec(page)[1];
+  assert.match(camera, /「回報問題」會公開上傳日誌和按下那一刻的螢幕照，不含相機畫面/);
+  assert.match(voice, /^第一次開始帶練，或按相機、麥克風按鈕時，才會請你允許/);
+  assert.doesNotMatch(page, /不含任何照片或截圖|進入頁面會嘗試啟用|預設嘗試啟用/);
+});
