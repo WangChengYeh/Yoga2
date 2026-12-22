@@ -178,7 +178,7 @@ sealed class NativeLLM
                     while ((n = await input.ReadAsync(buffer)) > 0)
                     {
                         await output.WriteAsync(buffer.AsMemory(0, n)); done += n;
-                        if (done - shown > 20_000_000) { shown = done; Progress(id, (double)done / bytes, $"下載 {label}：{done / 1_000_000} / {bytes / 1_000_000} MB"); }
+                        if (done - shown > 2_000_000) { shown = done; Progress(id, (double)done / bytes, $"下載 {label}：{done / 1_000_000} / {bytes / 1_000_000} MB"); }
                     }
                 }
                 catch (HttpRequestException) { }

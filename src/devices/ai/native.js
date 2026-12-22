@@ -50,7 +50,9 @@ export function createNativeWorker(bridge,{manifest=loadManifest}={}){
       send({type:'stage',stage:'model'});
       try{
         const facts=await bridge.probe?.()||{};
+        if(stopped)return; // shut off meanwhile (she left the hall): `unload` went out already, a `load` after it would keep the model in the town (issue 1189)
         const candidates=nativeCandidates(await manifest(),facts);
+        if(stopped)return;
         if(!candidates.length)throw Object.assign(new Error('No model fits this device (memory or free space).'),{code:'NO_MODEL'});
         // iPhone and Mac (the quality check, 2026-12-21: 「第一次打開連跳權限…按「先不要」也不會被記住」): a model that has to be
         // downloaded is asked for in the page, with the 「允許下載 AI 模型」 button, and not by a question of the system's at
@@ -65,6 +67,7 @@ export function createNativeWorker(bridge,{manifest=loadManifest}={}){
           const want=candidates.find(c=>c.backend!=='system'&&c.file)||null;if(!want)throw Object.assign(new Error('no model file fits this device'),{code:'NO_MODEL'});
           send({type:'stage',stage:'pick'});
           const got=await bridge.pickFile({file:want.file,bytes:want.bytes,sha256:want.sha256,label:want.label},(progress,text='')=>send({type:'progress',progress,detail:String(text).slice(0,200)}));
+          if(stopped)return;
           for(const c of candidates)if(c.file===(got?.file||want.file))c.present=true;
         }
         const ask=!data.allowDownload,here=ask?candidates.filter(c=>c.present||c.backend==='system'):candidates;

@@ -219,7 +219,7 @@ final class NativeLLM: NSObject, WKScriptMessageHandler {
             while size(part) < bytes, tries < 5 {
                 tries += 1
                 if let error = await ModelDownload.shared.fetch(url, into: part, progress: { [weak self] done in
-                    guard done - shown > 20_000_000 else { return }
+                    guard done - shown > 2_000_000 else { return }
                     shown = done
                     self?.progress(id, Double(done) / Double(bytes), "下載 \(label)：\(done / 1_000_000) / \(bytes / 1_000_000) MB（離開 App 也會繼續下載）")
                 }) {

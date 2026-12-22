@@ -582,3 +582,12 @@ test('issue 1662: the course\'s own lines do not go to voice-reply; the coach\'s
   h.panel.say('好，我們慢一點。');assert.equal(h.element('voice-reply').textContent,'好，我們慢一點。');
  }finally{h.close();}
 });
+
+// Logic round 1: 「從本機檔案載入模型」 pressed in the town was kept, and the app's file picker opened by itself at the next yoga hall.
+test('issue 1661: the app\'s file picker opens at its press or not at all; the AI itself still loads on the way back',()=>{
+ let wanted=false;const loads=[],h=harness(()=>({native:{pickFile(){}},phase:'off',enable:o=>loads.push(o)}),undefined,undefined,undefined,{aiWanted:()=>wanted});
+ try{const press=()=>h.element('local-ai-file-pick').listeners.click({preventDefault(){}});
+  press();assert.equal(loads.length,0);assert.match(h.element('local-ai-status').textContent,/回到瑜伽館/);
+  wanted=true;h.panel.startAI();assert.equal(loads.length,1);assert.equal(loads[0].pickFile,undefined);press();assert.equal(loads[1].pickFile,true);
+ }finally{h.close();}
+});
