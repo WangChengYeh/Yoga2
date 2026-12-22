@@ -20,6 +20,9 @@ export const showNeedsTap = ({ audio, tapped, context, ran = false }) => Boolean
 // then `breath` ms of quiet, before the screen changes. quietSince: when she was first found quiet (undefined:
 // she has not been heard talking since the end, so there is nothing to wait for).
 export const SHOW_END = { wait: 6000, breath: 800 };
+// A frame later than STALL_STEP (s) after the last is a page that stood still: the show goes on from where it stood, one
+// FRAME_STEP on (show player, stall()).
+export const STALL_STEP = .5, FRAME_STEP = 1 / 30;
 export function showEndHold({ now, until, speaking, quietSince }, { wait, breath } = SHOW_END) {
   if (now < until) return { done: false, quietSince: null };
   if (speaking && now < until + wait) return { done: false, quietSince: 0 };          // 0: talking, seen after the end
@@ -52,6 +55,18 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
   const person = stageCamera.person;
   const now = () => performance.now();
   const seconds = () => (playing ? playing.held ?? (now() - playing.started) / 1000 : null);
+  // A page that stood still (building the show's twins, a busy phone: 0.19.160's full test drew 2 frames in the first 29 s of
+  // 擂台摔角) does not skip her show: past STALL_STEP between two frames, the show starts that much later, its music goes back
+  // to where she is, the end moves with it (the same rule as her walk aside, walk-aside.js MOST_STEP, issue 1298).
+  let lastFrame = null;
+  const stall = () => {
+    const t = now(), gap = lastFrame == null ? 0 : t - lastFrame; lastFrame = t;
+    if (!playing || playing.held != null || gap <= STALL_STEP * 1000) return 0;
+    const lost = gap - FRAME_STEP * 1000; playing.started += lost; if (Number.isFinite(until)) until += lost;
+    if (playing.audio) try { playing.audio.currentTime = Math.max(0, seconds()); } catch {}
+    onRuntime('show', { phase: 'stall', code: `${Math.round(lost)}` });
+    return lost;
+  };
 
   // When a show started at that moment is over. One that asks (show-kit/play.js) has no end on the clock: it stays until
   // the flow goes on (the same as in gkmike's pull request 742).
@@ -211,6 +226,7 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
       const waitTap = !theShow.interactive && showNeedsTap({ audio: Boolean(src && sound), tapped: sound?.tapped, context: sound?.context, ran: sound?.ran });
       if (!waitTap) audio = startAudio();
       const listening = voice.pause();
+      lastFrame = null; // a new show: no frame of it yet
       playing = { rig, player, audio, listening, said: 0, started: now(), camera: { position: camera.position.clone(), fov: camera.fov, near: camera.near, target: controls?.target.clone() } };
       // The person's turn and zoom on top of the show's shots (issue 332), from zero for each show.
       until = endOf(now());
@@ -239,6 +255,7 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
     // Each animation frame while a ported show plays (app.js calls it instead of the course or play pose).
     frame() {
       if (!playing) return false;
+      stall();
       const theShow = show(), place = venue();
       aboveBar();
       const s = seconds(), aspect = camera.aspect || 1;
