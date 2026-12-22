@@ -2,15 +2,15 @@
 // shows, and the four compass signs (北 into the screen at first). Cheap on purpose: shared
 // geometries and materials, no textures but the four small sign labels.
 import * as THREE from 'three';
-import { TOWN, SHORE_Z, WAYS, APRON, BACK, wayEdges } from './level-layout.js?v=0.19.165';
-import { ROAD, WALK, roadAt, roadLength } from './road.js?v=0.19.165';
-import { createHillRoad } from './hill-road.js?v=0.19.165';
-import { createMountains, sideOf } from './mountains.js?v=0.19.165';
-import { HILL } from './hill.js?v=0.19.165';
-import { grassOn, shadeUnder, plant, pineCrown, skyAndSea, seaStrip, SHALLOWS, WATER } from './town-look.js?v=0.19.165';
-import { createGarden, BLOSSOMS } from './town-garden.js?v=0.19.165';
-import { addDecor, ROUND_TREES, LAMPS, PALMS } from './play-decor.js?v=0.19.165';
-import { treeSkin } from './tree-look.js?v=0.19.165';
+import { TOWN, SHORE_Z, WAYS, APRON, BACK, wayEdges } from './level-layout.js?v=0.20.1';
+import { ROAD, WALK, roadAt, roadLength } from './road.js?v=0.20.1';
+import { createHillRoad } from './hill-road.js?v=0.20.1';
+import { createMountains, sideOf } from './mountains.js?v=0.20.1';
+import { HILL } from './hill.js?v=0.20.1';
+import { grassOn, shadeUnder, plant, pineCrown, skyAndSea, seaStrip, SHALLOWS, WATER } from './town-look.js?v=0.20.1';
+import { createGarden, BLOSSOMS } from './town-garden.js?v=0.20.1';
+import { addDecor, ROUND_TREES, LAMPS, PALMS } from './play-decor.js?v=0.20.1';
+import { treeSkin } from './tree-look.js?v=0.20.1';
 
 // Fixed places (metres; x east, z south), so the map looks the same every time.
 // Trees and stones stand right behind the coach as the camera first sees her (north of the
