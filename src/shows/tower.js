@@ -1,7 +1,7 @@
 // 瞭望鐵塔's show, 30 seconds (issue 918): up in the glass lift, then round the deck: the town, the sea, the mountains.
-import { story, at } from '../show-kit/story.js?v=0.19.157';
-import { POSES, AXES } from '../show-kit/poses.js?v=0.19.157';
-import { LIFT, DOOR, SCOPE, POINT } from '../show-kit/tower-spots.js?v=0.19.157';
+import { story, at } from '../show-kit/story.js?v=0.19.158';
+import { POSES, AXES } from '../show-kit/poses.js?v=0.19.158';
+import { LIFT, DOOR, SCOPE, POINT } from '../show-kit/tower-spots.js?v=0.19.158';
 
 const { X, Y, Z } = AXES, { x, z } = LIFT;
 const peep = { RightArm: [[Z, 8], [Y, 55]], RightForeArm: [[Y, 27], [Z, -114]], LeftArm: [[Z, -8], [Y, -55]], LeftForeArm: [[Y, -27], [Z, 114]], Spine: [[X, 6]] }; // both hands at the telescope, before her eyes
