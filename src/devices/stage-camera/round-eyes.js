@@ -9,7 +9,7 @@
 // What the place's shot looks at (her middle, so that all of her is in the picture) stays what it looks at until then.
 // Nothing changed by the person: the place's shot exactly as it is. Nothing here remembers anything, so the picture under the
 // fingers and the picture after they lift are the same one (issue 902).
-import { nearness, PLAY_FOV } from './director.js?v=0.19.159';
+import { nearness, PLAY_FOV } from './director.js?v=0.19.160';
 
 export const FLOOR = .12, HIGHEST = 89, BODY = .3, STEP = 2; // only what the world has (the person, 2026-12-19: 「物理世界沒有的限制通通拿掉」): the camera is not under the ground (m over it), nor inside her (BODY: her body's radius, as play-car.js; below her eyes); 89°: straight above has no up
 const RAD = Math.PI / 180, clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
