@@ -42,10 +42,18 @@ as a slight bend. `Standing` (pose-body.js) keeps how this person looks standing
 the lesson asks nothing of legs or chest, so long legs or a phone to one side are not a pose.
 
 - Only "not far enough" is said, never "go deeper than you are".
+- **How deep a fold has to be is the lesson's** (`anyDepth: true`: 站姿前彎, 前彎柔軟度, 晚間放鬆前彎, 兩腿水平拉筋, whose words say not to chase depth): from `FOLD_ENOUGH` (40°) on, any fold is right, shallower or deeper than the coach's; standing up is not. Without it (深度前彎) her own depth is the goal. `bodyTarget` turns it into `foldLeast`, `foldShort` says how far short.
+- **What can hurt comes first** (`warningOf`): the knees caving in in a squat (`knees-in`), a lunge's front knee falling in (`front-knee-in`), the tree's sole on the standing knee (`tree-foot-knee`). The comparison (`pose-compare.js` `evaluate`) puts it in the place of the joint most off, so the words, the voice, the red ring and the AI all have it, and no seconds are held while it is so. Each is judged only where the front picture can tell:
+  - `knees-in`: feet apart, facing the phone, and at least half her way down (straight legs apart have the knees closer than the feet too).
+  - `front-knee-in`, front to back: the knee inside its ankle. Side to side (warrior II) the knee bends in the picture's plane, and one not bent far enough is inside its ankle too: the straight back leg's length says how far out of the line hip–ankle the knee belongs, and only a knee closer to that line is falling in. Small caving in cannot be seen from the front.
+  - `tree-foot-knee`: the sole, from the ankle to the ball of the foot, at the height of the standing knee (the ankle alone is a hand's width to the side of it).
+- In a fold the arms are not compared (they hang, or rest on the legs or the floor), and in an `anyDepth` lesson the hips go by the 3D fold, not by the flat picture (in the deep fold too, when the knees are hidden).
+- A folded or squatting person is about half as tall in the same place: the "too small" gate is 0.2 of the picture for them, 0.35 standing.
+- Floor lessons, filmed from the side, use none of these.
 - While the body bends forward, turns, or the hands point at the camera, the flat-picture arm, elbow, side-bend and arm-symmetry checks rest, and the 0–9 match uses these measures instead.
 - The framing gate does not ask a bent person to face the phone because their torso looks short (`bent`), and a turned person is judged by hip width (`turned`).
 - Without 3D joints, these checks rest.
-- Tests (`tests/pose-body.test.js`) use the coach as the camera:
+- Tests: `tests/pose-warnings.test.js` follows a person in the lesson from the joints to the words shown. `tests/pose-body.test.js` uses the coach as the camera:
   - The coach's own pose at each hold gets no body hint.
   - The coach standing straight gets the hint.
   - A twist the other way is told which way to turn.
@@ -77,7 +85,7 @@ Output schema 1 includes `source`, `inputMirrored`, `status`, `capturedAt`, `eva
 
 Three distinct agreeing samples spanning at least 450 ms confirm the full set of hints. Confirmed hints use a narrower exit threshold to avoid threshold flicker. A changed candidate immediately clears old text/hints while stabilizing. Unknown data, duplicate/out-of-order captures, >1200 ms sample gaps, backward clocks or course window/play state changes reset confirmation. The panel also discards results from an old capture context. Corrected observations clear the previous correction and become matched after confirmation. No stale correction or praise is retained while waiting. Analysis never runs under 2 FPS (`MIN_ANALYSIS_FPS`), or three fresh samples would never come together.
 
-The seconds held (「保持 N 秒」, `pose-compare.js`) are real seconds, counted only while the lesson plays. A move's result is given when the next move begins or when the course ends on it.
+The seconds held (「保持 N 秒」, `pose-compare.js`) are real seconds, counted only while the lesson plays and no warning holds. A move's result is given when the next move begins or when the course ends on it.
 
 ## App integration and diagnostics
 

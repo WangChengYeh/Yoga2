@@ -15,12 +15,17 @@ const usable = (p) => p && [p.x, p.y, p.z].every(Number.isFinite) && (p.visibili
 const lungeThigh = (stride) => Math.acos(Math.max(-1, Math.min(1, 2 * Math.cos(stride) - 1)));
 /** #1670: the ankles' gap, over the shoulders' width, below which knees caving in is not judged (feet together). */
 export const KNEES_IN_MIN_FEET = 0.5;
-export function bodyTarget(motion) {
+/** The least fold (degrees) that counts as a forward fold, in a lesson where any comfortable depth will do (lesson.anyDepth). */
+export const FOLD_ENOUGH = 40;
+/** The measured fold's own error (degrees): this far short of a whole fold is not told. */
+export const FOLD_ROOM = 25;
+/** lesson: the lesson of this motion (anyDepth: its words say not to chase depth, so a shallower fold than hers is right). */
+export function bodyTarget(motion, lesson = null) {
   const fold = motion.fold || 0, knee = motion.knee || 0, twist = motion.twist || 0, stride = motion.lunge?.stride || 0;
   const target = { fold: null, knee: null, frontKnee: null, twist: null };
   if (stride > .1) target.frontKnee = { side: motion.lunge.front, angle: 180 - lungeThigh(stride) * deg, wide: !!motion.lunge.wide };
   else if (knee > .2) { target.thigh = knee * deg; target.shin = (motion.shin ?? knee * .45) * deg; target.knee = 180 - target.thigh - target.shin; }
-  else if (fold > .3) target.fold = fold * deg;
+  else if (fold > .3) { target.fold = fold * deg; target.foldLeast = lesson?.anyDepth ? Math.min(FOLD_ENOUGH, target.fold) : target.fold; }
   if (Math.abs(twist) > .2) target.twist = twist * deg;
   // The tree's lifted foot (the pose review, 2026-12-21: a foot pressed on the standing knee was not seen): 'left' or 'right'.
   target.tree = (motion.tree?.left || 0) > .5 ? 'left' : (motion.tree?.right || 0) > .5 ? 'right' : null;
@@ -36,11 +41,20 @@ export function bodyTarget(motion) {
 // front: a 46° turn reads 5°, a squat three quarters down reads as a slight bend. So the rest comes from the picture.
 const spread = (p, aspect) => Math.max(1e-6, Math.hypot((p[11].x - p[12].x) * aspect, p[11].y - p[12].y));
 const inView = (p, ...ids) => ids.every((i) => p?.[i] && (p[i].visibility ?? 1) >= .5 && p[i].y > 0 && p[i].y < 1);
+/** How far short of the fold the lesson asks for, in degrees of her fold: 0 from foldLeast on, all of it standing up; null when not measured. */
+export function foldShort(target, metrics) {
+  if (target?.fold == null || !Number.isFinite(metrics?.fold)) return null;
+  const least = target.foldLeast ?? target.fold;
+  return target.fold * Math.max(0, 1 - metrics.fold / least);
+}
 // A straight leg reads 158° and a standing body 17° of fold.
 const STRAIGHT = 158, UPRIGHT = 14;
 // Knees caving in, as hint thresholds (percent): a squat's knees 20 % closer than its ankles; a lunge's front knee 15 % of the
-// shoulders' width inside its ankle. A tree's lifted foot within KNEE_ZONE of the standing knee (shoulders' widths) is on it.
-const KNEES_IN = 20, FRONT_KNEE_IN = 15, KNEE_ZONE = .22;
+// shoulders' width inside where it belongs. A tree's lifted sole within KNEE_ZONE of the standing knee (shoulders' widths) is on it.
+const KNEES_IN = 20, FRONT_KNEE_IN = 15, KNEE_ZONE = .15;
+// With the sole against the leg the ankle is still this far to the side of that leg's knee (Luna .46); the ball of the foot is
+// this part of the way from the ankle to the toes; a side lunge's knee is judged only bent at least this far out of its leg's line.
+const SOLE = .45, BALL = .7, BENT_OUT = .5;
 /** The turn of the chest, + to the person's left: how far the nose has moved over the shoulders, and which shoulder is nearer. */
 export function turnOf(points, aspect = 1) {
   if (!inView(points, 0, 11, 12)) return null;
@@ -102,24 +116,38 @@ export function bodyMetrics(world, { points = null, aspect = 1, standing = null,
   // Knees caving in (the pose review, 2026-12-21: not caught in squats and the warriors). From the front: a squat's knees
   // closer together than its ankles (kneesIn: 1 − knees' gap over ankles' gap, 0 when the knees are over the feet);
   // a lunge's front knee drawn toward the middle from over its ankle (frontKneeIn: over the shoulders' width).
-  if (target?.knee !== null && target?.knee !== undefined && inView(points, 11, 12, 25, 26, 27, 28)) {
+  if (target?.knee !== null && target?.knee !== undefined && inView(points, 11, 12, 23, 24, 25, 26, 27, 28)) {
     const knees = Math.abs(points[25].x - points[26].x), ankles = Math.abs(points[27].x - points[28].x);
     // #1670: feet together (ankles' gap near 0) made any noise a cave-in. Judged only with the feet at least half the shoulders'
     // width apart (KNEES_IN_MIN_FEET), as a squat stands.
-    if (ankles * aspect / spread(points, aspect) >= KNEES_IN_MIN_FEET) out.kneesIn = Math.max(0, 1 - knees / ankles);
+    // Straight legs with the feet apart have the knees closer than the ankles too: only from half her way down on.
+    if (ankles * aspect / spread(points, aspect) >= KNEES_IN_MIN_FEET && facesPhone(points, aspect) && 180 - out.knee >= (180 - target.knee) / 2) out.kneesIn = Math.max(0, 1 - knees / ankles);
   }
   // #1748: only facing the phone. Side-on (a lunge, warrior I seen from the side) the front knee sits behind or past its ankle
   // in the picture, not toward the middle. The shoulders turn with the hips, so the hips' width is set against the trunk's length
   // (shoulders' middle to hips' middle), which turning leaves alone: facing the phone about 0.4, side-on under 0.1.
   if (target?.frontKnee && inView(points, 11, 12, 23, 24, 25, 26, 27, 28) && facesPhone(points, aspect)) {
     const left = target.frontKnee.side === 'left', knee = points[left ? 25 : 26], ankle = points[left ? 27 : 28], middle = (points[23].x + points[24].x) / 2;
-    const inward = Math.sign(middle - ankle.x) * (knee.x - ankle.x) * aspect / spread(points, aspect);
+    let inward = Math.sign(middle - ankle.x) * (knee.x - ankle.x) * aspect / spread(points, aspect);
+    // Warrior II bends in the picture's plane: a knee not bent far enough is inside its ankle too, and that is no caving in. The back
+    // leg is straight, so its length says how far out of the line hip–ankle this knee comes when it stays over the toes; caving in,
+    // it turns toward the phone and is seen closer to that line.
+    if (target.frontKnee.wide) {
+      const at = (i) => [points[i].x * aspect, points[i].y], gap = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+      const [hip, bent, foot] = (left ? [23, 25, 27] : [24, 26, 28]).map(at), [backHip, backKnee, backFoot] = (left ? [24, 26, 28] : [23, 25, 27]).map(at);
+      const span = gap(hip, foot), leg = gap(backHip, backKnee) + gap(backKnee, backFoot), belongs = Math.sqrt(Math.max(0, leg * leg - span * span)) / 2;
+      const across = ((foot[0] - hip[0]) * (bent[1] - hip[1]) - (foot[1] - hip[1]) * (bent[0] - hip[0])) / Math.max(1e-6, span) * -Math.sign(foot[0] - hip[0]);
+      inward = belongs / spread(points, aspect) >= BENT_OUT ? (belongs - across) / spread(points, aspect) : 0;
+    }
     out.frontKneeIn = Math.max(0, inward);
   }
-  // The tree's lifted foot at the standing knee: how near the ankle is to that knee, over the shoulders' width (0: on it).
+  // The tree's lifted foot at the standing knee: how near its sole is to that knee, over the shoulders' width (0: on it). The foot
+  // points down, so the sole reaches from the ankle to the ball of the foot; the ankle alone is well to the side of the knee.
   if (target?.tree && inView(points, 11, 12, 25, 26, 27, 28)) {
     const lifted = target.tree === 'left' ? 27 : 28, standingKnee = target.tree === 'left' ? 26 : 25;
-    out.footToKnee = Math.hypot((points[lifted].x - points[standingKnee].x) * aspect, points[lifted].y - points[standingKnee].y) / spread(points, aspect);
+    const ankle = points[lifted], toe = inView(points, lifted + 4) ? points[lifted + 4] : ankle, ball = ankle.y + (toe.y - ankle.y) * BALL, knee = points[standingKnee], wide = spread(points, aspect);
+    const off = Math.max(0, Math.min(ankle.y, ball) - knee.y, knee.y - Math.max(ankle.y, ball)) / wide, aside = Math.max(0, Math.abs(ankle.x - knee.x) * aspect / wide - SOLE);
+    out.footToKnee = Math.hypot(off, aside);
   }
   return Object.keys(out).length ? out : null;
 }
@@ -136,7 +164,7 @@ export function bodyChecks(target, metrics) {
   if (!metrics) return [];
   const out = [];
   const known = (value) => Number.isFinite(value);
-  if (target.fold !== null && known(metrics.fold)) out.push(['fold-more', 'hips', metrics.fold, target.fold, Math.max(0, target.fold - metrics.fold), 25, 18, '從髖部再往前彎一些，背保持長，膝蓋可以微彎。']);
+  if (target.fold !== null && known(metrics.fold)) out.push(['fold-more', 'hips', metrics.fold, target.foldLeast ?? target.fold, foldShort(target, metrics), FOLD_ROOM, 18, '從髖部再往前彎一些，背保持長，膝蓋可以微彎。']);
   if (target.knee !== null && known(metrics.knee)) {
     const knee = metrics.knee;
     out.push(['squat-deeper', 'knees', knee, target.knee, Math.max(0, knee - target.knee), 35, 25, '再往下蹲一些，臀部往後坐，膝蓋朝腳尖。']);
@@ -155,4 +183,12 @@ export function bodyChecks(target, metrics) {
     out.push(['twist-direction', 'shoulders', metrics.twist, target.twist, Math.max(0, Math.abs(target.twist) - metrics.twist * toward), 30, 22, `從胸口往你的${side}邊轉，骨盆保持朝前。`]);
   }
   return out;
+}
+
+// What can hurt comes first (the pose review, 2026-12-21): the one warning that holds now, as the joint to fix (pose-compare.js shows it in
+// place of the joint most off): b is the MediaPipe joint the ring goes round.
+const WARNINGS = { 'knees-in': '膝蓋', 'front-knee-in': '前膝', 'tree-foot-knee': '站立腳的膝蓋' }, RING = { knees: 25, leftKnee: 25, rightKnee: 26 };
+export function warningOf(target, metrics) {
+  const check = bodyChecks(target, metrics).find(([code, , , , error, enter]) => WARNINGS[code] && error >= enter);
+  return check ? { key: check[0], name: WARNINGS[check[0]], b: RING[check[1]], cue: check[7].replace(/。$/, ''), error: check[4] } : null;
 }

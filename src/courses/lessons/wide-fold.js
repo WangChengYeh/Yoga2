@@ -8,6 +8,7 @@ const at = [OPEN, OPEN + DOWNTIME, OPEN + DOWNTIME + HOLD, OPEN + DOWNTIME + HOL
 export default lesson({
   id: 'wide-fold', name: '兩腿水平拉筋', english: 'Wide-legged forward bend', duration: at[3] + CLOSE,
   ...sourced('wide-fold'),
+  anyDepth: true,  // 「有拉伸感就好，不要硬撐」: a shallower fold than hers is right
   description: '雙腳打開，背打直，從髖關節往前傾，停留後慢慢起身。',
   holds: [[at[1], at[2], 'wide-fold-hold']],
   motion(t) {
@@ -22,6 +23,7 @@ export default lesson({
     if (t < at[3]) return { label: '慢慢起身', cue: '背打直，從髖部慢慢起身。' };
     return { label: '收回雙腳', cue: '雙腳收回站好。' };
   },
+  caution: '起身要慢，頭暈就停；高血壓、下背或椎間盤有傷，先諮詢專業人員；大腿後側緊，膝蓋可微彎。',
   breath: '吸氣拉長背，吐氣從髖部往前彎',
   tip: '雙腳打開，背打直，從髖關節往前傾，不要弓背；不用摸到地板，有拉伸感就好。有疼痛就馬上停。',
   guidance: [

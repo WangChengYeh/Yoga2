@@ -4,7 +4,7 @@
     "format": "不要改：yoga2-course-pack/1",
     "id": "課程包的 id：小寫英文、數字、-。上傳 id 一樣的會取代它。",
     "poses": "自己的姿勢，名字: { … }。角度都是「度」。from：從哪個姿勢開始改（不寫就是站好 stand）。fold 從髖部前彎 0–160（100 以內背打直，再多上身就往下垂，深度前彎）；twist 轉身 -70–70（正數往教練的左邊）；knee 深蹲大腿 0–100、shin 小腿 0–60；lean 側彎 -35–35；tilt 從髖部往側邊倒 -80–80（三角式）；feet 腳尖轉向 { left, right } -45–100（往外轉幾度，往內是負的）；legs 每條腿往外 0–35；arms 兩手從垂下抬起的角度 0–180（90 平舉、166 高舉過頭）；forward 手往前多少 -1–3（0 在身體兩側，2.5 幾乎正前方）；forearm、forearmForward 前臂（不寫就跟手臂一樣，打直）；left、right 只改一邊 { arm, forearm, forward, forearmForward }；lunge 弓步 { front: left 或 right（前腳）, stride 0–45 度, wide: true 是戰士二式（左右），false 是戰士一式（前後）, back 後膝往地面彎 0–90 度、後腳跟抬起（只有前後的弓步，例如向前馬步）}。超出範圍的數字會被拉回範圍內。；floor 地板姿勢（手機放側面拍，教練轉向側面，相機從側面看）：{ trunk 骨盆到脖子、arch 背（正數胸口抬起像牛，負數拱背像貓）、head 脖子到頭、thigh 大腿、shin 小腿、foot 腳跟到腳尖、arm 上臂、forearm 前臂、hand 手腕到手指 }，都是在身體側面的角度：0 往前、90 往上、-90 往下、-180 往後（站好是 trunk 90、thigh -90、shin -90、foot 0、arm -90）；最低的部位會放到墊子上",
-    "lessons": "動作。id、name（20 字內）、english、description、breath（呼吸，30 字內）、hold（建議保持幾秒）、muscle（主要訓練，30 字內）、caution（注意事項，80 字內，用「；」分句）、poseCue（整個動作的一句口令，40 字內）：都顯示在下方文字、tip（要領）、steps、references（這個動作參考哪些，寫 references 裡的 key）、checks（照參考量教練的姿勢）。",
+    "lessons": "動作。id、name（20 字內）、english、description、breath（呼吸，30 字內）、hold（建議保持幾秒）、muscle（主要訓練，30 字內）、caution（注意事項，80 字內，用「；」分句）、poseCue（整個動作的一句口令，40 字內）：都顯示在下方文字、tip（要領）、anyDepth（true：前彎到舒服的深度就好，比教練淺不扣分；不寫就是要到教練的深度）、steps、references（這個動作參考哪些，寫 references 裡的 key）、checks（照參考量教練的姿勢）。",
     "references": "這些動作參考的網頁、影片、文章或書：key: { title 標題, url（https:// 開頭）, kind（article 文章、video 影片、pdf、book 書、course 課程、teacher 老師）}。",
     "checks": "每個 check：measure 量什麼、min／max 範圍、say 參考怎麼說、ref 出自哪個 reference。教練停留時量，超出範圍表示我們的動作和參考不合。measure 可以用：kneeBend 膝蓋彎幾度、straightKnee 較直的膝蓋、hipBend 髖彎幾度、trunkForward 上身前傾（負的是後仰）、trunkSide 上身側傾、armRaise 手臂抬幾度（90 平舉）、armRaiseLow 較低的手臂、elbowBend 手肘彎、armGap 兩臂夾角、feetWidth 兩腳寬是肩寬幾倍、kneePastToe 膝蓋過腳尖幾公分、kneeInside 膝蓋比腳踝靠內幾公分、pelvisTurn 骨盆轉幾度、twist 胸口比骨盆多轉幾度。",
     "steps": "每一步：state 是 SETUP（準備）、MOVEMENT（進入動作）、HOLD（停留）、TRANSITION（回到站姿）其中一個；seconds 1–120；pose 是姿勢名字、{ … }、或 [先, 再] 兩個；show 畫面上的字（120 字內）；say 唸出來的短句（20 字內，不寫就唸 show，太長會被拒）。教練在這一步裡慢慢到那個姿勢。",
@@ -334,6 +334,51 @@
       "title": "Yoga Journal：Cat Pose (Marjaryasana)",
       "url": "https://www.yogajournal.com/poses/cat-pose/",
       "kind": "article"
+    },
+    "cd-arm-circles": {
+      "title": "ColumbiaDoctors：Arm Circles",
+      "url": "https://www.columbiadoctors.org/health-library/multimedia/arm-circles/",
+      "kind": "article"
+    },
+    "yuo-forward-bend": {
+      "title": "YogaUOnline：Standing Forward Bend",
+      "url": "https://yogauonline.com/yoga-poses/standing-forward-bend/",
+      "kind": "article"
+    },
+    "pt-twist": {
+      "title": "Peloton：Yoga Twists",
+      "url": "https://www.onepeloton.com/blog/yoga-twists",
+      "kind": "article"
+    },
+    "weil-warrior-1": {
+      "title": "Dr. Weil：Warrior I Pose",
+      "url": "https://www.drweil.com/health-wellness/balanced-living/exercise-fitness/warrior-i-pose/",
+      "kind": "article"
+    },
+    "weil-warrior-2": {
+      "title": "Dr. Weil：Warrior II Pose",
+      "url": "https://www.drweil.com/?p=101440",
+      "kind": "article"
+    },
+    "weil-tree": {
+      "title": "Dr. Weil：Tree Pose",
+      "url": "https://www.drweil.com/health-wellness/balanced-living/exercise-fitness/tree-pose/",
+      "kind": "article"
+    },
+    "aol-triangle": {
+      "title": "Art of Living：Triangle Pose (Trikonasana)",
+      "url": "https://www.artofliving.org/us-en/blog/yoga/poses/triangle-pose",
+      "kind": "article"
+    },
+    "hlbc-cat-cow": {
+      "title": "HealthLinkBC：Yoga: Cat-Cow Pose",
+      "url": "https://www.healthlinkbc.ca/healthwise/yoga-cat-cow-pose",
+      "kind": "article"
+    },
+    "cc-down-dog": {
+      "title": "Cleveland Clinic：Downward Dog (Adho Mukha Svanasana)",
+      "url": "https://health.clevelandclinic.org/downward-dog-adho-mukha-svanasana",
+      "kind": "article"
     }
   },
   "lessons": [
@@ -341,7 +386,7 @@
       "id": "mountain",
       "name": "山式暖身",
       "english": "Mountain warm-up",
-      "description": "站穩，雙手平舉，把脊椎往上延伸，肩膀放鬆。",
+      "description": "山式的變化：站穩，雙手平舉，把脊椎往上延伸，肩膀放鬆。",
       "breath": "鼻吸鼻吐，每次呼吸 4 秒",
       "hold": 30,
       "muscle": "全身姿勢肌群、核心、足弓",
@@ -357,9 +402,9 @@
         "view": "front",
         "checked": "2026-12-21",
         "result": {
-          "hands": "停留雙手平舉、手心朝下，照人給的 PDF（照片是垂放）",
+          "hands": "停留雙手平舉、手心朝下，是這一課的變化（照片是垂放）",
           "feet": "雙腳平行朝前、腳掌貼地",
-          "arms": "停留平舉到肩高（PDF）；上下動作時垂在身側",
+          "arms": "停留平舉到肩高（這一課的變化）；上下動作時垂在身側",
           "legs": "兩腿伸直、膝蓋朝前",
           "trunk": "直立、骨盆正",
           "head": "正視前方，沒有變形"
@@ -397,7 +442,7 @@
       ],
       "references": [
         "cc-mountain",
-        "pdf-training"
+        "cd-arm-circles"
       ],
       "checks": [
         {
@@ -419,7 +464,7 @@
           "min": 70,
           "max": 110,
           "say": "手臂平舉到肩膀高度",
-          "ref": "pdf-training"
+          "ref": "cd-arm-circles"
         }
       ]
     },
@@ -519,12 +564,13 @@
       "id": "fold",
       "name": "站姿前彎",
       "english": "Standing forward fold",
+      "anyDepth": true,
       "description": "從髖部慢慢前彎，背保持長，再慢慢起身。",
       "breath": "吐氣從髖部往前彎，吸氣慢慢起身",
       "hold": 19,
       "muscle": "腿後肌群、下背、小腿",
-      "caution": "從髖部折疊、背保持長，膝蓋可微彎不鎖死；不硬壓深度，起身要慢；高血壓、頭暈或青光眼不要久停低頭。",
-      "tip": "先把雙腿打開，膝蓋伸長。如果膝蓋彎曲，先不要急著前彎。；先不要低頭壓下去，胸口打開，讓背變長。；你現在有點用背彎，先停一下，背打直，再從髖部往前。；如果膝蓋彎了，先減少前傾深度，把腿重新伸長。；不需要再壓更深，先穩住呼吸，讓背和大腿慢慢放鬆。；如果感覺拉扯太強，身體退回一點，保持安全伸展。；不要突然抬頭或快速起身，慢慢回來。有疼痛就馬上停。",
+      "caution": "從髖部折疊、背保持長，膝蓋可微彎不鎖死；不硬壓深度，起身要慢；高血壓、頭暈或青光眼不要久停低頭；椎間盤突出或腿後肌拉傷，先諮詢專業人員。",
+      "tip": "雙腳與髖同寬，膝蓋放鬆不鎖死。；先不要低頭壓下去，胸口打開，讓背變長。；你現在有點用背彎，先停一下，背打直，再從髖部往前。；大腿後側很緊時，膝蓋微彎，讓背先拉長。；不需要再壓更深，先穩住呼吸，讓背和大腿慢慢放鬆。；如果感覺拉扯太強，身體退回一點，保持安全伸展。；不要突然抬頭或快速起身，慢慢回來。有疼痛就馬上停。",
       "from": "02_forward_fold_main.flow.json",
       "photo": {
         "image": "https://cdn.yogajournal.com/wp-content/uploads/2022/05/forward-bend-andrew-clark.jpg",
@@ -547,7 +593,7 @@
           "state": "SETUP",
           "seconds": 4,
           "pose": "stand",
-          "show": "站穩，雙腳與髖同寬，膝蓋伸直但不要鎖死。",
+          "show": "站穩，雙腳與髖同寬，膝蓋放鬆、不要鎖死。",
           "say": "站穩，雙腳與髖同寬。"
         },
         {
@@ -568,8 +614,8 @@
           "state": "MOVEMENT",
           "seconds": 5,
           "pose": "fold-half",
-          "show": "維持膝蓋伸長，身體只到舒服的位置，雙手往前或扶住腿都可以。",
-          "say": "膝蓋伸長，到舒服就好。"
+          "show": "膝蓋不鎖死，緊的話可以微彎；身體只到舒服的位置，雙手往前或扶住腿都可以。",
+          "say": "膝蓋可微彎，舒服就好。"
         },
         {
           "state": "HOLD",
@@ -603,6 +649,7 @@
       "references": [
         "yj-forward-bend",
         "yi-forward-bend",
+        "yuo-forward-bend",
         "pdf-training"
       ],
       "checks": [
@@ -631,12 +678,13 @@
       "id": "fold-flex",
       "name": "前彎柔軟度",
       "english": "Forward fold for flexibility",
+      "anyDepth": true,
       "description": "背部平直地從髖部折疊，停留讓大腿後側伸展。",
       "breath": "吐氣往前彎，吸氣拉長背",
       "hold": 24,
       "muscle": "腿後肌群、下背、小腿",
-      "caution": "從髖部折疊、背保持長，膝蓋可微彎不鎖死；不硬壓深度，起身要慢；高血壓、頭暈或青光眼不要久停低頭。",
-      "tip": "先把重心放到腳掌中央，膝蓋微微放鬆，不要鎖死。；先打開胸口，再把背拉長。不要聳肩。；現在有點用背往下彎，先停住，把腰背打直，再從髖部前傾。；膝蓋稍微彎了，試著再伸直一點，讓拉伸在大腿後側，不是膝蓋後方。；感覺太緊就退回一點，保持呼吸平穩，讓身體自然放鬆。；不需要追求深度，維持呼吸比壓更深重要。；不要突然直起來，膝蓋微彎、背打直，慢慢從髖部起身。有疼痛就馬上停。",
+      "caution": "從髖部折疊、背保持長，膝蓋可微彎不鎖死；不硬壓深度，起身要慢；高血壓、頭暈或青光眼不要久停低頭；椎間盤突出或腿後肌拉傷，先諮詢專業人員。",
+      "tip": "先把重心放到腳掌中央，膝蓋微微放鬆，不要鎖死。；先打開胸口，再把背拉長。不要聳肩。；現在有點用背往下彎，先停住，把腰背打直，再從髖部前傾。；膝蓋可以微彎；拉伸要在大腿後側，不是膝蓋後方。；感覺太緊就退回一點，保持呼吸平穩，讓身體自然放鬆。；不需要追求深度，維持呼吸比壓更深重要。；不要突然直起來，膝蓋微彎、背打直，慢慢從髖部起身。有疼痛就馬上停。",
       "from": "06_forward_fold_flexibility.flow.json",
       "photo": {
         "image": "https://cdn.yogajournal.com/wp-content/uploads/2021/11/Standing-Forward-Bend_Andrew-Clark_1.jpg",
@@ -659,7 +707,7 @@
           "state": "SETUP",
           "seconds": 5,
           "pose": "stand",
-          "show": "站直，雙腳與髖同寬，膝蓋保持伸長不要鎖死，感覺腳掌穩穩踩地。",
+          "show": "站直，雙腳與髖同寬，膝蓋放鬆、不要鎖死，感覺腳掌穩穩踩地。",
           "say": "站直，雙腳與髖同寬。"
         },
         {
@@ -715,6 +763,7 @@
       "references": [
         "yj-forward-bend",
         "yi-forward-bend",
+        "yuo-forward-bend",
         "pdf-training"
       ],
       "checks": [
@@ -743,11 +792,12 @@
       "id": "evening",
       "name": "晚間放鬆前彎",
       "english": "Evening cool-down fold",
+      "anyDepth": true,
       "description": "很慢的前彎，讓身體放鬆下來。",
       "breath": "吐氣往前彎放鬆，吸氣慢慢起身",
       "hold": 30,
       "muscle": "腿後肌群、下背、小腿",
-      "caution": "從髖部折疊、背保持長，膝蓋可微彎不鎖死；不硬壓深度，起身要慢；高血壓、頭暈或青光眼不要久停低頭。",
+      "caution": "從髖部折疊、背保持長，膝蓋可微彎不鎖死；不硬壓深度，起身要慢；高血壓、頭暈或青光眼不要久停低頭；椎間盤突出或腿後肌拉傷，先諮詢專業人員。",
       "tip": "把注意力帶到呼吸上，讓身體慢慢靜下來。；不用硬撐背，讓呼吸自然帶動脊椎延伸。；放慢速度，這不是測試你的柔軟度，是讓身體放鬆。；不需要到最深的地方，找到今天舒服的範圍就停下來。；如果覺得太緊，稍微彎一下膝蓋，讓背部放鬆比較重要。；呼吸是你的工具，吸氣空間延伸，吐氣重量釋放。；不要快速起身，頭暈是起太快造成的，慢慢來。有疼痛就馬上停。",
       "from": "10_evening_cooldown.flow.json",
       "photo": {
@@ -827,6 +877,7 @@
       "references": [
         "yj-forward-bend",
         "yi-forward-bend",
+        "yuo-forward-bend",
         "pdf-training"
       ],
       "checks": [
@@ -859,7 +910,7 @@
       "breath": "吐氣再往下一點，吸氣拉長背",
       "hold": 15,
       "muscle": "腿後肌群、下背、小腿",
-      "caution": "從髖部折疊、背保持長，膝蓋可微彎不鎖死；不硬壓深度，起身要慢；高血壓、頭暈或青光眼不要久停低頭。",
+      "caution": "從髖部折疊、背保持長，膝蓋可微彎不鎖死；不硬壓深度，起身要慢；高血壓、頭暈或青光眼不要久停低頭；椎間盤突出或腿後肌拉傷，先諮詢專業人員。",
       "tip": "從髖部前折到深處停留，再用核心慢慢起身。有疼痛就馬上停。",
       "from": "12_deep_fold_practice.flow.json",
       "photo": {
@@ -932,6 +983,7 @@
       "references": [
         "yj-forward-bend",
         "yi-forward-bend",
+        "yuo-forward-bend",
         "pdf-training"
       ],
       "checks": [
@@ -970,7 +1022,7 @@
       "breath": "吸氣拉長背，吐氣轉身",
       "hold": 8,
       "muscle": "腹斜肌、背部深層肌、胸椎活動度",
-      "caution": "先往上延伸再轉，從胸口轉不是從腰硬扭；骨盆朝前、雙腳踩穩，轉到舒服的幅度；腰椎有傷先諮詢專業人員；左右各做一次。",
+      "caution": "先往上延伸再轉，從胸口轉不是從腰硬扭；骨盆朝前、雙腳踩穩，轉到舒服的幅度；孕期、腰椎或椎間盤有傷、腹部剛動過手術，先諮詢專業人員；左右各做一次。",
       "tip": "從脊椎帶動，慢慢扭轉再回到中間。有疼痛就馬上停。",
       "from": "03_twist_cooldown.flow.json",
       "photo": {
@@ -1001,8 +1053,8 @@
           "state": "MOVEMENT",
           "seconds": 5,
           "pose": "twist-right",
-          "show": "慢慢開始扭轉，從脊椎帶動。",
-          "say": "慢慢從脊椎扭轉。"
+          "show": "吸氣，雙手往前平舉、脊椎拉長；吐氣，慢慢往右轉。",
+          "say": "雙手往前平舉，吐氣往右轉。"
         },
         {
           "state": "HOLD",
@@ -1029,8 +1081,8 @@
           "state": "MOVEMENT",
           "seconds": 5,
           "pose": "twist-left",
-          "show": "換另一邊：慢慢開始扭轉，從脊椎帶動。",
-          "say": "換另一邊，慢慢從脊椎扭轉。"
+          "show": "換另一邊：吸氣，雙手往前平舉、脊椎拉長；吐氣，慢慢往左轉。",
+          "say": "換邊，雙手平舉，吐氣往左轉。"
         },
         {
           "state": "HOLD",
@@ -1048,27 +1100,28 @@
         }
       ],
       "references": [
-        "aol-standing-twist"
+        "aol-standing-twist",
+        "pt-twist"
       ],
       "checks": [
         {
           "measure": "pelvisTurn",
           "max": 10,
-          "say": "骨盆朝前",
-          "ref": "aol-standing-twist"
+          "say": "骨盆保持朝前",
+          "ref": "pt-twist"
         },
         {
           "measure": "twist",
           "min": 30,
-          "say": "從胸椎轉身",
-          "ref": "aol-standing-twist"
+          "say": "從脊椎中段轉身",
+          "ref": "pt-twist"
         },
         {
           "measure": "trunkForward",
           "min": -5,
           "max": 10,
           "say": "脊椎拉長，不往前駝",
-          "ref": "aol-standing-twist"
+          "ref": "pt-twist"
         }
       ]
     },
@@ -1080,7 +1133,7 @@
       "breath": "吸氣拉長背，吐氣轉身",
       "hold": 8,
       "muscle": "腹斜肌、背部深層肌、胸椎活動度",
-      "caution": "先往上延伸再轉，從胸口轉不是從腰硬扭；骨盆朝前、雙腳踩穩，轉到舒服的幅度；腰椎有傷先諮詢專業人員。",
+      "caution": "先往上延伸再轉，從胸口轉不是從腰硬扭；骨盆朝前、雙腳踩穩，轉到舒服的幅度；孕期、腰椎或椎間盤有傷、腹部剛動過手術，先諮詢專業人員。",
       "tip": "先讓身體完全回到正中，確認兩邊肩膀一樣高。；從胸口轉，骨盆朝前，不是用肩膀硬拉。；如果背部彎了，先把脊椎拉直，再保持扭轉。；不要快速轉回來，慢慢讓扭轉消退。；讓身體完全放鬆回到中心。；換到左邊，力量同樣來自核心不是肩膀。；保持脊椎直立，不要讓腰往前彎。；慢慢轉回，不要急。有疼痛就馬上停。",
       "from": "07_twist_bilateral.flow.json",
       "photo": {
@@ -1111,8 +1164,8 @@
           "state": "MOVEMENT",
           "seconds": 5,
           "pose": "twist-right",
-          "show": "吸氣，脊椎往上拉長。吐氣，從胸口往右轉，骨盆朝前，肩膀跟著帶動。",
-          "say": "吐氣，從胸口往右轉。"
+          "show": "吸氣，雙手往前平舉，脊椎往上拉長。吐氣，從胸口往右轉，骨盆朝前。",
+          "say": "雙手往前平舉，吐氣往右轉。"
         },
         {
           "state": "HOLD",
@@ -1139,8 +1192,8 @@
           "state": "MOVEMENT",
           "seconds": 5,
           "pose": "twist-left",
-          "show": "吸氣，脊椎往上拉長。吐氣，從胸口往左轉，骨盆朝前，肩膀跟著帶動。",
-          "say": "吐氣，從胸口往左轉。"
+          "show": "吸氣，雙手往前平舉，脊椎往上拉長。吐氣，從胸口往左轉，骨盆朝前。",
+          "say": "雙手往前平舉，吐氣往左轉。"
         },
         {
           "state": "HOLD",
@@ -1158,27 +1211,28 @@
         }
       ],
       "references": [
-        "aol-standing-twist"
+        "aol-standing-twist",
+        "pt-twist"
       ],
       "checks": [
         {
           "measure": "pelvisTurn",
           "max": 10,
-          "say": "骨盆朝前",
-          "ref": "aol-standing-twist"
+          "say": "骨盆保持朝前",
+          "ref": "pt-twist"
         },
         {
           "measure": "twist",
           "min": 30,
-          "say": "從胸椎轉身",
-          "ref": "aol-standing-twist"
+          "say": "從脊椎中段轉身",
+          "ref": "pt-twist"
         },
         {
           "measure": "trunkForward",
           "min": -5,
           "max": 10,
           "say": "脊椎拉長，不往前駝",
-          "ref": "aol-standing-twist"
+          "ref": "pt-twist"
         }
       ]
     },
@@ -1190,7 +1244,7 @@
       "breath": "吸氣拉長背，吐氣轉身再深一點",
       "hold": 12,
       "muscle": "腹斜肌、背部深層肌、胸椎活動度",
-      "caution": "先往上延伸再轉，從胸口轉不是從腰硬扭；骨盆朝前、雙腳踩穩，轉到舒服的幅度；腰椎有傷先諮詢專業人員。",
+      "caution": "先往上延伸再轉，從胸口轉不是從腰硬扭；骨盆朝前、雙腳踩穩，轉到舒服的幅度；孕期、腰椎或椎間盤有傷、腹部剛動過手術，先諮詢專業人員。",
       "tip": "先向左、再向右扭轉，停留更久，旋轉集中在胸椎。有疼痛就馬上停。",
       "from": "13_bilateral_twist_advanced.flow.json",
       "photo": {
@@ -1221,8 +1275,8 @@
           "state": "MOVEMENT",
           "seconds": 4,
           "pose": "twist-left",
-          "show": "吸氣拉長，吐氣向左開始扭轉，動作從核心發動。",
-          "say": "吐氣，向左開始扭轉。"
+          "show": "吸氣，雙手往前平舉；吐氣，從胸口向左轉，雙手跟著轉。",
+          "say": "雙手往前平舉，吐氣向左轉。"
         },
         {
           "state": "HOLD",
@@ -1242,8 +1296,8 @@
           "state": "MOVEMENT",
           "seconds": 4,
           "pose": "twist-right",
-          "show": "再次吸氣拉長，吐氣向右開始扭轉，維持下盤穩定。",
-          "say": "吐氣，向右開始扭轉。"
+          "show": "再吸氣，雙手往前平舉；吐氣，從胸口向右轉，雙手跟著轉。",
+          "say": "雙手往前平舉，吐氣向右轉。"
         },
         {
           "state": "HOLD",
@@ -1261,27 +1315,28 @@
         }
       ],
       "references": [
-        "aol-standing-twist"
+        "aol-standing-twist",
+        "pt-twist"
       ],
       "checks": [
         {
           "measure": "pelvisTurn",
           "max": 10,
-          "say": "骨盆朝前",
-          "ref": "aol-standing-twist"
+          "say": "骨盆保持朝前",
+          "ref": "pt-twist"
         },
         {
           "measure": "twist",
           "min": 30,
-          "say": "從胸椎轉身",
-          "ref": "aol-standing-twist"
+          "say": "從脊椎中段轉身",
+          "ref": "pt-twist"
         },
         {
           "measure": "trunkForward",
           "min": -5,
           "max": 10,
           "say": "脊椎拉長，不往前駝",
-          "ref": "aol-standing-twist"
+          "ref": "pt-twist"
         }
       ]
     },
@@ -1618,7 +1673,7 @@
       "breath": "吸氣雙手往上延伸，吐氣沉髖",
       "hold": 8,
       "muscle": "股四頭肌、臀肌、髖屈肌、肩臂",
-      "caution": "前膝在腳踝正上方、對齊第二腳趾；後腳踩穩、腳尖斜朝外，骨盆朝前；手上舉時肩膀放鬆不聳肩；左右各做一次。",
+      "caution": "前膝在腳踝正上方、對齊第二腳趾；後腳踩穩、腳尖斜朝外，骨盆朝前；手上舉時肩膀放鬆不聳肩；高血壓雙手不要高舉，放胸前；左右各做一次。",
       "tip": "前膝對齊腳尖方向，後腳腳跟踩穩地面。；避免聳肩與腰椎過度壓迫，核心微收。；前膝不要內夾，後腿膝蓋保持伸直。；重心平均回到雙腳，放鬆肩頸。有疼痛就馬上停。",
       "from": "16_warrior_1.flow.json",
       "photo": {
@@ -1642,8 +1697,8 @@
           "state": "SETUP",
           "seconds": 3,
           "pose": "stand",
-          "show": "雙腳前後站穩，前腳朝前、後腳微外開，骨盆朝向前方。",
-          "say": "雙腳前後站穩。"
+          "show": "右腳往前一大步、腳尖朝前，左腳尖斜朝外約 45 度，骨盆朝前。",
+          "say": "右腳往前站穩。"
         },
         {
           "state": "MOVEMENT",
@@ -1670,8 +1725,8 @@
           "state": "SETUP",
           "seconds": 3,
           "pose": "stand",
-          "show": "雙腳前後站穩，前腳朝前、後腳微外開，骨盆朝向前方。",
-          "say": "雙腳前後站穩。"
+          "show": "換左腳往前一大步、腳尖朝前，右腳尖斜朝外約 45 度，骨盆朝前。",
+          "say": "換左腳往前。"
         },
         {
           "state": "MOVEMENT",
@@ -1698,6 +1753,7 @@
       "references": [
         "liforme-warrior-1",
         "yi-warrior-1",
+        "weil-warrior-1",
         "pdf-training"
       ],
       "checks": [
@@ -1742,7 +1798,7 @@
       "breath": "吸氣延展脊柱，吐氣沉髖",
       "hold": 25,
       "muscle": "股四頭肌、臀肌、肩臂耐力",
-      "caution": "前膝對齊第二腳趾、不內扣；後腳踩穩，軀幹保持直立不前傾；左右各做一次。",
+      "caution": "前膝對齊第二腳趾、不內扣；後腳踩穩，軀幹保持直立不前傾；脖子不舒服就看前方，不轉頭；高血壓先諮詢，不要久停；左右各做一次。",
       "poseCue": "雙臂水平打開，前膝彎曲對齊腳尖。",
       "tip": "雙腳外側壓穩地板，骨盆不要前後傾斜過大。；前膝保持在腳踝上方，不要超過腳尖。；肩膀遠離耳朵，後腿持續踩穩。；回正時保持核心穩定，避免身體晃動。有疼痛就馬上停。",
       "from": "17_warrior_2.flow.json",
@@ -1767,7 +1823,7 @@
           "state": "SETUP",
           "seconds": 3,
           "pose": "stand",
-          "show": "雙腳打開一大步，前腳朝側邊、後腳微微內轉，軀幹保持直立。",
+          "show": "雙腳打開一大步，右腳尖轉向右邊，左腳尖微微內轉，軀幹保持直立。",
           "say": "雙腳打開一大步。"
         },
         {
@@ -1795,7 +1851,7 @@
           "state": "SETUP",
           "seconds": 3,
           "pose": "stand",
-          "show": "雙腳打開一大步，前腳朝側邊、後腳微微內轉，軀幹保持直立。",
+          "show": "雙腳打開一大步，左腳尖轉向左邊，右腳尖微微內轉，軀幹保持直立。",
           "say": "雙腳打開一大步。"
         },
         {
@@ -1816,12 +1872,13 @@
           "state": "TRANSITION",
           "seconds": 3,
           "pose": "stand",
-          "show": "吸氣伸直前膝，雙手放下，回到站姿準備換邊。",
+          "show": "吸氣伸直前膝，雙手放下，回到站姿。",
           "say": "伸直前膝，雙手放下。"
         }
       ],
       "references": [
-        "yi-warrior-2"
+        "yi-warrior-2",
+        "weil-warrior-2"
       ],
       "checks": [
         {
@@ -1872,7 +1929,7 @@
       "breath": "穩定呼吸，視線固定一點",
       "hold": 20,
       "muscle": "單腳平衡、臀中肌、核心",
-      "caution": "腳掌貼大腿內側或小腿，避開膝蓋關節；站不穩先扶牆，左右各做一次。",
+      "caution": "腳掌貼大腿內側或小腿，避開膝蓋關節；高血壓雙手不要高舉，放胸前；站不穩先扶牆，左右各做一次。",
       "poseCue": "單腳站穩，雙手往上延伸、手心相對，視線固定。",
       "tip": "腳掌貼大腿內側或小腿內側，不要壓在膝蓋上。；站立腳往下踩穩，身體往上延伸。；站不穩就扶牆或把腳放低。有疼痛就馬上停。",
       "photo": {
@@ -1943,7 +2000,8 @@
         }
       ],
       "references": [
-        "yj-tree"
+        "yj-tree",
+        "weil-tree"
       ],
       "checks": [
         {
@@ -1974,7 +2032,7 @@
       "breath": "吸氣拉長側腰，吐氣加深側彎",
       "hold": 25,
       "muscle": "側腰、腿後肌群、髖外展肌",
-      "caution": "雙腿伸直但不鎖膝；下方手放小腿或磚塊，不硬壓地面，胸口打開朝前。",
+      "caution": "雙腿伸直但不鎖膝；下方手放小腿或磚塊，不硬壓地面，胸口打開朝前；脖子不舒服就看前方，不抬頭；高血壓看地板、上手不舉高，頭暈就停。",
       "poseCue": "雙腿打直，身體向側邊延展，上下手成一直線。",
       "tip": "雙腿打直但膝蓋不鎖死。；身體往側邊延伸，不往前倒，胸口朝前打開。；下面的手放小腿或磚上，不要壓膝蓋。有疼痛就馬上停。",
       "photo": {
@@ -2045,7 +2103,8 @@
         }
       ],
       "references": [
-        "yi-triangle"
+        "yi-triangle",
+        "aol-triangle"
       ],
       "checks": [
         {
@@ -2082,7 +2141,7 @@
       "breath": "吸氣凹背抬頭，吐氣拱背低頭",
       "hold": 40,
       "muscle": "脊柱活動度、核心、肩胛穩定",
-      "caution": "手腕在肩膀正下方、膝蓋在髖正下方；動作放慢跟呼吸走，腰不舒服縮小幅度。",
+      "caution": "手腕在肩膀正下方、膝蓋在髖正下方；動作放慢跟呼吸走，腰不舒服縮小幅度；脖子有傷，頭跟背保持一直線，不抬不低。",
       "poseCue": "四足跪姿，吸氣凹背、吐氣拱背，慢慢交替。",
       "tip": "手在肩膀正下方，膝蓋在髖部正下方。；動作跟著呼吸慢慢做，不要用力甩。；手腕或膝蓋不舒服就墊毛巾。有疼痛就馬上停。",
       "photo": {
@@ -2238,7 +2297,8 @@
       ],
       "references": [
         "yj-cat-cow",
-        "yj-cat"
+        "yj-cat",
+        "hlbc-cat-cow"
       ],
       "checks": [
         {
@@ -2443,7 +2503,7 @@
       "breath": "吐氣時臀部往後往上推",
       "hold": 30,
       "muscle": "肩背、腿後肌群、小腿",
-      "caution": "手掌平均壓地、手指張開；背打直優先於腿伸直，膝蓋可微彎，腳跟不必落地；頭低於心臟，高血壓、青光眼或頭暈不要做或縮短停留。",
+      "caution": "手掌平均壓地、手指張開；背打直優先於腿伸直，膝蓋可微彎，腳跟不必落地；手腕不舒服，掌根下墊捲起的毛巾；頭低於心臟，高血壓、青光眼或頭暈不要做或縮短停留。",
       "poseCue": "臀部往天花板推，手腳拉長成倒 V。",
       "tip": "雙手推地，把臀部往上往後送。；膝蓋可以微彎，讓背先拉長。；腳跟往地板方向，不用一定碰到。有疼痛就馬上停。",
       "photo": {
@@ -2500,7 +2560,8 @@
         }
       ],
       "references": [
-        "yj-down-dog"
+        "yj-down-dog",
+        "cc-down-dog"
       ],
       "checks": [
         {

@@ -3,7 +3,7 @@ import { poseFiles } from './pose-files.js?v=0.20.3';
 import { setupCameraPreviewLayout } from '../../devices/display/camera-preview-layout.js?v=0.20.3';
 import { createBars } from '../../devices/bars/index.js?v=0.20.3';
 import { HintManager } from '../talk/hint-manager.js?v=0.20.3';
-import { PoseEvaluationEngine } from './pose-evaluation.js?v=0.20.3';
+import { PoseEvaluationEngine, bodyNow } from './pose-evaluation.js?v=0.20.3';
 import { createPoseCompare, infoOf, withCompare, compareText, finishedText, tallyText } from './pose-compare.js?v=0.20.3';
 import { createPoseDebugOverlay } from './pose-debug.js?v=0.20.3';
 import { CAMERA_FPS, ANALYSIS_FPS, cameraPreferences } from '../../devices/stage-camera/camera-settings.js?v=0.20.3';
@@ -106,7 +106,7 @@ export function setupPosePanel({ mouthWanted=()=>true /* #1592: the face model r
       const aspect=video.videoWidth/video.videoHeight||1;if(people.length===1&&data.context?.frame)learnStanding(standing,people[0],data.context.frame,aspect);
       // 骨架對齊比對 (pose-compare.js, issue 1445): her skeleton now against the person's. Its score is 像教練, its joint most
       // off is the hint and the voice (「也換成它的」); 在鏡頭 stays pose-score.js's.
-      const move=data.context?.frame?.lesson;if(move)names.set(move.id,move.name);const compared=people.length===1&&move?compare.update(people[0],coachPoints()?.points,move.id,now,aspect,data.capturedAt,Boolean(move.side),Boolean(data.context.playing)):(compare.reset(),null);
+      const move=data.context?.frame?.lesson;if(move)names.set(move.id,move.name);const compared=people.length===1&&move?compare.update(people[0],coachPoints()?.points,move.id,now,aspect,data.capturedAt,Boolean(move.side),Boolean(data.context.playing),bodyNow(data,data.context.frame,{aspect,standing})):(compare.reset(),null);
       if(data.context?.frame?.complete)compare.finish(); // the course ended on this move: its words come now, not when the next one begins
       const scores=withCompare(people.length===1?poseScores(people[0],data.context?.frame,aspect,data.worldLandmarks?.[0],standing):{inFrame:0,match:0,parts:{}},compared);
       showScores(scores);

@@ -141,6 +141,7 @@ export function readPack(input, { taken = { ids: new Set(), names: new Set() } }
     });
     return flowLesson({ id: `${packId}-${lessonId}`, name: text(l.name, 20, `${where} name`), english: typeof l.english === 'string' ? l.english.slice(0, 60) : '',
       description: text(l.description ?? l.name, 80, `${where} description`), tip: text(l.tip ?? l.description ?? l.name, 200, `${where} tip`), ...(l.breath !== undefined && { breath: text(l.breath, 30, `${where} breath`) }),
+      ...(l.anyDepth !== undefined && { anyDepth: typeof l.anyDepth === 'boolean' ? l.anyDepth : fail(`${where} anyDepth：要是 true 或 false。`) }),
       ...(l.hold !== undefined && { hold: Number.isFinite(l.hold) && l.hold >= 1 && l.hold <= 600 ? Math.round(l.hold) : fail(`${where} hold：要是 1 到 600 秒。`) }),
       ...(l.muscle !== undefined && { muscle: text(l.muscle, 30, `${where} muscle`) }), ...(l.caution !== undefined && { caution: text(l.caution, 80, `${where} caution`) }), ...(l.poseCue !== undefined && { poseCue: text(l.poseCue, 40, `${where} poseCue`) }), ...(l.photo !== undefined && { photo: readPhoto(l.photo, `${where} photo`) }), steps,
       ...readChecks(l, refs, `${where}（${lessonId}）`) });
