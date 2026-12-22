@@ -1,7 +1,7 @@
 // 寵物店 inside (issue 1220): a bright shop: shelves of food and toys, a cat tree, round beds, and the town's pets sitting about, a dog
 // among the cats, so one sees what a pet of one's own will look like.
-import { place } from '../show-kit/place.js?v=0.19.138';
-import { kittens } from '../show-kit/kitten.js?v=0.19.138';
+import { place } from '../show-kit/place.js?v=0.19.139';
+import { kittens } from '../show-kit/kitten.js?v=0.19.139';
 
 export default {
   id: 'pets', name: '寵物店',
