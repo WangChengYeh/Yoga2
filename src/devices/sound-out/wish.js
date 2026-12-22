@@ -1,11 +1,11 @@
-import { frontOf } from '../display/front.js?v=0.19.135';
-import { soundActions, mediaWishStore, SOUND_KEY } from '../platform/media-wish.js?v=0.19.135';
-import { onDocument } from '../touch/index.js?v=0.19.135';
+import { frontOf } from '../display/front.js?v=0.19.136';
+import { soundActions, mediaWishStore, SOUND_KEY } from '../platform/media-wish.js?v=0.19.136';
+import { onDocument } from '../touch/index.js?v=0.19.136';
 // The sound output wish (issue 219, media-wish.js soundActions): the 「聲音」 button in the top bar,
 // saved. Checked now, on each return to the front, each tap (iPhone resumes sound only in one) and
 // every few seconds. Each tap also wakes the cheer music's clock (iPhone runs it only from inside one;
 // issue 655: play-mode.js listened for that itself). outputs: { silence(on), cheerState(), cheerResume(), cheerPrime() }.
-export function setupSoundWish({ document, button, outputs, store = mediaWishStore(undefined, SOUND_KEY), everyMs = 3000, setInterval = globalThis.setInterval, onRuntime = () => {} }) {
+export function setupSoundWish({ document, button, outputs, store = mediaWishStore(undefined, SOUND_KEY), everyMs = 3000, setInterval = globalThis.setInterval, onRuntime = () => {}, onChange = () => {} }) {
   let applied = null, last = null, checks = 0;
   function check() {
     checks++;
@@ -24,7 +24,8 @@ export function setupSoundWish({ document, button, outputs, store = mediaWishSto
   function show() {
     if (!button) return;
     button.textContent = store.value ? '聲音：開' : '聲音：關';
-    button.setAttribute('aria-pressed', String(store.value));
+    // aria-pressed and the look are flow/default-media.js's alone (#1712: written here too, the last writer won); it draws again now.
+    try { onChange(store.value); } catch { /* the drawing is not this module's */ }
   }
   button?.addEventListener('click', () => { store.set(!store.value); check(); });
   frontOf(document).on({ away: check, back: check });
