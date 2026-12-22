@@ -58,7 +58,7 @@ test('a request becomes a conversation: system text and examples first, the last
   assert.equal(seen.closed, true);
 });
 
-// The AI worker in a browser: Gemma 4 or no AI (no WebLLM fallback).
+// The AI worker in a browser: the web model (Qwen3.5 0.8B, llm-models.json) or no AI (no WebLLM fallback).
 async function worker({ f16 = true, load = async () => ({}), failed = [], forget = async () => 0 } = {}) {
   const source = (await readFile(new URL('../src/devices/ai/worker.js', import.meta.url), 'utf8')).replace(/^import .*;\n/gm, '');
   const sent = [], fetched = [], self = { postMessage: m => sent.push(m), location: { href: 'https://site.test/local-ai-worker.js' } };
@@ -71,7 +71,7 @@ async function worker({ f16 = true, load = async () => ({}), failed = [], forget
   return { self, sent, fetched };
 }
 
-test('browser with 16-bit WebGPU: Gemma 4 loads and answers', async () => {
+test('issue 1784: browser with 16-bit WebGPU: the web model loads and answers', async () => {
   const { self, sent } = await worker();
   assert.equal(sent.find(m => m.type === 'model-info').size, 'Qwen3.5 0.8B');
   assert.equal(sent.at(-1).type, 'ready');
@@ -79,7 +79,7 @@ test('browser with 16-bit WebGPU: Gemma 4 loads and answers', async () => {
   assert.equal(sent.find(m => m.type === 'reply').text, '慢一點');
 });
 
-test('browser without 16-bit WebGPU, or where Gemma 4 failed before: no AI, nothing downloaded', async () => {
+test('issue 1784: browser without 16-bit WebGPU, or where the web model failed before: no AI, nothing downloaded', async () => {
   let loads = 0;
   const a = await worker({ f16: false, load: async () => { loads++; } });
   assert.equal(a.sent.at(-1).code, 'GEMMA_NO_F16');
@@ -88,7 +88,7 @@ test('browser without 16-bit WebGPU, or where Gemma 4 failed before: no AI, noth
   assert.equal(loads, 0);
 });
 
-test('Gemma 4 failing to load is remembered and leaves no AI (no WebLLM)', async () => {
+test('issue 1784: the web model failing to load is remembered and leaves no AI (no WebLLM)', async () => {
   const { sent } = await worker({ load: async () => { throw new Error('Failed to allocate GPU buffer'); } });
   assert.equal(sent.find(m => m.type === 'engine-failed').id, 'qwen3.5-0.8b-web');
   assert.equal(sent.at(-1).type, 'error');
@@ -159,7 +159,7 @@ test('issue 251: each load step is reported before it runs, so a killed page say
   assert.deepEqual(steps, ['sdk-import', 'sdk-init', '(sdk)', 'model-read', 'engine-create', '(engine)']);
 });
 
-test('issue 289: a stored model that loads wrong is removed and not counted as Gemma failing', async () => {
+test('issue 289: a stored model that loads wrong is removed and not counted as the model failing', async () => {
   let forgot = 0;
   const { sent } = await worker({ load: async () => { throw new Error('Tensor size does not match: transformer.layer_7.attn.attn_vec_einsum.w.sum_i'); }, forget: async () => { forgot++; return 61; } });
   assert.equal(forgot, 1);

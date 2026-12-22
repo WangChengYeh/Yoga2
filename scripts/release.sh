@@ -115,8 +115,10 @@ fi
 if [ -z "$PUBLISH" ]; then step "2. Version $VERSION (dry run, not committed)"; npm version "$VERSION" --no-git-tag-version --allow-same-version >/dev/null; fi
 
 step "3. Unit tests"
-npm test 2>&1 | grep -E "^# (tests|pass|fail)" | tee "$OUT/unit-tests.txt"
-grep -q "^# fail 0" "$OUT/unit-tests.txt"
+# The gate is npm test's own exit status (#1779): "# fail 0" alone let a file through that was cancelled in the
+# parallel run and failed again alone, and the pipeline's status was tee's. The summary for the notes comes after.
+npm test > "$OUT/unit-tests.log" 2>&1 || { tail -40 "$OUT/unit-tests.log"; echo "Unit tests failed (whole log: $OUT/unit-tests.log): no release."; exit 1; }
+grep -E "^# (tests|pass|fail)" "$OUT/unit-tests.log" | tee "$OUT/unit-tests.txt"
 
 step "4. Web build"
 npm run build >/dev/null

@@ -2,15 +2,9 @@
 // microphone uncancelled (EchoGuard.java, plain Java, run here); with headphones on, the person's 「暫停」 is kept.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { tempDir } from './helpers/temp-dir.js';
-import { execFileSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
-import { join } from 'node:path';
+import { javaTest } from './helpers/java.js';
 
 test('issue 1630, issue 1660: with headphones on, a short command while the coach speaks is the person\'s, and kept', t => {
-  const home = process.env.JAVA_HOME || '/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home';
-  if (!existsSync(join(home, 'bin/javac'))) { t.skip('no JDK'); return; }
-  const out = tempDir('echo-guard-');
-  execFileSync(join(home, 'bin/javac'), ['-d', out, 'android/app/src/main/java/io/github/wangchengyeh/yoga2/EchoGuard.java', 'tests/java/EchoGuardTest.java']);
-  assert.equal(execFileSync(join(home, 'bin/java'), ['-cp', out, 'io.github.wangchengyeh.yoga2.EchoGuardTest']).toString().trim(), 'ok');
+  const said = javaTest(t, 'EchoGuard'); if (said == null) return; // tests/helpers/java.js (#1787)
+  assert.equal(said, 'ok');
 });

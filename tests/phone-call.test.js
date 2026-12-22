@@ -2,15 +2,9 @@
 // does not listen or hold call mode, and listening comes back when it ends.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { tempDir } from './helpers/temp-dir.js';
-import { execFileSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
-import { join } from 'node:path';
+import { javaTest } from './helpers/java.js';
 
 test('issue 1635: a call takes the audio and gives it back; our own call mode is not a call', t => {
-  const home = process.env.JAVA_HOME || '/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home';
-  if (!existsSync(join(home, 'bin/javac'))) { t.skip('no JDK'); return; }
-  const out = tempDir('phone-call-');
-  execFileSync(join(home, 'bin/javac'), ['-d', out, 'android/app/src/main/java/io/github/wangchengyeh/yoga2/PhoneCall.java', 'tests/java/PhoneCallTest.java']);
-  assert.equal(execFileSync(join(home, 'bin/java'), ['-cp', out, 'io.github.wangchengyeh.yoga2.PhoneCallTest']).toString().trim(), 'ok');
+  const said = javaTest(t, 'PhoneCall'); if (said == null) return; // tests/helpers/java.js (#1787)
+  assert.equal(said, 'ok');
 });

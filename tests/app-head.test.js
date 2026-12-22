@@ -2,15 +2,9 @@
 // (AppHead.java, plain Java, run here), on every WebView: an old one no longer gets them late and acts as the web version.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { tempDir } from './helpers/temp-dir.js';
-import { execFileSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
-import { join } from 'node:path';
+import { javaTest } from './helpers/java.js';
 
 test('issue 1657: the app script is the first script of the page, on every WebView', t => {
-  const home = process.env.JAVA_HOME || '/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home';
-  if (!existsSync(join(home, 'bin/javac'))) { t.skip('no JDK'); return; }
-  const out = tempDir('app-head-');
-  execFileSync(join(home, 'bin/javac'), ['-d', out, 'android/app/src/main/java/io/github/wangchengyeh/yoga2/AppHead.java', 'tests/java/AppHeadTest.java']);
-  assert.equal(execFileSync(join(home, 'bin/java'), ['-cp', out, 'io.github.wangchengyeh.yoga2.AppHeadTest', 'index.html']).toString().trim(), 'ok');
+  const said = javaTest(t, 'AppHead', { args: ['index.html'] }); if (said == null) return; // tests/helpers/java.js (#1787)
+  assert.equal(said, 'ok');
 });

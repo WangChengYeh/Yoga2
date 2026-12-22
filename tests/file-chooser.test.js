@@ -2,10 +2,8 @@
 // AI model file); before, onShowFileChooser was missing and tapping them did nothing. Local files only (store rule).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { tempDir } from './helpers/temp-dir.js';
-import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { javaTest } from './helpers/java.js';
 
 const dir = 'android/app/src/main/java/io/github/wangchengyeh/yoga2/';
 
@@ -18,9 +16,6 @@ test('Android: the page file inputs open the phone file picker and always answer
   assert.match(main, /if \(then != null\) then\.onReceiveValue\(result == RESULT_OK && data != null \? chosen\(data\) : null\)/, 'cancel answers null');
   assert.doesNotMatch(main, /ACTION_GET_CONTENT|https?:\/\/[^"]*\.(glb|json)/, 'only the phone own files');
   for (const id of ['coach-glb', 'pack-file']) assert.match(readFileSync('src/index.html', 'utf8'), new RegExp(`id="${id}" type="file"`));
-  const home = process.env.JAVA_HOME || '/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home';
-  if (!existsSync(join(home, 'bin/javac'))) { t.skip('no JDK'); return; }
-  const out = tempDir('file-choice-');
-  execFileSync(join(home, 'bin/javac'), ['-d', out, dir + 'FileChoice.java', 'tests/java/FileChoiceTest.java']);
-  assert.equal(execFileSync(join(home, 'bin/java'), ['-cp', out, 'io.github.wangchengyeh.yoga2.FileChoiceTest']).toString().trim(), 'ok');
+  const said = javaTest(t, 'FileChoice', { source: dir + 'FileChoice.java' }); if (said == null) return; // tests/helpers/java.js (#1787)
+  assert.equal(said, 'ok');
 });
