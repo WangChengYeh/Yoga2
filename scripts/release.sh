@@ -27,7 +27,8 @@
 #   --web                web only: publish the site and the Release, build no app. Features
 #                        are checked on the web first; the apps catch up at most once a day by
 #                        running --publish again on the newest web release (it finds the
-#                        Release already there and only adds the app files).
+#                        Release already there and only adds the app files). They must come from
+#                        that release's own commit: when main has moved on, it says what to do.
 # Without either Android option the Android files carry the debug key and are not uploaded.
 # No app carries an AI model: each downloads Gemma 4 E2B after install.
 set -e
@@ -45,8 +46,17 @@ TAG=v$VERSION; NOTES=$OUT/notes.md; FAILED=
 step() { echo; echo "== $*"; }
 # Uploads files to the release (publish) or just lists them (dry run).
 upload() { if [ -n "$PUBLISH" ]; then gh release upload "$TAG" "$@" --clobber && echo "uploaded: $*"; else echo "ready: $*"; fi; }
-# Appends a line to the release notes and, when published, updates them on GitHub.
-note() { echo "- $*" >> "$NOTES"; [ -z "$PUBLISH" ] || gh release edit "$TAG" --notes-file "$NOTES" >/dev/null; }
+# One check's result in the release notes. Published, the text on GitHub is read first and only this check's line in it changes
+# (scripts/release-note.mjs): others add results there meanwhile (the Android phone's, docs/RULES.md 「工作方式」 15). GitHub not
+# answering stops no build: the line is said at the end instead.
+UNWRITTEN=
+note() {
+  if [ -z "$PUBLISH" ]; then node scripts/release-note.mjs "$NOTES" "$*"; return; fi
+  if gh release view "$TAG" --json body -q .body > "$NOTES.new" && node scripts/release-note.mjs "$NOTES.new" "$*" \
+    && gh release edit "$TAG" --notes-file "$NOTES.new" >/dev/null; then mv "$NOTES.new" "$NOTES"
+  else echo "Not written in the release: $*"; UNWRITTEN="$UNWRITTEN
+  - $*"; fi
+}
 signer() { keytool -J-Duser.language=en -printcert -jarfile "$1" 2>/dev/null | sed -n 's/^Owner: //p' | head -1; }
 
 if [ -n "$BUMP" ]; then
@@ -101,9 +111,20 @@ fi
 
 step "1. Clean tree on main"
 [ -z "$(git status --porcelain -- src tests scripts mac android windows package.json CHANGELOG.md)" ] || { git status --short; echo "Commit or stash first."; exit 1; }
+HEAD=$(git rev-parse HEAD)
 if [ -n "$PUBLISH" ]; then
-  [ "$(git branch --show-current)" = main ] || { echo "Publish from main."; exit 1; }
-  git fetch -q origin main; [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ] || { echo "main is not origin/main: git pull first."; exit 1; }
+  # Out already (the apps follow a web release, or a run that stopped goes on): the files must be built from the very commit the
+  # tag on GitHub stands on. main has often moved on by then, still with the same version number.
+  REFS=$(git ls-remote origin "refs/tags/$TAG" "refs/tags/$TAG^{}"); RELEASED=$(echo "$REFS" | tail -1 | cut -f1)
+  if [ -n "$RELEASED" ] && [ "$RELEASED" != "$HEAD" ]; then
+    echo "$TAG is out already, made from $(echo "$RELEASED" | cut -c1-9); this is $(echo "$HEAD" | cut -c1-9), other code. Do one of these:"
+    echo "  its own apps:       git fetch origin tag $TAG && git checkout $TAG, this same command again, then git checkout main"
+    echo "  the newer code too: a new version (scripts/merge-release.sh, or --bump), then this command with that version"; exit 1
+  fi
+  if [ -z "$RELEASED" ]; then
+    [ "$(git branch --show-current)" = main ] || { echo "Publish from main."; exit 1; }
+    git fetch -q origin main; [ "$HEAD" = "$(git rev-parse origin/main)" ] || { echo "main is not origin/main: git pull first."; exit 1; }
+  fi
   [ "$(node -p "require('./package.json').version")" = "$VERSION" ] || { echo "main is not at $VERSION yet: scripts/release.sh $VERSION --bump, then merge that PR."; exit 1; }
 fi
 grep -q "^## v$VERSION（20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]）" CHANGELOG.md || { echo "CHANGELOG.md has no '## v$VERSION（YYYY-MM-DD）' section (dated, CLAUDE.md)."; exit 1; }
@@ -130,7 +151,10 @@ if [ -n "$PUBLISH" ]; then
   step "5. Publish $TAG now (apps follow)"
   if gh release view "$TAG" >/dev/null 2>&1; then echo "$TAG is already released: adding the app files to it"
   else
-    git tag -a "$TAG" -m "$TAG"
+    # The tag is there already when a run stopped after it (GitHub did not make the release): it is used as it is.
+    AT=$(git rev-parse -q --verify "refs/tags/$TAG^{commit}" || true)
+    if [ -z "$AT" ]; then git tag -a "$TAG" -m "$TAG"
+    elif [ "$AT" != "$HEAD" ]; then echo "$TAG is a tag here on $(echo "$AT" | cut -c1-9), not this commit, and was never released: git tag -d $TAG, then this command again."; exit 1; fi
     git push -q origin "$TAG"
     if [ -n "$WEB" ]; then printf '\n- App：這一版只更新網頁；App 每天最多跟上一次（用最新的網頁版）。\n' >> "$NOTES"; fi
     gh release create "$TAG" --title "Yoga Avatar 3D City $TAG" --notes-file "$NOTES"
@@ -144,33 +168,33 @@ if mac/package.sh > "$OUT/mac-build.log" 2>&1; then tail -1 "$OUT/mac-build.log"
   MAC_ZIP=mac/build/Yoga2-$VERSION-mac.zip; cp "$MAC_ZIP" "$OUT/"; upload "$OUT/Yoga2-$VERSION-mac.zip"
   if mac/test.sh --packed; then cp test-results/mac/self-test.json "$OUT/mac-self-test.json"; note "Mac App 自我測試：通過"
   else FAILED="$FAILED mac-test"; note "Mac App 自我測試：有失敗，檢查中"; fi
-else FAILED="$FAILED mac-build"; note "Mac App：建置失敗，稍後補上"; fi
+else FAILED="$FAILED mac-build"; note "Mac App 自我測試：建置失敗，稍後補上"; fi
 
 step "6a. Windows app (built here)"
 if windows/package.sh "$OUT/windows" > "$OUT/windows-build.log" 2>&1; then tail -2 "$OUT/windows-build.log"
   cp "$OUT/windows/v$VERSION/Yoga2-$VERSION-windows.zip" "$OUT/windows/v$VERSION/Yoga2-$VERSION-windows.msix" "$OUT/"
   upload "$OUT/Yoga2-$VERSION-windows.zip" "$OUT/Yoga2-$VERSION-windows.msix"
   note "Windows（x64）：在 Mac 上建置；自我測試要在 Windows 上跑"
-else FAILED="$FAILED windows-build"; note "Windows：建置失敗，稍後補上"; fi
+else FAILED="$FAILED windows-build"; note "Windows（x64）：建置失敗，稍後補上"; fi
 
 step "6b. iPhone test build"
 if [ -n "$TEAM" ]; then
   if ios/package.sh --device --team "$TEAM" --no-install > "$OUT/ios-build.log" 2>&1; then
     cp "ios/build/Yoga2-$VERSION-iphone.ipa" "$OUT/"; upload "$OUT/Yoga2-$VERSION-iphone.ipa"
     note "iPhone 測試版（.ipa）：只能裝在已登記的 iPhone"
-  else FAILED="$FAILED ios-build"; note "iPhone：建置失敗，稍後補上"; fi
+  else FAILED="$FAILED ios-build"; note "iPhone 測試版（.ipa）：建置失敗，稍後補上"; fi
 else echo "No --team: no iPhone file."; fi
 
 # #1649: the iPhone is tested like the other apps. The simulator always (ios/test.sh); a real iPhone too when one is connected
 # and unlocked (ios/device-test.sh: it closes the app the person has open, and needs no hands). Both go in the release notes.
 step "6c. iPhone self-test"
 if ios/package.sh > "$OUT/ios-sim-build.log" 2>&1 && ios/test.sh > "$OUT/ios-sim-test.log" 2>&1; then
-  cp test-results/ios/self-test.json "$OUT/ios-self-test.json" 2>/dev/null; note "iPhone 自我測試（模擬器）：通過"
+  cp test-results/ios/self-test.json "$OUT/ios-self-test.json" 2>/dev/null || true; note "iPhone 自我測試（模擬器）：通過"
 else FAILED="$FAILED ios-test"; note "iPhone 自我測試（模擬器）：有失敗，檢查中（$(grep -m1 '^FAIL' "$OUT/ios-sim-test.log" | cut -c1-80)）"; fi
 PHONE=$(xcrun devicectl list devices 2>/dev/null | grep physical | grep -E 'connected|available' | grep -oE '[0-9A-F]{8}-[0-9A-F]{16}' | head -1)
-if [ -z "$PHONE" ]; then note "iPhone：沒有連著 iPhone，這次沒在 iPhone 上測"
-elif xcrun devicectl device info lockState --device "$PHONE" 2>/dev/null | grep -q 'passcodeRequired: true'; then note "iPhone：手機鎖著，這次沒在 iPhone 上測"
-elif ios/device-test.sh --rounds 1 > "$OUT/ios-device-test.log" 2>&1; then cp test-results/ios-device/result.txt "$OUT/ios-device-result.txt"; note "iPhone 實機自我測試（每一關走一輪）：通過"
+if [ -z "$PHONE" ]; then note "iPhone 實機自我測試：沒有連著 iPhone，這次沒在 iPhone 上測"
+elif xcrun devicectl device info lockState --device "$PHONE" 2>/dev/null | grep -q 'passcodeRequired: true'; then note "iPhone 實機自我測試：手機鎖著，這次沒在 iPhone 上測"
+elif ios/device-test.sh --rounds 1 > "$OUT/ios-device-test.log" 2>&1; then cp test-results/ios-device/result.txt "$OUT/ios-device-result.txt"; note "iPhone 實機自我測試：通過（每一關走一輪）"
 else FAILED="$FAILED ios-device-test"; note "iPhone 實機自我測試：有失敗，檢查中（$(grep -m1 '^FAIL' "$OUT/ios-device-test.log" | cut -c1-80)）"; fi
 
 step "7. Android"
@@ -182,8 +206,8 @@ elif ! android/package.sh --out "$OUT" ${KEYSTORE:+--keystore "$KEYSTORE"}; then
 fi
 if [ -f "$OUT/Yoga2-$VERSION-android.aab" ]; then
   case "$(signer "$OUT/Yoga2-$VERSION-android.aab")" in
-    *"Android Debug"*|"") echo "Android files carry the debug key: not uploaded (use --android-files or --keystore)."; note "Android：還沒上傳（要用上傳金鑰簽名）" ;;
-    *) upload "$OUT/Yoga2-$VERSION-android.apk" "$OUT/Yoga2-$VERSION-android.aab"
+    *"Android Debug"*|"") echo "Android files carry the debug key: not uploaded (use --android-files or --keystore)."; note "Android 檔案：還沒上傳（要用上傳金鑰簽名）" ;;
+    *) upload "$OUT/Yoga2-$VERSION-android.apk" "$OUT/Yoga2-$VERSION-android.aab"; note "Android 檔案：已上傳"
        # The Android phone is Agent 2's (docs/RULES.md 「工作方式」 15, #1780): its tests run there, not from this script,
        # unless YOGA2_ANDROID_PHONE_TEST=1 says the one running it is the phone's user.
        if [ "${YOGA2_ANDROID_PHONE_TEST:-}" = 1 ] && "$ADB" get-state >/dev/null 2>&1; then
@@ -192,23 +216,26 @@ if [ -f "$OUT/Yoga2-$VERSION-android.aab" ]; then
          # A formal (X.Y.0) release: the phone's own microphone records every level's show, and its music must be
          # there second by second (scripts/sound-check.mjs; the person, 2026-12-14: 「要確保 show 都有完整聲音」).
          case "$VERSION" in *.*.0)
-           if scripts/android-sound-check.sh; then cp test-results/sound/android/result.json "$OUT/android-sound-check.json"; note "Android 表演聲音（手機麥克風錄音比對）：每支表演都完整"
+           if scripts/android-sound-check.sh; then cp test-results/sound/android/result.json "$OUT/android-sound-check.json"; note "Android 表演聲音：每支表演都完整（手機麥克風錄音比對）"
            elif [ $? -eq 2 ]; then note "Android 表演聲音：麥克風沒錄到校正音（音量或環境），這次無效，要重跑"
            else FAILED="$FAILED android-sound"; note "Android 表演聲音：有表演缺聲，檢查中（test-results/sound/android）"; fi ;;
          esac
-       else note "Android 手機測試：由 Agent 2 在手機上跑（RULES 15）"; fi ;;
+       else note "Android 手機自我測試：由 Agent 2 在手機上跑（RULES 15）"; fi ;;
   esac
 fi
 
 if [ -n "$QA" ]; then
   step "8. Voice AI test (real app, real models)"
-  if node scripts/run-voice-ai-qa.mjs --models web,system --out "$OUT/voice-ai" | tail -7; then
-    cp "$OUT/voice-ai/SUMMARY.md" docs/voice-ai-results.md
+  # Its own exit status (it was tail's), 1 when a model did not run; and only the summary this run wrote.
+  rm -f "$OUT/voice-ai/SUMMARY.md"
+  if node scripts/run-voice-ai-qa.mjs --models web,system --out "$OUT/voice-ai" > "$OUT/voice-ai.log" 2>&1; then
+    tail -7 "$OUT/voice-ai.log"; cp "$OUT/voice-ai/SUMMARY.md" docs/voice-ai-results.md
     note "語音 AI：$(grep -m1 '^| web' "$OUT/voice-ai/SUMMARY.md" | cut -d'|' -f3 | tr -d ' ') 句對"
-  else FAILED="$FAILED voice-ai"; fi
+  else tail -7 "$OUT/voice-ai.log"; FAILED="$FAILED voice-ai"; note "語音 AI：沒跑完，檢查中"; fi
 fi
 
 step "Done: $OUT"
 ls -lh "$OUT" | sed 1d
 [ -n "$PUBLISH" ] || echo "Dry run: nothing published. Add --publish to release now."
+[ -z "$UNWRITTEN" ] || { echo "GitHub did not take these lines of the release text; put them in by hand:$UNWRITTEN"; FAILED="$FAILED release-notes"; }
 [ -z "$FAILED" ] || { echo "Failed:$FAILED"; exit 1; }

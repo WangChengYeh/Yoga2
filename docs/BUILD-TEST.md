@@ -149,7 +149,7 @@ WINEPREFIX=$PWD/prefix WINEDEBUG=-all PATH="$W:$PATH" wine <Yoga2 資料夾>/Yog
 發布流程見 [APPS.md](APPS.md) 的 Release 一節。
 
 1. 平常由 Agent 1 用 `scripts/merge-release.sh` 把版號放在最後一個 PR 上一次合併；沒有改動可帶時，`scripts/release.sh X.Y.Z --bump` 開一個改版本號的 PR（做法只寫在 [RULES.md](RULES.md)「工作方式」第 4 條）。X.Y.0（新的小版本，例如 0.16.0）會先跑**穩定版發布測試**（見下面），沒過就不開 PR；X.Y.Z（Z > 0）不跑（人，2026-12-12：「0.16.0 這種0.X.0 版本才需要stable release test」）。這是「完整測試放最後」唯一的例外（[RULES.md](RULES.md)「工作方式」第 12 條）。
-2. CI 過由 Agent 1（Avatar agent）合併（[RULES.md](RULES.md)「工作方式」）。
+2. CI 過由 Agent 1（Avatar agent）合併（[RULES.md](RULES.md)「工作方式」）。`scripts/merge-release.sh` 只在剛推上去的那個 commit 的 `build` 檢查成功時才合併；還沒有檢查、還在跑、連不到 GitHub 會再問，最多 20 分鐘；失敗、取消、逾時都印 `REL_FAIL checks`，不合併。
 3. 在 main 上跑：
    ```sh
    scripts/release.sh X.Y.Z --publish [--android-files DIR] [--team TEAMID]
@@ -157,7 +157,14 @@ WINEPREFIX=$PWD/prefix WINEDEBUG=-all PATH="$W:$PATH" wine <Yoga2 資料夾>/Yog
 
 平常只發網頁版：加 `--web`（人，2026-12-13：「feature 先過 web 版，最多一天一次 app 版跟上就可」），只更新網頁和 Release，不建 App。App 每天最多跟上一次：在最新的網頁版上再跑一次 `scripts/release.sh X.Y.Z --publish`，Release 已經存在就只補上 App 檔案。
 
-不加 `--web` 時，`--publish` 會先跑單元測試、建網頁版，接著打標籤、建 GitHub Release，然後依序建好每個 App 並上傳。上傳後再跑較慢的檢查（Mac 自我測試、Android 手機或模擬器、語音 AI 的 38 句），結果寫進發布說明。Windows 版也在 Mac 上建置並上傳，GitHub 不參與發布。
+App 一定要用那個 Release 自己的 commit 建。`main` 上已經有更新的 commit 時（版號常常還一樣），程式會停下來，說兩個做法：
+
+- 補那一版的 App：`git fetch origin tag vX.Y.Z && git checkout vX.Y.Z`，再跑同一個指令，跑完 `git checkout main`。
+- 要連新的改動一起：先發一個新版本，再跑新版本的指令。
+
+中途停下來（例如網路斷了）就再跑同一個指令：標籤已經在這個 commit 上就直接用，Release 已經有了就接著補 App。
+
+不加 `--web` 時，`--publish` 會先跑單元測試、建網頁版，接著打標籤、建 GitHub Release，然後依序建好每個 App 並上傳。上傳後再跑較慢的檢查（Mac 自我測試、Android 手機或模擬器、語音 AI 的 38 句），結果寫進發布說明。每次寫之前先讀 GitHub 上現在的說明，只動這一項自己的那一行（`scripts/release-note.mjs`），別人這段時間補的結果留著；沒寫進去的，最後會列出來，要人補上。語音 AI 有一個模型沒跑起來就算失敗，不會拿上一次的結果來填。Windows 版也在 Mac 上建置並上傳，GitHub 不參與發布。
 
 Android 檔案只有用上傳金鑰簽名的才會上傳。
 

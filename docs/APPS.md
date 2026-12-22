@@ -205,7 +205,8 @@ then builds each app and uploads its files to that release as soon as they are r
 The Mac self-test, the Android phone test (if a phone is connected) and the voice-AI test
 run after the upload; their results are added to the release notes. Usually only the web is released (`--web`: the site and the Release, no app);
 the apps catch up at most once a day by running `--publish` again on the newest web release,
-which finds the Release already there and only adds the app files. Every app is built on
+which finds the Release already there and only adds the app files, built from that release's own commit
+(when `main` has moved on it stops and says what to do: [BUILD-TEST.md](BUILD-TEST.md) 「發布」). Every app is built on
 the Mac, Windows too (`windows/package.sh`); GitHub builds nothing for a release. Android files are uploaded
 only when signed with the Google Play upload key (`--android-files` with files the person
 built, or `--keystore`, which asks the password). `--team` adds the iPhone test build (`.ipa`, signed with the person's Personal Team: it
