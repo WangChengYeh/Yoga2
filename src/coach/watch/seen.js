@@ -4,3 +4,23 @@
 // (visibility .65) and of the person (presence .6, when it says).
 export const usableJoint = (p) => !!p && Number.isFinite(p.x) && Number.isFinite(p.y) && p.x >= 0 && p.x <= 1 && p.y >= 0 && p.y <= 1
   && Number.isFinite(p.visibility) && p.visibility >= .65 && (p.presence === undefined || (Number.isFinite(p.presence) && p.presence >= .6));
+
+// Who is in the picture (issue 1797: one person close to the phone was 「畫面中請只留一位練習者」): the model looks for two people
+// (pose-core.js numPoses 2) and, with a face filling the picture, found the same person twice or a ghost of a few joints.
+// A second person counts only with at least MIN_JOINTS joints seen, and only where they do not overlap the one already found
+// (their seen joints' boxes overlapping by more than SAME_PERSON of the smaller: the same person). → the indices kept, biggest first.
+export const MIN_JOINTS = 6, SAME_PERSON = .5;
+export function people(poses = []) {
+  const box = pts => { const s = (pts || []).filter(usableJoint); if (!s.length) return null; const xs = s.map(p => p.x), ys = s.map(p => p.y);
+    return { n: s.length, x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) }; };
+  const area = b => Math.max(1e-6, (b.x1 - b.x0) * (b.y1 - b.y0));
+  const overlap = (a, b) => Math.max(0, Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0)) * Math.max(0, Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0)) / Math.min(area(a), area(b));
+  const found = (poses || []).map((p, i) => ({ i, b: box(p) })).sort((a, b) => (b.b?.n || 0) - (a.b?.n || 0)), kept = [];
+  for (const f of found) {
+    if (!kept.length) { kept.push(f); continue; } // the first: whatever it is, the pose rules say what is missing
+    if (!f.b || f.b.n < MIN_JOINTS) continue;
+    if (kept.some(k => k.b && overlap(k.b, f.b) > SAME_PERSON)) continue;
+    kept.push(f);
+  }
+  return kept.map(k => k.i);
+}
