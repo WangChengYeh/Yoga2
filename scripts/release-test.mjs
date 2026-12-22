@@ -212,29 +212,29 @@ try {
   const i1427 = await page(`return window.__yoga2Camera?.()?.debugView || null;`);
   check('issue 1427: in a lesson the camera/skeleton view is open by itself, not forced', Boolean(i1427?.shown && i1427.lesson && !i1427.forced), i1427);
   // Issue 1445 (骨架對齊比對, copied with its owner's permission): her skeleton now against a person, in the skeleton view's own drawing.
-  const i1445 = await page(`const v = new URL(document.querySelector('script[src*="app.js"]').src), m = await import(new URL('./coach/watch/pose-compare.js' + v.search, v).href), d = await import(new URL('./coach/watch/pose-debug.js' + v.search, v).href);
+  const i1445 = await page(`const v = new URL(document.querySelector('script[src*="app.js?v="]').src), m = await import(new URL('./coach/watch/pose-compare.js' + v.search, v).href), d = await import(new URL('./coach/watch/pose-debug.js' + v.search, v).href);
     const her = window.__yoga2CoachSkeleton?.()?.points; if (!her) return { her: false }; const pts = m.coachPointsOf(her), lm = []; for (const k in pts) lm[k] = { x: pts[k][0] * .3 + .5, y: pts[k][1] * .3 + .5, visibility: 1 };
     const c = m.createPoseCompare(); const x = c.update(lm, her, 'check', 0); const cv = document.createElement('canvas'); cv.width = 600; cv.height = 800;
     d.drawPoseCompare(cv.getContext('2d'), cv, x, 0, {}); return { her: true, joints: x.rows.filter(r => r.cur != null).length, score: Math.round(x.score) };`);
   check('issue 1445: 骨架對齊比對 — her own pose compared with itself scores 100 on every joint it has', i1445.her && i1445.joints >= 10 && i1445.score >= 99, i1445);
   // 「也換成它的」: 像教練 is its score in tenths, the hint and the voice its joint most off with its cue.
-  const i1445b = await page(`const v = new URL(document.querySelector('script[src*="app.js"]').src), m = await import(new URL('./coach/watch/pose-compare.js' + v.search, v).href);
+  const i1445b = await page(`const v = new URL(document.querySelector('script[src*="app.js?v="]').src), m = await import(new URL('./coach/watch/pose-compare.js' + v.search, v).href);
     const j = m.JOINTS[2], off = m.withCompare({ inFrame: 9 }, { score: 50, worst: { j, diff: 30 } }), on = m.withCompare({ inFrame: 9 }, { score: 100, worst: null }); return { off, on, cue: j.cue };`);
   check('issue 1445: 像教練 is its score (100 % → 9), the AI hint its joint most off with its cue', i1445b.on.match === 9 && i1445b.off.match === 5 && i1445b.off.worst?.advice === i1445b.cue, i1445b);
   const i1445c = await page(`const s = document.getElementById('hint-speech-interval'); return { options: [...(s?.options || [])].map(o => o.value), value: s?.value };`);
   check('issue 1445: the pose voice says its cue every 7 s by default; 10, 15, 20, 30 s stay to choose', i1445c.value === '7' && i1445c.options.join() === '7,10,15,20,30', i1445c);
   // 「改成理想骨架」: the green skeleton is the person's own build at her angles: who does her pose lies on it.
-  const iIdeal = await page(`const v = new URL(document.querySelector('script[src*="app.js"]').src), m = await import(new URL('./coach/watch/pose-compare.js' + v.search, v).href);
+  const iIdeal = await page(`const v = new URL(document.querySelector('script[src*="app.js?v="]').src), m = await import(new URL('./coach/watch/pose-compare.js' + v.search, v).href);
     const her = { 0: [.5, .1], 11: [.42, .2], 12: [.58, .2], 13: [.36, .35], 15: [.33, .5], 14: [.64, .35], 16: [.67, .5], 23: [.45, .5], 24: [.55, .5], 25: [.45, .7], 27: [.45, .9], 26: [.55, .7], 28: [.55, .9] };
     const u = {}; for (const k in her) u[k] = [her[k][0], her[k][1]]; for (const [a, b] of m.LIMBS) if (u[a] && her[b]) u[b] = [u[a][0] + (her[b][0] - her[a][0]) * 1.25, u[a][1] + (her[b][1] - her[a][1]) * 1.25];
     const g = m.idealCoach(her, u); return { off: Math.max(...Object.keys(u).map(k => Math.hypot(g[k][0] - u[k][0], g[k][1] - u[k][1]))) };`);
   check('ideal skeleton: a person with longer arms and legs doing her pose lies on the green skeleton', iIdeal.off < 1e-6, iIdeal);
   // Issue 1464: 樹式 and 三角式 (standing, before the floor poses filmed from the side).
-  const i1464 = await page(`const v = new URL(document.querySelector('script[src*="app.js"]').src), m = await import(new URL('./coach/lesson/course.js' + v.search, v).href);
+  const i1464 = await page(`const v = new URL(document.querySelector('script[src*="app.js?v="]').src), m = await import(new URL('./coach/lesson/course.js' + v.search, v).href);
     const c = m.COURSES.find(x => x.name === '平衡與側伸課程'); return { course: c ? c.lessons.map(id => m.ALL_LESSONS[id]?.name) : null };`);
   check('issue 1464: 平衡與側伸課程 teaches 樹式 and 三角式', JSON.stringify(i1464.course) === JSON.stringify(['樹式', '三角式']), i1464);
   // 「開始做側面拍的地板四個」(issue 1464): in the app, the coach in 下犬式 turned to her side: hips highest, hands and feet on the mat.
-  const iFloor = await page(`const THREE = await import('three'), { clone } = await import('three/addons/utils/SkeletonUtils.js'), v = new URL(document.querySelector('script[src*="app.js"]').src);
+  const iFloor = await page(`const THREE = await import('three'), { clone } = await import('three/addons/utils/SkeletonUtils.js'), v = new URL(document.querySelector('script[src*="app.js?v="]').src);
     const rig = await import(new URL('./coach/lesson/rig.js' + v.search, v).href), m = await import(new URL('./coach/lesson/course.js' + v.search, v).href);
     const c = clone(window.__yoga2Coach()), pose = rig.prepareStandingCoach(c); pose(0, 'reach'); c.updateMatrixWorld(true);
     const y = n => c.getObjectByName(n).getWorldPosition(new THREE.Vector3()).y, floor = y('LeftToeBase'), l = m.ALL_LESSONS['y1-down-dog'], [s, e] = l.holds[0];
@@ -245,7 +245,7 @@ try {
   check('issue 1464: 地板課程 (貓牛式、嬰兒式、眼鏡蛇式、下犬式); in 下犬式 she turns 90°, hips highest, hands and feet on the mat',
     JSON.stringify(iFloor.course) === JSON.stringify(['貓牛式', '嬰兒式', '眼鏡蛇式', '下犬式']) && iFloor.side === true && iFloor.turn === 90 && iFloor.hips > iFloor.head + .3 && iFloor.hand < .08 && iFloor.toe < .08, iFloor);
   // 「口令，呼吸，都寫在下方文字」: every lesson has its 呼吸, and on the phone's full screen the second line is shown.
-  const iBreath = await page(`const v = new URL(document.querySelector('script[src*="app.js"]').src), m = await import(new URL('./coach/lesson/course.js' + v.search, v).href);
+  const iBreath = await page(`const v = new URL(document.querySelector('script[src*="app.js?v="]').src), m = await import(new URL('./coach/lesson/course.js' + v.search, v).href);
     const none = Object.values(m.ALL_LESSONS).filter(l => !l.breath).map(l => l.name), cards = Object.values(m.ALL_LESSONS).filter(l => l.hold && l.muscle && l.caution && l.poseCue).length, el = document.getElementById('stage-hint-values');
     const was = document.body.classList.contains('practice-fullscreen'); document.body.classList.add('practice-fullscreen'); const prev = el.textContent; el.textContent = '呼吸：test'; const shown = getComputedStyle(el).display !== 'none' && el.getBoundingClientRect().height > 0;
     /* put back as it was: the app is always full screen (fullscreen.js only), and taking it off moved the lesson bar and 跳過 for every check after (issues 1434, 583 failed in 0.19.95's phone test) */
@@ -258,11 +258,11 @@ try {
     check('issue 1544: the window is as high as before that check', (await page(`return innerHeight`)) > 0);
   }
   { // Issue 1575 (App Store 1.4.1): before a lesson starts the screen says it is not medical advice.
-    const cue = await page(`const v = new URL(document.querySelector('script[src*="app.js"]').src), m = await import(new URL('./coach/lesson/panel.js' + v.search, v).href); return { line: m.SAFETY_LINE, shown: document.getElementById('phase-cue')?.textContent || '' };`);
+    const cue = await page(`const v = new URL(document.querySelector('script[src*="app.js?v="]').src), m = await import(new URL('./coach/lesson/panel.js' + v.search, v).href); return { line: m.SAFETY_LINE, shown: document.getElementById('phase-cue')?.textContent || '' };`);
     check('issue 1575: the lesson panel has the not-medical-advice line before the lesson starts', /不是醫療建議/.test(cue.line), cue);
   }
   // 「完美骨架的每段長度…要記錄，好debugging」: the shipped comparison logs each limb once a second, for the debug bundle.
-  const iLen = await page(`const v = new URL(document.querySelector('script[src*="app.js"]').src), m = await import(new URL('./coach/watch/pose-compare.js' + v.search, v).href);
+  const iLen = await page(`const v = new URL(document.querySelector('script[src*="app.js?v="]').src), m = await import(new URL('./coach/watch/pose-compare.js' + v.search, v).href);
     const P = {0:[.5,.08],11:[.42,.18],12:[.58,.18],13:[.40,.34],14:[.60,.34],15:[.41,.50],16:[.59,.50],19:[.41,.56],20:[.59,.56],23:[.45,.48],24:[.55,.48],25:[.45,.68],26:[.55,.68],27:[.45,.88],28:[.55,.88],31:[.43,.92],32:[.57,.92]};
     const lm = Array.from({ length: 33 }, (_, i) => P[i] ? { x: P[i][0], y: P[i][1], visibility: .9 } : null), coach = []; for (const i in P) coach[i] = [P[i][0], -P[i][1], 0];
     const c = m.createPoseCompare({ now: () => 0 }); for (let t = 0; t <= 3000; t += 500) c.update(lm, coach, 'k', t, 1);
@@ -270,7 +270,7 @@ try {
   check('the ideal skeleton\'s limb lengths are logged once a second for debugging', iLen.rows === 4 && iLen.limbs === 12 && iLen.spread === 12, iLen);
   // Issues 1484, 1486, 1487, 1488 (the person's reports on the iPhone, 2026-12-21): in the app's coach, 三角式 keeps both
   // feet on the floor; 樹式's lifted foot is on the inner standing thigh, toes down; in 下犬式 and 眼鏡蛇式 the palms lie flat.
-  const iShapes = await page(`const THREE = await import('three'), { clone } = await import('three/addons/utils/SkeletonUtils.js'), v = new URL(document.querySelector('script[src*="app.js"]').src);
+  const iShapes = await page(`const THREE = await import('three'), { clone } = await import('three/addons/utils/SkeletonUtils.js'), v = new URL(document.querySelector('script[src*="app.js?v="]').src);
     const rig = await import(new URL('./coach/lesson/rig.js' + v.search, v).href), m = await import(new URL('./coach/lesson/course.js' + v.search, v).href);
     const c = clone(window.__yoga2Coach()), pose = rig.prepareStandingCoach(c); pose(0, 'reach'); c.updateMatrixWorld(true);
     const at = n => c.getObjectByName(n).getWorldPosition(new THREE.Vector3()), floor = at('LeftFoot').y, mid = id => { const l = m.ALL_LESSONS[id], [s, e] = l.holds[0], t = (s + e) / 2; pose(t, id, l.motion(t)); c.updateMatrixWorld(true); return l.motion(t); };
@@ -282,7 +282,7 @@ try {
   check('issues 1484, 1486, 1487, 1488: 三角式 feet on the floor, 樹式 foot on the inner thigh toes down, floor palms flat',
     iShapes.feet < 1 && iShapes.tree.aboveKnee && iShapes.tree.atThigh && iShapes.tree.toesDown && iShapes.flat['y1-down-dog'] < 2.5 && iShapes.flat['y1-cobra'] < 2.5, iShapes);
   // Issue 1482 「聲音斷斷續續」: the shipped speaker waits after cutting a line and says again a line that ended unsaid.
-  const i1482 = await page(`const v = new URL(document.querySelector('script[src*="app.js"]').src), sp = await import(new URL('./devices/sound-out/speaker.js' + v.search, v).href);
+  const i1482 = await page(`const v = new URL(document.querySelector('script[src*="app.js?v="]').src), sp = await import(new URL('./devices/sound-out/speaker.js' + v.search, v).href);
     const said = [], timers = []; let speaking = false; const synthesis = { get speaking() { return speaking; }, pending: false, cancel() { speaking = false; }, speak(u) { said.push(u); }, getVoices: () => [], resume() {} };
     const p = { synthesis, Utterance: class { constructor(t) { this.text = t; } }, epoch: 1, timer: (f, ms) => { timers.push([f, ms]); return timers.length; }, cancelTimer() {}, audioEnabled: () => true, getActivation: () => ({ hasBeenActive: true }), echo: { remember() {}, expire() {} },
       onSpeaking() {}, onReply() {}, onAudioState() {}, onSpeechEnd() {}, onSpeechError() {}, onFailure() {}, emit() {}, listen() {}, scheduleListen() {}, refreshListeningAfterOutput() {}, finishInput() {}, cancelInput() {}, nextTurn() {} };
@@ -294,7 +294,7 @@ try {
     return { queued, next, waited, again: said.length === before + 1 && said.at(-1).text === '二' };`);
   check('issue 1482: a course line waits for the one being said; a reply that cuts one waits a moment; one that ended unsaid is said again', i1482.queued && i1482.next && i1482.waited && i1482.again, i1482);
   // 「雙手向上，手掌朝內，不是朝外」: in 站姿上舉伸展 her palms face each other (the hand's own side, from its knuckles).
-  const iPalms = await page(`const THREE = await import('three'), { clone } = await import('three/addons/utils/SkeletonUtils.js'), v = new URL(document.querySelector('script[src*="app.js"]').src);
+  const iPalms = await page(`const THREE = await import('three'), { clone } = await import('three/addons/utils/SkeletonUtils.js'), v = new URL(document.querySelector('script[src*="app.js?v="]').src);
     const rig = await import(new URL('./coach/lesson/rig.js' + v.search, v).href), c = clone(window.__yoga2Coach()), pose = rig.prepareStandingCoach(c); pose(8, 'reach'); c.updateMatrixWorld(true);
     const at = n => c.getObjectByName(n).getWorldPosition(new THREE.Vector3()), out = {};
     for (const [side, sign] of [['Left', 1], ['Right', -1]]) { const w = at(side + 'Hand'), f = at(side + 'HandMiddle1').sub(w).normalize(), k = at(side + 'HandIndex1').sub(at(side + 'HandPinky1')); k.addScaledVector(f, -k.dot(f)).normalize();
@@ -302,7 +302,7 @@ try {
     return out;`);
   check('「雙手向上，手掌朝內」: in 站姿上舉伸展 both palms face each other', iPalms.Left > .8 && iPalms.Right > .8, iPalms);
   // 「及時的分數就一個：像教練」「吻合度、保持秒數、曲線和提示框，都在下面文字」「時間軸的分數也是做完給的」.
-  const iWords = await page(`const v = new URL(document.querySelector('script[src*="app.js"]').src), m = await import(new URL('./coach/watch/pose-compare.js' + v.search, v).href);
+  const iWords = await page(`const v = new URL(document.querySelector('script[src*="app.js?v="]').src), m = await import(new URL('./coach/watch/pose-compare.js' + v.search, v).href);
     return { live: m.compareText('左手肘伸直。', { score: 70, held: 1 }), done: m.finishedText(m.tally([90, 90, 90], 2), '山式') };`);
   check('the words under the camera: 吻合 and 保持 while doing, the curve after the move', /（吻合 70%・保持 1\.0 秒）$/.test(iWords.live) && /^山式做完：.*█/.test(iWords.done), iWords);
   // Issue 1434 「除錯的還在？可是camera 關閉」: the camera turned off closes it; on again, open.
@@ -469,13 +469,13 @@ try {
   // Issue 347 (「系統崩潰」): a load the phone killed stays remembered after a new version, so the 2 GB model
   // is not tried again by itself (each update crashed the iPhone page once).
   const i347 = await page(`const k='yoga2.llm.webFailed', was=localStorage.getItem(k); localStorage.setItem(k,JSON.stringify(['gemma-4-e2b-web@killed','x@0.0.1']));
-    try{ const app=document.querySelector('script[src*="app.js"]').src, v=app.split('v=')[1]; const m=await import(new URL('coach/talk/local-ai.js?v='+v,app).href); return m.webFailures(); } finally { if(was==null)localStorage.removeItem(k); else localStorage.setItem(k,was); }`);
+    try{ const app=document.querySelector('script[src*="app.js?v="]').src, v=app.split('v=')[1]; const m=await import(new URL('coach/talk/local-ai.js?v='+v,app).href); return m.webFailures(); } finally { if(was==null)localStorage.removeItem(k); else localStorage.setItem(k,was); }`);
   check('issue 347: a killed AI load is remembered across versions', JSON.stringify(i347) === '["gemma-4-e2b-web"]', i347);
   // Issue 328: the web AI is Qwen3.5 0.8B (487 MB): the 2 GB Gemma 4 got the iPhone page killed.
-  const i328 = await page(`const app=document.querySelector('script[src*="app.js"]').src; const m=await (await fetch(new URL('devices/ai/llm-models.json?check=1',app))).json(); return m.web.map(e=>({id:e.id,mb:Math.round(e.bytes/1e6)}));`);
+  const i328 = await page(`const app=document.querySelector('script[src*="app.js?v="]').src; const m=await (await fetch(new URL('devices/ai/llm-models.json?check=1',app))).json(); return m.web.map(e=>({id:e.id,mb:Math.round(e.bytes/1e6)}));`);
   check('issue 328: the web AI model is Qwen3.5 0.8B, under 600 MB', i328[0]?.id === 'qwen3.5-0.8b-web' && i328[0].mb < 600, i328);
   // Issue 359 (「沒有用對AI模型」): the AI reads the model list of its own version, never a cached old one.
-  const i359 = await page(`const app=document.querySelector('script[src*="app.js"]').src, v=app.split('v=')[1]; const w=await (await fetch(new URL('devices/ai/worker.js?v='+v,app))).text(); return {v,versioned:w.includes('llm-models.json?v='+v),noCache:/cache:'no-cache'/.test(w)};`);
+  const i359 = await page(`const app=document.querySelector('script[src*="app.js?v="]').src, v=app.split('v=')[1]; const w=await (await fetch(new URL('devices/ai/worker.js?v='+v,app))).text(); return {v,versioned:w.includes('llm-models.json?v='+v),noCache:/cache:'no-cache'/.test(w)};`);
   check('issue 359: the AI reads the model list of this version, not a cached copy', i359.versioned && i359.noCache, i359);
   // Issue 372 (「還是使用錯誤的模型？」): the iPhone took the 3D's memory back three times while the AI ran; each
   // loss stopped the AI and asked for a reload. Now the page waits for the 3D to come back and goes on.
@@ -657,7 +657,7 @@ try {
   // Issues 1256, 1257 「走路手的擺動很奇怪」: walking, the forearm keeps the upper arm's line from the front and bends forward.
   // Issue 1255 「Camera 會卡頓」: the debug bundle carries the 3D's draws and the gaps between them (devices/gpu/pacing.js).
   {
-    const i1256 = await page(`const v = new URL(document.querySelector('script[src*="app.js"]').src), { createPlayCoach } = await import(new URL('./coach/roam/play-motion.js' + v.search, v).href);
+    const i1256 = await page(`const v = new URL(document.querySelector('script[src*="app.js?v="]').src), { createPlayCoach } = await import(new URL('./coach/roam/play-motion.js' + v.search, v).href);
       const c = createPlayCoach(); c.run([{ name: 'walk', arguments: { direction: 'forward', distance_cm: 300 } }]); const out = [];
       for (let i = 0; i < 90; i++) { const m = c.update(1 / 30); if (m.left) out.push([m.left.arm, m.left.forearm, m.left.depth, m.left.forearmDepth]); }
       return { frames: out.length, flap: out.filter(([a, f, d, fd]) => f !== a || !(fd > d)).length };`);
@@ -666,69 +666,69 @@ try {
     const i1264 = await page(`const m = window.__yoga2Coach?.(); let s = m; while (s?.parent) s = s.parent; const p = s?.getObjectByName('Yoga2Pet'); return { found: Boolean(p), inScene: p?.parent === s };`);
     check('issue 1264: her pet is in the scene itself, so it follows her into every level', i1264.found && i1264.inScene, i1264);
     // Issue 1361 「山壁一片白」: by the tower's hill the rock's foot hung in the air and a low camera saw the sky under it. The town's own rock, as drawn: its foot is on the ground all round the road.
-    const i1361 = await page(`const v = new URL(document.querySelector('script[src*="app.js"]').src), THREE = await import('three'), { FOOT } = await import(new URL('./coach/roam/mountains.js' + v.search, v).href), { roadAt, roadLength } = await import(new URL('./coach/roam/road.js' + v.search, v).href);
+    const i1361 = await page(`const v = new URL(document.querySelector('script[src*="app.js?v="]').src), THREE = await import('three'), { FOOT } = await import(new URL('./coach/roam/mountains.js' + v.search, v).href), { roadAt, roadLength } = await import(new URL('./coach/roam/road.js' + v.search, v).href);
       let s = window.__yoga2Coach?.(); while (s?.parent) s = s.parent; const rock = []; s?.traverse(o => { if (o.name === 'Yoga2Rock') rock.push(o); }); s?.updateMatrixWorld(true);
       const ray = new THREE.Raycaster(), down = new THREE.Vector3(0, -1, 0), high = []; let looked = 0;
       for (let d = 0; d < roadLength(); d += 1) { const p = roadAt(d), o = FOOT + .005, x = p.x - o * Math.cos(p.heading), z = p.z + o * Math.sin(p.heading); ray.set(new THREE.Vector3(x, 300, z), down); const h = ray.intersectObjects(rock, false)[0]; if (!h) continue; looked++; if (h.point.y - rock[0].parent.getWorldPosition(new THREE.Vector3()).y > 1) high.push([+x.toFixed(1), +z.toFixed(1), +h.point.y.toFixed(2)]); }
       return { rocks: rock.length, looked, high: high.slice(0, 6) };`);
     check('issue 1361: the rock round the town stands on the ground at its foot, by the tower\'s hill too (no sky under it)', i1361.rocks === 3 && i1361.looked > 50 && i1361.high.length === 0, i1361);
     // Issue 1274 「寵物坐哪裡很重要，不用跟著跑」: in a level it sits on clear floor by her mat, never inside a sofa.
-    const i1274 = await page(`const v = new URL(document.querySelector('script[src*="app.js"]').src), THREE = await import('three'), { findSeat, SEATS } = await import(new URL('./coach/roam/pet-follow.js' + v.search, v).href);
+    const i1274 = await page(`const v = new URL(document.querySelector('script[src*="app.js?v="]').src), THREE = await import('three'), { findSeat, SEATS } = await import(new URL('./coach/roam/pet-follow.js' + v.search, v).href);
       const sofa = new THREE.Mesh(new THREE.BoxGeometry(1.2, .5, 1.2)); sofa.position.set(SEATS[0].x, .25, SEATS[0].z); sofa.updateMatrixWorld(true); const s = findSeat([sofa]); return { seat: s, first: SEATS[0] };`);
     check('issue 1274: the pet sits on clear floor by her mat in a level, not inside what stands there', Boolean(i1274.seat) && i1274.seat.x !== i1274.first.x, i1274);
     // Issue 1282 「門出來應該轉90度延著主街，這樣Zoom out 才會整個城市放入手機」 and 1285 (「四個橫+一個中豎」「瑜伽墊在城市的正中央」): every door
     // opens on a street to the sea, out of it she faces along the town's long side, the camera behind her; the mat in the middle.
-    const i1285 = await page(`const v = new URL(document.querySelector('script[src*="app.js"]').src), L = await import(new URL('./coach/roam/level-layout.js' + v.search, v).href), C = await import(new URL('./devices/stage-camera/director.js' + v.search, v).href);
+    const i1285 = await page(`const v = new URL(document.querySelector('script[src*="app.js?v="]').src), L = await import(new URL('./coach/roam/level-layout.js' + v.search, v).href), C = await import(new URL('./devices/stage-camera/director.js' + v.search, v).href);
       const spots = [...L.gateSpots(L.GATES_PER_MAP), ...L.gateSpots(L.GATES_PER_MAP, [], L.TOWN.left)], h = spots.map(s => s.heading), shot = C.streetShot(h[0]), xs = spots.map(s => s.cx);
       return { along: h.every(x => Math.abs(Math.cos(x)) < 1e-9), behind: Math.sign(shot.pos[0]) === -Math.sign(Math.sin(h[0])) && Math.abs(shot.pos[2]) < 1e-9, streets: L.WAYS.filter(w => w.ns).length, middle: L.onWay(0, 0) && Math.abs(Math.max(...xs) + Math.min(...xs)) < 1e-6 };`);
     check('issues 1282, 1285: four streets to the sea and one through the mat in the middle; out of a door she faces along the town, the camera behind her', i1285.along && i1285.behind && i1285.streets === 4 && i1285.middle, i1285);
     // Issue 1292 (隨機走：從關卡出來 「before is not a function」): the served play-levels.js calls the door's front by a name nothing in it shadows.
-    const i1292 = await page(`const v = new URL(document.querySelector('script[src*="app.js"]').src), src = await (await fetch(new URL('./flow/play-levels.js' + v.search, v))).text(); return { calls: (src.match(/doorFront\\((door|hall|gate)\\.spot\\)/g) || []).length, shadowed: /(?:const|let|var|function)\\s+doorFront\\b|[(,]\\s*doorFront\\s*[,)=]/.test(src) };`);
+    const i1292 = await page(`const v = new URL(document.querySelector('script[src*="app.js?v="]').src), src = await (await fetch(new URL('./flow/play-levels.js' + v.search, v))).text(); return { calls: (src.match(/doorFront\\((door|hall|gate)\\.spot\\)/g) || []).length, shadowed: /(?:const|let|var|function)\\s+doorFront\\b|[(,]\\s*doorFront\\s*[,)=]/.test(src) };`);
     check('issue 1292: out of a level onto the map, where she stands is worked out (no name shadows doorFront)', i1292.calls === 3 && !i1292.shadowed, i1292);
     // Issue 1295 (第幾關的牌子要南北方向可以看見): the served roof boards face south and north, whichever way the house faces.
-    const i1295 = await page(`const v = new URL(document.querySelector('script[src*="app.js"]').src), src = await (await fetch(new URL('./flow/level-gates.js' + v.search, v))).text(); return { facing: /ROOF_FACING = Math\\.PI \\/ 2;/.test(src), used: /top\\.rotation\\.y = ROOF_FACING - spot\\.heading/.test(src) };`);
+    const i1295 = await page(`const v = new URL(document.querySelector('script[src*="app.js?v="]').src), src = await (await fetch(new URL('./flow/level-gates.js' + v.search, v))).text(); return { facing: /ROOF_FACING = Math\\.PI \\/ 2;/.test(src), used: /top\\.rotation\\.y = ROOF_FACING - spot\\.heading/.test(src) };`);
     check('issue 1295: the level boards on the roofs read from the south and the north', i1295.facing && i1295.used, i1295);
     // Issue 1299 (鐵塔上「這裡的縮小倍率很低」): a venue with the town under her lets the camera out as far as the town is drawn.
-    const i1299 = await page(`const v = new URL(document.querySelector('script[src*="app.js"]').src), get = async f => (await fetch(new URL(f + v.search, v))).text(), cam = await get('./devices/stage-camera/index.js'), behind = await get('./flow/place-behind.js'); return { laid: /laid\\(shot, eyes, \\{ far = reach,/.test(cam), tower: /stageCamera\\.reach = venue\\.overTown != null \\? REACH\\.town : REACH\\.venue/.test(behind) };`);
+    const i1299 = await page(`const v = new URL(document.querySelector('script[src*="app.js?v="]').src), get = async f => (await fetch(new URL(f + v.search, v))).text(), cam = await get('./devices/stage-camera/index.js'), behind = await get('./flow/place-behind.js'); return { laid: /laid\\(shot, eyes, \\{ far = reach,/.test(cam), tower: /stageCamera\\.reach = venue\\.overTown != null \\? REACH\\.town : REACH\\.venue/.test(behind) };`);
     check('issue 1299: on the tower the camera goes out as far as the town is drawn', i1299.laid && i1299.tower, i1299);
     // Issue 1299 again (the person, 2026-12-20: 「這個塔的目的就是要可以鳥看整個城市」): pulled far out on the tower, the camera looks down over her at the town.
-    const i1299b = await page(`const v = new URL(document.querySelector('script[src*="app.js"]').src), m = await import(new URL('./devices/stage-camera/round-eyes.js' + v.search, v).href); const far = m.roundEyes({ pos: [0, 1.5, 11], target: [0, 1.5, 0] }, [0, 1.5, 0], { zoom: 36 }, { over: [0, -37, -58] }); return { up: far.pos[1] > 150, flat: Math.abs(m.roundEyes({ pos: [0, 1.5, 11], target: [0, 1.5, 0] }, [0, 1.5, 0], { zoom: 36 }).pos[1] - 1.5) < 1e-6 };`);
+    const i1299b = await page(`const v = new URL(document.querySelector('script[src*="app.js?v="]').src), m = await import(new URL('./devices/stage-camera/round-eyes.js' + v.search, v).href); const far = m.roundEyes({ pos: [0, 1.5, 11], target: [0, 1.5, 0] }, [0, 1.5, 0], { zoom: 36 }, { over: [0, -37, -58] }); return { up: far.pos[1] > 150, flat: Math.abs(m.roundEyes({ pos: [0, 1.5, 11], target: [0, 1.5, 0] }, [0, 1.5, 0], { zoom: 36 }).pos[1] - 1.5) < 1e-6 };`);
     check('issue 1299: far out over the town the camera looks down at it (scripts/scenario.mjs tower: all houses seen)', i1299b.up && i1299b.flat, i1299b);
     // Issue 1322 (「回報太慢」): after a 429 the app waits as long as the server says, not ten minutes.
-    const i1322 = await page(`const v = new URL(document.querySelector('script[src*="app.js"]').src), src = await (await fetch(new URL('./flow/report-panel.js' + v.search, v))).text(); return { told: /retryAt=(?:Date\\.now|now)\\(\\)\\+Math\\.max\\(1,Number\\(result\\.wait\\)/.test(src) /* #1606: now() is the panel's clock */, ten: src.includes('600000') };`);
+    const i1322 = await page(`const v = new URL(document.querySelector('script[src*="app.js?v="]').src), src = await (await fetch(new URL('./flow/report-panel.js' + v.search, v))).text(); return { told: /retryAt=(?:Date\\.now|now)\\(\\)\\+Math\\.max\\(1,Number\\(result\\.wait\\)/.test(src) /* #1606: now() is the panel's clock */, ten: src.includes('600000') };`);
     check('issue 1322: a busy report service tells the app how long to wait', i1322.told && !i1322.ten, i1322);
     // Issue 1300 (「塔也要南北向的入口」): the tower's door faces the north, towards the town.
-    const i1300 = await page(`const v = new URL(document.querySelector('script[src*="app.js"]').src), m = await import(new URL('./coach/roam/hill.js' + v.search, v).href); return { heading: m.HILL_SPOT.heading, north: m.HILL_SPOT.x < m.HILL_SPOT.cx };`);
+    const i1300 = await page(`const v = new URL(document.querySelector('script[src*="app.js?v="]').src), m = await import(new URL('./coach/roam/hill.js' + v.search, v).href); return { heading: m.HILL_SPOT.heading, north: m.HILL_SPOT.x < m.HILL_SPOT.cx };`);
     check('issue 1300: the tower\'s door faces the north', Math.abs(i1300.heading + Math.PI / 2) < 1e-9 && i1300.north, i1300);
     // Issue 1313 (「都看不到房子上的名字」): from over the town the roof boards lean up to the camera and are large enough to read.
-    const i1313 = await page(`const v = new URL(document.querySelector('script[src*="app.js"]').src), m = await import(new URL('./flow/level-gates.js' + v.search, v).href), T = await import('three'); const top = new T.Group(), words = new T.Group(); words.position.y = 1.2; top.add(words); top.updateMatrixWorld(true); const cam = new T.PerspectiveCamera(40, .46, .1, 1000); cam.position.set(0, 130, 40); cam.updateMatrixWorld(true); m.boardToward(top, words, cam); return { k: words.scale.x, lean: Math.abs(words.rotation.x) };`);
+    const i1313 = await page(`const v = new URL(document.querySelector('script[src*="app.js?v="]').src), m = await import(new URL('./flow/level-gates.js' + v.search, v).href), T = await import('three'); const top = new T.Group(), words = new T.Group(); words.position.y = 1.2; top.add(words); top.updateMatrixWorld(true); const cam = new T.PerspectiveCamera(40, .46, .1, 1000); cam.position.set(0, 130, 40); cam.updateMatrixWorld(true); m.boardToward(top, words, cam); return { k: words.scale.x, lean: Math.abs(words.rotation.x) };`);
     check('issue 1313: far over the town the names lean up and grow', i1313.k > 1.5 && i1313.lean > 1, i1313);
     // Issue 1298 (「左右滑動就是轉身，上下滑動就是頭」): a show's shot from her eyes takes the person's swipe (scripts/scenario.mjs tower: turned and tilted, paused too).
-    const i1298 = await page(`const v = new URL(document.querySelector('script[src*="app.js"]').src), src = await (await fetch(new URL('./coach/show/player.js' + v.search, v))).text(); return { swipe: /if \\(c\\.eyes\\) \\{[^\\n]*stageCamera\\.fromEyes\\(/.test(src) };`);
+    const i1298 = await page(`const v = new URL(document.querySelector('script[src*="app.js?v="]').src), src = await (await fetch(new URL('./coach/show/player.js' + v.search, v))).text(); return { swipe: /if \\(c\\.eyes\\) \\{[^\\n]*stageCamera\\.fromEyes\\(/.test(src) };`);
     check('issue 1298: from her eyes in a show, a swipe turns her look', i1298.swipe, i1298);
     // Issue 1333 (「拍照畫面怎麼有腳架」): the show's things and her pet are left out of the city's photo.
-    const i1333 = await page(`const v = new URL(document.querySelector('script[src*="app.js"]').src), get = async f => (await fetch(new URL(f + v.search, v))).text(); const [levels, perform] = await Promise.all([get('./flow/play-levels.js'), get('./show-kit/perform.js')]); return { near: levels.includes("['Yoga2ShowThings', 'Yoga2Pet'].flatMap(n => scene.getObjectsByProperty('name', n))"), named: perform.includes("group.name = 'Yoga2ShowThings';") };`);
+    const i1333 = await page(`const v = new URL(document.querySelector('script[src*="app.js?v="]').src), get = async f => (await fetch(new URL(f + v.search, v))).text(); const [levels, perform] = await Promise.all([get('./flow/play-levels.js'), get('./show-kit/perform.js')]); return { near: levels.includes("['Yoga2ShowThings', 'Yoga2Pet'].flatMap(n => scene.getObjectsByProperty('name', n))"), named: perform.includes("group.name = 'Yoga2ShowThings';") };`);
     check('issue 1333: the tripod and the pet are not in the city\'s photo', i1333.near && i1333.named, i1333);
     // The person, 2026-12-20 「課程跟關卡1-on-1 mapping?」「Level 1 一個完整的，for example 基礎一」: one whole course a level, in order.
-    const courses1on1 = await page(`const v = new URL(document.querySelector('script[src*="app.js"]').src), { levelCourse, teaching } = await import(new URL('./flow/level-course.js' + v.search, v).href); return teaching().slice(0, 8).map(l => levelCourse(l.id)?.name);`);
+    const courses1on1 = await page(`const v = new URL(document.querySelector('script[src*="app.js?v="]').src), { levelCourse, teaching } = await import(new URL('./flow/level-course.js' + v.search, v).href); return teaching().slice(0, 8).map(l => levelCourse(l.id)?.name);`);
     check('one whole course a level that teaches: 瑜伽館 基本課程一, 看房 基本課程二 … 機器人訓練館 戰士課程', JSON.stringify(courses1on1) === JSON.stringify(['基本課程一', '基本課程二', '訓練重點課程', '山式課程', '前彎課程', '扭轉課程', '深蹲課程', '戰士課程']), courses1on1);
     // Issue 1382 「Tour 的第一關瑜伽課只有第一段沒完整」: the Tour waits in the hall for its whole course.
-    const i1382 = await page(`const v = new URL(document.querySelector('script[src*="app.js"]').src), src = await (await fetch(new URL('./flow/play-levels.js' + v.search, v))).text(), tour = await (await fetch(new URL('./flow/tour.js' + v.search, v))).text(); return { wired: /taught: \\(\\) => course\\.complete\\(\\)/.test(src), waits: /until\\(\\(\\) => taught\\(\\) \\|\\| inTown\\(\\)/.test(tour), noHallMs: !/hallMs/.test(tour) };`);
+    const i1382 = await page(`const v = new URL(document.querySelector('script[src*="app.js?v="]').src), src = await (await fetch(new URL('./flow/play-levels.js' + v.search, v))).text(), tour = await (await fetch(new URL('./flow/tour.js' + v.search, v))).text(); return { wired: /taught: \\(\\) => course\\.complete\\(\\)/.test(src), waits: /until\\(\\(\\) => taught\\(\\) \\|\\| inTown\\(\\)/.test(tour), noHallMs: !/hallMs/.test(tour) };`);
     check('issue 1382: in the yoga hall the Tour waits for the whole course', i1382.wired && i1382.waits && i1382.noHallMs, i1382);
     // Issue 1389 「…還有純瑜伽，就是一直都是第一關，有每堂瑜伽課」: the menu's 純瑜伽 button, and every course to teach.
-    const i1389 = await page(`const v = new URL(document.querySelector('script[src*="app.js"]').src), { allCourses } = await import(new URL('./flow/level-course.js' + v.search, v).href); const b = document.getElementById('yoga-start'); return { button: b?.textContent || null, courses: allCourses().length, yoga: typeof window.__yoga2Levels?.yoga === 'function' };`);
+    const i1389 = await page(`const v = new URL(document.querySelector('script[src*="app.js?v="]').src), { allCourses } = await import(new URL('./flow/level-course.js' + v.search, v).href); const b = document.getElementById('yoga-start'); return { button: b?.textContent || null, courses: allCourses().length, yoga: typeof window.__yoga2Levels?.yoga === 'function' };`);
     check('issues 1389, 1394: the menu has Yoga, every course in the yoga hall one after the other', /^Yoga：/.test(i1389.button || '') && i1389.courses >= 8 && i1389.yoga, i1389);
     // Issues 1391, 1423 「瑜珈練完不要再跳舞了」: no course ends in a dance: none is started after it, and no switch for it in the menu.
-    const i1423 = await page(`const v = new URL(document.querySelector('script[src*="app.js"]').src), src = await (await fetch(new URL('./app.js' + v.search, v))).text(); return { dance: /phase: 'after-course'/.test(src), toggle: Boolean(document.getElementById('play-after-course')) };`);
+    const i1423 = await page(`const v = new URL(document.querySelector('script[src*="app.js?v="]').src), src = await (await fetch(new URL('./app.js' + v.search, v))).text(); return { dance: /phase: 'after-course'/.test(src), toggle: Boolean(document.getElementById('play-after-course')) };`);
     check('issues 1391, 1423: a course ends with no dance or talk, and no switch for one', !i1423.dance && !i1423.toggle, i1423);
     // Issue 1401 「…點了tour, yoga, 就只有一堂」: the course menu lists every course while one of them is taught under its own name.
-    const i1401 = await page(`const v = new URL(document.querySelector('script[src*="app.js"]').src), c = await import(new URL('./coach/lesson/course.js' + v.search, v).href); const two = c.COURSES[1]; return { all: c.COURSES.length, listed: c.menuCourses({ id: 'yoga:' + two.id, from: two.id, name: two.name, lessons: two.lessons }).length };`);
+    const i1401 = await page(`const v = new URL(document.querySelector('script[src*="app.js?v="]').src), c = await import(new URL('./coach/lesson/course.js' + v.search, v).href); const two = c.COURSES[1]; return { all: c.COURSES.length, listed: c.menuCourses({ id: 'yoga:' + two.id, from: two.id, name: two.name, lessons: two.lessons }).length };`);
     check('issue 1401: the course menu lists every course while Yoga teaches one', i1401.listed === i1401.all && i1401.all >= 8, i1401);
     // Issue 1347 「需要對嘴」: the coach's mouth opens and shuts with what she says; shut when she is quiet.
     const i1347 = await page(`const f0 = window.__yoga2FramesDrawn?.() ?? -1, where = { phase: window.__yoga2Levels?.state?.phase, level: window.__yoga2Levels?.state?.level }; const seen = []; const end = performance.now() + 8000; window.__yoga2Mouth?.('大家好，我們開始做瑜伽。'); while (performance.now() < end) { const m = window.__yoga2Mouth?.(); if (m) seen.push([m.speaking, +m.amount.toFixed(3)]); await new Promise(r => setTimeout(r, 50)); } const m = window.__yoga2Mouth?.() || {}; return { menu: (window.__yoga2Pause?.()?.reasons || []).join(','), supported: m.supported, spoke: seen.filter(s => s[0]).length, opened: Math.max(0, ...seen.filter(s => s[0]).map(s => s[1])), quietOpen: Math.max(0, ...seen.filter(s => !s[0]).map(s => s[1])), frames: (window.__yoga2FramesDrawn?.() ?? -1) - f0, where };`);
     check('issue 1347: her mouth has its shape, moves while she speaks and is shut when she is quiet', i1347.supported === true && i1347.quietOpen === 0 && (!i1347.spoke || i1347.opened > .2), i1347);
     // Issue 1400 「Zoom out 要可以點到鐵塔」: the map reaches the tower's hill.
-    const i1400 = await page(`const v = new URL(document.querySelector('script[src*="app.js"]').src), h = await import(new URL('./coach/roam/hill.js' + v.search, v).href); return { x1: h.TOWN_EXTENT.x1, tower: h.HILL_SPOT.cx, hill: h.HILL.mid.x + h.HILL.half.x };`);
+    const i1400 = await page(`const v = new URL(document.querySelector('script[src*="app.js?v="]').src), h = await import(new URL('./coach/roam/hill.js' + v.search, v).href); return { x1: h.TOWN_EXTENT.x1, tower: h.HILL_SPOT.cx, hill: h.HILL.mid.x + h.HILL.half.x };`);
     check('issue 1400: zoomed out, the map reaches the tower on its hill', i1400.x1 >= i1400.hill && i1400.x1 > i1400.tower, i1400);
     const i1417 = await page(`return await window.__yoga2Code.serverAnswers();`);
     check('issue 1417: the app\'s server answers (the app looks at itself when it does not)', i1417 === true, i1417);
@@ -736,29 +736,29 @@ try {
     const i1415 = await page(`${H} if(L.state.phase!=='map'){ await T.call('back_to_map',{}); await until(()=>L.state.phase==='map'&&!T.state.doing&&!T.state.busy,60000); } /* outside a lesson: the last check left a level's lesson on (GPU run on 0.19.64) */ const see=()=>({ on: Boolean(document.getElementById('camera-debug')?.checked), shown: document.querySelector('.camera-source')?.classList.contains('camera-debug-visible') }); for(let i=0;i<50&&see().shown;i++)await new Promise(r=>setTimeout(r,100)); return { ...see(), phase: L.state.phase, view: window.__yoga2Camera?.()?.debugView || null };`);
     check('issues 1415, 1421: the camera/skeleton view is not forced, and not shown outside a lesson (debug-view.js)', !i1415.on && !i1415.shown, i1415);
     // Issue 1377 (「Luna 人呢？」): on the tower's deck the small print of her is taken where she stands, 26 m up, not at the ground under the tower.
-    const i1377 = await page(`const v = new URL(document.querySelector('script[src*="app.js"]').src), T = await import('three'), { createPhoto } = await import(new URL('./flow/photo.js' + v.search, v).href); const drawn = [], model = new T.Group(), hips = new T.Bone(); hips.name = 'Hips'; hips.position.y = .95; model.add(hips); model.position.set(3, 26, -4); model.updateMatrixWorld(true);
+    const i1377 = await page(`const v = new URL(document.querySelector('script[src*="app.js?v="]').src), T = await import('three'), { createPhoto } = await import(new URL('./flow/photo.js' + v.search, v).href); const drawn = [], model = new T.Group(), hips = new T.Bone(); hips.name = 'Hips'; hips.position.y = .95; model.add(hips); model.position.set(3, 26, -4); model.updateMatrixWorld(true);
       const q = createPhoto({ document: { createElement: tag => (tag === 'canvas' ? { getContext: () => new Proxy({}, { get: () => () => {} }), toBlob: done => done(new Blob(['jpg'])) } : { addEventListener() {}, remove() {} }) }, scene: new T.Scene(), picture: { canvas: { width: 1170, height: 2532, parentElement: { append() {} } }, draw: (s, c) => drawn.push(c), wiped() {} }, city: () => ({ pos: [0, 40, 9], look: [0, 0, 0], fov: 60 }), coach: () => ({ model }) });
       const took = await q.take(); const her = drawn[1] && new T.Vector3(3, 26.9, -4).project(drawn[1]); return { took, x: her?.x, y: her?.y, z: her?.z };`);
     check('issue 1377: on the tower her small print is taken of her up on the deck', i1377.took && Math.abs(i1377.x) < .5 && Math.abs(i1377.y) < .5 && i1377.z < 1, i1377);
-    const i1338 = await page(`const v = new URL(document.querySelector('script[src*="app.js"]').src), w = await (await fetch(new URL('./shows/workout.js' + v.search, v))).text(); return { held: /function holdBall/.test(w), scoop: (w.match(/k\\([\\d.]+, 'scoop'/g) || []).length };`);
+    const i1338 = await page(`const v = new URL(document.querySelector('script[src*="app.js?v="]').src), w = await (await fetch(new URL('./shows/workout.js' + v.search, v))).text(); return { held: /function holdBall/.test(w), scoop: (w.match(/k\\([\\d.]+, 'scoop'/g) || []).length };`);
     check('issue 1338: the medicine ball is held in both palms and picked up from the floor', i1338.held && i1338.scoop === 2, i1338);
-    const i1355 = await page(`const v = new URL(document.querySelector('script[src*="app.js"]').src), r = await (await fetch(new URL('./devices/body-camera/session.js' + v.search, v))).text(); return { keeps: /keepPlaying\\(token\\)\\{/.test(r), said: /videoResumes:/.test(r) };`);
+    const i1355 = await page(`const v = new URL(document.querySelector('script[src*="app.js?v="]').src), r = await (await fetch(new URL('./devices/body-camera/session.js' + v.search, v))).text(); return { keeps: /keepPlaying\\(token\\)\\{/.test(r), said: /videoResumes:/.test(r) };`);
     check('issue 1355: the camera picture paused by the system plays again while the camera is on', i1355.keeps && i1355.said, i1355);
-    const i1331 = await page(`const v = new URL(document.querySelector('script[src*="app.js"]').src), r = await (await fetch(new URL('./devices/stage-camera/round-eyes.js' + v.search, v))).text(); return { along: /const n = Math\\.max\\(16, Math\\.ceil\\(r \\/ STEP\\)\\)/.test(r) /* the whole line: 16 looks at least, one every STEP m (issue 1400) */, everyShot: /clamp\\(wanted, low,/.test(r) };`);
+    const i1331 = await page(`const v = new URL(document.querySelector('script[src*="app.js?v="]').src), r = await (await fetch(new URL('./devices/stage-camera/round-eyes.js' + v.search, v))).text(); return { along: /const n = Math\\.max\\(16, Math\\.ceil\\(r \\/ STEP\\)\\)/.test(r) /* the whole line: 16 looks at least, one every STEP m (issue 1400) */, everyShot: /clamp\\(wanted, low,/.test(r) };`);
     check('issue 1331: on the hill the camera never has the slope between it and her (the whole line, every shot)', i1331.along && i1331.everyShot, i1331);
-    const i1339 = await page(`const v = new URL(document.querySelector('script[src*="app.js"]').src), d = await (await fetch(new URL('./devices/gpu/drawn.js' + v.search, v))).text(); return { files: /const isFile = /.test(d), copied: /isFile\\(image\\) \\? copy\\(image\\)/.test(d) };`);
+    const i1339 = await page(`const v = new URL(document.querySelector('script[src*="app.js?v="]').src), d = await (await fetch(new URL('./devices/gpu/drawn.js' + v.search, v))).text(); return { files: /const isFile = /.test(d), copied: /isFile\\(image\\) \\? copy\\(image\\)/.test(d) };`);
     check('issue 1339: pictures from models\' files (the taxis) come back after the phone gives the 3D back', i1339.files && i1339.copied, i1339);
     // Issue 1302 (「離開這個building 的時候，要zoom out到可以點其它building」): out of a level, the map's shot is the whole town.
-    const i1302 = await page(`const v = new URL(document.querySelector('script[src*="app.js"]').src), get = async f => (await fetch(new URL(f + v.search, v))).text(), levels = await get('./flow/play-levels.js'), play = await get('./coach/roam/play-mode.js'); return { exit: /mapView\\(facing, \\{ wide: true \\}\\)/.test(levels), town: /kind === 'town' \\? townShot\\(\\)/.test(play) };`);
+    const i1302 = await page(`const v = new URL(document.querySelector('script[src*="app.js?v="]').src), get = async f => (await fetch(new URL(f + v.search, v))).text(), levels = await get('./flow/play-levels.js'), play = await get('./coach/roam/play-mode.js'); return { exit: /mapView\\(facing, \\{ wide: true \\}\\)/.test(levels), town: /kind === 'town' \\? townShot\\(\\)/.test(play) };`);
     check('issue 1302: out of a building the camera shows the whole town, every house in reach', i1302.exit && i1302.town, i1302);
     // Issue 1306 (「離開building的時候，會算出角度，讓鏡頭朝北，算出zoom out，看到整個城市」): the way out looks north, as far as the whole town takes.
-    const i1306 = await page(`const v = new URL(document.querySelector('script[src*="app.js"]').src), m = await import(new URL('./devices/stage-camera/map-view.js' + v.search, v).href), play = await (await fetch(new URL('./coach/roam/play-mode.js' + v.search, v))).text(); const r = m.townView([[-43, 0, -20], [43, 0, 25]], { fov: 35, aspect: .46 }, [0, 1.5, 0], { el: 1.27 }); return { north: m.EXIT.az === Math.PI / 2, r, used: /townView\\(SEEN, camera, MIDDLE, \\{ az, el \\}\\)/.test(play) };`);
+    const i1306 = await page(`const v = new URL(document.querySelector('script[src*="app.js?v="]').src), m = await import(new URL('./devices/stage-camera/map-view.js' + v.search, v).href), play = await (await fetch(new URL('./coach/roam/play-mode.js' + v.search, v))).text(); const r = m.townView([[-43, 0, -20], [43, 0, 25]], { fov: 35, aspect: .46 }, [0, 1.5, 0], { el: 1.27 }); return { north: m.EXIT.az === Math.PI / 2, r, used: /townView\\(SEEN, camera, MIDDLE, \\{ az, el \\}\\)/.test(play) };`);
     check('issues 1306, 1311: out of a building the camera looks north at the 32 houses, as near as shows them all', i1306.north && i1306.used && i1306.r > 50 && i1306.r < 400, i1306);
     // Issue 1301 (「一台計程車太少，改成有三台」): three taxis on the town's road, apart.
     const i1301 = await page(`let s = window.__yoga2Coach?.(); while (s?.parent) s = s.parent; const at = []; s?.traverse(o => { if (o.name === 'Yoga2Car') at.push([o.position.x, o.position.z]); }); const apart = at.every((a, i) => at.every((b, k) => k === i || Math.hypot(a[0] - b[0], a[1] - b[1]) > 2.6)); return { taxis: at.length, apart };`);
     check('issue 1301: three taxis drive round the town, apart', i1301.taxis === 3 && i1301.apart, i1301);
     // Issue 1309 (「任何紅磚道都可以點，就是走過去停在那」): a tap on the paving, not on a house, sends her there.
-    const i1309 = await page(`const v = new URL(document.querySelector('script[src*="app.js"]').src), get = async f => (await fetch(new URL(f + v.search, v))).text(), levels = await get('./flow/play-levels.js'), play = await get('./coach/roam/play-mode.js'); return { tap: /if \\(!hit\\) return playMode\\.tapStreet\\?\\.\\(x, y\\)/.test(levels), street: /function tapStreet\\(x, y\\)[\\s\\S]{0,400}onWay\\(at\\.x, at\\.z\\)/.test(play) };`);
+    const i1309 = await page(`const v = new URL(document.querySelector('script[src*="app.js?v="]').src), get = async f => (await fetch(new URL(f + v.search, v))).text(), levels = await get('./flow/play-levels.js'), play = await get('./coach/roam/play-mode.js'); return { tap: /if \\(!hit\\) return playMode\\.tapStreet\\?\\.\\(x, y\\)/.test(levels), street: /function tapStreet\\(x, y\\)[\\s\\S]{0,400}onWay\\(at\\.x, at\\.z\\)/.test(play) };`);
     check('issue 1309: a tap on any street walks her there', i1309.tap && i1309.street, i1309);
     // Issue 1362 (「不能再進去鐵塔」): out of a building she stands at its door; asked for the same building again, she goes in.
     if (levels.length) { const a = levels[0];
@@ -775,7 +775,7 @@ try {
         return {inside,taxi:taxis()-t0,seconds:Math.round((performance.now()-s0)/1000),phase:L.state.phase};`);
         check('issue 1366: to the tower she walks up the hill, no taxi, and goes in', i1366.inside && i1366.taxi === 0, i1366); } }
     // Issue 1317 (「為什麼從瑜伽館出來就沒有整個鳥瞰城市」): out of the yoga hall as out of a level, the whole town.
-    const i1317 = await page(`const v = new URL(document.querySelector('script[src*="app.js"]').src), src = await (await fetch(new URL('./flow/play-levels.js' + v.search, v))).text(); return { wide: (src.match(/mapView\\(facing, \\{ wide: true \\}\\)/g) || []).length };`);
+    const i1317 = await page(`const v = new URL(document.querySelector('script[src*="app.js?v="]').src), src = await (await fetch(new URL('./flow/play-levels.js' + v.search, v))).text(); return { wide: (src.match(/mapView\\(facing, \\{ wide: true \\}\\)/g) || []).length };`);
     check('issue 1317: out of the yoga hall the camera shows the whole town too', i1317.wide === 2, i1317);
     const i1255 = await page(`return window.__yoga2Frames?.() || null;`);
     check('issue 1255: the 3D\'s draws and the gaps between them are recorded for the debug bundle', Boolean(i1255) && i1255.drawn > 30 && Number.isFinite(i1255.worstGapMs) && Array.isArray(i1255.long), i1255 && { drawn: i1255.drawn, worst: i1255.worstGapMs, gaps: i1255.gapsMs });

@@ -18,7 +18,7 @@ const [W, H] = arg('size', '428x926').split('x').map(Number);
 // What the town's houses look like from where the camera is now: each house (a level's building, Yoga2Gate-*) that is shown,
 // its roof's middle on the screen, not under a bar or panel of the page, and nothing solid (glass is not) between it and the lens.
 const SEE_TOWN = `
-  const v = new URL(document.querySelector('script[src*="app.js"]').src), THREE = await import('three'), sight = await import(new URL('./show-kit/sight.js' + v.search, v).href);
+  const v = new URL(document.querySelector('script[src*="app.js?v="]').src), THREE = await import('three'), sight = await import(new URL('./show-kit/sight.js' + v.search, v).href);
   let root = window.__yoga2Coach(); while (root.parent) root = root.parent; root.updateMatrixWorld(true);
   const s = window.__yoga2CameraSource(), cam = new THREE.PerspectiveCamera(); // the camera as it drew the last frame: its own matrices
   cam.matrixWorld.fromArray(s.lens.world); cam.matrixWorldInverse.copy(cam.matrixWorld).invert(); cam.projectionMatrix.fromArray(s.lens.projection); cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert(); cam.position.setFromMatrixPosition(cam.matrixWorld);
@@ -93,7 +93,7 @@ for (const name of run) {
     await send('Page.navigate', { url });
     for (let i = 0; i < 240 && !(await page(`return Boolean(window.__yoga2Levels && document.getElementById('loading')?.hidden)`)); i++) await sleep(500);
     await sleep(1500); await page(`document.getElementById('play-mode')?.click()`); await sleep(3000);
-    result.version = await page(`return document.querySelector('script[src*="app.js"]').src.split('v=')[1]`);
+    result.version = await page(`return document.querySelector('script[src*="app.js?v="]').src.split('v=')[1]`);
     for (const step of SCENARIOS[name]) {
       if (step.do) await page(`return window.__yoga2Levels.command({ name: ${JSON.stringify(step.do)}, arguments: ${JSON.stringify(step.number ? { number: step.number } : {})} })`);
       if (step.wait) { for (let i = 0; i < 600 && (await phase()) !== step.wait; i++) await sleep(300); if ((await phase()) !== step.wait) throw new Error(`never ${step.wait}`); }
