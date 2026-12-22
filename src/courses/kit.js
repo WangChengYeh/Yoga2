@@ -1,4 +1,4 @@
-import { speechMs } from '../devices/sound-out/speaker.js?v=0.19.158';
+import { speechMs } from '../devices/sound-out/speaker.js?v=0.19.157';
 // Shared pieces for lesson files: easing, arm angles and the standing base pose.
 // armAngle/left/right: arm angle from hanging down, in the body's frontal plane
 // (radians); forearm: the same for the forearm (equal = straight elbow).
