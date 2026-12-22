@@ -64,7 +64,7 @@ test('issue 1751: a paused show stands still and goes on from where it stood, no
 // The 0.19.160 web full test: 擂台摔角's page drew 2 frames in its first 29 s (the show's twins being built) and the checks saw
 // only its end. A page that stands still does not skip her show; its music goes back to where she is.
 test('issue 1298 (show): a page that stands still for seconds does not skip her show, its music, or its end', async (t) => {
-  const THREE = await import('three'), { createShowPlayer, STALL_STEP } = await import('../src/coach/show/player.js');
+  const THREE = await import('three'), { createShowPlayer, STALL_STEP, STALL_AFTER } = await import('../src/coach/show/player.js');
   const { createStageCamera } = await import('../src/devices/stage-camera/index.js'), { captureRest } = await import('../src/coach/show/show-rig.js');
   let clock = 1000; const at = [], log = []; t.mock.method(performance, 'now', () => clock);
   globalThis.document ||= { documentElement: { dataset: {} }, getElementById: () => null };
@@ -80,10 +80,10 @@ test('issue 1298 (show): a page that stands still for seconds does not skip her 
   clock += 12000; player.frame(); assert.ok(Math.abs(at.at(-1) - (3 + STALL_STEP)) < 1e-9, `12 s standing still is STALL_STEP on, not 15 s (${at.at(-1)})`);
   assert.ok(Math.abs(player.until - (end + 12000 - STALL_STEP * 1000)) < 1e-6, 'its end moves with it');
   assert.ok(log.includes('stall'));
-  clock += STALL_STEP * 1000; player.frame(); assert.ok(Math.abs(at.at(-1) - (3 + 2 * STALL_STEP)) < 1e-9, 'a frame just at STALL_STEP still counts in full');
-  // 0.19.161 moved one 30th of a second on per late frame: a page drawing 1 frame a second played her show 30 times slower
-  // (第 2 關 never ended in the full test). Now it is at least half her pace.
-  const before = at.at(-1); for (let i = 0; i < 10; i++) { clock += 1000; player.frame(); } assert.ok(Math.abs(at.at(-1) - before - 10 * STALL_STEP) < 1e-9, 'a page at 1 frame a second: half her pace, not a crawl');
+  clock += STALL_AFTER * 1000; player.frame(); assert.ok(Math.abs(at.at(-1) - (3 + STALL_STEP + STALL_AFTER)) < 1e-9, 'a frame just at STALL_AFTER still counts in full');
+  // 0.19.161 moved one 30th of a second on per late frame (第 2 關 never ended); 0.19.162 0.5 s for any frame past 0.5 s, so a page
+  // drawing a frame every 1.5 s played 擂台摔角 at a third of its pace (not over in 150 s, 0.20.3 full test). A slow page keeps the clock.
+  const before = at.at(-1); for (let i = 0; i < 10; i++) { clock += 1500; player.frame(); } assert.ok(Math.abs(at.at(-1) - before - 15) < 1e-9, 'issue 1815: a page at a frame every 1.5 s keeps her pace');
   player.stop();
 });
 
