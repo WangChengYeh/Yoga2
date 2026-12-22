@@ -114,7 +114,7 @@ final class NativeLLM: NSObject, WKScriptMessageHandler {
         log.notice("page → \(msg["cmd"] as? String ?? "?", privacy: .public) \(id)")
         switch msg["cmd"] as? String {
         case "probe": reply(id, probe())
-        case "load": let mine = nextLoad(); enqueue { await self.load(id, msg, mine) }
+        case "load": let mine = nextLoad(); ModelDownload.shared.leave(); enqueue { await self.load(id, msg, mine) }
         case "generate": enqueue { await self.generate(id, msg) }
         case "cancel": cancel(msg["target"] as? Int ?? -1)
         case "unload": _ = nextLoad(); ModelDownload.shared.leave(); enqueue { self.unload() } // issue 1189: only during yoga; a load under way ends first, at its next step

@@ -22,7 +22,7 @@ export function createLessonPanel({ document, state, dispatch, onCourseFrame = (
   const lessonButtons = [];
   // The coach leads on her own (issue 210: 「學員選完課程，就開始，不應該還被'繼續' 卡住」): a chosen
   // lesson or course starts at once.
-  function startLesson(index) { dispatch({ type: 'seek', time: lessonStart(index) }); dispatch({ type: 'play' }); }
+  function startLesson(index, by) { dispatch({ type: 'seek', time: lessonStart(index) }); dispatch({ type: 'play', ...(by ? { by } : {}) }); }
   // The course's title, lesson list and length; again when a level of 娛樂模式 swaps its lessons in.
   function renderCourse(){
   lessonButtons.length = 0; $('lesson-list').replaceChildren(); activeLesson = -1;

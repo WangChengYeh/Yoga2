@@ -11,7 +11,8 @@
 // course(action): every action of the lesson, after it was done (app.js).
 // parts: { state, dispatch, levels(), voice(), soundOut, letGo() } — levels and voice are read when the pause comes (they
 // load late). letGo(): the person asks for the lesson: whatever can end by itself for it (the menu, the look at a kitten) ends.
-const NOT_ASKED = ['voice-ended', 'voice-cancelled', 'voice-stuck']; // the lesson a conversation had stopped comes back: nobody asked now
+// Nobody asked just now: a conversation's lesson comes back, a level's or Yoga's next course begins by itself, the page's address said so.
+const NOT_ASKED = ['voice-ended', 'voice-cancelled', 'voice-stuck', 'level-course', 'address'];
 export function registerPauseParts(pause, { state, dispatch, levels, voice, soundOut, letGo = () => {} }) {
   let going = false, own = false;
   const act = type => { own = true; try { dispatch({ type, by: 'pause' }); } finally { own = false; } };

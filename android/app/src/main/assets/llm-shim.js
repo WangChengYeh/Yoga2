@@ -7,7 +7,8 @@
 (() => {
   const native = window.Yoga2LLMNative;
   if (!native) return;
-  let next = 1; const waiting = new Map(), running = new Map();   // running: page id → transport id
+  // From anywhere, not from 1: a page that comes after one that went (its process ended, a reload) must not take the old page's answers for its own.
+  let next = 1 + Math.floor(Math.random() * 1e9); const waiting = new Map(), running = new Map();   // running: page id → transport id
   const call = (cmd, body = {}, onProgress = null, asked = null) => new Promise((resolve, reject) => {
     const id = next++; waiting.set(id, { resolve, reject, onProgress, asked });
     if (asked != null) running.set(asked, id);

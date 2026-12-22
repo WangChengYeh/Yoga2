@@ -232,8 +232,8 @@ async function init() {
     course: {
       use: c => { yogaAI.lesson(Boolean(levels?.inLevel())); /* the hall's own course (its door, Tour, Yoga) is the hall's */ dispatch({ type: 'pause', by: 'level-course' }); useCourse(c); renderCourse(); dispatch({ type: 'seek', time: 0, pause: true }); setView('front'); /* a new scene: sceneNow (COURSE.id) */ },
       leave: () => { yogaAI.lesson(false); dispatch({ type: 'pause', by: 'level-leave' }); useCourse(null); renderCourse(); dispatch({ type: 'seek', time: 0, pause: true }); },
-      start: () => dispatch({ type: 'restart' }),
-      resume: () => dispatch({ type: 'play' }),
+      start: () => dispatch({ type: 'restart', by: 'level-course' }),
+      resume: () => dispatch({ type: 'play', by: 'level-course' }),
       playing: () => state.playing,
       complete: () => state.time >= COURSE_DURATION && !state.playing,
     } });
@@ -330,7 +330,7 @@ async function init() {
     lessonPanel.enable(true);
     // A course or lesson chosen on another page (its own address): it starts as soon as she is ready.
     const choice = pageChoice(location.search);
-    if (choice.lesson !== null) startLesson(choice.lesson); else if (choice.fresh) dispatch({ type: 'play' });
+    if (choice.lesson !== null) lessonPanel.start(choice.lesson, 'address'); else if (choice.fresh) dispatch({ type: 'play', by: 'address' });
     if (choice.fresh) history.replaceState(history.state, '', begunURL(location.href)); // once: a reload goes back to where she was
     syncPlayback(); syncTime();
     // Back after a restart for a level that would not load (issue 627): go there again.

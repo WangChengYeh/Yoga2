@@ -74,10 +74,6 @@ public class MainActivity extends Activity {
                 return r;
             }).build();
         webView.setWebViewClient(new WebViewClient() {
-            // #1787: a new page (a reload): the old page's permission requests are forgotten, none left blocking the queue.
-            // (Not the page-start callback: the page's scripts have one way in, #1637. The page changes no history of its own, so this is a
-            // real load; a page that did would clear its own requests.)
-            @Override public void doUpdateVisitedHistory(WebView view, String url, boolean reload) { permissions.clear(); }
             // The page's process was ended (the phone short of memory, or a crash): unanswered, Android ends the whole app. The screen is
             // made again with a new page, as the iPhone app reloads. Gone again within 10 s: Android's own way, not round and round.
             @Override public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
@@ -87,7 +83,13 @@ public class MainActivity extends Activity {
                 recreate();
                 return true;
             }
-            @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) { return loader.shouldInterceptRequest(request.getUrl()); }
+            // #1787: a new page (a reload, another course) asks for its main document: the old page's permission requests are forgotten, none
+            // left blocking the queue. (Not the page-start callback: the page's scripts have one way in, #1637. Not doUpdateVisitedHistory: the
+            // page marks its own address once a course has begun, and a question on the screen just then went unanswered.)
+            @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                if (request.isForMainFrame()) runOnUiThread(permissions::clear);
+                return loader.shouldInterceptRequest(request.getUrl());
+            }
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri url = request.getUrl();
                 if (ORIGIN.equals(url.getScheme() + "://" + url.getHost())) return false;

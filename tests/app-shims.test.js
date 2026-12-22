@@ -15,18 +15,18 @@ test('speech shim: start / stop / abort go to the app as JSON; its events come b
   assert.equal(w.webkitSpeechRecognition, w.SpeechRecognition);
   const r = new w.SpeechRecognition(); r.lang = 'zh-TW'; r.interimResults = true;
   const got = []; for (const e of ['start', 'end', 'error', 'result', 'speechstart']) r['on' + e] = ev => got.push([e, ev.error || ev.results?.[ev.resultIndex]?.[0]?.transcript || '']);
-  r.start(); assert.deepEqual(sent[0], { cmd: 'start', id: 1, lang: 'zh-TW' });
+  r.start(); const id = sent[0].id; assert.deepEqual(sent[0], { cmd: 'start', id, lang: 'zh-TW' });
   assert.throws(() => r.start(), /already started/);
-  w.__yoga2Speech.receive({ id: 1, type: 'start' });
-  w.__yoga2Speech.receive({ id: 1, type: 'result', transcript: '站', isFinal: false, confidence: 0.9 });
-  w.__yoga2Speech.receive({ id: 1, type: 'result', transcript: '站直', isFinal: true, confidence: 0.9 });
+  w.__yoga2Speech.receive({ id, type: 'start' });
+  w.__yoga2Speech.receive({ id, type: 'result', transcript: '站', isFinal: false, confidence: 0.9 });
+  w.__yoga2Speech.receive({ id, type: 'result', transcript: '站直', isFinal: true, confidence: 0.9 });
   w.__yoga2Speech.receive({ id: 99, type: 'result', transcript: '別人的', isFinal: true });
-  r.stop(); assert.deepEqual(sent[1], { cmd: 'stop', id: 1 });
-  w.__yoga2Speech.receive({ id: 1, type: 'end' });
+  r.stop(); assert.deepEqual(sent[1], { cmd: 'stop', id });
+  w.__yoga2Speech.receive({ id, type: 'end' });
   assert.deepEqual(got, [['start', ''], ['result', '站'], ['result', '站直'], ['end', '']]);
-  r.start(); assert.equal(sent[2].id, 2, 'a recogniser can start again after its end');
-  r.abort(); assert.deepEqual(sent[3], { cmd: 'abort', id: 2 });
-  w.__yoga2Speech.receive({ id: 2, type: 'error', error: 'aborted' }); w.__yoga2Speech.receive({ id: 2, type: 'end' });
+  r.start(); assert.equal(sent[2].id, id + 1, 'a recogniser can start again after its end');
+  r.abort(); assert.deepEqual(sent[3], { cmd: 'abort', id: id + 1 });
+  w.__yoga2Speech.receive({ id: id + 1, type: 'error', error: 'aborted' }); w.__yoga2Speech.receive({ id: id + 1, type: 'end' });
   assert.deepEqual(got.slice(-2), [['error', 'aborted'], ['end', '']]);
 });
 
@@ -48,7 +48,7 @@ test('speech shim: the Mac and iPhone apps load this one file behind their WebKi
   const posted = []; asset.current = `(() => { const h = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.yoga2Speech;
     if (h && !window.Yoga2SpeechNative) window.Yoga2SpeechNative = { post: s => h.postMessage(JSON.parse(s)) }; })();` + asset('speech-shim.js');
   const w = page({ webkit: { messageHandlers: { yoga2Speech: { postMessage: m => posted.push(m) } } } });
-  new w.SpeechRecognition().start(); assert.deepEqual(JSON.parse(JSON.stringify(posted)), [{ cmd: 'start', id: 1, lang: 'zh-TW' }]);
+  new w.SpeechRecognition().start(); assert.deepEqual(JSON.parse(JSON.stringify(posted)), [{ cmd: 'start', id: posted[0].id, lang: 'zh-TW' }]);
 });
 
 test('Windows: stop gives what was heard, abort gives aborted, the recognizer is reused', () => {

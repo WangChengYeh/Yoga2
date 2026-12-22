@@ -124,3 +124,12 @@ test('issue 1845: 「打開相機」 with the camera refused asks for it again; 
   const asked = [], h = app(t, { onCamera: on => asked.push(on) }), button = h.element('camera-toggle'); let clicks = 0; button.click = () => clicks++; button.setAttribute('aria-pressed', 'false');
   button.dataset.look = 'blocked'; h.ask('打開相機'); h.ask('關閉相機'); button.dataset.look = 'on'; h.ask('打開相機'); assert.match(h.element('voice-reply').textContent, /已經是開啟/); assert.deepEqual(asked, [true, false]); assert.equal(clicks, 0);
 });
+
+test('issue 1842: a level\'s or Yoga\'s next course does not shut the menu the person has open; it begins when they close it', t => {
+  const h = app(t); h.openMenu();
+  h.dispatch({ type: 'pause', by: 'level-course' }); h.dispatch({ type: 'seek', time: 0, pause: true }); h.dispatch({ type: 'restart', by: 'level-course' });
+  assert.equal(h.menu.open, true, 'the menu stays'); assert.equal(h.state.playing, false, 'nothing runs behind it');
+  h.menu.close(); assert.equal(h.state.playing, true); assert.equal(h.state.time, 0);
+  const wired = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  assert.match(wired, /start: \(\) => dispatch\(\{ type: 'restart', by: 'level-course' \}\)/); assert.match(wired, /resume: \(\) => dispatch\(\{ type: 'play', by: 'level-course' \}\)/);
+});

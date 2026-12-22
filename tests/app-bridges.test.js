@@ -83,3 +83,17 @@ test('issue 1865: a keyboard connected or a foldable opened does not make Androi
   const kept = read('android/app/src/main/AndroidManifest.xml').match(/android:configChanges="([^"]*)"/)[1].split('|');
   for (const change of ['orientation', 'screenSize', 'keyboard', 'keyboardHidden', 'navigation', 'density', 'locale', 'layoutDirection', 'uiMode']) assert.ok(kept.includes(change), change);
 });
+
+test('issue 1865: a page that comes after one whose process ended takes no answer meant for that one (AI and listening)', async () => {
+  const page = file => { const sent = [], window = { Yoga2LLMNative: { post: s => sent.push(JSON.parse(s)) }, Yoga2SpeechNative: { post: s => sent.push(JSON.parse(s)) } }; window.window = window; vm.runInNewContext(read(`android/app/src/main/assets/${file}`), window); return { window, sent }; };
+  const one = page('llm-shim.js'), two = page('llm-shim.js'); void one.window.__yoga2NativeLLM.load({}); let said = null;
+  const load = two.window.__yoga2NativeLLM.load({}).then(d => { said = d; }, e => { said = e.code; });
+  two.window.__yoga2LLM.receive({ id: one.sent[0].id, type: 'error', code: 'LEFT' }); await new Promise(r => setImmediate(r));
+  assert.equal(said, null, 'the old page\'s load ended; the new one\'s still runs');
+  two.window.__yoga2LLM.receive({ id: two.sent[0].id, type: 'result', data: 'ready' }); await load; assert.equal(said, 'ready');
+  const ids = [page('speech-shim.js'), page('speech-shim.js')].map(p => { new p.window.SpeechRecognition().start(); return p.sent[0].id; });
+  assert.notEqual(ids[0], ids[1]); for (const id of ids) assert.ok(id > 0 && id < 2 ** 31, 'an Int in every app');
+  assert.match(swift, /case "load": let mine = nextLoad\(\); ModelDownload\.shared\.leave\(\); enqueue/, 'a load after a page that went does not wait for that one\'s whole download');
+  // Android: the page's own mark on its address (a course has begun) forgets no permission question that is on the screen.
+  assert.doesNotMatch(main, /void doUpdateVisitedHistory/); assert.match(main, /if \(request\.isForMainFrame\(\)\) runOnUiThread\(permissions::clear\);/);
+});

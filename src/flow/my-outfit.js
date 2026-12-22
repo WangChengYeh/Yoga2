@@ -20,7 +20,7 @@ const newId = () => [...crypto.getRandomValues(new Uint8Array(8))].map(b => b.to
 export function createMyOutfit({ clothes = null /* coach/model/clothes.js */, free = () => true, base = () => 'luna', host = createHost(), net = theNet, pick = pickPicture, save = saveFile, change = createCoachSwitch(), storage = globalThis.localStorage, id = newId, later = setTimeout, player = playerId,
   changed = () => {}, onRuntime = () => {}, onFailure = () => {} } = {}) {
   const read = () => { try { return JSON.parse(storage?.getItem(MY_OUTFIT_KEY)) || {}; } catch { return {}; } };
-  let kept = read(), line = '', busy = false, watching = false, gone = false; // kept: { id, coach, state: 'sent' | 'failed', why }
+  let kept = read(), line = '', busy = false, watching = false, gone = false, away = false; // kept: { id, coach, state: 'sent' | 'failed', why }
   const keep = next => { kept = next; try { storage?.setItem(MY_OUTFIT_KEY, JSON.stringify(kept)); } catch { /* until the page closes */ } };
   const ID = /^[0-9a-f]{16}$/, readMade = () => { try { const l = JSON.parse(storage?.getItem(MADE_KEY)); return Array.isArray(l) ? l.filter(o => ID.test(o?.id || '')) : []; } catch { return []; } };
   let made = readMade();
@@ -58,11 +58,11 @@ export function createMyOutfit({ clothes = null /* coach/model/clothes.js */, fr
   async function look() {
     if (kept.state !== 'sent' || busy || gone) return false; busy = true;
     try {
-      const { status, data } = await host.ask(`/api/outfit/${kept.id}`);
+      const { status, data } = await host.ask(`/api/outfit/${kept.id}`); away = false;
       if (data.state === 'done') { if (!free()) { tell('新造型做好了，這一段結束就換上。'); return false; } await take(); return true; }
       if (data.state === 'failed' || status === 404) { keep({ ...kept, state: 'failed', why: data.why || '主機沒有收到這張圖，請再傳一次。' }); tell(''); onRuntime('my-outfit', { phase: 'failed', code: kept.coach }); return true; }
       tell(data.state === 'working' ? '主機正在做你的新造型…' : data.ahead ? `排隊中，前面還有 ${data.ahead} 位。` : '排隊中…'); return false;
-    } catch (error) { onFailure('levels', 'MY_OUTFIT_FAILED', { stage: 'look', error }); if (error?.notKept) { keep({ ...kept, state: 'failed', why: NOT_KEPT }); tell(''); return true; } tell('現在連不到主機，等一下會再看。'); return false; } finally { busy = false; }
+    } catch (error) { if (!away || error?.notKept) onFailure('levels', 'MY_OUTFIT_FAILED', { stage: 'look', error }); away = true; /* asked every 15 s: said once, not until the log holds nothing else */ if (error?.notKept) { keep({ ...kept, state: 'failed', why: NOT_KEPT }); tell(''); return true; } tell('現在連不到主機，等一下會再看。'); return false; } finally { busy = false; }
   }
   // Made before the host knew owners (issue 1087): told once that they are this player's, so they list under its string. 409: another's.
   let claiming = false;
