@@ -1,16 +1,16 @@
 // 教練層・表演 (docs/MODULES.md): one show playing. The rig takes the coach, the show's shots take the stage camera,
 // its music goes to the sound-out device, its subtitle to the display's bottom bar. It knows nothing about levels:
 // the flow (play-levels.js) tells it which show and venue, and asks whether it is over.
-import { named } from '../../show-kit/name.js?v=0.19.143';
+import { named } from '../../show-kit/name.js?v=0.19.144';
 import * as THREE from 'three';
-import { seesHer, HER, lineIsClear, solids } from '../../show-kit/sight.js?v=0.19.143';
-import { createShowRig } from './show-rig.js?v=0.19.143';
-import { showDistance, SHOW_MAX_SPAN, EYES_OVER_HEAD, CROWN_OVER_HEAD, leastShift } from '../../devices/stage-camera/index.js?v=0.19.143';
-import { onDocument } from '../../devices/touch/index.js?v=0.19.143';
-import { versioned } from '../../versioned.js?v=0.19.143';
-import { fromPack } from '../../show-kit/packed.js?v=0.19.143';
-import { createSlots } from '../../devices/bars/index.js?v=0.19.143';
-import { createWalkAside, reach } from './walk-aside.js?v=0.19.143';
+import { seesHer, HER, lineIsClear, solids } from '../../show-kit/sight.js?v=0.19.144';
+import { createShowRig } from './show-rig.js?v=0.19.144';
+import { showDistance, SHOW_MAX_SPAN, EYES_OVER_HEAD, CROWN_OVER_HEAD, leastShift } from '../../devices/stage-camera/index.js?v=0.19.144';
+import { onDocument } from '../../devices/touch/index.js?v=0.19.144';
+import { versioned } from '../../versioned.js?v=0.19.144';
+import { fromPack } from '../../show-kit/packed.js?v=0.19.144';
+import { createSlots } from '../../devices/bars/index.js?v=0.19.144';
+import { createWalkAside, reach } from './walk-aside.js?v=0.19.144';
 
 // A show with sound waits for a tap when there has been none since the page loaded (issue 337): the
 // phone plays no sound before one. Web Audio already running, or any tap before, and it starts at once.

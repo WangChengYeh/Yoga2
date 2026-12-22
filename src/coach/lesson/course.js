@@ -1,6 +1,6 @@
-import { overlapped } from './overlap.js?v=0.19.143';
-import { ALL_LESSONS as BUILT_IN_LESSONS, COURSES as BUILT_IN_COURSES, PACKS as BUILT_IN_PACKS } from '../../courses/index.js?v=0.19.143';
-import { readPack, savedPacks } from '../../courses/pack.js?v=0.19.143';
+import { overlapped } from './overlap.js?v=0.19.144';
+import { ALL_LESSONS as BUILT_IN_LESSONS, COURSES as BUILT_IN_COURSES, PACKS as BUILT_IN_PACKS } from '../../courses/index.js?v=0.19.144';
+import { readPack, savedPacks } from '../../courses/pack.js?v=0.19.144';
 
 // Lessons and courses live in src/courses/. A standing lesson faces the phone, so the small (lite)
 // Pose Landmarker on an old phone sees every joint; a floor lesson (lesson.side, issue 1464) puts the

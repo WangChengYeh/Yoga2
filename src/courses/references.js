@@ -56,9 +56,9 @@ export const REFERENCES = Object.freeze({
     "url": "https://yogainternational.com/article/view/standing-forward-bend",
     "kind": "article"
   },
-  "peloton-twists": {
-    "title": "Peloton：Yoga twists",
-    "url": "https://www.onepeloton.com/blog/yoga-twists",
+  "aol-standing-twist": {
+    "title": "Art of Living：Standing Spinal Twist (Katichakrasana)",
+    "url": "https://www.artofliving.org/yoga/yoga-poses/standing-spinal-twist",
     "kind": "article"
   },
   "cc-squat": {

@@ -65,7 +65,8 @@ test('issue 1498: every lesson, all through, the floor carries her and only know
     if (r.muscles[0]?.percent > 100) over.add(l.id);
   }
   assert.deepEqual(bad, []);
-  assert.deepEqual([...over].sort(), ['y1-cat-cow', 'y1-child', 'y1-cobra', 'y1-down-dog']);
+  // 貓牛式's getting-up no longer goes over since a deep fold rounds the back and hangs (#1733).
+  assert.deepEqual([...over].sort(), ['y1-child', 'y1-cobra', 'y1-down-dog']);
 });
 
 // #1498 「大腿、手臂出力？膝蓋受力？」: what presses on each joint, against what is measured in people (single-leg stance: the
