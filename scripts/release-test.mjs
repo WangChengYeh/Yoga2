@@ -138,6 +138,11 @@ try {
   await send('Page.addScriptToEvaluateOnNewDocument', { source: `window.__plays=[];{const p=HTMLMediaElement.prototype.play;HTMLMediaElement.prototype.play=function(){const s=String(this.src),r=p.call(this),e={src:s.slice(-60),state:'asked'};window.__plays.push(e);r?.then?.(()=>e.state='playing',x=>e.state=x?.name||'refused');return r;};}` });
   // An app page reloads in place; a question sent before the new page is up is never answered (iPhone app through
   // pymobiledevice3's inspector bridge: the test sat at its first step). Wait for the new page's load first.
+  // The checks are about Luna: a coach the person imported on this phone before (換教練, kept in the app) is put back to
+  // Luna first, or 下犬式's hands and the palms are measured on someone else (a cat with no finger bones, 0.19.145's Android run).
+  if (attach) { const was = await page(`const v=new URL(document.querySelector('script[src*="app.js?v="]').src),s=(await import(new URL('./coach/model/coach-store.js'+v.search,v).href)).createCoachStore();
+      const saved=await s.load().catch(()=>null); if(saved)await s.remove(); return saved?String(saved.name||'a model'):null;`).catch(e => `not read: ${e.message}`);
+    if (was) console.log(`note: the app's own coach (${was}) was put back to Luna for this run`); }
   if (attach) { const loaded = new Promise(ok => { const f = e => { if (JSON.parse(e.data).method === 'Page.loadEventFired') { ws.removeEventListener('message', f); ok(); } }; ws.addEventListener('message', f); });
     await send('Page.reload', { ignoreCache: false }); await Promise.race([loaded, sleep(30000)]); await sleep(1000); } else await send('Page.navigate', { url: `http://127.0.0.1:${port}/` });
 
