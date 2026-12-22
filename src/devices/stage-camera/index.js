@@ -6,14 +6,14 @@
 //   adjust.js     the person's turn, tilt and zoom, kept once (stageCamera.person)
 //   round-eyes.js how it is laid over every source's shot: round her eyes, the one rule (lay() below)
 // Reading (position, target, distances, projecting a point) is free: `camera` and `controls` are given for that.
-export * from './director.js?v=0.19.145';
-import { roundEyes, seen, fromEyes } from './round-eyes.js?v=0.19.145';
-import { PLAY_FOV, REACH } from './director.js?v=0.19.145';
-import { cameraZoom } from './camera-settings.js?v=0.19.145';
-import { createPersonAdjust, REACH_TIMES } from './adjust.js?v=0.19.145';
-export { roundEyes, changeTo, seen, FLOOR } from './round-eyes.js?v=0.19.145';
-export { REACH_TIMES, createPersonAdjust } from './adjust.js?v=0.19.145';
-export { createAutoFraming, createAvatarEnvelope, safeStageInsets, steadyInsets, observeStageInsets, INSET_HOLD_MS } from './framing.js?v=0.19.145';
+export * from './director.js?v=0.19.146';
+import { roundEyes, seen, fromEyes } from './round-eyes.js?v=0.19.146';
+import { PLAY_FOV, REACH } from './director.js?v=0.19.146';
+import { cameraZoom } from './camera-settings.js?v=0.19.146';
+import { createPersonAdjust, REACH_TIMES } from './adjust.js?v=0.19.146';
+export { roundEyes, changeTo, seen, FLOOR } from './round-eyes.js?v=0.19.146';
+export { REACH_TIMES, createPersonAdjust } from './adjust.js?v=0.19.146';
+export { createAutoFraming, createAvatarEnvelope, safeStageInsets, steadyInsets, observeStageInsets, INSET_HOLD_MS } from './framing.js?v=0.19.146';
 
 // A wall nearer than the shot wants: the lens widens, as far as a field this wide (degrees, up and down; the lesson's 12° lens
 // widened to 0.22 of itself, framing.js had it), whatever the lens is: the town's 35° widens less.
