@@ -24,12 +24,12 @@ async function show({ ios, infer = 120, until = 30000 }) {
   }
   return { heard, quietHeard, stale };
 }
-for (const ios of [false, true]) test(`issue 1806: in a show a person who talks is heard (${ios ? 'an iPhone, its microphone closed for the music' : 'the microphone open'})`, async () => {
+for (const ios of [false, true]) test(`issue 1834: in a show a person who talks is heard (${ios ? 'an iPhone, its microphone closed for the music' : 'the microphone open'})`, async () => {
   const r = await show({ ios });
   assert.ok(r.heard > 12000, `heard ${r.heard} ms of 20 s of talking`); assert.equal(r.quietHeard, 0, 'a still mouth opens nothing');
   assert.equal(r.stale, 0, 'a picture read every 2 s on purpose is not a stale one');
 });
-test('issue 1806: the mouth is read while the microphone listens, or while only the show holds it back (#1592 stays: no wish, no reading)', () => {
+test('issue 1834: the mouth is read while the microphone listens, or while only the show holds it back (#1592 stays: no wish, no reading)', () => {
   assert.equal(mouthWanted({ listening: true, wished: true, needed: true }), true); assert.equal(mouthWanted({ listening: false, wished: true, needed: false }), true);
   assert.equal(mouthWanted({ listening: false, wished: false, needed: false }), false); assert.equal(mouthWanted({ listening: false, wished: true, needed: true }), false);
   assert.match(readFileSync(new URL('../src/app.js', import.meta.url), 'utf8'), /mouthWanted\(\{listening:voicePanel\?\.mediaStatus\?\.wanted,wished:defaultMedia\?\.micWish,needed:micNeed\}\)/);

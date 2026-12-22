@@ -138,7 +138,7 @@ test('issue 380: 回報問題 and the line after it are commands, never sentence
   assert.equal(classifyControl('回報問題，教練不見了').op, 'report');
 });
 
-test('issue 1401: 「換另一堂課」 while a level or Yoga teaches a course goes to the next one, not to the same one again', async () => {
+test('issue 1840: 「換另一堂課」 while a level or Yoga teaches a course goes to the next one, not to the same one again', async () => {
   // The very module voice-controls.js reads (a module is one per address, its version too): the course in use is its state.
   const { COURSES, useCourse } = await import(`../src/coach/lesson/course.js?v=${JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version}`);
   try {

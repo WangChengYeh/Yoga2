@@ -18,7 +18,7 @@ globalThis.localStorage = { getItem: k => saved.get(k) ?? null, setItem: (k, v) 
 const C = await import(`../src/coach/lesson/course.js?v=${JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version}`);
 const { classifyControl } = await import('../src/coach/talk/voice-controls.js');
 
-test('issue 1464: a pack\'s lesson that stands and then goes to the floor: she keeps the side the words say, and turns on without turning back', () => {
+test('issue 1838: a pack\'s lesson that stands and then goes to the floor: she keeps the side the words say, and turns on without turning back', () => {
   assert.deepEqual(C.PACK_ERRORS, []); const lesson = C.ALL_LESSONS['mine-sun']; assert.ok(lesson.side, 'filmed from the side');
   for (let t = 0; t <= lesson.duration; t += .25) {
     const mine = C.motionAt('mine-sun', t), hers = C.coachMotionAt('mine-sun', t);
@@ -30,7 +30,7 @@ test('issue 1464: a pack\'s lesson that stands and then goes to the floor: she k
   assert.ok(Math.abs(last - C.FLOOR_TURN) < .01, 'and ends lying across the picture');
 });
 
-test('issue 688: names with brackets, stars or nothing to say: every spoken command still works, and the course is chosen by its words', () => {
+test('issue 1839: names with brackets, stars or nothing to say: every spoken command still works, and the course is chosen by its words', () => {
   assert.equal(classifyControl('這句不是指令'), null); // threw 「Nothing to repeat」
   assert.equal(classifyControl('手要舉多高'), null);
   assert.deepEqual(classifyControl('換到新手課一'), { op: 'course', id: 'mine-c' });

@@ -13,7 +13,7 @@ const intoLesson = async t => {
   t.flow.dispatch({ type: 'skip' }); assert.ok(await t.until(() => t.flow.state.phase === 'lesson'));
 };
 
-test('issue 878: leaving a level\'s lesson by turning the town on (「離開」, 「打開娛樂模式」) is the way out of that level: by its door, the town\'s view', async () => {
+test('issue 1851: leaving a level\'s lesson by turning the town on (「離開」, 「打開娛樂模式」) is the way out of that level: by its door, the town\'s view', async () => {
   const t = levelFlow(); try {
     await intoLesson(t); assert.equal(t.play.active(), false);
     assert.equal(t.play.setMode(true), '好，回到關卡地圖。');
@@ -23,7 +23,7 @@ test('issue 878: leaving a level\'s lesson by turning the town on (「離開」,
   } finally { t.end(); }
 });
 
-test('issue 832: 回地圖 pressed twice in a level\'s lesson: the yoga hall keeps its own background, not that venue\'s sky', async () => {
+test('issue 1851: 回地圖 pressed twice in a level\'s lesson: the yoga hall keeps its own background, not that venue\'s sky', async () => {
   const t = levelFlow({ venue: () => ({ default: { build: async () => ({ group: new THREE.Group(), sky: 0xe6eef1, dispose() {} }) } }) }); try {
     await intoLesson(t); assert.equal(t.scene.background?.getHex?.(), 0xe6eef1);
     t.flow.dispatch({ type: 'map', by: 'top-button' }); await settle(50); t.play.setMode(!t.play.active()); // the button's second press (act.top)
@@ -32,7 +32,7 @@ test('issue 832: 回地圖 pressed twice in a level\'s lesson: the yoga hall kee
   } finally { t.end(); }
 });
 
-test('issue 847: left while the door opens: the camera is the town\'s at once, and a venue that comes later is freed', async () => {
+test('issue 1851: left while the door opens: the camera is the town\'s at once, and a venue that comes later is freed', async () => {
   let built = 0, freed = 0; const slow = { default: { build: async () => { await settle(700); built++; return { group: new THREE.Group(), dispose() { freed++; } }; } } };
   const t = levelFlow({ venue: () => slow }); try {
     t.play.setMode(true); t.flow.dispatch({ type: 'go', id: 'robots' }); await t.until(() => false, 200);
@@ -45,7 +45,7 @@ test('issue 847: left while the door opens: the camera is the town\'s at once, a
   } finally { t.end(); }
 });
 
-test('issue 1317: from the yoga hall straight to a level she starts at the hall\'s door, as by the button; and into the hall again from there', async () => {
+test('issue 1851: from the yoga hall straight to a level she starts at the hall\'s door, as by the button; and into the hall again from there', async () => {
   const t = levelFlow(); try {
     t.play.setMode(true); const door = hallDoor(t); t.flow.dispatch({ type: 'go', id: 'hall-1' }); assert.equal(t.play.active(), false);
     t.flow.command({ name: 'go_level', arguments: { number: 9 } }); assert.deepEqual(hallDoor(t), door); assert.notDeepEqual(door, [0, 0]);
@@ -57,20 +57,20 @@ test('issue 1317: from the yoga hall straight to a level she starts at the hall\
 });
 
 // One flow for the three: they begin where the one before ends, in the town.
-test('issues 811, 1185, 1189: in the town, one flow', async s => {
+test('issues 1847, 1848, 1849: in the town, one flow', async s => {
   const t = levelFlow(); try {
-    await s.test('issue 1189: the course begun at the yoga hall\'s door is the hall\'s: out in the town the AI is let go', async () => {
+    await s.test('issue 1847: the course begun at the yoga hall\'s door is the hall\'s: out in the town the AI is let go', async () => {
       // What app.js gives the AI's rule: as a level's lesson, the AI stayed on in the town and through every show after it.
       const { createYogaAI } = await import('../src/flow/ai-for-yoga.js'), ai = createYogaAI(), use = () => ai.lesson(Boolean(t.flow.inLevel()));
       assert.match(readFileSync('src/app.js', 'utf8'), /use: c => \{ yogaAI\.lesson\(Boolean\(levels\?\.inLevel\(\)\)\);/);
       t.play.setMode(true); ai.town(true); t.flow.dispatch({ type: 'go', id: 'hall-1' }); ai.town(false); use(); assert.equal(ai.wanted, true);
       t.play.setMode(true); ai.town(true); assert.equal(ai.wanted, false);
     });
-    await s.test('issue 811: the Cosplay 館 has the line her seven taps write on (app.js calls levels.tellChanging)', () => {
+    await s.test('issue 1848: the Cosplay 館 has the line her seven taps write on (app.js calls levels.tellChanging)', () => {
       assert.equal(typeof t.flow.tellChanging, 'function'); t.flow.tellChanging('再點 3 下');
       assert.match(readFileSync('src/app.js', 'utf8'), /tell: text => levels\?\.tellChanging\(text\)/);
     });
-    await s.test('issue 1185: after a reload in the town the camera looks the way it did, though she had walked round a corner', () => {
+    await s.test('issue 1849: after a reload in the town the camera looks the way it did, though she had walked round a corner', () => {
       t.play.aim('street', { now: true }); t.play.place(7.6, 6.2, 3); // she has turned round; the street's view does not turn with her
       t.play.aim('street', { now: true }); const kept = t.flow.whereOnMap(), way = () => t.play.state.camera.horizontalDeg, was = way();
       t.play.setMode(false); t.play.setMode(true); // the page anew: she is out of the hall's door, the view its own

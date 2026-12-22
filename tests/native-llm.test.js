@@ -202,7 +202,7 @@ test('iPhone: the model is loaded only when it fits, let go on a memory warning,
 });
 
 // Logic round 1: she left the yoga hall while the app was still asked what it has; `unload` had gone out, then `load` followed.
-test('issue 1189: an AI shut off during the probe or the file picker never asks the app to load', async () => {
+test('issue 1847: an AI shut off during the probe or the file picker never asks the app to load', async () => {
   for (const at of ['probe', 'pickFile']) {
     let answer; const app = { ...fakeApp({}), unload: () => app.calls.push(['unload']) }, asked = new Promise(r => { app[at] = () => { r(); return new Promise(done => { answer = done; }); }; });
     const worker = createNativeWorker(app, { manifest }); worker.postMessage({ type: 'load', contextWindow: 1024, allowDownload: true, pickFile: at === 'pickFile' });
@@ -210,7 +210,7 @@ test('issue 1189: an AI shut off during the probe or the file picker never asks 
     assert.deepEqual(app.calls, [['unload']], at);
   }
 });
-test('issue 1586: the app let go of the model (iPhone short of memory): it is loaded again, twice in a visit, then an error', async () => {
+test('issue 1855: the app let go of the model (iPhone short of memory): it is loaded again, twice in a visit, then an error', async () => {
   let gone = true; const app = { ...fakeApp({}), generate: async () => { if (gone) throw Object.assign(new Error('no engine'), { code: 'NOT_LOADED' }); return { text: '好' }; } };
   const { ai } = coach(app), settle = async () => { for (let i = 0; i < 12; i++) await tick(); }, loads = () => app.calls.filter(c => c[0] === 'load').length;
   await ai.enable(); await settle(); assert.equal(ai.ready, true);

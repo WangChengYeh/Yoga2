@@ -143,7 +143,7 @@ test('every lesson line is said in full before the next', async () => {
   });
 });
 
-test('issue 688: a pack cannot take the place of a move that is not its own; its own it may replace', () => {
+test('issue 1839: a pack cannot take the place of a move that is not its own; its own it may replace', () => {
   const clash = one({ id: 'reach', lessons: [{ ...one().lessons[0], id: 'behind', name: '我的動作' }], courses: [{ id: 'c1', name: '我的上舉課', lessons: ['behind'] }] });
   const bad = mergePacks([JSON.stringify(clash)]);
   assert.match(bad.errors[0].message, /reach-behind/); assert.notEqual(bad.lessons['reach-behind'].name, '我的動作');

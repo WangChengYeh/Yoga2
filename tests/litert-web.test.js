@@ -224,7 +224,7 @@ test('litertGenerate hands out its conversation; cancel() stops the answer and i
 });
 
 // Logic round 1: told only every 20 MB, a 100 KB/s line was silent past the load's 3 minutes (runner.js), stopped, and began at zero again.
-test('issue 213: a slow download says something at least every 10 s, and once at its start', async () => {
+test('issue 1854: a slow download says something at least every 10 s, and once at its start', async () => {
   let clock = 0; const told = [], chunk = 100e3, chunks = 300, entry = { url: 'https://m.test/slow', bytes: chunk * chunks, label: 'AI' };
   const store = new Map(), cache = { match: async k => store.get(k)?.clone(), put: async (k, r) => { store.set(k, r); }, delete: async k => store.delete(k) };
   const body = () => { let i = 0; return new ReadableStream({ pull(c) { if (i++ === chunks) return c.close(); clock += 1000; c.enqueue(new Uint8Array(chunk)); } }, { highWaterMark: 0 }); };

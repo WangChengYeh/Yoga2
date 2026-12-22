@@ -8,7 +8,7 @@ const html = f => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
 const script = (text, id) => text.match(new RegExp(`<script id="${id}">([\\s\\S]*?)</script>`))?.[1];
 const blocked = () => { const w = {}; for (const k of ['localStorage', 'sessionStorage']) Object.defineProperty(w, k, { configurable: true, get() { throw new Error('SecurityError'); } }); return w; };
 
-test('issue 839: blocked storage: the page gets its own, in memory; a storage that works is left alone', () => {
+test('issue 1853: blocked storage: the page gets its own, in memory; a storage that works is left alone', () => {
   for (const file of ['src/index.html', 'index.html']) {
     const text = html(file), code = script(text, 'own-storage'); assert.ok(code, `${file} has it`);
     assert.ok(text.indexOf('id="own-storage"') < text.search(/<script type="(?:module|importmap)"/), 'before anything that reads it');
@@ -21,7 +21,7 @@ test('issue 839: blocked storage: the page gets its own, in memory; a storage th
     const none = { localStorage: null }; new Function('window', code)(none); assert.equal(none.localStorage.getItem('x'), null, 'a WebView without it');
   }
 });
-test('issue 839: a storage that a reload forgets never lets the page start itself again: it would go round for ever', () => {
+test('issue 1853: a storage that a reload forgets never lets the page start itself again: it would go round for ever', () => {
   const w = blocked(); new Function('window', script(html('src/index.html'), 'own-storage'))(w);
   assert.equal(createCodeFiles({ storage: w.sessionStorage }).mayRestart, false);
   assert.equal(createCodeFiles({ storage: { getItem: () => null } }).mayRestart, true);

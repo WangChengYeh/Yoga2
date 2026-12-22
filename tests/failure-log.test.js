@@ -90,7 +90,7 @@ test('the same failure again is counted on the one kept, so the first one stays'
 });
 
 // Logic round 1: a second tab opened while the first loads the AI: its note was read as a killed page, and the web AI stayed off for good.
-test('issue 347: another tab\'s load under way is not a killed page; the same tab\'s, or one gone quiet, is',()=>{
+test('issue 1855: another tab\'s load under way is not a killed page; the same tab\'s, or one gone quiet, is',()=>{
  const shared=memoryStorage();let at=1000;const beats=[];
  const tab=()=>{const session=memoryStorage();return ()=>setupFailureLog({getStorage:()=>shared,getSession:()=>session,clock:()=>at,every:fn=>{beats.push(fn);return beats.length;},stop:()=>{}});};
  const killed=log=>log.diagnostics.failures.filter(f=>f.code==='INTERRUPTED').length,openFirst=tab(),first=openFirst();

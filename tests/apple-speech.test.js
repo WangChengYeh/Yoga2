@@ -8,7 +8,7 @@ const FILES = ['ios/Yoga2/SpeechBridge.swift', 'mac/Yoga2/SpeechBridge.swift'];
 const code = f => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').split('\n').filter(l => !l.trim().startsWith('//')).join('\n');
 const part = (text, from, to) => { const a = text.indexOf(from), b = text.indexOf(to, a + 1); assert.ok(a >= 0 && b > a, `${from} … ${to}`); return text.slice(a, b); };
 
-test('issue 1504: both apps look at the microphone\'s format before tapping it (a Mac without a microphone reports an empty one)', () => {
+test('issue 1863: both apps look at the microphone\'s format before tapping it (a Mac without a microphone reports an empty one)', () => {
   for (const f of FILES) {
     const swift = code(f);
     assert.equal((swift.match(/\.installTap\(/g) || []).length, 1, `${f}: one tap`);
@@ -30,7 +30,7 @@ test('issue 1658: a round the page ended while the system was asked stays ended,
   }
 });
 
-test('issue 1658: listening switched off in the system, or no network, is said to the page; not 「no-speech」, which it tries again for ever', () => {
+test('issue 1865: listening switched off in the system, or no network, is said to the page; not 「no-speech」, which it tries again for ever', () => {
   const codes = FILES.map(f => part(code(f), 'static func pageCode', 'private func authorize'));
   assert.equal(codes[0], codes[1], 'the same in both apps');
   // developer.apple.com/documentation/speech/sfspeechrecognitiontask/error: 201 Siri or Dictation is disabled, 1700 not authorized.

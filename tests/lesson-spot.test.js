@@ -21,7 +21,7 @@ test('glass before her in both: the lesson is where the camera can stand farther
 
 // 回地圖 within the 1.6 s after a show, while the camera still glides to the mat: the glide went on in the town (its lens 12° instead of
 // 35°), and the lens it was at when she left was kept as the yoga hall's.
-test('issue 640: left in the middle of the glide to the mat: the lens and the mat are the lesson\'s at once, and nothing moves the camera after', () => {
+test('issue 1846: left in the middle of the glide to the mat: the lens and the mat are the lesson\'s at once, and nothing moves the camera after', () => {
   const V = (...a) => new THREE.Vector3(...a), scene = new THREE.Scene(), place = new THREE.Group(), mat = new THREE.Mesh(new THREE.BoxGeometry(.6, .01, 1.8)); mat.name = 'Yoga2PracticeMat'; scene.add(place, mat);
   const camera = new THREE.PerspectiveCamera(12, .5, .1, 40), stageCamera = createStageCamera({ camera });
   const player = createShowPlayer({ document: globalThis.document, scene, camera, stageCamera, getCoach: () => null, show: () => null, venue: () => ({ group: place, mat: { x: 0, z: 0 } }), practiceView: () => ({ pos: V(0, .9, 11), target: V(0, .9, 0), fov: 12 }), onRuntime() {}, changed() {}, sayInTurn() {} });

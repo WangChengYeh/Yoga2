@@ -41,14 +41,14 @@ test('CPU factor scales camera/pose budgets from user settings, including initia
  const h=harness({camera:60,analysis:15,cpuFactor:.25});try{assert.equal(h.options.requestedFPS,5);assert.equal(h.options.minInterval(),1000/MIN_ANALYSIS_FPS,'but a lesson is read often enough to say something');assert.equal(h.panel.diagnostics.effective.analysis,MIN_ANALYSIS_FPS);}finally{h.dispose();}
 });
 
-test('issue 1587: a busy phone (the load control at 25 %) still says how the person does, not 「正在確認動作」 for the whole hold',()=>{
+test('issue 1835: a busy phone (the load control at 25 %) still says how the person does, not 「正在確認動作」 for the whole hold',()=>{
  const h=harness({camera:60,analysis:15,cpuFactor:.25});try{
   const gap=h.options.minInterval()+120+33,seen={};  // a detection of 120 ms and the wait for the next picture
   for(let t=0;t<12000;t+=gap){h.expire(t);h.send(t);const s=h.panel.diagnostics.evaluation.status;seen[s]=(seen[s]||0)+1;}
   assert.ok(seen.matched>15&&seen.stabilizing<=2,JSON.stringify(seen));
  }finally{h.dispose();}
 });
-test('issue 1445: the last move of a course says its result when the course ends, and once',()=>{
+test('issue 1837: the last move of a course says its result when the course ends, and once',()=>{
  const h=harness();try{
   const fb=()=>h.nodes.get('camera-feedback').textContent,first=courseFrame(COURSE_DURATION-10).lesson;let t=0;
   for(let c=COURSE_DURATION-10;c<COURSE_DURATION;c+=.333){h.setCourse(c);h.send(t+=333);}

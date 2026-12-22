@@ -103,7 +103,7 @@ test('the ideal skeleton: the person\'s own bone lengths at her angles; who does
 
 // 「時間軸的分數也是做完給的」: the curve comes after the move, in words.
 // 「保持 N 秒」 said a third of it: the page it was copied from drew 30 times a second, the camera here is read about 3 times.
-test('issue 1445: the seconds held are real seconds however often the camera is read; paused, none are added', () => {
+test('issue 1836: the seconds held are real seconds however often the camera is read; paused, none are added', () => {
   const lm = [], her = []; for (const [k, [x, y]] of Object.entries(mountain)) { lm[k] = { x, y, visibility: 1 }; her[k] = [x, -y, 0]; }
   for (const fps of [30, 3, 1]) { const c = createPoseCompare(); for (let i = 0; i <= 10 * fps; i++) c.update(lm, her, 'a', i * 1000 / fps); assert.ok(Math.abs(c.latest.held - 10) < .01, `${fps} a second: held ${c.latest.held}`); }
   const c = createPoseCompare(); let t = 0; const go = (s, doing) => { for (let i = 0; i < s * 3; i++) c.update(lm, her, 'a', t += 1000 / 3, 1, null, false, doing); };

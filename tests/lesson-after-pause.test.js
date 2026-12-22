@@ -47,21 +47,21 @@ function app(t, { play = null, levels = () => null, flow = () => null, kitten = 
 }
 const town = h => { let on = false; const setMode = go => { on = go; if (go) h().dispatch({ type: 'pause', by: 'play-mode' }); return go ? '離開瑜伽館，到外面的小鎮玩。' : '回到瑜伽館。'; }; return { setMode, active: () => on, run: () => null, speech() {}, level: () => null, levels: () => [], inLevel: () => false, showing: () => null }; };
 
-test('issue 578: 「暫停」 asked for in the open menu, or at a kitten, is not undone when it is over', t => {
+test('issue 1842: 「暫停」 asked for in the open menu, or at a kitten, is not undone when it is over', t => {
   const h = app(t); h.dispatch({ type: 'play' });
   h.openMenu(); h.ask('暫停'); h.speak(); h.menu.close(); h.pass(50); assert.equal(h.state.playing, false, 'the menu');
   h.dispatch({ type: 'play' }); h.lookAtKitten(); h.ask('暫停'); h.speak(); h.leaveKitten(); assert.equal(h.state.playing, false, 'the kitten');
   h.dispatch({ type: 'play' }); h.openMenu(); h.menu.close(); assert.equal(h.state.playing, true, 'nothing asked: it goes on');
 });
 
-test('issue 578: a menu opened over her answer keeps the lesson still until it is closed, and then it goes on at once', t => {
+test('issue 1842: a menu opened over her answer keeps the lesson still until it is closed, and then it goes on at once', t => {
   const h = app(t); h.dispatch({ type: 'play' }); h.ask('現在做什麼'); h.begin(); assert.equal(h.state.playing, false);
   h.openMenu(); h.pass(20000); assert.equal(h.state.playing, false, '12 s later, behind the menu'); assert.equal(h.saying, null, 'and nothing said there');
   h.menu.close(); assert.equal(h.state.playing, true);
   h.lookAtKitten(); h.dispatch({ type: 'play', by: 'voice-cancelled' }); assert.equal(h.state.playing, false, 'nor at a kitten'); h.leaveKitten(); assert.equal(h.state.playing, true);
 });
 
-test('issue 578: the yoga hall left in the middle of a lesson: it does not come back in the town', t => {
+test('issue 1842: the yoga hall left in the middle of a lesson: it does not come back in the town', t => {
   for (const how of ['said', 'typed in the menu', 'the button, while she answers', 'Tour in the menu']) {
     const at = {}, h = app(t, { play: g => (at.play = town(g)), flow: () => ({ tour: async () => { at.play.setMode(true); return { walked: 0, of: 1 }; } }) });
     h.dispatch({ type: 'play' });
@@ -74,42 +74,42 @@ test('issue 578: the yoga hall left in the middle of a lesson: it does not come 
   assert.match(readFileSync(new URL('../src/app.js', import.meta.url), 'utf8'), /if \(on\) dispatch\(\{ type: 'pause', by: 'play-mode' \}\)/, 'app.js says so at every way out, also with the lesson standing still');
 });
 
-test('issue 618: 「繼續」 on the bar with the menu open: the lesson goes on, and stays on', t => {
+test('issue 1842: 「繼續」 on the bar with the menu open: the lesson goes on, and stays on', t => {
   const h = app(t); h.dispatch({ type: 'play' }); h.openMenu(); h.press('stage-play'); assert.equal(h.menu.open, false); assert.equal(h.state.playing, true);
   h.press('stage-play'); assert.equal(h.state.playing, false, 'without the menu it pauses'); h.openMenu(); h.press('stage-play'); assert.equal(h.state.playing, true, 'a paused lesson too goes on');
   h.element('stage-play').click(); assert.equal(h.state.playing, false, 'from the keyboard');
 });
 
-test('issue 210: 「跳到下一個」: the next movement waits for her answer, and its first words are said', t => {
+test('issue 1844: 「跳到下一個」: the next movement waits for her answer, and its first words are said', t => {
   const h = app(t); h.dispatch({ type: 'play' }); h.speak(); h.ask('跳到下一個'); const at = h.state.time; assert.ok(at > 0);
   h.dispatch({ type: 'tick', delta: 3 }); assert.equal(h.state.time, at, 'she is still answering'); h.speak(); assert.equal(h.state.playing, true); h.begin(); assert.match(h.saying, /側/); assert.equal(h.synthesis.now.cut, false);
 });
 
-test('issue 1389: what the menu\'s Yoga and Tour say first is heard: the pause ends as the menu is closed for them', async t => {
+test('issue 1844: what the menu\'s Yoga and Tour say first is heard: the pause ends as the menu is closed for them', async t => {
   let h; const flow = () => ({ yoga: async () => { h.panel.say('Yoga，第 1 堂：基本課程一。'); return { taught: 0, of: 1 }; } });
   h = app(t, { flow }); h.openMenu(); h.element('yoga-start').click(); assert.match(h.saying, /^Yoga，第 1 堂/); h.pass(50); assert.equal(h.pause.paused, false);
 });
 
-test('issue 653: a story waits while the person talks, the line they cut is said again after her answer', t => {
+test('issue 1843: a story waits while the person talks, the line they cut is said again after her answer', t => {
   const h = app(t); h.panel.enableListening(); const a = h.panel.sayInTurn('故事第一句。', { keep: 60000 }), b = h.panel.sayInTurn('故事第二句。', { keep: 60000 }); h.begin();
   h.heard('現在', false); h.pass(3000); assert.deepEqual([a.state, b.state], ['waiting', 'waiting']); assert.equal(h.saying, null, 'nothing is said over them');
   h.heard('現在做什麼', true); h.speak(); h.begin(); assert.equal(h.saying, '故事第一句。'); assert.equal(a.state, 'speaking'); h.end(); h.pass(600); assert.equal(h.saying, '故事第二句。');
   assert.equal(h.said.filter(u => u.text === '故事第一句。').length, 2);
 });
 
-test('issue 653: a sound that was nothing: the story\'s line is said again once, not twice', t => {
+test('issue 1843: a sound that was nothing: the story\'s line is said again once, not twice', t => {
   const h = app(t); h.panel.enableListening(); h.panel.sayInTurn('故事第一句。', { keep: 60000 }); h.begin(); h.heard('我', false); h.heard('嗯嗯嗯', true);
   h.speak(); h.pass(5000); assert.deepEqual(h.said.map(u => u.text), ['故事第一句。', '故事第一句。']);
 });
 
-test('issue 653: a show stopped in the middle of a line, 「繼續」 said: her answer, then the line from its start', t => {
+test('issue 1843: a show stopped in the middle of a line, 「繼續」 said: her answer, then the line from its start', t => {
   const level = g => s => s.name === 'show_resume' ? (g().pause.release('show-button'), '好，繼續。') : null;
   const h = app(t, { play: g => ({ setMode() {}, active: () => true, run: () => null, speech() {}, level: level(g), levels: () => [], inLevel: () => true, showing: () => 'show' }) }); h.panel.enableListening();
   const a = h.panel.sayInTurn('故事第一句。', { keep: 60000 }); h.begin(); h.pause.hold('show-button'); assert.equal(h.saying, null);
   h.heard('繼續', true); h.begin(); assert.equal(h.saying, '好，繼續。'); assert.equal(a.state, 'waiting'); h.end(); h.begin(); assert.equal(h.saying, '故事第一句。');
 });
 
-test('issue 1482: a sentence waiting to be tried again is not said into the pause; it is the same sentence when it is', t => {
+test('issue 1843: a sentence waiting to be tried again is not said into the pause; it is the same sentence when it is', t => {
   const h = app(t); h.dispatch({ type: 'play' }); h.pass(400); h.end(); /* ended unsaid */ h.dispatch({ type: 'pause', by: 'button' }); h.pass(3000); assert.equal(h.said.length, 1, 'paused within 0.3 s');
   const a = h.panel.sayInTurn('故事第一句。', { keep: 60000 }); h.pass(10); h.end(); assert.equal(a.state, 'waiting', 'not over: it is asked for again'); h.begin(); assert.equal(a.state, 'speaking'); h.end(); assert.equal(a.state, 'over');
   const b = h.panel.sayInTurn('故事第二句。', { keep: 60000 }); h.pass(10); h.synthesis.now.onerror({ error: 'synthesis-failed' }); h.synthesis.now = null; const n = h.said.length;
@@ -120,7 +120,7 @@ test('issue 1428: 「停止聆聽」 turns the microphone off alone, and says no
   const h = app(t); h.ask('停止聆聽'); assert.doesNotMatch(h.element('voice-reply').textContent, /關掉|關閉/); assert.match(h.element('voice-reply').textContent, /先不聽/);
 });
 
-test('issue 905: 「打開相機」 with the camera refused asks for it again; it does not turn the wish off', t => {
+test('issue 1845: 「打開相機」 with the camera refused asks for it again; it does not turn the wish off', t => {
   const asked = [], h = app(t, { onCamera: on => asked.push(on) }), button = h.element('camera-toggle'); let clicks = 0; button.click = () => clicks++; button.setAttribute('aria-pressed', 'false');
   button.dataset.look = 'blocked'; h.ask('打開相機'); h.ask('關閉相機'); button.dataset.look = 'on'; h.ask('打開相機'); assert.match(h.element('voice-reply').textContent, /已經是開啟/); assert.deepEqual(asked, [true, false]); assert.equal(clicks, 0);
 });

@@ -98,7 +98,7 @@ test('Tour begun with her still in the hall: out first, then in through the door
 });
 
 // 停止 Tour pressed while she rests after a level (1.5 s and the end of what she says): she walked on to the next one all the same.
-test('issues 1382, 1389: Tour and Yoga stopped, or the level left, in the rest after one: nothing further is begun', async () => {
+test('issue 1850: Tour and Yoga stopped, or the level left, in the rest after one: nothing further is begun', async () => {
   const { createTour } = await import('../src/flow/tour.js');
   const make = during => { const went = [], at = { phase: 'map', level: null }; let outside = true, rest = false;
     const tour = createTour({ levels: () => [{ id: 'hall', number: 1, kind: 'hall' }, { id: 'a', number: 2 }, { id: 'b', number: 3 }], at: () => at, inTown: () => outside, toTown: () => { went.push('out'); outside = true; }, speaking: () => false, say: t => went.push(t), onRuntime() {},

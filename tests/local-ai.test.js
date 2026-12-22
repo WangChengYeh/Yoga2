@@ -341,7 +341,7 @@ test('issue 686: the downloading flag: set by the current load, cleared by stopp
 });
 
 // Logic round 1: the download of the AI held the one place for heavy work: the camera could not start and the 3D ran at 15 FPS for all of it.
-test('issue 1661: the AI holds the scheduler while it is read and made, not while its bytes come down',async()=>{
+test('issue 1854: the AI holds the scheduler while it is read and made, not while its bytes come down',async()=>{
  const scheduler=new WorkloadScheduler(),h=harness({scheduler}),settle=()=>new Promise(r=>setTimeout(r)),say=progress=>h.workers[0].onmessage({data:{type:'progress',progress}});
  await h.ai.enable();assert.equal(scheduler.diagnostics.active.kind,'ai-load');assert.equal(scheduler.profile().visionPaused,true);
  say(0);assert.equal(scheduler.diagnostics.active,null);assert.equal(scheduler.profile().visionPaused,false);assert.equal(scheduler.profile().renderFPS,30);

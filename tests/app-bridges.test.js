@@ -23,7 +23,7 @@ const bridge = app => {
   return { ai: window.__yoga2NativeLLM, sent };
 };
 
-test('issue 1661: whatever the page can ask of an app\'s AI, that app\'s code takes; a model file is picked only where the app has a picker', () => {
+test('issue 1862: whatever the page can ask of an app\'s AI, that app\'s code takes; a model file is picked only where the app has a picker', () => {
   for (const app of Object.keys(APPS)) {
     const { ai, sent } = bridge(app);
     for (const [name, fn] of Object.entries(ai)) if (name !== 'cancel') void fn({ id: 5, contextWindow: 1024, candidates: [], messages: [] });
@@ -34,7 +34,7 @@ test('issue 1661: whatever the page can ask of an app\'s AI, that app\'s code ta
   }
 });
 
-test('issue 1189: a load the page left ends at its next step in all apps, before a model is loaded; the download goes on', () => {
+test('issue 1865: a load the page left ends at its next step in all apps, before a model is loaded; the download goes on', () => {
   // Leaving is counted when the message comes, not in the one-at-a-time queue the load itself is holding.
   assert.match(kt, /"unload" -> \{ loads\.incrementAndGet\(\); worker\.execute \{ closeEngine\(\) \} \}/);
   assert.match(swift, /case "unload": _ = nextLoad\(\); ModelDownload\.shared\.leave\(\); enqueue/);
@@ -49,7 +49,7 @@ test('issue 1189: a load the page left ends at its next step in all apps, before
   assert.match(cs, /while \(!downloading\.IsCompleted && loads == mine\)/);
 });
 
-test('issue 1604: an app closed or left while a model loads does not hold that against the model; 「重試 AI 教練」 clears what failed', () => {
+test('issue 1865: an app closed or left while a model loads does not hold that against the model; 「重試 AI 教練」 clears what failed', () => {
   assert.match(kt, /fun leaving\(\) \{ away = true; prefs\.edit\(\)\.remove\("trying"\)\.commit\(\) \}/); assert.match(main, /void onStop\(\) \{ super\.onStop\(\); llm\.leaving\(\); \}/); assert.match(main, /void onStart\(\) \{ super\.onStart\(\); llm\.back\(\); \}/);
   assert.match(kt, /if \(!away\) prefs\.edit\(\)\.putString\("trying", key\)/);
   assert.match(swift, /UIApplication\.didEnterBackgroundNotification, UIApplication\.willTerminateNotification/); assert.match(swift, /\[NSApplication\.willTerminateNotification\]/);
@@ -62,24 +62,24 @@ test('issue 1604: an app closed or left while a model loads does not hold that a
   assert.match(read('src/coach/talk/voice-panel.js'), /clearWebFailures\(\);ai\.native\?\.forget\?\.\(\);startAI\(\);/);
 });
 
-test('issue 1596: a slow model download is told about every second, not every 20 MB (at 100 KB/s that was past the page\'s 3 minutes)', () => {
+test('issue 1854: a slow model download is told about every second, not every 20 MB (at 100 KB/s that was past the page\'s 3 minutes)', () => {
   assert.doesNotMatch(kt + swift + cs, /20_000_000/);
   assert.match(kt, /if \(done != last\) \{ last = done;/); assert.match(swift, /timeIntervalSince\(told\) >= 1/); assert.match(cs, /TickCount64 - told >= 1000/);
 });
 
-test('issue 1656: the Mac app opens the file panel for the page\'s file inputs, and the sandbox lets it read what was picked', () => {
+test('issue 1863: the Mac app opens the file panel for the page\'s file inputs, and the sandbox lets it read what was picked', () => {
   assert.match(read('mac/Yoga2/main.swift'), /runOpenPanelWith parameters: WKOpenPanelParameters, initiatedByFrame frame: WKFrameInfo,\s*completionHandler: @escaping \(\[URL\]\?\) -> Void\) \{[\s\S]{0,400}answer == \.OK \? panel\.urls : nil/);
   assert.match(read('mac/Yoga2.entitlements'), /com\.apple\.security\.files\.user-selected\.read-only<\/key><true\/>/);
 });
 
-test('issue 1787: the page\'s process ended: every app shows the page again', () => {
+test('issue 1865: the page\'s process ended: every app shows the page again', () => {
   assert.match(main, /boolean onRenderProcessGone\(WebView view, RenderProcessGoneDetail detail\) \{[\s\S]{0,400}recreate\(\);\s*return true;/);
   assert.match(main, /now - last < 10_000\) return false;/, 'a page that ends at once is not opened round and round');
   assert.match(read('windows/Yoga2/MainForm.cs'), /ProcessFailedKind == CoreWebView2ProcessFailedKind\.RenderProcessExited\) core\.Reload\(\)/);
   assert.match(read('ios/Yoga2/PracticeView.swift'), /webViewWebContentProcessDidTerminate[^\n]*webView\.reload\(\)/);
 });
 
-test('issue 1787: a keyboard connected or a foldable opened does not make Android\'s screen anew in the middle of a lesson', () => {
+test('issue 1865: a keyboard connected or a foldable opened does not make Android\'s screen anew in the middle of a lesson', () => {
   const kept = read('android/app/src/main/AndroidManifest.xml').match(/android:configChanges="([^"]*)"/)[1].split('|');
   for (const change of ['orientation', 'screenSize', 'keyboard', 'keyboardHidden', 'navigation', 'density', 'locale', 'layoutDirection', 'uiMode']) assert.ok(kept.includes(change), change);
 });
