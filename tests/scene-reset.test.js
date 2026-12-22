@@ -28,7 +28,7 @@ test('nobody else resets it: only stageCamera.scene and the double tap', () => {
   assert.deepEqual(having(/resetAdjust/), []);
   const app = readFileSync(new URL('app.js', root), 'utf8');
   assert.equal((app.match(/stageCamera\.scene\(/g) || []).length, 1, 'asked in one place, each frame');
-  assert.match(app, /const sceneNow = \(\) => `\$\{playMode\?\.active\(\) \? 'town' : 'hall'\}\|\$\{levels\?\.scene\(\) \|\| ''\}\|\$\{COURSE\.id\}`;/);
+  assert.match(app, /const sceneNow = \(\) => sceneName\(\{ town: playMode\?\.active\(\), level: levels\?\.scene\(\), course: COURSE\.id \}\);/); // the name: flow/stage-rules.js (tests/app-wiring.test.js)
   const levels = readFileSync(new URL('flow/play-levels.js', root), 'utf8');
   assert.match(levels, /scene: \(\) => `\$\{\{ 'to-mat': 'lesson', result: 'lesson' \}\[state\.phase\] \|\| state\.phase\}:\$\{state\.level \|\| ''\}`/, 'the show\'s glide to the mat, the lesson and its result: one scene (a touch in the glide is kept)');
 });
