@@ -1,16 +1,16 @@
 // 教練層・表演 (docs/MODULES.md): one show playing. The rig takes the coach, the show's shots take the stage camera,
 // its music goes to the sound-out device, its subtitle to the display's bottom bar. It knows nothing about levels:
 // the flow (play-levels.js) tells it which show and venue, and asks whether it is over.
-import { named } from '../../show-kit/name.js?v=0.19.161';
+import { named } from '../../show-kit/name.js?v=0.19.162';
 import * as THREE from 'three';
-import { seesHer, HER, lineIsClear, solids } from '../../show-kit/sight.js?v=0.19.161';
-import { createShowRig } from './show-rig.js?v=0.19.161';
-import { showDistance, SHOW_MAX_SPAN, EYES_OVER_HEAD, CROWN_OVER_HEAD, leastShift } from '../../devices/stage-camera/index.js?v=0.19.161';
-import { onDocument } from '../../devices/touch/index.js?v=0.19.161';
-import { versioned } from '../../versioned.js?v=0.19.161';
-import { fromPack } from '../../show-kit/packed.js?v=0.19.161';
-import { createSlots } from '../../devices/bars/index.js?v=0.19.161';
-import { createWalkAside, reach } from './walk-aside.js?v=0.19.161';
+import { seesHer, HER, lineIsClear, solids } from '../../show-kit/sight.js?v=0.19.162';
+import { createShowRig } from './show-rig.js?v=0.19.162';
+import { showDistance, SHOW_MAX_SPAN, EYES_OVER_HEAD, CROWN_OVER_HEAD, leastShift } from '../../devices/stage-camera/index.js?v=0.19.162';
+import { onDocument } from '../../devices/touch/index.js?v=0.19.162';
+import { versioned } from '../../versioned.js?v=0.19.162';
+import { fromPack } from '../../show-kit/packed.js?v=0.19.162';
+import { createSlots } from '../../devices/bars/index.js?v=0.19.162';
+import { createWalkAside, reach } from './walk-aside.js?v=0.19.162';
 
 // A show with sound waits for a tap when there has been none since the page loaded (issue 337): the
 // phone plays no sound before one. Web Audio already running, or any tap before, and it starts at once.
@@ -20,9 +20,9 @@ export const showNeedsTap = ({ audio, tapped, context, ran = false }) => Boolean
 // then `breath` ms of quiet, before the screen changes. quietSince: when she was first found quiet (undefined:
 // she has not been heard talking since the end, so there is nothing to wait for).
 export const SHOW_END = { wait: 6000, breath: 800 };
-// A frame later than STALL_STEP (s) after the last is a page that stood still: the show goes on from where it stood, one
-// FRAME_STEP on (show player, stall()).
-export const STALL_STEP = .5, FRAME_STEP = 1 / 30;
+// The most a show moves on in one frame (s), as her walk aside (walk-aside.js MOST_STEP): a page drawing 2 frames a second
+// still plays it at its pace; one that stood still for seconds goes on from where it stood (show player, stall()).
+export const STALL_STEP = .5;
 export function showEndHold({ now, until, speaking, quietSince }, { wait, breath } = SHOW_END) {
   if (now < until) return { done: false, quietSince: null };
   if (speaking && now < until + wait) return { done: false, quietSince: 0 };          // 0: talking, seen after the end
@@ -62,7 +62,7 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
   const stall = () => {
     const t = now(), gap = lastFrame == null ? 0 : t - lastFrame; lastFrame = t;
     if (!playing || playing.held != null || gap <= STALL_STEP * 1000) return 0;
-    const lost = gap - FRAME_STEP * 1000; playing.started += lost; if (Number.isFinite(until)) until += lost;
+    const lost = gap - STALL_STEP * 1000; playing.started += lost; if (Number.isFinite(until)) until += lost;
     if (playing.audio) try { playing.audio.currentTime = Math.max(0, seconds()); } catch {}
     onRuntime('show', { phase: 'stall', code: `${Math.round(lost)}` });
     return lost;
