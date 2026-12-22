@@ -126,6 +126,8 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
   // her (issue 1274: 「寵物坐哪裡很重要，不用跟著跑」) wherever whoever moves her has put her (follow(), each frame).
   const pet = createPetFollow(); scene.add(pet.group);
   let hips = null, seat = null, seatAt = -1; const at = new THREE.Vector3(), turn = new THREE.Quaternion(), ahead = new THREE.Vector3();
+  // Is this bone the coach's who stands there now? Another one comes in place in the Cosplay 館 (issue 1107): the bone of the one before stays where she was.
+  const inStage = bone => { for (let o = bone; o; o = o.parent) if (o === coachStage) return true; return false; };
   // In a level: a clear seat by her mat, looked for again each second (a level may move its rooms round her, as 看房 does).
   const seatNow = () => {
     if (clock() - seatAt > 1) { seatAt = clock(); seat = findSeat(scene.children.filter(o => o !== coachStage && o !== pet.group && o !== world && o.visible && !o.isLight && !o.isCamera)); }
@@ -136,7 +138,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
     const away = inLevel || !worldShown; // in a level: in its seat by her mat
     if (!away) seatAt = -1; // the next level's seat is looked for at once
     pet.group.visible = true;
-    hips ||= (() => { let h = null; coachStage.traverse(o => { if (!h && o.isBone && /hips/i.test(o.name)) h = o; }); return h; })();
+    if (!inStage(hips)) hips = (() => { let h = null; coachStage.traverse(o => { if (!h && o.isBone && /hips/i.test(o.name)) h = o; }); return h; })();
     (hips || coachStage).getWorldPosition(at); coachStage.getWorldQuaternion(turn); ahead.set(0, 0, 1).applyQuaternion(turn);
     pet.update(clock(), { x: at.x, z: at.z, heading: Math.atan2(ahead.x, ahead.z), y: away ? 0 : ground() }, !away && (ride.inside || ride.boarding), pet.pet && away ? seatNow() : null);
   };
@@ -263,11 +265,11 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
   }
 
   // Leaving play mode by hand (button, voice) may be a walk instead (play-levels.js: she walks to
-  // the 瑜伽館's door first); the walk's reply, or null to switch at once.
+  // the 瑜伽館's door first), and turning it on by hand in a level's lesson is that level's way out; the reply, or null to switch at once.
   let leave = null;
   function setMode(on) {
     on = Boolean(on);
-    if (!on && leave) { const text = leave(); if (text != null) return text; }
+    if ((!on || !active) && leave) { const text = leave(on); if (text != null) return text; }
     stageCamera.takeBack(); // a kitten was looked at: first the camera is where this place had it
     if (on === active) return on ? '已經在外面的小鎮了，可以叫我走路、轉身、跳或跳舞。' : '我們就在瑜伽館，說「開始」就上課。'; // never nothing: an answer of no words was spoken, and never began
     active = on;
@@ -393,7 +395,7 @@ export function setupPlayMode({ document, scene, coachStage, camera, controls, s
   const alive = () => { const t = clock(), dt = Math.min(.25, Math.max(0, t - aliveAt)); aliveAt = t; drive(dt, null); cats.update(t); world.userData.update(t); };
   // What stands on a slope goes with it when that side is not drawn (issue 1159): the tower's house on the hill.
   const slope = { put: (object, x, z) => mountains.userData.alongSide(object, sideOf(x, z)), drop: object => mountains.userData.forget(object) };
-  return { follow, tapStreet, prepare: () => again(), setPet: next => { pet.set(next); again(); } /* her pet in the town: { kind, look } or null (flow/my-pets.js says which) */, get pet() { return pet.spot; }, slope, taxiStops, alive, setMode, run, speech, cheer, get timeline() { return timeline.map(e => ({ ...e })); }, go, goTo, place, update, setWorld, world, setLevelTool: fn => { levelTool = fn; }, setLeave: fn => { leave = fn; }, active: () => active,
+  return { follow, tapStreet, prepare: () => again(), setPet: next => { pet.set(next); again(); } /* her pet in the town: { kind, look } or null (flow/my-pets.js says which) */, get pet() { return pet.spot; }, get view() { return { facing: streetFacing, wide: base?.kind === 'town' }; } /* the way the street's view looks, or the whole town's: kept over a reload (issue 1185) */, slope, taxiStops, alive, setMode, run, speech, cheer, get timeline() { return timeline.map(e => ({ ...e })); }, go, goTo, place, update, setWorld, world, setLevelTool: fn => { levelTool = fn; }, setLeave: fn => { leave = fn; }, active: () => active,
     // The camera (issue 206): aim at a shot; hold the director while something else moves the camera
     // (a door opening); the bird's-eye view (「俯瞰街景」) and how far and how low it may go are the map's.
     // 相機遠近 changed (issue 222): it glides to the new distance.

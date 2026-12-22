@@ -56,6 +56,13 @@ test('issue 787: where she stands in the town is kept over an update, once; from
   at = { x: 900, z: 0, heading: 0 }; on.pagehide(); assert.equal(after.takePlace(), null, 'not off the map');
 });
 
+test('issue 787: kept anywhere in the town, its far streets and the tower\'s hill too, with the way the street\'s view looks', async () => {
+  const { TOWN_EXTENT: town } = await import('../src/coach/roam/hill.js'), storage = store(), on = {}, page = { document: {}, addEventListener: (e, f) => { on[e] = f; } }; let at = null;
+  createCodeFiles({ storage }).keepPlace(() => at, page); const after = createCodeFiles({ storage });
+  for (const [x, z] of [[24.6, -6.2], [town.x0, town.z0], [town.x1, town.z1]]) { at = { x, z, heading: 0, facing: 1.5, wide: true }; on.pagehide(); assert.deepEqual(after.takePlace(), at); }
+  at = { x: 1, z: 1, heading: 0, facing: 1.5, wide: false }; on.pagehide(); assert.deepEqual(after.takePlace(), { x: 1, z: 1, heading: 0, facing: 1.5 });
+});
+
 test('issue 1185: the person\'s camera is kept while the page goes, once, as her place is', () => {
   const store = new Map(), storage = { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, v), removeItem: k => store.delete(k) };
   const on = {}, page = { document: { visibilityState: 'visible', addEventListener() {} }, addEventListener: (t, f) => { on[t] = f; } };

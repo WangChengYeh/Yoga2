@@ -18,3 +18,15 @@ test('glass before her in both: the lesson is where the camera can stand farther
   assert.equal(Math.abs(settle(x => (x > 2 ? 2 : 12))), 0, 'on the deck'); // the place moved so that the lift is under her: x = 5
   assert.equal(settle(() => 12), 5, 'as much room where she is: she stays');
 });
+
+// 回地圖 within the 1.6 s after a show, while the camera still glides to the mat: the glide went on in the town (its lens 12° instead of
+// 35°), and the lens it was at when she left was kept as the yoga hall's.
+test('issue 640: left in the middle of the glide to the mat: the lens and the mat are the lesson\'s at once, and nothing moves the camera after', () => {
+  const V = (...a) => new THREE.Vector3(...a), scene = new THREE.Scene(), place = new THREE.Group(), mat = new THREE.Mesh(new THREE.BoxGeometry(.6, .01, 1.8)); mat.name = 'Yoga2PracticeMat'; scene.add(place, mat);
+  const camera = new THREE.PerspectiveCamera(12, .5, .1, 40), stageCamera = createStageCamera({ camera });
+  const player = createShowPlayer({ document: globalThis.document, scene, camera, stageCamera, getCoach: () => null, show: () => null, venue: () => ({ group: place, mat: { x: 0, z: 0 } }), practiceView: () => ({ pos: V(0, .9, 11), target: V(0, .9, 0), fov: 12 }), onRuntime() {}, changed() {}, sayInTurn() {} });
+  player.settleAt({ end: { x: 0, z: 0, heading: 0 }, stage: new THREE.Group(), shot: { pos: V(0, 1.5, 4), target: V(0, 1, 0), fov: 58 } });
+  player.step(); assert.ok(camera.fov > 50, 'on its way'); assert.equal(player.busy, true); assert.ok(mat.scale.z < .5, 'the mat is opening');
+  player.stop(); assert.equal(camera.fov, 12); assert.equal(mat.scale.z, 1); assert.equal(player.busy, false);
+  stageCamera.fov = 35; stageCamera.project(); player.step(); assert.equal(camera.fov, 35, 'the town\'s lens stays');
+});

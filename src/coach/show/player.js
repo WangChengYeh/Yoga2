@@ -240,6 +240,9 @@ export function createShowPlayer({ document, scene, camera, controls, practiceVi
     },
 
     stop() {
+      // Left while the camera still glides to the mat: the glide and the mat are where they were going, now. The glide went on in
+      // the town, over the town's lens, and the lens it was at then was kept as the yoga hall's.
+      this.endGlide(); if (unroll) { unroll.start = -Infinity; unrollStep(); }
       if (!playing) return;
       const { rig, player, camera: was, audio, listening } = playing;
       aside?.cancel(); aside = null;
