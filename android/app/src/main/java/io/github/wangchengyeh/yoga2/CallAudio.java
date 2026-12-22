@@ -59,10 +59,12 @@ final class CallAudio {
     private void modeChanged(int reported) {
         // The mode now, not the one reported: the report is posted, and our own call mode left meanwhile must not read as a call.
         int mode = audio.getMode();
-        int change = call.modeChanged(mode, active && mode == AudioManager.MODE_IN_COMMUNICATION);
+        int change = call.modeChanged(mode);     // #1744: ours is our request, held through a call, not only while listening
         if (change == PhoneCall.SAME) return;
         if (change == PhoneCall.TAKEN) let(false);
         onCall.accept(change == PhoneCall.TAKEN);
+        // #1744: the call is over and gave call mode back to our request; listening did not take it up again: let it go.
+        if (change == PhoneCall.GIVEN_BACK && call.letGoAfterCall(active)) normalMode();
     }
 
     /** Listening starts (or goes on): enter call mode, or stay in it. */
@@ -70,7 +72,7 @@ final class CallAudio {
         main.removeCallbacks(leave);
         if (active || call.busy()) return;
         try {
-            audio.setMode(AudioManager.MODE_IN_COMMUNICATION);
+            audio.setMode(AudioManager.MODE_IN_COMMUNICATION); call.held(true);
             // Out loud unless something is plugged in or paired: only replace the earpiece.
             AudioDeviceInfo now = audio.getCommunicationDevice();
             if (now == null || now.getType() == AudioDeviceInfo.TYPE_BUILTIN_EARPIECE)
@@ -104,9 +106,14 @@ final class CallAudio {
                 audio.setStreamVolume(AudioManager.STREAM_VOICE_CALL, phoneVolume, 0);
             }
             audio.clearCommunicationDevice();
-            if (normal && !call.busy()) audio.setMode(AudioManager.MODE_NORMAL);
+            if (normal && !call.busy()) normalMode();
         } catch (Exception ignored) { }
         phoneVolume = -1;
+    }
+
+    /** The phone's mode back to normal: our request for call mode let go. */
+    private void normalMode() {
+        try { audio.setMode(AudioManager.MODE_NORMAL); call.held(false); } catch (Exception ignored) { }
     }
 
     boolean active() { return active; }

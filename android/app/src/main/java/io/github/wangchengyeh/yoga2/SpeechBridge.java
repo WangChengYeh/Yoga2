@@ -75,9 +75,16 @@ final class SpeechBridge {
     // call's. When the call is over, the held round really starts. One round at a time, as always.
     private int heldId;
     private String lang = "zh-TW";
+    /** #1745: start (and audiostart) once a round, as a browser sends them: asking for the microphone, a call's wait and
+     *  listening again after it, and the recognizer's own retry all start the same round. */
+    private final RoundEvents round = new RoundEvents();
+    private void begun(int id, boolean audio) {
+        if (round.first("start", id)) emit("start", null);
+        if (audio && round.first("audiostart", id)) emit("audiostart", null);
+    }
     private void hold(int id) {
         heldId = id; note("a call has the phone's audio: listening waits");
-        emit("start", null); emit("audiostart", null);
+        begun(id, true);
     }
     private void callTook() {
         if (finished || heldId == sessionId) return;
@@ -124,7 +131,7 @@ final class SpeechBridge {
         if (!activity.hasMicrophone()) {
             // #1658: asked in turn (after the camera, if the page asked for it); the round waits for the answer (the page sees
             // it start, for its 12 s check), then listens, or ends as not-allowed if the person said no.
-            emit("start", null); askingId = id;
+            begun(id, false); askingId = id;
             activity.askMicrophone(() -> { if (finished || sessionId != id) return; if (activity.hasMicrophone()) start(id, lang); else fail("not-allowed"); });
             return;
         }
@@ -137,7 +144,7 @@ final class SpeechBridge {
         recognizer = onDevice ? SpeechRecognizer.createOnDeviceSpeechRecognizer(activity) : SpeechRecognizer.createSpeechRecognizer(activity);
         recognizer.setRecognitionListener(new RecognitionListener() {
             public void onReadyForSpeech(Bundle params) {
-                note("ready, microphone " + mode + ", on-device " + onDevice); ready = true; emit("start", null); emit("audiostart", null);
+                note("ready, microphone " + mode + ", on-device " + onDevice); ready = true; begun(id, true);
                 // #1627: a service that took the app's sound but does not read it heard nothing, every round. The pipe fills
                 // and the pump stops (about 2 s of sound); after 4 s with under 2.5 s taken, listen the old way from then on.
                 if (ownMic) main.postDelayed(() -> {
@@ -237,13 +244,16 @@ final class SpeechBridge {
     /** No recognition service on this phone: the app's own model listens (same events as the system one). */
     private void startLocal(int id) {
         usedLocal = true;
-        call.enter(); // before the microphone opens
+        // #1745: as with the system's recognizer (#1630, #1660): headphones on, no call mode (the volume keys stay on the music),
+        // and EchoGuard told so.
+        headphones = call.headphones();
+        if (!headphones) call.enter(); // before the microphone opens
         LocalSpeech own = new LocalSpeech();
         local = own;
         own.start(activity, new LocalSpeech.Listener() {
             // A round let go (a call took the audio, #1635) still ends on its own thread: not this round's end any more.
             boolean mine() { return !finished && sessionId == id && local == own; }
-            public void onStart() { main.post(() -> { if (mine()) { emit("start", null); emit("audiostart", null); } }); }
+            public void onStart() { main.post(() -> { if (mine()) begun(id, true); }); }
             public void onSpeech() { main.post(() -> { if (mine() && !heard) { heard = true; emit("speechstart", null); } }); }
             public void onPartial(String text) { main.post(() -> { if (mine()) { lastText = text; result(text, false); } }); }
             public void onFinal(String text) { main.post(() -> { if (mine()) { lastText = text; finish(true, null); } }); }

@@ -24,6 +24,19 @@ public final class PhoneCallTest {
         // Another app's call (LINE, WhatsApp): call mode that is not ours.
         check(call.modeChanged(IN_COMMUNICATION, false) == PhoneCall.TAKEN, "another app's call");
         check(call.modeChanged(NORMAL, false) == PhoneCall.GIVEN_BACK, "its end");
+        // Issue 1744: a call rings while we listen; we let our state go but keep our request for call mode; the call ends
+        // and Android gives call mode back to our request: that is the call's end, not another call.
+        PhoneCall c = new PhoneCall(NORMAL, IN_COMMUNICATION);
+        c.held(true); check(c.modeChanged(IN_COMMUNICATION) == PhoneCall.SAME && !c.busy(), "issue 1744: our call mode while listening");
+        check(c.modeChanged(RINGTONE) == PhoneCall.TAKEN && c.busy(), "issue 1744: the call rings");
+        check(c.modeChanged(IN_CALL) == PhoneCall.SAME, "issue 1744: answered");
+        check(c.modeChanged(IN_COMMUNICATION) == PhoneCall.GIVEN_BACK && !c.busy(), "issue 1744: hung up, our call mode given back: listening comes back");
+        check(!c.letGoAfterCall(true), "issue 1744: listening took it up again: keep call mode");
+        check(c.letGoAfterCall(false), "issue 1744: not listening (paused): the phone is put back to normal by us");
+        c.held(false); check(!c.letGoAfterCall(false), "issue 1744: once let go, nothing more to do");
+        // Another app's call mode while ours is not held is still a call; the phone back to normal clears any stale request.
+        check(c.modeChanged(IN_COMMUNICATION) == PhoneCall.TAKEN, "issue 1744: another app's call mode, ours not held");
+        c.held(true); check(c.modeChanged(NORMAL) == PhoneCall.GIVEN_BACK && !c.held(), "issue 1744: normal mode: no request of ours left on it");
         System.out.println("ok");
     }
 }
