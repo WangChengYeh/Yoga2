@@ -1,7 +1,7 @@
 // 流程層・關卡 (docs/MODULES.md): what a level shows in the two bars: the bottom bar's title, status and buttons,
 // and the way-out button at the top. It only draws: look() says where the level is, act does what a button means.
-import { el } from '../devices/display/dom.js?v=0.19.159';
-import { createSlots } from '../devices/bars/index.js?v=0.19.159';
+import { el } from '../devices/display/dom.js?v=0.19.160';
+import { createSlots } from '../devices/bars/index.js?v=0.19.160';
 
 /**
  * look() → { phase, here: the level or null, inLevel, playMode: on?, waiting: at the door for files, loadingText,
@@ -78,8 +78,8 @@ export function createLevelPanel({ document, look, act, slots = createSlots(docu
     if (game?.acting) list.push(button('快一點', 'hurry', () => act.hurry()));
     const wins = badges.length ? [button(won ? (game.ended ? '看結局' : '回到故事') : `成就 ${count}`, 'badges', () => { won = !won; render(); })] : [];
     // At an ending: again, or on to the lesson (or, with the lesson done in the middle, to the level's end).
-    if (game?.ended) list.splice(0, list.length, ...wins, button('再玩一次', 'replay', () => act.dispatch({ type: 'replay' })), event(at.taught ? '完成' : '去做瑜伽', { type: 'show-done' }));
-    else if (phase === 'show' && !game?.acting) list.push(...wins, event('跳過', { type: 'skip' }));
+    if (game?.ended) list.splice(0, list.length, ...wins, button('再玩一次', 'replay', () => act.dispatch({ type: 'replay' })), event(at.taught ? '完成' : '去做瑜伽', { by: 'panel', type: 'show-done' }));
+    else if (phase === 'show' && !game?.acting) list.push(...wins, event('跳過', { type: 'skip', by: 'panel' }));
     // The phone refused the show's sound (no tap yet): a button that starts it (any tap does too).
     if (phase === 'show' && at.waitsForTap) list.unshift(button('點一下開始表演', 'begin', () => act.begin()));
     else if (phase === 'show' && at.soundBlocked && !game) // a choice is a tap, and starts it
