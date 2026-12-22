@@ -37,7 +37,8 @@ export default {
     },
     "fold-deep": {
       "fold": 145,
-      "arms": 0
+      "arms": 10,
+      "forward": 0.7
     },
     "twist-left": {
       "twist": 45.8,
