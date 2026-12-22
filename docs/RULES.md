@@ -72,7 +72,7 @@
 | **聲音歸誰** | 一次只給一邊，她先說 | `devices/sound-out/floor.js` | 要說的話、要放的音樂 | `tests/sound-out.test.js` |
 | **在前面還是在背景** | `away`／`back` 每次只說一次；整頁要走了再說 `gone` | `devices/display/front.js`（只有它監聽 `visibilitychange`、`pagehide`、`pageshow`、`focus`、`blur`） | 自己要停什麼、回來要做什麼 | `tests/front.test.js` |
 | **暫停** | **暫停只是教練暫停**：教練的課、表演和音樂、她說話、她走跳舞一起停、一起繼續；畫面、小貓、鏡頭照常（見 `docs/MODULES.md` 的「暫停模組」）。選單開著時畫面停在最後一格（issue 618），人動鏡頭才重畫 | `flow/pause.js`（誰按住、誰停）；選單開著畫面不畫：`app.js` 主迴圈的 `pause.reasons.includes('menu')` 那一段（`pausedAdjust`：打開時的鏡頭調整，人改了才重排表演鏡位、才重畫） | 自己怎麼停、怎麼繼續（課、表演和音樂、說話、走跳舞）；畫面、小貓、鏡頭不登記暫停 | `tests/issues-618-620.test.js`、`tests/level-panel.test.js`、`tests/menu-show-camera.test.js`、`tests/picture.test.js`、`scripts/release-test.mjs` issue 618 |
-| **重新開頁面記得什麼** | 地圖上的位置（issue 787）和人的鏡頭調整（issue 1185），只記到這次關掉 App 為止 | `devices/code/index.js`（`keepPlace`／`takePlace`、`keepView`／`takeView`） | 無 | `tests/code-files.test.js` |
+| **重新開頁面記得什麼** | 地圖上的位置（issue 787）和人的鏡頭調整（issue 1185），只記到這次關掉 App 為止。網址選的課程、動作（`?course=`、`&lesson=`）只開始一次：開始後網址記下 `begun`、拿掉 `lesson`，重新開頁面就回到原本的地方，不再自己開始那一課 | `devices/code/index.js`（`keepPlace`／`takePlace`、`keepView`／`takeView`）；網址：`coach/lesson/course.js`（`pageChoice`、`begunURL`、`courseURL`） | 無 | `tests/code-files.test.js`、`tests/course.test.js` |
 | **下載** | 都經過同一個入口，事先把要下載的提出來 | `devices/net` | 網址和用途 | `tests/layers.test.js` |
 
 ## 小鎮、場地、表演
