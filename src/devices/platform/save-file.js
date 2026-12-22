@@ -8,7 +8,7 @@
 //           once it is written in full, '' if not (it asks nothing, so there is no cancel)
 // data is base64. The Mac app keeps its own download (to the Downloads folder).
 
-import { isPhone } from './index.js?v=0.19.155';
+import { isPhone } from './index.js?v=0.19.156';
 
 export function nativeSaver(win = globalThis) {
   const ios = win.webkit?.messageHandlers?.yoga2SaveFile;
