@@ -28,6 +28,7 @@ import { setupKeyboardRoom } from './devices/display/keyboard-room.js?v=0.19.159
 import { createPause } from './flow/pause.js?v=0.19.159';
 import { registerPauseParts } from './flow/pause-parts.js?v=0.19.159';
 import { createCameraRetry } from './flow/camera-retry.js?v=0.19.159';
+import { createCourseDispatch } from './flow/course-dispatch.js?v=0.19.159';
 import { createShowWalk } from './flow/show-walk.js?v=0.19.159';
 import { textureLimit, onContext, createLedger, ledgerLimit, groupTextureBytes, createDrawnPictures } from './devices/gpu/index.js?v=0.19.159';
 import { setupHintDisplay } from './devices/bars/hint.js?v=0.19.159';
@@ -161,17 +162,10 @@ function gpuCompletionState(){return {render:renderCompletion?.diagnostics||{sta
 // 瑜伽課的畫面 (coach/lesson/panel.js): the course's list, the bottom bar's 課程, play / pause / seek, the time and cue.
 const lessonPanel=createLessonPanel({document,state,dispatch:action=>dispatch(action),onCourseFrame:frame=>activityLog.course(frame),afterTime:()=>{posePanel?.contextChanged();hintDisplay?.refresh();}});
 const {syncPlayback,syncTime}=lessonPanel,startLesson=index=>lessonPanel.start(index),renderCourse=()=>lessonPanel.render();
-// The last course actions, with who did them (the full test prints them when a lesson does not end).
-const courseActions=[];window.__yoga2CourseActions=()=>courseActions.slice();
-function dispatch(action) {
-  Object.assign(state, reducePlayback(state, action));
-  // Who stopped it (issue 420): the action's own source, and whether the page was in the background.
-  if(action.type!=='tick'){courseActions.push({at:Math.round(performance.now()),type:action.type,by:action.by||null,playing:state.playing,hidden:document.hidden||undefined,...(window.__yoga2Probe?{stack:new Error().stack.split('\n').slice(2,9).map(l=>l.trim().replace(/https?:\/\/[^/]+\//,'')).join(' | ')}:{})});if(courseActions.length>30)courseActions.shift();}
-  if(action.type!=='tick')recordActivity('course',{phase:action.type,lesson:courseFrame(state.time).lesson.id,...(action.by?{by:action.by}:{}),...(document.hidden?{hidden:true}:{})});
-  if(action.type==='speed')all(document, '[data-speed]').forEach((button)=>button.setAttribute('aria-pressed',Number(button.dataset.speed)===state.speed));
-  if (state.ready) { syncPlayback(); syncTime(); }
-  voicePanel?.playbackChanged(action);
-}
+// The lesson's one way to change (flow/course-dispatch.js, #1785): kept with who did it (the full test prints them when a lesson does not end).
+// Made at the first action: a function declaration, as it was, so a part made above may call it.
+let courseDispatch=null;window.__yoga2CourseActions=()=>courseDispatch?.actions()||[];
+function dispatch(action){(courseDispatch??=createCourseDispatch({state,record:recordActivity,speedButtons:()=>all(document,'[data-speed]'),page:{hidden:()=>document.hidden,now:()=>performance.now(),probe:()=>Boolean(window.__yoga2Probe)},after:a=>{if(state.ready){syncPlayback();syncTime();}voicePanel?.playbackChanged(a);}})).dispatch(action);}
 
 let framePending = false;
 let framesDrawn = 0; window.__yoga2FramesDrawn = () => framesDrawn; // checks (issue 618: none while the menu is open)
