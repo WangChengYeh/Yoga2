@@ -31,7 +31,7 @@
 | 事情 | 網頁版 | 四個商店 App | 規則在哪 |
 |---|---|---|---|
 | 玩家自己的造型、寵物照片、建築（連主機） | 有 | 沒有，只有 App 帶的；不連主機的 `/api/outfit`、`/api/pet`、`/api/building`、`/api/player` | `src/flow/custom.js` |
-| 本機匯入（課程包、教練 GLB） | 存在這個瀏覽器 | 只存在手機或電腦上，不送主機；課程包只能是資料 | `src/flow/pack-panel.js`、`src/flow/coach-glb.js` |
+| 本機匯入（課程包、教練 GLB） | 存在這個瀏覽器 | 只存在手機或電腦上，不送主機；課程包只能是資料 | `src/flow/pack-panel.js`、`src/coach/model/coach-glb.js` |
 | AI 模型 | Qwen3.5 0.8B（WebGPU） | Gemma 4 E2B（原生 LiteRT-LM）；有內建 AI 的直接用 | `src/devices/ai/choice.js` |
 | AI 下載前怎麼問 | 網頁的「允許下載 AI 模型」按一次，記住 | 一樣由網頁的按鈕問，App 不跳自己的對話框（#1661） | `src/devices/ai/native.js`、`runner.js` |
 | 開發者選項 | 預設開 | 預設關（效能、強制開骨架、AI 原始診斷都藏起來，#1577） | `src/devices/platform/developer.js` |
