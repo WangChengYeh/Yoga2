@@ -100,7 +100,7 @@ export function classifyControl(raw, now = Date.now()) {
 export const HELP_TEXT = '可以說：開始、暫停、繼續、再一次、從頭開始、下一個動作、上一個動作、第二個動作、基本課程二、慢兩倍、慢四倍、一倍速、快一點、看正面、看側面、看背面、打開相機、關閉相機、全螢幕、離開全螢幕、打開教練骨架、停止語音、關閉聆聽、截圖、回報問題＋發生什麼事。';
 
 // Carries out a command against the page. Returns the sentence to say back.
-export function runControl(command, { document: doc, dispatch, getState, navigate = url => globalThis.location.assign(url), listenOff = () => {} }) {
+export function runControl(command, { document: doc, dispatch, getState, navigate = url => globalThis.location.assign(url), listenOff = () => {}, camera = null }) {
   const $ = id => el(doc, id);
   const state = getState();
   if (command.op === 'help') return HELP_TEXT;
@@ -108,6 +108,12 @@ export function runControl(command, { document: doc, dispatch, getState, navigat
   if (command.op === 'toggle') {
     const control = $(command.id);
     if (!control || control.disabled || control.hidden) return `現在不能切換${command.label}。`;
+    // The camera is the person's wish (flow/default-media.js): refused by the system its button is neither on nor off, and a press
+    // turned the wish over: 「打開相機」 turned it off.
+    if (command.id === 'camera-toggle' && camera && control.dataset?.look) {
+      if (control.dataset.look === (command.value ? 'on' : 'off')) return `${command.label}已經是${command.value ? '開啟' : '關閉'}的。`;
+      camera(command.value); return `好，${command.value ? '開啟' : '關閉'}${command.label}。`;
+    }
     const on = command.kind === 'checkbox' ? control.checked : control.getAttribute('aria-pressed') === 'true';
     if (on === command.value) return `${command.label}已經是${command.value ? '開啟' : '關閉'}的。`;
     if (command.kind === 'checkbox') { control.checked = command.value; control.dispatchEvent(new Event('change', { bubbles: true })); }
@@ -130,7 +136,7 @@ export function runControl(command, { document: doc, dispatch, getState, navigat
     note.value = command.note; send.click();
     return `好，回報：「${command.note}」。拍下這一刻的畫面送出。`;
   }
-  if (command.op === 'listen-off') { listenOff(); return '好，先不聽了，相機也一起關掉。要再用，請點麥克風。'; }
+  if (command.op === 'listen-off') { listenOff(); return '好，先不聽了。相機照舊。要再用，請點麥克風。'; }
   if (command.op === 'view') {
     const control = one(doc, `[data-view="${command.view}"]`);
     if (!control) return '現在不能切換視角。';

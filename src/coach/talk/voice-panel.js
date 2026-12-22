@@ -36,7 +36,7 @@ export function isFixedPhrase(text){
   return Boolean(c&&(FIXED_OPS.has(c.op)||(c.op==='click'&&c.id==='voice-stop')));
 }
 export const AI_TOO_SLOW='我想得太久，沒來得及回答，請再說一次。';
-export function setupVoicePanel({ onListenOff=()=>{} /* said 「停止聆聽」: the person's wish is turned off where the buttons turn it (flow/default-media.js) */, onMove=()=>{} /* told to move or to go on: the menu, which stops everything, closes (issue 861) */, aiMayLoad=()=>true /* is there room for the browser's model? (app.js asks the graphics card's ledger) */, aiWanted=()=>true /* is it yoga time? (flow/ai-for-yoga.js, issue 1189) */, hearing={started(){},ended(){}} /* rule 3 (devices/mic/rules.js): input stops output */, mic={Recognition:null,supported:false} /* the microphone device (app.js gives it); none given, she cannot hear */, speech={synthesis:null,Utterance:null,supported:false} /* her voice: the sound-out device's (app.js gives it); none given, she is silent */, soundWanted=()=>true, getState, dispatch, getPose, getHint=()=>null,getBudget=()=>({optionalLLM:true,cooldownScale:1}),publishHint=()=>false, getContext=()=>null, scheduler=null, onGPUCompletion=()=>{}, responseDeadlineMs=30000, conversationResumeMs=12000, conversationStuckMs=90000, mouthOpen=()=>true, onMemoryEvent=()=>{}, failureLog=null, createAI=options=>new LocalCoachAI(options), onMediaState=()=>{},onRuntime=()=>{}, play=null }) {
+export function setupVoicePanel({ onListenOff=()=>{} /* said 「停止聆聽」: the person's wish is turned off where the buttons turn it (flow/default-media.js) */, onCamera=null /* 「打開相機」: the person's wish, on or off (flow/default-media.js) */, onMove=()=>{} /* told to move or to go on: the menu, which stops everything, closes (issue 861) */, aiMayLoad=()=>true /* is there room for the browser's model? (app.js asks the graphics card's ledger) */, aiWanted=()=>true /* is it yoga time? (flow/ai-for-yoga.js, issue 1189) */, hearing={started(){},ended(){}} /* rule 3 (devices/mic/rules.js): input stops output */, mic={Recognition:null,supported:false} /* the microphone device (app.js gives it); none given, she cannot hear */, speech={synthesis:null,Utterance:null,supported:false} /* her voice: the sound-out device's (app.js gives it); none given, she is silent */, soundWanted=()=>true, getState, dispatch, getPose, getHint=()=>null,getBudget=()=>({optionalLLM:true,cooldownScale:1}),publishHint=()=>false, getContext=()=>null, scheduler=null, onGPUCompletion=()=>{}, responseDeadlineMs=30000, conversationResumeMs=12000, conversationStuckMs=90000, mouthOpen=()=>true, onMemoryEvent=()=>{}, failureLog=null, createAI=options=>new LocalCoachAI(options), onMediaState=()=>{},onRuntime=()=>{}, play=null }) {
   const $=(id)=>el(document, id);
   const preference=contextPreference();for(const option of $('ai-context-window').options||[])if(Number(option.value)===DEFAULT_CONTEXT_WINDOW)option.textContent+=' · 預設';$('ai-context-window').value=String(preference.value);
   $('ai-context-status').textContent=`已選擇 ${contextLabel(preference.value)}，等待載入。`;
@@ -87,7 +87,7 @@ export function setupVoicePanel({ onListenOff=()=>{} /* said 「停止聆聽」:
   // playing, so the lesson never came back (the full test's third run, 2026-12-14).
   let resumeTimer=null,stuckTimer=null,owed=false;
   // What she says on her own, one line after the other (lines.js).
-  const lines=createLines({speak:text=>{$('voice-reply').textContent=text;session.speak(text,{kind:'reply'});},busy:()=>session.speaking?'speaking':Boolean(session.utterance||session.speechKind||session.retrying),current:()=>session.utterance||null,stop:()=>session.cancelSpeech('reply'),hidden:()=>document.hidden});
+  const lines=createLines({speak:text=>{$('voice-reply').textContent=text;session.speak(text,{kind:'reply'});},busy:()=>session.speaking?'speaking':Boolean(session.utterance||session.speechKind||session.retrying),current:()=>session.sentence,cut:()=>session.cutSentence,stop:()=>session.cancelSpeech('reply'),hidden:()=>document.hidden});
   const clearResume=()=>{clearTimeout(resumeTimer);resumeTimer=null;};
   function resumeLesson(by){owed=false;clearTimeout(stuckTimer);stuckTimer=null;if(!conversation&&!document.hidden&&getState().ready&&!getState().playing)conversationDispatch({type:'play',by});}
   function beginConversation(){
@@ -103,7 +103,7 @@ export function setupVoicePanel({ onListenOff=()=>{} /* said 「停止聆聽」:
   }
   function finishConversation(){
     const resume=conversation?.resume;conversation=null;hearing.ended();clearTimeout(stuckTimer);stuckTimer=null;clearResume();owed=false;
-    if(resume&&!document.hidden&&getState().ready)conversationDispatch({type:'play'});
+    if(resume&&!document.hidden&&getState().ready&&!getState().playing)conversationDispatch({type:'play',by:'voice-ended'});
   }
   function cancelConversation(){
     const resume=conversation?.resume;conversation=null;hearing.ended();clearResume();owed=Boolean(resume);if(!owed){clearTimeout(stuckTimer);stuckTimer=null;}
@@ -263,7 +263,7 @@ export function setupVoicePanel({ onListenOff=()=>{} /* said 「停止聆聽」:
       if(['restart','lesson','course','view'].includes(command.op))onMove();
       if(command.op==='restart'&&conversation)conversation.resume=true;
       return {done:true,reply:runControl(command,{document,getState,dispatch:action=>{conversationDispatch(action);if(action.type==='restart')conversationDispatch({type:'pause',by:'voice-restart'});},
-        listenOff:()=>{welcomeEngaged=true;session.disableListening();onListenOff();}})||'好。',said:phraseOfCommand(command)};
+        camera:onCamera,listenOff:()=>{welcomeEngaged=true;session.disableListening();onListenOff();}})||'好。',said:phraseOfCommand(command)};
     }
     if(response.action){
       if(['play','repeat','restart'].includes(response.action.type)){
@@ -280,9 +280,9 @@ export function setupVoicePanel({ onListenOff=()=>{} /* said 「停止聆聽」:
     if(await copyText(text))$('audio-copy-status').textContent='聲音診斷已複製，可貼回對話。';
     else{$('audio-details').open=true;$('audio-copy-status').textContent='請長按診斷文字複製。';}
   });
-  let guidanceSource='基本口令';
+  let guidanceSource='基本口令',hushed=false;
   const speechPreference=hintSpeechPreferences();
-  const speechAllowed=()=>guidanceToggle.checked&&!conversation&&!answering&&!document.hidden&&!session.waitsForTap&&session.speechKind!=='reply'&&session.speechKind!=='welcome'&&!welcomePreparing&&(!welcomeTextReady||welcomeCompleted||welcomeEngaged);
+  const speechAllowed=()=>guidanceToggle.checked&&!conversation&&!answering&&!hushed&&!document.hidden&&!session.waitsForTap&&session.speechKind!=='reply'&&session.speechKind!=='welcome'&&!welcomePreparing&&(!welcomeTextReady||welcomeCompleted||welcomeEngaged);
   hintSpeech=new HintSpeechRouter({getHint,ai,getState,getContext:currentContext,publish:publishHint,getPolicy:()=>({...speechPreference.value,cooldownMs:speechPreference.value.cooldownMs*(getBudget().cooldownScale||1)}),enabled:()=>guidanceToggle.checked&&getState().playing&&!document.hidden,canSpeak:()=>speechAllowed()&&session.speechKind!=='correction'&&session.queuedKind!=='correction',canExplain:()=>getBudget().optionalLLM!==false&&speechAllowed()&&!session.inputActive,speak:text=>{session.speak(text,{kind:'correction'});return Boolean(session.utterance&&session.speechKind==='correction')||session.queuedKind==='correction';},cancelSpeech:()=>{session.cancelSpeech('correction');if(session.failedSpeech?.kind==='correction')session.failedSpeech=null;}});
   hintSpeech.start();
   narrator=new CourseNarrator({speak:(text,options)=>{guidanceSource='基本口令';return session.speak(text,options);},cancel:()=>session.cancelSpeech('guidance'),canSpeak:()=>speechAllowed()&&session.speechKind!=='correction',enabled:guidanceToggle.checked});
@@ -353,7 +353,6 @@ export function setupVoicePanel({ onListenOff=()=>{} /* said 「停止聆聽」:
     back(){hintSpeech.start();startAI();if(listenOnReturn&&!session.wanted)session.enable();listenOnReturn=false;},
     gone(){quiet();ai.disable();},
   });
-  let hushed=false;
   return {
     // The coach says something on her own (娛樂模式 after a finished session); shown and spoken like a reply.
     say(text){if(!text||hushed)return;$('voice-reply').textContent=text;session.speak(text,{kind:'reply'});},
@@ -378,16 +377,27 @@ export function setupVoicePanel({ onListenOff=()=>{} /* said 「停止聆聽」:
     disableListening(){if(session.wanted)session.disableListening();},
     get mediaStatus(){return {phase:voicePhase,active:session.wanted&&voicePhase!=='starting',wanted:session.wanted,denied:micDenied,outputBlocked:audioBlocked,needsGesture:Boolean(session.audioNeedsGesture),activationWelcome:session.failedSpeech?.kind==='welcome',welcomePending:welcomeEligible()&&Boolean(ai.ready||welcomePreparing||welcomeTextReady),welcoming:session.speechKind==='welcome'&&speaking,welcomePreparing,audioRetry:Boolean(session.failedSpeech)&&session.audioEnabled(session.failedSpeech.kind)&&(!session.inputActive||session.audioNeedsGesture)};},
     playbackChanged(action){
-      if(!managedPlayback&&!answering&&['pause','toggle','play','seek','restart','repeat'].includes(action.type)){
-        clearResume();clearTimeout(stuckTimer);stuckTimer=null;owed=false;   // the person works the course: no lesson comes back by itself
+      // Out to the town: the lesson is left, also when a conversation had stopped it and it was to go on after the answer
+      // (it came back in the town). What she is saying about it goes on.
+      const left=action.by==='play-mode';
+      if(left){if(conversation)conversation.resume=false;clearResume();clearTimeout(stuckTimer);stuckTimer=null;owed=false;}
+      // Not the person's: the pause stopping the lesson and giving it back (pause-parts.js).
+      if(!managedPlayback&&!answering&&action.by!=='pause'&&!(left&&!narrator.running)&&['pause','toggle','play','seek','restart','repeat'].includes(action.type)){
         if(getState().playing){welcomeEngaged=true;cancelWelcome();}
-        conversation=null;hearing.ended();session.failedSpeech=null;session.cancelInput();session.cancelSpeech();onMediaState();
+        // Her voice first: the pause that ends with the conversation may begin a line that waited.
+        session.cancelSpeech();session.cancelInput();conversation=null;hearing.ended();session.failedSpeech=null;
+        clearResume();clearTimeout(stuckTimer);stuckTimer=null;owed=false;   // the person works the course: no lesson comes back by itself
+        onMediaState();
       }
       hintSpeech.tick();narrator.update(getState(),action);
     },
     // Everything is paused (pause.js): she stops talking at once and says nothing new until it ends. Listening stays.
-    hush(){if(hushed)return;hushed=true;lines.hold();cancelWelcome();narrator.suspend();session.cancelSpeech();hintSpeech?.stop();},
-    unhush(){if(!hushed)return;hushed=false;hintSpeech?.start();lines.go();},
+    // A lesson her cut answer had stopped goes on when the pause ends (pause-parts.js), not 12 s later behind the menu.
+    hush(){if(hushed)return;hushed=true;cancelWelcome();narrator.suspend();session.cancelSpeech();hintSpeech?.stop();if(owed&&!conversation){clearResume();resumeLesson('voice-cancelled');}},
+    unhush(){if(!hushed)return;hushed=false;hintSpeech?.start();},
+    // Her own lines (lines.js) wait under every pause, the person talking too: they are not an answer.
+    holdLines(){lines.hold();},
+    goLines(){lines.go();},
     get hushed(){return hushed;},
     // A show begins: her lesson talk (cues, hints, a greeting) stops; she keeps listening (rule 1) and can still be told things.
     quiet(){lines.clear();cancelWelcome();narrator.suspend();hintSpeech?.stop();session.cancelSpeech();},

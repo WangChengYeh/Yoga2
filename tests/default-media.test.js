@@ -152,6 +152,12 @@ test('issue 1428: with the camera on the microphone turns alone; the camera off 
  c.setMic(false);c.check();assert.equal(mic.active,false,'「停止聆聽」: the microphone alone');assert.equal(cam.open,true);c.dispose();
 });
 
+test('issue 905: 「打開相機」 said with the camera refused keeps the wish on and asks again; 「關閉相機」 turns it off',()=>{
+ let starts=0,cam={phase:'error',error:'NotAllowedError',open:false};const saved={},store={getItem:()=>'on',setItem(k,v){saved[k]=v;}},node=()=>({addEventListener(){}});
+ const c=setupDefaultMedia({document:{hidden:false,getElementById:node,addEventListener(){}},camera:{get mediaStatus(){return cam;},start(){starts++;return Promise.resolve();},stop(){}},voice:{mediaStatus:{phase:'off',active:false},enableListening(){}},wishStore:mediaWishStore(()=>store),everyMs:1e9});
+ const before=starts;c.setCamera(true);assert.equal(c.wish,true);assert.equal(starts,before+1);c.setCamera(false);assert.equal(c.wish,false);c.dispose();
+});
+
 // The quality check, 2026-12-21: 「第一次打開連跳權限」. Until the person has said, nothing is asked for; the first 「開始帶練」 is the wish.
 test('first open: the camera and the microphone are not asked for until 開始帶練 (or their own buttons); then it is saved',()=>{
  const nodes=new Map(),calls=[],saved={};let cameraState={phase:'idle',open:false},voiceState={phase:'off',active:false};

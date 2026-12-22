@@ -112,7 +112,11 @@ export function createLessonPanel({ document, state, dispatch, onCourseFrame = (
     $('next-lesson').textContent = frame.complete ? `完成 · ${LESSONS.length} / ${LESSONS.length}` : frame.index < LESSONS.length - 1 ? `下一個：${LESSONS[frame.index + 1].name}` : '最後一個動作，慢慢收回。';
     afterTime(frame);
   }
-  $('stage-play').addEventListener('click',()=>{if(state.ready)dispatch({type:'toggle',by:'stage-button'});});
+  // The bar's button does what it says when the finger comes down. With the ⋯ menu open over a lesson it says 「繼續」; that press
+  // closes the menu, the lesson goes on, and the click after it paused it again.
+  let pressedWhile = null;
+  onDocument(document, 'pointerdown', (event) => { pressedWhile = event.target?.closest?.('#stage-play') ? state.playing : null; }, true);
+  $('stage-play').addEventListener('click',()=>{const was=pressedWhile;pressedWhile=null;if(state.ready&&(was===null||was===state.playing))dispatch({type:'toggle',by:'stage-button'});});
   $('play').addEventListener('click', () => { if (state.ready) dispatch({ type: 'toggle', by: 'button' }); });
   $('restart').addEventListener('click', () => { if (state.ready) dispatch({ type: 'restart' }); });
   $('seek').addEventListener('input', (event) => { if (state.ready) dispatch({ type: 'seek', time: Number(event.target.value) }); });

@@ -22,7 +22,10 @@ export class Speaker {
     // Its own state: utterance, speechKind, failedSpeech, speechTimer, speaking, the audio* fields, systemVoice
     // (the rest start unset, as they did on the conversation).
     this.utterance = null; this.speaking = false;
+    this.token = null; this.unsaid = null; // the sentence she is on (one token through its tries), and the one that waits to be asked for again
   }
+  /** The sentence she is on, from the moment it is asked for until it is over or stopped; the same one while it is tried again. */
+  get sentence(){return this.utterance||this.unsaid||this.retrying?this.token:null;}
   primeAudio(){
     // A zero-volume utterance is not proof of audible readiness and can occupy
     // the native queue. Only warm the voice list/resume; real speech confirms start.
@@ -55,7 +58,7 @@ export class Speaker {
     if(this.utterance)return Boolean(this.failedSpeech);
     if(!this.failedSpeech||(this.p.inputActive&&!this.audioNeedsGesture)||!this.p.audioEnabled(this.failedSpeech.kind))return false;
     const failed=this.failedSpeech;this.audioSnapshot('manual-retry');
-    this.speak(failed.text,{kind:failed.kind,rate:failed.rate,retry:true});return true;
+    this.speak(failed.text,{kind:failed.kind,rate:failed.rate,retry:true,sentence:failed.sentence});return true;
   }
   audioFailure(code){
     this.audioBlocked=true;this.audioPrimed=false;this.lastAudioError=code;
@@ -67,21 +70,28 @@ export class Speaker {
   }
   /** Whatever is being said is dropped, without the end-of-sentence steps (the conversation is stopping). */
   dropSpeech(){
-    this.clearQueue();const utterance=this.utterance;this.utterance=null;
+    this.clearQueue();const utterance=this.utterance;this.utterance=null;this.unsaid=null;this.again=null;
     if(utterance){utterance.onstart=null;utterance.onend=null;utterance.onerror=null;this.stop();}
   }
   clearQueue(){this.queued=null;if(this.queueTimer){this.p.cancelTimer(this.queueTimer);this.queueTimer=null;}}
   cancelSpeech(kind,{preserveInput=false}={}) {
     this.clearQueue();
-    if(!this.utterance){if(this.speechKind==='reply'&&(!kind||kind==='reply')){this.p.nextTurn();this.speechKind=null;if(!preserveInput)this.p.cancelInput();this.p.scheduleListen();return true;}return false;}
+    if(!this.utterance){
+      // A sentence that waits to be tried again is stopped too: it was said 0.3 s or 1.5 s later, into the pause.
+      if(this.again&&(!kind||this.again.kind===kind)){if(this.failedSpeech===this.again)this.failedSpeech=null;this.again=null;}
+      const waits=this.speechKind;if(!waits||(kind&&kind!==waits)||(waits!=='reply'&&!this.unsaid))return false;
+      this.unsaid=null;this.speechKind=null;if(waits==='reply'){this.p.nextTurn();if(!preserveInput)this.p.cancelInput();}
+      this.p.scheduleListen();return true;
+    }
     if(kind&&this.speechKind!==kind)return false;
     if(this.failedSpeech&&(!kind||this.failedSpeech.kind===kind))this.failedSpeech=null;
     if(this.speechTimer){this.p.cancelTimer(this.speechTimer);this.speechTimer=null;}
     const utterance=this.utterance;this.utterance=null;const cancelledKind=this.speechKind;this.speechKind=null;
-    if(cancelledKind==='reply'&&!preserveInput)this.p.cancelInput();
     utterance.onstart=utterance.onend=utterance.onerror=null;this.p.echo.expire();
     try{this.stop();}catch{/* Already stopped by the browser. */}
-    this.speaking=false;this.p.onSpeaking(false);this.p.scheduleListen();return true;
+    this.speaking=false;this.p.onSpeaking(false);
+    if(cancelledKind==='reply'&&!preserveInput)this.p.cancelInput(); // after the stop: it may begin a line that waited
+    this.p.scheduleListen();return true;
   }
   /** Stops the browser's speech; when it cut one of ours while it was being said, notes when: a sentence asked for right
    *  after that is dropped on iPhone (#1482: each line cut the one before, and ended 5–18 ms later unsaid). */
@@ -93,7 +103,8 @@ export class Speaker {
   get queuedKind(){return this.queued?.kind??null;}
   /** The line that waited, if any, is said now. */
   next(){if(this.queueTimer){this.p.cancelTimer(this.queueTimer);this.queueTimer=null;}const q=this.queued;this.queued=null;if(q)this.speak(q.text,{kind:q.kind,rate:q.rate});}
-  speak(text,{kind='reply',rate=.95,retry=false,unsaid=0}={}) {
+  speak(text,{kind='reply',rate=.95,retry=false,unsaid=0,sentence=null}={}) {
+    this.unsaid=null;
     if(retry){this.audioBlocked=false;if(this.audioNeedsGesture||this.lastAudioError==='start-timeout')this.systemVoice=true;this.audioNeedsGesture=false;}
     if(['guidance','correction'].includes(kind)&&['reply','welcome'].includes(this.speechKind))return false;
     if(kind==='guidance'&&this.speechKind==='correction')return false;
@@ -123,7 +134,7 @@ export class Speaker {
       const message=kind==='welcome'?'教練已準備好，點「打招呼」就能開始說話。':'點「開啟聲音」就能播放教練的回覆。';
       this.p.onAudioState({blocked:true,needsGesture:true,code:'activation-required',message});this.p.emit('awaiting-gesture',message);return;
     }
-    const token=this.p.epoch,utterance=new this.p.Utterance(String(text));this.utterance=utterance;this.p.echo.remember(text);
+    const token=this.p.epoch,utterance=new this.p.Utterance(String(text));this.utterance=utterance;const said=this.token=sentence||{};this.p.echo.remember(text);
     utterance.lang='zh-TW';utterance.rate=Math.max(.8,Math.min(1.25,rate));
     let voices=[];try{voices=this.p.synthesis.getVoices?.()||[];}catch{/* Let the browser choose its default voice. */}
     utterance.volume=1;utterance.pitch=1;
@@ -132,11 +143,12 @@ export class Speaker {
     const fail=code=>{
       if(!current())return;const failedKind=this.speechKind;
       this.lastAudioSnapshot=this.audioSnapshot(code,utterance);
-      const failed={text:String(text),kind:failedKind,rate,at:Date.now()};
+      const failed={text:String(text),kind:failedKind,rate,at:Date.now(),sentence:said};
       this.cancelSpeech(failedKind);this.failedSpeech=failed;const message=this.audioFailure(code);
-      // Tried again by itself once (not when the browser wants a tap: that waits for the next tap).
-      if(!retry&&code!=='not-allowed'&&code!=='language-unavailable'&&!this.audioNeedsGesture){this.again=failed;this.p.timer(()=>{this.again=null;if(this.failedSpeech===failed&&!this.utterance)this.retryAudio();},1500);}
-      this.p.onSpeechError(failedKind,{code,message});try{this.p.onFailure('speech',code,{stage:'speak',context:{audio:this.lastAudioSnapshot,rate}});}catch{/* diagnostics only */}this.p.emit('error',message);
+      this.p.onSpeechError(failedKind,{code,message});
+      // Tried again by itself once (not when the browser wants a tap: that waits for the next tap), unless it was stopped meanwhile.
+      if(!retry&&code!=='not-allowed'&&code!=='language-unavailable'&&!this.audioNeedsGesture&&this.failedSpeech===failed&&!this.utterance){this.again=failed;this.p.timer(()=>{if(this.again!==failed)return;this.again=null;if(this.failedSpeech===failed&&!this.utterance)this.retryAudio();},1500);}
+      try{this.p.onFailure('speech',code,{stage:'speak',context:{audio:this.lastAudioSnapshot,rate}});}catch{/* diagnostics only */}this.p.emit('error',message);
     };
     let watchdog=this.p.timer(()=>fail('start-timeout'),10000);this.speechTimer=watchdog;
     utterance.onstart=()=>{
@@ -154,8 +166,8 @@ export class Speaker {
       if(!current())return;
       // An end with no start: the sentence was never said (#1482 「聲音斷斷續續」: on iPhone, each line after the first ended
       // 5–18 ms after it was asked for, silently). It is asked for once more after a moment, not taken as said.
-      if(!started&&unsaid<UNSAID_TRIES){this.p.cancelTimer(watchdog);this.speechTimer=null;this.utterance=null;this.audioSnapshot('ended-unsaid',utterance);
-        this.p.timer(()=>{if(token===this.p.epoch&&!this.utterance&&this.speechKind===kind)this.speak(text,{kind,rate,retry,unsaid:unsaid+1});},SPEECH_SETTLE_MS);return;}
+      if(!started&&unsaid<UNSAID_TRIES){this.p.cancelTimer(watchdog);this.speechTimer=null;this.utterance=null;this.unsaid=said;this.audioSnapshot('ended-unsaid',utterance);
+        this.p.timer(()=>{if(token===this.p.epoch&&!this.utterance&&this.unsaid===said)this.speak(text,{kind,rate,retry,unsaid:unsaid+1,sentence:said});},SPEECH_SETTLE_MS);return;}
       this.p.cancelTimer(watchdog);this.speechTimer=null;this.utterance=null;this.speechKind=null;this.speaking=false;this.p.onSpeaking(false);
       this.audioSnapshot('ended',utterance);this.p.echo.expire();this.p.onSpeechEnd(kind);this.p.emit('waiting','教練回覆完畢，仍在聆聽。');this.p.refreshListeningAfterOutput(kind);if(kind==='reply')this.p.finishInput('ended');if(this.p.wanted)this.p.scheduleListen();
       this.next();

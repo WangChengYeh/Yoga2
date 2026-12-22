@@ -18,7 +18,7 @@ test('repeat: restart current movement, preserving speed; at course end restart 
 test('pause: repeated pause is idempotent and does not resume the lesson', () => {
   let current=state();current=reducePlayback(current,respond('暫停',current).action);
   assert.equal(current.playing,false);assert.equal(current.time,25);
-  assert.equal(respond('暫停',current).action,null);
+  const again=respond('暫停',current);assert.equal(reducePlayback(current,again.action).playing,false);assert.match(again.reply,/不急/);
 });
 test('resume: repeated resume never pauses; completed lesson requires explicit repeat', () => {
   let current=state({playing:false});current=reducePlayback(current,respond('繼續',current).action);
@@ -51,7 +51,7 @@ test('pose questions use only fresh limited observations, never guess correctnes
 
 test('natural arrival phrases greet without starting; ready is explicit consent to start and waiting stays paused',()=>{
  const paused=state({playing:false,time:0});assert.equal(respond('你好',paused).action,null);assert.match(respond('你好',paused).reply,/嗨/);
- assert.equal(respond('準備好了',paused).action.type,'play');assert.equal(respond('等一下',paused).action,null);
+ assert.equal(respond('準備好了',paused).action.type,'play');assert.equal(respond('等一下',paused).action.type,'pause');
  assert.equal(respond('我還沒準備好了',paused).action,null);assert.equal(respond('不要開始',paused).action,null);
 });
 test('「速度恢復正常」 goes back to 1× without the AI',()=>{
