@@ -7,7 +7,7 @@
 | 3D 提交／自動取景 | 使用者 3D 上限，預設 30 FPS | 乘 min(CPU, GPU)，最低 5 FPS；每次只處理當前課程，不補跑漏幀 |
 | 3D 畫素密度 | min(裝置 DPR, 1.75)，省電上限 1 | 再乘 sqrt(GPU factor)，以降低 framebuffer 畫素需求 |
 | 相機 | 使用者上限，預設 20 FPS | 乘 CPU factor，再向下選可協商的 5／10／15／20／24／30／60 FPS，最低 5 |
-| Pose／Evaluation | 使用者辨識上限，預設 3 FPS | 乘 CPU factor；逐幀以最新有效結果評估，不重播舊結果 |
+| Pose／Evaluation | 使用者辨識上限，預設 3 FPS | 乘 CPU factor，最低 2 FPS（`MIN_ANALYSIS_FPS`：要三個還沒過期的結果一致才說得出提示，再慢就整堂課只有「正在確認動作」）；逐幀以最新有效結果評估，不重播舊結果 |
 | 辨識輸入長邊 | 512 px | CPU 低於 1 時 384，25% 時 256；不宣稱模型內部 tensor 會同比縮小 |
 | Hint 文字／數值 | 獨立 4 Hz | 重複狀態的數值間隔 250 ms / CPU factor；語意改變、unknown、錯誤及過期立即處理 |
 | 自動 LLM 補充 | 預設最短冷卻 20 秒 | 冷卻 / GPU factor；CPU 或 GPU 低於 50%、或兩筆以上 3D fence pending 時不啟動新的補充 |
