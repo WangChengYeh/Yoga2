@@ -53,6 +53,13 @@ export function studioShade(c, n, v = [0, 0, 1], look = STUDIO_LOOK) {
 /** #1746: a base colour factor that only darkens (grey, under white). */
 export const isGreyFactor = c => c.r < 1 && Math.abs(c.r - c.g) < 1e-3 && Math.abs(c.r - c.b) < 1e-3;
 
+/** #1787: our coach GLBs' own split (scripts/coach/finish.py): a grey base factor plus the same texture as emission, the two
+ *  adding to white, so a plain glTF viewer shows the texture as it is. Only that pair is undone here; an imported GLB's grey
+ *  factor on its own is the author's choice and kept. */
+const sameImage = (a, b) => Boolean(a && b && (a === b || (a.source && a.source === b.source) || (a.image && a.image === b.image)));
+export const isLitSplit = m => Boolean(m?.map && m.color && isGreyFactor(m.color) && sameImage(m.emissiveMap, m.map) && m.emissive
+  && Math.abs(m.color.r + m.emissive.r - 1) < .02);
+
 /** Shades a material (once) as Workbench Studio; composes with a shader hook already on it (the show twins'). */
 export function applyCoachLook(material, look = STUDIO_LOOK) {
   if (!material || material.userData.coachLook) return material;
@@ -64,7 +71,7 @@ export function applyCoachLook(material, look = STUDIO_LOOK) {
   // one without (teeth, gums, tongue) keeps its colour, the only colour it has.
   // #1746: only a plain grey factor (r = g = b < 1, Luna's 0.65). An imported GLB's coloured base factor tints its texture on
   // purpose (glTF multiplies them) and is kept.
-  if (look.baked && material.map && material.color && isGreyFactor(material.color)) material.color.setRGB(1, 1, 1);
+  if (look.baked && isLitSplit(material)) material.color.setRGB(1, 1, 1);
   const before = material.onBeforeCompile, key = material.customProgramCacheKey;
   material.onBeforeCompile = (shader, renderer) => {
     before?.call(material, shader, renderer);

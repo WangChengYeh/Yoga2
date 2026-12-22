@@ -19,7 +19,9 @@ test('issue 578: the menu only holds and lets go of the pause; it pauses nothing
 });
 
 test('issue 578: the lesson, the levels (show, music, dance end) and her voice are parts of the pause', () => {
-  for (const part of ['lesson', 'levels', 'voice']) assert.match(app, new RegExp(`pause\\.register\\('${part}'`));
+  // The parts are registered in flow/pause-parts.js (#1785), which tests/app-wiring.test.js runs.
+  const parts = readFileSync(new URL('../src/flow/pause-parts.js', import.meta.url), 'utf8'); assert.match(app, /registerPauseParts\(pause,/);
+  for (const part of ['lesson', 'levels', 'voice']) assert.match(parts, new RegExp(`pause\\.register\\('${part}'`));
   assert.match(levels, /pause\(\) \{ if \(pausedAt != null\) return;/); assert.match(levels, /player\.until \+= stood/);
   // A show going on from where it stood is run below; her voice's hush and unhush in tests/voice-guidance-panel.test.js (issue 1751).
   assert.match(app, /lastPlay && !pause\.paused \?/, 'walking and dancing: no time passes while paused');

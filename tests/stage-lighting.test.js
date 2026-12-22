@@ -100,7 +100,7 @@ test('「燈光太暗，要調」(2026-12-13): an Avatar GLB coach shows her lit
 
 test('issue 1673: the baked look shows a textured material\'s texture alone (the GLB\'s 0.65 grey made her skin near her clothes\' shade); an untextured one keeps its colour', async () => {
   const { applyCoachLook, BAKED_LOOK, STUDIO_LOOK } = await import('../src/devices/display/coach-look.js');
-  const map = new THREE.Texture(), body = new THREE.MeshStandardMaterial({ name: 'Body', map, color: new THREE.Color(.65, .65, .65) });
+  const map = new THREE.Texture(), body = new THREE.MeshStandardMaterial({ name: 'Body', map, color: new THREE.Color(.65, .65, .65), emissiveMap: map, emissive: new THREE.Color(.35, .35, .35) });
   const teeth = new THREE.MeshStandardMaterial({ name: 'Teeth', color: new THREE.Color(.8, .77, .7) });
   applyCoachLook(body, BAKED_LOOK); applyCoachLook(teeth, BAKED_LOOK);
   assert.deepEqual(body.color.toArray(), [1, 1, 1]);
@@ -117,7 +117,33 @@ test('issue 1746: an imported GLB with a coloured baseColorFactor keeps it; Luna
   const look = { baked: true, base: .8, shade: .2, light: [0, 0, 1] }, map = new THREE.Texture();
   const tinted = new THREE.MeshStandardMaterial({ map, color: new THREE.Color().setRGB(1, .6, .4) });
   applyCoachLook(tinted, look); assert.deepEqual([tinted.color.r, tinted.color.g, tinted.color.b], [1, .6, .4]);
-  const grey = new THREE.MeshStandardMaterial({ map, color: new THREE.Color().setRGB(.65, .65, .65) });
+  const grey = new THREE.MeshStandardMaterial({ map, color: new THREE.Color().setRGB(.65, .65, .65), emissiveMap: map, emissive: new THREE.Color().setRGB(.35, .35, .35) });
   applyCoachLook(grey, look); assert.deepEqual([grey.color.r, grey.color.g, grey.color.b], [1, 1, 1]);
   assert.equal(isGreyFactor(new THREE.Color().setRGB(1, 1, 1)), false);
+});
+
+// issue 1787: an imported GLB whose author chose a grey base factor (no emission from the same texture) kept it washed to
+// white by #1746's rule. Only our own pipeline's grey + emission pair (scripts/coach/finish.py) is undone now.
+test('issue 1787: an imported GLB\'s plain grey base factor is kept; our grey + same-texture emission pair turns white', async () => {
+  const { applyCoachLook, isLitSplit } = await import('../src/devices/display/coach-look.js');
+  const look = { baked: true, base: .8, shade: .2, light: [0, 0, 1] }, map = new THREE.Texture();
+  const theirs = new THREE.MeshStandardMaterial({ map, color: new THREE.Color().setRGB(.5, .5, .5) });
+  applyCoachLook(theirs, look); assert.deepEqual([theirs.color.r, theirs.color.g, theirs.color.b], [.5, .5, .5]);
+  const other = new THREE.MeshStandardMaterial({ map, color: new THREE.Color().setRGB(.65, .65, .65), emissiveMap: new THREE.Texture(), emissive: new THREE.Color().setRGB(.35, .35, .35) });
+  assert.equal(isLitSplit(other), false, 'emission from another picture is not our split');
+  const ours = new THREE.MeshStandardMaterial({ map, color: new THREE.Color().setRGB(.65, .65, .65), emissiveMap: map, emissive: new THREE.Color().setRGB(.35, .35, .35) });
+  applyCoachLook(ours, look); assert.deepEqual([ours.color.r, ours.color.g, ours.color.b], [1, 1, 1]);
+});
+
+test('issue 1787: Luna, 阿橘 and 阿中 are all our grey + emission split, so they still show their texture alone', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { isLitSplit } = await import('../src/devices/display/coach-look.js');
+  for (const f of ['public/models/luna-v2.glb', 'public/coaches/orange.glb', 'public/coaches/man.glb']) {
+    const d = readFileSync(f), json = JSON.parse(d.subarray(20, 20 + d.readUInt32LE(12)).toString()), tex = {};
+    const texture = (i) => (tex[i] ??= new THREE.Texture());   // GLTFLoader: one texture index, one Texture
+    const grey = json.materials.filter((m) => { const c = m.pbrMetallicRoughness?.baseColorFactor; return m.pbrMetallicRoughness?.baseColorTexture && c && c[0] < 1 && c[0] === c[1] && c[1] === c[2]; })
+      .map((m) => new THREE.MeshStandardMaterial({ map: texture(m.pbrMetallicRoughness.baseColorTexture.index), color: new THREE.Color().setRGB(...m.pbrMetallicRoughness.baseColorFactor.slice(0, 3)),
+        emissiveMap: m.emissiveTexture ? texture(m.emissiveTexture.index) : null, emissive: new THREE.Color().setRGB(...(m.emissiveFactor || [0, 0, 0])) }));
+    assert.ok(grey.length > 0 && grey.every(isLitSplit), `${f}: every grey textured part is our split`);
+  }
 });
