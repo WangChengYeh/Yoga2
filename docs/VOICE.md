@@ -147,6 +147,8 @@ Mac 的合成語音、音量又小，兩種設定都聽錯字，這是聲音來�
 - 各家 ROM 不同：小米、vivo、華為要各自實測；`Yoga2SpeechNative.microphone()`、`audioMode()` 和自測的「手機聽不到自己的喇叭」就是用來驗這個。
 - 有 Google 辨識的手機走同一套（App 錄音再交給辨識服務），還沒有在手機上試過。
 
+iPhone 和 Mac 辨識停掉時，App 告訴網頁原因（`SpeechBridge.swift` 的 `pageCode`）：系統關掉了 Siri 和聽寫是 `service-not-allowed`，沒有網路是 `network`，其他才是 `no-speech`（網頁會再聽一次）。Mac 沒有麥克風時是 `audio-capture`，不會當掉。
+
 回音消除不夠的手機，再加**教練說話時不聽**：只接「暫停」「停」這種短指令，其他話不交給 AI。
 
 參考：[Android 音訊前處理規格（VOICE_COMMUNICATION 要有回音消除）](https://source.android.com/docs/core/audio/implement-pre-processing)、[AcousticEchoCanceler 沒有作用的討論（要 MODE_IN_COMMUNICATION，各機型不一）](https://kiwix.lema.org/stackoverflow.com_en_all_2023-11/questions/34676339/android-acousticechocanceler-not-working)、[Deepgram：先用手機自己的回音消除，太強會吃掉人聲](https://developers.deepgram.com/guides/deep-dives/audio-preprocessing-barge-in)。

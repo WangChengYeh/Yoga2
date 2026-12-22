@@ -47,6 +47,7 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * The local AI in native code (LiteRT-LM), for the page's window.__yoga2NativeLLM (llm-shim.js).
@@ -76,6 +77,11 @@ class NativeLLM(private val activity: MainActivity, private val webView: WebView
   @Volatile private var activeId = -1
   @Volatile private var activeSession: Session? = null
   private val cancelled = HashSet<Int>()
+  // Counts the page's loads and lettings-go. A load whose number is no longer the last one was left by its page (「回小鎮」
+  // while 2.6 GB came down): it ends at its next step instead of holding the worker, and loads no model for a page that is gone.
+  private val loads = AtomicInteger()
+  // The app is not in front: a load that ends with it did not crash the app.
+  @Volatile private var away = false
 
   // Gemini Nano: its status is read once in the background at start (checkStatus can take a moment).
   private var nano: GenerativeModel? = null
@@ -112,13 +118,19 @@ class NativeLLM(private val activity: MainActivity, private val webView: WebView
     val id = msg.optInt("id")
     when (msg.optString("cmd")) {
       "probe" -> reply(id, probe())
-      "load" -> worker.execute { load(id, msg) }
+      "load" -> { val mine = loads.incrementAndGet(); worker.execute { load(id, msg, mine) } }
       "pick" -> worker.execute { pick(id, msg) }
       "generate" -> worker.execute { generate(id, msg) }
       "cancel" -> cancel(msg.optInt("target"))
-      "unload" -> worker.execute { closeEngine() } // issue 1189: only during yoga; after a load under way
+      "unload" -> { loads.incrementAndGet(); worker.execute { closeEngine() } } // issue 1189: only during yoga; a load under way ends first, at its next step
+      "forget" -> prefs.edit().remove("failed").apply() // 「重試 AI 教練」: what failed before is tried again
     }
   }
+
+  /** The person closed or left the app: if a model is loading just now, that is no crash, so the marker goes (twice, and there was
+   *  no AI until the next version). A load begun while away leaves no marker either. */
+  fun leaving() { away = true; prefs.edit().remove("trying").commit() }
+  fun back() { away = false }
 
   // "remembered2": the choice made before the GPU was offered (always the CPU) is not reused.
   private val REMEMBERED = "remembered2"
@@ -151,7 +163,7 @@ class NativeLLM(private val activity: MainActivity, private val webView: WebView
   }
 
   // ---- load: try the candidates in the page's order ----
-  private fun load(id: Int, msg: JSONObject) {
+  private fun load(id: Int, msg: JSONObject, mine: Int) {
     closeEngine()
     val candidates = msg.optJSONArray("candidates") ?: JSONArray()
     val contextWindow = msg.optInt("contextWindow", 2048).coerceIn(1024, 4096)
@@ -162,6 +174,7 @@ class NativeLLM(private val activity: MainActivity, private val webView: WebView
     var needsOK = -1L
     val errors = ArrayList<String>()
     for (i in 0 until candidates.length()) {
+      if (loads.get() != mine) return fail(id, "LEFT", "the page let go of the AI")
       val c = candidates.getJSONObject(i)
       val name = c.getString("file"); val backendName = c.getString("backend")
       if (backendName == "system") {
@@ -179,15 +192,16 @@ class NativeLLM(private val activity: MainActivity, private val webView: WebView
       }
       val file = File(folder, name)
       if (!file.exists()) {
-        when (download(id, c, file, allowDownload)) {
+        when (download(id, c, file, allowDownload, mine)) {
           Download.DONE -> {}
           Download.NEEDS_OK -> { needsOK = maxOf(needsOK, c.optLong("bytes")); continue }
           Download.FAILED, Download.CANCELLED -> { errors += "$name: download failed"; continue }
         }
       }
+      if (loads.get() != mine) return fail(id, "LEFT", "the page let go of the AI")
       progress(id, 1.0, "載入 ${c.optString("label")}（${backendName.uppercase()}）…")
       val key = ModelMemory.failedKey(name, backendName, version)
-      prefs.edit().putString("trying", key).commit() // commit: must be on disk if the load kills the app
+      if (!away) prefs.edit().putString("trying", key).commit() // commit: must be on disk if the load kills the app
       try {
         val backend = when (backendName) {
           "npu" -> if (name.contains("Google_Tensor")) Backend.GOOGLE_TENSOR() else Backend.NPU(activity.applicationInfo.nativeLibraryDir)
@@ -266,7 +280,7 @@ class NativeLLM(private val activity: MainActivity, private val webView: WebView
   // while the app is in the background or closed (issue 213: 「即使app/web 被丟到背景，download 2G
   // LLM 不應該被中斷？至少app 要可以」); the phone shows its progress in the notifications. Asked
   // once: a download already started (the app was closed meanwhile) is waited for, not asked again.
-  private fun download(id: Int, c: JSONObject, file: File, allowDownload: Boolean): Download {
+  private fun download(id: Int, c: JSONObject, file: File, allowDownload: Boolean, mine: Int): Download {
     val url = c.optString("url").takeIf { it.startsWith("https://") } ?: return Download.FAILED
     val bytes = c.optLong("bytes"); val sha = c.optString("sha256"); val label = c.optString("label")
     val part = File(folder, file.name + ".part")
@@ -292,7 +306,9 @@ class NativeLLM(private val activity: MainActivity, private val webView: WebView
         val (status, done) = state(dm, job) ?: throw IllegalStateException("download $job is gone")
         if (status == DownloadManager.STATUS_SUCCESSFUL) break
         if (status == DownloadManager.STATUS_FAILED) { dm.remove(job); prefs.edit().remove(key).apply(); throw IllegalStateException("download failed") }
-        if (done - last >= 2_000_000 || last < 0) { last = done; progress(id, if (bytes > 0) done.toDouble() / bytes else 0.0, "下載 $label：${done / 1_000_000} / ${bytes / 1_000_000} MB（放到背景也會繼續）") }
+        if (loads.get() != mine) return Download.CANCELLED // the phone goes on with the download by itself; the next load finds it
+        // Every second that brought bytes: a slow line is not taken for a dead one (the page gives up after 3 minutes of silence).
+        if (done != last) { last = done; progress(id, if (bytes > 0) done.toDouble() / bytes else 0.0, "下載 $label：${done / 1_000_000} / ${bytes / 1_000_000} MB（放到背景也會繼續）") }
         Thread.sleep(1000)
       }
       prefs.edit().remove(key).apply()
@@ -481,7 +497,7 @@ class NativeLLM(private val activity: MainActivity, private val webView: WebView
     engine?.close(); engine = null; running = null
   }
 
-  fun release() { worker.execute { closeEngine(); nano?.close(); nano = null }; worker.shutdown() }
+  fun release() { loads.incrementAndGet(); worker.execute { closeEngine(); nano?.close(); nano = null }; worker.shutdown() }
 
   companion object {
     const val TAG = "Yoga2LLM"

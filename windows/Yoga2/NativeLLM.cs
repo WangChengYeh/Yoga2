@@ -33,6 +33,13 @@ sealed class NativeLLM
     IntPtr engine;
     int activeId = -1;
     IntPtr activeConversation;
+    /// Counts the page's loads and lettings-go. A load whose number is no longer the last one was left by its page (「回小鎮」 while
+    /// 2.6 GB came down): it ends at its next step instead of holding the queue, and loads no model for a page that is gone.
+    volatile int loads;
+    /// The download under way: it goes on when its load is left, and the next load finds it.
+    Task<(string, string)>? downloading;
+    string downloadingFile = "";
+    volatile int progressId;
     /// A self-test never downloads.
     public bool NeverDownload { get; set; }
 
@@ -41,9 +48,12 @@ sealed class NativeLLM
         this.core = core; this.owner = owner; this.folder = folder;
         stateFile = Path.Combine(folder, "..", "llm-state.json");
         // A load that killed the app last time: the marker is still there, so never try that again.
-        var state = State();
-        if (state["trying"] is JsonValue trying) { Failed(state).Add((string)trying!); state.Remove("trying"); Save(state); }
+        Change(state => { if (state["trying"] is JsonValue trying) { Failed(state).Add((string)trying!); state.Remove("trying"); } });
     }
+
+    /// The person closes the app: if a model is loading just now, that is no crash, so the marker goes (twice, and there was no
+    /// AI until the next version).
+    public void Leaving() { try { Change(state => state.Remove("trying")); } catch (IOException) { } }
 
     /// llm-shim.js after a `post` that goes to this app (prefixed so it is not a speech message).
     public static string PageScript(string shim) => "window.Yoga2LLMNative={post:s=>window.chrome.webview.postMessage('llm:'+s)};" + shim;
@@ -59,9 +69,12 @@ sealed class NativeLLM
         switch ((string?)msg["cmd"])
         {
             case "probe": Reply(id, Probe()); break;
-            case "load": _ = Run(() => Load(id, msg)); break;
+            case "load": { int mine = ++loads; _ = Run(() => Load(id, msg, mine)); break; }
             case "generate": _ = Run(() => Generate(id, msg)); break;
             case "cancel": Cancel((int?)msg["target"] ?? -1); break;
+            // Issue 1189: the AI is on only during yoga; a load under way ends first, at its next step.
+            case "unload": ++loads; _ = Run(() => { CloseEngine(); return Task.CompletedTask; }); break;
+            case "forget": Change(state => state.Remove("failed")); break; // 「重試 AI 教練」: what failed before is tried again
         }
     }
 
@@ -82,6 +95,9 @@ sealed class NativeLLM
         var bytes = System.Text.Encoding.UTF8.GetBytes(state.ToJsonString());
         stream.Write(bytes); stream.Flush(true); // on disk if the load kills the app
     }
+    /// Read, changed and written in one go: the page's thread and the load both do it.
+    void Change(Action<JsonObject> how) { lock (stateGate) { var state = State(); how(state); Save(state); } }
+    readonly object stateGate = new();
     static JsonArray Failed(JsonObject state) => state["failed"] as JsonArray ?? (JsonArray)(state["failed"] = new JsonArray());
 
     // ---- device facts for llm-choice.js ----
@@ -105,7 +121,7 @@ sealed class NativeLLM
     }
 
     // ---- load: try the candidates in the page's order ----
-    async Task Load(int id, JsonNode msg)
+    async Task Load(int id, JsonNode msg, int mine)
     {
         CloseEngine();
         var candidates = msg["candidates"] as JsonArray ?? new JsonArray();
@@ -115,19 +131,24 @@ sealed class NativeLLM
         var errors = new List<string>();
         foreach (var c in candidates)
         {
+            if (loads != mine) { Fail(id, "LEFT", "the page let go of the AI"); return; }
             string? name = (string?)c?["file"], backend = (string?)c?["backend"];
             if (c == null || name == null || backend == null || name != Path.GetFileName(name)) continue;
             string label = (string?)c["label"] ?? name, file = Path.Combine(folder, name);
             if (!File.Exists(file))
             {
                 if (!allowDownload) { Send(new JsonObject { ["id"] = id, ["type"] = "error", ["code"] = "MODEL_NEEDS_OK", ["message"] = "the model download needs the person's OK", ["bytes"] = (long?)c["bytes"] ?? 0 }); return; }
-                var (result, why) = await Download(id, c, file);
+                progressId = id;
+                if (downloading == null || downloading.IsCompleted || downloadingFile != file) { downloadingFile = file; downloading = Task.Run(() => Download(c, file)); }
+                while (!downloading.IsCompleted && loads == mine) await Task.WhenAny(downloading, Task.Delay(500));
+                if (loads != mine) { Fail(id, "LEFT", "the page let go of the AI"); return; }
+                var (result, why) = await downloading;
                 if (result == "declined") { Fail(id, "DOWNLOAD_DECLINED", "沒有下載 AI 模型；固定的語音指令仍可使用。"); return; }
                 if (result != "done") { errors.Add($"{name}: download failed ({why})"); continue; }
             }
             Progress(id, 1, $"載入 {label}（{backend.ToUpperInvariant()}）…");
             string key = $"{name}|{backend}|{version}";
-            var state = State(); state["trying"] = key; Save(state);
+            Change(state => state["trying"] = key);
             try
             {
                 Check(Lrt.litert_lm_engine_settings_create(file, backend, null, null, out var settings));
@@ -138,14 +159,14 @@ sealed class NativeLLM
                     Check(Lrt.litert_lm_engine_create(settings, out engine));
                 }
                 finally { if (settings != IntPtr.Zero) Lrt.litert_lm_engine_settings_delete(settings); }
-                state = State(); state.Remove("trying"); state["remembered"] = key; Save(state);
+                Change(state => { state.Remove("trying"); state["remembered"] = key; });
                 Reply(id, new JsonObject { ["file"] = name, ["backend"] = backend, ["contextWindow"] = contextWindow });
                 return;
             }
             catch (Exception e)
             {
                 engine = IntPtr.Zero;
-                state = State(); state.Remove("trying"); Failed(state).Add(key); Save(state);
+                Change(state => { state.Remove("trying"); Failed(state).Add(key); });
                 errors.Add($"{name} on {backend}: {e.Message}");
             }
         }
@@ -153,7 +174,7 @@ sealed class NativeLLM
     }
 
     // ---- download (with the person's OK; resumable; size and sha256 checked) ----
-    async Task<(string, string)> Download(int id, JsonNode c, string file)
+    async Task<(string, string)> Download(JsonNode c, string file)
     {
         string? url = (string?)c["url"]; long bytes = (long?)c["bytes"] ?? 0; string label = (string?)c["label"] ?? Path.GetFileName(file);
         if (url == null || !url.StartsWith("https://")) return ("failed", "no url");
@@ -174,18 +195,19 @@ sealed class NativeLLM
                     if (!resumed && !response.IsSuccessStatusCode) throw new IOException($"HTTP {(int)response.StatusCode}");
                     using var input = await response.Content.ReadAsStreamAsync();
                     using var output = new FileStream(part, resumed ? FileMode.Append : FileMode.Create, FileAccess.Write);
-                    var buffer = new byte[1 << 20]; long done = resumed ? have : 0, shown = done; int n;
+                    var buffer = new byte[1 << 20]; long done = resumed ? have : 0, told = 0; int n;
                     while ((n = await input.ReadAsync(buffer)) > 0)
                     {
                         await output.WriteAsync(buffer.AsMemory(0, n)); done += n;
-                        if (done - shown > 2_000_000) { shown = done; Progress(id, (double)done / bytes, $"下載 {label}：{done / 1_000_000} / {bytes / 1_000_000} MB"); }
+                        // Once a second while bytes come: a slow line is not taken for a dead one (the page gives up after 3 minutes of silence).
+                        if (Environment.TickCount64 - told >= 1000) { told = Environment.TickCount64; Progress(progressId, (double)done / bytes, $"下載 {label}：{done / 1_000_000} / {bytes / 1_000_000} MB"); }
                     }
                 }
                 catch (HttpRequestException) { }
                 catch (IOException) when (Size(part) < bytes) { }
             }
             if (Size(part) != bytes) throw new IOException($"size {Size(part)} != {bytes}");
-            Progress(id, 1, "檢查下載的檔案…");
+            Progress(progressId, 1, "檢查下載的檔案…");
             if ((string?)c["sha256"] is string sha && sha.Length > 0)
             {
                 using var stream = File.OpenRead(part);

@@ -24,11 +24,11 @@ test('issue 1189: shutting the AI off tells the app to let go of the model, in b
   worker.terminate(); assert.deepEqual(calls, ['unload']);
   createNativeWorker({ probe: async () => ({}) }, { manifest: async () => ({}) }).terminate(); // an older app without unload
   assert.match(read('android/app/src/main/assets/llm-shim.js'), /unload: \(\) => native\.post\(JSON\.stringify\(\{ cmd: 'unload', id: 0 \}\)\)/);
-  assert.match(read('android/app/src/main/java/io/github/wangchengyeh/yoga2/NativeLLM.kt'), /"unload" -> worker\.execute \{ closeEngine\(\) \}/);
+  assert.match(read('android/app/src/main/java/io/github/wangchengyeh/yoga2/NativeLLM.kt'), /"unload" -> \{[^\n]*worker\.execute \{ closeEngine\(\) \}/);
   const swift = read('mac/Yoga2/NativeLLM.swift');
   assert.match(swift, /"contextWindow": contextWindow, "bytes": bytes\]/);
   assert.match(read('android/app/src/main/java/io/github/wangchengyeh/yoga2/NativeLLM.kt'), /\.put\("bytes", file\.length\(\)\)/);
-  assert.match(swift, /case "unload": enqueue \{ self\.unload\(\) \}/);
+  assert.match(swift, /case "unload":[^\n]*enqueue \{ self\.unload\(\) \}/);
   assert.match(swift, /private func unload\(\) \{[^}]*active = nil[\s\S]*?engine = nil; running = nil/);
 });
 

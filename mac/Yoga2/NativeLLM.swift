@@ -45,6 +45,13 @@ final class NativeLLM: NSObject, WKScriptMessageHandler {
     private let lock = NSLock()
     /// One job at a time, like the Android worker thread.
     private var queue: Task<Void, Never>?
+    /// Counts the page's loads and lettings-go. A load whose number is no longer the last one was left by its page (「回小鎮」 while
+    /// 2.6 GB came down): it ends at its next step instead of holding the queue, and loads no model for a page that is gone.
+    private var loads = 0
+    private func nextLoad() -> Int { lock.withLock { loads += 1; return loads } }
+    private func left(_ mine: Int) -> Bool { lock.withLock { loads != mine } }
+    /// The app is in the background, and how often the person left it: a try they left in the middle says nothing about the model.
+    private var background = false, leavings = 0
 
     /// A self-test starts like a fresh install: no remembered failures, winner or crash marker.
     static func forgetFailures() {
@@ -76,6 +83,26 @@ final class NativeLLM: NSObject, WKScriptMessageHandler {
             self.enqueue { self.unload() }
         }
         #endif
+        // An app the person closes or leaves while a model loads did not crash: the marker goes, so it is not held against the
+        // model (twice, and there was no AI until the next version). iOS also refuses the GPU to an app in the background.
+        #if os(iOS)
+        let leaving = [UIApplication.didEnterBackgroundNotification, UIApplication.willTerminateNotification]
+        #else
+        let leaving = [NSApplication.willTerminateNotification]
+        #endif
+        for name in leaving {
+            NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                guard let self else { return }
+                self.lock.withLock { self.background = true; self.leavings += 1 }
+                self.defaults.removeObject(forKey: "llm.trying"); self.defaults.synchronize()
+            }
+        }
+        #if os(iOS)
+        NotificationCenter.default.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main) { [weak self] _ in
+            guard let self else { return }
+            self.lock.withLock { self.background = false }
+        }
+        #endif
         // A load that killed the app last time: the marker is still there, so never try that again.
         if let key = defaults.string(forKey: "llm.trying") { markFailed(key); defaults.removeObject(forKey: "llm.trying") }
     }
@@ -87,10 +114,11 @@ final class NativeLLM: NSObject, WKScriptMessageHandler {
         log.notice("page → \(msg["cmd"] as? String ?? "?", privacy: .public) \(id)")
         switch msg["cmd"] as? String {
         case "probe": reply(id, probe())
-        case "load": enqueue { await self.load(id, msg) }
+        case "load": let mine = nextLoad(); enqueue { await self.load(id, msg, mine) }
         case "generate": enqueue { await self.generate(id, msg) }
         case "cancel": cancel(msg["target"] as? Int ?? -1)
-        case "unload": enqueue { self.unload() } // issue 1189: only during yoga; after a load under way
+        case "unload": _ = nextLoad(); ModelDownload.shared.leave(); enqueue { self.unload() } // issue 1189: only during yoga; a load under way ends first, at its next step
+        case "forget": defaults.removeObject(forKey: "llm.failed") // 「重試 AI 教練」: what failed before is tried again
         default: break
         }
     }
@@ -127,14 +155,15 @@ final class NativeLLM: NSObject, WKScriptMessageHandler {
     }
 
     // ---- load: try the candidates in the page's order ----
-    private func load(_ id: Int, _ msg: [String: Any]) async {
+    private func load(_ id: Int, _ msg: [String: Any], _ mine: Int) async {
         engine = nil; running = nil
         let candidates = msg["candidates"] as? [[String: Any]] ?? []
         let contextWindow = min(max(msg["contextWindow"] as? Int ?? 2048, 1024), 4096)
         // The person pressed 「允許下載 AI 模型」 in the page (src/devices/ai/native.js): that is the OK, no second question here.
         allowDownload = (msg["allowDownload"] as? Bool) ?? ((msg["allowDownload"] as? NSNumber)?.boolValue ?? false)
-        var errors: [String] = []
+        var errors: [String] = [], interrupted = false
         for c in candidates {
+            if left(mine) { return fail(id, "LEFT", "the page let go of the AI") }
             guard let name = c["file"] as? String, let backendName = c["backend"] as? String else { continue }
             let label = c["label"] as? String ?? name
             if backendName == "system" {
@@ -142,7 +171,7 @@ final class NativeLLM: NSObject, WKScriptMessageHandler {
                 // Built in but still getting ready (the system downloads its own model): wait up to 2 minutes
                 // before Gemma 4, which would mean asking the person for a 2.6 GB download.
                 if !NativeLLM.skipSystem, SystemLLM.status()["status"] as? String == "notReady" {
-                    for second in 0..<120 where SystemLLM.status()["status"] as? String == "notReady" {
+                    for second in 0..<120 where !left(mine) && SystemLLM.status()["status"] as? String == "notReady" {
                         if second % 5 == 0 { progress(id, Double(second) / 120, "系統正在準備 \(label)…") }
                         try? await Task.sleep(nanoseconds: 1_000_000_000)
                     }
@@ -164,16 +193,18 @@ final class NativeLLM: NSObject, WKScriptMessageHandler {
                 errors.append("\(name): \(size / 1_000_000) MB does not fit in \(room / 1_000_000) MB left"); continue
             }
             if !FileManager.default.fileExists(atPath: file.path) {
-                switch await download(id, c, to: file) {
+                switch await download(id, c, to: file, mine) {
                 case .done: break
                 case .declined: return fail(id, "DOWNLOAD_DECLINED", "沒有下載 AI 模型；固定的語音指令仍可使用。")
                 case .failed(let why): errors.append("\(name): download failed (\(why))"); continue
                 }
             }
+            if left(mine) { return fail(id, "LEFT", "the page let go of the AI") }
             progress(id, 1, "載入 \(label)（\(backendName.uppercased())）…")
             log.notice("loading \(name, privacy: .public) on \(backendName, privacy: .public)")
             let key = "\(name)|\(backendName)|\(version)"
-            defaults.set(key, forKey: "llm.trying"); defaults.synchronize() // on disk if the load kills the app
+            let (behind, leftBefore) = lock.withLock { (background, leavings) }
+            if !behind { defaults.set(key, forKey: "llm.trying"); defaults.synchronize() } // on disk if the load kills the app
             do {
                 let config = try EngineConfig(modelPath: file.path, backend: backendName == "gpu" ? .gpu : .cpu(), maxNumTokens: contextWindow, cacheDir: NSTemporaryDirectory())
                 let e = Engine(engineConfig: config)
@@ -182,13 +213,14 @@ final class NativeLLM: NSObject, WKScriptMessageHandler {
                 log.notice("loaded \(name, privacy: .public) on \(backendName, privacy: .public)")
                 defaults.removeObject(forKey: "llm.trying")
                 // A pass that skips the system AI (self-test) must not make Gemma the app's choice.
-                if !NativeLLM.skipSystem { defaults.set("\(name)|\(backendName)|\(version)", forKey: "llm.remembered") }
+                // Nor the CPU after the GPU was refused only because the person was away.
+                if !NativeLLM.skipSystem, !interrupted { defaults.set("\(name)|\(backendName)|\(version)", forKey: "llm.remembered") }
                 // bytes: the file's own size, so the page's graphics-card ledger knows it for any file (issue 1189).
                 let bytes = (try? FileManager.default.attributesOfItem(atPath: file.path)[.size] as? Int) ?? 0
                 return reply(id, ["file": name, "backend": backendName, "contextWindow": contextWindow, "bytes": bytes])
             } catch {
                 defaults.removeObject(forKey: "llm.trying")
-                markFailed(key)
+                if behind || lock.withLock({ leavings != leftBefore }) { interrupted = true } else { markFailed(key) }
                 errors.append("\(name) on \(backendName): \(error)")
                 log.error("load failed: \(name, privacy: .public) on \(backendName, privacy: .public): \(String(describing: error), privacy: .public)")
             }
@@ -200,7 +232,7 @@ final class NativeLLM: NSObject, WKScriptMessageHandler {
     private enum Download { case done, declined, failed(String) }
     private var allowDownload = false
 
-    private func download(_ id: Int, _ c: [String: Any], to file: URL) async -> Download {
+    private func download(_ id: Int, _ c: [String: Any], to file: URL, _ mine: Int) async -> Download {
         guard let urlText = c["url"] as? String, urlText.hasPrefix("https://"), let url = URL(string: urlText) else { return .failed("no url") }
         let bytes = (c["bytes"] as? NSNumber)?.int64Value ?? 0
         let label = c["label"] as? String ?? file.lastPathComponent
@@ -215,18 +247,22 @@ final class NativeLLM: NSObject, WKScriptMessageHandler {
         do {
             if !FileManager.default.fileExists(atPath: part.path) { FileManager.default.createFile(atPath: part.path, contents: nil) }
             excludeFromBackup(part)
-            var tries = 0, shown: Int64 = 0
+            var tries = 0, told = Date.distantPast
             while size(part) < bytes, tries < 5 {
+                if left(mine) { return .failed("left") } // what is under way goes on by itself (ModelDownload)
                 tries += 1
-                if let error = await ModelDownload.shared.fetch(url, into: part, progress: { [weak self] done in
-                    guard done - shown > 2_000_000 else { return }
-                    shown = done
+                if let error = await ModelDownload.shared.fetch(url, into: part, left: { [weak self] in self?.left(mine) ?? true }, progress: { [weak self] done in
+                    // Once a second while bytes come: a slow line is not taken for a dead one (the page gives up after 3 minutes of silence).
+                    guard Date().timeIntervalSince(told) >= 1 else { return }
+                    told = Date()
                     self?.progress(id, Double(done) / Double(bytes), "下載 \(label)：\(done / 1_000_000) / \(bytes / 1_000_000) MB（離開 App 也會繼續下載）")
                 }) {
+                    if left(mine) { return .failed("left") }
                     log.error("download try \(tries): \(String(describing: error), privacy: .public)")
                     try? await Task.sleep(nanoseconds: 3_000_000_000)
                 }
             }
+            if left(mine) { return .failed("left") } // the check of the whole file waits for the next load
             guard size(part) == bytes else { throw NSError(domain: "size \(size(part)) != \(bytes)", code: 0) }
             progress(id, 1, "檢查下載的檔案…")
             if let sha = c["sha256"] as? String, !sha.isEmpty, try sha256(part) != sha {
@@ -361,11 +397,12 @@ final class ModelDownload: NSObject, URLSessionDownloadDelegate {
     private static func resumeFile(_ part: URL) -> URL { part.appendingPathExtension("resume") }
 
     /// Downloads the rest of url onto part. Returns nil when that piece arrived, or the error.
-    func fetch(_ url: URL, into part: URL, progress: @escaping (Int64) -> Void) async -> Error? {
+    func fetch(_ url: URL, into part: URL, left: @escaping () -> Bool, progress: @escaping (Int64) -> Void) async -> Error? {
         let key = part.path
         let running = await session.allTasks.first { $0.taskDescription == key && $0.state == .running }
         return await withCheckedContinuation { done in
             lock.lock(); waiters[key] = done; watchers[key] = progress; lock.unlock()
+            if left() { return leave() } // let go of between the question and here
             if running != nil { return } // already going (started before the app was closed): wait for it
             let have = ModelDownload.size(part)
             let task: URLSessionDownloadTask
@@ -381,6 +418,13 @@ final class ModelDownload: NSObject, URLSessionDownloadDelegate {
             lock.lock(); starts[task.taskIdentifier] = have; lock.unlock()
             task.resume()
         }
+    }
+
+    /// The page let go of the AI: whoever waits for a download stops waiting. The download itself goes on, and the next
+    /// load finds it running (fetch) or finished.
+    func leave() {
+        lock.lock(); let waiting = Array(waiters.values); waiters = [:]; watchers = [:]; lock.unlock()
+        for waiter in waiting { waiter.resume(returning: CancellationError()) }
     }
 
     func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didWriteData _: Int64, totalBytesWritten: Int64, totalBytesExpectedToWrite _: Int64) {

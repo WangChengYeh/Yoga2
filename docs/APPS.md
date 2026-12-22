@@ -62,7 +62,17 @@
     checksum checked) through P/Invoke, GPU then CPU; GitHub Actions runs it on the CPU with
     the model put in the models folder (no GPU there).
   - A load that kills the app is remembered (a marker written before loading) and that
-    file and backend are not tried again until the app is updated.
+    file and backend are not tried again until the app is updated, or the person presses
+    「重試 AI 教練」 (`forget`). An app the person closes or leaves while a model loads did not
+    crash: the marker is taken away as it goes (`leaving` in each `NativeLLM`), and on the iPhone a
+    try that failed while the app was in the background is not held against the model.
+  - The page can let go of the AI at any time (`unload`: the town, a show). A load under way then ends
+    at its next step and loads no model; the download itself goes on, and the next load finds it.
+    While it comes down the app tells the page about once a second (the page gives up after three
+    minutes without a word).
+  - 「從本機檔案載入模型」 is offered only where the app has a picker for it (`window.__yoga2LLMPicks`:
+    Android). On the others the file goes into the folder below by hand.
+    `tests/app-bridges.test.js` checks that each app takes every command the page can send.
 - **Only the model is downloaded after install.** Everything else (page, 3D, pose model,
   LiteRT-LM library and its WebAssembly, `dist/vendor/litert-lm`) is inside the app.
 - **A model file put in by hand is used first**, read in place, never downloaded:
@@ -94,7 +104,10 @@ All four apps behave the same:
 - Open in full screen. Camera and voice are asked for when the first lesson starts (or their buttons), then remembered.
   On Android the questions come one at a time, each answered by its own request (`PermissionQueue.java`,
   issue 1658); listening waits for the microphone's answer, and one refused is not asked again in that run
-  (the page leads to the settings).
+  (the page leads to the settings). On the iPhone and the Mac the page is told the round has started while the
+  system asks, so its 12 s check does not end it; a round the page ended meanwhile stays ended.
+- The page's process ended (no memory, a crash): the page is shown again (iPhone, Windows: loaded again; Android: the
+  screen is made again, but not twice within 10 s; the Mac's WebKit does it by itself).
 - Speech recognition comes from the system (macOS, Android, Windows). A small
   page script (`android/app/src/main/assets/speech-shim.js`, the one copy all
   four apps use; Mac and iPhone load it behind their WebKit message handler)
@@ -206,7 +219,7 @@ the person's own machine.
 3. `mac/sign.sh app-store` → `.pkg` → upload with Transporter; or
    `mac/sign.sh developer-id` (signs, notarizes, staples).
 4. The app runs in the App Sandbox (`mac/Yoga2.entitlements`: camera,
-   microphone, local server, Downloads).
+   microphone, local server, Downloads, reading a file the person picks).
 
 **Google Play** (Play Console, USD 25 once)
 

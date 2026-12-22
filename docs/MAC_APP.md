@@ -21,6 +21,8 @@ It then runs offline.
   (`LocalServer.swift`). The AI runs natively (`NativeLLM.swift`, LiteRT-LM); the model it
   downloads stays in the `models` folder of the app's Application Support (`main.swift`) across launches.
 
+- A course pack or a coach's GLB is picked in macOS's own file panel (`main.swift`, `runOpenPanelWith`).
+
 ## Build
 
 ```sh
