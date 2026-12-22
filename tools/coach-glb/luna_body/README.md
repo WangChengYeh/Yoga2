@@ -18,3 +18,11 @@ teeth, lips, skeleton, morph targets, materials and triangle count stay byte-ide
 | 7 | `armcheck.py` | Python port of tests/helpers/arms.js: girth L 23.9 / R 23.4 cm, forearm 0.836 / 0.794, largest bump 2.1 mm |
 
 Needs python3 with numpy, scipy and Pillow.
+
+## In the record's order (issue 1534: the lip sheet is the last step)
+
+From the source the order is `... one_sided.py && sh luna_body/build.sh && seam_paint.py && weld_seam.py && lip_patch.py`.
+From the shipped 0.19.156 file, `sh from_shipped.sh luna-v2.glb out.glb` does the same: `build.sh`, then
+`strip_lip_patch.py` (the old sheet out), `seam_paint.py ... Body` (the head is unchanged and its seams were painted
+before, so its texture keeps its bytes), `weld_seam.py`, and `lip_patch.py` last. `NO_LIP=1` stops before the lip sheet
+(for a machine without opencv); that file's SHA-256 is `f55ec6005e2989b6f4807dea8a444ab7cf86ed0fe53d312553202e2d03ea9369`.
