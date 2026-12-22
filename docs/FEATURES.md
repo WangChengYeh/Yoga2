@@ -78,7 +78,7 @@
 | 即時遊戲：手指左右拖或方向鍵控制她 | `src/flow/live-game.js`、`src/devices/touch/live-input.js` | 內建的樓都沒有用；只有玩家蓋的樓，所以 App 沒有 | MODULES.md | 這兩個檔：缺（CI `test:building-api` 只測範例樓自己的遊戲） |
 | 表演完在原地鋪瑜伽墊上課；看不到她就換到場地的墊子 | `src/flow/play-levels.js`、`src/flow/place-behind.js` | 一樣 | PLAY_LEVELS.md | `lesson-spot`、`place-behind`、`practice-mat` |
 | 過關：在鏡頭和像教練的平均、「下一關」「再一次」；進度記在裝置上，全部的關都可以直接去 | `src/flow/level-panel.js`、`src/flow/level-progress.js` | 一樣 | PLAY_LEVELS.md | `play-levels-state`、`levels`；完整「the lesson ends in the result」 |
-| 回地圖：右上按鈕（或說「離開」），從那棟樓的門口出來；門還在開、表演剛結束時也可以 | `src/flow/way-out.js`、`src/flow/play-levels.js` | 一樣 | PLAY_LEVELS.md | `way-out`、`level-flow`；完整「回地圖」 |
+| 回地圖：右上按鈕（或說「離開」），從那棟樓的門口出來；門還在開、表演剛結束時也可以 | `src/flow/way-out.js`、`src/flow/play-levels.js` | 一樣 | PLAY_LEVELS.md | `way-out`、`level-flow`、`leaving-a-show`；完整「回地圖」 |
 
 ## 5. 教練和課程
 
@@ -182,7 +182,7 @@ AI 可以選的指令是 `voice-controls.js` 的 `AI_COMMANDS`（32 個，含十
 | 綁定新手機：6 位數綁定碼 | `src/flow/my-buildings.js`、`src/devices/net/player.js` | 只有網頁版 | README.md、report-server/README.md | `my-buildings` |
 | 寵物店：上傳寵物照片（最多 4 隻）；小鎮的三隻貓、一隻柴犬；不帶 | `src/flow/my-pets.js`、`pet-shop.js` | 上傳照片只有網頁版；App 只有小鎮的 | README.md、MODULES.md | `pets`、`my-buildings` |
 | 從鐵塔拍整個城市的照片，存照片 | `src/flow/photo.js` | 手機網頁、iPhone：分享選單；Android：「下載」；電腦：下載 | RULES.md | `photo`、`save-file`；完整 1333、1377 |
-| 換教練 GLB：選自己的模型，先檢查再換上；還原 Luna | `src/coach/model/coach-glb.js`、`glb-file.js` | 一樣，只存在裝置上 | GLB_IMPORT.md | `coach-glb`、`glb-upload`、`store-local-import` |
+| 換教練 GLB：選自己的模型，先檢查再換上（表演中選的，表演結束才換）；還原 Luna | `src/coach/model/coach-glb.js`、`glb-file.js` | 一樣，只存在裝置上 | GLB_IMPORT.md | `coach-glb`、`glb-upload`、`store-local-import` |
 | 課程包：上傳、貼上、下載範本、複製範本、下載、移除、還原 | `src/flow/pack-panel.js`、`src/courses/pack.js` | 一樣，只存在裝置上（Mac 用 macOS 的選檔案畫面） | src/courses/README.md、course-packs/README.md | `course-pack`、`pack-in-use`、`store-local-import`；移除、還原、複製的畫面：缺 |
 
 ## 10. ⋯ 選單，每一項

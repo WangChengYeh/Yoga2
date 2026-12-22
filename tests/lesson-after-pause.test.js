@@ -144,6 +144,17 @@ test('issue 1572: 「下一個」 where there is no lesson (the town, a room) sa
   at.play.showing = () => null; h.ask('下一個'); assert.ok(h.state.time > 0, 'a level\'s lesson: its next movement'); h.speak();
 });
 
+// 「回地圖」 said over the announcer's line: the line was said again in the town, over 「好，回到關卡地圖」, which was cut a moment later when the level's course was put away.
+test('issue 1843: 「回地圖」 in a show: her answer is heard to its end, the show\'s line is neither said again nor left on the hint line', t => {
+  let where = 'show'; const level = g => s => { if (s.name !== 'back_to_map') return null; g().panel.linesOver(); where = null; return '好，回到關卡地圖。'; };
+  const h = app(t, { play: g => ({ setMode() {}, active: () => true, run: () => null, speech() {}, level: level(g), levels: () => [], inLevel: () => where !== null, showing: () => where }) }); h.panel.enableListening();
+  h.panel.sayInTurn('女子摔角冠軍賽。'); h.panel.sayInTurn('第一回合。'); h.begin(); h.heard('回地圖', true); h.begin(); assert.equal(h.saying, '好，回到關卡地圖。');
+  h.dispatch({ type: 'pause', by: 'level-leave' }); h.dispatch({ type: 'seek', time: 0, pause: true, by: 'level-leave' }); assert.equal(h.saying, '好，回到關卡地圖。', 'the course put away does not cut it'); h.end(); h.pass(8000);
+  assert.equal(h.said.filter(u => u.text === '女子摔角冠軍賽。').length, 1); assert.equal(h.said.some(u => u.text === '第一回合。'), false);
+  h.panel.sayInTurn('擂台開始。'); h.begin(); assert.equal(h.element('voice-reply').textContent, '擂台開始。'); h.panel.linesOver(); assert.equal(h.saying, null, 'by the button: she stops'); assert.equal(h.element('voice-reply').textContent, '');
+  const app_ = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8'); assert.match(app_, /type: 'pause', by: 'level-leave' \}\);[^\n]*type: 'seek', time: 0, pause: true, by: 'level-leave' \}\)/);
+});
+
 test('issue 1572: 「開始」, 「繼續」, 「再一次」, 「從頭開始」 in the town: no lesson is there to go on with, and she says so', t => {
   const at = {}, h = app(t, { play: g => (at.play = town(g)) }); at.play.setMode(true);
   for (const text of ['開始', '繼續', '好了我們繼續上課', '再一次', '從頭開始']) { h.ask(text); assert.match(h.element('voice-reply').textContent, /現在沒有在上課.*「回瑜伽館」/, text); h.speak(); h.pass(13000); assert.deepEqual([h.state.time, h.state.playing], [0, false], text); }

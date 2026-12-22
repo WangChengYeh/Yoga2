@@ -90,9 +90,9 @@ export function setupVoicePanel({ onListenOff=()=>{} /* said 「停止聆聽」:
   // owed: a conversation paused the lesson and it has not been given back yet. A second conversation that starts
   // before then (another sound) takes the debt over: it found the lesson paused and used to think it had not been
   // playing, so the lesson never came back (the full test's third run, 2026-12-14).
-  let resumeTimer=null,stuckTimer=null,owed=false;
+  let resumeTimer=null,stuckTimer=null,owed=false,lineSaid=''; // lineSaid: the last of her own lines
   // What she says on her own, one line after the other (lines.js).
-  const lines=createLines({speak:text=>{$('voice-reply').textContent=text;session.speak(text,{kind:'reply'});},busy:()=>session.speaking?'speaking':Boolean(session.utterance||session.speechKind||session.retrying),current:()=>session.sentence,cut:()=>session.cutSentence,stop:()=>session.cancelSpeech('reply'),hidden:()=>document.hidden});
+  const lines=createLines({speak:text=>{lineSaid=text;$('voice-reply').textContent=text;session.speak(text,{kind:'reply'});},busy:()=>session.speaking?'speaking':Boolean(session.utterance||session.speechKind||session.retrying),current:()=>session.sentence,cut:()=>session.cutSentence,stop:()=>session.cancelSpeech('reply'),hidden:()=>document.hidden});
   const clearResume=()=>{clearTimeout(resumeTimer);resumeTimer=null;};
   function resumeLesson(by){owed=false;clearTimeout(stuckTimer);stuckTimer=null;if(!conversation&&!document.hidden&&getState().ready&&!getState().playing)conversationDispatch({type:'play',by});}
   function beginConversation(){
@@ -385,7 +385,7 @@ export function setupVoicePanel({ onListenOff=()=>{} /* said 「停止聆聽」:
     playbackChanged(action){
       // Out to the town: the lesson is left, also when a conversation had stopped it and it was to go on after the answer
       // (it came back in the town). What she is saying about it goes on.
-      const left=action.by==='play-mode';
+      const left=action.by==='play-mode'||action.by==='level-leave';
       if(left){if(conversation)conversation.resume=false;clearResume();clearTimeout(stuckTimer);stuckTimer=null;owed=false;}
       // Not the person's: the pause stopping the lesson and giving it back (pause-parts.js).
       if(!managedPlayback&&!answering&&action.by!=='pause'&&!(left&&!narrator.running)&&['pause','toggle','play','seek','restart','repeat'].includes(action.type)){
@@ -404,6 +404,8 @@ export function setupVoicePanel({ onListenOff=()=>{} /* said 「停止聆聽」:
     // Her own lines (lines.js) wait under every pause, the person talking too: they are not an answer.
     holdLines(){lines.hold();},
     goLines(){lines.go();},
+    /** Whom her lines were for is gone (a show left, skipped or over): nothing of them is said any more, nor stays on the hint line. An answer goes on. */
+    linesOver(){lines.clear({stop:true});if(lineSaid&&$('voice-reply').textContent===lineSaid)$('voice-reply').textContent='';lineSaid='';},
     get hushed(){return hushed;},
     // A show begins: her lesson talk (cues, hints, a greeting) stops; she keeps listening (rule 1) and can still be told things.
     quiet(){lines.clear();cancelWelcome();narrator.suspend();hintSpeech?.stop();session.cancelSpeech();},
