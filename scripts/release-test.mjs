@@ -265,6 +265,37 @@ try {
     const cue = await page(`const v = new URL(document.querySelector('script[src*="app.js?v="]').src), m = await import(new URL('./coach/lesson/panel.js' + v.search, v).href); return { line: m.SAFETY_LINE, shown: document.getElementById('phase-cue')?.textContent || '' };`);
     check('issue 1575: the lesson panel has the not-medical-advice line before the lesson starts', /不是醫療建議/.test(cue.line), cue);
   }
+  { // #1669: the 0.19.112 review's issues (#1585–#1600, #1627–#1637) as a person meets them on the web page.
+    // Issue 1597: the page starts without jsDelivr (three.js, MediaPipe and html2canvas come from vendor/).
+    const cdn = fullRequests.filter((r) => /cdn\.jsdelivr\.net/.test(r.url)).map((r) => r.url);
+    check('issue 1597: nothing is asked of jsDelivr; the libraries come from the site itself', cdn.length === 0, cdn.slice(0, 3));
+    // Issue 1598: the text follows the reader's size (rem from a 100 % root) and the page can be zoomed.
+    const i1598 = await page(`const root=document.documentElement,was=root.style.fontSize,e=[...document.querySelectorAll('.view-tools button, #stage-hint, .stage-hint')].find(x=>x.getClientRects().length);
+      const meta=document.querySelector('meta[name=viewport]')?.content||'',size=()=>e?parseFloat(getComputedStyle(e).fontSize):0,a=size();root.style.fontSize='20px';await sleep(100);const b=size();root.style.fontSize=was;await sleep(100);
+      return {meta,what:e&&(e.id||e.className),a,b,back:size()};`);
+    check('issue 1598: a bigger reader size makes the words bigger; the page may be zoomed', i1598.a > 0 && i1598.b / i1598.a > 1.15 && i1598.back === i1598.a && !/maximum-scale|user-scalable=no/.test(i1598.meta), i1598);
+    // Issue 1599: the buttons on the screen are 44 px at least.
+    const i1599 = await page(`return [...document.querySelectorAll('.studio-actions button, .view-tools button')].filter(b=>b.getClientRects().length).map(b=>({id:b.id||b.textContent.trim().slice(0,8),h:Math.round(b.getBoundingClientRect().height)}));`);
+    check('issue 1599: every button in the top bar is at least 44 px high (the view buttons too)', i1599.length > 0 && i1599.every((b) => b.h >= 44), i1599);
+    // Issue 1600: 「減少動態效果」 on the phone: what moves on the page jumps, it does not slide.
+    // The scene fade (.level-fade, 0.25 s) is measured with and without it: without, it slides; with, it jumps.
+    const fade = `const e=document.querySelector('.level-fade');await sleep(100);return {reduce:matchMedia('(prefers-reduced-motion: reduce)').matches,transition:e&&getComputedStyle(e).transitionDuration};`;
+    const i1600a = await page(fade);
+    await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+    const i1600 = await page(fade);
+    await send('Emulation.setEmulatedMedia', { features: [] });
+    check('issue 1600: with 減少動態效果 the page knows it and the scene fade jumps instead of sliding', !i1600a.reduce && parseFloat(i1600a.transition) >= 0.1 && i1600.reduce && parseFloat(i1600.transition) < 0.01, { without: i1600a, with: i1600 });
+    // Not a browser step here, and where each is tested instead:
+    //  1585 controls under the full-screen 3D: npm run test:settings-layout (every menu button can be pressed), tests/fullscreen-tools.test.js.
+    //  1586 a 6 GB iPhone's memory: a phone's, tests/native-llm.test.js.   1587 the camera after a pose error: tests/camera-session.test.js.
+    //  1588 a refused permission: refusing in this Chrome would refuse it for every later check; tests/permission-help.test.js runs the flow (#1707).
+    //  1589 iPad and the oldest iPhone: devices (Avatar agent).   1590 a cancelled AI answer: no AI model here, tests/litert-web.test.js.
+    //  1591/1592 diagnostics and the face model's pace: tests/runtime-log.test.js, tests/face-when-listening.test.js.
+    //  1593 a phone's shadow size: the renderer's settings, tests/shadow-quality.test.js.   1594 per-frame objects: not seen from outside.
+    //  1595 network timeouts, 1596 the model's sha256: tests/net-timeout.test.js, tests/model-sha256.test.js (no model download here).
+    //  1627–1637 the Android app's voice, echo, audio focus and WebView: the Android app only (Agent 2), tests/android-voice.test.js,
+    //  tests/app-shims.test.js, tests/pcm-ring.test.js, tests/phone-call.test.js, tests/speech-length-android.test.js, tests/own-mic-retry.test.js.
+  }
   // 「完美骨架的每段長度…要記錄，好debugging」: the shipped comparison logs each limb once a second, for the debug bundle.
   const iLen = await page(`const v = new URL(document.querySelector('script[src*="app.js?v="]').src), m = await import(new URL('./coach/watch/pose-compare.js' + v.search, v).href);
     const P = {0:[.5,.08],11:[.42,.18],12:[.58,.18],13:[.40,.34],14:[.60,.34],15:[.41,.50],16:[.59,.50],19:[.41,.56],20:[.59,.56],23:[.45,.48],24:[.55,.48],25:[.45,.68],26:[.55,.68],27:[.45,.88],28:[.55,.88],31:[.43,.92],32:[.57,.92]};
@@ -367,10 +398,15 @@ try {
     return s&&{l:P[11][1]-s.arms.left[1],r:P[12][1]-s.arms.right[1],neck:Math.sign(side(P[0]))*side(P[33])};`);
   check('issue 285: coach skeleton shoulders above the arm joints, neck above the shoulders', i285 && i285.l > .03 && i285.r > .03 && i285.neck > .02, i285);
   // Issue 219: the 聲音 button is the person's: off, remembered, back on.
-  const i219b = await page(`${H} const b=document.getElementById('sound-toggle'); const st=()=>({pressed:b.getAttribute('aria-pressed'),text:b.textContent.trim(),kept:localStorage.getItem('yoga2.sound.wish.v1')});
-    const before=st(); b.click(); await sleep(300); const off=st(); b.click(); await sleep(300); return {before,off,on:st()};`);
-  // The wish is the text and what is kept; before any tap the button may carry the 「not unlocked yet」 mark (#1588), so not pressed.
-  check('issue 219: 聲音 button turns sound off (remembered) and back on', i219b.before.text === '聲音：開' && i219b.off.text === '聲音：關' && i219b.off.pressed === 'false' && i219b.off.kept === 'off' && i219b.on.pressed === 'true', i219b);
+  // Issue 219 / #1712: the 聲音 button is the person's: off, remembered, back on. Its aria-pressed has one writer
+  // (flow/default-media.js): pressed is 「on」 (the wish, and sound not refused); off is never pressed. Each step waits
+  // for the button to settle, not a fixed 300 ms (the last writer used to win, so a fixed wait read either).
+  const i219b = await page(`${H} const b=document.getElementById('sound-toggle'); const st=()=>({pressed:b.getAttribute('aria-pressed'),look:b.dataset.look,text:b.textContent.trim(),kept:localStorage.getItem('yoga2.sound.wish.v1')});
+    const settled=s=>s.pressed===String(s.look==='on');
+    const before=st(); b.click(); await until(()=>{const s=st();return s.text==='聲音：關'&&settled(s);},3000); const off=st();
+    b.click(); await until(()=>{const s=st();return s.text==='聲音：開'&&settled(s);},3000); return {before,off,on:st()};`);
+  const i219ok = (s) => s.pressed === String(s.look === 'on');
+  check('issue 219: 聲音 button turns sound off (remembered) and back on; pressed follows its one look (#1712)', i219b.before.text === '聲音：開' && i219b.off.text === '聲音：關' && i219b.off.look === 'off' && i219b.off.pressed === 'false' && i219b.off.kept === 'off' && i219b.on.text === '聲音：開' && i219b.on.look !== 'off' && i219ok(i219b.before) && i219ok(i219b.on), i219b);
   // Issue 241 (in the hall): the wheel / pinch zooms the coach view, a double tap puts it back.
   const box = await page(`const r=document.querySelector('#viewport canvas').getBoundingClientRect(); return {x:r.left+r.width/2,y:r.top+r.height/2};`);
   // Closer than her whole body is allowed, to twice as close (the person, 2026-12-14: 「都可以再zoom in 一點，之前是怕圖不漂亮」;
