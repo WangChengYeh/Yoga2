@@ -10,6 +10,9 @@
 import * as THREE from 'three';
 
 const EVERY = 500, SIDE = 1024, KEEP = 64e6, SLICE = 12; // ms between looks; the largest side; bytes in all; ms a look may take
+// A picture is read STRIP rows at a time, a look as many as its SLICE holds, the rest on the next frames: one 1024² picture read
+// in one go took far past its slice on the Android phone (0.20.3 sound check: 2.2 s of a level's first 10 s, a 2.6 s stall).
+export const STRIP = 64;
 
 /** renderer(): the 3D's renderer, for the rooms' light. */
 export function createDrawnPictures({ renderer = () => null, now = () => globalThis.performance.now(), everyMs = EVERY, keepBytes = KEEP,
@@ -19,17 +22,36 @@ export function createDrawnPictures({ renderer = () => null, now = () => globalT
   // A decoded picture: an ImageBitmap (it can be closed) or an <img>.
   const isFile = image => Boolean(image) && !isCanvas(image) && (typeof image.close === 'function' || image.tagName === 'IMG');
   const forget = event => { const k = kept.get(event.target); if (k) { bytes -= k.data?.data.length || 0; kept.delete(event.target); } };
-  function save(texture) {
+  // → false while it is part read (the rest on the next looks).
+  function save(texture, deadline = Infinity) {
     const { image } = texture, had = kept.get(texture);
     if (!had) { kept.set(texture, { data: null, version: -1, seen: texture.version }); texture.addEventListener('dispose', forget); }
     const k = kept.get(texture), { width, height } = image, size = width * height * 4;
     // One drawn over and over (a clock) is kept once it has stood still from one look to the next.
-    const still = k.seen === texture.version; k.seen = texture.version; if (k.data && !still) return;
-    if (!(size > 0) || Math.max(width, height) > SIDE * 2 || size > SIDE * SIDE * 4 || bytes - (k.data?.data.length || 0) + size > keepBytes) return;
-    try { const data = (isFile(image) ? copy(image) : image).getContext('2d')?.getImageData(0, 0, width, height); if (!data) return; bytes += size - (k.data?.data.length || 0); k.data = data; k.version = texture.version; } catch { /* a picture from elsewhere may not be read */ k.version = texture.version; }
+    const still = k.seen === texture.version; k.seen = texture.version; if (k.data && !still) return true;
+    if (!(size > 0) || Math.max(width, height) > SIDE * 2 || size > SIDE * SIDE * 4 || bytes - (k.data?.data.length || 0) + size > keepBytes) return true;
+    try {
+      // Begun again when the picture changed meanwhile.
+      if (!k.work || k.work.version !== texture.version) k.work = { version: texture.version, row: 0, data: null };
+      const w = k.work;
+      while (w.row < height) {
+        const rows = Math.min(STRIP, height - w.row), part = strip(image, w.row, rows); if (!part) { k.work = null; return true; }
+        if (rows === height) w.data = part; // the whole picture in one strip
+        else { w.data ||= blank(width, height); w.data.data.set(part.data.subarray(0, width * rows * 4), w.row * width * 4); }
+        w.row += rows;
+        if (w.row < height && now() > deadline) return false;
+      }
+      bytes += size - (k.data?.data.length || 0); k.data = w.data; k.version = texture.version; k.work = null;
+    } catch { /* a picture from elsewhere may not be read */ k.version = texture.version; k.work = null; }
+    return true;
   }
-  // A file's picture read through a canvas of its size (it never changes: read once).
-  function copy(image) { const c = makeCanvas(image.width, image.height); c.getContext('2d').drawImage(image, 0, 0); return c; }
+  // rows of a picture from row on: a drawn one from its own canvas, a file's through a canvas of the strip's size (read once).
+  function strip(image, row, rows) {
+    const { width } = image;
+    if (!isFile(image)) return image.getContext('2d')?.getImageData(0, row, width, rows);
+    const c = makeCanvas(width, rows); c.getContext('2d').drawImage(image, 0, row, width, rows, 0, 0, width, rows); return c.getContext('2d').getImageData(0, 0, width, rows);
+  }
+  const blank = (width, height) => (typeof globalThis.ImageData === 'function' ? new globalThis.ImageData(width, height) : { width, height, data: new Uint8ClampedArray(width * height * 4) });
   function saveLight(texture) {
     const target = texture?.renderTarget, r = renderer(); if (!target || lights.has(texture) || !r || texture.type !== THREE.HalfFloatType || texture.format !== THREE.RGBAFormat) return;
     const data = new Uint16Array(target.width * target.height * 4); lights.set(texture, null); if (bytes + data.byteLength > keepBytes) return;
@@ -57,7 +79,7 @@ export function createDrawnPictures({ renderer = () => null, now = () => globalT
     /** Each frame: now and then whatever is new in the scene is kept. all: everything, at once (before the AI is loaded). */
     look(scene, { all = false } = {}) {
       const start = now(); if (!all && start < next) return; next = start + everyMs; saveLight(scene.environment);
-      for (const texture of pictures(scene)) { const k = kept.get(texture); if (k && k.version === texture.version) continue; save(texture); if (!all && now() - start > SLICE) { next = 0; return; } }
+      for (const texture of pictures(scene)) { const k = kept.get(texture); if (k && k.version === texture.version) continue; save(texture, all ? Infinity : start + SLICE); if (!all && now() - start > SLICE) { next = 0; return; } }
     },
     /** The graphics memory came back: every kept picture on its canvas again. → how many. */
     restore() {
