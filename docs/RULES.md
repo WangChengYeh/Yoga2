@@ -63,5 +63,5 @@
 
 | 事情 | 唯一的規則 | 規則在哪 | 各個地方只給什麼 | 測試 |
 |---|---|---|---|---|
-| **自訂內容（玩家自己的造型、寵物照片、建築）** | 只有網頁版有。四個商店 App（iPhone、Android、Mac、Windows）只有 App 本身帶的：不問、不抓、不載入玩家做的東西，也不連主機的 `/api/outfit`、`/api/pet`、`/api/building`、`/api/player`；新的建築跟著 App 更新來（人 2026-12-21，App Store 審查 4.7.2、1.2、2.1） | `src/flow/custom.js`（`noCustom`） | `appOf()`：在哪個 App | `tests/no-custom-in-apps.test.js`；App 的自我測試（#1650） |
+| **自訂內容（玩家自己的造型、寵物照片、建築）** | 只有網頁版有。四個商店 App（iPhone、Android、Mac、Windows）只有 App 本身帶的：不問、不抓、不載入玩家做的東西，也不連主機的 `/api/outfit`、`/api/pet`、`/api/building`、`/api/player`；新的建築跟著 App 更新來（人 2026-12-21，App Store 審查 4.7.2、1.2、2.1）。App 可以從裝置匯入、匯出自己的教練 GLB 和課程包：只存在裝置上，不送主機、不分享、不從網址下載，課程包只能是資料；主機做的舊造型開機時不載入（2026-12-22，#1656） | `src/flow/custom.js`（`noCustom`） | `appOf()`：在哪個 App | `tests/no-custom-in-apps.test.js`、`tests/store-local-import.test.js`、`tests/coach-glb.test.js`；App 的自我測試（#1650） |
 | **在哪個 App、是不是 iOS** | 只讀一次：`appOf()`、`inApp()`、`isIOS()`、`isPhone()`；偽裝成 Mac 的 iPad 算 iOS | `src/devices/platform/index.js` | 無 | `tests/layers.test.js`、`tests/save-file.test.js`（#1667） |

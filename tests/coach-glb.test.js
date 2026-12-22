@@ -60,3 +60,18 @@ test('issue 1107: 「換GLB 不需要退出，可能要久一點」: with a wear
   assert.match(app, /await wearCoach\(\); setCoachWearer\(wearCoach\)/, 'the start and every change put her on the stage the same way');
   assert.match(app, /const old = coachModel; if \(old\) \{[^\n]*disposeAvatar\(old\)/, 'the one there goes first: a phone holds one coach');
 });
+
+test('issue 1656: a store app does not put on, and forgets, a coach the host made (我的造型); the web page and an imported GLB are kept', async () => {
+  const { loadSavedCoach } = await import('../src/coach/model/coach-glb.js');
+  const { MINE } = await import('../src/coach/model/coaches.js');
+  const store = name => { const s = { kept: { glb: new Blob(['x']), name }, removed: false, load: async () => s.kept, remove: async () => { s.removed = true; s.kept = null; } }; return s; };
+  const load = async () => ({ fake: true });
+  const host = store(`Luna${MINE}`);
+  assert.equal(await loadSavedCoach({ store: host, load, hostMade: true }), null);
+  assert.equal(host.removed, true);
+  const web = store(`Luna${MINE}`);
+  assert.ok(await loadSavedCoach({ store: web, load, hostMade: false }), 'the web page keeps its outfit');
+  const own = store('my-coach.glb');
+  assert.ok(await loadSavedCoach({ store: own, load, hostMade: true }), 'a GLB imported from the device stays in the app');
+  assert.equal(own.removed, false);
+});
