@@ -57,6 +57,29 @@ test('issue 1751: a paused show stands still and goes on from where it stood, no
   assert.equal(await player.start(() => true), true);
   clock += 3000; player.frame(); assert.equal(at.at(-1), 3);
   assert.equal(player.pause(), true); clock += 10000; player.frame(); assert.equal(at.at(-1), 3, 'paused: it stands still');
-  assert.equal(player.resume(), true); clock += 1000; player.frame(); assert.equal(at.at(-1), 4, 'on from 3 s, the 10 s paused not counted');
+  assert.equal(player.resume(), true); for (let i = 0; i < 10; i++) { clock += 100; player.frame(); } assert.ok(Math.abs(at.at(-1) - 4) < 1e-9, 'on from 3 s, the 10 s paused not counted');
+  player.stop();
+});
+
+// The 0.19.160 web full test: 擂台摔角's page drew 2 frames in its first 29 s (the show's twins being built) and the checks saw
+// only its end. A page that stands still does not skip her show; its music goes back to where she is.
+test('issue 1298 (show): a page that stands still for seconds does not skip her show, its music, or its end', async (t) => {
+  const THREE = await import('three'), { createShowPlayer, STALL_STEP, FRAME_STEP } = await import('../src/coach/show/player.js');
+  const { createStageCamera } = await import('../src/devices/stage-camera/index.js'), { captureRest } = await import('../src/coach/show/show-rig.js');
+  let clock = 1000; const at = [], log = []; t.mock.method(performance, 'now', () => clock);
+  globalThis.document ||= { documentElement: { dataset: {} }, getElementById: () => null };
+  const root = new THREE.Group(), stage = new THREE.Group(); stage.add(root);
+  const bone = (name, parent, y) => { const b = new THREE.Bone(); b.name = name; b.position.set(0, y, 0); (parent || root).add(b); return b; };
+  bone('Head', bone('Neck', bone('Spine', bone('Hips', null, 1), .3), .2), .1);
+  const coach = { model: root, stage, rest: captureRest(root) }, camera = new THREE.PerspectiveCamera(40, 1, .1, 50), controls = { target: new THREE.Vector3(), update() {} };
+  const theShow = { id: 'x', seconds: 30, build: async () => ({ frame: s => { at.push(s); return { camera: { pos: [0, 1.5, 6], look: [0, 1, 0], fov: 40 }, caption: '', banner: '' }; }, dispose() {} }) };
+  const player = createShowPlayer({ document: globalThis.document, scene: new THREE.Scene(), camera, controls, stageCamera: createStageCamera({ camera, controls }), getCoach: () => coach, show: () => theShow, venue: () => null, onRuntime: (type, d) => log.push(d.phase), changed() {}, sayInTurn() {} });
+  assert.equal(await player.start(() => true), true);
+  const end = player.until;
+  for (let i = 0; i < 30; i++) { clock += 100; player.frame(); } assert.ok(Math.abs(at.at(-1) - 3) < 1e-9, 'a page drawing 10 frames a second keeps the clock');
+  clock += 12000; player.frame(); assert.ok(Math.abs(at.at(-1) - (3 + FRAME_STEP)) < 1e-9, `12 s standing still is one frame on, not 15 s (${at.at(-1)})`);
+  assert.ok(Math.abs(player.until - (end + 12000 - FRAME_STEP * 1000)) < 1e-6, 'its end moves with it');
+  assert.ok(log.includes('stall'));
+  clock += STALL_STEP * 1000; player.frame(); assert.ok(at.at(-1) > 3.4, 'a frame just at STALL_STEP still counts in full');
   player.stop();
 });
