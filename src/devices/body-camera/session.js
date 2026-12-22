@@ -1,6 +1,6 @@
-import { CAMERA_FPS } from '../stage-camera/camera-settings.js?v=0.19.144';
-import { whereToAllow } from '../platform/permission-help.js?v=0.19.144';
-import { inApp } from '../platform/index.js?v=0.19.144';
+import { CAMERA_FPS } from '../stage-camera/camera-settings.js?v=0.19.145';
+import { whereToAllow } from '../platform/permission-help.js?v=0.19.145';
+import { inApp } from '../platform/index.js?v=0.19.145';
 /** Failed detections in a row before the camera is stopped (#1587); one or two are dropped frames. */
 export const INFERENCE_GIVE_UP = 4;
 export function cameraMessage(error) {
