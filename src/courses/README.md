@@ -69,7 +69,7 @@
 export default Object.freeze({ id: 'basic3', name: '基本課程三', lessons: Object.freeze(['star', 'reach']) });
 ```
 
-再到 `index.js` import，放進 `COURSES`。網址是 `?course=basic3`。
+再到 `index.js` import，放進 `COURSES`。網址是 `?course=basic3`；加 `&lesson=2` 從第 2 個動作開始。
 
 `npm test` 的 `tests/courses.test.js` 會檢查：每個檔都有列、時段在動作長度內、口令照順序、姿勢算得出數字、每個課程用說的選得到。
 

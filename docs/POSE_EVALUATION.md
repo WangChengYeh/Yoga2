@@ -4,26 +4,30 @@ M1 was accepted by the project owner on 2026-11-22 and #6 is closed. This docume
 
 ## The two numbers on screen (v0.13.1)
 
-`src/coach/watch/pose-score.js` gives the learner, and the AI, two numbers from 0 to 9, shown big in
-the top-left corner while the camera is on:
+`src/coach/watch/pose-score.js` (在鏡頭) and `pose-compare.js` (像教練) give the learner, and the AI, two numbers from 0 to 9, shown big in
+the top bar while the camera is on:
 
 - **在鏡頭 (inFrame)**: how far down the body the camera sees (a joint counts when
   `usableJoint` accepts it). Head and both shoulders, the usual phone selfie, is **5**; both
   hips 6, both knees 7, both ankles 8, and 9 only when all 15 joints the pose check needs
   (`REQUIRED_POINTS`, arms and feet too) are seen. Less than half: nose or one shoulder 2,
   two of the three 3, none 0.
-- **像教練 (match)**: how much of the coach's pose at this moment (`coursePoseTarget`) the learner does (issue 903).
-  Each part — upper arms, elbows, torso lean, feet apart, and fold, squat, front knee and turn — scores 1 when it is
-  like hers (8° are free) and 0 when the learner is as far off as standing still would be. A part counts by how much the
-  pose asks of it, or by how wrong it is: the straight elbows and the upright back that nobody has to do anything for no
-  longer fill the number. The least alike part pulls the mean down by a quarter.
+- **像教練 (match)**: how much of the coach's pose at this moment the learner does (`src/coach/watch/pose-compare.js`,
+  issue 1445). Twelve joint angles are compared, left and right: shoulder, elbow, wrist, hip, knee, ankle. The target is
+  the coach's own bones, mirrored (in a floor lesson seen from the side). Each joint starts at 100 and loses 1.7 for
+  every degree off; the joints seen are averaged. The whole may be at most 30 above the worst shoulder, elbow, hip or
+  knee, so one of those far off is never 「很接近」. That 0–100 (「吻合 N%」 on the line under the camera) becomes 0–9.
   It always has a number (the person, 2026-12-12: 「像教練的值不能是 - 要有值」) and compares
-  only what is in the picture; what is not seen is 在鏡頭's job (「沒看到的部分算'在鏡頭'」). Head
-  and shoulders only: the shoulder line against the coach's lean (0 over 30°). No person in view is 0.
+  only what is in the picture; what is not seen is 在鏡頭's job (「沒看到的部分算'在鏡頭'」). Nobody in view is 0.
+
+On the camera picture two skeletons are drawn (`pose-debug.js`): orange is the learner, green is the learner's own bone
+lengths in the coach's pose, so whoever does the pose right lies on it, whatever their build. The joint most off (over
+8°) has a red ring. The eight poses of `POSE_INFO` (山式, 樹式, 戰士二式, 三角式, 下犬式, 貓牛式, 眼鏡蛇式, 嬰兒式) also have a card, shown
+in turns on the line at the bottom while the move plays: how long to hold, how to breathe, what it trains, what to look out for.
 
 Unlike the hints, the numbers do not wait for the full-body gate, so a learner who is half
-in view sees a low first number at once. A number on screen changes only after the new value
-holds for three samples (`ScoreDisplay`). The AI gets both as `human.scores`
+in view sees a low first number at once. A jump of 2 or more shows at once; a change of 1 shows after two
+samples in a row (`ScoreDisplay`). The AI gets both as `human.scores`
 (`src/coach/talk/coach-context.js`), explained in the sensor text.
 
 ## Folds, squats, twists and lunges (course packs)

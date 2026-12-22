@@ -120,7 +120,7 @@ async function runModel(size) {
   } finally { chrome.kill(); tool?.stop(); }
 }
 
-const lines = ['# Voice AI control', '', `${cases.length} sentences, real app (?voice=ai), headless Chrome, ${new Date().toISOString().slice(0, 10)}. web: Gemma 4 E2B on WebGPU; system: the Mac's own AI (Apple Intelligence) through the apps' bridge.`, '',
+const lines = ['# Voice AI control', '', `${cases.length} sentences, real app (?voice=ai), headless Chrome, ${new Date().toISOString().slice(0, 10)}. web: ${webFile.split('_')[0]} on WebGPU; system: the Mac's own AI (Apple Intelligence) through the apps' bridge.`, '',
   '| Model | Right | Wrong action | Missed (answered instead) | Median reply | First load |', '|---|---|---|---|---|---|'];
 const details = [];
 for (const size of models) {
