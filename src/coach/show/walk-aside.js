@@ -10,6 +10,7 @@ import { fillKeys, at } from '../../show-kit/story.js?v=0.19.152';
 
 export const WALK = Object.freeze({ speed: 1.1, turn: .5, look: 1.2, clear: .35, step: .35, least: .4 });
 const UP = .7; // a face this upright is a floor
+export const MOST_STEP = .1; // s: the most her walk moves on in one frame
 
 /** The keys of the walk: turn to it, walk there, stand, turn back, walk back, turn as she stood. x, z, face in the show's own metres and degrees. */
 export function asideKeys(from, to, { speed, turn, look } = WALK) {
@@ -37,16 +38,19 @@ export function reach(from, hits, path, { clear, step, least } = WALK) {
 export function createWalkAside({ THREE, rig, from, to, now = () => performance.now() }) {
   const keys = asideKeys(from, to), on = performer({ THREE, rig, POSE: POSES }), moves = on.moves({ KEYS: keys, PARTS: [{ from: 0, camera: { at: [0, 1.5, 4.6], eyes: true } }] });
   const lasts = keys.at(-1).t;
-  let started = now(), heldAt = null, done = false, resolve;
+  // Her walk's own clock: each frame moves it on by the time since the last, but never more than MOST_STEP. A page that stood
+  // still for seconds (a slow phone, the software-drawn full test: one frame took 5 s) would otherwise have found her whole
+  // walk over at its first frame: it ended before she moved, the pause let go and the show ran on (issue 1298, 0.19.150 run).
+  let walked = 0, last = null, held = false, done = false, resolve;
   const finished = new Promise(r => { resolve = r; });
-  const t = () => Math.min(lasts, ((heldAt ?? now()) - started) / 1000);
+  const t = () => { const n = now(); if (!held && last != null) walked += Math.min(MOST_STEP, Math.max(0, n - last) / 1000); last = n; return Math.min(lasts, walked); };
   const end = () => { if (done) return; done = true; on.dispose(); resolve(); };
   return {
     keys, done: finished,
     get over() { return done; },
     /** → her look from her eyes this frame ({ camera }), or null when the walk is over. */
-    frame(aspect = 1) { if (done) return null; const s = t(), f = moves(s, aspect); if (s >= lasts && heldAt == null) end(); return f; },
-    hold(on) { if (done) return; if (on && heldAt == null) heldAt = now(); else if (!on && heldAt != null) { started += now() - heldAt; heldAt = null; } },
+    frame(aspect = 1) { if (done) return null; const s = t(), f = moves(s, aspect); if (s >= lasts && !held) end(); return f; },
+    hold(on) { if (done) return; t(); held = Boolean(on); },
     cancel: end,
   };
 }

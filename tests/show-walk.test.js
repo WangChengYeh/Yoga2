@@ -55,3 +55,16 @@ test('issue 1298: on her bones she walks there and back, step by step, and ends 
   assert.equal(w.over, true); await w.done;
   t = 0; const h2 = createWalkAside({ THREE, rig, from, to: { x: 2, z: 0, on: 0 }, now: () => t }); t = 500; h2.frame(); h2.hold(true); t = 5000; h2.frame(); const held = hips(); t = 9000; h2.frame(); assert.ok(hips().distanceTo(held) < 1e-6, 'held: she stands'); h2.hold(false); h2.cancel(); await h2.done;
 });
+
+// issue 1298 (0.19.150 web full test): one frame took 5 s on the software-drawn page; her walk, timed by the wall clock, was over
+// at its first frame, the pause let go and the show ran on. Her walk moves on at most MOST_STEP a frame.
+test('issue 1298: a page that stands still for seconds does not skip her walk', async () => {
+  const { MOST_STEP } = await import('../src/coach/show/walk-aside.js');
+  const model = await loadCharacter(), world = new THREE.Group(), stage = new THREE.Group(); stage.add(model); world.add(stage);
+  const rig = createShowRig({ model, stage, rest: captureRest(model) }); rig.begin();
+  let t = 0; const w = createWalkAside({ THREE, rig, from, to: { x: 0, z: 3, on: 0 }, now: () => t });
+  w.frame(); t = 10000; assert.ok(w.frame(), 'a 10 s stall: still walking'); assert.equal(w.over, false);
+  let frames = 1; while (w.frame()) { t += 1000; frames++; }
+  assert.ok(frames >= w.keys.at(-1).t / MOST_STEP, `she took every step: ${frames} frames`);
+  await w.done;
+});
