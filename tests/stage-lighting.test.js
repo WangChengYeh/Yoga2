@@ -97,3 +97,15 @@ test('「燈光太暗，要調」(2026-12-13): an Avatar GLB coach shows her lit
   assert.match(shader.fragmentShader, /outgoingLight = pow\(max\(diffuseColor\.rgb, vec3\(0\.0\)\), vec3\(0\.8500\)\) \* k;/);
   assert.doesNotMatch(shader.fragmentShader, /tonemapping_fragment|AgXToneMapping\(gl_FragColor/, 'no tone mapping darkens her again');
 });
+
+test('issue 1673: the baked look shows a textured material\'s texture alone (the GLB\'s 0.65 grey made her skin near her clothes\' shade); an untextured one keeps its colour', async () => {
+  const { applyCoachLook, BAKED_LOOK, STUDIO_LOOK } = await import('../src/devices/display/coach-look.js');
+  const map = new THREE.Texture(), body = new THREE.MeshStandardMaterial({ name: 'Body', map, color: new THREE.Color(.65, .65, .65) });
+  const teeth = new THREE.MeshStandardMaterial({ name: 'Teeth', color: new THREE.Color(.8, .77, .7) });
+  applyCoachLook(body, BAKED_LOOK); applyCoachLook(teeth, BAKED_LOOK);
+  assert.deepEqual(body.color.toArray(), [1, 1, 1]);
+  assert.deepEqual(teeth.color.toArray().map(x => +x.toFixed(2)), [.8, .77, .7]);
+  const studio = new THREE.MeshStandardMaterial({ name: 'Luna', map, color: new THREE.Color(.65, .65, .65) });
+  applyCoachLook(studio, STUDIO_LOOK);
+  assert.equal(+studio.color.r.toFixed(2), .65, 'the old Studio look is not touched');
+});

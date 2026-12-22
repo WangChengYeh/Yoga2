@@ -56,6 +56,10 @@ export function applyCoachLook(material, look = STUDIO_LOOK) {
   material.userData.coachLook = true; material.userData.coachLookUsed = look;
   material.normalMap = null; material.roughnessMap = null;   // Workbench uses neither
   material.fog = false;   // the same in every scene (issue 454): 夜市's fog starts 4.2 m away and darkened her
+  // #1673: the baked texture is already lit; the GLB's base colour factor (0.65 grey on Body, Head and the photo parts)
+  // multiplied it again and her skin came out near her clothes' shade. A textured material shows its texture alone;
+  // one without (teeth, gums, tongue) keeps its colour, the only colour it has.
+  if (look.baked && material.map && material.color) material.color.setRGB(1, 1, 1);
   const before = material.onBeforeCompile, key = material.customProgramCacheKey;
   material.onBeforeCompile = (shader, renderer) => {
     before?.call(material, shader, renderer);
