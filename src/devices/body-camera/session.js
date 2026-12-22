@@ -3,6 +3,8 @@ import { whereToAllow } from '../platform/permission-help.js?v=0.20.1';
 import { inApp } from '../platform/index.js?v=0.20.1';
 /** Failed detections in a row before the camera is stopped (#1587); one or two are dropped frames. */
 export const INFERENCE_GIVE_UP = 4;
+/** No new result for this long: the picture is stale. Longer when the readings are asked for further apart (a level's show, every 2 s). */
+export const staleAfter = interval => Math.max(1500, (Number(interval) || 0) + 1000);
 export function cameraMessage(error) {
   // #1577: an app has no browser to change: its words are the app's.
   const app = inApp();
@@ -90,7 +92,7 @@ export class CameraSession {
   async step(token) {
     if(!this.scheduler)return this.processFrame(token);
     if(token!==this.epoch||this.phase!=='active')return;
-    this.keepPlaying(token);const now=this.now();if(now-this.lastResult>1500&&!this.stale){this.stale=true;this.onStale();}if(this.video.readyState<2||this.video.currentTime===this.lastVideoTime||now<this.nextAt){this.schedule(token);return;}
+    this.keepPlaying(token);const now=this.now();if(now-this.lastResult>staleAfter(this.minInterval())&&!this.stale){this.stale=true;this.onStale();}if(this.video.readyState<2||this.video.currentTime===this.lastVideoTime||now<this.nextAt){this.schedule(token);return;}
     const controller=this.jobAbort;this.waitingSince=now;let release;
     const waitTimer=this.setTimer(()=>{if(token===this.epoch&&this.phase==='active'){this.stale=true;this.onStale();}},1500);
     try{release=await this.scheduler.acquire('vision-frame',{signal:controller.signal,key:'latest-pose',ttlMs:1000});this.clearTimer(waitTimer);if(token===this.epoch){this.lastScheduleWaitMs=this.now()-this.waitingSince;this.waitingSince=null;}if(token===this.epoch&&this.phase==='active')await this.processFrame(token);}
@@ -101,7 +103,7 @@ export class CameraSession {
     if (token !== this.epoch || this.phase !== 'active') return;
     this.keepPlaying(token);
     const stamp = this.now();
-    if (stamp - this.lastResult > 1500 && !this.stale) { this.stale = true; this.onStale(); }
+    if (stamp - this.lastResult > staleAfter(this.minInterval()) && !this.stale) { this.stale = true; this.onStale(); }
     if (this.video.readyState < 2 || this.video.currentTime === this.lastVideoTime || stamp < this.nextAt) { this.schedule(token); return; }
     this.lastVideoTime = this.video.currentTime;
     const context = this.getContext();this.attempts++;this.inFlightSince=stamp;

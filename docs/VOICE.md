@@ -21,7 +21,7 @@
 
 - 相機每一幀除了姿勢，也跑臉部模型（MediaPipe Face Landmarker，`public/models/face_landmarker.task`，3.7 MB，
   `scripts/prepare-pose.mjs` 下載並核對檢查碼），讀下巴張開的程度（`jawOpen`，0 到 1）。
-- 1.5 秒內最高和最低差 0.06 以上，就算嘴巴在動；之後再保留 2.5 秒（辨識器的字會晚 1 到 2 秒才到）。
+- 1.5 秒內最高和最低差 0.03 以上（`MOUTH.swing`），就算嘴巴在動；看表演時相機 2 秒才讀一次（`SHOW_GAP`），這段時間跟著拉長到最多 5 秒，不然永遠只有一個讀數、比不出來。之後再保留 2.5 秒（辨識器的字會晚 1 到 2 秒才到）。
   程式：`src/coach/watch/mouth-activity.js`。
 - 其他時候，麥克風的「開始說話」和辨識出的字都直接丟掉，不暫停課程、不分析、不回答
   （`VoiceSession` 的 `mouthOpen`）。所以：
