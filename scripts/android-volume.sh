@@ -5,8 +5,10 @@
 # back that one, not the test volume it finds.
 #   . scripts/android-volume.sh; quiet_volume PERCENT     sets PERCENT % of the maximum; NOW and MAX are set
 YOGA2_VOLUME_MARK=/data/local/tmp/yoga2-volume-was
+# Both ways (as setVolumeCommand in android-phone-parts.mjs): ColorOS ignores media_session's --set while saying it set it.
+yoga2_set_volume() { echo "cmd media_session volume --stream 3 --set $1 >/dev/null 2>&1; cmd audio set-volume 3 $1 >/dev/null 2>&1; true"; }
 put_volume_back() {
-  [ -n "$NOW" ] && "$ADB" shell "cmd media_session volume --stream 3 --set $NOW >/dev/null 2>&1 && rm -f $YOGA2_VOLUME_MARK" >/dev/null 2>&1
+  [ -n "$NOW" ] && "$ADB" shell "$(yoga2_set_volume $NOW) && rm -f $YOGA2_VOLUME_MARK" >/dev/null 2>&1
   NOW=
 }
 quiet_volume() {
@@ -17,6 +19,6 @@ quiet_volume() {
   if [ -n "$LEFT" ]; then echo "Media volume: a test before did not put it back; putting back $LEFT, not $NOW"; NOW=$LEFT
   elif [ -n "$NOW" ]; then "$ADB" shell "echo $NOW > $YOGA2_VOLUME_MARK" >/dev/null 2>&1 || true; fi
   trap put_volume_back EXIT; trap 'exit 130' INT; trap 'exit 143' TERM; trap 'exit 129' HUP
-  "$ADB" shell cmd media_session volume --stream 3 --set $(( MAX * $1 / 100 )) >/dev/null 2>&1 || true
+  "$ADB" shell "$(yoga2_set_volume $(( MAX * $1 / 100 )))" >/dev/null 2>&1 || true
   echo "Media volume $NOW of $MAX before; $1 % for the run, put back after"
 }

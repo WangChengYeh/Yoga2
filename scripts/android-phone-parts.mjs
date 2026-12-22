@@ -35,6 +35,11 @@ export const mediaVolume = (text) => { const m = text.match(/volume is (\d+) in 
 /** The run's volume: percent of the most (15 % by default, docs/RULES.md 9: 「測試太吵了」). */
 export const runVolume = (was, percent) => Math.round(was.most * percent / 100);
 
+/** The phone shell command that sets the media volume. Both ways: ColorOS (OnePlus) accepts `cmd media_session volume
+ *  --set`, says it set it, and leaves the volume as it was; `cmd audio set-volume` (AudioManager.setStreamVolume) works there
+ *  but is not on every Android version. Used by scripts/android-volume.sh and android-self-test.mjs too. */
+export const setVolumeCommand = (level) => `cmd media_session volume --stream 3 --set ${level} >/dev/null 2>&1; cmd audio set-volume 3 ${level} >/dev/null 2>&1; true`;
+
 /** #1781: where the volume before a test is kept on the phone until it is put back (scripts/android-volume.sh, the same for
  *  the shell scripts). A test killed so hard it could not put it back leaves it there; the next test puts back that one. */
 export const VOLUME_MARK = '/data/local/tmp/yoga2-volume-was';
@@ -48,9 +53,9 @@ export function holdVolume(sh, percent) {
   const left = sh(`cat ${VOLUME_MARK} 2>/dev/null`).trim(), leftover = /^\d+$/.test(left) ? Number(left) : null;
   const before = leftover ?? found.now;
   if (leftover == null) sh(`echo ${before} > ${VOLUME_MARK}`);
-  sh(`cmd media_session volume --stream 3 --set ${runVolume(found, percent)}`);
+  sh(setVolumeCommand(runVolume(found, percent)));
   let done = false;
-  return { before, most: found.most, leftover, putBack: () => { if (done) return; done = true; sh(`cmd media_session volume --stream 3 --set ${before} && rm -f ${VOLUME_MARK}`); } };
+  return { before, most: found.most, leftover, putBack: () => { if (done) return; done = true; sh(`${setVolumeCommand(before)} && rm -f ${VOLUME_MARK}`); } };
 }
 
 /** #1781: `putBack` however the script ends: its own end or process.exit, an exception, Ctrl-C (INT), kill (TERM), the

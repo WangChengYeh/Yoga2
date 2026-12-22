@@ -92,9 +92,10 @@ function fakePhone(volume, most, files = {}) {
   const sh = (cmd) => {
     said.push(cmd);
     if (cmd === 'cmd media_session volume --stream 3 --get') return volume == null ? 'unknown command' : `[V] volume is ${volume} in range [0..${most}]`;
-    for (const part of cmd.split(' && ')) {
+    for (const part of cmd.split(/ && |; /)) {
       let m;
-      if ((m = part.match(/^cmd media_session volume --stream 3 --set (\d+)$/))) volume = Number(m[1]);
+      if (/^cmd media_session volume --stream 3 --set \d+/.test(part) || part === 'true') continue;   // ColorOS: says it set it, does not
+      if ((m = part.match(/^cmd audio set-volume 3 (\d+) >\/dev\/null 2>&1$/))) volume = Number(m[1]);
       else if ((m = part.match(/^cat (\S+) 2>\/dev\/null$/))) return files[m[1]] ?? '';
       else if ((m = part.match(/^echo (\d+) > (\S+)$/))) files[m[2]] = `${m[1]}\n`;
       else if ((m = part.match(/^rm -f (\S+)$/))) delete files[m[1]];
@@ -103,6 +104,14 @@ function fakePhone(volume, most, files = {}) {
   };
   return { sh, said, files, volume: () => volume };
 }
+
+test('issue 1781: the volume is set both ways: ColorOS ignores media_session\'s --set (and says it set it)', () => {
+  const c = parts.setVolumeCommand(24);
+  assert.match(c, /cmd media_session volume --stream 3 --set 24/); assert.match(c, /cmd audio set-volume 3 24/);
+  assert.match(c, /; true$/, 'a phone without one of them still goes on');
+  assert.match(read('scripts/android-volume.sh'), /cmd audio set-volume 3 \$1/, 'the shell scripts too');
+  assert.match(read('scripts/android-self-test.mjs'), /setVolumeCommand\(Number\(level\)\)/, 'and the self-test\'s loud moment');
+});
 
 test('issue 1781: the volume is 15 % for the run and put back once, and the volume before is kept on the phone until then', () => {
   const phone = fakePhone(90, 160), v = parts.holdVolume(phone.sh, 15);
@@ -142,8 +151,8 @@ case "$c" in
   "cmd media_session volume --stream 3 --get") echo "[V] volume is $(cat ${state}) in range [0..160]";;
   "cat /data/local/tmp/yoga2-volume-was") cat ${mark} 2>/dev/null || exit 1;;
   "echo "*" > /data/local/tmp/yoga2-volume-was") echo "$c" | sed 's/^echo \\([0-9]*\\).*/\\1/' > ${mark};;
-  "cmd media_session volume --stream 3 --set "*" && rm -f /data/local/tmp/yoga2-volume-was") echo "$c" | sed 's/.*--set \\([0-9]*\\).*/\\1/' > ${state}; rm -f ${mark};;
-  "cmd media_session volume --stream 3 --set "*) echo "$c" | sed 's/.*--set \\([0-9]*\\).*/\\1/' > ${state};;
+  *"cmd audio set-volume 3 "*" && rm -f /data/local/tmp/yoga2-volume-was") echo "$c" | sed 's/.*set-volume 3 \\([0-9]*\\).*/\\1/' > ${state}; rm -f ${mark};;
+  *"cmd audio set-volume 3 "*) echo "$c" | sed 's/.*set-volume 3 \\([0-9]*\\).*/\\1/' > ${state};;
 esac
 `); chmodSync(adb, 0o755);
   const lib = new URL('../scripts/android-volume.sh', import.meta.url).pathname;
