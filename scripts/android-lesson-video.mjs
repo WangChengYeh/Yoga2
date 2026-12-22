@@ -7,9 +7,10 @@
 import { spawnSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { arg as argIn, frameFilter, lessonSeconds } from './android-phone-parts.mjs';   // run by tests/android-stress.test.js
 
-const arg = (name, fallback) => { const i = process.argv.indexOf(`--${name}`); return i > 0 ? process.argv[i + 1] : fallback; };
-const SECONDS = Math.min(180, Number(arg('seconds', 170))), PKG = arg('package', 'io.github.wangchengyeh.yoga2.dev'), OUT = arg('out', 'test-results/android-video');
+const arg = (name, fallback) => argIn(process.argv, name, fallback);
+const SECONDS = lessonSeconds(process.argv), PKG = arg('package', 'io.github.wangchengyeh.yoga2.dev'), OUT = arg('out', 'test-results/android-video');
 const PORT = 9232, ADB = join(process.env.ANDROID_HOME || join(process.env.HOME, 'Library/Android/sdk'), 'platform-tools/adb');
 const adb = (...a) => spawnSync(ADB, a, { encoding: 'utf8', timeout: 300000 });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -37,6 +38,6 @@ adb('shell', `screenrecord --time-limit ${SECONDS} --bit-rate 6000000 ${on}`);
 await js('window.__yoga2Levels.stopTour(); return true'); ws.close();
 adb('pull', on, video); adb('shell', `rm ${on}`);
 // A frame every 2 s, 5 across: a tall picture, as a phone is held.
-const r = spawnSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', video, '-vf', 'fps=0.5,scale=216:-1,drawtext=text=%{pts\\:hms}:x=6:y=6:fontsize=18:fontcolor=white:box=1:boxcolor=black@0.5,tile=5x' + Math.ceil(SECONDS / 10), '-frames:v', '1', '-q:v', '4', sheet], { encoding: 'utf8' });
+const r = spawnSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', video, '-vf', frameFilter(SECONDS), '-frames:v', '1', '-q:v', '4', sheet], { encoding: 'utf8' });
 if (r.status !== 0) { console.log('FAIL: frames', r.stderr); process.exit(1); }
 console.log(`lesson video: ${video}\nframes every 2 s: ${sheet}`);

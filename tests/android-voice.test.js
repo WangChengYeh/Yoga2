@@ -12,8 +12,8 @@ test('issue 1631 no Chinese voice on the phone: the person is told where to add 
   assert.match(message, /沒有中文/); assert.match(message, /文字轉語音/); assert.doesNotMatch(message, /會自己再試/);
   assert.equal(states[0].code, 'language-unavailable');
   assert.match(readFileSync(new URL('../src/devices/sound-out/speaker.js', import.meta.url), 'utf8'), /code!=='language-unavailable'&&!this\.audioNeedsGesture/);
-  const tts = java('TtsBridge');
-  assert.match(tts, /NO_CHINESE = "language-unavailable"/); assert.match(tts, /getEngines\(\)/); assert.match(tts, /send\(id, "error", NO_CHINESE\)/);
+  // Which engines are tried and when the page is told run for real in tests/android-decisions.test.js (VoicePick, #1751).
+  assert.equal(java('VoicePick').match(/NO_CHINESE = "([^"]+)"/)[1], 'language-unavailable', 'the code speaker.js knows');
 });
 
 test('issue 1637 #1657 every WebView gets the page scripts one way: the first script of the page (AppHead, tests/app-head.test.js)', () => {
@@ -30,7 +30,8 @@ test('issue 1634 call mode is left only after the sentence being said ends', () 
 
 test('issue 1627 #1628 #1629 the own-microphone guard, its loudest sample, and short words during the coach on Android 12', () => {
   const sb = java('SpeechBridge');
-  assert.match(sb, /taken >= RATE \* 2L \* 5 \/ 2/); assert.match(sb, /ownMicRetry\.refused\(\); mode = "recognizer"; teardown\(\); start\(id, lang\)/);
+  // The 2.5 s and the loudest sample run for real in tests/android-decisions.test.js (MicSound, #1751).
+  assert.match(sb, /ownMicRetry\.refused\(\); mode = "recognizer"; teardown\(\); start\(id, lang\)/);
   assert.match(sb, /microphonePeak\(\)/);
   assert.match(sb, /EchoGuard\.drop\(ownMic \|\| local != null, headphones, TtsBridge\.speaking, text\)/);   // tests/echo-guard.test.js
   const self = readFileSync(new URL("../scripts/android-self-test.mjs", import.meta.url), "utf8");

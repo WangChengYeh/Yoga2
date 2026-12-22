@@ -1,0 +1,60 @@
+// #1651 #1751: the parts of the phone scripts (android-stress.mjs, android-lesson-video.mjs) that decide something, kept apart
+// from adb so tests/android-stress.test.js runs them with made-up phone answers instead of only reading the scripts' text.
+
+/** --name value from the command line, or the fallback. */
+export const arg = (argv, name, fallback) => { const i = argv.indexOf(`--${name}`); return i > 0 ? argv[i + 1] : fallback; };
+
+/** The stress run's settings: 30 minutes, the dev build and quiet unless asked; the screen turned only when asked
+ *  (it changes a phone setting for the run). */
+export function stressSettings(argv) {
+  return { minutes: Number(arg(argv, 'minutes', 30)), pkg: arg(argv, 'package', 'io.github.wangchengyeh.yoga2.dev'),
+    out: arg(argv, 'out', 'test-results/android-stress'), rotate: argv.includes('--rotate'), volume: Number(arg(argv, 'volume', 0)) };
+}
+
+/** Random taps and swipes inside the app only: no system keys, no app switch, no other events (they would leave it). */
+export const monkeyCommand = (pkg, round) => `monkey -p ${pkg} --throttle 120 --pct-syskeys 0 --pct-appswitch 0 --pct-anyevent 0 --ignore-security-exceptions -s ${round} -v 250`;
+
+/** What monkey's own output says went wrong in a round, or null. */
+export function monkeyProblem(output) {
+  if (!/CRASH|NOT RESPONDING/.test(output)) return null;
+  return 'monkey saw ' + (output.match(/\/\/ (CRASH|NOT RESPONDING)[^\n]*/)?.[0] || 'a problem');
+}
+
+/** The screen's rotation from `dumpsys window displays` (0 upright, 1 sideways), or null if the phone does not say. */
+export function displayRotation(dumpsys) {
+  const m = dumpsys.match(/mCurrentRotation=ROTATION_(\d+)|cur=(\d+)x(\d+)/); if (!m) return null;
+  return m[1] != null ? (Number(m[1]) / 90) % 2 : (Number(m[2]) > Number(m[3]) ? 1 : 0);
+}
+
+/** The app's memory in MB from `dumpsys meminfo`, or null. */
+export const memoryMB = (meminfo) => { const m = meminfo.match(/TOTAL PSS:\s*(\d+)|TOTAL\s+(\d+)/); return m ? Math.round(Number(m[1] || m[2]) / 1024) : null; };
+
+/** The media volume from `cmd media_session volume --get`: { now, most }, or null. */
+export const mediaVolume = (text) => { const m = text.match(/volume is (\d+) in range \[\d+\.\.(\d+)\]/); return m ? { now: Number(m[1]), most: Number(m[2]) } : null; };
+
+/** The run's volume: percent of the most (0 by default: random taps start shows with music, 「測試太吵了」). */
+export const runVolume = (was, percent) => Math.round(was.most * percent / 100);
+
+/** Runs in the app's page: nothing leaves the app (no 回報問題 reaching the host, no model download, no window opened). */
+export const GUARD = `if (!window.__yoga2StressGuard) { window.__yoga2StressGuard = true; const own = (u) => { try { return new URL(u, location.href).origin === location.origin; } catch { return false; } };
+  const f = window.fetch; window.fetch = (u, ...a) => own(u?.url || u) ? f(u, ...a) : Promise.reject(new TypeError('stress test: nothing leaves the app'));
+  const o = XMLHttpRequest.prototype.open; XMLHttpRequest.prototype.open = function (m, u, ...a) { if (!own(u)) throw new TypeError('stress test: nothing leaves the app'); return o.call(this, m, u, ...a); };
+  window.open = () => null; } return true;`;
+
+/** The app's lines in the crash log, and its ANRs in the events log. */
+export const crashLines = (log, pkg) => log.split('\n').filter((l) => l.includes(pkg) || /FATAL/.test(l)).slice(0, 40);
+export const anrLines = (log, pkg) => log.split('\n').filter((l) => /am_anr/.test(l) && l.includes(pkg)).slice(0, 10);
+
+/** The run's verdict: one process all along (no restart), no crash, no ANR, never gone. */
+export function stressResult({ pkg, minutes, rounds, pids, crashes, anrs, events, rotations, memory, failures }) {
+  const mbs = memory.map((x) => x.mb).filter(Number.isFinite);
+  return { package: pkg, minutes, rounds, restarts: pids.size - 1, crashes, anrs, events, rotations,
+    memoryMB: { first: mbs[0] ?? null, last: mbs.at(-1) ?? null, most: mbs.length ? Math.max(...mbs) : null }, failures,
+    ok: pids.size === 1 && !crashes.length && !anrs.length && !events.some((e) => /gone|CRASH|NOT RESPONDING/.test(e.what)) };
+}
+
+/** The lesson video: at most 180 s (screenrecord's limit), 170 by default. */
+export const lessonSeconds = (argv) => Math.min(180, Number(arg(argv, 'seconds', 170)));
+
+/** ffmpeg's filter: a frame every 2 s, 5 across, as many rows as needed: one tall picture, as a phone is held. */
+export const frameFilter = (seconds) => 'fps=0.5,scale=216:-1,drawtext=text=%{pts\\:hms}:x=6:y=6:fontsize=18:fontcolor=white:box=1:boxcolor=black@0.5,tile=5x' + Math.ceil(seconds / 10);

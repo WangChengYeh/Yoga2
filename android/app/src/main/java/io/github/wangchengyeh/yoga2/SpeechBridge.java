@@ -37,7 +37,7 @@ final class SpeechBridge {
     // echo cancel: it heard the coach's own 「繼續」 from the speaker as the person's command. On
     // Android 13+ the app records instead, in call mode (VOICE_COMMUNICATION) with the echo canceller
     // on, and hands the sound to the same recognizer through a pipe.
-    private static final int RATE = 16000;
+    private static final int RATE = MicSound.RATE;
     private AudioRecord mic;
     private AcousticEchoCanceler canceller;
     private Thread pump;
@@ -148,7 +148,7 @@ final class SpeechBridge {
                 // #1627: a service that took the app's sound but does not read it heard nothing, every round. The pipe fills
                 // and the pump stops (about 2 s of sound); after 4 s with under 2.5 s taken, listen the old way from then on.
                 if (ownMic) main.postDelayed(() -> {
-                    if (finished || sessionId != id || !ownMic || taken >= RATE * 2L * 5 / 2) return;
+                    if (finished || sessionId != id || !ownMic || MicSound.readEnough(taken)) return;
                     note("recognizer did not read the app's sound (" + taken + " bytes): the old way");
                     ownMicRetry.refused(); mode = "recognizer"; teardown(); start(id, lang);
                 }, 4000);
@@ -218,7 +218,7 @@ final class SpeechBridge {
                     while (pumping) {
                         int n = record.read(buffer, 0, buffer.length);
                         if (n < 0) break; if (n == 0) continue;
-                        int top = peak; for (int i = 0; i + 1 < n; i += 2) { int v = Math.abs((short) ((buffer[i] & 0xff) | (buffer[i + 1] << 8))); if (v > top) top = v; } peak = top;
+                        peak = MicSound.loudest(buffer, n, peak);
                         out.write(buffer, 0, n); taken += n;
                     }
                 } catch (Exception ignored) { } // the recognizer closed its end

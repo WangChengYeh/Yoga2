@@ -9,10 +9,10 @@
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+// What decides something is in android-phone-parts.mjs, run by tests/android-stress.test.js with made-up phone answers.
+import { GUARD, anrLines, crashLines, displayRotation as rotationIn, mediaVolume, memoryMB as memoryIn, monkeyCommand, monkeyProblem, runVolume, stressResult, stressSettings } from './android-phone-parts.mjs';
 
-const arg = (name, fallback) => { const i = process.argv.indexOf(`--${name}`); return i > 0 ? process.argv[i + 1] : fallback; };
-const MINUTES = Number(arg('minutes', 30)), PKG = arg('package', 'io.github.wangchengyeh.yoga2.dev'), OUT = arg('out', 'test-results/android-stress');
-const ROTATE = process.argv.includes('--rotate'), PORT = 9231;
+const { minutes: MINUTES, pkg: PKG, out: OUT, rotate: ROTATE, volume: VOLUME } = stressSettings(process.argv), PORT = 9231;
 const ADB = join(process.env.ANDROID_HOME || join(process.env.HOME, 'Library/Android/sdk'), 'platform-tools/adb');
 const adb = (...a) => spawnSync(ADB, a, { encoding: 'utf8', timeout: 120000 }).stdout || '';
 const sh = (cmd) => adb('shell', cmd);
@@ -21,8 +21,8 @@ mkdirSync(OUT, { recursive: true });
 
 const pid = () => sh(`pidof ${PKG}`).trim();
 /** The screen's rotation now (0 upright, 1 sideways), or null if the phone does not say. */
-const displayRotation = () => { const m = sh('dumpsys window displays').match(/mCurrentRotation=ROTATION_(\d+)|cur=(\d+)x(\d+)/); if (!m) return null; return m[1] != null ? (Number(m[1]) / 90) % 2 : (Number(m[2]) > Number(m[3]) ? 1 : 0); };
-const memoryMB = () => { const m = sh(`dumpsys meminfo ${PKG}`).match(/TOTAL PSS:\s*(\d+)|TOTAL\s+(\d+)/); return m ? Math.round(Number(m[1] || m[2]) / 1024) : null; };
+const displayRotation = () => rotationIn(sh('dumpsys window displays'));
+const memoryMB = () => memoryIn(sh(`dumpsys meminfo ${PKG}`));
 const open = () => sh(`monkey -p ${PKG} -c android.intent.category.LAUNCHER 1`);
 
 // The page, through the WebView inspector of the app's current process.
@@ -39,18 +39,14 @@ async function page() {
     return { js, close: () => ws.close() };
   } catch { return null; }
 }
-const GUARD = `if (!window.__yoga2StressGuard) { window.__yoga2StressGuard = true; const own = (u) => { try { return new URL(u, location.href).origin === location.origin; } catch { return false; } };
-  const f = window.fetch; window.fetch = (u, ...a) => own(u?.url || u) ? f(u, ...a) : Promise.reject(new TypeError('stress test: nothing leaves the app'));
-  const o = XMLHttpRequest.prototype.open; XMLHttpRequest.prototype.open = function (m, u, ...a) { if (!own(u)) throw new TypeError('stress test: nothing leaves the app'); return o.call(this, m, u, ...a); };
-  window.open = () => null; } return true;`;
 async function guard() { const p = await page(); if (!p) return false; const ok = await p.js(GUARD); p.close(); return ok === true; }
 
 // Quiet: random taps start shows with music (ChengYeh, 2026-12-22: 「測試太吵了」). The media volume is 0 for the run
 // (--volume N: N % of the maximum) and put back at the end, also when the run is stopped.
-const VOLUME = Number(arg('volume', 0)), volumeWas = sh('cmd media_session volume --stream 3 --get').match(/volume is (\d+) in range \[\d+\.\.(\d+)\]/);
+const volumeWas = mediaVolume(sh('cmd media_session volume --stream 3 --get'));
 const setVolume = (v) => sh(`cmd media_session volume --stream 3 --set ${v}`);
-const putVolumeBack = () => { if (volumeWas) setVolume(volumeWas[1]); };
-if (volumeWas) setVolume(Math.round(Number(volumeWas[2]) * VOLUME / 100));
+const putVolumeBack = () => { if (volumeWas) setVolume(volumeWas.now); };
+if (volumeWas) setVolume(runVolume(volumeWas, VOLUME));
 process.on('SIGINT', () => { putVolumeBack(); process.exit(130); });
 const started = Date.now(), since = new Date().toISOString();
 sh('logcat -b crash -c'); sh('logcat -b events -c');
@@ -64,8 +60,8 @@ let pids = new Set([firstPid]), round = 0, nextMemory = 0;
 while (Date.now() - started < MINUTES * 60000) {
   round++;
   // Random taps and swipes, inside the app only; system keys left out (they would leave it).
-  const m = sh(`monkey -p ${PKG} --throttle 120 --pct-syskeys 0 --pct-appswitch 0 --pct-anyevent 0 --ignore-security-exceptions -s ${round} -v 250`);
-  if (/CRASH|NOT RESPONDING/.test(m)) events.push({ at: Date.now() - started, what: 'monkey saw ' + (m.match(/\/\/ (CRASH|NOT RESPONDING)[^\n]*/)?.[0] || 'a problem') });
+  const problem = monkeyProblem(sh(monkeyCommand(PKG, round)));
+  if (problem) events.push({ at: Date.now() - started, what: problem });
   if (round % 6 === 0) {   // out to the home screen a while, and back
     sh('input keyevent KEYCODE_HOME'); await sleep(5000 + (round % 3) * 10000); open(); await sleep(4000); events.push({ at: Date.now() - started, what: 'background and back' });
   }
@@ -83,14 +79,12 @@ while (Date.now() - started < MINUTES * 60000) {
 if (rotation) { sh(`settings put system user_rotation ${rotation.user}`); sh(`settings put system accelerometer_rotation ${rotation.auto}`); }
 putVolumeBack();
 // The end: the app's crash log, ANRs, and its own failures since the start, each whole (one bundle fixes it).
-const crashes = adb('logcat', '-b', 'crash', '-d').split('\n').filter((l) => l.includes(PKG) || /FATAL/.test(l)).slice(0, 40);
-const anrs = adb('logcat', '-b', 'events', '-d').split('\n').filter((l) => /am_anr/.test(l) && l.includes(PKG)).slice(0, 10);
+const crashes = crashLines(adb('logcat', '-b', 'crash', '-d'), PKG);
+const anrs = anrLines(adb('logcat', '-b', 'events', '-d'), PKG);
 open(); await sleep(4000); let failures = null; const p = await page();
 if (p) { failures = await p.js(`return (window.__yoga2Failures?.() || []).filter(f => f.at >= ${JSON.stringify(since)}).map(f => ({ what: \`\${f.module} \${f.code} \${f.stage || ''}\`.trim(), at: f.at, repeats: f.repeats || 1, error: f.error ? { name: f.error.name, message: f.error.message, stack: String(f.error.stack || '').slice(0, 800) } : null, context: f.context }))`); p.close(); }
-const mbs = memory.map((x) => x.mb).filter(Number.isFinite);
-const result = { package: PKG, minutes: Math.round((Date.now() - started) / 60000), rounds: round, restarts: pids.size - 1, crashes, anrs, events,
-  rotations: ROTATE ? { turned: turns, refused } : null,
-  memoryMB: { first: mbs[0] ?? null, last: mbs.at(-1) ?? null, most: mbs.length ? Math.max(...mbs) : null }, failures, ok: pids.size === 1 && !crashes.length && !anrs.length && !events.some((e) => /gone|CRASH|NOT RESPONDING/.test(e.what)) };
+const result = stressResult({ pkg: PKG, minutes: Math.round((Date.now() - started) / 60000), rounds: round, pids, crashes, anrs, events,
+  rotations: ROTATE ? { turned: turns, refused } : null, memory, failures });
 writeFileSync(join(OUT, 'result.json'), JSON.stringify(result, null, 2));
 writeFileSync(join(OUT, 'memory.csv'), 'seconds,MB,pid\n' + memory.map((x) => `${x.s},${x.mb ?? ''},${x.pid ?? ''}`).join('\n') + '\n');
 console.log(`${result.ok ? 'PASS' : 'FAIL'} stress ${result.minutes} min: restarts ${result.restarts}, crashes ${crashes.length}, ANR ${anrs.length}, memory ${result.memoryMB.first}→${result.memoryMB.last} MB (most ${result.memoryMB.most}), app failures ${failures?.length ?? '?'} — ${OUT}/result.json`);

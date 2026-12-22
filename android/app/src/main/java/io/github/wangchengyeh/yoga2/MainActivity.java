@@ -86,16 +86,12 @@ public class MainActivity extends Activity {
         });
         webView.setWebChromeClient(new WebChromeClient() {
             @Override public void onPermissionRequest(PermissionRequest request) {
-                if (!ORIGIN.equals(request.getOrigin().getScheme() + "://" + request.getOrigin().getHost())) { request.deny(); return; }
+                if (!PagePermission.fromApp(ORIGIN, request.getOrigin().getScheme(), request.getOrigin().getHost())) { request.deny(); return; }
                 // Each asked for on its own: a person who allows the camera and not the microphone keeps the camera
-                // (before, either one refused took both away).
-                java.util.List<String> need = new java.util.ArrayList<>();
-                for (String r : request.getResources()) {
-                    if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(r) && !hasCamera() && !refused.contains(Manifest.permission.CAMERA)) need.add(Manifest.permission.CAMERA);
-                    if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(r) && !hasMicrophone() && !refused.contains(Manifest.permission.RECORD_AUDIO)) need.add(Manifest.permission.RECORD_AUDIO);
-                }
-                if (need.isEmpty()) { answer(request); return; }
-                permissions.ask(need.toArray(new String[0]), () -> answer(request));
+                // (before, either one refused took both away). The decisions run in tests/java/PagePermissionTest.java.
+                String[] need = PagePermission.need(request.getResources(), hasCamera(), hasMicrophone(), refused);
+                if (need.length == 0) { answer(request); return; }
+                permissions.ask(need, () -> answer(request));
             }
             // The page's <input type="file"> (coach GLB, course pack, picture, AI model file): Android's own picker;
             // without this WebView opens nothing. The callback is always answered, also on cancel, so the input works again.
@@ -143,12 +139,8 @@ public class MainActivity extends Activity {
 
     /** The page gets what the person allowed: the camera, the microphone, both, or neither. */
     private void answer(PermissionRequest request) {
-        java.util.List<String> ok = new java.util.ArrayList<>();
-        for (String r : request.getResources()) {
-            if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(r) && hasCamera()) ok.add(r);
-            if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(r) && hasMicrophone()) ok.add(r);
-        }
-        try { if (ok.isEmpty()) request.deny(); else request.grant(ok.toArray(new String[0])); } catch (RuntimeException gone) { /* the page left meanwhile */ }
+        String[] ok = PagePermission.grant(request.getResources(), hasCamera(), hasMicrophone());
+        try { if (ok.length == 0) request.deny(); else request.grant(ok); } catch (RuntimeException gone) { /* the page left meanwhile */ }
     }
 
     boolean hasCamera() { return checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED; }
@@ -189,8 +181,7 @@ public class MainActivity extends Activity {
     }
 
     @Override public void onRequestPermissionsResult(int code, String[] asked, int[] results) {
-        // An empty answer is Android cancelling the request, not the person saying no.
-        for (int i = 0; i < Math.min(asked.length, results.length); i++) if (results[i] != PackageManager.PERMISSION_GRANTED) refused.add(asked[i]);
+        PagePermission.refusedIn(asked, results, refused);   // an empty answer is Android cancelling the request, not a no
         permissions.answered(code);
     }
 
