@@ -1,0 +1,22 @@
+# #1781: the phone's media volume while a phone test runs, and put back after however the test ends. Sourced by
+# android/test.sh and scripts/android-sound-check.sh (scripts/android-phone-parts.mjs does the same for the node scripts).
+# The volume before the test is kept on the phone (/data/local/tmp/yoga2-volume-was) until it is put back: a test killed
+# so hard that it could not put it back (kill -9, the Mac asleep, the cable out) leaves it there, and the next test puts
+# back that one, not the test volume it finds.
+#   . scripts/android-volume.sh; quiet_volume PERCENT     sets PERCENT % of the maximum; NOW and MAX are set
+YOGA2_VOLUME_MARK=/data/local/tmp/yoga2-volume-was
+put_volume_back() {
+  [ -n "$NOW" ] && "$ADB" shell "cmd media_session volume --stream 3 --set $NOW >/dev/null 2>&1 && rm -f $YOGA2_VOLUME_MARK" >/dev/null 2>&1
+  NOW=
+}
+quiet_volume() {
+  VOL=$("$ADB" shell cmd media_session volume --stream 3 --get 2>/dev/null | tr -d '\r' | sed -n 's/.*volume is \([0-9]*\) in range \[\([0-9]*\)\.\.\([0-9]*\)\].*/\1 \3/p')
+  NOW=${VOL% *}; MAX=${VOL#* }; [ -n "$MAX" ] || MAX=15
+  LEFT=$("$ADB" shell cat $YOGA2_VOLUME_MARK 2>/dev/null | tr -d '\r')
+  case "$LEFT" in ''|*[!0-9]*) LEFT= ;; esac
+  if [ -n "$LEFT" ]; then echo "Media volume: a test before did not put it back; putting back $LEFT, not $NOW"; NOW=$LEFT
+  elif [ -n "$NOW" ]; then "$ADB" shell "echo $NOW > $YOGA2_VOLUME_MARK" >/dev/null 2>&1 || true; fi
+  trap put_volume_back EXIT; trap 'exit 130' INT; trap 'exit 143' TERM; trap 'exit 129' HUP
+  "$ADB" shell cmd media_session volume --stream 3 --set $(( MAX * $1 / 100 )) >/dev/null 2>&1 || true
+  echo "Media volume $NOW of $MAX before; $1 % for the run, put back after"
+}

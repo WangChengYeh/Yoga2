@@ -4,11 +4,11 @@
 /** --name value from the command line, or the fallback. */
 export const arg = (argv, name, fallback) => { const i = argv.indexOf(`--${name}`); return i > 0 ? argv[i + 1] : fallback; };
 
-/** The stress run's settings: 30 minutes, the dev build and quiet unless asked; the screen turned only when asked
+/** The stress run's settings: 30 minutes, the dev build and quiet (15 %, docs/RULES.md 9) unless asked; the screen turned only when asked
  *  (it changes a phone setting for the run). */
 export function stressSettings(argv) {
   return { minutes: Number(arg(argv, 'minutes', 30)), pkg: arg(argv, 'package', 'io.github.wangchengyeh.yoga2.dev'),
-    out: arg(argv, 'out', 'test-results/android-stress'), rotate: argv.includes('--rotate'), volume: Number(arg(argv, 'volume', 0)) };
+    out: arg(argv, 'out', 'test-results/android-stress'), rotate: argv.includes('--rotate'), volume: Number(arg(argv, 'volume', 15)) };
 }
 
 /** Random taps and swipes inside the app only: no system keys, no app switch, no other events (they would leave it). */
@@ -32,8 +32,33 @@ export const memoryMB = (meminfo) => { const m = meminfo.match(/TOTAL PSS:\s*(\d
 /** The media volume from `cmd media_session volume --get`: { now, most }, or null. */
 export const mediaVolume = (text) => { const m = text.match(/volume is (\d+) in range \[\d+\.\.(\d+)\]/); return m ? { now: Number(m[1]), most: Number(m[2]) } : null; };
 
-/** The run's volume: percent of the most (0 by default: random taps start shows with music, 「測試太吵了」). */
+/** The run's volume: percent of the most (15 % by default, docs/RULES.md 9: 「測試太吵了」). */
 export const runVolume = (was, percent) => Math.round(was.most * percent / 100);
+
+/** #1781: where the volume before a test is kept on the phone until it is put back (scripts/android-volume.sh, the same for
+ *  the shell scripts). A test killed so hard it could not put it back leaves it there; the next test puts back that one. */
+export const VOLUME_MARK = '/data/local/tmp/yoga2-volume-was';
+
+/** #1781: the media volume at `percent` for the run. `sh` runs a command in the phone's shell and gives its output.
+ *  { before, most, leftover, putBack }: before is what putBack sets (a mark a killed test left wins over the volume found,
+ *  which is then that test's volume); putBack runs once. A phone that does not say its volume is left alone. */
+export function holdVolume(sh, percent) {
+  const found = mediaVolume(sh('cmd media_session volume --stream 3 --get'));
+  if (!found) return { before: null, most: null, leftover: null, putBack: () => {} };
+  const left = sh(`cat ${VOLUME_MARK} 2>/dev/null`).trim(), leftover = /^\d+$/.test(left) ? Number(left) : null;
+  const before = leftover ?? found.now;
+  if (leftover == null) sh(`echo ${before} > ${VOLUME_MARK}`);
+  sh(`cmd media_session volume --stream 3 --set ${runVolume(found, percent)}`);
+  let done = false;
+  return { before, most: found.most, leftover, putBack: () => { if (done) return; done = true; sh(`cmd media_session volume --stream 3 --set ${before} && rm -f ${VOLUME_MARK}`); } };
+}
+
+/** #1781: `putBack` however the script ends: its own end or process.exit, an exception, Ctrl-C (INT), kill (TERM), the
+ *  terminal closed (HUP). kill -9 cannot be caught: VOLUME_MARK covers that, at the next test. */
+export function onEveryEnd(proc, putBack) {
+  proc.on('exit', putBack);
+  for (const [signal, code] of [['SIGINT', 130], ['SIGTERM', 143], ['SIGHUP', 129]]) proc.on(signal, () => proc.exit(code));
+}
 
 /** Runs in the app's page: nothing leaves the app (no 回報問題 reaching the host, no model download, no window opened). */
 export const GUARD = `if (!window.__yoga2StressGuard) { window.__yoga2StressGuard = true; const own = (u) => { try { return new URL(u, location.href).origin === location.origin; } catch { return false; } };
