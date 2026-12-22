@@ -1,6 +1,6 @@
 # 專案文件索引
 
-更新日期：2026-12-23。docs/ 裡每一份文件都列在這裡（#1668）。現行行為以根目錄 README 與原始碼為準。已不使用的功能與舊規劃放在 [archive/](archive/)，只供查歷史。
+更新日期：2026-12-23。docs/ 裡每一份文件都列在這裡（#1668）。現行行為以根目錄 README 與原始碼為準。文件只寫現在的做法，以前的寫在哪裡見 [RULES.md](RULES.md)「工作方式」第 18 條；整份不用了的在 [archive/](archive/)。
 
 ## 現在的系統
 
@@ -32,7 +32,6 @@
 | [教練姿勢檢查](POSE_REVIEW.md) | 每個姿勢五方向拍照、量角度、對照網路參考 |
 | [Luna 正面照與教練的樣子](LUNA_FRONT_RENDER.md) | Blender Workbench Studio 算圖的程式、App 怎麼跟它一樣、比對指令 |
 | [共用提示狀態](HINT_STATE.md) | 優先級、TTL、去重與語音分流 |
-| [測試計畫（舊）](archive/TEST-PLAN.md) | 單元測試、完整測試、實機測試各測什麼（issue 338） |
 | [表演的聲音清單](SHOW_CHECKLIST.md) | 每場表演的音樂和口白要檢查的事（issue 218、227） |
 | [延遲規格](LATENCY.md) | 從人動到數字更新要多快（issue 220） |
 | [測試與驗收](TESTING.md) | 每次推送跑什麼、只能本機跑什麼、測試檔對照 |
@@ -49,10 +48,8 @@
 
 ## 歷史（archive/）
 
-學員 Avatar、雙 Avatar、個人化 Avatar 與骨架映射在 v0.12.3 移除；它們的文件、舊路線圖、改善規劃、M1–M8 規劃與舊測試表都在 [archive/](archive/)：
-[DUAL_AVATAR](archive/DUAL_AVATAR.md)、[PERSONAL_AVATAR](archive/PERSONAL_AVATAR.md)、[RETARGETING](archive/RETARGETING.md)、[PRODUCT_ROADMAP](archive/PRODUCT_ROADMAP.md)、[IMPROVEMENT_PLAN](archive/IMPROVEMENT_PLAN.md)、[3D_Yoga_Web_Plan](archive/3D_Yoga_Web_Plan.md)、[TESTING-history](archive/TESTING-history.md)、[PLAY_LEVELS-plan](archive/PLAY_LEVELS-plan.md)、[development-notes](archive/development-notes.md)。
-
-12/22 移進來的舊文件（#1753）：[LiteRT-LM 在 Mac／Pixel 4 的實測](archive/LiteRT-Mac-Test.md)、[AI 輔助的照片 → GLB](archive/PHOTO_FLOW_AI.md)、[訓練 PDF 對照](archive/PDF_COMPARE.md)、[自動取景](archive/AUTO_FRAMING.md)、[記憶體診斷](archive/MEMORY_DIAGNOSTICS.md)。
+只供查歷史，不是現在的做法：
+[DUAL_AVATAR](archive/DUAL_AVATAR.md)、[PERSONAL_AVATAR](archive/PERSONAL_AVATAR.md)、[RETARGETING](archive/RETARGETING.md)、[PRODUCT_ROADMAP](archive/PRODUCT_ROADMAP.md)、[IMPROVEMENT_PLAN](archive/IMPROVEMENT_PLAN.md)、[3D_Yoga_Web_Plan](archive/3D_Yoga_Web_Plan.md)、[TESTING-history](archive/TESTING-history.md)、[PLAY_LEVELS-plan](archive/PLAY_LEVELS-plan.md)、[development-notes](archive/development-notes.md)、[LiteRT-LM 在 Mac／Pixel 4 的實測](archive/LiteRT-Mac-Test.md)、[AI 輔助的照片 → GLB](archive/PHOTO_FLOW_AI.md)、[訓練 PDF 對照](archive/PDF_COMPARE.md)、[自動取景](archive/AUTO_FRAMING.md)、[記憶體診斷](archive/MEMORY_DIAGNOSTICS.md)、[TEST-PLAN](archive/TEST-PLAN.md)（測試計畫，issue 338）。
 
 ## 日誌維護方式
 

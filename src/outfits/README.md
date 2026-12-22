@@ -55,7 +55,7 @@ npm run outfit-photo -- ~/Downloads/me.jpg my-look 我的
 
 ### Luna 的細肩帶與三角褲（預設自動選擇 GLB 貼圖烘焙）
 
-原本的布料疊加仍維持原有衣服的覆蓋範圍。想試較短的運動內衣、細肩帶或三角褲，主機預設自動辨識並使用 UV 貼圖烘焙；它不會改動骨架、頂點或權重。需先準備含 NumPy、SciPy、Pillow 的 Python 3 環境。
+布料疊加照原有衣服的覆蓋範圍。想試較短的運動內衣、細肩帶或三角褲，主機預設自動辨識並使用 UV 貼圖烘焙；它不會改動骨架、頂點或權重。需先準備含 NumPy、SciPy、Pillow 的 Python 3 環境。
 
 ```sh
 node scripts/outfit-job.mjs photo.jpg work luna --glb new.glb
@@ -67,4 +67,4 @@ node scripts/outfit-job.mjs photo.jpg work luna --glb new.glb
 python3 scripts/coach/bake_wear.py work public/models/luna-v2.glb new.glb
 ```
 
-目前只針對原版 Luna 的 Body UV、正面全身、手離開身體、明顯區分皮膚的兩件式貼身服裝。背面是從正面推估，原本衣物的網格立體輪廓仍在；細帶、側面、褲底以及瑜伽動作必須逐一驗收。不需手動開啟旗標；不符合窄版兩件式服裝的照片、其他教練及僅讀服裝資料的請求，仍走原本的服裝流程。主機在啟用前須安裝 Python 依賴，預設烘焙失敗會回報主機錯誤，不會靜默以較大片衣物替代。舊衣物輪廓與接縫的視覺修復仍需驗收。
+目前只針對原版 Luna 的 Body UV、正面全身、手離開身體、明顯區分皮膚的兩件式貼身服裝。背面是從正面推估，原本衣物的網格立體輪廓仍在；細帶、側面、褲底以及瑜伽動作必須逐一驗收。不需手動開啟旗標；不符合窄版兩件式服裝的照片、其他教練及僅讀服裝資料的請求，走布料疊加。主機在啟用前須安裝 Python 依賴，預設烘焙失敗會回報主機錯誤，不會靜默以較大片衣物替代。舊衣物輪廓與接縫的視覺修復仍需驗收。

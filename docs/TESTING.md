@@ -1,14 +1,12 @@
 # 測試與驗收
 
-什麼時候跑哪種測試（PR 只等 CI、完整測試放最後）：[RULES.md](RULES.md)「工作方式」。以前的測試計畫在 [archive/TEST-PLAN.md](archive/TEST-PLAN.md)。
-
-以前的測試表與各版數量在 [archive/TESTING-history.md](archive/TESTING-history.md)；執行紀錄見 [VALIDATION](logs/VALIDATION.md)。
+什麼時候跑哪種測試（PR 只等 CI、完整測試放最後）：[RULES.md](RULES.md)「工作方式」。執行紀錄見 [VALIDATION](logs/VALIDATION.md)。
 
 ## 兩種測試（2026-12-16：「要真的UT, 不能跑太久！」）
 
 **單元測試**：`npm run check`，本機約 30 秒，每個測試檔不超過 5 秒。每個 PR 只等這個（和 `npm run build`）。
 
-- 只測一個模組，別的東西用替身。不開瀏覽器、不複製整個 App、不真的等時間：時間用 `t.mock.timers` 或把等待的函式傳進去。
+- 只測一個模組，別的東西用替身；一條規則跨好幾個模組時，真的模組照 `app.js` 接起來跑（[RULES.md](RULES.md)「工作方式」第 17 條）。不開瀏覽器、不複製整個 App、不真的等時間：時間用 `t.mock.timers` 或把等待的函式傳進去。
 - 一個檔超過 5 秒就失敗（`scripts/unit-tests.mjs`；GitHub 的機器比較慢，那裡是 8 秒（issue 1752））。電腦正忙時超過的檔，會自動單獨再跑一次，還是太慢才算失敗。慢的改寫，或搬到 `tests/slow/`。
 - 要等時間的測試用 `tests/own-time.js` 的假時鐘，不要真的等。
 
@@ -33,7 +31,7 @@ whole-app 也用 .NET 編譯、執行 Windows App 不需要 Windows 的那段（
 
 ## Luna 的姿勢（2026-12-12：「Luna 要擺出各種瑜伽姿勢都要漂亮」）
 
-- `tests/pose-stretch.test.js`（在 `npm test` 裡）：每一課停留的中間，Luna 網格上每一條邊比站好時被拉長多少，超過 6 公分就失敗（破圖）。修腋下之前（PR 191）星星式是 7.6 公分、上衣側邊翹出去；之後 3.5 公分；正常彎曲最多 5.4 公分（側彎）。
+- `tests/pose-stretch.test.js`（在 `npm test` 裡）：每一課停留的中間，Luna 網格上每一條邊比站好時被拉長多少，超過 6 公分就失敗（破圖）。正常彎曲最多 5.4 公分（側彎）；7.6 公分時上衣側邊會翹出去。
 - `npm run test:pose-sheet`：同樣的姿勢畫成 `test-results/pose-sheet/poses.png`，一個姿勢一列：正面、左前 45°、側面、胸口腋下特寫（往前彎時換成背面）。改了模型（`scripts/build-coach.py`）、骨架（`src/coach/lesson/rig.js`）或動作，看這張圖再合併。
 - 同一個指令也畫各關卡的第二個人（沙灘隊友、NOVA、摔角對手，是 Luna 換顏色的複本），每人一張，姿勢和 Luna 的一樣：`poses-beach.png`、`poses-nova.png`、`poses-foe.png`。還會逐格檢查貼圖的換色，有一項超過門檻就失敗：衣服沒換到（上限 0.5%）、皮膚被染成衣服（0.05%）、短褲和上衣顏色互換（0.05%）、頭髮沒換到（2%）、臉被染成頭髮（0.1%）。衣服和皮膚、頭髮和臉交界 3 格內的混色不算。改了 `src/show-kit/twin.js` 或 Luna 的貼圖，看這張圖再合併。
 - 試新的第二人顏色，不用改程式：`npm run build && npm run twin -- --top '#ff8800' --legs '#222222' --hair '#c8a060' --skin 0.95,0.88,0.82`（`--hair`、`--skin` 可以不給）。只畫這個人（每一個姿勢）到 `test-results/pose-sheet/twin-try.png`，也跑同樣的嚴格檢查。看過可以，再把顏色加進 `src/show-kit/twin.js` 的 `TWINS`，關卡寫 `dressTwin(THREE, twin, TWINS.名字)`。

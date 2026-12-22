@@ -3193,3 +3193,17 @@ GitHub 已合入推論序列化（#1）、AI ready 後招呼（#2）及 Pages v0
 新的 v0.9.13 真實包顯示語音開始／結束正常、相機 38 幀接受／0 幀過慢，並非上一包的分析過期；沒有 crash 證據。但下載選單與進度訊息擋住人物，已在擷取前關選單並只在 clone 隱藏暫時訊息。保留場景及主要練習控制，JSON 註明排除項目。
 
 308 項 Node 測試通過，新增麥克風事件、隱私、回音／手動區別、回呼晚到與截圖回歸。手機原生事件支援、實際收音與喇叭音訊仍待實測，事件不能代替聲學量測。
+
+## 文件裡移過來的舊做法
+
+文件只寫現在怎麼做和為什麼（`docs/RULES.md`「工作方式」第 18 條）。下面是 2026-12-23 從文件移過來、上面各版沒有寫到的。
+
+- 回音（`docs/VOICE.md`，2026-12-11，OnePlus）：App 聽的時候原本用語音辨識模式（`VOICE_RECOGNITION`），沒有回音消除，手機喇叭說的「慢一點」每次都執行。只換成通話麥克風加回音消除，3 次有 2 次聽成走樣的字，AI 還是判成指令。五種設定裡還試過「通話麥克風、一般狀態、通話聲音」：3 句 0 句漏進來，沒有再量音量，沒用。試的時候用的分支是 `exp/echo-setups`。
+- 語音 AI（2026-12-09，網頁的 Qwen2.5 0.5B，22 句）：固定說法接住 11 句都對；交給 AI 的 11 句對 5、錯 1、漏 5；只靠 AI 時 18 句只對 6～10 句。2026-12-10（34 句）：Apple Intelligence 對 30、沒有做錯，Gemma 4 對 29、做錯 1。
+- 除錯（`docs/DEBUGGING.md`）：`Illegal invocation` 是原生計時器的接收者錯誤，v0.9.2 修好。`prime-timeout` 是 v0.9.11 以前靜音準備逾時的代碼。教練說完後的回音原本只擋 1.2 秒。教練模型、表演清單、場景包、配樂原本沒有帶 `?v=`，更新後 10 分鐘內會新舊混在一起。
+- 效能（`docs/PERFORMANCE.md`、`docs/TASK_PERFORMANCE.md`）：CPU、GPU 原本只有一個共用的降規等級。效能紀錄 schema 1（v0.9.22）把 render.submit／ai.wall／ai.load 算進 loading，和 schema 2 不能比。
+- 應援舞（`docs/SHOW_CHECKLIST.md`）：試過 `navigator.audioSession.type = 'playback'`，可能讓麥克風停掉，拿掉了。
+- 臉型（`docs/COACH_FACE.md`，2026-12-16）：調之前和參考圖差，45° 下巴到脖子平均 1.2、最大 4.1 毫米，側面 2.6／7.2 毫米。
+- 深蹲（`docs/POSE_REVIEW.md`）：原本先彎膝再張開腿，膝蓋比腳踝靠內 6–7 公分。
+- 模組搬遷（`docs/MODULES.md`，2026-12-15 完成，issue 584）：分 12 步，一步一個 PR，每步行為不變：暫停、聲音輸出、麥克風、場景鏡頭、觸控、顯示、手機相機、顯示卡、AI、拆關卡檔、拆 `app.js`、每層一個資料夾；最後收齊裝置的介面。改過名字的檔：`sound-unlock.js` → `music.js`、`cheer-music.js` → `cheer.js`、`sound-wish.js` → `wish.js`、`practice-scene.js` → `scene.js`、`camera-director.js` → `director.js`、`auto-framing.js` → `framing.js`、`camera-session.js` → `session.js`、`texture-budget.js` → `textures.js`、`llm-choice.js` → `choice.js`、`native-llm.js` → `native.js`、`local-ai-worker.js` → `worker.js`。2026-12-22 又從 `app.js` 搬出 `pause-parts.js`、`course-dispatch.js`、`app-records.js`、`stage-rules.js`、`camera-retry.js`（#1785）。
+- 學員 Avatar、雙 Avatar、個人化 Avatar 與骨架映射在 v0.12.3 移除，文件在 `docs/archive/`。

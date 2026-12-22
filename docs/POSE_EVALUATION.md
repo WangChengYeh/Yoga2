@@ -1,8 +1,8 @@
-# M2 — Pose Evaluation (v0.9.27)
+# Pose Evaluation
 
-M1 was accepted by the project owner on 2026-11-22 and #6 is closed. This document records the v0.9.27 evaluation contract. In v0.9.28, M2 software #7/#9 is implemented and manual/device validation moves to #11 without blocking later work; M3 shared Hint state is in progress.
+The evaluation contract. Checks with real people on real devices: #11.
 
-## The two numbers on screen (v0.13.1)
+## The two numbers on screen
 
 `src/coach/watch/pose-score.js` (在鏡頭) and `pose-compare.js` (像教練) give the learner, and the AI, two numbers from 0 to 9, shown big in
 the top bar while the camera is on:
@@ -104,4 +104,3 @@ Still open:
 
 - #11: real three-motion captures, false-positive review, threshold adjustment and iPhone Safari practice acceptance; non-blocking.
 - #11: before/after device baselines and sustained practice. Owner M1 acceptance is not a new performance measurement.
-- M3 shared Hint state is implemented in v0.9.28; full display lifecycle and separate LLM/TTS routing continue under #5/#4.
