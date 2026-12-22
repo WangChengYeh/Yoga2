@@ -30,7 +30,7 @@ import { registerPauseParts } from './flow/pause-parts.js?v=0.20.1';
 import { createCameraRetry } from './flow/camera-retry.js?v=0.20.1';
 import { createCourseDispatch } from './flow/course-dispatch.js?v=0.20.1';
 import { createRecordActivity, aiOnLedger as aiOnLedgerOf } from './flow/app-records.js?v=0.20.1';
-import { personMayMove, sceneName } from './flow/stage-rules.js?v=0.20.1';
+import { personMayMove, sceneName, screenAwake } from './flow/stage-rules.js?v=0.20.1';
 import { createShowWalk } from './flow/show-walk.js?v=0.20.1';
 import { textureLimit, onContext, createLedger, ledgerLimit, groupTextureBytes, createDrawnPictures } from './devices/gpu/index.js?v=0.20.1';
 import { setupHintDisplay } from './devices/bars/hint.js?v=0.20.1';
@@ -130,7 +130,6 @@ let lights, playMode, levels, coachRest, coachModel, wearCoach, coachSource = nu
 let coachName = null; // the name the person's coach GLB is kept under (coach-glb.js); null: Luna
 let soundWish=null;
 // iPhone/iPad web page (not an app): the AI and the 3D share about 1.5 GB (issue 372).
-let contextLostTimer=null;
 // An iPhone or iPad (page or app): its open microphone silences the page's music (issue 609).
 const IOS=isIOS(window);
 // Rule 1's exception (devices/mic/rules.js): during a show's music the microphone waits for the mouth to move.
@@ -251,17 +250,17 @@ async function init() {
   setupCameraGestures(picture.canvas, { person: stageCamera.person, enabled: () => stageCamera.personCanMove, onChange: () => { levels?.endGlide(); practiceView?.unset(); tellMoved(); },
     onReset: () => { if (stageOwner.is('lesson')) { setView('front'); autoFraming?.reset(); } runtimeLog.record('camera-reset', { place: stageCamera.source, reason: 'double-tap' }); } });
   // 顯示卡 (devices/gpu): the system took the 3D away, and gave it back.
-  onContext(picture.canvas, {
+  onContext(picture.canvas, { front: frontOf(document, window),
+    gaveUp: () => showError('3D 畫面已暫停', '裝置暫時無法繼續顯示 3D。請重新載入後再試。'),
     lost: () => {
     runtimeLog.record('webgl-context-lost',voicePanel?.contextState);failureLog.record('webgl','CONTEXT_LOST',{stage:scenePhase,context:{ai:voicePanel?.contextState||null,playing:state.playing}});memoryLog.mark('error',{module:'webgl',code:'context-lost'});
     // iPhone takes the 3D's memory back for a moment while the AI runs (issue 372: three losses in 45 s, each
     // one stopped the AI and asked for a reload). The browser usually gives it back: wait for that with
     // the AI still on; only a 3D that stays lost asks for a reload.
-    clearTimeout(contextLostTimer);loadingScreen.working('3D 畫面正在恢復','手機暫時收回顯示記憶體，馬上恢復。');
-    contextLostTimer=setTimeout(()=>showError('3D 畫面已暫停', '裝置暫時無法繼續顯示 3D。請重新載入後再試。'),10000);
+    loadingScreen.working('3D 畫面正在恢復','手機暫時收回顯示記憶體，馬上恢復。');
     },
     restored: () => {
-    clearTimeout(contextLostTimer);contextLostTimer=null;runtimeLog.record('webgl-context-restored');
+    runtimeLog.record('webgl-context-restored');
     runtimeLog.record('webgl-drawn',{count:drawn.restore()}); // the street, the signs: before the next frame uploads them (issue 796)
     if(state.ready)loadingScreen.hide();resize(true);picture.wiped(2);
     // Her pictures again (issue 533: on the iPhone she came back black).
@@ -364,6 +363,7 @@ function animate(now) {
   // The menu is open (issue 618: 「Menu 開啟的時候，沒有把畫布停下」): the last frame stays; a show lays its shot again at the
   // moment it stands, with the person's turn and zoom, only when they changed, and a frame is drawn only when the camera moved.
   { const was = voicePanel?.mouth?.amount ?? 0; voicePanel?.update(now); if ((voicePanel?.mouth?.amount ?? 0) !== was) picture.wiped(); } // her mouth goes with her voice, paused or not, the menu open or not; a held picture owes the frame it moved in (issue 1347)
+  awake.set(screenAwake({ playing: state.playing, show: levels?.drivesCoach(), held: pause.reasons })); // the screen stays on while something plays (flow/stage-rules.js), asked with the menu open too
   if (pause.reasons.includes('menu')) { lastPlay = 0; whoMoves(); const was = camera.matrixWorld.clone(), adj = JSON.stringify(stageCamera.person.value); pausedAdjust ??= adj; /* as it was when the menu opened */ if (levels?.drivesCoach() && adj !== pausedAdjust) levels.frame(); pausedAdjust = adj; if (!kittenLook?.on) stageCamera.update(); camera.updateMatrixWorld(); if (picture.owes || camera.matrixWorld.elements.some((v, i) => Math.abs(v - was.elements[i]) > 1e-6)) { framesDrawn++; drawn.look(scene); picture.draw(scene, camera); } return; }
   pausedAdjust = null; // the menu is shut: the next time it opens starts from what is there then (one frame was drawn at the opening, release test 618)
   const cpuStarted=performance.now();
@@ -386,7 +386,6 @@ function animate(now) {
     if (coachStage && !playMode?.active()) coachStage.rotation.set(0, turn, 0);
     pose(frame.localTime, frame.lesson.id, down ? crouched(coachMotionAt(frame.lesson.id, frame.localTime), down) : coachMotionAt(frame.lesson.id, frame.localTime));
   }
-  awake.set(state.playing || levels?.drivesCoach()); // a lesson or a show plays: the screen stays on (devices/display/awake.js)
   if (state.playing) defaultMedia?.begun(); // a lesson, however it was started (Tour, Yoga, a level, a spoken 「開始」): the camera and microphone wish (flow/default-media.js)
   levels?.update();
   playMode?.follow(Boolean(levels?.inLevel())); // her pet goes where she is, whoever moved her (the town, a level's show or lesson; issue 1264)

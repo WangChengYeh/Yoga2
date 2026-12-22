@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createAwake } from '../src/devices/display/awake.js';
+import { screenAwake } from '../src/flow/stage-rules.js';
 
 test('in the iPhone app the app is told once each way, never the browser', () => {
   const told = [], asked = [];
@@ -31,7 +32,8 @@ test('a browser that refuses, or has no wake lock: the lesson goes on', async ()
 
 test('the app asks while a lesson or a show plays; the iPhone app listens', () => {
   const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
-  assert.match(app, /awake\.set\(state\.playing \|\| levels\?\.drivesCoach\(\)\)/);
+  assert.match(app, /awake\.set\(screenAwake\(\{ playing: state\.playing, show: levels\?\.drivesCoach\(\), held: pause\.reasons \}\)\)/);
+  assert.ok(app.indexOf('awake.set(screenAwake(') < app.indexOf("if (pause.reasons.includes('menu')) { lastPlay = 0;"), 'asked before the open menu ends the frame: the phone may lock then');
   const swift = readFileSync(new URL('../ios/Yoga2/PracticeView.swift', import.meta.url), 'utf8');
   assert.match(swift, /controller\.add\(context\.coordinator\.awake, name: AwakeBridge\.handlerName\)/); assert.match(swift, /static let handlerName = "yoga2Awake"/); assert.match(swift, /isIdleTimerDisabled = on/);
 });
@@ -43,4 +45,11 @@ test('the apps are packed without the web\'s AI; the build carries one MediaPipe
   const build = readFileSync(new URL('../scripts/vendor-web.mjs', import.meta.url), 'utf8'); assert.match(build, /_module_internal/); // the build's and the Pages root's one list (issue 1597)
   const core = readFileSync(new URL('../src/coach/watch/pose-core.js', import.meta.url), 'utf8');
   assert.doesNotMatch(core, /forVisionTasks\([^)]*,\s*true\)/, 'the module loader is not asked for');
+});
+
+test('issue 1663: the screen may lock while the menu is open or a show is paused; not while a lesson or a show plays', () => {
+  assert.equal(screenAwake({ playing: true, show: false, held: [] }), true); assert.equal(screenAwake({ playing: false, show: true, held: [] }), true);
+  assert.equal(screenAwake({ playing: false, show: true, held: ['hearing'] }), true, 'she is spoken to: the show goes on at once');
+  for (const held of [['menu'], ['show-button'], ['hearing', 'menu']]) assert.equal(screenAwake({ playing: false, show: true, held }), false, held.join('+'));
+  assert.equal(screenAwake({ playing: false, show: undefined }), false);
 });

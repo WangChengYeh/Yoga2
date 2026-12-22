@@ -21,11 +21,19 @@ export function failureDetail(error){
  if(error&&typeof error==='object'&&!(error instanceof Error)&&'message' in error&&!('lineno' in error))return clean({name:error.name||'Error',message:error.message,stack:error.stack,location:error.location,cause:error.cause});
  return clean(aiErrorDetail(error));
 }
-export function setupFailureLog({getStorage=()=>globalThis.localStorage,now=()=>new Date().toISOString(),win=null}={}){
+// Which tab wrote a note of a load under way: a second tab opened meanwhile read the first one's note as a page that was killed,
+// and the web AI stayed off for good. The tab's name lives in sessionStorage (a reload keeps it: a page iOS killed and opened
+// again is the same tab). Another tab's note counts as killed only when it was not renewed for ALIVE_MS.
+const TAB='yoga2.tab',BEAT_MS=5000,ALIVE_MS=15000;
+function tabName(session){try{if(!session)return null;const had=session.getItem(TAB);if(had)return had;const id=Math.random().toString(36).slice(2,10);session.setItem(TAB,id);return id;}catch{return null;}}
+export function setupFailureLog({getStorage=()=>globalThis.localStorage,getSession=()=>globalThis.sessionStorage,clock=()=>Date.now(),every=(fn,ms)=>{const t=globalThis.setInterval(fn,ms);t?.unref?.();return t;},stop=t=>globalThis.clearInterval(t),now=()=>new Date().toISOString(),win=null}={}){
+ let session=null;try{session=getSession();}catch{/* storage off */}
+ const tab=tabName(session);let beating=null;
+ const alive=step=>Boolean(tab&&step.tab&&step.tab!==tab&&Number.isFinite(step.beat)&&clock()-step.beat<ALIVE_MS);
  let storage=null,failures=[],inflight={},persistence=false,interrupted=[];const touched=new Set();
  try{
   storage=getStorage();const raw=storage?.getItem(KEY);
-  if(raw&&raw.length<=200000){const old=JSON.parse(raw);if(old?.schema===1){failures=Array.isArray(old.failures)?old.failures.slice(-LIMIT).map(f=>clean(f)):[];interrupted=Object.values(old.inflight||{}).filter(v=>v&&typeof v==='object');}}
+  if(raw&&raw.length<=200000){const old=JSON.parse(raw);if(old?.schema===1){failures=Array.isArray(old.failures)?old.failures.slice(-LIMIT).map(f=>clean(f)):[];interrupted=Object.values(old.inflight||{}).filter(v=>v&&typeof v==='object'&&!alive(v));}}
  }catch{/* storage off or corrupt: start empty */}
  const key=f=>`${f.at}|${f.module}|${f.code}`;
  // Another tab (or this page's own earlier state) may have written since: merge, don't overwrite.
@@ -43,8 +51,8 @@ export function setupFailureLog({getStorage=()=>globalThis.localStorage,now=()=>
  }
  // A load the page may be killed in the middle of (iOS closes the tab without an error):
  // written at each step, cleared on success or failure; found at the next start = interrupted.
- function checkpoint(module,data){touched.add(token(module,'unknown'));inflight[token(module,'unknown')]={at:now(),version:APP_VERSION,module:token(module,'unknown'),...clean(data||{})};persist();}
- function done(module){if(inflight[module]){delete inflight[module];persist();}}
+ function checkpoint(module,data){touched.add(token(module,'unknown'));inflight[token(module,'unknown')]={at:now(),version:APP_VERSION,module:token(module,'unknown'),...clean(data||{}),tab,beat:clock()};persist();beating??=every(()=>{for(const note of Object.values(inflight))note.beat=clock();persist();},BEAT_MS);}
+ function done(module){if(inflight[module]){delete inflight[module];persist();if(beating!=null&&!Object.keys(inflight).length){stop(beating);beating=null;}}}
  for(const step of interrupted)record(step.module||'unknown','INTERRUPTED',{stage:step.stage||null,error:{name:'Interrupted',message:`The page closed or was killed during ${step.module||'a load'} (stage ${step.stage||'unknown'}); no error was reported. Last step at ${step.at||'unknown'}, version ${step.version||'unknown'}.`},context:step});
  if(interrupted.length){for(const step of interrupted)touched.add(step.module||'unknown');persist();}
  function onError(event){
@@ -55,5 +63,5 @@ export function setupFailureLog({getStorage=()=>globalThis.localStorage,now=()=>
  return {record,checkpoint,done,
   last(module,code){for(let i=failures.length-1;i>=0;i--)if(failures[i].module===module&&(!code||failures[i].code===code))return failures[i];return null;},
   get diagnostics(){return {schema:1,persistence,limit:LIMIT,failures:failures.map(f=>({...f})),inflight:{...inflight},note:'Full failures (message, stack, stage, context) kept across reloads, newest last. URL queries and tokens are removed; speech and answers are never recorded. INTERRUPTED: the page closed during a load with no error.'};},
-  dispose(){if(win){win.removeEventListener('error',onError);win.removeEventListener('unhandledrejection',onError);}}};
+  dispose(){if(beating!=null)stop(beating);beating=null;if(win){win.removeEventListener('error',onError);win.removeEventListener('unhandledrejection',onError);}}};
 }

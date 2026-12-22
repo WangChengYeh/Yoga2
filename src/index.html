@@ -12,6 +12,14 @@
   <title>Yoga Avatar 3D City · 一個身心靈放鬆的地方</title>
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./style.css?v=0.20.1">
+  <!-- A browser that blocks the site's storage throws at the first look at localStorage, and nothing started: 「小鎮未能啟動」 at every visit.
+       Then the page gets one of its own, in memory, before any module runs. `lasts: false`: a reload forgets it (no restart by itself then). -->
+  <script id="own-storage">['localStorage','sessionStorage'].forEach(function(name){
+    try{if(window[name])return;}catch(e){/* blocked */}
+    var kept={},own={lasts:false,getItem:function(k){return Object.prototype.hasOwnProperty.call(kept,k)?kept[k]:null;},setItem:function(k,v){kept[k]=String(v);},removeItem:function(k){delete kept[k];},clear:function(){kept={};},key:function(i){var k=Object.keys(kept)[i];return k===undefined?null:k;}};
+    Object.defineProperty(own,'length',{get:function(){return Object.keys(kept).length;}});
+    try{Object.defineProperty(window,name,{configurable:true,value:own});}catch(e){/* as it was */}
+  });</script>
   <script type="importmap">{"imports":{"html2canvas":"./vendor/html2canvas.esm.js","three":"./vendor/three/three.module.js","three/addons/":"./vendor/addons/"}}</script>
   <!-- After the import map: Safari 17 ignores a map that comes after the first module, and the app does not start. -->
   <script type="module" async src="./flow/early.js?v=0.20.1"></script>
@@ -101,7 +109,7 @@
       function failed(){if(!window.yogaAppStarted)say('小鎮未能啟動','請確認網路連線，再按「重新載入」。',true);}
       function missing(){
         if(told||window.yogaAppStarted)return;told=true;var now=Date.now(),last=0;
-        try{last=(JSON.parse(sessionStorage.getItem(KEY)||'null')||{}).at||0;sessionStorage.setItem(KEY,JSON.stringify({at:now}));}catch(e){last=now;}
+        try{if(sessionStorage.lasts===false)throw 0;last=(JSON.parse(sessionStorage.getItem(KEY)||'null')||{}).at||0;sessionStorage.setItem(KEY,JSON.stringify({at:now}));}catch(e){last=now;}
         if(now-last<120000)return failed();
         say('正在重新載入','有一個檔案還沒到，馬上再試一次。',false);setTimeout(function(){location.reload();},4000);
       }

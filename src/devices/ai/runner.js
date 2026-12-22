@@ -61,11 +61,16 @@ export class LocalAIRunner {
   // restarts in a visit and the third time it is an error, as before.
   retire(pending){if(!pending.sent||pending.nativeDone)return;const ms=this.cancelDeadlineMs();this.retireTimers.set(pending.id,this.setTimer(()=>{return this.restartStuck(new Error(`Cancelled inference did not settle within ${ms} ms`));},ms));}
   restartStuck(error){
-    const code='INFERENCE_CANCEL_TIMEOUT';this.cancelRestarts=(this.cancelRestarts||0)+1;
-    if(this.cancelRestarts>2){this.fail(code,error);return;}
-    try{this.failureLog?.record('ai',code,{stage:this.diagnostics.stage,error:aiErrorDetail(error),context:{...this.failureContext(),restart:this.cancelRestarts}});}catch{/* diagnostics cannot affect the app */}
-    const contextWindow=this.contextWindow;this.disable('AI 一句沒有停下來，重新啟動 AI。');
-    const started=this.enable({contextWindow});this.diagnostics.cancelRestarts=this.cancelRestarts;return started;
+    this.cancelRestarts=(this.cancelRestarts||0)+1;const started=this.restart('INFERENCE_CANCEL_TIMEOUT',error,this.cancelRestarts,'AI 一句沒有停下來，重新啟動 AI。');
+    this.diagnostics.cancelRestarts=this.cancelRestarts;return started;
+  }
+  // The app let go of the model (iPhone short of memory, #1586: NativeLLM.swift) and says so at the next question: loaded
+  // again, the model is on the device. The AI stayed off with an error instead. Twice in a visit, then it is an error.
+  loadAgain(error){this.goneRestarts=(this.goneRestarts||0)+1;return this.restart('NATIVE_LLM_NOT_LOADED',error,this.goneRestarts,'手機收回了 AI 用的記憶體，重新載入 AI。');}
+  restart(code,error,times,message){
+    if(times>2){this.fail(code,error);return;}
+    try{this.failureLog?.record('ai',code,{stage:this.diagnostics.stage,error:aiErrorDetail(error),context:{...this.failureContext(),restart:times}});}catch{/* diagnostics cannot affect the app */}
+    const contextWindow=this.contextWindow;this.disable(message);return this.enable({contextWindow});
   }
   selectContextWindow(value){this.contextWindow=normalizeContextWindow(value);this.diagnostics.context.selected=this.contextWindow;}
   memoryEvent(phase,code){try{this.onMemoryEvent({phase,code});}catch{/* diagnostics cannot affect inference */}}
@@ -75,6 +80,15 @@ export class LocalAIRunner {
   get enabled(){return this.phase!=='off'&&this.phase!=='error';}
   emit(phase,message){this.phase=phase;this.onState({phase,message});}
   clearPending(){if(this.pending?.responseTimer)this.clearTimer(this.pending.responseTimer);if(this.timer)this.clearTimer(this.timer);this.timer=null;}
+  // The one place in the scheduler is for reading the model and making the engine, not for the bytes coming down (progress
+  // under 1, on the web and in the apps alike): a download of 0.5 to 2.6 GB held it, and the camera could not start meanwhile.
+  seat(computing){
+    if(!this.scheduler)return;
+    if(!computing){this.seatQueue?.abort();this.seatQueue=null;this.loadRelease?.();this.loadRelease=null;return;}
+    if(this.loadRelease||this.seatQueue)return;
+    const queue=this.seatQueue=new AbortController();
+    this.scheduler.acquire('ai-load',{signal:queue.signal}).then(release=>{if(this.seatQueue!==queue){release();return;}this.seatQueue=null;this.loadRelease=release;},()=>{if(this.seatQueue===queue)this.seatQueue=null;});
+  }
   // Whether a model is downloading now (update.js waits for it: a reload would stop it). Only this runner sets it,
   // only from its current load (onmessage checks the generation), and stopping the AI clears it (issue 686: a
   // stopped download kept the version button waiting until the page was opened again).
@@ -83,7 +97,7 @@ export class LocalAIRunner {
     ++this.generation;this.downloading(false);this.loadAbort?.abort();this.loadAbort=null;this.pending?.queueAbort?.abort();this.history=[];this.cancelGPU?.();this.cancelGPU=null;this.clearPending();this.pending?.resolve(null);this.pending=null;
     const hadWorker=Boolean(this.worker);if(this.worker){this.memoryEvent('worker-stop-before');this.worker.onmessage=this.worker.onerror=this.worker.onmessageerror=null;this.worker.terminate();this.worker=null;}
     if(hadWorker&&this.diagnostics.gpuCompletion)this.diagnostics.gpuCompletion={...this.diagnostics.gpuCompletion,status:'worker-stopped',pending:0};
-    this.loadRelease?.();this.loadRelease=null;for(const release of this.inferenceLeases.values())release();this.inferenceLeases.clear();for(const timer of this.retireTimers.values())this.clearTimer(timer);this.retireTimers.clear();
+    this.seat(false);for(const release of this.inferenceLeases.values())release();this.inferenceLeases.clear();for(const timer of this.retireTimers.values())this.clearTimer(timer);this.retireTimers.clear();
     if(this.diagnostics.context)this.diagnostics.context={...this.diagnostics.context,loading:null,active:null,status:'off'};
     this.logDone();
     this.emit('off',message);if(hadWorker)this.memoryEvent('worker-stop-after');
@@ -154,10 +168,11 @@ export class LocalAIRunner {
         if(data.type==='progress'&&data.detail){this.diagnostics.lastProgress=data.detail;this.checkpoint();}
         // A 2 GB download takes longer than the load's 3 minutes: the limit counts from the last progress (issue 213).
         if(data.type==='progress'&&this.phase==='loading'&&this.timer){this.clearTimer(this.timer);this.timer=this.setTimer(()=>{if(current())this.fail('LOAD_TIMEOUT',new Error('No load progress for 180000 ms'));},180000);}
+        if(data.type==='progress'&&this.phase==='loading')this.seat(!(Number(data.progress)<1));
         if(data.type==='progress'&&this.phase==='loading')this.emit('loading',`正在下載／載入本機 AI：${Math.round(Math.max(0,Math.min(1,Number(data.progress)||0))*100)}%`);
         if(data.type==='ready'||data.type==='error')this.downloading(false);
-        if(data.type==='ready'){this.loadRelease?.();this.loadRelease=null;this.loadAbort=null;this.diagnostics.context={selected:this.contextWindow,loading:null,active:this.diagnostics.model?.contextWindow||null,status:'ready'};this.record('ready');this.logDone();this.clearPending();this.emit('ready',`AI 對話已開啟 · 本機 ${this.modelLabel()}`);this.memoryEvent('model-load-after');}
-        if(data.type==='error'){if(data.id&&data.id!==this.pending?.id)return;if(data.resource)this.diagnostics.failedResource=data.resource;if(data.listed)this.diagnostics.webChoice={listed:data.listed,failed:data.failed||[]};this.diagnostics.downloadBytes=Number(data.bytes)||0;this.fail(data.code||aiErrorCode(data.error,data.stage),data.error,data.stage||this.diagnostics.stage);return;}
+        if(data.type==='ready'){this.seat(false);this.loadAbort=null;this.diagnostics.context={selected:this.contextWindow,loading:null,active:this.diagnostics.model?.contextWindow||null,status:'ready'};this.record('ready');this.logDone();this.clearPending();this.emit('ready',`AI 對話已開啟 · 本機 ${this.modelLabel()}`);this.memoryEvent('model-load-after');}
+        if(data.type==='error'){if(data.id&&data.id!==this.pending?.id)return;if(data.resource)this.diagnostics.failedResource=data.resource;if(data.listed)this.diagnostics.webChoice={listed:data.listed,failed:data.failed||[]};this.diagnostics.downloadBytes=Number(data.bytes)||0;if(data.code==='NATIVE_LLM_NOT_LOADED'&&data.id){void this.loadAgain(data.error);return;}this.fail(data.code||aiErrorCode(data.error,data.stage),data.error,data.stage||this.diagnostics.stage);return;}
         if(data.type==='reply'&&this.pending?.id===data.id){
           const pending=this.pending;this.clearPending();this.pending=null;this.diagnostics.response={...this.diagnostics.response,outcome:'reply',elapsedMs:Date.now()-pending.startedAt};
           this.diagnostics.usage=data.usage||null;

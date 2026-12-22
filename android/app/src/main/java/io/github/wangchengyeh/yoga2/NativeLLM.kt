@@ -292,7 +292,7 @@ class NativeLLM(private val activity: MainActivity, private val webView: WebView
         val (status, done) = state(dm, job) ?: throw IllegalStateException("download $job is gone")
         if (status == DownloadManager.STATUS_SUCCESSFUL) break
         if (status == DownloadManager.STATUS_FAILED) { dm.remove(job); prefs.edit().remove(key).apply(); throw IllegalStateException("download failed") }
-        if (done - last >= 20_000_000 || last < 0) { last = done; progress(id, if (bytes > 0) done.toDouble() / bytes else 0.0, "下載 $label：${done / 1_000_000} / ${bytes / 1_000_000} MB（放到背景也會繼續）") }
+        if (done - last >= 2_000_000 || last < 0) { last = done; progress(id, if (bytes > 0) done.toDouble() / bytes else 0.0, "下載 $label：${done / 1_000_000} / ${bytes / 1_000_000} MB（放到背景也會繼續）") }
         Thread.sleep(1000)
       }
       prefs.edit().remove(key).apply()

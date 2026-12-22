@@ -52,7 +52,7 @@ export function createCodeFiles({ fetch = globalThis.fetch, storage = globalThis
       }
     },
     /** May the page start again now? Not twice within two minutes (a loop would never let the person in). */
-    get mayRestart() { const r = read(RESTARTS); return !(r && now() - r.at < 120000); },
+    get mayRestart() { if (storage?.lasts === false) return false; /* src/index.html own-storage: a reload would forget this one */ const r = read(RESTARTS); return !(r && now() - r.at < 120000); },
     /** Start the page again; resume: what to go back to once it is up ({ level: id }). */
     restart(resume = {}) {
       try { storage?.setItem(KEY, JSON.stringify({ ...resume, at: now() })); storage?.setItem(RESTARTS, JSON.stringify({ at: now() })); } catch {}

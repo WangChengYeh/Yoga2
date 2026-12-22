@@ -291,7 +291,8 @@ export function setupVoicePanel({ onListenOff=()=>{} /* said 「停止聆聽」:
   function currentContext(){return {...(getContext()||{}),interaction:{listening:session.wanted,recognitionAttached:Boolean(session.recognition),speaking:session.speaking,outputKind:session.speechKind||null,conversationPaused:Boolean(conversation),resumeAfterReply:Boolean(conversation?.resume)}};}
   // Every load asks the one rule (flow/ai-for-yoga.js, issue 1189): away from yoga it waits, and loads on the way back.
   let heldAI=null;
-  function enableAI(options){if(!aiWanted()){heldAI={...(heldAI||{}),...options};return;}heldAI=null;void ai.enable(options);}
+  // The app's own file picker belongs to the press: kept for later it opened by itself at the next yoga hall.
+  function enableAI(options){if(!aiWanted()){heldAI={...(heldAI||{}),...options};if(options.pickFile){delete heldAI.pickFile;aiStatus.textContent='AI 只在練瑜伽時開。回到瑜伽館，再按一次「從本機檔案載入模型」。';}return;}heldAI=null;void ai.enable(options);}
   function startAI(){if(['off','error'].includes(ai.phase)){cancelWelcome();if(!welcomeCompleted&&!welcomeEngaged)welcomeAttempted=false;hintSpeech?.invalidate();enableAI({...(heldAI||{}),contextWindow:preference.value});}}
   $('ai-context-window').addEventListener('change',()=>{
     const next=Number($('ai-context-window').value);if(next===preference.value)return;

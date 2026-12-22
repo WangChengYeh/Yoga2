@@ -536,6 +536,15 @@ try {
     const wait=ms=>new Promise(r=>setTimeout(r,ms)); x.loseContext(); await wait(300); const lost={hidden:document.getElementById('loading').hidden,title:document.getElementById('loading-title').textContent};
     x.restoreContext(); await wait(1500); return {lost, back:{hidden:document.getElementById('loading').hidden,title:document.getElementById('loading-title').textContent}};`);
   check('issue 372: a lost 3D waits to come back and goes on (no reload asked)', i372.skip || (i372.lost.title === '3D 畫面正在恢復' && i372.back.hidden), i372);
+  // Logic round 1: the 3D taken in the background. The 10 s ran there too, and she came back to 「3D 畫面已暫停」 for good.
+  const lostAway = await page(`const c=document.querySelector('#viewport canvas'), gl=c.getContext('webgl2')||c.getContext('webgl'), x=gl.getExtension('WEBGL_lose_context'); if(!x) return {skip:true};
+    const wait=ms=>new Promise(r=>setTimeout(r,ms)), away=h=>{for(const [k,v] of [['hidden',h],['visibilityState',h?'hidden':'visible']])if(h)Object.defineProperty(document,k,{value:v,configurable:true});else delete document[k];document.dispatchEvent(new Event('visibilitychange'));};
+    away(true); x.loseContext(); await wait(10500); const title=document.getElementById('loading-title').textContent; away(false); x.restoreContext(); await wait(1500);
+    return {title,hidden:document.getElementById('loading').hidden,play:!document.getElementById('stage-play').disabled};`);
+  check('logic round 1: a 3D lost in the background comes back with the app', lostAway.skip || (lostAway.title === '3D 畫面正在恢復' && lostAway.hidden && lostAway.play), lostAway);
+  // Of the same round, by unit test only: a browser that blocks the site's storage (a setting of the browser's, own-storage.test.js); the
+  // AI's download beside the camera, a slow line, a model the phone took back, two tabs (local-ai, litert-web, native-llm, failure-log:
+  // headless Chrome has no shader-f16 for the AI); the screen lock with the menu open (awake.test.js: a headless screen never locks).
   // Issue 376 (Android test): these sentences went to the AI, which answered or asked back; they are fixed
   // phrases now, run at once and shown as 「… → 慢一點」.
   const i376 = await page(`const $=id=>document.getElementById(id),sleep=ms=>new Promise(r=>setTimeout(r,ms)),out={};
