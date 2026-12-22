@@ -6,6 +6,8 @@ import { motionAt } from './course.js?v=0.19.143';
 // on +Z must see the face even when an imported GLB uses another forward axis.
 /** life: a clock (seconds) for her breathing and balance (life.js); none (tests, checks) and she holds still. */
 export const TILT_HIP = .4;
+// The hip hinge keeps a straight back up to here (半前彎 is 92°); a deeper fold rounds and hangs (rig, fold).
+export const FOLD_FLAT = THREE.MathUtils.degToRad(100);
 // Her weight (地心引力, #1496): one table, src/coach/body/mass.js.
 export { BODY_MASS } from '../body/mass.js?v=0.19.143';
 import { BODY_MASS, SKIN, SKIN_MARK, skinLow } from '../body/mass.js?v=0.19.143';
@@ -504,7 +506,12 @@ export function makeStretchPose(model, {boneMap={}, life=null}={}) {
     if (feetOut) for (const { upLeg, sign, key } of legs) if (feetOut[key]) turn(upLeg, up, sign * feetOut[key]);
     // fold: a hip hinge. The pelvis tips forward with a straight back (「人不能駝背」), the legs stay upright.
     // The legs lean a little forward from the hips, so the hips go back over the heels.
-    if (fold && hips && legs.length === 2) { turn(hips, swing, fold); for (const { upLeg } of legs) turn(upLeg, swing, -fold * 1.1); }
+    // A deep fold (fold past FOLD_FLAT, 深度前彎) hangs: the hips go on a little, the rest rounds down through the waist and the
+    // chest and the head hangs, so the upper body falls in front of the legs (the person's pose review, 2026-12-22: 「深度前彎
+    // 3D 讓上身垂下」; at fold 114 with a straight back she stopped 24° under level). Up to FOLD_FLAT the back stays straight.
+    const hipFold = fold > FOLD_FLAT ? FOLD_FLAT + (fold - FOLD_FLAT) * .25 : fold, hang = fold - hipFold;
+    if (fold && hips && legs.length === 2) { turn(hips, swing, hipFold); for (const { upLeg } of legs) turn(upLeg, swing, -hipFold * 1.1); }
+    if (hang && hips && legs.length === 2) { for (const [i, bone] of spine.entries()) turn(bone, swing, hang * [.6, .8, .9][i]); turn(neck, swing, hang * .8); }
     // tilt: a side hinge at the hips (三角式, issue 1464): the pelvis and the straight trunk go over to one side
     // (+ as lean), the legs stay where they stand. The arms are aimed with the trunk (below).
     // The pelvis takes TILT_HIP of it, the waist the rest (below): all of it at the hips pressed the lower thigh 70° into the

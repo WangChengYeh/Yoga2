@@ -139,7 +139,7 @@ test('every field of the original page\'s eight poses is in a lesson', async () 
     assert.ok(ls.length, `${name}: a lesson`);
     for (const l of ls) {
       assert.equal(l.hold, info.sec, `${l.name} 建議保持`); assert.equal(l.muscle, info.muscle, `${l.name} 主要訓練`);
-      assert.equal(l.caution, info.caution, `${l.name} 注意事項`); assert.equal(l.poseCue, info.cue, `${l.name} 口令`);
+      assert.equal(l.caution, info.caution, `${l.name} 注意事項`); assert.ok(l.poseCue, `${l.name} 口令`); // its own, as its 3D does (#1733)
       assert.ok(l.breath.includes(info.breath), `${l.name} 呼吸`);
     }
   }
@@ -161,4 +161,12 @@ test('the ideal skeleton\'s limb lengths are logged once a second for the debug 
   assert.equal(limbLengths(null, mountain), null);
   for (let t = 5000; t < 5000 + (LENGTH_LOG + 10) * 1000; t += 1000) c.update(lm(), coach, 'm', t, 1);
   assert.equal(c.diagnostics.lengthLog.length, LENGTH_LOG);
+});
+
+// #1733 (the pose review): 山式暖身 and 晨光山式 showed the card's 「雙手自然垂放」 though Luna holds her arms out or up, and
+// 樹式 said 「頭頂合掌」 with her hands apart. A lesson's 口令 says what she does.
+test('issue 1733: each lesson\'s 口令 says what her 3D does', async () => {
+  const { ALL_LESSONS } = await import('../src/coach/lesson/course.js');
+  assert.match(ALL_LESSONS['y1-mountain'].poseCue, /平舉/); assert.match(ALL_LESSONS['y1-morning-sun'].poseCue, /上舉/);
+  assert.match(ALL_LESSONS['y1-tree'].poseCue, /往上延伸/); assert.doesNotMatch(ALL_LESSONS['y1-tree'].poseCue, /合掌/);
 });
