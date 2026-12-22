@@ -108,7 +108,9 @@ try {
   const send = (method, params = {}) => new Promise(ok => { const n = ++id; waiting.set(n, ok); ws.send(JSON.stringify({ id: n, method, params })); });
   // Runs an async body in the page and returns its value (JSON-able).
   const page = async (body, timeout = 240000) => {
-    const r = await send('Runtime.evaluate', { expression: `(async () => { ${body} })()`, awaitPromise: true, returnByValue: true, timeout });
+    // Every page script has sleep (the checks for 1598 and 1600 used it without defining it: the whole run stopped there,
+    // 0.19.145). A script that defines its own still may: it is in an inner function.
+    const r = await send('Runtime.evaluate', { expression: `(async () => { const sleep = ms => new Promise(r => setTimeout(r, ms)); return (async () => { ${body} })(); })()`, awaitPromise: true, returnByValue: true, timeout });
     if (r.result?.exceptionDetails) throw new Error(r.result.exceptionDetails.exception?.description || r.result.exceptionDetails.text);
     // Chrome's own refusal (the page reloaded under the call, a timeout): said as it is, not an undefined that fails a later line.
     if (r.error) throw new Error(`page: ${r.error.message}${r.error.data ? ` (${r.error.data})` : ''}${pageGone ? ` — ${pageGone}` : ''} — while: ${body.slice(0, 120)}`);
