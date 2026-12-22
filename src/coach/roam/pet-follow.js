@@ -17,11 +17,57 @@ export const PET = Object.freeze({ side: .55, behind: .7, near: .25, walk: 1.1, 
 // so a seat is at least HER_REACH.x across or HER_REACH.z behind or before her.
 export const HER_REACH = Object.freeze({ x: 1.05, z: .7 });
 export const SEATS = Object.freeze([1.25, 1.5, 1.85].flatMap(r => [-1, -.7, -.15, .5].flatMap(a => [1, -1].map(side => Object.freeze({ x: side * r * Math.cos(a), z: r * Math.sin(a) }))))); // a: up from her side toward the camera
-const FOOT = [[0, 0], [.2, 0], [-.2, 0], [0, .25], [0, -.25]], CLEAR = .08, top = new THREE.Vector3(), floor = new THREE.Vector3();
+const FOOT = [[0, 0], [.2, 0], [-.2, 0], [0, .25], [0, -.25]], CLEAR = .08, HIGH = 2.5, top = new THREE.Vector3(), floor = new THREE.Vector3();
+// Issue 1868: play-mode asks once a second in a level. Each ray went through every mesh of the level, triangle by triangle (up to 120
+// rays), and on the phone (OnePlus) that took 0.5–1.3 s each second: 沙灘排球's show drew 7.4 frames a second with a pet, 15 without.
+// Now only what stands round her mat is looked at, each ray only through what is above its point and only once while that thing
+// stays where it is, and nothing at all when nothing there has moved (a level that moves its rooms or furniture, as 看房 does,
+// still gets a new seat within the second).
+const AREA = new THREE.Box3(); for (const s of SEATS) for (const [dx, dz] of FOOT) AREA.expandByPoint(floor.set(s.x + dx, CLEAR, s.z + dz)).expandByPoint(top.set(s.x + dx, HIGH, s.z + dz));
+const box = new THREE.Box3(), bone = new THREE.Vector3(), REACH = .3 /* a posed limb past its bones (m) */;
+/** Where o is now, as a box in the world: a posed figure by its bones, lines and points with the ray's own reach round them. */
+function worldBox(o) {
+  if (o.isSkinnedMesh && o.skeleton?.bones.length) { box.makeEmpty(); for (const b of o.skeleton.bones) box.expandByPoint(b.getWorldPosition(bone)); return box.expandByScalar(REACH); }
+  if (o.boundingBox !== undefined) { if (!o.boundingBox) o.computeBoundingBox(); return box.copy(o.boundingBox).applyMatrix4(o.matrixWorld); } // instanced, batched
+  if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+  box.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld);
+  return o.isLine || o.isPoints ? box.expandByScalar(1) : box; // three.js's Raycaster meets a line or a point within 1 m of it
+}
+/** What could stand on a seat: each visible mesh, line or points of things round her mat, with its box. The key changes when any of them moves or changes. */
+function near(things) {
+  const found = [], key = [];
+  for (const thing of things) thing.traverseVisible(o => {
+    if (!(o.isMesh || o.isLine || o.isPoints) || !o.geometry) return;
+    if (!worldBox(o).intersectsBox(AREA)) return;
+    const m = [o.material].flat()[0], its = [...box.min.toArray(), ...box.max.toArray()].map(v => Math.round(v * 100)).join() + [m?.visible, m?.transparent, m?.opacity, m?.blending].join();
+    found.push({ o, its, x0: box.min.x, x1: box.max.x, z0: box.min.z, z1: box.max.z, y1: box.max.y });
+    key.push(o.id, its);
+  });
+  return { found, key: key.join() };
+}
+// What each mesh said of each point, kept until that mesh moves or changes: a level's ground can be one mesh of 400 000 points (沙灘排球's
+// shore: 0.13 s a ray on the phone), and a show's ball or players moving near her mat must not send every ray through it again.
+const said = new WeakMap();
+function stands(f, x, z) {
+  let s = said.get(f.o); if (!s || s.its !== f.its) said.set(f.o, s = { its: f.its, at: new Map() });
+  const at = `${x},${z}`;
+  if (!s.at.has(at)) s.at.set(at, !lineIsClear(top.set(x, HIGH, z), floor.set(x, CLEAR, z), [f.o], { deep: false })); // show-kit/sight.js says
+  return s.at.get(at);
+}
+let was = { key: null, seat: null };
 /** The first of SEATS whose floor is clear, looking down on `things` (the level's own, without her and the pet); null if none. */
 export function findSeat(things) {
-  const clear = (x, z) => lineIsClear(top.set(x, 2.5, z), floor.set(x, CLEAR, z), things); // nothing stands there (show-kit/sight.js says)
-  return SEATS.find(s => FOOT.every(([dx, dz]) => clear(s.x + dx, s.z + dz))) || null;
+  const { found, key } = near(things);
+  if (key === was.key) return was.seat; // nothing round her mat has moved: the same seat
+  // A posed figure (a show's players) is the box of its bones, not its triangles: a ray through a skinned mesh first moves every
+  // vertex by its bones, and the figures move all the time.
+  const clear = (x, z) => {
+    const over = found.filter(f => x >= f.x0 && x <= f.x1 && z >= f.z0 && z <= f.z1);
+    return !over.some(f => (f.o.isSkinnedMesh ? f.y1 > CLEAR : stands(f, x, z))); // nothing stands there
+  };
+  const seat = SEATS.find(s => FOOT.every(([dx, dz]) => clear(s.x + dx, s.z + dz))) || null;
+  was = { key, seat };
+  return seat;
 }
 
 /** pet: { kind: 'cat' | 'dog', look: one of the kit's names or { fur, dark, light, eye } }. */
