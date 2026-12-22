@@ -15,13 +15,14 @@ export function solids(place) {
   place.traverseVisible(o => { if (o.isMesh && hides(o)) solid.push(o); });
   return solid;
 }
-/** Nothing of things (and all in them) between from and to? short: what is so near to `to` belongs to it (m). skip: an object that is never in its own way. */
-export function lineIsClear(from, to, things, { short = 0, skip = null } = {}) {
+/** Nothing of things (and all in them) between from and to? short: what is so near to `to` belongs to it (m). skip: an object that is never in its own way.
+ *  deep: false when things is already a flat list of meshes (each looked at alone, not what is in it: issue 1868, the pet's seat). */
+export function lineIsClear(from, to, things, { short = 0, skip = null, deep = true } = {}) {
   const far = from.distanceTo(to); ray.set(from, way.subVectors(to, from).normalize()); ray.near = .02; ray.far = Math.max(.03, far - short);
   // A Sprite's raycast needs ray.camera (it faces the camera): without one three.js read camera.matrixWorld of null and threw,
   // 147 times through 夜市格鬥's glows on Android (0.19.136 full test). The ray keeps a camera of its own (#1753: no walk over
   // the whole tree and no new list each call; the pets ask every frame), and a sprite it meets hides nothing.
-  return !ray.intersectObjects(things, true).some(h => { if (h.object.isSprite || !hides(h.object)) return false; for (let o = h.object; o; o = o.parent) if (!o.visible || (skip && o === skip)) return false; return true; });
+  return !ray.intersectObjects(things, deep).some(h => { if (h.object.isSprite || !hides(h.object)) return false; for (let o = h.object; o; o = o.parent) if (!o.visible || (skip && o === skip)) return false; return true; });
 }
 /** Is all of her to be seen from there? her: { x, z }, where she stands; place: its group, or its solids() when asked more than once. */
 export function seesHer(from, her, place) {
