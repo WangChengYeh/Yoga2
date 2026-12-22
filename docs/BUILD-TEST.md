@@ -123,7 +123,7 @@ WINEPREFIX=$PWD/prefix WINEDEBUG=-all PATH="$W:$PATH" wine <Yoga2 資料夾>/Yog
 
 發布流程見 [APPS.md](APPS.md) 的 Release 一節。
 
-1. `scripts/release.sh X.Y.Z --bump` 開一個改版本號的 PR。X.Y.0（新的小版本，例如 0.16.0）會先跑**穩定版發布測試**（見下面），沒過就不開 PR；X.Y.Z（Z > 0）不跑（人，2026-12-12：「0.16.0 這種0.X.0 版本才需要stable release test」）。這是「完整測試放最後」唯一的例外（[RULES.md](RULES.md)「工作方式」第 12 條）。
+1. 平常由 Agent 1 用 `scripts/merge-release.sh` 把版號放在最後一個 PR 上一次合併；沒有改動可帶時，`scripts/release.sh X.Y.Z --bump` 開一個改版本號的 PR（做法只寫在 [RULES.md](RULES.md)「工作方式」第 4 條）。X.Y.0（新的小版本，例如 0.16.0）會先跑**穩定版發布測試**（見下面），沒過就不開 PR；X.Y.Z（Z > 0）不跑（人，2026-12-12：「0.16.0 這種0.X.0 版本才需要stable release test」）。這是「完整測試放最後」唯一的例外（[RULES.md](RULES.md)「工作方式」第 12 條）。
 2. CI 過由 Agent 1（Avatar agent）合併（[RULES.md](RULES.md)「工作方式」）。
 3. 在 main 上跑：
    ```sh
