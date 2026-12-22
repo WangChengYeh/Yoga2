@@ -50,9 +50,6 @@ struct PracticeView: UIViewRepresentable {
         controller.addUserScript(WKUserScript(source: NativeLLM.pageScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         // The phone's text size (Dynamic Type) is the page's root size: every font is in rem (#1598).
         controller.addUserScript(WKUserScript(source: TextSize.script, injectionTime: .atDocumentStart, forMainFrameOnly: true))
-        context.coordinator.textSize = NotificationCenter.default.addObserver(forName: UIContentSizeCategory.didChangeNotification, object: nil, queue: .main) { [weak webView] _ in
-            webView?.evaluateJavaScript(TextSize.script, completionHandler: nil)
-        }
         controller.add(context.coordinator.llm, name: NativeLLM.handlerName)
         // A lesson or a show plays: the screen stays on (src/devices/display/awake.js).
         controller.add(context.coordinator.awake, name: AwakeBridge.handlerName)
@@ -63,6 +60,10 @@ struct PracticeView: UIViewRepresentable {
         controller.addScriptMessageHandler(context.coordinator.serverCheck, contentWorld: .page, name: ServerBridge.handlerName)
 
         let webView = WKWebView(frame: .zero, configuration: configuration)
+        // The phone's text size changed while the app is open: the page follows at once (#1598).
+        context.coordinator.textSize = NotificationCenter.default.addObserver(forName: UIContentSizeCategory.didChangeNotification, object: nil, queue: .main) { [weak webView] _ in
+            webView?.evaluateJavaScript(TextSize.script, completionHandler: nil)
+        }
         webView.uiDelegate = context.coordinator
         webView.navigationDelegate = context.coordinator
         webView.allowsBackForwardNavigationGestures = false
