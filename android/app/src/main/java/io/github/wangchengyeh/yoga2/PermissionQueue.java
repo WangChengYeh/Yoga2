@@ -49,6 +49,11 @@ final class PermissionQueue {
 
     boolean asking() { return asking != null; }
 
+    /** #1787: the page reloaded or the app closes: every request is forgotten, its callbacks never run (they were the old
+     *  page's), and a late answer for one answers nothing. Without this, a request Android never answered kept every later
+     *  one waiting behind it. */
+    void clear() { asking = null; waiting.clear(); }
+
     private Request add(Request r) { waiting.add(r); return r; }
     private static boolean covers(Request r, Request wanted) { return Arrays.asList(r.permissions).containsAll(Arrays.asList(wanted.permissions)); }
 

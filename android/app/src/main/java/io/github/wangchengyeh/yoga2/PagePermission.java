@@ -6,7 +6,7 @@ import java.util.Set;
 
 /**
  * #1751: MainActivity's camera and microphone decisions, in plain Java so they run in tests (tests/java/PagePermissionTest.java,
- * tests/page-permission.test.js). Only the app's own page may ask (#1581: and only when it needs them, never at the start);
+ * tests/android-decisions.test.js). Only the app's own page may ask (#1581: and only when it needs them, never at the start);
  * the camera and the microphone are asked for each on their own, and one refused is not asked again; the page gets what
  * was allowed. The names are Android's (fixed by the API; the test compares them with the SDK when one is there).
  */

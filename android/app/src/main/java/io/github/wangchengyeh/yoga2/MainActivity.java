@@ -71,6 +71,10 @@ public class MainActivity extends Activity {
                 return r;
             }).build();
         webView.setWebViewClient(new WebViewClient() {
+            // #1787: a new page (a reload): the old page's permission requests are forgotten, none left blocking the queue.
+            // (Not the page-start callback: the page's scripts have one way in, #1637. The page changes no history of its own, so this is a
+            // real load; a page that did would clear its own requests.)
+            @Override public void doUpdateVisitedHistory(WebView view, String url, boolean reload) { permissions.clear(); }
             @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) { return loader.shouldInterceptRequest(request.getUrl()); }
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri url = request.getUrl();
@@ -194,5 +198,5 @@ public class MainActivity extends Activity {
     @Override public void onBackPressed() { if (webView.canGoBack()) webView.goBack(); else super.onBackPressed(); }
     @Override protected void onPause() { super.onPause(); speech.pause(); webView.onPause(); }
     @Override protected void onResume() { super.onResume(); webView.onResume(); speech.resume(); }
-    @Override protected void onDestroy() { speech.release(); tts.release(); llm.release(); webView.destroy(); super.onDestroy(); }
+    @Override protected void onDestroy() { permissions.clear(); speech.release(); tts.release(); llm.release(); webView.destroy(); super.onDestroy(); }
 }

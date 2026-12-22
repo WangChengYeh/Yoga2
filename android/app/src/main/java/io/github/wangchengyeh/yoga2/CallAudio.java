@@ -59,12 +59,14 @@ final class CallAudio {
     private void modeChanged(int reported) {
         // The mode now, not the one reported: the report is posted, and our own call mode left meanwhile must not read as a call.
         int mode = audio.getMode();
-        int change = call.modeChanged(mode);     // #1744: ours is our request, held through a call, not only while listening
-        if (change == PhoneCall.SAME) return;
-        if (change == PhoneCall.TAKEN) let(false);
-        onCall.accept(change == PhoneCall.TAKEN);
-        // #1744: the call is over and gave call mode back to our request; listening did not take it up again: let it go.
-        if (change == PhoneCall.GIVEN_BACK && call.letGoAfterCall(active)) normalMode();
+        // #1744: ours is our request, held through a call, not only while listening. #1785: the steps and their order are
+        // PhoneCall.apply's, tested alone.
+        call.apply(call.modeChanged(mode), new PhoneCall.Steps() {
+            @Override public void letStateGo() { let(false); }
+            @Override public void tell(boolean taken) { onCall.accept(taken); }
+            @Override public boolean listening() { return active; }
+            @Override public void normalMode() { CallAudio.this.normalMode(); }
+        });
     }
 
     /** Listening starts (or goes on): enter call mode, or stay in it. */
