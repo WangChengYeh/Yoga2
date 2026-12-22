@@ -5,7 +5,7 @@
 
 // How far it goes is REACH's (director.js), the same rule everywhere: the open town 170 m (the whole town, even on an upright
 // phone: 「Zoom out 看不到全景圖」), a level's venue 40 m, nearest her face.
-import { REACH } from './director.js?v=0.20.4';
+import { REACH } from './director.js?v=0.20.5';
 export const LEVEL_ZOOM_OUT = REACH.venue;
 /** How far the map goes, and 「俯瞰街景」 (the person, 2026-12-19: 「I expect my phone will full screen the map」): as far as the whole
  *  town with its car's road just fits the screen, seen from above round her eyes (the middle, as always), its long side along the
