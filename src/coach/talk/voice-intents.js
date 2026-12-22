@@ -1,6 +1,6 @@
-import { GUIDANCE_TIPS } from '../lesson/guidance.js?v=0.19.154';
-import { inApp } from '../../devices/platform/index.js?v=0.19.154';
-import { LESSONS, COURSE_DURATION, courseFrame } from '../lesson/course.js?v=0.19.154';
+import { GUIDANCE_TIPS } from '../lesson/guidance.js?v=0.19.155';
+import { inApp } from '../../devices/platform/index.js?v=0.19.155';
+import { LESSONS, COURSE_DURATION, courseFrame } from '../lesson/course.js?v=0.19.155';
 
 const phrases = {
   slow: ['慢一點','慢一点','放慢','放慢一點','放慢一点','慢點','慢点','速度慢一點','速度慢一点'],
