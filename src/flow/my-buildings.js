@@ -46,14 +46,18 @@ export function createMyBuildings({ closed = '', host = createHost(), store = cr
   async function look(one) {
     try {
       const { status, data } = await host.ask(`/api/building/${one.id}`);
-      if (status === 404) return set(one, { state: 'failed', why: '主機沒有這一棟的紀錄，請再送一次。' });
+      // One already kept here needs nothing of the host's to stand: a host without its record takes no house away.
+      if (status === 404) { if (one.state !== 'kept') set(one, { state: 'failed', why: '主機沒有這一棟的紀錄，請再送一次。' }); else if (one.redo) set(one, { redo: false, why: '重做沒有成功，原來的還在。' }); return; }
       // One standing in the town stays standing while it is made again (issue 1241: 「要可以重做、然後更新」): only a new version replaces it.
       if (one.state === 'kept' && data.state !== 'done') { if (data.state === 'failed' && one.redo) set(one, { redo: false, why: data.why || '重做沒有成功，原來的還在。' }); return; }
       if (data.state === 'failed') return set(one, { state: 'failed', why: data.why || '這一棟沒有蓋成。' });
-      if (data.state === 'building' && one.state !== 'building') set(one, { state: 'building' });
-      if (data.state !== 'done' || (one.state === 'kept' && data.version === one.version)) return;
+      const made = data.state === 'done' || Boolean(data.version); // a version: made before, and being made again (its zip is there meanwhile)
+      if (!made && data.state === 'building' && one.state !== 'building') set(one, { state: 'building' });
+      if (!made) return;
+      // Done with the version already here, while it was to be made again: that was refused, and why comes with it.
+      if (one.state === 'kept' && data.version === one.version) { if (one.redo) set(one, { redo: false, why: data.why || '重做沒有成功，原來的還在。' }); return; }
       const zip = await host.take(`/api/building/${one.id}/building.zip`), was = one.state; await store.put(one.id, zip);
-      set(one, { state: 'kept', name: data.name || one.name, version: data.version, redo: false }); onRuntime('my-building', { phase: 'kept', code: one.id.slice(0, 4) });
+      set(one, { state: 'kept', name: data.name || one.name, version: data.version, redo: false, why: undefined }); onRuntime('my-building', { phase: 'kept', code: one.id.slice(0, 4) });
       // A new one goes into the town where she is (issue 1104: she stays, and the next tap walks her there); a new version of
       // one already standing there needs a start, at a free moment.
       if (was !== 'kept' && await bring(one, zip)) grown(); else ready = true;
@@ -94,7 +98,7 @@ export function createMyBuildings({ closed = '', host = createHost(), store = cr
       const mine = id();
       try {
         const { status, data } = await host.send('/api/building', JSON.stringify({ text: words, ...(photo ? { photo: await base64(photo) } : {}) }), { 'Content-Type': 'application/json', 'X-Building-Id': mine });
-        if (status !== 202) return { ok: false, why: status === 429 ? '現在太多人在蓋，晚一點再送。' : status === 413 ? '照片太大了，換一張小一點的。' : `主機沒有收下（${data.error || status}）。` };
+        if (status !== 202 && status !== 409 /* this ID was just made here: the host has it, only its first answer was lost */) return { ok: false, why: status === 429 ? '現在太多人在蓋，晚一點再送。' : status === 413 ? '照片太大了，換一張小一點的。' : `主機沒有收下（${data.error || status}）。` };
       } catch (error) { onFailure('levels', 'MY_BUILDING_FAILED', { stage: 'ask', error }); return { ok: false, why: '現在連不到主機，晚一點再送。' }; }
       list.push({ id: mine, state: 'sent', at: Date.now() }); keep(); onRuntime('my-building', { phase: 'sent', code: mine.slice(0, 4) }); this.watch(); return { ok: true };
     },
@@ -119,7 +123,7 @@ export function createMyBuildings({ closed = '', host = createHost(), store = cr
       try {
         const { status, data } = await host.ask(one ? `/api/player/${one}/buildings` : '/api/buildings/public');
         if (status === 200 && Array.isArray(data) && data.length) return { ok: true, list: data.filter(o => /^[0-9a-f]{16}$/.test(o?.id || '')).map(o => ({ id: o.id, name: String(o.name || '').slice(0, 24), ...(o.core ? { core: String(o.core) } : {}) })) };
-        if (/^[0-9a-f]{16}$/.test(one)) { const it = await host.ask(`/api/building/${one}`); if (it.status === 200 && it.data.state === 'done') return { ok: true, list: [{ id: one, name: String(it.data.name || '') }] }; }
+        if (/^[0-9a-f]{16}$/.test(one)) { const it = await host.ask(`/api/building/${one}`); if (it.status === 200 && (it.data.state === 'done' || it.data.version)) return { ok: true, list: [{ id: one, name: String(it.data.name || '') }] }; }
         return { ok: false, why: one ? '這個字串還沒有蓋好的房子。' : '還沒有公開的房子。', list: [] };
       } catch (error) { onFailure('levels', 'MY_BUILDING_FAILED', { stage: 'browse', error }); return { ok: false, why: '現在連不到主機，晚一點再看。', list: [] }; }
     },

@@ -837,6 +837,14 @@ try {
     check('issue 1317: out of the yoga hall the camera shows the whole town too', i1317.wide === 2, i1317);
     const i1255 = await page(`return window.__yoga2Frames?.() || null;`);
     check('issue 1255: the 3D\'s draws and the gaps between them are recorded for the debug bundle', Boolean(i1255) && i1255.drawn > 30 && Number.isFinite(i1255.worstGapMs) && Array.isArray(i1255.long), i1255 && { drawn: i1255.drawn, worst: i1255.worstGapMs, gaps: i1255.gapsMs });
+    // 「換教練」 (issue 1107: the page stays): a GLB from the device, then 還原 Luna: the button and the name are what is so now.
+    // Not here, they need our host or a full device: a building kept while the host has no record of it, a lost answer (409), a
+    // refused 重做, a slow upload, 我的造型 that cannot be kept, a pet waiting when the host starts again (tests/host-custom-flows.test.js, report-server/test_server.py).
+    const card = await page(`${H} const $=id=>document.getElementById(id), now=()=>({reset:!$('coach-reset').hidden,says:$('coach-glb-status').textContent}); const before=now();
+      const glb=await (await fetch(new URL('./public/coaches/orange.glb', document.baseURI)).then(r=>r.ok?r:fetch(new URL('./coaches/orange.glb', document.baseURI)))).blob(), files=new DataTransfer(); files.items.add(new File([glb],'mine.glb'));
+      $('coach-glb').files=files.files; $('coach-glb').dispatchEvent(new Event('change',{bubbles:true})); await until(()=>/目前教練：mine|不能用/.test($('coach-glb-status').textContent),120000); const own=now();
+      $('coach-reset').click(); await until(()=>/Luna（預設）|還原失敗/.test($('coach-glb-status').textContent),120000); return {before,own,back:now()};`);
+    check('換教練: after a GLB from the device 還原 Luna can be pressed, and after it Luna is named', card.own.reset && /mine\.glb（你的 GLB）/.test(card.own.says) && !card.back.reset && /Luna（預設）/.test(card.back.says), card);
   }
   if (issuesOnly) break walk;
   // 3. Every level: walk there, the whole show, the yoga after it, out.

@@ -57,7 +57,7 @@ export function createMyPets({ custom = true, host = createHost(), storage = glo
       const mine = id();
       try {
         const { status, data } = await host.send('/api/pet', photo, { 'Content-Type': photo.type || 'image/jpeg', 'X-Pet-Id': mine });
-        if (status !== 202) return { ok: false, why: status === 429 ? '現在太多人在送，晚一點再試。' : status === 413 ? '照片太大了，換一張小一點的。' : status === 415 ? '照片請用 JPG 或 PNG。' : `主機沒有收下（${data.error || status}）。` };
+        if (status !== 202 && status !== 409 /* this ID was just made here: the host has it, only its first answer was lost */) return { ok: false, why: status === 429 ? '現在太多人在送，晚一點再試。' : status === 413 ? '照片太大了，換一張小一點的。' : status === 415 ? '照片請用 JPG 或 PNG。' : `主機沒有收下（${data.error || status}）。` };
       } catch (error) { onFailure('levels', 'MY_PET_FAILED', { stage: 'ask', error }); return { ok: false, why: '現在連不到主機，晚一點再送。' }; }
       list.push({ id: mine, state: 'sent', name: String(name || '').trim().slice(0, 8) || `寵物 ${list.length + 1}`, at: Date.now() }); keep(); onRuntime('my-pet', { phase: 'sent' }); this.watch(); return { ok: true };
     },

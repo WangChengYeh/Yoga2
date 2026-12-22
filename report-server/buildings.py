@@ -5,7 +5,7 @@ building.zip and state.json beside the request (scripts/building-pack.mjs); the 
 
     POST /api/building            X-Building-Id: 16 hex digits; JSON { "text": "...", "photo": "<JPEG base64>"? }
     GET  /api/building/<id>       {"state": "queued" | "building" | "done" | "failed", "why"?, "name"?, "version"?}  (version: when it was packed; a new one is taken again)
-    GET  /api/building/<id>/building.zip
+    GET  /api/building/<id>/building.zip   once made; while it is made again, the made one
     GET  /api/building/<id>/look.jpg   a small picture of it, to choose by (packed beside the zip)
     POST /api/building/<id>/redo       X-Player-Id: its owner; JSON { "text", "photo"? }: made again (issue 1241); the made one stays until the new is packed
     POST /api/building/<id>/claim      X-Player-Id: an old one (asked before owners) becomes this player's, once
@@ -50,7 +50,9 @@ class Buildings:
     def __init__(self, keep, file, now=time.time):
         self.root, self.file, self.now, self.lock, self.seen = os.path.join(keep, 'buildings'), file, now, threading.Lock(), HourDay()
         self.codes, self.wrong = {}, HourDay()  # binding codes: code → (player, until); wrong tries, the host's one limit (issue 1753)
+        self.filing = threading.Lock()
         os.makedirs(self.root, exist_ok=True)
+        threading.Thread(target=self.file_waiting, daemon=True).start()  # those GitHub did not take last time
 
     # Binding a new phone to a player's string (the person: 「做「綁定碼」功能」): the phone that has the string asks for a
     # code, six digits for ten minutes, once; the new phone gives the code and is told the string. Kept in memory only.
@@ -126,11 +128,7 @@ class Buildings:
         if ID_RE.match(owner or ''):
             self.own(building_id, owner)
         # Only the ID goes to GitHub: the words and the photo stay here (the person chose so).
-        try:
-            url = self.file(f'[蓋樓請求] {building_id}', f'建築公司收到一個蓋樓請求（{when}，台灣時間）。\n\nID：`{building_id}`\n\n描述和照片在主機 Drive 的 `yoga2/buildings/{building_id}/`，不放在這裡。照 `src/buildings/README.md`「建築公司」蓋。')
-        except Exception as error:  # noqa: BLE001
-            print('building issue not filed:', repr(error), flush=True)
-            url = None
+        url = self.tell(building_id, f'[蓋樓請求] {building_id}', f'建築公司收到一個蓋樓請求（{when}，台灣時間）。\n\nID：`{building_id}`\n\n描述和照片在主機 Drive 的 `yoga2/buildings/{building_id}/`，不放在這裡。照 `src/buildings/README.md`「建築公司」蓋。')
         print(f'building {building_id[:4]}… asked{" (issue filed)" if url else ""}', flush=True)
         return {'state': 'queued'}
 
@@ -153,14 +151,52 @@ class Buildings:
                 with open(os.path.join(folder, f'redo-{n}.jpg'), 'wb') as f:
                     f.write(photo)
             self.write(building_id, 'queued', **{k: now[k] for k in ('name', 'version') if k in now})
-        try:
-            url = self.file(f'[重做請求] {building_id}', f'建築公司收到一個重做請求（第 {n} 次，{when}，台灣時間）。\n\nID：`{building_id}`\n\n新的描述在主機 Drive 的 `yoga2/buildings/{building_id}/redo-{n}.json`'
-                            f'{"（含一張照片）" if photo else ""}，原本的在 request.json。`node scripts/building-pack.mjs {building_id} --read` 都會印出來。原本那一棟留在大家的小鎮，打包新的就自動換掉。')
-        except Exception as error:  # noqa: BLE001
-            print('building redo issue not filed:', repr(error), flush=True)
-            url = None
+        url = self.tell(building_id, f'[重做請求] {building_id}', f'建築公司收到一個重做請求（第 {n} 次，{when}，台灣時間）。\n\nID：`{building_id}`\n\n新的描述在主機 Drive 的 `yoga2/buildings/{building_id}/redo-{n}.json`'
+                        f'{"（含一張照片）" if photo else ""}，原本的在 request.json。`node scripts/building-pack.mjs {building_id} --read` 都會印出來。原本那一棟留在大家的小鎮，打包新的就自動換掉。')
         print(f'building {building_id[:4]}… redo {n}{" (issue filed)" if url else ""}', flush=True)
         return {'state': 'queued'}
+
+    def tell(self, building_id, title, body):
+        """Files the issue Claude works from. When GitHub does not take it, it waits beside the request (unfiled.json: titles and bodies,
+        which carry only the ID) and goes with the next one that is filed, or when the host starts again."""
+        try:
+            url = self.file(title, body)
+        except Exception as error:  # noqa: BLE001
+            print('building issue not filed, kept for later:', repr(error), flush=True)
+            with self.filing:
+                self.unfiled(building_id, [*self.unfiled(building_id), [title, body]])
+            return None
+        self.file_waiting()
+        return url
+
+    def unfiled(self, building_id, waiting=None):
+        """[[title, body], …] waiting for GitHub; waiting: these from now on (none: the note goes)."""
+        path = os.path.join(self.folder(building_id), 'unfiled.json')
+        if waiting is None:
+            try:
+                with open(path, encoding='utf-8') as f:
+                    return json.load(f)
+            except (OSError, ValueError):
+                return []
+        if waiting:
+            with open(path + '.part', 'w', encoding='utf-8') as f:
+                json.dump(waiting, f, ensure_ascii=False)
+            os.replace(path + '.part', path)
+        elif os.path.exists(path):
+            os.remove(path)
+        return waiting
+
+    def file_waiting(self):
+        with self.filing:
+            for building_id in sorted(d for d in os.listdir(self.root) if ID_RE.match(d)):
+                waiting = self.unfiled(building_id)
+                while waiting:
+                    try:
+                        self.file(*waiting[0])
+                    except Exception:  # noqa: BLE001 — still not: the next time
+                        return
+                    waiting = self.unfiled(building_id, waiting[1:])
+                    print(f'building {building_id[:4]}… issue filed after all', flush=True)
 
     def write(self, building_id, state, **more):
         path = os.path.join(self.folder(building_id), 'state.json')
@@ -226,6 +262,11 @@ class Buildings:
     def name_of(self, device):
         return next((name for name, owners in self.names().items() if device in owners), '')
 
+    @staticmethod
+    def standing(now):
+        """Made: done, or done once (it has a version) and being made again; the made one is everyone's meanwhile (issue 1241)."""
+        return now.get('state') == 'done' or bool(now.get('version'))
+
     def made(self, owner=None):
         """The made ones, oldest first: every one, or only one player's (by a device's string or a name)."""
         if owner is not None and not OWNER_RE.match(owner):
@@ -239,7 +280,7 @@ class Buildings:
                 now = self.state(building_id)
             except BuildingError:
                 continue
-            if now.get('state') == 'done':
+            if self.standing(now):
                 found.append((os.path.getmtime(os.path.join(self.root, building_id, 'request.json')) if os.path.exists(os.path.join(self.root, building_id, 'request.json')) else 0, {'id': building_id, 'name': now.get('name') or '', **({'core': self.core(building_id)} if self.core(building_id) else {})}))
         return [one for _, one in sorted(found, key=lambda pair: pair[0])]
 
@@ -261,6 +302,6 @@ class Buildings:
 
     def zip(self, building_id):
         path = os.path.join(self.folder(building_id), 'building.zip')
-        if self.state(building_id).get('state') != 'done' or not os.path.isfile(path):
+        if not self.standing(self.state(building_id)) or not os.path.isfile(path):
             raise BuildingError(404, 'not found')
         return path

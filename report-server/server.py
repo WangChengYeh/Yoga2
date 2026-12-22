@@ -286,6 +286,15 @@ def handler(reports, outfits=None, buildings=None, pets=None, selftests=None):
             self.end_headers()
             self.wfile.write(body)
 
+        def nothing_there(self):
+            """No route took it. A part that is off here (the Drive was not there when the host started) is 503, which the app reads as
+            「the host is not there now」 and asks again later; 404 says there is no such one, and the app then gives it up."""
+            path = self.path.split('?')[0]
+            off = [part for part, on, routes in (('outfits', outfits, r'/api/(outfit(/|$)|player/[^/]+/outfits$)'),
+                                                 ('buildings', buildings, r'/api/(buildings?(/|$)|players/|player/([^/]+/(buildings|name)$|pair(/|$)))'),
+                                                 ('pets', pets, r'/api/pet(/|$)')) if not on and re.match(routes, path)]
+            return self.reply(503, {'error': f'{off[0]} are off here now'}) if off else self.reply(404, {'error': 'not found'})
+
         def send_file(self, path, kind):
             self.send_response(200)
             self.cors()
@@ -376,7 +385,7 @@ def handler(reports, outfits=None, buildings=None, pets=None, selftests=None):
                     return None
                 except OutfitError as error:
                     return self.reply(error.status, {'error': str(error)})
-            self.reply(404, {'error': 'not found'})
+            self.nothing_there()
 
         def do_POST(self):  # noqa: N802
             paired = re.match(r'^/api/player/pair(?:/([0-9]{6}))?$', self.path.split('?')[0])
@@ -450,7 +459,7 @@ def handler(reports, outfits=None, buildings=None, pets=None, selftests=None):
                 status = selftests.save(tested.group(1), tested.group(2), self.rfile.read(length))
                 return self.reply(status, {'ok': True} if status == 200 else {'error': 'not found' if status == 404 else 'too large'})
             if self.path.split('?')[0] != '/api/report':
-                return self.reply(404, {'error': 'not found'})
+                return self.nothing_there()
             try:
                 length = int(self.headers.get('Content-Length') or 0)
                 print(f'report: {length} bytes', flush=True)  # the size, to see what a refused report weighed

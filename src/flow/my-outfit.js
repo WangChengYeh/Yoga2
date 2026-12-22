@@ -12,6 +12,7 @@ import { stringOf, playerId } from '../devices/net/player.js?v=0.20.1';
 
 // MADE_KEY: every one made for this device, newest first (issue 1118: 「我有做GLB怎麼沒得選」), to be chosen again; the host keeps each by its ID.
 export const MY_OUTFIT_KEY = 'yoga2.my-outfit.v1', MADE_KEY = 'yoga2.my-outfits.v1', REMOVED_KEY = 'yoga2.my-outfits-removed.v1', PICTURES_KEY = 'yoga2.outfit-pictures.v1', MOST = 40, EVERY = 15000;
+const NOT_KEPT = '造型做好了，但是這台裝置存不下或打不開。清出一點空間，再從「我的造型」按那一套。';
 const newId = () => [...crypto.getRandomValues(new Uint8Array(8))].map(b => b.toString(16).padStart(2, '0')).join('');
 
 /** base(): the id of the coach the person has now (luna, orange, man; of a coach of their own making, the one it was made of). */
@@ -38,15 +39,19 @@ export function createMyOutfit({ clothes = null /* coach/model/clothes.js */, fr
   const picture = one => { if (one in pictures) return pictures[one] || undefined; if (!wanted.includes(one)) { wanted.push(one); void fetchPictures(); } return undefined; };
   const keepMade = next => { made = next.slice(0, MOST); try { storage?.setItem(MADE_KEY, JSON.stringify(made)); } catch { /* until the page closes */ } };
   const remember = (id, coach, other = false) => { if (ID.test(id || '') && !made.some(o => o.id === id)) keepMade([{ id, coach, at: Date.now(), ...(other ? { claimed: 'other' } : {}) }, ...made]); };
-  if (kept.state === 'worn') remember(kept.id, kept.base); // one worn before there was a list
+  if (kept.state === 'worn' && !removed.has(kept.id)) remember(kept.id, kept.base); // one worn before there was a list
   const tell = text => { line = text; changed(); };
   const who = () => COACHES.find(c => c.id === base()) || COACHES[0];
   // One made for this device, from the host by its ID, becomes the coach: the new one when it is made, or one chosen again (issue 1118).
   async function wear(id, coach, what = '新造型做好了，下載中', other = false) {
     const c = COACHES.find(x => x.id === coach) || who(); tell(`${what}…`);
     const glb = await host.take(`/api/outfit/${id}/coach.glb`, { onProgress: ({ got, total }) => tell(`${what}… ${(got / 1e6).toFixed(1)}${total ? ` / ${(total / 1e6).toFixed(1)}` : ''} MB`) });
-    remember(id, c.id, other); keep({ base: c.id, id, state: 'worn' }); gone = true; tell('換上造型，馬上就好…'); onRuntime('my-outfit', { phase: 'worn', code: c.id });
-    if (await change.use(glb, `${c.name}${MINE}`, { before: () => clothes?.forget() })) { gone = false; tell('換上造型了。'); } // the new clothes are seen, not those chosen before; the page stays (issue 1107)
+    // Taken again after it was taken off the list: on the list again.
+    if (removed.delete(id)) try { storage?.setItem(REMOVED_KEY, JSON.stringify([...removed])); } catch { /* until the page closes */ }
+    remember(id, c.id, other); tell('換上造型，馬上就好…'); let stays;
+    try { stays = await change.use(glb, `${c.name}${MINE}`, { before: () => clothes?.forget() }); } catch (error) { throw Object.assign(new Error(error?.message || String(error)), { notKept: true }); } // it came, but this device could not keep it
+    keep({ base: c.id, id, state: 'worn' }); gone = !stays; onRuntime('my-outfit', { phase: 'worn', code: c.id }); // worn only once it is on her
+    if (stays) tell('換上造型了。'); // the new clothes are seen, not those chosen before; the page stays (issue 1107)
   }
   const take = () => wear(kept.id, kept.coach);
   /** How far it is; takes it when it is made. True: something changed. */
@@ -57,7 +62,7 @@ export function createMyOutfit({ clothes = null /* coach/model/clothes.js */, fr
       if (data.state === 'done') { if (!free()) { tell('新造型做好了，這一段結束就換上。'); return false; } await take(); return true; }
       if (data.state === 'failed' || status === 404) { keep({ ...kept, state: 'failed', why: data.why || '主機沒有收到這張圖，請再傳一次。' }); tell(''); onRuntime('my-outfit', { phase: 'failed', code: kept.coach }); return true; }
       tell(data.state === 'working' ? '主機正在做你的新造型…' : data.ahead ? `排隊中，前面還有 ${data.ahead} 位。` : '排隊中…'); return false;
-    } catch (error) { onFailure('levels', 'MY_OUTFIT_FAILED', { stage: 'look', error }); tell('現在連不到主機，等一下會再看。'); return false; } finally { busy = false; }
+    } catch (error) { onFailure('levels', 'MY_OUTFIT_FAILED', { stage: 'look', error }); if (error?.notKept) { keep({ ...kept, state: 'failed', why: NOT_KEPT }); tell(''); return true; } tell('現在連不到主機，等一下會再看。'); return false; } finally { busy = false; }
   }
   // Made before the host knew owners (issue 1087): told once that they are this player's, so they list under its string. 409: another's.
   let claiming = false;
@@ -66,10 +71,10 @@ export function createMyOutfit({ clothes = null /* coach/model/clothes.js */, fr
     for (const o of made.filter(m => !m.claimed)) { try { const { status } = await host.send(`/api/outfit/${o.id}/claim`, '', {}); if (status === 200 || status === 409 || status === 404) keepMade(made.map(m => (m.id === o.id ? { ...m, claimed: status === 200 || 'other' } : m))); } catch { claiming = false; return; } }
     // Those the host has under this player's string (and its name: the person, 「我的造型？cywang」), made on another phone or before the list.
     try {
-      const me = player(); if (!ID.test(me || '')) return; const { status, data } = await host.ask(`/api/player/${me}/outfits`); if (status !== 200 || !Array.isArray(data)) return;
+      const me = player(); if (!ID.test(me || '')) return; const { status, data } = await host.ask(`/api/player/${me}/outfits`); if (status !== 200 || !Array.isArray(data)) { claiming = false; return; }
       const more = data.filter(o => ID.test(o?.id || '') && !removed.has(o.id) && !made.some(m => m.id === o.id)).reverse().map(o => ({ id: o.id, coach: COACHES.some(c => c.id === o.coach) ? o.coach : 'luna', claimed: true }));
       if (more.length) { keepMade([...made, ...more]); changed(); }
-    } catch { /* next time in the room */ }
+    } catch { claiming = false; /* next time in the room */ }
   }
   function watch() { void claim(); if (watching) return; watching = true; const again = async () => { if (kept.state !== 'sent' || gone || !watching) { watching = false; return; } await look(); later(again, EVERY); }; later(again, 0); }
   return {
@@ -89,7 +94,7 @@ export function createMyOutfit({ clothes = null /* coach/model/clothes.js */, fr
         const picture = await pick(); if (!picture) { tell(''); return false; }
         const c = who(), mine = id(); tell('上傳中…');
         const { status, data } = await host.send('/api/outfit', picture, { 'Content-Type': 'image/jpeg', 'X-Outfit-Id': mine, 'X-Outfit-Coach': c.id });
-        if (status !== 202) { tell(status === 429 ? '現在太多人在做，晚一點再試。' : status === 413 ? '這張圖太大了，請換小一點的。' : `主機沒有收下這張圖（${data.error || status}）。`); return false; }
+        if (status !== 202 && status !== 409 /* this ID was just made here: the host has it, only its first answer was lost */) { tell(status === 429 ? '現在太多人在做，晚一點再試。' : status === 413 ? '這張圖太大了，請換小一點的。' : `主機沒有收下這張圖（${data.error || status}）。`); return false; }
         keep({ id: mine, coach: c.id, state: 'sent', at: Date.now() }); tell('收到了！大約幾分鐘。可以先去玩，做好會自動換上。'); onRuntime('my-outfit', { phase: 'sent', code: c.id }); busy = false; watch(); return true;
       } catch (error) { onFailure('levels', 'MY_OUTFIT_FAILED', { stage: 'upload', error }); tell('沒有傳出去：主機現在連不到，晚一點再試。'); return false; } finally { busy = false; }
     },
@@ -120,7 +125,7 @@ export function createMyOutfit({ clothes = null /* coach/model/clothes.js */, fr
       try { await wear(o.id, o.coach, o.other ? '拿這套造型中' : '拿回這套造型中', o.other); return true; }
       catch (error) {
         if (/HTTP 404/.test(error?.message || '')) { keepMade(made.filter(m => m.id !== id)); tell('主機上已經沒有這一套了。'); return false; }
-        onFailure('levels', 'MY_OUTFIT_FAILED', { stage: 'again', error }); gone = false; tell('這套造型沒有拿回來，網路好一點再試一次。'); return false;
+        onFailure('levels', 'MY_OUTFIT_FAILED', { stage: 'again', error }); tell(error?.notKept ? NOT_KEPT : '這套造型沒有拿回來，網路好一點再試一次。'); return false;
       } finally { busy = false; }
     },
     look, watch,
