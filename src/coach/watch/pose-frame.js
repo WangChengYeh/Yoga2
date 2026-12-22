@@ -1,5 +1,6 @@
 // Runs the pose model on one camera frame. Frames never leave the browser.
-import { jawOpenOf } from './mouth-activity.js?v=0.19.156';
+import { jawOpenOf } from './mouth-activity.js?v=0.19.157';
+import { people } from './seen.js?v=0.19.157';
 export function createFrameProcessor({ detector, face=null, onStage=()=>{}, now=()=>performance.now() }) {
   let closed=false,stage='idle';
   const enter=value=>{stage=value;try{onStage(value);}catch{/* diagnostics cannot stop processing */}};
@@ -13,7 +14,7 @@ export function createFrameProcessor({ detector, face=null, onStage=()=>{}, now=
         const timings={poseMs:now()-poseAt};let jawOpen=null;
         // The mouth (microphone gate): a face model that fails leaves the pose working, the mouth unknown.
         if(face&&wantFace){enter('face-inference');const faceAt=now();try{jawOpen=jawOpenOf(face.detectForVideo(source,timestamp));}catch{jawOpen=null;}timings.faceMs=now()-faceAt;}
-        enter('idle');return {landmarks:result.landmarks,worldLandmarks:result.worldLandmarks,jawOpen,timings};
+        enter('idle');const who=people(result.landmarks||[]);return {landmarks:who.map(i=>result.landmarks[i]),worldLandmarks:who.map(i=>result.worldLandmarks?.[i]).filter(Boolean),jawOpen,timings}; // the same person twice is one (seen.js people, issue 1797)
       }
       finally{result.close();}
     },
