@@ -322,6 +322,7 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea,select{f
    Only the scores get smaller there: the buttons stay 44 px (#1599; zooming the whole bar made them 41, the Android full test). */
 @media(orientation:portrait) and (max-width:372px){body.practice-fullscreen .studio-top .pose-digits{zoom:.75}}
 @media(orientation:portrait) and (max-width:345px){body.practice-fullscreen .studio-top .pose-digits{zoom:.5}}
+@media(orientation:portrait) and (max-width:345px){body.practice-fullscreen .studio-top .pose-digit small{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}} /* issue 1787: at half size the labels were about 6 px: only the numbers show (the labels stay for screen readers) */
 /* The way out is a picture too: a map (leave the studio, back to the map) or a house (into the studio). Its words stay
    for a screen reader and for the tests. */
 #play-mode{position:relative;width:38px;height:38px;padding:0;border-radius:50%;font-size:0;flex:none;--icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M20.5 3l-.16.03L15 5.1 9 3 3.36 4.9c-.21.07-.36.25-.36.48V20.5c0 .28.22.5.5.5l.16-.03L9 18.9l6 2.1 5.64-1.9c.21-.07.36-.25.36-.48V3.5c0-.28-.22-.5-.5-.5zM15 19l-6-2.11V5l6 2.11V19z'/%3E%3C/svg%3E")}
