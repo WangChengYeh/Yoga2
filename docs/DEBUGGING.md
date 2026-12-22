@@ -126,12 +126,12 @@ App 裡的網頁不能下載檔案（人，2026-12-12：「ZIP 無法下載」�
 
 先確認相機實際拍到的範圍，真人腿腳出框無法補回；教練則應維持全身。記錄校準、鏡像、場景尺寸、DPR、全螢幕及當前動作。比例錯誤先保留原狀態，再試重新校準，便於比較。
 
-一鍵回報含 `camera.png`、`scene.png`、`diagnostics.json`、`report.zip`。相機圖優先採推論同幀原始未鏡像 RGB；無有效幀時標明缺圖或即時備援未配對。場景圖包含網頁練習區，沒有其他 App 或瀏覽器工具列。回報送到主機的 report-server（見 [主機文件](../report-server/README.md)）。
+一鍵回報含 `scene.png`（按下時的畫面，不含相機畫面）、`diagnostics.json`、`report.zip`；不含 `camera.png`（`src/flow/report-panel.js` 用 `camera:false`，主機 `report-server/server.py` 也拒收 camera.png）。相機圖優先採推論同幀原始未鏡像 RGB；無有效幀時標明缺圖或即時備援未配對。場景圖包含網頁練習區，沒有其他 App 或瀏覽器工具列。回報送到主機的 report-server（見 [主機文件](../report-server/README.md)）。
 
 ## 日誌與公開資料
 
 - 程式診斷不含影像、骨架或問答；資源 URL 去除 query／fragment，錯誤訊息會刪除問題字串。不自動上傳。
-- 主動一鍵回報是另一流程，**會包含照片與診斷並公開至 GitHub**；送出前確認畫面內容。
+- 主動一鍵回報是另一流程，**會包含畫面截圖（不含相機畫面）與診斷並公開至 GitHub**；送出前確認畫面內容（匯入的教練也會在截圖裡）。
 - 執行輸出可重導向本機檔案，例如 `npm run check > /tmp/yoga-check.log 2>&1`。`*.log`、`test-results/`、`.venv/` 與 `dist/` 已忽略，不納入 git。
 - 長期追查只保存必要的去識別摘要、可重現步驟、版本與結論，寫入 [問題日誌](logs/ISSUES.md)；測試指令／結果寫入 [驗證日誌](logs/VALIDATION.md)。
 - 不保存或貼出權杖、私鑰、cookie、一次性 code、管理者帳號及完整對話。後端金鑰名稱與部署規則見其 README；不可任意旋轉已用於加密 App 設定的金鑰。
