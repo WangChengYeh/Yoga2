@@ -7,7 +7,7 @@ test('issue 1581 Android asks for the camera and microphone only when the page n
   const java = readFileSync(new URL('../android/app/src/main/java/io/github/wangchengyeh/yoga2/MainActivity.java', import.meta.url), 'utf8');
   const onCreate = java.slice(java.indexOf('void onCreate'), java.indexOf('webView.loadUrl'));
   assert.doesNotMatch(onCreate.replace(/public void onPermissionRequest[\s\S]*?\n {12}\}/, ''), /requestPermissions\(/);
-  assert.match(java, /onPermissionRequest/);
+  assert.match(java, /onPermissionRequest/);   // what it asks for runs for real in tests/android-decisions.test.js (PagePermission, #1751)
 });
 
 test('issue 1575 the lesson panel says it is not medical advice before a lesson starts', async () => {
