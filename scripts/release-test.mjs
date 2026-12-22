@@ -98,7 +98,9 @@ try {
     // A page gone under a check is said as what it was: the tab crashed, or it went to another address (and which).
     if (m.method === 'Inspector.targetCrashed') { pageGone = 'the tab crashed (renderer gone; memory?)'; console.log(`page gone: ${pageGone}`); }
     if (m.method === 'Page.frameNavigated' && !m.params.frame.parentId) { const to = m.params.frame.url; if (navigations++ > 0) { pageGone = `the page went to ${to}`; setTimeout(whyWent, 3000); console.log(`page went to ${to.replace(/^https?:\/\/[^/]+/, "")} (after: ${lastCheck})`); } }
-    if (m.method === 'Runtime.exceptionThrown') exceptions.push(m.params.exceptionDetails?.exception?.description?.split('\n')[0] || m.params.exceptionDetails?.text);
+    // The first line, where it was thrown, and the check that ran then (Android 0.19.136: 「matrixWorld」 ×5 with no place to look).
+    if (m.method === 'Runtime.exceptionThrown') { const d = m.params.exceptionDetails, lines = String(d?.exception?.description || d?.text || '').split('\n'), frame = d?.stackTrace?.callFrames?.[0];
+      exceptions.push([lines[0], (lines.find((l, i) => i && /^\s*at |@/.test(l)) || (frame ? `at ${frame.functionName || '?'} (${frame.url}:${frame.lineNumber + 1}:${frame.columnNumber + 1})` : '')).trim(), `after: ${lastCheck || 'start'}`].filter(Boolean).join(' | ')); }
     if (m.method === 'Network.requestWillBeSent') requests.push(new URL(m.params.request.url).pathname.replace(/^\//, '')); if (m.method === 'Network.requestWillBeSent') fullRequests.push({ url: m.params.request.url, initiator: m.params.initiator });
     if (m.method === 'Network.responseReceived' && m.params.response.status >= 400) badResponses.push(`${m.params.response.status} ${m.params.response.url}`);
     if (m.method === 'Network.loadingFailed' && !m.params.canceled) badResponses.push(`failed ${m.params.errorText} ${m.params.requestId}`);
