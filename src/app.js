@@ -29,6 +29,7 @@ import { createPause } from './flow/pause.js?v=0.19.159';
 import { registerPauseParts } from './flow/pause-parts.js?v=0.19.159';
 import { createCameraRetry } from './flow/camera-retry.js?v=0.19.159';
 import { createCourseDispatch } from './flow/course-dispatch.js?v=0.19.159';
+import { createRecordActivity, aiOnLedger as aiOnLedgerOf } from './flow/app-records.js?v=0.19.159';
 import { createShowWalk } from './flow/show-walk.js?v=0.19.159';
 import { textureLimit, onContext, createLedger, ledgerLimit, groupTextureBytes, createDrawnPictures } from './devices/gpu/index.js?v=0.19.159';
 import { setupHintDisplay } from './devices/bars/hint.js?v=0.19.159';
@@ -103,7 +104,7 @@ const stageOwner = createStageOwner(() => stageCamera?.source ?? null);
 const state = { ...createPlayback(), ready: false, powerSaving: false };
 const activityLog=createActivityLog({getState:()=>state});
 trackActivityControls({doc:document,log:activityLog});
-const recordActivity=(type,data)=>{runtimeLog.record(type,data);activityLog.record(type,data);if(type==='camera'||type==='camera-fps'||type==='ai-context')memoryLog.mark(type==='camera'&&data?.phase==='error'?'error':'boundary',{module:type.startsWith('camera')?'camera':'ai',phase:data?.phase,code:type==='camera'&&data?.phase==='error'?'CAMERA_PIPELINE_ERROR':undefined});};
+const recordActivity=createRecordActivity({runtimeLog,activityLog,memory:()=>memoryLog}); // flow/app-records.js
 let posePanel,taskPanel,renderCompletion,hintDisplay;
 const taskLog=new TaskPerformance({active:!document.hidden});
 let voicePanel,defaultMedia;
@@ -154,7 +155,7 @@ function applyRenderQuality(){if(renderer){picture.setPixelRatio(pacing.pixelRat
 const drawn=createDrawnPictures({renderer:()=>renderer});
 const gpuLedger=createLedger({limit:ledgerLimit({ios:IOS,deviceMemoryGB:navigator.deviceMemory}),onChange:e=>runtimeLog.record('gpu-ledger',{phase:e.fits?'fits':'over',code:`${e.who}:${Math.round(e.bytes/1e6)}:${Math.round(e.used/1e6)}`})});window.__yoga2Gpu=()=>({used:gpuLedger.used,limit:Number.isFinite(gpuLedger.limit)?gpuLedger.limit:null,holders:gpuLedger.holders});
 // The AI's model on the graphics card (the browser's own model only: an app's runs outside the page).
-function aiOnLedger(){const m=voicePanel?.memoryStatus,bytes=Number(m?.downloadedShardBytes)||Number(m?.modelBytes)||0; /* the web's AI by what it fetched, the app's by its model file (issue 1189) */if(bytes&&['loading','ready','busy'].includes(m.phase)){if(gpuLedger.holders.ai!==bytes)gpuLedger.reserve('ai',bytes);}else if(gpuLedger.holders.ai!=null)gpuLedger.release('ai');}
+function aiOnLedger(){aiOnLedgerOf(gpuLedger,voicePanel?.memoryStatus);} // flow/app-records.js (issue 1189)
 const coachTextureLimit=()=>textureLimit(Math.max(window.innerWidth||0,window.innerHeight||0)*pacing.maxPixelRatio());
 const memoryLog=setupMemoryDiagnostics({collect:()=>({taskPerformance:{...taskLog.memoryStatus,gpuCompletion:gpuCompletionState()},scheduler:{...scheduler.diagnostics,preferences:performancePreference.value,adaptive:adaptive.diagnostics,frames:pacing.frames},ai:voicePanel?.memoryStatus||null,webgl:webglMemory(renderer,scene),gpuBytes:gpuBytes?.snapshot(),camera:posePanel?.memoryStatus||null}),requestWorker:()=>voicePanel?.requestMemory()});
 function gpuCompletionState(){return {render:renderCompletion?.diagnostics||{status:'initializing'},llm:voicePanel?.memoryStatus?.gpuCompletion||{status:'initializing'}};}
