@@ -1,4 +1,5 @@
-// Release test: the whole web app, end to end, before every release (the person, 2026-12-12:
+// Release test: the whole web app, end to end: once at the end when every issue is fixed, and before a 0.X.0 store release
+// (docs/RULES.md 「工作方式」 6 and 12; the person, 2026-12-12:
 // 「create a stable release test, add test to cover full」). The repo root served the way GitHub
 // Pages serves it (packs, public/shows, the stamped index.html), in a fresh headless Chrome sized
 // and touched like a phone (so the phone-size pictures and .s.bin packs are used).

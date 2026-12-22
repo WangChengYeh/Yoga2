@@ -320,10 +320,10 @@
 | `flow/overlook.js`、`photo.js` | 瞭望鐵塔：把真的小鎮搬到腳下；拍整個城市的照片、顯示、存檔。 |
 | `flow/way-out.js` | 離開關卡回到地圖：變暗、收場地、教練站回那棟樓門口。 |
 | `flow/early.js` | 網頁第一個跑的程式：App 還在下載時就先要教練的模型。 |
-| `flow/menu.js` | ⋯ 選單：打開時按住暫停；Tour 按鈕（從第 1 關瑜伽館開始，每一關走一次）。 |
+| `flow/menu.js` | ⋯ 選單：打開時按住暫停；Tour 按鈕（從第 1 關瑜伽館開始，每一關走一次）、Yoga 按鈕（瑜伽館每堂課一堂接一堂，issue 1389）。 |
 | `flow/ai-for-yoga.js` | AI 只在練瑜伽時開（issue 1189）：在瑜伽館，或小鎮關卡正在教課；其他時候（小鎮、關卡的秀）關掉 AI，App 放掉模型，顯示卡記憶體留給 3D；回到瑜伽再載入。語音面板每次載入 AI 都先問這裡。 |
 | `flow/default-media.js` | 開機和回到 App 時，照人的意願去要相機、麥克風、聲音（規則在 `devices/platform/media-wish.js`）。 |
-| `flow/report-panel.js`、`report-core.js`、`save-file.js`、`pack-panel.js` | 回報問題、存檔、課程包。 |
+| `flow/report-panel.js`、`report-core.js`、`pack-panel.js`；`devices/platform/save-file.js` | 回報問題、存檔、課程包。 |
 | `logs/` | 紀錄：`runtime-log`、`failure-log`、`activity-log`、`memory-diagnostics`、`task-performance`。另有 `task-performance-panel.js`（選單裡的效能數字）。只有 `app.js` 建立它們，下層用傳進去的函式（`onRuntime`、`onFailure`）寫。 |
 
 `src/` 最上面只剩 `app.js` 和不屬於任何層的四個檔：`release.js`（版號）、`versioned.js`、`update.js`、`update-entry.js`（更新，必須能獨立運作）。
@@ -399,6 +399,8 @@ src/devices/      第 1 層  sound-out · mic · bars · display · touch · sta
 （之後別的東西也可以按住）       ├─► pause.js ──► 瑜伽課  ：dispatch pause／play
 選單關閉 ── pause.release('menu')┘       │        關卡    ：levels.pause()／resume()
                                          │        語音    ：voicePanel.hush()／unhush()
+                                         │        音樂    ：soundOut.pause()／resume()（應援的音樂）
+                                         │        走到旁邊：flow/show-walk.js 的 walk.hold()（issue 1298）
                                          └──────► 主迴圈  ：走路、轉身、跳舞的時間不前進
 ```
 

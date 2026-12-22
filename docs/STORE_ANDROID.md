@@ -37,7 +37,7 @@
 
 ## 三、只有人能做的
 
-**現況（2026-12-19）**：新的 Play 開發者帳號 Google 核准了。簽好上傳金鑰的 v0.18.105 AAB 在 GitHub Release（<https://github.com/WangChengYeh/Yoga2/releases/tag/v0.18.105>）。下一步是人在 Play Console：建立 App、上傳 AAB 到封閉測試、填表單（四）、加 12 位測試者。隱私權政策 v0.18.105 起寫了我的造型、建築公司和玩家字串，資料安全表單照四的表填。
+**現況（2026-12-19）**：新的 Play 開發者帳號 Google 核准了。簽好上傳金鑰的 v0.18.105 AAB 在 GitHub Release（<https://github.com/WangChengYeh/Yoga2/releases/tag/v0.18.105>）。下一步是人在 Play Console：建立 App、上傳 AAB 到封閉測試、填表單（四）、加 12 位測試者。隱私權政策寫明我的造型、建築公司、寵物店和玩家字串只有網頁版有，App 沒有；資料安全表單照四的表填。
 
 
 1. Google Play Console 帳號（一次 25 美元）。
