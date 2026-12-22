@@ -3,6 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { whereToAllow, openSettings, canOpenSettings } from '../src/devices/platform/permission-help.js';
+import { setupDefaultMedia } from '../src/flow/default-media.js';
+import { mediaWishStore } from '../src/devices/platform/media-wish.js';
 
 test('each kind of app says its own way back, never 「在瀏覽器」 in an app', () => {
   for (const app of ['ios', 'android', 'mac', 'windows']) { const t = whereToAllow('相機', { __yoga2App: app }); assert.doesNotMatch(t, /瀏覽器/, app); assert.match(t, /設定/, app); }
@@ -18,9 +20,41 @@ test('the iPhone and Android apps open their settings page; elsewhere nothing op
   for (const w of [{}, { __yoga2App: 'mac' }, { __yoga2App: 'ios' }]) { assert.equal(canOpenSettings(w), false); assert.equal(openSettings(w), false); }
 });
 
-test('a refused button is not pressed and says so; tapped in an app it opens the settings', () => {
-  const media = readFileSync(new URL('../src/flow/default-media.js', import.meta.url), 'utf8');
-  assert.match(media, /aria-pressed',String\(look==='on'\)/); assert.match(media, /（未取得權限）/); assert.match(media, /refusedTap\('camera-toggle'\)/);
+// Issue 1603: this was a search of default-media.js's text; now the buttons run, with a refused camera.
+function buttons({ app, settings }) {
+  const nodes = new Map(), node = (id) => { if (!nodes.has(id)) nodes.set(id, { id, hidden: false, attrs: {}, listeners: {}, setAttribute(k, v) { this.attrs[k] = String(v); }, addEventListener(type, fn) { this.listeners[type] = fn; } }); return nodes.get(id); };
+  const document = { hidden: false, getElementById: node, addEventListener() {} };
+  const camera = { mediaStatus: { phase: 'error', open: false, error: 'NotAllowedError' }, start: () => Promise.reject(Object.assign(new Error('refused'), { name: 'NotAllowedError' })), stop() {} };
+  const voice = { mediaStatus: { phase: 'listening', active: true }, enableListening() {}, disableListening() {} };
+  const before = globalThis.window, opened = [], saved = [];
+  globalThis.window = { __yoga2App: app, ...(settings ? { Yoga2SettingsNative: { open: () => { opened.push('settings'); return true; } } } : {}) };
+  const wishStore = mediaWishStore(() => ({ getItem: () => 'on', setItem: (k, v) => saved.push(v) }));
+  const controller = setupDefaultMedia({ document, camera, voice, wishStore });
+  controller.refresh();
+  return { node, opened, saved, wishStore, done: () => { controller.dispose(); globalThis.window = before; } };
+}
+
+test('issue 1603: a refused camera button is not pressed and says so; in the Android app a tap opens its settings', () => {
+  const h = buttons({ app: 'android', settings: true });
+  try {
+    const b = h.node('camera-toggle');
+    assert.equal(b.dataset.look, 'blocked'); assert.equal(b.attrs['aria-pressed'], 'false'); assert.equal(b.attrs['aria-label'], '相機（未取得權限）');
+    b.listeners.click({ type: 'click' });
+    assert.deepEqual(h.opened, ['settings'], 'the tap went to the settings'); assert.equal(h.wishStore.value, true, 'the wish is not turned off by it');
+  } finally { h.done(); }
+});
+
+test('issue 1603: on the web page (no settings to open) a tap on the refused button turns the wish as always', () => {
+  const h = buttons({ app: '', settings: false });
+  try {
+    const b = h.node('camera-toggle');
+    assert.equal(b.dataset.look, 'blocked');
+    b.listeners.click({ type: 'click' });
+    assert.deepEqual(h.opened, []); assert.equal(h.wishStore.value, false, 'turned off');
+  } finally { h.done(); }
+});
+
+test('the apps\' settings bridges exist where the page asks for them', () => {
   const swift = readFileSync(new URL('../ios/Yoga2/PracticeView.swift', import.meta.url), 'utf8'); assert.match(swift, /openSettingsURLString/); assert.match(swift, /static let handlerName = "yoga2OpenSettings"/);
   const java = readFileSync(new URL('../android/app/src/main/java/io/github/wangchengyeh/yoga2/MainActivity.java', import.meta.url), 'utf8'); assert.match(java, /new SettingsBridge\(this\), "Yoga2SettingsNative"/);
 });
