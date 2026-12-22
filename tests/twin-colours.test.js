@@ -8,6 +8,9 @@ const rgb = (hex, k = 1) => [((hex >> 16) & 255) / 255 * k, ((hex >> 8) & 255) /
 const TOP = [1, 0, 0], LEGS = [0, 1, 0], HEAD = [0, 0, 1];
 test('the second person: Luna\'s lavender top, charcoal shorts and brown hair are each recoloured; skin is not', () => {
   for (const k of [.8, 1]) assert.ok(paintTexel(...rgb(0xc7b6e8, k), TOP).top > .9, `lavender top ×${k}`);
+  // the slimmer body's top (2026-12-23): #ac95df, shaded down to 0.65 of it; its white piping stays white
+  for (const k of [.65, .8, 1]) assert.ok(paintTexel(...rgb(0xac95df, k), TOP).top > .9, `purple top #ac95df ×${k}`);
+  assert.ok(paintTexel(.97, .96, .98, TOP).top < .1, 'the white piping stays white');
   for (const k of [.8, 1, 1.2]) {
     assert.ok(paintTexel(...rgb(0x3a3a48, k), LEGS).legs > .9, `charcoal shorts ×${k}`);
     const band = paintTexel(...rgb(0x3a3a48, k), TOP); assert.ok(band.legs > .9 && band.top < .1, `the waistband on the spine is the shorts ×${k}`);

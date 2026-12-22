@@ -41,7 +41,7 @@ test('issue 1816: every CC BY asset in our records is credited in the app: autho
 test('issue 1816: Luna\'s top as the person asked: punkduck, CC BY 3.0, colour changed', () => {
   assert.match(credits, /作者 punkduck/);
   assert.match(credits, /<a href="https:\/\/creativecommons\.org\/licenses\/by\/3\.0\/"[^>]*>CC BY 3\.0<\/a>/);
-  assert.match(credits, /有修改：顏色改成淡紫色/);
+  assert.match(credits, /有修改：顏色改成紫色並加白色滾邊/);
 });
 
 test('issue 1816: the test catches a CC BY asset with no credit in the app', () => {

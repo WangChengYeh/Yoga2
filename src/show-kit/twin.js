@@ -15,7 +15,8 @@ const HEAD = new Set(['Head', 'Neck']);
 // grey top in patches, half recoloured).
 // Her skin is hue 0.051–0.071 (measured on the texture); the warm band ends above it.
 // Her clothes since 0.19.122 (「換髮型和配色」, measured on luna-v2.glb's texture): a lavender top (hue 0.715–0.78,
-// saturation 0.18–0.22, brightness 0.60–0.93), charcoal shorts (hue 0.66–0.73, saturation 0.08–0.23, brightness
+// saturation 0.18–0.22, brightness 0.60–0.93; since the slimmer body, 2026-12-23, #ac95df: hue 0.712–0.763, saturation
+// 0.22–0.35, brightness 0.57–0.90, with white piping that stays white on the second person: both tops are cloth here), charcoal shorts (hue 0.66–0.73, saturation 0.08–0.23, brightness
 // 0.24–0.29) and dark brown hair (saturation 0.40–0.46, brightness 0.11–0.32). White is paler than the top
 // (saturation under 0.08–0.14), or the top counted as white and stayed Luna's. `shorts` is the shorts by their colour,
 // cool and dark: they are the shorts wherever they are (the waistband lies on the spine; the person: 「排球比賽兩人褲子一樣」).

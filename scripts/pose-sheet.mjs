@@ -141,7 +141,9 @@ for (let t = 0; t < idx.count; t += 3) {
     // What the texel plainly is, by her clothes now (0.19.122: lavender top, charcoal shorts, dark brown hair; skin hue 0.05–0.07;
     // measured on luna-v2.glb, src/show-kit/twin.js LIMITS).
     const c0 = hi - lo; let hue = 0; if (c0 > 1e-4) { hue = hi === r ? (((g - bl) / c0) % 6 + 6) % 6 : hi === g ? (bl - r) / c0 + 2 : (r - g) / c0 + 4; hue /= 6; }
-    const charcoal = hue > .64 && hue < .76 && sat > .06 && hi < .33, lavender = hue > .7 && hue < .8 && sat > .14 && sat < .28 && hi > .58;
+    // Since the slimmer body (2026-12-23) the top is #ac95df with white piping: hue 0.712–0.763, saturation 0.22–0.35, brightness
+    // 0.57–0.90 (the old #c7b6e8: saturation 0.19–0.23). Both are the top.
+    const charcoal = hue > .64 && hue < .76 && sat > .06 && hi < .33, lavender = hue > .7 && hue < .8 && sat > .14 && sat < .38 && hi > .55;
     if (body && (charcoal || lavender)) { n.cloth++; if (cloth < .5) n.missed++; mark[y * S + x] |= 32;
       if (charcoal) { n.topDark++; if (out.top > .5) n.topDarkPainted++; }
       if (lavender && out.legs > .5) n.legsGreyPainted++; }
