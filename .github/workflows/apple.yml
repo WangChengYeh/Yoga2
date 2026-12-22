@@ -1,0 +1,35 @@
+name: iPhone and Mac apps
+
+# #1602: the iPhone and Mac apps' Swift compiles on every change to it, before it merges (like android.yml). They were
+# only ever built on the Mac at release, so a mistake there waited for the release. Compiling needs no signing and no
+# phone: the iPhone app for the simulator, unsigned; the Mac app with mac/build.sh (ad-hoc signed, as in a release).
+# LiteRT-LM comes from scripts/litertlm-apple.sh, checked by its hashes, the same as the release.
+on:
+  pull_request:
+    paths: ['ios/**', 'mac/**', 'scripts/litertlm-apple.sh', 'android/app/src/main/assets/*-shim.js', '.github/workflows/apple.yml']
+  push:
+    branches: [main]
+    paths: ['ios/**', 'mac/**', 'scripts/litertlm-apple.sh', 'android/app/src/main/assets/*-shim.js', '.github/workflows/apple.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: yoga2-apple-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  compile:
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Xcode on this machine
+        run: xcodebuild -version
+      - name: LiteRT-LM (the native AI library, checked by its hash)
+        run: sh scripts/litertlm-apple.sh
+      - name: Compile the iPhone app (simulator, unsigned)
+        run: xcodebuild -quiet -project ios/Yoga2.xcodeproj -scheme Yoga2 -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath ios/build build CODE_SIGNING_ALLOWED=NO
+      - name: Compile the Mac app
+        run: sh mac/build.sh
