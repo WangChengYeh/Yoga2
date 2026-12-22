@@ -70,6 +70,9 @@ jobs:
           name: building-api
           path: test-results/building-api/
           if-no-files-found: ignore
+      - name: Camera picture and its skeleton mirrored together (headless Chrome, issue 1603)
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: npm run test:mirror
       - name: Coach drawn on a first visit (headless Chrome, software WebGL)
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: npm run test:coach-render
