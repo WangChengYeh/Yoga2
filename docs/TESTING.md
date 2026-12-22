@@ -65,7 +65,7 @@ iPhone：`ios/test.sh` 在模擬器跑自我測試；`.ipa` 只能裝在登記�
 | 語音 | `voice-controls`、`voice-intents`、`voice-session`、`voice-guidance-panel`、`hint-speech`、`hint-display`、`hint-manager`、`guidance`、`default-media` |
 | 本機 AI | `local-ai`、`native-llm`、`litert-web`、`llm-choice`、`ai-context-settings` |
 | 效能與診斷 | `workload-scheduler`、`workload-budget`、`performance-policy`、`task-performance`、`task-performance-panel`、`gpu-completion`、`gpu-memory-tracker`、`webgl-memory`、`memory-diagnostics`、`runtime-log`、`activity-log` |
-| 小鎮、關卡、表演 | `levels`、`clothes`（換衣服、換褲子）、`play-levels-state`、`level-gates`、`level-venue`、`level-prefetch`、`level-panel`、`level-game`、`shows`、`show-*`、`buildings`、`building-api`、`cabin`、`play-*`、`taxi-ride`、`car-cameras`、`kitten`、`kitten-look`、`overlook`、`photo`、`town-look`、`name`、`wardrobe`、`tour`、`way-out` |
+| 小鎮、關卡、表演 | `levels`、`clothes`（換衣服、換褲子）、`play-levels-state`、`level-gates`、`level-venue`、`level-prefetch`、`level-panel`、`level-game`、`shows`、`show-*`、`buildings`、`building-api`、`play-*`、`taxi-ride`、`car-cameras`、`kitten`、`kitten-look`、`overlook`、`photo`、`town-look`、`name`、`wardrobe`、`tour`、`way-out` |
 | 鏡頭、手指、畫面 | `round-eyes`、`stage-gestures`、`camera-gestures`、`taps`、`sight`、`way-back`、`front`、`bars`、`picture`、`layers` |
 | 聲音 | `sound-out`、`sound-unlock`、`sound-wish`、`cheer-music`、`lines`、`story-sound`、`story-voice`、`mic-rules` |
 | 下載與程式檔 | `net`、`net-file`、`code-files`、`file-versions`、`versioned-imports`、`killed-load` |
