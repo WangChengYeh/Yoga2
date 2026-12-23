@@ -78,7 +78,7 @@
 | 即時遊戲：手指左右拖或方向鍵控制她 | `src/flow/live-game.js`、`src/devices/touch/live-input.js` | 內建的樓都沒有用；只有玩家蓋的樓，所以 App 沒有 | MODULES.md | `live-game`；CI `test:building-api`（範例樓自己的遊戲） |
 | 表演完在原地鋪瑜伽墊上課；看不到她就換到場地的墊子 | `src/flow/play-levels.js`、`src/flow/place-behind.js` | 一樣 | PLAY_LEVELS.md | `lesson-spot`、`place-behind`、`practice-mat` |
 | 過關：在鏡頭和像教練的平均、「下一關」「再一次」；進度記在裝置上，全部的關都可以直接去 | `src/flow/level-panel.js`、`src/flow/level-progress.js` | 一樣 | PLAY_LEVELS.md | `play-levels-state`、`levels`；完整「the lesson ends in the result」 |
-| 回地圖：右上按鈕（或說「離開」），從那棟樓的門口出來；門還在開、表演剛結束時也可以 | `src/flow/way-out.js`、`src/flow/play-levels.js` | 一樣 | PLAY_LEVELS.md | `way-out`、`level-flow`、`leaving-a-show`；完整「回地圖」 |
+| 回地圖：右上按鈕（或說「離開」），從那棟樓的門口出來；門還在開、表演剛結束時也可以 | `src/flow/way-out.js`、`src/flow/play-levels.js` | 一樣 | PLAY_LEVELS.md | `way-out`、`level-flow`、`leaving-a-show`、`way-out-to-map`；完整「回地圖」 |
 
 ## 5. 教練和課程
 
