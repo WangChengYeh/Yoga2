@@ -229,3 +229,10 @@ test('issue 1981: 嬰兒式 with the seat well off the heels is not right, a tow
   const lying = (hip, chest) => ({ 11: [.6, .9 - chest], 12: [.6, .9 - chest], 23: [.3, .9 - hip], 24: [.3, .9 - hip], 25: [.1, .9], 26: [.1, .9], 27: [-.1, .9], 28: [-.1, .9] }), row = { j: { key: 'rknee' }, tgt: 175, cur: 150 };
   assert.equal(spokenCue(row, lying(.14, .3), lying(.02, .22), { side: true, lower: true }), '骨盆放低一點'); assert.notEqual(spokenCue(row, lying(.03, .2), lying(.02, .22), { side: true, lower: true }), '骨盆放低一點');
 });
+test('issue 1985: 嬰兒式 not all the way down: the chest or the seat is told, never an arm to lift or bend', async () => {
+  const { spokenCue } = await import('../src/coach/watch/spoken-cue.js'), body = (hip, chest) => ({ 11: [.65, .9 - chest], 12: [.65, .9 - chest], 23: [.3, .9 - hip], 24: [.3, .9 - hip], 27: [.1, .9], 28: [.1, .9] });
+  const hers = body(.1, .08), row = (key, tgt, cur) => ({ j: { key }, tgt, cur }), how = { side: true, seat: true };
+  assert.equal(spokenCue(row('rsh', 170, 140), body(.1, .25), hers, how), '上半身再低一點');
+  assert.equal(spokenCue(row('rel', 140, 175), body(.3, .3), hers, how), '臀部往後坐一點');
+  assert.doesNotMatch(spokenCue(row('rsh', 170, 40), body(.1, .08), hers, how), /上半身|臀部/); // arms along the body
+});

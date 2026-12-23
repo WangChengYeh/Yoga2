@@ -6,7 +6,7 @@ const phrases = {
   slow: ['慢一點','慢一点','放慢','放慢一點','放慢一点','慢點','慢点','速度慢一點','速度慢一点'],
   normal: ['正常速度','恢復正常','恢复正常','原速','一倍速','恢復速度','恢复速度','速度恢復正常','速度恢复正常','正常播放','速度正常'],
   repeat: ['再一次','再來一次','再来一次','重播','重做一次'],
-  pause: ['暫停','暂停','先暫停','先暂停','停一下','等一下','先等等'],
+  pause: ['暫停','暂停','先暫停','先暂停','停一下','等一下','先等等','停','停下來','停下来','停止','停一停','等等','等一等','等我','先等一下','先停一下','我不想做了','不做了','我不想練了','不練了'],
   resume: ['繼續','继续','繼續播放','继续播放','開始','开始','開始帶練','开始带练','準備好了','准备好了','我準備好了','我准备好了'],
   hello: ['你好','嗨','哈囉','哈啰','hello','hi'],
   current: ['現在做什麼','现在做什么','現在是什麼動作','现在是什么动作','這個動作叫什麼','这个动作叫什么'],
@@ -21,19 +21,20 @@ const LOOSE = [
   ['normal', /恢復正常|恢复正常|正常速度|速度正常|原本的速度|原速/],
   // 「這速度我有點吃不消」: the web AI made her faster (the voice AI test, 2026-12-14).
   ['slow', /太快|跟不上|吃不消|受不了|慢慢來|慢慢来|慢一些|慢點|慢点|放慢/],
+  ['resume', /^我?(?:好了|可以了|休息(?:好|夠|够)了?)$/], // before 「休息」: rested, so on with it
   ['pause', /休息|喝水|喝口水|好累|累了|等我一下|等等我|不舒服|會痛|会痛|好痛|有點痛|有点痛|上廁所|上厕所/],
   ['repeat', /^(?:我要|我想|想|要|那)?(?:再[來来做玩練练]一[次遍]|再一遍)(?:吧|好了)?$|沒看清楚|没看清楚|沒看懂|没看懂|再示範|再示范|再看一次|再做一遍/],
   // 「好了我們繼續吧」 went to the AI, which asked back (Android test, issue 376); not 「不要繼續」.
   ['next', /下一[個个](?:動作|动作)?(?:是|叫|要|做|會|会){0,3}(?:什麼|什么|啥|哪一?[個个]?)(?:動作|动作)?$/],
-  ['resume', /^(?:好了?|好啦|ok|那)?(?:我們|我们)?(?:繼續|继续)(?:吧|囉|啰|了|練習|练习|上課|上课|帶練|带练)?$/],
+  ['resume', /^(?:好了?|好啦|ok|那)?(?:我們|我们|我)?(?:要|可以)?(?:繼續|继续|開始|开始)(?:練習|练习|上課|上课|帶練|带练|(?:練|练)?瑜伽)?(?:吧|囉|啰|嘍|了)?$/],
 ];
 /** exact: the whole sentence is the command, not a word of it in a sentence about something else (a room that takes a description). */
 export function classifyUtterance(text, { exact = false } = {}) {
   let normalized = String(text || '').normalize('NFKC').toLowerCase().replace(/[\s，。！？、,.!?：:；;]/g, '');
   if (normalized.length > 80) return 'unknown';
-  normalized = normalized.replace(/^(?:教練|教练|老師|老师)/, '').replace(/^(?:請你|请你|麻煩你|麻烦你|請|请|幫我|帮我|可以)/, '');
+  normalized = normalized.replace(/^(?:教練|教练|老師|老师)/, '').replace(/^(?:請你|请你|麻煩你|麻烦你|請|请|幫我|帮我|可以(?!了$))/, '');
   for (const [intent, values] of Object.entries(phrases)) if (values.includes(normalized)) return intent;
-  normalized = normalized.replace(/(?:一下|好嗎|好吗|可以嗎|可以吗|嗎|吗)$/, '');
+  if (!/^(?:好|可以|開始|开始)了[嗎吗]$/.test(normalized)) normalized = normalized.replace(/(?:一下|好嗎|好吗|可以嗎|可以吗|嗎|吗)$/, '');
   for (const [intent, values] of Object.entries(phrases)) if (values.includes(normalized)) return intent;
   // Everyday ways of saying the same thing, anywhere in a short sentence.
   if (!exact && normalized.length <= 20) for (const [intent, pattern] of LOOSE) if (pattern.test(normalized)) return intent;

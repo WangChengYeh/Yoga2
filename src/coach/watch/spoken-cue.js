@@ -34,7 +34,9 @@ export function spokenCue(row, user, coach, { side = false, folding = false, lun
   const joint = key.slice(1), wider = row.tgt > row.cur; // hers is the wider angle
   // 下犬式: her hips are the highest part, the person's lower: that is what to move, not the chest or a leg.
   if (side && /sh|hip/.test(joint) && peak(coach) > .3 && peak(user) < peak(coach) - .2) return '臀部往上推一點';
-  if (seat && /sh|hip|knee/.test(joint) && seatUp(user, coach)) return '臀部往後坐一點';
+  if (seat && /sh|el|hip|knee/.test(joint) && seatUp(user, coach)) return '臀部往後坐一點';
+  // …and seated, the hands on the mat, the chest still up: it is the chest that goes down, not an arm that goes up.
+  if (seat && joint === 'sh' && wider && lift(user) > lift(coach) + .06) return '上半身再低一點';
   // On hands and knees (貓牛式): the knees stay on the mat, so the hips go over them, not one knee straighter.
   if (side && !seat && /hip|knee/.test(joint) && row.j && kneels(coach)) return `臀部往${over(user) < over(coach) ? '前' : '後'}一點`;
   // 眼鏡蛇式, pushed up on the arms: the hips are off the mat; that is what to put right, not a knee.
