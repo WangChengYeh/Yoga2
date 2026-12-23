@@ -215,7 +215,7 @@ export function setupLevels({ pause = null /* flow/pause.js: the one pause; the 
         const facing = door ? door.spot.heading : null; if (door) { const at = doorFront(door.spot); playMode.place(at.x, at.z, facing); }
         mapView(facing, { wide: true });
         await fadeTo(false); if (my !== token) return;
-        const id = way.end(); if (id && !walkTo(id)) dispatch({ type: 'go', id });
+        const id = way.end(); render(); /* the top button is the town's now (full tests 0.20.9/0.20.13: 回地圖 stayed) */ if (id && !walkTo(id)) dispatch({ type: 'go', id });
       }
       return;
     }
