@@ -68,9 +68,9 @@
 
 | 事情 | 唯一的規則 | 規則在哪 | 各個地方只給什麼 | 測試 |
 |---|---|---|---|---|
-| **姿勢多久看一次** | 照人選的速度（預設每秒 3 次），手機忙時可以降，最低每秒 2 次：要三次都還沒過期的結果一致，才說得出提示 | `coach/watch/pose-panel.js`（`MIN_ANALYSIS_FPS`） | 無 | `tests/pose-panel-evaluation.test.js` |
-| **「保持」幾秒、做完的結果** | 照真的時間算，跟一秒看幾次無關；暫停時不算，有受傷提醒時不算。每個動作結束都有結果，最後一個在課結束時說，只說一次 | `coach/watch/pose-compare.js`、`coach/watch/pose-panel.js` | 無 | `tests/pose-compare.test.js`、`tests/pose-panel-evaluation.test.js`、`tests/pose-warnings.test.js` |
-| **先提醒哪一個** | 可能受傷的先說（膝蓋內扣、前膝往內倒、樹式踩在膝蓋上），再說差最多的關節；畫面、語音、圈圈、AI 都用同一個答案。相機看不準的不說 | `coach/watch/pose-body.js`（`warningOf`）、`coach/watch/pose-compare.js` | 無 | `tests/pose-warnings.test.js` |
+| **姿勢多久看一次** | 照人選的速度（預設每秒 3 次），手機忙時可以降，最低每秒 2 次。三次結果一致才說；一次結果管到下一次該來的時候（照這支手機量到的快慢，最少 1.5 秒），過了就先收掉字和提醒，已經一致的次數留著。隔 3 秒以上才重算 | `coach/watch/pose-panel.js`（`MIN_ANALYSIS_FPS`）、`coach/watch/pose-evaluation.js`（`readingLife`、`READING_GAP_MAX`） | 無 | `tests/pose-panel-evaluation.test.js` |
+| **「保持」幾秒、做完的結果** | 照真的時間算，跟一秒看幾次無關；暫停時不算，有受傷提醒時不算，看不到人的時間不算；一次沒看到人，秒數和曲線都留著。每個動作只有一個結果，結束時說，最後一個在課結束時說 | `coach/watch/pose-compare.js`、`coach/watch/pose-panel.js` | 無 | `tests/pose-compare.test.js`、`tests/pose-panel-evaluation.test.js`、`tests/pose-warnings.test.js` |
+| **先提醒哪一個** | 可能受傷的先說（膝蓋內扣、前膝往內倒、樹式踩在膝蓋上），再說差最多的關節；畫面、語音、圈圈、AI 都用同一個答案。相機看不準的不說。開始提醒和收掉用兩個界線，在邊邊上不會一下有一下沒有 | `coach/watch/pose-body.js`（`warningOf`）、`coach/watch/pose-compare.js` | 無 | `tests/pose-warnings.test.js` |
 | **不求深的前彎** | 課文寫「舒服就好」的課寫 `anyDepth: true`，彎到 40 度以上就算對；步驟、注意事項和比對要說同一件事 | `coach/watch/pose-body.js`（`FOLD_ENOUGH`） | 課程資料的 `anyDepth` | `tests/pose-warnings.test.js` |
 | **左右** | 站著的課照鏡子（人的右手跟她的左手），從側面拍的地板課照原本的左右；一堂課只決定一次，示範、口令、比對、轉身都用同一個 | `coach/lesson/course.js`（`coachMotionAt`、每課的 `side`） | 課程的動作 | `tests/pack-in-use.test.js`、`tests/course.test.js` |
 | **課程包** | 只能取代自己那一包的課和動作，撞到別的就擋下並說明；名稱可以有任何符號，說話時照字念的部分選；檔案壞掉用中文說哪裡要看，一行 | `src/courses/pack.js`、`coach/talk/voice-controls.js` | 一個 JSON，只當資料 | `tests/course-pack.test.js`、`tests/pack-in-use.test.js`、`tests/pack-panel.test.js` |
@@ -94,11 +94,11 @@
 | **畫面上的介面** | 上面一條、下面一條，不長出新介面 | `devices/bars` | 要放的按鈕和字 | `tests/bars.test.js` |
 | **相機、麥克風、聲音三顆按鈕** | 按鈕顯示和切換的都是「人要不要」；系統不允許時按鈕加記號，點別處不會再問，再按一下就關；回到 App 才再問一次 | `flow/default-media.js` | 無 | `tests/default-media.test.js` |
 | **受力點和用力的肌肉** | 上課時（也含暫停）畫在她身上，不寫字、不放卡片：**藍色圓圈**是身體壓在墊子上的地方，面積是那裡撐的體重；**黃、橘、深紅**是肌肉用力輕、中、重，越用力塊越大、越深；在身體背面的畫斜線。只畫 Luna 這個姿勢的估計，不說是人的身體。預設開，選單「受力點和肌肉」可以關，會記住 | `coach/body/marks.js`（數字：`coach/body/simulator.js`） | 哪塊肌肉在哪兩個關節之間、朝哪一面（`REGIONS`） | `tests/body-marks.test.js` |
-| **會受傷的提醒畫在她身上** | 膝蓋內扣、前膝內倒、樹式踩膝蓋，字說的時候就畫：**✕** 在不對的關節，**白邊粗箭頭**指該往哪裡移，樹式多一個腳印；不寫字、不放卡片。畫在跟人照鏡子的那一邊；她轉到正面，那條腿的肌肉顏色先收起來。安全優先：「受力點和肌肉」關掉也畫。改好約一秒後消失，暫停、換動作馬上消失；表演和小鎮裡不畫 | 現在是哪一個：`coach/watch/pose-compare.js`（`createWarningHold`）；畫：`coach/body/warning-marks.js` | 無 | `tests/warning-marks.test.js` |
+| **會受傷的提醒畫在她身上** | 膝蓋內扣、前膝內倒、樹式踩膝蓋，字說的時候就畫：**✕** 在不對的關節，**白邊粗箭頭**指該往哪裡移，樹式多一個腳印；不寫字、不放卡片。畫在跟人照鏡子的那一邊；她轉到正面，那條腿的肌肉顏色先收起來。安全優先：「受力點和肌肉」關掉也畫。改好約一秒後消失（手機看得慢，就多等一兩次），暫停、換動作馬上消失；表演和小鎮裡不畫 | 現在是哪一個：`coach/watch/pose-compare.js`（`createWarningHold`）；畫：`coach/body/warning-marks.js` | 無 | `tests/warning-marks.test.js` |
 | **聲音歸誰** | 一次只給一邊，她先說 | `devices/sound-out/floor.js` | 要說的話、要放的音樂 | `tests/sound-out.test.js` |
 | **她自己要說的話** | 只排一個隊，一句說完才下一句；暫停、人在說話時都留著，回來從被切斷的那句重說。離開表演時先清掉它的話，再放開它的暫停，提示列也不留；她回答人的話照樣說完 | `coach/talk/lines.js`；`coach/talk/voice-panel.js`（`linesOver`） | 要說的句子 | `tests/lines.test.js`、`tests/leaving-a-show.test.js`、`tests/lesson-after-pause.test.js` |
 | **什麼時候聽人說話** | 人要聽就一直聽，表演時也聽；相機看到嘴巴在動才算在說話，看嘴巴的時間跟著相機的快慢放長。iPhone 放音樂時麥克風先關，看到開口才開。錄音出錯、換了耳機，這一輪結束，下一輪重新開；真的不能聽，要告訴人 | `devices/mic/rules.js`、`coach/watch/mouth-activity.js`；App：各自的語音程式 | 相機多久看一次 | `tests/show-hears-mouth.test.js`、`tests/mic-keeper.test.js`、`tests/app-native-gaps.test.js`、`tests/apple-speech.test.js` |
-| **說得懂的話** | README、商店文字和畫面上教人說的每一句，沒有 AI 也要聽得懂、照做；那個地方做不到（小鎮裡沒有課）就直接說，不答應了卻不做 | `coach/talk/voice-controls.js`、`coach/talk/coach-tools.js` | 現在有沒有課、在哪裡 | `tests/voice-controls.test.js`、`tests/taxi-ride.test.js`、`tests/lesson-after-pause.test.js` |
+| **說得懂的話** | README、商店文字和畫面上教人說的每一句，沒有 AI 也要聽得懂、照做；那個地方做不到（小鎮裡、過關畫面上沒有課）就直接說那裡能說什麼，不答應了卻不做。AI 想到指令時，人已經又說了話、按了課的按鈕或換了地方，就不做 | `coach/talk/voice-controls.js`、`coach/talk/coach-tools.js` | 現在有沒有課、在哪裡 | `tests/voice-controls.test.js`、`tests/taxi-ride.test.js`、`tests/lesson-after-pause.test.js` |
 | **在前面還是在背景** | `away`／`back` 每次只說一次；整頁要走了再說 `gone` | `devices/display/front.js`（只有它監聽 `visibilitychange`、`pagehide`、`pageshow`、`focus`、`blur`） | 自己要停什麼、回來要做什麼 | `tests/front.test.js` |
 | **螢幕什麼時候不睡** | 課在上、或表演在演的時候；選單開著或表演暫停時，照手機自己的時間鎖 | `flow/stage-rules.js`（`screenAwake`），叫 `devices/display/awake.js` 做 | 無 | `tests/awake.test.js` |
 | **3D 被系統收走** | 等它回來；在前面等滿 10 秒還沒回來才請人重新載入，在背景不算時間 | `devices/gpu/index.js`（`onContext`） | 無 | `tests/context-lost.test.js` |

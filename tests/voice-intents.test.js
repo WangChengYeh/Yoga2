@@ -107,3 +107,7 @@ test('the voice AI test, round 2 (2026-12-14): a rule-made command shows its pla
   assert.equal(classifyControl('我想只看自己')?.op, 'say');
   assert.ok(isFixedPhrase('我想只看自己'), 'never sent to the AI');
 });
+
+test('issue 376: a course that is done says so whatever its number of movements, also when asked what comes next', () => {
+  for (const text of ['現在做什麼', '接下來做什麼']) { const { reply, action } = respond(text, state({ time: 1e6, playing: false })); assert.match(reply, /這堂課的動作都做完了/, text); assert.doesNotMatch(reply, /三個/); assert.equal(action, null); }
+});

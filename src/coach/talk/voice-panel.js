@@ -8,7 +8,7 @@ import { CourseNarrator } from '../lesson/guidance.js?v=0.20.8';
 import { VoiceSession } from './voice-session.js?v=0.20.8';
 import { createLines } from './lines.js?v=0.20.8';
 import { respondToUtterance, classifyUtterance } from './voice-intents.js?v=0.20.8';
-import { classifyControl, runControl, isYes, reportPending, phraseOfCommand } from './voice-controls.js?v=0.20.8';
+import { classifyControl, runControl, isYes, reportPending, phraseOfCommand, LEVEL_DONE } from './voice-controls.js?v=0.20.8';
 import { parseMovement, parseLevelPhrase, parseShowPhrase, describeTool, LEVEL_TOOLS } from './coach-tools.js?v=0.20.8';
 import { createMouthMotion, mouthAmount } from '../watch/mouth.js?v=0.20.8';
 import { el, all } from '../../devices/display/dom.js?v=0.20.8';
@@ -99,7 +99,7 @@ export function setupVoicePanel({ onListenOff=()=>{} /* said 「停止聆聽」:
     welcomeEngaged=true;cancelWelcome();clearResume();
     hintSpeech?.invalidate();if(conversation)return;
     if(getState().playing)owed=true;
-    conversation={resume:owed,pose:getPose()};narrator?.suspend();$('voice-status').textContent='教練已暫停，正在聽你說話。';
+    conversation={resume:owed,pose:getPose(),at:performance.now()};narrator?.suspend();$('voice-status').textContent='教練已暫停，正在聽你說話。';
     if(getState().playing)conversationDispatch({type:'pause',by:'voice-conversation'});
     hearing.started(); // rule 3: everything else that sounds or moves stands still until she has answered
     // Counted from the lesson's first pause, not from each conversation: one sound after another used to start
@@ -161,6 +161,13 @@ export function setupVoicePanel({ onListenOff=()=>{} /* said 「停止聆聽」:
     },
     onSpeaking:(value)=>{play?.speech?.(value);if(value&&session.speechKind==='correction')hintSpeech?.speechStarted();if(value&&session.speechKind==='welcome')welcomeDelivered=true;speaking=value;speechStart=performance.now()/1000;if(!value)mouth?.setAmount(0,false);},
   });
+  // A command the AI finds comes seconds after it was asked for. It is done only when nothing happened meanwhile: no newer sentence, no
+  // press on the lesson, the same place. Otherwise the person has moved on, and it is let go without a word.
+  let acted=0;const place=()=>play?[play.active?.(),play.inLevel?.(),play.showing?.()].join():'';
+  function question(){
+    const turn=session.turn,epoch=session.epoch,was=acted,at=place(),same=()=>session.turn===turn&&session.epoch===epoch;
+    return {stands:()=>same()&&acted===was&&place()===at,drop(){if(same()&&session.thinking){session.cancelSpeech('reply',{preserveInput:true});session.finishInput('acted');}return null;}};
+  }
   speech.spokenBy?.(()=>{if(session.utterance)session.cancelSpeech();}); // 「聲音：關」 in the middle of a sentence (issue 835)
   function handleText(text){
         // A yes to the AI's "你是要「…」嗎？" within 15 s runs that command.
@@ -181,8 +188,9 @@ export function setupVoicePanel({ onListenOff=()=>{} /* said 「停止聆聽」:
           // Slow down, pause, go on, and a view are fixed phrases in the app too (Android app test, issue 391: on the
           // map the AI took 「我累了想休息一下」 for 進入瑜伽館 and 「太快了我跟不上」 for 停下來).
           if(isFixedPhrase(text)){const ruled=runRules(text);if(ruled.done){ruleShown(text,ruled);return ruled.reply;}}
-          const asked=performance.now();
+          const asked=performance.now(),mine=question();
           return ai.command(text).then(phrase=>{
+            if(!mine.stands())return mine.drop();
             if(performance.now()-asked>SLOW_COMMAND_MS&&!slowAI){slowAI=true;onRuntime('voice-ai-command',{phase:'slow-device',code:String(Math.round(performance.now()-asked))});}
             const run=phrase?runPhrase(phrase):null;
             if(run?.done){$('voice-transcript').textContent=`${text} → ${phrase}`;$('voice-transcript').dataset.source='ai';onRuntime('voice-ai-command',{phase:'run',code:phrase});return run.reply;}
@@ -201,7 +209,9 @@ export function setupVoicePanel({ onListenOff=()=>{} /* said 「停止聆聽」:
         if(ruled.intent!=='unknown'||typeof ai.command!=='function'||String(text).length>40||isYes(text))return ask();
         // The AI may map free speech to one app command. The phone-sized model is
         // often wrong, so it asks first; a yes runs the command through the same rules.
+        const mine=question();
         return ai.command(text).then(phrase=>{
+          if(!mine.stands())return mine.drop();
           if(!phrase)return ask();
           aiSuggestion={phrase,until:performance.now()+15000};onRuntime('voice-ai-command',{phase:'suggested',code:phrase});
           $('voice-transcript').textContent=`${text} → ${phrase}？`;
@@ -221,6 +231,12 @@ export function setupVoicePanel({ onListenOff=()=>{} /* said 「停止聆聽」:
     if(!play.active()&&!play.inLevel?.()&&/^(?:離開|离开|出去|走出去|出門|出门|我要離開|我要出去)(?:吧|了|啦)?$/.test(said)){shown('離開瑜伽館','rule');return go.setMode(true);}
     const level=parseLevelPhrase(said,play.levels?.()||[]);
     if(level&&play.level){const done=go.level(level);if(done!=null){shown(describeTool(level),'rule');onRuntime('voice-play',{phase:'rule',code:level.name});return done;}}
+    // The page after a level's lesson: there is no lesson to go on with there. From the start is the level once more; its other words are told what can be said.
+    if(play.showing?.()==='result'&&ofLesson(text)){
+      const again={name:'again_level',arguments:{}},afresh=classifyControl(text)?.op==='restart'||classifyUtterance(text)==='repeat',done=afresh&&play.level?go.level(again):null;
+      if(done!=null){shown(describeTool(again),'rule');onRuntime('voice-play',{phase:'rule',code:again.name});return done;}
+      return LEVEL_DONE;
+    }
     if(!play.active())return null;
     // In a level's show or lesson, nothing heard moves her: the AI took a sound in the room for 「走路」 and walked
     // her out of 第 2 關's lesson (Android app full test, 2026-12-14). The level phrases above still work
@@ -240,8 +256,9 @@ export function setupVoicePanel({ onListenOff=()=>{} /* said 「停止聆聽」:
     // Slow down / pause / go on / a view are fixed phrases on the map too (Android web test, issue 406: with the AI
     // on, the map sent them to the AI's movement tools, slow, and 「太快了我跟不上」 once became 「向南走 1 公尺」).
     if(isFixedPhrase(text))return null;
-    if(ai.ready&&typeof ai.tools==='function'&&ai.phase!=='error'&&String(text).length<=60)
-      return ai.tools(text).then(found=>{
+    if(ai.ready&&typeof ai.tools==='function'&&ai.phase!=='error'&&String(text).length<=60){
+      const mine=question();return ai.tools(text).then(found=>{
+        if(!mine.stands())return mine.drop();
         // Not a movement: in 娛樂模式 the coach only chats (a course command here would surprise).
         if(!found?.length)return ai.ask(text,getState(),currentContext(),currentContext).then(reply=>reply||'我在這裡。可以叫我走路、轉身、跳舞，或說「回瑜伽館」。');
         if(found.some(s=>s.name==='back_to_practice')){shown('進入瑜伽館','ai');return go.setMode(false);}
@@ -250,6 +267,7 @@ export function setupVoicePanel({ onListenOff=()=>{} /* said 「停止聆聽」:
         shown(found.map(describeTool).join('；'),'ai');onRuntime('voice-play',{phase:'ai',code:found.map(s=>s.name).join('+')});
         return go.run(found,text);
       });
+    }
     return null;
   }
   // A phrase the AI picked: 娛樂模式 first (entering it), then the fixed phrases.
@@ -260,7 +278,7 @@ export function setupVoicePanel({ onListenOff=()=>{} /* said 「停止聆聽」:
   function runPhrase(phrase){const played=playText(phrase);return played!=null?{done:true,reply:played}:runRules(phrase);}
   // Fixed phrases and on-screen controls. done=false: the AI coach should answer.
   function runRules(text){
-    const response=respondToUtterance(text,{state:getState(),pose:conversation?.pose||getPose(),now:performance.now()});
+    const response=respondToUtterance(text,{state:getState(),pose:conversation?.pose||getPose(),now:conversation?.pose?conversation.at:performance.now()}); // how she looked when the person began to ask, and how old that was then
     if(response.intent==='pause'&&conversation)conversation.resume=false;
     // Anything on screen used while practising can also be said (voice-controls.js).
     // After 「發生什麼事？」 the next sentence is the report's line, whatever it is about (issue 297).
@@ -269,7 +287,7 @@ export function setupVoicePanel({ onListenOff=()=>{} /* said 「停止聆聽」:
       if(['restart','lesson','course','view'].includes(command.op))onMove();
       if(command.op==='restart'&&conversation)conversation.resume=true;
       return {done:true,reply:runControl(command,{document,getState,dispatch:action=>{conversationDispatch(action);if(action.type==='restart')conversationDispatch({type:'pause',by:'voice-restart'});},
-        camera:onCamera,listenOff:()=>{welcomeEngaged=true;session.disableListening();onListenOff();}})||'好。',said:phraseOfCommand(command)};
+        camera:onCamera,inLevel:()=>Boolean(play?.inLevel?.()),listenOff:()=>{welcomeEngaged=true;session.disableListening();onListenOff();}})||'好。',said:phraseOfCommand(command)};
     }
     if(response.action){
       if(['play','repeat','restart'].includes(response.action.type)){
@@ -386,6 +404,7 @@ export function setupVoicePanel({ onListenOff=()=>{} /* said 「停止聆聽」:
       // Out to the town: the lesson is left, also when a conversation had stopped it and it was to go on after the answer
       // (it came back in the town). What she is saying about it goes on.
       const left=action.by==='play-mode'||action.by==='level-leave';
+      if(!managedPlayback&&!answering&&action.type!=='tick'&&action.by!=='pause')acted++;
       if(left){if(conversation)conversation.resume=false;clearResume();clearTimeout(stuckTimer);stuckTimer=null;owed=false;}
       // Not the person's: the pause stopping the lesson and giving it back (pause-parts.js).
       if(!managedPlayback&&!answering&&action.by!=='pause'&&!(left&&!narrator.running)&&['pause','toggle','play','seek','restart','repeat'].includes(action.type)){

@@ -49,6 +49,9 @@ export function setupPosePanel({ mouthWanted=()=>true /* #1592: the face model r
   }
   let evaluationTimer=null;
   function resetEvaluation(){clearTimer(evaluationTimer);evaluationTimer=null;evaluator.reset();hints.reset();warned.reset();latestObservation=null;}
+  // No new reading in time: what the last one said is taken back (words, hint, the mark on her). What the readings agreed on so far is
+  // kept: the next one, however late (READING_GAP_MAX), counts on from it.
+  function expireWords(){evaluationTimer=null;hints.reset();warned.reset();latestObservation=null;feedback('相機關節資料已過期，等待新的觀察。','setup');}
   let key = null,latestObservation=null;const names=new Map();  // move id → its name, for the words after it
   const FINISHED_SHOWN_MS=15000;  // the move just done stays in the words for the pause after it
   let summary = {valid:false,message:'',updatedAt:0};
@@ -91,12 +94,12 @@ export function setupPosePanel({ mouthWanted=()=>true /* #1592: the face model r
       // The button itself (its look, its tap) is flow/default-media.js's alone (issue 907).
       $('camera-status').textContent = phase === 'active' ? '本機觀察中' : phase === 'requesting' ? '等待相機權限' : phase === 'loading' ? '準備辨識中' : phase === 'error' ? '暫時無法啟用' : '相機未開啟';
       preview.hidden = !showPreview;
-      if (phase !== 'active') { company.reset(); latestObservation=null; clear(); resetEvaluation(); key = null; showScores(null); }
+      if (phase !== 'active') { company.reset(); compare.lost(); latestObservation=null; clear(); resetEvaluation(); key = null; showScores(null); }
       feedback(message, phase === 'error' ? 'setup' : 'info');
       onMediaState();
       one(document, '.studio').classList.toggle('camera-on', showPreview);
     },
-    onStale: () => {latestObservation=null;showScores(null);onRuntime('camera-stale',{phase:session.engine?.diagnostics?.stage||'unknown'}); clear(); resetEvaluation(); feedback('相機畫面未及時更新，暫停動作判斷。', 'setup'); },
+    onStale: () => {compare.lost();latestObservation=null;showScores(null);onRuntime('camera-stale',{phase:session.engine?.diagnostics?.stage||'unknown'}); clear(); resetEvaluation(); feedback('相機畫面未及時更新，暫停動作判斷。', 'setup'); },
     onResult: (given, now) => {const data=company.of(given,now);mouth.add(data.jawOpen??null);
       if (video.videoWidth && video.videoHeight) {
         previewLayout.update();
@@ -106,19 +109,19 @@ export function setupPosePanel({ mouthWanted=()=>true /* #1592: the face model r
       const aspect=video.videoWidth/video.videoHeight||1;if(people.length===1&&data.context?.frame)learnStanding(standing,people[0],data.context.frame,aspect);
       // 骨架對齊比對 (pose-compare.js, issue 1445): her skeleton now against the person's. Its score is 像教練, its joint most
       // off is the hint and the voice (「也換成它的」); 在鏡頭 stays pose-score.js's.
-      const move=data.context?.frame?.lesson;if(move)names.set(move.id,move.name);const compared=people.length===1&&move?compare.update(people[0],coachPoints()?.points,move.id,now,aspect,data.capturedAt,Boolean(move.side),Boolean(data.context.playing),bodyNow(data,data.context.frame,{aspect,standing})):(compare.reset(),null);
-      if(data.context?.frame?.complete)compare.finish(); // the course ended on this move: its words come now, not when the next one begins
+      const move=data.context?.frame?.lesson;if(move)names.set(move.id,move.name);const compared=people.length===1&&move?compare.update(people[0],coachPoints()?.points,move.id,now,aspect,data.capturedAt,Boolean(move.side),Boolean(data.context.playing),bodyNow(data,data.context.frame,{aspect,standing})):(compare.lost(move?.id,now),null);
+      if(data.context?.frame?.complete)compare.finish(now); // the course ended on this move: its words come now, not when the next one begins
       const scores=withCompare(people.length===1?poseScores(people[0],data.context?.frame,aspect,data.worldLandmarks?.[0],standing):{inFrame:0,match:0,parts:{}},compared);
       showScores(scores);
       debugOverlay.update(data,now,compared,infoOf(move?.name));
       if (!isFreshResult(data, getKey(), now)) { resetEvaluation(); feedback('等待目前課程的新關節資料。'); return; }
       const started=performance.now();
       const stable=evaluator.update(data,data.context.frame,{now,playing:data.context.playing,aspect:video.videoWidth/video.videoHeight,standing,compared});
-      warned.see(evaluator.raw?.valid?compared:null,stable.status==='correction',now);
+      warned.see(evaluator.raw?.valid?compared:null,stable.status==='correction',now,evaluator.gap);
       const observation=evaluator.raw||stable;
       const finished=performance.now();onEvaluationTiming(started,finished);
       clearTimer(evaluationTimer);
-      if(stable.expiresAt!==null)evaluationTimer=setTimer(()=>{resetEvaluation();feedback('相機關節資料已過期，等待新的觀察。','setup');},Math.max(0,stable.expiresAt-now));
+      if(stable.expiresAt!==null)evaluationTimer=setTimer(expireWords,Math.max(0,stable.expiresAt-now));
       const display=hints.acceptEvaluation(stable,{scope:getKey()});
       const shown=framingNow(display?{...stable,code:display.code,message:display.message,kind:display.kind}:stable,evaluator.raw);
       latestObservation=humanObservation(data,observation,shown,latestScores);

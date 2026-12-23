@@ -89,7 +89,9 @@ test('issue 1882: 「下一個」 and 「下一個動作」, as README and both 
 
 test('issue 1882: 「下一個」 with the lesson over (a level\'s result too) starts nothing and says what goes on from there', () => {
   const h = harness({ time: 68, playing: false });
-  assert.match(h.run('下一個'), /都做完了.*「再一次」.*「下一關」/); assert.deepEqual(h.actions, []);
+  const hall = h.run('下一個'); assert.match(hall, /都做完了.*「再一次」.*「下一堂課」/); assert.doesNotMatch(hall, /下一關/, 'the hall has no level: that word leaves it'); assert.deepEqual(h.actions, []);
+  assert.equal(classifyControl('下一堂課').op, 'course');
+  assert.match(runControl(classifyControl('下一個'), { document: h.page.document, getState: () => h.state, dispatch() {}, inLevel: () => true }), /這一關做完了.*「再一次」「下一關」/);
 });
 
 test('issue 1886: 「檢查更新」 in a store app says the store has it, and presses nothing', () => {
@@ -124,6 +126,7 @@ test('everyday sentences map by rule, without the AI', () => {
   for (const [text, op] of [['動作可以快一點嗎', 'speed'], ['速度正常就好', 'speed'], ['這個動作我不想做', 'lesson'], ['畫面太小了', 'toggle'], ['教練先不要講話', 'click']]) assert.equal(classifyControl(text)?.op, op, text);
   assert.equal(classifyControl('速度正常就好').speed, 1);
   assert.ok(isYes('對') && isYes('好的') && isYes('對啊') && !isYes('不要') && !isYes('對不起'));
+  for (const text of ['要', '要！', '可以', '教練，好', '我要']) assert.ok(isYes(text), text); // issue 376: 「要」 was taken off as a polite word, and nothing was left
 });
 
 import { aiControlMode } from '../src/coach/talk/voice-panel.js';

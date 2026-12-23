@@ -386,3 +386,17 @@ test('issue 1482: a course line waits for the one being said; a lost end is take
   assert.ok(h.session.audioEvents.some((e) => e.event === 'end-assumed'));
   h.session.stop();
 });
+
+// Her voice needs a moment to begin (iPhone, Android: 0.1 to 0.5 s). A correction asked for in that moment took the line's start from the sentence before it.
+test('issue 1482: a lesson\'s line is heard to its end when a correction comes before her voice has begun it', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 1e12 });
+  const pass = ms => { for (let i = 0; i < ms; i += 50) t.mock.timers.tick(50); };
+  for (const late of [300, 5000]) {
+    const heard = []; let now = null;
+    const synthesis = { getVoices: () => [], resume() {}, speak(u) { now = u; setTimeout(() => { if (now !== u) return; u.onstart?.(); setTimeout(() => { if (now !== u) return; now = null; heard.push(u.text); u.onend?.(); }, u.text.length * 230); }, late); }, cancel() { now = null; } };
+    const s = new VoiceSession({ synthesis, Utterance: class { constructor(text) { this.text = text; } }, getActivation: () => ({ hasBeenActive: true }) });
+    s.speak('雙手慢慢往上舉高，肩膀放鬆', { kind: 'guidance' }); pass(20000);
+    s.speak('停在這裡，保持呼吸', { kind: 'guidance' }); pass(200); s.speak('左手肘再伸直一點', { kind: 'correction' }); pass(20000);
+    assert.deepEqual(heard, ['雙手慢慢往上舉高，肩膀放鬆', '停在這裡，保持呼吸', '左手肘再伸直一點'], `her voice begins ${late} ms late`); s.stop();
+  }
+});
