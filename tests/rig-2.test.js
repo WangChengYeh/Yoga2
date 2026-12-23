@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { loadCharacter, position, skinCenter } from './helpers/character.js';
 import { prepareStandingCoach } from '../src/coach/lesson/rig.js';
 import { CONTACT, restOf, skinLow } from '../src/coach/body/mass.js';
+import { floorUnder } from './helpers/gravity.js';
 // The second half of tests/rig.test.js (#1606: one file took over the 5 s limit on a busy machine).
 
 test('issue 217: an arm raised high shares the raise with the collarbone; the hand stays where it was', async () => {
@@ -59,7 +60,7 @@ test('arms overhead: the palms, not the backs of the hands, face each other', as
 test('floor lessons: hands, knees and feet on the mat, nothing through it, each pose shows', async () => {
   const { ALL_LESSONS } = await import('../src/courses/index.js');
   const model = await loadCharacter(); const pose = prepareStandingCoach(model);
-  const floor = Math.min(position(model, 'LeftToeBase').y, position(model, 'RightToeBase').y) - .02, restHips = position(model, 'Hips');
+  const floor = floorUnder(model), restHips = position(model, 'Hips');
   const bone = (n) => { let o; model.traverse((x) => { if (x.isBone && x.name.endsWith(n)) o = x; }); return o; };
   const parts = CONTACT;   // the one table (body/mass.js), the trunk and head on their skin (#1648)
   const floors = Object.values(ALL_LESSONS).filter((l) => l.side);
@@ -149,7 +150,7 @@ test('floor poses: palms down, fingers ahead', async () => {
 test('issue 1496: feet, knees and hands as in the reference photos', async () => {
   const { ALL_LESSONS } = await import('../src/courses/index.js');
   const model = await loadCharacter(); const pose = prepareStandingCoach(model);
-  const floor = Math.min(position(model, 'LeftToeBase').y, position(model, 'RightToeBase').y) - .02;
+  const floor = floorUnder(model);
   const at = (id, n = 0) => { const l = ALL_LESSONS[id], [s, e] = l.holds[n]; pose((s + e) / 2, id, l.motion((s + e) / 2)); return (b) => position(model, b); };
   const toes = (p, side) => { const v = p(`${side}ToeBase`).sub(p(`${side}Foot`)); return Math.atan2(v.x, v.z) * 180 / Math.PI; };  // 0 = forward, ±90 = to a side
   const straight = (p, side) => { const a = p(`${side}UpLeg`), k = p(`${side}Leg`), f = p(`${side}Foot`); return k.clone().sub(a).angleTo(f.clone().sub(k)) * 180 / Math.PI; };

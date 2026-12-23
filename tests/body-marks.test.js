@@ -8,11 +8,11 @@ import { bonesOf } from '../src/show-kit/bones.js';
 import { prepareStandingCoach } from '../src/coach/lesson/rig.js';
 import { ALL_LESSONS } from '../src/courses/index.js';
 import { simulate, STRENGTH } from '../src/coach/body/simulator.js';
-import { createEffort, stageBones, EFFORT_MS } from '../src/coach/body/effort.js';
+import { createEffort, stageBones, standFloor, EFFORT_MS } from '../src/coach/body/effort.js';
 import { createBodyMarks, loadPoints, workingMuscles, musclesUnder, radiusOf, rememberSwitch, MARKS_KEY, MUSCLES, REGIONS } from '../src/coach/body/marks.js';
 
 const model = await loadCharacter(), stage = new THREE.Group(); stage.add(model);
-const pose = prepareStandingCoach(model), at = stageBones(model, stage), rest = Math.min(at('LeftToeBase')[1], at('RightToeBase')[1]) - .02;
+const pose = prepareStandingCoach(model), at = stageBones(model, stage), rest = standFloor(at);
 const hold = (id, time) => { pose(time, id, ALL_LESSONS[id].motion(time)); stage.updateMatrixWorld(true); return simulate(at, { floor: rest }); };
 const names = new Map(Object.entries(bonesOf(model)).map(([n, b]) => [b, n]));
 

@@ -4,8 +4,11 @@
 // something must touch the floor, nothing below it.
 import * as THREE from 'three';
 import { position } from './character.js';
-import { BODY_MASS as MASS, CONTACT, TOUCH, EDGE, restOf, skinLow } from '../../src/coach/body/mass.js';
+import { BODY_MASS as MASS, CONTACT, TOUCH, EDGE, restOf, skinLow, standFloor } from '../../src/coach/body/mass.js';
 export { TOUCH, EDGE };
+const boneOf = (model, n) => { let o; model.traverse((x) => { if (x.isBone && x.name.endsWith(n)) o = x; }); return o; };
+/** The floor under her as she stands now (body/mass.js standFloor). */
+export const floorUnder = (model) => standFloor((n) => position(model, n).toArray(), (n) => skinLow(boneOf(model, n)));
 
 
 export function gravity(model, floor) {

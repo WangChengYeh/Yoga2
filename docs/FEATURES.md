@@ -150,7 +150,7 @@
 | 表演 | 暫停、繼續、跳過、上課、快一點、拍照（鐵塔上）；第一個、選項裡的字 | 和按鈕一樣 | `src/flow/show-said.js`、`coach-tools.js` | `show-voice` |
 | Cosplay 館、建築公司、寵物店 | 選項的字或「第幾個」；建築公司和看別人的造型在聽時，說的話當作描述或字串 | 選那一項；記下來 | `src/flow/show-said.js`、`rooms.js` | `my-buildings`、`show-voice` |
 
-AI 可以選的指令是 `voice-controls.js` 的 `AI_COMMANDS`（32 個，含十套課程），在小鎮是 `coach-tools.js` 的 `COACH_TOOLS`（14 個）；AI 做不了清單以外的事。同一組小鎮工具也在 `window.__yoga2Tools`，給頁面上的其他 AI 用。
+AI 可以選的指令是 `voice-controls.js` 的 `AI_COMMANDS`（32 個，含十套課程），在小鎮是 `coach-tools.js` 的 `COACH_TOOLS`（14 個）：走 `walk`、轉身 `turn`、面向 `face`、跳 `jump`、跳舞 `dance`、鏡頭 `camera`、回到墊子 `back_to_mat`、停下來 `stop`、回去練習 `back_to_practice`、坐計程車 `take_taxi`、下車 `leave_taxi`、去哪一關 `go_level`、下一關 `next_level`、回地圖 `back_to_map`；AI 做不了清單以外的事。同一組小鎮工具也在 `window.__yoga2Tools`，給頁面上的其他 AI 用。
 
 ## 8. AI 教練和聲音
 

@@ -45,6 +45,14 @@ export function massCentre(positions) {
 
 /** The parts within TOUCH of the floor: { bone, at (the point on the floor), height }. */
 export function contacts(positions, floor = 0) {
+  // Sitting on her heels (嬰兒式) her hips press on her feet, not on the mat: that push reaches the floor under her ankles.
+  const hips = positions('Hips'), heels = mul(add(positions('LeftFoot'), positions('RightFoot')), .5), high = hips[1] - heels[1];
+  const sits = heels[1] - floor < .08 && high > .05 && high < HEEL_SEAT && Math.hypot(hips[0] - heels[0], hips[2] - heels[2]) < .12;
+  if (sits) return onFloor(positions, floor).filter((c) => c.bone !== 'Hips').concat({ bone: 'Hips', name: NAMES.Hips, at: [heels[0], floor, heels[2]], height: 0 });
+  return onFloor(positions, floor);
+}
+const HEEL_SEAT = .2;
+function onFloor(positions, floor) {
   // positions.skin(name): a part's lowest skin point, where it has one (mass.js restOf).
   return Object.entries(CONTACT).map(([bone, r]) => { const { p, h } = restOf(bone, r, positions, positions.skin, floor); return { bone, name: NAMES[bone], at: [p[0], floor, p[2]], height: h }; })
     .filter((c) => c.height < TOUCH);

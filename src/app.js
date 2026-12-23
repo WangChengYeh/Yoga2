@@ -1,6 +1,6 @@
 import { createYogaAI } from './flow/ai-for-yoga.js?v=0.20.12';
 import { frontOf } from './devices/display/front.js?v=0.20.12';
-import { createPracticeScene, loadCoachModel, fitCoachModel, refreshCoachTextures, downloadText, createPicture, ORBIT } from './devices/display/index.js?v=0.20.12';
+import { createPracticeScene, loadCoachModel, fitCoachModel, refreshCoachTextures, downloadText, createPicture, ORBIT, turnPracticeMat } from './devices/display/index.js?v=0.20.12';
 const coachModelUrl = coachUrl(); // early.js asked for it already
 // The town's taxi lies beside the coach's model (public/models/taxi/).
 const carModelUrl = versioned(new URL('taxi/taxi.glb', new URL(document.documentElement.dataset.modelUrl || './models/luna-v2.glb', location.href)).href);
@@ -34,7 +34,7 @@ import { personMayMove, sceneName, screenAwake } from './flow/stage-rules.js?v=0
 import { createShowWalk } from './flow/show-walk.js?v=0.20.12';
 import { textureLimit, onContext, createLedger, ledgerLimit, groupTextureBytes, createDrawnPictures } from './devices/gpu/index.js?v=0.20.12';
 import { setupHintDisplay } from './devices/bars/hint.js?v=0.20.12';
-import { createEffort, stageBones } from './coach/body/effort.js?v=0.20.12';
+import { createEffort, stageBones, standFloor } from './coach/body/effort.js?v=0.20.12';
 import { createBodyMarks, rememberSwitch } from './coach/body/marks.js?v=0.20.12';
 import { createWarningMarks, stepBack } from './coach/body/warning-marks.js?v=0.20.12';
 import { trackWebGLCompletion } from './devices/gpu/completion.js?v=0.20.12';
@@ -58,7 +58,7 @@ import { createPracticeView } from './devices/stage-camera/practice-view.js?v=0.
 import { createBars } from './devices/bars/index.js?v=0.20.12';
 import { createLoadingScreen } from './devices/display/loading-screen.js?v=0.20.12';
 import { setupFullscreen } from './devices/display/fullscreen.js?v=0.20.12';
-import { LESSONS, COURSE, COURSE_DURATION, courseFrame, createPlayback, reducePlayback, useCourse, motionAt, coachTurn, coachMotionAt, pageChoice, begunURL } from './coach/lesson/course.js?v=0.20.12';
+import { LESSONS, COURSE, COURSE_DURATION, courseFrame, createPlayback, reducePlayback, useCourse, motionAt, coachTurn, coachMotionAt, pageChoice, begunURL, matAcross } from './coach/lesson/course.js?v=0.20.12';
 import { headTilt, chestUpright } from './coach/model/head-tilt.js?v=0.20.12';
 import { createCodeFiles, isCodeLoadFailure } from './devices/code/index.js?v=0.20.12';
 import { createLessonPanel } from './coach/lesson/panel.js?v=0.20.12';
@@ -130,7 +130,7 @@ const custom = wired.custom; // the apps take nothing made for one player
 window.__yoga2Custom = wired.report;
 const myPets = createMyPets({ custom, host, along: pet => playMode?.setPet(pet), changed: () => levels?.redraw?.(), onRuntime: (type, data) => runtimeLog.record(type, data), onFailure: (module, code, data) => failureLog.record(module, code, data) }); // 寵物店 (issue 1220): the one that walks with her
 const myOutfit = createMyOutfit({ clothes, free: freeNow, base: () => (coachNow(coachName) || coachUnder(coachName))?.id || 'luna', host, changed: () => levels?.redraw?.(), onRuntime: (type, data) => runtimeLog.record(type, data), onFailure: (module, code, data) => failureLog.record(module, code, data) });
-let lights, playMode, levels, coachRest, coachModel, wearCoach, coachSource = null, lastPlay = 0, turn = 0; // coachSource: her GLB's url or saved Blob (issue 652)
+let lights, playMode, levels, coachRest, coachModel, wearCoach, coachSource = null, lastPlay = 0, turn = 0, matTurned = 0; // coachSource: her GLB's url or saved Blob (issue 652)
 let coachName = null; // the name the person's coach GLB is kept under (coach-glb.js); null: Luna
 let soundWish=null;
 // iPhone/iPad web page (not an app): the AI and the 3D share about 1.5 GB (issue 372).
@@ -309,7 +309,7 @@ async function init() {
     pose = prepareStandingCoach(model, { life: lifeClock });
     coachEnvelope=createAvatarEnvelope(model);memoryLog.mark('model-load-after',{module:'webgl'});
     coachSkeletonSource=createAvatarCameraPointSource(model,coachStage);
-    { const at=stageBones(model,coachStage),rest=Math.min(at('LeftToeBase')[1],at('RightToeBase')[1])-.02; coachEffort=createEffort({positions:at,floor:()=>rest,mirrored:()=>!courseFrame(state.time).lesson.side}); } // 現在用力 (#1498)
+    { const at=stageBones(model,coachStage),rest=standFloor(at); coachEffort=createEffort({positions:at,floor:()=>rest,mirrored:()=>!courseFrame(state.time).lesson.side}); } // 現在用力 (#1498)
     coachMarks=createBodyMarks({stage:coachStage,model}); window.__yoga2BodyMarks=()=>coachMarks?.shown??null; // full test
     warningMarks=createWarningMarks({stage:coachStage,model}); window.__yoga2WarningMarks=()=>warningMarks?.shown??null; // full test
     window.__yoga2CoachLook=()=>{const out=[];coachModel?.traverse(o=>{for(const m of [o.material].flat())if(m)out.push({name:m.name,look:m.userData.coachLook?(m.userData.coachLookUsed?.baked?'baked':'studio'):'',fog:m.fog,normalMap:Boolean(m.normalMap)});});return out;}; // issue 454: her look in every scene
@@ -392,6 +392,7 @@ function animate(now) {
     if (cat) kittenTurn = Math.atan2(cat.x, cat.z); if (down) turn += Math.atan2(Math.sin(kittenTurn - turn), Math.cos(kittenTurn - turn)) * down;
     turn += levels?.turnLeft || 0; // out of a show she turns on the spot to the front (coach/show/player.js)
     if (coachStage && !playMode?.active()) coachStage.rotation.set(0, turn, 0);
+    if (coachStage) turnPracticeMat(coachStage, matAcross(frame.lesson.id), Math.min(.1, (now - matTurned) / 1000)); matTurned = now;
     pose(frame.localTime, frame.lesson.id, down ? crouched(coachMotionAt(frame.lesson.id, frame.localTime), down) : coachMotionAt(frame.lesson.id, frame.localTime));
   }
   if (state.playing) defaultMedia?.begun(); // a lesson, however it was started (Tour, Yoga, a level, a spoken 「開始」): the camera and microphone wish (flow/default-media.js)
