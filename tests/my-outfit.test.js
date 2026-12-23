@@ -136,7 +136,7 @@ test('「我的造型？cywang」: 我的造型 also lists what the host has und
   assert.deepEqual(asked, [`/api/player/${'f'.repeat(16)}/outfits`]);
   assert.deepEqual(mine.made.map(o => [o.id[0], o.coach]), [['a', 'Luna'], ['c', 'Luna'], ['b', '阿橘']], 'the ones here first, then the host\'s newest first; none twice'); assert.ok(drawn > 0);
 });
-test('看別人的造型: each small picture is fetched once and all of them stay; only one\'s own are kept on the device', async () => {
+test('issue 1147: 看別人的造型: each small picture is fetched once and all of them stay; only one\'s own are kept on the device', async () => {
   const { createMyOutfit, MADE_KEY } = await import('../src/flow/my-outfit.js');
   const mineId = 'a'.repeat(16), theirs = ['b', 'c', 'd'].map(x => x.repeat(16)), taken = [];
   const store = new Map([[MADE_KEY, JSON.stringify([{ id: mineId, coach: 'luna' }])]]), storage = { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) };

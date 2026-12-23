@@ -32,7 +32,7 @@ test('a photo that shows no cat or dog says why; the town\'s pets come along wit
   assert.equal(petOf({ kind: 'horse' }), null); assert.deepEqual(petOf({ kind: 'cat', fur: -1 }), { kind: 'cat', look: 'orange' }, 'no colour of its own: the town\'s');
 });
 
-test('a photo sent while another pet walks with her: the new one comes along when it is ready, unless the person has chosen again since', async () => {
+test('issue 1220: a photo sent while another pet walks with her: the new one comes along when it is ready, unless the person has chosen again since', async () => {
   for (const [again, ends] of [[null, 'photo'], ['town:black', 'town:black']]) {
     const timers = []; let state = { state: 'queued' };
     const pets = createMyPets({ host: { send: async () => ({ status: 202, data: {} }), ask: async () => ({ status: 200, data: state }) }, storage: memory(), later: fn => timers.push(fn) });
@@ -41,7 +41,7 @@ test('a photo sent while another pet walks with her: the new one comes along whe
   }
 });
 
-test('寵物店: a photo that could not be read is a button that says why', async () => {
+test('issue 1220: a photo that could not be read is a button that says why', async () => {
   const pets = { list: [{ id: 'c'.repeat(16), state: 'failed', name: '寵物 1', why: '照片太暗了。' }], town: TOWN_PETS, with: null, room: 3, watch() {} };
   const shop = createPetShop({ pets }); shop.enter(); await shop.choose(1); assert.equal(shop.view.options[0].lacks, undefined, 'can be tapped (devices/bars)');
   assert.equal(await shop.choose(0), true); assert.equal(shop.view.warning, '照片太暗了。');

@@ -11,7 +11,7 @@ const failsOnce = (r, tool, first) => {
   writeFileSync(join(bin, tool), `#!/bin/sh\nif [ "$1 $2" = "${first}" ] && [ ! -f "$FAKE_GH/once" ]; then touch "$FAKE_GH/once"; echo "network error" >&2; exit 1; fi\n[ -x "$0-real" ] && exec "$0-real" "$@"\nPATH=\${PATH#*:}; exec ${tool} "$@"\n`); chmodSync(join(bin, tool), 0o755);
 };
 
-for (const [what, tool, first] of [['the push', 'git', 'push -qu'], ['the pull request', 'gh', 'pr create']]) test(`${what} of a version PR did not reach GitHub: back on main, and the same command again makes it`, () => {
+for (const [what, tool, first] of [['the push', 'git', 'push -qu'], ['the pull request', 'gh', 'pr create']]) test(`issue 1891: ${what} of a version PR did not reach GitHub: back on main, and the same command again makes it`, () => {
   const r = repo({ at: '9.9.8', change: true }); failsOnce(r, tool, first);
   const run = r.release('--bump'); assert.equal(run.status, 1); assert.match(run.stdout, /this command again goes on from here/); assert.equal(r.git('branch --show-current'), 'main'); assert.equal(r.git('status --porcelain'), '');
   const again = r.release('--bump'); assert.equal(again.status, 0, again.stdout + again.stderr); assert.match(r.git('show origin/release/v9.9.9:package.json'), /9\.9\.9/); assert.match(r.calls(), /pr create/);

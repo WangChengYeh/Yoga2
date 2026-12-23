@@ -59,7 +59,7 @@ test('issue 1445: she ends the correction she is on while others or 「正在確
   assert.deepEqual([h.asked,h.cut],[['elbow'],[]],'not stopped');h.at(2700,...last);assert.deepEqual(h.cut,['elbow'],what);
  }
 });
-test('one reading in which a wrist is not seen does not stop the correction; the person gone from the picture does',()=>{
+test('issue 1445: one reading in which a wrist is not seen does not stop the correction; the person gone from the picture does',()=>{
  const gone={kind:'setup'},h=talk();h.at(0,'elbow');h.at(500,'uncertain',gone);h.at(900,'elbow');h.at(1400,'uncertain',gone);h.at(1900,'stabilizing',{kind:'info'});h.at(2400,'elbow');
  assert.deepEqual([h.asked,h.cut],[['elbow'],[]]);h.at(3000,'missing',gone);h.at(3500,'missing',gone);assert.deepEqual(h.cut,[]);h.at(4300,'missing',gone);assert.deepEqual(h.cut,['elbow']);
 });

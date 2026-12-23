@@ -12,12 +12,12 @@ const gate = (id, t, options) => { const { data } = see(id, { t, ...options }), 
   return observePose(data.landmarks, frame, { aspect: ASPECT, bent: body.fold !== null || body.knee !== null, turned: body.twist !== null }).code; };
 const turned = degrees => points => { const r = degrees * Math.PI / 180; for (const i in points) if (points[i]) { const [x, y, z] = points[i]; points[i] = [x * Math.cos(r) + z * Math.sin(r), y, z * Math.cos(r) - x * Math.sin(r)]; } };
 
-test('every standing hold done as deep as she does it: she faces the phone, 三角式 too', () => {
+test('issue 1445: every standing hold done as deep as she does it: she faces the phone, 三角式 too', () => {
   const told = Object.values(ALL_LESSONS).filter(l => !l.side).flatMap(l => (l.holds || []).map(([a, b]) => [l.id, (a + b) / 2])).filter(([id, t]) => gate(id, t) === 'front');
   assert.deepEqual(told, []);
 });
 
-test('turned away from the phone, or the phone on its side: told to face it', () => {
+test('issue 1445: turned away from the phone, or the phone on its side: told to face it', () => {
   for (const id of ['reach', 'y1-warrior-2']) { const [a, b] = ALL_LESSONS[id].holds[0]; assert.equal(gate(id, (a + b) / 2, { move: turned(80) }), 'front', id); }
   const { data } = see('reach', { t: 7 }), lying = data.landmarks[0].map(p => ({ ...p, x: p.y, y: p.x }));
   assert.equal(observePose([lying], { lesson: ALL_LESSONS.reach, localTime: 7 }, { aspect: 1 }).code, 'front');
