@@ -79,6 +79,18 @@ test('issue 1748: on the page, a foot on the standing knee is the words shown an
   assert.equal(h.panel.scores.worst.advice,'腳掌放在大腿內側或小腿，避開膝蓋','and what the AI is told');
  }finally{h.dispose();}
 });
+test('issue 1748: on the page, the warning to draw on her comes with the words, stays through a missed reading, goes when put right, on pause and with the camera',async()=>{
+ const {lessonCamera}=await import('./helpers/lesson-camera.js'),see=await lessonCamera();let wrong=true;
+ const move=p=>{if(!wrong)return;const down=p[27][1]-(p[26][1]+.06);for(const i of [27,29,31])p[i][1]-=down;},on={key:'tree-foot-knee',sides:['Left']}; // his right knee: her left
+ const h=harness(undefined,at=>see('y1-tree',{at,move}));try{
+  let t=0;const send=(n,w)=>{wrong=w;for(let i=0;i<n;i++)h.send(t+=300);return h.panel.warning;};
+  assert.equal(send(1,true),null);assert.equal(send(1,true),null);assert.deepEqual(send(2,true),on);assert.match(h.panel.displayHint.message,/避開膝蓋/);
+  assert.deepEqual(send(1,false),on);assert.deepEqual(send(1,true),on);assert.equal(send(5,false),null,'put right');
+  assert.deepEqual(send(4,true),on);h.expire(t+1600);assert.equal(h.panel.warning,null,'no new reading');t+=1600;
+  assert.deepEqual(send(4,true),on);h.options.onState({phase:'off',message:'off',preview:false});assert.equal(h.panel.warning,null);
+  h.options.onState({phase:'active',message:'active',preview:true});assert.deepEqual(send(4,true),on);h.pause();assert.equal(h.panel.warning,null,'paused, the words have none either');assert.equal(send(5,true),null);
+ }finally{h.dispose();}
+});
 test('issue 1782: on the page, half of the deep fold in 晚間放鬆前彎 is right and its seconds are held',async()=>{
  const {lessonCamera}=await import('./helpers/lesson-camera.js'),see=await lessonCamera(),change=m=>({...m,fold:1.4});
  const h=harness(undefined,at=>see('y1-evening',{at,change}));try{

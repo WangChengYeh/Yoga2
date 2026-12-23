@@ -31,6 +31,7 @@ test('issue 1498: working muscles: the side that works, the trunk on both sides,
   assert.deepEqual(workingMuscles({ muscles: [{ joint: '右膝', muscle: '股四頭肌', percent: 58 }, { joint: '腰', muscle: '豎脊肌', percent: 25 }, { joint: '左肘', muscle: '肱二頭肌', percent: 6 }, { joint: '左髖', muscle: '臀中肌', percent: 140 }] }),
     { 'Right 股四頭肌': 58, 'Left 豎脊肌': 25, 'Right 豎脊肌': 25, 'Left 臀中肌': 100 });
   assert.deepEqual(Object.keys(STRENGTH).filter((m) => !REGIONS[m]), []);
+  const side = workingMuscles(hold('side', 10)); assert.ok(side['Left 腹斜肌'] > 15 && !side['Right 腹斜肌'], 'bending to her right, only her left side glows');
 });
 
 test('issue 1498: each muscle lies on her where it is: thigh in front, hamstrings behind, the deltoid whole over the shoulder (the rig\'s own bones counted)', () => {
@@ -79,7 +80,7 @@ test('issue 1498: the switch: on until turned off, and remembered', () => {
 
 test('issue 1498: the app draws them in the lesson only, and says in the menu that it is Luna, not the person', () => {
   const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8'), html = readFileSync(new URL('../src/index.html', import.meta.url), 'utf8');
-  assert.match(app, /coachMarks\?\.update\(state\.ready&&stageCamera\.source==='lesson'&&state\.time>0&&state\.time<COURSE_DURATION&&marksOn\(\)\?coachEffort\?\.result\(\):null/);
+  assert.match(app, /inLesson=state\.ready&&stageCamera\.source==='lesson'&&state\.time>0&&state\.time<COURSE_DURATION,/); assert.match(app, /coachMarks\?\.update\(inLesson&&marksOn\(\)\?stepBack\(coachEffort\?\.result\(\),warning\):null/);
   assert.match(app, /coachMarks\?\.dispose\(\); coachMarks = null; disposeAvatar\(old\)/, 'they go before her file is freed');
   assert.match(html, /id="body-marks-toggle" type="checkbox" checked/); assert.match(html, /不是量你的身體/);
 });

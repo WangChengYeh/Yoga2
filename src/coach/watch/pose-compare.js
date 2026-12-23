@@ -213,6 +213,24 @@ export function mirrorCoach(coach) {
   for (const [k, p] of Object.entries(coach)) { const i = +k, other = i === 0 ? 0 : i <= 6 ? (i <= 3 ? i + 3 : i - 3) : i % 2 ? i + 1 : i - 1; o[other] = [-p[0], p[1]]; }
   return o;
 }
+/** How long (ms) a warning stays drawn after the last reading that had it: the longest the readings may lie apart and still agree
+ *  (pose-evaluation.js: over 1.2 s it starts over). One reading without it, at the edge of a threshold or on a slow phone, is no flicker; put right, it is gone in about a second. */
+export const WARNING_HOLD_MS = 1200;
+/** The warning that holds now, for drawing it on the coach (coach/body/warning-marks.js): it begins when the words have it (told:
+ *  three readings that agree) and stays while the readings have it. → { key, sides } or null; sides: the coach's own limbs. */
+export function createWarningHold() {
+  let held = null, until = -Infinity;
+  return {
+    see(compared, told, time) {
+      const w = compared?.worst?.warning ? compared.worst.j : null; if (!w || !(told || held?.key === w.key && time < until)) return;
+      // The person's left is her right, she is their mirror image (mirrorCoach); in a floor lesson it is her left too.
+      const left = (w.b % 2 === 1) !== compared.mirrored;
+      held = { key: w.key, sides: w.both ? ['Left', 'Right'] : [left ? 'Left' : 'Right'] }; until = time + WARNING_HOLD_MS;
+    },
+    now: (time) => (time < until ? held : null),
+    reset() { held = null; until = -Infinity; },
+  };
+}
 export function createPoseCompare({ now = () => performance.now() } = {}) {
   let user = null, last = null, held = 0, history = [], latest = null, lastVoice = -Infinity, scope = null;
   const lengths = {};  // the person's build, kept across moves
@@ -244,7 +262,7 @@ export function createPoseCompare({ now = () => performance.now() } = {}) {
       const ideal = idealCoach(target, seen, lengths);
       if (firstTime == null) firstTime = time;
       if (time - lastLength >= 1000) { lastLength = time; const row = limbLengths(ideal, seen); if (row) { lengthLog.push({ t: Math.round((time - firstTime) / 100) / 10, key: scope, ...row }); if (lengthLog.length > LENGTH_LOG) lengthLog.shift(); } }
-      latest = { ...ev, user, coach: unsquare(ideal, aspect), held, history: [...history], hint: hintOf(ev) };
+      latest = { ...ev, mirrored: !side, user, coach: unsquare(ideal, aspect), held, history: [...history], hint: hintOf(ev) };
       return latest;
     },
     /** The cue to say now (at most every 7 s), or null. */

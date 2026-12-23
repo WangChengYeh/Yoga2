@@ -4,7 +4,7 @@ import { setupCameraPreviewLayout } from '../../devices/display/camera-preview-l
 import { createBars } from '../../devices/bars/index.js?v=0.20.8';
 import { HintManager } from '../talk/hint-manager.js?v=0.20.8';
 import { PoseEvaluationEngine, bodyNow } from './pose-evaluation.js?v=0.20.8';
-import { createPoseCompare, infoOf, withCompare, compareText, finishedText, tallyText } from './pose-compare.js?v=0.20.8';
+import { createPoseCompare, createWarningHold, infoOf, withCompare, compareText, finishedText, tallyText } from './pose-compare.js?v=0.20.8';
 import { createPoseDebugOverlay } from './pose-debug.js?v=0.20.8';
 import { CAMERA_FPS, ANALYSIS_FPS, cameraPreferences } from '../../devices/stage-camera/camera-settings.js?v=0.20.8';
 import { humanObservation, humanContext } from '../talk/coach-context.js?v=0.20.8';
@@ -34,7 +34,7 @@ export function setupPosePanel({ mouthWanted=()=>true /* #1592: the face model r
   const video = $('camera-video'), overlay = $('camera-overlay'), preview = $('camera-preview');
   const previewLayout=setupCameraPreviewLayout({preview,frame:$('camera-debug-frame'),video});
   let debugView=null;
-  const compare=createPoseCompare(),company=createCompany();
+  const compare=createPoseCompare(),warned=createWarningHold(),company=createCompany();
   const debugOverlay=createPoseDebugOverlay({canvas:overlay,enabled:()=>Boolean(debugView?.shown)});
   const lightCanvas = document.createElement('canvas'); lightCanvas.width = lightCanvas.height = 16;
   const lightContext = lightCanvas.getContext('2d', { willReadFrequently: true });
@@ -48,7 +48,7 @@ export function setupPosePanel({ mouthWanted=()=>true /* #1592: the face model r
     latestScores=scores;bars.scores.set(scoreDisplay.update(scores));
   }
   let evaluationTimer=null;
-  function resetEvaluation(){clearTimer(evaluationTimer);evaluationTimer=null;evaluator.reset();hints.reset();latestObservation=null;}
+  function resetEvaluation(){clearTimer(evaluationTimer);evaluationTimer=null;evaluator.reset();hints.reset();warned.reset();latestObservation=null;}
   let key = null,latestObservation=null;const names=new Map();  // move id → its name, for the words after it
   const FINISHED_SHOWN_MS=15000;  // the move just done stays in the words for the pause after it
   let summary = {valid:false,message:'',updatedAt:0};
@@ -114,6 +114,7 @@ export function setupPosePanel({ mouthWanted=()=>true /* #1592: the face model r
       if (!isFreshResult(data, getKey(), now)) { resetEvaluation(); feedback('等待目前課程的新關節資料。'); return; }
       const started=performance.now();
       const stable=evaluator.update(data,data.context.frame,{now,playing:data.context.playing,aspect:video.videoWidth/video.videoHeight,standing,compared});
+      warned.see(evaluator.raw?.valid?compared:null,stable.status==='correction',now);
       const observation=evaluator.raw||stable;
       const finished=performance.now();onEvaluationTiming(started,finished);
       clearTimer(evaluationTimer);
@@ -152,6 +153,8 @@ export function setupPosePanel({ mouthWanted=()=>true /* #1592: the face model r
       if(summary.kind==='observed'&&done&&summary.message===finishedText(done,names.get(done.key)))return {id:`compare-done-${done.key}`,code:'compare-done',source:'camera',kind:'observed',message:summary.message,timestamp:summary.updatedAt,expiresAt:done.at+FINISHED_SHOWN_MS,context:{scope:getKey(),generation:0}};
       if(h&&c&&(h.kind==='hint'||h.kind==='observed'))return {...h,tally:tallyText(c)};  // the second line: the hint's words stay, so no new hint each frame
       return h||(summary.kind==='setup'?{id:'camera-state',code:'camera-state',source:'camera',kind:'setup',message:summary.message,timestamp:summary.updatedAt,expiresAt:Infinity,context:{scope:getKey(),generation:0}}:null);},
+    /** The warning to draw on her now (coach/body/warning-marks.js): { key, sides } or null. */
+    get warning(){return warned.now(now());},
     get active() { return session.phase === 'active'; },
     get scores(){return latestScores?{...latestScores}:null;},
     get diagnostics(){return {debugView:debugView?.diagnostics??null,ring:debugOverlay.ring,compare:compare.diagnostics,mouth:mouth.diagnostics,people:company.diagnostics,scores:latestScores,settings:preference.value,effective:effective(),processingFPSCap:Math.min(effective().camera,effective().analysis),phase:session.phase,mode:session.engine?.mode||null,pipeline:session.diagnostics,summary:{...summary},evaluation:evaluator.snapshot(now()),hints:hints.diagnostics,video:{width:video.videoWidth,height:video.videoHeight,readyState:video.readyState}};},

@@ -24,7 +24,7 @@ export function loadPoints(result) {
   for (const k of Object.keys(out)) if (out[k].percent < LOAD_AT) delete out[k];
   return out;
 }
-/** { 'Left 股四頭肌': percent } from a result of simulate(): the trunk's muscles are both sides'. */
+/** { 'Left 股四頭肌': percent } from a result of simulate(): the trunk's muscles are both sides', but one side's where the joint names it (左腰: a side bend). */
 export function workingMuscles(result) {
   const out = {};
   for (const m of result?.muscles || []) {

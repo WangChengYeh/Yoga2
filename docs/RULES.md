@@ -27,6 +27,9 @@
 13. **例外：CI 也跑不用手機的 App 純邏輯測試**（#1752 第 4 點）：第 2 條的「只跑網頁版」不包括這些，因為它們不到一分鐘、不用模擬器：單元測試裡用 `javac` 編 Android 純 Java 類別的測試檔（沒有 JDK 就跳過），和 whole-app 用 .NET 跑的 `windows/Tests/RoundGateTest.csproj`。不加新的 App 建置或模擬器。
 14. **whole-app 失敗不自動開 issue**（#1752 第 3 點）：公開 repo 不給 CI 寫入權限；Agent 3 每一輪例行檢查先看 `gh run list --branch main --workflow pages.yml`，紅了就開 issue。
 15. **App 發版時的 Android 手機測試由 Agent 2 跑**（#1780；Android 手機只有 Agent 2 用，見上表）：`android/test.sh`（自我測試），0.X.0 再加 `scripts/android-sound-check.sh`（表演聲音）。Agent 1 發 App 版時不接 Android 手機，跑完由 Agent 2 把結果補進 Release。
+16. **看到成功才往下走**：合併、發版的腳本要看到「這個 commit 的檢查通過」才做下一步。沒有結果、還在跑、連不上、被取消都不算通過；失敗要說出來，不拿上一次的結果來填。停到一半，再跑同一個指令要接得下去；App 用那個版本自己的 commit 建。做法在 `docs/BUILD-TEST.md`，測試 `tests/release-run.test.js`、`tests/release-merge.test.js`。
+17. **測試要真的跑那條規則**：一條規則跨好幾個模組時，要有一個測試把真的模組照 `app.js` 的接法接起來，照人的走法跑，含做到一半離開（例：`tests/lesson-after-pause.test.js`、`tests/level-flow.test.js`）。替身的回答要跟真的一樣。只有跑不起來的（Swift、Kotlin、C# 的原生程式）才用讀文字的方式檢查，而且要寫進 `docs/BUILD-TEST.md`「改了原生程式，要在真的裝置上試的」。
+18. **文件和註解只寫現在怎麼做和為什麼**（人 2026-12-23：「一些舊得錯誤的做法，不用一直標記，記新的，舊的放changelog」）：以前怎麼錯、哪一版改的，寫進 `CHANGELOG.md`，或留在 git 記錄。原因、人的原話、issue 編號留著。行為改了，同一個 PR 就改文件；整份不用了的文件移到 `docs/archive/`。
 
 程式的規則（以下各段）：程式裡每一件事只有**一條規則**，寫在**一個檔案**裡；其他地方只提供自己的資料（站在哪、多大、要說什麼），不另外寫一份。同一件事寫了兩份，兩份遲早不一樣，人看到的就是 bug。
 
@@ -38,11 +41,11 @@
 
 | 事情 | 唯一的規則 | 規則在哪 | 各個地方只給什麼 | 測試 |
 |---|---|---|---|---|
-| **人轉動、縮放鏡頭** | 左右、上下都繞著她的眼睛；遠近沿著到眼睛的線，越近越平視；手一放就停 | `devices/stage-camera/round-eyes.js`；各地方都經過 `stageCamera.laid()`：地圖 `coach/roam/play-mode.js`、表演 `coach/show/player.js`、課 `devices/stage-camera/framing.js`／`practice-view.js` |；看貓是第一人稱，鏡頭在她眼睛上，人轉的是她的視線（見下面「以她的眼睛當相機」） | 自己的鏡位（站哪、看哪）和這個地方多大；牆和地面由她所在的地方給（`stageCamera.walls`、`ground`） | `tests/round-eyes.test.js`（每一種鏡位跑同一組檢查，並確認別的檔案沒有第二份規則） |
+| **人轉動、縮放鏡頭** | 左右、上下都繞著她的眼睛；遠近沿著到眼睛的線，越近越平視；手一放就停 | `devices/stage-camera/round-eyes.js`；各地方都經過 `stageCamera.laid()`：地圖 `coach/roam/play-mode.js`、表演 `coach/show/player.js`、課 `devices/stage-camera/framing.js`／`practice-view.js`；看貓是第一人稱，鏡頭在她眼睛上，人轉的是她的視線（見下面「以她的眼睛當相機」） | 自己的鏡位（站哪、看哪）和這個地方多大；牆和地面由她所在的地方給（`stageCamera.walls`、`ground`） | `tests/round-eyes.test.js`（每一種鏡位跑同一組檢查，並確認別的檔案沒有第二份規則） |
 | **鏡頭碰到什麼才停** | 只有物理世界有的東西：**地面**（鏡頭離地至少 0.12 m，往上最多看 89°）、**牆**（碰到牆就改廣角，最寬 51°，不穿牆）、**她的身體**（離她至少 0.3 m，不進到她身體裡）。最遠就是場地的大小：室內 40 m、室外和小鎮 400 m。**沒有其他自訂的距離或角度** | `round-eyes.js`（`FLOOR`、`HIGHEST`、`BODY`）、`director.js`（`REACH`）、`index.js`（`WIDEST_FOV`） | 無 | `tests/round-eyes.test.js`、`tests/play-camera-pivot.test.js`、`tests/map-view.test.js` |
 | **人的調整什麼時候歸零** | **換場景就歸零**（人 2026-12-19）；點兩下還原；重新開頁面**保留**（issue 1185）。場景＝瑜伽館或小鎮、關卡的哪一段（進門、選衣服、表演、滑向瑜伽墊和之後的課算同一段）、哪一套課程；她走路、轉身、暫停、選單都不是換場景。看貓不是換場景：人的調整先放一邊，離開後回來（`aside`） | `devices/stage-camera/index.js` 的 `scene(name)`（唯一會歸零的地方，第一個名字不歸零）；名字由 `app.js` 的 `sceneNow()` 每一格問一次：`playMode.active()`、`levels.scene()`（`flow/play-levels.js`）、`COURSE.id`；點兩下：`devices/touch/camera-gestures.js` | 自己是哪個場景（`levels.scene()`）；其他地方不准歸零 | `tests/scene-reset.test.js`（只有這兩個地方呼叫 `person.reset()`）、`tests/play-camera-pivot.test.js` |
 | **手指怎麼變成轉動、縮放** | 一指轉、兩指或滾輪縮放、點兩下還原；每個地方一樣快 | `devices/touch/camera-gestures.js` | 無 | `tests/camera-gestures.test.js` |
-| **現在人能不能動鏡頭** | 隨時都可以（2026-12-19「暫停也可以動鏡頭」「這些rule 都很奇怪」）：暫停也可以；表演結束滑向瑜伽墊時，人一碰，滑行馬上結束，鏡頭交給人；看貓時，滑到貓面前那一段是程式的，到了之後人可以轉她的視線、縮放（鏡頭不離開她的眼睛），離開後人原本的角度回來（「看貓的時候，相機的移動，前面是程式決定，之後人還是可以移動」）；選單開著時表演照停住那一刻重擺鏡位，人改了才重畫。程式在動鏡頭只剩兩段滑行：滑到貓、從貓滑回。數字門（即時遊戲）裡手指是拿來左右移動她的，那時手指不轉鏡頭（`levels.fingersForGame()`） | `app.js` 的 `whoMoves()`（每一格都問，選單開著時也問）：只看 `kittenLook.gliding`（`coach/roam/kitten-look.js`：滑到貓、滑回的那兩段）；滑向瑜伽墊由人的手指結束：`app.js` 手勢 `onChange` → `levels.endGlide()`（`flow/play-levels.js`）→ `player.endGlide()`（`coach/show/player.js`） | 看貓：滑行中、到了沒有（`gliding`）；表演：滑向瑜伽墊時可以被結束（`endGlide`） | `tests/menu-show-camera.test.js`、`tests/kitten-look.test.js`（從她眼睛轉、縮放，離開後角度回來）、`scripts/release-test.mjs` issue 579 |
+| **現在人能不能動鏡頭** | 隨時都可以（2026-12-19「暫停也可以動鏡頭」「這些rule 都很奇怪」）：暫停也可以；表演結束滑向瑜伽墊時，人一碰，滑行馬上結束，鏡頭交給人；看貓時，滑到貓面前那一段是程式的，到了之後人可以轉她的視線、縮放（鏡頭不離開她的眼睛），離開後人原本的角度回來（「看貓的時候，相機的移動，前面是程式決定，之後人還是可以移動」）；選單開著時表演照停住那一刻重擺鏡位，人改了才重畫。程式自己動鏡頭只有兩段滑行：滑到貓、從貓滑回。數字門（即時遊戲）裡手指是拿來左右移動她的，那時手指不轉鏡頭（`levels.fingersForGame()`） | `app.js` 的 `whoMoves()`（每一格都問，選單開著時也問）：只看 `kittenLook.gliding`（`coach/roam/kitten-look.js`：滑到貓、滑回的那兩段）；滑向瑜伽墊由人的手指結束：`app.js` 手勢 `onChange` → `levels.endGlide()`（`flow/play-levels.js`）→ `player.endGlide()`（`coach/show/player.js`） | 看貓：滑行中、到了沒有（`gliding`）；表演：滑向瑜伽墊時可以被結束（`endGlide`） | `tests/menu-show-camera.test.js`、`tests/kitten-look.test.js`（從她眼睛轉、縮放，離開後角度回來）、`scripts/release-test.mjs` issue 579 |
 | **擋在鏡頭前的山坡** | 鏡頭在某一邊山坡後面、那邊會擋住小鎮時，那一邊不畫；站在那邊的東西（上山的路、塔的房子）跟著一起不畫，塔頂上看全部都畫 | `coach/roam/mountains.js`（`sideOver`、`alongSide`、`follow`） | 自己站在哪一邊（`playMode.slope.put`） | `tests/play-camera-pivot.test.js` |
 | **有沒有東西擋住** | 同一組點（眼睛、胸、手臂、腳），透明和只加光的東西不算擋 | `show-kit/sight.js`（場地太大時 `coach/show/way-back.js` 用粗圖問同一組點） | 從哪看、看哪、有哪些東西 | `tests/sight.test.js` |
 | **從高處看小鎮** | 場地說自己現在多高（`overTown`），就把真的小鎮搬到腳下；不另外做一個假的。離開就放回原位 | `flow/overlook.js`（塔頂、電梯的位置：`show-kit/tower-spots.js`） | 多高 | `tests/overlook.test.js` |
@@ -52,6 +55,26 @@
 
 「以她的眼睛當相機」有兩處，都是同一個意思——鏡頭在她臉的正前方、她的頭在鏡頭後面：點小貓（`coach/roam/kitten-look.js`：程式滑到她的眼睛前看著貓，上課中點貓也可以（issue 1233「點貓咪沒效」）：課先暫停（暫停模組的 `kitten`），看完滑回課就繼續；她先正對著貓蹲下；到了之後一直是**第一人稱**（人 2026-12-19「第一人視角看貓咪」，issue 1226）：人左右上下是轉她的視線、縮放是換鏡頭的寬窄，鏡頭不離開她的眼睛，不會跑到她頭上看到頭髮；點一下滑回、人原本的角度回來）；表演的**第一人稱**（介面 1.7 的 `camera.eyes`，人：「把第一人稱視角api建立, 就是從教練眼睛看出去」：`coach/show/player.js` 把鏡頭放在她眼前 0.16 m，看表演給的那一點，故事表演沒給就看她面向的正前方 `show-kit/perform.js`；數字門比賽中就是這樣，測試 `tests/first-person.test.js`）。
 
+## 離開、換教練、連按兩下
+
+| 事情 | 唯一的規則 | 規則在哪 | 各個地方只給什麼 | 測試 |
+|---|---|---|---|---|
+| **離開和停止** | 每個地方只有一個出口：按的、說的、選單的 Tour／Yoga 都走它，她從那棟樓的門口出來。做到一半的事在離開的當下結束：鏡頭滑行、還在開的門、之後才載好的場地（放掉）、她排隊的話。還沒走完時再按「回地圖」不做事，要去的地方等她出來才去。「停止」馬上算停止。程式每次等待之後，先問人還要不要，再往下做 | `flow/way-out.js`（出來了沒、接著去哪）、`flow/play-levels.js`、`flow/tour.js` | 自己有什麼做到一半的事、怎麼結束 | `tests/level-flow.test.js`、`tests/leaving-a-show.test.js`、`tests/lesson-spot.test.js`、`tests/tour.test.js` |
+| **換教練** | 在原地換，不重新開頁面（issue 1107）；表演中選的先存好，表演結束才換上，並說出來；一次換一位。跟著教練的東西（寵物、衣服、名牌、「換教練」卡片）每次都問現在站著的是誰，不記住上一位的骨架 | `coach/model/coach-glb.js`（`createCoachSwitch`）；放上舞台：`app.js` 的 `wearCoach` | 要換成誰 | `tests/coach-glb.test.js`、`tests/pets.test.js`、`tests/host-custom-flows.test.js` |
+| **連按兩下** | 第二下只算在第一下點的東西上：0.4 秒內、同一個地方，手指下換成別的按鈕，或同一顆換了字，就不算。整頁一條，按鈕不用自己擋 | `devices/touch/second-tap.js` | 無 | `tests/second-tap.test.js` |
+| **人做的優先於程式自己做的** | 程式自動拍的照片不換掉人開著的那張；程式自己接著開始的課不關人打開的選單，等人關了才開始；用說的「打開相機」「關閉相機」直接設成要或不要，不是去按那顆會切換的按鈕 | `flow/photo.js`、`flow/pause-parts.js`、`flow/default-media.js` | 這一次是人做的，還是程式做的 | `tests/photo.test.js`、`tests/lesson-after-pause.test.js`、`tests/default-media.test.js` |
+
+## 上課的判斷和課程包
+
+| 事情 | 唯一的規則 | 規則在哪 | 各個地方只給什麼 | 測試 |
+|---|---|---|---|---|
+| **姿勢多久看一次** | 照人選的速度（預設每秒 3 次），手機忙時可以降，最低每秒 2 次：要三次都還沒過期的結果一致，才說得出提示 | `coach/watch/pose-panel.js`（`MIN_ANALYSIS_FPS`） | 無 | `tests/pose-panel-evaluation.test.js` |
+| **「保持」幾秒、做完的結果** | 照真的時間算，跟一秒看幾次無關；暫停時不算，有受傷提醒時不算。每個動作結束都有結果，最後一個在課結束時說，只說一次 | `coach/watch/pose-compare.js`、`coach/watch/pose-panel.js` | 無 | `tests/pose-compare.test.js`、`tests/pose-panel-evaluation.test.js`、`tests/pose-warnings.test.js` |
+| **先提醒哪一個** | 可能受傷的先說（膝蓋內扣、前膝往內倒、樹式踩在膝蓋上），再說差最多的關節；畫面、語音、圈圈、AI 都用同一個答案。相機看不準的不說 | `coach/watch/pose-body.js`（`warningOf`）、`coach/watch/pose-compare.js` | 無 | `tests/pose-warnings.test.js` |
+| **不求深的前彎** | 課文寫「舒服就好」的課寫 `anyDepth: true`，彎到 40 度以上就算對；步驟、注意事項和比對要說同一件事 | `coach/watch/pose-body.js`（`FOLD_ENOUGH`） | 課程資料的 `anyDepth` | `tests/pose-warnings.test.js` |
+| **左右** | 站著的課照鏡子（人的右手跟她的左手），從側面拍的地板課照原本的左右；一堂課只決定一次，示範、口令、比對、轉身都用同一個 | `coach/lesson/course.js`（`coachMotionAt`、每課的 `side`） | 課程的動作 | `tests/pack-in-use.test.js`、`tests/course.test.js` |
+| **課程包** | 只能取代自己那一包的課和動作，撞到別的就擋下並說明；名稱可以有任何符號，說話時照字念的部分選；檔案壞掉用中文說哪裡要看，一行 | `src/courses/pack.js`、`coach/talk/voice-controls.js` | 一個 JSON，只當資料 | `tests/course-pack.test.js`、`tests/pack-in-use.test.js`、`tests/pack-panel.test.js` |
+
 ## 顯示卡、記憶體、AI
 
 | 事情 | 唯一的規則 | 規則在哪 | 各個地方只給什麼 | 測試 |
@@ -59,9 +82,10 @@
 | **顯示卡記憶體一本帳** | 3D 的場地、教練、AI 都記在同一本帳。上限：**iPhone（網頁和 App 一樣）1.5 GB**；其他裝置是瀏覽器說的記憶體的一半；瀏覽器不說就不限。超過時，接下來進的場地改用小貼圖 | `devices/gpu/index.js`（`createLedger`、`ledgerLimit`） | 自己用了多少（`reserve`／`release`） | `tests/gpu-ledger-gate.test.js`、`tests/texture-budget.test.js` |
 | **AI 用了多少** | 用模型檔的實際大小記帳：網頁是下載了多少；App 是 App 量的檔案大小（沒有才用清單上的大小）；Apple 內建 AI 算 0 | `app.js` 的 `aiOnLedger()`；大小由 `devices/ai/native.js` 帶回 | 無 | `tests/gpu-ledger-gate.test.js`、`tests/ai-for-yoga.test.js` |
 | **AI 什麼時候開** | **只在練瑜伽時**：在瑜伽館，或小鎮關卡正在教課（到過關畫面為止）。瑜伽館自己的課算瑜伽館的，走出門就關。進小鎮、看關卡的秀就關掉，App 真的放掉模型；回到瑜伽再載入；關掉之後，還沒問完的載入就不再叫 App 載入。手機自己收回模型（iPhone 記憶體不夠）時，下一句話會重新載入，一次打開最多兩次。每一次載入 AI 都先問這裡（issue 1189） | `flow/ai-for-yoga.js` | 無 | `tests/ai-for-yoga.test.js`、release test「issue 1189」、Mac App 自我測試「issue 1189」 |
+| **AI 下載和載入** | 下載時不占運算的位置，相機和 3D 照常；下載完要讀模型時才排隊。3 分鐘完全沒有進度才算失敗，下載至少每 10 秒說一次進度；斷了接著下載，下載到一半的檔算「已經在這裡」。離開瑜伽時，載入在下一步停下，下載繼續。正常關掉 App、另一個分頁在載入，都不算這個模型當過機 | `devices/ai/runner.js`、`devices/ai/litert-web.js`；App：各自的 `NativeLLM` | App：進度、檔案在不在 | `tests/local-ai.test.js`、`tests/litert-web.test.js`、`tests/app-bridges.test.js`、`tests/failure-log.test.js` |
 | **教練貼圖多大** | 手機 2048（顯示卡約 45 MB），大螢幕 4096（issue 585） | `devices/gpu/textures.js` | 無 | `tests/texture-budget.test.js` |
 | **畫面解析度上限** | iPhone（網頁和 App 一樣）1.25 倍，其他 1.75 倍，省電模式 1 倍 | `devices/gpu/pacing.js` | 無 | `tests/layers.test.js` |
-| **AI 模型下載前怎麼問** | 內建 AI（Apple Intelligence、Gemini Nano）直接用，不問。要下載的模型只由網頁的「允許下載 AI 模型」按鈕問一次（大小寫在按鈕上）；按過就記住，之後不再問；沒按之前只試裝置上已有的。四個 App 和網頁一樣，App 不再跳自己的對話框（#1661） | `src/devices/ai/native.js`（App）、`src/devices/ai/runner.js`（記住 `yoga2.llm.allowDownload`） | App：裝置上有哪些模型、能不能下載 | `tests/native-llm.test.js` |
+| **AI 模型下載前怎麼問** | 內建 AI（Apple Intelligence、Gemini Nano）直接用，不問。要下載的模型只由網頁的「允許下載 AI 模型」按鈕問一次（大小寫在按鈕上）；按過就記住，之後不再問；沒按之前只試裝置上已有的。四個 App 和網頁一樣，App 不跳自己的對話框（#1661） | `src/devices/ai/native.js`（App）、`src/devices/ai/runner.js`（記住 `yoga2.llm.allowDownload`） | App：裝置上有哪些模型、能不能下載 | `tests/native-llm.test.js` |
 
 ## 畫面、聲音、按鈕
 
@@ -70,7 +94,11 @@
 | **畫面上的介面** | 上面一條、下面一條，不長出新介面 | `devices/bars` | 要放的按鈕和字 | `tests/bars.test.js` |
 | **相機、麥克風、聲音三顆按鈕** | 按鈕顯示和切換的都是「人要不要」；系統不允許時按鈕加記號，點別處不會再問，再按一下就關；回到 App 才再問一次 | `flow/default-media.js` | 無 | `tests/default-media.test.js` |
 | **受力點和用力的肌肉** | 上課時（也含暫停）畫在她身上，不寫字、不放卡片：**藍色圓圈**是身體壓在墊子上的地方，面積是那裡撐的體重；**黃、橘、深紅**是肌肉用力輕、中、重，越用力塊越大、越深；在身體背面的畫斜線。只畫 Luna 這個姿勢的估計，不說是人的身體。預設開，選單「受力點和肌肉」可以關，會記住 | `coach/body/marks.js`（數字：`coach/body/simulator.js`） | 哪塊肌肉在哪兩個關節之間、朝哪一面（`REGIONS`） | `tests/body-marks.test.js` |
+| **會受傷的提醒畫在她身上** | 膝蓋內扣、前膝內倒、樹式踩膝蓋，字說的時候就畫：**✕** 在不對的關節，**白邊粗箭頭**指該往哪裡移，樹式多一個腳印；不寫字、不放卡片。畫在跟人照鏡子的那一邊；她轉到正面，那條腿的肌肉顏色先收起來。安全優先：「受力點和肌肉」關掉也畫。改好約一秒後消失，暫停、換動作馬上消失；表演和小鎮裡不畫 | 現在是哪一個：`coach/watch/pose-compare.js`（`createWarningHold`）；畫：`coach/body/warning-marks.js` | 無 | `tests/warning-marks.test.js` |
 | **聲音歸誰** | 一次只給一邊，她先說 | `devices/sound-out/floor.js` | 要說的話、要放的音樂 | `tests/sound-out.test.js` |
+| **她自己要說的話** | 只排一個隊，一句說完才下一句；暫停、人在說話時都留著，回來從被切斷的那句重說。離開表演時先清掉它的話，再放開它的暫停，提示列也不留；她回答人的話照樣說完 | `coach/talk/lines.js`；`coach/talk/voice-panel.js`（`linesOver`） | 要說的句子 | `tests/lines.test.js`、`tests/leaving-a-show.test.js`、`tests/lesson-after-pause.test.js` |
+| **什麼時候聽人說話** | 人要聽就一直聽，表演時也聽；相機看到嘴巴在動才算在說話，看嘴巴的時間跟著相機的快慢放長。iPhone 放音樂時麥克風先關，看到開口才開。錄音出錯、換了耳機，這一輪結束，下一輪重新開；真的不能聽，要告訴人 | `devices/mic/rules.js`、`coach/watch/mouth-activity.js`；App：各自的語音程式 | 相機多久看一次 | `tests/show-hears-mouth.test.js`、`tests/mic-keeper.test.js`、`tests/app-native-gaps.test.js`、`tests/apple-speech.test.js` |
+| **說得懂的話** | README、商店文字和畫面上教人說的每一句，沒有 AI 也要聽得懂、照做；那個地方做不到（小鎮裡沒有課）就直接說，不答應了卻不做 | `coach/talk/voice-controls.js`、`coach/talk/coach-tools.js` | 現在有沒有課、在哪裡 | `tests/voice-controls.test.js`、`tests/taxi-ride.test.js`、`tests/lesson-after-pause.test.js` |
 | **在前面還是在背景** | `away`／`back` 每次只說一次；整頁要走了再說 `gone` | `devices/display/front.js`（只有它監聽 `visibilitychange`、`pagehide`、`pageshow`、`focus`、`blur`） | 自己要停什麼、回來要做什麼 | `tests/front.test.js` |
 | **螢幕什麼時候不睡** | 課在上、或表演在演的時候；選單開著或表演暫停時，照手機自己的時間鎖 | `flow/stage-rules.js`（`screenAwake`），叫 `devices/display/awake.js` 做 | 無 | `tests/awake.test.js` |
 | **3D 被系統收走** | 等它回來；在前面等滿 10 秒還沒回來才請人重新載入，在背景不算時間 | `devices/gpu/index.js`（`onContext`） | 無 | `tests/context-lost.test.js` |
@@ -96,3 +124,11 @@
 |---|---|---|---|---|
 | **自訂內容（玩家自己的造型、寵物照片、建築）** | 只有網頁版有。四個商店 App（iPhone、Android、Mac、Windows）只有 App 本身帶的：不問、不抓、不載入玩家做的東西，也不連主機的 `/api/outfit`、`/api/pet`、`/api/building`、`/api/player`；新的建築跟著 App 更新來（人 2026-12-21，App Store 審查 4.7.2、1.2、2.1）。App 可以從裝置匯入、匯出自己的教練 GLB 和課程包：只存在裝置上，不送主機、不分享、不從網址下載，課程包只能是資料；主機做的舊造型開機時不載入（2026-12-22，#1656） | `src/flow/custom.js`（`noCustom`） | `appOf()`：在哪個 App | `tests/no-custom-in-apps.test.js`、`tests/store-local-import.test.js`、`tests/coach-glb.test.js`；App 的自我測試（#1650） |
 | **在哪個 App、是不是 iOS** | 只讀一次：`appOf()`、`inApp()`、`isIOS()`、`isPhone()`；偽裝成 Mac 的 iPad 算 iOS | `src/devices/platform/index.js` | 無 | `tests/layers.test.js`、`tests/save-file.test.js`（#1667） |
+| **一個功能哪個 App 有** | 五個平台一個一個看過：App 做不到的，按鈕就不顯示（由 App 說有沒有，不是按了才知道）。在一個 App 修的錯，另外三個都查，沒有這個錯也寫下來。用到比最低系統新的功能，先問系統版本（最低系統見 `docs/APPS.md`） | 有沒有：App 的橋（`devices/ai/native.js`、`devices/platform/index.js`）；各 App 的做法見 `docs/ARCHITECTURE.md` | 每個 App 說自己有什麼 | `tests/app-bridges.test.js`、`tests/app-native-gaps.test.js` |
+
+## 主機和玩家做的東西（只有網頁版）
+
+| 事情 | 唯一的規則 | 規則在哪 | 各個地方只給什麼 | 測試 |
+|---|---|---|---|---|
+| **主機的回答是什麼意思** | 503 是現在沒開（例如雲端硬碟不見了），等一下再問，什麼都不改；404 才是沒有這一個。同一份送兩次（回答在路上掉了）只算一份：編號由裝置給，剛給的編號回 409 就是收到了。等回答最多 60 秒，上傳另外照檔案大小給時間 | `devices/net/host.js`、`report-server/server.py`、`report-server/buildings.py` | 這一份的編號 | `tests/host-custom-flows.test.js`、`report-server/test_server.py` |
+| **已經有的留著** | 收下的建築、造型，在新的做好之前，或主機沒有它的紀錄時，都照樣能用；重做中、重做被拒絕，別人拿到的也是原本那一棟。主機重開後還沒做完的，要說清楚再送一次；開不了的 issue 記下來補開。這台裝置存不下就說，房間照樣能用 | `flow/my-buildings.js`、`flow/my-outfit.js`、`flow/my-pets.js`；`report-server/buildings.py`、`report-server/pets.py` | 無 | `tests/host-custom-flows.test.js`、`tests/my-buildings.test.js`、`report-server/test_server.py` |

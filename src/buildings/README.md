@@ -238,7 +238,7 @@ play({ id, venue, name,
 
 #### 故事比較長的時候
 
-gkmike 的「破屋翻修」用到全部這些（它已搬出小鎮，劇情留在 [tests/fixtures/story-show.js](../../tests/fixtures/story-show.js)），照著抄就好。一樣只寫清單：
+gkmike 的「破屋翻修」用到全部這些（它不在小鎮裡，劇情在 [tests/fixtures/story-show.js](../../tests/fixtures/story-show.js)），照著抄就好。一樣只寫清單：
 
 | 詞 | 意思 |
 |---|---|
