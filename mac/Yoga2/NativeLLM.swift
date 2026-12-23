@@ -118,7 +118,7 @@ final class NativeLLM: NSObject, WKScriptMessageHandler {
         case "generate": enqueue { await self.generate(id, msg) }
         case "cancel": cancel(msg["target"] as? Int ?? -1)
         case "unload": _ = nextLoad(); ModelDownload.shared.leave(); enqueue { self.unload() } // issue 1189: only during yoga; a load under way ends first, at its next step
-        case "forget": defaults.removeObject(forKey: "llm.failed") // 「重試 AI 教練」: what failed before is tried again
+        case "forget": for key in ["llm.failed", "llm.remembered"] { defaults.removeObject(forKey: key) } // 「重試 AI 教練」: tried again from the best, as fresh (issue 1911)
         default: break
         }
     }
