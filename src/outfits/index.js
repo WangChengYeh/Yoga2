@@ -6,8 +6,8 @@ export const OUTFITS = Object.freeze([
   Object.freeze({"id":"lemon-shorts","name":"檸檬黃短褲","kind":"bottom","sha":"95a497879442","bytes":7032,"waist":0.28,"length":0.32,"loose":0}),
   Object.freeze({"id":"sage-shorts","name":"灰綠短褲","kind":"bottom","sha":"d3c98752e171","bytes":2756,"waist":0.28,"length":0.32,"loose":0}),
   Object.freeze({"id":"sage-top","name":"灰綠運動上衣","kind":"top","sha":"c294525af514","bytes":7520,"hem":0.4,"sleeve":0,"neck":0.02,"wide":0.42,"loose":0}),
-  Object.freeze({"id":"star-tee","name":"星星上衣","kind":"top","sha":"62dcc86b9005","bytes":31460,"hem":-0.23,"sleeve":0.48,"neck":0.027,"wide":0.42,"loose":0.3}),
-  Object.freeze({"id":"striped-tee","name":"條紋上衣","kind":"top","sha":"b0b1e3a977e6","bytes":13234,"hem":-0.23,"sleeve":0.48,"neck":0.02,"wide":0.42,"loose":0.3}),
+  Object.freeze({"id":"star-tee","name":"星星上衣","kind":"top","sha":"45fdece2740d","bytes":34196,"hem":-0.23,"sleeve":0.48,"neck":0.027,"wide":0.42,"loose":0.3}),
+  Object.freeze({"id":"striped-tee","name":"條紋上衣","kind":"top","sha":"a209f383d02f","bytes":8384,"hem":-0.23,"sleeve":0.48,"neck":0.02,"wide":0.42,"loose":0.3}),
   Object.freeze({"id":"sun-top","name":"太陽長袖","kind":"top","sha":"e65b91b1134e","bytes":6370,"hem":-0.216,"sleeve":1,"neck":0.02,"wide":0.42,"loose":0.4}),
-  Object.freeze({"id":"track-pants","name":"運動長褲","kind":"bottom","sha":"bc89dcc45deb","bytes":11246,"waist":0.29,"length":0.92,"loose":0.6}),
+  Object.freeze({"id":"track-pants","name":"運動長褲","kind":"bottom","sha":"af4bc521a1e0","bytes":1620,"waist":0.29,"length":0.92,"loose":0.6}),
 ]);

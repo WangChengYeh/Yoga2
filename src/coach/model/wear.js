@@ -31,18 +31,22 @@ export function measure(model) {
     const left = at.LeftArm.clone().sub(at.RightArm); left.addScaledVector(up, -left.dot(up)); const wide = left.length() / 2; left.normalize(); const front = new THREE.Vector3().crossVectors(left, up), leg = hips.clone().sub(at.LeftFoot).dot(up);
     const legs = ['Left', 'Right'].map(s => { const from = at[`${s}UpLeg`], way = (at[`${s}Foot`] || at.LeftFoot).clone().sub(from); return { from, way, deep: -way.dot(up) }; });
     const arms = ['Left', 'Right'].map(s => { const from = at[`${s}Arm`], way = at[`${s}Hand`].clone().sub(from), long = way.length(); return { from, way: way.normalize(), long }; });
-    const { position, normal, skinIndex, skinWeight } = mesh.geometry.attributes, out = new Float32Array(position.count * 4), ways = new Float32Array(position.count * 3), arm = bones.map(b => ARM.test(names.get(b) || '')), head = bones.map(b => ({ Head: 1, Neck: .55 })[names.get(b)] || 0); turn.setFromMatrix4(mesh.bindMatrix);
+    const { position, normal, skinIndex, skinWeight } = mesh.geometry.attributes, out = new Float32Array(position.count * 4), sleeve = new Float32Array(position.count), ways = new Float32Array(position.count * 3), arm = bones.map(b => ARM.test(names.get(b) || '')), head = bones.map(b => ({ Head: 1, Neck: .55 })[names.get(b)] || 0); turn.setFromMatrix4(mesh.bindMatrix);
     // Points in one place with a normal each (a seam of the file) move one way, or the cloth opens there.
     const places = new Map(); for (let i = 0; i < position.count; i++) { const key = `${position.getX(i).toFixed(4)},${position.getY(i).toFixed(4)},${position.getZ(i).toFixed(4)}`, sum = places.get(key) || places.set(key, { way: new THREE.Vector3(), of: [] }).get(key); sum.way.add(n.fromBufferAttribute(normal, i)); sum.of.push(i); }
     for (const { way, of } of places.values()) { way.normalize(); for (const i of of) way.toArray(ways, i * 3); }
     for (let i = 0; i < position.count; i++) {
       v.fromBufferAttribute(position, i).applyMatrix4(mesh.bindMatrix); n.fromArray(ways, i * 3).applyMatrix3(turn).normalize(); let held = 0, above = 0; for (let k = 0; k < 4; k++) { const b = skinIndex.getComponent(i, k), w = skinWeight.getComponent(i, k); if (arm[b]) held += w; above += w * head[b]; }
       const x = v.clone().sub(hips), high = x.dot(up), across = x.dot(left) / wide, a = arms[across > 0 ? 0 : 1], far = v.clone().sub(a.from).dot(a.way) / a.long;
+      // The stock star sleeve runs across the arm in bind space. Surface normals
+      // turn at the biceps and would stretch a single star into a column.
+      sleeve[i] = v.clone().sub(a.from).addScaledVector(a.way, -far * a.long).dot(up) / tall;
       // What goes with the head is no shoulder (a cat's short neck); what stands far out behind is a tail, and wears nothing.
       const tail = x.dot(front) < -1.08 * wide; out[i * 4] = high >= 0 ? high / tall + .5 * Math.max(0, above - .45) : high / leg; out[i * 4 + 1] = tail ? 9 : Math.max(0, far) * THREE.MathUtils.smoothstep(held, .05, .6); // Down a leg: across that leg, the left one from 0 to 1, the right one from −1 to 0.
       const l = legs[across > 0 ? 0 : 1], down = -high / l.deep, off = v.clone().sub(l.from).addScaledVector(l.way, -Math.max(0, down)), aside = off.dot(left), own = (across > 0 ? 1 : -1) * .5 + Math.atan2(aside, Math.abs(off.dot(front)) + 1e-6) / Math.PI; // round the leg: its side seams are the cloth's edges, whatever the leg's width
       out[i * 4 + 2] = THREE.MathUtils.lerp(across, own, THREE.MathUtils.smoothstep(down, .02, .16)); out[i * 4 + 3] = n.dot(front);
     }
+    mesh.geometry.setAttribute('sleeveCross', new THREE.BufferAttribute(sleeve, 1));
     mesh.geometry.setAttribute('wear', new THREE.BufferAttribute(out, 4)); mesh.geometry.setAttribute('wearOut', new THREE.BufferAttribute(ways, 3)); mesh.userData.wearUnit = tall / Math.cbrt(Math.abs(new THREE.Matrix4().copy(mesh.bindMatrix).determinant()) || 1); // her trunk's length in the mesh's own units
   }
   return meshes.filter(x => x.geometry.attributes.wear);
@@ -60,8 +64,8 @@ function cloth(material, uniforms, unit) {
   if (!material || material.userData.wear) return; material.userData.wear = true; const before = material.onBeforeCompile, key = material.customProgramCacheKey;
   material.onBeforeCompile = (shader, renderer) => {
     before?.call(material, shader, renderer); Object.assign(shader.uniforms, uniforms, { wearUnit: { value: unit } });
-    shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 wear; attribute vec3 wearOut; uniform float wearUnit; uniform vec2 loose;${CLOTH}`)
-      .replace('#include <begin_vertex>', `#include <begin_vertex>\n vWear = wear; { // off the skin: the cloth's thickness, more where it is loose, most at its open end
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>\nattribute float sleeveCross; attribute vec4 wear; attribute vec3 wearOut; uniform float wearUnit; uniform vec2 loose;${CLOTH}`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\n vWear = wear; if (worn.z > .5 && wear.y > .06) vWear.w = sleeveCross * 7.; { // off the skin: the cloth's thickness, more where it is loose, most at its open end
         float t = worn.x * smoothstep(-.01, .03, inTop(wear)), b = worn.y * smoothstep(-.01, .03, inBottom(wear));
         float down = clamp((1. - wear.x) / max(1. - topCut.x, .1), 0., 1.), leg = clamp(-wear.x / max(bottomCut.y, .1), 0., 1.);
         // A garment with a shape of its own (a mask in its picture) lies on the skin: its edge is the mask's, not a row of points.
@@ -84,7 +88,7 @@ function cloth(material, uniforms, unit) {
         if (uvBake > 1.5) { gl_FragColor = vec4(1.); return; } // where her picture is used at all
         if (uvBake > .5) { vec3 c = clamp(diffuseColor.rgb / max(diffuse, vec3(1e-4)), 0., 1.); c = mix(c * 12.92, 1.055 * pow(c, vec3(1. / 2.4)) - .055, step(.0031308, c)); gl_FragColor = vec4(c, max(onT, onB)); return; } }`);
   };
-  material.customProgramCacheKey = () => `${key ? key.call(material) : ''}|wear-3`; material.needsUpdate = true;
+  material.customProgramCacheKey = () => `${key ? key.call(material) : ''}|wear-4`; material.needsUpdate = true;
 }
 
 /** A coach that can be dressed. wear(kind, { map, …lengths }) or wear(kind, null): as she came. The caller owns the pictures. */
@@ -96,7 +100,9 @@ export function createWear(model) {
     /** On: what is drawn is the coach's own picture with the clothes in it, laid out flat (bake-wear.mjs); off: as always. */
     bake(on) { u.uvBake.value = on === 'used' ? 2 : on ? 1 : 0; },
     wear(kind, garment) {
-      const top = kind === 'top'; u.worn.value[top ? 'x' : 'y'] = garment ? 1 : 0; u[`${kind}Map`].value = garment?.map || NONE; u.shaped.value[top ? 'x' : 'y'] = garment?.shaped ? 1 : 0; if (!garment) return;
+      const top = kind === 'top';
+      if (top) u.worn.value.z = garment?.id === 'star-tee' ? 1 : 0;
+      u.worn.value[top ? 'x' : 'y'] = garment ? 1 : 0; u[`${kind}Map`].value = garment?.map || NONE; u.shaped.value[top ? 'x' : 'y'] = garment?.shaped ? 1 : 0; if (!garment) return;
       const g = fitted(kind, garment); if (top) u.topCut.value.set(g.hem, g.sleeve, g.neck, g.wide); else u.bottomCut.value.set(g.waist, g.length, 0, 0); u.loose.value[top ? 'x' : 'y'] = g.loose;
     },
   };

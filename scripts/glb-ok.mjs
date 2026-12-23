@@ -3,10 +3,14 @@
 import { readFileSync } from 'node:fs';
 import { loadCharacter } from '../tests/helpers/character.js';
 import { coachOk } from '../tests/helpers/coach-ok.js';
+import { skinCheck, skinBad } from '../tests/helpers/skin-check.js';
 import { backFlaps } from '../tests/helpers/back-top.js';
 
 const path = process.argv[2] || 'public/models/luna-v2.glb';
 const rows = coachOk(await loadCharacter(path));
+const holds = await skinCheck(path);
+const problems = skinBad(holds);
+rows.push({ id: 'skin', value: holds.length + ' holds', limit: 'no hip, knee or ankle failures', ok: holds.length > 0 && problems.length === 0, what: problems.join('\n  ') || 'skin in every distinct lesson hold (#2060)' });
 // the clothes are painted on the texture: Node has no JPEG decoder, so these two run only where jpeg-js is installed
 // (the release test measures them in Chrome)
 const jpeg = await import('jpeg-js').then(m => m.default || m, () => null);
