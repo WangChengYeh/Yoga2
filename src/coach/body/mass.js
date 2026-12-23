@@ -31,10 +31,14 @@ export function skinLow(bone) {
   }
   return best;
 }
+const HEEL_UP = .1; // m, the ankle over the toes' joint: standing flat it is 4 to 6 cm
 /** Where one CONTACT part rests and how high above the floor: pos(name) → [x, y, z]; skin(name) → its lowest skin point or null. */
 export function restOf(name, flesh, pos, skin, floor) {
   const s = SKIN.includes(name) ? skin?.(name) : null; if (s) return { p: s, h: s[1] - floor };
-  const p = pos(name), low = LIMB_SKIN.includes(name) ? skin?.(name) : null; return { p, h: (low ? low[1] : p[1] - flesh) - floor };
+  const p = pos(name); let low = LIMB_SKIN.includes(name) ? skin?.(name) : null;
+  // A foot with its heel up stands on its toes: under the ball the skin bends with them and reaches no lower (向前馬步's back foot, #2060).
+  if (low && name.endsWith('Foot')) { const toe = name.replace('Foot', 'ToeBase'), under = skin(toe); if (under && under[1] > low[1] && p[1] - pos(toe)[1] > HEEL_UP) low = under; }
+  return { p, h: (low ? low[1] : p[1] - flesh) - floor };
 }
 /** The floor's height under her as she stands: her soles' lowest skin (a model without it: the flesh under her toes' joints). pos.skin as restOf's skin. */
 export function standFloor(pos, skin = pos.skin) {

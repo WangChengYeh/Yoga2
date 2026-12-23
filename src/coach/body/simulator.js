@@ -198,6 +198,15 @@ function gauss(a) {
   return a.map((r, i) => (Math.abs(r[i]) < 1e-12 ? 0 : r[n] / r[i]));
 }
 
+// Her hip joints, as a person has them. In the coaches' files they lie wide apart (Luna's 24 cm, 0.3 of her leg; a person's about 17 cm,
+// 0.21 of the leg), and a joint that far out makes standing on one leg heavier for the hip than it is (樹式, #2060): where the joint is
+// wider than HIP_APART of the leg, its turning force is taken about the place a person's would be, on the same line.
+export const HIP_APART = .21;
+function hipJoint(P, name) {
+  const J = P(name), other = P(name.startsWith('Left') ? 'RightUpLeg' : 'LeftUpLeg'), side = name.startsWith('Left') ? 'Left' : 'Right', apart = len(sub(J, other)), leg = len(sub(P(`${side}Leg`), J)) + len(sub(P(`${side}Foot`), P(`${side}Leg`)));
+  const in_ = Math.max(0, 1 - HIP_APART * leg / apart) / 2; return add(J, mul(sub(other, J), in_));
+}
+
 /** The floor's pushes (N, kg, % of her weight) and every joint's turning force, the muscle group holding it and how hard.
  *  unbalanced: how far (m, seen from above) the pushes' centre lies from her weight's; carried: the pushes against her weight;
  *  grip: a part's push along the mat against its push down (at most GRIP). */
@@ -205,7 +214,7 @@ export function solve(positions, { weightKg = 55, floor = 0 } = {}) {
   const W = weightKg * G, on = contacts(positions, floor), c = massCentre(positions), n = on.length;
   const seg = Object.fromEntries(centres(positions).map((x) => [x.name, x]));
   const per = JOINTS.map((j) => {
-    const J = positions(j.at); let t = [0, 0, 0];
+    const J = j.kind === 'hip' ? hipJoint(positions, j.at) : positions(j.at); let t = [0, 0, 0];
     for (const name of j.beyond) t = add(t, cross(sub(seg[name].at, J), [0, -seg[name].share * W, 0]));
     return { j, J, t, parts: j.parts, hold: holdOf(j) * weightKg };
   });
